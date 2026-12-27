@@ -1514,6 +1514,8 @@ function splitLock(){
   player.vel.x -= dx / dl * 6; player.vel.z -= dz / dl * 6;
   S.clash(cp, false, e.form);
 }
+// somebody at your side cuts into it while it's bound (allies/padawan-duel.js): the bind tips your way
+export function lockHelp(e, amt){ if (LOCK.foe === e){ LOCK.bal = Math.min(0.95, LOCK.bal + amt); LOCK.pulse = 0.4; } }
 export function endLock(){
   const e = LOCK.foe;
   if (e && BLADE_AUDIO.lock){ S.lockSnap(BLADE_AUDIO.lock.pos); }   // "...SZS-SNAP!": the bind tearing apart

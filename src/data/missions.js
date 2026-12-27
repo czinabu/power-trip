@@ -590,8 +590,8 @@ export const MISSIONS = {
         doneLine: 'THEIR LINE BREAKS', doneSub: 'Their gate is standing open.' },
 
       { kind: 'hold', title: 'HOLD THE GATE', music: 'battle',
-        say: { jedi: 'Their gate is open and the whole outpost is coming out of it. Hold it. The gunships are on their way. If a blade comes for you, put the squad on the gate (H) and meet it.',
-               mando: 'The gate\'s ours if we can keep it. Gunships are on the way. Put your clan on it (H) when you have to go hunting.' },
+        say: { jedi: 'Their gate is open and the whole outpost is coming out of it. Hold it. The gunships are on their way. If a blade comes for you, meet it. The squad will hold the gate.',
+               mando: 'The gate\'s ours if we can keep it. Gunships are on the way. Your clan will hold it when you have to go hunting.' },
         task: { jedi: 'Take the gate and hold it', mando: 'Take the gate and hold it' },
         twist: { kind: 'standard', first: 14, every: 16, at: [0, -15], r: 7, ward: 0.5, guards: { phalanx: 1, grunt: 1 },
                  line: { jedi: 'Troopers near it fight twice as hard. Cut the bearer down.', mando: 'The ones near it won\'t go down easy. Take it out.' } },
@@ -1361,7 +1361,7 @@ export const MISSIONS = {
     objectives: [
       // the breakers: two side bays with the purge troopers already in them. Take each bay with the squad and throw it
       { kind: 'capture', title: 'RESTORE POWER', music: 'infiltrate',
-        say: all('The core is dead. Two breakers in the side bays bring it back, and the purge troopers got here first: there is a shuttle on the other airlock. Take each bay with the squad. Send them in (H) and cover them, or go in together.'),
+        say: { ...all('The core is dead. Two breakers in the side bays bring it back, and the purge troopers got here first: there is a shuttle on the other airlock. Take each bay with the squad. Go in together, or cover them from the door.'), trooper: 'The core is dead. Two breakers in the side bays bring it back, and the purge troopers got here first: there is a shuttle on the other airlock. Take each bay with the squad. Send them in (H) and cover them, or go in together.' },
         task: all('Take both breaker bays with the squad'),
         r: 5, time: 8, squadRate: 0.6, perMate: 0.2, postName: 'BREAKER', doneLine: 'POWER RESTORED', doneSub: 'The records core is waking up.', aggro: 9,
         posts: [ { at: FRIGATE_SPOTS.breakers[0], guards: { grunt: 2, blaster: 2 } },
@@ -1811,30 +1811,32 @@ export const MISSIONS = {
 
   'trial-knight': {
     id: 'trial-knight', trial: true,
-    title: { jedi: 'TRIAL OF THE KNIGHT', mando: 'THE CLAN CHAMPION' },
+    title: { jedi: 'TRIAL OF THE KNIGHT', mando: 'THE CLAN CHAMPION', trooper: 'TRIAL OF THE KNIGHT' },
     blurb: 'a general tests you blade to blade',
-    level: { name: 'TRIAL — THE LAST HANGAR ON HOTH', sub: { jedi: 'The line held. The Knight is waiting.', mando: 'The champion is waiting.' },
+    level: { name: 'TRIAL — THE LAST HANGAR ON HOTH', sub: { jedi: 'The line held. The Knight is waiting.', mando: 'The champion is waiting.', trooper: 'The line held. The General is waiting.' },
              arena: 60, floor: 0x8a98aa, fog: 0x3a4658, sky: 0x0e1218, layout: 'hangar', waves: [], hazards: {} },
     start: [0, 14, Math.PI],
     kit: 6,
     grant: { jedi: ['throw', 'slam'], mando: ['grapple', 'birds'] },
     objectives: [
-      { kind: 'duel', title: { jedi: 'MATCH THE KNIGHT', mando: 'BEST THE CHAMPION' }, music: 'duel',
+      { kind: 'duel', title: { jedi: 'MATCH GENERAL KAST', mando: 'BEST THE CHAMPION', trooper: 'MATCH GENERAL KAST' }, music: 'duel',
         say: { jedi: 'It meets every careless block with a riposte. Parry, don\'t block, and answer it in kind.',
-               mando: 'Beskar like yours, and a repeater on one arm. Keep moving while the barrels turn, and get in when they stop.' },
-        task: { jedi: 'Win the trial', mando: 'Win the fight' },
-        enter: { jedi: 'The Knight walks out past the last transport.', mando: 'The champion steps out past the last transport.' }, kicker: 'TRIAL',
-        line: { jedi: 'Show me what you learned out there.', mando: 'Beskar to beskar.' },
+               mando: 'Beskar like yours, and a repeater on one arm. Keep moving while the barrels turn, and get in when they stop.',
+               trooper: 'She turns bolts, brother, and she taught you half of what you know. Block late, step in when her guard opens, and do not let her set the pace.' },
+        task: { jedi: 'Win the trial', mando: 'Win the fight', trooper: 'Win the trial' },
+        enter: { jedi: 'The Knight walks out past the last transport.', mando: 'The champion steps out past the last transport.', trooper: 'The General walks out past the last transport.' }, kicker: 'TRIAL',
+        line: { jedi: 'Show me what you learned out there.', mando: 'Beskar to beskar.', trooper: 'Show me you still ask questions, trooper.' },
         foe: 'acolyte', form: 'djemso', name: 'THE KNIGHT', hp: 4, dmg: 1, scale: 1.08, tint: 0xd2b23a, at: [0, -8],   // a Djem So master
         duel: { block: 0.72, posture: 160, feint: 0.3, chain: 2, counter: 0.55 },
         rage: 0.45, rageDuel: { chain: 3, counter: 0.6 },   // (BALANCE: was hp 4.5, dmg 1.1, block 0.75, counter 0.7 / 0.72: a trial, not the hardest duel of the act)
-        twist: { kind: 'threecuts', kicker: { jedi: 'KAST SALUTES', mando: 'BRAKKA SALUTES' },
+        twist: { kind: 'threecuts', kicker: { jedi: 'KAST SALUTES', mando: 'BRAKKA SALUTES', trooper: 'KAST SALUTES' },
                  line: { jedi: 'Each one is called first. Parry them or slip them.', mando: 'Each one is called first. Block them or get clear.' },
                  well: { jedi: 'Three cuts, and not one of them touched you.', mando: 'Three blows, and not one of them landed.' } },
-        hero: { mando: { foe: 'duelist', form: null, name: 'THE CLAN CHAMPION', tint: 0x6a7a8a, hp: 4.5, dmg: 1.1,
+        hero: { trooper: {}, mando: { foe: 'duelist', form: null, name: 'THE CLAN CHAMPION', tint: 0x6a7a8a, hp: 4.5, dmg: 1.1,
                          duel: { block: 0.75, posture: 160, feint: 0.3, chain: 2, counter: 0.7 }, rageDuel: { chain: 3, counter: 0.72 } } } },
     ],
     done: { jedi: 'The Knight sheathes its blade. Where you go now, it goes too.',
+            trooper: 'Kast lowers her blade. Her line is your line now.',
             mando: 'The champion stands with you. The clan is whole again. This is the Way.' },
   },
 };
@@ -1860,8 +1862,8 @@ Object.assign(MISSIONS, RIDE_MISSIONS);
     objectives: [
       sayAt(0, { jedi: 'Every master you found is with you, and the troopers who held Hoth. Their line will not move while something holds it together: an officer, a gun, a shield. Take that away, and the army goes forward with you.',
                  mando: 'The whole clan rides with you. Something\'s holding their line up: an officer, a gun, a shield. Take it out, and the clan takes the ground.' }),
-      sayAt(1, { jedi: 'The Citadel\'s gate is open and his army is pouring out of it. Hold it. The gunships are on their way. If a blade comes for you, put the squad on the gate (H) and meet it.',
-                 mando: 'The Citadel gate\'s ours if we can keep it. Gunships are on the way. Put your clan on it (H) when you have to go hunting.' }),
+      sayAt(1, { jedi: 'The Citadel\'s gate is open and his army is pouring out of it. Hold it. The gunships are on their way. If a blade comes for you, meet it. The squad will hold the gate.',
+                 mando: 'The Citadel gate\'s ours if we can keep it. Gunships are on the way. Your clan will hold it when you have to go hunting.' }),
       sayAt(2, { jedi: 'Vexis is emptying the Citadel at you, and the gate\'s warden is leading them out. The gunships are close. Get up on the rise with everyone you found, and hold it.',
                  mando: 'He\'s emptying the Citadel at us, and his warden\'s out in front. Gunships are close. Get up on the rise, and hold it.' }),
     ],

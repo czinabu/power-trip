@@ -27,6 +27,12 @@ export const VAEL_FIGHTS = { name: VAEL, role: 'jedi', hero: 'jedi', cast: VAEL,
 export const ILSA_FIGHTS = { name: ILSA, role: 'jedi', hero: 'jedi', cast: ILSA, stance: 'ataru', blade: 0x59a8ff, model: 'acolyte', color: 0xb9a888, eye: 0x59a8ff, cloth: 0x2a2320 };
 // and Rhenna Kast, for the one blow she has left (data/friend-opens.js)
 export const KAST_FIGHTS = { name: KAST, role: 'jedi', hero: 'jedi', cast: KAST, stance: 'makashi', blade: 0x5ad2ff, model: 'acolyte', color: 0x6b6c72, eye: 0x5ad2ff, cloth: 0x4a4b50 };
+// THE THREE WHO TEST YOU, in the mission before their trial (their look is the trial's own, data/saber-cast.js, and their blade is their
+// form's, data/stances.js, as it is in the duel). `post`:
+// where one keeps their ground, whatever the squad does (game/run-in.js) · `joins`: one who comes in part-way (game/mission.js)
+const TARN_FIGHTS = { name: TARN, role: 'elder', hero: 'jedi', cast: TARN, stance: 'soresu', blade: 0xcfe2ff, model: 'acolyte', color: 0x3e5236, eye: 0xcfe2ff, cloth: 0x24331f, scale: 1.06 };
+const SERA_FIGHTS = { name: SERA, role: 'jedi', hero: 'jedi', cast: SERA, stance: 'ataru', blade: 0x35c8ff, model: 'acolyte', color: 0xe6e2d8, eye: 0x35c8ff, cloth: 0x8c7656 };
+const KAST_LINE = { ...KAST_FIGHTS, stance: 'djemso', blade: 0xb24bff, eye: 0xb24bff };
 const INQ = { foe: 'acolyte', name: 'THE INQUISITOR', tint: 0xa01a22, scale: 1.09 };   // (data/cutscenes.js INQ.jedi)
 
 export const JEDI_ACTS = [
@@ -56,7 +62,8 @@ export const JEDI_ACT_TWO_WARN = 'Whichever you leave for second will not wait w
 // right there (game/aftermath.js THE WAY ON, world/doorway.js). `at` is where ('next': the next chapter's start on this
 // same map; [x, z]: a door out of this map; none: the temple's great doors, which open first). Its words: `label` the
 // HUD's title, `to` its line on the way, and for the temple doors `through` after they open and `open` what is said as
-// they do ([who, say], who null: the story's voice). The ways on that aren't the siege's are in JEDI_WAYS_ON below.
+// they do ([who, say], who null: the story's voice). `into`: straight on into the trial after it, with whoever gives it
+// ({ def, at }) waiting there for you: no card and no upgrade page between the two (game/run-in.js). The ways on that aren't the siege's are in JEDI_WAYS_ON below.
 export const JEDI_CHAPTERS = {
   // ---------------- ACT I: THE FALL OF JEDHA ----------------
   'last-lesson': {
@@ -111,6 +118,7 @@ export const JEDI_CHAPTERS = {
       clear: ['The archivists are out. The archive is not, and the Ledger is in your hands.',
               'She knows every parry you have. Then learn one she has never seen: Makashi, the duellist\'s form. You will want it when she comes again.'] } },
   refuge: {
+    guests: [{ ...TARN_FIGHTS, post: [3.4, 11.4] }],   // (the foot of the ramp)
     called: ILSA,   // (you know who it is by now, so the duel says so)
     brief: { by: 'ledger',
       saved: ['The younglings reached the refuge. So did Ilsa, and she has seen the Ledger in your hands.', 'The last transport is still loading. Hold the ramp. If she comes for it, meet her.'],
@@ -121,16 +129,17 @@ export const JEDI_CHAPTERS = {
     escapeLines: [['ILSA VENN', 'Not today. I have seen which way the transport went.']],
     says: [null, null, 'Ilsa has come for you, not the refuge. Read the blade, not the face. She was always faster than you. She was never calmer.'],
     lines: {
+      chapter: [say(TARN, 'I have the ramp, Knight. Nobody gets up it. The field is yours.')],
       duel: [rival(ILSA, { by: 'ledger', saved: 'Give me the Ledger. You do not know what he will do if I come back without it.', burned: 'You burned it. Twenty years of names, and you burned them. Do you know what you have done to me?' })],
       escape: ['Let her go. The transport matters more than she does. For now.'],
-      clear: ['The transport is away. The refuge has a keeper: Tarn Odo, the Wall.', 'Tarn will not trust you with the children until Tarn has tested you. And Tarn is right not to, tonight.'] } },
+      clear: ['The transport is away. The one who held that ramp is the refuge\'s keeper: Tarn Odo, the Wall.', 'Tarn will not trust you with the children until Tarn has tested you. And Tarn is right not to, tonight.'] } },
   'trial-first': {
-    title: 'TRIAL OF THE WALL',
+    title: 'TRIAL OF THE WALL', shipGone: true,   // (you have just seen it off)
     brief: ['Tarn Odo has held this refuge\'s door for twenty years.', 'One of the temple\'s own just opened ours to the Empire. Tarn wants to know which side of the door you stand on.'],
     opening: { lines: [[VAEL, 'Tarn Odo has not lost a duel in twenty years. Tarn does not need to win this one. You do.']] },
     says: ['Tarn barely strikes. Tarn waits for you to tire. Push that guard open, and do not swing yourself empty.'],
     talk: { where: 'THE HIDDEN REFUGE, AT THE DOOR',
-      lines: [[TARN, 'Vael\'s Knight. The temple fell tonight because a Jedi opened the gate. Why should I open mine to you?'],
+      lines: [[TARN, 'You fight well. So does she, and the temple fell tonight because she opened its gate. Why should I open mine to you?'],
            [HERO, 'Because I held the steps while she did it.'],
            [TARN, 'Then hold this.']] },
     lines: {
@@ -148,14 +157,15 @@ export const JEDI_CHAPTERS = {
       hoth: ['We are late. A ship came for half the children while we were on Hoth. The rest are still in the pens, and so is Sera.', 'Walk RX-4 in, open what is left of the cells, and get every one of them out.'] },
     opening: { lines: [[VAEL, 'Tessaril. No sun, no grass, rain that never stops. They chose a moon where nobody would hear the children cry.'],
                        [VAEL, 'RX-4 has the cell codes. Walk it to the gate, and every pen opens at once.']] },
+    guests: [{ ...SERA_FIGHTS, joins: { at: 2, from: [2.4, -24], line: 'A year in there, and they send me a droid. Fine. Stay with the little ones. I will be everywhere else.' } }],   // (out of the cell you have just opened)
     says: [null, null, 'The children are running for the ship. Stay with them until the last one is through the gate. Sera is with them. She will not leave until they are clear.',
            'Sera has counted twice. We are one short. A little girl, still hiding at the back of the last block. The ship is up with the others and coming round again. Bring her out to it.'],
     lines: {
       chapter: ['RX-4 has sliced the prison\'s cell codes. Walk it to the gate and every pen opens.'],
       duel: ['The Warden of the pens. It never hunted a Jedi in its life: it only kept what the others caught. You do not have to beat it. You have to get her past it.'],
-      clear: [say(SERA, 'A year in that cell, listening to them cry at night. A whole year, and the Order sends one Knight and a droid.'), 'She is free, and furious. Let her be furious at you for a while. It will pass.'] } },
+      clear: [say(SERA, 'A year in that cell, listening to them cry at night. A whole year, and the Order sends one Knight.'), 'She is free, and furious. She is asking the pilot to set you both down again. Let her be furious at you for a while. It will pass.'] } },
   'trial-acrobat': {
-    title: 'TRIAL OF SERA QUILL', mission: 'trial-sera',
+    title: 'TRIAL OF SERA QUILL', world: 'TESSARIL, THE INQUISITORS\' PRISON MOON', mission: 'trial-sera',
     brief: { by: 'actTwo',
       lothal: ['Sera wants to know who came for her before she follows anyone anywhere.', 'She will not stand still. Neither should you.'],
       hoth: ['Sera is hurt, and angrier for every child that ship took. She still wants to see what you are.', 'She will not stand still. Neither should you.'] },
@@ -172,6 +182,7 @@ export const JEDI_CHAPTERS = {
               say(SERA, 'I will fly with you. Not for Vael. For the kids in that Ledger.')] } },
   hoth: {
     harder: 'lothal',   // left for second (the pens picked first): its foes are dug in
+    guests: [KAST_LINE],   // (she holds the trench beside you, from the first of them to the last)
     title: 'THE LAST ENCLAVE', world: 'HOTH, AN ENCLAVE UNDER THE ICE',
     brief: { by: 'actTwo',
       hoth: [{ by: 'ledger', saved: 'The Ledger lists an enclave under the ice on Hoth: forty children, hidden there since the Purge.', burned: 'Tarn says there is an enclave under the ice on Hoth: forty children, hidden there since the Purge.' },
@@ -189,9 +200,9 @@ export const JEDI_CHAPTERS = {
       // (Hoth first: the enclave's holocron teaches Ataru here, before the Knight's Djem So trial: data/forms.js FORM_PATH)
       clear: ['The line held, and every transport cleared the shield. Kast saw you hold it.',
               { by: 'actTwo', hoth: 'In the empty enclave, the children\'s old teacher left a holocron behind: Form IV, Ataru, the acrobat\'s form.' },
-              say(KAST, 'Meet me in the hangar. There is one more ship to load, and I want to see your blade first.')] } },
+              say(KAST, 'Walk with me to the hangar. There is one more ship to load, and I want to see your blade first.')] } },
   'trial-knight': {
-    title: 'TRIAL OF GENERAL KAST',
+    title: 'TRIAL OF GENERAL KAST', world: 'HOTH, THE ENCLAVE\'S HANGAR',
     brief: ['Kast has buried too many soldiers for an Order that no longer exists.', 'She fights blade to blade, and she punishes a careless block.'],
     opening: { lines: [[VAEL, 'Kast fought in the war before the war. Listen to her blade. It is teaching.']] },
     says: ['Kast meets every careless block with a riposte. Parry, do not block, and answer her in kind.'],
@@ -393,9 +404,9 @@ export const JEDI_EPILOGUE_SCENE = { by: 'vexis', vael: [[VAEL, 'Come, my old ap
 
 // THE WAYS ON (see `doorway` above): the chapters that share a place with the next one walk straight into it
 export const JEDI_WAYS_ON = {
-  refuge: { at: 'next', label: 'TO THE DOOR', to: 'WALK TO TARN AT THE REFUGE DOOR' },
-  lothal: { at: 'next', label: 'AFTER SERA', to: 'WALK TO WHERE SERA WAITS' },
-  hoth:   { at: [26, 60.6], label: 'TO THE HANGAR', to: 'WALK TO THE HANGAR DOOR' },   // (the base's blast wall: world/arenas/icefront.js)
+  refuge: { at: 'next', label: 'TARN IS WAITING', to: 'WALK TO TARN', into: { def: TARN_FIGHTS } },
+  lothal: { at: 'next', label: 'SERA IS WAITING', to: 'WALK TO SERA AT THE PRISON GATE', into: { def: SERA_FIGHTS } },   // (the ship sets you down again first: game/endings.js)
+  hoth:   { at: [26, 60.6], label: 'TO THE HANGAR', to: 'WALK TO THE HANGAR DOOR', into: { def: KAST_LINE, at: [28.4, 59.4], from: [9.2, -7.4, -Math.PI / 2] } },   // (the base's blast wall: world/arenas/icefront.js)
   chains: { at: 'next', label: 'TO THE THRONE', to: 'WALK ON TOWARD THE THRONE' },
 };
 for (const [id, way] of Object.entries(JEDI_WAYS_ON)) JEDI_CHAPTERS[id].doorway = way;

@@ -39,7 +39,7 @@ import { boltImpact, explosion, groundRing, puff } from '../fx/ink.js';
 import { battleOnField } from '../fx/battle.js';
 import { bark } from '../fx/barks.js';
 import { lineMen, lendBody, takeBody, poseBody, lineFrame, dropBodies } from '../allies/line.js';
-import { squadIn } from '../allies/squad.js';
+import { squadIn, squadWanted } from '../allies/squad.js';
 import { hooks } from '../net/run.js';
 import { S } from '../audio/sfx.js';
 import { event, eventAll } from '../audio/events.js';
@@ -513,6 +513,7 @@ function stepPush(s, dt){
     return;
   }
   const near = nearRow(s) < P.near, mates = squadIn(s.xc, W.D.ours[s.k], (s.x[1] - s.x[0]) / 2 + 4);
+  if (!near && Q.ph !== 'gather') squadWanted(s.xc, W.D.ours[s.k], 4);
   Q.there = near || mates >= P.squad;
   if (L.length <= P.beat){
     for (const m of L) retreat(m, s.i, s.k);

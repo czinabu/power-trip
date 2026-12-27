@@ -55,7 +55,7 @@ import { chapterAt, askChoice } from './campaign.js';
 import { sideChoice, sideChoiceDue } from './alignment.js';
 import { SIDE_BY_ID } from '../data/side-quests.js';
 import { ALLY_COLOR, addFriendRing, updateFriendRing, makeFriendTag } from '../fx/friend.js';
-import { spawnSquad, addSquadmate, noteGuests, squadAides, squadIn, squadStanding, allies, regroupSquad } from '../allies/squad.js';
+import { spawnSquad, addSquadmate, noteGuests, squadAides, squadIn, squadWanted, squadStanding, allies, regroupSquad } from '../allies/squad.js';
 import { SQUAD } from '../data/allies.js';
 import { collideSolids } from '../world/collision.js';
 import { players, targetable } from '../player/players.js';
@@ -63,6 +63,7 @@ import { LOCK, lockRate } from './locks.js';
 import { diffDmgMul, diffBossCheckpoint } from '../data/difficulty.js';
 import { startBattleFx, stopBattleFx, updateBattleFx } from '../fx/battle.js';
 import { roomToLook } from './blocking.js';
+import { connected } from '../net/session.js';
 import { playDuelIntro, resetScenes, playScene, sceneOn, guestsAnswering } from './cutscene.js';
 import { spawnFinale, dropFinale, phaseReached, guestPhase } from '../boss/finale.js';
 import { reinIn, letGo, runSpeed, caughtBy, stumble, steady, standing, breath } from './runner.js';
@@ -118,6 +119,7 @@ import { dockDue, playDock, dockOn } from './dock.js';
 const RED = 0xff4a3a, GREEN = 0x7bffae;
 const M = { on: false, def: null, i: 0, o: null, s: null, markers: [], props: [], fx: [], panelT: 0, waitT: 0, endT: 0, won: false, over: false,
             failT: 0, quarry: null, qHp: 0, vip: null,
+            straight: false,   // a trial walked straight into (game/run-in.js): no banner and no wait, and whoever it is stands there already
             run: 0, guest: false, begun: -1, net: null };   // run counts restarts (a co-op guest follows it); guest: following the host's mission
 
 // an objective as this hero plays it: its `hero` overrides laid over it, and per-hero words picked
@@ -149,26 +151,28 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
     G.waveTotal = def.kit; checkUnlocks();                 // a mid-run kit: forms, Force jump / jetpack boosters, dual blasters
     G.waveTotal = def.foeTier || 0;   // ...but foes as tough as the first wave (HP and elite odds climb with waveTotal); an arcade contract's threat sets its own
   }
-  if (opts.retry) shared.opening.stop();   // (a place they know: no first picture of it, game/first-picture.js)
+  const straight = !!(ch && ch.straight && !opts.retry);
+  if (opts.retry || straight) shared.opening.stop();   // (a place they know: no first picture of it, game/first-picture.js)
   resetLineups(!!opts.retry);   // (game/lineups.js: a fresh deck, nobody met yet)
   const rawDef = def;   // (the medals' par is worked out on the mission as written: data/medals.js spreads it itself)
   def = spreadDef(def);   // on a map built wider than it was laid out, its points move with the map (world/spread.js)
   const title = typeof def.title === 'object' ? heroKey(def.title) : def.title;
   G.arcadeDmg = def.dmgMul || 1;   // an arcade twist can make foes hit harder (game/survival.js enemyDmgScale)
   if (!ch) G.ngMuts = def.muts ? [...def.muts] : [];   // a veteran side mission's mutators (data/side-quests.js `muts`, data/ngplus.js); a chapter's are its own (game/campaign.js)
-  Object.assign(M, { on: true, def, i: fromObjective, o: null, s: null, fx: [], panelT: 0, endT: 0, won: false, failT: 0, quarry: null, qHp: 0, vip: null, run: M.run + 1, carry: (opts.retry && M.carry) || {}, guest, begun: -1, net: null,
+  Object.assign(M, { on: true, def, i: fromObjective, o: null, s: null, fx: [], panelT: 0, endT: 0, won: false, failT: 0, quarry: null, qHp: 0, vip: null, run: M.run + 1, straight, carry: (opts.retry && M.carry) || {}, guest, begun: -1, net: null,
                      alarmed: opts.retry ? !!M.alarmed : false, chapter: ch, title, kick: ch ? ch.kicker : (def.raid ? 'RAID · ' : def.arcade ? 'CHALLENGE · ' : def.side ? 'SIDE MISSION · ' : 'MISSION · ') + title });
   medalsBegin(rawDef, !!opts.retry);   // the medals' count (game/medals.js): a retry keeps it running
-  const at = (fromObjective && def.objectives[fromObjective].start) || def.start, st = at && roomToLook(at);   // a retry may begin further along (and room for the camera behind them: game/blocking.js)
+  const at = (straight && ch.from) || (fromObjective && def.objectives[fromObjective].start) || def.start, st = at && roomToLook(at);   // a retry may begin further along (and room for the camera behind them: game/blocking.js)
   shared.secretFrom = def.start || st || null;   // where the map's secrets are walked out from (game/secrets.js): the same for every player and every retry
   if (st){ playerPos().set(st[0], 0, st[1]); G.yaw = player.faceYaw = st[2] || 0; regroupSquad(); }   // (the trooper's clones come along: startLevel called them in where the map begins)
+  if (ch && ch.shipGone) shipGone();   // (the refuge after its last transport left: the Jedi's first trial)
   noteGuests(ch && ch.guests);   // (both screens: a co-op guest draws them by name, allies/squad.js syncNetSquad)
   if (guest){   // co-op guest: the host runs the objectives; this browser shows them (coopMissionSync)
     const fresh = G.coopJoin;   // (joining from the menu, not back in after a dropped link)
     G.coopGuest = true; G.coopWasGuest = true; G.coopJoin = false;
     M.i = -1; M.run = -1;
     if (def.battle) startBattleFx(isMando() ? 0xffa040 : 0x4aa8ff);
-    showBanner('CO-OP MISSION', 'Fighting alongside the host.', 3.0);
+    if (straight) hush(); else showBanner('CO-OP MISSION', 'Fighting alongside the host.', 3.0);
     // joined after the host moved on: set down with the party, or at the objective they're on (game/drop-in.js)
     if (fresh) armDropIn('mission', { fallback: () => { const o = M.def && M.net && M.net.i > 0 && M.def.objectives[M.net.i]; return o && o.start ? o.start : null; } });
     return;
@@ -179,7 +183,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   if (def.squad) spawnSquad(def.squadCap ? Math.max(0, def.squadCap - allies.length) : def.squad, st);   // (a capped squad counts the trooper's own, already called in)
   // a story's guest fighters for the chapter (the Jedi's Jakku: the Mandalorian after the same cores), beside the squad
   // (one who `leaves` part-way is not back for a retry past that: game/onset.js sees them off)
-  if (ch && ch.guests) ch.guests.filter(d => !(ch.leaves && ch.leaves.who === d.name && fromObjective >= ch.leaves.at)).forEach((d, i) => addSquadmate(st && { x: st[0] + (i % 2 ? 2.2 : -2.2), z: st[1] - 1.5 }, { def: d, cap: 99 }));
+  if (ch && ch.guests) ch.guests.filter(d => !(d.joins && fromObjective < d.joins.at)).filter(d => !(ch.leaves && ch.leaves.who === d.name && fromObjective >= ch.leaves.at)).forEach((d, i) => addSquadmate(d.post ? { x: d.post[0], z: d.post[1] } : st && { x: st[0] + (i % 2 ? 2.2 : -2.2), z: st[1] - 1.5 }, { def: d, cap: 99 }));
   if (def.battle) startBattleFx(isMando() ? 0xffa040 : 0x4aa8ff);
   // retrying past the evacuation: the transport has already gone
   if (def.objectives.slice(0, fromObjective).some(o => o.kind === 'hold' && o.evacuees)) shipGone();
@@ -189,7 +193,8 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   frontUp(fromObjective);
   setupRide(def, fromObjective);
   // the opening banner (startLevel's) gets its moment before the first objective begins
-  M.waitT = 2.8;
+  M.waitT = straight ? (connected() ? 1.2 : 0.02) : 2.8;   // (a party: each guest's screen builds the place too, before its entrance is called)
+  if (straight) hush();
   setObjectiveHud({ kicker: M.kick, title: forHero(def.objectives[fromObjective]).title, status: 'STAND READY', frac: null });
 }
 // the two armies of a moving front (game/front.js) are on the field from the first moment, and yours is still there after it
@@ -467,6 +472,7 @@ const KINDS = {
       const byLine = !inZone && s.kids && s.kids.some(k => k.m.visible && heroIn(k.m.position.x, k.m.position.z, EVAC_HIT.guard));
       // squadRate: squadmates ordered onto the zone (H) keep it ticking while you're away; a foe in it halves that
       const mates = o.squadRate ? squadIn(o.at[0], o.at[1], o.r) : 0;
+      if (o.squadRate && !inZone) squadWanted(o.at[0], o.at[1], o.r);   // (a Jedi's or a Mandalorian's squad goes unasked)
       let rate = inZone ? 1 : byLine ? (foes ? 0.5 : 1) : mates ? o.squadRate * (foes ? 0.5 : 1) : foes ? 0 : o.awayRate;
       const gate = o.twist && twistGate(o.at[0], o.at[1], twistCtx);   // its twist can hold it up (game/twists.js)
       if (gate) rate *= gate.rate;
@@ -597,6 +603,7 @@ const KINDS = {
         queueGroup(o.trickle.group, { pace: s.pace, at: o.from && (() => arcSpawn(o.from[0], o.from[1])), then: e => { if (e) e.goal = goal; } });
       }
       const inZone = heroIn(P.x, P.z, o.r), mates = squadIn(P.x, P.z, o.r), foes = hostilesIn(P.x, P.z, o.r);
+      if (!inZone) squadWanted(P.x, P.z, o.r);
       const rate = foes ? 0 : (inZone ? POST.hold : mates ? o.squadRate * POST.hold : 0) * (1 + (o.perMate || 0) * mates);
       // beating the foes on it is what takes it (data/handwork.js POST): each one that falls there turns a piece of it
       let beat = 0;
@@ -619,7 +626,7 @@ const KINDS = {
       setObjectiveHud({ kicker: M.kick, title: o.title, frac: P.prog / o.time,
         status: (o.twist && twistStatus()) || (foes ? 'POST ' + (s.k + 1) + ' / ' + n + ' · BEAT THEM OFF IT: ' + foes + ' ON THE POST'
                : rate > 0 ? 'TAKING POST ' + (s.k + 1) + ' / ' + n + (mates ? ' · SQUAD ×' + mates : '')
-               : 'POST ' + (s.k + 1) + ' / ' + n + ' · GET ON IT, OR SEND THE SQUAD (H)') + (note ? ' · ' + note : alive ? ' · ' + alive + ' HOSTILE' + (alive === 1 ? '' : 'S') : ''),
+               : 'POST ' + (s.k + 1) + ' / ' + n + (G.hero === 'trooper' ? ' · GET ON IT, OR SEND THE SQUAD (H)' : ' · GET ON IT, OR CLOSE ENOUGH FOR THE SQUAD TO')) + (note ? ' · ' + note : alive ? ' · ' + alive + ' HOSTILE' + (alive === 1 ? '' : 'S') : ''),
         warn: foes > 0 });
       if (P.prog >= o.time){
         setMarkerColor(P.m, GREEN); P.m.userData.beam.visible = false; P.m.userData.done = true;
@@ -918,11 +925,11 @@ const KINDS = {
     // the rage is tense until the foe is nearly beaten; then the hero's theme takes over
     music: (o, s) => { const e = s.foe, u = e ? 1 - Math.max(0, e.hp) / e.maxHp : 0; return { urgency: u, danger: s.raged && u < 0.75, focus: !!e }; },
     begin(o, s){
-      sweepField();
+      sweepField(); const near = M.straight; M.straight = false;   // (near: they are standing there: game/run-in.js)
       if (o.quarry) o.name = heroKey(M.def.quarry).name;   // (o is this run's copy: forHero)
-      s.foe = null; s.dropT = o.quarry ? 1.6 : 2.4; s.raged = false; s.scar = null;
+      s.foe = null; s.near = near; s.dropT = near ? 0 : o.quarry ? 1.6 : 2.4; s.raged = false; s.scar = null;
       if (o.quarry){ const q = heroKey(M.def.quarry); showBanner(q.name, 'Nowhere left to run.', 2.0, { kicker: 'CORNERED' }); }
-      else showBanner('', heroText(o.enter) || 'The troops fall back. Something walks through them.', 2.4);
+      else if (!near) showBanner('', heroText(o.enter) || 'The troops fall back. Something walks through them.', 2.4);
     },
     update(o, s, dt){
       if (!s.foe){
@@ -932,7 +939,7 @@ const KINDS = {
           s.intro = true;
           const q = o.quarry && heroKey(M.def.quarry);
           if (playDuelIntro(q ? { mid: M.def.id, quarry: true, name: q.name, kicker: q.kicker, scale: q.scale, line: heroText(o.line) }
-                              : { mid: M.def.id, finale: !!o.finale, foe: o.foe, dress: o.dress, name: o.name, called: o.called, form: o.form, kicker: o.kicker, tint: o.tint, blade: o.form ? STANCES[o.form].blade : null, scale: o.scale, at: o.at, line: heroText(o.line) })){ s.sceneHold = 1; s.holdAt = 0; s.graceAt = performance.now() / 1000 + INTRO_HOLD.grace; return; }
+                              : { mid: M.def.id, near: s.near || undefined, finale: !!o.finale, foe: o.foe, dress: o.dress, name: o.name, called: o.called, form: o.form, kicker: o.kicker, tint: o.tint, blade: o.form ? STANCES[o.form].blade : null, scale: o.scale, at: o.at, line: heroText(o.line) })){ s.sceneHold = 1; s.holdAt = 0; s.graceAt = performance.now() / 1000 + INTRO_HOLD.grace; return; }
         }
         if (introHeld(s)) return;
         if (o.quarry && M.qHp) M.qHp = Math.max(CHASE.floor, M.qHp);   // the run wore it down, but it still has a fight in it
@@ -1719,9 +1726,20 @@ function startPost(o, s){
 // long enough to read mid-fight; the checklist flashes with it (ui/hud.js). An objective that begins on something to watch has
 // `tellAt`: so many seconds in, once it has been seen, and only for a moment
 const tellObjective = (o) => showBanner(o.title, heroText(o.task) || '', o.tellAt ? 2.4 : 4.5, { kicker: 'OBJECTIVE ' + (M.i + 1) + ' / ' + M.def.objectives.length });
+function hush(){ document.getElementById('banner').style.opacity = '0'; }   // (the level's own name, put up as it was built)
+// a story's guest who comes in part-way (`joins`: { at: which objective, from: [x, z], line }): the prisoner you have just let out
+function joining(i){
+  if (M.guest || !M.chapter || !M.chapter.guests) return;
+  for (const d of M.chapter.guests){
+    if (!d.joins || d.joins.at !== i || allies.some(a => a.def.name === d.name)) continue;
+    addSquadmate({ x: d.joins.from[0], z: d.joins.from[1] }, { def: d, cap: 99 });
+    if (d.joins.line) comms([{ who: d.name, say: d.joins.line }]);
+  }
+}
 function beginObjective(){
   const o = forHero(M.def.objectives[M.i]);
   M.o = o; M.s = {};
+  if (M.straight && !o.tellAt) o.tellAt = 1.4;   // (its name comes up once the entrance is over)
   if (!o.tellAt) tellObjective(o);
   say(o, { told: M.told === M.i });
   if (o.doors != null) setDoorsOpen(o.doors);   // the arena's doors as this objective finds them (a retry rebuilds them shut)
@@ -1729,6 +1747,7 @@ function beginObjective(){
     G.squadCap = Math.min(SQUAD.max, Math.max(G.squadCap || 0, o.squad));
     if (allies.length < o.squad) spawnSquad(o.squad - allies.length, o.start);
   }
+  joining(M.i);
   KINDS[o.kind].begin(o, M.s);
   if (o.twist) beginTwist(o, false, twistCtx);   // its signature hook (game/twists.js)
   if (o.kind === 'duel' && !o.quarry && G.chapter >= 0) o.called = (chapterAt(G.chapter) || {}).called;   // (a story that knows who this is: data/campaign-jedi.js)

@@ -27,7 +27,7 @@ const BOT = readFileSync(path.join(root, 'tools/duel-sim/bot.js'), 'utf8')
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : d; };
-const PLAN = argv[0] || 'one';
+const PLAN = argv[0] || 'one', PADAWAN = opt('padawan', null);
 const ADAPT = argv.includes('--adaptive');   // (bosses: the hero answers a form it is countered by with one that counters it)
 const WORKERS = +opt('workers', 3), REPS = +opt('reps', 4), OUT = opt('out', null);
 // the hero's skill (tools/duel-sim/bot.js): good = reads most guards and lands most parries; average = mashes more, reads less
@@ -112,6 +112,7 @@ function jobs(){
     const form = opt('form', 'niman'), foe = opt('foe', 'niman'), rank = opt('rank', 'knight');
     for (let r = 0; r < REPS; r++) J.push({ tag: 'one', form, foe, rank, cfg: { form, loadout: loadoutFor(form), foes: [{ type: 'acolyte', form: foe, rank, hpMul: HPM(DEPTH[rank] || 9) }], depth: DEPTH[rank] || 9, seed: 17 + r, tmax: 90 } });
   }
+  if (PADAWAN != null) for (const j of J) j.cfg.padawan = +PADAWAN;   // (--padawan 0-3: Tavi fights beside the hero at that stage, allies/padawan-duel.js)
   if (SKILL) for (const j of J) j.cfg.skill = SKILL;
   for (const j of J){ j.kit = kitName(j.cfg.depth || 0); j.cfg.kit = KITS[j.kit]; }
   return J;

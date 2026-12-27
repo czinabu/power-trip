@@ -59,7 +59,7 @@ export function powerUsed(id){
   used[u] = n + 1; keep();
 }
 const NO_CD = { shift: 'ab-dash', f: 'ab-flame', g: 'ab-frag' };   // powers that count charges or fuel instead
-const ORDER_KEYS = ['m1', 't'];
+const ORDER_KEYS = ['m1', 't', 'h'];
 const ordersKey = () => G.hero + ':orders';
 function press(k){
   if (G.mode !== 'play' || G.paused || G.cutscene || G.cardUp || G.skillSelect) return;

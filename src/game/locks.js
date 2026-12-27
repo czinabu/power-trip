@@ -6,14 +6,14 @@
 //   seal   a Force seal: a Jedi holds it with the Force, twice as fast. Anyone else can still work it by hand
 //   sky    a lock up high: worked from above (a jetpack hover, a jump, or the climb to it) it goes twice as fast. The
 //          Mando flies straight up to it; everyone else climbs or jumps
-//   line   a lock on the line: the ARC trooper works it half again as fast, and squadmates sent onto it (H) hold it on
+//   line   a lock on the line: the ARC trooper works it half again as fast, and squadmates on it (a trooper sends them, H; anyone else's go themselves) hold it on
 //          their own and speed up whoever is with them. Every hero in a story chapter has a squad for it
 // Every hero standing on a lock adds to it (the best one's pace, plus a share for each other), so a party that splits
 // up finishes faster, and a party that stacks on one lock still moves.
 
-import { G } from '../state.js';
+import { G, isTrooper } from '../state.js';
 import { players, targetable } from '../player/players.js';
-import { squadIn } from '../allies/squad.js';
+import { squadIn, squadWanted } from '../allies/squad.js';
 
 export const LOCK = {
   fast: { seal: 2, sky: 2, line: 1.5 },   // the pace of the hero (or the way) a lock is built for
@@ -25,7 +25,7 @@ export const LOCK = {
   name: { seal: 'FORCE SEAL', sky: 'HIGH LOCK', line: 'THE LINE' },
   hint: { seal: 'A Jedi holds a Force seal twice as fast. Anyone can still work it.',
           sky: 'Work the high lock from above: fly, jump or climb to it for double speed.',
-          line: 'The trooper holds the line faster, and the squad can hold it alone (H).' },
+          get line(){ return isTrooper() ? 'You hold the line faster, and the squad can hold it alone (H).' : 'The trooper holds the line faster, and your squad steps onto it on their own when you are close by.'; } },
   color: { seal: 0x9a6aff, sky: 0xffb040, line: 0x4aa8ff },
 };
 
@@ -49,6 +49,7 @@ export function lockRate(x, z, r, style, y = 0){
   let rate = best ? best + LOCK.extra * (n - 1) : 0;
   if (style === 'line'){
     const mates = squadIn(x, z, r);
+    if (!n) squadWanted(x, z, r);
     if (mates) rate = rate ? rate * (1 + LOCK.perMate * mates) : LOCK.squad;
   }
   return rate;

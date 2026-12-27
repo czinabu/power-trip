@@ -83,7 +83,7 @@ document.addEventListener('mousedown', (e) => {
   if (lastBlowBusy()) return;   // ...and to the last blow of a boss fight (boss/last-blow.js)
   if (reachOn()){ e.preventDefault(); reachPress(e.button); return; }   // the Marshal's order has the trigger (boss/order-reach.js)
   if (e.button === 0 && stagedOn()) return;   // a staged shot of a boss is up: a cut mashed through it waits (engine/killcam.js stageCam)
-  // middle mouse: the Jedi's LOCK-ON (player/lockon.js; his squad orders are T and H) · the gunners' SQUAD ORDERS, as H (tap: the smart order · hold: the wheel)
+  // middle mouse: the Jedi's LOCK-ON (player/lockon.js) · the trooper's SQUAD ORDERS, as H (tap: the smart order · hold: the wheel)
   if (e.button === 1){ e.preventDefault(); if (isGunner()) wheelKeyDown(); else if (!teamupBusy() && !wheelOpen()) toggleLock(); return; }
   if (e.button === 3 || e.button === 4){ e.preventDefault(); swapShoulder(); return; }   // a mouse side button: SHOULDER SWAP, as K (engine/camera.js)
   if (wheelOpen()){ if (e.button === 2) wheelCancel(); else if (e.button === 0) wheelKeyUp(); return; }   // the command wheel: click gives the order, right click puts it away
@@ -230,7 +230,7 @@ document.addEventListener('keydown', (e) => {
   if (k === '4' && !e.repeat) toggleHolster();   // HOLSTER: the Jedi fights with the Force alone, the Mando with fists and gadgets (player/holster.js)
   if (k === '5' && !e.repeat) toggleBlade();     // IGNITE / RETRACT: the blade out and the hilt clipped on the belt, at ease (any fight move lights it again)
   if (k === 'n' && !e.repeat) pingHere();   // PING: mark the spot or foe under the crosshair for the other players (net/ping.js)
-  if (k === 'h' && !e.repeat) wheelKeyDown();   // SQUAD ORDERS: tap for the smart order, hold for the command wheel (allies/wheel.js)
+  if (k === 'h' && !e.repeat) wheelKeyDown();   // SQUAD ORDERS, the trooper's: tap for the smart order, hold for the command wheel (allies/wheel.js) · the Jedi's call for the Padawan
   if (k === 'k' && !e.repeat) swapShoulder();   // SHOULDER SWAP, the gunners' lens to the other shoulder (engine/camera.js)
   if (k === 'j' && !e.repeat && G.mode === 'play' && !G.paused && !G.hub) giveOrder('stance');   // the squad's stance: FREE ENGAGE ⇄ FOLLOW ME (allies/squad.js; on a pad, the wheel)
   if (isGunner() && flowSignature(k, e.repeat)) return;   // T (the Mando's DEAD EYE) · Y (the trooper's COORDINATED FIRE): player/gunner-flow.js
@@ -267,7 +267,7 @@ document.addEventListener('keydown', (e) => {
     }
     if (k === 'z' && !e.repeat && !graspDrop()) toggleBlade();   // IGNITE / RETRACT (as 5); holding a foe in the Force, Z drops them
     if (k === 'control' && !e.repeat) trySlide();   // the FORCE SLIDE out of a sprint (parkour.js), on Left Ctrl
-    if (k === 't' && !e.repeat) wheelKeyDown();        // SQUAD ORDERS, as H (the lock-on is the middle mouse button)
+    if (k === 't' && !e.repeat) wheelKeyDown();        // THE CALL for the Padawan, as H (allies/padawan-duel.js)
     if (k === 'lockon' && !e.repeat) toggleLock();     // soft lock-on from a pad (R3: data/gamepad.js)
     if (k === 'f'){ if (!(player.saberLock && lockPush()) && !graspThrow()) forcePush(); }   // in a saber lock: a point-blank shove that breaks it
     if (k === 'c' && !e.repeat) pullPress();   // tap = Force Pull on release; hold = Force GRASP (grasp.js)

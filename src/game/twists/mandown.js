@@ -17,7 +17,7 @@ import { eventAll } from '../../audio/events.js';
 import { groundAt, collideSolids, findClearSpawn } from '../../world/collision.js';
 import { navRoute } from '../../enemies/nav.js';
 import { updateLegs } from '../../enemies/gait.js';
-import { allies, squadIn } from '../../allies/squad.js';
+import { allies, squadIn, squadWanted } from '../../allies/squad.js';
 import { offerWork, takeWork } from '../handwork.js';
 import { HAND } from '../../data/handwork.js';
 import { makeFigure, stepFigure, dropFigure } from '../cast.js';
@@ -105,6 +105,7 @@ export default {
       }
     } else if (S.p === DOWN){
       const id = 'md' + S.i, by = heroes().some(h => Math.hypot(h.pos.x - p.x, h.pos.z - p.z) < REACH), mate = squadIn(p.x, p.z, REACH + 0.8), time = tw.time ?? 2.2;
+      if (!by) squadWanted(p.x, p.z, REACH);
       offerWork({ id, x: p.x, z: p.z, r: REACH, kind: 'beat', what: 'up' });
       const done = takeWork(id);
       S.w = Math.max(0, S.w + ((by ? HAND.idle * dt : 0) + (mate ? HAND.idle * dt : 0) + done) / time - (by || mate ? 0 : dt * 0.1));
@@ -134,7 +135,7 @@ export default {
     const S = TW.s;
     if (S.p !== DOWN && S.p !== UP || !S.F) return null;
     const p = S.F.g.position, d = heroes().reduce((b, h) => Math.min(b, Math.hypot(h.pos.x - p.x, h.pos.z - p.z)), 99);
-    return { rate: 0, warn: true, status: S.p === DOWN ? 'MAN DOWN · ' + (d < REACH ? 'GET HIM UP' : 'GO TO HIM, OR SEND THE SQUAD (H) · ' + Math.round(d) + ' M')
+    return { rate: 0, warn: true, status: S.p === DOWN ? 'MAN DOWN · ' + (d < REACH ? 'GET HIM UP' : 'GO TO HIM' + (G.hero === 'trooper' ? ', OR SEND THE SQUAD (H)' : '') + ' · ' + Math.round(d) + ' M')
       : S.alone ? 'HE CAN\'T WALK ALONE · GO BACK FOR HIM' : 'WALK HIM BACK TO THE LINE · ' + Math.ceil(S.far ?? 0) + ' M' };
   },
   target(tw){

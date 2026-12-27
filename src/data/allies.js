@@ -124,6 +124,8 @@ export const INTERCEPT = {
    come in, the ones nearest the duel first, stepping out of the ring (no further than `leash`) to get a shot. Nobody
    stands in the lane or close round the boss, the boss can't be marked, and once it falls (or you walk off past
    `start` + `stop`) they form up on you again. Other orders (HOLD, MOVE, COVER) still stand, kept out of the lane */
+// (SQUAD.sent, below: how the squad of a Jedi or a Mandalorian holds a place on its own)
+SQUAD.sent = { men: 2, reach: 36 };   // who steps onto a post, a line lock or a pushed row nobody is on, and how far (m) it can be from you
 export const DUEL_RING = {
   heroes: { jedi: true },     // whose squads do it (by G.hero)
   start: 30, stop: 12,        // the duel is on within `start` m of the boss, and off again past `start` + `stop`

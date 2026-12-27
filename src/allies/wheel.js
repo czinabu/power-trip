@@ -17,6 +17,7 @@ export const wheelOpen = () => W.open;
 /* ---------- INPUT (engine/input.js and engine/gamepad.js hand these in) ---------- */
 export function wheelKeyDown(){
   if (G.mode !== 'play' || player.downed || W.down) return;
+  if (!isTrooper()){ if (!G.hub && !G.paused && !G.cutscene) squadOrder(); return; }   // THE WHEEL IS THE TROOPER'S: the Jedi's key is the call for the Padawan (allies/squad.js squadOrder)
   if (G.hub) return;   // the temple has no squad (its stations open on F: game/interact.js)
   W.down = true; W.downAt = performance.now(); W.who = null; W.x = W.y = 0; W.sel = -1;
 }

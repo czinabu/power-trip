@@ -60,6 +60,7 @@ import { resetGrasp } from '../player/jedi/grasp.js';
 import { resetAirCut } from '../player/jedi/aerial.js';
 import { resetLeap } from '../player/jedi/leap.js';
 import { hideThrownSaber, stowHandSaber } from '../player/jedi/force.js';
+import { runInDue } from './run-in.js';
 import { clearSquad, trooperSquad, addSquadmate, noteGuests, carrying } from '../allies/squad.js';
 import { planApprentice } from '../allies/apprentice.js';
 import { clearDowned } from './revive.js';
@@ -668,15 +669,19 @@ export function updateFlow(dt){
   const holdScene = holdForPicks || popups;
   // (the chapter's close opens this hero's upgrade page without waiting for a partner's: everyone picks at once, and the
   // road on ('travel') waits for them all, on the waiting card: ui/waiting.js)
-  if ((shared.levelPhase === 'between' && holdForPicks) || (shared.levelPhase === 'travel' && holdScene)) shared.phaseT = Math.max(shared.phaseT, 1.4);   // a beat after the last screen closes
+  // (and a chapter that walks straight into its trial stops for none of it: game/run-in.js)
+  const straight = runInDue();
+  if ((shared.levelPhase === 'between' && holdForPicks) || (shared.levelPhase === 'travel' && holdScene && !straight)) shared.phaseT = Math.max(shared.phaseT, 1.4);   // a beat after the last screen closes
   if (shared.levelPhase === 'between' && shared.phaseT <= 0 && !holdForPicks){
     if (G.endless) startEndlessWave(); else startWave();
+  } else if (straight && shared.levelPhase === 'chapterdone' && shared.phaseT <= 0 && !shared.askFirst && !G.skillSelect){
+    setPhase('travel', 0);
   } else if (shared.levelPhase === 'chapterdone' && shared.phaseT <= 0 && !shared.askFirst && !G.skillSelect && !abilityChoicePending() && (!popups || shared.phaseT < -40) && !forceToastHolds() && ((!commsBusy() && !stageHolds()) || shared.phaseT < -14)){   // a chapter's close (game/campaign.js): its last line said, its card read (ui/hud-stage.js), its choice made and its Force Level's rise up (ui/force-toast.js), then the upgrade screen
     setPhase('travel', 1.6);
     openSkillTree();
-  } else if (shared.levelPhase === 'travel' && shared.phaseT <= 0 && !holdScene){
+  } else if (shared.levelPhase === 'travel' && shared.phaseT <= 0 && (straight || !holdScene)){
     setPhase('idle');
-    onTheDark(() => { if (G.chapter >= 0) nextChapter(); else startLevel(G.levelIdx + 1); });
+    if (straight) nextChapter(); else onTheDark(() => { if (G.chapter >= 0) nextChapter(); else startLevel(G.levelIdx + 1); });
   } else if (shared.levelPhase === 'fighting'){
     let hostiles = 0;
     for (const e of enemies) if (!e.converted && !e.t.beast) hostiles++;

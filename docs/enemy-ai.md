@@ -233,6 +233,16 @@ first; this fills in between them. A squadmate's kind comes from who it is, wher
 The host's browser decides; a co-op guest sees the result through the squad snapshot. `npm run sim:squad` (after a build)
 plays the same fights over and over and prints how long they take and what the squad and the hero lose.
 
+**Orders are the trooper's alone.** `giveOrder` and the wheel answer only to a trooper (a co-op trooper partner's still reach
+another hero's squad). A Jedi's or a Mandalorian's squad always fights FREE ENGAGE, and a mission with a place that wants
+holding calls `squadWanted(x, z, r)` each frame: the two nearest rifles step onto it while no hero is there.
+
+**The Padawan in a duel** (`src/allies/padawan-duel.js`, numbers in `src/data/padawan-duel.js`): in a boss or named duel Tavi
+leaves the squad's ring for the foe's flank. `yourWork` reads what the hero is doing (press, hold, open, lock) and picks the
+mode: wait, round, strike, back, clear, cover. T is the one call. Limits: `most` of its health, never the last `keep`, never
+the blow that breaks its guard, and a cut from the front meets the blade. Test: `npm run smoke:padawan`. Balance:
+`node tools/duel-sim/sim.mjs bosses --padawan 2` against the same run without the flag.
+
 **Jedi the mission walks** (Vael behind the children in `chains`, General Kast in `order66`) aren't squadmates: the mission
 says where they stand, and `src/allies/guardian.js` has them fight from there (cut the rank and file in reach, push a crowd,
 catch bolts). To make an escort one, give it `guardian: true` and an entry in `GUARDIANS` (`src/data/hero-allies.js`). A

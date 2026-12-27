@@ -589,8 +589,8 @@ export const MISSIONS = {
         doneLine: 'THEIR LINE BREAKS', doneSub: 'Their gate is standing open.' },
 
       { kind: 'hold', title: 'HOLD THE GATE', music: 'battle',
-        say: { jedi: 'Their gate is open and the whole outpost is coming out of it. Hold it. The gunships are on their way. If a blade comes for you, put the squad on the gate (H) and meet it.',
-               mando: 'The gate\'s ours if we can keep it. Gunships are on the way. Put your clan on it (H) when you have to go hunting.' },
+        say: { jedi: 'Their gate is open and the whole outpost is coming out of it. Hold it. The gunships are on their way. If a blade comes for you, meet it. The squad will hold the gate.',
+               mando: 'The gate\'s ours if we can keep it. Gunships are on the way. Your clan will hold it when you have to go hunting.' },
         task: { jedi: 'Take the gate and hold it', mando: 'Take the gate and hold it' },
         twist: { kind: 'standard', first: 14, every: 16, at: [0, -15], r: 7, ward: 0.5, guards: { phalanx: 1, grunt: 1 },
                  line: { jedi: 'Troopers near it fight twice as hard. Cut the bearer down.', mando: 'The ones near it won\'t go down easy. Take it out.' } },
@@ -1351,7 +1351,7 @@ export const MISSIONS = {
     objectives: [
       // the breakers: two side bays with the purge troopers already in them. Take each bay with the squad and throw it
       { kind: 'capture', title: 'RESTORE POWER', music: 'infiltrate',
-        say: all('The core is dead. Two breakers in the side bays bring it back, and the purge troopers got here first: there is a shuttle on the other airlock. Take each bay with the squad. Send them in (H) and cover them, or go in together.'),
+        say: { ...all('The core is dead. Two breakers in the side bays bring it back, and the purge troopers got here first: there is a shuttle on the other airlock. Take each bay with the squad. Go in together, or cover them from the door.'), trooper: 'The core is dead. Two breakers in the side bays bring it back, and the purge troopers got here first: there is a shuttle on the other airlock. Take each bay with the squad. Send them in (H) and cover them, or go in together.' },
         task: all('Take both breaker bays with the squad'),
         r: 5, time: 8, squadRate: 0.6, perMate: 0.2, postName: 'BREAKER', doneLine: 'POWER RESTORED', doneSub: 'The records core is waking up.', aggro: 9,
         posts: [ { at: FRIGATE_SPOTS.breakers[0], guards: { grunt: 2, blaster: 2 } },
@@ -1837,8 +1837,8 @@ Object.assign(MISSIONS, RIDE_MISSIONS);
     objectives: [
       sayAt(0, { jedi: 'Every master you found is with you, and the troopers who held Hoth. Their line will not move while something holds it together: an officer, a gun, a shield. Take that away, and the army goes forward with you.',
                  mando: 'The whole clan rides with you. Something\'s holding their line up: an officer, a gun, a shield. Take it out, and the clan takes the ground.' }),
-      sayAt(1, { jedi: 'The Citadel\'s gate is open and his army is pouring out of it. Hold it. The gunships are on their way. If a blade comes for you, put the squad on the gate (H) and meet it.',
-                 mando: 'The Citadel gate\'s ours if we can keep it. Gunships are on the way. Put your clan on it (H) when you have to go hunting.' }),
+      sayAt(1, { jedi: 'The Citadel\'s gate is open and his army is pouring out of it. Hold it. The gunships are on their way. If a blade comes for you, meet it. The squad will hold the gate.',
+                 mando: 'The Citadel gate\'s ours if we can keep it. Gunships are on the way. Your clan will hold it when you have to go hunting.' }),
       sayAt(2, { jedi: 'Vexis is emptying the Citadel at you, and the gate\'s warden is leading them out. The gunships are close. Get up on the rise with everyone you found, and hold it.',
                  mando: 'He\'s emptying the Citadel at us, and his warden\'s out in front. Gunships are close. Get up on the rise, and hold it.' }),
     ],

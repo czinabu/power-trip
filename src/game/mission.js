@@ -55,7 +55,7 @@ import { chapterAt, askChoice } from './campaign.js';
 import { sideChoice, sideChoiceDue } from './alignment.js';
 import { SIDE_BY_ID } from '../data/side-quests.js';
 import { ALLY_COLOR, addFriendRing, updateFriendRing, makeFriendTag } from '../fx/friend.js';
-import { spawnSquad, addSquadmate, noteGuests, squadAides, squadIn, squadStanding, allies, regroupSquad } from '../allies/squad.js';
+import { spawnSquad, addSquadmate, noteGuests, squadAides, squadIn, squadWanted, squadStanding, allies, regroupSquad } from '../allies/squad.js';
 import { SQUAD } from '../data/allies.js';
 import { collideSolids } from '../world/collision.js';
 import { players, targetable } from '../player/players.js';
@@ -465,6 +465,7 @@ const KINDS = {
       const byLine = !inZone && s.kids && s.kids.some(k => k.m.visible && heroIn(k.m.position.x, k.m.position.z, EVAC_HIT.guard));
       // squadRate: squadmates ordered onto the zone (H) keep it ticking while you're away; a foe in it halves that
       const mates = o.squadRate ? squadIn(o.at[0], o.at[1], o.r) : 0;
+      if (o.squadRate && !inZone) squadWanted(o.at[0], o.at[1], o.r);   // (a Jedi's or a Mandalorian's squad goes unasked)
       let rate = inZone ? 1 : byLine ? (foes ? 0.5 : 1) : mates ? o.squadRate * (foes ? 0.5 : 1) : foes ? 0 : o.awayRate;
       const gate = o.twist && twistGate(o.at[0], o.at[1], twistCtx);   // its twist can hold it up (game/twists.js)
       if (gate) rate *= gate.rate;
@@ -595,6 +596,7 @@ const KINDS = {
         queueGroup(o.trickle.group, { pace: s.pace, at: o.from && (() => arcSpawn(o.from[0], o.from[1])), then: e => { if (e) e.goal = goal; } });
       }
       const inZone = heroIn(P.x, P.z, o.r), mates = squadIn(P.x, P.z, o.r), foes = hostilesIn(P.x, P.z, o.r);
+      if (!inZone) squadWanted(P.x, P.z, o.r);
       const rate = foes ? 0 : (inZone ? POST.hold : mates ? o.squadRate * POST.hold : 0) * (1 + (o.perMate || 0) * mates);
       // beating the foes on it is what takes it (data/handwork.js POST): each one that falls there turns a piece of it
       let beat = 0;
@@ -617,7 +619,7 @@ const KINDS = {
       setObjectiveHud({ kicker: M.kick, title: o.title, frac: P.prog / o.time,
         status: (o.twist && twistStatus()) || (foes ? 'POST ' + (s.k + 1) + ' / ' + n + ' · BEAT THEM OFF IT: ' + foes + ' ON THE POST'
                : rate > 0 ? 'TAKING POST ' + (s.k + 1) + ' / ' + n + (mates ? ' · SQUAD ×' + mates : '')
-               : 'POST ' + (s.k + 1) + ' / ' + n + ' · GET ON IT, OR SEND THE SQUAD (H)') + (note ? ' · ' + note : alive ? ' · ' + alive + ' HOSTILE' + (alive === 1 ? '' : 'S') : ''),
+               : 'POST ' + (s.k + 1) + ' / ' + n + (G.hero === 'trooper' ? ' · GET ON IT, OR SEND THE SQUAD (H)' : ' · GET ON IT, OR CLOSE ENOUGH FOR THE SQUAD TO')) + (note ? ' · ' + note : alive ? ' · ' + alive + ' HOSTILE' + (alive === 1 ? '' : 'S') : ''),
         warn: foes > 0 });
       if (P.prog >= o.time){
         setMarkerColor(P.m, GREEN); P.m.userData.beam.visible = false; P.m.userData.done = true;

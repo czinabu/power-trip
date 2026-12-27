@@ -56,9 +56,10 @@ import { reactBefore, reactAfter, tickSquadReact } from './squad-react.js';
 import { POST } from '../data/routes.js';
 import { tutEvent } from '../game/tutor-bus.js';
 import { aimed, bestFor, station, unstation, stationSpot, stationStep, stationLegs, stationDone, updateStations, postOf, onPost, postName, reachOf, sees, riseTo, fallOff, wire, unwire, puppetLine } from './stations.js';
-import { inputKeys } from '../engine/gamepad.js';
+import { inputKeys, pad } from '../engine/gamepad.js';
 import { lineMen, lineSweep, hurtLine, blastLine } from './line.js';
 import { MINDS } from '../data/ally-minds.js';
+import { updatePadawanDuel, flanking as inFlank, flankFoe, flankSpot, flankReady, flankHit, flankWord, callPadawan, callLeft, padawanNow } from './padawan-duel.js';
 import { paceOf, weigh, helpable, troopsLeft, drawBig, updateMinds, resetMinds, leadOn, dodgeSpot, fallBack, pickUp, tooClose, giveGround, tossAt, boltHome, shieldSpot, mayJump, jumpStep, flameStep, mayMove, playMove } from './minds.js';
 
 export const allies = [];
@@ -77,7 +78,7 @@ const SQ = { formation: 'wide', moves: new Set(), grenadeAt: -99, fYaw: 0, fYawT
 // (FOLLOW ME: they keep the formation). A per-player preference, remembered on this browser
 function savedStance(){ try { return localStorage.getItem('sw_squad_stance') === 'follow' ? 'follow' : 'free'; } catch(e){ return 'free'; } }
 export const squadStance = () => guest() && SQ.netEngage ? SQ.netEngage : SQ.engage;
-export function setSquadStance(v){ SQ.engage = v === 'follow' ? 'follow' : 'free'; try { localStorage.setItem('sw_squad_stance', SQ.engage); } catch(e){} }
+export function setSquadStance(v){ SQ.engage = v === 'follow' ? 'follow' : 'free'; if (isTrooper()) try { localStorage.setItem('sw_squad_stance', SQ.engage); } catch(e){} }
 // THE DUEL RING (data/allies.js DUEL_RING): the boss duel going on, if any. foe: the boss (or champion) · hx,hz: the hero
 // fighting it · fx,fz: where it stands · cx,cz, r: the ring's middle and radius · yaw: the duel's line, eased (hero → boss)
 const DUEL = { on: false, foe: null, hx: 0, hz: 0, fx: 0, fz: 0, cx: 0, cz: 0, r: 0, yaw: 0, said: null };
@@ -270,7 +271,7 @@ export const orderCode = (a) => !standing(a) ? 'down' : a.mark && !a.mark.dead ?
 // (3: hurt, and dropping back: allies/minds.js)
 export const engageCode = (a) => a.net ? (standing(a) ? a.netEng || 0 : 0) : a.fall && standing(a) && a.ord.kind === 'follow' ? 3 : a.eng && standing(a) && a.ord.kind === 'follow' && !(a.mark && !a.mark.dead) ? (a.inCover ? 2 : 1) : 0;
 const ENG_LABEL = ['', 'FLANKING', 'IN COVER', 'FALLING BACK'];
-export const orderLabel = (a) => engageCode(a) ? ENG_LABEL[engageCode(a)] : codeOf(a) === 'post' ? postName(a) : a.net ? (a.netKind === 'down' ? 'DOWN' : a.netKind === 'follow' && DUEL.on ? 'CLEARING' : a.netKind === 'follow' && a.netPartner !== !!G.coopGuest ? 'ON PARTNER' : LABEL[a.netKind] || '') :
+export const orderLabel = (a) => inFlank(a) && standing(a) ? flankWord() : engageCode(a) ? ENG_LABEL[engageCode(a)] : codeOf(a) === 'post' ? postName(a) : a.net ? (a.netKind === 'down' ? 'DOWN' : a.netKind === 'follow' && DUEL.on ? 'CLEARING' : a.netKind === 'follow' && a.netPartner !== !!G.coopGuest ? 'ON PARTNER' : LABEL[a.netKind] || '') :
   orderCode(a) === 'down' ? 'DOWN' : orderCode(a) === 'follow' && DUEL.on ? 'CLEARING' : a.ord.partner ? 'ON PARTNER' : LABEL[orderCode(a)] || '';
 // a boss is the hero's alone: the level's boss always, and (for a hero whose squad leaves the duel to them: DUEL_RING) a champion too
 // (never for the ARC trooper: his squad leans on whatever he marks, and leaves the last of it to him: data/trooper.js flank)
@@ -290,7 +291,7 @@ function markLead(a){
 let C = null;   // the order being given: from the hero here (null), or from the co-op partner
 const banner = (t) => { if (!C) showBanner('', t, 0.9); };
 export function giveOrder(id, idx = null, from = null, post = null){
-  if (!from && (G.mode !== 'play' || player.downed)) return false;
+  if (!from && (G.mode !== 'play' || player.downed || !isTrooper())) return false;   // THE ORDERS ARE THE TROOPER'S (a co-op partner's, on another hero's screen, come in as `from`)
   if (!allies.length){ banner('NO SQUAD WITH YOU'); return false; }
   const list = who(idx), one = idx != null, l = lead(list);
   if (!l){ banner(one ? (allies[idx] ? allies[idx].name + ' IS DOWN' : 'NO SUCH SQUADMATE') : 'YOUR SQUAD IS DOWN'); return false; }
@@ -460,6 +461,10 @@ function trooperTap(e){
 }
 export function squadOrder(){
   if (G.mode !== 'play' || player.downed) return;
+  if (!isTrooper()){   // the Jedi has the one call, for the Padawan (allies/padawan-duel.js); the Mando's clan needs none
+    if (G.hero === 'jedi' && !guest()){ const pa = padawanNow().a, ok = callPadawan(aimedFoe(), namedDuel(), !!pa && standing(pa), isFodder); sfx(ok ? 620 : 200, 0.06, 'triangle', ok ? 0.04 : 0.03, ok ? 820 : 160); }
+    return;
+  }
   if (!allies.length){ showBanner('', 'NO SQUAD WITH YOU', 0.8); return; }
   const e = aimedFoe(), post = isTrooper() && !(lastAim.target && !lastAim.target.dead) ? aimed.post : null, man = post && (allies.includes(aimed.man) && standing(aimed.man) ? aimed.man : bestFor(post, allies));
   if (man){ giveOrder('post', allies.indexOf(man), null, post); return; }
@@ -654,6 +659,7 @@ const idleGuard = (a) => a.role.melee && G.gt - (a.busyT || 0) > MINDS.guard.idl
 // is something tall enough in the way to stop a rifleman's shot? He fires over what is low: a crate, the wall he is behind
 const noShot = (ax, az, bx, bz, y = 0) => !!segBlockedTall(ax, az, bx, bz, y + MINDS.over);
 function pickTarget(a){
+  if (inFlank(a)) return flankFoe();
   const g = a.group.position, pp = playerPos(), at = onPost(a) ? a.ord.p.kind : '', R = a.role.melee ? a.role.range + MINDS.guard.reach + (SQ.engage === 'free' && (idleGuard(a) || (a.farOn && !a.farOn.dead)) ? MINDS.guard.far : 0) : reachOf(a);   // (at: the kind of position he's on, allies/stations.js)
   const shut = (q) => at ? !sees(a, q) : a.role.melee ? segBlockedBySolids(g.x, g.z, q.x, q.z) : noShot(g.x, g.z, q.x, q.z, g.y);
   // ATTACK TARGET: the mark first, whenever it's in reach and sight
@@ -764,6 +770,7 @@ function shoot(a, e){
 function meleeAlly(a, e, dt, dy){
   const R = a.role, g = a.group, arm = g.userData.weaponArm;
   a.fireT -= dt;
+  if (inFlank(a)){ if (a.hb && a.hb.S.state.atkT <= 0 && !a.hb.S.state.flip && flankReady(a, dy)){ a.fireT = 0.6; heroCut(a); } return; }   // (the Padawan in your duel picks their moment)
   if (a.hb){   // a hero-class Jedi: the cut is its form's swing, and it lands as the blade strikes (allies/hero-ally.js)
     if (!e || a.fireT > 0 || Math.abs(dy) > 0.5 || a.hb.S.state.atkT > 0 || a.hb.S.state.flip) return;
     const p = g.position, tp = e.group.position;
@@ -789,10 +796,10 @@ function meleeAlly(a, e, dt, dy){
 function allyCut(a){
   const R = a.role, g = a.group, p = g.position, fy = g.rotation.y, fx = Math.sin(fy), fz = Math.cos(fy);
   const arm = g.userData.weaponArm; if (arm){ arm.rotation.x = 0.5; arm.rotation.z = 0; }
-  let hit = null;
+  let hit = inFlank(a) ? flankHit(a, (SQUAD.dmg[diffKey()] || 1) * (player.up.squadDmg || 1) * (a.dmgMul || 1) * rally) : null;
   for (const e of enemies){
     const big = !isFodder(e);
-    if (e.dead || e.converted || e.state === 'spawn' || (big && (e !== a.target || !helpable(e, DUEL.on ? DUEL.foe : null)))) continue;   // the duellists stay the hero's (but for the one it has gone in on, the troops all down: allies/minds.js)
+    if (e === hit || e.dead || e.converted || e.state === 'spawn' || (big && (inFlank(a) || e !== a.target || !helpable(e, DUEL.on ? DUEL.foe : null)))) continue;   // the duellists stay the hero's (but for the one it has gone in on, the troops all down: allies/minds.js)
     const dx = e.group.position.x - p.x, dz = e.group.position.z - p.z, d = Math.hypot(dx, dz);
     if (d - bodyRadius(e) > R.reach || (d > 0.3 && (dx * fx + dz * fz) / d < 0.2)) continue;
     damageEnemy(e, R.dmg * (big ? MINDS.big.cut : 1) * (SQUAD.dmg[diffKey()] || 1) * (player.up.squadDmg || 1) * (a.dmgMul || 1) * rally, V3(dx / (d || 1), 0, dz / (d || 1)), 4, false, false, { ally: true, by: a, keep: big ? MINDS.big.keep : 0 });
@@ -895,6 +902,9 @@ function wantSpot(a, medic, dt){
   if (o.kind === 'follow'){
     const fb = fallBack(a, findCover);   // hurt: back into cover for a while
     if (fb) return fb;
+    if (inFlank(a)) return flankSpot(a);   // THE PADAWAN, in on your duel (allies/padawan-duel.js)
+    const sp = sentTo(a);   // a place that wants somebody, with you away from it
+    if (sp) return sp;
     const near = tooClose(a), gg = near && giveGround(a, near);   // a blade in a rifleman's face
     if (gg) return gg;
     const sh = a.role.melee && !a.ord.partner && shieldSpot();   // you are badly hurt: a Jedi stands in front of you
@@ -1016,7 +1026,7 @@ function ringSpot(k, n, out){
 // who takes which ring spot: the arrangement that walks the squad the least (as the formation's: assignSlots)
 const _rs = [];
 function assignRing(){
-  const list = allies.filter(a => !a.net && standing(a) && a.ord.kind === 'follow');
+  const list = allies.filter(a => !a.net && standing(a) && a.ord.kind === 'follow' && !inFlank(a));   // (the Padawan in on it has no place on the ring)
   const n = list.length;
   if (!n) return;
   if (n > 4){ list.forEach((a, i) => { a.dSlot = i; }); return; }   // a battle setup's big squad: in order
@@ -1031,7 +1041,7 @@ function assignRing(){
 // where a squadmate on ON ME makes for in a boss duel: its ring spot; or, with no shot from there and a trooper come in
 // on the duel, out toward it (on a leash to the spot) until it has one
 function ringWant(a){
-  const n = Math.max(1, allies.filter(o => !o.net && standing(o) && o.ord.kind === 'follow').length);
+  const n = Math.max(1, allies.filter(o => !o.net && standing(o) && o.ord.kind === 'follow' && !inFlank(o)).length);
   const q = ringSpot(a.dSlot != null && a.dSlot < n ? a.dSlot : a.slot % n, n, { x: 0, z: 0 });
   if (!a.role.melee && !a.target){
     let foe = null, bd = DUEL_RING.engage;
@@ -1049,6 +1059,30 @@ function ringWant(a){
     }
   }
   return { x: q.x, z: q.z, r: 1.6 };
+}
+// the duel, when it's with somebody who has a name (a boss, a champion): the one the Padawan goes in on
+const namedDuel = () => DUEL.on && DUEL.foe && (DUEL.foe.champion || DUEL.foe.fin) ? DUEL.foe : null;
+/* SENT, UNASKED — only the trooper gives orders, so with a Jedi or a Mandalorian leading, the squad sees for itself what
+   wants holding: a mission says so each frame (squadWanted: a post, a line lock, a pushed row, a man down), and the two
+   nearest rifles step onto it while no hero is on it, as an order used to send them */
+const WANT = { x: 0, z: 0, r: 0, t: -99 };
+export function squadWanted(x, z, r){
+  if (isTrooper() || guest()) return;
+  if (G.gt - WANT.t < 0.4 && Math.hypot(WANT.x - x, WANT.z - z) > 1){ const pp = playerPos(); if (Math.hypot(WANT.x - pp.x, WANT.z - pp.z) <= Math.hypot(x - pp.x, z - pp.z)) return; }   // (two at once: the nearer to you)
+  WANT.x = x; WANT.z = z; WANT.r = r; WANT.t = G.gt;
+}
+function sentTo(a){
+  if (G.gt - WANT.t > 0.4 || a.role.melee || a.def.aide || a.apprentice || a.role.noFire || (a.mark && !a.mark.dead)) return null;
+  const pp = playerPos(), W = WANT;
+  if (Math.hypot(W.x - pp.x, W.z - pp.z) > SQUAD.sent.reach || players.some(h => huntable(h) && Math.hypot(h.pos.x - W.x, h.pos.z - W.z) < W.r)) return null;
+  const d = (o) => Math.hypot(o.group.position.x - W.x, o.group.position.z - W.z) - (o.sent ? 3 : 0), mine = d(a);
+  let ahead = 0;
+  for (const o of allies) if (o !== a && standing(o) && !o.net && !o.role.melee && !o.def.aide && !o.apprentice && !o.role.noFire && o.ord.kind === 'follow' && (d(o) < mine || (d(o) === mine && o.slot < a.slot))) ahead++;
+  if (ahead >= SQUAD.sent.men){ a.sent = false; return null; }
+  if (!a.sent){ a.sent = true; if (!ahead) say(a, 'WE\'LL TAKE THAT ONE, GENERAL!', 'I HAVE IT.'); }
+  a.eng = null;
+  const s = ahead ? -1 : 1, k = Math.min(1.2, W.r * 0.4), l = Math.hypot(W.x - pp.x, W.z - pp.z) || 1;
+  return { x: W.x - (W.z - pp.z) / l * s * k, z: W.z + (W.x - pp.x) / l * s * k, r: 0.7, chase: true, flank: true };
 }
 // a unit push out of the duel's ground (the lane between hero and boss, `pad` m wider, and the room round the boss) for
 // a body at x,z, or null when it's clear of it
@@ -1289,7 +1323,9 @@ export function updateSquad(dt){
   if (Math.abs(look) > (Math.hypot(SQ.lv.x, SQ.lv.z) > 1.5 ? SQUAD.turnMove : SQUAD.turnStill)) SQ.fYawT = G.yaw;
   SQ.fYaw = dampAngle(SQ.fYaw, SQ.fYawT, 2.4, dt);
   allies.forEach((a, i) => { a.slot = i; });
+  if (SQ.hero !== G.hero){ SQ.hero = G.hero; SQ.engage = isTrooper() ? savedStance() : 'free'; }   // (the stance is the trooper's: anyone else's squad fights its own way)
   updateDuel(dt);
+  if (!guest()){ const pa = padawanNow().a; updatePadawanDuel(dt, namedDuel(), !!pa && allies.includes(pa) && standing(pa)); }
   updateEngage(dt);
   if ((SQ.slotT -= dt) <= 0){ SQ.slotT = 0.25; assignSlots(); }
   // a wave or objective cleared: everyone up, patched, and the hero's second chance back
@@ -1559,7 +1595,7 @@ function updateAlly(a, dt, medic, pp){
   }
   let w = wantSpot(a, medic, dt);
   if (!medic && !w.chase && a.ord.kind !== 'revive' && w.r < 99) w = outOfAimLine(w);   // never stand in front of your crosshair
-  if (DUEL.on && !medic && a.ord.kind !== 'revive' && !w.run) w = outOfDuel(w);           // ...nor between you and the boss
+  if (DUEL.on && !medic && a.ord.kind !== 'revive' && !w.run && !w.flank) w = outOfDuel(w);           // ...nor between you and the boss
   let dx = w.x - p.x, dz = w.z - p.z;
   const dist = Math.hypot(dx, dz);
   if (a.moving && !medic) mayJump(a, dist);
@@ -1623,7 +1659,7 @@ function updateAlly(a, dt, medic, pp){
   // (it still fades while it does: world/charfade.js)
   if (!medic && a.ord.kind !== 'revive'){ const lane = laneOffset(p, pp); if (lane){ wantX += lane.x * SQUAD_LANE.push; wantZ += lane.z * SQUAD_LANE.push; } }
   // ...and out of a boss duel's lane (the way between you and it, and the room round it): it walks off the duel's ground
-  if (DUEL.on && !medic && a.ord.kind !== 'revive'){ const q = duelPush(p.x, p.z, 0); if (q){ wantX += q.x * DUEL_RING.push; wantZ += q.z * DUEL_RING.push; } }
+  if (DUEL.on && !medic && a.ord.kind !== 'revive' && !w.flank){ const q = duelPush(p.x, p.z, 0); if (q){ wantX += q.x * DUEL_RING.push; wantZ += q.z * DUEL_RING.push; } }
   const ac = 16 * dt;
   a.mv.x += clamp(wantX - a.mv.x, -ac, ac); a.mv.z += clamp(wantZ - a.mv.z, -ac, ac);
   p.x += a.mv.x * dt; p.z += a.mv.z * dt;
@@ -1666,7 +1702,7 @@ function fightOn(a, dt, medic, dist){
   const dy = Math.atan2(Math.sin(face - g.rotation.y), Math.cos(face - g.rotation.y));
   g.rotation.y += clamp(dy, -9 * dt, 9 * dt);
   const hc = a.hb ? { e, face, fodder: isFodder, push: heroPushHit(a) } : null;
-  if (e && !isFodder(e) && e !== a.mark && a.role.melee) drawBig(a, e);
+  if (e && !isFodder(e) && e !== a.mark && a.role.melee && !inFlank(a)) drawBig(a, e);
   if (a.role.melee){ meleeAlly(a, e, dt, dy); bodyStep(a, g, dt, sp2 < 3.2 ? 'walk' : 'ground', e ? e.group.position : null, undefined, hc); return; }
   if (a.role.noFire){ bodyStep(a, g, dt, sp2 < 3.2 ? 'walk' : 'ground', e ? e.group.position : null, undefined, hc); return; }   // (the foundling as a SPOTTER: eyes on, no shots: allies/apprentice.js)
   // a blade within arm's reach of a rifle: the butt of it (the ARC trooper's rushers have their own: updateIntercept)
@@ -1810,14 +1846,14 @@ export function updateSquadHud(){
   }
   if (!show) return;
   const gl = grenadeLeft();
-  const cp = isTrooper() ? Math.floor(commandPoints()) : -1;
-  const key = allies.map(a => a.name + orderLabel(a)).join() + SQ.formation + squadStance() + G.reviveLeft + Math.ceil(gl) + cp + inputKeys('MMB T');
+  const cp = isTrooper() ? Math.floor(commandPoints()) : -1, pcall = G.hero === 'jedi' && padawanNow().a && !guest() ? Math.ceil(callLeft()) : null;   // (pcall: the Jedi's one call, or null with no Padawan)
+  const key = allies.map(a => a.name + orderLabel(a)).join() + SQ.formation + squadStance() + G.reviveLeft + Math.ceil(gl) + cp + pcall + inputKeys('MMB T');
   if (key !== lastKey){
     lastKey = key;
-    hud.innerHTML = '<div class="sq-head"><span>SQUAD · ' + (squadStance() === 'free' ? 'FREE ENGAGE' : 'FOLLOW ME') + (SQ.formation === 'wide' ? '' : ' · STACKED') + '</span><span class="sq-ord">ORDERS <kbd>' + inputKeys(isGunner() ? 'MMB' : 'T') + '</kbd></span></div>' +
+    hud.innerHTML = '<div class="sq-head"><span>SQUAD' + (!isTrooper() ? '' : squadStance() === 'free' ? ' · FREE ENGAGE' : ' · FOLLOW ME') + (SQ.formation === 'wide' ? '' : ' · STACKED') + '</span>' + (isTrooper() ? '<span class="sq-ord">ORDERS <kbd>' + inputKeys('MMB') + '</kbd></span>' : pcall == null ? '' : '<span class="sq-ord">' + (pcall > 0 ? 'FLANK ' + pcall + 'S' : 'FLANK <kbd>' + inputKeys(pad.active ? 'H' : 'T') + '</kbd>') + '</span>') + '</div>' +
       (cp >= 0 ? '<div class="sq-cp"><span>CP ' + cp + '</span><span class="sq-cpbar"><i style="width:' + cp + '%"></i></span><span class="sq-ord">CALL <kbd>' + inputKeys('T') + '</kbd></span></div>' : '') +
       allies.map(a => '<div class="sq-row"><span class="sq-n">' + (allyTag(a) ? '<b class="sq-tag">' + allyTag(a) + '</b>' : '') + a.name + '</span><span class="sq-o">' + orderLabel(a) + '</span><span class="sq-bar"><i></i></span></div>').join('') +
-      '<div class="sq-gr' + (gl > 0 ? '' : ' ready') + '">GRENADE ' + (gl > 0 ? Math.ceil(gl) + 'S' : 'READY') + '</div>' +
+      (!isTrooper() ? '' : '<div class="sq-gr' + (gl > 0 ? '' : ' ready') + '">GRENADE ' + (gl > 0 ? Math.ceil(gl) + 'S' : 'READY') + '</div>') +
       '<div class="sq-rev">' + (G.reviveLeft > 0 ? 'THEY CAN GET YOU UP ×' + G.reviveLeft : 'NO SECOND CHANCE LEFT THIS WAVE') + '</div>';
   }
   const rows = hud.querySelectorAll('.sq-row');

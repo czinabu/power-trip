@@ -52,6 +52,6 @@ export const WALKER_TEXT = {
   // the first time a hero is on a tow point of each kind: whose way it is (game/locks.js LOCK.hint says it for a plain lock)
   hint: { seal: 'Hook it, run it round, then carry it to the next leg. A Jedi hooks this one twice as fast.',
           sky: 'Hook it, run it round, then carry it to the next leg. From the air it goes on faster.',
-          line: 'Hook it, run it round, then carry it to the next leg. Your squad can winch it alone (H).' },
+          line: 'Hook it, run it round, then carry it to the next leg. A trooper\'s squad can winch it alone.' },
   neckName: 'NECK CHARGE',
 };

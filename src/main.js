@@ -630,3 +630,6 @@ Object.assign(window.GAME, { commend: { ...COMMEND, tile: friendsTile } });   //
 import * as BATTALION from './allies/battalion.js';
 import { BATTALION as BATTALION_DATA } from './data/battalion.js';
 Object.assign(window.GAME, { battalion: { ...BATTALION, D: BATTALION_DATA } });   // the Jedi's calls to the clones as a whole, for tests (tools/smoke/battalion.mjs)
+import { afterYouState } from './game/after-you.js';
+import * as AFTER_YOU from './data/after-you.js';
+Object.assign(window.GAME, { afterYou: { state: afterYouState, D: AFTER_YOU } });   // the Jedi's chapter with the clones, for tests (tools/smoke/after-you.mjs)

@@ -17,7 +17,8 @@ export const NO_ROUTES = { layouts: ['pursuit', 'dojo'], names: /^(ty|km|mf|sh|z
 export const STOPS = {
   merge: 9,            // two places nearer than this are one stop (m)
   max: 5,              // stops a map builds round
-  ring: 0.46, count: 4,   // no mission: this many, this share of the half size out from the middle
+  ring: 0.46, count: 4,   // no mission: this many, this share of the half size out from the middle…
+  far: 37,                // …but on ground wider than that allows, this far (m): a cable couldn't reach from one to the next
 };
 
 /* THE HIGH LINE (world/routes.js masts, game/routes/highline.js). deck: the deck's top · low: the same under a roof, by

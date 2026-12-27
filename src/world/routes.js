@@ -149,10 +149,10 @@ function missionStops(plan){
   return out.slice(0, STOPS.max);
 }
 function ringStops(hx, hz){
-  const out = [];
+  const out = [], k = Math.min(STOPS.ring, STOPS.far / Math.min(hx, hz));   // (wide both ways: the White Field. A long hall keeps its share)
   for (let i = 0; i < STOPS.count; i++){
     const a = Math.PI / 4 + i / STOPS.count * Math.PI * 2;
-    out.push({ x: Math.cos(a) * hx * STOPS.ring * Math.SQRT2, z: Math.sin(a) * hz * STOPS.ring * Math.SQRT2, r: 3, ring: true });
+    out.push({ x: Math.cos(a) * hx * k * Math.SQRT2, z: Math.sin(a) * hz * k * Math.SQRT2, r: 3, ring: true });
   }
   out.ring = true;
   return out;

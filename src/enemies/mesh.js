@@ -890,7 +890,8 @@ function longHold(k, w, staff, right, left){
   holdArm(k, w, 1, staff, right.at, right.axis, { rx: 0.03, slot: 'offArmR', twist: 0.2, live: ['gripR', 'elbowR', 'handR'] });
   return holdArm(k, w, -1, staff, left.at, left.axis, { rx: 0.032, slot: 'offArm', twist: -0.2, live: ['gripL', 'elbowL', 'handL'] });
 }
-// the disruptor rifle, pronged at the muzzle: a spear up close, a rifle from afar
+// the disruptor rifle, pronged at the muzzle: a spear up close, a rifle from afar. A gun would be cut in two by a lightsaber,
+// so its barrel is sleeved in beskar and a beskar blade runs under it, back past the grip: that is what turns a blade
 function disruptorSpear(k, t, w){
   const st = k.slot('staff', k.root, [0.5, 1.5, 0.2], [0.3, 0, 0.5]);
   longHold(k, w, st, { at: [0, -0.3, 0], axis: [0, -1, 0] }, { at: [0, 0.22, 0], axis: [0, 1, 0] });
@@ -900,6 +901,9 @@ function disruptorSpear(k, t, w){
     k.add(loft([{ y:0, w:0.05, d:0.05 }, { y:0.55, w:0.042, d:0.042 }], ngon(8, PI/8)), 'gun', g, [0, 0.11, 0.36], [PI/2, 0, 0]);
   }
   for (const s of [-1, 1]) k.add(shard(0.022, 0.24, 0.022), 'metal', g, [0.03*s, 0.11, 1.0], [PI/2, 0, 0]);   // the prongs
+  k.add(loft([{ y:0, w:0.082, d:0.082 }, { y:0.62, w:0.07, d:0.07 }], ngon(6)), 'metal', g, [0, 0.11, 0.34], [PI/2, 0, 0]);   // the sleeve...
+  for (const z of [0.36, 0.62, 0.9]) k.add(loft([{ y:0, w:0.1, d:0.1 }, { y:0.035, w:0.1, d:0.1 }], ngon(6)), 'armor', g, [0, 0.11, z], [PI/2, 0, 0], { outline: false });   // ...and its bands
+  k.add(plate([[-0.03,0],[0.035,0],[0.045,1.2],[0,1.42],[-0.03,1.28]], 0.022, 0.006), 'metal', g, [0, 0.03, -0.2], [PI/2, PI/2, 0]);   // the blade under it
   k.glow(new THREE.SphereGeometry(0.05, 8, 6), 0x7fe0ff, g, [0, 0.11, 0.98], [0,0,0], { opacity: 0.6 });
   k.live(new THREE.Object3D(), g, 'muzzleR').position.set(0, 0.11, 1.08);
 }
@@ -1621,6 +1625,7 @@ export function buildEnemyMesh(t, o = {}){
   if (baked.sheets) attachCapes(vis.userData, vis, baked.sheets);
   const u = g.userData = vis.userData;
   u.armSwing = ARM_SWING[t.model] || (bladed(t) ? ARM_SWING.purge : null) || ARM_SWING[t.weapon] || null;
+  u.held = t.weapon;   // what this model really holds (player/jedi/clash.js foeBlade)
   u.model = t.model;   // its stance (enemies/upper.js STANCE), its voice (audio/voices.js) and what it's made of (audio/hits.js)
   u.fem = !!L.fem; u.bareHead = !!L.bare;
   u.soft = true;       // one continuous body: the trunk can bend further without opening a seam (enemies/upper.js BEND)

@@ -128,7 +128,7 @@
         foes.push(b); return;
       }
       if (f.type === 'warbringer') GAME.spawnChampion();
-      else GAME.spawnEnemy(f.type, at, f.arm ? { arm: f.arm } : {});
+      else GAME.spawnEnemy(f.type, at, f.arm ? { arm: f.arm } : f.dress ? { dress: f.dress, name: f.champ && f.champ.name, named: true } : {});
       const e = enemies[enemies.length - 1];
       if (enemies.length === before || !e) return;
       e.group.position.copy(at);

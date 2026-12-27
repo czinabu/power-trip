@@ -23,6 +23,7 @@ import { enemyDmgScale } from '../game/survival.js';
 import { showBanner } from '../ui/banners.js';
 import { tacticsRamp } from './tactics.js';
 import { tutEvent } from '../game/tutor-bus.js';
+import { dropShield } from './shield-cuts.js';
 import { dropToken } from './director.js';
 import { tellFx } from '../fx/tells.js';
 import { heroesHere } from '../player/players.js';
@@ -1588,7 +1589,9 @@ export function netProfile(e){
   const n = e.ng;
   if (n && n[NG.dig]) e.digT = Math.max(e.digT || 0, 0.2);   // (bracing against a shove: enemies/brace.js)
   if (n && n[NG.shield] === 2) e.shieldAt = G.gt;   // (just struck)
-  e.shieldUp = !!(n && n[NG.shield]);   // (a sentinel's shield: enemies/holdfast.js)
+  const up = !!(n && n[NG.shield]);
+  if (e.shieldUp && !up && n) dropShield(e, true);   // (it has come apart on the host's screen: here too)
+  e.shieldUp = up;   // (a sentinel's shield: enemies/holdfast.js)
   if (!n || n.length <= NG.elite){ e.dp = null; e.dpKey = ''; return; }
   const key = n.slice(NG.block, NG.elite + 1).join();
   if (key === e.dpKey) return;

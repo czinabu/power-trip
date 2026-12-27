@@ -40,7 +40,6 @@ import { stageHolds } from '../ui/hud-stage.js';
 import { PICKUP } from '../data/endings.js';
 import { endingState, rideAgain } from './endings.js';
 import { makeFigure, stepFigure, dropFigure } from './cast.js';
-import { solveArm } from '../player/anim/ik.js';
 import { holdHero, freeHero } from './held.js';
 import { hear } from './hear.js';
 import { missionState } from './mission.js';
@@ -198,7 +197,7 @@ function company(){
     if (q.from === 'you'){ const me = playerPos(), s = Math.sin(G.yaw), c = Math.cos(G.yaw), k = q.at[0] < 0 ? -2 : 2, f = findClearSpawn(me.x - s * 9 - c * k, me.z - c * 9 + s * k, 0.8); way = [[f.x, f.z], ...(navRoute(f.x, f.z, x, z) || []).slice(0, -1), [x, z]]; }
     else if (q.from){ spot(q.from[0], 0, q.from[1], _p); way = [[_p.x, _p.z], [x, z]]; }
     const F = makeFigure(q.who, way ? way[0][0] : x, way ? way[0][1] : z, way ? Math.atan2(way[1][0] - way[0][0], way[1][1] - way[0][1]) : T.at.yaw + (q.yaw || 0)); if (!F) continue;
-    F.g.userData.noBake = true; T.folk.push({ q, F, way: way ? way.slice(1) : null, going: false });
+    F.stand = q.stand; F.g.userData.noBake = true; T.folk.push({ q, F, way: way ? way.slice(1) : null, going: false });
   }
 }
 const seat = (a) => { spot(a.q.at[0], 0, a.q.at[1], _p); a.way = a.F.walk = null; a.F.g.position.set(_p.x, groundAt(_p.x, _p.z, T.at.y + 1), _p.z); a.F.g.rotation.y = T.at.yaw + (a.q.yaw || 0); };
@@ -211,21 +210,9 @@ function stepFolk(dt){
       if (!n){ if (a.going){ dropFigure(F); T.folk.splice(i, 1); continue; } a.way = null; }
       else { const x0 = F.g.position.x, z0 = F.g.position.z; F.walk = { x0, z0, x1: n[0], z1: n[1], k: 0, t: Math.max(0.05, Math.hypot(n[0] - x0, n[1] - z0) / WALK) }; }
     }
-    stepFigure(F, dt); if (!a.way && !F.walk && a.q.arms) arms[a.q.arms](F, F.gest || 0);
+    stepFigure(F, dt);
   }
 }
-const _a = new THREE.Vector3(), _pole = new THREE.Vector3(), _was = [new THREE.Quaternion(), new THREE.Quaternion()];
-function across(arm, side, x, y, z, k){   // a hand laid over to the other side of the chest (in the chest's own space), k of the way
-  _was[0].copy(arm.sh.quaternion); _was[1].copy(arm.el.quaternion); solveArm(arm, _a.set(x, y, z), _pole.set(side * 0.7, -0.75, -0.1));
-  arm.sh.quaternion.slerpQuaternions(_was[0], arm.sh.quaternion.clone(), k); arm.el.quaternion.slerpQuaternions(_was[1], arm.el.quaternion.clone(), k);
-}
-const arms = {   // laid over how the cast stands (game/cast.js), and let go of by whichever hand is talking
-  folded(F, g){
-    const R = F.target && F.target.rig; if (!R) return;
-    across(R.armL, -1, 0.12, 0.0, 0.24, 1); across(R.armR, 1, -0.13, -0.05, 0.29, 1 - clamp(g * 1.3, 0, 1)); R.torso.rotation.z += 0.05;
-  },
-};
-
 /* ---------- every frame, every screen ---------- */
 export function updateTrail(dt, guest){
   if (!(dt > 0)) return;

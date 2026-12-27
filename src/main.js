@@ -148,7 +148,7 @@ import { farShadows } from './engine/far-shadow.js';
 import { allies, updateSquad, updateSquadHud, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel } from './allies/squad.js';
 import { aimed, bestFor, onPost } from './allies/stations.js';
 import { updateWheel, wheelOpen } from './allies/wheel.js';
-import { downed } from './game/revive.js';
+import { downed, heroCanGoDown } from './game/revive.js';
 import { updateComms, clearComms, commsBusy, storyBeat, comms } from './game/story.js';
 import { updateHearing } from './game/hear.js';
 import { updateHudStage } from './ui/hud-stage.js';
@@ -381,7 +381,7 @@ window.GAME = { restyle: refreshWorn, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DAT
   duel: { DUEL, PERFECT, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, lockPush },
   scars: { scarBody, severLimbs, applyCuts },
   tactics: { RAMP, TROOP_MELEE, TROOP_FIRE, PINCER, ORDERS, GRENADE, LUNGE, tacticsRamp, grenades, pushGrenades, throwGrenade },
-  squad: { allies, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef },
+  squad: { allies, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef, heroCanGoDown },
   aim: { heroAim, aimFrom, crosshairPoint, inAim, bossInAim, lastAim },
   zoneMap: { open: openZoneMap, close: closeZoneMap, info: zoneMapInfo },
   zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, zoneGivers, zonePatrols, zoneQuestMarks },
@@ -518,7 +518,8 @@ Object.assign(window.GAME, { hub: { startHub, goWing, hubs: HUBS, get wings(){ r
 // the post-game (data/ngplus.js, game/profile.js): what the NEW GAME+ smoke suite (tools/smoke/ngplus.mjs) reads
 import { CUSTOMIZE as CUSTOMIZE_ROWS } from './data/customize.js';
 import { optionOpen as lookOpen } from './game/wardrobe.js';
-import { captureRun as captureCampaignRun, resumeRun, readSlot, writeSlot, loadSlotProgress } from './game/saves.js';
+import { captureRun as captureCampaignRun, resumeRun, writeSlot, loadSlotProgress } from './game/saves.js';
+import { readSlot } from './game/saved-runs.js';
 import { openFormsWindow, repickForms } from './game/meditation.js';
 import { switchSlot, swapVariant } from './player/jedi/stance.js';
 import { cycleSandboxSlot } from './game/sandbox.js';

@@ -429,6 +429,7 @@ export function endInfiltrate(){
   for (const m of I.props){ scene.remove(m); m.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
   I.props = []; I.cones.clear(); I.cams = []; I.lights = []; I.smokes.clear();
   if (!I.guest && I.on && allies.length) squadHoldBack(false);
+  if (I.guest) for (const e of enemies) e.atEase = false;
   Object.assign(I, { on: false, o: null, s: null, guest: false, act: null, net: null, synced: false, wasAlarm: false, shown: '' });
   const el = I.el || document.getElementById('sneakp'); if (el) el.classList.remove('on');
 }
@@ -460,6 +461,7 @@ export function infiltrateGuestFrame(inf, dt){
   if (!I.synced){ I.synced = true; I.wasAlarm = !!w.al; }
   else if (w.al && !I.wasAlarm){ I.wasAlarm = true; siren(); }
   const guards = (w.g || []).map(r => ({ e: K.puppet(r[0]), aware: !!r[1], seeing: !!r[2] })).filter(x => x.e && !x.e.dead);
+  for (const x of guards) x.e.atEase = !x.aware && !x.seeing;   // (enemies/idle.js)
   drawFrame(dt, I.t, guards, !!w.al, w.a || 0);
   updatePrompt(dt);
 }

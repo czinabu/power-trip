@@ -18,7 +18,10 @@ reassign belongs there too. (It's called `shared` because `state` is already a l
 `src/game/run-state.js`, adding a new state or move to its tables first. See [state-machines.md](state-machines.md).
 
 **Load order.** Module top-level code runs once at startup in the order `src/main.js` imports it. Keep new top-level
-code to declarations where possible and do setup in functions.
+code to declarations where possible and do setup in functions. The menu is the exception to watch: it draws itself as
+`src/ui/menus.js` loads, before most of the game is in, and what it asks for depends on the save. Whatever that first
+draw reads belongs in a file that never imports its way back to the menu (`src/game/saved-runs.js`, not `saves.js`).
+`npm run smoke:start` starts the game on every kind of save, from its source files and built.
 
 **Data first.** Tuning and content live in `src/data/` (heroes, forms, enemies, levels, missions, campaigns, cutscene
 words, upgrades, looks, co-op tuning…). Balance changes usually only touch that folder; run `npm run balance:check`

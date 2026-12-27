@@ -109,7 +109,7 @@ function makeActor(def, x, z, yaw){
   wear(def.name, g);   // (what it has hung on itself: enemies/wear.js)
   g.position.set(x, groundAt(x, z, 3.2), z); g.rotation.y = yaw;
   scene.add(g);
-  return { g, own: true, scale: def.scale || 1, name: def.name || '', walk: null };
+  return { g, own: true, scale: def.scale || 1, name: def.name || '', walk: null, atEase: false };
 }
 function boundActor(name){
   const g = binders[name] && binders[name]();
@@ -156,6 +156,8 @@ function dropActors(){
   for (const a of C.actors) if (a.g){ a.g.userData.talk = false; endLine(a.target || a.g.userData); }
   // whoever stays on set (data/cast.js `stays`: the story's voice, there in person) is handed to game/onset.js, which keeps
   // them on the field behind the hero; the rest go
+  // (one who fights beside you, back from a scene without cuts: from where their figure stood, so nobody pops)
+  if (C.one) for (const m of C.twins){ const a = !m.net && m.def.aide && C.actors.find(a => a.name === m.def.name && a.g); if (a){ m.group.position.copy(a.g.position); m.group.rotation.y = a.g.rotation.y; } }
   const stay = [...C.kept, ...C.actors.filter(a => a.stays && a.g)];
   for (const a of C.actors){ if (a.stays) continue; if (a.kind) dropFigure(a); else if (a.own) scene.remove(a.g); }
   C.actors = []; C.kept = [];
@@ -1505,7 +1507,7 @@ export function playOpening(id, title, own){
   // a scene without cuts (data/cutscene-stage.js `oneshot`): the cast stands off to one side, so the hero turns to them to
   // talk and back to the field for the objective. Only for a few words between the hero and the cast (ONE.talk, ONE.alone)
   const one = stage.oneshot && !actors.length && all.reduce((t, l) => t + lineTime(l), 0) <= ONE.talk
-    && !allies.some(a => a.group && Math.hypot(a.group.position.x - pp.x, a.group.position.z - pp.z) < ONE.alone) ? { sd: 1, goalYaw: field } : null;
+    && !allies.some(a => a.group && !(a.def.aide && plan.get(a.def.name) === 'on') && Math.hypot(a.group.position.x - pp.x, a.group.position.z - pp.z) < ONE.alone) ? { sd: 1, goalYaw: field } : null;
   if (cast.length){
     const names = cast.filter(m => !m.holo).map(m => m.who);
     const big = cast.map(m => girthOf(m.who));

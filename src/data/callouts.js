@@ -59,7 +59,7 @@ export const LABELS = {
   ...list('key', [
     'CLEAN BLOCK', 'BLOCKED', 'SAME SIDE', 'READ YOU',                            // how the last cut was met
     'FEINT', 'RIPOSTE', 'PARRIED', 'RE-PARRIED', 'BIND',                          // what the foe is doing to you
-    'BAITED', 'FEINTED', 'WINDED', 'LATE BLOCK', 'PARRIED!', 'STAGGERED!', 'CLASH!',            // what you did to the foe
+    'BAITED', 'FEINTED', 'WINDED', 'LATE BLOCK', 'CUT THROUGH', 'PARRIED!', 'STAGGERED!', 'CLASH!',            // what you did to the foe
     'FLUID RIPOSTE', 'FORCE COUNTER', 'PERFECT DODGE', 'BROKE FREE',              // an answer is ready
     'COUNTER FORM', 'CHANGES STANCE', 'UNLEASHED', 'FURY',                        // the terms of the fight changed
     'FORCE LIGHTNING', 'FORCE CHOKE', 'BLINK', 'THE STORM', 'BLINDSIDE',          // a boss's move, named as it starts
@@ -116,7 +116,7 @@ const _prefixes = Object.keys(PREFIXES).sort((a, b) => b.length - a.length);
 const DUEL_QUIET = new Set([
   'CLEAN BLOCK', 'BLOCKED', 'BLOCK', 'SAME SIDE', 'READ YOU', 'WRONG SIDE',
   'FEINT', 'RIPOSTE', 'PARRIED', 'PARRIED!', 'RE-PARRIED', 'BIND', 'BAITED', 'FEINTED', 'NOT FOOLED',
-  'CLASH', 'CLASH!', 'SLIPPED', 'SIDESTEP', 'FLIPPED CLEAR', 'SIDESTEPPED', 'MET IT', 'LATE BLOCK', 'PARRY THIS',
+  'CLASH', 'CLASH!', 'SLIPPED', 'SIDESTEP', 'FLIPPED CLEAR', 'SIDESTEPPED', 'MET IT', 'LATE BLOCK', 'CUT THROUGH', 'PARRY THIS',
   'FLUID RIPOSTE', 'WHEELING RIPOSTE', 'RIPOSTE!', 'COUNTER-RIPOSTE!',
 ]);
 const DUEL_QUIET_PRE = ['PARRY! ', 'EXCHANGE ×'];

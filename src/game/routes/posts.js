@@ -129,7 +129,7 @@ function arrivals(){
 let parts = null;
 function figure(){
   if (parts) return parts;
-  const g = buildEnemyMesh({ model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: 0x2f7fd6, scale: 1, ranged: true }), o = { kneelOne: 1 };
+  const g = buildEnemyMesh({ model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: 0x2f7fd6, scale: 1, ranged: true }), o = { kneelOne: 1, idle: false };
   for (let i = 0; i < 30; i++){ updateLegs(o, g, 0.08, 'off'); updateUpper(o, g, 0.08, null); }   // (settled onto it)
   g.updateMatrixWorld(true);
   // its parts as one mesh on a grid of `cell` m: about a fifth of the triangles, and each keeps its own light and dark

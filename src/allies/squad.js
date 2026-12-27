@@ -94,7 +94,8 @@ export const squadStanding = () => allies.filter(standing).length;
 const allyTag = (a) => a.badge || (a.spec && a.spec.tag) || a.def.tag || '';   // (badge: the apprentice's, allies/apprentice.js)
 // every squadmate on its feet (and at least one of them): a survival wave cleared so counts for the armory locker
 export const squadAllStanding = () => allies.length > 0 && allies.every(standing);
-export const squadIn = (x, z, r) => allies.filter(a => standing(a) && !(a.dazeT > G.gt) && !(a.turnT > G.gt) && Math.hypot(a.group.position.x - x, a.group.position.z - z) < r).length;
+export const squadAides = () => allies.filter(a => a.def.aide && standing(a)).length;   // a story's guest in a mission built for you alone (data/campaign-jedi.js guests `aide`)
+export const squadIn = (x, z, r) => allies.filter(a => standing(a) && !a.def.aide && !(a.dazeT > G.gt) && !(a.turnT > G.gt) && Math.hypot(a.group.position.x - x, a.group.position.z - z) < r).length;
 
 /* ============================================================
    CALLING THEM IN
@@ -1440,6 +1441,7 @@ function route(a, w, dt){
 function bodyStep(a, g, dt, legs, aim, up, c){
   if (a.hb){ stepHeroAlly(a, dt, c); return; }
   if (a.jet && (a.jetY = jumpStep(a, dt)) > 0){ g.position.y += a.jetY; legs = 'air'; }   // (a Mandalorian's jump: allies/minds.js)
+  a.atEase = !aim;   // (nobody to fight: enemies/idle.js)
   updateLegs(a, g, dt, legs); updateUpper(a, g, dt, aim, up);
 }
 // a scene holds the fight still (game/cutscene.js), with the squad in its shots: whoever is up stands easy through it,
@@ -1766,6 +1768,7 @@ function updatePuppet(a, dt){
   const jet = playMove(a, a.did, dt);
   updateLegs(a, g, dt, a.netLine || jet ? 'air' : stationLegs(a, dt) || 'ground');
   const e = a.target && !a.target.dead ? a.target : null;
+  a.atEase = !e;
   updateUpper(a, g, dt, e ? e.group.position : null);
 }
 
@@ -1813,7 +1816,9 @@ export function updateSquadHud(){
 }
 
 // the hero can only go down (rather than fall) with someone standing to come for them (game/revive.js)
-addHeroReviver(() => allies.some(standing));
+// (an `aide`, a story's guest in a mission built for you alone, fights beside you, but neither gives you that second chance
+// nor holds a zone in your place: squadIn above)
+addHeroReviver(() => allies.some(a => standing(a) && !a.def.aide));
 // THE SQUAD HOLDS BACK while the hero goes in quietly (the infiltrate objective: game/infiltrate.js), and follows again
 // after. No order is given (no points spent, no banner): they just wait where they stand
 export function squadHoldBack(on){

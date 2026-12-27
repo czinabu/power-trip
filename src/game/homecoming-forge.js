@@ -57,7 +57,7 @@ export function forgeStage(S){
     if (q.who) F = makeFigure(q.who, _v.x, _v.z, face, { scene: true });
     else {
       const L = FOLK_LOOKS[q.look], target = heroFigure(folkFigure(q.look, q.seed));
-      F = { name: '', g: target.group, target, kind: 'hero', own: true, scale: L.scale || 1, walk: null, talk: false, look: null, t: q.seed * 1.7 + q.at[0], gest: 0, turn: 0 };
+      F = { name: '', g: target.group, target, kind: 'hero', own: true, scale: L.scale || 1, walk: null, talk: false, look: null, t: q.seed * 1.7 + q.at[0], gest: 0, turn: 0, sort: q.look, seed: q.seed, child: (L.scale || 1) < 0.8, film: true, stand: q.hammer ? 'easy' : null };
       F.g.scale.setScalar(F.scale); F.g.position.set(_v.x, groundAt(_v.x, _v.z, 3), _v.z); F.g.rotation.y = face; scene.add(F.g); stepFigure(F, 1 / 60); F.target.vis.updateWorldMatrix(true, true); settleCloth(F.target, 1);
     }
     if (!F) continue; F.g.userData.noBake = true;

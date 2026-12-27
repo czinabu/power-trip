@@ -45,7 +45,8 @@ import { LEVELS } from '../data/levels.js';
 import { buildArena } from '../world/arena.js';
 import { findClearSpawn } from '../world/collision.js';
 import { playerPos, heldGrip } from '../player/helpers.js';
-import { canResume, resumeRun, resumeLabel, resumeProgress, captureRun, followHero, latestRun, furthestRun } from '../game/saves.js';
+import { resumeRun, captureRun } from '../game/saves.js';
+import { canResume, resumeLabel, resumeProgress, followHero, latestRun, furthestRun } from '../game/saved-runs.js';   // (its own file: the menu draws before saves.js is in)
 import { startGate, gateOpen, gateBeaten } from '../game/gate.js';
 import { storyHero } from '../data/campaign.js';
 import { autosave } from '../game/autosave.js';
@@ -336,7 +337,7 @@ function continueMission(id){
 // where CONTINUE goes: { m, id?, run? }, or null. The furthest story run first, then Act IV's, then the last stop if it can
 // still be played
 function continueTarget(){
-  let run = null; try { run = furthestRun(G.hero); } catch(e){}   // (the menu first draws while game/saves.js is still loading: it draws again once it has)
+  const run = furthestRun(G.hero);
   if (run) return { m: 'campaign', run };
   if (gateOpen() && gateRun()) return { m: 'gate' };
   const last = lastPlay();
@@ -352,7 +353,7 @@ const dedupe = (s) => s.split(' · ').filter((w, i, a) => w !== a[i - 1]).join('
 function continueLine(to){
   switch (to.m){
     case 'temple':  return 'Back to ' + nextHub().name;
-    case 'gate':    return 'Act IV · ' + resumeProgressOf(gateRun());
+    case 'gate':    return resumeProgressOf(gateRun()).replace('ACT IV', 'Act IV');
     case 'mission': return to.arcade ? 'Challenges · a new random contract' : 'Mission · ' + missionTitle(to.id);
     case 'endless': return 'Survival';
     case 'sandbox': return 'Sandbox';

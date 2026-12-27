@@ -31,6 +31,11 @@ Two-handed poses must keep the pommel within the off arm's reach (shoulders at x
 
 **The lore grip (hands on the hilt).** Each form's ready guard keeps its signature look; its cuts and blocks hold the hilt the way the form does in the lore (`SWING_STYLE` `two` / `hands`, the block guard's `two`):
 - **One-handed:** Makashi throughout; Jar'Kai, one hand to each blade; Shien's light cuts and catches (its heavy turns the hilt over into a forward, two-handed counter-smash and back: `SWING_WEIGHT.forms.shien`).
+- **Jar'Kai stands two ways:** `ready` while a fight is on, `calm` out of one (stood tall on `FOOTWORK.jarkaiCalm`, both arms
+  hanging), each for every pair of grips. Fighting, both forward: the off blade on the line, the lead one cocked beside the
+  head; mixed: the forward blade ahead, the reversed fist by the jaw; both reversed: fists up, blades folded back past the
+  elbows. `drift` keeps the two hands and tips slowly moving against each other. Any form can have a `calm`: give it the pose
+  and widen `stepCalm` in `animation.js`. Film: `SOFT=1 VIEW=front FORM=jarkai GRIP=0..2 [CALM=1] stride-film.mjs <out> jedi idle`.
 - **Two-handed:** Djem So and the saber staff (its idle and run keep Maul's one-handed carry); Soresu's cuts and blocks.
 - **Alternating:** Shii-Cho sweeps two-handed and drops a hand for its finisher and strafing spins; Ataru strikes and blocks two-handed on the ground and lets go in the air and on its leaps and swoops; Niman cuts and blocks two-handed and frees the Force hand on its flourishes; Juyo hacks two-handed and snaps to one-handed spins, lunges and ripostes; Vaapad, two-handed with one-handed lunges and ripostes.
 - A Force cast always frees the off hand, and a two-handed catch turned into a twirl lets go while the blade wheels.
@@ -316,6 +321,21 @@ fast), and blends out of a flip that's cut short instead of snapping. A landing 
 
 The Mando keeps to beskar and jets: the ground dodge is a thruster-shoved slide, a hop tucks the knees, ignition
 snaps the legs together under the pack, and a jet slam drops into a three-point landing.
+
+## Standing about
+
+Everyone who isn't a player has an idle. The numbers are all in `src/data/idles.js`; one clock (`src/player/anim/idling.js`)
+decides whose weight is on which leg and when the next small move comes, and each body lays that over its own pose:
+`src/game/cast-idle.js` (the heroes' body: story cast, temple and covert folk, townsfolk) and `src/enemies/idle.js` (the
+troopers' body: foes, the squad, civilians).
+
+- The feet stay planted: the hips move and the legs are solved back to where the feet stand.
+- Each of the cast has a stand of their own (`CAST_STAND`); anyone else gets one by what they are (`STANDS_OF`).
+- A foe or a squadmate only rests (rifle dipped, small moves) while `atEase`: nobody to fight. Squared up to somebody, it
+  shows the weight and a roll of the neck, never anything that could be taken for a blow or a shot.
+- In a scene people only stand: a hand to the chin in the back of a shot pulls the eye.
+- An owner that poses a whole body itself sets `F.busy` (heroes' body) or `o.idle = false` (troopers' body).
+- Look at one with `node tools/shots/idles.mjs <out-dir> cast` (`MOVE=<id>` holds a small move, `HOW=film` films it).
 
 ## Gait
 

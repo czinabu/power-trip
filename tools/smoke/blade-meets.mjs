@@ -1,0 +1,47 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// A BLOCK IS TWO BLADES CROSSING (src/enemies/meet.js), on the BUILT game stepped by hand: the hero cuts at duellists over and
+// over, and every cut a guard turns must have met its weapon on the way in. One that reaches the body is never turned (it
+// lands, or the foe slips clear). Most cuts are still met, so a guard is still a guard.   ONLY=staff runs just that
+//   npm run build && npm run smoke:blade-meets
+import { launchSimBrowser } from '../sim-browser.mjs';
+import { steppedPage } from '../stepped-page.mjs';
+
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, errors = [], browser = await launchSimBrowser();
+let bad = 0, through = 0;
+const fight = (form) => {
+  const { G, enemies, player, simWatch } = GAME, n = { met: 0, body: 0, through: 0, slipped: 0 };
+  if (form === 'darksaber'){ player.up.darksaber = true; GAME.switchWeapon('darksaber'); T.need(player.weapon === 'darksaber', 'no Darksaber in hand'); }
+  else { G.loadout = [form, null, null]; GAME.switchStance(form, true); G.stance = form; }
+  simWatch.guard = (e, res, state, met) => { if (res === 'block' || res === 'parry') n[met ? 'met' : 'body']++; else if (res === 'dodge') n.slipped++; else if (!met) n.through++; };
+  for (const type of ['duelist', 'acolyte']){
+    T.clear(); T.step(40); T.put(0, 0);
+    GAME.spawnEnemy(type, T.P().clone().set(0, 0, 3), {}); const e = enemies.at(-1); e.hp = e.maxHp = 1e5;
+    T.until(() => e.state !== 'spawn', 400);
+    e.group.rotation.y = Math.atan2(T.P().x - e.group.position.x, T.P().z - e.group.position.z);   // squared up from the start: a cut in the back ends it
+    for (let i = 0; i < 26; i++){
+      e.posture = 0; e.breath = 1e3; e.hp = 1e5; player.stam = 100;   // (fresh every time: a tired guard is another matter)
+      G.yaw = Math.atan2(e.group.position.x - T.P().x, e.group.position.z - T.P().z); G.pitch = 0;
+      if (T.dist(e.group.position) > 2.3) T.by(e, 2);
+      T.press(2); T.step(26 + (i * 7) % 20);
+    }
+  }
+  simWatch.guard = null;
+  T.need(!n.body, n.body + ' cuts were turned by a guard they never met: ' + JSON.stringify(n));
+  T.need(n.met >= 5, 'the guards hardly met the blade: ' + JSON.stringify(n));
+  return n;
+};
+for (const [hero, forms] of [['jedi', ['niman', 'shien', 'staff', 'jarkai']], ['mando', ['darksaber']]]){
+  const run = forms.filter(f => !ONLY || ONLY.includes(f));
+  if (!run.length) continue;
+  const page = await steppedPage(browser, hero, errors);
+  for (const f of run){
+    try { const n = await page.evaluate(`(${fight})(${JSON.stringify(f)})`); through += n.through; console.log('ok   ' + f + ' ' + JSON.stringify(n)); }
+    catch(e){ bad++; console.log('FAIL ' + f + ': ' + e.message.split('\n')[0]); }
+  }
+  await page.close();
+}
+await browser.close();
+if (!ONLY && !bad && !through){ bad++; console.log('FAIL no cut got past a guard at all'); }
+for (const e of errors.slice(0, 5)) console.log('page error: ' + e.slice(0, 600));
+console.log(bad || errors.length ? '\nBLADE MEETS SMOKE: FAILED' : '\nBLADE MEETS SMOKE: PASSED');
+process.exit(bad || errors.length ? 1 : 0);

@@ -25,6 +25,7 @@ import { openKitBench, closeKitBench, kitBenchOpen } from './kitbench.js';
 import { pageTabs, pageTabClick } from './page-tabs.js';
 import { armorerHooks } from '../game/armorer.js';
 import { packHooks } from '../game/pack.js';
+import { portraitSoon } from './portrait.js';
 
 const rowsEl = document.getElementById('czrows');
 let picks = loadPicks();
@@ -127,6 +128,7 @@ export function closeCustomizer(){
                       // after it wrote the old picks back over the new ones, so DONE kept nothing
   if (wornKey(picks) !== saved) dressPlayer();
   setOverlayState('menu');   // restores the headline
+  portraitSoon();
   document.dispatchEvent(new CustomEvent('customizer-closed'));   // (opened from the temple's forge: back to it, ui/hub-ui.js)
 }
 // a loaded save brings its own look (ui/saves-ui.js): pick it up and dress the player in it
@@ -135,6 +137,7 @@ export function reloadLook(){
   restyleShowcase(picks);
   syncHeroNames();
   if (wornKey(picks) !== saved) dressPlayer();
+  portraitSoon();
 }
 // the campaign unlocked something the hero now wears (a row's first option, the trooper's ARC kit): dress the player in
 // it. game/campaign.js calls this as the next chapter starts, so the new gear is on when the hero walks in
@@ -143,6 +146,7 @@ export function refreshWornLook(){
   if (overlay.classList.contains('customizing')) return false;   // mid-edit: the unsaved picks are the ones that count
   picks = loadPicks();
   syncHeroNames();
+  portraitSoon();   // (a new look, or a hero's first: their picture for the loading screen)
   if (wornKey(picks) === saved) return false;
   dressPlayer();
   restyleShowcase(picks);

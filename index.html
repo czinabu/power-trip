@@ -114,9 +114,52 @@
       setTimeout(function(){ el.hidden = true; }, 650);   // (kept, hidden: it comes back as the loading screen into every mode, ui/loading.js)
     }, 260);
   }
+  /* THE PLAYER'S OWN HEROES (src/ui/portrait.js takes their pictures): kept in the browser's database, a record a hero of a
+     save file, { sig, dark, lit }. Read here, so they are up from the first moment; whatever goes wrong, the set pictures stay */
+  var HEROES = ['jedi', 'mando', 'trooper'], turn = {};
+  var shelf = new Promise(function(ok){
+    setTimeout(ok, 4000, null);
+    try {
+      var ask = indexedDB.open('power-trip', 1);
+      ask.onupgradeneeded = function(){ ask.result.createObjectStore('portraits'); };
+      ask.onsuccess = function(){ ok(ask.result); }; ask.onerror = ask.onblocked = function(){ ok(null); };
+    } catch(e){ ok(null); }
+  });
+  // put a hero's pictures up, once both are ready to draw (none: the set ones). True if they are the ones now showing
+  function figure(who, rec){
+    var mine = turn[who] = (turn[who] || 0) + 1, on = el.querySelectorAll('.bt-' + who + ' img'), urls = [];
+    function put(urls){
+      on.forEach(function(im, i){
+        var old = im.src; if (!im.own) im.own = old;
+        im.src = urls ? urls[i] : im.own;
+        if (old.slice(0, 5) === 'blob:') URL.revokeObjectURL(old);
+      });
+      return !!urls;
+    }
+    if (!rec) return Promise.resolve(put(null));
+    try { urls = [rec.dark, rec.lit].map(function(b){ return URL.createObjectURL(b); }); } catch(e){ return Promise.resolve(put(null)); }
+    return Promise.all(urls.map(function(u){ var im = new Image(); im.src = u; return im.decode(); })).then(function(){ return true; }, function(){ return false; }).then(function(good){
+      if (good && mine === turn[who]) return put(urls);
+      urls.forEach(function(u){ URL.revokeObjectURL(u); });
+      return mine === turn[who] ? put(null) : false;
+    });
+  }
+  // a save file's portraits, read and put up: which look each one shows ({ hero: sig or null })
+  function portraits(file){
+    return shelf.then(function(db){
+      return Promise.all(HEROES.map(function(who){
+        return new Promise(function(ok){
+          if (!db) return ok(null);
+          try { var ask = db.transaction('portraits').objectStore('portraits').get(file + ':' + who); ask.onsuccess = function(){ ok(ask.result || null); }; ask.onerror = function(){ ok(null); }; }
+          catch(e){ ok(null); }
+        }).then(function(rec){ return figure(who, rec).then(function(up){ return up ? rec.sig : null; }); });
+      }));
+    }).then(function(sigs){ return { jedi: sigs[0], mando: sigs[1], trooper: sigs[2] }; });
+  }
+  var file = 1; try { file = JSON.parse(localStorage.getItem('sw_files')).active || 1; } catch(e){}
   window.__boot = {
     stage: function(p, label){ floor = Math.max(floor, p); if (label) txt.textContent = label; },
-    done: done,
+    done: done, shelf: shelf, figure: figure, portraits: portraits, first: { file: file, sigs: portraits(file) },
   };
   // a safety net: whatever goes wrong while loading, the menu shows in the end rather than a loader forever
   setTimeout(done, 25000);

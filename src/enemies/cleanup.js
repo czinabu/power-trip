@@ -6,6 +6,7 @@
 import { scene } from '../engine/renderer.js';
 import { cleanupDuel } from './duel.js';
 import { cleanupTactics, dropLungeLine } from './tactics.js';
+import { cleanupGear } from './beskar.js';
 import { settleDisarm } from './disarm.js';
 
 // the moment a foe dies: nothing it was showing stays up while the body ragdolls and fades
@@ -15,13 +16,14 @@ export function hideIndicators(e){
   if (e.formTag) e.formTag.visible = false;
   if (e.aimLine) e.aimLine.visible = false;
   dropLungeLine(e);
+  cleanupGear(e);
   settleDisarm(e);   // a hilt Makashi sent flying lands and stays down (disarm.js)
 }
 // take a foe off the field: its body and every overlay it owns (the caller drops it from `enemies`)
 export function removeEnemy(e){
   scene.remove(e.group);
   if (e.saddle && e.saddle.bike) e.saddle.bike.drop();   // (and the speeder under him: speeder/riders.js)
-  cleanupDuel(e); cleanupTactics(e);
+  cleanupDuel(e); cleanupTactics(e); cleanupGear(e);
   if (e.aimLine){ scene.remove(e.aimLine); e.aimLine.material.dispose(); e.aimLine = null; }
   if (e.hpBar){ scene.remove(e.hpBar); e.hpBar = null; e.hpBarFill = null; }
 }

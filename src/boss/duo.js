@@ -63,7 +63,7 @@ export function duoHit(e, F, p, dmg, tick, canPin){
 
 /* who he goes after (enemies/targets.js heroFor asks first: e.pick). null: the usual pick (solo, or nobody has hurt him
    yet), which goes by distance */
-const COMMITTED = { windup: 1, strike: 1, lungewind: 1, lunge: 1, lock: 1, sig: 1, stagger: 1 };
+const COMMITTED = { windup: 1, strike: 1, gear: 1, lungewind: 1, lunge: 1, lock: 1, sig: 1, stagger: 1 };
 export function duoPick(e){
   const F = e.fin;
   if (!F || F.over || !duoOn()) return null;

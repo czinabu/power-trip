@@ -746,7 +746,8 @@ export function weaponArm(k, t, w){
   const a = k.slot('weaponArm', k.root, [(k.shx ?? FRAME.shx)*w, 1.74, 0.04], [-0.35, 0, 0]);
   const GR = { sword: 0.024, saber: 0.028, pistol: 0.026, pike: 0.026, spear: 0.03 };   // the handle each fist closes round (a maul's haft: 0.034)
   const grip = arm(k, a, w, { bend: -0.15, ...(t.weapon === 'deto' ? {} : { hand: 'grip', fist: t.weapon === 'saber', gr: GR[t.weapon] || 0.034, gripRot: t.weapon === 'pike' || t.weapon === 'spear' ? [-1.1, 0, 0] : t.weapon === 'greatsword' ? GREAT_TILT : null }) });
-  if (t.weapon === 'none'){   // (a prisoner: nothing in it, game/bounty-quarry.js)
+  a.userData.grip = grip;
+  if (t.weapon === 'fist' || t.weapon === 'none'){   // (fist: what it holds is the caller's, BESKAR_ARMS · a prisoner: nothing in it, game/bounty-quarry.js)
   } else if (t.weapon === 'sword'){
     // vibro-sword: a long single-edged blade with a glowing edge line
     k.add(plate([[-0.035,0],[0.04,0],[0.05,-0.88],[0,-1.08],[-0.03,-0.94]], 0.022, 0.006), 'metal', grip, [0, -0.1, 0], [0, PI/2, 0]);
@@ -864,7 +865,7 @@ function rifle(k, t, w, long, gear = null){
   return g;
 }
 
-// the electrostaff, and both hands on it: a magnaguard's, or a Mandalorian's who fights with one
+// the electrostaff, and both hands on it: a magnaguard's
 function electrostaff(k, t, w){
   const staff = k.slot('staff', k.root, [0.55, 1.5, 0.2], [0.3, 0, 0.5]);
   // both hands on the grips, re-aimed every frame as the staff guards, spins and strikes (enemies/holds.js)
@@ -878,6 +879,71 @@ function electrostaff(k, t, w){
   }
   for (const s of [-0.3, 0.3]) k.add(block(0.08, 0.08, 0.08, 0.35), 'leather', staff, [0, s, 0], [0,0,0], { outline: false });
 }
+
+/* THE MANDALORIANS YOU FIGHT hold the hero's own guns and gadgets (player/model/gear.js), or a beskar spear (which moves
+   each has with them: data/mando-foes.js). The two long ones are held in both hands on the staff's slot, so they fight
+   with a staff's two-handed moves; the other two leave the right arm to the vambrace blade. Along a held gun the barrel
+   runs down the forearm (LEVEL) */
+const LEVEL = [PI/2, 0, 0];
+function longHold(k, w, staff, right, left){
+  holdArm(k, w, 1, staff, right.at, right.axis, { rx: 0.03, slot: 'offArmR', twist: 0.2, live: ['gripR', 'elbowR', 'handR'] });
+  return holdArm(k, w, -1, staff, left.at, left.axis, { rx: 0.032, slot: 'offArm', twist: -0.2, live: ['gripL', 'elbowL', 'handL'] });
+}
+// the disruptor rifle, pronged at the muzzle: a spear up close, a rifle from afar
+function disruptorSpear(k, t, w){
+  const st = k.slot('staff', k.root, [0.5, 1.5, 0.2], [0.3, 0, 0.5]);
+  longHold(k, w, st, { at: [0, -0.3, 0], axis: [0, -1, 0] }, { at: [0, 0.22, 0], axis: [0, 1, 0] });
+  const g = k.group(st, [0, -0.28, 0.1], [-PI/2, 0, 0]);   // (its barrel up the staff's line)
+  if (!gearIn(k, 'disruptor', g, [0, 0, 0], GUN)){
+    k.add(block(0.07, 0.1, 0.62, 0.3), 'gun', g, [0, 0.1, 0.08]);
+    k.add(loft([{ y:0, w:0.05, d:0.05 }, { y:0.55, w:0.042, d:0.042 }], ngon(8, PI/8)), 'gun', g, [0, 0.11, 0.36], [PI/2, 0, 0]);
+  }
+  for (const s of [-1, 1]) k.add(shard(0.022, 0.24, 0.022), 'metal', g, [0.03*s, 0.11, 1.0], [PI/2, 0, 0]);   // the prongs
+  k.glow(new THREE.SphereGeometry(0.05, 8, 6), 0x7fe0ff, g, [0, 0.11, 0.98], [0,0,0], { opacity: 0.6 });
+  k.live(new THREE.Object3D(), g, 'muzzleR').position.set(0, 0.11, 1.08);
+}
+// a beskar war-spear, bright forged metal with no light on it, and the flame projector on the left vambrace
+function beskarSpear(k, t, w){
+  const st = k.slot('staff', k.root, [0.5, 1.5, 0.2], [0.3, 0, 0.5]);
+  const el = longHold(k, w, st, { at: [0, -0.3, 0], axis: [0, -1, 0] }, { at: [0, 0.3, 0], axis: [0, 1, 0] });
+  k.add(loft([{ y:-0.98, w:0.05, d:0.05 }, { y:0.86, w:0.05, d:0.05 }], ngon(8, PI/8)), 'gun', st);
+  for (const y of [-0.62, 0.0, 0.62]) k.add(loft([{ y:-0.04, w:0.066, d:0.066 }, { y:0.04, w:0.066, d:0.066 }], ngon(8, PI/8)), 'armor', st, [0, y, 0], [0,0,0], { outline: false });
+  for (const s of [-0.3, 0.3]) k.add(loft([{ y:-0.1, w:0.058, d:0.058 }, { y:0.1, w:0.058, d:0.058 }], ngon(8, PI/8)), 'leather', st, [0, s, 0], [0,0,0], { outline: false });
+  k.add(shard(0.06, 0.18, 0.06), 'metal', st, [0, -1.02, 0], [PI, 0, 0]);   // the butt spike
+  k.add(loft([{ y:0, w:0.085, d:0.085 }, { y:0.12, w:0.06, d:0.06 }], ngon(8, PI/8)), 'metal', st, [0, 0.84, 0]);   // the socket
+  k.add(plate([[-0.045,0],[0.045,0],[0.075,0.12],[0.045,0.34],[0,0.52],[-0.045,0.34],[-0.075,0.12]], 0.036, 0.01), 'metal', st, [0, 0.93, 0]);
+  k.add(plate([[-0.009,0],[0.009,0],[0.009,0.32],[0,0.38],[-0.009,0.32]], 0.044, 0.003), 'black', st, [0, 0.98, 0], [0,0,0], { outline: false });   // the fuller
+  if (!gearIn(k, 'vambrace-flame', el, [0, 0, 0], PACK)) k.add(loft([{ y:-0.1, w:0.05, d:0.05 }, { y:0.08, w:0.06, d:0.06 }], ngon(8, PI/8)), 'gun', el, [0, -0.14, -0.07]);
+  k.live(new THREE.Object3D(), el, 'flameTip').position.set(0, -0.3, -0.06);
+}
+// the vibroblade out of the right vambrace: along the back of the fist and well past it
+function vambraceBlade(k, t, grip){
+  const v = k.group(grip, [0.058, 0.1, -0.01]);
+  k.add(block(0.045, 0.2, 0.08, 0.3), 'gun', v, [0, 0, 0]);   // its housing
+  k.add(plate([[-0.03,0],[0.032,0],[0.04,-0.5],[0,-0.66],[-0.026,-0.54]], 0.018, 0.005), 'metal', v, [0, -0.08, 0], [0, PI/2, 0]);
+  k.glow(new THREE.BoxGeometry(0.006, 0.48, 0.01), t.eye, v, [0, -0.36, 0.036]);
+}
+// a pistol in each fist
+function twinBlasters(k, t, w){
+  const R = weaponArm(k, { ...t, weapon: 'fist' }, w), L = sideArm(k, w, -1, [-0.3, 0, 0.03], { hand: 'grip', gr: 0.024, bend: -0.45 });
+  vambraceBlade(k, t, R.userData.grip);
+  for (const [grip, tag] of [[R.userData.grip, 'muzzleR'], [L, 'muzzleL']]){
+    const g = k.slot('gun' + tag.slice(-1), grip, [0, 0, 0], LEVEL);
+    if (!gearIn(k, 'pistol-duals', g, [0, 0, 0], { ...GUN, steel: 'metal', brass: 'gold' })) k.add(block(0.05, 0.08, 0.34, 0.3), 'gun', g, [0, 0.1, 0.14]);
+    k.live(new THREE.Object3D(), g, tag).position.set(0, 0.115, 0.42);
+  }
+}
+// the heavy repeater, fired one-handed from the hip
+function repeaterArm(k, t, w){
+  vambraceBlade(k, t, weaponArm(k, { ...t, weapon: 'fist' }, w).userData.grip);
+  const L = sideArm(k, w, -1, [-0.1, 0, 0.1], { hand: 'grip', gr: 0.026, bend: -0.75 }), g = k.slot('gunL', L, [0, 0, 0], LEVEL);
+  if (!gearIn(k, 'repeater', g, [0, 0, 0], GUN)) k.add(block(0.1, 0.15, 0.5, 0.3), 'gun', g, [0, 0.1, 0.1]);
+  k.add(loft([{ y:-0.09, w:0.11, d:0.11 }, { y:0.09, w:0.11, d:0.11 }], ngon(10)), 'gun', g, [0, -0.04, 0.16], [0, 0, PI/2]);
+  k.glow(new THREE.CylinderGeometry(0.058, 0.058, 0.05, 10), 0xff8a4a, g, [0, -0.04, 0.16], [0, 0, PI/2]);
+  if (!gearIn(k, 'repeater-barrels', g, [0, 0.1, 0.36], GUN)) k.add(loft([{ y:0, w:0.09, d:0.09 }, { y:0.5, w:0.08, d:0.08 }], ngon(6)), 'metal', g, [0, 0.1, 0.36], [PI/2, 0, 0]);
+  k.live(new THREE.Object3D(), g, 'muzzleL').position.set(0, 0.1, 0.92);
+}
+const BESKAR_ARMS = { disruptor: disruptorSpear, warspear: beskarSpear, blasters: twinBlasters, repeater: repeaterArm };
 
 // a body that usually carries a rifle (the clone, the battle droid), sent in with a blade in its hand
 const bladed = (t) => !t.ranged && (t.weapon === 'sword' || t.weapon === 'pike' || t.weapon === 'maul' || t.weapon === 'greatsword');
@@ -911,8 +977,9 @@ function gearIn(k, id, g, at, roles){
 }
 
 // a squadmate Mandalorian's jetpack, off the back plate
-function jetpack(k){
+function jetpack(k, missile){
   const pack = k.group(k.root, [0, 1.52, -0.24]);
+  if (missile) gearIn(k, 'jet-missile', pack, [0, 0.16, -0.04], { beskar: 'metal', beskar2: 'armor2', accent: 'mark' });
   if (gearIn(k, 'jetpack-standard', pack, [0, 0, 0], PACK)) return;
   k.add(block(0.2, 0.4, 0.12, 0.3), 'armor2', pack);
   for (const s of [-1, 1]){
@@ -1333,15 +1400,15 @@ export const MODELS = {
     helmet(k, 'marshal', t);
   },
   // MANDALORIAN WARRIOR — a squadmate: beskar in its own colour, a cloth kama, a jetpack, a blaster rifle. A named one you
-  // fight (data/named-looks.js) has a staff or a pike instead, and its own cut (t.cut)
+  // fight (data/named-looks.js) has arms of its own (BESKAR_ARMS), and its own cut (t.cut)
   mandalorian(k, t){
     const w = 1, C = t.cut || {};
-    const arms = (gear) => { if (t.weapon === 'staff') electrostaff(k, t, w); else if (bladed(t)){ sideArm(k, w, -1, [-0.12, 0, 0]); weaponArm(k, t, w); } else { rifle(k, t, w, false, gear); rifleSling(k, 0.85); } };
+    const arms = (gear) => { if (BESKAR_ARMS[t.weapon]) BESKAR_ARMS[t.weapon](k, t, w); else if (t.weapon === 'staff') electrostaff(k, t, w); else if (bladed(t)){ sideArm(k, w, -1, [-0.12, 0, 0]); weaponArm(k, t, w); } else { rifle(k, t, w, false, gear); rifleSling(k, 0.85); } };
     if (dressed('mando')){   // the Mandalorian's own beskar (tools/blender/npc.py)
       if (!t.cut || C.cape) cape(k, [[-0.2,0],[0.2,0],[0.27,-0.5],[0.2,-0.56],[-0.2,-0.56],[-0.27,-0.5]], [0, 1.05, -0.17], 0.09, 0.014);   // the kama
       k = outfitBody(k, C.build);
       arms(['carbine']);
-      jetpack(k);
+      jetpack(k, t.weapon === 'warspear');
       const h = outfitHead(k, t, 'mando', 'glass', 0.025, 'helmet', C.build ? C.build.head : 1);
       if (C.crest) beskarCrest(k, h, C.build ? C.build.head : 1);
       dress(k, 'mando', ['base', 'helmet'], (key, P) => (C.bells === false && /^bell(rim)?[LR]/.test(P.name)) || (C.stalk === false && /^stalk/.test(P.name)) ? false : C.odd && P.name === 'bellL' ? 'armor2' : null, C.build);
@@ -1470,7 +1537,7 @@ export const MODELS = {
 /* ARM SWING (enemies/upper.js): how far each free arm (offArm on the left, offArmR the right) swings with the stride.
    Arms that hold something stay put: both hands on a rifle or a staff, the riot shield, the officer's tucked hand.
    The staff's hands are re-aimed live onto it (HOLDS below) */
-const ARM_SWING = { purge: [1, 0], heavy: [0.7, 0], acolyte: [0.75, 0], grenadier: [0.9, 0], lancer: [0.8, 0] };
+const ARM_SWING = { purge: [1, 0], heavy: [0.7, 0], acolyte: [0.75, 0], grenadier: [0.9, 0], lancer: [0.8, 0], blasters: [0.6, 0], repeater: [0.15, 0] };
 /* LIVE HOLDS (enemies/holds.js): arms re-aimed each frame onto a grip that swings on its own: the shoulder slot, its
    elbow and hand bones, the grip marker on what it holds, the arm's twist (as built, mirrored for the side) and how far
    the hand may slide along the grip to reach it */
@@ -1551,7 +1618,7 @@ export function buildEnemyMesh(t, o = {}){
   g.add(vis);
   if (baked.sheets) attachCapes(vis.userData, vis, baked.sheets);
   const u = g.userData = vis.userData;
-  u.armSwing = ARM_SWING[t.model] || (bladed(t) ? ARM_SWING.purge : null);
+  u.armSwing = ARM_SWING[t.model] || (bladed(t) ? ARM_SWING.purge : null) || ARM_SWING[t.weapon] || null;
   u.model = t.model;   // its stance (enemies/upper.js STANCE), its voice (audio/voices.js) and what it's made of (audio/hits.js)
   u.fem = !!L.fem; u.bareHead = !!L.bare;
   u.soft = true;       // one continuous body: the trunk can bend further without opening a seam (enemies/upper.js BEND)

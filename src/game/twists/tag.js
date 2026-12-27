@@ -15,6 +15,7 @@ import { ready, takeFoe, ours, giveFoe, openFoe, fellFoe, faceTo, hop, hopping, 
 import { G } from '../../state.js';
 import { V3, rand } from '../../utils.js';
 import { diffTellMul } from '../../data/difficulty.js';
+import { pairShot, gunsUp } from '../../enemies/beskar.js';
 import { fireBolt } from '../../enemies/bolts.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
@@ -108,9 +109,10 @@ function strafe(tw, S, e, hp, dt){
   S.a += S.dir * dt * 0.75;
   const x = hp.x + Math.sin(S.a) * far[0], z = hp.z + Math.cos(S.a) * far[0], k = Math.min(1, dt * 1.6);
   p.x += (x - p.x) * k; p.z += (z - p.z) * k; e.flipY = tw.air + Math.sin(S.t * 2.2) * 0.35; e.legMode = 'air';
-  S.x = p.x; S.z = p.z;
+  S.x = p.x; S.z = p.z; gunsUp(e, dt);   // (a pistol in each hand: enemies/beskar.js)
   if ((S.shot -= dt) > 0) return;
   S.shot = rand(0.8, 1.15) * diffTellMul();
+  if (pairShot(e, hp, 24, tw.shot ?? 8)) return;
   const from = V3(p.x, p.y + 1.4, p.z), dir = V3(hp.x - p.x, hp.y + 1.1 - from.y, hp.z - p.z).normalize();
   fireBolt(from, dir, 24, (tw.shot ?? 8), false, false, e);
 }

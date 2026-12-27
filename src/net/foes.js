@@ -28,6 +28,8 @@ import { severLimbs, applyCuts, champCuts } from '../enemies/scars.js';
 import { defeatLife } from '../enemies/defeat.js';
 import { makeBossBar } from '../enemies/spawn.js';
 import { updateLegs } from '../enemies/gait.js';
+import { gearFrame, gearArms } from '../enemies/beskar.js';
+import { kitted, kitOfFoe } from '../data/mando-foes.js';
 import { flowReset, flowPose, flowArms, flowDrop } from '../enemies/flow.js';
 import { updateUpper } from '../enemies/upper.js';
 import { burst } from '../fx/particles.js';
@@ -173,11 +175,12 @@ function makePuppet(rec){
   g.scale.setScalar(sc);
   if (elite) dressElite(g, elite);
   if (rec[20] && STANCES[rec[20]] && g.userData.bladeGlow) g.userData.bladeGlow.material.color.setHex(masterBlade(g.userData.look, STANCES[rec[20]].blade));   // a form master's blade
-  const e = { net: true, nid, type, t, arm: sword ? 'sword' : '', group: g, hp, maxHp, state, st: 0, vel: V3(0, 0, 0), flash: 0, hitCd: 0, dead: false,
+  const e = { net: true, nid, type, t: kitted(t, dress), arm: sword ? 'sword' : '', group: g, hp, maxHp, state, st: 0, vel: V3(0, 0, 0), flash: 0, hitCd: 0, dead: false,
     netState: state, converted: false, convT: 0, struck: false, stumble: 0, burn: 0, flinch: 0, spd: t.speed, elite: elite || null, shieldHp: 0, shieldBroken: false,
     aimLine: null, want: { pos: V3(rec[2], rec[3], rec[4]), rx: rec[5], ry: rec[6], rz: rec[7] },
     way: named ? '' : foeWay(type),   // its side's way of fighting (enemies/ways.js draws it)
     born: state === 'spawn' ? G.gt : -1e9 };   // a foe just arriving (not one already fighting when we joined): ui/threats.js marks it
+  if (kitOfFoe(e)) e.gun = kitOfFoe(e).gun;
   g.position.set(rec[2], rec[3], rec[4]);
   if (flags & NAMED) e.named = true;
   if (flags & WARBRINGER){
@@ -466,12 +469,14 @@ export function updatePuppets(dt){
     }
     if (e.saddle && riderPuppet(e, dt)) continue;   // (on a speeder: speeder/riders.js)
     if (e.t.beast){ beastPuppet(e, dt); continue; }   // (its legs and its body are its own: beasts/net.js)
+    if (e.t.kit) gearFrame(e, dt);
     flowPose(e, g, dt);
     flungPose(e, g, dt);
     if (e.kneels) e.kneelOne = clamp((e.kneelOne || 0) + clamp(e.knee - (e.kneelOne || 0), -dt * 6, dt * 5), 0, 1);
     updateLegs(e, g, dt, e.legMode || (e.kneels && e.kneelOne > 0.02 ? 'off' : '') || flungLegs(e) || (e.dead || NO_FEET[e.state] ? 'off' : (e.t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));
     updateUpper(e, g, dt, null, e.upperMode || (e.dead || NO_FEET[e.state] ? 'off' : 'on'));   // breath, glances, the wind-up twist (enemies/upper.js)
     flowArms(e, dt);
+    if (e.t.kit) gearArms(e, dt);
     defeatLife(e, g, dt);   // a felled foe: its knees, a droid's throes, the dropped blaster (enemies/defeat.js)
     updatePuppetDuel(e, dt);
     reactSpring(e, g, dt);   // ...and this frame's on again, over the pose

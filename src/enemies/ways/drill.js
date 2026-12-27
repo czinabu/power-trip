@@ -127,7 +127,7 @@ function broken(S, bad){
 }
 
 /* ---------- shut down ---------- */
-const TAKES = { chase: 1, recover: 1, windup: 1, strike: 1, stagger: 1, lungewind: 1, sig: 1, order: 1 };
+const TAKES = { chase: 1, recover: 1, windup: 1, strike: 1, stagger: 1, lungewind: 1, gear: 1, sig: 1, order: 1 };
 function shut(e, dt){
   e.offT -= dt;
   if (e.offT <= 0){

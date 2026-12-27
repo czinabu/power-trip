@@ -1188,7 +1188,7 @@ export const BATTLE_WORLDS = {
     hazards: { barrel: 0xa33820 },
     sound: 'plains',
   },
-  graveyard: {   // the Starship Graveyard on Jakku: gold sand and red buttes under a hard blue sky, a dead Star Destroyer on the horizon
+  graveyard: {   // the Starship Graveyard on Jakku: gold sand and red buttes under a hard blue sky, a dead Republic cruiser on the horizon
     sky: { painted: true, top: 0x1e5cac, mid: 0x4ca4d4, horizon: 0xfce0c0, below: 0xd0a47c, bands: 16,
       sun: { el: 0.34, color: 0xfff6d8, halo: 0xffe0a0, size: 22 },
       streaks: { color: 0xfff4e0, count: 16 },
@@ -1206,8 +1206,8 @@ export const BATTLE_WORLDS = {
       stain: { metal: 0xa05c38, cloth: 0xe8c48c, rock: 0xecb080 },
       dust: 0xdcb484, dustAmt: 0.5, shade: 0xa0a4f0, hatch: 0.22 },
     backdrop: [
-      { kind: 'hulk', az: -2.2, r: 2.7, len: 230, color: 0xa0a4a4, color2: 0x84888c, dark: 0x4a4450, sand: 0xc49868 },   // the Inflictor: a whole Star Destroyer, half buried
-      { kind: 'hulk', az: 0.6, r: 2.4, len: 130, flip: true, color: 0xa0a4a4, color2: 0x84888c, dark: 0x4a4450, sand: 0xc49868 },
+      { kind: 'hulk', az: -2.2, r: 2.7, len: 230, color: 0xa0a4a4, color2: 0x84888c, dark: 0x4a4450, mark: 0x9c4a40, sand: 0xc49868 },   // a whole Republic cruiser from the Clone Wars, half buried
+      { kind: 'hulk', az: 0.6, r: 2.4, len: 130, flip: true, color: 0xa0a4a4, color2: 0x84888c, dark: 0x4a4450, mark: 0x9c4a40, sand: 0xc49868 },
       { kind: 'buttes', az: [-1.3, -0.95, -0.2, 1.05, 1.5, 1.95, 2.6, 3.05], r: [1.6, 2.3], h: [22, 58], w: [12, 24], slim: [0.15, 0.7], spur: 0.5, colors: [0xc87850, 0xb46444, 0xd89464], seed: 8 },
       { kind: 'arch', az: -1.72, r: 1.75, span: 40, h: 36, thick: 8, color: 0xc87850 },
       { kind: 'dunes', count: 18, r: [1.05, 1.35], h: 5, color: 0xc49868, seed: 0xca839227 },

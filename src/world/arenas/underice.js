@@ -102,7 +102,7 @@ export function buildUndericeArena(L){
     addDoor(g, { x: dx, z: dz, hx: DOOR.w, hz: 0.6, h: DOOR.h + 0.6, box: true }, S.door);
     shared.heavyDoor = { g, x: dx, z: dz };
     for (const s of [-1, 1]) K.box(s * (DOOR.w + 0.5), dz, 0.6, 1.7, 11, metalD);
-    K.deco(new THREE.BoxGeometry(DOOR.w * 2 + 2.6, 4, 2.6), metalD, 0, DOOR.h * 2 + 2.6, dz).userData.noSolid = true;
+    see(K.deco(new THREE.BoxGeometry(DOOR.w * 2 + 2.6, 4, 2.6), metalD, 0, DOOR.h * 2 + 2.6, dz));   // (up in the roof: the slab under it is what stops you)
     K.slab(0, dz, DOOR.w, 1, DOOR.h + 0.7, HIGH);
     see(K.deco(new THREE.BoxGeometry(DOOR.w * 2 - 0.2, DOOR.h + 1, 0.8), metalD, 0, DOOR.h * 1.5 + 0.7, dz)); }
   // the pin that locks it, on the far side

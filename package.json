@@ -54,6 +54,7 @@
     "smoke:endings": "node tools/smoke/endings.mjs",
     "smoke:front": "node tools/smoke/front.mjs",
     "smoke:hoth": "node tools/smoke/hoth.mjs",
+    "smoke:coop-hoth": "node tools/smoke/coop-hoth.mjs",
     "smoke:coop-front": "node tools/smoke/coop-front.mjs",
     "smoke:coop-endings": "node tools/smoke/coop-endings.mjs",
     "smoke:lastblow": "node tools/smoke/lastblow.mjs",

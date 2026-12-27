@@ -71,7 +71,7 @@ export const PAD_BINDS = {
       R3: { key: 'lockon', label: 'Lock on', note: 'Again to release · flick the right stick to move it to the next foe' },
       ...SLOTS,
       DOWN: { key: '4', label: 'Holster saber', note: 'With a TEAM-UP on offer: the team-up', teamup: 'u' },
-      VIEW: { key: 'h', label: 'Call your Padawan', note: 'They go for the flank of the foe you are up against · in the sandbox, opens the sandbox panel (LB + VIEW calls them there)', sandbox: 'b' },
+      VIEW: { key: 'h', label: 'Lead your clones · call your Padawan', note: 'Tap: WITH ME, they all go in beside you · hold: HOLD THE LINE, they all dig in · in a named duel, or with no clones there: your Padawan goes for its flank · in the sandbox, opens the sandbox panel (LB + VIEW calls them there)', sandbox: 'b' },
     },
     lb: {
       Y:  { key: 'r', label: 'Judgement / Repulse', note: 'Whichever you earned' },
@@ -82,7 +82,7 @@ export const PAD_BINDS = {
       LEFT: { key: 'z', label: 'Ignite / retract saber', note: 'Blade out, hilt to the belt: walk or run at ease · any attack, block, power or blow lights it again' },
       UP: { key: 'n', label: 'Ping', note: 'Marks the spot or foe under the crosshair for your co-op partners · again on it to take it down' },
       RIGHT: { key: 'o', label: 'Objective (hold)', note: 'The view turns to your objective, with what to do there, while held' },
-      VIEW: { key: 'h', label: 'Call your Padawan · where there is a map, the map', note: 'In an open zone, on the big story maps and in your hub LB + VIEW opens the full map (M on the keyboard): in a zone with fast travel to the waystones you have touched', zone: 'm' },
+      VIEW: { key: 'h', label: 'Lead your clones · where there is a map, the map', note: 'In an open zone, on the big story maps and in your hub LB + VIEW opens the full map (M on the keyboard): in a zone with fast travel to the waystones you have touched', zone: 'm' },
     },
   },
   mando: {

@@ -9,19 +9,29 @@ import { ordersFor, COMMAND } from '../data/allies.js';
 import { orderCost, commandPoints } from '../player/trooper/command.js';
 import { allies, giveOrder, squadOrder, orderLabel, grenadeLeft, squadFormation, squadStance } from './squad.js';
 import { sfx } from '../audio/sfx.js';
+import { padawanOrder, padawansMoment, battalionOrder, noBattalion } from './squad.js';
+import { batHere } from './battalion.js';
+import { BATTALION } from '../data/battalion.js';
 
 const W = { down: false, downAt: 0, open: false, x: 0, y: 0, sel: -1, who: null };
+const J = { down: false, at: 0 };   // the Jedi's key, held
 let el = null;
 export const wheelOpen = () => W.open;
 
 /* ---------- INPUT (engine/input.js and engine/gamepad.js hand these in) ---------- */
 export function wheelKeyDown(){
   if (G.mode !== 'play' || player.downed || W.down) return;
-  if (!isTrooper()){ if (!G.hub && !G.paused && !G.cutscene) squadOrder(); return; }   // THE WHEEL IS THE TROOPER'S: the Jedi's key is the call for the Padawan (allies/squad.js squadOrder)
+  if (!isTrooper()){   // THE WHEEL IS THE TROOPER'S. The Jedi's key is for the clones as a whole: tap, WITH ME · hold, HOLD THE LINE (allies/battalion.js)
+    if (G.hero !== 'jedi' || G.hub || G.paused || G.cutscene || J.down) return;
+    if (padawansMoment()){ padawanOrder(); return; }
+    if (!batHere()){ if (!noBattalion()) padawanOrder(); return; }   // (no clones to call, or a pad's one button in a named duel: the Padawan)
+    J.down = true; J.at = performance.now(); return;
+  }
   if (G.hub) return;   // the temple has no squad (its stations open on F: game/interact.js)
   W.down = true; W.downAt = performance.now(); W.who = null; W.x = W.y = 0; W.sel = -1;
 }
 export function wheelKeyUp(){
+  if (J.down){ J.down = false; if (!G.paused && !G.cutscene) battalionOrder('with'); return; }
   if (!W.down) return;
   W.down = false;
   if (W.open){
@@ -70,6 +80,10 @@ function pick(){
 
 /* ---------- EVERY FRAME (main.js): open it once H has been held a moment, and slow the world while it's up ---------- */
 export function updateWheel(){
+  if (J.down){
+    if (G.mode !== 'play' || player.downed || G.paused || G.cutscene || G.hero !== 'jedi') J.down = false;
+    else if (performance.now() - J.at > BATTALION.holdTime * 1000){ J.down = false; battalionOrder('hold'); }
+  }
   if (W.down && (G.mode !== 'play' || player.downed || G.paused || G.cutscene || !allies.length)){ W.down = false; if (W.open) close(); return; }
   if (W.down && !W.open && performance.now() - W.downAt > COMMAND.tapTime * 1000) open();
   if (W.open){ G.slowmo = Math.min(G.slowmo, COMMAND.slowmo); G.slowmoT = Math.max(G.slowmoT, 0.08); }

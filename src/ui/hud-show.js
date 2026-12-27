@@ -60,11 +60,12 @@ export function powerUsed(id){
 }
 const NO_CD = { shift: 'ab-dash', f: 'ab-flame', g: 'ab-frag' };   // powers that count charges or fuel instead
 const ORDER_KEYS = ['m1', 't', 'h'];
-const ordersKey = () => G.hero + ':orders';
+const batRow = () => G.hero === 'jedi' && !!document.querySelector('#squadhud .sq-bat');   // (the Jedi's calls to the clones: H, learned apart from T)
+const ordersKey = () => G.hero + (batRow() ? ':battalion' : ':orders');
 function press(k){
   if (G.mode !== 'play' || G.paused || G.cutscene || G.cardUp || G.skillSelect) return;
   if (NO_CD[k]){ const el = $(NO_CD[k]); if (el && el.offsetParent) powerUsed(NO_CD[k]); }
-  if (ORDER_KEYS.includes(k) && document.querySelector('#squadhud .sq-row') && (used[ordersKey()] || 0) < SHOW.orders){ used[ordersKey()] = (used[ordersKey()] || 0) + 1; keep(); }
+  if ((batRow() ? k === 'h' : ORDER_KEYS.includes(k)) && document.querySelector('#squadhud .sq-row, #squadhud .sq-bat') && (used[ordersKey()] || 0) < SHOW.orders){ used[ordersKey()] = (used[ordersKey()] || 0) + 1; keep(); }
   for (const c of chips){
     if (KEY[c.id] !== k || !mine(c) || learned(c)) continue;
     const u = useKey(c), now = performance.now() / 1000;

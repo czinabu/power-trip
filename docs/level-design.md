@@ -343,6 +343,8 @@ It is then in `GAME.mapLevels()`, so these cover it by its slug:
 
 ## The valley outside the temple (`data/zones.js` ZONES.tython, `game/valley.js`)
 
+![The stair, the Young Grove, the herd below the temple, the ridge under its storm](screenshots/tython-valley.jpg)
+
 The third open zone is walked into. The Jedi temple's landing wing has a way `out` (`data/hub.js`): under its arch and the zone
 starts (`game/hub.js` setWayOut), at the top of the stair. The zone's `door` is the other end: alone and at home, walking into it
 goes straight back to the landing platform; a party, or another hero, gets the way home's panel. The other two heroes reach it from

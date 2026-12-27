@@ -76,7 +76,7 @@ sceneBook(ID, (_, S) => {
       if (said) return false;
       if (!ch) { give(D.ways.spare); return false; }
       if (groupVote()){ if (!asked){ asked = true; askInScene(ch, give); } }
-      else { const k = S.me ? askTwo(W, 1 / 60) : null; if (k){ settleChoice(ch, D.ways[k]); give(D.ways[k]); } }
+      else { const k = askTwo(W, 1 / 60); if (k){ settleChoice(ch, D.ways[k]); give(D.ways[k]); } }
       return !said;
     },
     step(dt){

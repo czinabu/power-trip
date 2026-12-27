@@ -103,7 +103,8 @@ lengths and that every level has a score. Keep every tune original.
 A kind of moment has its own tune (`TUNES`): a mission objective asks for one by returning `cue` from its `music()`
 (`CUES`), and survival, a bounty hunt, training, a menu page, a wild pack and low health are picked up in `music.js`
 itself. In co-op the host's cue is sent along, so guests hear it too. `npm run smoke:score` checks which music each part
-of the game picks; `/tools/sound-lab.html` plays every one of them.
+of the game picks; `/tools/sound-lab.html` plays every one of them (restart the dev server after an edit, or the
+audio modules load twice).
 
 **Progression.** Prices and unlocks are in `src/data/store.js`, `mastery.js` and `skills.js`, with each hero's
 upgrade tree and ranks in the `src/data/` files named for them (`force-level.js`, `trooper-progression.js`,

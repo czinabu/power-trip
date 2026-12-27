@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // YOUR PADAWAN IN A DUEL (src/allies/padawan-duel.js, src/data/padawan-duel.js), on the BUILT game stepped by hand: Tavi works
-// the flank by what you do, answers the call, and never wins the duel for you.   ONLY='the call' runs the plays with that in the name
+// the flank by what you do, answers the call, picks their own form, and never wins the duel for you.   ONLY='the call' runs the plays with that in the name
 //   npm run build && npm run smoke:padawan
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { steppedPage } from '../stepped-page.mjs';
@@ -44,6 +44,15 @@ const PLAYS = {
   'the call: at a trooper, and back to you': () => { T.clear(); GAME.G.spawnQueue.length = 0; T.step(60); T.put(0, 5); GAME.G.yaw = Math.PI; GAME.G.pitch = 0; GAME.spawnEnemy('blaster', D.V(0, 0, -5), {}); const e = GAME.enemies.at(-1); e.hp = e.maxHp = 9e3; T.step(120, () => T.put(0, 5)); T.key('t', 'KeyT'); T.need(D.a().mark === e, 'no mark on it'); T.clear(); T.step(30); T.key('t', 'KeyT'); T.need(!D.a().mark, 'the mark stayed'); },
   'never the kill, nor much of it, nor the break': () => { const e = D.duel(); let broke = 0; T.step(5400, () => { D.hold(3.8); D.swing(); if (e.state === 'stagger') broke++; if (e.posture > 0) e.postureAt = GAME.G.gt; });  const took = (e.maxHp - e.hp) / e.maxHp; T.note('took ' + (took * 100).toFixed(1) + '% in 90 s, ' + D.F().hits + ' cuts'); T.need(!e.dead && took <= 0.081, 'took ' + took); T.need(!broke, 'broke its guard alone'); e.hp = e.maxHp * 0.05; D.F().took = new WeakMap(); T.step(1200, () => { D.hold(3.8); D.swing(); });  T.need(!e.dead, 'killed it'); },
   'a final boss: on his flank, clear of his moves': () => { const e = D.duel({ boss: true }); T.need(T.until(() => D.F().foe === e, 900, () => { D.hold(0); T.put(e.group.position.x, e.group.position.z + 3); }), 'never in on him'); let worst = null, clear = 0; const modes = new Set(); T.step(2400, () => { const q = e.group.position; D.hold(0); T.put(q.x + Math.sin(e.group.rotation.y) * 3, q.z + Math.cos(e.group.rotation.y) * 3); modes.add(D.F().mode); if (D.F().mode === 'clear') clear++; if (e.allyTgt) worst = 'he turned on Tavi'; }); T.need(!worst, worst); T.need(D.F().hits > 0, 'never cut him: ' + [...modes]); T.note(D.F().hits + ' cuts, ' + [...modes].join(' ')); T.clear(); GAME.sandboxClear && GAME.sandboxClear(); },
+  'picks their own form, whatever you hold': () => { D.duel(); const now = () => GAME.APPRENTICE.apprenticeNow(), G = GAME.G, held = () => now().ally.hb.S.g.stance;
+    const foes = (kind, n, r) => { T.clear(); G.spawnQueue.length = 0; T.step(400); const p = D.a().group.position; for (let i = 0; i < n; i++) GAME.spawnEnemy(kind, D.V(p.x + Math.sin(i * 6.28 / n) * r, 0, p.z + Math.cos(i * 6.28 / n) * r), {}); };
+    const was = G.loadout.slice(), all = G.stanceUnlocked; G.loadout = ['shiicho', 'makashi', 'soresu']; G.stanceUnlocked = { ...all, makashi: true, soresu: true };
+    const wait = (id, f) => { T.need(T.until(() => now().forms.form === id, 1500, () => { D.a().hp = D.a().maxHp; for (const e of GAME.enemies) e.hp = e.maxHp; f && f(); }), 'never took ' + id + ', but ' + now().forms.form); T.need(held() === id, 'not dressed for ' + id); };
+    foes('grunt', 5, 3); wait('shiicho'); const dmg = D.a().role.dmg;
+    D.duel(); wait('makashi', () => D.hold()); T.need(D.a().role.dmg > dmg, 'the form does nothing for them');
+    const mine = G.stance; for (const id of ['shiicho', 'soresu']){ G.stance = id; T.step(60, () => D.hold()); T.need(held() === 'makashi', 'followed your ' + id); } G.stance = mine;
+    foes('blaster', 4, 14); wait('soresu', () => { const p = D.a().group.position; GAME.enemies.forEach((e, i) => e.group.position.set(p.x + Math.sin(i * 1.57) * 14, 0, p.z + Math.cos(i * 1.57) * 14)); });
+    G.loadout = ['shiicho', null, null]; T.need(now().forms.three.join() === 'shiicho,makashi,soresu', 'not three: ' + now().forms.three); G.loadout = was; G.stanceUnlocked = all; },
 };
 const page = await steppedPage(browser, 'jedi', errors);
 const boot = await page.evaluate(`(() => { window.G0 = () => GAME.G.gt; try { (${setup})(); return null; } catch(e){ return e.stack; } })()`);

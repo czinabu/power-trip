@@ -3,8 +3,8 @@
 // freely.
 //
 //   THE JEDI takes a PADAWAN: TAVI, the child from the Ledger you walked out of the pens on Tessaril (the side mission
-//     A NAME IN THE LEDGER, data/side-quests.js). Tavi starts with a training saber, learns the powers and the form your
-//     run is using (a run's Force Tree picks: G.unlocked, the branches you trained, G.stance), earns a saber of their own,
+//     A NAME IN THE LEDGER, data/side-quests.js). Tavi starts with a training saber, learns the powers your run is
+//     using (its Force Tree picks: G.unlocked, the branches you trained), picks between three forms (allies/padawan-forms.js), earns a saber of their own,
 //     and that blade leans the way you lean (data/alignment.js).
 //   THE MANDO takes in a FOUNDLING: RIN, one of the covert's ten children you put on the last ship out. Rin starts
 //     as a SPOTTER (no shots: marks the foe nearest you, and that foe takes more from your weapons), then carries a
@@ -74,7 +74,7 @@ export const APPRENTICES = {
     // `treeCap` points a branch (uncapped, a run that poured a dozen points into COMBAT had a Knight Tavi in a STRONG form
     // hitting two thirds harder than the squad's own Jedi, data/allies.js SQUAD.roles.jedi)
     tree: { combat: { dmg: 0.05 }, sense: { deflect: 0.03, hp: 0.04 }, control: { cd: 0.06 } }, treeCap: 6,
-    // THE FORM: the form you hold (G.stance) shapes how they fight: by its tag (data/forms.js)
+    // THE FORM: the form they've picked (allies/padawan-forms.js) shapes how they fight: by its tag (data/forms.js)
     forms: { FAST: { every: 0.82 }, FLURRY: { every: 0.8 }, STRONG: { dmg: 1.2, every: 1.08 }, FURY: { dmg: 1.18 },
              DEFENCE: { deflect: 0.15 }, REDIRECT: { deflect: 0.12 }, DUELS: { dmg: 1.1 }, CROWDS: { reach: 0.4 },
              SWEEPS: { reach: 0.5 }, BALANCED: { dmg: 1.05, every: 0.95 }, CONTROL: { deflect: 0.08, dmg: 1.06 } },

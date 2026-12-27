@@ -56,6 +56,7 @@ export const DOCKS = {
     crew: [[HAMMER, [-9.5, 6.5]], [HAMMER, [9.8, 13.5]]] },   // (and somebody to be busy)
   him: { home: { model: 'clone', color: 0x9a9c98, eye: 0x5ab8ff, cloth: 0xc9a040, variant: 4 }, at: { home: [-0.55, 0.15], ended: [-3.15, -0.35] } },
   peg: [-2.45, 2.0, -1.62],   // where his helmet hangs, if that is all there is of him
+  helmet: { plate: 0xe4e2da, mark: 0xc9a040, visor: 0x07090c },   // white and gold again, the way it was before the order (data/allies.js BROTHER)
   scenes: {
     home: {
       gap: 0.45, you: [0.75, null, 0.55, -1.87], party: [[-2.6, null, 1.9, 2.6], [2.8, null, 1.7, -2.7], [0.6, null, 3.1, Math.PI]], out: [0.75, 0.55, Math.PI],
@@ -89,7 +90,7 @@ export const DOCKS = {
         wide: { from: [2.9, 1.3, 3.3], to: [-1.7, 1.7, -0.9], fov: 46, push: 0.07 },
         helm: { from: [-2.4, 2.12, -0.3], to: [-2.45, 2.0, -1.62], fov: 34, push: 0.14 },
         you: { from: [-2.95, 2.2, -1.35], to: [-1.75, 2.1, -0.45], fov: 38, push: 0.05 },
-        his: { from: [-1.75, 2.15, -1.75], to: [-3.1, 2.0, -0.35], fov: 36, push: 0.06 },
+        his: { from: [-1.45, 2.15, -1.45], to: [-3.1, 2.0, -0.35], fov: 36, push: 0.06 },
         two: { from: [0.3, 1.95, -1.9], to: [-2.2, 1.9, -0.35], fov: 44, push: 0.05 },
         hand: { from: [-1.35, 2.5, -0.85], to: [0.1, 2.02, 0.35], fov: 40, push: 0.08 },
         front: { from: [-1.55, 2.15, -1.9], to: [-0.12, 2.02, 0.4], fov: 40, push: 0.06 },

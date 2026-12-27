@@ -95,6 +95,11 @@ function bucket(S, hero, variant, parent, at, rot, k = 1, film = null){
   g.position.set(...at); g.rotation.set(...rot); g.scale.setScalar(k); parent.add(g);
   return g;
 }
+// one of them by itself, painted (data/docks.js: the Marshal's, on its peg). Null if this hero's models aren't in
+export function loneHelmet(hero, variant, paint, film = null){
+  const g = new THREE.Group(), b = bucket(makeStyle('ink', paint), hero, variant, g, [0, 0, 0], [0, 0, 0], SCALE, film); if (!b) return null;
+  g.userData.noBake = true; return g;
+}
 // what was left beside them (data/finds.js `keep`)
 const KEEP = {
   bowl: (S, R, g) => put(S, 'find-bowl', R, g, [0.50, 0, 0.42], [0, -0.5, 0]),

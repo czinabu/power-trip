@@ -27,7 +27,6 @@ import { freezePicture, cutTo } from '../world/doorway.js';
 import { clearSquad } from '../allies/squad.js';
 import { dropFinale, dropFinalePuppet } from '../boss/finale.js';
 import { removeEnemy } from '../enemies/cleanup.js';
-import { MARSHAL_BOSS } from '../data/bosses.js';
 import { puff } from '../fx/ink.js';
 import { MUSIC } from '../audio/music.js';
 import { S as SFX, sfx } from '../audio/sfx.js';
@@ -43,6 +42,7 @@ import { holdHero, freeHero } from './held.js';
 import { getUp } from './revive.js';
 import { answer } from './choices.js';
 import { sceneBook, playInHand, inHand } from './in-hand.js';
+import { loneHelmet } from '../world/find-props.js';
 import { castBody, stepBody, dropBody, unarm, turnBody } from './bodies.js';
 import { shoulderOf, reachFor } from './shoulder.js';
 import { tell, onTold, follows as led } from './story-wire.js';
@@ -134,9 +134,10 @@ function company(){
   for (const q of D.walk.folk){ const say = q[answer(q.by)]; if (say == null) continue; const F = put(q.who, q.at); if (F){ unarm(F); folk.push({ F, q, say, who: q.who, x: F.g.position.x, z: F.g.position.z }); } }
   for (const [who, p] of D.walk.crew){ const F = put(who, p, 0.6 + p[0]); if (F){ unarm(F); folk.push({ F, q: { r: 0 }, say: null, who, x: F.g.position.x, z: F.g.position.z, busy: true }); } }
   const him = put(home ? D.him.home : 'SGT. VANT', D.him.at[H.way], Math.PI); if (him) unarm(him);
-  let helm = null; if (!home){ const B = castBody({ ...MARSHAL_BOSS.dress }, H.A.x, H.A.z, H.A.yaw), h = B && B.g.userData.head;
-    if (h){ at(...D.peg, _p); helm = new THREE.Group(); const c = h.clone(true); c.position.set(0, 0, 0); c.rotation.set(0.12, 0, 0); helm.add(c); helm.position.copy(_p); helm.rotation.y = H.A.yaw; scene.add(helm);
-      const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 8).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4c5c68, metalness: 0.5, roughness: 0.5 })); peg.position.set(0, 0.02, -0.12); helm.add(peg); } if (B) dropBody(B); }
+  let helm = null; if (!home){
+    const h = loneHelmet('trooper', 'phase2', D.helmet, 'crownstripefilm');
+    if (h){ at(...D.peg, _p); helm = new THREE.Group(); h.position.y = -0.14; h.rotation.x = 0.08; helm.add(h); helm.position.copy(_p); helm.rotation.y = H.A.yaw; scene.add(helm);
+      const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 8).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4c5c68, metalness: 0.5, roughness: 0.5 })); peg.position.set(0, 0.06, -0.16); helm.add(peg); } }
   let mode = '', look = null;
   return {
     folk, him, helm, door, get mode(){ return mode; },

@@ -70,7 +70,7 @@ export const MIDNIGHT = {
     past: [[-0.95, 0.35], [-0.7, -2.5]],   // where he walks to: past you, and in front, as ever
     shots: {
       two: { from: [-2.45, 1.8, -0.75], to: [0.0, 1.74, 0.5], fov: 44 },
-      hand: { from: [1.3, 2.25, -0.8], to: [0.14, 2.02, 0.16], fov: 38 },
+      hand: { from: [1.12, 2.28, -0.66], to: [0.14, 2.02, 0.16], fov: 43 },
       grip: { from: [1.0, 2.3, -0.6], to: [0.33, 2.02, 0.24], fov: 34, push: 0.12 },
       his: { from: [-0.12, 2.2, 0.3], to: [0.12, 2.17, 1.02], fov: 58, push: 0.06 },
       walk: { from: [-2.1, 1.75, 2.2], to: [-0.4, 1.5, -1.8], fov: 44, push: 0.04 },

@@ -74,9 +74,10 @@ const PLAYS = {
   },
   // the guest walks down with him, and both see the last of it
   async docks(){
-    await pair.chapter('exegol', 3, { halcyon: 'warned', vorn: 'took' }); await forget(); await until(pair.host, () => !!GAME.finale && !GAME.G.cutscene, 40, 'the Marshal'); await pair.host.evaluate(() => { GAME.G.story.marshal = 'home'; GAME.skipObjective(); });
-    await until(pair.host, () => { const b = document.querySelector('#chapcard.open [data-go="home"]'); if (b) b.click(); return GAME.docks.state().st > 0; }, 60, 'the end of it'); await all('GAME.docks.state().st === 2', 45, 'the morning a year later'); const A = await pair.host.evaluate(() => { const a = GAME.docks.state().A; return [a.x, a.z]; });
-    await each(pair.host, `() => { if (GAME.docks.state().st === 2) C.put(${A[0]} - 3, ${A[1]} - 9); }`); await each(pair.guest, `() => { if (GAME.docks.state().st === 2) C.put(${A[0]} - 0.4, ${A[1]} - 1.1); }`); await all('C.H().id === "docks"', 30, 'the door'); await each(pair.host, hands); await inIt('docks'); const L = await lines();
+    await pair.chapter('exegol', 3, { halcyon: 'warned', vorn: 'took' }); await forget(); await until(pair.host, () => !!GAME.finale && !GAME.G.cutscene, 40, 'the Marshal'); await until(pair.guest, () => !!GAME.finale, 20, 'the Marshal on the guest\'s screen');
+    await pair.host.evaluate(() => { for (const e of C.live()) if (e !== GAME.finale) C.hit(e, 99999); GAME.finaleMove('defeat', 3); }); await all(() => !!GAME.lastBlowState() && GAME.lastBlowState().stage === 'wait', 40, 'him on his knees'); await vote('home', 'what becomes of him');
+    await all('GAME.docks.state().st === 2', 45, 'the morning a year later'); const A = await pair.host.evaluate(() => { const a = GAME.docks.state().A; return [a.x, a.z]; });
+    await each(pair.host, `() => { if (GAME.docks.state().st === 2) C.put(${A[0]} - 3, ${A[1]} - 9); }`); await each(pair.guest, `() => { if (GAME.docks.state().st === 2) C.put(${A[0]} - 0.4, ${A[1]} - 1.1); }`); await all('C.H().id === "docks"', 30, 'the door'); await both(() => { C.leave = true; }); await each(pair.host, hands); await inIt('docks'); const L = await lines();
     await all(() => /YEAR LATER/.test((document.querySelector('#chapcard.open') || {}).textContent), 90, 'the last page'); await read(L); await both(() => { C.leave = false; }); await all(() => GAME.G.mode === 'victory', 25, 'the win'); await pair.part(); return L.length + ' lines on both screens, and the guest got there first';
   },
 };

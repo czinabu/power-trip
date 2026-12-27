@@ -16,7 +16,7 @@
 // a skip is a vote: the scene ends once everyone watching has asked.
 
 import { VOICE } from './campaign.js';
-import { MARSHAL as MARSHAL_DRESS } from './allies.js';
+import { MARSHAL as MARSHAL_DRESS, TAKEN } from './allies.js';
 
 // the frame: letterbox bars (a share of the screen's height each), fades, and how long a line stays up at the least
 export const CUT = { bars: 0.11, fadeIn: 0.4, fadeOut: 0.35, minLine: 2.6, readRate: 15 };   // readRate: characters a second
@@ -137,7 +137,7 @@ export const SCENES = {
     jedi:  [['THE INQUISITOR', 'Not today, Knight. I have seen which way the ships went.']],
     mando: [['THE INQUISITOR', 'Keep your foundlings, hunter. For now. I have seen which way the ships went.']] },
   // the ARC trooper's prologue (data/missions.js order66): the Marshal breaks off into the jungle
-  'marshal-escape': { shots: 'mark', actor: { jedi: MARSHAL, mando: MARSHAL },
+  'marshal-escape': { shots: 'mark', actor: { jedi: { ...MARSHAL, dress: TAKEN }, mando: { ...MARSHAL, dress: TAKEN } },   // (that night he is still in your colours)
     jedi: MARSHAL_LEAVES, mando: MARSHAL_LEAVES },
   // the Mando's prologue: the locker opens (data/missions-finding.js; its pictures: game/film-found.js)
   found: { shots: 'film', empty: true,   // (empty: nobody holds a gun on a child)
@@ -153,7 +153,7 @@ export const SCENES = {
   'marshal-camp': { shots: 'mark', actor: { jedi: MARSHAL, mando: MARSHAL },
     jedi: [['THE MARSHAL', 'Keep the camp, brother. I am keeping your Captain.']], mando: [['THE MARSHAL', 'Keep the camp, brother. I am keeping your Captain.']] },
   'marshal-canyon': { shots: 'mark', actor: { jedi: MARSHAL, mando: MARSHAL },
-    jedi: [['THE MARSHAL', 'The ship is right there, brother. Come and take him off it.']], mando: [['THE MARSHAL', 'The ship is right there, brother. Come and take him off it.']] },
+    jedi: [['THE MARSHAL', 'Take him back, brother. Ask him what he hears at night.']], mando: [['THE MARSHAL', 'Take him back, brother. Ask him what he hears at night.']] },
   // ACT IV: the Cantor backs into the gate at Jedha (data/missions-gate.js gate-wake), the same figure you just fought
   'cantor-escape': { shots: 'mark', actor: { jedi: CANTOR, mando: CANTOR },
     jedi: CANTOR_LEAVES, mando: CANTOR_LEAVES },

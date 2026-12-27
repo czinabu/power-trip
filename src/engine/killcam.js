@@ -332,7 +332,7 @@ function setBars(w, on = false){
   document.body.classList.toggle('killcam', w > 0 || on);   // (the pop-ups outside the HUD hide too: styles/hud.css)
   const h = (K.bars * 100 * w).toFixed(2) + 'vh';
   for (const d of bars) d.style.height = h;
-  for (const a of allies) if (a.tag) a.tag.visible = !on;   // (nor the diamonds over the squad)
+  for (const a of allies) if (a.tag) a.tag.visible = !on && !shared.handsFull;   // (nor the diamonds over the squad, here or in a scene: game/held.js)
   // the HUD steps back for the shot
   const hud = document.getElementById('hud');
   if (hud){ if (w > 0 || on){ hud.style.opacity = (on ? 0 : 1 - w).toFixed(3); hud.style.transition = 'none'; hudDim = true; }

@@ -262,6 +262,7 @@ export function updateAudio(dt){
 
   // ── low-health heartbeat (separate from the Jedi's stamina heartbeat, which is quicker and lighter) ──
   const hpFrac = player.hp / Math.max(1, maxHp());
+  MUSIC.setHurt(player.downed ? 0.1 : hpFrac);
   if (playing && hpFrac < 0.28 && player.hp > 0){
     heartT -= dt;
     if (heartT <= 0){

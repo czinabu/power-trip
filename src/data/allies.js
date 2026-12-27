@@ -144,6 +144,10 @@ export const DUEL_RING = {
 // THE MARSHAL: the trooper story's rival, a clone commander in black-and-gold purge armour (enemies/mesh.js marshal).
 // Dress the officer type in it ({ ...ENEMY_TYPES.officer, ...MARSHAL }); only the look changes, the officer's numbers stay
 export const MARSHAL = { model: 'marshal', color: 0x1f2026, eye: 0xff3a2a, cloth: 0xc9a040 };
+// ...and the armour he wore until the night of the order, when he was only your brother (data/midnight.js); that night his visor went red
+// the Captain, at your back in the last fight of the ARC trooper's story (game/lift-door.js). own: the last order doesn't take him (boss/marshal-order.js)
+export const CAPTAIN = { name: 'THE CAPTAIN', role: 'rifle', model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: 0x7a6a3a, variant: 4, own: true };
+export const BROTHER = { model: 'marshal', color: 0xe4e2da, eye: 0x5ab8ff, cloth: 0xc9a040 }, TAKEN = { ...BROTHER, eye: 0xff3a2a };
 
 /* ORDERS — tap H for the smart order (on a trooper: attack it · on open ground: move there · away from you: on me);
    hold H for the command wheel (allies/wheel.js): the world slows, point at an order and let go. While the wheel is open,

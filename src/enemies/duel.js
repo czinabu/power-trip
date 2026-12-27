@@ -1559,7 +1559,7 @@ export function duelRec(e){
 // s until a duellist's strike lands: the rest of the wind-up, then the strike up to the blow (enemies/ai.js)
 export function strikeEta(e){
   if (e.net){ const n = e.ng; return n && n[NG.eta] >= 0 ? Math.max(0, n[NG.eta] / 1000 - (G.gt - (e.ngAt ?? G.gt))) : null; }
-  const sw = (e.t.swing || 0.16) * (e.plan.swingMul || 1), hit = sw * (e.plan.hitK || 0.5);
+  const p = e.plan || {}, sw = (e.t.swing || 0.16) * (p.swingMul || 1), hit = sw * (p.hitK || 0.5);   // (no plan: a plain blow at a squadmate, enemies/ai.js)
   return e.state === 'strike' ? (e.struck ? 0 : Math.max(0, hit - ((e.swDur || sw) - Math.max(e.st, 0)))) : Math.max(e.st, 0) + hit;
 }
 // guest: the seat of the hero a host's duellist is striking at (an older host sends none: null)

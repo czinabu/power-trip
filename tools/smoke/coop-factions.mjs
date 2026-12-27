@@ -62,7 +62,7 @@ const PLAYS = {
     await guest.evaluate(([x, z]) => { let k = 0; const mv = GAME.player.moveVel; C.each = () => { const s = C.of('s')[0], h = C.of('h').sort((a, b) => Math.abs(b.group.position.x) - Math.abs(a.group.position.x))[0]; if (!s || !h){ C.put(x, z); mv.set(0, 0, 0); return; } const p = s.group.position, q = h.group.position, l = Math.hypot(q.x - p.x, q.z - p.z) || 1, nx = -(q.z - p.z) / l, nz = (q.x - p.x) / l, u = ((k++ % 60) / 60 - 0.5) * 6; C.P().set((p.x + q.x) / 2 + nx * u, 0, (p.z + q.z) / 2 + nz * u); mv.set(nx * 6, 0, nz * 6); }; }, [x, z]);
     await until(guest, at('c'), 15, 'the guest running through a thread'); return 'the guest silenced it, and cut a thread of the next';
   }],
-  turned: ['order66', 2, ['trooper', 'mando'], async (spot) => {
+  turned: ['order66', 3, ['trooper', 'mando'], async (spot) => {
     const { host, guest } = pair; await bring(spot); const k = (await until(guest, at('k'), 25, 'one covering, on the guest\'s screen'))[0]; await guest.waitForTimeout(150); need(await guest.evaluate((id) => C.foe(id).kneelOne === 1, k), 'he is not on his knee on the guest\'s screen'); await until(guest, at('m'), 4, 'the others running');
     await guest.evaluate((id) => { const e = C.foe(id); C.hit(e, e.maxHp * 0.36); }, k); await until(guest, at('x'), 3, 'the guest breaking his cover');
     // one the guest brings down, a brother the guest stops, and the end of him

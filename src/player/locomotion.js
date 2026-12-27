@@ -62,6 +62,7 @@ export function updateMovement(dt, pp, st, f, r){
   if (keys['a']) want.sub(r);
   if (padMove.on) want.set(0, 0, 0).addScaledVector(f, padMove.y).addScaledVector(r, padMove.x);   // a gamepad's stick steers any way, not just 8
   if (shared.handsFull) want.set(0, 0, 0);   // holding on (game/snatch.js): his feet are where the line has them
+  if (shared.heldPace) want.multiplyScalar(shared.heldPace);   // (a story sets the pace: boss/order-reach.js, game/docks.js)
   if (player.focusOn) focusMove(want, dt);   // a focused duel: steps go round the foe, and a tapped direction is a cut's aim (player/lockon.js)
   if (player.still) want.set(0, 0, 0);   // (the shot of a boss on his knees is up: the keys still down from the fight don't walk them on at him: boss/stand-clear.js)
   const moving = want.lengthSq() > 0.01;

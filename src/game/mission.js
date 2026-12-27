@@ -103,6 +103,7 @@ import { ADVANCE_KIND, FLEE_KIND, bindJourney, journeyAfter, updateJourney, jour
 import { KNOCK_KIND, STROLL_KIND, bindFinding, updateFinding, findingSnap, findingSync, findingSpot, findingFrac, clearFinding } from './finding.js';
 import './film-found.js';
 import { LAST_KIND, bindLastShip, lastShipSpot } from './last-ship.js';
+import { TROOPER_KINDS, bindTrooperStory, updateTrooperStory, clearTrooperStory, skipTrooperStory, trooperSpot, trooperFrac, trooperEscape } from './trooper-story.js';
 import { clearInHand } from './in-hand.js';
 import { SNATCH_KIND, bindSnatch, updateSnatch, snatchSnap, snatchSync, snatchStart, snatchFrac, clearSnatch } from './snatch.js';
 import { updateTrail, trailSnap, trailSync, clearTrail, trailTake, trailTaking } from './trail.js';
@@ -237,6 +238,7 @@ function clearMission(){
   clearSnatch();
   clearFinding();
   clearTrail();
+  clearTrooperStory();
   clearEndings();
   clearFront(); clearHeavyDoor();
   clearRide();
@@ -1063,6 +1065,12 @@ KINDS.snatch = SNATCH_KIND;
 // VAEL SHUTS THE DOOR (game/last-ship.js): the run to the last ship at the Ember Academy
 KINDS.lastship = LAST_KIND;
 bindLastShip({ dropKids(){ if (M.vip && M.vip.g) M.vip.g.visible = M.vip.tag.visible = false; }, mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR) });
+// THE ARC TROOPER'S STORY (game/trooper-story.js): the pieces of it that are played on the field
+Object.assign(KINDS, TROOPER_KINDS);
+bindTrooperStory({
+  mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); },
+  kick: () => M.kick, color: () => heroKey(MISSION_COLOR), spawn: (t, x, z) => fieldSpawn(t, x, z), vip: () => M.vip, state: () => M.s,
+});
 bindSnatch({ mark(m){ M.markers.push(m); return m; }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR) });
 
 function pathPoint(P, d){
@@ -1526,6 +1534,7 @@ function escapeDuel(o, e){
   // it isn't leaving: it has what it came for in sight, and nothing takes the field off you while it goes and gets him (game/snatch.js)
   // (what it carries from this fight is told when it is back: SCARS, data/duel-taunts.js)
   const next = M.def.objectives[M.i + 1]; if (next && next.kind === 'snatch') return snatchStart(p, e.group.rotation.y);
+  if (trooperEscape(M.def, next, p)) return;   // (nor is the Marshal, at his camp: he has something to say to you first: game/ramp.js)
   showBanner(nameNow(o) + ' ESCAPES', heroText(o.escapeLine) || '', 3.0, scarred ? { kicker: 'WOUNDED · IT WILL CARRY THIS' } : undefined);
   const c = G.chapter >= 0 && chapterAt(G.chapter);
   playScene(o.escapeScene || 'inq-escape', { mark: [p.x, p.z], lines: (c && c.escapeLines) || undefined });   // its parting words (a story's own, if it has them), where it stood (game/cutscene.js)
@@ -1630,7 +1639,7 @@ function carryWard(g, col){
 // an escort who fights (escort `guardian`), every frame of the mission: on her walk, and after it too, holding the ground she reached
 function stepVipGuard(dt, act){
   const v = M.vip;
-  if (v && v.guard && v.g.visible !== false) stepGuardian(v.guard, dt, v.face, M.guest, act);
+  if (v && v.guard && v.g.visible !== false){ stepGuardian(v.guard, dt, v.face, M.guest, act); v.tag.visible = !shared.handsFull; if (v.g.userData.friendRing) v.g.userData.friendRing.visible = !shared.handsFull; }   // (nobody wears a marker in a scene)
 }
 function dropVip(){ if (M.vip && M.vip.guard) dropGuardian(M.vip.guard); M.vip = null; }
 function placeVip(fromObjective){
@@ -1789,6 +1798,7 @@ function objectiveFrac(o, s){
     case 'heavydoor': case 'relay': return underFrac(o, s);
     case 'knock': case 'stroll': return findingFrac(o, s);
     case 'snatch': return snatchFrac();
+    case 'brothers': case 'ramp': case 'loose': case 'liftdoor': return trooperFrac(o);
     case 'ride': return rideFrac(o, s);
   }
   return 0;
@@ -1859,6 +1869,7 @@ function nextSpot(o){
     case 'heavydoor': case 'relay': return o.at;
     case 'knock': case 'stroll': return findingSpot(o);
     case 'lastship': return lastShipSpot();
+    case 'brothers': case 'ramp': case 'loose': case 'liftdoor': return trooperSpot(o);
     case 'pursuit': { const q = M.quarry ? M.quarry.g.position : M.net && M.net.q ? { x: M.net.q[0], z: M.net.q[2] } : null; return q ? [q.x, q.z] : null; }
   }
   return null;
@@ -1955,6 +1966,7 @@ function updateMissionHost(dt){
   updateFront(dt); updateHeavyDoor(dt, doorPast());
   updateFinding(dt, M.def, M.i, M.s, !!M.o, false);
   updateSnatch(dt, false);
+  updateTrooperStory(dt, M.def, M.i, !!M.o, false);
   updateTrail(dt, false);   // (it goes on after the last objective: what he left there is for the quiet: game/aftermath.js)
   if (M.panelT > 0 && (M.panelT -= dt) <= 0) hidePanel();
   if (M.failT > 0){ if ((M.failT -= dt) <= 0) startMission(M.def.id, M.i, false, { chapter: M.chapter, retry: true }); return; }   // it got away: this leg again
@@ -1973,7 +1985,7 @@ function updateMissionHost(dt){
   const K = KINDS[M.o.kind];
   if (M.o.tellAt && !M.s.over && (M.s.since = (M.s.since || 0) + dt) >= M.o.tellAt && M.s.since - dt < M.o.tellAt) tellObjective(M.o);
   if (M.s.over || K.update(M.o, M.s, dt)){ M.s.over = true; if (journeyAfter(M.o) && endingAfter(M.o)) completeObjective(); }   // (something may happen first, once it's done: game/journey.js `after`)
-  else MUSIC.setCue(M.o.music || K.cue || 'battle', K.music && K.music(M.o, M.s));   // the score follows the objective
+  else { const d = K.music && K.music(M.o, M.s); MUSIC.setCue((d && d.cue) || M.o.music || K.cue || 'battle', d); }   // the score follows the objective
 }
 /* ESCORT FOCUS: an escort points you at the one you're walking first, not at where they're going. Until this screen's
    hero has reached them, and whenever you fall back past their leash after, the HUD arrow, the compass and the objective
@@ -2012,6 +2024,7 @@ export function skipObjective(){
   else if (M.o.kind === 'ride'){ skipRide(M.o, M.s); completeObjective(); }
   else if (M.o.kind === 'walker'){ walkerSkip(); completeObjective(); }   // it lies where it stood, a wreck
   else if (M.o.kind === 'lastship'){ clearInHand(); completeObjective(); }
+  else if (skipTrooperStory(M.o.kind)) completeObjective();
   else if (M.o.kind === 'snatch'){ clearSnatch(); clearFinding(); completeObjective(); }   // (it has gone, and him with it)
   else completeObjective();
   return true;
@@ -2105,7 +2118,7 @@ const r2 = (n) => Math.round(n * 100) / 100;
 export function missionSnap(){
   if (!M.on || M.guest) return null;
   const hud = objectiveHud(), q = M.quarry, v = M.vip;
-  return { id: M.def.id, run: M.run, hh: G.hero, i: M.i, b: M.o ? 1 : 0, f: M.failT > 0 ? 1 : 0,
+  return { id: M.def.id, run: M.run, hh: G.hero, mu: MUSIC.cueSnap(), i: M.i, b: M.o ? 1 : 0, f: M.failT > 0 ? 1 : 0,
     hw: workSnap(), hud: hud ? [hud.status || '', hud.frac == null ? -1 : r2(hud.frac), hud.warn ? 1 : 0, hud.as || undefined] : null,
     mk: M.markers.map(m => [m.userData.con ? 1 : 0, r2(m.position.x), r2(m.position.z), r2(m.userData.r || 1), m.userData.ring.material.color.getHex(),
                             m.userData.beam.visible ? 1 : 0, m.visible ? 1 : 0, r2(m.userData.yaw || 0), r2(m.position.y)]),
@@ -2150,7 +2163,7 @@ export function coopMissionSync(ms){
     endTwist(true);
     endInfiltrate();
     clearWalker();
-    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
+    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
   }
   if (ms.i !== M.i){
     const handed = M.i >= 0 && ms.i === M.i + 1;
@@ -2167,6 +2180,7 @@ export function coopMissionSync(ms){
     if (M.o.kind === 'infiltrate') infiltrateGuestBegin(M.o);   // its cones and cameras, drawn here from the host's (game/infiltrate.js)
   }
   M.net = ms;
+  MUSIC.cueSync(ms.mu);   // the score follows the host's objective here too
   medalsHostMissed(ms.md);   // what the mission itself has missed, as the host saw it (game/medals.js)
   if (ms.tw) twistSync(ms.tw); herRunSync(ms.hr);
   { const wo = ms.wk && M.def.objectives[ms.wk.i]; walkerSync(wo && forHero(wo), ms.wk); }   // the host's walker (game/walker.js)
@@ -2215,6 +2229,7 @@ function updateMissionGuest(dt){
   updateFront(dt); updateHeavyDoor(dt, doorPast());
   updateFinding(dt, M.def, Math.max(0, M.i), null, false, true);
   updateSnatch(dt, true);
+  updateTrooperStory(dt, M.def, Math.max(0, M.i), !!M.o, true);
   updateTrail(dt, true);
   guestEvacuees(ms, dt);
   if (M.o && M.o.kind === 'infiltrate') infiltrateGuestFrame(ms && ms.inf, dt);

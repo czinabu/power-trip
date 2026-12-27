@@ -20,6 +20,7 @@ export const CANYON_SPOTS = {
   start: [0, -27, 0],                          // at the canyon's mouth, facing up it
   camps: [[-13, -14], [14, 2], [-5, 21]],      // his trail, camp by camp
   duel: [-4, 13],                              // where he turns to fight
+  ship: [6, 25],                               // the head of it: where his ship was, and the Captain is
 };
 
 export function buildCanyonArena(L){

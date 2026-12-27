@@ -60,12 +60,12 @@ export const squadposts = {
   // looking at one with a man free to go
   offer(){
     const p = aimed.post, K = p && POST.kinds[p.kind];
-    if (!K || !aimed.man) return null;
+    if (!K || !aimed.man || shared.handsFull || shared.heldPace) return null;
     return { key: 'MMB', words: aimed.man.name + ' · ' + K.name + ((told()[p.kind] || 0) < POST.named ? ' · ' + K.does : '') };
   },
   update(dt){
     H.t += dt; clock.value = H.t;
-    const p = playerPos(), mine = isTrooper() && G.mode === 'play' && !G.hub && !player.downed && spare();
+    const p = playerPos(), mine = isTrooper() && G.mode === 'play' && !G.hub && !player.downed && !shared.heldPace && spare();
     H.stop = mine ? nearStop(p) : -1;
     const list = H.stop < 0 ? [] : posts().filter(q => q.stop === H.stop);
     for (const f of H.figs) if (f.p && !list.includes(f.p)) f.p = null;

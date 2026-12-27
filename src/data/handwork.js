@@ -60,6 +60,16 @@ export const HAND_WORDS = {
   lower: { jedi: 'LOWER THE BLADE', mando: 'LOWER THE BLADE', trooper: 'LOWER THE BLADE' },
   hername: { jedi: 'CALL HER NAME', mando: 'CALL HER NAME', trooper: 'CALL HER NAME' },   // (the names in the Ledger: data/roll-call.js)
   hisname: { jedi: 'CALL HIS NAME', mando: 'CALL HIS NAME', trooper: 'CALL HIS NAME' },
+  shoulder: { jedi: 'HAND ON HIS SHOULDER', mando: 'HAND ON HIS SHOULDER', trooper: 'HAND ON HIS SHOULDER' },   // (the trooper's story, by its own hands: data/midnight.js, data/ramp.js, data/lift-door.js, data/docks.js)
+  takefront: { jedi: 'TAKE THE FRONT', mando: 'TAKE THE FRONT', trooper: 'TAKE THE FRONT' },
+  turnround: { jedi: 'TURN ROUND', mando: 'TURN ROUND', trooper: 'TURN ROUND' },
+  standwith: { jedi: 'STAND WITH HER', mando: 'STAND WITH HER', trooper: 'STAND WITH HER' },
+  holdon: { jedi: 'HOLD ON', mando: 'HOLD ON', trooper: 'HOLD ON' },
+  hishand: { jedi: 'TAKE HIS HAND', mando: 'TAKE HIS HAND', trooper: 'TAKE HIS HAND' },
+  report: { jedi: 'REPORT TO THE CAPTAIN', mando: 'REPORT TO THE CAPTAIN', trooper: 'REPORT TO THE CAPTAIN' },
+  cutloose: { jedi: 'CUT HIM LOOSE', mando: 'CUT HIM LOOSE', trooper: 'CUT HIM LOOSE' },
+  gohand: { jedi: 'GO', mando: 'GO', trooper: 'GO' },   // (at the lift door: data/lift-door.js)
+  frontdoor: { jedi: 'TAKE THE FRONT', mando: 'TAKE THE FRONT', trooper: 'TAKE THE FRONT' },   // (a year later: data/docks.js)
   helmon: { jedi: 'PUT IT ON HIM', mando: 'PUT IT ON HIM', trooper: 'PUT IT ON HIM' },
 };
 

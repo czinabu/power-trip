@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { remodelKit } from '../remodel-kit.js';
 import { roundBlock, turned, lattice, rng } from '../shapes.js';
+import { shared } from '../../state.js';
 
 const PI = Math.PI, flat = { flat: true }, high = { high: true }, both = { flat: true, high: true };
 
@@ -30,7 +31,7 @@ export function remodelRelay(group, at, T){
     S(B(0.8, 0.5, 0.9, 0, 1.6, 0.2), metal, flat); S(B(0.3, 0.12, 0.06, 0, 1.78, 0.67), red, flat); S.done(x, 0, z); K.pool(x, z + 0.6, 3.4, pal.red, 0.3); }
 
   // ---- the SPIRE: four fins, ribs, rings of light, a crown ----
-  if (at.spire.length){ const [plinth, shaft, ...rest] = at.spire, p = size(plinth), h = p.height, hx = p.width / 2, hz = p.depth / 2, x = shaft.position.x, z = shaft.position.z, S = K.sheaf(), H = 32; drop(rest); K.host = null;
+  if (at.spire.length){ const [plinth, shaft, ...rest] = at.spire, p = size(plinth), h = p.height, hx = p.width / 2, hz = p.depth / 2, x = shaft.position.x, z = shaft.position.z, S = K.sheaf(), H = 32; if (shared.signalMast) Object.assign(shared.signalMast, { x, z }); drop(rest); K.host = null;
     redraw(plinth, roundBlock(hx, h, hz, { r: 0.5, batter: 0.06, lip: 0.08, seg: 2 }), stone); K.host = shaft; redraw(shaft, turned([[2.6, -16], [2.6, -14.8], [2.2, -14.2], [1.95, -8], [2.15, -7.7], [2.15, -7], [1.75, -6.6], [1.45, 4], [1.65, 4.3], [1.65, 5], [1.25, 5.4], [0.9, 14], [0, 16]], 14), metal);
     const rad = y => y < 2 ? 2.4 : 2.2 - (y - 2) / 28 * 1.3;
     for (let k = 0; k < 4; k++){ const a = k * PI / 2 + PI / 4, fin = new THREE.Shape(); fin.moveTo(1.7, 0); fin.lineTo(3.7, 0); fin.lineTo(3.5, 1.6); fin.lineTo(2.3, 9); fin.lineTo(1.5, 20); fin.lineTo(1.1, 20); fin.closePath(); S(new THREE.ExtrudeGeometry(fin, { depth: 0.4, bevelEnabled: false }).translate(0, 1.15, -0.2).rotateY(a), metalD); 

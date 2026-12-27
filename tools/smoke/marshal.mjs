@@ -33,7 +33,8 @@ function more(){
       return n / 60;
     },
     own: (e) => T.squad().every(a => !a.held && !(a.turnT > G.gt) && !a.turn),
-    knees(e){ T.need(T.until(() => T.stage() === 'wait', 600), 'he never went to his knees'); T.need(e.beaten && !e.dead && !T.order() && T.own(), 'something of the order is left over his fall'); },
+    // (in the ARC trooper's own story the order reaches for him last, and it takes its time to give up: smoke:brothers)
+    knees(e){ T.need(T.until(() => T.stage() === 'wait', 60 * 60), 'he never went to his knees'); T.need(e.beaten && !e.dead && !T.order() && T.own(), 'something of the order is left over his fall'); },
     // everything of the signal's colour that can be seen in the scene, off his own body
     violet(e){ const out = []; GAME.gfx.scene.traverseVisible(o => { const m = o.material; if (m && m.color && m.color.getHex && m.color.getHex() === 0xb06aff && m.opacity > 0.02){ let p = o; while (p && p !== e.group) p = p.parent; if (!p) out.push(o); } }); return out.length; },
   });

@@ -25,6 +25,9 @@ import { palmPoints, handList } from '../../fx/palms.js';
 import { hooks } from '../../net/run.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 import { growPower } from '../../data/force-level.js';
+import { PALMS } from '../../data/palms.js';
+import { haulFoe, haulDown } from '../../enemies/haul.js';
+import { landKick } from './combat.js';
 
 const POSTURE = { palm: 20, burst: 40, spin: 30, stomp: 25 };   // how hard each blow cracks a duellist's guard (the front kick is DUEL.posture.kick)
 const H = () => CFG.holster;
@@ -84,9 +87,8 @@ function startStrike(B, step, side = 0){
   if (player.slideT > 0) player.slideT = 0;
   player.palmStep = step;
   player.palmT = player.palmMax = B.dur;
-  const hand = B.burst || B.charge ? 'both' : B.kind === 'backhand' ? (side < 0 ? 'L' : 'R') : (step % 2 ? 'R' : 'L');
+  const hand = B.burst || B.charge ? 'both' : B.counter ? 'R' : B.kind === 'backhand' ? (side < 0 ? 'L' : 'R') : (step % 2 ? 'R' : 'L');
   player.palm = { B, hand, side: side || 1, landed: false };
-  if (hand === 'L' || hand === 'R') player.lead = hand === 'L' ? 'R' : 'L';   // the striking hand throws, the other takes the lead guard (animation.js)
   player.vel.addScaledVector(fwd(), B.lunge || (B.burst ? 5 : 3));   // step into it
   sfx(B.burst || B.charge ? 160 : 260, 0.08, 'sine', 0.04, B.burst || B.charge ? 70 : 120);   // the air gathering in the hand
 }
@@ -130,17 +132,24 @@ function startTakedown(e){
   player.palm = { B: { kind: low ? 'takedownLow' : 'takedown', contact: low ? K.floorContact : K.contact, dur, takedown: true }, hand: 'both', side: 1, landed: false, td: e, dir };
   player.vel.copy(dir).multiplyScalar(Math.max(0, d - bodyRadius(e) - (low ? 0.2 : 0.7)) * 9); player.vel.y = 0;   // close the last step
   e.stunT = Math.max(e.stunT || 0, dur);   // held where it is until the Force arrives
-  if (e.state === 'stagger') e.st = Math.max(e.st, dur);
+  if (!low) e.st = Math.max(e.st, dur);
+  if (e.net && !low && hooks.hold) hooks.hold(e, dur, dur * K.contact);   // co-op: the host keeps its foe reeling, and hauls it up on its own screen
   sfx(120, 0.2, 'sawtooth', 0.05, 340);   // the Force closing round it
+}
+// the reeling foe comes up off its feet as the hands haul (enemies/haul.js)
+function haul(){
+  const P = player.palm;
+  if (player.palmT > 0 && P && P.B.kind === 'takedown' && !P.landed && P.td) haulFoe(P.td, clamp((player.palmMax - player.palmT) / (P.B.dur * P.B.contact), 0, 1));
 }
 function landTakedown(P){
   const e = P.td, K = H().takedown;
   if (!e || e.dead) return;
   const g = e.group, low = P.B.kind === 'takedownLow', dir = P.dir, col = stance().blade;
+  const hauled = haulDown(e);
   const big = e.t.heavy || e.warbringer || e.champion;
   const dmg = (K.dmg + (big ? 0 : (e.maxHp || e.hp) * K.maxFrac)) * blowMul();
   damageEnemy(e, dmg, dir, 20 * forcePower(), true, false, { launch: false });
-  if (!e.dead && !e.net && !e.t.heavy && !e.t.fly){ e.state = 'knockdown'; e.st = 1.0; e.vel.set(dir.x * 2.5, low ? 0 : 3.5, dir.z * 2.5); }   // slammed flat at your feet
+  if (!e.dead && !e.net && !e.t.heavy && !e.t.fly){ e.state = 'knockdown'; e.st = 1.0; e.vel.set(dir.x * 2.5, low ? 0 : hauled ? 0 : 3.5, dir.z * 2.5); }   // slammed flat at your feet
   const ip = V3(g.position.x, g.position.y + (low ? 0.4 : 1.0), g.position.z);
   spawnGroundShock(V3(g.position.x, g.position.y + 0.1, g.position.z), col, 2.6, 0.35, 0.7);
   sparks(ip, col, 12, 9, { dir: V3(0, 1, 0), cone: 1.2, life: 0.25, grav: 1, size: 0.4 });
@@ -249,6 +258,7 @@ function landSpin(){
 // the stomp lands (locomotion.js calls this on touchdown)
 export function stompImpact(){
   const K = grown(H().stomp), pp = playerPos(), col = stance().blade;
+  player.stompLandT = PALMS.stompLand;   // sat down into it (anim/palms.js)
   S.slam(); G.shake = Math.max(G.shake, 0.7); G.hitstop = Math.max(G.hitstop, 0.06);
   spawnGroundShock(pp, col, K.radius + 3, 0.4, 0.5);
   dustRing(pp, K.radius);
@@ -280,6 +290,8 @@ export function updateForceStrike(dt){
   }
   if (player.kickKind === 'spin' && player.kickT > 0 && !player.spinLanded && player.kickT < player.kickMax * 0.6){ player.spinLanded = true; landSpin(); }
   if (player.kickKind === 'sweep' && player.kickT > 0 && !player.spinLanded && player.kickT < player.kickMax * (1 - H().sweep.contact)){ player.spinLanded = true; landSweep(); }
+  if (player.kickKind === 'front' && player.kickT > 0 && !player.spinLanded && player.kickT < player.kickMax * (1 - PALMS.moves.front.at)){ player.spinLanded = true; landKick(); }
+  haul();
   updateFistGlow(dt);
   if (player.wardHit){ player.wardHit.t += dt; if (player.wardHit.t >= player.wardHit.dur) player.wardHit = null; }
   if (!(player.palmT > 0)) return;
@@ -389,7 +401,7 @@ export function setFistGlow(hero, level, color){
   if (!gl) return;
   for (const m of gl){
     m.material.opacity = level * 0.85;
-    m.scale.setScalar(0.6 + level * 1.1);
+    m.scale.setScalar(0.5 + level * 0.75);   // (small enough that the hand still reads inside it)
     if (color != null) m.material.color.setHex(color);
   }
 }

@@ -649,8 +649,12 @@ export function forceKick(){
   if (G.mode !== 'play' || isGunner() || player.kickT > 0 || player.judgeT > 0 || player.mendT > 0 || player.flip || player.slamming || player.hang || player.flinchT > 0) return;
   const A = JEDI_KICK;
   player.kickT = player.kickMax = A.recover; player.kickKind = 'front';
-  const f = fwd(), pp = playerPos();
-  player.vel.addScaledVector(f, 4);   // drive into the kick for weight
+  player.vel.addScaledVector(fwd(), 4);   // drive into the kick for weight
+  if (player.holstered){ player.spinLanded = false; return; }   // (unarmed it lands as the leg comes out: jedi/palm.js updateForceStrike)
+  landKick();
+}
+export function landKick(){
+  const A = JEDI_KICK, f = fwd(), pp = playerPos();
   const cosLim = Math.cos(A.arc);
   let hit = 0;
   for (const e of enemies){
@@ -677,7 +681,7 @@ export function forceKick(){
 /* DEFLECT ANIMATION — start a blade catch toward something arriving at `from` (a bolt, or a blocked blow). The
    catch itself (which cover, which side) is picked in anim/saber.js. A swing already in flight keeps the blade. */
 export function deflectAnim(from, line, contact){
-  if (!isGunner() && player.holstered && from && !(player.palmT > 0)){   // no blade to catch it on: a palm flicks out to meet the blow (animation.js forceHands)
+  if (!isGunner() && player.holstered && from && !(player.palmT > 0)){   // no blade to catch it on: a palm flicks out to meet the blow (anim/palms.js)
     const c = catchState(from);
     player.wardHit = { t: 0, dur: 0.3, side: c.side, h: c.h };
     const hands = palmPoints([c.side > 0 ? 'R' : 'L']);

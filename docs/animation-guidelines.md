@@ -550,3 +550,17 @@ arm is out before anything leaves it, the chest turns to bring that shoulder ahe
 Flame: arm locked out, leaning in. Rocket: braced, then a kick back through the shoulder. Birds: wrist level, a still
 beat, then the flock. Detonator: a real throw, overarm far and underarm close, the detonator in the hand until release.
 Grapple: a snap of the wrist, then a haul from the hips. Dead Eye: the gun snaps head to head just ahead of each shot.
+
+## The Jedi's bare hands
+
+With the saber on the belt every blow, kick, guard and rest is keyed in `src/data/palms.js` and drawn by `src/player/anim/palms.js`.
+
+- **The clock** (`u`) runs 0 to 1 up to the frame the blow lands and 1 to 2 on the way home, so the arm or leg is at full reach on the
+  frame the hit-stop holds, whatever the move's length in `CFG.holster`. Kicks say where that frame falls with `at`.
+- **The whole body throws it**: a key carries the chest's turn, the lean, how far the hips sink and drive, and where each foot stands,
+  not only the hands. Feet stay planted on the floor until a key steps them.
+- **Hands** are placed in arm lengths from their own shoulder (`h`), with the way the elbow hangs (`e`). Keep elbows down.
+- **Rests**: `calm` out of a fight, `guard` in one, `ward` for the block, `gather` for the charged palm.
+- **A takedown** lifts a reeling enemy with the hands and drives it into the floor on the blow (`src/enemies/haul.js`).
+
+Film with `HANDS=1 node tools/shots/force-film.mjs <out> niman string,burst,spin,takedown` (the unarmed moves are listed there).

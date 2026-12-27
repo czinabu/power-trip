@@ -17,8 +17,8 @@ const BODY = ['yaw', 'lean', 'roll', 'head', 'sink', 'z', 'step'], ARM = DIM.upp
 const V = () => new THREE.Vector3(), mix = (a, b, t) => a + (b - a) * t, smooth = t => t * t * (3 - 2 * t);
 const EASE = { snap: t => 1 - (1 - t) * (1 - t) * (1 - t), drive: t => t * (0.35 + 0.65 * t * t) };
 const zero = () => ({ yaw: 0, lean: 0, roll: 0, head: 0, sink: 0, z: 0, step: 0 });
-const hand = () => ({ h: V(), e: V(), wr: 0, tw: 0, w: 0, h0: V(), e0: V(), wr0: 0, w0: 0 });
-const stateOf = () => player._cast || (player._cast = { kind: '', t: 0, dur: 0.3, last: 0, seen: -9, B: zero(), B0: zero(), L: hand(), R: hand(), on: null, legs: zero(), wait: 0, caught: 9, away: false, yawV: 0, wasYaw: 0 });
+export const castHand = () => ({ h: V(), e: V(), wr: 0, tw: 0, w: 0, h0: V(), e0: V(), wr0: 0, w0: 0 });
+const stateOf = () => player._cast || (player._cast = { kind: '', t: 0, dur: 0.3, last: 0, seen: -9, B: zero(), B0: zero(), L: castHand(), R: castHand(), on: null, legs: zero(), wait: 0, caught: 9, away: false, yawV: 0, wasYaw: 0 });
 
 /* what he is casting right now, if anything: the timed gestures, the held powers, and the leap */
 function kindNow(){
@@ -63,7 +63,7 @@ export function castOff(R){
 }
 
 // the hand as it stands, in the terms of the keys: from its shoulder, in arms, square to the hips
-function readHand(R, A, side, H){
+export function readHand(R, A, side, H){
   if (H.w > 0.9){ H.h0.copy(H.h); H.e0.copy(H.e); H.wr0 = H.wr; return; }   // (already this code's: one power straight into the next)
   frame(R);
   _p.copy(A.el.position).applyQuaternion(A.sh.quaternion); _e.copy(_p);
@@ -168,7 +168,7 @@ export const castBlade = () => { const C = player._cast; return C && C.bladeKey 
 // how far a power's casting arm tips off level toward the aim (player.aimPitch: + up), kept to what a shoulder can do
 const aimLift = () => clamp(player.aimPitch || 0, -0.9, 1.2);
 
-function layArm(R, A, H, side, tip){
+export function layArm(R, A, H, side, tip){
   if (H.w < 0.004) return;
   frame(R); _inv.copy(_q).invert();
   _p.copy(H.h); _p.x *= side; if (tip) _p.applyAxisAngle(X, -tip);

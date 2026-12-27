@@ -35,6 +35,26 @@ const MOVES = {
   breath:  [90, [[1, 'teach:breath'], [2, '+v'], [5, '-v'], [50, '+v'], [53, '-v']], 3],
   circle:  [150, [[1, 'teach:circle'], [2, '+rmb'], [6, '+lmb'], [10, '-rmb'], [126, '-lmb']], 2],
   dash:    [50, [[2, '+Shift'], [5, '-Shift']], 0, 30],
+  // UNARMED (HANDS=1): the saber on the belt, his own two hands. The last number is how far off the foe stands
+  ready:   [120, [[0, 'calm']], 0],
+  fightready: [100, [[0, 'fight']], 0],
+  string:  [150, [[2, 'lmb'], [18, 'lmb'], [36, 'lmb'], [56, 'lmb']], 1, 0, 1.7],
+  burst:   [60, [[0, 'step:2'], [2, 'lmb']], 3, 0, 2],
+  lunge:   [60, [[0, 'step:2'], [1, '+w'], [2, 'lmb'], [8, '-w']], 1, 0, 3.4],
+  sideR:   [60, [[0, 'step:2'], [1, '+d'], [2, 'lmb'], [8, '-d']], 3, 0, 2],
+  sideL:   [60, [[0, 'step:2'], [1, '+a'], [2, 'lmb'], [8, '-a']], 3, 0, 2],
+  rising:  [60, [[0, 'step:2'], [1, '+s'], [2, 'lmb'], [8, '-s']], 1, 0, 1.7],
+  charge:  [120, [[2, '+lmb'], [70, '-lmb']], 3, 0, 3],
+  counter: [60, [[0, 'riposte'], [2, 'lmb']], 1, 0, 2.2],
+  spin:    [80, [[2, 'lmb'], [16, '+e'], [19, '-e']], 3, 0, 1.9],
+  sweep:   [70, [[1, '+s'], [2, '+e'], [5, '-e'], [8, '-s']], 3, 0, 2],
+  kick:    [60, [[2, '+e'], [5, '-e']], 1, 0, 1.7],
+  stomp:   [100, [[2, '+ '], [5, '- '], [22, '+e'], [25, '-e']], 3, 0, 2],
+  takedown: [80, [[0, 'reel'], [2, 'lmb']], 1, 0, 2],
+  floored: [80, [[0, 'floor'], [2, 'lmb']], 1, 0, 1.8],
+  ward:    [80, [[2, '+rmb'], [28, 'struck:1'], [46, 'struck:-1'], [64, '-rmb']], 0],
+  wardwalk: [70, [[0, '+rmb'], [6, '+d']], 0],
+  walkstring: [90, [[2, 'lmb'], [18, 'lmb'], [36, 'lmb'], [56, 'lmb']], 0, 40],
 };
 const DO = (process.argv[4] || Object.keys(MOVES).join(',')).split(',');
 const EVERY = +(E.EVERY || 4), CELL = +(E.CELL || 170), FILM = E.FILM !== '0';
@@ -75,6 +95,14 @@ await page.evaluate(({ hands }) => {
   const teach = id => { const W = GAME.teachings; if (W) for (const t of W.all) if (t.hero === 'jedi'){ if (t.id === id) W.learnTeaching(id); W.pickTeaching('jedi', t.power, t.id === id ? id : ''); } };
   let taps = [], full = true;
   const act = w => {
+    const foe = __foes[0] && __foes[0].e;
+    if (w === 'fight'){ p.lastStrikeT = G.gt; p.lastHurt = G.gt; return; }
+    if (w.startsWith('step:')){ p.palmStep = +w.slice(5); p.lastPalmEnd = G.gt + 0.02; return; }
+    if (w === 'calm'){ window.__calm = true; return; }
+    if (w === 'riposte'){ p.riposteT = 1; return; }
+    if (w === 'reel'){ foe.state = 'stagger'; foe.st = 2; return; }
+    if (w === 'floor'){ foe.state = 'knockdown'; foe.st = 2; return; }
+    if (w.startsWith('struck:')){ p.wardHit = { t: 0, dur: 0.3, side: +w.slice(7), h: 0 }; return; }
     if (w.startsWith('only:')){ const k = w.slice(5); G.unlocked[k] = true; G.unlocked[FORK[k]] = false; }
     else if (w === 'hurt') p.hp = 40;
     else if (w.startsWith('teach:')) teach(w.slice(6));
@@ -84,12 +112,12 @@ await page.evaluate(({ hands }) => {
     else if (w === '+lmb' || w === '-lmb') btn(0, w[0] === '+');
     else key(w.slice(1), w[0] === '+');
   };
-  const step = () => { p.lastHurt = G.gt; p.stam = 100; if (full){ p.force = 100; p.hp = Math.max(p.hp, 100); for (const k in p.cds) p.cds[k] = 0; } __step(); G.yaw = 0;
+  const step = () => { p.lastHurt = window.__calm ? -99 : G.gt; if (window.__calm) p.lastPalmEnd = p.lastStrikeT = -99; p.stam = 100; if (full){ p.force = 100; p.hp = Math.max(p.hp, 100); for (const k in p.cds) p.cds[k] = 0; } __step(); G.yaw = 0;
     taps = taps.filter(t => { if (--t[0] > 0) return true; t[1](); return false; }); };
   if (!!p.holstered !== hands){ key('4', true); key('4', false); }
-  const reset = (foes, run) => {
-    full = true; taps = []; teach(null);
-    for (const k of ['w', 'a', 's', 'd', ' ', 'Shift', 'f', 'c', 'x', 'r', 'v']) key(k, false); btn(0, false); btn(2, false);
+  const reset = (foes, run, near) => {
+    full = true; taps = []; teach(null); window.__calm = false;
+    for (const k of ['w', 'a', 's', 'd', ' ', 'Shift', 'f', 'c', 'x', 'r', 'v', 'e']) key(k, false); btn(0, false); btn(2, false);
     GAME.sandboxClear(); solids.length = 0; G.sandboxGod = true; G.yaw = 0; G.pitch = 0.12; p.faceYaw = 0; p.sprintOn = true;
     for (const k of ALL) G.unlocked[k] = true;
     p.vel.set(0, 0, 0); p.moveVel.set(0, 0, 0); p.vy = 0; for (let i = 0; i < 90; i++) step();
@@ -97,12 +125,12 @@ await page.evaluate(({ hands }) => {
     window.__foes = [];
     for (let i = 0; i < foes; i++){
       GAME.spawnEnemy('grunt', { x: 0, y: 0, z: 0 }); const e = enemies.filter(x => !x.dead).pop();
-      const a = foes === 5 ? (i - 2) * 1.1 : (i - (foes - 1) / 2) * 0.35, d = foes === 1 ? 5 : 4 + i * 0.8;
+      const a = foes === 5 ? (i - 2) * 1.1 : (i - (foes - 1) / 2) * (near ? 0.75 : 0.35), d = near ? near + (foes > 1 && i !== (foes >> 1) ? 0.4 : 0) : foes === 1 ? 5 : 4 + i * 0.8;
       e.group.position.set(Math.sin(a) * d, 0, -8 + Math.cos(a) * d); e.group.rotation.y = a + Math.PI; e.hp = e.maxHp = 1e4; e.state = 'chase'; e.stunT = 9;
       __foes.push({ e, from: e.group.position.clone() });
     }
     if (run) key('w', true);
-    for (let i = 0; i < Math.max(run || 0, 12); i++) step();
+    for (let i = 0; i < Math.max(run || 0, near ? 45 : 12); i++) step();
     p.force = 100; full = false; G.sandboxGod = false;   // (god mode refills the Force and the health)
   };
   window.__form = f => { GAME.setLoadout([f, null, null]); GAME.switchStance(f, true); G.stanceCd = 0; };
@@ -111,8 +139,8 @@ await page.evaluate(({ hands }) => {
     const back = 5.6 + Math.max(0, h) * 0.55;
     if (v) c.position.set(g.x - back, y0 + 1.5 + h * 0.6, g.z + 1.4); else c.position.set(g.x - back * 0.55, y0 + 1.7 + h * 0.6, g.z + back * 0.85);
     c.lookAt(g.x, y0 + 1.15 + h * 0.75, g.z + 0.7); c.fov = 40; c.aspect = 1; c.updateProjectionMatrix(); c.updateMatrixWorld(true); };
-  window.__film = ({ n, ev, foes, run, every, cell, film, frames }) => {
-    reset(foes, run);
+  window.__film = ({ n, ev, foes, run, near, every, cell, film, frames }) => {
+    reset(foes, run, near);
     const g = p.group.position, y0 = g.y, z0 = g.z, x0 = g.x, cols = Math.ceil(n / every), imgs = [];
     cv.width = cell * cols; cv.height = cell * 2; one.width = 800; one.height = 400;
     let top = 0, air = 0, busy = 0, cost = 0, last = p.force, far = 0;
@@ -120,11 +148,11 @@ await page.evaluate(({ hands }) => {
     for (let i = 0; i < n; i++){
       last = p.force; for (const [t, w] of ev) if (t === i) act(w);
       step(); if (p.force < last) cost += last - p.force;
-      top = Math.max(top, g.y - y0); if (!p.grounded) air++; if (p.castT > 0 || p.judgeT > 0 || p.mendT > 0 || p.slamming) busy++; far = Math.hypot(g.x - x0, g.z - z0);
+      top = Math.max(top, g.y - y0); if (!p.grounded) air++; if (p.castT > 0 || p.palmT > 0 || p.kickT > 0 || p.judgeT > 0 || p.mendT > 0 || p.slamming) busy++; far = Math.hypot(g.x - x0, g.z - z0);
       joints.forEach((j, k) => { moved[k] = Math.max(moved[k], j.quaternion.angleTo(J0[k]) * 57.3); const d = j.quaternion.angleTo(was[k]) * 57.3; if (d > snap){ snap = d; snapAt = ['shL', 'elL', 'shR', 'elR', 'torso', 'hips', 'hipL', 'hipR'][k] + '@' + i; } was[k].copy(j.quaternion); });
       if (!film) continue;
       const cam = [camera.position.clone(), camera.quaternion.clone(), camera.fov, camera.aspect];
-      if (i % every === 0) for (const v of [0, 1]){ view(v, y0); draw(); cx.drawImage(gfx.renderer.domElement, (i / every) * cell, v * cell, cell, cell); if (!v){ cx.fillStyle = '#fff'; cx.font = 'bold 12px monospace'; cx.fillText(i + (p.grounded ? '' : ' air'), (i / every) * cell + 4, 13); } }
+      if (i % every === 0) for (const v of [0, 1]){ view(v, y0); draw(); cx.drawImage(gfx.renderer.domElement, (i / every) * cell, v * cell, cell, cell); if (!v){ cx.fillStyle = '#fff'; cx.font = 'bold 12px monospace'; cx.fillText(i + (p.grounded ? '' : ' air') + (p.palm && p.palm.landed && !window.__hit ? ' HIT' : ''), (i / every) * cell + 4, 13); } }
       if (frames && i % 2 === 0){ for (const v of [0, 1]){ view(v, y0); draw(); ox.drawImage(gfx.renderer.domElement, v * 400, 0, 400, 400); } imgs.push(one.toDataURL('image/jpeg', 0.9)); }
       camera.position.copy(cam[0]); camera.quaternion.copy(cam[1]); camera.fov = cam[2]; camera.aspect = cam[3]; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     }
@@ -136,8 +164,8 @@ await page.evaluate(({ hands }) => {
 for (const form of FORMS){
   await page.evaluate(f => __form(f), form);
   for (const m of DO){
-    const [n, ev, foes, run] = MOVES[m];
-    const r = await page.evaluate(o => __film(o), { n, ev, foes: E.FOES === '0' ? 0 : foes, run, every: EVERY, cell: CELL, film: FILM, frames: !!E.FRAMES });
+    const [n, ev, foes, run, near] = MOVES[m];
+    const r = await page.evaluate(o => __film(o), { n, ev, foes: E.FOES === '0' ? 0 : foes, run, near, every: EVERY, cell: CELL, film: FILM, frames: !!E.FRAMES });
     if (r.strip) writeFileSync(path.join(out, `${form}-${m}.jpg`), Buffer.from(r.strip.split(',')[1], 'base64'));
     if (r.imgs.length){ const d = path.join(out, `${form}-${m}`); mkdirSync(d, { recursive: true }); r.imgs.forEach((s, i) => writeFileSync(path.join(d, String(i).padStart(3, '0') + '.jpg'), Buffer.from(s.split(',')[1], 'base64'))); }
     console.log(`${form} ${m}: busy ${r.busy.toFixed(2)}s air ${r.air.toFixed(2)}s top ${r.top.toFixed(1)}m far ${r.far.toFixed(1)}m cost ${r.cost.toFixed(0)} | quickest ${r.snap} | turns ${r.moved} | ${r.foes}`);

@@ -9,7 +9,6 @@
 
 export const COVERT_WINGS = {
   forge: {
-    icon: 'forge',   // the room's sign on the hub map (ui/icons.js)
     name: 'THE GREAT FORGE', short: 'GREAT FORGE',
     blurb: 'The heart of the covert: a furnace that never goes out, and the anvil every piece of the clan\'s armour was beaten on.',
     level: { name: 'THE HIDDEN COVERT — THE GREAT FORGE', sub: 'Walk up to a station and tap F.', arena: 88, layout: 'mfForge', waves: [], hazards: {} },
@@ -21,7 +20,6 @@ export const COVERT_WINGS = {
     ],
   },
   clan: {
-    icon: 'table',   // the room's sign on the hub map (ui/icons.js)
     name: 'THE CLAN HALL', short: 'CLAN HALL',
     blurb: 'Where the clan gathers. The war table sends you, and your party, anywhere.',
     level: { name: 'THE HIDDEN COVERT — THE CLAN HALL', sub: 'The war table launches any mode.', arena: 64, layout: 'mfClan', waves: [], hazards: {} },
@@ -33,7 +31,6 @@ export const COVERT_WINGS = {
     ],
   },
   pit: {
-    icon: 'sabers',   // the room's sign on the hub map (ui/icons.js)
     name: 'THE SPARRING PIT', short: 'SPARRING PIT',
     blurb: 'Targets, a pit and a gauntlet. Learn the moves, fight anything, or see how long you can hold.',
     level: { name: 'THE HIDDEN COVERT — THE SPARRING PIT', sub: 'Training, sparring and the gauntlet.', arena: 76, layout: 'mfPit', waves: [], hazards: {} },
@@ -50,7 +47,6 @@ export const COVERT_WINGS = {
     ],
   },
   vault: {
-    icon: 'cup',   // the room's sign on the hub map (ui/icons.js)
     name: 'THE TROPHY VAULT', short: 'TROPHY VAULT',
     blurb: 'Every helmet the clan ever took, and every record it keeps: the bounty archive, your signet, the mission records.',
     level: { name: 'THE HIDDEN COVERT — THE TROPHY VAULT', sub: 'The bounty archive, your signet and the mission records.', arena: 68, layout: 'mfVault', waves: [], hazards: {} },
@@ -66,7 +62,6 @@ export const COVERT_WINGS = {
     ],
   },
   hangar: {
-    icon: 'pads',   // the room's sign on the hub map (ui/icons.js)
     name: 'THE HANGAR', short: 'HANGAR',
     blurb: 'The clan\'s ship on its pad under the open sky. Take a job, fly anywhere in the galaxy, or pick the hunt back up.',
     level: { name: 'THE HIDDEN COVERT — THE HANGAR', sub: 'Your ship, and the bounty board.', arena: 72, layout: 'mfHangar', waves: [], hazards: {} },

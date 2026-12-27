@@ -6,7 +6,6 @@
 
 export const KAMINO_WINGS = {
   deck: {
-    icon: 'pads',   // the room's sign on the hub map (ui/icons.js)
     name: 'THE HANGAR DECK', short: 'HANGAR DECK',
     blurb: 'The Empire sank Tipoca City, but never found this citadel. Gunships on their pads (one of them yours), squads drilling, every deck a door away.',
     level: { name: 'THE CLONE CITADEL — THE HANGAR DECK', sub: 'Kamino. Walk up to a station and tap F.', arena: 96, layout: 'kmDeck', waves: [], hazards: {} },
@@ -18,7 +17,6 @@ export const KAMINO_WINGS = {
     ],
   },
   warroom: {
-    icon: 'table',   // the room's sign on the hub map (ui/icons.js)
     name: 'THE WAR ROOM', short: 'WAR ROOM',
     blurb: 'Where the campaigns are planned. The holotable sends you, and your squad, anywhere.',
     level: { name: 'THE CLONE CITADEL — THE WAR ROOM', sub: 'The holotable launches any mode.', arena: 64, layout: 'kmWar', waves: [], hazards: {} },
@@ -33,7 +31,6 @@ export const KAMINO_WINGS = {
     ],
   },
   range: {
-    icon: 'target',   // the room's sign on the hub map (ui/icons.js)
     name: 'THE FIRING RANGE', short: 'FIRING RANGE',
     blurb: 'Lit lanes, pop-up targets and a sim floor of cover. Drill the basics, run any fight, or hold the killhouse.',
     level: { name: 'THE CLONE CITADEL — THE FIRING RANGE', sub: 'Training, the combat sim and the killhouse.', arena: 76, layout: 'kmRange', waves: [], hazards: {} },
@@ -50,7 +47,6 @@ export const KAMINO_WINGS = {
     ],
   },
   halls: {
-    icon: 'holo',   // the room's sign on the hub map (ui/icons.js)
     name: 'THE CLONING HALLS', short: 'CLONING HALLS',
     blurb: 'Row on row of growth pods, empty since the Empire stopped buying clones. The genome records, your service file and the mission logs.',
     level: { name: 'THE CLONE CITADEL — THE CLONING HALLS', sub: 'The codex, your service record and the mission logs.', arena: 72, layout: 'kmHalls', waves: [], hazards: {} },
@@ -64,7 +60,6 @@ export const KAMINO_WINGS = {
     ],
   },
   armory: {
-    icon: 'helm',   // the room's sign on the hub map (ui/icons.js)
     name: 'THE ARMORY', short: 'ARMORY',
     blurb: 'Racks of rifles and armour on its stands. Kit yourself out before you ship.',
     level: { name: 'THE CLONE CITADEL — THE ARMORY', sub: 'Make your hero your own.', arena: 56, layout: 'kmArmory', waves: [], hazards: {} },

@@ -35,13 +35,13 @@ import { ZONES } from '../data/zones.js';
 import { zoneLock, zoneLate, sideLockLine } from '../game/zone-gate.js';
 import { sideWon, ngNextTier } from '../game/profile.js';
 import { tierName, NG_TIERS } from '../data/ngplus.js';
-import { mapHTML, mapLayout } from './hub-map.js';
+import { mapHTML, mapLayout, mapStations, stationIcon } from './hub-map.js';
+import { playerPos } from '../player/helpers.js';
 import { optHTML, listHTML, headHTML, footHTML, sayFor, nice } from './hub-cards.js';
 import { svgIcon } from './icons.js';
 import { guidePortrait } from './hub-portrait.js';
 import { pad } from '../engine/gamepad.js';
 import { welcomeCard, answerWelcome, guideTo, replayWelcome, replayTour, welcomeStation, setWelcomeOpener } from '../game/hub-welcome.js';
-import { stationsOf } from '../data/hub.js';
 import { SHIP_WING, shipOf } from '../data/hero-ships.js';
 import { galaxyPanel, helmPanel, galaxyPick } from './galaxy-ui.js';
 import { takeRaidJump, arriveAt } from '../game/ship-nav.js';
@@ -303,16 +303,16 @@ export function closeHubPanel(relock = true){
 export const hubPanelOpen = isOpen;
 
 /* ---------------- THE MAP (ui/hub-map.js) ----------------
-   The Temple Map, the waystones and every other hub's map stations: the hub drawn from above, a sign and a name for each
-   room, every one but yours a button that takes you there. Under it, what is in the room you point at (or the one you're
-   in). Beside it, the open zones, and at the foot SHOW ME AROUND and WHAT'S WHERE. */
+   The Temple Map, the waystones and every other hub's map stations: the hub itself seen from above, every room but yours a
+   button that takes you there. Beside it, what is in the room you point at (or the one you're in), the open zones, and at the foot SHOW ME AROUND and WHAT'S WHERE. */
+const meOnMap = () => ({ x: playerPos().x, z: playerPos().z, yaw: G.yaw });
 function renderMap(){
   const Hb = curHub(), here = G.hubWing, list = options(station);
   const who = (id) => partnerWorlds().filter(q => q.world === 'hub:' + G.hubId + ':' + id).map(q => q.name);
   const n = Hb.order.length, extra = list.slice(n), zones = extra.filter(b => b.g), help = extra.filter(b => !b.g);
   panel.innerHTML = '<div class="hb-box hm-box">' + headHTML(station.name, '', partyLine()) +
-    '<div class="hm-body"><div class="hm-plan">' + mapHTML(Hb, here, G.yaw, who, (id) => Hb.order.indexOf(id)) + '<div class="hm-info"></div></div>' +
-    '<div class="hm-side">' + (zones.length ? listHTML(zones, 'zones', n) : '') +
+    '<div class="hm-body"><div class="hm-plan">' + mapHTML(Hb, here, meOnMap(), who, (id) => Hb.order.indexOf(id)) + '</div>' +
+    '<div class="hm-side"><div class="hm-info"></div>' + (zones.length ? listHTML(zones, 'zones', n) : '') +
     '<div class="hm-help">' + help.map((b, i) => optHTML(b, n + zones.length + i)).join('') + '</div></div></div>' +
     footHTML() + '</div>';
   panel._list = list;
@@ -322,7 +322,7 @@ function renderMap(){
 function showWing(id){
   const el = panel.querySelector('.hm-info'); if (!el) return;
   const Hb = curHub(), w = Hb.wings[id] ? id : G.hubWing, Wg = Hb.wings[w];
-  el.innerHTML = '<b>' + escH(nice(Wg.name)) + '</b><span>' + stationsOf(Wg).filter(s => s.act !== 'travel').map(s => escH(nice(s.name).replace(/^The /, ''))).join(', ') + '</span>';
+  el.innerHTML = '<b>' + escH(nice(Wg.name)) + '</b><ul>' + mapStations(Wg).map(s => '<li>' + stationIcon(s) + escH(nice(s.name).replace(/^The /, '')) + '</li>').join('') + '</ul>';
   panel.querySelectorAll('.hm-wing').forEach(t => t.classList.toggle('on', t.dataset.w === id));
 }
 panel.addEventListener('mouseover', (e) => { const t = e.target.closest && e.target.closest('.hm-wing'); if (t) showWing(t.dataset.w); });
@@ -463,7 +463,7 @@ function renderWelcome(){
   // the plan of the hub (ui/hub-map.js), numbers only: YOU where you stand, and a pin at each spot with the number of
   // every place there (the ship's two options share one). A pin steps aside, right, left, below, above, then further,
   // rather than sit on another or on YOU (a pin is about 7% of the plan wide)
-  const pct = (wing, x, z) => L.spot(wing, x, z), you = L.spot(G.hubWing, 0, 0);
+  const pct = (wing, x, z) => L.spot(wing, x, z), me = meOnMap(), you = L.spot(G.hubWing, me.x, me.z);
   const spots = [];
   C.rows.forEach((r, i) => { const q = spots.find(s => s.wing === r.wing && Math.hypot(s.mx - r.x, s.mz - r.z) < 6); if (q) q.ps.push(i); else spots.push({ wing: r.wing, mx: r.x, mz: r.z, ps: [i] }); });
   const P = 7, ry = L.w / L.h, placed = [{ ...you, w: 1.6 }, { x: you.x, y: you.y - 5.5 * ry, w: 2.4 }];   // (the arrow, and its tag over it)
@@ -475,7 +475,7 @@ function renderWelcome(){
     s.x = x; s.y = y; placed.push({ x, y, w });
   }
   const pin = (s) => '<i class="hw-pin' + (s.ps.length > 1 ? ' two' : '') + '" data-p="' + s.ps[0] + '" data-ps=" ' + s.ps.join(' ') + ' " style="left:' + s.x.toFixed(2) + '%;top:' + s.y.toFixed(2) + '%"><b>' + s.ps.map(i => i + 1).join('·') + '</b></i>';
-  const plan = mapHTML(Hb, G.hubWing, G.yaw, () => [], () => -1)
+  const plan = mapHTML(Hb, G.hubWing, me, () => [], () => -1)
     .replace(/<\/div>$/, spots.map(pin).join('') + '<i class="hw-you" style="left:' + you.x.toFixed(2) + '%;top:' + you.y.toFixed(2) + '%"><b>YOU</b></i></div>');
   const face = guidePortrait(C.guide);
   const tile = (r, i) => '<div class="hw-row" data-i="' + (i + 2) + '" data-p="' + i + '"><i class="hw-no">' + (i + 1) + '</i><i class="hb-ic">' + svgIcon(placeIcon(r.label)) + '</i>' +

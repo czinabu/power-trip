@@ -32,7 +32,6 @@ export const HUB = {
 /* THE HIDDEN TEMPLE ON TYTHON: the Jedi's hub (world/arenas/tython.js builds its ty* wings) */
 const TEMPLE_WINGS = {
   hall: {
-    icon: 'hall',   // the room's sign on the hub map (ui/icons.js)
     name: 'THE GRAND HALL', short: 'GRAND HALL',
     blurb: 'The heart of the temple: every wing opens off it, and every journey starts here. Calls for aid from across the galaxy reach the stone by the door.',
     level: { name: 'THE HIDDEN TEMPLE — THE GRAND HALL', sub: 'Tython. Walk up to a station and tap F.', arena: 96, layout: 'tyHall', waves: [], hazards: {} },
@@ -44,7 +43,6 @@ const TEMPLE_WINGS = {
     ],
   },
   council: {
-    icon: 'table',   // the room's sign on the hub map (ui/icons.js)
     name: 'THE COUNCIL CHAMBER', short: 'COUNCIL',
     blurb: 'Where the Order chose its battles. The council table sends you, and your party, anywhere.',
     level: { name: 'THE HIDDEN TEMPLE — THE COUNCIL CHAMBER', sub: 'The council table launches any mode.', arena: 64, layout: 'tyCouncil', waves: [], hazards: {} },
@@ -59,7 +57,6 @@ const TEMPLE_WINGS = {
   // past the council chamber, out under the sky: the pilgrim shuttle that runs to the old city of Jedha (an open zone:
   // data/zones.js), once the story has opened it (game/zone-gate.js)
   landing: {
-    icon: 'pads',   // the room's sign on the hub map (ui/icons.js)
     name: 'THE LANDING PLATFORM', short: 'LANDING',
     blurb: 'A terrace past the council chamber where the pilgrim shuttles set down. One still runs to the old city of Jedha.',
     level: { name: 'THE HIDDEN TEMPLE — THE LANDING PLATFORM', sub: 'The Dawnreach on its pad, ready for anywhere in the galaxy.', arena: 64, layout: 'tyLanding', waves: [], hazards: {} },
@@ -71,7 +68,6 @@ const TEMPLE_WINGS = {
     ],
   },
   training: {
-    icon: 'sabers',   // the room's sign on the hub map (ui/icons.js)
     name: 'THE TRAINING WING', short: 'TRAINING',
     blurb: 'Mats, rings and remotes. Learn the moves, spar with anything, or see how long you can hold.',
     level: { name: 'THE HIDDEN TEMPLE — THE TRAINING WING', sub: 'Training, sparring and the proving ground.', arena: 76, layout: 'tyTraining', waves: [], hazards: {} },
@@ -90,7 +86,6 @@ const TEMPLE_WINGS = {
     ],
   },
   archives: {
-    icon: 'book',   // the room's sign on the hub map (ui/icons.js)
     name: 'THE ARCHIVES', short: 'ARCHIVES',
     blurb: 'Everything the Order learned, and everything you have: the codex, your holocron, the mission records.',
     level: { name: 'THE HIDDEN TEMPLE — THE ARCHIVES', sub: 'The codex, your holocron and the mission records.', arena: 72, layout: 'tyArchive', waves: [], hazards: {} },
@@ -106,7 +101,6 @@ const TEMPLE_WINGS = {
   // past the archives, west: THE TROPHY HALL, where the temple keeps what you've beaten, a banner for every raid day won
   // and a wall naming the friends who stood with you (data/hub-growth.js, world/arenas/growth-kit.js)
   trophies: {
-    icon: 'cup',   // the room's sign on the hub map (ui/icons.js)
     name: 'THE TROPHY HALL', short: 'TROPHY HALL',
     blurb: 'What the temple has won back: a trophy from every great foe you have beaten, a banner for every raid, and the names of everyone who stood with you.',
     level: { name: 'THE HIDDEN TEMPLE — THE TROPHY HALL', sub: 'Your trophies, your raid banners and your friends.', arena: 64, layout: 'tyTrophy', waves: [], hazards: {} },
@@ -119,7 +113,6 @@ const TEMPLE_WINGS = {
     ],
   },
   forge: {
-    icon: 'gem',   // the room's sign on the hub map (ui/icons.js)
     name: 'THE SABER FORGE', short: 'FORGE',
     blurb: 'A crystal cave under the temple, where every Jedi builds a blade of their own.',
     level: { name: 'THE HIDDEN TEMPLE — THE SABER FORGE', sub: 'Make your hero your own.', arena: 56, layout: 'tyForge', waves: [], hazards: {} },

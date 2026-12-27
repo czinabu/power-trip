@@ -1,78 +1,99 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE HUB MAP (ui/hub-ui.js draws it at the Temple Map, the waystones, the citadel's Facility Map and beacons, the
-// covert's map consoles): the hub's rooms laid out from their doors (data/hub.js: a door on a room's north side puts the
-// room it names above it, and so on), north up, as the compass has it. Every room is one tile of the same size with its
-// sign (`icon` in data/hub.js) and its name, so the plan reads at a glance rather than to scale. The room you're in is
-// filled, with an arrow for the way you face in place of its sign; in co-op a tile names who is in it. Every other room is
-// a button: click it, tap it, or move the controller's ring onto it and press A, and you travel there. Nothing here is
-// per hub, so a new hub (or room) draws itself. Drawn in the hero's own look (styles/heroes/hub.css).
+// covert's map consoles): the hub itself seen from straight above with its roof off. Each room is a photograph of the real one
+// (src/assets/hub/<layout>.webp, taken by tools/shots/hub-plans.mjs), to scale, set where its doors lead (data/hub.js: a door on
+// a room's north side puts the room it names above it, and so on), north up, as the compass has it, with a passage between
+// each two. The arrow is you, where you stand and the way you face; a dot is a station, and the room you point at shows what
+// each one is. In co-op a room names who is in it. Every other room is a button: click it, tap it, or move the controller's
+// ring onto it and press A, and you travel there. Nothing here is per hub, so a new hub (or room) draws itself; one with no
+// picture yet is a plain floor until the tool is run. Drawn in the hero's own look (styles/heroes/hub.css).
 
-import { SIDE_OUT } from '../data/hub.js';
+import { SIDE_OUT, stationsOf } from '../data/hub.js';
+import { planSpan } from '../data/hub-plan.js';
 import { svgIcon } from './icons.js';
 import { nice } from './hub-cards.js';
 
-const TW = 1.62, TH = 1, GAP = 0.3;   // a tile, and the corridor between two, in the plan's own units
+const PICS = import.meta.glob('../assets/hub/*.webp', { eager: true, query: '?inline', import: 'default' });
+const pic = (level) => PICS['../assets/hub/' + level.layout + '.webp'];
 
+const GAP = 9;      // metres of passage between two rooms (their walls are in their pictures)
+const DOOR = 9;     // ...and how wide it is
+const SHIP = 1.9;   // a ship is a tenth of a hall: drawn this much over scale, so it can be read and pressed
+const FLOOR = { ty: '#8f897b', mf: '#8a5f45', km: '#7f8d98' };   // the passages' floors, each hub's own
+
+/* what a station is, as an icon (ui/icons.js), by what it does */
+const ACT_ICON = { council: 'table', quests: 'call', raid: 'gate', shuttle: 'ship', ship: 'ship', training: 'target', sparring: 'sabers', proving: 'waves', duel: 'sabers',
+  honours: 'cup', codex: 'book', profile: 'user', records: 'list', forge: 'forge', deeds: 'cup', keeps: 'heart', bounties: 'dice', galaxy: 'compass', helm: 'helm', travel: 'map' };
+export const stationIcon = (s) => svgIcon(ACT_ICON[s.act] || 'spark');
+// the stations worth showing: a waystone only says "you can open this map here"
+export const mapStations = (Wg) => stationsOf(Wg).filter(s => s.act !== 'travel');
+
+/* where every room sits, in metres (x east, z south, as the world has them): a walk out from the start room, door by door */
 const cache = new Map();
 export function mapLayout(Hb){
   if (cache.has(Hb)) return cache.get(Hb);
-  // where every room sits, in tiles: a walk out from the start room, door by door
+  const scale = (id) => Hb.wings[id].level.layout.startsWith('sh') ? SHIP : 1, half = (id) => planSpan(Hb.wings[id].level) / 2 * scale(id);
   const at = { [Hb.start]: [0, 0] }, links = [], todo = [Hb.start];
-  const free = (x, z) => !Object.values(at).some(p => p[0] === x && p[1] === z);
+  const clear = (x, z, h) => Object.keys(at).every(o => Math.abs(at[o][0] - x) >= half(o) + h || Math.abs(at[o][1] - z) >= half(o) + h);
   while (todo.length){
     const id = todo.shift(), [cx, cz] = at[id];
     for (const [side, to] of Object.entries(Hb.wings[id].doors || {})){
       if (!Hb.wings[to]) continue;
       if (!links.some(l => l.a === to && l.b === id)) links.push({ a: id, b: to });
       if (at[to]) continue;
-      const [ox, oz] = SIDE_OUT[side]; let k = 1;
-      while (!free(cx + ox * k, cz + oz * k)) k++;
-      at[to] = [cx + ox * k, cz + oz * k]; todo.push(to);
+      const [ox, oz] = SIDE_OUT[side]; let d = half(id) + GAP + half(to);
+      while (!clear(cx + ox * d, cz + oz * d, half(to))) d += GAP;
+      at[to] = [cx + ox * d, cz + oz * d]; todo.push(to);
     }
   }
-  // (a room no door reaches, like a hub's ship whose ramp leads out into one: beside the room it leads to, on a side if one
-  // is free, else off a corner, else set off to the east of everything, so it still has a button)
+  // (a room no door reaches, like a hub's ship whose ramp leads out into one: against a wall of the room it leads to, sliding
+  // along it until there is space, else east of everything, so it still has a button)
   for (const id of Hb.order){
     if (at[id]) continue;
-    const to = Object.values(Hb.wings[id].doors || {}).find(t => at[t]);
-    const by = to && [[1, 0], [-1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]].find(([x, z]) => free(at[to][0] + x, at[to][1] + z));
-    at[id] = by ? [at[to][0] + by[0], at[to][1] + by[1]] : [Math.max(...Object.values(at).map(p => p[0])) + 1, 0];
-    if (by && (!by[0] || !by[1])) links.push({ a: to, b: id, ramp: true });
+    const to = Object.values(Hb.wings[id].doors || {}).find(t => at[t]), h = half(id); let by = null;
+    for (let o = 0; to && !by && o < half(to) + h - 8; o += 2) for (const k of [o, -o]) for (const [ox, oz] of [[1, 0], [-1, 0], [0, -1], [0, 1]]){
+      const d = half(to) + GAP + h, x = at[to][0] + ox * d + oz * k, z = at[to][1] + oz * d + ox * k;
+      if (!by && clear(x, z, h + 4)) by = [x, z];
+    }
+    at[id] = by || [Math.max(...Object.keys(at).map(o => at[o][0] + half(o))) + GAP + h, 0];
+    if (by) links.push({ a: to, b: id, ramp: true });
   }
-  const xs = Object.values(at).map(p => p[0]), zs = Object.values(at).map(p => p[1]);
-  const x0 = Math.min(...xs), z0 = Math.min(...zs), cols = Math.max(...xs) - x0 + 1, rows = Math.max(...zs) - z0 + 1;
-  const w = cols * TW + (cols - 1) * GAP, h = rows * TH + (rows - 1) * GAP;
-  // a room's tile, in per cent of the plan: its left, top, width and height
-  const box = (id) => ({ x: (at[id][0] - x0) * (TW + GAP) / w * 100, y: (at[id][1] - z0) * (TH + GAP) / h * 100, w: TW / w * 100, h: TH / h * 100 });
-  // a spot in a room (metres from its middle), in per cent of the plan
-  const spot = (id, x, z) => { const b = box(at[id] ? id : Hb.start), k = Hb.wings[at[id] ? id : Hb.start].level.arena; return { x: b.x + b.w * (0.5 + x / k), y: b.y + b.h * (0.5 + z / k) }; };
-  const L = { at, links, w, h, box, spot };
+  const edge = (i, s) => Math[s < 0 ? 'min' : 'max'](...Object.keys(at).map(id => at[id][i] + s * half(id)));
+  const x0 = edge(0, -1), z0 = edge(1, -1), w = edge(0, 1) - x0, h = edge(1, 1) - z0;
+  // in per cent of the plan: a room's left, top, width and height, and a spot in it (metres from its middle)
+  const box = (id) => ({ x: (at[id][0] - half(id) - x0) / w * 100, y: (at[id][1] - half(id) - z0) / h * 100, w: 2 * half(id) / w * 100, h: 2 * half(id) / h * 100 });
+  const spot = (id, x, z) => { const r = at[id] ? id : Hb.start, k = scale(r); return { x: (at[r][0] + x * k - x0) / w * 100, y: (at[r][1] + z * k - z0) / h * 100 }; };
+  const L = { at, links, x0, z0, w, h, half, box, spot };
   cache.set(Hb, L);
   return L;
 }
 
 const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pc = (v) => (+v.toFixed(3)) + '%';
+const put = (x, y, w, h) => 'left:' + pc(x) + ';top:' + pc(y) + (w == null ? '' : ';width:' + pc(w) + ';height:' + pc(h));
 
-/* the map's markup: `here` the room you're in, `yaw` the way you face, `who(id)` the party members in a room, `idx(id)`
-   the panel's option index for a room's button */
-export function mapHTML(Hb, here, yaw, who, idx){
+/* the map's markup: `here` the room you're in, `me` { x, z, yaw } where you stand and the way you face, `who(id)` the party
+   members in a room, `idx(id)` the panel's option index for a room's button */
+export function mapHTML(Hb, here, me, who, idx){
   const L = mapLayout(Hb);
   let out = '';
-  for (const { a, b, ramp } of L.links){
-    const p = L.box(a), q = L.box(b), mx = (o) => o.x + o.w / 2, my = (o) => o.y + o.h / 2;
-    const flat = L.at[a][1] === L.at[b][1], up = L.at[a][0] === L.at[b][0];
-    if (!flat && !up) continue;
-    out += '<i class="hm-hall' + (flat ? '' : ' v') + (ramp ? ' ramp' : '') + '" style="left:' + pc(Math.min(mx(p), mx(q))) + ';top:' + pc(Math.min(my(p), my(q))) + ';' +
-      (flat ? 'width:' + pc(Math.abs(mx(p) - mx(q))) : 'height:' + pc(Math.abs(my(p) - my(q)))) + '"></i>';
+  for (const { a, b, ramp } of L.links){   // the passages, from wall to wall
+    const [ax, az] = L.at[a], [bx, bz] = L.at[b], reach = L.half(a) + L.half(b), flat = Math.abs(ax - bx) >= reach, i = flat ? 0 : 1, j = 1 - i, lo = L.at[a][i] < L.at[b][i] ? a : b, hi = lo === a ? b : a;
+    const from = L.at[lo][i] + L.half(lo) - 2, len = L.at[hi][i] - L.half(hi) + 2 - from;
+    // (across: the middle of the wall they share)
+    const mid = (Math.max(L.at[a][j] - L.half(a), L.at[b][j] - L.half(b)) + Math.min(L.at[a][j] + L.half(a), L.at[b][j] + L.half(b))) / 2 - DOOR / 2;
+    const [x, z, w, h] = flat ? [from, mid, len, DOOR] : [mid, from, DOOR, len];
+    out += '<i class="hm-hall' + (flat ? '' : ' v') + (ramp ? ' ramp' : '') + '" style="' + put((x - L.x0) / L.w * 100, (z - L.z0) / L.h * 100, w / L.w * 100, h / L.h * 100) + '"></i>';
   }
   for (const id of Hb.order){
-    const Wg = Hb.wings[id], b = L.box(id), isHere = id === here, names = who(id);
-    const sign = isHere ? '<i class="hm-you" style="transform:rotate(' + Math.round((Math.PI - yaw) * 180 / Math.PI) + 'deg)"></i>' : svgIcon(Wg.icon || 'door');
-    out += '<div class="hm-wing' + (isHere ? ' here' : '') + '" data-w="' + id + '"' + (isHere ? '' : ' data-i="' + idx(id) + '"') +
-      ' style="left:' + pc(b.x) + ';top:' + pc(b.y) + ';width:' + pc(b.w) + ';height:' + pc(b.h) + '">' +
-      '<span class="hm-sign">' + sign + '</span><b class="hm-n">' + esc(nice(Wg.name.replace(/^THE /, ''))) + '</b>' +
-      (names.length ? '<span class="hm-who">' + names.map(esc).join(', ') + '</span>' : '') + '</div>';
+    const Wg = Hb.wings[id], b = L.box(id), isHere = id === here, names = who(id), src = pic(Wg.level);
+    const inRoom = (x, z) => { const s = L.spot(id, x, z); return put((s.x - b.x) / b.w * 100, (s.y - b.y) / b.h * 100); };
+    out += '<div class="hm-wing' + (isHere ? ' here' : '') + '" data-w="' + id + '"' + (isHere ? '' : ' data-i="' + idx(id) + '"') + ' style="' + put(b.x, b.y, b.w, b.h) + '">' +
+      (src ? '<img class="hm-pic" alt="" draggable="false" src="' + src + '">' : '') +
+      mapStations(Wg).map(s => '<i class="hm-st" style="' + inRoom(s.x, s.z) + '">' + stationIcon(s) + '</i>').join('') +
+      (isHere ? '<i class="hm-you" style="' + inRoom(me.x, me.z) + ';transform:rotate(' + Math.round((Math.PI - me.yaw) * 180 / Math.PI) + 'deg)"></i>' : '') +
+      '<span class="hm-plate"><b class="hm-n">' + esc(nice(Wg.name.replace(/^THE /, ''))) + '</b>' + (names.length ? '<span class="hm-who">' + names.map(esc).join(', ') + '</span>' : '') + '</span></div>';
   }
-  return '<div class="hm-map" style="aspect-ratio:' + pc(L.w).slice(0, -1) + '/' + pc(L.h).slice(0, -1) + ';--hm-r:' + (L.w / L.h).toFixed(3) + '">' + out + '</div>';
+  const floor = FLOOR[Hb.wings[Hb.start].level.layout.slice(0, 2)] || '#888';
+  return '<div class="hm-map" style="aspect-ratio:' + L.w.toFixed(1) + '/' + L.h.toFixed(1) + ';--hm-r:' + (L.w / L.h).toFixed(3) + ';--hm-floor:' + floor + '">' + out + '</div>';
 }

@@ -75,33 +75,52 @@
 :is(#hubpanel,#zonepanel,#duelpanel) .hb-x::after{content:none}
 
 /* ---------- THE HUB MAP (ui/hub-map.js, ui/hub-ui.js renderMap) ----------
-   A tile per room, all one size, a sign and a name on each; the room you're in filled with the accent. Type inside the
-   plan follows its width (container units), so it reads the same on a phone and a monitor. */
+   The hub from above: a photograph of each room, to scale, joined at its doors, its name on a plate over its south wall. The
+   room you're in and the one pointed at are lit, the rest a little dimmed. Sizes follow the plan's width (container units). */
 #hubpanel .hb-box.hm-box{width:min(1120px,100%)}
 .hm-body{display:flex;gap:28px;align-items:stretch;min-height:0;margin-top:8px}
 .hm-plan{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
-.hm-map{position:relative;width:100%;max-width:calc((100dvh - 250px) * var(--hm-r));container-type:inline-size;flex:none}
-.hm-hall{position:absolute;height:0;border-top:2px solid var(--hx-line);transform:translateY(-1px)}
-.hm-hall.v{width:0;height:auto;border-top:0;border-left:2px solid var(--hx-line);transform:translateX(-1px)}
-.hm-hall.ramp{border-top-style:dashed}
-.hm-hall.v.ramp{border-left-style:dashed}
-.hm-wing{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1cqw;padding:0 .8cqw;
-  background:linear-gradient(var(--hx-paper-2),var(--hx-paper-2)),var(--hx-paper-solid);box-shadow:inset 0 0 0 1px var(--hx-line)}
+.hm-map{position:relative;width:100%;max-width:calc((100dvh - 188px) * var(--hm-r));container-type:inline-size;flex:none}
+.hm-hall{position:absolute;box-sizing:border-box;background:var(--hm-floor);filter:brightness(.72);border:solid var(--hx-ink);border-width:2px 0}
+.hm-hall.v{border-width:0 2px}
+.hm-hall.ramp{background:repeating-linear-gradient(90deg,var(--hx-soft) 0 3px,transparent 3px 7px);filter:none;border:0}
+.hm-hall.v.ramp{background:repeating-linear-gradient(0deg,var(--hx-soft) 0 3px,transparent 3px 7px)}
+.hm-wing{position:absolute;background:var(--hm-floor);box-shadow:0 0 0 1.5px var(--hx-ink)}
 .hm-wing:not(.here){cursor:pointer}
-.hm-sign{height:clamp(17px,4.6cqw,38px);aspect-ratio:1;display:grid;place-items:center;color:var(--hx-accent)}
-.hm-sign .ic{width:100%;height:100%;stroke-width:1.5}
-.hb-box .hm-n{color:var(--hx-text);font-family:var(--hx-display);font-weight:var(--hx-display-w);font-size:clamp(9.5px,1.95cqw,17px);line-height:1.12;letter-spacing:.01em;text-align:center;text-wrap:balance}
-.hm-wing:not(.here):is(:hover,.on,.padfocus){background:color-mix(in srgb,var(--hx-paper-solid) 80%,var(--hx-text));box-shadow:0 0 0 2px var(--hx-accent)}
-.hm-wing.here{background:var(--hx-accent)}
+.hm-pic{display:block;width:100%;height:100%;filter:brightness(.74) saturate(.9);transition:filter .12s;user-select:none}
+.hm-wing:is(.here,:hover,.on,.padfocus) .hm-pic{filter:none}
+.hm-wing.here{z-index:1;box-shadow:0 0 0 2px var(--hx-ink),0 0 0 4px var(--hx-accent)}
+.hm-wing:not(.here):is(:hover,.on,.padfocus){z-index:2;box-shadow:0 0 0 2px var(--hx-ink),0 0 0 4px var(--hx-text)}
+.hm-plate{position:absolute;left:50%;top:100%;transform:translate(-50%,calc(-100% - 3px));z-index:3;box-sizing:border-box;width:max-content;padding:.35em .6em .3em;white-space:nowrap;text-align:center;
+  background:var(--hx-paper-solid);box-shadow:0 0 0 1px var(--hx-line);font-size:clamp(9px,2.05cqw,14px)}
+.hb-box .hm-n{display:block;color:var(--hx-text);font-family:var(--hx-display);font-weight:var(--hx-display-w);font-size:1em;line-height:1.1;letter-spacing:.01em}
+.hm-wing.here .hm-plate{background:var(--hx-accent);box-shadow:0 0 0 1px var(--hx-ink)}
 .hb-box .hm-wing.here .hm-n{color:var(--hx-on-accent)}
-.hm-wing.here .hm-sign{color:var(--hx-on-accent)}
-.hm-you{display:block;width:72%;height:88%;background:currentColor;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%)}
-.hm-who{font:600 clamp(9px,1.5cqw,13px)/1.1 var(--hx-read);color:var(--hx-live);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-who{display:block;margin-top:2px;font:600 .92em/1.1 var(--hx-read);color:var(--hx-live);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hm-wing.here .hm-who{color:inherit}
+/* the stations: a dot each, and what they are once the room is lit */
+.hm-st{position:absolute;z-index:1;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:var(--hx-accent);box-shadow:0 0 0 1.5px var(--hx-ink);display:grid;place-items:center;pointer-events:none}
+.hm-st .ic{display:none;width:72%;height:72%;color:var(--hx-on-accent);stroke-width:2.2}
+@media (min-width:900px) and (min-height:560px){
+  .hm-map .hm-wing:is(.here,:hover,.on,.padfocus) .hm-st{width:19px;height:19px;margin:-9.5px}
+  .hm-map .hm-wing:is(.here,:hover,.on,.padfocus) .hm-st .ic{display:block}
+}
+[data-hero="mando"] .hm-st,[data-hero="trooper"] .hm-st{border-radius:0}
+@media (max-width:760px),(max-height:480px){   /* (a phone: names on two lines, and no dots under them) */
+  .hm-st{display:none}
+  .hm-plate{white-space:normal;width:max-content;max-width:calc(100% + 6px);padding:2px 3px 1px;font-size:9px}
+  .hm-map .hm-you{width:14px;height:17px;margin:-8.5px -7px}
+}
+/* you: where you stand, pointing the way you face */
+.hm-you{position:absolute;z-index:2;width:20px;height:24px;margin:-12px -10px;pointer-events:none;filter:drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1.5px #000)}
+.hm-you::before{content:'';position:absolute;inset:0;background:#7affc0;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%)}
 /* what is in the room pointed at */
-.hm-info{min-height:44px;text-align:center;font:500 14px/1.4 var(--hx-read);color:var(--hx-soft)}
-.hm-info b{display:block;font-family:var(--hx-display);font-weight:var(--hx-display-w);font-size:17px;line-height:1.3;color:var(--hx-text)}
-.hm-side{flex:0 0 clamp(210px,27%,290px);display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-width:0}
+.hm-info{min-height:150px;font:500 14px/1.4 var(--hx-read);color:var(--hx-soft)}
+.hm-info b{display:block;font-family:var(--hx-display);font-weight:var(--hx-display-w);font-size:20px;line-height:1.2;color:var(--hx-text)}
+.hm-info ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px}
+.hm-info li{display:flex;align-items:center;gap:9px}
+.hm-info .ic{flex:none;width:17px;height:17px;color:var(--hx-accent)}
+.hm-side{flex:0 0 clamp(210px,31%,330px);display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-width:0}
 .hm-side .hb-groups{margin-top:0}
 #hubpanel .hm-help .hb-o{min-height:42px}
 #hubpanel .hb-box .hm-help .hb-o b{font-size:14px;color:var(--hx-soft)}
@@ -109,13 +128,13 @@
 #hubpanel .hm-help .hb-ic .ic{width:19px;height:19px}
 @media (max-width:760px){
   .hm-body{flex-direction:column;gap:14px}
-  .hm-side{flex:none}
+  .hm-side{flex:none} .hm-info{min-height:0} #hubpanel .hm-box .hm-body{min-height:max-content}
   .hm-map{max-width:none}
   #hubpanel .hm-help .hb-o::after{content:none}
   #hubpanel .hm-help .hb-tx span{display:none}
 }
 @media (min-width:561px) and (max-height:480px){
-  .hm-body{gap:18px} .hm-info{display:none} .hm-map{max-width:calc((100dvh - 140px) * var(--hm-r))}
+  .hm-body{gap:18px} .hm-info{display:none} .hm-map{max-width:calc((100dvh - 128px) * var(--hm-r))}
   .hm-box .hb-foot{position:absolute;top:12px;right:26px;margin:0;min-height:0} #hubpanel .hm-box .hb-foot .hb-x{min-height:34px;padding:5px 16px;font-size:14px}
   .hm-side{gap:4px}
   #hubpanel .hm-side .hb-o{min-height:36px;padding-block:4px}
@@ -138,7 +157,7 @@
 #hubpanel .hw-info{align-self:stretch}
 #hubpanel .hw-plan .hm-map{width:100%;max-width:calc(min(46vh,400px) * var(--hm-r));margin:0 auto}
 #hubpanel .hw-plan .hm-wing{pointer-events:none;cursor:default}
-#hubpanel .hw-plan :is(.hm-n,.hm-sign){display:none}   /* (numbers only: the tiles say what each is) */
+#hubpanel .hw-plan :is(.hm-plate,.hm-st,.hm-you){display:none}   /* (numbers only: the tiles say what each is) */
 /* YOU: a bright tag over the hero's arrow, above every pin, ringed and pulsing so it reads at a glance */
 .hw-you{position:absolute;width:0;height:0;z-index:5;pointer-events:none}
 .hw-you::before{content:'';position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;box-sizing:border-box;border:2px solid #7affc0;animation:hwYou 1.6s ease-out infinite}
@@ -206,7 +225,7 @@
 [data-hero="mando"] .hb-rule i{width:26px;height:4px;top:2px;background:var(--hx-accent);box-shadow:none}
 [data-hero="mando"] :is(#hubpanel,#zonepanel,#duelpanel) .hb-o b,[data-hero="mando"] .hm-n{text-transform:uppercase;letter-spacing:.06em}
 [data-hero="mando"] :is(#hubpanel,#zonepanel,#duelpanel) .hb-o b{font-size:14.5px}
-[data-hero="mando"] :is(#hubpanel,#zonepanel,#duelpanel) .hb-o.main,[data-hero="mando"] .hm-wing.here{clip-path:var(--hx-chamfer)}
+[data-hero="mando"] :is(#hubpanel,#zonepanel,#duelpanel) .hb-o.main{clip-path:var(--hx-chamfer)}
 [data-hero="mando"] :is(#hubpanel,#zonepanel,#duelpanel) .hb-x{background:var(--hx-plate);clip-path:var(--hx-chamfer);box-shadow:inset 0 0 0 1px var(--hx-line);letter-spacing:.06em}
 
 /* ---------- THE TROOPER: an orders readout. Matte black, a hazard stripe, IBM Plex Mono, every order numbered ---------- */

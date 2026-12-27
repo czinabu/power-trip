@@ -15,6 +15,7 @@
 // HUB_FOLK: the same, for every hub that has people of this kind (the covert's foundlings and clan).
 
 import { FOUNDLINGS } from './foundling.js';
+import { CAST } from './cast.js';
 
 const robe = (robe, tabard, tunic) => ({ robe, tabard, tunic });
 const SKIN = [0xc58c64, 0xe0ac86, 0x8a5536, 0x3f261a, 0xf1c9a5, 0x8aa66a];
@@ -38,6 +39,11 @@ export const FOLK_LOOKS = {
   foundling: { scale: 0.62, as: 'mando', looks: FOUNDLINGS },
   clan: { as: 'mando', looks: [0, 1, 2, 3].map(i => ({
     palette: { beskar: [0x9aa7b5, 0x8a2a26, 0x5f6e45, 0x3e5f8a][i], beskar2: [0x667381, 0x4a4f58, 0x7e4428, 0xaab4c0][i] } })) },
+  // out of the ice on Hoth (data/missions-hoth.js): the children's old teacher, and Kast's rear guard out of their armour. They all have
+  // the one face
+  threl: { saber: true, looks: [CAST['MASTER THREL'].look] },
+  rearguard: { looks: [0, 1, 2].map(i => ({ parts: { robe: 'none', hair: ['short', 'bald', 'short'][i], beard: ['stubble', 'full', 'none'][i] },
+    palette: { skin: 0xc58c64, hair: [0x3a332c, 0x85817c, 0x5a5048][i], ...robe(0x4a4f58, 0x5c6470, [0x8a8d90, 0x7c8088, 0x9a9ca0][i]) } })) },
   archivist: { looks: [0, 1, 2].map(i => ({
     parts: { robe: 'outer', hair: ['bald', 'long', 'short'][i], beard: ['full', 'none', 'goatee'][i] },
     palette: { skin: SKIN[(i + 4) % 6], hair: 0xd8d4cc, ...robe([0xb8a080, 0xd8c8a0, 0xa8946a][i], 0x8c7656, 0xe6e2d8) } })) },
@@ -51,6 +57,9 @@ export function folkFigure(kind, seed){
 
 const HALL_LOOP = [[-14, -36], [14, -36], [14, 36], [-14, 36]];
 
+// who comes home from Hoth (hoth: 0, once the White Field is won; 1 to 3, with that many groups of the wounded got across: game/hoth-home.js; the host's, in a party: game/hub-growth.js)
+const fromHoth = ([x, z, toward], men) => [ { kind: 'threl', x, z, toward, hoth: 0 },
+  ...men.map(([mx, mz], i) => ({ kind: 'rearguard', x: mx, z: mz, toward: men[(i + 1) % 3], seed: i, talk: i ? undefined : 0, hoth: i + 1 })) ];
 export const TEMPLE_FOLK = {
   hall: [
     // (once the first younglings are home) a master leading two of them up and down the processional
@@ -61,6 +70,7 @@ export const TEMPLE_FOLK = {
     { kind: 'knight', x: -27, z: 6, toward: [-25.6, 7.4], talk: 0 },
     { kind: 'knight', x: -25.6, z: 7.4, toward: [-27, 6], talk: 1 },
     { kind: 'master', x: 9.5, z: -9.5, toward: [0, 0] },
+    ...fromHoth([-9.5, 9.5, [0, 0]], [[27, 6], [25.6, 7.6], [24.4, 5.6]]),
   ],
   council: [
     // (once the council sits again) two masters at the table, over the galaxy, taking turns, and a third at the window
@@ -108,6 +118,7 @@ export const COVERT_FOLK = {
     { kind: 'foundling', x: 0, z: -23.4, toward: [0, -30], kneel: true, grow: 'home' },
     { kind: 'foundling', x: 4, z: -24, toward: [4, -30], kneel: true, grow: 'home' },
     { kind: 'clan', x: 7.5, z: -25.5, toward: [0, -24], talk: 0, grow: 'home' },
+    ...fromHoth([-7.5, -25.5, [0, -24]], [[13, -14], [14.6, -12.6], [12.6, -11.6]]),
   ],
   vault: [
     { kind: 'clan', x: 3.4, z: -3.6, toward: [0, 0], grow: 'light' },
@@ -131,4 +142,6 @@ export const COVERT_FOLK = {
     { kind: 'foundling', x: 10.6, z: 13.4, toward: [0, 0], grow: 'heart' },
   ],
 };
-export const HUB_FOLK = { temple: TEMPLE_FOLK, covert: COVERT_FOLK };
+/* the clone citadel (world/arenas/clone-citadel.js): its people are troopers of its own, and these */
+export const CITADEL_FOLK = { deck: fromHoth([-7, 12, [0, 6]], [[13, 13], [14.6, 14.4], [12.6, 15.4]]) };
+export const HUB_FOLK = { temple: TEMPLE_FOLK, covert: COVERT_FOLK, citadel: CITADEL_FOLK };

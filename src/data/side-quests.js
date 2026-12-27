@@ -25,6 +25,7 @@
 //   legs      (a chase) how many of the source's pursuit legs its route keeps
 //   escort / quarry (optional) replace the source mission's own (who you walk, who you chase)
 //   post      a VETERAN side mission (the post-game): it waits for the hero's campaign to be beaten, as NEW GAME+ does
+//   needs     the slug of the side mission that has to be won first · then: the one this leads straight into (game/next-up.js offers it)
 //   muts      the mutators it always runs with (data/ngplus.js NG_MUTATORS), shown on its card
 //   sig       [n, twist] a signature twist from the deck (data/twist-deck.js) laid on its n-th objective, shown on its card
 //   choice    (light and dark, data/alignment.js) asked on a card once it is won, the first time only: { title, lines,
@@ -186,6 +187,19 @@ SIDE_QUESTS.push(
         task: all('Get the crawler to the freighter through the storm') },
     ],
     done: all('The cores are aboard, and the wreckers are scattered over the dunes.') },
+);
+// ---- HOTH, EIGHT YEARS ON (data/missions-hoth.js): a rescue, and the battle to walk out of it. The second opens when the first is won ----
+SIDE_QUESTS.push(
+  { slug: 'never-up', title: 'NEVER UP', place: 'UNDER THE ICE ON HOTH', threat: 4, rank: 0, post: true, from: 'underice', then: 'white-field',
+    blurb: 'follow the tapping down into the old tunnels, and find out who it is',
+    ask: 'A listening post on Hoth hears tapping, under the ice, where the enclave was. Three and three, for eight years. The Empire holds the base on top of it. Go down and see who is still there.',
+    take: [{ i: 0 }, { i: 1 }, { i: 2 }],
+    done: all('They cannot be carried out the way you came. When General Kast lands, you go up, and through whatever is standing there.') },
+  { slug: 'white-field', title: 'THE WHITE FIELD', place: 'THE WHITE FIELD OF HOTH', threat: 5, rank: 0, post: true, needs: 'never-up', from: 'whitefield',
+    blurb: 'three groups of wounded, three stretches of open snow, and the base behind them',
+    ask: 'General Kast has landed on Hoth with everyone she has. Three groups of wounded are under the snow, and an army is standing on it. Take the field, and get them over it.',
+    take: [{ i: 0 }, { i: 1 }, { i: 2 }],
+    done: all('The base is taken, and Hoth is quiet. Master Threl has asked if the temple still needs a teacher.') },
 );
 export const SIDE_BY_ID = Object.fromEntries(SIDE_QUESTS.map(q => [SIDE_PREFIX + q.slug, q]));
 

@@ -89,7 +89,7 @@ export const GALAXY = [
   { id: 'tessaril', name: 'TESSARIL', region: 'OUTER RIM', x: 17, y: 34, col: '#7a8aa0', size: 0.8,
     line: 'Rain, and the Inquisitors\' pens.', missions: ['pens', 'trial-sera'], sides: ['ledger-child'] },
   { id: 'hoth', name: 'HOTH', region: 'OUTER RIM', x: 20, y: 78, col: '#dfe9f2', size: 0.9,
-    line: 'The ice front, and an enclave under it.', missions: ['icefront', 'trial-knight'], sides: ['long-trench'] },
+    line: 'The ice front, and an enclave under it.', missions: ['icefront', 'trial-knight'], sides: ['long-trench', 'never-up', 'white-field'] },
   { id: 'jakku', name: 'JAKKU', region: 'INNER RIM', x: 38, y: 74, col: '#d8b880', size: 0.85,
     line: 'A desert of starships that fell in the Clone Wars.', missions: ['graveyard'], sides: ['wreckers-toll'] },
   { id: 'mustafar', name: 'MUSTAFAR', region: 'OUTER RIM', x: 54, y: 82, col: '#e0623a', size: 0.8,

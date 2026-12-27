@@ -27,6 +27,7 @@ export const WILD_MISSIONS = {
   order66: false,                 // (that night is about one thing)
   strike: { stays: null },        // (two armies in rows: the pack is enough)
   icefront: { stays: null },      // (…and here)
+  whitefield: false,              // (an army's width of open snow, and people crossing it)
 };
 /* THE OPEN ZONES: by zone, then by district. `den` sits somewhere in the district; `comes` hears a fight there */
 export const WILD_ZONES = {

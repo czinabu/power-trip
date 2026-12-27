@@ -208,7 +208,7 @@ export function templeFolk(wing, hub = 'temple', st = null){
   folk = []; bakeQueue = []; baking = null;
   const done = (id) => !st || st.restored.has(id);
   (HUB_FOLK[hub] && HUB_FOLK[hub][wing] || []).forEach((p, n) => {
-    if ((p.grow && !done(p.grow)) || (p.ruin && done(p.ruin))) return;
+    if ((p.grow && !done(p.grow)) || (p.ruin && done(p.ruin)) || (p.hoth != null && !((st && st.hoth || 0) > p.hoth))) return;
     const seed = p.seed ?? n, F = figure(p.kind, seed);
     const at = p.loop ? onLoop(p.loop, p.speed, p.lead || 0, G.gt || 0) : [p.x, p.z, p.face || 0];
     if (p.toward) at[2] = Math.atan2(p.toward[0] - at[0], p.toward[1] - at[1]);

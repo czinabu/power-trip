@@ -185,6 +185,7 @@ function folk(def, dt){
   for (const q of F.folk){
     const { f, w } = q, far = Math.hypot(p.x - w.at[0], p.z - w.at[1]);
     if (far > 60) continue;
+    if (w.lie != null){ const [x, z] = w.at; f.g.rotation.set(-Math.PI / 2, 0, w.at[2]); f.g.position.set(x, w.lie + 0.12, z); continue; }   // (on a cot, on their back)
     f.look = far < 5 ? p : null; stepFigure(f, dt);
     if (!w.work || far < 3.4) continue;
     if ((q.arc -= dt) < -0.9) q.arc = 0.5 + Math.random() * 1.6;   // (an arc welder's: on, off, a look at it, on again)

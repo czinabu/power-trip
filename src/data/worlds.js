@@ -1551,3 +1551,13 @@ export function themeFor(L){
   const d = WORLD_DIRECTIONS[WORLD];
   return (d && L.layout && d[L.layout]) || null;
 }
+// UNDER THE ICE ON HOTH (data/missions-hoth.js): the enclave's old cellars. The hangar's light with the sun taken out of it
+{ const H = MISSION_WORLDS.hangar, I = BATTLE_WORLDS.icefront;
+  MISSION_WORLDS.underice = { ...H, warfront: undefined, outskirts: false,
+    sky: { painted: true, top: 0x101c34, mid: 0x1c3050, horizon: 0x2c4468, below: 0x182840, bands: 12 },
+    fog: 0x24385c, fogStart: 0.5, fogEnd: 2.4, haze: { len: 90, max: 0.6 },
+    light: { ...H.light, sun: 0xa8c8f4, sunI: 1.15, dir: [-10, 44, 12], hemiSky: 0x7c9cd0, hemiGround: 0x3c4c70, fill: 0.85, rim: 0xffb070, rimI: 0.7 },
+    floor: { ...H.floor, base: 0x7c8ca8, seed: 73 }, outer: 0x2c4470,
+    ground: { ...H.ground, streets: [[[0, 0.95], [0, 0.4], [0, 0], [0, -0.4], [0, -0.8], 4]] },
+    pal: { ...I.pal, ...H.pal }, surf: H.surf, backdrop: [], ambient: { kind: 'snow', color: 0xd4e4ff, count: 60, size: 0.14, opacity: 0.5 } };
+}

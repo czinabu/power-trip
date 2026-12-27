@@ -501,6 +501,11 @@ function startPush(s, group){
   eventAll('horn', V3(s.xc, 2, W.D.theirs[s.k]));
   const w = T_('push')(s.name); showBanner(w[0], w[1], 2.8, { kicker: 'THE HORN' });
 }
+/* for a twist that plays on the line (game/twists/crossing.js): a stretch as it stands, a push sent at it now, somebody left to hold it */
+export const frontSec = (i) => { const s = W.on && W.stage === 'front' && W.sec[i]; if (!s) return null; const p = standard(s, Math.max(0, s.at)); return { name: s.name, k: s.k, ph: s.ph, push: !!s.push, stand: [p.x, p.z] }; };
+export function frontPush(i){ const s = W.on && !W.fin && W.sec[i]; if (!s || s.ph !== 'hold' || s.push || !s.backs[s.k] || s.backs[s.k].st !== 'up') return false; startPush(s, F.push.group); W.pushT = Math.max(W.pushT, F.push.every[0]); return true; }
+export function frontGuard(i, on){ const s = W.on && W.sec[i]; if (s) s.guard = !!on; }
+export function frontWait(fn){ W.wait = fn; }
 const nearRow = (s) => { const z = W.D.ours[Math.min(s.k, W.D.ours.length - 1)]; let d = 1e9; for (const p of players) if (targetable(p)) d = Math.min(d, Math.hypot(p.pos.x - clamp(p.pos.x, s.x[0] + 4, s.x[1] - 4), p.pos.z - z)); return d; };
 function pushKill(s){
   s.push.killT = rand(F.push.kills[0], F.push.kills[1]);
@@ -517,7 +522,7 @@ function stepPush(s, dt){
     cry(s, T.cries.hold, '#ffe27a');
     return;
   }
-  const near = nearRow(s) < P.near, mates = squadIn(s.xc, W.D.ours[s.k], (s.x[1] - s.x[0]) / 2 + 4);
+  const near = nearRow(s) < P.near, kept = !!s.guard, mates = kept ? P.squad : squadIn(s.xc, W.D.ours[s.k], (s.x[1] - s.x[0]) / 2 + 4);
   if (!near && Q.ph !== 'gather') squadWanted(s.xc, W.D.ours[s.k], 4);
   Q.there = near || mates >= P.squad;
   if (L.length <= P.beat){
@@ -541,6 +546,7 @@ function stepPush(s, dt){
 /* ---------- the whole line goes ---------- */
 function finale(dt){
   const C = F.charge;
+  if (!W.fin && W.wait && W.wait()) return;   // (something has to be over first: game/twists/crossing.js)
   if (!W.fin){
     if (W.sec.some(s => s.k < W.D.need || s.ph !== 'hold' || s.push)) return;
     if (W.pushes < (W.D.tries || 0) && W.sec.some(s => s.k < TOP() && s.backs[s.k] && s.backs[s.k].st !== 'down')){ W.pushT = Math.min(W.pushT, 2.5); return; }   // (they have to have tried for it first)
@@ -738,7 +744,7 @@ export function setupFront(map, stage = 'front', host = true, post = 0, more = 0
   clearFront();
   const D = FRONTS[map];
   if (!D) return false;
-  Object.assign(W, { on: true, host, D, stage, running: false, gt: 0, pushT: D.hold ? D.hold.first : F.push.first, fin: null, told: false, post, more, pushes: 0, aimed: null, sec: [], men: [], anchors: [] });
+  Object.assign(W, { on: true, host, D, stage, wait: null, running: false, gt: 0, pushT: D.hold ? D.hold.first : F.push.first, fin: null, told: false, post, more, pushes: 0, aimed: null, sec: [], men: [], anchors: [] });
   beginLook(); battleOnField(true);
   const f = few(), dz = D.ahead, men = most(), behind = N_().behind, cap = [Math.round((men[0] + 5) * 3 * f) + 12, Math.round((men[1] + behind + 4 + more * 2) * 3 * f) + 12];
   W.places = [YOURS, THEIRS].map(side => D.stretches.map(s => (side ? D.theirs : D.ours).map((z, k) => placesOn(z, s.x[0], s.x[1], k === D.ours.length - 1 && !side ? (D.men ? D.men.charge : F.charge.men) : men[side] + (side ? more : 0), side ? -dz : dz))));

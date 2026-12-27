@@ -946,7 +946,7 @@ function repeaterArm(k, t, w){
 const BESKAR_ARMS = { disruptor: disruptorSpear, warspear: beskarSpear, blasters: twinBlasters, repeater: repeaterArm };
 
 // a body that usually carries a rifle (the clone, the battle droid), sent in with a blade in its hand
-const bladed = (t) => !t.ranged && (t.weapon === 'sword' || t.weapon === 'pike' || t.weapon === 'maul' || t.weapon === 'greatsword');
+const bladed = (t) => !t.ranged && (t.weapon === 'sword' || t.weapon === 'pike' || t.weapon === 'maul' || t.weapon === 'greatsword' || (t.weapon === 'none' && t.model === 'clone'));   // (none: a wounded man, nothing in his hands)
 // what those two hold is part of their bake, and which of its two weapons a brute has (every other model always holds the same thing)
 const heldKey = (t) => t.weapon === 'greatsword' ? '/greatsword' : t.model === 'mandalorian' ? (t.weapon ? '/' + t.weapon : '') + (t.color2 != null || t.suit != null || t.cut ? '/' + JSON.stringify([t.color2, t.suit, t.cut]) : '') : t.model === 'clone' || t.model === 'b1' ? (bladed(t) ? '/' + t.weapon : t.model === 'b1' && t.ranged ? '/gun' : '') : '';
 

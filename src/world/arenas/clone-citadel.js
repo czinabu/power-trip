@@ -20,6 +20,7 @@ import { dressGunship } from './parked-ships-look.js';
 import { growWing } from './growth-kit.js';
 import { buildGrowth } from '../../game/hub-growth.js';
 import { spot } from '../spots.js';
+import { templeFolk } from './tython-folk.js';
 
 // how far the citadel has grown (game/hub-growth.js, the host's in a party), while a wing is built: who is back at their post
 let ST = null;
@@ -40,6 +41,7 @@ export function buildCloneCitadel(L){
     ink: '#d8f0ff', edge: 'rgba(120,210,255,.85)', plate: 'rgba(10,20,30,.9)' });
   hubStations(W, K, { ring: pal.holo, stone: { stone: 0x6a7684, trim: 0xd8e4ee, glow: pal.holo }, beacon: (x, z) => beacon(K, M, x, z), sign: { ink: '#d8f0ff', edge: 'rgba(120,210,255,.85)' } });
   hubDoorSigns(W, wings, K, { runner: pal.holo, signY: 13, sign: { ink: '#d8f0ff', edge: 'rgba(120,210,255,.85)' } });
+  templeFolk(wing, 'citadel', ST);   // whoever came home from Hoth (data/temple-folk.js)
 }
 
 const PAL = { wall: 0xe8ecef, wallD: 0xb8c2ca, panel: 0xd2d9df, trim: 0x8ea0ae, metal: 0x9aa6b2, metalD: 0x3e4852, glass: 0x9ad8f0,

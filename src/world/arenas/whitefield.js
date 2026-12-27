@@ -15,7 +15,7 @@ import { spot } from '../spots.js';
      · three stretches side by side, each its own kind of ground:
          THE RIDGE (x −90…−32)   a long smooth hill, a big gun dug in on the back of it
          THE OPEN SNOW (−26…26)  craters with a lip to lie behind, smoke, nothing else
-         THE FROZEN LAKE (34…88) flat ice, quick underfoot (game/thin-ice.js), that shells break open;
+         THE FROZEN LAKE (34…88) flat ice, cracked, with slabs of it heaved up on edge;
      · a SHAFT in each stretch (z +22): the top of a stair out of the tunnels, where one group of the wounded waits;
      · THE OLD BASE (z −64 and beyond): a rise in three terraces, the gate wall, two gun posts, the broken generator (the one
        landmark, seen from everywhere) and a yard in front of it with room for a duel;

@@ -347,7 +347,8 @@ troopers' body: foes, the squad, civilians).
 - Nothing in a ready stance may read as a blow starting: no weapon above the chest, no quick moves.
 - `carry` is where the weapon arm rests between blows, and where a wind-up starts from (`carryOf`).
 - **Blocking** (`BLOCK_BODY`, by line): the weapon's own pose is still `BLOCK_POSE` in `data/duel.js`. The body goes in behind
-  it, never away from it, or the blade stops short of the cut. `BLOCK_GIVE` is how it gives as the blow lands.
+  it, never away from it, or the blade stops short of the cut
+  (`npm run smoke:blade-meets` checks that blades still meet). `BLOCK_GIVE` is how it gives as the blow lands.
 - A struck riot shield is held set for `SHIELD_SET.t` s. Its bearer's sword stays on its own side of it (`SHIELD_GUARD`).
 - A co-op guest's puppet works all of this out from the snapshot, so don't read `aim` or anything only the host knows.
 - Film: `AIM=1 node tools/shots/idles.mjs <out> grunt,brute` and `AIM=1 BLOCK=R,L,H,Lo node tools/shots/idles.mjs <out> acolyte:soresu`.

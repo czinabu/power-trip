@@ -27,11 +27,19 @@ async function ready(page){
   page.screenshot = async (...a) => { await Promise.race([all(1), new Promise(ok => setTimeout(ok, 5000))]); try { return await shoot(...a); } finally { await all(-1); } };   // (a stepped page has no frames of its own)
   return page;
 }
+// the page's fonts come from the web: one lost connection there is an error in the page, and failed a suite that had nothing to do with
+// it. So they are fetched here, once for the whole suite, and if they can't be had the page gets an empty answer
+const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//, had = new Map();
+async function font(route){
+  const url = route.request().url();
+  if (!had.has(url)) had.set(url, route.fetch({ timeout: 10000, maxRetries: 2 }).then(async r => r.ok() ? { status: 200, headers: r.headers(), body: await r.body() } : null).catch(() => null));
+  await route.fulfill(await had.get(url) || { status: 200, contentType: url.includes('gstatic') ? 'font/woff2' : 'text/css', body: '' }).catch(() => {});   // (the page may have gone meanwhile)
+}
 const launch = chromium.launch.bind(chromium);
 chromium.launch = async (...a) => {
   const browser = await launch(...a), context = browser.newContext.bind(browser);
   browser.newContext = async (...o) => {
-    const c = await context(...o), open = c.newPage.bind(c); await c.addInitScript(less, SHARE);
+    const c = await context(...o), open = c.newPage.bind(c); await c.addInitScript(less, SHARE); await c.route(FONTS, font);
     c.newPage = async () => ready(await open()); return c;
   };
   // (as Playwright's own: a page that takes its context with it when it closes)

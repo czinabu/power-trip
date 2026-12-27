@@ -87,7 +87,8 @@ try {
   await host.evaluate(() => { const H = GAME.coopHooks; H.kept = { hurt: H.hurt, bolt: H.bolt, blast: H.blast }; H.hurt = H.bolt = H.blast = () => {}; });
   const heldAt = await host.evaluate(() => GAME.G.gt);
   await waitGame(host, (t) => GAME.G.gt > t + 2, heldAt, { what: 'the shots already in the air to land' });
-  const hps = await Promise.all(guests.map(g => g.evaluate(() => GAME.player.hp)));
+  // (all of them well first: a blow that took one below 50 would be healed by the line that keeps them up before anybody had looked)
+  const hps = await Promise.all(guests.map(g => g.evaluate(() => (GAME.player.hp = Math.max(GAME.player.hp, 100)))));
   await host.evaluate(() => {
     const info = GAME.partnerInfo().all.find(p => p.slot === 2), e = GAME.enemies[0];
     e.hero = GAME.partnerMate(2); GAME.coopHooks.kept.hurt(e, 6, e.group.position, 'melee', true);

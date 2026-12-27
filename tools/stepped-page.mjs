@@ -40,7 +40,7 @@ export async function steppedPage(browser, hero, errors, before){   // (before: 
   await page.waitForTimeout(600);
   await page.evaluate(() => {
     __own();
-    const { G, player, enemies } = GAME, P = () => player.group.position, M = () => GAME.missionState(), notes = [];
+    const { G, player, enemies } = GAME, P = () => player.group.position, M = () => GAME.missionState(), notes = []; let blind = 0, still = null;
     GAME.shared.lockFallback = true;   // (no pointer lock here: the mouse still counts)
     const mouse = (type) => document.dispatchEvent(new MouseEvent(type, { button: 0, bubbles: true }));
     const T = window.T = {
@@ -76,6 +76,14 @@ export async function steppedPage(browser, hero, errors, before){   // (before: 
       // on the mark, when the work prompt (game/handwork.js) is up
       work(){ const w = GAME.work(); if (w.at && !(w.rest > 0) && !w.crowd && Math.abs(w.needle - w.mark) < 0.05){ T.key('f', 'KeyF'); return true; } return false; },
       note: (t) => { notes.push(t); }, need(ok, why){ if (!ok) throw new Error(why); },
+      // what a scene is waiting for is ON THE SCREEN, with the key that answers it: a prompt that is there and can't be seen is a game that
+      // hangs. waits: what is asked of you this frame, or null. Call it every frame of a scene (it looks twice a second)
+      prompt(waits, where){
+        if (!waits) return void (blind = 0); if (++blind % 30) return;
+        if (!still) document.head.appendChild(still = Object.assign(document.createElement('style'), { textContent: '*{transition:none !important}' })); document.body.classList.remove('in-menu');
+        const seen = (e) => { const r = e.getBoundingClientRect(); if (!r.width || r.top < 0 || r.left < 0 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1) return false; for (let n = e; n; n = n.parentElement){ const c = getComputedStyle(n); if (+c.opacity < 0.9 || c.visibility === 'hidden' || c.display === 'none') return false; } return true; };
+        if (![...document.querySelectorAll('#handp.on, #lastblowp.on')].some(e => e.querySelector('kbd') && seen(e))) throw new Error(where + ' is waiting for "' + waits + '", and nothing on the screen says so');
+      },
     };
   });
   return page;

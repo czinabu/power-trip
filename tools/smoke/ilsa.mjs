@@ -14,7 +14,9 @@ const install = () => {
   const { G, player, shared, enemies } = GAME, T = window.T, { P, M, live, step, until, put, hit, need, note } = T;
   const i = () => M().i, s = () => M().s, o = () => M().o, q = (x) => document.querySelector(x), H = () => GAME.hand.state(), D = () => GAME.dawn.state(), allies = () => GAME.squad.allies, mate = (n) => allies().find(a => a.def.name === n);
   const ILSA = 'ILSA VENN', VAEL = 'MASTER VAEL', KAST = 'GENERAL KAST';
-  const heard = [], hear = () => { const e = q('#comms.on .cm-say'); if (e && heard.at(-1) !== e.textContent) heard.push(e.textContent); }, tick = (each) => () => { hear(); return each && each(); };
+  const heard = [], hear = () => { const e = q('#comms.on .cm-say'); if (e && heard.at(-1) !== e.textContent) heard.push(e.textContent); }, tick = (each) => () => { hear(); asked(); return each && each(); };
+  // whatever a scene in your hands is waiting for has its prompt on the screen
+  const asked = () => { const h = H(), b = h.id && h.P && h.P.beats[h.i]; T.prompt(b && !h.way && !h.led && (b.ask && h.t < b.t1 ? b.ask : b.wait !== 'say' && b.wait) || null, h.id); };
   const said = (re, why) => need(heard.some(l => re.test(l)), why + ' · heard: ' + heard.slice(-6).join(' / ')), plain = (x) => new RegExp(x.slice(0, 26).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   // the game's own timers on the stepped clock too
   const timers = new Map(), frame = window.__frame; let tid = 1e6;
@@ -158,7 +160,7 @@ const install = () => {
 };
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const browser = await launchSimBrowser(), errors = []; let failed = 0, ran = 0;
-const open = async () => { const p = await steppedPage(browser, 'jedi', errors); await p.evaluate(install); return p; };
+const open = async () => { const p = await steppedPage(browser, 'jedi', errors); await p.setViewportSize({ width: 1280, height: 720 }); await p.evaluate(install); return p; };
 const first = await open(), list = (await first.evaluate(() => Object.keys(PLAYS))).filter(k => !ONLY || ONLY.includes(k));
 // two at once, no more: each has a browser page of its own
 await Promise.all([first, list.length > 1 ? open() : null].map(async (p) => { const page = await p; if (!page) return;

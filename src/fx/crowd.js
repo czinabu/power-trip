@@ -29,7 +29,7 @@ const FRAMES = 20;
 
 /* ---------- one look, taken once ---------- */
 const LOOKS = new Map();
-const keyOf = (t) => [t.model, t.color, t.eye, t.cloth, t.scale, t.weapon, t.ranged ? 1 : 0].join(':');
+const keyOf = (t) => [t.model, t.color, t.eye, t.cloth, t.scale, t.weapon, t.ranged ? 1 : 0, t.door ? 1 : 0].join(':');
 function lookOf(t, o){
   const id = keyOf(t) + '|' + (o.variant ?? 0) + '|' + (o.cell || CELL.near)[0];
   if (LOOKS.has(id)) return LOOKS.get(id);

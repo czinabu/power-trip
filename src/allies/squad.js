@@ -126,7 +126,7 @@ export function addSquadmate(at, opts){
   // the specialist's role. Only the hero's own roster, never a battle setup's asked-for role or a story's guest
   const spec = isTrooper() && !askRole && !(opts && opts.def) && def === team ? squadSpecialist() : null;
   const role = (opts && opts.roleObj) || SQUAD.roles[spec ? spec.role : def.role];   // (roleObj: an apprentice's own numbers, allies/apprentice.js)
-  const t = { model: def.model, color: def.color, eye: def.eye, cloth: def.cloth, scale: def.scale || 1, ranged: !role.melee, weapon: def.weapon, look: def.look };   // (look: a named saber look, enemies/saberist.js)
+  const t = { model: def.model, color: def.color, eye: def.eye, cloth: def.cloth, scale: def.scale || 1, ranged: !role.melee, weapon: def.weapon, look: def.look, door: def.door };   // (look: a named saber look, enemies/saberist.js)
   // a HERO-CLASS squadmate (data/hero-allies.js: a Jedi, a Mandalorian, an ARC trooper) is the hero's own model, posed by
   // the hero's own animation (allies/hero-ally.js); everyone else is a trooper-model figure
   const hs = def.hero ? buildHeroAlly(def) : null;
@@ -1837,7 +1837,7 @@ export function syncNetSquad(m, foeOf){
 function addSquadmateNet(def, r){
   meetAlly(def.name);   // the guest's codex too (game/codex.js)
   const role = SQUAD.roles[def.role];
-  const t = { model: def.model, color: def.color, eye: def.eye, cloth: def.cloth, scale: def.scale || 1, ranged: !role.melee, weapon: def.weapon, look: def.look };   // (look: a named saber look, enemies/saberist.js)
+  const t = { model: def.model, color: def.color, eye: def.eye, cloth: def.cloth, scale: def.scale || 1, ranged: !role.melee, weapon: def.weapon, look: def.look, door: def.door };   // (look: a named saber look, enemies/saberist.js)
   const hs = def.hero ? buildHeroAlly(def) : null;   // (a hero-class squadmate: allies/hero-ally.js)
   const g = hs ? hs.group : buildEnemyMesh(t, def.variant != null ? { variant: def.variant } : undefined);
   g.position.set(r[1], r[2], r[3]); g.rotation.y = r[4];

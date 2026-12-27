@@ -57,6 +57,7 @@ export const HAND_WORDS = {
   one: { jedi: 'ONE', mando: 'ONE', trooper: 'ONE' },
   two: { jedi: 'TWO', mando: 'TWO', trooper: 'TWO' },
   three: { jedi: 'THREE', mando: 'THREE', trooper: 'THREE' },
+  draw: { jedi: 'DRAW YOUR BLADE', mando: 'DRAW YOUR BLADE', trooper: 'DRAW YOUR BLADE' },   // (the Doorkeepers: data/after-you.js)
   lower: { jedi: 'LOWER THE BLADE', mando: 'LOWER THE BLADE', trooper: 'LOWER THE BLADE' },
   hername: { jedi: 'CALL HER NAME', mando: 'CALL HER NAME', trooper: 'CALL HER NAME' },   // (the names in the Ledger: data/roll-call.js)
   hisname: { jedi: 'CALL HIS NAME', mando: 'CALL HIS NAME', trooper: 'CALL HIS NAME' },

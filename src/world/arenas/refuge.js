@@ -105,8 +105,7 @@ export function buildRefugeArena(L){
 
 /* THE TRANSPORT — a live prop (not baked, it lifts off): hull, cockpit, wings, engines and a lowered ramp.
    shared.refugeShip = { group, ramp, glow, hatch, solids } for game/mission.js to animate. */
-function buildTransport(){
-  const [px, pz] = REFUGE_SPOTS.pad;
+export function buildTransport([px, pz] = REFUGE_SPOTS.pad){
   const g = new THREE.Group(); g.userData.noBake = true;
   const hullM = toon(0xd8d4cc), trimM = toon(0x9c2a24), darkM = toon(0x4a4e56), glassM = toon(0x2a4a6a, { emissive: 0x204060, ei: 0.4 });
   const glowM = new THREE.MeshBasicMaterial({ color: 0x8ad0ff, toneMapped: false });

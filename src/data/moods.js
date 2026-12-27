@@ -92,6 +92,7 @@ export const MAP_MOODS = {
   archive:    { feel: 'a thousand years of books on fire', tune: ['cello', 'cellos', 'grand'], moves: ['swell', 'roll', 'wave'], bed: 'dark' },
   archiveRoute: { feel: 'carry what you can', tune: ['cello', 'cellos', 'grand'], moves: ['swell', 'roll', 'wave'], bed: 'dark' },
   dojo:       { feel: 'after lights out, just the two of you', tune: ['flute', 'violins', 'grand'], moves: ['harp', 'harp', 'roll'], bed: 'warm', nine: true },
+  sallow:     { feel: 'somebody has left a door open', tune: ['reed', 'cellos', 'horns'], moves: ['none', 'swell', 'surge'], bed: 'open', choir: 0.3 },
   jedhaNight: { feel: 'coming home to nobody', tune: ['cello', 'cellos', 'dark'], moves: ['none', 'swell', 'wave'], bed: 'open', choir: 0.8 },
   sithGate:   { feel: 'a door that should have stayed shut', tune: ['monks', 'dark', 'dark'], moves: ['shimmer', 'wave', 'wave'] },
   meltworks:  { feel: 'fire under ice', tune: ['reed', 'horns', 'brass'], moves: ['shimmer', 'wave', 'surge'], bed: 'cold' },

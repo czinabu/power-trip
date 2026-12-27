@@ -22,6 +22,7 @@ export const OUTSKIRTS_STYLE = {
   zoRuins: 'rocks',   // the gate ruins: a basin of black rock, the dead city's edges lost in it
   relay: 'rocks',   // a spire on a bare black headland over the sea
   pens: 'rocks',    // the Inquisitors' prison moon: black wet rock, nobody lives out there
+  sallow: 'none',   // a ferry landing on the mudflats: water and mud to the horizon
   garrison: 'city', shipyard: 'city', chipworks: 'city', citadel: 'city',
   meltworks: 'rocks',   // the Imperial foundry cut into the ice: glacier all round it
   foundry: { siege: 'city', worlds: 'city', frozen: 'rocks' },

@@ -27,9 +27,12 @@ export const FORCE_FOES = {
   /* CATCH: roll or dash at your thrown saber within `reach` m once it is `min` m out and it is back in the hand, straight
      into a rising cut (× `dmg`, `knock` floors a light foe); `cd` of the throw's cooldown is left. */
   catch: { reach: 3, min: 3, dmg: 1.35, knock: 18, cd: 0.5 },
-  /* BARRIER: the shove as it snaps up staggers `reel` s and floors nobody; a melee blow or a bolt caught in the first
-     `catch` s goes back at whoever sent it (`back` × the blow, never less than `min`; a bolt does `bolt`). */
-  barrier: { reel: 0.7, catch: 0.25, back: 1.5, min: 24, bolt: 38 },
+  /* BARRIER (player/jedi/ward.js): the shove as it goes up staggers `reel` s and floors nobody; a melee blow met in the first
+     `catch` s goes back at whoever swung it (`back` × the blow, never less than `min`), and one landing later jars an ordinary
+     foe (`jar`, its knock). A bolt within `reach` m stops `give` m further in (never nearer than `near`), `most` at a time. Thrown back they
+     fly at `speed`, at foes within `far` m whose bearing is inside `cone` (a cosine) of the aim, for config's `sendDmg`, or
+     `bolt` for one stopped in that first beat. */
+  barrier: { reel: 0.7, catch: 0.25, back: 1.5, min: 24, bolt: 38, jar: 12, reach: 3.6, give: 0.6, near: 1.5, most: 12, speed: 62, far: 40, cone: 0.5 },
 };
 // the powers as the co-op link names them (net/run.js queueHit): a guest's cast is judged on the host's foes the same way
 export const POWER_IDS = ['', 'push', 'pull', 'judge', 'repulse', 'barrier'];

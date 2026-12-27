@@ -33,7 +33,7 @@ ink outline, and a white-hot core that the bloom pass catches. The kit lives in 
 | `puff(pos, color, size, life, vel, opts)` | Toon fire / smoke / dust ball (pass `ramp` for fire) |
 | `explosion(pos, radius, big)` | Rockets, missile, detonator, whistling birds |
 | `dustRing`, `motes`, `thrust`, `jetIgnite` | Landings, healing, jetpack exhaust and ignition |
-| `barrierMaterial` / `bindBarrier` | The Force Barrier shell |
+| `barrierMaterial` / `bindBarrier` | A force field's shell (the throne's). The Force Barrier has none: grit hanging in the air, ripples off the palm and the stopped bolts themselves (`src/fx/ward-fx.js`) |
 
 `spawnHitSpark`, `spawnParryFlash`, `spawnGroundShock` and `spawnPushWave` in `src/fx/vfx.js` keep their old
 signatures and now draw with the kit, so the boss, enemies and hazards pick up the new look for free.

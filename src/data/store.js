@@ -123,7 +123,7 @@ export const JEDI_STORE = [
   // I — SIDEARM fork (after wave 3): reach OR survivability. Picking one LOCKS the other.
   { id:'throw',   force:4, tier:1, stage:2, chapter:'trial-first', cost:90,  fork:'j_arm', ico:'✦', nm:'SABER THROW', ds:'Hurl the blade — it returns · RMB+LMB',
     owned:()=>!!G.unlocked.throw,   buy(){ G.unlocked.throw = true; } },
-  { id:'barrier', force:4, tier:1, stage:2, chapter:'trial-first', cost:90,  fork:'j_arm', ico:'⛨', nm:'FORCE BARRIER', ds:'Bubble: staggers on cast, −damage &amp; bolt-deflect. Raise it as a blow lands to throw the blow back · V',
+  { id:'barrier', force:4, tier:1, stage:2, chapter:'trial-first', cost:90,  fork:'j_arm', ico:'⛨', nm:'FORCE BARRIER', ds:'Stops blaster bolts in the air around you. V again throws them all back. Soaks most of every blow · V',
     owned:()=>!!G.unlocked.barrier, buy(){ G.unlocked.barrier = true; } },
   // II — SUSTAIN fork (after wave 5): clear breathing room with an AOE knockdown, OR knit your wounds. Offense vs sustain.
   { id:'jslam',   force:5, tier:2, stage:4, chapter:'trial-acrobat', cost:170, fork:'j_util', ico:'▼', nm:'JUMP ATTACK', ds:'X: leap, wind up and bring the blade down in a shockwave',

@@ -1137,6 +1137,12 @@ export function deflectPlayerBolt(e, b){
   if (-(b.dir.x * efx + b.dir.z * efz) < 0.4) return false;   // only what comes at its front
   if (Math.random() >= p.deflect * diffMul()) return false;
   const pp = playerPos(), from = b.mesh.position.clone();
+  if (b.sent){   // one of a volley thrown back off a FORCE BARRIER: it is turned wide, never home again
+    b.dir.set(rand(-1, 1), rand(0.5, 1.2), rand(-1, 1)).normalize(); b.mesh.quaternion.setFromUnitVectors(V3(0, 1, 0), b.dir); b.ghost = true; b.life = 0.5;
+    e.guard = 'H'; e.arcFlash = 0.5; clashFlash(from, e.t.eye, false); S.deflect(from);
+    if (!e.net) addPosture(e, DUEL.posture.parry * 0.25, b.dir.x, b.dir.z);   // (turning a volley wears its guard: four of them count as one parry)
+    return true;
+  }
   const aim = V3(pp.x + rand(-0.7, 0.7), pp.y + 1.3 + rand(-0.4, 0.4), pp.z + rand(-0.7, 0.7)).sub(from).normalize();
   b.dir.copy(aim); b.friendly = false; b.playerShot = false; b.life = 3; b.dmg *= 0.7;
   b.mesh.material.color.setHex(0xff3322);

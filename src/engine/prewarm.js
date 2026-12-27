@@ -14,7 +14,7 @@ import { MAGISTRATE, MARSHAL_BOSS } from '../data/bosses.js';
 import { CAST_IDS } from '../data/saber-cast.js';
 import { inkProbe } from '../fx/ink.js';
 import { ensureBossLight } from '../boss/light.js';
-import { ensureBarrierMesh } from '../player/jedi/force.js';
+import { ensureWardFx } from '../player/jedi/ward.js';
 import { ensureJudgeLines } from '../player/jedi/judgement-fx.js';
 import { shared, G } from '../state.js';
 import { holdLightCount } from '../fx/lights.js';
@@ -82,9 +82,9 @@ function buildSpecimens(){
 }
 const lazy = [];   // objects that other modules build on first use: shown for the compile, then put back
 function showLazy(){
-  ensureBossLight(); ensureBarrierMesh(); ensureJudgeLines();
+  ensureBossLight(); ensureJudgeLines();
   lazy.length = 0;
-  for (const o of [inkProbe, shared.bossLight, shared._barrierMesh, ...ensureStones(), ...ensurePosts()]) if (o) lazy.push([o, o.visible]);
+  for (const o of [inkProbe, shared.bossLight, ensureWardFx().mesh, ...ensureStones(), ...ensurePosts()]) if (o) lazy.push([o, o.visible]);
 }
 let built = false;
 export function prewarmShaders(){

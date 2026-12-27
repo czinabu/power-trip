@@ -32,6 +32,7 @@ const MOVES = {
   runjudge: [60, [[2, 'only:judge'], [2, '+r'], [5, '-r']], 0, 30],
   uppush:  [44, [[1, 'up'], [2, '+f'], [5, '-f']], 0],
   spear:   [50, [[1, 'teach:spear'], [2, '+f'], [5, '-f']], 3],   // the masters' ways (data/teachings.js)
+  wardback: [130, [[2, '+v'], [5, '-v'], [14, 'shots'], [24, 'shots'], [34, 'shots'], [44, 'shots'], [80, '+v'], [83, '-v']], 3],   // the barrier with fire coming in, and V again
   breath:  [90, [[1, 'teach:breath'], [2, '+v'], [5, '-v'], [50, '+v'], [53, '-v']], 3],
   circle:  [150, [[1, 'teach:circle'], [2, '+rmb'], [6, '+lmb'], [10, '-rmb'], [126, '-lmb']], 2],
   dash:    [50, [[2, '+Shift'], [5, '-Shift']], 0, 30],
@@ -100,6 +101,7 @@ await page.evaluate(({ hands }) => {
     if (w.startsWith('step:')){ p.palmStep = +w.slice(5); p.lastPalmEnd = G.gt + 0.02; return; }
     if (w === 'calm'){ window.__calm = true; return; }
     if (w === 'riposte'){ p.riposteT = 1; return; }
+    if (w === 'shots'){ const g = p.group.position; for (const x of [-3, 0.4, 3.4]){ const at = new V(g.x + x, 1.5, g.z + 9); GAME.fireBolt(at, new V(g.x - at.x + x * 0.12, 0, g.z - at.z), 34, 8); } return; }
     if (w === 'reel'){ foe.state = 'stagger'; foe.st = 2; return; }
     if (w === 'floor'){ foe.state = 'knockdown'; foe.st = 2; return; }
     if (w.startsWith('struck:')){ p.wardHit = { t: 0, dur: 0.3, side: +w.slice(7), h: 0 }; return; }
@@ -118,7 +120,7 @@ await page.evaluate(({ hands }) => {
   const reset = (foes, run, near) => {
     full = true; taps = []; teach(null); window.__calm = false;
     for (const k of ['w', 'a', 's', 'd', ' ', 'Shift', 'f', 'c', 'x', 'r', 'v', 'e']) key(k, false); btn(0, false); btn(2, false);
-    GAME.sandboxClear(); solids.length = 0; G.sandboxGod = true; G.yaw = 0; G.pitch = 0.12; p.faceYaw = 0; p.sprintOn = true;
+    GAME.sandboxClear(); solids.length = 0; G.sandboxGod = true; G.yaw = 0; G.pitch = 0.12; p.faceYaw = 0; p.sprintOn = true; p.barrierT = 0;
     for (const k of ALL) G.unlocked[k] = true;
     p.vel.set(0, 0, 0); p.moveVel.set(0, 0, 0); p.vy = 0; for (let i = 0; i < 90; i++) step();
     p.group.position.set(0, p.group.position.y, run ? -22 : -8);

@@ -27,7 +27,7 @@ import { finalePush } from '../../boss/finale.js';
 import { cancelSwing, tryAttack } from './combat.js';
 import { rushFlip, endFlip } from '../anim/agility.js';
 import { spawnPushWave, spawnGroundShock } from '../../fx/vfx.js';
-import { inkSprite, sparks, motes, dustRing, barrierMaterial, bindBarrier } from '../../fx/ink.js';
+import { inkSprite, sparks, motes, dustRing } from '../../fx/ink.js';
 import { gust } from '../../fx/wind.js';
 import { castFrom, castHands } from '../../fx/palms.js';
 import { hooks } from '../../net/run.js';
@@ -42,6 +42,8 @@ import { roomShove } from '../../world/loose.js';
 import { LOOSE } from '../../data/room-react.js';
 import { CASTS } from '../../data/casts.js';
 import { breathOut, breathing, holdRound, flyRound, spearFx } from '../teachings/jedi.js';
+import { heldBolts, sendBack } from './ward.js';
+import { wardRaise, WARD_BLUE } from '../../fx/ward-fx.js';
 
 // a Jedi power's Force cost after the survival cost cuts (ATTUNEMENT, DEEP RESERVES, FORCE NEXUS) — the same
 // player.up.abilityCostMul the Mando's gadgets already read; before this the Jedi paid full price regardless
@@ -531,23 +533,12 @@ function repulseBlast(radius, dmg, knock, up){
   }
 }
 
-/* FORCE BARRIER — the kit's defensive power. A brief shimmering bubble that soaks most
-   incoming damage and auto-deflects blaster bolts back at the crowd. A clutch panic button. */
-
-export function ensureBarrierMesh(){
-  if (shared._barrierMesh) return;
-  const geo = new THREE.SphereGeometry(1.7, 32, 24);
-  const mat = barrierMaterial(0x6fd0ff);
-  mat.opacity = 0.22;
-  shared._barrierMesh = new THREE.Mesh(geo, mat);
-  bindBarrier(shared._barrierMesh);
-  shared._barrierMesh.visible = false;
-  scene.add(shared._barrierMesh);
-}
+/* FORCE BARRIER — the kit's defensive power: the hand comes up, and what is shot at him stops in the air until he throws it
+   back (jedi/ward.js). It soaks most of what does get through. */
 // a ring of CONTROL knockback from the barrier (low/no damage) — shoves the swarm off you
 export function barrierShove(power, knock){
   const A = abil('barrier'), pp = playerPos();
-  spawnGroundShock(pp.clone().setY(0.1), 0x6fd0ff, A.knockR, 0.4, power);
+  spawnGroundShock(pp.clone().setY(pp.y + 0.1), WARD_BLUE, A.knockR, 0.4, power * 0.6);
   for (const e of enemies){
     if (e.dead || e.converted || e.state === 'spawn') continue;
     TMP.subVectors(e.group.position, pp); TMP.y = 0;
@@ -560,25 +551,19 @@ export function barrierShove(power, knock){
 export function forceBarrier(){
   const A = abil('barrier');
   if (breathing() && G.mode === 'play'){ if (G.gt - player.barrierAt > 0.3) breathOut(); return; }   // TARN ODO's: pressed again, it lets go of what it kept
+  if (player.barrierT > 0 && G.mode === 'play'){ if (G.gt - player.barrierAt > 0.3 && heldBolts().length) sendBack(true); return; }   // pressed again: thrown back (with nothing stopped yet, it stays up)
   const cost = fcost(A.cost, 'barrier');
   if (!G.unlocked.barrier || player.cds.barrier > 0 || player.force < cost || G.mode !== 'play') return;
   // the cooldown only starts once the bubble drops, so uptime can never reach 100% (Ataru's −35% cooldown plus
   // mastery used to let a 4.5s, 80% bubble come back every 4.6s — permanent near-immunity)
   player.force -= cost; player.cds.barrier = A.cd * cdMul(stance(), 'barrier') + A.dur; trainAbility('barrier');
   player.barrierT = A.dur; player.barrierAt = G.gt; player.breath = 0;   // (a blow in the first beat is thrown back: player/damage.js)
-  ensureBarrierMesh();
-  castGesture('barrier', 0.52);
-  const pp = playerPos(), col = 0x6fd0ff;
-  spawnGroundShock(pp.clone().setY(0.1), col, A.radius, 0.4, 0.6);
-  castFrom(castHands(), 0.05, pts => {   // the bubble is thrown up out of the palm(s)
-    for (const at of pts){
-      inkSprite({ pos: at, shape: 'star', points: 6, sharp: 0.22, color: col, size: [0.2, 0.8], life: 0.14, steps: 2, coreW: 0.4 });
-      sparks(at, col, 7, 10, { life: 0.26, size: 0.42 });
-    }
-  });
-  screenFlash('radial-gradient(ellipse at center, rgba(120,210,255,.35), transparent 60%)', 0.5, 0.3);
-  G.shake = Math.max(G.shake, 0.4);
-  barrierShove(0.7, A.castKnock);   // CAST — a firm shove clears space around you as the bubble snaps up
+  castGesture('barrier', 0.3);
+  const pp = playerPos(), f = fwd();
+  castFrom(castHands(), 0.06, pts => wardRaise(playerPos(), pts, f, A.radius));
+  if (hooks.power) hooks.power('ward', WARD_BLUE, A.radius);   // co-op: the partner sees it go up
+  G.shake = Math.max(G.shake, 0.3);
+  barrierShove(0.7, A.castKnock);   // CAST — a firm shove clears space around you as it goes up
   S.push(); S.barrier();
   floater(pp, A.taught ? 'HELD BREATH' : 'FORCE BARRIER', '#bfe8ff');
 }

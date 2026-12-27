@@ -52,6 +52,7 @@ import { storeBlow } from './jedi/form-dodge.js';
 import { guardUp, dashSafe } from './helpers.js';
 import { tireGuard, parryRests, tiredCost } from './jedi/guard-tire.js';
 import { breathIn } from './teachings/jedi.js';
+import { wardStruck } from './jedi/ward.js';
 
 /* SHIEN — pressed by several blades (STANCES crowdRiposte { n, r }): at least n duellists within r m of you, so a blow
    taken on the held guard readies its wheeling riposte, as Djem So's guard always does */
@@ -389,7 +390,11 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   if (player.barrierT > 0){            // FORCE BARRIER soaks most of what gets through
     breathIn(dmg * abil('barrier').dr, fromPos && !silent ? V3(fromPos.x, playerPos().y + 1.3, fromPos.z) : null);   // (HELD BREATH keeps it: data/teachings.js)
     dmg *= (1 - abil('barrier').dr);
-    if (!silent){ burst(V3(playerPos().x, 1.5, playerPos().z), 0x6fd0ff, 5, 5, 3); sfx(900, 0.08, 'sine', 0.05, 1400); }
+    if (!silent && fromPos){
+      wardStruck(fromPos);
+      const by = melee && !chip && opts && opts.by;   // an ordinary foe's blow runs into it and throws him off his stride
+      if (by && by !== shared.boss && !by.dead && !by.t.heavy && !skilled(by) && enemies.includes(by)) damageEnemy(by, 1, V3(by.group.position.x - playerPos().x, 0, by.group.position.z - playerPos().z).normalize(), FORCE_FOES.barrier.jar, false, false, { slide: true, power: 'barrier' });
+    }
   }
   dmg *= airDamageMul();   // caught MID-AIR in a fight: the blow lands harder (player/mobility.js)
   dmg *= diffDmgMul();   // DIFFICULTY scales all incoming damage (enemies, boss, blasts)

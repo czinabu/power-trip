@@ -210,7 +210,11 @@ export const S = {
   pull: (pos) => FX.pull(pos),
   // the 360° blast: the push all round you, its crash an explosion's roar (audio/force.js)
   repulse: (pos, big) => FX.repulse(pos, big),
-  barrier: () => FX.barrier(),
+  barrier: (pos) => FX.barrier(pos),
+  // the barrier's catch: a bolt (or a blow) stopped dead in the air, its fizz while it hangs there, and all of them let go
+  boltHold: (pos) => { if (!tooSoon('bhold', 0.04)) FX.boltHold(pos); },
+  boltHum: (pos) => { if (!tooSoon('bhum', 0.09)) FX.boltHum(pos); },
+  sendBack: (n, pos) => FX.sendBack(n, pos),
   // one strike of chained lightning landing (Force Judgement's ticks; self = yours)
   arc: (pos, self) => { if (!tooSoon(self ? 'arc' : 'farc', 0.07)) FX.arc(pos, self); },
   slam: (pos) => {

@@ -63,8 +63,8 @@ export const ABILITY_CARDS = {
   // ---- the upgrade store: the abilities you pick or are handed (data/store.js) ----
   throw:  { name: 'SABER THROW', hud: 'RMB + LMB', clip: throwClip, lines: ['Hurl your blade at the foe in your crosshair. It cuts what it meets, then flies back to your hand.',
                                   'While it is in flight you have no saber, though your Force powers still work.'] },
-  barrier:{ name: 'FORCE BARRIER', hud: 'V', clip: barrier, lines: ['Raise a bubble of Force round you. The cast throws foes back, then the bubble cuts the damage you take and deflects bolts.',
-                                  'When it ends it gives a parting shove.'] },
+  barrier:{ name: 'FORCE BARRIER', hud: 'V', clip: barrier, lines: ['Raise your hand and blaster bolts stop dead in the air around you. Press V again to throw them all where you aim.',
+                                  'While it is up, blows do far less to you and throw their owners off balance.'] },
   jslam:  { name: 'JUMP ATTACK', hud: 'X', clip: jslam, lines: ['Leap, wind up and bring the blade down: a shockwave that hits the foes round where you land.'] },
   mend:   { name: 'FORCE MEND', hud: 'X', clip: mend, lines: ['Channel the Force to knit your wounds, healing about 30% of your vitality.',
                                   'Choosing it locks Vampiric Blade for the run.'] },

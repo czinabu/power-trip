@@ -21,9 +21,13 @@ import { noteLightning } from '../audio/force.js';
 import { CFG } from '../data/config.js';
 import { roomShove } from '../world/loose.js';
 import { LOOSE } from '../data/room-react.js';
-import { spearFx } from '../player/teachings/jedi.js';
+import { spearFx, breathFull, breathing } from '../player/teachings/jedi.js';
+import { makeWardFx, updateWardFx, wardRaise, WARD_BLUE } from '../fx/ward-fx.js';
+import { heldBolts } from '../player/jedi/ward.js';
+import { boltMesh } from '../enemies/bolts.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
+const _tint = new THREE.Color(), _gold = new THREE.Color(0xffd98a), _up = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3();
 
 // what this browser is doing with its powers right now, for the pose message (undefined when nothing)
 export function fxOut(){
@@ -33,6 +37,8 @@ export function fxOut(){
   if (shared.offProj && shared.offProj.mesh.visible){ const p = shared.offProj.mesh.position; o.to = [r2(p.x), r2(p.y), r2(p.z)]; }   // (Jar'Kai's left saber, thrown on its own)
   if (player.judgeT > 0 && player.judgeTargets && player.judgeTargets.length)
     o.jt = player.judgeTargets.slice(0, 6).map(v => [r2(v.x), r2(v.y), r2(v.z)]);
+  // the Force Barrier up: how full a Held Breath is, and where each bolt it stopped hangs
+  if (player.barrierT > 0) o.wd = [breathing() ? r2(breathFull()) : 0, ...heldBolts().map(b => { const p = b.held.at, d = b.dir; return [r2(p.x), r2(p.y), r2(p.z), r2(d.x), r2(d.y), r2(d.z)]; })];
   return Object.keys(o).length ? o : undefined;
 }
 
@@ -44,7 +50,7 @@ export function makePartnerFx(){
   blade.rotation.z = Math.PI / 2; blade.visible = false;
   scene.add(blade);
   const blade2 = blade.clone(); blade2.visible = false; scene.add(blade2);   // Jar'Kai's left saber, thrown on its own
-  return { cur: null, curAt: 0, blade, blade2, bolts: [], beat: -1, flameEmit: 0 };
+  return { cur: null, curAt: 0, blade, blade2, bolts: [], beat: -1, flameEmit: 0, ward: null, stopped: [] };
 }
 // the partner's hands that throw their Force: both when their fists glow (saber holstered: jedi/palm.js), else the free one
 const mateHands = (mate) => mate && mate.fistGlow && mate.fistGlow[0].material.opacity > 0.05 ? ['L', 'R'] : ['L'];
@@ -55,11 +61,17 @@ export function partnerPower(mate, k, color, r, hands, x, z){
   const hs = hands > 1 ? ['L', 'R'] : ['L'];
   // heard where they stand, placed in the world (your own powers play on the Force bus: audio/force.js)
   const at = V3(x, 1.4, z);
-  if (k === 'push' || k === 'spear') S.push(at); else if (k === 'pull') S.pull(at); else if (k === 'repulse') S.repulse(at); else if (k === 'slam') S.slam(at);
+  if (k === 'push' || k === 'spear') S.push(at); else if (k === 'pull') S.pull(at); else if (k === 'repulse') S.repulse(at); else if (k === 'slam') S.slam(at); else if (k === 'ward') S.barrier(at); else if (k === 'sendback') S.sendBack(3, at);
   if (k === 'leap'){ S.leap(at); const y = mate ? mate.group.position.y : 0; launchFx(V3(x, groundAt(x, z, y + 0.5), z), V3(x, y, z), color); return; }   // the held Force jump (fx/leap-fx.js)
   if (k === 'dive') S.heavy(at);
   if (seen && k === 'spear'){   // (GENERAL KAST's teaching: data/teachings.js)
     const y = mate.group.rotation.y; spearFx(V3(Math.sin(y), 0, Math.cos(y)), r * 2, color, hs, mate); return;
+  }
+  if (k === 'ward' || k === 'sendback'){
+    if (!seen) return;
+    const y = mate.group.rotation.y, dir = V3(Math.sin(y), 0, Math.cos(y));
+    if (k === 'ward') wardRaise(mate.group.position, palmPoints(hs, mate), dir, r); else spawnPushWave(null, dir, color, 0.5, hs, mate);
+    return;
   }
   if (seen && (k === 'push' || k === 'pull')){
     const y = mate.group.rotation.y, dir = V3(Math.sin(y), 0, Math.cos(y));
@@ -119,6 +131,16 @@ export function updatePartnerFx(st, dt, g, shown, mate){
     b2.position.set(live.to[0], live.to[1], live.to[2]);
     b2.rotation.y += dt * 22;
   } else if (b2) b2.visible = false;
+  // the Force Barrier: the grit in the air, and the bolts it has stopped
+  const wd = live && live.wd, stopped = st.stopped || (st.stopped = []);
+  if (wd && !st.ward) st.ward = makeWardFx();
+  if (st.ward) updateWardFx(st.ward, dt, !!wd, g.position, wd && mate && mate.rig ? palmPoints(mateHands(mate), mate) : [], V3(fx, 0, fz), wd && wd[0] ? _tint.setHex(WARD_BLUE).lerp(_gold, wd[0]).getHex() : WARD_BLUE);
+  while (wd && stopped.length < wd.length - 1 && stopped.length < 16) scene.add(stopped[stopped.push(boltMesh(0xff3322)) - 1]);
+  stopped.forEach((m, i) => {
+    const h = wd && wd[i + 1]; m.visible = !!h; if (!h) return;
+    const n = G.gt * 70 + i * 3; m.position.set(h[0] + Math.sin(n) * 0.022, h[1] + Math.sin(n * 1.2) * 0.022, h[2] + Math.sin(n * 1.1) * 0.022);
+    m.quaternion.setFromUnitVectors(_up, _d.set(h[3], h[4], h[5]).normalize()); m.scale.set(1.2, 0.98, 1.2);
+  });
   // the Force lightning
   const tg = live && live.jt ? live.jt : [];
   if (tg.length) noteLightning(g.position);   // its held crackle, heard from where they stand (audio/force.js)

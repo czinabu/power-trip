@@ -17,7 +17,7 @@ const only = (process.env.ONLY || 'new,old,play,bad').split(','), SHOTS = proces
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const check = (ok, what) => { if (!ok){ console.error('FAIL: ' + what); process.exitCode = 1; } else console.log('ok: ' + what); };
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-const poll = { timeout: +process.env.WAIT || 90000, polling: 100 }, DRESSED = { jedi: { skin: 'umber' }, mando: { armor: 'black' }, trooper: { legion: 'grey' } };
+const poll = { timeout: +process.env.WAIT || 90000, polling: 100 }, DRESSED = { jedi: { skin: 'umber' }, mando: { paint: 'stripes' }, trooper: { legion: 'grey' } };
 
 async function visit(save, before){
   const context = await browser.newContext({ viewport: { width: 960, height: 540 } }), errors = [];

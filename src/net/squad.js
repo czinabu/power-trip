@@ -5,13 +5,14 @@
 // pointed where the guest pointed. ON ME from the guest has the squad form up on the guest. A squadmate runs to whichever
 // hero is down, and the guest calling in reinforcements calls them in on the host.
 
-import { G, shared, bolts, isGunner, isMando } from '../state.js';
+import { G, shared, bolts, enemies, isGunner, isMando } from '../state.js';
 import { V3 } from '../utils.js';
 import { fireBolt } from '../enemies/bolts.js';
 import { S } from '../audio/sfx.js';
 import { throwGrenade, grenades } from '../enemies/grenades.js';
 import { COMMAND } from '../data/allies.js';
 import { squadLink, squadSnap, syncNetSquad, dropNetSquad, giveOrder, addSquadmate, allies } from '../allies/squad.js';
+import { batLink, startCall, batSnap, batSync, batState } from '../allies/battalion.js';
 import { partnerSpot } from './partner.js';
 import { net, on, send, connected } from './session.js';
 import { puppetOf, runKind } from './foes.js';
@@ -37,11 +38,23 @@ on('sqo', (m) => {
   if (!asHost()) return;
   giveOrder(m.id, m.idx == null ? null : m.idx, { partner: m.from || true, at: m.at, target: m.target, tr: !!m.tr }, (shared.routes && shared.routes.posts[m.post]) || null);   // (partner: whose ON ME it is · post: the position he's sent to)
 });
+// the Jedi's calls to the clones as a whole (allies/battalion.js): a guest's is given here, and every screen hears what is on
+on('bat', (m) => {
+  if (!asHost()) return;
+  startCall(m.k, { partner: m.from || true, aim: m.e === 'B' ? shared.boss : m.e != null && enemies.find(e => e.nid === m.e && !e.dead) || null });
+});
+let batN = -1, batAt = 0;
+function sendBattalion(){
+  const n = batState().n, now = performance.now(), s = batSnap();
+  if (n === batN && !((s.k || s.w || s.h) && now - batAt > 1000)) return;
+  batN = n; batAt = now; send({ t: 'bts', ...s });
+}
 on('sqadd', () => { if (asHost()) addSquadmate(); });
 
 export function updateSquadNet(){
   // host: the squad, while there is one (and one last empty list when it goes, so the guest's puppets go too)
   if (asHost()){
+    sendBattalion();
     if (allies.length || hostSent){
       const now = performance.now();
       if (now - sentAt >= SEND_MS){
@@ -57,6 +70,8 @@ export function updateSquadNet(){
 
 /* ---------- guest ---------- */
 squadLink.order = (o) => { if (asGuest()) send({ t: 'sqo', ...o }); };
+batLink.call = (k, e) => { if (asGuest()) send({ t: 'bat', k, e: e ? e === shared.boss ? 'B' : e.nid : null }); };
+on('bts', (m) => { if (asGuest()) batSync(m); });
 squadLink.add = () => { if (asGuest()) send({ t: 'sqadd' }); };
 on('sq', (m) => {
   if (!asGuest()) return;

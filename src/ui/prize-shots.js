@@ -36,7 +36,10 @@ export const VIEWS = {
     neck: { on: 'head', off: [0, 0.02, 0], turn: 0.45, tall: 0.7 },
     guard: { on: 'armL.sh', off: [0.02, -0.04, 0], turn: -0.75, high: 0.12, tall: 0.6 },
     robe: { on: 'chest', off: [0, 0.02, 0], turn: 0.4, tall: 1.7 },
-    world: { on: 'chest', off: [0, -0.16, 0], turn: 0.42, tall: 1.5 },
+    world: { on: 'chest', off: [0, -0.3, 0], turn: BACK + 0.4, tall: 1.75, with: { robe: 'none' } },   // (its large piece is on his back, and the rest over the hem)
+    'world:refuge': { on: 'chest', off: [0, -0.16, 0], turn: 0.42, tall: 1.5 },
+    'world:mustafar': { on: 'hips', off: [0, -0.16, 0], turn: 0.42, tall: 1.2, with: { robe: 'none' } },
+    'world:exegol': { on: 'hips', off: [0, -0.16, 0], turn: 0.42, tall: 1.2, with: { robe: 'none' } },
     tally: { on: 'hips', off: [0.06, -0.02, 0], turn: -0.5, tall: 0.56 },
     'tally:long': { on: 'hips', off: [0.06, -0.13, 0], turn: -0.5, tall: 0.78 },
     'tally:full': { on: 'hips', off: [0.06, -0.15, 0], turn: -0.5, tall: 0.84 },

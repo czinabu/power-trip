@@ -630,3 +630,6 @@ import * as COMMEND from './game/commendations.js';
 import { watchRun } from './game/commendations.js';
 import { friendsTile } from './ui/commendations-ui.js';
 Object.assign(window.GAME, { commend: { ...COMMEND, tile: friendsTile } });   // what each player did in a shared run, and the thanks for it (tools/smoke/coop-commend.mjs)
+import * as BATTALION from './allies/battalion.js';
+import { BATTALION as BATTALION_DATA } from './data/battalion.js';
+Object.assign(window.GAME, { battalion: { ...BATTALION, D: BATTALION_DATA } });   // the Jedi's calls to the clones as a whole, for tests (tools/smoke/battalion.mjs)

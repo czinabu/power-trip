@@ -1,11 +1,11 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 export default {
-  title: 'Music for every kind of moment',
+  title: 'A film score for every moment',
   status: 'done',
   date: '2026-12-27',
   items: [
-    'Sneaking, chases, the walker, bounty hunts, wild beasts and survival each have their own music now',
-    'It follows how you are doing: closer to being seen, badly hurt, or deep into a long run all sound different',
-    'Darth Kharel has his own dark theme, and co-op partners hear the same music for the mission',
+    'The music is scored like a movie now: strings, horns and choir lead, and the drums step back',
+    'Every place has its own feeling, exploring and fighting, and so do stealth, chases, the walker, bounty hunts, duels and survival',
+    'Cutscenes follow what is being said, from tender to grieving to ready for a fight',
   ],
 };

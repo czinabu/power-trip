@@ -83,7 +83,8 @@ export const ORCH = {
   },
   /* one note: instrument, start, pitch (Hz), length, level.
      o.a attack · o.rel release · o.swell the level climbs over the whole note and cuts off at its end · o.lp a lowpass
-     (a softer stroke is a darker one) · o.det cents off (a doubled line, so two of one recording don't cancel) */
+     (a softer stroke is a darker one) · o.arc [start, where it peaks 0..1, end]: the note swells and falls, as fractions of
+     the level · o.det cents off (a doubled line, so two of one recording don't cancel) */
   note(k, t, f, dur, gain, o){
     const rows = INDEX.bank[k], C = chan[k]; if (!rows || !C || !(gain > 0)) return;
     const m = mOf(f); let r = rows[0];
@@ -97,6 +98,8 @@ export const ORCH = {
       const a = Math.min((o && o.a) || 0.012, dur * 0.6), rel = (o && o.rel) || 0.16;
       g.gain.setValueAtTime(0.0001, t);
       if (o && o.swell){ g.gain.exponentialRampToValueAtTime(gain, t + dur * 0.96); g.gain.linearRampToValueAtTime(0.0001, t + dur); }
+      else if (o && o.arc){ const [x, k, y] = o.arc, top = t + Math.max(a * 1.05, dur * k), low = Math.max(top + 0.01, t + dur - rel * 0.3); end = Math.max(end, low) + rel;
+        g.gain.linearRampToValueAtTime(gain * x, t + a); g.gain.linearRampToValueAtTime(gain, top); g.gain.linearRampToValueAtTime(gain * y, low); g.gain.exponentialRampToValueAtTime(Math.max(0.00005, gain * 0.001), end); }
       else { g.gain.linearRampToValueAtTime(gain, t + a); g.gain.setValueAtTime(gain, t + Math.max(a, dur - rel * 0.3)); end += rel;
         g.gain.exponentialRampToValueAtTime(Math.max(0.00005, gain * 0.001), end); }
     } else { end = t + Math.min(r[2] / rate, o && o.cut ? dur : 9); g.gain.setValueAtTime(gain, t);

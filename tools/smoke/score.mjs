@@ -48,6 +48,12 @@ if (want('solo')){
     await hears(page, 'brink', 'badly hurt', 'hurt'); await hears(page, 'stand', 'patched up'); } else console.log('(survival could not be started from the console)');
   await play(() => { GAME.G.hero = 'jedi'; GAME.setHero('jedi'); GAME.startSandbox(); GAME.sandboxClear(); GAME.spawnFinale('kharel', { x: 0, z: -10 }); });
   check(await page.waitForFunction(() => { GAME.player.hp = 1e4; return GAME.MUSIC.debug().villain === 'kharel'; }, null, { timeout: 45000, polling: 100 }).then(() => true, () => false), 'Darth Kharel, in the sandbox, has his own theme');
+  // a scene: what is said decides what is played, on the next bar
+  const scene = await page.evaluate(async () => { const M = GAME.MUSIC, wait = ms => new Promise(r => setTimeout(r, ms)), out = []; clearInterval(window._skip); GAME.G.chapter = -1;
+    M.sceneStart('', [['ILSA', 'Goodbye.'], ['ILSA', 'I am sorry. Forgive me.']]); out.push(M.debug().scene); M.sceneEnd(false);
+    M.sceneStart('', [['MASTER VAEL', 'Sit.']]); out.push(M.debug().scene); await wait(7500); M.sceneLine('ally', 'MASTER VAEL', 'Thank you, my friend. Welcome home.');
+    for (let i = 0; i < 60 && M.debug().scene === 'noble'; i++) await wait(250); out.push(M.debug().scene); M.sceneEnd(false); return out.join(' '); });
+  check(scene === 'loss noble tender', 'scenes follow what is said: ' + scene);
   await browser.close();
 }
 if (want('coop')){

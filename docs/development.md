@@ -95,16 +95,18 @@ answers. It works from the arena's solids, so an arena builder has nothing to ad
 and `far` where it stops (70 m unless it says so). A warning skips all of it: one from behind a wall still has to be
 heard. `GAME.hearing()` says what the room is taken for.
 
-**Music.** The score is written in `src/data/score.js`: a palette per kind of place (`PLACES` maps every level layout to
-one), each hero's and villain's theme, the duel, and the order phrases run in (`FORMS`). `src/audio/music.js` plays it live
-and follows the fight. It plays on recorded notes (`src/audio/orchestra.js` and `orchestra.mp3`, made by
-`tools/orchestra/build.py`; `?orchestra=0` falls back to synths). `npm run score:check` checks the notes, the phrase
-lengths and that every level has a score. Keep every tune original.
-A kind of moment has its own tune (`TUNES`): a mission objective asks for one by returning `cue` from its `music()`
-(`CUES`), and survival, a bounty hunt, training, a menu page, a wild pack and low health are picked up in `music.js`
-itself. In co-op the host's cue is sent along, so guests hear it too. `npm run smoke:score` checks which music each part
-of the game picks; `/tools/sound-lab.html` plays every one of them (restart the dev server after an edit, or the
-audio modules load twice).
+**Music.** It is scored like a film: strings, horns, woodwinds and choir carry it, and a drum is only punctuation. Three
+files. `src/data/score.js` has the tunes: a palette per kind of place (`PLACES` maps every level layout to one), each hero's
+and villain's theme, `TUNES` for a kind of moment (a chase, survival), and the order phrases run in (`FORMS`).
+`src/data/moods.js` has the feeling each place, map, moment and scene should give, and who plays it. `src/audio/arranger.js`
+turns the two into an orchestra, and `src/audio/music.js` decides which one plays and follows the fight. A new map needs a
+line in `PLACES`; give it one in `MAP_MOODS` too if it should feel different from the place it borrows from. A mission
+objective asks for a tune by returning `cue` from its `music()` (`CUES`); in co-op the host's cue is sent along. A cutscene
+follows how its lines feel (`src/data/feelings.js`), starting from `CHAPTER_MOOD`. The recorded notes are
+`src/audio/orchestra.js` and `orchestra.mp3`, made by `tools/orchestra/build.py`; `?orchestra=0` falls back to synths.
+`npm run score:check` checks the notes and that everything has a feeling, `npm run smoke:score` which music each part of the
+game picks, and `/tools/sound-lab.html` plays all of it (restart the dev server after an edit, or the audio modules load
+twice). Keep every tune original.
 
 **Progression.** Prices and unlocks are in `src/data/store.js`, `mastery.js` and `skills.js`, with each hero's
 upgrade tree and ranks in the `src/data/` files named for them (`force-level.js`, `trooper-progression.js`,

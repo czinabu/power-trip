@@ -14,6 +14,7 @@ import { themeFor } from '../src/data/worlds.js';
 import { setBreeze, stepWind } from '../src/fx/wind.js';
 import { shared, G, player, enemies } from '../src/state.js';
 import { PLACES } from '../src/data/score.js';
+import { MAP_MOODS, SCENE_MOODS } from '../src/data/moods.js';
 import { camera } from '../src/engine/renderer.js';
 import { BLADE_AUDIO } from '../src/audio/saber.js';
 import { V3 } from '../src/utils.js';
@@ -69,6 +70,7 @@ player.group = player.group || { position: { x: 0, y: 0, z: 0 } };
 let live = false;
 const at = f => () => { live = true; G.mode = 'play'; shared.finale = null; f(); };
 for (const [k, p] of Object.entries(PLACES)) if (!seen.has(p)){ seen.add(p); btn(lv, p, at(() => { shared.placeLayout = k; })); }
+for (const k in MAP_MOODS) btn(lv, 'map: ' + k, at(() => { shared.placeLayout = k; }));
 const who = section('Hero'); for (const h of ['jedi', 'mando', 'trooper']) btn(who, h, () => { G.hero = h; }, true);
 const sit = section('Situation');
 for (const [n, f] of [['nobody', () => foes(0)], ['far off', () => { foes(0); MUSIC.updateState(); foes(3, 60); }], ['fight', () => foes(4, 5)], ['big fight', () => foes(9, 5)], ['duel', () => foes(1, 4, true)],
@@ -95,7 +97,7 @@ btn(ep, 'phase II', () => { if (shared.finale) shared.finale.fin.phase = 2; MUSI
 btn(ep, 'phase III', () => { if (shared.finale) shared.finale.fin.phase = 3; MUSIC.bossPhase(3); });
 btn(ep, 'his fall', () => { MUSIC.bossFinish(); shared.finale = null; });
 const sc = section('Scenes (the cutscene bed, and the moments over it)');
-btn(sc, 'scene starts', () => MUSIC.sceneStart()); btn(sc, 'scene ends', () => MUSIC.sceneEnd(false));
+btn(sc, 'scene starts', () => MUSIC.sceneStart()); for (const m in SCENE_MOODS) btn(sc, 'scene: ' + m, () => MUSIC.sceneStart(m)); btn(sc, 'scene ends', () => MUSIC.sceneEnd(false));
 for (const n of ['VEXIS', 'MAGISTRATE', 'MARSHAL', 'KHAREL']) btn(sc, n.toLowerCase() + ' arrives', () => { MUSIC.sceneStart(); MUSIC.sceneTitle(true, n); });
 btn(sc, 'ship opening', () => { MUSIC.sceneStart(); MUSIC.shipIn(6.5, 2.5); }); btn(sc, 'boss down, second look', () => MUSIC.bossDown()); btn(sc, 'wipe', () => MUSIC.wipe(0.85));
 const st = section('Stings');

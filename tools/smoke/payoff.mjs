@@ -244,7 +244,8 @@ async function campaign(h){
   await page.evaluate(() => { GAME.player.hp = GAME.player.maxHp = 1e7; GAME.payoff.victory(); });
   await page.waitForFunction(() => {
     if (GAME.G.cutscene) GAME.cutscene.skipScene(); answer();
-    const N = GAME.home.state(); if (N.st && N.st < GAME.home.DONE && !N.skipT){ fkey('keyup'); fkey('keydown'); }   // (a story that walks you home: F held, past each part of it)
+    // (a story with an ending of its own that you play: F held, past each part of it)
+    if (!GAME.hand.state().skipT && [GAME.home, GAME.dawn].some(E => { const N = E.state(); return N.st && N.st < E.DONE && !N.skipT; })){ fkey('keyup'); fkey('keydown'); }
     return GAME.G.mode === 'victory';
   }, null, { timeout: 120000, polling: 250 });
   await page.evaluate(() => fkey('keyup'));

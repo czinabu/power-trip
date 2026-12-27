@@ -7,7 +7,7 @@
 export const KAMINO_WINGS = {
   deck: {
     name: 'THE HANGAR DECK', short: 'HANGAR DECK',
-    blurb: 'The citadel\'s great hangar, open to the storm. Gunships on their pads (one of them yours), squads drilling, every deck a door away.',
+    blurb: 'The Empire sank Tipoca City, but never found this citadel. Gunships on their pads (one of them yours), squads drilling, every deck a door away.',
     level: { name: 'THE CLONE CITADEL — THE HANGAR DECK', sub: 'Kamino. Walk up to a station and tap F.', arena: 96, layout: 'kmDeck', waves: [], hazards: {} },
     map: ['pads'],   // what the hub map draws the room with (ui/hub-map.js ART)
     doors: { n: 'warroom', e: 'range', w: 'halls', s: 'armory' },

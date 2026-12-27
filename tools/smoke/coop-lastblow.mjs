@@ -33,7 +33,8 @@ const strike = async (page) => {   // up to him, and one press
 };
 const wonBoth = async (pages, ending) => {
   for (const [p, n] of Object.entries(pages).map(([k, p]) => [p, k])){
-    await until(p, () => GAME.G.mode === 'victory', 90, 'the ' + n + '\'s victory');
+    // (the story ends in one you play, game/dawn.js: gone past, on both screens. smoke:coop-ilsa plays it)
+    await until(p, () => { const D = GAME.dawn; if (!GAME.G.coopGuest && D.state().st === D.WALK) D.begin(); if (!GAME.G.coopGuest && GAME.hand.state().id === 'dawn') GAME.hand.finish(); return GAME.G.mode === 'victory'; }, 90, 'the ' + n + '\'s victory');
     const s = await p.evaluate(() => GAME.G.story && GAME.G.story.vexis);
     need(s === ending, 'the ' + n + '\'s story says ' + s + ', not ' + ending);
   }

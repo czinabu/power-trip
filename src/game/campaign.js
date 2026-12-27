@@ -15,6 +15,7 @@ import { spreadDef } from '../world/spread.js';
 import { findClearSpawn } from '../world/collision.js';
 import { playerPos } from '../player/helpers.js';
 import { MISSIONS } from '../data/missions.js';
+import { ERA, eraLine } from '../data/era.js';
 import { renderer } from '../engine/renderer.js';
 import { killCamOn } from '../engine/killcam.js';
 import { audioInit, S } from '../audio/sfx.js';
@@ -289,7 +290,7 @@ export function ngStrip(){
 function head(c, pos){
   return ngStrip() + '<div class="cc-act">ACT ' + ROMAN[c.act] + ' · ' + esc(actTitle(c.act)) + '</div>' +
     '<div class="cc-num">' + chapterNo(pos) + (c.trial ? ' · TRIAL' : '') + '</div>' +
-    '<h1 class="cc-title">' + esc(chapterTitle(c)) + '</h1><div class="cc-world">' + esc(c.world) + '</div>';
+    '<h1 class="cc-title">' + esc(chapterTitle(c)) + '</h1><div class="cc-world">' + esc(c.world) + '</div>' + (eraLine(storyHero(), c.id) ? '<div class="cc-era">' + ERA.line + '</div>' : '');
 }
 function voice(lines, who){
   return '<div class="cc-voice"><div class="cc-who">' + esc(who || storyVoice(undefined, chapterAt(G.chapter))) + '</div>' + lines.map(l => '<p>' + esc(l) + '</p>').join('') + '</div>';
@@ -343,7 +344,7 @@ export function showCard(pos){
       closeCard(); S.reward(1);
       // Act IV's veteran: the upgrade page first, its free pairs and its skill points (game/gate.js veteranKit)
       if (G.gateKitDue){ G.gateKitDue = false; setTimeout(() => { if (G.mode === 'play' && G.chapter === pos) openSkillTree(); }, 300); }
-      playOpening(c.id, { k: c.prologue ? 'PROLOGUE' : chapterNo(pos) + ' · ACT ' + ROMAN[c.act], h: chapterTitle(c), p: c.world }, c.opening);   // the chapter's opening scene (game/cutscene.js)
+      playOpening(c.id, { k: c.prologue ? 'PROLOGUE' : chapterNo(pos) + ' · ACT ' + ROMAN[c.act], h: chapterTitle(c), p: c.world, e: eraLine(storyHero(), c.id) }, c.opening);   // the chapter's opening scene (game/cutscene.js)
       storyBeat('chapter');
       // the scene's talk, when the opening scene didn't stage it (G.talkStaged: game/cutscene.js): it plays on the comms strip as
       // the chapter gets going (the host's goes to a co-op guest too)

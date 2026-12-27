@@ -190,6 +190,12 @@ function chapterCleared(){
 const ASK = { most: 20, guest: 30 };   // s: the longest the words and the last of the fight hold it back · how long a guest waits for the host's
 let askT = 0;
 export const BEFORE_CHOICE = {};   // choice id → a scene that comes before its card (game/pages.js): true for as long as the card has to wait
+// (a scene that breaks is reported, and the card comes without it: it can't hold up the story)
+let broke = -1;
+function sceneFirst(id){
+  if (!Object.hasOwn(BEFORE_CHOICE, id) || broke === shared.askN) return false;
+  try { return BEFORE_CHOICE[id](); } catch(e){ broke = shared.askN; reportError(e); return false; }
+}
 export function askAtClose(){
   const c = chapterAt(G.chapter), ch = c && choiceAfter(c.story, c.id);
   shared.askFirst = ch ? ch.id : null; shared.askN = (shared.askN || 0) + 1; askT = 0;   // (askN: which close this is, for a scene that has been seen once in it)
@@ -202,7 +208,7 @@ export function tickChoice(dt){
   askT += dt;
   if (G.coopGuest){ if (askT > ASK.guest) choiceMade(); return; }   // (it comes with the host's: setOwnChoice below)
   if (!screenClear() || (askT < ASK.most && (coopRun.fight || commsBusy() || stageHolds()))) return;
-  if (Object.hasOwn(BEFORE_CHOICE, id) && BEFORE_CHOICE[id]()) return;
+  if (sceneFirst(id)) return;
   const ch = storyChoices(storyHero()).find(x => x.id === id);
   if (ch) showChoice(ch, choiceMade, false, true); else choiceMade();
 }

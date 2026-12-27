@@ -8,32 +8,18 @@ import * as THREE from 'three';
 import { G, shared, player } from '../state.js';
 import { scene } from '../engine/renderer.js';
 import { playerPos } from '../player/helpers.js';
-import { groundAt, findClearSpawn } from '../world/collision.js';
-import { sightClear } from '../world/camblock.js';
 import { sparks } from '../fx/ink.js';
 import { sfx } from '../audio/sfx.js';
 import { buildLedger } from '../world/ledger-book.js';
 import { inFrame } from './beats.js';
+import { roomFor } from './clearing.js';
 import { sceneBook, playInHand, inHand } from './in-hand.js';
 import { BEFORE_CHOICE } from './campaign.js';
 import { OPEN as D } from '../data/pages.js';
 
-const ID = 'pages', _p = new THREE.Vector3(), _q = new THREE.Vector3();
+const ID = 'pages', _p = new THREE.Vector3();
 let seen = -1;   // (the close it has been read in: once each time you come to it)
 
-// near where he stands, on open ground, turned so that every lens has room
-function frame(){
-  const me = playerPos(); let best = null, n0 = -1;
-  for (const [dx, dz] of [[0, 0], [0, 2.5], [0, -2.5], [2, 0], [-2, 0]]) for (let k = 0; k < 8; k++){
-    const c = findClearSpawn(me.x + dx, me.z + dz, 1.4), A = { x: c.x, z: c.z, y: groundAt(c.x, c.z, me.y + 1), yaw: G.yaw + Math.PI + k * Math.PI / 4 }; let n = 0;
-    if (Math.abs(A.y - me.y) > 1.2) continue;
-    inFrame(A, 0, 0.8, 0.5, _q);
-    for (const s of Object.values(D.shots)){ inFrame(A, ...s.from, _p); if (sightClear(_q.x, _q.y, _q.z, _p.x, _p.y, _p.z) >= 0.98) n++; }
-    for (const [x, , z] of [D.you, ...D.party]){ inFrame(A, x, 0, z, _p); if (Math.abs(groundAt(_p.x, _p.z, A.y + 1) - A.y) < 0.3) n++; }
-    if (n > n0){ n0 = n; best = A; }
-  }
-  return [best.x, best.y, best.z, best.yaw].map(v => Math.round(v * 1000) / 1000);
-}
 sceneBook(ID, ([x, y, z, yaw], S) => {
   const A = { x, y, z, yaw }, B = buildLedger(D.spreads); let n = 0, emberT = 0;
   const stone = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.3, 0.72), new THREE.MeshStandardMaterial({ color: 0x5c5048, roughness: 1 })); stone.castShadow = stone.receiveShadow = true;
@@ -56,5 +42,10 @@ sceneBook(ID, ([x, y, z, yaw], S) => {
     end(){ B.dispose(); scene.remove(stone, glow); stone.geometry.dispose(); stone.material.dispose(); glow.dispose(); },
   };
 });
-// true for as long as the card has to wait for it
-BEFORE_CHOICE.ledger = () => inHand() === ID || seen !== shared.askN && playInHand(ID, frame());
+// true for as long as the card has to wait for it. Near where he stands, turned so that every lens has room; with no room anywhere,
+// the card comes without it
+BEFORE_CHOICE.ledger = () => {
+  if (inHand() === ID) return true;
+  const at = seen !== shared.askN && roomFor(D, playerPos(), G.yaw + Math.PI);
+  return !!at && playInHand(ID, at);
+};

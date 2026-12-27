@@ -51,6 +51,11 @@ the plain one).
   you say. The book, the door, the dock, Pell and the morning are all one of these. `then` holds what comes after each answer.
 - **An answer given with the hands** (`ui/two-ways.js`, `sceneChoice` and `askInScene` in `game/campaign.js`): a story choice made in the
   scene instead of on a card. A party still votes on its cards, over the same picture, and the host's hands do what they said.
+- **Room for a scene** (`game/clearing.js`): `roomFor(data, hero, yaw)` finds where near a hero a scene can be played, on the floor
+  they are on, and gives null when there is nowhere. Use it for a scene that happens wherever the hero is stood: `findClearSpawn`
+  takes a raised floor (a terrace, a deck, a pad) for something in the way and looks past its edge. A test of such a scene has to
+  stand where the chapter really ends, not where skipping its objectives leaves you. A scene that breaks as it starts is reported
+  and passed over: `playInHand` returns false, and every caller has to go on without it.
 - **A scene before a choice's card** (`BEFORE_CHOICE` in `game/campaign.js`) and **before a prize is taken** (`BEFORE_TAKE` in `game/endings.js`).
 - **Somebody from the story, in the fight** (`allies/company.js`): `bringMate(def, x, z, yaw)` and `sendOff(name)`. `hand` on them is yours to
   steer them with, and a guest sees them like any squadmate. `heroCut(mate, i, dir)` makes one swing.

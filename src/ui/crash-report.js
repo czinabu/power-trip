@@ -52,8 +52,9 @@ export function crashReport(){
   } catch(e){}
   try { L.push('Quality: ' + (localStorage.getItem('jpt_quality') || 'auto') + ' · window ' + innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio); } catch(e){}
   try {
-    const G = window.GAME.G, kind = G.hub ? 'hub ' + G.hubId : G.mission ? 'mission ' + G.missionId : G.endless ? 'survival wave ' + G.endlessWave : G.training ? 'training' : G.sandbox ? 'sandbox' : 'chapter ' + G.chapter;
-    L.push('Where: ' + G.mode + ' · ' + G.hero + ' · ' + kind + ' · ' + Math.round(G.gt || 0) + ' s in · co-op ' + window.GAME.coopNet.status);
+    const G = window.GAME.G, ch = G.chapter >= 0 && window.GAME.chapters()[G.chapter], p = window.GAME.player.group.position;   // (G.missionId is the menu's pick, not the mission being played)
+    const kind = G.hub ? 'hub ' + G.hubId : ch ? 'chapter ' + ch.id + (G.chapterClosed === G.chapter ? ', won' : '') : G.mission ? 'mission ' + ((window.GAME.missionState().def || {}).id || G.missionId) : G.endless ? 'survival wave ' + G.endlessWave : G.training ? 'training' : G.sandbox ? 'sandbox' : 'chapter ' + G.chapter;
+    L.push('Where: ' + G.mode + ' · ' + G.hero + ' · ' + kind + ' · ' + Math.round(G.gt || 0) + ' s in · at ' + [p.x, p.y, p.z].map(v => v.toFixed(1)).join(', ') + ' · co-op ' + window.GAME.coopNet.status);
   } catch(e){ L.push('Where: before the title screen'); }
   for (const e of errors) L.push('', (e.n > 1 ? e.n + ' times, first ' : '') + e.at, e.text);
   return L.join('\n');

@@ -37,7 +37,7 @@
 //          steadyBreath coveringFire
 //          flow (a chain of three different moves) formDodge guardStep loadedThrust (a form's own dodge: player/jedi/form-dodge.js)
 //          the routes (game/routes/): winch line lineShot (a hit from the cable) arrive (dropped in on foes) · path pathEnd
-//          (run to its last stone) stoneHit (one came down on somebody) · post (a man in place; data.type: which kind)
+//          (PATH.learn stones run) stoneHit (one came up or down on somebody) stoneKick, stonePush (one sent at somebody) · post (a man in place; data.type: which kind)
 //          order (an order given; data.type: its id in data/allies.js)
 //   alt    a second event that also passes the step (sparDown: a sparring partner beaten to its last sliver)
 //   of     only this data.type counts (with ev 'kill': foes of this type) · stance / weapon: only while in that saber form / loadout
@@ -251,13 +251,15 @@ export const LESSONS = {
       ] },
 
     /* ---------------- THE FORMS — each opens when the story teaches it (data/forms.js FORM_PATH) ---------------- */
-    { id: 'path', group: 'more', way: true, name: 'THE FORCE PATH', sub: 'Old stones in the floor, raised and run across', loadout: BASE,
+    { id: 'path', group: 'more', way: true, name: 'THE FORCE PATH', sub: 'Stones raised as you run, and sent at whoever is below', loadout: BASE,
       done: 'Wherever you see those rings in the floor, there is a way over the fight. Take it.',
       steps: [
-        { sec: 'THE FORCE PATH', say: 'You see the rings in the floor? Stones, set there long ago for those who can lift them. Call them up, and run. Each one bears you only a moment.',
-          keys: 'F · HOLD W', do: 'Press F at the marked stone, then hold W and run the stones to the last one', ev: 'pathEnd', need: 1 },
-        { say: 'What falls behind you falls on someone. Let it.',
-          keys: 'F · HOLD W', do: 'Run the path again and let a stone come down on a target', ev: 'stoneHit', need: 1, respawn: true, spawn: 'way' },
+        { sec: 'THE FORCE PATH', say: 'You see the rings in the floor? A stone, set there long ago for those who can lift it. Call it up, and run. Another will rise wherever you look to go. Each one bears you only a moment.',
+          keys: 'F · HOLD W', do: 'Press F at the marked stone, then hold W and run 4 stones, any way you like', ev: 'pathEnd', need: 1 },
+        { say: 'What you raise throws whoever stands on it. What falls behind you falls on someone. Let it.',
+          keys: 'F · HOLD W', do: 'Run the path again and catch a target with a stone, coming up or coming down', ev: 'stoneHit', need: 1, respawn: true, spawn: 'way' },
+        { say: 'And a stone under your foot is a stone you can send.',
+          keys: 'F · HOLD W · E', do: 'Up on the stones, look at a target and press E to kick one at it', ev: 'stoneKick', need: 1, respawn: true, spawn: 'way' },
       ] },
     { id: 'soresu', group: 'more', form: 'soresu', name: 'FORM III · SORESU', sub: 'The wall: a guard that outlasts every attack', loadout: ['shiicho', 'soresu', null],
       done: 'Soresu does not win quickly. It does not lose at all.',

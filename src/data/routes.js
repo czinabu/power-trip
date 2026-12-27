@@ -2,7 +2,7 @@
 // HERO ROUTES: each hero's own way through a map (docs/level-design.md, "A route for each hero"). Edit the numbers freely.
 //
 //   THE HIGH LINE     the Mandalorian: masts with a small deck, and a cable from one to the next, over the fight
-//   THE FORCE PATH    the Jedi: old stones set flush in the floor, torn up and run across, each one dropping behind
+//   THE FORCE PATH    the Jedi: old stones in the floor start it, and each one after tears out of the ground wherever he heads
 //   SQUAD POSITIONS   the ARC trooper: marked spots round each place that matters, a squadmate sent to each
 //
 // They're placed by rule when a map is built (world/routes.js) round its STOPS: the places a mission sends you to, in
@@ -42,19 +42,37 @@ export const LINE = {
 /* THE FORCE PATH (world/routes.js paths, game/routes/forcepath.js). step: m between stones · half: a stone's half width
    · near: how far from its two stops it starts and ends · count: fewest and most stones · gap: floor kept clear round one
    · rise: their tops, from the end you raise it at (the last value holds) · thick: a stone's depth · over: the tallest thing
-   a path may leap over · head: air a runner needs over the highest stone · low: under a roof, the lowest a path's top may be */
+   a path may leap over · head: air a runner needs over the highest stone · low: under a roof, the lowest a path's top may be.
+   The old stones are where a run starts, and are used again where he passes over one; the rest he raises himself, one
+   ahead of his feet at a time, the way he's heading */
 export const PATH = {
   step: 4.5, half: 0.95, near: 5.5, count: [4, 9], gap: 0.45, keep: 1.6, max: 4, thick: 0.75, over: 2.8, head: 2.8, low: 1.6,
   rise: [1.2, 2.3, 3.2, 3.8, 4.2],
   // using it
   reach: 2.4,          // F this near an end stone (m)
   cost: 12,            // Force to tear it up
-  wave: 0.09, up: 0.5, // s between one stone and the next · s for one to rise
-  life: 11,            // s before what's left of it falls
+  up: 0.5,             // s for the first to rise
+  life: 5,             // s before a stone nobody has come to falls
+  follow: 3.2,         // s a partner's stone bears you, waiting for them to raise the next
   hold: 1.6, drop: 0.32, fall: 0.42,   // s a stone bears you standing · s after you leave it before it lets go · s it takes to land
   hop: 11.5, arc: 0.85, wait: 0.05,    // the leap: m/s along it, m over the higher of the two stones, s of contact between leaps
-  steer: 1.35,         // how far off the next stone (rad) you may be heading and still be carried to it
-  force: 5,            // Force back for each stone
+  steer: 1.35,         // how far off a stone somebody else raised (rad) you may be heading and still be carried to it
+  force: 3,            // Force back for each stone
+  // the way he makes for himself
+  most: 12,            // stones in one run (the last one's ring is amber)
+  reachOut: [5, 4.2, 5.8, 6.6, 7.6],   // m to the next stone: the one it wants, then what it settles for round what's in the way
+  bend: [0, 0.2, 0.4, 0.65, 0.95, 1.25],   // rad off the way he's heading it will bend to get by something, to either side
+  look: 0.4,           // share of a leap gone before the next stone is raised (later: it follows him better, and comes up closer)
+  turn: 0.45,          // heading this far (rad) off where the one ahead was raised for: it's let go, and another comes up
+  again: 0.18,         // s between one tried and the next
+  rush: 0.34,          // s for one of these to rise
+  snap: 1.8,           // an old stone this near where one is wanted (m) is the one that comes up
+  climb: { up: -0.12, down: 0.6, by: 0.9, most: [-2, 2.2] },   // looking up or down past these (G.pitch) takes the next stone higher or lower, by this, this far in all (m)
+  wake: 1.1,           // online: s a stone left behind waits for whoever is following
+  learn: 4,            // stones run that pass the lesson on it
+  // fighting from them. KICK (E): the stone under him, at one foe. PUSH (F, with the Force Push itself): one bowled along the floor through all of them
+  kick: { speed: 30, range: 28, bend: 9, cone: 0.72, dmg: 44, knock: 30, r: 2.4, splash: 18, every: 0.35, spring: 9, back: 0.35 },   // bend: how sharply it follows him (per s) · spring: up off it with nowhere to go (m/s) · back: this early in a leap it's the stone he's just left
+  push: { speed: 25, far: 24, r: 1.5, dmg: 30, knock: 26 },
   rest: 6,             // s before it can be raised again
   throwR: 1.9, throwDmg: 14, landR: 2.2, landDmg: 34,   // foes on a stone as it's torn out of the floor · under one as it lands
 };

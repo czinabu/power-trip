@@ -111,12 +111,12 @@ export const segBlockedTall = (ax, az, bx, bz, minTop) => losBlocker(ax, az, bx,
    tests the whole step. Shallow climbable steps and hills never stop anything. Returns the solid, with the fraction
    of the way along a→b it struck in sweepT, or null. */
 export let sweepT = 1;
-export function sweepSolids(ax, ay, az, bx, by, bz, pad = 0){
+export function sweepSolids(ax, ay, az, bx, by, bz, pad = 0, noStones = false){   // (noStones: past the ones up on a Force path)
   const dx = bx - ax, dy = by - ay, dz = bz - az;
   let hit = null, best = Infinity;
   const S = packed();
   for (let i = 0; i < S.n; i++){
-    if (S.CL[i] || S.K[i] === HILL) continue;
+    if (S.CL[i] || S.K[i] === HILL || (noStones && S.obj[i].stone)) continue;
     if (!segFoot(i, ax, az, dx, dz, pad)) continue;
     if (!slab(ay, dy, S.Y0[i] ? S.Y0[i] - pad : -Infinity, S.H[i] + pad)) continue;
     if (SEG[1] < 0 || SEG[0] > 1) continue;

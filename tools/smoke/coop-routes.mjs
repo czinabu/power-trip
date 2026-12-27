@@ -49,26 +49,29 @@ const PLAYS = {
     return (await host.evaluate(() => C.seen.stun.size)) + ' caught as the guest landed';
   }],
 
-  // the guest's stones come up, bear the host, and fall on the host's screen too, on the host's foes; and the host's bear the guest
+  // the guest's stones come up, bear the host, and fall and fly on the host's screen too, at the host's foes; and the host's bear the guest
   path: [['jedi', 'jedi'], async () => {
-    const { host, guest } = pair, under = [];
+    const { host, guest } = pair, took = [];
     for (const [me, other, who, them] of [[guest, host, 'guest', 'host'], [host, guest, 'host', 'guest']]){
       const st = await me.evaluate((i) => { const st = C.R().paths[i].stones; GAME.player.force = 100; C.put(...st[0]); C.face(...st[1]); return st; }, who === 'guest' ? 0 : 1);
-      // two of the host's foes beside the stones that go last, and stood there whatever they'd rather do
-      await host.evaluate((at) => { C.bring(['grunt', 'grunt'], at); C.seen = { low: 9e9 }; C.busy = setInterval(() => [...C.mine].forEach((e, i) => { if (e.state !== 'spawn' && e.state !== 'knockdown') e.group.position.set(at[i][0], e.group.position.y, at[i][1]); C.seen.low = Math.min(C.seen.low, e.hp); }), 15); }, [2, 3].map(k => [st[k][0] + 1.4, st[k][1] + 1.4]));
-      await until(host, () => [...C.mine].every(e => e.state !== 'spawn'), 4, 'the foes on their feet');
-      // the other hero is stood on the second stone as it comes up: how high it takes them, and the furthest stone they get to
-      await other.evaluate((st) => { C.put(...st[1]); C.seen.top = C.seen.far = 0; C.st = st; C.each = () => { const p = C.P(); C.seen.top = Math.max(C.seen.top, p.y); if (p.y > 2) C.st.forEach(([x, z], k) => { if (Math.hypot(p.x - x, p.z - z) < 1.1) C.seen.far = Math.max(C.seen.far, k); }); }; }, st);
-      await until(me, () => C.offer() === 'RAISE THE PATH', 5, `the path offering itself to the ${who}`); await me.evaluate(() => C.tap('f'));
-      await until(other, `C.stones().length >= ${st.length - 1}`, 4, `the ${who}'s stones coming up on the ${them}'s screen`); await until(other, () => C.seen.top > 2, 3, `the ${them} going up with one`);
-      // ...and leaps on to the next, holding W; the one behind lets go on both screens
-      await other.evaluate(() => { C.face(...C.st[2]); C.hold('w'); }); await until(other, () => C.seen.far >= 2, 4, `the ${them} leaping on to the ${who}'s third stone`); await other.evaluate(() => C.free('w'));
-      await until(me, `!C.stones().some(c => Math.hypot(c.x - ${st[1][0]}, c.z - ${st[1][1]}) < 0.5)`, 4, `the stone the ${them} left falling on the ${who}'s screen`);
-      await until(me, () => !C.stones().length, 14, 'the path going back down'); await until(other, () => !C.stones().length, 4, `...and on the ${them}'s screen`);
-      under.push(4000 - await host.evaluate(() => { clearInterval(C.busy); return C.seen.low; })); need(under.at(-1) > 5, `none of the ${who}'s stones hurt the host's foes`);
+      // the other hero is stood where the second stone will come up: how high it takes them
+      await other.evaluate((st) => { C.put(...st[1]); C.seen.top = C.seen.last = 0; C.each = () => { C.seen.top = Math.max(C.seen.top, C.P().y); C.seen.last = Math.max(C.seen.last, C.stones().length); }; }, st);
+      await until(me, () => C.offer() === 'RAISE THE PATH', 5, `the path offering itself to the ${who}`);
+      await me.evaluate((st) => { C.seen.far = 0; C.each = () => { const r = GAME.player.ride; if (r && r.n) C.seen.far = Math.max(C.seen.far, r.n.k); C.face(...(st[C.seen.far + 1] || [0, 0])); if (C.seen.far >= 2 && !r) C.free('w'); }; C.tap('f'); C.hold('w'); }, st);
+      await until(other, () => C.seen.top > 1.8, 5, `the ${them} going up with one of the ${who}'s`); await other.evaluate((st) => { C.face(...st[2]); C.hold('w'); }, st);
+      await until(me, () => C.seen.far >= 2, 12, `the ${who} running on`);
+      await until(other, `C.P().y > 1.5 && Math.hypot(C.P().x - ${st[1][0]}, C.P().z - ${st[1][1]}) > 2.4`, 5, `the ${them} leaping on after the ${who}`); await other.evaluate(() => C.free('w')); need(await other.evaluate(() => C.seen.last >= 2), `the ${them} saw only one stone`);
+      await each(me, null); await me.evaluate(() => C.free('w')); await until(me, () => !C.stones().length, 14, 'the stones going back down'); await until(other, () => !C.stones().length, 6, `...and on the ${them}'s screen`);
       await each(other, null); await ground(guest); await ground(host);
+      // stood on the first, one kicked at a foe of the host's: it flies on both screens, and hurts the one the host owns
+      await host.evaluate(() => { C.mine = new Set(); }); const at = [st[0][0] + (st[1][0] - st[0][0]) * 2.4, st[0][1] + (st[1][1] - st[0][1]) * 2.4]; await other.evaluate(() => C.off(C.P().x, C.P().z));
+      await me.evaluate((st) => { GAME.player.force = 100; C.each = () => { if (!GAME.player.ride && C.P().y < 0.6) C.put(...st[0]); }; }, st); await until(me, () => C.offer() === 'RAISE THE PATH', 10, 'the path being ready again');
+      await host.evaluate((at) => { C.bring(['grunt'], [at]); C.seen.low = 9e9; C.busy = setInterval(() => { for (const e of C.mine){ if (e.state !== 'spawn' && e.state !== 'knockdown') e.group.position.set(at[0], e.group.position.y, at[1]); C.seen.low = Math.min(C.seen.low, e.hp); } }, 15); }, at); await until(host, () => [...C.mine].every(e => e.state !== 'spawn'), 4, 'the foe on its feet');
+      await me.evaluate(() => { C.each = null; C.tap('f'); }); await until(me, () => !GAME.player.ride && GAME.player.grounded && C.P().y > 0.8, 4, `the ${who} up on the first stone`);
+      await me.evaluate((at) => { C.each = () => { const e = GAME.enemies.find(e => !e.dead); if (e) C.face(e.group.position.x, e.group.position.z); }; }, at); await until(me, () => !!GAME.enemies.find(e => !e.dead), 2, 'the foe on this screen'); await me.evaluate(() => C.tap('e'));
+      await until(host, () => C.seen.low < 4000 - 30, 4, `the ${who}'s stone hitting the host's foe`); took.push(4000 - await host.evaluate(() => { clearInterval(C.busy); return C.seen.low; })); await each(me, null); await ground(guest); await ground(host);
     }
-    return 'each bore the other; a foe under them lost ' + under.map(n => n.toFixed(0)).join(' and ');
+    return 'each bore the other; a foe took ' + took.map(n => n.toFixed(0)).join(' and ');
   }],
 
   // the host's men, sent by either of you, and posed on both screens

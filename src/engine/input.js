@@ -38,6 +38,7 @@ import { mandoWeapon, switchWeapon, startReload, fireTrigger, mandoFlame, beskar
 import { showBanner } from '../ui/banners.js';
 import { setSaberGrip } from '../ui/menus.js';
 import { startSwitch } from '../player/anim/saber.js';
+import { stoneMoves } from '../player/ride.js';
 import { applySaberGrip } from '../player/model/weapons.js';
 import { tutEvent } from '../game/tutor-bus.js';
 import { diffWindow } from '../data/difficulty.js';
@@ -271,7 +272,7 @@ document.addEventListener('keydown', (e) => {
     if (k === 'lockon' && !e.repeat) toggleLock();     // soft lock-on from a pad (R3: data/gamepad.js)
     if (k === 'f'){ if (!(player.saberLock && lockPush()) && !graspThrow()) forcePush(); }   // in a saber lock: a point-blank shove that breaks it
     if (k === 'c' && !e.repeat) pullPress();   // tap = Force Pull on release; hold = Force GRASP (grasp.js)
-    if (k === 'e' && !e.repeat){ if (player.saberLock) lockKick(); else if (!(player.holstered && holsteredKick())) forceKick(); }   // holstered: mid-string a spin kick, in the air a stomp   // FRONT KICK — always-available melee, shares 'E' with the Mando's punch
+    if (k === 'e' && !e.repeat){ if (player.saberLock) lockKick(); else if (!stoneMoves.kick() && !(player.holstered && holsteredKick())) forceKick(); }   // holstered: mid-string a spin kick, in the air a stomp   // FRONT KICK — always-available melee, shares 'E' with the Mando's punch
     if (k === 'v' && !e.repeat) forceBarrier();     // Force Barrier: up, and again to throw back what it stopped (its fork-sibling SABER THROW is RMB+LMB)
     // ADAPTIVE FORK KEYS — each either/or pair shares ONE bind (you only ever own one of the pair).
     if (k === 'x' && !e.repeat && G.mode === 'play'){ if (G.unlocked.slam) forceSlam(); else if (G.unlocked.mend) forceMend(); }   // UTIL: JUMP ATTACK or MEND

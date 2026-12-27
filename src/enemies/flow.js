@@ -20,7 +20,7 @@ export const FLOW = {
   change: 0.03,      // rad a frame: a joint whose speed breaks by this much at a change of state is blended...
   snap: 0.3,         // ...and by this much at any other time
   carry: 14,         // rad/s: the most of its old speed a joint carries on with (a cut's follow-through past its end)
-  elbow: { sword: -0.65, saber: -0.6, maul: -0.45, pike: -0.35 },   // rad the elbow folds at the top of the wind-up (further and an overhead blade hides behind the head: it is the tell)
+  elbow: { sword: -0.65, saber: -0.6, maul: -0.45, greatsword: -0.5, pike: -0.35 },   // rad the elbow folds at the top of the wind-up (further and an overhead blade hides behind the head: it is the tell)
   elbowRate: { windup: 13, strike: 38, other: 12 },
   jar: 0.55,         // the weapon arm's share of the body's rock
 };

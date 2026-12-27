@@ -12,7 +12,7 @@ import { settleCloth } from '../../player/model/cloth.js';
 import { playerPos } from '../../player/helpers.js';
 import { groundAt } from '../collision.js';
 import { qualityLevel } from '../../engine/quality.js';
-import { HUB_FOLK, FOLK_LOOKS } from '../../data/temple-folk.js';
+import { HUB_FOLK, FOLK_LOOKS, folkFigure } from '../../data/temple-folk.js';
 import * as THREE from 'three';
 import { slim } from '../../player/model/slim.js';
 export { slim };   // (moved to player/model/slim.js: co-op partners slim down too)
@@ -22,11 +22,10 @@ let folk = [];   // this wing's people: { F (the live hero figure), cheap (its f
 // the live one's cloth and face stop being worked. Only the nearest few are live at once (NEAR)
 
 function figure(kind, seed){
-  const L = FOLK_LOOKS[kind], look = L.looks[seed % L.looks.length], as = L.as || 'jedi';
-  const target = heroFigure({ kind: 'hero', as, look: { [as]: look }, saber: !!L.saber && !L.drawn });
+  const L = FOLK_LOOKS[kind], target = heroFigure(folkFigure(kind, seed));
   const F = { g: target.group, target, kind: 'hero', own: true, scale: L.scale || 1, walk: null, talk: false, look: null, t: seed * 1.7, gest: 0, turn: 0 };
   target.group.scale.setScalar(F.scale);
-  slim(target);
+  slim(target, { wears: L.as === 'mando' ? 'mando' : null });
   // a training saber in hand and lit (the drill)
   const hilt = target.saberHand;
   if (hilt && L.drawn){ hilt.visible = true; if (target.blade){ target.blade.blade.visible = target.blade.glow.visible = true; } }
@@ -310,4 +309,17 @@ export function kneel(F){
   R.armR.sh.rotation.set(-0.55, 0, -0.2); R.armR.el.rotation.set(-0.7, 0, 0);
   R.head.rotation.x = 0.25;
   F.target.vis.position.y = -0.55;   // (down onto the knees)
+  if (!R.skirt.visible) onHeels(F);
+}
+/* no robe to hide the legs (a flight suit): right down on the heels, shins and feet flat along the floor */
+const _k = new THREE.Vector3(), KNEEL_CLEAR = 0.09;   // (KNEEL_CLEAR: m from the floor to the middle of a shin)
+function onHeels(F){
+  const R = F.target.rig, vis = F.target.vis;
+  for (const L of [R.legL, R.legR]){ L.hip.rotation.x = -1.32; L.knee.rotation.x = 2.86; L.ank.rotation.x = 1.15; }
+  if (F.kneelY == null){
+    vis.position.y = 0; F.g.updateWorldMatrix(true, true);
+    const low = Math.min(...[R.legL.knee, R.legL.ank].map(j => F.g.worldToLocal(j.getWorldPosition(_k)).y));
+    F.kneelY = KNEEL_CLEAR - low;
+  }
+  vis.position.y = F.kneelY;
 }

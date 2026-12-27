@@ -18,6 +18,7 @@ import { dropFinale, spawnFinale } from '../boss/finale.js';
 import { spawnChampion } from './survival.js';
 import { startLevel, syncJediChips, syncMandoChips } from './flow.js';
 import { showBanner } from '../ui/banners.js';
+import { rowType, rowArm } from '../data/enemies.js';
 import { SANDBOX_LEVELS, SANDBOX_KIT } from '../data/sandbox.js';
 import { SANDBOX_GROUNDS } from '../data/battlemaps.js';
 import { buildArena } from '../world/arena.js';
@@ -194,7 +195,7 @@ export function sandboxSpawn(id){
   for (let i = 0; i < SB.count; i++){
     if (id === 'warbringer'){ spawnChampion(); continue; }
     const s = spot(i, SB.count);
-    spawnEnemy(id, V3(s.x, 0, s.z), { pack, packN: SB.count });
+    spawnEnemy(rowType(id), V3(s.x, 0, s.z), { arm: rowArm(id), pack, packN: SB.count });
     const e = enemies[enemies.length - 1];
     e.home = { x: s.x, z: s.z }; e.dummy = SB.dummy;
   }

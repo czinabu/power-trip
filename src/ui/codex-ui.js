@@ -14,6 +14,7 @@ import { posture } from '../beasts/pose.js';
 import { POSES } from '../beasts/brain.js';
 import { TURNED, PURGE, DRILL, CHOIR } from '../data/factions.js';
 import { ACOLYTES, castId, lookById, masterBlade } from '../data/saber-cast.js';
+import { namedDress } from '../data/named-looks.js';
 import { STANCES } from '../data/stances.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
 import { dressElite } from '../enemies/elites.js';
@@ -23,7 +24,7 @@ import { castPreview } from '../game/cast.js';
 import { svgIcon } from './icons.js';
 import { G } from '../state.js';
 import { syncHolocronPages } from '../game/secrets.js';
-import { dressType } from '../enemies/look.js';
+import { dressType, withSword } from '../enemies/look.js';
 import { findModel } from '../world/find-props.js';
 
 const panel = document.getElementById('codex');
@@ -49,6 +50,7 @@ function looksOf(E){
     if (pool) pool.forEach((L, i) => out.push({ name: lookName(t.model, L), o: { lookIndex: i } }));
     else if (t.model === 'acolyte') ACOLYTES.forEach((_, i) => out.push({ name: 'ACOLYTE', o: { face: i } }));
     else out.push({ name: 'STANDARD', o: { seed: 1 } });
+    if (E.id === 'brute') out.splice(1, 0, { name: 'VIBROSWORD', dress: withSword({}), o: { lookIndex: 0 } });   // (its other weapon: data/enemies.js BRUTE_BLADE)
     for (const [name, U] of UNIFORMS) if (U[E.id]) out.push({ name, dress: U[E.id], o: { seed: 3 } });
     for (const id in ELITES) out.push({ name: 'ELITE · ' + ELITES[id].label, note: ELITE_NOTES[id], elite: id, o: { ...out[0].o } });
   } else if (E.kind === 'beast'){ for (const c in E.coats) out.push({ name: E.coats[c], coat: c });
@@ -72,9 +74,10 @@ function buildModel(E, k){
   } else if (E.kind === 'side') g = buildEnemyMesh(dressType(L.type, E.look), { ...L.o, wear: 0 });
   else if (E.kind === 'named'){
     const t = ENEMY_TYPES[E.foe], id = castId(E.name, E.mids && E.mids[0]), cast = lookById(id);
-    g = buildEnemyMesh({ ...t, ...(E.uniform || {}), ...(E.dress || {}) }, { look: id || undefined, seed: 7, wear: 0 });
+    const dress = E.dress || namedDress(E.name);
+    g = buildEnemyMesh({ ...t, ...(E.uniform || {}), ...(dress || {}) }, { look: id || undefined, seed: 7, wear: 0 });
     if (E.scale) g.scale.multiplyScalar(E.scale);
-    if (!cast && !E.dress && E.tint != null) g.userData.bodyMat.color.lerp(new THREE.Color(E.tint), 0.5);
+    if (!cast && !dress && E.tint != null) g.userData.bodyMat.color.lerp(new THREE.Color(E.tint), 0.5);
     if (E.form && g.userData.bladeGlow) g.userData.bladeGlow.material.color.setHex(masterBlade(g.userData.look, STANCES[E.form].blade));
   } else if (E.kind === 'warbringer'){
     g = buildEnemyMesh(ENEMY_TYPES.brute, { seed: 4, wear: 0.1 });

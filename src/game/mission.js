@@ -26,6 +26,7 @@ import { hurtPlayer } from '../player/damage.js';
 import { ENEMY_TYPES } from '../data/enemies.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
 import { castId, masterBlade } from '../data/saber-cast.js';
+import { namedDress } from '../data/named-looks.js';
 import { updateLegs } from '../enemies/gait.js';
 import { updateUpper } from '../enemies/upper.js';
 import { spawnEnemy, makeBossBar } from '../enemies/spawn.js';
@@ -1262,9 +1263,9 @@ function sightBlocked(ax, ay, az, bx, by, bz){
   return false;
 }
 function makeQuarry(q = heroKey(M.def.quarry)){
-  const g = buildEnemyMesh(ENEMY_TYPES[q.foe], { look: castId(q.name, M.def.id), seed: 7 });   // (seed: the same look on both co-op screens)   // its own face and clothes (data/saber-cast.js)
+  const dress = namedDress(q.name), g = buildEnemyMesh(dress ? { ...ENEMY_TYPES[q.foe], ...dress } : ENEMY_TYPES[q.foe], { look: castId(q.name, M.def.id), seed: 7 });   // (seed: the same look on both co-op screens)   // its own face and clothes (data/saber-cast.js)
   g.scale.multiplyScalar(q.scale || 1);
-  if (!g.userData.look) g.userData.bodyMat.color.lerp(new THREE.Color(q.tint), 0.5);
+  if (!g.userData.look && !dress) g.userData.bodyMat.color.lerp(new THREE.Color(q.tint), 0.5);
   scene.add(g); M.props.push(g);
   return { g, tag: quarryTag(), def: q };
 }
@@ -1655,7 +1656,8 @@ function vipDown(){
 
 // the duel's opponent: an existing duellist, scaled up into a champion with its own bar and a sharper profile
 function spawnInquisitor(o, at = o.at, opts = {}){
-  const e = fieldSpawn(o.foe, at[0], at[1], { look: castId(o.name, M.def.id), dress: o.dress, named: true });   // (dress: a named foe's own model, the Marshal's)   // a saber wielder in its own look (data/saber-cast.js)
+  const dress = o.dress || namedDress(o.name);   // a named foe's own model (data/named-looks.js)
+  const e = fieldSpawn(o.foe, at[0], at[1], { look: castId(o.name, M.def.id), dress, name: o.name, named: true });   // a saber wielder in its own look (data/saber-cast.js)
   e.champion = true; e.callName = o.name;
   meetNamed(o.name, o.foe, M.def.id);   // its codex entry (game/codex.js)
   const look = e.group.userData.look;
@@ -1676,7 +1678,7 @@ function spawnInquisitor(o, at = o.at, opts = {}){
     if (glow) glow.material.color.setHex(masterBlade(look, STANCES[o.form].blade));   // (an enemy master still burns red)
   }
   e.group.scale.multiplyScalar(o.scale);
-  if (!look && !o.dress) e.group.userData.bodyMat.color.lerp(new THREE.Color(o.tint), 0.5);   // (a cast look, or a dress, wears its own colours)
+  if (!look && !dress) e.group.userData.bodyMat.color.lerp(new THREE.Color(o.tint), 0.5);   // (a cast look, or a dress, wears its own colours)
   makeBossBar(e);
   if (opts.quiet) return e;
   burst(V3(e.group.position.x, 1.2, e.group.position.z), o.tint, 24, 8, 5, 1);

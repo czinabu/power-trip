@@ -874,7 +874,7 @@ export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
    blended in over the last of the way round (BEHIND: how far back it starts, and is all of it: m) */
 const BEHIND = [0.14, 0.25], _bs = new THREE.Quaternion(), _be = new THREE.Quaternion();
 function onBack(A, target, pole){
-  const k = THREE.MathUtils.smoothstep(-target.z, BEHIND[0] * BODY_FIT.z, BEHIND[1] * BODY_FIT.z);
+  const k = THREE.MathUtils.smoothstep(-target.z, BEHIND[0] * BODY_FIT.z, BEHIND[1] * BODY_FIT.z) * (1 - THREE.MathUtils.smoothstep(Math.abs(target.x), 0.24, 0.32));   // (not one swung back beside him in a run)
   if (k <= 0) return;
   _bs.copy(A.sh.quaternion); _be.copy(A.el.quaternion);
   solveArm(A, target, pole);

@@ -28,7 +28,7 @@ import { SB, sandboxClear, placeHero, setSandboxMap } from './sandbox.js';
 import { foeOffered, mapOffered } from './sandbox-unlocks.js';
 import { BATTLE_SIM, battlePalette } from '../data/battlesim.js';
 import { BATTLE_MAPS } from '../data/battlemaps.js';
-import { ENEMY_TYPES } from '../data/enemies.js';
+import { ENEMY_TYPES, rowType, rowArm } from '../data/enemies.js';
 
 /* the setup: `plan` is what's been placed ({ kind: 'foe' | 'ally', id, x, z, elite }, each with `ref`, the unit standing
    for it now), `hero` where you start ({ x, z } or null: the map's own start). `pick` is the palette entry in hand.
@@ -70,7 +70,7 @@ function ring(kind, x, z, s){
   marks.add(m);
 }
 const unitPos = (u) => u.ref && u.ref.group ? u.ref.group.position : u;
-const bigOf = (u) => u.id === 'boss' || u.id === 'raid' ? 2 : u.id === 'warbringer' ? 2.2 : u.id === 'brute' ? 1.4 : 1;
+const bigOf = (u) => u.id === 'boss' || u.id === 'raid' ? 2 : u.id === 'warbringer' ? 2.2 : rowType(u.id) === 'brute' ? 1.4 : 1;
 // rebuilt whenever the setup changes; the rings grow with the lens's height so they read from high up
 export function refreshMarks(){
   while (marks.children.length) marks.remove(marks.children[0]);
@@ -120,7 +120,7 @@ function spawnUnit(u){
   }
   G.forceElite = !!u.elite;
   if (u.id === 'warbringer') spawnChampion();
-  else spawnEnemy(u.id, V3(u.x, 0, u.z));
+  else spawnEnemy(rowType(u.id), V3(u.x, 0, u.z), { arm: rowArm(u.id) });
   G.forceElite = false;
   const e = enemies[enemies.length - 1];
   if (!e) return false;

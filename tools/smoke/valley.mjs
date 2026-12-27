@@ -9,6 +9,11 @@
 //   · GREATHORN MEADOW: both endings. The blade is out of a calmed beast and the herd comes down, or it is put down and
 //     the meadow stays empty but for a cairn. Your side can't settle it for you;
 //   · a Padawan who saw it calmed calms beasts;
+//   · THE FIELD OF NAMES: one stone for a new save, one for each person a whole story lost; what you say is cut and kept, and the
+//     lights come up once every stone has been spoken to;
+//   · THE DROWNED LIBRARY, with somebody small beside you and alone: the lake stands up, three lenses, the lamp, and who comes in to it;
+//   · THE SEEING STONE: a different answer for each stretch of the story, once each; the last of them is walked home from the falls.
+//     Leaving in the middle of a sitting lets go of you;
 //   · every quest place can be walked to from the stair.
 //   npm run build && npm run smoke:valley        (HEROES=jedi only that hero, PARTS=ridge,meadow only those, SHOTS=dir pictures)
 
@@ -16,6 +21,7 @@ import { chromium } from 'playwright';
 import { existsSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
+import { NAMES, SEEING_WORDS, LIBRARY } from '../../src/data/tython-places.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const page_url = pathToFileURL(path.join(root, 'dist/index.html')).href;
@@ -27,7 +33,7 @@ const check = (ok, what) => { console.log((ok ? 'ok: ' : 'FAIL: ') + what); if (
 const must = (ok, what) => { check(ok, what); if (!ok) throw new Error('stopped there'); };   // (nothing after it can work)
 
 // each hero's parts start from a save of their own, so any of them can be run alone, and two run at a time
-const PARTS = (process.env.PARTS || 'door,grove,ridge,meadow,padawan').split(','), jobs = (process.env.HEROES || 'jedi,mando,trooper').split(',').flatMap(h => PARTS.filter(p => p !== 'padawan' || h === 'jedi').map(p => [h, p]));
+const PARTS = (process.env.PARTS || 'door,grove,ridge,meadow,padawan,names,library,seeing').split(','), jobs = (process.env.HEROES || 'jedi,mando,trooper').split(',').flatMap(h => PARTS.filter(p => p !== 'padawan' || h === 'jedi').map(p => [h, p]));
 const run = async ([hero, part]) => {
   const errors = [], page = await (await browser.newContext({ viewport: { width: SHOTS ? 1280 : 640, height: SHOTS ? 720 : 360 } })).newPage();
   await page.addInitScript((q) => {
@@ -89,7 +95,7 @@ const run = async ([hero, part]) => {
     const p1 = await page.evaluate(() => GAME.player.group.position.toArray());
     check(p1[2] < 131 && p1[1] < 0.6, `${hero}: walks down the stair to the grass (${p1.map(v => v.toFixed(1))})`);
     // EVERY PLACE can be walked to
-    const reach = await page.evaluate(() => [['grove', -45, 126], ['knight', -86, 76], ['meadow', -118, 60], ['tracks', -116, 12], ['pack', -121, -48], ['den', -127, -80], ['lake', 64, 60], ['names', 114, 96], ['forge', 104, -100], ['stone', 2, -136]].filter(([, x, z]) => !GAME.navRoute(0, 128, x, z, 1, 90000)).map(r => r[0]));
+    const reach = await page.evaluate(() => [['grove', -45, 126], ['knight', -86, 76], ['meadow', -118, 60], ['tracks', -116, 12], ['pack', -121, -48], ['den', -127, -80], ['lake', 64, 60], ['names', 114, 96], ['clearing', 126, 106], ['ring', 114, 72], ['forge', 104, -100], ['stone', 2, -136]].filter(([, x, z]) => !GAME.navRoute(0, 128, x, z, 1, 90000)).map(r => r[0]));
     check(!reach.length, `${hero}: every place can be walked to from the stair${reach.length ? ': not ' + reach.join(', ') : ''}`);
     check(v.on && v.storm && !v.kids && v.herd.length === 4 && !v.trees.length && v.plants.some(p => p.id === 'you'), `${hero}: a first visit: the storm is up, the children are in, the herd is wild, the grove is bare (${JSON.stringify([v.storm, v.kids, v.herd.length, v.trees, v.plants.map(p => p.id)])})`);
 
@@ -160,6 +166,72 @@ const run = async ([hero, part]) => {
     check(await until(() => window.__soft === 1, null, 60000), 'jedi: Tavi calms a beast that comes at you, having seen you do it');
     await page.evaluate(() => clearInterval(window.__watch)); await wild(false); await met(); await frames(12);
     check(await page.evaluate(() => !window.__soft), 'jedi: and does not, if the bull was put down');
+    }
+    // A WHOLE STORY behind this hero, the harder way at every choice; with somebody along, or alone
+    const story = (along, memo = {}) => page.evaluate(({ hero, list, along, memo }) => {
+      const P = GAME.PROFILE.profileOf(), m = GAME.PROFILE.zoneMemo('tython'), T = { did: {}, picks: {}, got: {} };
+      for (const w of list){ if (w.did) T.did[w.did] = 1; if (w.till) T.did[w.till] = 1; if (w.pick) T.picks[w.pick[0]] = w.pick[1]; }
+      P.tales = { [hero]: T }; P.apprentice = Object.assign({ xp: 0, stage: 0 }, P.apprentice, { met: along ? 1 : 0, taken: along ? 1 : 0, who: hero === 'trooper' ? 'latch' : undefined }); Object.assign(m, { quests: {}, deeds: {}, names: {}, lights: null, heard: {}, lost: {} }, memo); GAME.zone.startZone('tython');
+    }, { hero, along, memo, list: [...NAMES[hero].map(n => n.when), ...SEEING_WORDS[hero].flatMap(w => [w.when, ...(w.by || []).map(b => b.when)])].filter(Boolean) });
+    const holdF = async (done, ms = 30000) => { await page.keyboard.down('f'); const ok = await until(done[0], done[1], ms); await page.keyboard.up('f'); return ok; };
+    const heard = () => page.evaluate(() => Object.keys(GAME.PROFILE.zoneMemo('tython').heard || {}));
+    if (part === 'names'){   // THE FIELD OF NAMES
+      check(v.names.stones.length === 1, `${hero}: a new save has the one stone everybody brings with them (${v.names.stones.map(s => s.id)})`);
+      await story(true); await inZone(); await frames(2); v = await now(); const S = v.names.stones, [cx, cz] = NAMES.at;
+      check(S.length === NAMES[hero].length, `${hero}: a whole story, told the hard way, has a stone for each of them (${S.map(s => s.id)})`);
+      check(!await page.evaluate((S) => S.filter(s => !GAME.navRoute(0, 128, s.x, s.z, 1, 90000)).map(s => s.id), S).then(l => l.length), `${hero}: and each can be walked up to`);
+      await face(cx - 5, cz, cx + 6, cz); await frames(2); await shot('names');
+      for (const [i, st] of S.entries()){
+        const T = NAMES[hero].find(n => n.id === st.id); await face(st.x, st.z, st.x + (st.x - cx), st.z + (st.z - cz)); if (!await says('STAND WITH', 15000)){ check(false, `${hero}: ${st.id} asks to be stood with`); continue; }
+        await page.keyboard.down('f'); await page.waitForTimeout(350); await page.keyboard.up('f'); must(await until(() => GAME.G.cardUp && !!document.querySelector(".cc-choice [data-go=quiet]"), null, 12000), `${hero}: ${T.name}: what do you say?`); if (i === 1) await shot('names-ask'); await page.waitForTimeout(400);
+        const key = i === S.length - 1 && i ? 'quiet' : T.say[i % T.say.length][0]; await page.$eval(`.cc-choice [data-go="${key}"]`, el => el.click());
+        check(await until(([id, key]) => GAME.PROFILE.zoneMemo('tython').names[id] === key && !GAME.G.paused && !GAME.G.cardUp, [st.id, key], 15000), `${hero}: "${key}" is cut, and kept`); await frames(0.6);
+      }
+      await stand(cx, cz, 0); check(await until(() => (GAME.PROFILE.zoneMemo('tython').lights || {}).all && GAME.zone.valleyNow().names.lit > 0.98, null, 60000), `${hero}: every name said, the lights come up over the hill`); await face(cx - 6, cz - 3, cx + 6, cz); await frames(1); await shot('names-lit');
+      v = await again(); check(v.names.lit === 1 && v.names.stones.every(s => s.said), `${hero}: and they are burning next time`);
+      await face(v.names.stones[0].x, v.names.stones[0].z, cx, cz); check(await says('READ THE STONE'), `${hero}: a stone can be read again`);
+    }
+    if (part === 'library') for (const along of hero === 'trooper' ? [false] : [true, false]){   // THE DROWNED LIBRARY
+      const as = `${hero}${along ? ' and company' : ' alone'}`; await story(along); await inZone(); await frames(2); if (along) await until(() => GAME.squad.allies.some(a => a.apprentice), null, 20000);
+      await talk('library'); must(await until(() => GAME.zone.zoneQuest()?.id === 'library'), `${as}: the archivist asks about the ring`); await kill();
+      const L = LIBRARY, step = (n) => [(n) => { const q = GAME.zone.zoneQuest(); return !q || q.i >= n; }, n], calm = () => page.evaluate(() => { for (const e of GAME.enemies) if (!e.dead) GAME.damageEnemy(e, 99999, null, 0, false, false); });
+      await face(L.ring[0], L.ring[1] + 1.6, L.ring[0], L.ring[1]); await calm(); await frames(0.5); must(await holdF(step(1)), `${as}: F held at the ring works it`);
+      await face(L.ring[0], L.ring[1] + 9, L.ring[0], 36); await frames(4); if (along) await shot('lake-rising'); must(await until(() => GAME.zone.valleyNow().library.up >= 1, null, 60000), `${as}: the lake stands up`); if (along) await shot('lake-up');
+      check(await page.evaluate(([a, b]) => !!GAME.navRoute(0, 128, a, b, 1, 90000), L.slab), `${as}: and there is a dry way in`);
+      if (along){
+        await face(L.gap[0] - 1.6, L.gap[1], L.gap[0], L.gap[1]); await calm(); await frames(0.6); await shot('gap'); await tapF(); check(await until(() => GAME.zone.valleyNow().library.sent, null, 10000), `${as}: they climb into the gap`);
+        must(await until(() => (GAME.zone.zoneQuest().got || []).includes(1), null, 40000), `${as}: and come out with the lens`); check(await until(() => GAME.squad.allies.some(a => a.apprentice && a.group.visible), null, 10000), `${as}: and are there again`);
+      } else { await face(L.gap[0] - 1.4, L.gap[1], L.gap[0], L.gap[1]); await calm(); await frames(0.6); must(await holdF([() => (GAME.zone.zoneQuest().got || []).includes(1)]), `${as}: gets the lens out of the gap another way`); }
+      await face(L.slab[0], L.slab[1] + 1.8, L.slab[0], L.slab[1]); await calm(); await frames(0.6); must(await holdF(step(2)), `${as}: the slab comes up, and the other lens with it`); await shot('slab');
+      await face(L.stand[0], L.stand[1] + 1.6, L.stand[0], L.stand[1]); await calm(); await frames(0.6); must(await holdF(step(3)), `${as}: both are set in the stand`);
+      check(await until(() => GAME.zone.valleyNow().library.beam, null, 20000), `${as}: and throw a line of light`); await face(L.stand[0] + 7, L.stand[1] + 5, L.far[0], L.far[1]); await frames(1); await shot('beam');
+      await face(L.far[0] + 3.4, L.far[1] + 1, L.far[0], L.far[1]); await calm(); await frames(0.6); must(await holdF(step(4)), `${as}: the third comes down`);
+      await talk('library'); must(await until(() => !GAME.zone.zoneQuest() && GAME.PROFILE.zoneMemo('tython').quests.library), `${as}: the archivist knows what it is`);
+      check(await until(() => GAME.zone.valleyNow().library.lamp, null, 30000), `${as}: the lamp is lit on the tower`); await face(0, 60, 0, 200); await frames(4); await shot('lamp');
+      check(await until(() => GAME.zone.valleyNow().library.lost.length === 1, null, 60000), `${as}: somebody saw it`); await stand(6, 80); await frames(3); await shot('first-home');
+      check(await until(() => !GAME.zone.valleyNow().library.lost[0].walks, null, 120000), `${as}: and walks up to the stair`);
+      if (!along || hero === 'trooper'){ for (const n of [2, 3, 4, 4]){ v = await again(); check(v.library.lost.length === n && v.library.up === 1 && v.library.lamp, `${as}: next visit there are ${n} (${v.library.lost.map(p => p.id)})`); } await face(-2, 133, -16, 125); await frames(1); await shot('four-home'); const p = v.library.lost[0]; await face(p.x, p.z + 1.6, p.x, p.z); check(await says('TALK'), `${as}: and they have something to say`); }
+    }
+    if (part === 'seeing') for (const along of [true, false]){   // THE SEEING STONE
+      const as = `${hero}${along ? ' and company' : ' alone'}`, hill = () => stand(0, -141.5, Math.PI, 18), ids = SEEING_WORDS[hero].filter(w => !(w.when || {}).till).map(w => w.id);
+      const sat = async (id) => {
+        await kill(); await hill(); await frames(1); await hill(); if (!await says('REACH OUT', 15000)) return false; await tapF(); if (!await until((id) => GAME.zone.valleyNow().seeing.sit?.id === id, id, 10000)) return false;
+        if (!await until(() => GAME.zone.valleyNow().seeing.sit?.fig, null, 30000)) return false; await frames(4); await shot(`sit-${id}${along ? '' : '-alone'}`); return until((id) => !GAME.zone.valleyNow().seeing.sit && GAME.PROFILE.zoneMemo('tython').heard[id] && !document.body.classList.contains('handsfull'), id, 90000);
+      };
+      if (along){ await hill(); await frames(1); check(await says('REACH OUT') && v.seeing.next === ids[0], `${hero}: a new save has somebody to hear already`); }
+      await story(along); await inZone(); await frames(2); v = await now();
+      for (const id of along ? ids : ids.slice(-1)){ if (!along) await page.evaluate((ids) => { for (const id of ids) (GAME.PROFILE.zoneMemo('tython').heard ||= {})[id] = 1; }, ids.slice(0, -1)); const did = await sat(id); check(did, `${as}: ${id} answers, and lets go of you${did ? '' : ' ' + JSON.stringify(await page.evaluate(() => [GAME.zone.valleyNow().seeing, document.getElementById('zoneqp').textContent, GAME.player.group.position.toArray().map(Math.round), GAME.G.mode, GAME.G.paused, GAME.G.skillSelect, GAME.player.downed, GAME.player.hp]))}`); }
+      check(JSON.stringify(await heard()) === JSON.stringify(ids), `${as}: each of them once, in the story's order (${await heard()})`);
+      // the last one is really there
+      const W = SEEING_WORDS.walk; await stand(W.from[0], W.from[1] + 2.4, Math.PI, 6); await kill(); check(await says('YOU ARE NOT ALONE'), `${as}: somebody is standing by the falls`); await shot('falls'); await tapF(); check(await until(() => GAME.zone.valleyNow().seeing.guest?.on, null, 5000), `${as}: and comes with you`);
+      const way = await page.evaluate(([a, b, c, d]) => (GAME.navRoute(a, b, c, d, 1, 90000) || []).map(p => Array.isArray(p) ? p : [p.x, p.z]), [...W.from, ...W.to]); must(way.length > 1, `${as}: there is a way down`);
+      const pts = []; for (let i = 1; i < way.length; i++){ const [a, b] = [way[i - 1], way[i]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let k = 1; k <= n; k++) pts.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
+      for (const [i, [x, z]] of pts.entries()){ await page.evaluate(([x, z]) => { const p = GAME.player; for (const e of GAME.enemies) if (!e.dead) GAME.damageEnemy(e, 99999, null, 0, false, false); p.group.position.set(x, p.group.position.y + 1, z); p.hp = 9999; }, [x, z]); await until(([x, z]) => { const s = GAME.zone.valleyNow().seeing; return !s.guest || Math.hypot(s.guest.x - x, s.guest.z - z) < 14; }, [x, z], 30000); if (i === Math.floor(pts.length * 0.6)){ await page.evaluate(() => { const s = GAME.zone.valleyNow().seeing.guest, p = GAME.player.group.position; GAME.G.yaw = Math.atan2(s.x - p.x, s.z - p.z); }); await shot('walk-home'); } }
+      check(await until(() => GAME.zone.valleyNow().seeing.home && GAME.PROFILE.zoneMemo('tython').deeds.survivor, null, 60000), `${as}: all the way to the stair, and is home (${JSON.stringify((await now()).seeing)})`); await shot('survivor-home');
+      v = await again(); check(v.seeing.home && !v.seeing.guest && !v.seeing.next, `${as}: and is there next time, with nobody left to answer`); check(v.plants.some(p => p.id === 'survivor'), `${as}: an empty ring in the grove is theirs`);
+      if (along) continue;
+      await kill(); await hill(); await frames(1); check(await says('SIT A WHILE'), `${as}: you can still sit there`); await tapF(); check(await until(() => GAME.zone.valleyNow().seeing.sit, null, 8000), `${as}: and be quiet`);
+      await page.evaluate(() => GAME.zone.startZone('jedha')); await until(() => GAME.G.zone === 'jedha' && GAME.G.mode === 'play' && !GAME.G.paused, null, 120000); check(await page.evaluate(() => !document.body.classList.contains('handsfull') && !GAME.shared.handsFull && !GAME.shared.riding && !GAME.player.kneel), `${as}: leaving in the middle of it lets go of you`);
     }
     // THE WAY BACK
     if (part !== 'door'){ for (const e of [...new Set(errors)].slice(0, 6)) check(false, `${hero}: ${e}`); return page.close(); }

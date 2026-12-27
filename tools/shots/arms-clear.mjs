@@ -20,7 +20,7 @@ await page.waitForFunction(() => window.__ready, null, { timeout: 200000 });
 await page.evaluate(installDeep);
 await page.evaluate(async () => {
   const at = p => import(/* @vite-ignore */ p);
-  const [cast, { CAST }, folk, { FOLK_LOOKS }, { player, G }, ease, acting, mesh, { ENEMY_TYPES }, civ, upper, gait, { SQUAD, MARSHAL }, saber, rnd] = await Promise.all([
+  const [cast, { CAST }, folk, { FOLK_LOOKS, folkFigure }, { player, G }, ease, acting, mesh, { ENEMY_TYPES }, civ, upper, gait, { SQUAD, MARSHAL }, saber, rnd] = await Promise.all([
     at('/src/game/cast.js'), at('/src/data/cast.js'), at('/src/world/arenas/tython-folk.js'), at('/src/data/temple-folk.js'), at('/src/state.js'), at('/src/player/anim/ease.js'),
     at('/src/player/anim/acting.js'), at('/src/enemies/mesh.js'), at('/src/data/enemies.js'), at('/src/enemies/civilian.js'), at('/src/enemies/upper.js'), at('/src/enemies/gait.js'), at('/src/data/allies.js'), at('/src/data/saber-cast.js'), at('/src/engine/renderer.js')]);
   const stage = window.__items[0].g.parent; stage.remove(window.__items[0].g);
@@ -33,7 +33,7 @@ await page.evaluate(async () => {
   const talker = (F, name) => ({ name, g: F.g, arms: heroArms(F.target.rig), skip: [F.target.saberHand], poses: { listens: () => { F.talk = false; F.walking = false; }, talks: () => { F.talk = true; }, walks: () => { F.talk = false; F.walking = true; } }, step: dt => cast.stepFigure(F, dt) });
   const SETS = {
     cast: () => Object.keys(CAST).filter(n => CAST[n].kind === 'hero').map(n => talker(cast.makeFigure(n, 0, 0, 0, { scene: true }), n)),
-    folk: () => Object.entries(FOLK_LOOKS).flatMap(([n, L]) => L.looks.map((look, i) => { const as = L.as || 'jedi', def = { kind: 'hero', as, look: { [as]: look }, saber: !!L.saber && !L.drawn }, target = cast.heroFigure(def); target.group.scale.setScalar(L.scale || 1);
+    folk: () => Object.entries(FOLK_LOOKS).flatMap(([n, L]) => L.looks.map((_, i) => { const target = cast.heroFigure(folkFigure(n, i)); target.group.scale.setScalar(L.scale || 1);
       return talker({ g: target.group, target, kind: 'hero', own: true, scale: L.scale || 1, walk: null, talk: false, look: null, t: i, gest: 0, turn: 0, name: '' }, n + ' ' + (i + 1)); })),
     // the temple's people at their drill, and kneeling
     temple: () => ['jedi', 'mando', 'trooper'].map(as => { const target = cast.heroFigure({ kind: 'hero', as, look: {}, saber: false }), F = { g: target.group, target, kind: 'hero', own: true, scale: 1, walk: null, talk: false, look: null, t: 1, gest: 0, turn: 0, name: '' }; let how, t = 0;

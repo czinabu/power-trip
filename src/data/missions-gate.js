@@ -167,7 +167,6 @@ export const GATE_MISSIONS = {
         enter: all('The Buyer walks down the freighter\'s ramp in armour that does not fit it.'), kicker: 'THE HOLLOW CHOIR · ITS QUARTERMASTER',
         line: all('Whoever sold it to me thought he was selling armour. He was selling a body.'),
         foe: 'lancer', name: 'THE BUYER', hp: 4.2, dmg: 1.2, scale: 1.25, tint: 0x8a8e98, at: [0, 0],
-        dress: { model: 'magistrate', weapon: 'spear', color: 0x7e828c, eye: 0xb46bff, cloth: 0x1a1420, trim: 0x6a4a9a, rag: 0x2a1a30 },
         rage: 0.5, rageDuel: {},
         twist: { kind: 'magnet', line: { jedi: 'His beskar turns your blade. Get him under the magnet.', mando: 'Get him under the magnet, and mind your own beskar.', trooper: 'Nothing gets through that armour. Get him under the magnet.' },
                  bare: all('Under all of it he is a clerk with a spear.') },

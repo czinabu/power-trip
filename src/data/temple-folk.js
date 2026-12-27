@@ -14,6 +14,8 @@
 // you rescued, the archivists back on their rounds, the council sitting again), `ruin: '<id>'` only until it is.
 // HUB_FOLK: the same, for every hub that has people of this kind (the covert's foundlings and clan).
 
+import { FOUNDLINGS } from './foundling.js';
+
 const robe = (robe, tabard, tunic) => ({ robe, tabard, tunic });
 const SKIN = [0xc58c64, 0xe0ac86, 0x8a5536, 0x3f261a, 0xf1c9a5, 0x8aa66a];
 const HAIR = [0x140e0a, 0x6a2c16, 0x85817c, 0xd8d4cc, 0x3a2414];
@@ -31,16 +33,21 @@ export const FOLK_LOOKS = {
   pupil: { scale: 0.62, drawn: true, looks: [0, 1, 2, 3].map(i => ({
     parts: { robe: 'none', hair: ['braid', 'short', 'topknot', 'bald'][i] },
     palette: { skin: SKIN[(i + 2) % 6], hair: HAIR[(i + 1) % 5], ...robe(0x8c7656, 0xb39d78, 0xe6e2d8) }, build: { head: 1.12 } })) },
-  // THE COVERT'S PEOPLE: foundlings in their tunics, and the clan in its armour (as: 'mando', the hero model's beskar)
-  foundling: { scale: 0.62, looks: [0, 1, 2, 3].map(i => ({
-    parts: { robe: 'none', hair: ['short', 'braid', 'topknot', 'short'][i] },
-    palette: { skin: SKIN[(i + 1) % 6], hair: HAIR[(i + 2) % 5], ...robe(0x5a3e2a, 0x6a4a32, [0x8a6a4a, 0x7a5a3a, 0x9a7a5a, 0x6a5040][i]) }, build: { head: 1.12 } })) },
+  // THE COVERT'S PEOPLE: foundlings in a cut-down flight suit and hand-me-down plate, never robes (a robe is a Jedi's:
+  // data/foundling.js), and the clan in its armour (as: 'mando', the hero model's beskar)
+  foundling: { scale: 0.62, as: 'mando', looks: FOUNDLINGS },
   clan: { as: 'mando', looks: [0, 1, 2, 3].map(i => ({
     palette: { beskar: [0x9aa7b5, 0x8a2a26, 0x5f6e45, 0x3e5f8a][i], beskar2: [0x667381, 0x4a4f58, 0x7e4428, 0xaab4c0][i] } })) },
   archivist: { looks: [0, 1, 2].map(i => ({
     parts: { robe: 'outer', hair: ['bald', 'long', 'short'][i], beard: ['full', 'none', 'goatee'][i] },
     palette: { skin: SKIN[(i + 4) % 6], hair: 0xd8d4cc, ...robe([0xb8a080, 0xd8c8a0, 0xa8946a][i], 0x8c7656, 0xe6e2d8) } })) },
 };
+
+// one of them, as game/cast.js heroFigure builds it (a look is its hero's own, or { bare, jedi, mando }: a face over a flight suit)
+export function folkFigure(kind, seed){
+  const L = FOLK_LOOKS[kind], q = L.looks[seed % L.looks.length], as = L.as || 'jedi', both = !!(q.mando || q.jedi);
+  return { kind: 'hero', as, bare: !!q.bare, look: both ? { jedi: q.jedi || {}, mando: q.mando || {} } : { [as]: q }, saber: !!L.saber && !L.drawn };
+}
 
 const HALL_LOOP = [[-14, -36], [14, -36], [14, 36], [-14, 36]];
 

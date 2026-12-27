@@ -207,11 +207,11 @@ const DUELISTS = [
     lore: 'Fights in the air as much as on the ground.' },
   { id: 'knight', name: 'THE KNIGHT', foe: 'acolyte', form: 'djemso', kicker: 'TRIAL · DJEM SO MASTER', threat: 5, weapons: SABER,
     lore: 'A general who answers every blow, harder.' },
-  { id: 'challenger', name: 'THE CHALLENGER', foe: 'duelist', tint: 0x7a5a3a, kicker: 'THE CHALLENGE', threat: 4,
+  { id: 'challenger', name: 'THE CHALLENGER', foe: 'duelist', tint: 0x7a5a3a, scale: 1, kicker: 'THE CHALLENGE', threat: 4,
     lore: 'Fights by the old custom: one on one.' },
-  { id: 'jet-ace', name: 'THE JET ACE', foe: 'lancer', tint: 0xd2a03a, kicker: 'THE JET ACE', threat: 4,
+  { id: 'jet-ace', name: 'THE JET ACE', foe: 'lancer', tint: 0xd2a03a, scale: 1.15, kicker: 'THE JET ACE', threat: 4,
     lore: 'Wants to see how your armour moves.' },
-  { id: 'clan-champion', name: 'THE CLAN CHAMPION', foe: 'duelist', tint: 0x6a7a8a, kicker: 'THE CLAN CHAMPION', threat: 5,
+  { id: 'clan-champion', name: 'THE CLAN CHAMPION', foe: 'duelist', tint: 0x6a7a8a, scale: 1.08, kicker: 'THE CLAN CHAMPION', threat: 5,
     lore: 'Beskar to beskar, for the clan\'s honour.' },
 ].map(e => {
   const base = TROOPS.find(t => t.id === e.foe), F = e.form && FORM[e.form];

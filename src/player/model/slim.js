@@ -11,9 +11,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 /* A CO-OP PARTNER (partner: the hero they play) keeps their gear (it switches with what they hold: net/pose.js) and their
    shadows; the outfits of the heroes they don't play go, and their own outfit is merged with the rest. They are rebuilt
    when they switch hero (net/partner.js). Three partners in full were some 400 extra draws a frame. */
-export function slim(target, { partner = null } = {}){
+/* (wears: 'mando' for one of the temple's or the covert's people in a Mandalorian's outfit: it is what they're drawn in, so it
+   stays. Without it the clan stood in the covert unseen, and a bare-headed foundling was a floating head) */
+export function slim(target, { partner = null, wears = partner } = {}){
   const T = target;
-  const own = partner === 'mando' ? T.mandoParts : partner === 'trooper' ? T.trooperParts : null;
+  const own = wears === 'mando' ? T.mandoParts : wears === 'trooper' ? T.trooperParts : null;
   /* (the body's finger joints and helper joints serve all three outfits, but they are filed with the first one built, the
      Jedi's: model/body.js bodyHands, bodyHelpers. What the outfit they wear bends by stays in the tree. A joint taken out of
      it stops moving, and all the skin that leans on it stays where the figure was built) */
@@ -32,7 +34,7 @@ export function slim(target, { partner = null } = {}){
     if (v.isObject3D){ if (v !== T.group && v !== T.vis) mark(v); return; }
     for (const x of Array.isArray(v) ? v : Object.values(v)) look(x, depth + 1);
   };
-  const fixed = partner ? ['mandoParts', 'trooperParts', 'saberPivot'] : [];   // (a partner's outfit is set for good; the shoulder is a joint)
+  const fixed = wears ? ['mandoParts', 'trooperParts', 'saberPivot'] : [];   // (a partner's outfit is set for good; the shoulder is a joint)
   for (const [k, v] of Object.entries(T)) if (k !== 'rig' && k !== 'group' && k !== 'vis' && k !== 'headBare' && k !== 'cloth' && k !== 'hair' && !fixed.includes(k)) look(v, 0);
   for (const C of T.cloth || []) if (C.mesh) mark(C.mesh);
   const hullOf = (m) => m.children.length === 1 && m.children[0].isMesh && m.children[0].material.side === THREE.BackSide ? m.children[0] : null;

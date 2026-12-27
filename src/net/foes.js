@@ -4,6 +4,7 @@
 // that follow the snapshot and run no AI. What the guest does to a foe is sent back as a hit, which the host applies with
 // its own damageEnemy. Foes hurting the guest, their shots and tells are net/foefire.js. Not here yet: shared XP.
 
+import { runInHolds } from '../game/run-in.js';
 import { MARKS } from '../fx/marks-palette.js';
 import { pickingSeats } from './waits.js';
 import { setPhase } from '../game/run-state.js';
@@ -536,7 +537,7 @@ export function updateFoes(){
   const now = performance.now();
   if (fight) fightEndAt = now;
   coopRun.fight = fight || now - fightEndAt < POPUP_BEAT * 1000;
-  coopRun.holdPopups = coopRun.fight || !!shared.askFirst;   // (a story choice the chapter ends on comes before what the chapter hands over: game/campaign.js askAtClose)
+  coopRun.holdPopups = coopRun.fight || !!shared.askFirst || runInHolds();   // (a story choice the chapter ends on comes before what the chapter hands over: game/campaign.js askAtClose)
   if (net.role === 'host'){
     // a grasp whose holder went quiet (left, froze) lets go
     for (const e of enemies){

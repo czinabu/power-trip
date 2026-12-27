@@ -27,6 +27,8 @@ export const CALM_CFG = {
   near: 10,                  // m: someone on set nearer than this is too close to walk to: they meet you at a new spot
   reach: 3.2,                // m: how close counts as there
   min: 5,                    // s: the earliest it can close, even standing on the marker (the exchange gets a word in)
+  hear: 9,                   // s: once you are there, how long somebody you walk straight into a trial with may go on talking (game/run-in.js)
+  wait: 90,                  // s: ...and how long they wait for you to come over
   max: 40,                   // s: it closes on its own, wherever you are
 };
 

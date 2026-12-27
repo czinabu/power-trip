@@ -80,6 +80,8 @@
     "smoke:closes": "node tools/smoke/closes.mjs",
     "smoke:rook": "node tools/smoke/rook.mjs",
     "smoke:coop-rook": "node tools/smoke/coop-rook.mjs",
+    "smoke:runin": "node tools/smoke/run-in.mjs",
+    "smoke:coop-runin": "node tools/smoke/coop-run-in.mjs",
     "smoke:ilsa": "node tools/smoke/ilsa.mjs",
     "smoke:coop-ilsa": "node tools/smoke/coop-ilsa.mjs",
     "smoke:training": "node tools/smoke/training.mjs",

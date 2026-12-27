@@ -909,6 +909,11 @@ function wantSpot(a, medic, dt){
     const tp = a.target.group.position, p0 = a.group.position, d = Math.hypot(tp.x - p0.x, tp.z - p0.z) || 1, k = Math.min(1, a.role.reach * 0.75 / d);
     if (Math.hypot(tp.x - pp.x, tp.z - pp.z) < leashOf(a, a.target)) return { x: tp.x + (p0.x - tp.x) * k, z: tp.z + (p0.z - tp.z) * k, r: 0.4, chase: true };
   }
+  // KEEPING A POST (a story's guest: game/run-in.js): the same, round the spot they keep
+  if (a.role.melee && o.keep && a.target && !a.target.dead){
+    const tp = a.target.group.position, d = Math.hypot(tp.x - p1.x, tp.z - p1.z) || 1, k = Math.min(1, a.role.reach * 0.75 / d);
+    if (Math.hypot(tp.x - o.at.x, tp.z - o.at.z) < o.keep) return { x: tp.x + (p1.x - tp.x) * k, z: tp.z + (p1.z - tp.z) * k, r: 0.4, chase: true };
+  }
   // ATTACK TARGET: a mark out of reach or out of sight draws them in, then they go back to their order
   const m = markLive(a), p = a.group.position;
   // FLANK (the ARC trooper's ATTACK TARGET): the first two swing wide to the mark's sides while the hero holds its front

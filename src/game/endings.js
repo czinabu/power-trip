@@ -415,6 +415,7 @@ export function updateEndings(dt, o, guest){
   if (E.prize) carryPrize(dt);
   if (!guest && E.taken){ const h = E.by && nearHero(E.by[0], E.by[1]); if (h) E.by = [h.pos.x, h.pos.z]; }
   if (E.ship) flyShip(dt, !guest);
+  if (E.ride && E.st !== 3) stepOff();
   if (E.st === 3 && E.ship && (G.mode === 'play' || G.mode === 'victory')){ ride(dt); rider(o, dt); }
   if (E.sea){
     if (E.st === 3) E.seaWant = Math.max(0, E.seaWant - dt * 5);   // (it has the landing zone too, now)
@@ -426,6 +427,20 @@ export function updateEndings(dt, o, guest){
     }
   }
   if (E.rel) flyRelief(dt, !guest);
+}
+/* SET DOWN AGAIN: a chapter won from the hatch, whose way on is back on that ground (game/aftermath.js, the host's): the ship is on
+   its spot with the ramp down, and everyone is at the foot of it. A guest's screen goes by the ship's stage, as it does for the rest */
+export const aloft = () => E.st === 3 && !!E.ship;
+export function setDown(){ if (!aloft()) return; E.st = 2; E.t = 1; if (E.ride) stepOff(); }
+function stepOff(){
+  const P = E.P, f = facing(P), k = net.role === 'guest' ? clamp(net.slot || 1, 1, 3) : 0, z = P.at[1] + f * (PICKUP.foot + 1.6);
+  E.ride = null; shared.riding = false; shared.endCam = null;
+  playerPos().set(P.at[0] + [0, -1.5, 1.5, -3][k], 0, z); G.yaw = player.faceYaw = player.group.rotation.y = f > 0 ? 0 : Math.PI; G.pitch = 0.1; player.vy = 0;
+  for (const g of E.hid) g.visible = true;
+  E.hid = [];
+  allies.filter(a => !a.net).forEach((a, i) => { a.group.position.set(P.at[0] + (i % 2 ? 2.4 : -2.4) * (1 + (i >> 1)), 0, z + f * (1.5 + i * 0.6)); a.lastX = a.group.position.x; a.lastZ = a.group.position.z; });
+  if (E.prize && E.prize.o.prize.kind === 'child') E.prize.m.visible = false;   // (she is strapped in already)
+  if (E.rider){ scene.remove(E.rider.m); E.rider = null; }
 }
 const r1 = (n) => Math.round(n * 10) / 10;
 export const endingSnap = () => E.st || E.taken || E.rel ? [E.st, r1(E.t), E.taken ? 1 : 0, E.by ? r1(E.by[0]) : 0, E.by ? r1(E.by[1]) : 0, E.rel ? r1(E.rel.t) : -1] : undefined;

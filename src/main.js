@@ -193,6 +193,7 @@ import { runState } from './game/her-run.js';
 import { heroHeld } from './game/held.js';
 import { callState } from './game/throne-calls.js';
 import './game/film-throne.js';
+import { updateRunIn, runInState } from './game/run-in.js';
 import { updateAftermath, calmOn, calmTarget } from './game/aftermath.js';
 import { updateDoorway, doorState, goThrough, doorDark, setPaint, holdPicture, liftFade } from './world/doorway.js';
 import { CALM_CFG } from './data/calm.js';
@@ -272,6 +273,7 @@ function tick(ts){
   // a cutscene (either hero's, in co-op) holds the whole fight: foes, shots and waves stand still until it ends
   const wdt = G.cutscene || coopRun.guestScene ? 0 : live ? rawDt : frozen ? 0 : dt;
   if (frozen) dt = 0;
+  updateRunIn();   // a mission that walks straight into its trial, and the cut between them (game/run-in.js)
   updateRide(G.paused || G.skillSelect ? (live ? wdt : 0) : G.mode === 'play' && !G.cutscene ? wdt : rawDt, !frozen);   // the speeder chase: the road goes by, whatever else is happening (speeder/drive.js)
   if ((!frozen || live) && (G.mode === 'play' || G.mode === 'dead')){
     G.gt += wdt;

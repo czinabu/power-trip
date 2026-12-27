@@ -111,7 +111,7 @@ const PARTS = {
     for (let n = 0; n < w.D.tries; n++){ T.put(0, -34); w.pushT = 0; T.need(T.until(() => w.sec.some(s => s.push), 600), 'they never want one back'); const s = w.sec.find(s => s.push);
       T.need(T.until(() => { if (!s.push) return true; T.put(s.xc, w.D.ours[s.k] - 3); for (const m of K.theirs(s.i)) if (m.push && m.e && !m.e.dead) T.hit(m.e, 99999); return false; }, 1500), 'a push nobody could end'); }
     T.need(T.until(() => w.fin && w.fin.go, 900), 'the army never goes'); T.need(T.until(() => w.stage === 'after', 2400), 'the charge never ends');
-    T.need(T.until(() => T.M().i === 1 && T.M().o, 1200), 'no lift door'); T.step(400); T.need(w.men.filter(m => m.side === 0 && !m.leave).length >= 6, 'nobody holds the door with you');
+    T.need(T.until(() => T.M().o && T.M().o.kind === 'hold', 1200), 'no lift door'); T.step(400); T.need(w.men.filter(m => m.side === 0 && !m.leave).length >= 6, 'nobody holds the door with you');
   }],
   sandbox: ['jedi', () => {
     GAME.startSandbox(); const n = GAME.solids.length; GAME.front.sandbox();

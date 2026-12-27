@@ -56,6 +56,8 @@ One hand on a shoulder, and one question: was it ever your choice? **"You feel m
 | He argues back | the end of the war camp (`mustafar`) | puts a hand on his shoulder, and for one breath he is there | `game/ramp.js`, `data/ramp.js` |
 | The loss in your hands | the same | runs for the ramp they are dragging the Captain up, while the Captain and the objective both say STAND DOWN | `game/ramp.js` |
 | Nobody answers | The Hunt (`chase`) | reports at every camp, as always, to nobody; then cuts him loose | `game/no-answer.js`, `data/no-answer.js` |
+| Who do you want to be | the end of The Hunt | is asked, for once: walks up to the Captain's old ARC kit, or to the empty place in Harrow Squad's line, and puts it on | `game/corps.js`, `data/corps.js` |
+| The word | the start of The Last Assault | raises a hand, and a gun goes up when he says so: his battery and his volunteers, or Harrow's charges and Harrow | `game/the-word.js`, `data/the-word.js` |
 | The list comes back | The Last Assault (`spearhead`) | is joined at the lift door by whoever they warned, or fights men who wear their numbers | `game/the-list.js`, `data/the-list.js` |
 | What he never told you | before the last fight (`exegol`) | stacks up on the lift door with the Captain's hand on his shoulder: nobody switched his chip off | `game/lift-door.js`, `data/lift-door.js` |
 | The order reaches you | the Marshal's last order | is told by the game to fire on the squad, and keeps his hands still until it runs out of words | `boss/order-reach.js`, `data/order-reach.js` |
@@ -64,6 +66,12 @@ One hand on a shoulder, and one question: was it ever your choice? **"You feel m
 Three times the HUD itself gives an order, and three times the story is better for not obeying it: STAND DOWN on the ramp, REPORT with
 nobody there, and FIRE ON YOUR SQUAD. Say it in the HUD's own voice, never with a wink, and let doing nothing (or doing as told) play
 through to the end as well. The Marshal's fight outside this story is what it was: `reachFits()` says when the order may reach you.
+
+**ARC trooper or clone commando** is the signature pair of powers (`data/trooper-progression.js` t_sig, `chapter: 'chase'`), taken in the
+world and not off a card. `G.story.corps` is `'arc'` or `'commando'`, kept in step with whichever power he owns, so any words can turn on it:
+`{ by: 'corps', arc: …, commando: …, else: … }`. The card still asks at the chapter's close whoever the scene could not (a skipped
+objective, a guest's own trooper), and somebody who chose before the story asked (`was` in the same file) is not asked again. The two are
+meant to be as strong as each other: change what one of them gets in The Last Assault and change the other's.
 
 The mission reaches all of it through one door, `game/trooper-story.js`: its objective kinds, what runs every frame, and what puts it away.
 

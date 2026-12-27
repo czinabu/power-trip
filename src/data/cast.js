@@ -3,7 +3,7 @@
 //
 // Each name is the speaker's name as the story's lines write it ('MASTER VAEL', 'THE ARMORER'…). A figure is one of
 //   hero   a hero-model figure (player/model): `as` 'jedi' (robes and a face: Jedi, and anyone in plain clothes) or
-//          'mando' (beskar; `bare`: the helmet off, the face from look.jedi), dressed by `look` (a partial look: player/model/appearance.js, the customizer's options)
+//          'mando' (beskar; `bare`: the helmet off, the face from look.jedi) or 'trooper' (a commando's or an ARC's armour), dressed by `look` (a partial look: player/model/appearance.js, the customizer's options)
 //   foe    a trooper-model figure (enemies/mesh.js MODELS): `t` { model, color, eye, cloth } and `variant` (4: bare-headed)
 //   boss   the campaign boss's own model (boss/mesh.js): `kind` 'sith' or 'mando'
 // `scale` sizes it (a child is about 0.62), `saber` hangs a hilt at its belt (a Jedi). Someone who also fights beside you
@@ -27,6 +27,8 @@ const jedi = (look, o = {}) => ({ kind: 'hero', as: 'jedi', look: { jedi: look }
 const mando = (look, o = {}) => ({ kind: 'hero', as: 'mando', look: { mando: look }, ...o });
 const civ = (look, o = {}) => ({ kind: 'hero', as: 'jedi', look: { jedi: look }, ...o });   // plain clothes: the robe, no hilt
 const clone = (cloth, o = {}) => ({ kind: 'foe', t: { model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth }, ...o });
+// Harrow Squad: Katarn plate, their own teal on it, and a different place for it on each of them (data/corps.js)
+const katarn = (parts, o = {}) => ({ kind: 'hero', as: 'trooper', look: { trooper: { parts: { helmet: 'commando', torso: 'commando', legs: 'commando', arms: 'commando', kama: 'none', ...parts }, palette: { plate: 0x8f9a96, mark: 0x2f8a80, ...o.paint }, wear: 0.8, ...(o.build ? { build: o.build } : {}) } }, ...(o.scale ? { scale: o.scale } : {}) });
 
 export const CAST = {
   // ---------------- the Jedi's story ----------------
@@ -65,5 +67,9 @@ export const CAST = {
   'YOUR BROTHER': { kind: 'foe', t: { ...BROTHER }, scale: 1.12 },   // (the same man, before the order: data/midnight.js. And after it, if he came home: data/docks.js)
   'THE MARSHAL THAT NIGHT': { kind: 'foe', t: { ...TAKEN }, scale: 1.12, foe: true },
   'THE MARSHAL AT THE SPIRE': { kind: 'foe', t: { ...MARSHAL_BOSS.dress }, scale: 1.04 * MARSHAL_BOSS.scale, foe: true },   // the final boss: helmet off, two pistols, the baton (enemies/mesh.js commander)   // his own black-and-gold commander's armour (enemies/mesh.js marshal)
+  'TALLY': clone(0xb8842e, { variant: 2 }),   // (the first of the volunteers: data/the-word.js)
+  'STAVE': katarn({ livery: 'full' }),
+  'RUNG': katarn({}, { scale: 1.04, build: { bulk: 1.08, shoulders: 1.05 } }),
+  'COG': katarn({}, { scale: 0.98 }),
   'CAPTAIN VORN': { kind: 'foe', t: { ...NAMED_LOOKS['CAPTAIN VORN'] }, foe: true },
 };

@@ -1798,7 +1798,7 @@ function objectiveFrac(o, s){
     case 'heavydoor': case 'relay': return underFrac(o, s);
     case 'knock': case 'stroll': return findingFrac(o, s);
     case 'snatch': return snatchFrac();
-    case 'brothers': case 'ramp': case 'loose': case 'liftdoor': return trooperFrac(o);
+    case 'brothers': case 'ramp': case 'loose': case 'corps': case 'word': case 'liftdoor': return trooperFrac(o);
     case 'ride': return rideFrac(o, s);
   }
   return 0;
@@ -1822,7 +1822,7 @@ function completeObjective(){
   const front = M.o && M.o.kind === 'front';
   M.o = null;
   if (M.i + 1 >= M.def.objectives.length){ M.endT = 2.4; M.won = true; return; }
-  if (M.def.objectives[M.i + 1].kind !== 'duel' && !front && M.def.objectives[M.i].kind !== 'ride') sweepField();   // (a front's own go back by themselves)
+  if (M.def.objectives[M.i + 1].kind !== 'duel' && !front && M.def.objectives[M.i + 1].kind !== 'front' && M.def.objectives[M.i].kind !== 'ride') sweepField();   // (a front's own go back by themselves, and are there before it begins)
   hidePanel(); M.panelT = 0;   // the last objective's words go with it: the next one's are on their way (handOff)
   patchUp();
   M.i++;
@@ -1869,7 +1869,7 @@ function nextSpot(o){
     case 'heavydoor': case 'relay': return o.at;
     case 'knock': case 'stroll': return findingSpot(o);
     case 'lastship': return lastShipSpot();
-    case 'brothers': case 'ramp': case 'loose': case 'liftdoor': return trooperSpot(o);
+    case 'brothers': case 'ramp': case 'loose': case 'corps': case 'word': case 'liftdoor': return trooperSpot(o);
     case 'pursuit': { const q = M.quarry ? M.quarry.g.position : M.net && M.net.q ? { x: M.net.q[0], z: M.net.q[2] } : null; return q ? [q.x, q.z] : null; }
   }
   return null;

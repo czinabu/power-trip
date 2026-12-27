@@ -100,6 +100,14 @@ export function loneHelmet(hero, variant, paint, film = null){
   const g = new THREE.Group(), b = bucket(makeStyle('ink', paint), hero, variant, g, [0, 0, 0], [0, 0, 0], SCALE, film); if (!b) return null;
   g.userData.noBake = true; return g;
 }
+// a soldier's kit crate (game/corps.js): open(k) swings its lid, 0 shut to 1; what is packed in it is the caller's to put in `load`
+export function kitCrate(mark = 0x2f7fd6){
+  if (!hasGear('find-cache')) return null;
+  const S = makeStyle('ink', { mark }), R = materials(S, 0xffe0a0, null), g = new THREE.Group(), lid = new THREE.Group(), load = new THREE.Group(), B = BOX.cache;
+  { const q = new THREE.Group(); put(S, B.box, R, q); still(q, g); } { const q = new THREE.Group(); put(S, B.box + '-lid', { ...R, lamp: 'grey' }, q); still(q, lid); }
+  lid.position.set(0, B.rim, B.back); load.position.y = B.rim + 0.01; g.add(lid, load); g.scale.setScalar(B.k); g.userData.noBake = true;
+  return { g, load, open(k){ lid.rotation.x = -1.95 * k; } };
+}
 // what was left beside them (data/finds.js `keep`)
 const KEEP = {
   bowl: (S, R, g) => put(S, 'find-bowl', R, g, [0.50, 0, 0.42], [0, -0.5, 0]),

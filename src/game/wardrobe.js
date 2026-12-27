@@ -23,10 +23,10 @@ import { partEarned } from '../data/saber-parts.js';
 const DEV_ALL = (() => { try { return new URLSearchParams(location.search).get('looks') === 'all'; } catch(e){ return false; } })();   // ?looks=all: everything open, for testing
 const KEPT = 'sw_look_kept';
 // the trooper's promotions, up the Grand Army's ranks (the Legends ladder): SERGEANT at Dock Shift, LIEUTENANT on the
-// Halcyon, CAPTAIN at the end of Act I (BROTHERS IN ARMS), COMMANDER from General Kast on Hoth, then ARC at the Marshal's
-// war camp. Each brings its rank colour or kit and its own card (game/look-unlocks.js, data/ability-cards.js)
-export const PROMOTIONS = { siege: 'sergeant', refuge: 'lieutenant', 'trial-first': 'captain', 'trial-knight': 'commander', mustafar: 'arc' };
-export const PROMOTION = 'mustafar';   // ARC: the name changes to ARC TROOPER here
+// Halcyon, CAPTAIN at the end of Act I (BROTHERS IN ARMS), COMMANDER from General Kast on Hoth, then ARC, or a
+// commando, at the end of THE HUNT (game/corps.js). Each brings its rank colour or kit and its own card (game/look-unlocks.js, data/ability-cards.js)
+export const PROMOTIONS = { siege: 'sergeant', refuge: 'lieutenant', 'trial-first': 'captain', 'trial-knight': 'commander', chase: 'arc' };
+export const PROMOTION = 'chase';   // ARC: the name changes to ARC TROOPER here, or as he takes his path in it (game/corps.js)
 
 const local = (k) => { try { return localStorage.getItem(k); } catch(e){ return null; } };
 // src: a save slot's progress ({ key: value }) to read instead of the live one (ui/saves-ui.js names a slot's hero by it)
@@ -92,7 +92,7 @@ const forkOpen = (opt) => !opt.fork || DEV_ALL || campaignBeaten('trooper') || t
 // can the player wear this option of this row, as this hero?
 export function optionOpen(hero, row, opt){
   if (opt.earn) return partOpen(hero, opt.earn) || keptOpen(hero, row, opt);
-  if ((!opt.unlock || chapterEarned(hero, opt.unlock)) && forkOpen(opt)) return true;
+  if ((!opt.unlock || chapterEarned(hero, opt.unlock) || opt.path && trooperForks().length > 0) && forkOpen(opt)) return true;   // (path: his from the moment he takes one)
   return keptOpen(hero, row, opt);
 }
 function keptOpen(hero, row, opt){
@@ -107,9 +107,9 @@ export function recordLooks(hero, id){
   return true;
 }
 // the trooper goes by TROOPER until the Captain makes him an ARC (src: a save slot's progress)
-export const trooperPromoted = (src) => chapterEarned('trooper', PROMOTION, src);
-// ui/customizer.js fills this in: dress the player in what is newly open (called by the menu and as a chapter starts,
-// through here so neither has to import the customizer)
-export const wardrobeHooks = { refresh: null };
+export const trooperPromoted = (src) => chapterEarned('trooper', PROMOTION, src) || trooperForks(src).length > 0;
+// ui/customizer.js fills these in. refresh: dress the player in what is newly open (called by the menu and as a chapter starts,
+// through here so neither has to import the customizer) · wear(hero, rows): he puts these on, over whatever he had picked for them
+export const wardrobeHooks = { refresh: null, wear: null };
 export const refreshWorn = () => wardrobeHooks.refresh ? wardrobeHooks.refresh() : false;
 export const heroName = (hero, src) => hero === 'trooper' ? (trooperFork(src) === 'commando' ? 'CLONE COMMANDO' : trooperPromoted(src) ? 'ARC TROOPER' : 'TROOPER') : hero === 'mando' ? 'MANDALORIAN' : 'JEDI';

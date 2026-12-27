@@ -35,6 +35,8 @@ export const castOf = (name) => CAST[name] || null;
 // how much ground someone on set takes up, from their middle (m), with whatever they hold out (data/cast.js `room`)
 export const girthOf = (name) => { const d = castOf(name); return (d && d.room) || 0.6 * Math.max(1, (d && d.scale) || 1); };
 
+const helmeted = (def) => def.as === 'trooper' || def.as === 'mando' && !def.bare;
+
 /* ---------- the hologram (its skin: fx/holo.js) ---------- */
 function holoify(F){
   const time = { value: 0 }, mats = [], old = [], ink = holoMaterial(0, time, THREE.BackSide);
@@ -75,13 +77,13 @@ function onField(name){
 export function heroFigure(def){   // (also the temple's people: world/arenas/tython-folk.js)
   const target = { group: new THREE.Group() };
   // (bare: a Mandalorian with the helmet off, the face and hair from look.jedi: a foundling. player/model/index.js)
-  const mando = def.as === 'mando', bare = mando && def.bare;
+  const mando = def.as === 'mando', bare = mando && def.bare, clone = def.as === 'trooper', robed = !mando && !clone;   // (clone: one in the trooper hero's own armour, a commando's or an ARC's)
   const look = mergeLook(mergeLook(lookOf(CAST_BASE), def.look), bare ? { jedi: { headOnly: true }, mando: { bareHead: true } } : {});
-  target.group.add(buildHeroModel(target, look, bare ? ['jedi', 'mando'] : mando ? 'mando' : 'jedi'));
+  target.group.add(buildHeroModel(target, look, bare ? ['jedi', 'mando'] : def.as));
   for (const m of target.mandoParts) m.visible = mando;
-  for (const m of target.trooperParts || []) m.visible = false;
-  for (const m of target.headBare) m.visible = !mando || !!bare;
-  target.rig.skirt.visible = !mando;
+  for (const m of target.trooperParts || []) m.visible = clone;
+  for (const m of target.headBare) m.visible = robed || !!bare;
+  target.rig.skirt.visible = robed;
   for (const w of [target.pistols && target.pistols.L, target.pistols && target.pistols.R, target.rifleMesh, target.darksaberMesh]) if (w) w.visible = false;
   // a Jedi's hilt hangs at the belt, unlit; nobody else carries one
   const hilt = target.saberHand;
@@ -119,7 +121,7 @@ export function makeFigure(name, x, z, yaw, opts = {}){
   if (def.kind === 'hero'){
     const target = heroFigure(def);
     F = { name, g: target.group, target, kind: 'hero', own: true, scale: def.scale || 1, walk: null, talk: false, look: null, t: Math.random() * 10, gest: 0, turn: 0,
-      sort: def.as, helmet: def.as === 'mando' && !def.bare, child: (def.scale || 1) < 0.8, film: !!opts.scene };
+      sort: def.as, helmet: helmeted(def), child: (def.scale || 1) < 0.8, film: !!opts.scene };
     target.group.scale.setScalar(F.scale);
   } else if (def.kind === 'boss'){
     const g = buildBoss(def.boss);
@@ -204,7 +206,7 @@ export function stepFigure(F, dt){
   if (F.kind === 'hero'){
     actOff(F.target.rig);
     pose(F, dt);
-    if (F.target.acting){ stepActing(F.target, dt); actOn(F.target.rig, F.target, { helmet: castOf(F.name)?.as === 'mando' && !castOf(F.name).bare }); }
+    if (F.target.acting){ stepActing(F.target, dt); actOn(F.target.rig, F.target, { helmet: !!F.helmet }); }
     blink(F.target, dt);
     express(F.target, dt, { talk: F.talk });
     gripHands(F.target, dt, { L: 0.45, R: F.talk ? 0.12 : 0.45 });   // hands loose at rest; the talking hand opens

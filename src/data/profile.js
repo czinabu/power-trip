@@ -109,7 +109,7 @@ export const TRACKS = {
       { id: 'lieutenant', nm: 'LIEUTENANT', chapter: 'refuge', line: 'Earned getting everyone off a dead ship.' },
       { id: 'captain', nm: 'CAPTAIN', chapter: 'trial-first', line: 'The Captain\'s own commission.' },
       { id: 'commander', nm: 'COMMANDER', chapter: 'trial-knight', line: 'General Kast\'s commission, on Hoth.' },
-      { id: 'arc', nm: 'ARC COMMANDER', chapter: 'mustafar', line: 'An ARC, in the Captain\'s old kit.' },
+      { id: 'arc', nm: 'ARC COMMANDER', chapter: 'chase', line: 'Asked what you wanted to be, for once, at the head of a canyon on Kesh.' },
       { id: 'marshal', nm: 'MARSHAL COMMANDER', xp: 5000, won: true, line: 'Command of what is left of the legion. Beat the campaign, then keep going.',
         gives: [['LEGENDARY PAINT', 'MARSHAL GOLD'], ['LEGENDARY MARKINGS', 'MARSHAL\'S CHEVRONS'], ['YOUR CREST', 'GROWS FROM HERE']] },
     ],

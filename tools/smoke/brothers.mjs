@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // BROTHERS: the parts of the ARC trooper's story that are played on the field and in your own hands (game/midnight.js, ramp.js,
-// no-answer.js, lift-door.js, the-list.js, docks.js and boss/order-reach.js), played on the BUILT game with the frames stepped by
+// no-answer.js, corps.js, the-word.js, lift-door.js, the-list.js, docks.js and boss/order-reach.js), played on the BUILT game with the frames stepped by
 // hand and the drawing off (tools/stepped-page.mjs). Each does what it says, each goes on by itself when nobody does anything
 // about it, each can be held past, and none of them leaves anything behind it: the lens, the hero's hands, the calm, a figure, a
 // marker. The words around the chapters are in tools/smoke/closes.mjs, and the Marshal's own fight in tools/smoke/marshal.mjs.
@@ -26,8 +26,10 @@ const install = () => {
   const page = () => { for (const p of ['#chapcard.open [data-go]', '#abilitycard.open [data-next]', '#abilitycard.open [data-pick="0"]', '#armory.open [data-go]', '#meditate.open .go', '.mx.pre [data-go]']){ const b = q(p); if (b && b.offsetParent) return b; } return null; };
   const closing = () => /aftermath|chapterdone/.test(shared.levelPhase), f = () => T.key('f', 'KeyF'), hold = (on) => document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: 'f', code: 'KeyF', bubbles: true }));
   // a chapter of his, from its card (story: what has been chosen by then) to objective n
-  const chapter = (id, n = 0, story = {}) => {
+  // (corps: which of the signature pair is his: 'arc', 'commando', 'none', or as the page has it, which is both)
+  const chapter = (id, n = 0, story = {}, corps = null) => {
     hold(false); G.mode = 'play'; G.storyHero = null; G.actTwo = 'lothal'; G.story = { ...story }; GAME.startChapter(GAME.chapters().findIndex(c => c.id === id));
+    if (corps){ G.unlocked.artillery = corps === 'arc'; G.unlocked.launcher = corps === 'commando'; for (const k of ['sw_camp_trooper', 'sw_camp_forks_trooper', 'sw_camp_fork_trooper']) localStorage.removeItem(k); }
     let calm = 0; need(until(() => { const b = page(); if (b) b.click(); calm = b || G.cardUp || G.cutscene || G.mission && !M().o ? 0 : calm + 1; return calm > 30; }, 2400), id + ' never began');
     for (let k = 0; k < 20 && G.mission && i() < n; k++){ const at = i(); if (o()) GAME.skipObjective(); until(() => i() !== at, 200); step(6); }
     if (G.mission) need(until(() => i() === n && o() && s() && Object.keys(s()).length, 900), id + ' never got to ' + n);
@@ -74,6 +76,18 @@ const install = () => {
     },
     // …and cut him loose at the end of it
     loose(){ chapter('chase', 2); GAME.skipObjective(); onto('loose'); const [x, z] = o().at; go(x, z, () => H().id === 'loose', 'you are there and nothing happens'); through('loose', 'the Captain'); said(/You took your time/, 'he never says it'); said(/Wind, mostly/, 'and never says what he hears'); need(until(() => M().won || closing(), 60 * 20, tick()), 'he is free and it never ends'); free('after him'); },
+    // WHO DO YOU WANT TO BE: he asks, and you walk up to one of two places (data/corps.js). What you take you wear, and it is the power that goes with it
+    arc(){ asks(); takes('arc'); through('corps', 'his kit'); said(/Will it fit/, 'you never ask'); is('arc'); need(until(() => M().won || closing(), 60 * 30, tick()), 'it is on and it never ends'); free('after it'); },
+    commando(){ asks(); takes('commando'); through('corps', 'the line'); for (const l of [/count off\. One/i, /^Two\.$/, /^Three\.$/, /^Four\.$/, /All present/]) said(l, 'the count is short of ' + l); is('commando'); need(until(() => M().won || closing(), 60 * 30, tick()), 'it is on and it never ends'); free('after it'); },
+    // …held past, it is on you all the same · …and passed over, the card at the chapter's close asks instead
+    corpspast(){ asks(); takes('commando'); past('corps', 'the line'); is('commando'); free('after it'); },
+    corpscard(){ asks(); GAME.skipObjective(); let card = false, n = 0; need(until(() => { const b = q('#abilitycard.open [data-pick="1"]'), p = page(), at = GAME.calmTarget(); if (b){ card = true; b.click(); } else if (p && ++n % 30 === 0) p.click(); else if (at && !GAME.commsBusy()) T.walk(at.x, at.z, 9); return card && (!!G.unlocked.launcher || !!G.unlocked.artillery); }, 60 * 90, tick()), 'nobody asks (' + shared.levelPhase + ')'); need(!!G.unlocked.artillery !== !!G.unlocked.launcher, 'it gave him ' + (G.unlocked.artillery ? 'both' : 'neither')); },
+    // …and somebody who has one of them already is not asked again
+    had(){ chapter('chase', 3, {}, 'arc'); GAME.skipObjective(); onto('corps'); need(!X.corps().X || !X.corps().X.men.length, 'they came down off the ridge for him'); need(until(() => M().won || closing(), 60 * 30, tick()), 'it never ends'); said(/looks better on you/, 'he has no word for it'); is('arc'); },
+    // THE WORD: the last assault waits for him to say so, with three beside him, and the same gun is hit as hard whichever he is
+    word(){ gives('arc', ['TALLY', 'LONG', 'DROP'], /So we came/); },
+    count(){ gives('commando', ['STAVE', 'RUNG', 'COG'], /Three\. Two\. One/); },
+    wordpast(){ chapter('spearhead', 0, {}, 'commando'); need(until(() => H().id === 'word', 300, tick()), 'it never begins'); past('word', 'the word'); const n = near(); need(n.length && n.every(k => k < 0.5), 'held past, and nothing went up: ' + n); free('after it'); },
     // BEFORE THE LAST FIGHT: his hand is on your shoulder, and nobody switched his off
     door(){
       chapter('exegol', 2); onto('liftdoor'); const m = shared.signalMast, N = X.liftDoor(); go(m.x - 0.55, m.z - 5.4, () => H().id === 'liftdoor', 'the stack never forms (' + N.st + ')'); through('liftdoor', 'the lift door'); said(/Nobody switched mine off/, 'he never tells you'); said(/Hands still/, 'nor how');
@@ -85,16 +99,28 @@ const install = () => {
     ordertime(){ reach(false); },
     // THE HALCYON'S LIST: who comes to the lift door, and on which side
     warned(){
-      chapter('spearhead', 1, { halcyon: 'warned' }); const N = X.list(); hold1(); need(until(() => N.out >= 3, 60 * 40, tick(() => { cap(); T.clear(); })), 'the ship put down nobody (' + N.st + ' ' + N.out + ')'); for (const n of ['ODDS', 'HALF', 'TIN']) need(mate(n), n + ' never came'); need(until(() => heard.some(l => /Somebody sent us a warning/.test(l)), 60 * 12, tick(() => { cap(); T.clear(); })), 'they never say why');
+      chapter('spearhead', 2, { halcyon: 'warned' }); const N = X.list(); hold1(); need(until(() => N.out >= 3, 60 * 40, tick(() => { cap(); T.clear(); })), 'the ship put down nobody (' + N.st + ' ' + N.out + ')'); for (const n of ['ODDS', 'HALF', 'TIN']) need(mate(n), n + ' never came'); need(until(() => heard.some(l => /Somebody sent us a warning/.test(l)), 60 * 12, tick(() => { cap(); T.clear(); })), 'they never say why');
     },
     left(){
-      chapter('spearhead', 1, { halcyon: 'left' }); const N = X.list(); hold1(); need(until(() => N.marks.length >= 4, 60 * 40, tick(cap)), 'they never came (' + N.st + ')'); said(/batch numbers/, 'nobody sees what they are wearing'); const n0 = allies().length;
+      chapter('spearhead', 2, { halcyon: 'left' }); const N = X.list(); hold1(); need(until(() => N.marks.length >= 4, 60 * 40, tick(cap)), 'they never came (' + N.st + ')'); said(/batch numbers/, 'nobody sees what they are wearing'); const n0 = allies().length;
       need(until(() => N.down >= 4, 60 * 40, tick(() => { cap(); T.clear(); })), 'they won\'t go down (' + N.down + ')'); need(allies().length <= n0, 'somebody joined you'); 
     },
     // ONE YEAR LATER: past whoever is left, to the big door, and it is his hand, or Vant's
     home(){ end({ marshal: 'home', halcyon: 'warned', vorn: 'took' }); walkIt(); through('docks', 'the door'); said(/I heard it again last night/, 'he never says it'); said(/Right behind you, brother/, 'and never says that'); over(); },
     ended(){ end({ marshal: 'ended', halcyon: 'left', vorn: 'left' }); need(D().C.helm, 'his helmet isn\'t there'); walkIt(); through('docks', 'the door'); said(/Brisk cleans it/, 'nobody says whose it was'); over(); },
     docksstill(){ end({ marshal: 'home' }); step(5); hold(true); need(until(() => H().id === 'docks', 120, tick()), 'F held, and the walk goes on'); hold(false); step(20); past('docks', 'the door'); over(); },
+  };
+  // the end of THE HUNT, with neither of them his yet
+  const asks = () => { chapter('chase', 3, {}, 'none'); GAME.skipObjective(); onto('corps'); const N = X.corps(); need(N.X && N.X.men.length === 3, 'there is nowhere for them to stand'); need(until(() => N.open, 60 * 60, tick()), 'they never get to it (' + N.k + ')'); said(/You skipped three/, 'you never count them'); };
+  const takes = (w) => { const { A, X: S } = X.corps(), c = Math.cos(A.yaw), n = Math.sin(A.yaw), [x, z] = w === 'arc' ? [-2.2, 0.75] : [3.9, 0.4]; void S; go(A.x + x * c + z * n, A.z - x * n + z * c, () => { if (G.gt % 0.4 < 0.02) f(); return H().id === 'corps'; }, 'you stand at it, and nothing happens', 5); };
+  const is = (w) => { need(!!G.unlocked.artillery === (w === 'arc') && !!G.unlocked.launcher === (w === 'commando'), 'the wrong power, or both: ' + [G.unlocked.artillery, G.unlocked.launcher]); need(G.story.corps === w, 'the story has it as ' + G.story.corps); };
+  // (the gun they hit: how much is left of whoever is at it)
+  const near = () => live().filter(e => { const [x, z] = gun(), p = e.group.position; return Math.hypot(p.x - x, p.z - z) < 7; }).map(e => +(e.hp / e.maxHp).toFixed(2)), gun = () => { const b = GAME.front.state().sec[0].backs[0]; return [b.x, b.z]; };
+  const gives = (w, names, re) => {
+    chapter('spearhead', 0, {}, w); need(o().kind === 'word', 'that isn\'t the word'); need(until(() => H().id === 'word', 300, tick()), 'it never begins'); for (const n of names) need(mate(n), n + ' isn\'t there'); const sec = () => GAME.front.state().sec;
+    need(through('word', 'the word') >= 1, 'it never waits for you'); said(re, 'they never say it'); free('after it'); const n = near(); note('left at the gun: ' + n.join(' ')); need(n.length && n.every(k => k < 0.5), 'nothing went up'); onto('front'); need(sec().every(q => q.k === 0 && q.ph === 'hold'), 'the guns fell by themselves');
+    GAME.skipObjective(); onto('hold'); need(until(() => !names.some(mate), 60 * 14, tick(cap)), 'they never go back to the guns'); said(/guns/, 'and never say so');
+    chapter('spearhead', 1, {}, w); need(until(() => names.every(mate), 120, tick()), 'started from the front, and they aren\'t in it');
   };
   const over = () => { need(until(() => D().st === 4, 60 * 10, tick()), 'the last card never comes (' + D().st + ')'); need(!H().id, 'the scene outlived it'); need(until(() => q('#chapcard.open'), 60 * 10, tick()), 'no last page after it'); };
   const walkIt = () => { heard.length = 0; const A = D().A; need(until(() => { if (!H().id) T.walk(A.x - 0.4, A.z - 1.1, 2.9, 0.6); return H().id === 'docks'; }, 60 * 40, tick()), 'he never gets to the door'); need(heard.length >= 2, 'nobody on the docks had a word for you: ' + heard.join(' / ')); };

@@ -1659,6 +1659,9 @@ export const MISSIONS = {
       // where his ship was (game/no-answer.js, data/no-answer.js)
       { kind: 'loose', title: 'CUT THE CAPTAIN LOOSE', music: 'calm', start: [2, 18, 0], at: CANYON_SPOTS.ship, r: 3,
         task: all('Get up to the head of the canyon') },
+      // ARC TROOPER OR CLONE COMMANDO: he asks (game/corps.js, data/corps.js)
+      { kind: 'corps', title: 'WHO DO YOU WANT TO BE?', music: 'calm', start: [2, 20, 0], at: CANYON_SPOTS.ship,
+        task: all('Hear the Captain out') },
     ],
     done: all('He left the Captain alive, so we would know he could have done otherwise. The Captain heard him talk, brother. The spire is not his idea. Something under it asked him to come.'),
   },
@@ -1678,8 +1681,10 @@ export const MISSIONS = {
     squad: 4, squadCap: 4, battle: true,
     foeLook: PURGE,
     objectives: [
+      // THE WORD: how it opens, by what he took at the end of THE HUNT (game/the-word.js, data/the-word.js)
+      { kind: 'word', title: 'GIVE THE WORD', music: 'battle', tellAt: Infinity, start: RELAY_SPOTS.start, task: all('Say when') },
       // A FRONT THAT MOVES (game/front.js, data/front.js FRONTS.relay): the company against the outer defences, each stretch held by a gun
-      { kind: 'front', map: 'relay', title: 'TAKE THE GUNS', music: 'battle',
+      { kind: 'front', map: 'relay', word: true, title: 'TAKE THE GUNS', music: 'battle',
         say: all('Three guns cover the approach. The company is pinned on the beach until they go quiet. One at a time, brother, the squad in with you.'),
         task: all('Take each gun, and the company moves up. Watch for them coming to take it back'),
         twist: { kind: 'guns', first: 5, every: 7, ours: 4.5, r: 3, fuse: 1.8, dmg: 18, foeDmg: 60,

@@ -102,7 +102,7 @@ export function zoneReached(u, hero){
   hero = heroOf(hero);
   if (beaten(hero)) return true;
   if (u.form){ const p = FORM_PATH.find(q => q.form === u.key); return !!p && formReached(p, hero); }
-  if (u.chapter) return heroCleared(u.chapter, hero);
+  if (u.chapter) return heroCleared(u.chapter, hero) || !!u.was && !!(profileOf(hero).forks || {}).t_sig && heroCleared(u.was, hero);   // (was: the chapter that handed it out before it moved)
   return !(u.stage > 0);   // (no chapter hands it out: the starting kit, e.g. the Mando's wrist rocket)
 }
 // Form VII: the one this Jedi kept (game/profile.js noteFork), once the chapter that offers it is behind them

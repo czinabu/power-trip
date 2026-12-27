@@ -148,6 +148,8 @@ export const PAR = {
   brothers: 110,                  // two nests and what happens at the third tree (data/midnight.js)
   liftdoor: 60,                   // to the stack, and what the Captain says there (data/lift-door.js)
   loose: 45,                      // up to the Captain, and what he says (data/no-answer.js)
+  word: 25,                       // the last assault waits for you to say so (data/the-word.js)
+  corps: 45,                      // the Captain asks what you want to be (data/corps.js): it takes as long as you like
   ramp: 40,                       // the run for the Captain (data/ramp.js)
   snatch: 45,                     // the day it took Rook (data/rook-taken.js): it takes as long as it takes
   round: 15,
@@ -179,6 +181,8 @@ function objCost(o, def, S){
     case 'brothers': return PAR.brothers;
     case 'ramp': return PAR.ramp;
     case 'loose': return PAR.loose;
+    case 'corps': return PAR.corps;
+    case 'word': return PAR.word;
     case 'liftdoor': return PAR.liftdoor;
     case 'ride': return PAR.ride[o.leg];
   }

@@ -61,6 +61,7 @@ import { resetAirCut } from '../player/jedi/aerial.js';
 import { resetLeap } from '../player/jedi/leap.js';
 import { hideThrownSaber, stowHandSaber } from '../player/jedi/force.js';
 import { runInDue } from './run-in.js';
+import { trooperFork } from './wardrobe.js';
 import { clearSquad, trooperSquad, addSquadmate, noteGuests, carrying } from '../allies/squad.js';
 import { planApprentice } from '../allies/apprentice.js';
 import { clearDowned } from './revive.js';
@@ -419,10 +420,10 @@ export function checkUnlocks(bannerDelay, closing){
   }
   if (storyClose){
     const looks = chapterLooks(closeId);   // its new looks (game/look-unlocks.js)
-    // THE TROOPER'S PROMOTION: a ceremony with the order it brings (game/promotion.js); the kit ranks keep their card after it
+    // THE TROOPER'S PROMOTION: a ceremony with the order it brings (game/promotion.js); the kit ranks keep their card after it (but not one he is stood there wearing: game/corps.js)
     const promo = looks.find(u => /^promote-/.test(u.key)), rank = promo && promo.key.slice(8);
     const beat = rank && promotionBeat(rank, promoted);
-    if (beat){ queueForceToast(beat); if (!KIT_CARD[rank]) looks.splice(looks.indexOf(promo), 1); }
+    if (beat){ queueForceToast(beat); if (!KIT_CARD[rank] || rank !== 'captain' && trooperFork()) looks.splice(looks.indexOf(promo), 1); }
     else if (promoted) announce.push({ ...promoted, kicker: 'ORDERS' });
     // THE ARMORER FORGES: the Mando's new piece, struck on and worn now (game/armorer.js); its own card and look line go
     const forged = forgeAfter(forging);

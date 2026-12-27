@@ -520,8 +520,8 @@ body.sandbox #xpmeter,body.sandbox #xphud{display:none !important}   /* the sand
 #objlist .ol-n{margin-top:6px;font:600 11px/1 var(--font-ui);letter-spacing:1.8px;color:var(--ink-dim);text-align:right}
 @media (max-width:700px){ #objlist{width:200px;top:40px} }
 
-/* ---------- the squad (allies/squad.js): a strip above the vitals, and the prompt while you're down ---------- */
-#squadhud{position:fixed;left:20px;bottom:170px;width:240px;display:flex;flex-direction:column;gap:3px;pointer-events:none;
+/* ---------- the squad (allies/squad.js): under the run line at the top left (ui/hud-stage.js placeLeft), and the prompt while you're down ---------- */
+#squadhud{position:fixed;left:20px;top:18px;width:240px;display:flex;flex-direction:column;gap:3px;pointer-events:none;
   text-shadow:0 1px 6px rgba(0,0,0,.9)}
 #squadhud .sq-head{display:flex;justify-content:space-between;font:700 11px/1 var(--font-ui);letter-spacing:2px;color:var(--ink-dim);margin-bottom:2px}
 #squadhud .sq-ord{color:var(--accent)}

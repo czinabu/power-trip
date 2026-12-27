@@ -2,6 +2,7 @@
 // Saber swings, parry, swing damage, and the Force kick.
 
 import { trainForm } from '../../game/upgrades.js';
+import { pathCut, spendCut, fromBehind } from '../../game/jedi-path.js';
 import { CFG } from '../../data/config.js';
 import { stamDelay } from '../stamina.js';
 import { SWING_PATTERNS, backLineMul, swordMul } from '../../data/stances.js';
@@ -385,7 +386,7 @@ export function applySwingDamage(step, only){
   // a FINISHER beat strikes the foe it is finishing itself, once, at the strike point (jedi/finisher.js)
   const finFoe = sw0 && sw0.fin ? sw0.fin.e : null;
   if (sw0 && sw0.finBeat && fxPass) finisherStrike(sw0);
-  let dmg = CFG.player.comboDamage[step] * st.dmg * player.up.dmg * focusDmgMul() * furyMul();   // FORCE FOCUS ramps saber damage; Form VII's FURY too
+  let dmg = CFG.player.comboDamage[step] * st.dmg * player.up.dmg * focusDmgMul() * furyMul() * pathCut(sw0);   // FORCE FOCUS ramps saber damage; Form VII's FURY too
   const finisher = step === 2;
   let knock = (finisher ? 15 : 6) * st.knock * player.up.knock;
   dmg *= cutMul(sw0, 'dmg'); knock *= cutMul(sw0, 'knock');   // a light or a heavy cut (jedi/weight.js)
@@ -505,10 +506,11 @@ export function applySwingDamage(step, only){
         spawnGroundShock(V3(sp.x, 0.05, sp.z), 0xb04dff, 2.2, 0.35, 0.6);
         G.shake = Math.max(G.shake, 0.7);
       }
+      const behind = fromBehind(e);   // (read before the blow turns it round)
       // a blade that lands on a SKILLED BLADE got past its guard: the PERFECT STRIKE (enemies/duel.js)
       damageEnemy(e, perfectStrike(e, dmg * (e.t.heavy ? st.heavyDmg : 1) * backLineMul(st, e) * swordMul(st, e) * edgeMul(e) * (shat ? st.shatter : 1), f.x, f.z), f.clone(), knock, finisher, false, bladeOpts(sw0 && sw0.hitAt && sw0.hitAt.get(e)));   // (where the blade met it: bladehit.js; the shove's cap)
       foesHit++;
-      trainForm(e.dead ? 'kill' : 'hit', { finisher, air: !player.grounded, backLine: backLineMul(st, e) > 1, heavy: !!e.t.heavy, blade: swordMul(st, e) > 1 });   // FORM MASTERY (game/upgrades.js)
+      trainForm(e.dead ? 'kill' : 'hit', { finisher, air: !player.grounded, behind, backLine: backLineMul(st, e) > 1, heavy: !!e.t.heavy, blade: swordMul(st, e) > 1 });   // FORM MASTERY (game/upgrades.js)
       addFury(st.furyHit);   // JUYO (and a little VAAPAD): every cut that lands feeds the fury
       furyBreath();          // JUYO's payoff: the fuller the fury, the more breath a landed cut gives back
       if (shat && !e.dead) staggerEnemy(e, f.x, f.z);
@@ -547,6 +549,7 @@ export function applySwingDamage(step, only){
   if (turned && !hits && !(sw0 && sw0.finBeat)) bounceOff(blocker, blockAt);   // (a finisher's beat rides through: jedi/finisher.js)
   if (turned && !hits) earnSwing(sw0, false);
   if (hits > 0){
+    spendCut(sw0);   // SENTINEL: the cut on the heels of a power (game/jedi-path.js)
     if (sw0 && sw0.heavy && !sw0.heavyFx){   // a HEAVY lands with weight: a beat of hitstop and a harder jolt
       sw0.heavyFx = true;
       const HW = weightOf(isGunner() ? 'darksaber' : st.form, 'heavy');

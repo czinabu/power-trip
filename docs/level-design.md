@@ -334,6 +334,7 @@ How it works:
 
 To add one: its places in `CUT_SPOTS`, a row in `RECUTS`, a builder in `world/arenas/recuts/` (start from `kit.js`:
 `terrace`, `stairs`, `land` for everything that isn't street, `burn`), a line in `recuts/index.js`, and `cut: '<slug>'` on the call.
+If a hero's own route finds no room (`smoke:routes` says so), give an objective `by: [[x, z]]`: a place on the way worth leading one to.
 It is then in `GAME.mapLevels()`, so these cover it by its slug:
 
     npm run smoke:pathing -- <slug>

@@ -26,7 +26,7 @@ export const person = (o) => ({ ...o, F: null, talkT: 0, glance: 0, t: Math.rand
 function build(p){
   const target = heroFigure({ kind: 'hero', as: 'jedi', look: { jedi: p.look } });
   slim(target);
-  const F = { g: target.group, target, kind: 'hero', own: true, scale: 1, walk: null, talk: false, look: null, t: Math.random() * 10, gest: 0, turn: 0 };
+  const F = { g: target.group, target, kind: 'hero', own: true, scale: 1, walk: null, talk: false, look: null, t: Math.random() * 10, gest: 0, turn: 0, sort: 'town', seed: p.i ?? Math.round(Math.abs(p.x * 3 + p.z)) };
   const [h, w] = p.size || [1, 1];
   F.g.scale.set(w, h, w);
   F.g.position.set(p.x, groundAt(p.x, p.z, 3), p.z); F.g.rotation.y = p.yaw || 0;

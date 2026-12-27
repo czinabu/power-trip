@@ -85,7 +85,7 @@ export function stopZoneQuests(){ dropAll(); Q.Z = null; Q.life = null; const e 
 function build(p){
   const target = heroFigure({ kind: 'hero', as: 'jedi', look: { jedi: p.q.giver.look } });
   slim(target);
-  const F = { g: target.group, target, kind: 'hero', own: true, scale: 1, walk: null, talk: false, look: null, t: Math.random() * 10, gest: 0, turn: 0 };
+  const F = { g: target.group, target, kind: 'hero', own: true, scale: 1, walk: null, talk: false, look: null, t: Math.random() * 10, gest: 0, turn: 0, sort: 'town', seed: Math.round(Math.abs(p.x * 3 + p.z)) };
   F.g.position.set(p.x, groundAt(p.x, p.z, 3), p.z); F.g.rotation.y = p.q.giver.face || 0;
   shared.arenaGroup.add(F.g);
   stepFigure(F, 0); target.vis.updateWorldMatrix(true, true); settleCloth(target, 1);

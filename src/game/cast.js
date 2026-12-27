@@ -9,6 +9,7 @@
 // is up it talks with its hands (and its jaw, if it has a face). It knows nothing about shots or lines: the cutscene
 // sets `talk` and `look` on it each frame and calls stepFigure.
 
+import { idleFigure } from './cast-idle.js';
 import * as THREE from 'three';
 import { scene, camera } from '../engine/renderer.js';
 import { CAST } from '../data/cast.js';
@@ -97,7 +98,7 @@ export function castPreview(name){
   const def = castOf(name);
   if (!def) return null;
   if (def.kind === 'hero'){
-    const target = heroFigure(def), F = { target, g: target.group, kind: 'hero', t: 0, gest: 0, turn: 0 };
+    const target = heroFigure(def), F = { name, target, g: target.group, kind: 'hero', t: 0, gest: 0, turn: 0, sort: def.as, seed: 0 };
     target.group.scale.setScalar(def.scale || 1);
     pose(F, 0);
     return target.group;
@@ -117,7 +118,8 @@ export function makeFigure(name, x, z, yaw, opts = {}){
   let F;
   if (def.kind === 'hero'){
     const target = heroFigure(def);
-    F = { name, g: target.group, target, kind: 'hero', own: true, scale: def.scale || 1, walk: null, talk: false, look: null, t: Math.random() * 10, gest: 0, turn: 0 };
+    F = { name, g: target.group, target, kind: 'hero', own: true, scale: def.scale || 1, walk: null, talk: false, look: null, t: Math.random() * 10, gest: 0, turn: 0,
+      sort: def.as, helmet: def.as === 'mando' && !def.bare, child: (def.scale || 1) < 0.8, film: !!opts.scene };
     target.group.scale.setScalar(F.scale);
   } else if (def.kind === 'boss'){
     const g = buildBoss(def.boss);
@@ -127,7 +129,7 @@ export function makeFigure(name, x, z, yaw, opts = {}){
     const g = buildEnemyMesh({ ...def.t, scale: def.scale || 1 }, { variant: def.variant ?? 0, wear: 0.15, look: def.look });
     stripLights(g);
     if (def.arm && g.userData.weaponArm) g.userData.weaponArm.rotation.set(...def.arm);
-    F = { name, g, kind: 'foe', own: true, scale: def.scale || 1, walk: null, talk: false, look: null };
+    F = { name, g, kind: 'foe', own: true, scale: def.scale || 1, walk: null, talk: false, look: null, atEase: !def.foe };   // (enemies/idle.js)
   }
   if (!opts.holo) meetAlly(name);   // a friendly face met in person opens its codex entry (game/codex.js: foes there have none)
   F.g.position.set(x, groundAt(x, z, 3.2), z);
@@ -152,18 +154,16 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const yawTo = (ax, az, bx, bz) => Math.atan2(bx - ax, bz - az);
 const HANG = { out: 0.2, in: 0.09 };   // how far an arm at rest stands out from the body, and how far its forearm hangs back in (rad)
-// a hero-model figure's body: at ease, breathing, weight on one leg; while it talks, its right hand works the line
+// a hero-model figure's body: at ease, breathing, standing its own way (cast-idle.js); while it talks, its right hand works the line
 function pose(F, dt){
   const R = F.target.rig, t = (F.t += dt);
   const k = Math.min(1, dt * 5);
   F.gest += ((F.talk ? 1 : 0) - F.gest) * k;
-  const breath = Math.sin(t * 1.6), shift = Math.sin(t * 0.45);
+  const breath = Math.sin(t * 1.6);
   const g = F.gest, beat = 0.5 + 0.5 * Math.sin(t * 2.4);
-  // legs: easy, a little apart, the weight drifting from one to the other
-  R.legL.hip.rotation.set(0.04, 0, -0.07 - shift * 0.02); R.legL.knee.rotation.set(0.07 + Math.max(0, shift) * 0.05, 0, 0);
-  R.legR.hip.rotation.set(-0.03, 0, 0.09 - shift * 0.02); R.legR.knee.rotation.set(0.07 + Math.max(0, -shift) * 0.05, 0, 0);
-  R.hips.rotation.z = shift * 0.025;
-  R.torso.rotation.set(0.02 + breath * 0.012, F.turn * 0.35, -shift * 0.02);
+  R.legL.hip.rotation.set(0.04, 0, -0.07); R.legL.knee.rotation.set(0.07, 0, 0);
+  R.legR.hip.rotation.set(-0.03, 0, 0.09); R.legR.knee.rotation.set(0.07, 0, 0);
+  R.torso.rotation.set(0.02 + breath * 0.012, F.turn * 0.35 * MIRROR, 0);
   R.chest.rotation.set(breath * 0.018 - g * 0.03, 0, 0);
   // arms: hanging loose, the hands clear of the hips and the robe (z above 0 takes the right arm out from the body, below 0 the
   // left; the elbow's turns the hand back in a little); the talking hand comes up and opens toward whoever it speaks to
@@ -172,6 +172,7 @@ function pose(F, dt){
   R.armR.el.rotation.set(-0.24 - g * (0.7 + beat * 0.16), 0, -HANG.in * (1 - g));
   // the head turns to whoever it is listening to (the body follows part of the way: F.turn), and nods along while it talks
   R.head.rotation.set(-0.04 + g * Math.sin(t * 5.3) * 0.045, F.turn * 0.65 * MIRROR, 0);
+  idleFigure(F, dt, F.stride || 0, g, breath);   // (how this one stands, whose weight is where, and any small move: game/cast-idle.js)
   // walking off (a scene without cuts sends them on their way: game/cutscene.js oneExit): a plain stride over the idle
   F.stride = (F.stride || 0) + ((F.walk || F.walking ? 1 : 0) - (F.stride || 0)) * k;   // (F.walking: someone moved along by its owner, the temple's people)
   if (F.stride > 0.01){

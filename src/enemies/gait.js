@@ -16,6 +16,7 @@ import { groundAt, STEP_UP } from '../world/collision.js';
 import { LEG, mocapStride, mocapFoot, mocapBody } from '../player/anim/mocap.js';
 import { LEG_E } from './mesh.js';
 import { fallOf } from './upper.js';
+import { idleBody } from './idle.js';
 import { footDust } from '../fx/footdust.js';
 
 const THIGH = LEG_E.hipY - LEG_E.kneeY, SHIN = LEG_E.kneeY - LEG_E.ankY, LEG_L = THIGH + SHIN;   // model units
@@ -229,8 +230,10 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   // a duellist's low cut sinks the hips under it (enemies/duel.js cutDrop), the feet planted as for a buckle
   // the body leans from its hips, not its heels: they stay over the feet through most of a coil, a blow or a follow-through
   const over = -Math.sin(clamp(g.rotation.x, -0.7, 0.7)) * LEG_E.hipY * ls * HIPS_OVER;
-  vis.position.set(L.sway, L.bob + sink - buckle - ((o.cutDrop || 0) + (o.stanceDrop || 0)) / gs - L.stance * 0.03 * ls, over);   // (and its form's crouch: enemies/foestance.js)
-  vis.rotation.set(L.lean, 0, L.bank + (body ? body.roll * 0.5 * w : 0));
+  // standing about: the weight over one leg, then the other, the feet where they are (enemies/idle.js)
+  const SB = idleBody(o, LEG_E.hipY * ls), sk = 1 - w;
+  vis.position.set(L.sway + (SB ? SB[0] * sk : 0), L.bob + sink - buckle - ((o.cutDrop || 0) + (o.stanceDrop || 0)) / gs - L.stance * 0.03 * ls - (SB ? SB[2] * sk * ls : 0), over);   // (and its form's crouch: enemies/foestance.js)
+  vis.rotation.set(L.lean, 0, L.bank + (body ? body.roll * 0.5 * w : 0) + (SB ? SB[1] * sk : 0));
 
   // IK — each ankle onto its target, in the body's own frame (so a coil, a lean or a hit reaction never lifts the
   // planted feet off the floor)

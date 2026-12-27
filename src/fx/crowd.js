@@ -104,7 +104,7 @@ function take(t, opts){
       data[at+3] = a * 4096 + e;
     }
   };
-  const o = { state: 'chase', t: { ranged: true } }, ahead = new THREE.Vector3();
+  const o = { state: 'chase', idle: false, t: { ranged: true } }, ahead = new THREE.Vector3();
   const hold = (secs, legs, upper, set) => { for (let i = 0; i < secs * 60; i++){ if (set) set(i * DT); ahead.set(g.position.x, g.position.y, g.position.z + 20); updateLegs(o, g, DT, legs); updateUpper(o, g, DT, upper === 'aim' ? ahead : null, upper === 'off' ? 'off' : 'on'); } };
   o.kneelOne = 1; hold(1.2, 'off', 'aim'); shot(CLIPS.aim[0]);
   o.stanceLean = 0.55; hold(0.8, 'off', 'none'); if (u.head) u.head.rotation.x += 0.35; shot(CLIPS.duck[0]); o.stanceLean = 0;

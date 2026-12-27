@@ -36,7 +36,7 @@ const HEAD_TURN = 9;   // rad/s: a droid's head doesn't look round, it snaps
 export function hunterAt(x, z, yaw = 0, y = null){
   if (!H.F){
     const F = makeFigure(HUNTER, x, z, yaw); if (!F) return;
-    Object.assign(H, FRESH(), { F }); F.g.userData.noBake = true; F.g.scale.setScalar(F.scale = SIZE);
+    F.idle = false; Object.assign(H, FRESH(), { F }); F.g.userData.noBake = true; F.g.scale.setScalar(F.scale = SIZE);
     const u = F.g.userData; H.holds = u.holds; if (u.staff) H.home = { p: u.staff.position.clone(), r: u.staff.rotation.clone() };
   }
   Object.assign(H, { leap: null, want: null, stand: y });

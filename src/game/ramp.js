@@ -118,7 +118,7 @@ function ship(dt){
   } else {
     solid(false); const t = N.lc, v = Q.lift * t; g.position.set(x, N.up + (v < Q.top ? v * t / 2 : Q.top * (t - Q.top / Q.lift / 2)), z - Q.go * Math.max(0, t - 0.7) ** 2 / 2);
     g.rotation.set(-0.16 * smooth(t / 1.4), Math.PI, Math.sin(t * 2) * 0.03); S.ramp.rotation.x = -SLOPE + (1.3 + SLOPE) * smooth((t - 0.5) / 1.6); if (t < 1.4) dust(x, z, dt, 40);
-    if (t > Q.over){ dropShip(); N.sc = -1; dropCast(); if (N.st === 'gone') N.st = 'off'; }
+    if (t > Q.over){ dropShip(); N.sc = -1; dropCast(); if (N.st === 'gone'){ N.st = 'off'; N.lc = -1; N.said = {}; } }   // (its clock with it: the next ship in the same sitting would be gone as it came)
   }
 }
 function dust(x, z, dt, n){ G.shake = Math.max(G.shake, 0.1); if (Math.random() < dt * n){ const a = rand(0, Math.PI * 2); puff(V3(x + Math.cos(a) * 5, 0.4, z + Math.sin(a) * 6), 0x9a949a, rand(1.4, 2.4), 0.8, V3(Math.cos(a) * 9, 1, Math.sin(a) * 9)); } }

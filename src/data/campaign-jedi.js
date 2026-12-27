@@ -27,11 +27,12 @@ export const VAEL_FIGHTS = { name: VAEL, role: 'jedi', hero: 'jedi', cast: VAEL,
 export const ILSA_FIGHTS = { name: ILSA, role: 'jedi', hero: 'jedi', cast: ILSA, stance: 'ataru', blade: 0x59a8ff, model: 'acolyte', color: 0xb9a888, eye: 0x59a8ff, cloth: 0x2a2320 };
 // and Rhenna Kast, for the one blow she has left (data/friend-opens.js)
 export const KAST_FIGHTS = { name: KAST, role: 'jedi', hero: 'jedi', cast: KAST, stance: 'makashi', blade: 0x5ad2ff, model: 'acolyte', color: 0x6b6c72, eye: 0x5ad2ff, cloth: 0x4a4b50 };
-// THE THREE WHO TEST YOU, in the mission before their trial (their look and their blade are the trial's own: data/saber-cast.js). `post`:
+// THE THREE WHO TEST YOU, in the mission before their trial (their look is the trial's own, data/saber-cast.js, and their blade is their
+// form's, data/stances.js, as it is in the duel). `post`:
 // where one keeps their ground, whatever the squad does (game/run-in.js) · `joins`: one who comes in part-way (game/mission.js)
-const TARN_FIGHTS = { name: TARN, role: 'elder', hero: 'jedi', cast: TARN, stance: 'soresu', blade: 0x4a86ff, model: 'acolyte', color: 0x3e5236, eye: 0x4a86ff, cloth: 0x24331f, scale: 1.06 };
-const SERA_FIGHTS = { name: SERA, role: 'jedi', hero: 'jedi', cast: SERA, stance: 'ataru', blade: 0x3aff8c, model: 'acolyte', color: 0xe6e2d8, eye: 0x4ad06a, cloth: 0x8c7656 };
-const KAST_LINE = { ...KAST_FIGHTS, stance: 'djemso' };
+const TARN_FIGHTS = { name: TARN, role: 'elder', hero: 'jedi', cast: TARN, stance: 'soresu', blade: 0xcfe2ff, model: 'acolyte', color: 0x3e5236, eye: 0xcfe2ff, cloth: 0x24331f, scale: 1.06 };
+const SERA_FIGHTS = { name: SERA, role: 'jedi', hero: 'jedi', cast: SERA, stance: 'ataru', blade: 0x35c8ff, model: 'acolyte', color: 0xe6e2d8, eye: 0x35c8ff, cloth: 0x8c7656 };
+const KAST_LINE = { ...KAST_FIGHTS, stance: 'djemso', blade: 0xb24bff, eye: 0xb24bff };
 const INQ = { foe: 'acolyte', name: 'THE INQUISITOR', tint: 0xa01a22, scale: 1.09 };   // (data/cutscenes.js INQ.jedi)
 
 export const JEDI_ACTS = [

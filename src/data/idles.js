@@ -50,6 +50,52 @@ export const FOE_READY = [
   { id: 'settle', dur: 1.4, in: 0.35, out: 0.5, chest: [-0.05, 0, 0.04], head: [0.05, 0, 0], dip: 0.02, either: true, by: ['gun', 'free', 'heavy'] },
 ];
 
+/* THE READY STANCE: how a fighter on that body stands between blows, squared up to somebody (enemies/ready.js), by what it
+   holds. Low and still enough that nothing in it can be read as a blow starting: a weapon is never raised above the chest.
+     stance  how wide the feet stand, the weapon side back (as enemies/gait.js FIGHTS)
+     drop    how far the hips sink (m) · lean: the trunk over the front foot · twist: + draws the weapon shoulder back
+     carry   the weapon arm between blows [raise (- up), out (- across)], in place of [-0.35, 0]
+     off     the free hand, from its own shoulder [+ across, up, ahead] (m) and tw, the turn that sets its elbow
+     clasp   ...which closes on the grip to block, this far up it from the sword hand (m)
+     haft    ...or that hand closed on the weapon, this far along it from the other hand (m, - toward the head of it), `tilt`: how the weapon is turned in the fist
+     bob     [how far (m), times a second] the hips ride up and down: light on its feet, or heavy
+     aims    it keeps the stance through its shots too */
+export const READY_IN = 5, READY_OUT = 14;   // how fast it settles into the stance, and out of it into a blow (1/s)
+export const READY_RUN = [3.4, 5.2];         // m/s: walking it keeps the stance, running it lets it go
+export const READY = {
+  sword:      { stance: 0.85, drop: 0.07, lean: 0.12, twist: 0.28, carry: [-0.75, -0.1], off: { at: [0.0, -0.3, 0.46], tw: 0.5 }, clasp: 0.13, bob: [0.012, 0.85] },
+  shield:     { stance: 0.9, drop: 0.09, lean: 0.1, twist: 0.1, carry: [-0.6, 0.15], bob: [0.008, 0.6] },
+  maul:       { stance: 1.15, drop: 0.08, lean: 0.16, twist: 0.2, carry: [-0.75, -0.5], haft: { at: -0.42, tw: 0.4 }, bob: [0.014, 0.42] },
+  greatsword: { stance: 1.1, drop: 0.08, lean: 0.1, twist: 0.22, carry: [-0.95, -0.5], haft: { at: 0.17, tw: 0.4, tilt: -0.35 }, bob: [0.014, 0.48] },
+  pike:       { stance: 1.1, drop: 0.1, lean: 0.12, twist: 0.3, carry: [-0.6, -0.3], haft: { at: -0.4, tw: 0.4, tilt: -1.1 }, bob: [0.012, 0.75] },
+  pistol:     { stance: 0.6, drop: 0.02, lean: 0, twist: 0.12, carry: [-0.8, -0.05], aims: true },
+  deto:       { stance: 0.8, drop: 0.05, lean: 0.06, twist: 0.25, carry: [-0.6, -0.1], off: { at: [-0.02, -0.3, 0.46], tw: 0.5 }, bob: [0.008, 0.7] },
+  gun:        { stance: 0.85, drop: 0.06, lean: 0.13, twist: 0, aims: true, bob: [0.005, 0.5] },
+  long:       { stance: 1.1, drop: 0.1, lean: 0.14, twist: 0, aims: true },
+};
+// a saber or a staff duellist's stance is its form's (data/foe-stances.js); this is only how it breathes in it
+export const FORM_BOB = { ataru: [0.022, 1.15], juyo: [0.02, 1.05], jarkai: [0.018, 1], vaapad: [0.014, 0.8], makashi: [0.012, 0.9], shien: [0.012, 0.8],
+  soresu: [0.006, 0.45], djemso: [0.008, 0.5], other: [0.01, 0.7] };
+
+/* BLOCKING: what the body does as its weapon goes out to meet a cut (the weapon's own pose: data/duel.js BLOCK_POSE), by the
+   line the cut comes in on, on top of the stance it stands in. The shoulder goes in behind the weapon, never away from it.
+     chest  [over the front foot, turn (+ draws the weapon shoulder back), tilt (+ toward the off side)]
+     drop   how far the hips sink (m) · stance: how wide the feet set */
+export const BLOCK_BODY = {
+  R:  { chest: [0.06, -0.12, -0.1], drop: 0.07, stance: 1.2 },    // on its weapon side: the shoulder driven in behind it
+  L:  { chest: [0.08, -0.34, 0.1], drop: 0.08, stance: 1.2 },     // across itself: the weapon shoulder comes right round
+  H:  { chest: [-0.04, -0.08, 0], drop: 0.15, stance: 1.3 },      // overhead: under it, on bent knees
+  Lo: { chest: [0.26, -0.2, 0.04], drop: 0.17, stance: 1.35 },    // at the legs: down over it
+};
+export const BLOCK_IN = 20, BLOCK_OUT = 7, BLOCK_LEGS = 10, BLOCK_HOLD = 0.4;      // 1/s; s it stays set after a block it wasn't seen to read
+// how much of that each form puts into it (a fencer barely moves, Djem So takes it on the whole body), and who takes the hilt in both hands
+export const BLOCK_FORM = { makashi: 0.45, soresu: 0.8, djemso: 1.3, juyo: 1.15, ataru: 1.1, vaapad: 0.9 };
+export const BLOCK_BOTH = { shiicho: 1, niman: 1, soresu: 1, shien: 1 };
+// the blow landing on the block: the body gives (chest back, hips down m) and pushes out of it again, over about `t` s
+export const BLOCK_GIVE = { chest: -0.13, drop: 0.06, t: 0.32 };
+// a riot shield that has just been struck: shoulder in behind it, and it is held there `t` s
+export const SHIELD_SET = { chest: [0.22, 0.24, 0], drop: 0.14, stance: 1.35, t: 1.2, up: 0.1, back: 0.08 };
+
 /* ---------------- the heroes' body ---------------- */
 /* the ways to stand. L, R: where that wrist rests, in the chest's own space (m: the shoulders at y 0.32, the belt near -0.24,
    the breastbone at z 0.17, its left at -x), and which way its elbow points (pole). A hand with none hangs at the side.

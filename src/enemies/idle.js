@@ -4,7 +4,7 @@
 //   · the weight goes from one leg to the other, the hips over it and the feet planted (enemies/gait.js reads idleBody)
 //   · AT EASE, with nobody to fight, a rifle dips, and now and then there's a small move: a look behind, a stretch of the
 //     neck, a hand to the comms, the rifle turned up to be checked; a droid's servo catches; a child bounces on its toes
-//   · squared up to somebody and waiting, only the weight and a roll of the neck: nothing that could be taken for a blow
+//   · squared up to somebody it stands ready (enemies/ready.js), and waiting, only the weight and a roll of the neck: nothing that could be taken for a blow
 // Who is at ease: o.atEase where the owner says (the squad with no foe: allies/squad.js; a guard who hasn't seen you:
 // enemies/ai.js). A foe is not unless told so; anyone with no state at all (a figure in a scene, a civilian)
 // is, while it has nobody in its sights. o.idle = false: none of this (somebody whose owner poses all of it: game/throne.js)
@@ -15,6 +15,7 @@ import { G } from '../state.js';
 import { WEIGHT, FOE_EASE, FOE_MOVES, FOE_READY } from '../data/idles.js';
 import { newIdle, stepWeight, stepMoves, dropMove } from '../player/anim/idling.js';
 import { reachPose } from './mesh.js';
+import { stepReady } from './ready.js';
 
 const ease = (cur, want, dt, rate) => cur + (want - cur) * (1 - Math.exp(-rate * dt));
 const DROID = { b1: 1, magna: 1 }, HEAVY = { heavy: 1, magistrate: 1, commander: 1, marshal: 1 };
@@ -46,6 +47,7 @@ export function stepIdle(o, u, dt, on, aim){
   if (I.arms === undefined) I.arms = build(u, I.kind);
   if (o.idle === false) on = false;
   const L = o.legs, sp = L ? Math.hypot(L.vx, L.vz) : 0, calm = atEase(o, aim, u.civ);
+  stepReady(I, o, u, dt, on && o.idle !== false, calm, sp);
   const stands = on && !o.held && (o.state === undefined || STANDS[o.state]) && !(o.kneelOne > 0.02) && !(o.stateT < 0);
   I.still = ease(I.still, stands && sp < 0.35 ? 1 : 0, dt, stands ? 2.5 : 10);
   I.calmT = calm && on ? I.calmT + dt : 0;
@@ -77,7 +79,7 @@ const _x = new THREE.Vector3(1, 0, 0), _q = new THREE.Quaternion(), _r = new THR
 const _p = new THREE.Vector3();
 export function idleArms(o, u, I){
   const A = I.arms; if (!A) return;
-  const P = I.P, dip = A.gun ? I.low + P.gun : 0, way = o.raise || o.limp || o.slack || o.stoop || (u.wayPose && u.wayPose.on);
+  const P = I.P, dip = A.gun ? I.low + P.gun - I.rk * (I.R ? I.R.lean : 0) : 0, way = o.raise || o.limp || o.slack || o.stoop || (u.wayPose && u.wayPose.on);
   const busy = !way && (Math.abs(dip) > 1e-4 || P.R.k > 1e-3 || P.L.k > 1e-3);
   if (way){ if (I.on) put(A); I.on = 0; I.low = 0; dropMove(I); return; }   // (a side's own way has the arms: enemies/ways/pose.js)
   if (!busy && !I.on){ if (!A.gun && !o.cw) for (const h of [A.L, A.R]) if (whole(h)) h.f.rotation.x = h.fx; return; }

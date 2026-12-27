@@ -3,16 +3,20 @@
 // Under each stretch waits a group of wounded. Once the line there has passed their shaft they come up and walk to the ships, one
 // group at a time, and the enemy has seen them: a push comes at that stretch while they are out on the snow. Hold it, or leave
 // somebody to (your Padawan, your foundling, your second), and they get home. If the line falls back past the shaft they are lost.
-// The last charge waits until every group is home or lost.
+// The last charge waits until every group is home or lost, and then until somebody has got up again (rise: true, game/rise.js):
+// the enemy throws all it has left at the middle, and the line goes when it sees you on your feet.
 //   line: how many lines a stretch takes to clear its shaft · shafts, ships: [[x, z]…] by stretch · time: s to cross · count: in a group
 //   chat: { first, home: [[line]…] by how many are home, lost }
 import { G, shared } from '../../state.js';
 import { V3, clamp } from '../../utils.js';
 import { TW, ev, defineEvent } from './kit.js';
-import { frontSec, frontPush, frontGuard, frontWait } from '../front.js';
+import { frontSec, frontPush, frontGuard, frontWait, frontReady, frontGo } from '../front.js';
+import { riseAt } from '../rise.js';
+import { RISE } from '../../data/rise.js';
 import { makeFigure, stepFigure, dropFigure } from '../cast.js';
 import { makeBeacon, pulseMarker } from '../objectives.js';
 import { offerWork, takeCall } from '../handwork.js';
+import { inHand } from '../in-hand.js';
 import { mate } from '../../allies/company.js';
 import { apprenticeName } from '../../allies/apprentice.js';
 import { connected } from '../../net/session.js';
@@ -51,8 +55,8 @@ const helper = () => { const n = !connected() && apprenticeName(), a = n && mate
 export default {
   begin(tw, ctx){
     resetCrossing();
-    TW.s = { st: ['wait', 'wait', 'wait'], out: null, next: 1.5, post: -1, hint: 9 };
-    if (!TW.guest) frontWait(() => TW.tw === tw && TW.s.st.some(s => s === 'wait' || s === 'out'));
+    TW.s = { st: ['wait', 'wait', 'wait'], out: null, next: 1.5, post: -1, hint: 9, rise: tw.rise ? 'wait' : 'done', riseT: 2.5, tries: 0 };
+    if (!TW.guest) frontWait(() => TW.tw === tw && (TW.s.st.some(s => s === 'wait' || s === 'out') || TW.s.rise !== 'done'));
   },
   update(tw, dt, ctx){
     if (ctx.guest || !ctx.o) return;
@@ -68,6 +72,12 @@ export default {
       });
       if (S.post >= 0){ const [x, z] = secs[S.post].stand; if (a.ord.kind !== 'hold' || Math.hypot(a.ord.at.x - x, a.ord.at.z - z) > 1) a.ord = { kind: 'hold', at: V3(x, 0, z) }; frontGuard(S.post, a.state !== 'down'); }
     }
+    // ---- they are all home, or lost, and the army is about to go
+    if (S.rise === 'wait' && !S.out && !S.st.includes('wait') && frontReady() && G.mode === 'play' && (S.riseT -= dt) <= 0){
+      const [x, z] = RISE.at; S.riseT = 2; S.rise = 'on';
+      if (!riseAt(x, z, Math.PI, { line: frontGo, done(){ S.rise = 'done'; } })) S.rise = ++S.tries > 5 ? 'done' : 'wait';   // (something else has the screen: it asks again, and then it goes on without it)
+    }
+    if (S.rise === 'on' && !inHand()) S.rise = 'done';
     // ---- the wounded
     if (S.out){
       const o = S.out, s = secs[o.i]; o.t += dt;

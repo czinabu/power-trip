@@ -39,6 +39,7 @@ export const HAND_WORDS = {
   line: { jedi: 'REACH FOR HIM', mando: 'THROW YOUR LINE', trooper: 'THROW A LINE' },   // (the day it took him: data/rook-taken.js)
   raise: { jedi: 'RAISE IT', mando: 'RAISE IT', trooper: 'RAISE IT' },   // (under the ice on Hoth: game/heavy-door.js, and the battle over it: game/twists/crossing.js)
   post: { jedi: 'LEAVE TAVI HERE', mando: 'LEAVE RIN HERE', trooper: 'LEAVE YOUR SECOND HERE' },
+  rise: { jedi: 'GET UP', mando: 'GET UP', trooper: 'GET UP' },   // (beaten to your knees on the White Field: game/rise.js)
   hold: { jedi: 'PULL', mando: 'PULL', trooper: 'PULL' },
   bucket: { jedi: 'PICK IT UP', mando: 'PICK IT UP', trooper: 'PICK IT UP' },
   look: { jedi: 'LOOK', mando: 'LOOK', trooper: 'LOOK' },   // (what he left behind him, from here on: data/trail.js)

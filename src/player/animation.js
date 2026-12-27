@@ -44,6 +44,7 @@ import { footingLegs, releaseFooting, restLocal } from './anim/footing.js';
 import { easePose, runArms, easeAmount, atEase, relaxed, flourishReset, flourishApply } from './anim/ease.js';
 import { saddle, saddleLast } from '../speeder/drive.js';
 import { kneelPose } from './anim/kneel.js';
+import { risePose } from './anim/rise.js';
 import { haulPose } from './anim/haul.js';
 import { touchPose } from './anim/touch.js';
 import { stepHandoffs, handoffReset } from './anim/handoff.js';
@@ -104,6 +105,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   if (player._bootK > 0 && player.grounded) feetClearFloor(R, vis, player._bootK);
   easePose(dt, vis, R, { ph, inten, moving });
   kneelPose(dt, vis, R);   // down on one knee, to somebody small (anim/kneel.js)
+  risePose(vis, R);        // beaten down, and up again (anim/rise.js)
   haulPose(dt, vis, R);    // boots dug in, on the end of a line (anim/haul.js)
   saddleLast(dt);          // ...and again over whatever has moved the hips since
   touchPose(dt, R);        // a hand on something in front of him (anim/touch.js)
@@ -125,7 +127,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   stepCloth(player, dt, player.group.position.y + 0.02);   // the robe panels and cape hem (model/cloth.js), after the pose
   blink(player, dt); gripHands(player, dt, handGrip());   // the eyes blink, the fingers close on what they hold (model/life.js)
   // the face works with the fight: brows knit through a swing or a cast, jump on a hit; the jaw talks in a cutscene line
-  express(player, dt, { effort: player.atkT > 0 || player.castT > 0 || player.palmT > 0 || player.judgeT > 0 ? 1 : 0,
+  express(player, dt, { effort: player.atkT > 0 || player.castT > 0 || player.palmT > 0 || player.judgeT > 0 || player.rise ? 1 : 0,
     hurt: player.flinchT > 0 ? clamp(player.flinchT / (player.flinchMax || 0.3), 0, 1) : 0, talk: !!player.talking });
 
   // (the saber hum is driven from audio/director.js)

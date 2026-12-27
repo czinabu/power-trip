@@ -548,6 +548,9 @@ export const frontSec = (i) => { const s = W.on && W.stage === 'front' && W.sec[
 export function frontPush(i){ const s = W.on && !W.fin && W.sec[i]; if (!s || s.ph !== 'hold' || s.push || !s.backs[s.k] || s.backs[s.k].st !== 'up') return false; startPush(s, F.push.group); W.pushT = Math.max(W.pushT, F.push.every[0]); return true; }
 export function frontGuard(i, on){ const s = W.on && W.sec[i]; if (s) s.guard = !!on; }
 export function frontWait(fn){ W.wait = fn; }
+// they all go, now, and not after the horn has had its say (game/rise.js: they have just seen why). ready: whether they could
+export const frontReady = () => W.on && W.host && !W.fin && W.stage === 'front' && W.sec.every(s => s.k >= W.D.need && s.ph === 'hold' && !s.push);
+export function frontGo(){ if (frontReady() && !HOLD()){ W.fin = { t: 0, go: false, blast: 2.5 }; for (const s of W.sec) for (const b of s.backs) mark(b, false); eventAll('horn', V3(playerPos().x, 2, W.D.ours[0])); } }
 const nearRow = (s) => { const z = W.D.ours[Math.min(s.k, W.D.ours.length - 1)]; let d = 1e9; for (const p of players) if (targetable(p)) d = Math.min(d, Math.hypot(p.pos.x - clamp(p.pos.x, s.x[0] + 4, s.x[1] - 4), p.pos.z - z)); return d; };
 function pushKill(s){
   s.push.killT = rand(F.push.kills[0], F.push.kills[1]) * (batOn('hold') ? BATTALION.hold.losses : 1);

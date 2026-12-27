@@ -97,6 +97,12 @@ export function spareEnemy(e){
   addFocus(FOCUS.gainKill);
   return true;
 }
+// blown off its feet and out of the fight by something bigger than a blow (game/rise.js): no number, no spray of sparks, only the body going
+export function sweepAway(e, vel){
+  if (e.dead || e.net) return;
+  e.dead = true; e.state = 'ragdoll'; e.st = 0; e.hp = 0; e.ward = null; e.vel.copy(vel); e.fallYaw = rand(-1.4, 1.4); hideIndicators(e); if (e.token) dropToken(e);
+  if (G.stats) G.stats.kills++; gainXp(e.t.score * 4); if (hooks.xp) hooks.xp(e.t.score * 4);
+}
 /* A CO-OP GUEST'S BLOW on one of the host's foes (a puppet here, net/foes.js). The host applies the damage and sends the
    result back a round trip later; this screen plays the blow the moment it lands, as damageEnemy would for a foe of its
    own: the flash, the body rocking with it, the sparks, the number, the thump, the micro-freeze, and on a blow that will

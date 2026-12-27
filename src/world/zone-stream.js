@@ -27,6 +27,7 @@ import { WILD_LOOKS } from './zones/tython-look.js';
 import { spotsOf } from './zones/zone-spots.js';
 import { planJedha } from './zones/jedha-plan.js';
 import { planRuins } from './zones/ruins-plan.js';
+import { layHills, farChunk } from './zones/far.js';
 import { planTython } from './zones/tython-plan.js';
 import { ZONE_TUNE as T, zoneByLayout } from '../data/zones.js';
 import { qualityLevel } from '../engine/quality.js';
@@ -88,11 +89,12 @@ export function buildZoneArena(L, opts = {}){
     const clear = shared.grassClear = [];
     for (const [line, w] of [...(plan.roads || []), ...(plan.water || []).map(l => [l, 4])]) for (const [x, z] of line) clear.push([x - w, z - w, x + w, z + w]);
     for (const p of plan.pieces) if (p.t === 'lake') for (let z = -p.b; z <= p.b; z += 2){ const hw = p.a * Math.sqrt(1 - (z / p.b) ** 2); clear.push([p.x - hw, p.z + z - 1, p.x + hw, p.z + z + 1]); }
-    shared.grassMounds = plan.pieces.filter(p => p.t === 'knoll' && !p.rock).map(p => ({ x: p.x, z: p.z, rx: p.a, rz: p.b, h: p.h }));
+    shared.grassMounds = plan.pieces.filter(p => p.t === 'hill' || (p.t === 'knoll' && !p.rock)).map(p => ({ x: p.x, z: p.z, rx: p.a, rz: p.b, h: p.h, bell: p.t === 'hill' }));
   }
   shared.arenaGroup.add(sky);   // (baked with the arena: it never leaves)
   ZS.root = new THREE.Group(); ZS.root.name = 'zone-chunks'; ZS.root.userData.noBake = true;   // (each chunk bakes itself as it's built)
   shared.arenaGroup.add(ZS.root);
+  if (!RAW){ layHills(plan, ZS.root); if (Z.far) for (const c of ZS.chunks) farChunk(c, L.pal, ZS.root); }   // (open country: zones/far.js)
   // the streets round where everyone lands are in before the first frame
   const [sx, sz] = Z.spawn;
   for (const c of ZS.chunks) if (RAW || rectDist(c, sx, sz) <= T.warm) buildChunk(c);
@@ -151,7 +153,7 @@ function buildChunk(c, ms = Infinity){
   }
   if (ZS.job === job) ZS.job = null;
   ZS.root.add(job.g);
-  c.grp = job.g; ZS.built++; ZS.stats.builds++; ZS.stats.ms = performance.now() - t0;
+  c.grp = job.g; if (c.far) c.far.visible = false; ZS.built++; ZS.stats.builds++; ZS.stats.ms = performance.now() - t0;
 }
 /* a chunk's meshes parted into groups of about BAKE_VERTS corners. A detail stays with the body it hangs on (userData.propOf),
    which is always drawn just before it: a lot only ever starts at a mesh of its own */
@@ -175,7 +177,7 @@ function dropChunk(c){
   c.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); });
   c.grp.parent && c.grp.parent.remove(c.grp);
   dropProps(c.key);
-  c.grp = null; ZS.built--; ZS.stats.drops++;
+  c.grp = null; if (c.far) c.far.visible = true; ZS.built--; ZS.stats.drops++;
 }
 
 /* more cameras to stream for (co-op host: the other heroes, so their fights stand in a built street): [{ x, z }] */

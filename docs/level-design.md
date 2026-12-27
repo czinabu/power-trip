@@ -343,7 +343,7 @@ It is then in `GAME.mapLevels()`, so these cover it by its slug:
 
 ## The valley outside the temple (`data/zones.js` ZONES.tython, `game/valley.js`)
 
-![The stair, the Young Grove, the herd below the temple, the ridge under its storm](screenshots/tython-valley.jpg)
+![The way out of the temple, the way back in, the great falls, the seeing stone on its hill](screenshots/tython-valley.jpg)
 
 The third open zone is walked into. The Jedi temple's landing wing has a way `out` (`data/hub.js`): under its arch and the zone
 starts (`game/hub.js` setWayOut), at the top of the stair. The zone's `door` is the other end: alone and at home, walking into it
@@ -363,6 +363,16 @@ patrols of the Empire's (the temple is hidden).
   Padawan does a fifth of the damage, so they don't choose for you. The ending is kept in the profile's `zones.tython.deeds` as
   `meadow:calmed` or `meadow:killed`. Calmed, the herd lives by the stair and the Padawan calms beasts (`allies/apprentice.js` calms).
 - **Kept free**: the First Forge (north-east) and a flat yard by the stair (`YARD`).
+
+**What makes it feel big** (Caleb: "we need to give it a bigger sense of scale"). Keep these when adding to it:
+- You arrive eighteen metres up and look down an open middle; the woods stand at the sides (`open` in the plan). Keep that view clear.
+- Everything huge carries something small you know the size of: steps, doors and windows on the temple, full-grown pines on the cliffs' rim
+  (`scarp`), a few `elder` trees standing alone.
+- The distance comes in layers, each paler: far trees, cliffs (`cliffTop`), three rows of peaks (`data/worlds.js`), the old ship in the
+  mountains' haze.
+- The ground rolls. A row in `HILLS` (`data/zone-tython.js`) is a hill you walk over, drawn in the floor's own surface so paths run up it;
+  `landY(x, z)` is its height. Keep hills off water, waystones and quest ground.
+- A zone with `far: true` shows its tall things past the streamed chunks too (`world/zones/far.js`): give a new tall kind a row in `FAR`.
 
 **From Star Wars**: the Tho Yor over its tower, the pyramid ships that brought the first Jedi; the seeing stone in its ring; the moons
 Ashla and Bogan; storms where the Force is out of balance; a ridge burnt black; greathorns as kin to the uxibeasts.

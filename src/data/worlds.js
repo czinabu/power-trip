@@ -349,7 +349,7 @@ export const TRAINING_WORLDS = {
 /* STORY MISSIONS — the mission arenas (data/missions.js) keep one look whatever WORLD is picked */
 import { recutOf } from './recuts.js';   // the calls for aid's own plans
 import { RUN_WORLDS } from './worlds-run.js';   // the speeder chase's road
-import { PATHS, smooth } from './zone-tython.js';   // (the hidden valley's paths, worn into its ground)
+import { PATHS, HALF, smooth } from './zone-tython.js';   // (the hidden valley's paths, worn into its ground)
 import { ORVANE_TOWN } from './lands.js';   // the country past the edge
 import { FLATS_WORLDS } from './worlds-flats.js';   // the salt flats of Orvane: the Mandalorian's prologue
 export const MISSION_WORLDS = {
@@ -1522,18 +1522,17 @@ export const ZONE_WORLDS = {
   // ground, pines and pale rock under the same snow peaks the temple's arches look out on
   zoTython: {
     sky: TY_SKY, backdrop: [
-      { kind: 'pines', count: 70, r: [1.12, 1.35], h: [14, 24], bark: 0x6c4c3c, colors: [0x3c7c5c, 0x5c9c5c, 0x2c6858], deep: 0.7 },
-      { kind: 'cliffs', count: 7, r: [1.5, 1.9], h: [40, 60], w: 0.3, color: 0x7c9484, color2: 0x64847c },
-      { kind: 'peaks', count: 11, r: [1.9, 2.4], h: [95, 140], w: [52, 72], colors: [0x7088a4, 0x7c94ac], snow: 0xf8f4f4, line: 0.5, seed: 14 },
-      { kind: 'peaks', count: 9, r: [3.0, 3.8], h: [170, 240], w: [80, 110], colors: [0x7c94ac, 0x7088a4], snow: 0xf8f4f4, line: 0.4, seed: 37 },
+      { kind: 'peaks', count: 13, r: [2.1, 2.7], h: [130, 210], w: [90, 130], colors: [0x64847c, 0x7088a4], snow: 0xf8f4f4, line: 0.7, seed: 14 },
+      { kind: 'peaks', count: 11, r: [3.6, 4.6], h: [330, 460], w: [170, 230], colors: [0x7088a4, 0x7c94ac], snow: 0xf8f4f4, line: 0.48, seed: 37 },
+      { kind: 'peaks', count: 9, r: [6.4, 8.2], h: [640, 900], w: [330, 440], colors: [0x7c94ac, 0x7088a4], snow: 0xf8f4f4, line: 0.38, seed: 71 },
     ],
-    fog: 0xc4dcdc, fogStart: 0.24, fogEnd: 0.62,
-    haze: { len: 560, max: 0.6 },
+    fog: 0xc4dcdc, fogStart: 0.2, fogEnd: 1.9,
+    haze: { len: 1500, max: 0.72 },
     light: { ...TY_LIGHT, dir: [-38, 42, -10], hemiGround: 0x747c5c },
     grade: TY_GRADE,
     floor: { kind: 'grass', base: 0x74883f, hi: 0x8ea04c, line: 0x5c743a, seed: 19 },
     outer: 0x64783c, outskirts: false,
-    ground: { wear: 0xa8916c, drift: 0x8c9c50, foot: 0x3c4c34, wind: 0.2, streets: PATHS.map(([p, w]) => [...smooth(p, 5).map(([x, z]) => [x / 120, z / 120]), w]) },
+    ground: { wear: 0xa8916c, drift: 0x8c9c50, foot: 0x3c4c34, wind: 0.2, streets: PATHS.map(([p, w]) => [...smooth(p, 5).map(([x, z]) => [x / HALF, z / HALF]), w]) },
     grass: { root: 0x4c6430, tip: 0x90a850, dry: 0xc8b464, height: [0.3, 0.75], cover: 0.46, density: 0.8, reach: 1.06, wind: 0.5, sway: 0.4, sheen: 0.3 },
     pal: { clay1: 0xdccfb8, clay2: 0xece2ce, clay3: 0xc4b4a0, stone: 0xdccfb8, stoneD: 0xa8988c, stone2: 0xc8bcac, stone3: 0xe4d8c4, pale: 0xece2ce, trim: 0xd8a84c, tile: 0x2c6490, red: 0x9c3c34, gold: 0xd8a84c, goldD: 0xa8783c, recess: 0x3c4464,
       wood: 0x8c5c40, woodD: 0x5c3c38, bark: 0x6c4c3c, rock: 0x8c9488, rockD: 0x6c7470, leaf: 0x5c9c5c, pine: 0x3c7c5c, pineD: 0x2c6858, leafL: 0x88b05c, blossom: 0xe8b8c0, grass: 0x74883f, soil: 0x6c5038, bank: 0xa09470, water: 0x64b4c0, waterD: 0x4894ac, foam: 0xdcf0ec, fall: 0xacdce0,

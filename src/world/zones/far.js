@@ -1,0 +1,53 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+/* OPEN COUNTRY SEEN FROM FAR OFF, for a zone with `far` (data/zones.js). world/zone-stream.js only builds the ground round a hero, which
+   a city's streets hide and a valley does not: from a hilltop there would be bare floor past eighty metres.
+     · farChunk: every chunk's tall things (trees, rocks, columns) as one plain mesh, there whenever the chunk itself isn't built. Same
+       places, sizes and colours, few corners, no ink and no shadow, so the change-over is hard to see.
+     · layHills: the hills (data/zone-tython.js HILLS), one mesh in the floor's own surface, so the grass, the light and the paths painted on
+       the floor run straight up and over them. */
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { shared } from '../../state.js';
+import { qualityLevel } from '../../engine/quality.js';
+import { toonUnique } from '../ink.js';
+import { butte, cedar, rng } from '../shapes.js';
+import { elderArms, elderCrown, farPine } from './tython-look.js';
+
+const cyl = (r0, r1, h, n = 5) => new THREE.CylinderGeometry(r0, r1, h, n, 1, true).translate(0, h / 2, 0), pick = (R, l) => l[R() * l.length | 0];
+// each kind far off: [geometry, colour]…, its foot on the group's zero
+const FAR = {
+  pine: (p, C, R) => [[cyl(0.014 * p.h, 0.03 * p.h, p.h * 0.5), C.bark], [(qualityLevel() === 'low' ? farPine(p.r, p.h * 0.84, p.s % 7) : cedar(p.r, p.h * 0.84, p.s % 9973, 3)).translate(0, p.h * 0.2, 0), [C.leaf, C.pine, C.pineD][R() * 3 | 0]]],
+  broadleaf: (p, C, R) => { const c = pick(R, [C.leaf, C.leafL]); return [[cyl(0.3, 0.6, p.h * 0.6), C.bark], ...[0, 1, 2].map(i => { const a = i * 2.1 + R(); return [new THREE.IcosahedronGeometry(p.r * (i ? 0.66 : 0.8), 1).scale(1, 0.78, 1).translate(i ? Math.cos(a) * p.r * 0.45 : 0, p.h * (i ? 0.7 : 0.82), i ? Math.sin(a) * p.r * 0.45 : 0), c]; })]; },
+  elder: (p, C) => [[cyl(p.r * 0.5, p.r * 1.4, p.h * 0.8, 7), C.bark], ...elderArms(p).map(([a, y, l]) => [cyl(p.r * 0.14, p.r * 0.34, l, 4).rotateX(0.95).rotateY(a).translate(0, y, 0), C.bark]), ...elderCrown(p, 1).map((g, i) => [g, i % 3 ? i % 3 > 1 ? C.leaf : C.pine : C.leafL])],
+  spire: (p, C) => [[butte(p.r * 0.98, p.h, p.s % 991, { slim: 0.95, seg: 12, flat: 1, skirt: 0.2 }), C.rock]],
+  crag: (p, C) => p.h < 3 ? [] : [[butte(p.r * 0.98, p.h, p.s % 991, { slim: 0.35, seg: 10, flat: 1, skirt: 0.12 }), C.rock]],
+  column: (p, C) => [[cyl(p.r * 0.88, p.r, p.h, 8), C.stone]],
+  namestone: (p, C) => [[new THREE.BoxGeometry(0.24, p.h, 0.8).translate(0, p.h / 2, 0), C.stone]],
+};
+let mat = null;
+export function farChunk(c, pal, root){
+  const parts = [], col = new THREE.Color();
+  for (const p of c.pieces){
+    const f = FAR[p.t]; if (!f) continue; const R = rng(p.s || 1);
+    for (const [g0, hex] of f(p, pal, R)){
+      const g = g0.index ? g0.toNonIndexed() : g0, n = g.attributes.position.count, a = new Float32Array(n * 3); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+      col.setHex(hex); for (let i = 0; i < n; i++) col.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); parts.push(g.translate(p.x, p.y || 0, p.z));
+    }
+  }
+  if (!parts.length) return;
+  if (!mat){ mat = toonUnique(0xffffff); mat.vertexColors = true; }
+  c.far = new THREE.Mesh(mergeGeometries(parts), mat); c.far.name = 'zone-far'; Object.assign(c.far.userData, { noBake: true, passThrough: true, noLens: true, noOutline: true }); root.add(c.far);
+}
+export function layHills(plan, root){
+  const hills = plan.pieces.filter(p => p.t === 'hill'), floor = shared.floorMesh; if (!hills.length || !floor) return;
+  const W = shared.arenaHalf * 2, D = (shared.arenaHalfZ || shared.arenaHalf) * 2, P = [], U = [], N = [], I = [], nr = 20, na = 56;
+  for (const h of hills){
+    const at = P.length / 3; for (let j = 0; j <= nr; j++) for (let i = 0; i < na; i++){
+      const a = i / na * Math.PI * 2, q = j / nr, x = h.x + Math.cos(a) * h.a * q, z = h.z + Math.sin(a) * h.b * q, k = 1 - q * q, y = h.h * k * k, d = -4 * h.h * k; P.push(x, y + 0.012, z); U.push(x / W + 0.5, 0.5 - z / D);
+      const n = new THREE.Vector3(-d * (x - h.x) / h.a ** 2, 1, -d * (z - h.z) / h.b ** 2).normalize(); N.push(n.x, n.y, n.z);
+      if (j < nr){ const b = at + j * na + i, c = at + j * na + (i + 1) % na; I.push(b, c, b + na, c, c + na, b + na); }
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
+  const m = new THREE.Mesh(g, floor.material); m.name = 'zone-hills'; m.receiveShadow = true; Object.assign(m.userData, { noBake: true, passThrough: true, noLens: true, noOutline: true }); root.add(m);
+}

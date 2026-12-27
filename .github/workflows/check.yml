@@ -4,14 +4,17 @@ name: Build and smoke test
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, closed]   # closed: only to stop what is still running (below)
   push:
     branches: [main]
 
 # A pull request's older run is stopped when a newer commit arrives, so the queue holds only runs somebody still needs.
 # On main the run that has started always finishes, and of those still waiting only the newest commit's is kept: twenty merges
 # in an hour are two runs, not twenty. The Windows release only ever looks at main's newest commit, so it loses nothing.
+# Merging or closing a pull request stops its run too: main's own run covers it from there, and GitHub gives us about 20
+# machines at a time, so runs nobody needs kept everyone else's waiting for hours. (By the pull request's number: once merged, its github.ref is main's.)
 concurrency:
-  group: check-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  group: check-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The suites run side by side in groups, each on its own machine: one that fails doesn't stop the others from running, and
@@ -19,6 +22,7 @@ concurrency:
 # group under 20 minutes on a fast one, and give a new suite to the shortest group. `check` at the end passes only if every group did.
 jobs:
   suites:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-24.04   # Playwright 1.56 has no Chromium for ubuntu-latest (26.04)
     timeout-minutes: 40
     strategy:
@@ -62,6 +66,7 @@ jobs:
           if-no-files-found: ignore
 
   data:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -78,7 +83,7 @@ jobs:
 
   check:
     needs: [suites, data]
-    if: always()
+    if: ${{ !cancelled() && github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     steps:
       - run: test "${{ needs.suites.result }}" = success && test "${{ needs.data.result }}" = success

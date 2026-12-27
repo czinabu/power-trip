@@ -229,6 +229,7 @@ room code (`src/net/session.js`).
 
 ## Checks and releases
 
+- A pull request's checks stop when it is merged or closed: `main`'s own cover it from there.
 - `.github/workflows/check.yml` runs the smoke suites in groups, each on its own machine, so one failure doesn't hide
   the others. Its last job, `check`, passes only when every group did. Add a new suite to the group it belongs with.
 - The scheduled Windows release (`desktop-release.yml`) releases the newest commit on `main` that passed `check`,

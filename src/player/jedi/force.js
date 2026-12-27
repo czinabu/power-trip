@@ -36,6 +36,7 @@ import { pushGrenades } from '../../enemies/grenades.js';
 import { pushGrenade } from '../lock-yield.js';
 import { flowReady, queuePullStrike } from './palm.js';
 import { trainAbility } from '../../game/upgrades.js';
+import { pathCost } from '../../game/jedi-path.js';
 import { floorCost, baseCost } from '../../data/force-level.js';
 import { flowCastMul, noteFlowCast } from './flowcast.js';
 import { roomShove } from '../../world/loose.js';
@@ -50,7 +51,7 @@ import { wardRaise, WARD_BLUE } from '../../fx/ward-fx.js';
 // ...and never below the cost floor: every cut together leaves at least half the base cost (data/force-level.js)
 // (NIMAN's FLOW CAST: a power thrown mid-roll or mid-dash costs less: jedi/flowcast.js)
 // (a path's card cuts one power's cost: player.up.costOf, data/alignment.js ALIGN_TREE)
-const fcost = (raw, id) => floorCost(raw * (player.up.abilityCostMul || 1) * ((player.up.costOf && player.up.costOf[id]) || 1) * flowCastMul(), baseCost(id));
+const fcost = (raw, id) => floorCost(raw * (player.up.abilityCostMul || 1) * ((player.up.costOf && player.up.costOf[id]) || 1) * flowCastMul() * pathCost(), baseCost(id));
 
 // the body's move for a power (`kind`: data/casts.js, drawn by anim/cast.js) and how long it takes. Gives that back, as it came out
 export function castGesture(kind, dur){

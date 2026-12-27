@@ -6,6 +6,7 @@
 // your blade for a saber strike, and the slide key (Z) drops it. A short tap of C is still the plain Force Pull.
 
 import { growPower, floorCost, baseCost } from '../../data/force-level.js';
+import { pathCost } from '../../game/jedi-path.js';
 import { abil, masteryRank } from '../../data/mastery.js';
 import { CFG } from '../../data/config.js';
 import { S } from '../../audio/sfx.js';
@@ -29,7 +30,7 @@ import { soothe } from '../../beasts/wilds.js';
 const A = () => growPower('grasp', Object.assign({}, CFG.abilities.grasp));   // grown by the Force Level (data/force-level.js)
 // the survival cost cuts on top, never below the cost floor (data/force-level.js): `n` bodies held scale the base with it
 const bodies = (n) => 1 + CFG.abilities.grasp.multiCost * (n - 1);
-const fcost = (raw, n = 1) => floorCost(raw * (player.up.abilityCostMul || 1) * ((player.up.costOf && player.up.costOf.grasp) || 1), baseCost('grasp') * bodies(n));
+const fcost = (raw, n = 1) => floorCost(raw * (player.up.abilityCostMul || 1) * ((player.up.costOf && player.up.costOf.grasp) || 1) * pathCost(), baseCost('grasp') * bodies(n));
 // too big or too steady to be lifted: brutes, the mid-boss and champions (they only brace when you hit them with one)
 const tough = (e) => !!(e.t.heavy || e.warbringer || e.champion);
 const graspable = (e) => !e.dead && !e.converted && !e.sparring && e.state !== 'spawn' && e.state !== 'lock' && e.state !== 'fade';

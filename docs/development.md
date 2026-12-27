@@ -122,6 +122,13 @@ sandbox opens with the chosen side of each pair of powers; the other can be trie
 still teaches powers, forms and Force Levels chapter by chapter, and a duel between players stays level.
 `npm run smoke:one-save` checks all of it.
 
+**The Jedi's paths.** Guardian, Consular and Sentinel are soft: nobody picks one and nothing locks. `src/data/jedi-paths.js`
+has the deeds, their points, the perks and the words; `src/game/jedi-path.js` keeps the record on the Jedi's profile and
+answers `pathOf()` for anyone who wants to know. To make something count, add a deed to `DEEDS` and call `pathDeed('it')`
+where it happens. Only real fights move a path (not training, the sandbox, the hub or duels). A perk is one small function
+asked where it counts, off in player duels, and small enough that every saber form works on every path.
+`src/game/jedi-path-show.js` dyes the hem, `src/ui/jedi-path-ui.js` draws the profile's tile. `npm run smoke:jedi-path`.
+
 **What a win pays.** Everything a run adds to a hero's profile goes through `src/game/profile.js`, which also writes it in
 the run's ledger (`src/game/payoff.js`). The results screen (`src/ui/payoff-ui.js`) shows that ledger and nothing else, in
 every mode and on each co-op screen. So a new kind of payment is a number in `RANK_XP` (`src/data/profile.js`) and a line in

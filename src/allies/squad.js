@@ -37,6 +37,7 @@ import { anyDuelFoe } from '../enemies/bubble.js';
 import { TROOPER } from '../data/trooper.js';
 import { squadSpecialist } from '../game/saber-bench.js';
 import { noteSquadRevive } from '../game/profile.js';
+import { guardedMul } from '../game/jedi-path.js';
 import { SPECIALISTS } from '../data/trooper-locker.js';
 import { orderCost, canPay, spendCP, commandPoints } from '../player/trooper/command.js';
 const ORDERS_BY_ID = Object.fromEntries([...ORDERS, SUPPRESS_ORDER].map(o => [o.id, o]));
@@ -496,7 +497,7 @@ export function hurtAlly(a, dmg, from, bolt){   // (bolt: what hit it, if it was
     if (bolt) boltHome(a, bolt.src, at);   // ...and as often as not it goes home
     return;
   }
-  a.hp -= dmg * SQUAD.takeDmg * diffDmgMul() * (onPost(a) ? POST.take : a.inCover ? (a.eng && !a.fall ? ENGAGE.coverTake : COMMAND.coverTake) : 1) * (player.up.squadDr || 1);   // (the trooper's LEAD FROM THE FRONT)
+  a.hp -= dmg * SQUAD.takeDmg * diffDmgMul() * (onPost(a) ? POST.take : a.inCover ? (a.eng && !a.fall ? ENGAGE.coverTake : COMMAND.coverTake) : 1) * (player.up.squadDr || 1) * guardedMul(a.group.position);   // (the trooper's LEAD FROM THE FRONT; a Guardian standing near: game/jedi-path.js)
   a.hitAt = G.gt; a.flash = 0.14;
   if (a.hb && a.hp > 0) heroHurt(a, from);
   if (a.hp <= 0) downAlly(a);

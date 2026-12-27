@@ -46,6 +46,7 @@ import { tutEvent } from '../game/tutor-bus.js';
 import { airGuardLost, airParryOk } from '../player/mobility.js';
 import { masteryXp } from '../game/progression.js';
 import { noteDefense } from '../game/readout.js';
+import { pathParry } from '../game/jedi-path.js';
 import { allySweep, hurtAlly, isFodder } from '../allies/squad.js';
 import { civSweep } from '../game/civilians.js';
 import { hooks } from '../net/run.js';
@@ -297,6 +298,7 @@ export function updateBolts(dt){
         b.mesh.material.color.setHex(stance().blade);
         if (parried){
           player.force = clamp(player.force + 8 + player.up.parryForce + (stance().parryRefund || 0), 0, CFG.player.maxForce);
+          pathParry();   // GUARDIAN (game/jedi-path.js)
           G.hitstop = Math.max(G.hitstop, 0.05);
           G.shake = Math.max(G.shake, 0.15);
           spawnParryFlash(V3(b.mesh.position.x, b.mesh.position.y, b.mesh.position.z), 0xffd24a);

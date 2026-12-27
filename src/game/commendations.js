@@ -18,6 +18,7 @@ import { shownName } from '../data/named-looks.js';
 import { G } from '../state.js';
 import { DEEDS, STOOD, COMMEND, deedOf } from '../data/commendations.js';
 import { payoff } from './payoff.js';
+import { pathDeed } from './jedi-path.js';
 import { net, on, send, connected } from '../net/session.js';
 import { nameOf, savedName, cleanName } from '../net/names.js';
 
@@ -44,6 +45,7 @@ export function credit(who, id, whom = null){
 }
 on('cred', (m) => {
   if (m.to !== me() || !['up', 'squad', 'boss', 'strikes'].includes(m.k) || G.mode === 'menu') return;
+  if (m.k === 'up' || m.k === 'squad') pathDeed('raised');
   credit(me(), m.k, m.k === 'up' ? m.from || 0 : typeof m.b === 'string' ? m.b : null);
 });
 // THE MARSHAL → the Marshal

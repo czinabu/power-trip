@@ -21,6 +21,7 @@ import { runEarns } from './run-state.js';
 import { payXp, payRank, payPart, payLooks, payCrest, payCharge, payPlace } from './payoff.js';   // (what this run has paid, for the results screen)
 import { lookOfRank } from '../data/rank-looks.js';
 import { ASSIGNMENTS, ASKS } from '../data/assignments.js';
+import { PATH_IDS } from '../data/jedi-paths.js';
 import { placeOfMission } from '../data/places.js';
 
 const KEY = 'sw_profile';
@@ -484,14 +485,15 @@ export function seeCards(hero, ids){
 export function seenFresh(hero = G.hero){ const p = profileOf(hero); if (p.fresh){ p.fresh = false; save(); } }
 export const anyFresh = () => HEROES.some(h => load().heroes[h] && load().heroes[h].fresh);
 // the public face of a profile, sent to the other players (net/partner.js) and read by the hub: small and stable. `r`: the
-// big rank, `s`: the rung's own id, `n`: its name, `c`: the crest's level (0 below the top rank). `g`:
+// big rank, `w` and `wd`: a Jedi's path and whether they are deep in it (game/jedi-path.js), `s`: the rung's own id, `n`: its name, `c`: the crest's level (0 below the top rank). `g`:
 // how far this hero's hub has grown (game/hub-growth.js growthCard), so a party standing in it sees it as its owner does
 let cardExtra = null, cardClean = null;
 export const setCardExtra = (make, clean) => { cardExtra = make; cardClean = clean; };
 export function profileCard(hero = G.hero){
   const p = profileOf(hero);
   const R = ladder(hero)[rungOf(hero, p)];
-  return { h: hero, r: p.rank, s: R.id, n: R.nm, c: crestLevel(hero, p), t: [], d: null, a: Math.round(p.align || 0), g: cardExtra ? cardExtra(hero) : null };
+  return { h: hero, r: p.rank, s: R.id, n: R.nm, c: crestLevel(hero, p), t: [], d: null, a: Math.round(p.align || 0),
+           w: hero === 'jedi' && p.path && p.path.at || null, wd: hero === 'jedi' && p.path && p.path.deep ? 1 : 0, g: cardExtra ? cardExtra(hero) : null };
 }
 // a card heard from another player: kept to what it should hold
 export function cleanCard(c){
@@ -500,7 +502,8 @@ export function cleanCard(c){
   const R = ladder(c.h).find(x => x.id === c.s && x.at === r) || ranks[r];
   return { h: c.h, r, s: R.id, n: R.nm, c: r === ranks.length - 1 ? Math.max(1, Math.min(9999, c.c | 0)) : 0, t: Array.isArray(c.t) ? c.t.filter(id => JEDI_TREE.some(n => n.prof === id)).slice(0, 8) : [],
            d: Array.isArray(c.d) ? c.d.filter(id => typeof id === 'string' && /^[a-z0-9_]{1,24}$/.test(id)).slice(0, 12) : null,
-           a: Math.max(-ALIGN.max, Math.min(ALIGN.max, Math.round(Number(c.a) || 0))), g: cardClean ? cardClean(c.g) : null };
+           a: Math.max(-ALIGN.max, Math.min(ALIGN.max, Math.round(Number(c.a) || 0))),
+           w: c.h === 'jedi' && PATH_IDS.includes(c.w) ? c.w : null, wd: c.wd === 1 ? 1 : 0, g: cardClean ? cardClean(c.g) : null };
 }
 // the profile page's RESET: this hero starts over at the first rank (the save slots and their wins are untouched)
 export function resetProfile(hero){ const s = load(); s.heroes[hero] = blank(); save(); }

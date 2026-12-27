@@ -147,6 +147,9 @@ export function grantEarned(key, hero){
 }
 
 /* ---------- a side mission's gate (data/side-quests.js) ---------- */
+// the chapters it follows (`after`, and `also`: Act II is played in either order), and the first of them still to clear. One won already is never shut again
+export const sideChapters = (q) => [q.after, q.also].filter(Boolean);
+const sideWaits = (q, hero) => sideChapters(q).find((id, i) => !heroCleared(id, hero) && !(i && sideWon(SIDE_PREFIX + q.slug, hero)));
 // what a side mission (data/side-quests.js) still waits for, in words ('CLEAR TRIAL OF GENERAL KAST', 'REACH KNIGHT', 'BEAT THE
 // CAMPAIGN'), or null: open. The story comes first: its `after` chapter, cleared in this hero's own campaign, then its rank.
 // The temple's CALLS FOR AID stone, the galaxy map and the Missions page all ask this
@@ -155,7 +158,8 @@ export function sideLock(q, hero = G.hero){
   if (q.tavi && (hero !== 'jedi' || (apprenticeOf('jedi').lessons || []).length < TRIAL_LESSONS)) return 'TEACH TAVI THREE LESSONS';   // (Tavi's trial: data/tavi-trial.js)
   if (q.post && !(profileOf(hero).won > 0)) return 'BEAT THE CAMPAIGN';
   if (q.needs && !sideWon(SIDE_PREFIX + q.needs, hero)) return 'WIN ' + SIDE_BY_ID[SIDE_PREFIX + q.needs].title;
-  if (q.after && !heroCleared(q.after, hero)) return 'CLEAR ' + (chapterTitle(q.after, hero) || 'MORE OF THE CAMPAIGN');
+  const ch = sideWaits(q, hero);
+  if (ch) return 'CLEAR ' + (chapterTitle(ch, hero) || 'MORE OF THE CAMPAIGN');
   const T = track(hero);
   return rankIndex(hero) < q.rank ? 'REACH ' + T.ranks[Math.min(q.rank, T.ranks.length - 1)].nm : null;
 }
@@ -166,6 +170,6 @@ export function sideLockLine(q, hero = G.hero){
   if (need.startsWith('WIN ')) return 'Win the side mission ' + need.slice(4);
   if (need.startsWith('TEACH ')) return 'Teach Tavi three lessons at the temple';
   if (need.startsWith('REACH ')) return 'Reach ' + need.slice(6);
-  if (need.startsWith('CLEAR ')) return chapterLock(q.after, hero);
+  if (need.startsWith('CLEAR ')) return chapterLock(sideWaits(q, hero), hero);
   return 'Beat the campaign';
 }

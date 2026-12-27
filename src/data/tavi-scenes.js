@@ -27,8 +27,8 @@ export const TAVI_DAYS = {
       tavi('Master Vael says I may have a teacher now. If somebody asks.', { shot: 'her' }),
       you('I am asking.', { shot: 'you', gap: 0.7 }),
       tavi('Do I have to call you Master?', { shot: 'her' }),
-      you('What would you like to call me?', { shot: 'you' }),
-      tavi('I\'ll think about it.', { shot: 'her', gap: 0.6 }),
+      you('You were going to think of something better.', { shot: 'you' }),   // (data/tavi-meet.js: on the ramp, and through the pipe)
+      tavi('I\'m still thinking.', { shot: 'her', gap: 0.6 }),
       you('Here. It will not cut anybody.', { shot: 'hands', act: 'offer' }),
       { ask: 'giveblade' }, { act: 'give', for: 1.3 },
       tavi('It\'s heavier than it looks.', { shot: 'her', gap: 0.5 }),

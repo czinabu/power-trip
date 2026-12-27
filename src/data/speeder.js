@@ -97,3 +97,15 @@ export const LEGS = {
   skiff:   { road: 'flats', from: 260, wing: { every: 9, cap: 2, who: ['ram', 'gun'] } },
   courier: { road: 'mine', wing: { every: 8, cap: 3, who: ['ram', 'mine', 'ram', 'gun'] } },
 };
+
+/* somebody at your side: your Padawan, the foundling or your second, on a speeder of their own (speeder/mates.js) */
+export const MATE = {
+  slots: [[3.6, -1.6], [-3.6, -1.6], [6.4, -4.5], [-6.4, -4.5], [0, -7]],   // where each rides, from you: across, along
+  side: 13, fore: 12, ease: 5,       // how quickly they cross the road and move along it
+  look: 40, room: 1.5,               // how far ahead they see a rock, and how wide of it they go
+  apart: 2.7,                        // the room they leave you and each other
+  chase: { r: 15, near: 1.95, rest: [1.6, 3.0], long: 4.5 },   // a blade goes alongside a rider this near: how close, how long they rest between, how long they stay on one
+  guns: 30,                          // how far a gun reaches from the saddle
+  down: -4.6,                        // hurt: how far behind you they hang on till they are up (drop back beside them to help)
+  bike: [0.84, 1], tint: { jedi: 0xd6e8c4, mando: 0xf0dcb8, trooper: 0xd8e2f0 },   // (a smaller speeder for a smaller rider, and its own shade of yours)
+};

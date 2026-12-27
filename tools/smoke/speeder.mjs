@@ -91,6 +91,21 @@ const install = () => {
       need(until(() => FIELD.deck !== Z || Z.gone, 60 * 60, () => { bare(); const n = live().filter(e => e.saddle && e.saddle.role === 'hand').length; if (n > was) up++; was = n; if (n && Z.t > 2) T.clear(e => !(e.saddle && e.saddle.role === 'hand')); }), 'its crew is gone and it flies on'); need(up === 3, up + ' crews came up'); need(until(() => T.M().i === 2, 600, bare), 'the mission waits on a skiff that is gone'); note('three crews');
       need(until(() => live().some(e => e.saddle && e.saddle.role === 'courier'), 600, bare), 'no courier'); const c = live().find(e => e.saddle && e.saddle.role === 'courier'); GAME.damageEnemy(c, 1e5, P().clone().set(0, 0, 1), 3); need(until(() => G.mode === 'victory', 60 * 30, bare), 'the courier shot off his speeder, and nothing came of it'); note('the courier can be shot off it');
     },
+    // whoever comes along with you has a speeder too (speeder/mates.js): in the sandbox turned into the road, and in the mission
+    mate(){
+      const h = G.hero, st = GAME.PROFILE.apprenticeOf(h), who = { jedi: 'TAVI', mando: 'RIN', trooper: 'SGT. VANT' }[h], mine = () => GAME.squad.allies.find(a => a.def.name === who); st.met = 1; GAME.APPRENTICE.takeApprentice(h, h === 'trooper' ? who : null);
+      const rides = (where) => { const a = mine(); need(a && a.seat && Q.mates().length === GAME.squad.allies.length, where + ': ' + (a ? 'on foot' : 'not there')); need(Math.hypot(a.seat.x - D.x, a.seat.a - D.a) < 16, where + ': left behind'); need(a.seat.b.g.parent, where + ': nothing under them'); return a; };
+      GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; step(60); need(mine() && !mine().seat, 'in the sandbox, on foot: not there, or on a speeder'); GAME.setSandboxMap('run'); step(120, bare); let a = rides('the sandbox');
+      // rocks: ten seconds of the road as it comes, and never inside one; and never in your lap
+      let in_ = 0, near = 9; for (let i = 0; i < 600; i++){ step(1); const q = mine().seat, s = ROAD.d + q.a; if (ROAD.rows.some(o => !o.gone && Math.abs(o.s - s) < o.long && Math.abs(o.x - q.x) < o.r && q.y < o.h)) in_++; if (i > 60 && Math.abs(q.a - D.a) < 2.5) near = Math.min(near, Math.abs(q.x - D.x)); } need(in_ < 6, 'inside a rock for ' + in_ + ' frames of 600'); need(near > 1.2, 'they ride through you (' + near.toFixed(1) + ' m)');
+      // they fight from the saddle
+      road(); step(30, bare); const e = rider('gun', 4, 7); e.dummy = true; e.hp = e.maxHp = 4000; until(() => e.hp < 4000, 1200, () => { bare(); pin(e, 4, 7); }); need(e.hp < 4000 || mine().role.noFire, 'twenty seconds, and not a mark on him'); GAME.sandboxClear();
+      // hurt: still on it, behind you, and up again
+      a = rides('after a fight'); a.role = { ...a.role, deflect: 0 }; GAME.squad.hurtAlly(a, 1e5, P()); need(a.state === 'down', 'they can\'t be hurt'); step(60, bare); need(a.seat && a.group.visible, 'hurt, and off it'); need(until(() => a.state !== 'down', 60 * 40, bare), 'they never get up'); rides('up again');
+      GAME.setSandboxMap('grassland'); step(30); need(mine() && !mine().seat && !Q.mates().length, 'on the grass, and still in the saddle');
+      T.start('hardride', 0); step(120, bare); rides('the mission'); need(GAME.squad.allies.length === 1, GAME.squad.allies.length + ' of them on the mission\'s road'); T.start('hardride', 2); step(120, bare); rides('its last leg');
+      st.taken = 0; GAME.setSandboxMap('room'); note(who + ' rides');
+    },
     // anything the sandbox sends rides; no battle is set up on a road; and on foot again anywhere else
     sandbox(){
       road(); for (const t of ['grunt', 'blaster', 'grenadier', 'officer', 'duelist']){ const n = enemies.length; GAME.spawnEnemy(t, P().clone().set(0, 0, 12), {}); step(3, bare); const e = enemies.at(-1); need(enemies.length > n, 'no ' + t); need(e.dead || e.t.fly || e.saddle, 'a ' + t + ' walks on the road'); GAME.sandboxClear(); step(2, bare); }
@@ -108,7 +123,7 @@ const install = () => {
 };
 
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
-let jobs = [['jedi', 'drive'], ['jedi', 'ram'], ['jedi', 'riders'], ['jedi', 'seat'], ['jedi', 'ride'], ['mando', 'seat'], ['mando', 'ram'], ['mando', 'ride'], ['mando', 'legs'], ['trooper', 'seat'], ['trooper', 'ride'], ['trooper', 'sandbox'], ['trooper', 'arcade']];
+let jobs = [['jedi', 'drive'], ['jedi', 'ram'], ['jedi', 'riders'], ['jedi', 'seat'], ['jedi', 'ride'], ['jedi', 'mate'], ['mando', 'mate'], ['trooper', 'mate'], ['mando', 'seat'], ['mando', 'ram'], ['mando', 'ride'], ['mando', 'legs'], ['trooper', 'seat'], ['trooper', 'ride'], ['trooper', 'sandbox'], ['trooper', 'arcade']];
 if (ONLY) jobs = jobs.filter(([h, n]) => ONLY.includes(n) || ONLY.includes(h) || ONLY.includes(h + ':' + n));
 const browser = await launchSimBrowser(), errors = []; let failed = 0, ran = 0;
 await Promise.all([0, 1].map(async (k) => {

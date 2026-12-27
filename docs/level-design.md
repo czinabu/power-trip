@@ -305,6 +305,9 @@ Two side missions in a row, open once the hero's own story is over (`post`), and
   (`game/twists/crossing.js`). A line past a shaft brings its wounded up, and a push comes for them. If that line falls back while they
   are out, that group is lost. You can leave your companion at a stretch's flag to hold it. The last charge waits until every group is
   home or lost.
+- **THE RISE** (`game/rise.js`, numbers and keys in `data/rise.js`): the turn of The White Field, once everybody is home or lost and just
+  before the last charge. The hero is beaten to their knees, the player holds to get up, and each hero does it their own way. The fight
+  comes back stronger for `RISE.power` seconds. `riseAt(x, z, yaw, …)` can play it on another field.
 - **What it leaves** (`game/hoth-home.js`): the teacher lives in the hero's hub and takes a place in the squad you call, never in a
   story chapter. The clones in the hub are the groups you got across: play it again to bring home one you lost.
 - **People who are only there:** `folk` on a mission, `lie` for somebody on a cot (`game/finding.js`).
@@ -487,12 +490,16 @@ alone is the boost, F beside a rider leaps onto his speeder. A swing of the sabe
 a new stretch of country, a kind in `STRETCH` and its two sides in `speeder/scenery.js`.
 
 **Where it is:** Side missions on the MISSIONS page, arcade contracts, and the sandbox's map THE LONG ROAD (whoever you send in
-there rides). Not survival, not training, no set-up battles: there is nowhere to stand. Allies stay behind.
+there rides). Not survival, not training, no set-up battles: there is nowhere to stand.
+
+**Who comes along:** your Padawan, foundling or second, on a speeder of their own (`speeder/mates.js`, numbers in `MATE`). They keep a
+place beside you, steer round rocks, and Tavi goes alongside a rider to use the blade. Hurt, they hang on behind you until they are up.
+The rest of a squad stays behind in the mission, and rides too when the sandbox turns into the road around them. Alone only, as ever.
 
 **Two players:** the host runs the road, the riders, the skiff and the courier; each screen drives, dodges, slams and leaps for its
 own hero and tells the host (`NET_RIDE`). A partner's speeder is `net/partner-bike.js`. Ride beside a fallen partner to get them up.
 
-`smoke:speeder` drives, rams, leaps, presses every key from every saddle and plays the mission as each hero;
+`smoke:speeder` (`ONLY=mate` for whoever rides with you) drives, rams, leaps, presses every key from every saddle and plays the mission as each hero;
 `smoke:coop-speeder` plays it as two.
 
 ## Protect missions (holds with people to get out: game/lanes.js)

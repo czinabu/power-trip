@@ -12,6 +12,7 @@ import { DIM } from '../model/rig.js';
 import { ARMS, LEGS } from '../../data/acrobatics.js';
 import { saberPose, shiftToMid } from './saber.js';
 import { solveArmClear } from './ik.js';
+import { curve, at } from './curves.js';
 
 const TAU = Math.PI * 2, PIV = 1.17;   // the middle of him, over his feet in the body's own space: what he turns about
 const BOOT = 0.09, TOES = 0.5;         // his ankle over the floor in a planted boot · the toes' point off the ground
@@ -19,28 +20,6 @@ const FIRST = 0.18;                    // no pose of the arms is reached sooner 
 const BODY = ['somer', 'roll', 'spin', 'pitch', 'bank', 'lift', 'foot', 'hug', 'lean', 'twist', 'side', 'nod', 'look', 'wheel'];
 const V = a => new THREE.Vector3(a[0], a[1], a[2]);
 const smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
-
-/* ---------------- curves ---------------- */
-// the slopes of a monotone cubic through (u, y): level at a turning point, the harmonic mean of its neighbours elsewhere
-function slopes(u, y){
-  const n = u.length, d = [], m = new Array(n).fill(0);
-  for (let i = 0; i + 1 < n; i++) d.push((y[i + 1] - y[i]) / (u[i + 1] - u[i]));
-  for (let i = 1; i + 1 < n; i++){
-    if (d[i - 1] * d[i] <= 0) continue;
-    const a = 2 * (u[i + 1] - u[i]) + (u[i] - u[i - 1]), b = (u[i + 1] - u[i]) + 2 * (u[i] - u[i - 1]);
-    m[i] = (a + b) / (a / d[i - 1] + b / d[i]);
-  }
-  return m;
-}
-function curve(u, y){ return { u, y, m: slopes(u, y) }; }
-function at(C, p){
-  const { u, y, m } = C, n = u.length;
-  if (p <= u[0]) return y[0];
-  if (p >= u[n - 1]) return y[n - 1];
-  let i = 0; while (p > u[i + 1]) i++;
-  const h = u[i + 1] - u[i], t = (p - u[i]) / h, s = 1 - t;
-  return y[i] * (1 + 2 * t) * s * s + m[i] * h * t * s * s + y[i + 1] * t * t * (3 - 2 * t) - m[i + 1] * h * t * t * s;
-}
 
 /* ---------------- a move, made ready ---------------- */
 const legsOf = l => { const a = typeof l === 'string' ? LEGS[l] : l; return a.length > 5 ? a : [...a, a[4]]; };

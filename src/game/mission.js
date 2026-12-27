@@ -102,6 +102,7 @@ import { offerWork, takeWork, takeCall, resetWork, workSnap, workGuest } from '.
 import { ADVANCE_KIND, FLEE_KIND, bindJourney, journeyAfter, updateJourney, journeySnap, journeySync, clearJourney, journeySpot, journeyPlace } from './journey.js';
 import { KNOCK_KIND, STROLL_KIND, bindFinding, updateFinding, findingSnap, findingSync, findingSpot, findingFrac, clearFinding } from './finding.js';
 import './film-found.js';
+import { taviWaits } from './tavi-meet.js';
 import { LAST_KIND, bindLastShip, lastShipSpot } from './last-ship.js';
 import { bindReturns, updateReturns, clearReturns } from './returns.js';
 import { TROOPER_KINDS, bindTrooperStory, updateTrooperStory, clearTrooperStory, skipTrooperStory, trooperSpot, trooperFrac, trooperEscape } from './trooper-story.js';
@@ -148,9 +149,9 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   const sub = def.level.sub && typeof def.level.sub === 'object' ? heroKey(def.level.sub) : def.level.sub;
   const plan = routePlan(def);   // (the places it sends you to: the heroes' own routes are laid round them, world/routes.js)
   if (ch){
-    startLevel(G.levelIdx, { level: { ...def.level, plan, ...ch.arena, name: ch.name, sub: ch.sub || sub }, mission: true, resume: !ch.fresh, chapter: true, foeLook: def.foeLook, squadCap: def.squadCap });   // the run's hero and build, on the mission's arena (or the chapter's own; fresh: a new run that opens on a mission, a story's prologue, starts a new build)
+    startLevel(G.levelIdx, { level: { ...def.level, plan, ...ch.arena, name: ch.name, sub: ch.sub || sub }, mission: true, missionId: def.id, again: !!opts.retry, resume: !ch.fresh, chapter: true, foeLook: def.foeLook, squadCap: def.squadCap });   // the run's hero and build, on the mission's arena (or the chapter's own; fresh: a new run that opens on a mission, a story's prologue, starts a new build)
   } else {
-    startLevel(0, { level: { ...def.level, plan, sub }, mission: true, foeLook: def.foeLook, squadCap: def.squadCap });   // fresh hero, kit and stats, on the mission's arena
+    startLevel(0, { level: { ...def.level, plan, sub }, mission: true, missionId: def.id, again: !!opts.retry, foeLook: def.foeLook, squadCap: def.squadCap });   // fresh hero, kit and stats, on the mission's arena
     for (const k of (def.grant && heroKey(def.grant)) || []) if (grantEarned(k) && grantFree(k)) G.unlocked[k] = true;   // (only what this hero's story has handed out: game/zone-gate.js)
     G.waveTotal = def.kit; checkUnlocks();                 // a mid-run kit: forms, Force jump / jetpack boosters, dual blasters
     G.waveTotal = def.foeTier || 0;   // ...but foes as tough as the first wave (HP and elite odds climb with waveTotal); an arcade contract's threat sets its own
@@ -434,6 +435,7 @@ const KINDS = {
       setLanes(s.lanes);
     },
     update(o, s, dt){
+      if (s.tavi === 'on' && taviAsks(o, s)) return;
       if (o.twist && o.twist.zones) fallBack(o, s);
       if (o.twist && o.twist.zones && s.laneAt !== o.at){ s.laneAt = o.at; s.lanes = pickLanes(o, o.evacuees ? evac(o).path : null); setLanes(s.lanes); }   // (the stand moved: so do its lanes)
       if (s.escort) followLine(o, s, dt);
@@ -509,6 +511,7 @@ const KINDS = {
                : mates ? 'SQUAD HOLDING ' + mmss(o.time - s.prog) : (o.unguarded || (s.escort ? (heroKey(evac(o).name) || 'LINE') + ' UNGUARDED' : 'RAMP UNGUARDED')) + ' ' + mmss(o.time - s.prog)) + total,
         warn: rate === 0 || !!bad || !!(gate && gate.warn) });
       if (s.prog >= o.time){
+        if (taviAsks(o, s)) return;   // (one of them has something to ask you first)
         for (const e of enemies) e.civHunt = false;
         showBanner(o.doneLine || 'TRANSPORT AWAY', o.doneLine ? (o.doneSub || '') : 'Its guns clear the field as it climbs.', 2.4);
         G.shake = Math.max(G.shake, 0.6);
@@ -1111,7 +1114,7 @@ function beginEvacuees(ev, s){
   s.kids = [];
   const kind = ev.kind || (isMando() ? 'foundling' : 'youngling'), grown = kind === 'prisoner' || kind === 'archivist';
   for (let i = 0; i < ev.count; i++){
-    const m = makeEvacuee(kind, i);
+    const m = makeEvacuee(kind, ev.who || i);   // (who: somebody in particular, enemies/civilian.js `own`)
     m.rotation.order = 'YXZ';   // (a lean or a fall tips them along the way they face)
     scene.add(m); M.props.push(m);
     // the head of the line is already at the ramp; the rest queue back toward the shelter door
@@ -1825,6 +1828,8 @@ const guestCtx = { guest: true, frac: 0, get o(){ return M.o; }, s: null, get vi
   if (!best) for (const e of enemies) if (!e.dead && e.type === M.o.foe && (!best || e.maxHp > best.maxHp)) best = e;
   return best;
 } };
+// meeting Tavi, as an objective ends (game/tavi-meet.js): its marks are put out for as long as that takes
+const taviAsks = (o, s) => { const w = taviWaits(o, s); if (w) for (const m of M.markers) m.visible = false; return w; };
 function completeObjective(){
   if (M.quarry) quarryMesh();   // (the run is over: it stands there and looks back)
   endTwist(); endHerRun();   // (it eases off over the breather)
@@ -2001,7 +2006,7 @@ function updateMissionHost(dt){
   escortFocus(dt);
   const K = KINDS[M.o.kind];
   if (M.o.tellAt && !M.s.over && (M.s.since = (M.s.since || 0) + dt) >= M.o.tellAt && M.s.since - dt < M.o.tellAt) tellObjective(M.o);
-  if (M.s.over || K.update(M.o, M.s, dt)){ M.s.over = true; if (journeyAfter(M.o) && endingAfter(M.o)) completeObjective(); }   // (something may happen first, once it's done: game/journey.js `after`)
+  if (M.s.over || K.update(M.o, M.s, dt)){ M.s.over = true; if (!taviAsks(M.o, M.s) && journeyAfter(M.o) && endingAfter(M.o)) completeObjective(); }   // (something may happen first, once it's done: game/journey.js `after`)
   else { const d = K.music && K.music(M.o, M.s); MUSIC.setCue((d && d.cue) || M.o.music || K.cue || 'battle', d); }   // the score follows the objective
 }
 /* ESCORT FOCUS: an escort points you at the one you're walking first, not at where they're going. Until this screen's
@@ -2027,6 +2032,7 @@ function escortFocus(dt){
 // dev console / smoke test: count the current objective as done
 export function skipObjective(){
   if (!M.on || !M.o) return false;
+  if (M.s.tavi === 'on') clearInHand();   // (asked again while Tavi is talking: past that as well)
   if (M.o.kind === 'hold') M.s.prog = M.o.time;   // let the hold finish its own way (the transport lifts off)
   else if (M.o.kind === 'pursuit'){   // it reaches the end of the leg, with you on its heels
     const S = M.s;

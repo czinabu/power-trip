@@ -75,10 +75,14 @@ L = await locks();
 check(/^CLEAR /.test(L['ledger-child']), 'THE PENS alone doesn\'t open A NAME IN THE LEDGER (' + L['ledger-child'] + ')');
 k = await kitIn('holdfast');
 check(k.pull && !k.slam, 'still no Jump Attack before Sera Quill\'s trial ' + JSON.stringify(k));
+// (Hoth's half first: Tavi has only been met in the pens' half, so the Ledger waits for that as well)
+await story('jedi', ['last-lesson', 'siege', 'archive', 'refuge', 'trial-first', 'hoth', 'trial-knight']);
+L = await locks();
+check(/^CLEAR /.test(L['ledger-child']), 'Kast\'s trial without Sera Quill\'s leaves the Ledger waiting (' + L['ledger-child'] + ')');
 // KNIGHTED (TRIAL OF GENERAL KAST): the Ledger (and the Padawan with it) opens
 await story('jedi', ['last-lesson', 'siege', 'archive', 'refuge', 'trial-first', 'lothal', 'trial-acrobat', 'hoth', 'trial-knight']);
 L = await locks();
-check(!L['ledger-child'], 'the Knight\'s trial opens A NAME IN THE LEDGER');
+check(!L['ledger-child'], 'both of Act II\'s trials open A NAME IN THE LEDGER');
 
 // THE OTHER HEROES go by their own story: a Mando save that has done the pens doesn't open the Jedi's
 await story('mando', ['siege', 'archive', 'refuge', 'trial-first', 'lothal', 'trial-acrobat', 'hoth', 'trial-knight']);

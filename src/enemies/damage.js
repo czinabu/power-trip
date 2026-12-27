@@ -43,6 +43,7 @@ import { foeBeaten, foeFell, MERC } from '../game/alignment.js';
 import { killPerks, squadKillPerks } from '../game/creed.js';
 import { MERCY } from '../data/alignment.js';
 import { killCam, killCamOn } from '../engine/killcam.js';
+import { standStill, auraKill } from '../game/aura.js';
 import { addFlow, flowKill } from '../player/gunner-flow.js';
 import { mutOn } from '../data/ngplus.js';
 import { roleTags, takesRoles } from '../boss/roles.js';
@@ -97,6 +98,12 @@ export function spareEnemy(e){
   }
   addFocus(FOCUS.gainKill);
   return true;
+}
+// blown off its feet and out of the fight by something bigger than a blow (game/rise.js): no number, no spray of sparks, only the body going
+export function sweepAway(e, vel){
+  if (e.dead || e.net) return;
+  e.dead = true; e.state = 'ragdoll'; e.st = 0; e.hp = 0; e.ward = null; e.vel.copy(vel); e.fallYaw = rand(-1.4, 1.4); hideIndicators(e); if (e.token) dropToken(e);
+  if (G.stats) G.stats.kills++; gainXp(e.t.score * 4); if (hooks.xp) hooks.xp(e.t.score * 4);
 }
 /* A CO-OP GUEST'S BLOW on one of the host's foes (a puppet here, net/foes.js). The host applies the damage and sends the
    result back a round trip later; this screen plays the blow the moment it lands, as damageEnemy would for a foe of its
@@ -318,7 +325,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
       return;
     }
     if (!guest){ const ks = killStop(isFinisher, opts && opts.blade); G.hitstop = Math.max(G.hitstop, ks); G.shake = Math.max(G.shake, 0.38); foeFreeze(e, ks); }
-    addStreak(e.t.score);
+    addStreak(e.t.score); if (!guest && !e.converted) auraKill();   // (a run of them, and the rest lose their nerve: game/aura.js)
     if (!e.converted){
       const xp = e.t.score * 4 * killBonus() * (e.elite ? 1.6 : 1);
       gainXp(xp); if (hooks.xp) hooks.xp(xp);   // co-op: the partner earns the kill too
@@ -342,9 +349,10 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     if (!e.converted && !shared.boss){
       let hostiles = 0;
       for (const o of enemies) if (!o.dead && !o.converted) hostiles++;
-      // the last of the fight down: THE KILL CAM (engine/killcam.js), or with it off (or no room for it) the old slow-mo dip
+      // the last of the fight down: THE KILL CAM (engine/killcam.js), or now and then he stands until you turn away (game/aura.js), or with it off (or no room for it) the old slow-mo dip
       // (a co-op guest's kill, applied here for them, never moves this hero's lens)
-      if (hostiles === 0 && G.spawnQueue.length === 0 && !guest && !killCam('last', e) && !killCamOn()){ G.slowmo = 0.3; G.slowmoT = 0.5; }
+      if (hostiles === 0 && G.spawnQueue.length === 0 && guest) standStill(e, tick, MERC.from);
+      if (hostiles === 0 && G.spawnQueue.length === 0 && !guest && !standStill(e, tick) && !killCam('last', e) && !killCamOn()){ G.slowmo = 0.3; G.slowmoT = 0.5; }
     }
     if (!e.converted) flowKill(e, knockDir);   // the gunners' flow meters (player/gunner-flow.js): after the last-foe beat, so it keeps its shot
   } else if (opts && opts.launch === false){

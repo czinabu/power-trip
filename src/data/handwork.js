@@ -32,6 +32,9 @@ export const HAND_WORDS = {
   fix: { jedi: 'FREE IT', mando: 'FIX IT', trooper: 'FIX IT' },
   up: { jedi: 'GET HIM UP', mando: 'GET HIM UP', trooper: 'GET HIM UP' },
   lift: { jedi: 'LIFT WITH THEM', mando: 'TAKE THE WEIGHT', trooper: 'TAKE THE WEIGHT' },
+  promise: { jedi: 'SHAKE ON IT', mando: 'SHAKE ON IT', trooper: 'SHAKE ON IT' },   // (meeting Tavi: data/tavi-meet.js, data/quiet.js)
+  takehand: { jedi: 'GIVE TAVI YOUR HAND', mando: 'GIVE THEM YOUR HAND', trooper: 'GIVE THEM YOUR HAND' },
+  ongrate: { jedi: 'PUT YOUR HAND ON THE GRATE', mando: 'PUT YOUR HAND ON THE GRATE', trooper: 'PUT YOUR HAND ON THE GRATE' },
   giveblade: { jedi: 'GIVE TAVI THE BLADE', mando: 'GIVE IT', trooper: 'GIVE IT' },   // (Tavi: data/tavi-scenes.js, data/tavi-lessons.js)
   braidit: { jedi: 'TIE THE BRAID', mando: 'TIE IT', trooper: 'TIE IT' },
   lightit: { jedi: 'TELL TAVI TO LIGHT IT', mando: 'LIGHT IT', trooper: 'LIGHT IT' },
@@ -45,6 +48,7 @@ export const HAND_WORDS = {
   line: { jedi: 'REACH FOR HIM', mando: 'THROW YOUR LINE', trooper: 'THROW A LINE' },   // (the day it took him: data/rook-taken.js)
   raise: { jedi: 'RAISE IT', mando: 'RAISE IT', trooper: 'RAISE IT' },   // (under the ice on Hoth: game/heavy-door.js, and the battle over it: game/twists/crossing.js)
   post: { jedi: 'LEAVE TAVI HERE', mando: 'LEAVE RIN HERE', trooper: 'LEAVE YOUR SECOND HERE' },
+  rise: { jedi: 'GET UP', mando: 'GET UP', trooper: 'GET UP' },   // (beaten to your knees on the White Field: game/rise.js)
   hold: { jedi: 'PULL', mando: 'PULL', trooper: 'PULL' },
   bucket: { jedi: 'PICK IT UP', mando: 'PICK IT UP', trooper: 'PICK IT UP' },
   look: { jedi: 'LOOK', mando: 'LOOK', trooper: 'LOOK' },   // (what he left behind him, from here on: data/trail.js)

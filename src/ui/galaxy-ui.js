@@ -27,6 +27,7 @@ import { nextChapter } from '../game/saved-runs.js';
 import { hyperjump } from './hyperspace.js';
 import { MISSIONS } from '../data/missions.js';
 import { missionForHero } from '../data/mission-groups.js';
+import { staysHome } from '../allies/apprentice.js';
 import { SIDE_QUESTS, SIDE_PREFIX } from '../data/side-quests.js';
 import { ZONES } from '../data/zones.js';
 import { RAIDS, raidsOpen } from '../data/raids.js';
@@ -76,7 +77,7 @@ function worldEntries(w, ctx, play){
   for (const id of missionsOn(w, hero)){
     const m = MISSIONS[id], open = missionOpen(id), won = missionDone(id, hero), title = missionTitle(id, hero);
     const ch = !open && missionChapterNo ? missionChapterNo(id) : null;
-    out.push({ kind: 'mission', b: ctx.B(title + (won && open ? '  ✓' : ''), open ? cap(m.blurb || '') : 'Its chapter in the campaign opens it',
+    out.push({ kind: 'mission', b: ctx.B(title + (won && open ? '  ✓' : ''), open ? cap(m.blurb || '') + (staysHome(id) ? '. ' + staysHome(id) : '') : 'Its chapter in the campaign opens it',
       go(title, () => ctx.mission(id)), open ? null : (ch ? 'Clear ' + String(ch).toLowerCase().replace(/^c/, 'C') : 'Clear it in the campaign')) });
   }
   for (const q of sidesOn(w)){

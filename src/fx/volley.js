@@ -6,7 +6,8 @@
 //   volley(from, to, color, speed, done)     from, to: { x, y, z } · done(x, y, z) as it lands · updateVolleys(dt) once a frame
 
 import * as THREE from 'three';
-import { scene } from '../engine/renderer.js';
+import { scene, camera } from '../engine/renderer.js';
+import { shared } from '../state.js';
 
 const N = 128, LEN = 1.5;
 let im = null, live = 0;
@@ -40,8 +41,8 @@ export function updateVolleys(dt){
     const step = Math.min(s.left, s.v * dt);
     s.x += s.dx * step; s.y += s.dy * step; s.z += s.dz * step; s.left -= step; s.t += dt;
     if (s.left <= 0){ s.on = false; live--; im.setMatrixAt(i, _m.makeScale(0, 0, 0)); if (s.done) s.done(s.x, s.y, s.z); continue; }
-    _q.setFromUnitVectors(UP, _d.set(s.dx, s.dy, s.dz));
-    im.setMatrixAt(i, _m.compose(_p.set(s.x, s.y, s.z), _q, _s));
+    _q.setFromUnitVectors(UP, _d.set(s.dx, s.dy, s.dz)); _p.set(s.x, s.y, s.z);
+    im.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(shared.endCam && _p.distanceToSquared(camera.position) < 36 ? 0 : 1)));   // (a scene has the lens: none of them across it)
   }
   im.instanceMatrix.needsUpdate = true;
 }

@@ -18,6 +18,7 @@ import { CREED } from '../data/alignment.js';
 import { pinFoe } from '../enemies/coverfight.js';
 import { commandPoints, cpMax } from '../player/trooper/command.js';
 import { on, net } from '../net/session.js';
+import { auraKill, stoodHere } from './aura.js';
 
 const heal = (n) => { if (n) player.hp = clamp(player.hp + n, 0, maxHp()); };
 const power = (n) => { if (n) player.force = clamp(player.force + n, 0, CFG.player.maxForce); };
@@ -61,4 +62,4 @@ export function creedHitMul(e){
 }
 
 // co-op: the host says this guest's blow was the kill
-on('kb', (m) => { if (net.role !== 'guest' || G.mode !== 'play') return; if (G.stats) G.stats.kills++; killPerks(!!m.p, m.x != null ? { x: m.x, z: m.z } : null); });
+on('kb', (m) => { if (net.role !== 'guest' || G.mode !== 'play') return; if (G.stats) G.stats.kills++; auraKill(); if (m.s) stoodHere(m.s); killPerks(!!m.p, m.x != null ? { x: m.x, z: m.z } : null); });

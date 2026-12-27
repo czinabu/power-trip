@@ -16,7 +16,8 @@
    Shien, the one-handed reverse-grip form, draws its heavy back into a forward, two-handed counter-smash. */
 export const SWING_WEIGHT = {
   hold: 0.2,      // s from the press: still held by then, the cut commits to a heavy
-  drawAt: 0.85,   // how far into its chamber a held cut waits (fraction of the chamber)
+  catchUp: 0.5,     // a click let go late: the stroke runs this much quicker again until the wait is made up
+  drawAt: 0.25,   // where a held cut waits: this share of the stroke past its loaded chamber (the blade has barely left it: a stroke starts slowly)
   light: { speed: 1.08, dmg: 0.88, knock: 0.9, posture: 0.85 },
   heavy: { speed: 0.82, dmg: 1.45, knock: 1.35, posture: 1.6, stam: 0.6, hitstop: 0.08, shake: 0.35 },
   // how a heavy LOOKS (player/anim/saber.js, player/animation.js): the extra draw past the chamber (of the chamber-to-

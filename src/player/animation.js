@@ -16,7 +16,8 @@ import { MOVE, GAIT } from '../data/movement.js';
 import { stance, maxStam, heldGrip, playerPos, fwd } from './helpers.js';
 import { footDust } from '../fx/footdust.js';
 import { tryAttack, applySwingDamage, applyOffBladeHit, FLOW } from './jedi/combat.js';
-import { swingStep } from './jedi/weight.js';
+import { swingStep, strikeFrame } from './jedi/weight.js';
+import { cutPoint } from './jedi/cutaim.js';
 import { SWING_WEIGHT } from '../data/swing-weight.js';
 const HL = SWING_WEIGHT.look;
 import { finisherNext } from './jedi/finisher.js';
@@ -25,7 +26,7 @@ import { inCombat } from './mobility.js';
 import { mandoAimPoint, mandoWeapon, mandoGuarding } from './mando/weapons.js';
 import { saberIsDual } from './model/weapons.js';
 import { DARK_DUR } from './mando/darksaber.js';
-import { FORM_OF, FOOTWORK, FOOTWORK_GRIP, SWING_STYLE } from '../data/poses.js';
+import { FORM_OF, FOOTWORK, FOOTWORK_GRIP, SWING_STYLE, strikeAt } from '../data/poses.js';
 import { isDual, offGrip } from '../data/forms.js';
 import { pointBlankDrive, stockJab } from './trooper/setups.js';
 import { strideArms, pistolPose, riflePose, rifleLowered, rifleRest, restGun, sprintArms } from './anim/guns.js';
@@ -33,7 +34,7 @@ import { MIRROR, DIM, LEG_SCALE } from './model/rig.js';
 import { solveArm } from './anim/ik.js';
 import { poseGadget, gadgetLean, gunTucked } from './anim/gadgetpose.js';
 import { deadEyeAim } from './gunner-flow.js';
-import { saberPose, guardPose, swingPose, deflectPose, applySaberPose, releaseSaberPose, airGuard } from './anim/saber.js';
+import { saberPose, guardPose, swingPose, steerCut, deflectPose, applySaberPose, releaseSaberPose, airGuard } from './anim/saber.js';
 import { runArmsOf, runRate } from './anim/runs.js';
 import { feetClearFloor, advanceGait, gaitLegs, gaitHipOffset, releaseGait } from './anim/gait.js';
 import { stepWeight, turnHips } from './anim/stride.js';
@@ -578,7 +579,7 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     // saber swing: the keyframed cut for this form, grip and direction
     const sw = player.swing;
     // BITE — when the blade meets a body it drags for an instant (the cut has to go THROUGH something), then carries on
-    const sdt = sw.bite > 0 ? dt * BITE.slow : dt;
+    const sdt = sw.bite > 0 ? dt * BITE.slow : dt;   // (how long: the form's own, data/poses.js SWING_STYLE bite)
     if (sw.bite > 0) sw.bite -= dt;
     if (sw.recoil){
       // RECOIL — the cut met a ready blade (jedi/clash.js): it runs backwards along its own arc, fast, then hands the
@@ -588,15 +589,14 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
       sw.t = rc.from - rc.back * (1 - (1 - q) * (1 - q));
       player.atkT = q < 1 ? Math.max(1e-3, rc.dur - rc.t) : 0;
     } else {
-      const wdt = swingStep(sw, sdt);   // a held cut waits in its chamber, a light one runs quicker, a heavy slower (jedi/weight.js)
+      const wdt = strikeFrame(sw, swingStep(sw, sdt));   // a held cut waits in its chamber, a light one runs quicker, a heavy slower (jedi/weight.js)
       player.atkT -= wdt;
       sw.t += wdt;
     }
     // (no blade in hand — e.g. the weapon was swapped mid-swing — just run the swing's clock out)
     const cue = held ? swingPose(R, held, sw.regrip || grip, form, sw) : { k: Math.min(1, sw.t / sw.dur), env: 0, cut: 0, spin: 0, hop: 0, drop: 0 };
-    if (held) applySaberPose(R, held, true, dt);
     // the body turns with the blade; a finisher spins all the way round (Ataru leaps into it)
-    const turn = Math.sign(sw.pat.yT - sw.pat.yF);
+    const turn = Math.sign(sw.pat.yT - sw.pat.yF) || 0;
     // a cut that flows out of the last one starts from that one's body turn, hop and drop and eases out of them by
     // its chamber, so a linked string never snaps back to square between strokes
     if (!sw.body) sw.body = { ry: Math.atan2(Math.sin(vis.rotation.y), Math.cos(vis.rotation.y)), py: vis.position.y, drop: player._swingDrop || 0 };
@@ -638,6 +638,17 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     // strike, and settle as it recovers (data/poses.js SWING_STYLE.weight); a hop or a flip carries its own body
     const wt = (SWING_STYLE[form] || SWING_STYLE.niman).weight || 0, shift = (cue.drive || 0) - (cue.coil || 0);
     player._swingHip = player.grounded && !player.flip && !cue.hop ? { x: shift * (cue.side || 1) * wt * 0.6, z: shift * wt } : null;
+    // the arms last, on the body as it stands this frame, the blade brought onto what the crosshair is on
+    if (held){
+      if (!player.npc && !sw.back && !sw.finBeat && !cue.spin && !player.flip && sw.anim){
+        const M = MC ? mocapCut(sw.anim.ts, sw.anim.tc, sw.anim.ts, sw.anim.tf) : null, FM = SWING_STYLE[form] || SWING_STYLE.niman;
+        // (how far the hips, and the shoulders on them, still have to turn; the rig is mirrored inside `vis`, so there the hips' turn counts the other way)
+        const hips = (M ? M.turn * st.twist * turn * 0.75 * (sw.heavy ? HL.turn : 1) : 0) - (vis.rotation.y - (sw.spin && sw.spin.turns ? sw.spinOff || 0 : 0));
+        const chest = (M ? M.chest * 0.22 * (turn || 1) : 0) + sw.anim.keys[1].twist * FM.twist - R.torso.rotation.y - saberPose.twist;
+        steerCut(R, sw.regrip || grip, sw, cutPoint(sw), chest - Math.atan2(Math.sin(hips), Math.cos(hips)), 0.075, 0.13 * (sw.riposte ? 1.5 : 1));
+      }
+      applySaberPose(R, held, true, dt);
+    }
     // CONTACT — the cut lands on what the blade actually sweeps through this frame (jedi/bladehit.js), during the
     // stroke itself (not the chamber or the follow-through); the strike point still runs the swing's one-off effects
     if (held){
@@ -645,22 +656,23 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
       const spun = sw.spin && sw.spin.turns && cue.k < ((sw.anim && sw.anim.ts) || 0.4) * 0.8;
       // (a stand-in, a hero the game plays itself: player/stand-in.js, lands its cuts its own way, at the strike below)
       const touched = player.npc ? null : sweepBlade(sw, !sw.recoil && !spun && cue.k >= ((sw.anim && sw.anim.tc) || 0.25) * 0.6 && cue.k <= 0.92 && !sw.drawing);
-      if (touched && touched.length && !sw.noHit){ applySwingDamage(sw.step, touched); sw.bite = BITE.time; }
+      if (touched && touched.length && !sw.noHit){ applySwingDamage(sw.step, touched); sw.bite = biteOf(form); }
       // JAR'KAI: the off hand's follow-up cuts on its own beat (anim/saber.js saberPose.offLive)
       if (held.off && !player.npc){
         const offT = sweepOffBlade(sw, saberPose.offLive && !spun && !sw.noHit);
-        if (offT && offT.length){ applyOffBladeHit(offT); sw.bite = Math.max(sw.bite || 0, BITE.time * 0.6); }
+        if (offT && offT.length){ applyOffBladeHit(offT); sw.bite = Math.max(sw.bite || 0, biteOf(form) * 0.6); }
       }
     }
-    if (!sw.applied && cue.k > 0.35 && sw.heavy && player.grounded){   // a heavy's front foot stamps down: a scuff of dust
+    const landed = cue.k > strikeAt(sw, form) - 0.04;   // (a frame or two before the strike key: the blade is on its way through the front)
+    if (!sw.applied && landed && sw.heavy && player.grounded){   // a heavy's front foot stamps down: a scuff of dust
       const pp = playerPos(), f = fwd(), at = V3(pp.x + f.x * 0.35, pp.y, pp.z + f.z * 0.35);
       for (let i = 0; i < 3; i++) footDust(at, 7, 0.8);
     }
-    if (!sw.applied && cue.k > 0.35){ sw.applied = true; if (player.npc) player.npc.strike(sw); else applySwingDamage(sw.step, held || sw.cutSet || sw.noHit ? [] : undefined); }   // (noHit: the aerial cut struck on contact, jedi/aerial.js)
+    if (!sw.applied && landed){ sw.applied = true; if (player.npc) player.npc.strike(sw); else applySwingDamage(sw.step, held || sw.cutSet || sw.noHit ? [] : undefined); }   // (noHit: the aerial cut struck on contact, jedi/aerial.js)
     // IN-RHYTHM LINK (Jedi): one well-timed press this swing → the next cut leaves from the follow-through
-    if (player.queuedAtk && !player.npc && !sw.rushed && !sw.recoil && !isGunner() && sw.applied && cue.k >= FLOW.at){
+    if (player.queuedAtk && !player.npc && !sw.recoil && !isGunner() && sw.applied && cue.k >= (sw.rushed ? FLOW.rushed : FLOW.at)){
       player.atkT = 0; player.queuedAtk = false; player.lastAtkEnd = G.gt;
-      tryAttack(true);
+      tryAttack(!sw.rushed);
       if (player.atkT <= 0){ vis.rotation.y = 0; player._swingDrop = 0; }   // the link failed (winded…): settle as normal
       return;
     }
@@ -905,7 +917,8 @@ function formFootwork(){
 }
 const _IDQ = new THREE.Quaternion(), _gwV = new THREE.Vector3();
 const MANDO_GAIT = { amp: 0.95, lift: 0.7, bob: 0.45 };   // armour and a pack: shorter, lower, heavier steps than the Jedi
-const BITE = { time: 0.05, slow: 0.3 };   // a saber cut drags this long, at this speed, as it passes through a body
+const BITE = { slow: 0.3 };   // a saber cut drags at this speed as it passes through a body
+const biteOf = form => (SWING_STYLE[form] || SWING_STYLE.niman).bite;
 const lerp = (a, b, t) => a + (b - a) * t;
 const easeInOut = t => t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;
 /* A THROWN BLOW in four beats, over seconds since the press: a short CHAMBER that loads it (→ -1), a SNAP that

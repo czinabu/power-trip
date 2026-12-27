@@ -2,9 +2,11 @@
 // Cut aim, Jedi Academy style: each cut is an angle on the clock plus a height (data/stances.js CUT_ANGLE). A mouse
 // flick, the movement keys or the form's string pick the angle; where you aim picks the height.
 
+import * as THREE from 'three';
 import { CUT_AIM, CUT_ANGLE, SWING_PATTERNS } from '../../data/stances.js';
 import { G, keys, player, isGunner } from '../../state.js';
-import { aimBand } from '../aim.js';
+import { aimBand, aimPoint, besideAim, lastAim } from '../aim.js';
+import { bodyHeight, bodyRadius } from '../../enemies/bodyshape.js';
 
 const D2R = Math.PI / 180;
 
@@ -84,4 +86,32 @@ export function pickCut(step, advance = true){
   }
   if (id) return { pat: SWING_PATTERNS[id], dir, h };
   return { pat: anglePattern(mirror(ang), h), dir, h };
+}
+
+/* WHERE A CUT IS MEANT TO LAND — the crosshair's own line, at the distance of whoever is on it: the blade is brought
+   onto this point as it strikes (anim/saber.js steerCut), sideways as well as up and down. Out past the blade's reach
+   (or on nobody at all) it is the line REACH m out in front. With the crosshair a little over or beside a foe in reach,
+   or a cut turned onto one (jedi/saberassist.js), it goes for that foe, as near the crosshair as his body comes. */
+const REACH = 2, NEAR = 1.1, LOW = 0.35, TALL = 2.7, _cp = new THREE.Vector3();
+export function cutPoint(sw){
+  const pt = aimPoint(), p = player.group.position, o = lastAim.o, d = lastAim.d, on = lastAim.target;
+  if (player.lockTarget && !player.lockLoose && on === player.lockTarget) _cp.copy(pt);   // (locked on: its chest)
+  else {
+    const dh = Math.hypot(d.x, d.z);
+    if (dh < 0.2) return null;   // straight up or down
+    const as = sw.assist && !sw.assist.dead && sw.assist.group ? sw.assist : null, foe = on || besideAim() || as;
+    const g = foe && foe.group && foe.group.position, far = g ? Math.hypot(g.x - p.x, g.z - p.z) : REACH;
+    // along the line from over the hero's own feet
+    const t0 = ((p.x - o.x) * d.x + (p.z - o.z) * d.z) / (dh * dh);
+    _cp.copy(o).addScaledVector(d, t0 + THREE.MathUtils.clamp(far, NEAR, REACH) / dh);
+    if (g && far < REACH + 1.5){
+      // (never the very top of his head: the blade would skim over it)
+      _cp.y = THREE.MathUtils.clamp(_cp.y, g.y + LOW, g.y + (foe.t ? bodyHeight(foe) : 2.4) - 0.2);
+      const r = foe.t ? bodyRadius(foe) * 0.5 : 0.4;
+      const k = Math.min(1, REACH / Math.max(far, 0.1)), gx = p.x + (g.x - p.x) * k, gz = p.z + (g.z - p.z) * k, dx = _cp.x - gx, dz = _cp.z - gz, off = Math.hypot(dx, dz);
+      if (!on && off > r){ _cp.x = gx + dx / off * r; _cp.z = gz + dz / off * r; }
+    }
+  }
+  _cp.y = THREE.MathUtils.clamp(_cp.y, p.y + LOW, p.y + TALL);
+  return _cp;
 }

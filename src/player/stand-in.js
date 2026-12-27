@@ -86,7 +86,9 @@ const BASE = { jedi: { wear: 'field' }, mando: { helmet: 'tvisor', wear: 'field'
    gunner's: data/mando.js MANDO_WEAPONS id), opts.scale. Returns { state, group, ... }: add `group` to the scene. */
 export function makeStandIn(hero, look = {}, opts = {}){
   const P = freshPlayerState();
-  P.group.add(buildHeroModel(P, mergeLook(lookOf(BASE), look || {})));
+  // (look.bare: a Mandalorian with the helmet off, the face from look.jedi, as game/cast.js heroFigure's)
+  const { bare, ...own } = look || {}, both = mergeLook(lookOf(BASE), own);
+  P.group.add(buildHeroModel(P, bare ? mergeLook(both, { jedi: { headOnly: true }, mando: { bareHead: true } }) : both));
   // no figure brings a light of its own (the saber's, the Darksaber's): one more light in the scene recompiles every material
   const lights = []; P.group.traverse(o => { if (o.isLight) lights.push(o); });
   for (const l of lights) l.removeFromParent();

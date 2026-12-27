@@ -23,7 +23,7 @@ export function slim(target, { partner = null, wears = partner } = {}){
   for (const m of own || []) if (m.isSkinnedMesh) for (const b of m.skeleton.bones) for (let o = b; o && o !== T.vis; o = o.parent) bends.add(o);
   const strip = (m) => { if (!bends.has(m)) m.removeFromParent(); else for (const c of [...m.children]) strip(c); };
   for (const m of [...(T.mandoParts || []), ...(T.trooperParts || [])]) if (!own || !own.includes(m)) strip(m);
-  if (partner && partner !== 'jedi'){ for (const m of T.headBare || []) strip(m); if (T.rig.skirt) strip(T.rig.skirt); }
+  if (partner && partner !== 'jedi'){ if (!(T.look && T.look.mando.bareHead)) for (const m of T.headBare || []) strip(m); if (T.rig.skirt) strip(T.rig.skirt); }
   if (!partner) for (const w of [T.pistols && T.pistols.L, T.pistols && T.pistols.R, T.rifleMesh, T.darksaberMesh]) if (w) w.removeFromParent();
   // keep whatever the figure's own code reaches for (the eyelids, the jaw, the hands, the saber): every Object3D the
   // target names, and everything under them

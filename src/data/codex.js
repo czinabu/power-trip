@@ -284,6 +284,11 @@ const ALLY_LIST = [
   { squad: 'HAMMER', kicker: 'SQUAD · HEAVY GUNNER', lore: 'Big, loud, and fond of the rotary.' },
   { squad: 'TALLY', kicker: 'SQUAD · SCOUT', lore: 'Counts every shot, and makes them count.' },
   { squad: 'PATCH', kicker: 'SQUAD · FIELD MEDIC', lore: 'Keeps the band breathing, one patch at a time.' },
+  // the Doorkeepers, who fight beside the Jedi (data/after-you.js)
+  { squad: 'HINGE', kicker: 'THE DOORKEEPERS', lore: 'Carried forty children across the outer worlds, one ferry at a time. They hold on to his thumb.' },
+  { squad: 'WICK', kicker: 'THE DOORKEEPERS', lore: 'Still has his chip. Hands somebody his rifle before he sleeps.' },
+  { squad: 'DEADBOLT', kicker: 'THE DOORKEEPERS · HEAVY GUNNER', lore: 'The last one through any door, and the one who shuts it.' },
+  { squad: 'TRANSOM', kicker: 'THE DOORKEEPERS', lore: 'Watches from above. Has never once been thanked for it, and says so.' },
   { squad: 'KORA', kicker: 'CLAN HUNTER', lore: 'A hunter of the clan, quick on the trigger.' },
   { squad: 'TEV', kicker: 'CLAN HUNTER', lore: 'A hunter of the clan who rarely says a word.' },
   { squad: 'BRUN', kicker: 'CLAN HUNTER · HEAVY', lore: 'The clan\'s heavy gun, slow to anger.' },

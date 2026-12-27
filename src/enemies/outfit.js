@@ -120,3 +120,24 @@ export function lens(set, name){
   const head = P.rest[P.joints.indexOf('head')];
   return (_lens[set + name] = { geo: g, at: at.sub(head).toArray() });
 }
+
+/* THE DOORKEEPERS' LINE (data/battalion.js): light down the edge of a door that has been left open, painted on a clone's
+   helmet from the chin up over the crown, one side of the middle. It is laid on the helmet's own plates: from inside the
+   head outward, the last thing each step meets. In the head joint's frame */
+const DOOR = { x: 0.056, w: 0.0135, y: 2.1, from: -0.92, to: 2.75, steps: 46, lens: [1.99, 2.176], off: 0.0022 };
+let _line = null;
+export function doorLine(){
+  if (_line) return _line;
+  const L = pieces('clone', ['helmet']).filter(P => ['shell', 'brow', 'breathers'].includes(P.name)), head = L[0].rest[L[0].joints.indexOf('head')], ray = new THREE.Ray(), hit = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const at = (x, ang) => { let far = 0, out = null; ray.origin.set(x, DOOR.y, 0); ray.direction.set(0, Math.sin(ang), Math.cos(ang));
+    for (const P of L){ const p = P.geo.attributes.position; for (let i = 0; i < p.count; i += 3) if (ray.intersectTriangle(a.fromBufferAttribute(p, i), b.fromBufferAttribute(p, i + 1), c.fromBufferAttribute(p, i + 2), false, hit)){ const d = hit.distanceTo(ray.origin); if (d > far){ far = d; out = hit.clone(); } } }
+    return out && out.addScaledVector(ray.direction, DOOR.off); };
+  const pos = []; let was = null;
+  for (let i = 0; i <= DOOR.steps; i++){
+    const ang = DOOR.from + (DOOR.to - DOOR.from) * i / DOOR.steps, l = at(DOOR.x - DOOR.w, ang), r = at(DOOR.x + DOOR.w, ang), now = l && r && !(l.z > 0 && l.y > DOOR.lens[0] && l.y < DOOR.lens[1]) ? [l, r] : null;   // (broken where the visor is)
+    if (was && now) pos.push(...[was[0], was[1], now[1], was[0], now[1], now[0]].flatMap(v => [v.x - head.x, v.y - head.y, v.z - head.z]));
+    was = now;
+  }
+  _line = new THREE.BufferGeometry(); _line.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); _line.computeVertexNormals();
+  return _line;
+}

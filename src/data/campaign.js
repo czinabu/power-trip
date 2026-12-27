@@ -109,6 +109,11 @@ export const CHAPTERS = [
     clear: { jedi: ['The Wall stands aside. It says you hold a door the way it does.', 'It will take the younglings on, and it has shown you Soresu, the form that holds. It has heard where the other masters are, too.'], mando: ['The challenger yields, and the clan has one more blade.', 'It knows where the others went.'] } } },
 
   // ---------------- ACT II ----------------
+  // (the Jedi's own: the clones who have the refuge's children. data/campaign-jedi.js has its words)
+  { id: 'after-you', act: 1, kind: 'mission', mission: 'after-you', world: 'SALLOW REACH', story: 'jedi',
+    title: 'AFTER YOU',
+    brief: { jedi: ['The transport that left the refuge has gone quiet.', 'Its last signal came from a ferry landing called Sallow Reach.'], mando: ['The transport that left the refuge has gone quiet.', 'Its last signal came from a ferry landing called Sallow Reach.'] },
+    lines: { clear: { jedi: ['The children are away.'], mando: ['The children are away.'] } } },
   { id: 'lothal', act: 1, kind: 'mission', mission: 'breakout', opens: ['grassland'], pair: 'lothal', world: 'LOTHAL',
     title: 'THE LOTHAL BREAKOUT',
     brief: { jedi: ['The Acrobat is held in the outpost on Lothal. A slicer droid carries the codes to its cell.', 'Walk the droid in through the gate, open the cells, and hold the way out until every prisoner is through it. Then get out yourself.'],

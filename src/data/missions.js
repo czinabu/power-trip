@@ -1733,7 +1733,7 @@ export const MISSIONS = {
     objectives: [
       { kind: 'duel', title: { jedi: 'PASS THE WALL', mando: 'ANSWER THE CHALLENGE' }, music: 'duel',
         say: { jedi: 'The Wall barely strikes. It waits for you to tire. Push its guard open, and do not swing yourself empty.',
-               mando: 'It will let you come to it. Don\'t. Make it move, then make it pay.' },
+               mando: 'Kael hunts with a disruptor and a cord. Step off the line of either, and make them come to you.' },
         task: { jedi: 'Win the trial', mando: 'Win the challenge' },
         enter: { jedi: 'The keeper of the refuge steps into the light.', mando: 'The challenger draws.' }, kicker: 'TRIAL',
         line: { jedi: 'Show me you can hold a door.', mando: 'By the old custom.' },
@@ -1764,7 +1764,7 @@ export const MISSIONS = {
     objectives: [
       { kind: 'duel', title: { jedi: 'KEEP UP WITH THE ACROBAT', mando: 'GROUND THE ACE' }, music: 'duel',
         say: { jedi: 'It strikes from the air and is gone before you answer. Catch the landing, then punish it while it breathes.',
-               mando: 'Fast, and it knows it. Let it come in, then don\'t let it leave.' },
+               mando: 'Two blasters and a jetpack, and never still. Let her come in, then don\'t let her leave.' },
         task: { jedi: 'Win the trial', mando: 'Win the fight' },
         enter: { jedi: 'Something drops off the guard tower and lands without a sound.', mando: 'The ace drops in from the guard walk.' }, kicker: 'TRIAL',
         line: { jedi: 'Too slow. Again.', mando: 'Let\'s see the armour move.' },
@@ -1792,7 +1792,7 @@ export const MISSIONS = {
     objectives: [
       { kind: 'duel', title: { jedi: 'MATCH THE KNIGHT', mando: 'BEST THE CHAMPION' }, music: 'duel',
         say: { jedi: 'It meets every careless block with a riposte. Parry, don\'t block, and answer it in kind.',
-               mando: 'Beskar like yours, and it hits harder. Keep your distance until it overreaches.' },
+               mando: 'Beskar like yours, and a repeater on one arm. Keep moving while the barrels turn, and get in when they stop.' },
         task: { jedi: 'Win the trial', mando: 'Win the fight' },
         enter: { jedi: 'The Knight walks out past the last transport.', mando: 'The champion steps out past the last transport.' }, kicker: 'TRIAL',
         line: { jedi: 'Show me what you learned out there.', mando: 'Beskar to beskar.' },
@@ -1912,7 +1912,7 @@ Object.assign(MISSIONS, RIDE_MISSIONS);
         ambush: [ { at: [4, 22], spots: [[-6, 18], [12, 26], [-2, 30]], group: { grunt: 2, blaster: 1 } },
                   { at: [2, -31], spots: [[-8, -34], [10, -34], [-6, -26]], group: { grunt: 2, sniper: 1, officer: 1 } } ] },
       { kind: 'duel', quarry: true, title: 'DEFEAT THE IRON WARDEN', twist: { kind: 'convoy', after: 1, wrecks: IRON_WRECKS },
-        say: all('The gate is shut in its face. It has to come through you. The clan has the convoy. The warden is yours.'),
+        say: all('The gate is shut in its face. It has to come through you. The clan has the convoy. The warden is yours. Mind the fire, and what is on that jetpack.'),
         task: all('Win the duel while the clan holds'),
         hp: IW.hp, dmg: SW.dmg, duel: IW.duel, rage: SW.rage, rageDuel: SW.rageDuel,
         trickle: TR, from: [-Math.PI + 0.35, -0.35] },

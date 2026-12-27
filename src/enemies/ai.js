@@ -32,6 +32,7 @@ import { unguarded, updateDuel, planAttack, quickStrike, windupPose, strikePose,
 import { TROOP_MELEE, TROOP_FIRE, GRENADE } from '../data/tactics.js';
 import { tickTactics, planTroopMelee, troopFeint, holdTremble, planShot, approachSteer, tryOrder, updateOrder, tryLunge, updateLungeWind,
   updateLunge, dropLungeLine } from './tactics.js';
+import { tryGear, updateGear, gearFrame, gearArms } from './beskar.js';
 import { bindBlade, BIND } from './disarm.js';
 import { removeEnemy } from './cleanup.js';
 import { throwGrenade, lobClear, grenadeTell } from './grenades.js';
@@ -204,7 +205,7 @@ export function updateEnemies(dtAll){
       e.state = 'recover'; e.st = Math.min(e.st, 0.2); e.plan = null; e.troop = null; e.counterQueued = false; e.feintAgain = false;
       if (e.aimLine) e.aimLine.visible = false;
     }
-    if (e.aimLine && e.state !== 'windup') e.aimLine.visible = false;   // the marksman's beam only shows while charging
+    if (e.aimLine && e.state !== 'windup' && e.state !== 'gear') e.aimLine.visible = false;   // the marksman's beam only shows while charging
 
     // pick a target: a hero (solo, always this browser's; in co-op, whichever one this foe picked: targets.js),
     // or — for mind-tricked units — their old allies. A partner's hero is a puppet here: what this foe does to it
@@ -282,6 +283,7 @@ export function updateEnemies(dtAll){
         else if (tgtPos) turnToward(g, Math.atan2(tx, tz), dist < t.range + ENGAGE.ringPad + 3 ? MOVE.combatTurnRate : MOVE.turnRate, dt);
         if (e.stunT > 0) break;   // reeling from a saber hit — no step, no swing this beat
         if (e.dummy || e.aiHold){   // TRAINING target (or a held foe: e.aiHold above): it stands and takes it, and walks back to its post when knocked off it
+          if (t.kit && !e.dummy && tgtPos === hp && !onAlly && tryGear(e, dt, dist, hp, hero)) break;   // (Kael holds the ring, and has a rifle and a cord for whoever stands off from it: beskar.js)
           const hx = e.home.x - g.position.x, hz = e.home.z - g.position.z, hd = Math.hypot(hx, hz);
           if (hd > 0.5){ g.position.x += hx / hd * e.spd * 0.7 * dt; g.position.z += hz / hd * e.spd * 0.7 * dt; g.rotation.y = Math.atan2(hx, hz); }
           break;
@@ -309,6 +311,8 @@ export function updateEnemies(dtAll){
         if (t.officer && !e.way && tgtPos && !onAlly && !held && tryOrder(e, dt, dist, tgtPos)) break;   // (no volley called on a duel)
         // (a lancer circling in the ring waits its turn like the rest: it lunges with a token, or to close from afar)
         if (t.lancer && tgtPos && !held && !e.wayBusy && !e.wayHold && !(e.supHold > G.gt) && (e.token || dist > t.range + ENGAGE.ringPad + 1) && tryLunge(e, dt, dist, tgtPos)) break;
+        // A NAMED MANDALORIAN — a gun or a gadget between exchanges (enemies/beskar.js)
+        if (t.kit && tgtPos === hp && !onAlly && tryGear(e, dt, dist, hp, hero)) break;
         // WARBRINGER mid-boss — periodically LEAPS and quakes the ground where you stand (dash/jump it)
         if (e.warbringer && !e.converted && !e.winded && dist > 4.5 && dist < 17 && (e.leapCd = (e.leapCd || 3) - dt) <= 0){
           e.state = 'leapwind'; e.st = 0.55;
@@ -748,6 +752,9 @@ export function updateEnemies(dtAll){
       case 'order':      // OFFICER — arm up, calling it (tactics.js)
         updateOrder(e, dt, tx, tz);
         break;
+      case 'gear':       // A NAMED MANDALORIAN — one of its guns or gadgets (beskar.js)
+        updateGear(e, dt, hero, tx, tz);
+        break;
       case 'lungewind':  // LANCER — planted, marking the line (tactics.js)
         if (tgtPos) updateLungeWind(e, dt, tgtPos); else e.state = 'chase';
         break;
@@ -987,6 +994,7 @@ export function updateEnemies(dtAll){
       }
     }
     // LEGS — the hero's planted-foot gait on what the unit actually did this frame (enemies/gait.js)
+    if (t.kit) gearFrame(e, dt);
     flowPose(e, g, dt);   // one move runs into the next (enemies/flow.js)
     meetCut(e, dt);       // ...and a duellist's weapon goes to meet your blade (enemies/meet.js)
     flungPose(e, g, dt);
@@ -996,6 +1004,7 @@ export function updateEnemies(dtAll){
     e.atEase = off && !e.patrol.look;
     updateUpper(e, g, dt, off ? null : tgtPos, e.upperMode || (e.state === 'stasis' ? 'hold' : e.dead || NO_REACT[e.state] ? 'off' : 'on'));
     flowArms(e, dt);
+    if (t.kit) gearArms(e, dt);
     if (e.dead) defeatLife(e, g, dt);   // the knees, a droid's throes, the dropped blaster (enemies/defeat.js)
   }
   drawWays(dtAll);   // what each side is up to, as every screen shows it (ways.js)

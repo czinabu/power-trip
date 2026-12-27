@@ -23,7 +23,7 @@ const THIGH = LEG_E.hipY - LEG_E.kneeY, SHIN = LEG_E.kneeY - LEG_E.ankY, LEG_L =
 const HERO_SCALE = 1.18, LEG_M = LEG * HERO_SCALE;   // the hero's leg in metres (the clips are sized to it)
 const K = LEG_L / LEG;                               // trooper model units per hero rig unit
 const _inv = new THREE.Matrix4(), _v = new THREE.Vector3(), _d = new THREE.Vector3();
-const FIGHTS = { windup: 1, strike: 1.25, recover: 0.8, stagger: 0.7, leapwind: 1.2, lungewind: 1.3, lock: 1.2 };   // how wide each state stands (1: STANCE_Z)
+const FIGHTS = { windup: 1, gear: 1.1, strike: 1.25, recover: 0.8, stagger: 0.7, leapwind: 1.2, lungewind: 1.3, lock: 1.2 };   // how wide each state stands (1: STANCE_Z)
 const STANCE_Z = [0.17, 0.2], HIPS_OVER = 0.95;   // the front foot's and the rear foot's place off the hips (model units) · how much of a lean the hips give back
 const CUT_STEP = 0.13;                  // s a foot takes to step in with a cut
 const FOOT_JUMP = 0.1, FOOT_EASE = 16;  // a foot's target breaking by this far in a frame (m) is eased to at this rate

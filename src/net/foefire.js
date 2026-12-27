@@ -18,6 +18,7 @@ import { fireBolt } from '../enemies/bolts.js';
 import { throwGrenade, grenades, grenadeHurt, grenadeKnock, grenadeCatches } from '../enemies/grenades.js';
 import { staggerEnemy } from '../enemies/damage.js';
 import { endLunge, paintLungeLine } from '../enemies/tactics.js';
+import { gearSeen } from '../enemies/beskar.js';
 import { updateAimLine } from '../enemies/specials.js';
 import { addPosture, drainBreath, netGuardHit, skilled, parriedBlade } from '../enemies/duel.js';
 import { DUEL } from '../data/duel.js';
@@ -276,6 +277,9 @@ on('aim', (m) => {
   updateAimLine(e, V3(m.a[0], m.a[1], m.a[2]), V3(m.b[0], m.b[1], m.b[2]), m.c);
   e.aimAt = performance.now();
 });
+// a named Mandalorian's gun or gadget comes up, goes off and is put away (enemies/beskar.js): its picture here, its bolts and blows as any foe's
+hooks.gear = (e, id, on, x) => { if (asHost()) send({ t: 'gear', n: e.nid, i: id, o: on, x: x || 0 }); };
+on('gear', (m) => { const e = asGuest() && puppetOf(m.n); if (e) gearSeen(e, m.i, m.o, m.x || null); });
 hooks.lunge = (e, pos, ry, len, locked, k) => {
   if (!asHost() || !due(e, 'netLwAt')) return;
   send({ t: 'lw', n: e.nid, x: r2(pos.x), z: r2(pos.z), y: r2(ry), l: r2(len), k: locked ? 1 : 0, p: r2(k) });

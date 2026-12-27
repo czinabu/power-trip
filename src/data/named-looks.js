@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // NAMED FOES WHO ARE SOMEBODY: what a boss or a duel foe wears when the story shows them as a character of their own, by the
-// name on their bar. Edit freely. Only the look changes: they fight by their type's numbers (data/enemies.js). The duel, its
+// name on their bar. Edit freely. Only the look changes: they fight by their type's numbers (data/enemies.js), but for a `kit`: a
+// Mandalorian's own arms and gadgets, and the moves that go with them (data/mando-foes.js). The duel, its
 // entrance, a chase, the codex and a co-op partner's screen all ask here, so they can't disagree. (Lightsaber wielders have
 // their own: data/saber-cast.js. A final boss's is with the rest of him: data/bosses.js `dress`.)
 //
@@ -8,6 +9,7 @@
 // Change one, change the other.
 //
 // A dress is laid over the type: model (enemies/mesh.js MODELS), color, eye, cloth. A Mandalorian's also takes
+//   weapon   what it holds: 'disruptor', 'warspear', 'blasters', 'repeater' (enemies/mesh.js BESKAR_ARMS), else a rifle
 //   color2   the second beskar colour (else a shade of the first)    suit   the flight suit under it
 //   cut      { cape: 'half', odd: true (the left pauldron in the second colour), crest: true (a raised fin on the helmet), bells: false (no pauldrons), stalk: false (no
 //            rangefinder), build: { chest, hips, deep, arm, leg, head } }: each as the hero's own option looks
@@ -16,15 +18,15 @@ import { MARSHAL } from './allies.js';
 
 export const NAMED_LOOKS = {
   // KAEL VARR, the Mandalorian's first challenge (trial-first)
-  'THE CHALLENGER': { model: 'mandalorian', color: 0x5f6e45, color2: 0x7e4428, suit: 0x3c4230, cloth: 0x7b6b52, eye: 0xffb04a, cut: { cape: 'half', odd: true } },
+  'THE CHALLENGER': { model: 'mandalorian', color: 0x5f6e45, color2: 0x7e4428, suit: 0x3c4230, cloth: 0x7b6b52, eye: 0xffb04a, weapon: 'disruptor', kit: 'hunter', cut: { cape: 'half', odd: true } },
   // SKYE, the clan's ace (trial-acrobat): light on her feet, bare at the shoulders
-  'THE JET ACE': { model: 'mandalorian', color: 0x3e5f8a, color2: 0xaab4c0, suit: 0x222b40, cloth: 0xd8dde2, eye: 0x8fd0ff, person: { v: 0, fem: true },
+  'THE JET ACE': { model: 'mandalorian', color: 0x3e5f8a, color2: 0xaab4c0, suit: 0x222b40, cloth: 0xd8dde2, eye: 0x8fd0ff, weapon: 'blasters', kit: 'ace', person: { v: 0, fem: true },
                    cut: { bells: false, stalk: false, build: { chest: 0.95, hips: 0.97, deep: 0.94, arm: 0.92, leg: 0.94, head: 0.97 } } },
   // BRAKKA, who held the fort on Thane (trial-knight)
-  'THE CLAN CHAMPION': { model: 'mandalorian', color: 0x8a2a26, color2: 0x4a4f58, suit: 0x16171a, cloth: 0x1e1d20, eye: 0xff7a4a,
+  'THE CLAN CHAMPION': { model: 'mandalorian', color: 0x8a2a26, color2: 0x4a4f58, suit: 0x16171a, cloth: 0x1e1d20, eye: 0xff7a4a, weapon: 'repeater', kit: 'champion',
                          cut: { cape: 'half', crest: true, stalk: false, build: { chest: 1.1, hips: 1.06, deep: 1.08, arm: 1.12, leg: 1.08, head: 1.03 } } },
   // the Magistrate's gate warden: a Mandalorian who took his beskar and his orders
-  'THE IRON WARDEN': { model: 'mandalorian', color: 0x4a4a52, color2: 0x2a2a30, suit: 0x141417, cloth: 0x3a1a16, eye: 0xff5a2a,
+  'THE IRON WARDEN': { model: 'mandalorian', color: 0x4a4a52, color2: 0x2a2a30, suit: 0x141417, cloth: 0x3a1a16, eye: 0xff5a2a, weapon: 'warspear', kit: 'warden',
                        cut: { cape: 'half', crest: true, stalk: false, build: { chest: 1.12, hips: 1.08, deep: 1.1, arm: 1.12, leg: 1.1, head: 1.04 } } },
   'THE MARSHAL': MARSHAL,
   // the Marshal's purge captain, helmet off, as he is when he talks

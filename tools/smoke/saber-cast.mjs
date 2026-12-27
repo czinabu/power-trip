@@ -79,7 +79,7 @@ try {
   await mando.evaluate(() => { const b = document.querySelector('#chapcard.open [data-go]'); if (b) b.click(); });
   await duel(mando, 'trial-wall', 0, { name: 'THE CHALLENGER', model: 'mandalorian', staff: true }, 'mando-kael');
   await duel(mando, 'trial-acrobat', 0, { name: 'THE JET ACE', model: 'mandalorian', staff: false }, 'mando-skye');
-  await duel(mando, 'trial-knight', 0, { name: 'THE CLAN CHAMPION', model: 'mandalorian', staff: true }, 'mando-brakka');
+  await duel(mando, 'trial-knight', 0, { name: 'THE CLAN CHAMPION', model: 'mandalorian', staff: false }, 'mando-brakka');
   await mando.close();
   }
 

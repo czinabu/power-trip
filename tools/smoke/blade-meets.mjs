@@ -1,21 +1,24 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // A BLOCK IS TWO BLADES CROSSING (src/enemies/meet.js), on the BUILT game stepped by hand: the hero cuts at duellists over and
 // over, and every cut a guard turns must have met its weapon on the way in. One that reaches the body is never turned (it
-// lands, or the foe slips clear). Most cuts are still met, so a guard is still a guard.   ONLY=staff runs just that
+// lands, or the foe slips clear). Most cuts are still met, so a guard is still a guard.   ONLY=staff runs just that.
+// The Darksaber meets the named Mandalorians' own weapons too (data/mando-foes.js; Skye holds no guard)
 //   npm run build && npm run smoke:blade-meets
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { steppedPage } from '../stepped-page.mjs';
+import { NAMED_LOOKS } from '../../src/data/named-looks.js';
 
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, errors = [], browser = await launchSimBrowser();
 let bad = 0, through = 0;
-const fight = (form) => {
+const fight = (form, foes = [['duelist'], ['acolyte']]) => {
   const { G, enemies, player, simWatch } = GAME, n = { met: 0, body: 0, through: 0, slipped: 0 };
   if (form === 'darksaber'){ player.up.darksaber = true; GAME.switchWeapon('darksaber'); T.need(player.weapon === 'darksaber', 'no Darksaber in hand'); }
   else { G.loadout = [form, null, null]; GAME.switchStance(form, true); G.stance = form; }
   simWatch.guard = (e, res, state, met) => { if (res === 'block' || res === 'parry') n[met ? 'met' : 'body']++; else if (res === 'dodge') n.slipped++; else if (!met) n.through++; };
-  for (const type of ['duelist', 'acolyte']){
+  for (const [type, dress, name] of foes){
     T.clear(); T.step(40); T.put(0, 0);
-    GAME.spawnEnemy(type, T.P().clone().set(0, 0, 3), {}); const e = enemies.at(-1); e.hp = e.maxHp = 1e5;
+    GAME.spawnEnemy(type, T.P().clone().set(0, 0, 3), dress ? { dress, name, named: true } : {}); const e = enemies.at(-1); e.gearCd = 1e9;   // (their guns are smoke:mando-foes' business)
+    e.hp = e.maxHp = 1e5;
     T.until(() => e.state !== 'spawn', 400);
     e.group.rotation.y = Math.atan2(T.P().x - e.group.position.x, T.P().z - e.group.position.z);   // squared up from the start: a cut in the back ends it
     for (let i = 0; i < 26; i++){
@@ -27,15 +30,15 @@ const fight = (form) => {
   }
   simWatch.guard = null;
   T.need(!n.body, n.body + ' cuts were turned by a guard they never met: ' + JSON.stringify(n));
-  T.need(n.met >= 5, 'the guards hardly met the blade: ' + JSON.stringify(n));
+  T.need(n.met >= foes.length * 2.5, 'the guards hardly met the blade: ' + JSON.stringify(n));
   return n;
 };
-for (const [hero, forms] of [['jedi', ['niman', 'shien', 'staff', 'jarkai']], ['mando', ['darksaber']]]){
+for (const [hero, forms] of [['jedi', ['niman', 'shien', 'staff', 'jarkai']], ['mando', ['darksaber', ...Object.keys(NAMED_LOOKS).filter(k => ['hunter', 'champion', 'warden'].includes(NAMED_LOOKS[k].kit))]]]){
   const run = forms.filter(f => !ONLY || ONLY.includes(f));
   if (!run.length) continue;
   const page = await steppedPage(browser, hero, errors);
   for (const f of run){
-    try { const n = await page.evaluate(`(${fight})(${JSON.stringify(f)})`); through += n.through; console.log('ok   ' + f + ' ' + JSON.stringify(n)); }
+    try { const n = await page.evaluate(`(${fight})(${NAMED_LOOKS[f] ? '"darksaber", ' + JSON.stringify([['duelist', NAMED_LOOKS[f], f]]) : JSON.stringify(f)})`); through += n.through; console.log('ok   ' + f + ' ' + JSON.stringify(n)); }
     catch(e){ bad++; console.log('FAIL ' + f + ': ' + e.message.split('\n')[0]); }
   }
   await page.close();

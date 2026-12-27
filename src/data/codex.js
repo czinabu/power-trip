@@ -188,7 +188,7 @@ const DUELISTS = [
   { id: 'vx7', name: 'VX-7', foe: 'duelist', tint: 0x4a5a6a, scale: 1.06, kicker: 'BOUNTY · ASSASSIN DROID', threat: 4,
     lore: 'An assassin droid sent to count the foundlings.' },
   { id: 'iron-warden', name: 'THE IRON WARDEN', foe: 'duelist', tint: 0x4a4a52, scale: 1.1, kicker: 'GATE WARDEN · EXEGOL', threat: 5,
-    lore: 'Holds the Citadel gate against hunters in beskar.' },
+    lore: 'Holds the Citadel gate with a beskar spear, a flamethrower and a rocket.' },
   // ---- the ARC trooper's story ----
   { id: 'marshal', name: 'THE MARSHAL', foe: 'officer', dress: MARSHAL, scale: 1.12, kicker: 'COMMANDER · YOUR BATCH', threat: 5,
     lore: 'A clone commander in black and gold who followed the order.' },
@@ -208,11 +208,11 @@ const DUELISTS = [
   { id: 'knight', name: 'THE KNIGHT', foe: 'acolyte', form: 'djemso', kicker: 'TRIAL · DJEM SO MASTER', threat: 5, weapons: SABER,
     lore: 'A general who answers every blow, harder.' },
   { id: 'challenger', name: 'THE CHALLENGER', foe: 'duelist', tint: 0x7a5a3a, scale: 1, kicker: 'THE CHALLENGE', threat: 4,
-    lore: 'Fights by the old custom: one on one.' },
+    lore: 'Fights by the old custom, one on one, with a disruptor rifle and a cord.' },
   { id: 'jet-ace', name: 'THE JET ACE', foe: 'lancer', tint: 0xd2a03a, scale: 1.15, kicker: 'THE JET ACE', threat: 4,
-    lore: 'Wants to see how your armour moves.' },
+    lore: 'Two blasters, and a dive on the jets when you stand still.' },
   { id: 'clan-champion', name: 'THE CLAN CHAMPION', foe: 'duelist', tint: 0x6a7a8a, scale: 1.08, kicker: 'THE CLAN CHAMPION', threat: 5,
-    lore: 'Beskar to beskar, for the clan\'s honour.' },
+    lore: 'A heavy repeater on one arm, a vibroblade on the other.' },
 ].map(e => {
   const base = TROOPS.find(t => t.id === e.foe), F = e.form && FORM[e.form];
   const ff = e.form || (NAMED_FORMS[e.name] && NAMED_FORMS[e.name].form) || (FOE_FORMS[e.foe] && FOE_FORMS[e.foe].form), c = counterLine(ff);

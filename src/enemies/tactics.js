@@ -243,7 +243,7 @@ export function tryLunge(e, dt, dist, pp){
   e.state = 'lungewind'; e.st = LUNGE.tell;
   e.lungeDir = { x: 0, z: 1 }; e.lungeHit = false;
   tellFx('parry', g.position, 2.6);   // the shared parry-or-dodge tell
-  if (!G.seenLunge){ G.seenLunge = true; if (G.mode === 'play' && !G.training) foeTipToast('LUNGE', 'The line on the ground is where the lancer strikes. Step off it as it locks, or parry the point.'); }
+  if (!G.seenLunge){ G.seenLunge = true; if (G.mode === 'play' && !G.training) foeTipToast('LUNGE', 'The line on the ground is where ' + (e.t.kit ? 'the dive lands' : 'the lancer strikes') + '. Step off it as it locks, or parry the point.'); }
   return true;
 }
 export function updateLungeWind(e, dt, pp){

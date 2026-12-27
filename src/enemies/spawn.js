@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // spawnEnemy(), boss bars for big enemies, first-sighting tips.
 
+import { MANDO_FOES, kitted, kitOfFoe } from '../data/mando-foes.js';
 import * as THREE from 'three';
 import { ENEMY_TYPES, BRUTE_BLADE } from '../data/enemies.js';
 import { scene } from '../engine/renderer.js';
@@ -48,11 +49,12 @@ const TYPE_TIPS = {
   flyer:   ['JET TROOPER', 'It hovers out of saber reach. Pull or shove it down to bust its jetpack, blast it out of the sky, or deflect its fire.'],
 };
 export { maybeTip as foeTip };
-function maybeTip(typeName, name){
+function maybeTip(typeName, name, kit){
   if (!G.seenTypes) G.seenTypes = {};
-  if (G.seenTypes[typeName]) return;
-  G.seenTypes[typeName] = true;
-  const tip = TYPE_TIPS[typeName];
+  const key = kit || typeName;   // (each of the named Mandalorians has a tip of its own)
+  if (G.seenTypes[key]) return;
+  G.seenTypes[key] = true;
+  const tip = kit ? [name, MANDO_FOES[kit].tip] : TYPE_TIPS[typeName];
   if (tip && G.mode === 'play' && !G.training) foeTipToast(name || tip[0], tip[1] + (G.hero === 'jedi' && G.unlocked.pull && ENEMY_TYPES[typeName] && ENEMY_TYPES[typeName].beast ? ' Hold PULL on it to calm it.' : ''));   // in training the teacher explains it
 }
 // which weapon the next brute brings (data/enemies.js BRUTE_BLADE after)
@@ -77,7 +79,7 @@ export function spawnEnemy(typeName, pos, opts = {}){
   scene.add(g);
   const hp = Math.round(t.hp * enemyHpScale());
   const e = {
-    nid, type: typeName, t, group: g, hp, maxHp: hp, look: g.userData.look && opts.look || '', state: 'spawn', st: 0.5,
+    nid, type: typeName, t: kitted(t, opts.dress), group: g, hp, maxHp: hp, look: g.userData.look && opts.look || '', state: 'spawn', st: 0.5,
     vel: V3(0,0,0), flash: 0, hitCd: 0, dead: false,
     converted: false, convT: 0, struck: false, stumble: 0, burn: 0, flinch: 0,
     spd: t.speed * rand(0.88, 1.14),   // per-unit variance so crowds move organically
@@ -87,6 +89,7 @@ export function spawnEnemy(typeName, pos, opts = {}){
     born: G.gt,                             // when it arrived (ui/threats.js marks where a surge comes in)
     way: named ? '' : foeWay(typeName),     // its side's way of fighting (data/ways.js, enemies/ways.js), or '' as the Empire's
   };
+  if (kitOfFoe(e)) e.gun = kitOfFoe(e).gun;   // (a named Mandalorian's own: data/mando-foes.js)
   if (beast){ e.coat = coat; e.pack = opts.pack || 0; e.packN = opts.packN || 1; }   // (which pack it runs with: beasts/brain.js)
   if (!opts.plain && !beast) applyElite(e, g);
   attachHitboxDebug(e);   // ?hitbox draws it
@@ -103,5 +106,5 @@ export function spawnEnemy(typeName, pos, opts = {}){
   if (!own) meetFoe(typeName, g);   // its codex entry opens (game/codex.js)
   if (beast){ if (!opts.quiet) maybeTip(typeName); return e; }   // (quiet: one that is only there, told of when you come near it: game/wilds.js)
   if (!named && inRanks(typeName)) meetSide(e.way);   // ...and its side's
-  if (!(g.userData.look && g.userData.look.side === 'jedi')) maybeTip(sword ? 'bruteBlade' : typeName, own && opts.name);   // one-time onboarding tip the first time this archetype appears in a run (never 'SITH ACOLYTE' over a Jedi master)
+  if (!(g.userData.look && g.userData.look.side === 'jedi')) maybeTip(sword ? 'bruteBlade' : typeName, own && opts.name, kitOfFoe(e) && opts.dress.kit);   // one-time onboarding tip the first time this archetype appears in a run (never 'SITH ACOLYTE' over a Jedi master)
 }

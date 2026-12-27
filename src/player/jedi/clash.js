@@ -25,16 +25,20 @@ const ARM_LINE = {
   greatsword: [inArm(-0.1, GREAT), inArm(-1.3, GREAT)],
   maul:  [inArm(0), inArm(-1.25)],
   pike:  [inArm(-0.2, PIKE), inArm(-1.98, PIKE)],
+  blasters: [inArm(0.1), inArm(-0.62)],   // (a Mandalorian's vambrace blade: enemies/mesh.js)
+  repeater: [inArm(0.1), inArm(-0.62)],
 };
 const SABER_LINE = [new THREE.Vector3(0, -0.16, 0), new THREE.Vector3(0, -1.28, 0)];   // (the saber slot sits on the fist's grip)
 const STAFF_LINE = [new THREE.Vector3(0, -1.02, 0), new THREE.Vector3(0, 1.02, 0)];
+// a Mandalorian's two-handed arms, longer at the end they strike with (enemies/mesh.js)
+const LONG_LINE = { disruptor: [new THREE.Vector3(0, -0.5, 0), new THREE.Vector3(0, 0.95, 0)], warspear: [new THREE.Vector3(0, -1.05, 0), new THREE.Vector3(0, 1.44, 0)] };
 const BOSS_LINE = [new THREE.Vector3(0, 0.2, 0), new THREE.Vector3(0, 2.3, 0)];
 
 // a foe's weapon, base → tip, in world space; false if it carries nothing a blade can meet (blasters, droids…)
 export function foeBlade(e, outB, outT){
   const u = e.group.userData;
   let node = null, line = null;
-  if (u.staff){ node = u.staff; line = STAFF_LINE; }
+  if (u.staff){ node = u.staff; line = LONG_LINE[e.t.weapon] || STAFF_LINE; }
   else if (u.saber && u.weaponArm){ node = u.saber; line = SABER_LINE; }   // a saber in its own slot: tipped or reversed in the fist (enemies/foestance.js)
   else if (u.weaponArm){ node = u.weaponArm; line = ARM_LINE[e.t.weapon || 'maul']; }
   if (!node || !line) return false;

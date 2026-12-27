@@ -24,7 +24,8 @@
 //               evacuees: { count, path: [[x, z]…] (from their shelter to the ship's hatch), spacing, speed, name } the
 //               people being saved, filing aboard as the timer runs (they stop and huddle while it stalls). They walk
 //               the whole path, start to end, and the zone rides on the line (game/mission.js followLine), so you
-//               guard the people, not a spot; at is then only the middle the lanes are picked round, and the foes
+//               guard the people, not a spot. How fast they walk is the way over the hold's `time` (aim
+//               for about 2 m/s); speed is only the most they can do, catching up. at is then only the middle the lanes are picked round, and the foes
 //               march on the line. escort: false keeps the zone at `at` with the line queued at the end
 //   sabotage  reach each console and stay on it to slice it
 //               consoles: [{ at: [x, z], guards: { type: count } }] · time: seconds of slicing each · r: how close
@@ -163,12 +164,12 @@ export const MISSIONS = {
         say: { jedi: 'The younglings are coming out for the transport. Walk them to the ramp, and nothing reaches them until they are aboard.',
                mando: 'The foundlings are coming out for the transport. Walk them to the ramp and keep them covered till it lifts. This is the Way.' },
         task: { jedi: 'Guard the younglings to the ramp', mando: 'Guard the foundlings to the ramp' },
-        at: [0, 9], r: 6, time: 60, awayRate: 0.5,
-        evacuees: { count: 16, spacing: 1.2, speed: 2.2, name: { jedi: 'YOUNGLINGS', mando: 'FOUNDLINGS' },
+        at: [0, 9], r: 6, time: 26, awayRate: 0.5,
+        evacuees: { count: 16, spacing: 1.2, speed: 2.8, name: { jedi: 'YOUNGLINGS', mando: 'FOUNDLINGS' },
                     path: [...REFUGE_SPOTS.path, ...REFUGE_SPOTS.ramp] },
         pulses: [ { grunt: 2, blaster: 1 }, { grunt: 2, officer: 1 }, { grunt: 2, blaster: 1, grenadier: 1 },
                   { grunt: 2, lancer: 1 }, { grunt: 1, duelist: 1, blaster: 1 } ],
-        every: [9, 13], cap: 6, from: [-Math.PI + 0.35, -0.35], aggro: 8 },
+        every: [7, 11], cap: 6, from: [-Math.PI + 0.35, -0.35], aggro: 8 },
 
       { kind: 'sabotage', title: 'SLICE THE UPLINKS',
         say: { jedi: 'They are calling down a bombardment on the refuge. Silence their uplinks before it falls.',
@@ -258,12 +259,12 @@ export const MISSIONS = {
         task: { jedi: 'Guard the foundlings to the ramp', mando: 'Guard the foundlings to the ramp' },
         twist: { kind: 'gap', at: 0.4, hit: [0, 14.6], piles: [[-3, 12.5], [3.5, 13]], clear: 2.5, r: 2.2,
                  line: { jedi: 'The foundlings cannot get past. Clear the rubble.', mando: 'The kids can\'t get past. Dig it out.' } },
-        at: COVERT_SPOTS.hold, r: 6, time: 72, awayRate: 0.5,
-        evacuees: { kind: 'foundling', count: 10, spacing: 1.3, speed: 2.2, name: { jedi: 'FOUNDLINGS', mando: 'FOUNDLINGS' },
+        at: COVERT_SPOTS.hold, r: 6, time: 28, awayRate: 0.5,
+        evacuees: { kind: 'foundling', count: 10, spacing: 1.3, speed: 2.8, name: { jedi: 'FOUNDLINGS', mando: 'FOUNDLINGS' },
                     path: [...COVERT_SPOTS.path, ...COVERT_SPOTS.ramp] },
         pulses: [ { grunt: 2, blaster: 1 }, { grunt: 2, officer: 1 }, { grunt: 2, blaster: 1, grenadier: 1 },
                   { grunt: 2, lancer: 1 }, { grunt: 2, blaster: 1, officer: 1 }, { grunt: 1, duelist: 1, blaster: 1 } ],
-        every: [9, 14], cap: 7, from: [-Math.PI + 0.35, -0.35], aggro: 8 },
+        every: [6, 9], cap: 7, from: [-Math.PI + 0.35, -0.35], aggro: 8 },
 
       // INFILTRATE (game/infiltrate.js): the yard's patrols think the fight is at the ramp. Rig the jammers before they look round
       { kind: 'infiltrate', title: 'RIG THE JAMMERS', markName: 'JAMMER', markDone: 'RIGGED', doneLine: 'THE JAMMERS ARE DOWN', doneSub: 'The ship can call the clan.', start: [0, 3, Math.PI],
@@ -354,11 +355,11 @@ export const MISSIONS = {
         // south doors, and the zone rides on the line (game/mission.js followLine); the troops come in from the
         // west (behind the west stacks) and march on the line, so you stand between them and it. at: the hall's middle,
         // which the lanes are picked round. Away from the line, it creeps on at a fifth of the pace
-        at: [1, 3], r: 7, time: 55, awayRate: 0.2,
-        evacuees: { kind: 'archivist', count: 10, spacing: 1.6, speed: 2.4, ramp: false, verb: 'OUT', name: { jedi: 'ARCHIVISTS', mando: 'ARCHIVISTS', trooper: 'ARCHIVISTS' },
+        at: [1, 3], r: 7, time: 36, awayRate: 0.2,
+        evacuees: { kind: 'archivist', count: 10, spacing: 1.6, speed: 3.2, ramp: false, verb: 'OUT', name: { jedi: 'ARCHIVISTS', mando: 'ARCHIVISTS', trooper: 'ARCHIVISTS' },
                     path: [[3, -26], [3, -16], [5.5, -7.5], [5.5, 4.5], [2, 12], [0, 20], [0, 29]] },
         pulses: [ { grunt: 3 }, { grunt: 2, blaster: 1 }, { grunt: 1, blaster: 1, officer: 1 }, { grunt: 2, blaster: 2 } ],
-        every: [10, 15], cap: 6, from: [Math.PI - 1.05, Math.PI + 1.05], aggro: 8 },
+        every: [7, 11], cap: 6, from: [Math.PI - 1.05, Math.PI + 1.05], aggro: 8 },
 
       // ---- THE SEALS, and then the floor ----
       { kind: 'sabotage', title: 'BREAK INTO THE VAULT', consoleName: 'VAULT SEAL', consoleDone: 'OPEN', doneLine: 'THE SEALS ARE CUT', doneSub: 'Something under the dais gives.',
@@ -925,13 +926,13 @@ export const MISSIONS = {
         say: { jedi: 'The prisoners are running for the middle gate. Stay with them, between them and the guards, until the last of them is out. The Acrobat is among them.',
                mando: 'They\'re running for the middle gate. Stay on them and keep the guards off till the last one\'s out. The ace is in there somewhere.' },
         task: { jedi: 'Guard the prisoners out through the gate', mando: 'Guard the prisoners out through the gate' },
-        at: [0, -40], r: 7, time: 45, awayRate: 0.35, squadRate: 0.55,
-        evacuees: { kind: 'prisoner', count: 14, spacing: 1.5, speed: 3, ramp: false, verb: 'OUT', name: { jedi: 'PRISONERS', mando: 'PRISONERS' },
+        at: [0, -40], r: 7, time: 30, awayRate: 0.35, squadRate: 0.55,
+        evacuees: { kind: 'prisoner', count: 14, spacing: 1.5, speed: 3.4, ramp: false, verb: 'OUT', name: { jedi: 'PRISONERS', mando: 'PRISONERS' },
                     path: [[6, -51], [5, -45], [1, -40], [0, -30], [-2, -16]] },
         overrun: 'CLEAR THE GATE', unguarded: 'GATE UNGUARDED', doneLine: 'EVERY CELL IS EMPTY', doneSub: 'One thing left to take.',
         pulses: [ { grunt: 2, blaster: 2 }, { grunt: 2, officer: 1, blaster: 1 }, { grunt: 2, lancer: 1, grenadier: 1 },
                   { grunt: 2, flyer: 1, blaster: 1 }, { grunt: 2, phalanx: 1, sniper: 1 } ],
-        every: [8, 12], cap: 9, from: [-Math.PI + 0.3, -0.3], aggro: 8 },
+        every: [6, 9], cap: 9, from: [-Math.PI + 0.3, -0.3], aggro: 8 },
 
       // EXTRACT (game/endings.js): the captain's list of every camp like this one, then out across the grass to the ship
       { kind: 'extract', title: { jedi: 'TAKE THE CAPTAIN\'S LIST', mando: 'TAKE THE CAPTAIN\'S LIST' }, start: [0, -44, Math.PI],
@@ -994,13 +995,13 @@ export const MISSIONS = {
         say: { jedi: 'The children are running for the ship. Stay with them, and keep everything off them until the last one is through the gate.',
                mando: 'The kids are running for the ship. Stay with them and keep them covered till the last one\'s through the gate.' },
         task: { jedi: 'Guard the children out through the gate', mando: 'Guard the children out through the gate' },
-        at: [0, -5], r: 8, time: 45, awayRate: 0.35, squadRate: 0.55,
-        evacuees: { kind: 'youngling', count: 14, spacing: 1.5, speed: 2.6, ramp: false, verb: 'OUT', name: { jedi: 'CHILDREN', mando: 'CHILDREN' },
+        at: [0, -5], r: 8, time: 33, awayRate: 0.35, squadRate: 0.55,
+        evacuees: { kind: 'youngling', count: 14, spacing: 1.5, speed: 3.2, ramp: false, verb: 'OUT', name: { jedi: 'CHILDREN', mando: 'CHILDREN' },
                     path: [[0, -32], [0, -20], [0, -6], [-6, 2], [-12, 9]] },   // (out through the gate, toward the ship on the pad)
         overrun: 'CLEAR THE GATE', unguarded: 'GATE UNGUARDED', doneLine: 'THE SHIP IS AWAY WITH THEM', doneSub: 'They are counting heads on board.',
         pulses: [ { grunt: 2, blaster: 2 }, { grunt: 2, officer: 1, blaster: 1 }, { grunt: 2, lancer: 1, grenadier: 1 },
                   { grunt: 2, flyer: 1, blaster: 1 }, { grunt: 2, phalanx: 1, sniper: 1 } ],
-        every: [8, 12], cap: 9, from: [Math.PI * 0.75, Math.PI * 1.15], aggro: 8 },
+        every: [6, 9], cap: 9, from: [Math.PI * 0.75, Math.PI * 1.15], aggro: 8 },
 
       // EXTRACT (game/endings.js): one of them never came out. Back in for her, and out to the ship with the prison behind you
       { kind: 'extract', title: { jedi: 'BRING THE LAST CHILD OUT', mando: 'BRING THE LAST CHILD OUT' }, start: [0, -4, Math.PI],
@@ -1148,13 +1149,13 @@ export const MISSIONS = {
         task: 'Guard the children out to the gate',
         twist: { kind: 'vael', path: [[2, -18], [2, -8], [1.5, 0], [1.5, 7]], who: 'MASTER VAEL',
                  line: all('He has a blade again, and the children\'s backs. Stay close.') },
-        at: [0, -6], r: 7, time: 45, awayRate: 0.35, squadRate: 0.55,
-        evacuees: { kind: 'youngling', count: 14, spacing: 1.5, speed: 2.6, ramp: false, verb: 'OUT', name: { jedi: 'CHILDREN', mando: 'CHILDREN' },
+        at: [0, -6], r: 7, time: 29, awayRate: 0.35, squadRate: 0.55,
+        evacuees: { kind: 'youngling', count: 14, spacing: 1.5, speed: 3.2, ramp: false, verb: 'OUT', name: { jedi: 'CHILDREN', mando: 'CHILDREN' },
                     path: [[0, -22], [0, -12], [0, -2], [0, 8]] },
         overrun: 'CLEAR THE FLOOR', unguarded: 'FLOOR UNGUARDED', doneLine: 'THE CHILDREN ARE OUT', doneSub: 'Kast\'s troopers have them at the gate.',
         pulses: [ { grunt: 2, blaster: 3 }, { grunt: 3, blaster: 1, lancer: 1, grenadier: 1 }, { grunt: 2, blaster: 2, officer: 1, flyer: 1 }, { grunt: 3, blaster: 1, phalanx: 1, sniper: 1 } ],   // (BALANCE: a trooper or two more in each since Vael walks out with a blade)
         // (the children run up the middle of the floor from the throne: the troops come down off the stands either side)
-        every: [7, 11], cap: 11, from: [-0.8, 0.8], lanes: [[-0.8, 0.8], [Math.PI - 0.8, Math.PI + 0.8]], aggro: 8 },
+        every: [6, 10], cap: 11, from: [-0.8, 0.8], lanes: [[-0.8, 0.8], [Math.PI - 0.8, Math.PI + 0.8]], aggro: 8 },
 
       { kind: 'duel', title: 'DEFEAT THE GRAND INQUISITOR', music: 'duel', start: [0, -4, Math.PI],
         say: 'His Grand Inquisitor. Every hunter who came for the children answered to it. It answers to you now.',

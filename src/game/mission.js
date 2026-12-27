@@ -367,7 +367,7 @@ function trickles(o, s, dt){
 /* TROUBLE partway through a hold (data/handwork.js): the ramp jams, the relay drops. Host only: a guest is shown its marker
    and can put it right with its own hands. Returns what the HUD says while it's wrong ({ hud, on }), or null */
 function trouble(o, s, dt){
-  if (o.trouble === false || o.twist || o.boss || o.time < TROUBLE.from) return null;
+  if (o.trouble === false || o.twist || o.boss || o.time < (o.evacuees ? TROUBLE.line : TROUBLE.from)) return null;
   let T = s.trouble;
   if (!T){
     if (s.prog < o.time * TROUBLE.at) return null;

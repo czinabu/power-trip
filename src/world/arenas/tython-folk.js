@@ -23,7 +23,8 @@ let folk = [];   // this wing's people: { F (the live hero figure), cheap (its f
 
 function figure(kind, seed){
   const L = FOLK_LOOKS[kind], target = heroFigure(folkFigure(kind, seed));
-  const F = { g: target.group, target, kind: 'hero', own: true, scale: L.scale || 1, walk: null, talk: false, look: null, t: seed * 1.7, gest: 0, turn: 0 };
+  const F = { g: target.group, target, kind: 'hero', own: true, scale: L.scale || 1, walk: null, talk: false, look: null, t: seed * 1.7, gest: 0, turn: 0,
+    sort: kind, seed, child: (L.scale || 1) < 0.8, helmet: L.as === 'mando' && kind !== 'foundling' };
   target.group.scale.setScalar(F.scale);
   slim(target, { wears: L.as === 'mando' ? 'mando' : null });
   // a training saber in hand and lit (the drill)
@@ -211,6 +212,7 @@ export function templeFolk(wing, hub = 'temple', st = null){
     const at = p.loop ? onLoop(p.loop, p.speed, p.lead || 0, G.gt || 0) : [p.x, p.z, p.face || 0];
     if (p.toward) at[2] = Math.atan2(p.toward[0] - at[0], p.toward[1] - at[1]);
     put(F, at[0], at[1], at[2]);
+    F.busy = !!(p.drill || p.kneel);   // (the whole body is the drill's: game/cast-idle.js)
     if (p.toward) F.look = { x: p.toward[0], z: p.toward[1] };
     const cheap = new THREE.Group();
     cheap.position.set(at[0], groundAt(at[0], at[1], 3), at[1]); cheap.rotation.y = at[2]; cheap.scale.setScalar(F.scale);

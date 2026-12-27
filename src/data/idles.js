@@ -1,0 +1,89 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// HOW PEOPLE STAND when nothing is happening: everyone but the heroes you play. Edit freely.
+//   · the troopers' body (enemies/mesh.js: foes, the squad, the people a mission saves) reads FOE_*: enemies/idle.js
+//   · the heroes' body (game/cast.js: the story's cast, the temple's and the covert's people, a zone's townsfolk) reads
+//     STAND* and CAST_MOVES: game/cast-idle.js
+// The clock behind both (whose weight is on which leg, when the next small move comes) is player/anim/idling.js.
+
+/* THE WEIGHT goes onto one leg, stays a while, and goes over to the other, the feet planted. x: how far the hips move (m),
+   roll: how far they tip up over the straight leg (rad), every: s on one leg, over: how briskly it goes across (1/s) */
+export const WEIGHT = { x: 0.034, roll: 0.042, every: [4, 10], over: 3.2, ready: 0.45 };   // (ready: how much of it a foe squared up to somebody shows)
+
+/* A SMALL MOVE (below, in both lists): { dur (s), in, out (s easing into it and out of it), and any of
+     chest, head   turns [pitch (+ down), yaw (+ to its left), roll]
+     R, L          a hand taken somewhere, [x, y, z] (each list says in what space)
+     pole          which way the elbow points (CAST: [out, up, ahead])
+     gun           how much further the rifle dips (rad; less than 0 lifts it to be looked at)
+     dip           the hips sink (m)
+     wob           what goes on while it lasts: [part, axis, how much, times a second], part one of the above
+     either        it can be done the other way round (the hands swapped, the turns mirrored)
+     by            only these (FOE: the unit's kind, enemies/idle.js kindOf · CAST: a tag of the figure's) }
+   `every`: s between two of them */
+
+/* ---------------- the troopers' body ---------------- */
+// R, L: in the body's own space (m, the ground at 0, facing +z, its left at -x): the shoulders at 1.74, the belt at 1.03
+export const FOE_EASE = {
+  every: [3.5, 9], ready: [5, 12], civ: [1.5, 5],   // (civ: a civilian's: nothing in their hands to stand with)
+  low: 0.2,          // (rad) how far a rifle dips with nobody to point it at
+  lowMove: 0.1,      // ...and on the move
+  after: 1.2,        // s with nobody to aim at before it comes down
+};
+export const FOE_MOVES = [
+  { id: 'over-shoulder', dur: 3, in: 0.6, out: 0.7, chest: [0, 0.42, 0], head: [0, 0.6, 0], either: true, by: ['gun', 'free', 'civ'] },
+  { id: 'sky', dur: 2.6, in: 0.7, out: 0.8, chest: [-0.06, 0.1, 0], head: [-0.42, 0.25, 0.05], either: true, by: ['gun', 'free', 'civ', 'child'] },
+  { id: 'neck', dur: 2.2, in: 0.4, out: 0.5, head: [0.1, 0, 0.2], wob: [['head', 2, 0.2, 0.55]], either: true, by: ['gun', 'free', 'heavy'] },
+  { id: 'shoulders', dur: 1.7, in: 0.35, out: 0.5, chest: [-0.09, 0, 0], head: [0.09, 0, 0], wob: [['chest', 2, 0.05, 1.1]], by: ['gun', 'free', 'heavy', 'civ'] },
+  { id: 'gun-check', dur: 3.4, in: 0.6, out: 0.6, chest: [0.03, 0.1, 0], head: [0.42, 0.06, 0.06], gun: -0.3, wob: [['gun', 0, 0.05, 0.7]], by: ['gun'] },
+  { id: 'comms', dur: 3.2, in: 0.45, out: 0.5, head: [0.12, -0.12, 0.12], L: [-0.2, 1.97, 0.1], gun: 0.1, wob: [['head', 0, 0.05, 0.8]], by: ['gun'] },
+  // a droid: a servo catches, or it works through a sweep
+  { id: 'servo', dur: 0.9, in: 0.05, out: 0.08, head: [0, 0.2, 0.3], wob: [['head', 2, 0.07, 9]], either: true, by: ['droid'] },
+  { id: 'sweep', dur: 3.2, in: 0.25, out: 0.25, wob: [['chest', 1, 0.35, 0.31], ['head', 1, 0.3, 0.31]], by: ['droid'] },
+  // people with empty hands
+  { id: 'hold-arm', dur: 6, in: 0.8, out: 0.8, L: [0.16, 1.3, 0.17], head: [0.12, 0.1, 0], either: true, by: ['civ', 'child'] },
+  { id: 'wring', dur: 4.2, in: 0.7, out: 0.7, R: [0.05, 1.22, 0.3], L: [-0.05, 1.2, 0.27], head: [0.2, 0, 0], wob: [['R', 1, 0.02, 1.3], ['L', 1, -0.02, 1.3]], by: ['civ', 'child'] },
+  { id: 'brow', dur: 2.2, in: 0.5, out: 0.6, R: [0.1, 1.98, 0.27], head: [0.16, 0, 0], wob: [['R', 0, 0.05, 0.9]], either: true, by: ['civ'] },
+  { id: 'bounce', dur: 2.6, in: 0.3, out: 0.4, dip: 0.035, wob: [['dip', 0, 0.035, 2.1]], by: ['child'] },
+];
+// squared up to somebody, waiting its turn: only what can't be taken for a blow or a shot coming
+export const FOE_READY = [
+  { id: 'neck', dur: 1.5, in: 0.3, out: 0.4, head: [0.05, 0, 0.16], wob: [['head', 2, 0.14, 0.7]], either: true, by: ['gun', 'free', 'heavy'] },
+  { id: 'settle', dur: 1.4, in: 0.35, out: 0.5, chest: [-0.05, 0, 0.04], head: [0.05, 0, 0], dip: 0.02, either: true, by: ['gun', 'free', 'heavy'] },
+];
+
+/* ---------------- the heroes' body ---------------- */
+/* the ways to stand. L, R: where that wrist rests, in the chest's own space (m: the shoulders at y 0.32, the belt near -0.24,
+   the breastbone at z 0.17, its left at -x), and which way its elbow points (pole). A hand with none hangs at the side.
+   lean: the trunk's pitch · talk: the hands it lets go of when it speaks (the right one always does the talking) */
+export const STANDS = {
+  easy: {},
+  folded: { L: [0.07, 0, 0.22], R: [-0.1, 0.05, 0.27], pole: [0.7, -0.75, -0.1], talk: 'R' },
+  sleeves: { L: [0.0, -0.13, 0.24], R: [0.0, -0.09, 0.28], pole: [0.8, -0.5, -0.15], talk: 'R' },
+  clasped: { L: [-0.02, -0.25, 0.25], R: [0.03, -0.21, 0.27], pole: [0.8, -0.3, -0.3], talk: 'R' },
+  behind: { L: [-0.02, -0.2, -0.24], R: [0.04, -0.17, -0.27], pole: [0.9, 0, -0.5], lean: -0.03, talk: 'R' },
+  belt: { L: [-0.17, -0.2, 0.2], pole: [1, -0.1, -0.5], talk: '' },
+  thumbs: { L: [-0.15, -0.19, 0.22], R: [0.15, -0.19, 0.22], pole: [1, -0.1, -0.5], lean: -0.02, talk: 'R' },
+  hips: { L: [-0.25, -0.17, 0.08], R: [0.25, -0.17, 0.08], pole: [1, 0, -0.35], talk: 'R' },
+  holdarm: { L: [0.17, -0.02, 0.2], pole: [0.7, -0.7, 0], lean: 0.03, talk: 'L' },
+};
+// how each of the story's cast stands (data/cast.js). Anyone not here: by what they are (STANDS_OF)
+export const CAST_STAND = {
+  'MASTER VAEL': 'sleeves', 'ILSA VENN': 'behind', 'TARN ODO': 'folded', 'SERA QUILL': 'clasped', 'GENERAL KAST': 'behind', 'CAPTAIN DACE': 'belt',
+  'THE MANDALORIAN': 'thumbs', 'THE ARMORER': 'clasped', 'KAEL VARR': 'folded', 'SKYE': 'hips', 'BRAKKA': 'folded', 'OSSIK VANE': 'belt',
+};
+export const STANDS_OF = {
+  master: ['sleeves', 'behind', 'clasped'], knight: ['belt', 'sleeves', 'behind', 'folded'], archivist: ['sleeves', 'clasped'],
+  youngling: ['easy', 'holdarm', 'behind'], pupil: ['easy'], foundling: ['easy', 'holdarm', 'behind'], clan: ['folded', 'thumbs', 'belt', 'hips'],
+  jedi: ['belt', 'sleeves'], mando: ['thumbs', 'folded'], town: ['easy', 'folded', 'belt', 'clasped', 'holdarm', 'hips'],
+};
+// R, L: as STANDS. The hand goes there from wherever the stand has it, and back
+export const CAST_EVERY = [5, 13];
+export const CAST_MOVES = [
+  { id: 'look', dur: 3.6, in: 0.8, out: 0.9, chest: [0, 0.16, 0], head: [0, 0.5, 0], either: true },
+  { id: 'sky', dur: 3, in: 0.8, out: 0.9, chest: [-0.05, 0.05, 0], head: [-0.32, 0.2, 0.04], either: true },
+  { id: 'sigh', dur: 2.6, in: 0.9, out: 1.1, chest: [-0.07, 0, 0], head: [0.1, 0, 0] },
+  { id: 'chin', dur: 5, in: 0.8, out: 0.8, R: [0.07, 0.26, 0.24], head: [0.14, 0.08, 0.06], by: ['face'], not: ['child'] },
+  { id: 'palm', dur: 3.4, in: 0.7, out: 0.7, R: [0.06, 0.02, 0.36], head: [0.34, -0.1, 0], by: ['person'] },
+  { id: 'bracer', dur: 3.4, in: 0.6, out: 0.6, R: [0.08, -0.02, 0.36], L: [0.0, 0.0, 0.33], head: [0.36, -0.06, 0], wob: [['L', 0, 0.025, 1.2]], by: ['mando'] },
+  { id: 'helm', dur: 2.6, in: 0.5, out: 0.6, R: [0.22, 0.46, 0.15], pole: [0.45, -1, 0.35], head: [0.08, -0.15, 0.06], by: ['helmet'] },
+  { id: 'rock', dur: 3, in: 0.4, out: 0.5, dip: 0.025, wob: [['dip', 0, 0.025, 1.5], ['chest', 2, 0.04, 0.75]], by: ['child'] },
+];

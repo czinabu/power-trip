@@ -15,7 +15,7 @@
 //   do        the prompt (data/handwork.js HAND_WORDS), and `status` on the HUD
 //   stand     where the hero is for it (one place for each of a party): [x, z] in the find's own frame, +z out of it toward
 //             you and +x to your right as you look at it · pose: 'kneel', 'stand'
-//   folk      who is there with you: { who, at: [x, z], yaw, arms: 'folded', leaves: [[x, z]…] the way they walk off after }
+//   folk      who is there with you: { who, at: [x, z], yaw, stand: 'folded' (data/idles.js), leaves: [[x, z]…] the way they walk off after }
 //             (from: where they walk up from, [x, z] in the same frame, or 'you': from behind you)
 //   in        it isn't found in the quiet: 'lift', told from the hatch of the ship that comes for you (its frame is the ship's own:
 //             -z is out of its hatch, and he is at the lip of its ramp, [0.1, 1.06, -6.75]), and 'take', when the thing an escape
@@ -53,7 +53,7 @@ export const TRAIL = {
     near: 7.5, here: [[SKYE, 'Three knocks, every night, through that wall. I thought it was the pipes.']],
     do: 'look', status: 'LOOK AT THE WALL', pose: 'kneel',
     stand: [[0.56, 0.86], [0.3, 3.1], [1.5, 3.3], [-0.6, 4.0]],
-    folk: [{ who: SKYE, at: [-0.82, 2.24], yaw: 2.6, arms: 'folded', leaves: [[-0.2, 4.6], [3.4, 9.6], [3.4, 15]] }],
+    folk: [{ who: SKYE, at: [-0.82, 2.24], yaw: 2.6, stand: 'folded', leaves: [[-0.2, 4.6], [3.4, 9.6], [3.4, 15]] }],
     beats: [
       { for: 1.5, shot: 'in' },
       { who: SKYE, say: 'Twelve nights. What\'s the one with the arrow?', shot: 'tally', act: 'touch' },

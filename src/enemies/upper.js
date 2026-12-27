@@ -11,6 +11,7 @@
 //     sidestep and settles in folds when it stops, each band lagging the one above it
 //   · STANCE — each type stands its own way (STANCE below): a brute's slow heavy breath and weight shift, a droid's
 //     twitchy servo glances and no breath at all, an officer's raised chin, a scout's hunch, a purge trooper's prowl
+//   · STANDING ABOUT — the weight goes from leg to leg, and with nobody to fight there's a small move now and then (idle.js)
 //   · FACE — a unit with a face (enemies/detail.js) blinks, and works its jaw when it talks (an officer's order, a
 //     line in a cutscene: userData.talk) or grimaces when it's hit; slack-jawed and half-lidded when it falls
 //   · HAIR — a tail, a braid or long hair streams back on the run, swings out on a turn, is blown by a blast and lies on the clothes (loosehair.js)
@@ -25,6 +26,7 @@ import { stepCapes } from './realcape.js';
 import { stepLooseHair } from './loosehair.js';
 import { stanceArms, fistFollow } from './foestance.js';
 import { wayPose } from './ways/pose.js';
+import { stepIdle, idleArms, chestBack } from './idle.js';
 
 const ease = (cur, want, dt, rate) => cur + (want - cur) * (1 - Math.exp(-rate * dt));
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -55,6 +57,7 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
                                     t: Math.random() * 10, look: 0, lookT: 0, hx0: hd ? hd.rotation.x : 0 });
   U.t += dt;
   const ST = STANCE[u.model] || STANCE.default;
+  const I = stepIdle(o, u, dt, mode === 'on', aim), IP = I.P;   // (its weight, and any small move it is making: enemies/idle.js)
   let yaw = 0, pitch = 0, hy = 0, hp = 0, twist = 0;
   if (mode !== 'off'){
     if (aim){
@@ -71,7 +74,7 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
         U.look = Math.random() < 0.4 ? 0 : (Math.random() - 0.5) * 1.1; U.lookT = ST.gl[0] + Math.random() * (ST.gl[1] - ST.gl[0]);
         U.tilt = ST.tilt ? (Math.random() - 0.5) * 2 * ST.tilt : 0;
       }
-      hy = U.look;
+      hy = U.look * (1 - IP.e);   // (a small move that turns the head has it to itself)
     }
     // the melee wind-up: the weapon shoulder (+x) draws back with the coil, then whips through the strike
     // (a duellist's cut turns the chest its own way through the swing: enemies/duel.js cutTwist)
@@ -116,8 +119,10 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
   const B = u.soft ? 1 : 0, tw = U.twist * (1 + 0.55 * B), drive = Math.max(0, -U.twist) * B;
   ch.rotation.set(U.pitch + breath - kick * 0.16 + U.fl * (0.3 + 0.26 * B) + drive * 0.5 + U.dig * 0.42 + U.drop * 0.5 + ST.cp * U.st + (on ? o.stanceLean || 0 : 0),
     U.yaw + tw - U.fr * 0.3 * B, -U.fr * (0.25 + 0.2 * B) + shift - U.twist * 0.3 * B - U.drop * 0.3);
+  const cb = chestBack(I); ch.rotation.x += IP.chest[0]; ch.rotation.y += IP.chest[1]; ch.rotation.z += IP.chest[2] + cb;
   if (hd) hd.rotation.set(U.hx0 - U.dig * 0.3 + U.drop * 0.2 + U.hp - breath * 0.6 + kick * 0.05 + U.fl * 0.2 - snap * 0.55 + ST.hp * U.st + talk * Math.sin(U.t * 7.3) * 0.04,
-    U.hy - tw * 0.6 + U.fr * 0.2 * B - snap * (U.snapSide || 0) * 0.4, -U.fr * 0.15 + snap * (U.snapSide || 0) * 0.35 + U.ht - shift * 0.6);
+    U.hy - tw * 0.6 + U.fr * 0.2 * B - snap * (U.snapSide || 0) * 0.4, -U.fr * 0.15 + snap * (U.snapSide || 0) * 0.35 + U.ht - shift * 0.6 - cb * 0.4);
+  if (hd){ hd.rotation.x += IP.head[0]; hd.rotation.y += IP.head[1]; hd.rotation.z += IP.head[2]; }
   // MOVED BY THE FORCE (enemies/flung.js): thrown, the trunk folds round the shove (or arches, thrown forward); skidding, it
   // folds over its braced legs; down a wall, the chest sags and the head hangs
   const bend = o.bend;
@@ -133,6 +138,7 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
   if (u.capes) stepCapes(u, dt, g.position.y + 0.03);   // a boss's: real cloth (enemies/realcape.js)
   else if (u.cape0) capeSwing(U, g, u, dt, mode);
   if (u.offArm || u.offArmR) armsSwing(U, o, g, u, dt, mode, breath);
+  idleArms(o, u, I);
   if (u.elbowOff && mode !== 'off') stanceArms(o, u, dt);   // a duellist's free hand: its form's pose, or both hands on the hilt (enemies/foestance.js)
   if (o.way) wayPose(o, u, dt);   // a side's own way of fighting: arms up to sing, hanging limp, stooped over a man down (enemies/ways/pose.js)
   if (u.fist) fistFollow(u);   // a saber foe's fingers stay closed round its hilt as the wrist tips it (enemies/foestance.js)

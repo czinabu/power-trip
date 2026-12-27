@@ -35,7 +35,7 @@ export default {
       // wounded: he leans on the walk, and stops dead when it stalls
       g.rotation.x = moving ? 0.12 + Math.sin(TW.t * 4.2) * 0.04 : 0.05;
       S.F.look = moving ? null : { x: x + Math.sin(yaw) * 4, z: z + Math.cos(yaw) * 4 };
-      stepFigure(S.F, dt);
+      S.F.walking = moving; stepFigure(S.F, dt);
     }
     TW.k = 0;
     if (!S.said && !ctx.guest){ S.said = true; showBanner('VAEL WALKS OUT', line(tw), 4, { twist: 1, kicker: 'THE HOLD MOVES' }); }

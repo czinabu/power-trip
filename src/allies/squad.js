@@ -1440,6 +1440,7 @@ function route(a, w, dt){
 function bodyStep(a, g, dt, legs, aim, up, c){
   if (a.hb){ stepHeroAlly(a, dt, c); return; }
   if (a.jet && (a.jetY = jumpStep(a, dt)) > 0){ g.position.y += a.jetY; legs = 'air'; }   // (a Mandalorian's jump: allies/minds.js)
+  a.atEase = !aim;   // (nobody to fight: enemies/idle.js)
   updateLegs(a, g, dt, legs); updateUpper(a, g, dt, aim, up);
 }
 // a scene holds the fight still (game/cutscene.js), with the squad in its shots: whoever is up stands easy through it,
@@ -1766,6 +1767,7 @@ function updatePuppet(a, dt){
   const jet = playMove(a, a.did, dt);
   updateLegs(a, g, dt, a.netLine || jet ? 'air' : stationLegs(a, dt) || 'ground');
   const e = a.target && !a.target.dead ? a.target : null;
+  a.atEase = !e;
   updateUpper(a, g, dt, e ? e.group.position : null);
 }
 

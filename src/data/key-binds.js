@@ -5,16 +5,16 @@
 // Change a key in engine/input.js and its entry here moves with it.
 export const SHARED_KEYS = [   // the same for every hero, and changed for all three at once
   ['w', 'Move forward'], ['s', 'Move back'], ['a', 'Move left'], ['d', 'Move right'], [' ', 'Jump'], ['alt', 'Strafe'],
-  ['o', 'Look to the objective'], ['m', 'Map / music'], ['n', 'Ping'], ['h', 'Squad orders'], ['j', 'Squad stance'],
+  ['o', 'Look to the objective'], ['m', 'Map / music'], ['n', 'Ping'], ['h', 'Squad orders (trooper)'], ['j', 'Squad stance (trooper)'],
 ];
 export const HERO_KEYS = {
   jedi: [
     ['m0', 'Saber cut'], ['m2', 'Block and parry'], ['m1', 'Lock on'], ['e', 'Kick'], ['shift', 'Roll / dash'], ['control', 'Force slide'], ['q', 'Run / walk'],
     ['f', 'Force Push / interact'], ['c', 'Force Pull and Grasp'], ['v', 'Barrier'], ['x', 'Jump attack / Mend'], ['r', 'Judgement / Repulse'],
-    ['1', 'Saber form 1'], ['2', 'Saber form 2'], ['3', 'Saber form 3'], ['g', 'Switch grip'], ['4', 'Holster / team-up'], ['z', 'Ignite / retract'], ['t', 'Squad orders (second key)'],
+    ['1', 'Saber form 1'], ['2', 'Saber form 2'], ['3', 'Saber form 3'], ['g', 'Switch grip'], ['4', 'Holster / team-up'], ['z', 'Ignite / retract'], ['t', 'Call your Padawan'],
   ],
   mando: [
-    ['m0', 'Fire'], ['m2', 'Guard, brace, scope'], ['m1', 'Squad orders (mouse)'], ['e', 'Close quarters'], ['r', 'Vent heat'], ['shift', 'Dive / boost'], ['c', 'Slide'],
+    ['m0', 'Fire'], ['m2', 'Guard, brace, scope'], ['e', 'Close quarters'], ['r', 'Vent heat'], ['shift', 'Dive / boost'], ['c', 'Slide'],
     ['q', 'Wrist rocket'], ['f', 'Flamethrower / interact'], ['x', 'Grapple / Jetpack Slam'], ['v', 'Birds / Detonator'], ['g', 'Bacta stim'], ['z', 'Jetpack missile'], ['t', 'Dead Eye'],
     ['1', 'Sidearm'], ['2', 'Primary'], ['3', 'Signature weapon'], ['4', 'Holster / team-up'], ['5', 'Darksaber on / off'], ['k', 'Swap shoulder'], ['m3', 'Swap shoulder (mouse)'],
   ],

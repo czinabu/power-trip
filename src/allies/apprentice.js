@@ -43,6 +43,7 @@ import { heroCleared, chapterLock, sideLock } from '../game/zone-gate.js';
 import { payOpened } from '../game/payoff.js';
 import { upToast } from '../game/upgrades.js';
 import { net, connected } from '../net/session.js';
+import { setPadawan } from './padawan-duel.js';
 
 const HEROES = ['jedi', 'mando', 'trooper'];
 // this level's apprentice: due (coming, not yet here), ally (the squadmate), second (the trooper's, found in the squad),
@@ -191,7 +192,7 @@ function comes(opts){
 }
 // a level is starting (game/flow.js startLevel, after the old squad is cleared)
 export function planApprentice(opts){
-  A.ally = null; A.second = null; A.fought = false; A.saidDown = false;
+  A.ally = null; setPadawan(null); A.second = null; A.fought = false; A.saidDown = false;
   A.spot = null; A.spotT = 2; A.powT = 3;
   if (A.spotTag) A.spotTag.visible = false;
   setSquadRally(1); setExtraRevives(0);
@@ -455,6 +456,7 @@ export function updateApprentice(dt){
     const who = apprenticeOf('trooper').who, a = allies.find(o => !o.net && o.def && o.def.name === who && !o.apprentice);
     if (a) promote(a);
   }
+  setPadawan(G.hero === 'jedi' && A.ally && !A.ally.net ? A.ally : null);   // (in on your duels: allies/padawan-duel.js)
   if (G.paused) return;
   if (A.ally && standing(A.ally) && !A.ally.net){
     if (G.hero === 'jedi') padawan(A.ally, dt);

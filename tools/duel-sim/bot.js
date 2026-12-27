@@ -155,6 +155,14 @@
     // a plain duellist's thrust tell is, so those are left to it)
     const finUp = () => foes.some(e => e.fin && isLive(e));
     if (GAME.simWatch) GAME.simWatch.tell = (kind, pos, r, dur) => { if (kind === 'dodge' || finUp()) st.tells.push({ kind, t: G.gt, x: pos.x, z: pos.z, r: r || 2, dur: dur ?? 0.45, plan: null }); };
+    // your Padawan along (sim.mjs --padawan <stage 0-3>): Tavi at that stage, fresh each fight, called in whenever the call is ready
+    if (cfg.padawan != null){
+      const p = GAME.PROFILE.profileOf('jedi'), st = GAME.APPRENTICE.apprenticeDef('jedi').stages;
+      p.sides = { ...(p.sides || {}), 'side:ledger-child': 1 }; GAME.APPRENTICE.apprenticeMet('jedi'); GAME.APPRENTICE.takeApprentice('jedi');
+      const ap = GAME.PROFILE.apprenticeOf('jedi'); ap.stage = cfg.padawan; ap.xp = st[cfg.padawan].xp; p.rank = Math.max(p.rank || 0, 3);
+      GAME.squad.clearSquad(); GAME.APPRENTICE.planApprentice({});
+      R.pad = { hits: 0, blocked: 0, took: 0, up: 0 }; const F0 = GAME.padawanNow(); F0.hits = F0.blocked = 0; F0.took = new WeakMap(); F0.callAt = -99;
+    }
     const stats0 = { p: (G.stats && G.stats.parries) || 0 };
     F = { cfg, S, foes, R, st, stats0, maxHp, maxStam, dt: 1 / 60, tmax: cfg.tmax || 90, end: null };
   }
@@ -172,6 +180,7 @@
       if (player.guardTire > 0.25) R.tired++;   // time with a tired guard (player/jedi/guard-tire.js)
       for (const e of live) if (e.lateHit && e.lateHit !== e._lateSeen){ e._lateSeen = e.lateHit; R.late++; }   // cuts that slipped past a tired guard (data/duel-tire.js)
       for (const e of live) if (e.simRage && e.hp <= e.maxHp * e.simRage.at){ e.dp = { ...e.dp, ...e.simRage.duel }; e.simRage = null; if (GAME.duel.lastPart) GAME.duel.lastPart(e); }
+      if (R.pad){ const F1 = GAME.padawanNow(); R.pad.hits = F1.hits; R.pad.blocked = F1.blocked; for (const e of foes) if (F1.took.has(e)) R.pad.took = F1.took.get(e) / e.maxHp; if (F1.a && F1.a.state !== 'down') R.pad.up++; if (F1.foe && !player.downed && fN % 30 === 0 && G.gt - F1.callAt > 14.2) GAME.squad.squadOrder(); }
       let end = null;
       if (!live.length) end = 'win';
       else if (R.dmg >= maxHp) end = 'loss';
@@ -419,7 +428,7 @@
     R.kills = foes.length - live.length;
     const rd = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +v.toFixed(1)]));
     startPump();
-    return { end, t: +(R.frames * dt).toFixed(2), dmg: +R.dmg.toFixed(1), hits: R.hits, stam: Math.round(R.stam), parries: R.parries, parryTry: R.parryTry,
+    return { pad: R.pad, end, t: +(R.frames * dt).toFixed(2), dmg: +R.dmg.toFixed(1), hits: R.hits, stam: Math.round(R.stam), parries: R.parries, parryTry: R.parryTry,
              swings: R.swings, heavies: R.heavies, locks: R.locks, switches: R.switches, foeSwitch: R.foeSwitch, kills: R.kills, of: foes.length, hpLeft: +hpLeft.toFixed(3),
              firstKill: R.firstKill, foeForms: foes.map(e => e.ff), foeRank: foes.map(e => e.rank),
              dodgeTells: R.dodgeTells, dodges: R.dodges, src: rd(R.src), dealt: rd(R.dealt), states: rd(R.states), breaks: R.breaks, late: R.late, tired: +(R.tired * dt).toFixed(1), deflects: R.deflects, reflects: R.reflects, novaJumps: R.novaJumps,

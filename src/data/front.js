@@ -103,11 +103,11 @@ export const FRONT_WORDS = {
            trooper: ['THEY FOLLOW YOU', 'Break what holds their line together, and the company takes the ground.'] },
   up: (s) => s + ' MOVES UP',
   flanked: (s) => s + ' IS OUTFLANKED · THEY PULL BACK',
-  push: (s) => ['THEY\'RE PUSHING ' + s, 'Get there, or send the squad.'],
+  push: (s) => ['THEY\'RE PUSHING ' + s, 'Get there, or let the squad hold it.'],
   held: (s) => s + ' HOLDS · THEY BREAK',
   lost: (s) => s + ' FALLS BACK',
   charge: ['THE WHOLE LINE GOES', 'Go with them.'],
-  hud: { ahead: 'YOUR MEN ARE MOVING UP', wait: 'THEY\'RE RUNNING', push: (s) => 'THEY\'RE PUSHING ' + s + ' · GET THERE, OR SEND THE SQUAD', there: (s, n) => 'HOLD ' + s + ' · ' + n + ' OF THEM LEFT',
+  hud: { ahead: 'YOUR MEN ARE MOVING UP', wait: 'THEY\'RE RUNNING', push: (s) => 'THEY\'RE PUSHING ' + s + ' · GET THERE, OR LET THE SQUAD HOLD IT', there: (s, n) => 'HOLD ' + s + ' · ' + n + ' OF THEM LEFT',
     charge: 'ALL THE WAY TO THE GATE', lines: (n, of) => 'LINE ' + n + ' / ' + of },
   // a line you hold
   hold: {
@@ -116,9 +116,9 @@ export const FRONT_WORDS = {
              trooper: ['THEY WILL COME ALL ALONG IT', 'Be where they push. Or go out and drop who sends them.'] },
     up: (s) => s + ' IS HELD · THEY PULL BACK',
     back: (s) => s + ' TAKES THE TRENCH BACK',
-    push: (s) => ['THEY\'RE COMING AT ' + s, 'Get there, or send the squad.'],
+    push: (s) => ['THEY\'RE COMING AT ' + s, 'Get there, or let the squad hold it.'],
     lost: (s) => s + ' FALLS BACK · THEY HAVE THE TRENCH',
-    hud: { push: (s) => 'THEY\'RE COMING AT ' + s + ' · GET THERE, OR SEND THE SQUAD', wait: 'TAKING IT BACK', charge: 'THE TRENCH IS HELD',
+    hud: { push: (s) => 'THEY\'RE COMING AT ' + s + ' · GET THERE, OR LET THE SQUAD HOLD IT', wait: 'TAKING IT BACK', charge: 'THE TRENCH IS HELD',
       lost: (s) => 'TAKE ' + s + ' BACK · CUT THE OFFICER DOWN', next: (n) => n ? 'HOLD THE TRENCH · ' + n + (n === 1 ? ' ATTACK' : ' ATTACKS') + ' TO COME' : 'THEY\'RE PULLING BACK' },
   },
   // shouted by a man near you

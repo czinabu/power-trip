@@ -28,7 +28,9 @@ await page.evaluate(async () => {
   const { guardArm, updateStance } = await at('/src/enemies/foestance.js'), { GUARD_POSE, BLOCK_POSE } = await at('/src/data/duel.js'), { G } = await at('/src/state.js');
   const fight = (o, g, dt) => {
     const blk = window.__block !== 'guard', line = blk ? window.__block : 'R', u = g.userData;
-    o.group = g; o.blockLine = blk ? line : null; o.blockAt = G.gt; o.guard = line; if (blk) o.shieldAt = G.gt;
+    if (blk && u.shotLine !== line) o.hitIn = 0.2; u.shotLine = blk ? line : null;
+    o.arcFlash = Math.max(0, (o.arcFlash || 0) - dt * 4); if (o.hitIn > 0 && (o.hitIn -= dt) <= 0) o.arcFlash = 0.6;   // (the blow lands on it)
+    o.group = g; o.blockLine = blk ? line : null; o.blockAt = G.gt; o.guard = line; if (blk && o.arcFlash === 0.6) o.shieldAt = G.gt;
     if (o.ff) updateStance(o, dt, true, line);
     const p = guardArm(o, blk ? BLOCK_POSE : GUARD_POSE, line, blk), k = 1 - Math.exp(-dt * (blk ? 26 : 9)), a = u.staff || u.weaponArm; if (!a) return;
     const [x, z] = u.staff ? [p[1], p[0]] : p; a.rotation.x += (x - a.rotation.x) * k; a.rotation.z += (z - a.rotation.z) * k;
@@ -60,14 +62,15 @@ await page.evaluate(async () => {
     const d = Math.max(3.5 / 2 / Math.tan(0.21), (per * 1.25) / 2 / Math.tan(0.21) / camera.aspect); camera.position.set(0, 1.6, d); camera.lookAt(0, 1.32, 0);
     return [all, L.map(F => F.name)];
   };
-  window.__snap = (dt, turn) => { for (const F of L){ if (turn != null) F.g.rotation.y = turn; const n = Math.max(1, Math.round(dt * 30)); if (dt > 0) for (let i = 0; i < n; i++) F.step(dt / n); } composer.render(); return renderer.domElement.toDataURL('image/jpeg', 0.88); };
+  window.__snap = (dt, turn) => { G.gt += dt; for (const F of L){ if (turn != null) F.g.rotation.y = turn; const n = Math.max(1, Math.round(dt * 30)); if (dt > 0) for (let i = 0; i < n; i++) F.step(dt / n); } composer.render(); return renderer.domElement.toDataURL('image/jpeg', 0.88); };
 });
 const save = (n, u) => writeFileSync(path.join(out, n + '.jpg'), Buffer.from(u.split(',')[1], 'base64')), per = +(E.PER || 8);
-for (const block of (E.BLOCK || '').split(',')) for (const move of (E.MOVE || '').split(',')) for (const r of rows.length ? rows : ['cast', 'folk', 'squad', 'foes', 'civ']) for (let p = 0, all = 1; p * per < all; p++){
+const lines = (E.BLOCK || '').split(','), cyc = film && lines.length > 1;   // (a film goes through the lines one after another, back to the guard between them)
+for (const block of cyc ? [lines[0]] : lines) for (const move of (E.MOVE || '').split(',')) for (const r of rows.length ? rows : ['cast', 'folk', 'squad', 'foes', 'civ']) for (let p = 0, all = 1; p * per < all; p++){
   if (E.PAGE && p !== +E.PAGE - 1){ all = 1e9; if (p > +E.PAGE - 1) break; continue; }
   const o = { warm: +(E.WARM || 4), move, aim: !!E.AIM, turn: +(E.TURN || 0), per, page: p }, tag = (block && block + '-') + (move && move + '-') + r.split(',')[0].replace(/\W+/g, '-') + (p ? '-' + (p + 1) : '');
   const got = await page.evaluate(([n, q, b]) => { window.__block = b; return window.__row(n, q); }, [r, o, block || undefined]); all = got[0]; console.log(tag, got[1].join(' | '));
-  if (film){ const fps = +(E.FPS || 12), n = (+(E.SECS || 6)) * fps; for (let i = 0; i < n; i++) save(tag + '-' + String(i).padStart(4, '0'), await page.evaluate(d => window.__snap(d), 1 / fps)); if (E.ONE) break; }
+  if (film){ const fps = +(E.FPS || 12), n = (+(E.SECS || 6)) * fps; for (let i = 0; i < n; i++) save(tag + '-' + String(i).padStart(4, '0'), await page.evaluate(([d, b]) => { if (b) window.__block = b; return window.__snap(d); }, [1 / fps, cyc && (i / fps % 1.2 < 0.6 ? 'guard' : lines[Math.floor(i / fps / 1.2) % lines.length])])); if (E.ONE) break; }
   else { save(tag + '-front', await page.evaluate(() => window.__snap(0))); save(tag + '-side', await page.evaluate(() => window.__snap(0, 1.25))); }
 }
 await browser.close();

@@ -1147,7 +1147,7 @@ export const MISSIONS = {
         say: 'The children Vexis took from the academy are running for the gate. Stay with them, and keep everything off them until the last one is through.',
         task: 'Guard the children out to the gate',
         twist: { kind: 'vael', path: [[2, -18], [2, -8], [1.5, 0], [1.5, 7]], who: 'MASTER VAEL',
-                 line: all('He has a blade again. He guards the children\'s backs. Stay with him.') },
+                 line: all('He has a blade again, and the children\'s backs. Stay close.') },
         at: [0, -6], r: 7, time: 45, awayRate: 0.35, squadRate: 0.55,
         evacuees: { kind: 'youngling', count: 14, spacing: 1.5, speed: 2.6, ramp: false, verb: 'OUT', name: { jedi: 'CHILDREN', mando: 'CHILDREN' },
                     path: [[0, -22], [0, -12], [0, -2], [0, 8]] },

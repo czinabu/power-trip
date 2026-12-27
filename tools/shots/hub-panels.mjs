@@ -33,15 +33,15 @@ for (const hero of heroes){
   }, !!process.env.STORY);
   page.on('pageerror', e => errors.push(hero + ': ' + e.message));
   await page.goto(pathToFileURL(path.join(root, 'dist/index.html')).href);
-  await page.waitForFunction(() => window.GAME && window.GAME.G, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.GAME && GAME.G && GAME.gfx && GAME.gfx.composer, null, { timeout: 30000 });
+  // (the game behind the panel is drawn only for the picture: with no graphics card each frame takes most of a second)
+  await page.evaluate(() => { const c = GAME.gfx.composer, r = c.render; let left = 0; c.render = function(...a){ if (left > 0){ left--; return r.apply(this, a); } }; window.drawFor = (n) => { left = n; }; });
   await page.$eval('#hero-' + hero, el => el.click());
   await page.$eval('#mode-temple', el => el.click());
   await page.$eval('#goText', el => el.click());
   const home = (w) => page.waitForFunction((w) => GAME.G.mode === 'play' && GAME.G.hub && !GAME.G.paused && (!w || GAME.G.hubWing === w), w, { timeout: 90000 }).then(() => page.waitForFunction(() => { const b = document.getElementById('boot'); return !b || !b.checkVisibility({ opacityProperty: true, visibilityProperty: true }); }, null, { timeout: 30000 }).catch(() => {}));
   await home();
   await page.waitForTimeout(1500);
-  // (the game behind the panel is drawn only for the picture: with no graphics card each frame takes most of a second)
-  await page.evaluate(() => { const c = GAME.gfx.composer, r = c.render; let left = 0; c.render = function(...a){ if (left > 0){ left--; return r.apply(this, a); } }; window.drawFor = (n) => { left = n; }; });
   const stops = await page.evaluate(() => Object.entries(GAME.hub.wings).flatMap(([w, W]) => W.stations.filter((s, i) => s.act !== 'travel' || s.id === 'map').map(s => ({ w, id: s.id, x: s.x, z: s.z }))));
   const up = () => page.evaluate(() => ['#hubpanel.open', '#duelpanel.open', '#overlay.hubpage'].find(q => document.querySelector(q)) || null);   // (a one-page station opens its page at once)
   for (const s of stops){

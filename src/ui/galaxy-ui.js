@@ -195,7 +195,7 @@ export function helmPanel(ctx){
   const first = list.length;
   for (const e of entries) add(e.b);
   const listHtml = entries.length ? rowsHTML(entries, first)
-    : '<div class="gx-none">Nothing to play on ' + esc(T.name) + ' for ' + ({ jedi: 'a Jedi', mando: 'a Mandalorian', trooper: 'an ARC trooper' }[G.hero] || 'your hero') + ' yet.</div>';
+    : '<div class="gx-none">Nothing to play here for ' + ({ jedi: 'a Jedi', mando: 'a Mandalorian', trooper: 'an ARC trooper' }[G.hero] || 'your hero') + ' yet.</div>';
   // the VOYAGES: what isn't tied to one world, and the map to plot another course
   const voy = [];
   if (ctx.guest){

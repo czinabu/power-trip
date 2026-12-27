@@ -115,6 +115,9 @@ A hub's stations, the galaxy map, the helm, a zone's waystones and the duel ring
   The filled tile and arrow are you. A new room in `data/hub.js` finds its own place on it.
 - `node tools/shots/hub-panels.mjs [outDir] [heroes]` takes a picture of every one (`PHONE=1` sideways, `PHONE=up` upright).
 
+![The temple map before and after](screenshots/hub-map-before-after.jpg)
+![Two stations before and after](screenshots/hub-stations-before-after.jpg)
+
 ## The results screen
 
 `game/summary.js` lays it out, `ui/payoff-ui.js` fills in what was earned, `styles/heroes/payoff.css` draws it.

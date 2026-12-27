@@ -351,7 +351,7 @@ function slide(dir){
   sl.dispatchEvent(new Event('change', { bubbles: true }));
   return true;
 }
-const panelUp = () => ['howto', 'settings', 'saves', 'files', 'profile', 'coop', 'roadmap', 'storylog', 'readcard', 'forms', 'codex', 'zonemap', 'zonepanel'].some(id => { const el = document.getElementById(id); return !!el && el.classList.contains('open'); }) ||
+const panelUp = () => ['howto', 'settings', 'saves', 'files', 'profile', 'coop', 'roadmap', 'storylog', 'readcard', 'forms', 'codex', 'zonemap', 'zonepanel', 'hubpanel', 'duelpanel'].some(id => { const el = document.getElementById(id); return !!el && el.classList.contains('open'); }) ||
   sandboxOpen() || /\b(confirming|newconfirming|exitconfirming|asktrain|customizing|kitbench)\b/.test(overlay.className) || document.body.classList.contains('wb-open');   // (the benches: B closes them, ui/workbench.js, ui/kitbench.js)
 
 function menu(btn, down, lx, ly, ry, dt){

@@ -115,8 +115,8 @@
     }, 260);
   }
   /* THE PLAYER'S OWN HEROES (src/ui/portrait.js takes their pictures): kept in the browser's database, a record a hero of a
-     save file, { sig, dark, lit }. Read here, so they are up from the first moment; whatever goes wrong, the set pictures stay */
-  var HEROES = ['jedi', 'mando', 'trooper'], turn = {};
+     save file, { sig, frame, dark, lit }. Read here, so they are up from the first moment; whatever goes wrong, the set pictures stay */
+  var HEROES = ['jedi', 'mando', 'trooper'], turn = {}, FRAME = 2;   // (FRAME: how the pictures are framed. One framed another way is taken again)
   var shelf = new Promise(function(ok){
     setTimeout(ok, 4000, null);
     try {
@@ -150,7 +150,7 @@
       return Promise.all(HEROES.map(function(who){
         return new Promise(function(ok){
           if (!db) return ok(null);
-          try { var ask = db.transaction('portraits').objectStore('portraits').get(file + ':' + who); ask.onsuccess = function(){ ok(ask.result || null); }; ask.onerror = function(){ ok(null); }; }
+          try { var ask = db.transaction('portraits').objectStore('portraits').get(file + ':' + who); ask.onsuccess = function(){ ok(ask.result && ask.result.frame === FRAME ? ask.result : null); }; ask.onerror = function(){ ok(null); }; }
           catch(e){ ok(null); }
         }).then(function(rec){ return figure(who, rec).then(function(up){ return up ? rec.sig : null; }); });
       }));
@@ -159,7 +159,7 @@
   var file = 1; try { file = JSON.parse(localStorage.getItem('sw_files')).active || 1; } catch(e){}
   window.__boot = {
     stage: function(p, label){ floor = Math.max(floor, p); if (label) txt.textContent = label; },
-    done: done, shelf: shelf, figure: figure, portraits: portraits, first: { file: file, sigs: portraits(file) },
+    done: done, shelf: shelf, frame: FRAME, figure: figure, portraits: portraits, first: { file: file, sigs: portraits(file) },
   };
   // a safety net: whatever goes wrong while loading, the menu shows in the end rather than a loader forever
   setTimeout(done, 25000);

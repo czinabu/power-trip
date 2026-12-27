@@ -22,7 +22,7 @@ in the project files (`hero-ui/hero-ui-direction.html`).
   (the last one picked); the POWER TRIP logo keeps the house look. The loading screen (`styles/boot.css`)
   shows all three heroes on the first load, and into a mode only the one being played, over a bar of their own. They are
   the player's own heroes: `src/ui/portrait.js` takes a picture of each in the look they wear whenever it changes, lit by
-  `src/ui/portrait-art.js` the way `tools/shots/boot-art.py` lit the set pictures (change one and change the other). A hero
+  `src/ui/portrait-art.js` (`tools/shots/boot-art.mjs` takes the set pictures with it too). A hero
   nobody has dressed yet, or a browser that can't keep a picture, shows the set one. Check with `npm run smoke:portrait`.
 
 ## The looks

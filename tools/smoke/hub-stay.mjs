@@ -87,7 +87,7 @@ for (const hero of HEROES){
         t.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
         return [GAME.hub.wings[t.dataset.w].name, (document.querySelector('#hubpanel .hm-info b') || {}).textContent];
       }));
-      check(places.length > 1 && places.every(([name, says]) => name === says), `${hero}: pointing at each place on the map names it (${places.map(p => p[1]).join(', ')})`);
+      check(places.length > 1 && places.every(([name, says]) => name.toLowerCase() === String(says).toLowerCase()), `${hero}: pointing at each place on the map names it (${places.map(p => p[1]).join(', ')})`);
       await page.evaluate(() => document.querySelector('#hubpanel .hb-x').click());
       await page.waitForFunction(() => !document.querySelector('#hubpanel.open'), null, { timeout: 5000 }).catch(() => {});
     }

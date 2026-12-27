@@ -42,19 +42,22 @@ const beaten = (hero) => { try { return !!profileOf(hero).won || campaignBeaten(
 // IV, not what lies past its chapters
 const gateChapter = (id) => GATE_CHAPTERS.some(c => c.id === id);
 function gateCleared(id, hero){ try { const p = profileOf(hero); return !!((p.cleared && p.cleared[id]) || (p.missions && p.missions[id])); } catch(e){ return false; } }   // (closed in Act IV, or won from the Missions page)
+// the chapter that opens it for this hero (a zone may name one for each, or none: open from the start)
+const opener = (Z, hero) => Z.opensAfter && typeof Z.opensAfter === 'object' ? Z.opensAfter[heroOf(hero)] : Z.opensAfter;
 export function zoneOpen(key, hero){
   const Z = ZONES[key]; if (!Z) return false;
-  if (!Z.opensAfter) return true;
-  return gateChapter(Z.opensAfter) ? gateCleared(Z.opensAfter, heroOf(hero)) : heroCleared(Z.opensAfter, heroOf(hero));
+  const id = opener(Z, hero);
+  if (!id) return true;
+  return gateChapter(id) ? gateCleared(id, heroOf(hero)) : heroCleared(id, heroOf(hero));
 }
 // a zone still shut that waits on Act IV (past the hero's own whole campaign): the hub's mission tables fold it into
 // their MORE TO COME line with the other far-off locks (ui/hub-ui.js foldLater), rather than a button of its own
-export function zoneLate(key, hero){ const Z = ZONES[key]; return !!Z && !zoneOpen(key, hero) && gateChapter(Z.opensAfter); }
+export function zoneLate(key, hero){ const Z = ZONES[key]; return !!Z && !zoneOpen(key, hero) && gateChapter(opener(Z, hero)); }
 // the hub's locked line for a zone not open yet: 'Finish Act I of your campaign (chapter 4, TRIAL OF THE WALL)' (null when it's open)
 export function zoneLock(key, hero){
   hero = heroOf(hero);
   if (zoneOpen(key, hero)) return null;
-  const id = ZONES[key].opensAfter;
+  const id = opener(ZONES[key], hero);
   if (gateChapter(id)){   // 'Clear chapter 1 of Act IV, THE GATE WAKES'
     const at = GATE_CHAPTERS.findIndex(c => c.id === id), c = GATE_CHAPTERS[at];
     return 'Clear chapter ' + (at + 1) + ' of Act IV, ' + (typeof c.title === 'object' ? (c.title[hero] || c.title.jedi) : c.title);

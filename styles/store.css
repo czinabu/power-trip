@@ -10,12 +10,12 @@
   padding-bottom:14px;border-bottom:1px solid var(--edge)}
 .st-head .st-kicker,.st-head h1,.st-head .sub{grid-column:1}
 .st-head .st-wallet{grid-column:2;grid-row:1 / span 3}
-.st-kicker{font-size:12px;letter-spacing:2.4px;color:var(--ink-dim)}
+.st-kicker{font-size:12px;letter-spacing:.04em;color:var(--ink-dim)}
 #skilltree h1{margin:4px 0 0;font:700 40px/1 var(--font-display);letter-spacing:4px;color:var(--ink);text-shadow:0 0 26px rgba(42,169,255,.7)}
-#skilltree .sub{font-size:12px;letter-spacing:3px;color:var(--accent);margin-top:8px}
+#skilltree .sub{font-size:12px;letter-spacing:.04em;color:var(--accent);margin-top:8px}
 .st-wallet{display:flex;gap:12px;justify-content:flex-end}
 .coin{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:120px;padding:9px 16px;border-radius:var(--r-chip);border:1px solid}
-.coin .cl{font-size:11px;letter-spacing:2.5px}
+.coin .cl{font-size:12px;letter-spacing:.04em}
 .coin b{font:700 28px/1 var(--font-ui);font-variant-numeric:tabular-nums}
 .coin.xp{border-color:rgba(60,200,120,.45);background:rgba(10,36,24,.55);color:#5fae84}
 .coin.xp b{color:var(--xp);text-shadow:0 0 10px var(--xp-glow)}
@@ -34,7 +34,7 @@
 /* a fork: two cards joined by an OR, so the either/or reads at a glance */
 .forkgroup{grid-column:span 2;display:flex;align-items:stretch;gap:0;padding:4px;border-radius:var(--r-lg);border:1px dashed rgba(220,170,70,.45);background:rgba(40,30,8,.18)}
 .forkgroup .card{flex:1;min-width:0}
-.forkgroup .or{align-self:center;width:30px;flex:none;font:700 11px/1 var(--font-display);letter-spacing:1px;color:#d9b45c}
+.forkgroup .or{align-self:center;width:30px;flex:none;font:700 12px/1 var(--font-display);letter-spacing:.04em;color:#d9b45c}
 /* ---------- the card ---------- */
 .card{position:relative;box-sizing:border-box;padding:14px;border-radius:var(--r-lg);cursor:pointer;pointer-events:auto;
   display:grid;grid-template-columns:52px 1fr;column-gap:14px;row-gap:5px;align-content:start;align-items:start;text-align:left;
@@ -46,20 +46,20 @@
 .card>*{grid-column:1 / -1}
 .card .c-ico{grid-column:1;grid-row:1 / span 3}
 .card .c-tag,.card .c-nm,.card .c-ds{grid-column:2}
-.card .c-tag{justify-self:start;font-size:10px;letter-spacing:2.2px;color:var(--ink-dim);padding:2px 9px;border-radius:var(--r-chip);border:1px solid var(--edge)}
+.card .c-tag{justify-self:start;font-size:12px;letter-spacing:.04em;color:var(--ink-dim);padding:2px 9px;border-radius:var(--r-chip);border:1px solid var(--edge)}
 .card .c-ico{font-size:24px;line-height:1;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:var(--r);transform:rotate(45deg);
   color:#bfe8ff;border:1px solid var(--edge);background:radial-gradient(circle at 50% 38%,rgba(120,200,255,.18),rgba(120,200,255,.02))}
 .card .c-nm{font-size:16px;font-weight:700;letter-spacing:1.5px;color:var(--ink);line-height:1.15}
-.card .c-nm .rk{font-size:11px;color:var(--gold);letter-spacing:1px;margin-left:3px;vertical-align:2px}
+.card .c-nm .rk{font-size:12px;color:var(--gold);letter-spacing:.04em;margin-left:3px;vertical-align:2px}
 .card .c-ds{font:500 14.5px/1.35 var(--font-body);color:var(--ink)}
 .card .c-fl{font:italic 500 12.5px/1.35 var(--font-body);color:var(--ink-dim)}
 .card .pips{display:flex;gap:4px}
 .card .pips i{width:7px;height:7px;border-radius:50%;border:1px solid var(--accent)}
 .card .pips i.on{background:var(--accent);box-shadow:0 0 6px var(--accent)}
-.card .c-cost{margin-top:4px;text-align:center;font-size:14px;font-weight:700;letter-spacing:1.5px;color:var(--xp);
+.card .c-cost{margin-top:4px;text-align:center;font-size:14px;font-weight:700;letter-spacing:.04em;color:var(--xp);
   border:1px solid rgba(60,200,120,.45);border-radius:var(--r-chip);padding:4px 14px;background:rgba(20,50,34,.55)}
 .card:hover .c-cost{background:rgba(40,110,70,.6);color:#d8ffe8}
-.card .c-why{font-size:11.5px;letter-spacing:1px;color:#ff9f80}
+.card .c-why{font-size:12px;letter-spacing:.04em;color:#ff9f80}
 /* can't take it right now: dimmed, with the reason on the card */
 .card.cant{cursor:not-allowed;opacity:.55;filter:saturate(.6)}
 .card.cant:hover{transform:none;border-color:var(--edge);box-shadow:var(--shadow)}
@@ -102,8 +102,8 @@
 .card.t3 .c-nm{color:#ffe9a8}
 .card.t3:hover{border-color:var(--gold);box-shadow:0 14px 38px -8px rgba(255,200,70,.6)}
 .card.t3 .pips i{border-color:var(--gold)} .card.t3 .pips i.on{background:var(--gold);box-shadow:0 0 6px var(--gold)}
-.card .lockmsg{font-size:11.5px;letter-spacing:1px;color:#ff9a66}
-.card.skill .c-pick{margin-top:4px;text-align:center;font-size:12px;font-weight:700;letter-spacing:2px;color:var(--gold);
+.card .lockmsg{font-size:12px;letter-spacing:.04em;color:#ff9a66}
+.card.skill .c-pick{margin-top:4px;text-align:center;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--gold);
   border:1px solid rgba(255,210,90,.45);border-radius:var(--r-chip);padding:4px 14px;background:rgba(50,40,12,.5)}
 .card.skill.cant .c-pick{color:var(--ink-dim);border-color:var(--edge);background:transparent}
 .cardrow .empty{font-size:14px;font-weight:500;color:var(--ink-dim);padding:10px}
@@ -142,7 +142,7 @@
 .mastlist{display:flex;flex-wrap:wrap;gap:6px 8px;text-align:left}
 .mchip{display:grid;grid-template-columns:18px auto auto;align-items:center;column-gap:7px;row-gap:3px;padding:5px 10px 6px;border-radius:var(--r-chip);border:1px solid var(--edge);background:rgba(8,20,38,.4);cursor:default}
 .mchip .mi{display:flex;color:var(--ink-soft)} .mchip .mi svg{width:16px;height:16px}
-.mchip b{font:700 12px/1 var(--font-display);letter-spacing:1.4px;color:var(--ink)}
+.mchip b{font:700 12px/1 var(--font-display);letter-spacing:.04em;color:var(--ink)}
 .mchip .rk{font:700 11px/1 var(--font-ui);color:var(--gold)}
 .mchip .mbar{grid-column:2 / span 2;height:3px;border-radius:2px;background:rgba(120,170,220,.15);overflow:hidden;min-width:90px}
 .mchip .mbar i{display:block;height:100%;background:linear-gradient(90deg,#3a9fe0,#8fe0ff)}
@@ -158,7 +158,7 @@
 }
 /* where a Training card came from (ui/store-ui.js srcOf): chips beside its tier tag, the Profile's words */
 .card .c-tags{grid-column:2;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
-.card .c-src{font-size:10px;letter-spacing:1.6px;padding:2px 7px;border-radius:var(--r-chip);color:var(--ink-dim);border:1px dashed var(--edge)}
+.card .c-src{font-size:12px;letter-spacing:.04em;padding:2px 7px;border-radius:var(--r-chip);color:var(--ink-dim);border:1px dashed var(--edge)}
 .card .c-src.tree{color:var(--gold);border:1px solid rgba(255,210,90,.5);background:rgba(255,210,90,.08)}
 .card .c-src.path{color:var(--gold);border:1px solid var(--gold);background:rgba(255,210,90,.14)}
 .card .c-src.rank{color:#bfe8ff;border:1px solid rgba(120,200,255,.45)}

@@ -48,6 +48,8 @@ import { startHunts, updateHunts } from './bounty.js';
 import { endMission } from './mission.js';
 import { armDropIn } from './drop-in.js';
 import { roomToLook } from './blocking.js';
+import { startValley, updateValley } from './valley.js';
+import { hubIdFor } from './hub.js';
 import { payoffBegin } from './payoff.js';
 
 // what a zone hands out up front: what this hero's own story has handed out so far (game/zone-gate.js), no more
@@ -100,27 +102,29 @@ export function startZone(key = 'jedha', opts = {}){
   G.waveTotal = 2;   // ...and foes as tough as an early wave (each district sets its own when its fights begin)
   noteZone(key, 'stones', Z.waystones.find(w => w.gate).id);   // the gate's stone is yours from the first visit
   const at = opts.at && Z.waystones.find(w => w.id === opts.at);
-  land(at ? [at.x, at.z + 3, Math.PI] : Z.spawn);
-  ZN.arrived = performance.now();
+  land(at ? [at.x, at.z + 3, Math.PI] : Z.spawn, !at && Z.door ? Z.door.y : 0);
+  ZN.arrived = performance.now(); doorOff = true;
   if (opts.guest){
     const fresh = G.coopJoin;   // (joining from the menu, not back in after a dropped link)
     G.coopGuest = true; G.coopWasGuest = true; G.coopJoin = false;
     // the host is out in the streets already: land at the waystone by them, or beside them (game/drop-in.js)
     if (!at && fresh) armDropIn('zone', { stones: () => ZN.Z ? ZN.Z.waystones : [], land: (w) => { noteZone(ZN.key, 'stones', w.id); land([w.x, w.z + 3, Math.PI]); } });
   }
-  startZoneFights(Z); startZoneQuests(key, Z);   // its patrols and its people (game/zone-fights.js, game/zone-quests.js)
+  startZoneFights(Z, key); startZoneQuests(key, Z);   // its patrols and its people (game/zone-fights.js, game/zone-quests.js)
+  startValley(key, Z);   // the valley outside the temple: the grove, the herd, the children, the old ship (game/valley.js)
   startHunts(key, Z);   // ...and the board of people somebody is looking for (game/bounty.js)
   MUSIC.setCue && MUSIC.setCue(null);
   return true;
 }
 // put the hero down at [x, z, yaw], spread out from the rest of the party in co-op
-function land([x, z, yaw]){
+// y: the height of the ground landed on, for a zone you walk into at the top of a stair (data/zones.js `door`)
+function land([x, z, yaw], y = 0){
   const seat = net.status === 'connected' ? net.slot : 0;
   if (seat){ const rx = -Math.cos(yaw), rz = Math.sin(yaw), o = (seat % 2 ? 1 : -1) * Math.ceil(seat / 2) * 2.6; x += rx * o; z += rz * o; }
-  const s = findClearSpawn(x, z, CFG.player.radius + 0.8);
+  const s = y ? { x, z } : findClearSpawn(x, z, CFG.player.radius + 0.8);
   updateZoneStream(true, s.x, s.z);   // the streets round the new spot, before the next frame
-  const [px, pz] = roomToLook([s.x, s.z, yaw]);   // (and room for the camera behind them: the shuttle is parked right at their back, game/blocking.js)
-  playerPos().set(px, 0, pz); G.yaw = player.faceYaw = yaw; G.pitch = 0.08;
+  const [px, pz] = y ? [x, z] : roomToLook([s.x, s.z, yaw]);   // (and room for the camera behind them: the shuttle is parked right at their back, game/blocking.js)
+  playerPos().set(px, y, pz); G.yaw = player.faceYaw = yaw; G.pitch = 0.08;
   player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0;
   regroupSquad();   // (the trooper's clones come along: allies/squad.js)
 }
@@ -149,6 +153,18 @@ function nearestStone(p){
   for (const w of stonesTouched()){ const d = Math.hypot(w.x - p.x, w.z - p.z); if (d < bd){ bd = d; best = w; } }
   return best || ZN.Z.waystones.find(w => w.gate);
 }
+let goHome = null, doorT = 0, doorOff = true;
+export function setZoneHome(fn){ goHome = fn; }   // ui/zone-ui.js
+/* a zone you walked into (data/zones.js `door`): back through its door and you are home. Alone, out of the hub it belongs
+   to, you simply walk in; a party, or a hero whose home is elsewhere, is asked at the way home's panel instead */
+function atDoor(p, dt){
+  const D = ZN.Z.door; if (!D) return;
+  const inIt = p.x > D.x0 && p.x < D.x1 && p.z > D.z0 && p.z < D.z1 && p.y > D.y - 1.5;
+  if (!inIt){ doorOff = false; doorT = 0; return; }
+  if (doorOff || (doorT += dt) < 0.15 || G.zoneFallT > 0) return;
+  doorOff = true;   // (once a visit)
+  if (net.status !== 'connected' && hubIdFor() === D.hub && goHome) goHome(D.wing); else if (openPanel) openPanel(ZN.Z.waystones.find(w => w.gate));
+}
 let openPanel = null;
 export function setZonePanel(fn){ openPanel = fn; }   // ui/zone-ui.js
 /* ---------------- a fall ---------------- */
@@ -173,6 +189,7 @@ export function updateZone(dt){
   updateZoneStream(false);
   if (G.zoneFallT > 0 && (G.zoneFallT -= dt) <= 0){ G.zoneFallT = 0; wake(); }
   const held = G.paused || G.skillSelect || G.cutscene;
+  updateValley(held ? 0 : dt);
   updateHunts(held ? 0 : dt);
   updateZoneQuests(held ? 0 : dt);
   if (held && coopLive() && !G.cutscene) updateZoneFights(dt);   // (a shared zone runs on behind this screen's card or pause: the party is still out there)
@@ -191,6 +208,8 @@ export function updateZone(dt){
     showBanner(d.name, first ? d.line : '', first ? 3.4 : 1.8, { kicker: d.kicker });
   }
   if (ZN.pin && Math.hypot(ZN.pin.x - p.x, ZN.pin.z - p.z) < PIN_REACH){ ZN.pin = null; floater(V3(p.x, 2.6, p.z), 'WAYPOINT REACHED', '#f3e7c4'); }
+  atDoor(p, dt);
+  if (!G.zone || G.mode !== 'play' || G.skillSelect) return;
   // waystones: walk up to touch one, F at it to travel
   ZN.near = null;
   for (const w of ZN.Z.waystones){

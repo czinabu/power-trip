@@ -44,6 +44,7 @@ import { LOOSE } from '../../data/room-react.js';
 import { CASTS } from '../../data/casts.js';
 import { breathOut, breathing, holdRound, flyRound, spearFx } from '../teachings/jedi.js';
 import { heldBolts, sendBack } from './ward.js';
+import { stoneMoves } from '../ride.js';
 import { wardRaise, WARD_BLUE } from '../../fx/ward-fx.js';
 
 // a Jedi power's Force cost after the survival cost cuts (ATTUNEMENT, DEEP RESERVES, FORCE NEXUS) — the same
@@ -137,6 +138,7 @@ export function forcePush(){
     pushed++;
     tutEvent('pushHit', e);
   }
+  stoneMoves.push(aim);   // on the Force path, one of its stones goes with it (game/routes/forcepath.js)
   roomShove(pp, aim.dir, A.range, cosLim, LOOSE.push);   // the room goes with them (world/loose.js)
   gust(pp.clone().addScaledVector(aim.dir, A.range * 0.45), A.range * 0.6, 16, 0.5, f);
   // launch barrels
@@ -201,7 +203,7 @@ export function forceSlam(){
     player.vel.addScaledVector(fwd(), 3);
   } else player.vy = Math.max(player.vy * 0.3, 3);   // in the air: the climb stalls and hangs a beat
   // a dive out of a double jump arms the big wave (rank II); read now, since landing clears doubleJumped
-  player.slamBig = (!!player.doubleJumped || !!player.leap) && A.bigWave > 0;   // (or out of a held Force jump: jedi/leap.js)
+  player.slamBig = (!!player.doubleJumped || !!player.leap || !!player.stoneLeap) && A.bigWave > 0;   // (or out of a held Force jump: jedi/leap.js, or off the Force path)
   player.slamming = true;
   player.slamWind = leap ? SLAM_WIND.leap : SLAM_WIND.air;
   if (leap) player.flip = null;

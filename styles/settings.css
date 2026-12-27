@@ -19,13 +19,13 @@
 .set-page{display:none;flex-direction:column;gap:12px}
 .set-page.on{display:flex}
 .set-grp{display:flex;flex-direction:column;gap:6px;padding:12px 14px}
-.set-grp h4{margin:0 0 4px;font-size:14px;letter-spacing:2.1px;color:var(--accent);font-weight:700}
+.set-grp h4{margin:0 0 4px;font-size:14px;letter-spacing:.04em;color:var(--accent);font-weight:700}
 #settings .set-grp .setpill,#readcard .setpill{min-height:40px;box-sizing:border-box;padding:8px 14px;font-size:15px;line-height:1.15;letter-spacing:.02em;text-transform:none;color:var(--hx-text)}
 #settings .set-grp .setpill>:first-child,#readcard .setpill>:first-child{margin-left:auto}   /* the name on the left, what it's set to on the right */
 #settings .setpill .setval,#readcard .setpill .setval{letter-spacing:.06em;font-size:14px;text-align:right}
 #settings .set-grp .setpill input[type=range]{flex:0 1 150px;min-width:60px;width:150px}
 #settings .set-grp .setpill input[type=range]+.setval{min-width:44px}
-#settings .set-grp .setpill.told:not(.padfocus){box-shadow:inset 3px 0 0 var(--hx-accent),inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
+#settings .set-grp .setpill.told:not(.padfocus){box-shadow:inset 0 0 0 1px var(--hx-accent),0 0 0 2px var(--hx-ink)}
 .set-info{position:sticky;top:0;box-sizing:border-box;padding:18px 20px;background:var(--hx-paper);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
 .si-n{font:700 20px/1.15 var(--hx-label,var(--font-ui));color:var(--hx-accent-hi)}
 .si-t{margin:10px 0 0;font:500 16px/1.5 var(--font-body);color:var(--hx-soft)}
@@ -52,7 +52,7 @@
 #storylog.open{display:flex}
 #storylog .howto-panel{width:min(820px,100%);scrollbar-gutter:stable}
 #storylog .howto-head{position:sticky;top:-22px;z-index:1;margin:-10px -18px 12px;background:var(--hx-paper-solid);padding:10px 18px}
-.lg-at{margin:22px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--hx-line);font:700 14px/1.2 var(--hx-label,var(--font-ui));letter-spacing:.08em;color:var(--hx-accent)}
+.lg-at{margin:22px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--hx-line);font:700 14px/1.2 var(--hx-label,var(--font-ui));letter-spacing:.04em;color:var(--hx-accent)}
 .lg-at:first-child{margin-top:0}
 .lg-line{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;margin:0;padding:6px 0;font:500 17px/1.4 var(--font-body);color:var(--hx-text)}
 .lg-line b{font:700 13px/1.8 var(--font-ui);letter-spacing:.06em;color:var(--hx-accent-hi);text-align:right}
@@ -80,7 +80,7 @@ body:has(#readcard.open) :is(#menubar,.ov-foot){visibility:hidden}   /* nothing 
 #captions{position:absolute;right:18px;top:40%;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none;zoom:var(--ui)}
 .cap{display:flex;align-items:center;gap:7px;padding:5px 11px 6px;border-radius:4px;background:rgba(4,8,14,var(--sub-bg));font:600 15px/1.15 var(--font-body);color:#fff;text-shadow:0 1px 2px #000}
 .cap i{font-style:normal;font-size:13px} .cap i:empty{display:none}
-.cap.warn{box-shadow:inset 3px 0 0 var(--mk-dodge)}
+.cap.warn{box-shadow:inset 0 0 0 1px var(--mk-dodge)}
 /* ---------- MARKER COLOURS: the picked colour beside its name ---------- */
 :is(#foecolval,#allycolval,#dangercolval)::before,#dangercolval::after{content:'';display:inline-block;width:11px;height:11px;margin-right:8px;vertical-align:-1px;border-radius:50%;background:var(--mk-foe);box-shadow:0 0 0 2px var(--hx-ink)}
 #allycolval::before{background:var(--mk-ally)} #dangercolval::before{background:var(--mk-dodge)} #dangercolval::after{margin:0 0 0 8px;background:var(--mk-area)}

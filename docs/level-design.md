@@ -227,7 +227,7 @@ are built on every map from the same list: the places the mission sends you to, 
 | Hero | The way | What it's for | What stops it being a safe seat |
 | --- | --- | --- | --- |
 | Mandalorian | **The high line.** `F` at a mast winches him up; `F` again, or running off the deck, rides the cable to the next | A ride costs no fuel and pays some back, shots off it hit harder, and a slam out of it is free | Shooters and jet troopers reach a deck, and one sat on for eight seconds gets a detonator lobbed up |
-| Jedi | **The Force path.** `F` at a marked stone tears a line of them out of the ground; hold `W` to leap along it | It crosses over cover and everyone's heads, a cut or a jump goes out of any leap, and a cut off a stone hits harder | Each stone bears him about a second, then falls, and the whole path rests a while after |
+| Jedi | **The Force path.** From late in the story (after the chase, `data/store.js` `path`), `F` where the ground is cracked tears a piece of it up under them; hold `W` and another comes up ahead of every leap, wherever they look (look up to climb), throwing whoever stands there | It goes anywhere over cover and everyone's heads. `E` kicks the stone underfoot at a foe, a Force Push bowls one along the floor through a group, the jump attack brings one down with them, and a cut or a dive goes out of any leap | Each stone bears them about a second, then falls; a run is 12 stones at most (the last one's edge glows amber), and the start rests a while after. Each is cut from the floor it came out of (`world/chunks.js`: turf over soil, snow over ice, paving over rubble, deck plate over beams), so a new map needs nothing for it |
 | ARC trooper | **Squad positions.** A blue figure kneels wherever a clone does the most good; look at one and tap the orders button | OVERWATCH up a mast sees over cover, the GUN LINE's fire pins, big foes turn on the man on the FLANK, and two men on one stop make a crossfire | He is without that man at his side, and a man up there can still be shot down |
 
 Coming down among foes off your own route catches them out, once an objective or wave (`ARRIVE`).
@@ -243,10 +243,10 @@ Coming down among foes off your own route catches them out, once an objective or
   has the floor).
 - **Ground that has to be seen whole** (`clear: [[ax, az, bx, bz, half width], …]` on a mission): no mast, no stone and no cable
   over that lane. The scrap yard's keeps them off the arrow Rook left there, which is read from the air.
-- **The masts and stones are there for every hero**, so two heroes share one map. Only the marks and the use are each hero's
+- **The masts and the cracked ground are there for every hero**, so two heroes share one map. Only the marks and the use are each hero's
   own. A training room has its own hero's alone (`roomPlan`), and each hero has a lesson on theirs (`data/tutorial.js`:
   `path`, `line`, `posts`).
-- **Two players.** A hero's ride goes over with their pose, a path with `rpath` and `rdrop`, and an arrival with `rarr`. The
+- **Two players.** A hero's ride goes over with their pose, a path with `rpath`, `rdrop` and `rfly`, and an arrival with `rarr`. The
   squad runs on the host's browser, so a guest's order goes there and his men come back as puppets (`allies/stations.js`).
 
 `npm run smoke:routes` checks where they are on every mission and map, plays each hero's and passes the three lessons.
@@ -340,6 +340,36 @@ It is then in `GAME.mapLevels()`, so these cover it by its slug:
     npm run smoke:pathing -- <slug>
     MAPS=<slug> npm run smoke:collision
     HERO=maps npm run smoke:routes
+
+## The valley outside the temple (`data/zones.js` ZONES.tython, `game/valley.js`)
+
+![The stair, the Young Grove, the herd below the temple, the ridge under its storm](screenshots/tython-valley.jpg)
+
+The third open zone is walked into. The Jedi temple's landing wing has a way `out` (`data/hub.js`): under its arch and the zone
+starts (`game/hub.js` setWayOut), at the top of the stair. The zone's `door` is the other end: alone and at home, walking into it
+goes straight back to the landing platform; a party, or another hero, gets the way home's panel. The other two heroes reach it from
+their mode table after THE GATE WAKES. In co-op the host leads, as out of any hub.
+
+The rule for anything put out there: **it leaves something changed that you can see.** No kill counts, nothing to collect, no
+patrols of the Empire's (the temple is hidden).
+
+- **The ground**: `world/zones/tython-plan.js` (what stands where), `tython-kit.js` (what is solid), `tython-look.js` (the drawing).
+- **The words and places**: `data/zone-tython.js`.
+- **The Young Grove**: `grove.trees`. Each has `for` (heroes), `when` (a key of HOME in `game/valley.js`, read off the hero's
+  profile) and `folk` (who stands there until you help). Someone new comes home in a later story: add a row and, if needed, a key.
+- **Howling Ridge**: an ordinary quest. While it isn't done, a Force storm hangs over burnt ground and packs roam (`quiet` names the
+  quest that ends them); after it the storm lifts and `children` come out.
+- **Greathorn Meadow**: a quest step of kind `wild`, which can end two ways (`doneBy`). The beast is `gentle`: a squad or a
+  Padawan does a fifth of the damage, so they don't choose for you. The ending is kept in the profile's `zones.tython.deeds` as
+  `meadow:calmed` or `meadow:killed`. Calmed, the herd lives by the stair and the Padawan calms beasts (`allies/apprentice.js` calms).
+- **Kept free**: the First Forge (north-east) and a flat yard by the stair (`YARD`).
+
+**From Star Wars**: the Tho Yor over its tower, the pyramid ships that brought the first Jedi; the seeing stone in its ring; the moons
+Ashla and Bogan; storms where the Force is out of balance; a ridge burnt black; greathorns as kin to the uxibeasts.
+
+**Co-op**: the quests are the party's, the valley is each player's own (their grove, their herd, their storm, from their profile).
+
+Tests: `smoke:valley` (PARTS=door,grove,ridge,meadow,padawan · HEROES=…), `smoke:coop-valley`.
 
 ## Bounty hunts in the open zones (`game/bounty.js`, `data/bounties.js`)
 

@@ -72,7 +72,9 @@ export function startHub(wing, from){
   let [x, z, yaw] = W.spawn;
   const side = from && doorSide(Hb.wings, G.hubWing, from);
   const outAt = from === SHIP_WING && !side && shipOf(hubId).exit === G.hubWing && shipOf(hubId).outAt;   // (down the ship's ramp: at the foot of it)
+  const onFoot = !side && W.out && from === W.out.zone;   // (back up the stair from the valley: in under the arch they left by)
   if (outAt) [x, z, yaw] = outAt;
+  else if (onFoot){ const [ox, oz] = SIDE_OUT[W.out.side], H = shared.arenaHalf; x = ox * (H - 7); z = oz * (H - 7); yaw = Math.atan2(-ox, -oz); }
   else if (side){
     const [ox, oz] = SIDE_OUT[side], H = shared.arenaHalf;
     x = ox * (H - HUB.arrive); z = oz * (H - HUB.arrive); yaw = Math.atan2(-ox, -oz);
@@ -86,7 +88,7 @@ export function startHub(wing, from){
     playerPos().set(s.x, 0, s.z); G.yaw = player.faceYaw = yaw; G.pitch = 0.08;
   }
   player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0;
-  arrivedAt = performance.now(); moving = false; near = null; shownKey = '';
+  outside = false; arrivedAt = performance.now(); moving = false; near = null; shownKey = '';
   // the host coming back into the temple from a run calls the party back with them
   if (!was && net.role === 'host' && connected()) send({ t: 'hubcall' });
   welcomeArrive();   // a first visit to this hub: its welcome card is on its way; a tour under way picks up here (game/hub-welcome.js)
@@ -124,6 +126,8 @@ function pickNear(){
   return best;
 }
 
+let outside = false, goOutside = null;
+export function setWayOut(fn){ goOutside = fn; }   // ui/hub-ui.js
 let openStation = null;
 export function setStationOpener(fn){ openStation = fn; }   // ui/hub-ui.js
 // F was tapped (game/interact.js): open the station you're at. True when it did
@@ -155,6 +159,12 @@ export function updateHub(dt){
   for (const side in W.doors){
     const [ox, oz] = SIDE_OUT[side], out = p.x * ox + p.z * oz, along = ox ? p.z : p.x;
     if (out > H - 1 - HUB.doorReach && Math.abs(along) < HUB.doorHalf && p.y < 3){ goWing(W.doors[side], true); return; }
+  }
+  // a way OUT on foot (data/hub.js `out`): under its arch and into the open zone beyond. A guest is told whose call it is
+  if (W.out){
+    const [ox, oz] = SIDE_OUT[W.out.side], out = p.x * ox + p.z * oz, along = ox ? p.z : p.x, inIt = out > H - 1 - HUB.doorReach && Math.abs(along) < HUB.doorHalf && p.y < 3;
+    if (inIt && !outside && goOutside){ outside = true; goOutside(W.out.zone); return; }
+    if (!inIt && out < H - 6) outside = false;   // (said once a visit to the arch, not every frame)
   }
   // co-op: the host's hero calls a different hub home (they swapped hero, or this guest arrived before hearing who they
   // play): over to the host's hub, at its start

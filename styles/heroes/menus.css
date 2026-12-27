@@ -153,7 +153,7 @@ body.fovpreview #settings .howto-panel{background:transparent;box-shadow:none;an
 #codex .cx-item{border:0;border-radius:0;font-family:var(--hx-label);letter-spacing:.08em;color:var(--hx-soft);background:var(--hx-paper);box-shadow:inset 0 0 0 1px var(--hx-line)}
 #codex .cx-group{font-family:var(--hx-label);color:var(--hx-soft)}
 #codex .cx-item:hover{color:var(--hx-text);box-shadow:inset 0 0 0 1px var(--hx-soft)}
-#codex .cx-item.on{color:var(--hx-text);background:var(--hx-paper-2);box-shadow:inset 3px 0 0 var(--hx-accent),inset 0 0 0 1px var(--hx-accent),0 0 0 2px var(--hx-ink)}
+#codex .cx-item.on{color:var(--hx-text);background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-accent),0 0 0 2px var(--hx-ink)}
 #codex .cx-item.locked{background:transparent;color:var(--hx-dim);background-image:repeating-linear-gradient(-45deg,transparent 0 6px,rgba(255,255,255,.025) 6px 8px)}
 #codex .cx-new{border-radius:0;font-family:var(--font-ui);color:var(--hx-on-accent);background:var(--hx-accent-hi);box-shadow:0 0 0 1.5px var(--hx-ink)}
 #codex .cx-stage{border:0;border-radius:0;box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink);
@@ -228,7 +228,7 @@ body.fovpreview #settings .howto-panel{background:transparent;box-shadow:none;an
 [data-hero="jedi"] :is(#settings .set-grp,#howto .ctl .cg,#coop .coop-col,#roadmap .rm-phase){position:relative;background:linear-gradient(var(--hx-paper-2),var(--hx-paper))}
 [data-hero="jedi"] :is(#settings .set-grp,#howto .ctl .cg,#coop .coop-col)::before{content:'';position:absolute;top:-5px;left:calc(50% - 4px);width:7px;height:7px;
   background:var(--hx-accent);transform:rotate(45deg);box-shadow:0 0 0 2px var(--hx-ink)}
-[data-hero="jedi"] :is(#settings .set-grp h4,#howto .ctl .cg h4,#coop .coop-col h4,#codex .cx-sec h4,#roadmap .rm-st){font-family:'Cinzel',Georgia,serif;font-weight:700;font-size:13px;letter-spacing:.12em}
+[data-hero="jedi"] :is(#settings .set-grp h4,#howto .ctl .cg h4,#coop .coop-col h4,#codex .cx-sec h4,#roadmap .rm-st){font-family:'Cinzel',Georgia,serif;font-weight:700;font-size:13px;letter-spacing:.04em}
 [data-hero="jedi"] :is(#settings .set-grp h4,#howto .ctl .cg h4){display:flex;align-items:center;gap:10px}
 [data-hero="jedi"] :is(#settings .set-grp h4,#howto .ctl .cg h4)::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--hx-line),transparent)}
 [data-hero="jedi"] #codex .cx-kick{color:var(--hx-live)}
@@ -304,7 +304,7 @@ body.fovpreview[data-hero="mando"] #settings .howto-panel{background:transparent
 /* the groups are numbered, like an order's paragraphs */
 [data-hero="trooper"] :is(#settings .set-grid,#howto .ctl,#coop .coop-grid){counter-reset:hxg}
 [data-hero="trooper"] :is(#settings .set-grp h4,#howto .ctl .cg h4,#coop .coop-col h4)::before{counter-increment:hxg;content:'[0' counter(hxg) '] ';color:var(--hx-dim)}
-[data-hero="trooper"] :is(#settings .set-grp h4,#howto .ctl .cg h4,#coop .coop-col h4,#codex .cx-sec h4,#roadmap .rm-st,#sandbox .sb-colhd){font-size:12px;letter-spacing:.1em}
+[data-hero="trooper"] :is(#settings .set-grp h4,#howto .ctl .cg h4,#coop .coop-col h4,#codex .cx-sec h4,#roadmap .rm-st,#sandbox .sb-colhd){font-size:12px;letter-spacing:.04em}
 /* the button that acts is an armour-white plate with a hazard tab */
 [data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox,#bsplan) .btn.primary,
 [data-hero="trooper"] #overlay :is(#homeconfirm,#newconfirm,#exitconfirm,#trainconfirm) .btn.primary{position:relative;padding-right:34px;color:#101315;background:var(--hx-plate-white);box-shadow:0 0 0 2px var(--hx-ink),inset 0 -4px 0 #c5cbce}
@@ -323,7 +323,7 @@ body.fovpreview[data-hero="mando"] #settings .howto-panel{background:transparent
 [data-hero="trooper"] :is(#saves,#files) .sv-n{font-weight:600}
 [data-hero="trooper"] :is(#saves,#files) .sv-n::before{content:'#';color:var(--hx-dim);font-size:.6em;vertical-align:.3em}
 [data-hero="trooper"] #codex .cx-item{font-weight:500;letter-spacing:.02em}
-[data-hero="trooper"] #codex .cx-item.on{box-shadow:inset 3px 0 0 var(--hx-accent),inset 0 0 0 1px var(--hx-plate-white),0 0 0 2px var(--hx-ink)}
+[data-hero="trooper"] #codex .cx-item.on{box-shadow:inset 0 0 0 1px var(--hx-plate-white),0 0 0 2px var(--hx-ink)}
 [data-hero="trooper"] #codex .cx-name{font-size:30px;letter-spacing:0}
 [data-hero="trooper"] #codex .cx-stage{background:repeating-linear-gradient(0deg,rgba(238,241,242,.035) 0 1px,transparent 1px 24px),repeating-linear-gradient(90deg,rgba(238,241,242,.035) 0 1px,transparent 1px 24px),radial-gradient(ellipse at 50% 74%,rgba(240,165,42,.12),transparent 60%),#0c0f11}
 /* the codex's entry is a dossier on the field file: its name stamped, its lines typed */
@@ -395,7 +395,7 @@ body.fovpreview[data-hero="mando"] #settings .howto-panel{background:transparent
 #overlay.st-menu #fileline .fl-next{font-family:var(--hx-label)}
 [data-hero="mando"] #overlay.st-menu #fileline{background:var(--hx-plate);clip-path:var(--hx-chamfer);box-shadow:inset 0 0 0 1px var(--hx-line),inset 0 0 0 2px var(--hx-ink)}
 [data-hero="mando"] #overlay.st-menu #fileline:is(:hover,.padfocus){box-shadow:inset 0 -3px 0 var(--hx-accent),inset 0 0 0 1px var(--hx-line)}
-[data-hero="trooper"] #overlay.st-menu #fileline{background:rgba(16,19,21,.9);box-shadow:inset 4px 0 0 var(--hx-accent),inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
+[data-hero="trooper"] #overlay.st-menu #fileline{background:rgba(16,19,21,.9);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
 #overlay.st-menu .fsmini{border-radius:0}
 /* the Jedi: Cinzel names, the picked tile in a gold double hairline, diamond studs */
 [data-hero="jedi"] #overlay:is(.st-menu,.vpicking) :is(.modeopt.sel,.herocard.sel,.mp-sec.open>.mp-fold),[data-hero="jedi"] #overlay:is(.st-menu,.vpicking) #modeselect .modeopt.temple.wayin{
@@ -417,7 +417,7 @@ body.fovpreview[data-hero="mando"] #settings .howto-panel{background:transparent
 /* the trooper: the readout, white plates for what is picked and what acts, a hazard tab on BEGIN */
 [data-hero="trooper"] #overlay:is(.st-menu,.vpicking) :is(.modeopt,.herocard,.mp-fold){background:rgba(16,19,21,.9)}
 [data-hero="trooper"] #overlay:is(.st-menu,.vpicking) :is(.modeopt.sel,.herocard.sel,.mp-sec.open>.mp-fold),[data-hero="trooper"] #overlay:is(.st-menu,.vpicking) #modeselect .modeopt.temple.wayin{
-  background:#101315;box-shadow:inset 4px 0 0 var(--hx-accent),inset 0 0 0 1px var(--hx-plate-white),0 0 0 2px var(--hx-ink)}
+  background:#101315;box-shadow:inset 0 0 0 1px var(--hx-plate-white),0 0 0 2px var(--hx-ink)}
 [data-hero="trooper"] #overlay:is(.st-menu,.vpicking) :is(.modeopt .mt,.herocard .hn){letter-spacing:0}
 [data-hero="trooper"] #overlay:is(.st-menu,.vpicking) .btn{font-weight:600;letter-spacing:.06em}
 [data-hero="trooper"] #overlay:is(.st-menu,.vpicking) .btn.primary{position:relative;padding-right:40px;color:#101315;background:var(--hx-plate-white);box-shadow:0 0 0 2px var(--hx-ink),inset 0 -4px 0 #c5cbce}
@@ -434,3 +434,9 @@ body.fovpreview[data-hero="mando"] #settings .howto-panel{background:transparent
   [data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .howto-title::before{display:none}
   [data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .howto-title::after{display:none}
 }
+
+/* the picked mission's card: the hero's own plate, square like the rest of the page (its name is said here, so not over the page too) */
+#overlay.st-menu.mpage #ovsub{display:none}
+#mpinfo{border:0;border-radius:0;background:var(--hx-paper);box-shadow:inset 0 0 0 1px var(--hx-line)}
+#mpinfo .mpi-t{font:var(--hx-display-w) 20px/1.1 var(--hx-display);letter-spacing:var(--hx-display-ls);color:var(--hx-text)}
+#mpinfo .mpi-medals{padding:9px 0 0;border:0;border-top:1px solid var(--hx-line);border-radius:0;background:none}

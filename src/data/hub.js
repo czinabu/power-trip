@@ -35,7 +35,6 @@ const TEMPLE_WINGS = {
     name: 'THE GRAND HALL', short: 'GRAND HALL',
     blurb: 'The heart of the temple: every wing opens off it, and every journey starts here. Calls for aid from across the galaxy reach the stone by the door.',
     level: { name: 'THE HIDDEN TEMPLE — THE GRAND HALL', sub: 'Tython. Walk up to a station and tap F.', arena: 96, layout: 'tyHall', waves: [], hazards: {} },
-    map: ['pillars'],   // what the hub map draws the room with (ui/hub-map.js ART)
     doors: { n: 'council', e: 'training', w: 'archives', s: 'forge' },
     spawn: [0, 20, Math.PI],
     stations: [
@@ -59,10 +58,10 @@ const TEMPLE_WINGS = {
   // data/zones.js), once the story has opened it (game/zone-gate.js)
   landing: {
     name: 'THE LANDING PLATFORM', short: 'LANDING',
-    blurb: 'A terrace past the council chamber where the pilgrim shuttles set down. One still runs to the old city of Jedha.',
+    blurb: 'A terrace past the council chamber where the pilgrim shuttles set down. One still runs to the old city of Jedha, and a stair at the far end goes down into the valley.',
     level: { name: 'THE HIDDEN TEMPLE — THE LANDING PLATFORM', sub: 'The Dawnreach on its pad, ready for anywhere in the galaxy.', arena: 64, layout: 'tyLanding', waves: [], hazards: {} },
-    map: ['pads'],   // what the hub map draws the room with (ui/hub-map.js ART)
     doors: { s: 'council' },
+    out: { side: 'n', zone: 'tython', short: 'THE VALLEY' },   // a way out on foot: through its arch and down the stair (data/zones.js `door` is the other end)
     spawn: [0, 20, Math.PI],
     stations: [
       { id: 'shuttle', x: 0, z: 2, name: 'THE DAWNREACH', act: 'shuttle', r: 4 },
@@ -91,7 +90,6 @@ const TEMPLE_WINGS = {
     name: 'THE ARCHIVES', short: 'ARCHIVES',
     blurb: 'Everything the Order learned, and everything you have: the codex, your holocron, the mission records.',
     level: { name: 'THE HIDDEN TEMPLE — THE ARCHIVES', sub: 'The codex, your holocron and the mission records.', arena: 72, layout: 'tyArchive', waves: [], hazards: {} },
-    map: ['shelves'],   // what the hub map draws the room with (ui/hub-map.js ART)
     doors: { e: 'hall', w: 'trophies' },
     spawn: [26, 0, -Math.PI / 2],
     stations: [
@@ -107,7 +105,6 @@ const TEMPLE_WINGS = {
     name: 'THE TROPHY HALL', short: 'TROPHY HALL',
     blurb: 'What the temple has won back: a trophy from every great foe you have beaten, a banner for every raid, and the names of everyone who stood with you.',
     level: { name: 'THE HIDDEN TEMPLE — THE TROPHY HALL', sub: 'Your trophies, your raid banners and your friends.', arena: 64, layout: 'tyTrophy', waves: [], hazards: {} },
-    map: ['plinths'],   // what the hub map draws the room with (ui/hub-map.js ART)
     doors: { e: 'archives' },
     spawn: [22, 0, -Math.PI / 2],
     stations: [
@@ -120,7 +117,6 @@ const TEMPLE_WINGS = {
     name: 'THE SABER FORGE', short: 'FORGE',
     blurb: 'A crystal cave under the temple, where every Jedi builds a blade of their own.',
     level: { name: 'THE HIDDEN TEMPLE — THE SABER FORGE', sub: 'Make your hero your own.', arena: 56, layout: 'tyForge', waves: [], hazards: {} },
-    map: ['crystals'],   // what the hub map draws the room with (ui/hub-map.js ART)
     doors: { n: 'hall' },
     spawn: [0, -18, 0],
     stations: [

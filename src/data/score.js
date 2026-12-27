@@ -239,6 +239,7 @@ export const SNEAK = {
 export const DISTRICTS = {
   jedha: { gate: 'pluck', silent: 'flute', cistern: 'cello', square: 'reed', bazaar: 'pluck', garrison: 'lowhorn', workings: 'rec', temple: 'choir', shrines: 'flute' },
   ruins: { threshold: 'horn', barrows: 'rec', mere: 'cello', avenue: 'reed', cloister: 'monks', bastion: 'lowhorn', scar: 'cello', tomb: 'monks', masks: 'flute' },
+  tython: { stair: 'horn', grove: 'flute', meadow: 'reed', ridge: 'lowhorn', library: 'cello', names: 'choir', forge: 'rec', seeing: 'monks' },
 };
 
 /* CUES — how a story-mission objective steers the score. game/mission.js calls MUSIC.setCue(name, drive) every frame
@@ -275,7 +276,7 @@ export const PLACES = {
   kamino: 'sea', barge: 'sea', pens: 'sea', relay: 'sea', jungle: 'sea',
   frigate: 'ship', destroyer: 'ship', shipyard: 'ship', garrison: 'ship', prison: 'ship',
   crashnight: 'covert', saltflats: 'wild', outpost: 'wild', canyon: 'wild', graveyard: 'wild', grassland: 'wild', run: 'wild', holdfast: 'wild',
-  tyHall: 'tython', tyCouncil: 'tython', tyLanding: 'tython', tyTraining: 'tython', tyArchive: 'tython', tyTrophy: 'tython', tyForge: 'tython', shJedi: 'tython',
+  tyHall: 'tython', tyCouncil: 'tython', tyLanding: 'tython', zoTython: 'tython', tyTraining: 'tython', tyArchive: 'tython', tyTrophy: 'tython', tyForge: 'tython', shJedi: 'tython',
   mfForge: 'covert', mfClan: 'covert', mfPit: 'covert', mfVault: 'covert', mfHangar: 'covert', shMando: 'covert',
   kmDeck: 'citadel', kmWar: 'citadel', kmRange: 'citadel', kmHalls: 'citadel', kmArmory: 'citadel', shTrooper: 'citadel',
 };

@@ -89,7 +89,7 @@ try {
   step('the host plots a course to Jedha and calls the guest aboard');
   await host.locator('#hubpanel [data-x]').dispatchEvent('click');
   await station(guest, 0, -6.8);
-  await guest.waitForFunction(() => /COURSE PLOTTED FOR\s*JEDHA/.test((document.querySelector('#hubpanel .hl-route') || {}).textContent || ''), null, poll);
+  await guest.waitForFunction(() => /COURSE PLOTTED FOR\s*JEDHA/i.test((document.querySelector('#hubpanel .hl-route') || {}).textContent || ''), null, poll);
   await guest.waitForFunction(() => /THE HOST CHOOSES/.test(document.getElementById('hubpanel').textContent) && !document.querySelector('#hubpanel .gx-list :is(.gx-zone,.gx-mission,.gx-side):not(.off)'), null, poll);
   step('the guest\'s helm shows the host\'s course, and leaves the launching to the host');   // (the raid still opens its own page, which is the host's to begin)
   await guest.locator('#hubpanel [data-x]').dispatchEvent('click');

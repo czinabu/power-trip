@@ -201,7 +201,7 @@ let entering = false;   // the panel's entrance plays on opening, not on every t
 function levelCard(){
   const v = ctx.view;
   return '<div class="mx-card mx-lv"><div class="mx-k">FORCE LEVEL</div><div class="mx-big"><b>' + v.lv + '</b><span>/ ' + FORCE_MAX + '</span></div>' +
-    pips(v.lv, FORCE_MAX, 'lv') + '<p>Your powers hit harder and cost less as it rises with the story.</p></div>';
+    pips(v.lv, FORCE_MAX, 'lv') + '</div>';
 }
 function threeCard(){
   if (!ctx.loadout) return '';

@@ -2032,6 +2032,7 @@ function escortFocus(dt){
 // dev console / smoke test: count the current objective as done
 export function skipObjective(){
   if (!M.on || !M.o) return false;
+  if (M.s.tavi === 'on') clearInHand();   // (asked again while Tavi is talking: past that as well)
   if (M.o.kind === 'hold') M.s.prog = M.o.time;   // let the hold finish its own way (the transport lifts off)
   else if (M.o.kind === 'pursuit'){   // it reaches the end of the leg, with you on its heels
     const S = M.s;

@@ -212,9 +212,16 @@ What the Jedi does with Tavi once they are taken on. All of it waits at Tavi's p
   only once the day has been seen (`lookStage`); a Tavi from an older save keeps what they had.
 - **The trial** (`data/tavi-trial.js`, `game/tavi-trial.js`): `side:tavi-trial`, on no list, played as Tavi (`level.as`) with no squad.
   XP alone makes nobody a Knight: three lessons, the trial, then the knighting.
+- **Met early** (`data/tavi-meet.js`, `game/tavi-meet.js`): Tavi asks your name at the refuge's ramp (Act I, before the transport lifts),
+  is heard through a pipe after Sera Quill's trial (a quiet scene, `data/quiet.js`), and is fetched in A NAME IN THE LEDGER, which waits
+  for both of Act II's trials (`after` and `also`). An objective with `tavi: <id>` ends with the scene. A child until the braid: `build.child`.
+- **On The Long Road** Tavi has a speeder, as Rin and the trooper's second do (`speeder/mates.js`).
+
+![Meeting Tavi: the ramp, the pipe, the cell](screenshots/meeting-tavi.jpg)
+
 - **Traps:** a cut's `onStrike` runs while `player` is the figure being posed (`player/stand-in.js`), so note it and act after. A look
   passed to `setPlayAs` is a resolved one: `wear` is a number there, and a word turns the whole model black.
-- **Test:** `npm run smoke:tavi` (PARTS=temple,fights,trial).
+- **Test:** `npm run smoke:tavi` (PARTS=temple,fights,trial), `smoke:tavi-early` (the ramp and the cell), `smoke:coop-tavi` (the ramp as two).
 
 ## Keepsakes and the saber ceremony
 

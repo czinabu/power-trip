@@ -160,13 +160,14 @@ the trooper's own road came back already (`game/friend-opens.js`, `game/the-list
 
 ## The quiet scenes, and a hero who speaks
 
-One chapter an act closes on two people, something small to do with your hands, and nobody to fight. About a minute, and then the
+One chapter an act (two in the Jedi's Act II) closes on two people, something small to do with your hands, and nobody to fight. About a minute, and then the
 upgrade page. The words, the lenses and the places are in `src/data/quiet.js`; `src/game/quiet-sets.js` lays the table;
 `src/game/quiet.js` plays them, on the scene engine of `src/game/in-hand.js`.
 
 | Story | At the close of | With | What it is about |
 |---|---|---|---|
 | Jedi | The first trial | Master Vael | the second cup he puts out for Vexis, and you drink it |
+| Jedi | Trial of Sera Quill | Tavi, through a pipe | a child who gave themself up, and a name nobody has thought of yet |
 | Jedi | The Ember Academy | Pell | the names of thirty children, and the one left out |
 | Jedi | Return to Jedha | Ilsa, or Tarn if you struck her down | two hundred and twelve steps |
 | Mandalorian | The first trial | the Armorer | "He will ask me if you ate." |

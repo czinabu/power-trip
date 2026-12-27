@@ -46,6 +46,9 @@ export const DOCKS = {
         warned: 'I had eleven more who needed a roof. Your Captain said yes before I finished.',
         left: 'I still look for the rest of your batch. I will go on looking. I owe you that much.' },
       { who: VORN, at: [4.4, 20.5], r: 8, by: 'vorn', took: 'Manifest is right to the last crate. I counted it twice.', left: null },
+      // (what you took at the end of THE HUNT: data/corps.js)
+      { who: 'TALLY', at: [4.9, 13.4], r: 7, by: 'corps', arc: 'They put me on your old shift, ARC. I said I would have to grow into it.' },
+      { who: 'STAVE', at: [4.9, 13.4], r: 7, by: 'corps', commando: 'Four handles on this crate, and there are four of us. You do the sum, Three.' },
       { who: BRISK, at: [-4.4, 14], r: 7.5, by: 'halcyon',
         warned: 'Forty-one of them on shift today, and I know every name.',
         left: 'The purge list came in. I read it. I am all right. Go on, you will be late.' },
@@ -53,7 +56,7 @@ export const DOCKS = {
         home: 'Patch took mine out in the spring. It is so quiet, brother. I sleep like a cadet. Go on. He is on the door already.',
         ended: 'Patch took mine out in the spring. It is so quiet, brother. I keep waking up to check.' },
     ],
-    crew: [[HAMMER, [-9.5, 6.5]], [HAMMER, [9.8, 13.5]]] },   // (and somebody to be busy)
+    crew: [[HAMMER, [-9.5, 6.5]], [HAMMER, [9.8, 15.5]]] },   // (and somebody to be busy)
   him: { home: { model: 'clone', color: 0x9a9c98, eye: 0x5ab8ff, cloth: 0xc9a040, variant: 4 }, at: { home: [-0.55, 0.15], ended: [-3.15, -0.35] } },
   peg: [-2.45, 2.0, -1.62],   // where his helmet hangs, if that is all there is of him
   helmet: { plate: 0xe4e2da, mark: 0xc9a040, visor: 0x07090c },   // white and gold again, the way it was before the order (data/allies.js BROTHER)

@@ -36,6 +36,7 @@ async function through(id, s = 90){ await each(pair.host, hands); await inIt(id)
 // both of them stood by a spot of the frame it is played in, the guest nearer
 const stand = (x, z) => Promise.all([each(pair.host, `() => { if (!C.H().id) C.put(${x} + 1.4, ${z}); }`), each(pair.guest, `() => { if (!C.H().id) C.put(${x}, ${z}); }`)]);
 
+const neither = () => { GAME.G.unlocked.artillery = GAME.G.unlocked.launcher = false; };
 const PLAYS = {
   // he is on both screens, he leads both of them, and it is the same midnight on both
   async night(){
@@ -53,7 +54,21 @@ const PLAYS = {
   },
   // cut loose on both
   async loose(){
-    await pair.chapter('chase', -1); await forget(); await all('C.M().o && C.M().o.kind === "loose"', 20, 'him on his knees'); const [x, z] = await pair.host.evaluate(() => C.M().o.at); await stand(x, z); await until(pair.host, () => C.H().id === 'loose', 25, 'going up to him'); const n = await through('loose'); await all('C.free()', 10, 'hands back'); await all('GAME.missionState().won || !GAME.missionState().o || C.done()', 40, 'the chapter closing'); return n + ' lines on both screens';
+    await pair.chapter('chase', -2); await forget(); await all('C.M().o && C.M().o.kind === "loose"', 20, 'him on his knees'); const [x, z] = await pair.host.evaluate(() => C.M().o.at); await stand(x, z); await until(pair.host, () => C.H().id === 'loose', 25, 'going up to him'); const n = await through('loose'); await all('C.free()', 10, 'hands back'); await until(pair.host, () => (C.M().o || {}).kind === 'corps' || C.done(), 40, 'what comes after it'); return n + ' lines on both screens';
+  },
+  // WHO DO YOU WANT TO BE: the host's to answer, and both see who comes, who stands where and what he takes. A guest's own trooper is asked on their own card
+  async corps(){
+    await pair.chapter('chase', 3); await forget(); await both(neither); await pair.host.evaluate(() => GAME.skipObjective()); await all('C.M().o && C.M().o.kind === "corps"', 30, 'the Captain asking'); await all('GAME.trooper.corps().X && GAME.trooper.corps().X.men.length === 3', 15, 'three men off the ridge');
+    await all('GAME.trooper.corps().open', 90, 'both places being open'); need(await pair.guest.evaluate(() => { const { men } = GAME.trooper.corps().X, a = men.map(m => m.F.g.position); return Math.hypot(a[0].x - a[2].x, a[0].z - a[2].z) < 5; }), 'they aren\'t in their line on the guest\'s screen');
+    const [x, z] = await pair.host.evaluate(() => { const A = GAME.trooper.corps().A, c = Math.cos(A.yaw), n = Math.sin(A.yaw); return [A.x + 3.9 * c + 0.4 * n, A.z - 3.9 * n + 0.4 * c]; });
+    await pair.guest.evaluate(([x, z]) => { C.put(x, z); C.f(); }, [x, z]); await pair.host.waitForTimeout(1500); need(!(await pair.host.evaluate(() => C.H().id)), 'the guest answered for him');
+    await each(pair.host, `() => { if (!C.H().id && !GAME.trooper.corps().way){ C.put(${x}, ${z}); if (!(C.t > performance.now())){ C.t = performance.now() + 500; C.f(); } } }`); await until(pair.host, () => C.H().id === 'corps', 20, 'taking the place'); const n = await through('corps'); await all('C.free()', 10, 'hands back');
+    need(await pair.host.evaluate(() => GAME.G.unlocked.launcher && !GAME.G.unlocked.artillery && GAME.G.story.corps === 'commando'), 'the host isn\'t one of them'); need(!(await pair.guest.evaluate(() => GAME.G.unlocked.launcher)), 'it gave the guest his power'); await all('GAME.missionState().won || !GAME.missionState().o || C.done()', 40, 'the chapter closing'); return n + ' lines on both screens';
+  },
+  // THE WORD: his to give, the same three beside both of them, and it goes up on both screens
+  async word(){
+    await pair.chapter('spearhead', 0, { corps: 'commando' }, { artillery: false, launcher: true }); await each(pair.host, hands); await inIt('word'); await all('["STAVE", "RUNG", "COG"].every(n => !!C.mate(n))', 20, 'Harrow Squad'); need(await pair.guest.evaluate(() => ['STAVE', 'RUNG', 'COG'].every(n => C.mate(n).def.hero === 'trooper')), 'the guest sees somebody else in their armour');
+    await all('C.H().id !== "word"', 60, 'the end of it'); await all('C.free()', 10, 'hands back'); await all('C.M().o && C.M().o.kind === "front"', 30, 'the front'); const k = await pair.host.evaluate(() => GAME.front.state().sec.map(s => s.k + s.ph).join()); need(k === '0hold,0hold,0hold', 'the guns fell by themselves: ' + k); return 'three with them';
   },
   // the secret is for both, and he goes in with both
   async door(){
@@ -70,7 +85,7 @@ const PLAYS = {
   },
   // whoever was warned is there on both
   async list(){
-    await pair.chapter('spearhead', 1, { halcyon: 'warned' }); await forget(); const [x, z] = await pair.host.evaluate(() => C.M().o.at); await stand(x, z - 2); await pair.host.evaluate(() => { C.M().s.prog = C.M().o.time * 0.3; }); await all('!!C.mate("ODDS") && !!C.mate("HALF") && !!C.mate("TIN")', 60, 'the three of them'); await all('C.heard.some(l => /Somebody sent us a warning/.test(l))', 20, 'them saying why'); return 'three more on both screens';
+    await pair.chapter('spearhead', 2, { halcyon: 'warned' }); await forget(); const [x, z] = await pair.host.evaluate(() => C.M().o.at); await stand(x, z - 2); await pair.host.evaluate(() => { C.M().s.prog = C.M().o.time * 0.3; }); await all('!!C.mate("ODDS") && !!C.mate("HALF") && !!C.mate("TIN")', 60, 'the three of them'); await all('C.heard.some(l => /Somebody sent us a warning/.test(l))', 20, 'them saying why'); return 'three more on both screens';
   },
   // the guest walks down with him, and both see the last of it
   async docks(){

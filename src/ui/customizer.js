@@ -183,6 +183,11 @@ function dressPlayer(){
 syncHeroNames();
 var czReady = true;   // (a var, hoisted: refreshWornLook can be called before this module has run)
 wardrobeHooks.refresh = refreshWornLook;
+wardrobeHooks.wear = (hero, rows) => {
+  picks = loadPicks(); const mine = { ...(picks[hero] || {}) };
+  for (const k in rows) if (mine[k] != null) mine[k] = rows[k];   // (a row nobody has picked for follows by itself: data/customize.js wornOption)
+  picks = { ...picks, [hero]: mine }; savePicks(picks); return refreshWornLook();
+};
 
 /* ---------- input ---------- */
 document.getElementById('cztoggle').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); openCustomizer(); });

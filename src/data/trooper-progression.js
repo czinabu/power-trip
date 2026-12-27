@@ -2,7 +2,7 @@
 // THE CLONE ARC TROOPER's progression, in the same shapes as data/store.js and data/skills.js:
 //   TROOPER_AUTO   handed over by the run (no choice): the recon scan, a third frag, power cells, a third clone
 //   TROOPER_STORE  the choices: fork I (defence or sustain), fork II (control), the signature fork (Commander or
-//                  Commando, at Mustafar like the Mando's), and the final power at the Spearhead
+//                  Commando, at the end of THE HUNT: game/corps.js), and the final power at the Spearhead
 //   TROOPER_SKILLS the skill-point cards (the GAR training track)
 // `chapter` opens it in the story campaign (at that chapter's close), `stage` (cumulative waves) everywhere else. In the
 // campaign the powers cost no XP (a fork is a free pick); the XP prices are survival's. Powers: player/trooper/abilities.js.
@@ -48,7 +48,7 @@ export const TROOPER_AUTO = [
     has:()=>(player.up.callCostMul || 1) <= 0.75, grant(){ player.up.callCostMul = 0.75; } },
   { key:'rankCdr', promo:'commander', stage:5, chapter:'trial-knight', hud:'', name:'COMMAND AUTHORITY', sub:'Kills earn 20% more command points',
     has:()=>(player.up.cpGainMul || 1) >= 1.2, grant(){ player.up.cpGainMul = 1.2; } },
-  { key:'rankArc', promo:'arc', stage:7, chapter:'mustafar', hud:'', name:'ARC LEADERSHIP', sub:'Command points hold up to 130, and every fight starts with +15 more',
+  { key:'rankArc', promo:'arc', stage:7, chapter:'chase', was:'mustafar', hud:'', name:'ARC LEADERSHIP', sub:'Command points hold up to 130, and every fight starts with +15 more',
     has:()=>(player.up.cpMaxAdd || 0) >= 30, grant(){ player.up.cpMaxAdd = 30; player.up.cpStart = (player.up.cpStart || 0) + 15; } },
   // the company finds him: one more clone on the line from here on (allies/squad.js trooperSquad)
   { key:'squad3', stage:4, chapter:'hoth', hud:'MMB', name:'HAMMER JOINS · SQUAD OF 3',
@@ -66,15 +66,16 @@ export const TROOPER_STORE = [
     owned:()=>!!G.unlocked.ion, buy(){ G.unlocked.ion = true; } },
   { id:'breach', tier:3, stage:6, chapter:'trial-acrobat', cost:250, fork:'t_late', ico:'▣', nm:'BREACH CHARGE', ds:'A trap: it blows a cone forward when a foe comes close, or on F again · breaks armour, shields and guards · F',
     owned:()=>!!G.unlocked.breach, buy(){ G.unlocked.breach = true; } },
-  // SIGNATURE fork (Mustafar) — the identity choice (tuning: data/trooper.js TROOPER.fork). Each leans one way and keeps a
+  // SIGNATURE fork (THE HUNT) — the identity choice, made in the story by walking up to it (game/corps.js; `was`: the chapter it came
+  // with before, for whoever took theirs there: game/zone-gate.js) (tuning: data/trooper.js TROOPER.fork). Each leans one way and keeps a
   // little of the other: the ARC COMMANDER is the squad's damage (most of it through the clones and from cover) with a
   // touch more grit; the COMMANDO is the front line (heavy plate, the fire drawn onto him) with a touch more punch
-  { id:'commander', tier:4, stage:7, chapter:'mustafar', cost:0, fork:'t_sig', ico:'⚑', nm:'ARC COMMANDER', ds:'The squad\'s damage: ARTILLERY BARRAGE on the crosshair · Z · a fourth clone · the squad hits harder, and so do your shots from cover · a little tougher · LOCKS Commando',
+  { id:'commander', tier:4, stage:7, chapter:'chase', was:'mustafar', cost:0, fork:'t_sig', ico:'⚑', nm:'ARC COMMANDER', ds:'The squad\'s damage: ARTILLERY BARRAGE on the crosshair · Z · a fourth clone · the squad hits harder, and so do your shots from cover · a little tougher · LOCKS Commando',
     owned:()=>!!G.unlocked.artillery, buy(){ const F = TROOPER.fork.commander; wearFork('commander');
       G.unlocked.artillery = true; player.up.squadExtra = (player.up.squadExtra || 0) + 1; if (squadSize() < SQUAD.max) addSquadmate();
       player.up.squadDmg = (player.up.squadDmg || 1) * F.squadDmg; player.up.coverDmg = (player.up.coverDmg || 1) * F.coverDmg;
       player.up.dr = 1 - (1 - (player.up.dr || 0)) * F.taken; } },
-  { id:'commando', tier:4, stage:7, chapter:'mustafar', cost:0, fork:'t_sig', dark:true, ico:'⌖', nm:'COMMANDO', ds:'The front line: Katarn plate (more vitality, tougher in cover, no penalty in the open, a braced aim soaks fire from the front) · foes come for you over the squad · the AT LAUNCHER on key 3 · a little more damage · LOCKS ARC Commander',
+  { id:'commando', tier:4, stage:7, chapter:'chase', was:'mustafar', cost:0, fork:'t_sig', dark:true, ico:'⌖', nm:'COMMANDO', ds:'The front line: Katarn plate (more vitality, tougher in cover, no penalty in the open, a braced aim soaks fire from the front) · foes come for you over the squad · the AT LAUNCHER on key 3 · a little more damage · LOCKS ARC Commander',
     owned:()=>!!G.unlocked.launcher, buy(){ const F = TROOPER.fork.commando; wearFork('commando');
       G.unlocked.launcher = true; player.up.dmg *= F.dmg; switchWeapon('launcher');
       player.up.hpMax += F.hp; player.hp = Math.min(player.hp + F.hp, maxHp());

@@ -113,9 +113,11 @@ export function updateNoAnswer(def, i, dt, live, guest){
   if (!N.up){ N.up = true; if (!N.free) flyOff(o.at); }
   him(o, dt);
 }
-function drop(){ dropBody(N.C); N.C = null; }
+let left = null;
+function drop(){ if (N.C){ const g = N.C.g; left = { x: g.position.x, z: g.position.z, yaw: g.rotation.y }; } dropBody(N.C); N.C = null; }
+export const captainLeft = () => left;   // (where he was stood when this let go of him: game/corps.js goes on from there)
 export function clearNoAnswer(){
-  if (inHand() === 'loose') clearInHand(); dropComms(TAG); if (N.mark) API.unmark(N.mark); drop(); N = FRESH();
+  if (inHand() === 'loose') clearInHand(); dropComms(TAG); if (N.mark) API.unmark(N.mark); drop(); left = null; N = FRESH();
 }
 export const skipNoAnswer = () => { if (inHand() === 'loose') clearInHand(); N.free = true; };
 export const looseSpot = (o) => o.at;

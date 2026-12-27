@@ -70,6 +70,11 @@ export const HAND_WORDS = {
   cutloose: { jedi: 'CUT HIM LOOSE', mando: 'CUT HIM LOOSE', trooper: 'CUT HIM LOOSE' },
   gohand: { jedi: 'GO', mando: 'GO', trooper: 'GO' },   // (at the lift door: data/lift-door.js)
   frontdoor: { jedi: 'TAKE THE FRONT', mando: 'TAKE THE FRONT', trooper: 'TAKE THE FRONT' },   // (a year later: data/docks.js)
+  kit: { jedi: 'TAKE THE KIT', mando: 'TAKE THE KIT', trooper: 'TAKE THE KIT' },   // (the end of The Hunt: data/corps.js)
+  place: { jedi: 'TAKE THE PLACE', mando: 'TAKE THE PLACE', trooper: 'TAKE THE PLACE' },
+  strapon: { jedi: 'STRAP IT ON', mando: 'STRAP IT ON', trooper: 'STRAP IT ON' },
+  takehelm: { jedi: 'PUT IT ON', mando: 'PUT IT ON', trooper: 'PUT IT ON' },
+  theword: { jedi: 'GIVE THE WORD', mando: 'GIVE THE WORD', trooper: 'GIVE THE WORD' },
   helmon: { jedi: 'PUT IT ON HIM', mando: 'PUT IT ON HIM', trooper: 'PUT IT ON HIM' },
 };
 

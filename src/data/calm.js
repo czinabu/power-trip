@@ -20,7 +20,7 @@
 //   label         the HUD's line while it runs
 
 export const CALM_CFG = {
-  after: ['duel', 'hold', 'snatch', 'ramp', 'loose'],   // the last objective kinds that earn a calm (a wave chapter always does)
+  after: ['duel', 'hold', 'snatch', 'ramp', 'loose', 'corps'],   // the last objective kinds that earn a calm (a wave chapter always does)
   markAt: 2.4,               // s: the marker and the exchange come up once the CHAPTER COMPLETE banner has been read
   markMax: 8,                // s: ...or with the last of the chapter's own closing words (its `clear` lines), but never later than this
   far: [24, 34],             // m: how far from the hero the rally point is, when nobody is waiting on set to mark it
@@ -105,8 +105,8 @@ export const CALM = {
       jakku: { by: 'vorn',
         took: [['SGT. VANT', 'He is in the back, cuffed. He has not said a word.'], ['BRISK', 'I have said plenty.']],
         left: [['SGT. VANT', 'I have the list. Walk, and do not look back at it.'], ['YOU', 'Did you?'], ['SGT. VANT', 'Once.']] },
-      // the second promotion (game/wardrobe.js PROMOTIONS): ARC, in the Captain's old ARC kit (game/look-unlocks.js)
-      mustafar: [['SGT. VANT', 'He kept his old ARC kit in the gunship. He said it was yours the day you held a line without him.'], ['YOU', 'I would rather have him back.'], ['SGT. VANT', 'Then put it on, brother, and we go and get him.']],
+      // (his kit: it comes up the canyon after him, data/corps.js)
+      mustafar: [['SGT. VANT', 'He kept his old ARC kit in the gunship. He said it was yours the day you held a line without him.'], ['YOU', 'I would rather have him back.'], ['SGT. VANT', 'Then leave it in the crate, brother. We go and get him, and he can hand it to you himself.']],
       spearhead: [['THE CAPTAIN', 'Walk to me. I want one minute with my brothers before you go up.']],
       exegol: false,
     },

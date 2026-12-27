@@ -216,7 +216,7 @@ export const TROOPER_CHAPTERS = {
               [YOU, 'It is an invitation. He wants me to see something. Squad, on me.']] },
     lines: {
       duel: [rival(MARSHAL, 'Not yet, brother. You have not seen the spire.')],
-      clear: ['The Captain is free, bruised and furious.', say(CAPT, 'He talked the whole time, brother. About the spire, and about a voice under it.')],
+      clear: ['We have the Captain, and we know where he is going.', say(CAPT, 'He talked the whole time, brother. About the spire, and about a voice under it.')],
     } },
   spearhead: {
     title: 'THE LAST ASSAULT', world: 'THE RELAY SPIRE, THE OUTER DEFENCES',
@@ -225,6 +225,7 @@ export const TROOPER_CHAPTERS = {
             'Take the guns. Open the door. Then it is you and him.'],
     talk: { where: 'THE BEACH BELOW THE SPIRE',
       lines: [[KAST, 'You asked me once why I chose the three of you. This is why.'],
+              { by: 'corps', arc: [CAPT, 'Nobody asked who would lead them up the beach, ARC. They just looked at you.'], commando: ['STAVE', 'Harrow was here last night, Captain. We left something under the right gun.'] },
               [CAPT, 'The company is yours, brother. For today.'],
               [YOU, 'Not mine. Ours. Nobody here is following an order.']] },
     lines: {
@@ -240,7 +241,9 @@ export const TROOPER_CHAPTERS = {
               [YOU, 'He was my brother before he was theirs.'],
               [CAPT, 'I know. So was I.']] },
     lines: {
-      duel: [rival(MARSHAL, 'Listen to it, brother. Can you hear it? It has been calling since before Kamino.')],
+      // (what he makes of what you took at the end of THE HUNT: data/corps.js)
+      duel: [{ by: 'corps', arc: rival(MARSHAL, 'His old kit. He never once offered it to me.'), commando: rival(MARSHAL, 'I know that armour, brother. The last man who wore that place in the line was still counting at the end.') },
+             rival(MARSHAL, 'Listen to it, brother. Can you hear it? It has been calling since before Kamino.')],
       order: [rival(MARSHAL, 'You cut the wires, brother. I can carry it myself.'), 'Not me. Not tonight either. It has the others! Get to them! Shake them out of it!'],   // (his last order: boss/marshal-order.js. The Captain is standing right there, and it doesn't take him)
       reach: [rival(MARSHAL, 'Then you, brother. You were always the one I wanted. Fire.')],   // (...and then it reaches you: boss/order-reach.js)
       clear: ['The spire is dark.'],
@@ -292,6 +295,9 @@ export const TROOPER_EPILOGUE = {
           { by: 'vorn',
             took: 'Patch took Vorn\'s chip out too, in the end. He keeps the ship\'s books, and he still apologises to Brisk every morning.',
             left: 'Nobody talks about the foundry. Vant still has the shipping list, folded in his armour.' },
+          { by: 'corps',
+            arc: 'You still have the Captain\'s old kama. He has asked for it back twice, and laughed both times.',
+            commando: 'Harrow Squad has the night shift. They count off before it starts, and nobody skips a number.' },
           'The band has its own ship now, and nobody on it takes an order they did not choose.',
           'Kast came to the yards last week. She says the signal under the spire was older than the chips, and older than the Republic, and that it was not finished.',
           'A Jedi heard the same signal on Jedha. A Mandalorian heard it out past the Rim. Something is coming, brother. When it does, nobody gives us the order. We choose.'],

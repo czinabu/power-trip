@@ -8,7 +8,7 @@
 //   camps   one for each camp but the last: you, what is said if you press F there · then, after the quiet · alone, what Vant says if you don't
 //   last    the last camp: he has learned how it goes
 //   loose   the objective after the duel, and its scene. A shot's and a beat's fields: game/beats.js
-//           (what the squad's armour turns into, ARC or commando, belongs right after it: the Captain is on his feet, and there is one fight left)
+//           (what he does next is data/corps.js: he asks you what you want to be)
 const YOU = 'YOU', CAPT = 'THE CAPTAIN', VANT = 'SGT. VANT';
 const you = (say, o) => ({ who: YOU, say, ...o }), capt = (say, o) => ({ who: CAPT, say, ...o }), vant = (say, o) => ({ who: VANT, say, ...o });
 

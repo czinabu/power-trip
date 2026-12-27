@@ -85,12 +85,13 @@ export async function coopPair({ port, missions = [], errors = [], install, camp
     await pair.until(guest, `GAME.G.coopGuest && GAME.missionState().i === ${i} && !!GAME.missionState().o && GAME.missionState().def.id === '${id}'`, 30, 'the guest following into ' + id);
     await pair.until(host, () => GAME.partnerInfo().here, 10, 'the guest being there on the host\'s screen');
   };
-  // a chapter of the story with both of them in it, as far as objective `i` (-1: its last), and what has been chosen by then
-  pair.chapter = async (id, i = 0, story = {}) => {
+  // a chapter of the story with both of them in it, as far as objective `i` (-1: its last), what has been chosen by then, and what
+  // the host has or hasn't got (kit: G.unlocked)
+  pair.chapter = async (id, i = 0, story = {}, kit = {}) => {
     if (!pair.host || !pair.guest) await meet();
     const { host, guest } = pair;
     for (const p of [host, guest]) await p.evaluate(() => { C.up(); C.each = null; C.tough = true; C.leave = false; });
-    const n = await host.evaluate(([id, story]) => { GAME.G.story = { ...story }; const n = GAME.chapters().findIndex(c => c.id === id); GAME.startChapter(n); return n; }, [id, story]);
+    const n = await host.evaluate(([id, story, kit]) => { GAME.G.story = { ...story }; const n = GAME.chapters().findIndex(c => c.id === id); GAME.startChapter(n); Object.assign(GAME.G.unlocked, kit); return n; }, [id, story, kit]);
     // (somebody can still have the last chapter's upgrade page up: here nobody waits for them)
     for (const [p, w] of [[host, 'host'], [guest, 'guest']]) await pair.until(p, `(() => { const t = document.getElementById('skilltree'), b = document.getElementById('continueBtn'); if (t.style.display === 'flex') b.click(); return GAME.G.chapter === ${n} && !GAME.G.cardUp && !GAME.G.skillSelect && !GAME.G.cutscene && (!GAME.G.mission || !!GAME.missionState().o); })()`, 45, 'the ' + w + ' in ' + id);
     await pair.until(host, `(() => { const M = GAME.missionState(); if (!GAME.G.mission) return true; const n = M.def.objectives.length; if (M.i === (${i} < 0 ? n + ${i} : ${i})) return !!M.o && !!M.s && Object.keys(M.s).length > 0;

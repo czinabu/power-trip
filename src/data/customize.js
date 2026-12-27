@@ -294,11 +294,11 @@ export const CUSTOMIZE = {
   // trooper in Phase II plates, earns a captain's helmet and pauldron at his first promotion and the ARC kit at his second
   // (game/wardrobe.js PROMOTIONS)
   trooper: [
-    // `fork`: open once the trooper has taken that signature path (game/wardrobe.js); `forkPick`: what the row wears,
+    // `path`: his from the moment he takes a signature path, before the chapter it is in has closed (game/corps.js). `fork`: open once the trooper has taken that signature path (game/wardrobe.js); `forkPick`: what the row wears,
     // when nothing is picked, after the latest path taken (the Commando's Katarn kit, no kama)
     { id: 'helmet', label: 'HELMET', kind: 'part', forkPick: { commando: 'commando' }, options: [
-      { id: 'arc',     name: 'ARC',      set: parts({ helmet: 'arc' }), unlock: 'mustafar' },
-      { id: 'commando', name: 'Commando', set: parts({ helmet: 'commando' }), unlock: 'mustafar', fork: 'commando' },
+      { id: 'arc',     name: 'ARC',      set: parts({ helmet: 'arc' }), unlock: 'chase', path: true },
+      { id: 'commando', name: 'Commando', set: parts({ helmet: 'commando' }), unlock: 'chase', path: true, fork: 'commando' },
       { id: 'captain', name: 'Captain',  set: parts({ helmet: 'captain' }), unlock: 'trial-first' },
       { id: 'phase2',  name: 'Trooper',  set: parts({ helmet: 'phase2' }) },
       { id: 'phase1',  name: 'Phase I',  set: parts({ helmet: 'phase1' }), unlock: 'archive' },
@@ -312,19 +312,19 @@ export const CUSTOMIZE = {
       { id: 'jade',   name: 'Jade',   set: pal({ visor: 0x0f5a38 }), unlock: 'chase' },
     ] },
     { id: 'shoulders', label: 'SHOULDERS', kind: 'part', forkPick: { commando: 'commando' }, options: [
-      { id: 'arc',     name: 'ARC pauldron', set: parts({ arms: 'arc' }), unlock: 'mustafar' },
-      { id: 'commando', name: 'Commando plates', set: parts({ arms: 'commando' }), unlock: 'mustafar', fork: 'commando' },
+      { id: 'arc',     name: 'ARC pauldron', set: parts({ arms: 'arc' }), unlock: 'chase', path: true },
+      { id: 'commando', name: 'Commando plates', set: parts({ arms: 'commando' }), unlock: 'chase', path: true, fork: 'commando' },
       { id: 'captain', name: 'Captain',      set: parts({ arms: 'captain' }), unlock: 'trial-first' },
       { id: 'phase2',  name: 'Bare',         set: parts({ arms: 'phase2' }) },
     ] },
     // the ARC's black collar yoke and pouches, and the legion paint on the legs: on, or plain Phase II plates
     { id: 'gear', label: 'GEAR', kind: 'part', forkPick: { commando: 'commando' }, options: [
-      { id: 'arc',    name: 'ARC',     set: parts({ torso: 'arc', legs: 'arc' }), unlock: 'mustafar' },
-      { id: 'commando', name: 'Katarn plate', set: parts({ torso: 'commando', legs: 'commando' }), unlock: 'mustafar', fork: 'commando' },
+      { id: 'arc',    name: 'ARC',     set: parts({ torso: 'arc', legs: 'arc' }), unlock: 'chase', path: true },
+      { id: 'commando', name: 'Katarn plate', set: parts({ torso: 'commando', legs: 'commando' }), unlock: 'chase', path: true, fork: 'commando' },
       { id: 'phase2', name: 'Phase II', set: parts({ torso: 'phase2', legs: 'phase2' }) },
     ] },
     { id: 'kama', label: 'KAMA', kind: 'part', forkPick: { commando: 'none' }, options: [
-      { id: 'long', name: 'Kama', set: parts({ kama: 'long' }), unlock: 'mustafar' },
+      { id: 'long', name: 'Kama', set: parts({ kama: 'long' }), unlock: 'chase', path: true },
       { id: 'none', name: 'None', set: parts({ kama: 'none' }) },
     ] },
     // the legion's colour: the pauldron, the visor paint, the knees and the bands. A plain trooper's are grey; each rank
@@ -347,14 +347,14 @@ export const CUSTOMIZE = {
     ] },
     { id: 'cloth', label: 'KAMA COLOUR', kind: 'color', options: [
       { id: 'black', name: 'Black', set: pal({ cloth: 0x141518 }) },
-      { id: 'blue',  name: 'Blue',  set: pal({ cloth: 0x22406a }), unlock: 'mustafar' },
+      { id: 'blue',  name: 'Blue',  set: pal({ cloth: 0x22406a }), unlock: 'chase', path: true },
       { id: 'red',   name: 'Red',   set: pal({ cloth: 0x6a1d1a }), unlock: 'spearhead' },
       { id: 'khaki', name: 'Khaki', set: pal({ cloth: 0x7b6b52 }), unlock: 'chase' },
       { id: 'grey',  name: 'Grey',  set: pal({ cloth: 0x4a4c50 }), unlock: 'won' },
     ] },
     { id: 'kamatrim', label: 'KAMA TRIM', kind: 'part', options: [
       { id: 'plain',  name: 'Plain',         set: parts({ kamatrim: 'plain' }) },
-      { id: 'trim',   name: 'Legion trim',   set: parts({ kamatrim: 'trim' }), unlock: 'mustafar' },
+      { id: 'trim',   name: 'Legion trim',   set: parts({ kamatrim: 'trim' }), unlock: 'chase', path: true },
       { id: 'hazard', name: 'Hazard stripes', set: parts({ kamatrim: 'hazard' }), unlock: 'spearhead' },
       ...rankOptions('trooper', 'kamatrim'),
     ] },

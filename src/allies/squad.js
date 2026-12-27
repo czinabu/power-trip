@@ -28,7 +28,7 @@ import { updateUpper } from '../enemies/upper.js';
 import { sweepHit, bodyRadius } from '../enemies/bodyshape.js';
 import { damageEnemy } from '../enemies/damage.js';
 import { fireBolt } from '../enemies/bolts.js';
-import { segBlockedBySolids, segBlockedTall, clampToArena, collideSolids, findClearSpawn, blastCovered, groundAt } from '../world/collision.js';
+import { segBlockedBySolids, segBlockedTall, clampToArena, collideSolids, findClearSpawn, standY, blastCovered, groundAt } from '../world/collision.js';
 import { navSteer, navClearance, navLineClear, navRoute, navNearestOpen, navOpenAt } from '../enemies/nav.js';
 import { diffDmgMul } from '../data/difficulty.js';
 import { SQUAD, INTERCEPT, FODDER, REVIVE, COMMAND, ORDERS, SUPPRESS_ORDER, DUEL_RING, ENGAGE } from '../data/allies.js';
@@ -134,7 +134,7 @@ export function addSquadmate(at, opts){
   const pp = playerPos(), fx = Math.sin(G.yaw), fz = Math.cos(G.yaw);
   const want = at || { x: pp.x - fx * 3 + rand(-2, 2), z: pp.z - fz * 3 + rand(-2, 2) };
   const s = findClearSpawn(want.x, want.z, 0.9);
-  g.position.set(s.x, 0, s.z); g.rotation.y = G.yaw;
+  g.position.set(s.x, standY(s.x, s.z), s.z); g.rotation.y = G.yaw;
   scene.add(g);
   // a small diamond over the head marks a friend at a glance (and turns red while it's down)
   const tag = makeFriendTag(1); scene.add(tag);
@@ -176,7 +176,7 @@ export function regroupSquad(){
     if (a.net) return;
     unstation(a);
     const s = findClearSpawn(pp.x - fx * 3 + (i % 2 ? 1.8 : -1.8) * (1 + (i >> 1)), pp.z - fz * 3, 0.9);
-    a.group.position.set(s.x, 0, s.z); a.mv.x = a.mv.z = 0; a.legs = null; a.rt = null; a.fSlot = null; a.jet = null; a.jetY = 0; a.fall = a.dodge = null;
+    a.group.position.set(s.x, standY(s.x, s.z), s.z); a.mv.x = a.mv.z = 0; a.legs = null; a.rt = null; a.fSlot = null; a.jet = null; a.jetY = 0; a.fall = a.dodge = null;
   });
   SQ.fYaw = SQ.fYawT = G.yaw; SQ.lp = null;
   allies.forEach(a => { a.ord = FOLLOW; a.mark = null; a.flank = 0; a.eng = null; });

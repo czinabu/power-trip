@@ -187,7 +187,7 @@ function readCells(i0, j0, i1, j1){
     nav.clear[k] = (Math.abs(x) > edge || Math.abs(z) > edgeZ) ? 0 : clearOf(x, z);
     nav.ledge[k] = nav.clear[k] > 0 && tallSteps.length ? Math.min(nav.clear[k], ledgeClear(buckets ? bucketAt(x, z) || [] : tallSteps, x, z, level)) : nav.clear[k];
     let h = 0;
-    for (let i = 0; i < hazardZones.length && !h; i++) if (hazardContains(hazardZones[i], x, z)) h = i + 1;
+    for (let i = 0; i < hazardZones.length && !h; i++) if (hazardContains(hazardZones[i], x, z) && !(hazardZones[i].top && level >= hazardZones[i].top)) h = i + 1;   // (`top`: a bridge over it is clear of it)
     for (let i = 0; i < vents.length && !h; i++){
       const p = vents[i].group.position;
       if (Math.hypot(x - p.x, z - p.z) < 2.6) h = hazardZones.length + i + 1;

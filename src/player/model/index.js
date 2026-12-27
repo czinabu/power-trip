@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { buildRig, MIRROR, LEG_SCALE, DIM } from './rig.js';
 import { makeStyle } from './styles.js';
 import { resolveLook } from './appearance.js';
-import { JEDI_PARTS } from './jedi.js';
+import { JEDI_PARTS, MOUTH } from './jedi.js';
 import { MANDO_PARTS } from './mando.js';
 import { TROOPER_PARTS } from './trooper.js';
 import { chainGeo, chainWeights, rounded } from './skin.js';
@@ -274,7 +274,7 @@ function dress(R, S, hero, PARTS, player){
     // (a material named ...-matte drops the rim light, which would trace a beard's edge in white, and is lifted just
     // out of the black-cloth fill (styles.js), which greys a black beard at the grazing angles it is all made of)
     // (the Clone Wars armour's paint, when he has picked none: the plate's own colour)
-    const matOf = g => g.mat === 'cwmark' && hero.palette.cwmark == null ? 'clonewar' : soft[g.piece] || soft[named(g)] ? soft[g.piece] || soft[named(g)] : g.mat.endsWith('-matte') ? S.mat(g.mat.slice(0, -6), { noRim: 1, shade: 1.25 }) : g.mat;
+    const matOf = g => g.piece === 'maw' ? MOUTH : g.mat === 'cwmark' && hero.palette.cwmark == null ? 'clonewar' : soft[g.piece] || soft[named(g)] ? soft[g.piece] || soft[named(g)] : g.mat.endsWith('-matte') ? S.mat(g.mat.slice(0, -6), { noRim: 1, shade: 1.25 }) : g.mat;
     const garb = [];
     for (const g of newGear){
       const fitted = fitBody(hero.headOnly && g.piece === 'body' ? headGeo(g.geo) : g.geo, g.W, k.bodyFit);

@@ -244,7 +244,8 @@ export function buildCivilian(kind, seed = 0){
   const baked = bakeDesign('civ:' + kind + ':' + li, k => design(k, kind, L, P), {
     ...L.c, armor: L.plate ? beskar(L.c.armor) : cloth(L.c.armor), armor2: L.plate ? beskar(L.c.armor2) : cloth(L.c.armor2), suit: cloth(L.c.suit), cloth: cloth(L.c.cloth ?? L.c.armor),
     glove: F.skin ?? 0xb88a6a,   // (bare hands: the sleeves' hands are the 'glove' key)
-    skin: F.skin, hair: F.hair, beard: F.hair, stubble: F.hair, lip: 0x8a5444,
+    skin: F.skin, hair: F.hair, beard: F.hair, stubble: F.hair, lip: new THREE.Color(F.skin ?? 0xb88a6a).lerp(new THREE.Color(0x7a3a30), 0.35).getHex(),   // (their own skin, a little redder)
+   
     socket: F.skin != null ? new THREE.Color(F.skin).multiplyScalar(0.72).getHex() : 0x6a4c3a, iris: 0x3a2a1c,
   });
   const vis = instantiate(baked, { seed: seed * 7.3, wear: -2 }), g = new THREE.Group();   // (wear below 0: clean cloth, no grime)

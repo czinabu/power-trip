@@ -29,7 +29,7 @@ const NO_INK = { outline: false };
 
 /* ---------------- faces ---------------- */
 
-export const LID_OPEN = 0.2;   // the lids' scale while the eyes are open (enemies/upper.js faceLife closes them to 1)
+export const LID_OPEN = 0.29;   // the lids' scale while the eyes are open (enemies/upper.js faceLife closes them to 1)
 
 // skin, hair and brow for a face, picked per bake (the bake id carries the index, enemies/mesh.js)
 export const FACES = [

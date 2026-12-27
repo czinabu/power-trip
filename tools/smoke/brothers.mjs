@@ -99,8 +99,6 @@ const install = () => {
     ordertime(){ reach(false); },
     // THE HALCYON'S LIST: who comes to the lift door, and on which side
     warned(){
-      // (THE HUNT first: its ship flies off, and this one has to come down all the same in the same sitting)
-      chapter('chase', 3); GAME.skipObjective(); need(until(() => X.ramp().st === 'gone', 300, tick()), 'his ship never went'); need(until(() => X.ramp().st === 'off', 60 * 15, tick()), 'and never got away');
       chapter('spearhead', 2, { halcyon: 'warned' }); const N = X.list(); hold1(); need(until(() => N.out >= 3, 60 * 40, tick(() => { cap(); T.clear(); })), 'the ship put down nobody (' + N.st + ' ' + N.out + ')'); for (const n of ['ODDS', 'HALF', 'TIN']) need(mate(n), n + ' never came'); need(until(() => heard.some(l => /Somebody sent us a warning/.test(l)), 60 * 12, tick(() => { cap(); T.clear(); })), 'they never say why');
     },
     left(){

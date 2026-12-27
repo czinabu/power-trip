@@ -63,6 +63,8 @@ import { hideThrownSaber, stowHandSaber } from '../player/jedi/force.js';
 import { runInDue } from './run-in.js';
 import { trooperFork } from './wardrobe.js';
 import { clearSquad, trooperSquad, addSquadmate, noteGuests, carrying } from '../allies/squad.js';
+import { dressAs } from './tavi-trial.js';
+import { clearLesson } from './lesson.js';
 import { planApprentice } from '../allies/apprentice.js';
 import { clearDowned } from './revive.js';
 import { playBossIntro } from './cutscene.js';
@@ -132,6 +134,7 @@ export function startLevel(idx, opts){
   G.sandbox = !!(opts && opts.sandbox);
   G.hub = !!(opts && opts.hub);   // the hidden temple (game/hub.js): no foes, no waves, no run
   G.zone = (opts && opts.zone) || null; G.zoneFallT = 0;   // an open zone (game/zone.js): a mission's kit, no objectives of its own, roaming fights
+  clearLesson();   // (a lesson for Tavi: game/lesson.js)
   clearInHand();   // (a scene your hands were in: game/in-hand.js)
   clearHome(); clearDawn(); clearDocks(); clearQuiet();   // (the end of one of the three stories, if that is where this starts from: game/homecoming.js, game/dawn.js, game/docks.js)
   if (!G.hub) for (const fn of runHooks()) fn();   // a run setting off (the hub's welcome tour ends: game/hub-welcome.js), before this mode puts up a panel of its own
@@ -183,6 +186,7 @@ export function startLevel(idx, opts){
   for (const bd of birds) scene.remove(bd.mesh); birds.length = 0;
   for (const dt2 of detos) scene.remove(dt2.mesh); detos.length = 0;
   if (shared._grappleLine) shared._grappleLine.visible = false;
+  dressAs(L);   // (Tavi's trial is played as Tavi: game/tavi-trial.js)
   setHero(G.hero);   // make sure the rig + HUD match the chosen hero on (re)start
 
   buildArena(L);

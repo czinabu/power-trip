@@ -2,7 +2,8 @@
 // A BLOCK IS TWO BLADES CROSSING (src/enemies/meet.js), on the BUILT game stepped by hand: the hero cuts at duellists over and
 // over, and every cut a guard turns must have met its weapon on the way in. One that reaches the body is never turned (it
 // lands, or the foe slips clear). Most cuts are still met, so a guard is still a guard.   ONLY=staff runs just that.
-// The Darksaber meets the named Mandalorians' own weapons too (data/mando-foes.js; Skye holds no guard)
+// The Darksaber meets the named Mandalorians' own weapons too (data/mando-foes.js; Skye holds no guard), and a saber
+// meets a spear in the hand of a type that carries something else (Commander Hadrak)
 //   npm run build && npm run smoke:blade-meets
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { steppedPage } from '../stepped-page.mjs';
@@ -61,12 +62,12 @@ if (!ONLY || ONLY.includes('friend')){
   try { console.log('ok   friend ' + JSON.stringify(await page.evaluate(`(${friend})()`))); } catch(e){ bad++; console.log('FAIL friend: ' + e.message.split('\n').slice(0, 3).join(' ')); }
   await page.close();
 }
-for (const [hero, forms] of [['jedi', ['niman', 'shien', 'staff', 'jarkai']], ['mando', ['darksaber', ...Object.keys(NAMED_LOOKS).filter(k => ['hunter', 'champion', 'warden'].includes(NAMED_LOOKS[k].kit))]]]){
+for (const [hero, forms] of [['jedi', ['niman', 'shien', 'staff', 'jarkai', 'COMMANDER HADRAK']], ['mando', ['darksaber', ...Object.keys(NAMED_LOOKS).filter(k => ['hunter', 'champion', 'warden'].includes(NAMED_LOOKS[k].kit))]]]){
   const run = forms.filter(f => !ONLY || ONLY.includes(f));
   if (!run.length) continue;
   const page = await steppedPage(browser, hero, errors);
   for (const f of run){
-    try { const n = await page.evaluate(`(${fight})(${NAMED_LOOKS[f] ? '"darksaber", ' + JSON.stringify([['duelist', NAMED_LOOKS[f], f]]) : JSON.stringify(f)})`); through += n.through; console.log('ok   ' + f + ' ' + JSON.stringify(n)); }
+    try { const n = await page.evaluate(`(${fight})(${NAMED_LOOKS[f] ? (hero === 'mando' ? '"darksaber", ' : '"niman", ') + JSON.stringify([['duelist', NAMED_LOOKS[f], f]]) : JSON.stringify(f)})`); through += n.through; console.log('ok   ' + f + ' ' + JSON.stringify(n)); }
     catch(e){ bad++; console.log('FAIL ' + f + ': ' + e.message.split('\n')[0]); }
   }
   await page.close();

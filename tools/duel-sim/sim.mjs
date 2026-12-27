@@ -80,7 +80,8 @@ function jobs(){
                     sentinels: Array.from({ length: 3 }, () => ({ type: 'phalanx' })),
                     mixed: [{ type: 'duelist' }, { type: 'acolyte', rank: 'adept', form: 'shiicho' }, { type: 'phalanx' }, { type: 'grunt' }] };
     const forms = opt('forms', FORMS.join()).split(',');
-    for (const [pack, foes] of Object.entries(packs)) for (const form of forms) for (let r = 0; r < REPS; r++)
+    const only = opt('packs', '') && opt('packs').split(',');   // --packs sentinels: just those
+    for (const [pack, foes] of Object.entries(packs)) if (!only || only.includes(pack)) for (const form of forms) for (let r = 0; r < REPS; r++)
       J.push({ tag: 'crowd', form, foe: pack, rank: '-', cfg: { form, loadout: loadoutFor(form), foes, depth: 6, seed: s++ * 31337 + r, tmax: 120, spread: 6 } });
   } else if (PLAN === 'solo'){
     // the rank and file's blades one on one (data/duel.js PERFECT.solo), against three of the hero's forms

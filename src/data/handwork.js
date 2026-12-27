@@ -32,6 +32,12 @@ export const HAND_WORDS = {
   fix: { jedi: 'FREE IT', mando: 'FIX IT', trooper: 'FIX IT' },
   up: { jedi: 'GET HIM UP', mando: 'GET HIM UP', trooper: 'GET HIM UP' },
   lift: { jedi: 'LIFT WITH THEM', mando: 'TAKE THE WEIGHT', trooper: 'TAKE THE WEIGHT' },
+  giveblade: { jedi: 'GIVE TAVI THE BLADE', mando: 'GIVE IT', trooper: 'GIVE IT' },   // (Tavi: data/tavi-scenes.js, data/tavi-lessons.js)
+  braidit: { jedi: 'TIE THE BRAID', mando: 'TIE IT', trooper: 'TIE IT' },
+  lightit: { jedi: 'TELL TAVI TO LIGHT IT', mando: 'LIGHT IT', trooper: 'LIGHT IT' },
+  crossit: { jedi: 'CROSS BLADES', mando: 'CROSS BLADES', trooper: 'CROSS BLADES' },
+  cutbraid: { jedi: 'CUT THE BRAID', mando: 'CUT IT', trooper: 'CUT IT' },
+  liftwith: { jedi: 'LIFT IT TOGETHER', mando: 'LIFT IT TOGETHER', trooper: 'LIFT IT TOGETHER' },
   call: { jedi: 'BREACH', mando: 'BLOW IT', trooper: 'CALL THE BREACH' },
   pry: { jedi: 'CUT THE HINGE', mando: 'PRY IT OPEN', trooper: 'PRY IT OPEN' },   // (the day you found Rook: data/missions-finding.js)
   notch: { jedi: 'CUT HIS LINE', mando: 'CUT HIS LINE', trooper: 'CUT HIS LINE' },
@@ -57,6 +63,7 @@ export const HAND_WORDS = {
   one: { jedi: 'ONE', mando: 'ONE', trooper: 'ONE' },
   two: { jedi: 'TWO', mando: 'TWO', trooper: 'TWO' },
   three: { jedi: 'THREE', mando: 'THREE', trooper: 'THREE' },
+  draw: { jedi: 'DRAW YOUR BLADE', mando: 'DRAW YOUR BLADE', trooper: 'DRAW YOUR BLADE' },   // (the Doorkeepers: data/after-you.js)
   lower: { jedi: 'LOWER THE BLADE', mando: 'LOWER THE BLADE', trooper: 'LOWER THE BLADE' },
   hername: { jedi: 'CALL HER NAME', mando: 'CALL HER NAME', trooper: 'CALL HER NAME' },   // (the names in the Ledger: data/roll-call.js)
   hisname: { jedi: 'CALL HIS NAME', mando: 'CALL HIS NAME', trooper: 'CALL HIS NAME' },

@@ -73,7 +73,7 @@ body.hv-quiet #banner.obj :is(p,#bannerk){display:none}
 body.hv-quiet #banner.tw #bannerk{display:none}   /* a twist: what it is, and what to do about it */
 
 /* ---------- the squad: who, and how they are. Orders and keys as they change, or until you know them ---------- */
-body.hv-quiet #squadhud{background:none;padding:0;text-shadow:var(--outline);bottom:96px}
+body.hv-quiet #squadhud{background:none;padding:0;text-shadow:var(--outline)}
 body.hv-quiet #squadhud:not(.sq-open){width:170px}
 body.hv-quiet #squadhud:not(.sq-open) :is(.sq-head>span:first-child,.sq-row:not(.down) .sq-o,.sq-gr,.sq-rev){display:none}
 body.hv-quiet #squadhud:not(.sq-open,.sq-new) :is(.sq-head,.sq-ord){display:none}

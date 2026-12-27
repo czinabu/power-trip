@@ -198,6 +198,24 @@ The Jedi's Padawan, the Mandalorian's foundling and the trooper's second (`data/
   step, and a tile on the PROFILE's overview. The side mission that brings the Padawan says so on its card.
 - **Once they've come**, the results screen, the hub's guide and one note in the next fight say where they wait.
 
+## Raising Tavi
+
+What the Jedi does with Tavi once they are taken on. All of it waits at Tavi's post in the training wing, alone only.
+
+![Tavi's days](screenshots/raising-tavi.jpg)
+
+- **Six lessons** (`data/tavi-lessons.js`), played on the mat with your own keys (`game/lesson.js`), one for each stage Tavi has
+  reached and the rest once they are a Knight. Each is one thing Tavi then does unasked in a fight (`allies/tavi-lessons.js`,
+  run by `allies/apprentice.js`, reached from `player/damage.js` through `shared.tavi`). On a boss they help and never win it (HELP).
+- **Tavi's path** (`taviPath`): yours on the day you took them, until two lessons of one path make it their own. It is on their hem.
+- **Four days** (`data/tavi-scenes.js`, `game/tavi-scenes.js`): taken on, the braid, the blade, the knighting. Tavi looks the part
+  only once the day has been seen (`lookStage`); a Tavi from an older save keeps what they had.
+- **The trial** (`data/tavi-trial.js`, `game/tavi-trial.js`): `side:tavi-trial`, on no list, played as Tavi (`level.as`) with no squad.
+  XP alone makes nobody a Knight: three lessons, the trial, then the knighting.
+- **Traps:** a cut's `onStrike` runs while `player` is the figure being posed (`player/stand-in.js`), so note it and act after. A look
+  passed to `setPlayAs` is a resolved one: `wear` is a number there, and a word turns the whole model black.
+- **Test:** `npm run smoke:tavi` (PARTS=temple,fights,trial).
+
 ## Keepsakes and the saber ceremony
 
 PROFILE › KEEPSAKES (`ui/keepsakes-ui.js`), the card a chapter closes with (`ui/ability-card.js`) and the shelf in each hub
@@ -264,3 +282,4 @@ On a quiet screen (SCREEN ELEMENTS on SMART or MINIMAL, `ui/quiet.js`), a mark s
 - **The duel plate** (`ui/duel-plate.js`): one for the named foe you face, each health block one perfect strike. It hides the bars over that foe's head (`e.plated`) and hangs under a final boss's own bar.
 - **The saber lock** (`enemies/duel.js`, numbers in `data/duel.js` `lock`): one press answers each wave, on the beat the bar's two marks meet. Settings · SABER LOCK · HOLD (`G.lockMode`) needs no timing.
 - **The duel view** (`data/config.js` `camera.ja.duelTilt`): the Jedi's view tips down onto the pair, slowly and without leaving the centre, and `player/blade-dim.js` lowers your own blade's glow.
+- **The left column** (`ui/hud-stage.js` `placeLeft`): the wave line, then the squad's health bars and its calls, then streak, notes and boons, each under the last. On a narrow screen the column starts below a boss's bar.

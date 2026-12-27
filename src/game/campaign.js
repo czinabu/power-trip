@@ -275,7 +275,7 @@ function roster(act, pos){
   const pips = mine.map(([, i]) => '<i class="' + (i < pos ? 'done' : i === pos ? 'now' : '') + '"></i>').join('');
   const at = mine.findIndex(([, i]) => i === pos) + 1;
   return '<div class="cc-chapters"><span class="pips">' + pips + '</span><span class="at">' + at + ' OF ' + mine.length + ' IN THIS ACT</span>' +
-    '<span class="nx">' + (next ? 'NEXT · ' + esc(chapterTitle(next[0])) : 'LAST CHAPTER OF THE ACT') + '</span></div>';
+    '<span class="nx">' + (next ? 'NEXT · ' + (next[1] === actTwoAt() && !G.actTwo ? 'YOUR CHOICE' : esc(chapterTitle(next[0]))) : 'LAST CHAPTER OF THE ACT') + '</span></div>';
 }
 // the card's key line: Space (or Enter) or a click on the keyboard; the pad's A (or MENU: engine/gamepad.js)
 function beginHint(what){

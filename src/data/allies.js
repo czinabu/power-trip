@@ -42,10 +42,11 @@ export const SQUAD = {
   // who comes when the hero calls: in this order (looks: enemies/mesh.js MODELS · cloth = the unit markings)
   roster: {
     jedi: [
-      { name: 'SGT. VANT', role: 'rifle', model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: 0x2f63c4 },
-      { name: 'BRISK',     role: 'rifle', model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: 0x2f63c4 },
-      { name: 'HAMMER',    role: 'heavy', model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: 0x2f63c4, scale: 1.06 },
-      { name: 'TALLY',     role: 'rifle', model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: 0x2f63c4 },
+      // (THE DOORKEEPERS, data/battalion.js: men of half a dozen legions, each still in the paint of his own, and the one yellow line)
+      { name: 'HINGE',    role: 'rifle', model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: 0x4f7a4a, door: true },
+      { name: 'WICK',     role: 'rifle', model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: 0xa8482e, door: true },
+      { name: 'DEADBOLT', role: 'heavy', model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: 0x46587c, scale: 1.06, door: true },
+      { name: 'TRANSOM',  role: 'rifle', model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: 0x7c4f86, door: true },
     ],
     mando: [
       { name: 'KORA',  role: 'rifle', model: 'mandalorian', color: 0x5f7a8c, eye: 0xffa040, cloth: 0x7a2a22 },
@@ -53,8 +54,7 @@ export const SQUAD = {
       { name: 'BRUN',  role: 'heavy', model: 'mandalorian', color: 0x8c8f94, eye: 0xffa040, cloth: 0x3a2a4a, scale: 1.06 },
       { name: 'ARLA',  role: 'rifle', model: 'mandalorian', color: 0x4e6e5a, eye: 0xffa040, cloth: 0x6a5a2a },
     ],
-    // the clone trooper's own fire team: the same brothers who fight beside the Jedi, in the legion's blue,
-    // now the trooper's band of deserters
+    // the clone trooper's own fire team, in the legion's blue: the trooper's band of deserters
     // Specialists: HAMMER's rotary PINS whatever it hits (as SUPPRESS does), PATCH the medic comes with the FIELD MEDIC
     // pick (`need`), TALLY is the scout. `tag` is the mark by the name in the squad panel
     trooper: [

@@ -59,6 +59,10 @@ Troopers move with the hero's ground handling and legs, so they read as people r
   parry it or back out of reach. It never guards. About four brutes in ten bring one, less likely right after another.
   Named brutes and the Warbringer keep the maul. In co-op the weapon travels as a flag (`SWORD`, `src/net/foes.js`).
   Tests: `npm run smoke:brutes`.
+- **What stops a lightsaber:** another saber, a powered vibro edge or electro weapon, and beskar. Nothing else. A maul only
+  stops a cut on its powered head (`ARM_LINE.maul` and `meetsWeapon`, `src/player/jedi/clash.js`): the blade goes through the
+  haft. A Sentinel's shield is carved through (`src/enemies/shield-cuts.js`): each cut leaves a gash and wears it down, the
+  bearer stands its ground, and it falls apart after about three. A new weapon or shield has to say which side it is on.
 - **Ranged troopers:** out of range they advance along the field. In range with no shot they hide behind cover and
   peek; after 3s they flank for 4s to find a clear shot instead of firing into the wall.
 

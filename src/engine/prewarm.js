@@ -115,7 +115,7 @@ for (const t of [...Object.values(ENEMY_TYPES), withSword(ENEMY_TYPES.brute)]){ 
 }
 for (const [foe, name] of [['officer', 'THE MARSHAL'], ['officer', 'CAPTAIN VORN'], ['duelist', 'THE CHALLENGER'], ['lancer', 'THE JET ACE'], ['duelist', 'THE CLAN CHAMPION'], ['duelist', 'THE IRON WARDEN'], ['lancer', 'THE BUYER']])
   jobs.push(() => buildEnemyMesh({ ...ENEMY_TYPES[foe], ...NAMED_LOOKS[name] }));   // the named foes who are somebody (data/named-looks.js)
-for (const roster of Object.values(SQUAD.roster)) for (const d of roster) jobs.push(() => buildEnemyMesh({ model: d.model, color: d.color, eye: d.eye, cloth: d.cloth, scale: d.scale || 1, ranged: true }));
+for (const roster of Object.values(SQUAD.roster)) for (const d of roster) jobs.push(() => buildEnemyMesh({ model: d.model, color: d.color, eye: d.eye, cloth: d.cloth, scale: d.scale || 1, ranged: true, door: d.door }));
 for (const look of CAST_IDS) jobs.push(() => buildEnemyMesh(ENEMY_TYPES.acolyte, { look }));   // the saber cast's named faces (data/saber-cast.js)
 jobs.push(() => buildEnemyMesh({ ...ENEMY_TYPES[MAGISTRATE.type], ...MAGISTRATE.dress }));
 jobs.push(() => buildEnemyMesh({ ...ENEMY_TYPES[MARSHAL_BOSS.type], ...MARSHAL_BOSS.dress }));   // the Marshal as the trooper's final boss   // the Iron Magistrate in his own model (Darth Vexis is a cast look above: data/saber-cast.js)

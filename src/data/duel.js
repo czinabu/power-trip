@@ -436,7 +436,8 @@ export const MANDO_MELEE = {
 };
 
 /* HOLDING FAST (enemies/holdfast.js) — what a light cut does to a sentinel's shield and to a brute.
-   shield: a light cut from the front bounces off; it wears the shield at `wear` × its damage, and `chip` of it gets through.
+   shield: a light cut from the front goes through the shield without moving its bearer; it wears the shield at `wear` × its
+   damage, and `chip` of it reaches the body.
    brute: after `rocks` light cuts, each within `memory` s of the last, it stops flinching at them for `time` s.
    keep: only one foe at a time holds fast, and it stays that one for this many seconds after your last cut on it. */
-export const HOLDFAST = { keep: 2.5, shield: { wear: 0.6, chip: 0.05 }, brute: { rocks: 2, memory: 1.6, time: 2.6 } };
+export const HOLDFAST = { keep: 2.5, shield: { wear: 0.53, chip: 0.05 }, brute: { rocks: 2, memory: 1.6, time: 2.6 } };

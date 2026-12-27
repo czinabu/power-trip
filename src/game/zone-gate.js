@@ -18,7 +18,8 @@ import { ZONES } from '../data/zones.js';
 import { CHAPTERS, chapterOrder, chapterNo } from '../data/campaign.js';
 import { GATE_CHAPTERS } from '../data/campaign-gate.js';
 import { FORM_PATH, FORMS, STARTING_FORMS, forkClosed } from '../data/forms.js';
-import { profileOf, track, rankIndex, sideWon } from './profile.js';
+import { profileOf, track, rankIndex, sideWon, apprenticeOf } from './profile.js';
+import { TRIAL_LESSONS } from '../data/tavi-lessons.js';
 import { SIDE_BY_ID, SIDE_PREFIX } from '../data/side-quests.js';
 import { chapterEarned, campaignBeaten } from './wardrobe.js';
 import { practiceOf } from './practice.js';
@@ -151,6 +152,7 @@ export function grantEarned(key, hero){
 // The temple's CALLS FOR AID stone, the galaxy map and the Missions page all ask this
 export function sideLock(q, hero = G.hero){
   if (!q) return 'UNKNOWN';
+  if (q.tavi && (hero !== 'jedi' || (apprenticeOf('jedi').lessons || []).length < TRIAL_LESSONS)) return 'TEACH TAVI THREE LESSONS';   // (Tavi's trial: data/tavi-trial.js)
   if (q.post && !(profileOf(hero).won > 0)) return 'BEAT THE CAMPAIGN';
   if (q.needs && !sideWon(SIDE_PREFIX + q.needs, hero)) return 'WIN ' + SIDE_BY_ID[SIDE_PREFIX + q.needs].title;
   if (q.after && !heroCleared(q.after, hero)) return 'CLEAR ' + (chapterTitle(q.after, hero) || 'MORE OF THE CAMPAIGN');
@@ -162,6 +164,7 @@ export function sideLockLine(q, hero = G.hero){
   const need = sideLock(q, hero);
   if (!need) return null;
   if (need.startsWith('WIN ')) return 'Win the side mission ' + need.slice(4);
+  if (need.startsWith('TEACH ')) return 'Teach Tavi three lessons at the temple';
   if (need.startsWith('REACH ')) return 'Reach ' + need.slice(6);
   if (need.startsWith('CLEAR ')) return chapterLock(q.after, hero);
   return 'Beat the campaign';

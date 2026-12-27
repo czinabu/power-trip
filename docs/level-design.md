@@ -276,6 +276,10 @@ forward trench and theirs come, a stretch at a time and then two at once, six pu
 the trench, or cross the snow and bring down whatever sends them. One left alone falls back to the rear trench, an officer sits down in
 the one it lost, and it has to be taken back before the walker comes. That is all it costs.
 
+On a small map (the Jedi's `after-you`) crossing the mud is too short a run to be worth a whole stretch, so there `relief` is set: an officer down is one
+attack fewer, and another takes his place. `near` says how close counts as being there. A mission can hold two fronts (`later: true` on
+an objective whose front comes after another part of it), and `FRONT_LOOKS` says whose colours your men wear.
+
 **A gun to a stretch** (the trooper's `lastassault`, kind `battery`): the company is pinned on the beach, and each stretch is held by a gun that
 shells you while it is theirs and them once it is yours (`game/twists/guns.js`). They try to take the guns back (`tries`) before the army goes.
 

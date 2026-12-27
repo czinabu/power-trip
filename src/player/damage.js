@@ -33,7 +33,7 @@ import { diffDmgMul, diffWindow } from '../data/difficulty.js';
 import { masteryXp } from '../game/progression.js';
 import { DUEL } from '../data/duel.js';
 import { startLock, lockKindAt, skilled, addPosture, perfectFor } from '../enemies/duel.js';
-import { contactPoint, parryContact, recoilSwing, knockWeapon, formWeight, theirSparks } from './jedi/clash.js';
+import { contactPoint, parryContact, recoilSwing, knockWeapon, formWeight, theirSparks, meetsWeapon } from './jedi/clash.js';
 import { mandoCatch } from './mando/melee.js';
 import { tutEvent } from '../game/tutor-bus.js';
 import { mandoGuarding, beskarBlock, beskarCrushed, beskarTurn } from './mando/weapons.js';
@@ -197,7 +197,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   // moment after (net/foes.js stamps awayAt); foes leave you be meanwhile (player/players.js huntable)
   if (coopRun.live && (G.paused || G.skillSelect || performance.now() - (player.awayAt ?? -1e9) < AWAY_GRACE)) return 'none';
   if (!silent) wakeBlade();   // the blade was put out (5): a blow lights it on reflex, too late to guard this one (player/holster.js)
-  if (dashSafe()){ if (!silent) perfectDodge(fromPos); return 'none'; }
+  if (dashSafe()){ if (!silent) perfectDodge(fromPos); if (melee && shared.tavi && opts && opts.by) shared.tavi.dodged(opts.by); return 'none'; }   // (Tavi strikes whoever missed: allies/tavi-lessons.js)
   if (melee && opts && opts.by && opts.by.ff) dmg *= matchup(opts.by).hurt;   // the form counter: a blade whose form beats yours cuts deeper (enemies/foeform.js)
   const raw = dmg;
   // FORCE BARRIER, caught as it snaps up: a melee blow in its first beat is thrown back at whoever swung it
@@ -223,7 +223,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   if (melee && fromPos && !silent && !(opts && opts.noClash) && player.swing && !player.swing.recoil && !player.fin && player.atkT > 0 && (!isGunner() || player.weapon === 'darksaber')){
     const k = player.swing.t / player.swing.dur, C = CFG.player.clash;
     TMP.subVectors(fromPos, playerPos()); TMP.y = 0;
-    if (k >= C.from && k <= C.to && TMP.lengthSq() > 0.001 && TMP.normalize().dot(fwd()) > 0.2 && bladeClash(fromPos)) return 'clashed';
+    if (k >= C.from && k <= C.to && TMP.lengthSq() > 0.001 && TMP.normalize().dot(fwd()) > 0.2 && meetsWeapon(opts && opts.by) && bladeClash(fromPos)) return 'clashed';   // (a brute's maul: only its head stops a saber)
   }
   // perched on high ground — a grounded melee attacker simply can't reach up to you
   if (melee && fromPos && playerPos().y - fromPos.y > MELEE_REACH_UP){
@@ -241,6 +241,8 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
       return 'blocked';
     }
   }
+  // a blow from behind you, and the Padawan you taught to stand there (allies/tavi-lessons.js)
+  if (melee && fromPos && !silent && !chip && !pierce && !G.duel && shared.tavi && shared.tavi.guard(fromPos, opts && opts.by)) return 'blocked';
   // MANDO — THE BESKAR GUARD (data/mando.js BESKAR_GUARD): hold RMB and the vambrace soaks what comes from the front.
   // DEFENSE IS A SINGLE-BLASTER PRIVILEGE (and his bare hands'): DUAL bracing is purely offensive — an aggressive
   // gunslinger stance with NO damage reduction. The DARKSABER skips this and uses the full lightsaber block/parry
@@ -465,6 +467,8 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
       updateBoonStrip();
       return 'phoenix';
     }
+    // HOLD ON — your Padawan (or, at Tavi's own trial, what you taught them) won't let you fall, once a level (allies/tavi-lessons.js)
+    if (shared.tavi && !G.duel && shared.tavi.fall()) return 'held';
     // DOWNED — with a squadmate standing (and a second chance left this wave), you drop instead (game/revive.js)
     if (heroCanGoDown()){ downHero(); return 'downed'; }
     // OUT — co-op, no second chance left but a teammate still standing: out of this fight, not the run (game/revive.js)

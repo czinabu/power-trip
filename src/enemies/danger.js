@@ -8,6 +8,7 @@
 
 import { G, enemies } from '../state.js';
 import { hooks } from '../net/run.js';
+import { dropShield } from './shield-cuts.js';
 import { floater } from '../fx/floaters.js';
 import { V3 } from '../utils.js';
 import { segBlockedBySolids, segBlockedTall, spotBlocked } from '../world/collision.js';
@@ -67,7 +68,7 @@ export function breakShield(e, remote){
   if (!e || e.dead || !e.t.shield || e.shieldBroken) return;
   e.shieldHp = 0; e.shieldBroken = true;
   if (e.net && !remote && hooks.danger) hooks.danger({ k: 's', n: e.nid, x: 0, z: 0 });
-  if (e.group.userData.shield) e.group.userData.shield.visible = false;
+  dropShield(e);
   const p = e.group.position;
   floater(V3(p.x, p.y + 2, p.z), 'SHIELD DOWN', '#ffd24a');
 }

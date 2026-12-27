@@ -11,8 +11,7 @@
 export const TALK = {
   // ---------- the clones ----------
   'SGT. VANT': {
-    jedi: ['Never thought I\'d follow a Jedi again. Don\'t make me regret it.', 'Rifles are cool, squad\'s up. We go when you go.',
-           'Quiet like this, on Kamino they\'d call it a drill. Out here it means they\'re regrouping.'],
+    jedi: ['Never thought I\'d follow a Jedi again. Don\'t make me regret it.', 'Rifles are cool, squad\'s up. We go when you go.'],
     trooper: ['Count your charge packs. Brisk never does, so I count his too.', 'Eight years hauling cargo, and my hands still know this rifle. Funny.',
               'Brisk talks when he\'s scared. You\'ve noticed he never stops.'],
   },
@@ -30,6 +29,13 @@ export const TALK = {
           'Every one of you comes home. That\'s the job. That\'s the only job.'],
   TALLY: ['I count six on the far ridge. Make that five. Make that whatever you want, sir.', 'Wind\'s from the left. They never account for the wind.',
           'Sightlines are good from here. I\'ll call them before they call you.'],
+  // ---------- the Doorkeepers, beside the Jedi (data/after-you.js) ----------
+  HINGE: ['One of them asked me if I was a good clone or a bad clone. I said I was a tired one.', 'They hold on to your thumb. Nobody tells you that. They get your thumb and that is you for the day.',
+          'Forty across the outer worlds so far. I keep the count so the Commander does not have to.'],
+  WICK: ['Mine is still in there. Needle could not get at it. So if I ever go quiet on you, step away from me.', 'I sleep better without the rifle. Whoever has it does not sleep at all.',
+         'You are not frightened of me. You should be, a little. It helps.'],
+  DEADBOLT: ['I go through last. It is not a brave thing. Somebody has to shut it.', 'The big gun is for the big ones. For the rest I just look at them.'],
+  TRANSOM: ['I was up there an hour before you came. You walked right under me.', 'Nobody ever looks up. I have built a whole life on that.'],
   // ---------- the clan ----------
   KORA: ['The covert taught me to shoot before it taught me to read. Both have been useful.', 'Stay close. The Armorer would melt me down if I lost you.',
          'This is the Way. Also, there are a lot of them. Both things are true.'],

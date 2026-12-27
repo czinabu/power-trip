@@ -46,21 +46,23 @@ export const APPRENTICES = {
     cap: [1, 2, 3, 3],   // by your Order rank: Padawan, Knight, Master, Grand Master
     stages: [
       { nm: 'YOUNGLING', xp: 0, line: 'Tavi trains with a practice blade. It stings. It doesn\'t cut much.',
-        look: { scale: 0.84, look: 'TAVI 0' },
+        look: { scale: 0.8, look: 'TAVI 0' },
         role: { hp: 120, speed: 7.0, dmg: 12, range: 11, reach: 2.0, every: [0.95, 1.25], windup: 0.24, leash: 12, melee: true, deflect: 0.25 } },
       { nm: 'PADAWAN', xp: 60, line: 'Tavi wears the braid now, and starts to use the powers you use: push, pull, a thrown blade, a healing touch.',
-        look: { scale: 0.94, look: 'TAVI 1' },
+        look: { scale: 0.87, look: 'TAVI 1' },
         role: { hp: 160, speed: 7.2, dmg: 18, range: 12, reach: 2.1, every: [0.9, 1.15], windup: 0.23, leash: 14, melee: true, deflect: 0.35 }, powers: 1 },
       { nm: 'PADAWAN · OWN SABER', xp: 220, line: 'Tavi built a lightsaber in the forge. Its colour leans the way you lean.',
-        look: { scale: 1.04, look: 'TAVI 2', own: true },
+        look: { scale: 0.94, look: 'TAVI 2', own: true },
         role: { hp: 190, speed: 7.3, dmg: 24, range: 13, reach: 2.2, every: [0.85, 1.1], windup: 0.22, leash: 15, melee: true, deflect: 0.45 }, powers: 2 },
       { nm: 'KNIGHT', xp: 500, line: 'Tavi passed their trials. A Knight of what is left of the Order, and still at your side.',
-        look: { scale: 1.14, look: 'TAVI 3', own: true },
+        look: { scale: 1, look: 'TAVI 3', own: true },
         role: { hp: 220, speed: 7.4, dmg: 30, range: 13, reach: 2.3, every: [0.8, 1.05], windup: 0.22, leash: 16, melee: true, deflect: 0.55 }, powers: 9 },
     ],
     model: 'acolyte', weapon: 'saber', color: 0xd2c4a2, cloth: 0x6b4f37,
     // the blade: the practice blade until they build their own, then by your lean (game/profile.js leanOf)
     blade: { training: 0xffe6a0, light: 0x3aff8c, mid: 0x4a86ff, dark: 0xff5a2a },
+    // (what you teach Tavi, the days each stage is marked by, and the trial before KNIGHT: data/tavi-lessons.js, tavi-scenes.js,
+    // tavi-trial.js. KNIGHT takes all of its xp, your rank and the trial)
     // THE POWERS (stage `powers` of them, picked from what your run has: the first that's open, in this order). `need`: a
     // run unlock (G.unlocked) or a Force Tree card (player.skills), any of them. cd: seconds between, before the
     // CONTROL branch's cut

@@ -3,6 +3,7 @@
 // named duellists, set up the way their missions set them up (data/missions.js duel entries, game/mission.js
 // spawnInquisitor: hp × the duellist's, dmg ×, a rematch's duel overrides, a master's repertoire), at the depth of the
 // run they're met at. hpm(depth) is a campaign foe's health that deep.
+import { NAMED_LOOKS } from '../../src/data/named-looks.js';
 export function bossFoes(hpm){
   const champ = (form, rank, hp, dmg, depth, extra = {}) => ({ depth, foes: [{ type: 'acolyte', form, rank, hpMul: hpm(depth), champ: { hp, dmg, ...extra } }] });
   return {
@@ -19,6 +20,7 @@ export function bossFoes(hpm){
                        rage: 0.5, rageDuel: { feint: 0.4, delay: 0.3, chain: 3 } }),   // the Grand Inquisitor
     trialknight: champ('djemso', 'master', 4, 1, 14, { name: 'THE KNIGHT', keeps: 'djemso', duel: { block: 0.72, posture: 160, feint: 0.3, chain: 2, counter: 0.55 },
                        rage: 0.45, rageDuel: { chain: 3, counter: 0.6 } }),   // the Trial of the Knight
+    hadrak:      { depth: 12, tmax: 180, foes: [{ type: 'duelist', form: 'staff', rank: 'knight', hpMul: hpm(12), dress: NAMED_LOOKS['COMMANDER HADRAK'], champ: { name: 'COMMANDER HADRAK', hp: 4.6, dmg: 1.15, rage: 0.45 } }] },   // the base on Hoth: a spear, not a saber
     // (not bosses: the two weapons a brute may bring, data/enemies.js BRUTE_BLADE, two at a time)
     brutemaul:   { depth: 6, tmax: 60, foes: [{ type: 'brute', arm: 'maul', hpMul: hpm(6) }, { type: 'brute', arm: 'maul', hpMul: hpm(6) }] },
     brutesword:  { depth: 6, tmax: 60, foes: [{ type: 'brute', arm: 'sword', hpMul: hpm(6) }, { type: 'brute', arm: 'sword', hpMul: hpm(6) }] },

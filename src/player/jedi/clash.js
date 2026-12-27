@@ -23,8 +23,9 @@ const ARM_LINE = {
   sword: [inArm(-0.05), inArm(-1.08)],
   saber: [inArm(-0.16), inArm(-1.28)],
   greatsword: [inArm(-0.1, GREAT), inArm(-1.3, GREAT)],
-  maul:  [inArm(0), inArm(-1.25)],
+  maul:  [inArm(-0.92), inArm(-1.3)],     // its powered head only: a lightsaber goes through the haft
   pike:  [inArm(-0.2, PIKE), inArm(-1.98, PIKE)],
+  spear: [inArm(-0.2, PIKE), inArm(-2.55, PIKE)],   // a warlord's beskar spear, in the hand of a type that carries something else (named-looks.js: Commander Hadrak)
   blasters: [inArm(0.1), inArm(-0.62)],   // (a Mandalorian's vambrace blade: enemies/mesh.js)
   repeater: [inArm(0.1), inArm(-0.62)],
 };
@@ -40,12 +41,20 @@ export function foeBlade(e, outB, outT){
   let node = null, line = null;
   if (u.staff){ node = u.staff; line = LONG_LINE[e.t.weapon] || STAFF_LINE; }
   else if (u.saber && u.weaponArm){ node = u.saber; line = SABER_LINE; }   // a saber in its own slot: tipped or reversed in the fist (enemies/foestance.js)
-  else if (u.weaponArm){ node = u.weaponArm; line = ARM_LINE[e.t.weapon || 'maul']; }
+  else if (u.weaponArm){ node = u.weaponArm; line = ARM_LINE[e.t.weapon || 'maul'] || ARM_LINE[u.held]; }   // (held: what its own model has in its hand, when its type's weapon isn't it)
   if (!node || !line) return false;
   node.updateWorldMatrix(true, false);
   outB.copy(line[0]); node.localToWorld(outB);
   outT.copy(line[1]); node.localToWorld(outT);
   return true;
+}
+/* WHAT A LIGHTSABER CAN'T CUT stops it: another saber, a powered vibro edge or beskar. A maul is all haft but for its
+   head, so a cut in flight only stops his swing if it is really on the head. True for every other weapon. */
+const HEAD_REACH = 0.45;
+export function meetsWeapon(e){
+  if (!e || !e.group || (e.t.weapon || 'maul') !== 'maul' || !foeBlade(e, FB, FT) || !bladeSegment(PB, PT)) return true;
+  for (let i = 0; i <= 8; i++) if (nearOnSeg(Q.lerpVectors(PB, PT, i / 8), FB, FT, N) < HEAD_REACH * HEAD_REACH) return true;
+  return false;
 }
 export function bossBlade(outB, outT){
   const b = shared.boss, h = b && b.group.userData.hand;

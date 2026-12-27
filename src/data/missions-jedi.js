@@ -3,6 +3,10 @@
 //
 //   academy-vael   the Ember Academy with Vael beside you the whole way, and the last ship at the end of it
 //                  (game/last-ship.js: the door that only shuts from his side)
+//   after-you      Sallow Reach: the clones who have the refuge's children, the wall you hold with them, and the landing you
+//                  take together (data/after-you.js, game/after-you.js; the two battles: data/front.js sallowYard, sallowLanding)
+
+import { PURGE } from './factions.js';
 
 export function jediMissions(MISSIONS){
   const A = MISSIONS.academy, last = A.objectives.length - 1, out = {};
@@ -17,5 +21,20 @@ export function jediMissions(MISSIONS){
         task: 'Run for the hangar with Vael', doneLine: 'THE LAST SHIP IS AWAY', doneSub: 'He is not on it.' },
     ],
     done: 'The children are out. All thirty of them.' };
+  out['after-you'] = { id: 'after-you', title: 'AFTER YOU', campaignOnly: true, heroes: ['jedi'], sallow: true,
+    blurb: 'find the transport that went quiet, and who has the children',
+    level: { name: 'MISSION — SALLOW REACH', sub: 'A ferry landing on the mud, at night. The last place the transport called from.', arena: 72, floor: 0x6f7468, fog: 0x50707e, sky: 0x28486c, layout: 'sallow', waves: [], hazards: {} },
+    start: [25, 13.6, -Math.PI / 2], kit: 5, grant: { jedi: ['throw', 'slam'] }, foeLook: PURGE, squad: 2, squadFrom: 1,
+    objectives: [
+      { kind: 'reach', title: 'FIND THE TRANSPORT', start: [25, 13.6, -Math.PI / 2],
+        say: 'There. That is the ship. No lights, no engine. Go quietly, and look at everything.', task: 'Search the landing', doneLine: 'THE DOORKEEPERS', doneSub: 'Twelve clones, and sixteen children asleep.' },
+      { kind: 'front', map: 'sallowYard', later: true, title: 'HOLD THE SEA WALL', start: [0, -14, 0], music: 'battle',
+        say: 'They are coming over the mud for the children. Tell the clones to hold, and be where it is worst.', task: 'Hold the sea wall in front of the house', doneLine: 'THE WALL HOLDS', doneSub: 'Nobody got as far as the door.' },
+      { kind: 'front', map: 'sallowLanding', later: true, title: 'TAKE THE LANDING', start: [0, -14, 0], music: 'battle',
+        say: 'They have dug in round the ship, and it is the only way off this mud. You will not do this one from behind a wall.', task: 'Go over the wall with them and take the landing', doneLine: 'THE LANDING IS OURS', doneSub: 'Get them aboard before more of them come.' },
+      { kind: 'ramps', title: 'GET THE CHILDREN ABOARD', start: [0, 4, 0],
+        say: 'The Commander is bringing them down now. Go and see them off.', task: 'Meet the Commander at the ramp', doneLine: 'SIXTEEN AWAY', doneSub: 'And sixty clones who will come if you call.' },
+    ],
+    done: 'The transport is away, with all sixteen of them.' };
   return out;
 }

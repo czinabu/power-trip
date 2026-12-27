@@ -116,6 +116,23 @@ Everyone in the game is about 1.5× life size (heroes ~2.7 m, a trooper 2.6 m), 
   skyline rises out of frame instead of being looked down on. With nobody to fight it settles lower and closer still
   (`engine/calm-view.js`), so look at a hub or a quiet stretch from down there too.
 
+### Making a small map sit in a huge place
+
+Caleb's ask: every world needs a bigger sense of scale. `data/scale.js` says, per layout, what stands past the edge in METRES;
+`grow()` lays it over the world's own `backdrop` (`drop` takes old kinds out, `set` changes one, `add` puts pieces in) and lengthens
+its `haze`. The builders are in `world/scale.js`. It is look only: no collision, and the play space keeps its size.
+
+- **`ranges`**: three rows of land that overlap, each farther, several times larger and paler (`rows3` is the usual set: about
+  170, 400 and 800 m tall). `shape` is `butte`, `needle` or `peak`. Peaks nearer than about 250 m read as a blank wall.
+- **The giant**: every world with rows also gets one landform of its own rock up to 2 km tall, and a lesser one opposite. `giant` sets
+  its bearing (or `false`); left out, it stands a little left of the way you face as you land, clear of the landmarks.
+- **`rulers`**: things whose size everyone knows (`house`, `hut`, `bunker`, `mast`, `tree`, `stone`), tiny, at the foot of the
+  near rows and along their rims. This is what tells the eye how big the rock is, so never leave it out. Lit only with `night`.
+- **`pinnacles`**: stepped towers with lit storeys, for the worlds of steel. **`leviathan`**: the skeleton across Orvane's salt.
+- Rows keep off the bearings of landmarks (`LANDMARK`): a destroyer, a pyramid or a volcano keeps its sky. Use `skip` for the rest.
+- One landmark only this world has, not three. Leave the middle distance open: size needs empty ground in front of it.
+- A new world gets an entry here too. Interiors, the hub on Tython and its valley (their own sizes) have none.
+
 ## The war beyond the walls
 
 `world/warfront.js` runs a battle past the arena edge, from a world's `warfront` entry (data/worlds.js), true to its

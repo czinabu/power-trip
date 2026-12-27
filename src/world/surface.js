@@ -180,6 +180,10 @@ ${lite ? `
     vec4 t = textureLod(uSurfTex, vec3(q * uSurfA.y, uSurfA.x), 0.5 * log2(max(dot(gx, gx), dot(gy, gy)) * uSurfA.y * uSurfA.y * ${(N * N).toFixed(1)}));` : `
     vec2 qx = up ? gx.xz : sx ? gx.zy : gx.xy, qy = up ? gy.xz : sx ? gy.zy : gy.xy;
     vec4 t = textureGrad(uSurfTex, vec3(q * uSurfA.y, uSurfA.x), qx * uSurfA.y, qy * uSurfA.y);`}
+    if (uSurfA.x == 1.0){   // a cliff far off: its small beds have run together, so the great ones show, six times as thick
+      float off = smoothstep(140.0, 460.0, distance(wp, cameraPosition));
+      if (off > 0.0) t = mix(t, textureLod(uSurfTex, vec3(q * uSurfA.y * 0.16, uSurfA.x), 1.0 + log2(1.0 + distance(wp, cameraPosition) * 0.0012)) * vec4(1.0, 1.0, 0.8, 1.0), off);
+    }
     diffuseColor.rgb = mix(diffuseColor.rgb, uStain * (0.55 + t.r * 0.9), t.g);
     diffuseColor.rgb *= (1.0 + (t.r - 0.5) * 2.0 * uSurfA.z * (1.0 - t.g)) * (1.0 - t.b * 0.8);
     float ledge = smoothstep(0.6, 0.95, vDetN.y) * (0.35 + t.r), foot = 1.0 - smoothstep(0.15, 0.5 + t.r * 1.3, vPropY);

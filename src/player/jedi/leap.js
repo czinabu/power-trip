@@ -5,6 +5,7 @@
 
 import { tutEvent } from '../../game/tutor-bus.js';
 import { LEAP } from '../../data/leap.js';
+import { JEDI_FORCE } from '../../data/mando.js';
 import { clamp, V3 } from '../../utils.js';
 import { shared, G, enemies, player, isGunner } from '../../state.js';
 import { fwd, stance } from '../helpers.js';
@@ -37,8 +38,8 @@ export function leapStart(pp){
 export const leapPrice = () => G.gt < (player.reboundT ?? -9) ? (player.reboundFree ? 0 : LEAP.dive.cost) : 1;
 export function leapSpent(){ player.reboundT = -9; player.reboundFree = false; }
 
-/* gravity × this while the Force has him: he hangs a beat at the top of the arc */
-export const leapGravity = base => player.leap && Math.abs(player.vy) < LEAP.hang.band ? base * LEAP.hang.grav : base;
+/* gravity × this while the Force has him: gentle on the climb, a beat at the top of the arc, then his own weight again */
+export const leapGravity = () => player.vy < 0 ? JEDI_FORCE.dropGravity : JEDI_FORCE.riseGravity * (player.leap && player.vy < LEAP.hang.band ? LEAP.hang.grav : 1);
 
 /* the foe a dive would fall on: under the crosshair's way or close beneath him, near and centred, with nothing solid between */
 export function diveTarget(pp){
@@ -99,7 +100,7 @@ export function updateLeap(dt, pp, impact){
     if (L.dived || L.slammed) return;   // (those land their own way)
     const drop = impact > 13;
     touchFx(V3(pp.x, pp.y, pp.z), heroBladeHex(), drop);
-    if (!drop) S.land(0.3);
+    if (!drop && impact <= 5) S.land(0.3);   // (any harder and locomotion.js sounds it)
     // let go from the top and standing still under it: down on one knee
     if (drop && !(player.landStagT > 0) && !(player.wishX || player.wishZ) && !player.holstered && !player.flip) player.slamLandT = SLAM_LAND_T;
     return;

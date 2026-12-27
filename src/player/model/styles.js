@@ -351,7 +351,7 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
           outgoingLight = mix(outgoingLight, diffuseColor.rgb * (ol / own), 0.65 * smoothstep(0.0, 0.12, ol));
           // (skin holds its own hue closer still, and less of it as it falls dark: a sunset and the colour grade over it turned brown skin to brick red)
           if (${merged ? 'vInkS.w' : 'float(DETAIL_KIND)'} < -0.5 && ol > 0.0){
-            vec3 hue = diffuseColor.rgb / own; hue = mix(vec3(1.0), hue, mix(0.7, 1.0, smoothstep(0.02, 0.22, ol)));
+            vec3 hue = diffuseColor.rgb / own; hue = mix(vec3(1.14, 0.96, 0.82), hue, mix(0.7, 1.0, smoothstep(0.02, 0.22, ol)));
             outgoingLight = mix(outgoingLight, hue * ol, 0.75);
           }
           if (ol > 0.4){

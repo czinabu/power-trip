@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // NEWS AT HOME (data/hub-news.js): what has newly opened for this hero since they last stood in their own hub, so the
-// guide can walk them to it (game/hub-welcome.js shows it, the way it shows a place picked on the WHAT'S WHERE card).
+// guide can walk them to it (it joins the hub's questline: game/hub-quests.js keeps it, game/hub-welcome.js walks it).
 // Each piece is taught once: the first time it's true, it's news; after that it's remembered (sw_hubnews_<hero>, a save
 // file's own key: engine/save-files.js). A save that already had things open before this existed starts with them all
 // remembered (nobody is walked to a forge they've used for weeks); a brand new hero starts with nothing.
@@ -56,7 +56,7 @@ function stationFor(N, hub){
 
 // every arrival in a hub (game/hub-welcome.js): makes sure this hero's list exists, so a brand new hero's first run counts
 export function primeNews(fresh){ if (hubOf(G.hero) === G.hubId){ noted(G.hero, fresh); primeGrowth(); } }   // (only at home: a guest's first look at a partner's hub says nothing of their own story)
-/* home from a run (game/hub-welcome.js): the one piece of news to tell, marked told, or null
+/* home from a run (game/hub-quests.js): the next piece of news to tell, marked told, or null
    (primeNews has made the list by now) */
 export function takeNews(){
   const h = G.hero, hub = G.hubId;
@@ -68,10 +68,12 @@ export function takeNews(){
     if (n[N.id] || !truth(N.id, h)) continue;
     const at = stationFor(N, hub), say = N.say[hub];
     n[N.id] = 1; save(h, n);
-    if (at && say) return { wing: at.wing, station: at.id, say, step: N.step };
+    if (at && say) return { id: N.id, wing: at.wing, station: at.id, say, task: N.task[hub] };
   }
   return null;
 }
+// is a piece still worth walking to? (a master's lesson learned meanwhile isn't; a wing restored or a trophy won always is)
+export const newsStands = (id, h = G.hero) => !NEWS.some(N => N.id === id) || truth(id, h);
 // for tests (window.GAME.hub.news)
 export const newsNoted = (h = G.hero) => { try { return JSON.parse(get(key(h))) || {}; } catch(e){ return {}; } };
 export function forgetNews(){ for (const h of ['jedi', 'mando', 'trooper']) try { localStorage.removeItem(key(h)); } catch(e){} }

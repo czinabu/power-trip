@@ -41,6 +41,7 @@ import { trainingProgress, trainingChecklist } from '../game/tutorial.js';
 import { camera } from '../engine/renderer.js';
 import { playerPos } from '../player/helpers.js';
 import { missionChecklist, objectiveTarget } from '../game/mission.js';
+import { renderQuestline } from './questline.js';
 import { chapterLabel } from '../game/campaign.js';
 import { objectiveHud } from '../game/objectives.js';
 import { calmHud, calmTarget } from '../game/aftermath.js';
@@ -335,6 +336,7 @@ export function updateHud(){
                                                 : G.training ? trainingChecklist() : G.mission ? missionChecklist() : null) : null;
     if (c && G.training && !c.kicker) c.kicker = 'TRAINING · ' + trainingProgress().place;   // (the run line it stands in for)
     renderChecklist(c); }
+  renderQuestline();   // at home: what there is to do here (ui/questline.js)
   // QUIET IN A FIGHT (styles/heroes/tracker.css): while fighting, the checklist keeps only the objective in hand; it opens
   // out again a moment after the fight goes quiet, or while HOLD O is up (it is the full view)
   { const fight = G.mode === 'play' && inCombat();

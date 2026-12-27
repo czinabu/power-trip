@@ -6,7 +6,7 @@
 :root{--ui:1;--sub:1;--sub-bg:.72}
 
 /* ---------- the HUD grows with the screen: every box below is laid out in the px of a 720p screen ---------- */
-#status,#actionbar,#objective,#streak,#boonstrip,#squadhud,#xpmeter,#compass,#bosswrap,#duelplate,#objlist,#tutor,#readout,#netping,#minimap,#objview,#downed,#lockbar,#waypoint,
+#status,#actionbar,#objective,#streak,#boonstrip,#squadhud,#xpmeter,#compass,#bosswrap,#duelplate,#objlist,#questline,#tutor,#readout,#netping,#minimap,#objview,#downed,#lockbar,#waypoint,
 #talkp,#mercyp,#lastblowp,#stormp,#sneakp,#handp,#routep,#secp,#zonep,#zoneqp,#hubp,#teamupp,#coverchip,.ph-panel,.ph-keys,.ph-note{zoom:var(--ui)}
 /* placed in screen px every frame, so only their words grow */
 .partnertag,.coopchip{font-size:calc(13px*var(--ui))}
@@ -41,7 +41,7 @@
 #lockbar .lb-hint{font-size:12.5px}
 #tutor .tt-step{font-size:12px}
 #tutor .tt-voice{font-size:14.5px;font-style:normal}
-#tutor.drill .tt-voice,#tutor.hw-tour .tt-voice{font-size:13.5px}
+#tutor.drill .tt-voice{font-size:13.5px}
 #tutor .tt-who{font-size:12px}
 #tutor .tt-keys .then{font-size:12px}
 #objlist .ol-h,[data-hero] #objlist .ol-h{font-size:12px}

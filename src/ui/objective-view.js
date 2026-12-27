@@ -11,6 +11,7 @@
 import { G, shared, enemies, bossUp } from '../state.js';
 import { clamp } from '../utils.js';
 import { LEVELS } from '../data/levels.js';
+import { HUBS } from '../data/hub.js';
 import { MUTATORS } from '../data/mutators.js';
 import { heroKey } from '../state.js';
 import { playerPos } from '../player/helpers.js';
@@ -72,6 +73,13 @@ export function objectiveInfo(){
              status: won ? '' : (live && live.status) || '', warn: !!(live && live.warn), frac: won ? null : frac,
              overall: clamp((done + (won ? 0 : frac || 0)) / n, 0, 1), items: list ? list.items : null, story: storyStep(),
              far: t ? Math.round(Math.hypot(t.x - pp.x, t.z - pp.z)) : null };
+  }
+  if (G.hub){   // at home: the questline (game/hub-welcome.js), or nothing that has to be done
+    const Hb = HUBS[G.hubId] || HUBS.temple, Q = shared.hubQuest, kicker = Hb.name + ' · ' + Hb.place;
+    if (!Q || !Q.target) return { kicker, title: 'NOTHING WAITING', task: 'Walk up to a station and tap F, or go through a door.', step: '', overall: null };
+    const i = Q.rows.findIndex(r => r.now), pp = playerPos();
+    return { kicker, title: Q.rows[i].task, task: Q.way || Q.say, step: Q.rows.length > 1 ? 'STEP ' + (i + 1) + ' OF ' + Q.rows.length : '', overall: null,
+             items: Q.rows.map(r => ({ text: r.task, done: r.done, now: r.now })), far: Math.round(Math.hypot(Q.target.x - pp.x, Q.target.z - pp.z)) };
   }
   if (G.sandbox){
     const room = ((shared.arenaLevel && shared.arenaLevel.name.split('—')[1]) || 'THE TRAINING ROOM').trim();

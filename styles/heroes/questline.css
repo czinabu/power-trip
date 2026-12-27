@@ -1,0 +1,59 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   ============================================================
+   THE QUESTLINE (#questline, ui/questline.js), top right in a hub: one drawn line down the edge of the screen with a stud
+   for each step, the words beside them. No panel: like the rest of the quiet HUD the words sit on the scene in the models'
+   ink outline, over a shade with no edge. The studs are the hero's own: the temple floor's diamonds, beskar ingots, the
+   squares on a trooper's order sheet. Folded, the steps not in hand keep only their studs. FULL gives it the hero's paper.
+   ============================================================ */
+#questline{--stud:11px;--rail:26px;--ql-done:var(--hx-accent);--ink-out:0 0 2px #05080d,0 0 2px #05080d,1px 1px 1px #05080d,-1px 1px 1px #05080d,1px -1px 1px #05080d,-1px -1px 1px #05080d,0 2px 6px rgba(0,4,10,.75);
+  position:fixed;top:20px;right:0;width:360px;box-sizing:border-box;display:none;padding:10px 18px 14px 60px;pointer-events:none;z-index:12;text-align:right;text-shadow:var(--ink-out);color:#fff}
+#questline.on{display:block}
+/* the shade: darkest behind the words, gone before any side of it could read as a box */
+#questline::before{content:'';position:absolute;z-index:-1;inset:-20px 0 -34px -40px;background:linear-gradient(270deg,rgba(4,8,14,.74),rgba(4,8,14,.6) 45%,transparent);
+  -webkit-mask-image:linear-gradient(transparent,#000 30px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(transparent,#000 30px,#000 calc(100% - 44px),transparent)}
+body.minimap-on #questline{top:calc(18px + var(--mm,172px) + 40px)}
+/* (in co-op the ping has the corner's top line) */
+#hud:has(#netping.on) #questline{margin-top:20px}
+#questline .ql-t{font:var(--hx-display-w) 18px/1.2 var(--hx-display);color:var(--hx-accent-hi);margin-bottom:9px}
+#questline ol{list-style:none;margin:0;padding:0}
+#questline li{position:relative;padding:0 var(--rail) 9px 0;min-height:14px;font:600 16px/1.25 var(--font-ui);letter-spacing:.02em;color:#d5dbe2}
+#questline li:last-child{padding-bottom:0}
+#questline li.now{color:#fff;font-size:18.5px}
+#questline li.done{color:#aab2bb}
+#questline p{margin:4px 0 0;font:500 14px/1.4 var(--font-body);letter-spacing:0;color:#eef2f6}
+#questline .ql-say b{font-weight:700;color:var(--hx-accent-hi);margin-right:2px}
+#questline kbd{font-size:12px;min-width:20px;height:20px;margin-right:2px;text-shadow:none}
+
+/* the line, from each stud to the next, and the studs on it */
+#questline li:not(:last-child)::after{content:'';position:absolute;right:calc(var(--stud)/2 + 1px);top:10px;bottom:-10px;width:2px;background:rgba(255,255,255,.42);box-shadow:0 0 0 1px #05080d}
+#questline li.done:not(:last-child)::after{background:var(--ql-done)}
+#questline li>i{position:absolute;z-index:1;right:2px;top:5px;width:var(--stud);height:var(--stud);box-sizing:border-box;background:#0b1017;border:2px solid #e9edf2;box-shadow:0 0 0 1.5px #05080d}
+#questline li.now>i{top:6px;background:var(--hx-live);border-color:#fff}
+#questline li.done>i{background:var(--ql-done);border-color:var(--ql-done)}
+/* a list of one is an errand: nothing to join up */
+#questline li:only-child{padding-right:20px}
+
+/* folded: the step in hand and the way there */
+#questline:not(.open) :is(.ql-t,.ql-say,li:not(.now) span){display:none}
+#questline:not(.open) li:not(.now){padding-bottom:3px;min-height:15px}
+#questline.open li{animation:qlin .18s steps(3) backwards}
+@keyframes qlin{from{opacity:0;transform:translateX(8px)}}
+
+/* ---------- the studs ---------- */
+[data-hero="jedi"] #questline li>i{transform:rotate(45deg)}
+[data-hero="mando"] #questline{--stud:16px;--rail:30px}
+[data-hero="mando"] #questline li>i{height:10px;border:0;background:#c9ced3;clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);box-shadow:none;outline:0}
+[data-hero="mando"] #questline li:not(.now,.done)>i{background:#6b7278}
+[data-hero="mando"] #questline li.now>i{background:var(--hx-live)}
+[data-hero="mando"] #questline{--ql-done:#dfe3e6}
+[data-hero="mando"] #questline .ql-t{font-size:17px;letter-spacing:.02em}
+[data-hero="trooper"] #questline{--ql-done:var(--hx-plate-white)}
+[data-hero="trooper"] #questline .ql-t{font-size:15.5px}
+
+/* ---------- FULL, and HOLD O: on the hero's paper, as the mission tracker is ---------- */
+body:not(.hv-quiet) #questline{right:20px;padding:12px 12px 12px 16px;width:320px;background:var(--hx-paper);box-shadow:0 0 0 2px var(--hx-ink);text-shadow:none}
+body:not(.hv-quiet) #questline::before{display:none}
+[data-hero="mando"]:not(.hv-quiet) #questline{background:var(--hx-plate)}
+
+@media (max-width:700px){ #questline{width:250px;padding-left:34px} #questline li.now{font-size:16px} #questline p{font-size:13px} }
+@media (max-height:520px){ #questline .ql-say{display:none} }

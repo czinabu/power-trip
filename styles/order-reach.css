@@ -1,0 +1,23 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE. */
+/* THE ORDER REACHES YOU (boss/order-reach.js): for as long as it has the trooper, the screen is the Marshal's. His objective, his
+   button, and the four words, which go out one at a time */
+#orderedp{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .5s;text-align:center;color:#d9c8ff;
+  background:radial-gradient(ellipse at 50% 46%,rgba(60,20,120,0) 34%,rgba(58,16,122,.5) 78%,rgba(30,4,70,.82) 100%)}
+body.ordered #orderedp{opacity:1}
+body:is(.cutscene,.killcam,.chapcard-up) #orderedp{opacity:0;transition:none}
+body.ordered #hud > :not(#orderedp,#comms,#captions,#netping,#vig,#flash,#crosshair){opacity:0 !important;transition:opacity .35s}
+#orderedp .or-k{position:absolute;left:0;right:0;top:9%;font:700 13px/1 var(--hx-label);letter-spacing:5px;color:#b79aff}
+#orderedp .or-t{position:absolute;left:0;right:0;top:calc(9% + 24px);font:800 clamp(24px,3.6vw,46px)/1 var(--hx-label);letter-spacing:3px;color:#fff;text-shadow:0 0 22px rgba(150,90,255,.9),0 2px 0 #1a0838}
+#orderedp .or-p{position:absolute;left:50%;top:calc(50% + 40px);transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:8px 18px 8px 9px;background:rgba(28,8,58,.86);box-shadow:inset 0 0 0 1px #8d62ff,0 0 0 2px #12041f;
+  font:700 15px/1 var(--hx-label);letter-spacing:2px;color:#fff;animation:or-p 1s infinite}
+#orderedp kbd{font:700 12px/1 var(--font-ui);min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;color:#12041f;background:#b79aff}
+#orderedp .or-w{position:absolute;left:0;right:0;top:calc(9% + 24px + clamp(40px,5.4vw,74px));font:800 clamp(17px,2.3vw,31px)/1 var(--hx-label);letter-spacing:4px;text-shadow:0 0 18px rgba(150,90,255,.9)}
+#orderedp .or-w span{display:inline-block;margin:0 .3em;transition:opacity .25s,filter .25s,transform .4s}
+#orderedp .or-w span.gone{opacity:.13 !important;filter:blur(3px);transform:translateY(8px);text-shadow:none}
+#orderedp .or-no{position:absolute;left:0;right:0;top:36%;font:800 clamp(80px,17vw,220px)/1 var(--hx-label);letter-spacing:8px;color:#fff;opacity:0;transform:scale(1.5)}
+body.ordered-no #orderedp{background:none}
+body.ordered-no #orderedp :is(.or-k,.or-t,.or-p,.or-w){opacity:0;transition:opacity .15s;animation:none}
+body.ordered-no #orderedp .or-no{animation:or-no 1.9s forwards}
+@keyframes or-p{50%{box-shadow:inset 0 0 0 1px #fff,0 0 0 2px #12041f,0 0 22px rgba(150,90,255,.8)}}
+@keyframes or-no{0%{opacity:0;transform:scale(1.5)}10%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:scale(.97)}}
+@media (prefers-reduced-motion:reduce){#orderedp .or-p{animation:none}}

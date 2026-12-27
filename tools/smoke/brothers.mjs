@@ -77,13 +77,13 @@ const install = () => {
       chapter('exegol', 2); onto('liftdoor'); const m = shared.signalMast, N = X.liftDoor(); go(m.x - 0.55, m.z - 5.4, () => H().id === 'door', 'the stack never forms (' + N.st + ')'); through('door', 'the lift door'); said(/Nobody switched mine off/, 'he never tells you'); said(/Hands still/, 'nor how');
       onto('duel'); need(mate(CAPT), 'he said he was right behind you'); free('at the door');
     },
-    doorpast(){ chapter('exegol', 2); onto('liftdoor'); need(until(() => H().id === 'door' || i() === 3, 60 * 200, tick()), 'nobody goes to it, and it waits for ever'); if (H().id) past('door', 'the lift door'); onto('duel'); need(mate(CAPT), 'held past, and he isn\'t there'); },
+    doorpast(){ chapter('exegol', 2); onto('liftdoor'); const m = shared.signalMast; go(m.x - 0.55, m.z - 5.4, () => H().id === 'door', 'the stack never forms'); past('door', 'the lift door'); onto('duel'); need(mate(CAPT), 'held past, and he isn\'t there'); },
     // THE LAST ORDER, AND IT IS YOURS: fight it and it comes back, keep your hands still and it runs out of words
     order(){ reach(true); },
     ordertime(){ reach(false); },
     // THE HALCYON'S LIST: who comes to the lift door, and on which side
     warned(){
-      chapter('spearhead', 1, { halcyon: 'warned' }); const N = X.list(); hold1(); need(until(() => N.out >= 3, 60 * 40, tick(() => { cap(); T.clear(); })), 'the ship put down nobody (' + N.st + ' ' + N.out + ')'); for (const n of ['ODDS', 'HALF', 'TIN']) need(mate(n), n + ' never came'); said(/Somebody sent us a warning/, 'they never say why');
+      chapter('spearhead', 1, { halcyon: 'warned' }); const N = X.list(); hold1(); need(until(() => N.out >= 3, 60 * 40, tick(() => { cap(); T.clear(); })), 'the ship put down nobody (' + N.st + ' ' + N.out + ')'); for (const n of ['ODDS', 'HALF', 'TIN']) need(mate(n), n + ' never came'); need(until(() => heard.some(l => /Somebody sent us a warning/.test(l)), 60 * 12, tick(() => { cap(); T.clear(); })), 'they never say why');
     },
     left(){
       chapter('spearhead', 1, { halcyon: 'left' }); const N = X.list(); hold1(); need(until(() => N.marks.length >= 4, 60 * 40, tick(cap)), 'they never came (' + N.st + ')'); said(/batch numbers/, 'nobody sees what they are wearing'); const n0 = allies().length;
@@ -94,7 +94,7 @@ const install = () => {
     ended(){ end({ marshal: 'ended', halcyon: 'left', vorn: 'left' }); need(D().C.helm, 'his helmet isn\'t there'); walkIt(); through('docks', 'the door'); said(/Brisk cleans it/, 'nobody says whose it was'); over(); },
     docksstill(){ end({ marshal: 'home' }); step(5); hold(true); need(until(() => H().id === 'docks', 120, tick()), 'F held, and the walk goes on'); hold(false); step(20); past('docks', 'the door'); over(); },
   };
-  const over = () => { need(until(() => D().st === 4, 60 * 10, tick()), 'the last card never comes (' + D().st + ')'); need(!H().id, 'the scene outlived it'); need(until(() => /EPILOGUE/.test((q('#overlay') || document.body).textContent), 60 * 4, tick()), 'no epilogue after it'); };
+  const over = () => { need(until(() => D().st === 4, 60 * 10, tick()), 'the last card never comes (' + D().st + ')'); need(!H().id, 'the scene outlived it'); need(until(() => q('#chapcard.open'), 60 * 10, tick()), 'no last page after it'); };
   const walkIt = () => { heard.length = 0; const A = D().A; need(until(() => { if (!H().id) T.walk(A.x - 0.4, A.z - 1.1, 2.9, 0.6); return H().id === 'docks'; }, 60 * 40, tick()), 'he never gets to the door'); need(heard.length >= 2, 'nobody on the docks had a word for you: ' + heard.join(' / ')); };
   const hold1 = () => { need(o().kind === 'hold', 'that isn\'t the hold'); const [x, z] = o().at; put(x, z - 2); s().prog = o().time * 0.3; }, cap = () => { if (s() && s().prog > 30) s().prog = 30; };
   // the last chapter won, the way it is won: his last blow, the choice, and the morning after it

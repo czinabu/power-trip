@@ -9,6 +9,9 @@ import { inkRim, heroRim } from '../player/model/styles.js';
 import { G } from '../state.js';
 import { prewarmJudgeFX } from '../player/jedi/judgement-fx.js';
 import { buildHeroModel } from '../player/model/index.js';
+import { pathOf } from '../game/jedi-path.js';
+import { PATHS } from '../data/jedi-paths.js';
+import { dyeThread } from '../player/model/trim.js';
 import { benchOpen, renderBench } from './bench-stage.js';
 import { kitSet, kitSets } from './kit-stage.js';
 import { applySaberGrip, setSaberStaff, setSaberDual, syncOffSaber, setPistolLook, setLongGun, setRifleMod } from '../player/model/weapons.js';
@@ -199,7 +202,10 @@ function cpuSkin(root){
 }
 const _bm = [], _bt = new THREE.Matrix4();
 function chainVisible(o){ for (; o; o = o.parent) if (!o.visible) return false; return true; }
+// the hem in the colour of the Jedi's path, looked up as they are drawn: it may have changed since they were built
+function dyeStand(){ const at = pathOf(); dyeThread(fig, at.id && PATHS[at.id].dye, at.deep); }
 function updateCpuSkin(){
+  dyeStand();
   if (!cpuSkinned.length) return;
   stage.updateMatrixWorld(true);   // the bones' (and the hidden originals') world matrices
   for (const { sm, rm } of cpuSkinned){

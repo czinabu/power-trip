@@ -2,6 +2,7 @@
 // damageEnemy(), flinch/stagger, targeting helpers, wind-up telegraphs.
 
 import { carryOf } from './ready.js';
+import { pathDeed } from '../game/jedi-path.js';
 import { S } from '../audio/sfx.js';
 import { V3, rand, clamp, TMP, dampToward } from '../utils.js';
 import { burst } from '../fx/particles.js';
@@ -330,6 +331,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     if (e.elite === 'volatile' && !e.converted){ if (e.group.userData.eliteRing) e.group.userData.eliteRing.visible = false; volatileBlast(p.clone(), e); }
     else if (mutOn('volatile') && !e.converted) volatileBlast(p.clone(), e);   // VOLATILE mutator: every corpse erupts
     S.kill(cp, !!e.t.heavy, e); if (!guest) S.killSting(!!e.t.heavy);
+    if (!guest && cast) pathDeed('ended');   // CONSULAR: a power ended it (game/jedi-path.js)
     if (!MERC.guest) killPerks(e.suppT > G.gt, p);   // the per-kill cards: lifesteal, the paths' (game/creed.js; a co-op guest's kill pays on their screen: net/foes.js)
     if (player.boon && !guest){   // (this hero's boons pay on this hero's kills)
       if (player.boon.blood) player.hp = clamp(player.hp + maxHp()*0.04, 0, maxHp());                          // BLOODTHIRST boon

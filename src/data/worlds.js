@@ -349,6 +349,8 @@ export const TRAINING_WORLDS = {
 /* STORY MISSIONS — the mission arenas (data/missions.js) keep one look whatever WORLD is picked */
 import { recutOf } from './recuts.js';   // the calls for aid's own plans
 import { RUN_WORLDS } from './worlds-run.js';   // the speeder chase's road
+import { PATHS, smooth } from './zone-tython.js';   // (the hidden valley's paths, worn into its ground)
+import { ORVANE_TOWN } from './lands.js';   // the country past the edge
 import { FLATS_WORLDS } from './worlds-flats.js';   // the salt flats of Orvane: the Mandalorian's prologue
 export const MISSION_WORLDS = {
   ...FLATS_WORLDS,
@@ -898,17 +900,19 @@ export const MISSION_WORLDS = {
       sun: { el: 0.5, color: 0xfff0c8, halo: 0xffe0a0, size: 22 },
       streaks: { color: 0xd8ecf2, count: 16 },
       cumulus: { count: 24, lit: 0xfff3dc, mid: 0xe9c9b4, shade: 0xa9a2c4, rim: 0x7c86b8, lo: 0.5, hi: 0.97, size: 84, seed: 23 },
-      ridges: [{ color: 0x9a8fb4, h: 0.085, seed: 13 }, { color: 0xb98a94, h: 0.05, seed: 4 }] },
+      // the ringed giant Orvane goes round, and a small moon
+      worlds: [{ az: 1.66, el: 0.4, r: 52, color: 0xe8d6cc, color2: 0xb99ab0, tilt: -0.38, ring: 0xf4e6d8, a: 0.78, seed: 5 }, { az: 1.08, el: 0.66, r: 13, color: 0xe4e0ec, color2: 0xc4c0d4, a: 0.6, seed: 2 }],
+      ridges: [{ color: 0xe6d0c4, h: 0.045, seed: 13 }, { color: 0xe8cab6, h: 0.022, seed: 4 }] },
     fog: 0x9fa4cc, fogStart: 0.8, fogEnd: 4.2, haze: { len: 190, max: 0.74 },
     // a warm key from the side and a blue fill: the shade is a colour, not a darker beige. The floor stays a value under the
     // whitewash so the troopers' armour still reads
     light: { sun: 0xffe0b2, sunI: 2.1, dir: [-34, 34, 20], hemiSky: 0xa9c4f6, hemiGround: 0x9a6a58, fill: 0.72, rim: 0xffc890, rimI: 0.35 },
     grade: { sat: 1.14, contrast: 1.08, shadow: 0xe4e6ff, high: 0xfff2de },
     glow: 0.8,
-    floor: { kind: 'salt', base: 0xb8a28c, hi: 0xe4d8c6, line: 0x7a6058, seed: 31 },
-    outer: 0xb39c86,
-    ground: { wear: 0x967a66, drift: 0xdac8b0, foot: 0x50384a, wind: 0.5,
-      streets: [[[0, 1], [0, 0.1], [0, -0.42], 6], [[-1, -0.04], [0, 0], [1, 0.06], 5], [[-0.5, 0.95], [-0.3, 0.35], [0, 0], 3], [[0, 0], [0.42, -0.5], [0.5, -1], 3.4], [[0, 0], [-0.42, -0.52], [-0.5, -1], 3]],
+    floor: { kind: 'salt', base: 0xc6b6aa, hi: 0xf2ebe4, line: 0x94483c, seed: 31 },   // (a crust of salt over red earth: every crack shows it)
+    outer: 0xd8c8bc, land: ORVANE_TOWN,
+    ground: { wear: 0x9c5e4e, drift: 0xeae0d8, foot: 0x5a2c34, wind: 0.5,
+      streets: [[[0, 1], [0, 0.1], [0, -0.42], 6], [[-1, -0.04], [0, 0], [1, 0.06], 5], [[-0.5, 0.95], [-0.3, 0.35], [0, 0], 3], [[0, 0], [0.42, -0.5], [0.5, -1], 3.4], [[0, 0], [-0.42, -0.52], [-0.5, -1], 3], [[0.42, -0.62], [0, -1], [-0.42, -0.62], 3.4]],
       plaza: { at: [0, 0], r: 7.4, stone: 0xb99a80, stone2: 0xa58068, tile: 0x2f8d8c, tile2: 0xb4503a } },
     pal: { adobe: 0xe6d2b4, adobeD: 0xc4a180, trim: 0x74452c, metal: 0x7a8a92, rust: 0xa3512e, hull: 0x9aa09a, hullD: 0x4a4e58,
            stripe: 0xe0a233, crate: 0x94663e, glass: 0x2a3a4a, lamp: 0xffc070, engine: 0x7ad0ff,
@@ -918,17 +922,20 @@ export const MISSION_WORLDS = {
       stain: { plaster: 0xb0623c, rock: 0xd09a78, wood: 0x4a2a1e, metal: 0x9a5430, cloth: 0xf0dfc0, stone: 0x8a4a30 },
       dust: 0xd9b894, dustAmt: 0.55, shade: 0x93a4f0, hatch: 0.22 },
     backdrop: [
-      { kind: 'souk', h: [3.5, 7], w: [6, 10], gap: 7, rows: 2, colors: [0xe6d2b4, 0xdcb896, 0xcf8e74, 0xc4a180], domeColors: [0x2a8f8d, 0xc87a4e, 0xe6d2b4], domes: 0.42, towers: 0.24, doors: [0x2a8f8d, 0xb93a2c, 0x23808a], roof: 0xc4a180, beam: 0x74452c, recess: 0x4a2f38 },
-      { kind: 'palms', az: [0.55, 1.25, 2.3, 2.95, -0.5, -1.2, -2.05, -2.75], r: 1.16, h: [9, 14], bark: 0x7a5236, leaf: 0x5f8a45 },
+      { kind: 'souk', open: ['w'], h: [3.5, 7], w: [6, 10], gap: 7, rows: 2, colors: [0xe6d2b4, 0xdcb896, 0xcf8e74, 0xc4a180], domeColors: [0x2a8f8d, 0xc87a4e, 0xe6d2b4], domes: 0.42, towers: 0.24, doors: [0x2a8f8d, 0xb93a2c, 0x23808a], roof: 0xc4a180, beam: 0x74452c, recess: 0x4a2f38 },
+      { kind: 'palms', az: [0.55, 1.25, 2.3, -0.5, -1.2, -2.2], r: 1.16, h: [9, 14], bark: 0x7a5236, leaf: 0x5f8a45 },
       // TOWERING: red buttes close behind the town, each its own shape, with a natural arch in the gap to the south
-      { kind: 'buttes', az: [0.5, 1.25, 2.65, -0.35, -2.55], r: [1.9, 2.3], h: [58, 96], w: [15, 23], slim: [0.2, 0.75], spur: 0.7, colors: [0xa4523c, 0x94463a, 0xb26048], seed: 5 },
+      // the saltworks, out west: ponds that turn as they dry, cones of raked salt, windmills to lift the brine
+      { kind: 'saltworks', side: 'w', cols: 4, rows: 3, pond: [18, 11], heap: 45, cones: 20, colors: [0x3fa8a4, 0xd97a8c, 0x7cc4b4, 0xc4566c, 0xe8a49c], salt: 0xf2eae4, earth: 0xc48a78, wood: 0x74452c, wall: 0xe6d2b4, cap: 0xc87a4e, door: 0x2a8f8d, mills: [[-24, 90, 1.25], [17, 92, 1.1], [47, 34, 1]], sheds: [[52, 20], [-51, 20]] },
+      { kind: 'waymarks', cloth: [0xb93a2c, 0x23808a, 0xdf9a2e, 0xf0e2c8], wood: 0x74452c, stone: 0xb08a78, rope: 0xc8a67c },
+      { kind: 'litter', n: 190, keep: ['w'], rock: [0xa4523c, 0x94463a, 0xb87a5a], salt: 0xf2eae4, leaf: 0x7c8a5a, clay: 0xb8683f, metal: 0x7a8a92, masts: 9 },
+      { kind: 'buttes', az: [0.5, 1.25, 2.3, -0.35, -2.25], r: [2.3, 2.6], h: [58, 96], w: [15, 23], slim: [0.2, 0.75], spur: 0.7, colors: [0xa4523c, 0x94463a, 0xb26048], seed: 5 },
       { kind: 'arch', az: -1.35, r: 2.9, span: 62, h: 62, thick: 11, color: 0xa4523c, seed: 9 },
       { kind: 'buttes', count: 11, r: [4.5, 9], h: [50, 120], w: [40, 85], slim: [0, 0.3], spur: 0.4, colors: [0x94463a, 0xa4523c], seed: 31 },
     ],
     ambient: { kind: 'dust', color: 0xfff8ec, count: 160, size: 0.24 },
-    // the Magistrate's ambush: his dropships over the rooftops, a little trouble in the side streets
-    warfront: { flyers: [{ kind: 'dropship', count: 1, alt: [35, 60], speed: [20, 30], every: [9, 15] }, { kind: 'freighter', count: 1, alt: [60, 120], speed: [30, 50], every: [12, 20] }],
-      blasts: 0.2, tracers: { rate: 0.4, colors: [0xff3a2a, 0xff7a3a] }, columns: 1, smoke: 0x5a5048 },
+    // a trade town's own sky: freighters coming and going, no fleets and no war on the horizon
+    warfront: { flyers: [{ kind: 'freighter', count: 2, alt: [60, 120], speed: [26, 44], every: [9, 18] }], blasts: 0, columns: 0, smoke: 0x5a5048, epic: false },
     beats: { fog: 0xe8c8a0, fill: 1.05, tint: 0xffd8a8 },
     hazards: { barrel: 0xa33820 },
     sound: 'temple',
@@ -937,6 +944,7 @@ export const MISSION_WORLDS = {
     sky: { painted: true, top: 0x2c2c6a, mid: 0xb45a80, horizon: 0xffb87e, below: 0x84505a, bands: 16, stars: 90,
       sun: { el: 0.13, color: 0xffe6b0, halo: 0xff9e62, size: 26 },
       streaks: { color: 0xffb49a, count: 18 },
+      worlds: [{ az: 1.66, el: 0.44, r: 52, color: 0xffc8a8, color2: 0xb87a98, tilt: -0.38, ring: 0xffdcc0, a: 0.6, seed: 5 }],   // (the giant Orvane goes round)
       cumulus: { count: 20, lit: 0xffbf92, mid: 0xdc7686, shade: 0x7e4e8c, rim: 0x4c3a7c, lo: 0.45, hi: 0.95, size: 80, seed: 17 },
       ridges: [{ color: 0x8c5a8a, h: 0.12, seed: 17 }, { color: 0x7a4668, h: 0.07, seed: 6 }] },
     fog: 0x94648c, fogStart: 0.8, fogEnd: 4.0, haze: { len: 170, max: 0.72 },
@@ -1509,6 +1517,34 @@ export const ZONE_WORLDS = {
     mist: { color: 0x8c6cb0, count: 24, size: 10, opacity: 0.12 },
     beats: { fog: 0x3a3048, fill: 1.04, tint: 0xd0b8f0 },
     sound: 'plains',
+  },
+  // THE HIDDEN VALLEY OF TYTHON (world/zones/tython-plan.js): the hub's own morning, seen from outside its walls. Green
+  // ground, pines and pale rock under the same snow peaks the temple's arches look out on
+  zoTython: {
+    sky: TY_SKY, backdrop: [
+      { kind: 'pines', count: 70, r: [1.12, 1.35], h: [14, 24], bark: 0x6c4c3c, colors: [0x3c7c5c, 0x5c9c5c, 0x2c6858], deep: 0.7 },
+      { kind: 'cliffs', count: 7, r: [1.5, 1.9], h: [40, 60], w: 0.3, color: 0x7c9484, color2: 0x64847c },
+      { kind: 'peaks', count: 11, r: [1.9, 2.4], h: [95, 140], w: [52, 72], colors: [0x7088a4, 0x7c94ac], snow: 0xf8f4f4, line: 0.5, seed: 14 },
+      { kind: 'peaks', count: 9, r: [3.0, 3.8], h: [170, 240], w: [80, 110], colors: [0x7c94ac, 0x7088a4], snow: 0xf8f4f4, line: 0.4, seed: 37 },
+    ],
+    fog: 0xc4dcdc, fogStart: 0.24, fogEnd: 0.62,
+    haze: { len: 560, max: 0.6 },
+    light: { ...TY_LIGHT, dir: [-38, 42, -10], hemiGround: 0x747c5c },
+    grade: TY_GRADE,
+    floor: { kind: 'grass', base: 0x74883f, hi: 0x8ea04c, line: 0x5c743a, seed: 19 },
+    outer: 0x64783c, outskirts: false,
+    ground: { wear: 0xa8916c, drift: 0x8c9c50, foot: 0x3c4c34, wind: 0.2, streets: PATHS.map(([p, w]) => [...smooth(p, 5).map(([x, z]) => [x / 120, z / 120]), w]) },
+    grass: { root: 0x4c6430, tip: 0x90a850, dry: 0xc8b464, height: [0.3, 0.75], cover: 0.46, density: 0.8, reach: 1.06, wind: 0.5, sway: 0.4, sheen: 0.3 },
+    pal: { clay1: 0xdccfb8, clay2: 0xece2ce, clay3: 0xc4b4a0, stone: 0xdccfb8, stoneD: 0xa8988c, stone2: 0xc8bcac, stone3: 0xe4d8c4, pale: 0xece2ce, trim: 0xd8a84c, tile: 0x2c6490, red: 0x9c3c34, gold: 0xd8a84c, goldD: 0xa8783c, recess: 0x3c4464,
+      wood: 0x8c5c40, woodD: 0x5c3c38, bark: 0x6c4c3c, rock: 0x8c9488, rockD: 0x6c7470, leaf: 0x5c9c5c, pine: 0x3c7c5c, pineD: 0x2c6858, leafL: 0x88b05c, blossom: 0xe8b8c0, grass: 0x74883f, soil: 0x6c5038, bank: 0xa09470, water: 0x64b4c0, waterD: 0x4894ac, foam: 0xdcf0ec, fall: 0xacdce0,
+      flower1: 0xfff4e4, flower2: 0xf0c04c, flower3: 0x9c7cc8, kyberD: 0x4c94b4, statue: 0xc4b8a4, statueD: 0x8c8078, metal: 0xb4ad9c, metalD: 0x6c6868, imp: 0xd4d4dc, impM: 0xa8acbc, impD: 0x545468, hull: 0xf0e8d4, roof: 0xc8bcac, dome: 0x2c6490, wall: 0xc4b4a0, wallD: 0xa8988c,
+      cloth1: 0x2c5c94, cloth2: 0xd8a84c, cloth3: 0x9c3c34, cloth4: 0xece2ce, spice: [0xd8a84c, 0x5c9c5c, 0x9c3c34], lamp: 0xffd48c, kyber: 0x64d8ff, beacon: 0x64d8ff, print: 0x4c3c2c, storm: 0x74748a, stormD: 0x46465c, stormL: 0xcac4c8, burnt: 0x2c2628, amber: 0xe2ac44, towerRock: 0x8498a4, shipStone: 0x98a4bc, shipStoneD: 0x7c8cac, shipLight: 0xffb05c },
+    surf: { kinds: { stone: ['stone', 'stoneD', 'pale', 'statue', 'statueD', 'clay3'], plaster: ['tile', 'soil', 'bank'], metal: ['gold', 'goldD', 'metal'], wood: ['wood', 'woodD'], bark: ['bark'], leaf: ['leaf', 'pine', 'pineD', 'leafL', 'blossom'], rock: ['rock', 'rockD', 0x7c9484, 0x64847c, 0x7088a4, 0x7c94ac] },
+      stain: { stone: 0xc4b494, plaster: 0x8c9464, metal: 0x8c5c2c, wood: 0x4c2c28, leaf: 0x7cac5c, bark: 0x7c8c5c, rock: 0x8c9c6c },
+      dust: 0xd8d4b4, dustAmt: 0.2, shade: 0xa4b4f0, hatch: 0.16 },
+    ambient: { kind: 'dust', color: 0xfff8d8, count: 90, size: 0.2 },
+    beats: { fog: 0x9cbcb4, fill: 1.03, tint: 0xfff0d8 },
+    sound: 'temple',
   },
 };
 

@@ -19,6 +19,7 @@ import { inReach, bodyRadius } from '../../enemies/bodyshape.js';
 import { guardImpact, isGuarding } from '../../enemies/duel.js';
 import { pushGrenades } from '../../enemies/grenades.js';
 import { focusDmgMul, addFocus } from './focus.js';
+import { pathDeed } from '../../game/jedi-path.js';
 import { spawnPushWave, spawnGroundShock } from '../../fx/vfx.js';
 import { sparks, dustRing } from '../../fx/ink.js';
 import { palmPoints, handList } from '../../fx/palms.js';
@@ -368,6 +369,7 @@ function landed(hit, finisher, stop, shake){
   G.hitstop = Math.max(G.hitstop, stop); G.shake = Math.max(G.shake, shake);
   player.force = Math.min(CFG.player.maxForce, player.force + Math.min(R.max, hit * (finisher ? R.finisher : R.hit)));
   player.lastPalmHit = G.gt;
+  pathDeed('palm');
 }
 
 /* ---------------- STRIKE INTO POWER (force.js) ---------------- */

@@ -16,7 +16,7 @@
 // the objective and the boss's bar are never hidden. Training keeps its vitals and labels up: the lessons are about them.
 // Every mode runs it, once a frame (main.js), on each co-op player's own screen.
 
-import { G, player, isGunner, isTrooper, bossUp } from '../state.js';
+import { G, player, isGunner, isTrooper, bossUp, shared } from '../state.js';
 import { CFG } from '../data/config.js';
 import { maxHp } from '../player/helpers.js';
 import { inCombat } from '../player/mobility.js';
@@ -143,7 +143,7 @@ export function updateHudShow(){
   for (const el of slots) on(el, 'hv-known', (used[G.hero + ':' + el.id] || 0) >= SHOW.named);
   // the run line: not over a boss, whose bar says it, nor a place's name, which its banner says as you come in
   const wi = $('waveinfo');
-  on(wi, 'hv-gone', !all && (!!bossUp() || !!G.hub || (wi._h || '').startsWith('<span class="wi-l">OPEN ZONE')));
+  on(wi, 'hv-gone', !all && (!!bossUp() || !!G.hub && !shared.lesson || (wi._h || '').startsWith('<span class="wi-l">OPEN ZONE')));
   // an objective's banner is up: the tracker says the same thing, so it waits its turn
   const bn = $('banner');
   on(body, 'hv-said', !all && bn.classList.contains('obj') && +bn.style.opacity > 0.05);

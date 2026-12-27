@@ -6,6 +6,12 @@ import { spot } from '../spots.js';
 
 const third = p => Math.floor(p.s / 1e4) % 3 === 0;   // (the piece's own seed: the same ones for everybody)
 const BY_PIECE = {
+  river: p => { if (Math.floor(p.s / 1e4) % 2 === 0) spot('stream', p.x, 0.3, p.z, 1.2); },
+  waterfall: p => { spot('stream', p.x, 2, p.z + 4, 3); spot('stream', p.x, 8, p.z + 2, 3); },
+  bridge: p => spot('stream', p.x + 4, 0.4, p.z, 1.6),
+  lake: p => spot('stream', p.x - p.a * 0.7, 0.3, p.z - p.b * 0.4),
+  pine: p => { if (p.s % 11 === 0) spot('tree', p.x, p.h * 0.6, p.z); },
+  broadleaf: p => { if (p.s % 9 === 0) spot('tree', p.x, p.h * 0.7, p.z); },
   waystone: p => spot('kyber', p.x, 2.2, p.z),
   crystal: p => spot('kyber', p.x, 0.8, p.z, 0.8),
   brazier: p => spot('fire', p.x, 1.8, p.z),

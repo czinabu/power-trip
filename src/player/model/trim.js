@@ -200,6 +200,7 @@ export function wearTrim(k, C, slot, key, color, { scale = 1, sides = true, both
   const id = trimOf(k.parts, slot) || (SEWN[slot] && typeof document !== 'undefined' && SEWN[slot].includes(k.parts[slot] || 'plain') ? 'sewn' : null);
   if (!id) return C;
   if (key) C.mesh.material = k.mat(key, { ...(C.mesh.geometry.attributes.color ? { paint: 1 } : {}), ...over, trim: ++_n });
+  C.mesh.userData.threadSlot = slot;
   return putTrim(C, id, k.mat(color).color, scale, sides, both);
 }
 function putTrim(C, id, color, scale, sides, both){
@@ -209,7 +210,9 @@ function putTrim(C, id, color, scale, sides, both){
   const each = 2 * half / Math.max(1, Math.round(2 * half / (P.each * scale)));
   const U = { uTrimMap: { value: tex }, uTrimCol: { value: col },
     uTrimB: { value: new THREE.Vector4(P.foot * scale, P.tall * scale, each, sides ? P.side : 0) },
+    uThread: { value: new THREE.Vector4(0, 0, 0, 0) },   // (the Jedi's path: dyeThread, below)
     uTrimE: { value: new THREE.Vector4(E ? E.y : 0, E ? Math.min(E.r, half * 0.94) : 0, tex.userData.share, P.mirror || 0) } };
+  C.mesh.userData.thread = U.uThread;
   const base = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
   m.onBeforeCompile = (sh, r) => {
     if (base) base.call(m, sh, r);
@@ -218,6 +221,7 @@ function putTrim(C, id, color, scale, sides, both){
     sh.fragmentShader = `varying vec4 vTrim;
       uniform sampler2D uTrimMap;
       uniform vec3 uTrimCol;
+      uniform vec4 uThread;        // the edge's own dye, and how wide it is (0: none)
       uniform vec4 uTrimB, uTrimE;   // the band: foot, height, repeat, up the sides. The emblem: its middle, half its size, the band's share of the picture, mirrored
       vec3 trimBand(float along, float up){
         float b = (up - uTrimB.x) / uTrimB.y;
@@ -238,9 +242,25 @@ function putTrim(C, id, color, scale, sides, both){
         #endif
         vec3 dye = (uTrimCol * t.r + uTrimCol * 0.3 * t.g + min(uTrimCol * 1.45 + 0.05, vec3(1.0)) * t.b) * fold;
         diffuseColor.rgb = diffuseColor.rgb * (1.0 - min(t.r + t.g + t.b, 1.0)) + dye;
+        diffuseColor.rgb = mix(diffuseColor.rgb, uThread.rgb * fold, step(vTrim.y, uThread.w) * step(0.5, vTrim.w) * step(1e-4, uThread.w));
       }`);
   };
   m.customProgramCacheKey = () => key + '-trim';
   m.needsUpdate = true;
   return C;
+}
+
+/* THE THREAD OF A JEDI'S PATH (data/jedi-paths.js, game/jedi-path-show.js): the very bottom of every hem the robe trim is woven
+   on (never up an open front, where it would shout), dyed in the path's colour under whatever trim is worn, wider once they are deep in it. A uniform, so it can change in
+   the middle of a fight with nothing rebuilt. col null: none. A look that hides it (`paththread`) is left alone */
+const THREAD = { lean: 0.013, deep: 0.024 };
+const _dye = new THREE.Color();
+export function dyeThread(model, col, deep){
+  const J = model.look && model.look.jedi;
+  const off = col == null || (J && (J.parts.paththread === 'hidden' || J.world === 'mustafar'));   // (the EMBER HEM is burnt away there: nothing left to dye)
+  if (!off) _dye.setHex(col);
+  for (const C of model.cloth || []){
+    const u = C.mesh.userData.thread;
+    if (u && C.mesh.userData.threadSlot === 'robetrim') u.value.set(_dye.r, _dye.g, _dye.b, off ? 0 : deep ? THREAD.deep : THREAD.lean);
+  }
 }

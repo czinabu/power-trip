@@ -8,20 +8,20 @@
 .pf-tabs{margin-bottom:12px;flex-wrap:wrap}
 .pf-body{flex:1;min-height:0;display:grid;grid-template-columns:300px 1fr;gap:18px}
 .pf-col{min-height:0;overflow-y:auto;padding-right:6px}
-.pf-kick{font:700 12px/1 var(--font-ui);letter-spacing:2.4px;color:var(--accent)}
+.pf-kick{font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--accent)}
 .pf-rank{margin-top:8px;font:700 40px/1 var(--font-display);letter-spacing:2px;color:var(--gold);text-shadow:0 0 18px rgba(255,210,74,.25)}
-.pf-xp{margin-top:8px;font:600 13px/1 var(--font-ui);letter-spacing:1.6px;color:var(--ink-soft)}
+.pf-xp{margin-top:8px;font:600 13px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-soft)}
 .pf-xp b{color:var(--ink);font-size:16px}
 .pf-bar{margin-top:8px;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
 .pf-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--gold))}
 .pf-next{margin-top:14px;padding:10px 12px;border:1px solid var(--edge-mid);border-radius:var(--r-lg);background:rgba(255,255,255,.03)}
-.pf-next h4,.pf-sec h4{margin:0 0 8px;font:700 12px/1 var(--font-ui);letter-spacing:2.2px;color:var(--gold)}
+.pf-next h4,.pf-sec h4{margin:0 0 8px;font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--gold)}
 .pf-sec{margin-top:16px}
 .pf-th{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
 .pf-th h3{margin:0;font:700 22px/1 var(--font-display);letter-spacing:2px;color:var(--ink)}
-.pf-ins{font:700 12px/1 var(--font-ui);letter-spacing:1.8px;color:var(--ink-soft)}
+.pf-ins{font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-soft)}
 .pf-ins b{color:var(--gold);font-size:15px}
-.pf-right .btn{padding:6px 10px;font-size:11px;letter-spacing:1.5px}
+.pf-right .btn{padding:6px 10px;font-size:12px;letter-spacing:.04em}
 .pf-reset{margin-left:auto}
 .pf-tree{margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .pf-branch{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--edge);border-radius:var(--r-lg);background:rgba(255,255,255,.02)}
@@ -31,40 +31,40 @@
 .pf-branch.path .pf-path{color:var(--gold);border-color:var(--gold)}
 .pf-bl{margin:0;font:500 12px/1.3 var(--font-body);color:var(--ink-faint)}
 .pf-tier{display:flex;flex-direction:column;gap:5px;padding-top:6px;border-top:1px solid var(--edge)}
-.pf-tn{font:700 10px/1 var(--font-ui);letter-spacing:2px;color:var(--ink-faint)}
-.pf-core{display:flex;align-items:center;gap:6px;font:700 12px/1.1 var(--font-ui);letter-spacing:1.2px;color:var(--ink-soft)}
+.pf-tn{font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-faint)}
+.pf-core{display:flex;align-items:center;gap:6px;font:700 12px/1.1 var(--font-ui);letter-spacing:.04em;color:var(--ink-soft)}
 .pf-ic{display:inline-flex;width:18px;height:18px;flex:none;align-items:center;justify-content:center;color:var(--accent);font-size:13px}
 .pf-ic .ic{width:18px;height:18px}
 .pf-node{display:flex;flex-direction:column;gap:5px;padding:8px 9px;border:1px dashed var(--edge-mid);border-radius:var(--r);background:rgba(4,10,20,.5)}
 .pf-node .pf-nh{display:flex;align-items:center;gap:6px}
-.pf-node .pf-nh b{font:700 13px/1.1 var(--font-ui);letter-spacing:1.4px;color:var(--ink)}
+.pf-node .pf-nh b{font:700 13px/1.1 var(--font-ui);letter-spacing:.04em;color:var(--ink)}
 .pf-node p{margin:0;font:500 12px/1.3 var(--font-body);color:var(--ink-soft)}
 .pf-node.learned{border-style:solid;border-color:var(--gold);background:rgba(255,210,74,.06)}
 .pf-node.learned .pf-ic{color:var(--gold)}
 .pf-node.open{border-style:solid;border-color:var(--edge-lit)}
 .pf-node.rank,.pf-node.insight{opacity:.62}
-.pf-node em{font:700 10px/1 var(--font-ui);letter-spacing:1.6px;font-style:normal}
+.pf-node em{font:700 12px/1 var(--font-ui);letter-spacing:.04em;font-style:normal}
 .pf-got{color:var(--gold)}
 .pf-lock{color:var(--ink-faint)}
 .pf-learn{align-self:flex-start}
-.pf-tier-k{margin-left:auto;font:700 9px/1 var(--font-ui);letter-spacing:1.6px;color:var(--ink-faint)}
-.pf-fork{display:flex;flex-direction:column;gap:3px;padding:6px 8px;border-left:2px solid var(--accent);background:rgba(92,198,255,.05);border-radius:0 var(--r) var(--r) 0}
-.pf-fork span{font:700 9px/1 var(--font-ui);letter-spacing:1.6px;color:var(--ink-faint)}
-.pf-fork b{font:700 12px/1.1 var(--font-ui);letter-spacing:1.2px;color:var(--ink-soft)}
+.pf-tier-k{margin-left:auto;font:700 11px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-faint)}
+.pf-fork{display:flex;flex-direction:column;gap:3px;padding:6px 8px;background:rgba(92,198,255,.05);border-radius:0 var(--r) var(--r) 0}
+.pf-fork span{font:700 11px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-faint)}
+.pf-fork b{font:700 12px/1.1 var(--font-ui);letter-spacing:.04em;color:var(--ink-soft)}
 .pf-fork em{font:500 11px/1.2 var(--font-body);font-style:normal;color:var(--accent)}
 .pf-foot{margin-top:10px;display:flex;justify-content:flex-end}
-.pf-wipe{padding:6px 10px;font-size:11px;letter-spacing:1.5px;color:var(--ink-faint)}
+.pf-wipe{padding:6px 10px;font-size:12px;letter-spacing:.04em;color:var(--ink-faint)}
 .pf-wipe.armed{color:var(--danger);border-color:var(--danger)}
 /* YOUR DECK: the right column's first view (the tree or the rank cards is the second) */
 .pf-vtabs{margin-bottom:10px;width:fit-content}
-.pf-vtabs span{padding:6px 12px;font-size:12px;letter-spacing:2px}
+.pf-vtabs span{padding:6px 12px;font-size:12px;letter-spacing:.04em}
 .pf-build{margin-left:auto;color:var(--gold);border-color:var(--gold)}
 /* a run is on: the deck, the tree and the path are set between runs */
 .pf-live .pf-learn,.pf-live .pf-reset{display:none}
 .pf-live .pf-path{pointer-events:none;opacity:.55}
-.pf-live-note{padding:8px 10px;border-left:2px solid var(--gold);background:rgba(255,210,74,.06)}
+.pf-live-note{padding:8px 10px;background:rgba(255,210,74,.06)}
 /* the PROFILE button's NEW: a rank earned since you last looked */
-.pf-badge{display:none;margin-left:6px;padding:2px 5px;border-radius:3px;background:var(--gold);color:#1a1200;font:700 10px/1 var(--font-ui);letter-spacing:1px}
+.pf-badge{display:none;margin-left:6px;padding:2px 5px;border-radius:3px;background:var(--gold);color:#1a1200;font:700 12px/1 var(--font-ui);letter-spacing:.04em}
 #pfBtn.fresh .pf-badge{display:inline-block}
 #overlay.st-menu.mpage #pfBtn{display:none}
 /* the menu's quiet row: six buttons on one line with MASTERY (the Jedi), five without */
@@ -88,17 +88,17 @@
   #overlay.st-pause .ov-actions #formsBtn[style*="none"] ~ :is(#coopBtn,#pfBtn).btn{grid-column:span 1}
 }
 /* the results screens: PROFILE in the quiet row with the other panels (a rank the run just earned shows its NEW) */
-#overlay:is(.st-victory,.st-dead) .ov-actions #pfBtn{order:2;padding:8px 12px;font-size:12px;letter-spacing:1.5px;background:rgba(8,18,33,.45);color:var(--ink-dim)}
+#overlay:is(.st-victory,.st-dead) .ov-actions #pfBtn{order:2;padding:8px 12px;font-size:12px;letter-spacing:.04em;background:rgba(8,18,33,.45);color:var(--ink-dim)}
 #overlay:is(.st-victory,.st-dead) .ov-actions #pfBtn:hover{color:var(--ink)}
 @media (max-width:520px){ #overlay:is(.st-victory,.st-dead) .ov-actions #pfBtn{flex:1 1 28%;padding:8px 4px;font-size:11px;white-space:nowrap} }
 @media (max-width:520px){ #overlay.st-menu .ov-actions .btn.btn.btn:not(.go){flex-basis:30%;letter-spacing:1.5px} }
 /* the OVERVIEW's extras: what the next rank opens, the ladder behind a link, the deck's one button */
 .pf-left .pf-sec{margin-top:14px}
 .pf-hl{color:var(--gold);font-weight:700}
-.pf-left .btn{padding:7px 12px;font-size:11px;letter-spacing:1.6px}
+.pf-left .btn{padding:7px 12px;font-size:12px;letter-spacing:.04em}
 /* CARDS' filter row: MY DECK · ALL CARDS · LOCKED, each with its count */
 .pf-filter{display:flex;gap:4px;padding:3px;border:1px solid var(--edge);border-radius:var(--r-lg);background:rgba(255,255,255,.02)}
-.pf-filter span{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:var(--r);font:700 11px/1 var(--font-ui);letter-spacing:1.6px;color:var(--ink-soft);cursor:pointer}
+.pf-filter span{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:var(--r);font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-soft);cursor:pointer}
 .pf-filter span:hover{color:var(--ink)}
 .pf-filter span.on{background:rgba(92,198,255,.14);color:var(--ink)}
 .pf-filter i{font-style:normal;font-size:10px;color:var(--ink-faint)}
@@ -127,7 +127,7 @@
 .pf-node .pf-ds li{position:relative;padding-left:12px;font:500 12px/1.3 var(--font-body);color:var(--ink-soft)}
 .pf-node .pf-ds li::before{content:'';position:absolute;left:2px;top:.55em;width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.6}
 .pf-node .pf-unlock{margin:2px 0 0;padding:6px 0 0;list-style:none;border-top:1px solid var(--edge-mid);display:flex;flex-direction:column;gap:3px}
-.pf-node .pf-unlock span{font:700 10px/1 var(--font-ui);letter-spacing:1.6px;color:var(--ink-faint)}
+.pf-node .pf-unlock span{font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-faint)}
 .pf-node .pf-unlock li{display:flex;gap:6px;align-items:baseline;font:500 12px/1.3 var(--font-body);color:var(--ink-soft)}
 .pf-node .pf-unlock li i{font-style:normal;width:12px;color:var(--ink-faint)}
 .pf-node .pf-unlock li.ok{color:var(--ink-faint)}
@@ -143,11 +143,11 @@
 .pf-stop i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#0b1626;border:2px solid var(--edge-mid);box-sizing:border-box}
 .pf-stop.done i{background:var(--accent);border-color:var(--accent)}
 .pf-stop.on i{left:-8px;top:-8px;width:16px;height:16px;background:var(--gold);border-color:#fff3c4;box-shadow:0 0 12px rgba(255,210,74,.7)}
-.pf-jends{display:flex;justify-content:space-between;margin-top:6px;font:700 9px/1 var(--font-ui);letter-spacing:1.4px;color:var(--ink-faint)}
+.pf-jends{display:flex;justify-content:space-between;margin-top:6px;font:700 11px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-faint)}
 .pf-next{margin-top:14px;padding:10px 12px;border:1px solid var(--edge-mid);border-radius:var(--r-lg);background:rgba(255,255,255,.03)}
 .pf-next ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
 .pf-need{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;font:500 13px/1.2 var(--font-body);color:var(--ink)}
-.pf-need>span{font:700 10px/1 var(--font-ui);letter-spacing:1.4px;color:var(--ink-faint)}
+.pf-need>span{font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-faint)}
 .pf-need>b{font:700 12px/1 var(--font-ui);letter-spacing:.5px;color:var(--ink-soft)}
 .pf-need>em{grid-column:2/4;font-style:normal}
 .pf-need.ok>span,.pf-need.ok>b{color:#7fd88f}
@@ -162,7 +162,7 @@
 .pf-how{margin:14px 0 0;font:500 11px/1.35 var(--font-body);color:var(--ink-faint)}
 /* the meter: dark left, light right, the zones where a side's cards unlock */
 .pf-align{margin:16px 0 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
-.pf-al-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font:700 11px/1 var(--font-ui);letter-spacing:1.8px;color:var(--ink-soft)}
+.pf-al-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-soft)}
 .pf-al-h em{font-style:normal;color:var(--ink)}
 .pf-align.al-light .pf-al-h em{color:#9fd8ff}
 .pf-align.al-dark .pf-al-h em{color:#ff7a66}
@@ -172,7 +172,7 @@
 .pf-al-bar .zone.lt{right:0;box-shadow:inset 0 0 0 1px rgba(159,216,255,.55)}
 .pf-al-bar .lean{position:absolute;top:-4px;width:2px;height:18px;margin-left:-1px;background:rgba(255,255,255,.4)}
 .pf-al-bar b{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#f4f1ea;box-shadow:0 0 0 3px rgba(0,0,0,.5),0 0 10px rgba(255,255,255,.6);transition:left .4s}
-.pf-al-ends{display:flex;justify-content:space-between;gap:8px;margin-top:7px;font:700 10px/1 var(--font-ui);letter-spacing:1.6px}
+.pf-al-ends{display:flex;justify-content:space-between;gap:8px;margin-top:7px;font:700 12px/1 var(--font-ui);letter-spacing:.04em}
 .pf-al-ends .dk{color:#ff7a66}
 .pf-al-ends .lt{color:#9fd8ff}
 .pf-al-ends .mid{font:500 11px/1 var(--font-body);letter-spacing:0;color:var(--ink-faint)}
@@ -183,14 +183,14 @@
 .pf-align.big .pf-al-h{font-size:13px}
 /* the right column's tabs */
 .pf-vtabs{margin-bottom:12px;width:fit-content;max-width:100%;flex-wrap:wrap}
-.pf-vtabs span{padding:7px 13px;font-size:12px;letter-spacing:1.8px}
+.pf-vtabs span{padding:7px 13px;font-size:12px;letter-spacing:.04em}
 /* OVERVIEW: tiles */
 /* tiles fill each row, so a row that comes up short has no hole: the record takes whatever room is left */
 .pf-tiles{display:flex;flex-wrap:wrap;gap:12px}
 .pf-tiles>.pf-tile{flex:1 1 250px;min-width:0;box-sizing:border-box}
 .pf-tile{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--edge);border-radius:var(--r-lg);background:rgba(255,255,255,.025)}
-.pf-tile h4{margin:0;font:700 12px/1 var(--font-ui);letter-spacing:2.2px;color:var(--gold)}
-.pf-tile .pf-go{margin-top:auto;align-self:flex-start;padding:7px 12px;font-size:11px;letter-spacing:1.6px}
+.pf-tile h4{margin:0;font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--gold)}
+.pf-tile .pf-go{margin-top:auto;align-self:flex-start;padding:7px 12px;font-size:12px;letter-spacing:.04em}
 .pf-tiles>.pf-tile.pf-t-rec{flex:999 1 250px}
 .pf-big{margin:0;font:500 13px/1.2 var(--font-body);color:var(--ink-soft)}
 .pf-big b{font:700 28px/1 var(--font-display);color:var(--ink);margin-right:4px}
@@ -198,14 +198,14 @@
 .pf-ring{--f:0;flex:none;width:64px;height:64px;border-radius:50%;background:conic-gradient(var(--gold) calc(var(--f)*360deg),rgba(255,255,255,.08) 0);display:grid;place-items:center}
 .pf-ring span{width:50px;height:50px;border-radius:50%;background:#08121f;display:grid;place-items:center;font:700 12px/1 var(--font-ui);color:var(--ink)}
 .pf-dslots{display:flex;align-items:center;gap:8px}
-.pf-dslots>span{width:92px;font:700 9px/1 var(--font-ui);letter-spacing:1.4px;color:var(--ink-faint)}
+.pf-dslots>span{width:92px;font:700 11px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-faint)}
 .pf-dslots div{display:flex;gap:4px}
 .pf-dslots i{width:16px;height:20px;border-radius:3px;border:1px dashed var(--edge-mid)}
 .pf-dslots i.on{border:1px solid var(--gold);background:rgba(255,210,74,.35)}
 .pf-sidecount{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pf-sidecount div{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px;padding:10px;border-radius:var(--r);font:600 13px/1 var(--font-ui);color:var(--ink-soft)}
 .pf-sidecount b{font:700 28px/1 var(--font-display)}
-.pf-sidecount span{flex-basis:100%;margin-top:4px;font:700 10px/1 var(--font-ui);letter-spacing:1.6px}
+.pf-sidecount span{flex-basis:100%;margin-top:4px;font:700 12px/1 var(--font-ui);letter-spacing:.04em}
 .pf-sidecount .dk{background:rgba(255,106,90,.08);border:1px solid rgba(255,106,90,.35)}
 .pf-sidecount .dk b,.pf-sidecount .dk span{color:#ff7a66}
 .pf-sidecount .lt{background:rgba(159,216,255,.08);border:1px solid rgba(159,216,255,.35)}
@@ -213,7 +213,7 @@
 .pf-sb{display:flex;align-items:center;gap:10px;min-width:0}
 .pf-sb i{flex:none;width:6px;height:40px;border-radius:3px;background:var(--c);box-shadow:0 0 10px var(--c),0 0 3px #fff inset}
 .pf-sb div{display:flex;flex-direction:column;gap:4px;min-width:0}
-.pf-sb b{font:700 13px/1.1 var(--font-ui);letter-spacing:1.6px;color:var(--ink)}
+.pf-sb b{font:700 13px/1.1 var(--font-ui);letter-spacing:.04em;color:var(--ink)}
 .pf-sb span{font:500 12px/1.3 var(--font-body);color:var(--ink-soft)}
 .pf-tile .pf-note{font-size:12px}
 .pf-tile .pf-note b{color:var(--gold);font-weight:600}
@@ -222,18 +222,18 @@
 .pf-rec{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
 .pf-rec div{display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid var(--edge);border-radius:var(--r);background:rgba(4,10,20,.5)}
 .pf-rec b{font:700 24px/1 var(--font-display);letter-spacing:1px;color:var(--ink)}
-.pf-rec span{font:700 9px/1.1 var(--font-ui);letter-spacing:1.3px;color:var(--ink-faint)}
+.pf-rec span{font:700 11px/1.1 var(--font-ui);letter-spacing:.04em;color:var(--ink-faint)}
 /* CARDS: tier rows of icon tiles, one card's detail beside them */
 .pf-th .pf-build{margin-left:auto}
 .pf-split{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px;align-items:start;margin-top:8px}
 .pf-rows{display:flex;flex-direction:column;gap:12px}
 .pf-trh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-.pf-trh b{font:700 13px/1 var(--font-display);letter-spacing:2px;color:var(--ink-soft)}
+.pf-trh b{font:700 13px/1 var(--font-display);letter-spacing:.04em;color:var(--ink-soft)}
 .pf-trh .pf-dslots i{width:12px;height:14px}
 .pf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .pf-dcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px 8px;border:1px solid var(--edge);border-radius:var(--r);background:rgba(4,10,20,.55);cursor:pointer;text-align:center}
 .pf-dcard:hover{border-color:var(--edge-lit)}
-.pf-dcard b{font:700 10px/1.15 var(--font-ui);letter-spacing:1px;color:var(--ink)}
+.pf-dcard b{font:700 12px/1.15 var(--font-ui);letter-spacing:.04em;color:var(--ink)}
 .pf-dcard.shut{opacity:.5}
 .pf-dcard.shut b{color:var(--ink-soft)}
 .pf-dcard.indeck{border-color:var(--gold);background:rgba(255,210,74,.07)}
@@ -262,8 +262,8 @@
 .pf-dh .pf-orb .ic{width:24px;height:24px}
 .pf-dh div{display:flex;flex-direction:column;gap:4px;min-width:0}
 .pf-dh b{font:700 15px/1.1 var(--font-ui);letter-spacing:1.4px;color:var(--ink)}
-.pf-dh div span{font:700 9px/1 var(--font-ui);letter-spacing:1.4px;color:var(--ink-faint)}
-.pf-dh .pf-tier-k{margin-left:auto;font:700 9px/1 var(--font-ui);letter-spacing:1.6px}
+.pf-dh div span{font:700 11px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-faint)}
+.pf-dh .pf-tier-k{margin-left:auto;font:700 11px/1 var(--font-ui);letter-spacing:.04em}
 .pf-detail .pf-ds{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
 .pf-detail .pf-ds li,.pf-detail>p{position:relative;margin:0;padding-left:14px;font:500 13px/1.35 var(--font-body);color:var(--ink)}
 .pf-detail .pf-ds li::before{content:'';position:absolute;left:2px;top:.55em;width:5px;height:5px;border-radius:50%;background:var(--accent)}
@@ -272,12 +272,12 @@
 .pf-detail>p:not(.pf-fl){padding-left:0}
 .pf-fl{font:italic 500 12px/1.35 var(--font-body) !important;color:var(--ink-faint) !important;padding-left:0 !important}
 .pf-dact{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--edge)}
-.pf-dact .btn{align-self:flex-start;padding:8px 14px;font-size:11px;letter-spacing:1.6px}
+.pf-dact .btn{align-self:flex-start;padding:8px 14px;font-size:12px;letter-spacing:.04em}
 .pf-dact .pf-add{color:var(--gold);border-color:var(--gold)}
 .pf-dact p{margin:0;font:600 12px/1.35 var(--font-body)}
 .pf-dact .pf-lock{display:flex;align-items:center;gap:6px;color:var(--ink-soft)}
 .pf-unlock{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
-.pf-unlock span{font:700 10px/1 var(--font-ui);letter-spacing:1.6px;color:var(--ink-faint)}
+.pf-unlock span{font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-faint)}
 .pf-unlock li{display:flex;gap:6px;align-items:baseline;font:500 13px/1.3 var(--font-body);color:var(--ink)}
 .pf-unlock li i{font-style:normal;width:12px;color:var(--ink-faint)}
 .pf-unlock li.ok{color:var(--ink-faint)}
@@ -303,8 +303,8 @@
 .pf-pnode.shut .pf-orb{opacity:.55}
 .pf-pnode.open .pf-orb{box-shadow:0 0 12px currentColor}
 .pf-pnode div{display:flex;flex-direction:column;gap:4px;min-width:0}
-.pf-pnode b{font:700 12px/1.1 var(--font-ui);letter-spacing:1.2px;color:var(--ink)}
-.pf-pnode div span{font:700 9px/1 var(--font-ui);letter-spacing:1.4px;color:var(--ink-faint)}
+.pf-pnode b{font:700 12px/1.1 var(--font-ui);letter-spacing:.04em;color:var(--ink)}
+.pf-pnode div span{font:700 11px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-faint)}
 .pf-pnode.open div span{color:#7fd88f}
 .pf-pnode.shut b{color:var(--ink-soft)}
 /* a phone: one column, the detail above the tiles */
@@ -327,16 +327,16 @@
 .pf-tnode{cursor:pointer;gap:6px;outline:none}   /* (as wide as its slot: ui/profile-ui.js treeLayout) */
 .pf-tnode .pf-tl{position:absolute;top:100%;left:50%;transform:translateX(-50%);width:100%;margin-top:3px;display:flex;flex-direction:column;align-items:center;gap:0;pointer-events:none}
 .pf-tnode .pf-tl>*{padding:1px 4px}
-.pf-tnode .pf-tl b{font:700 11px/1.1 var(--font-ui);letter-spacing:1px}
-.pf-tnode .pf-tl em{font:700 9px/1 var(--font-ui);font-style:normal;letter-spacing:1.2px}
+.pf-tnode .pf-tl b{font:700 12px/1.1 var(--font-ui);letter-spacing:.04em}
+.pf-tnode .pf-tl em{font:700 11px/1 var(--font-ui);font-style:normal;letter-spacing:.04em}
 .pf-tnode .pf-orb{width:46px;height:46px}
 .pf-tnode .pf-orb .ic{width:22px;height:22px}
 .pf-froot .pf-orb{width:50px;height:50px}
 .pf-froot .pf-orb .ic{width:28px;height:28px}
 .pf-froot .pf-tl{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:12px;display:flex;align-items:center;gap:7px;white-space:nowrap;text-align:left}
 .pf-fhead{width:calc(100% / 3 - 14px);gap:4px;padding:7px 6px}
-.pf-fhead .pf-bl{font:600 11px/1 var(--font-ui);letter-spacing:1.6px;text-transform:uppercase}
-.pf-ftier{position:absolute;left:3px;transform:translateY(-50%);font:700 9px/1 var(--font-ui);letter-spacing:2px;writing-mode:vertical-rl;opacity:.55}
+.pf-fhead .pf-bl{font:600 12px/1 var(--font-ui);letter-spacing:.04em;text-transform:uppercase}
+.pf-ftier{position:absolute;left:3px;transform:translateY(-50%);font:700 11px/1 var(--font-ui);letter-spacing:.04em;writing-mode:vertical-rl;opacity:.55}
 .pf-ftier.on{opacity:.9}
 /* wide: the tree's column is a flex column and the tree takes what's left of it, at least 400px (ui/profile-ui.js fitTree
    lays the rows out for the height it ends up). The plates are a set height, so the lines land on their edges */

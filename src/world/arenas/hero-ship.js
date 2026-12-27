@@ -56,6 +56,7 @@ export function buildHeroShip(L){
   part('ramp', ramp);
   Object.assign(at, { kind: C.kind, low });
   outside(o, shipAt(hubId));   // (the world the ship last jumped to)
+  if (L.story){ const s = shared.arenaGroup.children.find(m => m.geometry && m.geometry.parameters && m.geometry.parameters.height === 3.6); if (s) s.material = M.dark; return; }   // (a night on the way somewhere, game/quiet.js: the ramp is up, and nothing on board is a station)
   // every station's rings and sign, the console by the ramp a small lit post, the sign over the ramp
   hubStations(W, K, { ring: C.holo, stone: { stone: C.hullD, trim: C.trim, glow: C.holo }, tall: [], beacon: (x, z) => part('post', () => console_(o, x, z)), sign: { ink: '#eaf6ff', edge: css(C.holo, 0.85) } });
   hubDoorSigns(W, Hb.wings, K, { signY: 4.6, runner: C.holo, sign: { ink: '#eaf6ff', edge: css(C.holo, 0.85) } });

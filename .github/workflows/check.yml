@@ -31,13 +31,13 @@ jobs:
         include:
           - { name: heroes, suites: 'smoke smoke:leap smoke:factions smoke:teachings smoke:allies smoke:blade-meets smoke:brutes' }
           - { name: co-op runs, suites: 'smoke:coop smoke:coop-run smoke:coop-allies smoke:coop-teamup smoke:teamup smoke:score smoke:coop-lastblow' }
-          - { name: final bosses, suites: 'smoke:lastblow smoke:coop-vexis' }
-          - { name: the Marshal, suites: 'smoke:marshal smoke:coop-marshal smoke:coop-keepsakes smoke:padawan smoke:battalion smoke:vexis' }
+          - { name: final bosses and the valley, suites: 'smoke:lastblow smoke:coop-vexis smoke:valley' }
+          - { name: the Marshal, suites: 'smoke:marshal smoke:coop-marshal smoke:coop-keepsakes smoke:padawan smoke:tavi smoke:battalion smoke:vexis' }
           - { name: Darth Kharel and the wilds, suites: 'smoke:kharel smoke:coop-kharel smoke:bounty smoke:wilds' }
           - { name: the Magistrate, suites: 'smoke:magistrate smoke:coop-magistrate smoke:mando-foes smoke:brothers smoke:assignments' }
           - { name: co-op story and saves, suites: 'smoke:coop-campaign smoke:coop-mission smoke:files smoke:one-save smoke:prizes smoke:returns' }
           - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-silent smoke:coop-three smoke:coop-four smoke:coop-teachings smoke:coop-commend' }
-          - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:keepsakes' }
+          - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:keepsakes smoke:quiet smoke:jedi-path' }
           - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:moments smoke:speeder smoke:runner' }
           - { name: story and camera, suites: 'smoke:closes smoke:rook smoke:camera smoke:photo smoke:routes' }
           - { name: collision and Ilsa, suites: 'smoke:collision smoke:bodies smoke:ilsa smoke:runin smoke:hoth smoke:front' }

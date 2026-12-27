@@ -3,14 +3,14 @@
 
 #duelp{position:fixed;left:50%;top:calc(50% + 84px);transform:translate(-50%,4px);display:flex;align-items:center;gap:9px;
   padding:6px 14px 6px 7px;border-radius:var(--r-lg);background:rgba(26,10,6,.7);box-shadow:0 4px 16px rgba(0,0,0,.3);
-  font:700 13px/1 var(--font-ui);letter-spacing:2.4px;color:var(--ink);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:4;white-space:nowrap}
+  font:700 13px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:4;white-space:nowrap}
 #duelp.on{opacity:1;transform:translate(-50%,0)}
 #duelp kbd{font:700 12px/1 var(--font-ui);min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
   border:1px solid rgba(255,190,110,.8);border-radius:5px;color:#ffd08a;background:rgba(255,160,80,.12)}
 body.cutscene #duelp{opacity:0 !important}
 
 #duelpanel{position:fixed;inset:0;z-index:31;display:none;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;
-  background:rgba(1,6,14,.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);cursor:default}
+  cursor:default}
 #duelpanel.open{display:flex}
 .dl-box{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto}
 /* the rule picker: three side by side, so the card with who may fight and the free-for-all still fits a short screen */
@@ -19,13 +19,10 @@ body.cutscene #duelp{opacity:0 !important}
 .dl-rules{display:flex;flex-direction:column;gap:7px;margin-top:4px}
 .dl-o{cursor:pointer;user-select:none;-webkit-user-select:none}
 .dl-o span{font:500 13px/1.35 var(--font-ui);color:var(--ink-soft)}
-.dl-o.on{border-color:rgba(255,210,120,.85);background:rgba(255,200,90,.14)}
-.dl-o.on b::before{content:'▸ ';color:#ffd27a}
 .dl-row{display:flex;gap:8px;margin-top:8px}
 .dl-row .dl-o{flex:1 1 0;align-items:center;justify-content:center;min-height:46px}
-.dl-o.go{border-color:rgba(255,200,110,.6);background:rgba(255,170,70,.14)}
 .dl-o.wait{opacity:.6;cursor:default}
-.dl-link{font:700 12px/1.4 var(--font-ui);letter-spacing:2px;margin-top:4px}
+.dl-link{font:700 12px/1.4 var(--font-ui);letter-spacing:.04em;margin-top:4px}
 .dl-link i{display:block;font:500 12px/1.4 var(--font-ui);letter-spacing:.3px;font-style:normal;color:var(--ink-soft)}
 .dl-link.good,.dl-ms.good{color:#8ff0b0}
 .dl-link.fair,.dl-ms.fair{color:#ffd27a}
@@ -45,12 +42,12 @@ body.cutscene #duelp{opacity:0 !important}
 .dl-many span.gone{opacity:.45}
 .dl-hon{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
 .dl-hr{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:8px;background:rgba(216,184,96,.08);border:1px solid rgba(216,184,96,.25);
-  font:700 12px/1 var(--font-ui);letter-spacing:2px;color:var(--ink-soft)}
+  font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-soft)}
 .dl-hr b{flex:1;font:700 16px/1 var(--font-display);letter-spacing:2px;color:var(--ink)}
 
 /* the score bar: top middle, over the fight */
 #duelhud{position:fixed;left:50%;top:14px;transform:translateX(-50%);display:none;align-items:stretch;gap:10px;z-index:5;pointer-events:none;
-  font:700 12px/1 var(--font-ui);letter-spacing:2px;color:var(--ink)}
+  font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink)}
 #duelhud.on{display:flex}
 body.compass-on #duelhud{top:50px}   /* (under the compass strip, as the boss bar sits) */
 .dl-side{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:150px;padding:8px 12px;border-radius:10px;background:rgba(4,12,22,.66);
@@ -70,7 +67,7 @@ body.compass-on #duelhud{top:50px}   /* (under the compass strip, as the boss ba
 .dl-n{font:700 22px/1 var(--font-display)}
 .dl-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:0 4px;text-shadow:0 2px 6px rgba(0,0,0,.6)}
 .dl-mid b{font:700 16px/1 var(--font-display);letter-spacing:3px;white-space:nowrap}
-.dl-ms{font:600 10px/1 var(--font-ui);letter-spacing:1.6px}
+.dl-ms{font:600 12px/1 var(--font-ui);letter-spacing:.04em}
 
 /* THE PHONE PASS: a narrow screen keeps the bar to one compact row, the cards' buttons big enough for a thumb */
 @media (max-width:640px), (max-height:460px){
@@ -85,7 +82,7 @@ body.compass-on #duelhud{top:50px}   /* (under the compass strip, as the boss ba
   .dl-many span{min-width:64px}
   #duelhud.many{gap:4px}
   #duelhud.many .dl-side{padding:4px 6px}
-  #duelhud.many .dl-side b{font-size:10px;max-width:58px;letter-spacing:1px}
+  #duelhud.many .dl-side b{font-size:12px;max-width:58px;letter-spacing:.04em}
   #duelhud.many .dl-pips i{width:8px}
   #duelhud.many .dl-bar{width:52px}
   #duelpanel{padding:10px}
@@ -109,7 +106,7 @@ body.compass-on #duelplate{top:48px}
 #duelplate.near .dp-g b{background:#ff6a3a}
 #duelplate .dp-br{height:3px;margin-top:3px;background:rgba(10,16,24,.7);border-radius:2px;overflow:hidden}
 #duelplate .dp-br b{background:#9fd8ff}
-#duelplate .dp-w{height:16px;margin-top:5px;font:700 14px/16px var(--font-ui);letter-spacing:3px;color:#ffe9a8;text-shadow:0 0 8px rgba(0,0,0,.9),0 1px 2px #000}
+#duelplate .dp-w{height:16px;margin-top:5px;font:700 14px/16px var(--font-ui);letter-spacing:.04em;color:#ffe9a8;text-shadow:0 0 8px rgba(0,0,0,.9),0 1px 2px #000}
 #duelplate.winded .dp-w{color:#9fd8ff}
 #duelplate.part .dp-w{color:#ffb35a}
 #duelplate.winded .dp-g,#duelplate.open .dp-g{box-shadow:0 0 0 1px currentColor;color:#9fd8ff}

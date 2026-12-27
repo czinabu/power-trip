@@ -2,8 +2,9 @@
 // WHAT A LINE FEELS LIKE, in a cutscene: the expression its speaker wears and how their head and body carry it
 // (player/anim/acting.js plays it, on the heroes and on anyone built like them). Edit freely.
 //
-// feelingOf(who, say) picks one for a line: SAID (by its exact words) first, then the words in it (CUES), then how that
+// feelingOf(who, say) picks one for a line: SAID and the quiet ones (data/feelings-quiet.js) (by its exact words) first, then the words in it (CUES), then how that
 // person usually talks (MANNER), then calm. A new line needs nothing done to it; name it in SAID if it reads wrong.
+import { quietFeeling } from './feelings-quiet.js';
 
 /* FACE  brow: up (+) or down (-) · tilt: the inner ends up (+, worry) or down (-, anger) · knit: drawn together
          lid: wide (+) or narrowed (-) · low: the lower lids up (a squint, a smile's eyes)
@@ -139,7 +140,7 @@ const memo = new Map();
 export function feelingOf(who, say){
   const k = (who || '') + '|' + say;
   if (memo.has(k)) return memo.get(k);
-  let f = SAID[say];
+  let f = SAID[say] || quietFeeling(who, say);
   if (!f && MANNER[who] !== 'menace') for (const n in SAYS) if (!f && SAYS[n].some(w => say.includes(w))) f = n;
   if (!f){
     const sum = {};

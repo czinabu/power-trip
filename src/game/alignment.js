@@ -19,6 +19,7 @@ import { G, shared, enemies, player } from '../state.js';
 import { playerPos } from '../player/helpers.js';
 import { MERCY, CHOICE_WEIGHT, SIDE_WEIGHT, ALIGN, ALIGN_TALK, ALIGN_WORDS } from '../data/alignment.js';
 import { shiftAlign, leanOf, alignOf, noteMercy, profileOf, onAlign, noteSidePick, sidePicked } from './profile.js';
+import { pathSpare } from './jedi-path.js';
 import { onInteract, INTERACT_KEY } from './interact.js';
 import { pad, inputKeys } from '../engine/gamepad.js';
 import { floater } from '../fx/floaters.js';
@@ -100,6 +101,7 @@ function mercyDeed(kind, at, bound = false){
   const moved = n ? shiftAlign(n, G.hero, 'mercy') : 0;
   visit.moved += moved;
   noteMercy(kind === 'spare' ? 'spared' : 'struck');
+  if (kind === 'spare') pathSpare();   // CONSULAR (game/jedi-path.js)
   const W = ALIGN_WORDS[G.hero] || ALIGN_WORDS.jedi;
   if (at) floater(V(at.x, (at.y || 0) + 2.2, at.z), kind === 'spare' ? (bound ? 'TAKEN ALIVE' : 'SPARED') + (moved ? ' · ' + W.light : '') : 'STRUCK DOWN' + (moved ? ' · ' + W.dark : ''), kind === 'spare' ? '#9fd8ff' : '#ff6a5a');
 }

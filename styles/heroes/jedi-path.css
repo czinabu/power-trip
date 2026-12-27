@@ -1,0 +1,21 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   YOUR PATH (ui/jedi-path-ui.js): the Jedi's title under the rank, and the triangle on the profile's OVERVIEW */
+.jp-title{margin-top:8px;font:600 14px/1 var(--hx-label);letter-spacing:.1em}
+.pf-tiles>.pf-tile.jp-tile{flex:999 1 100%}
+.jp-row{display:flex;align-items:center;gap:22px}
+.jp-tri{flex:none;width:230px;max-width:50%;height:auto;overflow:visible}
+.jp-edge{fill:none;stroke:var(--hx-line);stroke-width:1.4}
+.jp-ray{stroke:var(--hx-line);stroke-width:.8;stroke-dasharray:2 4}
+.jp-tri text{font:600 10px/1 var(--hx-label);letter-spacing:.06em;text-anchor:middle;fill:var(--hx-soft)}
+.jp-tri text.side{text-anchor:start}
+.jp-tri text.on{fill:var(--hx-text)}
+.jp-you{fill:var(--hx-text);stroke:var(--hx-ink);stroke-width:2}
+.jp-say{flex:1;min-width:0}
+.jp-say b{font:700 16px/1.1 var(--hx-label);letter-spacing:.06em;color:var(--hx-text)}
+.jp-say p,.jp-say li{font:500 15px/1.3 var(--hx-read);color:var(--hx-text)}
+.jp-say p{margin:6px 0 0;color:var(--hx-soft)}
+.jp-say ul{list-style:none;margin:10px 0 0;padding:0}
+.jp-say li+li{margin-top:8px}
+.jp-say li.wait{color:var(--hx-dim)}
+.jp-say em{display:block;font:600 12px/1.3 var(--hx-label);font-style:normal;color:var(--hx-soft)}
+@media (max-width:760px){.jp-row{gap:14px}.jp-tri{width:170px}}

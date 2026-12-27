@@ -24,7 +24,7 @@ export const PAD_CONTROLS = {
       ['{LS}', 'Ledge hang', 'Catch a high lip to hang; push the stick sideways to shimmy, up (or {space}) climbs, down drops', 1],
       ['{w}', 'Wall-run', 'Jump or flip at a tall wall at any angle and run along it; {space} kicks off it. Jump at it square and {space} backflips off it instead', 1],
       ['FLOW', 'Parkour pays', 'Every vault, climb, slide, wall-run and roll refunds Force; chain different moves for more, and the cut right after one hits harder · Dodges, dashes and second jumps link the chain too: it keeps your pace up, and every third different move hands a dash back', 1],
-      ['{f}', 'The Force path', 'At a marked stone: tears a line of them out of the ground · hold {LS} forward to leap along it, over cover and heads · jump, cut or slam off any of them · each falls once you leave it, on whoever is below', 1],
+      ['{f}', 'The Force path', 'Where the ground is cracked: tears it up under you, and more wherever you look · hold {LS} forward to leap along it, over cover and heads · jump, cut or slam off any of them · each falls once you leave it, on whoever is below', 1],
       ['{shift}', 'Landing roll', 'Just before a hard landing, or you stagger', 1],
     ]},
     { title: 'FIGHT', rows: [

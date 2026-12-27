@@ -40,6 +40,7 @@ import { mandoGuarding, beskarBlock, beskarCrushed, beskarTurn } from './mando/w
 import { MOBILITY, MANDO_MOBILITY } from '../data/mobility.js';
 import { refundCharge, airGuardLost, airParryOk, airDamageMul, airborneInCombat, knockOutOfAir } from './mobility.js';
 import { noteDamage, noteDefense } from '../game/readout.js';
+import { pathParry, pathSlip, guardedMul } from '../game/jedi-path.js';
 import { heroCanGoDown, downHero, hitDownedHero, heroCanSitOut, sitOut } from '../game/revive.js';
 import { coopRun } from '../net/run.js';
 import { flowHurt } from './gunner-flow.js';
@@ -96,6 +97,7 @@ export function perfectDodge(fromPos){
   sfx(1400, 0.1, 'sine', 0.05, 700); sfx(300, 0.25, 'sine', 0.06, 150);
   if (G.stats) G.stats.perfectDodges = (G.stats.perfectDodges || 0) + 1;
   noteDefense('dodges');
+  if (!isGunner()) pathSlip();   // SENTINEL (game/jedi-path.js)
   masteryXp('perfectDodge');
   tutEvent('perfectDodge');
   return true;
@@ -195,7 +197,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   // moment after (net/foes.js stamps awayAt); foes leave you be meanwhile (player/players.js huntable)
   if (coopRun.live && (G.paused || G.skillSelect || performance.now() - (player.awayAt ?? -1e9) < AWAY_GRACE)) return 'none';
   if (!silent) wakeBlade();   // the blade was put out (5): a blow lights it on reflex, too late to guard this one (player/holster.js)
-  if (dashSafe()){ if (!silent) perfectDodge(fromPos); return 'none'; }
+  if (dashSafe()){ if (!silent) perfectDodge(fromPos); if (melee && shared.tavi && opts && opts.by) shared.tavi.dodged(opts.by); return 'none'; }   // (Tavi strikes whoever missed: allies/tavi-lessons.js)
   if (melee && opts && opts.by && opts.by.ff) dmg *= matchup(opts.by).hurt;   // the form counter: a blade whose form beats yours cuts deeper (enemies/foeform.js)
   const raw = dmg;
   // FORCE BARRIER, caught as it snaps up: a melee blow in its first beat is thrown back at whoever swung it
@@ -239,6 +241,8 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
       return 'blocked';
     }
   }
+  // a blow from behind you, and the Padawan you taught to stand there (allies/tavi-lessons.js)
+  if (melee && fromPos && !silent && !chip && !pierce && !G.duel && shared.tavi && shared.tavi.guard(fromPos, opts && opts.by)) return 'blocked';
   // MANDO — THE BESKAR GUARD (data/mando.js BESKAR_GUARD): hold RMB and the vambrace soaks what comes from the front.
   // DEFENSE IS A SINGLE-BLASTER PRIVILEGE (and his bare hands'): DUAL bracing is purely offensive — an aggressive
   // gunslinger stance with NO damage reduction. The DARKSABER skips this and uses the full lightsaber block/parry
@@ -299,6 +303,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
         player.ripLine = (opts && opts.line) || null;   // a duellist's strike: the riposte cuts back on the line it left open (jedi/guardline.js)
         player.force = clamp(player.force + 12 + player.up.parryForce + (stance().parryRefund || 0), 0, CFG.player.maxForce);   // skillful defense feeds the Force (NIMAN refunds extra)
         if (!isGunner() && stance().parryBreath) player.stam = Math.min(maxStam(), player.stam + stance().parryBreath);   // NIMAN: a clean parry steadies the breath too
+        pathParry();   // GUARDIAN: a parry steadies the breath (game/jedi-path.js)
         if (player.up.parryHeal) player.hp = clamp(player.hp + player.up.parryHeal, 0, maxHp());   // the light path's THE LIGHT ENDURES (data/alignment.js)
         G.hitstop = Math.max(G.hitstop, 0.1);
         G.shake = Math.max(G.shake, 0.35);
@@ -377,6 +382,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   // THE PERFECT STRIKE on you: a skilled duellist's blade got past your guard (not a sparring partner's: the duel mode scores those)
   if (duelBlow && !pvpBlow && !G.duel && !opts.palm) dmg = Math.max(dmg, maxHp() * perfectFor(opts.by, 'hurt'));   // (the rank and file's floor is 0: PERFECT.rank. `palm`: an open hand, not his blade)
   dmg *= (1 - (player.up.dr || 0));   // UNSTOPPABLE damage reduction
+  if (!chip) dmg *= guardedMul(playerPos(), true);   // a co-op partner deep on the Guardian's path stands near (game/jedi-path.js)
   if (!chip) dmg *= trooperHurtMul(fromPos, melee);   // THE ARC TROOPER: thin plate in the open, the face soaking it in cover (trooper/cover.js)
   if (player.boon && player.boon.adrenal && player.hp < maxHp()*0.35) dmg *= 0.75;   // ADRENALINE boon — tougher when cornered
   // DJEM SO: armored commitment mid-swing, and a HEAVY cut is HYPER-ARMOURED: it soaks far more and nothing knocks it loose
@@ -461,6 +467,8 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
       updateBoonStrip();
       return 'phoenix';
     }
+    // HOLD ON — your Padawan (or, at Tavi's own trial, what you taught them) won't let you fall, once a level (allies/tavi-lessons.js)
+    if (shared.tavi && !G.duel && shared.tavi.fall()) return 'held';
     // DOWNED — with a squadmate standing (and a second chance left this wave), you drop instead (game/revive.js)
     if (heroCanGoDown()){ downHero(); return 'downed'; }
     // OUT — co-op, no second chance left but a teammate still standing: out of this fight, not the run (game/revive.js)

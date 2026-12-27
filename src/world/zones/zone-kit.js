@@ -25,6 +25,7 @@ export function zoneMats(pal = {}){
     wood: std(pal.wood ?? 0x6a4a2e), dark: std(pal.recess ?? 0x3a2a1e, 1, 0), rock: std(pal.rock ?? 0x9a7452), rockD: std(pal.rockD ?? 0x7a5a40),
     imp: std(pal.imp ?? 0xc8ccd2, 0.6, 0.25), impD: std(pal.impD ?? 0x5a606a, 0.6, 0.35), red: std(pal.red ?? 0xa83228, 0.7, 0.1),
     metal: std(pal.metal ?? 0x6a6e74, 0.55, 0.5), hull: std(pal.hull ?? 0xd8d4c8, 0.6, 0.25),
+    leaf: std(pal.leaf ?? 0x5c9c5c), grass: std(pal.grass ?? 0x74883f),
     gold: std(pal.gold ?? 0xd8b46a, 0.45, 0.55), statue: std(pal.statue ?? 0xa88a66), statueD: std(pal.statueD ?? 0x7a5e44),
     lamp: glow(pal.lamp ?? 0xffc870), kyber: glow(pal.kyber ?? 0x8ad8ff), beacon: glow(pal.beacon ?? 0xff5a40),
     water: new THREE.MeshStandardMaterial({ color: pal.water ?? 0x3a7a8a, roughness: 0.15, metalness: 0.3, transparent: true, opacity: 0.72 }),
@@ -52,11 +53,11 @@ export function meshKit(grp, M){
 }
 
 /* ---------------- solids ---------------- */
-const box = (out, x, z, hx, hz, h, o = {}) => out.push({ x, z, hx, hz, h, box: true, ...o });
+export const box = (out, x, z, hx, hz, h, o = {}) => out.push({ x, z, hx, hz, h, box: true, ...o });
 // a part of a bigger piece (the guardian, the garrison…): a mound, a column or a box
 // (`k` names a part for the painted look: zone-look.js)
 const partSolid = (s, out) => { if (!s.solid) return; if (s.mound) out.push(s.mound); else if (s.r) col(out, s.x, s.z, s.r, s.h, s.o); else box(out, s.x, s.z, s.hx, s.hz, s.h, s.o); };
-const col = (out, x, z, r, h, o = {}) => out.push({ x, z, r, h, ...o });
+export const col = (out, x, z, r, h, o = {}) => out.push({ x, z, r, h, ...o });
 
 /* ---------------- the kinds ---------------- */
 export const KINDS = {

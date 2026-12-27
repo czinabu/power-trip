@@ -22,6 +22,9 @@ import { dressShuttle } from './parked-ships-look.js';
 import { growWing } from './growth-kit.js';
 import { buildGrowth } from '../../game/hub-growth.js';
 import { spot } from '../spots.js';
+import { ZONE_WORLDS } from '../../data/worlds.js';
+import { THO_YOR } from '../../data/zone-tython.js';
+import { thoYor, towerRock } from '../zones/tython-look.js';
 
 // the sanctum's stone, from the wing's palette (data/worlds.js TY_PAL)
 const hallPal = (p) => ({ stone: p.stone, stoneD: p.wall, rib: p.rib, roof: p.roof, coffer: p.coffer, trim: p.trim, mosaic: { blue: p.tile, gem: p.kyber } });
@@ -84,7 +87,8 @@ function planter(K, x, z, pal, R, big = 1){
   mark('trees', { base, trunk, crown, r, h, big }); spot('tree', x, h * 0.8, z, big);
 }
 /* a terrace past the open arches: a ledge, a balustrade, and the drop to the valley beyond (pictures past the edge) */
-function terrace(side, off, len, stone, trim){
+// gap: metres left open in the middle of the balustrade, for a stair down
+function terrace(side, off, len, stone, trim, gap = 0){
   const g = shared.arenaGroup, [ox, oz] = SIDE_OUT[side], along = ox ? 'z' : 'x';
   const put = (geo, mat, d, y, a = 0) => {
     const m = new THREE.Mesh(geo, mat);
@@ -93,8 +97,9 @@ function terrace(side, off, len, stone, trim){
     m.userData.passThrough = true; m.castShadow = false; m.receiveShadow = true; g.add(m); return m;
   };
   put(new THREE.BoxGeometry(len, 0.6, 9), stone, off + 5.5, -0.25);
-  put(new THREE.BoxGeometry(len, 0.2, 0.6), trim, off + 9.6, 1.25);
-  for (let a = -len / 2 + 1; a < len / 2; a += 1.6) put(new THREE.CylinderGeometry(0.18, 0.24, 1.1, 6), stone, off + 9.6, 0.6, a);
+  if (gap) for (const s of [-1, 1]) put(new THREE.BoxGeometry((len - gap) / 2, 0.2, 0.6), trim, off + 9.6, 1.25, s * (len + gap) / 4);
+  else put(new THREE.BoxGeometry(len, 0.2, 0.6), trim, off + 9.6, 1.25);
+  for (let a = -len / 2 + 1; a < len / 2; a += 1.6) if (Math.abs(a) > gap / 2) put(new THREE.CylinderGeometry(0.18, 0.24, 1.1, 6), stone, off + 9.6, 0.6, a);
 }
 
 /* ---------------- THE GRAND HALL ---------------- */
@@ -208,7 +213,18 @@ function landing(L, K, pal, R){
   pic(K.deco(new THREE.PlaneGeometry(doorW, doorH), new THREE.MeshBasicMaterial({ color: 0xffe8c0, fog: false }), 0, doorH / 2, wz + 1.4));   // the warm hall beyond
   shared.anchors.front = { z: wz, H, doorW, doorH, wallH };
   // the TERRACES: the ledge and balustrade past the three open edges, and the valley beyond (the theme's backdrop)
-  for (const side of ['n', 'e', 'w']) terrace(side, H - 1, H * 2 + 8, stoneD, trim);
+  for (const side of ['n', 'e', 'w']) terrace(side, H - 1, H * 2 + 8, stoneD, trim, side === 'n' ? 12 : 0);
+  // the WAY OUT: an arch on the north edge, a stair past it down into the valley (data/hub.js `out`, world/zones/tython-plan.js)
+  { const bx = (w, h, d, m, x, y, z) => pic(K.deco(new THREE.BoxGeometry(w, h, d), m, x, y, z)), pillar = [];
+    for (const s of [-1, 1]){
+      pillar.push(K.box(s * 6.4, -H + 0.7, 0.8, 0.8, 8, stone, { climbable: false })); bx(2, 0.9, 2, stoneD, s * 6.4, 0.45, -H + 0.7); bx(2, 0.5, 2, trim, s * 6.4, 7.8, -H + 0.7);
+      live(K.deco(new THREE.BoxGeometry(0.5, 0.7, 0.5), glowM(0xffe2a8), s * 6.4, 10.6, -H + 0.7)); bx(1, 0.25, 1, trim, s * 6.4, 10.1, -H + 0.7);
+      bx(1.6, 1.6, 12, stoneD, s * 6.8, 0.1, -H - 14);
+    }
+    bx(15.2, 1.7, 1.5, stone, 0, 8.8, -H + 0.7); bx(15.6, 0.3, 1.8, trim, 0, 9.8, -H + 0.7);
+    for (let i = 0; i < 9; i++) bx(12, 0.4, 1.4, i % 2 ? stone : stoneD, 0, -0.35 - i * 0.4, -H - 9.2 - i * 1.25);
+    const pal2 = ZONE_WORLDS.zoTython.pal, ship = thoYor(pal2), rock = towerRock(pal2, 15, THO_YOR.y - 46);   // the old ship over the north of the valley, seen from up here
+    for (const o of [ship, rock]){ o.position.set(THO_YOR.x + 8, o === ship ? THO_YOR.y - 6 : -6, THO_YOR.z - 95); g.add(o); } ship.rotation.y = 0.5; anim(ship, (o, t) => { o.rotation.y = 0.5 + t * 0.01; }); }
   // the PAD: a wide round step, a gold lip, a lit ring and the guide marks to set down on
   const pz = -8;
   mark('daises', [0, pz, 13, 0.35]); roundStep(K, 0, pz, 13, 0.35, stoneD, 64);

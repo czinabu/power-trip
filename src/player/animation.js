@@ -45,6 +45,7 @@ import { easePose, runArms, easeAmount, atEase, relaxed, flourishReset, flourish
 import { saddle, saddleLast } from '../speeder/drive.js';
 import { kneelPose } from './anim/kneel.js';
 import { risePose } from './anim/rise.js';
+import { sitPose } from './anim/sit.js';
 import { haulPose } from './anim/haul.js';
 import { touchPose } from './anim/touch.js';
 import { stepHandoffs, handoffReset } from './anim/handoff.js';
@@ -106,6 +107,8 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   easePose(dt, vis, R, { ph, inten, moving });
   kneelPose(dt, vis, R);   // down on one knee, to somebody small (anim/kneel.js)
   risePose(vis, R);        // beaten down, and up again (anim/rise.js)
+  sitPose(dt, vis, R);     // ...or sat down (anim/sit.js)
+  if (player.pose) player.pose(R);   // ...or the pose a scene has them hold, joint by joint (the class at the end of the Jedi's story: game/dawn.js)
   haulPose(dt, vis, R);    // boots dug in, on the end of a line (anim/haul.js)
   saddleLast(dt);          // ...and again over whatever has moved the hips since
   touchPose(dt, R);        // a hand on something in front of him (anim/touch.js)

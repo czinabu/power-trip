@@ -143,7 +143,7 @@ export function updateLegs(o, g, dt, mode = 'ground'){
         if (!L.locks[i]){
           L.locks[i] = P.clone(); L.locks[i].y = floorAt(P.x, P.z, i);
           if (T && T.step && speed > 1.5) T.step(o, L.locks[i], speed);   // a heavy footfall
-          footDust(L.locks[i], speed, (T && T.step ? 1.5 : 0.7) * ls);   // a puff of the floor's dust (fx/footdust.js)
+          footDust(L.locks[i], speed, (T && T.step ? 1.5 : 0.7) * ls, g.rotation.y);   // a puff of the floor's dust (fx/footdust.js)
         }
         else floorAt(L.locks[i].x, L.locks[i].z, i);
         want[i] = L.locks[i].clone(); want[i].y += lift;

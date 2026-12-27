@@ -12,15 +12,15 @@
 .cx-body{flex:1;min-height:0;display:grid;grid-template-columns:230px 1fr;gap:16px}
 .cx-list{overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding-right:4px}
 .cx-item{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--edge);border-radius:var(--r);background:rgba(255,255,255,.025);
-  font:700 14px/1.1 var(--font-ui);letter-spacing:1.5px;color:var(--ink-soft);cursor:pointer;flex:none}
-.cx-group{display:flex;justify-content:space-between;align-items:baseline;padding:10px 4px 2px;font-size:12px;letter-spacing:.12em;color:var(--ink-dim)}
+  font:700 14px/1.1 var(--font-ui);letter-spacing:.04em;color:var(--ink-soft);cursor:pointer;flex:none}
+.cx-group{display:flex;justify-content:space-between;align-items:baseline;padding:10px 4px 2px;font-size:12px;letter-spacing:.04em;color:var(--ink-dim)}
 .cx-group:first-child{padding-top:0}
 .cx-group i{font-style:normal;font-variant-numeric:tabular-nums}
 .cx-item:hover{border-color:var(--edge-mid);color:var(--ink)}
 .cx-item.on{border-color:var(--edge-lit);background:rgba(92,198,255,.1);color:var(--ink)}
 .cx-item.locked{color:var(--ink-faint);border-style:dashed}
 .cx-item .lk{width:12px;height:12px;flex:none}
-.cx-new{margin-left:auto;font-size:10px;letter-spacing:1.5px;color:#1a1200;background:var(--gold);border-radius:3px;padding:2px 5px}
+.cx-new{margin-left:auto;font-size:12px;letter-spacing:.04em;color:#1a1200;background:var(--gold);border-radius:3px;padding:2px 5px}
 .cx-view{min-height:0;display:grid;grid-template-columns:minmax(220px,0.9fr) 1.1fr;gap:18px}
 .cx-stage{position:relative;min-height:0;border:1px solid var(--edge);border-radius:var(--r-lg);overflow:hidden;
   background:radial-gradient(ellipse at 50% 70%,rgba(60,130,200,.28),rgba(8,18,33,.2) 60%,rgba(0,0,0,0) 80%)}
@@ -29,25 +29,25 @@
 .cx-arrow{cursor:pointer;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:var(--r);
   border:1px solid var(--edge-mid);background:rgba(8,18,33,.85);color:var(--ink);font-size:20px;line-height:1}
 .cx-arrow:hover{border-color:var(--edge-lit)}
-.cx-lk{min-width:120px;text-align:center;font:700 12px/1.25 var(--font-ui);letter-spacing:1.5px;color:var(--ink-soft);
+.cx-lk{min-width:120px;text-align:center;font:700 12px/1.25 var(--font-ui);letter-spacing:.04em;color:var(--ink-soft);
   background:rgba(4,10,20,.75);border-radius:var(--r);padding:4px 8px}
 .cx-lk i{font-style:normal;color:var(--ink-faint);margin-left:4px}
 .cx-lk em{display:block;font-style:normal;font-weight:600;letter-spacing:1px;color:var(--gold)}
 .cx-info{overflow-y:auto;padding-right:4px}
-.cx-kick{font:700 12px/1 var(--font-ui);letter-spacing:2.4px;color:var(--accent)}
+.cx-kick{font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--accent)}
 .cx-name{margin-top:6px;font:700 34px/1 var(--font-display);letter-spacing:2px;color:var(--ink)}
 .cx-name.dim{color:var(--ink-faint)}
-.cx-threat{margin-top:10px;display:flex;align-items:center;gap:8px;font:700 11px/1 var(--font-ui);letter-spacing:2px;color:var(--ink-dim)}
+.cx-threat{margin-top:10px;display:flex;align-items:center;gap:8px;font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-dim)}
 .cx-pips{display:flex;gap:3px}
 .cx-pips i{width:14px;height:6px;border-radius:2px;background:rgba(255,255,255,.1)}
 .cx-pips i.on{background:var(--danger)}
 .cx-lore{margin-top:12px;font:500 15px/1.4 var(--font-body);color:var(--ink-soft);font-style:italic}
 .cx-sec{margin-top:14px}
-.cx-sec h4{margin:0 0 6px;font:700 12px/1 var(--font-ui);letter-spacing:2.2px;color:var(--gold)}
+.cx-sec h4{margin:0 0 6px;font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--gold)}
 .cx-sec ul{margin:0;padding:0 0 0 16px;font:500 14px/1.35 var(--font-body);color:var(--ink)}
 .cx-sec li{margin:3px 0}
 .cx-chips{display:flex;flex-wrap:wrap;gap:6px}
-.cx-chips span{font:700 12px/1 var(--font-ui);letter-spacing:1.5px;color:var(--ink);padding:6px 9px;border:1px solid var(--edge-mid);border-radius:var(--r-chip);background:rgba(255,255,255,.04)}
+.cx-chips span{font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink);padding:6px 9px;border:1px solid var(--edge-mid);border-radius:var(--r-chip);background:rgba(255,255,255,.04)}
 .cx-cols{display:grid;grid-template-columns:1fr;gap:0}
 /* the CODEX button's count of entries not read yet */
 .cx-badge:empty{display:none}
@@ -57,7 +57,7 @@
 #overlay.st-menu.mpage #cxtoggle{display:none}
 /* a new entry mid-fight: a quiet note in the corner, above the autosave's */
 #cxnote{position:fixed;right:18px;bottom:52px;z-index:24;padding:6px 12px;border:1px solid var(--edge);border-radius:var(--r-lg);background:rgba(4,10,20,.78);
-  color:#bfe3ff;font:600 12px/1.2 var(--font-ui);letter-spacing:.14em;pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s}
+  color:#bfe3ff;font:600 12px/1.2 var(--font-ui);letter-spacing:.04em;pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s}
 #cxnote b{color:var(--gold);margin-right:6px}
 #cxnote.on{opacity:1;transform:none}
 /* a phone: the list becomes a strip of names across the top, the model and the lines stack under it */
@@ -73,5 +73,5 @@
   .cx-info{overflow:visible}
   .cx-name{font-size:28px}
   .howto-title{font-size:24px}
-  .cx-tabs span{padding:7px 9px;font-size:12px;letter-spacing:1.6px}
+  .cx-tabs span{padding:7px 9px;font-size:12px;letter-spacing:.04em}
 }

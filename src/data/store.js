@@ -82,6 +82,10 @@ export const JEDI_AUTO = [
     has:()=>(player.up.fjTier||0) >= 1, grant(){ player.up.fjTier = 1; } },
   { key:'fj2', force:6, level:1, wave:2, stage:6, chapter:'trial-knight', hud:'HOLD SPACE', name:'FORCE JUMP II',
     has:()=>(player.up.fjTier||0) >= 2, grant(){ player.up.fjTier = 2; } },
+  // THE FORCE PATH (game/routes/forcepath.js): tearing the ground up to run on takes a Force nearly at its height, so it comes after the
+  // ultimate, with Form VII
+  { key:'path', force:9, level:2, wave:0, stage:7, chapter:'chase', hud:'F · HOLD W', name:'FORCE PATH',
+    has:()=>!!G.unlocked.path,        grant(){ G.unlocked.path = true; } },
 ];
 
 // ABILITY STORE — fork pairs (same `fork` id = choose one, other locks). `avail()` hides a node until its

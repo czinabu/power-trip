@@ -78,6 +78,9 @@ import { clearSevered } from '../enemies/scars.js';
 import { buildAir, clearAir } from './air.js';
 import { buildWarfront, clearWarfront, warState } from './warfront.js';
 import { addGiant, clearGiants } from './giants.js';
+import { LAND_GROUND, layLand } from './beyond.js';
+import { buildFolk, clearFolk, noteTall } from './folk.js';
+import { setTracks } from '../fx/tracks.js';
 import { buildLife, clearLife } from './life.js';
 import { buildSkywar } from './skywar.js';
 import { buildGrass, clearGrass } from './grass.js';
@@ -149,6 +152,7 @@ export function buildArena(L){
   clearWarfront();
   clearGiants();
   clearLife();
+  clearFolk();
   scene.remove(shared.arenaGroup);
   disposeArena(shared.arenaGroup);
   shared.arenaGroup = new THREE.Group();
@@ -186,6 +190,8 @@ export function buildArena(L){
   setSurfaces(T);   // (which colours take a painted surface: world/surface.js)
   setMatter(T, L);   // (...and what each is made of, for the ear: world/matter.js)
   setBreeze(T && T.ground ? T.ground.wind : 0.6, T && T.mist !== false ? 1.8 : 0);   // a light breeze outdoors, for every cape and robe (fx/wind.js)
+  shared.floorLook = null;
+  setTracks(T && T.land && T.land.tracks);   // (ground that takes a footprint: fx/tracks.js)
   if (T) buildWorld(L, T);
   else {
   clearAtmosphere();
@@ -370,7 +376,7 @@ export function buildArena(L){
   const fought = !L.ride && !L.quiet;   // (L.quiet: nobody is going to fight here: data/dawn.js)
   if (fought && !(L.cut && recutOf(L).perches === false)) buildPerches(LP);
   if (fought) fillCover(LP);   // real cover in the open holes of the map, clear of the perches (world/coverfill.js, data/map-scale.js COVER_FILL)
-  if (!L.quiet) buildRoutes(LP);   // each hero's own way through: masts and cables, Force stones, squad positions (world/routes.js)
+  if (L.quiet) shared.routes = null; else buildRoutes(LP);   // each hero's own way through: masts and cables, Force stones, squad positions (world/routes.js)
   if (!shared.noAutoSolids && !L.ride) shared.autoSolids.push(...autoSolids(shared.arenaGroup));   // (and the perches and cover just put down)
   nameSolids(shared.arenaGroup);   // what each one is made of, read off its mesh while it still has one (world/matter.js)
   shared.jetCeiling = jetCeilingFor(L);   // how high the Mando's pack climbs here (data/map-rules.js JET_CEILING)   // the second storey: raised decks round the outer ring of a campaign or story arena (world/perches.js)
@@ -418,6 +424,7 @@ export function outskirtsStyle(L, T){
   return 'rocks';
 }
 const PLAN = { tex: { value: null }, size: { value: new THREE.Vector2(1, 1) } };   // the ground plan's uniforms, shared by every build
+const FLOOR = { value: new THREE.Vector2(1, 1) };
 function buildWorld(L, T){
   const lt = T.light, sunSpec = T.sky.sun && { ...T.sky.sun, az: T.sky.sun.az ?? Math.atan2(lt.dir[2], lt.dir[0]) };
   const tx = painted(T, () => ({ sky: paintSky({ ...T.sky, sun: sunSpec }), floor: paintFloor(T.floor) }));
@@ -436,16 +443,21 @@ function buildWorld(L, T){
 
   const floorTex = tx.floor;
   floorTex.repeat.set(W/9, D/9);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D, 8, long ? 40 : 8), toonGround(0xffffff, { map: floorTex, mix: ORGANIC.has(T.floor.kind), surf: T.surf, plan: T.ground && PLAN }));
+  const ground = { map: floorTex, mix: ORGANIC.has(T.floor.kind), surf: T.surf, plan: T.ground && PLAN, land: T.land && LAND_GROUND };
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D, 8, long ? 40 : 8), toonGround(0xffffff, ground));
+  FLOOR.value.set(W, D);
+  shared.floorLook = { floor: T.floor, mat: () => toonGround(0xffffff, { ...ground, chunk: FLOOR }) };   // (a piece torn out of it: game/routes/forcepath.js)
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; floor.userData.noBake = true;
   shared.arenaGroup.add(floor); shared.floorMesh = floor;
   // the ground past the edge: a plain ring (no outline), a hair lower so the floor always wins where they overlap
   const outerR = Math.max(W, D)*(roam && !long ? 1.6 : 1.2);
-  const outer = new THREE.Mesh(new THREE.RingGeometry(W*0.5, outerR, 48, 1), toonGround(T.outer ?? T.floor.base, { macro: 0.1, surf: T.surf }));
+  const outer = new THREE.Mesh(new THREE.RingGeometry(W*0.5, outerR, 48, 1), T.land ? toonGround(0xffffff, { map: floorTex, mix: ORGANIC.has(T.floor.kind), surf: T.surf, land: LAND_GROUND })
+    : toonGround(T.outer ?? T.floor.base, { macro: 0.1, surf: T.surf }));
+  if (T.land) layLand(T, W, D);   // (the country past the edge: world/beyond.js)
   outer.rotation.x = -Math.PI/2; outer.position.y = -0.04; outer.receiveShadow = true; outer.userData.noBake = true;
   shared.arenaGroup.add(outer);
   // a dark ink line marks the playable edge (the same square the movement clamp uses; a long arena is walled in instead)
-  if (!long){
+  if (!long && !T.land){
   const edge = new THREE.Mesh(new THREE.RingGeometry(L.arena*0.5 - 0.12, L.arena*0.5 + 0.12, 4, 1, Math.PI/4),
     new THREE.MeshBasicMaterial({ color: 0x07060a, transparent: true, opacity: 0.35 }));
   edge.rotation.x = -Math.PI/2; edge.rotation.z = 0; edge.scale.setScalar(Math.SQRT2); edge.position.y = 0.02;
@@ -459,6 +471,7 @@ function buildWorld(L, T){
   shared.arenaGroup.add(back);
   back.userData.backdrop = true;   // (no auto colliders past the edge: world/autosolid.js)
   solids.push(...back.userData.solids);   // the edge's hills, where they run in over the play space
+  const tall = T.land && noteTall(back);
   if (!shared.auditBuild) bakeArena(back, T.inkFar ?? 0.16, true, !!T.surf);
   // the backdrop stands far past the arena's fog: it takes the far haze instead (world/ink.js), glows included
   back.traverse(o => { if (o.isMesh || o.isPoints) o.material = farHaze(o.material); });
@@ -474,6 +487,7 @@ function buildWorld(L, T){
   }
   shared.skyR = skyR * sky.scale.x;   // (the sky war's capital ships hang just inside it: world/skywar.js)
   if (!roam) buildLife(T, L, os);   // and the life in the outskirts (world/life.js)
+  if (T.land) buildFolk(T, L, back, tall);   // who lives out there (world/folk.js)
   buildWarfront(T, L);   // the war beyond the walls (world/warfront.js)
   if (warState.on) for (const w of warState.walkers) addGiant('walker', [w.g], w.g);   // (and its walkers stride: world/giants.js)
   buildSkywar(T, back);  // and its trailer moments: capital ships, gunships, shootdowns (world/skywar.js)

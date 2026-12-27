@@ -40,7 +40,9 @@ in the project files (`hero-ui/hero-ui-direction.html`).
 2. **Snap, don't float.** Short stepped animations (`steps()`), then hold.
 3. **Shout once per screen.** One display face for titles; reading text stays Barlow.
 4. **Shared meaning colours.** Health, danger, ally, enemy and the objective marker are the same for every hero.
-5. **No left rails, no pills.** Each hero has its own frame and button shape.
+5. **No left rails, no pills.** Each hero has its own frame and button shape. Also never: a coloured stripe down one side of a
+   box, a tiny spaced-out label over a title (labels are 11px or more, at most `.04em` apart), a box inside a box, or a paragraph
+   that says what the page already shows.
 6. **Readable first.** 4.5:1 for reading text, nothing under 12px in the HUD at 720p, the controller focus ring in
    the hero's colour (`.padfocus`). Lay a HUD piece out in the px of a 720p screen and add its id to the `zoom:var(--ui)`
    list in `styles/readable.css`: it then grows with the screen and with Settings · SCREEN TEXT (`ui/readability.js`).
@@ -101,6 +103,22 @@ and each hero's version of it.
 - **A sound that warns the player** calls `caption(kind, pos)` where it plays; its words are in `ui/captions.js`.
 - **Every spoken line** goes in the story log (`game/story-log.js`) from the voice strip and the scenes; nothing else to do.
 
+### The panels at home
+
+A hub's stations, the galaxy map, the helm, a zone's waystones and the duel ring share one panel (`ui/hub-cards.js`,
+`styles/heroes/hub.css`, `galaxy.css`).
+
+- **One frame, nothing framed inside it.** A row is an icon and a name. Related rows stand together under a short heading.
+- **What a row is for is said once**, in the line at the panel's foot, for the row pointed at. A touch screen shows it under each name.
+- **A station that leads to one page opens that page.** No list of one (`ONE_PAGE` in `ui/hub-ui.js`).
+- **The map is the place itself** (`ui/hub-map.js`): each room photographed from straight above with its roof off
+  (`src/assets/hub/`), to scale, joined at its doors, with you where you stand. After changing a room or adding one (it needs an
+  entry in `data/hub.js`), run `npm run build && node tools/shots/hub-plans.mjs`. A room with no picture shows as a plain floor.
+- `node tools/shots/hub-panels.mjs [outDir] [heroes]` takes a picture of every one (`PHONE=1` sideways, `PHONE=up` upright).
+
+![The temple map before and after](screenshots/hub-map-before-after.jpg)
+![Two stations before and after](screenshots/hub-stations-before-after.jpg)
+
 ## The results screen
 
 `game/summary.js` lays it out, `ui/payoff-ui.js` fills in what was earned, `styles/heroes/payoff.css` draws it.
@@ -129,6 +147,13 @@ A shared run's end tells each player what the others did best in it, with a THAN
 - **A thanks is one press and shows on every screen.** PROFILE > OVERVIEW keeps the last few a hero was given.
 
 ![What each player did, on the results screen, and the thanks a hero keeps](screenshots/your-team.jpg)
+
+## The Jedi's path
+
+PROFILE › OVERVIEW, YOUR PATH (`ui/jedi-path-ui.js`): the Jedi's three paths as a drawn triangle with a stone where they stand,
+their title and two short lines. No menu: a path is walked, never picked.
+
+![The path on the profile, and its colour on the hem](screenshots/jedi-paths.jpg)
 
 ## The prizes page
 
@@ -173,6 +198,24 @@ The Jedi's Padawan, the Mandalorian's foundling and the trooper's second (`data/
   step, and a tile on the PROFILE's overview. The side mission that brings the Padawan says so on its card.
 - **Once they've come**, the results screen, the hub's guide and one note in the next fight say where they wait.
 
+## Raising Tavi
+
+What the Jedi does with Tavi once they are taken on. All of it waits at Tavi's post in the training wing, alone only.
+
+![Tavi's days](screenshots/raising-tavi.jpg)
+
+- **Six lessons** (`data/tavi-lessons.js`), played on the mat with your own keys (`game/lesson.js`), one for each stage Tavi has
+  reached and the rest once they are a Knight. Each is one thing Tavi then does unasked in a fight (`allies/tavi-lessons.js`,
+  run by `allies/apprentice.js`, reached from `player/damage.js` through `shared.tavi`). On a boss they help and never win it (HELP).
+- **Tavi's path** (`taviPath`): yours on the day you took them, until two lessons of one path make it their own. It is on their hem.
+- **Four days** (`data/tavi-scenes.js`, `game/tavi-scenes.js`): taken on, the braid, the blade, the knighting. Tavi looks the part
+  only once the day has been seen (`lookStage`); a Tavi from an older save keeps what they had.
+- **The trial** (`data/tavi-trial.js`, `game/tavi-trial.js`): `side:tavi-trial`, on no list, played as Tavi (`level.as`) with no squad.
+  XP alone makes nobody a Knight: three lessons, the trial, then the knighting.
+- **Traps:** a cut's `onStrike` runs while `player` is the figure being posed (`player/stand-in.js`), so note it and act after. A look
+  passed to `setPlayAs` is a resolved one: `wear` is a number there, and a word turns the whole model black.
+- **Test:** `npm run smoke:tavi` (PARTS=temple,fights,trial).
+
 ## Keepsakes and the saber ceremony
 
 PROFILE › KEEPSAKES (`ui/keepsakes-ui.js`), the card a chapter closes with (`ui/ability-card.js`) and the shelf in each hub
@@ -213,8 +256,8 @@ card, a row in its panel, a strip on the results screen.
    compass, squad panel, co-op chips. Captions, text sizes and what shows when are **done**.
 3. Menus: profile **done**; settings, controls, saves, save files, co-op, codex, roadmap, sandbox, battle setup,
    confirms, the home screen and its tab bar in each hero's look **done** (settings, controls, saves and the roadmap follow the
-   hero too, not the house look). Still to do: the forms and mastery pages, the hub and zone panels, ability cards,
-   the store; the forge, workbench and hub maps onto the shared tokens.
+   hero too, not the house look). Still to do: ability cards, the store; the forge and workbench onto the
+   shared tokens. The hub and zone panels and the hub maps are **done**.
 
 ## Marks in a fight
 

@@ -150,7 +150,7 @@ rather than a set. It is look only: nothing in it has collision, and it works at
 - **Tracks** (`fx/tracks.js`): `track(pos, yaw, { kind: 'foot' | 'skid', size, k })` is the ONE place that marks the ground. Anyone
   may call it (heroes, partners and foes do, from `footDust`); a mark lasts about 75 seconds, and only worlds with `land.tracks` show any.
 - **Sky:** `sky.worlds` paints planets and moons, with rings if asked; `land.clouds` sends cloud shadows over the ground.
-- Say where a world's design comes from in its comment, and put in only what fits the story there: no Imperial flags or
+- Say where a world's design comes from in its comment (data/lands.js), and put in only what fits the story there: no Imperial flags or
   garrison at Salt Hollow, whose trouble is paid pirates.
 
 ## The district

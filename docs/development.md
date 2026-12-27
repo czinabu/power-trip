@@ -232,6 +232,10 @@ room code (`src/net/session.js`).
 - A pull request's checks stop when it is merged or closed: `main`'s own cover it from there.
 - `.github/workflows/check.yml` runs the smoke suites in groups, each on its own machine, so one failure doesn't hide
   the others. Its last job, `check`, passes only when every group did. Add a new suite to the group it belongs with.
+- The groups run through `tools/smoke/run.mjs`. With no graphics card the drawing is most of a suite's time, so the play view
+  is drawn for only a tenth of it (`tools/smoke/draw-less.mjs`); a stuck suite is stopped after 15 minutes, and the log ends
+  with how long each took. The game then runs at its real speed, so a test can't count on it crawling: a hero nobody plays
+  can be beaten while the test looks elsewhere. `node tools/smoke/run.mjs smoke:coop` runs a suite the same way here.
 - The scheduled Windows release (`desktop-release.yml`) releases the newest commit on `main` that passed `check`,
   even if later ones are still waiting. Starting the workflow by hand releases `main` as it is, checked or not.
 - Run co-op suites one at a time on a small machine: each opens several games at once, and two together time out.

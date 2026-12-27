@@ -14,6 +14,7 @@ from kitlib import *
 from imperial import buckets
 from droid import droids
 from boss import bosses
+from mathutils.geometry import barycentric_transform
 from mathutils import Matrix
 OUT = os.path.join(HERE, '../../src/enemies/npc.glb')
 
@@ -234,7 +235,8 @@ def load(file):
             if len(c) == len(shade): shade = [x.color[0] * 2 for x in c]
             else:
                 for l, x in zip(o.data.loops, c): shade[l.vertex_index] = x.color[0] * 2
-        got.setdefault(n[2], []).append(dict(tag=n[3] if len(n) > 3 else '', v=[TH(o.matrix_world @ v.co) for v in o.data.vertices], f=[tuple(p.vertices) for p in o.data.polygons],
+        nr = o.data.attributes.get('_NRM')
+        got.setdefault(n[2], []).append(dict(n=[Vector(x.vector) for x in nr.data] if nr else None, tag=n[3] if len(n) > 3 else '', v=[TH(o.matrix_world @ v.co) for v in o.data.vertices], f=[tuple(p.vertices) for p in o.data.polygons],
             w=[{g[x.group]: x.weight for x in v.groups if x.weight > 1e-4} for v in o.data.vertices], s=shade))
     for o in set(bpy.data.objects) - before: bpy.data.objects.remove(o)
     return got
@@ -347,8 +349,10 @@ def womanly(p):
     q.z += 0.003 * min(1, 1.6 * near(p, (0, 2.034, 0.15), (0.03, 0.017, 0.03)))
     return q
 def guard(p):
-    return min(1, 1.7 * max(near(p, (0.0405, 2.1275, 0.13), (0.034, 0.02, 0.04)), 0.8 * near(p, (0, 2.034, 0.15), (0.042, 0.024, 0.05)), 0.5 * near(p, (0, 2.08, 0.155), (0.034, 0.045, 0.05)), 0.45 * near(p, (0.1, 2.11, 0.01), (0.03, 0.05, 0.05))))
-lips = lambda p: abs(p.x) < 0.028 and 2.0175 < p.y < 2.0475 and p.z > 0.11
+    return min(1, 1.7 * max(near(p, (0.0405, 2.1275, 0.13), (0.034, 0.02, 0.04)), 0.8 * near(p, (0, 2.034, 0.15), (0.042, 0.024, 0.05)), 0.5 * near(p, (0, 2.08, 0.155), (0.034, 0.045, 0.05)), 0.45 * near(p, (0.1, 2.11, 0.01), (0.03, 0.05, 0.05)),
+        0.3 * ease(0.0, 0.06, p.z) * ease(1.95, 1.975, p.y), 0.12 * ease(2.12, 2.2, p.y)))      # (the front of the face, where the edge of the shade runs)
+def lips(p):      # (their outline as the hero's is painted: jedi_head.py face_paint)
+    x = abs(p.x); return x < 0.032 and p.z > 0.11 and 2.016 + 0.0165 * ease(0.008, 0.033, x) ** 1.4 < p.y < 2.049 - 0.0125 * ease(0.007, 0.033, x)
 def cut(q, want):
     f = [t for t in q['f'] if want(sum((q['v'][i] for i in t), Vector()) / len(t))]; used = sorted({i for t in f for i in t}); at = {i: k for k, i in enumerate(used)}
     return dict(tag=q['tag'], v=[q['v'][i] for i in used], f=[tuple(at[i] for i in t) for t in f], w=[q['w'][i] for i in used], s=[q['s'][i] for i in used])
@@ -376,13 +380,22 @@ HAIR = [('crop', 'hair', .16, 'crop'), ('capfilm', 'hair', .3, 'buzz'), ('swept'
         ('scarfilm', 'scar', .3, 'scar'), ('zabrakfilm', 'tattoo', .3, 'zabrak'), ('mirialanfilm', 'tattoo', .4, 'mirialan'), ('horns', 'horn', .5, 'horns')]
 src = load('hero-jedi.glb')
 skull = cut(src['body'][0], lambda p: p.y > 1.875 and abs(p.x) < 0.125 and (p.y > 1.97 or abs(p.x) < 0.07))
-skull = thin(skull, 0.25, guard)
-# (the skin between the lips is the dark of the mouth: a line when shut, and it stretches open with the jaw)
-sealed = lambda f: (lambda c, j: abs(c.x) < .024 and 2.018 < c.y < 2.045 and c.z > .1 and max(j) - min(j) > .3)(sum((skull['v'][i] for i in f), Vector()) / len(f), [skull['w'][i].get('jaw', 0) for i in f])
-maw = [f for f in skull['f'] if sealed(f)]; skull['f'] = [f for f in skull['f'] if not sealed(f)]
+skull = thin(skull, 3200 / len(skull['f']), guard)
+# (the dark of the mouth hangs from the backs of the lips, as the hero's does: jedi_head.py)
+maw = src['maw'][0]
 headBvh = BVHTree.FromPolygons(skull['v'], skull['f'])
+# (the thinned face is lit as the hero's own is: its normals are read off his calm ones, or every triangle left would show)
+calmN, calmBvh, CALM = src['body'][0]['n'], BVHTree.FromPolygons(src['body'][0]['v'], src['body'][0]['f']), {}
+def calm(p, shape):
+    hit, _, f, _ = calmBvh.find_nearest(p); t = src['body'][0]['f'][f]; P = [src['body'][0]['v'][i] for i in t[:3]]
+    n = barycentric_transform(hit, *P, *(calmN[i] for i in t[:3])).normalized(); a = n.orthogonal().normalized(); b = n.cross(a); e = 0.004
+    m = (shape(p + a * e) - shape(p - a * e)).cross(shape(p + b * e) - shape(p - b * e))      # (turned as the shape turns the skin)
+    return tuple((m if m.dot(n) > 0 else -m).normalized())
+# (no ink in the folds of the lids: at this size it reads as marks under the eyes)
+quiet = lambda p: near(p, (0.043, 2.118, 0.115), (0.046, 0.036, 0.06)) > 0
+QUIET = {}
 made = [('body', 'skin', 'face', cut(skull, lambda p: not lips(p))), ('lips', 'lip', 'face', cut(skull, lips)),
-        ('maw', 'black', 'face', cut({**skull, 'f': maw, 's': [.12] * len(skull['v'])}, lambda p: True))]
+        ('maw', 'black', 'face', dict(maw, s=[.12] * len(maw['v'])))]
 for s, x in SIDES:
     made += [('eye' + s, 'eyew', 'eye', cap(x, EYE_R - 0.0004, -0.02, [(0.45, 1.0), (1.2, 0.72)])),
              ('iris' + s, 'iris', 'iris', cap(x, EYE_R + 0.0004, -0.02, [(0.2, 0.12), (0.22, 1.7), (0.4, 1.5), (0.46, 0.4)])),
@@ -406,6 +419,8 @@ for name, shape in (('man', lambda p: p), ('woman', womanly)):
         # (the corners of the mouth stay shut as the jaw drops, so it opens round, not as a letterbox)
         hold = lambda p: 1 - ease(.006, .030, abs(p.x)) * ease(1.998, 2.026, p.y) * ease(.085, .11, p.z)
         W = [(lambda j: top4({'jaw': j, 'head': 1 - j}) if j > 0.01 else ({'lids': 1} if 'lids' in w else {'head': 1}))(w.get('jaw', 0) * hold(p)) for w, p in zip(q['w'], q['v'])]
+        if m in ('body', 'lips'): CALM[f'{name}__{key}__{m}__{part}'] = [calm(p, shape) for p in q['v']]
+        if m == 'body': QUIET[f'{name}__{key}__{m}__{part}'] = [quiet(p) for p in q['v']]
         DONE.append((f'{name}__{key}__{m}__{part}', [onto(p) for p in v], q['f'], W, q['s']))
     n = {}
     for (nm, v, f, w, s) in DONE:
@@ -451,7 +466,9 @@ bpy.ops.object.mode_set(mode='OBJECT'); objs = []
 for nm, v, f, w, s in DONE:
     me = bpy.data.meshes.new(nm); me.from_pydata([B(p) for p in v], [], f)
     c = me.color_attributes.new('shade', 'FLOAT_COLOR', 'POINT')
-    for x, k in zip(c.data, s): x.color = (clamp(k / 2), 0.5, 0.5, 1)
+    for x, k, no in zip(c.data, s, QUIET.get(nm) or [False] * len(s)): x.color = (clamp(k / 2), 0 if no else 0.5, 0.5, 1)
+    if nm in CALM:
+        for x, n in zip(me.attributes.new('_NRM', 'FLOAT_VECTOR', 'POINT').data, CALM[nm]): x.vector = n
     me.color_attributes.active_color_index = 0; me.color_attributes.render_color_index = 0
     ob = bpy.data.objects.new(nm, me); scene.collection.objects.link(ob); G = {}
     for i, ww in enumerate(w):
@@ -461,6 +478,6 @@ for nm, v, f, w, s in DONE:
     ob.parent = ao; ob.modifiers.new('rig', 'ARMATURE').object = ao; objs.append(ob)
 for o in scene.objects: o.select_set(o in objs or o is ao)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_normals=False, export_texcoords=False, export_vertex_color='ACTIVE',
-                          export_materials='NONE', export_skins=True, export_animations=False, export_yup=True)
+                          export_materials='NONE', export_skins=True, export_animations=False, export_yup=True, export_attributes=True)
 pack(OUT)
 print('NPC', len(objs), 'pieces', sum(len(x[2]) for x in DONE), 'faces ->', os.path.getsize(OUT) // 1024, 'KB')

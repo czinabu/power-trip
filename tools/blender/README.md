@@ -84,7 +84,8 @@ body's own surface with `grown()`, then folded), the obi, belt, bracers and boot
 
 - `jedi_hands.py`: his hands, cut finer at the knuckles, joints and nails, then sculpted and painted. The finger joints stay
   the body's; the poses are `CLOSED`, `LOOSE` and `OPEN` in `model/jedi.js` (film them with `tools/shots/hands.mjs`).
-- `jedi_head.py`: the sculpted face, eyes, lids, brows and jaw. The game moves the last three (`model/jedi.js` `faceJoints`,
+- `jedi_head.py`: the sculpted face, eyes, lids, brows and jaw. It is drawn finer once (`finer()`), ships its own calm normals, and the dark of the mouth (`maw`) hangs from the backs of the lips. See every
+  expression with `tools/shots/faces.mjs`, and the thinned heads of everyone else with `faces-npc.mjs`. The game moves the last three (`model/jedi.js` `faceJoints`,
   `model/life.js`), so a new piece that sits on them needs their weights.
 - `jedi_hair.py`: every hairstyle and beard. Under a raised hood the long ones swap to `swept` (`model/index.js`). `long`, `waves` and `locs` hang loose: the
   game sorts what falls below the ears into simulated strands (`model/hair.js`), so a new loose style only needs a line in its `HAIR`.

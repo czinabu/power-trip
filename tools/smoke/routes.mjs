@@ -24,8 +24,9 @@ const install = () => {
   const on = (id) => until(() => { const m = GAME.missionState(); return m.on && m.def && m.def.id === id && G.mode === 'play' && !G.cutscene; }, 1500);
   // a mission, up and running, with nobody on it but whoever the check brings
   const play = (id) => { GAME.startMission(id); T.tough = true; need(on(id) && R(), id + ' never started, or has no routes'); step(20); hush(); quiet(); T.had = !!G.unlocked.path; if (G.hero === 'jedi') G.unlocked.path = true; };   // (the path comes late in the story: data/store.js)
-  // the mission sends nobody of its own: a patrol walking in on a long check stood next to the hero, and F was rightly not offered
-  const hush = () => { const m = GAME.missionState(); need(until(() => m.o && m.s && Object.keys(m.s).length, 900), 'its first objective never began'); const s = m.s; if (s.pace) Object.defineProperty(s.pace, 'mood', { get: () => 'peak', set(){} }), s.pace.hold = Infinity; };
+  // the mission sends nobody of its own: a patrol walking in on a long check stood next to the hero, and F was rightly not offered.
+  // Nor does anything break down (game/mission.js `trouble`): its console could stand in a pushed stone's way, or take F for itself
+  const hush = () => { const m = GAME.missionState(); need(until(() => m.o && m.s && Object.keys(m.s).length, 900), 'its first objective never began'); const s = m.s; if (s.pace) Object.defineProperty(s.pace, 'mood', { get: () => 'peak', set(){} }), s.pace.hold = Infinity; s.trouble = { done: true }; };
   const quiet = () => { for (const k of ['w', 'a', 's', 'd', ' ']) free(k); player.ride = null; clear(); G.spawnQueue.length = 0; step(4); };
   const bring = (kinds, at, hp = 5000, still = false) => { const out = kinds.map((k, i) => { const p = P().clone(); p.set(at[i][0], 0, at[i][1]); GAME.spawnEnemy(k, p); return enemies.at(-1); }); out.forEach((e, i) => { if (still){ e.dummy = true; e.home = { x: at[i][0], z: at[i][1] }; } }); step(50); for (const e of out){ e.hp = e.maxHp = hp; if (e.state === 'spawn') e.state = 'chase'; } return out; };
   const HOME = 'refuge';
@@ -144,7 +145,8 @@ const install = () => {
       // E: the stone he's coming to goes at a foe, and he goes on. A second later another
       kick(){
         up(); need(until(() => player.ride && player.ride.n.k === 2, 300, () => face(0, 0)), 'he never got going'); const a = G.yaw, [e, by] = bring2(['grunt', 'grunt'], a, [[0, 12], [1.5, 12.5]]), hp = [e.hp, by.hp];
-        let rode = 0; tap('e'); need(until(() => e.hp < hp[0] - 35, 90, () => { face(e.group.position.x, e.group.position.z); if (player.ride) rode++; }), 'a stone was kicked, and it took ' + (hp[0] - e.hp).toFixed(0)); need(e.state === 'knockdown', 'and he is on his feet: ' + e.state); need(rode > 5, 'the kick stopped him where he was');
+        let rode = 0; tap('e'); need(until(() => e.hp < hp[0] - 35 || by.hp < hp[1] - 35, 90, () => { face(e.group.position.x, e.group.position.z); if (player.ride) rode++; }), 'a stone was kicked, and it took ' + (hp[0] - e.hp).toFixed(0)); const hit = e.hp < hp[0] - 35 ? e : by; need(hit.state === 'knockdown', 'and he is on his feet: ' + hit.state); need(e.hp < hp[0], 'and the one it was meant for is not hurt');   // (coming round from a side it can meet the one beside him first)
+        need(rode > 5, 'the kick stopped him where he was');
         free('w'); need(until(() => player.grounded && !player.ride, 200), 'he never came down'); note('took ' + (hp[0] - e.hp).toFixed(0) + ' and ' + (hp[1] - by.hp).toFixed(0));
         // stood on one with no key down: up off it
         quiet(); up(); free('w'); need(until(() => player.grounded && P().y > 0.8, 200), 'he is not on the first stone'); step(8); tap('e'); step(3); need(!player.grounded && player.vy > 3, 'he did not spring off it'); need(until(() => player.grounded, 200) && P().y < 0.5, 'and never came down');

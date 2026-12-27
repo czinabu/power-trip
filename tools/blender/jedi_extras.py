@@ -63,6 +63,7 @@ SH = [(-0.02, 1.24, 0.16), (0.03, 1.4, 0.17), (-0.05, 1.6, 0.19), (-0.13, 1.82, 
 file('jedi__leather__sash__torso-plain', strap(TS, SH, 0.021, thick=0.011, lift=0.02, cols=4, tone=1.35, ease=10), ink=0.6)
 c, nn = TS.near(Vector((-0.045, 1.585, 0.2))); file('jedi__trim__sashbuckle__torso-plain', box((0, 0, 0), (0.05, 0.06, 0.014), 0.005).moved(lambda p: c + nn * (0.036 + p.z) + Vector((p.x * 0.9 + p.y * -0.42, p.y * 0.9 + p.x * 0.42, 0))), weight='plate', ink=0.4)
 
+# (this is the first of them, the general's; the others are armour_jedi.py's, a file of their own)
 # ================= CLONE WARS ARMOUR: a breastplate and a back plate over the tunic, shoulder bells, forearm guards =================
 def shell(outline, at, **kw): return plate(outline, at, back=True, **kw).outward()
 FM, BM = face_map(1, 0.3), face_map(-1, 0.3)
@@ -74,11 +75,11 @@ sym = lambda h: h + [(-x, y) for x, y in reversed(h) if x > 0]
 # two breast plates meeting at a keel, a rib plate under them; two shoulder-blade plates and a spine plate behind
 for s, x in SIDES:
     flip = (lambda o: o) if x > 0 else mirror
-    file(f'jedi__clonewar__pec{s}__torso-armour', shell(flip(PEC), FM, lift=0.03, thick=0.022, bevel=0.01, crown=0.016, ds=0.024, r=0.016), ink=0.9)
-    file(f'jedi__clonewar__blade{s}__torso-armour__!robe-outer', shell(flip(BLADE), BM, lift=0.03, thick=0.02, bevel=0.01, crown=0.013, ds=0.026, r=0.018), ink=0.9)
-file('jedi__clonewar__ribs__torso-armour__!robe-outer', shell(sym(RIBS), FM, lift=0.026, thick=0.018, bevel=0.008, crown=0.006, ds=0.024, r=0.012), ink=0.9)
-file('jedi__clonewar__ribsin__torso-armour__robe-outer', shell(sym([(x * 0.66, y) for x, y in RIBS]), FM, lift=0.026, thick=0.018, bevel=0.008, crown=0.006, ds=0.024, r=0.012), ink=0.9)
-file('jedi__clonewar__spine__torso-armour__!robe-outer', shell(sym(SPINE), BM, lift=0.026, thick=0.018, bevel=0.008, crown=0.006, ds=0.026, r=0.012), ink=0.9)
+    file(f'jedi__clonewar__pec{s}__torso-armour__plate-general', shell(flip(PEC), FM, lift=0.03, thick=0.022, bevel=0.01, crown=0.016, ds=0.024, r=0.016), ink=0.9)
+    file(f'jedi__clonewar__blade{s}__torso-armour__plate-general&!robe-outer', shell(flip(BLADE), BM, lift=0.03, thick=0.02, bevel=0.01, crown=0.013, ds=0.026, r=0.018), ink=0.9)
+file('jedi__clonewar__ribs__torso-armour__plate-general&!robe-outer', shell(sym(RIBS), FM, lift=0.026, thick=0.018, bevel=0.008, crown=0.006, ds=0.024, r=0.012), ink=0.9)
+file('jedi__clonewar__ribsin__torso-armour__plate-general&robe-outer', shell(sym([(x * 0.66, y) for x, y in RIBS]), FM, lift=0.026, thick=0.018, bevel=0.008, crown=0.006, ds=0.024, r=0.012), ink=0.9)
+file('jedi__clonewar__spine__torso-armour__plate-general&!robe-outer', shell(sym(SPINE), BM, lift=0.026, thick=0.018, bevel=0.008, crown=0.006, ds=0.026, r=0.012), ink=0.9)
 def shoulder_map(s, x, rx=0.120, ry=0.102, rz=0.122, dx=-0.044, dy=-0.004):
     """a dome over the point of the shoulder, close on the sleeve: u round it (0 straight out), v up over it (metres)"""
     c = JOINT[f'arm{s}.sh'] + Vector((dx * x, dy, 0)); R = 0.115
@@ -92,8 +93,8 @@ GUARD = [(-0.055, 0.125), (0.0, 0.108), (0.055, 0.125), (0.047, 0.262), (0.0, 0.
 # (they ride the joint that takes half the arm's swing, so they stay over the shoulder however high he reaches)
 for s, x in SIDES:
     aw = {f'arm{s}.up1': 0.4, f'arm{s}.shm': 0.6}
-    file(f'jedi__clonewar__bell{s}__torso-armour__!robe-outer', shell(BELL, shoulder_map(s, x), lift=0.004, thick=0.017, bevel=0.009, crown=0.003, ds=0.019), weight=aw, ink=1.0)
+    file(f'jedi__clonewar__bell{s}__torso-armour__plate-general&!robe-outer', shell(BELL, shoulder_map(s, x), lift=0.004, thick=0.017, bevel=0.009, crown=0.003, ds=0.019), weight=aw, ink=1.0)
     for k, (o, g) in enumerate(zip(LAMES, (0.116, 0.112))):
-        file(f'jedi__clonewar__lame{s}{k or ""}__torso-armour__!robe-outer', shell(o, shoulder_map(s, x, g, 0.1, g + 0.004, -0.03), lift=0.0, thick=0.013, bevel=0.006, crown=0.001, ds=0.022, r=0.014), weight={f'arm{s}.up1': 0.7, f'arm{s}.shm': 0.3}, ink=0.8)
+        file(f'jedi__clonewar__lame{s}{k or ""}__torso-armour__plate-general&!robe-outer', shell(o, shoulder_map(s, x, g, 0.1, g + 0.004, -0.03), lift=0.0, thick=0.013, bevel=0.006, crown=0.001, ds=0.022, r=0.014), weight={f'arm{s}.up1': 0.7, f'arm{s}.shm': 0.3}, ink=0.8)
     A = K.ARM[s]; am = A.map(centre=math.pi / 2, R=0.07, even=lambda t, a: 0.066 - 0.012 * t)
-    file(f'jedi__clonewar__guard{s}__torso-armour__!robe-outer', shell(GUARD, am, lift=0.01, thick=0.014, bevel=0.007, crown=0.004, ds=0.02, r=0.012), weight='plate', ink=0.8)
+    file(f'jedi__clonewar__guard{s}__torso-armour__plate-general&!robe-outer', shell(GUARD, am, lift=0.01, thick=0.014, bevel=0.007, crown=0.004, ds=0.02, r=0.012), weight='plate', ink=0.8)

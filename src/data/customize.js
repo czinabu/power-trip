@@ -38,6 +38,8 @@ function kitRows(bench, onBench = true){
     options: r.parts.map(p => ({ id: p.id, name: p.name, ...(p.earn ? { earn: p.earn } : {}), ...(p.unlock ? { unlock: p.unlock } : {}), ...(onBench || !p.line ? {} : { line: p.line }), set: r.set(p) || {} })) }));
 }
 const parts = (p) => ({ parts: p });
+// `needs`: { row, of }: the row is only shown while that other row wears one of those options (ui/customizer.js)
+const ARMOURED = { row: 'outfit', of: ['armour', 'halfplate', 'cloneplate', 'siegeplate'] };
 
 export const CUSTOMIZE = {
   jedi: [
@@ -99,6 +101,33 @@ export const CUSTOMIZE = {
       { id: 'tabards', name: 'Tabards',      set: parts({ torso: 'tunic' }) },
       { id: 'plain',   name: 'Plain tunic',  set: parts({ torso: 'plain' }) },
       { id: 'armour',  name: 'Clone Wars armour', set: parts({ torso: 'armour' }), unlock: 'siege' },
+      { id: 'halfplate', name: 'Duellist\'s half plate', set: parts({ torso: 'armour', plate: 'half' }), unlock: 'refuge' },
+      { id: 'cloneplate', name: 'Clone-pattern armour', set: parts({ torso: 'armour', plate: 'clone' }), unlock: 'hoth' },
+      { id: 'siegeplate', name: 'Siege armour', set: parts({ torso: 'armour', plate: 'siege' }), unlock: 'mustafar' },
+    ] },
+    // the plate's colour, and the legion colour painted on it: shown while one of the Clone Wars armours is on (`needs`)
+    { id: 'plate', label: 'ARMOUR COLOUR', kind: 'color', needs: ARMOURED, options: [
+      { id: 'bone',    name: 'Bone',           set: pal({ clonewar: 0xa9a294 }) },
+      { id: 'white',   name: 'Republic white', set: pal({ clonewar: 0xdedbd2 }) },
+      { id: 'slate',   name: 'Slate',          set: pal({ clonewar: 0x5a626c }) },
+      { id: 'bronze',  name: 'Temple bronze',  set: pal({ clonewar: 0x8a673a }), unlock: 'refuge' },
+      { id: 'jungle',  name: 'Jungle green',   set: pal({ clonewar: 0x55633f }), unlock: 'lothal' },
+      { id: 'navy',    name: 'Night blue',     set: pal({ clonewar: 0x2c3f63 }), unlock: 'hoth' },
+      { id: 'maroon',  name: 'Guard red',      set: pal({ clonewar: 0x7a2420 }), unlock: 'mustafar' },
+      { id: 'black',   name: 'Shadow black',   set: pal({ clonewar: 0x2a2b31 }), unlock: 'chase' },
+      { id: 'gold',    name: 'Gold',           set: pal({ clonewar: 0xc99a3e }), unlock: 'won' },
+    ] },
+    { id: 'legion', label: 'ARMOUR PAINT', kind: 'color', needs: ARMOURED, options: [
+      { id: 'none',    name: 'Unpainted',      sw: 0xa9a294, set: pal({ cwmark: null }) },
+      { id: 'red',     name: 'Open Circle red', set: pal({ cwmark: 0x9c2a22 }) },
+      { id: 'blue',    name: '501st blue',     set: pal({ cwmark: 0x2c5fae }) },
+      { id: 'orange',  name: '212th orange',   set: pal({ cwmark: 0xd07a24 }), unlock: 'refuge' },
+      { id: 'yellow',  name: '327th yellow',   set: pal({ cwmark: 0xd6b23a }), unlock: 'jakku' },
+      { id: 'green',   name: '41st green',     set: pal({ cwmark: 0x4a7a3a }), unlock: 'lothal' },
+      { id: 'violet',  name: '187th violet',   set: pal({ cwmark: 0x6a3f9a }), unlock: 'trial-first' },
+      { id: 'grey',    name: 'Wolfpack grey',  set: pal({ cwmark: 0x4b5059 }), unlock: 'hoth' },
+      { id: 'white',   name: 'White',          set: pal({ cwmark: 0xe6e2d8 }), unlock: 'mustafar' },
+      { id: 'black',   name: 'Black',          set: pal({ cwmark: 0x1f2126 }), unlock: 'chase' },
     ] },
     { id: 'forearms', label: 'FOREARMS', kind: 'part', options: [
       { id: 'bracers', name: 'Bracers', set: parts({ arms: 'sleeves' }) },

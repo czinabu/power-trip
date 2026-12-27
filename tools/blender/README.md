@@ -100,6 +100,13 @@ body's own surface with `grown()`, then folded), the obi, belt, bracers and boot
 
 The skirts and tabard tails are cloth made in code (`model/jedi.js`, `model/cloth.js`).
 
+### His other Clone Wars armours (`armour_jedi.py`)
+
+The general's plate is part of `jedi.py`. `armour_jedi.py` models the clone-pattern, siege and half plate on the finished outfit and
+writes `hero-armour-jedi.glb` (about 30 seconds). A piece is tagged `torso-armour` and, in the fifth part, `plate-<which>`; the OUTFIT
+row in `src/data/customize.js` picks both. `clonewar` is the plate's colour, `cwmark` the paint on it (drawn as plate when unpainted).
+Run `prizes_jedi.py` after it: the Battlemaster's guard is laid on each armour.
+
 ### What the ranks and the long ladders bring (`prizes_<hero>.py`)
 
 `prizes_jedi.py`, `prizes_mando.py` and `prizes_trooper.py` each write a small file of their own, `hero-prizes-<hero>.glb`,

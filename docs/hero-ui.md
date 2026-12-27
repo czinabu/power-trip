@@ -130,6 +130,13 @@ A shared run's end tells each player what the others did best in it, with a THAN
 
 ![What each player did, on the results screen, and the thanks a hero keeps](screenshots/your-team.jpg)
 
+## The Jedi's path
+
+PROFILE › OVERVIEW, YOUR PATH (`ui/jedi-path-ui.js`): the Jedi's three paths as a drawn triangle with a stone where they stand,
+their title and two short lines. No menu: a path is walked, never picked.
+
+![The path on the profile, and its colour on the hem](screenshots/jedi-paths.jpg)
+
 ## The prizes page
 
 PROFILE › PRIZES: every part and look a hero can win. `data/prize-rows.js` names the rows, `ui/prizes-ui.js` fills them from

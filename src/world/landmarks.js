@@ -450,7 +450,7 @@ function matsFor(spec, pal){
 }
 
 export function buildLandmarks(L){
-  const plan = LANDMARKS[L.layout];
+  const plan = L.cut ? null : LANDMARKS[L.layout];   // (a call for aid's own plan puts up its own: data/recuts.js)
   shared.landmarks = { placed: [], dropped: [] };
   if (!plan || (L.arenaZ && L.arenaZ !== L.arena)) return;
   const hx = shared.arenaHalf, k = hx / (plan.base / 2);   // (a co-op room built wider: the plan moves out with it)

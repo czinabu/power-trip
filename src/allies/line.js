@@ -12,6 +12,8 @@ import { updateLegs } from '../enemies/gait.js';
 import { updateUpper } from '../enemies/upper.js';
 import { V3, clamp, dampAngle } from '../utils.js';
 import { burst } from '../fx/particles.js';
+import { batOn } from './battalion.js';
+import { BATTALION } from '../data/battalion.js';
 
 export const lineMen = [];   // every one of yours standing in a row now (game/front.js fills it)
 export const tall = (m) => m.st === 'down' ? 0.95 : m.st === 'up' && m.slot && !m.slot.stand ? 1.35 : 1.85;   // how much of him there is to hit
@@ -33,7 +35,7 @@ export function lineSweep(a, b, pad){
 }
 export function hurtLine(m, dmg){
   if (!standing(m) || !(dmg > 0)) return;
-  m.hp -= dmg; m.flash = 0.14;
+  m.hp -= dmg * (batOn('hold') ? BATTALION.hold.take : 1); m.flash = 0.14;
   if (m.hp <= 0) burst(V3(m.x, m.y + 1.2, m.z), 0xff6a4a, 8, 5, 4);
 }
 export function blastLine(pos, r, dmg){

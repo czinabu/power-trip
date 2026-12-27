@@ -19,6 +19,8 @@ import { arenaKit, seeded } from './arenas/kit.js';
 import { fieldKit } from './arenas/field.js';
 import { COVER_FILL } from '../data/map-scale.js';
 import { MISSIONS } from '../data/missions.js';
+import { sideQuest, SIDE_PREFIX } from '../data/side-quests.js';
+import { recutOf } from '../data/recuts.js';
 import { BATTLE_MAPS } from '../data/battlemaps.js';
 import { NOT_PLACES } from './spread.js';
 import { skin } from './dress.js';
@@ -115,7 +117,7 @@ const STYLES = {
 };
 
 /* every [x, z] a story mission on this layout uses (and a battle map's squad spots), as it lands on this build */
-export function keepPoints(layout){
+export function keepPoints(layout, cut){
   const out = [], at = shared.spreadAt || ((x, z) => [x, z]);
   const walk = (o, r) => {
     if (!o || typeof o !== 'object') return;
@@ -127,6 +129,7 @@ export function keepPoints(layout){
     const rr = typeof o.r === 'number' ? o.r : r;
     for (const k in o){ if (!NOT_PLACES.includes(k)) walk(o[k], rr); }
   };
+  if (cut){ walk(sideQuest(SIDE_PREFIX + cut), 0); return out; }   // (a call for aid's own plan of the map: data/recuts.js)
   for (const m of Object.values(MISSIONS)) if (m && m.level && m.level.layout === layout) walk(m, 0);
   const bm = BATTLE_MAPS[layout]; if (bm) walk(bm.spots, 0);
   return out;
@@ -141,7 +144,7 @@ const onFloor = c => !c.mound && !((c.y0 || 0) > 0.3);
 const isCover = c => onFloor(c) && !c.climbable && c.h >= 0.95 && (c.box ? Math.max(c.hx, c.hz) >= 1 : c.r >= 0.7);
 
 export function fillCover(L){
-  const cfg = COVER_FILL[L.layout];
+  const cfg = L.cut ? recutOf(L).cover : COVER_FILL[L.layout];
   shared.coverFill = 0;
   if (!cfg || (L.arenaZ && L.arenaZ !== L.arena)) return;
   const hx = shared.arenaHalf, big = !!cfg.big, ring = (cfg.ring ?? 0.86) * hx;
@@ -151,7 +154,7 @@ export function fillCover(L){
   const blocks = solids.filter(c => !c.mound && c.h > 0.55 && (c.y0 || 0) < 5).map(boxOf);   // (a perch's deck too: nothing goes in under it)
   const cover = solids.filter(isCover);
   // what the pieces stay off: the hero's spawn, mission points, hazards, drums, vents, doors
-  const keeps = keepPoints(L.layout).map(([x, z, r]) => [x, z, Math.min(r || 0, 1.5) + keep]);   // (a hold zone can have cover in it: only its middle stays clear)
+  const keeps = keepPoints(L.layout, L.cut).map(([x, z, r]) => [x, z, Math.min(r || 0, 1.5) + keep]);   // (a hold zone can have cover in it: only its middle stays clear)
   keeps.push([0, hx * 0.5, 5]);
   for (const h of hazardZones) keeps.push([h.cx, h.cz, (h.r || 2) + 1.5]);
   for (const v of vents) keeps.push([v.group.position.x, v.group.position.z, 3]);

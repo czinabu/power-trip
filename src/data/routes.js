@@ -114,6 +114,7 @@ export function stopsOf(def){
   for (const o of def.objectives || []){
     for (const p of [...(o.posts || []), ...(o.consoles || []), ...(o.marks || [])]) put(p.at, o.r);
     if (Number.isFinite(o.door)) out.push({ door: o.door });   // (a door's place is the arena's own: world/doors.js)
+    for (const p of o.by || []) put(p, 3);   // (a place worth a route on a long way round: a call for aid's own plan)
     if (o.kind === 'escort' && o.path) put(o.path[o.path.length - 1]);
     if (o.at) put(o.at, o.kind === 'duel' ? 4 : o.r);
     if (o.to) put(o.to, o.r);

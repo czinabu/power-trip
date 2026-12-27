@@ -60,9 +60,9 @@ const install = () => {
 
   window.CHECKS = {
     maps: Object.fromEntries(['missions', 'arenas'].map(k => [k, () => {
-      const list = k === 'missions' ? Object.values(GAME.MISSIONS).filter(d => d.level && d.level.layout) : Object.entries(GAME.mapLevels()).map(([id, level]) => ({ id, level, objectives: [{ kind: 'hold' }] }));
+      const list = k === 'missions' ? Object.values(GAME.MISSIONS).filter(d => d.level && d.level.layout) : Object.entries(GAME.mapLevels()).map(([id, level]) => level.cut ? GAME.missionById('side:' + id) : ({ id, level, objectives: [{ kind: 'hold' }] }));
       const bad = []; let n = 0;
-      for (const d of list){ const w = check(k === 'missions' ? d : { ...d, objectives: [{ kind: 'clear' }] }); n++; if (w.length) bad.push(d.id + ': ' + w.join(', ')); }
+      for (const d of list){ const w = check(k === 'missions' || d.level.cut ? d : { ...d, objectives: [{ kind: 'clear' }] }); n++; if (w.length) bad.push(d.id + ': ' + w.join(', ')); }
       need(n > 20, 'only ' + n + ' maps'); need(!bad.length, bad.join(' · ')); note(n + ' maps');
     }])),
 

@@ -46,7 +46,7 @@ export const styleOf = (hero) => SCENE_STYLE[hero] || SCENE_STYLE.jedi;
 export const KEY_LINES = [
   // the Jedi
   'why the Order hides', 'Guard up, this time', 'Three somebodies', 'And I opened it', 'I already know the way down', 'was my student too', 'Because I held the steps',
-  'They chose a moon', 'Ilsa did not wait', 'on the night the order came', 'does not find the rest', 'You are on my salvage',
+  'Nobody would hear them', 'Ilsa did not wait', 'on the night the order came', 'does not find the rest', 'We are looking for children', 'He still pours your cup', 'So am I. Come home',
   'He knows we are here', 'You should have let me go', 'He made me stand watch', 'Because you were scared', 'the last thing they watch',
   // the Mandalorian
   'Somebody might be alive', 'It\'s right THERE', 'Not a bucket with eye', 'Rook?', 'Get on the ship, Rook', 'By the old custom',

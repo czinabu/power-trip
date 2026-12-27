@@ -47,7 +47,7 @@ export default {
     }
     const wet = lvl > 0.22;
     // wading: slower on your feet; spray where you move
-    player.twistMove = wet ? (tw.slow ?? 0.6) : 1;
+    player.twistMove = wet && !(tw.decks && playerPos().y > lvl) ? (tw.slow ?? 0.6) : 1;   // (`decks`: a map with dry ground over the water)
     if (wet && Math.random() < dt * 10){ const p = playerPos(); burst(V3(p.x + rand(-0.4, 0.4), lvl, p.z + rand(-0.4, 0.4)), 0xd8f0f8, 2, 3, 3, 0.6); }
     if (k > 0 && Math.random() < dt * 30){ const p = playerPos(); burst(V3(p.x + rand(-20, 20), lvl + 0.05, p.z + rand(-20, 20)), 0xe0f4fa, 2, 2, 2, 0.8); }
     if (ctx.guest) return;
@@ -55,7 +55,7 @@ export default {
     for (const e of enemies){
       if (e.dead || e.t.fly) continue;
       if (e._spd0 == null) e._spd0 = e.spd;
-      e.spd = e._spd0 * (wet ? (tw.slow ?? 0.6) : 1);
+      e.spd = e._spd0 * (wet && !(tw.decks && e.group.position.y > lvl) ? (tw.slow ?? 0.6) : 1);
     }
     if (wet !== S.wet){ S.wet = wet; if (!wet){ const p = playerPos(); floater(V3(p.x, 2.4, p.z), 'THE WATER\'S DOWN · SLICE', '#7bffae'); } }
   },

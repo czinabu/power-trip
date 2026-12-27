@@ -91,7 +91,7 @@ export const MANDO_CHAPTERS = {
            'The engines take time from cold. Hold the pad until she lifts. Then home.'],
     lines: {
       clear: [{ who: OSSIK, say: 'They have Nell. My girl. They said they only wanted you away from home for an hour.' },
-              'An hour. He sold them the covert. Come home. Now.'],
+              { who: 'YOU', say: 'What did you sell them, Ossik?' }, 'The covert. Come home. Now.'],
     } },
   archive: {
     title: 'SMOKE OVER THE COVERT', world: 'THE COVERT, ORVANE',
@@ -107,9 +107,9 @@ export const MANDO_CHAPTERS = {
                rival: { ...VX7, line: [VX, 'Designate located. Covert confirmed. Counting foundlings: eleven.'] } },
     lines: {
       wave: [
-        ['Keep them off the stair to the hangar.', { who: VX, rival: true, say: 'Mandalorian. The Magistrate does not require you. Stand aside and live.' }],
+        ['Keep them off the stair to the hangar.', { who: VX, rival: true, say: 'Mandalorian. The Magistrate does not require you. Stand aside and live.' }, { who: 'YOU', say: 'No.' }],
         ['That is VX-7, the Magistrate\'s hunter. It is not here for you. It is here for them. Hold the yard.'] ],
-      clear: ['The yard is ours, for a moment.', 'The droid slipped past us into the tunnels. It is going for the hangar. Go.'],
+      clear: ['The yard is ours, for a moment.', { who: 'YOU', say: 'The droid. It\'s going for the hangar.' }, 'Then run.'],
     } },
   refuge: {
     title: 'THE LAST SHIP', world: 'THE COVERT, ORVANE',
@@ -133,7 +133,8 @@ export const MANDO_CHAPTERS = {
     talk: { where: 'THE BURNED-OUT YARD, AT NIGHT',
       lines: [['KAEL VARR', 'Twenty years I stayed away from this covert. I come back and find it in cinders and a child taken on your watch.'],
               [A, 'Kael Varr was our best hunter, before he left us. He knows where the clan went when it scattered.'],
-              ['KAEL VARR', 'By the old custom, I can challenge for the right to lead this hunt. I am challenging.']] },
+              ['KAEL VARR', 'By the old custom, I can challenge for the right to lead this hunt. I am challenging.'],
+              ['YOU', 'Then make it quick. He\'s getting further away.']] },
     brief: ['Kael Varr walked away from the covert before Rook was born. He came back tonight, because the whole sector heard it burn.',
             'He will not follow you into this unless you put him on the ground first. That is the custom. Answer it.'],
     opening: { lines: [[A, 'He is better than he looks, and he looks very good. Respect him. Then beat him.']] },
@@ -184,7 +185,8 @@ export const MANDO_CHAPTERS = {
       chapter: [{ who: 'BRAKKA', say: 'They come up the lane every hour. Same lane. Hunters, not soldiers.' }],
       duel: [{ who: 'BRAKKA', say: 'The Houndmaster. It took Ash Hollow. I have the wall. It is yours.' }],
       clear: ['The hunters are broken and the cairns are burning. The Cinderwake is coming down through the trees.',
-              { who: 'BRAKKA', say: 'Five foundlings, and every one of them is still breathing. Now tell me how they took the boy.' }],
+              { who: 'BRAKKA', say: 'Five foundlings, and every one of them is still breathing. Now tell me how they took the boy.' },
+              { who: 'YOU', say: 'I had him on a line. They cut it.' }],
     } },
   'trial-knight': {
     title: 'BRAKKA', world: 'THE CEDAR FOREST OF THANE',
@@ -220,7 +222,7 @@ export const MANDO_CHAPTERS = {
     brief: ['The Magistrate\'s meltworks is cut into the ice of Caldus, and the covert\'s beskar is being poured there into armour sized for foundlings.',
             'Flood its moulds from the moon\'s own ice, then break the meltworks. If Rook is there, bring him out.'],
     lines: {
-      chapter: ['Every mould in this place has a child\'s face on it. Burn it down.'],
+      chapter: ['Every mould in this place is a child\'s size.', { who: 'YOU', say: 'Then we break every one.' }],
       duel: [{ who: VX, rival: true, say: 'Designate: the Mandalorian. Bounty revised. Value: doubled.' }, 'Let it count. Get past the forgemaster, and get to the ship.'],
       clear: ['The meltworks are slag, and the beskar is coming home. Rook was gone before you landed. But there was a girl in the cells. Nell. Ossik\'s debt is paid.',
               { who: 'NELL', say: 'There was a boy in the next one. He knocked on the wall till I knocked back.' },
@@ -232,6 +234,7 @@ export const MANDO_CHAPTERS = {
     talk: { where: 'A TRANSMISSION, ON EVERY CLAN CHANNEL',
       lines: [[MAG, 'You broke my meltworks. I have more. You took the broker\'s girl. I have more of those as well.'],
               [MAG, 'The boy asks for you every day. He has stopped asking whether you are coming. Come to Duren, and I will let you watch me put the helmet on him.'],
+              ['YOU', 'I\'ll knock.'],
               ['SKYE', 'Got it. The droid\'s ship just landed at Khel Dar to refuel. The way through Duren\'s defences is in its head.']] },
     brief: ['VX-7 is at the Khel Dar spaceport, refuelling for its run home to the Magistrate. Its memory holds the codes for the guns around Duren.',
             'Run it down before it lifts. This time it does not get away.'],
@@ -268,7 +271,7 @@ export const MANDO_CHAPTERS = {
         ['The Magistrate\'s Iron Guard. Best he has left.'],
         ['Brakka takes the left flank. Skye has the sky. Kael is with you.'],
         ['He is sending everything now. That is fear.'],
-        [{ who: ROOK, say: 'I\'m not his! I told him every day! I\'m not his!' }, 'You heard him. The last line. Then the throne.'] ],
+        [{ who: ROOK, say: 'I\'m not his! I told him every day! I\'m not his!' }, { who: 'YOU', say: 'I heard you, Rook!' }] ],
       boss: ['The Magistrate himself, in armour made from a hundred coverts. Blaster fire will not mark it.', 'Make him come to you. Then break him.'],
       sky: [{ who: MAG, rival: true, say: 'Then let it burn. All of it.' }, { who: ROOK, say: 'Your ROPE! Get him with your ROPE!' }],   // (the end of it: boss/magistrate-sky.js)
     } },
@@ -322,13 +325,13 @@ export const MANDO_CHOICES = [
 
 // the scenes for the Mando's story that aren't a chapter's opening (data/cutscenes.js)
 export const MANDO_BOSS = [[MAG, 'You came all this way for one boy. That is why your clans lose, Mandalorian. You never learned to let go of anything.'],
-                           [A, 'This is the Way.']];
+                           ['YOU', 'This is the Way.']];
 
 // the win screen's line under VICTORY (game/summary.js)
 export const MANDO_VICTORY = 'THE IRON THRONE IS EMPTY';
 
 // the last look at the hero, once the last choice is made and before the epilogue's card (data/cutscenes.js SCENES.epilogue)
-export const MANDO_EPILOGUE_SCENE = [[A, 'It is done. Bring Rook home.']];
+export const MANDO_EPILOGUE_SCENE = [['YOU', 'Come on, Rook. Home.']];
 
 // THE WAYS ON (a chapter's `doorway`: game/aftermath.js THE WAY ON): the chapters that share a place with the next one
 // walk straight into it. `at` 'next' is the next chapter's start on this same map; [x, z] a way off this map

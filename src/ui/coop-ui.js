@@ -4,6 +4,7 @@
 // host: into their hub (its halls or their ship) or their run, as soon as the host is somewhere to go.
 
 import { ZONES, ZONE_PREFIX } from '../data/zones.js';
+import { PATHS } from '../data/jedi-paths.js';
 import { audioInit } from '../audio/sfx.js';
 import { net, on, host, join, leave, cleanCode, lastRoom, setLocked, isLocked } from '../net/session.js';
 import { inviteLink, appLink, parseInvite, takePageInvite, deviceOf, myDevice, INVITE_MIN } from '../net/invite.js';
@@ -149,7 +150,7 @@ function renderRoster(){
     el.textContent = k === net.slot ? (savedName() || nameOf(k)).toUpperCase() : nameOf(k);
     // their rank, from the profile card each player sends (game/profile.js)
     const card = k === net.slot ? profileCard() : ((partnerCards().find(c => c.slot === k) || {}).card);
-    if (card){ const r = document.createElement('em'); r.textContent = card.n + (card.c ? ' · CREST ' + card.c : ''); if (card.c) r.insertAdjacentHTML('afterbegin', crestSvg(card.h, card.c)); el.appendChild(r); }
+    if (card){ const r = document.createElement('em'); r.textContent = card.n + (card.w ? ' · ' + PATHS[card.w].nm : '') + (card.c ? ' · CREST ' + card.c : ''); if (card.c) r.insertAdjacentHTML('afterbegin', crestSvg(card.h, card.c)); el.appendChild(r); }
     const dv = k === net.slot ? myDevice() : deviceOf(k);   // PC, PHONE or APP: a mixed party at a glance
     if (dv){ const d = document.createElement('b'); d.textContent = dv; el.appendChild(d); }
     if (k === 0){ const h = document.createElement('i'); h.textContent = 'HOST'; el.appendChild(h); }

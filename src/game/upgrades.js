@@ -17,6 +17,7 @@ import { FORM_MASTERY, FORM_RANKS, formRank, noteBestRank, bestRanks, forceShare
 import { STANCES } from '../data/stances.js';
 import { noteFormRank, notePowerRank } from './profile.js';
 import { practiceOf, notePractice, flushPractice, keepMost } from './practice.js';
+import { pathFight, pathCast } from './jedi-path.js';
 
 export const SURVIVAL_EVERY = 3;     // survival: the upgrade page opens every 3rd wave cleared
 const RANK_NUM = ['', 'I', 'II', 'III'];
@@ -100,8 +101,9 @@ function settle(m){
 }
 // a power was used (player/jedi/force.js, player/mando/gadgets.js …). id is its mastery id (data/mastery.js)
 export function trainAbility(id){
+  pathCast();   // (a Sentinel's next cut: game/jedi-path.js)
   if (!learning() || !inFight()) return;
-  trainForm('cast');   // (Niman's signature: a power cast in the fight)
+  trainForm('cast', { id });   // (Niman's signature: a power cast in the fight)
   const m = masteryOf(id);
   if (!m || !m.owned() || !masteryNext(m)) return;
   if (!G.masteryUse) G.masteryUse = {};
@@ -135,6 +137,7 @@ const SIG = {
 };
 export function trainForm(kind, ctx = {}){
   if (isGunner() || !learning() || !inFight()) return;
+  pathFight(kind, ctx);   // GUARDIAN, CONSULAR, SENTINEL: every moment of the fight leans the Jedi one way (game/jedi-path.js)
   const id = G.stance, m = FORM_MASTERY[id];
   if (!m || kind === 'dodges') return;
   const r = formRank(id);

@@ -18,6 +18,7 @@ function tex(c, repeat){
   return t;
 }
 
+const PI1 = Math.PI;
 /* direction (x,z) on the sky sphere → canvas u (SphereGeometry: x = -cos(2πu), z = sin(2πu)) */
 export function azToU(az){ const u = Math.atan2(Math.sin(az), -Math.cos(az)) / (Math.PI*2); return (u + 1) % 1; }
 
@@ -99,7 +100,8 @@ export function paintSky(s){
 /* a PAINTED sky (sky.painted): the same hard-edged Ink sky with more in it. The bands step finely and their edges are
    ragged like a loaded brush, thin streaks run high up, and the clouds are banked cumulus in three tones, lit from the
    sun's side with flat shaded feet, stacked along the horizon and thinning overhead.
-     cumulus: { count, lit, mid, shade, rim, lo, hi, size, seed } · streaks: { color, count } */
+     cumulus: { count, lit, mid, shade, rim, lo, hi, size, seed } · streaks: { color, count } ·
+     worlds: [{ az, el, r, color, color2, tilt, ring, a, seed }] (moons and planets) */
 function paintPaintedSky(s){
   const W = 2048, H = 1024, HZ = H/2, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'), R = rng(s.seed || 7), n = s.bands || 14;
@@ -119,6 +121,21 @@ function paintPaintedSky(s){
     x.globalAlpha = 1;
   }
   for (let i = 0; i < (s.stars || 0); i++){ x.fillStyle = 'rgba(255,255,255,' + (0.3 + R()*0.5).toFixed(2) + ')'; x.beginPath(); x.arc(R()*W, R()*HZ*0.5, 1 + R()*1.4, 0, 7); x.fill(); }
+  for (const p of s.worlds || []){   // other worlds hung in the sky, thin as they are by day: lit from the sun's side, the dark side only sky
+    const r = p.r*2, cv = document.createElement('canvas'), M = r*(p.ring ? 2.6 : 1.1); cv.width = cv.height = M*2; const q = cv.getContext('2d'), RR = rng(p.seed || 3), sy = s.sun ? (0.5 - s.sun.el/Math.PI)*H : HZ;
+    const px = azToU(p.az)*W, py = (0.5 - p.el/Math.PI)*H, dx = ((su - px + W*1.5) % W) - W/2, a = Math.atan2(sy - py, dx);
+    q.translate(M, M); q.save(); q.beginPath(); q.arc(0, 0, r, 0, 7); q.clip(); q.fillStyle = css(p.color); q.fillRect(-r, -r, r*2, r*2);
+    q.rotate(p.tilt ?? 0.4);
+    for (let y = -r; y < r; ){ const h = r*(0.05 + RR()*0.16); q.fillStyle = css(mix(p.color, p.color2 ?? p.color, RR())); q.beginPath(); q.ellipse(0, y - r*0.2, r*1.6, r*0.25 + h, 0, 0.1, PI1 - 0.1); q.lineTo(-r*1.6, y + h*2 + r); q.lineTo(r*1.6, y + h*2 + r); q.fill(); y += h; }
+    q.rotate(-(p.tilt ?? 0.4)); q.globalCompositeOperation = 'destination-out';
+    for (const [f, al] of [[0.3, 0.4], [0.48, 0.45], [0.66, 0.5]]){ q.globalAlpha = al; q.beginPath(); q.rect(-r*2, -r*2, r*4, r*4); q.moveTo(Math.cos(a)*r*f + r*1.02, Math.sin(a)*r*f); q.arc(Math.cos(a)*r*f, Math.sin(a)*r*f, r*1.02, 0, 7, true); q.fill('evenodd'); }
+    q.restore(); q.globalCompositeOperation = 'source-over';
+    if (p.ring) for (const back of [1, 0]){ q.save(); q.rotate(p.tilt ?? 0.4); q.globalCompositeOperation = back ? 'destination-over' : 'source-over'; q.strokeStyle = css(p.ring);
+      for (const [f, w, al] of [[1.5, 0.2, 0.75], [1.78, 0.24, 0.5], [2.05, 0.08, 0.7]]){ q.globalAlpha = al; q.lineWidth = r*w*0.5; q.beginPath(); q.ellipse(0, 0, r*f, r*f*0.2, 0, back ? PI1 : 0, back ? PI1*2 : PI1); q.stroke(); } q.restore(); }
+    x.globalAlpha = p.a ?? 0.6; const k = 1/Math.cos(p.el);   // (drawn wider the higher it hangs, so it is round on the dome)
+    for (const du of [-W, 0, W]) x.drawImage(cv, px + du - M*k, py - M, M*2*k, M*2);
+    x.globalAlpha = 1;
+  }
   if (s.streaks) for (let i = 0; i < s.streaks.count; i++){   // high thin cloud, tapering at both ends
     const cx = R()*W, cy = HZ*(0.18 + R()*0.45), len = 160 + R()*420, th = 2 + R()*6, tilt = (R() - 0.5)*30;
     x.fillStyle = css(s.streaks.color); x.globalAlpha = 0.25 + R()*0.35;
@@ -132,6 +149,7 @@ function paintPaintedSky(s){
     list.sort((a, b) => a - b);                                                     // the far ones, low and small, go on last
     for (const foot of list){
       const t = foot/HZ, sz = (cu.size || 90)*(1.5 - t)*(0.7 + CR()*0.8), cx = CR()*W, wide = sz*(1.8 + CR()*1.6), puffs = [];
+      if ((s.worlds || []).some(p => { const px = azToU(p.az)*W, d = Math.abs(((cx - px + W*1.5) % W) - W/2), py = (0.5 - p.el/Math.PI)*H; return d < p.r*2 + wide*0.45 && foot < py + p.r*2.2; })) continue;   // (a world in the sky keeps its face clear)
       const d0 = Math.atan2(Math.sin((su - cx)/W*Math.PI*2), Math.cos((su - cx)/W*Math.PI*2)), lx = Math.max(-1, Math.min(1, d0))*0.24;   // which side the sun lights
       for (let k = 0; k < 13; k++){ const u = (k + 0.5)/13*2 - 1, env = Math.pow(1 - u*u, 0.7), q = sz*(0.2 + 0.24*env*(0.6 + CR()*0.8)); puffs.push([u*wide*0.5, -env*sz*(0.25 + CR()*0.45), q]); }
       for (const du of [-W, 0, W]){

@@ -74,6 +74,13 @@ function onField(name){
   const a = allies.find(a => a.def && a.def.name === name && a.state !== 'down' && !a.net);
   return a ? a.group : null;
 }
+// a Jedi figure's saber: in the hand and lit, or out and on the belt. A blade is never lit on the belt (it would hang in the air)
+export function drawBlade(target, out){
+  const hilt = target.saberHand, B = target.blade, h = hilt && hilt.userData.held; if (!h) return;
+  if (out){ h.by.add(hilt); hilt.position.copy(h.p); hilt.quaternion.copy(h.q); }
+  else { target.rig.sockets.belt.add(hilt); hilt.position.set(0, -0.04, 0); hilt.rotation.set(0.25, 0, 0.18); }
+  hilt.visible = true; if (B) B.blade.visible = B.glow.visible = out;
+}
 export function heroFigure(def){   // (also the temple's people: world/arenas/tython-folk.js)
   const target = { group: new THREE.Group() };
   // (bare: a Mandalorian with the helmet off, the face and hair from look.jedi: a foundling. player/model/index.js)
@@ -88,7 +95,8 @@ export function heroFigure(def){   // (also the temple's people: world/arenas/ty
   // a Jedi's hilt hangs at the belt, unlit; nobody else carries one
   const hilt = target.saberHand;
   if (hilt){
-    if (def.saber){ target.rig.sockets.belt.add(hilt); hilt.position.set(0, -0.04, 0); hilt.rotation.set(0.25, 0, 0.18); target.blade.blade.visible = target.blade.glow.visible = false; }
+    hilt.userData.held = { by: hilt.parent, p: hilt.position.clone(), q: hilt.quaternion.clone() };
+    if (def.saber) drawBlade(target, false);
     else hilt.visible = false;
   }
   stripLights(target.group);
@@ -128,7 +136,7 @@ export function makeFigure(name, x, z, yaw, opts = {}){
     stripLights(g);
     F = { name, g, kind: 'boss', own: true, scale: g.scale.x, walk: null, talk: false, look: null, t: 0 };
   } else {
-    const g = buildEnemyMesh({ ...def.t, ...(opts.empty ? { weapon: 'none' } : {}), scale: def.scale || 1 }, { variant: def.variant ?? 0, wear: 0.15, look: def.look });
+    const g = buildEnemyMesh({ ...def.t, ...(opts.empty ? { weapon: 'none' } : {}), ...(opts.unslung ? { unslung: true } : {}), scale: def.scale || 1 }, { variant: def.variant ?? 0, wear: 0.15, look: def.look });
     stripLights(g);
     if (def.arm && !opts.empty && g.userData.weaponArm) g.userData.weaponArm.rotation.set(...def.arm);
     F = { name, g, kind: 'foe', own: true, scale: def.scale || 1, walk: null, talk: false, look: null, atEase: !def.foe };   // (enemies/idle.js)
@@ -207,9 +215,10 @@ export function stepFigure(F, dt){
     actOff(F.target.rig);
     pose(F, dt);
     if (F.target.acting){ stepActing(F.target, dt); actOn(F.target.rig, F.target, { helmet: !!F.helmet }); }
+    if (F.lay) F.lay(dt);   // (sat down, or with something in their hands: game/quiet.js. Before the cloth, so it falls over that)
     blink(F.target, dt);
     express(F.target, dt, { talk: F.talk });
-    gripHands(F.target, dt, { L: 0.45, R: F.talk ? 0.12 : 0.45 });   // hands loose at rest; the talking hand opens
+    gripHands(F.target, dt, F.grip || { L: 0.45, R: F.talk ? 0.12 : 0.45 });   // hands loose at rest; the talking hand opens
     stepCloth(F.target, dt, g.position.y + 0.02, camera);   // (detail by distance: player/model/cloth.js)
   } else if (F.kind === 'foe'){
     g.userData.talk = F.talk;

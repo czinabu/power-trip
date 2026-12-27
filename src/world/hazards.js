@@ -209,10 +209,10 @@ export function updateHazardZones(dt){
       burst(V3(hz.cx + rand(-1,1)*spread*0.7, 0.15, hz.cz + rand(-1,1)*spread*0.7), TELLS.area.color, 1, 1.2, 4, 0.4);
     }
     if (!active) continue;
-    if (hazardContains(hz, pp.x, pp.z) && pp.y < 1.6) hurtPlayer(hz.dmg*dt + 0.001, V3(hz.cx, 0, hz.cz), true);
+    if (hazardContains(hz, pp.x, pp.z) && pp.y < (hz.top ?? 1.6)) hurtPlayer(hz.dmg*dt + 0.001, V3(hz.cx, 0, hz.cz), true);
     for (const e of enemies){
       if (e.dead) continue;
-      if (hazardContains(hz, e.group.position.x, e.group.position.z) && e.hitCd <= 0){
+      if (hazardContains(hz, e.group.position.x, e.group.position.z) && e.hitCd <= 0 && !(hz.top && e.group.position.y >= hz.top)){
         e.hitCd = 0.4;
         damageEnemy(e, hz.dmg*1.4, V3(rand(-1,1),0,rand(-1,1)).normalize(), 7, false, false, { self: true });
       }

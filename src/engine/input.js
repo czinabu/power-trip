@@ -45,6 +45,7 @@ import { diffWindow } from '../data/difficulty.js';
 import { toggleHolster, toggleBlade, wakeBlade } from '../player/holster.js';
 import { strikePress, strikeRelease, holsteredKick } from '../player/jedi/palm.js';
 import { wheelKeyDown, wheelKeyUp, wheelLook, wheelPickMate, wheelCancel, wheelOpen } from '../allies/wheel.js';
+import { padawanOrder } from '../allies/squad.js';
 import { giveOrder } from '../allies/squad.js';
 import { interactTap } from '../game/interact.js';
 let fInteract = false;   // this F press went to a prompt (see the keydown below)
@@ -231,7 +232,7 @@ document.addEventListener('keydown', (e) => {
   if (k === '4' && !e.repeat) toggleHolster();   // HOLSTER: the Jedi fights with the Force alone, the Mando with fists and gadgets (player/holster.js)
   if (k === '5' && !e.repeat) toggleBlade();     // IGNITE / RETRACT: the blade out and the hilt clipped on the belt, at ease (any fight move lights it again)
   if (k === 'n' && !e.repeat) pingHere();   // PING: mark the spot or foe under the crosshair for the other players (net/ping.js)
-  if (k === 'h' && !e.repeat) wheelKeyDown();   // SQUAD ORDERS, the trooper's: tap for the smart order, hold for the command wheel (allies/wheel.js) · the Jedi's call for the Padawan
+  if (k === 'h' && !e.repeat) wheelKeyDown();   // SQUAD ORDERS, the trooper's: tap for the smart order, hold for the command wheel (allies/wheel.js) · the Jedi's: tap for WITH ME, hold for HOLD THE LINE, to all the clones at once
   if (k === 'k' && !e.repeat) swapShoulder();   // SHOULDER SWAP, the gunners' lens to the other shoulder (engine/camera.js)
   if (k === 'j' && !e.repeat && G.mode === 'play' && !G.paused && !G.hub) giveOrder('stance');   // the squad's stance: FREE ENGAGE ⇄ FOLLOW ME (allies/squad.js; on a pad, the wheel)
   if (isGunner() && flowSignature(k, e.repeat)) return;   // T (the Mando's DEAD EYE) · Y (the trooper's COORDINATED FIRE): player/gunner-flow.js
@@ -268,7 +269,7 @@ document.addEventListener('keydown', (e) => {
     }
     if (k === 'z' && !e.repeat && !graspDrop()) toggleBlade();   // IGNITE / RETRACT (as 5); holding a foe in the Force, Z drops them
     if (k === 'control' && !e.repeat) trySlide();   // the FORCE SLIDE out of a sprint (parkour.js), on Left Ctrl
-    if (k === 't' && !e.repeat) wheelKeyDown();        // THE CALL for the Padawan, as H (allies/padawan-duel.js)
+    if (k === 't' && !e.repeat && !G.hub && !G.paused && !G.cutscene) padawanOrder();   // THE CALL for the Padawan (allies/padawan-duel.js)
     if (k === 'lockon' && !e.repeat) toggleLock();     // soft lock-on from a pad (R3: data/gamepad.js)
     if (k === 'f'){ if (!(player.saberLock && lockPush()) && !graspThrow()) forcePush(); }   // in a saber lock: a point-blank shove that breaks it
     if (k === 'c' && !e.repeat) pullPress();   // tap = Force Pull on release; hold = Force GRASP (grasp.js)
@@ -303,7 +304,7 @@ document.addEventListener('keydown', (e) => {
   }
   // (R on the fallen screen retries: ui/menus.js, through the same quick way back in as its RETRY button)
 });
-document.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; if (e.key === 'Shift' || e.key === 'shift') trooperShiftUp(); if (e.key.toLowerCase() === 'f') fInteract = false; if (e.key.toLowerCase() === 'h' || (e.key.toLowerCase() === 't' && !isGunner())) wheelKeyUp(); if (e.key.toLowerCase() === 'c' && !isGunner()) pullRelease(); if (e.key === 'Alt') e.preventDefault(); });
+document.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; if (e.key === 'Shift' || e.key === 'shift') trooperShiftUp(); if (e.key.toLowerCase() === 'f') fInteract = false; if (e.key.toLowerCase() === 'h') wheelKeyUp(); if (e.key.toLowerCase() === 'c' && !isGunner()) pullRelease(); if (e.key === 'Alt') e.preventDefault(); });
 // A held key whose keyup never arrives (ALT-TAB, ALT+click, a browser menu, focus lost) would stay down forever: strafe stuck
 // on, and no sprint or slide. Losing focus releases everything; any key event that says ALT is up releases ALT.
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; fInteract = false; trooperShiftDrop(); atkRelease(); player.guardKey = false; player.guardBack = false; });

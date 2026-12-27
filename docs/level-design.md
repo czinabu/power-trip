@@ -306,6 +306,41 @@ Two side missions in a row, open once the hero's own story is over (`post`), and
 - **People who are only there:** `folk` on a mission, `lie` for somebody on a cot (`game/finding.js`).
 - **Tests:** `npm run smoke:hoth` (one player), `npm run smoke:coop-hoth` (two).
 
+## Fresh maps for the calls for aid (`data/recuts.js`, `world/arenas/recuts/`)
+
+A call for aid goes back to a world a story mission already fought on. Nine of them used that mission's own map and its own
+objectives, so they played the same. Each now has that world laid out afresh for what the call asks, and the story mission's
+map is untouched. (Never Up and the White Field have maps of their own already.)
+
+| Call | World | The ground | What it makes you do |
+|---|---|---|---|
+| The Forest Shrine | the Old Holdfast | a hill of three terraces, the shrine on top | light three fires in the woods, then hold the hilltop |
+| A Name in the Ledger | the Pens on Tessaril | three yards, the ways through at opposite ends | sneak in by a zigzag, bring the child out by it |
+| The Keeper's Droid | the Grass Sea on Lothal | a riverbed 2.7 m under the plain | walk the droid along it with foes on both banks |
+| The Relic Thief | the spaceport at Khel Dar | a market town in a spiral, yards to cut the corners | chase it round and in, to a square with no way out |
+| The Drowned Holocron | Kamino | dry decks over a flooded hall | go deck to deck while the water rises |
+| The Grave Knight | the burned temple on Jedha | rows of tombs round an open ring | break three seals, then duel in the ring |
+| The Long Trench | Hoth | one winding gorge, three trenches across it | fall back from line to line |
+| The Forge Rekindled | Mustafar | banks of rock between two burning rivers | cross by the bridges, and come back the same way |
+| The Wreckers' Toll | ship graveyard | the inside of a broken warship | pull the cores from its holds, then walk the crawler out down its spine |
+
+How it works:
+- `level.cut` names the plan; `level.layout` stays the world's. Sky, colours, sound, creatures and prizes are keyed by layout
+  and come along. Whatever is keyed by **where things stand** asks `L.cut` first: landmarks, troops, perches, cover fill, ground paths.
+- Every place a mission uses is in `CUT_SPOTS`, read by the mission (`data/side-quests.js`) and by the builder, so the two can't drift apart.
+- A plan is built as drawn. It never grows or spreads for co-op or a harder run, because its stairs and bridges have to meet.
+- Raised ground: `standY(x, z)` (world/collision.js) is the floor's height at a spot. Spawns, squads, a hero's start and
+  a hold's beacon use it. A burn zone or the tide has a `top`: whoever stands above it isn't touched, and enemies walk the bridge over it.
+
+To add one: its places in `CUT_SPOTS`, a row in `RECUTS`, a builder in `world/arenas/recuts/` (start from `kit.js`:
+`terrace`, `stairs`, `land` for everything that isn't street, `burn`), a line in `recuts/index.js`, and `cut: '<slug>'` on the call.
+If a hero's own route finds no room (`smoke:routes` says so), give an objective `by: [[x, z]]`: a place on the way worth leading one to.
+It is then in `GAME.mapLevels()`, so these cover it by its slug:
+
+    npm run smoke:pathing -- <slug>
+    MAPS=<slug> npm run smoke:collision
+    HERO=maps npm run smoke:routes
+
 ## Bounty hunts in the open zones (`game/bounty.js`, `data/bounties.js`)
 
 A reason to cross the big maps: somebody is hiding in them. One hunt is about four to six minutes.

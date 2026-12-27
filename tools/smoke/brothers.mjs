@@ -98,7 +98,9 @@ const install = () => {
     order(){ reach(true); },
     ordertime(){ reach(false); },
     // THE HALCYON'S LIST: who comes to the lift door, and on which side
+    // (in the same sitting as THE HUNT, whose ship flew off with the Marshal in it: the next one still has to come down)
     warned(){
+      chapter('chase', 3); need(until(() => X.ramp().st === 'gone', 60 * 30, tick()), 'the hunt: his ship never goes up'); need(until(() => X.ramp().st === 'off', 60 * 20, tick()), 'the hunt: his ship never gets away');
       chapter('spearhead', 2, { halcyon: 'warned' }); const N = X.list(); hold1(); need(until(() => N.out >= 3, 60 * 40, tick(() => { cap(); T.clear(); })), 'the ship put down nobody (' + N.st + ' ' + N.out + ')'); for (const n of ['ODDS', 'HALF', 'TIN']) need(mate(n), n + ' never came'); need(until(() => heard.some(l => /Somebody sent us a warning/.test(l)), 60 * 12, tick(() => { cap(); T.clear(); })), 'they never say why');
     },
     left(){

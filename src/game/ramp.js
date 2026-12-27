@@ -274,8 +274,10 @@ export function flyOff(at){ clearRamp(); N.def = { at, held: at }; N.sc = D.ship
 export function flyIn(at, stay){ clearRamp(); N.def = { at, held: at }; N.sc = 0.01; N.st = 'visit'; N.stay = stay; }
 const visit = () => N.st === 'gone' || N.st === 'visit';
 export function clearRamp(){
-  if (['knee', 'onramp', 'stood'].includes(inHand())) clearInHand(); if (N.st === 'off' && !N.S && !N.C) return;
-  dropComms(TAG); if (N.mark) API.unmark(N.mark); dropCast(); dropShip(); const def = N.def; N = FRESH(); N.def = def;
+  if (['knee', 'onramp', 'stood'].includes(inHand())) clearInHand();
+  const def = N.def, off = N.st === 'off' && !N.S && !N.C;
+  if (off){ Object.assign(N, FRESH(), { def }); return; }   // (a ship that has flown off leaves its clock behind, and the next one would never come down)
+  dropComms(TAG); if (N.mark) API.unmark(N.mark); dropCast(); dropShip(); N = FRESH(); N.def = def;
 }
 export const skipRamp = clearRamp;
 export const rampSpot = (o) => [o.at[0], o.at[1] + 8];

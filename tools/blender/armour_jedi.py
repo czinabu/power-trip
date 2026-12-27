@@ -42,6 +42,26 @@ def over(limb, on, ts, centre=math.pi / 2, R=0.07, wide=1.3, least=0.055):
         t = v / limb.L; k = clamp((t - ts[0]) / (ts[1] - ts[0]), 0, 0.9999) * N; i = int(k); a = centre + u / R
         return limb.point(t, a, lerp(rad[i], rad[i + 1], k - i)), limb.dir(a)
     return f
+# what lies over his ribs: the tunic's trunk and the bands wrapped over it, with each point's weights
+WRAP = [q for q in CLOTH if q['name'].split('__')[2] in ('innerR', 'innerL', 'bandR', 'bandL')]
+RIBCAGE = Skin(TRUNK_, *[q['M'] for q in WRAP]); RIBW = list(jedi.TW) + [w for q in WRAP for w in q['W']]
+def clothw(p):
+    """the weights of the cloth under a point: a strap across the ribs has to move with what it lies on, or it sinks into it"""
+    hit, _, i, _ = RIBCAGE.bvh.find_nearest(p); acc = {}
+    for j in RIBCAGE.f[i]:
+        k = 1 / (0.002 + (RIBCAGE.v[j] - hit).length)
+        for n, y in RIBW[j].items(): acc[n] = acc.get(n, 0) + y * k
+    return top4(acc)
+def proud(M, least=0.016, reach=0.03):
+    """a strap round the ribs stood off the cloth wherever its face comes nearer than `least`, eased along it"""
+    push = []
+    for p, n in zip(M.v, normals(M.v, M.f)):
+        o = Vector((0, p.y, -0.01)); d = p - o; r = d.length; d.normalize(); h = RIBCAGE.bvh.ray_cast(o + d * (r + 0.05), -d, 0.09)[0]
+        push.append(max(0, (h - o).length + least - r) if h is not None and n.dot(d) > 0.5 else 0)
+    push = [max(b for q, b in zip(M.v, push) if (q - p).length < reach) for p in M.v]
+    push = [sum(c) / len(c) for p in M.v for c in [[b for q, b in zip(M.v, push) if (q - p).length < reach]]]
+    M.v = [p + Vector((p.x, 0, p.z + 0.01)).normalized() * b for p, b in zip(M.v, push)]
+    return M
 def greave(which, s, x, outline, fin=0.0):
     """a shin plate over the boot"""
     S = K.SHIN[s]; m = over(S, cloth('shaft' + s), (0.2, 0.9), centre=0.12 * x, R=0.075, wide=1.1)
@@ -58,7 +78,7 @@ def girths(which, y, half=0.017, when=OPEN):
     """breast to back, round under each arm"""
     for s, x in SIDES:
         side = [(0.12 * x, y, 0.14), (0.172 * x, y, 0.075), (0.19 * x, y, 0.0), (0.172 * x, y, -0.07), (0.11 * x, y + 0.01, -0.125)]
-        file(f'jedi__leather__{which}girth{s}__{tag(which, when)}', strap(Skin(TRUNK_), side, half, thick=0.009, lift=0.008, cols=4, tone=1.4, ease=8), weight=waistw, ink=0.6)
+        file(f'jedi__leather__{which}girth{s}__{tag(which, when)}', proud(strap(Skin(TRUNK_), side, half, thick=0.009, lift=0.008, cols=4, tone=1.4, ease=8)), weight=clothw, ink=0.6)
 def yokes(which, when=OPEN):
     """breast to back, over each shoulder"""
     for s, x in SIDES:
@@ -235,12 +255,11 @@ def half():
     # the straps: over his left shoulder, and from the plate round his right side to the back
     s, x = 'L', -1
     file(f'jedi__leather__halfyoke__{tag(W, OPEN)}', strap(CHEST, [(0.118 * x, 1.86, 0.13), (0.128 * x, 1.93, 0.075), (0.132 * x, 1.965, 0.0), (0.128 * x, 1.94, -0.07), (0.115 * x, 1.86, -0.13)], 0.028, thick=0.011, lift=0.004, cols=4, tone=1.4, ease=8), ink=0.6)
-    on = Skin(TRUNK_, *[q['M'] for q in CLOTH if 'band' in q['name'] or 'inner' in q['name']])
     for k, path in enumerate(([(0.045, 1.71, 0.19), (0.1, 1.655, 0.16), (0.165, 1.585, 0.09), (0.19, 1.555, 0.0), (0.165, 1.57, -0.08), (0.09, 1.62, -0.14), (-0.01, 1.69, -0.15)], [(-0.02, 1.61, 0.19), (0.08, 1.5, 0.15), (0.15, 1.43, 0.07), (0.17, 1.41, 0.0), (0.145, 1.43, -0.07), (0.07, 1.52, -0.12), (-0.04, 1.62, -0.14)])):
-        file(f'jedi__leather__halfstrap{"ab"[k]}__{tag(W, BARE)}', strap(on, path, 0.019, thick=0.011, lift=0.008, cols=4, tone=1.45, ease=14), weight=waistw, ink=0.6); H = Lay(own=[PIECES[-1]])
+        file(f'jedi__leather__halfstrap{"ab"[k]}__{tag(W, BARE)}', proud(strap(RIBCAGE, path, 0.019, thick=0.011, lift=0.008, cols=4, tone=1.45, ease=14)), weight=clothw, ink=0.6); H = Lay(own=[PIECES[-1]])
         for e in strap_edges(PIECES[-1], 4, 0.17): stitch(H, e, tone=0.5, mat='tunic', w=0.0026)
         e0, e1 = strap_edges(PIECES[-1], 4, 0.17); i = 5; c, nn, _ = H.near((e0[i] + e1[i]) / 2 + Vector((0.01, 0, 0.02))); d = (e0[i + 1] + e1[i + 1] - e0[i - 1] - e1[i - 1]); d = (d - nn * d.dot(nn)).normalized(); u = d.cross(nn)
-        file(f'jedi__trim__halfbuckle{"ab"[k]}__{tag(W, BARE)}', box((0, 0, 0), (0.05, 0.034, 0.011), 0.004, 1.1).moved(lambda p: c + nn * (0.005 + p.z) + u * p.x + d * p.y), weight='plate', ink=0.35)
+        file(f'jedi__trim__halfbuckle{"ab"[k]}__{tag(W, BARE)}', box((0, 0, 0), (0.05, 0.034, 0.011), 0.004, 1.1).moved(lambda p: c + nn * (0.005 + p.z) + u * p.x + d * p.y), weight=clothw(c), ink=0.35)
     # the one shoulder: a deep bell and two lames, the bell's rim in the paint
     BL_ = [(-0.122, -0.06, 0.03), (0.0, -0.086, 0.05), (0.122, -0.06, 0.03), (0.15, 0.03, 0.04), (0.116, 0.148, 0.05), (-0.116, 0.148, 0.05), (-0.15, 0.03, 0.04)]
     G, m1, g = dome(W, s, x, 'bell', BL_, r=(0.127, 0.108, 0.129), when=BARE, crown=0.005, thick=0.019); bordered(G, BL_, m1, 0.02, 0.02)

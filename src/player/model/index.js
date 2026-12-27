@@ -35,9 +35,18 @@ export const HERO_FRAME = { arms: 0.8, legs: 0.9, chest: 0.88, waist: 0.88, dept
    and plate (look.mando.bareHead: all of it but the helmet). look.mando.off names plates to leave off, by their piece in
    hero-mando.glb, with or without the L or R ('cuisse' both, 'bellR' the one), and look.mando.soft gives pieces another material: a plate the
    suit has no cloth under turns to quilting or leather ({ cuisse: 'suit', greave: 'strap' }) and leaves no hole. look.mando.build.small: a child's head and shoulders, helmet on */
-const CLOTHES = ['legs', 'waist', 'torso', 'arms', 'robe', 'neck', 'guard', 'tally'], HELMET = ['helmet', 'helmod', 'helmpaint'], SMALL_HEAD = 1.24;
+const CLOTHES = ['legs', 'waist', 'torso', 'arms', 'robe', 'neck', 'guard', 'tally'], HELMET = ['helmet', 'helmod', 'helmpaint'], SMALL_HEAD = 1.24, BOOT_TOP = 0.86;
 const leftOff = hero => hero.headOnly ? CLOTHES : hero.bareHead ? HELMET : [];
-let _headGeo = null;
+// (look.mando.plain, a child's: the hero's own suit is only as much cloth as shows between plates, moulded to them. With no plate it
+// is the shared body in the suit's cloth, smooth from neck to boot, and cut off inside the boots so no calf comes through them)
+let _plainGeo = null, _headGeo = null;
+function plainGeo(geo){
+  if (_plainGeo) return _plainGeo;
+  const { joints, rest } = BODY.data, knee = rest[joints.findIndex(j => /^legL.?knee$/.test(j))].y, low = knee * BOOT_TOP, p = geo.attributes.position, ix = geo.index.array, keep = [];
+  for (let t = 0; t < ix.length; t += 3) if (p.getY(ix[t]) > low || p.getY(ix[t+1]) > low || p.getY(ix[t+2]) > low) keep.push(ix[t], ix[t+1], ix[t+2]);
+  _plainGeo = geo.clone(); _plainGeo.userData = { ownNormals: geo.userData.ownNormals }; _plainGeo.setIndex(keep);
+  return _plainGeo;
+}
 function headGeo(geo){   // the bare body from the collar up (the suit has the rest)
   if (_headGeo) return _headGeo;
   const { joints, rest } = BODY.data, low = rest[joints.indexOf('head')].y - 0.1, p = geo.attributes.position, ix = geo.index.array, keep = [];
@@ -198,7 +207,7 @@ function dress(R, S, hero, PARTS, player){
   if (heroName === 'jedi' && worn.neck === 'veil' && worn.beard !== 'stubble') worn.beard = 'none';
   const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(worn[g.slot])) && (!g.also || g.also.variants.includes(hero.parts[g.also.slot])) && meets(g.when) && !off.has(named(g)) && !off.has(g.piece)) : [];
   const oldGear = newGear.some(g => !g.slot);
-  k.ownBody = newGear.some(g => g.piece === 'body');   // (a whole outfit of its own, gloves and boots too: hero-<name>.glb)
+  k.ownBody = !hero.plain && newGear.some(g => g.piece === 'body');   // (a whole outfit of its own, gloves and boots too: hero-<name>.glb)
   k.armoured = newGear.length > 0;   // (untagged armour stands in for every body slot)
   // (the new body is slimmer front to back than the old: the back mount, for the pack and what hangs there, sits closer)
   if (k.armoured) R.back.position.z = -0.07;
@@ -224,7 +233,7 @@ function dress(R, S, hero, PARTS, player){
   for (const [slot, variants] of Object.entries(PARTS)){
     if (without.includes(slot)) continue;
     skipSlot = BODY.bare || (oldGear && ['legs', 'torso', 'arms', 'chest', 'vambrace'].includes(slot)) || newGear.some(g => g.slot === slot);
-    if (BODY.bare) needsBody = true;
+    if (BODY.bare || hero.plain) needsBody = true;
     const pick = slot === 'beard' ? worn.beard : hero.parts[slot];
     const fn = variants[pick] || Object.values(variants)[0];
     if (!variants[pick]) console.warn(`look: no ${slot} variant "${pick}", using the first one`);
@@ -236,7 +245,7 @@ function dress(R, S, hero, PARTS, player){
   // (a hero whose own outfit has a piece named 'body', its suit in one skin, wears that in place of the shared one)
   if (needsBody && (!k.ownBody || BODY.bare)){
     const bones = bodyBones(R, headRoot);
-    const fitted = fitBody(PARTS === JEDI_PARTS || BODY.bare ? BODY.data.geo : BODY.data.headless, BODY.data.W, k.bodyFit);
+    const fitted = fitBody(PARTS === JEDI_PARTS || BODY.bare ? BODY.data.geo : hero.plain ? plainGeo(BODY.data.headless) : BODY.data.headless, BODY.data.W, k.bodyFit);
     const m = S.addSkinned(fitted.geo, BODY.bare ? 'plate' : PARTS === JEDI_PARTS && newGear.length ? 'skin' : 'suit', R.vis, R.vis, bones, fitted.weigh);   // (under the Jedi's own clothes, his skin)
     parts.push(m);
   }

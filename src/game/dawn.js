@@ -260,7 +260,7 @@ sceneBook(ID, (_, s) => {
         const eye = at2(0, spared ? 1.95 : 1.25, spared ? 0 : 4.4, _p).clone();
         if (st === 'meet') player.touch = { at: at2(...(spared ? D.hers : [-0.3, 1.3, 0.75])).clone(), look: eye, elbow: 0.35, lean: 0.04 };
         else if (st === 'three' && player.atkT <= 0.12) player.touch = { at: at2(...D.point, _p).clone(), look: eye, elbow: 0.5, lean: 0.12 };
-        else if (st === 'wait') player.touch = { at: at2(spared ? 0.34 : -0.34, 2.42, spared ? 2.35 : 0.0, _p).clone(), left: at2(spared ? 0.18 : -0.18, 2.32, spared ? 2.3 : 0.05, _q).clone(), look: eye, elbow: 0.8, lean: -0.04 };
+        else if (st === 'wait') player.touch = { at: at2(...D.high[H.way].at, _p).clone(), left: at2(...D.high[H.way].left, _q).clone(), look: eye, elbow: 0.8, lean: -0.04 };   // (over his head, clear of his face)
         else if (st === 'cheer' || st === 'lower') player.touch = { look: eye };
         if (st === 'all'){ const k = C.t; for (const [i, q, dir] of [[0, D.run.one, 'right'], [1, D.run.two, 'left'], [2, D.run.three, 'forward']]) if (k >= q && k - dt < q) swing(i, dir, i === 2 ? 'strong' : 'fast'); }
       }

@@ -103,7 +103,7 @@ export const DAWN = {
       shots: {
         meet: { from: [3.4, 1.85, -2.3], to: [-0.3, 1.25, 2.8], fov: 46, push: 0.06 },
         kids: { from: [0.15, 1.5, 2.1], to: [-0.45, 1.12, 4.7], fov: 36, push: 0.05 },
-        you: { from: [-0.75, 1.6, 2.1], to: [0.05, 2.2, 0], fov: 38, push: 0.05 },
+        you: { from: [1.5, 1.95, 1.5], to: [0, 2.22, 0], fov: 34, push: 0.05 },   // (from the side the blade isn't on)
         front: { from: [2.9, 1.7, 7.6], to: [0, 1.6, 0.6], fov: 40, push: 0.05 },
         wait: { from: [-1.3, 1.0, 2.1], to: [0.1, 2.0, 0], fov: 46, push: 0.1 },
         wide: { from: [6.0, 6.2, 13.5], to: [0, 3.6, -3], fov: 50, push: -0.12 },
@@ -125,6 +125,7 @@ export const DAWN = {
       ],
     },
   },
+  high: { spared: { at: [0.24, 2.84, 2.42], left: [0.1, 2.74, 2.4] }, struck: { at: [-0.24, 2.84, -0.1], left: [-0.1, 2.74, -0.08] } },   // where his hands are, waiting for the third
   early: { spared: 'Early.', struck: '' },   // (F, while she is waiting for it)
   lost: 15,             // s a co-op partner waits on a host who has gone quiet, before it goes on without them
 };

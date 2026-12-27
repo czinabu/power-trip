@@ -214,7 +214,8 @@ The older missions' twists are listed at the top of `game/twists.js`. Rules for 
 every one). `npm run smoke:coop-moments` plays them as two, and `npm run smoke:twists` runs the older ones.
 
 The Mandalorian's own moments (`calls`, `plates`, `tells`, the snatch, the trail, the throne and the way home) are one thread through
-his whole story. How they are built, and what they leave behind for another hero's, is in `docs/story-in-play.md`.
+his whole story, and Ilsa's count, the names in the Ledger and the last ship are the Jedi's. How they are built is in
+`docs/story-in-play.md`.
 
 ## A route for each hero (`data/routes.js`, `world/routes.js`, `game/routes/`)
 

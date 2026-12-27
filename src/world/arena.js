@@ -39,6 +39,7 @@ import { buildDojoArena } from './arenas/dojo.js';
 import { buildThroneArena } from './arenas/throne.js';
 import { buildGrasslandArena } from './arenas/grassland.js';
 import { buildIcefrontArena } from './arenas/icefront.js';
+import { buildWhitefieldArena } from './arenas/whitefield.js';
 import { buildGraveyardArena } from './arenas/graveyard.js';
 import { buildArchiveArena } from './arenas/archive.js';
 import { buildOutpostArena } from './arenas/outpost.js';
@@ -244,6 +245,7 @@ export function buildArena(L){
   else if (L.layout === 'throne'){ buildThroneArena(LP); }
   else if (L.layout === 'grassland'){ buildGrasslandArena(LP); }
   else if (L.layout === 'icefront'){ buildIcefrontArena(LP); }
+  else if (L.layout === 'whitefield'){ buildWhitefieldArena(LP); }   // Hoth again, bare: the attack on the old base (data/missions-hoth.js)
   else if (L.layout === 'graveyard'){ buildGraveyardArena(LP); }
   else if (L.layout === 'approach'){ buildGrasslandArena(LP); }   // the Grass Sea's plan, in Exegol's ash (the spearhead chapter)
   else if (L.layout === 'archive'){ buildArchiveArena(LP); }

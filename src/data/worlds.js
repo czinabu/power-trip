@@ -1332,6 +1332,19 @@ const KM_SURF = { kinds: { metal: ['wallD', 'trim', 'metal', 'metalD', 'gold', '
 const KM = { haze: { len: 260, max: 0.45 }, grade: { sat: 1.08, contrast: 1.06, shadow: 0xecf0fc, high: 0xfff8ee }, pal: KM_PAL, surf: KM_SURF };
 const KM_GROUND = { wear: 0x64748a, drift: 0x98acbc, foot: 0x243448, wind: 0.2 };
 const KM_BEATS = { fog: 0x4a5a68, fill: 1.0, tint: 0xd8ecff };
+/* the White Field on Hoth: the Ice Front's snow, late in the day. A low gold sun over the glaciers and long blue shadows, so an army
+   on open ground reads from one end to the other. The fog stands well back: you should see the base you're walking to */
+{ const I = BATTLE_WORLDS.icefront;
+  BATTLE_WORLDS.whitefield = { ...I,
+    sky: { ...I.sky, top: 0x2c5a9c, mid: 0x7cb0d4, horizon: 0xffc89c, sun: { el: 0.2, color: 0xffe8c0, halo: 0xffb070, size: 28 }, cumulus: { ...I.sky.cumulus, count: 18, lo: 0.5, seed: 31 } },
+    fog: 0xb8c4dc, fogStart: 0.75, fogEnd: 2.6, haze: { len: 420, max: 0.62 },
+    light: { ...I.light, sun: 0xffdcb0, sunI: 2.1, dir: [34, 30, 22] },
+    floor: { ...I.floor, seed: 61 },
+    ground: { ...I.ground, streets: [[[-0.02, 0.8], [0.02, 0.4], [-0.02, 0], [0, -0.62], 3], [[-0.5, 0.74], [-0.5, 0.2], [-0.42, -0.5], 2.4]] },
+    pal: { ...I.pal, lake: 0x86b8d8 },
+    warfront: { ...I.warfront, walkers: 2, walkerRing: [2.0, 1.5], walkerStrikes: false,
+      troops: { ...I.warfront.troops, fronts: [{ x: 134, z: -10, len: 18, ax: 1, gap: 26, n: 9 }, { x: -134, z: -10, len: 18, ax: 1, gap: 26, n: 9 }] } } };
+}
 export const HUB_WORLDS = {
   tyHall: { ...TY, fog: 0xc8dce4, fogStart: 1.0, fogEnd: 3.4, light: TY_LIGHT,
     floor: { kind: 'flagstone', base: 0xa49a90, seed: 17 }, outer: 0x8a8476, ground: TY_GROUND,

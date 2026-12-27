@@ -107,7 +107,7 @@
   try { new PerformanceObserver(function(l){ files += l.getEntries().length; }).observe({ type: 'resource', buffered: true }); } catch(e){}
   show();
   function done(){
-    if (over) return; over = true;
+    if (over) return; over = true; giveUp();
     el.style.setProperty('--p', 1); el.classList.add('full'); txt.textContent = 'Ready';
     setTimeout(function(){
       document.body.classList.add('booted'); el.classList.add('out');
@@ -116,9 +116,9 @@
   }
   /* THE PLAYER'S OWN HEROES (src/ui/portrait.js takes their pictures): kept in the browser's database, a record a hero of a
      save file, { sig, frame, dark, lit }. Read here, so they are up from the first moment; whatever goes wrong, the set pictures stay */
-  var HEROES = ['jedi', 'mando', 'trooper'], turn = {}, FRAME = 2;   // (FRAME: how the pictures are framed. One framed another way is taken again)
+  var HEROES = ['jedi', 'mando', 'trooper'], turn = {}, FRAME = 2, giveUp;   // (FRAME: how the pictures are framed. One framed another way is taken again)
   var shelf = new Promise(function(ok){
-    setTimeout(ok, 4000, null);
+    giveUp = function(){ setTimeout(ok, 3000, null); };   // (counted from the loader lifting: a slow start holds the database's answer up as well)
     try {
       var ask = indexedDB.open('power-trip', 1);
       ask.onupgradeneeded = function(){ ask.result.createObjectStore('portraits'); };

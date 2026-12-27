@@ -6,7 +6,7 @@
 //   · every way into play goes past it, and a look earned mid-run is on the next loading screen;
 //   · the widest things a hero can wear are all in it, on both sides, and a picture framed the old way is taken again;
 //   · a broken picture, a wrong one, no database, or a canvas that gives back noise: the set pictures, and the game starts.
-//   npm run build && npm run smoke:portrait            (ONLY=new,old,play,wide,bad runs some of it; SHOTS=<dir> saves the screens)
+//   npm run build && npm run smoke:portrait            (ONLY=new,old,slow,play,wide,bad runs some of it; SHOTS=<dir> saves the screens)
 
 import { chromium } from 'playwright';
 import { mkdirSync } from 'fs';
@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), url = pathToFileURL(path.join(root, 'dist/index.html')).href;
-const only = (process.env.ONLY || 'new,old,play,wide,bad').split(','), SHOTS = process.env.SHOTS;
+const only = (process.env.ONLY || 'new,old,slow,play,wide,bad').split(','), SHOTS = process.env.SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const check = (ok, what) => { if (!ok){ console.error('FAIL: ' + what); process.exitCode = 1; } else console.log('ok: ' + what); };
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
@@ -80,6 +80,17 @@ const PARTS = {
       await next.waitForFunction((n) => document.getElementById('boot').hidden && document.querySelector('#fileline .fl-file').textContent === 'SAVE FILE ' + n, n, poll); await settled(next); };
     await use(2); check(JSON.stringify(await showing(next)) === all('set'), 'a new save file starts on the set pictures');
     await use(1); check(JSON.stringify(await showing(next)) === all('own'), 'and the first one still has its own');
+    check(!errors.length, 'no errors ' + errors.slice(0, 1));
+  },
+  async slow(){
+    // a start so slow that the page is held for longer than the database is waited for
+    const { page, errors, context } = await visit({ sw_look: JSON.stringify({ jedi: DRESSED.jedi }) });
+    await up(page); await settled(page);
+    const next = await context.newPage(); next.on('pageerror', e => errors.push(e.stack || e.message)); await page.close();
+    await next.addInitScript(() => { const open = IDBFactory.prototype.open; IDBFactory.prototype.open = function(...a){ const q = open.apply(this, a); const t = performance.now(); while (performance.now() - t < 5000); return q; }; });
+    await next.goto(url, { waitUntil: 'commit' });
+    await next.waitForFunction(() => window.__boot && __boot.first, null, poll);
+    check(await next.evaluate(() => __boot.first.sigs.then(s => !!s.jedi)), 'a slow start still finds the kept picture');
     check(!errors.length, 'no errors ' + errors.slice(0, 1));
   },
   async play(){

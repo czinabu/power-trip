@@ -29,7 +29,7 @@ export function stepMoves(I, dt, list, can, every, free = true){
   const P = I.P;
   if (I.m){
     I.t += dt;
-    I.k = free ? I.k : Math.max(0, I.k - dt * 5);
+    I.k = free ? I.k : Math.max(0, I.k - dt * 3.5);
     if (I.t >= I.m.dur || I.k <= 0){ I.last = I.m.id; I.m = null; I.wait = rnd(every); }
   } else if (free && (I.wait -= dt) <= 0){
     const of = list.filter(m => m.id !== I.last && can(m));

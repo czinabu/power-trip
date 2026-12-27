@@ -74,7 +74,8 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
         U.look = Math.random() < 0.4 ? 0 : (Math.random() - 0.5) * 1.1; U.lookT = ST.gl[0] + Math.random() * (ST.gl[1] - ST.gl[0]);
         U.tilt = ST.tilt ? (Math.random() - 0.5) * 2 * ST.tilt : 0;
       }
-      hy = U.look * (1 - IP.e);   // (a small move that turns the head has it to itself)
+      U.lk = ease(U.lk || 0, U.look, dt, ST.br ? 8 : 60);   // (a neck starts to turn gently; a droid's servo doesn't)
+      hy = U.lk * (1 - IP.e);   // (a small move that turns the head has it to itself)
     }
     // the melee wind-up: the weapon shoulder (+x) draws back with the coil, then whips through the strike
     // (a duellist's cut turns the chest its own way through the swing: enemies/duel.js cutTwist)

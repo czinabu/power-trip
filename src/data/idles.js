@@ -34,14 +34,14 @@ export const FOE_MOVES = [
   { id: 'neck', dur: 2.2, in: 0.4, out: 0.5, head: [0.1, 0, 0.2], wob: [['head', 2, 0.2, 0.55]], either: true, by: ['gun', 'free', 'heavy'] },
   { id: 'shoulders', dur: 1.7, in: 0.35, out: 0.5, chest: [-0.09, 0, 0], head: [0.09, 0, 0], wob: [['chest', 2, 0.05, 1.1]], by: ['gun', 'free', 'heavy', 'civ'] },
   { id: 'gun-check', dur: 3.4, in: 0.6, out: 0.6, chest: [0.03, 0.1, 0], head: [0.42, 0.06, 0.06], gun: -0.3, wob: [['gun', 0, 0.05, 0.7]], by: ['gun'] },
-  { id: 'comms', dur: 3.2, in: 0.45, out: 0.5, head: [0.12, -0.12, 0.12], L: [-0.2, 1.97, 0.1], gun: 0.1, wob: [['head', 0, 0.05, 0.8]], by: ['gun'] },
+  { id: 'comms', dur: 3.4, in: 0.6, out: 0.6, head: [0.12, -0.12, 0.12], L: [-0.2, 1.97, 0.1], gun: 0.1, wob: [['head', 0, 0.05, 0.8]], by: ['gun'] },
   // a droid: a servo catches, or it works through a sweep
   { id: 'servo', dur: 0.9, in: 0.05, out: 0.08, head: [0, 0.2, 0.3], wob: [['head', 2, 0.07, 9]], either: true, by: ['droid'] },
   { id: 'sweep', dur: 3.2, in: 0.25, out: 0.25, wob: [['chest', 1, 0.35, 0.31], ['head', 1, 0.3, 0.31]], by: ['droid'] },
   // people with empty hands
   { id: 'hold-arm', dur: 6, in: 0.8, out: 0.8, L: [0.16, 1.3, 0.17], head: [0.12, 0.1, 0], either: true, by: ['civ', 'child'] },
   { id: 'wring', dur: 4.2, in: 0.7, out: 0.7, R: [0.05, 1.22, 0.3], L: [-0.05, 1.2, 0.27], head: [0.2, 0, 0], wob: [['R', 1, 0.02, 1.3], ['L', 1, -0.02, 1.3]], by: ['civ', 'child'] },
-  { id: 'brow', dur: 2.2, in: 0.5, out: 0.6, R: [0.1, 1.98, 0.27], head: [0.16, 0, 0], wob: [['R', 0, 0.05, 0.9]], either: true, by: ['civ'] },
+  { id: 'brow', dur: 2.6, in: 0.7, out: 0.7, R: [0.1, 1.98, 0.27], head: [0.16, 0, 0], wob: [['R', 0, 0.05, 0.9]], either: true, by: ['civ'] },
   { id: 'bounce', dur: 2.6, in: 0.3, out: 0.4, dip: 0.035, wob: [['dip', 0, 0.035, 2.1]], by: ['child'] },
 ];
 // squared up to somebody, waiting its turn: only what can't be taken for a blow or a shot coming
@@ -84,6 +84,6 @@ export const CAST_MOVES = [
   { id: 'chin', dur: 5, in: 0.8, out: 0.8, R: [0.07, 0.26, 0.24], head: [0.14, 0.08, 0.06], by: ['face'], not: ['child'] },
   { id: 'palm', dur: 3.4, in: 0.7, out: 0.7, R: [0.06, 0.02, 0.36], head: [0.34, -0.1, 0], by: ['person'] },
   { id: 'bracer', dur: 3.4, in: 0.6, out: 0.6, R: [0.08, -0.02, 0.36], L: [0.0, 0.0, 0.33], head: [0.36, -0.06, 0], wob: [['L', 0, 0.025, 1.2]], by: ['mando'] },
-  { id: 'helm', dur: 2.6, in: 0.5, out: 0.6, R: [0.22, 0.46, 0.15], pole: [0.45, -1, 0.35], head: [0.08, -0.15, 0.06], by: ['helmet'] },
+  { id: 'helm', dur: 2.9, in: 0.75, out: 0.75, R: [0.22, 0.46, 0.15], pole: [0.45, -1, 0.35], head: [0.08, -0.15, 0.06], by: ['helmet'] },
   { id: 'rock', dur: 3, in: 0.4, out: 0.5, dip: 0.025, wob: [['dip', 0, 0.025, 1.5], ['chest', 2, 0.04, 0.75]], by: ['child'] },
 ];

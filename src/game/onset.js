@@ -21,7 +21,7 @@ import { makeFigure, stepFigure, dropFigure } from './cast.js';
 import { findClearSpawn, groundAt, segBlockedBySolids } from '../world/collision.js';
 import { sightClear } from '../world/camblock.js';
 import { commsShowing, commsSpeaker } from './story.js';
-import { allies } from '../allies/squad.js';
+import { allies, removeSquadmate } from '../allies/squad.js';
 import { chapterOrder } from '../data/campaign.js';
 import { missionState } from './mission.js';
 
@@ -96,6 +96,8 @@ const inView = (F) => { _v.set(F.g.position.x, F.g.position.y + 1.2, F.g.positio
 // once a frame (main.js)
 export function updateOnSet(dt){
   if (G.mode === 'menu' || G.chapter < 0 || (S.ch >= 0 && G.chapter !== S.ch)){ if (S.figs.length || S.names.length) clearSet(); return; }
+  // ...and one who fights beside you till then goes the same way (a co-op guest's screen follows the host's squad)
+  for (const a of [...allies]) if (!a.net && a.def && a.def.aide && gone(a.name) && (!inView({ g: a.group }) || G.chapterClosed === G.chapter)) removeSquadmate(a);
   // back after a retry: once the hero is on the field again, with nothing in front of the screen
   if (S.want && G.mode === 'play' && !G.cutscene && !G.cardUp && !G.paused){
     S.want = false;

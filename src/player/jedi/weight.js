@@ -9,6 +9,7 @@
 
 import { SWING_WEIGHT, weightOf } from '../../data/swing-weight.js';
 import { G, player, isGunner } from '../../state.js';
+import { strikeAt } from '../../data/poses.js';
 import { stance, heldGrip } from '../helpers.js';
 import { stamDelay } from '../stamina.js';
 import { sfx, S } from '../../audio/sfx.js';
@@ -60,15 +61,35 @@ export function swingStep(sw, dt){
   chargeSound(sw);
   if (sw.regripT > 0){ sw.regripT = Math.max(0, sw.regripT - dt); sw.drawing = true; return 0; }   // turning the hilt over: the clock waits
   if (sw.weigh === 'pending'){
-    const wind = ((sw.anim && sw.anim.wind) || 0.3) * SWING_WEIGHT.drawAt * sw.dur;
+    const A = sw.anim, wind = (A ? A.wind + (A.ts - A.wind) * SWING_WEIGHT.drawAt : 0.3) * sw.dur;
     sw.drawK = Math.min(1, (G.gt - sw.pressAt) / SWING_WEIGHT.hold);
     const step = Math.max(0, Math.min(dt, wind - sw.t));
+    sw.waited = (sw.waited || 0) + dt - step;
     sw.drawing = step < dt;   // reached the chamber: the blade waits there, and cuts nothing while it does
     return step;
   }
   sw.drawing = false;
+  // NO WAITING FOR A CLICK: an ordinary click holds the button about a tenth of a second, longer than a quick form's
+  // wind-up, so the blade was already standing in its chamber. What it waited is made up through the stroke
+  if (sw.weigh === 'light' && sw.waited > 0 && sw.t < strikeAt(sw, formOf()) * sw.dur){
+    const more = Math.min(sw.waited, dt * SWING_WEIGHT.catchUp);
+    sw.waited -= more; dt += more;
+  }
   if (sw.weigh === 'light') sw.drawK = Math.max(0, (sw.drawK || 0) - dt * 8);
   return dt * weightOf(formOf(), sw.weigh).speed;
+}
+
+/* THE STRIKE IS ALWAYS SEEN: a quick stroke is over in three or four frames, and the clock could step right over the moment
+   the blade is on the foe, so on screen it passed from one side to the other. The step that would cross the strike stops on
+   it; what is left of it is run on the next frame. */
+export function strikeFrame(sw, step){
+  if (sw.owed){ step += sw.owed; sw.owed = 0; }
+  if (!sw.anim || sw.struck || !(step > 0)) return step;
+  const left = sw.anim.ts * sw.dur - sw.t;
+  if (left <= 0){ sw.struck = true; return step; }
+  if (step < left) return step;
+  sw.struck = true; sw.owed = step - left;
+  return left;
 }
 
 /* the charge's sound (audio/saber.js): a held cut feeds its draw to the riser (BLADE_AUDIO.charge, director.js) while it

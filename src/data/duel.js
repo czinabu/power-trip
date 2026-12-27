@@ -136,10 +136,10 @@ export const DUEL = {
   // A cut that lands inside `cover` (cover > 0.5) is ALWAYS blocked: the crescent is a wall (enemies/duel.js decide).
   arc: { cover: 40, feather: 25, repeat: 30, high: 30, low: 60 },
   /* READING A CUT — a duellist that holds a guard sees your cut coming: while the blade is still in its chamber (before
-     `by` of the swing) and you are within `range` and squared up to it, it decides then and there whether it will turn
+     `by` of the way to the strike) and you are within `range` and squared up to it, it decides then and there whether it will turn
      it (the same odds as ever), and if so its weapon swings over onto the line your cut comes in on (BLOCK_POSE) and
      holds there `hold` s, so the blades meet where they would in a real duel. `rate` is how fast the weapon gets there. */
-  read: { range: 4.6, by: 0.32, face: 0.55, hold: 0.55, rate: 26 },
+  read: { range: 4.6, by: 0.8, face: 0.55, hold: 0.55, rate: 26 },
   // POSTURE — what each kind of blow costs a guard (blocked cuts build it; posture drains back when left alone)
   posture: { cut: 14, finisher: 26, heavyMul: 1.6, kick: 45, parry: 55, punch: 12, punchHeavy: 30, charge: 50, regen: 9, regenDelay: 1.6 },
   jarGap: 0.45,           // seconds: blade contacts (clash, bounce) closer together than this cost stamina once, not each

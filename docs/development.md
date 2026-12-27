@@ -147,7 +147,8 @@ number, so two players in co-op stand level whatever they have won.
 
 - *A place's prize* is a finish over the hero's own robes, beskar or armour, won with every medal on every mission set there.
   A row in `src/data/places.js` (its missions, a name, a line) and a drawing of the same id in `src/player/model/finish.js`
-  are all a new one takes. A mission added to a place later never takes a finish back.
+  are all a new one takes. The Jedi's have a name, a line (`jedi` on the row) and a drawing of their own
+  (`src/player/model/finish-jedi.js`): the same place, told as embroidery and dye. A mission added to a place later never takes a finish back.
 - *Assignments* are runs of three missions with one ask kept through all of them: a Council charge, a bounty puck, orders.
   One is a row in `src/data/assignments.js`; `src/game/assignments.js` deals the three on offer from the missions open to the
   hero, and `noteAssignment` (`src/game/profile.js`) counts a win from the same result the medals use, so every way to win a

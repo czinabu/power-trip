@@ -51,15 +51,15 @@ export const TYTHON_LIFE = {
       giver: { name: 'A YOUNG KNIGHT', at: [-47, 47], face: -2.2, look: robe(0x5a4632, 0xe6e2d8, 0xe0ac86, 0x6a2c16, { hair: 'braid' }) },
       ask: 'Careful. The big bull charges anyone on this path. There is an old blade in its side, right up to the hilt. When it hits those stones it stands there dazed. Somebody quick could pull it out. Or somebody could end it. I could not do either.',
       doneBy: {
-        calmed: 'You pulled it out. Look at it. It is just standing there. I think the rest of the herd is coming down to see who did that.',
+        calmed: 'You pulled it out. They are kin to the uxibeasts, you know. They pick one friend, and they keep them. I think it just picked you.',
         killed: 'It is over, then. It was in pain. I will put the blade on a stone here, so somebody remembers. I do not think the herd will come back.',
       },
       steps: [{ kind: 'wild', at: [-70, 34], foe: 'greathorn', task: 'Calm it or daze it on the stones and pull the blade out, or put it down' }],
     },
     { id: 'ridge', title: 'WHAT CAME DOWN THE RIDGE', kicker: 'HOWLING RIDGE',
       giver: { name: 'THE GATE WARDEN', at: [-9, 83], face: 2.4, look: robe(0x24331f, 0xd2c4a2, 0x8a5536, 0x85817c, { beard: 'full' }) },
-      ask: 'The ridgebacks never used to come below the ridge. Now they run the whole valley, and I will not let the children past this stair. Find out why. Their tracks start west of the river.',
-      done: 'A longarm in their den. So they were not hunting us, they had nowhere to go. They will be home by tonight. I can let the children out. Some of them have never stood on grass.',
+      ask: 'The ridgebacks never used to come below the ridge. Now they run the whole valley, and I will not let the children past this stair. And that storm has not moved in a week. The valley does that when something in it is wrong. Find out what. Their tracks start west of the river.',
+      done: 'A longarm in their den. So they were not hunting us, they had nowhere to go. They will be home by tonight. Look up, the storm is going too. I can let the children out. Some of them have never stood on grass.',
       steps: [
         { kind: 'take', look: 'tracks', at: [[-57, 27], [-73, 6], [-69, -15]], name: 'TRACKS', verb: 'READ THE TRACKS', task: 'Follow the pack\'s tracks up to the ridge',
           says: ['Running, not hunting. Every one of them came down in a hurry.', 'Small prints here too. They brought their young with them.', 'And these are not a ridgeback\'s. Something with hands.'] },

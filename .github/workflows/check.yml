@@ -30,7 +30,7 @@ jobs:
       matrix:
         include:
           - { name: heroes, suites: 'smoke smoke:leap smoke:factions smoke:teachings smoke:allies smoke:blade-meets smoke:brutes' }
-          - { name: co-op runs, suites: 'smoke:coop smoke:coop-run smoke:coop-allies smoke:coop-teamup smoke:teamup smoke:score smoke:coop-lastblow' }
+          - { name: co-op runs, suites: 'smoke:coop smoke:coop-run smoke:coop-allies smoke:coop-teamup smoke:teamup smoke:score smoke:coop-lastblow smoke:home-story smoke:coop-home-story' }
           - { name: final bosses and the valley, suites: 'smoke:lastblow smoke:coop-vexis smoke:valley smoke:after-you' }
           - { name: the Marshal, suites: 'smoke:marshal smoke:coop-marshal smoke:coop-keepsakes smoke:padawan smoke:tavi smoke:battalion smoke:vexis' }
           - { name: Darth Kharel and the wilds, suites: 'smoke:kharel smoke:coop-kharel smoke:bounty smoke:wilds' }

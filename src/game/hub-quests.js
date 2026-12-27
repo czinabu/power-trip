@@ -11,9 +11,10 @@
 import { HUBS } from '../data/hub.js';
 import { NEWS_TUNE } from '../data/hub-news.js';
 import { takeNews, newsStands } from './hub-news.js';
+import { homeSpot } from './home-folk.js';
 
 const key = (hub) => 'sw_hubquest_' + hub;
-const stationIn = (hub, wing, id) => { const w = HUBS[hub] && HUBS[hub].wings[wing]; return w && w.stations.find(s => s.id === id); };
+const stationIn = (hub, wing, id) => { const w = HUBS[hub] && HUBS[hub].wings[wing]; return w && (w.stations.find(s => s.id === id) || homeSpot(hub, wing, id)); };   // (homeSpot: somebody the story brought home)
 // { first: the starter steps done so far, or null when it isn't open · news: [{ id, wing, station, task, say }] still to do }
 function read(hub){
   let q = null; try { q = JSON.parse(localStorage.getItem(key(hub))); } catch(e){}
@@ -33,7 +34,7 @@ export const newsSteps = (hub) => read(hub).news;
 // home from a run: whatever has newly opened joins the list, as far as there is room
 export function gatherNews(hub){
   const q = read(hub);
-  while (q.news.length < NEWS_TUNE.most){ const n = takeNews(); if (!n) break; q.news.push(n); }
+  while (q.news.length < NEWS_TUNE.most){ const n = takeNews(q.news.filter(n => /^p:/.test(n.id)).length < NEWS_TUNE.people); if (!n) break; q.news.push(n); }
   write(hub, q);
 }
 export function newsDone(hub, id){ const q = read(hub); q.news = q.news.filter(n => n.id !== id); write(hub, q); }

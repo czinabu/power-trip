@@ -14,6 +14,12 @@ import { playerPos } from '../../player/helpers.js';
 import { groundAt } from '../collision.js';
 import { qualityLevel } from '../../engine/quality.js';
 import { HUB_FOLK, FOLK_LOOKS, folkFigure } from '../../data/temple-folk.js';
+import { homeIn, homeHas } from '../../game/home-folk.js';
+import { HOME_TUNE } from '../../data/home-folk.js';
+import { homePeople, homeFigure, homeTrooper } from './home-figures.js';
+import { homeProp, footShade } from './home-props.js';
+import { commsSpeaker } from '../../game/story.js';
+import { hear } from '../../game/hear.js';
 import * as THREE from 'three';
 import { slim } from '../../player/model/slim.js';
 export { slim };   // (moved to player/model/slim.js: co-op partners slim down too)
@@ -55,12 +61,17 @@ function foldMat(src){
 /* FOLD as it goes, down to what can be seen from across a hall: every point snaps to a grid of FAR_CELL metres (less
    than a pixel from where the far figure takes over), the points sharing a cell (and a colour, and a side) become one,
    and the triangles that shrink to nothing go. The live figure is some forty thousand triangles; this keeps about half */
-const FAR_CELL = { body: 0.045, low: 0.06, ink: 0.08 };   // (metres: the low tier, a phone's, folds the body coarser)
+const FAR_CELL = { body: 0.045, low: 0.06, ink: 0.05 };   // (metres: the low tier, a phone's, folds the body coarser)
 const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _b = new THREE.Matrix4(), _bi = new THREE.Matrix4();
 // a growing run of numbers, without a JS array's boxing
 const run = (T = Float32Array) => ({ a: new T(4096), n: 0 });
+/* a hero's body is one merged piece whose colour, metal and detail ride on each point (player/model/merge.js), so the
+   fold carries them too, with a colour the person's own material or plate tints worked out here */
+const INK_AT = { inkCol: 3, inkSurf: 4, inkSel: 1, inkBias: 1 };
+const inkOf = (geo) => geo.attributes.inkCol && geo.attributes.inkSel ? Object.keys(INK_AT).filter(k => geo.attributes[k]).map(k => [k, INK_AT[k], geo.attributes[k].array]) : null;
+const inkTint = (sel, mat) => sel < 0.5 ? null : sel < 1.5 ? mat.color : mat.userData.plate || null;
 const room = (R, k) => { if (R.n + k > R.a.length){ const b = new R.a.constructor(Math.max(R.a.length * 2, R.n + k)); b.set(R.a); R.a = b; } };
-const bucket = (cell, colour) => ({ cell, key: new Map(), tones: new Map(), pos: run(), nor: run(), cnt: run(), col: colour ? run() : null, idx: run(Uint32Array), m: 0 });
+const bucket = (cell, colour) => ({ cell, key: new Map(), tones: new Map(), pos: run(), nor: run(), cnt: run(), col: colour ? run() : null, ink: null, idx: run(Uint32Array), m: 0 });
 let _map = new Int32Array(4096);
 function* snapshot(F){
   const g = F.g, shown = g.visible;
@@ -94,6 +105,8 @@ function* snapshot(F){
     const cell = B.cell, tone = fold ? (() => { const c = mat.color, h = c.getHex(); let t = B.tones.get(h); if (t === undefined){ t = B.tones.size; B.tones.set(h, t); } return t; })() : 0;
     if (_map.length < nv) _map = new Int32Array(nv * 2);
     room(B.pos, nv * 3); room(B.nor, nv * 3); room(B.cnt, nv); if (B.col) room(B.col, nv * 3);
+    const ink = B.col ? inkOf(o.geometry) : null;
+    if (ink){ B.ink = B.ink || {}; for (const [k, w] of ink) room(B.ink[k] = B.ink[k] || run(), nv * w); }
     // each point of the piece once: where it lands, and which cell (which folded point) it joins
     for (let j = 0; j < nv; j++){
       const x = pa[j * 3], y = pa[j * 3 + 1], z = pa[j * 3 + 2];
@@ -112,19 +125,30 @@ function* snapshot(F){
       const l = Math.hypot(mx, my, mz) || 1; mx /= l; my /= l; mz /= l;
       // the cell, roughly which way the point faces (the two sides of a thin robe share cells, and mustn't share a
       // normal) and its colour, as one number
+      let shade = tone;
+      if (ink){   // (its own colour, in 6 steps each way)
+        const c = ink[0][2], s6 = (v) => Math.min(5, Math.round(Math.sqrt(v) * 5));
+        shade = (s6(c[j * 3]) * 6 + s6(c[j * 3 + 1])) * 6 + s6(c[j * 3 + 2]);
+      }
       const k = ((((Math.round(X / cell) + 256) * 512 + (Math.round(Y / cell) + 256)) * 512 + (Math.round(Z / cell) + 256)) * 125
-            + (Math.round(mx * 1.4) + 2) + (Math.round(my * 1.4) + 2) * 5 + (Math.round(mz * 1.4) + 2) * 25) * 256 + tone;
+            + (Math.round(mx * 1.4) + 2) + (Math.round(my * 1.4) + 2) * 5 + (Math.round(mz * 1.4) + 2) * 25) * 256 + shade;
       let v = B.key.get(k);
       if (v === undefined){
         v = B.m++; B.key.set(k, v);
         B.pos.a[v * 3] = B.pos.a[v * 3 + 1] = B.pos.a[v * 3 + 2] = 0; B.nor.a[v * 3] = B.nor.a[v * 3 + 1] = B.nor.a[v * 3 + 2] = 0; B.cnt.a[v] = 0;
         if (B.col){ const c = mat.color; B.col.a[v * 3] = c.r; B.col.a[v * 3 + 1] = c.g; B.col.a[v * 3 + 2] = c.b; }
+        if (ink){
+          for (const [k, w, a] of ink) for (let q = 0; q < w; q++) B.ink[k].a[v * w + q] = a[j * w + q];
+          const t = inkTint(B.ink.inkSel.a[v], mat), C = B.ink.inkCol.a;
+          if (t){ C[v * 3] *= t.r; C[v * 3 + 1] *= t.g; C[v * 3 + 2] *= t.b; }
+          B.ink.inkSel.a[v] = 0; B.col.a[v * 3] = B.col.a[v * 3 + 1] = B.col.a[v * 3 + 2] = 1;
+        }
       }
       B.cnt.a[v]++; B.pos.a[v * 3] += X; B.pos.a[v * 3 + 1] += Y; B.pos.a[v * 3 + 2] += Z;
       B.nor.a[v * 3] += mx; B.nor.a[v * 3 + 1] += my; B.nor.a[v * 3 + 2] += mz;
       _map[j] = v;
     }
-    B.pos.n = B.nor.n = B.m * 3; B.cnt.n = B.m; if (B.col) B.col.n = B.m * 3;
+    B.pos.n = B.nor.n = B.m * 3; B.cnt.n = B.m; if (B.col) B.col.n = B.m * 3; if (B.ink) for (const k in B.ink) B.ink[k].n = B.m * INK_AT[k];
     // its triangles, onto the folded points (a mirrored piece, the left of a pair, turned round: three.js turns its
     // faces when it draws it, so the fold must too), less those that fold to nothing
     const ix = o.geometry.index ? o.geometry.index.array : null, nt = ix ? ix.length : nv, flip = _m.determinant() < 0;
@@ -149,7 +173,9 @@ function* snapshot(F){
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     if (B.col) geo.setAttribute('color', new THREE.BufferAttribute(B.col.a.slice(0, m * 3), 3));
+    if (B.ink) for (const k in B.ink) geo.setAttribute(k, new THREE.BufferAttribute(B.ink[k].a.slice(0, m * INK_AT[k]), INK_AT[k]));
     geo.setIndex(new THREE.BufferAttribute(m > 65535 ? B.idx.a.slice(0, B.idx.n) : Uint16Array.from(B.idx.a.subarray(0, B.idx.n)), 1));
+    if (!B.col) geo.setAttribute('inkWide', new THREE.BufferAttribute(new Float32Array(m).fill(1), 1));   // (the ink's own width: player/model/styles.js. Without it the outline lies on the body and shows through as black patches)
     geo.computeBoundingSphere();
     const Me = new THREE.Mesh(geo, mat); Me.castShadow = Me.receiveShadow = false; Me.matrixAutoUpdate = false;
     Me.userData.noBake = true; Me.userData.passThrough = true;
@@ -205,35 +231,68 @@ function onLoop(pts, speed, lead, t){
    someone with `ruin` only until then. Each far figure starts as one frame; the rest of a mover's frames are baked a few a
    frame after (stepTempleFolk) */
 export function templeFolk(wing, hub = 'temple', st = null){
-  folk = []; bakeQueue = []; baking = null;
-  const done = (id) => !st || st.restored.has(id);
-  (HUB_FOLK[hub] && HUB_FOLK[hub][wing] || []).forEach((p, n) => {
-    if ((p.grow && !done(p.grow)) || (p.ruin && done(p.ruin)) || (p.hoth != null && !((st && st.hoth || 0) > p.hoth))) return;
-    const seed = p.seed ?? n, F = figure(p.kind, seed);
+  folk = []; bakeQueue = []; baking = null; places = [];
+  const done = (id) => !st || st.restored.has(id), home = hub === 'citadel' ? 'kamino' : hub, has = (what) => homeHas(home, st, what);
+  // the story's own (data/home-folk.js): what is theirs, and them. A place with nobody in it is still a place (homePlaces)
+  // (the floor under them is measured first: a seat or a cell is as good as ground once it is built)
+  const under = homeIn(home, wing, st).map(P => [P, groundAt(P.at[0], P.at[1], 1)]);
+  places = under.map(([P, floor]) => { P.floor = floor; for (const q of P.props || []) homeProp(q); return { P, F: null, host: !!(st && st.host), story: st && st.story }; });
+  const theirs = places.flatMap(q => homePeople(q.P));
+  [...(HUB_FOLK[hub] && HUB_FOLK[hub][wing] || []), ...theirs].forEach((p, n) => {
+    if (p.yields && has(p.yields)) return;
+    if ((p.grow && !done(p.grow) && !(p.or && has(p.or))) || (p.ruin && done(p.ruin)) || (p.hoth != null && !((st && st.hoth || 0) > p.hoth))) return;
+    const seed = p.seed ?? n, F = p.does ? homeFigure(p, n) : figure(p.kind, seed); if (!F) return;
     const at = p.loop ? onLoop(p.loop, p.speed, p.lead || 0, G.gt || 0) : [p.x, p.z, p.face || 0];
     if (p.toward) at[2] = Math.atan2(p.toward[0] - at[0], p.toward[1] - at[1]);
     put(F, at[0], at[1], at[2]);
-    F.busy = !!(p.drill || p.kneel);   // (the whole body is the drill's: game/cast-idle.js)
+    if (p.does){ F.tin = p.wears === 'bucket'; if (p.home){ const q = places.find(q => q.P === p.home); if (q) q.F = F; } }
+    else F.busy = !!(p.drill || p.kneel);   // (the whole body is the drill's: game/cast-idle.js)
     if (p.toward) F.look = { x: p.toward[0], z: p.toward[1] };
+    const floor = p.home ? p.home.floor : null; F.floor = floor;
+    if (F.kind !== 'hero'){   // (a trooper's body is a few draws as it is: it has no far figure, it only stops moving)
+      F.floor ??= groundAt(at[0], at[1], 1); F.g.position.y = F.floor; folk.push({ F, p, seed, near: false, body: true, yaw: at[2] }); stepBody(folk[folk.length - 1], 1 / 60); return;
+    }
     const cheap = new THREE.Group();
-    cheap.position.set(at[0], groundAt(at[0], at[1], 3), at[1]); cheap.rotation.y = at[2]; cheap.scale.setScalar(F.scale);
+    cheap.position.set(at[0], floor ?? groundAt(at[0], at[1], 3), at[1]); cheap.rotation.y = at[2]; cheap.scale.setScalar(F.scale);
+    F.g.position.y = cheap.position.y;
     cheap.userData.noBake = true; cheap.userData.passThrough = true;
     shared.arenaGroup.add(cheap);
     const f = { F, cheap, p, seed, near: false, frames: new Array(p.loop ? FRAMES.walk : p.drill ? FRAMES.drill : 1).fill(null), shown: -1 };
+    if (!p.loop) f.shade = footShade(at[0], cheap.position.y, at[1], 0.62 * F.scale);
     drain(bakeFrame(f, 0));
     F.g.visible = false;
     for (let i = 1; i < f.frames.length; i++) bakeQueue.push([f, i]);
     folk.push(f);
   });
 }
-let bakeQueue = [], baking = null;
+let bakeQueue = [], baking = null, places = [];
+// the places of the wing in memory, and who is in each: { P (data/home-folk.js, as it is now), F (null: nobody), host, story } (game/home-talk.js)
+export const homePlaces = () => folk.length && !folk[0].F.g.parent ? [] : places;
+// somebody at home: they look round at whoever comes near, and talk when their line is up
+function heed(F, p, me, dt){
+  if (!p.does) return;
+  const g = F.g.position, d = Math.hypot(me.x - g.x, me.z - g.z), on = !!p.home && !p.home.quiet && d < HOME_TUNE.notice && d > 0.4;
+  F.notice = Math.max(0, Math.min(1, (F.notice || 0) + (on ? dt : -dt) * 2.2)); (F.eyes ||= new THREE.Vector3()).set(me.x, me.y + 1.75, me.z); F.heard = d < 24;
+  F.talk = !!F.name && commsSpeaker() === F.name; if (F.target) hear(F.target, F.name);
+  if (p.does === 'stand' || F.kind !== 'hero') F.look = on ? F.eyes : p.toward ? { x: p.toward[0], z: p.toward[1] } : null;
+}
+function stepBody(f, dt){
+  const { F, p } = f; stepFigure(F, dt); F.g.position.y = F.floor;
+  const off = Math.atan2(Math.sin(F.g.rotation.y - f.yaw), Math.cos(F.g.rotation.y - f.yaw)), most = p.does === 'stand' ? 0.9 : 0;   // (turned to you, but no further than somebody standing there would)
+  F.g.rotation.y = f.yaw + Math.max(-most, Math.min(most, off)); homeTrooper(F, p, dt);
+}
+// a scene has the floor of the training grounds (`mat`: a lesson with the Padawan, game/hub.js says so): whoever is on it steps out
+const MAT = { wing: 'training', x: -6, z: -18, r: 9 };
+let matTaken = false;
+const inTheWay = (x, z) => matTaken && G.hubWing === MAT.wing && Math.hypot(x - MAT.x, z - MAT.z) < MAT.r;
 const BAKE_MS = { low: 2, medium: 3, high: 4 };   // (a frame's time spent baking far figures, by quality tier)
 
 /* how many are the live figure at once, and from how far: fewer on the low tier (engine/quality.js), which phones sit on */
 export const NEAR = { low: { dist: 22, max: 3 }, medium: { dist: 26, max: 4 }, high: { dist: 30, max: 4 }, keep: 3 };
 
 /* once a frame in the temple (game/hub.js updateHub) */
-export function stepTempleFolk(dt){
+export function stepTempleFolk(dt, mat = false){
+  matTaken = mat;
   if (!folk.length) return;
   if (!folk[0].F.g.parent){ folk = []; bakeQueue = []; baking = null; return; }   // (the wing was cleared away)
   const t = G.gt, me = playerPos(), N = NEAR[qualityLevel()] || NEAR.low;
@@ -252,9 +311,10 @@ export function stepTempleFolk(dt){
   }
   // who is near enough to be the live figure: the nearest few inside N.dist. Whoever is one already counts as NEAR.keep
   // metres nearer, so someone at the edge doesn't flick back and forth
-  const d = folk.map(f => Math.hypot(f.cheap.position.x - me.x, f.cheap.position.z - me.z) - (f.near ? NEAR.keep : 0));
+  const d = folk.map(f => f.body ? 1e9 : Math.hypot(f.cheap.position.x - me.x, f.cheap.position.z - me.z) - (f.near ? NEAR.keep : 0));
   const order = folk.map((_, i) => i).filter(i => d[i] < N.dist).sort((a, b) => d[a] - d[b]).slice(0, N.max);
   folk.forEach((f, i) => {
+    if (f.body) return;
     const near = order.includes(i);
     if (near !== f.near){
       f.near = near; f.F.g.visible = near; f.cheap.visible = !near;
@@ -272,6 +332,13 @@ export function stepTempleFolk(dt){
   });
   for (const f of folk){
     const { F, p, cheap } = f;
+    heed(F, p, me, dt);
+    if (f.body){
+      F.g.visible = !inTheWay(F.g.position.x, F.g.position.z);
+      if (Math.hypot(F.g.position.x - me.x, F.g.position.z - me.z) < N.dist) stepBody(f, dt);
+      continue;
+    }
+    const out = inTheWay(cheap.position.x, cheap.position.z); cheap.visible = !f.near && !out; F.g.visible = f.near && !out; if (f.shade) f.shade.visible = !out;
     if (p.loop){
       const [x, z, yaw] = onLoop(p.loop, p.speed, p.lead || 0, t);
       cheap.position.x = x; cheap.position.z = z;
@@ -288,7 +355,7 @@ export function stepTempleFolk(dt){
     F.g.position.x = cheap.position.x; F.g.position.z = cheap.position.z; F.g.position.y = cheap.position.y; F.g.rotation.y = cheap.rotation.y;
     // a pair in conversation takes turns: each talks for a few seconds, then listens
     if (p.talk != null) F.talk = Math.floor(t / 4.5 + p.talk) % 2 === 0;
-    stepFigure(F, dt);
+    stepFigure(F, dt); if (F.floor != null) F.g.position.y = F.floor;
     if (p.drill) drill(F, t, p.drill, p.phase || 0);
     if (p.kneel) kneel(F);
   }

@@ -23,6 +23,7 @@ import { partnerCards } from '../net/partner.js';
 import { cleanName } from '../net/names.js';
 import { shelfCard, cleanShelf, keepNews, shelfOf } from './keepsakes.js';
 import { KEEPSAKE_WORDS } from '../data/keepsakes.js';
+import { homeCard, cleanHome, homeNews, primeHome } from './home-folk.js';
 
 const HEROES = ['jedi', 'mando', 'trooper'];
 const GATE_CH = ['gate-wake', 'gate-jedi', 'gate-mando', 'gate-trooper', 'gate-heart'];
@@ -113,6 +114,7 @@ export function growthCard(hero){
     f: friendsOf(hero).slice(0, FRIENDS_SHOWN).map(x => [x.name, x.n]),
     h: threlHome(hero) ? 1 + groupsHome(hero) : 0,   // who came home from Hoth (game/hoth-home.js): 1 the teacher, 2 to 4 with that many groups less one
     k: shelfCard(hero),   // the keepsake on each stand of the shelf (game/keepsakes.js)
+    p: homeCard(hero),    // who the story has brought home, and who it has taken (game/home-folk.js)
   };
 }
 export function cleanGrowth(c){
@@ -125,6 +127,7 @@ export function cleanGrowth(c){
     f: arr(c.f).filter(x => Array.isArray(x) && cleanName(x[0])).slice(0, FRIENDS_SHOWN).map(x => [cleanName(x[0]), Math.max(1, Math.min(9999, x[1] | 0))]),
     h: Math.max(0, Math.min(4, c.h | 0)),
     k: arr(c.k).slice(0, 6).map(g => typeof g === 'string' ? g.slice(0, 16) : null),   // (checked against its hero's own list where it is read: hubGrowth)
+    p: cleanHome(c.p),
   };
 }
 setCardExtra(growthCard, cleanGrowth);
@@ -136,16 +139,16 @@ export function hubGrowth(hubId = G.hubId){
   const hostCard = net.role === 'guest' && connected() ? (partnerCards().find(c => c.slot === 0) || {}).card : null;
   const g = hostCard && hostCard.g && hostCard.h && hubOf(hostCard.h) === hubId ? hostCard.g : null;
   let st;
-  if (g) st = { hub: hubId, restored: new Set(g.o), trophies: Object.fromEntries(g.t.map(id => [id, { w: [] }])), banners: g.b.map(([id, d]) => ({ id, day: d })), friends: g.f.map(([name, n]) => ({ name, n })), keeps: cleanShelf(g.k, hostCard.h), hoth: g.h || 0, story: hostCard.h, host: true };
+  if (g) st = { hub: hubId, restored: new Set(g.o), trophies: Object.fromEntries(g.t.map(id => [id, { w: [] }])), banners: g.b.map(([id, d]) => ({ id, day: d })), friends: g.f.map(([name, n]) => ({ name, n })), keeps: cleanShelf(g.k, hostCard.h), hoth: g.h || 0, home: g.p, story: hostCard.h, host: true };
   else {
     // your own (or, before the host is heard, the hub's own hero if it's one of yours: it's what you'd see on your own)
     const hero = hubOf(G.hero) === hubId ? G.hero : HEROES.find(h => hubOf(h) === hubId) || G.hero;
     const c = growthCard(hero);
-    st = { hub: hubId, restored: new Set(c.o), trophies: trophiesOf(hero), banners: raidDaysOf(hero).slice(0, 8), friends: friendsOf(hero).slice(0, FRIENDS_SHOWN), keeps: c.k, hoth: c.h, story: hero, host: false };
+    st = { hub: hubId, restored: new Set(c.o), trophies: trophiesOf(hero), banners: raidDaysOf(hero).slice(0, 8), friends: friendsOf(hero).slice(0, FRIENDS_SHOWN), keeps: c.k, hoth: c.h, home: c.p, story: hero, host: false };
   }
   return st;
 }
-const keyOf = (st) => [...st.restored].sort().join() + '|' + Object.keys(st.trophies).sort().join() + '|' + st.banners.length + '|' + st.friends.map(f => f.name + f.n).join() + '|' + st.keeps.join() + '|' + st.hoth;
+const keyOf = (st) => [...st.restored].sort().join() + '|' + Object.keys(st.trophies).sort().join() + '|' + st.banners.length + '|' + st.friends.map(f => f.name + f.n).join() + '|' + st.keeps.join() + '|' + st.hoth + '|' + (st.home || []).join();
 // a wing builder: what to build, remembered so a guest can tell when the host's hub has grown under them
 export function buildGrowth(hubId){ const st = hubGrowth(hubId); built = keyOf(st); return st; }
 // (once for each new state: a wing that isn't built from it, the ship's say, never asks again)
@@ -165,17 +168,21 @@ export const wingWaiting = (st, hub, wing) => growthList(hub).find(R => R.wing =
 const NKEY = (h) => 'sw_hubgrow_' + h;
 function told(h){
   let n = null; try { n = JSON.parse(get(NKEY(h))); } catch(e){}
-  if (n && typeof n === 'object') return n;
+  if (n && typeof n === 'object'){ if (primeHome(n, hubOf(h))) saveTold(h, n); return n; }
   // (the first time: what a player already has is known, nothing to walk them to)
   n = {}; for (const id of restoredOf(h)) n['g:' + id] = 1; for (const id in trophiesOf(h)) n['t:' + id] = 1;
-  saveTold(h, n); return n;
+  primeHome(n, hubOf(h)); saveTold(h, n); return n;
 }
+// a small thing this hero has been told once and for all (game/home-talk.js: who has spoken up first)
+export function toldOnce(h, id){ const n = told(h); if (n[id]) return false; n[id] = 1; saveTold(h, n); return true; }
 function saveTold(h, n){ try { localStorage.setItem(NKEY(h), JSON.stringify(n)); } catch(e){} }
 export function primeGrowth(){ if (hubOf(G.hero) === G.hubId) told(G.hero); }
-export function takeGrowthNews(){
+// (people: there is room on the list for somebody the story has moved)
+export function takeGrowthNews(people = true){
   const h = G.hero, hub = G.hubId;
   if (hubOf(h) !== hub || !HUBS[hub]) return null;
-  const n = told(h);
+  const n = told(h), P = people && homeNews(n, hub);
+  if (P){ saveTold(h, n); return P; }
   for (const R of growthList(hub)){
     if (n['g:' + R.id] || !needMet(R.need, h)) continue;
     n['g:' + R.id] = 1; saveTold(h, n);

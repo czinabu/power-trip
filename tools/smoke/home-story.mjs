@@ -1,0 +1,164 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// HOME TELLS THE STORY SMOKE TEST — who has moved into each hero's hub, who is missing from it, and what they say
+// (data/home-folk.js, game/home-folk.js, game/home-talk.js), on the BUILT game:
+//   · every stage of every place, reached by the chapters and choices that lead to it: somebody stands where the story says
+//     (or nobody does, where they are missing), on the floor, clear of the stations, and F offers TALK or LOOK there;
+//   · the first word is theirs, once; F after that goes through what they have to say;
+//   · coming home, the questline sends you to at most two of the new faces, and the step is done when you get there;
+//   · a hero with no story yet, a save from before any of this (one step for all of them), and a story being played again.
+//   npm run build && npm run smoke:home-story   (HEROES=jedi,mando,trooper · ONLY=stages,talk,news,saves)
+
+import { chromium } from 'playwright';
+import { existsSync } from 'fs';
+import { fileURLToPath, pathToFileURL } from 'url';
+import path from 'path';
+import { PLACES } from '../../src/data/home-folk.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), dist = path.join(root, 'dist/index.html');
+if (!existsSync(dist)){ console.error('dist/index.html missing: run `npm run build` first'); process.exit(1); }
+const HEROES = (process.env.HEROES || 'jedi,mando,trooper').split(','), ONLY = (process.env.ONLY || 'stages,talk,news,saves').split(',');
+let failed = false;
+const check = (ok, what) => { console.log((ok ? 'ok: ' : 'FAIL: ') + what); if (!ok) failed = true; };
+
+const HUB = { jedi: 'temple', mando: 'covert', trooper: 'kamino' };
+const ORDER = {
+  jedi: 'last-lesson siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase return spearhead chains exegol',
+  mando: 'finding finding-day siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase spearhead exegol',
+  trooper: 'order siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase spearhead exegol' };
+// [the last chapter played (- for none), the answers given]: between them they pass through every stage there is
+const VISITS = {
+  jedi: [['-', {}], ['last-lesson', {}], ['siege', {}], ['trial-first', {}], ['trial-first', { ledger: 'burned' }], ['trial-acrobat', {}], ['trial-knight', { ledger: 'burned' }], ['mustafar', { ledger: 'saved' }], ['chase', { ilsa: 'spared' }], ['chains', { ilsa: 'struck' }],
+    ['exegol', { ledger: 'saved', ilsa: 'spared', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'spared', vexis: 'ended' }], ['exegol', { ledger: 'saved', ilsa: 'struck', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'struck', vexis: 'ended' }]],
+  mando: [['-', {}], ['finding', {}], ['refuge', {}], ['trial-first', {}], ['trial-acrobat', {}], ['trial-knight', {}], ['mustafar', { ossik: 'trusted', smiths: 'buried' }], ['mustafar', { ossik: 'marked', smiths: 'freed' }],
+    ['exegol', { ossik: 'trusted', smiths: 'freed', magistrate: 'judged' }], ['exegol', { ossik: 'marked', smiths: 'buried', magistrate: 'ended' }]],
+  trooper: [['-', {}], ['order', {}], ['siege', {}], ['archive', {}], ['refuge', { halcyon: 'warned' }], ['refuge', { halcyon: 'left' }], ['trial-acrobat', {}], ['trial-knight', {}], ['jakku', { vorn: 'took' }], ['mustafar', { vorn: 'took' }],
+    ['chase', { corps: 'arc' }], ['chase', { corps: 'commando' }], ['spearhead', { halcyon: 'left' }], ['spearhead', { halcyon: 'warned' }],
+    ['exegol', { halcyon: 'warned', vorn: 'took', corps: 'commando', marshal: 'home' }], ['exegol', { halcyon: 'left', vorn: 'left', corps: 'arc', marshal: 'ended' }]] };
+const upTo = (hero, last) => { const did = {}; if (last !== '-') for (const c of ORDER[hero].split(' ')){ did[c] = 1; if (c === last) break; } return did; };
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+async function open(hero, keys = {}, before = null){
+  const errors = [], ctx = await browser.newContext({ viewport: { width: 960, height: 540 } }), page = await ctx.newPage();
+  await page.addInitScript(([hero, keys]) => {
+    if (!sessionStorage.getItem('smoke_init')){
+      sessionStorage.setItem('smoke_init', '1'); localStorage.clear();
+      const o = { jpt_quality: 'low', sw_fullscreen: '0', sw_asktrain: '1', sw_readcard: '1', ['sw_trained_' + hero]: '1', ...keys }; for (const k in o) localStorage.setItem(k, o[k]);
+    }
+    Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };
+  }, [hero, { ['sw_hubwelcome_' + HUB[hero]]: '1', ...keys }]);
+  page.on('pageerror', e => errors.push('page error: ' + (e.stack || e.message))); page.on('console', m => { if (m.type() === 'error') errors.push('console error: ' + m.text()); });
+  await page.goto(pathToFileURL(dist).href); await page.waitForFunction(() => window.GAME && GAME.G, null, { timeout: 60000 });
+  if (before) await page.evaluate(...before);
+  const T = {
+    page, errors, close: () => ctx.close(),
+    inHub: (w) => page.waitForFunction((w) => GAME.G.mode === 'play' && GAME.G.hub && !GAME.G.paused && (!w || GAME.G.hubWing === w), w, { timeout: 60000 }),
+    frames: async (n) => { const gt = await page.evaluate(() => GAME.G.gt); await page.waitForFunction(([gt, n]) => GAME.G.gt > gt + n, [gt, n], { timeout: 30000 }); },
+    async enter(){ await page.$eval('#hero-' + hero, el => el.click()); await page.$eval('#mode-temple', el => el.click()); await page.$eval('#goText', el => el.click()); await T.inHub(); await T.frames(0.6); },
+    async go(w){ await page.evaluate((w) => GAME.hub.goWing(w), w); await T.inHub(w); await T.frames(0.5); },
+    story: (did, picks) => page.evaluate(([hero, did, picks]) => { GAME.PROFILE.profileOf(hero).tales = { [hero]: { did, picks, got: {} } }; }, [hero, did, picks]),
+    places: () => page.evaluate(() => GAME.hub.home().map(({ P, F }) => ({ id: P.id, n: P.n, gone: !!P.gone, at: P.at, face: P.face, quiet: !!P.quiet, floor: P.floor, does: P.does || 'stand', name: P.gone ? P.look : P.name || P.who, r: P.r || 3.2,
+      f: F ? { x: F.g.position.x, y: F.g.position.y, z: F.g.position.z } : null }))),
+    stand: (x, z, lx, lz) => page.evaluate(([x, z, lx, lz]) => { const { G, player } = GAME; player.group.position.set(x, 0.6, z); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0; G.yaw = player.faceYaw = Math.atan2(lx - x, lz - z); G.pitch = 0; }, [x, z, lx, lz]),
+    prompt: () => page.evaluate(() => { const p = document.getElementById('talkp'); return p.classList.contains('on') ? p.innerText.replace(/\s+/g, ' ').trim() : ''; }),
+    // walked up to from the front, or from whichever side has room: what F offers there
+    async upTo(P, tries = [0, 0.7, -0.7, 1.5, -1.5]){
+      const a0 = Math.atan2(P.face[0] - P.at[0], P.face[1] - P.at[1]), d = P.r > 4 ? 3 : 2.3; let got = '';
+      for (const o of tries){
+        await T.stand(P.at[0] + Math.sin(a0 + o) * d, P.at[1] + Math.cos(a0 + o) * d, P.at[0], P.at[1]);
+        await page.waitForFunction((n) => { const p = document.getElementById('talkp'); return p.classList.contains('on') && p.innerText.includes(n); }, P.name, { timeout: 2500 }).catch(() => {});
+        got = await T.prompt(); if (got.includes(P.name)) return got;
+      }
+      return got;
+    },
+  };
+  return T;
+}
+const done = async (T, what) => { check(!T.errors.length, `${what}: no page or console errors` + (T.errors.length ? '\n  ' + T.errors.slice(0, 4).join('\n  ') : '')); await T.close(); };
+
+/* ---------- every stage of every place ---------- */
+async function stages(hero){
+  const T = await open(hero), all = PLACES[HUB[hero]], seen = new Set();
+  await T.enter();
+  const stations = await T.page.evaluate(() => Object.fromEntries(Object.entries(GAME.hub.wings).map(([k, W]) => [k, W.stations.map(s => ({ id: s.id, x: s.x, z: s.z }))])));
+  for (const [last, picks] of VISITS[hero]){
+    await T.story(upTo(hero, last), picks);
+    const wings = await T.page.evaluate(() => GAME.hub.homeCard()), bad = [], met = [];
+    for (const w of [...new Set(all.flatMap((P, i) => wings[i] < 0 ? [] : [P.stages[wings[i]].wing || P.wing]))]){
+      const fresh = all.some((P, i) => wings[i] >= 0 && (P.stages[wings[i]].wing || P.wing) === w && !seen.has(P.id + wings[i])); if (!fresh) continue;   // (a room already looked at just as it is)
+      await T.go(w);
+      for (const P of await T.places()){
+        const key = P.id + P.n, first = !seen.has(key); seen.add(key); if (!first) continue;
+        met.push(P.gone ? P.name.toLowerCase() : P.name || P.id);
+        if (P.gone ? P.f : !P.f){ bad.push(`${P.id}: ${P.gone ? 'somebody stands where nobody should' : 'nobody there'}`); continue; }
+        if (P.f && Math.hypot(P.f.x - P.at[0], P.f.z - P.at[1]) > 0.3) bad.push(`${P.id} has wandered off`);
+        if (P.f && P.does !== 'sit' && Math.abs(P.f.y - P.floor) > 0.05) bad.push(`${P.id} stands ${(P.f.y - P.floor).toFixed(2)} m off the floor`);
+        const near = stations[w].map(s => [s.id, Math.hypot(s.x - P.at[0], s.z - P.at[1])]).sort((a, b) => a[1] - b[1])[0];
+        if (!P.quiet && near && near[1] < 2.6) bad.push(`${P.id} is ${near[1].toFixed(1)} m from the ${near[0]} station`);
+        if (P.quiet) continue;
+        const says = await T.upTo(P), verb = P.gone ? 'LOOK' : 'TALK';
+        if (!says.includes(verb) || !says.includes(P.name)) bad.push(`${P.id}: F offers "${says}", not ${verb} ${P.name}`);
+      }
+    }
+    check(!bad.length, `${hero}, ${last === '-' ? 'before the story' : 'after ' + last} ${Object.values(picks).join(', ')}: ${met.join(', ') || 'nobody new'}` + (bad.length ? '\n  ' + bad.join('\n  ') : ''));
+  }
+  const missed = all.flatMap(P => P.stages.map((_, n) => P.id + n)).filter(k => !seen.has(k));
+  check(!missed.length, `${hero}: every stage of every place was visited (${seen.size})` + (missed.length ? ': missed ' + missed.join(', ') : ''));
+  await done(T, `${hero}, the places`);
+}
+
+/* ---------- the first word, and the talk after it ---------- */
+async function talk(hero){
+  const T = await open(hero); await T.story(upTo(hero, 'exegol'), {}); await T.enter();
+  const wing = { jedi: 'council', mando: 'pit', trooper: 'warroom' }[hero]; await T.go(wing);
+  const P = (await T.places()).find(P => !P.gone && !P.quiet), line = () => T.page.evaluate(() => { const c = document.getElementById('comms'); return c && c.classList.contains('on') ? c.innerText.replace(/\s+/g, ' ').trim() : ''; });
+  const said = PLACES[HUB[hero]].find(q => q.id === P.id).stages[P.n].say.map(l => typeof l === 'string' ? l : l[0][1] || l[0]);
+  const heard = async (s) => T.page.waitForFunction((s) => (document.getElementById('comms') || document.body).innerText.replace(/\s+/g, ' ').toUpperCase().includes(s.slice(0, 24).toUpperCase()), s, { timeout: 9000 }).then(() => true, () => false);
+  await T.upTo(P, [0]);
+  check(await heard(said[0]), `${hero}: ${P.name} speaks first`);
+  await T.frames(1.4); await T.page.keyboard.press('f');   // (a breath between two lines)
+  check(await heard(said[1]), `${hero}: F, and they have more to say`);
+  await T.go(wing); await T.frames(1); await T.upTo(P, [0]); await T.frames(2);
+  check(!(await line()), `${hero}: coming back, they wait to be asked (${await line() || 'quiet'})`);
+  await done(T, `${hero}, the talk`);
+}
+
+/* ---------- the questline ---------- */
+const told = (T) => T.page.waitForFunction(() => GAME.hub.quests().some(s => /^home:/.test(s.station)), null, { timeout: 15000 }).catch(() => {});   // (the guide lets you arrive first)
+const QS = (T) => T.page.evaluate(() => GAME.hub.quests());
+async function news(hero){
+  const T = await open(hero); await T.story({ [ORDER[hero].split(' ')[0]]: 1 }, {}); await T.enter();
+  await T.story(upTo(hero, 'exegol'), {});   // (a whole story later)
+  await T.page.evaluate(() => GAME.hub.startHub()); await T.inHub(); await told(T);
+  const q = await QS(T), people = q.filter(s => /^home:/.test(s.station));
+  check(people.length > 0 && people.length <= 2, `${hero}: home from the story, the questline points at who is new, two at most (${people.map(s => s.task).join(' · ') || JSON.stringify(q)})`);
+  if (people.length){
+    const s = people[0]; await T.go(s.wing); const P = (await T.places()).find(P => 'home:' + P.id === s.station);
+    check(!!P, `${hero}: ${s.station} is where the step says (${s.wing})`);
+    if (P){ await T.upTo(P, [0, 0.7]); await T.frames(1.5); const now = (await QS(T)).find(x => x.id === s.id); check(!now, `${hero}: getting there finishes it`); }
+  }
+  await done(T, `${hero}, the questline`);
+}
+
+/* ---------- old saves, new saves, and a story played again ---------- */
+async function saves(hero){
+  let T = await open(hero); await T.enter();
+  let card = await T.page.evaluate(() => GAME.hub.homeCard());
+  const own = PLACES[HUB[hero]].flatMap((P, i) => card[i] >= 0 ? [P.id] : []);
+  check(own.length <= 3, `${hero}: a new hero comes home to the people it starts with (${own.join(', ') || 'none'})`);
+  // a save from before: chapters cleared, and nothing written down of who came home
+  await T.page.evaluate(([hero, did]) => { const p = GAME.PROFILE.profileOf(hero); delete p.tales; p.cleared = did; p.keepNews = []; delete p.grown; GAME.hub.forgetHome(); GAME.hub.startHub(); }, [hero, upTo(hero, 'exegol')]);
+  await T.inHub(); await told(T);
+  const steps = (await QS(T)).filter(s => /^home:/.test(s.station));
+  check(steps.length === 1, `${hero}: an old save is told once, for all of them (${steps.map(s => s.task).join(' · ') || 'nothing'})`);
+  // NEW GAME, up to the chapter where somebody is taken: they are missing again, and home again once the run has them back
+  const away = { jedi: ['vael', 'mustafar', 'chains'], mando: ['rook', 'refuge', 'exegol'], trooper: ['brisk', 'siege', 'archive'] }[hero];
+  const gone = async (chapterId, closed) => T.page.evaluate(([hero, chapterId, closed]) => { GAME.G.resumeRun = { hero, chapter: 1, chapterId, closed, actTwo: true }; return GAME.hub.homeCard(); }, [hero, chapterId, closed]).then(c => { const i = PLACES[HUB[hero]].findIndex(P => P.id === away[0]), s = PLACES[HUB[hero]][i].stages[c[i]]; return !!(s && s.gone); });
+  await T.story(Object.fromEntries(Object.entries(upTo(hero, 'exegol')).map(([k]) => [k, k === away[1] ? 2 : 1])), {});
+  check(await gone(away[1], true), `${hero}: played again, ${away[0]} is missing once ${away[1]} is behind you`);
+  check(!(await gone(away[2], true)), `${hero}: and home when ${away[2]} is`);
+  await done(T, `${hero}, the saves`);
+}
+
+for (const hero of HEROES) for (const [k, f] of Object.entries({ stages, talk, news, saves })) if (ONLY.includes(k)) try { await f(hero); } catch(e){ check(false, `${hero}, ${k}: ${e.message}`); }
+await browser.close();
+process.exit(failed ? 1 : 0);

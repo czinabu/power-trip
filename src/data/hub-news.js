@@ -73,4 +73,5 @@ export const NEWS = [
 export const NEWS_TUNE = {
   delay: 3.2,   // seconds after arriving home before the questline comes up (the wing's name banner fades first)
   most: 3,      // steps on the list at once: the rest wait until there is room
+  people: 2,    // and how many of them are somebody the story has brought home, or taken (data/home-folk.js)
 };

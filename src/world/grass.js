@@ -142,7 +142,7 @@ export function buildGrass(T, L){
     let y = 0;
     for (const m of mounds){
       const dx = (x - m.x) / m.rx, dz = (z - m.z) / m.rz, d2 = dx * dx + dz * dz;
-      if (d2 < 1) y = Math.max(y, m.h * Math.sqrt(1 - d2));
+      if (d2 < 1) y = Math.max(y, m.bell ? m.h * (1 - d2) ** 2 : m.h * Math.sqrt(1 - d2));
     }
     return y;
   };

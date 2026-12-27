@@ -223,8 +223,8 @@ function landing(L, K, pal, R){
     }
     bx(15.2, 1.7, 1.5, stone, 0, 8.8, -H + 0.7); bx(15.6, 0.3, 1.8, trim, 0, 9.8, -H + 0.7);
     for (let i = 0; i < 9; i++) bx(12, 0.4, 1.4, i % 2 ? stone : stoneD, 0, -0.35 - i * 0.4, -H - 9.2 - i * 1.25);
-    const pal2 = ZONE_WORLDS.zoTython.pal, ship = thoYor(pal2), rock = towerRock(pal2, 15, THO_YOR.y - 46);   // the old ship over the north of the valley, seen from up here
-    for (const o of [ship, rock]){ o.position.set(THO_YOR.x + 8, o === ship ? THO_YOR.y - 6 : -6, THO_YOR.z - 95); g.add(o); } ship.rotation.y = 0.5; anim(ship, (o, t) => { o.rotation.y = 0.5 + t * 0.01; }); }
+    const pal2 = ZONE_WORLDS.zoTython.pal, ship = thoYor(pal2), rock = towerRock(pal2, 62, THO_YOR.y - 46 * THO_YOR.k * 0.92);   // the old ship over the north of the valley, seen from up here
+    for (const o of [ship, rock]){ o.position.set(THO_YOR.x + 8, o === ship ? THO_YOR.y - 18 : -18, THO_YOR.z - 210); g.add(o); } ship.scale.setScalar(THO_YOR.k); ship.rotation.y = 0.5; anim(ship, (o, t) => { o.rotation.y = 0.5 + t * 0.01; }); }
   // the PAD: a wide round step, a gold lip, a lit ring and the guide marks to set down on
   const pz = -8;
   mark('daises', [0, pz, 13, 0.35]); roundStep(K, 0, pz, 13, 0.35, stoneD, 64);

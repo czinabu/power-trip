@@ -163,7 +163,7 @@ Ordered by how much trouble they can cause. None of these were changed.
 | 5 | **Overlays** | `G.paused` (21 writes), `G.skillSelect` (29 writes, 14 files), `G.cardUp` (10), `G.sbMenu`, `G.sbPlan`, plus `setOverlayState` and the menu step in `ui/menus.js` | Many screens each flip the same flags; closing one can unfreeze under another. `HOLDS` lists them now, nothing owns them yet. |
 | 6 | **Campaign position** | `G.chapter`, `G.chapterClosed`, `G.checkpoint`, `G.actTwo`, `G.storyHero`, `G.ngPlus`, `G.ngNext` | The save's `closed` flag and `G.chapterClosed` say the same thing in two places. |
 | 7 | **What is unlocked in this run** | `G.unlocked`, `G.waveTotal`, story progress, per-mode gates (`game/sandbox-unlocks.js`, `game/zone-gate.js`, `game/locks.js`) | Each mode decides its own kit from a different source. |
-| 8 | **Hub welcome and news** | `W` in `game/hub-welcome.js` (`wait`, `newsWait`, `newsDone`, `tour`) | `welcomeArrive` runs on every wing load, so "arrived at the hub" and "walked through a door" are the same event. |
+| 8 | **Hub welcome and news** | `W` in `game/hub-welcome.js` (`home`, `wait`, `Q`), what is left to do in `game/hub-quests.js` (saved) | `welcomeArrive` runs on every wing load; `W.home` tells arriving at the hub from walking through a door. A real run starting closes the starter questline, practice doesn't. |
 
 ### How the reported bugs map onto these
 

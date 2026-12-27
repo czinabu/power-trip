@@ -61,6 +61,7 @@ export function compassMarks(){
   const out = [];
   if (G.mode !== 'play') return out;
   if (G.hub){
+    const T = shared.hubQuest && shared.hubQuest.target; if (T) out.push({ x: T.x, z: T.z, kind: 'obj' });   // the questline's step in hand (game/hub-welcome.js)
     const Hb = HUBS[G.hubId] || HUBS.temple, W = Hb.wings[G.hubWing] || Hb.wings[Hb.start], H = shared.arenaHalf || 30;
     for (const s of stationsOf(W)) out.push({ x: s.x, z: s.z, kind: 'spot', label: s.name });
     for (const side in W.doors || {}){

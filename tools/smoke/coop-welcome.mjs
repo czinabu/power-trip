@@ -37,9 +37,9 @@ async function open(name){
 const connected = (page) => page.waitForFunction(() => /Connected/.test(document.getElementById('coopstatus').textContent), null, poll);
 const inHub = (page, wing) => page.waitForFunction((w) => GAME.G.mode === 'play' && GAME.G.hub && !GAME.G.paused && (!w || GAME.G.hubWing === w), wing, poll);
 
-const greeted = (page) => page.waitForFunction(() => GAME.hub.welcome.state.greet && document.getElementById('tutor').classList.contains('on'), null, poll);
-const line = (page) => page.evaluate(() => document.getElementById('tutor').innerText);
-const touring = (page) => page.evaluate(() => { const t = document.getElementById('tutor'), s = GAME.hub.welcome.state; return s.tour || s.beacon || t.classList.contains('hw-tour'); });
+const greeted = (page) => page.waitForFunction(() => GAME.hub.welcome.state.greet && document.getElementById('questline').classList.contains('on'), null, poll);
+const line = (page) => page.evaluate(() => document.getElementById('questline').textContent);
+const touring = (page) => page.evaluate(() => { const s = GAME.hub.welcome.state; return ['first', 'around'].includes(s.kind) || (s.beacon && s.kind !== 'news') || s.greet; });
 const SHOTS = process.env.SHOTS || '';
 
 let ok = false;

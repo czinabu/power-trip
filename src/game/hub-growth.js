@@ -181,14 +181,14 @@ export function takeGrowthNews(){
     n['g:' + R.id] = 1; saveTold(h, n);
     const W = HUBS[hub].wings[R.wing]; if (!W) continue;
     const s = W.stations.find(s => s.act !== 'travel') || W.stations[0];
-    return { wing: R.wing, station: s && s.id, say: R.say, step: 'RESTORED · ' + R.name };
+    return { id: 'g:' + R.id, wing: R.wing, station: s && s.id, say: R.say, task: R.task };
   }
   const D = DEEDS_HALL[hub];
   for (const id in trophiesOf(h)){
     if (n['t:' + id]) continue;
     n['t:' + id] = 1; saveTold(h, n);
     const W = D && HUBS[hub].wings[D.wing], s = W && W.stations.find(s => s.act === 'deeds');
-    if (s) return { wing: D.wing, station: s.id, say: TROPHIES[id].what + ' stands on your shelf now. Go and see it.', step: 'NEW · A TROPHY' };
+    if (s) return { id: 't:' + id, wing: D.wing, station: s.id, say: TROPHIES[id].what + ' stands on your shelf now. Go and see it.', task: 'See the trophy you won' };
   }
   // something the story left, standing on its shelf for the first time (several at once: one word about them all)
   const kept = keepNews(h).filter(k => !n['k:' + k]);
@@ -197,7 +197,7 @@ export function takeGrowthNews(){
     saveTold(h, n);
     const [story, id] = kept[0].split(':'), K = kept.length === 1 && shelfOf(h, story).find(k => k.id === id);
     const s = story === h || kept.length > 1 ? HUBS[hub].wings[D.wing].stations.find(s => s.act === 'keeps') : null;
-    if (s) return { wing: D.wing, station: s.id, say: (K ? K.name.charAt(0) + K.name.slice(1).toLowerCase() : KEEPSAKE_WORDS.many) + ' stands on your shelf now. Go and see it.', step: 'NEW · A KEEPSAKE' };
+    if (s) return { id: kept[0], wing: D.wing, station: s.id, say: (K ? K.name.charAt(0) + K.name.slice(1).toLowerCase() : KEEPSAKE_WORDS.many) + ' stands on your shelf now. Go and see it.', task: 'Visit your keepsake shelf' };
   }
   return null;
 }

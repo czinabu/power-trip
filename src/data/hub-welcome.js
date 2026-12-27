@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE WELCOME: the first time a save file walks into a hub (data/hub.js HUBS), once the wing's name has faded, who lives
-// here says hello on a small panel to the side, and a beacon walks the hero past a few of the stations, ending at the one
-// that starts a first run. Nothing covers the screen and nothing waits on it. game/hub-welcome.js runs it. Any map or
+// here says hello, and a short questline comes up top right: a few stations to find, a beacon at the next one, ending with
+// the hero's first run. It keeps its place until that run. Nothing covers the screen and nothing waits on it. game/hub-welcome.js runs it. Any map or
 // waystone has SHOW ME AROUND (the walk again) and WHAT'S WHERE (a card of every place, ui/hub-ui.js). Edit freely.
 //
 // A hub's welcome:
@@ -14,9 +14,10 @@
 //           where its wing is (here, or which door off the start) come from data/hub.js, so moving one moves its row. A
 //           label or line can be { home, away }: `away` for a hero visiting another's hub (a co-op guest), whose bench
 //           there opens their own kit
-//   tour    SHOW ME AROUND's stops, in order: { wing, station, say }. The task line ("Walk up to the TEMPLE MAP") comes
-//           from the station; a stop in another wing first points to the door toward it. The last stop is the first run:
-//           `last` is what the guide says there (guest: in a party), with the F that opens it
+//   tour    the STARTER QUESTLINE's steps, in order: { wing, station, task, say }. `task` is the step as the questline lists
+//           it, top right (ui/questline.js); `say` is the guide's word on it while it is the one in hand. A step in another
+//           wing first points to the door toward it. The last step is the first run: `last` is what the guide says once the
+//           hero is there (guestTask, guestLast: in a party). SHOW ME AROUND walks the same steps again
 
 export const WELCOME = {
   temple: {
@@ -37,9 +38,9 @@ export const WELCOME = {
       ['GETTING AROUND', 'hall', 'map', 'The temple map, and the waystone in every wing, take you to any wing at once.'],
     ],
     tour: [
-      { wing: 'hall', station: 'map', say: 'Every wing of the temple opens off this hall. The map, and the waystone in each wing, will take you to any of them in a moment.' },
-      { wing: 'hall', station: 'calls', say: 'Calls for aid reach this stone from across the galaxy. Answer them when you can: more find us as you grow.' },
-      { wing: 'council', station: 'table', say: 'The council table. Every journey begins here.',
+      { wing: 'hall', station: 'map', task: 'Find the temple map', say: 'Every wing of the temple opens off this hall. The map, and the waystone in each wing, will take you to any of them in a moment.' },
+      { wing: 'hall', station: 'calls', task: 'See the calls for aid', say: 'Calls for aid reach this stone from across the galaxy. Answer them when you can: more find us as you grow.' },
+      { wing: 'council', station: 'table', task: 'Choose your first mission', guestTask: 'Set off with your party', say: 'The council table. Every journey begins here.',
         last: 'Choose your first path here. New to the blade? The campaign starts with the basics, and the training wing, east of the hall, teaches every move.',
         guestLast: 'Your party\'s leader chooses the mission at this table. When they set off, you go with them.' },
     ],
@@ -59,9 +60,9 @@ export const WELCOME = {
       ['GETTING AROUND', 'deck', 'map', 'The facility map, and the transit beacon on every deck, take you anywhere at once.'],
     ],
     tour: [
-      { wing: 'deck', station: 'map', say: 'Every deck runs off this hangar. The map, or any transit beacon, gets you to the others double time.' },
-      { wing: 'warroom', station: 'calls', say: 'Calls for aid come in on this board. Somebody out there always needs a squad. More come in as you make rank.' },
-      { wing: 'warroom', station: 'table', say: 'The holotable. Every op starts here.',
+      { wing: 'deck', station: 'map', task: 'Find the facility map', say: 'Every deck runs off this hangar. The map, or any transit beacon, gets you to the others double time.' },
+      { wing: 'warroom', station: 'calls', task: 'See the calls for aid', say: 'Calls for aid come in on this board. Somebody out there always needs a squad. More come in as you make rank.' },
+      { wing: 'warroom', station: 'table', task: 'Choose your first op', guestTask: 'Ship out with your squad', say: 'The holotable. Every op starts here.',
         last: 'Pick your first op here, brother. Rusty? The campaign eases you in, and the firing range, east off the hangar, drills every move.',
         guestLast: 'Whoever leads the squad picks the op at this table. When they go, you go with them.' },
     ],
@@ -81,10 +82,10 @@ export const WELCOME = {
       ['GETTING AROUND', 'forge', 'map', 'The covert map, here and in every hall, takes you to any hall at once.'],
     ],
     tour: [
-      { wing: 'forge', station: 'map', say: 'Every hall of the covert opens off the forge. This map, and the one in each hall, will take you to any of them.' },
-      { wing: 'forge', station: 'anvil', say: 'My anvil. Bring me what you earn out there and I will make it into armour.' },
-      { wing: 'hangar', station: 'calls', say: 'Calls for aid. Those who cannot pay still need help. More find us as your name grows.' },
-      { wing: 'hangar', station: 'ship', say: 'Your ship. Every hunt starts at its ramp.',
+      { wing: 'forge', station: 'map', task: 'Find the covert map', say: 'Every hall of the covert opens off the forge. This map, and the one in each hall, will take you to any of them.' },
+      { wing: 'forge', station: 'anvil', task: 'Visit the Armorer\'s anvil', say: 'My anvil. Bring me what you earn out there and I will make it into armour.' },
+      { wing: 'hangar', station: 'calls', task: 'See the calls for aid', say: 'Calls for aid. Those who cannot pay still need help. More find us as your name grows.' },
+      { wing: 'hangar', station: 'ship', task: 'Take your first hunt', guestTask: 'Fly out with your party', say: 'Your ship. Every hunt starts at its ramp.',
         last: 'Take your first hunt from here. If your hands have forgotten the Way, the campaign starts with the basics, and the target range in the sparring pit teaches every move.',
         guestLast: 'The leader of your party chooses the hunt. When they fly, you fly with them.' },
     ],
@@ -94,11 +95,11 @@ export const WELCOME = {
 export const WELCOME_TUNE = {
   delay: 2.4,     // seconds after arriving before the guide speaks (the wing's name banner fades first)
   greet: 9,       // seconds the hello stays up before the first stop's own line takes over
-  lineHold: 8,    // seconds a line of the guide's stays up before it folds away (the task line stays)
+  lineHold: 9,    // seconds the guide's words stay up, and the other steps' with them, before the list folds to the step in hand
   beacon: 0xffd27a,
   beamAlpha: 0.42,  // the column of light over a stop (a mission's beacons are fainter)
   doorRing: 3.2,  // the ring over a door the tour points through
   stationRing: 1.6,
   bigRing: 4.2,   // ...round a station you can tap from far off (the hall's map, the council table)
-  doneHold: 9,    // seconds the last line stays up once the hero reaches the last stop
+  doneHold: 5,    // seconds a finished list stays up, every step struck, before it goes
 };

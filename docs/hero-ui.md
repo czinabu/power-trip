@@ -63,6 +63,12 @@ in the project files (`hero-ui/hero-ui-direction.html`).
 10. **One pop-up at a time.** Every corner note goes through `ui/popups.js`: one on screen at a time, a banner cuts
    in first, foe tips next, rewards (skill points, masteries, unlocks, codex) wait for a lull and repeats merge.
    New pop-ups should use `pushPopup` (or `upToast`), never put their own element up directly.
+11. **At home, the questline** (`#questline`, `ui/questline.js`, `styles/heroes/questline.css`): what there is to do in a hub, top right,
+   as studs on one drawn line, no panel. First the starter questline (`data/hub-welcome.js` `tour`: a few stations, then the first
+   run, which closes it), then whatever the story has newly opened (`data/hub-news.js`, `data/hub-growth.js`), three at most, each
+   until the hero has been to it. It opens as a step comes up and folds to the step in hand after a few seconds. The studs are the
+   hero's own (temple diamonds, beskar ingots, the squares of an order sheet). A new kind of news needs a `task`: a short line,
+   a verb first, in sentence case. `game/hub-quests.js` keeps the list per save file; test: `npm run smoke:welcome`.
 
 ## The menus
 

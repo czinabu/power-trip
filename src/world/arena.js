@@ -94,6 +94,8 @@ import { buildArchiveRouteArena } from './arenas/archive-route.js';
 import { buildRoutes } from './routes.js';
 import { buildRunArena } from './arenas/run.js';
 import { buildSallowArena } from './arenas/sallow.js';
+import { RECUT_BUILDERS } from './arenas/recuts/index.js';
+import { recutOf } from '../data/recuts.js';
 
 /* ============================================================
    ARENA
@@ -108,7 +110,7 @@ scene.add(shared.arenaGroup);
 
 /* how much wider than authored this build is: co-op with enough heroes builds a bigger room (data/coop.js ROOM) */
 export function arenaScaleFor(L){
-  if (!L || !(L.arena <= ROOM.upTo) || (L.arenaZ && L.arenaZ !== L.arena) || ROOM.keep.includes(L.layout)) return 1;
+  if (!L || L.cut || !(L.arena <= ROOM.upTo) || (L.arenaZ && L.arenaZ !== L.arena) || ROOM.keep.includes(L.layout)) return 1;
   if (net.role === 'guest') return coopRun.on && coopRun.as > 0 ? coopRun.as : 1;   // the host's walls, whatever it built them for
   if (net.role === 'host' && net.guests + 1 >= ROOM.from) return ROOM.scale;
   return 1;
@@ -131,7 +133,7 @@ function jetCeilingFor(L){
 
 /* the width a level's layout is built at: a GROW layout (data/map-scale.js) never smaller than its floor */
 export function grownLevel(L){
-  const g = L && !(L.arenaZ && L.arenaZ !== L.arena) && GROW[L.layout];
+  const g = L && !L.cut && !(L.arenaZ && L.arenaZ !== L.arena) && GROW[L.layout];
   return g && L.arena < g ? { ...L, arena: g } : L;
 }
 
@@ -233,11 +235,12 @@ export function buildArena(L){
   resetDoors();   // (an arena with breachable doors registers them as it builds: world/doors.js)
   // a SPREAD layout (data/map-scale.js) builds at the size it was authored at, then is pulled apart to this arena's
   // width (world/spread.js): its builder sees the authored size while it runs
-  const authored = !(L.arenaZ && L.arenaZ !== L.arena) && SPREAD[L.layout], spreadS = authored && L.arena > authored ? L.arena / authored : 1;
+  const authored = !L.cut && !(L.arenaZ && L.arenaZ !== L.arena) && SPREAD[L.layout], spreadS = authored && L.arena > authored ? L.arena / authored : 1;
   const spread0 = spreadMark();
   shared.spreadAt = null;
   if (spreadS > 1){ LP = { ...LP, arena: authored }; shared.arenaHalf = shared.arenaHalfZ = authored / 2; }
-  if (L.layout === 'temple'){ buildTempleArena(LP); }
+  if (L.cut){ RECUT_BUILDERS[L.cut](LP); }   // a call for aid's own plan of a map you know (data/recuts.js)
+  else if (L.layout === 'temple'){ buildTempleArena(LP); }
   else if (L.layout === 'foundry'){ buildFoundryArena(LP); }
   else if (L.layout === 'plains'){ buildPlainsArena(LP); }
   else if (L.layout === 'hall'){ buildHallArena(LP); }
@@ -367,7 +370,7 @@ export function buildArena(L){
   if (!shared.noAutoSolids && !L.ride) shared.autoSolids.push(...autoSolids(shared.arenaGroup));   // every solid-looking prop the builders left without a collider gets one (world/autosolid.js)
   shared.perches = null;
   const fought = !L.ride && !L.quiet;   // (L.quiet: nobody is going to fight here: data/dawn.js)
-  if (fought) buildPerches(LP);
+  if (fought && !(L.cut && recutOf(L).perches === false)) buildPerches(LP);
   if (fought) fillCover(LP);   // real cover in the open holes of the map, clear of the perches (world/coverfill.js, data/map-scale.js COVER_FILL)
   if (L.quiet) shared.routes = null; else buildRoutes(LP);   // each hero's own way through: masts and cables, Force stones, squad positions (world/routes.js)
   if (!shared.noAutoSolids && !L.ride) shared.autoSolids.push(...autoSolids(shared.arenaGroup));   // (and the perches and cover just put down)

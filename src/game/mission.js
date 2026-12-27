@@ -31,7 +31,7 @@ import { updateLegs } from '../enemies/gait.js';
 import { updateUpper } from '../enemies/upper.js';
 import { spawnEnemy, makeBossBar } from '../enemies/spawn.js';
 import { removeEnemy } from '../enemies/cleanup.js';
-import { findClearSpawn } from '../world/collision.js';
+import { findClearSpawn, standY } from '../world/collision.js';
 import { buildNav } from '../enemies/nav.js';
 import { setDoorsOpen, doorsOpen, doorAt } from '../world/doors.js';
 import { makeEvacuee } from '../world/arenas/refuge.js';
@@ -168,7 +168,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   medalsBegin(rawDef, !!opts.retry);   // the medals' count (game/medals.js): a retry keeps it running
   const at = (straight && ch.from) || (fromObjective && def.objectives[fromObjective].start) || def.start, st = at && roomToLook(at);   // a retry may begin further along (and room for the camera behind them: game/blocking.js)
   shared.secretFrom = def.start || st || null;   // where the map's secrets are walked out from (game/secrets.js): the same for every player and every retry
-  if (st){ playerPos().set(st[0], 0, st[1]); G.yaw = player.faceYaw = st[2] || 0; regroupSquad(); }   // (the trooper's clones come along: startLevel called them in where the map begins)
+  if (st){ playerPos().set(st[0], standY(st[0], st[1]), st[1]); G.yaw = player.faceYaw = st[2] || 0; regroupSquad(); }   // (the trooper's clones come along: startLevel called them in where the map begins)
   if (ch && ch.shipGone) shipGone();   // (the refuge after its last transport left: the Jedi's first trial)
   noteGuests((ch && ch.guests) || def.guests);   // (both screens: a co-op guest draws them by name, allies/squad.js syncNetSquad)
   if (guest){   // co-op guest: the host runs the objectives; this browser shows them (coopMissionSync)
@@ -429,7 +429,7 @@ const KINDS = {
       s.escort = !!(o.evacuees && evac(o).escort !== false) && !(o.twist && o.twist.zones);   // (every line walks out, unless its data says not: escort false)
       if (s.escort){ const p0 = evac(o).path[0]; s.at = [p0[0], p0[1]]; o.at = s.at; }   // (o is this run's copy; its own array, so the data's stays put)
       s.goalPos = V3(o.at[0], 0, o.at[1]);
-      M.markers.push(s.zone = makeBeacon(o.at[0], o.at[1], 0, heroKey(MISSION_COLOR), o.r / 0.9));
+      M.markers.push(s.zone = makeBeacon(o.at[0], o.at[1], o.y || 0, heroKey(MISSION_COLOR), o.r / 0.9));
       if (o.evacuees) beginEvacuees(evac(o), s);
       setLanes(s.lanes);
     },

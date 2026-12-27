@@ -347,6 +347,7 @@ export const TRAINING_WORLDS = {
 };
 
 /* STORY MISSIONS — the mission arenas (data/missions.js) keep one look whatever WORLD is picked */
+import { recutOf } from './recuts.js';   // the calls for aid's own plans
 import { RUN_WORLDS } from './worlds-run.js';   // the speeder chase's road
 import { FLATS_WORLDS } from './worlds-flats.js';   // the salt flats of Orvane: the Mandalorian's prologue
 export const MISSION_WORLDS = {
@@ -1566,7 +1567,20 @@ export const SHIP_WORLDS = {
     ambient: { kind: 'embers', color: 0xffb060, count: 30 }, beats: { fog: 0x2c2028, fill: 1.0, tint: 0xffd0a0 }, sound: 'foundry' },
 };
 
+const cutThemes = new Map();
 export function themeFor(L){
+  const T = placeTheme(L);
+  if (!T || !L.cut) return T;
+  // a call for aid's own plan of the place (data/recuts.js): the same world, its paths laid where this plan has them
+  const key = L.cut + ' ' + L.layout;
+  if (!cutThemes.has(key)){
+    const C = recutOf(L), W = T.warfront, t = { ...T, ground: { ...T.ground, streets: [], plaza: undefined, way: undefined, ...C.ground } };
+    if (W && W.troops && !C.troops) t.warfront = { ...W, troops: undefined };   // (the soldier lines past the edge stand where the big map's edge is)
+    cutThemes.set(key, t);
+  }
+  return cutThemes.get(key);
+}
+function placeTheme(L){
   if (L.theme) return L.theme;   // (a place the story comes back to, on another day: data/dawn.js)
   if (ZONE_WORLDS[L.layout]) return ZONE_WORLDS[L.layout];
   if (SHIP_WORLDS[L.layout]) return SHIP_WORLDS[L.layout];

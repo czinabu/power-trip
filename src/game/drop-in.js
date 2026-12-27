@@ -9,7 +9,7 @@
 import { G, player } from '../state.js';
 import { CFG } from '../data/config.js';
 import { playerPos } from '../player/helpers.js';
-import { findClearSpawn } from '../world/collision.js';
+import { findClearSpawn, standY } from '../world/collision.js';
 import { partnerStand } from '../net/partner.js';
 import { regroupSquad } from '../allies/squad.js';
 import { showBanner } from '../ui/banners.js';
@@ -57,7 +57,7 @@ export function stepDropIn(){
 
 function put(x, z, yaw){
   const s = findClearSpawn(x, z, CFG.player.radius + 0.8);
-  playerPos().set(s.x, 0, s.z);
+  playerPos().set(s.x, standY(s.x, s.z), s.z);
   G.yaw = player.faceYaw = yaw;
   player.vel.set(0, 0, 0); if (player.moveVel) player.moveVel.set(0, 0, 0); player.vy = 0;
   regroupSquad();   // (the trooper's clones come along)

@@ -183,6 +183,7 @@ function cpuSkin(root){
     const geo = sm.geometry.clone();
     geo.deleteAttribute('skinIndex'); geo.deleteAttribute('skinWeight');
     geo.setAttribute('position', geo.attributes.position.clone().setUsage(THREE.DynamicDrawUsage));
+    if (geo.attributes.normal) geo.setAttribute('normal', geo.attributes.normal.clone().setUsage(THREE.DynamicDrawUsage));
     const rm = new THREE.Mesh(geo, sm.material);
     rm.matrixAutoUpdate = false; rm.matrix.copy(sm.matrix); rm.matrixWorldNeedsUpdate = true;
     rm.frustumCulled = false; rm.castShadow = false; rm.renderOrder = sm.renderOrder;
@@ -211,9 +212,12 @@ function updateCpuSkin(){
       _bm[j].multiplyMatrices(sm.bindMatrixInverse, _bt);
     }
     const src = sm.geometry.attributes.position, idx = sm.geometry.attributes.skinIndex, wt = sm.geometry.attributes.skinWeight, dst = rm.geometry.attributes.position;
+    // (the normals turn with the cloth: left as they were modelled, a bent arm's sleeve took its light and its lit edge from where the arm used to be)
+    const sn = sm.geometry.attributes.normal, dn = rm.geometry.attributes.normal;
     for (let i = 0; i < src.count; i++){
       const x = src.getX(i), y = src.getY(i), z = src.getZ(i);
-      let ox = 0, oy = 0, oz = 0;
+      const u = sn ? sn.getX(i) : 0, v = sn ? sn.getY(i) : 0, t = sn ? sn.getZ(i) : 0;
+      let ox = 0, oy = 0, oz = 0, nx = 0, ny = 0, nz = 0;
       for (let c = 0; c < 4; c++){
         const w = wt.getComponent(i, c);
         if (w === 0) continue;
@@ -221,10 +225,12 @@ function updateCpuSkin(){
         ox += w * (e[0] * x + e[4] * y + e[8] * z + e[12]);
         oy += w * (e[1] * x + e[5] * y + e[9] * z + e[13]);
         oz += w * (e[2] * x + e[6] * y + e[10] * z + e[14]);
+        if (sn){ nx += w * (e[0] * u + e[4] * v + e[8] * t); ny += w * (e[1] * u + e[5] * v + e[9] * t); nz += w * (e[2] * u + e[6] * v + e[10] * t); }
       }
       dst.setXYZ(i, ox, oy, oz);
+      if (sn){ const l = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); dn.setXYZ(i, nx * l, ny * l, nz * l); }
     }
-    dst.needsUpdate = true;
+    dst.needsUpdate = true; if (sn) dn.needsUpdate = true;
   }
 }
 /* THE PICK HITCH: disposing the old figure's materials at once dropped every shader program it used to no users, so

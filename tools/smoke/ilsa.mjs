@@ -65,6 +65,21 @@ const install = () => {
         need(until(() => q('#chapcard.open'), 60 * 12, tick()), 'and nobody asks you about it'); need(!player.kneel && !shared.handsFull, 'he is still knelt over it'); G.mode = 'play';
       }
     },
+    // THE PAGES WHERE THE CHAPTER REALLY ENDS: up on the terrace, four metres above the ground, wherever he has wandered to by the time
+    // they come. A scene that breaks can't hold up the choice
+    terrace(){
+      const X = GAME.hand.book.pages, out = (x, z, y) => {
+        chapter('archive', 5); put(0, -73); until(() => s().phase !== 'take', 200, tick(() => { put(0, -73); f(); })); put(0, -126, 4.05);
+        need(until(() => shared.levelPhase !== 'mission', 900, tick(() => { T.walk(0, -132, 5, 0.5); })), 'he never got out'); need(P().y > 4, 'the way out ends at ' + P().y.toFixed(2)); put(x, z, y);
+      };
+      const asked = () => until(() => H().id === 'pages' || q('#chapcard.open'), 60 * 40, tick());
+      out(0, -135.5, 4.05); need(asked() && H().id === 'pages', 'at the far edge of it the book is never opened'); need(Math.abs(P().y - 4.05) < 0.3, 'he reads it at ' + P().y.toFixed(2)); past('pages', 'the book'); need(until(() => q('#chapcard.open'), 60 * 12, tick()), 'and nobody asks you about it'); G.mode = 'play';
+      const D = { shots: { a: { from: [2.3, 1.75, 1.3] }, b: { from: [-0.5, 0.95, -0.42] } }, you: [0, null, 1.3], party: [[-1.5, null, 1.5], [1.6, null, 1.4], [0.7, null, 2.4]] };
+      for (let x = -13; x <= 13; x += 2) for (let z = -136; z <= -125; z += 1) for (const y of [4.05, 6]){ const at = GAME.hand.room(D, { x, y, z }, x + z); need(at && Math.abs(at[1] - 4.05) < 0.1 && Math.hypot(at[0] - x, at[2] - z) < 8, 'no room for it from ' + [x, y, z] + ': ' + at); }
+      need(GAME.hand.room(D, { x: 0, y: 4.05, z: -132 }, 0, { r: 40 }) === null, 'there is room for a scene as big as the map');
+      out(0, -132, 4.05); GAME.hand.book.pages = () => { throw new Error('staged by the test'); };
+      try { need(asked() && !H().id && !shared.handsFull && q('#chapcard.open'), 'a scene that breaks holds up the choice'); } finally { GAME.hand.book.pages = X; } G.mode = 'play';
+    },
     // THE LAST SHIP: the door is on you, you hold it until he has said it, and let it go
     ship(){
       chapter('mustafar', 0); const n = M().def.objectives.length - 1; need(M().def.objectives[n].kind === 'lastship', 'the chapter ends in ' + M().def.objectives[n].kind);
@@ -147,8 +162,8 @@ const open = async () => { const p = await steppedPage(browser, 'jedi', errors);
 const first = await open(), list = (await first.evaluate(() => Object.keys(PLAYS))).filter(k => !ONLY || ONLY.includes(k));
 // two at once, no more: each has a browser page of its own
 await Promise.all([first, list.length > 1 ? open() : null].map(async (p) => { const page = await p; if (!page) return;
-  while (list.length){ const k = list.shift(), t0 = Date.now(), e0 = errors.length, r = await page.evaluate(k => play(k), k), bad = !r.ok || errors.length > e0; ran++; if (bad) failed++;
-    console.log((bad ? 'FAIL ' : 'ok   ') + k.padEnd(9) + r.say + '  [' + ((Date.now() - t0) / 1000).toFixed(1) + ' s]'); if (errors.length > e0) console.log('     ' + [...new Set(errors.slice(e0))].slice(0, 2).join('\n     ').slice(0, 900)); }
+  while (list.length){ const k = list.shift(), t0 = Date.now(), e0 = errors.length, r = await page.evaluate(k => play(k), k), wrong = errors.slice(e0).filter(e => !/staged by the test/.test(e)), bad = !r.ok || wrong.length > 0; ran++; if (bad) failed++;
+    console.log((bad ? 'FAIL ' : 'ok   ') + k.padEnd(9) + r.say + '  [' + ((Date.now() - t0) / 1000).toFixed(1) + ' s]'); if (wrong.length) console.log('     ' + [...new Set(wrong)].slice(0, 2).join('\n     ').slice(0, 900)); }
   await page.close(); }));
 await browser.close();
 console.log(failed || !ran ? '\nILSA SMOKE FAILED: ' + failed + ' of ' + ran : '\nher story plays through');

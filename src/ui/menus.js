@@ -214,7 +214,7 @@ function refreshTiles(){
 }
 /* the pages' buttons (the tiles on the HERO and SYSTEM tabs) wear an icon beside their name on the home screen
    (styles/heroes/home.css); the pause screen keeps just the words */
-const BTN_ICON = { cztoggle: 'helm', formsBtn: 'sabers', settoggle: 'gear', ctltoggle: 'pad', cxtoggle: 'book', logBtn: 'list', pfBtn: 'user', wbBtn: 'wrench', filesBtn: 'list', rmtoggle: 'map', exitBtn: 'door', photoBtn: 'camera' };
+const BTN_ICON = { cztoggle: 'helm', formsBtn: 'sabers', settoggle: 'gear', ctltoggle: 'pad', cxtoggle: 'book', logBtn: 'list', pfBtn: 'user', wbBtn: 'wrench', filesBtn: 'list', rmtoggle: 'map', updBtn: 'update', exitBtn: 'door', photoBtn: 'camera' };
 function setBtnLabel(el, text){ const l = el.querySelector('.bl'); if (l) l.textContent = text; else el.textContent = text; }
 for (const id in BTN_ICON){
   const el = document.getElementById(id); if (!el) continue;

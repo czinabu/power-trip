@@ -426,6 +426,9 @@ if the player can stand in the zone and still protect the line. Every hold now f
   faintly marked, so the routes are learnable.
 - **The zone covers the line.** A hero within 3.2 m of someone in the line counts as holding the zone (half speed if a
   foe stands in the zone), so leaving the circle to guard them never costs the hold.
+- **They hurry.** The hold's `time` sets the line's pace (the way it has to go, over the time), and `speed` is only the
+  most anyone can do to catch up. Aim for about 2 m/s on a long walk and 1.5 m/s on a short one to a ramp: slower than
+  that and the player is waiting on them. A shorter `time` wants a shorter `every`, or the troops barely show.
 
 The audit as it stands (2026-11-02, `npm run smoke:holds`): nearest lane mouth to the walk / nearest arrival to the line.
 

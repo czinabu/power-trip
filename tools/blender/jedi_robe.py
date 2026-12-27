@@ -5,7 +5,7 @@
 # that falls from the crown onto the shoulders when it is up, and to the middle of the back when it is down.
 gap = lambda y: 0.118 + max(0, 1.9 - y) * 0.075     # the front stands open in a long V that widens to the hem
 WRIST = 0.97
-HEMY = 1.08       # the body's hem, over the top of the skirts
+HEMY = 1.23       # the body's hem, just under the belt: from here down it is the skirts, pinned to this very edge (jedi.js outerRobe reads it), so the two are one robe
 def laid(p, on, off, reach=0.09):
     """p, let out of the cloth under it"""
     hit, n = on.near(p); d = (p - hit).dot(n); return p + n * (off - d) if d < off and (p - hit).length < reach else p
@@ -42,7 +42,7 @@ def slab(rings):
     for p, q in zip(R, R[1:]): M.bridge(p, q)
     M.cap(R[0], True); M.cap(R[-1]); return M.outward()
 # the trunk's sections: height, half-width, how far out in front, how far behind. A column from the breast down, clear of the belt and its pouches, ending just over the skirts (jedi.js outerRobe)
-YOKE = [(1.02, 0.270, 0.268, 0.270), (1.28, 0.264, 0.262, 0.264), (1.42, 0.228, 0.250, 0.246), (1.55, 0.216, 0.252, 0.236), (1.68, 0.212, 0.252, 0.222), (1.75, 0.216, 0.240, 0.206), (1.81, 0.232, 0.222, 0.192), (1.87, 0.226, 0.190, 0.174), (1.92, 0.196, 0.156, 0.154), (1.955, 0.158, 0.128, 0.134), (1.99, 0.122, 0.108, 0.120), (2.03, 0.108, 0.100, 0.110)]
+YOKE = [(1.02, 0.270, 0.268, 0.270), (1.28, 0.262, 0.262, 0.260), (1.42, 0.268, 0.256, 0.254), (1.55, 0.262, 0.254, 0.246), (1.68, 0.244, 0.252, 0.230), (1.75, 0.228, 0.240, 0.208), (1.81, 0.232, 0.222, 0.192), (1.87, 0.226, 0.190, 0.174), (1.92, 0.196, 0.156, 0.154), (1.955, 0.158, 0.128, 0.134), (1.99, 0.122, 0.108, 0.120), (2.03, 0.108, 0.100, 0.110)]
 yoke = lambda y: tuple(interp([(q[0], q[k]) for q in YOKE], y) for k in (1, 2, 3))
 SQ = 2 / 2.8      # (a little squarer than an ellipse, as a chest is)
 def ringat(y, n=64):
@@ -87,7 +87,11 @@ def fold(p, n, arm):
         w2 = ridge((d - UL) * 46 + 1.2 * math.sin(a) + 0.3) * bump(d, UL, 0.09) * (0.4 + 0.6 * (0.5 + 0.5 * math.cos(a)))      # crushed at the elbow
         h += u * (0.020 * max(w, -0.2) * smooth(0.1, 0.5, d) + 0.010 * w2); tone += u * (0.30 * w + 0.2 * w2)
     return h, 0.92 * (1 + tone)
-W_ = [bodyw(p) for p in ROBE.v]; _jn = sorted({n for w in W_ for n in w}); _wv = {n: spread([w.get(n, 0.0) for w in W_], 8) for n in _jn}; W_ = [{n: _wv[n][i] for n in _jn if _wv[n][i] > 1e-3} for i in range(len(ROBE.v))]
+W_ = [bodyw(p) for p in ROBE.v]; _jn = sorted({n for w in W_ for n in w}); _wv = {n: spread([w.get(n, 0.0) for w in W_], 14) for n in _jn}; W_ = [{n: _wv[n][i] for n in _jn if _wv[n][i] > 1e-3} for i in range(len(ROBE.v))]
+def belted(p, w):
+    """his hips alone carry its hem, as they do the skirts: no thigh or twist of the back can part the two"""
+    u = smooth(1.50, 1.30, p.y) * (1 - smooth(0.2, 0.5, sum(armed(w)))); o = {n: x * (1 - u) for n, x in w.items()}; o['hips'] = o.get('hips', 0) + u * sum(w.values()); return o
+W_ = [belted(p, w) for p, w in zip(ROBE.v, W_)]; _jn = sorted(set(_jn) | {'hips'})
 _h = [fold(p, n, sum(armed(w))) for p, n, w in zip(ROBE.v, normals(ROBE.v, ROBE.f), W_)]; ROBE.v = [p + n * h for p, n, (h, _) in zip(ROBE.v, normals(ROBE.v, ROBE.f), _h)]; ROBE.s = [clamp(t, 0.6, 1.3) for _, t in _h]
 let_out(0.022, False); ROBE.v = spread(ROBE.v, 1, 0.3)
 # cut open: the hem, the neck, the cuffs, and the front along the line of the V
@@ -122,9 +126,18 @@ for k in range(16):
     ROBE.v = [p.lerp(sum((ROBE.v[j] for j in nb), Vector()) / len(nb), 0.6 * x) if x > 0.02 else p for p, x, nb in zip(ROBE.v, _soft, _nb)]
     if k % 4 == 3: ROBE.v = [laid(p, DOWN_, 0.020, 0.05) if x > 0.02 and p.y > 1.78 else p for p, x in zip(ROBE.v, _soft)]
 RSK_M = ROBE; RSK = Skin(ROBE); R2, W2 = thicken(ROBE, W_, 0.007, 0.45); _core = [sum(x for n, x in w.items() if n.startswith('arm')) < 0.5 for w in W2]
+_hem = {i for i, p in enumerate(ROBE.v) if _core[i] and p.y < HEMY + 0.004}; _k = len(ROBE.v)      # (its hem is not an edge: no wall there, and no worn light on it, or a pale line ran round him where the skirts go on)
+R2.f = [f for f in R2.f if not (min(f) < _k <= max(f) and all(i % _k in _hem for i in f))]
+for i in _hem: R2.s[i] = ROBE.s[i]
+# (nor in the creases under his arms and inside his elbows: cloth folds into itself there as he bends them, and the ink came through in black shards)
+def crease(p, w):
+    a = sum(armed(w)); s, d, b = on_arm(p) if a > 0.5 else ('R', 0, 0)
+    return max(smooth(0.05, 0.2, a) * smooth(0.98, 0.85, a) * smooth(1.84, 1.76, p.y), smooth(0.13, 0.07, abs(d - UL)) * smooth(-0.02, 0.03, p.z - K.ARM[s].a.z) if a > 0.5 else 0.0)
+_crease = {(round(p.x, 5), round(p.y, 5), round(p.z, 5)): 1 - crease(p, w) for p, w in zip(R2.v, W2)}
+R2.s = [max(t, 0.9 * min(1, 2 * crease(p, w))) for t, p, w in zip(R2.s, R2.v, W2)]      # (and there its inside is no darker than its outside)
 file('jedi__robe__robe__robe-outer', R2, W2, occlude=False, ao=0.3)
 _low = {(round(p.x, 5), round(p.y, 5), round(p.z, 5)) for p, c in zip(R2.v, _core) if c and p.y < HEMY + 0.035}      # no line and no lit edge where the body runs on into the skirts
-PIECES[-1]['ink'] = lambda p: 0.0 if (round(p.x, 5), round(p.y, 5), round(p.z, 5)) in _low else 1.0
+PIECES[-1]['ink'] = lambda p: (lambda q: 0.0 if q in _low else _crease.get(q, 1.0))((round(p.x, 5), round(p.y, 5), round(p.z, 5)))
 # ---- the cowl: cloth slumped over the shoulders, laid out by rays from a point inside the chest
 CO = Vector((0, 1.80, -0.02))
 def cowl(on, hem, lift, open_, folds, rows=11, n=48, top=58, tone=1.0):

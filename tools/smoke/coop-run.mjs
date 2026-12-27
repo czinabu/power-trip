@@ -48,6 +48,8 @@ try {
     if (await host.isVisible('#forms [data-go]')) await host.click('#forms [data-go]', { timeout: 2000 }).catch(() => {});   // the Jedi's forms page before the fight: FIGHT
     await host.waitForTimeout(800);
   }
+  // (nobody plays the host while the guest comes in, and its first wave can end the run before the guest is there)
+  await host.evaluate(() => { setInterval(() => { if (GAME.G.mode === 'play' && !GAME.player.downed) GAME.player.hp = 9999; }, 100); });
   // the guest sees the run and joins it
   await guest.waitForFunction(() => document.getElementById('coopjoinrun').style.display !== 'none', null, poll);
   await guest.click('#coopclose'); await guest.$eval('#hero-mando', el => el.click());

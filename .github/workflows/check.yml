@@ -53,11 +53,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: ${{ matrix.suites }}
-        # (every suite of the group runs, even after one fails)
-        run: |
-          bad=''
-          for s in ${{ matrix.suites }}; do echo "::group::$s"; npm run "$s" || bad="$bad $s"; echo '::endgroup::'; done
-          if [ -n "$bad" ]; then echo "::error::Failed:$bad"; exit 1; fi
+        run: node tools/smoke/run.mjs ${{ matrix.suites }}   # (every suite of the group runs, even after one fails)
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

@@ -151,7 +151,7 @@ power can work (`data/teachings.js`).
 - **Two ways, side by side.** The lit one is in use; press the other to switch. Neither is marked better.
 - **It says what you gain and what you give up**, one line each, before you train for it.
 - **A master the story hasn't reached is sealed and unnamed**, like a chapter not played yet.
-- **In play it adds nothing to the HUD.** The power's own look says which way it works: the barrier turns gold as it fills,
+- **In play it adds nothing to the HUD.** The power's own look says which way it works: the barrier's ripples turn gold as it fills,
   the birds circle, the floor burns.
 
 ![The masters' page, as each hero sees it](screenshots/masters-page.jpg)

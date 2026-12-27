@@ -18,7 +18,6 @@ export const shared = {
   offProj: null,    // Jar'Kai's off-hand saber thrown on its own (player/jedi/force.js): the right one fights on meanwhile
   darkProj: null,   // the Mando's thrown Darksaber, in flight or being reeled back (player/mando/darksaber.js)
   bossLight: null,
-  _barrierMesh: null,
   _grappleLine: null,
   arenaGroup: new THREE.Group(),
   arenaHalf: 20,

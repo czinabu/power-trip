@@ -114,6 +114,28 @@ function autoReport(auto){
   return [...by.values()].map(e => ({ ...e, area: +e.area.toFixed(2) })).sort((a, b) => b.area - a.area);
 }
 
+/* A PROP'S TRIANGLES BY COLUMN — most of an arena is a few big meshes, and a ray down one of them asks every triangle it
+   has. Each sample is straight up and down, so only the triangles over that spot can be hit: they are sorted by sample
+   column first, and three.js then gets the prop with just that column's (the same vertices, the same test, the same
+   answer). Returns at(i, j) (false: nothing over it) and done(), which gives the prop its own shape back. */
+const _v = new THREE.Vector3(), EDGE = 1e-3;
+function columns(o, x0, z0, nx, nz){
+  const geo = o.geometry, pos = geo.attributes.position, idx = geo.index;
+  if (o.isSkinnedMesh || o.isInstancedMesh || o.isBatchedMesh || geo.morphAttributes.position) return { at: () => true, done(){} };
+  const X = new Float64Array(pos.count), Z = new Float64Array(pos.count), cells = new Map(), from = Math.max(0, geo.drawRange.start), to = Math.min(idx ? idx.count : pos.count, from + geo.drawRange.count);
+  for (let i = 0; i < pos.count; i++){ _v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); X[i] = (_v.x - x0) / STEP - 0.5; Z[i] = (_v.z - z0) / STEP - 0.5; }
+  for (let i = from; i + 2 < to; i += 3){
+    const [a, b, c] = idx ? [idx.getX(i), idx.getX(i + 1), idx.getX(i + 2)] : [i, i + 1, i + 2];
+    const i1 = Math.min(nx - 1, Math.floor(Math.max(X[a], X[b], X[c]) + EDGE)), j1 = Math.min(nz - 1, Math.floor(Math.max(Z[a], Z[b], Z[c]) + EDGE)), j0 = Math.max(0, Math.ceil(Math.min(Z[a], Z[b], Z[c]) - EDGE));
+    for (let m = Math.max(0, Math.ceil(Math.min(X[a], X[b], X[c]) - EDGE)); m <= i1; m++) for (let n = j0; n <= j1; n++){
+      const k = m * nz + n, l = cells.get(k); if (l) l.push(a, b, c); else cells.set(k, [a, b, c]);
+    }
+  }
+  if (!geo.boundingSphere) geo.computeBoundingSphere();
+  const part = new THREE.BufferGeometry(); part.attributes = geo.attributes; part.boundingSphere = geo.boundingSphere; part.boundingBox = geo.boundingBox;
+  return { at(i, j){ const l = cells.get(i * nz + j); if (!l) return false; part.index = new THREE.BufferAttribute(new Uint32Array(l), 1); o.geometry = part; return true; }, done(){ o.geometry = geo; } };
+}
+
 /* audit whatever is built right now (the arena a mode or mission just put up, its props and its outskirts) */
 export function auditBuilt(opt = {}){
   const hx = shared.arenaHalf - 1, hz = shared.arenaHalfZ - 1;   // clampToArena's rectangle
@@ -122,7 +144,9 @@ export function auditBuilt(opt = {}){
     const x0 = Math.max(b.min.x, -hx), x1 = Math.min(b.max.x, hx), z0 = Math.max(b.min.z, -hz), z1 = Math.min(b.max.z, hz);
     if (x0 >= x1 || z0 >= z1) continue;                                  // wholly outside the play space
     let miss = 0, ledge = 0, worst = 0, ledgeY = 0, at = null;
-    for (let x = x0 + STEP/2; x < x1; x += STEP) for (let z = z0 + STEP/2; z < z1; z += STEP){
+    const over = columns(o, x0, z0, Math.ceil((x1 - x0) / STEP) + 1, Math.ceil((z1 - z0) / STEP) + 1);
+    for (let x = x0 + STEP/2, i = 0; x < x1; x += STEP, i++) for (let z = z0 + STEP/2, j = 0; z < z1; z += STEP, j++){
+      if (!over.at(i, j)) continue;                                       // the prop doesn't cover this sample
       O.set(x, b.max.y + 1, z); ray.set(O, DOWN); ray.far = b.max.y + 2;
       const hd = ray.intersectObject(o, false)[0];
       if (!hd) continue;                                                  // the prop doesn't cover this sample
@@ -140,6 +164,7 @@ export function auditBuilt(opt = {}){
       const sink = top - solidTop(x, z, opt.pad ?? 0.25);
       if (sink > (opt.sink ?? SINK)){ miss++; if (sink > worst){ worst = sink; at = [+x.toFixed(1), +z.toFixed(1), +top.toFixed(1)]; } }
     }
+    over.done();
     const area = miss * STEP * STEP, larea = ledge * STEP * STEP;
     if (area >= (opt.minArea ?? MIN_AREA) || (opt.all && area > 0)) misses.push({ prop: name(o), area: +area.toFixed(2), sink: +worst.toFixed(2), at, backdrop: isBackdrop(o) });
     if (larea >= MIN_AREA * 2) ledges.push({ prop: name(o), area: +larea.toFixed(2), top: +ledgeY.toFixed(1) });

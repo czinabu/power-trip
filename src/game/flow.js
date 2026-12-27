@@ -211,7 +211,7 @@ export function startLevel(idx, opts){
   player.palmT = 0; player.palm = null; player.palmQueued = false; player.palmHold = null; player.wardHit = null; player.stompLandT = 0; player.pullStrikeT = 0; player.stomp = false;   // the holstered string (jedi/palm.js)
   startAtEase();   // every start: the blade out, the hilt on the belt, lit when foes close in (player/holster.js)
   player.judgeTargets = [];
-  player.barrierT = 0; if (shared._barrierMesh) shared._barrierMesh.visible = false;
+  player.barrierT = 0;
   player.mendT = 0;
   player.cancelDR = 0; player.swingLock = 0; player.dashCharges = null; player.dashRecharge = 0; player.cancelRiposte = false;
   player.cds.mend = 0;

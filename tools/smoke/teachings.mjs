@@ -51,11 +51,11 @@ const PLAY = {
     const out = {}, both = (id, fn) => out[id] = [0, 1].map(on => { R.set(id, on); return fn(!!on); });
     both('breath', (on) => {
       R.fresh('barrier'); const near = R.foes([[0, -3], [3, 0], [-3, 1]]); R.key('barrier'); T.step(20);
-      const start = R.hurt(near), bolts = GAME.bolts.length; let back = 0;
+      const start = R.hurt(near), was = near.map(e => e.hp);
       for (let i = 0; i < 9; i++){ GAME.fireBolt(T.P().clone().set(0, 1.4, -9), T.P().clone().set(0, 0, 1), 26, 11); T.step(8); }
-      back = GAME.bolts.filter(b => b.friendly).length + (R.hurt(near) - start > 12 ? 1 : 0);
-      const full = GAME.player.breath || 0, up = GAME.player.barrierT > 0; R.key('barrier'); T.step(6);
-      return { up, full, back, early: !(GAME.player.barrierT > 0), hurt: R.hurt(near) - start, empty: (() => { R.fresh('barrier'); const l = R.foes([[0, -3]]); R.key('barrier'); T.step(400); return R.hurt(l); })() };
+      const held = GAME.bolts.filter(b => b.held).length, hp = GAME.player.hp, wait = R.hurt(near) - start;
+      const full = GAME.player.breath || 0, up = GAME.player.barrierT > 0; R.key('barrier'); T.step(30);
+      return { up, full, held, wait, hp, early: !(GAME.player.barrierT > 0), left: GAME.bolts.filter(b => b.held).length, hurt: R.hurt(near) - start, each: near.map((e, i) => Math.round(was[i] - e.hp)), empty: (() => { R.fresh('barrier'); const l = R.foes([[0, -3]]); R.key('barrier'); T.step(400); return R.hurt(l); })() };
     });
     both('circle', (on) => {
       R.fresh('throw'); const round = R.foes([[0, 3], [3, 0], [-3, 0], [0, -3]]), far = R.foes([[0, -11]]);
@@ -126,9 +126,10 @@ const PLAY = {
 /* what each way is for, and what it gives up (u: the ordinary way's numbers, m: the master's) */
 const SAYS = {
   breath: (u, m) => [
-    ['the ordinary barrier sends bolts back, Held Breath swallows them', u.back > 0 && m.back === 0],
-    ['Held Breath fills, and V lets it go early', m.up && m.full >= 65 && m.early && !u.early],
-    ['a full breath hits everybody round him', m.hurt > u.hurt * 1.3 && m.hurt < u.hurt * 2.5, `${m.hurt} to ${u.hurt}`],
+    ['the ordinary barrier stops their bolts in the air, Held Breath swallows them', u.held >= 8 && u.wait === 0 && m.held === 0, `${u.held} to ${m.held}`],
+    ['V again throws them all back, at whoever he is facing', u.early && u.left === 0 && u.each[0] > 150 && u.each[0] > u.each[1] * 5, u.each.join(' ')],
+    ['Held Breath fills, and V lets it go early', m.up && m.full >= 65 && m.early],
+    ['a full breath hits everybody round him, for about the same weight', m.each.every(n => n > 40) && m.hurt > u.hurt * 0.7 && m.hurt < u.hurt * 2, `${m.each.join(' ')} to ${u.each.join(' ')}`],
     ['one that stopped nothing hurts nobody', m.empty <= u.empty + 3, `${m.empty} to ${u.empty}`]],
   circle: (u, m) => [
     ['the Circling Blade cuts everybody round him, the ordinary throw does not', m.round > u.round * 2, `${m.round} to ${u.round}`],

@@ -30,7 +30,7 @@ export const MASTERY_JEDI = [
     ranks:[ { ds:'+60% blade damage', mul:{ dmg:1.6 } },
             { ds:'Flies 30% further &amp; faster · −35% cooldown', mul:{ range:1.3, speed:1.25, cd:0.65 } } ] },
   { id:'barrier', nm:'FORCE BARRIER', ico:'⛨', cost:[350, 650], uses:[8, 18], r2:5, base:()=>CFG.abilities.barrier, owned:()=>!!G.unlocked.barrier,
-    ranks:[ { ds:'Lasts +1.5s · longer cast shove', add:{ dur:1.5 }, mul:{ castKnock:1.4 } },
+    ranks:[ { ds:'Lasts +1.5s · bolts you throw back hit 35% harder · longer cast shove', add:{ dur:1.5 }, mul:{ castKnock:1.4, sendDmg:1.35 } },
             { ds:'Blocks 80% damage · −35% cooldown · wider shoves', add:{ dr:0.1 }, mul:{ cd:0.65, knockR:1.25 } } ] },
   { id:'jslam', nm:'JUMP ATTACK', ico:'▼', cost:[450, 800], uses:[10, 24], r2:6, base:()=>CFG.abilities.slam, owned:()=>!!G.unlocked.slam,
     ranks:[ { ds:'+50% wave damage · +40% strike · +25% radius', mul:{ dmg:1.5, radius:1.25, strike:1.4 } },

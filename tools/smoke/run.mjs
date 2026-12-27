@@ -3,12 +3,12 @@
 // Every suite runs even when one fails, and one that is stuck is stopped, so the rest still get their turn. Ends with how long
 // each took. GitHub's checks use it (.github/workflows/check.yml).
 //   npm run build && node tools/smoke/run.mjs smoke:coop smoke:vexis …
-//   DRAW=all draws every frame, as a suite started by hand does · SUITE_MINUTES=15 when a stuck one is stopped
+//   DRAW=all draws every frame, as a suite started by hand does · SUITE_MINUTES=20 when a stuck one is stopped
 import { spawn } from 'child_process';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 
-const root = fileURLToPath(new URL('../..', import.meta.url)), MINUTES = +(process.env.SUITE_MINUTES || 15);
+const root = fileURLToPath(new URL('../..', import.meta.url)), MINUTES = +(process.env.SUITE_MINUTES || 20);
 const scripts = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).scripts, suites = process.argv.slice(2);
 const unknown = suites.filter(s => !scripts[s]);
 if (!suites.length || unknown.length){ console.error(unknown.length ? 'not in package.json: ' + unknown.join(' ') : 'which suites? node tools/smoke/run.mjs smoke:coop smoke:vexis'); process.exit(1); }

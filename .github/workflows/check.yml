@@ -30,17 +30,17 @@ jobs:
       matrix:
         include:
           - { name: heroes, suites: 'smoke smoke:leap smoke:factions smoke:teachings smoke:allies smoke:blade-meets smoke:brutes' }
-          - { name: co-op runs, suites: 'smoke:coop smoke:coop-run smoke:coop-allies smoke:coop-teamup smoke:teamup smoke:score' }
-          - { name: final bosses, suites: 'smoke:lastblow smoke:coop-lastblow smoke:vexis smoke:coop-vexis' }
-          - { name: the Marshal, suites: 'smoke:marshal smoke:coop-marshal smoke:coop-keepsakes smoke:padawan' }
+          - { name: co-op runs, suites: 'smoke:coop smoke:coop-run smoke:coop-allies smoke:coop-teamup smoke:teamup smoke:score smoke:coop-lastblow' }
+          - { name: final bosses, suites: 'smoke:lastblow smoke:coop-vexis' }
+          - { name: the Marshal, suites: 'smoke:marshal smoke:coop-marshal smoke:coop-keepsakes smoke:padawan smoke:vexis' }
           - { name: Darth Kharel and the wilds, suites: 'smoke:kharel smoke:coop-kharel smoke:bounty smoke:wilds' }
-          - { name: the Magistrate, suites: 'smoke:magistrate smoke:coop-magistrate smoke:mando-foes smoke:brothers' }
+          - { name: the Magistrate, suites: 'smoke:magistrate smoke:coop-magistrate smoke:mando-foes smoke:brothers smoke:assignments' }
           - { name: co-op story and saves, suites: 'smoke:coop-campaign smoke:coop-mission smoke:files smoke:one-save smoke:prizes' }
           - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-silent smoke:coop-three smoke:coop-four smoke:coop-teachings smoke:coop-commend' }
-          - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:front smoke:keepsakes' }
+          - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:keepsakes' }
           - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:moments smoke:speeder smoke:runner' }
-          - { name: story and camera, suites: 'smoke:closes smoke:rook smoke:camera smoke:photo smoke:routes smoke:assignments' }
-          - { name: collision and Ilsa, suites: 'smoke:collision smoke:bodies smoke:ilsa smoke:runin smoke:hoth' }
+          - { name: story and camera, suites: 'smoke:closes smoke:rook smoke:camera smoke:photo smoke:routes' }
+          - { name: collision and Ilsa, suites: 'smoke:collision smoke:bodies smoke:ilsa smoke:runin smoke:hoth smoke:front' }
           - { name: menus and settings, suites: 'smoke:menus smoke:cursor smoke:settings smoke:start smoke:crash smoke:hud smoke:portrait' }
     name: ${{ matrix.name }}
     steps:

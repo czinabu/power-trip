@@ -52,6 +52,8 @@ try {
     await host.waitForTimeout(800);
   }
   if (!(await host.evaluate(() => GAME.G.mission))) throw new Error('the host did not start the mission');
+  // (nobody plays the host while the guest comes in, and its first foes can end the run before the guest is there)
+  await host.evaluate(() => { setInterval(() => { if (GAME.G.mode === 'play' && !GAME.player.downed) GAME.player.hp = 9999; }, 100); });
   // the guest sees the run and joins it
   await guest.waitForFunction(() => document.getElementById('coopjoinrun').style.display !== 'none', null, poll);
   await guest.click('#coopclose'); await guest.$eval('#hero-mando', el => el.click());

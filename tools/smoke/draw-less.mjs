@@ -5,7 +5,7 @@
 // later. Every frame is still PLAYED, and what the game draws is still drawn often enough for a broken shader or a missing
 // picture to show up as an error. (Reading one pixel back waits for the frame to be finished: the drawing goes on in another
 // process, so without it a frame looks free, and unfinished ones pile up by the gigabyte.) While a screenshot is taken everything is drawn as usual, and a suite that turns the
-// drawing off itself still does.
+// drawing off itself still does. One that reads the picture itself sets window.__drawAll = 1 while it does.
 import { chromium } from 'playwright';
 
 const SHARE = +(process.env.DRAW_SHARE || 0.1);

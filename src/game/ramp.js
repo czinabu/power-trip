@@ -123,8 +123,8 @@ function ship(dt){
 }
 function dust(x, z, dt, n){ G.shake = Math.max(G.shake, 0.1); if (Math.random() < dt * n){ const a = rand(0, Math.PI * 2); puff(V3(x + Math.cos(a) * 5, 0.4, z + Math.sin(a) * 6), 0x9a949a, rand(1.4, 2.4), 0.8, V3(Math.cos(a) * 9, 1, Math.sin(a) * 9)); } }
 function callShip(){
-  const n0 = solids.length, [x, z] = shipAt(), S = buildGunship(x, z, D.ship); solids.length = n0; solidsChanged();   // (nothing to bump into until it is down)
-  if (S.group.parent) S.group.parent.remove(S.group); scene.add(engine(S.group, 'gunship', { size: 1.2, bus: 'sfx' })); S.group.rotation.y = Math.PI; S.hatch.material.color.setHex(D.ship.door);
+  const n0 = solids.length, [x, z] = shipAt(), look = N.look || D.ship, S = buildGunship(x, z, look); solids.length = n0; solidsChanged();   // (nothing to bump into until it is down)
+  if (S.group.parent) S.group.parent.remove(S.group); scene.add(engine(S.group, 'gunship', { size: 1.2, bus: 'sfx' })); S.group.rotation.y = Math.PI; S.hatch.material.color.setHex(look.door);
   for (const s of S.solids) s.z = 2 * z - s.z; N.S = S; N.solid = false;
 }
 function solid(on){
@@ -271,11 +271,15 @@ onTold('ramp', (w) => {
 // the same ship, going up off somewhere else with nobody on its ramp (THE HUNT, once he has got away again: game/no-answer.js)
 export function flyOff(at){ clearRamp(); N.def = { at, held: at }; N.sc = D.ship.come + 1; N.lc = 0; N.st = 'gone'; N.said.down = true; }
 // ...or coming down with friends in it, for a few seconds (THE LAST ASSAULT: game/the-list.js)
-export function flyIn(at, stay){ clearRamp(); N.def = { at, held: at }; N.sc = 0.01; N.st = 'visit'; N.stay = stay; }
+// (look: somebody else's colours, and its foot: game/returns/ship.js)
+export function flyIn(at, stay, look){ clearRamp(); N.def = { at, held: at }; N.sc = 0.01; N.st = 'visit'; N.stay = stay; N.look = look || null; }
+export const rampFoot = () => N.def && { x: shipAt()[0], z: footZ() };
 const visit = () => N.st === 'gone' || N.st === 'visit';
 export function clearRamp(){
-  if (['knee', 'onramp', 'stood'].includes(inHand())) clearInHand(); if (N.st === 'off' && !N.S && !N.C) return;
-  dropComms(TAG); if (N.mark) API.unmark(N.mark); dropCast(); dropShip(); const def = N.def; N = FRESH(); N.def = def;
+  if (['knee', 'onramp', 'stood'].includes(inHand())) clearInHand();
+  const def = N.def, off = N.st === 'off' && !N.S && !N.C;
+  if (off){ Object.assign(N, FRESH(), { def }); return; }   // (a ship that has flown off leaves its clock behind, and the next one would never come down)
+  dropComms(TAG); if (N.mark) API.unmark(N.mark); dropCast(); dropShip(); N = FRESH(); N.def = def;
 }
 export const skipRamp = clearRamp;
 export const rampSpot = (o) => [o.at[0], o.at[1] + 8];

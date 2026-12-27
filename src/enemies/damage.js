@@ -153,6 +153,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (e.net){ netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts); return; }   // a foe the host owns (co-op): the host applies it, here only the feel
   if (e.t.beast){ hurtBeast(e, dmg, knockDir, knockPow, isFinisher, tick, opts); return; }   // on nobody's side: its own wounds (beasts/hurt.js)
   if (e.ward != null){ if (!e.ward && dmg > 0) return; dmg *= e.ward; }   // warded by a mission twist: untouchable (0), or taking less (game/twists/)
+  if (e.thin) dmg *= e.thin;   // where the smiths put their chalk (game/returns/guard.js)
   if (e.dmgRule){ const r = e.dmgRule(e, dmg, tick, opts, knockDir); if (r === null) return; dmg = r; }   // a final boss's own rules on what lands (boss/finale.js)
   const byAlly = !!(opts && opts.ally);
   if (e.wanted && e.yielding && (byAlly || tick)) return;   // a bounty on its knees (game/bounty-quarry.js): whether it lives is a hero's to say, not a squadmate's or an old fire's

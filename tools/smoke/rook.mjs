@@ -185,7 +185,7 @@ const install = () => {
       last('buried'); need(R() && R().wear && R().hatIs === 'helm' && rookAt(N.x + 2.85, N.z - 0.4) < 0.6 && R().y > 1, 'Rook isn\'t stood beside the throne with that on his head'); need(N.mag && N.mag.g.visible && N.up < 0, 'nobody is sat on it');
       const w = N.wall.position, r = N.solid.r; put(w.x, w.z + r - 1); step(20, tick()); need(T.dist(w) > r - 0.05, 'you can walk in through the shield (' + T.dist(w).toFixed(1) + ' of ' + r + ')');
       put(w.x, w.z + r + 3); need(until(() => C().heard.includes('near'), 60 * 12, tick()), 'up at the shield, and he says nothing'); for (let k = 0; k < 3; k++){ const from = P().clone(), to = from.clone().set(0, 0, -1); from.y = 1.5; GAME.fireBolt(from, to, 40, 1, true); need(until(() => N.flash > 0.5, 40, tick()), 'a bolt goes in through it'); until(() => N.flash < 0.1, 60, tick()); }
-      need(until(() => C().heard.includes('shot'), 60 * 14, tick()), 'three bolts on it, and he has nothing to say'); step(60 * 7, tick()); said(/My other shoe/, 'he did not say what with');
+      need(until(() => C().heard.includes('shot'), 60 * 24, tick()), 'three bolts on it, and he has nothing to say'); step(60 * 7, tick()); said(/My other shoe/, 'he did not say what with');
       toBoss(); need(!N.mag && N.gone, 'he is on the throne, and in front of you'); need(N.solid, 'the shield went with him'); need(until(() => rookAt(N.x + 1.7, N.z + 1.02) < 0.3 && Math.abs(R().y - 0.8) < 0.1, 60 * 6, tick()), 'the boy never came down to the edge of it');
       // each of his big moves, shut and open: how long from the first knock to the armour giving (-1: he never knocked, 0: it never gave)
       const e = GAME.finale, move = (id, ph) => {

@@ -12,7 +12,7 @@ import { player } from '../state.js';
 import { reachPose } from '../enemies/mesh.js';
 
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), out = { b: 0 }, REST = new WeakMap();
-const armOf = (u, side) => { const n = side < 0 ? (u['arm:L'] ? 'arm:L' : 'offArm') : u['arm:R'] ? 'arm:R' : u.offArmR ? 'offArmR' : 'weaponArm'; return u[n] && u['fore:' + n] ? [u[n], u['fore:' + n]] : null; };
+const armOf = (u, side) => { const n = side < 0 ? (u['arm:L'] ? 'arm:L' : 'offArm') : u['arm:R'] ? 'arm:R' : u.offArmR ? 'offArmR' : 'weaponArm'; const el = u['fore:' + n] || side < 0 && u.elbowOff; return u[n] && el ? [u[n], el] : null; };   // (elbowOff: a duellist's free arm)
 const OVER = 0.13;   // m from the joint up to the top of the plate on it
 
 export function shoulderOf(who, side, to = new THREE.Vector3()){

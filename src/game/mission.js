@@ -103,6 +103,7 @@ import { ADVANCE_KIND, FLEE_KIND, bindJourney, journeyAfter, updateJourney, jour
 import { KNOCK_KIND, STROLL_KIND, bindFinding, updateFinding, findingSnap, findingSync, findingSpot, findingFrac, clearFinding } from './finding.js';
 import './film-found.js';
 import { LAST_KIND, bindLastShip, lastShipSpot } from './last-ship.js';
+import { bindReturns, updateReturns, clearReturns } from './returns.js';
 import { TROOPER_KINDS, bindTrooperStory, updateTrooperStory, clearTrooperStory, skipTrooperStory, trooperSpot, trooperFrac, trooperEscape } from './trooper-story.js';
 import { clearInHand } from './in-hand.js';
 import { SNATCH_KIND, bindSnatch, updateSnatch, snatchSnap, snatchSync, snatchStart, snatchFrac, clearSnatch } from './snatch.js';
@@ -238,7 +239,7 @@ function clearMission(){
   clearSnatch();
   clearFinding();
   clearTrail();
-  clearTrooperStory();
+  clearTrooperStory(); clearReturns();
   clearEndings();
   clearFront(); clearHeavyDoor();
   clearRide();
@@ -1070,6 +1071,11 @@ Object.assign(KINDS, TROOPER_KINDS);
 bindTrooperStory({
   mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); },
   kick: () => M.kick, color: () => heroKey(MISSION_COLOR), spawn: (t, x, z) => fieldSpawn(t, x, z), vip: () => M.vip, state: () => M.s,
+});
+// A CHOICE FROM AN EARLIER CHAPTER, come back (game/returns.js)
+bindReturns({
+  state: () => M.s, objective: () => M.o, frac: () => objectiveFrac(M.o, M.s), goal: () => M.s && M.s.goal, line: () => (M.guest ? M.gk : M.s),
+  spawn: (t, x, z, opts) => fieldSpawn(t, x, z, opts), named: (o, at) => spawnInquisitor(o, at, { line: o.line, kicker: o.kicker }),
 });
 bindSnatch({ mark(m){ M.markers.push(m); return m; }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR) });
 
@@ -1967,6 +1973,7 @@ function updateMissionHost(dt){
   updateFinding(dt, M.def, M.i, M.s, !!M.o, false);
   updateSnatch(dt, false);
   updateTrooperStory(dt, M.def, M.i, !!M.o, false);
+  updateReturns(dt, M.def, M.i, !!M.o, false);   // (a choice from an earlier chapter: game/returns.js)
   updateTrail(dt, false);   // (it goes on after the last objective: what he left there is for the quiet: game/aftermath.js)
   if (M.panelT > 0 && (M.panelT -= dt) <= 0) hidePanel();
   if (M.failT > 0){ if ((M.failT -= dt) <= 0) startMission(M.def.id, M.i, false, { chapter: M.chapter, retry: true }); return; }   // it got away: this leg again
@@ -2163,7 +2170,7 @@ export function coopMissionSync(ms){
     endTwist(true);
     endInfiltrate();
     clearWalker();
-    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
+    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
   }
   if (ms.i !== M.i){
     const handed = M.i >= 0 && ms.i === M.i + 1;
@@ -2230,6 +2237,7 @@ function updateMissionGuest(dt){
   updateFinding(dt, M.def, Math.max(0, M.i), null, false, true);
   updateSnatch(dt, true);
   updateTrooperStory(dt, M.def, Math.max(0, M.i), !!M.o, true);
+  updateReturns(dt, M.def, Math.max(0, M.i), !!M.o, true);
   updateTrail(dt, true);
   guestEvacuees(ms, dt);
   if (M.o && M.o.kind === 'infiltrate') infiltrateGuestFrame(ms && ms.inf, dt);

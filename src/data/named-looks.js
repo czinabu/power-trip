@@ -15,6 +15,7 @@
 //            rangefinder), build: { chest, hips, deep, arm, leg, head } }: each as the hero's own option looks
 
 import { MARSHAL } from './allies.js';
+import { IRON } from './factions.js';
 
 export const NAMED_LOOKS = {
   // KAEL VARR, the Mandalorian's first challenge (trial-first)
@@ -31,6 +32,9 @@ export const NAMED_LOOKS = {
   'THE MARSHAL': MARSHAL,
   // the Marshal's purge captain, helmet off, as he is when he talks
   'CAPTAIN VORN': { model: 'clone', color: 0x2c2e34, eye: 0xff2a2a, cloth: 0x8a1a1a, bare: 'clone', person: { v: 0 } },
+  // ...what is left of him if you left him under the foundry's roof, and the last of the Magistrate's guard, sold on (data/returns.js)
+  'VORN, BURNED': { model: 'clone', color: 0x17171a, eye: 0xff7a2a, cloth: 0x3a1210, bare: 'clone', person: { v: 0 } },
+  'THE LAST OF THE IRON GUARD': { ...IRON.blaster, garb: null },   // (whoever else the place is full of)
   // who has held the base over the enclave on Hoth for eight years (data/missions-hoth.js): a garrison governor's cold plate
   'COMMANDER HADRAK': { model: 'magistrate', weapon: 'spear', color: 0x8e9cb0, eye: 0x8fd0ff, cloth: 0x222c40, trim: 0xb08a50, rag: 0x3a2a24 },
   // whoever bought the armour in Act IV: a husk in a warlord's beskar
@@ -44,5 +48,6 @@ export const namedDress = (name) => (name && Object.hasOwn(NAMED_LOOKS, name) &&
 const REAL_NAMES = {
   'THE CHALLENGER': 'KAEL VARR', 'THE JET ACE': 'SKYE', 'THE CLAN CHAMPION': 'BRAKKA',
   'THE WALL': 'TARN ODO', 'THE ACROBAT': 'SERA QUILL', 'THE KNIGHT': 'GENERAL KAST',
+  'VORN, BURNED': 'CAPTAIN VORN',
 };
 export const shownName = (name) => (name && Object.hasOwn(REAL_NAMES, name) && REAL_NAMES[name]) || name;

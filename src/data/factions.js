@@ -44,6 +44,8 @@ export const CHOIR = { way: 'choir', any: ROBES, grunt: robed(2), lancer: robed(
 // two companies that are only a uniform: they fight as the Empire does (the remixes deal them)
 const guard = (color, eye, cloth, officer) => { const t = { model: 'storm', color, eye, cloth }; return { any: { color, eye, cloth }, blaster: t, grenadier: t, sniper: t, officer: { ...t, model: 'officer', cloth: officer } }; };
 export const IRON = guard(0x4a4a52, 0xffa040, 0x2a2a30, 0x4a4a52);
+// ...and the same guard in armour straight out of the mould, if the smiths who finished it are gone (data/returns.js throne)
+export const RAW = guard(0xa39d92, 0xffa040, 0x6a625a, 0xa39d92);
 export const RED = guard(0x8a1a1a, 0xffd27a, 0x2a0a0a, 0x8a1a1a);
 
 /* every side that can stand in for a mission's own foes. `short`: its name on a button. `how`: its way of fighting in a

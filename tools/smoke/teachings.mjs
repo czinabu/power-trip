@@ -110,14 +110,15 @@ const PLAY = {
       return { stopped: n, r: +GAME.abil('bshield').radius.toFixed(1), time: +GAME.abil('bshield').time.toFixed(1) };
     });
     both('hammer', (on) => {
-      // the barrage's shells land at random inside its ring, so one of them can do half of what the next does: six, averaged
+      // the barrage's shells land at random inside its ring, so one of them can do half of what the next does: six, averaged,
+      // and the soonest hit of the six (the first shells of one barrage can all miss)
       const runs = Array.from({ length: on ? 1 : 6 }, () => {
         R.fresh('artillery'); const l = R.foes([[0, -14], [2, -15], [-2, -15]]); R.aim(0, -14); R.key('artillery');
         const hits = []; let was = 0; T.step(600, i => { const h = R.hurt(l); if (h > was + 3){ hits.push([i, h - was]); was = h; } });
         return { total: was, hits };
       });
       R.fresh('artillery'); const late = R.foes([[0, -14], [2, -15], [-2, -15]]); R.aim(0, -14); R.key('artillery'); for (const e of late) e.group.position.x += 30; T.step(150); for (const e of late) e.group.position.x -= 30; T.step(300);
-      return { total: Math.round(runs.reduce((n, r) => n + r.total, 0) / runs.length), each: runs.map(r => r.total), blows: runs[0].hits.length, first: runs[0].hits[0], hold: R.hurt(late) };
+      return { total: Math.round(runs.reduce((n, r) => n + r.total, 0) / runs.length), each: runs.map(r => r.total), blows: runs[0].hits.length, first: Math.min(...runs.map(r => r.hits[0][0])), hold: R.hurt(late) };
     });
     return out;
   },
@@ -163,7 +164,7 @@ const SAYS = {
     ['it is smaller, and gone sooner', m.r < u.r * 0.7 && m.time < u.time]],
   hammer: (u, m) => [
     ['one shell, about the weight of the whole barrage', m.blows === 1 && m.total > u.total * 0.6 && m.total < u.total * 1.6, `${m.total} to ${u.total}, the mean of ${u.each.join(' ')}`],
-    ['it falls later', m.first[0] > u.first[0] + 20, `frame ${m.first[0]} to ${u.first[0]}`]],
+    ['it falls later', m.first > u.first + 20, `frame ${m.first} to ${u.first}`]],
 };
 
 /* a player for the lessons: every step passed with the power itself, through its key. The hero is put where each way

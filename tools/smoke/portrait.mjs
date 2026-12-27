@@ -100,6 +100,8 @@ const PARTS = {
   async play(){
     const { page, errors } = await visit({ sw_look: JSON.stringify(DRESSED), sw_asktrain: '1', sw_camp_jedi: '1', sw_camp_mando: '1', sw_camp_trooper: '1' });
     await up(page); await settled(page);
+    // (the level waits 1.5 s at most for the picture: a machine with no graphics card needs longer to take one)
+    await page.evaluate(() => { const later = window.setTimeout; window.setTimeout = (fn, ms, ...a) => later(fn, ms === 1500 ? 60000 : ms, ...a); });
     // a look changed with no time to take it on the menu, as one earned mid-run is
     for (const [hero, look, mode] of [['jedi', { skin: 'fair', hood: 'up' }, 'endless'], ['mando', { armor: 'white' }, 'sandbox'], ['trooper', { legion: 'red' }, 'training']]){
       const was = await page.evaluate((hero) => { document.getElementById('hero-' + hero).click(); return document.querySelector(`#boot .bt-${hero} img`).src; }, hero);

@@ -66,6 +66,8 @@ export async function steppedPage(browser, hero, errors, before){   // (before: 
         const q = T.way.r[0]; if (!q){ T.way = null; return false; }
         const d = Math.hypot(q[0] - P().x, q[1] - P().z), v = Math.min(d, sp / 60);
         if (d < 0.15){ T.way.r.shift(); return false; }
+        // (a way for the squad can lead over low cover, which they climb: held up by it, he jumps it as a player would)
+        const w = T.way, on = Math.hypot(P().x - (w.x ?? 1e9), P().z - (w.z ?? 1e9)) > 0.02; w.n = on ? 0 : (w.n || 0) + 1; w.x = P().x; w.z = P().z; if (sp > 0 && w.n > 30 && G.mode === 'play' && !G.cardUp){ w.n = 0; T.key(' ', 'Space'); }
         P().x += (q[0] - P().x) / d * v; P().z += (q[1] - P().z) / d * v; player.vel.x = player.vel.z = 0; return false;
       },
       key(k, code){ for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { key: k, code, bubbles: true })); },

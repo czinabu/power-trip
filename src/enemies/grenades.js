@@ -86,6 +86,7 @@ export function throwGrenade(e, from, at, friendly){
     R, dmg: e.t.dmg, friendly: !!friendly, landed: false, vel: null, beep: 0, foeDmg: e.t.foeDmg, foeKnock: e.t.foeKnock, onBlast: e.t.onBlast, noFire: e.t.noFire, onLand: e.t.onLand });
   if (!friendly && hooks.gren) hooks.gren(e, from, at);   // co-op: thrown on the other screen too
   if (friendly) event('toss', from); else { const n = grenades[grenades.length - 1]; tellSound('area', at, Math.hypot(playerPos().x - at.x, playerPos().z - at.z) < n.R + 4); caption('grenade', at); }   // (one coming down near you: a warning)
+  return grenades[grenades.length - 1];
 }
 // THE WIND-UP TELL — a grenadier reaching for a detonator: a spark at its hand and a sharp double click (the pin), a
 // beat before the throw, so a lob from the side of the screen is heard coming before its ring goes down

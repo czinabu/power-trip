@@ -39,7 +39,7 @@ async function solo(browser, hero){
   let page;
   const open = async () => {   // (the first time, and again as somebody closing the game and coming back)
     if (page) await page.reload(); else { page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.stack || e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); await page.goto(url); }
-    await page.waitForFunction(() => window.GAME && GAME.G, null, { timeout: 60000 });
+    await page.waitForFunction(() => window.GAME && GAME.G && document.getElementById('boot').hidden, null, { timeout: 120000 });   // (the first loading screen gone: its own timers would lift the next one early, and what is launched behind it is not heard)
     await page.evaluate((draw) => { if (!draw){ GAME.gfx.composer.render = () => {}; GAME.gfx.renderer.render = () => {}; } }, !!SHOTS);
   };
   const click = (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, sel);
@@ -136,7 +136,8 @@ async function coop(){
 if (ONLY.includes('solo')){
   const one = async (h) => { const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }); await solo(browser, h); await browser.close(); };
   const heroes = (process.env.HEROES || 'jedi,mando,trooper').split(',');
-  if (SHOTS) for (const h of heroes) await one(h); else await Promise.all(heroes.map(one));
+  // (two at a time: GitHub's machines have four cores, and three games at once crawl on the slow ones)
+  await Promise.all((SHOTS ? [0] : [0, 1]).map(async () => { while (heroes.length) await one(heroes.shift()); }));
 }
 if (ONLY.includes('coop')) await coop();
 console.log(failed ? '\nWAY HOME SMOKE FAILED' : '\nthere is a way home from every chapter'); process.exit(failed ? 1 : 0);

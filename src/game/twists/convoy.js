@@ -18,6 +18,7 @@ import { G, player, solids, isGunner } from '../../state.js';
 import { V3, rand, clamp } from '../../utils.js';
 import { playerPos, fwd } from '../../player/helpers.js';
 import { groundAt, segBlockedTall, solidsChanged, findClearSpawn } from '../../world/collision.js';
+import { patchNav } from '../../enemies/nav.js';
 import { diffTellMul } from '../../data/difficulty.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
@@ -130,6 +131,7 @@ export default {
       if (!L[k]){ L.push(c); solids.push(c); }
     }
     L.as = as; solidsChanged();
+    if (as === 2) for (const c of L) patchNav(c.x, c.z);   // (it lies there for good: foes and clan find their way round it)
   },
   host(tw, S, dt, s, q){
     const fight = s.clash || null, go = S.p === RIDE, max = s.P.len - 1 - (N - 1) * (tw.gap ?? 9);
@@ -228,5 +230,5 @@ export default {
   sync(tw, w){ const S = TW.s; S.p = w[0]; S.on = !!w[1]; S.air = !!w[2]; S.out = w[3]; S.at = w[4]; w[5].forEach((h, i) => { if (h >= 0 && S.hit[i] == null) S.hit[i] = TW.t - h; }); },
   // the chase is over: whatever it missed (the console's skip), they're down
   done(tw){ const S = TW.s; if (S.p === RIDE && !TW.guest && tw.wrecks){ S.p = HIT; S.from = S.at.map(a => [...a]); S.t = 0; } },
-  end(){ const S = TW.s; for (const L of S.sol || []) for (const c of L || []){ const k = solids.indexOf(c); if (k >= 0) solids.splice(k, 1); } solidsChanged(); },
+  end(){ const S = TW.s, down = []; for (const L of S.sol || []) for (const c of L || []){ const k = solids.indexOf(c); if (k >= 0) solids.splice(k, 1); if (L.as === 2) down.push(c); } solidsChanged(); for (const c of down) patchNav(c.x, c.z); },
 };

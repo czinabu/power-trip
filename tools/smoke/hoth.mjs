@@ -25,7 +25,7 @@ const setup = () => {
     lift(fn, n = 1500){ return T.until(fn, n, () => { T.work(); }); },
     field(){ T.need(T.start('side:white-field', 0), 'the battle never began'); T.step(40); T.need(W().on, 'no front'); GAME.front.FRONT.push.first = 1e6; W().pushT = 1e6; },
     down(i){ const s = W().sec[i], b = s.backs[s.k]; T.need(b && T.until(() => b.st === 'up' && b.e, 400), 'nothing holds ' + s.name); T.hit(b.e, 99999); },
-    take(i, k){ while (W().sec[i].k < k){ const n = W().sec[i].k, b = W().sec[i].backs[n]; T.need(T.until(() => W().sec[i].k > n || (W().sec[i].ph === 'hold' && !W().sec[i].push && b.st === 'up' && b.e), 1500), W().sec[i].name + ' never settles'); if (W().sec[i].k === n) K.down(i); T.need(T.until(() => W().sec[i].k > n, 1500), W().sec[i].name + ' never took line ' + (n + 1)); } },
+    take(i, k, each){ const most = each ? 6600 : 1500; while (W().sec[i].k < k){ const n = W().sec[i].k, b = W().sec[i].backs[n]; T.need(T.until(() => W().sec[i].k > n || (W().sec[i].ph === 'hold' && !W().sec[i].push && b.st === 'up' && b.e), most, each), W().sec[i].name + ' never settles'); if (W().sec[i].k === n) K.down(i); T.need(T.until(() => W().sec[i].k > n, most, each), W().sec[i].name + ' never took line ' + (n + 1)); } },
     at(i){ const p = GAME.front.frontSec(i).stand; T.put(p[0], p[1] + 2); } };
 };
 const PARTS = {
@@ -64,7 +64,8 @@ const PARTS = {
     T.need(T.until(() => w.sec[1].push, 400), 'nobody comes for them'); K.at(1); w.sec[1].held = 0;
     T.need(T.until(() => K.TW().st[1] !== 'out', 2400, () => { K.at(1); }), 'they never arrive'); T.need(K.TW().st[1] === 'home', 'lost with a hero at the flag');
     T.need(!w.fin, 'the charge went early');
-    for (const i of [0, 2]){ K.at(i); K.take(i, 2); T.need(T.until(() => K.TW().st[i] === 'home', 6600, () => { K.at(i); }), 'the group of ' + w.sec[i].name + ': ' + K.TW().st[i]); }
+    // (the far stretch can move up by itself, and its wounded with it: he goes to whichever group is out on the snow, as a player has to)
+    for (const i of [0, 2]){ const there = () => { const o = K.TW().out; K.at(o ? o.i : i); }; there(); K.take(i, 2, there); T.need(T.until(() => K.TW().st[i] === 'home', 6600, there), 'the group of ' + w.sec[i].name + ': ' + K.TW().st[i]); }
     T.need(GAME.hothHome.crossed().length === 3, 'not all three counted: ' + GAME.hothHome.crossed());
     for (const i of [0, 1, 2]){ K.at(i); K.take(i, GAME.front.need ? GAME.front.need() : 3); }
     T.need(T.until(() => T.M().i > 0, 3600), 'the army never goes: ' + w.sec.map(s => s.k + s.ph));

@@ -160,7 +160,7 @@ const SAYS = {
     ['a tap still brings the foe to him', m.tap.hero < 1 && m.tap.foe > 8 && u.tap.foe > 8],
     ['the kick lands', m.hurt >= 40 && u.hurt === 0, `${m.hurt}`]],
   watch: (u, m) => [
-    ['a tap still sends them after the far ones, as hard', u.tap > 0 && m.tap >= u.tap * 0.8, `${m.tap} to ${u.tap}`],
+    ['a tap still sends them after the far ones, as hard', u.tap > 0 && m.tap >= u.tap * 0.65,   /* (either way it is 160 to 220, by luck) */ `${m.tap} to ${u.tap}`],
     ['with V held they wait round him', m.far === 0 && m.waiting === 6 && u.far > 0, `${m.waiting}`],
     ['and strike who comes up behind him, harder than the ordinary birds', m.behind > u.tap && u.behind === 0, `${m.behind} to ${u.tap}`], ['and none is left once their time is up', m.left === 0]],
   order: (u, m) => [

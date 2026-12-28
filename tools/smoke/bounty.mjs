@@ -39,7 +39,9 @@ async function part(name, hero, zone, play){
       },
       pick(right){
         const D = st().D, n = D.people.findIndex(p => !!p.it === right); T.go(D.hide.x, D.hide.z, 1); T.step(60); T.need(st().crowd === 5, 'a crowd of ' + st().crowd);
-        const m = D.people[n]; T.put(D.hide.x + (m.x - D.hide.x) * 1.35, D.hide.z + (m.z - D.hide.z) * 1.35); T.step(4); T.clear(e => e.wanted); T.f();
+        // (beside them on whichever side is free: a wall at their back pushes the hero over to somebody else)
+        const m = D.people[n], a0 = Math.atan2(m.x - D.hide.x, m.z - D.hide.z), nearest = () => D.people.reduce((b, p) => T.dist(p) < T.dist(b) ? p : b);
+        T.need([0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4, 3.1].some(a => { T.put(m.x + Math.sin(a0 + a) * 0.6, m.z + Math.cos(a0 + a) * 0.6); T.step(4); return nearest() === m; }), 'no room to stand beside them'); T.clear(e => e.wanted); T.f();
         T.need(st().p === 'hunt' && st().w[0] === n, 'F did not pick the one beside me'); T.need(!!st().ok === right, 'right taken for wrong');
       },
       beat(){ return T.until(() => { const e = T.wanted(); return !e || e.state === 'yield'; }, 2400, (i) => { const e = T.wanted(); if (e && i % 14 === 0 && e.state !== 'yield'){ T.by(e, 2); T.hit(e, 26); T.clear(o => o.wanted); } }); },

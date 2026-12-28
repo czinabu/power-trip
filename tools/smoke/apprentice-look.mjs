@@ -40,7 +40,7 @@ for (const hero of (process.env.HEROES || 'jedi,mando,trooper').split(',')){
   const wears = (a) => !!a && (C.is ? has(a.look, C.is) : a.cloth === C.cloth);
   try {
     await page.goto(url); await until(() => window.GAME && GAME.G);
-    await page.$eval('#hero-' + hero, e => e.click()); await page.$eval('#mode-temple', e => e.click()); await page.click('#goText'); await clear(true);
+    await page.$eval('#hero-' + hero, e => e.click()); await page.$eval('#mode-temple', e => e.click()); await page.$eval('#goText', e => e.click()); await clear(true);
     await page.evaluate(([h, D]) => { const p = GAME.PROFILE.profileOf(h); p.sides = { ...(p.sides || {}), 'side:ledger-child': 1 }; p.cleared.refuge = 1; p.rank = 3; if (h === 'trooper') p.rank = 6;
       Object.assign(GAME.PROFILE.apprenticeOf(h), structuredClone(D), h === 'trooper' ? { who: 'BRISK' } : {}); }, [hero, DONE]);
     await page.evaluate((w) => GAME.hub.goWing(w), C.wing); await until((w) => GAME.G.hubWing === w, C.wing); await clear(true);

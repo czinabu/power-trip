@@ -41,7 +41,8 @@ async function run(hero){
     const full = () => player.maxHp || 100, stand = () => { p.x = 150; p.z = 110; };
     G.sandboxGod = false; put(150, 110); player.hp = full(); let men = raid.skiff(230, 150, 0), W = raid.skiffs()[0], near = 1e9, hurt = 0; ok(W && men.length === 4, 'a war skiff, four aboard');
     go(24, () => { stand(); near = Math.min(near, Math.hypot(W.x - 150, W.z - 110)); hurt += full() - player.hp; player.hp = full(); }); ok(near < 30 && hurt > 20 && W.shots > 0, `it comes round you (${f1(near)} m), fires its big gun ${W.shots} times and takes ${f1(hurt)} health in 24 s`);
-    ok(Math.abs(men[1].group.position.y - W.b.g.position.y - 1.5) < 0.5, 'its crew stand on its deck'); G.sandboxGod = true;
+    const on = men.slice(1).find(e => !e.dead && e.raid); ok(on && Math.abs(on.group.position.y - W.b.g.position.y - 1.5) < 0.5, 'its crew stand on its deck');   // (whoever is left of them: the trooper's squad may have shot one off it by now)
+    G.sandboxGod = true;
     const mount = (x, z, yaw = 0, v = 0) => { if (player.ride){ free.off(); go(0.5); } free.bring(x, z, yaw); go(0.1); put(V().x + 1, V().z); free.on(); go(0.6); Object.assign(V(), { x, z, y: 0, yaw, vx: Math.sin(yaw) * v, vz: Math.cos(yaw) * v }); };
     const rideTo = (x, z, max = 14, stop = 6) => { GAME.keys.w = true; go(max, () => { V().yaw = Math.atan2(x - V().x, z - V().z); return Math.hypot(x - V().x, z - V().z) > stop; }); GAME.keys.w = false; return Math.hypot(x - V().x, z - V().z) < stop + 4; };
     mount(60, 90, 0, 24); Object.assign(W, { x: 90, z: 60 }); GAME.keys.w = true; let close = 0; go(7, i => { if (i > 60 && Math.hypot(W.x - V().x, W.z - V().z) < 36) close++; }); GAME.keys.w = false; ok(close > 40, `it keeps up with your speeder (${close} of 150 frames)`);

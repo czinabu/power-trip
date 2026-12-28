@@ -363,3 +363,14 @@ duellists and bosses never take part, nor does a foe a mission has given somethi
 - **Trying one:** the sandbox's SIDE pick, or `GAME.sides.set('choir')` in the console before anything comes in.
 - **Tests:** `npm run smoke:factions` plays each side, every answer to it and every mode that can send it;
   `npm run smoke:coop-factions` does it with a guest.
+
+## Named duellists in the sandbox
+
+The sandbox and the battle simulator can call in the story's Inquisitors, as steps between a Sith acolyte and Darth Vexis:
+the Warden, the Inquisitor, then the Grand Inquisitor (`src/data/sandbox-duellists.js`, `src/game/sandbox-duel.js`).
+
+- **Their numbers are the story's:** each row reads its duel entry from `src/data/missions.js`, and both the missions and the
+  sandbox build the foe in `src/game/named-foe.js`. Tune the mission and the sandbox follows.
+- **What differs from the story:** they never break off and run, and the panel's FORM and RANK picks count for them.
+- **When they open:** once a cleared chapter has shown that foe by name (`foeOffered`, `src/game/sandbox-unlocks.js`).
+- **Test:** `npm run smoke:sandbox-duel`.

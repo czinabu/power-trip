@@ -3,7 +3,7 @@
 // walk someone across the field, chase a quarry, win a duel.
 // Built from the objective kit (game/objectives.js) so later modes can reuse the same pieces.
 
-import { champRule, trooperInFight } from '../enemies/coverfight.js';
+import { makeNamed, enrageNamed } from './named-foe.js';
 import { setScreen } from './run-state.js';
 import { autosave } from './autosave.js';
 import * as THREE from 'three';
@@ -12,21 +12,18 @@ import { S } from '../audio/sfx.js';
 import { MUSIC } from '../audio/music.js';
 import { eventAll, goingAll } from '../audio/events.js';
 import { V3, clamp } from '../utils.js';
-import { initDuel } from '../enemies/duel.js';
-import { namedForm, setFoeForm } from '../enemies/foeform.js';
 import { STANCES } from '../data/stances.js';
 import { burst } from '../fx/particles.js';
 import { floater } from '../fx/floaters.js';
 import { shared, G, enemies, player, solids, isGunner, isMando, heroKey } from '../state.js';
 import { CFG } from '../data/config.js';
 import { playerPos, maxHp } from '../player/helpers.js';
-import { SCALE, heroScale } from '../data/coop.js';
 import { heroesHere } from '../player/players.js';
 import { hurtPlayer } from '../player/damage.js';
 import { ENEMY_TYPES } from '../data/enemies.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
-import { castId, masterBlade } from '../data/saber-cast.js';
-import { namedDress, shownName } from '../data/named-looks.js';
+import { castId } from '../data/saber-cast.js';
+import { namedDress } from '../data/named-looks.js';
 import { updateLegs } from '../enemies/gait.js';
 import { updateUpper } from '../enemies/upper.js';
 import { spawnEnemy, makeBossBar } from '../enemies/spawn.js';
@@ -83,7 +80,6 @@ import { SCARS as CUTS } from '../enemies/kit.js';
 import { puppetOf } from '../net/foes.js';
 import { CIV, CIV_TUNE } from './civilians.js';
 import { LANE, pickLanes, setLanes, clearLanes, warnLane, updateLanes, laneSpawn, safeSpot, firstWarning, lanesSnap, lanesSync } from './lanes.js';
-import { meetNamed } from './codex.js';
 import { noteMissionWon, noteSideWon, noteRaidWon } from './profile.js';
 import { grantEarned } from './zone-gate.js';
 import { grantFree } from './progression.js';
@@ -97,7 +93,6 @@ import { INFILTRATE, setInfiltrateKit, endInfiltrate, infiltrateFrac, infiltrate
 import { INFIL } from '../data/infiltrate.js';
 import { WALKER_KIND, bindWalker, clearWalker, walkerSnap, walkerSync, updateWalkerGuest, walkerWreck, walkerSkip, walkerComing } from './walker.js';
 import { armDropIn } from './drop-in.js';
-import { startParts, lastPart } from '../enemies/duel-parts.js';
 import { newPace, paceTick, paceSent } from './pacing.js';
 import { PACE } from '../data/pacing.js';
 import { dealGroup, letIn, costOf, resetLineups } from './lineups.js';
@@ -1010,9 +1005,7 @@ const KINDS = {
       if (o.escape && !gone && e.hp <= e.hpFloor + 0.01){ escapeDuel(o, e); return true; }
       if (!s.raged && !gone && e.hp <= e.maxHp * o.rage){
         s.raged = true;
-        if (e.dp) e.dp = { ...e.dp, ...o.rageDuel };   // (a gunfighter has no duelling profile to sharpen)
-        e.spd *= 1.15;
-        lastPart(e);
+        enrageNamed(e, o);
         rageTurn(o, s, e);
       }
       if (s.scar && !gone) bleed(s, e, dt);
@@ -1730,38 +1723,7 @@ function vipDown(){
 }
 
 // the duel's opponent: an existing duellist, scaled up into a champion with its own bar and a sharper profile
-function spawnInquisitor(o, at = o.at, opts = {}){
-  const dress = o.dress || namedDress(o.name);   // a named foe's own model (data/named-looks.js)
-  const e = fieldSpawn(o.foe, at[0], at[1], { look: castId(o.name, M.def.id), dress, name: shownName(o.name), named: true });   // a saber wielder in its own look (data/saber-cast.js)
-  e.champion = true; e.callName = o.name;
-  meetNamed(o.name, o.foe, M.def.id);   // its codex entry (game/codex.js)
-  const look = e.group.userData.look;
-  e.hp = e.maxHp = Math.round(e.hp * o.hp * heroScale(SCALE.bossHp, heroesHere()));
-  e.t = { ...e.t, dmg: e.t.dmg * o.dmg, score: 20 };   // a copy: never mutate the shared type
-  // a named GUNMAN against the ARC trooper: armoured against a stand-and-shoot, in cover and flushing him out of his (enemies/coverfight.js)
-  if (e.t.ranged && !e.ff && !e.dmgRule && trooperInFight()) e.dmgRule = champRule;
-  // every named duellist fights in a form at a rank (data/foe-forms.js NAMED_FORMS): its mission's form (a trial's FORM MASTER, its blade in that form's colour), else its name's
-  if (e.dp && e.ff){
-    const N = namedForm(o, o.foe);
-    setFoeForm(e, N.form, N.rank, N.repertoire);
-    initDuel(e, { ...N.profile, ...(e.t.weapon === 'saber' ? {} : { deflect: 0 }), ...o.duel });
-    startParts(e, o);   // (it changes how it fights after its first big hit: data/duel-parts.js)
-  } else if (e.dp) e.dp = { ...e.dp, ...o.duel };
-  if (o.form && e.dp && STANCES[o.form]){
-    e.form = o.form;
-    const glow = e.group.userData.bladeGlow;
-    if (glow) glow.material.color.setHex(masterBlade(look, STANCES[o.form].blade));   // (an enemy master still burns red)
-  }
-  e.group.scale.multiplyScalar(o.scale);
-  if (!look && !dress) e.group.userData.bodyMat.color.lerp(new THREE.Color(o.tint), 0.5);   // (a cast look, or a dress, wears its own colours)
-  makeBossBar(e);
-  if (opts.quiet) return e;
-  burst(V3(e.group.position.x, 1.2, e.group.position.z), o.tint, 24, 8, 5, 1);
-  G.shake = Math.max(G.shake, 0.7);
-  showBanner(shownName(o.name), opts.line || 'One blade. No one else.', 2.4, { kicker: opts.kicker || 'DUEL' });
-  S.roar(e.group.position); MUSIC.waveSting();
-  return e;
-}
+const spawnInquisitor = (o, at = o.at, opts = {}) => makeNamed(o, M.def.id, (look) => fieldSpawn(o.foe, at[0], at[1], look), opts);   // (game/named-foe.js)
 
 // the next post of a capture: its beacon, and the guard that holds it
 function startPost(o, s){

@@ -18,6 +18,8 @@ import { fadeOverhead } from '../world/camblock.js';
 import { spawnBoss } from '../boss/boss.js';
 import { dropFinale, spawnFinale } from '../boss/finale.js';
 import { spawnChampion } from './survival.js';
+import { spawnDuellist } from './sandbox-duel.js';
+import { isDuellist } from '../data/sandbox-duellists.js';
 import { showBanner } from '../ui/banners.js';
 import { clearGrenades } from '../enemies/grenades.js';
 import { allies, addSquadmate, removeSquadmate, clearSquad } from '../allies/squad.js';
@@ -120,6 +122,7 @@ function spawnUnit(u){
   }
   G.forceElite = !!u.elite;
   if (u.id === 'warbringer') spawnChampion();
+  else if (isDuellist(u.id)) spawnDuellist(u.id, u.x, u.z, true);
   else spawnEnemy(rowType(u.id), V3(u.x, 0, u.z), { arm: rowArm(u.id) });
   G.forceElite = false;
   const e = enemies[enemies.length - 1];
@@ -160,7 +163,7 @@ export function rebuild(){
 // the units already on the floor become the setup (the first time the setup opens: what the panel called in stays)
 function adoptFloor(){
   for (const e of enemies) if (!e.dead && !e.converted)
-    BS.plan.push({ kind: 'foe', id: e === shared.finale ? (e.fin && e.fin.id === 'kharel' ? 'raid' : 'boss') : e.warbringer ? 'warbringer' : e.type, x: e.group.position.x, z: e.group.position.z, elite: !!e.elite });
+    BS.plan.push({ kind: 'foe', id: e === shared.finale ? (e.fin && e.fin.id === 'kharel' ? 'raid' : 'boss') : e.warbringer ? 'warbringer' : e.sbId || e.type, x: e.group.position.x, z: e.group.position.z, elite: !!e.elite });
   if (shared.boss && shared.boss.hp > 0) BS.plan.push({ kind: 'foe', id: 'boss', x: shared.boss.group.position.x, z: shared.boss.group.position.z });
   for (const a of allies) if (!a.net) BS.plan.push({ kind: 'ally', id: a.def.bsId || a.def.role, x: a.group.position.x, z: a.group.position.z });
   if (BS.plan.length){ const pp = playerPos(); BS.hero = { x: pp.x, z: pp.z }; }

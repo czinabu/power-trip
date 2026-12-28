@@ -117,7 +117,7 @@ function puff(n, v){ const V = D.free, b = onBrine(V.x, V.z); burst(V3(V.x - Mat
 /* ---------- one frame of riding ---------- */
 function step(r, dt, pp){
   player.slamming = false; player.airCut = player.flip = player.mantle = player.hang = player.wallRun = player.cover = null; player.gliding = player.jetActive = player.hovering = player.boosting = player.sprinting = false; player.slideT = 0;
-  const V = D.free; if (!V || !D.bike) return true;
+  const V = D.free; if (!V || !D.bike || player.downed){ endRide('down'); return true; }   // (hurt too badly to ride: off it, where the squad or a partner can get him up)
   for (const k of ['slamCd', 'boostCd', 'crashT', 'scrapeT']) D[k] = Math.max(0, D[k] - dt);
   if (V.on < 1){ V.on = Math.min(1, V.on + dt / F.on); const u = V.on, e = u * u * (3 - 2 * u); drive(V, 0, 0, dt); pp.set(V.from[0] + (V.x - V.from[0]) * e, V.from[1] + (V.y - V.from[1]) * e + Math.sin(u * Math.PI) * 0.55, V.from[2] + (V.z - V.from[2]) * e); r.face = V.yaw; r.ground = V.y; show(dt); return false; }
   const x = V.x, y = V.y, z = V.z, yaw = V.yaw, [s, f] = want();

@@ -57,8 +57,8 @@ async function run(hero){
     put(150, 150, 0, 0); go(0.4); ok(/OFF/.test((free.offer() || {}).words || ''), 'F would step off'); press('f'); go(0.3); ok(!player.ride && Math.hypot(p.x - V().x, p.z - V().z) < 3, 'F steps off, beside it');
     p.set(230, 0, 60); go(0.4); ok(/CALL/.test((free.offer() || {}).words || ''), 'from far off F calls it'); press('f'); go(2.4); ok(Math.hypot(p.x - V().x, p.z - V().z) < 6, 'and it comes');
     const kept = free.trails(); go(3); ok(free.trails() === kept && kept > 200, `the trail is still there (${kept} pieces)`);
-    p.set(V().x + 1, 0, V().z); free.on(); go(0.6); ok(player.ride, 'on again'); player.hp = 1; G.sandboxGod = false; GAME.hurtPlayer(500, GAME.camera.position.clone(), false, false, true, { unblockable: true }); go(0.2); ok(G.zoneFallT > 0, 'a fall'); go(3); for (let i = 0; i < 12; i++){ await nap(250); go(0.2); }
-    ok(!player.ride && player.hp > 50 && Math.hypot(p.x - V().x, p.z - V().z) < 9, `wakes at a waystone with the speeder beside it (${f1(Math.hypot(p.x - V().x, p.z - V().z))} m)`);
+    p.set(V().x + 1, 0, V().z); free.on(); go(0.6); ok(player.ride, 'on again'); player.hp = 1; G.sandboxGod = false; GAME.hurtPlayer(500, GAME.camera.position.clone(), false, false, true, { unblockable: true }); go(0.3); const down = player.downed; ok(down || G.zoneFallT > 0, down ? 'hurt badly he comes off it, for the squad to get up' : 'a fall'); go(3); for (let i = 0; i < 12; i++){ await nap(250); go(0.2); }
+    if (down){ go(14); ok(!player.downed && !player.ride, 'and they do'); } else ok(!player.ride && player.hp > 50 && Math.hypot(p.x - V().x, p.z - V().z) < 9, `wakes at a waystone with the speeder beside it (${f1(Math.hypot(p.x - V().x, p.z - V().z))} m)`);
     return out; });
   for (const [c, w] of r) check(c, `${hero}: ${w}`);
   check(!errors.length, `${hero}: no page errors` + (errors.length ? '\n' + [...new Set(errors)].slice(0, 6).join('\n') : '')); await page.close();

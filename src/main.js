@@ -283,6 +283,10 @@ import './ui/menubar.js';   // the bar that ties the home screen's tabs and ever
 import './ui/files-ui.js';   // the title screen's save file line and the files panel   // NEW GAME / SAVE GAME / LOAD GAME and the save-slot panel
 import { KILLCAM } from './data/killcam.js';
 import { updateFilm, filmDraw, filmNow, forceFilm } from './engine/film-look.js';   // a scene's soft background, colour and grain
+import { standing } from './world/persons.js';
+import { buildCivilian } from './enemies/civilian.js';
+import { makeFigure } from './game/cast.js';
+import { crowdOf } from './fx/crowd.js';
 import { updateMood, moodDraw, moodInfo } from './fx/mood-light.js';   // the blade lights a big moment
 import { endingState } from './game/endings.js';
 
@@ -494,6 +498,7 @@ Object.assign(window.GAME, { APPRENTICE, padawanNow });   // the Padawan, the fo
 Object.assign(window.GAME, { wind: { gust, setBreeze } });   // the air the cloth moves in, for tools/shots/cloth.mjs
 Object.assign(window.GAME, { hearing: spaceInfo });   // the room as the echo has it (audio/space.js), for tests
 Object.assign(window.GAME, { endings: endingState, missionHud: { list: missionChecklist, target: objectiveTarget, retry: retryMission } });   // the ship, the prize and the gunships (game/endings.js), for tests
+Object.assign(window.GAME, { persons: { standing, civilian: buildCivilian, figure: makeFigure, crowd: crowdOf, scene } });   // whoever takes up room (world/persons.js), for tests
 Object.assign(window.GAME, { work: workInfo });   // the handwork prompt (game/handwork.js), for tests
 import { frontState, setupFront, clearFront, frontSec, frontPush } from './game/front.js';
 import { FRONT } from './data/front.js';
@@ -529,8 +534,8 @@ Object.assign(window.GAME, { snatch: snatchApi, keepsake: keepsakeApi, throne: t
 Object.assign(window.GAME, { onSet: onSetFigures, calm: { on: calmOn, target: calmTarget, cfg: CALM_CFG } });   // the story's voice on set (game/onset.js) and the calm after a chapter (game/aftermath.js), for tests
 Object.assign(window.GAME, { popups: { push: pushPopup, up: popupUp, waiting: popupsWaiting, toast: upToast, banner: showBanner, cfg: POPUPS } });   // one pop-up at a time (ui/popups.js), for tests
 Object.assign(window.GAME, { clearComms, updateComms, commsBusy, storyBeat, comms, doorState, calmOn, calmTarget, goThrough, doorDark, waitingUp, voteState });   // the story's voice lines (game/story.js), for tests
-import { playScene, playOpening, playDuelIntro, playBossIntro, skipScene, sceneOn, shotInfo, shotNow } from './game/cutscene.js';
-Object.assign(window.GAME, { cutscene: { playScene, playOpening, playDuelIntro, playBossIntro, skipScene, sceneOn, shotInfo, shotNow }, places: { holdPicture, liftFade } });   // the cutscenes (game/cutscene.js), for tests
+import { playScene, playOpening, playDuelIntro, playBossIntro, skipScene, sceneOn, shotInfo, shotNow, gapsNow } from './game/cutscene.js';
+Object.assign(window.GAME, { cutscene: { playScene, playOpening, playDuelIntro, playBossIntro, skipScene, sceneOn, shotInfo, shotNow, gapsNow }, places: { holdPicture, liftFade } });   // the cutscenes (game/cutscene.js), for tests
 Object.assign(window.GAME, { objectiveInfo, holdObjectiveView });
 Object.assign(window.GAME, { trails: { info: trailInfo, tune: TRAIL_TUNE } });   // every blade's streak (fx/trail.js), for tests and tuning   // HOLD O: the objective view (ui/objective-view.js), for tests
 

@@ -15,6 +15,7 @@
 // face (a narrower jaw, a finer nose). Each kind has a small fixed pool of looks (CIV_LOOKS), picked by seed, so every
 // look is baked once (engine/prewarm.js bakes them ahead of a fight).
 
+import { person } from '../world/persons.js';
 import * as THREE from 'three';
 import { wearing } from '../data/foundling.js';
 import { loft, limb, plate, block, chamfer, ngon, KEEL } from '../player/model/shapes.js';
@@ -275,7 +276,7 @@ export function buildCivilian(kind, seed = 0){
   if (u.lids) u.lids.scale.y = LID_OPEN;
   u.eyeBase = new THREE.Vector3(1, 1, 1);
   g.scale.setScalar(P.scale);
-  return g;
+  return person(g, u.head);
 }
 
 // every look of every kind, for engine/prewarm.js to bake ahead

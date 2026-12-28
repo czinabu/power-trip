@@ -174,6 +174,11 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   hero is never pushed. Dodges, rolls, slides, vaults and a jump over their heads (`CONTACT.high`) still go past, so a
   crowd can't pin him: a new move that should go past a body belongs in `passing()` in `contact.js`. Tested by
   `smoke:bodies`.
+- **So is everybody else** (`src/world/persons.js`): partners, the squad, people being got out, a hub's people, a story's
+  figures left on the field, a crowd's nearest. The builders of bodies register each one, so a new character is solid
+  without a word, for as long as it is in the scene, seen and upright. A hologram isn't, nor is anything with
+  `userData.ghost` on its group. The squad (`src/allies/room.js`) and the foes give way; somebody on a scripted walk
+  nudges the hero along rather than going through him.
 - **A cut that leaps** (`hop` in the swing) tucks the knees (`LEAP_LEGS`) and lets go of the feet until he lands.
 
 ## Arms and blades on the Blender body
@@ -527,6 +532,19 @@ forearms, boots under the floor and an off hand that has left the gun. `finish` 
 The Jedi is held in a fight, or his blade goes out and every form is filmed bare-handed. Fast cuts always list some snaps; a new one in a run, a hold or a change of move is a fault.
 
 To preview: `npm run dev`, play, or capture frames with a fixed camera; the poses hot-reload with Vite.
+
+## Room between people in a scene
+
+Nobody stands inside the hero, in any cutscene. `keepApart` in `src/game/blocking.js` is the one rule for it: 3.1 m to somebody of
+a man's height, more for someone bigger (`BLOCK.talk`, `BLOCK.perSize`), 2.2 m at the least to one of the story's cast
+(`BLOCK.cast`). `src/game/cutscene.js` applies it as a scene starts, at every cut, and mid-shot if somebody ends up right against
+the hero. Whoever was built for the scene steps back; otherwise the hero does. It looks all the way round, up and down stairs too,
+so a wall or a dais never means nobody moves.
+
+A new scene gets this by going through `start` with its people in `actors`. One whose lenses and marks are placed by hand (a
+`film`, a scene in your hands) has no `actors`, and sets its own distances:
+about 1 m at least, unless they touch on purpose. In a scene in your hands the squad moves out of everybody's way by itself
+(`squadClear` in `src/game/in-hand.js`). Tests: `npm run smoke:scene-space`, and `npm run smoke:open-door` for the squad.
 
 ## Acting in cutscenes
 

@@ -9,6 +9,9 @@
    (enemies/heroroom.js). His way out of a crowd is a dodge, a roll, a slide, a vault or a jump over their heads: those go
    through as ever, and one that ends inside a body is let out of it (CONTACT.leave).
 
+   Everybody else is as solid as a foe, to a walk and to a blow's step alike: a partner, the squad, whoever is being got out,
+   the people of a hub, somebody the story left standing there (others(), world/persons.js).
+
    A finisher that ends BEHIND its foe (data/finishers.js travel: 'past') goes round the body on a curve, unless it leaps
    over it. Every foe, the bosses and a duel's other fighters count, in every mode; only the hero is moved.
 
@@ -22,6 +25,8 @@ import { TROOPER } from '../data/trooper.js';
 import { CONTACT } from '../data/movement.js';
 import { MOBILITY } from '../data/mobility.js';
 import { spotBlocked } from '../world/collision.js';
+import { standing } from '../world/persons.js';
+import { players } from './players.js';
 
 const FLOORED = { knockdown: 1, getup: 1, ragdoll: 1, fade: 1, spawn: 1 };
 let x0 = 0, z0 = 0, blowAt = -9, freeAt = -9;
@@ -45,6 +50,7 @@ export function contactAfter(dt, pp){
   if (freeAt > G.gt) freeAt = -9;
   const free = passing(p);
   if (free || !p.grounded) freeAt = G.gt;
+  if (!free && !p.fin && !shared.handsFull) others(dt, pp);
   if (G.gt - blowAt > CONTACT.after){ if (!free) eachBody(p, null, (at, r) => walkInto(dt, pp, at, r)); return; }
   if (p.flip || p.slideT > 0 || p.slamming || p.clinch || p.saberLock || p.hang || p.mantle || p.wallRun || p.airDive || p.meleeKind === 'dive' && p.meleeT > 0) return;
   const b = p.atkT > 0 && p.swing && p.swing.finBeat;
@@ -63,6 +69,22 @@ function eachBody(p, past, f){
   const B = shared.boss;
   if (B && B.hp > 0 && B !== past) f(B.group.position, CONTACT.boss);
   if (G.duel && duelHooks.bodies) for (const d of duelHooks.bodies()) f(d.pos, d.r);
+}
+
+/* everybody else, striking or not: a partner, his own people, whoever the place or the story has put there (world/persons.js),
+   and a foe he has turned. One on a walk of their own (a line of people being got out, somebody on their rounds) who comes
+   up against him moves him along with them, gently, and never into a wall */
+function others(dt, pp){
+  for (const e of enemies) if (e.converted && !e.beaten && !e.dead && !FLOORED[e.state] && !(e.t && e.t.fly)) walkInto(dt, pp, e.group.position, bodyRadius(e, pp));
+  const duel = G.duel && duelHooks.bodies ? duelHooks.bodies() : null;
+  for (const P of standing()){
+    const dx = pp.x - P.pos.x, dz = pp.z - P.pos.z;
+    if (Math.abs(dx) > 3 || Math.abs(dz) > 3 || duel && duel.some(d => Math.hypot(d.pos.x - P.pos.x, d.pos.z - P.pos.z) < 0.3)) continue;
+    walkInto(dt, pp, P.pos, P.r);
+    if (Math.abs(pp.y - P.pos.y) > CONTACT.high || players.some(o => o.pos === P.pos)) continue;
+    const d = Math.hypot(dx, dz), nx = dx / (d || 1), nz = dz / (d || 1), in2 = Math.min(P.vx * nx + P.vz * nz, CONTACT.nudge * dt);
+    if (d > 0.05 && d < P.r + CONTACT.walk - 0.05 && in2 > 1e-4 && !spotBlocked(pp.x + nx * 0.4, pp.z + nz * 0.4, 0.5)){ pp.x += nx * in2; pp.z += nz * in2; }
+  }
 }
 
 // walk: he isn't eased back out of it, he walks out (m/s), unless his back is to something

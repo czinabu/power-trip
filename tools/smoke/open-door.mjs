@@ -35,7 +35,7 @@ const install = () => {
   };
   const free = (why) => need(!shared.handsFull && !shared.endCam && !player.touch && !H().id && !document.body.classList.contains('handsfull'), why + ': it still has hold of you');
   const lines = (beats) => { for (const say of beats.flatMap(b => Array.isArray(b.say) ? b.say.map(l => l.say) : b.say ? [b.say] : [])) need(heard.some(h => h.startsWith(String(say).slice(0, 24))), 'never said: ' + say + ' · heard: ' + heard.slice(-5).join(' / ')); };
-  const through = (id) => { const did = new Set(); need(until(() => H().id !== id, 60 * 90, tick(() => { const b = H().P && H().P.beats[H().i]; if (b && b.ask && GAME.work().at && !did.has(H().i)){ did.add(H().i); f(); } })), id + ' never ends (' + H().i + ')'); return did.size; };
+  const through = (id) => { const did = new Set(); let gap = 99; need(until(() => H().id !== id, 60 * 90, tick(() => { if (H().id === id) gap = Math.min(gap, GAME.hand.squadGap()); const b = H().P && H().P.beats[H().i]; if (b && b.ask && GAME.work().at && !did.has(H().i)){ did.add(H().i); f(); } })), id + ' never ends (' + H().i + ')'); need(gap > 0.5, id + ': one of the squad stands inside somebody (' + gap.toFixed(2) + ' m)'); return did.size; };
   const past = (id) => { step(20, tick()); hold(true); need(until(() => H().id !== id, 120, tick()), id + ': F held, and it goes on'); hold(false); step(3); };
   const back = (k) => { if (G.gt % (k || 0.5) < 0.02) T.clear(e => e.line && e.line.post === 'back'); };
   // what a player does about a line: goes to whichever stretch is hit, and cuts down whoever holds one that is lost

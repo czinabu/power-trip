@@ -1,8 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE RUN-IN SMOKE TEST (game/run-in.js): each of the Jedi's missions that walks straight into its trial, on the BUILT game with its frames
 // stepped by hand. For each: whoever gives the trial is in the mission (Tarn keeps the ramp, Sera comes out of the cells, Kast is in the
-// trench) · they go and wait where it starts · walking to them brings up the duel's entrance with no card and no page before it, on the
-// trial's own field · the old picture is gone once it's up · what the mission handed over is shown at the trial's close · a fall in the
+// trench) · with no marker and no prompt they come over to you · that brings up the duel's entrance with no card and no page before it,
+// the trial's talk said in it, on the trial's own field · the old picture is gone once it's up · what the mission handed over is shown at the trial's close · a fall in the
 // trial comes back to its start with no card · and the trial begun any other way (a loaded save) opens on its card.
 // ONLY=refuge,lothal,hoth runs just those; SHOTS=dir saves a picture of each moment.
 //   npm run build && npm run smoke:runin
@@ -33,7 +33,7 @@ await page.evaluate(() => {
   };
 });
 let n = 0;
-async function shot(name, face){ if (!SHOTS) return; await page.setViewportSize({ width: 960, height: 540 }); await page.evaluate((who) => { const a = who && R.mate(who); window.dispatchEvent(new Event('resize')); if (a){ GAME.G.yaw = Math.atan2(a.group.position.x - T.P().x, a.group.position.z - T.P().z); GAME.G.pitch = 0.05; R.step(20); } __drawn(() => R.step(2)); }, face); await page.screenshot({ path: SHOTS + '/' + String(++n).padStart(2, '0') + '-' + name + '.jpg', type: 'jpeg', quality: 85 }); }
+async function shot(name, face){ if (!SHOTS) return; await page.setViewportSize({ width: 960, height: 540 }); await page.evaluate((who) => { const a = who && R.mate(who); window.dispatchEvent(new Event('resize')); if (a){ GAME.G.yaw = Math.atan2(a.group.position.x - T.P().x, a.group.position.z - T.P().z) + 0.3; GAME.G.pitch = 0.05; R.step(20); } __drawn(() => R.step(2)); }, face); await page.screenshot({ path: SHOTS + '/' + String(++n).padStart(2, '0') + '-' + name + '.jpg', type: 'jpeg', quality: 85 }); }
 const need = async (ok, why) => { if (!ok) throw new Error(why + ' · ' + JSON.stringify(await page.evaluate(() => R.now()))); };
 const go = (fn, a) => page.evaluate(fn, a);
 
@@ -61,18 +61,19 @@ async function way(w){
   }
   await need(await go(() => R.until(() => { GAME.G.spawnQueue.length = 0; if (GAME.shared.levelPhase === 'mission') T.clear(); return GAME.shared.levelPhase === 'aftermath'; }, 1500, true)), 'no walk after it');
   await go(() => { R.pages.length = 0; });
-  await need(await go(() => R.until(() => GAME.calmTarget(), 1200)), 'no marker');
-  await go(() => R.step(100)); await shot(w.id + '-walk', w.who);
-  // over to them
-  await go(() => R.until(() => { const c = GAME.calmTarget(); if (c) T.walk(c.x, c.z, 6, 1); return !c || T.dist(c) < 2; }, 1500));
-  const near = await go((who) => { const a = R.mate(who); return a && a.group.visible && T.dist(a.group.position); }, w.who);
-  await need(near && near < (w.door ? 6 : 13), w.who + ' is not waiting there: ' + near);
-  if (process.env.SHOW) console.log(w.who, near, JSON.stringify(await go((who) => { const g = R.mate(who).group.position; return [g.x, g.y, g.z, GAME.calmTarget(), T.P()]; }, w.who)));
-  await shot(w.id + '-there', w.who);
-  const took = await go(([t, draw]) => { const a = performance.now(); R.until(() => !GAME.commsBusy() || GAME.shared.levelPhase !== 'aftermath', 540); R.draw = draw; const ok = R.until(() => R.id() === t && GAME.G.cutscene, 1500); R.draw = false; return ok && (performance.now() - a) / 1000; }, [w.trial, !!SHOTS]);
+  // no marker and no prompt; they put the blade away and come to you, wherever you go
+  await go(() => R.step(70)); await shot(w.id + '-over', w.who);
+  const met = await go(([who, t, draw]) => { const a = performance.now(), o = { near: 99, mark: false, line: '', lit: 0 };
+    o.ok = R.until(() => { const m = R.mate(who);  if (GAME.shared.levelPhase === 'aftermath'){ if (m) o.near = Math.min(o.near, T.dist(m.group.position)); o.mark = o.mark || !!GAME.calmTarget(); const p = /.{0,40}(WALK TO|HOLD F).{0,40}/.exec([...document.body.children].filter(e => e.id !== 'moveon' || e.classList.contains('on')).map(e => e.innerText).join(' ')); if (p) o.line = p[0]; } else R.draw = draw; return R.id() === t && GAME.G.cutscene; }, 1500);
+    R.draw = false; o.took = (performance.now() - a) / 1000; return o; }, [w.who, w.trial, !!SHOTS]);
+  if (process.env.SHOW) console.log(w.id, JSON.stringify(met));
+  await need(!met.mark && !met.line, 'a marker or a prompt came up between the two: ' + met.line);
+  if (w.id !== 'lothal') await need(met.near < 5, w.who + ' never came over: ' + met.near);
+  const took = met.ok && met.took;
   await need(took !== false, 'the trial never came');
   await shot(w.trial + '-cut');
   await go(() => R.step(60)); await shot(w.trial + '-entrance');
+  if (SHOTS) for (let i = 0; i < 9 && await go(() => GAME.G.cutscene); i++){ await go(() => R.step(110)); await shot(w.trial + '-talk'); }
   const s = await go(() => ({ pages: R.pages.join(), veil: (document.querySelector('#doorfade') || { style: {} }).style.opacity, ill: GAME.runState ? 0 : 0 }));
   await need(!s.pages, 'something came up between the two: ' + s.pages);
   if (!w.door) await need(!+s.veil, 'the old picture is still up');
@@ -92,7 +93,7 @@ async function way(w){
   // any other way in, it has its card
   await go((t) => { R.pages.length = 0; R.begin(t); R.step(5); }, w.trial);
   await need((await go(() => R.pages.join())).startsWith('card'), 'begun on its own it has no card');
-  console.log('✓ ' + w.id + ' into ' + w.trial + ': ' + took.toFixed(1) + ' s from there to the entrance · handed over at its close: ' + p.join(', '));
+  console.log('✓ ' + w.id + ' into ' + w.trial + ': ' + took.toFixed(1) + ' s from the end of the fight to the entrance · handed over at its close: ' + p.join(', '));
 }
 for (const w of WAYS) if (!ONLY || ONLY.includes(w.id)) try { await way(w); } catch(e){ fails.push(w.id + ': ' + e.message); console.log('✗ ' + w.id + ': ' + e.message); await shot(w.id + '-FAIL').catch(() => {}); }
 if (errs.length) fails.push(errs.slice(0, 4).join('\n'));

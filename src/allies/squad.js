@@ -1593,6 +1593,8 @@ export function handWalk(a, x, z, speed, dt, straight){
 // ON THE LONG ROAD they ride, and speeder/mates.js has their feet: what it borrows of the squad's
 export const squadRide = { step: null };
 const RIDE_HANDS = { shoot: (a, e) => shoot(a, e), cut: (a, e, dt) => meleeAlly(a, e, dt, 0), body: (...w) => bodyStep(...w) };
+// no marker on them: in a scene played in your hands (game/held.js), or coming over to talk to you (game/run-in.js)
+const plain = (a) => !!shared.handsFull || a.def.name === shared.meeting;
 function updateAlly(a, dt, medic, pp){
   const g = a.group, u = g.userData, p = g.position;
   if (a.hb && a.hb.applied){ p.y -= a.hb.applied; a.hb.applied = 0; }   // (a flip's or hop's height last frame: off again before the squad moves it)
@@ -1601,7 +1603,7 @@ function updateAlly(a, dt, medic, pp){
   if (a.flash > 0){ a.flash -= dt; u.bodyMat.emissive.setHex(0xff4a3a); u.bodyMat.emissiveIntensity = 1.4; }
   else u.bodyMat.emissiveIntensity = 0;
   a.tag.position.set(p.x, p.y + 2.75 * a.t.scale + (standing(a) ? 0 : -1.6), p.z);
-  a.tag.rotation.y += dt * 2; a.tag.visible = !shared.handsFull; if (g.userData.friendRing) g.userData.friendRing.visible = !shared.handsFull;   // (nobody wears a marker in a scene: game/held.js)
+  a.tag.rotation.y += dt * 2; a.tag.visible = !plain(a); if (g.userData.friendRing) g.userData.friendRing.visible = !plain(a);   // (nobody wears a marker in a scene: game/held.js)
   a.tag.material.color.setHex(standing(a) ? ALLY_COLOR : ALLY_DOWN);
   updateAllyBar(a);
   updateFriendRing(g, !standing(a));
@@ -1867,7 +1869,7 @@ function updatePuppet(a, dt){
   g.rotation.y += Math.atan2(Math.sin(a.wantYaw - g.rotation.y), Math.cos(a.wantYaw - g.rotation.y)) * k;
   a.hp = a.netHp * a.maxHp;
   a.tag.position.set(p.x, p.y + 2.75 * a.t.scale + (standing(a) ? 0 : -1.6), p.z);
-  a.tag.rotation.y += dt * 2; a.tag.visible = !shared.handsFull; if (g.userData.friendRing) g.userData.friendRing.visible = !shared.handsFull;
+  a.tag.rotation.y += dt * 2; a.tag.visible = !plain(a); if (g.userData.friendRing) g.userData.friendRing.visible = !plain(a);
   a.tag.material.color.setHex(standing(a) ? ALLY_COLOR : ALLY_DOWN);
   updateAllyBar(a);
   updateFriendRing(g, !standing(a));

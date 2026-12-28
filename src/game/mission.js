@@ -64,6 +64,7 @@ import { diffDmgMul, diffBossCheckpoint } from '../data/difficulty.js';
 import { startBattleFx, stopBattleFx, updateBattleFx } from '../fx/battle.js';
 import { roomToLook } from './blocking.js';
 import { connected } from '../net/session.js';
+import { runInTalk } from './run-in.js';
 import { stepIn } from './duel-draw.js';
 import { playDuelIntro, resetScenes, playScene, sceneOn, guestsAnswering } from './cutscene.js';
 import { spawnFinale, dropFinale, phaseReached, guestPhase } from '../boss/finale.js';
@@ -949,7 +950,7 @@ const KINDS = {
           s.intro = true;
           const q = o.quarry && heroKey(M.def.quarry);
           if (playDuelIntro(q ? { mid: M.def.id, quarry: true, name: q.name, kicker: q.kicker, scale: q.scale, line: heroText(o.line) }
-                              : { mid: M.def.id, near: s.near || undefined, finale: !!o.finale, foe: o.foe, dress: o.dress, name: o.name, called: o.called, form: o.form, kicker: o.kicker, tint: o.tint, blade: o.form ? STANCES[o.form].blade : null, scale: o.scale, at: o.at, line: heroText(o.line) })){ s.sceneHold = 1; s.holdAt = 0; s.graceAt = performance.now() / 1000 + INTRO_HOLD.grace; return; }
+                              : { mid: M.def.id, near: s.near || undefined, talk: (s.near && runInTalk()) || undefined, finale: !!o.finale, foe: o.foe, dress: o.dress, name: o.name, called: o.called, form: o.form, kicker: o.kicker, tint: o.tint, blade: o.form ? STANCES[o.form].blade : null, scale: o.scale, at: o.at, line: heroText(o.line) })){ s.sceneHold = 1; s.holdAt = 0; s.graceAt = performance.now() / 1000 + INTRO_HOLD.grace; return; }
         }
         if (introHeld(s)) return;
         if (o.quarry && M.qHp) M.qHp = Math.max(CHASE.floor, M.qHp);   // the run wore it down, but it still has a fight in it

@@ -1567,7 +1567,7 @@ export function playDuelIntro(spec, share = true, stage = null){
   if (!share && !spec.quarry && realFoeAt(spec.at)) return false;   // (a guest's copy that reached it too late: the real one is here already)
   prepScene(stage);   // (the hero on their feet, a guest on its mark beside the host, before anyone is placed round them)
   const jedi = G.chapter >= 0 && storyHero() === 'jedi' && JEDI_DUELS[spec.mid];   // (the Jedi's story has its own words for some)
-  const lines = ((jedi && storyWords(jedi)) || (DUELS[spec.mid] && pick(DUELS[spec.mid])) || (spec.line ? [[null, spec.line]] : [])).slice();
+  const lines = spec.talk ? [] : ((jedi && storyWords(jedi)) || (DUELS[spec.mid] && pick(DUELS[spec.mid])) || (spec.line ? [[null, spec.line]] : [])).slice();
   const actors = [];
   let at = spec.at;
   if (spec.quarry){
@@ -1596,8 +1596,10 @@ export function playDuelIntro(spec, share = true, stage = null){
   const foeLines = [], rest = [];
   for (const ln of lines) (ln[0] ? rest : foeLines).push(ln);
   const close = actorLines(foeLines.length ? foeLines : [[spec.name, '']], spec.name);
+  if (!foeLines.length && !spec.talk){ close[0].line = null; close[0].t = 2.2; }
+  // straight on out of the mission before it (game/run-in.js): the two of you talk first, face to face, turn about
+  if (spec.talk){ close.length = 0; for (const [who, words] of spec.talk) close.push(...(who === 'YOU' ? heroLines([[who, words]]) : actorLines([[null, words]], who))); }
   close[0].title = { k: spec.kicker || 'DUEL', h: spec.called || shownName(spec.name) };
-  if (!foeLines.length){ close[0].line = null; close[0].t = 2.2; }
   // the hero squares up to it: a beat on their face, low, before the fight (unless they have a line of their own)
   const ready = rest.length ? [] : [shot('hero', [0.5, 0, 0.0], [0.38, 0, -0.05], 1.2, { on: 'hero', ...FACE }, { eye: true, tall: [1.8, 1.55], mirror: true, kind: 'ready' })];
   // a saber wielder: both start with the hilt on the belt, and it draws at the end (game/duel-draw.js)

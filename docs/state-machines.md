@@ -75,7 +75,7 @@ What a chapter's close shows, in order (each step waits for the one before it, i
 6. **The upgrade page, and the road on.**
 
 A mission whose way on has an `into` (the Jedi's refuge, prison moon and Hoth) **goes straight into its trial** from step 3
-(`src/game/run-in.js`): no step 4, no chapter card, and the duel's entrance is the next thing on the screen. What step 4 would have
+(`src/game/run-in.js`): whoever gives it walks up to you, with no marker, no step 4 and no chapter card, and the duel's entrance is the next thing on the screen. What step 4 would have
 handed over waits for the trial's own close. `npm run smoke:runin` checks it, and `npm run smoke:coop-runin` checks it for two.
 
 `npm run smoke:closes` plays every mission chapter of every story to its end and checks this.

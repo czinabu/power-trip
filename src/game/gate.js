@@ -121,7 +121,7 @@ export function gateRecapHtml(){
 }
 
 /* ---------- the epilogue, this screen's own ---------- */
-function epilogue(){
+export function epilogue(){
   const E = GATE_EPILOGUE, gate = answer('gate') || 'sealed', e = endings();
   const lean = leanOf(G.hero) || 'mid', hero = heroKey(E.hero, G.hero);
   const before = [];

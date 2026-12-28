@@ -22,7 +22,7 @@ import { holdPoolLight, releasePoolLight, flashLight } from '../fx/lights.js';
 import { makeBeacon, pulseMarker, setObjectiveHud, nearHero } from './objectives.js';
 import { sceneBook, playInHand, inHand, clearInHand, handState } from './in-hand.js';
 import { inFrame } from './beats.js';
-import { comms, clearComms, dropComms } from './story.js';
+import { comms, clearComms, commsBusy, dropComms } from './story.js';
 import { youReach } from './shoulder.js';
 import { tell, onTold, follows } from './story-wire.js';
 import { dropWarship } from './film-warship.js';
@@ -57,7 +57,8 @@ function stepShot(dt){
 function stepGuns(dt, s){
   const cut = s.cons.filter(c => c.done).length, left = s.cons.length - cut; if (!left || (N.next -= dt) > 0) return;
   N.next = GUNS.every[Math.min(cut, GUNS.every.length - 1)]; const n = GUNS.shots[Math.min(cut, GUNS.shots.length - 1)]; fire(n); tell('warguns', n);
-  if (!N.said[cut] && GUNS.lines[cut]){ N.said[cut] = true; N.say = { t: GUNS.charge + 1.3, line: GUNS.lines[cut] }; }
+  if (!N.said[cut] && GUNS.lines[cut] && !commsBusy()){   // (a word about this one, or none: never about one that is long past)
+    N.said[cut] = true; N.say = { t: GUNS.charge + 1.3, line: GUNS.lines[cut] }; }
 }
 
 /* ---------- the empty cradle ---------- */
@@ -108,10 +109,10 @@ const here = (def) => def && def.id === 'gate-warship';
 export function updateWarship(dt, def, i, s, live){
   if (!here(def)) return;
   if (!G.cutscene) dropWarship();   // (the opening's own: seen, or gone past)
-  const o = def.objectives[i]; N.on = true; N.heat += dt;
+  const o = def.objectives[i] || {}; N.on = true; N.heat += dt;
   if (live && o.kind === 'sabotage' && s && s.cons && !follows()) stepGuns(dt, s);
   if (N.shot) stepShot(dt);
-  if (N.say && o.kind !== 'sabotage') N.say = null;
+  if (o.kind !== 'sabotage' && !N.told){ N.told = true; N.say = null; dropComms(TAG); }   // (nobody talks about guns that have stopped)
   if (N.say && (N.say.t -= dt) <= 0){ comms([{ who: 'GENERAL KAST', say: N.say.line }], { tag: TAG }); N.say = null; }
   if (o.kind === 'hold') N.dead = true;
   // the light goes down for him, and comes back by itself

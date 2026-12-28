@@ -91,6 +91,12 @@ export const SAID = {
   'Go on. He taught me that the Order always finishes it. Prove him right.': 'angry', 'You dropped your guard.': 'worried', 'I know.': 'warm',
   'They are only children.': 'sad', 'Ilsa is the first one in it.': 'sad', 'I found her on the pilgrim steps. She was counting them.': 'sad',
   'The gate. Ilsa!': 'afraid', 'She was in there. I have to get to her.': 'worried', 'You were nothing when I found you.': 'menace',
+  // Aboard the warship, and Kast before the last stair (Act IV: data/warship.js, data/quiet.js)
+  'It is empty.': 'worried', 'There you are.': 'menace', 'One of yours is humming already.': 'menace', 'Not this one.': 'firm', 'I will.': 'angry', 'I stopped listening.': 'firm',
+  'You shut your dark away behind a door. So did they, with me. Doors get tired.': 'menace', 'They melted your dead to make my hands. Come down and take them back.': 'menace',
+  'You were built to hear a voice in the dark, and do as it said.': 'menace', 'Nothing. It is already down there with you.': 'worried', 'Then get off that ship.': 'worried',
+  'What is that tune?': 'worried', 'How long have I been doing that?': 'afraid', 'Has he said anything to you?': 'worried', 'He does not have to. It only ever sounds like me, being sensible.': 'sad',
+  'So take this. And do not give it back because I ask you nicely.': 'firm', 'When, then?': 'warm', 'When I stop having such good ideas.': 'wry',
   // Vael and the door, and the names out of the book
   'Still hiding them behind you, Oren.': 'menace', 'No! Get in!': 'afraid', 'Then come with me.': 'worried', 'I ran from him once. Let go.': 'warm',
   'I let go of the door.': 'sad', 'I know three of their names now.': 'warm', 'I burned the book. I kept three.': 'sad',

@@ -111,6 +111,8 @@
     "smoke:saber-cast": "node tools/smoke/saber-cast.mjs",
     "smoke:twists": "node tools/smoke/twists.mjs",
     "smoke:boarding": "node tools/smoke/boarding.mjs",
+    "smoke:warship": "node tools/smoke/warship.mjs",
+    "smoke:coop-warship": "node tools/smoke/coop-warship.mjs",
     "smoke:walker": "node tools/smoke/walker.mjs",
     "smoke:bounty": "node tools/smoke/bounty.mjs",
     "smoke:coop-bounty": "node tools/smoke/coop-bounty.mjs",

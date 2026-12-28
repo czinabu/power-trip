@@ -6,7 +6,11 @@ import { CFG } from '../../data/config.js';
 import { scene, camera, compileLive } from '../../engine/renderer.js';
 import { rand } from '../../utils.js';
 import { G, player, isGunner } from '../../state.js';
-import { inkSprite } from '../../fx/ink.js';
+import { inkSprite, sparks } from '../../fx/ink.js';
+import { flashLight } from '../../fx/lights.js';
+import { groundAt } from '../../world/collision.js';
+import { heroAim } from '../aim.js';
+import { grandOf, lookLevel } from '../../data/force-grand.js';
 
 /* ---------- Force Judgement lightning visuals (pooled ribbons) ----------
    Each arc is a camera-facing ribbon: a white-hot core falling away into green, with a
@@ -29,7 +33,7 @@ const mat = new THREE.ShaderMaterial({
     }`,
   transparent: true, depthWrite: false, side: THREE.DoubleSide,
 });
-const judgeLines = [];
+const judgeLines = [], WILD = 4, wild = [];   // wild: the bolts a stronger Force can't keep in hand, stabbing at the floor ahead (data/force-grand.js). Looks only
 function makeRibbon(){
   const nv = (SEG + 1 + FORK + 1) * 2;
   const geo = new THREE.BufferGeometry();
@@ -49,6 +53,7 @@ function makeRibbon(){
 }
 export function ensureJudgeLines(){
   if (judgeLines.length) return;
+  for (let i = 0; i < WILD; i++) wild.push(makeRibbon());
   for (let i = 0; i < (CFG.abilities.judge.targets + 3) * 2; i++) judgeLines.push(makeRibbon());   // +3 for the Storm upgrade; x2 for a second hand when holstered
 }
 // build the ribbons and compile their shader before the first cast (called once from the menu's warm-up)
@@ -58,6 +63,49 @@ export function prewarmJudgeFX(){
   ln.visible = true;   // all-zero positions: nothing is drawn, but the program is built
   compileLive();
   ln.visible = false;
+}
+// a jagged path from the hand to `tgt`, with a fork split off part-way along and stabbing out to the side. r: how wildly it strays
+function jagged(P, tgt, r){
+  for (let s = 0; s <= SEG; s++){
+    const k = s / SEG, j = s === 0 || s === SEG ? 0 : r;
+    P[s].set(JHAND.x + (tgt.x - JHAND.x)*k + rand(-0.42, 0.42)*j,
+             JHAND.y + (tgt.y - JHAND.y)*k + rand(-0.36, 0.36)*j,
+             JHAND.z + (tgt.z - JHAND.z)*k + rand(-0.42, 0.42)*j);
+  }
+  const at = 3 + Math.floor(Math.random() * 4);
+  P[SEG + 1].copy(P[at]);
+  for (let s = 1; s <= FORK; s++){
+    const prev = P[SEG + s];
+    P[SEG + 1 + s].set(prev.x + (P[at + 1].x - P[at].x) * 0.7 + rand(-0.35, 0.35)*r, prev.y + rand(-0.3, 0.2)*r,
+                       prev.z + (P[at + 1].z - P[at].z) * 0.7 + rand(-0.35, 0.35)*r);
+  }
+}
+function drawBolt(ln, w){
+  const pos = ln.geometry.attributes.position, P = ln.userData.pts;
+  ribbon(pos, P, 0, SEG, MAIN_W * w);
+  ribbon(pos, P, SEG + 1, FORK, FORK_W * w);
+  pos.needsUpdate = true;
+}
+/* THE STORM GETS AWAY FROM HIM: from Force Level 7 on, loose bolts stab at the floor ahead, one more of them each level.
+   They hit nobody, and go wide of the foes he is burning, who stay readable. */
+const _hit = new THREE.Vector3();
+let wildBeat = -1;
+function updateWild(active, beat, lv){
+  const n = active ? Math.min(WILD, Math.max(0, lv - 6)) : 0, fresh = beat !== wildBeat;
+  if (n && fresh){
+    const aim = heroAim(), yaw = Math.atan2(aim.dir.x, aim.dir.z), pp = player.group.position;
+    for (let i = 0; i < n; i++){
+      if ((beat + i) % 2 && wild[i].visible) continue;   // (each holds its shape for two beats, by turns)
+      const a = yaw + (i % 2 ? 1 : -1) * rand(0.35, 0.95), d = rand(2.5, 9), x = pp.x + Math.sin(a) * d, z = pp.z + Math.cos(a) * d, y = groundAt(x, z, pp.y + 0.6);
+      if (pp.y - y > 6) { wild[i].visible = false; continue; }
+      jagged(wild[i].userData.pts, _hit.set(x, y + 0.05, z), 1.5); wild[i].visible = true;
+      inkSprite({ pos: _hit, shape: 'star', points: 6, sharp: 0.14, color: COLOR, size: [0.35, 0.8], life: 0.08, steps: 1, coreW: 0.4 });
+      sparks(_hit, COLOR, 2, 6, { up: 0.8, life: 0.25, size: 0.32 });
+    }
+    if (beat % 3 === 0) flashLight(COLOR, 1.5 + 3 * grandOf(lv), 9, JHAND, 0.16);
+  }
+  if (fresh) wildBeat = beat;
+  wild.forEach((ln, i) => { if (i >= n) ln.visible = false; else if (ln.visible) drawBolt(ln, 0.6); });
 }
 const JHAND = new THREE.Vector3(), _seg = new THREE.Vector3(), _toCam = new THREE.Vector3(), _side = new THREE.Vector3();
 // write a camera-facing ribbon through pts[from .. from+n] into the position buffer
@@ -76,6 +124,7 @@ function ribbon(pos, pts, from, n, width){
 export function updateJudgeFX(){
   const active = player.judgeT > 0 && G.mode === 'play';
   const beat = Math.floor(G.gt / 0.055);   // the stepped re-roll
+  const lv = active ? lookLevel() : 1, big = grandOf(lv);   // (thicker the stronger he is)
   for (let i = 0; i < judgeLines.length; i++){
     const ln = judgeLines[i];
     // saber holstered: both palms throw it (line pairs share a target, left then right); otherwise the off-hand alone
@@ -90,27 +139,12 @@ export function updateJudgeFX(){
     const u = ln.userData, P = u.pts;
     if (u.beat !== beat){
       u.beat = beat;
-      for (let s = 0; s <= SEG; s++){
-        const k = s / SEG, j = s === 0 || s === SEG ? 0 : 1;
-        P[s].set(JHAND.x + (tgt.x - JHAND.x)*k + rand(-0.42, 0.42)*j,
-                 JHAND.y + (tgt.y - JHAND.y)*k + rand(-0.36, 0.36)*j,
-                 JHAND.z + (tgt.z - JHAND.z)*k + rand(-0.42, 0.42)*j);
-      }
-      // a fork splits off part-way along and stabs out to the side
-      const at = 3 + Math.floor(Math.random() * 4);
-      P[SEG + 1].copy(P[at]);
-      for (let s = 1; s <= FORK; s++){
-        const prev = P[SEG + s];
-        P[SEG + 1 + s].set(prev.x + (P[at + 1].x - P[at].x) * 0.7 + rand(-0.35, 0.35), prev.y + rand(-0.3, 0.2),
-                           prev.z + (P[at + 1].z - P[at].z) * 0.7 + rand(-0.35, 0.35));
-      }
+      jagged(P, tgt, 1);
       // a cel crackle where it bites
-      if (!right) inkSprite({ pos: tgt, shape: 'star', points: 5, sharp: 0.12, color: COLOR, size: [0.7, 1.1], life: 0.07, steps: 1, coreW: 0.4 });
+      if (!right) inkSprite({ pos: tgt, shape: 'star', points: 5, sharp: 0.12, color: COLOR, size: [0.7, 1.1 + 0.7 * big], life: 0.07, steps: 1, coreW: 0.4 });
       if (i < 2) inkSprite({ pos: JHAND, shape: 'star', points: 6, sharp: 0.15, color: COLOR, size: [0.5, 0.7], life: 0.06, steps: 1, coreW: 0.45 });
     } else P[0].copy(JHAND);   // keep the root in the palm between re-rolls
-    const pos = ln.geometry.attributes.position;
-    ribbon(pos, P, 0, SEG, MAIN_W);
-    ribbon(pos, P, SEG + 1, FORK, FORK_W);
-    pos.needsUpdate = true;
+    drawBolt(ln, 1 + 0.25 * big);
   }
+  updateWild(active, beat, lv);
 }

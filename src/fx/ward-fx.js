@@ -12,26 +12,26 @@ import { spawnGroundShock } from './vfx.js';
 import { gust } from './wind.js';
 
 export const WARD_BLUE = 0x9fdcff;
-const GRIT = 22, RISE = 0.34, geo = new THREE.DodecahedronGeometry(1, 0);
+const GRIT = 22, MORE = 26, RISE = 0.34, geo = new THREE.DodecahedronGeometry(1, 0);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 let mat = null;
 
 export function makeWardFx(){
-  mat = mat || new THREE.MeshLambertMaterial({ color: 0x6b655e });
-  const mesh = new THREE.InstancedMesh(geo, mat, GRIT);
-  mesh.frustumCulled = false; mesh.visible = false;
-  for (let i = 0; i < GRIT; i++) mesh.setMatrixAt(i, _m.makeScale(0, 0, 0));
+  mat = mat || new THREE.MeshLambertMaterial({ color: 0x978c7e, emissive: 0x3b352d });
+  const mesh = new THREE.InstancedMesh(geo, mat, GRIT + MORE);   // (MORE: what a stronger Force lifts besides)
+  mesh.frustumCulled = false; mesh.visible = false; mesh.name = 'wardGrit';
+  for (let i = 0; i < GRIT + MORE; i++) mesh.setMatrixAt(i, _m.makeScale(0, 0, 0));
   scene.add(mesh);
   // spread evenly round him, nothing close enough to cross his face
-  const bits = Array.from({ length: GRIT }, (_, i) => ({ a: i * 2.4 + rand(-0.3, 0.3), r: rand(1.1, 2.7), h: rand(0.15, 1.9), s: rand(0.025, 0.07), w: rand(0, 6), v: rand(-1.5, 1.5) }));
-  return { mesh, bits, wide: 1, t: 0, end: 0, dir: null, up: false, beat: 0 };
+  const bits = Array.from({ length: GRIT + MORE }, (_, i) => ({ more: i < GRIT ? 0 : (i - GRIT + 1) / MORE, a: i * 2.4 + rand(-0.3, 0.3), r: rand(1.1, 2.7), h: rand(0.15, 1.9), s: rand(0.025, 0.07), w: rand(0, 6), v: rand(-1.5, 1.5) }));
+  return { mesh, bits, wide: 1, grand: 0, t: 0, end: 0, dir: null, up: false, beat: 0 };
 }
 // it goes up: a ripple off the palm(s), the dust pressed away from his feet
-export function wardRaise(pos, palms, dir, r){
+export function wardRaise(pos, palms, dir, r, grand = 0){
   spawnGroundShock(V3(pos.x, pos.y + 0.1, pos.z), WARD_BLUE, r, 0.4, 0.45);
   gust(pos, r, 12, 0.4);
   for (const at of palms){
-    for (let i = 0; i < 3; i++) ripple(at, dir, 0.5 + i * 0.55, 0.3 + i * 0.05, i * 0.05, 0.6 - i * 0.12, WARD_BLUE);
+    for (let i = 0; i < 3; i++) ripple(at, dir, (0.5 + i * 0.55) * (1 + 0.7 * grand), 0.3 + i * 0.05, i * 0.05, 0.6 - i * 0.12, WARD_BLUE);
     sparks(at, WARD_BLUE, 5, 8, { dir, cone: 0.7, life: 0.22, grav: 0, stretch: 3, size: 0.32 });
   }
 }
@@ -48,7 +48,7 @@ export function wardStop(at, dir, color = WARD_BLUE){
 // let go: `dir` sends the grit that way with the bolts; none, and it drops where it hangs
 export function wardDrop(W, dir){ if (W.up){ W.up = false; W.end = G.gt; W.dir = dir ? dir.clone() : null; } }
 
-// every frame. up: is it raised · pos: his feet · palms, dir: the hand(s) out and where they face · color: gold for Held Breath (and W.wide: how far out its grit hangs)
+// every frame. up: is it raised · pos: his feet · palms, dir: the hand(s) out and where they face · color: gold for Held Breath (and W.wide: how far out its grit hangs · W.grand: 0-1, how far his Force has grown)
 export function updateWardFx(W, dt, up, pos, palms, dir, color = WARD_BLUE){
   if (up && !W.up){ W.up = true; W.t = 0; W.beat = 0.3; W.mesh.visible = true; W.mesh.position.copy(pos); }
   else if (!up && W.up) wardDrop(W, null);
@@ -58,7 +58,7 @@ export function updateWardFx(W, dt, up, pos, palms, dir, color = WARD_BLUE){
   if (gone > 0.45){ W.mesh.visible = false; return; }
   if (W.up){
     W.mesh.position.lerp(pos, 1 - Math.exp(-dt * 9));   // (it comes along a beat behind him: it has weight)
-    if ((W.beat -= dt) <= 0){ W.beat = 0.36; for (const at of palms) ripple(at, dir, 1.15, 0.5, 0, 0.34, color); }
+    if ((W.beat -= dt) <= 0){ W.beat = 0.36; for (const at of palms) ripple(at, dir, 1.15 * (1 + 0.6 * W.grand), 0.5, 0, 0.34, color); }
   }
   const k = Math.min(1, W.t / RISE), lift = 1 - Math.pow(1 - k, 3);
   W.bits.forEach((b, i) => {
@@ -67,7 +67,7 @@ export function updateWardFx(W, dt, up, pos, palms, dir, color = WARD_BLUE){
     if (gone){
       if (W.dir) _p.addScaledVector(W.dir, gone * 15); else _p.y = Math.max(0.02, _p.y - 9 * gone * gone);
     }
-    const s = b.s * Math.min(1, W.t * 8) * (gone ? 1 - gone / 0.45 : 1);
+    const s = b.more > W.grand ? 0 : b.s * (1 + 0.8 * W.grand) * Math.min(1, W.t * 8) * (gone ? 1 - gone / 0.45 : 1);
     _m.compose(_p, _q.setFromEuler(_e.set(b.w + W.t * b.v, b.w * 2 + W.t * b.v * 0.7, 0)), _s.set(s, s * 0.8, s * 1.15));
     W.mesh.setMatrixAt(i, _m);
   });

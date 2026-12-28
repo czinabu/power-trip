@@ -17,6 +17,8 @@ import { cdMul } from '../../data/stances.js';
 import { castFrom, castHands, palmPoints } from '../../fx/palms.js';
 import { makeWardFx, updateWardFx, wardDrop, wardStop, WARD_BLUE } from '../../fx/ward-fx.js';
 import { sparks, inkSprite } from '../../fx/ink.js';
+import { grandOf, lookLevel } from '../../data/force-grand.js';
+import { grandPush } from '../../fx/force-grand.js';
 import { spawnPushWave } from '../../fx/vfx.js';
 import { floater } from '../../fx/floaters.js';
 import { S } from '../../audio/sfx.js';
@@ -104,7 +106,8 @@ export function sendBack(early, breath){
     if (!breath && !(player.atkT > 0)) castGesture('sendback', 0.42);
     const hs = castHands(), col = WARD_BLUE;
     castFrom(hs, 0.04, pts => { for (const at of pts) inkSprite({ pos: at, shape: 'star', points: 8, sharp: 0.2, color: col, size: [0.2, 0.9 + n * 0.05], life: 0.14, steps: 2, coreW: 0.4 }); });
-    spawnPushWave(null, aim.dir, col, 0.5, hs);
+    spawnPushWave(null, aim.dir, col, 0.5, hs, player, grandOf(lookLevel()));
+    if (!breath) grandPush(pp, aim.dir, col, 7, 0.5, lookLevel());
     G.shake = Math.max(G.shake, Math.min(0.7, 0.25 + n * 0.05)); G.hitstop = Math.max(G.hitstop, 0.05);
     S.sendBack(n);
     if (hooks.power) hooks.power('sendback', col, 3);
@@ -124,6 +127,6 @@ export function updateWard(dt, color, wide = 1){
   const up = player.barrierT > 0;
   if (!up && !(fx && fx.mesh.visible)) return;
   _dir.set(Math.sin(player.faceYaw), Math.sin(player.aimPitch || 0), Math.cos(player.faceYaw)).normalize();
-  if (up) ensureWardFx().wide = wide;
+  if (up){ ensureWardFx().wide = wide; fx.grand = grandOf(lookLevel()); }
   updateWardFx(ensureWardFx(), dt, up, playerPos(), up ? palmPoints(castHands()) : [], _dir, color);
 }

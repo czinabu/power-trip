@@ -20,6 +20,11 @@ smoke have no outline. The kit lives in `src/fx/ink.js`.
   hands with it holstered (`src/fx/palms.js`: `castHands`, `palmPoints`, `castFrom`, which waits for the arm to get out
   before reading the palm). The Mando's flamethrower, wrist rocket and birds leave his left gauntlet (`gauntletPoint`),
   blaster bolts the barrel of the gun that fired them. A co-op partner's powers use their puppet's palms.
+- **The Force grows to look at, too.** Each Force Level makes a power a bigger sight: wider rings and more light all the way,
+  then torn-up stones, a low wall of air, a split floor and, at the top, a storm in the wall. The levels and amounts are in
+  `src/data/force-grand.js`, the drawing in `src/fx/force-grand.js` (`grandPush`, `grandPull`, `grandBlast`...), called with
+  the caster's `lookLevel()`; co-op sends it along. Level 1 is the plain effect, a new power gets its own `grand…` call, and
+  a master's way keeps its own extra on top. Looks only. Test: `smoke:force-grand`. Film: `LV=10 tools/shots/force-film.mjs`.
 - **Contact stays small.** Blade hits, parries, deflects, blocks and clashes are a small hot flash and a few short sparks
   right on the contact point (`hitSpark`, `clashFlash`, `clashSparks`): no wide rings, no big sprays, and any screen
   flash is faint and tight. Area powers (repulse rings, slams, explosions) may still fill space; contact may not.

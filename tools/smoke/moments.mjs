@@ -213,7 +213,7 @@ const install = () => {
       // short of the gate: the gunship
       s.stand.forEach(t => t.done = true); s.hold = null; for (const a of s.amb) a.fired = true; T.clear(); s.d = S().d = Math.max(s.d, R.len - (D().stop ?? 24) - 3); put(...R.pts.at(-3)); s.run.graceT = 99;
       need(until(() => S().p === 1, 600), 'nobody found them'); const own = S(); until(() => own.hit.every(h => h != null), 400); need(own.hit.every(h => h != null), 'not all three were hit'); step(90); need(!own.on && sol() === 6, sol() + ' posts for three wrecks');
-      GAME.skipObjective(); need(until(() => foe() && foe().state === 'chase', 1500), 'no duel at the gate'); need(tw().kind === 'convoy' && sol() === 6, 'the wrecks are gone'); fell(foe());
+      GAME.skipObjective(); need(until(() => foe() && foe().state === 'chase', 1500), 'no duel at the gate'); need(tw().kind === 'convoy' && sol() === 6, 'the wrecks are gone'); need(GAME.solids.filter(c => c.carrier).every(c => GAME.navClearance(c.x, c.z) === 0), 'foes and clan have no way round the wrecks: the path-finding does not know they are there'); fell(foe());
     },
   };
 

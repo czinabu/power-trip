@@ -110,6 +110,8 @@ Chapter 5 of Act IV, for whoever is playing it: `gate-warship` in `src/data/camp
 
 `npm run smoke:warship` plays it for all three heroes, `npm run smoke:coop-warship` as two.
 
+![The way up, the guns, the empty hold, and Kast's lightsaber](screenshots/warship-chapter.jpg)
+
 ## Pieces to build with
 
 - **Beats** (`game/beats.js`): a list of `{ who, say }`, `{ for }`, `shot`, `act`, `ask`, laid out on a clock. `stepBeats` gives you

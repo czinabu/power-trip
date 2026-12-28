@@ -12,10 +12,10 @@ import path from 'path';
 import fs from 'fs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const url = pathToFileURL(path.join(root, 'dist/index.html')).href + '?peerhost=127.0.0.1&peerport=9021';
+const url = pathToFileURL(path.join(root, 'dist/index.html')).href + '?peerhost=127.0.0.1&peerport=' + (process.env.PEER_PORT || 9021) + '';
 const shots = process.env.SHOTS || '';
 if (shots) fs.mkdirSync(shots, { recursive: true });
-const server = PeerServer({ port: 9021, host: '127.0.0.1', path: '/' });
+const server = PeerServer({ port: +(process.env.PEER_PORT || 9021), host: '127.0.0.1', path: '/' });
 const browser = await chromium.launch({ ...(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const errors = [];
 const poll = { timeout: 30000, polling: 250 };

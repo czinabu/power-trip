@@ -175,7 +175,7 @@ export const SETS = {
         const now = late < 0.4;
         if (what === 'hum' && now) hum(3);
         if (what === 'offer'){ C.them.eyes = on(hilt); if (own) own.visible = false; hilt.visible = true; C.them.hand(1, on(hilt, -0.13, 0.03, 0)); C.move(hilt, out, 0.9, { late }); if (now) tap(700, 0.05); }
-        if (what === 'taken'){ C.them.eyes = null; C.you.hand(1, on(hilt, 0.12, 0.03, 0)); C.move(hilt, [0.72, 1.06, 0.14], 1.2, { late, wait: 0.7, then(){ hilt.visible = false; C.you.hand(1, null); if (now) tap(900, 0.05); } }); }
+        if (what === 'taken'){ C.them.eyes = null; C.you.hand(1, on(hilt, 0.12, 0.03, 0)); /* a look at it, and onto your own belt */ C.you.hand(1, on(hilt, 0.09, -0.02, 0)); C.move(hilt, [0.1, 1.84, 0.26], 0.55, { late, rot: 0.25, then(){ C.you.eyes = null; C.move(hilt, [0.72, 1.06, 0.14], 0.7, { wait: 0.9, then(){ hilt.visible = false; C.you.hand(1, null); if (now) tap(900, 0.05); } }); } }); C.you.eyes = on(hilt); }
         if (what === 'again'){ C.them.eyes = away; if (now) hum(2); }   // (and hears herself)
       },
       step(){

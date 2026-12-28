@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// PROFILE CAPTURE — boots the BUILT game (dist/index.html), picks each hero and saves the profile page's three views
-// (overview, the tree with a card picked, the two paths). For checking the hero profile looks (styles/heroes/profile.css).
+// PROFILE CAPTURE — boots the BUILT game (dist/index.html), picks each hero and saves each of the profile's pages
+// (overview, the tree with a card picked, masters, prizes, keepsakes). For checking the hero profile looks (styles/heroes/profile.css).
 //   npm run build && node tools/shots/profile.mjs [outDir] [jedi,mando,trooper]   (PHONE=1: a phone in landscape;
 //   PW_CHROMIUM a Chromium binary, when Playwright's own isn't installed)
 
@@ -40,8 +40,7 @@ for (const hero of heroes){
   const node = await page.$('#profile .pf-tnode');
   if (node) await node.evaluate(el => el.click());
   await snap('tree');
-  const sides = await page.$('#profile .pf-vtabs [data-view="sides"]');
-  if (sides){ await sides.evaluate(el => el.click()); await snap('sides'); }
+  for (const v of ['masters', 'prizes', 'keeps']){ await page.$eval('#profile .pf-vtabs [data-view="' + v + '"]', el => el.click()); await snap(v); }
   await page.close();
 }
 await browser.close();

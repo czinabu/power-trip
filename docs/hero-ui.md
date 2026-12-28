@@ -220,6 +220,20 @@ A shared run's end tells each player what the others did best in it, with a THAN
 
 ![What each player did, on the results screen, and the thanks a hero keeps](screenshots/your-team.jpg)
 
+## The profile
+
+`ui/profile-ui.js`, `styles/heroes/overview.css` (the top row and the OVERVIEW), `styles/heroes/profile.css` (the tree). Five pages: OVERVIEW,
+the hero's TREE, MASTERS, PRIZES, KEEPSAKES. Whose profile it is stands at the right of the same row.
+
+- **One page at a time, the full width.** Nothing stands beside every page, so nothing is said twice. A thing with a page of its own gets
+  no block on the OVERVIEW: a dot on its tab says something new is there.
+- **The OVERVIEW answers four questions**: what rank am I (every rank on one line, tap one for what it asks), what comes next, which way do
+  I lean, what have I done. It fits a 1280x720 window without scrolling. Blocks stand side by side with a hairline between, never in boxes.
+- **Light and dark cards live on the tree**, on its far branch. The meter counts them and SEE THE CARDS goes there.
+- A new page joins with `addProfileView` (and its place in `PAGE_ORDER`), a new block with `addHomeTile`. Pictures: `tools/shots/profile.mjs`.
+
+![The profile before and after](screenshots/profile-before-after.jpg)
+
 ## The Jedi's path
 
 PROFILE › OVERVIEW, YOUR PATH (`ui/jedi-path-ui.js`): the Jedi's three paths as a drawn triangle with a stone where they stand,

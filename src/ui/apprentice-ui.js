@@ -14,7 +14,7 @@ export function stepsHtml(hero){
 export function apprenticeTile(hero){
   const D = apprenticeDef(hero); if (!D) return '';
   const box = (title, body) => '<div class="pf-tile ap-tile"><h4>' + esc(title) + '</h4>' + body + '</div>';
-  if (!apprenticeMet(hero)) return box(D.goal, '<p class="pf-note">' + esc(D.promise) + '</p>' + stepsHtml(hero));
+  if (!apprenticeMet(hero)) return box(D.goal, stepsHtml(hero));   // (what they do for you is said at their post)
   if (!apprenticeTaken(hero)) return box(D.kicker, '<p class="pf-note">' + esc(D.waiting) + '</p>');
   const nx = nextStageNeeds(hero), f = nx ? Math.min(1, nx.xp / Math.max(1, nx.need)) : 1;
   return box(D.kicker, '<p class="pf-big"><b>' + esc(apprenticeName(hero)) + '</b> ' + esc(apprenticeStage(hero).nm.toLowerCase()) + '</p>' +

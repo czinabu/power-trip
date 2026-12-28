@@ -53,11 +53,11 @@ function detail(h){
     k.lines.map(t => '<p>' + esc(t) + '</p>').join('') + k.later.map(t => '<p class="ks-later">' + esc(t) + '</p>').join('') +
     (k.made && !runLive() ? '<div class="pf-dact"><span class="btn" data-build="1">' + W.again2 + '</span></div>' : '') + '</div>';
 }
-function col(h, tabs){
+function col(h){
   const own = shelfOf(h), more = guestShelf(h), n = own.filter(k => k.got).length;
   if (!news[h]) news[h] = [...keepNews(h)];
   if (!open[h] || !list(h).some(k => keyOf(k) === open[h])){ const k = list(h).filter(k => news[h].includes(keyOf(k))).pop() || own.filter(k => k.got).pop() || own[0]; open[h] = keyOf(k); }
-  return '<div class="pf-col pf-right ks">' + tabs +
+  return '<div class="pf-col pf-right ks">' +
     '<div class="ks-row"><div class="pz-line">' + own.map(k => tile(h, k)).join('') + '</div></div>' +
     '<div class="ks-det" aria-live="polite" data-n="' + n + '">' + detail(h) + '</div>' +
     (more.length ? '<div class="ks-row"><h4>' + W.others + '<em>' + W.othersLine + '</em></h4><div class="pz-line">' + more.map(k => tile(h, k)).join('') + '</div></div>' : '') + '</div>';

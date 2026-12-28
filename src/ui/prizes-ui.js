@@ -137,10 +137,10 @@ function first(h){
   if (c && c.look) return c.look.row + ':' + c.look.id;
   return (book(h).find(x => !wonIt(p, x)) || book(h)[0]).key;
 }
-function col(h, tabs){
+function col(h){
   const p = profileOf(h), all = book(h), n = all.filter(x => wonIt(p, x)).length;
   if (!open[h] || !news[h]){ news[h] = partNews(h).filter(k => all.some(x => x.key === k)); open[h] = first(h); }
-  return '<div class="pf-col pf-right pz">' + tabs +
+  return '<div class="pf-col pf-right pz">' +
     '<div class="pz-sum"><b>' + n + '</b> of ' + all.length + ' prizes won' + (news[h].length ? ' <em class="pf-new">' + news[h].length + ' NEW</em>' : '') + '<span class="pf-mbar"><i style="width:' + pct(n / all.length) + '"></i></span></div>' +
     '<div class="pf-split"><div class="pz-rows">' + rows(h).map(r => rowHtml(h, p, r)).join('') + '</div><aside class="pf-detail pz-det" aria-live="polite">' + detail(h) + '</aside></div></div>';
 }

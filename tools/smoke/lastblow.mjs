@@ -75,6 +75,7 @@ const CASES = {
     const { G } = GAME, e = T.throne(); T.need(e.fin.id === id, 'the last boss is ' + e.fin.id);
     T.beat(e); T.step(70);
     T.need(GAME.lastBlowState().can.spare && /HOLD/.test(T.prompt()), 'mercy is not offered: ' + T.prompt());
+    const tags = [...document.querySelectorAll('#lastblowp .sm-tag')].map(x => x.classList.contains('dark') ? 'dark' : 'light').join(); T.need(tags === 'dark,light', 'the two plates are marked: ' + tags);
     const key = (type) => document.dispatchEvent(new KeyboardEvent(type, { key: 'f', code: 'KeyF', bubbles: true }));
     if (how === 'spare'){
       key('keydown'); T.step(20); key('keyup'); T.step(30); T.need(T.stage() === 'wait', 'a tap of F spared him');   // (let go early: it runs back)
@@ -97,7 +98,7 @@ const CASES = {
     const { G } = GAME, def = GAME.missionById('gate-heart');
     GAME.startMission('gate-heart', def.objectives.findIndex(o => o.finale)); G.mode = 'play';
     const e = T.toBoss(); T.beat(e); T.step(70);
-    T.need(!GAME.lastBlowState().can.spare, 'mercy was offered outside a story');
+    T.need(!GAME.lastBlowState().can.spare, 'mercy was offered outside a story'); T.need(!document.querySelector('#lastblowp .sm-tag'), 'a blow that moves no meter is marked light or dark');
     T.key('e', 'KeyE'); T.need(T.until(() => G.mode === 'victory', 60 * 30, T.pops), 'the mission was never won');
   },
   // falls in phase II, up to the press on the retry button

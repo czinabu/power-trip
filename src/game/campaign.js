@@ -32,6 +32,8 @@ import { stageHolds } from '../ui/hud-stage.js';
 import { playOpening, resetScenes, playScene } from './cutscene.js';
 import { recordChapters } from './sandbox-unlocks.js';
 import { choiceAfter, choose, resetStory, storyChoices, answer, answered, storyWords } from './choices.js';
+import { inHand } from './in-hand.js';
+import { sideTag } from '../ui/side-mark.js';
 import { alignChoice, askGuests, setOwnChoice } from './alignment.js';
 import { groupVote, castVote, openVote } from './group-choice.js';
 import { ALIGN_WORDS } from '../data/alignment.js';
@@ -194,8 +196,8 @@ function chapterCleared(){
    it (shared.askFirst): the pop-ups (net/foes.js holdPopups), the calm's marker and its exchange, which can then answer
    what was chosen (game/aftermath.js), and the upgrade page (game/flow.js 'chapterdone').
    Co-op: the host's card brings the guests theirs (askGuests). A guest holds its own close the same way until it has
-   answered, or for ASK.guest seconds when the host never asks; one left on its own by then asks itself. */
-const ASK = { most: 20, guest: 30 };   // s: the longest the words and the last of the fight hold it back · how long a guest waits for the host's
+   answered, or for ASK.guest quiet seconds when the host never asks; one left on its own by then asks itself. */
+const ASK = { most: 20, guest: 30 };   // s: the longest the words and the last of the fight hold it back · how long a guest waits for the host's once nothing is being said or shown
 let askT = 0;
 export const BEFORE_CHOICE = {};   // choice id → a scene that comes before its card (game/pages.js): true for as long as the card has to wait
 // (a scene that breaks is reported, and the card comes without it: it can't hold up the story)
@@ -213,7 +215,7 @@ export function tickChoice(dt){
   const id = shared.askFirst;
   if (!id || cardUp()) return;
   if (G.chapter < 0 || G.chapterClosed !== G.chapter || answered(id)) return void choiceMade();   // (the run went elsewhere, or a guest's host went on without its pick)
-  askT += dt;
+  if (!G.coopGuest || !(commsBusy() || stageHolds() || inHand())) askT += dt;   // (a guest counts only the quiet: the host can't ask before the closing words and the scene after them are over)
   if (G.coopGuest){ if (askT > ASK.guest) choiceMade(); return; }   // (it comes with the host's: setOwnChoice below)
   if (!screenClear() || (askT < ASK.most && (coopRun.fight || commsBusy() || stageHolds()))) return;
   if (sceneFirst(id)) return;
@@ -377,7 +379,7 @@ function showChoice(ch, then, own = false, back = own){
   const c = chapterAt(G.chapter), group = groupVote();
   if (!own){ askGuests(ch.id); openVote(ch.id); }
   const hint = group ? 'Everyone picks at once. If you differ, a roll decides the story. Your own pick moves your own ' + alignWords()
-    : 'This choice stays with you for the rest of the story, and moves your ' + alignWords();
+    : 'This choice stays with you for the rest of the story';
   askChoice({ kicker: 'ACT ' + ROMAN[c ? c.act : 2] + ' · ' + (group ? 'A GROUP CHOICE' : 'A CHOICE'), title: ch.title, lines: storyWords(ch.lines), who: ch.who || storyVoice(undefined, chapterAt(G.chapter)),
     options: ch.options, hint, keep: group, sided: true },
     (k) => {
@@ -437,7 +439,7 @@ export function askChoice(q, onPick, resume = false){
   openCard('<div class="cc-inner cc-choice hero-' + G.hero + '">' +
     '<div class="cc-act">' + esc(q.kicker) + '</div><h1 class="cc-title">' + esc(q.title) + '</h1>' +
     lore(q.lines, q.who) +
-    '<div class="cc-pick">' + q.options.map(o => '<div class="cc-opt brk' + (o.side ? ' al-' + o.side : '') + '" data-go="' + o.key + '"><b>' + esc(o.label) + '</b><span>' + esc(o.line) + '</span></div>').join('') + '</div>' +
+    '<div class="cc-pick">' + q.options.map(o => '<div class="cc-opt brk' + (o.side ? ' al-' + o.side : '') + '" data-go="' + o.key + '">' + sideTag(o.side) + '<b>' + esc(o.label) + '</b><span>' + esc(o.line) + '</span></div>').join('') + '</div>' +
     '<div class="cc-hint">' + esc(q.hint || '') + '</div>' +
     '</div>', (k) => {
       if (!q.options.some(o => o.key === k)) return;

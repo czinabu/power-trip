@@ -76,10 +76,17 @@ in the project files (`hero-ui/hero-ui-direction.html`).
 
 The moment a choice or a deed counts for light or dark, `ui/side-mark.js` says which: one word in the hero's own terms, over the
 profile's meter with the mark sliding to where they stand now, and a sound. A choice also tints the edges of the screen; a foe spared or struck
-down gets a small, short one. It comes after the answer, never before. Anything new that moves the meter goes through `moveMeter`
+down gets a small, short one. Anything new that moves the meter goes through `moveMeter`
 (`game/alignment.js`) and gets it for free. Test: `npm run smoke:alignment`.
 
 ![The answer, light and dark, for each hero](screenshots/side-mark.jpg)
+
+Before the answer, every option that moves the meter carries the same word (`sideTag`), on the cards, on the two plates of a
+choice made in a scene or over a beaten boss, and on SPARE. One that moves nothing (practice, a boss outside his story) has none.
+The plates (`ui/two-ways.js`) also say what each does, and a scene says what is at stake above them: `stake` on the choice and
+`short` on the option, in the hero's campaign file. Neither gives away what comes of it later. Tests: `smoke:lastblow`, `smoke:coop-choice`.
+
+![Before the answer, for each hero](screenshots/side-tags.jpg)
 
 ## The menus
 

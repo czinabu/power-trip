@@ -99,17 +99,25 @@ try {
     await guest.evaluate(() => { if (GAME.G.cutscene) GAME.cutscene.skipScene(); }); await host.waitForTimeout(700);
   }
   await host.evaluate(sweep);
-  await host.waitForFunction(() => /GROUP CHOICE/.test((document.querySelector('#chapcard.open') || {}).textContent || ''), null, poll);
+  // (first the vault's closing words, up to 20 s of them, then the Ledger open in the Jedi's hands: game/pages.js. Nobody is asked before it is read)
+  await host.waitForFunction(() => /GROUP CHOICE/.test((document.querySelector('#chapcard.open') || {}).textContent || ''), null, { timeout: 120000, polling: 250 });
   await guest.bringToFront();
   await guest.waitForFunction(() => /GROUP CHOICE/.test((document.querySelector('#chapcard.open') || {}).textContent || '') && document.querySelector('#chapcard.open .cc-opt'), null, poll);
   await shot(guest, 'guest-asked');
   console.log('ok   both screens are asked the choice at once');
+  // which way each one's own pick went is on their own screen at once, and on nobody else's (ui/side-mark.js)
+  const mark = (page) => page.evaluate(() => { const e = document.getElementById('sidemark'); return e ? e.className + ' ' + e.querySelector('b').textContent : 'nothing'; });
   await host.click('#chapcard.open .cc-opt[data-go="saved"]');
+  const mh = [await mark(host), await mark(guest)];
+  if (mh[0] !== 'light on LIGHT' || mh[1] !== 'nothing') throw new Error('the host\'s pick did not say LIGHT on its own screen alone: ' + JSON.stringify(mh));
   await host.waitForFunction(() => /WAITING FOR FRIEND/i.test(document.querySelector('#chapcard.open').textContent), null, poll);
   if (/BURN|SAVE IT|CARRY/.test(await guest.evaluate(() => document.querySelector('#chapcard.open .gv-list') ? document.querySelector('#chapcard.open .gv-list').textContent : ''))) throw new Error('the host\'s pick showed before everyone chose');
   await shot(host, 'host-waiting-on-pick');
   console.log('ok   host waits: ' + (await card(host)).replace(/\s+/g, ' ').slice(0, 160));
   await guest.click('#chapcard.open .cc-opt[data-go="burned"]');
+  const mg = [await mark(guest), await mark(host)];
+  if (mg[0] !== 'dark on RUTHLESS' || / RUTHLESS$/.test(mg[1])) throw new Error('the guest\'s pick did not say RUTHLESS on its own screen alone: ' + JSON.stringify(mg));
+  console.log('ok   each sees which way their own pick went: ' + mh[0] + ' · ' + mg[0]);
   await Promise.all([host, guest].map(p => p.waitForFunction(() => document.querySelector('#chapcard.open .gv-res'), null, poll)));
   const rh = await host.evaluate(() => GAME.voteState()), rg = await guest.evaluate(() => GAME.voteState());
   await shot(host, 'host-roll'); await shot(guest, 'guest-roll');

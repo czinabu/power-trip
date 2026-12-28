@@ -585,7 +585,7 @@ window.GAME.duelView = { glintsUp, bladeGlint, duelPlate, cueLevel, bladeDim };
 window.GAME.guard = { guardMeets, guardState, baitGuards, pvpOn };   // the soft directional block and the feint (player/jedi/guardline.js, enemies/duel.js)
 import { standInfo } from './ui/showcase.js';
 import { homeChapter } from './ui/home-view.js';
-Object.assign(window.GAME, { home: { info: standInfo, chapter: homeChapter, menu: () => setOverlayState('menu') } });   // the hero and the place on the home screen, for tests
+Object.assign(window.GAME, { homeStage: { info: standInfo, chapter: homeChapter, menu: () => setOverlayState('menu') } });   // the hero and the place on the home screen, for tests
 Object.assign(window.GAME, { hub: { startHub, goWing, hubs: HUBS, get wings(){ return curHub().wings; }, get id(){ return GAME.G.hubId; }, welcome: { get state(){ return welcomeState(); }, get stops(){ return welcomeStops(); }, get target(){ return welcomeState().target; }, forget: forgetWelcome, open: replayWelcome, tour: replayTour }, news: { get noted(){ return newsNoted(); }, forget: forgetNews }, launch: hubLaunch, home: homePlaces, homeCard: () => homeCard(GAME.G.hero), quests: () => newsSteps(GAME.G.hubId), forgetHome: forgetGrowthNews } });   // the hubs (game/hub.js), for tests and shots: wings are the current hub's
 // the post-game (data/ngplus.js, game/profile.js): what the NEW GAME+ smoke suite (tools/smoke/ngplus.mjs) reads
 import { CUSTOMIZE as CUSTOMIZE_ROWS } from './data/customize.js';

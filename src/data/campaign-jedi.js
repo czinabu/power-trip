@@ -368,7 +368,8 @@ export const JEDI_CHAPTERS = {
 
 /* THE CHOICES — asked on a card after a chapter is cleared (`after`), or after the last boss falls (`after: 'end'`).
    The run remembers the answer (G.story, saved with the run) and the words above pick by it; `default` stands in until
-   it's asked (a save from before it was). `who` says it (the chapter's voice if not). */
+   it's asked (a save from before it was). Asked in a scene and not on a card (ui/two-ways.js), `stake` is one line on what it is
+   about, and an option's `short` stands in for its line. `who` says it (the chapter's voice if not). */
 export const JEDI_CHOICES = [
   { id: 'ledger', after: 'archive', default: 'saved', title: 'THE LEDGER OF NAMES',
     lines: ['Twenty years of names, and it is already burning at the edges.',
@@ -376,12 +377,12 @@ export const JEDI_CHOICES = [
     options: [
       { key: 'saved', label: 'CARRY IT OUT', line: 'It shows you where the masters are. Vexis can still take it.' },
       { key: 'burned', label: 'BURN IT', line: 'Nobody can use it, and nobody can find those children. Not even you.' } ] },
-  { id: 'ilsa', after: 'chase', default: 'spared', title: 'ILSA VENN',
+  { id: 'ilsa', after: 'chase', default: 'spared', title: 'ILSA VENN', stake: 'Ilsa opened the temple gate to the Empire. Now she is beaten.',
     who: 'GENERAL KAST',
     lines: ['She is on her knees, and her saber is out of reach.', 'Whatever you choose, I will stand by it. But you are the one who has to live with it.'],
     options: [
       { key: 'spared', label: 'SPARE HER', line: 'Take her with you. She knows the way to Exegol.' },
-      { key: 'struck', label: 'STRIKE HER DOWN', line: 'She opened the gate. She has had her last chance.' } ] },
+      { key: 'struck', label: 'STRIKE HER DOWN', line: 'She opened the gate. She has had her last chance.', short: 'She dies here, on the dock.' } ] },
   // (late: asked on its own card the night before the next chapter, after everything the chase leaves behind)
   { id: 'chips', after: 'chase', late: true, default: 'stand', title: 'THE THIRTY-ONE',
     who: 'COMMANDER SEXTON',
@@ -390,17 +391,17 @@ export const JEDI_CHOICES = [
     options: [
       { key: 'stand', label: 'LET THEM STAND WITH YOU', line: 'The whole battalion on the line. If the order comes, thirty-one rifles are on it too.' },
       { key: 'keep', label: 'KEEP THEM OFF THE LINE', line: 'They wait aboard the last ship, with the families. You will be short of men all morning.' } ] },
-  { id: 'hilt', after: 'open-door', default: 'his', title: 'HIS GENERAL\'S LIGHTSABER',
+  { id: 'hilt', after: 'open-door', default: 'his', title: 'HIS GENERAL\'S LIGHTSABER', stake: 'The lightsaber you carry belonged to Sexton\'s General, who trained Sera.',
     who: { by: 'sexton', lost: 'HINGE', else: 'COMMANDER SEXTON' },
     lines: { by: 'sexton', lost: ['You still have his General\'s lightsaber on your belt. He looked at it every day.'], else: ['You still wear it. I can look at it now. I did not think I would.'] },
     options: [
-      { key: 'sera', label: 'GIVE IT TO SERA', line: 'It was her master\'s. She told you to wear it until the Commander could bear to see it.' },
-      { key: 'his', label: { by: 'sexton', lost: 'LAY IT WITH HIM', else: 'GIVE IT TO SEXTON' }, line: 'He was laughing with the man who carried it, a minute before.' } ] },
+      { key: 'sera', label: 'GIVE IT TO SERA', line: 'It was her master\'s. She told you to wear it until the Commander could bear to see it.', short: 'She carries her master\'s blade from now on.' },
+      { key: 'his', label: { by: 'sexton', lost: 'LAY IT WITH HIM', else: 'GIVE IT TO SEXTON' }, line: 'He was laughing with the man who carried it, a minute before.', short: { by: 'sexton', lost: 'He takes it back to his General himself.', else: 'He keeps it, for the General he lost.' } } ] },
   { id: 'vexis', after: 'end', default: 'ended', title: 'DARTH VEXIS',
     who: 'MASTER VAEL',
     lines: ['He is beaten. He will not get up again unless we let him.', 'He was my student. I failed him once. Let me take him home, and try again. Or end it. You have earned the right to choose.'],
     options: [
-      { key: 'vael', label: 'GIVE HIM TO VAEL', line: 'Vexis lives, a prisoner. Vael tries to bring him back.' },
+      { key: 'vael', label: 'GIVE HIM TO VAEL', line: 'Vexis lives, a prisoner. Vael tries to bring him back.', short: 'He lives, a prisoner. Vael tries to bring him back.' },
       { key: 'ended', label: 'END IT', line: 'Vexis falls here, on his own throne.' } ] },
 ];
 

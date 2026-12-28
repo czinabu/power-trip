@@ -185,7 +185,7 @@ export const FINDING_MISSIONS = {
         twist: { kind: 'calls', line: all('Hit the one under Rook\'s arrow, quickly. It hurts far more.') },
         pulses: [ { grunt: 2, blaster: 1 }, { grunt: 2, grenadier: 1 }, { blaster: 2, lancer: 1 }, { grunt: 2, officer: 1 }, { grunt: 2, blaster: 1, sniper: 1 } ],
         every: [8, 11], cap: 6, from: [-Math.PI * 0.45, Math.PI * 0.95], aggro: 9,
-        doneLine: 'THEY\'RE RUNNING', doneSub: 'All but one of them.' },
+        doneLine: 'THE ENGINE CATCHES', doneSub: 'One of them is not done with you.' },
 
       { kind: 'duel', title: 'DROP THE BREAKER', start: [-4, 12, Math.PI],
         task: all('Beat the Breaker'),

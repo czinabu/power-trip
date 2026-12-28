@@ -85,6 +85,7 @@
     "smoke:coop-kharel": "node tools/smoke/coop-kharel.mjs",
     "smoke:coop-magistrate": "node tools/smoke/coop-magistrate.mjs",
     "smoke:moments": "node tools/smoke/moments.mjs",
+    "smoke:mopup": "node tools/smoke/mopup.mjs",
     "smoke:coop-moments": "node tools/smoke/coop-moments.mjs",
     "smoke:factions": "node tools/smoke/factions.mjs",
     "smoke:brutes": "node tools/smoke/brutes.mjs",

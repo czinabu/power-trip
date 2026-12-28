@@ -45,6 +45,7 @@ import { pad } from '../engine/gamepad.js';
 import { welcomeCard, answerWelcome, guideTo, replayWelcome, replayTour, welcomeStation, setWelcomeOpener } from '../game/hub-welcome.js';
 import { SHIP_WING, shipOf } from '../data/hero-ships.js';
 import { galaxyPanel, helmPanel, galaxyPick } from './galaxy-ui.js';
+import { flightOn, startFlight, setFlightPanels } from '../flight/flight.js';
 import { takeRaidJump, arriveAt } from '../game/ship-nav.js';
 import { hyperjump } from './hyperspace.js';
 import { apprenticeDef, apprenticeName, takeApprentice, setApprenticeHome, apprenticeMet, apprenticeSteps, apprenticeTold, dayDue, trialState, homeState } from '../allies/apprentice.js';
@@ -353,7 +354,7 @@ new MutationObserver((ms) => {
    is aboard, CALL THE PARTY ABOARD for the host, and the usual ready check on whatever the host launches; a guest sees
    the host's course on both, and JOIN. */
 function shipCtx(act, again){
-  return { B, again, guest: guest(), party: party(), askParty, gateButton, raidButton, ngButton, zoneButtons, foldLater,
+  return { B, again, flying: flightOn(), takeOff: () => startFlight(), guest: guest(), party: party(), askParty, gateButton, raidButton, ngButton, zoneButtons, foldLater,
     rerender: () => { if (isOpen() && station && station.act === act) renderShip(act, true); },
     openMap: () => open({ id: 'galaxy', name: 'GALAXY MAP', act: 'galaxy' }),
     openHelm: () => { const h = shipOf(G.hubId).wing.stations.find(x => x.id === 'helm'); open({ id: 'helm', name: h ? h.name : 'THE HELM', act: 'helm' }); },
@@ -372,6 +373,8 @@ function renderShip(act, again = false){
   if (again){ const box = panel.querySelector('.hb-box'); if (box) box.classList.add('gx-again'); }   // (a world picked: the card stays put, no second rise)
 }
 export { galaxyPick };
+// in flight (flight/flight.js): the map on its key, and the helm's page for the world she is over, to set down on
+setFlightPanels({ map: () => open({ id: 'galaxy', name: 'GALAXY MAP', act: 'galaxy' }), land: () => open({ id: 'helm', name: 'THE HELM', act: 'helm' }), shut: () => closeHubPanel(), open: () => isOpen() && !!station && (station.act === 'galaxy' || station.act === 'helm') });
 
 /* ---------------- THE RAID TABLE (data/raids.js) ----------------
    The raid, its day of modifiers (and when the next deal comes), each hero's job in it with yours marked, who comes along

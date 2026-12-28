@@ -129,7 +129,7 @@ function swapIn(group, skip){
   const see = cache.see, pairs = [];
   see.value = 0;
   walk(group, skip, o => {
-    if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
+    if (!o.isMesh || !o.material || Array.isArray(o.material) || o.userData.ownLight) return;
     if (o.material.depthTest === false) return;   // overlays drawn over everything (health and guard bars) stay crisp
     const real = o.material;
     let clone = cache.clones.get(real);

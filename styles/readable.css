@@ -89,6 +89,16 @@
 #cutscene.one .cs-line{bottom:4vh;padding:.4em .9em .48em;background:rgba(4,8,14,var(--sub-bg))}
 /* bigger than the bar holds: the plate goes behind it, over the edge of the picture (black on black below) */
 body.sub-tall #cutscene:not(.one) .cs-line{padding:.3em .9em .4em;background:rgba(0,0,0,var(--sub-bg))}
+/* ...or beside whoever says them (ui/scene-say.js, which places it): no box, the name small over short rows, with a soft dark glow that
+   hugs the letters (backing SOLID puts a plate behind them) */
+#cutscene .cs-line.near,#cutscene.one .cs-line.near,body.sub-tall #cutscene:not(.one) .cs-line.near{left:0;top:0;bottom:auto;transform:none;max-width:none;padding:0;background:none;text-align:left;isolation:isolate}
+#cutscene .cs-line.near.on{animation:csNear .28s ease both}
+#cutscene .cs-line.hold{animation:none!important;opacity:0}
+#cutscene .cs-line.near :is(.cs-who,.cs-say){--sh:rgba(6,8,14,min(1,calc(var(--sub-bg)*1.2)));text-shadow:0 0 1px #000,0 1px 3px rgba(0,0,0,.95),0 0 .22em var(--sh),0 0 .5em var(--sh),0 0 .5em var(--sh),0 0 1.1em var(--sh),0 0 1.1em var(--sh),0 0 2.2em var(--sh)}
+#cutscene .cs-line.near .cs-who{color:color-mix(in srgb,var(--who) 72%,#fff);font-size:max(12px,.6em);margin-bottom:.32em}
+body[data-subback='solid'] #cutscene .cs-line.near{padding:.45em .75em .55em;border-radius:6px;background:rgba(8,11,18,var(--sub-bg))!important}
+#cutscene .cs-line.near .cs-say{margin-inline:0;font-weight:600;line-height:1.22;text-wrap:balance}
+@keyframes csNear{from{opacity:0}to{opacity:1}}
 #cutscene .cs-k,#cutscene .cs-skip,#cutscene .cs-gk{font-size:calc(13px*var(--ui))}
 #cutscene .cs-p{font-size:calc(16px*var(--ui))}
 #cutscene .cs-where{font-size:calc(13px*var(--ui))}

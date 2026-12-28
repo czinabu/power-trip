@@ -43,6 +43,7 @@ import { dashSafe } from '../player/helpers.js';
 import { strikeAt } from '../data/poses.js';
 import { stance } from '../player/helpers.js';
 import { isGunner } from '../state.js';
+import { heroGives } from '../enemies/duel-ground.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const fromOf = (m) => m.from || 0;   // (the host's own messages carry no seat: it is seat 0)
@@ -300,6 +301,7 @@ function verdict(m, mine){
     player.flinchT = player.flinchMax = Math.max(player.flinchT || 0, 0.5); player.flinchAt = G.gt; player.flinchHeavy = true;
     player.queuedAtk = false;
     clashFlash(cp, 0xffd24a, true); S.parry(cp);
+    heroGives('sentBack', -fwd().x, -fwd().z);   // and it drives you back (data/duel-ground.js)
     floater(pp, 'PARRIED', '#ffb84a');
   } else if (m.r === 'blocked' || m.r === 'clashed'){
     if (player.swing && player.atkT > 0) recoilSwing(cp);

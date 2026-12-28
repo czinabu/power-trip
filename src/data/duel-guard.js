@@ -33,7 +33,7 @@ export const GUARD_TURN = {
   fooled: { padawan: 0.12, knight: 0.5, master: 0.56 },
   turn: 0.2, manual: 0.09, catchAt: 0.75, hold: 0.9, flick: 1.25, keyLead: 0.3, range: 4.6, rangePvp: 7,
   clean:  { stam: 0.6, chip: 0.4 },
-  beaten: { stam: 2.2, chip: 2.3, push: 1.6 },
+  beaten: { stam: 2.2, chip: 2.3 },
   // the crescent on your own guard: how far in front of the chest it sits (m), and its colours (placed: how bright it
   // pulses, 0 … 1, as you send it somewhere by hand)
   ring: { faint: 0.2, placed: 0.75, fwd: 0.55, up: 1.3, colour: 0xdff4ff, turning: 0x8aa6c0, clean: 0xffe08a, beaten: 0xff6a3a },

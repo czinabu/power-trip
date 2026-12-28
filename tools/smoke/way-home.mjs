@@ -49,7 +49,7 @@ async function solo(browser, hero){
   const past = () => page.evaluate(() => { for (const s of ['#forms.open [data-go]', '#armory.open [data-go]', '#armorypick.open [data-go]', '#abilitycard.open [data-pick="0"]', '#abilitycard.open [data-next]', '#meditate.open [data-fork]', '#meditate.open .go']){ const b = document.querySelector(s); if (b && b.offsetParent) return void b.click(); }
     const t = document.getElementById('skilltree'); if (t.style.display === 'flex') document.getElementById('continueBtn').click(); });
   const come = async (fn, arg, s = 75) => { for (const t = Date.now(); Date.now() - t < s * 1000;){ if (await page.evaluate(fn, arg)) return true; await past(); await page.waitForTimeout(150); }
-    console.log('    ' + JSON.stringify(await page.evaluate(() => ({ mode: GAME.G.mode, hub: !!GAME.G.hub, ch: GAME.G.chapter, tale: GAME.G.storyHero, card: GAME.G.cardUp, skill: GAME.G.skillSelect, paused: GAME.G.paused, sel: GAME.G.modeSel, open: [...document.querySelectorAll('.open')].map(x => x.id).join(), ov: document.getElementById('overlay').className, go: document.getElementById('goText').textContent })))); return false; };
+    console.log('    ' + JSON.stringify(await page.evaluate(() => ({ mode: GAME.G.mode, hub: !!GAME.G.hub, ch: GAME.G.chapter, tale: GAME.G.storyHero, card: GAME.G.cardUp, skill: GAME.G.skillSelect, paused: GAME.G.paused, sel: GAME.G.modeSel, open: [...document.querySelectorAll('.open')].map(x => x.id).join(), ov: document.getElementById('overlay').className, go: document.getElementById('goText').textContent, up: document.getElementById('overlay').style.display, boot: document.getElementById('boot').hidden ? 'gone' : document.getElementById('boot').className, focus: document.hasFocus() })))); return false; };
   // (loaded: the loading screen gone, or the next thing launched is not heard, ui/loading.js)
   const card = (tale, ch) => come(([t, c]) => { const G = GAME.G; return LOADED() && G.mode === 'play' && G.cardUp && !!document.querySelector('#chapcard.open .cc-brief') && G.chapter === c && (G.storyHero === 'gate') === (t === 'gate'); }, [tale, ch]);
   const home = () => come((id) => { const G = GAME.G; return LOADED() && G.mode === 'play' && G.hub && G.hubId === id && !G.paused && !G.skillSelect && !G.cardUp; }, HUB[hero]);
@@ -99,7 +99,8 @@ async function solo(browser, hero){
     let l = await line(); check(/Act IV.*BUYER/i.test(l) && l.endsWith(hero), hero + ': opened again, CONTINUE is Act IV: ' + l);
     await click('#mode-continue'); step(await card('gate', 2), hero + ': and goes there');
     // the story now, and it leaves Act IV alone
-    await click('#chapcard .cc-hub'); await home(); await page.evaluate(() => GAME.hub.launch('campaign')); step(await card('story', 2), hero + ': their own story picks up where it was'); await chapter('story', 3); await page.waitForTimeout(700);
+    await click('#chapcard .cc-hub'); await home(); await page.evaluate(() => { GAME.hub.goWing(Object.keys(GAME.hub.wings).find(w => w !== GAME.G.hubWing)); setTimeout(() => GAME.hub.launch('campaign'), 300); });   // (while the hub's next room is still loading: the start waits its turn, ui/loading.js)
+    step(await card('story', 2), hero + ': their own story picks up where it was'); await chapter('story', 3); await page.waitForTimeout(700);
     k = await kept(); check(k.gate === 2 && k.story === 3, hero + ': going on with it leaves Act IV alone: ' + JSON.stringify(k));
     await open(); l = await line(); check(/^Story/.test(l) && l.endsWith(hero), hero + ': and CONTINUE is the story, played last: ' + l);
     // Act IV won
@@ -131,12 +132,12 @@ async function coop(){
   await pair.close();
 }
 
+// the heroes side by side, each in a browser of its own (nothing is drawn, so most of it is waiting); one at a time for pictures
 if (ONLY.includes('solo')){
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-  // (two at a time, each in a page of its own: one after another they took 12 minutes on GitHub's machines)
+  const one = async (h) => { const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }); await solo(browser, h); await browser.close(); };
   const heroes = (process.env.HEROES || 'jedi,mando,trooper').split(',');
-  await Promise.all([0, 1].map(async () => { while (heroes.length) await solo(browser, heroes.shift()); }));
-  await browser.close();
+  // (two at a time: GitHub's machines have four cores, and three games at once crawl on the slow ones)
+  await Promise.all((SHOTS ? [0] : [0, 1]).map(async () => { while (heroes.length) await one(heroes.shift()); }));
 }
 if (ONLY.includes('coop')) await coop();
 console.log(failed ? '\nWAY HOME SMOKE FAILED' : '\nthere is a way home from every chapter'); process.exit(failed ? 1 : 0);

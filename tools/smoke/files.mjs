@@ -52,8 +52,8 @@ check(await page.evaluate(() => !document.querySelector('#mode-campaign .md').te
 check(await page.evaluate(() => localStorage.getItem('sw_sens') === '1.7' && GAME.G.mouseSens === 1.7), 'settings are shared across files');
 // earn a little in file 2
 await page.evaluate(() => localStorage.setItem('sw_mission_pursuit_mando', '1'));
-// (in the game's own copy too: the next thing it writes down would put the old one back)
-await page.evaluate(() => { const p = Object.assign(GAME.PROFILE.profileOf('mando'), { xp: 150, rank: 1 }), s = JSON.parse(localStorage.getItem('sw_profile')); s.heroes.mando = p; localStorage.setItem('sw_profile', JSON.stringify(s)); });
+// (in the game's own record too: it saves that by itself a moment after the switch, and would write over this)
+await page.evaluate(() => { Object.assign(GAME.PROFILE.profileOf('mando'), { xp: 150, rank: 1 }); const s = JSON.parse(localStorage.getItem('sw_profile')); s.heroes.mando = { ...(s.heroes.mando || {}), xp: 150, rank: 1 }; localStorage.setItem('sw_profile', JSON.stringify(s)); });
 check(await page.evaluate(() => { const n = []; for (let i = 0; i < localStorage.length; i++) n.push(localStorage.key(i)); return n.includes('sw_mission_pursuit_mando') && !n.some(k => /^sw_f\d:/.test(k)) && !n.includes('sw_camp_jedi'); }), 'walking the keys in file 2 sees only its own and the settings');
 
 await page.click('#fileline'); await shot('03-files-panel-2');

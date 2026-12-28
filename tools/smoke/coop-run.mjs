@@ -19,6 +19,7 @@ const poll = { timeout: 120000, polling: 250 };   // on a timer (only one page i
 
 async function open(name){
   const page = await browser.newPage({ viewport: { width: 480, height: 270 } });
+  page.setDefaultTimeout(120000);   // (a click waits for two still frames, and a slow runner draws the menus at one every few seconds)
   page.on('pageerror', e => errors.push(name + ': ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(name + ': ' + m.text()); });
   await page.addInitScript(() => {
@@ -222,7 +223,7 @@ try {
   await host.waitForTimeout(2500);
   if (await host.evaluate((w) => GAME.G.endlessWave !== w, w0)) throw new Error('the host started the next wave while the guest was still picking');
   await guest.evaluate(() => { document.getElementById('skilltree').style.display = 'none'; GAME.G.skillSelect = false; });
-  await host.waitForFunction((w) => GAME.G.endlessWave !== w, w0, poll);
+  await waitGame(host, (w) => GAME.G.endlessWave !== w, w0, { what: 'the next wave once the guest has picked' });   // (the lull runs on the game's clock)
   // a pause on one side does not freeze the other's fight: the host's foes keep moving while the guest's pause is up
   await guest.evaluate(() => { GAME.G.paused = true; });
   const gt0 = await host.evaluate(() => GAME.G.gt);

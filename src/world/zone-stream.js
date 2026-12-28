@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { shared, solids, pillars } from '../state.js';
 import { camera, scene } from '../engine/renderer.js';
-import { bakeArena } from './ink.js';
+import { bakeArena, joinBaked } from './ink.js';
 import { autoSolids } from './autosolid.js';
 import { nameSolids } from './matter.js';
 import { propOwner, dropProps } from './camblock.js';
@@ -164,6 +164,18 @@ function buildChunk(c, ms = Infinity){
     if (ms < Infinity && performance.now() - t0 > ms / 2){ ZS.job = job; return; }
     const lot = job.lots.shift();
     propOwner(c.key); try { bakeArena(lot, ZS.ink); } finally { propOwner(null); }
+  }
+  // the shares' meshes joined, one per material, a material at a time
+  if (!job.joins) job.joins = RAW ? [] : joinBaked(job.g);
+  while (job.joins.length){
+    if (over()){ ZS.job = job; return; }
+    job.joins.shift()();
+  }
+  // how far each reaches, which the first draw would otherwise work out for all of them in one frame
+  if (!job.reach){ job.reach = []; job.g.traverse(o => { if (o.isMesh && !o.geometry.boundingSphere) job.reach.push(o.geometry); }); }
+  while (job.reach.length){
+    if (over()){ ZS.job = job; return; }
+    job.reach.pop().computeBoundingSphere();
   }
   if (ZS.job === job) ZS.job = null;
   ZS.root.add(job.g);

@@ -7,6 +7,7 @@ import './engine/save-files.js';   // before anything reads localStorage: the ac
 import './ui/boot.js';   // first: the loading screen hears that the game's code is in (ui/boot.js)
 import './engine/photo-keys.js';   // photo mode hears every key before anyone while it is up (engine/photo-keys.js)
 import './engine/rebind.js';   // the player's own keys: its listeners are the first on the window (engine/rebind.js)
+import './flight/keys.js';   // ...and the hands on a ship's stick right behind them: while she is flown the fight's keys never hear a press (flight/keys.js)
 { const bv = document.getElementById('buildver'); if (bv && typeof __BUILD_LABEL__ !== 'undefined') bv.textContent = __BUILD_LABEL__; }   // build label on the main menu (vite.config.js)
 import { BLADE_U } from './fx/blade-glow.js';
 import { switchWeapon, beskarPress } from './player/mando/weapons.js';
@@ -169,6 +170,10 @@ import { updateGlance } from './game/glance.js';
 import { lookNow } from './game/look.js';
 import { updateTalk } from './game/talk.js';
 import { updateHub, startHub, goWing, curHub } from './game/hub.js';
+import { flightOn, updateFlight, startFlight, endFlight, flightState, flightRun } from './flight/flight.js';
+import { onPad } from './flight/pad.js';
+import { buildPlace } from './flight/space.js';
+import { GALAXY } from './data/hero-ships.js';
 import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow } from './game/zone.js';
 import { zoneQuest, zoneGivers, zoneQuestMarks } from './game/zone-quests.js';
 import { noteZone } from './game/profile.js';
@@ -297,6 +302,12 @@ function tick(ts){
   const frameT = typeof ts === 'number' ? ts : performance.now();
   const rawDt = lastFrameT < 0 ? 0 : Math.max(0, Math.min((frameT - lastFrameT) / 1000, 0.05));
   lastFrameT = frameT;
+  // your own ship in your hands: space is drawn in the hub's place, and the hub behind it stands still (flight/flight.js)
+  if (flightOn()){
+    updateFlight(rawDt); updateCoop(rawDt); updateWaits(); updateWaiting(rawDt); MUSIC.updateState(); updateAudio(rawDt);
+    bootFrame(); qualityGovernor(!G.paused && !G.skillSelect && G.mode === 'play');
+    if (flightOn()) return;
+  }
   let dt = rawDt;
   updateWheel();   // the squad's command wheel: opens on a held H and slows the world while it's up (allies/wheel.js)
   if (G.slowmoT > 0){
@@ -433,7 +444,7 @@ setPaint(() => { if (showcaseActive() || G.mode === 'menu') return null; moodDra
 tick();
 
 /* expose configs + API for live tweaking and future edits (dev console) */
-window.GAME = { JEDI_PATH, PATH_DATA, restyle: refreshWorn, portrait: portraitNow, loadInto, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DATA, arcadeId: () => randomArcadeId(), missionById: defById,
+window.GAME = { flight: { on: flightOn, start: startFlight, end: endFlight, state: flightState, run: flightRun, pad: onPad, worlds: GALAXY, build: (id) => buildPlace(id, flightState.dir) }, JEDI_PATH, PATH_DATA, restyle: refreshWorn, portrait: portraitNow, loadInto, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DATA, arcadeId: () => randomArcadeId(), missionById: defById,
   remixes: { weekly: weeklyRemixId, idFor: remixIdFor, pool: () => REMIX_POOL().map(m => m.id) }, TWIST_DECK, infiltrate: { info: infiltrateInfo, INFIL },
   missionDefs: () => ({ ...MISSION_LIST, ...Object.fromEntries(SIDE_ALL.map(q => [SIDE_PFX + q.slug, defById(SIDE_PFX + q.slug)])) }),
   NGPLUS, ALIGNMENT, shared, coopRun, coopHooks, partnerShown, partnerInfo, partnerMate, teamup: { info: teamupInfo, press: teamupPress, reset: resetTeamups, TEAMUP, TEAMUPS }, CFG, ENEMY_TYPES, LEVELS, BOSS_CFG, BOSS_MANDO, STANCES, SKILLS, MANDO, MANDO_WEAPONS, G, enemies, player, pillars, solids, rockets, detos, bolts,

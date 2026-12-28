@@ -157,6 +157,15 @@ const CONTROLS = {
     ]},
   ],
 };
+// at the stick of your own ship (flight/keys.js, flight/pad.js): the same for every hero
+const FLYING = { title: 'FLYING YOUR SHIP', rows: [
+  ['MOUSE', 'Steer', 'Take the stick at the helm on board: FLY THE SHIP'],
+  ['W / S', 'Throttle'], ['SHIFT', 'Boost'], ['X', 'Brake'],
+  ['RMB', 'Drift', 'She slides on while you turn; let go and she is pushed onto the new heading', 1],
+  ['A / D / SPACE / C', 'Slide', 'Side thrusters: left, right, up and down', 1], ['Q / E', 'Roll', '', 1],
+  ['M', 'Galaxy map', 'Set a course, then bring the crosshair onto it'], ['F', 'Punch it', 'Lined up with the course: jump to lightspeed · close to a world: land'], ['G', 'Leave the helm'],
+] };
+const FLYING_PAD = [['RS', 'Steer'], ['LS', 'Throttle, and slide left and right'], ['RT', 'Boost'], ['X', 'Brake'], ['LT', 'Drift', '', 1], ['UP / DOWN', 'Slide up and down', '', 1], ['LB / RB', 'Roll', '', 1], ['Y', 'Galaxy map'], ['A', 'Punch it, or land'], ['B', 'Leave the helm']];
 const TIPS = {
   jedi: [
     '<b>Pause</b> with TAB (or ESC); TAB or ENTER resumes. TAB keeps you in fullscreen, where ESC may drop you out.',
@@ -234,6 +243,7 @@ function padGroups(hero){
   const gl = PAD_GLYPHS[pad.family];
   const groups = (PAD_CONTROLS[hero] || PAD_CONTROLS.jedi).map(g => ({ title: g.title,
     rows: g.rows.map(([keys, action, note, adv, forms]) => [padText(keys, hero), padText(action, hero), padText(note, hero), adv, forms]) }));
+  groups.push({ title: FLYING.title, rows: FLYING_PAD.map(([k, ...rest]) => [k.split(' / ').map(x => gl[x] || x).join(' / '), ...rest]) });
   // the menus: under SHOW ALL MOVES
   groups.push({ title: 'MENUS', adv: 1, rows: PAD_MENU.map(([k, a, n]) => [k.split(' / ').map(x => gl[x] || x).join(' / '), a, n, 1]) });
   return groups;
@@ -300,7 +310,7 @@ export function renderControls(hero){
   const el = document.getElementById('ctl'); if (!el) return;
   wireTip(el); hoverRow = focusRow = null; placeTip();
   // (the keyboard page says the keys the player picked: engine/rebind.js)
-  const groups = device === 'pad' ? padGroups(hero) : (CONTROLS[hero] || CONTROLS.jedi).map(g => ({ ...g, rows: g.rows.map(([k, a, n, ...rest]) => [keyText(k, hero), a, n && keyProse(n, hero), ...rest]) }));
+  const groups = device === 'pad' ? padGroups(hero) : [...(CONTROLS[hero] || CONTROLS.jedi), FLYING].map(g => ({ ...g, rows: g.rows.map(([k, a, n, ...rest]) => [keyText(k, hero), a, n && keyProse(n, hero), ...rest]) }));
   // no spoilers: a row or tip about a form shows once the story has taught it (a row's 5th entry: any of these forms;
   // a tip's `forms`: all of them)
   // (a power's or gadget's row the same way: POWER_ROWS, once the story has handed it out anywhere)

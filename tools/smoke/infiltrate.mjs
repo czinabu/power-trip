@@ -138,7 +138,13 @@ async function heroRun([hero, id, i]){
     for (const m of I.marks){
       await page.waitForFunction(([x, z]) => { GAME.player.group.position.set(x, 0, z); GAME.player.hp = 1e4; const M = GAME.missionState(); return !M.o || M.o.kind !== 'infiltrate' || M.s.marks.some(k => k.done && Math.hypot(k.x - x, k.z - z) < 0.1); }, [m.x, m.z], poll).catch(() => {});
     }
-    await page.waitForFunction((i0) => GAME.missionState().i > i0 || GAME.G.mode === 'victory', i0, poll).catch(() => {});
+    // (a duel comes next on the covert, so whoever the alarm brought has to go down first: game/mopup.js)
+    await page.waitForFunction((i0) => {
+      const M = GAME.missionState(); if (M.i > i0 || GAME.G.mode === 'victory') return true;
+      GAME.player.hp = 1e4;
+      if (M.s.marks && M.s.marks.every(k => k.done)) for (const e of GAME.enemies) if (!e.dead) GAME.damageEnemy(e, 99999, GAME.player.group.position.clone().set(0, 0, 1), 0);
+      return false;
+    }, i0, poll).catch(() => {});
     check(await page.evaluate((i0) => GAME.missionState().i > i0, i0), `${hero}: every mark worked: the objective is done`);
     check(!(await info(page)).on && !(await page.isVisible('#sneakp.on')), `${hero}: ...its cones and prompt are gone with it`);
 

@@ -11,6 +11,7 @@ import { G, player } from '../state.js';
 import { flashLight } from './lights.js';
 import { stance } from '../player/helpers.js';
 import { HIT } from '../data/saber-hits.js';
+import { SWING } from './swing-way.js';
 
 /* ============================================================
    INK SPRITES — one shader draws every shape:
@@ -245,7 +246,7 @@ const glow = (pos, color, size, life, op, core) => inkSprite({ pos, shape: 'disc
 const halo = (pos, color, size, life, op, delay) => inkSprite({ pos, shape: 'disc', color, core: color, coreHot: 1.2, size: [size, size * 1.2], life, fadeAt: 0.15, coreW: 0, op, pull: HIT.pull, delay });   // colour alone, no white in it
 const line = (pos, color, len, aspect, life, rot, o) => inkSprite({ pos, shape: 'cut', color, size: [len, len * 1.12], aspect, life, fadeAt: 0.55, rot, pull: HIT.pull, ...o });
 
-/* THE CUT: a lightsaber going through a body. cut: the way the blade's tip was going (a slant when nobody knows), kd: the blow's
+/* THE CUT: a lightsaber going through a body. cut: the way the blade's tip was going (when the blow doesn't say, the streak of the blade that is there does: SWING), kd: the blow's
    direction, o.kill: it ended them, o.metal: a droid. A line of light where the blade went, white-hot in its colour and cooling
    to molten orange as it burns away after the blade, and the melt thrown off along it. */
 const _cut = new THREE.Vector3(), _kd = new THREE.Vector3(), _at = new THREE.Vector3();
@@ -254,10 +255,10 @@ export function saberCut(pos, cut, kd, color, power = 1, o = {}){
   color = hue(color);
   _kd.copy(kd || _zero).setY(0); if (_kd.lengthSq() > 1e-6) _kd.normalize();
   if (cut && cut.lengthSq() > 1e-6) _cut.copy(cut).normalize();
-  else _cut.set(-_kd.z, rand(0.5, 1) * (Math.random() < 0.5 ? 1 : -1), _kd.x).normalize();
-  // how much of the line the camera sees: a cut toward the lens is drawn short, never as a dot
+  else if (!SWING.way || !SWING.way(pos, _kd, _cut)) _cut.set(-_kd.z, rand(0.5, 1) * (Math.random() < 0.5 ? 1 : -1), _kd.x).normalize();
+  // how much of the line the camera sees: a thrust or a chop going straight away is drawn short, never as a dot
   _at.copy(_cut).transformDirection(camera.matrixWorldInverse);
-  const seen = Math.max(0.55, Math.hypot(_at.x, _at.y)), len = (C.len + C.perPower * power) * K * seen;
+  const seen = Math.max(0.4, Math.hypot(_at.x, _at.y)), len = (C.len + C.perPower * power) * K * seen;
   line(pos, color, len, C.aspect, C.life * (o.kill ? 1.5 : 1), screenAngle(_cut), { ramp: [[0, color], [0.35, color], [0.7, C.molten]], burn: 0.25 });
   if (!n) return;
   halo(pos, color, C.glow * (0.8 + 0.3 * power) * K, 0.1, C.glowOp);

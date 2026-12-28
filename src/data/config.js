@@ -141,21 +141,22 @@ export const CFG = {
       vertOffset: 0.67,       // cg_thirdPersonVertOffset (16 in JA = 0.67 m, matched exactly): the aim point rides over the head, so the hero sits low in the frame and the
                               // crosshair (traced from his eye, player/aim.js heroCrosshair) floats just above him at rest. Raised from 0.4 (Caleb's
                               // call) so a foe straight ahead shows over the Jedi's head instead of behind it...
-      range: 3.8,             // cg_thirdPersonRange 80 is 3.4 m: ...the lens sits this far behind it, along the line of sight
+      range: 5.2,             // ...the lens sits this far behind it, along the line of sight. cg_thirdPersonRange 80 is 3.4 m, and 3.8 was ours until Caleb asked for
+                              // more room in fights (Dec 2026): the calm view (below) settles in to 4.5
       targetDamp: 0.5,        // cg_thirdPersonTargetDamp: share of the gap the aim point closes every 50 ms
       cameraDamp: 0.3,        // cg_thirdPersonCameraDamp: the same for the lens; JA stiffens it toward 1 as the view
                               // tips toward straight up/down ((pitch / 115°)²) and on fast turns (over 1° per ms)
       horz: 0,                // cg_thirdPersonHorzOffset 0, as in JA: square behind the hero; only moving (the lag) puts him off to a side
       duelLift: 0.3,          // squared up with one foe blade to blade, the lens and its aim point rise this much...
       duelLiftFar: 6,         // ...easing in over the last 2 m from here (metres)
-      duelTilt: 0.14,         // ...and the view tips down this much (radians), so the foe stands higher on screen with less ceiling over it...
+      duelTilt: 0.08,         // ...and the view tips down this much (radians), so the foe stands higher on screen with less ceiling over it...
       duelTiltIn: 4, duelTiltFar: 9,   // ...all of it from this close (m), easing to none out here, and less the more you look up or down yourself
       duelBlade: 0.55,        // ...while your own blade burns this bright (its glow and core), so it doesn't wash out the blade coming in
       duel: 0,                // ON TOP OF JA: squared up with one foe (the lock-on target, the boss, a lone duellist close in;
                               // engine/camera.js duelFoe), the lens and its aim point slide this share of `duelSide` sideways
                               // together, so the foe's wind-up shows beside the hero instead of behind his back (0 = JA's square-on: Caleb wants the duel camera regular, centred like the rest)
-      beside: { lens: 3.2, aim: 1.3, far: 11, rate: 2 },   // SETTINGS · DUEL VIEW · BESIDE (centred is the default): in a duel the lens slides this far
-                              // right and its aim point this far (m), so the hero stands left of the foe; it eases in under `far` m, at `rate` a second
+      beside: { lens: 4.2, aim: 1.7, in: 0.9, far: 11, rate: 1.8 },   // SETTINGS · DUEL VIEW · BESIDE (centred is the default): in a duel the lens slides this far
+                              // right and its aim point this far, and it comes in by this much (m), so the hero stands left of the foe; it eases in under `far` m, at `rate` a second
       frame: 0.2,             // ON TOP OF JA: share of the crowd / calm framing added to the range (JA's never moves). It stays this small on
                               // purpose: with ten foes about, 42% of 398 attacks started out of view from here, and still 37% from 2 m further back
     },
@@ -168,8 +169,8 @@ export const CFG = {
     // THE CALM VIEW (engine/calm-view.js): with nobody to fight, the lens settles lower and closer behind the hero. It moves, but never
     // turns, and the view you fight in is untouched
     calm: {
-      gun:  { down: 1.1, in: 0.9, side: 0 },       // the gunners' lens comes down by this much and in by this much (m): from over the helmet to beside it...
-      jedi: { down: 0.34, in: 0.6, side: 0 },       // ...and the Jedi's a little, square behind him: a cut has to sweep through his crosshair, so he never stands beside it, and any lower his head would cover it
+      gun:  { down: 1.1, in: 1.0, side: 0 },       // the gunners' lens comes down by this much and in by this much (m): from over the helmet to beside it...
+      jedi: { down: 0.34, in: 0.7, side: 0 },       // ...and the Jedi's a little, square behind him: a cut has to sweep through his crosshair, so he never stands beside it, and any lower his head would cover it
       floor: 1.5,             // it comes no lower than this over the hero's feet (looking up swings the lens down by itself)
       clear: 34,              // no foe this near (m), nor one on the way...
       shot: 90, toward: 0.97, // ...nor, for a gunner, one in plain sight this near within a few degrees of where they look (its cosine)...
@@ -186,7 +187,7 @@ export const CFG = {
     crowdMax: 2.6,            // ...capped here, so a brawl always fits on screen
     // MANDO — Helldivers 2's rig: a closer boom held well off the right shoulder, so the hero stands left of centre with the
     // crosshair clear past them, and it tucks in tighter still while aiming
-    rideDist: 1.45, mandoDist: 4.5,           // resting follow distance (aiming / flight scale it)
+    rideDist: 1.45, mandoDist: 5.5,           // resting follow distance (aiming / flight scale it)
     mandoLensUp: 1.1,         // the lens rides this much over the pivot: over the helmet (the heroes' heads ride ~2.2-2.4 m up), so with the
                               // crosshair on a foe's head the hero's own helmet sits just UNDER it, out of the shot's way (Caleb's
                               // reference shot). No higher: a high lens looks down on the arena like a tabletop

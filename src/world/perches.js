@@ -7,6 +7,7 @@ import { shared, solids, hazardZones, vents, barrels } from '../state.js';
 import { arenaKit } from './arenas/kit.js';
 import { MISSIONS } from '../data/missions.js';
 import { sideQuest, SIDE_PREFIX } from '../data/side-quests.js';
+import { duelFloors } from './duel-floor.js';
 
 /* A PERCH is a scaffold, honest to its collision: a deck SLAB (world/collision.js: walked under, stood on) on four thin
    posts, so the ground fight runs on underneath it and the floor it covers is still floor. A crate and a low step beside it, on the
@@ -134,6 +135,7 @@ export function buildPerches(L){
   if (highGround() >= PERCH.enough) return 0;
   taken = shared.openGround ? solids.concat(shared.openGround) : solids;
   const half = shared.arenaHalf, at = shared.spreadAt, pts = at ? missionPoints(L.layout, L.cut).map(([x, z, r]) => [...at(x, z), r]) : missionPoints(L.layout, L.cut);   // (a spread map's points move with it: world/spread.js)
+  const duels = duelFloors(L.layout, L.cut);
   const spawn = [[0, half * 0.5], [0, half * 0.42]];
   const want = PERCH.count.find(([w]) => L.arena < w)[1];
   // score a fixed grid of candidates round the outer ring (deterministic: no randomness, so co-op screens agree)
@@ -146,6 +148,7 @@ export function buildPerches(L){
       if (Math.abs(x) > lim || Math.abs(z) > lim) continue;
       // the crate goes on the side facing the middle, squared to the nearer axis (collision is axis-aligned)
       const inX = Math.abs(x) > Math.abs(z), sx = inX ? -Math.sign(x) : 0, sz = inX ? 0 : -Math.sign(z);
+      if (duels.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + PERCH.half)) continue;   // (the floor a duel is fought on: world/duel-floor.js)
       const c = fit(x, z, sx, sz, pts, spawn);
       if (c >= 0) cand.push({ x, z, a, c, sx, sz });
     }

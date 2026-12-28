@@ -440,6 +440,7 @@ export function landingStyle(){
           off one knee. No somersaults.
    SLIDE — feet first into base: leaning back, the lead leg out straight, the other folded under, hips near the floor. */
 const smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+const OVER_LEGS = [-1.55, 1.95, -0.95, 1.8, 0.16];   // one knee leading, both well up
 const DIVE_LEGS = [0.12, 0.28, 0.06, 0.45, 0.14];     // laid out behind in the throw, knees soft
 const DIVE_LEGS_BACK = [-0.55, 0.85, -0.3, 0.55, 0.16];   // on his back: knees up, boots toward the target
 const GETUP_LEGS = [-1.2, 1.9, 0.15, 1.5, 0.18];      // one knee planted, pushing up
@@ -528,6 +529,9 @@ function mandoBody(dt, dr, vis, R, fl){
     low = flat * (D.airDrop + (1 - D.airDrop) * hit); drop = COM - D.hips;
     legs = upT < 0 ? mixLegs(DIVE_LEGS, DIVE_LEGS_BACK, smooth(clamp((-fl.df - 0.2) / 0.6, 0, 1))) : GETUP_LEGS;
     lw = upT < 0 ? flat : Math.sin(Math.PI * clamp(upT / D.getup, 0, 1));
+  } else if (fl.kind === 'over'){   // the trooper's vault over somebody (trooper/vault-over.js): bent forward over them, knees drawn up, then the feet reach down
+    const hold = smooth(p / 0.22) * (1 - smooth((p - 0.6) / 0.4));
+    pitch = 0.75 * hold; bank = 0.16 * hold; low = drop = 0; legs = OVER_LEGS; lw = hold;
   } else {
     const S = MANDO_MOBILITY.slide;
     const sp = Math.hypot(player.moveVel.x, player.moveVel.z);

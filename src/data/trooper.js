@@ -145,6 +145,11 @@ export const TROOPER = {
   // JUMP: no pack under him. A short, heavy hop (× CFG.player.jumpVel) that falls harder than it rose (× gravity): enough to
   // vault, climb and clear a step, never a bound. No wall-runs, no wall-kicks. In the air the keys only nudge him.
   jump: { vel: 0.7, fall: 1.7, airControl: 0.3 },
+  // OVER SOMEBODY: his hop is too low to clear a head, so jumping at anybody right in front of him is a vault, a hand on their shoulder,
+  // and he comes down in the first clear spot behind (player/trooper/vault-over.js). near: m from their edge · cone: how square he
+  // goes at them · far: the longest he can carry it · peak: how high the arc goes · base, per: s it takes, and s more a metre · keep: m/s he
+  // runs on at · cd: s before the next. No moment of safety in it: a shot or a blade still finds him
+  over: { near: 0.9, cone: 0.6, far: 5.2, peak: 1.9, base: 0.3, per: 0.07, keep: 5.5, cd: 0.8 },
   /* COMBAT ROLL (tap SHIFT, pad B: player/trooper/roll.js): his one dodge, on his feet, any way he's going.
        tap    SHIFT let go within this many s is a roll; held longer it was the sprint
        speed / drag  the push (m/s) and how fast it eases out · `time` the whole tumble, up on his feet at the end

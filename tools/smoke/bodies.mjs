@@ -1,8 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // SOLID BODIES SMOKE — nobody walks through an enemy (player/contact.js, enemies/heroroom.js), on the BUILT game with the clock
 // held (a fixed 1/60 s a frame). For each hero: a run straight at a foe stops at its body, a run at its shoulder slides round it, a
-// line of them holds, a foe that comes at him stops at his body and never moves him, and a dodge, a slide and a jump still get him
-// out of a crowd. Then the same for everybody who is not a foe (world/persons.js): people, story figures, the squad, a crowd's.
+// line of them holds, a foe that comes at him stops at his body and never moves him, a dodge and a slide are stopped too, and a jump gets
+// him out of a crowd. Then the same for everybody who is not a foe (world/persons.js): people, story figures, the squad, a crowd's.
 //   npm run build && npm run smoke:bodies          (HEROES=jedi for one; DIST=<index.html> for another build)
 
 import { chromium } from 'playwright';
@@ -44,7 +44,7 @@ for (const hero of (process.env.HEROES || 'jedi,mando,trooper').split(',')){
   await page.evaluate(() => __hold());
   await page.waitForTimeout(600);
 
-  const checks = await page.evaluate(() => {
+  const checks = await page.evaluate((jedi) => {
     const { G, player: p, solids, enemies, squad } = GAME, out = [], pp = p.group.position;
     const ok = (name, pass, got) => out.push({ name, pass: !!pass, got });
     GAME.gfx.composer.render = () => {};
@@ -85,8 +85,18 @@ for (const hero of (process.env.HEROES || 'jedi,mando,trooper').split(',')){
     // penned in on every side, shoulder to shoulder
     const pen = () => { clear(); for (let i = 0; i < 10; i++) foe('grunt', Math.sin(i * Math.PI / 5) * 1.6, Math.cos(i * Math.PI / 5) * 1.6); step(2); };
     pen(); key('w', true); step(90); ok('walking does not get him out of a ring of them', Math.hypot(pp.x, pp.z) < 1.6, { d: +Math.hypot(pp.x, pp.z).toFixed(2) });
-    pen(); key('w', true); step(4); key('Shift', true); step(3); key('Shift', false); step(60);
-    ok('a dodge does', Math.hypot(pp.x, pp.z) > 2, { d: +Math.hypot(pp.x, pp.z).toFixed(2), kind: p.dodgeKind });
+    // nor does a dash, a roll or a slide: over their heads is the way out, one deep or two
+    const shift = () => { key('Shift', true); step(3); key('Shift', false); };
+    pen(); key('w', true); step(4); shift(); step(5); shift(); step(60); ok('nor does a dodge, or two', Math.hypot(pp.x, pp.z) < 1.6, { d: +Math.hypot(pp.x, pp.z).toFixed(2), kind: p.dodgeKind });
+    for (const deep of [1, 2]){ pen(); if (deep > 1) for (let i = 0; i < 16; i++) foe('grunt', Math.sin(i * Math.PI / 8) * 2.7, Math.cos(i * Math.PI / 8) * 2.7);
+      let low = 9; key('w', true); step(1); key(' ', true); step(4); key(' ', false); if (deep > 1 && jedi){ step(10); key(' ', true); step(4); key(' ', false); }
+      step(80, () => { for (const e of enemies) if (pp.y < 1.2) low = Math.min(low, flat(pp, e.group.position)); }); ok('a jump does, ' + deep + ' deep', Math.hypot(pp.x, pp.z) > 3.3, { d: +Math.hypot(pp.x, pp.z).toFixed(2), low: +low.toFixed(2) }); }
+    for (const type of ['grunt', 'brute', 'acolyte']){ clear(); const e = foe(type, 0, 3); let near = 9; key('w', true); step(3); shift(); step(50, () => { near = Math.min(near, flat(pp, e.group.position)); }); key('w', false);
+      ok('a dodge straight at a ' + type + ' never goes through it', near > 0.6, { near: +near.toFixed(2), z: +pp.z.toFixed(2) }); }
+    { clear(); const e = foe('grunt', 0, 7); let near = 9; key('w', true); step(40); key('c', true); step(3); key('c', false); step(40, () => { if (e.state === 'chase') near = Math.min(near, flat(pp, e.group.position)); }); key('w', false);
+      ok('nor does a slide', near > 0.6, { near: +near.toFixed(2), z: +pp.z.toFixed(2), foe: e.state }); }
+    for (const [k, w] of [['a', 'left'], ['d', 'right']]){ clear(); const e = foe('acolyte', 0, 1.5); let near = 9; key(k, true); step(2); shift(); step(40, () => { near = Math.min(near, flat(pp, e.group.position)); }); key(k, false);
+      ok('a sidestep ' + w + ' in front of a duellist still goes', Math.abs(pp.x) > 1.8 && near > 0.6, { x: +pp.x.toFixed(2), near: +near.toFixed(2) }); }
     // a jump over one
     { clear(); const e = foe('grunt', 0, 5); let near = 9;
       key('w', true); step(12); key(' ', true); step(5); key(' ', false); step(70, () => { if (pp.y < 1.2) near = Math.min(near, flat(pp, e.group.position)); });
@@ -122,7 +132,7 @@ for (const hero of (process.env.HEROES || 'jedi,mando,trooper').split(',')){
       ok('...and still get to him', E.filter(e => flat(e.group.position, pp) < 6).length >= 4, { d: E.map(e => +flat(e.group.position, pp).toFixed(1)) }); g.removeFromParent(); }
     clear();
     return out;
-  });
+  }, hero === 'jedi');
   for (const c of checks){ console.log(`${c.pass ? 'ok' : 'FAIL'}: ${hero}: ${c.name}${c.pass ? '' : '  got ' + JSON.stringify(c.got)}`); if (process.env.SHOW && c.pass) console.log('     ' + JSON.stringify(c.got)); if (!c.pass) failed = true; }
   for (const e of errors){ console.log('FAIL: ' + e); failed = true; }
   await page.close();

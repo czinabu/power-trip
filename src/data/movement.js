@@ -139,7 +139,7 @@ export const FOOTING = {
 export const CONTACT = {
   gap: 0.45,     // m kept between his middle and the edge of a foe's body: chest to chest, the head and the hips' lunge clear of it
   walk: 0.25,    // ...and while he only walks, runs, jumps or flies into it: shoulder to shoulder
-  leave: 0.5,    // s after a dodge or a fall in which he is eased out of a body it ended in
+  leave: 0.5,    // s after a jump or a fall in which he is eased out of a body it ended in
   yield: 4,      // m/s a foe standing in a hero backs out of him at (enemies/heroroom.js)
   boss: 0.95,    // a boss's body, across (m from its middle)
   after: 0.2,    // s after a blow it still holds
@@ -151,6 +151,7 @@ export const CONTACT = {
   ranks: 0.9,    // how near two foes may stand, of their two bodies' widths (a tight line of them still closes up)
   crowd: 6, far: 60,   // m from the hero a crowd's people are solid, and anybody else is
   high: 1.3,     // m above or below it he passes over (or under)
+  spring: 1.2,   // × a Jedi's jump with somebody right in front, so that a tap clears their head
   over: 0.8,     // a finisher that leaps higher than this goes over the foe
   bend: 1.7,     // a pass that ends behind the foe starts to go round it this many body widths out
   bash: 0.35,    // s of the trooper's rifle bash

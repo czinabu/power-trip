@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // Shared movement abilities: dash, jump, wall detection.
 
+import { vaultOver, someoneAhead } from './trooper/vault-over.js';
 import { CFG } from '../data/config.js';
 import { sfx, S } from '../audio/sfx.js';
 import { V3 } from '../utils.js';
@@ -16,7 +17,7 @@ import { cancelSwing } from './jedi/combat.js';
 import { STEP_UP } from '../world/collision.js';
 import { flipStyle, launchFlip } from './anim/agility.js';
 import { tryOverflip } from './jedi/overflip.js';
-import { MOVE } from '../data/movement.js';
+import { MOVE, CONTACT } from '../data/movement.js';
 import { tryVault, findLedge, startMantle, requestRoll, hangClimb, wallBeside } from './parkour.js';
 import { tutEvent } from '../game/tutor-bus.js';
 import { MOBILITY } from '../data/mobility.js';
@@ -121,6 +122,7 @@ export function doJump(){
   // THE ARC TROOPER: a short, heavy hop off the ground, and nothing off it (no wall-kick, no pack): data/trooper.js jump.
   // His dodge is the combat roll (trooper/roll.js)
   if (isTrooper()){
+    if (onGround && !rolling() && vaultOver()) return;   // somebody in his way: over them (trooper/vault-over.js)
     if (onGround && !rolling()){ player.vy = CFG.player.jumpVel * TROOPER.jump.vel; player.grounded = false; player.lastJumpT = G.gt; player.slideT = 0; S.jump(); }
     return;
   }
@@ -160,7 +162,7 @@ export function doJump(){
     return;
   }
   if (onGround){
-    player.vy = CFG.player.jumpVel;
+    player.vy = CFG.player.jumpVel * (someoneAhead() ? CONTACT.spring : 1);   // (over whoever is in front: nobody is run through, player/contact.js)
     player.grounded = false;
     player.lastJumpT = G.gt;
     return;

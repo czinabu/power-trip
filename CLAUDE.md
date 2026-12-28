@@ -8,3 +8,5 @@
   prefer a new file per addition where practical.
 - **Screens and level phases:** never assign `G.mode` or `shared.levelPhase`. Use `setScreen` / `setPhase` from
   `src/game/run-state.js`, and add a new state or move to its tables first (map and debugging: `docs/state-machines.md`).
+- **Cutscenes keep people apart:** nobody may stand inside the hero in a scene. Put a scene's people in its `actors` so that
+  `keepApart` (`src/game/blocking.js`) spaces them; a scene with hand-placed marks must keep that distance itself.

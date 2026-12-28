@@ -30,9 +30,9 @@ const RUN_SPEED = 5.2;   // m/s the captured stride is taken at
 export const CLIPS = { aim: [0, 1], duck: [1, 1], stand: [2, 1], run: [3, 8], cheer: [11, 3], fall: [14, 6] };   // [first frame, how many]
 /* TOWNSFOLK (o.clips: world/folk.js) use the same frames for a day's business instead: stand · look (over a shoulder) · cower · walk
    and hurry (a stride each, k wraps) · talk (an arm up and down, k wraps) */
-export const FOLK_CLIPS = { stand: [0, 1], cower: [1, 1], look: [2, 1], walk: [3, 8], talk: [11, 3], hurry: [14, 6] };
+export const FOLK_CLIPS = { stand: [0, 1], cower: [1, 1], look: [2, 1], walk: [3, 8], talk: [11, 3], hurry: [14, 6], sit: [20, 1], nod: [21, 1] };
 const LOOPS = new Set(['run', 'cheer', 'walk', 'talk', 'hurry']);
-const FRAMES = 20;
+const FRAMES = 22;
 
 /* ---------- one look, taken once ---------- */
 const LOOKS = new Map();
@@ -133,6 +133,12 @@ function take(t, opts){
     still(1); const arm = u.offArmR || u.offArm, ax = arm ? arm.rotation.x : 0;
     [-0.5, -1.05, -0.8].forEach((a, i) => { if (arm) arm.rotation.x = a; shot(F.talk[0] + i); }); if (arm) arm.rotation.x = ax;
     still(1.5, 1); shot(F.cower[0]); still(1);
+    if (F.sit && u.thighL && u.vis){   // sat on a log, forearms on the knees: looking up, then down into the fire
+      still(1); const was = [u.thighL, u.thighR, u.shinL, u.shinR, u.footL, u.footR, u.offArm, u.weaponArm, u.offArmR, u.head, u.chest].filter(Boolean).map(b => [b, b.rotation.clone()]), y = u.vis.position.y;
+      u.vis.position.y -= 0.43; [u.thighL, u.thighR].forEach((b, i) => b.rotation.set(-1.42, 0, i ? 0.2 : -0.2)); for (const b of [u.shinL, u.shinR]) b.rotation.set(1.5, 0, 0); for (const b of [u.footL, u.footR]) b.rotation.x = -0.08;
+      for (const b of [u.offArm, u.weaponArm, u.offArmR]) if (b) b.rotation.x = -0.62; if (u.chest) u.chest.rotation.x += 0.24; shot(F.sit[0]); if (u.head) u.head.rotation.x += 0.42; if (u.chest) u.chest.rotation.x += 0.1; shot(F.nod[0]);
+      for (const [b, r] of was) b.rotation.copy(r); u.vis.position.y = y;
+    }
     strides.walk = paces(F.walk, 1.3); strides.hurry = paces(F.hurry, 4);
   }
   let stride = 3; const strides = {};

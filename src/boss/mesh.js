@@ -6,6 +6,7 @@
 // Hooks boss.js drives: bodyMat (hit flash, rage aura, windups) · pivot (weapon shoulder) · hand (weapon swing,
 // rotation.z) · eyes (swell on windup) · the legs and vis (enemies/gait.js, see updateBoss).
 
+import { person } from '../world/persons.js';
 import * as THREE from 'three';
 import { glow } from '../engine/renderer.js';
 import { carriedLight } from '../fx/lights.js';
@@ -155,5 +156,5 @@ export function buildBoss(kind){
   g.userData.vis = vis; g.userData.legScale = BODY;
   attachCapes(vis.userData, vis, baked.sheets); freeCapes(g);
   g.scale.setScalar(1.35);
-  return g;
+  return person(g, vis.userData.head);
 }

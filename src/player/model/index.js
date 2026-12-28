@@ -3,6 +3,7 @@
 // plus the weapon loadout. Writes the hooks the rest of the game uses (player.rig, player.saberHand, player.jetGlow, …)
 // onto `target`. Rebuild with a different look to restyle: nothing outside this folder knows about outfits.
 
+import { person } from '../../world/persons.js';
 import * as THREE from 'three';
 import { buildRig, MIRROR, LEG_SCALE, DIM } from './rig.js';
 import { makeStyle, auraOf } from './styles.js';
@@ -102,7 +103,7 @@ export function buildHeroModel(target, lookIn = {}, only = null){
   const auras = new Set(), visors = new Set();
   R.vis.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)){ const u = auraOf(m), k = m.userData.ink; if (u) auras.add(u); if (k && k.key === 'visor' && m.emissive) visors.add(m); } });
   target.auraU = [...auras]; target.auraVisor = [...visors].map(m => ({ m, e: m.emissive.clone(), i: m.emissiveIntensity }));
-  return R.vis;
+  return person(R.vis, R.head, true);   // (solid, wherever it is stood: world/persons.js)
 }
 
 // dress the rig in one hero's outfit: run the chosen variant of every slot through a small kit that styles each

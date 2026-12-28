@@ -181,6 +181,7 @@
     "smoke:orvane-crust": "node tools/smoke/orvane-crust.mjs",
     "smoke:coop-orvane": "node tools/smoke/coop-orvane.mjs",
     "smoke:kesh": "node tools/smoke/kesh.mjs",
+    "smoke:kesh-turn": "node tools/smoke/kesh-turn.mjs",
     "smoke:coop-kesh": "node tools/smoke/coop-kesh.mjs",
     "smoke:valley": "node tools/smoke/valley.mjs",
     "smoke:valley-places": "node tools/smoke/valley-places.mjs",

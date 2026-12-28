@@ -35,6 +35,7 @@ import { spareEnemy } from '../enemies/damage.js';
 import { dropToken } from '../enemies/director.js';
 import { HUNT_WORDS } from '../data/bounties.js';
 import { isQuarry } from './bounty-quarry.js';
+import { TURN } from '../data/kesh-quests.js';
 import { partnerCards, partnerPuppet } from '../net/partner.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -82,7 +83,7 @@ export function foeBeaten(e){
 }
 // THE TARGET OF A BOUNTY HUNT (game/bounty-quarry.js: e.wanted) gives up whatever kind of fighter it is, every time it is
 // beaten, and is bound where a duellist is spared
-function gaveUp(e){
+export function gaveUp(e){
   if (e.yielded || e.dead || e.net || e.hp > e.maxHp * e.wanted.at || !e.wanted.yields()) return;
   e.yielded = true; e.yielding = true;
   if (e.hand){ e.hand = false; e.hyper = false; e.legMode = null; }
@@ -232,11 +233,11 @@ export function updateAlignment(dt){
   // the SPARE prompt
   near = nearYield();
   if (!el) el = document.getElementById('mercyp');
-  const want = near && isQuarry(near), key = near ? 'y' + (want ? 'w' : '') + (pad.active ? 'p' : '') : '';
+  const want = near && isQuarry(near), turn = near && !want && G.zone === 'kesh' && near.way === 'turned', key = near ? 'y' + (want ? 'w' : turn ? 't' : '') + (pad.active ? 'p' : '') : '';
   if (el && key !== shown){
     shown = key;
     const tag = (s) => G.sandbox || G.training ? '' : sideTag(s);   // (practice moves nothing)
-    if (near) el.innerHTML = '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + (want ? (HUNT_WORDS[G.hero] || HUNT_WORDS.mando).bind : 'SPARE') + '</span>' + tag('light') + '<em>or strike ' + (want ? 'them' : 'it') + ' down</em>' + tag('dark');
+    if (near) el.innerHTML = '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + (want ? (HUNT_WORDS[G.hero] || HUNT_WORDS.mando).bind : turn ? TURN.words[G.hero] || TURN.words.trooper : 'SPARE') + '</span>' + tag('light') + '<em>or strike ' + (want ? 'them' : turn ? 'him' : 'it') + ' down</em>' + tag('dark');
     el.classList.toggle('on', !!near);
   }
   // a guest asked the host's story choice: their own card, once the screen is free

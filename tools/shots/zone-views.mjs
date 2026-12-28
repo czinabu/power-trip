@@ -39,7 +39,12 @@ const t = await page.evaluate(z => { const t0 = performance.now(); GAME.zone.sta
 await page.evaluate(() => window.__freeze());
 await page.addStyleTag({ content: 'body > *:not(canvas){ visibility: hidden !important } canvas{ visibility: visible !important }' });
 console.log('built in', Math.round(t), 'ms', JSON.stringify(await page.evaluate(() => ({ ...GAME.zone.zoneStreamInfo(), ...GAME.arena() }))));
+// SETUP: code run before the pictures (`run(s)` plays s seconds with nothing drawn, `key(k, s)` holds a key); an 8th number on a view plays that many seconds first
+await page.evaluate(() => { const C = GAME.gfx.composer, r = C.render; window.run = s => { C.render = () => {}; for (let i = 0; i < s * 30; i++) window.__step(1000 / 30); C.render = r; };
+  window.key = (k, s = 0.1) => { const e = t => document.dispatchEvent(new KeyboardEvent(t, { key: k, code: 'Key' + k.toUpperCase(), bubbles: true })); e('keydown'); run(s); e('keyup'); run(0.2); }; });
+if (process.env.SETUP) await page.evaluate(s => { new Function('GAME', 'put', s)(GAME, (x, z) => { GAME.player.group.position.set(x, 0, z); run(0.4); }); }, process.env.SETUP);
 for (const [name, ...v] of views){
+  if (v[7]) await page.evaluate(s => run(s), v[7]);
   const r = await page.evaluate(async ([ex, ey, ez, ax, ay, az, fov]) => {
     const c = GAME.camera, p = GAME.player; GAME.G.sandboxGod = true;
     p.group.position.set(ex + (ax - ex) * 0.02, 0, ez + (az - ez) * 0.02); p.vel.set(0, 0, 0); GAME.zone.updateZoneStream(true, ex, ez);

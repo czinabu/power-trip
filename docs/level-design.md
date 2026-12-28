@@ -624,7 +624,14 @@ zone of 480 m, reached from the ship in every hub. Where Orvane is open to the h
 - **Who fights:** the men at the fires never do, and nothing is sent to the landing, the fires or the cliff houses. Clones who still obey
   (`TURNED`) patrol the canyons. Keep every `ROADS` line clear: `smoke:kesh` walks all of them.
 
-`smoke:kesh` (`HEROES=`) goes through it as each hero in about a minute and a half each, `smoke:coop-kesh` as two (slow, not on GitHub).
+- **Told it is over** (`game/kesh-turn.js`, `TURN` in `data/kesh-quests.js`): on Kesh a beaten clone kneels instead of falling, unless an officer
+  is up within 26 m or the blow is a finisher. It is the game's own mercy (`game/alignment.js`), with his words on the prompt. Told, he walks home.
+- **The quests** (`data/kesh-quests.js`): the cook's (`sway`, a step that ends when each man has been told or has fallen; how it went picks the thanks),
+  the sleepless man's and the lookout's. Any two open ALL QUIET ON KESH. A giver with `clone` gets a clone's body, and `small` is what he says otherwise.
+- **The night they walk out** (`game/kesh-night.js`, a `leave` step): the men rise, a column goes over the pass on `NIGHT.road`, gunships lift out, and
+  the step's `bands` come one after another. Each screen plays its own from the moment the step begins. Afterwards: fires, helmets, and two who stayed.
+
+`smoke:kesh-turn` (`HEROES=`) plays all four quests in about a minute. `smoke:kesh` (`HEROES=`) goes through it as each hero in about a minute and a half each, `smoke:coop-kesh` as two (slow, not on GitHub).
 After a change to the rock, also run `MAPS=zoKesh npm run smoke:collision`.
 
 ## Protect missions (holds with people to get out: game/lanes.js)

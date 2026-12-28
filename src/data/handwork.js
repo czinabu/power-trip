@@ -109,6 +109,8 @@ export const HAND_WORDS = {
   gapsend: { jedi: 'LET TAVI TRY', mando: 'LET RIN TRY', trooper: 'DIG IT OUT' },
   setlens: { jedi: 'SET THE LENSES', mando: 'SET THE LENSES', trooper: 'SET THE LENSES' },
   lenstop: { jedi: 'CALL IT DOWN', mando: 'PUT A LINE ON IT', trooper: 'SHAKE IT LOOSE' },
+  muster: { jedi: 'SOUND THE MUSTER', mando: 'SOUND THE MUSTER', trooper: 'SOUND THE MUSTER' },   // (Kesh: data/kesh-quests.js)
+  burnspire: { jedi: 'CUT THROUGH THE RELAY', mando: 'BURN OUT THE RELAY', trooper: 'BURN OUT THE RELAY' },
   herhand: { jedi: 'TAKE HER HAND', mando: 'TAKE HER HAND', trooper: 'TAKE HER HAND' },
   hollow: { jedi: 'REACH INTO ITS HAND', mando: 'REACH INTO ITS HAND', trooper: 'REACH INTO ITS HAND' },   // (the empty cradle: data/warship.js)
   hersaber: { jedi: 'TAKE HER LIGHTSABER', mando: 'TAKE HER LIGHTSABER', trooper: 'TAKE HER LIGHTSABER' },   // (Kast, before the last stair: data/quiet.js)

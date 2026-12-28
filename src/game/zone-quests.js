@@ -10,6 +10,7 @@
 //     them; run them down, and the quest's next step (its fight) is fought where they're caught.
 //   · A TRAIL (a `trail` step, game/salt-trail.js): somebody's line across the salt, read and followed to where it went.
 //     Or somebody else's, brushed out (`wipe`); or one of your own (`lay`), and what comes down it (`spring`, game/salt-crust.js).
+//   · A CLONE TALKED DOWN (a `sway` step: beaten, he kneels, and somebody tells him it is over), and a road held while people LEAVE by it: Kesh.
 //   · A MOMENT: no steps, only the choice, asked there and then.
 //   Your profile keeps what you've done (game/profile.js noteZone 'quests'), so a giver thanks you on a later visit.
 //
@@ -70,6 +71,8 @@ export const WILD_STEP = { pulled: () => {}, ended: () => {}, pull(){ const a = 
 // site(id, i, k, the spot as written) → that spot, changed (or null while it can't be worked)
 export const WORK_STEP = { site: (id, i, k, s) => s };
 export const HUNT = { on: () => false, pick: () => null, marks: () => [], hud: () => null };
+// SOMEBODY WHO IS NOT TOWNSFOLK asks (giver.clone): a zone can bring its own bodies (game/kesh.js fills this in): (giver) -> a figure for stepFigure
+export const BODY = { clone: null };
 const Q = { quests: [], key: null, Z: null, life: null, level: null, people: [], things: [], act: null, near: null, shownKey: '', syncT: 0 };
 let el = null;
 const prompt = () => el || (el = document.getElementById('zoneqp'));
@@ -107,6 +110,7 @@ export function stopZoneQuests(){ dropAll(); shared.questNear = false; Q.Z = nul
 
 /* ---------------- the people ---------------- */
 function build(p){
+  if (p.q.giver.clone && BODY.clone){ const F = p.F = BODY.clone(p.q.giver); F.g.position.set(p.x, groundAt(p.x, p.z, 3), p.z); F.g.rotation.y = p.q.giver.face || 0; shared.arenaGroup.add(F.g); return; }
   const target = heroFigure({ kind: 'hero', as: 'jedi', look: { jedi: p.q.giver.look } });
   slim(target);
   const F = { g: target.group, target, kind: 'hero', own: true, scale: 1, walk: null, talk: false, look: null, t: Math.random() * 10, gest: 0, turn: 0, sort: 'town', seed: Math.round(Math.abs(p.x * 3 + p.z)) };
@@ -156,6 +160,7 @@ function showThings(){
 function mark(t, s){
   t.taken = true; t.beam.visible = false;
   if (t.tracks){ if (s.says && s.says[t.k]) comms({ who: s.name, say: s.says[t.k] }, { remote: true }); return; }
+  if (s.says && s.says[t.k]) showBanner(s.name, s.says[t.k], 6);
   if (t.lamp) t.orb.material.color.setHex(0xffd890);   // lit, and it stays lit
   else t.g.visible = false;
 }
@@ -261,7 +266,9 @@ function tap(n){
     if (host()) next(); else send({ t: 'zqf', id: q.id, i: Q.act.i, k: -1 });
     return;
   }
-  if (waits(q)) return chat(n.p, q.needs.until);
+  const small = q.giver.small, aside = () => small[(n.p.n = (n.p.n || 0) + 1) % small.length];   // (what they say with nothing to ask)
+  if (waits(q)) return chat(n.p, small && n.p.n % 2 === 0 ? aside() : (n.p.n = (n.p.n || 0) + 1, q.needs.until));
+  if (small && (Q.act || HUNT.on())) return chat(n.p, aside());
   if (Q.act || HUNT.on()) return chat(n.p, 'Come back when you are free, traveller. Somebody else needs you first.');
   if (done(q.id) && host()) return chat(n.p, thanks(q));
   if (host()) begin(q); else send({ t: 'zqf', id: q.id, i: -1, k: -1 });
@@ -276,7 +283,7 @@ function took(k){
   S.reward && S.reward(1);
   if (a.got.length >= s.at.length) next();
   else if (s.kind === 'work') tell();
-  else { showBanner('', s.task + ' · ' + a.got.length + ' / ' + s.at.length, 1.4); tell(); }
+  else { if (!s.says) showBanner('', s.task + ' · ' + a.got.length + ' / ' + s.at.length, 1.4); tell(); }
 }
 
 let hooked = false;
@@ -388,10 +395,20 @@ function stepQuest(dt){
     const e = a.foes[0]; if (e.dead){ a.how = 'killed'; next(); } else if (!enemies.includes(e)) a.foes = null;   // (gone some other way: another comes)
     return;
   }
-  if (s.kind === 'clear'){
+  // `leave`: people walk out along a road (game/kesh-night.js) and band after band comes to stop them, each once the last is all but beaten
+  if (s.kind === 'leave'){
+    if (!a.foes){ if (near(s.at, s.wake || 40)){ a.foes = []; a.rest = 2; } return; }
+    const still = left(a.id).length; if (still > (a.band >= s.bands.length ? 0 : 1)){ a.rest = s.rest || 3; return; } if ((a.rest -= dt) > 0) return;
+    const k = a.band || 0; if (k > 0 && !a.got.includes(k - 1)){ a.got.push(k - 1); tell(); }
+    if (k >= s.bands.length) return next();
+    const b = s.bands[k], h = nearestHero({ x: s.at[0], z: s.at[1] }, 1e9); if (!h) return;
+    a.foes = sendQuestFoes(a.id, b.less && done(s.fewer) ? b.less : b.foes, b.at); a.band = k + 1; a.rest = s.rest || 3; showBanner('', 'THE ONES WHO STILL BELIEVE · ' + (k + 1) + ' OF ' + s.bands.length, 2.2); return;
+  }
+  if (s.kind === 'clear' || s.kind === 'sway'){
     const at = a.at || s.at;
     if (!a.foes){ if (near(at, s.wake || QUEST_TUNE.wake)) a.foes = sendQuestFoes(a.id, s.foes, at); return; }
-    if (!left(a.id).length) return next();
+    if (s.kind === 'sway' && a.foes.some(e => e.dead && !e.spared)) a.how = 'lost';
+    if (!left(a.id).length){ if (s.kind === 'sway') a.how ||= 'home'; return next(); }
     for (const e of a.foes) if (isBeast(e) && !e.dead && !e.riled){ const h = nearestHero(e.group.position, QUEST_TUNE.rile); if (h) wrong(e, 'hero', h); }   // (it's their den: they don't wait to be hit)
   }
 }
@@ -404,7 +421,7 @@ export function zoneQuestHud(){
   if (s.kind === 'chase') return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: (chaseStatus() || s.task.toUpperCase()) + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
   if (s.kind === 'lay' || s.kind === 'spring'){ const w = s.kind === 'lay' ? layStatus() : springCome() ? s.task.toUpperCase() + ' · ' + springLeft() + ' LEFT' : s.wait.toUpperCase(); return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: w + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length }; }
   if (s.kind === 'trail' || s.kind === 'wipe') return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: trailStatus() + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
-  const n = s.kind === 'take' || (s.kind === 'work' && s.at.length > 1) ? ' · ' + a.got.length + ' / ' + s.at.length : s.kind === 'clear' && a.foes ? ' · ' + left(a.id).length + ' LEFT' : '';
+  const n = s.kind === 'take' || (s.kind === 'work' && s.at.length > 1) ? ' · ' + a.got.length + ' / ' + s.at.length : s.kind === 'leave' && a.foes ? ' · ' + Math.min(s.bands.length, a.got.length + 1) + ' / ' + s.bands.length : (s.kind === 'clear' || s.kind === 'sway') && a.foes ? ' · ' + left(a.id).length + ' LEFT' : '';
   return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: s.task.toUpperCase() + n + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
 }
 export function zoneQuestMarks(){

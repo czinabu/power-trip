@@ -71,6 +71,7 @@
 <link rel="stylesheet" href="/styles/heroes/jedi-path.css">
 <link rel="stylesheet" href="/styles/heroes/side-mark.css">
 <link rel="stylesheet" href="/styles/photo.css">
+<link rel="stylesheet" href="/styles/flight.css">
 <link rel="stylesheet" href="/styles/settings.css">
 <link rel="stylesheet" href="/styles/readable.css">   <!-- sizes, subtitles, what shows when -->
 <link rel="stylesheet" href="/styles/quiet.css">   <!-- last: SMART and MINIMAL draw the HUD without panels or labels -->
@@ -275,6 +276,7 @@
   <div id="stormp"></div>   <!-- Darth Vexis's last storm: hold your guard, and walk into it (boss/vexis-storm.js) -->
   <div id="sneakp"></div>   <!-- the stealth objective's F: distract, takedown, smoke (game/infiltrate.js) -->
   <div id="secp"></div>   <!-- a secret on a story map you are standing at: a holocron, a crystal cave, a meditation spot (game/secrets.js) -->
+  <div id="curiop"></div>   <!-- an odd thing at the edge of a map you are standing by (game/curios.js) -->
   <div id="zonep"></div>   <!-- an open zone: the waystone you are at (game/zone.js) -->
   <div id="zoneqp"></div>   <!-- an open zone: the person or thing you are at (game/zone-quests.js) -->
   <div id="hubp"></div>   <!-- the temple: the station you are at, and the key that opens it (game/hub.js) -->   <!-- walk-up lines: the TALK prompt by someone on your side (game/talk.js) -->
@@ -432,14 +434,16 @@
     <section id="customizer">
       <div class="cz-tabs" id="czhero"><span data-h="jedi">JEDI</span><span data-h="mando">MANDALORIAN</span><span data-h="trooper">ARC TROOPER</span></div>
       <div id="czpage"></div>   <!-- APPEARANCE | LOCKER / FORGE: the tab over to a gunner's bench (ui/page-tabs.js; none for the Jedi) -->
+      <div class="cz-parts" id="czparts"></div>   <!-- FACE | OUTFIT | COLOURS | DETAILS (data/customize.js LOOK_TABS) -->
       <div class="cz-rows" id="czrows"></div>
+      <div class="cz-lock" id="czlock"></div>
       <div class="cz-actions">
         <div class="btn" id="czrandom">RANDOMIZE</div>
         <div class="btn" id="czreset">RESET</div>
+        <div class="btn" id="czundo">UNDO</div>
         <div class="btn primary" id="czdone">DONE</div>
       </div>
-      <div class="cz-lock" id="czlock"></div>
-      <div class="cz-hint">Drag the stand to turn your hero · <kbd>Esc</kbd> done</div>
+      <div class="cz-stage" id="czstage"></div>   <!-- under the hero: the turntable, the close-up, the Jedi's blade -->
     </section>
     <!-- the HERO tab: who the picked hero is, over the tiles for their pages (ui/menubar.js) -->
     <section id="heropage"><div class="hp-name" id="hpName"></div><div class="hp-role" id="hpRole"></div><ul id="herobio" class="hd"></ul></section>
@@ -563,7 +567,7 @@
             <label class="setpill" title="Jedi: how much the camera trails you as you run, strafe and roll, so you and the crosshair drift to the side (100% is Jedi Academy's; 0 keeps you locked in the centre)">Camera sway<input type="range" id="swaysl" min="0" max="1.5" step="0.05" value="0.3"><span class="setval" id="swayval">30%</span></label>
             <label class="setpill" title="How hard the screen shakes on hits and explosions">Screen shake<input type="range" id="shakesl" min="0" max="1.5" step="0.05" value="1"><span class="setval" id="shakeval">100%</span></label>
             <label class="setpill" title="How bright the full-screen flashes are (parries, explosions, hits). 0 turns them off">Flashes<input type="range" id="flashsl" min="0" max="1.5" step="0.05" value="1"><span class="setval" id="flashval">100%</span></label>
-            <div class="setpill" id="leanglowctl" title="Light or dark shows on your hero the further you lean: an aurora round the Jedi, a gleam or soot and embers on armour. It flares with a power or a finishing move">Light and dark glow<span class="setval" id="leanglowval">ON</span></div>
+            <div class="setpill" id="leanglowctl" title="Light or dark shows on your hero the further you lean: light or shadow coming off the Jedi, a gleam or soot and embers on armour. It flares with a power or a finishing move">Light and dark glow<span class="setval" id="leanglowval">ON</span></div>
             <div class="setpill" id="finslowctl" title="Saber finishers: a short dip into slow motion on the killing blow">Finisher slow motion<span class="setval" id="finslowval">ON</span></div>
             <div class="setpill" id="filmlookctl" title="Scenes look like a film: the background goes soft behind a face, the place's colours lean further, and there is a light grain. Play is never touched. The soft background needs HIGH graphics, and LOW has none of it">Film look in scenes<span class="setval" id="filmlookval">ON</span></div>
             <div class="setpill" id="fincamctl" title="Saber finishers: the camera pushes in a touch while one plays">Finisher camera<span class="setval" id="fincamval">ON</span></div>
@@ -668,7 +672,6 @@
     </div>
   </div>
   <div id="codex"></div>   <!-- the codex: everyone met, foe or friend (ui/codex-ui.js) -->
-  <div id="workbench"></div>   <!-- the saber workbench: its own screen, the saber on the bench (ui/workbench.js, ui/bench-stage.js) -->
   <div id="profile"></div>   <!-- your hero's rank and the Force Tree (ui/profile-ui.js) -->
   <div id="forms"></div>   <!-- the lightsaber forms: before the fight and on pause (ui/forms-ui.js) -->
 </div>

@@ -227,7 +227,7 @@ function take(s){
   } else {
     const n = Object.keys(profileOf().secrets || {}).filter(k => k.endsWith(':cave')).length, inside = insideOf(G.hero, n);
     if (inside) showBanner(K.found, inside, 2.2 + inside.length * 0.035, { kicker: n + ' ' + K.count.toUpperCase() });
-    else showBanner(K.found, 'Kyber for the workbench · ' + n + ' ' + K.count, 2.6);
+    else showBanner(K.found, 'Kyber for your lightsaber · ' + n + ' ' + K.count, 2.6);
   }
   if (first) floater(at, paidWord(K.pays), '#ffd24a');
   s.found = true;

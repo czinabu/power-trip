@@ -141,6 +141,9 @@ export function galaxyPanel(ctx){
   const helm = helmWord(hubId), isAt = W.id === at.id, isAim = course && W.id === course.id;
   const plot = (id) => () => { if (plotCourse(id)) S.uiHover(); ctx.rerender(); };
   const plotB = ctx.guest ? ctx.B('THE HOST PLOTS THE COURSE', course ? 'Plotted for ' + course.name + '. They fly it from ' + helm + '.' : 'They pick where the ship goes, from here and ' + helm + '.', null)
+    // (at the stick: a course set goes straight back to it, to be lined up)
+    : ctx.flying && isAt ? ctx.B('BACK TO THE STICK', course ? 'Clears the course to ' + course.name : '', () => { clearCourse(); S.uiHover(); })
+    : ctx.flying ? ctx.B((isAim ? 'FLY TO ' : 'SET A COURSE · ') + W.name, 'Line it up, then punch it', () => { plotCourse(W.id); S.uiHover(); })
     : isAt && course ? { ...ctx.B('YOUR SHIP IS HERE', 'Pick here to clear the course to ' + course.name, () => { clearCourse(); S.uiHover(); ctx.rerender(); }), stay: true }
     : isAt ? ctx.B('TAKE ' + helmName(hubId), '', () => ctx.openHelm())
     : isAim ? ctx.B('TAKE ' + helmName(hubId), 'Course plotted', () => ctx.openHelm())
@@ -183,7 +186,7 @@ function storyButton(ctx, fly){
 
 /* THE HELM: { html, list }, the same way. Flies the course, launches, and holds the voyages */
 export function helmPanel(ctx){
-  const hubId = G.hubId, ship = shipOf(hubId), at = shipAt(hubId), course = shipCourse(hubId), T = course || at;
+  const hubId = G.hubId, ship = shipOf(hubId), at = shipAt(hubId), course = ctx.flying ? null : shipCourse(hubId), T = course || at;   // (at the stick this is the page to land from: the world she is over)
   if (!ctx.again) shareNav();
   const list = [];
   const add = (b) => { list.push(b); return list.length - 1; };
@@ -206,15 +209,17 @@ export function helmPanel(ctx){
     voy.push(...ctx.foldLater([...(ctx.gateOn() ? [{ ...ctx.gateButton(), story: true }, ctx.campaign()] : [storyButton(ctx, fly), ctx.gateButton()]), ...ctx.ngButton(), ctx.challenge(), ctx.survival(), ctx.everyMode()]));
     if (course) voy.push({ ...ctx.B('CLEAR THE COURSE', 'Stay over ' + at.name + ' and launch what\'s here', () => { clearCourse(); S.uiHover(); ctx.rerender(); }), stay: true });
   }
+  // FLY HER YOURSELF: out of the cabin and into open space, with the course to line up (flight/flight.js)
+  const fi = ctx.guest || ctx.flying ? -1 : add(ctx.B('FLY THE SHIP', course ? 'Line up with ' + course.name + ' and make the jump' : 'Take her out over ' + at.name, () => ctx.takeOff()));
   const mi = add(ctx.B('THE GALAXY MAP', course ? 'Plot a different course' : 'Plot a course to another world', () => ctx.openMap()));
   const v0 = list.length;
   for (const b of voy) add(b);
   const orb = (w, k) => '<div class="hl-w" style="--gc:' + w.col + '"><i></i><div><em>' + k + '</em><b>' + esc(w.name) + '</b></div></div>';
   const route = !course ? '' : '<div class="hl-route">' + orb(at, 'In orbit over') + '<span class="hl-arrow"></span>' + orb(course, 'Course plotted for') + '</div>';
   const html = '<div class="hb-box gx-box hl-box hero-' + G.hero + '">' +
-    headHTML(esc(helmName(hubId)), ctx.guest ? 'The host flies the ship.' : '') + route +
+    headHTML(ctx.flying ? 'LAND ON ' + esc(at.name) : esc(helmName(hubId)), ctx.guest ? 'The host flies the ship.' : '') + route +
     '<div class="hl-body">' +
-      '<div class="gx-side">' + worldCard(T, [storyTag(T)]) + '<div class="hb-list gx-list">' + listHtml + '</div><div class="hb-list">' + optHTML(list[mi], mi, { ic: 'map' }) + '</div></div>' +
+      '<div class="gx-side">' + worldCard(T, [storyTag(T)]) + '<div class="hb-list gx-list">' + listHtml + '</div><div class="hb-list">' + (fi < 0 ? '' : optHTML(list[fi], fi, { ic: 'ship', cls: 'hl-fly' })) + optHTML(list[mi], mi, { ic: 'map' }) + '</div></div>' +
       '<div class="gx-side"><h4>Anywhere</h4><div class="hb-list gx-voy">' + voy.map((b, k) => optHTML(b, v0 + k, { main: !ctx.guest && k === 0, cls: b.story ? 'hl-story' : '', ic: b.story ? 'saga' : undefined })).join('') + '</div></div>' +
     '</div>' +
     footHTML() + '</div>';

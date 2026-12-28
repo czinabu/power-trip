@@ -108,7 +108,12 @@ question ("is this a run a guest can follow?"). Keep the two apart.
 ### Holds: listed, still flags
 
 `HOLDS` names every overlay that stops or owns the fight (`paused`, `photo` ([photo-mode.md](photo-mode.md)), `skillSelect`, `cutscene`, `cardUp`, `sbMenu`,
-`sbPlan`, `calm`) and who owns it. They are still booleans on `G`.
+`sbPlan`, `flying` ([flight.md](flight.md)), `calm`) and who owns it. They are still booleans on `G`.
+
+### Flying the ship: its own small table
+
+`src/flight/flight.js PHASES`: `fly` to `spool` to `tunnel` to `out` and back to `fly`. Only its `go(to)` moves it, and a
+move the table doesn't list throws. `G.mode` stays `play` and `G.hub` stays set the whole time: `G.flying` is the hold.
 
 ### Launch: what BEGIN starts (`ui/menus.js LAUNCH`)
 

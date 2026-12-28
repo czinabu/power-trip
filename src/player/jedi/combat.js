@@ -616,7 +616,7 @@ export function applyOffBladeHit(only){
   const st = stance(), sw0 = player.swing;
   if (!sw0 || !only || !only.length || !st.offDmg) return;
   const step = sw0.step || 0, finisher = step === 2;
-  const dmg = CFG.player.comboDamage[step] * st.dmg * player.up.dmg * focusDmgMul() * furyMul() * st.offDmg * cutMul(sw0, 'dmg');
+  const dmg = CFG.player.comboDamage[step] * st.dmg * player.up.dmg * focusDmgMul() * furyMul() * st.offDmg * (player.offSaber ? player.offSaber.kind.dmg : 1) * cutMul(sw0, 'dmg');
   const knock = (finisher ? 10 : 4) * st.knock * player.up.knock * cutMul(sw0, 'knock');
   const f = fwd(), line = cutLine(sw0) || 'H';
   const finFoe = sw0.fin ? sw0.fin.e : null;

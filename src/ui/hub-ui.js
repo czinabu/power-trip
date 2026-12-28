@@ -3,7 +3,7 @@
 // and freeing the cursor the way the sandbox panel does. Each station lists what it does: the Temple Map and the waystones
 // travel to any wing (and show who is where in co-op), the Council Table launches the modes, the Training Wing's stations
 // the training grounds, the sandbox and survival, the Archives the codex, your profile and the mission records, the Saber
-// Forge the saber workbench and the customizer.
+// Forge the saber builder and the customizer.
 
 import { G, shared, isGunner } from '../state.js';
 import { renderer } from '../engine/renderer.js';
@@ -21,7 +21,7 @@ import { profileOf, raidsWon, raidWonOn } from '../game/profile.js';
 import { randomArcadeId } from '../data/arcade.js';
 import { openMissionPage } from './missions-ui.js';
 import { openCustomizer } from './customizer.js';
-import { openWorkbench, workbenchOpen } from './workbench.js';
+import { openBuilder, builderOpen } from '../game/ceremony.js';
 import { openKitBench, kitBenchOpen } from './kitbench.js';
 import { setCodex, codexOpen } from './codex-ui.js';
 import { setProfile, profileOpen } from './profile-ui.js';
@@ -46,6 +46,7 @@ import { pad } from '../engine/gamepad.js';
 import { welcomeCard, answerWelcome, guideTo, replayWelcome, replayTour, welcomeStation, setWelcomeOpener } from '../game/hub-welcome.js';
 import { SHIP_WING, shipOf } from '../data/hero-ships.js';
 import { galaxyPanel, helmPanel, galaxyPick } from './galaxy-ui.js';
+import { flightOn, startFlight, setFlightPanels } from '../flight/flight.js';
 import { takeRaidJump, arriveAt } from '../game/ship-nav.js';
 import { hyperjump } from './hyperspace.js';
 import { apprenticeDef, apprenticeName, takeApprentice, setApprenticeHome, apprenticeMet, apprenticeSteps, apprenticeTold, dayDue, trialState, homeState } from '../allies/apprentice.js';
@@ -58,6 +59,8 @@ import { playDay } from '../game/tavi-scenes.js';
 import { startLesson } from '../game/lesson.js';
 import { apprenticeOf } from '../game/profile.js';
 import { apprenticePanel } from './apprentice-panel.js';
+import { wardrobeOptions, wardrobePanel, fillTiles } from './apprentice-wardrobe.js';
+import { WARDROBE, WEAR_WORDS } from '../data/apprentice-wardrobe.js';
 import { LESSON_ICON } from '../data/apprentice-panel.js';
 import { challengeable, duelOnHere, toBalcony, practiceOnArrive, duelState, honours } from '../game/duel-mode.js';
 import { openChallenge, openHonours } from './duel-ui.js';
@@ -70,15 +73,15 @@ import { mastersWaiting } from '../game/masters.js';
 const panel = document.getElementById('hubpanel');
 const isOpen = () => panel.classList.contains('open');
 let station = null, forging = false;
-// the forge's workbench and customizer: DONE goes straight back to the forge
-// (looked at a moment later: the customizer's own SABER WORKBENCH link closes it to open the bench, still at the forge)
+// the forge's saber builder and customizer: DONE goes straight back to the forge
+// (looked at a moment later: the customizer's tab closes it to open a gunner's bench, still at the forge)
 const backToForge = () => setTimeout(() => {
-  if (!forging || workbenchOpen() || kitBenchOpen() || overlay.classList.contains('customizing')) return;   // (or turned to another tab of it: ui/page-tabs.js)
+  if (!forging || builderOpen() || kitBenchOpen() || overlay.classList.contains('customizing')) return;   // (or turned to another tab of it: ui/page-tabs.js)
   forging = false; if (G.fromHub && G.mode === 'menu') goTemple();
 }, 0);
 export const forgeVisit = () => forging && G.fromHub && G.mode === 'menu';   // (the menu bar stays away meanwhile: ui/menubar.js)
 document.addEventListener('customizer-closed', backToForge);
-document.addEventListener('workbench-closed', backToForge);
+document.addEventListener('builder-closed', backToForge);
 document.addEventListener('kitbench-closed', backToForge);
 
 const guest = () => net.role === 'guest' && net.status === 'connected';
@@ -217,7 +220,7 @@ function options(s){
     case 'records': return [B('MISSION RECORDS', 'Every story mission, and what you have cleared', () => { hubToMenu('mode'); hubToMissions(); })];
     case 'forge': {
       const list = [];
-      if (!isGunner()) list.push(B('SABER WORKBENCH', 'Build your lightsaber: its kyber crystal, emitter, grip and pommel', () => { hubToMenu('hero'); forging = true; openWorkbench(); }));
+      if (!isGunner()) list.push(B('BUILD YOUR LIGHTSABER', 'Its crystal, grip, emitter and pommel, piece by piece', () => { hubToMenu('hero'); forging = true; openBuilder(); }));
       else if (G.hero === 'trooper') list.push(B('ARMORY LOCKER', 'Your gear: the DC-15, the power pack, paint, markings, helmet gear and your squad\'s specialist', () => { hubToMenu('hero'); forging = true; openKitBench('trooper'); }));
       else list.push(B('BESKAR FORGE', 'Your armour: the forged sidegrade, your signet, vambraces and chest kit', () => { hubToMenu('hero'); forging = true; openKitBench('mando'); }));
       list.push(B('CUSTOMIZE YOUR HERO', 'Your look: face, robes and armour', () => { hubToMenu('hero'); forging = true; openCustomizer(); }));
@@ -234,9 +237,11 @@ function options(s){
 let appLine = 0;
 const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const put = (at, ic, b, more) => ({ ...b, at, ic, ...more });
+let appWear = null;   // the wardrobe's open tab, or null: their panel (ui/apprentice-wardrobe.js)
 function apprenticeOptions(){
   const D = apprenticeDef(), st = apprenticeOf(), name = apprenticeName(), home = G.hubId && curHub().home ? curHub().home.toLowerCase() : 'home';
   const re = (fn) => () => { fn(); render(); }, stay = { stay: true };
+  if (appWear) return wardrobeOptions(appWear, (row) => { appWear = row; render(); }, re);
   const out = [];
   if (!apprenticeMet()){   // (the way to one: the next step's own button. In a party the host picks what's played)
     const s = apprenticeSteps().find(x => !x.ok), q = s && SIDE_BY_ID[s.go];
@@ -252,6 +257,7 @@ function apprenticeOptions(){
   else if (!st.taken) out.push(put('main', 'party', B(D.take, D.takeLine, re(() => { takeApprentice(); appLine = 0; })), stay));
   if (st.taken && G.hero === 'jedi') out.push(...taviOptions());
   if (st.taken && name){
+    out.push(put('look', WARDROBE[G.hero][0].ic, B(WEAR_WORDS.open, WEAR_WORDS.say, () => { appWear = WARDROBE[G.hero][0].id; render(); }), stay));
     const tr = G.hero === 'trooper', nm = nice(name);
     out.push(put('side', 'call', B('TALK', 'Hear what ' + nm + ' has to say', re(() => { appLine++; })), stay));
     out.push(st.home ? put('side', 'party', B(tr ? 'BACK TO SECOND' : 'BRING ALONG', tr ? nm + ' leads the squad again when you go down' : nm + ' fights beside you again in solo play', re(() => setApprenticeHome(false))), stay)
@@ -284,6 +290,11 @@ function render(){
   if (station.act === 'travel') return renderMap();
   if (station.act === 'galaxy' || station.act === 'helm') return renderShip(station.act);
   const list = options(station);
+  if (appWear && station.act === 'apprentice'){
+    const again = !!panel.querySelector('.ap-box');
+    panel.innerHTML = wardrobePanel(appWear, list, partyLine()); panel._list = list; if (again) panel.querySelector('.hb-box').classList.add('gx-again');
+    fillTiles(panel, appWear); return;
+  }
   if (station.act === 'apprentice'){ panel.innerHTML = apprenticePanel(station.name, list, { line: appLine, party: partyLine(), alone: party() }); panel._list = list; return; }
   panel.innerHTML = '<div class="hb-box hb-a-' + station.act + '">' + headHTML(station.name,
       station.act === 'keeps' ? KEEPSAKE_WORDS.head : '', partyLine()) +
@@ -300,7 +311,7 @@ function open(s){
     if (document.pointerLockElement) document.exitPointerLock();
     options(s)[0].go(); return true;
   }
-  station = s;
+  station = s; appWear = null;
   if (s.act !== 'raid' && s.act !== 'ready') takeRaidJump();   // (a raid picked at the helm jumps only from its own page)
   welcomeStation(s);   // (the welcome tour's stop reached, or the hero off on their own: game/hub-welcome.js)
   G.skillSelect = true; G.sbMenu = true;   // holds the temple still and keeps the pause screen away while the cursor is free
@@ -356,7 +367,7 @@ new MutationObserver((ms) => {
    is aboard, CALL THE PARTY ABOARD for the host, and the usual ready check on whatever the host launches; a guest sees
    the host's course on both, and JOIN. */
 function shipCtx(act, again){
-  return { B, again, guest: guest(), party: party(), askParty, gateOn, gateButton, raidButton, ngButton, zoneButtons, foldLater,
+  return { B, again, flying: flightOn(), takeOff: () => startFlight(), guest: guest(), party: party(), askParty, gateOn, gateButton, raidButton, ngButton, zoneButtons, foldLater,
     rerender: () => { if (isOpen() && station && station.act === act) renderShip(act, true); },
     openMap: () => open({ id: 'galaxy', name: 'GALAXY MAP', act: 'galaxy' }),
     openHelm: () => { const h = shipOf(G.hubId).wing.stations.find(x => x.id === 'helm'); open({ id: 'helm', name: h ? h.name : 'THE HELM', act: 'helm' }); },
@@ -375,6 +386,8 @@ function renderShip(act, again = false){
   if (again){ const box = panel.querySelector('.hb-box'); if (box) box.classList.add('gx-again'); }   // (a world picked: the card stays put, no second rise)
 }
 export { galaxyPick };
+// in flight (flight/flight.js): the map on its key, and the helm's page for the world she is over, to set down on
+setFlightPanels({ map: () => open({ id: 'galaxy', name: 'GALAXY MAP', act: 'galaxy' }), land: () => open({ id: 'helm', name: 'THE HELM', act: 'helm' }), shut: () => closeHubPanel(), open: () => isOpen() && !!station && (station.act === 'galaxy' || station.act === 'helm') });
 
 /* ---------------- THE RAID TABLE (data/raids.js) ----------------
    The raid, its day of modifiers (and when the next deal comes), each hero's job in it with yours marked, who comes along
@@ -525,7 +538,7 @@ setHubPanelCloser(closeHubPanel);
 panel.addEventListener('click', (e) => {
   e.stopPropagation(); audioInit();
   if (e.target === panel || e.target.closest('[data-x]')){ closeHubPanel(); return; }
-  const o = e.target.closest('.hb-o,.hm-wing[data-i],.hw-row[data-i],.hw-pin,.gx-w[data-i]'); if (!o) return;
+  const o = e.target.closest('.hb-o,.hm-wing[data-i],.hw-row[data-i],.hw-pin,.gx-w[data-i],.hb-x[data-i]'); if (!o) return;
   const b = panel._list[o.dataset.i != null ? +o.dataset.i : +o.dataset.p + 2];   // (a welcome pin: the place it marks)
   if (!b || !b.go){ return; }
   if (b.lock){ S.uiDeny(); o.classList.remove('shake'); void o.offsetWidth; o.classList.add('shake'); return; }

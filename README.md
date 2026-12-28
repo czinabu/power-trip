@@ -45,7 +45,7 @@ the old city of Jedha and the ruins past the Sith gate.
 
 | Menu | What's there |
 |---|---|
-| **Hub** | Walk your hero's hub: its stations launch every mode, raid bosses, the codex, your profile and the workbenches |
+| **Hub** | Walk your hero's hub: its stations launch every mode, raid bosses, the codex, your profile and your bench |
 | **Story** | Each hero's campaign (13 chapters in three acts), Act IV, and the Missions page (story and side missions, remixes, medals) |
 | **Quick Play** | Challenges (random missions on any map, for any hero) and Survival's endless waves |
 | **Freeplay** | The sandbox (spawn anything, battle simulator, duel practice) and Training's lesson board |
@@ -164,7 +164,8 @@ Each source file starts with a one-line description of what it does.
 - [docs/state-machines.md](docs/state-machines.md): screens and level phases (use `setScreen` / `setPhase`)
 - [docs/animation-guidelines.md](docs/animation-guidelines.md), [docs/vfx-guidelines.md](docs/vfx-guidelines.md),
   [docs/world-guidelines.md](docs/world-guidelines.md), [docs/level-design.md](docs/level-design.md),
-  [docs/enemy-ai.md](docs/enemy-ai.md), [docs/hero-ui.md](docs/hero-ui.md), [docs/photo-mode.md](docs/photo-mode.md)
+  [docs/enemy-ai.md](docs/enemy-ai.md), [docs/hero-ui.md](docs/hero-ui.md), [docs/photo-mode.md](docs/photo-mode.md),
+  [docs/flight.md](docs/flight.md)
 - [CLAUDE.md](CLAUDE.md): house rules for contributors (roadmap entries, shared lists, state changes)
 
 ## Tech

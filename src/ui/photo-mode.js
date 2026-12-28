@@ -47,7 +47,7 @@ const $ = (s) => root.querySelector(s), view = $('.ph-view'), spot = $('.ph-spot
 /* ---------- IN AND OUT ---------- */
 const covered = () => G.skillSelect || G.cardUp || G.sbMenu || G.sbPlan || loadingNow();
 export const photoOpen = () => M.on;
-export const canPhoto = () => G.mode === 'play' && !covered() && !M.on;
+export const canPhoto = () => G.mode === 'play' && !G.flying && !covered() && !M.on;
 // the pause screen is up (ui/menus.js) when this is called; back(): what BACK leads to
 export function openPhoto(back){
   if (!canPhoto() || !G.paused) return false;

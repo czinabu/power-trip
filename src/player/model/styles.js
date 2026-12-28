@@ -378,7 +378,8 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
           } else {
             float aFl = 0.55 + 0.45 * sin(vAuraY * 5.0 - uAuraT * 2.2 + sin(vDetP.x * 9.0 + uAuraT) * 1.5);
             float aW = (uAuraD < 0.5 ? 0.25 + 0.75 * smoothstep(-0.2, 0.8, aUp) : 0.12 + 0.88 * smoothstep(1.7, 0.1, vAuraY)) * aFl;
-            outgoingLight += uAura.rgb * uAura.w * aW * (0.5 * aN * aN + 0.25 * aN);
+            if (uAuraD > 0.5) outgoingLight *= 1.0 - min(0.5, uAura.w * 1.6) * (0.75 + 0.25 * aFl);   // (the dark: they are a shadow themselves)
+            outgoingLight += uAura.rgb * uAura.w * aW * (uAuraD < 0.5 ? 0.18 + 0.3 * aN : 0.5 * aN * aN + 0.25 * aN);   // (the light comes from all of them, not from their edges)
           }
         }` : ''}
         outgoingLight = clamp(outgoingLight, 0.0, 64.0);   // (whatever a pixel came to, a colour the bloom can spread)

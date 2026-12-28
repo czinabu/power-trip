@@ -27,6 +27,7 @@ import { G } from '../state.js';
 import { syncHolocronPages } from '../game/secrets.js';
 import { dressType, withSword } from '../enemies/look.js';
 import { findModel } from '../world/find-props.js';
+import { curioKit, MAKE } from '../world/curio-models.js';
 
 const panel = document.getElementById('codex');
 const btn = document.getElementById('cxtoggle');
@@ -95,10 +96,11 @@ function buildModel(E, k){
   } else if (E.kind === 'cast') g = castPreview(E.name);
   else if (E.kind === 'era') g = findModel({ ...E.stands, hero: 'trooper' });   // (a clone's grave)
   else if (E.kind === 'find') g = findModel(E);   // (as it stands on the map: world/find-props.js)
+  else if (E.kind === 'curio'){ const K = curioKit(); MAKE[E.make](K); g = K.root; }   // (world/curio-models.js)
   if (!g) g = new THREE.Group();
   const holder = new THREE.Group();
   holder.add(g); dressStaged(g, 0.016);   // (one the story shows, as their cutscene figure)
-  const m = { holder, g, F: {}, broad: E.kind === 'find' || E.kind === 'era' || E.kind === 'beast', beast: E.kind === 'beast' && E.id, ...measure(holder) };
+  const m = { holder, g, F: {}, broad: E.kind === 'find' || E.kind === 'curio' || E.kind === 'era' || E.kind === 'beast', beast: E.kind === 'beast' && E.id, ...measure(holder) };
   _models.set(key, m);
   return m;
 }
@@ -204,12 +206,12 @@ function build(){
   document.getElementById('cxclose').addEventListener('click', (e) => { e.stopPropagation(); setCodex(false); });
 }
 // a tab's entries, in order: under headings (LOST & FOUND has one a hero), the hero's own first
-const rowsOf = (id) => { const L = CODEX.filter(e => e.tab === id && (BEAST_KIT.in || e.kind !== 'beast')); return [...L.filter(e => e.hero === G.hero), ...L.filter(e => e.hero !== G.hero)]; };
+const rowsOf = (id) => { const L = CODEX.filter(e => e.tab === id && (!e.quiet || codexMet(e.id)) && (BEAST_KIT.in || e.kind !== 'beast')); return [...L.filter(e => e.hero === G.hero), ...L.filter(e => e.hero !== G.hero)]; };
 function renderList(){
   const rows = rowsOf(tab);
   let group = null;
   document.getElementById('cxlist').innerHTML = rows.map(e => {
-    const m = codexMet(e.id), head = e.group && e.group !== group ? `<div class="cx-group">${esc(e.group)}<i>${rows.filter(r => r.group === e.group && codexMet(r.id)).length} / ${rows.filter(r => r.group === e.group).length}</i></div>` : '';
+    const m = codexMet(e.id), head = e.group && e.group !== group ? `<div class="cx-group">${esc(e.group)}${e.quiet ? '' : `<i>${rows.filter(r => r.group === e.group && codexMet(r.id)).length} / ${rows.filter(r => r.group === e.group).length}</i>`}</div>` : '';
     group = e.group;
     return head + `<div class="cx-item${m ? '' : ' locked'}${e.id === sel ? ' on' : ''}" data-id="${e.id}">${m ? esc(shownName(e.name)) : svgIcon('lock', 'lk') + '? ? ?'}${m && codexFresh(e.id) ? '<b class="cx-new">NEW</b>' : ''}</div>`;
   }).join('');
@@ -217,8 +219,8 @@ function renderList(){
     s.classList.toggle('on', s.dataset.tab === tab);
     s.querySelector('.cx-dot').classList.toggle('on', CODEX.some(e => e.tab === s.dataset.tab && codexFresh(e.id)));
   }
-  const n = CODEX.filter(e => e.tab === tab && codexMet(e.id)).length;
-  document.getElementById('cxcount').textContent = n + ' / ' + rows.length + (tab === 'holocrons' ? ' found · ' : tab === 'era' ? ' read · ' : ' met · ') + codexCount() + ' / ' + CODEX.length + ' in all';
+  const counted = rows.filter(e => !e.quiet), n = counted.filter(e => codexMet(e.id)).length;   // (data/curios.js: never counted)
+  document.getElementById('cxcount').textContent = n + ' / ' + counted.length + (tab === 'holocrons' ? ' found · ' : tab === 'era' ? ' read · ' : ' met · ') + codexCount() + ' / ' + CODEX.filter(e => !e.quiet).length + ' in all';
 }
 function renderEntry(){
   const E = CODEX_BY_ID[sel], met = codexMet(sel), L = looksOf(E), info = document.getElementById('cxinfo');

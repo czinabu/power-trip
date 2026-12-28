@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { MATERIALS } from './styles.js';
 import { finishClock } from './finish.js';
+import { lightTrim } from './trim.js';
 
 /* patch every material of one hero's parts (dress() in model/index.js) with wear uniforms W; returns W */
 export function heroWear(parts, wear = 0.4){
@@ -93,6 +94,7 @@ export function heroWear(parts, wear = 0.4){
 const _v = new THREE.Vector3();
 export function stepWear(target){
   finishClock(performance.now() / 1000);   // (a finish that moves: model/finish.js)
+  lightTrim(target);
   const list = target.wearU;
   if (!list || !target.vis) return;
   target.vis.getWorldPosition(_v);

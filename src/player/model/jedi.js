@@ -80,7 +80,7 @@ export const JEDI_PARTS = withBlender({
       const robed = k.parts.robe === 'outer';   // (under the outer robe: a slimmer skirt, and no tails behind, where its own skirts lie)
       const skirt = tunicSkirt(R, k, robed ? 0.4 : 0.43, robed ? 0.45 : 1, robed ? 1.2 : Math.PI * 1.02);   // (under the outer robe, only the part its open front shows: the rest would kick through the wool)
       const over = k.bodyCapsules().map(([a, b, r]) => [a, b, r + 0.035]);
-      if (!robed) hemTrim(k, skirt, 'tunic', { sides: false });
+      if (!robed) hemTrim(k, skirt, 'tunic', { sides: false, under: k.parts.torso !== 'plain' });
       if (k.parts.torso === 'plain') return;   // (no tabards, so no tails)
       for (const sx of [-1, 1]){
         hemTrim(k, k.cloth('tabard', R.skirt, { W: 4, H: 7, rest: tail(0.074*sx, 1, 0.056, 0.52), paint: hem, thick: 0.02, capsules: over, over: skirt, slack: 0.4 }), 'tabard', TAIL_TRIM);
@@ -331,7 +331,7 @@ function outerRobe(R, k, hooded){
       const a = Math.PI/2 + open + (u + 1) / 2 * (Math.PI*2 - open*2), rx = 0.225 + 0.15 * v, rz = 0.18 + 0.12 * v;
       return [Math.cos(a) * rx, 0.04 - v * len * (0.94 + 0.06 * Math.abs(Math.sin(a))), Math.sin(a) * rz - 0.01];
     } });
-  hemTrim(k, skirts, 'robe');
+  hemTrim(k, skirts, 'robe', { long: true });
   // the sleeves: roomy from the shoulder, belled wide at the wrist. Each hangs from an ARMHOLE: a fixed joint on the
   // chest where the shoulder rests, carrying the sleeve's top, so as the arm lifts overhead the cloth there stretches
   // from the body to the arm (as a real sleeve does) instead of the whole top swinging up through the robe and cowl

@@ -331,14 +331,17 @@ function console_({ K, M, C }, x, z){
    (inside the sky dome, which is only the arena's width and a bit: a small world, close, reads as a big one far off) */
 function outside({ C }, world){
   const g = shared.arenaGroup, col = new THREE.Color(world.col || '#7fb7d8');
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
-  const c = cv.getContext('2d'), R = seeded(world.id.length * 31 + 3);
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const c = cv.getContext('2d');
+  const paint = () => {
+  const R = seeded(world.id.length * 31 + 3);
   c.fillStyle = '#' + col.getHexString(); c.fillRect(0, 0, 256, 128);
   for (let i = 0; i < 26; i++){   // bands of cloud and land
     const y = R() * 128, h = 2 + R() * 9, k = R() < 0.5 ? col.clone().offsetHSL(0, -0.1, 0.18) : col.clone().offsetHSL(0.02, 0, -0.14);
     c.fillStyle = '#' + k.getHexString(); c.globalAlpha = 0.5 + R() * 0.4; c.fillRect(0, y, 256, h);
   }
   c.globalAlpha = 1;
+  };
+  paint();
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   const planet = new THREE.Mesh(new THREE.SphereGeometry(10, 40, 24), new THREE.MeshBasicMaterial({ map: tex, fog: false }));
   planet.position.set(-9, 4, -36); planet.rotation.z = 0.35;   // (inside the sky dome: arena × 1.7)
@@ -349,6 +352,7 @@ function outside({ C }, world){
   shade.position.copy(planet.position); shade.rotation.set(0.3, 0, -1.9); shade.userData.noBake = true; shade.userData.passThrough = true; g.add(shade);
   const halo = new THREE.Mesh(new THREE.RingGeometry(10, 11, 64), new THREE.MeshBasicMaterial({ color: col.clone().offsetHSL(0, 0, 0.2), transparent: true, opacity: 0.35, fog: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
   halo.position.copy(planet.position); halo.userData.noBake = true; halo.userData.passThrough = true; g.add(halo);
-  anim(planet, (m, t) => { m.rotation.y = t * 0.01; });
+  // (she has been flown somewhere else since the cabin was built: the world outside is the one she is over now)
+  anim(planet, (m, t) => { m.rotation.y = t * 0.01; const now = shipAt(); if (now.id === world.id) return; world = now; col.set(world.col || '#7fb7d8'); paint(); tex.needsUpdate = true; halo.material.color.copy(col).offsetHSL(0, 0, 0.2); });
   void C;
 }

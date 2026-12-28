@@ -1,10 +1,10 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE ARMORY LOCKER, as data: the clone trooper's version of the Jedi's saber workbench (data/saber-parts.js). Edit the
+// THE ARMORY LOCKER, as data: the clone trooper's version of the Jedi's saber builder (data/saber-parts.js). Edit the
 // words and numbers freely. ui/kitbench.js shows the locker, player/model/trooper.js and model/weapons.js (dc15) build the
 // parts, game/saber-bench.js fits the power pack to the run, allies/squad.js fits the specialist, game/profile.js hands
 // parts out.
 //
-// PARTS ARE EARNED, AND KEPT, exactly as the workbench's are: `earn` reads the trooper's persistent profile (one ask per
+// PARTS ARE EARNED, AND KEPT, exactly as the saber builder's are: `earn` reads the trooper's persistent profile (one ask per
 // part, the same asks as data/saber-parts.js, and the squad's own: revives / squadWaves), so a part outlives every run and
 // NEW GAME. An option with `unlock` instead is one of the campaign's chapter looks (data/customize.js), kept here
 // because it belongs in the locker. No `earn` and no `unlock`: in the locker from the first day.

@@ -6,6 +6,7 @@ import { PURGE, DRILL, FACTIONS } from './factions.js';
 import { FAMILIES, FORM_FAMILY, NAMED_FORMS, FOE_FORMS, BOSS_FORM } from './foe-forms.js';
 import { FORMS } from './forms.js';
 import { HOLOCRONS } from './secrets.js';
+import { CURIOS } from './curios.js';
 import { BESKAR, BROTHERS, SAYS } from './finds.js';
 import { ERA_PAGE } from './era.js';
 import { CODEX_BEASTS } from './codex-beasts.js';
@@ -345,7 +346,10 @@ const HOLO = [
   ...BROTHERS.map(page('trooper', 'FALLEN BROTHERS', 'Not found yet. Somewhere off the path on a story map, a rifle stands in the ground with a helmet on it. A clone would stop.')),
 ];
 
-export const CODEX = [...TROOPS, ...SIDES, ...DUELISTS, ...BOSSES, ...CODEX_BEASTS, ...ALLIES, ...HOLO,
+// CURIOSITIES (data/curios.js): `quiet`, so a page is listed only once it's been seen, and no count anywhere gives away how many there are
+const ODD = CURIOS.map(c => ({ id: 'curio-' + c.id, name: c.title, kicker: c.place, lore: c.line + ' ' + c.lore, tab: 'holocrons', kind: 'curio', group: 'CURIOSITIES', make: c.make, quiet: true }));
+
+export const CODEX = [...TROOPS, ...SIDES, ...DUELISTS, ...BOSSES, ...CODEX_BEASTS, ...ALLIES, ...HOLO, ...ODD,
   { ...ERA_PAGE, tab: 'era', kind: 'era' }];   // (when the game takes place: data/era.js)
 export const CODEX_BY_ID = Object.fromEntries(CODEX.map(e => [e.id, e]));
 export const BOSS_ENTRY = { sith: 'vexis', mando: 'magistrate', trooper: 'marshal', gate: 'kharel' };

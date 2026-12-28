@@ -95,16 +95,17 @@ The plates (`ui/two-ways.js`) also say what each does, and a scene says what is 
 
 ## The side you lean to, on the hero
 
-The further the meter goes, the more of it shows on the hero. The Jedi stands in an aura: for light a
-thin, pale haze that folds and drifts round the body with a few faint motes, for dark a shadow that hangs and curls round them, with only
-a hint of dull red (`fx/lean-aurora.js`: one mesh, one draw). It is meant to be felt more than seen: never a line round the body, never
-vivid, never sparkling. It trails behind as they move, and is thinned out between the lens and the hero. The
+The further the meter goes, the more of it shows on the hero. The Jedi's comes off
+their own body (`fx/lean-aurora.js`: one mesh, one draw, worked out from the bones, so it follows every limb through every pose). In the
+light they are a beacon: a thin, pale haze with soft rays that flow out from the chest. In the dark they are a shadow: their own clothes
+darken, and darkness clings to the limbs and pulls off them in tongues, upward and behind as they move. It is meant to be felt more than
+seen: never a line round the body, never vivid, never sparkling, and a foe behind it must still show. The
 Mandalorian and the trooper, who have no Force, wear theirs on their armour (a gleam that crosses clean plates, or soot with smouldering
 edges and a red visor), which adds no draw. It flares with a power, a finishing move or a run of kills, and Force Level makes the Jedi's
 stronger. `game/lean-aura.js` drives it for you, co-op partners and the menu's stand through `player/model/lean-look.js`. Every number is
 in `data/lean-aura.js`; Settings · LIGHT AND DARK GLOW turns it off. Tests: `npm run smoke:alignment`, `smoke:coop-lean-aura`.
 
-![The Jedi's aurora, light and dark](screenshots/lean-aurora.jpg)
+![The Jedi's aura, light and dark](screenshots/lean-aurora.jpg)
 
 ![Honour, mercy and ruthlessness on armour](screenshots/lean-aura.jpg)
 
@@ -125,6 +126,10 @@ and each hero's version of it.
 - **The hero switch stays in view** under the stand, on every tab, and the whole menu changes with it.
 - **The same moves everywhere.** Q / E or LB / RB turn tabs and pages, 1 2 3 or LT / RT pick the hero, the arrows or the
   stick move the ring, Enter or A selects, Esc or B goes back one step. The hints at the foot follow what is in hand.
+- **The customizer is one window tall** (`ui/customizer.js`): four tabs of rows, what is locked folded behind a count, and RANDOMIZE,
+  RESET, UNDO and DONE always in reach. The first tab comes in close on the head. Under the hero: TURNTABLE (off: they stand still, the
+  ring goes, a drag or the pad's right stick still turns them; kept on the device, and the locker and forge follow it), CLOSE-UP
+  (or the wheel) and the Jedi's SABER, put out at first so it hides nothing. LT / RT turn the tabs.
 - `npm run smoke:menus` walks all of it as each hero.
 
 ### The place behind the hero
@@ -280,6 +285,22 @@ foundling and the second, laid out by what you want to know:
 
 ![Before and after](screenshots/apprentice-panel.jpg)
 
+**CHANGE LOOK**, across the foot of their picture, opens the wardrobe (`ui/apprentice-wardrobe.js`): the big picture is them as you dress
+them, a tab for each part, and a tile for each look with a picture of them in it. A locked one stands there dimmed, and the line at the foot
+says what earns it. Looks only, never a number.
+
+- What there is and what earns it: `data/apprentice-wardrobe.js` (a stage, lessons, the trial, the family's mission, or experience in all).
+  Add a line there and it has its tile, its picture and its lock.
+- What is picked is on the profile (`apprentice.wear`) and laid over their stage's look by `allies/apprentice-wear.js`, which everything that
+  builds them asks: the field, the hub, the trial, the farm, the trooper's squad. A scene about an earlier day keeps that day's clothes.
+- The first look of every part, Usual, is what they wear by themselves and still grows with them.
+- **Tavi's lightsaber is out, on the belt, until there is a fight** (`allies/ally-blade.js`): it lights as foes close in or with any fight
+  move, and goes out after a moment's calm, as yours does. Lessons and scenes on the mat say for themselves.
+
+Test: `npm run smoke:apprentice-look`.
+
+![The wardrobe](screenshots/apprentice-wardrobe.jpg)
+
 ## Raising Tavi
 
 What the Jedi does with Tavi once they are taken on. All of it waits at Tavi's post in the training wing, alone only.
@@ -314,7 +335,7 @@ What the Jedi does with Tavi once they are taken on. All of it waits at Tavi's p
   passed to `setPlayAs` is a resolved one: `wear` is a number there, and a word turns the whole model black.
 - **Test:** `npm run smoke:tavi` (PARTS=temple,fights,trial), `smoke:tavi-early` (the ramp and the cell), `smoke:coop-tavi` (the ramp as two).
 
-## Keepsakes and the saber ceremony
+## Keepsakes, the saber builder and the ceremony
 
 PROFILE › KEEPSAKES (`ui/keepsakes-ui.js`), the card a chapter closes with (`ui/ability-card.js`) and the shelf in each hub
 (`world/arenas/keepsake-shelf.js`) show the same objects (`data/keepsakes.js`), on `styles/heroes/keepsakes.css`.
@@ -325,7 +346,18 @@ PROFILE › KEEPSAKES (`ui/keepsakes-ui.js`), the card a chapter closes with (`u
 
 ![Keepsakes: the card, the page and the shelf](screenshots/keepsakes.jpg)
 
-The ceremony (`styles/heroes/ceremony.css`) is one held button, four choices and one held button. The saber stays in the middle
+The saber builder (`game/ceremony.js`, `styles/heroes/ceremony.css`) is the only place the Jedi's saber is changed: SABER on the menu,
+and the temple's forge. There is no separate workbench.
+
+- **Any piece at once.** Click it in the air, or its place in the bar. Every change is kept, however you leave.
+- **The shelf is pictures.** Won parts first, the rest dimmed with a lock. One still to earn can be tried on, says how it is
+  earned and how far along you are, and comes off when you move on.
+- **LIGHT IT** puts the saber together in hand; parts still change while it burns.
+- **Its shapes are its own copies** (`setStageSaber`), because the shelf's pictures throw the shared ones away.
+
+![The saber builder](screenshots/saber-builder.jpg)
+
+The ceremony, from the story, BUILD IT BY HAND or KEEPSAKES, is the same room as one held button, four choices and one held button. The saber stays in the middle
 of the screen and the words keep to the bottom of it. Nothing changes until TAKE IT.
 
 ![The Jedi building their lightsaber](screenshots/ceremony.jpg)
@@ -354,7 +386,7 @@ card, a row in its panel, a strip on the results screen.
    compass, squad panel, co-op chips. Captions, text sizes and what shows when are **done**.
 3. Menus: profile **done**; settings, controls, saves, save files, co-op, codex, roadmap, sandbox, battle setup,
    confirms, the home screen and its tab bar in each hero's look **done** (settings, controls, saves and the roadmap follow the
-   hero too, not the house look). Still to do: ability cards, the store; the forge and workbench onto the
+   hero too, not the house look). Still to do: ability cards, the store; the forge onto the
    shared tokens. The hub and zone panels and the hub maps are **done**.
 
 ## Marks in a fight

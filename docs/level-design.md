@@ -446,6 +446,20 @@ and here calls them in; storms where the Force is out of balance; a ridge burnt 
 Tests: `smoke:valley` (PARTS=door,grove,ridge,meadow,padawan · HEROES=…), `smoke:valley-places` (PARTS=names,library,seeing),
 `smoke:coop-valley` (PARTS=meadow,library).
 
+## Curiosities: things for people who know their Star Wars (`data/curios.js`, `world/curios.js`, `game/curios.js`)
+
+One odd thing left lying at the edge of a map: it is there to be noticed, so nothing points at it. No marker, no hum, no place on
+the map screen, no reward, and the codex lists only the ones already seen and never says how many there are. Keep it that way.
+
+- **Adding one** is a row in `data/curios.js` (where, what it says, where it comes from) and a shape in `MAKE`
+  (`world/curio-models.js`), front toward +z, with its own colliders. It stands on every mode's build of that layout, except a call for
+  aid's own plan of it. Say in `from` whether it is canon or Legends, and check it against a source.
+- **It must fit** the world it lies on and the year (`data/era.js`: eight years after Order 66, so nothing of the Rebellion or later).
+  The words never name a film, and must read well to somebody who doesn't get it.
+- **Its spot is a hint.** The build looks outward from it for level ground a lane clear of every wall, mission point, door and hazard, so
+  a map can be changed without burying it. `npm run smoke:curios` fails if one found no room, can't be walked to or isn't offered;
+  `SHOTS=dir` pictures each, near and far.
+
 ## Bounty hunts in the open zones (`game/bounty.js`, `data/bounties.js`)
 
 A reason to cross the big maps: somebody is hiding in them. One hunt is about four to six minutes.

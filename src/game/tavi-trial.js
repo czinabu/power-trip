@@ -13,6 +13,7 @@ import { HERO_LOOKS } from '../data/hero-allies.js';
 import { LESSON } from '../data/tavi-lessons.js';
 import { TRIAL_ID, TRIAL_WORDS as W } from '../data/tavi-trial.js';
 import { padawanBlade } from '../allies/apprentice.js';
+import { wearLook } from '../allies/apprentice-wear.js';
 import { PATHS } from '../data/jedi-paths.js';
 import { pathOf } from './jedi-path.js';
 import { dyeThread } from '../player/model/trim.js';
@@ -32,7 +33,7 @@ export function dressAs(level){
   const on = !!(level && level.as === 'tavi') && G.hero === 'jedi';
   if (on === T.on) return;
   T.on = on; T.run = -1; T.begun = false; T.left = on ? lessonsKnown().slice(0, 3) : []; if (shared.tavi === HOOK) shared.tavi = null;
-  const look = HERO_LOOKS['TAVI 2'];
+  const look = wearLook('jedi', HERO_LOOKS['TAVI 2']);
   setPlayAs(on ? { jedi: { ...look.jedi, wear: 0.4, saber: padawanBlade() } } : null);
   rebuildPlayerModel(); applySaberGrip(player, heldGrip(), true);
   const st = STANCES[G.stance]; if (st && player.blade){ player.blade.glow.material.color.setHex(bladeColor(st)); player.blade.light.color.setHex(bladeColor(st)); }

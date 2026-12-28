@@ -42,7 +42,7 @@ function deepest(node, list, chest){
   for (const m of list){
     const h = m.geometry.parameters.height;
     for (let s = -0.5; s <= 0.5001; s += 0.05){
-      _q.set(0, s * h, 0); m.localToWorld(_q); _q.applyMatrix4(_inv);
+      _q.set(0, s * h, 0).applyMatrix4(m.matrixWorld).applyMatrix4(_inv);   // (up to date: the line above. localToWorld would work the whole arm out again for each point)
       if (_q.distanceTo(_pc) < NEAR) continue;
       const d = bodyDepth(_q, _n);
       if (d > worst){ worst = d; _wp.copy(_q); _wn.copy(_n); }
@@ -86,23 +86,24 @@ function clear(node, chest, staff){
 
 /* THE LEGS — a deep step or a low cut can bring a thigh or a shin up into the blade, which the body column above doesn't
    know about. Each is a line with a thickness: the blade is turned about the fist until it passes beside it. */
-const THIGH = 0.1, SHIN = 0.075;
+const THIGH = 0.1, SHIN = 0.075, LIMBS = [0, 1, 3, 4], _leg = Array.from({ length: 6 }, () => new THREE.Vector3());   // (hip, knee, ankle: left, then right)
 const _a = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 function clearLegs(node, R){
   const list = cores(node).filter(m => shown(m, node));
   if (!list.length) return;
+  for (const [i, j] of [R.legL.hip, R.legL.knee, R.legL.ank, R.legR.hip, R.legR.knee, R.legR.ank].entries()) j.getWorldPosition(_leg[i]);   // (turning the blade doesn't move them)
   for (let it = 0; it < 3; it++){
     node.updateWorldMatrix(true, true);
     node.getWorldPosition(_pc);
     let worst = 0;
-    for (const L of [R.legL, R.legR]) for (const [from, to, r] of [[L.hip, L.knee, THIGH], [L.knee, L.ank, SHIN]]){
-      from.getWorldPosition(_a); to.getWorldPosition(_d).sub(_a);
+    for (const i of LIMBS){
+      const r = i % 3 ? SHIN : THIGH; _a.copy(_leg[i]); _d.copy(_leg[i + 1]).sub(_a);
       const len = _d.lengthSq();
       if (len < 1e-6) continue;
       for (const m of list){
         const h = m.geometry.parameters.height;
         for (let s = -0.5; s <= 0.5001; s += 0.05){
-          m.localToWorld(_q.set(0, s * h, 0));
+          _q.set(0, s * h, 0).applyMatrix4(m.matrixWorld);
           if (_q.distanceTo(_pc) < NEAR) continue;
           _c.copy(_a).addScaledVector(_d, Math.max(0, Math.min(1, _t.subVectors(_q, _a).dot(_d) / len)));
           const gap = _q.distanceTo(_c);

@@ -245,13 +245,16 @@ THREE.Skeleton.prototype.update = function(){
   if (frameOnce.on){ if (this._drawN === _drawN) return; this._drawN = _drawN; }
   _skelUpdate.call(this);
 };
+/* what has to be gathered once the frame's matrices are settled (enemies/lamps.js): each returns nothing, or what puts it back */
+export const beforeDraw = [];
 export function drawFrame(){
   scene.updateMatrixWorld();
+  const after = beforeDraw.map(f => f());
   lookFrame(renderer, camera, sun); reflectPass.enabled = aoPass.enabled && reflectPass.gloss > 0;
   scene.matrixWorldAutoUpdate = false;
   frameOnce.on = true; frameOnce.lights = false; _drawN++;
   try { composer.render(); }
-  finally { scene.matrixWorldAutoUpdate = true; frameOnce.on = false; }
+  finally { scene.matrixWorldAutoUpdate = true; frameOnce.on = false; for (const f of after) if (f) f(); }
 }
 
 /* SHADER VARIANTS, NOT RE-RESOLVED — one material on both skinned and rigid meshes (a character's cloth on its skinned

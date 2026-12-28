@@ -100,8 +100,7 @@ export function fieldKit(K, R){
   };
   /* a scorched CRATER on the floor: a dark ring decal (flat, nothing to trip on). Mortar hazards sit on these */
   const crater = (x, z, r, mat) => {
-    K.deco(new THREE.RingGeometry(r*0.35, r, 18), mat, x, 0.025, z, -Math.PI/2).receiveShadow = true;
-    K.deco(new THREE.CircleGeometry(r*0.35, 14), mat, x, 0.02, z, -Math.PI/2);
+    for (const m of [K.deco(new THREE.RingGeometry(r*0.35, r, 18), mat, x, 0.025, z, -Math.PI/2), K.deco(new THREE.CircleGeometry(r*0.35, 14), mat, x, 0.02, z, -Math.PI/2)]) m.userData.groundMark = true;   // (all of a map's in one draw: world/ink.js)
   };
   /* a crate stack: a tall crate with a short one beside it, so it climbs in two hops (1.1 then 2.2) */
   const crates = (x, z, mat, mat2, flip = 1, y = 0) => {   // (y: standing on a terrace)

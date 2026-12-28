@@ -450,6 +450,7 @@ export function bakeArena(group, width = 0.045, far = false, oneInk = false){
     const m = new THREE.Mesh(merged, b.mat);
     if (b.parts) followGlow(m, b.parts);
     m.castShadow = b.cast; m.receiveShadow = b.receive;
+    if (b.mat.transparent) m.renderOrder = -1;   // (marks on the ground, under everything else that is see-through)
     m.userData.baked = true; m.matrixAutoUpdate = false;   // (merged in place: it never moves, so its matrix is never rebuilt)
     group.add(m); calls++;
   }
@@ -493,7 +494,7 @@ function edgeOf(o, sg, g){
    game animates is flagged userData.noBake, as for the inked props) */
 function staticGlow(o, group){
   const m = o.material, g = o.geometry;
-  if (m.transparent || m.map || m.alphaMap || m.envMap || m.vertexColors || m.wireframe) return false;
+  if ((m.transparent && !o.userData.groundMark) || m.map || m.alphaMap || m.envMap || m.vertexColors || m.wireframe) return false;
   if (o.isSkinnedMesh || o.isInstancedMesh || o.morphTargetInfluences || o.renderOrder || !o.frustumCulled) return false;
   if (!g.attributes.position || !g.attributes.normal || g.morphAttributes.position) return false;
   for (let p = o; p && p !== group; p = p.parent) if (!p.visible) return false;

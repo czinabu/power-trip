@@ -285,7 +285,7 @@ export function stepHeroPuppet(a, dt, act, down){
     else if (code === ACT.hurt) heroHurt(a, null, false);
   }
   const e = a.target && !a.target.dead ? a.target : null;
-  replayHeroGunVisual(H, act, a.kick, down); a.kick = 0;
+  replayHeroGunVisual(H, act, a.kick && !!e, down); a.kick = 0;
   if (H.hero === 'jedi') replayHeroGuard(H, act, down);
   else stepHeroGunVisual(H, dt, e, !down);
   // Network squad snapshots already contain the host's arc. A scripted

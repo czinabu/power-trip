@@ -68,8 +68,9 @@ export function replayHeroGunVisual(H, act, legacyKick, down){
     H.S.state.firePistol = seq % 2 ? -1 : 1;
     const t = Math.min(fireHold(H), Math.max(0, remain / 100));
     if (!down && t > 0 && shots) firePose(H, t, 0);
-  } else if (legacyKick && !down){
-    // Old three-field action packets have no shot sequence.
+  } else if (legacyKick && !down && !(H.fireT > 0)){
+    // Old three-field packets have no sequence, so do not restart a live
+    // fire hold every time their sticky kick bit is sampled.
     firePose(H);
   }
 }

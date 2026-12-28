@@ -71,6 +71,9 @@ for (const hz of [30,60]) for (const type of ['mando','trooper']){
   replayHeroGunVisual(guest,down,true,false);
   need(guest.seenShot===1&&P(guest).recoil===keep,'replaced ally replayed old packet');
   const old=rig('trooper');replayHeroGunVisual(old,[1,0,0],true,false);
+  stepHeroGunVisual(old,.05,true);const oldRecoil=P(old).recoil;
+  replayHeroGunVisual(old,[1,0,0],true,false);
+  need(P(old).recoil===oldRecoil,'legacy sticky kick restarted a live hold');
   stepHeroGunVisual(old,1,false);
   need(!P(old).firing&&P(old).recoil===0,'legacy packet cannot settle');
 }

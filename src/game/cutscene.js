@@ -12,7 +12,8 @@
 import { logLine } from './story-log.js';
 import { farVoice, markVoice, openComm } from './voice-from.js';
 import { splitSay, pieceAt, rowsWide } from '../ui/subtitles.js';
-import { placeSay, bySpeaker, SAY } from '../ui/scene-say.js';
+import { sayPlacer, bySpeaker, SAY } from '../ui/scene-say.js';
+import { headOf, facesOf, inPicture, comlinkAt, across, whoSays, boxesOf } from './say-place.js';
 import * as THREE from 'three';
 import { camera, scene, MARKS } from '../engine/renderer.js';
 import { G, shared, player, isGunner, isTrooper, bolts, enemies } from '../state.js';
@@ -625,7 +626,7 @@ function finish(skipped){
   showBolts(true);
   document.body.classList.remove('cutscene');
   el.classList.remove('on', 'fade');
-  setLine(null); setTitle(null); setWhere(null);
+  setLine(null); setTitle(null); setWhere(null); placeSay({ key: null }, 0);
   C.talker = null; $('.cs-mark').classList.remove('on');
   resetCameraRig();
   // an opening hands back without a cut: the lens comes in from its last shot, the place's first picture, as the letterbox
@@ -1050,12 +1051,6 @@ function snapFov(s){
 // who speaks, in the shot: a small mark over their head (hidden when they are out of the frame, or their head is up
 // against its top edge: a close-up already says who it is)
 const MK = new THREE.Vector3();
-function headOf(who, out){
-  const head = who === 'hero' ? player.rig && player.rig.head : who.kind === 'hero' ? who.target.rig.head : who.g.userData.head;
-  if (head){ head.getWorldPosition(out); out.y += 0.42 * (who === 'hero' ? 1 : who.scale || 1); return out; }
-  const p = who === 'hero' ? playerPos() : who.g.position;
-  return out.set(p.x, p.y + 2.1 * (who === 'hero' ? 1 : who.scale || 1), p.z);
-}
 function placeMark(){
   const mk = $('.cs-mark'), who = C.talker;
   if (!who || (who !== 'hero' && (!who.g || !who.g.parent || !who.g.visible))){ mk.classList.remove('on'); return; }
@@ -1068,46 +1063,26 @@ function placeMark(){
   if (inFrame) mk.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
 }
 
-// the words beside whoever says them, if that is where the player wants them (ui/scene-say.js): where every head is on screen,
-// and the one the line belongs to. A voice on the comlink belongs to the wrist it comes out of
-const HD = new THREE.Vector3(), NEARBY = { shown: (g) => g && g.parent && g.visible };
-function onScreen(v, size){   // (px: the middle of something `size` metres across, null behind the lens)
-  const d = HD.copy(v).sub(camera.position).dot(camera.getWorldDirection(CD));
-  if (d < 0.15) return null;
-  const r = size * innerHeight / (2 * d * Math.tan(camera.fov * Math.PI / 360)); HD.copy(v).project(camera);
-  return { x: (HD.x * 0.5 + 0.5) * innerWidth, y: (-HD.y * 0.5 + 0.5) * innerHeight, r };
-}
-function headAt(who){
-  const k = who === 'hero' ? 1 : who.scale || 1;
-  headOf(who, MK); MK.y -= 0.23 * k;
-  return onScreen(MK, 0.17 * k);
-}
+// the words beside whoever says them, if that is where the player wants them (ui/scene-say.js, game/say-place.js). A voice on the
+// comlink belongs to the wrist it comes out of
+const placeSay = sayPlacer($('.cs-line'), '.cs-say');
 function placeWords(dt, cut = false){
-  const box = $('.cs-line');
-  if (!bySpeaker() || !sub || !C.shown) return void placeSay(box, { key: null }, dt);
-  const s = C.shots[C.i], H = innerHeight, bar = C.one ? 0 : H * CUT.bars, frame = [bar, H - bar];
-  const seen = (p, m = 0) => !!p && p.x > innerWidth * 0.02 && p.x < innerWidth * 0.98 && p.y > frame[0] - m && p.y < frame[1] - m;
-  const faces = [];
-  let at = null, from = 0;
-  for (const a of ['hero', ...C.actors, ...allies.filter(a => a.group && !C.actors.some(c => c.g === a.group)).map(a => ({ g: a.group, scale: 1 }))]){
-    if (a !== 'hero' && !NEARBY.shown(a.g)) continue;
-    const p = headAt(a);
-    if (!p || p.x < -p.r || p.x > innerWidth + p.r || p.y < -p.r || p.y > H + p.r) continue;
-    p.own = a === C.talker; faces.push(p);
-    if (p.own && seen(p)) at = p;
-  }
-  if (s.comms && farVoice(s.line && s.line[0]) === 'comm' && player.rig && player.rig.armL.wr){
-    player.rig.armL.wr.getWorldPosition(MK);
-    const p = onScreen(MK, 0.17); if (seen(p) && faces.length) at = p;
-    if (!at){ const f = headAt('hero'); if (seen(f)) at = { ...f, y: f.y + f.r }; }   // (too close on the hero to see the wrist: low beside the face)
-  }
-  if (!at && C.talker){ headOf(C.talker, MK).applyMatrix4(camera.matrixWorldInverse); from = Math.sign(MK.x); }
-  let to = 0;   // (who they say it to: the hero, or the one the hero talks to)
-  const other = C.talker === 'hero' ? C.actors[s.pair ?? (C.pair || 0)] : C.talker ? 'hero' : null;
-  if (at && other && (other === 'hero' || other.g)){ headOf(other, MK).applyMatrix4(camera.matrixWorldInverse); const x = MK.x; headOf(C.talker, MK).applyMatrix4(camera.matrixWorldInverse); to = Math.sign(x - MK.x); }
-  const avoid = ['.cs-title', '.cs-where'].map($).filter(e => e.classList.contains('on')).map(e => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; });
-  placeSay(box, { at, to, from, faces, frame, avoid, cut, key: C.key + sub.id + ':' + sub.i, wait: !!C.one && !!(C.talker || s.comms), rows: () => { $('.cs-say').style.maxWidth = rowsWide(sub.parts[sub.i]); } }, dt);
+  if (!bySpeaker() || !sub || !C.shown) return void placeSay({ key: null, rows: sub && C.shown ? rows : null }, dt);
+  camera.updateMatrixWorld();
+  const s = C.shots[C.i], H = innerHeight, bar = C.one ? 0 : H * CUT.bars, top = bar, bottom = H - bar;
+  // (a scene filmed by hand doesn't say who is talking: whoever goes by that name on the field)
+  if (s.line !== C.saidFor){ C.saidFor = s.line; C.said = C.talker || s.comms ? null : s.line && C.actors.find(a => a.g && a.name === s.line[0]) || s.line && whoSays(s.line[0]) || null; }
+  const talker = C.talker || C.said, comm = s.comms && farVoice(s.line && s.line[0]) === 'comm';
+  const people = ['hero', ...C.actors, ...allies.filter(a => a.group && !C.actors.some(c => c.g === a.group)).map(a => ({ g: a.group, scale: 1 }))];
+  if (talker && !people.includes(talker)) people.push(talker);
+  const faces = facesOf(people, talker), own = faces.find(f => f.own), at = comm ? comlinkAt(top, bottom, true) : inPicture(own, top, bottom) ? own : null;
+  // (who they say it to: the hero, or the one the hero talks to. Out of the picture: which side of it they stand on)
+  const other = talker === 'hero' ? C.actors[s.pair ?? (C.pair || 0)] : talker ? 'hero' : null;
+  placeSay({ at, faces, frame: [top, bottom], cut, rows, key: C.key + sub.id + ':' + sub.i, wait: !!C.one && !!(talker || comm),
+    from: !at && talker ? Math.sign(across(talker)) : 0, to: at && other && (other === 'hero' || other.g) ? Math.sign(across(other) - across(talker)) : 0,
+    avoid: () => boxesOf(['.cs-title.on', '.cs-where.on'].map($)) }, dt);
 }
+const rows = () => { $('.cs-say').style.maxWidth = rowsWide(sub.parts[sub.i]); };
 
 /* ---------- a scene without cuts (data/cutscene-stage.js `oneshot`) ---------- */
 // God of War's way: the scene never cuts away. The lens leaves the play camera from wherever it is, drifts round to whoever

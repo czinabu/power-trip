@@ -34,6 +34,12 @@ function onField(who){
   if (f && (f.fin ? f.fin.def.name === who : castOf(who) && castOf(who).foe)) return true;
   return !!b && near(b.group, VOICE.foe) && (b.kind === 'mando' ? 'THE IRON MAGISTRATE' : 'DARTH VEXIS') === who;
 }
+// the body somebody goes by on the field when they are no figure of the story's: a friend, a foe or a boss (game/say-place.js)
+export function bodyOf(who){
+  const a = [...allies, ...guardians].find(a => named(a) === who && a.group) || enemies.find(e => foeName(e) === who && !e.gone && e.group);
+  if (a) return a.group;
+  const b = shared.boss; return b && (b.kind === 'mando' ? 'THE IRON MAGISTRATE' : 'DARTH VEXIS') === who || b && shared.finale && shared.finale.fin && shared.finale.fin.def.name === who ? b.group : null;
+}
 const seen = new Map();   // name → until when they still count as near (G.gt): a moment for a friend, the whole chapter for somebody you fought
 let beat = 0, seenIn = null;
 export function updateVoices(dt){

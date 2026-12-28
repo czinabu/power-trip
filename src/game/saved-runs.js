@@ -36,6 +36,8 @@ function nextPos(run, hero = run.hero){
   const pos = runPos(run, hero);
   return run.closed && chapterOrder(run.actTwo, run.tale || hero)[pos + 1] ? pos + 1 : pos;
 }
+// …as its id in the story ('hoth')
+export function nextId(run){ const c = run && chapterOrder(run.actTwo, run.tale || run.hero)[nextPos(run)]; return c ? c.id : null; }
 // a loaded save's run waits on the menu (G.resumeRun) until BEGIN picks it up, as long as the same hero is picked
 export function canResume(){ return !!(G.resumeRun && G.resumeRun.hero === G.hero); }
 export const resumeLabel = () => savedChapter(G.resumeRun, G.hero);

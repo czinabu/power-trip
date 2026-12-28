@@ -97,7 +97,7 @@ export class BladeGlowMaterial extends THREE.MeshBasicMaterial {
 
 /* a hero's core: the white rod, or what a strange crystal makes of it (its glow says which) */
 export class BladeCoreMaterial extends THREE.MeshBasicMaterial {
-  constructor(glow = null){ super({ color: BLADE_CORE }); this.glow = glow; this.strange = glow ? glow.strange : { value: 0 }; }
+  constructor(glow = null){ super({ color: BLADE_CORE }); this.isBladeCore = true; this.glow = glow; this.strange = glow ? glow.strange : { value: 0 }; }
   copy(src){ super.copy(src); this.glow = src.glow; this.strange = src.strange; return this; }   // (clone() builds one with no glow, then copies)
   onBeforeRender(){ if (this.glow) this.glow.onBeforeRender(); }   // (drawn before its glow: it asks for itself, or a picture of one frame shows last frame's core)
   onBeforeCompile(sh){

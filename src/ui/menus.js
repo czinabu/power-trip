@@ -38,6 +38,7 @@ export { setMission };   // (ui/saves-ui.js picks a loaded save's mission throug
 import { closeProgress } from './store-ui.js';
 import { DIFFS } from '../data/difficulty.js';
 import { renderControls, toggleControlsDetail, setControlsDevice } from './controls.js';
+import { homeChapter } from './home-view.js';
 import { svgIcon } from './icons.js';
 import { enterFullscreenIfWanted, escapeIsOurs } from './fullscreen.js';
 import { CFG } from '../data/config.js';
@@ -46,7 +47,7 @@ import { buildArena } from '../world/arena.js';
 import { findClearSpawn } from '../world/collision.js';
 import { playerPos, heldGrip } from '../player/helpers.js';
 import { resumeRun, captureRun } from '../game/saves.js';
-import { canResume, resumeLabel, resumeProgress, followHero, latestRun, furthestRun } from '../game/saved-runs.js';   // (its own file: the menu draws before saves.js is in)
+import { canResume, resumeLabel, resumeProgress, followHero, latestRun, furthestRun, nextId } from '../game/saved-runs.js';   // (its own file: the menu draws before saves.js is in)
 import { startGate, gateOpen, gateBeaten } from '../game/gate.js';
 import { storyHero } from '../data/campaign.js';
 import { autosave } from '../game/autosave.js';
@@ -364,6 +365,7 @@ function refreshContinue(state = _ovState){
   const el = document.getElementById('mode-continue'); if (!el) return;
   const to = state === 'menu' && G.mode === 'menu' && !G.coopJoin ? continueTarget() : null;
   el.hidden = !to;
+  if (state === 'menu') homeChapter(G.hero, !to ? null : to.m === 'campaign' ? nextId(to.run) : to.m === 'gate' ? nextId(gateRun()) : null);   // (day or night behind the hero)
   // the temple row steps aside while CONTINUE already goes there, and is the marked way in while there's no CONTINUE
   const temple = document.getElementById('mode-temple');
   temple.hidden = !!to && to.m === 'temple';

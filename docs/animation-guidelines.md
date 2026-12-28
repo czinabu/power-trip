@@ -542,7 +542,9 @@ the hero. Whoever was built for the scene steps back; otherwise the hero does. I
 so a wall or a dais never means nobody moves.
 
 A new scene gets this by going through `start` with its people in `actors`. One whose lenses and marks are placed by hand (a
-`film`, a scene in your hands) has no `actors`, and sets its own distances. Test: `npm run smoke:scene-space`.
+`film`, a scene in your hands) has no `actors`, and sets its own distances:
+about 1 m at least, unless they touch on purpose. In a scene in your hands the squad moves out of everybody's way by itself
+(`squadClear` in `src/game/in-hand.js`). Tests: `npm run smoke:scene-space`, and `npm run smoke:open-door` for the squad.
 
 ## Acting in cutscenes
 

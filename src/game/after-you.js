@@ -165,7 +165,7 @@ sceneBook('sixteen', (_, S) => {
     },
     step(dt){
       const me = X.near ? inFrame(A, D.hands.you[0], 0, D.hands.you[2]).clone() : inFrame(A, D.you[0], 0.2, D.you[2]).clone(), up = shared.refugeShip ? { x: shared.refugeShip.group.position.x, y: shared.refugeShip.group.position.y + 1, z: shared.refugeShip.group.position.z } : me;
-      if (walk && !gone) for (const q of kids) if (!q.wait && q.d < K.top){ q.d += K.speed * dt; }
+      if (walk && !gone) for (const q of kids) if (!q.wait && q.d < K.top && (q.d += K.speed * dt) >= K.top) q.m.visible = false;   // (aboard)
       for (const q of kids) if (!gone && q.d < K.top){ place(q); animateCivilian(q.m, q.an, dt); }
       const quiet = S.shot === 'file' || S.shot === 'last';
       stepBody(X.sex, dt, { look: gone ? up : quiet ? low(last.m) : S.shot === 'wick' ? eyes(X.wick) : me, talk: S.speaker === SEXTON });

@@ -291,6 +291,31 @@ export const DUAL_GUARDS = {
   },
 };
 
+/* JAR'KAI WITH A SHOTO (data/saber-parts.js OFF_SABERS) in the off hand, keyed 'main/off' like DUAL_GUARDS: only the guards
+   a blade two thirds as long needs drawn its own way, laid over the pair's. Everything not named here, and a pair of full
+   length sabers, keeps the guards above. */
+export const SHOTO_GUARDS = {
+  'regular/regular': {
+    // IN A FIGHT: the long blade cocked over the shoulder, the short one held out at arm's length across the foe's line,
+    // the way a main-gauche is
+    ready: { hand: [0.47, 0.48, 0.0], blade: [-0.26, 0.42, 0.87], twist: 0.4, torso: 0.06, lean: 0.06, gaze: 1, drift: 1, pole: [0.8, -0.6, -0.25],
+             off: { hand: [-0.17, 0.08, 0.62], pole: [-0.6, -0.8, -0.1], sway: 0.3 }, offBlade: [0.22, 0.48, 0.85] },
+    // THE CROSS: the fists wider apart, so the long blade is caught in the middle of the short one and not up at its tip
+    block: { hand: [0.3, 0.08, 0.5], blade: [-0.6, 0.79, 0.1], twist: 0, lean: 0.06, gaze: 1, pole: [0.7, -0.75, -0.1],
+             off: { hand: [-0.3, 0.18, 0.5], pole: [-0.7, -0.75, -0.1] }, offBlade: [0.6, 0.78, 0.18] },
+  },
+  'regular/reverse': {
+    // THE GATE: the short blade hangs from a fist at the chest, so it still covers him down to the knee
+    block: { hand: [0.26, -0.04, 0.5], blade: [0.02, 0.98, 0.18], twist: 0, lean: 0.08, gaze: 1, pole: [0.7, -0.7, -0.1],
+             off: { hand: [-0.26, 0.2, 0.52], pole: [-0.9, -0.4, -0.1] }, offBlade: [-0.24, -0.94, 0.24] },
+  },
+  'reverse/reverse': {
+    // THE WALL: the short blade's fist a hand lower, so both tips end level
+    block: { hand: [0.22, 0.24, 0.5], blade: [0.46, -0.87, 0.14], twist: 0, lean: 0.06, gaze: 1, pole: [0.85, -0.5, -0.1],
+             off: { hand: [-0.24, 0.02, 0.52], pole: [-0.85, -0.5, -0.1] }, offBlade: [-0.4, -0.9, 0.16] },
+  },
+};
+
 /* ---------------- SWINGS: chamber → strike → follow-through keyframes per pattern ----------------
    Pattern ids match SWING_PATTERNS in data/stances.js. The hero is right-handed (+x is his right, see rig.js), so
    "left" is the forehand across the body toward −x and "right" the backhand out to the weapon side; "forward" the
@@ -652,6 +677,14 @@ export const SWING_STYLE = {
                  regular: { lag: 0.16, sync: 0.04, shift: 0.36, drop: 0.06 },             // both forward: a parallel two-beat
                  mixed:   { lag: 0.26, sync: 0.12, shift: 0.32, drop: 0.16 },             // the reversed off blade rakes through after, at the hip
                  reverse: { lag: 0.07, sync: 0,    shift: 0.3,  drop: -0.02, hop: 0.06 }, // both reversed: twin blades almost as one, springing into it
+                 // a SHOTO in the off hand (laid over the pairing's own): a third shorter, so the body carries it in. The off
+                 // shoulder is thrown round behind the cut (turn, radians), he leans over it, and the hips and the front foot
+                 // drive on (body: as data/swing-body.js, added while the short blade strikes)
+                 shoto: {
+                   regular: { turn: 0.4, lean: 0.15, body: { step: 0.2, z: 0.2, sink: 0.05 } },
+                   mixed:   { drop: 0.08, turn: 0.4, lean: 0.15, body: { step: 0.2, z: 0.2, sink: 0.05 } },
+                   reverse: { turn: 0.25, lean: 0.15, body: { step: 0.2, z: 0.2, sink: 0.05 } },
+                 },
                },
                load: 0.05, accel: 2.5, lag: 0.5, recover: 0.65, weight: 0.06 },   // whippy, light, and never just one
     // Jar'Kai finishes on a spinning double cut: one blade, then the other, all the way round

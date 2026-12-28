@@ -1,0 +1,67 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// THE KILL CAM IS THERE FOR THE BLOW (src/engine/killcam.js killAhead), on the BUILT game stepped by hand: every saber form's finisher,
+// the darksaber's, both takedowns, DEAD EYE and COORDINATED FIRE have their shot up before the foe is dead, and never a second one
+// after it. One a foe lives through, or that the hero drops, gives the view straight back.
+//   HERO=jedi, mando or trooper runs just that one · npm run build && npm run smoke:finish-shot
+import { launchSimBrowser } from '../sim-browser.mjs';
+import { steppedPage } from '../stepped-page.mjs';
+
+const browser = await launchSimBrowser(), errors = [];
+let failed = false;
+const setup = () => {
+  const { G, squad, enemies, player } = GAME, V = (x, z) => T.P().clone().set(x, 0, z);
+  window.K = {
+    room(){ GAME.startSandbox(); G.mode = 'play'; T.step(30); T.clear(); T.step(700); G.spawnQueue.length = 0; if (G.hero !== 'trooper') squad.clearSquad(); T.put(0, 6); G.yaw = Math.PI; G.pitch = 0; T.step(60); },
+    foe(kind, x, z, state = 'stagger'){ GAME.spawnEnemy(kind, V(x, z), {}); const e = enemies.at(-1); T.until(() => e.state !== 'spawn', 200); e.group.position.set(x, 0, z); T.put(0, 6); G.yaw = Math.PI; if (state){ e.state = state; e.st = 2; } return e; },
+    // from the press on: how many frames the shot was up before the blow that killed, and how many times the view cut to one
+    watch(e, n = 150){
+      const on = () => GAME.killcam.KC.w > 0; let was = on(), lead = 0, cuts = was ? 1 : 0, died = null, back = null;
+      T.step(n, (i) => { const k = on(); if (k && !was) cuts++; if (!k && was) back = i; was = k; if (e.dead && died === null) died = i; if (k && died === null) lead++; });
+      return { lead, cuts, died, back, on: was };
+    },
+    good(name, r){ T.note(name + ' ' + r.lead + 'f ahead'); T.need(r.died !== null, name + ': nobody died'); T.need(r.cuts === 1, name + ': the view cut ' + r.cuts + ' times'); T.need(r.lead >= 8, name + ': the shot came ' + r.lead + ' frames before the blow'); },
+  };
+};
+const PARTS = {
+  jedi: () => {
+    const { G, player } = GAME;
+    for (const form of ['shiicho', 'makashi', 'soresu', 'ataru', 'djemso', 'shien', 'niman', 'juyo', 'vaapad', 'staff', 'jarkai']){
+      K.room(); G.stance = form; T.step(5); const e = K.foe('grunt', 0, 3.8); GAME.tryAttack(); T.need(player.fin, form + ': no finisher'); K.good(form, K.watch(e));
+    }
+  },
+  jedi2: () => {
+    const { G, player } = GAME;
+    // a foe who lives through it gets no shot of it, and one the hero breaks off gives the view back
+    K.room(); G.stance = 'djemso'; let e = K.foe('grunt', 0, 3.8); e.champion = true; GAME.tryAttack();
+    if (player.fin){ const r = K.watch(e); T.need(!e.dead && r.cuts === 0, 'a shot of a kill that never was'); }
+    K.room(); e = K.foe('grunt', 0, 3.8); GAME.tryAttack(); T.step(4); T.need(GAME.killcam.on(), 'no shot to break off'); player.atkT = 0; player.fin = null; T.step(3); T.need(GAME.killcam.KC.w === 0 && !e.dead, 'the view is kept after the move is lost');
+    // not with somebody else close
+    K.room(); const o = K.foe('brute', 5, 0, null); e = K.foe('grunt', 0, 3.8); GAME.tryAttack(); T.need(K.watch(e, 60).cuts === 0, 'a shot with a brute close by'); void o;
+    // the saber on the belt: the Force's own takedown
+    K.room(); if (!player.holstered) T.key('4', 'Digit4'); T.step(90); T.need(player.holstered, 'the saber is still out'); e = K.foe('grunt', 0, 3.8); T.press(1); K.good('Force takedown', K.watch(e));
+  },
+  mando: () => {
+    const { G, player } = GAME;
+    K.room(); let e = K.foe('grunt', 0, 4); T.key('e', 'KeyE'); K.good('takedown', K.watch(e));
+    K.room(); e = K.foe('grunt', 0, 4, 'knockdown'); T.key('e', 'KeyE'); K.good('takedown, floored', K.watch(e));
+    K.room(); e = K.foe('grunt', 0, -2, null); player.flow = 1e3; T.step(2); player.flow = 1e3; T.key('t', 'KeyT'); T.need(player.flowSig, 'no DEAD EYE'); K.good('DEAD EYE', K.watch(e));
+    K.room(); player.weapon = 'darksaber'; T.step(90); e = K.foe('grunt', 0, 3.8); GAME.tryAttack(); T.need(player.fin, 'no darksaber finisher'); K.good('darksaber', K.watch(e));
+  },
+  trooper: () => {
+    const { player } = GAME;
+    K.room(); const e = K.foe('grunt', 0, -2, null); e.hp = 30; player.flow = 1e3; T.step(2); player.flow = 1e3; T.key('y', 'KeyY'); T.need(player.flowSig, 'no COORDINATED FIRE'); K.good('COORDINATED FIRE', K.watch(e));
+  },
+};
+const jobs = Object.keys(PARTS).filter(k => !process.env.HERO || k.startsWith(process.env.HERO));
+await Promise.all([0, 1].map(async () => {
+  while (jobs.length){
+    const part = jobs.shift(), page = await steppedPage(browser, part.replace(/\d/, ''), errors), t = Date.now();
+    await page.evaluate(setup);
+    const why = await page.evaluate(`(() => { try { (${PARTS[part]})(); return ''; } catch(e){ return e.message + (/is not|undefined/.test(e.message) ? e.stack : ''); } })()`);
+    console.log((why ? '✗ ' : '✓ ') + part + (why ? ': ' + why : '') + ' · ' + ((Date.now() - t) / 1000).toFixed(1) + ' s\n   ' + (await page.evaluate(() => T.notes.join(' · ')))); if (why) failed = true;
+    await page.close();
+  }
+}));
+await browser.close();
+if (errors.length){ console.log('errors:\n' + [...new Set(errors)].slice(0, 6).join('\n')); failed = true; }
+console.log(failed ? 'FINISH SHOT: FAILED' : 'FINISH SHOT: ok'); process.exit(failed ? 1 : 0);

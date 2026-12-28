@@ -4,7 +4,7 @@
 //   · SLIP ABOARD: the hangar's guards are on their beats and nobody sees the hero at the shuttle; every mark worked
 //     finishes it;
 //   · KILL THE GUNS: each coupling is worked its own way (the Force seal, the high lock from up on the gantry, the line),
-//     and the hold's cradle is empty;
+//     and the hold's cradle is empty (the scene there: tools/smoke/warship.mjs);
 //   · HOLD THE SHUTTLE: the garrison comes, the hold fills, and the mission is won;
 //   · CO-OP: a guest who joins the host's run draws the hangar's sight cones and follows the host's objectives.
 // Fails on any page or console error. SHOTS=<dir> saves a screenshot at each beat.
@@ -108,8 +108,10 @@ try {
       return C.done; }, 60, 'the ' + c.style + ' coupling cut', [c, k]);
     if (k === 1) await shot(page, 'board-2-gantry');
   }
-  await until(page, () => GAME.missionState().i === 2 && GAME.missionState().o && GAME.missionState().o.kind === 'hold', 20, 'the guns dead');
+  await until(page, () => GAME.missionState().i === 2 && GAME.missionState().o && GAME.missionState().o.kind === 'cradle', 20, 'the guns dead');
   console.log('ok   the guns: the Force seal, the high lock (from the gantry) and the line, all cut');
+  // SEARCH THE HOLD: gone past here
+  await until(page, () => { const M = GAME.missionState(); if (M.i === 2 && M.o) GAME.skipObjective(); return M.i === 3 && M.o && M.o.kind === 'hold'; }, 60, 'the shuttle to hold');
   // HOLD THE SHUTTLE
   const hold = await page.evaluate(() => GAME.missionState().o.at);
   await until(page, () => GAME.enemies.some(e => !e.dead && !e.ally), 40, 'the garrison coming');

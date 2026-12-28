@@ -343,7 +343,7 @@ ease = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(max(0.0, min(1.0, (x - a)
 def near(p, c, r): return max(0.0, 1 - math.sqrt(sum(((q - w) / s) ** 2 for q, w, s in zip((abs(p.x), p.y, p.z), c, r))))
 def womanly(p):
     q = p.copy(); low = 1 - ease(2.02, 2.11, p.y); neck = 1 - ease(1.93, 1.98, p.y)
-    q.x *= 1 - 0.13 * low - 0.04 * neck; q.z -= 0.006 * near(p, (0, 1.985, 0.138), (0.05, 0.03, 0.05)); q.y += 0.007 * near(p, (0, 1.97, 0.12), (0.06, 0.045, 0.07))
+    q.x *= 1 - 0.18 * low - 0.04 * neck; q.z -= 0.006 * near(p, (0, 1.985, 0.138), (0.05, 0.03, 0.05)); q.y += 0.007 * near(p, (0, 1.97, 0.12), (0.06, 0.045, 0.07))
     n = min(1, 1.6 * near(p, (0, 2.088, 0.155), (0.03, 0.045, 0.045))); q.x *= 1 - 0.22 * n; q.z -= 0.005 * n
     q.z -= 0.006 * min(1, 1.5 * near(p, (0.03, 2.153, 0.143), (0.06, 0.017, 0.035)))      # the brow ridge, flatter
     q.z += 0.003 * min(1, 1.6 * near(p, (0, 2.034, 0.15), (0.03, 0.017, 0.03)))
@@ -351,8 +351,6 @@ def womanly(p):
 def guard(p):
     return min(1, 1.7 * max(near(p, (0.0405, 2.1275, 0.13), (0.034, 0.02, 0.04)), 0.8 * near(p, (0, 2.034, 0.15), (0.042, 0.024, 0.05)), 0.5 * near(p, (0, 2.08, 0.155), (0.034, 0.045, 0.05)), 0.45 * near(p, (0.1, 2.11, 0.01), (0.03, 0.05, 0.05)),
         0.3 * ease(0.0, 0.06, p.z) * ease(1.95, 1.975, p.y), 0.12 * ease(2.12, 2.2, p.y)))      # (the front of the face, where the edge of the shade runs)
-def lips(p):      # (their outline as the hero's is painted: jedi_head.py face_paint)
-    x = abs(p.x); return x < 0.032 and p.z > 0.11 and 2.016 + 0.0165 * ease(0.008, 0.033, x) ** 1.4 < p.y < 2.049 - 0.0125 * ease(0.007, 0.033, x)
 def cut(q, want):
     f = [t for t in q['f'] if want(sum((q['v'][i] for i in t), Vector()) / len(t))]; used = sorted({i for t in f for i in t}); at = {i: k for k, i in enumerate(used)}
     return dict(tag=q['tag'], v=[q['v'][i] for i in used], f=[tuple(at[i] for i in t) for t in f], w=[q['w'][i] for i in used], s=[q['s'][i] for i in used])
@@ -376,11 +374,33 @@ def lid(x):
     return dict(tag='', v=V, f=F, w=[{'lids': 1}] * len(V), s=S)
 #        hero piece, colour key, share kept, part
 HAIR = [('crop', 'hair', .16, 'crop'), ('capfilm', 'hair', .3, 'buzz'), ('swept', 'hair', .19, 'swept'), ('long', 'hair', .17, 'long'), ('waves', 'hair', .17, 'waves'), ('drawn', 'hair', .2, 'drawn'),
-        ('coils', 'hair', .24, 'coils'), ('locs', 'hair', .15, 'locs'), ('full', 'beard', .2, 'full'), ('goatee', 'beard', .2, 'goatee'), ('lip', 'beard', .25, 'moustache'), ('stubblefilm', 'stubble', .25, 'stubble'),
+        ('coils', 'hair', .24, 'coils'), ('locs', 'hair', .15, 'locs'), ('full', 'beard', .42, 'full'), ('shadefilm', 'stubble', .5, 'full'), ('goatee', 'beard', .2, 'goatee'), ('lip', 'beard', .25, 'moustache'), ('stubblefilm', 'stubble', .55, 'stubble'),
         ('scarfilm', 'scar', .3, 'scar'), ('zabrakfilm', 'tattoo', .3, 'zabrak'), ('mirialanfilm', 'tattoo', .4, 'mirialan'), ('horns', 'horn', .5, 'horns')]
 src = load('hero-jedi.glb')
 skull = cut(src['body'][0], lambda p: p.y > 1.875 and abs(p.x) < 0.125 and (p.y > 1.97 or abs(p.x) < 0.07))
 skull = thin(skull, 3200 / len(skull['f']), guard)
+# (the triangles left are cut along the lips' outline, as the hero's is painted (jedi_head.py face_paint), or the lips end in their ragged edge)
+def inlip(p):
+    x = abs(p.x); return min(p.y - (2.016 + 0.0165 * ease(0.008, 0.033, x) ** 1.4), 2.049 - 0.0125 * ease(0.007, 0.033, x) - p.y, 0.032 - x) if p.z > 0.108 else -1
+def outline(q):
+    V, F, W, S, new = q['v'], [], q['w'], q['s'], {}; D = [inlip(p) for p in V]; D = [0 if abs(d) < 0.0003 else d for d in D]
+    def at(i, j):
+        k = (min(i, j), max(i, j))
+        if k not in new:
+            t = D[k[0]] / (D[k[0]] - D[k[1]]); a, b = k; new[k] = len(V); V.append(V[a].lerp(V[b], t)); S.append(lerp(S[a], S[b], t)); D.append(0)
+            W.append(top4({n: lerp(W[a].get(n, 0), W[b].get(n, 0), t) for n in {*W[a], *W[b]}}))
+        return new[k]
+    for f in q['f']:
+        d = [D[i] for i in f]
+        if len(f) != 3 or min(d) >= 0 or max(d) <= 0 or min(d) < -0.5: F.append(f); continue
+        ring = []
+        for i, j in zip(f, (*f[1:], f[0])):
+            ring.append(i)
+            if D[i] * D[j] < 0: ring.append(at(i, j))
+        for want in (1, -1):
+            r = [i for i in ring if D[i] * want >= 0]; F += [(r[0], r[n], r[n + 1]) for n in range(1, len(r) - 1)]
+    q['f'] = F; return q
+skull = outline(skull)
 # (the dark of the mouth hangs from the backs of the lips, as the hero's does: jedi_head.py)
 maw = src['maw'][0]
 headBvh = BVHTree.FromPolygons(skull['v'], skull['f'])
@@ -394,7 +414,7 @@ def calm(p, shape):
 # (no ink in the folds of the lids: at this size it reads as marks under the eyes)
 quiet = lambda p: near(p, (0.043, 2.118, 0.115), (0.046, 0.036, 0.06)) > 0
 QUIET = {}
-made = [('body', 'skin', 'face', cut(skull, lambda p: not lips(p))), ('lips', 'lip', 'face', cut(skull, lips)),
+made = [('body', 'skin', 'face', cut(skull, lambda p: inlip(p) <= 0)), ('lips', 'lip', 'face', cut(skull, lambda p: inlip(p) > 0)),
         ('maw', 'black', 'face', dict(maw, s=[.12] * len(maw['v'])))]
 for s, x in SIDES:
     made += [('eye' + s, 'eyew', 'eye', cap(x, EYE_R - 0.0004, -0.02, [(0.45, 1.0), (1.2, 0.72)])),
@@ -406,11 +426,20 @@ for m, key, part, q in made:
         for i, p in enumerate(q['v']):
             hit, nn, _, d = headBvh.find_nearest(p)
             if hit is not None and d < 0.02:
-                nn = nn if nn.dot(p - hit) >= 0 or d < 0.006 else -nn; up = 0.005 if part == 'buzz' else 0.0014; q['v'][i] = p + nn * (max((p - hit).dot(nn), up) - (p - hit).dot(nn))
+                nn = nn if nn.dot(p - hit) >= 0 or d < 0.006 else -nn; up = 0.005 if part == 'buzz' else 0.0019 if key == 'stubble' else 0.0014; q['v'][i] = p + nn * (max((p - hit).dot(nn), up) - (p - hit).dot(nn))
     elif key == 'hair' and m[:4] != 'brow':      # (the thinned scalp must not show through the thinned hair)
         for i, p in enumerate(q['v']):
             hit, nn, _, d = headBvh.find_nearest(p)
             if hit is not None and d < 0.03 and p.y > 2.12 and (p - hit).dot(nn) < 0.0075: q['v'][i] = p + nn * (0.0075 - (p - hit).dot(nn))
+    elif m == 'full':      # (and the thinned cheek must not show through the beard: its rim just under the skin, the rest clear of it)
+        seen = {}
+        for t in q['f']:
+            for i, a in enumerate(t): e = frozenset((a, t[(i + 1) % len(t)])); seen[e] = seen.get(e, 0) + 1
+        rim = {i for e, n in seen.items() if n == 1 for i in e}
+        for i, p in enumerate(q['v']):
+            hit, nn, _, d = headBvh.find_nearest(p)
+            if hit is None or d > 0.02: continue
+            nn = nn if nn.dot(p - hit) >= 0 or d < 0.006 else -nn; up = (p - hit).dot(nn); q['v'][i] = p + nn * ((-0.0012 if i in rim else max(up, 0.0024)) - up)
 for name, shape in (('man', lambda p: p), ('woman', womanly)):
     for m, key, part, q in made:
         if name == 'woman' and key in ('beard', 'stubble'): continue

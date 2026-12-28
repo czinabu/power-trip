@@ -10,7 +10,7 @@ Compare in any page with `?refine=0` (procedural shapes only).
 
 ## Regenerate (after changing an outfit's code)
 
-1. Blender 4.2+ (or the `bpy` module: `python3.11 -m venv v && v/bin/pip install bpy`).
+1. Blender 5+ (4.x cuts names at 63 letters, which breaks the longer piece names; or the `bpy` module: `python3.11 -m venv v && v/bin/pip install bpy`).
 2. `npx vite --port 5181 &`
 3. `npm run blender:capture`: builds every hero (default look and each sample look) and writes every part to
    `tools/blender/out/parts.json` (git-ignored).
@@ -49,6 +49,9 @@ game plays another (`DIM` in `rig.js`: longer legs and arms, a shorter trunk, br
 and head size are tuned there, with nothing to regenerate. Keep modelling on `BUILT`, and check pieces in the game or with
 `tools/shots/hero-sheet.mjs` (`QS=proportions=old` shows them as modelled). `npc.py` reads the files as modelled.
 
+The same file holds the **flesh** (`MUSCLE`, `fleshTrunk`): the outline of muscle a limb and the shoulders have under what is worn, since
+outfits are laid over a smoothed body. It moves everything worn with it. `QS=flesh=0` compares.
+
 ## A hero's own outfit (`kitlib.py`, `mando.py`)
 
 `mando.py` models the whole Mandalorian outfit piece by piece on the hero body and writes `src/player/model/hero-mando.glb`
@@ -85,9 +88,9 @@ body's own surface with `grown()`, then folded), the obi, belt, bracers and boot
 - `jedi_hands.py`: his hands, cut finer at the knuckles, joints and nails, then sculpted and painted. The finger joints stay
   the body's; the poses are `CLOSED`, `LOOSE` and `OPEN` in `model/jedi.js` (film them with `tools/shots/hands.mjs`).
 - `jedi_head.py`: the sculpted face, eyes, lids, brows and jaw. It is drawn finer once (`finer()`), ships its own calm normals, and the dark of the mouth (`maw`) hangs from the backs of the lips. See every
-  expression with `tools/shots/faces.mjs`, and the thinned heads of everyone else with `faces-npc.mjs`. The game moves the last three (`model/jedi.js` `faceJoints`,
+  expression with `tools/shots/faces.mjs`. The fine lines are `CREASE`, the neck and collarbones `neck_form`; the redness of lips and cheeks is `flush` in `model/face.js`. The thinned heads of everyone else: `faces-npc.mjs`. The game moves the last three (`model/jedi.js` `faceJoints`,
   `model/life.js`), so a new piece that sits on them needs their weights.
-- `jedi_hair.py`: every hairstyle and beard. Under a raised hood the long ones swap to `swept` (`model/index.js`). `long`, `waves` and `locs` hang loose: the
+- `jedi_hair.py`: every hairstyle and beard. A full beard's cheek line is `CHEEK`, and a see-through film (`shadefilm`) carries it a little further so it doesn't end like a sheet. Under a raised hood the long ones swap to `swept` (`model/index.js`). `long`, `waves` and `locs` hang loose: the
   game sorts what falls below the ears into simulated strands (`model/hair.js`), so a new loose style only needs a line in its `HAIR`.
   It always lies outside the outfit: `model/shell.js` reads the surface off whatever is worn, so a new outfit needs no setup. Check it with
   `tools/shots/hair-clip.mjs` (the Jedi) and `npc-hair.mjs` (everyone else, `enemies/loosehair.js`).

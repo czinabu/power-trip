@@ -27,6 +27,7 @@ export function showBanner(main, sub, dur, opts){
   b.classList.toggle('kick', !!(opts && opts.kicker));
   b.classList.toggle('tw', !!(opts && opts.twist));
   b.classList.toggle('obj', !!(opts && /^OBJECTIVE\b/.test(opts.kicker || '')));   // (the tracker's own words: ui/hud-show.js)
+  b.classList.toggle('say', String(sub || '').length > 100);   // (a sentence or two: set in a column to be read, not across the whole screen)
   b.style.opacity = '1';
   bannerAt.t = performance.now(); popupYield();   // the banner is the one thing to read now (ui/popups.js)
   if (bannerTimeout) clearTimeout(bannerTimeout);

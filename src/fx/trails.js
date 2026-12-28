@@ -43,7 +43,7 @@ export function setTrails(t){
   if (!on) return;
   if (!mesh) make();
   max = TRAIL.max[qualityLevel()] || TOP;
-  mesh.geometry.setDrawRange(0, 0); mesh.material.color.set(t.color); scene.add(mesh);
+  mesh.geometry.setDrawRange(0, 0); mesh.material.color.set(t.color).lerp(new THREE.Color(0xb4705a), 0.45); mesh.material.opacity = 0.85; scene.add(mesh);
 }
 export const breakTrail = (who) => { last.delete(who); };
 export const trailPoints = (who) => points.get(who) || [];
@@ -54,14 +54,16 @@ export function layTrail(who, x, y, z, k = 1){
   if (y - g > 0.5){ if (was) last.delete(who); return; }
   if (!was){ last.set(who, { x, y: g, z, s: 0, k: 0, l: null }); return; }
   const dx = x - was.x, dz = z - was.z, d = Math.hypot(dx, dz);
-  if (d < TRAIL.every) return;
+  if (d < 0.05 || d < TRAIL.every && who !== 'me') return;
   if (d > 14 || Math.abs(g - was.y) > d * 0.6){ last.set(who, { x, y: g, z, s: 0, k: 0, l: null }); return; }   // (set down somewhere else, or up onto a deck: not one line)
   const w = TRAIL.wide, nx = dz / d * w, nz = -dx / d * w, now = [x + nx, g + 0.02, z + nz, x - nx, g + 0.02, z - nz];
-  const from = was.l || [was.x + nx, was.y + 0.02, was.z + nz, was.x - nx, was.y + 0.02, was.z - nz], s = was.s + d, i = (head++ % max) * 4, P = mesh.geometry.attributes.position, C = mesh.geometry.attributes.aCut;
+  const from = was.l || [was.x + nx, was.y + 0.02, was.z + nz, was.x - nx, was.y + 0.02, was.z - nz], s = was.s + d, i = (head % max) * 4, P = mesh.geometry.attributes.position, C = mesh.geometry.attributes.aCut;
   P.array.set(from, i * 3); P.array.set(now, i * 3 + 6);
   C.array.set([1, was.s, was.k, -1, was.s, was.k, 1, s, k, -1, s, k], i * 3);
   for (const a of [P, C]){ a.addUpdateRange(i * 3, 12); a.needsUpdate = true; }
-  mesh.geometry.setDrawRange(0, Math.min(head, max) * 6);
+  mesh.geometry.setDrawRange(0, Math.min(head + 1, max) * 6);
+  if (d < TRAIL.every){ return; }   // (the piece still being cut runs right up to the speeder: written again each frame till it is long enough)
+  head++;
   last.set(who, { x, y: g, z, s: s > 4000 ? 0 : s, k, l: now });
   if (!points.has(who)) points.set(who, []);
   const q = points.get(who); q.push([x, z]); if (q.length > max) q.shift();

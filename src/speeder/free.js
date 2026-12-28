@@ -22,6 +22,7 @@ import { carryView } from '../engine/camera.js';
 import { collideSolids, groundAt, findClearSpawn } from '../world/collision.js';
 import { clamp, V3, wrapAngle, rand } from '../utils.js';
 import { burst } from '../fx/particles.js';
+import { puff as cloud } from '../fx/ink.js';
 import { spawnHitSpark } from '../fx/vfx.js';
 import { layTrail, breakTrail } from '../fx/trails.js';
 import { rumble } from '../engine/rumble.js';
@@ -109,9 +110,9 @@ function dodge(){
   if (D.boostCd > 0) return;
   D.boostT = F.boost.t; D.boostCd = F.boost.cd; safe(DRIVE.boost.safe); S.dash(); rumble(0.5, 0.6, 160); puff(12, 5);
 }
-const SALT = 0xf2e6da, BRINE = 0xd8f4f4;
+const DUST = 0xead6c4, SALT = 0xf2e6da, BRINE = 0xd8f4f4;
 const onBrine = (x, z) => shared.arenaLevel && shared.arenaLevel.layout === 'zoOrvane' && ((x - MIRROR.x) / MIRROR.a) ** 2 + ((z - MIRROR.z) / MIRROR.b) ** 2 < 0.92;
-function puff(n, v){ const V = D.free, b = onBrine(V.x, V.z); burst(V3(V.x - Math.sin(V.yaw) * 1.5, V.y + 0.2, V.z - Math.cos(V.yaw) * 1.5), b ? BRINE : SALT, n, v, b ? 3.4 : 1.6, b ? 0.7 : 0.95); }
+function puff(n, v){ const V = D.free, b = onBrine(V.x, V.z); burst(V3(V.x - Math.sin(V.yaw) * 1.5, V.y + 0.2, V.z - Math.cos(V.yaw) * 1.5), b ? BRINE : SALT, n, v, b ? 3.4 : 1.6, 0.5); }
 
 /* ---------- one frame of riding ---------- */
 function step(r, dt, pp){
@@ -211,7 +212,8 @@ function wake(V, v, dt){
   if (!wet) layTrail('me', V.x, V.y, V.z, clamp(v / 14, 0.25, 1)); else breakTrail('me');
   if (up(V) || v < 7) return;
   if ((V.dust -= dt * (v / 26 + Math.abs(V.side) * 0.12)) > 0) return; V.dust = 0.07;
-  const s = rand(-0.7, 0.7); burst(V3(V.x - Math.sin(V.yaw) * 1.9 + Math.cos(V.yaw) * s, V.y + 0.15, V.z - Math.cos(V.yaw) * 1.9 - Math.sin(V.yaw) * s), wet ? BRINE : SALT, wet ? 3 : 2, 2 + v * 0.05, wet ? 3.2 : 1.7, wet ? 0.6 : 1);
+  const s = rand(-0.5, 0.5), at = V3(V.x - Math.sin(V.yaw) * 1.7 + Math.cos(V.yaw) * s, V.y + 0.12, V.z - Math.cos(V.yaw) * 1.7 - Math.sin(V.yaw) * s);
+  cloud(at, wet ? 0xe4f6f4 : DUST, 0.55 + v * 0.02, 0.5 + v * 0.006, V3(V.vx * 0.3 + rand(-1, 1), wet ? 2 : 0.7, V.vz * 0.3 + rand(-1, 1)), { drag: 3, grow0: 0.3, shade: 0.2, op: wet ? 0.45 : 0.4, inkW: 0 });
 }
 // the bike where it is, and how it leans
 function show(dt){

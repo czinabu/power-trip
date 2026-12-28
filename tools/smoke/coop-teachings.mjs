@@ -44,7 +44,9 @@ const PLAYS = {
     const { host, guest } = pair, ids = await bring([[0, -4], [0.8, -5]]);
     await guest.evaluate(() => { C.way('scorch'); C.full(); GAME.G.pitch = 0.12; GAME.keys.f = true; }); await until(host, () => GAME.teachings.fires().length >= 3, 10, 'the guest\'s fire on the host\'s floor');
     await guest.evaluate(() => { GAME.keys.f = false; }); need(await host.evaluate(() => GAME.teachings.fires().every(f => !f.mine)), 'the host took the guest\'s fire for its own');
-    await guest.waitForTimeout(400); const was = await host.evaluate(lost(ids[0])); await until(host, `${lost(ids[0])} > ${was + 3}`, 8, 'the burning floor hurting the host\'s foe'); await until(host, () => !GAME.teachings.fires().length, 20, 'it burning out');
+    // (the foe stood on a patch: they land at random, and now and then none covers where it was)
+    await guest.waitForTimeout(400); await host.evaluate((id) => { const f = [...GAME.teachings.fires()].sort((a, b) => (b.life - b.t) - (a.life - a.t))[0], p = C.foe(id).group.position; if (f){ p.x = f.x; p.z = f.z; } }, ids[0]);
+    const was = await host.evaluate(lost(ids[0])); await until(host, `${lost(ids[0])} > ${was + 3}`, 8, 'the burning floor hurting the host\'s foe'); await until(host, () => !GAME.teachings.fires().length, 20, 'it burning out');
     await usual('scorch'); return 'the guest\'s fire burns on the host\'s floor, and hurts the host\'s foes';
   }],
   order: [['mando', 'trooper'], async () => {

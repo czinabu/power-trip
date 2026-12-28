@@ -88,7 +88,8 @@ const PLAY = {
     both('scorch', () => {
       R.fresh('flame'); const l = R.foes([[0, -4], [1, -5]]); R.look(0, -6, 0.12); GAME.keys.f = true; T.step(60); GAME.keys.f = false; T.step(2);
       const o = { burst: R.hurt(l), fires: GAME.teachings.fires().length }; for (const e of l) e.dead = true; T.step(30);
-      const late = R.foes([[0, -4]]); T.step(150); o.late = R.hurt(late); T.step(200); o.out = GAME.teachings.fires().length; return o;
+      const f = [...GAME.teachings.fires()].sort((a, b) => (b.life - b.t) - (a.life - a.t))[0], late = R.foes([f ? [f.x, f.z] : [0, -4]]);   // (on a patch: they land at random, and now and then none covers the spot in front)
+      T.step(150); o.late = R.hurt(late); T.step(200); o.out = GAME.teachings.fires().length; return o;
     });
     both('boots', (on) => {
       const go = (held) => { R.fresh('grapple'); const [e] = R.foes([[0, -14]], 'grunt', { rooted: false }); R.aim(0, -14); R[held ? 'hold' : 'key']('grapple', true); T.until(() => !GAME.player.grappleActive, 200); R.hold('grapple', false);

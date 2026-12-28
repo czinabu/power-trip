@@ -135,7 +135,21 @@ export function castFigure(name, def, opts = {}){
     if (def.arm && !opts.empty && g.userData.weaponArm) g.userData.weaponArm.rotation.set(...def.arm);
     F = { name, g, kind: 'foe', own: true, scale: def.scale || 1, walk: null, talk: false, look: null, atEase: !def.foe };   // (enemies/idle.js)
   }
+  F.born = performance.now(); built.add(F);
   return F;
+}
+// where everybody of this name stands who is in the world right now (game/voice-from.js: is this voice near, or on the comlink)
+const built = new Set();
+const inWorld = (g) => { let shown = true; for (let o = g; o; o = o.parent){ if (o === scene) return shown; if (o.visible === false) shown = false; } return null; };
+const _at = new THREE.Vector3();
+export function figuresOf(name){
+  const out = [];
+  for (const F of built){
+    const is = inWorld(F.g);
+    if (is === null){ if (performance.now() - F.born > 20000) built.delete(F); continue; }   // (taken off the field: forgotten)
+    if (F.name === name && is && !F.holo) out.push({ visible: true, position: F.g.getWorldPosition(_at).clone() });
+  }
+  return out;
 }
 // def: a data/cast.js entry · at { x, z } · yaw · opts.holo · opts.scene: one of a scene's cast, so always a figure of its
 // own: the squadmate by that name is held still in the fight's stance while it plays (game/cutscene.js hideTwins) · opts.empty: nothing in their hands
@@ -159,6 +173,7 @@ export function dropFigure(F){
   if (!F) return;
   if (F.g) F.g.userData.talk = false;
   if (!F.own) return;
+  built.delete(F);
   scene.remove(F.g);
   if (F.base){ scene.remove(F.base); disposeTree(F.base); }
   if (F.holo){ for (const m of new Set(F.holo.old.flat())) if (F.kind === 'hero') m.dispose(); for (const m of F.holo.mats) m.dispose(); }

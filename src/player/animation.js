@@ -63,7 +63,7 @@ import { guardUp } from './helpers.js';
 import { gunWeight, gunWeightOff } from './anim/gun-weight.js';
 import { swingBody } from './anim/swing-body.js';
 import { castOff, stepCast, withCast, castBlade, castGrip, poseCast } from './anim/cast.js';
-import { stepPalms, palmHips, palmLegs, posePalms, palmGrip, unarmedCalm } from './anim/palms.js';
+import { stepPalms, palmHips, palmLegs, posePalms, palmGrip, unarmedCalm, gathering } from './anim/palms.js';
 import { acroOff, acroSettle, acroSettleOff } from './anim/acro.js';
 import { stepActing, actOff, actOn } from './anim/acting.js';
 
@@ -764,13 +764,20 @@ const CALM = { in: 1.4, out: 7 }, _cf = {};
 function stepCalm(dt){
   const on = unarmedCalm() || !isGunner() && !player.holstered && isDual(G.stance) && !inCombat() && !player.blockHeld && !(player.atkT > 0);
   player._calm = clamp((player._calm || 0) + dt * (on ? CALM.in : -CALM.out), 0, 1);
+  player._gather = clamp((player._gather || 0) + dt * (gathering() ? 3.4 : -6), 0, 1);   // (sinking into a charged palm)
 }
+function mixFoot(F, A, s, out){
+  for (const k of FW_KEYS) out[k] = (F[k] || 0) + ((A[k] || 0) - (F[k] || 0)) * s;
+  out.walk = s > 0.5 ? A.walk : F.walk;
+  return out;
+}
+const _gf = {};
 function calmFoot(F){
+  const g = player._gather || 0;
+  if (g > 0 && !isGunner() && player.holstered) F = mixFoot(F, FOOTWORK.forceGather, g * g * (3 - 2 * g), _gf);
   const c = player._calm || 0; if (c <= 0 || isGunner() || !player.holstered && !isDual(G.stance)) return F;
   const s = c * c * (3 - 2 * c), A = player.holstered ? FOOTWORK.forceCalm : FOOTWORK.jarkaiCalm;
-  for (const k of FW_KEYS) _cf[k] = (F[k] || 0) + ((A[k] || 0) - (F[k] || 0)) * s;
-  _cf.walk = c > 0.5 ? A.walk : F.walk;
-  return _cf;
+  return mixFoot(F, A, s, _cf);
 }
 function formFootwork(){
   if (isGunner() && player.weapon === 'fists') return FOOTWORK.brawler;
@@ -779,7 +786,7 @@ function formFootwork(){
   if (isGunner()) return FOOTWORK.gunner;   // a blaster or a long gun in hand
   if (!isGunner() && player.holstered) return FOOTWORK.forceReady;   // saber on the belt: the wide, low Force-ready base
   const form = FORM_OF[G.stance] || 'niman', alt = !isGunner() && heldGrip() === 'reverse' && FOOTWORK_GRIP.reverse[form];
-  if (!isGunner() && isDual(G.stance) && offGrip(G.stance) !== heldGrip()) return FOOTWORK.jarkaiMix;   // Jar'Kai's mixed grip: Ahsoka's lunge
+  if (!isGunner() && isDual(G.stance) && offGrip(G.stance) !== heldGrip()) return FOOTWORK.jarkaiMix;   // Jar'Kai's mixed grip: the shield side leading
   return FOOTWORK[alt || form];
 }
 const _IDQ = new THREE.Quaternion(), _gwV = new THREE.Vector3();

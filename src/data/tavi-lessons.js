@@ -67,9 +67,10 @@ export const TAVI_PATH = { turn: 2, guardian: { deflect: 0.06 }, consular: { cd:
 export const HELP = { most: 0.03, keep: 0.15 };   // on a boss or anyone with a name: the most one of these takes off them (share of their health), and where Tavi stops
 export const TRIAL_LESSONS = 3;                   // how many Tavi has to know before the trial
 
-/* THE DRILL: at: the middle of the mat (world/arenas training wing), r: how far you can wander before the lesson is off ·
+/* THE DRILL: at: the middle of the mat (world/arenas training wing), r: how far you can wander before the lesson is off, and slack: always at least this
+   much further than where you started it (Tavi's post is near the mat's edge) ·
    near: how close Tavi comes for a cut · stops: where a cut that isn't meant to land is made from · tell: s from TAVI's
    shout to the cut · rest: s between two · beat: s your cut may be off Tavi's · still: m you may move · lifts: s each stone
    takes · run: Tavi's pace in the tag game (yours at a sprint is 8.3), catch: m */
-export const DRILL = { at: [-6, -18], r: 13, near: 1.55, stops: 2.35, pace: 4.2, tell: 0.75, rest: 0.9, beat: 0.45, still: 0.5, lifts: [1.5, 2.1, 2.8], run: 6.3, catch: 1.75, dmg: 3 };
+export const DRILL = { at: [-6, -18], r: 13, slack: 4, near: 1.55, stops: 2.35, pace: 4.2, tell: 0.75, rest: 0.9, beat: 0.45, still: 0.5, lifts: [1.5, 2.1, 2.8], run: 6.3, catch: 1.75, dmg: 3 };
 export const DRILL_WORDS = { kicker: 'A LESSON FOR TAVI', off: 'THE LESSON CAN WAIT', offSub: 'Walk up to Tavi to start it again.', shout: ['HA!', 'HYAH!', 'READY?'], now: 'NOW!' };

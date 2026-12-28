@@ -9,7 +9,7 @@ import { wornLook } from '../player/mesh.js';
 
 const PAPER = { jedi: ['#0e1230', '#46589e'], mando: ['#26282b', '#77736a'], trooper: ['#101315', '#53656a'] };
 const papers = {};
-function paperOf(story){
+export function paperOf(story){
   if (papers[story]) return papers[story];
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const x = c.getContext('2d'), g = x.createRadialGradient(64, 58, 0, 64, 64, 90), [edge, mid] = PAPER[story] || PAPER.jedi;

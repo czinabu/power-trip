@@ -346,7 +346,7 @@ export const MISSIONS = {
 
       // ---- THE FALLEN STACKS: nobody in here but you ----
       { kind: 'advance', title: 'THROUGH THE FALLEN STACKS', status: 'FIND THE WAY THROUGH', start: [0, 65, Math.PI], doors: 1, dist: 75, music: 'regroup',
-        say: { jedi: 'The stacks have come down across the way. There is a gap at one end of each. I can hear them on the other side.',
+        say: { jedi: 'The stacks have come down across the way. There is a gap at one end of each. The archivists are on the other side.',
                mando: 'Shelves down all over. Gaps at the ends. There are voices past them.',
                trooper: 'No line of sight in here. Work the gaps, one shelf at a time.' },
         task: { jedi: 'Find a way through to the great hall', mando: 'Find a way through to the great hall', trooper: 'Find a way through to the great hall' },

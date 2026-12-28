@@ -21,6 +21,7 @@ export const FREE = {
   edge: 60,                             // how far inside the map's edge it begins to come round by itself
   look: { wait: 1.1, rate: 1.7 },       // let go of the mouse and the view comes round behind it again
   call: { far: 45, time: 1.9, from: 52 },   // F, out in the open with it further off than this: it comes to you
+  tow: { sled: 0.8, brush: 0.92 },      // × how fast it goes with a loaded sled behind it, or a brush
   mark: 14,                             // further off than this it is on the compass
 };
 /* somebody riding with you out here (speeder/mates.js has the chase's) */

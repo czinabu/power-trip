@@ -74,11 +74,18 @@
 #comms.at-left .cm-who::before{content:'◀';display:inline;margin-right:.6em}
 #comms.at-right .cm-who::after{content:'▶';display:inline;margin-left:.6em}
 
+/* WHERE THE VOICE IS (game/voice-from.js): a comlink by the name of somebody who isn't there, a ring for one who comes through the
+   Force, and the word for it the first time. Nothing by the name: they're standing near you */
+:is(#comms .cm-who,#cutscene .cs-who,#tutor .tt-who,.lg-line b)[data-via]::before{content:'';display:inline-block;width:1.5em;height:1.2em;margin:0 .5em 0 0;vertical-align:-.24em;color:inherit;border-radius:0;box-shadow:none;animation:none;
+  background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16'%3E%3Crect x='1' y='1' width='6.4' height='14' rx='2.2'/%3E%3Cpath d='M10.6 4.8a4.6 4.6 0 0 1 0 6.4M13.8 2a8.6 8.6 0 0 1 0 12' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16'%3E%3Crect x='1' y='1' width='6.4' height='14' rx='2.2'/%3E%3Cpath d='M10.6 4.8a4.6 4.6 0 0 1 0 6.4M13.8 2a8.6 8.6 0 0 1 0 12' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+:is(#comms .cm-who,#cutscene .cs-who,#tutor .tt-who,.lg-line b)[data-via='force']::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16'%3E%3Ccircle cx='10' cy='8' r='2.2'/%3E%3Cpath d='M10 1.6a6.4 6.4 0 0 1 6.4 6.4M10 14.4a6.4 6.4 0 0 1-6.4-6.4' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16'%3E%3Ccircle cx='10' cy='8' r='2.2'/%3E%3Cpath d='M10 1.6a6.4 6.4 0 0 1 6.4 6.4M10 14.4a6.4 6.4 0 0 1-6.4-6.4' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E")}
+:is(#comms .cm-who,#cutscene .cs-who,#tutor .tt-who,.lg-line b)[data-word]::after{content:attr(data-word);display:inline;margin-left:.8em;font-weight:600;color:#fff;opacity:.72}
+
 /* ---------- SUBTITLES in a story scene (game/cutscene.js): inside the lower black bar, clear of the picture. A scene in one
    unbroken shot has no bars, so there they sit low on the same plate as in play ---------- */
 #cutscene .cs-line{bottom:.9vh;max-width:min(30em,92vw);padding:0 .8em .15em;border-radius:5px;background:none;font-size:calc(clamp(17px,2.9vh,64px)*var(--sub))}
 #cutscene .cs-who{font-size:max(12px,.54em);line-height:1;letter-spacing:.09em;margin-bottom:.25em}
-#cutscene .cs-say,#cutscene .cs-line.comms .cs-say{font-size:1em;line-height:1.18;font-style:normal;margin-inline:auto;text-wrap:balance}
+#cutscene .cs-say{font-size:1em;line-height:1.18;font-style:normal;margin-inline:auto;text-wrap:balance}
 #cutscene.one .cs-line{bottom:4vh;padding:.4em .9em .48em;background:rgba(4,8,14,var(--sub-bg))}
 /* bigger than the bar holds: the plate goes behind it, over the edge of the picture (black on black below) */
 body.sub-tall #cutscene:not(.one) .cs-line{padding:.3em .9em .4em;background:rgba(0,0,0,var(--sub-bg))}

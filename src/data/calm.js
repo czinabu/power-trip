@@ -10,6 +10,8 @@
 // First come the chapter's own closing words (its `clear` lines), then the choice it ends on, if it has one, and only then
 // the marker and the exchange. So an exchange can pick up what was just said, and answer what was just chosen.
 //
+// The pools are said by a voice that may be standing at the rally point or on the comlink: nothing in them may say 'come to me'.
+//
 // Lines are [who, say]: who null is the story's voice (whoever speaks for the chapter: data/campaign.js storyVoice), 'YOU'
 // is the hero. By story (the campaign's storyHero: jedi, mando, trooper):
 //   duel / hold   exchanges for a chapter that ended on a duel or a hold (a wave chapter counts as a hold), one picked by
@@ -38,21 +40,21 @@ export const CALM = {
   jedi: {
     label: 'REGROUP',
     duel: [
-      [[null, 'Breathe. Let your hands stop shaking before you holster that blade. Then come to me.']],
+      [[null, 'Breathe. Let your hands stop shaking before you holster that blade. Then regroup.']],
       [[null, 'It is done. Walk, do not run. Running is for when something is chasing you.'], ['YOU', 'Nothing is chasing me.'], [null, 'Then walk.']],
       [[null, 'You won that one. Carry it lightly. The next one will not care how this one went.']],
-      [[null, 'Good. Come back to me. Let the Force settle before we move on.']],
+      [[null, 'Good. Let the Force settle before we move on.']],
     ],
     hold: [
       [[null, 'The line held. Take the walk back slowly; you have earned that much.']],
-      [[null, 'Quiet now. Listen to it. It does not happen often, and it never lasts.'], ['YOU', 'Where to?'], [null, 'To me. Then onward.']],
+      [[null, 'Quiet now. Listen to it. It does not happen often, and it never lasts.'], ['YOU', 'Where to?'], [null, 'To the beacon. Then onward.']],
       [[null, 'That is the last of them. Regroup at the beacon, and drink something.']],
     ],
     chapters: {
       siege: [['MASTER VAEL', 'Walk with me to the doors. The archive will still be burning in a minute, and I need you steady when we get there.']],   // (then through them: its `doorway`, data/campaign-jedi.js)
       mustafar: [['YOU', 'I let go of the door.'], ['GENERAL KAST', 'And thirty children are alive because you did. Go and sit with them, Knight.']],   // (and you do: data/quiet.js)
       chase: { by: 'ilsa',
-        spared: [['GENERAL KAST', 'You let her up. Good. Keep her where I can see her, and walk back to me.']],
+        spared: [['GENERAL KAST', 'You let her up. Good. Keep her close, and walk her back to the ship.']],
         struck: [['YOU', 'She did not put her guard up.'], ['GENERAL KAST', 'I know. I saw.']] },
       exegol: false,
     },
@@ -60,12 +62,12 @@ export const CALM = {
   mando: {
     label: 'REGROUP',
     duel: [
-      [[null, 'It is done. Check your plates and your charges as you walk, and come to me.']],
+      [[null, 'It is done. Check your plates and your charges as you walk.']],
       [[null, 'You put them down. Now let your breathing come back.'], ['YOU', 'It has.'], [null, 'It has not. I can hear it from here.']],
-      [[null, 'Good. Walk back to me. We do not leave anyone on the field, including you.']],
+      [[null, 'Good. Walk back. We do not leave anyone on the field, including you.']],
     ],
     hold: [
-      [[null, 'They are broken. Walk the line back to me and count who is still standing.']],
+      [[null, 'They are broken. Walk the line back and count who is still standing.']],
       [[null, 'Quiet. The clan will remember that you held here. Regroup.'], ['YOU', 'This is the Way.'], [null, 'This is the Way.']],
       [[null, 'That is the last of them. Come back. Reload while you walk.']],
     ],
@@ -84,14 +86,14 @@ export const CALM = {
   trooper: {
     label: 'RALLY POINT',
     duel: [
-      [[null, 'Target down. Weapons cool, brother. Rally on me.']],
-      [[null, 'That is how it is done. Walk it back to me, check your packs.'], ['YOU', 'Packs are fine.'], [null, 'Check them anyway.']],
+      [[null, 'Target down. Weapons cool, brother. Regroup.']],
+      [[null, 'That is how it is done. Walk it back, and check your packs.'], ['YOU', 'Packs are fine.'], [null, 'Check them anyway.']],
       [[null, 'Good work. Stand down for a minute. That is an order, and the only kind I still give.']],
     ],
     hold: [
-      [[null, 'Line held. Count heads on your way back to me.'], ['SGT. VANT', 'All here, Captain. Brisk is talking, so he is alive.']],
+      [[null, 'Line held. Count heads on your way back.'], ['SGT. VANT', 'All here, Captain. Brisk is talking, so he is alive.']],
       [[null, 'They are done. Rally point, brother. Walk, do not run; nobody is shooting.']],
-      [[null, 'That is the last wave. Breathe, then come to me.']],
+      [[null, 'That is the last wave. Breathe, then regroup.']],
     ],
     chapters: {
       siege: [['THE CAPTAIN', 'Reload, then rally on me. We are going after Brisk, and I want everyone breathing when we get there.']],

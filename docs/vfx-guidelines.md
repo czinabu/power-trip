@@ -21,6 +21,11 @@ smoke have no outline. The kit lives in `src/fx/ink.js`.
   hands with it holstered (`src/fx/palms.js`: `castHands`, `palmPoints`, `castFrom`, which waits for the arm to get out
   before reading the palm). The Mando's flamethrower, wrist rocket and birds leave his left gauntlet (`gauntletPoint`),
   blaster bolts the barrel of the gun that fired them. A co-op partner's powers use their puppet's palms.
+- **The Force grows to look at, too.** Each Force Level makes a power a bigger sight: wider rings and more light all the way,
+  then torn-up stones, a low wall of air, a split floor and, at the top, a storm in the wall. The levels and amounts are in
+  `src/data/force-grand.js`, the drawing in `src/fx/force-grand.js` (`grandPush`, `grandPull`, `grandBlast`...), called with
+  the caster's `lookLevel()`; co-op sends it along. Level 1 is the plain effect, a new power gets its own `grand…` call, and
+  a master's way keeps its own extra on top. Looks only. Test: `smoke:force-grand`. Film: `LV=10 tools/shots/force-film.mjs`.
 - **Contact stays small.** A lightsaber through a body (`saberCut`) is one line of light along the blade's own way, white-hot in
   its colour, burning away to molten orange with the melt thrown along it. Blades meeting (`clashFlash`) are a white point in a
   soft glow with thin flares, a second flicker and a fall of hot metal. Dragged through a wall or the floor, a blade leaves a

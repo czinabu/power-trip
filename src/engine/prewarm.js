@@ -16,6 +16,7 @@ import { inkProbe } from '../fx/ink.js';
 import { particleMesh } from '../fx/particles.js';
 import { ensureBossLight } from '../boss/light.js';
 import { ensureWardFx } from '../player/jedi/ward.js';
+import { grandProbes } from '../fx/force-grand.js';
 import { ensureJudgeLines } from '../player/jedi/judgement-fx.js';
 import { shared, G } from '../state.js';
 import { holdLightCount } from '../fx/lights.js';
@@ -87,7 +88,7 @@ const lazy = [];   // objects that other modules build on first use: shown for t
 function showLazy(){
   ensureBossLight(); ensureJudgeLines();
   lazy.length = 0;
-  for (const o of [inkProbe, particleMesh, shared.bossLight, ensureWardFx().mesh, ...ensureStones(), ...ensurePosts()]) if (o) lazy.push([o, o.visible]);
+  for (const o of [inkProbe, particleMesh, shared.bossLight, ensureWardFx().mesh, ...grandProbes(), ...ensureStones(), ...ensurePosts()]) if (o) lazy.push([o, o.visible]);
 }
 let built = false;
 export function prewarmShaders(){

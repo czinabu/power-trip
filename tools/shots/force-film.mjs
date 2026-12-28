@@ -6,6 +6,7 @@
 //   HERO=mando or HERO=trooper films what their masters teach (scorch, boots, watch · order, march, hammer), forms left as '-'
 //   DIST=<an index.html> films another build · EVERY=<n> keeps every nth frame · CELL=<px> · FRAMES=1 also writes every 2nd
 //   frame as a jpg (for a gif) · FILM=0 only measures · HANDS=1 with the saber holstered · FOES=0 nobody in front of him · BACK=1 the top row from behind, as it is played
+//   LV=<1-10> the Force Level they are cast at (data/force-grand.js: how grand they look) · MAP=<sandbox map>
 //   WIDE=1 the first view from high behind him instead, for what a move does to the field
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
@@ -75,7 +76,7 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: E.CHROMIUM || undefined, args: ['--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 400, height: 400 } });
 page.on('pageerror', e => console.log('page error', e.message));
-await page.addInitScript((HERO) => {
+await page.addInitScript(({ HERO, MAP }) => {
   const real = performance.now.bind(performance), raf = requestAnimationFrame.bind(window);
   navigator.getGamepads = () => [];
   let held = null, q = [];
@@ -83,10 +84,10 @@ await page.addInitScript((HERO) => {
   window.requestAnimationFrame = f => { if (held == null) return raf(f); q.push(f); return q.length; };
   window.__hold = () => { held = real(); };
   window.__step = () => { held += 1000 / 60; const run = q; q = []; for (const f of run) f(held); };
-  const S = { jpt_quality: 'low', sw_fullscreen: '0', sw_asktrain: '1', sw_sandbox_map: 'grassland', ['sw_camp_' + HERO]: '1', ['sw_trained_' + HERO]: '1' };
+  const S = { jpt_quality: 'low', sw_fullscreen: '0', sw_asktrain: '1', sw_sandbox_map: MAP, ['sw_camp_' + HERO]: '1', ['sw_trained_' + HERO]: '1' };
   try { for (const k in S) localStorage.setItem(k, S[k]); } catch (e){ /* no storage: the defaults do */ }
   Element.prototype.requestPointerLock = () => Promise.reject(new DOMException('no lock here', 'NotSupportedError'));
-}, HERO);
+}, { HERO, MAP: E.MAP || 'grassland' });
 await page.goto(pathToFileURL(path.resolve(E.DIST || path.join(root, 'dist/index.html'))).href + '?' + HERO);
 await page.waitForFunction(h => window.GAME && GAME.G && document.getElementById('hero-' + h), HERO, { timeout: 90000 });
 await page.evaluate(h => { document.getElementById('hero-' + h).click(); document.getElementById('mode-sandbox').click(); }, HERO);
@@ -97,7 +98,8 @@ for (let i = 0; i < 80 && !(await page.evaluate(() => GAME.G.mode === 'play')); 
 await page.waitForTimeout(1200);
 await page.evaluate(() => __hold());
 await page.waitForTimeout(300);
-await page.evaluate(({ hands, hero, wide, back0 }) => {
+await page.evaluate(({ hands, hero, wide, back0, lv }) => {
+  if (lv) GAME.G.sbForceLevel = lv;
   const { G, player: p, solids, camera, gfx, enemies } = GAME, V = p.group.position.constructor;
   GAME.shared.lockFallback = true;
   const draw = gfx.composer.render.bind(gfx.composer);
@@ -176,7 +178,7 @@ await page.evaluate(({ hands, hero, wide, back0 }) => {
     return { strip: film ? cv.toDataURL('image/jpeg', 0.85) : null, imgs, busy: busy / 60, air: air / 60, top, far, cost, snap: Math.round(snap) + ' ' + snapAt, moved: moved.map((m, k) => names[k] + ' ' + Math.round(m)).join(' '),
       foes: __foes.map(({ e, from }) => [(Math.hypot(e.group.position.x - from.x, e.group.position.z - from.z)).toFixed(1) + 'm', Math.round(1e4 - e.hp), e.state].join('/')).join(' ') };
   };
-}, { hands: !!E.HANDS, hero: HERO, wide: !!E.WIDE, back0: !!E.BACK });
+}, { hands: !!E.HANDS, hero: HERO, wide: !!E.WIDE, back0: !!E.BACK, lv: +E.LV || 0 });
 for (const form of FORMS){
   if (HERO === 'jedi') await page.evaluate(f => __form(f), form);
   for (const m of DO){

@@ -46,6 +46,8 @@ import { breathOut, breathStart, breathing, holdRound, flyRound, spearFx } from 
 import { heldBolts, sendBack } from './ward.js';
 import { stoneMoves } from '../ride.js';
 import { wardRaise, WARD_BLUE } from '../../fx/ward-fx.js';
+import { grandOf, lookLevel } from '../../data/force-grand.js';
+import { grandBlast, grandGather, grandMend, grandPull, grandPush, grandWake, grandWard } from '../../fx/force-grand.js';
 
 // a Jedi power's Force cost after the survival cost cuts (ATTUNEMENT, DEEP RESERVES, FORCE NEXUS) — the same
 // player.up.abilityCostMul the Mando's gadgets already read; before this the Jedi paid full price regardless
@@ -119,12 +121,14 @@ export function forcePush(){
     aim.point = gp.clone(); aim.target = null; aim.floor = false;
   }
   const col = stance().blade;
+  const lv = lookLevel(), big = grandOf(lv);   // (the stronger the Force, the bigger the sight of it: data/force-grand.js)
   S.push();
-  G.shake = Math.max(G.shake, 0.3);
+  G.shake = Math.max(G.shake, 0.3 + 0.3 * big);
   castGesture(spear ? 'spear' : 'push', spear ? 0.52 : 0.44);   // the body behind it (data/casts.js)
   gust(pp.clone().addScaledVector(aim.dir, 1.4).setY(pp.y + 1), 4, 14, 0.35);   // the air kicks back off the shove: his robes blow (fx/wind.js)
-  if (spear) spearFx(aim.dir.clone(), thrust.range, col);
-  spawnPushWave(pp.clone(), aim.dir.clone(), col, 0.6);  // a modest shove out of the palm (both palms, holstered)
+  if (spear) spearFx(aim.dir.clone(), thrust.range, col, null, player, lv);
+  grandPush(pp, aim.dir, col, spear ? thrust.range : A.range, A.angle, lv, spear);
+  spawnPushWave(pp.clone(), aim.dir.clone(), col, 0.6, null, player, big);  // a modest shove out of the palm (both palms, holstered)
   const cosLim = Math.cos(A.angle);
   let pushed = 0, run = 0;
   for (const e of enemies){
@@ -242,6 +246,8 @@ export function slamImpact(){
   const pp = playerPos();
   const col = st.blade;
   S.slam(); S.boom(null, big ? 1.4 : 1);
+  grandBlast(pp, col, radius + 1, lookLevel(), big);   // (data/force-grand.js)
+  if (hooks.power) hooks.power('slamhit', col, radius + 1);   // co-op: the partner sees it land
   G.shake = Math.max(G.shake, big ? 1.7 : 1.35); G.hitstop = Math.max(G.hitstop, big ? 0.14 : 0.1);   // a heavy CRACK of camera shake on landing
   G.slowmo = Math.min(G.slowmo, 0.6); G.slowmoT = Math.max(G.slowmoT, big ? 0.16 : 0.1);   // a brief beat on landing
   // a clean pair of ground shockwaves — weight without the fireworks (a third, wider one on the big wave)
@@ -412,11 +418,13 @@ function flyThrown(sp, dt){
   sp.mesh.rotation.y += dt * 22;
   if (!sp.off) throwLight().position.copy(sp.mesh.position);
   // the spinning blade smears into a disc of light: short-lived flat echoes laid down along its flight
+  const lv = lookLevel(), way = sp.orbit ? V3(Math.cos(sp.orbit.a) * (sp.off ? -1 : 1), 0, -Math.sin(sp.orbit.a) * (sp.off ? -1 : 1)) : sp.returning ? V3(pp.x - sp.mesh.position.x, 0, pp.z - sp.mesh.position.z).normalize() : sp.dir;
+  grandWake(sp, dt, sp.mesh.position, way, stance().blade, lv);
   sp.echoT = (sp.echoT || 0) - dt;
   if (sp.echoT <= 0){
     sp.echoT = 0.03;
-    inkSprite({ pos: sp.mesh.position, normal: V3(0, 1, 0), shape: 'ring', inner: 0.12, color: stance().blade, size: [1.8, 1.8],
-                life: 0.09, steps: 2, op: 0.55, coreW: 0.2, inkW: 0.1 });
+    inkSprite({ pos: sp.mesh.position, normal: V3(0, 1, 0), shape: 'ring', inner: 0.12, color: stance().blade, size: [1.8, 1.8 + 0.7 * grandOf(lv)],
+                life: 0.09 + 0.07 * grandOf(lv), steps: 2, op: 0.55, coreW: 0.2, inkW: 0.1 });
   }
   if (sp.orbit) return;   // (its cuts are its own: flyRound)
   for (const e of enemies){
@@ -452,7 +460,9 @@ export function forcePull(){
   castGesture('pull', 0.5);   // reach out, then haul it in
   const f = fwd(), pp = playerPos(), aim = heroAim();
   S.pull(); if (shared.cordAt) shared.cordAt('pull');   // (at somebody in the air: boss/magistrate-sky.js)
-  G.shake = Math.max(G.shake, 0.3);
+  const lv = lookLevel(), big = grandOf(lv);   // (data/force-grand.js)
+  G.shake = Math.max(G.shake, 0.3 + 0.2 * big);
+  grandPull(pp, aim.dir, stance().blade, A.range, A.angle, lv);
   const cosLim = Math.cos(A.angle);
   roomShove(pp, aim.dir, A.range, cosLim, -LOOSE.pull);
   let n = 0;
@@ -477,7 +487,7 @@ export function forcePull(){
       for (let i = 0; i < 3; i++){
         const at = A.range * (0.6 - i*0.12), life = 0.3;
         inkSprite({ pos: hand.clone().addScaledVector(ad, at), normal: ad, shape: 'ring', inner: 0.86, color: pcol,
-                    size: [(3 - i*0.4) / (n > 1 ? 1.4 : 1), 0.15], ease: 2, life, delay: i*0.05, op: 0.9 - i*0.2, fadeAt: 0.5, coreW: 0.2, inkW: 0.22,
+                    size: [(3 - i*0.4) * (1 + 0.6 * big) / (n > 1 ? 1.4 : 1), 0.15], ease: 2, life, delay: i*0.05, op: 0.9 - i*0.2, fadeAt: 0.5, coreW: 0.2, inkW: 0.22,
                     vel: ad.clone().multiplyScalar(-at / life) });
       }
       inkSprite({ pos: hand, shape: 'star', points: 6, sharp: 0.3, color: pcol, size: [0.12, 0.42], life: 0.12, delay: 0.26, steps: 2, coreW: 0.45 });
@@ -501,6 +511,7 @@ export function forceRepulse(){
   const gather = castGesture('repulse', 0.62) * CASTS.kinds.repulse.hit, at0 = playerPos();
   for (let i = 0; i < 10; i++){ const a = i / 10 * Math.PI * 2, r = 2.6;   // the air drawn in to him first
     sparks(V3(at0.x + Math.sin(a) * r, at0.y + 1.1, at0.z + Math.cos(a) * r), st.blade, 1, r / gather, { dir: V3(-Math.sin(a), 0, -Math.cos(a)), cone: 0.05, life: gather, grav: 0, stretch: 4, size: 0.35 }); }
+  grandGather(at0, lookLevel(), 3, gather);
   sfx(110, gather, 'sine', 0.07, 260);
   afterWind(gather, () => repulseBlast(radius, dmg, knock, up));
 }
@@ -508,6 +519,7 @@ function repulseBlast(radius, dmg, knock, up){
   const pp = playerPos(), col = stance().blade;
   if (hooks.power) hooks.power('repulse', col, radius);
   spawnPlayerRing(pp.clone(), radius, col);
+  grandBlast(pp, col, radius, lookLevel(), up);   // (data/force-grand.js)
   gust(pp, radius, 24, 0.45);   // the burst throws the robes out all round (fx/wind.js)
   spawnGroundShock(pp.clone().setY(0.1), col, radius + 1, 0.4, 0.7);
   spawnGroundShock(pp.clone().setY(0.1), 0xffffff, radius + (up ? 6 : 3), up ? 0.7 : 0.5, 0.4);
@@ -566,7 +578,8 @@ export function forceBarrier(){
   const still = A.still;   // (TARN ODO's: everything near him stops, data/teachings.js)
   castGesture(still ? 'hush' : 'barrier', still ? 0.42 : 0.3);
   const pp = playerPos(), f = fwd();
-  castFrom(castHands(), 0.06, pts => wardRaise(playerPos(), pts, f, A.radius));
+  castFrom(castHands(), 0.06, pts => wardRaise(playerPos(), pts, f, A.radius, grandOf(lookLevel())));
+  grandWard(pp, still ? 0xffd98a : WARD_BLUE, still ? still.r : A.radius, lookLevel());
   if (hooks.power) hooks.power('ward', still ? 0xffd98a : WARD_BLUE, still ? still.r : A.radius);   // co-op: the partner sees it go up
   G.shake = Math.max(G.shake, 0.3);
   if (still) breathStart();
@@ -588,6 +601,7 @@ export function forceMend(){
   player.mendT = player.mendMax = MEND_CHANNEL;   // begin the channel — the heal lands when it completes
   const pp = playerPos();
   spawnGroundShock(pp.clone().setY(0.1), 0x6fd0ff, 2.4, 0.55, 0.5);   // a BLUE force ring blooms as you start
+  grandGather(pp, lookLevel(), 2.4, MEND_CHANNEL, 0.7);
   S.mend();   // the channel turns inward: a riser, a bowl, a heartbeat, and the world goes muffled (audio/force.js)
   floater(V3(pp.x, 1.0, pp.z), 'MENDING…', '#bfe8ff');
 }
@@ -601,6 +615,7 @@ export function mendComplete(){
   spawnGroundShock(pp.clone().setY(0.1), 0x53ff8c, 3.0, 0.5, 0.55);
   inkSprite({ pos: V3(pp.x, pp.y + 1.3, pp.z), shape: 'star', points: 4, sharp: 0.12, color: 0x53ff8c, size: [1.4, 3.6], life: 0.24, steps: 3, coreW: 0.4, rot: 0 });
   motes(V3(pp.x, pp.y, pp.z), 0x7bffae, 14, 0.6, { h: 2.2, delay: 0.25 });
+  grandMend(pp, 0x53ff8c, lookLevel());   // (a gunner's is 1: nothing)
   sparks(V3(pp.x, pp.y + 1.2, pp.z), 0x7bffae, 10, 7, { dir: V3(0, 1, 0), cone: 0.8, life: 0.4, grav: -2 });
   screenFlash('radial-gradient(ellipse at center, rgba(80,255,140,.32), transparent 60%)', 0.5, 0.36);
   floater(V3(pp.x, 1.0, pp.z), '+' + healed, '#7bffae');

@@ -18,6 +18,8 @@ import { heroAim, inAim, bossInAim } from '../aim.js';
 import { damageEnemy, staggerEnemy } from '../../enemies/damage.js';
 import { bossStagger } from '../../boss/boss.js';
 import { sparks, motes } from '../../fx/ink.js';
+import { grandOf, lookLevel } from '../../data/force-grand.js';
+import { grandHold, grandPull, grandPush } from '../../fx/force-grand.js';
 import { palmPoints, castHands } from '../../fx/palms.js';
 import { castGesture, forcePull } from './force.js';
 import { tryAttack } from './combat.js';
@@ -105,6 +107,7 @@ export function graspThrow(){
   const g = A(), d = aimDir();
   endGrasp();
   castGesture('hurl', 0.46);
+  grandPush(playerPos(), d, stance().blade, 8, 0.4, lookLevel());   // (data/force-grand.js)
   S.push(); G.shake = Math.max(G.shake, 0.45 + 0.1 * (gr.bodies.length - 1));
   for (const b of gr.bodies){
     const e = b.e;
@@ -127,7 +130,7 @@ function yank(){
   if (gr.yank) return;
   gr.yank = true; gr.yankT = 0;
   castGesture('pull', 0.5);
-  S.pull();
+  S.pull(); grandPull(playerPos(), aimDir(), stance().blade, 8, 0.4, lookLevel());
 }
 function endGrasp(){
   const gr = player.grasp;
@@ -197,11 +200,12 @@ export function updateGrasp(dt){
   // the hold runs out of the reaching palm (either palm, holstered): a thin stream of Force drawn to each body
   if ((gr.fxT = (gr.fxT || 0) - dt) <= 0){
     gr.fxT = 0.05;
-    const hands = palmPoints(castHands());
+    const hands = palmPoints(castHands()), lv = lookLevel(), n = 1 + Math.round(2 * grandOf(lv));   // (a thicker stream the stronger he is: data/force-grand.js)
     for (const b of gr.bodies){
       const h = hands[(Math.random() * hands.length) | 0], ep = b.e.group.position;
       const to = V3(ep.x - h.x, ep.y + 1.2 - h.y, ep.z - h.z), d = to.length();
-      if (d > 0.3) sparks(h, stance().blade, 1, d / 0.22, { dir: to.divideScalar(d), cone: 0.04, life: 0.22, grav: 0, stretch: 4, size: 0.3 });
+      if (d > 0.3) sparks(h, stance().blade, n, d / 0.22, { dir: to.divideScalar(d), cone: 0.04, life: 0.22, grav: 0, stretch: 4, size: 0.3 });
+      if (Math.random() < 0.15 + 0.35 * grandOf(lv)) grandHold(ep, lv);
     }
   }
   const pp = playerPos(), f = fwd(), rx = -f.z, rz = f.x;

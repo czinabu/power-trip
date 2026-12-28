@@ -32,6 +32,8 @@
                    a dash does, once `grace` s of it have shown
             (an ordinary kill never gets one: engine/killcam.js bigFoe; a co-op partner's kill never moves your lens)
             then: a second shot after the blow, at the world's full speed: a boss's fall, and the hero standing over him
+            ahead: a finishing move that is going to kill is in its shot from the start of the move, not from the blow (killAhead):
+            what is different about it then. `lead`: the world's speed until the blow lands
             per kind: dur (s, real time) · slow (the world's speed through the hold) · size (× how much of the pair the
             frame takes in: a boss needs more) · shots (which of SHOTS below it draws from) · always (true: `cd` never holds it back)
             · hand (true: from the side the foe's weapon is on) · look (m the frame is raised by: he is still on his feet)
@@ -60,11 +62,11 @@
    bars     the letterbox, as a share of the screen height, top and bottom */
 export const KILLCAM = {
   kinds: {
-    last: { dur: 1.35, slow: 0.3 },
-    duel: { dur: 1.35, slow: 0.28 },
-    takedown: { dur: 1.2, slow: 0.28 },
-    flank: { dur: 1.25, slow: 0.3 },
-    deadeye: { dur: 1.35, slow: 0.26 },
+    last: { dur: 1.35, slow: 0.3, ahead: { lead: 0.55, shots: ['profile', 'shoulder'] } },
+    duel: { dur: 1.35, slow: 0.28, ahead: { lead: 0.75, size: 1.15, shots: ['profile', 'shoulder'] } },
+    takedown: { dur: 1.2, slow: 0.28, ahead: { lead: 0.5, shots: ['profile', 'shoulder'] } },
+    flank: { dur: 1.25, slow: 0.3, ahead: { lead: 0.4 } },
+    deadeye: { dur: 1.35, slow: 0.26, ahead: { lead: 0.25 } },
     boss: { dur: 2.1, slow: 0.3, size: 1.45, stands: true, off: 0.5, always: true, then: { shot: 'over', dur: 2.2 } },
     turned: { dur: 2.1, slow: 0.3, lead: 0.7, size: 1.45, look: 0.7, always: true, shots: ['profile'], then: { shot: 'over', dur: 2.2 } },
     blow: { dur: 2.9, slow: 0.26, lead: 0.62, size: 1.25, always: true, shots: ['profile', 'shoulder'] },

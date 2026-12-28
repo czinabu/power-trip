@@ -17,7 +17,7 @@ import { lastMan } from './trooper/setups.js';
 import { skilled } from '../enemies/duel.js';
 import { spawnHitSpark } from '../fx/vfx.js';
 import { camera } from '../engine/renderer.js';
-import { killCam, killCamOn } from '../engine/killcam.js';
+import { killCam, killAhead, killCamOn } from '../engine/killcam.js';
 import { padKey } from '../engine/gamepad.js';
 import { keyText } from '../engine/rebind.js';
 import { padLayout } from '../data/gamepad.js';
@@ -128,6 +128,17 @@ export function flowKill(e, dir){
   // ordinary flank kill stays in the normal camera: engine/killcam.js bigFoe)
   const volley = e.volleyT > G.gt;
   if ((flank || volley) && !killCamOn()) killCam('flank', e, volley);
+}
+// the Mando's takedown is on its way, and will kill (mando/melee.js): the shot is there before the knife is. on(): it still is
+export function takedownShot(e, on){ if (isMando() && !MERC.guest) killAhead('takedown', e, on); }
+// THE SIGNATURE's last bolt (or the squad's volley) is about to end it: its shot, as the guns go off. Asked twice: a moment before, and as it fires
+function sigShot(S){
+  const s = S.kind === 'deadEye' ? S.shots[S.shots.length - 1] : S.shots[0], e = s.e;
+  if (S.asked > 1 || G.gt < s.at - (S.asked ? 0 : 0.05) || killCamOn() || !e || e.dead || e.converted || !e.group) return;
+  S.asked = (S.asked || 0) + 1;
+  const left = S.shots.filter(q => q.e === e && !q.hit).length;
+  if (S.kind === 'deadEye' ? !dropsOutright(e) && e.hp > left * HUNT.deadEye.dmg * (champHeadMul(e) ?? HEADSHOT_MULT) : e.hp > left * RHYTHM.volley.dmg * 0.9) return;
+  killAhead(S.kind === 'deadEye' ? 'deadeye' : 'flank', e, () => player.flowSig === S && S.shots.some(q => q.e === e && !q.hit), { special: true });
 }
 // the Mando's takedown kills (mando/melee.js)
 export function flowTakedown(e){
@@ -323,6 +334,7 @@ export function updateGunnerFlow(dt){
   const S = player.flowSig;
   if (S){
     let live = false;
+    sigShot(S);
     for (const s of S.shots){
       if (!s.done){ live = true;
         if (G.gt >= s.at){

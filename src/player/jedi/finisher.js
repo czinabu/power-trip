@@ -32,7 +32,7 @@ import { addFocus, FOCUS } from './focus.js';
 import { addFury } from './fury.js';
 import { throwOffSaber } from './offthrow.js';
 import { addPosture } from '../../enemies/duel.js';
-import { killCam, bigFoe, lastFoe } from '../../engine/killcam.js';
+import { killCam, killAhead, bigFoe, lastFoe } from '../../engine/killcam.js';
 
 const FIN = FINISHER;
 const isDark = () => isGunner() && player.weapon === 'darksaber';
@@ -115,6 +115,10 @@ export function tryFinisher(target){
   G.hitstop = Math.max(G.hitstop, 0.05);
   sfx(880, 0.12, 'sine', 0.04, 1500); sfx(220, 0.18, 'triangle', 0.05, 120);
   startBeat(0);
+  // THE KILL CAM is there from the first cut, when the last one is going to kill (a tough one may live through it: no shot then)
+  const F = player.fin;
+  if (e !== shared.boss && (!F.tough || e.hp <= (e.maxHp || e.hp) * FIN.survive * (D.beats.some(b => b.edge === 'duel') ? EDGES.duel.mul : 1) * 0.9))
+    killAhead('duel', e, () => player.fin === F && !F.spent, { frame: D.beats.some(b => b.travel === 'past') ? { shots: ['profile'], ...(D.beats.some(b => b.hop > 1) && { size: 1.45, look: 0.5 }) } : {} });   // (one that goes past them: square on, or it runs into the lens; over them: high enough to hold the leap)
   return true;
 }
 
@@ -185,11 +189,11 @@ export function finisherStrike(sw){
   const F = sw.fin, b = sw.finBeat, last = !!sw.finLast, e = F && F.e;
   if (!F || sw.finStruck) return;
   sw.finStruck = true;
-  if (last) hush(0); else if (F.i === F.def.beats.length - 2) hush(b.dur + F.def.beats[F.i + 1].dur, F.cam || F.tough ? 0.07 : 0.3, false, 0.09);   // (this blow is heard first)
+  if (last){ hush(0); F.spent = true; } else if (F.i === F.def.beats.length - 2) hush(b.dur + F.def.beats[F.i + 1].dur, F.cam || F.tough ? 0.07 : 0.3, false, 0.09);   // (this blow is heard first)
   const st = stance(), pp = playerPos();
   if (F.last){   // the last blow on a beaten boss: no numbers to it, only the end of him (lastCut above)
     const f = V3(e.group.position.x - pp.x, 0, e.group.position.z - pp.z); if (f.lengthSq() > 1e-4) f.normalize(); else f.copy(fwd());
-    const done = F.last; F.last = null; F.spent = true;
+    const done = F.last; F.last = null;
     scarBody(e.group, f, sw.dir, true);
     beatFx(e, f, b, true, st, false); S.saberCut(V3(e.group.position.x - f.x * 0.4, e.group.position.y + 1.2, e.group.position.z - f.z * 0.4), 1.4, null, e);
     done();
@@ -215,7 +219,7 @@ export function finisherStrike(sw){
           damageEnemy(e, dmg, f.clone(), tough ? 30 : 22, true, false, { shove: CFG.player.saberShove.max, blade: true });
           if (e.dead) severLimbs(e, f, 1);
         } else {
-          damageEnemy(e, dmg, null, 0, false, false);
+          damageEnemy(e, Math.min(dmg, Math.max(0, e.hp - 1) / 3), null, 0, false, false);   // (never the end of it: that is the last blow's, or the rest would be struck at nobody)
           hitReact(e, f, 0.55);
           if (!e.dead) hold(e, F.total - (G.gt - F.at) + FIN.hold);
         }

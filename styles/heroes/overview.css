@@ -1,0 +1,105 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   THE PROFILE'S TOP ROW AND ITS OVERVIEW (#profile, ui/profile-ui.js), on the shown hero's --hx-* tokens (tokens.css). One frame, the
+   panel's own: the blocks stand side by side with a hairline between, nothing is boxed inside it. The rest of the page: heroes/profile.css. */
+
+/* laid out in the px of a 720p screen, and grown with it, as the HUD and the briefing are (docs/hero-ui.md rule 6) */
+@media (min-width:1001px){ #profile:not(.pf-inrun) .pf-panel{zoom:var(--ui)} }
+
+/* ---------- the top row: the pages on the left, whose profile on the right ---------- */
+#profile .howto-head{flex:none;flex-wrap:nowrap;gap:12px 18px;margin-bottom:14px}
+#profile .pf-vtabs{flex:none}
+#profile .pf-vtabs span{padding:10px 15px;font-size:13px;white-space:nowrap}
+/* (a hero is a name, not another tab: no plate, a line under the one that is open) */
+#overlay #profile .howto-head .pf-tabs{margin-left:auto;gap:4px;padding:0;background:none;box-shadow:none}
+#overlay #profile .howto-head .pf-tabs span{padding:10px 9px 8px;color:var(--hx-dim);background:none;border-bottom:2px solid transparent;white-space:nowrap}
+#overlay #profile .howto-head .pf-tabs span:hover{color:var(--hx-text);background:none}
+#overlay #profile[data-hero] .howto-head .pf-tabs span.on{color:var(--hx-accent-hi);background:none;box-shadow:none;border-bottom-color:var(--hx-accent)}
+#profile .howto-x{flex:none;margin-left:0}
+
+/* ---------- who you are, and every rank on one line ---------- */
+#profile .pf-body.one>.pf-col{padding-top:6px}   /* (room for the stud on a detail's top edge) */
+#profile .pf-body.one>.pf-home{padding:0 4px 4px}
+#profile .pf-home{display:flex;flex-direction:column}
+#profile .pf-home>*{flex:none}
+#profile .pf-who{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px}
+#profile .pf-home .pf-rank{margin:0;line-height:1}
+#profile .pf-xp{margin-left:auto;font:600 13px/1 var(--hx-label);letter-spacing:.04em;color:var(--hx-dim)}
+#profile .pf-xp b{font-size:20px;color:var(--hx-text)}
+#profile .pf-journey{position:relative;height:24px;margin:16px 48px 38px}
+#profile .pf-stop b{position:absolute;top:32px;left:50%;width:100px;margin-left:-50px;font:600 11px/1.15 var(--hx-label);letter-spacing:.04em;text-align:center;color:var(--hx-dim);pointer-events:none}
+#profile .pf-stop:is(.done,.on) b{color:var(--hx-soft)}
+#profile .pf-stop:is(.on,.pick,:hover,:focus-visible) b{color:var(--hx-text)}
+#profile .pf-jends{display:none}
+
+/* ---------- the blocks ---------- */
+#profile .pf-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin:0 -20px;padding:18px 0;border-top:1px solid var(--hx-line);overflow:hidden}
+#profile .pf-tile{display:flex;flex-direction:column;gap:12px;min-width:0;padding:0 20px;box-shadow:-1px 0 0 var(--hx-line)}
+#profile .pf-tile h4{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0;font:600 13px/1.1 var(--hx-label);letter-spacing:.04em;color:var(--hx-accent)}
+#profile .pf-tile h4 em{font:600 12px/1 var(--hx-label);font-style:normal;color:var(--hx-text);white-space:nowrap}
+#profile .pf-tile .pf-go{align-self:flex-start}
+#profile .pf-home .pf-note,#profile .pf-home .pf-big{margin:0;font:500 13px/1.4 var(--font-body);color:var(--hx-soft)}
+#profile .pf-home .pf-big b{margin-right:4px;font-size:22px;line-height:1}
+#profile .pf-rline{margin:0;font:500 14px/1.4 var(--font-body);color:var(--hx-text)}
+/* what a rank asks (on the PRIZES page too), and what it opens */
+#profile .pf-next ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+#profile .pf-need{color:var(--hx-text)}
+#profile .pf-need>span{font:600 12px/1 var(--hx-label);letter-spacing:.04em;color:var(--hx-soft)}
+#profile .pf-need>b{font:600 12px/1 var(--hx-label);color:var(--hx-text)}
+#profile .pf-need.ok>span,#profile .pf-need.ok>b{color:var(--pf-ok)}
+#profile .pf-op{display:block;font:600 12px/1 var(--hx-label);letter-spacing:.04em;color:var(--hx-soft)}
+#profile .pf-next .pf-opens{gap:5px;margin-top:-4px}
+#profile .pf-opens li{position:relative;padding-left:15px;font:500 14px/1.3 var(--font-body);color:var(--hx-text)}
+#profile .pf-opens li::before{content:'';position:absolute;left:1px;top:.4em;width:6px;height:6px;background:var(--hx-accent);transform:rotate(45deg)}
+/* the crest, past the top rank (ui/crest.js) */
+#profile .pf-crest{display:flex;align-items:flex-start;gap:14px}
+#profile .pf-crest .crest{flex:none;width:84px;height:auto}
+#profile .pf-crest>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+/* the meter's ends */
+#profile .pf-al-bar{margin:3px 0 1px}
+#profile .pf-al-ends{display:flex;justify-content:space-between;gap:8px;font:600 12px/1 var(--hx-label);letter-spacing:.04em}
+#profile .pf-al-ends em{display:block;margin-top:5px;font:500 12px/1 var(--font-body);letter-spacing:0;color:var(--hx-soft)}
+#profile .pf-al-ends .dk{color:var(--pf-dk)}
+#profile .pf-al-ends .lt{color:var(--pf-lt);text-align:right}
+#profile .pf-align.al-light h4 em{color:var(--pf-lt)} #profile .pf-align.al-dark h4 em{color:var(--pf-dk)}
+/* the friends' thanks take a row of their own */
+#profile .pf-tiles>.cm-tile{grid-column:1/-1;margin-top:20px;padding-top:18px;border-top:1px solid var(--hx-line)}
+
+/* ---------- the record, one row of numbers, and the way to start over ---------- */
+#profile .pf-rec{display:flex;flex-wrap:wrap;gap:14px 26px;padding:16px 0 0;border-top:1px solid var(--hx-line)}
+#profile .pf-rec div{display:flex;flex-direction:column;gap:5px}
+#profile .pf-rec b{font-size:22px;line-height:1}
+#profile .pf-rec span{font:600 11px/1 var(--hx-label);letter-spacing:.04em;color:var(--hx-soft)}
+#overlay #profile .pf-panel .pf-wipe{align-self:flex-end;margin-top:auto;padding:10px 0 2px;font-size:11px;color:var(--hx-dim);background:none;box-shadow:none;clip-path:none}
+#overlay #profile .pf-panel .pf-wipe:hover{color:var(--hx-text);box-shadow:none}
+#overlay #profile .pf-panel .pf-wipe.armed{color:var(--danger-soft,#ff8a7a);box-shadow:none}
+
+/* each hero's own hand */
+#profile[data-hero="jedi"] .pf-tile h4{font-family:'Cinzel',Georgia,serif;font-weight:700}
+#profile[data-hero="mando"] .pf-tile h4{font:400 15px/1.1 var(--hx-display);text-transform:uppercase}
+#profile[data-hero="mando"] .pf-opens li::before{transform:skewX(-18deg)}
+#profile[data-hero="trooper"] .pf-opens li::before{transform:none}
+#profile[data-hero="trooper"] .pf-vtabs span{font-size:12px;padding:10px 12px}
+#profile[data-hero="trooper"] .pf-stop b{font-size:11px;letter-spacing:0}
+
+/* ---------- less room ---------- */
+@media (max-width:1000px){
+  #profile .howto-head{gap:8px 12px;margin-bottom:12px}
+  #profile[data-hero] .pf-vtabs span{padding:8px 9px;font-size:12px}
+  #overlay #profile .howto-head .pf-tabs span{padding:8px 5px 6px;font-size:11px}
+  #profile .pf-journey{margin:16px 16px 0}
+  #profile .pf-stop b{display:none}
+  #profile .pf-jends{display:flex;justify-content:space-between;margin:8px 0 14px;font:600 11px/1 var(--hx-label);letter-spacing:.04em;color:var(--hx-soft)}
+}
+/* a phone held up: the hero's names over the tabs, and the blocks one under the other with a line between */
+@media (max-width:760px){
+  #profile .howto-head{flex-wrap:wrap}
+  #overlay #profile .howto-head .pf-tabs{order:-2;margin:0;flex:1}
+  #profile .howto-x{order:-1}
+  #profile .pf-vtabs{flex:1 1 100%;display:flex;flex-wrap:wrap}
+  #profile .pf-vtabs span{flex:1 1 auto;text-align:center}
+  #profile .pf-home .pf-rank{font-size:30px}
+  #profile .pf-tiles{display:flex;flex-direction:column;gap:18px;margin:0;padding:18px 0}
+  #profile .pf-tile{padding:0;box-shadow:none}
+  #profile .pf-tile+.pf-tile{padding-top:18px;border-top:1px solid var(--hx-line)}
+  #profile .pf-tiles>.cm-tile{margin:0}
+}

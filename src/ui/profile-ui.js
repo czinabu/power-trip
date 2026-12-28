@@ -1,23 +1,23 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE PROFILE PAGE, picture first. On the left, always: the rank, the rank track (every rank and step as a stop on one line;
-// tap one to see what it asks and opens), that rank's asks as bars and pips, or the crest past the top one, and the
-// light-and-dark meter. On the right, a tab
-// at a time: OVERVIEW (a tile each for the tree, the two paths, the saber or kit, NEW GAME+ and the record), the hero's
-// TREE (every card a run can train, by branch and tier, with one card's detail over it), and the PATHS (the meter big, the
-// two sides as two chains of three); PRIZES, every part and look there is to win, is a module of its own (ui/prizes-ui.js,
-// addProfileView). At a chapter's close the same panel IS the upgrade page (openRunTree): the tree, with Training points
-// to spend on it. The panel wears the shown hero's look (styles/heroes/profile.css); on a phone the left column folds to a strip. Opens from PROFILE on the main menu, the hub and the
+// THE PROFILE PAGE. One row across the top: its pages on the left, whose profile it is on the right. Under it one page at a time, the
+// whole width of the panel, each thing said on one page only:
+//   · OVERVIEW: the rank and every rank there is on one line (tap one to see what it asks and opens), what comes next, the light-and-dark
+//     meter, the Jedi's path, the apprentice, and the record. It fits a 720p window without scrolling
+//   · the hero's TREE: every card a run can train, by branch and tier, the light and dark ones on its far branch, with one card's detail over it
+//   · MASTERS, PRIZES and KEEPSAKES are modules of their own (addProfileView)
+// At a chapter's close the same panel IS the upgrade page (openRunTree): the tree, with Training points to spend on it, beside a column of the
+// chapter's own. The panel wears the shown hero's look (styles/heroes/profile.css). Opens from PROFILE on the main menu, the hub and the
 // pause screen, in every mode. game/profile.js keeps it all; data/profile.js and data/alignment.js have the words.
 
 import { G } from '../state.js';
 import { audioInit } from '../audio/sfx.js';
 import {
-  profileOf, track, ladder, rungOf, rankName, rungNeeds, trialsPassed, crestLevel, crestToGo,
-  seenFresh, anyFresh, onPromote, onCrest, resetProfile, tierRank, onPart, partsOwned, partsTotal,
-  owns, runLive, alignOf, alignStage, leanOf, alignOpen,
-  ngBest, ngNextTier, hasRank, cardsSeen, seeCards,
+  profileOf, track, ladder, rungOf, rankName, rungNeeds, crestLevel, crestToGo,
+  seenFresh, anyFresh, onPromote, onCrest, resetProfile, tierRank, onPart,
+  owns, alignOf, leanOf, alignOpen,
+  ngBest, hasRank, cardsSeen, seeCards,
   medalTotal, partNews } from '../game/profile.js';
-import { tierName, MAX_TIER } from '../data/ngplus.js';
+import { MAX_TIER } from '../data/ngplus.js';
 import { ALIGN, ALIGN_WORDS, ALIGN_RANK, PATH_TREE, PATH_WORDS } from '../data/alignment.js';
 import { TRIALS, RANK_SKILLS, TREES, branchOf } from '../data/profile.js';
 import { SKILLS, MANDO_SKILLS, TIER_NAME, TIER_REQ, TIER_CHAPTER } from '../data/skills.js';
@@ -26,10 +26,7 @@ import { TROOPER_SKILLS } from '../data/trooper-progression.js';
 import { chapterOrder, forHero } from '../data/campaign.js';
 import { icon } from './icons.js';
 import { upToast } from '../game/upgrades.js';
-import { crystalOf, earnProgress, earnText } from '../data/saber-parts.js';
-import { benchOf, earnableOf, inAppearance, SIDE_ROW, BENCH_NAME } from '../data/hero-benches.js';
-import { CUSTOMIZE, wornOption } from '../data/customize.js';
-import { loadPicks } from '../player/mesh.js';
+import { inAppearance, BENCH_NAME } from '../data/hero-benches.js';
 import { crestSvg } from './crest.js';
 import { crestSay, metalOf, CREST_WHOLE } from '../data/crest.js';
 import { lookOfRank } from '../data/rank-looks.js';
@@ -38,19 +35,17 @@ const panel = document.getElementById('profile');
 const btn = document.getElementById('pfBtn');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const HERO_NAME = { jedi: 'JEDI', mando: 'MANDALORIAN', trooper: 'ARC TROOPER' };
-let hero = 'jedi', armed = false, view = 'home';   // view: the right column's OVERVIEW, TREE or PATHS, or one of MORE
-// a view that is a module of its own: { id, label, col(hero, tabs) → the right column's HTML, shown(hero, panel), dot(hero) → something
-// new in it, click(event, hero,
-// panel) → true if it was its own, left(hero) }
-const MORE = [];
-export const addProfileView = (v) => { MORE.push(v); };
-// a tile of another module's on the OVERVIEW, and a block at the head of the upgrade page's left column: fn(hero) → its HTML, fn() → its element, or nothing
+let hero = 'jedi', armed = false, view = 'home';   // view: the OVERVIEW, the TREE, or one of MORE
+// a page that is a module of its own: { id, label, col(hero) → its HTML, shown(hero, panel), dot(hero) → something new on it,
+// click(event, hero, panel) → true if it was its own, left(hero) }
+const MORE = [], PAGE_ORDER = ['masters', 'prizes', 'keeps'];   // (after the tree: what you train, then what you have won)
+export const addProfileView = (v) => { MORE.push(v); MORE.sort((a, b) => PAGE_ORDER.indexOf(a.id) - PAGE_ORDER.indexOf(b.id)); };
+// a block of another module's on the OVERVIEW, and a block at the head of the upgrade page's left column: fn(hero) → its HTML, fn() → its element, or nothing
 const homeTiles = [], runBlocks = [], whoLines = [];
-export const addWhoLine = (fn) => { whoLines.push(fn); };   // (...and a line under the rank, left)
+export const addWhoLine = (fn) => { whoLines.push(fn); };   // (...and a line under the rank)
 export const addHomeTile = (fn) => { homeTiles.push(fn); };
 export const addRunBlock = (fn) => { runBlocks.push(fn); };
 const moreView = () => MORE.find(v => v.id === view);
-const sel = {};   // per hero: the path card whose detail shows (PATHS)
 const rankAt = {};   // per hero: the rank stop tapped on the rank track (none: the box shows the next rank)
 const SET_OF = { jedi: SKILLS, mando: MANDO_SKILLS, get trooper(){ return TROOPER_SKILLS; } };   // (read when used: this module can load before data/trooper-progression.js in an import cycle)
 // the trooper's story ranks open looks, not cards (game/wardrobe.js PROMOTIONS, data/ability-cards.js promote-*)
@@ -68,10 +63,8 @@ const dsHtml = (ds) => { const parts = String(ds).split(' · '); return parts.le
 
 // NEW: an owned card you haven't looked at since it opened; a card's RANK PIPS: how many times a run can stack it
 const isNew = (h, s) => { const seen = cardsSeen(h); return !!seen && owns(h, s) && !seen.includes(s.id); };
-const NEW_TAG = '<em class="pf-new">NEW</em>';
-const rankPips = (s) => s.max > 1 ? '<span class="pf-rp" title="Up to ' + s.max + ' ranks in a run">' + '<i></i>'.repeat(s.max) + '</span>' : '';
 
-/* ---------- the LEFT COLUMN: who you are, at a glance. The rank track, the next rank's progress, the meter ---------- */
+/* ---------- the OVERVIEW: who you are, what comes next, which way you lean, what you have done ---------- */
 const pct = (f) => Math.round(Math.max(0, Math.min(1, f)) * 100) + '%';
 // one thing the next rank asks, drawn: a bar for XP, pips for the trials, a box for a chapter or the campaign
 function needLine(n, h){
@@ -85,7 +78,7 @@ function needLine(n, h){
   return '';
 }
 // what a rung of the ladder opens on the tree (a tier of the Jedi's Force Tree cards, a Mando's or trooper's rank card), as
-// chips; `looks`: and the look it brings (data/rank-looks.js)
+// a list; `looks`: and the look it brings (data/rank-looks.js)
 const JEDI_TIER_AT = { knight: 2, master: 3 };
 function opens(h, i, looks = false){
   const R = ladder(h)[i], out = [];
@@ -93,22 +86,22 @@ function opens(h, i, looks = false){
   for (const s of RANK_SKILLS[h] || []) if (s.rank === R.id) out.push(s.nm + ' card');
   const look = LOOK_OF_RANK[h] && LOOK_OF_RANK[h][R.id];
   if (look) out.push(look);
-  for (const [k, nm] of R.gives || []) out.push(k === 'YOUR CREST' ? 'A crest that keeps growing' : nm.charAt(0) + nm.slice(1).toLowerCase());   // the top rank's legendary parts and looks
+  for (const [k, nm] of R.gives || []) out.push(k === 'YOUR CREST' ? 'A crest that keeps growing' : nm.charAt(0) + nm.slice(1).toLowerCase() + (/CRYSTAL|HILT/.test(k) ? k.replace('LEGENDARY', '').toLowerCase() : ''));   // the top rank's legendary parts and looks
   const mine = looks && !R.gives && lookOfRank(h, R.id);
   if (mine) out.push(mine.name);
   return out;
 }
 export { needLine as rankNeed };   // (and ui/prizes-ui.js, of what a rank still asks)
 export { opens as rankOpens };   // (the results screen says it of a rank just reached: ui/payoff-ui.js)
-const chips = (list) => list.length ? '<div class="pf-chips">' + list.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : '';
-// THE RANK TRACK: every rank as a stop on one line (the steps between them smaller), lit up to where you stand, the line
+const chips = (list) => list.length ? '<ul class="pf-opens">' + list.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '';
+// THE RANK TRACK: every rank as a named stop on one line (the steps between them smaller), lit up to where you stand, the line
 // filling toward the next
 function journey(h){
   const L = ladder(h), p = profileOf(h), n = L.length, at = rungOf(h, p), nx = L[at + 1] ? rungNeeds(h, p, at + 1) : [];
   const frac = !nx.length ? 0 : nx.reduce((a, x) => a + (x.ok ? 1 : x.need ? Math.min(1, x.have / x.need) : 0), 0) / nx.length;
   return '<div class="pf-journey" style="--n:' + n + '"><div class="pf-jline"><i style="width:' + pct((at + frac) / (n - 1)) + '"></i></div>' +
-    L.map((x, i) => '<button type="button" class="pf-stop ' + (x.step ? 'step ' : '') + (i < at ? 'done' : i === at ? 'on' : '') + (i === pickedRank(h) ? ' pick' : '') + '" data-rank="' + i + '" style="left:' + pct(i / (n - 1)) + '" aria-label="' + esc(x.nm) + '" title="' + esc(x.nm) + '"><i></i></button>').join('') + '</div>' +
-    '<div class="pf-jends many"><span>' + esc(L[0].nm) + '</span><em>tap a rank</em><span>' + esc(L[n - 1].nm) + '</span></div>';
+    L.map((x, i) => '<button type="button" class="pf-stop ' + (x.step ? 'step ' : '') + (i < at ? 'done' : i === at ? 'on' : '') + (i === pickedRank(h) ? ' pick' : '') + '" data-rank="' + i + '" style="left:' + pct(i / (n - 1)) + '" aria-label="' + esc(x.nm) + '"><i></i><b>' + esc(x.nm) + '</b></button>').join('') + '</div>' +
+    '<div class="pf-jends"><span>' + esc(L[0].nm) + '</span><span>' + esc(L[n - 1].nm) + '</span></div>';   // (where there is no room for every name)
 }
 // the rung the box under the track shows: the one tapped, else the next (or the top one, held)
 function pickedRank(h){
@@ -122,103 +115,51 @@ function rankBox(h){
   if (i === L.length - 1 && at === i) return crestBox(h, op, tapped);
   if (i > at){
     const nx = rungNeeds(h, p, i);
-    return '<div class="pf-next' + (tapped ? ' picked' : '') + '"><h4>' + (i === at + 1 ? 'NEXT' : 'LATER') + ' · ' + esc(R.nm) + '</h4>' +
-      '<ul>' + nx.map(n => needLine(n, h)).join('') + '</ul>' + (op.length ? '<span class="pf-op">IT OPENS</span>' + chips(op) : '') + '</div>';
+    return '<div class="pf-tile pf-next' + (tapped ? ' picked' : '') + '"><h4>' + (i === at + 1 ? 'NEXT' : 'LATER') + ' · ' + esc(R.nm) + '</h4>' +
+      '<ul>' + nx.map(n => needLine(n, h)).join('') + '</ul>' + (nx.some(n => n.what === 'xp' && !n.ok) ? '<p class="pf-note">' + esc(track(h).unit) + ' comes from chapters, missions, challenges, duels, raids and Survival.</p>' : '') + (op.length ? '<span class="pf-op">IT OPENS</span>' + chips(op) : '') + '</div>';
   }
-  return '<div class="pf-next held' + (tapped ? ' picked' : '') + '"><h4>' + (i === at ? 'YOUR RANK' : 'EARNED') + ' · ' + esc(R.nm) + '</h4>' +
+  return '<div class="pf-tile pf-next held' + (tapped ? ' picked' : '') + '"><h4>' + (i === at ? 'YOUR RANK' : 'EARNED') + ' · ' + esc(R.nm) + '</h4>' +
     '<p class="pf-rline">' + esc(R.line) + '</p>' + (op.length ? '<span class="pf-op">IT OPENED</span>' + chips(op) : '') + '</div>';
 }
 // ...and THE CREST in its place once the top rank is held (data/crest.js): the drawing, its level, and what the next one puts on it
 function crestBox(h, op, tapped){
   const lv = crestLevel(h), go = crestToGo(h);
-  return '<div class="pf-next held crest' + (tapped ? ' picked' : '') + '"><div class="pf-crest">' + crestSvg(h, lv) + '<div><h4>YOUR CREST · ' + lv + '</h4><p class="pf-rline">' + metalOf(lv).nm.charAt(0) + metalOf(lv).nm.slice(1).toLowerCase() + '. ' + esc(crestSay(h, lv)) + '</p>' +
+  return '<div class="pf-tile pf-next held crest' + (tapped ? ' picked' : '') + '"><div class="pf-crest">' + crestSvg(h, lv) + '<div><h4>YOUR CREST · ' + lv + '</h4><p class="pf-rline">' + metalOf(lv).nm.charAt(0) + metalOf(lv).nm.slice(1).toLowerCase() + '. ' + esc(crestSay(h, lv)) + '</p>' +
     '<span class="pf-op">NEXT · CREST ' + (lv + 1) + '</span>' + (lv < CREST_WHOLE ? '<p class="pf-rline">' + esc(crestSay(h, lv + 1)) + '</p>' : '') + '</div></div>' +
     '<ul>' + needLine({ what: 'xp', ok: false, have: go.have, need: go.need }, h) + '</ul>' + (tapped && op.length ? '<span class="pf-op">THE TOP RANK OPENED</span>' + chips(op) : '') + '</div>';
 }
-// THE METER, drawn: dark on the left, light on the right, the two zones past the lean mark where a side's cards unlock
-function meter(h, big = false){
+// WHICH WAY YOU LEAN: the meter, dark on the left and light on the right, the two zones past the lean mark where a side's cards open; how
+// many of each side's are open; what the side you lean to does for you, and what moves it
+const HOW_LEAN = { jedi: 'Story choices move it, and so does sparing or striking down a beaten foe.', mando: 'Story choices move it, and so does sparing or finishing a beaten foe.' };
+function leanTile(h){
   const W = ALIGN_WORDS[h] || ALIGN_WORDS.jedi, a = alignOf(h), lean = leanOf(h);
   const mark = (v) => ((v + ALIGN.max) / (2 * ALIGN.max) * 100).toFixed(1) + '%';
-  const now = lean ? Math.abs(Math.round(a)) + ' ' + W[lean] : 'BALANCED';
-  return '<div class="pf-align al-' + (lean || 'mid') + (big ? ' big' : '') + '">' +
-    '<div class="pf-al-h"><span class="pf-al-t">' + esc(W.title) + '</span><em>' + esc(now) + '</em></div>' +
+  const end = (side, c) => { const all = PATH_TREE[h].filter(n => n.align === side); return '<span class="' + c + '">' + esc(W[side]) + '<em>' + all.filter(alignOpen).length + ' of ' + all.length + ' cards</em></span>'; };
+  const first = PATH_TREE[h].filter(n => n.align === (lean || 'light')).sort((x, y) => x.tier - y.tier)[0];
+  return '<div class="pf-tile pf-align al-' + (lean || 'mid') + '"><h4>' + esc(W.title) + '<em>' + (lean ? Math.abs(Math.round(a)) + ' ' + esc(W[lean]) : 'BALANCED') + '</em></h4>' +
     '<div class="pf-al-bar"><span class="zone dk" style="width:' + mark(-ALIGN.lean) + '"></span><span class="zone lt" style="left:' + mark(ALIGN.lean) + '"></span>' +
     '<i class="lean" style="left:' + mark(-ALIGN.lean) + '"></i><i class="lean" style="left:' + mark(ALIGN.lean) + '"></i><b style="left:' + mark(a) + '"></b></div>' +
-    '<div class="pf-al-ends"><span class="dk">' + esc(W.dark) + '</span>' + (big ? '<span class="mid">cards unlock past ' + ALIGN.lean + ' on either side</span>' : '') + '<span class="lt">' + esc(W.light) + '</span></div>' +
-    (big ? '' : '<p class="pf-al-line">' + esc(W.line[alignStage(h)]) + '</p>') + '</div>';
+    '<div class="pf-al-ends">' + end('dark', 'dk') + end('light', 'lt') + '</div>' +
+    '<p class="pf-rline">' + esc(lean ? PATH_WORDS[h].find(x => x.id === lean).line : 'Lean past ' + ALIGN.lean + ' either way to open that side\'s cards.') + '</p>' +
+    '<p class="pf-note">' + esc(HOW_LEAN[h] || HOW_LEAN.mando) + '</p><span class="btn pf-go" data-see="' + first.id + '">SEE THE CARDS</span></div>';
 }
-function leftCol(h){
-  const T = track(h), p = profileOf(h), R = ladder(h)[rungOf(h, p)];
-  return `<div class="pf-col pf-left">
-    <div class="pf-who"><div class="pf-kick">${esc(T.name)} · ${esc(HERO_NAME[h])}</div>
-    <div class="pf-rank" style="--long:${Math.max(...R.nm.split(' ').map(w => w.length))}">${esc(R.nm)}</div>${whoLines.map(fn => fn(h)).join('')}
-    <div class="pf-xp"><b>${num(p.xp)}</b> ${esc(T.unit)}</div></div>
-    ${journey(h)}
-    ${rankBox(h)}
-    ${meter(h)}
-    <p class="pf-how">${esc(T.unit)} comes from story chapters, missions, challenges, duels, raids and Survival.</p>
-  </div>`;
-}
-
-/* ---------- OVERVIEW: one tile per thing you own, each a picture first and a button to its page ---------- */
-const tile = (cls, title, body, go, goLabel) => '<div class="pf-tile ' + cls + '"><h4>' + title + '</h4>' + body + (go ? '<span class="btn pf-go" data-view="' + go + '">' + goLabel + ' ›</span>' : '') + '</div>';
-// a ring that fills to have / need
-const ring = (have, need, inner) => '<div class="pf-ring" style="--f:' + (need ? Math.min(1, have / need) : 0) + '"><span>' + inner + '</span></div>';
 function homeCol(h){
-  const p = profileOf(h), set = SET_OF[h];
-  // the tree: how many of its cards are open to train, as a ring
-  const own = set.filter(s => owns(h, s)).length, fresh = set.filter(s => isNew(h, s)).length;
-  const treeT = tile('pf-t-deck', esc(TREES[h].nm) + (fresh ? ' <em class="pf-new">' + fresh + ' NEW</em>' : ''),
-    '<div class="pf-row">' + ring(own, set.length, own + '/' + set.length) + '<div><p class="pf-big"><b>' + own + '</b> cards open</p><p class="pf-note">Spend Training points on them at each chapter\'s close.</p></div></div>', 'tree', 'OPEN TREE');
-  // the path: which way you lean, and how many of that side's cards are open
-  const W = ALIGN_WORDS[h] || ALIGN_WORDS.jedi, lean = leanOf(h), tree = PATH_TREE[h];
-  const openN = (side) => tree.filter(n => n.align === side && alignOpen(n)).length;
-  const sideT = tile('pf-t-side', esc(W.light) + ' &amp; ' + esc(W.dark),
-    '<div class="pf-sidecount"><div class="dk"><b>' + openN('dark') + '</b>/3<span>' + esc(W.dark) + '</span></div><div class="lt"><b>' + openN('light') + '</b>/3<span>' + esc(W.light) + '</span></div></div>' +
-    '<p class="pf-note">' + (lean ? 'You lean ' + esc(W[lean]) + '.' : 'Balanced: lean past ' + ALIGN.lean + ' to unlock a side.') + '</p>', 'sides', 'SEE BOTH');
-  return `<div class="pf-col pf-right">
-    ${viewTabs(h)}
-    <div class="pf-mob">${rankAt[h] != null ? '' : rankBox(h)}${meter(h)}</div>
-    <div class="pf-tiles">${treeT}${sideT}${gearTile(h)}${ngTile(h)}${homeTiles.map(fn => fn(h)).join('')}${recTile(p, h)}</div>
+  const p = profileOf(h), R = ladder(h)[rungOf(h, p)];
+  return `<div class="pf-col pf-right pf-home">
+    <div class="pf-who"><div class="pf-rank">${esc(R.nm)}</div>${whoLines.map(fn => fn(h)).join('')}<div class="pf-xp"><b>${num(p.xp)}</b> ${esc(track(h).unit)}</div></div>
+    ${journey(h)}
+    <div class="pf-tiles">${rankBox(h)}${leanTile(h)}${homeTiles.map(fn => fn(h)).join('')}</div>
+    ${record(p, h)}
+    <span class="btn pf-wipe${armed ? ' armed' : ''}" data-reset="profile">${armed ? 'CLICK AGAIN TO RESET ' + HERO_NAME[h] : 'RESET THIS PROFILE'}</span>
   </div>`;
 }
-// YOUR SABER / YOUR KIT: what's fitted, the parts as a ring, the nearest next one (the benches have the rest)
-function gearTile(h){
-  const mine = (loadPicks()[h]) || {}, at = (id) => wornOption(h, CUSTOMIZE[h].find(r => r.id === id), mine);
-  let col, title, sub;
-  if (h === 'jedi'){
-    const c = crystalOf(at('saber').id);
-    col = c.col; title = at('hilt').name.toUpperCase() + ' HILT'; sub = c.name;
-  } else {
-    const side = benchOf(h).find(r => r.id === SIDE_ROW[h]), part = side.parts.find(p => p.id === at(side.id).id) || side.parts[0];
-    col = part.col; title = side.label; sub = part.att;
-  }
-  const next = earnableOf(h).filter(([row]) => !inAppearance(h, row)).map(([row, part]) => ({ part, e: earnProgress(profileOf(h), part.earn) }))
-    .filter(x => x.e.have < x.e.need).sort((a, b) => (b.e.have / b.e.need) - (a.e.have / a.e.need))[0];
-  const c = col != null ? '#' + col.toString(16).padStart(6, '0') : 'var(--accent)';
-  const fresh = partNews(h).length;
-  return tile('pf-t-gear', (h === 'jedi' ? 'YOUR SABER' : 'YOUR KIT') + (fresh ? ' <em class="pf-new">' + fresh + ' NEW</em>' : ''),
-    '<div class="pf-row">' + ring(partsOwned(h), partsTotal(h), partsOwned(h) + '/' + partsTotal(h)) +
-    '<div class="pf-sb"><i style="--c:' + c + '"></i><div><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div></div></div>' +
-    (next ? '<p class="pf-note">Next part: <b>' + esc(next.part.name) + '</b>' + (next.e.need > 1 ? '<span class="pf-mbar"><i style="width:' + pct(next.e.have / next.e.need) + '"></i></span>' : '') + '<span class="pf-sub">' + esc(earnText(next.part.earn, (id) => chapterName(id, h))) + '</span></p>' : '<p class="pf-note">Every part is yours.</p>'), MORE.some(v => v.id === 'prizes') ? 'prizes' : '', 'ALL PRIZES');
-}
-// NEW GAME+ (data/ngplus.js), once the campaign is beaten: the tiers as pips, the next one named
-function ngTile(h){
-  const p = profileOf(h); if (!(p.won > 0)) return '';
-  const best = ngBest(h), t = ngNextTier(h);
-  const pips = Array.from({ length: MAX_TIER }, (_, i) => '<i class="' + (i < best ? 'on' : '') + '" title="' + esc(tierName(i + 1)) + '"></i>').join('');
-  return tile('pf-t-ng', 'NEW GAME+', '<div class="pf-pips big">' + pips + '</div><p class="pf-note">' + (best >= MAX_TIER ? 'Every tier is beaten.' : 'Next: <b class="pf-hl">' + esc(tierName(t)) + '</b>, from CAMPAIGN.') + '</p>');
-}
-// the RECORD: what's been earned, as big numbers (zeros are hidden; a new hero gets one line instead)
-function recTile(p, h){
-  const rec = [['CHAPTERS', Object.keys(p.cleared).length], ['TRIALS', trialsPassed(p) + ' / 3'], ['MISSIONS', Object.keys(p.missions).length],
-               ['CAMPAIGN WINS', p.won], ['DUELS WON', p.duels], h === 'jedi' ? ['FORM RANKS', p.forms] : ['MASTERY RANKS', p.powers],
-               ['SIDE MISSIONS', Object.keys(p.sides || {}).length], ['MEDALS', medalTotal(h)], ['SECRETS', Object.keys(p.secrets || {}).length],
-               ['SPARED', (p.mercy || {}).spared || 0], ['STRUCK DOWN', (p.mercy || {}).struck || 0],
-               ...((p.ng && p.ng.runs) ? [['NEW GAME+ WINS', p.ng.runs]] : [])];
-  const got = rec.filter(r => !/^0(\b| \/)/.test(String(r[1])));
-  return tile('pf-t-rec', 'RECORD', got.length ? '<div class="pf-rec">' + got.map(r => '<div><b>' + r[1] + '</b><span>' + r[0] + '</span></div>').join('') + '</div>'
-    : '<p class="pf-note">Clear a chapter or win a mission to start your record.</p>');
+// THE RECORD: what's been done, in one row of numbers (zeros are hidden; a new hero gets one line instead)
+function record(p, h){
+  const rec = [['CHAPTERS', Object.keys(p.cleared).length], ['MISSIONS', Object.keys(p.missions).length], ['SIDE MISSIONS', Object.keys(p.sides || {}).length],
+               ['MEDALS', medalTotal(h)], ['DUELS WON', p.duels], h === 'jedi' ? ['FORM RANKS', p.forms] : ['MASTERY RANKS', p.powers], ['SECRETS', Object.keys(p.secrets || {}).length],
+               ['SPARED', (p.mercy || {}).spared || 0], ['STRUCK DOWN', (p.mercy || {}).struck || 0], ['CAMPAIGN WINS', p.won],
+               ['NEW GAME+', p.won > 0 && ngBest(h) ? ngBest(h) + ' / ' + MAX_TIER : 0]].filter(r => r[1]);
+  return '<div class="pf-rec">' + (rec.length ? rec.map(r => '<div><b>' + r[1] + '</b><span>' + r[0] + '</span></div>').join('') : '<p class="pf-note">Clear a chapter or win a mission to start your record.</p>') + '</div>';
 }
 
 /* ---------- THE TREE, every hero's: each card the run can train, on its branch, by tier (data/profile.js TREES). THE
@@ -377,9 +318,7 @@ function treeCol(h){
     [2, 3].map(t => '<span class="pf-frule" style="top:' + Math.round(R.top + (L.H - R.top - 6) / 3 * (t - 1)) + 'px"></span>').join('') +
     [1, 2, 3].map(t => '<span class="pf-ftier" style="top:' + (R[t] + 19) + 'px">' + tierWord(t) + '</span>').join('');
   const root = narrow ? '' : '<div class="pf-froot' + (run ? ' lit' : '') + '" style="left:50%;top:' + ROOT_Y + 'px"><span class="pf-orb">' + icon('❂') + '</span><span class="pf-tl"><em>' + esc(TREES[h].nm) + '</em></span></div>';
-  const note = 'Every card you can train in a run. Your rank and your lean open more of them for good. In a run, Training points rank them up at each chapter\'s close.';
   return `<div class="pf-col pf-right${narrow ? '' : ' pf-treecol'}">
-    ${run ? '' : '<div class="pf-fth">' + viewTabs(h) + '<p class="pf-note pf-tnote">' + note + '</p></div>'}
     ${treeDetail(h, pick)}
     <div class="pf-ftree${narrow ? ' narrow' : L.H < 470 ? ' short' : ''}${run ? ' pf-runtree' : ''}"${narrow ? ' style="height:' + L.H + 'px"' : ''}>${ranks}<svg class="pf-flinks" viewBox="0 0 1000 ${L.H}" preserveAspectRatio="none" aria-hidden="true">${links.join('')}</svg>${root}${heads}${nodes}</div>
     ${run && narrow ? '<span class="btn pf-showall" data-showall="1">' + (showAll ? 'SHOW ONLY WHAT I CAN TRAIN' : 'SHOW ALL CARDS') + '</span>' : ''}
@@ -388,13 +327,7 @@ function treeCol(h){
 const treeSel = {};   // per hero: the tree card whose detail shows
 let showAll = false;   // a phone at a chapter's close: every card on the tree, not only the trainable ones
 
-/* ---------- PATHS: the two sides drawn as two chains of three, the meter over them, one card's detail beside ---------- */
-// what moves each hero's meter, in a line
-const HOW_LEAN = {
-  jedi: 'Story choices, and sparing or striking down beaten foes, move this meter.',
-  mando: 'Story choices, and sparing or finishing beaten foes, move this meter.',
-  trooper: 'Story choices, and sparing or finishing beaten foes, move this meter.',
-};
+/* ---------- the light and dark cards' own words ---------- */
 const sideWord = (h, side) => (ALIGN_WORDS[h] || ALIGN_WORDS.jedi)[side];
 // a side in the hero's own word, or how far they lean now ('30 light')
 export const leanNow = (h, side) => side ? sideWord(h, side).toLowerCase() : leanOf(h) ? Math.abs(Math.round(alignOf(h))) + ' ' + sideWord(h, leanOf(h)).toLowerCase() : 'balanced';
@@ -408,33 +341,12 @@ function unlockSteps(h, n){
   return '<ul class="pf-unlock"><span>TO UNLOCK</span>' + li(leanOk, 'Lean ' + esc(W[n.align]) + ' past ' + ALIGN.lean + ' <em>(you: ' + esc(now) + ')</em>') +
     (R ? li(rankOk, 'Reach ' + esc(R.nm) + (rankOk ? '' : ' <em>(you: ' + esc(rankName(h)) + ')</em>')) : '') + '</ul>';
 }
-function sidesCol(h){
-  const lean = leanOf(h), tree = PATH_TREE[h];
-  const pick = selOf(h, [...tree.filter(n => n.align === (lean || 'dark')), ...tree.filter(n => n.align !== (lean || 'dark'))]);
-  // dark on the left and light on the right, as the meter reads
-  const cols = ['dark', 'light'].map(side => {
-    const P = PATH_WORDS[h].find(x => x.id === side);
-    const nodes = tree.filter(n => n.align === side).sort((x, y) => x.tier - y.tier).map(n => {
-      const open = alignOpen(n), R = track(h).ranks.find(r => r.id === ALIGN_RANK[h][n.tier]);
-      return '<div class="pf-pnode ' + (open ? 'open' : 'shut') + (pick === n ? ' sel' : '') + '" data-card="' + n.id + '"><span class="pf-orb">' + icon(n.ico) + (open ? '' : '<i class="pf-lk">' + LOCK + '</i>') + '</span>' +
-        '<div><b>' + esc(n.nm) + (isNew(h, n) ? ' ' + NEW_TAG : '') + '</b><span>' + (open ? 'UNLOCKED' : 'TIER ' + n.tier + (R ? ' · ' + esc(R.nm) : '')) + '</span></div></div>';
-    }).join('');
-    return '<div class="pf-pside al-' + side + (lean === side ? ' path' : '') + '"><div class="pf-bh"><b>' + esc(P.nm) + '</b>' + (lean === side ? '<em class="pf-got">YOU LEAN HERE</em>' : '') + '</div>' +
-      '<p class="pf-bl">' + esc(P.line) + '</p><div class="pf-chain">' + nodes + '</div></div>';
-  }).join('');
-  return `<div class="pf-col pf-right">
-    ${viewTabs(h)}
-    ${meter(h, true)}
-    <p class="pf-note pf-sides-note">${esc(HOW_LEAN[h] || HOW_LEAN.jedi)} Both sides are equally strong: they just play differently.</p>
-    <div class="pf-split"><div class="pf-sides">${cols}</div>${detail(h, pick)}</div>
-  </div>`;
-}
-
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+// the pages' tabs; a dot on one with something new on it
 function viewTabs(h){
-  const W = ALIGN_WORDS[h] || ALIGN_WORDS.jedi;
-  const tabs = [['home', 'OVERVIEW'], ['tree', TREES[h].nm], ['sides', W.light + ' & ' + W.dark], ...MORE.map(v => [v.id, v.label])];
-  return '<div class="cz-tabs pf-vtabs">' + tabs.map(v => '<span data-view="' + v[0] + '"' + (view === v[0] ? ' class="on"' : '') + '>' + esc(v[1]) + (view !== v[0] && (v[0] === 'prizes' ? partNews(h).length : (MORE.find(x => x.id === v[0]) || {}).dot && MORE.find(x => x.id === v[0]).dot(h)) ? ' <i class="pf-dot"></i>' : '') + '</span>').join('') + '</div>';
+  const tabs = [['home', 'OVERVIEW'], ['tree', TREES[h].nm], ...MORE.map(v => [v.id, v.label])];
+  const dot = (id) => id === 'tree' ? SET_OF[h].some(s => isNew(h, s)) : id === 'prizes' ? partNews(h).length : (MORE.find(x => x.id === id) || {}).dot && MORE.find(x => x.id === id).dot(h);
+  return '<div class="cz-tabs pf-vtabs">' + tabs.map(v => '<span data-view="' + v[0] + '"' + (view === v[0] ? ' class="on"' : '') + '>' + esc(v[1]) + (view !== v[0] && dot(v[0]) ? ' <i class="pf-dot"></i>' : '') + '</span>').join('') + '</div>';
 }
 function lockWhy(h, s){
   if (s.align){
@@ -445,40 +357,28 @@ function lockWhy(h, s){
   const R = track(h).ranks.find(r => r.id === s.rank);
   return 'UNLOCKS AT ' + (R ? R.nm : 'A HIGHER RANK');
 }
-// the path card whose detail shows: the one picked, if it's in this list, or the list's first
-function selOf(h, list){ return list.find(s => s.id === sel[h]) || list[0] || null; }
-// ONE PATH CARD, in full: what it does, its line, and what unlocks it
-function detail(h, s){
-  if (!s) return '<aside class="pf-detail"><p class="pf-note">Nothing here yet.</p></aside>';
-  const mine = owns(h, s);
-  const act = mine ? '<p class="pf-got">✓ OPEN: train it in a run with Training points</p>' : unlockSteps(h, s);
-  const side = s.align ? '<span class="pf-tier-k al-' + s.align + '">' + esc(sideWord(h, s.align)) + '</span>' : '';
-  return '<aside class="pf-detail' + (s.align ? ' al-' + s.align : '') + (mine ? '' : ' shut') + '"><div class="pf-dh"><span class="pf-orb">' + icon(s.ico) + '</span><div><b>' + esc(s.nm) + '</b><span>' + TIER_NAME[s.tier] + (s.max > 1 ? ' · UP TO ' + s.max + ' RANKS' : '') + '</span></div>' + side + '</div>' +
-    dsHtml(s.ds) + (s.fl ? '<p class="pf-fl">' + esc(s.fl) + '</p>' : '') + '<div class="pf-dact">' + act + '</div></aside>';
-}
-
-let pendingSeen = null;   // [hero, card ids]: what CARDS or PATHS showed, seen once you leave it
+let pendingSeen = null;   // [hero, card ids]: what the TREE showed, seen once you leave it
 function flushSeen(){ if (pendingSeen){ seeCards(...pendingSeen); pendingSeen = null; } if (atMore){ atMore.v.left(atMore.h); atMore = null; } }
 let atMore = null;   // the view of MORE that is up, and for whom
 let entering = false;   // the panel's entrance plays on opening, not on every redraw
 function render(){
   if (runMode) return renderRun();
-  const V = moreView(), right = V ? V.col(hero, viewTabs(hero)) : view === 'tree' ? treeCol(hero) : view === 'sides' ? sidesCol(hero) : homeCol(hero);
+  const V = moreView(), page = V ? V.col(hero) : view === 'tree' ? treeCol(hero) : homeCol(hero);
   const was = panel.dataset.page === view + hero && !entering ? (panel.querySelector('.pf-right') || {}).scrollTop || 0 : 0;   // (the same page drawn again stays where it was scrolled)
   panel.dataset.page = view + hero;
   panel.dataset.hero = hero;   // the panel wears the shown hero's look (styles/heroes/tokens.css), whoever is being played
   panel.innerHTML = `<div class="howto-panel pf-panel hero-${hero}${entering ? ' enter' : ''}">
-    <div class="howto-head"><div class="howto-title">PROFILE</div><div class="howto-x" id="pfclose">✕</div></div>
-    <div class="cz-tabs pf-tabs">${Object.keys(HERO_NAME).map(h => '<span data-h="' + h + '"' + (h === hero ? ' class="on"' : '') + '>' + HERO_NAME[h] + '</span>').join('')}</div>
-    <div class="pf-body${runLive() ? ' pf-live' : ''}">${leftCol(hero)}${right}</div>
-    <div class="pf-foot"><span class="btn pf-wipe${armed ? ' armed' : ''}" data-reset="profile">${armed ? 'CLICK AGAIN TO RESET ' + HERO_NAME[hero] : 'RESET THIS PROFILE'}</span></div>
+    <div class="howto-head">${viewTabs(hero)}
+      <div class="cz-tabs pf-tabs">${Object.keys(HERO_NAME).map(h => '<span data-h="' + h + '"' + (h === hero ? ' class="on"' : '') + '>' + HERO_NAME[h] + '</span>').join('')}</div>
+      <div class="howto-x" id="pfclose">✕</div></div>
+    <div class="pf-body one">${page}</div>
   </div>`;
   seenFresh(hero);
-  // the cards on screen in the TREE or PATHS count as seen once you leave the view (their NEW stays while you look);
+  // the cards on the TREE count as seen once you leave the view (their NEW stays while you look);
   // a profile's first look sees all it owns
   const owned = SET_OF[hero].filter(s => owns(hero, s)).map(s => s.id);
   if (!cardsSeen(hero)) seeCards(hero, owned);
-  else if (view === 'tree' || view === 'sides') pendingSeen = [hero, view === 'sides' ? PATH_TREE[hero].filter(n => owns(hero, n)).map(n => n.id) : owned];
+  else if (view === 'tree') pendingSeen = [hero, owned];
   refreshButton();
   watchTree();
   if (was) panel.querySelector('.pf-right').scrollTop = was;
@@ -567,9 +467,9 @@ panel.addEventListener('click', (e) => {
   if (t.closest('[data-showall]')){ showAll = !showAll; return render(); }
   if (runMode) return;   // (the upgrade page: its own cards and CONTINUE take their own clicks)
   const V = moreView(); if (V && V.click(e, hero, panel)) return;
-  const vt = t.closest('[data-view]'), cd = t.closest('[data-card]'), rk = t.closest('[data-rank]');
+  const vt = t.closest('[data-view]'), see = t.closest('[data-see]'), rk = t.closest('[data-rank]');
   if (vt){ if (vt.dataset.view !== view) flushSeen(); view = vt.dataset.view; return render(); }
-  if (cd){ sel[hero] = cd.dataset.card; return render(); }
+  if (see){ treeSel[hero] = see.dataset.see; view = 'tree'; return render(); }
   if (rk){ const i = +rk.dataset.rank; rankAt[hero] = rankAt[hero] === i ? null : i; return render(); }
   const tab = t.closest('[data-h]'), reset = t.closest('[data-reset]');
   if (t.closest('#pfclose') || t === panel) return setProfile(false);

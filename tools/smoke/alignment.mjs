@@ -4,7 +4,7 @@
 //     the other's, the path's crystal is earned at its mark, the cast has lines for it, the Jedi's eyes take its colour;
 //   · MERCY in a real fight (survival): a beaten duellist yields (its blade down, on its knees), F spares it (it bows out,
 //     beaten, and the meter moves to the light), and one struck down while it kneels moves it to the dark;
-//   · the profile page shows the meter, the tree's PATH branch and its lock reasons, and LIGHT AND DARK;
+//   · the profile page shows the meter, the tree's PATH branch and its lock reasons;
 //   · the upgrade page is the Profile's tree: a Training point ranks a card up, CONTINUE closes it. SHOTS=dir writes screenshots there.
 // Fails on any page error or console error, or a step that doesn't land where it should.
 //   npm run build && npm run smoke:alignment
@@ -74,7 +74,7 @@ try {
   check(!au.off, 'LIGHT AND DARK GLOW off shows nothing');
   check(m.pairs, 'all six path cards are on the run\'s card list');
 
-  // the profile page: the meter, the cards' LIGHT / DARK tiles and what unlocks them, the LIGHT & DARK tab
+  // the profile page: the meter, the tree's light and dark cards and what unlocks them
   await page.click('#menubar [data-tab=hero]');
   await page.click('#pfBtn');
   await page.waitForSelector('#profile.open .pf-align');
@@ -88,14 +88,18 @@ try {
   check(lk.length === 3 && lk.every(t => /Lean DARK past 30/.test(t)), 'the tree locks the three dark cards, and each says to lean DARK past 30 (' + lk.length + ')');
   check(await page.evaluate(() => document.querySelectorAll('#profile .pf-tnode.al-light.t-have').length === 3), 'the tree shows the three light cards open');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'profile-path-branch.png') });
-  await page.click('#profile .pf-vtabs [data-view="sides"]');
-  check(await page.evaluate(() => document.querySelectorAll('#profile .pf-sides .pf-pnode').length === 6), 'LIGHT & DARK draws its six cards');
-  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'profile-sides.png') });
+  // the OVERVIEW counts each side's open cards, and SEE THE CARDS goes to them on the tree
+  await page.click('#profile .pf-vtabs [data-view="home"]');
+  const ends = await page.evaluate(() => [...document.querySelectorAll('#profile .pf-al-ends span')].map(x => x.innerText.replace(/\s+/g, ' ')));
+  await page.click('#profile [data-see]');
+  const saw = await page.evaluate(() => ({ on: document.querySelector('#profile .pf-vtabs .on').dataset.view, light: !!document.querySelector('#profile .pf-tnode.sel.al-light') }));
+  check(/^DARK 0 of 3/.test(ends[0]) && /^LIGHT 3 of 3/.test(ends[1]) && saw.on === 'tree' && saw.light, 'the OVERVIEW counts each side\'s open cards and leads to them (' + ends.join(', ') + ')');
   // the page wears the shown hero's look; a rank stop shows that rank; the FORCE TREE holds every card, with a detail
   const GAME_SKILLS = await page.evaluate(() => GAME.SKILLS.length);
   check(await page.evaluate(() => document.getElementById('profile').dataset.hero === 'jedi'), 'the profile wears the Jedi look');
+  await page.click('#profile .pf-vtabs [data-view="home"]');
   await page.click('#profile .pf-stop[data-rank="0"]');
-  const rk = await page.evaluate(() => document.querySelector('#profile .pf-left .pf-next h4').textContent);
+  const rk = await page.evaluate(() => document.querySelector('#profile .pf-home .pf-next h4').textContent);
   check(/PADAWAN/.test(rk), 'tapping the first rank stop shows that rank (' + rk + ')');
   await page.click('#profile .pf-vtabs [data-view="tree"]');
   const tr = await page.evaluate(() => ({ n: document.querySelectorAll('#profile .pf-ftree .pf-tnode').length }));
@@ -131,13 +135,13 @@ try {
     check(o.light === 3 && o.dark === 0 && !o.jediGets, h + ': at the top rank all three light cards open, none of the dark (' + o.light + '/' + o.dark + ')');
     check(o.light2 === 0 && o.dark2 === 3, h + ': swinging to the dark closes the light cards and opens the dark (' + o.light2 + '/' + o.dark2 + ')');
   }
-  // the Mando's profile page: the cards tagged RUTHLESS, and the HONOUR AND RUTHLESS section
+  // the Mando's profile page: the meter in his own words
   await page.click('#pfBtn');
   await page.waitForSelector('#profile.open', { timeout: 5000 }).catch(() => {});
   await page.click('#profile [data-h="mando"]');
-  await page.click('#profile .pf-vtabs [data-view="sides"]');
-  const mp = await page.evaluate(() => ({ h: document.querySelector('#profile .pf-vtabs [data-view="sides"]').textContent, nodes: document.querySelectorAll('#profile .pf-sides .pf-pnode').length }));
-  check(mp.h === 'HONOUR & RUTHLESS' && mp.nodes === 6, 'the Mando\'s profile has HONOUR & RUTHLESS with its six cards (' + mp.h + ', ' + mp.nodes + ')');
+  await page.click('#profile .pf-vtabs [data-view="home"]');
+  const mp = await page.evaluate(() => document.querySelector('#profile .pf-align').innerText.replace(/\s+/g, ' '));
+  check(/THE CREED/.test(mp) && /RUTHLESS \d of 3/.test(mp) && /HONOUR \d of 3/.test(mp), 'the Mando\'s OVERVIEW has the creed\'s meter (' + mp.slice(0, 80) + ')');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'profile-creed.png') });
   // the Mando's own tree: CLAN TREE, its three branches and THE PATH, HONOUR OR RUTHLESS
   await page.click('#profile .pf-vtabs [data-view="tree"]');

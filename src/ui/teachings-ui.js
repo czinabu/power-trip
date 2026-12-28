@@ -48,7 +48,7 @@ function drawFaces(box){
   timer = setTimeout(step, 80);
 }
 addProfileView({ id: 'masters', label: W.page, dot: (h) => mastersWaiting(h).length > 0,
-  col: (h, tabs) => '<div class="pf-col pf-right ms">' + tabs + '<p class="ms-lead">' + esc(W.lead) + '</p><div class="ms-list">' + rows(h) + '</div></div>',
+  col: (h) => '<div class="pf-col pf-right ms"><p class="ms-lead">' + esc(W.lead) + '</p><div class="ms-list">' + rows(h) + '</div></div>',
   shown(h, box){ drawFaces(box); },
   click(e, h, box){
     const l = e.target.closest('[data-lesson]');

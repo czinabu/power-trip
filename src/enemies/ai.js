@@ -67,6 +67,8 @@ import { stepHaul } from './haul.js';
 import { riderStep } from '../speeder/riders.js';
 import { updateBeast } from '../beasts/brain.js';
 import { beastFor, beastAim, foeStrikes } from '../beasts/wilds.js';
+import { footwork, lightFeet, slideBack } from './duel-ground.js';
+import { FEET } from '../data/duel-ground.js';
 
 const NAV_EVERY = 0.1;      // seconds between a foe's route checks (the field itself refreshes in nav.js)
 const STUCK_AFTER = 0.5;    // window (s) over which a chasing foe must make headway, or it sidesteps to work itself free
@@ -261,6 +263,12 @@ export function updateEnemies(dtAll){
     }
 
     // momentum belongs to the chase: any other state (a windup, a stagger, a knockdown) starts it again from a standstill
+    // (a duellist's feet carry their speed over, in and out of it: enemies/duel-ground.js)
+    if (e.fw && e.mv && !(e.stunT > 0)){
+      if (e.state === 'chase'){ if (e.fwOn){ e.mv.x = e.fw.x; e.mv.z = e.fw.z; } }
+      else if (!e.fwOn && lightFeet(e)){ const v = Math.hypot(e.mv.x, e.mv.z), k = v > 2.5 ? 2.5 / v : 1; e.fw.x = e.mv.x * k; e.fw.z = e.mv.z * k; }
+      e.fwOn = e.state !== 'chase';
+    }
     if (e.mv && (e.state !== 'chase' || e.stunT > 0)){ e.mv.x = e.mv.z = 0; e.pivotT = 0; }
     e.walking = false;
     if (e.cmOn && e.state !== 'windup' && e.state !== 'strike') e.cmOn = false;   // (a committed swing's line ends with the attack)
@@ -354,7 +362,7 @@ export function updateEnemies(dtAll){
           const ring = measure ? t.range + footReach(e) + FOOTWORK.measure : held ? Math.max(BUBBLE.hold, t.range + ENGAGE.ringPad) : t.range + (W ? W.ring : ENGAGE.ringPad);
           if (e.circle === undefined) e.circle = Math.random() < 0.5 ? 1 : -1;
           if ((e.circleT = (e.circleT || 0) - dt) <= 0){ e.circle *= -1; e.circleT = rand(1.4, 3.2); }
-          const radial = clamp((dist - ring) / 1.5, -1, 1);   // >0 too far: close in · <0 too close: give ground
+          const radial = clamp((dist - ring) / 1.5, -1, 1) * (measure && dist < ring + 1 ? FEET.measure : 1);   // >0 too far: close in · <0 too close: give ground
           const sepX = mx - tx, sepZ = mz - tz;
           const still = !!(W && W.still) && !measure, side = still ? 0 : 0.85 * (1 - Math.abs(radial) * 0.5);
           mx = tx*radial - tz*e.circle*side + sepX;
@@ -553,6 +561,8 @@ export function updateEnemies(dtAll){
         if (e.plan){
           windupPose(e, coil);
           // FOOTWORK — a duellist that wound up from the edge of your reach steps in through the wind-up (duel.js)
+          // ...and one already in reach keeps its feet moving until the blade is about to come (duel-ground.js)
+          if (!onAlly && !tgtCiv && tgtPos && dist <= t.range * 0.9 && dist < DUEL.guardRange && lightFeet(e)) footwork(e, dt, dist, tx, tz, e.st > Math.max(FEET.still, cm ? cm.lock * diffTellMul() : 0) ? FEET.windup * suppSlow(e) : 0, !remote);
           if (footReach(e) && dist > t.range * 0.9 && !e.converted){ const v = FOOTWORK.inSpeed * dt; g.position.x += tx * v; g.position.z += tz * v; }
         } else if (g.userData.staff){
           g.userData.staff.rotation.z = 0.5 - coil * 2.9;
@@ -709,6 +719,12 @@ export function updateEnemies(dtAll){
           if (tgtPos && !e.dead) fireAt(e, tgtPos, TROOP_FIRE.burstSpread, held);
         }
         if (!(e.openUntil > G.gt)) walkOn(e, W, tx, tz, dist, dt);
+        // squared off between strikes: it circles, presses or gives ground (duel-ground.js); standing open, it only shuffles
+        if (!onAlly && !tgtCiv && tgtPos && dist < DUEL.guardRange && lightFeet(e)){
+          const open = e.openUntil > G.gt || e.wideUntil > G.gt;
+          footwork(e, dt, dist, tx, tz, (open ? FEET.open : 1) * suppSlow(e), !remote);
+          if (!open && !e.fw.group) turnToward(g, Math.atan2(tx, tz), FEET.turn, dt);
+        }
         if (!e.dp || unguarded(e) || dist >= DUEL.guardRange) easeWeaponHome(g, dt);   // (a duellist settles into its guard instead: duel.js)
         g.rotation.x = dampToward(g.rotation.x, 0, dt, 10);
         if (g.userData.eye) g.userData.eye.scale.copy(g.userData.eyeBase);
@@ -932,6 +948,7 @@ export function updateEnemies(dtAll){
         if (e.nudge.x * e.nudge.x + e.nudge.z * e.nudge.z < 1e-4) e.nudge = null;
       }
     }
+    slideBack(e, dt, !!NO_SKID[e.state]);   // DRIVEN BACK by a blow in a duel (enemies/duel-ground.js)
     // SHOVED: a Force shove too light to floor it skids it back on its feet, easing to a stop (damage.js shoveSlide).
     // Run before the solids below, so a pillar or crate in the way stops the skid
     if (e.skid){

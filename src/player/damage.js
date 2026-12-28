@@ -54,6 +54,8 @@ import { guardUp, dashSafe } from './helpers.js';
 import { tireGuard, parryRests, tiredCost } from './jedi/guard-tire.js';
 import { breathIn } from './teachings/jedi.js';
 import { wardStruck } from './jedi/ward.js';
+import { heroGives, heroHolds } from '../enemies/duel-ground.js';
+import { GIVE } from '../data/duel-ground.js';
 
 /* SHIEN — pressed by several blades (STANCES crowdRiposte { n, r }): at least n duellists within r m of you, so a blow
    taken on the held guard readies its wheeling riposte, as Djem So's guard always does */
@@ -217,7 +219,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   const duelBlow = !!(melee && !silent && !chip && opts && (pvpBlow || skilled(opts.by)) && (!isGunner() || player.weapon === 'darksaber'));   // (blade against blade: the gunners keep their beskar and their cover)
   const open = player.gbT > 0;   // guard just broken: no soak, catch, block or parry until it passes
   // an empty guard (dry, or already shattered by running dry) meets a heavy melee blow from the front
-  let broke = false;
+  let broke = false, soaked = false;
   const heavyMelee = !!(melee && fromPos && !silent && !chip && !pierce && !open && raw >= CFG.player.flinch.heavyDmg * (!isGunner() && stance().breakRes || 1));   // (Makashi stands its ground)
   // a cut in flight meets a melee strike from in front: CLASH (before any guard, since a swing can't be guarding)
   if (melee && fromPos && !silent && !(opts && opts.noClash) && player.swing && !player.swing.recoil && !player.fin && player.atkT > 0 && (!isGunner() || player.weapon === 'darksaber')){
@@ -253,7 +255,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
     TMP.subVectors(fromPos, playerPos()); TMP.y = 0;
     const ahead = TMP.lengthSq() < 0.001 ? 1 : TMP.normalize().dot(fwd());
     const tapped = player.beskarT > 0 && !(opts && opts.blast) && ahead > 0.1;
-    if (tapped || (player.catchT > 0 && ahead > -0.2)){ if (tapped) beskarTurn(); parryRests(); mandoCatch(fromPos); return 'parried'; }
+    if (tapped || (player.catchT > 0 && ahead > -0.2)){ if (tapped) beskarTurn(); parryRests(); mandoCatch(fromPos); heroHolds(playerPos().x - fromPos.x, playerPos().z - fromPos.z); return 'parried'; }
   }
   if (isGunner() && player.weapon !== 'darksaber'){
     if (!silent && !pierce && !open && mandoGuarding() && fromPos){
@@ -267,7 +269,8 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
           const blade = melee && opts && (opts.line || (opts.by && opts.by.ff)) ? BG.saber : 1;
           const dr = MANDO.braceDR + (player.up.braceDR || 0);   // skill can push the soak higher
           dmg *= (1 - Math.min(0.88, dr));
-          if (melee) player.vel.addScaledVector(TMP, -BG.push * heavy);   // the blow drives him back a step
+          soaked = melee;
+          if (melee) heroGives('beskar', -TMP.x, -TMP.z, Math.min(GIVE.hero.heavy, heavy));   // the blow drives him back a step
           player.stam = Math.max(0, player.stam - BG.blow * heavy * blade * player.up.blockStam * (blade > 1 ? tiredCost() : 1));
           if (blade > 1) tireGuard('covered');   // (a duellist's blade tires the arm behind the beskar too: jedi/guard-tire.js)
           noteDefense('blocks', fromPos, opts);
@@ -298,6 +301,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
       if (parryOk){
         player.parryT = 0;   // a parry consumes the window
         parryRests();        // ...and steadies a tired guard (jedi/guard-tire.js)
+        if (melee) heroHolds(pp.x - fromPos.x, pp.z - fromPos.z);   // ...and holds your ground (enemies/duel-ground.js)
         player.riposteT = riposteWindow(CFG.player.riposteTime); player.fluidRip = false;
         player.cancelRiposte = (G.gt - (player.cancelT || -9)) < 0.45;   // parried straight out of a swing-cancel → a stronger answer
         player.ripLine = (opts && opts.line) || null;   // a duellist's strike: the riposte cuts back on the line it left open (jedi/guardline.js)
@@ -344,7 +348,9 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
         if (duelBlow) tireGuard(meet, crush);   // a duellist's blow on it: your arms tire (jedi/guard-tire.js)
         clashFlash(V3(pp.x + fwd().x * 0.8, 1.5, pp.z + fwd().z * 0.8), meet === 'beaten' ? 0xff6a3a : stance().blade, meet === 'beaten');   // the blow meets the blade
         G.shake = Math.max(G.shake, 0.15 * heavy * (meet === 'beaten' ? 2 : 1));
-        player.vel.addScaledVector(fwd(), -2.5 * heavy * (GT && GT.push || 1));   // the blow drives you back a step
+        // the blow drives you back a step, less if you met it square (data/duel-ground.js)
+        if (melee) heroGives(meet === 'covered' ? 'block' : meet, pp.x - fromPos.x, pp.z - fromPos.z, Math.min(GIVE.hero.heavy, heavy));
+        else player.vel.addScaledVector(fwd(), -2.5 * heavy);
         if (melee && opts && opts.line){ guardFlash(meet); noteGuardMeet(meet); }
         if (meet === 'beaten'){
           callout(between(pp, fromPos), 'WRONG SIDE', '#ff6a3a'); sfx(150, 0.1, 'square', 0.05, 80); tutEvent('wrongSide');
@@ -430,7 +436,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
       if (melee){
         if (player.atkT > 0 || player.darkT > 0) cancelSwing();
         TMP.subVectors(playerPos(), fromPos); TMP.y = 0;
-        if (TMP.lengthSq() > 0.001) player.vel.addScaledVector(TMP.normalize(), F.knock * (heavyHit ? 1.6 : 1));
+        if (TMP.lengthSq() > 0.001) heroGives(soaked ? 'beskar' : 'hit', TMP.x, TMP.z, heavyHit ? 1.4 : 1);   // (on the beskar: no more than the guard gave)
       }
     }
   }

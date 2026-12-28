@@ -216,10 +216,9 @@ export const BESKAR_PARRY = { window: 0.2, lock: 0.4, dmg: 2.4, min: 34, speed: 
      blows   the same for a blow, a little wider: he turns the arm into a swing
      bolt    stamina a stopped bolt costs · blow: a soaked blow (× how heavy it is: data/config.js blockHeavy)
      saber   × that for a duellist's blade: the beskar holds, the arm behind it tires fast
-     push    how hard a soaked blow drives him back (× how heavy)
      back    s after the last shot before the arm is up again
      low     the share of his stamina under which the arm starts to sag: the guard is about to give */
-export const BESKAR_GUARD = { bolts: 0.34, blows: 0.1, bolt: 5, blow: 5, saber: 2, push: 2, back: 0.5, low: 0.2 };
+export const BESKAR_GUARD = { bolts: 0.34, blows: 0.1, bolt: 5, blow: 5, saber: 2, back: 0.5, low: 0.2 };
 // JEDI aerial Force-control — only kicks in when you HOLD space (a tap is just a normal jump). The TAKEOFF
 // costs the bulk of the Force up front, then a slow drain while held; it arcs to an apex under gentled gravity
 // then a glide down with some weight in it: full gravity until he falls at glideFall m/s, and held there. Power LEVELS UP automatically (player.up.fjTier), like the jetpack.

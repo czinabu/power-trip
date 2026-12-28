@@ -110,12 +110,12 @@ try {
   // new room's two starve and time out)
   for (const p of [host, guest, late]) await p.close();
   const host2 = await open('host2'), third = await open('third');
-  await host2.click('#mode-coop'); await host2.click('#coophost');
+  await host2.$eval('#mode-coop', el => el.click()); await host2.$eval('#coophost', el => el.click());   // (not a mouse click: see `late` above)
   await host2.waitForFunction(() => document.querySelector('#coopstatus .code'), null, poll);
   const code2 = await host2.evaluate(() => GAME.coopNet.code);
-  await third.click('#mode-coop'); await third.fill('#coopcode', code2); await third.click('#coopjoin');
+  await third.$eval('#mode-coop', el => el.click()); await third.fill('#coopcode', code2); await third.$eval('#coopjoin', el => el.click());
   await Promise.all([connected(host2), connected(third)]);
-  await host2.click('#coopclose');
+  await host2.$eval('#coopclose', el => el.click());
   await host2.evaluate(() => localStorage.setItem('sw_mission_pursuit_jedi', '1'));
   await host2.$eval('#hero-jedi', el => el.click()); await host2.$eval('#mode-mission', el => el.click()); await host2.evaluate(() => document.getElementById('msn-pursuit').click());
   for (let i = 0; i < 6 && !(await host2.evaluate(() => GAME.G.mode === 'play' && GAME.G.mission)); i++){

@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // SABER HITS (testing only): films what a lightsaber does where it lands, close up on a held clock (1/60 s a frame), so two builds can be compared.
 //   npm run build && node tools/shots/saber-hits.mjs <out-dir> [scenes]      (DIST=<an index.html> films another build)
-//   scenes: cut, kill, block, parry, deflect, wall, floor, crowd (a dozen foes cut on one frame) (default all) · FORM=<stance id> · Q=low|medium|high · MAP=<a sandbox map>
+//   scenes: cut, kill, block, parry, deflect, wall, floor, crowd (a dozen foes cut on one frame) (default all) · FORM=<stance id> (floor: djemso, whose swings reach it) · Q=low|medium|high · MAP=<a sandbox map>
 //   GAMECAM=1 films through the game's own camera · EVERY=<n> keeps every nth frame · W, H the picture's size · FRAMES=<n> how many
 // Writes <out-dir>/<scene>/NNN.jpg and prints the draw calls of the busiest frame.
 import { chromium } from 'playwright';
@@ -70,7 +70,7 @@ await page.evaluate(([form, gameCam]) => {
     if (s === 'deflect'){ if (i === 0) btn(2, true); if (i === 1 || i === 9) GAME.fireBolt(new V(0.3, 1.4, 0), new V(-0.05, 0, -1), 34, 8); if (i > 20) btn(2, false); }
   };
   window.__shot = (s, w, h) => {
-    if (!gameCam){ const g = p.group.position, side = s === 'wall' ? -1 : 1; camera.position.set(g.x + 3.1 * side, g.y + 1.75, g.z - (s === 'wall' ? 1.6 : 0.4)); camera.lookAt(g.x, g.y + (s === 'floor' ? 0.7 : 1.2), g.z + 1.1); camera.fov = 46; }
+    if (!gameCam){ const g = p.group.position, side = s === 'wall' ? -1 : 1; camera.position.set(g.x + 3.1 * side, g.y + 1.75, g.z - (s === 'wall' ? 1.6 : 0.4)); camera.lookAt(g.x, g.y + (s === 'floor' ? 0.7 : 1.2), g.z + 1.1); camera.fov = 46; if (s === 'floor'){ camera.position.set(g.x + 1, g.y + 5.5, g.z + 4.5); camera.lookAt(g.x, 0, g.z + 1.4); } }
     camera.aspect = w / h; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
     const R = gfx.renderer; R.info.autoReset = false; R.info.reset(); draw(); window.__calls = Math.max(window.__calls || 0, R.info.render.calls); R.info.autoReset = true;
     return R.domElement.toDataURL('image/jpeg', 0.9);

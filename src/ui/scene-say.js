@@ -61,8 +61,10 @@ function solve(el, say, S, last){
 }
 // the lens is on somebody listening: the words come in from the side the speaker stands on, level with the face on show
 function solveSide(el, say, S){
-  const em = parseFloat(getComputedStyle(el).fontSize) || 20, W = innerWidth, f = S.faces.filter(f => !f.own).sort((a, b) => b.r - a.r)[0];
-  if (!f || !S.from) return null;
+  const em = parseFloat(getComputedStyle(el).fontSize) || 20, W = innerWidth, tall = S.frame[1] - S.frame[0];
+  if (!S.from) return null;
+  // (a hand or a belt and no face at all: where a face would be)
+  const f = S.faces.filter(f => !f.own && f.y > S.frame[0] && f.y < S.frame[1]).sort((a, b) => b.r - a.r)[0] || { y: S.frame[0] + tall * 0.34, r: tall * 0.1 };
   let best = null;
   SAY.wide.forEach((wide, i) => {
     say.style.maxWidth = wide + 'em';

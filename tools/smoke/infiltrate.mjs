@@ -185,13 +185,13 @@ async function coopRun(){
   const host = await open('host'), guest = await open('guest');
   const connected = (p) => p.waitForFunction(() => /Connected/.test(document.getElementById('coopstatus').textContent), null, poll);
   try {
-    await host.click('#mode-coop'); await host.click('#coophost');
+    await host.$eval('#mode-coop', el => el.click()); await host.$eval('#coophost', el => el.click());
     await host.waitForFunction(() => document.querySelector('#coopstatus .code'), null, poll);
     const code = await host.evaluate(() => document.querySelector('#coopstatus .code').textContent);
-    await guest.click('#mode-coop'); await guest.fill('#coopcode', code); await guest.click('#coopjoin');
+    await guest.$eval('#mode-coop', el => el.click()); await guest.fill('#coopcode', code); await guest.$eval('#coopjoin', el => el.click());
     await Promise.all([connected(host), connected(guest)]);
     step('connected');
-    await host.click('#coopclose');
+    await host.$eval('#coopclose', el => el.click());
     await host.evaluate(() => localStorage.setItem('sw_mission_covert_mando', '1'));
     await host.$eval('#hero-mando', el => el.click()); await host.$eval('#mode-mission', el => el.click()); await host.evaluate(() => { const c = document.getElementById('msn-covert'); c.click(); c.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); });
     for (let i = 0; i < 6 && !(await host.evaluate(() => GAME.G.mode === 'play')); i++){
@@ -203,8 +203,8 @@ async function coopRun(){
     step('host started: ' + await host.evaluate(() => GAME.G.mode + ' ' + GAME.missionState().on));
     await guest.waitForFunction(() => document.getElementById('coopjoinrun').style.display !== 'none', null, poll);
     step('guest sees the run');
-    await guest.click('#coopclose'); await guest.$eval('#hero-trooper', el => el.click());
-    await guest.click('#mode-coop'); await guest.click('#coopjoinrun');
+    await guest.$eval('#coopclose', el => el.click()); await guest.$eval('#hero-trooper', el => el.click());
+    await guest.$eval('#mode-coop', el => el.click()); await guest.$eval('#coopjoinrun', el => el.click());
     for (let i = 0; i < 6 && !(await guest.evaluate(() => GAME.G.mode === 'play')); i++){
       if (await guest.isVisible('#goText')) await guest.click('#goText', { timeout: 2000 }).catch(() => {});
       await guest.waitForTimeout(800);

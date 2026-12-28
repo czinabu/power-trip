@@ -24,6 +24,7 @@ import { RUINS_LIFE } from './zone-ruins.js';
 import { TYTHON_LIFE } from './zone-tython.js';
 import { ORVANE_LIFE } from './zone-orvane.js';
 import { KESH_LIFE } from './zone-kesh.js';
+import { KHELDAR_LIFE } from './zone-kheldar.js';
 
 export const SECRET_KINDS = {
   holocron: { name: 'HOLOCRON', verb: 'TAKE THE HOLOCRON', col: 0x7fd8ff, found: 'HOLOCRON FOUND' },
@@ -78,6 +79,7 @@ export const SECRET_MAPS = {
   zoJedha:    { spots: JEDHA_LIFE.secrets },   // the open zones (data/zones.js): three of each, set by hand
   zoRuins:    { spots: RUINS_LIFE.secrets },
   zoKesh:     { spots: KESH_LIFE.secrets },
+  zoKheldar:  { spots: KHELDAR_LIFE.secrets },
   zoOrvane:   { spots: ORVANE_LIFE.secrets },   // (none yet)
   zoTython:   { spots: TYTHON_LIFE.secrets },   // (none: what there is to find in the valley is its places)
 };

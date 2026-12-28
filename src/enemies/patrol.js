@@ -11,7 +11,8 @@ const turnTo = (g, want, rate, dt) => {
   const d = Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y));
   g.rotation.y += Math.max(-rate * dt, Math.min(rate * dt, d));
 };
-export const unaware = (e) => !!(e && e.patrol && !e.patrol.alert && !e.dead);
+// (calm: how a co-op guest's screen knows it of the host's foe, which has no beat here: game/kheldar-watch.js)
+export const unaware = (e) => !!(e && !e.dead && (e.patrol ? !e.patrol.alert : e.calm));
 
 // one frame of the beat. True: it took the frame (the chase is skipped)
 export function patrolStep(e, dt){

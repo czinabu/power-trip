@@ -141,8 +141,8 @@ function hall(L, K, pal, R){
   spinner(map, 0.25); spot('holo', 0, 4, 0, 1.6);
   // the four FOUNDERS: colossal guardians between the processional and the open arcades, facing the pool
   for (const [x, z] of [[-32, -22], [32, -22], [-32, 22], [32, 22]]) colossus(K, x, z, Math.atan2(-x, -z) + PI, 1.25, stone, stoneD, trim, shade);
-  // Tython brought in: planters of trees along the arcades, and between the founders
-  for (const [x, z] of [[-34, 0], [34, 0], [-34, -40], [34, -40], [-34, 40], [34, 40]]) planter(K, x, z, pal, R, 1.1);
+  // Tython brought in: planters of trees in the corners, and either side of the east and west doors
+  for (const [x, z] of [[-38, -11], [-38, 11], [38, -11], [38, 11], [-34, -40], [34, -40], [-34, 40], [34, 40]]) planter(K, x, z, pal, R, 1.1);
   // benches along the processional, low steps to hop on
   for (const x of [-10, 10]) for (const z of [-30, -18, 18, 30]) mark('benches', K.box(x, z, 0.6, 2.4, 0.5, stoneD, { climbable: true }));
   // great hanging banners down the processional columns, the Order's blue

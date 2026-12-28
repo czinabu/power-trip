@@ -48,6 +48,7 @@ import { TIRE } from '../data/duel-tire.js';
 import { FORM_FAMILY } from '../data/foe-forms.js';
 import { strikeAt } from '../data/poses.js';
 import { foeGives, heroGives, blowMul } from './duel-ground.js';
+import { woodOn } from '../game/wood.js';
 // a light cut strains a guard a little less, a heavy one far more (player/jedi/weight.js); other blows keep their own
 const weighed = kind => kind === 'cut' || kind === 'finisher' ? cutMul(player.swing, 'posture') : 1;
 
@@ -1462,7 +1463,7 @@ export function updateSaberLock(dt){
     player.deflectAnim.contact = cp;
   }
   // the bind sizzles: sparks spit from the contact, a crackling buzz, the lens trembles (all of it harder in a surge)
-  if ((LOCK.fx -= dt) <= 0){ LOCK.fx = surging ? 0.025 : 0.05; sparks(cp, Math.random() < 0.5 ? 0xffe9b0 : stance().blade, surging ? 3 : 2, surging ? 8 : 6, { life: 0.16, size: 0.34 }); }
+  if ((LOCK.fx -= dt) <= 0){ LOCK.fx = surging ? 0.025 : 0.05; if (!woodOn()) sparks(cp, Math.random() < 0.5 ? 0xffe9b0 : stance().blade, surging ? 3 : 2, surging ? 8 : 6, { life: 0.16, size: 0.34 }); }
   // the grind itself is a held loop (audio/director.js) fed from here: how hard it's bearing down, where the blades meet
   const BL = BLADE_AUDIO.lock || (BLADE_AUDIO.lock = { pos: V3(0, 0, 0) });
   BL.pos.copy(cp); BL.surge = surging; BL.tell = LOCK.tell > 0; BL.bal = clamp(LOCK.bal, -1, 1); BL.at = G.gt;
@@ -1515,7 +1516,7 @@ export function lockPress(){
   LOCK.pulse = 1;   // ...and kicks the bar's marker
   const cp = lockContact();
   G.shake = Math.max(G.shake, 0.32); G.hitstop = Math.max(G.hitstop, exact ? 0.07 : 0.04);
-  clashFlash(cp, stance().blade, exact); sparks(cp, 0xffffff, exact ? 8 : 4, 10, { life: 0.2, size: 0.42 });
+  clashFlash(cp, stance().blade, exact); if (!woodOn()) sparks(cp, 0xffffff, exact ? 8 : 4, 10, { life: 0.2, size: 0.42 });
   S.clash(cp, exact, LOCK.foe.form);
 }
 // E in a lock: a boot to the gut ends it — if you have the stamina

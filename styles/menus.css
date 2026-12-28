@@ -1117,6 +1117,7 @@ body.pad .kbonly{display:none}
 #lessonboard .lb-lead p{margin:8px 0 0;font:500 17px/1.4 var(--font-body);color:var(--ink)}
 #lessonboard .lb-lead em{display:block;margin-top:8px;font:600 13px/1 var(--font-ui);letter-spacing:.06em;color:var(--ink-dim)}
 #lessonboard .cc-btns{margin-top:16px}
+#lessonboard .lb-wood{display:flex;margin-top:12px}
 #lessonboard .lb-list{position:relative;margin-top:10px;padding-bottom:46px}
 #lessonboard .lb-sec{display:flex;align-items:baseline;gap:12px;margin:20px 0 6px;font:700 13px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-dim)}
 #lessonboard .lb-sec span{margin-left:auto;font-size:13px;letter-spacing:.04em}

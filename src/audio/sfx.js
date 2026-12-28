@@ -20,6 +20,7 @@ import { clamp } from '../utils.js';
 import { shared, G, player, isGunner } from '../state.js';
 import { blastAt } from '../beasts/ears.js';
 import { beastSound } from './beasts.js';
+import { woodOn } from '../game/wood.js';
 
 /* ---------- start-up + volume ---------- */
 
@@ -188,7 +189,7 @@ export const S = {
   // the riposte answer — a heavy decisive slash
   riposte: () => {
     swing(0.85, 1.3);
-    T({ type: 'sawtooth', f: 300, f2: 70, g: 0.1, d: 0.2, filt: { type: 'lowpass', f: 1500 }, drive: 0.4 });
+    if (!woodOn()) T({ type: 'sawtooth', f: 300, f2: 70, g: 0.1, d: 0.2, filt: { type: 'lowpass', f: 1500 }, drive: 0.4 });
     T({ type: 'sine', f: 110, f2: 38, g: 0.22, d: 0.25 });
     duck(0.25, 0.08);
   },

@@ -28,6 +28,7 @@ import { HUM_PITCH, BLADE_AUDIO, SABER_PITCH } from './saber.js';
 import { FORM_FAMILY } from '../data/foe-forms.js';
 import { updateForce, innerHz } from './force.js';
 import { helmOn } from '../ui/helm-view.js';
+import { woodOn } from '../game/wood.js';
 
 const L = { hum: null, buzz: null, riser: null, riserHiss: null, hum2: null, hiss: null, dark: null, near: [], grind: null, grindLow: null, jet: null, flame: null, motor: null, aim: null };
 let heartT = 0, lastMuffle = 0, prevMode = 'menu';
@@ -138,7 +139,8 @@ export function updateAudio(dt){
   // ── saber hums ── each follows its blade's real tip speed (fx/trail.js BLADE_AUDIO): it bends up in pitch, swells,
   // brightens and fizzes through a cut, and settles back to a low idle hum when the blade is held still
   const BA = BLADE_AUDIO;
-  const jedi = G.hero === 'jedi' && ((!player.holstered && !player.unlit) || shared.saberProj), darkOn = isGunner() && player.weapon === 'darksaber' && !player.unlit;   // (unlit: the blade put out with 5)
+  const wood = woodOn();   // (practice blades don't hum: game/wood.js)
+  const jedi = !wood && G.hero === 'jedi' && ((!player.holstered && !player.unlit) || shared.saberProj), darkOn = isGunner() && player.weapon === 'darksaber' && !player.unlit;   // (unlit: the blade put out with 5)
   const swinging = player.atkT > 0 || player.darkT > 0;
   const walk = clamp(Math.hypot(player.moveVel.x, player.moveVel.z) / 12, 0, 1);
   const thrown = jedi && shared.saberProj;
@@ -187,7 +189,7 @@ export function updateAudio(dt){
     const c = playing && G.gt - BA.chargeAt < 0.06 ? BA.charge : 0;
     const wob = fam === 'speed' ? Math.sin(t * 2 * Math.PI * 17) * 0.05 : fam === 'power' ? rand(-0.08, 0.08) : 0;
     const base = fam === 'speed' ? 1.8 : fam === 'power' ? 0.8 : fam === 'guard' ? 0.85 : 1.2;
-    L.riser.set(c ? (0.015 + c * 0.05) * (fam === 'guard' ? 1.2 : 1) : 0, 600 + c * 3200 * (fam === 'speed' ? 1.4 : 1),
+    L.riser.set(c && !wood ? (0.015 + c * 0.05) * (fam === 'guard' ? 1.2 : 1) : 0, 600 + c * 3200 * (fam === 'speed' ? 1.4 : 1),
                 110 * base * (1 + c * 1.6 + wob), c ? 0.012 : 0.04);
     L.riserHiss.set(c ? c * (fam === 'power' ? 0.035 : fam === 'speed' ? 0.02 : 0.01) * (fam === 'power' ? rand(0.4, 1.3) : 1) : 0, 2500 + c * 4000, 0, c ? 0.015 : 0.04);
     const hp = c ? Math.round(60 + c * 900) : 10;
@@ -197,7 +199,7 @@ export function updateAudio(dt){
 
   // the saber lock's grind: louder, brighter and rawer in a surge, quivering higher as you're driven back
   if (L.grind){
-    const BL = BA.lock, on = playing && BL && G.gt - (BL.at || 0) < 0.3;
+    const BL = BA.lock, on = playing && !wood && BL && G.gt - (BL.at || 0) < 0.3;
     const hard = on ? (BL.surge ? 1 : BL.tell ? 0.75 : 0.55) + Math.abs(BL.bal) * 0.2 : 0;
     const P = on ? place(BL.pos) : null;
     const lp = HUM_PITCH[G.stance] || SABER_PITCH;   // the surge is your own blade's hum, sagging as you're driven back
@@ -211,7 +213,7 @@ export function updateAudio(dt){
     const live = (playing || G.cutscene) && G.mode === 'play';
     const cand = [];
     if (live) for (const o of BA.others){
-      if (o.thrown) continue;
+      if (o.thrown || o.wood) continue;
       const P = place(o.tip);
       if (P && P.d < 16) cand.push({ o, P });
     }

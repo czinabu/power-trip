@@ -12,6 +12,7 @@ import { flashLight } from './lights.js';
 import { stance } from '../player/helpers.js';
 import { HIT } from '../data/saber-hits.js';
 import { SWING } from './swing-way.js';
+import { woodOn } from '../game/wood.js';
 
 /* ============================================================
    INK SPRITES — one shader draws every shape:
@@ -251,6 +252,7 @@ const line = (pos, color, len, aspect, life, rot, o) => inkSprite({ pos, shape: 
    to molten orange as it burns away after the blade, and the melt thrown off along it. */
 const _cut = new THREE.Vector3(), _kd = new THREE.Vector3(), _at = new THREE.Vector3();
 export function saberCut(pos, cut, kd, color, power = 1, o = {}){
+  if (woodOn()) return woodThwack(pos, kd, power, o.kill);
   const C = HIT.cut, K = o.kill ? C.kill : 1, n = near(pos);
   color = hue(color);
   _kd.copy(kd || _zero).setY(0); if (_kd.lengthSq() > 1e-6) _kd.normalize();
@@ -274,12 +276,37 @@ export function saberCut(pos, cut, kd, color, power = 1, o = {}){
 }
 // drops of melt that arc over, bounce and go out
 export function embers(pos, color, n, speed, dir){
+  if (woodOn()) return;
   n = budget(pos, n);
   for (let i = 0; i < n; i++){
     const p = emit(EMBER, pos, color), a = Math.random() * Math.PI * 2;
     p.vel.set(Math.cos(a), rand(0.4, 1.5), Math.sin(a)).multiplyScalar(speed * rand(0.4, 1)); if (dir) p.vel.addScaledVector(dir, speed);
     p.size = rand(0.018, 0.034); p.streak = 0.02; p.grav = 11; p.life = rand(0.45, 0.9);
   }
+}
+
+/* WOODEN SABERS (game/wood.js): no light and no heat, only what two sticks knock loose. A few chips that fall, a breath of dust, and
+   on a block or a parry a soft bloom in that moment's own colour, so what it says still reads */
+const CHIP = [0xe0bd8a, 0xb98952, 0xf0dab4];
+function chips(pos, n, speed, dir){
+  n = budget(pos, n);
+  for (let i = 0; i < n; i++){
+    const a = Math.random() * Math.PI * 2, v = new THREE.Vector3(Math.cos(a), rand(0.3, 1.5), Math.sin(a)).multiplyScalar(speed * rand(0.4, 1));
+    if (dir) v.addScaledVector(dir, speed * 0.6);
+    puff(pos, CHIP[i % 3], rand(0.045, 0.09), rand(0.35, 0.6), v, { grow0: 0.9, grav: 10, drag: 0.8, shade: 0.5 });
+  }
+}
+function woodThwack(pos, kd, power, kill){
+  _kd.copy(kd || _zero).setY(0); if (_kd.lengthSq() > 1e-6) _kd.normalize();
+  if (!near(pos)) return;
+  puff(pos, 0xd8cbb4, 0.34 + 0.16 * power + (kill ? 0.15 : 0), 0.34, _d.set(_kd.x * 1.4, 0.5, _kd.z * 1.4), { op: 0.5, grow0: 0.35, shade: 0.15 });
+  chips(pos, 2 + power, 2.6, _kd);
+}
+function woodKnock(pos, color, big){
+  halo(pos, hue(color), big ? 0.62 : 0.38, 0.1, big ? 0.5 : 0.32);
+  if (!near(pos)) return;
+  puff(pos, 0xe6dac2, big ? 0.42 : 0.26, 0.26, _d.set(0, 0.6, 0), { op: 0.5, grow0: 0.3, shade: 0.12 });
+  chips(pos, big ? 6 : 3, big ? 3.6 : 2.6);
 }
 
 /* HIT SPARK — anything else that lands (a fist, a bolt on cover): a soft flash, a thin star and a few short needles */
@@ -299,6 +326,7 @@ export function boltImpact(pos, color, dir){
 /* BLOCK / PARRY / DEFLECT — the clash: two blades grinding on each other. A white-hot point in a soft glow of the blade's colour,
    thin flares thrown off it, a second flicker as they bite, and a fall of hot metal. big: a parry, a bind or a guard break */
 export function clashFlash(pos, color, big = true){
+  if (woodOn()) return woodKnock(pos, color, big);
   const C = big ? HIT.clash.big : HIT.clash.small, a = rand(0, Math.PI);
   color = hue(color);
   halo(pos, color, C.halo, C.life, C.haloOp);
@@ -311,6 +339,7 @@ export function clashFlash(pos, color, big = true){
 }
 // the spit off two blades meeting, on top of the flash: a capped handful
 export function clashSparks(pos, color, n = 4, o = {}){
+  if (woodOn()) return chips(pos, Math.min(n, 3), 2.4, o.dir);
   sparks(pos, color, budget(pos, Math.min(n, 6)), o.speed || 7, { life: 0.26, size: 0.36, grav: 16, dir: o.dir, cone: o.cone });
 }
 

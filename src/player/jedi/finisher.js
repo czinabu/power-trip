@@ -33,6 +33,7 @@ import { addFury } from './fury.js';
 import { throwOffSaber } from './offthrow.js';
 import { addPosture } from '../../enemies/duel.js';
 import { killAhead, bigFoe, lastFoe } from '../../engine/killcam.js';
+import { woodOn } from '../../game/wood.js';
 
 const FIN = FINISHER;
 const isDark = () => isGunner() && player.weapon === 'darksaber';
@@ -90,6 +91,8 @@ function slip(e){
   sfx(520, 0.08, 'triangle', 0.05, 260);
 }
 
+// practice blades (game/wood.js): nobody is run through, so a beat that would stab is a cut across instead (the open hand's stays)
+const blunt = (D) => ({ ...D, beats: D.beats.map(b => b.pat === 'thrust' && b.fx !== 'palm' ? { ...b, pat: 'diagR', keys: undefined } : b) });
 let lastFinCam = -1e9;
 /* START — called by tryAttack (jedi/combat.js) before a plain cut. Returns true when the attack became a finisher.
    `target`: a team-up's PIN & FINISH (game/teamup.js) names the foe the trooper pinned: no reach check, no slipping
@@ -100,7 +103,7 @@ export function tryFinisher(target){
   const e = target || finishTarget();
   if (!e) return false;
   if (!target && Math.random() < slipChance(e)){ slip(e); return false; }
-  const form = finisherForm(), D = finisherDef(form);
+  const form = finisherForm(), D = woodOn() ? blunt(finisherDef(form)) : finisherDef(form);
   const total = D.beats.reduce((s, b) => s + b.dur, 0);
   // THE FINISHER CAMERA (the push in and the slow motion on the killing blow) is kept for the big ones: a big foe or the
   // last of the fight, and never two back to back (data/finishers.js FINISHER.camCd). An ordinary one plays in the normal view
@@ -250,8 +253,8 @@ function beatFx(e, f, b, last, st, cam){
     if (!e.net && e !== shared.boss){ e.group.position.x += f.x * 0.7; e.group.position.z += f.z * 0.7; }
     S.punch(ip, 1.1); sfx(320, 0.14, 'sine', 0.06, 120);
   }
-  spawnHitSpark(ip, last ? 0xffffff : col, last ? 1.9 : 1.1);
-  sparks(ip, col, last ? 16 : 8, last ? 16 : 10, { life: 0.35, size: 0.5 });
+  if (!woodOn()) spawnHitSpark(ip, last ? 0xffffff : col, last ? 1.9 : 1.1);
+  if (!woodOn()) sparks(ip, col, last ? 16 : 8, last ? 16 : 10, { life: 0.35, size: 0.5 });
   if (!last){
     G.hitstop = Math.max(G.hitstop, 0.06); G.shake = Math.max(G.shake, 0.35);
     S.heavy();
@@ -261,8 +264,8 @@ function beatFx(e, f, b, last, st, cam){
   G.hitstop = Math.max(G.hitstop, 0.15); G.shake = Math.max(G.shake, 1.0);
   if (cam && G.finSlow !== false){ G.slowmo = Math.min(G.slowmo, FIN.slowmo.k); G.slowmoT = Math.max(G.slowmoT, FIN.slowmo.t); }
   clashFlash(ip, 0xffffff, true);
-  inkBurst(ip, col);
-  screenFlash('radial-gradient(ellipse at center, rgba(255,240,200,.28), transparent 60%)', 0.6, 0.25);
+  if (!woodOn()) inkBurst(ip, col);
+  if (!woodOn()) screenFlash('radial-gradient(ellipse at center, rgba(255,240,200,.28), transparent 60%)', 0.6, 0.25);
   S.heavy(); S.slam(ip);
 }
 function inkBurst(ip, col){ burst(ip, col, 14, 10, 5, 1.0); burst(ip, 0xffffff, 6, 12, 4, 0.6); }

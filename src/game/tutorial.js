@@ -41,6 +41,7 @@ import { TEACHING, TEACH_WORDS } from '../data/teachings.js';
 import { lendTeaching, learnTeaching } from './teachings.js';
 import { masterMet } from './masters.js';
 import { makeFigure, stepFigure, dropFigure } from './cast.js';
+import { woodWanted, setWood } from './wood.js';
 
 // has the story reached this (any hero's: game/sandbox-unlocks.js)? The Mando's jetpack and Darksaber only by his own (game/not-yet.js)
 const storyReached = (id) => shownPower(id) && reachedByAny(id);
@@ -479,6 +480,8 @@ function openBoard(){
     (backFirst ? '<div class="btn primary go" data-story="1">RETURN TO STORY</div>' : '') + '</div>' +
     '<div class="lb-list">' + sec(N.basics, basics, nb + ' / ' + basics.length) +
     sec(N.more, more, sealed ? '<u class="lb-sealed" data-n="' + sealed + '">' + sealed + ' more as the story teaches them</u>' : '') + sec(TEACH_WORDS.group, masters, '') + '</div></div>';
+  if (T.hero === 'jedi') board.querySelector('.cc-btns').insertAdjacentHTML('afterend', '<div class="lb-wood"><div class="setpill sb-tog' + (woodWanted() ? ' on' : '') +
+    '" data-wood="1" title="Train with practice blades: nobody is cut, and whoever is beaten yields">WOODEN SABERS<span class="setval">' + (woodWanted() ? 'ON' : 'OFF') + '</span></div></div>');
   board.dataset.pick = pick ? pick.L.id : backFirst ? 'story' : '';
   board.classList.add('open');
   G.skillSelect = true; G.cardUp = true;   // freeze the field and keep the pause screen away while the cursor is free
@@ -518,6 +521,7 @@ if (board){
   board.addEventListener('click', (e) => {
     e.stopPropagation(); audioInit();
     if (!boardUp()) return;
+    { const w = e.target.closest('[data-wood]'); if (w){ setWood(!woodWanted()); w.classList.toggle('on', woodWanted()); w.querySelector('.setval').textContent = woodWanted() ? 'ON' : 'OFF'; return; } }
     const t = e.target, c = t.closest('[data-lesson]');
     if (c){ choose(c.dataset.lesson); return; }
     if (t.closest('[data-go]')){ choose(board.dataset.pick); return; }

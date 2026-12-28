@@ -28,6 +28,7 @@ import { forceCostMul, floorCost } from '../../data/force-level.js';
 import { AIR_CUT } from './aircut-numbers.js';
 import { LEAP } from '../../data/leap.js';
 import { diveTarget, diveMul, diveLanded } from './leap.js';
+import { woodOn } from '../../game/wood.js';
 
 export { AIR_CUT };
 
@@ -80,7 +81,7 @@ export function airCut(){
   if (mark) player.airCut.dive = { mul: diveMul(pp.y - mark.group.position.y) };
   // the run's momentum carries into the dash: it becomes the impulse the dash steers
   player.vel.x += player.moveVel.x; player.vel.z += player.moveVel.z; player.moveVel.set(0, 0, 0);
-  sparks(V3(pp.x, pp.y + 1.4, pp.z), st.blade, 6, 5, { dir: f.clone().negate(), cone: 0.6, life: 0.22, grav: 0 });   // the blade draws back
+  if (!woodOn()) sparks(V3(pp.x, pp.y + 1.4, pp.z), st.blade, 6, 5, { dir: f.clone().negate(), cone: 0.6, life: 0.22, grav: 0 });   // the blade draws back
   sfx(180, 0.18, 'sawtooth', 0.04, 520); S.swing(G.stance);
   return true;
 }
@@ -124,8 +125,8 @@ function strike(pp, tgt, dive){
     const tp = tgt.group.position, ip = V3(tp.x - dir.x * 0.3, Math.max(pp.y, tp.y) + 1.2, tp.z - dir.z * 0.3);
     G.hitstop = Math.max(G.hitstop, 0.07); G.shake = Math.max(G.shake, 0.5);
     spawnHitSpark(ip, 0xffffff, 1.5);
-    sparks(ip, st.blade, 5, 9, { dir, cone: 0.6, life: 0.2, size: 0.38 });
-    inkSprite({ pos: ip, shape: 'star', points: 6, sharp: 0.15, color: st.blade, size: [0.3, 0.8], life: 0.1, steps: 2, coreW: 0.4 });
+    if (!woodOn()) sparks(ip, st.blade, 5, 9, { dir, cone: 0.6, life: 0.2, size: 0.38 });
+    if (!woodOn()) inkSprite({ pos: ip, shape: 'star', points: 6, sharp: 0.15, color: st.blade, size: [0.3, 0.8], life: 0.1, steps: 2, coreW: 0.4 });
     S.heavy(ip);
     addFocus(FOCUS.gainFin);
     if (dive) diveLanded(pp, tgt, dmg);

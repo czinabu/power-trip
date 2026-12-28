@@ -14,6 +14,7 @@ import { net } from '../net/session.js';
 import { nameOf } from '../net/names.js';
 import { challengeable, challenge, answer, rematch, leaveDuel, duelState, setDuelUi, honours, incomingChallenge, sabersOk, RULES, KITS } from '../game/duel-mode.js';
 import { pvpLinkMs } from '../net/pvp.js';
+import { woodWanted } from '../game/wood.js';
 
 const D = DUEL_MODE;
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -23,7 +24,7 @@ const linkCls = (ms) => ms > D.lag.poor ? 'poor' : ms > D.lag.poor * 0.6 ? 'fair
 const linkWord = (ms) => ms > D.lag.poor ? 'POOR LINK' : ms > D.lag.poor * 0.6 ? 'FAIR LINK' : 'GOOD LINK';
 
 /* ---------------- the cards ---------------- */
-let kind = null, data = null, pick = D.defaultRule, kitPick = D.defaultKit, ffa = false;
+let kind = null, data = null, pick = D.defaultRule, kitPick = D.defaultKit, wood = false, ffa = false;
 function open(k, d){
   kind = k; data = d;
   render();
@@ -54,13 +55,14 @@ function render(){
     h = head('CHALLENGE ' + who, 'Best of 3 rounds, everyone levelled.') +
       '<div class="dl-rules dl-pick">' + Object.entries(RULES).map(([id, R]) => btn(R.name, R.line, 'rule:' + id, id === pick ? 'on' : '')).join('') + '</div>' +
       '<div class="dl-rules dl-kits">' + Object.entries(KITS).map(([id, K]) => btn(K.name, id === 'sabers' && !sabers ? 'Everyone must be a Jedi' : K.line, 'kit:' + id, (id === kit ? 'on' : '') + (id === 'sabers' && !sabers ? ' off' : ''))).join('') + '</div>' +
+      (kit === 'sabers' ? '<div class="dl-rules dl-kits">' + Object.entries(D.blades).map(([id, B]) => btn(B.name, B.line, 'blade:' + id, (id === 'wood') === wood ? 'on' : '')).join('') + '</div>' : '') +
       (many ? '<div class="dl-rules dl-ffa">' + btn('ONE ON ONE', 'Just ' + data.name, 'ffa:0', ffa ? '' : 'on') +
         btn('FREE-FOR-ALL', 'Everyone here: ' + [data.name, ...data.others.map(o => o.name)].join(', '), 'ffa:1', ffa ? 'on' : '') + '</div>' : '') +
       linkLine(link) +
       '<div class="dl-row">' + btn('SEND CHALLENGE', '', 'send', 'go') + btn('CANCEL', '', 'x') + '</div>';
   } else if (kind === 'incoming'){
     const R = RULES[data.rule], K = KITS[data.kit] || KITS.sabers, ffaIn = data.others && data.others.length;
-    h = head(data.name + (ffaIn ? ' CALLS A FREE-FOR-ALL' : ' CHALLENGES YOU'), R.name + ': ' + R.line + '. ' + K.name + ': ' + K.line + '. Best of 3 rounds, everyone levelled.' +
+    h = head(data.name + (ffaIn ? ' CALLS A FREE-FOR-ALL' : ' CHALLENGES YOU'), R.name + ': ' + R.line + '. ' + K.name + ': ' + K.line + '. ' + (data.wood ? D.blades.wood.name + ': ' + D.blades.wood.line + '. ' : '') + 'Best of 3 rounds, everyone levelled.' +
       (ffaIn ? ' Also asked: ' + data.others.join(', ') + '.' : '')) + linkLine(data.link) +
       '<div class="dl-row">' + btn('ACCEPT', '', 'yes', 'go') + btn('DECLINE', '', 'no') + '</div>';
   } else if (kind === 'over'){
@@ -95,8 +97,9 @@ panel.addEventListener('click', (e) => {
   S.uiHover && S.uiHover();
   if (a.startsWith('rule:')){ pick = a.slice(5); render(); return; }
   if (a.startsWith('kit:')){ if (!o.classList.contains('off')) kitPick = a.slice(4); render(); return; }
+  if (a.startsWith('blade:')){ wood = a === 'blade:wood'; render(); return; }
   if (a.startsWith('ffa:')){ ffa = a === 'ffa:1'; render(); return; }
-  if (a === 'send'){ const d = data, all = ffa ? [d.slot, ...d.others.map(o => o.slot)] : [d.slot]; close(); challenge(all, pick, sabersOk(all) ? kitPick : 'any'); return; }
+  if (a === 'send'){ const d = data, all = ffa ? [d.slot, ...d.others.map(o => o.slot)] : [d.slot]; close(); challenge(all, pick, sabersOk(all) ? kitPick : 'any', wood); return; }
   if (a === 'x'){ close(); return; }
   if (a === 'yes'){ close(); answer(true); return; }
   if (a === 'no'){ close(); answer(false); return; }
@@ -112,7 +115,7 @@ document.addEventListener('keydown', (e) => {
 // from the DUEL RING station (ui/hub-ui.js), or walking up to someone
 export function openChallenge(slot, name, all = false){   // (link: before the answer, this screen's side of it, both ways; all: FREE-FOR-ALL picked)
   const others = challengeable().filter(c => c.slot !== slot).slice(0, D.ffa.max - 2).map(c => ({ slot: c.slot, name: c.name, hero: c.hero }));
-  ffa = all && others.length > 0;
+  ffa = all && others.length > 0; wood = woodWanted();
   open('challenge', { slot, name, others, link: pvpLinkMs() * 2 });
 }
 export function openHonours(){ open('honours', {}); }

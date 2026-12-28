@@ -46,6 +46,7 @@ import { net, on, send, connected } from '../net/session.js';
 import { nameOf, savedName } from '../net/names.js';
 import { partnerStand, partnerHero, partnerPuppet } from '../net/partner.js';
 import { onVerdict, pvpLinkMs, pvpTick } from '../net/pvp.js';
+import { woodWanted } from './wood.js';
 
 const D = DUEL_MODE;
 const now = () => performance.now();
@@ -106,7 +107,7 @@ const fill = (n, v) => Array.from({ length: n }, () => v);
 function newMatch(o){   // a match's record, with an entry per seat
   const n = o.s.length;
   return { ph: 'wait', hits: fill(n, 0), hp: fill(n, 1), rounds: fill(n, 0), out: fill(n, false), round: 1, clock: 0, sudden: false, win: -1, champ: -1,
-    lk: 0, pgs: {}, rematch: new Set(), gone: new Set(), seen: now(), kit: D.defaultKit, ...o, a: o.s[0], b: o.s[1] };
+    lk: 0, pgs: {}, rematch: new Set(), gone: new Set(), seen: now(), kit: D.defaultKit, wood: false, ...o, a: o.s[0], b: o.s[1] };
 }
 // where seat i of n stands: round the ring, the challenger on the west, facing the middle (two: west and east)
 function markOf(i, n){
@@ -118,13 +119,14 @@ const linkOf = (m) => Object.values(m.pgs || {}).reduce((a, b) => a + (+b || 0),
 
 /* ---------------- the challenge ---------------- */
 // `slots`: one friend, or several (a FREE-FOR-ALL); `kit`: who may fight (SABERS ONLY needs every fighter a Jedi)
-export function challenge(slots, rule = D.defaultRule, kit = D.defaultKit){
+// `wood`: both sides fight with wooden sabers (game/wood.js), under SABERS ONLY
+export function challenge(slots, rule = D.defaultRule, kit = D.defaultKit, wood = false){
   if (!duelPlace() || M || !connected()) return false;
   const to = [...new Set([].concat(slots))].filter(k => k !== net.slot).slice(0, D.ffa.max - 1);
   if (!to.length) return false;
   if (!KITS[kit] || (kit === 'sabers' && !sabersOk(to))) kit = 'any';
-  pending = { id: net.slot * 1000 + (nextId++ % 1000), to, ok: new Set(), no: new Set(), rule: RULES[rule] ? rule : D.defaultRule, kit, until: now() + D.answerWait * 1000 };
-  for (const k of to) send({ t: 'dch', to: k, id: pending.id, rule: pending.rule, kit, all: to, place: duelPlace(), pg: pvpLinkMs() });
+  pending = { id: net.slot * 1000 + (nextId++ % 1000), to, ok: new Set(), no: new Set(), rule: RULES[rule] ? rule : D.defaultRule, kit, wood: !!wood && kit === 'sabers', until: now() + D.answerWait * 1000 };
+  for (const k of to) send({ t: 'dch', to: k, id: pending.id, rule: pending.rule, kit, wd: pending.wood ? 1 : 0, all: to, place: duelPlace(), pg: pvpLinkMs() });
   showBanner('', to.length > 1 ? 'FREE-FOR-ALL: CHALLENGE SENT TO ' + to.length : 'CHALLENGE SENT TO ' + nameOf(to[0]), 1.8);
   S.uiHover && S.uiHover();
   return true;
@@ -135,7 +137,7 @@ on('dch', (m) => {
   // busy (fighting, another card up, somewhere a duel can't be fought, a gunner asked to a sabers-only duel): turned down
   if (M || incoming || pending || duelPlace() !== m.place || G.paused || G.skillSelect) return void send({ t: 'dans', to: from, id: m.id, ok: 0, why: 'busy' });
   if (kit === 'sabers' && G.hero !== 'jedi') return void send({ t: 'dans', to: from, id: m.id, ok: 0, why: 'hero' });
-  incoming = { id: m.id, from, rule: RULES[m.rule] ? m.rule : D.defaultRule, kit, all: Array.isArray(m.all) ? m.all.slice(0, D.ffa.max - 1) : [net.slot], place: m.place, pg: +m.pg || 0, until: now() + D.answerWait * 1000 };
+  incoming = { id: m.id, from, rule: RULES[m.rule] ? m.rule : D.defaultRule, kit, wood: !!m.wd && kit === 'sabers', all: Array.isArray(m.all) ? m.all.slice(0, D.ffa.max - 1) : [net.slot], place: m.place, pg: +m.pg || 0, until: now() + D.answerWait * 1000 };
   S.reward && S.reward(0);
   if (ui.card) ui.card('incoming', incomingView());
 });
@@ -148,7 +150,7 @@ export function answer(ok){
   if (!ok) return;
   // the challenger referees: wait for their first word ('dst'), which puts this fighter on their mark (a free-for-all
   // waits for everyone asked to answer first)
-  M = newMatch({ id: c.id, s: [c.from, net.slot], rule: c.rule, kit: c.kit, place: c.place, ring: ringFor(c.place, c.kit, (c.all || []).length + 1), ref: false, me: 1, pvp: true, lk: c.pg + pvpLinkMs() });
+  M = newMatch({ id: c.id, s: [c.from, net.slot], rule: c.rule, kit: c.kit, wood: c.wood, place: c.place, ring: ringFor(c.place, c.kit, (c.all || []).length + 1), ref: false, me: 1, pvp: true, lk: c.pg + pvpLinkMs() });
   if (c.all.length > 1) showBanner('', 'WAITING FOR THE OTHERS TO ANSWER', 2.4);
 }
 on('dans', (m) => {
@@ -172,7 +174,7 @@ function launch(){
   const yes = p.to.filter(k => p.ok.has(k));
   if (!yes.length){ if (p.to.length > 1 || !p.no.size) showBanner('', p.no.size ? 'NOBODY TOOK IT UP' : 'NO ANSWER', 1.8); return; }
   if (M || !duelPlace()){ for (const k of yes) send({ t: 'dq', id: p.id, to: k }); return; }
-  M = newMatch({ id: p.id, s: [net.slot, ...yes], rule: p.rule, kit: p.kit, place: duelPlace(), ring: ringFor(duelPlace(), p.kit, yes.length + 1), ref: true, me: 0, pvp: true,
+  M = newMatch({ id: p.id, s: [net.slot, ...yes], rule: p.rule, kit: p.kit, wood: p.wood, place: duelPlace(), ring: ringFor(duelPlace(), p.kit, yes.length + 1), ref: true, me: 0, pvp: true,
     pgs: { [net.slot]: pvpLinkMs(), ...(p.pgs || {}) } });
   if (M.place === 'sandbox'){ const pp = playerPos(); M.ring = { x: Math.round(pp.x), z: Math.round(pp.z), r: D.ring.sandbox.r }; }   // (the challenger's sandbox floor: everyone fights on the same spot)
   M.lk = linkOf(M);
@@ -186,7 +188,7 @@ export function startPractice(rule = D.defaultRule){
   enemies.length = 0;
   const pp = playerPos();
   // a gunner practises ANY HERO: a gunman for a mirror, and cover in the ring
-  M = newMatch({ id: -1, s: ['me', 'mirror'], rule: RULES[rule] ? rule : D.defaultRule, kit: G.hero === 'jedi' ? 'sabers' : 'any', place: 'sandbox',
+  M = newMatch({ id: -1, s: ['me', 'mirror'], rule: RULES[rule] ? rule : D.defaultRule, kit: G.hero === 'jedi' ? 'sabers' : 'any', wood: G.hero === 'jedi' && woodWanted(), place: 'sandbox',
     ring: { x: Math.round(pp.x), z: Math.round(pp.z), r: D.ring.sandbox.r }, ref: true, me: 0, pvp: false });
   beginMatch();
   return true;
@@ -274,7 +276,7 @@ function setPhase(ph, dur){
 }
 function tell(){ if (M && M.ref && M.pvp){ lastSent = now(); send(stateMsg()); } }
 const r2 = (n) => Math.round(n * 100) / 100;
-const stateMsg = () => ({ t: 'dst', id: M.id, s: M.s, rule: M.rule, kit: M.kit, place: M.place, ring: M.ring, ph: M.ph, hits: M.hits.map(r2), hp: M.hp.map(r2), rounds: M.rounds,
+const stateMsg = () => ({ t: 'dst', id: M.id, s: M.s, rule: M.rule, kit: M.kit, wd: M.wood ? 1 : 0, place: M.place, ring: M.ring, ph: M.ph, hits: M.hits.map(r2), hp: M.hp.map(r2), rounds: M.rounds,
   out: M.out.map(o => o ? 1 : 0), g: [...M.gone], round: M.round, clock: Math.round(M.clock * 10) / 10, sud: M.sudden ? 1 : 0, win: M.win, champ: M.champ, lk: M.lk, w: worldKey(), ends: Math.round((phaseEnds - now()) / 100) / 10, rm: [...M.rematch] });
 
 // a clean hit (or a part of one: a bolt, a burn): seat index `by` struck someone
@@ -338,7 +340,7 @@ function apply(ph){
     const foes = M.s.filter(k => k !== mySeat());
     G.duel = G.duel || { pvp: M.pvp, fighting: true, foes, foe: foes[0], rule: M.rule, kit: M.kit, phase: ph, widen: 0, outs: [] };
     G.duel.foes = foes; G.duel.foe = foes[0];
-    G.duel.phase = ph; G.duel.rule = M.rule; G.duel.kit = M.kit; G.duel.widen = M.lk > D.lag.poor ? D.lag.parryWiden : 0;
+    G.duel.phase = ph; G.duel.rule = M.rule; G.duel.kit = M.kit; G.duel.wood = !!M.wood; G.duel.widen = M.lk > D.lag.poor ? D.lag.parryWiden : 0;
   }
   syncOuts();
   if (ph === was) return;
@@ -351,7 +353,7 @@ function apply(ph){
     if (M.place !== 'sandbox' && D.ring[M.place]) showRing(M.ring.r > D.ring[M.place].r);
     showCover(M.kit === 'any');
     const vs = M.s.length > 2 ? 'FREE-FOR-ALL · ' + M.s.length + ' FIGHTERS' : seatName(M.s[0]) + '  vs  ' + seatName(M.s[1]);
-    showBanner('ROUND ' + M.round, vs, D.beats.enter + 0.6, { kicker: RULES[M.rule].name + (M.kit === 'any' ? ' · ANY HERO' : '') });
+    showBanner('ROUND ' + M.round, vs, D.beats.enter + 0.6, { kicker: RULES[M.rule].name + (M.kit === 'any' ? ' · ANY HERO' : M.wood ? ' · WOODEN SABERS' : '') });
   } else if (ph === 'count'){
     countN = -1;
   } else if (ph === 'fight'){
@@ -445,7 +447,7 @@ on('dst', (m) => {
     if (!M || M.id !== m.id){ if (M){ showCover(false); showRing(false); } M = newMatch({ id: m.id, s, me: -1, ref: false, pvp: true }); }
   } else if (!M || M.id !== m.id) return;
   if (m.ph === 'gone') return void (M.ph = 'gone');
-  Object.assign(M, { s, a: s[0], b: s[1], me: s.indexOf(net.slot), rule: m.rule, kit: KITS[m.kit] ? m.kit : D.defaultKit, place: m.place, ring: m.ring, hits: m.hits, hp: m.hp,
+  Object.assign(M, { s, a: s[0], b: s[1], me: s.indexOf(net.slot), rule: m.rule, kit: KITS[m.kit] ? m.kit : D.defaultKit, wood: !!m.wd, place: m.place, ring: m.ring, hits: m.hits, hp: m.hp,
     rounds: m.rounds, out: (m.out || []).map(Boolean), gone: new Set(m.g || []), round: m.round, clock: m.clock, sudden: !!m.sud, win: m.win, champ: m.champ, lk: m.lk, ends: m.ends, seen: now() });
   syncOuts();
   const rmWas = [...(M.rematch || [])].join();

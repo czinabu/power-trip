@@ -9,6 +9,8 @@
 //   · sunk:  a forearm, hand or gun-arm elbow inside the trunk (cm, against a plain ellipse)
 //   npm run build && node tools/shots/pose-audit.mjs <out-dir> <jedi|mando|trooper> [weapons or forms] [moves]
 //   DIST=<an index.html> checks another build · FILM=0 only measures · EVERY=<n> keeps every nth frame of a strip ·
+//   MOTION=1 writes per-frame root speed/position, actual head world axes, gait phase and locked-ball positions in JSON.
+//   The held clock and real movement checks reject frozen audits; the room is used for repeatability.
 //   CELL=<px> · JSON=<file> keeps the numbers · CHROMIUM=<a chromium>
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
@@ -88,12 +90,17 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || 
 const page = await browser.newPage({ viewport: { width: 340, height: 420 } });
 page.on('pageerror', e => console.log('page error', e.message));
 await page.addInitScript(() => {
-  const real = performance.now.bind(performance), raf = requestAnimationFrame.bind(window);
-  let held = null, q = [];
-  performance.now = () => held == null ? real() : held;
-  window.requestAnimationFrame = (f) => { if (held == null) return raf(f); q.push(f); return q.length; };
-  window.__hold = () => { held = real(); };
-  window.__step = () => { held += 1000 / 60; const run = q; q = []; for (const f of run) f(held); };
+  // Always queue frames, including boot: switching from the browser's RAF to
+  // a queue halfway through could leave a pending callback stranded forever.
+  navigator.getGamepads = () => [];   // a physical controller must not steer the audit
+  let vt=0, q=[];
+  performance.now=()=>vt;
+  window.requestAnimationFrame=f=>{q.push(f);return q.length;};
+  window.cancelAnimationFrame=()=>{};
+  const frame=ms=>{vt+=ms;const run=q;q=[];for(const f of run)f(vt);return run.length;};
+  const pump=setInterval(()=>frame(1000/60),16);
+  window.__hold=()=>clearInterval(pump);
+  window.__step=()=>frame(1000/60);
   try {
     const S = { jpt_quality: 'low', sw_fullscreen: '0', sw_asktrain: '1', sw_sandbox_map: 'grassland' };
     for (const h of ['jedi', 'mando', 'trooper']){ S['sw_camp_' + h] = '1'; S['sw_trained_' + h] = '1'; }
@@ -103,19 +110,37 @@ await page.addInitScript(() => {
 });
 await page.goto(pathToFileURL(process.env.DIST || path.join(root, 'dist/index.html')).href + '?' + hero);
 await page.waitForFunction(h => window.GAME && GAME.G && document.getElementById('hero-' + h), hero, { timeout: 90000 });
-await page.evaluate(h => { document.getElementById('hero-' + h).click(); document.getElementById('mode-sandbox').click(); }, hero);
+await page.evaluate(h=>{ const {G}=GAME; GAME.setHero(h); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode='play'; G.paused=false; G.skillSelect=false; GAME.shared.lockFallback=true; },hero);
 for (let i = 0; i < 60 && !(await page.evaluate(() => GAME.G.mode === 'play')); i++){
   await page.evaluate(() => { for (const s of ['#goText', '#trainNo', '#forms [data-go]']){ const x = document.querySelector(s); if (x && x.offsetParent) x.click(); } });
   await page.waitForTimeout(500);
 }
-await page.waitForTimeout(3000);
+await page.waitForTimeout(1000);
+for(let i=0;i<15;i++){
+  const state=await page.evaluate(()=>{ for(const s of ['#sbclose','#sbdone','#goText','#trainNo','#forms [data-go]']) { const x=document.querySelector(s); if(x&&x.offsetParent)x.click(); }
+    return { mode:GAME.G.mode, menu:GAME.G.sbMenu, skill:GAME.G.skillSelect, paused:GAME.G.paused, cutscene:!!GAME.G.cutscene }; });
+  if(state.mode==='play'&&!state.menu&&!state.skill&&!state.paused&&!state.cutscene)break;
+  await page.waitForTimeout(200);
+}
+const ready=await page.evaluate(()=>({mode:GAME.G.mode,menu:!!GAME.G.sbMenu,skill:!!GAME.G.skillSelect,paused:!!GAME.G.paused,cutscene:!!GAME.G.cutscene})); console.log('sandbox ready',ready);
+if(ready.mode!=='play'||ready.menu||ready.skill||ready.paused||ready.cutscene)throw Error('Sandbox not running');
 await page.evaluate(() => __hold());
 await page.waitForTimeout(600);
+const verify=await page.evaluate(()=>{
+  const {G:g,player:p,gfx}=GAME, gt=g.gt, draw=gfx.composer.render, render=gfx.renderer.render;
+  gfx.composer.render=()=>{}; gfx.renderer.render=()=>{};
+  let n=0;
+  try{GAME.keys.w=true;for(let i=0;i<10;i++)n+=__step();}
+  finally{GAME.keys.w=false;gfx.composer.render=draw;gfx.renderer.render=render;}
+  return {gtBefore:gt,gtAfter:g.gt,speed:Math.hypot(p.moveVel.x,p.moveVel.z),ticks:n,mode:g.mode,paused:g.paused,skill:g.skillSelect,sbplan:g.sbPlan,card:g.cardUp,still:p.still,grounded:p.grounded,position:p.group.position.toArray(),downed:p.downed};
+});
+console.log('clock/input check',verify);
+if(verify.gtAfter<=verify.gtBefore||verify.speed<.1)throw Error('Frozen or ignored movement');
 await page.evaluate(() => {
   const { G, player: p, solids, camera, gfx } = GAME, R = p.rig, V = p.group.position.constructor, Q = p.group.quaternion.constructor;
   const draw = gfx.composer.render.bind(gfx.composer);
   gfx.composer.render = () => {};
-  const key = (k, on) => document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, bubbles: true }));
+  const key = (k, on) => { document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, bubbles: true })); if(['w','a','s','d','shift','alt'].includes(k.toLowerCase())) GAME.keys[k.toLowerCase()] = on; };
   const btn = (b, on) => document.dispatchEvent(new MouseEvent(on ? 'mousedown' : 'mouseup', { button: b, bubbles: true }));
   let keep = '', taps = [];
   const HELD = ['w', 'a', 's', 'd', ' ', 'Shift', 'f', 'alt', 'Control'];
@@ -162,6 +187,12 @@ await page.evaluate(() => {
   const measure = () => {
     p.group.updateMatrixWorld(true);
     const F = { q: J.map(([, o]) => o.quaternion.toArray()), vis: p.vis.quaternion.toArray(), bad: {} };
+    const forward=new V(0,0,1).transformDirection(R.head.matrixWorld), hUp=new V(0,1,0).transformDirection(R.head.matrixWorld);
+    const right=new V(0,1,0).cross(forward).normalize(), levelUp=forward.clone().cross(right).normalize();
+    F.motion = { gt:G.gt, blocking:!!p.blockHeld, firing:!!p.firing, aiming:!!p.aiming, sprinting:!!p.sprinting, walking:!!p.walking, headPitch: Math.asin(Math.max(-1,Math.min(1,forward.y)))*deg, headRoll: Math.atan2(hUp.dot(right),hUp.dot(levelUp))*deg, headYaw: Math.atan2(forward.x,forward.z)*deg,
+      speed:Math.hypot(p.moveVel.x,p.moveVel.z), position:p.group.position.toArray(), gait:p._gait?.w || 0, grounded:p.grounded, duty:p._gait?.dutyF?.[0]||0, cycle:p._gait?.cyc||0,
+      hipY:R.hips.getWorldPosition(new V()).y-p.group.position.y,
+      ankles:[R.legL,R.legR].map((l,k)=>({lock:!!p._gait?.locks?.[k] && p._gait.w>.95,ball:l.ank.localToWorld(new V(0,-.1,.115)).toArray()})) };
     for (const [s, a] of A){
       const e = a.el.quaternion, fx = 2 * Math.atan2(e.x, e.w) * deg, flex = -Math.atan2(Math.sin(fx / deg), Math.cos(fx / deg)) * deg;
       if (flex < -4) F.bad['elbow' + s + ' back'] = -flex; if (flex > 150) F.bad['elbow' + s + ' shut'] = flex;
@@ -231,7 +262,7 @@ await page.evaluate(() => {
     }
     const bad = {}; F.forEach((f, i) => { for (const k in f.bad){ const b = bad[k] || (bad[k] = { n: 0, worst: 0, f: 0 }); b.n++; if (f.bad[k] > b.worst){ b.worst = +f.bad[k].toFixed(1); b.f = i; b.st = f.st; } } });
     const legs = window.__legs ? F.map((f, i) => [i, ...[10, 11, 12, 13, 14, 15].map(j => +(2 * Math.atan2(f.q[j][0], f.q[j][3]) * deg).toFixed(0)), f.off || ''].join(' ')) : null;
-    return { legs, pops: pops.sort((a, b) => (b.deg - b.near) - (a.deg - a.near)), bad, img: film ? cv.toDataURL('image/jpeg', 0.88) : null };
+    return { motion:F.map(x=>x.motion), legs, pops: pops.sort((a, b) => (b.deg - b.near) - (a.deg - a.near)), bad, img: film ? cv.toDataURL('image/jpeg', 0.88) : null };
   };
 });
 const rows = [];
@@ -266,7 +297,10 @@ for (const w of WEAP){
     const r = await page.evaluate(o => __play(o), { weapon: name, move: MOVES[m], every: EVERY, cell: CELL, views: VIEWS, film: FILM, hero });
     if (r.img) writeFileSync(path.join(out, `${hero}-${w.replace(':', '-')}-${m}.jpg`), Buffer.from(r.img.split(',')[1], 'base64'));
     if (r.legs) console.log(r.legs.join('\n'));
-    rows.push({ hero, weapon: w, move: m, pops: r.pops, bad: r.bad });
+    const maxSpeed=Math.max(...r.motion.map(v=>v.speed));
+    if(r.motion.at(-1).gt<=r.motion[0].gt)throw Error('No simulation time for '+hero+' '+w+' '+m);
+    if(['walk','run','strafe','back','stop','turn','sprint','guardwalk','runfire'].includes(m)&&maxSpeed<0.8)throw Error('No real movement for '+hero+' '+w+' '+m);
+    rows.push({ hero, weapon: w, move: m, pops: r.pops, bad: r.bad, ...(process.env.MOTION === "1" ? {motion:r.motion} : {}), maxSpeed });
     console.log(`${w} ${m}: pops ${r.pops.length}${r.pops.slice(0, 4).map(o => ` [${o.j} f${o.f} ${o.near}>${o.deg}°${o.cm == null ? '' : ' ' + o.cm + 'cm'} ${o.st}]`).join('')}${Object.entries(r.bad).map(([k, b]) => ` {${k} ${b.worst} x${b.n} f${b.f}}`).join('')}`);
   }
 }

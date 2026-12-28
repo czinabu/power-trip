@@ -121,5 +121,6 @@ export function hubDoorSigns(W, wings, K, o = {}){
     K.sign(to.short + '  ›', ox * (H - 0.4), o.signY ?? 7.4, oz * (H - 0.4), ry, { w: 6, size: 64, ...(o.sign || {}) });
     if (!W.walk) K.strip(ox * (H - 14), oz * (H - 14), ox * (H - 0.6), oz * (H - 0.6), 3.2, o.runner ?? 0x5ad2ff, 0.16);
   }
+  if (W.annex){ const [ox, oz] = SIDE_OUT[W.annex.side]; K.sign(W.annex.short + '  ›', ox * (H - 0.4), o.signY ?? 7.4, oz * (H - 0.4), Math.atan2(-ox, -oz), { w: 6, size: 64, ...(o.sign || {}) }); }   // (a door into a mode's own room)
   if (W.out){ const [ox, oz] = SIDE_OUT[W.out.side]; if (!W.walk) K.strip(ox * (H - 14), oz * (H - 14), ox * (H - 0.6), oz * (H - 0.6), 3.2, o.runner ?? 0x5ad2ff, 0.16); K.sign(W.out.short + '  ›', ox * (H - 0.5), W.out.signY ?? 8.75, oz * (H - 0.5), Math.atan2(-ox, -oz), { w: 6, size: 64, ...(o.sign || {}) }); }   // (a way out on foot: over its arch)
 }

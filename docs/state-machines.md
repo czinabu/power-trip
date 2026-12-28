@@ -128,6 +128,12 @@ mode is a new row. RETRY (after a fall) and RESTART pick by the run's kind and a
 pause and end screens offer RETURN TO the hub. `goHome()` clears it, so anything that uses `goHome()` as a reset on
 the way into another run must put it back (RETURN TO STORY from training does).
 
+**Every run under way keeps its place.** A hero can be partway through their own story and Act IV at once. A slot holds one run, so the
+autosave carries all of them in `kept`, one for each hero's story and each hero's Act IV (`game/saved-runs.js` `keptRuns`, written by
+`game/saves.js` `keepRuns`). `gateRun()` is the hero's Act IV run and `gateNext()` says whether it was played after their story, which
+is what CONTINUE and the hub's tables go by. When a host goes home, the guests in their run are called along, however they joined
+(`game/hub.js` `hubcall`).
+
 ## Already explicit elsewhere
 
 - **Enemy AI**: `e.state` strings (`chase`, `think`, `windup`, `recover`…), `enemies/ai.js`, documented in
@@ -169,7 +175,7 @@ Ordered by how much trouble they can cause. None of these were changed.
 | --- | --- | --- | --- |
 | 1 | **Retry and restart** | `ui/menus.js` `beginPlay` (dead branch) and `restartRun` | Two more chains over the run-kind flags, in different orders. The launch itself is a table now. |
 | 2 | **The run waiting on the menu** | `G.resumeRun`, written in 12 places over 5 files, plus `parked` and `latestRun` in `game/saved-runs.js` | `resumeRun()` uses the run up as it begins, and every way back to the menu must put one back (`followHero`). A route that forgets leaves no CONTINUE. |
-| 3 | **Where a run came from, and the way home** | `G.fromHub`, `G.partyRun`, `G.hubArrive`, `G.hubWing`, `G.modeSel === 'temple'` | The RETURN TO button is `state !== 'menu' && G.fromHub && !G.hub`. `goHome` clears `fromHub`; `leaveHub`, `followHostRun` set it. Now named by `runOrigin()`, still two flags. |
+| 3 | **Where a run came from, and the way home** | `G.fromHub`, `G.partyRun`, `G.hubArrive`, `G.hubWing`, `G.modeSel === 'temple'` | The RETURN TO button shows for a run with `G.fromHub`, and for any chapter of a story that isn't a co-op guest's (`ownChapter`). `goHome` clears `fromHub`; `leaveHub`, `followHostRun` set it. Now named by `runOrigin()`, still two flags. |
 | 4 | **Co-op role in a run** | `net.role`, `net.status`, `G.coopGuest` (11 writes, 6 files), `G.coopWasGuest` (9), `G.coopJoin` (8) | Three booleans encode solo / joining / following / fell out of the host's fight / host. The "back in the host's fight" check re-derives the run kind by hand. |
 | 5 | **Overlays** | `G.paused` (21 writes), `G.skillSelect` (29 writes, 14 files), `G.cardUp` (10), `G.sbMenu`, `G.sbPlan`, plus `setOverlayState` and the menu step in `ui/menus.js` | Many screens each flip the same flags; closing one can unfreeze under another. `HOLDS` lists them now, nothing owns them yet. |
 | 6 | **Campaign position** | `G.chapter`, `G.chapterClosed`, `G.checkpoint`, `G.actTwo`, `G.storyHero`, `G.ngPlus`, `G.ngNext` | The save's `closed` flag and `G.chapterClosed` say the same thing in two places. |

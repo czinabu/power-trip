@@ -152,7 +152,7 @@ export const TREES = {
   mando: { nm: 'CLAN TREE', branches: [
     { id: 'armor', nm: 'ARMOR', line: 'Defense' },
     { id: 'arsenal', nm: 'ARSENAL', line: 'Weapons' },
-    { id: 'jet', nm: 'JETPACK', line: 'Speed & gadgets' },
+    { id: 'jet', nm: 'JETPACK', before: 'MOBILITY', line: 'Speed & gadgets' },   // (before: its name until he has one, game/not-yet.js)
   ], of: {
     plating: 'armor', grit: 'armor', gam: 'armor', creed: 'armor', super: 'armor', theway: 'armor',
     trigger: 'arsenal', optics: 'arsenal', rangefinder: 'arsenal', ord: 'arsenal', incend: 'arsenal', arsenal: 'arsenal',

@@ -9,7 +9,7 @@
    too. Settings · KILL CAM turns it off.
 
    kinds    what earns one:
-            last   the last foe of a fight falls (nothing left and nothing waiting to come in)
+            last   the last foe of a fight is shot down (nothing left and nothing waiting to come in), or taken down by hand (`ahead`)
             duel   a saber finisher kills a big foe (an elite, a heavy, a rank IV duellist, a champion, the Warbringer),
                    with nobody else close
             boss   a boss goes down (his minions and shots are already cleared by then)
@@ -23,9 +23,6 @@
                    up, and the shot's time and its slow motion count from where it lands (killBeat)
             spare  the same boss let live: the weapon comes down, his head goes down, no slow motion
             volley  the end of the Marshal's last order (boss/marshal-order.js): his squad's guns on him, then his fall
-            still   the last foe of a fight, dead on his feet, falling behind a hero who has turned away (game/aura.js)
-            standoff the Mandalorian's: seen past the last foe, still on his feet, as the gun goes down
-            lookback the trooper's: walking out of the blast he has just thrown over his shoulder
             torn    the end of Darth Kharel's (boss/kharel-gate.js): the gate drags him to its mouth, then his fall
             turn, dark, vessel (dark, for one as tall as Darth Kharel), storm, volley, sky (the Magistrate over his burning floor, boss/magistrate-sky.js), torn  not a kill: THE TURNS OF A BOSS'S FIGHT and his last set piece (boss/vexis-turns.js, vexis-storm.js),
                    while nothing can land on anyone. `staged`: the attacks you were mashing don't cut it short; a step, a jump or
@@ -77,9 +74,6 @@ export const KILLCAM = {
     storm: { dur: 2, slow: 1, coop: 1, always: true, staged: true, grace: 1 },
     torn: { dur: 4.6, slow: 0.75, coop: 0.8, always: true, staged: true, grace: 0.7 },
     sky: { dur: 2.4, slow: 0.9, coop: 0.92, always: true, staged: true, grace: 1 },
-    still: { dur: 1.9, slow: 0.62, coop: 0.8, always: true, staged: true, grace: 0.8 },
-    standoff: { dur: 2.3, slow: 0.7, coop: 0.8, always: true, staged: true, grace: 0.8 },
-    lookback: { dur: 2.9, slow: 0.62, coop: 0.8, always: true, staged: true, grace: 1 },
     volley: { dur: 4.4, slow: 0.7, coop: 0.75, always: true, staged: true, grace: 0.7 },
   },
   shots: {

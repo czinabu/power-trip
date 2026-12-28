@@ -348,22 +348,41 @@ export function shuttle(K, pal, x, z, y0 = 0, fly = null, back = false){
 }
 
 /* ---------------- THE TRAINING WING ---------------- */
+/* THE DOJO FROM OUTSIDE (the sandbox's room, through the north door: data/hub.js `annex`): a covered way across the terrace to a
+   timber hall under a deep tiled roof, seen through the arches either side of the door. A picture past the edge */
+function dojoOutside(off, pal, stoneD, trim){
+  const g = shared.arenaGroup, wood = std(pal.wood ?? 0x7a5230, 0.8), woodD = std(pal.woodD ?? 0x52361e, 0.85), wall = std(0xdccdb4, 0.95), tile = std(pal.tile ?? 0x2c6490, 0.9), paper = glowM(pal.lamp ?? 0xffd48c);
+  const put = (geo, mat, x, y, d) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, -(off + d)); m.userData.passThrough = true; m.castShadow = false; g.add(m); return m; };
+  // a gabled roof, `w` across and `len` deep, its ridge running away from the wall
+  const roof = (w, h, len, y, d, over) => { const s = new THREE.Shape(); s.moveTo(-w / 2 - over, 0); s.quadraticCurveTo(-w / 4, h * 0.3, 0, h); s.quadraticCurveTo(w / 4, h * 0.3, w / 2 + over, 0); s.lineTo(w / 2 + over, -0.5); s.lineTo(-w / 2 - over, -0.5); s.closePath();
+    put(new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false }), tile, 0, y, d + len); put(new THREE.BoxGeometry(0.6, 0.5, len + 0.8), trim, 0, y + h + 0.1, d + len / 2); };
+  // the covered way
+  put(new THREE.BoxGeometry(9.4, 8.6, 11), wall, 0, 4.3, 7.5); roof(9.4, 3.2, 11.4, 8.8, 1.9, 1.2);
+  for (const s of [-1, 1]) for (const d of [2.6, 5.8, 9, 12.2]) put(new THREE.BoxGeometry(0.5, 8.6, 0.5), woodD, s * 4.75, 4.3, d);
+  for (const s of [-1, 1]) for (const d of [4.2, 7.4, 10.6]) put(new THREE.BoxGeometry(0.2, 3.4, 2.2), paper, s * 4.65, 4.6, d);
+  // the hall
+  const W = 46, D0 = 13, dep = 44;
+  put(new THREE.BoxGeometry(W + 3, 16, dep + 3), stoneD, 0, -8, D0 + dep / 2); put(new THREE.BoxGeometry(W, 12, dep), wall, 0, 6, D0 + dep / 2); roof(W, 11, dep + 5, 12.2, D0 - 2.5, 3.4);
+  for (const y of [0.6, 8.2, 11.6]) put(new THREE.BoxGeometry(W + 0.5, 0.6, 0.5), woodD, 0, y, D0 - 0.1);
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++){ const x = s * (5.6 + i * 5.8); put(new THREE.BoxGeometry(0.7, 12, 0.6), wood, x, 6, D0 - 0.1); if (i < 3){ put(new THREE.PlaneGeometry(4, 5), paper, x + s * 2.9, 5, D0 - 0.05); for (const k of [-1, 0, 1]) put(new THREE.BoxGeometry(0.14, 5, 0.16), woodD, x + s * 2.9 + k * 1.0, 5, D0 - 0.1); put(new THREE.BoxGeometry(4.2, 0.16, 0.16), woodD, x + s * 2.9, 5.6, D0 - 0.1); } }
+}
 /* laid out about the line from the door (west) to the crest (east), the same on either side of it:
      · a stone WALK from the door to the sparring hall's ring, crossed by one to the two smaller mats: the training grounds
        to the north, the proving ground to the south, each under a sign on a frame, its practice posts in a row behind;
      · the SPARRING HALL's ring, the biggest, with the spectators' stand behind it under the crest;
-     · the duel ring's marker north of that ring, the duel honours facing it from the south; racks, benches and trees in pairs.
+     · the duel ring's marker north of that ring, the duel honours facing it from the south; racks, benches and trees in pairs;
+     · the forge's door in the south wall, and the DOJO's across from it in the north (dojoOutside).
    The floor inside the duel ring's widest radius (data/duel-mode.js ring.temple.big) stays clear. */
 function training(L, K, pal, R){
   const stone = std(pal.stone ?? 0xd6cfbe), stoneD = std(pal.stoneD ?? 0xa89f8c), trim = std(pal.trim ?? 0xd8b860, 0.45, 0.55);
   const wood = std(pal.wood ?? 0x7a5230, 0.8), woodD = std(pal.woodD ?? 0x52361e, 0.85);
   const s = buildSanctum({ style: 'temple', seed: 73, wallH: 28, rise: 15, bay: 9, gallery: [11], windowW: 2.6,
-    doors: ['w', 's'], sigilSide: 'e', doorW: 8, doorH: 10, doorArch: true,
+    doors: ['w', 's', 'n'], sigilSide: 'e', doorW: 8, doorH: 10, doorArch: true,
     arcade: ['n', 's'], arcadeTop: 20, statueH: 8, light: [30, 42, 14], shaftOp: 0.13, shaftColor: 0xfff0d0,
     ...hallPal(pal), cloth: pal.red ?? 0x8a3a24,
     door: 0xffe8c0, vaultGlow: 0.45 });
   const H = shared.arenaHalf;
-  for (const side of ['n', 's']) terrace(side, s.off, H * 2, stoneD, trim);
+  terrace('n', s.off, H * 2, stoneD, trim, 11); terrace('s', s.off, H * 2, stoneD, trim); dojoOutside(s.off, pal, stoneD, trim);
   // the three MATS: sanded, a gold edge, a tiled border let into the floor round each
   const mat = std(pal.mat ?? 0xa8946f, 0.95), matHi = glowM(pal.trim ?? 0xd8b860, 0.6), line = std(pal.woodD ?? 0x52361e, 0.9);
   const flatOn = (geos, m, y) => { const f = live(new THREE.Mesh(mergeGeometries(geos, false), m)); f.position.y = y; f.receiveShadow = true; shared.arenaGroup.add(f); for (const q of geos) q.dispose(); };
@@ -389,7 +408,9 @@ function training(L, K, pal, R){
     };
     slabs(cx - w - x0, cx - w, 0, PI); slabs(x1 - cx - w, cx + w, 0, 0); slabs(zm - w, cx, -w, PI / 2); slabs(zm - w, cx, w, -PI / 2);
     // and one from the proving ground's mat to the forge's door, in the middle of the south wall
-    { const z0 = zm + 9.5 + Math.sqrt(9.5 ** 2 - cx * cx) + 0.5 - 2, z1 = H; run(-w, w, z0, z1); for (const t of [-1, 1]) rule(t * w, t * w, z0, z1); slabs(z1 - z0, 0, z0, -PI / 2); }
+    { const z0 = zm + 9.5 + Math.sqrt(9.5 ** 2 - cx * cx) + 0.5 - 2, z1 = H; run(-w, w, z0, z1); for (const t of [-1, 1]) rule(t * w, t * w, z0, z1); slabs(z1 - z0, 0, z0, -PI / 2);
+      // the same on the other side, from the training grounds' mat to the dojo's door in the north wall
+      run(-w, w, -z1, -z0); for (const t of [-1, 1]) rule(t * w, t * w, -z1, -z0); slabs(z1 - z0, 0, -z0, PI / 2); }
     // where they cross, a round of blue in a gold ring
     tile.push(lay(new THREE.CircleGeometry(1.5, 40), cx, 0)); edge.push(lay(new THREE.RingGeometry(1.5, 1.72, 40), cx, 0), lay(new THREE.CircleGeometry(0.7, 4), cx, 0).translate(0, 0.012, 0));
     flatOn(slab, stone, 0.014); flatOn(joint, stoneD, 0.02); flatOn(tile, std(pal.tile ?? 0x2c6490, 0.9), 0.024); flatOn(edge, trim, 0.028);

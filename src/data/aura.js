@@ -5,17 +5,14 @@
    still   THE LAST ONE STANDS. The last foe of a fight doesn't fall. He stands there with it done, until:
              blade  the Jedi (and the Mandalorian with the darksaber out) turns their back on him, or puts the blade away: he goes
                     down behind them, in the parts he was cut into
-             gun    the Mandalorian lowers the gun: seen past the man he shot, who drops out of the picture
+             gun    the Mandalorian lowers the gun, and the man he shot drops
              blast  the trooper turns his back: a charge goes over his shoulder, and he doesn't look at what it does
      cd        s before it can happen again: rare, or it is a rule and not a moment
-     least     s he stands at the very least · most: s before he falls by himself, with no picture of it
+     least     s he stands at the very least · most: s before he falls by himself
      back      how far you have turned from him (the cosine: 1 is looking at him, -1 is your back square to him)
      quiet     (gun) s since the last shot, with nothing aimed
      near      [m, m]: how far from you he must be killed
-     beat      s from the cut to the picture until he goes · fly: (blast) the part of that the charge is in the air for
-     shot      blade, blast: from in front of you, low, him behind your shoulder. dist, side, up (m), look (m up you), fov
-               gun: from behind him. back (m behind him), side, up (m), look (m up you), fov
-     kind      the kill cam's kind (data/killcam.js)
+     beat      s from that until he goes · fly: (blast) the part of that the charge is in the air for
 
    dread   THEY HAVE SEEN WHAT YOU DO. Drop `kills` of them within `within` s, then stop fighting and walk at the rest: the
            rank and file back away from you. Catch one up and he runs for it. An officer, a heavy or a duellist never does, nor
@@ -38,9 +35,9 @@
    hands   what his hands do (player/anim/cool.js): time s · spin [s, s], turns: the pistol on his finger · at: s the charge leaves his hand */
 export const AURA = {
   still: { cd: 75, least: 0.45, most: 3.4, back: -0.25, quiet: 0.5,
-    blade: { kind: 'still', near: [0, 5.5], beat: 0.4, shot: { dist: 3.1, side: 0.75, up: 1.2, look: 1.7, fov: 46 } },
-    gun: { kind: 'standoff', near: [4, 24], beat: 1.05, shot: { back: 1.75, side: 0.74, up: 0.95, look: 1.35, fov: 37 } },
-    blast: { kind: 'lookback', near: [4, 20], beat: 1.0, fly: 0.62, r: 4.2, shot: { dist: 3.7, side: 0.95, up: 1.0, look: 1.75, fov: 48 } },
+    blade: { near: [0, 5.5], beat: 0.4 },
+    gun: { near: [4, 24], beat: 1.05 },
+    blast: { near: [4, 20], beat: 1.0, fly: 0.62, r: 4.2 },
   },
   dread: { kills: 3, within: 6, open: 7, calm: 0.7, pace: [1.2, 9.5], need: 2, ahead: 13, aheadGun: 20, wide: 0.55, sure: 0.35, time: [3, 4], speed: 0.8, radius: 14, room: [4, 8], most: 7.5, rush: 5.5, push: 0.7, close: 2.6, run: [2.5, 3.5], cd: 30, word: 3,
     scorn: { time: 4.5, fire: [0.22, 0.55], miss: 0.03 }, quit: { part: 0.5, most: 3, kneel: 4.5, level: 2.6 } },

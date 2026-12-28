@@ -3,9 +3,10 @@
 // run's counter-twist, per form (data/agility.js). Presentation only: nothing here moves the hero or changes a
 // timer the game reads; it poses `vis` and the rig while movement.js and locomotion.js do the moving.
 
+import { DIM } from '../model/rig.js';
 import * as THREE from 'three';
 import { clamp } from '../../utils.js';
-import { G, player, isGunner } from '../../state.js';
+import { G, player, isGunner, isMando } from '../../state.js';
 import { AGILITY, MANDO_AGILITY } from '../../data/agility.js';
 import { FORM_OF } from '../../data/poses.js';
 import { mocapFlip, flipTurn, flipLegs } from './mocap.js';
@@ -20,6 +21,7 @@ import { MANDO_MOBILITY } from '../../data/mobility.js';
 import { TROOPER, gunLook } from '../../data/trooper.js';
 import { mandoAimPoint } from '../mando/weapons.js';
 
+const smooth01 = k => k * k * (3 - 2 * k);
 const TAU = Math.PI * 2;
 const COM = 1.12;   // centre of mass above the feet in the hero group's space (rig hips × model scale): flips turn here
 const _e = new THREE.Euler(), _v = new THREE.Vector3();
@@ -372,7 +374,7 @@ export function jediAgilityPost(dt, dr, vis, R, ctx){
   // saber holstered: no guard to carry the arms, so the slide and the wall-run pose them directly
   if (player.holstered){ if (player.flip && player.flip.acro) acroBareArms(R, player.flip, player.flip.p || 0); else bareArms(dr, R); }
   // after a slam: the knee goes down and the blade (or palm) stays planted, then he rises out of it
-  slamLanding(dt, dr, R, A.slam.kneel, ctx.inten);
+  slamLanding(dt, dr, R, vis, A.slam.kneel, ctx.inten);
   // a driven slide (Djem So's dash) sinks the hips through the move
   // (the slide's pop-up keeps the hips down in its squat while the feet come under them)
   if (player.flip && player.flip.drop){
@@ -395,17 +397,28 @@ function bareArms(dr, R){
   }
 }
 
-function slamLanding(dt, dr, R, kneel, inten){
+function slamLanding(dt, dr, R, vis, kneel, inten){
   if (player._agiSlam && !player.slamming && player.grounded) player.slamLandT = SLAM_LAND_T;
   player._agiSlam = player.slamming;
   if (!(player.slamLandT > 0)) { player._agiDrop = dr(player._agiDrop || 0, 0, 8); return; }
   player.slamLandT -= dt;
   if (player._stage){ player._agiDrop = dr(player._agiDrop || 0, 0, 8); return; }   // (the form's own landing: data/leaps.js)
   const k = 1 - clamp(player.slamLandT / SLAM_LAND_T, 0, 1);
-  const w = Math.min(1, k * 6) * (k > 0.55 ? 1 - (k - 0.55) / 0.45 : 1) * kneel * (1 - clamp(inten, 0, 1) * 0.8);
+  const mando = isMando(), w = (mando ? smooth01(clamp(k * 5, 0, 1)) : Math.min(1, k * 6)) * (k > 0.55 ? 1 - (k - 0.55) / 0.45 : 1) * kneel * (1 - clamp(inten, 0, 1) * 0.8);
+  if (mando){ mandoKneel(R, dr, vis, w); return; }
   poseLegs(R, dr, LEGS.kneel, w, 30);
   player._agiDrop = 0.42 * w;
   for (const L of [R.legL, R.legR]) L.ank.rotation.x = -(L.hip.rotation.x + L.knee.rotation.x) * 0.9;
+}
+/* THE MANDALORIAN'S LANDING is worked out from the floor up, however far over the slam left him: the back knee down on it, the
+   shin laid out behind, the front boot flat, the hips just high enough for both */
+function mandoKneel(R, dr, vis, w){
+  const tilt = vis.rotation.x + R.hips.rotation.x, L = R.legL, Q = R.legR;
+  poseLegs(R, dr, [-1.46 - tilt, 1.46, 0.06 - tilt, 1.42, 0.16], w, 45);
+  const high = (DIM.thigh + 0.09) / Math.max(0.6, Math.cos(vis.rotation.x)), now = R.hips.position.y + vis.position.y + (player._agiDrop || 0);
+  player._agiDrop = Math.max(0, now - high) * w;
+  L.ank.rotation.x = -(tilt + L.hip.rotation.x + L.knee.rotation.x);
+  Q.ank.rotation.x = -(tilt + Q.hip.rotation.x + Q.knee.rotation.x) * (1 - w) - 0.35 * w;
 }
 export const SLAM_LAND_T = 0.62;
 
@@ -550,7 +563,7 @@ export function mandoAgilityPost(dt, dr, vis, R, f, r){
   if (player.flip && !player.slamming){ mandoBody(dt, dr, vis, R, player.flip); if (player.flip && player.flip.kind === 'slide') slideTwist(dr, R, player.flip.hold || 0, MANDO_MOBILITY.slide.twist); }
   if (player._ankPose){ R.legL.ank.rotation.x = dr(R.legL.ank.rotation.x, player._ankPose[0], 18); R.legR.ank.rotation.x = dr(R.legR.ank.rotation.x, player._ankPose[1], 18); player._ankPose = null; }
   if (player.slamming) poseLegs(R, dr, LEGS.tuck, player.slamWind > 0 ? 1 : 0.35, player.slamWind > 0 ? 12 : 18);   // knees up in the wind-up, braced near-straight for the impact
-  slamLanding(dt, dr, R, M.slam.kneel, 0);
+  slamLanding(dt, dr, R, vis, M.slam.kneel, 0);
   if (player.grounded && player.dashT > 0 && !player.slamming && !player.flip){
     // ROCKET BOOST — he drops, the lead leg reaches into the skid and the trail leg drags
     const vx = player.vel.x, vz = player.vel.z;
@@ -560,10 +573,5 @@ export function mandoAgilityPost(dt, dr, vis, R, f, r){
     const side = Math.abs(vR) > Math.abs(vF);
     poseLegs(R, dr, side ? [-0.5, 0.95, 0.35, 0.3, 0.42] : (vF >= 0 ? LEGS.slide : [0.35, 0.3, -0.85, 1.0, 0.2]), w, 22);
     player._agiDrop = Math.max(player._agiDrop || 0, M.dodge.drop * w);
-  }
-  if (player.jetActive && !player.boosting){
-    // IGNITION / CLIMB — legs straight and together under the pack, toes pointed (Boba Fett on the rise)
-    const climb = clamp(player.vy / 8, 0, 1);
-    poseLegs(R, dr, mixLegs([-0.06, 0.22, 0.14, 0.42, 0.02], [0.02, 0.05, 0.08, 0.12, 0.0], climb), 1, 9);
   }
 }

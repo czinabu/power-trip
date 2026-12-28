@@ -10,15 +10,16 @@ import { setKit } from '../game/armory.js';
 import { applyJetTier, applyCellTier } from '../game/progression.js';
 import { SANDBOX_GROUNDS } from './battlemaps.js';
 import { kitTier } from '../game/sandbox-unlocks.js';
+import { TYTHON_DOJO } from './worlds.js';
 
-// each hero's room: the Jedi train in the temple's training room, the Mandalorian in the throne room at Sundari
+// each hero's room: the Jedi train in the dojo off the temple's training wing (its door leads there and back: data/hub.js `annex`), the Mandalorian in the throne room at Sundari
 /* ARENAS — the panel's map row: the hero's own room, or any battle map (data/battlemaps.js) to try big fights on */
-export const SANDBOX_MAPS = [{ id: 'room', nm: { jedi: 'TRAINING ROOM', mando: 'THRONE ROOM', trooper: 'HANGAR' } },
+export const SANDBOX_MAPS = [{ id: 'room', nm: { jedi: 'TEMPLE DOJO', mando: 'THRONE ROOM', trooper: 'HANGAR' } },
   ...Object.values(SANDBOX_GROUNDS).map(m => ({ id: m.id, nm: m.short }))];
 
 export const SANDBOX_LEVELS = {
-  jedi:  { name: 'SANDBOX — THE TRAINING ROOM', sub: 'No waves, no clock. Press B to call in foes and choose your powers.',
-           arena: 60, floor: 0x6a3020, fog: 0x2a1a14, sky: 0x1a0e0a, layout: 'dojo', waves: [], hazards: {} },
+  jedi:  { name: 'SANDBOX — THE TEMPLE DOJO', sub: 'No waves, no clock. Press B to call in foes and choose your powers.',
+           arena: 60, floor: 0x6a3020, fog: 0x2a1a14, sky: 0x1a0e0a, layout: 'dojo', theme: TYTHON_DOJO, waves: [], hazards: {} },
   mando: { name: 'SANDBOX — THE THRONE ROOM', sub: 'No waves, no clock. Press B to call in foes and choose your gear.',
            arena: 60, floor: 0x3a4c46, fog: 0x1e2826, sky: 0x10161a, layout: 'throne', waves: [], hazards: {} },
   // the clone trooper: a hangar to drill in until it has a room of its own

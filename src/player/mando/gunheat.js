@@ -2,6 +2,7 @@
 // The Mando's gun heat between guns: a holstered gun keeps its heat, and the SNAP VENT (data/mando.js GUN_HEAT, SNAP_VENT).
 // (The trooper's guns keep their own rules: the active vent, the twin DC-17s' coils in mando/weapons.js.)
 
+import { ventAct } from '../anim/gun-weight.js';
 import { G, player, isMando } from '../../state.js';
 import { sfx } from '../../audio/sfx.js';
 import { floater } from '../../fx/floaters.js';
@@ -57,6 +58,7 @@ export function snapVent(){
   if (loaded) player.hotShots = { gun: player.weapon, n: W.hotShots, until: G.gt + S.hold };
   sfx(520, 0.05, 'square', 0.06, 180); sfx(1560, 0.09, 'triangle', 0.05, 2080);   // the breech slams home, then rings
   sparks(gauntletPoint(), 0xffc46a, 5, 7, { life: 0.2, size: 0.35 });
+  ventAct('perfect');   // the gun flicked shut (anim/gun-weight.js)
   tutEvent('snapVent');
   floater(playerPos(), loaded ? 'SNAP VENT · HOT SHOTS' : 'SNAP VENT', '#ffc46a');
   return true;

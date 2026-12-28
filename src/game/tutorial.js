@@ -22,7 +22,8 @@ import { removeEnemy } from '../enemies/cleanup.js';
 import { startLevel, queueSpawn, syncMandoChips, syncJediChips } from './flow.js';
 import { applyJetTier } from './progression.js';
 import { upToast } from './upgrades.js';
-import { storyReached, refreshSandboxScope } from './sandbox-unlocks.js';
+import { storyReached as reachedByAny, refreshSandboxScope } from './sandbox-unlocks.js';
+import { shownPower } from './not-yet.js';
 import { commsBusy } from './story.js';
 import { renderer } from '../engine/renderer.js';
 import { showBanner } from '../ui/banners.js';
@@ -40,6 +41,9 @@ import { TEACHING, TEACH_WORDS } from '../data/teachings.js';
 import { lendTeaching, learnTeaching } from './teachings.js';
 import { masterMet } from './masters.js';
 import { makeFigure, stepFigure, dropFigure } from './cast.js';
+
+// has the story reached this (any hero's: game/sandbox-unlocks.js)? The Mando's jetpack and Darksaber only by his own (game/not-yet.js)
+const storyReached = (id) => shownPower(id) && reachedByAny(id);
 
 function clearBeacons(){
   for (const b of T.beacons) removeMarker(b);
@@ -72,7 +76,7 @@ export function lessonOpen(L){
   if (L.teach) return masterMet(TEACHING[L.teach]);   // a master's: once the story has brought the hero to them
   if (L.form) return storyReached(L.form);
   if (L.kit) return storyReached(L.kit);
-  if (L.any) return L.any.some(storyReached);
+  if (L.any) return L.any.every(shownPower) && L.any.some(storyReached);   // (its name says them all)
   return true;
 }
 // every lesson for this hero, as the board shows it

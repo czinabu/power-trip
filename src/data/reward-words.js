@@ -64,6 +64,13 @@ export const REWARD_WORDS = {
   commando: ['shield2', 'Heavy armour and a rocket launcher'],
   strafe: ['rocket', 'Call a gunship to clear a line'],
 };
+// ...and what the briefing says instead of the two the Mandalorian's story keeps for itself, until it has handed them over
+// (game/not-yet.js): [the name, icon, the words]
+export const NOT_YET_WORDS = {
+  jet1: ['A gift from the Armorer', 'forge', 'She will not say what it is until it is done'],
+  mslam: ['Ground Slam', 'slam', 'Dive and slam the ground'],
+  darksaber: ['Another Weapon', 'blade', 'One you have not seen yet'],
+};
 // the half of a pair that comes second reads on from the first
 export const orWords = (a, b) => 'Choose one: ' + a.charAt(0).toLowerCase() + a.slice(1) + ', or ' + b.charAt(0).toLowerCase() + b.slice(1);
 // and what isn't a power, by hero

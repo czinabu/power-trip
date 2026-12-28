@@ -144,7 +144,6 @@ function sigShot(S){
 export function flowTakedown(e){
   if (!isMando() || MERC.guest) return;
   addFlow('takedown');
-  if (e && e.dead && !killCamOn()) killCam('takedown', e);
 }
 
 /* ---------- THE SIGNATURE (tier 3): T for the Mando, Y for the trooper ---------- */
@@ -301,7 +300,6 @@ function landSig(s, kind){
     const dmg = HUNT.deadEye.dmg * (champHeadMul(e) ?? HEADSHOT_MULT);
     damageEnemy(e, dropsOutright(e) ? Math.max(dmg, e.hp + 1) : dmg, s.dir, 8, dropsOutright(e));   // (a finisher: a sentinel's shield doesn't save it)
     flinchEnemy(e, s.dir, 1.2);
-    if (s.last && e.dead && !killCamOn()) killCam('deadeye', e, true);   // its own beat, when nothing else is a threat
     spawnHitSpark(V3(h.x, h.y + 0.1, h.z), 0xffd24a, 1.6);
     floater(V3(h.x, h.y + 0.45, h.z), 'HEADSHOT', '#ffd24a');
     G.hitstop = Math.max(G.hitstop, 0.04);

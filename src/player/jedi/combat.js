@@ -38,7 +38,7 @@ import { earnSwing } from './earn.js';
 import { momentumStrike } from '../parkour.js';
 import { FORCE_FOES } from '../../data/force-foes.js';
 import { MOVE } from '../../data/movement.js';
-import { pickCut } from './cutaim.js';
+import { pickCut, cutInput } from './cutaim.js';
 import { CUT_ANGLE } from '../../data/stances.js';
 import { disarmBlade } from '../../enemies/disarm.js';
 import { OVERFLIP } from './overflip.js';
@@ -63,7 +63,7 @@ import { woodOn } from '../../game/wood.js';
    anything shorter is a click, and gets the form's spin (the Sarlacc Advance and the rest: pickSpin). */
 export const FLOW = { open: 0.4, at: 0.8, rushed: 0.9, early: 0.09, late: 0.2, spinHold: 0.14 };
 
-export function tryAttack(flow = false){
+export function tryAttack(flow = false, input = null){
   // the blade is MID-FLIGHT (thrown) — no saber strikes until it returns to your hand. Force powers still work.
   if (shared.saberProj){
     if (G.gt - (player.lastWinded || -9) > 0.5){ player.lastWinded = G.gt; floater(playerPos(), 'NO BLADE', '#bfe8ff'); sfx(220, 0.06, 'sine', 0.04, 160); }
@@ -72,7 +72,7 @@ export function tryAttack(flow = false){
   if (G.mode !== 'play' || player.blockHeld || player.judgeT > 0 || player.mendT > 0 || player.mantle || player.hang) return;
   // a press while the blade is held up for a moment (the tail of a roll, a finisher's recovery, reeling from a blow) isn't
   // thrown away: it waits, and the cut leaves as the hold ends if that is soon (player/update.js, data/movement.js MOVE.buffer)
-  if (player.swingLock > 0 || player.flinchT > 0){ player.atkBuf = G.gt; return; }
+  if (player.swingLock > 0 || player.flinchT > 0){ player.atkBuf = G.gt; player.atkBufCut = input || cutInput(); return; }
   if (player.fin) return;   // a SABER FINISHER plays out on its own (jedi/finisher.js): nothing queues behind it
   // input buffering: one press queues the next cut, whenever in the swing it comes (never more than one).
   // A press in the back half queues it in rhythm. If that was the ONLY press this swing (no early click), the
@@ -85,6 +85,7 @@ export function tryAttack(flow = false){
       if (G.gt - sw.at < FLOW.early) return;
       sw.rushed = true;
     }
+    if (!player.queuedAtk) sw.queuedCut = input || cutInput();   // the one queued press owns its direction
     player.queuedAtk = true;
     return;
   }
@@ -129,7 +130,7 @@ export function tryAttack(flow = false){
   const dur = (step === 2 ? 0.52 : 0.4) * beat / (st.speed * (player.up.atkSpeed || 1)) * (PF && PF.dur || 1) * quick;
   player.atkT = dur;
   // Jedi Academy style: the movement key picks the cut's direction, where you aim picks its height (cutaim.js)
-  const cut = pickCut(step);
+  const cut = pickCut(step, true, input);
   const dirKey = cut.dir;
   let pat = cut.pat;
   // RIPOSTE — the strike that follows a parry is a DECISIVE committed forward counter (overrides the chosen cut),

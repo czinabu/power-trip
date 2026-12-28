@@ -661,7 +661,7 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     // IN-RHYTHM LINK (Jedi): one well-timed press this swing → the next cut leaves from the follow-through
     if (player.queuedAtk && !player.npc && !sw.recoil && !isGunner() && sw.applied && cue.k >= (sw.rushed ? FLOW.rushed : FLOW.at)){
       player.atkT = 0; player.queuedAtk = false; player.lastAtkEnd = G.gt;
-      tryAttack(!sw.rushed);
+      tryAttack(!sw.rushed, sw.queuedCut);
       if (player.atkT <= 0){ vis.rotation.y = 0; player._swingDrop = 0; }   // the link failed (winded…): settle as normal
       return;
     }
@@ -673,7 +673,7 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
       if (!sw.recoil) vis.rotation.y = 0;   // (a recoil ends partway round: the guard eases the body back square, no pop)
       player._swingDrop = 0;
       if (!isGunner() && sw.step === 2 && !sw.recoil && stance().finisherRecover) player.swingLock = Math.max(player.swingLock || 0, stance().finisherRecover);   // the heavy finisher hangs a beat (its guard break's cost)
-      if (player.queuedAtk && !player.npc){ player.queuedAtk = false; tryAttack(); }   // buffered combo
+      if (player.queuedAtk && !player.npc){ player.queuedAtk = false; tryAttack(false, sw.queuedCut); }   // buffered combo
     }
     return;
   }

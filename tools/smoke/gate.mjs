@@ -74,7 +74,7 @@ try {
     if (st.story !== 'gate' || st.ch !== 0) fail(hero + ': not on Act IV chapter 1');
     if (st.ids.join() !== 'gate-wake,gate-jedi,gate-mando,gate-trooper,gate-warship,gate-heart') fail(hero + ': chapters ' + st.ids);
     if (!st.recap || st.won !== 1) fail(hero + ': no recap, or the Jedi ending missing');
-    if (!/^ACT IV/.test(st.act)) fail(hero + ': card reads ' + st.act);
+    if (!/^ACT IV/i.test(st.act)) fail(hero + ': card reads ' + st.act);
     if (st.unlocked < 2 || st.sp < 10 || st.wt < 15) fail(hero + ': no veteran kit');
     if (hero === 'jedi' && st.forms < 4) fail('jedi: forms not handed over');
     if (hero === 'mando' && !(st.kit && st.kit.primary)) fail('mando: no primary gun');

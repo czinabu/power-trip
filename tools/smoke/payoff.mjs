@@ -178,7 +178,7 @@ async function hero(h){
     }
     const list = GAME.chapters(null, h);
     if (list[list.length - 1].id !== 'exegol') out.push('the story ends on ' + list[list.length - 1].id + ' (data/profile.js LAST_CHAPTER)');
-    list.forEach((c, i) => { const w = P.chapterPays(c, i === list.length - 1, h), words = [...w.gives, ...w.parts].join(', '); if (!(w.xp > 0) || odd.test(words)) out.push(c.id + ': ' + words); if (i === list.length - 1 && w.xp < 500) out.push('the last chapter pays only ' + w.xp); });
+    list.forEach((c, i) => { const w = P.chapterPays(c, i === list.length - 1, h), words = [...w.gives, ...w.parts].join(', '); for (const r of w.rows) if (!r.say || !r.ico) out.push(c.id + ': ' + r.nm + ' does not say what it is (data/reward-words.js)'); if (!(w.xp > 0) || odd.test(words)) out.push(c.id + ': ' + words); if (i === list.length - 1 && w.xp < 500) out.push('the last chapter pays only ' + w.xp); });
     return out;
   }, h);
   check(bad.length === 0, `${h}: every card and briefing promises what this hero can earn` + (bad.length ? ': ' + bad.join(' | ') : ''));

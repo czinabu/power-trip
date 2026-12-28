@@ -1109,7 +1109,7 @@ document.getElementById('restartBtn').addEventListener('click', (e) => { e.stopP
 // goes and the card is in front (a panel open on it, settings or the like, is left alone: RESUME then reaches the card)
 // (an event, not a hook: game/campaign.js and this file load in a loop, and a hook set from here could be reset as it loads)
 window.addEventListener('chapcard-open', () => { if (G.mode === 'play' && overlay.style.display === 'flex' && _ovState === 'pause' && !panelOpen()) beginPlay(); });
-// the chapter card's RETURN TO THE TEMPLE (game/campaign.js showCard): between chapters, home to the hub. The run waits on
+// the chapter card's BACK TO THE TEMPLE (game/campaign.js showCard): between chapters, home to the hub. The run waits on
 // the menu as it stands, on this chapter, so the hub's campaign table and CONTINUE go on from here (a reload too: autosave)
 shared.hubHome = () => nextHub().home;
 window.addEventListener('chapcard-hub', () => {

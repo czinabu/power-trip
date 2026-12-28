@@ -150,6 +150,20 @@ A hub's stations, the galaxy map, the helm, a zone's waystones and the duel ring
 ![The temple map before and after](screenshots/hub-map-before-after.jpg)
 ![Two stations before and after](screenshots/hub-stations-before-after.jpg)
 
+## A chapter's briefing
+
+The card before each story chapter (`game/campaign.js` `showCard`, `styles/heroes/chapter-brief.css`) answers a newcomer's questions
+in order: where am I (the title and the place), why (one line, with who says it), what do I do (numbered steps), what do I get, BEGIN.
+
+- **No boxes.** The words stand on a shade that is solid under them and clears to the right, where the place itself shows.
+- **A reward says what it is.** Every power, form and gun a chapter hands over has an icon and a few plain words in
+  `data/reward-words.js`; a new one without them fails `npm run smoke:payoff`.
+- **Steps are the objectives' own titles**, in Title Case (`titled`), so a title should say what to do: verb first.
+- **The key is on the button** (Space, or the pad's A), not in a line under it. Anything else about the act stays off the card.
+- Check it with `node tools/shots/chapter-cards.mjs . <out dir> <tag>`.
+
+![The briefing before and after](screenshots/chapter-brief.jpg)
+
 ## The results screen
 
 `game/summary.js` lays it out, `ui/payoff-ui.js` fills in what was earned, `styles/heroes/payoff.css` draws it.

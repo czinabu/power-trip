@@ -58,6 +58,8 @@ import { doorFading, holdPicture } from '../world/doorway.js';
 import { loadingNow } from '../ui/loading.js';
 import { payoffBegin } from './payoff.js';
 import { chapterPays } from './chapter-pays.js';
+import { REWARD_KIT } from '../data/reward-words.js';
+import { svgIcon } from '../ui/icons.js';
 import { staysHome } from '../allies/apprentice.js';
 import { track } from './profile.js';
 import { lastKeepsakes } from './keepsakes.js';
@@ -271,20 +273,18 @@ function paintCard(html, go){
   for (const b of card.querySelectorAll('[data-go]')) b.addEventListener('click', (e) => { e.stopPropagation(); audioInit(); if (onGo) onGo(b.dataset.go); });
 }
 const esc = (t) => String(t).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
-// where this chapter sits in its act: a pip per chapter (cleared, this one, ahead), how far in ('2 OF 5 IN THIS ACT') and
-// what's next
-function roster(act, pos){
-  const list = chapters(), mine = list.map((c, i) => [c, i]).filter(([c]) => c.act === act), next = mine.find(([, i]) => i > pos);
-  const pips = mine.map(([, i]) => '<i class="' + (i < pos ? 'done' : i === pos ? 'now' : '') + '"></i>').join('');
-  const at = mine.findIndex(([, i]) => i === pos) + 1;
-  return '<div class="cc-chapters"><span class="pips">' + pips + '</span><span class="at">' + at + ' OF ' + mine.length + ' IN THIS ACT</span>' +
-    '<span class="nx">' + (next ? 'NEXT · ' + (next[1] === actTwoAt() && !G.actTwo ? 'YOUR CHOICE' : esc(chapterTitle(next[0]))) : 'LAST CHAPTER OF THE ACT') + '</span></div>';
+// 'GET THE CHILDREN OUT' reads Get the Children Out: easier on the eye than a line of capitals (VX-7 and ACT IV keep theirs)
+const SMALL = /^(a|an|and|at|for|from|in|of|on|or|the|to|with)$/;
+export const titled = (t) => String(t).split(' ').map((w, i, all) => /\d/.test(w) || /^[IVX]+$/.test(w) ? w
+  : i && SMALL.test(w.toLowerCase()) && !/[.:]$/.test(all[i - 1]) ? w.toLowerCase()
+  : w.toLowerCase().replace(/^([^a-z]*)([a-z])/, (_, p, c) => p + c.toUpperCase()).replace(/-([a-z])/g, (_, c) => '-' + c.toUpperCase())).join(' ');
+// where this chapter sits in its act: a pip per chapter (cleared, this one, ahead)
+function pips(act, pos){
+  const mine = chapters().map((c, i) => [c, i]).filter(([c]) => c.act === act), at = mine.findIndex(([, i]) => i === pos) + 1;
+  return '<span class="pips" role="img" aria-label="' + at + ' of ' + mine.length + ' in this act">' + mine.map(([, i]) => '<i class="' + (i < pos ? 'done' : i === pos ? 'now' : '') + '"></i>').join('') + '</span>';
 }
-// the card's key line: Space (or Enter) or a click on the keyboard; the pad's A (or MENU: engine/gamepad.js)
-function beginHint(what){
-  return '<div class="cc-hint"><span class="kbonly">Press Space or click ' + what + '</span><span class="padonly">Press ' +
-    '<kbd class="pg" data-b="A">' + PAD_GLYPHS[pad.family].A + '</kbd> ' + what + '</span></div>';
-}
+// the key that begins, on the button itself: Space (or Enter), the pad's A (or MENU: engine/gamepad.js); nothing on a touch screen
+const beginKey = () => '<span class="cc-key"><kbd class="kbonly">Space</kbd><kbd class="pg padonly" data-b="A">' + PAD_GLYPHS[pad.family].A + '</kbd></span>';
 // NEW GAME+: the tier and this chapter's mutators, on a strip over the briefing (data/ngplus.js)
 export function ngStrip(){
   if (!(G.ngPlus > 0)) return '';
@@ -292,34 +292,37 @@ export function ngStrip(){
   return '<div class="cc-ng"><b>' + esc(NG_WORDS.strip(G.ngPlus)) + '</b>' + muts.map(m => '<span style="color:' + m.col + '" title="' + esc(m.tip) + '">' + esc(m.name) + '<i>' + esc(m.tip) + '</i></span>').join('') + '</div>';
 }
 function head(c, pos){
-  return ngStrip() + '<div class="cc-act">ACT ' + ROMAN[c.act] + ' · ' + esc(actTitle(c.act)) + '</div>' +
-    '<div class="cc-num">' + chapterNo(pos) + (c.trial ? ' · TRIAL' : '') + '</div>' +
-    '<h1 class="cc-title">' + esc(chapterTitle(c)) + '</h1><div class="cc-world">' + esc(c.world) + '</div>' + (eraLine(storyHero(), c.id) ? '<div class="cc-era">' + ERA.line + '</div>' : '');
+  const era = eraLine(storyHero(), c.id);
+  return ngStrip() + '<div class="cc-act">Act ' + ROMAN[c.act] + ' · ' + titled(chapterNo(pos)) + (c.trial ? ' · Trial' : '') + pips(c.act, pos) + '</div>' +
+    '<h1 class="cc-title">' + esc(chapterTitle(c)) + '</h1><div class="cc-world">' + esc(titled(c.world)) + '</div>' + (era ? '<div class="cc-era">' + era + '</div>' : '');
 }
 function voice(lines, who){
   return '<div class="cc-voice"><div class="cc-who">' + esc(who || storyVoice(undefined, chapterAt(G.chapter))) + '</div>' + lines.map(l => '<p>' + esc(l) + '</p>').join('') + '</div>';
 }
-// WHAT TO DO, first and plain: a mission chapter's objectives by their short titles (data/missions.js), or a wave chapter's
-// count of waves. The story comes after it, and most of it waits behind a "more" line (lore below)
+// WHAT TO DO: a mission chapter's objectives by their short titles (data/missions.js), numbered in the order they come, or a
+// wave chapter's waves and its boss. Two legs of one job (both GET THE CRAWLER HOME) are one step here
 function goals(c){
   const def = c.kind === 'mission' && MISSIONS[c.mission], said = (v) => typeof v === 'string' ? v : heroKey(v);   // (a mission's words are plain, or one per hero)
-  const list = def ? def.objectives.map(o => said(o.title) || said(o.task)).filter(Boolean)
-    : c.waves ? ['HOLD OUT FOR ' + (c.waves[1] - c.waves[0]) + ' WAVES'] : [];
+  const n = c.waves ? c.waves[1] - c.waves[0] : 0, L = LEVELS[c.level];
+  const list = def ? def.objectives.map(o => said(o.title) || said(o.task)).filter((t, i, all) => t && t !== all[i - 1]).map(titled)
+    : n ? ['Survive ' + n + ' wave' + (n === 1 ? '' : 's') + ' of enemies', ...(L && L.boss && c.waves[1] >= L.waves.length ? ['Defeat the boss'] : [])] : [];
   if (!list.length) return '';
-  return '<div class="cc-goals"><div class="cc-k">' + (list.length > 1 ? 'OBJECTIVES' : 'OBJECTIVE') + '</div><ol' + (list.length > 3 ? ' class="many"' : '') + '>' + list.map(t => '<li>' + esc(String(t).toUpperCase()) + '</li>').join('') + '</ol></div>';
+  return '<section class="cc-goals"><h2>What to do</h2><ol>' + list.map(t => '<li>' + esc(t) + '</li>').join('') + '</ol></section>';
 }
-// WHAT CLEARING IT PAYS (game/chapter-pays.js), under what to do: the rank XP, a rank it reaches, then the powers, parts and
-// looks it hands over
+// WHAT YOU EARN for it (game/chapter-pays.js): each power by name with what it does (data/reward-words.js), then parts, looks,
+// and the rank XP with a rank it reaches
 function pays(c, pos){
-  const w = chapterPays(c, pos === chapters().length - 1);
-  return '<div class="cc-pays"><div class="cc-k">CLEARING IT PAYS</div><p><b>+' + w.xp + ' ' + track().unit + '</b>' + (w.rank ? '<span class="up">NEW RANK · ' + esc(w.rank) + '</span>' : '') +
-    [...w.gives, ...w.parts, ...(w.looks ? [w.looks + ' new look' + (w.looks === 1 ? '' : 's')] : [])].map(t => '<span>' + esc(t) + '</span>').join('') + '</p></div>';
+  const w = chapterPays(c, pos === chapters().length - 1), kit = REWARD_KIT[G.hero] || REWARD_KIT.jedi, unit = track().unit.toLowerCase().replace('xp', 'XP');
+  const rows = [...w.rows, ...(w.parts.length ? [{ ico: 'wrench', nm: w.parts.length + ' new ' + kit.part + (w.parts.length === 1 ? '' : 's'), say: w.parts.join(', ') }] : []),
+    ...(w.looks ? [{ ico: 'user', nm: w.looks + ' new look' + (w.looks === 1 ? '' : 's'), say: kit.looks }] : []),
+    { ico: 'spark', nm: '+' + w.xp + ' ' + unit, say: w.rank ? 'Raises your rank to ' + titled(w.rank) : '' }];
+  return '<section class="cc-pays"><h2>What you earn</h2><ul>' + rows.map(r => '<li>' + svgIcon(r.ico) + '<b>' + esc(r.nm) + '</b>' + (r.say ? '<span>' + esc(r.say) + '</span>' : '') + '</li>').join('') + '</ul></section>';
 }
 // A MISSION YOU WALK INTO ALONE: who stays behind (data/apprentices.js ALONE)
 function alone(c){ const s = c.kind === 'mission' && staysHome(c.mission); return s ? '<p class="cc-alone">' + esc(s) + '.</p>' : ''; }
 // THE STORY, kept light: one line of it in view (keep: which), the rest of the voice's words and the scene between chapters
 // (a `talk`: where, then who says what) folded under "MORE STORY" for whoever wants it. Act II's pick and a story's choice
-// use it; a chapter's briefing shows its one line only (showCard)
+// use it; a chapter's briefing says its one line plainly (showCard)
 function lore(lines, who, opts = {}){
   const keep = opts.keep === 'last' ? lines.length - 1 : opts.keep || 0, t = opts.talk, said = t && t.lines && t.lines.length;
   const rest = lines.filter((l, i) => i !== keep);
@@ -329,21 +332,22 @@ function lore(lines, who, opts = {}){
         t.lines.map(([w, say]) => '<p' + (w === 'YOU' ? ' class="you"' : '') + '><b>' + esc(w) + '</b><span>' + esc(say) + '</span></p>').join('') + '</div>' : '') +
       '</details>' : '') + '</div>';
 }
-// the briefing's RETURN TO THE TEMPLE (citadel, covert): the hero's own hub instead of the chapter, for now. Not for a co-op
+// the briefing's BACK TO THE TEMPLE (citadel, covert): the hero's own hub instead of the chapter, for now. Not for a co-op
 // guest (the host's run) or Act IV (its run is kept apart from the story's: game/saves.js latestRun). Its name is the hub's
 // own (shared.hubHome, set by ui/menus.js: the two files load in a loop)
 const hubWay = () => !G.coopGuest && storyHero() !== 'gate';
-// THE BRIEFING: where you are, what to do, what it pays and one line of the story. The rest of the story isn't on the card (it would give
+// THE BRIEFING, in the order somebody new asks: where am I, why, what do I do, what do I get. One line of the story, no box. The rest of the story isn't on the card (it would give
 // away the opening scene's words): the chapter's talk is heard as it starts
 export function showCard(pos){
   const c = chapterAt(pos), list = chapters();
   const opensAct = !c.prologue && (pos === 0 || list[pos - 1].act !== c.act || list[pos - 1].prologue);   // (a prologue is before the act: its opening line waits for chapter 1)
   const lines = [...(opensAct && pos !== actTwoAt() ? [actOpen(c.act)] : []), ...forHero(c.brief, G.hero)];   // (Act II's opening line was on its pick)
   const line = lines[lines.length > 1 && opensAct && pos !== actTwoAt() ? 1 : 0];
-  openCard('<div class="cc-inner cc-brief hero-' + G.hero + '">' + head(c, pos) + (c.recap ? gateRecapHtml() : '') + goals(c) + pays(c, pos) + alone(c) + (line ? lore([line], storyVoice(undefined, c)) : '') + roster(c.act, pos) +
-    '<div class="cc-btns"><div class="btn primary go" data-go="1">' + (G.coopGuest ? 'READY' : 'BEGIN') + '</div>' +
-    (hubWay() ? '<div class="btn cc-hub" data-go="hub">RETURN TO ' + esc(shared.hubHome ? shared.hubHome() : 'THE HUB') + '</div>' : '') + '</div>' +
-    beginHint(G.coopGuest ? 'when ready' : 'to begin') + '</div>', (k) => {
+  openCard('<div class="cc-inner cc-brief hero-' + G.hero + '">' + head(c, pos) +
+    (line ? '<div class="cc-scene"><p class="nar"><b>' + esc(titled(storyVoice(undefined, c))) + ':</b> ' + esc(line) + '</p></div>' : '') + (c.recap ? gateRecapHtml() : '') +
+    '<div class="cc-cols">' + goals(c) + pays(c, pos) + '</div>' + alone(c) +
+    '<div class="cc-btns"><div class="btn primary go" data-go="1">' + (G.coopGuest ? 'READY' : 'BEGIN') + beginKey() + '</div>' +
+    (hubWay() ? '<div class="btn cc-hub" data-go="hub">Back to ' + esc(shared.hubHome ? titled(shared.hubHome()).replace(/^The /, 'the ') : 'the hub') + '</div>' : '') + '</div></div>', (k) => {
       // THE WAY HOME between chapters: the run is kept where it stands (this chapter, not yet begun) and CONTINUE picks it up
       // here again (ui/menus.js 'chapcard-hub'; an event, as the two files load in a loop)
       if (k === 'hub'){ if (hubWay()) window.dispatchEvent(new Event('chapcard-hub')); return; }

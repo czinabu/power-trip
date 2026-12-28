@@ -15,6 +15,7 @@ import { CHAPTERS as ALL_CHAPTERS, chapterOrder, chapterNo, storyMissions } from
 import { LEVELS } from '../data/levels.js';
 import { MISSIONS } from '../data/missions.js';
 import { WILDS, WILD_MISSIONS } from '../data/wilds.js';
+import { SANDBOX_DUELLISTS, isDuellist, duelEntry } from '../data/sandbox-duellists.js';
 import { ENEMY_TYPES, rowType } from '../data/enemies.js';
 import { BEAST_TYPES, BEAST_KIT } from '../data/beasts.js';
 import { SANDBOX_GROUNDS } from '../data/battlemaps.js';
@@ -80,7 +81,7 @@ function missionFoes(m, out, depth = 0){
   const ks = Object.keys(m);
   if (ks.length && ks.every(k => isFoe(k) && typeof m[k] === 'number')){ ks.forEach(k => out.add(k)); return; }
   for (const k of ks){
-    if (k === 'foe' && typeof m[k] === 'string') out.add(m[k]);
+    if (k === 'foe' && typeof m[k] === 'string'){ out.add(m[k]); if (m.name) out.add(m[k] + ':' + m.name); }   // (and who it was: a named duellist's row)
     else if (k !== 'level') missionFoes(m[k], out, depth + 1);
   }
 }
@@ -127,7 +128,7 @@ const S = () => scope || refreshSandboxScope();
 export const sandboxIsFull = () => S().full;
 
 // FOES: a regular type, the Warbringer, or 'boss' (the end-boss)
-export const foeOffered = (id) => (BEAST_KIT.in || !BEAST_TYPES[id]) && (S().full || S().foes.has(rowType(id)) || (id === 'raid' && raidsOpen()));   // (the raid boss: once Act IV is beaten)
+export const foeOffered = (id) => (BEAST_KIT.in || !BEAST_TYPES[id]) && (S().full || S().foes.has(isDuellist(id) ? duelEntry(id).foe + ':' + SANDBOX_DUELLISTS[id].name : rowType(id)) || (id === 'raid' && raidsOpen()));   // (the raid boss: once Act IV is beaten)
 export const mapOffered = (id) => S().full || S().maps.has(id);
 export const sideOffered = (key) => S().full || S().sides.has(key);   // whose troops (data/factions.js)
 

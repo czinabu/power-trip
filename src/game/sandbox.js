@@ -16,6 +16,8 @@ import { findClearSpawn } from '../world/collision.js';
 import { spawnBoss } from '../boss/boss.js';
 import { dropFinale, spawnFinale } from '../boss/finale.js';
 import { spawnChampion } from './survival.js';
+import { spawnDuellist, updateDuellists } from './sandbox-duel.js';
+import { isDuellist } from '../data/sandbox-duellists.js';
 import { startLevel, syncJediChips, syncMandoChips } from './flow.js';
 import { showBanner } from '../ui/banners.js';
 import { rowType, rowArm } from '../data/enemies.js';
@@ -207,7 +209,8 @@ export function sandboxSpawn(id){
   for (let i = 0; i < SB.count; i++){
     if (id === 'warbringer'){ spawnChampion(); continue; }
     const s = spot(i, SB.count);
-    spawnEnemy(rowType(id), V3(s.x, 0, s.z), { arm: rowArm(id), pack, packN: SB.count });
+    if (isDuellist(id)) spawnDuellist(id, s.x, s.z, i > 0);
+    else spawnEnemy(rowType(id), V3(s.x, 0, s.z), { arm: rowArm(id), pack, packN: SB.count });
     const e = enemies[enemies.length - 1];
     e.home = { x: s.x, z: s.z }; e.dummy = SB.dummy;
   }
@@ -259,6 +262,7 @@ export function updateSandbox(dt){
   if (!G.sandbox){ if (G.mission) SF.up = SF.live = false; else frontEnd(); return; }   // (a mission has cleared it already, and may have one of its own up)
   updateSandboxFront(dt);
   updateBattle();
+  updateDuellists();
   if (G.sandboxGod){ player.hp = maxHp(); player.force = CFG.player.maxForce; }
   roomDoor();
   for (const r of shared.dojoRemotes || []){

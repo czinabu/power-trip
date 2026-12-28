@@ -12,6 +12,7 @@ export function bossFoes(hpm){
     warbringer:  { depth: 10, tmax: 150, foes: [{ type: 'warbringer' }] },
     inquisitor:  champ('ataru', 'knight', 4, 1.1, 4, { name: 'THE INQUISITOR', duel: { block: 0.72, posture: 160, feint: 0.3, chain: 2, counter: 0.5 },
                        rage: 0.55, rageDuel: { feint: 0.45, delay: 0.45, chain: 3, thrust: 0.2 } }),   // the refuge (act I)
+    jailer:      champ('djemso', 'knight', 2.6, 1.0, 7, { name: 'THE WARDEN', keeps: 'djemso', duel: { posture: 130, feint: 0.3, chain: 2, counter: 0.4 } }),   // the pens (the sandbox's Warden)
     warden:      champ('djemso', 'knight', 4.5, 1.15, 9, { name: 'THE WARDEN', duel: { block: 0.78, posture: 170, feint: 0.4, chain: 2, counter: 0.6 },
                        rage: 0.5, rageDuel: { feint: 0.42, delay: 0.35, chain: 3, thrust: 0.2 } }),   // the gate (SPEARHEAD)
     rematch:     champ('ataru', 'knight', 5.3, 1.25, 14, { name: 'THE INQUISITOR', duel: { block: 0.78, posture: 170, feint: 0.42, chain: 3, counter: 0.6 },

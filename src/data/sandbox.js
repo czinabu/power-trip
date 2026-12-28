@@ -11,6 +11,7 @@ import { applyJetTier, applyCellTier } from '../game/progression.js';
 import { SANDBOX_GROUNDS } from './battlemaps.js';
 import { kitTier } from '../game/sandbox-unlocks.js';
 import { TYTHON_DOJO } from './worlds.js';
+import { SANDBOX_DUELLISTS } from './sandbox-duellists.js';
 
 // each hero's room: the Jedi train in the dojo off the temple's training wing (its door leads there and back: data/hub.js `annex`), the Mandalorian in the throne room at Sundari
 /* ARENAS — the panel's map row: the hero's own room, or any battle map (data/battlemaps.js) to try big fights on */
@@ -28,7 +29,7 @@ export const SANDBOX_LEVELS = {
 };
 
 /* FOES — every regular enemy type (data/enemies.js) in the order the panel lists them, with the names the game
-   already uses for them; a new type shows up on its own under its key. Two specials close the list: the Warbringer
+   already uses for them; a new type shows up on its own under its key. The specials close the list: the Inquisitors, the Warbringer
    mid-boss and the hero's end-boss (only one boss at a time). */
 const FOE_NAMES = {
   grunt: 'TROOPER', blaster: 'BLASTER TROOPER', officer: 'OFFICER', lancer: 'PURGE LANCER', phalanx: 'SENTINEL',
@@ -40,6 +41,7 @@ export const SANDBOX_FOES = [
   ...Object.keys(FOE_NAMES).filter(k => ENEMY_TYPES[k]),
   ...Object.keys(ENEMY_TYPES).filter(k => !FOE_NAMES[k]),
 ].flatMap(k => [{ id: k, nm: FOE_NAMES[k] || k.toUpperCase() }, ...(k === 'brute' ? [{ id: 'bruteSword', nm: 'BRUTE · VIBROSWORD' }] : [])])
+ .concat(Object.entries(SANDBOX_DUELLISTS).map(([id, d]) => ({ id, nm: d.nm, special: true, tag: 'DUEL' })))   // the Inquisitors, easiest first
  .concat([{ id: 'warbringer', nm: 'WARBRINGER', special: true }, { id: 'boss', nm: { jedi: 'DARTH VEXIS', mando: 'THE IRON MAGISTRATE', trooper: 'THE MARSHAL' }, special: true },
           { id: 'raid', nm: 'DARTH KHAREL', special: true, raid: 'kharel' }]);   // the raid boss (data/raids.js), once Act IV is beaten
 export const SANDBOX_COUNTS = [1, 3, 5];

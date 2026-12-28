@@ -8,12 +8,14 @@
 // drawn (all but its weapon). Once a frame, after everything has posed it, the figure is laid over it here:
 //   · the trunk, the head and the feet turn as its do, the legs solved to its feet
 //   · the arms are solved so the fists close on the weapon where that body holds it, so blades meet where they always did
-//   · a part a cut took off (enemies/scars.js) is gone from the figure too; the piece that flies is the body's own
+//   · a part a cut took off (enemies/scars.js) is gone from the figure too, and the piece that flies is the figure's
+//   · the marks on the body's armour, a saber's cuts and a bolt's scorches, show on the figure (enemies/figure-marks.js)
 // Looks only: nothing in the game reads a figure.
 
 import * as THREE from 'three';
 import { scene, camera } from '../engine/renderer.js';
 import { FIGURED } from '../enemies/figured.js';
+import { markable, copyMarks, clearMarks } from '../enemies/figure-marks.js';
 import { castId, lookById } from '../data/saber-cast.js';
 import { namedDress } from '../data/named-looks.js';
 import { castOf, heroFigure } from './cast.js';
@@ -49,7 +51,7 @@ function build(name){
   if (target.saberHand) target.saberHand.visible = false;   // (it holds the body's own weapon)
   const mats = new Set();
   target.vis.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.emissive) mats.add(m); });
-  return { name, target, as: def.as || 'jedi', shR: target.rig.armR.sh.position.clone(), shL: target.rig.armL.sh.position.clone(), root: target.group, mats: [...mats].map(m => ({ m, c: m.emissive.clone(), i: m.emissiveIntensity })), lit: false };
+  return { name, target, as: def.as || 'jedi', shR: target.rig.armR.sh.position.clone(), shL: target.rig.armL.sh.position.clone(), root: target.group, mats: [...mats].map(m => ({ m, c: m.emissive.clone(), i: m.emissiveIntensity })), lit: false, marks: markable(target) };
 }
 const armOf = u => u.weaponArm || u.offArmR;   // (both hands on a pole: that arm is a holding one)
 /* a figure takes a good part of a second to build: those a mission's duels will want are built with its map, behind the loader
@@ -65,6 +67,10 @@ function put(g, name){
   const F = build(name), u = g.userData;
   if (!F) return null;
   F.fresh = true; F.hid = []; u.figure = F.target;   // (tests and tools find it there)
+  F.pairs = pairs(u, F.target.rig);
+  // for a cut (enemies/scars.js): the figure's own joint for one of the body's, and what the body holds below it
+  u.figJoint = R => (F.pairs.find(p => p[0] === R) || [])[1] || null;
+  u.figHeld = R => HELD.map(k => u[k]).filter(o => { for (let p = o; p; p = p.parent) if (p === R) return true; return false; });
   g.updateWorldMatrix(true, true);
   // the size its shoulders ask for: the body's, standing (the weapon arm's slot is at 1.74 in every one of them)
   const sh = armOf(u);
@@ -80,7 +86,10 @@ function put(g, name){
 function drop(g, F){
   worn.delete(g);
   if (!F) return;
-  F.root.removeFromParent(); g.userData.figure = null;
+  F.root.removeFromParent(); g.userData.figure = g.userData.figJoint = g.userData.figHeld = null;
+  const caps = []; F.root.traverse(o => { if (o.userData.cap) caps.push(o); });   // (the wounds of a part it lost)
+  for (const o of caps) o.removeFromParent();
+  clearMarks(F.marks);
   for (const [o, m] of F.hid) o.layers.mask = m;
   spare.push(F);
   while (spare.length > FIGURE.spare) disposeTree(spare.shift().root);
@@ -111,6 +120,11 @@ const at = (o, out) => out.setFromMatrixPosition(o.matrixWorld).applyMatrix4(_in
 const turn = (o, out) => out.setFromRotationMatrix(_r.extractRotation(_m.multiplyMatrices(_inv, o.matrixWorld)));
 const gone = (o, k) => { if (o && o.userData.cut) k.scale.setScalar(1e-4); else if (k.scale.x < 0.5) k.scale.setScalar(1); };
 
+// each part a cut can take: the body's joint, and the figure's
+const pairs = (u, R) => [[u.head, R.head], [u.chest, R.torso], [armOf(u), R.armR.sh], [u.offArm, R.armL.sh],
+  [u['fore:weaponArm'] || u.elbowR, R.armR.el], [u.elbowOff || u.elbowL || u['fore:offArm'], R.armL.el],
+  [u.thighL, R.legL.hip], [u.thighR, R.legR.hip], [u.shinL, R.legL.knee], [u.shinR, R.legR.knee]];
+
 function step(g, F, dt){
   const T = F.target, R = T.rig, u = g.userData;
   F.root.quaternion.copy(u.vis.quaternion);
@@ -138,10 +152,8 @@ function step(g, F, dt){
   BODY_FIT.x = B ? B.x : 1; BODY_FIT.z = B ? B.z : 1;
   const inR = weaponHand(R, u), inL = offHand(R, u);
 
-  gone(u.head, R.head); gone(u.chest, R.torso); gone(armOf(u), R.armR.sh); gone(u.offArm, R.armL.sh);
-  gone(u['fore:weaponArm'] || u.elbowR, R.armR.el); gone(u.elbowOff || u.elbowL || u['fore:offArm'], R.armL.el);
-  gone(u.thighL, R.legL.hip); gone(u.thighR, R.legR.hip); gone(u.shinL, R.legL.knee); gone(u.shinR, R.legR.knee);
-
+for (const [o, k] of F.pairs) gone(o, k);
+  if (F.marks) copyMarks(F.marks, u, F.target);
   glow(F, u.bodyMat);
   blink(T, dt); express(T, dt, { talk: !!(u.jaw && u.jaw.rotation.x > 0.03) });
   gripHands(T, F.fresh ? 1 : dt, { R: inR[0], holdR: inR[1], RT: inR[2], L: inL[0], holdL: inL[1], LT: inL[2] });

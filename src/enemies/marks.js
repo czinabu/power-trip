@@ -21,6 +21,12 @@ export function toRest(sm, bi, v, out, dir){
   _inv.copy(_m).invert();
   return dir ? out.copy(v).transformDirection(_inv) : out.copy(v).applyMatrix4(_inv);
 }
+// ...and back: a rest-pose point (or direction) of bone bi, out in the world
+export function fromRest(sm, bi, v, out, dir){
+  const sk = sm.skeleton;
+  _m.copy(sk.bones[bi].matrixWorld).multiply(sk.boneInverses[bi]).multiply(sm.bindMatrix);
+  return dir ? out.copy(v).transformDirection(_m) : out.copy(v).applyMatrix4(_m);
+}
 // each named bone's joint in the rest pose (cached on the mesh)
 export function restJoints(sm){
   if (sm.userData.joints) return sm.userData.joints;
@@ -66,7 +72,7 @@ export function markHit(group, at, dir, kind = 'scorch', o = {}){
   const S = (u.legScale || 1);
   if (rp.y < 0.25 * S) return;
   // pull it onto the surface: from the hit point a little way into the body, so it lands on the plate, not in the air
-  const M = MARK[kind], k = (W.hitNext || 0) % HITS; W.hitNext = k + 1;
+  const M = MARK[kind], k = (W.hitNext || 0) % HITS; W.hitNext = k + 1; (W.hitBone || (W.hitBone = []))[k] = bi;
   W.uHit.value[k].set(rp.x, rp.y, rp.z, scarClock());
   W.uHitK.value[k].set(M[1] * S * (o.heavy ? 1.35 : 1) * (o.size || 1), M[0], Math.random() * 50, 0);
   if (kind === 'tear') flingPlate(group, at, dir);

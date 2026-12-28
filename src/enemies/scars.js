@@ -60,7 +60,7 @@ export function scarBody(group, f, dirKey, heavy, hit){
   const rp = toRest(sm, bi, _w, _p);
   if (rp.y < 0.25 * (u.legScale || 1)) return;   // (the boots: below where a sword arm's own rest pose lives, see kit.js)
   const rd = toRest(sm, bi, _dir, _q, true);
-  const k = (W.scarNext || 0) % SCARS; W.scarNext = k + 1;
+  const k = (W.scarNext || 0) % SCARS; W.scarNext = k + 1; (W.scarBone || (W.scarBone = []))[k] = bi;
   W.uScar.value[k].set(rp.x, rp.y, rp.z, scarClock());
   W.uScarDir.value[k].set(rd.x, rd.y, rd.z, rand(0.15, 0.22) * (u.legScale || 1) * (heavy ? 1.2 : 1));
 }
@@ -159,8 +159,10 @@ const _ZF = new THREE.Vector3(0, 0, 1);
 
 /* ---- a piece: the part below joint R, as a free body of its own (the same meshes, its own bones) ---- */
 const _m4 = new THREE.Matrix4();
-function makePiece(e, R, kind){
-  const root = e.group, P = PART[kind];
+function makePiece(e, R, kind, fig = null){
+  // (fig: that joint on the figure the body is drawn as, game/foe-figure.js: the piece is the figure's then, with what the hand holds)
+  const u = e.group.userData, root = fig ? u.figure.group : e.group, held = fig ? u.figHeld(R) : null, P = PART[kind];
+  if (fig){ e.group.updateMatrixWorld(true); R = fig; }
   root.updateMatrixWorld(true);
   const piece = new THREE.Group(), inner = new THREE.Group();
   R.matrixWorld.decompose(piece.position, piece.quaternion, piece.scale);
@@ -178,6 +180,7 @@ function makePiece(e, R, kind){
         m.position.copy(c.position); m.quaternion.copy(c.quaternion); m.scale.copy(c.scale);
         m.castShadow = c.userData.cs ?? c.castShadow; m.visible = c.visible;   // (cs: its own setting, if a far foe's shadow was off: engine/far-shadow.js)
         m.renderOrder = c.renderOrder;
+        if (fig){ m.layers.mask = c.layers.mask; map.set(c, m); }   // (its parts are drawn as one, on them as bones: player/model/merge.js)
         dst.add(m);
         if (c.children.length) copy(c, m);
       } else if (c.isGroup || c.type === 'Object3D' || c.isBone){
@@ -189,6 +192,18 @@ function makePiece(e, R, kind){
     }
   };
   copy(R, inner);
+  if (fig){
+    const into = _m4.copy(R.matrixWorld).invert();
+    const lay = o => { const h = new THREE.Group(); h.matrixAutoUpdate = false; h.matrix.multiplyMatrices(into, o.matrixWorld); inner.add(h); return h; };
+    for (const o of held) copy({ children: [o] }, lay(o.parent));
+    // cloth that hangs from it goes too, as it hung at that moment
+    for (const C of u.figure.cloth || []){
+      let on = C.anchor; while (on && on !== R) on = on.parent;
+      if (!on || !C.mesh.visible) continue;
+      const geo = C.mesh.geometry.clone(), h = lay(C.mesh);
+      for (const o of [C.mesh, ...C.mesh.children]) if (o.isMesh){ const m = new THREE.Mesh(geo, o.material); m.castShadow = o.castShadow; m.frustumCulled = false; m.userData.own = true; h.add(m); }
+    }
+  }
   // every skinned mesh of the unit with skin below the cut (the body's plates, an arm's sleeve) is drawn again on the
   // piece's bones; whatever of it lies above the cut folds into the wound
   root.traverse(o => {
@@ -223,10 +238,10 @@ function cutPart(e, L, n, dir){
   _nw.copy(n || _ax);
   if (_nw.dot(_ax) < 0) _nw.negate();
   if (_nw.dot(_ax) < 0.35) _nw.copy(_ax); else _nw.lerp(_ax, 0.3).normalize();
-  const piece = makePiece(e, R, L.kind);
+  const fig = u.figJoint ? u.figJoint(R) : null, piece = makePiece(e, R, L.kind, fig);
   // the wound on the stump (on the body, facing out toward where the piece was) and on the piece (facing back)
-  const host = R.parent;
-  woundAt(host, R.position, _nw, P.cap, P.aspect, droid);
+  const J = fig || R;
+  woundAt(J.parent, J.position, _nw, P.cap, P.aspect, droid);
   woundAt(piece.children[0], _zero, _nw.clone().negate(), P.cap, P.aspect, droid);
   R.userData.cut = true; R.scale.setScalar(1e-4);
   // it goes the way the blade went, up and off the body, tumbling (the body in two goes slower and turns over)
@@ -437,7 +452,7 @@ export function updateSevered(dt){
   }
 }
 function dropPiece(P){
-  P.o.traverse(m => { if (m.isSkinnedMesh) m.skeleton.dispose(); });
+  P.o.traverse(m => { if (m.isSkinnedMesh) m.skeleton.dispose(); if (m.userData.own) m.geometry.dispose(); });
   if (P.o.parent) P.o.parent.remove(P.o);
 }
 /* a new arena: clear them all */

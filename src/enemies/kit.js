@@ -365,6 +365,69 @@ export function bakeDesign(id, design, colors = {}){
   return baked;
 }
 
+/* THE MARKS A FIGHT LEAVES, as GLSL: the saber cuts and the hit marks (enemies/scars.js), on whatever wears them: the unit's
+   own armour (wearArmor below), and the cutscene figure some foes are drawn as (enemies/figure-marks.js). rest: the
+   varying that holds the rest-pose position; from(at, n): the way from a mark to this point, n the mark's own facing for a surface
+   that has one. The caller declares `float scarHot`, how hot a fresh one still is, and lights it */
+export const MARK_PARS = `uniform float uNow;
+      uniform vec4 uScar[${SCARS}], uScarDir[${SCARS}], uHit[${HITS}], uHitK[${HITS}];
+      float wHash(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float wNoise(vec3 p){
+        vec3 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f);
+        return mix(mix(mix(wHash(i), wHash(i + vec3(1,0,0)), f.x), mix(wHash(i + vec3(0,1,0)), wHash(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(wHash(i + vec3(0,0,1)), wHash(i + vec3(1,0,1)), f.x), mix(wHash(i + vec3(0,1,1)), wHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+      }`;
+const MARK_HEAT = 'totalEmissiveRadiance += vec3(2.6, 0.8, 0.2) * scarHot;   // over 1: the bloom catches a fresh cut';
+export const drawMarks = (rest, from = at => `${rest} - ${at}`) => `
+      {
+        float scarChar = 0.0;
+        for (int i = 0; i < ${SCARS}; i++){
+          vec4 s = uScar[i], d = uScarDir[i];
+          if (d.w <= 0.0) continue;
+          vec3 r = ${from('s.xyz', 'uScarN[i]')};
+          float t = clamp(dot(r, d.xyz), -d.w, d.w), dist = length(r - d.xyz * t);
+          float taper = 1.0 - pow(abs(t) / d.w, 4.0), wob = wNoise(${rest} * 31.0 + float(i) * 7.0);
+          float core = 1.0 - step(0.016 * taper + 0.008 * wob, dist);            // the cut itself, pointed at both ends
+          float halo = 1.0 - step(0.04 * taper + 0.022 * wob, dist);          // the scorched plate around it
+          scarChar = max(scarChar, max(core, halo * 0.5));
+          scarHot = max(scarHot, core * exp(-(uNow - s.w) * 1.3));
+        }
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.035, 0.03), scarChar);
+      }
+      {
+        // HIT MARKS, drawn in hard Ink steps: a sooty blaster scorch with a hot core that cools, a dent (a dark crease
+        // ring round a bright pushed-in face, the paint knocked off), a starburst crack across a helm, a torn-off plate
+        for (int i = 0; i < ${HITS}; i++){
+          vec4 h = uHit[i], hk = uHitK[i];
+          if (hk.x <= 0.0) continue;
+          vec3 r = ${from('h.xyz', 'uHitN[i]')};
+          float n = wNoise(${rest} * 40.0 + hk.z), d = length(r) / hk.x + (n - 0.5) * 0.35;
+          if (d > 1.3) continue;
+          float age = uNow - h.w;
+          if (hk.y < 1.5){        // scorch
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.05, 0.045), 1.0 - step(0.75, d));
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.55, (1.0 - step(1.15, d)) * step(0.75, d));
+            scarHot = max(scarHot, (1.0 - step(0.28, d)) * exp(-age * 3.0) * 0.5);   // glows a moment, then cools
+          } else if (hk.y < 2.5){ // dent
+            float ring = step(0.62, d) * (1.0 - step(0.86, d));
+            float face = 1.0 - step(0.62, d);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.4, 0.42, 0.45), face * step(0.45, n) * 0.85);   // bare metal where the paint came off
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.25, face * (1.0 - step(0.45, n)) * 0.6);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.04, 0.04, 0.05), ring * 0.9);
+          } else if (hk.y < 3.5){ // crack
+            float a = atan(r.y, r.x + r.z * 0.6) * 5.0 + hk.z * 6.0 + wNoise(${rest} * 18.0 + hk.z) * 3.0;
+            float ray = step(0.9, abs(sin(a))) * (1.0 - step(1.0, d));
+            float pit = 1.0 - step(0.18, d);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.03, 0.035), max(ray, pit));
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.3, (1.0 - step(0.4, d)) * (1.0 - max(ray, pit)) * 0.5);
+          } else {                // a plate torn off: the dark suit under it, a ragged bright metal edge
+            float hole = 1.0 - step(0.85, d), lip = step(0.85, d) * (1.0 - step(1.02, d));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.11, 0.13), hole);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.57, 0.6), lip);
+          }
+        }
+      }`;
+
 /* WEAR on a unit's armour plates: chipped paint showing grey metal under it, and grime that climbs from the boots,
    both seeded per unit so no two troopers in a squad are worn the same. Laid over the Ink surface the source
    material carries (clone() drops shader hooks, so they are re-attached here). o.wear 0 (parade fresh) → 1 (beaten);
@@ -393,14 +456,8 @@ function wearArmor(m, src, W){
       .replace('#include <project_vertex>', '#include <project_vertex>\n  vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
     sh.fragmentShader = `varying vec3 vRest;
       varying float vWY;
-      uniform float uSeed, uWear, uBase, uScale, uNow;
-      uniform vec4 uScar[${SCARS}], uScarDir[${SCARS}], uHit[${HITS}], uHitK[${HITS}];
-      float wHash(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-      float wNoise(vec3 p){
-        vec3 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f);
-        return mix(mix(mix(wHash(i), wHash(i + vec3(1,0,0)), f.x), mix(wHash(i + vec3(0,1,0)), wHash(i + vec3(1,1,0)), f.x), f.y),
-                   mix(mix(wHash(i + vec3(0,0,1)), wHash(i + vec3(1,0,1)), f.x), mix(wHash(i + vec3(0,1,1)), wHash(i + vec3(1,1,1)), f.x), f.y), f.z);
-      }
+      uniform float uSeed, uWear, uBase, uScale;
+      ${MARK_PARS}
       ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       float scarHot = 0.0;
       if (vInkSel > 0.5){   // (the armour and trim plates only: the rest of the merged body keeps its own colours)
@@ -412,57 +469,10 @@ function wearArmor(m, src, W){
         float grime = (1.0 - smoothstep(0.05, 0.75, h)) * (0.25 + 0.5 * wNoise(vRest * 4.0 + uSeed * 3.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.48, 0.4), step(0.18, grime * uWear) * 0.8);
       }
-      {
-        float scarChar = 0.0;
-        for (int i = 0; i < ${SCARS}; i++){
-          vec4 s = uScar[i], d = uScarDir[i];
-          if (d.w <= 0.0) continue;
-          vec3 r = vRest - s.xyz;
-          float t = clamp(dot(r, d.xyz), -d.w, d.w), dist = length(r - d.xyz * t);
-          float taper = 1.0 - pow(abs(t) / d.w, 4.0), wob = wNoise(vRest * 31.0 + float(i) * 7.0);
-          float core = 1.0 - step(0.016 * taper + 0.008 * wob, dist);            // the cut itself, pointed at both ends
-          float halo = 1.0 - step(0.04 * taper + 0.022 * wob, dist);          // the scorched plate around it
-          scarChar = max(scarChar, max(core, halo * 0.5));
-          scarHot = max(scarHot, core * exp(-(uNow - s.w) * 1.3));
-        }
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.035, 0.03), scarChar);
-      }
-      {
-        // HIT MARKS, drawn in hard Ink steps: a sooty blaster scorch with a hot core that cools, a dent (a dark crease
-        // ring round a bright pushed-in face, the paint knocked off), a starburst crack across a helm, a torn-off plate
-        for (int i = 0; i < ${HITS}; i++){
-          vec4 h = uHit[i], hk = uHitK[i];
-          if (hk.x <= 0.0) continue;
-          vec3 r = vRest - h.xyz;
-          float n = wNoise(vRest * 40.0 + hk.z), d = length(r) / hk.x + (n - 0.5) * 0.35;
-          if (d > 1.3) continue;
-          float age = uNow - h.w;
-          if (hk.y < 1.5){        // scorch
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.05, 0.045), 1.0 - step(0.75, d));
-            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.55, (1.0 - step(1.15, d)) * step(0.75, d));
-            scarHot = max(scarHot, (1.0 - step(0.28, d)) * exp(-age * 3.0) * 0.5);   // glows a moment, then cools
-          } else if (hk.y < 2.5){ // dent
-            float ring = step(0.62, d) * (1.0 - step(0.86, d));
-            float face = 1.0 - step(0.62, d);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.4, 0.42, 0.45), face * step(0.45, n) * 0.85);   // bare metal where the paint came off
-            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.25, face * (1.0 - step(0.45, n)) * 0.6);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.04, 0.04, 0.05), ring * 0.9);
-          } else if (hk.y < 3.5){ // crack
-            float a = atan(r.y, r.x + r.z * 0.6) * 5.0 + hk.z * 6.0 + wNoise(vRest * 18.0 + hk.z) * 3.0;
-            float ray = step(0.9, abs(sin(a))) * (1.0 - step(1.0, d));
-            float pit = 1.0 - step(0.18, d);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.03, 0.035), max(ray, pit));
-            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.3, (1.0 - step(0.4, d)) * (1.0 - max(ray, pit)) * 0.5);
-          } else {                // a plate torn off: the dark suit under it, a ragged bright metal edge
-            float hole = 1.0 - step(0.85, d), lip = step(0.85, d) * (1.0 - step(1.02, d));
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.11, 0.13), hole);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.57, 0.6), lip);
-          }
-        }
-      }
+      ${drawMarks('vRest')}
       }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      totalEmissiveRadiance += vec3(2.6, 0.8, 0.2) * scarHot;   // over 1: the bloom catches a fresh cut`);
+      ${MARK_HEAT}`);
   };
   m.customProgramCacheKey = () => key + '-wear';
 }

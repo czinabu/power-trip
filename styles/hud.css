@@ -708,7 +708,7 @@ body.mission-play #objlist{width:330px;border-color:rgba(255,210,90,.5);backgrou
 #sqwheel .sw-who{position:absolute;left:-260px;top:-262px;width:520px;display:flex;justify-content:center;gap:6px}
 #sqwheel .sw-who .sw-h{position:absolute;left:0;right:0;bottom:calc(100% + 7px);font:700 11px/1 var(--font-ui);letter-spacing:.05em;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.95)}
 #sqwheel .sw-who .sw-h.on{color:var(--accent)}
-#sqwheel .sw-who span{white-space:nowrap;font:700 11px/1 var(--font-ui);letter-spacing:.04em;padding:6px 9px;border-radius:6px;background:rgba(6,12,22,.7);border:1px solid rgba(255,255,255,.12);color:var(--ink-dim)}
+#sqwheel .sw-who span{display:flex;align-items:center;white-space:nowrap;font:700 11px/1 var(--font-ui);letter-spacing:.04em;padding:6px 9px;border-radius:6px;background:rgba(6,12,22,.7);border:1px solid rgba(255,255,255,.12);color:var(--ink-dim)}
 #sqwheel .sw-who span.on{background:var(--accent);color:#06121e}
 #sqwheel .sw-who span.down{color:#ff9a8a}
 #sqwheel .sw-who kbd{font:700 12px/1 var(--font-ui);margin-right:5px;opacity:1}

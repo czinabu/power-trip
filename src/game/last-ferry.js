@@ -136,6 +136,7 @@ export function updateFerry(dt, def, i){
     posts(dt, i); if ((N.tellT -= dt) <= 0){ N.tellT = 0.25; tell(WIRE, [i, N.st, N.n, Math.round(N.u * 1000) / 1000, N.hands, N.who, Math.round(N.bt * 10) / 10, lead()]); }
   } else { N.bt += dt; const v = (N.hands[0] + N.hands[1]) / 2; if (N.st === 'over') N.u = Math.min(1, N.u + dt * v / BOAT.cross); else if (N.st === 'back' && i === WALL) N.u = Math.max(0, N.u - dt * v / (BOAT.cross * BOAT.back)); }
   if (i === WALL && N.told < 2 && N.t > 13){ N.told = 2; const w = W.tell[G.hero] || W.tell.mando; showBanner(w[0], w[1], 5.5, { kicker: 'THE FERRY' }); }
+  if (live && i === WALL) live.note = [W.kick(Math.min(N.n + 1, BOAT.trips), BOAT.trips) + ' · ' + status() + (moving() ? ' · ' + W.hands[(N.hands[0] > 0) + (N.hands[1] > 0)] : ''), W.kick(Math.min(N.n + 1, BOAT.trips), BOAT.trips) + (N.st === 'over' ? ' ' + Math.round(N.u * 100) + '%' : '')];
   if (live && (i === WALL || i === HOLD)) live.kicker = (i === WALL ? W.kick(Math.min(N.n + 1, BOAT.trips), BOAT.trips) + ' · ' : 'THE BOAT · ') + status() + (moving() ? ' · ' + W.hands[(N.hands[0] > 0) + (N.hands[1] > 0)] : '');
   if (inHand() !== 'lastferry'){ FERRY.at(N.u, N.nudge); FERRY.bob(G.gt); }
   wheels(dt, i); folk(dt, i); pair(dt, i);

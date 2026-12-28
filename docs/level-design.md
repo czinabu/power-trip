@@ -590,10 +590,20 @@ north-east (`world/zones/orvane-sets.js` runs the missions' own builders and car
 - **A trail to read** (`game/salt-trail.js`, a quest step of kind `trail`): the true line is cut deep, the `others` leave it on the way,
   lighter, and end in nothing. Only the start is marked, and the way back once you have lost it. Keep the lines off the mirror and clear of
   the tables: a trail through a rock reads as a mistake.
+- **War skiffs** (`speeder/war-skiff.js`, `WARSKIFF` in `data/raiders.js`): a `skiff` in a `ride` band. It has no health: its crew are
+  ordinary foes standing on its deck, and with the last of them off it goes down. Ride into its side to rock them. `noSkiffs` names the quest
+  that grounds them all.
+- **A trail to brush out** (`wipe`) **and one of your own** (`lay`): both in `game/salt-trail.js`, with `tow: 'brush' | 'sled'` for what goes
+  behind the speeder (`speeder/tow.js`). `riders` on a `wipe` step come looking halfway along. `laidPath()` is the way you took.
+- **The thin salt** (`game/salt-crust.js`, `world/zones/thin-salt.js`, `CRUST`): a `spring` step sends the fleet down that path, and each skiff
+  goes through at its own pit. A pit is a real hole: the floor is laid again without it. The holes are there on every later visit.
+- **A quest that waits for others:** `needs: { of, n, until }`. **A place changed for good:** `after: { quest, threat }` swaps who is out there.
+- **Nothing loose stands on a quest's trail:** `orvane-plan.js` clears stones and masts from every `line` and off the thin salt.
 - **A giver with something else to say to each hero:** `byHero` on a quest, with its own `ask` and `choice` (the stones at the covert).
-- **Two players:** each has their own speeder, ridden or parked (`net/partner-bike.js`).
+- **Two players:** each has their own speeder, ridden or parked (`net/partner-bike.js`). The host flies the skiffs and keeps the holes in the salt; anybody can lay
+  or brush out the trail.
 
-`smoke:orvane` (`HEROES=`) rides it as each hero in about a minute each, `smoke:orvane-pirates` does the raiders, trails and quests, `smoke:coop-orvane` as two. `tools/shots/zone-views.mjs` pictures any
+`smoke:orvane` (`HEROES=`) rides it as each hero in about a minute each, `smoke:orvane-pirates` does the raiders, trails and quests, `smoke:orvane-crust` the war skiffs and the ending, `smoke:coop-orvane` as two. `tools/shots/zone-views.mjs` pictures any
 spot in a zone, and `tools/shots/free-ride.mjs` what you see from the saddle.
 
 ## Protect missions (holds with people to get out: game/lanes.js)

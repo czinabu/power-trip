@@ -9,6 +9,7 @@
 //   · A CHASE (a `chase` step, game/zone-chase.js): somebody bolts through the districts, shutting styled gates behind
 //     them; run them down, and the quest's next step (its fight) is fought where they're caught.
 //   · A TRAIL (a `trail` step, game/salt-trail.js): somebody's line across the salt, read and followed to where it went.
+//     Or somebody else's, brushed out (`wipe`); or one of your own (`lay`), and what comes down it (`spring`, game/salt-crust.js).
 //   · A MOMENT: no steps, only the choice, asked there and then.
 //   Your profile keeps what you've done (game/profile.js noteZone 'quests'), so a giver thanks you on a later visit.
 //
@@ -31,9 +32,12 @@ import { comms } from './story.js';
 import { askChoice } from './campaign.js';
 import { sideChoice, sideChoiceDue } from './alignment.js';
 import { noteSideWon, noteZone, zoneMemo, paidWord } from './profile.js';
-import { sendQuestFoes } from './zone-fights.js';
+import { sendQuestFoes, sendHunters } from './zone-fights.js';
 import { startChase, stopChase, updateChaseHost, updateChaseGuest, chaseEnd, chaseStatus, chaseMarks } from './zone-chase.js';
-import { startTrail, stopTrail, updateTrail, trailStatus, trailMarks } from './salt-trail.js';
+import { startTrail, stopTrail, updateTrail, trailStatus, trailMarks, wipedShare, TRAIL_TUNE, startLay, stopLay, updateLay, layStatus, layMarks } from './salt-trail.js';
+import { startSpring, stopSpring, updateSpring, springDone, springLeft, springCome, crustGoes, crustEnd, crustHoles, crustAs } from './salt-crust.js';
+import { towing } from '../speeder/free.js';
+import { riding } from '../speeder/state.js';
 import { partnerStand } from '../net/partner.js';
 import { net, on, send, connected } from '../net/session.js';
 import { showBanner } from '../ui/banners.js';
@@ -72,10 +76,12 @@ const prompt = () => el || (el = document.getElementById('zoneqp'));
 const sideId = (id) => 'zone:' + Q.key + ':' + id;
 const questOf = (id) => Q.life && Q.quests.find(q => q.id === id);
 const done = (id) => !!(Q.key && (zoneMemo(Q.key).quests || {})[id]);
+// a quest that waits till others are done: any `n` of `of`
+const waits = (q) => !!q.needs && !done(q.id) && !(Q.act && Q.act.id === q.id) && q.needs.of.filter(done).length < q.needs.n;
 const host = () => net.role !== 'guest' || !connected();   // (solo, or the host: this screen keeps the quest)
 export const zoneQuest = () => Q.act ? { id: Q.act.id, i: Q.act.i, got: Q.act.got.slice(), at: Q.act.at || null } : null;   // (tests)
 export const questStep = (id) => Q.act && Q.act.id === id ? { i: Q.act.i, got: Q.act.got } : null;
-export const zoneGivers = () => Q.people.map(p => ({ id: p.q.id, x: p.x, z: p.z, done: done(p.q.id) }));   // (tests)
+export const zoneGivers = () => Q.people.map(p => ({ id: p.q.id, x: p.x, z: p.z, done: done(p.q.id), waits: waits(p.q) }));   // (tests)
 
 /* into a zone (game/zone.js startZone): its people stand where they stand; they're built as a hero first comes near */
 export function startZoneQuests(key, Z){
@@ -95,7 +101,7 @@ function dropAll(){
   for (const p of Q.people) if (p.F && p.F.g.parent) p.F.g.parent.remove(p.F.g);
   for (const t of Q.things) if (t.g.parent) t.g.parent.remove(t.g);
   Q.people = []; Q.things = []; Q.act = null;
-  stopChase(); stopTrail();
+  stopChase(); stopTrail(); stopLay(); stopSpring(); towing(null);
 }
 export function stopZoneQuests(){ dropAll(); shared.questNear = false; Q.Z = null; Q.life = null; const e = prompt(); if (e) e.classList.remove('on'); Q.shownKey = ''; }
 
@@ -141,7 +147,9 @@ function showThings(){
   Q.things = [];
   const a = Q.act, s = a && questOf(a.id).steps[a.i];
   if (s && s.kind === 'chase') startChase(a.id, s, host()); else stopChase();
-  if (s && s.kind === 'trail') startTrail(s); else stopTrail();
+  if (s && (s.kind === 'trail' || s.kind === 'wipe')) startTrail(s); else stopTrail();
+  if (s && s.kind === 'lay') startLay(s); else stopLay();
+  if (s && s.kind === 'spring'){ startSpring(s, s.fewer && done(s.fewer[0]) && host() ? s.fewer[1] : s.fleet, host()); for (const k of a.got) crustGoes(k); } else stopSpring();
   if (!s || s.kind !== 'take') return;
   s.at.forEach((at, k) => { const t = thing(s, at, k); Q.things.push(t); if (a.got.includes(k)) mark(t, s); });
 }
@@ -169,6 +177,7 @@ function heard(q){
 function enter(){ Q.act.foes = null; showThings(); }
 function next(){
   const a = Q.act, q = questOf(a.id);
+  if (q.steps[a.i].kind === 'spring') crustEnd();
   a.i++; a.got = [];
   if (a.i >= q.steps.length) return finish(q);
   enter();
@@ -235,7 +244,7 @@ function words(n){
   const q = n.p.q;
   if (q.moment) return done(q.id) ? 'TALK' : 'A MOMENT · ' + q.title;
   if (Q.act && Q.act.id === q.id) return questOf(q.id).steps[Q.act.i].kind === 'back' ? 'TELL THEM IT\'S DONE' : 'TALK';
-  if (Q.act || HUNT.on()) return 'TALK';
+  if (Q.act || HUNT.on() || waits(q)) return 'TALK';
   return done(q.id) ? 'TALK' : 'SIDE QUEST · ' + q.title;
 }
 // a tap on this screen: the host's acts on it, a guest's asks the host
@@ -252,6 +261,7 @@ function tap(n){
     if (host()) next(); else send({ t: 'zqf', id: q.id, i: Q.act.i, k: -1 });
     return;
   }
+  if (waits(q)) return chat(n.p, q.needs.until);
   if (Q.act || HUNT.on()) return chat(n.p, 'Come back when you are free, traveller. Somebody else needs you first.');
   if (done(q.id) && host()) return chat(n.p, thanks(q));
   if (host()) begin(q); else send({ t: 'zqf', id: q.id, i: -1, k: -1 });
@@ -278,22 +288,23 @@ function hookUp(){
 
 /* ---------------- co-op ---------------- */
 // the host's quest, to every guest (on a change, and now and then for one who just came in)
-function tell(){ if (net.role === 'host' && connected()) send({ t: 'zq', a: Q.act ? { id: Q.act.id, i: Q.act.i, got: Q.act.got, at: Q.act.at || null } : null }); }
+function tell(){ if (net.role === 'host' && connected()) send({ t: 'zq', a: Q.act ? { id: Q.act.id, i: Q.act.i, got: Q.act.got, at: Q.act.at || null } : null, holes: crustHoles() }); }
 on('zq', (m) => {
   if (net.role !== 'guest' || !G.zone || !Q.life) return;
-  const a = m.a, was = Q.act;
+  const a = m.a, was = Q.act, now = a && questOf(a.id) && questOf(a.id).steps[a.i];
+  if (!(now && now.kind === 'spring') && !(was && questOf(was.id).steps[was.i].kind === 'spring')) crustAs(m.holes);   // (while they are going through, each is broken as it goes)
   if (!a){ if (was){ Q.act = null; showThings(); } return; }
   const q = questOf(a.id); if (!q) return;
   if (!was || was.id !== a.id){ Q.act = { id: a.id, i: a.i, got: [...a.got], foes: null, at: a.at || null }; heard(q); showThings(); return; }
   was.at = a.at || null;
-  if (was.i !== a.i){ was.i = a.i; was.got = [...a.got]; showThings(); showBanner('', (q.steps[a.i] || {}).task || '', 2.0); return; }
-  if (a.got.length !== was.got.length){ was.got = [...a.got]; const s = q.steps[a.i]; for (const t of Q.things) if (was.got.includes(t.k) && !t.taken) mark(t, s); }
+  if (was.i !== a.i){ if (q.steps[was.i] && q.steps[was.i].kind === 'spring') crustEnd(); was.i = a.i; was.got = [...a.got]; showThings(); showBanner('', (q.steps[a.i] || {}).task || '', 2.0); return; }
+  if (a.got.length !== was.got.length){ const s = q.steps[a.i]; if (s.kind === 'spring') for (const k of a.got) if (!was.got.includes(k)) crustGoes(k); was.got = [...a.got]; for (const t of Q.things) if (was.got.includes(t.k) && !t.taken) mark(t, s); }
 });
 on('zqd', (m) => { if (net.role !== 'guest' || !G.zone || !Q.life) return; const q = questOf(m.id); Q.act = null; showThings(); if (q) complete(q, m.how || null); });
 on('zqf', (m) => {   // a guest's tap, at the host
   if (net.role !== 'host' || !G.zone || !Q.life) return;
   const q = questOf(m.id); if (!q || q.moment) return;
-  if (m.i < 0){ if (!Q.act && !HUNT.on()) begin(q); return; }
+  if (m.i < 0){ if (!Q.act && !HUNT.on() && !waits(q)) begin(q); return; }
   if (!Q.act || Q.act.id !== m.id || Q.act.i !== m.i) return;
   const s = q.steps[m.i];
   if (s.kind === 'wild' && m.k === -2) freed();
@@ -320,9 +331,9 @@ export function updateZoneQuests(dt){
     if (d < live) stepFigure(F, dt);
   }
   for (const t of Q.things) if (!t.taken) t.orb.rotation.y += dt * 1.6;
-  if (dt > 0) workSpots();
+  if (dt > 0){ workSpots(); towing(Q.act && (questOf(Q.act.id).steps[Q.act.i] || {}).tow || null); }
   if (host() && Q.act && dt > 0) stepQuest(dt);
-  else if (!host() && dt > 0){ updateChaseGuest(dt); updateTrail(dt); }
+  else if (!host() && dt > 0){ updateChaseGuest(dt); updateTrail(dt, players.filter(p => p.here).map(p => p.pos)); updateLay([{ x: me.x, z: me.z, ride: riding() }]); }
   if (host() && net.role === 'host' && connected() && (Q.syncT -= dt) <= 0){ Q.syncT = 2.5; tell(); }
   // the prompt
   Q.near = pick(); shared.questNear = !!Q.near;   // (F is theirs, not a call to your speeder: speeder/free.js)
@@ -364,6 +375,13 @@ function stepQuest(dt){
   const near = (at, r) => H.some(h => Math.hypot(h.x - at[0], h.z - at[1]) < r);
   if (s.kind === 'go'){ if (near(s.at, s.r || 6)) next(); return; }
   if (s.kind === 'trail'){ if (updateTrail(dt, H)) next(); return; }
+  if (s.kind === 'wipe'){   // (and halfway along it, somebody comes to see where it went)
+    if (updateTrail(dt, H)) return next();
+    if (s.riders && !a.came && wipedShare() > TRAIL_TUNE.half){ a.came = true; const h = nearestHero({ x: H[0].x, z: H[0].z }, 1e9); if (h) sendHunters(s.riders, h.pos); }
+    return;
+  }
+  if (s.kind === 'lay'){ if (updateLay([{ x: H[0].x, z: H[0].z, ride: riding() }, ...(H.length > 1 ? partnerStand().map(P => ({ x: P.pos.x, z: P.pos.z, ride: P.ride })) : [])])) next(); return; }
+  if (s.kind === 'spring'){ if (updateSpring(dt, H, a.got)) tell(); if (springDone()){ a.end = (a.end || 0) + dt; if (a.end > 1.2) next(); } return; }
   if (s.kind === 'chase'){ if (updateChaseHost(dt)){ a.at = chaseEnd(); next(); } return; }   // (the fight after it is where it was caught)
   if (s.kind === 'wild'){
     if (!a.foes){ if (near(s.at, QUEST_TUNE.wake)){ a.foes = sendQuestFoes(a.id, [s.foe], s.at); a.foes[0].gentle = true; } return; }
@@ -384,7 +402,8 @@ export function zoneQuestHud(){
   if (!q) return HUNT.hud();
   const s = q.steps[a.i];
   if (s.kind === 'chase') return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: (chaseStatus() || s.task.toUpperCase()) + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
-  if (s.kind === 'trail') return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: trailStatus() + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
+  if (s.kind === 'lay' || s.kind === 'spring'){ const w = s.kind === 'lay' ? layStatus() : springCome() ? s.task.toUpperCase() + ' · ' + springLeft() + ' LEFT' : s.wait.toUpperCase(); return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: w + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length }; }
+  if (s.kind === 'trail' || s.kind === 'wipe') return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: trailStatus() + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
   const n = s.kind === 'take' || (s.kind === 'work' && s.at.length > 1) ? ' · ' + a.got.length + ' / ' + s.at.length : s.kind === 'clear' && a.foes ? ' · ' + left(a.id).length + ' LEFT' : '';
   return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: s.task.toUpperCase() + n + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
 }
@@ -397,9 +416,10 @@ export function zoneQuestMarks(){
     else if (s.kind === 'take'){ for (const t of Q.things) if (!t.taken) out.push({ x: t.x, z: t.z, kind: 'obj' }); }
     else if (s.kind === 'work') s.at.forEach((p, k) => { if (!a.got.includes(k)) out.push({ x: p.x, z: p.z, kind: 'obj' }); });
     else if (s.kind === 'chase') out.push(...chaseMarks());
-    else if (s.kind === 'trail') out.push(...trailMarks());
+    else if (s.kind === 'trail' || s.kind === 'wipe') out.push(...trailMarks());
+    else if (s.kind === 'lay') out.push(...layMarks());
     else { const at = (s.kind === 'clear' && a.at) || s.at; out.push({ x: at[0], z: at[1], kind: 'obj' }); }
   }
-  for (const p of Q.people) if (!done(p.q.id) && (!a || a.id !== p.q.id)) out.push({ x: p.x, z: p.z, kind: 'spot', label: p.q.giver.name });
+  for (const p of Q.people) if (!done(p.q.id) && !waits(p.q) && (!a || a.id !== p.q.id)) out.push({ x: p.x, z: p.z, kind: 'spot', label: p.q.giver.name });
   return out;
 }

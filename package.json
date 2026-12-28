@@ -176,6 +176,7 @@
     "smoke:zone-ruins": "node tools/smoke/zone-ruins.mjs",
     "smoke:orvane": "node tools/smoke/orvane.mjs",
     "smoke:orvane-pirates": "node tools/smoke/orvane-pirates.mjs",
+    "smoke:orvane-crust": "node tools/smoke/orvane-crust.mjs",
     "smoke:coop-orvane": "node tools/smoke/coop-orvane.mjs",
     "smoke:valley": "node tools/smoke/valley.mjs",
     "smoke:valley-places": "node tools/smoke/valley-places.mjs",

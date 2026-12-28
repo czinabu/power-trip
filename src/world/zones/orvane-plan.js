@@ -9,7 +9,7 @@
 // ever hit what you saw coming.
 
 import { planContext } from './plan-kit.js';
-import { ROADS, TOWN, MESAS, ARCHES, HILLS, WRECK, MIRROR, BONES, WORKS } from '../../data/zone-orvane.js';
+import { onThinSalt, ORVANE_LIFE, ROADS, TOWN, MESAS, ARCHES, HILLS, WRECK, MIRROR, BONES, WORKS } from '../../data/zone-orvane.js';
 
 export const offLine = (line, x, z) => { let d = 1e9; for (let i = 1; i < line.length; i++){ const [ax, az] = line[i - 1], [bx, bz] = line[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); d = Math.min(d, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return d; };
 
@@ -81,6 +81,9 @@ export function planOrvane(Z){
     keepC(x, z, r + 12);
     if (mast) put({ t: 'mast', x, z, h: rr(8, 12) }); else { put({ t: 'crag', x, z, r, h: r * rr(1.1, 2.6) }); if (R() < 0.5) put({ t: 'crag', x: x + r * 1.7, z: z + r * rr(-0.8, 0.8), r: r * 0.6, h: r * rr(0.7, 1.2) }); }
   }
+  // (nothing stands on the thin salt: it would have gone through. Nor on a trail somebody rode: they went round it)
+  const ridden = ORVANE_LIFE.quests.flatMap(q => (q.steps || []).flatMap(s => s.line ? [s.line, ...(s.others || []).map(o => o.line)] : []));
+  for (let i = pieces.length; i--;) if ((pieces[i].t === 'crag' || pieces[i].t === 'mast') && (onThinSalt(pieces[i].x, pieces[i].z, 12) || ridden.some(l => offLine(l, pieces[i].x, pieces[i].z) < pieces[i].r + 7 || pieces[i].t === 'mast' && offLine(l, pieces[i].x, pieces[i].z) < 8))) pieces.splice(i, 1);
   // (for the map alone: the salt works' ponds and the mirror)
   const marks = [{ t: 'lake', x: MIRROR.x, z: MIRROR.z, a: MIRROR.a, b: MIRROR.b }];
   for (let c = 0; c < WORKS.cols; c++) for (const s of [-1, 1]) for (let r = 0; r < WORKS.rows; r++){ const x1 = -TOWN - 5.5 - c * 20.2, z = s * (6 + r * 13.2); marks.push({ t: 'brine', x0: x1 - 18, x1, z0: Math.min(z, z + s * 11), z1: Math.max(z, z + s * 11), col: ['#3fa8a4', '#d97a8c', '#7cc4b4', '#c4566c', '#e8a49c'][(c + r * 2) % 5] }); }

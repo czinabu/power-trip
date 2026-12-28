@@ -28,6 +28,7 @@ import { explosion } from '../fx/ink.js';
 import { spawnHitSpark } from '../fx/vfx.js';
 import { tellFx } from '../fx/tells.js';
 import { S } from '../audio/sfx.js';
+import { sendSkiff, handStep, updateSkiffs, handSaid, handHeard, handPuppet } from './war-skiff.js';
 
 const ROLES = ['gun', 'ram', 'boss'], wrecks = [], _b = { x: 0, y: 0, z: 0 }, _v = new THREE.Vector3(), r2 = n => Math.round(n * 100) / 100;
 const OFF = { ragdoll: 1, knockdown: 1, grasped: 1, fade: 1, getup: 1, yield: 1, spared: 1 };
@@ -48,14 +49,14 @@ export function sendRaider(role, x, z, yaw){
 /* a band of them, from [x, z], riding toward (tx, tz) */
 export function sendRaid(roles, x, z, tx, tz){
   const yaw = Math.atan2(tx - x, tz - z);
-  return roles.map((r, i) => { const o = (i - (roles.length - 1) / 2) * 4.5, b = -Math.abs(o) * 0.6; return sendRaider(r, x + Math.cos(yaw) * o + Math.sin(yaw) * b, z - Math.sin(yaw) * o + Math.cos(yaw) * b, yaw); });
+  return roles.flatMap((r, i) => { const o = (i - (roles.length - 1) / 2) * 4.5, b = -Math.abs(o) * 0.6; const X = x + Math.cos(yaw) * o * (roles.includes('skiff') ? 2 : 1) + Math.sin(yaw) * b, Z = z - Math.sin(yaw) * o * (roles.includes('skiff') ? 2 : 1) + Math.cos(yaw) * b; return r === 'skiff' ? sendSkiff(X, Z, yaw) : sendRaider(r, X, Z, yaw); });
 }
 const busyNow = () => enemies.reduce((n, o) => n + (raiding(o) && (o.raid.tell || o.raid.striking || o.raid.left > 0) ? 1 : 0), 0);
 const paceOf = h => h.local ? freeOn() ? { x: D.free.vx, z: D.free.vz } : { x: player.moveVel.x + player.vel.x, z: player.moveVel.z + player.vel.z } : h.vel || { x: 0, z: 0 };
 
 /* ---------- one of them, one frame ---------- */
 export function raiderStep(e, dt){
-  const R = e.raid;
+  const R = e.raid; if (R.deck) return handStep(e, dt);   // (one of a skiff's crew: war-skiff.js)
   if (e.dead || e.converted || OFF[e.state]){ thrown(e); return false; }
   R.t += dt; R.cd -= dt; if (e.flinch > 0) e.flinch -= dt; if (e.stunT > 0){ e.stunT -= dt; R.cd = Math.max(R.cd, 0.4); }
   // what a blow would have moved him on foot throws his speeder about instead
@@ -86,7 +87,7 @@ export function raiderStep(e, dt){
   } else if (d > (K.ring + 22)){ wx = ux * RAIDER.top; wz = uz * RAIDER.top; }
   else { const s = R.side, r = clamp((d - K.ring) * 0.09, -1, 1), v = RAIDER.circle; wx = (uz * s * (1 - Math.abs(r) * 0.6) + ux * r) * v; wz = (-ux * s * (1 - Math.abs(r) * 0.6) + uz * r) * v; }
   // room between them
-  for (const o of enemies) if (o !== e && raiding(o)){ const ox = R.x - o.raid.x, oz = R.z - o.raid.z, q = Math.hypot(ox, oz); if (q < 4.5 && q > 0.01){ wx += ox / q * (4.5 - q) * 5; wz += oz / q * (4.5 - q) * 5; } }
+  for (const o of enemies) if (o !== e && raiding(o) && !(o.raid.deck && o.raid.spot)){ const ox = R.x - o.raid.x, oz = R.z - o.raid.z, q = Math.hypot(ox, oz); if (q < 4.5 && q > 0.01){ wx += ox / q * (4.5 - q) * 5; wz += oz / q * (4.5 - q) * 5; } }
   const w = Math.hypot(wx, wz), top = R.striking ? K.v : go ? Math.max(RAIDER.top, going + 5) : RAIDER.top; if (w > top){ wx *= top / w; wz *= top / w; }
   // rock ahead: round it, whichever side is clear
   if (!R.striking && w > 6){
@@ -150,11 +151,12 @@ function sit(e, R, dt, tgt, v){
 
 /* ---------- off it ---------- */
 function thrown(e, now = false){
-  const R = e.raid; if (!R) return; e.raid = null; breakTrail(R.who); e.group.position.y = Math.max(R.y, e.group.position.y); if (!e.dead) e.group.rotation.x = e.group.rotation.z = 0;
+  const R = e.raid; if (!R) return; e.raid = null; if (R.deck) return; breakTrail(R.who); e.group.position.y = Math.max(R.y, e.group.position.y); if (!e.dead) e.group.rotation.x = e.group.rotation.z = 0;
   e.hr = e.hr || null; wrecks.push({ b: R.b, home: shared.arenaGroup, x: R.x, y: R.y, z: R.z, vx: R.vx, vz: R.vz, vy: rand(3, 5), yaw: R.yaw, roll: R.roll, spin: rand(4, 8) * (Math.random() < 0.5 ? -1 : 1), t: 0, boom: now ? 0.05 : rand(0.6, 1) });
 }
 /* once a frame (main.js): the speeders with nobody on them */
 export function updateRaids(dt){
+  updateSkiffs(dt);
   for (let i = wrecks.length - 1; i >= 0; i--){
     const w = wrecks[i]; if (w.home !== shared.arenaGroup){ w.b.drop(); wrecks.splice(i, 1); continue; }
     w.t += dt; const f = Math.exp(-0.9 * dt); w.vx *= f; w.vz *= f; w.x += w.vx * dt; w.z += w.vz * dt; w.vy -= 20 * dt; w.y += w.vy * dt; const g = groundAt(w.x, w.z, w.y + 1);
@@ -167,14 +169,15 @@ export function updateRaids(dt){
 }
 
 /* ---------- two players ---------- */
-export const raidSaid = e => { const R = e.raid; return R ? [ROLES.indexOf(R.role), r2(R.x), r2(R.y), r2(R.z), r2(R.yaw), r2(R.roll), R.tell ? 1 : 0, R.striking ? 1 : 0, R.hit] : 0; };
+export const raidSaid = e => { const R = e.raid; return R && R.deck ? handSaid(e) : R ? [ROLES.indexOf(R.role), r2(R.x), r2(R.y), r2(R.z), r2(R.yaw), r2(R.roll), R.tell ? 1 : 0, R.striking ? 1 : 0, R.hit] : 0; };
 export function raidHeard(e, r){
   if (!r){ if (e.raid) thrown(e); return; }
-  if (e.dead) return; if (!e.raid){ mount(e, ROLES[r[0]], r[1], r[3], r[4]); e.raid.touched = r[8]; }
+  if (e.dead) return; if (r[0] === 3) return handHeard(e, r); if (!e.raid){ mount(e, ROLES[r[0]], r[1], r[3], r[4]); e.raid.touched = r[8]; }
   const R = e.raid; R.want = r; R.tell = r[6]; R.striking = !!r[7]; R.hit = r[8];
 }
 // net/foes.js, for each of them, each frame: true when he is riding
 export function raidPuppet(e, dt){
+  if (e.raid.deck) return handPuppet(e, dt);
   const R = e.raid, w = R.want; if (e.dead){ thrown(e); return false; } if (!w) return true;
   R.t += dt; const k = 1 - Math.exp(-14 * dt), x = R.x, z = R.z; R.x += (w[1] - R.x) * k; R.y += (w[2] - R.y) * k; R.z += (w[3] - R.z) * k; R.yaw = wrapAngle(R.yaw + wrapAngle(w[4] - R.yaw) * k); R.roll += (w[5] - R.roll) * k;
   if (dt > 0){ R.vx += ((R.x - x) / dt - R.vx) * k; R.vz += ((R.z - z) / dt - R.vz) * k; }

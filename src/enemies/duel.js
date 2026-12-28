@@ -32,6 +32,8 @@ import { matchup, sealOf, updateFormTag, updateFormSwitch, arcColor } from './fo
 import { pushKnock } from '../player/jedi/force.js';
 import { foeBlade, knockWeapon } from '../player/jedi/clash.js';
 import { guardArm, windAdd, gripKey, updateStance } from './foestance.js';
+import { READY_FAR } from '../data/foe-stances.js';
+import { READY_RUN } from '../data/idles.js';
 import { ringOpacity, bladeCue, minimalCues } from './guardcue.js';
 import { watchFeint } from './blade-glint.js';
 import { cutMul } from '../player/jedi/weight.js';
@@ -304,8 +306,12 @@ export function updateDuel(e, dt, dist){
     readCut(e, dist);
     if (!flourish(e, dt, dist)) guardPose(e, dt);
   } else if (e.flourishT > 0 || e.fl0) endFlourish(e);
-  // its form's stance: the body's turn and crouch, the saber in its fist, the free hand (enemies/foestance.js)
-  if (e.ff) updateStance(e, dt, guarding && !(e.dodgeT > 0) && !e.winded, e.blockLine && G.gt - e.blockAt < DUEL.read.hold ? e.blockLine : e.guard);
+  // its form's stance: the body's turn and crouch, the saber in its fist, the free hand (enemies/foestance.js). Out of reach
+  // it squares up to you in the form's own ready stance, and takes up a guard on a line as you close
+  if (e.ff){
+    const up = guarding && !(e.dodgeT > 0) && !e.winded, sq = !up && squaredUp(e, dist);
+    updateStance(e, dt, up || sq, sq ? 'ready' : e.blockLine && G.gt - e.blockAt < DUEL.read.hold ? e.blockLine : e.guard);
+  }
   // the guard arc: a crescent on the covered side in its form family's colour, brighter as you close in. The blade is
   // the real tell (data/foe-stances.js), so the crescent fades as you learn to read it (GUARD RINGS: enemies/guardcue.js)
   e.arcFlash = Math.max(0, (e.arcFlash || 0) - dt * 4);
@@ -395,6 +401,12 @@ function barLook(b, lean){
 }
 
 /* ---------------- weapon poses ---------------- */
+// squared up to you, but too far off to trade blows: it stands in its form (at a walk: running at you it lets go of it)
+function squaredUp(e, dist){
+  const u = e.group.userData, L = e.legs;
+  return !!GUARDING[e.state] && !e.dead && !e.way && !u.staff && dist >= DUEL.guardRange && dist < READY_FAR && !e.converted && !e.disarm && !(e.dodgeT > 0) && !e.winded
+    && !(L && Math.hypot(L.vx, L.vz) > READY_RUN[1]);
+}
 // the guard on its line, or (a cut read and about to be met: readCut) the block out on the cut's line, snapped there fast
 function guardPose(e, dt){
   const u = e.group.userData;
@@ -1731,7 +1743,7 @@ export function updatePuppetDuel(e, dt){
     arc.visible = up && arc.material.opacity > 0.01;
     bladeCue(e, read, e.arcFlash / 0.6, dt);
   }
-  if (e.ff) updateStance(e, dt, !!n[NG.up] && !e.dead && !n[NG.winded], LINES[n[NG.line]] || 'H');   // its form's stance, as the host's (enemies/foestance.js)
+  if (e.ff){ const up = !!n[NG.up] && !e.dead && !n[NG.winded], sq = !up && !n[NG.winded] && squaredUp(e, dist); updateStance(e, dt, up || sq, sq ? 'ready' : LINES[n[NG.line]] || 'H'); }   // its form's stance, as the host's (enemies/foestance.js)
   const brace = !!n[NG.brace], hasBreath = n[NG.breath] >= 0, spent = hasBreath && n[NG.breath] < 99;
   const watched = (player.lockTarget === e && !unguarded(e)) || (n[NG.block] >= 40 && dist < DUEL.guardRange);   // (as the host's: updateDuel)
   const lean = minimalCues() && !brace;   // (as updateDuel: MINIMAL's one thin line)

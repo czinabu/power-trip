@@ -64,6 +64,7 @@ import { diffDmgMul, diffBossCheckpoint } from '../data/difficulty.js';
 import { startBattleFx, stopBattleFx, updateBattleFx } from '../fx/battle.js';
 import { roomToLook } from './blocking.js';
 import { connected } from '../net/session.js';
+import { stepIn } from './duel-draw.js';
 import { playDuelIntro, resetScenes, playScene, sceneOn, guestsAnswering } from './cutscene.js';
 import { spawnFinale, dropFinale, phaseReached, guestPhase } from '../boss/finale.js';
 import { reinIn, letGo, runSpeed, caughtBy, stumble, steady, standing, breath } from './runner.js';
@@ -964,6 +965,7 @@ const KINDS = {
         const edge = M.carry && M.carry.edge && o.edge, sc = s.scar = scarsOn(o.name), q = o.quarry && heroKey(M.def.quarry), kick = q ? q.kicker : o.kicker;
         const scarKick = sc && (kick ? kick + ' · ' : '') + 'WOUNDED AT ' + sc.where.toUpperCase();
         s.foe = o.quarry ? spawnQuarryFoe(o, null, scarKick) : spawnInquisitor(o, o.at, { line: heroText((edge && edge.line) || o.line), kicker: scarKick || o.kicker });
+        stepIn(s.foe);
         if (edge && edge.hp) s.foe.hp = Math.round(s.foe.maxHp * edge.hp);   // (won before it began: the objective before it said so)
         if (sc) woundFoe(s.foe, o, sc);
         if (rageCk && rageCk.id === M.def.id && rageCk.i === M.i){   // the second half, again (retryMission)

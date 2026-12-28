@@ -15,6 +15,7 @@ import { reachPose } from './mesh.js';
 
 const damp = (a, b, dt, r) => a + (b - a) * (1 - Math.exp(-r * dt));
 const stanceOf = e => (e && e.ff && FOE_STANCE[e.ff]) || null;
+const lerp = (a, b, k) => a + (b - a) * k;
 const REVERSE = Math.PI - 0.9;   // the reverse grip: the blade turned back past the forearm, a little off it
 const NONE = [0, 0];
 
@@ -40,15 +41,17 @@ export const windAdd = e => { const S = stanceOf(e); return (S && S.wind) || NON
 export const gripKey = e => { const S = stanceOf(e); return S && S.grip === 'reverse' ? 'rev' : ''; };
 
 /* every frame for a duellist with a form: `on` while its guard is up (host: duel.js GUARDING; guest: the snapshot's),
-   `line` the line it covers (or the one it has read and is blocking) */
+   `line` the line it covers (or the one it has read and is blocking), or 'ready': squared up to you, out of reach */
 export function updateStance(e, dt, on, line){
   const u = e.group.userData, S = stanceOf(e);
   const cut = e.state === 'windup' || e.state === 'strike', lock = e.state === 'lock';
   const k = e.stk = damp(e.stk || 0, on && (S || (u.staff && e.ff)) ? 1 : 0, dt, cut ? STANCE_RATE.body * 2 : STANCE_RATE.body);
   const B = u.staff ? (e.ff ? STAFF_STANCE : null) : S;
-  e.stanceTwist = B && B.twist ? B.twist * k : 0;
-  e.stanceLean = B && B.lean ? B.lean * k : 0;
-  e.stanceDrop = B && B.drop ? B.drop * k : 0;
+  const blocks = e.blockLine && G.gt - e.blockAt < DUEL.read.hold || e.meet || e.arcFlash > 0.1;
+  stepHold(e, u, dt, on && S && !cut && !lock && !blocks ? line === 'ready' ? S.ready : S.hold && S.hold[line] : null);
+  const R = S && S.ready, r = e.rdk = damp(e.rdk || 0, R && on && line === 'ready' ? 1 : 0, dt, STANCE_RATE.body);   // (how far into its ready stance)
+  const of = (key, none = 0) => { const b = B && B[key] || none; return (R && R[key] != null ? lerp(b, R[key], r) : b) * k; };
+  e.stanceTwist = of('twist'); e.stanceLean = of('lean'); e.stanceDrop = of('drop'); e.stanceFeet = of('feet', 0.8);
   // the staff drawn in to the body's middle to be held across it
   if (u.staff){
     if (!u.staff0) u.staff0 = u.staff.position.clone();
@@ -60,7 +63,7 @@ export function updateStance(e, dt, on, line){
   if (u.saber && u.weaponArm){   // (an arm a cut took off carries its saber away with it)
     if (!u.saber0) u.saber0 = u.saber.rotation.clone();
     const rev = S && S.grip === 'reverse' ? REVERSE : 0;
-    const w = S && S.wrist && on && !cut && !lock ? (S.wrist[line] || S.wrist.H || NONE) : NONE;
+    const w = S && S.wrist && on && !cut && !lock && line !== 'ready' ? (S.wrist[line] || S.wrist.H || NONE) : NONE;
     const tx = u.saber0.x + rev + w[0], tz = u.saber0.z + w[1];
     if (lock){ u.saber.rotation.x = tx; u.saber.rotation.z = tz; }   // (the bind's pose is solved with the wrist set: duel.js lockArm)
     else {
@@ -71,16 +74,67 @@ export function updateStance(e, dt, on, line){
   // both hands on the hilt for a two-handed form, through the guard and its cuts (not in a bind: the arm is solved alone)
   // (and for a block, in the forms that brace one: data/idles.js BLOCK_BOTH)
   const blk = on && !cut && BLOCK_BOTH[e.ff] && (e.blockLine && !e.blockLate && G.gt - e.blockAt < DUEL.read.hold || e.arcFlash > 0.1);
-  e.twoHand = !!(S && !lock && (S.off === 'hilt' ? on || cut : blk));
+  e.twoHand = !!(S && !lock && (on && line === 'ready' ? S.ready.two : S.off === 'hilt' ? on || cut : blk));
+}
+
+/* A HELD POSE (data/foe-stances.js `ready` and `hold`): the sword fist at a spot before the chest, the elbow bent to put it
+   there, and the blade laid along a line of its own. Like enemies/meet.js it goes on over whatever the AI has the arm doing,
+   once the frame's pose is set (layHold, from stanceArms), and comes off again before anything eases from it (liftHold, from
+   enemies/flow.js flowReset). It lets go at once for a cut, a block or a bind, which pose the arm themselves. Looks only. */
+const HA = new THREE.Vector3(), HB = new THREE.Vector3(), HQ = new THREE.Quaternion(), HP = new THREE.Quaternion(), DOWN = new THREE.Vector3(0, -1, 0);
+function stepHold(e, u, dt, pose){
+  let h = e.hold;
+  if (!h){
+    if (!pose) return;
+    h = e.hold = { k: 0, hand: new THREE.Vector3(), blade: new THREE.Vector3(), tw: 0, laid: false, arm: new THREE.Quaternion(), put: new THREE.Quaternion(), saber: new THREE.Quaternion(), el: 0 };
+  }
+  liftHold(e);
+  if (pose){
+    const r = h.k < 0.02 ? 1 : 1 - Math.exp(-dt * STANCE_RATE.move);
+    h.hand.lerp(HA.fromArray(pose.hand), r); h.blade.lerp(HB.fromArray(pose.blade).normalize(), r); h.tw += (pose.tw - h.tw) * r;
+  }
+  h.k = pose && e.riseK != null ? e.riseK : damp(h.k, pose ? 1 : 0, dt, pose ? STANCE_RATE.hold : STANCE_RATE.off);   // (riseK: a scene brings it up in its own time, game/duel-draw.js)
+  if (h.k < 0.002) h.k = 0;
+}
+const smooth = (k) => k * k * (3 - 2 * k);
+function layHold(e, u, chest){
+  const h = e.hold, a = u.weaponArm, el = u['fore:weaponArm'];
+  if (!h || !(h.k > 0) || h.laid || !el || a.parent !== chest || a.userData.cut || el.parent !== a) return;
+  const s = u.saber;
+  HP.identity(); let n = s.parent;
+  for (; n && n !== el; n = n.parent) HP.premultiply(n.quaternion);
+  if (!n) return;   // (the hilt is on its belt, or out of its hand)
+  const k = smooth(h.k), at = _out;
+  h.laid = true; h.arm.copy(a.quaternion); h.saber.copy(s.quaternion); h.el = el.rotation.x;
+  HA.copy(h.hand); HA.y += a.position.y; HA.z += a.position.z;
+  reachPose(a.position, HA, h.tw, at, HQ);
+  a.quaternion.slerp(HQ, k); el.rotation.x += (-at.b - el.rotation.x) * k;
+  h.put.copy(a.quaternion);
+  // the blade: the hilt turned in the fist until it points that way
+  HP.premultiply(el.quaternion).premultiply(a.quaternion).invert();
+  HB.copy(h.blade).normalize().applyQuaternion(HP);
+  s.quaternion.slerp(HQ.setFromUnitVectors(DOWN, HB), k);
+}
+const _out = { b: 0 };
+export function liftHold(e){
+  const h = e.hold; if (!h || !h.laid) return;
+  h.laid = false;
+  const u = e.group && e.group.userData; if (!u || !u.weaponArm || !u.saber) return;
+  const a = u.weaponArm, el = u['fore:weaponArm'], q = a.quaternion, p = h.put;
+  if (el) el.rotation.x = h.el;
+  u.saber.quaternion.copy(h.saber);
+  if (Math.abs(q.x - p.x) + Math.abs(q.y - p.y) + Math.abs(q.z - p.z) + Math.abs(q.w - p.w) < 1e-6) q.copy(h.arm);   // (else a clash has moved it since: it stays where that put it)
 }
 
 /* THE FREE HAND (enemies/upper.js, after the arm's own swing): eased into its form's pose while it guards, or closed on
    the hilt while the hilt is in reach. Both are a two-bone reach (enemies/mesh.js reachPose, as the staff's hands):
    the pose onto a spot by the shoulder, the grip onto the hilt's pommel. */
-const Qp = new THREE.Quaternion(), P = new THREE.Vector3(), out = { b: 0 };
+const Qp = new THREE.Quaternion(), P = new THREE.Vector3(), D = new THREE.Vector3(), Z = new THREE.Vector3(), W = new THREE.Vector3(), out = { b: 0 };
 function pommel(u, a){
   a.parent.updateWorldMatrix(true, false); u.saber.updateWorldMatrix(true, false);
-  return a.parent.worldToLocal(u.saber.localToWorld(P.fromArray(TWO_HAND.at)));
+  a.parent.worldToLocal(u.saber.localToWorld(P.fromArray(TWO_HAND.at)));
+  D.set(0, TWO_HAND.at[1] - 1, 0); a.parent.worldToLocal(u.saber.localToWorld(D)).sub(P).normalize();   // (which way the blade runs)
+  return P;
 }
 /* JAR'KAI'S SECOND SABER — a foe fighting in Jar'Kai (e.ff 'jarkai', on the host and on a co-op guest alike, from the
    snapshot's form) carries a copy of its own saber in the off hand. It is made the first time it's needed (the same
@@ -118,14 +172,16 @@ export function stanceArms(o, u, dt){
   if (!u.offHome) u.offHome = a.parent;
   if (a.parent !== u.offHome){ if (u.offSaber) u.offSaber.visible = false; return; }   // a saber cut took it off: a loose piece now
   if (u.elbow0 == null) u.elbow0 = el.rotation.x;
+  if (u.weaponArm) layHold(o, u, a.parent);
   const S = stanceOf(o), k = o.stk || 0;
   const dual = offSaber(o, u);
   const hist = dual ? remember(u, (o.armClock = (o.armClock || 0) + dt)) : null;
   let bend = u.elbow0;
   const H = S && OFF_HAND[S.off === 'hilt' ? 'rest' : S.off];
   if (H && k > 0.001){
-    P.set(a.position.x + H.at[0], a.position.y + H.at[1], a.position.z + H.at[2]);
-    reachPose(a.position, P, H.tw, out, Qp);
+    const R = S.ready && S.ready.off || H, r = o.rdk || 0;   // (its ready stance has a place of its own for it)
+    P.set(a.position.x + lerp(H.at[0], R.at[0], r), a.position.y + lerp(H.at[1], R.at[1], r), a.position.z + lerp(H.at[2], R.at[2], r));
+    reachPose(a.position, P, lerp(H.tw, R.tw, r), out, Qp);
     a.quaternion.slerp(Qp, k);
     bend += (-out.b - bend) * k;
   }
@@ -138,11 +194,11 @@ export function stanceArms(o, u, dt){
     a.quaternion.slerp(Qp, hi); bend += (-out.b - bend) * hi;
   }
   // two hands: the pommel within reach of the off shoulder?
-  const want = o.twoHand && pommel(u, a).distanceTo(a.position) < TWO_HAND.reach ? 1 : 0;
-  o.thk = damp(o.thk || 0, want, dt, TWO_HAND.rate);
+  const near = pommel(u, a).distanceTo(a.position);
+  o.thk = damp(o.thk || 0, o.twoHand && near < TWO_HAND.reach ? 1 : 0, dt, TWO_HAND.rate);
   if (o.thk > 0.001){
-    if (!o.twoHand) pommel(u, a);
-    reachPose(a.position, P, TWO_HAND.tw, out, Qp);
+    W.copy(P).addScaledVector(across(a), -TWO_HAND.wrist);   // (the wrist sits behind the hilt, the fingers round it)
+    reachPose(a.position, W, TWO_HAND.tw, out, Qp);
     a.quaternion.slerp(Qp, o.thk);
     bend += (-out.b - bend) * o.thk;
   }
@@ -158,6 +214,24 @@ export function stanceArms(o, u, dt){
     dual.rotation.x = damp(dual.rotation.x, (u.saber0 ? u.saber0.x : 0) + (cut ? 0 : -1.05 * k), dt, 12);
   }
   el.rotation.x = bend;
+  gripOff(u, a, el, dual, o.thk);
+}
+/* the free hand itself: open, or the closed one round what it holds, its fingers square to the hilt (enemies/mesh.js bareArm
+   builds both). Two-handed it is laid on the hilt, so it never closes beside it */
+const _m = new THREE.Matrix4(), _x = new THREE.Vector3(), Qe = new THREE.Quaternion();
+function across(a){ return Z.subVectors(P, a.position).addScaledVector(D, -Z.dot(D)).normalize(); }   // from the wrist to the hilt, square to it
+function gripOff(u, a, el, dual, k){
+  const h = u.offShut; if (!h || !u.offOpen) return;
+  const shut = dual || k > 0.6;
+  h.scale.setScalar(shut ? 1 : 1e-4); u.offOpen.scale.setScalar(shut ? 1e-4 : 1);
+  if (!shut) return;
+  h.position.set(0, -0.38, 0.03);
+  if (dual){ h.quaternion.copy(Math.abs(dual.quaternion.w) >= Math.abs(Qa.copy(dual.quaternion).multiply(FLIP).w) ? dual.quaternion : Qa); return; }
+  across(a); _x.crossVectors(D, Z);
+  Qe.copy(a.quaternion).multiply(el.quaternion).invert();
+  h.quaternion.setFromRotationMatrix(_m.makeBasis(_x, D, Z)).premultiply(Qe);
+  _x.copy(P).sub(a.position).applyQuaternion(Qa.copy(a.quaternion).invert()).sub(el.position).applyQuaternion(Qa.copy(el.quaternion).invert());
+  h.position.lerp(_x, Math.min(1, (k - 0.6) / 0.3));
 }
 
 /* THE FIST ON THE HILT — a saber foe's fingers (enemies/mesh.js arm: the 'fist' bone) close round its hilt, and the hilt

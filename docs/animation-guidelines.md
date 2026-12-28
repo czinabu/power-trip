@@ -344,6 +344,13 @@ troopers' body: foes, the squad, civilians).
 - **Ready** (`READY`, by what they hold): feet apart with the weapon side back, hips low, trunk over the front foot, the free
   hand up or closed on the haft. On while somebody is squared up to a target at a walk; let go of as a blow starts. A saber or a
   staff duellist keeps its form's guard (`data/foe-stances.js`) and only breathes in it (`FORM_BOB`).
+- **Saber duellists** each have a stance to stand ready in out of reach (`ready` in `data/foe-stances.js`: where the sword
+  hand goes, where the blade points, what the other hand does). `foestance.js` lays it over the frame's pose and lifts it
+  again (`liftHold`) before anything eases from that pose. A form with `hold` keeps its fighting guards the same way.
+  Two hands on a hilt means `two: true`: the open hand is swapped for a closed one on the grip. Keep both fists below the
+  chin, or the arms hide the face.
+- **Before a duel** (`game/duel-draw.js`) the foe comes up into that same stance as they draw; one with no saber squares up in
+  their ready stance (`standFoe`). `stepIn` starts the real foe exactly as the scene left them.
 - Nothing in a ready stance may read as a blow starting: no weapon above the chest, no quick moves.
 - `carry` is where the weapon arm rests between blows, and where a wind-up starts from (`carryOf`).
 - **Blocking** (`BLOCK_BODY`, by line): the weapon's own pose is still `BLOCK_POSE` in `data/duel.js`. The body goes in behind
@@ -352,6 +359,7 @@ troopers' body: foes, the squad, civilians).
 - A struck riot shield is held set for `SHIELD_SET.t` s. Its bearer's sword stays on its own side of it (`SHIELD_GUARD`).
 - A co-op guest's puppet works all of this out from the snapshot, so don't read `aim` or anything only the host knows.
 - Film: `AIM=1 node tools/shots/idles.mjs <out> grunt,brute` and `AIM=1 BLOCK=R,L,H,Lo node tools/shots/idles.mjs <out> acolyte:soresu`.
+  For the stances above, `BLOCK=ready` or `BLOCK=guard,guardL,guardH,guardLo`; `ZOOM=2` comes closer.
 
 ## Gait
 

@@ -13,6 +13,7 @@
    foes and a co-op guest's puppets alike. */
 
 import * as THREE from 'three';
+import { liftHold } from './foestance.js';
 
 export const FLOW = {
   time: { windup: 0.16, strike: 0.08, recover: 0.24, stagger: 0.14, lock: 0.12, block: 0.1, other: 0.18 },   // s to settle on the new pose, by the state it is in
@@ -63,6 +64,7 @@ function build(g){
 /* before the foes are posed: every joint back as the AI left it. One that something else has moved since (a clash that
    knocks the weapon, a finisher) keeps where it was put, and what was left of its blend is dropped */
 export function flowReset(e){
+  if (e.hold) liftHold(e);   // (a held guard laid over it: foestance.js)
   const F = e.flow;
   if (!F) return;
   for (const L of [F.tracks, F.late]) for (const t of L){

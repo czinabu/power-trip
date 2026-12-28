@@ -6,6 +6,8 @@
 import { G, enemies } from '../state.js';
 import { rand } from '../utils.js';
 import { TARGET } from '../data/coop.js';
+import { ROOM } from '../data/duel-bubble.js';
+import { roomOf } from './bubble.js';
 import { players, localPlayer, huntable as targetable } from '../player/players.js';   // (a paused co-op hero is left alone)
 
 // a foe in the middle of an attack keeps its target until the blow is done
@@ -16,7 +18,7 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 function score(e, p){
   let on = 0;
   for (const o of enemies) if (o !== e && !o.dead && o.hero === p) on++;
-  return flat(e.group.position, p.pos) + on * TARGET.crowd - (e.hero === p ? TARGET.stick : 0);
+  return flat(e.group.position, p.pos) + on * TARGET.crowd + (roomOf(p) ? ROOM.partner : 0) - (e.hero === p ? TARGET.stick : 0);
 }
 
 export function heroFor(e){

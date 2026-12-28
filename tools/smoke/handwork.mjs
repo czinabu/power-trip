@@ -103,7 +103,7 @@ const TESTS = {
   }],
 };
 // the walker's cable, by each hero: run round and nothing else, then on the next leg heaving as the foot comes up and pulling
-// it tight by hand, which has to be quicker. Then one carried off too far, which has to slip
+// it tight by hand, which has to be quicker. First of all one carried off too far, which has to slip
 for (const h of ['jedi', 'mando', 'trooper']) TESTS['cable-' + h] = [h, () => {
   if (!T.start('icefront', 1)) return 'the mission did not start';
   const W = () => GAME.walker.state(), hold = (type) => document.dispatchEvent(new KeyboardEvent(type, { key: 'f', code: 'KeyF', bubbles: true }));
@@ -123,13 +123,32 @@ for (const h of ['jedi', 'mando', 'trooper']) TESTS['cable-' + h] = [h, () => {
   };
   // how far apart the two front feet stand, side to side (the walk's own to and fro left out)
   const apart = () => { let s = 0; for (let n = 0; n < 240; n++){ T.step(); T.clear(); const w = W(), [a, b] = w.feet, c = Math.cos(w.yaw), q = Math.sin(w.yaw); s += Math.abs((b[0] - a[0]) * c - (b[2] - a[2]) * q) / 240; } return s; };
+  // (the slip first: left to themselves, the squad may winch the last leg before the hero gets to it)
+  const on = hook(0); for (let n = 0; on && n < 200 && W().anchors[0].hooked; n++){ const c = W().anchors[0].way; T.put(c.x, c.z - c.ring - 9); T.step(); }
+  const slipped = on && !W().anchors[0].hooked && !W().anchors[0].done;
   const wide = apart(), slow = leg(0, false), v0 = W().bound, lead = !!W().lead; T.step(20);
   const quick = leg(1, true), narrow = apart();
   if (!slow || !quick) return 'a hook never went on';
-  const on = hook(2); let n = 0; for (; on && n < 200 && W().anchors[2].hooked; n++){ const c = W().anchors[2].way; T.put(c.x, c.z - c.ring - 9); T.step(); }
-  const slipped = on && !W().anchors[2].hooked && !W().anchors[2].done;
   return { ok: slow.done && quick.done && v0 > 0 && quick.heaves > 0 && quick.s < slow.s && slipped && lead && narrow < wide * 0.75,
            say: GAME.G.hero + (lead ? '' : ' (the cable did NOT stay in hand)') + ': front feet ' + wide.toFixed(1) + ' m apart, ' + narrow.toFixed(1) + ' m tied; a leg run round in ' + slow.s.toFixed(1) + ' s, ' + quick.s.toFixed(1) + ' s with ' + quick.heaves + ' heave(s) and the last pull' + (slipped ? '; too far off, it slips' : ' (it never SLIPPED)') };
+}];
+// ROOM TO WORK (data/duel-bubble.js ROOM): the same field with its troops left standing. While the cable is round a leg nobody
+// steps in to swing at him, and they come back at him once he has had time to cross to the next and hasn't
+for (const h of ['jedi', 'mando', 'trooper']) TESTS['room-' + h] = [h, () => {
+  if (!T.start('grassland', 3)) return 'the mission did not start';
+  const W = () => GAME.walker.state(), on = () => GAME.bubble.on, a = () => W().anchors[0];
+  const swings = () => GAME.enemies.filter(e => !e.dead && !e.converted && !e.onAlly && !e.t.ranged && e.state === 'windup' && T.dist(e.group.position) < 5).length;
+  for (let n = 0; n < 900 && !(W() && W().d > 6); n++) T.step();
+  const free = on(); let n = 0, th = null, at = 0, foes = 0, off = 0;
+  for (; n < 900 && !a().hooked; n++){ T.put(a().x, a().z); T.step(); const w = GAME.work(); if (w.at && w.rest <= 0 && !w.crowd && Math.abs(w.needle - w.mark) < 0.05) T.f(); }
+  if (!a().hooked) return 'the hook never went on with troops about';
+  for (n = 0; n < 1500 && a().hooked; n++){
+    const c = a().way, P = GAME.player.group.position; th = (th ?? Math.atan2(P.x - c.x, P.z - c.z)) + 0.1 / c.ring; T.put(c.x + Math.sin(th) * c.ring, c.z + Math.cos(th) * c.ring); T.step();
+    if (n > 60){ if (swings()) at++; if (!on()) off++; foes = Math.max(foes, GAME.enemies.filter(e => !e.dead).length); }
+  }
+  // the cable in hand and going nowhere with it: the room runs out
+  let kept = 0; for (n = 0; n < 720 && W().lead; n++){ const f = W().feet[a().leg]; T.put(f[0] - 9, f[2]); T.step(); if (on()) kept++; }
+  return { ok: a().done && !free && !off && !at && foes > 2 && kept > 200 && kept < 600, say: GAME.G.hero + ': ' + foes + ' troops about, a swing coming at him in ' + at + ' frames of the run round, room lost in ' + off + '; carrying it, ' + (kept / 60).toFixed(1) + ' s of room' + (free ? ' (it was there BEFORE he touched the cable)' : '') };
 }];
 for (const h of ['jedi', 'mando', 'trooper']) TESTS['door-' + h] = [h, () => {
   if (!T.start('killhouse', 1)) return 'the mission did not start';

@@ -23,3 +23,15 @@ export const BUBBLE = {
   allyReach: 8,             // a trooper turns on a squadmate within its range plus SQUAD.aggroReach plus this (m)...
   aggroShare: 0.9,          // ...and up to this share of the fodder may be on the squad at once
 };
+
+/* ROOM TO WORK — the same bubble for a hero with both hands on something that wants watching (the walker's cable and the
+   charge on its neck: game/walker.js giveRoom), so F can be read instead of mashed between blows. The battle carries on at
+   the edge of it: nobody steps in to swing, one gunner at a time takes a shot and nearly all of them go by. */
+export const ROOM = {
+  hold: 3,                  // the troops keep this far outside the way round (m), and get off it if they are standing on it
+  gap: 2.6,                 // s between one gunner's shot at the hero and the next one taking aim
+  miss: 0.9,                // the share of those that go wide
+  shell: 8,                 // m off, on the side away from the work, that a walker's shells come down
+  carry: 7, carryR: 5,      // s it lasts for a hero bringing the cable to the next leg, and m round them it covers: long enough to cross, not to stand about in
+  partner: 9,               // co-op: a free hero counts as this much nearer than one who is working (m)
+};

@@ -34,8 +34,10 @@ const SCALE = 1.5;                     // the pieces, over their carried size wh
 const AIR = V(0.04, 0.93, 0.66);       // where they hang: the grip's middle
 const CLOTH = V(0.04, 0.045, 0.86);    // where they lie before it
 const HIPS = 0.37;                     // the hips' height, kneeling
-// the saber in the hands at the end, upright beside the face: chest space, as data/poses.js
-const HELD = { hand: V(0.17, -0.1, 0.34), blade: V(0.03, 1, 0.1).normalize(), pole: V(0.75, -0.65, 0).normalize(), two: true, twist: 0, torso: 0, lean: 0, gaze: 0 };
+// the saber in the hands at the end, held out upright in front, the pommel well over the knees: chest space, as data/poses.js.
+// The off hand waits open beside it while the saber is on its way, then takes the pommel
+const HELD = { hand: V(0.13, 0.05, 0.53), off: { hand: V(-0.06, -0.1, 0.5), pole: V(-0.8, -0.7, 0).normalize() }, blade: V(0.03, 1, 0.1).normalize(), pole: V(0.75, -0.65, 0).normalize(), two: true, twist: 0, torso: 0, lean: 0, gaze: 0 }, WAIT = { ...HELD, two: false };
+const CAUGHT = 0.82;                   // how far along its way to the hand the fingers close on it
 const REACH = { L: V(-0.33, -0.06, 0.3), R: V(0.33, -0.06, 0.3) }, REST = { L: V(-0.2, -0.36, 0.24), R: V(0.2, -0.36, 0.24) };   // the hands: held out under the pieces · on the knees
 const POLE = { L: V(-0.8, -0.7, -0.1).normalize(), R: V(0.8, -0.7, -0.1).normalize() };
 // the camera: from, to, and how fast it goes there
@@ -50,7 +52,7 @@ const SHOTS = {
 const LIFT = { near: [0.1, 0.12, 0.17], close: [0.1, 0.13, 0.12], held: [0.13, 0.11, 0.13], lit: [0.03, 0.03, 0.03], wide: [0.09, 0.09, 0.09] };
 
 let set = null, cam = null, bits = null;   // built the first time it is asked for
-const C = { open: false, fig: null, vael: null, saber: null, col: 0x35c8ff, t: 0, shot: 'wide', focus: null, raise: 0, join: 0, take: 0, lit: 0, want: { raise: 0, join: 0, take: 0, lit: 0 }, swap: {}, len: 1, off: 1, flash: 0, free: false, glow: false, turn: 0, spin: 0, orbit: 0, hover: null };
+const C = { open: false, fig: null, vael: null, saber: null, col: 0x35c8ff, t: 0, shot: 'wide', focus: null, raise: 0, join: 0, take: 0, lit: 0, want: { raise: 0, join: 0, take: 0, lit: 0 }, swap: {}, len: 1, off: 1, flash: 0, free: false, glow: false, turn: 0, spin: 0, orbit: 0, hover: null, ease: 0, arms: [] };
 export const stageOpen = () => C.open;
 export const stageState = C;
 
@@ -133,6 +135,8 @@ function figure(look){ const f = { group: new THREE.Group() }; f.group.add(build
 const gone = (root) => { root.removeFromParent(); root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) for (const m of [].concat(o.material)) m.dispose(); }); };
 function place(arm, side, to){ solveArm(arm, to, POLE[side]); }
 const _t = V(0, 0, 0);
+// reaching for the saber and letting it go: the arms ease out of how they were, instead of jumping to the new pose
+function leaveArms(R){ C.ease = 1; C.arms = [R.armL, R.armR].flatMap(a => [a.sh, a.el, a.wr]).map(j => [j, j.quaternion.clone()]); }
 function kneel(f, dt){
   const R = f.rig, t = C.t, up = smooth(C.raise * 1.15), hold = Math.sin(t * 1.1) * 0.012;
   R.hips.position.set(0, HIPS, 0); R.hips.rotation.set(0, 0, 0);
@@ -143,18 +147,20 @@ function kneel(f, dt){
   C.gaze = mix(C.gaze || 0, look, Math.min(1, dt * 3));
   R.head.rotation.set(mix(mix(0.32, 0.16, up), -0.02, C.take), C.gaze * (1 - C.take), 0);
   R.chest.updateWorldMatrix(true, false);
+  f.saberHand.visible = C.take > CAUGHT;   // (an empty hand is an open one: holdHands goes by this)
   if (C.take <= 0.001){
-    if (C.holding){ C.holding = false; releaseSaberPose(R, 1); }
+    if (C.holding){ C.holding = false; leaveArms(R); releaseSaberPose(R, 1); }
     // (the hands draw together as the pieces do)
     const near = smooth(C.join) * 0.12;
     for (const s of ['L', 'R']){ const k = s === 'L' ? -1 : 1; _t.lerpVectors(REST[s], REACH[s], up); _t.x -= k * near * up; _t.y += hold * up * k; place(R['arm' + s], s, _t); R['arm' + s].wr.rotation.set(mix(0.2, 0.15, up), k * mix(0.1, 1.25, up), 0); }
   } else {
-    if (!C.holding){ C.holding = true; releaseSaberPose(R, 1); }
+    if (!C.holding){ C.holding = true; leaveArms(R); releaseSaberPose(R, 1); }
     const held = { node: f.saberHand, root: f.saberBladeRoot };
-    guardPose(dt, R, held, 'regular', 'niman', false, { y: Math.sin(t * 1.3) * 0.006, z: 0, off: 0, moving: false }, HELD, 0.55);
+    guardPose(dt, R, held, 'regular', 'niman', false, { y: Math.sin(t * 1.3) * 0.006, z: 0, off: 0, moving: false }, C.take > CAUGHT ? HELD : WAIT, 0.8);
     applySaberPose(R, held, true, dt);
     R.head.rotation.y -= saberPose.gaze * R.chest.rotation.y;
   }
+  if (C.ease > 0){ C.ease = Math.max(0, C.ease - dt * 2.5); const k = smooth(C.ease); for (const [j, q] of C.arms) j.quaternion.slerp(q, k); }
 }
 // the master in the doorway, his hands in his sleeves
 function stand(f){
@@ -191,7 +197,9 @@ function lay(dt){
   w.group.position.copy(AIR); w.group.quaternion.copy(LAID); w.group.scale.setScalar(S);
   if (take > 0 && C.fig){
     C.fig.saberBladeRoot.getWorldPosition(_p); C.fig.saberBladeRoot.getWorldQuaternion(_q);
-    w.group.position.lerp(_p, take); w.group.quaternion.slerp(_q, take);
+    // it stands up on its way, over the knees and out in front of them, and comes down into the open hand
+    const over = Math.sin(PI * take); w.group.position.lerp(_p, take); w.group.position.y += over * 0.14; w.group.position.z += over * 0.06;
+    w.group.quaternion.slerp(_q, smooth(C.take / 0.75));
   }
   w.group.position.y += Math.sin(C.t * 0.9) * 0.008 * (1 - take);
   const drop = (AIR.y - CLOTH.y) / SCALE, away = (CLOTH.z - AIR.z) / SCALE;
@@ -228,7 +236,7 @@ function lay(dt){
 /* ---------- opened, closed, drawn ---------- */
 export function openStage(picks, { master = false, free = false } = {}){
   if (!set) build();
-  Object.assign(C, { open: true, t: 0, shot: 'wide', focus: null, raise: 0, join: 0, take: 0, lit: 0, holding: false, gaze: 0, flash: 0, swap: {}, want: { raise: 0, join: 0, take: 0, lit: 0 }, free, glow: false, turn: 0, spin: 0, orbit: 0, hover: null });
+  Object.assign(C, { open: true, t: 0, shot: 'wide', focus: null, raise: 0, join: 0, take: 0, lit: 0, holding: false, gaze: 0, flash: 0, swap: {}, want: { raise: 0, join: 0, take: 0, lit: 0 }, free, glow: false, turn: 0, spin: 0, orbit: 0, hover: null, ease: 0, arms: [] });
   if (free) Object.assign(C, { shot: 'close', raise: 0.35 }), C.want.raise = 1;
   C.fig = figure(lookOf(picks));
   C.fig.saberHand.traverse(o => o.layers.set(1));   // (the hand closes on it, and the one that was just built is what is seen there)

@@ -163,6 +163,11 @@ so two missions in a row don't finish the same way:
   `time` seconds after you take it. `hunter` sends a named foe after you, who needn't be beaten.
 - **Escape** (`kind: 'flee'` with a `pickup` and the `flood` twist): the ground goes from the far side in and closes on the ship.
   It hurries when you are far ahead and eases off when it is at your heels.
+- **The field is cleared first** (`game/mopup.js`, `data/mopup.js`): an objective that ends the mission or leads into a duel waits
+  until the last foe is down. Nobody else is sent, the waypoint points at whoever is left, and somebody nobody can reach runs after a
+  while. Beasts, turned foes and guards who saw nothing don't count. A getaway says `hot: true`; an `extract` is hot unless it says
+  `clear: true` (the pens). Chases, escapes and fronts end their own way.
+- **They board first**: an evacuation's ship waits for the last of the line, and a child you went back for goes up the ramp before you.
 - **Last stand** (a `hold` with `after: 'relief'`): the clock runs out and gunships clear the field over your head. `boss` brings a
   named foe in part-way; `passing: true` lets the gunships finish him.
 - **Bring it down** (`kind: 'walker'`): one big target on its way to something you have to keep.

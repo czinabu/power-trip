@@ -99,7 +99,7 @@ import './world/arenas/plains.js';
 import { queueSpawn, startLevel, checkUnlocks, startWave, updateFlow } from './game/flow.js';
 import { startTutorial, updateTutorial, trainOnLesson, skipStep, trainingProgress, lessonList, openLessonBoard } from './game/tutorial.js';
 import { startCampaign, campaignWon, startChapter, nextChapter, chapters } from './game/campaign.js';
-import { startMission, updateMission, skipObjective, missionState, missionLine, holdingHere } from './game/mission.js';
+import { startMission, updateMission, skipObjective, missionState, missionLine, holdingHere, missionChecklist, objectiveTarget, retryMission } from './game/mission.js';
 import { twistState } from './game/twists.js';
 import { walkerState, walkerSkipStep } from './game/walker.js';
 import { chaseState } from './game/zone-chase.js';
@@ -469,7 +469,7 @@ Object.assign(window.GAME, { TAVI: { startLesson, lessonState, clearLesson, play
 Object.assign(window.GAME, { APPRENTICE, padawanNow });   // the Padawan, the foundling, the trooper's second (allies/apprentice.js), for tests
 Object.assign(window.GAME, { wind: { gust, setBreeze } });   // the air the cloth moves in, for tools/shots/cloth.mjs
 Object.assign(window.GAME, { hearing: spaceInfo });   // the room as the echo has it (audio/space.js), for tests
-Object.assign(window.GAME, { endings: endingState });   // the ship, the prize and the gunships (game/endings.js), for tests
+Object.assign(window.GAME, { endings: endingState, missionHud: { list: missionChecklist, target: objectiveTarget, retry: retryMission } });   // the ship, the prize and the gunships (game/endings.js), for tests
 Object.assign(window.GAME, { work: workInfo });   // the handwork prompt (game/handwork.js), for tests
 import { frontState, setupFront, clearFront, frontSec, frontPush } from './game/front.js';
 import { FRONT } from './data/front.js';

@@ -91,7 +91,13 @@ try {
   await until(guest, () => GAME.endings().st === 2, 40, 'the ship landing on the guest\'s screen', () => GAME.player.group.position.set(0, 0, 26.6));
   await host.waitForTimeout(1500);
   if (await host.evaluate(() => GAME.endings().st !== 2)) throw new Error('the ship left without the guest');
-  await until(guest, () => { if (GAME.endings().st === 2) GAME.player.group.position.set(0, 0, 26.6); return GAME.shared.riding; }, 20, 'the guest riding up');
+  // the field first, and she goes up ahead of them (game/mopup.js)
+  await until(guest, () => { const L = GAME.missionHud.list(), it = L && L.items.find(i => i.now); return it && it.text === 'CLEAR THE FIELD' && !!GAME.missionHud.target(); }, 20, 'the guest being told to clear the field');
+  await host.evaluate(() => { window.__clr = setInterval(() => { GAME.G.spawnQueue.length = 0; for (const e of GAME.enemies) if (!e.dead) GAME.damageEnemy(e, 99999, GAME.player.group.position.clone().set(0, 0, 1), 0); }, 200); });
+  await put(host, 0, 26.6);
+  await until(guest, () => { if (GAME.endings().st === 2) GAME.player.group.position.set(0, 0, 26.6); return GAME.shared.riding; }, 40, 'the guest riding up');
+  if (!await guest.evaluate(() => GAME.endings().prize.in)) throw new Error('she did not go up the ramp on the guest\'s screen');
+  await host.evaluate(() => clearInterval(window.__clr));
   await until(host, () => GAME.shared.riding, 5, 'the host riding up');
   await bothWin('extract'); console.log('ok   extract: the guest found her, the ship waited for both, and both rode it up');
   // LAST STAND: the gunships come over on both screens

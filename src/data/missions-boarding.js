@@ -70,7 +70,7 @@ export const BOARDING_MISSIONS = {
         say: all('Back to the shuttle, and hold it while the engines warm. Their whole garrison is coming down through that bulkhead.'),
         task: all('Hold the shuttle until it can lift off'),
         at: [S.shuttle[0] + 6, S.shuttle[1] + 2], r: 7, time: 40, awayRate: 0.35, squadRate: 0.55,
-        overrun: 'CLEAR THE RAMP', unguarded: 'SHUTTLE UNGUARDED', doneLine: 'WHEELS UP', doneSub: 'Down to Jedha, and the gate.',
+        overrun: 'CLEAR THE RAMP', unguarded: 'SHUTTLE UNGUARDED', hot: true, doneLine: 'WHEELS UP', doneSub: 'Down to Jedha, and the gate.',
         // the couplings fed the deck plates too: three times over, the ship loses its gravity (game/twists/nograv.js)
         twist: { kind: 'nograv', marks: [0.12, 0.42, 0.74], secs: 6, pull: 0.22, mouth: [[-31, -30.4], [31, -30.4]], drop: { me: 12, foe: 18 },
                  line: all('Jump and you will fly. Be down before it comes back.') },

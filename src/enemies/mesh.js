@@ -170,10 +170,10 @@ export function arm(k, parent, w, o = {}){
   const hand = k.sleeve ? 'glove' : 'suit';
   k.add(loft([{ y:0.06, w:0.115*w, d:0.115 }, { y:0.035, w:0.12*w, d:0.12 }], SOFT_LIMB), 'black', el, [0, -0.38, 0.02], [0,0,0], { outline: false });
   if (!o.hand) k.add(loft([{ y:-0.075, w:0.1*w, d:0.11 }, { y:-0.02, w:0.122*w, d:0.13 }, { y:0.04, w:0.112*w, d:0.12 }], SOFT_LIMB), hand, el, [0, -0.38, 0.02]);
-  const grip = k.group(el, [0, -0.38, 0.03]);
+  const grip = o.wrist ? k.bone('wrist', el, [0, -0.38, 0.03]) : k.group(el, [0, -0.38, 0.03]);
   // (a saber's fist is a bone of its own, u.fist: the fingers turn with the hilt as the wrist tips it: enemies/foestance.js fistFollow)
   if (o.hand === 'grip') k.add(gripHand({ rx: o.gr || 0.025, rz: o.gr || 0.025 }), hand, o.fist ? k.bone('fist', grip) : grip, [0, -0.01, 0], o.gripRot || [0, 0, 0], { outline: false });   // gripRot: a haft that leaves the fist at an angle (the pike)
-  return grip;
+  return o.wrist ? k.bone('heldBone', grip) : grip;
 }
 /* the same arm for a unit in a Blender outfit (dress below): its joints and its closed hand; the sleeve, the plates and the
    gauntlet are the outfit's own */
@@ -185,9 +185,9 @@ function bareArm(k, parent, o){
   k.rig.arms.push({ sh: parent, el, hand: swap ? k.bone('offOpen', el, [0, -FORE, 0]) : k.group(el, [0, -FORE, 0]), free });
   if (swap) k.add(gripHand({ rx: 0.028, rz: 0.028 }), glove, k.bone('offShut', el, [0, -0.38, 0.03]), [0, 0, 0], [0, 0, 0], { outline: false });
   if (!o.hand && !free) k.add(loft([{ y:-0.085, w:0.075, d:0.085 }, { y:-0.03, w:0.092, d:0.105 }, { y:0.04, w:0.085, d:0.095 }], SOFT_LIMB), glove, el, [0, -0.4, 0.01]);
-  const grip = k.group(el, [0, -0.38, 0.03]);
+  const grip = o.wrist ? k.bone('wrist', el, [0, -0.38, 0.03]) : k.group(el, [0, -0.38, 0.03]);
   if (o.hand === 'grip') k.add(gripHand({ rx: o.gr || 0.025, rz: o.gr || 0.025 }), glove, o.fist ? k.bone('fist', grip) : grip, [0, -0.01, 0], o.gripRot || [0, 0, 0], { outline: false });
-  return grip;
+  return o.wrist ? k.bone('heldBone', grip) : grip;
 }
 // a static arm from the left (-x) or right (+x) shoulder; rot = [forward lift (negative = forward), twist, outward splay
 // (negative = across the body)], mirrored for the side
@@ -233,14 +233,14 @@ function holdArm(k, w, s, held, p, axis, o = {}){
   const toS = held.worldToLocal(k.root.localToWorld(sp.clone())).sub(P);
   const Z = toS.addScaledVector(Y, -toS.dot(Y)).normalize().negate();          // from the wrist toward the grip
   const X = new THREE.Vector3().crossVectors(Y, Z);
-  const frame = o.live ? k.live(new THREE.Object3D(), held, o.live[0]) : k.group(held);
+  const frame = o.live || o.turns ? k.live(new THREE.Object3D(), held, (o.live || o.turns)[0]) : k.group(held);   // (turns: [tag, handBone], a hand that is only re-aimed at rest, enemies/rest.js)
   frame.position.copy(P).addScaledVector(Z, -c);
   frame.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
   frame.updateWorldMatrix(true, false);
   const wrist = k.root.worldToLocal(frame.getWorldPosition(new THREE.Vector3()));
   const grip = reachArm(k, w, s, wrist.toArray(), { ...o, hand: 'open', elbow: o.live && o.live[1] });
   const el = grip.parent;
-  const hand = o.live ? k.bone(o.live[2], el, [0, -FORE, 0]) : k.group(el, [0, -FORE, 0]);
+  const hand = o.live ? k.bone(o.live[2], el, [0, -FORE, 0]) : o.turns ? k.bone(o.turns[1], el, [0, -FORE, 0]) : k.group(el, [0, -FORE, 0]);
   el.updateWorldMatrix(true, false);
   hand.quaternion.copy(el.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(frame.getWorldQuaternion(new THREE.Quaternion())));
   k.add(gripHand({ rx, rz }), 'suit', hand, [0, 0, c], [0, 0, 0], { outline: false });
@@ -758,10 +758,14 @@ function cheekMarks(k, h){
 
 const GREAT_TILT = [-0.35, 0, 0];   // how far a brute's vibrosword is tipped up in its fist, so the point clears the floor (player/jedi/clash.js GREAT)
 // melee weapon arm: pivots at the +x shoulder, carried at the ready (rotation.x = -0.35)
+/* the weapons with a WRIST to turn in: the hand on a bone of its own ('wrist'), and what it holds on another in it ('heldBone':
+   a haft slides through the fist), so at rest a weapon needn't run on down the forearm like a longer arm (enemies/rest.js).
+   Both stay straight in a fight. Each one's tilt in the fist, as it is modelled below */
+export const REST_TILT = { sword: [0], maul: [0], greatsword: GREAT_TILT, pike: [-1.1], pistol: [0], deto: [0] };
 export function weaponArm(k, t, w){
   const a = k.slot('weaponArm', k.root, [(k.shx ?? FRAME.shx)*w, 1.74, 0.04], [-0.35, 0, 0]);
   const GR = { sword: 0.024, saber: 0.028, pistol: 0.026, pike: 0.026, spear: 0.03 };   // the handle each fist closes round (a maul's haft: 0.034)
-  const grip = arm(k, a, w, { bend: -0.15, ...(t.weapon === 'deto' ? {} : { hand: 'grip', fist: t.weapon === 'saber', gr: GR[t.weapon] || 0.034, gripRot: t.weapon === 'pike' || t.weapon === 'spear' ? [-1.1, 0, 0] : t.weapon === 'greatsword' ? GREAT_TILT : null }) });
+  const grip = arm(k, a, w, { bend: -0.15, wrist: !!REST_TILT[t.weapon || 'maul'], ...(t.weapon === 'deto' ? {} : { hand: 'grip', fist: t.weapon === 'saber', gr: GR[t.weapon] || 0.034, gripRot: t.weapon === 'pike' || t.weapon === 'spear' ? [-1.1, 0, 0] : t.weapon === 'greatsword' ? GREAT_TILT : null }) });
   a.userData.grip = grip;
   if (t.weapon === 'fist' || t.weapon === 'none'){   // (fist: what it holds is the caller's, BESKAR_ARMS · a prisoner: nothing in it, game/bounty-quarry.js)
   } else if (t.weapon === 'sword'){
@@ -868,8 +872,8 @@ function rifle(k, t, w, long, gear = null){
   const at = long ? [0.2, 1.5, 0.32] : [0.22, 1.32, 0.36], yaw = long ? -0.05 : -0.18;
   const g = k.slot('rifle', k.root, at, [0, yaw, 0]);   // (a slot of its own: a felled trooper drops it, enemies/defeat.js)
   // the trigger hand round the pistol grip, the other under the barrel
-  holdArm(k, w, 1, g, [0, -0.13, 0.02], [0, Math.cos(0.3), Math.sin(0.3)], { rx: 0.026, rz: 0.04, twist: 0.3 });
-  holdArm(k, w, -1, g, [0, 0.0, long ? 0.42 : 0.33], [0, 0, 1], { rx: 0.032, rz: 0.034, twist: -0.3 });
+  holdArm(k, w, 1, g, [0, -0.13, 0.02], [0, Math.cos(0.3), Math.sin(0.3)], { rx: 0.026, rz: 0.04, twist: 0.3, turns: ['onGripR', 'palmR'] });
+  holdArm(k, w, -1, g, [0, 0.0, long ? 0.42 : 0.33], [0, 0, 1], { rx: 0.032, rz: 0.034, twist: -0.3, turns: ['onGripL', 'palmL'] });
   if (gear && gear.reduce((n, id) => gearIn(k, id, g, [0, -0.1, 0.02], GUN) || n, false)) return g;
   k.add(block(0.08, 0.13, 0.5, 0.3), 'gun', g);
   k.add(loft([{ y:0, w:0.06, d:0.06 }, { y:long ? 0.95 : 0.36, w:0.05, d:0.05 }], ngon(8, PI/8)), 'gun', g, [0, 0.02, 0.25], [PI/2, 0, 0]);

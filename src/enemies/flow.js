@@ -13,6 +13,7 @@
    foes and a co-op guest's puppets alike. */
 
 import * as THREE from 'three';
+import { liftRest } from './rest.js';
 import { liftHold } from './foestance.js';
 
 export const FLOW = {
@@ -64,6 +65,7 @@ function build(g){
 /* before the foes are posed: every joint back as the AI left it. One that something else has moved since (a clash that
    knocks the weapon, a finisher) keeps where it was put, and what was left of its blend is dropped */
 export function flowReset(e){
+  liftRest(e);
   if (e.hold) liftHold(e);   // (a held guard laid over it: foestance.js)
   const F = e.flow;
   if (!F) return;

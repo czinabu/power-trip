@@ -86,6 +86,7 @@ const P = new THREE.Vector3(), H2 = new THREE.Vector3(), Q = new THREE.Quaternio
 /* the free hand, after the arms have swung (enemies/upper.js) */
 export function readyArm(I, u){
   const R = I.R, a = u.offArm, f = u['fore:offArm'];
+  if (R && R.wrist && u.wrist) u.wrist.rotation.x = R.wrist * I.rk * (1 - (I.B ? I.B.k : 0));   // (the point comes up at whoever it faces, and straightens for the blow or the block)
   // (a one-handed sword's block is taken in both hands)
   const b = R && R.off && R.clasp && I.B ? I.B.k : 0, H = R && (R.off || R.haft);
   if (!H || !a || !f || u.shield && u.shield.visible && R === READY.shield) return;

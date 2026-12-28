@@ -17,6 +17,7 @@
 
 import { S } from '../audio/sfx.js';
 import { liftHold, guardArm, updateStance } from '../enemies/foestance.js';
+import { dropRest } from '../enemies/rest.js';
 import { easeWeaponHome } from '../enemies/damage.js';
 import { GUARD_POSE } from '../data/duel.js';
 import { G } from '../state.js';
@@ -57,6 +58,7 @@ const soundOf = (form) => form === 'staff' ? 'staff' : form || 'niman';
 export function stowFoe(a, form){
   const g = a && a.g, u = g && g.userData;
   if (!u || a.draw) return !!(a && a.draw);
+  dropRest(a);
   if (u.saber && u.weaponArm && u.vis){   // a saber wielder (enemies/mesh.js weaponArm: the hilt and blade are one slot)
     const D = a.draw = { kind: 'saber', u, form, t: -1, lit: false,
       home: u.saber.parent, pos: u.saber.position.clone(), quat: u.saber.quaternion.clone(), blades: bladesOf(u.saber),

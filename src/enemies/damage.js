@@ -1,6 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // damageEnemy(), flinch/stagger, targeting helpers, wind-up telegraphs.
 
+import * as THREE from 'three';
+import { SWING } from '../fx/swing-way.js';
 import { carryOf } from './ready.js';
 import { pathDeed } from '../game/jedi-path.js';
 import { S } from '../audio/sfx.js';
@@ -47,7 +49,8 @@ import { auraKill } from '../game/aura.js';
 import { addFlow, flowKill } from '../player/gunner-flow.js';
 import { mutOn } from '../data/ngplus.js';
 import { roleTags, takesRoles } from '../boss/roles.js';
-import { pickCuts, isMetal } from './scars.js';
+import { pickCuts, packCuts, isMetal } from './scars.js';
+import { CUTS } from '../data/cuts.js';
 import { noteTrophy } from '../game/hub-growth.js';   // (the Warbringer down: a trophy for the hub's hall)
 import { SIM_WATCH } from '../game/sim-watch.js';
 import { breakLine } from './rout.js';
@@ -82,6 +85,19 @@ const shoveCap = (v, opts) => opts && opts.shove ? Math.min(v, opts.shove) : v;
    freeze and blows felt light. There, the struck foe holds for the freeze instead (ai.js and net/foes.js read freezeT),
    so the blow lands on a body that stops for it, as it does solo. */
 export function foeFreeze(e, s){ if (coopRun.live && e && s > 0) e.freezeT = Math.max(e.freezeT || 0, s); }
+
+/* A LIGHTSABER'S KILL: the body doesn't flash white, so the burning line of the cut is what shows while the blow holds, and the view goes
+   a little way with the blade (engine/camera.js CUT KICK) */
+const _way = new THREE.Vector3();
+function bladeKill(e, opts, dir, guest){
+  e.flash = 0;
+  if (guest) return;
+  const at = opts.at || e.group.position;
+  if (opts.cut && opts.cut.lengthSq() > 1e-6) _way.copy(opts.cut);
+  else if (!SWING.way || !SWING.way(_kc.set(at.x, e.group.position.y + 1.3, at.z), dir || fwd(), _way)) _way.copy(dir || fwd());
+  player.cutKick = { x: _way.x, y: _way.y, z: _way.z, t: performance.now() }; const l = _way.length() || 1; player.cutKick.x /= l; player.cutKick.y /= l; player.cutKick.z /= l;
+}
+const _kc = new THREE.Vector3();
 
 export function spareEnemy(e){
   if (e.dead || e.net) return false;
@@ -120,11 +136,11 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   const p = e.group.position, kill = !tick && !kept && dmg > 0 && e.hp > 0 && dmg >= e.hp && !(e.netKillT > G.gt - NET_KILL_HOLD);
   if (e.shieldUp && opts && (opts.blade || opts.gash) && dmg > 0 && !tick && shieldFaces(e, playerPos().x, playerPos().z)) gashShield(e, opts.at, opts.cut);
   let cut;
-  if (opts && opts.blade && !tick && dmg > 0 && knockDir && !e.t.beast){
+  if (opts && (opts.blade || opts.gash && opts.travel) && !tick && dmg > 0 && knockDir && !e.t.beast){
     const f = knockDir.clone().setY(0); if (f.lengthSq() > 1e-6) f.normalize();
-    const P = pickCuts(e, f, isFinisher ? 0.8 : 0.45, opts.at ? opts : undefined);
-    cut = P ? P.mask : 0;
-    if (P) e.cutHint = { dir: P.dir, n: P.n, t: G.gt };   // which way the pieces go when the host's word arrives (net/foes.js)
+    const P = pickCuts(e, f, CUTS.odds[isFinisher ? 'finisher' : opts.gash ? 'thrown' : 'light'], opts.gash ? { flat: true, at: opts.at, travel: opts.travel } : opts.at ? opts : undefined);
+    cut = P ? [P.mask, ...packCuts(P.at)] : 0;
+    if (P) e.cutHint = { dir: P.dir, at: P.at, t: G.gt };   // which way the pieces go when the host's word arrives (net/foes.js)
   }
   queueHit(e, dmg, knockDir, knockPow, isFinisher, tick, opts && opts.shove, opts && opts.blade, opts && opts.bodyShield, opts && opts.slide, takesRoles(e) && !tick ? roleTags(e, opts) : 0, cut, opts && opts.power, fallCode(opts && opts.fall));   // (a raid boss: what kind of blow it was, seen from here: boss/roles.js)
   if (kill && opts && opts.blade) earnForce('kill');
@@ -152,6 +168,7 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   }
   if (!blade || !knockDir) spawnHitSpark(cp, col, power);
   if (kill){
+    if (blade) bladeKill(e, opts, knockDir);
     const ks = killStop(isFinisher, opts && opts.blade); G.hitstop = Math.max(G.hitstop, ks); G.shake = Math.max(G.shake, 0.38); foeFreeze(e, ks);
     S.kill(cp, !!e.t.heavy, e); S.killSting(!!e.t.heavy);
     if (!blade){ burst(V3(p.x, p.y + 1.2, p.z), 0xffaa44, 10, 7, 5); spawnHitSpark(cp, 0xffcc55, power * 1.3); }
@@ -331,6 +348,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
       burst(V3(p.x, p.y+1.2, p.z), 0xffaa44, 8, 6, 4);
       return;
     }
+    if (opts && opts.blade) bladeKill(e, opts, d, guest);
     if (!guest){ const ks = killStop(isFinisher, opts && opts.blade); G.hitstop = Math.max(G.hitstop, ks); G.shake = Math.max(G.shake, 0.38); foeFreeze(e, ks); }
     addStreak(e.t.score); if (!guest && !e.converted) auraKill();   // (a run of them, and the rest lose their nerve: game/aura.js)
     if (!e.converted){

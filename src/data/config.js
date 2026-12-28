@@ -232,6 +232,7 @@ export const CFG = {
     shake: 0.19,              // screen-shake strength at 100% on the SHAKE slider (trauma² — small hits stay subtle, big ones land hard)
     shakeRoll: 0.02,          // max roll (radians) at full trauma
     hitKick: 0.28,            // the lens is knocked away from whatever hit you
+    cutKick: [0.075, 0.24],   // your lightsaber kills: how far the lens goes with the blade (m), and for how long (s)
     impactFov: 3.5,           // FOV punch-in on heavy hitstop / slow-mo beats
     sway: 0.035,              // idle handheld drift (0 to disable)
     wallRise: [0.9, 1.8, 2.8],// WALL AT YOUR BACK: heights the boom tries rising by before it settles for pulling in tight

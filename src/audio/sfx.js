@@ -154,6 +154,14 @@ export const S = {
     hit('fall', underfoot(at), { pos, at: 0.32, k: big, rate });
     T({ pos, at: 0.32, type: 'sine', f: heavy ? 90 : 120, f2: 40, g: heavy ? 0.1 : 0.05, d: 0.14 });
   },
+  // a lightsaber goes clean through (enemies/scars.js): a hot tear that opens and closes with the blade, and the weight dropping under it
+  sever: (pos, big, e) => {
+    if (tooSoon('sever', 0.05)) return;
+    const k = big ? 1.25 : 1, d = big ? 0.42 : 0.3;
+    N({ pos, color: 'pink', g: 0.15 * k, a: 0.012, d, filt: { type: 'bandpass', f: 1100, f2: 5200, q: 0.9, t: d * 0.4 }, drive: 0.7, pri: 2 });
+    T({ pos, type: 'sawtooth', f: big ? 86 : 104, f2: 48, ft: d, g: 0.06 * k, a: 0.004, d, filt: { type: 'lowpass', f: 1500, f2: 260, t: d }, drive: 0.6, pri: 2 });
+    hit('burn', e ? bodyOf(e) : bodyAt(pos), { pos, at: 0.03, k: 0.9 * k, rate: big ? 0.72 : 0.85, pri: 2 });
+  },
   // the KILL CONFIRM, on the hero's own felling blow (not a squadmate's): a deep drop and a soft rush of air under the
   // hit, so a kill reads apart from a hit without looking
   killSting: (heavy) => {

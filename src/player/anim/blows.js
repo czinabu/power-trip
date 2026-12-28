@@ -43,9 +43,9 @@ function begin(from, R, vis){
 
 /* the blow's clock: 0 → 1 to the load, 1 → 2 out to the hit (fastest as it lands), 2 → 3 the carry on, 3 → 4 home */
 function clock(age, c, dur){
-  const w = c * 0.5, h = Math.min(BLOWS.hold, (dur - c) * 0.35);
+  const w = c * WIND, h = Math.min(BLOWS.hold, (dur - c) * 0.35);
   if (age < w) return ease(age / w);
-  if (age < c){ const t = (age - w) / (c - w); return 1 + t * t * 0.6 + t * 0.4; }
+  if (age < c){ const t = (age - w) / (c - w); return 1 + t * t * 0.35 + t * 0.65; }
   if (age < c + h) { const t = (age - c) / h; return 2 + t * t * (1.6 - 0.6 * t); }   // (it hangs on the hit, then goes)
   return 3 + ease(clamp((age - c - h) / Math.max(0.05, dur - c - h), 0, 1));
 }
@@ -59,6 +59,8 @@ export function poseBlow(dt, R, vis, kind, age, c, dur){
   const from = stateOf();
   if (from.kind !== kind || age < from.age || G.gt - from.gt > 0.1) begin(from, R, vis);
   from.kind = kind; from.age = age; from.gt = G.gt;
+  // (a quick blow has two or three frames to load in: the hand goes as far toward it as a hand can in that time, and strikes from there)
+  const far = LOAD * c * WIND;
   const u = clock(age, c, dur), HOME = BLOWS.guard, fists = player.weapon === 'fists';
   R.torso.rotation.set(through(u, from.lean, B.lean[0], B.lean[1], fists ? 0.1 : 0), through(u, from.yaw, B.yaw[0], B.yaw[1], fists ? 0.32 : 0),
     through(u, from.roll, B.roll ? B.roll[0] : 0, B.roll ? B.roll[1] : 0, 0));
@@ -72,7 +74,7 @@ export function poseBlow(dt, R, vis, kind, age, c, dur){
     const A = k === 'L' ? R.armL : R.armR, F = from[k], strikes = B.arm === k || B.arm === 'both', sx = B.arm === 'both' && k === 'L' ? -1 : 1;
     const home = vec(HOME[k], _u);
     if (strikes){
-      const at = (P, out) => { vec(P, out); out.x *= sx; return out; };
+      const at = (P, out) => { vec(P, out); out.x *= sx; if (P === B.load){ const d = out.distanceTo(F.p); if (d > far) out.sub(F.p).multiplyScalar(far / d).add(F.p); } return out; };
       if (u < 1) _p.copy(F.p).lerp(at(B.load, _t), u);
       else if (u < 2){
         const t = u - 1;
@@ -101,7 +103,7 @@ export function poseBlow(dt, R, vis, kind, age, c, dur){
   player._blowPose = !(player.meleeSkip > 0);   // (one that picks up AT the impact, out of a charge, is still blended into)
 }
 // a hand never folds right up against its own shoulder (as the trunk turns behind a still guard): it is held off ahead of it
-const FOLD = 0.27;
+const FOLD = 0.27, LOAD = 11, WIND = 0.36;   // LOAD: m/s, the quickest a fist is drawn back; WIND: share of the time to the hit spent drawing it back, the rest is the fist on its way
 function clearOf(A, v){
   _u2.copy(A.sh.position).applyQuaternion(_q).add(_o);
   _u3.subVectors(v, _u2); const flat = _u3.x * _u3.x + _u3.y * _u3.y, z = Math.sqrt(Math.max(0, FOLD * FOLD - flat));

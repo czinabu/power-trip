@@ -8,7 +8,7 @@ import { clamp, dampAngle, wrapAngle, V3 } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { G, keys, player, isGunner, isMando, isTrooper } from '../state.js';
 import { strafing as isStrafing } from './strafe.js';
-import { MANDO, MANDO_WEAPONS, BESKAR_GUARD, STRIDE_ARMS } from '../data/mando.js';
+import { MANDO, MANDO_WEAPONS, BESKAR_GUARD } from '../data/mando.js';
 import { gunLook, TROOPER } from '../data/trooper.js';
 import { MANDO_MELEE } from '../data/duel.js';
 import { MOVE, GAIT } from '../data/movement.js';
@@ -28,11 +28,12 @@ import { DARK_DUR } from './mando/darksaber.js';
 import { FORM_OF, FOOTWORK, FOOTWORK_GRIP, SWING_STYLE, strikeAt } from '../data/poses.js';
 import { isDual, offGrip } from '../data/forms.js';
 import { pointBlankDrive, stockJab } from './trooper/setups.js';
-import { strideArms, pistolPose, riflePose, rifleLowered, rifleRest, restGun, sprintArms } from './anim/guns.js';
+import { pistolPose, riflePose, rifleLowered, rifleRest, restGun, sprintArms } from './anim/guns.js';
 import { MIRROR, DIM, LEG_SCALE } from './model/rig.js';
 import { solveArm } from './anim/ik.js';
 import { poseGadget, gadgetLean, gunTucked } from './anim/gadgetpose.js';
 import { bootsLegs } from './anim/boots.js';
+import { stepMandoMotion, mandoAir, mandoAirLegs, mandoAirBody, mandoArch, mandoArms, mandoNod, mandoLegJoin, handAct, NOD_HEAD } from './anim/mando-motion.js';
 import { deadEyeAim } from './gunner-flow.js';
 import { saberPose, guardPose, swingPose, steerCut, deflectPose, applySaberPose, releaseSaberPose, airGuard } from './anim/saber.js';
 import { runArmsOf, runRate } from './anim/runs.js';
@@ -91,6 +92,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   handoffReset(); coolReset(); flourishReset();   // the hilt back to its grip before the pose aims it (anim/ease.js: the ignite / retract spin goes on after)
   strideUpper(R, null, dt);   // take last frame's shoulder swing off, so every pose below works from its own values
   stepWeight(player, dt, player.moveVel.x, player.moveVel.z, player.grounded && !player.flip && !player.slamming);   // the weight in a start, a stop, a turn (anim/stride.js)
+  stepMandoMotion(dt, R, f, r);   // the Mandalorian: his body under the pack, his arms on the stride (anim/mando-motion.js)
   if (!isGunner()) stepCast(dt, R);   // a Force power's clock, before the legs: the hips and feet take their share of it
   stepPalms(dt, R, vis);   // ...and an unarmed blow's (anim/palms.js)
   poseBody(dt, dr, vis, planted, POSE, moving);
@@ -119,6 +121,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   stepHandoffs(dt);   // a hilt changing hands (the belt and back) slides into its new hold (anim/handoff.js)
   clearHeldBlades(R);   // last of all: no lit blade left inside the body, whatever turned it after the pose (anim/bladeclear.js)
   inertiaApply(dt);   // a change of move blends in instead of snapping (anim/inertia.js)
+  mandoLegJoin(dt, R);   // ...and the Mandalorian's legs, handed back to the stride (anim/mando-motion.js)
   if (!isGunner()) acroSettle(dt, R, vis);
   // TURNING the eyes go first, the shoulders follow, the hips come round last: the turn's speed leads the head and the
   // chest round ahead of the body (less with a gun up, so the sights stay near the reticle)
@@ -366,7 +369,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   const land = player.landT > 0 ? landCurve(landU) * player.landAmt : 0;
   player._land = land;
   player._landPitch = land * JUMPS.land.tip * (1 - 0.6 * GS.w);
-  const flying = AIR.on && !player.flip && !player.slamming && !player.airDive && !player.hang && !player.mantle && !player.ride && !player.jetActive && !player.hovering && !player.boosting && !player.gliding && !player.airCut && !player._wall;
+  const flying = AIR.on && !mandoAir() && !player.flip && !player.slamming && !player.airDive && !player.hang && !player.mantle && !player.ride && !player.jetActive && !player.hovering && !player.boosting && !player.gliding && !player.airCut && !player._wall;
   // hips: crouch lowers the center of gravity per stance; on the move they sit lower and dip at each footfall
   // (set before the legs, which are solved down from here)
   const sink = planted && !isGunner() && saberPose.live && !(player.atkT > 0) ? saberPose.sink : 0;   // a guard that drops the base (data/poses.js sink)
@@ -466,6 +469,8 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
       return mix(3);
     });
   } else if (player.boots && bootsLegs(dt, R, dr)){ /* BOOTS FIRST (anim/boots.js) */
+  } else if (mandoAir()){
+    mandoAirLegs(dt, R);   // hanging under the pack, laid out on the boost, or a long way to fall (anim/mando-motion.js)
   } else if (player.airDive){
     // PRONE flight — legs DEAD STRAIGHT and in line with the torso so the whole body reads as one long flat plank.
     // Forward superman: legs trail straight back (hip ~0). Reclined back-fall: feet kick out front.
@@ -494,7 +499,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   if (!player._legIK){
     releaseFooting(); releaseGait(GS); GS.inT = 0;
     R.legL.ank.rotation.y = dr(R.legL.ank.rotation.y, 0, 12); R.legR.ank.rotation.y = dr(R.legR.ank.rotation.y, 0, 12);
-    if (isGunner() && !player.airDive && !flying){
+    if (isGunner() && !player.airDive && !flying && !mandoAir()){
       R.legL.hip.rotation.z = dr(R.legL.hip.rotation.z, 0, 9);
       R.legR.hip.rotation.z = dr(R.legR.hip.rotation.z, 0, 9);
     }
@@ -672,8 +677,8 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     return;
   }
   player._swingDrop = 0; player._swingHip = null;
-  if (isGunner() && player.mendT > 0){
-    // the bacta stim: both hands drawn in to it, hunched over
+  if (isGunner() && player.mendT > 0 && (held || isTrooper())){
+    // the bacta stim with a Darksaber lit: both hands drawn in to it, hunched over (with a gun: anim/gadgetpose.js 'stim')
     releaseSaberPose(R, dt);
     const k = 1 - clamp(player.mendT / (player.mendMax || 0.7), 0, 1);   // 0→1 as the channel completes
     R.armR.sh.rotation.x = dr(R.armR.sh.rotation.x, -1.15, 16);
@@ -875,7 +880,7 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
   // stay upright with the weapon still held (see the flight pose below).
   // the LAY-OUT itself (the flight pose below) holds while you shoot too — Max Payne in the air: then the guns stay on IK
   const layOut = !player.grounded && !player.slamming && !player.flip && player.boosting && _spd > 1.2;
-  const flyingFree = layOut && !_aiming && w !== 'darksaber';
+  const flyingFree = layOut && !_aiming && w !== 'darksaber' && (twoH || !isMando());   // (blasters keep their hold, and the arms are laid over it: anim/mando-motion.js)
   // (aimed fire — RMB — stays on the IK aim too: the old joint-angle brace left the muzzles pointing at the sky)
   // JETPACK SLAM (mando/gadgets.js jetSlam) — the arms leave the guns for the fist: cocked overhead through the wind-up,
   // driven down through the plunge, planted on the deck in the three-point landing
@@ -901,7 +906,8 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
     // [shoulder x, shoulder z, elbow x] right (the fist) and left (the balance arm)
     const RA = wind ? [-2.75, -0.35, -1.7] : land ? [-0.55, -0.12, -0.08] : [-0.75, -0.1, -0.15];
     const LA = wind ? [-1.1, -0.45, -0.5] : land ? [0.35, -0.55, -0.35] : [0.55, -0.4, -0.3];   // (thrown out to his left: − on this arm is away from the body)
-    const rt = wind ? 14 : 26;
+    const ph = wind ? 1 : land ? 3 : 2, ramp = player._slamArm = !player._slamArm || player._slamArm.ph !== ph ? { ph, t: 0 } : player._slamArm;
+    const rt = (wind ? 15 : 26) * Math.min(1, (ramp.t += dt) / 0.07);   // (each arm gathers speed into the next hold)
     R.armR.sh.rotation.x = dr(R.armR.sh.rotation.x, RA[0], rt); R.armR.sh.rotation.z = dr(R.armR.sh.rotation.z, RA[1], rt);
     R.armR.sh.rotation.y = dr(R.armR.sh.rotation.y, 0, rt); R.armR.el.rotation.x = dr(R.armR.el.rotation.x, RA[2], rt);
     R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, LA[0], rt); R.armL.sh.rotation.z = dr(R.armL.sh.rotation.z, LA[1], rt);
@@ -951,7 +957,10 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
         A.sh.quaternion.copy(_bq.slerp(A.sh.quaternion, k)); A.el.quaternion.copy(_bq2.slerp(A.el.quaternion, k));
         A.wr.quaternion.slerp(_IDQ, k);
       }
-      R.torso.rotation.y = dr(R.torso.rotation.y, 0.32, 10);   // bladed: the lead shoulder turned to the foe
+      const v = Math.hypot(player.moveVel.x, player.moveVel.z), go = player.grounded ? smooth01(clamp((v - 3.2) / 2.4, 0, 1)) : 1;   // (run flat out, or flown, and the fists come down off the guard)
+      const hands = isMando() && !player.blockHeld && !(player.beskarPose > 0) && (player.grounded ? go > 0 && !player.backRun : mandoAir());
+      if (isMando()) mandoArms(dt, R, { R: hands, L: hands && !tuck }, { R: false, L: false }, go);
+      R.torso.rotation.y = dr(R.torso.rotation.y, hands ? 0.32 * (1 - go) : 0.32, 10);   // bladed: the lead shoulder turned to the foe
       if (player.grounded) vis.position.y = dr(vis.position.y, -0.03 + Math.abs(bob) * 0.6, 10);
     }
   } else if (gunsIK){
@@ -961,11 +970,10 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
     else pistolPose(dt, R, player, aimPt, w === 'dual', { braced: player.blockHeld, backRun: player.backRun, rex: isTrooper(), tuck, dive,
       run: isTrooper() && player.grounded && (player.sprinting || Math.hypot(player.moveVel.x, player.moveVel.z) > CFG.player.speed * 0.6) });   // (the trooper's DC-17s rest Rex's way: one up, one down; on the run both up)
     if (isMando() && !twoH){
-      // on the move with the guns down his arms swing with the stride (anim/guns.js strideArms)
-      const v = Math.hypot(player.moveVel.x, player.moveVel.z), hot = _aiming || player.aiming > 0 || tuck || player.beskarPose > 0;
-      const want = player.grounded && !player.flip && !(player.slideT > 0) && !(player.dashT > 0) && !hot ? clamp((v - 1) / 3, 0, 1) : 0;
-      const sk = player._strideK = dr(player._strideK || 0, want, hot ? 24 : 7);
-      strideArms(dt, R, player, sk, w === 'dual', STRIDE_ARMS);
+      // whichever hand is free rides the stride, or balances him under the pack (anim/mando-motion.js mandoArms)
+      const two = w === 'dual', up = !tuck && (_aiming || dive), left = player.backRun && player.backHand === 'L', act = handAct();
+      const freeR = !dive && !(up && !left) && !(act && act.k > 0.25), freeL = !dive && !player.blockHeld && !(player.beskarPose > 0) && !(up && two && (left || !player.backRun)) && !(two && act && act.k > 0.25);
+      mandoArms(dt, R, { R: freeR, L: freeL }, { R: true, L: two });
     }
     if (!twoH && sprK > 0.001) sprintArms(dt, R, player, sprK, player.runPhase || 0, false, w === 'dual', SP.arms);   // (sprinting: both arms pump, a DC-17 in each fist)
   } else {
@@ -994,11 +1002,15 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
   // Pitch/roll pivot about the torso (we lift `vis`) so a lean reads as the body tilting, not a nose-dive.
   const AIRREF = MANDO.airSpeed || 12;
   player.airDive = 0;
-  if (player._lineOff && !(player.ride && player.ride.line) && !player.flip){   // (off it: the body back over his own feet)
+  if (player._lineOff && !(player.ride && player.ride.line) && !player.flip && !mandoAir()){   // (off it: the body back over his own feet)
     vis.position.x = dr(vis.position.x, 0, 12); vis.position.z = dr(vis.position.z, 0, 12);
     if (Math.abs(vis.position.x) + Math.abs(vis.position.z) < 0.002){ vis.position.x = vis.position.z = 0; player._lineOff = false; }
   }
   if (player.ride && player.ride.line) hangFromLine(dr, vis, R, f, r);   // on the high line: his weight under the fist that holds it
+  else if (mandoAir()){
+    if (mandoAirBody(dt, vis, R, pp, layOut, _aiming)) headToReticle(R, mandoAimPoint(), dt, 11, 1.2);
+    if (twoH && flyingFree) mandoArms(dt, R, { R: true, L: true }, { R: false, L: false });   // (a long gun on the boost: in the hand behind him)
+  }
   else if (!player.grounded && !player.slamming && !player.flip){
     const vx = player.moveVel.x + player.vel.x, vz = player.moveVel.z + player.vel.z;
     const vF = vx*f.x + vz*f.z, vR = vx*r.x + vz*r.z;
@@ -1090,7 +1102,7 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
   const mLean = mT > 0 ? ML.lean * smooth01((ML.time - mT) / ML.in) * smooth01(mT / (ML.time * 0.45)) : 0;
   // the slam: arched back through the wind-up, hunched over the fist on the way down and in the landing
   const sLean = player.slamming ? (player.slamWind > 0 ? -0.3 : 0.3) : player.slamLandT > 0 ? 0.5 * smooth01(player.slamLandT / 0.2) : 0;
-  if (!(player.meleeT > 0)) R.torso.rotation.x = dr(R.torso.rotation.x, (player.weapon === 'fists' && player.grounded ? 0.1 : 0) + mLean + sLean + gadgetLean() - DIVE_ARCH * Math.max(0, player.flip && player.flip.kind === 'dive' ? (player.flip.flat || 0) * player.flip.df : 0) + 0.22 * Math.max(0, pointBlankDrive()) + (isTrooper() ? TROOPER.sprint.hunch * (player._sprK || 0) : 0), mLean > 0 || sLean || gadgetLean() ? 18 : 12);   // settle a knee/charge/dive hunch (the fighting stance keeps the chin down)
+  if (!(player.meleeT > 0)) R.torso.rotation.x = dr(R.torso.rotation.x, (player.weapon === 'fists' && player.grounded ? 0.1 : 0) + mLean + sLean + gadgetLean() + mandoArch() - DIVE_ARCH * Math.max(0, player.flip && player.flip.kind === 'dive' ? (player.flip.flat || 0) * player.flip.df : 0) + 0.22 * Math.max(0, pointBlankDrive()) + (isTrooper() ? TROOPER.sprint.hunch * (player._sprK || 0) : 0), mLean > 0 || sLean || gadgetLean() ? 18 : 12);   // settle a knee/charge/dive hunch (the fighting stance keeps the chin down)
   if (w !== 'darksaber') R.torso.rotation.z = dr(R.torso.rotation.z, 0, 12);   // no gun pose leans the chest to a side, so nothing left there by another move stays
   if (mLean > 0.01) headToReticle(R, mandoAimPoint(), dt, 16);
   wristBlade(dt, R, player.meleeT > 0 && BLADE_OUT[player.meleeKind]);
@@ -1242,7 +1254,8 @@ const _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion(), _gt = new THR
    the Mando aiming) the shoulders instead stay square while the pelvis turns under them. Called with no gait to
    take the last frame's layer off before posing. */
 function strideUpper(R, g, dt){
-  const A = player._mcUp || (player._mcUp = { ty: 0, tz: 0, hy: 0 });
+  const A = player._mcUp || (player._mcUp = { ty: 0, tz: 0, hy: 0, tx: 0, hx: 0 });
+  R.torso.rotation.x -= A.tx; R.head.rotation.x -= A.hx; A.tx = A.hx = 0;
   R.torso.rotation.y -= A.ty; R.torso.rotation.z -= A.tz; R.head.rotation.y -= A.hy;
   A.ty = A.tz = A.hy = 0;
   const B = g && g.body;
@@ -1251,6 +1264,8 @@ function strideUpper(R, g, dt){
   const loose = isGunner() ? !(player.aiming > 0 || player.firing || player.zoom || player.blockHeld || player.meleeT > 0 || player.backRun) : player.atkT <= 0 && !player.blockHeld && player.castT <= 0 && player.judgeT <= 0;
   const free = A.free = (A.free ?? 1) + ((loose ? 1 : 0) - (A.free ?? 1)) * Math.min(1, dt * (loose ? 7 : 25));
   const w = g.w * free * (1 - 0.5 * (player._weight ? player._weight.rev : 0));
+  A.tx = mandoNod() * g.w; A.hx = -A.tx * NOD_HEAD;   // (the plate coming down on each footfall)
+  R.torso.rotation.x += A.tx; R.head.rotation.x += A.hx;
   A.ty = B.cyaw * w; A.tz = -B.croll * w * (player._mcCalm ?? 1); A.hy = -A.ty * 0.85;
   R.torso.rotation.y += A.ty; R.torso.rotation.z += A.tz; R.head.rotation.y += A.hy;
 }

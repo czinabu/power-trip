@@ -76,8 +76,8 @@ export const STRIDES = {
            like(PACE, { narrow: 0.01, bob: 0.02, pelvis: { roll: 0.05, sway: 0.034 }, chest: { yaw: 0.18, roll: 0.035 } })],
     go: [like(WALK, { narrow: 0.0, bob: 0.02, pelvis: { sway: 0.036 }, chest: { yaw: 0.13, roll: 0.03 } }),
          like(JOG, { narrow: 0.02, bob: 0.04, pelvis: { sway: 0.026 }, chest: { yaw: 0.2, roll: 0.045 } }),
-         like(RUN, { narrow: 0.03, stride: 3.6, duty: 0.3, hip: 0.91, bob: 0.056, swing: [0.92, 0.95], pelvis: { sway: 0.022, tip: 0.1 }, chest: { yaw: 0.29, roll: 0.055, lean: 0.12 } }),
-         like(SPRINT, { narrow: 0.04, duty: 0.24, bob: 0.058, swing: [0.94, 0.96], chest: { yaw: 0.34, roll: 0.06, lean: 0.18 } })],
+         like(RUN, { narrow: 0.03, stride: 3.6, duty: 0.3, hip: 0.91, bob: 0.056, swing: [0.92, 0.95], pelvis: { sway: 0.022, tip: 0.1 }, chest: { yaw: 0.29, roll: 0.055, lean: 0.17 } }),
+         like(SPRINT, { narrow: 0.04, duty: 0.24, bob: 0.058, swing: [0.94, 0.96], chest: { yaw: 0.34, roll: 0.06, lean: 0.25 } })],
   },
   // THE TROOPER is drilled: low and level with a rifle up, quick even steps and hardly any bounce, so the gun stays still.
   // Let go into a sprint he is all drive: the knees up, the arms punching, the whole line of him tipped at the next cover

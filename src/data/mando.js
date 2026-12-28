@@ -79,7 +79,7 @@ export const MANDO = {
   // THE GADGETS' BODY MOVEMENTS (player/anim/gadgetpose.js) — how long each plays (s) and when the thing itself leaves:
   // the arm is out before anything flies. deto.under: a throw closer than this (m) goes underarm
   gadget: { rocket: { time: 0.62, at: 0.11 }, birds: { time: 0.66, at: 0.26 }, deto: { time: 0.62, at: 0.2, under: 8 },
-            lob: { time: 0.55, at: 0.2 }, yank: { time: 0.75 }, reel: { time: 0.6 },
+            lob: { time: 0.55, at: 0.2 }, yank: { time: 0.75 }, reel: { time: 0.6 }, stim: { time: 0.68 },
             // what the masters teach (data/teachings.js), the trooper's too
             watch: { time: 0.95 }, fly: { time: 0.6 }, stomp: { time: 0.5 }, order: { time: 0.72 }, march: { time: 0.5 }, callin: { time: 1.0 } },
 };
@@ -95,11 +95,6 @@ export const MANDO = {
 // `slot`: the LOADOUT slot the gun goes in (KIT_SLOTS below) — a SIDEARM on 1, a PRIMARY on 2. `twoHand` guns are
 // shouldered (one long-gun model at a time: player/model/weapons.js); only the disruptor has a `scope` on RMB.
 // BRACING is the core skill: it tightens the cone hard, boosts damage, and stretches your effective range.
-/* HIS ARMS ON THE RUN, with the pistols down (anim/guns.js strideArms; the same joints as the trooper's sprint arms, looser) */
-export const STRIDE_ARMS = {
-  pistol: { base: -0.05, swing: 0.5, yaw: 0.12, tuck: 0.08, out: 0.06, bend: 1.05, bendFwd: 0.35, open: 0.25, wrist: 0.1, wristFwd: 0.5 },
-  free:   { base: -0.05, swing: 0.62, yaw: 0.16, tuck: 0.08, out: 0.06, bend: 1.15, bendFwd: 0.35, open: 0.35, wrist: 0 },
-};
 /* HEAT BETWEEN GUNS — a gun put away keeps its heat and cools at `holster` × its own rate; one put away overheated is
    still locked when it comes back out until it has cooled (player/mando/gunheat.js). */
 export const GUN_HEAT = { holster: 0.45 };

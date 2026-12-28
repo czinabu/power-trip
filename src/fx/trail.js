@@ -11,6 +11,7 @@ import { matterAt, matterOf, groundIs } from '../world/matter.js';
 import { S } from '../audio/sfx.js';
 import { BLADE_AUDIO } from '../audio/saber.js';
 import { HIT } from '../data/saber-hits.js';
+import { SWING } from './swing-way.js';
 import { bladeEntry, floorEntry, carve, carveEnd } from './saber-marks.js';
 
 /* ---------- saber motion trail ----------
@@ -152,6 +153,39 @@ function bladeLine(b){
   _d.divideScalar(len);
   return len;
 }
+
+/* WHICH WAY A BLADE GOES THROUGH `at`: the turn it is in the middle of (off the samples its streak is drawn from), carried on to where it
+   points at the body. So a chop that is judged while the blade is still overhead reads as down, not as forward. For a blow that doesn't
+   say which way it went (fx/ink.js saberCut): a finisher, a leap's strike, a thrown blade (a spinning disc), a partner's. The nearest blade
+   to it, never a foe's. kd: the way the blow pushes. Fills `out`; false when no blade is turning there */
+const WAY = { near: 1.3, thrown: 1.8, scripted: 3.4, turn: 0.9, least: 0.03 };   // m from the point (scripted: a finisher lands at its beat, wherever its blade is just then) · rad of the turn looked back over, and the least that counts
+const _ax = new THREE.Vector3(), _step = new THREE.Vector3(), _to = new THREE.Vector3(), _prev = new THREE.Vector3();
+function swingWay(at, kd, out){
+  let best = Infinity;
+  for (const b of BLADES.values()){
+    const owner = b.s.length && ownerOf(b.m);
+    if (!owner || owners.has(owner)) continue;
+    const len = bladeLine(b);
+    if (!len) continue;
+    const thrown = !!owner.userData.trailAlways;
+    _to.subVectors(at, _h);
+    const f = Math.min(1, Math.max(0, _to.dot(_d) / len)), off = _step.copy(_to).addScaledVector(_d, -f * len).length();
+    if (off >= best || off > (thrown ? WAY.thrown : owner === player.group && player.fin ? WAY.scripted : WAY.near)) continue;
+    // the axis it is turning about
+    _ax.set(0, 0, 0); _prev.copy(_d);
+    for (let i = b.s.length - 1; i >= 0 && _ax.length() < WAY.turn; i--){
+      _step.crossVectors(b.s[i].d, _prev);
+      if (_step.dot(_ax) < 0) break;   // (before that it was drawing back)
+      _ax.add(_step); _prev.copy(b.s[i].d);
+    }
+    if (_ax.length() < WAY.least) continue;
+    _ax.cross(thrown ? kd : _to);
+    if (_ax.lengthSq() < 1e-6) continue;
+    best = off; out.copy(_ax).normalize();
+  }
+  return best < Infinity;
+}
+SWING.way = swingWay;
 
 export function updateTrail(dt){
   updateBladeFX(dt);

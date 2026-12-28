@@ -14,6 +14,8 @@
 import * as THREE from 'three';
 import { shared, solids, pillars, barrels, vents, hazardZones } from '../state.js';
 import { liveMoved } from './camblock.js';
+import { duelSpots } from './duel-floor.js';
+import { DUEL_FLOOR } from '../data/map-scale.js';
 
 const SPAN = 0.35;   // a piece longer than this share of the authored width, overhead or along the edge, spans the room: it stretches
 const TOUCH = 0.3;   // footprints this close (m) belong to the same structure
@@ -27,7 +29,7 @@ export function spreadMark(){
 
 const _b = new THREE.Box3(), _q = new THREE.Quaternion(), _v = new THREE.Vector3();
 
-export function spreadBuilt(S, W, mark){
+export function spreadBuilt(S, W, mark, layout){
   shared.spreadAt = null;
   if (!(S > 1.001)) return;
   const g = shared.arenaGroup, span = W * SPAN;
@@ -94,6 +96,9 @@ export function spreadBuilt(S, W, mark){
   const clusters = [...groups.values()];
   for (const G of clusters){
     G.dx = (S - 1) * (G.x0 + G.x1) / 2; G.dz = (S - 1) * (G.z0 + G.z1) / 2;
+  }
+  makeRoom(clusters, duelSpots(layout), S, S * W / 2);
+  for (const G of clusters){
     for (const it of G.members){ it.move(G.dx, G.dz); it.of = G; }
   }
   // ---- where a point lands: with the structure it stands on or beside, or pulled apart with the open floor. A point
@@ -132,6 +137,32 @@ export function spreadBuilt(S, W, mark){
   const doors = shared.doors || [];
   for (let i = mark.doors; i < doors.length; i++){ const d = doors[i]; if (d.at) d.at = d.solid ? [d.solid.x, d.solid.z] : at(d.at[0], d.at[1]); }   // (a door stands in its own solid, which moved with its wall)
   liveMoved();
+}
+
+/* ROOM FOR A DUEL (data/map-scale.js DUEL_FLOOR): a small structure that lands on the floor a story duel is fought on goes straight
+   out from the middle of it until that floor is clear, unless there is something in the way out there */
+const LANE = 2.4;   // m kept between it and anything else, so it closes no way through
+function makeRoom(clusters, spots, S, half){
+  const F = DUEL_FLOOR;
+  for (const [px, pz] of spots){
+    const x = px * S, z = pz * S;
+    for (const G of clusters){
+      const w = G.x1 - G.x0, d = G.z1 - G.z0;
+      if (Math.max(w, d) > F.most) continue;
+      const cx = (G.x0 + G.x1) / 2 + G.dx, cz = (G.z0 + G.z1) / 2 + G.dz, gap = (a, b) => Math.hypot(Math.max(0, Math.abs(a - x) - w / 2), Math.max(0, Math.abs(b - z) - d / 2));
+      const was = gap(cx, cz), off = Math.hypot(cx - x, cz - z);
+      if (was >= F.push || off < 0.5) continue;
+      const ux = (cx - x) / off, uz = (cz - z) / off;
+      for (let k = F.push + 3; k > 0.5; k -= 0.5){   // (as far as it needs, or as near to that as there is floor for)
+        const nx = cx + ux * k, nz = cz + uz * k;
+        if (gap(nx - ux * 0.5, nz - uz * 0.5) >= F.push) continue;
+        if (Math.abs(nx) + w / 2 > half - 2 || Math.abs(nz) + d / 2 > half - 2) continue;
+        if (clusters.some(o => o !== G && nx - w / 2 - LANE < o.x1 + o.dx && nx + w / 2 + LANE > o.x0 + o.dx && nz - d / 2 - LANE < o.z1 + o.dz && nz + d / 2 + LANE > o.z0 + o.dz)) continue;
+        G.dx += nx - cx; G.dz += nz - cz;
+        break;
+      }
+    }
+  }
 }
 
 /* number pairs in a mission's data that are not places on the floor (angles, timings, ranges, a frame of its own: `told`) */

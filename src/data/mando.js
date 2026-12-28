@@ -120,7 +120,7 @@ export const MANDO_WEAPONS = {
                size: 1.7, col: 0xff8a4a, twoHand: true, spin: { from: 0.22, to: 0.055, up: 1.1, down: 1.4 }, slow: 0.55, adsZoom: 9, vent: 1.1, hotShots: 12 },
   disruptor: { name: 'DISRUPTOR', short: 'DISRUPTOR', fire: 'rifle', fireCd: 0.7, dmg: 150, dual: false, heat: 0.42, cool: 0.5, overCool: 0.4,
                hipSpread: 0, braceSpread: 0, braceDmg: 1, foStart: 999, foEnd: 999, foMin: 1, vent: 0.7, hotShots: 1,
-               twoHand: true, scope: true, scopeFov: 22, stabDmg: 38, stabRange: 5.2,   // pinpoint sniper; else a fast electric spear
+               twoHand: true, scope: true, scopeFov: 28, stabDmg: 38, stabRange: 5.2,   // pinpoint sniper; else a fast electric spear
                // the stab: the whole move (s), the share of it where the prongs land (chamber → drive), the gap to the next
                // jab (a click inside the last stretch queues it), and the lunge
                stabTime: 0.34, stabHit: 0.3, stabCd: 0.38, stabQueue: 0.14, stabLunge: 9,

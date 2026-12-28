@@ -264,6 +264,14 @@ SIDE_QUESTS.push(
     take: [{ i: 0 }, { i: 1 }, { i: 2 }],
     done: all('The base is taken, and Hoth is quiet. Master Threl has asked if the temple still needs a teacher.') },
 );
+// ---- THE LAST FERRY (data/last-ferry.js): the Jedi's clones and the trooper's in one place, whichever story has ended ----
+SIDE_QUESTS.push(
+  { slug: 'last-ferry', title: 'THE LAST FERRY', place: 'MARROWMERE', threat: 4, rank: 0, post: true, from: 'marrowmere', voice: 'THE CAPTAIN',
+    blurb: 'one boat, two winches, and a village to get over the water',
+    ask: 'Two old clones have called for help on the same channel, from the same shore, and neither knew the other was there. A village of deserters\' families, one boat, and a purge company coming down the hill.',
+    take: [{ i: 0 }, { i: 1 }, { i: 2 }, { i: 3 }, { i: 4 }],
+    done: all('Everybody is over. The Commander says his door is open to us, any night. I told him ours is too.') },
+);
 export const SIDE_BY_ID = Object.fromEntries(SIDE_QUESTS.map(q => [SIDE_PREFIX + q.slug, q]));
 SIDE_BY_ID[HOME_ID] = TAVI_HOME;   // (nor this: data/tavi-home.js)
 SIDE_BY_ID[TRIAL_ID] = TAVI_TRIAL;   // (on no list: it waits at Tavi's post in the temple, allies/apprentice.js)

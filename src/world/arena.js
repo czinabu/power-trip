@@ -99,6 +99,7 @@ import { buildRoutes } from './routes.js';
 import { buildRunArena } from './arenas/run.js';
 import { buildSallowArena } from './arenas/sallow.js';
 import { buildLongwaterArena } from './arenas/longwater.js';
+import { buildMarrowmereArena } from './arenas/marrowmere.js';
 import { RECUT_BUILDERS } from './arenas/recuts/index.js';
 import { recutOf } from '../data/recuts.js';
 
@@ -276,6 +277,7 @@ export function buildArena(L){
   else if (L.layout === 'prison'){ buildPrisonArena(LP); }
   else if (L.layout === 'pens'){ buildPensArena(LP); }
   else if (L.layout === 'sallow'){ buildSallowArena(LP); }   // the Jedi's story: Sallow Reach, where the clones are (data/after-you.js)
+  else if (L.layout === 'marrowmere'){ buildMarrowmereArena(LP); }   // a side mission: one boat, and a village to get over the water (data/last-ferry.js)
   else if (L.layout === 'longwater'){ buildLongwaterArena(LP); }   // the Jedi's story: the Path's last port (data/open-door.js)
   else if (L.layout === 'jedhaNight'){ buildJedhaNightArena(LP); }
   else if (L.layout === 'sithGate'){ buildSithGateArena(LP); }   // Act IV: the heart of the Sith gate (data/missions-gate.js)

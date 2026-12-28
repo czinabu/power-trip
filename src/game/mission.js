@@ -124,6 +124,7 @@ import { routePlan } from '../world/routes.js';
 import { chapterCharge } from '../ui/assignments-ui.js';
 import { makeGuardian, stepGuardian, dropGuardian, guardianWire } from '../allies/guardian.js';
 import { dockDue, playDock, dockOn } from './dock.js';
+import { ABOARD_KIND, bindFerry, updateFerry, clearFerry, skipFerry, ferrySpot, ferryFrac, ferryPull } from './last-ferry.js';
 import { TONE_KIND, ROLL_KIND, bindOpenDoor, updateOpenDoor, clearOpenDoor, skipOpenDoor, openDoorSpot, openDoorFrac } from './open-door.js';
 import { REACH_KIND, RAMPS_KIND, bindAfterYou, updateAfterYou, clearAfterYou, skipAfterYou, afterYouSpot, afterYouFrac } from './after-you.js';
 import { CRADLE_KIND, bindWarship, updateWarship, clearWarship, skipWarship, cradleSpot, cradleFrac } from './warship.js';
@@ -251,7 +252,7 @@ function clearMission(){
   clearSnatch();
   clearFinding();
   clearTrail();
-  clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearWarship();
+  clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship();
   clearEndings(); endMop();
   clearFront(); clearHeavyDoor();
   clearRide();
@@ -492,6 +493,7 @@ const KINDS = {
       let rate = inZone ? 1 : byLine ? (foes ? 0.5 : 1) : mates ? o.squadRate * (foes ? 0.5 : 1) : foes ? 0 : o.awayRate;
       const gate = o.twist && twistGate(o.at[0], o.at[1], twistCtx);   // its twist can hold it up (game/twists.js)
       if (gate) rate *= gate.rate;
+      if (o.boat) rate *= ferryPull();   // (it is the ferry they are holding for: as fast as its winches turn, game/last-ferry.js)
       const bad = trouble(o, s, dt);   // something away from the spot has gone wrong (data/handwork.js TROUBLE)
       if (bad) rate *= TROUBLE.slow;
       // one of the line is down (shot, or caught in a blast): nobody gets aboard until they're up again
@@ -514,7 +516,7 @@ const KINDS = {
       pulseMarker(s.zone, dt, G.gt);
       const note = o.twist && twistNote(), total = (note ? ' · ' + note : '') + (alive ? ' · ' + alive + ' HOSTILE' + (alive === 1 ? '' : 'S') : '');
       const who = o.evacuees ? heroKey(evac(o).name) + ' ' + (evac(o).verb || 'ABOARD') + ' ' + s.aboard + ' / ' + evac(o).count : (o.holding || 'HOLDING');
-      setObjectiveHud({ kicker: M.kick, title: o.title, frac: s.prog / o.time,
+      setObjectiveHud({ kicker: o.boat && o.kicker || M.kick, title: o.title, frac: s.prog / o.time,
         status: bossUp && !B.passing && s.prog >= o.time * 0.96 ? (B.status || 'PUT ' + B.name + ' DOWN') + total : (hurt ? hurtStatus(evac(o), hurt) : gate && gate.status ? gate.status : bad ? bad.hud + (bad.on ? ' · HIT THE MARK' : '') + ' · ' + mmss(o.time - s.prog) : rate === 0 ? 'OVERRUN: ' + (o.overrun || (s.escort ? 'CLEAR THEM OFF THE LINE' : 'RETAKE THE RAMP')) : inZone ? who + ' · ' + mmss(o.time - s.prog)
                : byLine ? 'GUARDING THE LINE · ' + who + ' · ' + mmss(o.time - s.prog)
                : mates ? 'SQUAD HOLDING ' + mmss(o.time - s.prog) : (o.unguarded || (s.escort ? (heroKey(evac(o).name) || 'LINE') + ' UNGUARDED' : 'RAMP UNGUARDED')) + ' ' + mmss(o.time - s.prog)) + total,
@@ -1090,6 +1092,9 @@ bindAfterYou({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(
   muster(){ if (M.guest) return; frontUp(M.i + 1); const [x, z] = M.def.objectives[M.i + 1].start; if (!allies.some(a => !a.net)) spawnSquad(M.def.squad, [x, z]); } });
 // THE OPEN DOOR (game/open-door.js): the men with a chip still in, and the names at the end of it
 KINDS.tone = TONE_KIND; KINDS.roll = ROLL_KIND;
+// THE LAST FERRY (game/last-ferry.js): the boat runs under the other objectives, and the last one is on its deck
+KINDS.aboard = ABOARD_KIND;
+bindFerry({ ashore(){ if (M.vip && M.vip.g) M.vip.g.visible = M.vip.tag.visible = false; }, mark(m){ M.markers.push(m); return m; }, unmark(m){ if (!m) return; removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR), live: () => M.o, frac: () => M.o && M.o.boat && M.s ? (M.s.prog || 0) / M.o.time : 0 });
 bindOpenDoor({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR), muster(){ if (!M.guest) frontUp(M.i + 1); } });
 bindLastShip({ dropKids(){ if (M.vip && M.vip.g) M.vip.g.visible = M.vip.tag.visible = false; }, mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR) });
 // THE WARSHIP (game/warship.js): its guns, and the cradle with nobody in it
@@ -1835,6 +1840,7 @@ function objectiveFrac(o, s){
     case 'reach': case 'ramps': return afterYouFrac(o);
     case 'cradle': return cradleFrac();
     case 'tone': case 'roll': return openDoorFrac(o);
+    case 'aboard': return ferryFrac();
     case 'snatch': return snatchFrac();
     case 'brothers': case 'ramp': case 'loose': case 'corps': case 'word': case 'liftdoor': return trooperFrac(o);
     case 'ride': return rideFrac(o, s);
@@ -1929,6 +1935,7 @@ function nextSpot(o){
     case 'reach': case 'ramps': return afterYouSpot(o);
     case 'cradle': return cradleSpot();
     case 'tone': case 'roll': return openDoorSpot(o);
+    case 'aboard': return ferrySpot();
     case 'brothers': case 'ramp': case 'loose': case 'corps': case 'word': case 'liftdoor': return trooperSpot(o);
     case 'pursuit': { const q = M.quarry ? M.quarry.g.position : M.net && M.net.q ? { x: M.net.q[0], z: M.net.q[2] } : null; return q ? [q.x, q.z] : null; }
   }
@@ -2027,7 +2034,7 @@ function updateMissionHost(dt){
   updateFinding(dt, M.def, M.i, M.s, !!M.o, false);
   updateSnatch(dt, false);
   updateTrooperStory(dt, M.def, M.i, !!M.o, false);
-  updateAfterYou(dt, M.def, M.i); updateOpenDoor(dt, M.def, M.i);
+  updateAfterYou(dt, M.def, M.i); updateOpenDoor(dt, M.def, M.i); updateFerry(dt, M.def, M.i);
   updateWarship(dt, M.def, M.i, M.s, !!M.o);
   updateReturns(dt, M.def, M.i, !!M.o, false);   // (a choice from an earlier chapter: game/returns.js)
   updateTrail(dt, false);   // (it goes on after the last objective: what he left there is for the quiet: game/aftermath.js)
@@ -2091,7 +2098,7 @@ export function skipObjective(){
   else if (M.o.kind === 'walker'){ walkerSkip(); completeObjective(); }   // it lies where it stood, a wreck
   else if (M.o.kind === 'lastship'){ clearInHand(); completeObjective(); }
   else if (skipTrooperStory(M.o.kind)) completeObjective();
-  else if (skipAfterYou(M.o.kind) || skipOpenDoor(M.o.kind)) completeObjective();
+  else if (skipAfterYou(M.o.kind) || skipOpenDoor(M.o.kind) || skipFerry(M.o.kind)) completeObjective();
   else if (skipWarship(M.o.kind)) completeObjective();
   else if (M.o.kind === 'snatch'){ clearSnatch(); clearFinding(); completeObjective(); }   // (it has gone, and him with it)
   else completeObjective();
@@ -2235,7 +2242,7 @@ export function coopMissionSync(ms){
     endTwist(true);
     endInfiltrate();
     clearWalker();
-    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearWarship(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
+    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
   }
   if (ms.i !== M.i){
     const handed = M.i >= 0 && ms.i === M.i + 1;
@@ -2302,7 +2309,7 @@ function updateMissionGuest(dt){
   updateFinding(dt, M.def, Math.max(0, M.i), null, false, true);
   updateSnatch(dt, true);
   updateTrooperStory(dt, M.def, Math.max(0, M.i), !!M.o, true);
-  updateAfterYou(dt, M.def, Math.max(0, M.i)); updateOpenDoor(dt, M.def, Math.max(0, M.i));
+  updateAfterYou(dt, M.def, Math.max(0, M.i)); updateOpenDoor(dt, M.def, Math.max(0, M.i)); updateFerry(dt, M.def, Math.max(0, M.i));
   updateWarship(dt, M.def, Math.max(0, M.i), null, !!M.o);
   updateReturns(dt, M.def, Math.max(0, M.i), !!M.o, true);
   updateTrail(dt, true);

@@ -273,6 +273,20 @@ export const JEDI_CHAPTERS = {
       clear: { by: 'ilsa',
         spared: [say(ILSA, 'He will kill Vael for this.'), say(HERO, 'Then help me get there first.')],
         struck: ['The refuge is safe tonight. Nobody there will ever ask you what it cost.'] } } },
+  // (the clones' own battle: scenes in data/open-door.js, the two fronts in data/front.js. Kast is at the relay on Kesh, with the trooper)
+  'open-door': {
+    voice: { by: 'sexton', lost: 'HINGE', else: 'COMMANDER SEXTON' },
+    title: 'THE OPEN DOOR', world: 'LONGWATER, THE HIDDEN PATH\'S LAST PORT',
+    guests: [{ ...SERA_FIGHTS, joins: { at: 2, from: [3.4, 33] } }],
+    brief: { by: 'chips',
+      stand: ['Longwater is the last door the Path has, General, and the Empire has found it. Three ships are loading. They need the morning.', 'Every man I have is on that dyke, the thirty-one as well. Come and stand with us.'],
+      keep: ['Longwater is the last door the Path has, General, and the Empire has found it. Three ships are loading. They need the morning.', 'The thirty-one are aboard, as you asked. It leaves the dyke thin. Come and stand with us.'] },
+    opening: { lines: [['COMMANDER SEXTON', 'Four hundred people behind us, General. And General Kast is off on some errand on Kesh that she would not tell me about.'],
+                       [HERO, 'Then it is a good one. How long do they need?'],
+                       ['COMMANDER SEXTON', 'Longer than we have. After you.']] },
+    lines: {
+      clear: [say(KAST, 'Knight. A spire on Kesh sent that tone, to every clone in the galaxy. Somebody got inside it and switched it off.'),
+              say(HERO, 'Who?'), say(KAST, 'Another clone. I will tell you when I can do it properly.')] } },
   return: {
     voice: JEDI_VOICE_LATE,
     brief: { by: 'ilsa',
@@ -300,9 +314,13 @@ export const JEDI_CHAPTERS = {
   spearhead: {
     voice: JEDI_VOICE_LATE,
     brief: { by: 'ilsa',
-      spared: ['Everyone you found is here: Tarn, Sera, my troopers. And Ilsa, which I still cannot believe.', 'She knows the Citadel. Break the line in front of its door, and she will open it for us.'],
-      struck: ['Everyone you found is here: Tarn, Sera and my troopers.', 'Break their line before the Citadel\'s door. With Ilsa gone, we open it the hard way.'] },
-    says: ['My troopers are with you, Knight. Something holds each stretch of their line together: an officer, a gun, a shield. Break it, and we will take the ground.'],
+      spared: ['Everyone you found is here: Tarn, Sera, my troopers, your Doorkeepers. And Ilsa, which I still cannot believe.', 'She knows the Citadel. Break the line in front of its door, and she will open it for us.'],
+      struck: ['Everyone you found is here: Tarn, Sera, my troopers and your Doorkeepers.', 'Break their line before the Citadel\'s door. With Ilsa gone, we open it the hard way.'] },
+    says: [{ by: 'roll',
+      whole: 'My troopers on either side of you, Knight, and your Doorkeepers in the middle, every man who stood at Longwater. Something holds each stretch of their line together: an officer, a gun, a shield. Break it, and we will take the ground.',
+      few: 'My troopers on either side of you, Knight, and your Doorkeepers in the middle. They have left gaps where the others would stand. Something holds each stretch of their line together: an officer, a gun, a shield. Break it, and we will take the ground.',
+      many: 'My troopers on either side of you, Knight, and what is left of your Doorkeepers in the middle. I told them to rest. They laughed at me. Something holds each stretch of their line together: an officer, a gun, a shield. Break it, and we will take the ground.',
+      else: 'My troopers and your Doorkeepers are with you, Knight. Something holds each stretch of their line together: an officer, a gun, a shield. Break it, and we will take the ground.' }],
     opening: { lines: [[KAST, 'Look behind you, Knight. You built this army.'], [HERO, 'They built it. I only asked.']] },
     talk: { where: 'THROUGH THE GATE, ON THE ROAD TO EXEGOL',
       lines: { by: 'ilsa',
@@ -335,7 +353,7 @@ export const JEDI_CHAPTERS = {
     lines: {
       wave: [
         ['This is where the Sith once ruled. Do not listen to the voices in the stone.'],
-        ['Tarn holds the left, Sera the sky, my troopers the right. Keep moving forward.'],
+        ['Tarn holds the left, Sera the sky, my troopers the right, and your Doorkeepers have the way out. Keep moving forward.'],
         ['He is sending everything now.', say(HERO, 'He is afraid.')],
         [{ by: 'ilsa', spared: say(ILSA, 'Vael is at the gate with the children. Keep Vexis looking at you, and he will never reach them.'), struck: 'The last of his guard. Vael is at the gate with the children. Nothing gets past you.' }] ],
       boss: [rival(VEXIS, { by: 'ilsa', spared: 'Ilsa. You brought them here. Then you can watch them die, the way you watched the temple burn.', struck: 'You killed Ilsa. Oren\'s Knight, killing a girl on her knees. You will make a fine Sith.' }),
@@ -364,6 +382,20 @@ export const JEDI_CHOICES = [
     options: [
       { key: 'spared', label: 'SPARE HER', line: 'Take her with you. She knows the way to Exegol.' },
       { key: 'struck', label: 'STRIKE HER DOWN', line: 'She opened the gate. She has had her last chance.' } ] },
+  // (late: asked on its own card the night before the next chapter, after everything the chase leaves behind)
+  { id: 'chips', after: 'chase', late: true, default: 'stand', title: 'THE THIRTY-ONE',
+    who: 'COMMANDER SEXTON',
+    lines: ['The Empire has found Longwater, General. The Path\'s last port. It will be there by morning, and so will we.',
+            'Thirty-one of my men still have a chip in. Needle has run out of time. If somebody sends that order again while they are on the line, I do not know who they will be. Wick is one of them.'],
+    options: [
+      { key: 'stand', label: 'LET THEM STAND WITH YOU', line: 'The whole battalion on the line. If the order comes, thirty-one rifles are on it too.' },
+      { key: 'keep', label: 'KEEP THEM OFF THE LINE', line: 'They wait aboard the last ship, with the families. You will be short of men all morning.' } ] },
+  { id: 'hilt', after: 'open-door', default: 'his', title: 'HIS GENERAL\'S LIGHTSABER',
+    who: { by: 'sexton', lost: 'HINGE', else: 'COMMANDER SEXTON' },
+    lines: { by: 'sexton', lost: ['You still have his General\'s lightsaber on your belt. He looked at it every day.'], else: ['You still wear it. I can look at it now. I did not think I would.'] },
+    options: [
+      { key: 'sera', label: 'GIVE IT TO SERA', line: 'It was her master\'s. She told you to wear it until the Commander could bear to see it.' },
+      { key: 'his', label: { by: 'sexton', lost: 'LAY IT WITH HIM', else: 'GIVE IT TO SEXTON' }, line: 'He was laughing with the man who carried it, a minute before.' } ] },
   { id: 'vexis', after: 'end', default: 'ended', title: 'DARTH VEXIS',
     who: 'MASTER VAEL',
     lines: ['He is beaten. He will not get up again unless we let him.', 'He was my student. I failed him once. Let me take him home, and try again. Or end it. You have earned the right to choose.'],
@@ -379,23 +411,28 @@ const GATE_LINE = 'And under the temple, the old Sith gate has not gone quiet si
 const LEDGER_LINE = { by: 'ledger',
   saved: 'The Ledger is safe in Tarn\'s keeping. One by one, we will find the children in it, before anyone else can.',
   burned: 'The Ledger is ash. Somewhere out there are children nobody will ever come for. I hope they never need us.' };
+// what became of the battalion, by how many of them walked off Longwater (game/open-door.js · a story from before it says nothing)
+const DOOR_LINE = { by: 'roll',
+  whole: 'The Doorkeepers have the rooms by the temple gate. Every man who stood at Longwater is in them, and not one of them sleeps with his door shut.',
+  few: 'The Doorkeepers have the rooms by the temple gate. There is a door in the yard with names painted on it, and every new youngling learns to read from it.',
+  many: 'There are more names on the Doorkeepers\' wall now than men at their fire. The ones who are left still keep the gate, and they leave a light on for the rest.' };
 export const JEDI_ENDINGS = {
   'spared-vael': { title: 'THE LONG ROAD HOME', world: 'JEDHA, ONE YEAR LATER',
     lines: ['Vexis sits in a cell under the temple, and every evening Oren Vael sits outside it and talks. Some nights Vexis answers.',
             'Ilsa teaches the younglings what the Order got wrong. Tarn teaches them to hold. Sera teaches them to fall and get up again.',
-            LEDGER_LINE, GATE_LINE] },
+            DOOR_LINE, LEDGER_LINE, GATE_LINE] },
   'spared-ended': { title: 'THE ORDER ENDURES', world: 'JEDHA, ONE YEAR LATER',
     lines: ['Vexis is gone. Vael mourns him anyway. That is the difference between them.',
             'Ilsa stands beside you on the temple steps, where she opened the gate. She has not asked to be forgiven. She has earned some of it.',
-            LEDGER_LINE, GATE_LINE] },
+            DOOR_LINE, LEDGER_LINE, GATE_LINE] },
   'struck-vael': { title: 'WHAT IS LEFT', world: 'JEDHA, ONE YEAR LATER',
     lines: ['Vael took Vexis away on the night of Exegol, and has not come back. Kast says he is trying to save one student, since he could not save the other.',
             'You lead what is left of the Order now. The younglings asked about Ilsa. You told them whose blade it was, and what the wait is for.',
-            LEDGER_LINE, GATE_LINE] },
+            DOOR_LINE, LEDGER_LINE, GATE_LINE] },
   'struck-ended': { title: 'THE SEVENTH BLADE', world: 'JEDHA, ONE YEAR LATER',
     lines: ['You won. Vexis is dead, and so is Ilsa, and everything she knew about a blade is yours to teach.',
             'Vael watches you train the younglings and says nothing. He said nothing once before, too.',
-            LEDGER_LINE, GATE_LINE] },
+            DOOR_LINE, LEDGER_LINE, GATE_LINE] },
 };
 
 // the Form VII pick right after the chase (game/meditation.js): a word on what you just did

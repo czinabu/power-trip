@@ -280,6 +280,10 @@ On a small map (the Jedi's `after-you`) crossing the mud is too short a run to b
 attack fewer, and another takes his place. `near` says how close counts as being there. A mission can hold two fronts (`later: true` on
 an objective whose front comes after another part of it), and `FRONT_LOOKS` says whose colours your men wear.
 
+Longwater (`longwaterHold`, `longwaterCharge`) is the largest of them: `pushes` may be a list, one number to a stretch; `more` is how many extra
+men there is room for in a row, sent up by `frontMore(i, n)` as a ship gets away and frees them; and `short` is the same map with whatever it
+names changed, for a story in which fewer men stand there. `story` says whose men hold each stretch in a campaign, and can be kept to one hero's.
+
 **A gun to a stretch** (the trooper's `lastassault`, kind `battery`): the company is pinned on the beach, and each stretch is held by a gun that
 shells you while it is theirs and them once it is yours (`game/twists/guns.js`). They try to take the guns back (`tries`) before the army goes.
 
@@ -349,6 +353,22 @@ It is then in `GAME.mapLevels()`, so these cover it by its slug:
     MAPS=<slug> npm run smoke:collision
     HERO=maps npm run smoke:routes
 
+## The hidden temple's floor plan (`data/hub.js` TEMPLE_WINGS)
+
+In from outside you are in the **Grand Hall**, and the other rooms stand round it in a square. North is up, as on the map and the
+compass; `data/hub.js` has the same drawing over the wings.
+
+- **North**: the landing platform, the stair down to the valley and the ship. **East**: training. **West**: the archives. **South**: the council.
+- The two corners join their neighbours: the trophy hall sits between the archives (what the Order knows) and the council (the raids it
+  sends you on), the saber forge between training and the council. So no room is a dead end, and none is more than two doors from the hall.
+- The landing platform stays north of the hall: the valley's stair comes up to it from the north (`data/zones.js` `door`), so the way
+  you were walking and the compass still agree on the far side of the door.
+- A door stands in the middle of its wall. Before giving a wall one, clear what stands within 4 m of the middle on both sides of it.
+- The map (`ui/hub-map.js`) lines a room up with every door it has. After moving a door, take the pictures again: `tools/shots/hub-plans.mjs`.
+- Tested by smoke:temple, which walks the whole way round.
+
+![The temple map before and after](screenshots/temple-floor-plan.jpg)
+
 ## The valley outside the temple (`data/zones.js` ZONES.tython, `game/valley.js`)
 
 ![The way out of the temple, the way back in, the great falls, the seeing stone on its hill](screenshots/tython-valley.jpg)
@@ -373,6 +393,7 @@ patrols of the Empire's (the temple is hidden).
 - **The clones' yard** (`YARD`, the flat ground by the stair): a Jedi's after the chapter After You, and it fills up as the battalion does.
   Tents, people, their lines and the paint pots are `CAMP` in `data/battalion-grows.js`; `game/clone-yard.js` puts them up. `need` on a row is
   how far the battalion has come. Men with nothing to say are a crowd (`rows`), so a full yard stays cheap.
+  `wall` is the door with the names on it.
 ![The lake standing up round the drowned library, the lamp on the temple's tower, the field with its lights up, the seeing stone](screenshots/tython-places.jpg)
 
 - **The Field of Names** (`game/valley-names.js`): a stone for each person this hero's own story lost, and nobody else. What you say

@@ -273,7 +273,7 @@ export const PLACES = {
   foundry: 'foundry', forge: 'foundry', chipworks: 'foundry', meltworks: 'foundry', ironroad: 'foundry', citadel: 'foundry',
   refuge: 'refuge', throne: 'refuge', covert: 'refuge',
   hangar: 'ice', icefront: 'ice', whitefield: 'ice', underice: 'ice', warcamp: 'ice', frozen: 'ice',
-  kamino: 'sea', sallow: 'sea', barge: 'sea', pens: 'sea', relay: 'sea', jungle: 'sea',
+  kamino: 'sea', sallow: 'sea', longwater: 'wild', barge: 'sea', pens: 'sea', relay: 'sea', jungle: 'sea',
   frigate: 'ship', destroyer: 'ship', shipyard: 'ship', garrison: 'ship', prison: 'ship',
   crashnight: 'covert', saltflats: 'wild', outpost: 'wild', canyon: 'wild', graveyard: 'wild', grassland: 'wild', run: 'wild', holdfast: 'wild',
   tyHall: 'tython', tyCouncil: 'tython', tyLanding: 'tython', zoTython: 'tython', zoOrvane: 'wild', tyTraining: 'tython', tyArchive: 'tython', tyTrophy: 'tython', tyForge: 'tython', shJedi: 'tython',

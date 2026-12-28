@@ -38,9 +38,9 @@ export const WELCOME = {
       ['GETTING AROUND', 'hall', 'map', 'The temple map, and the waystone in every wing, take you to any wing at once.'],
     ],
     tour: [
-      { wing: 'hall', station: 'map', task: 'Find the temple map', say: 'Every wing of the temple opens off this hall. The map, and the waystone in each wing, will take you to any of them in a moment.' },
+      { wing: 'hall', station: 'map', task: 'Find the temple map', say: 'The rest of the temple stands in a square around this hall. The map, and the waystone in each wing, will take you to any of them in a moment.' },
       { wing: 'hall', station: 'calls', task: 'See the calls for aid', say: 'Calls for aid reach this stone from across the galaxy. Answer them when you can: more find us as you grow.' },
-      { wing: 'council', station: 'table', task: 'Choose your first mission', guestTask: 'Set off with your party', say: 'The council table. Every journey begins here.',
+      { wing: 'council', station: 'table', task: 'Choose your first mission', guestTask: 'Set off with your party', say: 'The council table, through the south door. Every journey begins there.',
         last: 'Choose your first path here. New to the blade? The campaign starts with the basics, and the training wing, east of the hall, teaches every move.',
         guestLast: 'Your party\'s leader chooses the mission at this table. When they set off, you go with them.' },
     ],

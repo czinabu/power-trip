@@ -3,7 +3,7 @@
 // run them, data/zone-tython.js has the library's quest and the ground). All of it answers to the story this hero has played, read
 // off their profile's record of it (game/keepsakes.js taleOf). Edit the words freely.
 //
-// `when` (on a stone or a sitting), any of:  did: a chapter this hero has finished · till: only until this one is · pick: [a choice, the answer]
+// `when` (on a stone or a sitting), any of:  did: a chapter this hero has finished · till: only until this one is · pick: [a choice, the answer, or a list of them]
 // Whoever is beside you (Tavi, Rin, the trooper's second) speaks under their own name: [HER, …]. Alone, `alone` is said instead.
 
 export const HER = 'WITH YOU';   // (stands for whoever is along)
@@ -33,6 +33,9 @@ export const NAMES = {
     { id: 'book', when: { pick: ['ledger', 'burned'] }, name: 'THE ONES IN THE BOOK', line: 'TWENTY YEARS OF NAMES',
       say: [['sorry', 'I BURNED THE ONLY MAP TO YOU', 'I BURNED THE MAP'], ['safe', 'NOBODY CAN FIND YOU NOW', 'NOBODY CAN FIND YOU NOW'], ['look', 'WE ARE STILL LOOKING', 'STILL LOOKING']],
       ask: 'They might be fine, though. Somewhere.', tell: 'They might. This is here in case one of them ever walks up the path and wants to be angry with me.', alone: 'If you are reading this, it is not a grave. Come down to the temple.' },
+    { id: 'longwater', when: { pick: ['roll', ['few', 'many']] }, name: 'THE ONES AT LONGWATER', line: 'THREE SHIPS GOT AWAY',
+      say: [['door', 'YOU HELD THE DOOR', 'THEY HELD THE DOOR'], ['asked', 'I ASKED, AND YOU STAYED', 'ASKED, AND THEY STAYED'], ['open', 'IT IS STILL OPEN', 'IT IS STILL OPEN']],
+      ask: 'They have a door already. Down in the yard.', tell: 'That one is for the men who knew them. This one is so everybody else asks.', alone: 'Four hundred and six people had breakfast this morning. I thought you would like to know what it was. It was terrible.' },
     { id: 'guards', when: { did: 'return' }, name: 'THE GUARDS OF JEDHA', line: 'THEY NEVER LEFT THE DAIS',
       say: [['staff', 'I CARRIED YOUR STAFF THROUGH', 'THE STAFF WENT THROUGH'], ['held', 'YOU HELD LONG ENOUGH', 'LONG ENOUGH'], ['masks', 'NOBODY KNEW YOUR FACES', 'NO FACES, ONLY THIS']],
       ask: 'Why did they wear masks?', tell: 'So it was never about them. I think that is why somebody should put up a stone.', alone: 'They wore masks so that nobody would thank them. Thank you.' },

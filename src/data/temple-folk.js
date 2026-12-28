@@ -82,9 +82,9 @@ export const TEMPLE_FOLK = {
   ],
   council: [
     // (once the council sits again) two masters at the table, over the galaxy, taking turns, and a third at the window
-    { kind: 'master', x: -4.6, z: -3.6, toward: [4.6, -3.6], talk: 0, grow: 'hall' },
-    { kind: 'master', x: 4.6, z: -3.6, toward: [-4.6, -3.6], talk: 1, grow: 'hall' },
-    { kind: 'master', x: 18, z: -20, toward: [24, -26], grow: 'hall' },
+    { kind: 'master', x: -4.6, z: 3.6, toward: [4.6, 3.6], talk: 0, grow: 'hall' },
+    { kind: 'master', x: 4.6, z: 3.6, toward: [-4.6, 3.6], talk: 1, grow: 'hall' },
+    { kind: 'master', x: 18, z: 20, toward: [24, 26], grow: 'hall' },
     // one knight walking slowly round it, always
     { kind: 'knight', loop: [...Array(12)].map((_, i) => [Math.cos(-i / 12 * Math.PI * 2) * 7.2, Math.sin(-i / 12 * Math.PI * 2) * 7.2]), speed: 0.6 },
   ],

@@ -121,6 +121,7 @@ import { routePlan } from '../world/routes.js';
 import { chapterCharge } from '../ui/assignments-ui.js';
 import { makeGuardian, stepGuardian, dropGuardian, guardianWire } from '../allies/guardian.js';
 import { dockDue, playDock, dockOn } from './dock.js';
+import { TONE_KIND, ROLL_KIND, bindOpenDoor, updateOpenDoor, clearOpenDoor, skipOpenDoor, openDoorSpot, openDoorFrac } from './open-door.js';
 import { REACH_KIND, RAMPS_KIND, bindAfterYou, updateAfterYou, clearAfterYou, skipAfterYou, afterYouSpot, afterYouFrac } from './after-you.js';
 import { CRADLE_KIND, bindWarship, updateWarship, clearWarship, skipWarship, cradleSpot, cradleFrac } from './warship.js';
 
@@ -188,7 +189,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   if (def.quarry) placeQuarry(def.objectives[fromObjective], fromObjective);
   if (def.escort) placeVip(fromObjective);
   // a STRIKE TEAM mission: the squad forms up beside the hero (allies/squad.js), and the wider battle rages past the walls
-  if (def.squad && fromObjective >= (def.squadFrom || 0)) spawnSquad(def.squadCap ? Math.max(0, def.squadCap - allies.length) : def.squad, st);   // (a capped squad counts the trooper's own, already called in)
+  if (def.squad && fromObjective >= (def.squadFrom || 0)) spawnSquad(def.squadCap ? Math.max(0, def.squadCap - allies.length) : def.squad, st, def.squadMen);   // (a capped squad counts the trooper's own, already called in)
   // a story's guest fighters for the chapter (the Jedi's Jakku: the Mandalorian after the same cores), beside the squad
   // (one who `leaves` part-way is not back for a retry past that: game/onset.js sees them off)
   if (ch && ch.guests) ch.guests.filter(d => !(d.joins && fromObjective < d.joins.at)).filter(d => !(ch.leaves && ch.leaves.who === d.name && fromObjective >= ch.leaves.at)).forEach((d, i) => addSquadmate(d.post ? { x: d.post[0], z: d.post[1] } : st && { x: st[0] + (i % 2 ? 2.2 : -2.2), z: st[1] - 1.5 }, { def: d, cap: 99 }));
@@ -245,7 +246,7 @@ function clearMission(){
   clearSnatch();
   clearFinding();
   clearTrail();
-  clearTrooperStory(); clearReturns(); clearAfterYou(); clearWarship();
+  clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearWarship();
   clearEndings();
   clearFront(); clearHeavyDoor();
   clearRide();
@@ -1079,6 +1080,9 @@ KINDS.reach = REACH_KIND; KINDS.ramps = RAMPS_KIND;
 bindAfterYou({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR), lift: () => { if (shared.refugeShip) liftOff(); }, gone: () => shipGone(),
   // the men take the wall, and two of them you (once the scene at the door is over)
   muster(){ if (M.guest) return; frontUp(M.i + 1); const [x, z] = M.def.objectives[M.i + 1].start; if (!allies.some(a => !a.net)) spawnSquad(M.def.squad, [x, z]); } });
+// THE OPEN DOOR (game/open-door.js): the men with a chip still in, and the names at the end of it
+KINDS.tone = TONE_KIND; KINDS.roll = ROLL_KIND;
+bindOpenDoor({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR), muster(){ if (!M.guest) frontUp(M.i + 1); } });
 bindLastShip({ dropKids(){ if (M.vip && M.vip.g) M.vip.g.visible = M.vip.tag.visible = false; }, mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR) });
 // THE WARSHIP (game/warship.js): its guns, and the cradle with nobody in it
 KINDS.cradle = CRADLE_KIND;
@@ -1822,6 +1826,7 @@ function objectiveFrac(o, s){
     case 'knock': case 'stroll': return findingFrac(o, s);
     case 'reach': case 'ramps': return afterYouFrac(o);
     case 'cradle': return cradleFrac();
+    case 'tone': case 'roll': return openDoorFrac(o);
     case 'snatch': return snatchFrac();
     case 'brothers': case 'ramp': case 'loose': case 'corps': case 'word': case 'liftdoor': return trooperFrac(o);
     case 'ride': return rideFrac(o, s);
@@ -1898,6 +1903,7 @@ function nextSpot(o){
     case 'lastship': return lastShipSpot();
     case 'reach': case 'ramps': return afterYouSpot(o);
     case 'cradle': return cradleSpot();
+    case 'tone': case 'roll': return openDoorSpot(o);
     case 'brothers': case 'ramp': case 'loose': case 'corps': case 'word': case 'liftdoor': return trooperSpot(o);
     case 'pursuit': { const q = M.quarry ? M.quarry.g.position : M.net && M.net.q ? { x: M.net.q[0], z: M.net.q[2] } : null; return q ? [q.x, q.z] : null; }
   }
@@ -1996,7 +2002,7 @@ function updateMissionHost(dt){
   updateFinding(dt, M.def, M.i, M.s, !!M.o, false);
   updateSnatch(dt, false);
   updateTrooperStory(dt, M.def, M.i, !!M.o, false);
-  updateAfterYou(dt, M.def, M.i);
+  updateAfterYou(dt, M.def, M.i); updateOpenDoor(dt, M.def, M.i);
   updateWarship(dt, M.def, M.i, M.s, !!M.o);
   updateReturns(dt, M.def, M.i, !!M.o, false);   // (a choice from an earlier chapter: game/returns.js)
   updateTrail(dt, false);   // (it goes on after the last objective: what he left there is for the quiet: game/aftermath.js)
@@ -2058,7 +2064,7 @@ export function skipObjective(){
   else if (M.o.kind === 'walker'){ walkerSkip(); completeObjective(); }   // it lies where it stood, a wreck
   else if (M.o.kind === 'lastship'){ clearInHand(); completeObjective(); }
   else if (skipTrooperStory(M.o.kind)) completeObjective();
-  else if (skipAfterYou(M.o.kind)) completeObjective();
+  else if (skipAfterYou(M.o.kind) || skipOpenDoor(M.o.kind)) completeObjective();
   else if (skipWarship(M.o.kind)) completeObjective();
   else if (M.o.kind === 'snatch'){ clearSnatch(); clearFinding(); completeObjective(); }   // (it has gone, and him with it)
   else completeObjective();
@@ -2199,7 +2205,7 @@ export function coopMissionSync(ms){
     endTwist(true);
     endInfiltrate();
     clearWalker();
-    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearWarship(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
+    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearWarship(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
   }
   if (ms.i !== M.i){
     const handed = M.i >= 0 && ms.i === M.i + 1;
@@ -2266,7 +2272,7 @@ function updateMissionGuest(dt){
   updateFinding(dt, M.def, Math.max(0, M.i), null, false, true);
   updateSnatch(dt, true);
   updateTrooperStory(dt, M.def, Math.max(0, M.i), !!M.o, true);
-  updateAfterYou(dt, M.def, Math.max(0, M.i));
+  updateAfterYou(dt, M.def, Math.max(0, M.i)); updateOpenDoor(dt, M.def, Math.max(0, M.i));
   updateWarship(dt, M.def, Math.max(0, M.i), null, !!M.o);
   updateReturns(dt, M.def, Math.max(0, M.i), !!M.o, true);
   updateTrail(dt, true);

@@ -136,7 +136,7 @@ export const FRONT_WORDS = {
    tries: how many times they have to have pushed before the army goes · away: m a push keeps off the heroes, if not FRONT.push.away
    men: how many, on a map too small for FRONT's: { men: [yours, theirs], behind, charge } · words: its own, over FRONT_WORDS · par: s
    a good run takes (data/medals.js) · places are as the map was laid out, like a mission's (world/spread.js moves them); lines and stretches are as it stands
-   hold: a line yours defend. from: the line it begins on (0 is the one they fall back to) · pushes: how many each stretch gets · first,
+   hold: a line yours defend. from: the line it begins on (0 is the one they fall back to) · pushes: how many each stretch gets (or a list, one a stretch) · first,
    every: s to the first, and between them · both: after this many they come two at a time · stand: s a stretch lasts with nobody there ·
    near: m from the row that counts as there · relief: with their officer down there is one attack fewer, not none, and s until the next officer ·
    after: s between the last of it and the objective ending · groups: who comes, the first push, the second… (the last one repeats) */
@@ -148,6 +148,7 @@ export const FRONT_LOOKS = {
 export const FRONTS = {
   grassland: {
     ahead: -1,
+    story: { jedi: ['legion', 'door', 'legion'] },   // (whose men hold each stretch in the Jedi's own story: the Doorkeepers have the middle)
     stretches: [{ name: 'THE LEFT', x: [-56, -23] }, { name: 'THE CENTRE', x: [-19, 12] }, { name: 'THE RIGHT', x: [15, 50] }],
     ours: [41, 20, 0, -18, -38], theirs: [16, -4, -22, -47], rear: -58,
     stops: [[24.5, 16.4], [-36, -7], [-4, -24]],   // where the heroes' own routes lead (data/routes.js): one of theirs a line, three is all there is room for
@@ -241,6 +242,50 @@ export const FRONTS = {
     back: [[{ kind: 'gun', at: [-14.4, 11.8] }, { kind: 'shield', at: [14.4, 11.4] }], [{ kind: 'officer', at: [-20.4, 24] }, { kind: 'officer', at: [20.4, 24] }]],
     garrison: [[[[-11, 13.4, 3.6, 1], [-13.6, 16.4, 4.4, 1], [-14.4, 20, 4.7, 1], [-13.4, 26, 5.2, 1], [-6.4, 10.4, 3.3, 1]],
                 [[11, 13.4, 2.7, 1], [13.6, 16.4, 1.9, 1], [14.4, 20, 1.6, 1], [13.4, 26, 1.1, 1], [6.4, 10.4, 3, 1]]]],
+  },
+  // LONGWATER (the Jedi's The Open Door: data/open-door.js), twice over the same plain. First the dyke is yours to hold, a ship behind each stretch
+  // of it; then the last of them is up, and the whole line goes the other way. `short`: with the thirty-one men who still have chips kept aboard
+  // (the story's own choice), laid over the rest. more: the most a stretch can be sent when a ship behind another has gone
+  longwaterHold: {
+    ahead: -1, par: 150, look: 'door', more: 4,
+    words: { first: { jedi: ['A SHIP BEHIND EACH OF THEM', 'Hold a stretch long enough and its ship gets away. H calls all of them at once: tap WITH ME, hold HOLD THE LINE.'] },
+      up: (s) => s + ' HOLDS · ITS SHIP CAN GO', back: (s) => s + ' TAKES THE DYKE BACK', lost: (s) => s + ' FALLS BACK · THEY HAVE THE DYKE',
+      hud: { charge: 'THE DYKE IS HELD', lost: (s) => 'TAKE ' + s + ' BACK · CUT THE OFFICER DOWN', next: (n) => n ? 'HOLD THE DYKE · ' + n + (n === 1 ? ' ATTACK' : ' ATTACKS') + ' TO COME' : 'THEY\'RE PULLING BACK' } },
+    stretches: [{ name: 'THE LEFT DYKE', x: [-70, -27] }, { name: 'THE ROAD', x: [-21, 21] }, { name: 'THE RIGHT DYKE', x: [27, 70] }],
+    ours: [50, 26, 26], theirs: [22, -4, -32], rear: -78, stops: [],
+    hold: { from: 1, pushes: [3, 4, 3], first: 9, every: [4, 7], both: 1, stand: 14, after: 1.6,
+      groups: [{ grunt: 4, blaster: 2 }, { grunt: 5, blaster: 2 }, { grunt: 4, blaster: 2, phalanx: 1 }, { grunt: 5, blaster: 2, grenadier: 1 }, { grunt: 4, blaster: 2, lancer: 1 }, { grunt: 5, blaster: 2, brute: 1 }] },
+    short: { men: { men: [6, 9], behind: 4, charge: 10 }, hold: { from: 1, pushes: [3, 4, 3], first: 9, every: [4, 7], both: 1, stand: 10, after: 1.6,
+      groups: [{ grunt: 4, blaster: 2 }, { grunt: 5, blaster: 2 }, { grunt: 4, blaster: 2, phalanx: 1 }, { grunt: 5, blaster: 2, grenadier: 1 }, { grunt: 4, blaster: 2, lancer: 1 }, { grunt: 5, blaster: 2, brute: 1 }] } },
+    need: 2,
+    back: [
+      [{ kind: 'officer', at: [-48, 20] }, { kind: 'officer', at: [0, 20] }, { kind: 'officer', at: [48, 20] }],
+      [{ kind: 'officer', at: [-46.5, -5.5] }, { kind: 'officer', at: [2, -6] }, { kind: 'officer', at: [46.5, -5.5] }],
+    ],
+    garrison: [[
+      [[-65, 26.4, 3.14, 1], [-54.5, 25.2, 3.14, 1], [-44, 26.4, 3.14, 1], [-33.5, 25.4, 3.14, 1]],
+      [[-17.4, 26.2, 3.14, 1], [-14.4, 26.2, 3.14, 1], [14.4, 26.2, 3.14, 1], [17.4, 26.2, 3.14, 1]],
+      [[33.5, 25.4, 3.14, 1], [44, 26.4, 3.14, 1], [54.5, 25.2, 3.14, 1], [65, 26.4, 3.14, 1]],
+    ]],
+  },
+  longwaterCharge: {
+    ahead: -1, par: 140, look: 'door',
+    words: { first: { jedi: ['THE WHOLE LINE, WITH YOU', 'Nothing left to guard. Break what holds each stretch, and they take the ground behind you.'] },
+      charge: ['ALL OF THEM', 'Every man who can run. Go with them.'], hud: { charge: 'ALL THE WAY TO THEIR SHIPS', ahead: 'THEY ARE COMING UP BESIDE YOU' } },
+    stretches: [{ name: 'THE LEFT', x: [-70, -27] }, { name: 'THE ROAD', x: [-21, 21] }, { name: 'THE RIGHT', x: [27, 70] }],
+    ours: [26, -2, -30, -56], theirs: [-4, -32, -62], rear: -78, stops: [],
+    need: 2,
+    short: { men: { men: [7, 9], behind: 4, charge: 11 } },
+    back: [
+      [{ kind: 'officer', at: [-46.5, -6] }, { kind: 'shield', at: [2, -6] }, { kind: 'gun', at: [46.5, -4] }],
+      [{ kind: 'gun', at: [-53.5, -32] }, { kind: 'officer', at: [6, -34] }, { kind: 'shield', at: [53.5, -34] }],
+    ],
+    garrison: [
+      // THE WALKER: down behind what the Empire dropped on the grass, either side of it
+      [[[-60, -29.8, 2.3, 1], [-47, -28.6, 2.3, 1], [-34, -30, 2.2, 1], [-44, -28.8, 2.3, 1]], [[-31, -1.4, 2.6, 1], [31, -1.4, -2.6, 1], [-41, -2.4, 2.6, 1], [41, -2.4, -2.6, 1]], [[60, -29.8, -2.3, 1], [47, -28.6, -2.3, 1], [34, -30, -2.2, 1], [44, -28.8, -2.3, 1]]],
+      // THE ROLL: drawn up behind the dyke, facing the ships' empty places
+      [[[-6, 28.4, 0.2, 1], [-8, 28, 0.2, 1], [-10, 28.4, 0.3, 1], [-12, 28, 0.3, 1]], [[-7, 26, 0.2, 1], [-9, 26.4, 0.2, 1], [7, 26, -0.2, 1], [9, 26.4, -0.2, 1]], [[6, 28.4, -0.2, 1], [8, 28, -0.2, 1], [10, 28.4, -0.3, 1], [12, 28, -0.3, 1]]],
+    ],
   },
   // THE RELAY SPIRE (the trooper's Last Assault): the company is pinned on the beach by three guns. Take one and it is yours, until they come for it
   relay: {

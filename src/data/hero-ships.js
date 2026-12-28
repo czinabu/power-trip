@@ -85,6 +85,8 @@ export const GALAXY = [
     line: 'A forest moon where the Order hid what it could.', missions: ['refuge', 'trial-wall'], sides: [] },
   { id: 'sallow', name: 'SALLOW REACH', region: 'INNER RIM', x: 29, y: 41, col: '#8a9a90', size: 0.6,
     line: 'A ferry landing on the mud. Somebody leaves a lamp on.', missions: ['after-you'], sides: [] },
+  { id: 'longwater', name: 'LONGWATER', region: 'MID RIM', x: 49, y: 24, col: '#a8a878', size: 0.6,
+    line: 'A long lake, a longer dyke, and the last port the Path has.', missions: ['open-door'], sides: [] },
   { id: 'lothal', name: 'LOTHAL', region: 'OUTER RIM', x: 26, y: 54, col: '#b8c86a', size: 0.95,
     line: 'Grass seas, an Imperial outpost and its prison.', missions: ['breakout', 'grassland', 'trial-acrobat'], sides: ['temple-droid'] },
   { id: 'tessaril', name: 'TESSARIL', region: 'OUTER RIM', x: 17, y: 34, col: '#7a8aa0', size: 0.8,
@@ -118,7 +120,7 @@ export const GALAXY = [
 ];
 // hyperspace lanes drawn between worlds (just a picture: every world is one jump from wherever the ship is: game/ship-nav.js)
 export const LANES = [
-  ['tython', 'jedha'], ['tython', 'refuge'], ['tython', 'jakku'], ['tython', 'kheldar'], ['refuge', 'tessaril'], ['refuge', 'sallow'], ['refuge', 'vorran'],
+  ['tython', 'jedha'], ['tython', 'refuge'], ['tython', 'jakku'], ['tython', 'kheldar'], ['refuge', 'tessaril'], ['refuge', 'sallow'], ['refuge', 'longwater'], ['refuge', 'vorran'],
   ['lothal', 'tessaril'], ['lothal', 'hoth'], ['lothal', 'kamino'], ['jakku', 'hoth'], ['jakku', 'mustafar'], ['mustafar', 'thane'],
   ['thane', 'orvane'], ['orvane', 'vell'], ['kheldar', 'vell'], ['kheldar', 'jedha'], ['jedha', 'kesh'], ['kesh', 'exegol'],
   ['vorran', 'halcyon'], ['halcyon', 'kesh'], ['tessaril', 'deep'], ['kamino', 'tessaril'],

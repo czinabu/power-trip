@@ -40,6 +40,7 @@ import { battleOnField } from '../fx/battle.js';
 import { bark } from '../fx/barks.js';
 import { inKit, kitFlag } from '../allies/kit.js';
 import { storyHero } from '../data/campaign.js';
+import { answer as chose } from './choices.js';
 import { lineMen, lendBody, takeBody, poseBody, lineFrame, dropBodies } from '../allies/line.js';
 import { squadIn, squadWanted } from '../allies/squad.js';
 import { answer, batNow, batOn, batReward } from '../allies/battalion.js';
@@ -370,6 +371,7 @@ function downBack(b){
    ============================================================ */
 const TOP = () => W.D.theirs.length - 1;
 const HOLD = () => W.D.hold;   // (a line yours defend: data/front.js)
+const tries = (i) => Array.isArray(HOLD().pushes) ? HOLD().pushes[i] : HOLD().pushes;
 const T_ = (k) => (W.D.words && W.D.words[k]) || (HOLD() && T.hold[k]) || T[k];
 const N_ = () => W.D.men || F;   // how many: a small map's own (men: [yours, theirs], behind, charge)
 const most = () => N_().men;
@@ -479,7 +481,7 @@ function charge(s, dt){
 
 function stepSec(s, dt){
   s.t -= dt;
-  const n = Math.round(most()[0] * few());
+  const n = Math.round((most()[0] + s.more) * few());
   // yours: wherever the line is, they go; and whoever fell is made up from behind
   if (s.at !== wants(s)){
     const fwd = wants(s) > s.at; s.at = wants(s);
@@ -555,6 +557,8 @@ function startPush(s, group){
 export const frontSec = (i) => { const s = W.on && W.stage === 'front' && W.sec[i]; if (!s) return null; const p = standard(s, Math.max(0, s.at)); return { name: s.name, k: s.k, ph: s.ph, push: !!s.push, stand: [p.x, p.z] }; };
 export function frontPush(i){ const s = W.on && !W.fin && W.sec[i]; if (!s || s.ph !== 'hold' || s.push || !s.backs[s.k] || s.backs[s.k].st !== 'up') return false; startPush(s, F.push.group); W.pushT = Math.max(W.pushT, F.push.every[0]); return true; }
 export function frontGuard(i, on){ const s = W.on && W.sec[i]; if (s) s.guard = !!on; }
+// n more men for a stretch, up from behind it (every screen says so for itself: game/open-door.js)
+export function frontMore(i, n){ const s = W.on && W.sec[i]; if (s) s.more = Math.min(W.D.more || 0, s.more + n); }
 export function frontWait(fn){ W.wait = fn; }
 // the nearest of yours, put where a scene wants them (every screen's own, like the men): spots [[x, z]…], and they stand there till they are sent
 export function frontRally(spots){
@@ -799,7 +803,7 @@ const lookFor = (id) => {
 };
 // W.look: most of them · W.looks: a stretch each (two different ones at the most)
 function beginLook(){
-  const own = W.D.story && !isMando() && G.chapter >= 0 && storyHero() !== 'gate' ? W.D.story : null, one = lookFor(own ? null : W.D.look), two = own && lookFor('door');
+  const st = W.D.story, told = !st || Array.isArray(st) ? st : st[storyHero()], own = told && !isMando() && G.chapter >= 0 && storyHero() !== 'gate' ? told : null, one = lookFor(own ? null : W.D.look), two = own && lookFor('door');
   W.look = one; W.looks = W.D.stretches.map((s, i) => own && own[i] === 'door' ? two : one);
   FIRE[YOURS] = isMando() ? 0xffa040 : 0x4aa8ff;
 }
@@ -807,24 +811,26 @@ function beginLook(){
 // more: that many more of them to a row, and to a push (an arcade contract's SWARM)
 export function setupFront(map, stage = 'front', host = true, post = 0, more = 0){
   clearFront();
-  const D = FRONTS[map];
+  let D = FRONTS[map];
   if (!D) return false;
+  if (D.short && G.chapter >= 0 && chose('chips') === 'keep') D = { ...D, ...D.short };   // (fewer of yours: the Jedi's own choice the night before, data/open-door.js)
   Object.assign(W, { on: true, host, D, map, stage, wait: null, running: false, gt: 0, pushT: D.hold ? D.hold.first : F.push.first, fin: null, told: false, post, more, pushes: 0, aimed: null, sec: [], men: [], anchors: [] });
   beginLook(); battleOnField(true);
-  const f = few(), dz = D.ahead, men = most(), behind = N_().behind, cap = [Math.round((men[0] + 5) * 3 * f) + 12, Math.round((men[1] + behind + 4 + more * 2) * 3 * f) + 12];
-  W.places = [YOURS, THEIRS].map(side => D.stretches.map(s => (side ? D.theirs : D.ours).map((z, k) => placesOn(z, s.x[0], s.x[1], k === D.ours.length - 1 && !side ? (D.men ? D.men.charge : F.charge.men) : men[side] + (side ? more : 0), side ? -dz : dz))));
+  const f = few(), dz = D.ahead, men = most(), behind = N_().behind, cap = [Math.round((men[0] + (D.more || 0) + 5) * 3 * f) + 12, Math.round((men[1] + behind + 4 + more * 2) * 3 * f) + 12];
+  W.places = [YOURS, THEIRS].map(side => D.stretches.map(s => (side ? D.theirs : D.ours).map((z, k) => placesOn(z, s.x[0], s.x[1], k === D.ours.length - 1 && !side ? (D.men ? D.men.charge : F.charge.men) : men[side] + (side ? more : D.more || 0), side ? -dz : dz))));
   W.crowd = [[W.look.t, cap[0], { variant: 0, cell: CELL.near }], [foeType('blaster'), cap[1], { variant: 1, cell: CELL.far }], ...(W.looks.some(l => l !== W.look) ? [[W.looks.find(l => l !== W.look).t, Math.ceil(cap[0] / 2) + 6, { variant: 0, cell: CELL.near }]] : [])].map(([t, n, o]) => { const crowd = crowdOf(t, n, o); scene.add(crowd.group); return { crowd, free: Array.from({ length: n }, (_, i) => n - 1 - i) }; });
   if (D.hold) W.places[YOURS][D.need] = W.places[YOURS][D.hold.from];   // (held is held: they stay where they are)
   const from = D.hold ? D.hold.from : 0;   // (the line it begins on)
   for (let i = 0; i < 4; i++){ const a = new THREE.Object3D(); scene.add(a); W.anchors.push(a); }
   D.stretches.forEach((d, i) => {
-    const s = { i, name: d.name, x: d.x, xc: (d.x[0] + d.x[1]) / 2, k: 0, ph: 'hold', t: 0, at: 0, left: D.hold ? D.hold.pushes : 0, pool: F.pool, owed: 0, refT: 2, refO: 2, loss: [rand(4, 8), rand(3, 7)], flankT: 0, push: null, cheer: 0, post: -1 };
+    const s = { i, name: d.name, x: d.x, xc: (d.x[0] + d.x[1]) / 2, k: 0, ph: 'hold', t: 0, at: 0, left: D.hold ? tries(i) : 0, more: 0, pool: F.pool, owed: 0, refT: 2, refO: 2, loss: [rand(4, 8), rand(3, 7)], flankT: 0, push: null, cheer: 0, post: -1 };
     s.backs = D.back.map((L, k) => { const q = L[i], [x, z] = placed(q.at); return { kind: q.kind, guard: q.guard, x, z, yaw: dz > 0 ? Math.PI : 0, sec: i, line: k, st: stage === 'front' && k >= from ? 'wait' : 'down', e: null, nest: null, light: null, m: null }; });
     if (stage === 'front') for (const b of s.backs) if (b.kind === 'gun') b.nest = makeNest(b.x, b.z, b.yaw, groundAt(b.x, b.z, TOPS()));
     W.sec.push(s);
     const k0 = stage === 'front' ? from : D.ours.length - 1; s.at = k0; s.k = stage === 'front' ? from : TOP();
     if (stage !== 'front'){ s.post = post; s.G = posted(s); }
-    (s.G || placesFor(YOURS, k0, i).slice(0, Math.max(3, Math.round(men[0] * f)))).forEach(p => { newMan(YOURS, i, k0, p, p, Math.random() < 0.5 ? 'up' : 'down'); });
+    const P0 = placesFor(YOURS, k0, i), n0 = Math.min(P0.length, Math.max(3, Math.round(men[0] * f)));
+    (s.G || P0.filter((_, j) => Math.floor(j * n0 / P0.length) !== Math.floor((j - 1) * n0 / P0.length))).forEach(p => { newMan(YOURS, i, k0, p, p, Math.random() < 0.5 ? 'up' : 'down'); });
     if (host && stage === 'front') for (const [k, n] of [[from, men[1] + more], [from + 1, behind]]){
       const P = placesFor(THEIRS, k, i), m = Math.round(n * f), step = P.length / Math.min(m, P.length);
       for (let j = 0; j < Math.min(m, P.length); j++) newMan(THEIRS, i, k, P[Math.floor(j * step)], P[Math.floor(j * step)], Math.random() < 0.5 ? 'up' : 'down');
@@ -853,7 +859,7 @@ function won(){
 /* ============================================================
    THE OBJECTIVE (data/missions.js kind 'front')
    ============================================================ */
-const held = (s) => s.k >= W.D.need ? 1 : 0.85 * (HOLD().pushes - s.left - (s.push ? 0.6 : 0)) / HOLD().pushes - (s.k < HOLD().from ? 0.2 : 0);   // (how much of what they have to throw at a stretch is spent)
+const held = (s) => s.k >= W.D.need ? 1 : 0.85 * (tries(s.i) - s.left - (s.push ? 0.6 : 0)) / tries(s.i) - (s.k < HOLD().from ? 0.2 : 0);   // (how much of what they have to throw at a stretch is spent)
 const done = () => HOLD() ? clamp(W.sec.reduce((n, s) => n + held(s), 0) / W.sec.length, 0, 1) : W.sec.reduce((n, s) => n + Math.min(s.k, W.D.need) + (s.ph === 'go' && s.k < W.D.need ? 0.5 : 0), 0) / (W.D.need * W.sec.length);
 export const frontFrac = () => W.on ? (W.fin ? 0.94 + (W.fin.go ? 0.05 : 0) : done() * 0.94) : 0;
 // what is worth a glance as it begins: whatever holds the nearest row of theirs

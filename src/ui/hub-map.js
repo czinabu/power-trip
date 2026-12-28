@@ -44,7 +44,15 @@ export function mapLayout(Hb){
       if (at[to]) continue;
       const [ox, oz] = SIDE_OUT[side]; let d = half(id) + GAP + half(to);
       while (!clear(cx + ox * d, cz + oz * d, half(to))) d += GAP;
-      at[to] = [cx + ox * d, cz + oz * d]; todo.push(to);
+      let x = cx + ox * d, z = cz + oz * d;
+      // (a room with a second door, onto one already placed: moved out along this passage until that door lines up too, so rooms
+      // that join in a square are drawn as one)
+      for (const [s2, t2] of Object.entries(Hb.wings[to].doors || {})){
+        if (t2 === id || !at[t2] || !SIDE_OUT[s2][0] === !ox) continue;
+        const x2 = ox ? at[t2][0] : x, z2 = ox ? z : at[t2][1];
+        if ((x2 - x) * ox + (z2 - z) * oz >= 0 && clear(x2, z2, half(to))) [x, z] = [x2, z2];
+      }
+      at[to] = [x, z]; todo.push(to);
     }
   }
   // (a room no door reaches, like a hub's ship whose ramp leads out into one: against a wall of the room it leads to, sliding

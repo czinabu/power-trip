@@ -119,7 +119,7 @@ export const PLACES = {
           with: [{ kind: 'youngling', x: 24.0, z: -8.0, toward: [26.4, -8.6], kneel: true, seed: 1 }, { kind: 'youngling', x: 24.9, z: -6.6, toward: [26.4, -8.6], kneel: true, seed: 2 }, { kind: 'youngling', x: 23.2, z: -6.2, toward: [26.4, -8.6], kneel: true, seed: 3 }] },
       ] },
 
-    { id: 'kast', who: KAST, wing: 'council', at: [-5.2, 13.8], face: [0, 0],
+    { id: 'kast', who: KAST, wing: 'council', at: [-5.2, -13.8], face: [0, 0],
       stages: [
         { after: 'trial-knight', say: ['Twelve chairs, a table and a roof. On Hoth I had a trench.', 'Forty children slept through the night. My sergeant came to tell me twice.'],
           news: { task: 'Find General Kast in the council chamber', say: 'General Kast has come home with us. She is in the council chamber, looking at the chairs as if they might move.' } },

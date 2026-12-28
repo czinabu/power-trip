@@ -31,6 +31,8 @@ export const CHOICE_WEIGHT = {
   ledger: { saved: 8, burned: -8 },       // carry out the children's only hope, or burn it so nobody can use it
   ilsa: { spared: 25, struck: -25 },
   vexis: { vael: 25, ended: -20 },
+  chips: { stand: 6, keep: -6 },          // (the thirty-one clones who still have a chip: trust them with you, or keep them away from everybody)
+  hilt: { sera: 5, his: 5 },              // (a dead General's lightsaber: there is no wrong hand to put it in)
   marshal: { home: 20, ended: -15 },      // (the trooper's last)
   halcyon: { warned: 12, left: -12 },     // (the trooper's: warn the rest of the batch off the Halcyon's list, or save only your own)
   vorn: { took: 15, left: -15 },          // (the trooper's: the chipped captain at the foundry)

@@ -25,6 +25,7 @@ export const OUTSKIRTS_STYLE = {
   relay: 'rocks',   // a spire on a bare black headland over the sea
   pens: 'rocks',    // the Inquisitors' prison moon: black wet rock, nobody lives out there
   sallow: 'none',   // a ferry landing on the mudflats: water and mud to the horizon
+  longwater: 'none',   // a lake on one side and open grass on the other
   garrison: 'city', shipyard: 'city', chipworks: 'city', citadel: 'city',
   meltworks: 'rocks',   // the Imperial foundry cut into the ice: glacier all round it
   foundry: { siege: 'city', worlds: 'city', frozen: 'rocks' },

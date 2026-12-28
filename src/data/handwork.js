@@ -133,7 +133,7 @@ export const DOOR_WORDS = {
 
 /* POSTS (a capture objective): beating the foes on it takes it. A foe beaten within `reach` times the post's radius is
    worth `kill` of the whole; holding it clear only ticks at `hold`. */
-export const POST = { kill: 0.17, reach: 1.5, hold: 0.4 };
+export const POST = { kill: 0.17, reach: 1.5, hold: 0.4, squad: 0.6 };   // (squad: × that with only squadmates on it, for a post whose mission gives no `squadRate`)
 
 /* THE WALKER'S CABLE (game/walker-cable.js): hook it at the tow point, run it round the leg, and HEAVE on it as the foot
    comes up (the needle is the foot's own step: the mark is the top of it). Wound on, one long pull makes it bite. Then the

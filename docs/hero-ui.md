@@ -95,16 +95,17 @@ The plates (`ui/two-ways.js`) also say what each does, and a scene says what is 
 
 ## The side you lean to, on the hero
 
-The further the meter goes, the more of it shows on the hero. The Jedi stands in an aura: for light a
-thin, pale haze that folds and drifts round the body with a few faint motes, for dark a shadow that hangs and curls round them, with only
-a hint of dull red (`fx/lean-aurora.js`: one mesh, one draw). It is meant to be felt more than seen: never a line round the body, never
-vivid, never sparkling. It trails behind as they move, and is thinned out between the lens and the hero. The
+The further the meter goes, the more of it shows on the hero. The Jedi's comes off
+their own body (`fx/lean-aurora.js`: one mesh, one draw, worked out from the bones, so it follows every limb through every pose). In the
+light they are a beacon: a thin, pale haze with soft rays that flow out from the chest. In the dark they are a shadow: their own clothes
+darken, and darkness clings to the limbs and pulls off them in tongues, upward and behind as they move. It is meant to be felt more than
+seen: never a line round the body, never vivid, never sparkling, and a foe behind it must still show. The
 Mandalorian and the trooper, who have no Force, wear theirs on their armour (a gleam that crosses clean plates, or soot with smouldering
 edges and a red visor), which adds no draw. It flares with a power, a finishing move or a run of kills, and Force Level makes the Jedi's
 stronger. `game/lean-aura.js` drives it for you, co-op partners and the menu's stand through `player/model/lean-look.js`. Every number is
 in `data/lean-aura.js`; Settings · LIGHT AND DARK GLOW turns it off. Tests: `npm run smoke:alignment`, `smoke:coop-lean-aura`.
 
-![The Jedi's aurora, light and dark](screenshots/lean-aurora.jpg)
+![The Jedi's aura, light and dark](screenshots/lean-aurora.jpg)
 
 ![Honour, mercy and ruthlessness on armour](screenshots/lean-aura.jpg)
 

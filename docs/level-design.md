@@ -600,7 +600,8 @@ north-east (`world/zones/orvane-sets.js` runs the missions' own builders and car
 - **A quest that waits for others:** `needs: { of, n, until }`. **A place changed for good:** `after: { quest, threat }` swaps who is out there.
 - **Nothing loose stands on a quest's trail:** `orvane-plan.js` clears stones and masts from every `line` and off the thin salt.
 - **A giver with something else to say to each hero:** `byHero` on a quest, with its own `ask` and `choice` (the stones at the covert).
-- **Two players:** each has their own speeder, ridden or parked (`net/partner-bike.js`).
+- **Two players:** each has their own speeder, ridden or parked (`net/partner-bike.js`). The host flies the skiffs and keeps the holes in the salt; anybody can lay
+  or brush out the trail.
 
 `smoke:orvane` (`HEROES=`) rides it as each hero in about a minute each, `smoke:orvane-pirates` does the raiders, trails and quests, `smoke:orvane-crust` the war skiffs and the ending, `smoke:coop-orvane` as two. `tools/shots/zone-views.mjs` pictures any
 spot in a zone, and `tools/shots/free-ride.mjs` what you see from the saddle.

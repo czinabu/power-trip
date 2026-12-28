@@ -32,6 +32,11 @@ export const NAMED_LOOKS = {
   // the Magistrate's gate warden: a Mandalorian who took his beskar and his orders
   'THE IRON WARDEN': { model: 'mandalorian', color: 0x4a4a52, color2: 0x2a2a30, suit: 0x141417, cloth: 0x3a1a16, eye: 0xff5a2a, weapon: 'warspear', kit: 'warden',
                        cut: { cape: 'half', crest: true, stalk: false, build: { chest: 1.12, hips: 1.08, deep: 1.1, arm: 1.12, leg: 1.1, head: 1.04 } } },
+  // the hunters of Khel Dar (data/kheldar-quests.js), in armour that belonged to other people
+  'SILL THE PATIENT': { model: 'mandalorian', color: 0x4c5a52, color2: 0x8a6a3a, suit: 0x2a2c26, cloth: 0x54503e, eye: 0xffc86a, weapon: 'disruptor', kit: 'hunter', cut: { cape: 'half', odd: true, bells: false } },
+  'NIX VARO': { model: 'mandalorian', color: 0x7a4a6c, color2: 0xc8b48a, suit: 0x241c28, cloth: 0xb8543c, eye: 0x7af0d8, weapon: 'blasters', kit: 'ace', person: { v: 0, fem: true }, cut: { bells: false, stalk: false, build: { chest: 0.95, hips: 0.97, deep: 0.94, arm: 0.92, leg: 0.94, head: 0.97 } } },
+  'BIG OTTOMAR': { model: 'mandalorian', color: 0x8c6f34, color2: 0x4c4440, suit: 0x2c2620, cloth: 0x3c4a44, eye: 0xff8a3a, weapon: 'repeater', kit: 'champion', cut: { stalk: false, odd: true, build: { chest: 1.16, hips: 1.12, deep: 1.16, arm: 1.14, leg: 1.08, head: 1.04 } } },
+  'THE STITCHER': { model: 'mandalorian', color: 0x5c6a78, color2: 0x7a2c2c, suit: 0x1c2026, cloth: 0x6a2420, eye: 0xf0f0ff, weapon: 'warspear', kit: 'warden', cut: { cape: 'half', odd: true, stalk: false } },
   'THE MARSHAL': MARSHAL,
   // the Marshal's purge captain, helmet off, as he is when he talks
   'CAPTAIN VORN': { model: 'clone', color: 0x2c2e34, eye: 0xff2a2a, cloth: 0x8a1a1a, bare: 'clone', person: { v: 0 } },

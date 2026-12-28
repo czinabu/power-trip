@@ -122,8 +122,8 @@ export function buildSaltFlatsArena(L){
     S.plate = [FLATS_SPOTS.notches[0] + 0.9, FLATS_SPOTS.notches[1] - 0.61];   // (where his heights are cut: saltflats-look.js `chalk`)
     // Skye's ship, down with a dead engine: her panels off, her tools out
     const [x, z] = FLATS_SPOTS.skye;
-    S.ship = buildGunship(x, z, { hull: pal.skye ?? 0xb0583a, dark: pal.hullD ?? 0x4e4a4c, stripe: pal.stripe ?? 0xe0b04a });
-    S.ship.glow.color.setHex(0x2c3440);   // (cold)
+    if (L.ship !== false){ S.ship = buildGunship(x, z, { hull: pal.skye ?? 0xb0583a, dark: pal.hullD ?? 0x4e4a4c, stripe: pal.stripe ?? 0xe0b04a });
+    S.ship.glow.color.setHex(0x2c3440); }   // (cold. `ship: false`: after she has flown it out, world/zones/orvane-sets.js)
     K.box(x + 5.6, z + 4.6, 0.7, 0.5, 0.9, crate, { climbable: true });
     { const [cx, cz, h] = FLATS_SPOTS.wingUp[0]; K.box(cx, cz, 0.75, 0.75, h, crate); }
     S.smoke = [[x - 3.9, 4.6, z - 1.2]];

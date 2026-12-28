@@ -11,7 +11,8 @@
 //   reads), spawn [x, z, yaw] where you land, districts, waystones, life (its patrols, people and secrets: data/zone-jedha.js),
 //   foeLook (optional: the uniform its foes wear, as a story mission's: enemies/look.js), home (optional: the waystone
 //   panel's line for the way home), door (optional: { hub, wing, x0, z0, x1, z1, y }, the way in from a hub on foot: up on it, back
-//   through it. You land at `spawn` at height `y`, not on the ground: game/zone.js) }
+//   through it. You land at `spawn` at height `y`, not on the ground: game/zone.js), speeder (optional: [x, z, yaw], where your speeder
+//   waits as you land: speeder/free.js) }
 // A DISTRICT: { id, name, kicker, x0, z0, x1, z1 (its rectangle; north is −z), line (the banner's line as you walk in) }.
 //   A spot belongs to the first district whose rectangle holds it.
 // A WAYSTONE: { id, name, x, z, district }: fast travel between the ones you have touched, and where you wake after a fall.
@@ -20,6 +21,7 @@
 import { JEDHA_LIFE } from './zone-jedha.js';
 import { RUINS_LIFE } from './zone-ruins.js';
 import { TYTHON_LIFE } from './zone-tython.js';
+import { ORVANE_LIFE, SPEEDER_AT, SIZE as ORVANE_SIZE } from './zone-orvane.js';
 import { CHOIR } from './factions.js';
 
 export const ZONE_PREFIX = 'zone:';
@@ -160,6 +162,46 @@ export const ZONES = {
       { id: 'lake', name: 'THE LAKE SHORE', x: 62, z: 57, district: 'library' },
       { id: 'seeing', name: 'BELOW THE STONE', x: 15, z: -92, district: 'seeing' },
       { id: 'forge', name: 'THE COLD HEARTH', x: 96, z: -84, district: 'forge' },
+    ],
+  },
+  // THE SALT FLATS OF ORVANE (world/zones/orvane-plan.js): Salt Hollow and the country round it, nine hundred metres of it, for a
+  // speeder (speeder/free.js). It opens once a hero's own story is over (data/zone-orvane.js has where everything stands).
+  orvane: {
+    name: 'THE SALT FLATS OF ORVANE', place: 'ORVANE', short: 'SALT FLATS',
+    blurb: 'Salt Hollow, and the white country round it. Your speeder is by the landing pad.',
+    opensAfter: 'exegol',   // (the last chapter of every hero's own story)
+    size: ORVANE_SIZE, chunk: 80, seed: 2207, far: true, life: ORVANE_LIFE, speeder: SPEEDER_AT,
+    level: { name: 'OPEN ZONE — THE SALT FLATS OF ORVANE', sub: 'Ride where you like. The ship on the pad takes you home.', arena: ORVANE_SIZE, layout: 'zoOrvane', waves: [], hazards: {} },
+    spawn: [6, 18, Math.PI],
+    districts: [
+      { id: 'hollow', name: 'SALT HOLLOW', kicker: 'THE MIDDLE', x0: -66, z0: -66, x1: 66, z1: 66,
+        line: 'One street, one well and a cantina. Everybody here cuts salt, or sells to somebody who does.' },
+      { id: 'works', name: 'THE SALT WORKS', kicker: 'WEST', x0: -240, z0: -90, x1: -66, z1: 90,
+        line: 'The ponds go from green to pink as they dry. A widow runs it, and she runs it well.' },
+      { id: 'yard', name: 'THE SKIFF YARD', kicker: 'NORTH-WEST', x0: -480, z0: -480, x1: -230, z1: -150,
+        line: 'War skiffs, stripped down and sold on. Nobody is minding it today.' },
+      { id: 'bones', name: 'THE LONG BONES', kicker: 'NORTH', x0: -130, z0: -420, x1: 170, z1: -268,
+        line: 'This was a sea once, and this swam in it. The road goes in at the ribs.' },
+      { id: 'wreck', name: 'THE FREIGHTER', kicker: 'NORTH-EAST', x0: 190, z0: -320, x1: 340, z1: -160,
+        line: 'It came down six years ago with everyone aboard but one. The salt pickers have had most of it since.' },
+      { id: 'mine', name: 'THE RED MINE', kicker: 'SOUTH-EAST', x0: 230, z0: 120, x1: 480, z1: 330,
+        line: 'They dug for the red under the salt until the roof started talking. It runs a long way in.' },
+      { id: 'covert', name: 'THE BURNED COVERT', kicker: 'SOUTH-WEST', x0: -400, z0: 220, x1: -170, z1: 400,
+        line: 'A clan lived in this canyon. Somebody comes back to sweep the salt off the names.' },
+      { id: 'mirror', name: 'THE MIRROR', kicker: 'SOUTH', x0: -110, z0: 240, x1: 170, z1: 420,
+        line: 'A hand of brine on flat salt. There is as much sky under you as over you.' },
+      { id: 'flats', name: 'THE OPEN FLATS', kicker: 'ORVANE', x0: -480, z0: -480, x1: 480, z1: 480,
+        line: 'White salt, red under it. Whatever crosses it leaves a line anyone can follow.' },
+    ],
+    waystones: [
+      { id: 'hollow', name: 'SALT HOLLOW', x: -12.5, z: 21, district: 'hollow', gate: true },
+      { id: 'works', name: 'THE WIDOW\'S DOOR', x: -206, z: 14, district: 'works' },
+      { id: 'yard', name: 'THE SKIFF YARD', x: -307, z: -202, district: 'yard' },
+      { id: 'bones', name: 'UNDER THE BONES', x: 29, z: -284, district: 'bones' },
+      { id: 'wreck', name: 'THE FURROW', x: 259, z: -181, district: 'wreck' },
+      { id: 'mine', name: 'THE MINE ROAD', x: 304, z: 166, district: 'mine' },
+      { id: 'covert', name: 'THE CANYON MOUTH', x: -226, z: 249, district: 'covert' },
+      { id: 'mirror', name: 'THE MIRROR\'S EDGE', x: 7, z: 246, district: 'mirror' },
     ],
   },
 };

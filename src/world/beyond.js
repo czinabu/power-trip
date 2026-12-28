@@ -6,18 +6,20 @@
    take it too, so a road runs straight across. All of it is worked out in the ground's own shader (world/ink.js toonGround, o.land), so it costs no draw and it holds at
    any size of map. Its numbers are shared by every build and set here. */
 import * as THREE from 'three';
+import { shared } from '../state.js';
 
-const MAX = 6;
+const MAX = 6, WEB = 1024, WEB_R = 16;   // (WEB: the road map's pixels a side, WEB_R: how far from a road it still counts, m)
 const U = {
   uLandHalf: { value: new THREE.Vector2(1, 1) }, uLandReach: { value: new THREE.Vector2(6, 110) },
   uLandFar: { value: new THREE.Color() }, uLandCrust: { value: new THREE.Color() }, uLandBleed: { value: new THREE.Color() },
   uLandWear: { value: new THREE.Color() }, uLandRut: { value: new THREE.Color() },
   uLandK: { value: new THREE.Vector4(15, 0.5, 0.5, 0) },   // a plate's size, how strong the crust and the stain are, how many roads
   uLandA: { value: Array.from({ length: MAX }, () => new THREE.Vector4()) }, uLandW: { value: new Float32Array(MAX) },
+  uLandWeb: { value: null }, uLandWebSize: { value: 0 },   // a whole country's roads (`road.web`), as how far every spot is from the nearest
 };
 
 const PARS = `uniform vec2 uLandHalf, uLandReach; uniform vec3 uLandFar, uLandCrust, uLandBleed, uLandWear, uLandRut;
-uniform vec4 uLandK, uLandA[${MAX}]; uniform float uLandW[${MAX}];
+uniform vec4 uLandK, uLandA[${MAX}]; uniform float uLandW[${MAX}]; uniform sampler2D uLandWeb; uniform float uLandWebSize;
 vec2 landHash(vec2 p){ return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
 // how far this spot is from the crack between two plates (in plates)
 float landCrack(vec2 p){
@@ -63,8 +65,32 @@ if (lOut > -7.0){
     float r = min(abs(abs(s + sin(t * 0.35) * 0.18) - 0.9), abs(abs(s - sin(t * 0.21) * 0.2) - 1.5));
     diffuseColor.rgb = mix(diffuseColor.rgb, uLandRut, 0.4 * (1.0 - smoothstep(0.05, 0.13 + lPix, r)) * step(0.38, gNoise(vec2(t * 0.16, s * 0.5 + float(i) * 7.0))) * (1.0 - smoothstep(0.05, 0.4, lPix)) * smoothstep(-7.0, -0.5, t));
   }
+  if (uLandWebSize > 0.0){
+    float s = texture2D(uLandWeb, lp / uLandWebSize + 0.5).r * ${WEB_R}.0;
+    if (s < 14.0){
+      float q = s + (lN2 - 0.5) * 2.2 + (gNoise(lp * 1.7) - 0.5) * 0.7, m = (0.72 * (1.0 - smoothstep(2.4, 2.9 + lPix, q)) + 0.28 * (1.0 - smoothstep(3.0, 3.8 + lPix, q))) * 0.74 * smoothstep(-7.0, -1.0, lOut);
+      diffuseColor.rgb = mix(diffuseColor.rgb, uLandWear, m);
+      float r = min(abs(s - 0.9 - (lN - 0.5) * 0.3), abs(s - 1.6 - (gNoise(lp * 0.2) - 0.5) * 0.4));
+      diffuseColor.rgb = mix(diffuseColor.rgb, uLandRut, 0.4 * (1.0 - smoothstep(0.05, 0.15 + lPix, r)) * step(0.38, gNoise(lp * vec2(0.3, 0.27) + 3.0)) * (1.0 - smoothstep(0.05, 0.4, lPix)) * smoothstep(-7.0, -0.5, lOut));
+    }
+  }
 }`;
 export const LAND_GROUND = { U, PARS, UV, BODY };
+
+/* roads that bend, for land you cross: [[points, half width]…] as one texture of distances, a road's width taken out of it */
+const webs = new WeakMap();
+function webOf(web, size){
+  if (webs.has(web)) return webs.get(web);
+  const px = new Uint8Array(WEB * WEB).fill(255), k = size / WEB;
+  for (const [line, w] of web) for (let n = 1; n < line.length; n++){
+    const [ax, az] = line[n - 1], [bx, bz] = line[n], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, R = WEB_R * w / 3, at = v => Math.max(0, Math.min(WEB - 1, Math.floor((v + size / 2) / k)));
+    for (let j = at(Math.min(az, bz) - R); j <= at(Math.max(az, bz) + R); j++) for (let i = at(Math.min(ax, bx) - R); i <= at(Math.max(ax, bx) + R); i++){
+      const x = (i + 0.5) * k - size / 2, z = (j + 0.5) * k - size / 2, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)), d = Math.hypot(x - ax - dx * t, z - az - dz * t) * 3 / w, v = Math.round(d / WEB_R * 255);
+      if (v < px[j * WEB + i]) px[j * WEB + i] = v;
+    }
+  }
+  const T = new THREE.DataTexture(px, WEB, WEB, THREE.RedFormat); T.minFilter = T.magFilter = THREE.LinearFilter; T.needsUpdate = true; webs.set(web, T); return T;
+}
 
 /* set for the arena being built: W × D metres */
 export function layLand(T, W, D){
@@ -72,7 +98,8 @@ export function layLand(T, W, D){
   U.uLandHalf.value.set(hw, hd); U.uLandReach.value.set(...(L.reach || [6, 110]));
   U.uLandFar.value.set(L.far ?? T.outer); U.uLandCrust.value.set(C.color ?? 0); U.uLandBleed.value.set(B.color ?? 0);
   if (R){ U.uLandWear.value.set(R.wear); U.uLandRut.value.set(R.rut); }
-  const roads = !R ? [] : L.roads || [[0, 1, 0, 1], [0, -1, 0, -1], [1, 0, 1, 0], [-1, 0, -1, 0]];
+  U.uLandWebSize.value = 0; if (R && R.web){ U.uLandWeb.value = webOf(R.web, shared.arenaHalf * 2); U.uLandWebSize.value = shared.arenaHalf * 2; }
+  const roads = !R || R.web ? [] : L.roads || [[0, 1, 0, 1], [0, -1, 0, -1], [1, 0, 1, 0], [-1, 0, -1, 0]];
   roads.slice(0, MAX).forEach(([x, z, dx, dz, w], i) => { const l = Math.hypot(dx, dz); U.uLandA.value[i].set(x * hw, z * hd, dx / l, dz / l); U.uLandW.value[i] = w ?? R.width ?? 6; });
   U.uLandK.value.set(C.cell ?? 15, C.amt ?? 0, B.amt ?? 0, roads.length);
 }

@@ -18,7 +18,9 @@ import { highline } from './routes/highline.js';
 import { forcepath } from './routes/forcepath.js';
 import { squadposts } from './routes/posts.js';
 import { resetArrive } from './routes/arrive.js';
+import { D } from '../speeder/state.js';
 import { leapOffer } from '../speeder/riders.js';
+import { freeOffer } from '../speeder/free.js';
 
 const WAYS = { mando: highline, jedi: forcepath, trooper: squadposts };
 const R = { map: null, offer: null, el: null, shown: '', mark: null, t: 0, told: 0 };
@@ -38,7 +40,7 @@ export function updateRoutes(dt){
     R.map = shared.routes; resetArrive(); resetRoutes();
   }
   const way = WAYS[G.hero], p = playerPos();
-  if (dt > 0 || !live()) R.offer = player.ride && player.ride.kind === 'bike' ? live() && leapOffer() : R.map && way ? (free() && way.offer(p)) || (live() && way.tip ? way.tip(p) : null) : null;   // (in the saddle: the rider beside him: speeder/riders.js)
+  if (dt > 0 || !live()) R.offer = D.free ? (live() && (player.ride || free()) ? freeOffer() : null) : player.ride && player.ride.kind === 'bike' ? live() && leapOffer() : R.map && way ? (free() && way.offer(p)) || (live() && way.tip ? way.tip(p) : null) : null;   // (in the saddle: the rider beside him: speeder/riders.js)
   if (dt > 0 && R.map) for (const w of Object.values(WAYS)) w.update(dt);
   if (R.map && way && !G.training && live()) teach(way, R.offer || (way.first && way.first()));
   draw(way);

@@ -18,6 +18,7 @@ import { abil } from '../data/mastery.js';
 import { maxHp, maxStam } from '../player/helpers.js';
 import { D as RIDE_D, riding } from '../speeder/state.js';
 import { DRIVE as RIDE_DRIVE } from '../data/speeder.js';
+import { FREE } from '../data/free-ride.js';
 import { FOCUS, focusTier, focusFill } from '../player/jedi/focus.js';
 import { flowDef, flowTier, flowKeyLabel } from '../player/gunner-flow.js';
 import { furyKind } from '../player/jedi/fury.js';
@@ -509,7 +510,8 @@ function rideSlot(){
   if (!riding()) return;
   for (const id of ['ab-dash', 'ab-boost']){
     const el = $(id); if (!el || el.style.display === 'none') continue;
-    setText(el.querySelector('.an'), 'RAM'); if (el._chg) setHtml(el._chg, ''); el.style.setProperty('--cd', (RIDE_D.slamCd / RIDE_DRIVE.slam.cd).toFixed(3)); el.classList.toggle('cool', RIDE_D.slamCd > 0); el.classList.remove('nofp');
+    const own = RIDE_D.free, cd = own ? RIDE_D.boostCd / FREE.boost.cd : RIDE_D.slamCd / RIDE_DRIVE.slam.cd;   // (his own: SHIFT is the boost, speeder/free.js)
+    setText(el.querySelector('.an'), own ? 'BOOST' : 'RAM'); if (el._chg) setHtml(el._chg, ''); el.style.setProperty('--cd', cd.toFixed(3)); el.classList.toggle('cool', cd > 0); el.classList.remove('nofp');
   }
 }
 function mandoShiftSlot(){

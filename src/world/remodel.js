@@ -46,12 +46,15 @@ import { remodelTython } from './arenas/tython-look.js';
 import { remodelCovertHub } from './arenas/covert-hub-look.js';
 import { remodelCloneCitadel } from './arenas/clone-citadel-look.js';
 import { remodelHeroShip } from './arenas/hero-ship-look.js';
+import { paintOrvaneSets } from './zones/orvane-sets.js';
 import { zoneGround } from './zones/zone-look.js';
 import { zonePlan, paintSkyline } from './zone-stream.js';
 import { remodelSallow } from './arenas/sallow.js';
 import { remodelLongwater } from './arenas/longwater.js';
 
 const paintZone = (group, at, T) => { if (T.surf){ paintSkyline(); zoneGround(zonePlan(), T.pal); } };   // (an open zone's pieces are drawn chunk by chunk: world/zone-stream.js)
+
+const paintOrvane = (group, at, T) => { paintOrvaneSets(); paintZone(group, at, T); };   // (Salt Hollow and the wreck, then the rest)
 
 const LOOKS = { crashnight: remodelSaltFlats, saltflats: remodelSaltFlats, outpost: remodelSaltHollow, covert: remodelCovert, barge: remodelBarge, holdfast: remodelHoldfast, citadel: remodelCitadel,
   meltworks: remodelMeltworks, ironroad: remodelIronRoad, graveyard: remodelGraveyard, pursuit: remodelKhelDar, icefront: remodelIceFront, whitefield: remodelIceFront, underice: remodelIceFront,
@@ -66,7 +69,7 @@ const LOOKS = { crashnight: remodelSaltFlats, saltflats: remodelSaltFlats, outpo
   kmDeck: remodelCloneCitadel, kmWar: remodelCloneCitadel, kmRange: remodelCloneCitadel, kmHalls: remodelCloneCitadel, kmArmory: remodelCloneCitadel,
   shJedi: remodelHeroShip, shTrooper: remodelHeroShip, shMando: remodelHeroShip,
   sallow: remodelSallow, longwater: remodelLongwater,
-  zoJedha: paintZone, zoRuins: paintZone, zoTython: paintZone };
+  zoJedha: paintZone, zoRuins: paintZone, zoTython: paintZone, zoOrvane: paintOrvane };
 export const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';
 
 export function remodel(L, T){

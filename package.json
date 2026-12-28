@@ -170,6 +170,8 @@
     "smoke:zone": "node tools/smoke/zone.mjs",
     "smoke:zone-life": "node tools/smoke/zone-life.mjs",
     "smoke:zone-ruins": "node tools/smoke/zone-ruins.mjs",
+    "smoke:orvane": "node tools/smoke/orvane.mjs",
+    "smoke:coop-orvane": "node tools/smoke/coop-orvane.mjs",
     "smoke:valley": "node tools/smoke/valley.mjs",
     "smoke:valley-places": "node tools/smoke/valley-places.mjs",
     "smoke:coop-valley": "node tools/smoke/coop-valley.mjs",

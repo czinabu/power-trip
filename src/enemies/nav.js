@@ -23,7 +23,12 @@
 // waist-high cot, a crate stack) and ground into it forever; now it walks round to the gate, and still walks up the
 // temple's ziggurat a step at a time.
 
-import { shared, solids, hazardZones, vents, enemies } from '../state.js';
+//
+// A HUGE PLACE (an open zone wider than WIDE m: the salt flats of Orvane) is too big for one grid. There the grid is a WINDOW
+// WIN m across round the hero, laid again a few rows a frame once they are SLIP m from its middle and somebody is about who
+// walks by it. Past the window a spot is asked of the solids themselves, and a body walks straight in until it reaches it.
+
+import { shared, player, solids, hazardZones, vents, enemies } from '../state.js';
 import { allies } from '../allies/squad.js';
 import { clamp } from '../utils.js';
 import { hazardContains } from '../world/hazards.js';
@@ -38,6 +43,7 @@ const HOT_COST = 7;                     // extra cost per cell of a warning/firi
 const IDLE_COST = 0.25;                 // a resting hazard is only mildly disliked
 const LINE_PAD = 0.12;                  // straight-line moves keep this much more room than the grid needs
 const INF = 1e9;
+const WIDE = 500, WIN = 210, SLIP = 52, ROWS_MS = 1.2;
 let CLIMB = 0.501;                      // the most the ground may rise between two neighbouring cells on a walk (STEP_UP: set in buildNav)
 const BIG_RANGE = 46;                   // a battle map's flow field reaches this far (walking metres) from the hero
 const BUDGET = 1.5;                     // ms of a frame a fill may take; a bigger one carries on next frame
@@ -59,6 +65,7 @@ const nav = {
 };
 const wants = [[], []];                 // per size: the cells (x, z pairs) of the bodies that walk by its field
 
+let win = null;                         // a huge place: { cx, cz } the window's middle, and `next`, the one being laid
 const cellOf = v => Math.floor((v - nav.ox) / CS);
 const cellOfZ = v => Math.floor((v - nav.oz) / CS);
 const centre = i => nav.ox + (i + 0.5) * CS;
@@ -149,9 +156,11 @@ function clearanceBucketed(x, z){
 /* call after an arena is built (solids, hazard zones and vents are all in place) */
 export function buildNav(){
   nav.half = shared.arenaHalf; nav.halfZ = shared.arenaHalfZ || shared.arenaHalf;   // a long arena (the pursuit route) is deeper than it is wide
-  nav.ox = -nav.half; nav.oz = -nav.halfZ;
+  const wide = nav.half * 2 > WIDE;
+  win = wide ? { ...middle(playerAt()), next: null } : null;
+  nav.ox = wide ? win.cx - WIN / 2 : -nav.half; nav.oz = wide ? win.cz - WIN / 2 : -nav.halfZ;
   CLIMB = STEP_UP + 1e-3;   // (read here, not at load: collision.js and the enemies import each other)
-  nav.n = Math.ceil((nav.half * 2) / CS); nav.nz = Math.ceil((nav.halfZ * 2) / CS);
+  nav.n = Math.ceil((wide ? WIN : nav.half * 2) / CS); nav.nz = Math.ceil((wide ? WIN : nav.halfZ * 2) / CS);
   const N = nav.n * nav.nz;
   nav.clear = new Float32Array(N);
   nav.top = new Float32Array(N);
@@ -163,14 +172,38 @@ export function buildNav(){
   nav.done = new Uint8Array(N);
   nav.heap = new Int32Array(N * 9 + 64);   // room for every relaxation (stale entries stay queued)
   nav.near = new Uint16Array(N); nav.stamp = 0;
-  buckets = solids.length >= BUCKET_FROM && nav.half >= 100 ? bucketSolids() : null;   // (only an open zone: every other map keeps the exact scan)
+  buckets = wide || (solids.length >= BUCKET_FROM && nav.half >= 100) ? bucketSolids() : null;   // (only an open zone: every other map keeps the exact scan)
   readCells(0, 0, nav.n - 1, nav.nz - 1);
-  buckets = null;
+  if (!wide) buckets = null;   // (a huge place goes on asking them)
   // a long route (the pursuit) is mostly far behind or far ahead: fill only this far out, so a refresh stays cheap
   // and so is a battle map (shared.arenaBig): only the fight around the hero needs routing; foes further out walk
   // straight in until they reach the filled stretch
   nav.range = nav.halfZ > nav.half * 1.5 ? 70 : shared.arenaBig ? BIG_RANGE : INF;
   nav.t = 0; nav.primed = false; nav.fresh = [false, false];
+}
+
+const playerAt = () => player.group ? player.group.position : { x: 0, z: 0 };
+// a window's middle for a hero at p: on the cell grid, so a cell keeps its place from one window to the next
+const middle = p => ({ cx: Math.round(p.x / CS) * CS, cz: Math.round(p.z / CS) * CS });
+/* the window follows the hero: the next one is laid beside the one in use, ROWS_MS of rows a frame, and swapped in whole */
+function slideWindow(pp){
+  const W = win;
+  if (!W.next){
+    const off = Math.max(Math.abs(pp.x - W.cx), Math.abs(pp.z - W.cz));
+    if (off < SLIP || !(enemies.length || allies.length)) return;
+    const N = nav.n * nav.nz, m = middle(pp);
+    W.next = { ...m, row: 0, g: { ox: m.cx - WIN / 2, oz: m.cz - WIN / 2, clear: new Float32Array(N), top: new Float32Array(N), ledge: new Float32Array(N), hz: new Int16Array(N) } };
+    if (off > WIN / 2) finishWindow(Infinity);   // (they were set down somewhere else: at once)
+    return;
+  }
+  finishWindow(ROWS_MS);
+}
+function finishWindow(ms){
+  const X = win.next, was = {}, t0 = performance.now(); for (const k in X.g){ was[k] = nav[k]; nav[k] = X.g[k]; }
+  while (X.row < nav.nz && performance.now() - t0 < ms){ readCells(0, X.row, nav.n - 1, Math.min(nav.nz - 1, X.row + 5)); X.row += 6; }
+  if (X.row < nav.nz){ Object.assign(nav, was); return; }
+  win.cx = X.cx; win.cz = X.cz; win.next = null; job.on = false; nav.primed = false; nav.t = 0; nav.fresh = [false, false];
+  for (const d of nav.dist) d.fill(INF);
 }
 
 // the clearance, the ground and the hazard of the cells from (i0, j0) to (i1, j1), off the solids as they stand
@@ -200,6 +233,7 @@ function readCells(i0, j0, i1, j1){
    off than that ever looked this far for a wall */
 export function patchNav(x, z, r = 5){
   if (!nav.n || nav.half !== shared.arenaHalf) return;
+  if (win) buckets = bucketSolids();
   const i0 = clamp(cellOf(x - r), 0, nav.n - 1), i1 = clamp(cellOf(x + r), 0, nav.n - 1), j0 = clamp(cellOfZ(z - r), 0, nav.nz - 1), j1 = clamp(cellOfZ(z + r), 0, nav.nz - 1);
   readCells(i0, j0, i1, j1);
   nav.t = 0; nav.still = 99;
@@ -367,6 +401,7 @@ function hotTable(){
    timer (the two sizes take turns, so each is at most ~0.25s old, plus the few frames a big fill is spread over) */
 export function updateNav(dt, pp){
   if (!nav.n || nav.half !== shared.arenaHalf || nav.halfZ !== (shared.arenaHalfZ || shared.arenaHalf)) buildNav();
+  if (win) slideWindow(pp);
   nav.t -= dt;
   if (job.on){ runFill(BUDGET); return; }
   if (nav.t > 0) return;
@@ -397,7 +432,7 @@ export const navClass = radius => radius > BIG_RADIUS ? 1 : 0;
    so take off the distance to the centre: a straight line then never grazes a corner the cell grid rounds away */
 function openPoint(cls, x, z){
   const ix = cellOf(x), iz = cellOfZ(z);
-  if (!inGrid(ix, iz)) return false;
+  if (!inGrid(ix, iz)) return !!win && clearanceBucketed(x, z) >= CLASSES[cls] + LINE_PAD;
   const k = iz*nav.n + ix;
   if (nav.ledge[k] - Math.hypot(x - centre(ix), z - centreZ(iz)) < CLASSES[cls] + LINE_PAD) return false;   // (a tall step is a wall here)
   return !(nav.hz[k] && nav.hotNow && nav.hotNow[nav.hz[k]]);
@@ -495,7 +530,7 @@ export function navSteer(x, z, px, pz, cls, out){
 export function navClearance(x, z){
   if (!nav.n) return 99;
   const ix = cellOf(x), iz = cellOfZ(z);
-  return inGrid(ix, iz) ? nav.clear[iz*nav.n + ix] : 0;
+  return inGrid(ix, iz) ? nav.clear[iz*nav.n + ix] : win ? clearanceBucketed(x, z) : 0;
 }
 
 export const NAV = nav;   // debug handle (window.GAME.nav)
@@ -538,7 +573,7 @@ export function navNearestOpen(x, z, cls, reach, out){
     for (let s = 0; s < steps; s++){
       const a = s / steps * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
       if (!openPoint(cls, px, pz)) continue;
-      const c = nav.clear[cellOfZ(pz) * nav.n + cellOf(px)];
+      const c = navClearance(px, pz);
       if (c > best){ best = c; bx = px; bz = pz; }
     }
     if (best >= 0){ out.x = bx; out.z = bz; return true; }

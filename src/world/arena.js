@@ -81,6 +81,7 @@ import { addGiant, clearGiants } from './giants.js';
 import { LAND_GROUND, layLand } from './beyond.js';
 import { buildFolk, clearFolk, noteTall } from './folk.js';
 import { setTracks } from '../fx/tracks.js';
+import { setTrails } from '../fx/trails.js';
 import { buildLife, clearLife } from './life.js';
 import { buildSkywar } from './skywar.js';
 import { buildGrass, clearGrass } from './grass.js';
@@ -193,7 +194,7 @@ export function buildArena(L){
   setMatter(T, L);   // (...and what each is made of, for the ear: world/matter.js)
   setBreeze(T && T.ground ? T.ground.wind : 0.6, T && T.mist !== false ? 1.8 : 0);   // a light breeze outdoors, for every cape and robe (fx/wind.js)
   shared.floorLook = null;
-  setTracks(T && T.land && T.land.tracks);   // (ground that takes a footprint: fx/tracks.js)
+  setTracks(T && T.land && T.land.tracks); setTrails(/^zo/.test(L.layout || '') && T && T.land && T.land.tracks);   // (ground that takes a footprint: fx/tracks.js)
   if (T) buildWorld(L, T);
   else {
   clearAtmosphere();
@@ -392,7 +393,7 @@ export function buildArena(L){
   // the look's last pass, once every solid stands where it will: the signature buildings remodelled over their colliders, and the
   // ground painted from the layout
   if (T && !shared.auditBuild) remodel(LP, T);
-  if (T && T.ground){ PLAN.tex.value = paintGroundPlan(T, L.arena, L.arenaZ || L.arena); PLAN.size.value.set(L.arena, L.arenaZ || L.arena); }
+  if (T && T.ground){ const P = T.land && T.land.plan; PLAN.tex.value = paintGroundPlan(T, P || L.arena, P || L.arenaZ || L.arena); PLAN.size.value.set(P || L.arena, P || L.arenaZ || L.arena); }
   if (T && !shared.auditBuild) shared.arenaBake = bakeArena(shared.arenaGroup, T.ink ?? 0.045, false, !!T.surf);   // (the collision audit reads every prop as its own mesh: tools/collision-audit.js)
   player.grime = 0;   // a fresh field: the soot of the last fight comes off the hero (player/model/wear.js)
   if (!L.ride) buildLoose();   // stones or canisters along the walls, for the Force to throw (world/loose.js)
@@ -457,7 +458,7 @@ function buildWorld(L, T){
   const outerR = Math.max(W, D)*(roam && !long ? 1.6 : 1.2);
   const outer = new THREE.Mesh(new THREE.RingGeometry(W*0.5, outerR, 48, 1), T.land ? toonGround(0xffffff, { map: floorTex, mix: ORGANIC.has(T.floor.kind), surf: T.surf, land: LAND_GROUND })
     : toonGround(T.outer ?? T.floor.base, { macro: 0.1, surf: T.surf }));
-  if (T.land) layLand(T, W, D);   // (the country past the edge: world/beyond.js)
+  if (T.land) layLand(T, T.land.inner || W, T.land.inner || D);   // (the country past the edge: world/beyond.js)
   outer.rotation.x = -Math.PI/2; outer.position.y = -0.04; outer.receiveShadow = true; outer.userData.noBake = true;
   shared.arenaGroup.add(outer);
   // a dark ink line marks the playable edge (the same square the movement clamp uses; a long arena is walled in instead)

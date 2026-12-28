@@ -10,8 +10,8 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const url = pathToFileURL(path.join(root, 'dist/index.html')).href + '?peerhost=127.0.0.1&peerport=9063';
-const server = PeerServer({ port: 9063, host: '127.0.0.1', path: '/' });
+const PORT = +(process.env.PEER_PORT || 9063), url = pathToFileURL(path.join(root, 'dist/index.html')).href + '?peerhost=127.0.0.1&peerport=' + PORT;
+const server = PeerServer({ port: PORT, host: '127.0.0.1', path: '/' });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const errors = [];
 const poll = { timeout: 90000, polling: 250 };   // on a timer: only one of the two pages is in the foreground
@@ -38,20 +38,20 @@ const inHub = (page, wing) => page.waitForFunction((w) => GAME.G.mode === 'play'
 let ok = false;
 try {
   const host = await open('host'), guest = await open('guest');
-  await host.click('#mode-coop'); await host.click('#coophost');
+  await host.$eval('#mode-coop', el => el.click()); await host.$eval('#coophost', el => el.click());
   await host.waitForFunction(() => document.querySelector('#coopstatus .code'), null, poll);
   const code = await host.evaluate(() => document.querySelector('#coopstatus .code').textContent);
-  await guest.click('#mode-coop'); await guest.fill('#coopcode', code); await guest.click('#coopjoin');
+  await guest.$eval('#mode-coop', el => el.click()); await guest.fill('#coopcode', code); await guest.$eval('#coopjoin', el => el.click());
   await Promise.all([connected(host), connected(guest)]);
-  await host.click('#coopclose');
+  await host.$eval('#coopclose', el => el.click());
   step('connected');
 
   // the host walks into the temple; the guest's co-op panel offers to join them there
-  await host.$eval('#hero-' + HOST, el => el.click()); await host.click('#mode-temple'); await host.click('#goText');
+  await host.$eval('#hero-' + HOST, el => el.click()); await host.$eval('#mode-temple', el => el.click()); await host.$eval('#goText', el => el.click());
   await inHub(host, W.hall);
   await guest.waitForFunction(() => getComputedStyle(document.getElementById('coopjointemple')).display !== 'none', null, poll);
   await guest.$eval('#hero-' + GUEST, el => el.click());
-  await guest.click('#coopjointemple');
+  await guest.$eval('#coopjointemple', el => el.click());
   await inHub(guest, W.hall);
   await guest.waitForFunction((h) => GAME.G.hubId === h, W.hub, poll);
   step(`the guest (${GUEST}) joins the host (${HOST}) in the host's hub: ${W.hub}`);
@@ -108,7 +108,11 @@ try {
   await guest.waitForFunction(() => GAME.G.mode === 'play' && !GAME.G.hub && GAME.G.coopGuest, null, poll);
   step('the host lands on a mission, and the guest goes with them');
   ok = !errors.length;
-} catch(e){ console.log('FAIL ' + e.message); }
+} catch(e){
+  console.log('FAIL ' + e.message);
+  // (where each of them was left: a hang here has come and gone by itself)
+  for (const c of browser.contexts()) for (const p of c.pages()) console.log('  ' + await p.evaluate(() => { const G = GAME.G, on = (q) => [...document.querySelectorAll(q)].filter(e => e.offsetParent || getComputedStyle(e).position === 'fixed').map(e => e.id).join(); return JSON.stringify({ hero: G.hero, mode: G.mode, hub: !!G.hub, sel: G.modeSel, mission: G.missionId, guest: !!G.coopGuest, paused: G.paused, card: !!G.cardUp, skill: !!G.skillSelect, flying: !!G.flying, flight: GAME.flight.on(), open: on('.open[id]'), overlay: document.getElementById('overlay').style.display + ' ' + document.getElementById('overlay').className, boot: document.getElementById('boot').hidden ? '' : document.getElementById('boot').className, panel: (document.getElementById('hubpanel').textContent || '').slice(0, 160) }); }).catch(x => x.message));
+}
 if (errors.length) console.log('errors:\n  ' + [...new Set(errors)].slice(0, 10).join('\n  '));
 await browser.close(); server.close?.();
 console.log(ok ? 'PASS co-op flying' : 'FAIL co-op flying');

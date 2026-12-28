@@ -39,7 +39,7 @@ async function solo(browser, hero){
   let page;
   const open = async () => {   // (the first time, and again as somebody closing the game and coming back)
     if (page) await page.reload(); else { page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.stack || e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); await page.goto(url); }
-    await page.waitForFunction(() => window.GAME && GAME.G, null, { timeout: 60000 });
+    await page.waitForFunction(() => window.GAME && GAME.G && document.getElementById('boot').hidden, null, { timeout: 120000 });   // (the first loading screen gone: its own timers would lift the next one early, and what is launched behind it is not heard)
     await page.evaluate((draw) => { if (!draw){ GAME.gfx.composer.render = () => {}; GAME.gfx.renderer.render = () => {}; } }, !!SHOTS);
   };
   const click = (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, sel);

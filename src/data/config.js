@@ -68,10 +68,10 @@ export const CFG = {
       back:    { kind: 'upper',    dmg: 26, range: 3.5, angle: 0.6,  knock: 6,  stamina: 14, dur: 0.44, contact: 0.42, launch: 11 },   // a rising palm: light foes go up
     },
     comboGap: 0.7,   // seconds after a strike in which the next press carries on the string
-    // HOLD LMB: gather the Force in both palms and let it go on release. Below `min` it's a plain strike; damage, reach,
-    // knockback and guard damage grow to full at `full` seconds; `max` lets it go on its own. A full charge staggers
+    // HOLD LMB: gather the Force in a drawn-back palm and let it go on release. Below `min` it's a plain strike; damage, reach,
+    // knockback and guard damage grow to full at `full` seconds, and it waits there until it is let go. A full charge staggers
     // elites and stuns a boss, and like the burst it turns blaster fire back on the shooters.
-    charge: { min: 0.28, full: 1.0, max: 2.5, stamina: 16, dmg: [26, 64], range: [5, 9], angle: 0.5, knock: [16, 32], posture: [30, 80] },
+    charge: { min: 0.28, full: 1.0, stamina: 16, dmg: [26, 64], range: [5, 9], angle: 0.5, knock: [16, 32], posture: [30, 80] },
     // E mid-string: a spinning Force kick that clears the ring round you; E in the air: a Force stomp straight down
     spin:  { dmg: 20, reach: 2.8, knock: 20, recover: 0.5, stamina: 10 },
     stomp: { dmg: 24, radius: 4, knock: 18, fall: 26, stamina: 10 },
@@ -154,6 +154,8 @@ export const CFG = {
       duel: 0,                // ON TOP OF JA: squared up with one foe (the lock-on target, the boss, a lone duellist close in;
                               // engine/camera.js duelFoe), the lens and its aim point slide this share of `duelSide` sideways
                               // together, so the foe's wind-up shows beside the hero instead of behind his back (0 = JA's square-on: Caleb wants the duel camera regular, centred like the rest)
+      beside: { lens: 3.2, aim: 1.3, far: 11, rate: 2 },   // SETTINGS · DUEL VIEW · BESIDE (centred is the default): in a duel the lens slides this far
+                              // right and its aim point this far (m), so the hero stands left of the foe; it eases in under `far` m, at `rate` a second
       frame: 0.2,             // ON TOP OF JA: share of the crowd / calm framing added to the range (JA's never moves). It stays this small on
                               // purpose: with ten foes about, 42% of 398 attacks started out of view from here, and still 37% from 2 m further back
     },

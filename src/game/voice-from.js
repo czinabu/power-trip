@@ -29,9 +29,9 @@ function onField(who){
   if (figuresOf(who).some(g => near(g, VOICE.near))) return true;
   if (enemies.some(e => foeName(e) === who && near(e.group, VOICE.foe))) return true;
   if (missionFigures().some(f => f.name === who && near(f.g, VOICE.near))) return true;   // (somebody you are walking out)
-  // (a final boss goes by his own card's name, the campaign's first two by which one he is. On his knees he still talks)
+  // (a final boss fills the whole hall, and is still here while Vexis has gone out of sight in the dark. He goes by his own card's name, the campaign's first two by which one he is. On his knees he still talks)
   const f = shared.finale, b = shared.boss;
-  if (f && near(f.group, VOICE.foe) && (f.fin ? f.fin.def.name === who : castOf(who) && castOf(who).foe)) return true;
+  if (f && (f.fin ? f.fin.def.name === who : castOf(who) && castOf(who).foe)) return true;
   return !!b && near(b.group, VOICE.foe) && (b.kind === 'mando' ? 'THE IRON MAGISTRATE' : 'DARTH VEXIS') === who;
 }
 const seen = new Map();   // name → until when they still count as near (G.gt): a moment for a friend, the whole chapter for somebody you fought

@@ -30,4 +30,5 @@ export const FORCE_VOICES = ['DARTH VEXIS', 'DARTH KHAREL', 'THE CANTOR'];
 // walk in under), 'comm' or 'force'
 export const CHAPTER_VOICES = {
   chains: { 'MASTER VAEL': 'here' },
+  exegol: { ROOK: 'here' },   // held up by the Magistrate's throne, shouting down at the fight
 };

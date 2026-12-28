@@ -159,10 +159,13 @@ try {
     };
     go();
   });
+  // while the guest has the cable the host's foes give it room, and the host, off on his own, gets none (data/duel-bubble.js ROOM)
+  const room = await until(host, () => { const B = GAME.bubble, g = GAME.heroes.find(p => p.here && !p.local); return GAME.walker.state().anchors.some(a => a.hooked) && g && B.duelOf(g) && { host: B.on }; }, 60, 'room round the guest on the cable');
+  if (room.host) throw new Error('the host got room to work with nothing in his hands');
   const tied = await until(host, () => { const a = GAME.walker.state().anchors.find(a => a.done); return a && { style: a.style, heaves: a.heaves }; }, 90, 'the guest tangling a leg by hand');
   const hw = await guest.evaluate(() => { window.__hw.stop = 1; document.dispatchEvent(new KeyboardEvent('keyup', { key: 'f', code: 'KeyF', bubbles: true })); return window.__hw; });
   if (!hw.presses) throw new Error('the guest never pressed on the mark');
-  console.log('ok   co-op: the guest hooked a cable (' + hw.presses + ' presses), ran it round the leg (' + tied.style + '), heaved ' + hw.heaves + ' time(s) (the host counted ' + tied.heaves + ') and ' + (hw.pulled ? 'pulled it tight' : 'let it bite'));
+  console.log('ok   co-op: the guest hooked a cable (' + hw.presses + ' presses), ran it round the leg (' + tied.style + '), heaved ' + hw.heaves + ' time(s) (the host counted ' + tied.heaves + ') and ' + (hw.pulled ? 'pulled it tight' : 'let it bite') + ', with room to do it in');
   if (hw.heaves && !tied.heaves) throw new Error('the guest heaved and the host never counted it');
   if (!(await guest.evaluate(() => GAME.walker.state().bound))) await until(guest, () => GAME.walker.state().bound, 10, 'the guest seeing the leg caught');
   // the host trips it (dev skip): the guest sees it go down, then fall

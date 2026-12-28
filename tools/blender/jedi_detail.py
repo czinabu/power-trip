@@ -114,7 +114,7 @@ for s, x in SIDES:
     fr_ = Mesh()
     for a, b, wd in ((-1, 0, 0.007), (1, 0, 0.007), (0, -1, 0.007), (0, 1, 0.007)): fr_.join(box((a * 0.029, b * 0.017, 0), (0.007 if a else 0.058, 0.007 if b else 0.034, 0.008), 0.002))
     fr_.join(box((0, 0.0, 0.001), (0.006, 0.036, 0.006), 0.002, 1.2))
-    file(f'jedi__trim__harnessbuckle{s}__{ARMT}{TOPG}', fr_.moved(lambda p: c + n * (0.006 + p.z) + u * p.x + d * p.y), weight='plate', ink=0.35)
+    file(f'jedi__trim__harnessbuckle{s}__{ARMT}{TOPG}&!head-hood', fr_.moved(lambda p: c + n * (0.006 + p.z) + u * p.x + d * p.y), weight='plate', ink=0.35)
     side = [(0.14 * x, 1.555, 0.13), (0.185 * x, 1.555, 0.06), (0.196 * x, 1.555, 0.0), (0.18 * x, 1.56, -0.06), (0.12 * x, 1.575, -0.12)]
     file(f'jedi__leather__girth{s}__{ARMT}{TOPG}', strap(Skin(TRUNK_), side, 0.017, thick=0.009, lift=0.008, cols=4, tone=1.4, ease=8), weight=waistw, ink=0.6)
     GS = Lay(own=[PIECES[-1]])

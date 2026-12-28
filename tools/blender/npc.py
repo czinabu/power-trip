@@ -222,6 +222,7 @@ def robes():
     got['shortcapehemfilm'] = bands([ov(1.585, .381, .235, .006, 34), ov(1.553, .384, .238, .006, 34)], share)
     got['stand'] = bands([ov(1.925, .106, .096, .000), ov(1.95, .098, .094, .002), ov(2.020, .092, .090, .004), ov(2.020, .084, .082, .004), ov(1.96, .080, .080, .004)], lambda p: {'chest': 1})
     got['hood'] = [{**j['hood'][0], 'v': [p + Vector((0, .055, 0)) for p in j['hood'][0]['v']]}]
+    got['cowl'] = [{**j['cowl'][0], 'v': [p + Vector((0, .055 * smooth(1.80, 1.89, p.y) * smooth(.23, .15, abs(p.x)), 0)) for p in j['cowl'][0]['v']]}]      # (its neck up with the hood, its hem where it lay)
     return got
 SLOT_OK = {'tunic': ('tunic', 'boots', 'sleeves', 'outer', 'armour', 'hood'), 'commando': ('commando',), 'phase2': ('phase2',), 'tvisor': ('tvisor', 'pauldrons', 'cuirass', 'armored', 'standard')}
 

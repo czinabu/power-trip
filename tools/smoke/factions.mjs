@@ -116,6 +116,22 @@ const install = () => {
       // all on one beat
       L = bring('drill', ['blaster', 'blaster', 'blaster'], [[-8, 20], [0, 21], [8, 20]]); const walks = L.map(() => []); step(90, () => { L.forEach((e, i) => { const p = at(e), w = walks[i]; w.push(w.p ? flat(p, w.p) > 0.02 : false); w.p = { x: p.x, z: p.z }; }); }); let same = 0; for (let i = 20; i < 90; i++) if (walks.every(w => w[i] === walks[0][i])) same++; need(same > 50, 'they do not step together (' + same + ' of 70 frames)'); note('in step');
     },
+    /* THE PIRATES: a crowd, a thief, and a captain with a nerve */
+    pirate(){
+      const K = W.pirate; let L = bring('pirate', FIVE, LINE), th;
+      const jeer = () => { wait(() => wm(L, 't').length === 1 && wm(L, 'c').length >= 1, 26, 'nobody jeered'); th = wm(L, 't')[0]; }, grab = () => { jeer(); wait(() => th.wm === 'g' || th.wm === '', 8, 'the thief never got there'); return th.wm === 'g'; }, again = (f, why) => { for (let i = 0; i < 6; i++){ if (f()) return; put(0, 0); step(30); } throw new Error(why); };
+      jeer(); wait(() => wm(L, 'r').length >= 1, 3, 'jeered, and nobody came'); note(wm(L, 'r').length + ' rushed');
+      // stood still: he has it, runs, and drops it when he is hurt
+      const robbed = () => { again(grab, 'no thief ever reached'); const lost = hurtIn(() => until(() => th.wm !== 'g', 90)); return th.wm === 'l' && lost > 1; }; again(robbed, 'stood still, and nothing was ever taken');
+      const d0 = flat(at(th), P()); step(70); need(th.dead || th.wm !== 'l' || flat(at(th), P()) > d0 + 1.5, 'he has it, and he does not run'); if (th.wm !== 'l') again(robbed, 'nothing taken again');
+      put(at(th).x, at(th).z - 3); T.tough = false; player.hp = 300; const hp = player.hp; hit(th, share(th, K.loot.stop + 0.05), 0); step(3); T.tough = true; need(th.wm === 'd' && open(th), 'hurt, and he runs on with it (' + th.wm + ')'); note('dropped');
+      // left alone he is away with it
+      put(0, 0); again(robbed, 'nothing taken a third time'); wait(() => th.wm === 'a', K.loot.time + 1, 'he never got away with it'); note('away with it');
+      // not there when his hand comes
+      again(() => { if (!grab()) return false; const p = at(th); put(p.x + 9, p.z + 9); until(() => th.wm !== 'g', 90); return open(th); }, 'his hand found nothing, and he is not open'); put(0, 0); note('missed');
+      // their captain
+      L = bring('pirate', FIVE, LINE); step(60); hit(L[4], share(L[4], 1 - K.nerve.at + 0.05), 0); step(12); need(!L[4].dead && L[4].nerveGone && run(L[4]), 'hurt, and their captain stands'); need(L.filter(e => !e.dead && run(e)).length >= 3, 'he ran, and they stayed'); note('they all ran');
+    },
     // every way keeps out of a duel, and out of a foe's hands who has something else to do
     apart(){
       const L = bring('choir', FIVE, LINE); for (const e of L){ e.home = at(e).clone(); e.aiHold = true; } step(600); need(!L.some(e => e.wm), 'one with an errand of its own joined in'); for (const e of L) e.aiHold = false; wait(() => wm(L, 's').length, 12, 'freed, and nobody sings'); wait(() => wm(L, 'h').length, 3, 'and it holds nobody'); step(20); need(drawn() >= 4, 'no thread is drawn (' + drawn() + ')'); clear(); need(!enemies.some(e => e.wm && !e.dead), 'something is left of it'); need(!drawn(), drawn() + ' things of it are left in the scene'); note('errands left alone, nothing left behind');
@@ -145,7 +161,7 @@ const install = () => {
     survival(){
       GAME.startEndless(); G.mode = 'play'; step(30); const got = [], ranks = () => live().filter(e => !['duelist', 'acolyte', 'bomber'].includes(e.type) && !e.named), ways = () => [...new Set(ranks().map(e => e.way || 'empire'))];
       for (let r = 0; r < GAME.ENDLESS_ARENAS.length; r++){ if (r){ G.endlessWave = r * 5; GAME.startEndlessWave(); } need(until(() => ranks().length >= 1, 1800), 'arena ' + r + ': nobody came'); const w = ways(); need(w.length === 1, 'arena ' + r + ' sends ' + w); got.push(w[0]); T.clear(); G.spawnQueue.length = 0; step(30); }
-      need(new Set(got).size === 5 && got[0] === 'empire', 'the arenas send ' + got); note(got.join(', ')); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; step(30);
+      need(new Set(got).size === 6 && got[0] === 'empire', 'the arenas send ' + got); note(got.join(', ')); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; step(30);
     },
     // (met here: the checks are shared out between two games, and this one may not have come across them)
     codex(){ GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; step(10); clear(); GAME.spawnEnemy('grunt', P().clone()); step(5); bring('choir', ['grunt'], [[0, 8]]); clear(); const met = JSON.parse(localStorage.getItem('sw_codex') || '{}'); for (const k of ['empire', 'choir']) need(met['side-' + k], 'no page on ' + k + ' after meeting them'); note(Object.keys(met).filter(k => k.startsWith('side-')).join(' ')); },
@@ -156,7 +172,7 @@ const install = () => {
 
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, HERO = process.env.HERO || 'jedi';
 const browser = await launchSimBrowser(), errors = []; let failed = 0, ran = 0;
-const jobs = ['purge', 'wall', 'choir', 'turned', 'drill', 'apart'].map(n => [HERO, n]).concat([[HERO, 'mission', ['order66', 'turned', 'k']], [HERO, 'mission', ['drill', 'drill', 'a']], [HERO, 'mission', ['gate-yard', 'choir', 's']], [HERO, 'mission', ['killhouse', 'purge', 'p']], [HERO, 'arcade'], [HERO, 'remixes'], [HERO, 'sandbox'], [HERO, 'codex'], [HERO, 'survival']]).filter(([, n, a]) => !ONLY || ONLY.includes(n) || (a && ONLY.includes(a[0])));
+const jobs = ['purge', 'wall', 'choir', 'turned', 'drill', 'pirate', 'apart'].map(n => [HERO, n]).concat([[HERO, 'mission', ['order66', 'turned', 'k']], [HERO, 'mission', ['drill', 'drill', 'a']], [HERO, 'mission', ['gate-yard', 'choir', 's']], [HERO, 'mission', ['killhouse', 'purge', 'p']], [HERO, 'arcade'], [HERO, 'remixes'], [HERO, 'sandbox'], [HERO, 'codex'], [HERO, 'survival']]).filter(([, n, a]) => !ONLY || ONLY.includes(n) || (a && ONLY.includes(a[0])));
 await Promise.all([0, 1].map(async (k) => {
   if (k && jobs.length < 3) return;
   const page = await steppedPage(browser, HERO, errors); await page.evaluate(install);

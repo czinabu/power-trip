@@ -101,7 +101,7 @@ const TROOPS = [
     beat: ['Read its guard and cut the open line', 'Space your cuts: mashing gets parried', 'Switch to the form that counters its own: the tag shows ▲ when you have it'] },
 ].map(e => ({ ...e, tab: 'troops', kind: 'type' }));
 
-// THE SIDES: the same troops in five uniforms, and five ways of fighting
+// THE SIDES: the same troops in six uniforms, and six ways of fighting
 const SIDES = [
   { side: 'empire', kicker: 'ORDERS AND NUMBERS',
     lore: 'Drilled troops with an officer behind them. Without him they are only men with rifles.',
@@ -123,6 +123,10 @@ const SIDES = [
     lore: 'Old training droids that never stopped counting.',
     watch: ['They form a rank, level their rifles together and fire down the line', 'Each droid\'s eyes flare before its shot, and the count speeds up', 'After the last shot they all reload at once'],
     beat: ['Put any one of the rank down and the count breaks', 'Run along the rank and stay ahead of the count', 'Drop the one with the antenna: every droid near it shuts down'] },
+  { side: 'pirate', kicker: 'THEY WANT YOUR PACK',
+    lore: 'Raiders off the salt flats of Orvane. Somebody pays them well, and in new coin.',
+    watch: ['A shout, and the whole crowd comes at you together', 'The one ringed in gold is after your pack: he grabs it and runs', 'Hurt badly enough, their captain bolts, and they all go with him'],
+    beat: ['Hit the one in gold on his way in, or PARRY his hand', 'Run him down or shoot him: he drops what he took, and it mends you', 'Go for the captain. His nerve goes long before his health does'] },
 ].map(e => { const f = FACTIONS.find(o => o.key === e.side); return { id: 'side-' + e.side, name: f.name, look: f.look, ...e, tab: 'sides', kind: 'side' }; });
 
 /* the form counter (data/foe-forms.js): which family of forms beats a duellist's form, as a codex line */

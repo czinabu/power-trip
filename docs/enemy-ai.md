@@ -289,7 +289,7 @@ into it at the same points it calls `duel.js`. `window.GAME.tactics` exposes the
 - **Officer:** hangs back with a sidearm and calls an order every 6 to 9 seconds with you in sight (one order on the
   field at a time). The arm goes up and the call shows over its head for 0.7s; a hit in that window cuts it off.
   *Volley*: every line trooper near it and in range aims on the same beat and fires together. *Flank*: for 7 seconds
-  every token holder swings wide around you. An officer's death breaks the line. (The Empire's officers: four sides have a
+  every token holder swings wide around you. An officer's death breaks the line. (The Empire's officers: five sides have a
   way of their own instead, see "How each side fights".)
 - **The line breaks:** when an officer falls, the rank and file within 17 units run for 3.6 to 5 seconds, open to a harder
   blow (30 units for the Warbringer), and out of three or more, one or two kneel and leave the fight (`enemies/rout.js`,
@@ -321,7 +321,7 @@ calming. `beasts/net.js` is a guest's copy. What each is for, and where they liv
 
 ![The Purge's paired charge, the Choir's song, the Turned's cover and the Drill's rank](enemy-ai/four-sides.jpg)
 
-Four of the sides you meet have a way of fighting that nobody else has. `src/data/ways.js` says what each one is, how it is
+Five of the sides you meet have a way of fighting that nobody else has. `src/data/ways.js` says what each one is, how it is
 beaten, and holds every number. The uniform decides it (`src/data/factions.js`, `src/enemies/look.js`): a mission, an open
 zone, an arcade contract, a remix, a Survival arena or the sandbox's SIDE pick sets whose troops come (`foeLook`), and each
 of the rank and file comes in with its side's way (`e.way`). The Empire's troops keep the officer's orders above. Named foes,
@@ -333,9 +333,10 @@ duellists and bosses never take part, nor does a foe a mission has given somethi
 | **The Hollow Choir** | They walk at you and take no cover. One stands back and sings: those its light holds take half of every blow and don't fall. Beaten, they hang in the light and get up again, once | Hurt the singer, or shove it, and the ones hanging drop. Run through a thread to cut it. Drag one out of the light. Outlast its breath | Another voice takes the song up |
 | **The Turned** | One goes down on a knee and covers while others run to a new place round you. A man down is picked up by a brother | Rush the one kneeling, and the runners are caught in the open. Finish the man down, or hit the brother over him | The nearest takes command. When that one falls too, the line breaks |
 | **The Drill** | They step on one beat, form a rank, level together and fire down the line on a count that speeds up | Put any one of the rank down, or out of line, and the count breaks. Send the bolts back. Keep moving, and change direction as it speeds up | Every droid near the one with the antenna shuts down for three seconds |
+| **The Pirates** | They stand and jeer, then all rush in at once. The one ringed in gold makes for your pack: his grab takes some of your health, and he runs with it | Parry, block or step out of the grab. Hurt him as he runs and he drops it, which mends you. Go for the captain: badly hurt, he runs | His nerve goes before he does. When he runs, everybody near him runs |
 
 - **The code:** `src/enemies/ways.js` runs before the foes think, once a frame and for each hero: it gathers who can take part
-  and hands them to their side (`src/enemies/ways/purge.js`, `choir.js`, `turned.js`, `drill.js`). `ai.js` asks it how a side
+  and hands them to their side (`src/enemies/ways/purge.js`, `choir.js`, `turned.js`, `drill.js`, `pirate.js`). `ai.js` asks it how a side
   carries itself between its moves (`habit`: its ring, its pace, whether it takes cover).
 - **Modes:** a foe's part in it is one letter and a number (`e.wm`, `e.wa`, listed at the top of each side's file). The host sets
   them, a co-op guest is sent them with the foe (`net/foes.js`), and every screen draws the pose, the lights, the shouts and
@@ -347,7 +348,7 @@ duellists and bosses never take part, nor does a foe a mission has given somethi
   stand at the goal with them close by.
 - **With a squad beside you:** foes busy with a squadmate can be called into it (picked last), and the pause between one move
   and the next is longer for each squadmate standing near you (`WITH_SQUAD`).
-- **How hard they are:** in scripted fights against the same ten foes, no side costs a Jedi more health than the Empire does.
+- **How hard they are:** in scripted fights against the same ten foes, no side costs a Jedi more health than the Empire does (the Pirates came later and are not measured yet).
   A trooper with a squad who answers what a side does loses about what the Empire takes from him; one who ignores the
   Turned or the Choir loses about a third more. Measure again after changing a number.
 - **Trying one:** the sandbox's SIDE pick, or `GAME.sides.set('choir')` in the console before anything comes in.

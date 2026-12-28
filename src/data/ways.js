@@ -124,4 +124,21 @@ export const WAYS = {
     },
     off: { radius: 22, time: 3.2, boot: 0.6 },   // the one with the antenna falls: m · s they stand dead · s coming back up
   },
+
+  /* THE PIRATES want what you are carrying. A shout, and the crowd comes at you all at once; under cover of it one of them,
+     ringed in gold, goes for your pack. He has it, and he runs. Answers: hit the one in gold on his way in, parry his hand or
+     step out of it · run him down (or shoot him) and what he took is yours again, and more · hurt their captain badly
+     enough and his nerve goes, and when he runs they all do */
+  pirate: {
+    col: 0xffa030, css: '#ffc46a', gold: 0xffd84a,
+    tip: ['THEY WANT YOUR PACK', 'The one ringed in gold is after it: hit him first, or run him down. Hurt their captain and they all run.'],
+    habit: { ring: 1.4, stalk: 1.25, walkIn: 7, walkFire: 1.5, noCover: true },
+    first: 2, every: by([9, 12], [7, 10], [5, 7.5]), reach: 24, min: 2,
+    most: by(2, 3, 4),        // how many rush, the thief not counted
+    jeer: 0.85,               // s they stand and shout first
+    rush: { pace: 1.7, near: 2.8, time: 3.4 },   // × their pace · m from you they are in it, and fight as anybody does · the most s of it
+    grab: { r: 1.9, tell: 0.5, reach: 2.7, dmg: 0.7, parried: 1.8, missed: 1.1 },   // m he starts his grab at · s his hand takes · m it reaches · × his blow · s he stands open when it is parried, and when it finds nothing
+    loot: { pace: 1.2, time: 6.5, stop: 0.12, open: 1.8, heal: 0.16, within: 26 },   // × his pace, running with it · s till he is away with it · the share of his health that makes him drop it · s he reels · the share of yours you get back · m from it you can be
+    nerve: { at: 0.45, radius: 24, time: [3, 4.2] },   // the captain's share of health left when it goes, once · m round him · s he runs
+  },
 };

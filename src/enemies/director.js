@@ -10,7 +10,7 @@ import { GRENADE } from '../data/tactics.js';
 import { grenades } from './grenades.js';
 import { assignApproach } from './tactics.js';
 import { players, localPlayer } from '../player/players.js';
-import { duelOf } from './bubble.js';
+import { duelOf, shotDue } from './bubble.js';
 import { BUBBLE } from '../data/duel-bubble.js';
 
 // hostile melee foes that take turns (bombers rush regardless; the Warbringer runs its own leap pattern)
@@ -119,7 +119,7 @@ export function rangedSlotFree(t, hero = localPlayer){
     : c === 'grenade' ? (late ? GRENADE.slotsLate : GRENADE.slots)
     : (late ? ENGAGE.rangedSlotsLate : ENGAGE.rangedSlots);
   if (duelOf(hero)) cap = Math.min(cap, BUBBLE.rangedSlots[c]);   // a hero in a duel: fewer guns on them (data/duel-bubble.js)
-  if (n >= cap) return false;
+  if (!shotDue(hero, n) || n >= cap) return false;
   if (c === 'grenade' && !grenadeFree(hero, late)) return false;
   return true;
 }

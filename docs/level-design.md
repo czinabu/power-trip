@@ -355,13 +355,15 @@ It is then in `GAME.mapLevels()`, so these cover it by its slug:
 
 ## The hidden temple's floor plan (`data/hub.js` TEMPLE_WINGS)
 
-In from outside you are in the **Grand Hall**, and the other rooms stand round it in a square. North is up, as on the map and the
+The **Grand Hall** is the front of the temple: its great north door stands open on the valley, and the other rooms stand round it in a square. North is up, as on the map and the
 compass; `data/hub.js` has the same drawing over the wings.
 
-- **North**: the landing platform, the stair down to the valley and the ship. **East**: training. **West**: the archives. **South**: the council.
+- **North**: the great door, and the stair down to the valley. **East**: training. **West**: the archives. **South**: the council, and past it
+  the landing platform with the ship.
 - The two corners join their neighbours: the trophy hall sits between the archives (what the Order knows) and the council (the raids it
-  sends you on), the saber forge between training and the council. So no room is a dead end, and none is more than two doors from the hall.
-- The landing platform stays north of the hall: the valley's stair comes up to it from the north (`data/zones.js` `door`), so the way
+  sends you on), the saber forge between training and the council. So no room
+  but the landing platform is a dead end, and none is more than two doors from the hall.
+- The way out to the valley stays on the hall's north side: the valley's stair comes up to it from the north (`data/zones.js` `door`), so the way
   you were walking and the compass still agree on the far side of the door.
 - A door stands in the middle of its wall. Before giving a wall one, clear what stands within 4 m of the middle on both sides of it.
 - The map (`ui/hub-map.js`) lines a room up with every door it has. After moving a door, take the pictures again: `tools/shots/hub-plans.mjs`.
@@ -373,9 +375,9 @@ compass; `data/hub.js` has the same drawing over the wings.
 
 ![The way out of the temple, the way back in, the great falls, the seeing stone on its hill](screenshots/tython-valley.jpg)
 
-The third open zone is walked into. The Jedi temple's landing wing has a way `out` (`data/hub.js`): under its arch and the zone
+The third open zone is walked into. The Jedi temple's Grand Hall has a way `out` (`data/hub.js`): through its great door and the zone
 starts (`game/hub.js` setWayOut), at the top of the stair. The zone's `door` is the other end: alone and at home, walking into it
-goes straight back to the landing platform; a party, or another hero, gets the way home's panel. The other two heroes reach it from
+goes straight back to the hall; a party, or another hero, gets the way home's panel. The other two heroes reach it from
 their mode table after THE GATE WAKES. In co-op the host leads, as out of any hub.
 
 The rule for anything put out there: **it leaves something changed that you can see.** No kill counts, nothing to collect, no

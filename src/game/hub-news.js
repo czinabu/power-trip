@@ -51,6 +51,7 @@ function save(h, n){ try { localStorage.setItem(key(h), JSON.stringify(n)); } ca
 function stationFor(N, hub){
   const Hb = HUBS[hub]; if (!Hb) return null;
   for (const w of Hb.order){
+    if (N.out && Hb.wings[w].out) return { wing: w, id: 'out' };   // (the way out on foot: game/hub-welcome.js wayOut)
     const s = (Hb.wings[w].stations || []).find(s => N.act.includes(s.act) && (!s.when || s.when()));
     if (s) return { wing: w, id: s.id };
   }

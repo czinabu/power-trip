@@ -42,7 +42,7 @@ export const HERO_SHIPS = {
   temple: {
     name: 'THE DAWNREACH', kind: 'TEMPLE SHUTTLE', board: 'BOARD THE DAWNREACH',
     boardLine: 'Your shuttle. On board, plot a course at the galaxy map and fly it from the helm',
-    exit: 'landing', outAt: [0, 9, PI],
+    exit: 'landing', outAt: [0, -9, 0],
     wing: plan({ wingName: 'THE DAWNREACH', short: 'SHUTTLE', layout: 'shJedi', exit: 'landing',
       blurb: 'Your shuttle: a quiet hold with a galaxy map at its heart. Every world the Order still reaches is a jump away.',
       levelName: 'THE DAWNREACH — A TEMPLE SHUTTLE', helm: 'THE HELM', locker: 'SABER BENCH', console: 'DISEMBARK' }),

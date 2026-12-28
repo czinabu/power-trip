@@ -92,7 +92,7 @@ export const CURIOS = [
     from: 'Canon: podracing, and who won the Boonta Eve Classic (The Phantom Menace). A copy of his engine, not his.',
     line: 'One racing engine, blue over silver. The other one is probably still going.',
     lore: 'Podracers are two engines and a chair. No human is quick enough to fly one. They say one did, on Boonta Eve, and that he had built it himself, and that he was nine. Half the engines on the Rim have been painted blue ever since.' },
-  { id: 'omen', on: ['zoKesh'], spot: [-136, -160], make: 'omen', place: 'KESH', label: 'READ THE PLATE', title: 'A PIECE OF HULL',
+  { id: 'omen', on: ['zoKesh'], spot: [-130.6, -157.6], make: 'omen', place: 'KESH', label: 'READ THE PLATE', title: 'A PIECE OF HULL',
     from: 'Legends: the Sith ship Omen, wrecked on Kesh about 5,000 years before the films (Lost Tribe of the Sith).',
     line: 'Far too old to be from the war. There is one word left on it, in letters off a tomb: OMEN.',
     lore: 'The cliff people tell it to their children. Long ago a ship fell burning into the mountains, and the people who climbed out of it said they were gods. They never got off Kesh, and nobody is quite sure they are gone.',

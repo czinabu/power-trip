@@ -2,6 +2,7 @@
 // MUSIC: the adaptive synthesized score.
 
 import { shared, G, player, enemies, isGunner, bossUp } from '../state.js';
+import { unaware } from '../enemies/patrol.js';
 import { AE, hush, makeIR } from './engine.js';
 import { S } from './sfx.js';
 import { ORCH } from './orchestra.js';
@@ -807,7 +808,7 @@ export const MUSIC = (function(){
       else if (G.mode !== 'play') s = 'menu';
       else if (bossUp()) s = 'boss';
       else { let warb = false, host = 0, beasts = 0, near = 1e9, foe = null; const pp = player.group && player.group.position;
-        for (const e of enemies){ if (e.dead || (e.t.beast && !e.riled) || e.converted) continue; host++; foe = e; if (e.t.beast) beasts++; if (e.warbringer) warb = true;
+        for (const e of enemies){ if (e.dead || (e.t.beast && !e.riled) || e.converted || (G.zone && unaware(e))) continue; host++; foe = e; if (e.t.beast) beasts++; if (e.warbringer) warb = true;
           near = Math.min(near, e.group && pp ? Math.hypot(e.group.position.x - pp.x, e.group.position.z - pp.z) : 0); }
         wild = host > 0 && beasts === host;
         if (!host) engaged = false; else if (near < STALK || cue) engaged = true;

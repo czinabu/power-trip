@@ -15,6 +15,7 @@ import { KINDS as CITY_KINDS } from '../world/zones/zone-kit.js';
 import { WILD_KINDS } from '../world/zones/tython-kit.js';
 import { ORVANE_KINDS, mesaFoot, mesaSeed } from '../world/zones/orvane-kit.js';
 import { KESH_KINDS } from '../world/zones/kesh-kit.js';
+import { KHELDAR_KINDS } from '../world/zones/kheldar-kit.js';
 import { rockIn } from '../data/zone-kesh.js';
 import { ZONE_WORLDS } from '../data/worlds.js';
 
@@ -25,7 +26,7 @@ export const MAP_ART = {
   skipOver: 2,     // a solid that starts this high (an awning, a dome's drum) is overhead, not a footprint
 };
 
-const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS };
+const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS };
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
 const mix = (a, b, t) => { const A = [a >> 16 & 255, a >> 8 & 255, a & 255], B = [b >> 16 & 255, b >> 8 & 255, b & 255];
   return (A.map((v, i) => Math.round(v + (B[i] - v) * t)).reduce((s, v) => (s << 8) | v, 0)) >>> 0; };

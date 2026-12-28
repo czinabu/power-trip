@@ -1,6 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // FLYING THE SHIP SMOKE TEST (docs/flight.md) — boots the BUILT game and, for each hero, goes aboard their ship and:
-//   · FLY THE SHIP at the helm takes them out: space is drawn, the hub stands still, the fight's keys do nothing;
+//   · FLY THE SHIP at the helm: she takes off from the world she is at, legs up, through the cloud and out into space; F
+//     skips it; back at the helm she is still in space, and off the ship and aboard again she takes off once more;
+//   · space is drawn, the hub stands still, the fight's keys do nothing;
 //   · she flies: the throttle, the mouse as a stick, the boost, the brake, the side thrusters;
 //   · M opens the galaxy map, SET A COURSE there goes straight back to the stick, M again puts the map away;
 //   · F does nothing until the crosshair is on the course; lined up, it jumps, and she comes out over the new world;
@@ -68,7 +70,12 @@ for (const hero of HEROES){
     await page.evaluate(() => { GAME.flight.state.byHand = true; });
     check(await pick('FLY THE SHIP'), `${hero}: the helm offers to fly her`);
     await page.waitForTimeout(400); await run(0.4, true);
-    let s = await S(); check(s.on && s.phase === 'fly' && await page.isVisible('#flight .fl-ring svg'), `${hero}: out in open space, at the stick`);
+    let s = await S(); const high = () => page.evaluate(() => { const F = GAME.flight.state; return { y: F.S.pos.y, power: F.power }; });
+    check(s.on && s.phase === 'lift' && /Skip/.test(s.say), `${hero}: she stands on the world she is at, F to skip (${s.phase}, ${s.say})`);
+    const y0 = (await high()).y; await run(2.9, !!SHOTS); await shot('lift'); const y1 = (await high()).y; await run(2.4); await shot('climb'); const y2 = (await high()).y;
+    check(y1 > y0 + 6 && y2 > y1 + 40, `${hero}: off the pad and away (${y0.toFixed(0)}, ${y1.toFixed(0)}, ${y2.toFixed(0)} m up)`);
+    await run(2.6); s = await S(); await shot('rise'); check(s.phase === 'rise', `${hero}: out over the world (${s.phase})`);
+    await run(4); s = await S(); check(s.on && s.phase === 'fly' && !s.blocked && await page.isVisible('#flight .fl-ring svg'), `${hero}: out in open space, at the stick`);
     check(!(await page.isVisible('#hud')), `${hero}: the fight's HUD is put away`);
     const hub = await page.evaluate(() => [GAME.G.gt, ...GAME.player.group.position.toArray()].join());
     await run(3); await shot('open');
@@ -114,11 +121,18 @@ for (const hero of HEROES){
       await page.keyboard.press('Tab'); check(await page.evaluate(() => GAME.G.paused), `${hero}: Tab pauses`); const p0 = (await S()).pos.join(); await run(0.5); check((await S()).pos.join() === p0, `${hero}: ...and she holds still`); await page.keyboard.press('Tab'); await page.waitForTimeout(300);
       // every world
       const bad = await page.evaluate(() => GAME.flight.worlds.filter(w => { try { GAME.flight.build(w.id); return false; } catch(e){ return true; } }).map(w => w.id));
+      const flat = await page.evaluate(() => GAME.flight.worlds.filter(w => { try { GAME.flight.stand(w.id); return false; } catch(e){ return true; } }).map(w => w.id));
+      check(!flat.length, `${hero}: every world has its ground to leave from (${flat.join(', ') || 'all'})`);
       check(!bad.length, `${hero}: every world on the map builds (${bad.join(', ') || 'all'})`);
     }
     await page.evaluate(() => { GAME.G.paused = false; document.getElementById('overlay').style.display = 'none'; });
     await page.keyboard.press('g'); await run(0.5); s = await S();
     check(!s.on && await page.evaluate(() => GAME.G.hubWing === 'ship' && !GAME.G.flying && !document.body.classList.contains('flying')), `${hero}: G gives the helm back, in the cabin`);
+    // still up there; and from the ground again once she has been left
+    const again = async () => { await page.evaluate(() => GAME.flight.start()); await run(0.5, true); const p = (await S()).phase; return p; };
+    let p = await again(); check(p === 'fly', `${hero}: back at the helm, she is where she was left (${p})`); await page.keyboard.press('g'); await run(0.5);
+    await page.evaluate(() => GAME.flight.at('hoth')); p = await again(); check(p === 'lift', `${hero}: down on a world, she takes off again (${p})`);
+    await page.keyboard.press('f'); await run(0.6, true); p = (await S()).phase; check(p === 'fly', `${hero}: F skips it (${p})`); await page.keyboard.press('g'); await run(0.5);
     await page.evaluate(() => { GAME.flight.state.byHand = false; }); await page.waitForTimeout(1200); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, hero + '-cabin.png') });
   } catch(e){ check(false, `${hero}: ${e.stack || e}`); }
   check(!errors.length, `${hero}: no errors` + (errors.length ? '\n' + [...new Set(errors)].slice(0, 5).join('\n') : ''));

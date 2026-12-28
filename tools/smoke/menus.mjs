@@ -61,6 +61,15 @@ async function run(hero){
     check(await page.evaluate(() => getComputedStyle(document.getElementById('goText').parentElement).display === 'none'), 'BEGIN shows under the customizer');
     check(await page.evaluate(() => { const o = document.getElementById('overlay'), d = document.getElementById('czdone').getBoundingClientRect(); return o.scrollHeight <= o.clientHeight + 1 && d.bottom <= innerHeight; }), 'the customizer runs off the screen');
     await soon(async () => (await info()).near, v => v > 0.9, 'the first tab comes in close');
+    for (const [width, height] of [[1280, 720], [1100, 700], [960, 540], [800, 600], [844, 390], [390, 844]]){   // the switches under the hero never cover a button
+      await page.setViewportSize({ width, height }); await frames();
+      const over = await page.evaluate(() => { const box = (e) => e.getBoundingClientRect(), of = (q) => [...document.querySelectorAll(q)].map(e => [e, box(e)]);
+        const out = of('#czstage .btn').filter(([, a]) => a.left < 0 || a.right > innerWidth || a.bottom > innerHeight).map(([e]) => e.textContent + ' off the screen');
+        for (const [s, a] of of('#czstage .btn')) for (const [b, r] of of('.cz-actions .btn, #czparts span, #czhero span')) if (a.left < r.right && r.left < a.right && a.top < r.bottom && r.top < a.bottom) out.push(s.textContent + ' over ' + b.textContent);
+        return out; });
+      check(!over.length, `the customizer at ${width}x${height}: ${over}`);
+    }
+    await page.setViewportSize({ width: 1280, height: 720 }); await frames();
     const seen = [];
     for (const t of await page.evaluate(() => [...document.querySelectorAll('[data-part]')].map(e => e.dataset.part))){
       await press(`[data-part=${t}]`);

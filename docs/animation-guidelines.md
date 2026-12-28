@@ -38,6 +38,8 @@ Two-handed poses must keep the pommel within the off arm's reach (shoulders at x
   and shield-and-sword; the hanging wall and two bars. Hilts stay a forearm clear of the body, elbows hanging, the face
   clear of both hilts. `drift` keeps the two hands and tips slowly moving against each other. Any form can have a `calm`: give it the pose
   and widen `stepCalm` in `animation.js`. Film: `SOFT=1 VIEW=front FORM=jarkai GRIP=0..2 [CALM=1] stride-film.mjs <out> jedi idle`.
+- **A shoto has its own:** with the short second saber, Jar'Kai's fighting stance and blocks come from `SHOTO_GUARDS`, and the body
+  carries its follow-up cuts in (`SWING_STYLE.jarkai.dual.shoto`). A pair of full length sabers never reads either.
 - **Two-handed:** Djem So and the saber staff (its idle and run keep Maul's one-handed carry); Soresu's cuts and blocks.
 - **Alternating:** Shii-Cho sweeps two-handed and drops a hand for its finisher and strafing spins; Ataru strikes and blocks two-handed on the ground and lets go in the air and on its leaps and swoops; Niman cuts and blocks two-handed and frees the Force hand on its flourishes; Juyo hacks two-handed and snaps to one-handed spins, lunges and ripostes; Vaapad, two-handed with one-handed lunges and ripostes.
 - A Force cast always frees the off hand, and a two-handed catch turned into a twirl lets go while the blade wheels.

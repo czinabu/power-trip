@@ -42,8 +42,8 @@ async function run(hero){
     const talk = id => { const g = giver(id); put(g.x + 1.2, g.z + 1.2); go(1); press('f'); go(0.5); };
     const work = (x, z, s) => { put(x, z); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', bubbles: true })); go(s); document.dispatchEvent(new KeyboardEvent('keyup', { key: 'f', code: 'KeyF', bubbles: true })); go(0.3); };
     const tell = e => { p.x = e.group.position.x + 1; p.z = e.group.position.z + 1; go(0.1); press('f'); go(0.2); };
-    // every one of them beaten: told if he kneels
-    const fight = (stop = () => !live().length) => { let k = 0; for (let r = 0; r < 60 && !stop(); r++){ for (const e of live()) if (e.state !== 'yield') hit(e); go(0.3); for (const e of live()) if (e.state === 'yield'){ k++; tell(e); } } return k; };
+    // every one of them beaten: told if he kneels (a patrol's officer who wanders by would keep them all on their feet)
+    const fight = (stop = () => !live().length) => { let k = 0; for (let r = 0; r < 60 && !stop(); r++){ for (const o of enemies) if (!o.zq && !o.dead && (o.t.officer || o.wayLead)) GAME.damageEnemy(o, 99999, cam.clone().set(0, 0, 1), 6, true); for (const e of live()) if (e.state !== 'yield') hit(e); go(0.3); for (const e of live()) if (e.state === 'yield'){ k++; tell(e); } } return k; };
     const take = (x, z) => { put(x, z); press('f'); go(0.4); }, marks = () => GAME.zone.zoneQuestMarks().filter(m => m.kind === 'obj');
     talk('quiet'); ok(!quest() && GAME.commsNow() === 'A MAN STILL WAITING', 'the last quest waits for two others');
     // the cook

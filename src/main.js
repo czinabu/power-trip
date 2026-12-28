@@ -140,7 +140,7 @@ import { updateCutscene } from './game/cutscene.js';
 import { stepFoeFigures } from './game/foe-figure.js';
 import { updateBarks } from './fx/barks.js';
 import { SEE } from './world/ink.js';
-import { NAV, buildNav, updateNav, navSteer, navDist, navRoute } from './enemies/nav.js';
+import { NAV, buildNav, updateNav, navSteer, navDist, navRoute, navClearance } from './enemies/nav.js';
 import { foeType, setFoeLook } from './enemies/look.js';
 import { factionOf, FACTIONS } from './data/factions.js';
 import { WAYS } from './data/ways.js';
@@ -170,11 +170,13 @@ import { updateGlance } from './game/glance.js';
 import { lookNow } from './game/look.js';
 import { updateTalk } from './game/talk.js';
 import { updateHub, startHub, goWing, curHub } from './game/hub.js';
-import { flightOn, updateFlight, startFlight, endFlight, flightState, flightRun } from './flight/flight.js';
+import { flightOn, updateFlight, startFlight, skipLift, ashore, endFlight, flightState, flightRun } from './flight/flight.js';
 import { onPad } from './flight/pad.js';
+import { clearWay, standsOn, buildGround, dropGround } from './flight/ground.js';
+import { arriveAt } from './game/ship-nav.js';
 import { buildPlace } from './flight/space.js';
 import { GALAXY } from './data/hero-ships.js';
-import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow } from './game/zone.js';
+import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow, kheldarNow } from './game/zone.js';
 import { zoneQuest, zoneGivers, zoneQuestMarks } from './game/zone-quests.js';
 import { noteZone } from './game/profile.js';
 import { zonePatrols } from './game/zone-fights.js';
@@ -304,6 +306,7 @@ function tick(ts){
   const rawDt = lastFrameT < 0 ? 0 : Math.max(0, Math.min((frameT - lastFrameT) / 1000, 0.05));
   lastFrameT = frameT;
   // your own ship in your hands: space is drawn in the hub's place, and the hub behind it stands still (flight/flight.js)
+  ashore();
   if (flightOn()){
     updateFlight(rawDt); updateCoop(rawDt); updateWaits(); updateWaiting(rawDt); MUSIC.updateState(); updateAudio(rawDt);
     bootFrame(); qualityGovernor(!G.paused && !G.skillSelect && G.mode === 'play');
@@ -446,7 +449,7 @@ setPaint(() => { if (showcaseActive() || G.mode === 'menu') return null; moodDra
 tick();
 
 /* expose configs + API for live tweaking and future edits (dev console) */
-window.GAME = { flight: { on: flightOn, start: startFlight, end: endFlight, state: flightState, run: flightRun, pad: onPad, worlds: GALAXY, build: (id) => buildPlace(id, flightState.dir) }, JEDI_PATH, PATH_DATA, restyle: refreshWorn, portrait: portraitNow, loadInto, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DATA, arcadeId: () => randomArcadeId(), missionById: defById,
+window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: clearWay, stand: (id) => { if (standsOn(id)){ buildGround(id, flightState.ship); dropGround(); } }, on: flightOn, start: startFlight, skip: skipLift, end: endFlight, state: flightState, run: flightRun, pad: onPad, worlds: GALAXY, build: (id) => buildPlace(id, flightState.dir) }, JEDI_PATH, PATH_DATA, restyle: refreshWorn, portrait: portraitNow, loadInto, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DATA, arcadeId: () => randomArcadeId(), missionById: defById,
   remixes: { weekly: weeklyRemixId, idFor: remixIdFor, pool: () => REMIX_POOL().map(m => m.id) }, TWIST_DECK, infiltrate: { info: infiltrateInfo, INFIL },
   missionDefs: () => ({ ...MISSION_LIST, ...Object.fromEntries(SIDE_ALL.map(q => [SIDE_PFX + q.slug, defById(SIDE_PFX + q.slug)])) }),
   NGPLUS, ALIGNMENT, shared, coopRun, coopHooks, partnerShown, partnerInfo, partnerMate, teamup: { info: teamupInfo, press: teamupPress, reset: resetTeamups, TEAMUP, TEAMUPS }, CFG, ENEMY_TYPES, LEVELS, BOSS_CFG, BOSS_MANDO, STANCES, SKILLS, MANDO, MANDO_WEAPONS, G, enemies, player, pillars, solids, rockets, detos, bolts,
@@ -464,7 +467,7 @@ window.GAME = { flight: { on: flightOn, start: startFlight, end: endFlight, stat
   squad: { allies, squadWanted, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef, heroCanGoDown },
   aim: { heroAim, aimFrom, crosshairPoint, inAim, bossInAim, lastAim },
   zoneMap: { open: openZoneMap, close: closeZoneMap, info: zoneMapInfo },
-  zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, zoneGivers, zonePatrols, zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, valleyNow, groveNow },
+  zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, zoneGivers, zonePatrols, zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, kheldarNow, valleyNow, groveNow },
   get boss(){ return shared.boss; }, get finale(){ return shared.finale; }, get saberProj(){ return shared.saberProj; }, get darkProj(){ return shared.darkProj; } };
 
 /* the battle maps (data/battlemaps.js): what's built and what it costs, for the console and tools/smoke/maps.mjs */
@@ -549,7 +552,7 @@ arenaBuilt.push(resetCameraRig);   // (a new place: the view cuts to the hero in
 import { aimPicture, giantPicture, pictureAt, pictureNow, armPicture } from './game/first-picture.js';
 arenaBuilt.push(armPicture);   // (...and it opens on a picture of the place)
 Object.assign(window.GAME, { look: lookNow, picture: { aim: aimPicture, giant: giantPicture, at: pictureAt, now: pictureNow } });   // (for tests)
-import { findClearSpawn, edgeSpawn, solidsChanged, sweepSolids, sweepT } from './world/collision.js';
+import { findClearSpawn, edgeSpawn, solidsChanged, spotBlocked, sweepSolids, sweepT } from './world/collision.js';
 bindWalls((ax, ay, az, bx, by, bz) => sweepSolids(ax, ay, az, bx, by, bz) ? sweepT : 1);   // what stands between you and a sound (audio/space.js)
 import { TRAINING_LEVELS } from './data/tutorial.js';
 import { SANDBOX_LEVELS } from './data/sandbox.js';
@@ -585,11 +588,12 @@ Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: (
 import { arcadeContract, arcadeBoard, missionById } from './data/arcade.js';
 Object.assign(window.GAME, { arcade: { arcadeContract, arcadeBoard, missionById }, secrets: { placed: secretsPlaced }, curios: { placed: curiosPlaced } });   // the arcade's dealt contracts (data/arcade.js), for tests
 Object.assign(window.GAME, { sides: { set: (key) => setFoeLook(factionOf(key).look), FACTIONS, WAYS } });   // whose troops, and how each side fights (data/factions.js, data/ways.js), for tests
-Object.assign(window.GAME, { navRoute, foeType });   // (tests: can a spot be walked to, and how a foe type is dressed here: tools/smoke/zone-ruins.mjs)
+Object.assign(window.GAME, { navRoute, navClearance, spotBlocked, foeType });   // (tests: can a spot be walked to, and how a foe type is dressed here: tools/smoke/zone-ruins.mjs)
 import * as keshData from './data/zone-kesh.js';
+import * as kheldarData from './data/zone-kheldar.js';
 import { ZONES as zoneData } from './data/zones.js';
 import { commsSpeaker } from './game/story.js';
-Object.assign(window.GAME, { kesh: { ...keshData, stones: zoneData.kesh.waystones }, commsNow: commsSpeaker });   // the canyons of Kesh (data/zone-kesh.js) and whose line is up, for tests
+Object.assign(window.GAME, { kesh: { ...keshData, stones: zoneData.kesh.waystones }, commsNow: commsSpeaker, kheldar: { ...kheldarData, stones: zoneData.kheldar.waystones } });   // the canyons of Kesh (data/zone-kesh.js) and whose line is up, for tests
 import * as forceLevelData from './data/force-level.js';
 import { lookLevel } from './data/force-grand.js';
 import { trainForm } from './game/upgrades.js';

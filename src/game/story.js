@@ -10,6 +10,7 @@
 // the strip: clearWords below. Write them in the order they happen; every line is shown once, and none is lost.
 
 import { G, enemies, shared, bossUp } from '../state.js';
+import { unaware } from '../enemies/patrol.js';
 import { playerPos } from '../player/helpers.js';
 import { storyVoice, forHero } from '../data/campaign.js';
 import { hooks } from '../net/run.js';
@@ -58,7 +59,7 @@ export function fightHot(){
   if (bossUp() && Math.hypot(bossUp().group.position.x - p.x, bossUp().group.position.z - p.z) < QUIET.near * 1.5) n += 3;
   for (const e of enemies){
     if (n >= QUIET.foes) break;
-    if (e.dead || e.converted || !e.group || (e.t.beast && !e.riled)) continue;
+    if (e.dead || e.converted || !e.group || (e.t.beast && !e.riled) || unaware(e)) continue;
     if (Math.hypot(e.group.position.x - p.x, e.group.position.z - p.z) < QUIET.near) n++;
   }
   return n >= QUIET.foes;

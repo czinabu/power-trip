@@ -8,6 +8,9 @@
    the power: it still does all it did (`keep`), it does more (`more`), and it is stronger. Either way it has a move of its
    own that nothing else in the game uses. tools/smoke/teachings.mjs holds the numbers to it.
 
+   WHEN (Caleb, 2026-12-28: later in the story, because of how good they are): each hero's three come one at a time from the
+   close of Act II on, the strongest last, with the last battle still to fight. They stand here in that order.
+
    Each row:
      id · hero · power (its id in data/mastery.js) · by (who teaches it: data/cast.js) · at (the chapter that opens it)
      name · std (what the ordinary way is called on the page) · ds (what it does) · more / keep (what it adds, and what stays)
@@ -25,36 +28,7 @@ const BASE = ['shiicho', null, null];
 
 export const TEACHINGS = [
   /* ---------------- THE JEDI ---------------- */
-  { id: 'breath', hero: 'jedi', power: 'barrier', by: 'TARN ODO', at: 'trial-first', name: 'HELD BREATH', std: 'FORCE BARRIER',
-    ds: 'Everyone near you stops where they stand, mid-step or mid-swing, until you let go.',
-    more: 'Held foes cannot move, strike or guard, and take half as much damage again. V again lets them all go, reeling', keep: 'It still soaks blows, stops bolts and throws them back',
-    // r: m it reaches · strong: s a named foe or a duellist stays held · struck: s a foe stays held once a blow lands on it · open: s they reel when let go
-    set: { still: { r: 6, strong: 1.1, struck: 0.6, open: 1.2 } },
-    lesson: { have: { barrier: true, throw: false }, loadout: BASE, sub: 'A barrier that stops the foes round you too',
-      done: 'You stood, and you did not answer until it was time. That is the whole of it.',
-      steps: [
-        { sec: 'HELD BREATH', say: 'You stop their fire, and you leave the men who fired it walking about. Breathe in. Stop them as well.',
-          keys: 'V · V', do: 'Hold a target still, then let go', ev: 'breath', min: { n: 1 }, need: 1, respawn: true, spawn: spread([[0, -3]]) },
-        { say: 'Now choose the moment. Wait until they are all round you.',
-          keys: 'V · V', do: 'Hold 3 targets still at once, then let go', ev: 'breath', min: { n: 3 }, need: 1, respawn: true, spawn: spread(KNOT) },
-        { sec: 'TARN\'S CHALLENGE', say: 'I held a door for a day and a night. Hold this floor for a minute.', heal: true,
-          keys: 'V · V', do: 'Hold 3 foes still in one breath and let go, twice', ev: 'breath', min: { n: 3 }, need: 2, spawn: 'wave', wave: { grunt: 6, blaster: 2 }, again: true },
-      ] } },
-  { id: 'circle', hero: 'jedi', power: 'throw', by: 'SERA QUILL', at: 'trial-acrobat', name: 'CIRCLING BLADE', std: 'SABER THROW',
-    ds: 'Tap to throw your saber as ever. Keep the button held and it circles you, cutting whoever is close.',
-    more: 'Cuts on every side while you move, over and over. Let go to call it back', keep: 'A tap is the ordinary throw, as far and as hard',
-    set: { hold: 0.22, cut: 0.65, shove: 4, near: 0.9, ring: 3.1, reach: 4.6, turn: 5.6, stay: 4.2, again: 1.05 },
-    lesson: { have: { throw: true, barrier: false }, loadout: BASE, sub: 'A thrown saber that circles you',
-      done: 'You kept moving. Most people stop to watch it.',
-      steps: [
-        { sec: 'CIRCLING BLADE', say: 'You throw it like a stone, and then you wait for it. Throw it, and do not let it go. Keep hold, and it will come round you.',
-          keys: 'HOLD RMB + HOLD LMB', do: 'Throw your saber and keep LMB held: it circles you. Cut a target with it', ev: 'circled', need: 1, respawn: true, spawn: spread(ROUND) },
-        { say: 'It goes where you go, and it finds whoever is near. Walk it through them.',
-          keys: 'HOLD RMB + HOLD LMB', do: 'Cut 3 targets with one throw', ev: 'circled', min: { n: 3 }, uniq: 'id', need: 1, respawn: true, spawn: spread([[0, 2], [2, -1], [-2, -1], [0, -4]]) },
-        { sec: 'SERA\'S CHALLENGE', say: 'Six of them, and no blade in your hand. This is the fun part.', heal: true,
-          keys: 'HOLD RMB + HOLD LMB', do: 'Cut 3 foes with one throw, twice', ev: 'circled', min: { n: 3 }, uniq: 'id', need: 2, spawn: 'wave', wave: { grunt: 7 }, again: true },
-      ] } },
-  { id: 'spear', hero: 'jedi', power: 'push', by: 'GENERAL KAST', at: 'trial-knight', name: 'THE SPEAR', std: 'FORCE PUSH',
+  { id: 'spear', hero: 'jedi', power: 'push', by: 'GENERAL KAST', at: 'mustafar', name: 'THE SPEAR', std: 'FORCE PUSH',
     ds: 'Your push, with one long thrust driven through the middle of it.',
     more: 'Everyone in line ahead is hit harder, much further away, and floored', keep: 'The push still throws back everyone in front of you, as often as ever',
     // the thrust: half its width (rad), its reach and its throw against the push's own, and its damage
@@ -69,21 +43,38 @@ export const TEACHINGS = [
         { sec: 'KAST\'S CHALLENGE', say: 'They will not line up for you. Make them.', heal: true,
           keys: 'F', do: 'Drive the Spear through 2 foes at once, 3 times', ev: 'speared', min: { n: 2 }, need: 3, spawn: 'wave', wave: { grunt: 7 }, again: true },
       ] } },
+  { id: 'circle', hero: 'jedi', power: 'throw', by: 'SERA QUILL', at: 'chase', name: 'CIRCLING BLADE', std: 'SABER THROW',
+    ds: 'Tap to throw your saber as ever. Keep the button held and it circles you, cutting whoever is close.',
+    more: 'Cuts on every side while you move, over and over. Let go to call it back', keep: 'A tap is the ordinary throw, as far and as hard',
+    set: { hold: 0.22, cut: 0.65, shove: 4, near: 0.9, ring: 3.1, reach: 4.6, turn: 5.6, stay: 4.2, again: 1.05 },
+    lesson: { have: { throw: true, barrier: false }, loadout: BASE, sub: 'A thrown saber that circles you',
+      done: 'You kept moving. Most people stop to watch it.',
+      steps: [
+        { sec: 'CIRCLING BLADE', say: 'You throw it like a stone, and then you wait for it. Throw it, and do not let it go. Keep hold, and it will come round you.',
+          keys: 'HOLD RMB + HOLD LMB', do: 'Throw your saber and keep LMB held: it circles you. Cut a target with it', ev: 'circled', need: 1, respawn: true, spawn: spread(ROUND) },
+        { say: 'It goes where you go, and it finds whoever is near. Walk it through them.',
+          keys: 'HOLD RMB + HOLD LMB', do: 'Cut 3 targets with one throw', ev: 'circled', min: { n: 3 }, uniq: 'id', need: 1, respawn: true, spawn: spread([[0, 2], [2, -1], [-2, -1], [0, -4]]) },
+        { sec: 'SERA\'S CHALLENGE', say: 'Six of them, and no blade in your hand. This is the fun part.', heal: true,
+          keys: 'HOLD RMB + HOLD LMB', do: 'Cut 3 foes with one throw, twice', ev: 'circled', min: { n: 3 }, uniq: 'id', need: 2, spawn: 'wave', wave: { grunt: 7 }, again: true },
+      ] } },
+  { id: 'breath', hero: 'jedi', power: 'barrier', by: 'TARN ODO', at: 'spearhead', name: 'HELD BREATH', std: 'FORCE BARRIER',
+    ds: 'Everyone near you stops where they stand, mid-step or mid-swing, until you let go.',
+    more: 'Held foes cannot move, strike or guard, and take half as much damage again. V again lets them all go, reeling', keep: 'It still soaks blows, stops bolts and throws them back',
+    // r: m it reaches · strong: s a named foe or a duellist stays held · struck: s a foe stays held once a blow lands on it · open: s they reel when let go
+    set: { still: { r: 6, strong: 1.1, struck: 0.6, open: 1.2 } },
+    lesson: { have: { barrier: true, throw: false }, loadout: BASE, sub: 'A barrier that stops the foes round you too',
+      done: 'You stood, and you did not answer until it was time. That is the whole of it.',
+      steps: [
+        { sec: 'HELD BREATH', say: 'You stop their fire, and you leave the men who fired it walking about. Breathe in. Stop them as well.',
+          keys: 'V · V', do: 'Hold a target still, then let go', ev: 'breath', min: { n: 1 }, need: 1, respawn: true, spawn: spread([[0, -3]]) },
+        { say: 'Now choose the moment. Wait until they are all round you.',
+          keys: 'V · V', do: 'Hold 3 targets still at once, then let go', ev: 'breath', min: { n: 3 }, need: 1, respawn: true, spawn: spread(KNOT) },
+        { sec: 'TARN\'S CHALLENGE', say: 'I held a door for a day and a night. Hold this floor for a minute.', heal: true,
+          keys: 'V · V', do: 'Hold 3 foes still in one breath and let go, twice', ev: 'breath', min: { n: 3 }, need: 2, spawn: 'wave', wave: { grunt: 6, blaster: 2 }, again: true },
+      ] } },
 
   /* ---------------- THE MANDALORIAN ---------------- */
-  { id: 'scorch', hero: 'mando', power: 'flame', by: 'KAEL VARR', at: 'trial-first', name: 'SCORCHED GROUND', std: 'FLAMETHROWER',
-    ds: 'You sweep the fire low, and it sticks to the ground and burns whoever crosses it.',
-    more: 'Lay a burning line and fight from behind it', keep: 'The stream burns as hard and reaches as far as ever',
-    // swing · wide: how fast he sweeps it from side to side, and how far (m)
-    set: { ground: { r: 1.25, time: 4.5, dps: 10, gap: 0.09, most: 22, swing: 5.5, wide: 1.3 } },
-    lesson: { have: { flame: true }, sub: 'Fire that stays on the ground', done: 'Twenty years on my own taught me that one. Now it is the clan\'s.',
-      steps: [
-        { sec: 'SCORCHED GROUND', say: 'You aim at the man. Aim at the floor in front of him, and let him do the rest.',
-          keys: 'HOLD F', do: 'Set the ground alight under a target', ev: 'groundFire', need: 1, respawn: true, spawn: spread([[-1.5, 1], [1.5, 1]]) },
-        { sec: 'KAEL\'S CHALLENGE', say: 'I was one against many for a long time. You do not chase them. You choose where they walk.', heal: true,
-          keys: 'HOLD F', do: 'Catch 6 foes on burning ground', ev: 'groundFire', uniq: 'foe', need: 6, spawn: 'wave', wave: { grunt: 8 }, again: true },
-      ] } },
-  { id: 'boots', hero: 'mando', power: 'grapple', by: 'SKYE', at: 'trial-acrobat', name: 'BOOTS FIRST', std: 'GRAPPLING HOOK',
+  { id: 'boots', hero: 'mando', power: 'grapple', by: 'SKYE', at: 'mustafar', name: 'BOOTS FIRST', std: 'GRAPPLING HOOK',
     ds: 'Keep X held and the hook takes you to them, and you land with both boots.',
     more: 'Crosses the field to anyone, and the kick floors them. A foe too big to pull always gets it', keep: 'A tap still pulls a foe to you',
     set: { kick: { hold: 0.2, dmg: 44, knock: 21, reel: 1.1, boss: 0.7, lift: 5.5, up: 9 } },
@@ -96,7 +87,19 @@ export const TEACHINGS = [
         { sec: 'SKYE\'S CHALLENGE', say: 'Now they shoot back. Do not let your feet touch the floor for long.', heal: true,
           keys: 'HOLD X', do: 'Kick 6 foes', ev: 'bootsFirst', need: 6, spawn: 'wave', wave: { grunt: 4, blaster: 4 }, again: true },
       ] } },
-  { id: 'watch', hero: 'mando', power: 'birds', by: 'BRAKKA', at: 'trial-knight', name: 'THE WATCH', std: 'WHISTLING BIRDS',
+  { id: 'scorch', hero: 'mando', power: 'flame', by: 'KAEL VARR', at: 'chase', name: 'SCORCHED GROUND', std: 'FLAMETHROWER',
+    ds: 'You sweep the fire low, and it sticks to the ground and burns whoever crosses it.',
+    more: 'Lay a burning line and fight from behind it', keep: 'The stream burns as hard and reaches as far as ever',
+    // swing · wide: how fast he sweeps it from side to side, and how far (m)
+    set: { ground: { r: 1.25, time: 4.5, dps: 10, gap: 0.09, most: 22, swing: 5.5, wide: 1.3 } },
+    lesson: { have: { flame: true }, sub: 'Fire that stays on the ground', done: 'Twenty years on my own taught me that one. Now it is the clan\'s.',
+      steps: [
+        { sec: 'SCORCHED GROUND', say: 'You aim at the man. Aim at the floor in front of him, and let him do the rest.',
+          keys: 'HOLD F', do: 'Set the ground alight under a target', ev: 'groundFire', need: 1, respawn: true, spawn: spread([[-1.5, 1], [1.5, 1]]) },
+        { sec: 'KAEL\'S CHALLENGE', say: 'I was one against many for a long time. You do not chase them. You choose where they walk.', heal: true,
+          keys: 'HOLD F', do: 'Catch 6 foes on burning ground', ev: 'groundFire', uniq: 'foe', need: 6, spawn: 'wave', wave: { grunt: 8 }, again: true },
+      ] } },
+  { id: 'watch', hero: 'mando', power: 'birds', by: 'BRAKKA', at: 'spearhead', name: 'THE WATCH', std: 'WHISTLING BIRDS',
     ds: 'Keep V held and the birds circle you, and strike whoever gets close.',
     more: 'Needs no marks, guards you from every side, and each bird hits half as hard again', keep: 'A tap still sends them after the foes you have marked',
     set: { watch: { hit: 1.5, r: 1.9, see: 6.2, time: 11, turn: 2.6, gap: 0.35 } },
@@ -109,18 +112,7 @@ export const TEACHINGS = [
       ] } },
 
   /* ---------------- THE ARC TROOPER ---------------- */
-  { id: 'order', hero: 'trooper', power: 'scan', by: 'SGT. VANT', at: 'siege', name: 'KILL ORDER', std: 'RECON SCAN',
-    ds: 'The scan marks them all, and you name the one you aim at. When it falls, the order jumps to the next.',
-    more: 'The named foe takes far more damage from everyone, one after another', keep: 'Everyone else nearby is still marked',
-    set: { chain: { mark: 0.45, near: 15, time: 6, most: 6 } },
-    lesson: { have: { scan: true }, sub: 'A scan that names one target at a time', done: 'One name at a time, brother. That\'s how you get to the end of a list.',
-      steps: [
-        { sec: 'KILL ORDER', say: 'You light up the whole room and then nobody knows who to shoot. Call one. Say who.',
-          keys: 'Q', do: 'Name one target, then drop it', ev: 'orderNext', need: 1, respawn: true, spawn: spread([[-3, -8], [0, -9], [3, -8]]) },
-        { sec: 'VANT\'S CHALLENGE', say: 'One goes down, the next one\'s already called. Keep the list moving.', heal: true,
-          keys: 'Q', do: 'Pass one order along 3 times before it runs out, twice', ev: 'orderNext', min: { n: 3 }, uniq: 'id', need: 2, spawn: 'wave', wave: { grunt: 6, blaster: 3 }, again: true },
-      ] } },
-  { id: 'march', hero: 'trooper', power: 'bshield', by: 'BRISK', at: 'trial-first', name: 'WALKING SHIELD', std: 'BUBBLE SHIELD',
+  { id: 'march', hero: 'trooper', power: 'bshield', by: 'BRISK', at: 'mustafar', name: 'WALKING SHIELD', std: 'BUBBLE SHIELD',
     ds: 'The bubble goes where you go.',
     more: 'Cross open ground under fire, and keep shooting', keep: 'As wide as ever, and it lasts as long',
     set: { walk: true },
@@ -131,7 +123,18 @@ export const TEACHINGS = [
         { sec: 'BRISK\'S CHALLENGE', say: 'All right, all of them at once. Stay moving. Standing still is how you get a nickname.', heal: true,
           keys: 'V', do: 'Stop 15 bolts on the move', ev: 'walkStop', need: 15, spawn: 'wave', wave: { blaster: 7 }, again: true },
       ] } },
-  { id: 'hammer', hero: 'trooper', power: 'artillery', by: 'HAMMER', at: 'mustafar', name: 'HAMMERFALL', std: 'ARTILLERY BARRAGE',
+  { id: 'order', hero: 'trooper', power: 'scan', by: 'SGT. VANT', at: 'chase', name: 'KILL ORDER', std: 'RECON SCAN',
+    ds: 'The scan marks them all, and you name the one you aim at. When it falls, the order jumps to the next.',
+    more: 'The named foe takes far more damage from everyone, one after another', keep: 'Everyone else nearby is still marked',
+    set: { chain: { mark: 0.45, near: 15, time: 6, most: 6 } },
+    lesson: { have: { scan: true }, sub: 'A scan that names one target at a time', done: 'One name at a time, brother. That\'s how you get to the end of a list.',
+      steps: [
+        { sec: 'KILL ORDER', say: 'You light up the whole room and then nobody knows who to shoot. Call one. Say who.',
+          keys: 'Q', do: 'Name one target, then drop it', ev: 'orderNext', need: 1, respawn: true, spawn: spread([[-3, -8], [0, -9], [3, -8]]) },
+        { sec: 'VANT\'S CHALLENGE', say: 'One goes down, the next one\'s already called. Keep the list moving.', heal: true,
+          keys: 'Q', do: 'Pass one order along 3 times before it runs out, twice', ev: 'orderNext', min: { n: 3 }, uniq: 'id', need: 2, spawn: 'wave', wave: { grunt: 6, blaster: 3 }, again: true },
+      ] } },
+  { id: 'hammer', hero: 'trooper', power: 'artillery', by: 'HAMMER', at: 'spearhead', name: 'HAMMERFALL', std: 'ARTILLERY BARRAGE',
     ds: 'One huge shell lands first and throws them up, and the barrage comes down on top of them.',
     more: 'A huge blast that floors everyone under it before the rest arrives', keep: 'The whole barrage still falls',
     // after: s from the huge one to the first of the rest

@@ -33,6 +33,7 @@ export function swingBody(dt, form, run){
     let v = 0;
     if (D && !leap){
       v = (a ? a[q] : 0) * (1 - t) + (b ? b[q] : 0) * t;
+      if (A.drive && A.dual.body[q]) v += A.dual.body[q] * A.drive;   // (Jar'Kai's shoto: carried in by the body, anim/saber.js dualSwing)
       const m = C[id]; if (m && m[q] !== undefined) v *= m[q];
       if (sw.back && C.back[q] !== undefined) v *= C.back[q];
       if (spin && C.spin[q] !== undefined) v *= C.spin[q];

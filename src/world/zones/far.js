@@ -25,6 +25,11 @@ const FAR = {
   ridgetent: (p, C) => [[new THREE.CylinderGeometry(1.7, 1.7, 3.9, 3, 1).rotateZ(PI / 2).rotateY(PI / 2).scale(1, 0.82, 1).translate(0, 0.72, 0).rotateY(p.yaw), p.s % 3 === 1 ? C.canvasD : C.canvas]],
   barrack: (p, C) => { const al = p.hx > p.hz, w = al ? p.hz : p.hx, l = al ? p.hx : p.hz, g = new THREE.CylinderGeometry(w, w, l * 2, 10, 1, false, 0, PI).rotateZ(PI / 2).rotateY(PI / 2).scale(1, p.h / w, 1); return [[al ? g.rotateY(PI / 2) : g, C.imp]]; },
   dwelling: (p, C) => [[new THREE.BoxGeometry(p.hx * 2, p.h, p.hz * 2).translate(0, p.h / 2, 0), C.adobe]],
+  shanty: (p, C) => [[new THREE.BoxGeometry(p.hx * 2, p.h, p.hz * 2).translate(0, p.h / 2, 0), [C.wood, C.woodD, C.metal, C.wood, C.red, C.tile][p.tone]], [new THREE.BoxGeometry(p.hx * 2 + 0.9, 0.2, p.hz * 2 + 0.9).translate(0, p.h, 0), C.metalD]],
+  shed: (p, C) => [[new THREE.BoxGeometry(p.hx * 2, p.h, p.hz * 2).translate(0, p.h / 2, 0), [C.wallB || C.metal, C.impM, C.metal][p.tone % 3]]],
+  stack: (p, C) => [[new THREE.BoxGeometry(p.hx * 2, Math.min(2, p.n) * 2.7, p.hz * 2).translate(0, Math.min(2, p.n) * 1.35, 0), [C.red, C.tile, C.gold, C.impM, C.goldD, C.metal][p.tone]], ...(p.n > 2 ? [[new THREE.BoxGeometry(p.hx * 1.6, (p.n - 2) * 2.7, p.hz * 1.6).translate(0, p.n * 1.35 + 2.7, 0), [C.tile, C.gold, C.impM, C.red, C.metal, C.goldD][p.tone]]] : [])],
+  house: (p, C) => p.ruined || !C.wallA ? [] : [[new THREE.BoxGeometry(p.hx * 2, p.h + 0.77, p.hz * 2).translate(0, p.h / 2 + 0.38, 0), [C.clay1, C.clay2, C.clay3][p.tone % 3]], ...(p.dome ? [[new THREE.SphereGeometry(p.dome, 10, 5, 0, PI * 2, 0, PI / 2).translate(0, p.h + 0.8, 0), C.tile]] : [])],
+  pylon: (p, C) => [[cyl(0.62, 0.78, p.h, 6), C.impD]],
   namestone: (p, C) => [[new THREE.BoxGeometry(0.24, p.h, 0.8).translate(0, p.h / 2, 0), C.stone]],
 };
 let mat = null;

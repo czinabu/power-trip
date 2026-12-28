@@ -79,6 +79,7 @@ try {
   await host.locator('#hubpanel .hb-o', { hasText: 'FLY THE SHIP' }).first().dispatchEvent('click');
   await host.waitForFunction(() => GAME.flight.state.S && GAME.flight.on(), null, poll);
   await guest.waitForFunction(() => GAME.partnerShown(), null, poll);
+  await host.evaluate(() => { GAME.flight.run(1); GAME.flight.skip(); GAME.flight.run(0.6); }); if (await host.evaluate(() => GAME.flight.state.phase) !== 'fly') throw new Error('the take-off was not skipped');
   step('the host takes her out, and is still at the helm for the guest');
   // the course, the nose on it, and the jump
   await host.keyboard.press('m');

@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// FILM A FLIGHT (docs/flight.md): out of the helm, a course on the map, the nose brought onto it, the jump, and the new
-// world, a frame at a time on a clock held by hand, so it plays at full speed however slowly it is drawn.
+// FILM A FLIGHT (docs/flight.md): out of the helm, off the ground (ONLY=takeoff stops after that),
+// a course on the map, the nose brought onto it, the jump, and the new world, a frame at a time on a clock held by hand, so it plays at full speed however slowly it is drawn.
 //   npm run build && node tools/shots/flight-film.mjs <dir> [hero] [from] [to]     (FPS=20 W=960 H=540 QUALITY=high)
 // Writes <dir>/0001.jpg and on: ffmpeg -framerate 20 -i %04d.jpg out.mp4. Also says what a frame of it costs.
 import { chromium } from 'playwright';
@@ -25,7 +25,7 @@ await page.goto(pathToFileURL(path.join(root, 'dist/index.html')).href); await p
 await page.$eval('#hero-' + hero, el => el.click()); await page.$eval('#mode-temple', el => el.click()); await page.$eval('#goText', el => el.click());
 const inHub = (w) => page.waitForFunction((w) => { const b = document.querySelector('#armory [data-go]'); if (b && b.offsetParent) b.click(); return GAME.G.mode === 'play' && GAME.G.hub && !GAME.G.paused && !GAME.G.skillSelect && (!w || GAME.G.hubWing === w); }, w, { timeout: 90000, polling: 300 });
 await inHub(''); await page.evaluate(() => GAME.hub.goWing('ship')); await inHub('ship'); await page.waitForTimeout(1500);
-await page.evaluate(() => { window.FILMING = true; GAME.flight.state.byHand = true; GAME.flight.start(); GAME.flight.run(0.5, true); }); await page.waitForTimeout(500);
+await page.evaluate(() => { window.FILMING = true; GAME.flight.state.byHand = true; GAME.flight.start(); GAME.flight.run(0.32, true); }); await page.waitForTimeout(500);
 let n = 0;
 const film = async (secs, steer, keys = []) => {
   for (const k of keys) await page.keyboard.down(k);
@@ -43,6 +43,8 @@ const film = async (secs, steer, keys = []) => {
   for (const k of keys) await page.keyboard.up(k);
 };
 const map = async (secs) => { for (let i = 0; i < secs * FPS; i++){ await page.evaluate((dt) => { for (const a of document.getAnimations()){ a.pause(); a.currentTime = (a.currentTime || 0) + dt * 1000; } }, 1 / FPS); await page.screenshot({ path: path.join(dir, String(++n).padStart(4, '0') + '.jpg'), type: 'jpeg', quality: 88 }); } };
+await film(11.6, [0, 0]);   // taking off
+if (process.env.ONLY === 'takeoff'){ await film(1.2, [0.2, 0.05], ['w']); await browser.close(); process.exit(0); }
 await film(1.6, [0.35, 0.1], ['w']); await film(1.2, [-0.5, -0.15], ['w', 'Shift']);
 await page.keyboard.press('m'); await map(0.9); await page.locator(`#hubpanel .gx-w[data-w="${to}"]`).click(); await map(0.8); await page.locator('#hubpanel .hb-o', { hasText: 'SET A COURSE' }).first().click();
 for (let i = 0; i < 14 && !(await page.evaluate(() => GAME.flight.state.ready)); i++) await film(0.4, 'course', ['w']);

@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { G } from '../../state.js';
-import { SABER_GUARDS, DUAL_GUARDS, SABER_SWINGS, SWING_STYLE, SWING_OFF, SABER_DEFLECTS, SWING_VARIANTS, SWING_SPIN_KEYS, SWING_KEY_LOOK, SWING_SHAPE } from '../../data/poses.js';
+import { SABER_GUARDS, DUAL_GUARDS, SHOTO_GUARDS, SABER_SWINGS, SWING_STYLE, SWING_OFF, SABER_DEFLECTS, SWING_VARIANTS, SWING_SPIN_KEYS, SWING_KEY_LOOK, SWING_SHAPE } from '../../data/poses.js';
 import { AIR_GUARDS } from '../../data/agility.js';
 import { CUT_ANGLE } from '../../data/stances.js';
 import { DIM } from '../model/rig.js';
@@ -43,13 +43,19 @@ const dualIn = (held) => !!(held && held.off && held.root && held.root.userData.
 export const offGripIn = (held, grip) => dualIn(held) && held.off.root ? (held.off.root.userData.gripTo === 0 ? 'reverse' : 'regular') : grip;
 const DUAL_G = {};
 for (const k in DUAL_GUARDS){ DUAL_G[k] = {}; for (const key in DUAL_GUARDS[k]) DUAL_G[k][key] = { ...vecPose(DUAL_GUARDS[k][key]), mixed: true }; }
-// the guard set a hand pose is drawn from: the grip's for the form, with a mixed-grip Jar'Kai's own guards laid over it
+// a shoto in the off hand (model/weapons.js fitOffBlade) has a few guards of its own (data/poses.js SHOTO_GUARDS)
+const shotoIn = (held) => dualIn(held) && !!held.off.kind && held.off.kind.len < 1;
+const SHOTO_G = {};
+for (const k in SHOTO_GUARDS){ SHOTO_G[k] = {}; for (const key in SHOTO_GUARDS[k]) SHOTO_G[k][key] = { ...vecPose(SHOTO_GUARDS[k][key]), mixed: true }; }
+// the guard set a hand pose is drawn from: the grip's for the form, with a mixed-grip Jar'Kai's own guards laid over it,
+// and a shoto's over those
 function guardSet(held, grip, form){
   const G0 = (GUARDS[grip] && (GUARDS[grip][form] || GUARDS[grip].niman)) || GUARDS.regular.niman;
   const og = offGripIn(held, grip), D = og !== grip && DUAL_G[grip + '/' + og];
-  if (!D) return G0;
-  const k = grip + '/' + og + '/' + form;
-  return MIXED_SETS[k] || (MIXED_SETS[k] = { ...G0, ...D });
+  const T = shotoIn(held) && SHOTO_G[grip + '/' + og];
+  if (!D && !T) return G0;
+  const k = grip + '/' + og + '/' + form + (T ? '/shoto' : '');
+  return MIXED_SETS[k] || (MIXED_SETS[k] = { ...G0, ...D, ...T });
 }
 const MIXED_SETS = {};
 function offGuard(held, grip, form, G0, g){
@@ -448,7 +454,9 @@ export function swingPose(R, held, grip, form, sw){
     else if (style.dual && grip === 'reverse' && angled && kid === 'forward' && sw.h === 'high')
       sw.anim.offSrc = set.forward.map((kf, i) => i === 1 ? kf : { ...kf, hand: kf.hand.clone().sub(PIVOT).multiplyScalar(style.reach).add(PIVOT) });
     if (style.dual && dualIn(held)){
-      sw.anim.dual = style.dual[og !== grip ? 'mixed' : grip] || style.dual.regular;
+      const pair = og !== grip ? 'mixed' : grip;
+      sw.anim.dual = style.dual[pair] || style.dual.regular;
+      if (shotoIn(held) && style.dual.shoto) sw.anim.dual = { ...sw.anim.dual, ...style.dual.shoto[pair] };
       sw.anim.hop += sw.anim.dual.hop || 0;
     }
     // which way across the body the cut travels (chest +x is the weapon side): spins and twirls turn into it. A cut
@@ -1022,6 +1030,12 @@ function dualSwing(A, k, style, sw){
   // in past the off side it goes round in front of the chest)
   { const o = saberPose.off, inx = THREE.MathUtils.smoothstep(o.x, -0.5, -0.2) * (1 - THREE.MathUtils.smoothstep(o.y, 0.45, 0.7)); if (o.z < OFF_Z) o.z += (OFF_Z - o.z) * inx; }
   saberPose.offPole.copy(b.pole || OFF_POLE);
+  // (a shoto: the shoulders and the whole body go in behind the short blade as it strikes; the hips are anim/swing-body.js.
+  // An overhead hardly turns: the hand is beside the head, and the shoulders would carry it through the face)
+  if (D.body){
+    A.drive = sw.recoil ? 0 : THREE.MathUtils.smoothstep(k2, wind * 0.4, A.ts * 0.92) * (1 - THREE.MathUtils.smoothstep(k2, A.ts + (A.tf - A.ts) * 0.45, Math.min(1, A.tf + 0.2)));
+    saberPose.twist += D.turn * (A.lateral ? 1 : 0.25) * A.drive; saberPose.lean += D.lean * A.drive;
+  }
   saberPose.offLive = !sw.recoil && k2 >= A.tc * 0.6 && k2 <= Math.min(0.92, A.tf + 0.05);
   saberPose.palm = 0;
 }

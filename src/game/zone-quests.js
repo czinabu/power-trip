@@ -69,10 +69,14 @@ export const EXTRAS = [];
 export const WILD_STEP = { pulled: () => {}, ended: () => {}, pull(){ const a = Q.act; if (!a) return; if (host()) freed(); else send({ t: 'zqf', id: a.id, i: a.i, k: -2 }); } };
 // A `work` STEP: a spot worked by hand, F held. A place can take over what it says and how long it takes while the step runs:
 // site(id, i, k, the spot as written) → that spot, changed (or null while it can't be worked)
-export const WORK_STEP = { site: (id, i, k, s) => s };
+// (quiet: a step's `quiet` spots can only be worked while nobody is after you: game/kheldar-con.js)
+export const WORK_STEP = { quiet: () => true, site: (id, i, k, s) => s };
+// A STEP OF A ZONE'S OWN KIND (game/kheldar-con.js): STEPS[kind] = { begin(step, act), step(dt, heroes, step, act) → done (the host asks),
+// guest(dt, step, act), words(step, act) for the HUD, marks(step, act), end() }
+export const STEPS = {};
 export const HUNT = { on: () => false, pick: () => null, marks: () => [], hud: () => null };
 // SOMEBODY WHO IS NOT TOWNSFOLK asks (giver.clone): a zone can bring its own bodies (game/kesh.js fills this in): (giver) -> a figure for stepFigure
-export const BODY = { clone: null };
+export const BODY = { clone: null, folk: null };   // (folk: giver.body, somebody the zone knows: game/kheldar.js)
 const Q = { quests: [], key: null, Z: null, life: null, level: null, people: [], things: [], act: null, near: null, shownKey: '', syncT: 0 };
 let el = null;
 const prompt = () => el || (el = document.getElementById('zoneqp'));
@@ -83,6 +87,7 @@ const done = (id) => !!(Q.key && (zoneMemo(Q.key).quests || {})[id]);
 const waits = (q) => !!q.needs && !done(q.id) && !(Q.act && Q.act.id === q.id) && q.needs.of.filter(done).length < q.needs.n;
 const host = () => net.role !== 'guest' || !connected();   // (solo, or the host: this screen keeps the quest)
 export const zoneQuest = () => Q.act ? { id: Q.act.id, i: Q.act.i, got: Q.act.got.slice(), at: Q.act.at || null } : null;   // (tests)
+export function dropQuest(){ if (!Q.act || !host()) return; Q.act = null; showThings(); tell(); }   // (tests)
 export const questStep = (id) => Q.act && Q.act.id === id ? { i: Q.act.i, got: Q.act.got } : null;
 export const zoneGivers = () => Q.people.map(p => ({ id: p.q.id, x: p.x, z: p.z, done: done(p.q.id), waits: waits(p.q) }));   // (tests)
 
@@ -103,14 +108,15 @@ export function startZoneQuests(key, Z){
 function dropAll(){
   for (const p of Q.people) if (p.F && p.F.g.parent) p.F.g.parent.remove(p.F.g);
   for (const t of Q.things) if (t.g.parent) t.g.parent.remove(t.g);
-  Q.people = []; Q.things = []; Q.act = null;
+  Q.people = []; Q.things = []; Q.act = null; ownStep(null);
   stopChase(); stopTrail(); stopLay(); stopSpring(); towing(null);
 }
 export function stopZoneQuests(){ dropAll(); shared.questNear = false; Q.Z = null; Q.life = null; const e = prompt(); if (e) e.classList.remove('on'); Q.shownKey = ''; }
 
 /* ---------------- the people ---------------- */
 function build(p){
-  if (p.q.giver.clone && BODY.clone){ const F = p.F = BODY.clone(p.q.giver); F.g.position.set(p.x, groundAt(p.x, p.z, 3), p.z); F.g.rotation.y = p.q.giver.face || 0; shared.arenaGroup.add(F.g); return; }
+  const own = p.q.giver.clone ? BODY.clone : p.q.giver.body ? BODY.folk : null;
+  if (own){ const F = p.F = own(p.q.giver); F.g.position.set(p.x, groundAt(p.x, p.z, 3), p.z); F.g.rotation.y = p.q.giver.face || 0; shared.arenaGroup.add(F.g); return; }
   const target = heroFigure({ kind: 'hero', as: 'jedi', look: { jedi: p.q.giver.look } });
   slim(target);
   const F = { g: target.group, target, kind: 'hero', own: true, scale: 1, walk: null, talk: false, look: null, t: Math.random() * 10, gest: 0, turn: 0, sort: 'town', seed: Math.round(Math.abs(p.x * 3 + p.z)) };
@@ -146,6 +152,8 @@ function trail(step, at, k, g){
   beam.position.y = 3.5; g.add(beam); g.position.set(at[0], groundAt(at[0], at[1], 2), at[1]); shared.arenaGroup.add(g);
   return { k, x: at[0], z: at[1], g, orb: new THREE.Object3D(), beam, tracks: true, taken: false };
 }
+let running = null;   // (the zone's own kind of step that is on now)
+function ownStep(s){ const now = s ? STEPS[s.kind] || null : null; if (running) running.end(); running = now; if (now) now.begin(s, Q.act); }
 function showThings(){
   for (const t of Q.things) if (t.g.parent) t.g.parent.remove(t.g);
   Q.things = [];
@@ -154,6 +162,7 @@ function showThings(){
   if (s && (s.kind === 'trail' || s.kind === 'wipe')) startTrail(s); else stopTrail();
   if (s && s.kind === 'lay') startLay(s); else stopLay();
   if (s && s.kind === 'spring'){ startSpring(s, s.fewer && done(s.fewer[0]) && host() ? s.fewer[1] : s.fleet, host()); for (const k of a.got) crustGoes(k); } else stopSpring();
+  ownStep(s);
   if (!s || s.kind !== 'take') return;
   s.at.forEach((at, k) => { const t = thing(s, at, k); Q.things.push(t); if (a.got.includes(k)) mark(t, s); });
 }
@@ -340,7 +349,7 @@ export function updateZoneQuests(dt){
   for (const t of Q.things) if (!t.taken) t.orb.rotation.y += dt * 1.6;
   if (dt > 0){ workSpots(); towing(Q.act && (questOf(Q.act.id).steps[Q.act.i] || {}).tow || null); }
   if (host() && Q.act && dt > 0) stepQuest(dt);
-  else if (!host() && dt > 0){ updateChaseGuest(dt); updateTrail(dt, players.filter(p => p.here).map(p => p.pos)); updateLay([{ x: me.x, z: me.z, ride: riding() }]); }
+  else if (!host() && dt > 0){ if (running && Q.act) running.guest(dt, questOf(Q.act.id).steps[Q.act.i], Q.act); updateChaseGuest(dt); updateTrail(dt, players.filter(p => p.here).map(p => p.pos)); updateLay([{ x: me.x, z: me.z, ride: riding() }]); }
   if (host() && net.role === 'host' && connected() && (Q.syncT -= dt) <= 0){ Q.syncT = 2.5; tell(); }
   // the prompt
   Q.near = pick(); shared.questNear = !!Q.near;   // (F is theirs, not a call to your speeder: speeder/free.js)
@@ -354,7 +363,7 @@ export function updateZoneQuests(dt){
 export function worked(k){ const a = Q.act; if (!a) return; if (host()) took(k); else send({ t: 'zqf', id: a.id, i: a.i, k }); }
 // a `work` step's spots, offered to the hero on this screen; whoever finishes one tells the host (as a tap on a thing does)
 function workSpots(){
-  const a = Q.act, s = a && questOf(a.id).steps[a.i]; if (!s || s.kind !== 'work' || G.cutscene || player.downed) return;
+  const a = Q.act, s = a && questOf(a.id).steps[a.i]; if (!s || s.kind !== 'work' || G.cutscene || player.downed || (s.quiet && !WORK_STEP.quiet())) return;
   s.at.forEach((p, k) => {
     if (a.got.includes(k) || Q.act !== a) return; const id = 'zq:' + a.id + ':' + a.i + ':' + k, w = WORK_STEP.site(a.id, a.i, k, p); if (!w) return;
     if (takeCall(id)){ worked(k); return; }
@@ -380,6 +389,7 @@ function stepQuest(dt){
   const a = Q.act, q = questOf(a.id), s = q.steps[a.i];
   const H = [playerPos(), ...(net.role === 'host' && connected() ? partnerStand().map(P => P.pos) : [])];
   const near = (at, r) => H.some(h => Math.hypot(h.x - at[0], h.z - at[1]) < r);
+  if (STEPS[s.kind]){ if (STEPS[s.kind].step(dt, H, s, a)) next(); return; }
   if (s.kind === 'go'){ if (near(s.at, s.r || 6)) next(); return; }
   if (s.kind === 'trail'){ if (updateTrail(dt, H)) next(); return; }
   if (s.kind === 'wipe'){   // (and halfway along it, somebody comes to see where it went)
@@ -419,6 +429,7 @@ export function zoneQuestHud(){
   if (!q) return HUNT.hud();
   const s = q.steps[a.i];
   if (s.kind === 'chase') return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: (chaseStatus() || s.task.toUpperCase()) + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
+  if (STEPS[s.kind]) return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: (STEPS[s.kind].words(s, a) || s.task).toUpperCase() + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
   if (s.kind === 'lay' || s.kind === 'spring'){ const w = s.kind === 'lay' ? layStatus() : springCome() ? s.task.toUpperCase() + ' · ' + springLeft() + ' LEFT' : s.wait.toUpperCase(); return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: w + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length }; }
   if (s.kind === 'trail' || s.kind === 'wipe') return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: trailStatus() + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
   const n = s.kind === 'take' || (s.kind === 'work' && s.at.length > 1) ? ' · ' + a.got.length + ' / ' + s.at.length : s.kind === 'leave' && a.foes ? ' · ' + Math.min(s.bands.length, a.got.length + 1) + ' / ' + s.bands.length : (s.kind === 'clear' || s.kind === 'sway') && a.foes ? ' · ' + left(a.id).length + ' LEFT' : '';
@@ -432,6 +443,7 @@ export function zoneQuestMarks(){
     if (s.kind === 'back'){ const p = Q.people.find(p => p.q === q); if (p) out.push({ x: p.x, z: p.z, kind: 'obj' }); }
     else if (s.kind === 'take'){ for (const t of Q.things) if (!t.taken) out.push({ x: t.x, z: t.z, kind: 'obj' }); }
     else if (s.kind === 'work') s.at.forEach((p, k) => { if (!a.got.includes(k)) out.push({ x: p.x, z: p.z, kind: 'obj' }); });
+    else if (STEPS[s.kind]) out.push(...STEPS[s.kind].marks(s, a));
     else if (s.kind === 'chase') out.push(...chaseMarks());
     else if (s.kind === 'trail' || s.kind === 'wipe') out.push(...trailMarks());
     else if (s.kind === 'lay') out.push(...layMarks());

@@ -109,6 +109,10 @@ export const HAND_WORDS = {
   gapsend: { jedi: 'LET TAVI TRY', mando: 'LET RIN TRY', trooper: 'DIG IT OUT' },
   setlens: { jedi: 'SET THE LENSES', mando: 'SET THE LENSES', trooper: 'SET THE LENSES' },
   lenstop: { jedi: 'CALL IT DOWN', mando: 'PUT A LINE ON IT', trooper: 'SHAKE IT LOOSE' },
+  strongbox: { jedi: 'OPEN THE STRONGBOX', mando: 'OPEN THE STRONGBOX', trooper: 'OPEN THE STRONGBOX' },   // (Khel Dar: data/kheldar-quests.js)
+  sealit: { jedi: 'PRESS HER SEAL ON IT', mando: 'PRESS HER SEAL ON IT', trooper: 'PRESS HER SEAL ON IT' },
+  logbook: { jedi: 'WRITE HER NAME IN IT', mando: 'WRITE HER NAME IN IT', trooper: 'WRITE HER NAME IN IT' },
+  slipin: { jedi: 'SLIP IT IN', mando: 'SLIP IT IN', trooper: 'SLIP IT IN' },
   muster: { jedi: 'SOUND THE MUSTER', mando: 'SOUND THE MUSTER', trooper: 'SOUND THE MUSTER' },   // (Kesh: data/kesh-quests.js)
   burnspire: { jedi: 'CUT THROUGH THE RELAY', mando: 'BURN OUT THE RELAY', trooper: 'BURN OUT THE RELAY' },
   herhand: { jedi: 'TAKE HER HAND', mando: 'TAKE HER HAND', trooper: 'TAKE HER HAND' },

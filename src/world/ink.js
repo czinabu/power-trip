@@ -448,13 +448,39 @@ export function bakeArena(group, width = 0.045, far = false, oneInk = false){
     for (const g of b.geos) g.dispose();
     if (!merged) continue;
     const m = new THREE.Mesh(merged, b.mat);
-    if (b.parts) followGlow(m, b.parts);
+    if (b.parts){ followGlow(m, b.parts); m.userData.glowParts = b.parts; }
     m.castShadow = b.cast; m.receiveShadow = b.receive;
     if (b.mat.transparent) m.renderOrder = -1;   // (marks on the ground, under everything else that is see-through)
     m.userData.baked = true; m.matrixAutoUpdate = false;   // (merged in place: it never moves, so its matrix is never rebuilt)
     group.add(m); calls++;
   }
   return { meshes: baked.length, calls };
+}
+
+/* a piece of ground baked in several shares (world/zone-stream.js) ends up with several meshes of every material, each a draw
+   in the colour pass, the occlusion and the shadows. JOIN them: one mesh per material again. Returns the joins still to do,
+   each a small job of its own, so a frame can take as many as it has time for */
+export function joinBaked(root){
+  const sets = new Map();
+  root.traverse(o => {
+    if (!o.isMesh || !o.userData.baked) return;
+    const id = [o.material.uuid, o.castShadow, o.receiveShadow, o.renderOrder, Object.keys(o.geometry.attributes).sort()].join('|');
+    if (!sets.has(id)) sets.set(id, []);
+    sets.get(id).push(o);
+  });
+  return [...sets.values()].filter(l => l.length > 1).map(l => () => {
+    const g = mergeGeometries(l.map(o => o.geometry), false); if (!g) return;
+    const a = l[0], m = new THREE.Mesh(g, a.material);
+    m.castShadow = a.castShadow; m.receiveShadow = a.receiveShadow; m.renderOrder = a.renderOrder;
+    m.userData.baked = true; m.matrixAutoUpdate = false;
+    if (a.userData.glowParts){
+      let from = 0; const parts = [];
+      for (const o of l){ for (const p of o.userData.glowParts) parts.push({ ...p, from: p.from + from }); from += o.geometry.attributes.position.count; }
+      followGlow(m, parts); m.userData.glowParts = parts;
+    }
+    for (const o of l){ o.parent.remove(o); o.geometry.dispose(); }
+    root.add(m);
+  });
 }
 
 /* which baked props take the scale detail (SCALE_GLSL): box shapes at least DETAIL.minH tall (walls, towers, pillars,

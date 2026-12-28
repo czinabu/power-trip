@@ -104,8 +104,7 @@ function walk(p, me, dt, T, H){
 }
 function crowd(me, dt){
   if ((K.sortT -= dt) <= 0){ K.sortT = 0.3; muster(me); }
-  const T = troubleAt(), H = hushed(), n = limit(); let built = false;
-  for (const [i, r] of K.rows.entries()) for (const [key, m, cell] of [['C', Math.ceil(n * 0.36), COARSE], ['N', CLOSE, FINE]]) if (!r[key] && !built){ built = true; r[key] = crowdOf(null, m, { body: body(i), id: 'kheldar' + i, clips: FOLK_CLIPS, cell }); K.root.add(r[key].group); }
+  const T = troubleAt(), H = hushed();
   for (const r of K.rows){ if (r.C) r.C.step(dt); if (r.N) r.N.step(dt); }
   for (const p of K.act){
     const r = K.rows[p.look], clip = walk(p, me, dt, T, H), d = Math.hypot(p.x - me.x, p.z - me.z); if (!r.C || !r.N || p.i < 0 || p.i >= r.C.n) continue;
@@ -139,7 +138,10 @@ function look(s){
 export function startKheldar(key){
   K.on = false; K.root = null; K.men = []; if (lanes) for (const L of lanes) if (L.who) for (const p of L.who) p.i = p.j = -1; K.act = []; K.rows = []; startWatch(key === KEY); startCon(key === KEY); if (key !== KEY) return;
   const n = limit(); Object.assign(K, { on: true, t: 0, sortT: 0, level: shared.arenaLevel }); K.root = new THREE.Group(); K.root.name = 'kheldar-people'; K.root.userData.noBake = true; shared.arenaGroup.add(K.root);
-  K.rows = Array.from({ length: LOOKS }, () => ({ C: null, N: null, at: new Array(Math.ceil(n * 0.36)).fill(null), near: new Array(CLOSE).fill(null) })); K.men = FOLK.filter(m => !ASK.has(m.id)).map(m => ({ ...m, F: null, n: 0, talkT: 0 }));
+  K.rows = Array.from({ length: LOOKS }, () => ({ C: null, N: null, at: new Array(Math.ceil(n * 0.36)).fill(null), near: new Array(CLOSE).fill(null) }));
+  // (the bodies are taken here, behind the loading screen: each is a freeze of its own the first time)
+  for (const [i, r] of K.rows.entries()) for (const [key, m, cell] of [['C', Math.ceil(n * 0.36), COARSE], ['N', CLOSE, FINE]]){ r[key] = crowdOf(null, m, { body: body(i), id: 'kheldar' + i, clips: FOLK_CLIPS, cell }); K.root.add(r[key].group); }
+  K.men = FOLK.filter(m => !ASK.has(m.id)).map(m => ({ ...m, F: null, n: 0, talkT: 0 }));
 }
 /* once a frame (game/zone.js) */
 export function updateKheldar(dt){

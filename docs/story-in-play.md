@@ -56,10 +56,11 @@ Tests: `npm run smoke:battalion-grows`, `npm run smoke:coop-battalion-grows`.
 ![The pens, the trench on Hoth, the crate and the yard](screenshots/battalion-grows.jpg)
 
 **Who tests you has been in the mission with you.** Tarn keeps the refuge's ramp, Sera comes out of the cell you open, and Kast is
-in the trench on Hoth. In the walk after it they go and stand where the duel starts, say what the trial's card would have had them
-say as you walk over, and the trial begins with no card and no page (`src/game/run-in.js`; what waits, and until when:
+in the trench on Hoth. When it is won they put their blade away and walk up to you while the closing words are said, with no marker
+and no prompt, and once they are there it cuts to the two of you face to face: what the trial's card would have had them say is the
+first part of the duel's entrance, and the blades come out at the end of it (`src/game/run-in.js`; what waits, and until when:
 `docs/state-machines.md`). To do it for another trial: the guest on the mission (`guests`, with `post: [x, z]` for one who keeps their
-ground or `joins: { at, from, line }` for one who comes in part-way), an `into` on the mission's `doorway`, and a `talk` on the trial.
+ground or `joins: { at, from, line }` for one who comes in part-way), an `into` on the mission's `doorway` (with `from`, where you stand for the talk), and a `talk` on the trial.
 
 ## The trooper's
 

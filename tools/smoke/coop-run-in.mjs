@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE RUN-IN FOR TWO (tools/smoke/run-in.mjs is it alone): the Jedi hosts and somebody else is the guest, on the BUILT game with the
-// drawing off. The end of each mission that walks straight into its trial: whoever gives the trial is on the guest's screen too, waiting
-// where the host's has them · the host walks over · the entrance plays on both screens with no card, page or old picture left up on
+// drawing off. The end of each mission that walks straight into its trial: whoever gives the trial walks up to the host, and is in the
+// same place on the guest's screen · the entrance plays on both screens with no card, page or old picture left up on
 // either · both stand near the duel, on its field, and the guest is off the ship.
 // ONLY=refuge,lothal,hoth runs just those; PEER_PORT=… the signalling port (to run two copies side by side).
 //   npm run build && npm run smoke:coop-runin
@@ -31,11 +31,9 @@ async function way(w){
   } else await pair.each(host, '() => { if (GAME.shared.levelPhase === "mission" && !(C.t > performance.now())){ C.t = performance.now() + 700; GAME.skipObjective(); C.clear(); } }');
   await until(host, () => GAME.shared.levelPhase === 'aftermath', 60, 'the walk after it'); await pair.each(host);
   await both(() => { C.pages.length = 0; C.scene = false; C.leave = true; });
-  await until(host, () => !!GAME.calmTarget(), 30, 'the marker');
-  await pair.each(host, '() => { const t = GAME.calmTarget(); if (t && C.dist(t) > 1.5){ const p = C.P(), d = C.dist(t), k = Math.min(1, 0.12 / d); C.put(p.x + (t.x - p.x) * k, p.z + (t.z - p.z) * k, p.y); } }');
-  await until(host, `(() => { const t = GAME.calmTarget(); return t && C.dist(t) < 2; })()`, 30, 'the host getting there');
+  if (w.id !== 'lothal') await until(host, `(() => { const g = C.mate('${w.who}'); return g && C.dist(g.group.position) < 5; })()`, 40, w.who + ' coming over to the host');   // (hers is won in a ship: from the dark)
   const [a, b] = await both((n) => { const g = C.mate(n); return g && [g.group.position.x, g.group.position.z]; }, w.who);
-  need(a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 2.5, w.who + ' is somewhere else on the guest\'s screen: ' + a + ' / ' + b);
+  if (w.id !== 'lothal') need(a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 2.5, w.who + ' is somewhere else on the guest\'s screen: ' + a + ' / ' + b);
   for (const [p, n] of [[host, 'host'], [guest, 'guest']]) await until(p, `C.id() === '${w.trial}' && C.scene`, 40, 'the entrance on the ' + n + '\'s screen');
   await pair.each(host);
   for (const [p, n] of [[host, 'host'], [guest, 'guest']]) await until(p, () => !GAME.G.cutscene && C.live().length > 0, 30, 'the duel on the ' + n + '\'s screen');

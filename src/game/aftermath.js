@@ -28,8 +28,8 @@
 //   [x, z]     a spot on this map (a door out of it: the next chapter is on another map)
 //   (none)     the temple's great doors (world/arenas/temple.js): reaching them opens them, and walking through them
 //              is what fades (the Jedi's siege into the archive)
-// One with an `into` goes straight on into the trial after it (game/run-in.js): somebody waits for you there, the trial's own talk is
-// what is said on the way, and it lets them finish. On the same map there is no fade at all.
+// One with an `into` goes straight on into the trial after it (game/run-in.js): no marker, no line and no prompt. Whoever gives the
+// trial walks up to you while the closing words are said, and once they are there it cuts to the two of you.
 
 import { G, shared, enemies, keys } from '../state.js';
 import { setPhase } from './run-state.js';
@@ -44,8 +44,8 @@ import { stageHolds, finishCard } from '../ui/hud-stage.js';
 import { onSetFigures, meetAt } from './onset.js';
 import { trailDue, trailStart, trailOn, trailTelling, trailSkip, trailHud, trailTarget, trailAside, trailAhead } from './trail.js';
 import { handHold } from './in-hand.js';
-import { runInDue, runInTalk, sendAhead } from './run-in.js';
-import { aloft, setDown } from './endings.js';
+import { runInDue, runInMet, comeOver } from './run-in.js';
+import { aloft } from './endings.js';
 import { homeHud, homeTarget, homeHold } from './homecoming.js';
 import { dawnHud, dawnTarget } from './dawn.js';
 import { docksHud, docksTarget } from './docks.js';
@@ -61,7 +61,7 @@ import { burst } from '../fx/particles.js';
 import { MUSIC } from '../audio/music.js';
 import { moveOnHint, moveOnWords } from '../ui/moveon.js';
 import { net, on, send, connected } from '../net/session.js';
-import { templeDoors, doorState, doorFront, doorThrough, openDoors, goThrough, liftFade, fadeTo } from '../world/doorway.js';
+import { templeDoors, doorState, doorFront, doorThrough, openDoors, goThrough, liftFade } from '../world/doorway.js';
 import * as THREE from 'three';
 
 const COLOR = 0x9fe0ff;
@@ -75,7 +75,7 @@ const chapterNow = () => G.chapter >= 0 ? chapterOrder(G.actTwo)[G.chapter] : nu
 // the chapter's own exchange, or one from the pool for how it ended (none on top of closing words of its own that are still
 // being said as you walk); false: no calm for it
 function exchangeFor(c){
-  if (runInDue()) return runInTalk();   // (they have the trial to talk about)
+  if (runInDue()) return [];   // (what they have to say to each other is the start of the trial: game/run-in.js)
   const book = CALM[storyHero()] || CALM.jedi, own = book.chapters && book.chapters[c.id];
   if (own === false) return false;
   if (own) return own;
@@ -143,9 +143,9 @@ export function startCalm(){
   for (const e of enemies){ if (!e.dead && e.group) burst(new THREE.Vector3(e.group.position.x, 1.2, e.group.position.z), 0xffd28a, 10, 4, 3, 0.8); removeEnemy(e); }
   enemies.length = 0; G.spawnQueue.length = 0;
   const door = c.doorway && (c.doorway.at || templeDoors()) ? c.doorway : null;   // (the way on: THE WAY ON above)
-  Object.assign(A, { on: true, guest: false, t: 0, skipT: 0, find: 0, at: null, said: false, reached: false, reachT: 0, down: 0, lines, door, label: (door && door.label) || (CALM[storyHero()] || CALM.jedi).label || 'REGROUP', who: '' });
+  Object.assign(A, { on: true, guest: false, t: 0, skipT: 0, find: 0, at: null, said: false, reached: false, lines, door, label: (door && door.label) || (CALM[storyHero()] || CALM.jedi).label || 'REGROUP', who: '' });
   G.calm = true;
-  if (runInDue() && !aloft()) sendAhead();
+  if (runInDue()) comeOver();
   setPhase('aftermath', 0);
   MUSIC.setCue('calm');
   return true;
@@ -182,7 +182,7 @@ const skipping = () => moveOnWords((A.skipT || 0) / SKIP_HOLD);
 // for the HUD (ui/hud.js): the line while it runs, and where the waypoint points
 export function calmHud(){
   const home = homeHud() || dawnHud() || docksHud(); if (home) return home;   // (the last walk of all: game/homecoming.js, game/dawn.js, game/docks.js)
-  if (!A.on && !trailAside()) return null;
+  if (!A.on && !trailAside() || runInDue()) return null;   // (two people meeting need no waypoint: game/run-in.js)
   const find = trailHud(); if (find) return trailTelling() ? { title: find.title, status: A.guest ? '' : skipping() } : { title: find.title, status: find.status + (A.guest ? '' : ' · ' + skipping()) };
   const d = A.door, st = d ? (A.guest ? A.doorSt || 0 : doorState()) : 0;
   let status = !A.at ? 'TAKE A BREATH' : d ? (st ? d.through || 'WALK THROUGH THE DOORS' : d.to || 'WALK TO THE MARKER') : A.reached ? 'REGROUPED' : 'NO RUSH · WALK TO THE MARKER';
@@ -205,9 +205,9 @@ export function updateAftermath(dt){
     if (trailOn()){ A.t = Math.min(A.t, CALM_CFG.markAt); if (skipHeld(dt)){ if (trailTelling()){ A.skipT = 0; trailSkip(); } else skipNow(); } return; }
     A.find = 2; A.t = CALM_CFG.markAt; if (!A.door){ endCalm(false); return; }
   }
-  if (!A.at && markDue() && A.door && A.door.into && aloft()){   // (won from the hatch of a ship: it sets you down again first)
-    if (!A.down){ A.down = A.t; fadeTo(1, 0.5, true); }
-    if (A.t - A.down > 0.6){ setDown(); sendAhead(); fadeTo(0, 0.9); }
+  if (A.door && A.door.into && runInDue()){   // (nothing to walk to: they come to you, and it goes on from there)
+    if (A.t >= CALM_CFG.markAt && skipHeld(dt)){ skipNow(); return; }
+    if (doorState() < 2 && markDue() && ((aloft() || runInMet()) && !commsBusy() || A.t >= CALM_CFG.meet)) onward();
     return;
   }
   if (!A.at && markDue()){
@@ -222,7 +222,6 @@ export function updateAftermath(dt){
   if (A.t >= CALM_CFG.markAt && skipHeld(dt) && (!A.door || doorState() < 2)){ skipNow(); return; }
   if (!A.at) return;
   A.reached = A.reached || heroIn(A.at.x, A.at.z, CALM_CFG.reach);   // (either hero, in co-op)
-  if (A.reached && !A.reachT) A.reachT = A.t;
   if (A.door){ updateDoor(); return; }
   if ((A.reached && A.t >= CALM_CFG.min) || A.t >= CALM_CFG.max) endCalm(false);   // (the exchange doesn't hold the way out)
 }
@@ -231,8 +230,7 @@ const markDue = () => A.t >= CALM_CFG.markAt && !shared.askFirst && doorState() 
 // a doorway calm: at the doors they open and the marker moves just past them; through them the screen goes dark and
 // the chapter closes. Past the calm's time limit the doors open on their own, and a while after that it closes anyway
 function updateDoor(){
-  const st = doorState(), due = A.door.into ? A.reached && (!commsBusy() || A.t - A.reachT > CALM_CFG.hear) || A.t >= CALM_CFG.wait
-    : (A.reached && A.t >= CALM_CFG.min) || A.t >= CALM_CFG.max;
+  const st = doorState(), due = (A.reached && A.t >= CALM_CFG.min) || A.t >= CALM_CFG.max;
   if (!twoStep(A.door)){   // a spot: there, the screen goes dark
     if (st === 0 && due) onward();
     return;
@@ -253,13 +251,14 @@ function updateDoor(){
 // net/foes.js: what the host's snapshot carries while a calm is up ([x, z] of the rally point; 1 before it has one)
 export function calmSnap(){
   if (!A.on || A.guest) return undefined;
-  if (!A.at) return 1;
+  if (!A.at) return runInDue() && doorState() >= 2 ? 2 : 1;   // (2: gone dark, on the way into the trial: game/run-in.js)
   const at = [Math.round(A.at.x * 10) / 10, Math.round(A.at.z * 10) / 10];
   return A.door ? [...at, doorState()] : at;   // (a doorway calm: whether the doors are open, or the host has gone through)
 }
 // a guest: the host's snapshot. Shows the marker while the host's calm is up; takes it down when it ends
 export function calmSync(af){
-  if (af === 1){   // the closing words, or the choice: no marker yet
+  if (af === 1 || af === 2){   // the closing words, or the choice: no marker yet
+    if (af === 2) goThrough();
     A.seen = true;
     if (!A.on){ Object.assign(A, { on: true, guest: true, at: null, who: '', reached: false, sent: false, door: null, label: (CALM[storyHero()] || CALM.jedi).label || 'REGROUP' }); G.calm = true; }
   } else if (af){

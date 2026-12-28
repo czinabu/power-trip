@@ -118,10 +118,10 @@ for (const hero of HEROES){
       check(await page.evaluate(([bx, bz]) => GAME.player.group.position.x * bx + GAME.player.group.position.z * bz > GAME.shared.arenaHalf - 14, [bx, bz]), `${hero}: arriving at the door back`);
     };
     await walk(P.council, P.hall);
-    // the TEMPLE: in from the landing platform is the Grand Hall, and the rooms behind it go all the way round
+    // the TEMPLE: the landing platform leads in through the council, and the rooms go all the way round the hall
     if (hubId === 'temple'){
       await travel('landing');
-      for (const [from, to] of [['landing', 'hall'], ['hall', 'archives'], ['archives', 'trophies'], ['trophies', 'council'], ['council', 'forge'], ['forge', 'training'], ['training', 'hall']]) await walk(from, to);
+      for (const [from, to] of [['landing', 'council'], ['council', 'hall'], ['hall', 'archives'], ['archives', 'trophies'], ['trophies', 'council'], ['council', 'forge'], ['forge', 'training'], ['training', 'hall']]) await walk(from, to);
     }
 
     // the COUNCIL TABLE: an arcade mission, and back

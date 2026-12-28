@@ -28,7 +28,7 @@ const check = (ok, what) => { console.log((ok ? 'ok: ' : 'FAIL: ') + what); if (
 const HEROES = (process.env.HEROES || 'jedi,mando,trooper').split(',');
 const COUNCIL = { temple: 'council', kamino: 'warroom', covert: 'clan' };
 // each hub's ship to Jedha: [wing, x, z] of its station (data/hub.js: the temple's landing platform, the citadel's gunship, the covert's own ship)
-const SHIP = { temple: ['landing', 0, 3], kamino: ['deck', -21, -24], covert: ['hangar', -5, -9] };
+const SHIP = { temple: ['landing', 0, -3], kamino: ['deck', -21, -24], covert: ['hangar', -5, -9] };
 
 for (const hero of HEROES){
   const errors = [];

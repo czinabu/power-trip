@@ -257,22 +257,22 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uSky: SKY, uGround: GROUND, uFill: darkFill, uRim: inkRim, uDetail: surfaceDetail,
       uHero: hero && !(merged && merged.npc) ? heroRim : ONE, uCastFog: castFog });
-    if (merged) sh.uniforms.uPlate = { value: merged.plate };
+    if (merged) Object.assign(sh.uniforms, { uPlate: { value: merged.plate }, uGlow: { value: merged.glow } });
     else Object.assign(sh.uniforms, { uMetal: { value: metal }, uRough: { value: rough }, uRimK: { value: rimK } });
     sh.vertexShader = 'varying vec3 vDetP;\n' + (merged ? 'attribute vec3 inkCol;\nattribute vec4 inkSurf;\nattribute float inkSel;\nvarying vec3 vInkCol;\nvarying vec4 vInkS;\nvarying float vInkSel;\n' + (hero ? 'attribute float inkBias;\nvarying float vInkBias;\n' : '') : '')
       + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vDetP = position;' + (merged ? ' vInkCol = inkCol; vInkS = inkSurf; vInkSel = inkSel;' + (hero ? ' vInkBias = inkBias;' : '') : ''));
     // (in the source, not m.defines: a unit's own armour material is a clone(), and clone() drops defines)
     sh.fragmentShader = '#define LOOK_CAST\n' + (merged ? '#define INK_MERGED\n' : `#define DETAIL_KIND ${kind}\n`) + sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uSky, uGround;\nuniform float uFill, uRim, uDetail, uHero, uCastFog;\nvarying vec3 vDetP;'
-        + (merged ? '\n#define uBeskar vInkS.w' : '\n#define uBeskar float(DETAIL_KIND)') + (merged ? '\nuniform vec3 uPlate;\nvarying vec3 vInkCol;\nvarying vec4 vInkS;\nvarying float vInkSel;\n' + (hero ? 'varying float vInkBias;\n' : '') + '#define uMetal vInkS.x\n#define uRough vInkS.y\n#define uRimK vInkS.z\n'
+        + (merged ? '\n#define uBeskar vInkS.w' : '\n#define uBeskar float(DETAIL_KIND)') + (merged ? '\nuniform vec3 uPlate, uGlow;\nvarying vec3 vInkCol;\nvarying vec4 vInkS;\nvarying float vInkSel;\n' + (hero ? 'varying float vInkBias;\n' : '') + '#define uMetal vInkS.x\n#define uRough vInkS.y\n#define uRimK vInkS.z\n'
                   : '\nuniform float uMetal, uRough, uRimK;') + DETAIL_GLSL)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (hero ? heroBandSetup('uMetal', merged ? 'vInkS.w' : 'float(DETAIL_KIND)', merged ? '(vInkBias - 0.5) * 0.8' : '0.0') : '') + (merged ? DETAIL_FRAG_MERGED : DETAIL_FRAG))
       .replace('#include <gradientmap_pars_fragment>', hero ? HERO_BANDS : '#include <gradientmap_pars_fragment>')
       .replace('#include <fog_fragment>', CAST_FOG_GLSL)
       // (merged: the part's own colour, before the stock colour step, so the armour wear that follows it sees it)
       .replace('#include <color_fragment>', (merged ? 'diffuseColor.rgb = vInkSel < 0.5 ? vInkCol : (vInkSel < 1.5 ? diffuse : uPlate) * vInkCol;\n#include <color_fragment>' : '#include <color_fragment>') + (hero ? heroLift(merged ? 'vInkS.w' : 'float(DETAIL_KIND)') : ''))
-      // (merged: the material's emissive, the hit flash and the wind-up glow, lights only the parts that take its colour)
-      .replace('#include <emissivemap_fragment>', merged ? 'totalEmissiveRadiance *= step(0.5, vInkSel) * step(vInkSel, 1.5);\n#include <emissivemap_fragment>' : '#include <emissivemap_fragment>')
+      // (merged: the material's emissive, the hit flash and the wind-up glow, lights only the parts that take its colour; its glow, all of it)
+      .replace('#include <emissivemap_fragment>', merged ? 'totalEmissiveRadiance *= step(0.5, vInkSel) * step(vInkSel, 1.5); totalEmissiveRadiance += uGlow;\n#include <emissivemap_fragment>' : '#include <emissivemap_fragment>')
       .replace('#include <opaque_fragment>', `
         vec3 vv = normalize(vViewPosition);   // towards the camera
         vec3 nn = normalize(normal);
@@ -375,8 +375,9 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
    the game can also retint), held by reference so changing it shows at once. */
 export function inkMergedMaterial(o = {}){
   const plate = o.plate || new THREE.Color(1, 1, 1);
-  const m = inkSurface(new THREE.MeshToonMaterial({ color: o.color != null ? o.color : 0xffffff, gradientMap: toonRamp() }), 0, 0.8, 1, 0, !!o.hero, { plate, npc: !!o.npc });
-  m.userData.plate = plate;
+  const glow = new THREE.Color(0, 0, 0);
+  const m = inkSurface(new THREE.MeshToonMaterial({ color: o.color != null ? o.color : 0xffffff, gradientMap: toonRamp() }), 0, 0.8, 1, 0, !!o.hero, { plate, glow, npc: !!o.npc });
+  m.userData.plate = plate; m.userData.glow = glow;
   return m;
 }
 /* the per-vertex surface of one part for a merged model: its material's colour (or which tintable colour it takes), its

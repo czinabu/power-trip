@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// PROFILE > MASTERS: the three masters of this hero's story, the power each has another way with, and which way it works
+// PROFILE > MASTERS: the three masters of this hero's story, the power each makes more of, and which way it works
 // now (data/teachings.js, game/teachings.js). A master's row: their face, then the two ways side by side; press one to use
 // it, any time, in a run too. A way not learned yet says where its master waits, with the button that goes there. A master
 // the story hasn't reached stands sealed and unnamed. The look: styles/heroes/masters.css, on the shown hero's --hx-* tokens.
@@ -29,7 +29,7 @@ function row(h, m){
   const on = pickOf(h, t.power) === t.id, go = h === G.hero && !runLive();
   return '<div class="ms-row" data-master="' + t.id + '"><span class="ms-face" data-face="' + esc(t.by) + '">' + (faces.get(t.by) ? '<img alt="" src="' + faces.get(t.by) + '">' : '') + '</span>' +
     '<div class="ms-body"><h4>' + esc(t.by) + '</h4><div class="ms-ways">' + way(t, !on, false, true) + way(t, on, true, m.learned) + '</div>' +
-    '<p>' + esc(t.ds) + '</p><ul><li class="up"><i>' + W.gain + '</i>' + esc(t.more) + '</li><li class="dn"><i>' + W.lose + '</i>' + esc(t.less) + '</li></ul>' +
+    '<p>' + esc(t.ds) + '</p><ul><li class="up"><i>' + W.gain + '</i>' + esc(t.more) + '</li><li class="dn"><i>' + W.keep + '</i>' + esc(t.keep) + '</li></ul>' +
     (m.learned ? (go ? '<span class="btn ms-again" data-lesson="' + t.id + '">' + W.again + '</span>' : '')
       : '<div class="ms-ask">' + (go ? '<span class="btn primary" data-lesson="' + t.id + '">' + W.train + '</span><span>' + W.ask + '</span>' : '<span>' + W.notNow + '</span>') + '</div>') + '</div></div>';
 }

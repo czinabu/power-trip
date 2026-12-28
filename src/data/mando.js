@@ -79,7 +79,9 @@ export const MANDO = {
   // THE GADGETS' BODY MOVEMENTS (player/anim/gadgetpose.js) — how long each plays (s) and when the thing itself leaves:
   // the arm is out before anything flies. deto.under: a throw closer than this (m) goes underarm
   gadget: { rocket: { time: 0.62, at: 0.11 }, birds: { time: 0.66, at: 0.26 }, deto: { time: 0.62, at: 0.2, under: 8 },
-            lob: { time: 0.55, at: 0.2 }, yank: { time: 0.75 }, reel: { time: 0.6 } },
+            lob: { time: 0.55, at: 0.2 }, yank: { time: 0.75 }, reel: { time: 0.6 },
+            // what the masters teach (data/teachings.js), the trooper's too
+            watch: { time: 0.95 }, fly: { time: 0.6 }, stomp: { time: 0.5 }, order: { time: 0.72 }, march: { time: 0.5 }, callin: { time: 1.0 } },
 };
 // THE GUNS. fire: 'semi'(1/click) · 'auto'(hold) · 'burst'(a click fires `burst` bolts `burstGap` s apart) · 'rifle'(disruptor) · 'saber'(melee)
 // ENERGY model (Battlefront-2 style): no ammo. Each shot adds HEAT; cap it and you OVERHEAT and must wait for a full

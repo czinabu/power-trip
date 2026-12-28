@@ -13,18 +13,21 @@
 //   color2   the second beskar colour (else a shade of the first)    suit   the flight suit under it
 //   cut      { cape: 'half', odd: true (the left pauldron in the second colour), crest: true (a raised fin on the helmet), bells: false (no pauldrons), stalk: false (no
 //            rangefinder), build: { chest, hips, deep, arm, leg, head } }: each as the hero's own option looks
+//
+// A dress with a `figure` (a name in data/cast.js) is drawn as that very cutscene figure in the fight, weapon in hand, laid over
+// this body each frame (game/foe-figure.js). The rest of the dress still says what it holds, and the colour of a piece cut off it.
 
 import { MARSHAL } from './allies.js';
 import { IRON } from './factions.js';
 
 export const NAMED_LOOKS = {
   // KAEL VARR, the Mandalorian's first challenge (trial-first)
-  'THE CHALLENGER': { model: 'mandalorian', color: 0x5f6e45, color2: 0x7e4428, suit: 0x3c4230, cloth: 0x7b6b52, eye: 0xffb04a, weapon: 'disruptor', kit: 'hunter', cut: { cape: 'half', odd: true } },
+  'THE CHALLENGER': { figure: 'KAEL VARR', model: 'mandalorian', color: 0x5f6e45, color2: 0x7e4428, suit: 0x3c4230, cloth: 0x7b6b52, eye: 0xffb04a, weapon: 'disruptor', kit: 'hunter', cut: { cape: 'half', odd: true } },
   // SKYE, the clan's ace (trial-acrobat): light on her feet, bare at the shoulders
-  'THE JET ACE': { model: 'mandalorian', color: 0x3e5f8a, color2: 0xaab4c0, suit: 0x222b40, cloth: 0xd8dde2, eye: 0x8fd0ff, weapon: 'blasters', kit: 'ace', person: { v: 0, fem: true },
+  'THE JET ACE': { figure: 'SKYE', model: 'mandalorian', color: 0x3e5f8a, color2: 0xaab4c0, suit: 0x222b40, cloth: 0xd8dde2, eye: 0x8fd0ff, weapon: 'blasters', kit: 'ace', person: { v: 0, fem: true },
                    cut: { bells: false, stalk: false, build: { chest: 0.95, hips: 0.97, deep: 0.94, arm: 0.92, leg: 0.94, head: 0.97 } } },
   // BRAKKA, who held the fort on Thane (trial-knight)
-  'THE CLAN CHAMPION': { model: 'mandalorian', color: 0x8a2a26, color2: 0x4a4f58, suit: 0x16171a, cloth: 0x1e1d20, eye: 0xff7a4a, weapon: 'repeater', kit: 'champion',
+  'THE CLAN CHAMPION': { figure: 'BRAKKA', model: 'mandalorian', color: 0x8a2a26, color2: 0x4a4f58, suit: 0x16171a, cloth: 0x1e1d20, eye: 0xff7a4a, weapon: 'repeater', kit: 'champion',
                          cut: { cape: 'half', crest: true, stalk: false, build: { chest: 1.1, hips: 1.06, deep: 1.08, arm: 1.12, leg: 1.08, head: 1.03 } } },
   // the Magistrate's gate warden: a Mandalorian who took his beskar and his orders
   'THE IRON WARDEN': { model: 'mandalorian', color: 0x4a4a52, color2: 0x2a2a30, suit: 0x141417, cloth: 0x3a1a16, eye: 0xff5a2a, weapon: 'warspear', kit: 'warden',

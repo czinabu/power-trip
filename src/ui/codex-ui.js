@@ -21,6 +21,7 @@ import { dressElite } from '../enemies/elites.js';
 import { updateUpper } from '../enemies/upper.js';
 import { buildBoss } from '../boss/mesh.js';
 import { castPreview } from '../game/cast.js';
+import { dressStaged } from '../game/foe-figure.js';
 import { svgIcon } from './icons.js';
 import { G } from '../state.js';
 import { syncHolocronPages } from '../game/secrets.js';
@@ -96,7 +97,7 @@ function buildModel(E, k){
   else if (E.kind === 'find') g = findModel(E);   // (as it stands on the map: world/find-props.js)
   if (!g) g = new THREE.Group();
   const holder = new THREE.Group();
-  holder.add(g);
+  holder.add(g); dressStaged(g, 0.016);   // (one the story shows, as their cutscene figure)
   const m = { holder, g, F: {}, broad: E.kind === 'find' || E.kind === 'era' || E.kind === 'beast', beast: E.kind === 'beast' && E.id, ...measure(holder) };
   _models.set(key, m);
   return m;
@@ -175,7 +176,7 @@ function frame(now){
   if (cur){
     cur.holder.rotation.y = spin;
     if (!dark && cur.beast) posture(cur.g, dt, POSES[cur.beast === 'longarm' ? 'sit' : 'look'], 3, () => 0);   // (it stands, and looks about)
-    else if (!dark && cur.g.userData.chest) updateUpper(cur.F, cur.g, dt, null);   // it breathes, and a staff stays in both hands
+    else if (!dark && cur.g.userData.chest) { updateUpper(cur.F, cur.g, dt, null); dressStaged(cur.g, dt); }   // it breathes, and a staff stays in both hands
   }
   stage.overrideMaterial = dark ? SIL : null;
   R.render(stage, cam);

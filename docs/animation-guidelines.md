@@ -234,6 +234,7 @@ Every power is its own whole-body move, so you can tell a Push from a Pull from 
 
 - **The power comes from the ground.** The hips drop and the shoulder turns in behind the hand. A power that only lifts an arm reads as a wave.
 - **The saber gets out of the way.** `blade` names the guard the saber hand takes meanwhile; `run` tucks it behind the hip.
+- **What a master teaches has its own move** (`data/teachings.js`), never the ordinary power's: Held Breath presses the air down with a flat palm and holds dead still (`hush`, `still`). The gunners' are in `anim/gadgetpose.js` (`scorch`, `watch`, `fly`, `stomp`, `order`, `march`, `callin`) and `anim/boots.js`. `HERO=mando node tools/shots/force-film.mjs` films them.
 - **The hit lands on the open pose.** Push goes off at once, so its wind-up is two frames. Repulse gathers first and goes off as he opens out (`hit`, `jedi/force.js` afterWind).
 - **Saber away:** the weapon hand is held out for it, gives as it lands, and the other hand hangs. Circling Blade leaves both hands free.
 - **On the run** the legs keep the stride, holstered both hands do it, and a cut begun after a power takes the body back.
@@ -360,6 +361,22 @@ troopers' body: foes, the squad, civilians).
 - A co-op guest's puppet works all of this out from the snapshot, so don't read `aim` or anything only the host knows.
 - Film: `AIM=1 node tools/shots/idles.mjs <out> grunt,brute` and `AIM=1 BLOCK=R,L,H,Lo node tools/shots/idles.mjs <out> acolyte:soresu`.
   For the stances above, `BLOCK=ready` or `BLOCK=guard,guardL,guardH,guardLo`; `ZOOM=2` comes closer.
+
+## The people you duel, in their own body
+
+Ilsa, Tarn, Sera, Kast, Vael, Kael, Skye and Brakka talk as hero-model figures (`game/cast.js`) and fight on the lighter body
+every enemy shares (`enemies/mesh.js`). A look with a `figure` (`data/saber-cast.js`, `data/named-looks.js`: a name in
+`data/cast.js`) keeps the detailed model through the fight, the finisher, the codex and on a partner's screen.
+
+- The shared body still does everything: AI, poses, hits, cuts. Only its weapon is drawn. `game/foe-figure.js` lays the figure
+  over it once a frame, last, so **pose the body as for any foe** and the figure follows. Never pose the figure itself.
+- The fists come first. Each hand is set on the hilt, gun or pole where the body holds it, then the arm is solved to that wrist, so
+  blades meet where they always did. An arm that can't reach takes the shoulder along, then gives a little (`FIGURE`).
+- Something new for a hand to hold needs its own slot on the body, named in `HELD`, or it is hidden with the rest.
+- The hit flash and wind-up glow come from the body's `bodyMat`, over the whole figure and gentler.
+- Not carried over: the glowing score a lightsaber leaves on armour. A part cut off is the lighter body's.
+- A figure takes a good part of a second to build, so a mission builds its own behind the loader (`readyFigures`). At most
+  `FIGURE.most` at once; anyone past that keeps the lighter body.
 
 ## Gait
 

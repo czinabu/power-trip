@@ -110,7 +110,9 @@ const CONTROLS = {
       ['F', 'Flamethrower', 'Unlocks after wave 2 · sets foes alight, and ordinary troops panic · with a prompt up (TALK, a temple station), F interacts instead'],
       ['Q', 'Wrist rocket', 'From the start · floors troopers, staggers brutes and blows jet troopers out of the sky · into a boss\'s wind-up it cuts the move short, now and then (so do the detonator, the jetpack missile and the Darksaber)'],
       ['X', 'Grappling hook', 'Earned with XP · or Jetpack Slam'],
+      ['HOLD X', 'Boots First', 'A tap still pulls a foe to you · keep X held and the hook takes you to them, both boots first · switch it off on PROFILE, under MASTERS'],
       ['V', 'Whistling Birds', 'Earned with XP · they strike foes in plain sight that you have swept the crosshair over (the pips on the slot) · or the Thermal Detonator, thrown onto the crosshair: aim lower to drop it close, higher to send it far, shoot it in the air for a bigger blast'],
+      ['HOLD V', 'The Watch', 'A tap still sends the birds after your marks · keep V held and they circle you, and strike whoever gets close · switch it off on PROFILE, under MASTERS'],
       ['G', 'Bacta stim', 'Earned with XP · a self-heal'],
       ['Z', 'Jetpack missile', 'The final upgrade'],
     ]},
@@ -293,7 +295,7 @@ const POWER_ROWS = {
   'Flamethrower': ['flame'], 'Grappling hook': ['grapple', 'mslam'], 'Whistling Birds': ['birds', 'deto'], 'Bacta stim': ['bacta'], 'Jetpack missile': ['jetmissile'],
   'Spear stab': ['disruptor'], 'Darksaber heavy cut': ['darksaber'], 'Darksaber finisher': ['darksaber'], 'Ignite / retract Darksaber': ['darksaber'], 'Darksaber throw': ['darksaber'],
 };
-const TAUGHT_ROWS = { 'Circling Blade': 'circle' };   // (a master's way: once their lesson is won, data/teachings.js)
+const TAUGHT_ROWS = { 'Circling Blade': 'circle', 'Boots First': 'boots', 'The Watch': 'watch' };   // (a master's way: once their lesson is won, data/teachings.js)
 export function renderControls(hero){
   const el = document.getElementById('ctl'); if (!el) return;
   wireTip(el); hoverRow = focusRow = null; placeTip();

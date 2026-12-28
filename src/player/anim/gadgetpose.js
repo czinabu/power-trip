@@ -1,11 +1,11 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// The Mando's body behind each gadget: the left arm (the vambrace) and the lean and turn of the chest, laid over whatever
+// The Mando's body behind each gadget (and the trooper's behind what his masters teach): the left arm (the vambrace) and the lean and turn of the chest, laid over whatever
 // the arms were doing (the guns: anim/guns.js). Timings: data/mando.js MANDO.gadget; the gadgets call gadgetPose().
 //
 // Everything is in chest space (+x his right, +y up, +z ahead), solved on IK like the beskar guard (player/animation.js).
 
 import * as THREE from 'three';
-import { G, player } from '../../state.js';
+import { G, player, isMando } from '../../state.js';
 import { clamp } from '../../utils.js';
 import { MANDO } from '../../data/mando.js';
 import { DIM } from '../model/rig.js';
@@ -14,8 +14,9 @@ import { aimFrom } from './guns.js';
 
 const smooth01 = k => k * k * (3 - 2 * k);
 export function gadgetPose(kind){ player.gadget = { kind, t: 0 }; }
-const onLine = () => !!(player.ride && player.ride.line);   // his hand is on the cable, or the winch's line (player/ride.js)
-const active = () => onLine() ? 'line' : player.flaming ? 'flame' : player.leash ? 'leash' : player.gadget ? player.gadget.kind : null;
+const onLine = () => isMando() && !!(player.ride && player.ride.line);   // his hand is on the cable, or the winch's line (player/ride.js)
+const active = () => onLine() ? 'line' : player.flaming ? player.sweep != null ? 'scorch' : 'flame' : player.leash ? 'leash' : player.gadget ? player.gadget.kind : player.march && !gunBusy() ? 'march' : null;
+const gunBusy = () => player.firing || player.zoom || player.blockHeld || player.aiming > 0 || G.gt - (player.lastShotT ?? -9) < 0.5;   // (BRISK's shield goes up on the arm that isn't shooting)
 // the gun waits, lowered, while the left arm works (a shot, a scope or RMB still brings it up)
 export function gunTucked(){
   if (onLine()) return false;
@@ -57,6 +58,40 @@ function shape(kind, t, d, sh, far){
     const j = Math.sin(G.gt * 47) * 0.006 + Math.sin(G.gt * 31) * 0.005;
     P.hand.copy(sh).addScaledVector(d, reach * 0.95); P.hand.y += j; P.hand.x += j * 0.6;
     P.lean = 0.28; P.turn = 0.5; P.sink = 0.07;
+  } else if (kind === 'scorch'){
+    // KAEL VARR's: down low over bent knees, the arm swung from side to side across the ground ahead of him, the hips
+    // and shoulders going with it like a man with a scythe
+    const s = player.sweep || 0;
+    P.hand.copy(sh).addScaledVector(d, reach * 0.8); P.hand.y -= 0.3; P.hand.x += 0.12 + s * 0.36; P.hand.z -= Math.abs(s) * 0.06;
+    P.pole.copy(OUT); P.lean = 0.5; P.turn = 0.25 + s * 0.75; P.sink = 0.2;
+  } else if (kind === 'watch'){
+    // BRAKKA's: from level, the arm goes straight up over his head and draws a slow ring in the air for them to fly
+    const up = smooth01(clamp(t / 0.2, 0, 1)), a = t * 13, r = 0.17 * smooth01(clamp((t - 0.12) / 0.15, 0, 1));
+    P.hand.copy(sh).addScaledVector(d, reach * 0.68);
+    P.hand.lerp(_a.set(sh.x + 0.06 + Math.cos(a) * r, sh.y + reach * 0.9, sh.z + 0.08 + Math.sin(a) * r), up);
+    P.pole.copy(OUT); P.lean = -0.1 * up; P.turn = 0.34 * (1 - up) + 0.1; P.sink = 0.03;
+  } else if (kind === 'fly'){
+    // SKYE's: laid right back on the line, both boots going first (the legs: anim/boots.js)
+    P.hand.copy(sh).addScaledVector(d, reach * 0.93); P.hand.y += 0.06; P.lean = -0.5; P.turn = 0.3;
+  } else if (kind === 'stomp'){
+    // ...the kick goes in: the arm thrown out wide and back for balance, then he folds up over his knees off them
+    const f = smooth01(clamp((t - 0.12) / 0.25, 0, 1));
+    P.hand.set(sh.x - reach * (0.8 - 0.3 * f), sh.y + 0.12 - 0.3 * f, sh.z - 0.2 + 0.4 * f); P.pole.copy(BACK);
+    P.lean = -0.62 + 0.95 * f; P.turn = -0.25 * (1 - f);
+  } else if (kind === 'order'){
+    // SGT. VANT's: the fist drawn back by the jaw, then the whole arm thrown out at the one he is naming, and held there
+    const out = smooth01(clamp((t - 0.13) / 0.08, 0, 1)), j = kick(t, 0.2, 0.07);
+    P.hand.set(sh.x + 0.1, sh.y + 0.1, sh.z + 0.12).lerp(_a.copy(sh).addScaledVector(d, reach * (0.98 - 0.05 * j)), out);
+    P.pole.copy(out < 0.5 ? BACK : DOWN); P.lean = -0.1 + 0.26 * out; P.turn = -0.35 + 0.95 * out; P.sink = 0.06 * out;
+  } else if (kind === 'march'){
+    // BRISK's: the emitter carried high on the forearm, over and ahead of the helmet, the head down under it
+    P.hand.set(sh.x + 0.16, sh.y + 0.42, sh.z + 0.26); P.hand.y += Math.sin(G.gt * 9) * 0.008; P.pole.set(-0.8, -0.2, 0.5).normalize();
+    P.lean = 0.16; P.turn = 0.3; P.sink = 0.06;
+  } else if (kind === 'callin'){
+    // HAMMER's: two fingers to the helmet to call it, the fist lifted high, then brought down like a hammer
+    const lift = smooth01(clamp((t - 0.34) / 0.16, 0, 1)), fall = smooth01(clamp((t - 0.58) / 0.09, 0, 1));
+    P.hand.set(sh.x + 0.05, sh.y + 0.24, sh.z + 0.12).lerp(_a.set(sh.x - 0.06, sh.y + reach * 0.92, sh.z - 0.02), lift).lerp(_b.set(sh.x + 0.16, sh.y - 0.22, sh.z + reach * 0.62), fall);
+    P.pole.copy(OUT); P.lean = 0.08 - 0.24 * lift + 0.52 * fall; P.turn = 0.1 - 0.4 * lift + 0.7 * fall; P.sink = 0.13 * fall;
   } else if (kind === 'rocket'){
     // braced: the arm locked out, then the launch kicks back through the elbow and the shoulder
     const c = kick(t, T.rocket.at, 0.1);
@@ -96,11 +131,11 @@ export function poseGadget(dt, R, vis, aim, free){
   const g = player.gadget;
   if (g){
     g.t += dt;
-    const over = g.t > (MANDO.gadget[g.kind] || MANDO.gadget.reel).time && !((g.kind === 'yank' || g.kind === 'reel') && player.grappleActive);
+    const over = g.t > (MANDO.gadget[g.kind] || MANDO.gadget.reel).time && !((g.kind === 'yank' || g.kind === 'reel' || g.kind === 'fly') && player.grappleActive);
     if (over || !free) player.gadget = null;
   }
   const kind = free ? active() : null;
-  if (kind){ kindNow = kind; tNow = player.gadget && kind !== 'leash' && kind !== 'flame' ? player.gadget.t : 0; } else tNow += dt;
+  if (kind){ kindNow = kind; tNow = player.gadget && kind !== 'leash' && kind !== 'flame' && kind !== 'scorch' ? player.gadget.t : 0; } else tNow += dt;
   k += ((kind ? 1 : 0) - k) * Math.min(1, dt * (kind ? (kind === 'birds' || kind === 'line' ? 20 : 32) : free ? 9 : 40));
   if (k < 0.004){ k = 0; lean = 0; return; }
   const A = R.armL, sh = A.sh.position;

@@ -7,7 +7,7 @@
 // keeps the list, game/hub-welcome.js walks you there.
 //
 // Each piece: id (what it's remembered by, per hero, per save file), act (the station it leads to: the first station in
-// the hub with one of these acts, wings in the map's order), task (the step as each hub's questline lists it: short, a verb
+// the hub with one of these acts, wings in the map's order; or `out`: the hub's way out on foot), task (the step as each hub's questline lists it: short, a verb
 // first), and what each hub's guide says (the same voices as the welcome's). What makes it "new" lives in game/hub-news.js
 // NEW, under the same id. Edit freely.
 
@@ -26,9 +26,9 @@ export const NEWS = [
       kamino: 'You\'ve made Sergeant, brother, so you can name a second. The squad\'s at the firing range: pick who leads when you go down.',
       covert: 'Rin, one of the ten, waits for you in the sparring pit. Take the foundling in, and they will hunt beside you.',
     } },
-  { id: 'yard', act: ['shuttle', 'ship'],
+  { id: 'yard', act: [], out: true,
     task: { temple: 'Visit the clones at the foot of the stair' },
-    say: { temple: 'The clones who came with you have made camp in the valley. Go out past the landing platform and down the long stair. They will not come in until they are asked.' } },
+    say: { temple: 'The clones who came with you have made camp in the valley. Go out by the great door of the hall and down the long stair. They will not come in until they are asked.' } },
   { id: 'gate', act: ['council'],
     task: { temple: 'Ask the council about the Sith gate', kamino: 'Read the new op on the holotable', covert: 'Read the new job on the war table' },
     say: {

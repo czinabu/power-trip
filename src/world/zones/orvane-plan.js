@@ -62,9 +62,9 @@ export function planOrvane(Z){
 
   /* ---------------- THE BURNED COVERT: what is left of a clan's houses between three tables, and a row of names somebody keeps ---------------- */
   keep(-322, 262, -220, 336);
-  for (const [x, z, r, a] of [[-268, 282, 5.4, 0.9], [-286, 300, 6, 2.2], [-262, 306, 5, -0.6], [-284, 326, 5.2, 2.8], [-246, 318, 4.6, -1.4], [-306, 278, 5, 1.4]]) put({ t: 'husk', x, z, r: r + 0.8, h: 5, a });
-  for (let i = 0; i < 9; i++) put({ t: 'namestone', x: -316 + (i % 2) * 0.7, z: 294 + i * 3, h: 1.5 + (i * 5 % 4) * 0.2 });
-  put({ t: 'brazier', x: -309, z: 306 }); for (const [x, z] of [[-272, 296], [-254, 292]]) put({ t: 'crates', x, z, n: 2, yaw: 0 });
+  for (const [x, z, r, a] of [[-268, 282, 5.4, 0.9], [-286, 300, 6, 2.2], [-262, 306, 5, -0.6], [-284, 326, 5.2, 2.8], [-246, 318, 4.6, -1.4], [-300, 268, 5, 1.4]]) put({ t: 'husk', x, z, r: r + 0.8, h: 5, a });
+  for (let i = 0; i < 9; i++) put({ t: 'namestone', x: -338 + Math.cos(-1.03 + i * 0.055) * 54.5, z: 330 + Math.sin(-1.03 + i * 0.055) * 54.5, h: 1.5 + (i * 5 % 4) * 0.2 });
+  put({ t: 'brazier', x: -292.3, z: 294.3 }); for (const [x, z] of [[-272, 296], [-254, 292]]) put({ t: 'crates', x, z, n: 2, yaw: 0 });
 
   /* ---------------- WAYMARKS down both sides of every road ---------------- */
   for (const [line, w] of ROADS){

@@ -3,6 +3,8 @@
 // a patrol comes round a corner some way off, on open ground that walks to them, and hunts them. Beat it and the district
 // rests a while before the next. The further from the gate, the tougher the patrol (its tier is a wave's worth: the foes'
 // health and tricks follow it, enemies/elites.js). A patrol nobody is near any more (every hero well off) is let go.
+// A district can send RIDERS instead (`ride` in its threat: bands of data/raiders.js roles, in turn): they come in from a long way off, on
+// speeders, and once its `lookout` quest is done somebody up high calls out which way.
 // A quest's foes (game/zone-quests.js) come on top of these, and are never let go.
 //
 // CO-OP: the host owns every foe, as in every mode (net/foes.js), so only the host (or a solo hero) sends patrols, and it
@@ -21,6 +23,10 @@ import { partnerStand } from '../net/partner.js';
 import { net, connected } from '../net/session.js';
 import { V3 } from '../utils.js';
 import { zoneMemo } from './profile.js';
+import { RAIDER } from '../data/raiders.js';
+import { sendRaid, sendRaider } from '../speeder/raiders.js';
+import { segBlockedBySolids } from '../world/collision.js';
+import { showBanner } from '../ui/banners.js';
 
 export const FIGHT_TUNE = {
   near: 22, far: 34,   // m from the hero a patrol comes in
@@ -64,7 +70,7 @@ export function updateZoneFights(dt){
     const e = enemies[i];
     if (!e.zr || e.dead) continue;
     const p = e.group.position;
-    if (H.every(h => Math.hypot(h.x - p.x, h.z - p.z) > FIGHT_TUNE.letGo)){ removeEnemy(e); enemies.splice(i, 1); }
+    if (H.every(h => Math.hypot(h.x - p.x, h.z - p.z) > (e.raid ? e.raid.away ? RAIDER.gone : RAIDER.letGo : FIGHT_TUNE.letGo))){ removeEnemy(e); enemies.splice(i, 1); }
   }
   // which districts a hero is in now, and for how long
   const here = {};
@@ -76,10 +82,11 @@ export function updateZoneFights(dt){
     F.inT[id] = (F.inT[id] || 0) + FIGHT_TUNE.every;
     F.rest[id] = Math.max(0, (F.rest[id] || 0) - FIGHT_TUNE.every);
     const th = F.life.threat[id];
-    if (!th || !th.tier || quiet() || F.inT[id] < FIGHT_TUNE.first || F.rest[id] > 0) continue;
+    if (!th || !th.tier || quiet() || F.inT[id] < (th.first || FIGHT_TUNE.first) || F.rest[id] > 0) continue;
     const mine = live.filter(e => e.zr === id);
     if (mine.length) continue;   // its patrol is still out
     if (F.sent[id]){ F.sent[id] = 0; F.rest[id] = th.rest; continue; }   // its last one was beaten (or let go): it rests
+    if (th.ride){ const at = pickFar(here[id], H); if (at && live.length + 2 <= cap){ sendRiders(id, th, at, here[id]); F.sent[id] = 1; return; } continue; }
     const n = th.n + Math.min(FIGHT_TUNE.partyMax, here[id].length - 1);
     if (live.length + n > cap) continue;
     const at = pickSpot(id, here[id], H);
@@ -103,6 +110,24 @@ function pickSpot(id, hs, H){
   }
   return null;
 }
+// out on the salt, a long way off, with nothing between
+function pickFar(hs, H){
+  for (let k = 0; k < 14; k++){
+    const h = hs[k % hs.length], a = Math.random() * Math.PI * 2, r = RAIDER.come[0] + Math.random() * (RAIDER.come[1] - RAIDER.come[0]), x = h.x + Math.sin(a) * r, z = h.z + Math.cos(a) * r;
+    if (Math.max(Math.abs(x), Math.abs(z)) > F.Z.size / 2 - 20 || Math.max(Math.abs(x), Math.abs(z)) < RAIDER.town + 20 || segBlockedBySolids(x, z, h.x, h.z) || H.some(o => Math.hypot(o.x - x, o.z - z) < RAIDER.come[0] - 25)) continue;
+    return { x, z, h };
+  }
+  return null;
+}
+const COMPASS = ['SOUTH', 'SOUTH-EAST', 'EAST', 'NORTH-EAST', 'NORTH', 'NORTH-WEST', 'WEST', 'SOUTH-WEST'];
+let bands = 0;
+function sendRiders(id, th, at, hs){
+  const was = G.waveTotal, L = F.life.lookout; G.waveTotal = th.tier;
+  const band = [...th.ride[bands++ % th.ride.length], ...Array(Math.min(FIGHT_TUNE.partyMax, hs.length - 1)).fill('gun')];
+  for (const e of sendRaid(band, at.x, at.z, at.h.x, at.h.z)) e.zr = id;
+  G.waveTotal = was;
+  if (L && (zoneMemo(F.key).quests || {})[L.quest]) showBanner(L.title, 'Riders from the ' + COMPASS[Math.round(Math.atan2(at.x - at.h.x, at.z - at.h.z) / (Math.PI / 4) + 8) % 8].toLowerCase() + '.', 2.6, { kicker: L.kicker });
+}
 let packs = 0;
 function sendPatrol(id, th, at, n = th.n){
   const pack = 'z' + ++packs;   // (beasts run as one pack: beasts/brain.js)
@@ -121,6 +146,8 @@ export function sendQuestFoes(qid, list, at){
   G.waveTotal = zoneTier(at[0], at[1]);
   list.forEach((type, i) => {
     const a = i / list.length * Math.PI * 2, s = findClearSpawn(at[0] + Math.sin(a) * 2.2, at[1] + Math.cos(a) * 2.2, 1.0);
+    const r = /^ride:(\w+)/.exec(type);   // ('ride:gun': one on a speeder, already going round: data/raiders.js)
+    if (r){ const e = sendRaider(r[1], at[0] + Math.sin(a) * 14, at[1] + Math.cos(a) * 14, a + Math.PI / 2); e.zq = qid; out.push(e); return; }
     spawnEnemy(type, V3(s.x, 0, s.z), { pack: 'q' + qid, packN: list.length });
     const e = enemies[enemies.length - 1]; e.zq = qid; out.push(e);
   });

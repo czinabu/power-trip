@@ -66,7 +66,7 @@ try {
   await host.locator('#hubpanel .hb-o', { hasText: 'ORVANE' }).first().click();
   await guest.waitForFunction(() => document.getElementById('hubpanel').classList.contains('open') && /ORVANE/.test(document.getElementById('hubpanel').textContent), null, poll);
   await guest.locator('#hubpanel .hb-o', { hasText: 'READY' }).first().click(); await inZone(host); await inZone(guest); step('both are out on the flats');
-  for (const p of [host, guest]) await p.evaluate(() => { GAME.gfx.composer.render = () => {}; GAME.gfx.renderer.render = () => {}; });
+  for (const p of [host, guest]) await p.evaluate(() => { GAME.speeder.raid.calm(); GAME.gfx.composer.render = () => {}; GAME.gfx.renderer.render = () => {}; });
   const spots = await Promise.all([host, guest].map(p => p.evaluate(() => [GAME.speeder.D.free.x, GAME.speeder.D.free.z])));
   if (Math.hypot(spots[0][0] - spots[1][0], spots[0][1] - spots[1][1]) < 2) throw new Error('both speeders stand on one spot: ' + JSON.stringify(spots)); step('each has a speeder of their own');
   const seen = (p, word) => p.waitForFunction((w) => { const r = GAME.speeder.partner(); return r && r[0] === w && GAME.shared.arenaGroup.children.some(c => c.name === 'partner-speeder'); }, word, poll);
@@ -78,6 +78,19 @@ try {
     await a.evaluate(() => { GAME.keys.w = false; Object.assign(GAME.speeder.D.free, { vx: 0, vz: 0 }); GAME.speeder.free.off(); }); await seen(b, 'p');
     const [x, z] = await a.evaluate(() => [GAME.speeder.D.free.x, GAME.speeder.D.free.z]); await b.waitForFunction(([x, z]) => { const q = GAME.shared.arenaGroup.children.find(c => c.name === 'partner-speeder'); return q && Math.hypot(q.position.x - x, q.position.z - z) < 0.5; }, [x, z], poll); step(`the ${who} steps off, and it stands where they left it on both screens`);
   }
+  // a rider the host sends is on the guest's screen too, on his speeder, where he is, and can be brought down from there
+  const near = (p, x, z) => p.evaluate(([x, z]) => { const { player } = GAME; player.group.position.set(x, 0, z); player.vel.set(0, 0, 0); }, [x, z]);
+  await near(host, 150, 110); await near(guest, 154, 110); const nid = await host.evaluate(() => { GAME.G.sandboxGod = true; return GAME.speeder.raid.one('gun', 170, 110, 0).nid; });
+  await guest.waitForFunction((n) => { const e = GAME.enemies.find(e => e.nid === n); return e && e.raid && Math.hypot(e.raid.vx, e.raid.vz) > 3 && GAME.speeder.free.points(e.raid.who).length > 4; }, nid, poll); step('the guest sees a rider go round, and the trail he leaves');
+  const where = p => p.evaluate((n) => { const e = GAME.enemies.find(e => e.nid === n); return [e.raid.x, e.raid.z]; }, nid), [a0, b0] = await Promise.all([where(host), where(guest)]); if (Math.hypot(a0[0] - b0[0], a0[1] - b0[1]) > 14) throw new Error('he is in two places: ' + JSON.stringify([a0, b0])); step('in the same place on both');
+  await guest.evaluate((n) => { const e = GAME.enemies.find(e => e.nid === n); GAME.damageEnemy(e, 9999, GAME.camera.position.clone().set(0, 0, 1), 6, true); }, nid);
+  await host.waitForFunction((n) => { const e = GAME.enemies.find(e => e.nid === n); return !e || e.dead && !e.raid; }, nid, poll); step('the guest brings him down, and he is down for the host');
+  // a quest and its trail: the host begins it, both see the trail, and the guest reads it to its end
+  await host.evaluate(() => { GAME.enemies.forEach(e => { if (!e.dead) GAME.damageEnemy(e, 9999, GAME.camera.position.clone().set(0, 0, 1), 6, true); }); const g = GAME.zone.zoneGivers().find(g => g.id === 'store'); GAME.player.group.position.set(g.x + 1.2, 0, g.z); });
+  await host.waitForFunction(() => document.getElementById('zoneqp').classList.contains('on'), null, poll); await host.keyboard.press('f');
+  for (const p of [host, guest]) await p.waitForFunction(() => GAME.speeder.raid.trail() && GAME.zone.zoneQuest().id === 'store', null, poll); step('the host takes a quest, and both have its trail');
+  for (let i = 0; i < 400 && await host.evaluate(() => GAME.zone.zoneQuest().i === 0); i++){ const n = await host.evaluate(() => GAME.speeder.raid.trail()?.at ?? 0); await guest.evaluate((n) => { const L = GAME.speeder.raid.trail(); if (!L) return; const q = L.line[Math.min(L.line.length - 1, n + 6)]; GAME.player.group.position.set(q[0], 0, q[1]); }, n); await guest.waitForTimeout(60); }
+  await guest.waitForFunction(() => GAME.zone.zoneQuest().i === 1 && !GAME.speeder.raid.trail(), null, poll); step('the guest follows it to its end, and the quest goes on for both');
   ok = !errors.length;
 } catch(e){ console.log('FAIL ' + e.message); }
 if (errors.length) console.log('errors:\n  ' + [...new Set(errors)].slice(0, 10).join('\n  '));

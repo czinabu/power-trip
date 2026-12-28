@@ -27,6 +27,7 @@ import './utils.js';
 import { updateParticles } from './fx/particles.js';
 import { updateRide, roadBuilt } from './speeder/drive.js';
 import { updateFree } from './speeder/free.js';
+import { updateRaids } from './speeder/raiders.js';
 import './speeder/mates.js';   // (whoever rides with you)
 import { SPEEDER } from './speeder/for-tests.js';
 import './fx/floaters.js';
@@ -306,7 +307,7 @@ function tick(ts){
   const wdt = G.cutscene || coopRun.guestScene ? 0 : live ? rawDt : frozen ? 0 : dt;
   if (frozen) dt = 0;
   updateRunIn();   // a mission that walks straight into its trial, and the cut between them (game/run-in.js)
-  updateRide(G.paused || G.skillSelect ? (live ? wdt : 0) : G.mode === 'play' && !G.cutscene ? wdt : rawDt, !frozen); updateFree(frozen ? 0 : dt);   // the speeder chase: the road goes by, whatever else is happening (speeder/drive.js)
+  updateRide(G.paused || G.skillSelect ? (live ? wdt : 0) : G.mode === 'play' && !G.cutscene ? wdt : rawDt, !frozen); updateFree(frozen ? 0 : dt); updateRaids(frozen ? 0 : dt);   // the speeder chase: the road goes by, whatever else is happening (speeder/drive.js)
   if ((!frozen || live) && (G.mode === 'play' || G.mode === 'dead')){
     G.gt += wdt;
     if (G.mode === 'play'){

@@ -201,13 +201,18 @@ export function leapOn(e){
 
 /* ---------- where he is, and how he sits ---------- */
 export function placeRider(e, dt, tgt){
-  const S0 = e.saddle, g = e.group, u = g.userData, b = S0.bike, k = kappa(ROAD.d + S0.a), q = 1 - Math.exp(-8 * dt);
+  const S0 = e.saddle, b = S0.bike, k = kappa(ROAD.d + S0.a), q = 1 - Math.exp(-8 * dt);
   S0.roll += (-S0.vx / DRIVE.side * DRIVE.lean - k * RIDE.bank + (S0.shoved > 0 ? Math.sin(S0.t * 26) * 0.2 : 0) - S0.roll) * q;
   S0.yaw += (S0.vx / DRIVE.side * DRIVE.yaw - S0.yaw) * q;
-  at(S0.x, S0.a, 0, _p); const yaw = _p.yaw + S0.yaw, sc = g.scale.x;
+  at(S0.x, S0.a, 0, _p); const yaw = _p.yaw + S0.yaw;
   b.g.position.set(_p.x, DRIVE.hover + S0.y + Math.sin(S0.t * 5.1) * DRIVE.bob, _p.z); b.g.rotation.set(-S0.va * 0.006, yaw, S0.roll); b.step(S0.t, S0.tell ? 1 : 0.5);
   // the man: his hips on the seat, turned as far toward you as a man in a saddle goes
-  let off = 0; if (tgt) off = Math.atan2(Math.sin(Math.atan2(tgt.x - _p.x, tgt.z - _p.z) - yaw), Math.cos(Math.atan2(tgt.x - _p.x, tgt.z - _p.z) - yaw));
+  seatFoe(e, S0, b, yaw, dt, tgt);
+}
+/* a foe in the seat of the speeder b, which stands where it stands: facing yaw, leaning S0.roll (raiders.js has them in open country) */
+export function seatFoe(e, S0, b, yaw, dt, tgt){
+  const g = e.group, u = g.userData, q = 1 - Math.exp(-8 * dt), sc = g.scale.x, x = b.g.position.x, z = b.g.position.z;
+  let off = 0; if (tgt) off = Math.atan2(Math.sin(Math.atan2(tgt.x - x, tgt.z - z) - yaw), Math.cos(Math.atan2(tgt.x - x, tgt.z - z) - yaw));
   const hip = clamp(off, -0.6, 0.6); S0.hip = (S0.hip || 0) + (hip - (S0.hip || 0)) * q;
   _v.set(0, 1, 0).applyEuler(_e.set(0, yaw, S0.roll * 0.6)); const seat = b.seat, sy = seat[1], sz = seat[2];
   g.rotation.set(0.12, yaw + S0.hip, S0.roll * 0.6);

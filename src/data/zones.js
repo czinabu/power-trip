@@ -22,7 +22,7 @@ import { JEDHA_LIFE } from './zone-jedha.js';
 import { RUINS_LIFE } from './zone-ruins.js';
 import { TYTHON_LIFE } from './zone-tython.js';
 import { ORVANE_LIFE, SPEEDER_AT, SIZE as ORVANE_SIZE } from './zone-orvane.js';
-import { CHOIR } from './factions.js';
+import { CHOIR, PIRATES } from './factions.js';
 
 export const ZONE_PREFIX = 'zone:';
 export const ZONE_TUNE = {
@@ -170,7 +170,7 @@ export const ZONES = {
     name: 'THE SALT FLATS OF ORVANE', place: 'ORVANE', short: 'SALT FLATS',
     blurb: 'Salt Hollow, and the white country round it. Your speeder is by the landing pad.',
     opensAfter: 'exegol',   // (the last chapter of every hero's own story)
-    size: ORVANE_SIZE, chunk: 80, seed: 2207, far: true, life: ORVANE_LIFE, speeder: SPEEDER_AT,
+    size: ORVANE_SIZE, chunk: 80, seed: 2207, far: true, life: ORVANE_LIFE, speeder: SPEEDER_AT, foeLook: PIRATES,
     level: { name: 'OPEN ZONE — THE SALT FLATS OF ORVANE', sub: 'Ride where you like. The ship on the pad takes you home.', arena: ORVANE_SIZE, layout: 'zoOrvane', waves: [], hazards: {} },
     spawn: [6, 18, Math.PI],
     districts: [
@@ -179,7 +179,7 @@ export const ZONES = {
       { id: 'works', name: 'THE SALT WORKS', kicker: 'WEST', x0: -240, z0: -90, x1: -66, z1: 90,
         line: 'The ponds go from green to pink as they dry. A widow runs it, and she runs it well.' },
       { id: 'yard', name: 'THE SKIFF YARD', kicker: 'NORTH-WEST', x0: -480, z0: -480, x1: -230, z1: -150,
-        line: 'War skiffs, stripped down and sold on. Nobody is minding it today.' },
+        line: 'War skiffs, stripped down and sold on. The pirates mind it now.' },
       { id: 'bones', name: 'THE LONG BONES', kicker: 'NORTH', x0: -130, z0: -420, x1: 170, z1: -268,
         line: 'This was a sea once, and this swam in it. The road goes in at the ribs.' },
       { id: 'wreck', name: 'THE FREIGHTER', kicker: 'NORTH-EAST', x0: 190, z0: -320, x1: 340, z1: -160,

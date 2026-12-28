@@ -68,7 +68,7 @@ try {
     G.leanGlow = false; out.off = on('jedi', 100); G.leanGlow = true; on('jedi', 0); return out;
   });
   check(!au.none && !au.edge && au.some > 0 && au.all > au.some * 2 && au.flare > au.all, 'the glow on the hero builds with the meter and flares (' + JSON.stringify(au) + ')');
-  check(au.air && !au.gunAir, 'the Jedi has the aurora round them, the gunners do not');
+  check(au.air && !au.gunAir, 'the Jedi has the aura on them, the gunners do not');
   check(au.lightWay === 0 && au.dark > 0 && au.darkWay === 1 && !au.soot0, 'light and dark are worn their own way');
   check(au.gleam > 0 && au.gleamWay === 2 && !au.rough && au.soot > 0.5 && au.ember > 0, 'the gunners wear it on their armour: a gleam, or soot and embers');
   check(!au.off, 'LIGHT AND DARK GLOW off shows nothing');

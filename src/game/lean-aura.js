@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE SIDE YOU LEAN TO, ON THE HERO (numbers: data/lean-aura.js): an aurora of light or dark hangs round the Jedi
+// THE SIDE YOU LEAN TO, ON THE HERO (numbers: data/lean-aura.js): light or shadow comes off the Jedi's body
 // (fx/lean-aurora.js, one draw), the Mandalorian's and the trooper's armour shines or smoulders (no draw: only numbers the hero's own
 // surface already reads: player/model/lean-look.js, styles.js auraOf, wear.js). Yours, a co-op partner's (their profile card carries their
 // meter) and the figure on the menu's stand. Settings · LIGHT AND DARK GLOW turns it off (G.leanGlow).

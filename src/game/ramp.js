@@ -134,7 +134,7 @@ function solid(on){
 }
 function dropShip(){ if (!N.S) return; solid(false); dropLive(N.S.group); scene.remove(N.S.group); dispose(N.S.group); N.S = null; }
 // a point on its ramp: d m down it from the hinge, x across it, y above it, wherever the ship is
-const onRamp = (d, x, y, to) => N.S.group.localToWorld(to.set(-x, B - d * Math.sin(SLOPE) + y, -L - d * Math.cos(SLOPE)));
+const onRamp = (d, x, y, to) => N.S.group.localToWorld(to.set(-x, B - Math.max(0, d) * Math.sin(SLOPE) + y, -L - d * Math.cos(SLOPE)));
 
 /* ---------- the people on it ---------- */
 const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _r = new THREE.Vector3(), GANG = { ...PURGE.blaster, ranged: true };
@@ -163,7 +163,8 @@ function people(dt){
     g.position.copy(_q); g.rotation.y = yaw + (moving ? Math.PI : 0) + s * 0.12; stepBody(F, dt, { still: true, dead: false, face: g.rotation.y });
     shoulderOf(C, moving ? s : s, _r); _r.y -= 0.18; reachFor(g, moving ? s : -s, _r, s < 0 && held > 0.4 ? 1 - held : 1);
   }
-  const M = N.M.g; M.visible = C.visible && N.st !== 'knee' && N.t > 1.2; onRamp(0.25 - inDoor * 0.5, 0, 0, M.position); M.rotation.y = 0; stepBody(N.M, dt, { still: true, face: 0, look: nearHero(M.position.x, M.position.z).pos });
+  const M = N.M.g; M.visible = C.visible && N.st !== 'knee' && N.t > 1.2; onRamp(0.25 - inDoor * 1.3, 0, 0, M.position);   // (further in than they bring him)
+  M.rotation.y = 0; stepBody(N.M, dt, { still: true, face: 0, look: nearHero(M.position.x, M.position.z).pos });
 }
 function dropCast(){ dropBody(N.C); dropBody(N.M); for (const q of N.gang) dropBody(q.F); N.C = N.M = null; N.gang = []; }
 // its door gun, over your head and round your feet

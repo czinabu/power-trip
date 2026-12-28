@@ -533,6 +533,19 @@ The Jedi is held in a fight, or his blade goes out and every form is filmed bare
 
 To preview: `npm run dev`, play, or capture frames with a fixed camera; the poses hot-reload with Vite.
 
+## Room between people in a scene
+
+Nobody stands inside the hero, in any cutscene. `keepApart` in `src/game/blocking.js` is the one rule for it: 3.1 m to somebody of
+a man's height, more for someone bigger (`BLOCK.talk`, `BLOCK.perSize`), 2.2 m at the least to one of the story's cast
+(`BLOCK.cast`). `src/game/cutscene.js` applies it as a scene starts, at every cut, and mid-shot if somebody ends up right against
+the hero. Whoever was built for the scene steps back; otherwise the hero does. It looks all the way round, up and down stairs too,
+so a wall or a dais never means nobody moves.
+
+A new scene gets this by going through `start` with its people in `actors`. One whose lenses and marks are placed by hand (a
+`film`, a scene in your hands) has no `actors`, and sets its own distances:
+about 1 m at least, unless they touch on purpose. In a scene in your hands the squad moves out of everybody's way by itself
+(`squadClear` in `src/game/in-hand.js`). Tests: `npm run smoke:scene-space`, and `npm run smoke:open-door` for the squad.
+
 ## Acting in cutscenes
 
 Whoever is built like a hero acts out each line of a cutscene, said or heard (`src/player/anim/acting.js`).

@@ -148,8 +148,11 @@ sceneBook('rise', (arg, S) => {
   function flock(){ SFX.zap(); foes.forEach((e, i) => { if (i % 2) return; e.bird = 1; const g = e.group.position; player.group.updateWorldMatrix(true, true); S.at(0.7, 1.7, 0.1, _p); fx.bird(_p, V3(g.x, g.y + 1.2, g.z), 0.24 + 0.012 * i, (p) => { sparks(p, 0xbfe8ff, 8, 11, { life: 0.35, size: 0.5 }); flashLight(0xbfe8ff, 4, 5, p, 0.12); }); e.go = 0.24 + 0.012 * i; }); }
   // everything the line behind him has, on the ground he is standing on (and none of it on the lens)
   function guns(){ const s = []; for (let i = 0; i < 11; i++){ const a = -2.5 + 5 * i / 10; let r = 5.4 + (i % 3) * 1.5; for (let q = 0; q < 6 && RISE_LENS.go.some(k => k[1] && Math.hypot(k[1][0] - Math.sin(a) * r, k[1][2] - Math.cos(a) * r) < 4.2); q++) r += 1.6; S.at(Math.sin(a) * r, 0, Math.cos(a) * r, _p); s.push([_p.x, _p.z, 0.02 + (i * 7 % 11) * 0.035]); } strikeFx({ k: 'art', s, r: 2.1 }); }
+  // no two of them in one place: the ring opens in the middle for the lens, and closes up at the sides of it
+  function ringApart(dt){ for (let i = 1; i < foes.length; i++) for (let j = 0; j < i; j++){ const a = foes[i], b = foes[j]; if (a.dead || b.dead) continue; const p = a.group.position, q = b.group.position, x = p.x - q.x, z = p.z - q.z, d = Math.hypot(x, z) || 0.01; if (d >= 1.05) continue; const m = (1.05 - d) / 2 * Math.min(1, dt * 14) / d; p.x += x * m; p.z += z * m; q.x -= x * m; q.z -= z * m; } }
   // the ring: walking in while he is down, then leaning into what is coming off him, then not there
   function ringStep(dt, wd){
+    if (st !== 'go') ringApart(dt);
     for (const e of foes){
       if (e.dead) continue; const g = e.group.position;
       if (st !== 'go'){ const hold = up > 0.18, v = hold ? 0 : D.walk * (0.8 + (e.ra * 7 % 1) * 0.2); e.rr = Math.max(e.rs, e.rr - v * dt); if (up > 0.45) e.rr = Math.min(D.near + 3.4, e.rr + (up - 0.45) * 1.3 * dt);

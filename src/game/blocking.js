@@ -5,10 +5,12 @@
 // one who speaks, or the spot it looks at) and the hero who leads it; everyone else is put on a mark round those two:
 //
 //   the hero       settled first: back on their feet on the ground (out of a jump, a flip, a slide, a wall-run, a
-//                  ledge, a finisher or a saber lock), then stood at talking distance from the speaker (cutscene.js
-//                  makeRoom: the speaker steps back to it, or the hero does when the speaker can't move)
+//                  ledge, a finisher or a saber lock), then stood at talking distance from the speaker (keepApart:
+//                  the speaker steps back to it, or the hero does when the speaker can't move)
 //   the speaker    at BLOCK.talk from the hero, more for someone bigger (a 1.3 m-tall-for-scale Inquisitor, a boss),
 //                  measured off how big they really stand on the field, not the stand-in's own size setting
+//                  THIS IS THE RULE FOR EVERY SCENE (keepApart below): no scene names anyone who is exempt, and it never gives
+//                  up. A wall or a stair behind them only sends them another way round
 //   co-op partners on the marks beside the lead hero (MATES: one each side, a step back, the fourth behind), facing the
 //                  speaker. The host's hero leads every shared scene (a duel's entrance, the boss, a foe breaking off);
 //                  the host sends where it stands and where the speaker is, each guest's own screen puts its hero on its
@@ -27,7 +29,7 @@
 import { G, shared, player, enemies, solids } from '../state.js';
 import { net, connected } from '../net/session.js';
 import { playerPos } from '../player/helpers.js';
-import { findClearSpawn, groundAt, segBlockedBySolids, segBlockedTall } from '../world/collision.js';
+import { findClearSpawn, groundAt, segBlockedBySolids, segBlockedTall, spotBlocked, spotInHazard } from '../world/collision.js';
 import { sightClear, cameraClearance } from '../world/camblock.js';
 import { allies } from '../allies/squad.js';
 import { partnerStand, holdPartner, releasePartners } from '../net/partner.js';
@@ -36,6 +38,7 @@ import { endLock } from '../enemies/duel.js';
 
 export const BLOCK = {
   talk: 3.1,        // m between the hero and the one they talk to, both of a man's height
+  cast: 2.2,        // m: the least between the hero and one of the story's cast (cutscene.js castSpots sets them out at 2.7 or more)
   perSize: 2.6,     // m more for each 1.0 the speaker stands taller than that (an Inquisitor at 1.31: ~3.9 m)
   space: 1.6,       // m: inside this of a hero or the speaker, anyone else is in their space
   lane: 0.9,        // m: this near the line from the lead hero to the speaker, a squadmate blocks the talk
@@ -51,6 +54,62 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const sizeOf = (a) => Math.max(a && a.scale || 1, a && a.g && a.g.scale ? a.g.scale.x || 1 : 1);
 // how far from the hero someone that big stands to talk
 export const roomFor = (size) => BLOCK.talk + Math.max(0, (size || 1) - 1) * BLOCK.perSize;
+
+/* ---------- room to talk: nobody stands on top of the hero, in any scene ----------
+   A scene can start with the hero a step from the one who is about to speak, or on the very spot they are walking up to: the
+   two bodies overlap in every close and the over-the-shoulder lens sits inside the hero. So one of them is stood off, and
+   cutscene.js asks again at every cut, and in the middle of a shot if somebody is brought right up against the hero. */
+// how far around (x, z) a spot is looked for: straight along the way asked for first, then further and further round, and last behind
+const ROUND = [0]; for (let a = 0.35; a < Math.PI; a += 0.35) ROUND.push(a, -a); ROUND.push(Math.PI);
+// what counts as a spot, strictest first. up: m of step up or down to it · see: how much of the view between the two is
+// clear · open: nothing solid between them · far: how many times the distance it may be
+const TERMS = [{ up: 0.45, see: 0.95, open: true, far: [1, 1.2] }, { up: 1.1, see: 0.9, open: true, far: [1, 1.2, 1.45] }, { up: 2.5, see: 0, open: false, far: [1, 1.2, 1.45, 1.8] }];
+// a spot `d` m or more from (x, z), as near to the way `yaw` as there is one. y: the height they stand at. terms: how many of
+// TERMS may be tried. null: there is none
+export function clearSpot(x, z, y, yaw, d, terms = TERMS.length){
+  const hx = shared.arenaHalf - 1.2, hz = (shared.arenaHalfZ || shared.arenaHalf) - 1.2;
+  for (const T of TERMS.slice(0, terms)) for (const da of ROUND) for (const k of T.far){
+    const a = yaw + da, c = findClearSpawn(x + Math.sin(a) * d * k, z + Math.cos(a) * d * k, 0.6);
+    if (Math.abs(c.x) > hx || Math.abs(c.z) > hz || Math.hypot(c.x - x, c.z - z) < d * 0.98) continue;
+    if (spotBlocked(c.x, c.z, 0.55) || spotInHazard(c.x, c.z, 0.5)) continue;
+    const g = groundAt(c.x, c.z, y + Math.max(1.5, T.up));
+    if (Math.abs(g - y) > T.up || (T.open && segBlockedBySolids(x, z, c.x, c.z))) continue;
+    if (T.see && sightClear(x, y + 1.5, z, c.x, g + 1.5, c.z) < T.see) continue;
+    return { x: c.x, y: g, z: c.z };
+  }
+  return null;
+}
+// the least there may be between the hero and this one on set
+export const spaceFor = (a) => a.kind ? BLOCK.cast + Math.max(0, (a.room || 0.6) - 0.6) : roomFor(sizeOf(a));
+// the hero stood off (x, z), where somebody stands or is about to. True if they had to move
+export function heroOff(x, z, need, terms){
+  const pp = playerPos(), d = Math.hypot(x - pp.x, z - pp.z);
+  if (d >= need * 0.98) return false;
+  const c = clearSpot(x, z, pp.y, d > 0.05 ? yawTo(x, z, pp.x, pp.z) : G.yaw + Math.PI, need, terms);
+  if (!c) return false;
+  pp.set(c.x, c.y, c.z); player.vy = 0;
+  return true;
+}
+/* THE RULE: everyone on set at least spaceFor from the hero. Whoever was built for the scene steps back; when they can't, or
+   they are on the field already (a boss, a quarry), the hero does. slack: how much of that distance will do before
+   anybody is moved (1: all of it). True if somebody was */
+export function keepApart(actors, slack = 0.98){
+  let moved = false;
+  for (const a of actors || []){
+    if (!a || !a.g || a.gone) continue;
+    const pp = playerPos(), q = a.g.position, need = spaceFor(a), d = flat(q, pp);
+    if (d >= need * slack) continue;
+    const others = actors.filter(b => b && b !== a && b.g && !b.gone).map(b => b.g.position), away = d > 0.05 ? yawTo(pp.x, pp.z, q.x, q.z) : G.yaw;   // hero → actor
+    const step = (terms) => {
+      const c = a.own && clearSpot(pp.x, pp.z, pp.y, away, need, terms);
+      if (!c || others.some(o => flat(o, c) < 1.1)) return false;
+      q.set(c.x, c.y, c.z); a.walk = null; a.g.rotation.y = yawTo(c.x, c.z, pp.x, pp.z);
+      return true;
+    };
+    if (step(1) || heroOff(q.x, q.z, need, 1) || step() || heroOff(q.x, q.z, need)) moved = true;
+  }
+  return moved;
+}
 
 /* ---------- the hero: on their feet ---------- */
 // whatever the body was busy with that would leave it hanging in the air, lying along a slide or folded mid-flip in
@@ -139,7 +198,7 @@ export function prepScene(stage){
   if (stage && Array.isArray(stage.lead) && Array.isArray(stage.at)){
     const lead = { x: +stage.lead[0], y: +stage.lead[1] || 0, z: +stage.lead[2] }, at = { x: +stage.at[0], z: +stage.at[1] };
     const m = mateMark(net.slot || 1, lead, at);
-    if (m) putHero(m);
+    if (m) putHero(m); else heroOff(at.x, at.z, roomFor(1));   // (no room beside the host: never left standing on the speaker)
     holdPartner(0, lead.x, lead.y, lead.z, yawTo(lead.x, lead.z, at.x, at.z));
     for (const p of partnerStand()) if (p.slot !== 0){ const k = mateMark(p.slot, lead, at); if (k) holdPartner(p.slot, k.x, k.y, k.z, k.yaw); }
     return;
@@ -199,6 +258,7 @@ function blockSquad(lead, at, on){
       const c = standAt(lead.x + Math.sin(yaw) * BLOCK.squadBack, lead.z + Math.cos(yaw) * BLOCK.squadBack, lead.y || 0, lead);
       if (c && !taken.some(q => flat(q, c) < 1.1) && !who.some(q => flat(q, c) < BLOCK.space)) spot = c;
     }
+    if (!spot){ const c = clearSpot(lead.x, lead.z, lead.y || 0, face + Math.PI, BLOCK.squadBack); if (c && !taken.some(q => flat(q, c) < 1.1) && !who.some(q => flat(q, c) < BLOCK.space)) spot = c; }
     if (!spot) continue;
     k++;
     p.set(spot.x, spot.y, spot.z);
@@ -217,7 +277,7 @@ function blockFoes(lead, at, on){
       const d = flat(p, q);
       if (d >= BLOCK.space) continue;
       const away = d > 0.05 ? yawTo(q.x, q.z, p.x, p.z) : Math.random() * Math.PI * 2;
-      const c = standAt(q.x + Math.sin(away) * BLOCK.space * 1.4, q.z + Math.cos(away) * BLOCK.space * 1.4, p.y, null);
+      const c = standAt(q.x + Math.sin(away) * BLOCK.space * 1.4, q.z + Math.cos(away) * BLOCK.space * 1.4, p.y, null) || clearSpot(q.x, q.z, p.y, away, BLOCK.space * 1.4);
       if (c && !who.some(o => flat(o, c) < BLOCK.space)){ p.x = c.x; p.z = c.z; p.y = c.y; if (e.vel) e.vel.set(0, 0, 0); }
       break;
     }

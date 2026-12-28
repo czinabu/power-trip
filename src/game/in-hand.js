@@ -32,10 +32,12 @@ import { comms, dropComms, commsSpeaker } from './story.js';
 import { roomFor } from './clearing.js';
 import { layBeats, stepBeats, inFrame, lensTo } from './beats.js';
 import { holdHero, freeHero } from './held.js';
+import { castSpots } from './cast.js';
+import { allies } from '../allies/squad.js';
 import { getUp } from './revive.js';
 import { tell, onTold, follows as led } from './story-wire.js';
 
-const TAG = 'inhand', SKIP = 1.0, LOST = 6;   // SKIP: s of F to go on · LOST: s without a word before a guest finishes it alone
+const TAG = 'inhand', SKIP = 1.0, LOST = 6, CLEAR = 1.15;   // CLEAR: m the squad keeps from everybody in it · SKIP: s of F to go on · LOST: s without a word before a guest finishes it alone
 const ASK = { call: [12, 9], hold: [14, 10] }, SELF = 2.5;   // s a beat waits for your hands, alone and in a party · a hold does itself over the last of them
 const BOOK = {};
 const FRESH = () => ({ id: null, arg: null, K: null, D: null, P: null, A: null, t: 0, i: -1, shot: '', shotT: 0, shotD: 1, fill: 0, me: false, led: false, alone: false, quiet: false, skipT: 0, tellT: 0, calm: false, waited: 0, heard: 0, way: null });
@@ -71,6 +73,7 @@ function begin(id, arg, asGuest){
   holdHero((camera, dt) => { if (T.K && T.K.lens) return T.K.lens(camera, dt); const s = T.D && (T.D.shots[T.shot] || T.D.shots[T.P.beats[0].shot]); if (s) lensTo(camera, T.A, s, T); }, { ride: true, ease: !K.ready && !K.armed, armed: !!K.armed });
   if (T.me){ const k = slot(), [x, y, z, yaw] = k ? T.D.party[k - 1] || T.D.party[0] : T.D.you; stand(x, y, z, yaw ?? (k ? Math.atan2(-x, -z) : Math.PI)); }
   if (K.begin) K.begin();
+  for (let i = 0; i < 4; i++) squadClear(0, true);
   return true;
 }
 // stood in the frame, facing yaw in it (between one lens and the next, so nobody sees him moved)
@@ -78,6 +81,25 @@ function stand(x, y, z, yaw){
   at(x, y || 0, z, _p); const p = playerPos(); p.set(_p.x, y == null ? groundAt(_p.x, _p.z, T.A.y + 1) : _p.y, _p.z);
   player.vy = 0; player.grounded = true; player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.faceYaw = player.group.rotation.y = G.yaw = T.A.yaw + yaw; G.pitch = -0.04;
 }
+// the squad is still about while it plays, and its people were put down where the squad may be standing: whoever is in somebody's
+// place gives it up, at once as the picture opens or a beat puts somebody down (jump) and as fast as he comes in between (the squad runs to its places). One who has been
+// told where to stand (a.ord: bodies.js squadAt) only gives way to somebody he would be standing in. A guest's squad is the host's
+function squadClear(dt, jump){
+  const all = allies.filter(a => !a.net && a.group.visible && a.state !== 'down'); if (!all.length) return;
+  const cast = castSpots(); if (T.me) cast.push(playerPos());
+  for (const a of all){
+    const p = a.group.position, need = a.ord ? CLEAR * 0.6 : CLEAR, most = jump ? 9 : 6 * dt; let mx = 0, mz = 0;
+    for (const q of [...cast, ...all.filter(o => o !== a).map(o => o.group.position)]){
+      const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz); if (d >= need || Math.abs(p.y - q.y) > 1.5) continue;
+      const k = need - d; mx += d > 0.01 ? dx / d * k : k; mz += d > 0.01 ? dz / d * k : 0;
+    }
+    const m = Math.hypot(mx, mz); if (!m) continue;
+    const s = Math.min(1, most / m), x = p.x + mx * s, z = p.z + mz * s;
+    if (Math.abs(groundAt(x, z, p.y + 0.6) - p.y) < 0.6){ p.x = x; p.z = z; }
+  }
+}
+// (tests: how near the squad is to anybody in the scene, m)
+const squadGap = () => { let d = 99; for (const a of allies) if (a.group.visible && a.state !== 'down') for (const q of castSpots()) if (Math.abs(q.y - a.group.position.y) < 1.5) d = Math.min(d, Math.hypot(q.x - a.group.position.x, q.z - a.group.position.z)); return d; };
 // it is over, one way or another: the hero is his own again
 const lay = (list) => layBeats(list.map(b => b.ask && !b.for ? { ...b, for: ASK[b.hold ? 'hold' : 'call'][party()] } : b), T.D.gap);
 // the answer it was waiting for: what comes of it goes on the end
@@ -120,7 +142,8 @@ export function updateInHand(raw){
   let b = asking(); if (b) ask(b, dt);
   b = T.P.beats[T.i]; if (b && b.wait && T.K.wait && !follows() && T.K.wait(b, T.waited += dt)) T.t = Math.min(T.t, b.t1 - 0.02);
   if (T.t >= T.P.end){ if (!follows()) return finish(); T.t = T.P.end - 0.01; }
-  stepBeats(T.P, T, beat); if (T.K && T.K.step) T.K.step(dt);
+  const was = T.i; stepBeats(T.P, T, beat); if (T.K && T.K.step) T.K.step(dt);
+  if (T.id) for (let i = T.i === was ? 1 : 4; i--;) squadClear(dt, T.i !== was);
   if (T.id && !T.led && (T.tellT -= dt) <= 0) send();
 }
 function skipHeld(dt){
@@ -149,4 +172,4 @@ function hear(){
   T.heard = W.at;
 }
 // tests and pictures (window.GAME.hand)
-export const handApi = { state: () => T, play: playInHand, clear: clearInHand, finish, book: BOOK, room: roomFor };
+export const handApi = { state: () => T, play: playInHand, clear: clearInHand, finish, book: BOOK, room: roomFor, squadGap };

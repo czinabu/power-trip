@@ -4,9 +4,10 @@
      · three CURTAINS, one outside the other, folding and drifting round the body: rays of light, bright low down and fading as they rise
      · a soft HALO behind the body, a card that turns about its own upright to face the lens
      · the light they throw on the FLOOR
-     · WISPS, thin threads of light that wind up round the body, each with a bright head and a tail that dies away
-     · MOTES, points of light that lift off, drift and go out (embers, quicker and restless, for the dark). They live in the shader alone:
-       nothing is moved from here, and a weaker lean shows fewer of them.
+     · WISPS, faint threads that wind up round the body and die away
+     · MOTES, a few soft points that lift off, drift and go out. They live in the shader alone: nothing is moved from here, and a weaker lean
+       shows fewer of them.
+   For light all of it is a pale haze you see through. For dark it is a SHADOW: it hides what is behind it and gives off next to nothing.
    It stands upright whatever the body does (a roll, a leap), and trails behind it as it moves. What hangs between the lens and the
    body is thinned out, so the hero and the foe in front of them stay clear */
 import * as THREE from 'three';
@@ -42,7 +43,7 @@ void main(){
   vec3 at = modelMatrix[3].xyz, to = cameraPosition - at, p; float k = position.z; vP = position; vC = vec2(0.0); vThin = 1.0;
   vec2 face = to.xz / max(length(to.xz), 1e-3); float big = 1.0 + ${f(A.swell)} * uF;
   if (k < 2.5){
-    float a = position.x * 6.2831853, t = uT * mix(1.0, 1.7, uDark), v = position.y;
+    float a = position.x * 6.2831853, t = uT * mix(1.0, 0.8, uDark), v = position.y;
     vC = vec2(cos(a), sin(a));
     float r = ${f(A.near)} + k * ${f(A.gap)} + 0.10 * sin(a * 3.0 + t * 0.55 + k * 2.1) + 0.06 * sin(a * 7.0 - t * 0.8 + k * 4.0);
     a += 0.22 * sin(a * 2.0 - t * 0.4 + k) + v * 0.25 * sin(t * 0.5 + k * 2.0);
@@ -56,10 +57,10 @@ void main(){
     vC = vec2(position.x * 2.0 - 1.0, position.y);
     p = at + vec3(face.y, 0.0, -face.x) * vC.x * ${f(A.halo[0])} * big + vec3(0.0, -0.25 + vC.y * ${f(A.halo[1])} * big, 0.0) - vec3(face.x, 0.0, face.y) * 0.4 + uLag * 0.5 * vC.y;
   } else if (k > 9.5){
-    float i = k - 10.0, s1 = h1(i + 1.0), s2 = h1(i + 31.7), s3 = h1(i + 77.1), life = mix(2.2, 4.0, s1) * mix(1.0, 0.6, uDark);
+    float i = k - 10.0, s1 = h1(i + 1.0), s2 = h1(i + 31.7), s3 = h1(i + 77.1), life = mix(2.2, 4.0, s1) * mix(1.0, 1.15, uDark);
     float turn = uT / life + s2 * 9.0, u = fract(turn), n = floor(turn), a = 6.2831853 * h1(i * 3.1 + n * 1.7), t = uT;
     float R = mix(0.3, ${f(A.motes.reach)}, h1(i + n * 5.3)) * (big + 0.5 * uF * u);
-    vec3 c = vec3(cos(a) * R, mix(0.05, 1.5, h1(i * 1.9 + n)) + u * mix(0.7, 1.5, uDark) * mix(0.6, 1.2, s3), sin(a) * R);
+    vec3 c = vec3(cos(a) * R, mix(0.05, 1.5, h1(i * 1.9 + n)) + u * mix(0.7, 0.9, uDark) * mix(0.6, 1.2, s3), sin(a) * R);
     c.xz += vec2(sin(t * 1.1 + s1 * 40.0 + u * 4.0), cos(t * 0.9 + s2 * 40.0 + u * 5.0)) * mix(0.10, 0.17, uDark) * u;
     c += at + uLag * (0.3 + 2.2 * u);                                 // (the older it is, the further behind they leave it)
     float d = distance(cameraPosition, c), soft = step(0.86, s3);     // a few are big and dim, out of focus
@@ -68,11 +69,11 @@ void main(){
     vC = position.xy * 2.0 - 1.0;
     vec3 fw = normalize(cameraPosition - c), sd = normalize(vec3(fw.z, 0.0, -fw.x)), upw = cross(fw, sd);
     p = c + (sd * vC.x + upw * vC.y) * size * 3.0;                    // (three times: the glow round the point)
-    vThin = smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.55, u) * (0.65 + 0.35 * sin(t * mix(4.0, 13.0, uDark) + s1 * 60.0)) * mix(1.0, 0.28, soft)
+    vThin = smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.55, u) * (0.8 + 0.2 * sin(t * mix(1.3, 2.4, uDark) + s1 * 60.0)) * mix(1.0, 0.28, soft)
       * step(s1 * 0.9, uK * 0.8 + uF) * ${f(A.motes.glow)};
     vP.y = u;
   } else if (k > 4.5){
-    float i = k - 5.0, u = position.x, t = uT * mix(1.0, 1.5, uDark); vC = vec2(u, position.y * 2.0 - 1.0);
+    float i = k - 5.0, u = position.x, t = uT * mix(1.0, 0.7, uDark); vC = vec2(u, position.y * 2.0 - 1.0);
     vec3 c = wind(i, u, t, big), e = wind(i, u + 0.02, t, big) - c; c += at + uLag * (0.4 + 0.9 * (1.0 - u));
     vec3 sd = normalize(cross(e, cameraPosition - c)); float d = distance(cameraPosition, c);
     p = c + sd * vC.y * max(${f(A.wisps.wide)}, d * 0.006) * (0.25 + 0.75 * u);
@@ -84,18 +85,18 @@ void main(){
   vThin *= smoothstep(0.5, 2.0, distance(cameraPosition, p));       // (never a sheet of light across the lens)
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
-const FRAG = `uniform float uT, uK, uF, uDark, uGround; uniform vec3 uLow, uTop;
+const FRAG = `uniform float uT, uK, uF, uDark, uGround, uCover; uniform vec3 uLow, uTop;
 varying vec3 vP; varying vec2 vC; varying float vThin;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n(vec2 p){ vec2 i = floor(p), q = fract(p); q = q * q * (3.0 - 2.0 * q); return mix(mix(h(i), h(i + vec2(1, 0)), q.x), mix(h(i + vec2(0, 1)), h(i + 1.0), q.x), q.y); }
 void main(){
-  if (vP.z > 4.5){   // light itself, white-hot at its heart: nothing behind it is hidden
-    float r = vP.z > 9.5 ? length(vC) : abs(vC.y), c = max(0.0, 1.0 - r), a = (0.45 * c * c + 1.6 * smoothstep(0.36, 0.05, r)) * vThin;
+  if (vP.z > 4.5){   // light itself, soft all the way in (a hard white heart sparkles): nothing behind it is hidden, but for the dark's, which are flecks and threads of shadow
+    float r = vP.z > 9.5 ? length(vC) : abs(vC.y), c = max(0.0, 1.0 - r), a = (0.4 * c * c + 0.6 * c * c * c * c) * vThin;
     if (a < 0.003) discard;
-    vec3 col = mix(uLow, uTop, vP.z > 9.5 ? vP.y * 0.7 : 0.35 * (1.0 - vC.x)); if (uDark > 0.5) col = mix(col, vec3(1.0, 0.34, 0.06), 0.55 * smoothstep(0.7, 0.1, r));
-    gl_FragColor = vec4(mix(col, vec3(1.0), smoothstep(0.26, 0.0, r) * (vP.z > 9.5 ? 0.7 : 0.35) * mix(1.0, 0.55, uDark)) * a, 0.0); return;
+    vec3 col = mix(uLow, uTop, vP.z > 9.5 ? vP.y * 0.7 : 0.35 * (1.0 - vC.x));
+    gl_FragColor = vec4(mix(col, vec3(1.0), 0.25 * c * c * (1.0 - uDark)) * a, a * uDark * (vP.z > 9.5 ? 0.35 : 1.6)); return;
   }
-  float t = uT * mix(1.0, 1.7, uDark), g, up;
+  float t = uT * mix(1.0, 0.8, uDark), g, up;
   if (vP.z < 2.5){
     float v = vP.y; vec2 q = vC * 2.6 + vP.z * 7.3;
     q += (vec2(n(q * 1.3 + t * 0.22), n(q * 1.3 + 17.0 - t * 0.19)) - 0.5) * (1.1 + uDark * v * 1.4);
@@ -116,14 +117,15 @@ void main(){
   }
   g *= uK; g = g / (1.0 + 0.55 * g); if (g < 0.002) discard;
   vec3 c = mix(uLow, uTop, smoothstep(0.25, 0.85, up));
+  if (uDark > 0.5) c += uTop * 1.6 * pow(1.0 - min(1.0, g * 1.4), 2.0);   // a dull red where the shadow thins out, so it still shows in a dark place
   c = mix(c, vec3(max(c.r, max(c.g, c.b))), 0.25 * smoothstep(0.5, 1.1, g) * (1.0 - 0.6 * uDark));
-  gl_FragColor = vec4(c * g, min(0.85, g * ${f(A.cover)}));  // (it takes a little of what is behind it, so it reads on snow and sand too)
+  gl_FragColor = vec4(c * g, 0.82 * (1.0 - exp(-g * uCover * 1.2)));  // (it takes a little of what is behind it, so it reads on snow and sand too)
 }`;
 
 function make(){
   const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { uT: AURA_T, uK: { value: 0 }, uF: { value: 0 }, uDark: { value: 0 }, uGround: { value: 1 }, uLag: { value: new THREE.Vector3() }, uLow: { value: new THREE.Color() }, uTop: { value: new THREE.Color() } } });
+    uniforms: { uT: AURA_T, uK: { value: 0 }, uF: { value: 0 }, uDark: { value: 0 }, uGround: { value: 1 }, uCover: { value: 0 }, uLag: { value: new THREE.Vector3() }, uLow: { value: new THREE.Color() }, uTop: { value: new THREE.Color() } } });
   const o = new THREE.Mesh(shape(), m);
   o.name = 'aurora'; o.frustumCulled = false; o.renderOrder = 3; o.raycast = () => {}; o.castShadow = o.receiveShadow = false;
   o.userData.noAO = o.userData.noBake = o.userData.passThrough = o.userData.ownLight = true;   // (ownLight: world/charfade.js leaves it as it is)
@@ -146,7 +148,7 @@ export function layAurora(T, S, w, F, dark){
     _p.sub(o.was); o.was.add(_p); _p.multiplyScalar(-A.trail / dt); if (_p.length() > A.trailMax) _p.setLength(A.trailMax);
     U.uLag.value.lerp(_p, 1 - Math.exp(-dt * 5)); o.at = t;
   }
-  o.visible = true; U.uK.value = w; U.uF.value = F; U.uDark.value = dark ? 1 : 0;
+  o.visible = true; U.uK.value = w; U.uF.value = F; U.uDark.value = dark ? 1 : 0; U.uCover.value = S.cover;
   U.uLow.value.setRGB(...S.low); U.uTop.value.setRGB(...S.top);
   const air = T.grounded === false ? 0 : 1; U.uGround.value += (air - U.uGround.value) * Math.min(1, Math.max(0, dt) * 8);
 }

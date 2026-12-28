@@ -16,7 +16,7 @@ export const LEAN_AURA = {
     swell: 0.35,                       // how much it all grows in a flare
     trail: 0.11, trailMax: 0.75,       // how far it hangs behind as they move: seconds, and at most, m
     cover: 0.12,                       // how much of what is behind it it hides: a haze you see through
-    motes: { n: 64, reach: 1.2, size: [0.009, 0.024], glow: 1.9 },   // points of light: how many, how far out, m, how big, m, how bright
+    motes: { n: 44, reach: 1.2, size: [0.007, 0.018], glow: 1.1 },   // points of light: how many, how far out, m, how big, m, how bright
     wisps: { n: 3, wide: 0.055, glow: 1.0, front: 0.3 },            // threads of light winding round the body (5 at most), and how much of one is left as it crosses in front
     worn: 0.25,
   },

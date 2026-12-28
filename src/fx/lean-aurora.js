@@ -64,7 +64,7 @@ void main(){
     c += at + uLag * (0.3 + 2.2 * u);                                 // (the older it is, the further behind they leave it)
     float d = distance(cameraPosition, c), soft = step(0.86, s3);     // a few are big and dim, out of focus
     float size = mix(${f(A.motes.size[0])}, ${f(A.motes.size[1])}, s2 * s2) * (1.0 - 0.45 * u) * mix(1.0, 2.2, soft);
-    size = max(size, d * 0.0055);                                     // never smaller than a few pixels
+    size = max(size, d * 0.0045);                                     // never smaller than a few pixels
     vC = position.xy * 2.0 - 1.0;
     vec3 fw = normalize(cameraPosition - c), sd = normalize(vec3(fw.z, 0.0, -fw.x)), upw = cross(fw, sd);
     p = c + (sd * vC.x + upw * vC.y) * size * 3.0;                    // (three times: the glow round the point)

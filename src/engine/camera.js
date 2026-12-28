@@ -405,7 +405,7 @@ export function updateCamera(dt){
   if (adsFly) lift *= 0.3;   // don't drift the reticle's eye-line while aiming
   camLift += (lift - camLift) * Math.min(1, dt*2);
   const bike = !!(player.ride && player.ride.kind === 'bike');   // (in the saddle: far enough back for the speeder and the road beside it)
-  const rest = (jedi ? C.ja.range : C.mandoDist) * (bike ? C.rideDist + (shared.rideView ? 0.12 + 0.3 * shared.rideView.k : 0) : 1), wantDist = (rest + pullback + frame) * distMul;
+  const rest = (jedi ? C.ja.range : C.mandoDist) * (bike ? C.rideDist + (shared.rideView ? 0.12 + 0.3 * shared.rideView.k : 0) : 1), wantDist = (rest + pullback + frame - (jedi ? C.ja.beside.in * duelBy : 0)) * distMul;
   // draw back quicker than we settle in, so a closing pack is framed before it lands its first hit
   camDist += (wantDist - camDist) * Math.min(1, dt * (wantDist > camDist ? 3.5 : 2.2) * S.zoomRate);   // (the style's zoomRate: a gentler push in and out)
   // CAMERA DISTANCE (Settings): what the player's own share of the resting distance adds or takes, on top of all that. Aiming

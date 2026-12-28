@@ -22,6 +22,7 @@ import { shared, solids, pillars, hazardZones, vents, barrels } from '../state.j
 import { arenaKit, seeded } from './arenas/kit.js';
 import { LANDMARKS } from '../data/landmarks.js';
 import { keepPoints } from './coverfill.js';
+import { duelFloors } from './duel-floor.js';
 import { GIANT_KINDS, addGiant } from './giants.js';
 
 const PI = Math.PI;
@@ -449,6 +450,10 @@ function matsFor(spec, pal){
   };
 }
 
+// on a wider floor the tall ones stand taller by as much, or they'd look smaller for being further off (a walker grows whole)
+const TALL = 16;   // m: from here up; an arch or a freighter you climb stays as it is
+const grown = (p, k) => k <= 1 ? p : p.kind === 'walker' ? { ...p, s: (p.s ?? 1) * k } : p.h >= TALL ? { ...p, h: p.h * k } : p;
+
 export function buildLandmarks(L){
   const plan = L.cut ? null : LANDMARKS[L.layout];   // (a call for aid's own plan puts up its own: data/recuts.js)
   shared.landmarks = { placed: [], dropped: [] };
@@ -456,7 +461,7 @@ export function buildLandmarks(L){
   const hx = shared.arenaHalf, k = hx / (plan.base / 2);   // (a co-op room built wider: the plan moves out with it)
   const K = arenaKit(), R = seeded(plan.seed ?? L.layout.length * 131 + 7), pal = L.pal || {};
   const lane = plan.lane ?? 2.8, keep = plan.keep ?? 3.4;   // (2.8: the cover pass's lane, wide enough for a brute and the pathing grid)
-  const keeps = keepPoints(L.layout).map(([x, z, r]) => [x, z, Math.min(r || 0, 2) + keep]);
+  const keeps = keepPoints(L.layout).map(([x, z, r]) => [x, z, Math.min(r || 0, 2) + keep]).concat(duelFloors(L.layout));
   for (const h of hazardZones) keeps.push([h.cx, h.cz, (h.r || 2) + 1.5]);
   for (const v of vents) keeps.push([v.group.position.x, v.group.position.z, 3]);
   for (const b of barrels) keeps.push([b.mesh.position.x, b.mesh.position.z, 2.2]);
@@ -467,7 +472,7 @@ export function buildLandmarks(L){
     const x = p.at[0] * k, z = p.at[1] * k, id = `${p.kind}@${p.at[0]},${p.at[1]}`;
     const before = solids.filter(floorSolid).map(boxOf);
     const g = shared.arenaGroup, n0 = g.children.length, s0 = solids.length, p0 = pillars.length;
-    fn(K, x, z, p.ax ?? 1, matsFor(p.mats || plan.mats || {}, pal), p, R);
+    fn(K, x, z, p.ax ?? 1, matsFor(p.mats || plan.mats || {}, pal), grown(p, k), R);
     // does it fit? every new piece on the floor inside the map, a lane clear of what was there, off every kept point
     const mine = solids.slice(s0).filter(floorSolid).map(boxOf);
     let why = null;

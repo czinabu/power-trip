@@ -586,7 +586,8 @@ With the saber on the belt every blow, kick, guard and rest is keyed in `src/dat
 - **The whole body throws it**: a key carries the chest's turn, the lean, how far the hips sink and drive, and where each foot stands,
   not only the hands. Feet stay planted on the floor until a key steps them.
 - **Hands** are placed in arm lengths from their own shoulder (`h`), with the way the elbow hangs (`e`). Keep elbows down.
-- **Rests**: `calm` out of a fight, `guard` in one, `ward` for the block, `gather` for the charged palm.
+- **Rests**: `calm` out of a fight, `guard` in one, `ward` for the block, `gather` for the charged palm (`full`: what it has come to when it is full). The charge is seen
+  from behind him, so the drawn-back hand stays clear of the body; its light is `src/fx/gather-fx.js`.
 - **A takedown** lifts a reeling enemy with the hands and drives it into the floor on the blow (`src/enemies/haul.js`).
 
-Film with `HANDS=1 node tools/shots/force-film.mjs <out> niman string,burst,spin,takedown` (the unarmed moves are listed there).
+Film with `HANDS=1 node tools/shots/force-film.mjs <out> niman string,burst,spin,takedown,hold` (`BACK=1`: from behind) (the unarmed moves are listed there).

@@ -42,7 +42,7 @@ import { applySaberGrip } from '../player/model/weapons.js';
 import { tutEvent } from '../game/tutor-bus.js';
 import { diffWindow } from '../data/difficulty.js';
 import { toggleHolster, toggleBlade, wakeBlade } from '../player/holster.js';
-import { strikePress, strikeRelease, holsteredKick } from '../player/jedi/palm.js';
+import { strikePress, strikeRelease, strikeDrop, holsteredKick } from '../player/jedi/palm.js';
 import { wheelKeyDown, wheelKeyUp, wheelLook, wheelPickMate, wheelCancel, wheelOpen } from '../allies/wheel.js';
 import { padawanOrder } from '../allies/squad.js';
 import { giveOrder } from '../allies/squad.js';
@@ -173,7 +173,7 @@ document.addEventListener('mousedown', (e) => {
   }
 });
 document.addEventListener('mouseup', (e) => {
-  if (e.button === 0){ atkRelease(); player.firing = false; player.trigHeld = false; if (player.palmHold) strikeRelease(); }
+  if (e.button === 0){ atkRelease(); player.firing = false; player.trigHeld = false; strikeRelease(); }
   if (e.button === 2){ player.blockHeld = false; player.zoom = false; player.scopeT = 0; player.guardKey = false; player.guardBack = false; }
   if (e.button === 1) wheelKeyUp();   // middle mouse let go: the order (allies/wheel.js)
   if (e.button === 3 || e.button === 4) e.preventDefault();   // (a side button is the browser's Back: never leave the game on a swap)
@@ -304,7 +304,7 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; if (e.key === 'Shift' || e.key === 'shift') trooperShiftUp(); if (e.key.toLowerCase() === 'f') fInteract = false; if (e.key.toLowerCase() === 'h') wheelKeyUp(); if (e.key.toLowerCase() === 'c' && !isGunner()) pullRelease(); if (e.key === 'Alt') e.preventDefault(); });
 // A held key whose keyup never arrives (ALT-TAB, ALT+click, a browser menu, focus lost) would stay down forever: strafe stuck
 // on, and no sprint or slide. Losing focus releases everything; any key event that says ALT is up releases ALT.
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; fInteract = false; trooperShiftDrop(); atkRelease(); player.guardKey = false; player.guardBack = false; });
+window.addEventListener('blur', () => { strikeDrop(); for (const k in keys) keys[k] = false; fInteract = false; trooperShiftDrop(); atkRelease(); player.guardKey = false; player.guardBack = false; });
 // (only for real input: the pad's own key events never say ALT, and LB held + a face button must keep the strafe)
 document.addEventListener('keydown', (e) => { if (e.isTrusted && !e.altKey && keys['alt'] && !heldAs('alt')) keys['alt'] = false; }, true);
 document.addEventListener('mousedown', (e) => { if (e.isTrusted && !e.altKey && keys['alt'] && !heldAs('alt')) keys['alt'] = false; }, true);

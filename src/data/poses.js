@@ -57,6 +57,8 @@ export const FOOTWORK = {
                walk: { base: 0.75, amp: 0.66, lift: 0.55, crouch: 0.8 } },   // the Jedi unarmed, a fight on: side on over bent knees, the left foot leading (guard walk: a low side-on shuffle behind the palms)
   forceCalm: { crouch: -0.03, splay: 0.11, lead: 0.12, lean: 0, width: 1.05,
                walk: { base: 0.6, amp: 0.8, lift: 0.8, crouch: 1 } },       // ...and out of one: stood easy
+  forceGather: { crouch: -0.3, splay: 0.36, lead: 0.5, lean: 0.03, width: 1.4,
+               walk: { base: 0.8, amp: 0.6, lift: 0.5, crouch: 0.7 } },      // ...and with a charged palm gathering: sunk right down into it, the feet wide
   brawler:   { crouch: -0.15, splay: 0.24, lead: 0.36, lean: 0.12, width: 1.1,
                walk: { base: 0.8, amp: 0.72, lift: 0.6, crouch: 0.8 } },   // the holstered Mando: knees bent, left foot leading (guard walk: a boxer's step: the lead foot first, the rear one following)
   gunner:    { crouch: -0.06, splay: 0.18, lead: 0.2,  lean: 0.03, width: 1.0,

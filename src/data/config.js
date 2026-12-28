@@ -68,10 +68,10 @@ export const CFG = {
       back:    { kind: 'upper',    dmg: 26, range: 3.5, angle: 0.6,  knock: 6,  stamina: 14, dur: 0.44, contact: 0.42, launch: 11 },   // a rising palm: light foes go up
     },
     comboGap: 0.7,   // seconds after a strike in which the next press carries on the string
-    // HOLD LMB: gather the Force in both palms and let it go on release. Below `min` it's a plain strike; damage, reach,
-    // knockback and guard damage grow to full at `full` seconds; `max` lets it go on its own. A full charge staggers
+    // HOLD LMB: gather the Force in a drawn-back palm and let it go on release. Below `min` it's a plain strike; damage, reach,
+    // knockback and guard damage grow to full at `full` seconds, and it waits there until it is let go. A full charge staggers
     // elites and stuns a boss, and like the burst it turns blaster fire back on the shooters.
-    charge: { min: 0.28, full: 1.0, max: 2.5, stamina: 16, dmg: [26, 64], range: [5, 9], angle: 0.5, knock: [16, 32], posture: [30, 80] },
+    charge: { min: 0.28, full: 1.0, stamina: 16, dmg: [26, 64], range: [5, 9], angle: 0.5, knock: [16, 32], posture: [30, 80] },
     // E mid-string: a spinning Force kick that clears the ring round you; E in the air: a Force stomp straight down
     spin:  { dmg: 20, reach: 2.8, knock: 20, recover: 0.5, stamina: 10 },
     stomp: { dmg: 24, radius: 4, knock: 18, fall: 26, stamina: 10 },

@@ -103,6 +103,17 @@ const checks = await page.evaluate(() => {
   form('vaapad'); at(); a = foe(1.6); key('d', true); step(1); tap('Shift', 2);
   if (hurtPlayer){ hurtPlayer(10, a.group.position); ok('Vaapad: a perfect dodge stores the blow', a.shatterUntil > G.gt, { until: a.shatterUntil }); }
   key('d', false); step(50); clear();
+  // BARE HANDS: LMB held down gathers a charged palm (player/jedi/palm.js), and only letting go throws it
+  const lmb = (on, b = 0) => document.dispatchEvent(new MouseEvent(on ? 'mousedown' : 'mouseup', { button: b, bubbles: true }));
+  form('niman'); at(); tap('4'); step(60);
+  let blows = [], blow = null; const watch = (n) => step(n, () => { p.stam = 100; if (p.palm && p.palm !== blow){ blow = p.palm; blows.push(blow.B.kind + (blow.B.full ? ' full' : '')); } });
+  const held = (f) => { blows = []; f(); lmb(false); watch(60); return blows.join(); };
+  let got = held(() => { lmb(true); watch(4); }); ok('a tap is a jab', got === 'jab', { got }); step(60);
+  got = held(() => { lmb(true); watch(240); if (blows.length) blows.push('early'); }); ok('a held palm waits to be let go', got === 'charge full', { got }); step(60);
+  got = held(() => { lmb(true); watch(4); lmb(false); watch(3); lmb(true); watch(110); }); ok('held down in the middle of a jab, it gathers next', got === 'jab,charge full', { got }); step(60);
+  got = held(() => { lmb(true); watch(40); lmb(true, 2); watch(10); lmb(false, 2); watch(90); }); ok('broken off by the guard, it gathers again', got === 'charge full', { got }); step(60);
+  got = held(() => { lmb(true); watch(40); lmb(true, 2); watch(10); }); lmb(false, 2); ok('let go behind the guard, nothing is thrown', got === '', { got });
+  tap('4'); step(60);
   ok('and it all comes to rest', !p.mantle && !p.formDodge && Math.abs(p.group.rotation.z) < 0.05, { z: r2(p.group.rotation.z) });
   return out;
 });

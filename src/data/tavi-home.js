@@ -33,7 +33,7 @@ export const TAVI_HOME = {
       say: 'They won\'t open the door. They think we are with the hunters. And here come the hunters.',
       task: 'Hold the yard in front of the house' },
     { i: 2, title: 'FACE THE COLLECTOR', start: [0, -20, 0], at: [0, -17.5], tavi: 'home', twist: undefined,
-      foe: 'acolyte', name: 'THE COLLECTOR', kicker: 'HE TOOK TAVI FIRST', hp: 3.4, dmg: 1.05, scale: undefined, tint: undefined,
+      foe: 'acolyte', name: 'THE COLLECTOR', kicker: 'HE TOOK TAVI FIRST', hp: 3.4, dmg: 1.05, scale: 1.06, tint: undefined,
       duel: { posture: 125, feint: 0.35, chain: 3, counter: 0.4 },
       line: 'Eight years I let her sing. You would be surprised who comes to it.',
       say: 'I was too small to know anything. I know that voice.',
@@ -110,4 +110,4 @@ export const HOME_TALK = {
   order: ['You said the Order needs me. I didn\'t ask what I need. I should have.'],
 };
 // the transmitter Tavi builds, at the post from then on: where, in the training wing · how near (m) you hear it, and how often (s)
-export const HOME_SET = { at: [-20.1, -19.4], face: 0.95, near: 9, every: [22, 34] };
+export const HOME_SET = { at: [-18.3, -20.1], face: 1.35, near: 9, every: [22, 34] };

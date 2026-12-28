@@ -266,8 +266,8 @@ export function updateEnemies(dtAll){
     if (e.cmOn && e.state !== 'windup' && e.state !== 'strike') e.cmOn = false;   // (a committed swing's line ends with the attack)
     switch (e.state){
       case 'spawn':
-        g.position.y = Math.min(0, -e.st * 6);
-        if (e.st <= 0){ g.position.y = 0; e.state = 'chase'; }
+        g.position.y = (e.floorY || 0) + Math.min(0, -e.st * 6);
+        if (e.st <= 0){ g.position.y = e.floorY || 0; e.state = 'chase'; }
         break;
       case 'chase': {
         if (e.patrol && patrolStep(e, dt)) break;   // a guard on his beat who hasn't seen you (enemies/patrol.js): no fight yet

@@ -226,6 +226,8 @@ What the Jedi does with Tavi once they are taken on. All of it waits at Tavi's p
 
 ![Meeting Tavi: the ramp, the pipe, the cell](screenshots/meeting-tavi.jpg)
 
+![Tavi's family](screenshots/tavis-family.jpg)
+
 - **Traps:** a cut's `onStrike` runs while `player` is the figure being posed (`player/stand-in.js`), so note it and act after. A look
   passed to `setPlayAs` is a resolved one: `wear` is a number there, and a word turns the whole model black.
 - **Test:** `npm run smoke:tavi` (PARTS=temple,fights,trial), `smoke:tavi-early` (the ramp and the cell), `smoke:coop-tavi` (the ramp as two).

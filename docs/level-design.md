@@ -567,7 +567,7 @@ own hero and tells the host (`NET_RIDE`). A partner's speeder is `net/partner-bi
 
 The first world that opens up once a hero's own story is over: an open zone of 960 m (the others are 240 to 384), reached from the ship
 in every hub. Salt Hollow is the very town of the Mandalorian's story, set in the middle, and the freighter of his prologue lies to the
-north-east (`world/zones/orvane-sets.js` runs the missions' own builders and carries them out). Nobody patrols it yet and it has no quests.
+north-east (`world/zones/orvane-sets.js` runs the missions' own builders and carries them out). Pirates hold the country round it.
 
 - **The layout:** everything is placed by `data/zone-orvane.js` and laid by `world/zones/orvane-plan.js`. Eight places, each a landmark you
   can see from the last one, joined by roads marked with posts. Keep a road clear for its width and 3 m more: `smoke:orvane` rides every one
@@ -580,9 +580,16 @@ north-east (`world/zones/orvane-sets.js` runs the missions' own builders and car
 - **Trails** (`fx/trails.js`): `layTrail(who, …)` cuts the crust for as long as you are in the zone (`fx/tracks.js` is the footprints that
   fade), and `trailPoints(who)` gives back where they went, for a trail to be read or faked later.
 - **Paths for foes:** past 500 m across, the walking grid (`enemies/nav.js`) covers a window round the hero and slides along with them.
+- **Raiders** (`speeder/raiders.js`, numbers in `data/raiders.js`): foes on speeders over open ground. `gun` rides beside you and fires,
+  `ram` winds up and comes straight through (a rock behind you is the end of him), `boss` leads. A district sends them with `ride` in its
+  threat, from a hundred metres off; a quest with `'ride:gun'` among its foes. They stay out of the town, and give up after a while.
+- **A trail to read** (`game/salt-trail.js`, a quest step of kind `trail`): the true line is cut deep, the `others` leave it on the way,
+  lighter, and end in nothing. Only the start is marked, and the way back once you have lost it. Keep the lines off the mirror and clear of
+  the tables: a trail through a rock reads as a mistake.
+- **A giver with something else to say to each hero:** `byHero` on a quest, with its own `ask` and `choice` (the stones at the covert).
 - **Two players:** each has their own speeder, ridden or parked (`net/partner-bike.js`).
 
-`smoke:orvane` (`HEROES=`) rides it as each hero in about a minute each, `smoke:coop-orvane` as two. `tools/shots/zone-views.mjs` pictures any
+`smoke:orvane` (`HEROES=`) rides it as each hero in about a minute each, `smoke:orvane-pirates` does the raiders, trails and quests, `smoke:coop-orvane` as two. `tools/shots/zone-views.mjs` pictures any
 spot in a zone, and `tools/shots/free-ride.mjs` what you see from the saddle.
 
 ## Protect missions (holds with people to get out: game/lanes.js)

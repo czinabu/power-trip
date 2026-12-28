@@ -33,7 +33,7 @@ async function run(hero){
   const r = await page.evaluate(async () => {
     const nap = ms => new Promise(r => setTimeout(r, ms)), { G, player, speeder: { D, free } } = GAME, K = GAME.keys, out = [], ok = (c, w) => out.push([!!c, w]), p = player.group.position, f1 = n => (+n).toFixed(1);
     GAME.gfx.composer.render = () => {}; GAME.gfx.renderer.render = () => {};
-    GAME.zone.startZone('orvane'); window.__hold(); await nap(400); const go = window.__run, V = () => D.free, hold = (ks, s, each) => { for (const k of ks) K[k] = true; go(s, each); for (const k of ks) K[k] = false; };
+    GAME.speeder.raid.calm(); GAME.zone.startZone('orvane'); window.__hold(); await nap(400); const go = window.__run, V = () => D.free, hold = (ks, s, each) => { for (const k of ks) K[k] = true; go(s, each); for (const k of ks) K[k] = false; };
     const press = k => { document.dispatchEvent(new KeyboardEvent('keydown', { key: k, code: k === ' ' ? 'Space' : k === 'Shift' ? 'ShiftLeft' : 'Key' + k.toUpperCase(), bubbles: true })); go(0.05); document.dispatchEvent(new KeyboardEvent('keyup', { key: k, code: k === ' ' ? 'Space' : k === 'Shift' ? 'ShiftLeft' : 'Key' + k.toUpperCase(), bubbles: true })); };
     const put = (x, z, yaw, v = 0) => { Object.assign(V(), { x, z, y: 0, yaw, vx: Math.sin(yaw) * v, vz: Math.cos(yaw) * v, vy: 0, fly: 0, turn: 0 }); G.yaw = yaw; D.crashT = 0; };
     go(1); const Z = GAME.zone.zoneStreamInfo(); ok(G.zone === 'orvane' && Z.on && Z.built < Z.chunks, `in the zone, ${Z.built} of ${Z.chunks} chunks built`);

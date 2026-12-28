@@ -24,18 +24,19 @@ import { purge } from './ways/purge.js';
 import { choir, hanging } from './ways/choir.js';
 import { turned } from './ways/turned.js';
 import { drill } from './ways/drill.js';
+import { pirate } from './ways/pirate.js';
 import { endMarks } from './ways/marks.js';
 import { squadIn } from '../allies/squad.js';
 import { inLine } from './line.js';
 
-const SIDES = { purge, choir, turned, drill }, KEYS = Object.keys(SIDES);
+const SIDES = { purge, choir, turned, drill, pirate }, KEYS = Object.keys(SIDES);
 const states = new Map();   // hero → { side: what it is up to with them }
 const ALL = Object.fromEntries(KEYS.map(k => [k, []])), L = [];   // everyone of a side who takes part · ...and is after one hero
 let clock = 0;
 
 // one that takes part: the rank and file, in the fight, with nothing else to do (a mission's errand, a twist's, a lesson's)
 const plays = (e) => !!e.way && !e.net && !e.dead && !e.converted && !e.champion && !e.warbringer && !e.fin && !e.ff && !e.t.bomber
-  && !e.dummy && !e.aiHold && !e.sparring && !e.rooted && !e.hand && !e.civHunt && !inLine(e) && !(e.patrol && !e.patrol.alert) && !routed(e) && !(e.panicT > G.gt);
+  && !e.raid && !e.dummy && !e.aiHold && !e.sparring && !e.rooted && !e.hand && !e.civHunt && !inLine(e) && !(e.patrol && !e.patrol.alert) && !routed(e) && !(e.panicT > G.gt);
 // one marching on a mission's goal is in it once the hero is near enough to turn it (enemies/ai.js), or stands in its way at
 // the goal with it close by
 const GUARDS = 11, CLOSE = 20;

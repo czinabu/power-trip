@@ -4,6 +4,7 @@
 // the body, so removing the body alone leaves them behind. Anything that kills or clears a foe goes through here.
 
 import { scene } from '../engine/renderer.js';
+import { breakTrail } from '../fx/trails.js';
 import { cleanupDuel } from './duel.js';
 import { cleanupTactics, dropLungeLine } from './tactics.js';
 import { cleanupGear } from './beskar.js';
@@ -23,6 +24,7 @@ export function hideIndicators(e){
 export function removeEnemy(e){
   scene.remove(e.group);
   if (e.saddle && e.saddle.bike) e.saddle.bike.drop();   // (and the speeder under him: speeder/riders.js)
+  if (e.raid){ e.raid.b.drop(); breakTrail(e.raid.who); e.raid = null; }   // (or in open country: speeder/raiders.js)
   cleanupDuel(e); cleanupTactics(e); cleanupGear(e);
   if (e.aimLine){ scene.remove(e.aimLine); e.aimLine.material.dispose(); e.aimLine = null; }
   if (e.hpBar){ scene.remove(e.hpBar); e.hpBar = null; e.hpBarFill = null; }

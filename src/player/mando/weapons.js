@@ -11,7 +11,7 @@ import { sfx, S } from '../../audio/sfx.js';
 import { gunVoice } from '../../audio/guns.js';
 import { extendBlade } from '../../fx/trail.js';
 import { V3, rand, clamp, TMP } from '../../utils.js';
-import { acquireParticle, burst } from '../../fx/particles.js';
+import { burst } from '../../fx/particles.js';
 import { floater, screenFlash } from '../../fx/floaters.js';
 import { shared, G, enemies, bolts, vfx, keys, player, isGunner, isMando, isTrooper } from '../../state.js';
 import { MANDO, MANDO_WEAPONS, weaponUnlocked, BESKAR_PARRY, BESKAR_GUARD } from '../../data/mando.js';

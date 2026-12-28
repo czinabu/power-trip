@@ -40,6 +40,7 @@ import { tellFx } from '../fx/tells.js';
 import { burst } from '../fx/particles.js';
 import { spawnGroundShock } from '../fx/vfx.js';
 import { castHands } from '../fx/palms.js';
+import { lookLevel } from '../data/force-grand.js';
 import { partnerPower } from './partner-fx.js';
 import { partnerPuppet, partnerMate, hostHero } from './partner.js';
 import { S } from '../audio/sfx.js';
@@ -204,11 +205,11 @@ on('pb', (m) => {
 hooks.power = (k, color, r) => {
   if (!asHost() && !asGuest()) return;
   const p = playerPos();
-  send({ t: 'pw', k, c: color, r: r2(r), x: r2(p.x), z: r2(p.z), h: castHands().length });
+  send({ t: 'pw', k, c: color, r: r2(r), x: r2(p.x), z: r2(p.z), h: castHands().length, l: lookLevel() });   // (l: how grand it looks, data/force-grand.js)
 };
 on('pw', (m) => {
   if (!asHost() && !asGuest()) return;
-  partnerPower(partnerPuppet(m.from), m.k, m.c, m.r, m.h || 1, m.x, m.z);
+  partnerPower(partnerPuppet(m.from), m.k, m.c, m.r, m.h || 1, m.x, m.z, m.l || 1);
 });
 
 /* ---------------- TEAM STRIKE: the host saw two heroes work one foe (game/teamstrike.js); every guest marks it too ---------------- */

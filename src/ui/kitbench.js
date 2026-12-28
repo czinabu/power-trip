@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE ARMORY LOCKER (the trooper) and THE BESKAR FORGE (the Mando): the gunners' version of the Jedi's SABER WORKBENCH
+// THE ARMORY LOCKER (the trooper) and THE BESKAR FORGE (the Mando): the gunners' version of the Jedi's SABER BUILDER
 // (game/ceremony.js), opened from the main menu's bench button (LOCKER / FORGE, where the Jedi's says SABER), the
 // customizer's link, or a hub's forge station (ui/hub-ui.js). The hero stands on the showcase turntable (ui/showcase.js)
 // wearing every pick as it's made, in the bench's own room (ui/kit-stage.js: a Kamino armory bay, the Armorer's cave)

@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE HILT THE WORKBENCH BUILDS (data/saber-parts.js names the parts, ui/customizer.js's SABER tab picks them): a body (the
+// THE HILT THE SABER BUILDER MAKES (data/saber-parts.js names the parts, game/ceremony.js picks them): a body (the
 // grip), an emitter (the head the blade leaves) and a pommel (the end below the hand), each its own silhouette and finish,
 // so a saber reads at a glance in a fight, on a co-op partner and on the stand. look.jedi.hilt = { body, emitter, pommel }.
 //

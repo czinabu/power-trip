@@ -38,6 +38,7 @@
 import { MISSIONS } from './missions.js';
 import { DECK } from './twist-deck.js';
 import { TAVI_TRIAL, TRIAL_ID } from './tavi-trial.js';
+import { TAVI_HOME, HOME_ID } from './tavi-home.js';
 import { RECUTS, CUT_SPOTS as AT } from './recuts.js';
 
 export const SIDE_PREFIX = 'side:';
@@ -264,6 +265,7 @@ SIDE_QUESTS.push(
     done: all('The base is taken, and Hoth is quiet. Master Threl has asked if the temple still needs a teacher.') },
 );
 export const SIDE_BY_ID = Object.fromEntries(SIDE_QUESTS.map(q => [SIDE_PREFIX + q.slug, q]));
+SIDE_BY_ID[HOME_ID] = TAVI_HOME;   // (nor this: data/tavi-home.js)
 SIDE_BY_ID[TRIAL_ID] = TAVI_TRIAL;   // (on no list: it waits at Tavi's post in the temple, allies/apprentice.js)
 
 const clone = (v) => JSON.parse(JSON.stringify(v));   // missions are plain data
@@ -289,7 +291,7 @@ export function sideQuest(id){
     title: q.title, place: q.place, blurb: q.blurb,
     level: { ...src.level, ...(cut && { cut: q.slug, arena: cut.arena, arenaZ: undefined }), name: 'SIDE MISSION — ' + q.place, sub: q.blurb.charAt(0).toUpperCase() + q.blurb.slice(1) + '.', as: q.as },   // (as: who you play it as, game/tavi-trial.js)
     start: q.start || st || src.start,
-    ...(q.tavi ? { squad: 0 } : null),   // (Tavi's trial is walked alone)
+    ...(q.tavi || q.family ? { squad: 0 } : null),   // (Tavi's trial is walked alone)
     clear: cut ? undefined : src.clear,   // (what's laid out on the big map isn't on its own plan)
     // who you walk and who you chase, only when one of its objectives needs them (the pens' droid stays home)
     escort: objectives.some(o => o.kind === 'escort') ? q.escort || src.escort : undefined,

@@ -81,7 +81,8 @@ export function spawnEnemy(typeName, pos, opts = {}){
   scene.add(g);
   const hp = Math.round(t.hp * enemyHpScale());
   const e = {
-    nid, type: typeName, t: kitted(t, opts.dress), group: g, hp, maxHp: hp, look: g.userData.look && opts.look || '', state: 'spawn', st: 0.5,
+    nid, type: typeName, t: kitted(t, opts.dress), group: g, floorY: pos.y ? 0 : g.position.y,   // (floorY: the raised ground it comes up out of, enemies/ai.js)
+    hp, maxHp: hp, look: g.userData.look && opts.look || '', state: 'spawn', st: 0.5,
     vel: V3(0,0,0), flash: 0, hitCd: 0, dead: false,
     converted: false, convT: 0, struck: false, stumble: 0, burn: 0, flinch: 0,
     spd: t.speed * rand(0.88, 1.14),   // per-unit variance so crowds move organically

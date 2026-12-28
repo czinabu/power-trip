@@ -75,6 +75,8 @@ export const CAST = {
   'THE SEVENTH BLADE': { side: 'inq', build: 'f', face: ILSA_FACE, armour: 'inq', cloak: true },     // Ilsa again, the mask gone
   'THE WARDEN':  { side: 'inq', build: 'm', w: 1.12, height: 1.04, face: { skin: 0xb88a6a, hair: 0x6a6660, style: 'buzz', beard: 'stubble', scar: true, sith: true },
                    armour: 'warden', colors: { cloak: 0x2e2824 } },                                     // the pens' jailer: one great pauldron, a half-cape, a chain
+  'THE COLLECTOR': { side: 'inq', build: 'm', w: 0.96, height: 1.05, face: { skin: 0xd8c0a8, hair: 0x8a8680, style: 'short', beard: 'goatee', sith: true },
+                   armour: 'inq', cloak: true, colors: { cloak: 0x3a2c3e, trim: 0x9a7ab0 } },            // who came for Tavi: thin, neat and grey, no mask (data/tavi-home.js)
   'THE GRAND INQUISITOR': { side: 'inq', build: 'm', w: 1.04, height: 1.04, face: { skin: 0xa8a49e, hair: 0x101010, style: 'bald', sith: true },
                    mask: 'helm', armour: 'inq', cloak: true, colors: { trim: 0xc01c24 } },
   // DARTH VEXIS, the Jedi's final boss (data/bosses.js VEXIS): a Sith lord, taller and broader than any blade he sends.

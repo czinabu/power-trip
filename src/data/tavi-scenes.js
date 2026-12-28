@@ -1,9 +1,12 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE FOUR DAYS TAVI REMEMBERS: scenes in your hands on the mat of the temple's training wing (game/tavi-scenes.js plays them,
+// THE DAYS TAVI REMEMBERS: scenes in your hands on the mat of the temple's training wing (game/tavi-scenes.js plays them,
 // game/in-hand.js is how). Each is waiting at Tavi's post when its day comes, and Tavi looks the way it leaves them from then on:
 //
 //   take     the day you take them on: a practice blade       braid    a Padawan now, and somebody has to tie it
 //   blade    the fourth try                                   knight   after the trial (data/tavi-trial.js): you cut the braid
+//   tune     somebody else knows the song (data/tavi-home.js)  answer   the day after: Tavi sings it back
+//
+// The last two come whenever they come, so Tavi is in whatever they wear by then (from, to: none), and the lenses marked `up` rise with them.
 //
 // Tavi stands at the middle of the frame, +z toward you, +x to the right of whoever faces them. from, to: the look they come in
 // with and go out with (data/apprentices.js stages). `ask` is F, by the names in data/handwork.js HAND_WORDS. Edit freely.
@@ -113,4 +116,57 @@ export const TAVI_DAYS = {
       tavi('Family.', { gap: 1.0 }),
       { shot: 'end', for: 3.4 },
     ] },
+
+  tune: { name: 'THE REST OF THE TUNE', note: 'Tavi has been sitting by the call stone all night, and wants to ask you something.',
+    you: [0, null, 1.5, Math.PI], party: [[2.4, null, 2.6]], out: [0.4, 1.9, Math.PI], gap: 0.5,
+    shots: {
+      wide: { from: [3.2, 1.7, 2.3], to: [0, 1.4, 0.6], fov: 42, push: 0.07 },
+      her: { from: [0.75, 2.05, 1.45], to: [0, 1.97, 0], fov: 36, push: 0.06, up: 1 },
+      you: { from: [-1.05, 1.8, 0.05], to: [0.05, 2.25, 1.5], fov: 40, push: 0.05 },
+      set: { from: [-1.15, 2.0, 1.45], to: [0.04, 1.72, 0.3], fov: 42, push: 0.08, up: 1 },
+      hands: { from: [2.0, 1.75, 0.75], to: [0, 1.5, 0.7], fov: 44, push: 0.06 },
+      end: { from: [-2.9, 1.5, 2.9], to: [0, 1.5, 0.6], fov: 42, push: -0.08 },
+    },
+    beats: [
+      { shot: 'wide', for: 1.2 },
+      tavi('You said I was humming. The day you tied my braid.', { shot: 'her' }),
+      you('You were. You always are.', { shot: 'you' }),
+      { shot: 'her', act: 'hum', for: 3.8 },
+      tavi('It just stops there. I never knew where I got it.', { gap: 0.5 }),
+      tavi('Last night this came through the call stone.', { shot: 'set', act: 'set', gap: 0.3 }),
+      { act: 'play', for: 7.2 },
+      tavi('It has an end.', { shot: 'her', gap: 0.8 }),
+      you('Where is it coming from?', { shot: 'you' }),
+      tavi('A farm on Thane. Every night. It could be a trap.', { shot: 'her' }),
+      you('It probably is.', { shot: 'you', gap: 0.5 }),
+      tavi('Will you come anyway?', { shot: 'her', gap: 0.5 }),
+      { shot: 'hands', act: 'hand', for: 0.8 }, { ask: 'promise' }, { act: 'shake', for: 1.5 },
+      tavi('You kept the last one.', { shot: 'end', gap: 1.6 }),   // (the promise on the ramp, and the cell: data/tavi-meet.js)
+    ] },
+
+  answer: { name: 'SINGING BACK', note: 'Tavi has built something, and won\'t switch it on without you.',
+    you: [0.55, null, 1.7, Math.PI + 0.3], party: [[2.6, null, 2.6]], out: [0.6, 2.0, Math.PI], gap: 0.5,
+    shots: {
+      wide: { from: [-3.6, 1.8, 3.0], to: [-0.1, 1.35, 0.6], fov: 42, push: 0.07 },
+      her: { from: [0.75, 2.05, 1.45], to: [0, 1.97, 0], fov: 36, push: 0.06, up: 1 },
+      you: { from: [-1.1, 1.9, -0.05], to: [0.5, 2.25, 1.7], fov: 40, push: 0.05 },
+      set: { from: [-2.35, 1.95, 2.1], to: [-0.3, 1.4, 0.45], fov: 44, push: 0.1 },
+      end: { from: [3.3, 1.7, 2.6], to: [-0.2, 1.45, 0.5], fov: 44, push: -0.08 },
+    },
+    beats: [
+      { shot: 'wide', act: 'bench', for: 1.4 },
+      tavi('It only listens, the call stone. So I built one that talks.', { shot: 'her' }),
+      you('How many tries?', { shot: 'you', gap: 0.5 }),
+      tavi('We don\'t have to count everything.', { shot: 'her', gap: 0.6 }),
+      { shot: 'set', ask: 'switchon' }, { act: 'on', for: 0.9 },
+      { act: 'hum', for: 4.6 },
+      { shot: 'her', for: 1.6 },
+      { shot: 'set', act: 'back', for: 4.6 },
+      tavi('That\'s her. That\'s right now.', { shot: 'her', gap: 0.8 }),
+      you('What will you tell her?', { shot: 'you', gap: 0.5, act: 'way' }),
+    ],
+    then: {
+      theirs: [ tavi('That I\'m staying. And that I get to come home for supper.', { shot: 'her', gap: 0.9 }), { shot: 'end', for: 3.2 } ],
+      order: [ tavi('That I\'m needed here. That\'s what you said.', { shot: 'her', gap: 1.2 }), { shot: 'end', for: 3.2 } ],
+    } },
 };

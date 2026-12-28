@@ -72,3 +72,20 @@ export function poseFace(U, E, m, gaze, jawBy){
   at('lipU', 0, 0.0025 * open - 0.0012 * pr + 0.0015 * Math.max(0, E.smile || 0), 0.0065 * round - 0.002 * pr);
   at('lipD', 0, 0.0035 * bite + 0.0012 * pr + jaw * 0.02 * Math.max(bite, pr), 0.0065 * round - 0.004 * bite - 0.002 * pr);
 }
+
+/* THE BLOOD UNDER THE SKIN: how the colour of his face shifts from place to place, as shares of the skin tone he was given, so every
+   tone keeps its own (his paint is light and dark alone). The lips redder, the cheeks, the nose and the ears a little warm, the jaw and the hollows of the
+   eyes a little cool. (x, y, z) from the head joint, as Blender had it */
+const cap = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export function flush(x, y, z, out){
+  const X = Math.abs(x); let warm = 0, cool = 0, lip = 0;
+  if (z > 0.09 && X < 0.036 && y > -0.02 && y < 0.03){   // (the lips' own outline: jedi_head.py face_paint)
+    const top = 0.0178 - 0.0016 * (1 - cap(X, 0, 0.005)) - 0.0125 * cap(X, 0.007, 0.033), low = -0.0128 + 0.0165 * cap(X, 0.008, 0.033) ** 1.4;
+    lip = (1 - cap(y, top - 0.0006, top + 0.001)) * cap(y, low - 0.001, low + 0.0006) * (1 - cap(X, 0.03, 0.035));
+  }
+  if (z > 0) warm = Math.max(near(X, y, z, [0.058, 0.05, 0.11], [0.036, 0.034, 0.06]), 0.8 * near(X, y, z, [0, 0.05, 0.165], [0.024, 0.024, 0.04]));
+  warm = Math.max(warm, 0.8 * near(X, y, z, [0.105, 0.08, 0], [0.022, 0.05, 0.05]));
+  cool = Math.max(0.8 * near(X, y, z, [0.036, 0.082, 0.12], [0.026, 0.014, 0.04]), 0.6 * near(X, y, z, [0.03, -0.035, 0.1], [0.075, 0.032, 0.09]));
+  out[0] = 1 + 0.06 * warm - 0.03 * cool + 0.02 * lip; out[1] = 1 - 0.07 * warm - 0.005 * cool - 0.23 * lip; out[2] = 1 - 0.06 * warm + 0.03 * cool - 0.19 * lip;
+  return out;
+}

@@ -624,3 +624,23 @@ With the saber on the belt every blow, kick, guard and rest is keyed in `src/dat
 - **A takedown** lifts a reeling enemy with the hands and drives it into the floor on the blow (`src/enemies/haul.js`).
 
 Film with `HANDS=1 node tools/shots/force-film.mjs <out> niman string,burst,spin,takedown,hold` (`BACK=1`: from behind) (the unarmed moves are listed there).
+
+## NPC gait review
+
+The lightweight troop, duellist and squad rigs use the same two-bone ankle solver
+(`src/enemies/leg-ik.js`). Its reach is three-dimensional; use the thigh and shin
+lengths and solve in the body's local frame, allowing for the bounded lateral
+hip roll. Keep the soft extension continuous rather than snapping the knees
+straight. Do not trade a correct endpoint for exaggerated crouching.
+
+- `npm run smoke:foe-ik` checks 1,435 ordinary/lateral reachable placements and
+  continuous soft extension. This is intentionally independent of rendering.
+- `node tools/shots/foe-motion.mjs grunt,brute,duelist,acolyte:niman 15` measures
+  joint discontinuities in seeded fights. Treat counts as diagnostic, not as a
+  substitute for inspection: actual fights can diverge and hit-stop is filtered.
+- `DIST=<index.html> node tools/shots/foe-locomotion.mjs <out-directory> duelist 1`
+  gives an actual game capture and locked-ankle target error. Use the same seed
+  and range for the two builds; differing AI actions are not a matched path.
+- A stable planted ankle is only one quality dimension. Review front, side,
+  rear, starts/stops, strafing and turning at 30 and 60 Hz. Keep gameplay timing,
+  AI decisions, collision and input responsiveness independent of cosmetic polish.

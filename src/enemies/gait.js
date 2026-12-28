@@ -15,6 +15,7 @@ import { GAIT, FOOTING } from '../data/movement.js';
 import { groundAt, STEP_UP } from '../world/collision.js';
 import { LEG, mocapStride, mocapFoot, mocapBody } from '../player/anim/mocap.js';
 import { LEG_E } from './mesh.js';
+import { solveEnemyLeg } from './leg-ik.js';
 import { fallOf } from './upper.js';
 import { idleBody } from './idle.js';
 import { footDust } from '../fx/footdust.js';
@@ -243,24 +244,9 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   legs.forEach(([th, sh, ft], i) => {
     L.ank[i] = want[i];
     _v.copy(want[i]).applyMatrix4(_inv);
-    const [hip, bend, roll] = solve((_v.z - th.position.z) / ls, (_v.y - th.position.y) / ls, (_v.x - th.position.x) / ls);
+    const [hip, bend, roll] = solveEnemyLeg(THIGH, SHIN, (_v.z - th.position.z) / ls, (_v.y - th.position.y) / ls, (_v.x - th.position.x) / ls);
     th.rotation.set(hip, 0, roll);
     sh.rotation.x = bend;
     ft.rotation.x = -(hip + bend) - pitch;   // the boot stays flat to the ground
   });
-}
-
-const SOFT = 0.03;   // (model units)
-// two-bone IK in the leg's plane: dz forward, dy down (negative), dx sideways. Returns [hip pitch, knee bend, hip
-// roll] like player/anim/gait.js solveLeg (hip − = thigh forward, knee + = bent).
-function solve(dz, dy, dx){
-  const a = THIGH, b = SHIN;
-  const roll = Math.asin(clamp(dx / Math.max(Math.hypot(dz, dy, dx), 1e-4), -0.6, 0.6));
-  // SOFT KNEE: the last of the leg's reach is eased into, never quite straight, so the knee doesn't snap as it locks out
-  let D = Math.max(0.2, Math.hypot(dz, dy));
-  const soft = a + b - SOFT;
-  if (D > soft) D = soft + SOFT * (1 - Math.exp(-(D - soft) / SOFT)) - 0.0005;
-  const bend = Math.PI - Math.acos(clamp((a*a + b*b - D*D) / (2*a*b), -1, 1));
-  const alpha = Math.acos(clamp((a*a + D*D - b*b) / (2*a*D), -1, 1));
-  return [-(Math.atan2(dz, -dy) + alpha), bend, roll];
 }

@@ -11,6 +11,7 @@
     "score:check": "node tools/score-check.mjs",
     "sounds:check": "node tools/sound-check.mjs",
     "balance:check": "node tools/balance-check.mjs",
+    "smoke:foe-ik": "node tools/smoke/foe-ik.mjs",
     "preview": "vite preview",
     "desktop": "node desktop/build.mjs run",
     "desktop:exe": "node desktop/build.mjs exe",

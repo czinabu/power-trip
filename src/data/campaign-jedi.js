@@ -357,7 +357,7 @@ export const JEDI_CHAPTERS = {
         ['This is where the Sith once ruled. Do not listen to the voices in the stone.'],
         ['Tarn holds the left, Sera the sky, my troopers the right, and your Doorkeepers have the way out. Keep moving forward.'],
         ['He is sending everything now.', say(HERO, 'He is afraid.')],
-        [{ by: 'ilsa', spared: say(ILSA, 'Vael is at the gate with the children, and he has my comlink. Keep Vexis looking at you, and he will never reach them.'), struck: 'The last of his guard. Vael is at the gate with the children, on my comlink. Nothing gets past you.' }] ],
+        [{ by: 'ilsa', spared: say(ILSA, 'Vael is at the gate with the children, and he can hear us. Keep Vexis looking at you, and he will never reach them.'), struck: 'The last of his guard. Vael is at the gate with the children, on my comlink. Nothing gets past you.' }] ],
       boss: [rival(VEXIS, { by: 'ilsa', spared: 'Ilsa. You brought them here. Then you can watch them die, the way you watched the temple burn.', struck: 'You killed Ilsa. Oren\'s Knight, killing a girl on her knees. You will make a fine Sith.' }),
              say(VAEL, 'Catch his lightning, and do not let him make you angry. He is better at anger than you.')],
       storm: [rival(VEXIS, 'No more blades. Burn!'), say(VAEL, 'Hold your blade to it, and walk. He has nothing left but this.')],   // (his last storm: boss/vexis-storm.js)

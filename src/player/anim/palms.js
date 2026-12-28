@@ -44,6 +44,7 @@ function holdNow(){
   return inCombat() || G.gt - p.lastPalmEnd < 3 ? 'guard' : 'calm';
 }
 export const unarmedCalm = () => !isGunner() && player.holstered && player.grounded && !moveNow() && holdNow() === 'calm';
+export const gathering = () => !isGunner() && player.holstered && player.grounded && !moveNow() && holdNow() === 'gather';
 export const palmGrip = () => { const Q = player._palms; return Q && Q.live ? Q.grip : null; };
 
 // a channel's value at key j: its own, or the last one given (a trailing [side, ...] is the same for hands and feet)
@@ -122,10 +123,10 @@ function holdStep(dt, Q){
   const hit = w ? Math.sin(clamp(w.t / w.dur, 0, 1) * Math.PI) : 0, side = w ? clamp(w.side, -1, 1) : 0, X = PALMS.bat;
   Q.hold = name; Q.grip[0] = Q.grip[1] = H.grip;
   const fr = Math.max(0, chargeFrac()), breath = Math.sin(n * 1.9), slow = Math.sin(n * 0.83);
-  const T = { yaw: H.yaw - side * X.yaw * hit - (name === 'gather' ? 0.16 * fr : 0) + slow * 0.03, lean: H.lean + X.lean * hit + (name === 'gather' ? 0.1 * fr : 0) + breath * 0.008, roll: 0, head: H.head };
+  const F = H.full, T = { yaw: H.yaw - side * X.yaw * hit + (F ? (F.yaw - H.yaw) * fr : 0) + slow * 0.03, lean: H.lean + X.lean * hit + (F ? (F.lean - H.lean) * fr : 0) + breath * 0.008, roll: 0, head: H.head };
   for (const q of TRUNK) Q.B[q] += (T[q] - Q.B[q]) * (hit ? Math.min(1, dt * 26) : k);
   for (const [A, D, s] of [[Q.L, H.L, -1], [Q.R, H.R, 1]]){
-    _t.fromArray(D.h);
+    _t.fromArray(D.h); if (F) _t.lerp(_v.fromArray((s < 0 ? F.L : F.R).h), fr);
     if (hit && (side >= 0 ? 1 : -1) === s) _t.lerp(_v.fromArray(X.h), hit);
     _t.y += breath * 0.014 + slow * 0.012 * s; _t.x += Math.sin(n * 1.1 + s) * 0.012;   // (never quite still)
     if (H.shake){ const q = H.shake * (0.3 + fr); _t.x += Math.sin(n * 47 + s) * q; _t.y += Math.sin(n * 61) * q; }

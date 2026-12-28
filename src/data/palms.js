@@ -29,8 +29,10 @@ export const PALMS = {
     guard: { rate: 11, grip: 0.12, L: { h: [-0.1, 0.0, 0.78], e: DOWN, wr: -0.85 }, R: { h: [-0.36, -0.26, 0.42], e: [0.7, -0.75, -0.2], wr: -0.75 }, yaw: 0.42, lean: 0.07, head: 0.02 },
     // the WARD: both palms up in a wall, one behind the other, the body set behind them
     ward:  { rate: 20, grip: 0, L: { h: [-0.14, 0.16, 0.86], e: DOWN, wr: -1.1 }, R: { h: [-0.2, 0.0, 0.72], e: DOWN, wr: -1.1 }, yaw: 0.2, lean: 0.1, head: 0.05 },
-    // GATHERING a charged palm: the Force cupped between his hands at the back hip, all of him coiled round it
-    gather: { rate: 13, grip: 0.4, shake: 0.012, L: { h: [-0.92, -0.62, 0.1], e: [0.3, -0.5, 0.8], wr: -0.4 }, R: { h: [0.02, -0.6, 0.1], e: BACK, wr: -0.5 }, yaw: -0.62, lean: 0.14, head: 0.04 },
+    // GATHERING a charged palm: sat down side on, the lead palm held out at the foe and the other drawn back by his ribs with
+    // the Force building in it, clear of the body so it is seen from behind him. `full`: what it has come to when it is full
+    gather: { rate: 11, grip: 0.3, shake: 0.007, L: { h: [0.06, 0.0, 0.9], e: DOWN, wr: -1.0 }, R: { h: [0.38, -0.52, 0.08], e: [0.3, -0.3, -0.9], wr: -0.7 }, yaw: 0.6, lean: 0.08, head: 0.02,
+      full: { L: { h: [0.02, 0.04, 0.95] }, R: { h: [0.42, -0.46, -0.1] }, yaw: 0.86, lean: 0.13 } },
     // off the ground: arms out on the air
     air:   { rate: 9, grip: 0.15, L: { h: [0.62, -0.3, 0.36], e: [0.3, -0.9, -0.2], wr: -0.4 }, R: { h: [0.66, -0.34, 0.12], e: [0.3, -0.9, -0.2], wr: -0.4 }, yaw: 0.12, lean: 0.04, head: 0.06 },
     // the STOMP on its way down: arms thrown up behind it, the right boot first

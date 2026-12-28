@@ -147,6 +147,14 @@ export const POMMELS = [
   { id: 'lantern', name: 'Lantern', earn: { waves: 40 }, line: 'A small lamp below the hand. It stayed lit on the longest nights.' },
   { id: 'starfall', name: 'Starfall', earn: { ng: 3 }, legend: true, line: 'A four-pointed star of kyber below the hand. Only the third road gives it up.' },
 ];
+// THE SECOND SABER: what Jar'Kai carries in the off hand (data/forms.js jarkai). `len`: its blade, as a share of the blade in
+// the other hand, for the eye and for what it cuts alike (player/model/weapons.js offLen). A shoto falls short of some cuts a
+// full blade would land, so what it does land bites harder (`dmg`, on the form's offDmg): the pair is worth the same either way (tools/duel-sim: damage a swing within 1%)
+export const OFF_SABERS = [
+  { id: 'shoto', name: 'Shoto', len: 0.66, dmg: 1.25, line: 'A short blade, two thirds of the first. It reaches less and bites deeper.' },
+  { id: 'full', name: 'Full length', len: 1, dmg: 1, line: 'The twin of the one in your right hand. It reaches as far.' },
+];
+export const offSaberOf = (id) => OFF_SABERS.find(o => o.id === id) || OFF_SABERS[0];
 // the bench's rows, in order (each a row of data/customize.js's jedi list, with `bench: true`)
 export const BENCH = [
   { id: 'saber', label: 'KYBER CRYSTAL', parts: CRYSTALS },

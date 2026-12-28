@@ -16,7 +16,7 @@
 
 import { mergeLook } from '../player/model/appearance.js';
 import { optionOpen, trooperFork } from '../game/wardrobe.js';
-import { BENCH } from './saber-parts.js';
+import { BENCH, OFF_SABERS } from './saber-parts.js';
 import { LOCKER } from './trooper-locker.js';
 import { FORGE } from './beskar-forge.js';
 import { rankRow, rankOptions } from './rank-looks.js';
@@ -189,6 +189,8 @@ export const CUSTOMIZE = {
     // violet so the colour tells the stance, or a crystal in a hue no form uses), the hilt, the emitter and the pommel.
     // `bench` rows show on the customizer's SABER tab, not its LOOKS; their parts are earned (`earn`, game/wardrobe.js)
     ...benchRows(),
+    // JAR'KAI's second saber (data/saber-parts.js OFF_SABERS): how long the blade in the left hand is
+    { id: 'offhand', label: 'SECOND SABER', kind: 'part', options: OFF_SABERS.map(p => ({ id: p.id, name: p.name, set: { hilt: { off: p.id } } })) },
     { id: 'build', label: 'BUILD', kind: 'part', options: [
       { id: 'standard', name: 'Standard', set: { build: { bulk: 1, shoulders: 1 } } },
       { id: 'lean',     name: 'Lean',     set: { build: { bulk: 0.94, shoulders: 0.96 } } },

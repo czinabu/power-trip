@@ -9,6 +9,7 @@ import { scene } from '../../engine/renderer.js';
 import { player } from '../../state.js';
 import { bladeColor } from '../helpers.js';
 import { S } from '../../audio/sfx.js';
+import { offLen } from '../model/weapons.js';
 import { bladeCoreGeo, bladeGlowGeo, bladeGlowMat, bladeCoreMat } from '../../fx/blade-glow.js';
 
 const flyer = new THREE.Group();
@@ -27,6 +28,7 @@ export function throwOffSaber(e, dur, hit){
   fly = { e, t: 0, dur, hit, struck: false };
   halo.material.color.setHex(bladeColor() || 0x7dffa8);
   player.offAway = true;
+  flyer.scale.set(1, offLen(player), 1);   // (a shoto flies as short as it is)
   flyer.visible = true;
   S.whoosh(handPos(new THREE.Vector3()), false);
 }

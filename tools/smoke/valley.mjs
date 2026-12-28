@@ -171,7 +171,7 @@ const run = async ([hero, part]) => {
     // A WHOLE STORY behind this hero, the harder way at every choice; with somebody along, or alone
     const story = (along, memo = {}) => page.evaluate(({ hero, list, along, memo }) => {
       const P = GAME.PROFILE.profileOf(), m = GAME.PROFILE.zoneMemo('tython'), T = { did: {}, picks: {}, got: {} };
-      for (const w of list){ if (w.did) T.did[w.did] = 1; if (w.till) T.did[w.till] = 1; if (w.pick) T.picks[w.pick[0]] = w.pick[1]; }
+      for (const w of list){ if (w.did) T.did[w.did] = 1; if (w.till) T.did[w.till] = 1; if (w.pick) T.picks[w.pick[0]] = [].concat(w.pick[1])[0]; }   // (either of two will do for some of them)
       P.tales = { [hero]: T }; P.apprentice = Object.assign({ xp: 0, stage: 0 }, P.apprentice, { met: along ? 1 : 0, taken: along ? 1 : 0, who: hero === 'trooper' ? 'latch' : undefined }); Object.assign(m, { quests: {}, deeds: {}, names: {}, lights: null, heard: {}, lost: {} }, memo); GAME.zone.startZone('tython');
     }, { hero, along, memo, list: [...NAMES[hero].map(n => n.when), ...SEEING_WORDS[hero].flatMap(w => [w.when, ...(w.by || []).map(b => b.when)])].filter(Boolean) });
     const holdF = async (done, ms = 30000) => { await page.keyboard.down('f'); const ok = await until(done[0], done[1], ms); await page.keyboard.up('f'); return ok; };

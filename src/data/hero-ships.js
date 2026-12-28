@@ -100,7 +100,7 @@ export const GALAXY = [
   { id: 'mustafar', name: 'MUSTAFAR', region: 'OUTER RIM', x: 54, y: 82, col: '#e0623a', size: 0.8,
     line: 'Fire, a forge, and the academy built over it.', missions: ['forge', 'academy'], sides: ['forge-rekindled'] },
   { id: 'kheldar', name: 'KHEL DAR', region: 'MID RIM', x: 70, y: 58, col: '#c8a0d8', size: 0.75,
-    line: 'A spaceport where nobody asks questions.', missions: ['pursuit'], sides: ['relic-thief'] },
+    line: 'A spaceport where nobody asks questions.', missions: ['pursuit'], sides: ['relic-thief'], zones: ['kheldar'] },
   { id: 'exegol', name: 'EXEGOL', region: 'UNKNOWN REGIONS', x: 88, y: 18, col: '#8a6ac8', size: 1.0, ring: true,
     line: 'Storms over a dead world, and a throne in a citadel.', missions: ['strike', 'chains', 'gate-vault'], sides: [] },
   { id: 'orvane', name: 'ORVANE', region: 'OUTER RIM', x: 80, y: 74, col: '#c88a5a', home: 'covert', size: 0.9,

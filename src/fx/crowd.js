@@ -67,8 +67,9 @@ function take(t, opts){
     const cellOf = new Array(n), P = new Float32Array(n * 3);
     for (let i = 0; i < n; i++){
       corner(m, i, _v, _n); _v.toArray(P, i * 3);
+      // (cloth is two skins, one facing out and one in: kept apart, or a corner shared by both is lit from the wrong side and its outline shows through)
       const c = _v.y > CHIN * g.scale.y ? CH : CB;
-      const id = mi + '|' + (c === CB ? 'b' : 'h') + Math.round(_v.x / c) + ',' + Math.round(_v.y / c) + ',' + Math.round(_v.z / c);
+      const id = mi + '|' + (_n.x * _v.x + _n.z * _v.z >= 0 ? 'o' : 'i') + (c === CB ? 'b' : 'h') + Math.round(_v.x / c) + ',' + Math.round(_v.y / c) + ',' + Math.round(_v.z / c);
       let C = cells.get(id);
       if (!C) cells.set(id, C = { id, m, x: 0, y: 0, z: 0, k: 0, at: [] });
       C.x += _v.x; C.y += _v.y; C.z += _v.z; C.k++; C.at.push(i); cellOf[i] = C;

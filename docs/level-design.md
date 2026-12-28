@@ -657,6 +657,29 @@ walks a body into every one and fails if it gets 0.8 m into the rock.
 `smoke:kesh-turn` (`HEROES=`) plays all four quests in about a minute. `smoke:kesh` (`HEROES=`) goes through it as each hero in about a minute and a half each, `smoke:coop-kesh` as two (slow, not on GitHub).
 After a change to the rock, also run `MAPS=zoKesh npm run smoke:collision`.
 
+## Khel Dar by night (`data/zone-kheldar.js`, `world/zones/kheldar-*.js`, `game/kheldar.js`, `game/kheldar-watch.js`)
+
+The third world after the stories: a port city in the rain, 480 m across, with a Star Destroyer over its night market. Orvane is open and Kesh is
+carved; Khel Dar is built. You are one face in a crowd, and that is the play: soldiers walk past you until you give them a reason not to.
+
+- **The layout:** `ROADS`, `MARKET`, `LINE` and the rest in `data/zone-kheldar.js` are kept clear, and `kheldar-plan.js` cuts what is left into lots and
+  builds on every one, each quarter in its own way (`STYLE`). To change a street, change its line: the buildings move out of the way.
+- **The city is one draw** (`kheldar-sets.js`): every tower in the zone and hundreds past its edge are boxes whose windows, floors and wet edges are
+  worked out in the shader. The street level (`kheldar-look.js`: shopfronts, awnings, doors) is streamed round the hero like any zone's.
+- **The wet street** (`kheldar-signs.js`): the signs are drawn a second time, mirrored in the ground. It is a real mirror image, not a smear, so
+  it slides as you walk. A new sign gets its reflection by being in the list.
+- **The rain** is its own, and none falls under the ship. `reach` in `data/worlds-kheldar.js` is how far the sky, the ground and the camera go.
+- **The people** (`game/kheldar.js`, `CROWD`): about two thousand, each a place on a lane. The hundred or so nearest are drawn, as crowds
+  (`fx/crowd.js`). They step round you, stop to talk, and run from a fight.
+- **The soldiers** (`game/kheldar-watch.js`, `BEATS`, `WATCH`): they walk the same streets with the patrol of the stealth missions
+  (`enemies/patrol.js`). Running, a lit blade, being off the ground, a shot, or standing in a man's way fill the eye on the HUD. Full, and he shouts:
+  his patrol, the others near and the district's own (`calm` in a zone's `threat`: nobody is sent until then) come for you, and give up once nobody has
+  had sight of you for `cool` seconds. A foe who has not noticed you (`unaware`) is no fight anywhere: the blade stays on the belt, the music stays low.
+- **In co-op** the host owns the soldiers and each player's own screen says what they are doing. One seen, all hunted.
+
+`smoke:kheldar` (`HEROES=`) goes through it as each hero in about a minute each, `smoke:coop-kheldar` as two (about five minutes, not on GitHub). After
+moving a street or a building, also run `MAPS=zoKheldar npm run smoke:collision`.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

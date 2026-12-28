@@ -37,9 +37,11 @@ export const FIGHT_TUNE = {
   capPer: 2,           // co-op: foes the cap rises by for each hero past the first
   partyMax: 2,         // ...and at most this many more in a patrol, one for each more hero walking its district
 };
+/* a district that is `calm` sends nobody until somebody in the party has given themselves away (game/kheldar-watch.js says when) */
+export const ALARM = { on: false };
 const F = { key: null, Z: null, life: null, rest: {}, inT: {}, sent: {}, t: 0 };
 
-export function startZoneFights(Z, key = null){ F.key = key; F.Z = Z; F.life = Z.life || null; F.rest = {}; F.inT = {}; F.sent = {}; F.t = 0; }
+export function startZoneFights(Z, key = null){ F.key = key; F.Z = Z; F.life = Z.life || null; F.rest = {}; F.inT = {}; F.sent = {}; F.t = 0; ALARM.on = false; }
 export function stopZoneFights(){ F.Z = null; F.life = null; }
 
 // every hero in the party, where they stand (the host's own and every guest's)
@@ -85,7 +87,7 @@ export function updateZoneFights(dt){
     F.inT[id] = (F.inT[id] || 0) + FIGHT_TUNE.every;
     F.rest[id] = Math.max(0, (F.rest[id] || 0) - FIGHT_TUNE.every);
     const th = threats()[id];
-    if (!th || !th.tier || quiet() || F.inT[id] < (th.first || FIGHT_TUNE.first) || F.rest[id] > 0) continue;
+    if (!th || !th.tier || quiet() || (th.calm && !ALARM.on) || F.inT[id] < (th.first || FIGHT_TUNE.first) || F.rest[id] > 0) continue;
     const mine = live.filter(e => e.zr === id);
     if (mine.length) continue;   // its patrol is still out
     if (F.sent[id]){ F.sent[id] = 0; F.rest[id] = th.rest; continue; }   // its last one was beaten (or let go): it rests

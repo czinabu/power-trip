@@ -22,6 +22,7 @@ import { JEDHA_LIFE } from './zone-jedha.js';
 import { RUINS_LIFE } from './zone-ruins.js';
 import { TYTHON_LIFE } from './zone-tython.js';
 import { KESH_LIFE, SIZE as KESH_SIZE } from './zone-kesh.js';
+import { KHELDAR_LIFE, SIZE as KHELDAR_SIZE } from './zone-kheldar.js';
 import { KESH_QUESTS, AFTER as KESH_AFTER } from './kesh-quests.js';
 import { ORVANE_LIFE, SPEEDER_AT, SIZE as ORVANE_SIZE } from './zone-orvane.js';
 import { CHOIR, PIRATES, TURNED } from './factions.js';
@@ -244,6 +245,49 @@ export const ZONES = {
       { id: 'pool', name: 'THE MOTOR POOL', x: -118, z: -92, district: 'pool' },
       { id: 'stock', name: 'THE STOCKADE ROAD', x: 166, z: -92, district: 'stock' },
       { id: 'shore', name: 'THE BLACK BEACH', x: -8, z: -176, district: 'shore' },
+    ],
+  },
+  // KHEL DAR BY NIGHT (world/zones/kheldar-plan.js): a port city under a Star Destroyer, where nobody looks at you twice until you run. It opens
+  // once a hero's own story is over, as Orvane and Kesh do (data/zone-kheldar.js has where everything stands).
+  kheldar: {
+    name: 'KHEL DAR BY NIGHT', place: 'KHEL DAR', short: 'THE PORT',
+    blurb: 'Nobody here asks questions. The Star Destroyer over the market makes sure of it.',
+    opensAfter: 'exegol',
+    size: KHELDAR_SIZE, chunk: 48, seed: 7204, far: true, life: KHELDAR_LIFE,
+    level: { name: 'OPEN ZONE — KHEL DAR BY NIGHT', sub: 'Walk. Do not run. The shuttle takes you home.', arena: KHELDAR_SIZE, layout: 'zoKheldar', waves: [], hazards: {} },
+    spawn: [0, 196, Math.PI],
+    districts: [
+      { id: 'landing', name: 'THE HUMPBACK BRIDGE', kicker: 'SOUTH', x0: -58, z0: 104, x1: 60, z1: 240,
+        line: 'Everybody who comes to Khel Dar crosses it once, and stops at the top.' },
+      { id: 'market', name: 'THE NIGHT MARKET', kicker: 'UNDER THE SHIP', x0: -62, z0: -50, x1: 62, z1: 42,
+        line: 'It used to close at dawn. Under the ship there is no dawn, so it does not close.' },
+      { id: 'sinks', name: 'THE LOW TOWN', kicker: 'WEST', x0: -240, z0: -112, x1: -118, z1: 104,
+        line: 'Eleven streets under water, since the governor switched the pumps off to save the money.' },
+      { id: 'docks', name: 'THE BERTHS', kicker: 'EAST', x0: 118, z0: -112, x1: 240, z1: 104,
+        line: 'Half of what lands here is not on a list. The other half paid to be on one.' },
+      { id: 'old', name: 'OLD KHEL DAR', kicker: 'NORTH-WEST', x0: -240, z0: -240, x1: -58, z1: -112,
+        line: 'The sandstone town the port grew up round. Thick walls, bad doors, and nobody has ever counted the rooms.' },
+      { id: 'odds', name: 'THE LONG ODDS', kicker: 'NORTH-EAST', x0: 62, z0: -240, x1: 240, z1: -112,
+        line: 'The house always wins. The governor has been told this, and does not believe it.' },
+      { id: 'stacks', name: 'THE STACKS', kicker: 'SOUTH-WEST', x0: -240, z0: 104, x1: -58, z1: 240,
+        line: 'The boxes came off freighters. So did the people in them.' },
+      { id: 'guild', name: 'GUILD ROW', kicker: 'SOUTH-EAST', x0: 60, z0: 104, x1: 240, z1: 240,
+        line: 'Hunters drink here, and leave the work at the door. It is the only law on Khel Dar anybody keeps.' },
+      { id: 'seat', name: 'THE GOVERNOR\'S SEAT', kicker: 'NORTH', x0: -58, z0: -240, x1: 62, z1: -140,
+        line: 'The only straight thing in the city, and the only dry floor.' },
+      { id: 'avenue', name: 'KHEL DAR', kicker: 'THE AVENUE', x0: -240, z0: -240, x1: 240, z1: 240,
+        line: 'Every sign on it says something different, and all of them mean come in.' },
+    ],
+    waystones: [
+      { id: 'landing', name: 'THE LANDING', x: -13, z: 192, district: 'landing', gate: true },
+      { id: 'market', name: 'THE EDGE OF THE MARKET', x: 13, z: 44, district: 'market' },
+      { id: 'sinks', name: 'THE DRY STEPS', x: -118, z: 14, district: 'sinks' },
+      { id: 'docks', name: 'THE BERTHS', x: 137, z: -6, district: 'docks' },
+      { id: 'old', name: 'THE OLD GATE', x: -122, z: -134, district: 'old' },
+      { id: 'odds', name: 'THE LONG ODDS', x: 128, z: -116.5, district: 'odds' },
+      { id: 'stacks', name: 'THE STACKS', x: -118, z: 188, district: 'stacks' },
+      { id: 'guild', name: 'GUILD ROW', x: 122, z: 140, district: 'guild' },
+      { id: 'seat', name: 'THE GOVERNOR\'S ROAD', x: 14, z: -150, district: 'seat' },
     ],
   },
 };

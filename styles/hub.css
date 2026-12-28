@@ -8,6 +8,15 @@
   border:1px solid rgba(120,214,255,.75);border-radius:5px;color:#9ae4ff;background:rgba(90,210,255,.1)}
 body.cutscene :is(#hubp,#zonep,#zoneqp,#secp,#curiop,#sneakp,#mercyp){opacity:0 !important}
 
+/* NOTICED (game/kheldar-watch.js): an eye over the hero's head, and how far it has opened */
+#noticed{position:fixed;left:50%;top:calc(50% - 168px);transform:translate(-50%,-4px);display:flex;align-items:center;gap:9px;padding:6px 12px 8px 10px;border-radius:var(--r-lg);background:rgba(4,14,26,.66);
+  font:700 12px/1 var(--font-ui);letter-spacing:.06em;color:#dfeaf2;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:4;white-space:nowrap;overflow:hidden;--c:#dfeaf2}
+#noticed.on{opacity:1;transform:translate(-50%,0)}
+#noticed[data-at=wary]{--c:#ffb04a;color:#ffd9a0} #noticed[data-at=hot]{--c:#ff5a40;color:#ffc0b4}
+#noticed svg{width:26px;height:15px;fill:none;stroke:var(--c);stroke-width:2} #noticed svg circle{fill:var(--c);stroke:none}
+#noticed i{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.1)} #noticed b{display:block;height:100%;background:var(--c);transition:width .1s linear}
+body.cutscene #noticed{opacity:0 !important}
+
 /* a meditation's progress, under its prompt */
 #secp{position:fixed;overflow:hidden}
 #secp b{position:absolute;left:0;bottom:0;height:3px;width:0;background:#ffe2a0;transition:width .1s linear}

@@ -20,6 +20,7 @@ import { startFormDodge } from './jedi/form-dodge.js';
 import { addFocus } from './jedi/focus.js';
 import { forceCostMul } from '../data/force-level.js';
 import { JUMP_COST } from '../data/mando.js';
+import { unaware } from '../enemies/patrol.js';
 import { PASS_STEP } from '../data/acrobatics.js';
 
 
@@ -42,7 +43,7 @@ export function inCombat(){
   const range = isGunner() ? MANDO_MOBILITY.combat.range : C.range;
   const pp = playerPos(), r2 = range * range;
   for (const e of enemies){
-    if (e.dead || e.converted || e.state === 'spawn') continue;
+    if (e.dead || e.converted || e.state === 'spawn' || unaware(e)) continue;   // (a soldier on his beat who has not noticed you is no fight: the blade stays on the belt)
     const dx = e.group.position.x - pp.x, dz = e.group.position.z - pp.z;
     if (dx * dx + dz * dz < r2) return (_c = true);
     // a gun being aimed at you from farther out is a fight too (a marksman reaches 32 m)

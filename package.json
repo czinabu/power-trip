@@ -187,6 +187,8 @@
     "smoke:orvane-pirates": "node tools/smoke/orvane-pirates.mjs",
     "smoke:orvane-crust": "node tools/smoke/orvane-crust.mjs",
     "smoke:coop-orvane": "node tools/smoke/coop-orvane.mjs",
+    "smoke:kheldar": "node tools/smoke/kheldar.mjs",
+    "smoke:coop-kheldar": "node tools/smoke/coop-kheldar.mjs",
     "smoke:kesh": "node tools/smoke/kesh.mjs",
     "smoke:kesh-turn": "node tools/smoke/kesh-turn.mjs",
     "smoke:coop-kesh": "node tools/smoke/coop-kesh.mjs",

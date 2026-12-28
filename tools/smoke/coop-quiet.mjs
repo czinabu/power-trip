@@ -20,9 +20,10 @@ const ACTS = { jedi: ['trial-first', {}], mando: ['mustafar', { ossik: 'trusted'
 let pair = null, hero = '';
 const until = (...a) => pair.until(...a), both = (fn, s, what) => Promise.all([[pair.host, 'host'], [pair.guest, 'guest']].map(([p, n]) => until(p, fn, s, 'on the ' + n + '\'s screen: ' + what)));
 const begin = async () => {
-  await pair.chapter(ACTS[hero][0], 0, ACTS[hero][1]); for (const p of [pair.host, pair.guest]) await p.evaluate(() => { C.heard.length = 0; C.leave = true; GAME.clearComms(); });
+  await pair.chapter(ACTS[hero][0], 0, ACTS[hero][1]); for (const p of [pair.host, pair.guest]) await p.evaluate(() => { C.heard.length = 0; GAME.clearComms(); });
   // (its opening over on both, as it is by the time a chapter closes)
   await both('GAME.G.cutscene || GAME.G.cardUp ? (C.still = 0, false) : (C.still = (C.still || 0) + 1) > 20', 60, 'the chapter settling');
+  for (const p of [pair.host, pair.guest]) await p.evaluate(() => { C.leave = true; });   // (only now: an unlock card can come up late on a slow machine, and waits to be pressed)
   await pair.host.evaluate(() => { GAME.clearComms(); C.heard.length = 0; }); need(await pair.host.evaluate(() => GAME.quiet.start()), 'it doesn\'t begin'); await both('C.H().id === "quiet"', 40, 'it coming up');
 };
 const PLAYS = {

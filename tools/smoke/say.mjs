@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// WHERE A SCENE'S WORDS SIT (ui/scene-say.js, game/say-place.js): the chapters' openings as each hero, the duels' and bosses'
+// WHERE A SCENE'S WORDS SIT (ui/scene-say.js, game/say-place.js): the chapters' openings as each hero, the duels' and the last boss's
 // entrances, and the quiet scenes, played on the BUILT game with the drawing off (tools/stepped-page.mjs). Every line has to be
 // inside the picture, off every face and still enough to read, and most of them beside whoever says them. Then the setting: at
 // BOTTOM they are back in the bar.
@@ -13,8 +13,8 @@ const LEAST = 0.75;   // of all lines: beside the speaker (the rest: nobody in t
 const HEROES = (process.env.HEROES || 'jedi,mando,trooper').split(','), ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, ALL = !!process.env.ALL || !!ONLY, SHOTS = process.env.SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
-// the few that show every kind: a crowd, a hologram, the comlink, a boss on a throne, two people sitting, a wall between them
-const SOME = { jedi: ['chapter:siege', 'chapter:chains', 'quiet:trial-acrobat', 'quiet:jakku'], mando: ['chapter:siege', 'chapter:exegol', 'quiet:trial-first'], trooper: ['chapter:refuge', 'chapter:siege', 'quiet:archive'] };
+// the few that show every kind: a crowd, a hologram, the comlink, a boss, a duel with a hand in the picture, two people sitting, a wall between them
+const SOME = { jedi: ['chapter:siege', 'chapter:chains', 'quiet:trial-acrobat', 'quiet:jakku', 'boss:exegol'], mando: ['chapter:siege', 'duel:refuge:2', 'quiet:trial-first'], trooper: ['chapter:refuge', 'chapter:siege', 'quiet:archive'] };
 const install = () => {
   const { G } = GAME, q = (s) => document.querySelector(s), page = () => { for (const p of ['#chapcard.open [data-go]', '#abilitycard.open [data-next]', '#armory.open [data-go]']) { const b = q(p); if (b) b.click(); } };
   const S = window.SAY = { rows: [], cur: null, i: 0 };
@@ -40,9 +40,15 @@ const install = () => {
   };
   S.quiet = (id) => { if (!S.chapter(id) && G.chapter < 0) return false; GAME.cutscene.skipScene(); for (let k = 0; k < 60; k++) __frame(); if (!GAME.quiet.start()) return false;
     for (let k = 0; k < 500 && GAME.hand.state().id !== 'quiet'; k++) __frame(); return GAME.hand.state().id === 'quiet'; };
+  // the entrance of whoever is fought in a mission (id:objective), and of the final boss of this hero's story
+  const enter = (go) => { G.mode = 'play'; G.cardUp = G.skillSelect = false; GAME.clearComms(); if (G.cutscene) GAME.cutscene.skipScene(); if (go() === false) return false;
+    for (let k = 0; k < 1500; k++){ if (G.cutscene && /duel|boss/.test(GAME.cutscene.shotInfo.key ? GAME.cutscene.shotInfo.key() : 'duel')) return true; page(); G.paused = false; GAME.player.hp = 1000; __frame(); } return false; };
+  S.duel = (id) => { const [m, o] = id.split(':'); return enter(() => { GAME.startMission(m, +o); for (let k = 0; k < 40; k++){ if (G.cutscene) GAME.cutscene.skipScene(); __frame(); } }); };
+  S.boss = (id) => { if (!S.chapter(id)) return false; GAME.cutscene.skipScene(); for (let k = 0; k < 60; k++) __frame(); GAME.spawnBoss(1); for (let k = 0; k < 5; k++) __frame(); page(); return GAME.cutscene.playBossIntro() !== false; };
+  S.duels = () => Object.values(GAME.MISSIONS).flatMap(m => (m.objectives || []).map((o, i) => o.kind === 'duel' ? m.id + ':' + i : null)).filter(Boolean);
   S.going = () => G.cutscene || !!GAME.hand.state().id;
   // up to n frames; stops where a line has been up long enough to be looked at (stop)
-  S.run = (scene, n, stop) => { for (let k = 0; k < n; k++){ if (!S.going()) return 'over'; __frame(); G.paused = false; const r = S.look(scene); if (stop && r && r.n === 24) return 'line'; } return 'more'; };
+  S.run = (scene, n, stop) => { for (let k = 0; k < n; k++){ if (!S.going()) return 'over'; __frame(); page(); if (!S.going()) return 'over'; G.paused = false; const r = S.look(scene); if (stop && r && r.n === 24) return 'line'; } return 'more'; };
 };
 
 const browser = await launchSimBrowser(); let failed = 0, all = 0, near = 0; const bottoms = [];
@@ -51,7 +57,7 @@ await Promise.all([0, 1].map(async () => {
   while (todo.length){
     const hero = todo.shift(), errors = [], page = await steppedPage(browser, hero, errors); await page.setViewportSize({ width: 1280, height: 720 }); await page.evaluate(install); if (SHOTS) await page.addStyleTag({ content: '#overlay{display:none!important}#hud{opacity:1!important}' });
     const ids = await page.evaluate((h) => { GAME.G.storyHero = null; return GAME.chapters().map(c => c.id); }, hero), t0 = Date.now();
-    for (const [kind, id] of [...ids.map(i => ['chapter', i]), ...ids.map(i => ['quiet', i])]){
+    for (const [kind, id] of [...ids.map(i => ['chapter', i]), ...ids.map(i => ['quiet', i]), ['boss', ids.at(-1)], ...(await page.evaluate(() => SAY.duels())).map(i => ['duel', i])]){
       if (ONLY && !ONLY.includes(id) && !ONLY.includes(kind) && !ONLY.includes(kind + ':' + id) || !ALL && !SOME[hero].includes(kind + ':' + id)) continue;
       if (!(await page.evaluate(([k, i]) => SAY[k](i), [kind, id]))) continue;
       const name = hero + '-' + kind + '-' + id;

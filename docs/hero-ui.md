@@ -91,6 +91,21 @@ and each hero's version of it.
   stick move the ring, Enter or A selects, Esc or B goes back one step. The hints at the foot follow what is in hand.
 - `npm run smoke:menus` walks all of it as each hero.
 
+### The place behind the hero
+
+The hero on the home screen stands in a real place from the game (`src/data/home-view.js`): the temple steps in Tython's valley, the
+covert's canyon, a landing platform on Kamino. By day it is day there; while the chapter CONTINUE would play is one of `DARK`, it is night.
+A new chapter that is dark for a hero goes in that list.
+
+- **The pictures are filmed from the game** (`src/assets/home/`: day, night, depth). Changed one of those places? Run `npm run build`,
+  then `PW_CHROMIUM=<chromium> node tools/shots/home-views.mjs [heroes]`, and commit them. The depth picture bends the
+  view into relief, so the slow drift of the camera shows near things pass far ones (`ui/home-view.js`).
+- **The night is the day picture recoloured** (`dusk`), and `day` / `night` hold the lights on the hero, matched by eye to each.
+- **Feet stay planted** (`standFeet` in `ui/showcase.js`): a pose says where it wants the feet, and they are put there level, held
+  while the hips move, and moved only by a short step. A new stance on the stand sets `stance`; never turn the legs by hand after it.
+- **The blade is turned to be seen from its side** (`faceBlade`): pointed at the lens it reads as a thick white tube.
+- The turntable ring shows only while customizing. The benches and the drawn portraits keep the studio's lights.
+
 ### Settings, keys and what the player chose
 
 - **A new setting** is a row in `index.html` on the tab it belongs to. Its `title` is the explanation shown beside the list

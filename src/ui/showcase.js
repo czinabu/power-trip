@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// Main menu showcase: while the title screen is up, the canvas draws a painted backdrop and the picked hero on a lit
-// turntable on the right, instead of the live arena. Switching hero spins the turntable and swaps the figure.
+// Main menu showcase: while the title screen is up, the canvas draws the picked hero standing outside their home
+// (ui/home-view.js), on the right, instead of the live arena. Switching hero spins the figure round and swaps it, and the
+// place with it. While customizing, a ring lights up in the ground round them and they turn on it.
 
 import * as THREE from 'three';
 import { renderer, composer, renderPass, scene, camera, bloomPass, compileLive, standPost, hemi, parallelCompile, compileAhead, compileLiveAhead } from '../engine/renderer.js';
@@ -12,13 +13,18 @@ import { buildHeroModel } from '../player/model/index.js';
 import { pathOf } from '../game/jedi-path.js';
 import { PATHS } from '../data/jedi-paths.js';
 import { dyeThread } from '../player/model/trim.js';
+import { buildHomeView, homeNight } from './home-view.js';
+import { LENS } from '../data/home-view.js';
+import { solveLeg, ANK } from '../player/anim/gait.js';
+import { DIM } from '../player/model/rig.js';
+import { restLocal } from '../player/anim/footing.js';
+import { BLADE, bladeGlowGeo } from '../fx/blade-glow.js';
 import { benchOpen, renderBench } from './bench-stage.js';
 import { kitSet, kitSets } from './kit-stage.js';
 import { applySaberGrip, setSaberStaff, setSaberDual, syncOffSaber, setPistolLook, setLongGun, setRifleMod } from '../player/model/weapons.js';
 import { settleCloth, stepCloth } from '../player/model/cloth.js';
 import { blink, holdHands } from '../player/model/life.js';
 import { wornLook, loadPicks } from '../player/mesh.js';
-import { heroName } from '../game/wardrobe.js';
 import { STANCES, SWING_PATTERNS, stanceUnlocked } from '../data/stances.js';
 import { FORM_OF, FOOTWORK, FOOTWORK_GRIP } from '../data/poses.js';
 import { FORMS, formGrip, forkClosed, isStaff, isDual } from '../data/forms.js';
@@ -28,34 +34,17 @@ import { stageOpen, renderStage } from './ceremony-stage.js';
 
 const HERO_X = 0.72;     // where the figure stands across the screen (0 = left edge, 1 = right)
 const TURN = 0.32;       // turntable speed while customizing, rad/s (on the title screen the camera orbits instead)
-const FACE = 0.38;       // on the title screen the figure stands turned this far to its left: a three-quarter view
-const ORBIT = 0.34, ORBIT_RATE = 0.11;   // the camera's slow drift round the stand: how far either way (rad), and how fast
+const FACE = 0.3;        // on the title screen the gunners stand turned this far to their left: a three-quarter view
+const DRIFT = 0.34, DRIFT_RATE = 0.1;   // the camera's slow drift on the title screen: how far to either side (m), and how fast
 const SWAP = 0.9;        // seconds the hero swap takes
 const STAND_BLOOM = 1.35; // bloom threshold on the stand (the arena's is lower, renderer.js)
 const STAND_RIM = 1.0;    // the Ink look's edge light on the stand (the arena's is lower: model/styles.js inkRim)
 
-/* each hero's display: colours for the backdrop, the pedestal lights, and the pose on the stand */
+/* each hero's display: the ring under them, the swap's light, and their edge light in a bench's room or a picture */
 const THEMES = {
-  jedi: {
-    word: 'JEDI',
-    sky: ['#0a0b38', '#2b2fb4', '#1798e0', '#8af0ff'],
-    halo: '#bdf6ff', ink: '#070a2e', far: '#141a66', glow: 0x48c8ff, rim: 0x4a7bff, key: 0xe8f3ff,
-    stars: true, planet: { c: '#d9e4ff', shade: '#3a3f9e', ring: true }, skyline: 'spires', suns: 0,
-  },
-  mando: {
-    word: 'MANDALORIAN',
-    sky: ['#24050f', '#7e1022', '#e5501c', '#ffd77a'],
-    halo: '#fff0c2', ink: '#1c0608', far: '#4b1212', glow: 0xff8a3a, rim: 0xff5a2a, key: 0xfff0dc,
-    stars: false, planet: { c: '#ffe2b0', shade: '#a33a1c', ring: false }, skyline: 'mesas', suns: 2,
-  },
-  // the clone trooper: a storm over a city of spires, sea grey with a cold light behind it, so the armour's paint is the
-  // colour on screen and it never reads as the Jedi's blue night. TROOPER until his promotion to ARC
-  trooper: {
-    get word(){ return heroName('trooper'); },
-    sky: ['#0b1114', '#26363b', '#5f7f86', '#dcebe8'],
-    halo: '#f1faf6', ink: '#070b0d', far: '#1b292d', glow: 0x9fd4d2, rim: 0x5fa0b0, key: 0xf2f6ff,
-    stars: true, planet: { c: '#d3dfdc', shade: '#3c5157', ring: false }, skyline: 'spires', suns: 0,
-  },
+  jedi: { glow: 0x48c8ff, rim: 0x4a7bff, key: 0xe8f3ff },
+  mando: { glow: 0xff8a3a, rim: 0xff5a2a, key: 0xfff0dc },
+  trooper: { glow: 0x9fd4d2, rim: 0x5fa0b0, key: 0xf2f6ff },
 };
 
 const POSES = {
@@ -89,7 +78,7 @@ const JEDI_IDLE = {
   twist: 0.1, torso: 0, lean: 0, gaze: 0.35,
   off: { hand: v3([-0.32, -0.4, 0.12]), pole: v3([-0.5, -0.85, -0.2]).normalize(), sway: 0 },
 };
-const IDLE_FEET = { crouch: -0.05, splay: 0.2 };
+const IDLE_FEET = { crouch: -0.05, splay: 0.2, lead: 0.12 };
 
 
 /* ---------- scene ---------- */
@@ -98,68 +87,34 @@ const cam = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 2.5, 40); 
 cam.position.set(0, 1.9, 9.4);
 cam.lookAt(0, 1.3, 0);
 
-stage.add(new THREE.HemisphereLight(0x9fb4ff, 0x1a1012, 0.55));
+const fill = new THREE.HemisphereLight(0x9fb4ff, 0x1a1012, 0.55); stage.add(fill);
 const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(2.5, 5, 6); stage.add(key);
 const rimL = new THREE.DirectionalLight(0xffffff, 1.6); rimL.position.set(-4, 3, -4); stage.add(rimL);
 const rimR = new THREE.DirectionalLight(0xffffff, 1.2); rimR.position.set(4, 2.5, -3); stage.add(rimR);
 const spot = new THREE.SpotLight(0xffffff, 26, 9, 0.42, 0.6, 1.6); spot.position.set(0, 6, 1.4); stage.add(spot, spot.target);
 spot.target.position.set(0, 0.6, 0);
 
-/* the backdrop: a screen-filling quad mixing two painted canvases, with slowly sweeping light rays from the halo */
-const bgMat = new THREE.ShaderMaterial({
-  uniforms: { a: { value: null }, b: { value: null }, mixAB: { value: 0 }, t: { value: 0 }, center: { value: new THREE.Vector2(HERO_X, 0.56) },
-    aspect: { value: 1 }, rayA: { value: new THREE.Color() }, rayB: { value: new THREE.Color() }, flare: { value: 0 } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }',
-  fragmentShader: `
-    uniform sampler2D a, b; uniform float mixAB, t, aspect, flare; uniform vec2 center; uniform vec3 rayA, rayB;
-    varying vec2 vUv;
-    void main(){
-      vec3 c = mix(texture2D(a, vUv).rgb, texture2D(b, vUv).rgb, mixAB);
-      vec2 d = (vUv - center) * vec2(aspect, 1.0);
-      float r = length(d), ang = atan(d.y, d.x);
-      float rays = smoothstep(0.35, 1.0, sin(ang * 11.0 + t * 0.07) * 0.5 + 0.5) * 0.6
-                 + smoothstep(0.55, 1.0, sin(ang * 5.0 - t * 0.045 + 1.3) * 0.5 + 0.5) * 0.4;
-      float fall = smoothstep(1.25, 0.12, r) * (1.0 - smoothstep(0.0, 0.1, -d.y - 0.18));   // fade out, and below the horizon
-      c += mix(rayA, rayB, mixAB) * rays * fall * (0.16 + flare * 0.5);
-      gl_FragColor = vec4(c, 1.0);
-    }`,
-  depthTest: false, depthWrite: false,
-});
-const bg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bgMat);
-bg.frustumCulled = false; bg.renderOrder = -10;
-stage.add(bg);
-
-/* turntable: pedestal + figure turn together */
+/* the turntable: a ring in the ground, lit while customizing; the figure turns on it. The ground is at PED_H (a bench's own pad is that high) */
 const table = new THREE.Group();
 stage.add(table);
 const PED_H = 0.24;
-const pedMat = new THREE.MeshStandardMaterial({ color: 0x161a22, roughness: 0.38, metalness: 0.75 });
-const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.12, PED_H, 64), pedMat);
-ped.position.y = PED_H / 2; table.add(ped);
-const step = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.3, 0.08, 64), pedMat);
-step.position.y = 0.04; table.add(step);
-const glowMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
-const rimRing = new THREE.Mesh(new THREE.TorusGeometry(1.03, 0.022, 8, 96), glowMat);
+const glowMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true });
+const rimRing = new THREE.Mesh(new THREE.TorusGeometry(1.03, 0.012, 8, 96), glowMat);
 rimRing.rotation.x = Math.PI / 2; rimRing.position.y = PED_H; table.add(rimRing);
-const inRing = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.66, 96), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
-inRing.rotation.x = -Math.PI / 2; inRing.position.y = PED_H + 0.003; table.add(inRing);
 // tick marks round the rim, so the turn reads even when the figure faces the camera
 const ticks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.012, 0.14), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }), 24);
 { const m = new THREE.Matrix4(), q = new THREE.Quaternion();
   for (let i = 0; i < 24; i++){ const a = i / 24 * Math.PI * 2;
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a);
-    ticks.setMatrixAt(i, m.compose(new THREE.Vector3(Math.cos(a) * 0.86, PED_H + 0.006, Math.sin(a) * 0.86), q, new THREE.Vector3(1, 1, 1))); } }
+    ticks.setMatrixAt(i, m.compose(new THREE.Vector3(Math.cos(a) * 0.92, PED_H + 0.006, Math.sin(a) * 0.92), q, new THREE.Vector3(1, 1, 1))); } }
 table.add(ticks);
-// soft pool of light on and under the stand
-const poolTex = (() => {
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
-  return new THREE.CanvasTexture(c);
-})();
-const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
-pool.rotation.x = -Math.PI / 2; pool.position.y = 0.005; stage.add(pool);
+/* the place they stand in, and the shadow they throw on its ground */
+const view = buildHomeView(stage, PED_H, renderer); holdBoot(view.ready);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ color: 0x05060c, opacity: 0.5 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = PED_H + 0.002; ground.receiveShadow = true; stage.add(ground);
+key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 3; key.shadow.bias = -0.0005;
+Object.assign(key.shadow.camera, { left: -2.6, right: 2.6, top: 3.2, bottom: -2.6, near: 1, far: 16 });
+key.target.position.set(0, PED_H + 0.6, 0); stage.add(key.target);
 // the swap beam: a column of light that flares up the stand while the figure changes
 const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.0, 4.2, 48, 1, true),
   new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, alphaMap: (() => {
@@ -189,7 +144,7 @@ function cpuSkin(root){
     if (geo.attributes.normal) geo.setAttribute('normal', geo.attributes.normal.clone().setUsage(THREE.DynamicDrawUsage));
     const rm = new THREE.Mesh(geo, sm.material);
     rm.matrixAutoUpdate = false; rm.matrix.copy(sm.matrix); rm.matrixWorldNeedsUpdate = true;
-    rm.frustumCulled = false; rm.castShadow = false; rm.renderOrder = sm.renderOrder;
+    rm.frustumCulled = false; rm.castShadow = true; rm.renderOrder = sm.renderOrder;
     into.add(rm);
     sm.layers.set(1);   // still updated with the tree, never drawn
     cpuSkinned.push({ sm, rm });
@@ -199,6 +154,17 @@ function cpuSkin(root){
   const tops = [];
   root.traverse(o => { if (o.isSkinnedMesh && !(o.parent && o.parent.isSkinnedMesh)) tops.push(o); });
   for (const sm of tops) swap(sm, sm.parent);
+}
+/* THE BLADE UP CLOSE: the game's blade is a plain rod, thick enough to read across a fight. Here, large and still, it is slimmer, round at
+   its end and burns white, so the bloom gives it its light */
+function roundBlades(root){
+  root.traverse(o => {
+    const m = o.material; if (!m || !(m.isBladeCore || m.isBladeGlow)) return;
+    o.castShadow = false;
+    if (!m.isBladeCore) return;
+    const p = o.geometry.parameters; m.color.setScalar(1.15);
+    if (p && p.radiusTop && !o.geometry.userData.round){ o.geometry = bladeGlowGeo(p.radiusTop * 0.72 / BLADE.glow, p.radiusBottom * 0.72 / BLADE.glow, p.height); o.geometry.userData.round = true; }
+  });
 }
 const _bm = [], _bt = new THREE.Matrix4();
 function chainVisible(o){ for (; o; o = o.parent) if (!o.visible) return false; return true; }
@@ -256,6 +222,8 @@ function build(picks, look = wornLook(picks), only = null){   // (only: that her
   if (fig.vis){ fig.group.remove(fig.vis); retire(fig.vis); if (retired.length > 4000) flushRetired(2000); }
   fig.group.add(buildHeroModel(fig, look, only));
   cpuSkin(fig.vis);
+  fig.vis.traverse(o => { if (!o.isMesh) return; const m = [].concat(o.material)[0]; o.receiveShadow = false; o.castShadow = !!m && !m.transparent && m.side !== THREE.BackSide; });
+  roundBlades(fig.vis);
   fig.blade.light.intensity = 2.2;   // the saber's real light floods a close-up; keep it low so the model reads
   const crystal = fig.look.jedi.saber;
   if (crystal != null){ fig.blade.glow.material.color.setHex(crystal); fig.blade.light.color.setHex(crystal); }
@@ -313,7 +281,7 @@ function warmStand(){
   const lit = [], parts = [];
   fig.vis.traverse(o => { if (o.isLight && o.visible && !chainVisible(o)){ o.visible = false; lit.push(o); } });
   fig.vis.traverse(o => { if (!o.visible && !o.isLight){ o.visible = true; parts.push(o); } });
-  if (first) for (const k in textures) renderer.initTexture(textures[k]);   // the other heroes' painted backdrops
+  if (first) for (const t of view.textures()) renderer.initTexture(t);   // the other heroes' places
   standDraw(first);
   for (const o of parts) o.visible = false;
   for (const o of lit) o.visible = true;
@@ -328,7 +296,6 @@ export function restyleShowcase(picks){
   idle.on = false; saberPose.live = false;   // the new figure settles into its idle afresh
   build(picks);
   if (shown) dress(shown);
-  for (const k in painted) if (painted[k] !== THEMES[k].word) paint(k);   // (the trooper's name follows his rank)
 }
 
 let shown = null;   // hero currently on the stand
@@ -336,7 +303,7 @@ let rifleOn = false;   // the trooper holds the DC-15, not the DC-17s (showcaseR
 let figTop = 0, fitTop = 0;   // the dressed figure's top (world y), and the eased value the close-up frames to
 function dress(hero, settle = true){   // (settle: false, for warmStand, leaves the cloth as it hangs)
   if (hero === 'trooper' && !(fig.trooperParts && fig.trooperParts.length)) hero = 'mando';
-  shown = hero;
+  shown = hero; sole = null;
   const mando = hero === 'mando', trooper = hero === 'trooper', gunner = mando || trooper, P = POSES[hero];
   for (const m of fig.mandoParts) m.visible = mando;
   for (const m of fig.trooperParts || []) m.visible = trooper;
@@ -386,105 +353,17 @@ function measureTop(){
   return _box.isEmpty() ? PED_H + 2.2 : _box.max.y;
 }
 
-/* ---------- painted backdrops ---------- */
-const BG_W = 1600;
-const canvases = { jedi: document.createElement('canvas'), mando: document.createElement('canvas'), trooper: document.createElement('canvas') };
-const textures = {};
-for (const k in canvases){ textures[k] = new THREE.CanvasTexture(canvases[k]); textures[k].colorSpace = THREE.SRGBColorSpace; }
-
-// a seeded random, so the painting is the same every time it's redrawn
-function rng(seed){ return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646; }
-
-function paint(k){
-  const T = THEMES[k], c = canvases[k];
-  const W = BG_W, H = Math.round(BG_W / Math.max(0.5, innerWidth / innerHeight));
-  c.width = W; c.height = H;
-  const x = c.getContext('2d'), rnd = rng(k === 'jedi' ? 7 : 11);
-  const cx = HERO_X * W, hz = H * 0.8;   // halo centre x, horizon line
-  // sky
-  let g = x.createLinearGradient(0, 0, 0, hz);
-  g.addColorStop(0, T.sky[0]); g.addColorStop(0.45, T.sky[1]); g.addColorStop(0.82, T.sky[2]); g.addColorStop(1, T.sky[3]);
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
-  // stars
-  if (T.stars) for (let i = 0; i < 260; i++){
-    const sx = rnd() * W, sy = rnd() * hz * 0.6, s = rnd();
-    x.fillStyle = `rgba(255,255,255,${0.25 + s * 0.6 * (1 - sy / (hz * 0.6))})`;
-    x.fillRect(sx, sy, s > 0.93 ? 3 : 1.6, s > 0.93 ? 3 : 1.6);
-  }
-  // halftone dots fading down from the top: the comic-book grain of the game's Ink look
-  x.fillStyle = 'rgba(0,0,0,.28)';
-  for (let y = 8; y < hz * 0.55; y += 14) for (let xx = (y / 14) % 2 * 7; xx < W; xx += 14){
-    const r = 4.2 * (1 - y / (hz * 0.55)); if (r > 0.4){ x.beginPath(); x.arc(xx, y, r, 0, 6.283); x.fill(); }
-  }
-  // planet, high and to the right of the halo
-  const pr = H * 0.17, px = cx + W * 0.14, py = H * 0.22;
-  g = x.createRadialGradient(px - pr * 0.35, py - pr * 0.35, pr * 0.1, px, py, pr);
-  g.addColorStop(0, T.planet.c); g.addColorStop(1, T.planet.shade);
-  x.fillStyle = g; x.beginPath(); x.arc(px, py, pr, 0, 6.283); x.fill();
-  x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.arc(px + pr * 0.38, py + pr * 0.22, pr * 0.95, 0, 6.283); x.arc(px, py, pr, 0, 6.283, true); x.fill('evenodd');
-  if (T.planet.ring){
-    x.save(); x.translate(px, py); x.rotate(-0.38); x.scale(1, 0.22);
-    x.strokeStyle = 'rgba(220,235,255,.55)'; x.lineWidth = pr * 0.16;
-    x.beginPath(); x.arc(0, 0, pr * 1.65, Math.PI * 0.02, Math.PI * 0.98); x.stroke(); x.restore();
-  }
-  // the halo behind the hero: a hot disc with ink rings round it
-  const hy = H * 0.44, hr = H * 0.34;
-  g = x.createRadialGradient(cx, hy, 0, cx, hy, hr * 1.9);
-  g.addColorStop(0, T.halo + 'c0'); g.addColorStop(0.25, T.halo + '70'); g.addColorStop(0.6, T.halo + '22'); g.addColorStop(1, T.halo + '00');
-  x.fillStyle = g; x.beginPath(); x.arc(cx, hy, hr * 1.9, 0, 6.283); x.fill();
-  // (the ink rings round the halo and the hero's name in giant letters behind the stand are gone: with the moon, the
-  // rays and the skyline they crowded the figure. The menu's hero cards carry the name.)
-  // twin suns, low over the mesas between the menu and the stand
-  for (let i = 0; i < T.suns; i++){
-    const sx = cx - W * (0.2 - i * 0.055), sy = hz - H * (0.2 + i * 0.07), sr = H * (0.034 - i * 0.012);
-    g = x.createRadialGradient(sx, sy, 0, sx, sy, sr * 3);
-    g.addColorStop(0, '#ffe7a8cc'); g.addColorStop(1, '#ffe7a800');
-    x.fillStyle = g; x.beginPath(); x.arc(sx, sy, sr * 3, 0, 6.283); x.fill();
-    x.fillStyle = '#ffe2a0'; x.beginPath(); x.arc(sx, sy, sr, 0, 6.283); x.fill();
-  }
-  // far skyline, then the near one in ink
-  const skyline = (col, base, amp, seed, near) => {
-    const r = rng(seed); x.fillStyle = col; x.beginPath(); x.moveTo(0, H);
-    let xx = 0;
-    while (xx < W){
-      if (T.skyline === 'spires'){
-        const w = 24 + r() * 60, top = base - amp * (0.2 + r() * 0.6);
-        x.lineTo(xx, base); x.lineTo(xx, top);
-        if (r() > 0.45){   // a needle spire on top
-          x.lineTo(xx + w * 0.38, top); x.lineTo(xx + w * 0.5, top - amp * (near ? 1.2 : 0.9) * (0.5 + r() * 0.5)); x.lineTo(xx + w * 0.62, top);
-        }
-        x.lineTo(xx + w, top); x.lineTo(xx + w, base);
-        xx += w + r() * 40;
-      } else {
-        const w = 120 + r() * 260, h = amp * (0.3 + r() * 0.7);
-        x.lineTo(xx + w * 0.12, base - h); x.lineTo(xx + w * 0.88, base - h); x.lineTo(xx + w, base);
-        xx += w - 10;
-      }
-    }
-    x.lineTo(W, base); x.lineTo(W, H); x.fill();
-  };
-  skyline(T.far, hz + H * 0.01, H * 0.12, 3, false);
-  skyline(T.ink, hz + H * 0.07, H * 0.07, 5, true);
-  x.fillStyle = T.ink; x.fillRect(0, hz + H * 0.07, W, H);
-  textures[k].needsUpdate = true;
-  painted[k] = T.word;
-}
-const painted = {};
-function paintAll(){ paint('jedi'); paint('mando'); paint('trooper'); }
-paintAll();
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(paintAll);   // the hero name needs the display font
-
 /* ---------- framing ---------- */
-let camZ = 9.4;
+let camZ = LENS.back;
 let focus = 0, focusTo = 0;   // 0 = the whole stand, 1 = closer on the figure (while customizing)
 export function focusShowcase(on){ focusTo = on ? 1 : 0; }
 // the trooper holds his DC-15 on the stand instead of the DC-17s (while the armory locker is open: ui/kitbench.js)
 export function showcaseRifle(on){ if (rifleOn === !!on) return; rifleOn = !!on; if (shown) dress(shown); }
 export function spinShowcase(rad){ spin += rad; }   // drag to turn the stand
 // THE GUNNERS' BENCH SETS (ui/kit-stage.js): while the armory locker or the beskar forge is open the hero stands in that
-// room on its own pad, not on the customizer's turntable under the painted sky. null puts the stand back
+// room on its own pad, not on the customizer's ring outside their home. null puts the stand back
 let kitOn = null;
-const STAND_BITS = [ped, step, rimRing, inRing, ticks, pool, beam, bg];
+const STAND_BITS = [rimRing, ticks, beam, ground, view.group];
 export function showcaseKit(hero){
   kitOn = hero || null;
   const want = kitOn && kitSet(kitOn, PED_H);
@@ -498,18 +377,17 @@ function frame(){
   cam.aspect = w / h;
   // shift the view so the stand sits at HERO_X instead of mid-screen; on narrow screens pull it back a little
   cam.setViewOffset(w, h, -(HERO_X - 0.5) * w, 0, w, h);
-  camZ = w / h < 1.3 ? 10.8 : 9.4;
+  camZ = LENS.back * (w / h < 1.3 ? 1.15 : 1);
   cam.updateProjectionMatrix();
-  bgMat.uniforms.aspect.value = w / h;
 }
 frame();
-addEventListener('resize', () => { frame(); paintAll(); });
+addEventListener('resize', () => { frame(); });
 /* the close-up while customizing: the band from the stand's foot to the figure's top plus headroom fills the view, so a
    tall helmet or a heavy build pulls the camera back instead of losing its head off the top of the screen */
 const HALF_FOV = Math.tan(THREE.MathUtils.degToRad(28 / 2));
 const fitOut = { y: 0, z: 0, look: 0 };
 function closeUp(top){
-  const lo = -0.05, hi = top + 0.22 + (top - lo) * 0.06;   // headroom: a fixed margin plus a share of the height
+  const lo = PED_H - 0.34, hi = top + 0.22 + (top - lo) * 0.06;   // headroom: a fixed margin plus a share of the height
   const mid = (lo + hi) / 2, half = (hi - lo) / 2;
   fitOut.look = mid;
   fitOut.y = mid + 0.45;   // a touch above, looking slightly down onto the stand
@@ -522,9 +400,8 @@ const accent = new THREE.Color(), tmpC = new THREE.Color(), _sky = new THREE.Col
 let spin = 0, swapT = -1, nextHero = null, warm = false;
 function setTheme(k, now){
   const T = THEMES[k];
-  if (now){ accent.setHex(T.glow); bgMat.uniforms.a.value = bgMat.uniforms.b.value = textures[k]; bgMat.uniforms.mixAB.value = 0; }
-  rimL.color.setHex(T.rim); rimR.color.setHex(T.glow); key.color.setHex(T.key);
-  bgMat.uniforms.rayA.value.setHex(THEMES[shown || k].glow); bgMat.uniforms.rayB.value.setHex(T.glow);
+  if (now) accent.setHex(T.glow);
+  view.show(k, now);
 }
 
 export function showcaseActive(){
@@ -587,10 +464,108 @@ function previewPose(dt){
   } else {
     vis.rotation.y *= Math.max(0, 1 - dt * 12); vis.position.y += (pv.vy - vis.position.y) * Math.min(1, dt * 12);
   }
-  // the form's own footing: crouch and splay
-  R.hips.position.y += F.crouch * 0.5;
-  R.legL.hip.rotation.z = -0.05 - F.splay * 0.32; R.legR.hip.rotation.z = 0.05 + F.splay * 0.32;
-  R.legL.knee.rotation.x = R.legR.knee.rotation.x = 0.25 - F.crouch * 1.4;
+  // the form's own footing
+  R.hips.position.y += F.crouch * 0.8;
+  stance[0].set(-F.lead * 0.75, 0, -0.05 - F.splay * 0.8); stance[1].set(F.lead * 0.75, 0, 0.05 + F.splay * 0.8);
+}
+
+/* ---------- FEET ON THE GROUND: whatever the hips do above them, both soles stay flat on it, where they were put down. The pose says
+   where the stance would have the feet (`stance`: hip pitch, knee, hip roll, left then right); a foot that ends up out of place, as the
+   stance changes or the figure turns, takes one short step there, the other one standing ---------- */
+const stance = [new THREE.Vector3(), new THREE.Vector3()];
+const feet = [0, 1].map(() => ({ at: new THREE.Vector3(), yaw: 0, from: new THREE.Vector3(), fromYaw: 0, t: -1 }));
+const STEP = { off: 0.09, turn: 0.16, time: 0.34, lift: 0.07 };   // how far out of place (m, rad) a foot is let get · the step: how long, how high
+let stood = null;   // the figure whose feet are down (a new one, or one on the turntable, puts them down afresh)
+const _want = new THREE.Vector3(), _foot = new THREE.Vector3(), _inv = new THREE.Matrix4(), _ahead = new THREE.Vector3(), _q = new THREE.Quaternion(), _flat = new THREE.Quaternion(), _hipAt = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+/* how high each boot's lowest point is over the ground. The boots differ in how thick their soles are, so each figure is measured once,
+   the first time both its feet are down (`sole`), and stands that much lower from then on */
+let sole = null;
+function footLows(){
+  const p = new THREE.Vector3(), low = [9, 9], ank = [R.legL, R.legR].map(L => L.ank.getWorldPosition(new THREE.Vector3()));
+  fig.vis.traverse(o => {
+    if (!o.isMesh || !(o.layers.mask & 1) || !chainVisible(o)) return;
+    const m = [].concat(o.material)[0]; if (m.side === THREE.BackSide || m.transparent || m.isBladeCore) return;
+    const n = o.geometry.attributes.position.count;
+    for (let i = 0; i < n; i++){
+      o.getVertexPosition(i, p).applyMatrix4(o.matrixWorld);
+      for (const k of [0, 1]) if (Math.hypot(p.x - ank[k].x, p.z - ank[k].z) < 0.16) low[k] = Math.min(low[k], p.y - PED_H);
+    }
+  });
+  return low;
+}
+function measureSoles(){
+  if (sole || feet[0].t >= 0 || feet[1].t >= 0) return;
+  stage.updateMatrixWorld(true);
+  const gap = Math.min(...footLows()); sole = { gap: Math.abs(gap) < 0.08 ? gap : 0 };   // (both boots are one pair)
+}
+// the dark right under each sole, where no light gets in: lighter as the foot lifts
+const under = [0, 1].map(() => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.46), new THREE.ShaderMaterial({
+    uniforms: { uDark: { value: 0 } }, transparent: true, depthWrite: false,
+    vertexShader: 'varying vec2 vP; void main(){ vP = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform float uDark; varying vec2 vP; void main(){ float d = 1.0 - smoothstep(0.35, 1.0, length(vP)); gl_FragColor = vec4(0.01, 0.012, 0.02, d * uDark); }' }));
+  m.geometry.rotateX(-Math.PI / 2); m.renderOrder = 1; stage.add(m); STAND_BITS.push(m); return m;
+});
+function shadeFeet(){
+  for (let i = 0; i < 2; i++){
+    const f = feet[i], m = under[i];
+    m.visible = ground.visible;
+    m.position.set(f.at.x + Math.sin(f.yaw) * 0.05, PED_H + 0.004, f.at.z + Math.cos(f.yaw) * 0.05); m.rotation.y = f.yaw;
+    m.material.uniforms.uDark.value = 0.55 * Math.max(0, 1 - Math.max(0, f.at.y - PED_H) * 9);
+  }
+}
+function standFeet(dt, locked){
+  const vis = fig.vis, legs = [R.legL, R.legR];
+  R.hips.rotation.x = 0; vis.updateWorldMatrix(true, false);
+  const M = vis.matrixWorld, turned = _ahead.set(0, 0, 1).transformDirection(M) && Math.atan2(_ahead.x, _ahead.z);
+  _inv.copy(M).invert();
+  const fresh = !locked || stood !== vis; stood = locked ? vis : null;
+  const off = [0, 0], gap = sole ? sole.gap : 0;
+  for (let i = 0; i < 2; i++){
+    const f = feet[i], w = restLocal(stance[i].x, stance[i].y, stance[i].z, i ? 1 : -1, _want).applyMatrix4(M);
+    if (fresh){ f.at.copy(w); f.yaw = turned; f.t = -1; }
+    else if (f.t < 0) off[i] = Math.max(Math.hypot(w.x - f.at.x, w.z - f.at.z) / STEP.off, Math.abs(wrap(turned - f.yaw)) / STEP.turn);
+    else {
+      f.t = Math.min(1, f.t + dt / STEP.time);
+      const e = f.t * f.t * (3 - 2 * f.t);
+      f.at.lerpVectors(f.from, w, e); f.at.y = w.y + Math.sin(Math.PI * f.t) * STEP.lift; f.yaw = f.fromYaw + wrap(turned - f.fromYaw) * e;
+      if (f.t >= 1) f.t = -1;
+    }
+  }
+  if (feet[0].t < 0 && feet[1].t < 0 && Math.max(...off) > 1){ const f = feet[off[0] >= off[1] ? 0 : 1]; f.t = 0; f.from.copy(f.at); f.fromYaw = f.yaw; }
+  // the hips no higher than both legs can reach down from
+  const reach = (DIM.thigh + DIM.shin) * 0.985;
+  for (let i = 0; i < 2; i++){
+    _foot.copy(feet[i].at).applyMatrix4(_inv); _hipAt.set(DIM.hipX * (i ? 1 : -1), -0.06, 0).applyQuaternion(R.hips.quaternion);
+    const across = Math.hypot(_foot.x - _hipAt.x - R.hips.position.x, _foot.z - _hipAt.z - R.hips.position.z);
+    R.hips.position.y = Math.min(R.hips.position.y, _foot.y - gap + Math.sqrt(Math.max(0.1, reach * reach - across * across)) - _hipAt.y);
+  }
+  for (let i = 0; i < 2; i++){
+    const L = legs[i], f = feet[i];
+    _foot.copy(f.at).applyMatrix4(_inv).sub(R.hips.position).applyQuaternion(_q.copy(R.hips.quaternion).invert());   // (into the hips' own frame, which the weight shift tips)
+    const [hip, knee, roll] = solveLeg(_foot.z, _foot.y + 0.06 - gap, _foot.x - DIM.hipX * (i ? 1 : -1), 0);
+    L.hip.rotation.set(hip, 0, roll); L.knee.rotation.set(knee, 0, 0);
+    // the sole level, heading where the foot was put down: turned at the ankle against all that is above it
+    _ahead.set(Math.sin(f.yaw), 0, Math.cos(f.yaw)).transformDirection(_inv);
+    _flat.setFromAxisAngle(UP, Math.atan2(_ahead.x, _ahead.z));
+    L.ank.quaternion.copy(_q.copy(R.hips.quaternion).multiply(L.hip.quaternion).multiply(L.knee.quaternion).invert()).multiply(_flat);
+  }
+}
+/* the Jedi turns until the blade is seen from the side, and never points it down the lens: how far round he stands for the blade
+   as he holds it now. He faces the menu's side if he can */
+const _edge = new THREE.Vector3();
+let facing = null;
+function faceBlade(dt){
+  stage.updateMatrixWorld(true);
+  _edge.set(0, 1, 0).transformDirection(fig.saberBladeRoot.matrixWorld).applyAxisAngle(UP, -table.rotation.y);
+  let best = 1e9, to = 0;
+  for (let y = -1; y <= 1.001; y += 0.05){
+    const cost = Math.max(0, Math.abs(_edge.z * Math.cos(y) - _edge.x * Math.sin(y)) - 0.6) * 6 + Math.abs(y + 0.35) * 0.5 + (facing == null ? 0 : Math.abs(y - facing) * 0.25);
+    if (cost < best){ best = cost; to = y; }
+  }
+  facing = facing == null ? to : facing + (to - facing) * Math.min(1, dt * 1.6);
+  return facing;
 }
 
 /* ---------- THE STANCE CYCLE: the Jedi on the title screen cycles through the forms the save has unlocked, each in its
@@ -598,7 +573,7 @@ function previewPose(dt){
    Between two forms the Jedi eases out of the guard into the at-ease stand (JEDI_IDLE: saber low at the side) for a
    breath, then into the next form's guard. All the while the weight shifts slowly from foot to foot ---------- */
 const FORM_FOR = 4.6, EASE_FOR = 2.2;   // seconds in each form's guard, and at ease between two of them
-const idle = { on: false, id: null, ease: false, t: 0, crouch: 0, splay: 0 };
+const idle = { on: false, id: null, ease: false, t: 0, crouch: 0, splay: 0, lead: 0 };
 const IDLE_SWAY = { y: 0, z: 0, off: 0, moving: false };
 const rotForms = () => Object.keys(FORMS).filter(id => FORMS[id].ready && stanceUnlocked(id) && !forkClosed(id, G.formFork));
 function pickForm(id){
@@ -616,7 +591,7 @@ function toEase(){
 }
 function idleStart(){
   const list = rotForms(), F = FOOTWORK[FORM_OF[list[0]]] || FOOTWORK.niman;
-  idle.on = true; idle.crouch = F.crouch; idle.splay = F.splay;
+  idle.on = true; idle.crouch = F.crouch; idle.splay = F.splay; idle.lead = F.lead || 0;
   releaseSaberPose(R, 1);   // the first guard seeds from the figure's own arm
   if (list.length){ applySaberGrip(fig, formGrip(list[0], G.saberGrip), true); pickForm(list[0]); }
   else { applySaberGrip(fig, 'regular', true); toEase(); }
@@ -647,18 +622,27 @@ function idlePose(dt, t, shift){
   }
   applySaberPose(R, held, true, dt);
   R.head.rotation.y -= saberPose.gaze * R.chest.rotation.y;   // a side-on guard (Soresu) keeps its eyes on the foe
-  // the footing eases from one stance's to the next; the knee off the weight softens as it shifts
+  // the footing eases from one stance's to the next; the feet take small steps after it (standFeet)
   const k = Math.min(1, dt * 3);
   idle.crouch += (F.crouch - idle.crouch) * k; idle.splay += (F.splay - idle.splay) * k;
-  R.hips.position.y += idle.crouch * 0.5;
-  R.legL.hip.rotation.z = -0.05 - idle.splay * 0.32 - shift * 0.035; R.legR.hip.rotation.z = 0.05 + idle.splay * 0.32 - shift * 0.035;
-  const knee = 0.25 - idle.crouch * 1.4;
-  R.legL.knee.rotation.x = knee + Math.max(0, shift) * 0.08; R.legR.knee.rotation.x = knee + Math.max(0, -shift) * 0.08;
+  R.hips.position.y += idle.crouch * 0.8;
+  idle.lead += ((F.lead || 0) - idle.lead) * k;
+  stance[0].set(-idle.lead * 0.75, 0, -0.05 - idle.splay * 0.8); stance[1].set(idle.lead * 0.75, 0, 0.05 + idle.splay * 0.8);
 }
 
 // TEMPORARY flicker hunt: ?dbg=noink,noskin,noblade,nolight,nocull hides parts of the figure (not for merging)
 const DBG = new Set((new URLSearchParams(location.search).get('dbg') || '').split(','));
 let dbgDone = false;
+/* the stand's lights: the place's own, by the hour it is there; a bench's room and the pictures (photograph) keep the studio's */
+const STUDIO = { key: null, keyI: 1.5, from: [2.5, 5, 6], sky: 0x9fb4ff, ground: 0x1a1012, fill: 0.55, rim: null, rim2: null, rimI: 1.4, shade: 0 };
+function lightStand(studio = !!kitOn){
+  const who = nextHero || shown || G.hero, T = THEMES[who], L = studio ? STUDIO : view.light(who);
+  key.color.setHex(L.key ?? T.key); key.intensity = L.keyI; key.position.set(...L.from);
+  fill.color.setHex(L.sky); fill.groundColor.setHex(L.ground); fill.intensity = L.fill;
+  rimL.color.setHex(L.rim ?? T.rim); rimR.color.setHex(L.rim2 ?? T.glow); rimL.intensity = L.rimI; rimR.intensity = L.rimI * 0.85;
+  if (!studio) spot.intensity = 0;
+  ground.material.opacity = L.shade;
+}
 export function renderShowcase(dt){
   if (stageOpen()) return renderStage(dt, STAND_BLOOM);   // the saber ceremony, on a set of its own (ui/ceremony-stage.js)
   if (benchOpen()) return renderBench(dt, STAND_BLOOM);   // the saber workbench has its own set (ui/bench-stage.js)
@@ -689,38 +673,35 @@ export function renderShowcase(dt){
   // with no swap, stance preview or kit on the stand, which a re-dress would undo)
   if (!standWarm && (!stageWarmed || (performance.now() >= warmAt && swapT < 0 && !pv.id && !kitOn))) warmStand();
   // hero picked → spin the stand once, swapping the figure at the brightest point of the beam
-  if (G.hero !== shown && swapT < 0){ idleStop(); swapT = 0; nextHero = G.hero; setTheme(nextHero, false); bgMat.uniforms.b.value = textures[nextHero]; }
+  if (G.hero !== shown && swapT < 0){ idleStop(); swapT = 0; nextHero = G.hero; setTheme(nextHero, false); }
   let flare = 0, boost = 0;
   if (swapT >= 0){
     swapT += dt / SWAP;
     const s = Math.min(1, swapT);
     flare = Math.sin(s * Math.PI);
     boost = flare * 9;
-    bgMat.uniforms.mixAB.value = s * s * (3 - 2 * s);
     if (s >= 0.5 && shown !== nextHero) dress(nextHero);
-    if (s >= 1){
-      swapT = -1;
-      bgMat.uniforms.a.value = bgMat.uniforms.b.value; bgMat.uniforms.mixAB.value = 0;
-      bgMat.uniforms.rayA.value.copy(bgMat.uniforms.rayB.value);
-    }
+    if (s >= 1) swapT = -1;
   }
   focus += ((pv.id ? 0.45 : focusTo) - focus) * Math.min(1, dt * 4);
   const f = focus * focus * (3 - 2 * focus);
   fitTop = fitTop ? fitTop + (figTop - fitTop) * Math.min(1, dt * 5) : figTop;
   const fit = closeUp(fitTop);
-  // THE ORBIT: on the title screen the stand holds a three-quarter view and the camera drifts slowly round the front of
-  // it and back, rising a touch as it swings; while customizing (f) the stand turns instead, to show every side
+  // on the title screen the camera drifts slowly from side to side, so the place behind the figure has depth; while customizing (f)
+  // it comes in close and the figure turns instead, to show every side
   const t = performance.now() / 1000, P = POSES[shown];
-  const free = pv.id ? 0 : 1 - f, orb = Math.sin(t * ORBIT_RATE) * ORBIT * free;
-  const cz = camZ + (fit.z - camZ) * f, cy = 1.9 + (fit.y - 1.9) * f + Math.cos(t * ORBIT_RATE * 2) * 0.12 * free;
-  cam.position.set(Math.sin(orb) * cz, cy, Math.cos(orb) * cz);
-  cam.lookAt(0, 1.3 + (fit.look - 1.3) * f, 0);
+  const free = pv.id ? 0 : 1 - f, drift = view.still ? 0 : free;
+  const cz = camZ + (fit.z - camZ) * f, eye = PED_H + LENS.eye, look = PED_H + LENS.look;
+  cam.fov = LENS.fov + (28 - LENS.fov) * f; cam.updateProjectionMatrix();
+  cam.position.set(Math.sin(t * DRIFT_RATE) * DRIFT * drift, eye + (fit.y - eye) * f + Math.sin(t * DRIFT_RATE * 1.7) * 0.05 * drift, cz);
+  cam.lookAt(0, look + (fit.look - look) * f, 0);
+  const home = shown === 'jedi' && facing != null ? facing : FACE;
   if (pv.id) table.rotation.y = 0.5;   // three-quarter view, not turning: the cuts are what is on show
   else {
     spin += (TURN * f + boost) * dt;
-    // back on the title screen (after customizing, or the swap's spin) the stand settles to face the front again
-    if (swapT < 0 && free > 0.5){ const home = Math.round(spin / (Math.PI * 2)) * Math.PI * 2; spin += (home - spin) * Math.min(1, dt * 1.6 * free); }
-    table.rotation.y = FACE * free + spin;
+    // back on the title screen (after customizing, or the swap's spin) the figure settles to face the front again
+    if (swapT < 0 && free > 0.5){ const round = Math.round(spin / (Math.PI * 2)) * Math.PI * 2; spin += (round - spin) * Math.min(1, dt * 1.6 * free); }
+    table.rotation.y = home * free + spin;
   }
   // a slow breath, the head looking about, and the weight shifting from foot to foot, so the figure isn't a statue
   const shift = Math.sin(t * 0.45);
@@ -734,21 +715,26 @@ export function renderShowcase(dt){
     if (!idle.on) idleStart();
     idlePose(dt, t, shift);
   } else if (!pv.id){
-    const L = P.legL, Rr = P.legR;
-    R.legL.hip.rotation.z = L.hip[2] - shift * 0.035; R.legR.hip.rotation.z = Rr.hip[2] - shift * 0.035;
+    stance[0].set(P.legL.hip[0], P.legL.knee[0], P.legL.hip[2]); stance[1].set(P.legR.hip[0], P.legR.knee[0], P.legR.hip[2]);
   }
+  if (!pv.id && shown === 'jedi' && swapT < 0 && free > 0.5) faceBlade(dt); else if (shown !== 'jedi') facing = null;
+  standFeet(dt, !pv.id && swapT < 0 && free > 0.98 && Math.abs(spin % (Math.PI * 2)) < 0.02);
   holdHands(fig, dt);   // the fingers close on what the figure holds
   stepCloth(fig, dt, PED_H);
   blink(fig, dt);   // and a blink now and then (model/life.js)
   updateCpuSkin();
+  measureSoles();
+  shadeFeet();
   // the stand's lights follow the hero colour
   accent.lerp(tmpC.setHex(THEMES[nextHero || shown].glow), Math.min(1, dt * 5));
-  glowMat.color.copy(accent).multiplyScalar(2.2 + flare * 4);
-  inRing.material.color.copy(accent); ticks.material.color.copy(accent);
-  pool.material.color.copy(accent); pool.material.opacity = 0.45 + flare * 0.4;
+  const ring = Math.max(f, flare);
+  glowMat.color.copy(accent).multiplyScalar(2.2 + flare * 4); glowMat.opacity = ring;
+  ticks.material.color.copy(accent); ticks.material.opacity = ring * 0.7;
+  rimRing.visible = ticks.visible = !kitOn && ring > 0.01;
   beam.material.color.copy(accent); beam.material.opacity = flare * 0.4;
   spot.intensity = (17 + flare * 16) * (kitOn ? kitSet(kitOn, PED_H).spot : 1);
-  bgMat.uniforms.t.value = t; bgMat.uniforms.flare.value = flare;
+  view.step(t, dt, SWAP);
+  lightStand();
   if (kitOn) kitSet(kitOn, PED_H).step(dt, t);
   renderPass.scene = stage; renderPass.camera = cam;
   // under the stand's spotlight a pale skin or white tunic lands near full brightness and the bloom set for
@@ -766,6 +752,13 @@ export function renderShowcase(dt){
   standPost(false);
   bloomPass.threshold = th; bloomPass.strength = st;
   renderPass.scene = scene; renderPass.camera = camera;
+}
+// (for tests: tools/smoke/menus.mjs) each foot's lowest point over the ground and how far its sole is from level, the blade's lean toward the lens, the place shown
+export function standInfo(){
+  stage.updateMatrixWorld(true);
+  const p = new THREE.Vector3(), low = footLows();
+  return { low, tilt: [R.legL, R.legR].map(L => Math.acos(Math.min(1, Math.abs(_edge.set(0, 1, 0).transformDirection(L.ank.matrixWorld).y)))), step: feet.map(f => f.t), at: feet.map(f => f.at.toArray()),
+    blade: shown === 'jedi' ? Math.abs(p.set(0, 1, 0).transformDirection(fig.saberBladeRoot.matrixWorld).z) : 0, form: idle.ease ? 'ease' : idle.id, hero: shown, night: homeNight(shown), seen: view.seen() };
 }
 export function leaveShowcase(){ warm = false; }   // the next visit re-warms (a new run builds a new arena)
 
@@ -793,8 +786,8 @@ export function photograph({ hero, look, subject = null, paper = null, size = 20
   const lit = [key, rimL, rimR].map(l => [l, l.intensity]), keyAt = key.position.clone(), out = [];
   try {
     for (const o of hid) o.visible = false;
-    setTheme(hero, false);
-    for (const [l, n] of lit) l.intensity = n * 0.72;
+    lightStand(true); key.color.setHex(THEMES[hero].key); rimL.color.setHex(THEMES[hero].rim); rimR.color.setHex(THEMES[hero].glow);
+    for (const [l, n] of [[key, 1.5], [rimL, 1.6], [rimR, 1.2]]) l.intensity = n * 0.72;
     spot.intensity = subject ? 0 : 9;
     stage.background = paper;
     if (subject){ fig.group.visible = false; stage.add(subject.group); }
@@ -843,7 +836,7 @@ export function photograph({ hero, look, subject = null, paper = null, size = 20
     ({ R, hipsY, cpuSkinned, shown, rifleOn, figTop, standWarm, warmAt } = was);
     stage.background = was.bg; table.rotation.y = was.turn; fig.group.visible = was.group; spot.intensity = was.spot;
     for (const o of hid) o.visible = true;
-    if (shown) setTheme(shown, false);
+    if (shown) lightStand();
   }
   return out;
 }

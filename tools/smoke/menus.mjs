@@ -65,6 +65,17 @@ async function run(hero){
     check(!hid.length, 'modes out of view on PLAY: ' + hid);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, hero + '-play.png') });
 
+    // the hero stands on the ground: both soles level and on it, and a Jedi's blade never pointing into the lens (ui/showcase.js standFeet, faceBlade)
+    const stand = await until(() => page.evaluate(() => GAME.home.info()), i => i.hero === hero && i.seen && i.step.every((t, k) => t >= 0 || Math.abs(i.low[k]) < 0.015) && i.step.some(t => t < 0));
+    check(stand.hero === hero && stand.seen, 'no place shown behind the hero');
+    check(stand.step.every((t, k) => t >= 0 || (Math.abs(stand.low[k]) < 0.015 && stand.tilt[k] < 0.02)), 'feet off the ground: ' + stand.low + ' tilt ' + stand.tilt);
+    check(hero !== 'jedi' || (await until(() => page.evaluate(() => GAME.home.info().blade), b => b < 0.95)) < 0.95, 'the blade points at the camera');
+    // night falls there while the story is in its dark chapters: the hero's next chapter, from a save
+    const hour = async (id) => { await page.evaluate(([hero, id]) => { localStorage.setItem('sw_save_auto', JSON.stringify({ v: 1, at: Date.now(), hero, run: { hero, chapter: 0, chapterId: id } })); GAME.home.menu(); }, [hero, id]); return page.evaluate(() => GAME.home.info().night); };
+    const dark = { jedi: 'siege', mando: 'refuge', trooper: 'order' }[hero];
+    check(await hour(dark), 'day behind the hero in a dark chapter, ' + dark); check(!(await hour('hoth')), 'night behind the hero on Hoth');
+    await page.evaluate(() => { localStorage.removeItem('sw_save_auto'); GAME.home.menu(); }); await frames();
+
     // the tabs, round with E and back with Q
     for (const t of ['HERO', 'ONLINE', 'SYSTEM', 'PLAY']){ await key('e'); await is('tab ' + t, 'E'); }
     for (const t of ['SYSTEM', 'ONLINE', 'HERO']){ await key('q'); await is('tab ' + t, 'Q'); }

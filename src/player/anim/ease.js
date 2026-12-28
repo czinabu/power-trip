@@ -38,7 +38,8 @@ const ZERO = new THREE.Quaternion();
 
 // a gunner whose hands are full keeps the weapon's own carry (blasters low at the hip, a long gun across the body):
 // those are already at rest. Fists (holstered) and the darksaber let go like the Jedi
-const keepsGun = () => isGunner() && player.weapon !== 'fists' && player.weapon !== 'darksaber' && !!gunLook(player.weapon);
+// (nor does a clone whose rifle has been put away for a scene: player/holster.js freeHands)
+const keepsGun = () => isGunner() && !player.bare && player.weapon !== 'fists' && player.weapon !== 'darksaber' && !!gunLook(player.weapon);
 const twoHanded = () => !!(MANDO_WEAPONS[gunLook(player.weapon)] || {}).twoHand;
 
 /* how far into the stand the hero is right now (0 in play, 1 settled in a scene) */

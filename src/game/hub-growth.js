@@ -26,7 +26,7 @@ import { KEEPSAKE_WORDS } from '../data/keepsakes.js';
 import { homeCard, cleanHome, homeNews, primeHome } from './home-folk.js';
 
 const HEROES = ['jedi', 'mando', 'trooper'];
-const GATE_CH = ['gate-wake', 'gate-jedi', 'gate-mando', 'gate-trooper', 'gate-heart'];
+const GATE_CH = ['gate-wake', 'gate-jedi', 'gate-mando', 'gate-trooper', 'gate-warship', 'gate-heart'];
 const get = (k) => { try { return localStorage.getItem(k); } catch(e){ return null; } };
 const day = () => Math.floor(Date.now() / 86400000);
 // a real fight: what the profile counts (game/profile.js learning)

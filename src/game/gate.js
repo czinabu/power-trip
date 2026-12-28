@@ -14,7 +14,7 @@ import { G, heroKey } from '../state.js';
 import { startChapter } from './campaign.js';
 import { checkUnlocks } from './flow.js';
 import { grantStoryPowers, carryPowers } from './progression.js';
-import { resetStory, answer } from './choices.js';
+import { resetStory, answer, storyWords } from './choices.js';
 import { autosave } from './autosave.js';
 import { leanOf } from './profile.js';
 import { carryForms, setStanceHud } from '../player/jedi/stance.js';
@@ -121,7 +121,7 @@ export function gateRecapHtml(){
 }
 
 /* ---------- the epilogue, this screen's own ---------- */
-function epilogue(){
+export function epilogue(){
   const E = GATE_EPILOGUE, gate = answer('gate') || 'sealed', e = endings();
   const lean = leanOf(G.hero) || 'mid', hero = heroKey(E.hero, G.hero);
   const before = [];
@@ -129,7 +129,7 @@ function epilogue(){
   if (e.mando) before.push({ k: 'mando', t: E.before.mando });
   if (e.trooper) before.push({ k: 'trooper', t: E.before.trooper[e.trooper.marshal || 'home'] });
   const party = players.length > 1;
-  const parts = [{ k: 'gate', t: E.gate[gate] }, { k: G.hero, t: hero[lean] || hero.mid, own: true },
+  const parts = [{ k: 'gate', t: storyWords(E.gate[gate]) }, { k: G.hero, t: hero[lean] || hero.mid, own: true },
     ...before.filter(b => b.t && b.k !== G.hero).slice(0, 2), ...before.filter(b => b.t && b.k === G.hero).slice(0, 1),
     { k: 'party', t: party ? E.together : E.alone }];
   return { title: E.title[gate], world: E.world, gate, lean, parts, raid: E.raid, lines: [...parts.map(p => p.t), E.raid] };

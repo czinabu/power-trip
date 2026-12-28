@@ -19,6 +19,8 @@ import { stepBody, unarm } from './bodies.js';
 import { folkFigure } from '../data/temple-folk.js';
 import { bucketMesh } from './rook.js';
 import { keepsakeHeld } from './keepsake.js';
+import { warshipMesh } from '../world/craft/warship.js';
+import { CRADLE } from '../data/warship.js';
 
 const smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const on = (o, x = 0, y = 0, z = 0) => () => [o.position.x + x, o.position.y + y, o.position.z + z];   // a hand on something, wherever it goes
@@ -28,6 +30,9 @@ const tap = (f = 900, v = 0.04) => { sfx(f, 0.06, 'triangle', v, f * 0.6); };
 
 // two seats of the one sort, one under each of them
 const seats = (C, w, d, color, make = 'box') => { for (const P of [C.them, C.you]) if (P.high > 0) make === 'box' ? C.box(w, P.high, d, color, P.x, P.high / 2, P.z, P.yaw) : C.cyl(w * 0.5, w * 0.56, P.high, color, P.x, P.high / 2, P.z); };
+
+// a lightsaber with nobody's blade in it, lying across a hand
+function hiltMesh(C, x, y, z, ring = 0xc9a24a){ const h = C.add(new THREE.Group(), x, y, z); h.visible = false; C.cyl(0.017, 0.017, 0.2, 0x8c9096, 0, 0, 0, h); C.cyl(0.021, 0.021, 0.05, 0x2a2622, 0, -0.05, 0, h); C.cyl(0.022, 0.018, 0.035, ring, 0, 0.1, 0, h); h.rotation.z = Math.PI / 2; return h; }
 
 export const SETS = {
   /* ---------- the second cup ---------- */
@@ -135,7 +140,7 @@ export const SETS = {
   /* ---------- her master's lightsaber ---------- */
   hilt(C){
     const p = C.at(1.9, 0, 0.1), man = makeFigure('COMMANDER SEXTON', p.x, p.z, C.yaw - 1.5, { scene: true }), F = C.F; if (man) unarm(man);
-    const hilt = C.add(new THREE.Group(), 0.2, 1.05, -0.35); hilt.visible = false; C.cyl(0.017, 0.017, 0.2, 0x8c9096, 0, 0, 0, hilt); C.cyl(0.021, 0.021, 0.05, 0x2a2622, 0, -0.05, 0, hilt); C.cyl(0.022, 0.018, 0.035, 0xc9a24a, 0, 0.1, 0, hilt); hilt.rotation.z = Math.PI / 2;
+    const hilt = hiltMesh(C, 0.2, 1.05, -0.35);
     C.light(0xc8dcff, 5, 9, -0.3, 2.9, 1.8); let lit = false, glow = null;
     const his = () => [1.9, 2.0, 0.1], wrist = [-0.32, 1.38, 0.32], low = [-0.52, 1.0, 0.36]; let w = [...low], want = low, hold = false;
     const blade = (on) => { lit = on; if (F && F.target){ drawBlade(F.target, on); F.grip = { L: 0.35, R: on ? 1 : 0.35 }; } };
@@ -155,6 +160,30 @@ export const SETS = {
         const q = C.at(-0.75, 0, 0.1); if (man) stepBody(man, dt, { look: q, talk: !!C.S && C.S.speaker === 'COMMANDER SEXTON' });
       },
       drop(){ if (F && F.target && lit) drawBlade(F.target, false); if (man) dropFigure(man); },
+    };
+  },
+
+  /* ---------- hers, before the last stair ---------- */
+  // (she hums his three notes, off the cradle: data/warship.js. The ship they came off hangs over them with its lights out)
+  hers(C){
+    const hilt = hiltMesh(C, -0.72, 1.1, 0.1, 0xe0b04a), own = C.F && C.F.target && C.F.target.saberHand, ship = C.add(warshipMesh({ sun: [0.5, 0.7, 0.4], dark: 0.55, haze: 0x4a4a80, hazed: 0.5, lit: false }), -14, 118, -250);
+    hilt.scale.setScalar(1.45); ship.scale.setScalar(190); ship.rotation.set(0.16, 0.95, 0.12);
+    const hum = (n) => CRADLE.tune.slice(0, n).forEach(([t, f]) => setTimeout(() => { sfx(f * 2, 0.62, 'sine', 0.05, f * 1.99); sfx(f * 4, 0.5, 'sine', 0.008, f * 3.98); }, 500 + t * 1150));
+    C.light(0xc8d4ff, 6, 9, -0.2, 3.0, 2.0); const out = [0.0, 1.74, 0.12], away = () => [-3, 3.2, -4]; C.them.eyes = away;
+    return {
+      act(what, late){
+        const now = late < 0.4;
+        if (what === 'hum' && now) hum(3);
+        if (what === 'offer'){ C.them.eyes = on(hilt); if (own) own.visible = false; hilt.visible = true; C.them.hand(1, on(hilt, -0.13, 0.03, 0)); C.move(hilt, out, 0.9, { late }); if (now) tap(700, 0.05); }
+        if (what === 'taken'){ C.them.eyes = null; C.you.hand(1, on(hilt, 0.12, 0.03, 0)); /* a look at it, and onto your own belt */ C.you.hand(1, on(hilt, 0.09, -0.02, 0)); C.move(hilt, [0.1, 1.84, 0.26], 0.55, { late, rot: 0.25, then(){ C.you.eyes = null; C.move(hilt, [0.72, 1.06, 0.14], 0.7, { wait: 0.9, then(){ hilt.visible = false; C.you.hand(1, null); if (now) tap(900, 0.05); } }); } }); C.you.eyes = on(hilt); }
+        if (what === 'again'){ C.them.eyes = away; if (now) hum(2); }   // (and hears herself)
+      },
+      step(){
+        const T = C.S && C.S.shot; if (T === 'them' && !hilt.visible && C.them.eyes === away && C.t > 4) C.them.eyes = null;
+        if (C.asking === 'hersaber') C.you.hand(1, on(hilt, 0.12, 0.03, 0));
+        if (hilt.position.x > 0.08) C.them.hand(1, null);
+      },
+      drop(){ if (own) own.visible = true; },
     };
   },
 

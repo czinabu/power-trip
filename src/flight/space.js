@@ -79,12 +79,21 @@ tunnel.frustumCulled = false; tunnel.renderOrder = -7; tunnel.visible = false; s
 /* the tunnel round the lens, down the way she is going; k: how bright (0: put away) */
 export function tunnelOn(k, t, at, q){ tunnel.visible = k > 0; tunU.k.value = k; tunU.t.value = t; if (at){ tunnel.position.copy(at); tunnel.quaternion.copy(q); } }
 
+/* ---------- the last of a world's air, thinning out to the stars as she climbs out of it ---------- */
+const airU = { low: { value: new THREE.Color() }, high: { value: new THREE.Color() }, k: { value: 0 } };
+const airDome = new THREE.Mesh(new THREE.SphereGeometry(26000, 32, 24), new THREE.ShaderMaterial({ uniforms: airU, side: THREE.BackSide, transparent: true, depthWrite: false,
+  vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform vec3 low, high; uniform float k; varying vec3 vD; void main(){ float y = normalize(vD).y, e = smoothstep(0.55, -0.25, y); gl_FragColor = vec4(mix(high, low, e), smoothstep(0.0, 1.0, k * (1.0 + 0.9 * e) - (1.0 - e) * 0.15)); \n#include <tonemapping_fragment>\n }' }));
+airDome.renderOrder = -6; airDome.frustumCulled = false; airDome.visible = false; space.add(airDome);
+/* k: how much of it is left (0: none). low, high: its colour at the horizon and overhead */
+export function thinAir(k, low, high){ airDome.visible = k > 0.002; airU.k.value = k; if (low != null){ airU.low.value.set(low); airU.high.value.set(high); } airDome.position.copy(lens.position); }
+
 /* ---------- the ship ---------- */
 let ship = null;
 export function buildShip(){
   if (ship) ship.drop();
   const f = flyingShip(), hold = new THREE.Group(), hull = new THREE.Group(); f.g.rotation.y = Math.PI; hull.add(f.g); hold.add(hull); space.add(hold);   // (built nose along +z; she flies along -z)
-  return (ship = { hold, hull, step: f.step, drop(){ hold.removeFromParent(); f.drop(); ship = null; } });
+  return (ship = { hold, hull, body: f.g, mid: f.mid, stand: f.stand, step: f.step, drop(){ hold.removeFromParent(); f.drop(); ship = null; } });
 }
 
 /* ---------- the place itself ---------- */
@@ -105,18 +114,19 @@ function rockGeo(i){
     for (let k = 0; k < p.count; k++){ _a.fromBufferAttribute(p, k).normalize(); let r = 1; for (const [d, w, sg] of dents) r += sg * 0.24 * Math.exp(-_a.distanceToSquared(d) / (w * w * 0.5)); r += Math.abs(Math.sin(_a.x * 7 + i * 2) * Math.sin(_a.y * 9 + i) * Math.sin(_a.z * 8)) * -0.16 + (Math.sin(_a.x * 17 + i) * Math.sin(_a.y * 19) * Math.sin(_a.z * 15)) * 0.06; p.setXYZ(k, _a.x * r * s[0], _a.y * r * s[1], _a.z * r * s[2]); }
     g.computeVertexNormals(); return g; })();
 }
-/* heading: the way she comes in (a unit vector). Everything is laid round that, so a world always opens in front of her */
-export function buildPlace(id, heading){
+/* heading: the way she comes in (a unit vector). Everything is laid round that, so a world always opens in front of her.
+   under: she has just left the ground instead, and it is straight below her, this many metres down */
+export function buildPlace(id, heading, under = 0){
   if (place) dropPlace();
   const F = FROM_SPACE[id] || FROM_SPACE.deep, W = GALAXY.find(w => w.id === id), low = qualityLevel() === 'low', wide = low ? 1024 : 2048, R = dice(seedOf(id));
   const f = _b.copy(heading).setY(0).normalize().clone(), r = V(-f.z, 0, f.x), up = V(0, 1, 0), at = (a, u, s) => V().addScaledVector(f, a).addScaledVector(r, s).addScaledVector(up, u);
-  const P = place = { id, F, group: new THREE.Group(), solids: [], movers: [], spins: [], junk: [], world: null, centre: V(), radius: 0, sun: at(-0.35, 0.42, -0.85).normalize() };
+  const P = place = { id, F, group: new THREE.Group(), solids: [], movers: [], spins: [], junk: [], world: null, centre: V(), radius: 0, sun: (under ? at(-0.45, 0.62, -0.62) : at(-0.35, 0.42, -0.85)).normalize() };
   space.add(P.group); sunL.position.copy(P.sun).multiplyScalar(100); back.position.copy(P.sun).multiplyScalar(-100).add(V(0, 60, 0));
   sunL.color.set(0xfff2e0).lerp(new THREE.Color(F.air), 0.12); fill.color.set(F.sky[0]).lerp(new THREE.Color(0xa8b8e8), 0.55);
   P.sky = buildSky(id, F, wide); space.add(P.sky);
   const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, color: new THREE.Color(1.8, 1.65, 1.45), blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); sun.scale.setScalar(7000); sun.position.copy(P.sun).multiplyScalar(28000); P.sunS = sun; space.add(sun);
   if (F.kind !== 'none'){
-    P.radius = SPACE.world * (F.small || 1); P.centre.copy(at(0.86, -0.36, 0.36).normalize().multiplyScalar(SPACE.away));
+    P.radius = SPACE.world * (F.small || 1); if (under) P.centre.set(0, -P.radius - under, 0); else P.centre.copy(at(0.86, -0.36, 0.36).normalize().multiplyScalar(SPACE.away));
     P.world = buildWorld(id, F, P.radius, P.sun, wide, W && W.ring); P.world.g.position.copy(P.centre); P.group.add(P.world.g);
   }
   const solid = (p, rad) => { const s = { p, r: rad }; P.solids.push(s); return s; };

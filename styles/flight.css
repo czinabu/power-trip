@@ -7,6 +7,7 @@ body.flying :is(#hud,#boonstrip,#threats,#hitmark,#dmgind,#handp,#routep,#suppvi
 #flightveil{position:fixed;inset:0;z-index:10;background:#000;opacity:0;pointer-events:none;transition:opacity .22s linear}
 #flightveil.on{opacity:1}
 #flight.quiet > :not(.fl-flash):not(.fl-name){opacity:0;transition:opacity .25s}
+#flight.quiet.only > .fl-say{opacity:.8}
 .fl-ring,.fl-course,.fl-arrow{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
 .fl-ring svg{position:absolute;width:230px;height:230px;left:-115px;top:-115px;overflow:visible;filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
 .fl-ring path{fill:none;stroke-width:3.4;stroke:var(--hx-text)}

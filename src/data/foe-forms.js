@@ -177,6 +177,7 @@ export const NAMED_FORMS = {
   'THE INQUISITOR':       { form: 'ataru',  rank: 'knight' },   // the hunter: quick and acrobatic (a guard form answers it)
   'THE SEVENTH BLADE':    { form: 'juyo',   rank: 'knight' },
   'THE WARDEN':           { form: 'djemso', rank: 'knight' },
+  'THE COLLECTOR':        { form: 'makashi', rank: 'knight' },  // who came for Tavi (data/tavi-home.js)
   'THE GRAND INQUISITOR': { form: 'djemso', rank: 'master' },
   'ILSA VENN':            { rank: 'adept' },                    // a sparring partner, not a master
   'VX-7':                 { form: 'staff',  rank: 'knight' },

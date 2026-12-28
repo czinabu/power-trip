@@ -40,7 +40,7 @@ import { chapterOrder } from '../data/campaign.js';
 import { RIN_LOOKS } from '../data/foundling.js';   // (a foundling's plate comes a piece at a time)
 import { isBeast } from '../data/beasts.js';
 import { soothe } from '../beasts/wilds.js';
-import { zoneMemo, apprenticeOf, saveProfile, rankIndex, sideWon, leanOf, onRankGain, track } from '../game/profile.js';
+import { zoneMemo, sidePicked, apprenticeOf, saveProfile, rankIndex, sideWon, leanOf, onRankGain, track } from '../game/profile.js';
 import { heroCleared, chapterLock, sideLock, sideChapters } from '../game/zone-gate.js';
 import { payOpened } from '../game/payoff.js';
 import { comms } from '../game/story.js';
@@ -51,6 +51,7 @@ import { updateLessons, restLessons, readyForTrial, taviPath } from './tavi-less
 import { TAVI_PATH } from '../data/tavi-lessons.js';
 import { pathOf } from '../game/jedi-path.js';
 import { TRIAL_ID } from '../data/tavi-trial.js';
+import { HOME_ID, HOME_TALK } from '../data/tavi-home.js';
 import { playingTavi } from '../game/tavi-trial.js';
 import { padawanForm, padawanForms, choosePadawanForm, resetPadawanForm, padawanFormNow } from './padawan-forms.js';
 
@@ -58,7 +59,7 @@ const HEROES = ['jedi', 'mando', 'trooper'];
 // this level's apprentice: due (coming, not yet here), ally (the squadmate), second (the trooper's, found in the squad),
 // fought (they stood beside you this level: your rank XP pays them a share), the spotter's mark and the powers' clock
 const A = { due: false, ally: null, second: null, secondDue: false, fought: false, spot: null, spotT: 2, spotTag: null, powT: 3,
-            saidDown: false, dirty: false, saveT: 0, checkT: 0, fig: null, figKey: '', lent: false, word: null };
+            saidDown: false, dirty: false, saveT: 0, checkT: 0, fig: null, figKey: '', lent: false, word: null, must: false };   // (must: this mission is Tavi's own, so they come even if you had left them home)
 
 export const apprenticeDef = (hero = G.hero) => APPRENTICES[hero] || null;
 const coop = () => net.status === 'connected' || connected() || !!G.coopGuest;
@@ -109,8 +110,15 @@ export function dayDue(){
   const d = days(st), s = st.stage || 0;
   if (st.grown && !d.take) return 'take';
   for (const k of ['braid', 'blade']) if (!d[k] && s >= DAY_STAGE[k]) return k;
-  return !d.knight && trialWon() && (s >= KNIGHT || trialState() === 'won') ? 'knight' : null;
+  if (!d.knight && trialWon() && (s >= KNIGHT || trialState() === 'won')) return 'knight';
+  return !d.braid ? null : !d.tune ? 'tune' : !d.answer && homeWon() ? 'answer' : null;   // (Tavi's family: data/tavi-home.js)
 }
+// Tavi's family: is the farm on Thane open, or done? null · 'ready' · 'won' (played again from the post whenever you like)
+export const homeWon = () => sideWon(HOME_ID, 'jedi');
+export const homeState = () => G.hero !== 'jedi' || !apprenticeTaken('jedi') ? null : homeWon() ? 'won' : days(apprenticeOf('jedi')).tune ? 'ready' : null;
+export const homeSaid = () => sidePicked(HOME_ID, 'jedi') || 'theirs';
+export const setUp = () => G.hero === 'jedi' && apprenticeTaken('jedi') && !!days(apprenticeOf('jedi')).answer;   // (the transmitter at the post: game/tavi-home.js)
+export const taviStage = () => lookStage('jedi');
 export function dayDone(id){ const st = apprenticeOf('jedi'); days(st)[id] = 1; saveProfile(); if (id === 'knight') settleStage('jedi', false); }
 // where the trial stands: null (not yet grown enough) · 'lessons' (they need three) · 'ready' · 'won'
 export function trialState(){
@@ -232,7 +240,7 @@ export const staysHome = (id, hero = G.hero) => aloneOn(id, hero) && !coop() && 
 function comes(opts){
   const hero = G.hero;
   if (!HEROES.includes(hero) || coop() || (opts && (opts.hub || opts.coopGuest)) || G.hub || G.training || (G.mission && opts && opts.level && opts.level.as)) return false;
-  if (!apprenticeTaken(hero) || apprenticeOf(hero).home) return false;
+  if (!apprenticeTaken(hero) || apprenticeOf(hero).home && !A.must) return false;
   if (hero === 'trooper' && !apprenticeOf(hero).who) return false;
   return !prologue() && !playingTavi();
 }
@@ -242,6 +250,7 @@ export function planApprentice(opts){
   A.spot = null; A.spotT = 2; A.powT = 3;
   if (A.spotTag) A.spotTag.visible = false;
   setSquadRally(1); setExtraRevives(0);
+  A.must = !!(opts && opts.missionId === HOME_ID);
   const hero = G.hero, could = comes(opts), alone = could && aloneOn(opts && opts.missionId), go = could && !alone;
   A.word = alone && !opts.again ? alone : null;   // (said once you are on your way, and not again on a retry)
   if (go && apprenticeOf(hero).stage !== stageEarned(hero)) settleStage(hero, false);
@@ -482,7 +491,7 @@ export function lendFigure(stage = null, tall = stage){
   if (!postHere() || G.hero !== 'jedi') return null;
   if (stage != null || !A.fig){
     const at = A.fig && A.fig.group.position.clone(), yaw = A.fig && A.fig.group.rotation.y;
-    A.lent = false; dropFig(); A.wear = stage; const d = { ...defFor('jedi') }; if (stage != null){ d.stance = 'niman'; d.heroScale = APPRENTICES.jedi.stages[tall].look.scale; }
+    A.lent = false; dropFig(); A.wear = stage; const d = { ...defFor('jedi') }; if (stage != null){ d.stance = 'niman'; d.heroScale = APPRENTICES.jedi.stages[tall ?? stage].look.scale; }
     const S = buildHeroAlly(d), g = S.group;
     if (at){ g.position.copy(at); g.rotation.y = yaw; } scene.add(g);
     A.fig = { group: g, S, t: { model: d.model, color: d.color, eye: d.eye, cloth: d.cloth, scale: d.scale || 1, weapon: d.weapon, look: d.look } };
@@ -506,7 +515,8 @@ export function apprenticeLines(name){
   if (!name || name !== apprenticeName(hero) || !apprenticeTaken(hero)) return [];
   const all = APPRENTICE_TALK[hero] || [], st = apprenticeOf(hero).stage || 0;
   const lean = hero === 'jedi' && st >= 2 ? (APPRENTICE_TALK.jediLean || {})[leanOf(hero)] || [] : [];
-  return [...lean, ...(all[Math.min(st, all.length - 1)] || [])];
+  const family = hero === 'jedi' && homeWon() ? [...HOME_TALK[homeSaid()], ...HOME_TALK.all] : [];
+  return [...family, ...lean, ...(all[Math.min(st, all.length - 1)] || [])];
 }
 
 // they've come to you and you haven't been to see them (a campaign played straight through never goes home): said once, in

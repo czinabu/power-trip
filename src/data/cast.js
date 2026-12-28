@@ -22,6 +22,7 @@ import { ROOK_LOOK, RIN_LOOKS } from './foundling.js';
 import { MARSHAL, BROTHER, TAKEN } from './allies.js';
 import { MAGISTRATE, MARSHAL_BOSS } from './bosses.js';
 import { NAMED_LOOKS } from './named-looks.js';
+import { HERO_LOOKS } from './hero-allies.js';
 
 const jedi = (look, o = {}) => ({ kind: 'hero', as: 'jedi', look: { jedi: look }, saber: true, ...o });
 const mando = (look, o = {}) => ({ kind: 'hero', as: 'mando', look: { mando: look }, ...o });
@@ -61,6 +62,10 @@ export const CAST = {
   'BRAKKA': mando({ parts: { helmet: 'crest', arms: 'heavy', cape: 'half' }, palette: { beskar: 0x8a2a26, beskar2: 0x4a4f58, suit: 0x16171a, cloth: 0x1e1d20 }, build: { bulk: 1.12, shoulders: 1.08 } }, { scale: 1.06 }),
   // (Tavi before the temple: data/tavi-meet.js, data/quiet.js. The same face as data/saber-cast.js TAVI 0, in what the refuge gave them)
   'TAVI, EIGHT': civ({ parts: { robe: 'none', hair: 'buzz' }, palette: { skin: 0x8a5536, hair: 0x140e0a, eyes: 0x5a3a20, tabard: 0x9a7f5e, tunic: 0xd8ccb0 }, build: { child: true, head: 1.06, bulk: 0.88, shoulders: 0.88 } }, { scale: 0.72 }),
+  // (Tavi's family, on Thane: data/tavi-home.js. And Tavi there, a stage apiece as in the field: data/hero-allies.js)
+  'SORREL WREN': civ({ parts: { robe: 'none', hair: 'topknot' }, palette: { skin: 0x7e4a30, hair: 0x3a322c, eyes: 0x5a3a20, tabard: 0x6a7a4e, tunic: 0xd8ccb0, trim: 0x8a5a3c }, build: { bulk: 0.94, shoulders: 0.92 } }, { scale: 0.96 }),
+  'JOSS WREN': civ({ parts: { robe: 'none', hair: 'short' }, palette: { skin: 0x8a5536, hair: 0x140e0a, eyes: 0x5a3a20, tabard: 0x7a4a34, tunic: 0xb8ac90, trim: 0x4a3a2a }, build: { bulk: 0.9 } }, { scale: 0.93 }),
+  'TAVI, 1': jedi(HERO_LOOKS['TAVI 1'].jedi, { scale: 0.87 }), 'TAVI, 2': jedi(HERO_LOOKS['TAVI 2'].jedi, { scale: 0.94 }), 'TAVI, 3': jedi(HERO_LOOKS['TAVI 3'].jedi),
   'ROOK': { kind: 'hero', as: 'mando', bare: true, look: ROOK_LOOK, scale: 0.62 },   // (a flight suit, no plate and no helmet yet: data/foundling.js)
   'RIN': { kind: 'hero', as: 'mando', bare: true, look: RIN_LOOKS[1], scale: 0.8 },   // (the codex's figure; in the field and the hub, by stage: allies/apprentice.js)
   'OSSIK VANE': civ({ parts: { hair: 'short', beard: 'goatee' }, palette: { skin: 0xc58c64, hair: 0x85817c, robe: 0x4a3a2a, tabard: 0x7a5c3e, tunic: 0x6e6a66 }, build: { bulk: 1.08 } }),

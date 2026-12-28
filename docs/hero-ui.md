@@ -208,7 +208,7 @@ What the Jedi does with Tavi once they are taken on. All of it waits at Tavi's p
   reached and the rest once they are a Knight. Each is one thing Tavi then does unasked in a fight (`allies/tavi-lessons.js`,
   run by `allies/apprentice.js`, reached from `player/damage.js` through `shared.tavi`). On a boss they help and never win it (HELP).
 - **Tavi's path** (`taviPath`): yours on the day you took them, until two lessons of one path make it their own. It is on their hem.
-- **Four days** (`data/tavi-scenes.js`, `game/tavi-scenes.js`): taken on, the braid, the blade, the knighting. Tavi looks the part
+- **Six days** (`data/tavi-scenes.js`, `game/tavi-scenes.js`): taken on, the braid, the blade, the knighting, and the two round Tavi's family (below). Tavi looks the part
   only once the day has been seen (`lookStage`); a Tavi from an older save keeps what they had.
 - **The trial** (`data/tavi-trial.js`, `game/tavi-trial.js`): `side:tavi-trial`, on no list, played as Tavi (`level.as`) with no squad.
   XP alone makes nobody a Knight: three lessons, the trial, then the knighting.
@@ -218,6 +218,10 @@ What the Jedi does with Tavi once they are taken on. All of it waits at Tavi's p
 - **Three missions without Tavi** (`data/apprentices.js` `ALONE`): The Ember Academy, The Long Chase and Return to Jedha, as chapters or from the
   missions page. The card says Tavi stays at the temple, Tavi says why once as you set off, and a retry doesn't repeat it. To add one, give its
   mission id a line there. Test: `ONLY=alone` in `smoke:tavi-early`.
+- **Tavi's family** (`data/tavi-home.js`, `game/tavi-home.js`): once the braid is tied, a day at the post (`tune`) opens `side:tavi-home`, on no list,
+  alone with Tavi, who comes even if you had left them home (`A.must`). Its ground is a hill farm of its own (`data/recuts.js`). The last objective ends
+  with the scene at the door (`tavi: 'home'`). The day after (`answer`) leaves a transmitter at the post, and what you told Tavi there
+  (`homeSaid`) changes what they say. The tune is notes in `TUNE`; `sing()` plays it in anybody's voice. Test: `smoke:tavi-home`.
 - **On The Long Road** Tavi has a speeder, as Rin and the trooper's second do (`speeder/mates.js`).
 
 ![Meeting Tavi: the ramp, the pipe, the cell](screenshots/meeting-tavi.jpg)

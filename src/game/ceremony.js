@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE SABER BUILDER: the one place a Jedi's lightsaber is put together, on the dojo floor, its pieces hanging in the air.
 // data/ceremony.js has the words, ui/ceremony-stage.js the room, ui/saber-shelf.js the row of parts. It is used in two ways:
-//   · THE BUILDER (openBuilder: the menu's SABER button, a temple's forge). The pieces are up already and any of the four
+//   · THE BUILDER (openBuilder: the menu's SABER button, a temple's forge). The pieces are up already and any of the five
 //     places can be changed at once: every part there is, the ones still to earn with how to earn them (they can be tried on,
 //     never kept), what a crystal gives and costs, and the blade lit or put out at any time. Leaving it, by any way, keeps
 //     what is fitted.
@@ -32,12 +32,15 @@ const el = document.createElement('div'); el.id = 'ceremony'; el.dataset.hero = 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ROW = (id) => CUSTOMIZE.jedi.find(r => r.id === id);
 const partOf = (row, id) => BENCH.find(b => b.id === row).parts.find(p => p.id === id);
-const TONE = { saber: 392, hilt: 196, emitter: 294, pommel: 147 };   // each place's own note
+const TONE = { saber: 392, hilt: 196, emitter: 294, pommel: 147, offhand: 330 };   // each place's own note
 const tone = (hz, len, vol, to) => sfx(hz, len, 'sine', vol, to, 'ui');
 
 let c = null;   // what is on: { free: the builder, phase, i, picks, tried: a part still to earn, in hand, first, held, downAt, auto, k, done, timers }
 export const ceremonyOn = () => !!c;
 export const builderOpen = () => !!(c && c.visit);   // (the builder, or the ceremony begun from it)
+
+// the places: the saber's four, and in the builder the second saber too
+const BUILDER = [...W.steps, W.second], steps = () => c && c.free ? BUILDER : W.steps;
 
 /* ---------- what can be picked ---------- */
 const mine = (row, o) => optionOpen('jedi', ROW(row), o) || !c.free && !!(o.earn && o.earn.built);
@@ -58,7 +61,7 @@ function pick(row, o){
 }
 function turn(d){
   if (!c || c.phase !== 'pick') return;
-  const row = W.steps[c.i].row, list = shelfOf(row), at = list.indexOf(inHand(row));
+  const row = steps()[c.i].row, list = shelfOf(row), at = list.indexOf(inHand(row));
   if (list.length < 2) return void S.uiDeny();
   pick(row, list[(at + d + list.length) % list.length]);
 }
@@ -66,14 +69,15 @@ function turn(d){
 /* ---------- the four places, one after another ---------- */
 function goTo(i){
   if (c.tried){ const row = c.tried.row; c.tried = null; wear(row); }   // (tried, not kept)
-  c.i = i; c.phase = i < W.steps.length ? 'pick' : 'ready'; Z.focus = i < W.steps.length ? W.steps[i].row : null; if (!c.free){ Z.shot = 'near'; Z.want.join = 0; }
-  if (i < W.steps.length) tone(TONE[W.steps[i].row], 0.9, 0.045);
+  c.i = i; c.phase = i < steps().length ? 'pick' : 'ready'; Z.focus = i < steps().length ? steps()[i].row : null; if (!c.free){ Z.shot = 'near'; Z.want.join = 0; }
+  if (c.free) showSecond(steps()[i].row === 'offhand');
+  if (i < steps().length) tone(TONE[steps()[i].row], 0.9, 0.045);
   draw();
 }
 function step(d){
   if (!c) return;
-  if (c.free){ c.told = true; S.uiClick(); goTo((c.i + d + W.steps.length) % W.steps.length); return; }   // (round and round: there is no last one)
-  if (d < 0){ if (c.phase === 'ready') goTo(W.steps.length - 1); else if (c.phase === 'pick' && c.i > 0) goTo(c.i - 1); return; }
+  if (c.free){ c.told = true; S.uiClick(); goTo((c.i + d + steps().length) % steps().length); return; }   // (round and round: there is no last one)
+  if (d < 0){ if (c.phase === 'ready') goTo(steps().length - 1); else if (c.phase === 'pick' && c.i > 0) goTo(c.i - 1); return; }
   if (c.phase === 'pick'){ S.uiClick(); goTo(c.i + 1); }
 }
 // held: the pieces rise off the floor, and come together
@@ -106,7 +110,9 @@ function tick(now){
 const later = (s, fn) => c.timers.push(setTimeout(() => { if (c) fn(); }, s * 1000));
 const form = () => G.stance === 'staff' || !G.stance ? 'niman' : G.stance;
 // the builder's blade: the pieces come together and it is lit, or it goes out and they part. Parts can be changed either way
-function glow(){ audioInit(); Z.glow = !Z.glow; if (Z.glow) sfx(1900, 0.05, 'square', 0.02, 900, 'ui'); else if (Z.lit > 0) S.retract(form(), null, true); draw(); }
+// (the second saber is all in its blade: its place lights it, and going on puts it out again, unless you had lit it yourself)
+function showSecond(on){ if (on ? !Z.glow : c.lent && Z.glow){ glow(); c.lent = on; } else if (!on) c.lent = false; }
+function glow(){ c.lent = false; audioInit(); Z.glow = !Z.glow; if (Z.glow) sfx(1900, 0.05, 'square', 0.02, 900, 'ui'); else if (Z.lit > 0) S.retract(form(), null, true); draw(); }
 function light(){
   c.phase = 'lit'; Z.focus = null; Z.want.join = 1; draw();
   sfx(1900, 0.05, 'square', 0.02, 900, 'ui');
@@ -132,9 +138,9 @@ function partHtml(s){
 let shelf = null;   // (kept from one drawing to the next, so it stays where it was scrolled to)
 function draw(){
   el.dataset.phase = c.phase; el.classList.toggle('free', !!c.free);
-  const s = W.steps[c.i], hold = holds(), news = c.free ? partNews('jedi') : [];
+  const s = steps()[c.i], hold = holds(), news = c.free ? partNews('jedi') : [];
   const count = (row) => { const n = choices(row).length, all = ROW(row).options.length; return c.free ? '<small>' + n + '/' + all + '</small>' : ''; };
-  const places = '<div class="cy-places">' + W.steps.map((x, i) => '<span class="cy-place' + (c.phase === 'pick' && i === c.i ? ' on' : '') + (c.free || c.phase === 'ready' || i < c.i ? ' set' : '') + '" data-place="' + i + '"><i>' + esc(x.name) + count(x.row) + '</i><b>' + esc(pickOf(x.row).name) + '</b></span>').join('') + '</div>';
+  const places = '<div class="cy-places">' + steps().map((x, i) => '<span class="cy-place' + (c.phase === 'pick' && i === c.i ? ' on' : '') + (c.free || c.phase === 'ready' || i < c.i ? ' set' : '') + '" data-place="' + i + '"><i>' + esc(x.name) + count(x.row) + '</i><b>' + esc(pickOf(x.row).name) + '</b></span>').join('') + '</div>';
   const holdBtn = (t) => '<div class="btn primary go cy-hold" data-hold="1"><i class="cy-fill"></i><span>' + key('F', 0) + esc(t) + '</span></div>';
   let h = '';
   if (c.phase === 'raise') h = '<div class="cy-head"><em>' + esc(W.place) + '</em><h2>' + esc(W.title) + '</h2><p>' + esc(c.first ? W.first : W.again) + '</p></div>' + holdBtn(W.raise);
@@ -142,7 +148,7 @@ function draw(){
     ? '<div class="btn" data-glow="1">' + key('F', 0) + (Z.glow ? W.free.out : W.free.light) + '</div><div class="btn primary" data-done="1">' + key('ESC', 1) + W.free.done + '</div>'
     : (c.i ? '<div class="btn" data-back="1">' + W.back + '</div>' : '') + '<div class="btn primary go" data-next="1">' + key('F', 0) + W.next + '</div>') + '</div></div>';
   else if (c.phase === 'ready') h = '<div class="cy-part"><p>' + esc(W.ready) + '</p></div><div class="cy-bar">' + places + '<div class="cy-acts"><div class="btn" data-back="1">' + W.back + '</div>' + holdBtn(W.join) + '</div></div>';
-  else if (c.phase === 'end') h = '<div class="cy-head"><h2>' + esc(W.done) + '</h2><p class="cy-made">' + W.steps.map(x => esc(pickOf(x.row).name)).join(' · ') + '</p><p>' + esc(W.doneLine) + '</p></div><div class="btn primary go" data-take="1">' + key('F', 0) + W.go + '</div>';
+  else if (c.phase === 'end') h = '<div class="cy-head"><h2>' + esc(W.done) + '</h2><p class="cy-made">' + steps().map(x => esc(pickOf(x.row).name)).join(' · ') + '</p><p>' + esc(W.doneLine) + '</p></div><div class="btn primary go" data-take="1">' + key('F', 0) + W.go + '</div>';
   const at = shelf && shelf.isConnected ? shelf.scrollLeft : null;
   el.innerHTML = (c.free || c.phase === 'lit' || c.phase === 'end' ? '' : '<div class="btn cy-leave" data-leave="1">' + key('ESC', 1) + esc(c.first ? W.leave : W.keep) + '</div>') + '<div class="cy-say" aria-live="polite"></div><div class="cy-foot ' + c.phase + (hold ? ' holds' : '') + '">' + h + '</div>' + (c.free ? '<div class="btn cy-leave" data-byhand="1">' + key('R', 3) + (c.first ? W.free.first : W.free.again) + '</div>' : '');
   if (c.phase === 'pick'){
@@ -161,7 +167,7 @@ function begin({ done = null, free = false, visit = free } = {}){
   audioInit(); document.exitPointerLock();
   const picks = wornPicks(loadPicks());
   c = { free, visit, phase: free ? 'pick' : 'raise', i: 0, picks: { ...picks, jedi: { ...picks.jedi } }, tried: null, told: false, first: !saberBuilt(), k: 0, held: false, auto: false, timers: [], done, wasLit: 0 };
-  c.was = Object.fromEntries(W.steps.map(s => [s.row, pickOf(s.row).id]));
+  c.was = Object.fromEntries(steps().map(s => [s.row, pickOf(s.row).id]));
   openStage(c.picks, { master: c.first && !free, free }); shelf = null;
   document.body.classList.add('ceremony-open'); document.body.classList.toggle('saber-builder', free); el.classList.add('open');
   if (free) goTo(0); else draw();
@@ -186,11 +192,11 @@ function keep(rows){
   const all = loadPicks(); savePicks({ ...all, jedi: { ...(all.jedi || {}), ...Object.fromEntries(rows.map(row => [row, pickOf(row).id])) } });
   refreshWorn(); if (G.mode === 'play' && G.hero === 'jedi') attune();
 }
-const changed = () => W.steps.map(s => s.row).filter(row => pickOf(row).id !== c.was[row]);
+const changed = () => steps().map(s => s.row).filter(row => pickOf(row).id !== c.was[row]);
 function finish(){
   if (!c || c.phase !== 'end') return;
   noteSaberBuilt();   // (first: it opens the parts that lay on the floor, so the picks hold)
-  keep(W.steps.map(s => s.row));
+  keep(steps().map(s => s.row));
   S.uiClick(); end();
 }
 function leave(){
@@ -215,7 +221,7 @@ export const ceremonyAfter = (chapter) => chapter === W.after && G.hero === 'jed
 /* ---------- the controls: keys, mouse and touch, pad ---------- */
 let downOn = null, drag = null;   // the control a press began on · a drag on the open air: { x, x0, far, t, v }
 const HIT = '.btn, [data-place], [data-part]', picking = () => !!c && (c.phase === 'pick' || c.phase === 'ready');
-const reach = (row) => { const i = W.steps.findIndex(s => s.row === row); if (i >= 0 && !(c.phase === 'pick' && i === c.i)){ c.told = true; S.uiClick(); goTo(i); } };
+const reach = (row) => { const i = steps().findIndex(s => s.row === row); if (i >= 0 && !(c.phase === 'pick' && i === c.i)){ c.told = true; S.uiClick(); goTo(i); } };
 el.addEventListener('pointerdown', (e) => {
   e.stopPropagation(); downOn = e.target.closest(HIT);
   if (e.target.closest('[data-hold]')){ try { e.target.setPointerCapture(e.pointerId); } catch(x){} press(true); }
@@ -241,14 +247,14 @@ el.addEventListener('click', (e) => {
   e.stopPropagation(); audioInit(); if (!c) return;
   if (e.detail && e.target.closest(HIT) !== downOn) return;   // (a finger lifted off the hold comes down on whatever stands there now)
   const q = (s) => e.target.closest(s);
-  if (q('[data-part]')){ const row = W.steps[c.i].row; pick(row, ROW(row).options.find(o => o.id === q('[data-part]').dataset.part)); }
+  if (q('[data-part]')){ const row = steps()[c.i].row; pick(row, ROW(row).options.find(o => o.id === q('[data-part]').dataset.part)); }
   else if (q('[data-next]')) step(1);
   else if (q('[data-back]')) step(-1);
   else if (q('[data-glow]')) glow();
   else if (q('[data-byhand]')) byHand();
   else if (q('[data-take]')) finish();
   else if (q('[data-leave]') || q('[data-done]')) leave();
-  else if (q('[data-place]') && picking()) reach(W.steps[+q('[data-place]').dataset.place].row);
+  else if (q('[data-place]') && picking()) reach(steps()[+q('[data-place]').dataset.place].row);
 });
 function onKey(e){
   if (!c) return;

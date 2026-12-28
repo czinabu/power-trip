@@ -20,6 +20,8 @@ export const CEREMONY = {
     { row: 'emitter', name: 'EMITTER', line: 'Where the blade leaves the hilt.' },
     { row: 'pommel', name: 'POMMEL', line: 'The weight below the hand.' },
   ],
+  // the builder's one place more: Jar'Kai's second saber (data/saber-parts.js OFF_SABERS). The ceremony builds the first
+  second: { row: 'offhand', name: 'SECOND SABER', line: 'For your left hand, when you fight with two. It is built like the first.' },
   next: 'NEXT', back: 'BACK', locked: 'STILL TO EARN',
   join: 'HOLD TO BRING THEM TOGETHER',
   ready: 'All four are yours. Bring them together.',

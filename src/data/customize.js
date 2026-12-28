@@ -24,7 +24,7 @@ import { lookRowsOf } from './hero-benches.js';
 
 const pal = (palette) => ({ palette });
 // the saber builder's parts as customizer rows: a crystal sets the blade colour, a part its piece of the hilt (look.jedi.hilt)
-const PIECE = { hilt: 'body', emitter: 'emitter', pommel: 'pommel' };
+const PIECE = { hilt: 'body', emitter: 'emitter', pommel: 'pommel', offhand: 'off' };
 function benchRows(){
   return BENCH.map(r => ({ id: r.id, label: r.label, kind: r.id === 'saber' ? 'color' : 'part', bench: true,
     options: r.parts.map(p => ({ id: p.id, name: p.name, ...(p.earn ? { earn: p.earn } : {}),

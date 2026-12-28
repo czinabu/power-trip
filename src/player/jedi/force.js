@@ -39,6 +39,7 @@ import { trainAbility } from '../../game/upgrades.js';
 import { pathCost } from '../../game/jedi-path.js';
 import { floorCost, baseCost } from '../../data/force-level.js';
 import { flowCastMul, noteFlowCast } from './flowcast.js';
+import { offLen } from '../model/weapons.js';
 import { roomShove } from '../../world/loose.js';
 import { LOOSE } from '../../data/room-react.js';
 import { CASTS } from '../../data/casts.js';
@@ -338,7 +339,7 @@ export function saberThrow(){
     n.updateWorldMatrix(true, false); start.setFromMatrixPosition(n.matrixWorld);
     const aim = aimFrom(start);
     offThrownGlow.material.color.setHex(bladeColor());
-    offThrown.rotation.set(0, 0, Math.PI/2); offThrown.position.copy(start); offThrown.visible = true;
+    offThrown.rotation.set(0, 0, Math.PI/2); offThrown.position.copy(start); offThrown.scale.set(1, offLen(player), 1); offThrown.visible = true;
     player.offAway = true;
     shared.offProj = { mesh: offThrown, dir: aim.dir.clone(), traveled: 0, returning: false, hitSet: new Set(), off: true, at: G.gt, held };
     S.swing();

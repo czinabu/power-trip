@@ -140,6 +140,7 @@ export function switchStance(id, silent){
   const pair = !silent && ((from === 'staff' && id === 'jarkai') || (from === 'jarkai' && id === 'staff'));
   const join = pair && id === 'staff';
   setSaberStaff(player, isStaff(id) && !join);   // the saber staff: the long hilt and its second blade (snapped in as the blade re-ignites)
+  if (player.offSaber) player.offSaber.join = join;   // (the pair locks into the staff at full length, a shoto too)
   setSaberDual(player, isDual(id) || join);     // Jar'Kai: a second saber in the off hand (it ignites with the first)
   if (pair){
     const mode = join ? 'join' : 'split', dur = SPLIT_TIME;

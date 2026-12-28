@@ -9,6 +9,7 @@
 // Adding a weapon type = one entry here + mounting it in mountLoadout().
 
 import { offGrip } from '../../data/forms.js';
+import { offSaberOf } from '../../data/saber-parts.js';
 import * as THREE from 'three';
 import { addGear, hasGear } from './gear.js';
 import { loft, plate, block, ngon, chamfer } from './shapes.js';
@@ -387,7 +388,7 @@ export const saberIsStaff = (hero) => !!(hero && hero.saberBladeRoot && hero.sab
 /* JAR'KAI (data/forms.js jarkai): a second saber in the off hand. It is the same saber model, mounted on the left hand
    with no light of its own (a light added or hidden recompiles every material: the main blade's light is enough),
    and its blade and glow SHARE the main saber's materials, so it burns the form's colour without being told. Every frame
-   syncOffSaber copies the main blade's length (ignite, retract, the smear) and its grip, and hides it whenever the main
+   syncOffSaber follows the main blade's length (ignite, retract, the smear), a shoto's a share of it (offLen), and its grip, and hides it whenever the main
    one is away (holstered, thrown). anim/saber.js aims it (saberPose.offBlade); jedi/bladehit.js cuts with it. */
 let dualOn = false;
 function mountOffSaber(R, S, player, hilt){
@@ -403,7 +404,18 @@ function mountOffSaber(R, S, player, hilt){
   w.group.userData.restP = w.group.position.clone();
   w.group.visible = false;
   R.sockets.handL.add(w.group);
-  player.offSaber = { node: w.group, root: w.bladeRoot, blade: w.blade, glow: w.glow, staff: w.staff };
+  player.offSaber = { node: w.group, root: w.bladeRoot, blade: w.blade, glow: w.glow, staff: w.staff, kind: offSaberOf(hilt && hilt.off), join: false };
+  fitOffBlade(player.offSaber, 1);
+}
+/* its blade as a share of the main one's: the SHOTO or the full length (data/saber-parts.js OFF_SABERS), the workbench's pick.
+   (`join`: the pair locking end to end into the staff, whose two blades are twins) */
+export const offLen = (hero) => { const O = hero && hero.offSaber; return !O || O.join ? 1 : O.kind.len; };
+// the off blade for a main blade of length s, kept on its emitter as fx/trail.js setBladeLen keeps the main one
+function fitOffBlade(O, s){
+  s = Math.max(0.02, s * (O.join ? 1 : O.kind.len));
+  O.blade.scale.y = O.glow.scale.y = s;
+  O.blade.position.y = 0.17 + 0.78 * s; O.glow.position.y = 0.15 + 0.8 * s;
+  if (O.staff.sides.length) fitStaffBlades(O.blade, O.glow, O.staff, s);
 }
 // show or put away the off-hand saber. A model built later takes the last state set (mountLoadout), like the staff.
 export function setSaberDual(hero, on, remember = true){
@@ -437,9 +449,8 @@ export function syncOffSaber(hero, allowed = true){
   }
   if (!O.node.visible) return;
   O.blade.visible = B.blade.visible; O.glow.visible = B.glow.visible;
-  O.blade.scale.copy(B.blade.scale); O.blade.position.y = B.blade.position.y;
-  O.glow.scale.copy(B.glow.scale); O.glow.position.y = B.glow.position.y;
-  if (O.staff.sides.length) fitStaffBlades(O.blade, O.glow, O.staff, O.blade.scale.y);
+  O.blade.scale.copy(B.blade.scale); O.glow.scale.copy(B.glow.scale);
+  fitOffBlade(O, B.blade.scale.y);
   // the off hand's own grip (data/forms.js DUAL_GRIPS); anim/saber.js turns the hilt over to it
   const to = offGrip('jarkai') === 'reverse' ? 0 : Math.PI;
   if (O.root.userData.gripTo === undefined) O.root.rotation.x = to;

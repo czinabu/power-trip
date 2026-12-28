@@ -23,6 +23,7 @@ import { blink, holdHands } from '../player/model/life.js';
 import { lookOf } from '../player/mesh.js';
 import { CAST } from '../data/cast.js';
 import { STANCES } from '../data/stances.js';
+import { offSaberOf } from '../data/saber-parts.js';
 import { G } from '../state.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI;
@@ -49,7 +50,7 @@ const SHOTS = {
 const LIFT = { near: [0.1, 0.12, 0.17], close: [0.1, 0.13, 0.12], held: [0.13, 0.11, 0.13], lit: [0.03, 0.03, 0.03], wide: [0.09, 0.09, 0.09] };
 
 let set = null, cam = null, bits = null;   // built the first time it is asked for
-const C = { open: false, fig: null, vael: null, saber: null, col: 0x35c8ff, t: 0, shot: 'wide', focus: null, raise: 0, join: 0, take: 0, lit: 0, want: { raise: 0, join: 0, take: 0, lit: 0 }, swap: {}, flash: 0, free: false, glow: false, turn: 0, spin: 0, orbit: 0, hover: null };
+const C = { open: false, fig: null, vael: null, saber: null, col: 0x35c8ff, t: 0, shot: 'wide', focus: null, raise: 0, join: 0, take: 0, lit: 0, want: { raise: 0, join: 0, take: 0, lit: 0 }, swap: {}, len: 1, off: 1, flash: 0, free: false, glow: false, turn: 0, spin: 0, orbit: 0, hover: null };
 export const stageOpen = () => C.open;
 export const stageState = C;
 
@@ -171,7 +172,7 @@ export function setStageSaber(picks, row = null){
   const look = lookOf(picks), w = buildSaberModel(look);
   w.group.traverse(o => { if (o.geometry) o.geometry = o.geometry.clone(); });   // (its own copies: a part's shape is shared, and the shelf's pictures throw theirs away while this one still hangs here)
   if (C.saber){ C.saber.group.removeFromParent(); for (const m of old) m.dispose(); old = []; C.saber.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) old.push(...[].concat(o.material)); }); }   // (its materials a rebuild later: disposed at once, their programs would go with them and be compiled again for the new one, a hitch a pick)
-  C.col = colorOf(look);
+  C.col = colorOf(look); C.off = offSaberOf(look.jedi.hilt.off).len;
   w.light.removeFromParent(); w.staff.hilt.visible = false;
   w.glow.material.color.setHex(C.col);
   bits.kyberMat.color.setHex(C.col); bits.kyberMat.emissive.setHex(C.col); bits.halo.material.color.setHex(C.col); bits.kyber.color.setHex(C.col).lerp(WHITE, 0.35);
@@ -217,7 +218,8 @@ function lay(dt){
   bits.kyberMat.emissiveIntensity = 0.5 + 0.7 * up + sw * 2;
   // the blade
   w.blade.visible = w.glow.visible = lit > 0.01;
-  const s = Math.max(0.02, lit); w.blade.scale.y = s; w.blade.position.y = 0.17 + 0.78 * s; w.glow.scale.y = s; w.glow.position.y = 0.15 + 0.8 * s; fitStaffBlades(w.blade, w.glow, w.staff, s);
+  C.len = mix(C.len, C.focus === 'offhand' ? C.off : 1, Math.min(1, dt * 7));   // (the second saber's place: the blade as long as that one's)
+  const s = Math.max(0.02, lit * C.len); w.blade.scale.y = s; w.blade.position.y = 0.17 + 0.78 * s; w.glow.scale.y = s; w.glow.position.y = 0.15 + 0.8 * s; fitStaffBlades(w.blade, w.glow, w.staff, s);
   if (lit > 0.01){ _p.set(0, 0.17 + 0.8 * s, 0.1); w.bladeRoot.localToWorld(_p); bits.kyber.position.copy(_p); } else bits.kyber.position.copy(cr.position);
   C.flash = Math.max(0, C.flash - dt * 1.6);
   bits.kyber.intensity = (0.2 + 0.4 * up + C.on * 0.25 + sw * 2) * (1 - lit) + lit * (2.9 + Math.sin(C.t * 31) * 0.12) + C.flash * 9;

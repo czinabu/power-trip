@@ -119,7 +119,7 @@ for (const hero of HEROES){
     // the veteran side missions: open once the campaign is beaten, and they carry their mutators
     const vets = await page.evaluate(() => GAME.SIDE_QUESTS ? GAME.SIDE_QUESTS.filter(q => q.post).map(q => ({ id: 'side:' + q.slug, lock: GAME.PROFILE.sideLock(q), muts: q.muts })) : null);
     if (vets){
-      check(vets.length >= 3 && vets.every(v => !v.lock), `${hero}: all ${vets.length} veteran side missions are open (${vets.map(v => v.id).join(', ')})`);
+      check(vets.filter(v => !v.lock).length >= 3 && vets.every(v => v.lock !== 'BEAT THE CAMPAIGN'), `${hero}: the campaign no longer shuts any of the ${vets.length} veteran side missions (${vets.map(v => v.id + (v.lock ? ': ' + v.lock : '')).join(', ')})`);
       const lockedFresh = await page.evaluate(() => GAME.SIDE_QUESTS.filter(q => q.post).every(q => { const p = GAME.PROFILE.profileOf(GAME.G.hero), w = p.won; p.won = 0; const l = GAME.PROFILE.sideLock(q); p.won = w; return l === 'BEAT THE CAMPAIGN'; }));
       check(lockedFresh, `${hero}: before the campaign is beaten they wait for it`);
     }

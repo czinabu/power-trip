@@ -22,6 +22,7 @@ import { showBanner } from '../ui/banners.js';
 import { floater } from '../fx/floaters.js';
 import { eventAll } from '../audio/events.js';
 import { net, on, send, connected } from '../net/session.js';
+import { workHeld, workInfo } from './handwork.js';
 import { ALARM, zoneTier } from './zone-fights.js';
 import { BEATS, WATCH } from '../data/zone-kheldar.js';
 
@@ -32,6 +33,8 @@ export const watchHot = () => G.coopGuest ? !!(W.net && W.net.h) : W.hot > 0;
 export const troubleAt = () => watchHot() ? W.at : null;   // (where the crowd runs from: game/kheldar.js)
 export const watchNow = () => ({ on: W.on, hot: W.hot, meter: meter(), out: W.beats.filter(b => b.foes.length).length, calm: enemies.filter(unaware).length, all: enemies.filter(e => e.beat != null && !e.dead).length, doing: doing() });   // (tests)
 
+export const onLost = (fn) => { W.over = fn; };   // (the host's: they have given you up)
+export const fewerBeats = (keep) => { for (const b of W.beats) if (!keep.includes(b.i)) b.rest = 1e9; };   // (the rest of them stay in tonight)
 export function startWatch(onNow){
   Object.assign(W, { on: onNow, hot: 0, t: 0, look: 0, sent: 0, taught: false, net: null, was: false, key: '', at: null }); W.did.clear(); W.seen.clear(); W.heard = false; W.tick = -1;
   W.beats = onNow ? BEATS.map((b, i) => ({ path: b.path, foesOf: b.foes, i, foes: [], rest: 0 })) : []; ALARM.on = false; show();
@@ -40,8 +43,10 @@ export function startWatch(onNow){
 /* what this hero is doing that a soldier would look at */
 function doing(){
   const p = playerPos(), v = Math.hypot(player.vel.x, player.vel.z), gun = isGunner();
-  return { r: player.sprinting || v > 9 ? 1 : 0, b: bladeLit() ? 1 : 0, a: p.y - groundAt(p.x, p.z, p.y + 0.5) > 1.4 ? 1 : 0, l: player.firing || (gun && G.gt - (player.lastShotT ?? -9) < 0.4) || player.atkT > 0 ? 1 : 0 };
+  return { r: player.sprinting || v > 9 ? 1 : 0, b: bladeLit() ? 1 : 0, a: p.y - groundAt(p.x, p.z, p.y + 0.5) > 1.4 ? 1 : 0, l: player.firing || (gun && G.gt - (player.lastShotT ?? -9) < 0.4) || player.atkT > 0 ? 1 : 0, w: hands() ? 1 : 0 };
 }
+// …and with your hands in something that is not yours (a quest's quiet work: data/kheldar-quests.js)
+const hands = () => { const id = workInfo().at; return !!id && id.startsWith('zq:') && workHeld(id); };
 on('wd', (m) => { if (W.on && net.role === 'host') W.did.set(m.from, m); });
 
 /* ---------------- the beats ---------------- */
@@ -91,7 +96,7 @@ function notice(H, dt){
   // hurt one and leave him standing, and he shouts; a man who drops without a sound takes somebody seeing it
   for (const e of calm) if (e.hp < e.maxHp - 0.01){ shout(e); return; }
   for (const h of H){
-    const f = h.f, any = f.r * WATCH.run + f.b * WATCH.blade + f.a * WATCH.air; let rate = 0, who = null;
+    const f = h.f, any = f.r * WATCH.run + f.b * WATCH.blade + f.a * WATCH.air + (f.w || 0) * WATCH.hands; let rate = 0, who = null;
     for (const e of calm){
       const d = Math.hypot(e.group.position.x - h.x, e.group.position.z - h.z); if (d > WATCH.range) continue;
       const heard = f.l ? WATCH.loud : 0, close = d < WATCH.close ? WATCH.near : 0; if (!any && !heard && !close) continue;
@@ -107,7 +112,7 @@ function hunted(H, dt){
   let sight = false; W.look -= dt; if (W.look <= 0){ W.look = 0.4; for (const e of enemies){ if (e.dead || e.converted || (e.beat == null && !e.zr) || unaware(e)) continue; const g = e.group.position; if (H.some(h => Math.hypot(h.x - g.x, h.z - g.z) < WATCH.hunt && !segBlockedTall(g.x, g.z, h.x, h.z, 1.7))){ sight = true; W.at = { x: g.x, z: g.z }; break; } } if (sight) W.hot = WATCH.cool; }
   ALARM.on = W.hot > WATCH.cool - WATCH.word;   // (nobody new is sent once they have lost sight of you)
   if ((W.hot -= dt) > 0) return;
-  W.hot = 0; ALARM.on = false; W.seen.clear();
+  W.hot = 0; ALARM.on = false; W.seen.clear(); W.over && W.over();
   for (const e of enemies.slice()) if (!e.dead && (e.zr || (e.beat != null && !unaware(e)))) drop(e);   // (nobody can see them go: that is what it means)
   for (const b of W.beats) if (b.foes.length){ b.foes = b.foes.filter(e => enemies.includes(e)); if (!b.foes.length) b.rest = 12; }
   down();
@@ -121,11 +126,14 @@ const TEACH = { jedi: () => ['WALK. DO NOT RUN.', inputKeys('Q') + ' to walk. Ke
 const EYE = '<svg viewBox="0 0 32 18" aria-hidden="true"><path d="M1 9C6 2.5 11 1 16 1s10 1.5 15 8c-5 6.5-10 8-15 8S6 15.5 1 9Z"/><circle cx="16" cy="9" r="4.6"/></svg>';
 function show(){
   const el = W.el || (W.el = document.getElementById('noticed')); if (!el) return;
-  const hot = W.on && watchHot(), v = W.on ? meter() : 0, on_ = W.on && G.mode === 'play' && !G.cutscene && (hot || v > 0.02), key = on_ ? (hot ? 'h' : v > 0.6 ? 'w' : 'c') + Math.round(v * 24) : '';
+  const eye = W.eye && !watchHot() ? W.eye() : null, hot = W.on && watchHot(), v = W.on ? Math.max(meter(), eye ? Math.max(0.03, eye.v) : 0) : 0, on_ = W.on && G.mode === 'play' && !G.cutscene && (hot || v > 0.02), key = on_ ? (hot ? 'h' : v > 0.6 ? 'w' : 'c') + Math.round(v * 24) + (eye ? eye.t : '') : '';
   if (key === W.key) return; W.key = key; el.classList.toggle('on', on_); if (!on_) return;
   if (!el.firstChild) el.innerHTML = EYE + '<span></span><i><b></b></i>'; el.dataset.at = hot ? 'hot' : v > 0.6 ? 'wary' : 'calm';
-  el.querySelector('span').textContent = hot ? 'HUNTED' : v > 0.6 ? 'NEARLY SEEN' : 'NOTICED'; el.querySelector('b').style.width = (hot ? 100 : Math.round(v * 100)) + '%';
+  el.querySelector('span').textContent = hot ? 'HUNTED' : eye && eye.v >= meter() ? eye.t : v > 0.6 ? 'NEARLY SEEN' : 'NOTICED'; el.querySelector('b').style.width = (hot ? 100 : Math.round(v * 100)) + '%';
 }
+
+// somebody else who may notice you, shown on the same eye: fn() → { v: 0..1, t: what it says } or null
+export const alsoEye = (fn) => { W.eye = fn; };
 
 /* once a frame while the zone runs (game/zone.js) */
 export function updateWatch(dt){
@@ -139,7 +147,7 @@ export function updateWatch(dt){
 }
 /* CO-OP: in every snapshot (net/foes.js) */
 const r2 = (n) => Math.round(n * 100) / 100;
-export const watchSnap = () => W.on && !G.coopGuest ? { h: W.hot > 0 ? 1 : 0, v: Object.fromEntries([...W.seen].filter(([, v]) => v > 0.01).map(([k, v]) => [k, r2(v)])), c: enemies.filter(e => e.beat != null && unaware(e)).map(e => e.nid), at: W.at && W.hot > 0 ? [r2(W.at.x), r2(W.at.z)] : undefined } : undefined;
+export const watchSnap = () => W.on && !G.coopGuest ? { h: W.hot > 0 ? 1 : 0, v: Object.fromEntries([...W.seen].filter(([, v]) => v > 0.01).map(([k, v]) => [k, r2(v)])), c: enemies.filter(e => (e.beat != null || e.hired) && unaware(e)).map(e => e.nid), at: W.at && W.hot > 0 ? [r2(W.at.x), r2(W.at.z)] : undefined } : undefined;
 export function watchHeard(w){
   if (!W.on || !w) return; W.net = w; W.at = w.at ? { x: w.at[0], z: w.at[1] } : null; const calm = new Set(w.c); for (const e of enemies){ const c = calm.has(e.nid); if (c || e.calm){ e.calm = c; e.atEase = c; } }
   if (!!w.h !== W.was){ const first = !W.heard; W.was = !!w.h; if (!first || w.h) (w.h ? up : down)(); } W.heard = true;

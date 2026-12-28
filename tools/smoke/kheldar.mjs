@@ -68,7 +68,7 @@ async function run(hero, geo){
     const cut = []; BEATS.forEach((b, i) => { for (let k = 1; k < b.path.length; k++) for (const o of [-0.8, 0.8]){ const [ax, az] = b.path[k - 1], [bx, bz] = b.path[k], l = Math.hypot(bx - ax, bz - az), nx = (bz - az) / l * o, nz = -(bx - ax) / l * o; for (let d = 0; d <= l; d += 0.8){ const x = ax + (bx - ax) * d / l + nx, z = az + (bz - az) * d / l + nz; if (GAME.navClearance(x, z) < 0.3){ cut.push(`${i} at ${f1(x)},${f1(z)}`); break; } } } }); ok(!cut.length, 'every beat is clear ' + cut.join(' | '));
     }
     // they talk, and the places are found once each
-    let quiet = []; for (const m of FOLK){ put(m.at[0] + 1.1, m.at[1] + 1.1); go(1.2); press('f'); go(0.4); const F = now().men.find(q => q.id === m.id); if (!F.up || GAME.commsNow() !== m.who) quiet.push(m.id); go(0.6); } ok(!quiet.length, 'they all talk ' + quiet.join(', '));
+    let quiet = []; for (const m of FOLK){ put(m.at[0] + 1.1, m.at[1] + 1.1); go(1.2); press('f'); go(0.4); const F = now().men.find(q => q.id === m.id); if ((F && !F.up) || GAME.commsNow() !== m.who) quiet.push(m.id); go(0.6); } ok(!quiet.length, 'they all talk ' + quiet.join(', '));
     for (const s of SIGHTS){ put(...s.at); go(0.5); press('f'); go(0.2); } ok(now().found.length === SIGHTS.length, `${now().found.length} of ${SIGHTS.length} places found`);
     return out; }, [hero, geo]);
   for (const [c, w] of r) check(c, `${hero}: ${w}`);

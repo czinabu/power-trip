@@ -23,14 +23,17 @@ import { motes } from '../fx/ink.js';
 import { showBanner } from '../ui/banners.js';
 import { CROWD, FOLK, LINE, MARKET, ROADS, SIGHTS } from '../data/zone-kheldar.js';
 import { castFigure, stepFigure } from './cast.js';
-import { EXTRAS } from './zone-quests.js';
+import { EXTRAS, BODY } from './zone-quests.js';
 import { startWatch, troubleAt, watchNow } from './kheldar-watch.js';
+import { startCon, updateCon, conNow, hushed, sheIsGone } from './kheldar-con.js';
+import { DRESS } from '../data/kheldar-dress.js';
+import { KHELDAR_QUESTS, AFTER } from '../data/kheldar-quests.js';
 import { noteZone, zoneMemo } from './profile.js';
 import { comms, commsSpeaker } from './story.js';
 
 const KEY = 'kheldar', LOOKS = 4, FINE = [0.034, 0.028], COARSE = [0.12, 0.08], CLOSE = 5, NEAR = 46, REACH = 2.8, TURN = 7;
 const K = { on: false, root: null, level: null, t: 0, rows: [], men: [], act: [], sortT: 0 };
-export const kheldarNow = () => ({ on: K.on, men: K.men.map(m => ({ id: m.id, x: m.at[0], z: m.at[1], up: !!(m.F && m.F.g.visible) })), lanes: (lanes || []).length, ready: (lanes || []).filter(l => l.who).length, people: K.act.length, fleeing: K.act.filter(p => p.pan > 0).length, at: K.act.map(p => [p.x, p.z]), found: Object.keys(zoneMemo(KEY).looks || {}), watch: watchNow() });   // (tests)
+export const kheldarNow = () => ({ on: K.on, men: K.men.map(m => ({ id: m.id, x: m.at[0], z: m.at[1], up: !!(m.F && m.F.g.visible) })), lanes: (lanes || []).length, ready: (lanes || []).filter(l => l.who).length, people: K.act.length, fleeing: K.act.filter(p => p.pan > 0).length, at: K.act.map(p => [p.x, p.z]), found: Object.keys(zoneMemo(KEY).looks || {}), watch: watchNow(), con: conNow() });   // (tests)
 
 /* ---------------- everybody ---------------- */
 // a paper umbrella, up: a shaft and a shallow cone, in the vertex colours a body's own parts carry (fx/crowd.js take)
@@ -82,28 +85,30 @@ function muster(me){
   K.act = [...keep]; for (const p of K.act) if (p.i < 0){ const r = K.rows[p.look], i = r.at.indexOf(null); if (i >= 0){ r.at[i] = p; p.i = i; if (r.C) r.C.tone(i, p.tone); } }
 }
 function let_(p){ const r = K.rows[p.look]; if (p.i >= 0){ r.at[p.i] = null; if (r.C) r.C.hide(p.i); p.i = -1; } if (p.j >= 0){ r.near[p.j] = null; if (r.N) r.N.hide(p.j); p.j = -1; } }
-function walk(p, me, dt, T){
+function walk(p, me, dt, T, H){
   const L = p.L; let clip = 'walk', pace = p.v;
   const td = T ? Math.hypot(p.x - T.x, p.z - T.z) : 1e9; if (td < 40) p.pan = Math.max(p.pan, 3 + p.k * 0.4); else p.pan = Math.max(0, p.pan - dt);
+  p.hush = false;
   if (p.pan > 0){
     if (td < 40){ const away = (p.x - T.x) * L.ux + (p.z - T.z) * L.uz; if (Math.abs(away) > 1) p.dir = away > 0 ? 1 : -1; }
     const end = p.dir > 0 ? p.s1 - p.s : p.s - p.s0; if (end < 0.5){ pace = 0; clip = 'cower'; } else { pace = 3.4 + p.k * 0.12; clip = 'hurry'; }
-  } else if (!p.v){ clip = (K.t * 0.12 + p.k) % 1 < 0.45 ? 'talk' : 'stand'; }
+  } else if (p.hush = !!H && Math.hypot(p.x - H.x, p.z - H.z) < H.r && Math.hypot(p.x - H.lx, p.z - H.lz) > 7){ pace = 0; clip = 'look'; }   // (stood still, and listening: game/kheldar-con.js)
+  else if (!p.v){ clip = (K.t * 0.12 + p.k) % 1 < 0.45 ? 'talk' : 'stand'; }
   p.s += p.dir * pace * dt; if (p.s > p.s1){ p.s = p.s1; if (!p.pan) p.dir = -1; } else if (p.s < p.s0){ p.s = p.s0; if (!p.pan) p.dir = 1; }
   // round you, if you are in the way
   const bx = L.ax + L.ux * p.s, bz = L.az + L.uz * p.s, nx = L.uz, nz = -L.ux, across = (me.x - bx) * nx + (me.z - bz) * nz, along = Math.abs((me.x - bx) * L.ux + (me.z - bz) * L.uz);
   let want = p.v ? p.side * 0.8 : 0; if (along < 2.4 && Math.abs(across - p.o) < 1.15) want = across + (p.o >= across ? 1.25 : -1.25); want = Math.max(-1.35, Math.min(1.35, want));
   p.o += Math.max(-2 * dt, Math.min(2 * dt, want - p.o)); p.x = bx + nx * p.o; p.z = bz + nz * p.o; p.gone = (p.gone || 0) + pace * dt;
-  const yaw = pace || p.v ? Math.atan2(L.ux * p.dir, L.uz * p.dir) : p.yaw; p.y ??= yaw; p.y += Math.atan2(Math.sin(yaw - p.y), Math.cos(yaw - p.y)) * Math.min(1, dt * 6);
+  const yaw = p.hush ? Math.atan2(H.x - p.x, H.z - p.z) : pace || p.v ? Math.atan2(L.ux * p.dir, L.uz * p.dir) : p.yaw; p.y ??= yaw; p.y += Math.atan2(Math.sin(yaw - p.y), Math.cos(yaw - p.y)) * Math.min(1, dt * 6);
   return clip;
 }
 function crowd(me, dt){
   if ((K.sortT -= dt) <= 0){ K.sortT = 0.3; muster(me); }
-  const T = troubleAt(), n = limit(); let built = false;
+  const T = troubleAt(), H = hushed(), n = limit(); let built = false;
   for (const [i, r] of K.rows.entries()) for (const [key, m, cell] of [['C', Math.ceil(n * 0.36), COARSE], ['N', CLOSE, FINE]]) if (!r[key] && !built){ built = true; r[key] = crowdOf(null, m, { body: body(i), id: 'kheldar' + i, clips: FOLK_CLIPS, cell }); K.root.add(r[key].group); }
   for (const r of K.rows){ if (r.C) r.C.step(dt); if (r.N) r.N.step(dt); }
   for (const p of K.act){
-    const r = K.rows[p.look], clip = walk(p, me, dt, T), d = Math.hypot(p.x - me.x, p.z - me.z); if (!r.C || !r.N || p.i < 0 || p.i >= r.C.n) continue;
+    const r = K.rows[p.look], clip = walk(p, me, dt, T, H), d = Math.hypot(p.x - me.x, p.z - me.z); if (!r.C || !r.N || p.i < 0 || p.i >= r.C.n) continue;
     if (p.j >= 0 && d > 17){ r.near[p.j] = null; r.N.hide(p.j); p.j = -1; } else if (p.j < 0 && d < 13){ const j = r.near.indexOf(null); if (j >= 0){ r.near[j] = p; p.j = j; r.N.tone(j, p.tone); } }
     const C = p.j >= 0 ? r.N : r.C, st = C.look.strides, y = Math.abs(p.z - 146) < 34 && Math.abs(p.x) < 20 ? groundAt(p.x, p.z, 12) : 0; if (p.j >= 0) r.C.hide(p.i);
     C.set(p.j >= 0 ? p.j : p.i, p.x, y, p.z, p.y, clip, clip === 'walk' ? p.gone / st.walk + p.k : clip === 'hurry' ? p.gone / st.hurry + p.k : K.t * 0.7 + p.k, p.size);
@@ -112,13 +117,10 @@ function crowd(me, dt){
 }
 
 /* ---------------- the ones with something to say ---------------- */
-const plain = (hair, robe, tabard, tunic, skin, tone, o = {}) => ({ kind: 'hero', as: 'jedi', look: { jedi: { parts: { hair, robe: o.coat ? 'outer' : 'none', ...(o.beard ? { beard: o.beard } : {}) }, palette: { skin, hair: tone, robe, tabard, tunic }, build: { bulk: o.bulk || 0.92, shoulders: o.bulk || 0.94 } } }, scale: o.scale || 0.95 });
-const DRESS = {
-  clerk: plain('short', 0x2c4a52, 0x2c4a52, 0xb8ac90, 0xc58c64, 0x85817c, { coat: true }), cook: plain('buzz', 0x9a3c30, 0xb8482c, 0xd8ccb0, 0x8a5536, 0x140e0a, { bulk: 1.1, beard: 'goatee' }), pumps: plain('bun', 0x4a5a58, 0xc88a34, 0x6e6a66, 0x7a4a32, 0xc8c4bc),
-  hunter: plain('topknot', 0x3a2f3a, 0x6a3a34, 0x4a4650, 0xa86b45, 0x2a2220, { coat: true, bulk: 1.04 }), keeper: plain('long', 0x5a4038, 0x8a6a4c, 0xb8a080, 0x6e4a36, 0xd8d4cc, { coat: true, scale: 0.92 }), dealer: plain('short', 0x1c2228, 0xa8842c, 0xe6dcc8, 0xe2bea0, 0x120c08, { scale: 0.97 }),
-};
+BODY.folk = (g) => castFigure(g.name, DRESS[g.body], { scene: true, empty: true });   // (…and the ones who ask for something: game/zone-quests.js)
+const ASK = new Set(KHELDAR_QUESTS.map(q => q.giver.body));
 function man(m){ const F = castFigure(m.who, DRESS[m.id], { scene: true, empty: true }); F.g.position.set(m.at[0], groundAt(m.at[0], m.at[1], 3), m.at[1]); F.g.rotation.y = m.face; K.root.add(F.g); return F; }
-const nextLine = (m) => { const own = m[G.hero], L = own ? [own, ...m.say] : m.say, i = m.n++; return L[i % L.length]; };
+const nextLine = (m) => { const own = m[G.hero], now = sheIsGone() && AFTER.say[m.id], L = now ? [...now, ...m.say.slice(1)] : own ? [own, ...m.say] : m.say, i = m.n++; return L[i % L.length]; };
 EXTRAS.push({
   pick(){
     if (!K.on || G.zone !== KEY) return null; const me = playerPos(); let out = null, bd = REACH;
@@ -131,18 +133,18 @@ EXTRAS.push({
 function look(s){
   const first = noteZone(KEY, 'looks', s.id), own = s.byHero && s.byHero[G.hero];
   if (first){ SFX.reward && SFX.reward(1); motes(V3(s.at[0], 1, s.at[1]), 0xffb060, 18, 1.2); }
-  showBanner(s.title, s.line + (own ? ' ' + own : ''), 7.5, { kicker: first ? 'FOUND · ' + Object.keys(zoneMemo(KEY).looks).length + ' OF ' + SIGHTS.length : 'KHEL DAR' });
+  const now = sheIsGone() && AFTER.sights[s.id]; showBanner(s.title, now || s.line + (own ? ' ' + own : ''), 7.5, { kicker: first ? 'FOUND · ' + Object.keys(zoneMemo(KEY).looks).length + ' OF ' + SIGHTS.length : 'KHEL DAR' });
 }
 
 export function startKheldar(key){
-  K.on = false; K.root = null; K.men = []; if (lanes) for (const L of lanes) if (L.who) for (const p of L.who) p.i = p.j = -1; K.act = []; K.rows = []; startWatch(key === KEY); if (key !== KEY) return;
+  K.on = false; K.root = null; K.men = []; if (lanes) for (const L of lanes) if (L.who) for (const p of L.who) p.i = p.j = -1; K.act = []; K.rows = []; startWatch(key === KEY); startCon(key === KEY); if (key !== KEY) return;
   const n = limit(); Object.assign(K, { on: true, t: 0, sortT: 0, level: shared.arenaLevel }); K.root = new THREE.Group(); K.root.name = 'kheldar-people'; K.root.userData.noBake = true; shared.arenaGroup.add(K.root);
-  K.rows = Array.from({ length: LOOKS }, () => ({ C: null, N: null, at: new Array(Math.ceil(n * 0.36)).fill(null), near: new Array(CLOSE).fill(null) })); K.men = FOLK.map(m => ({ ...m, F: null, n: 0, talkT: 0 }));
+  K.rows = Array.from({ length: LOOKS }, () => ({ C: null, N: null, at: new Array(Math.ceil(n * 0.36)).fill(null), near: new Array(CLOSE).fill(null) })); K.men = FOLK.filter(m => !ASK.has(m.id)).map(m => ({ ...m, F: null, n: 0, talkT: 0 }));
 }
 /* once a frame (game/zone.js) */
 export function updateKheldar(dt){
   if (!K.on || shared.arenaLevel !== K.level || !(dt > 0)) return;
-  const me = playerPos(); K.t += dt; stepKheldar(K.t); crowd(me, dt); let built = false;
+  const me = playerPos(); K.t += dt; stepKheldar(K.t); updateCon(dt); crowd(me, dt); let built = false;
   for (const m of K.men){
     const d = Math.hypot(m.at[0] - me.x, m.at[1] - me.z);
     if (!m.F){ if (d > NEAR || built) continue; built = true; m.F = man(m); }

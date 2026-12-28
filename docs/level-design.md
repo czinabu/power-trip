@@ -677,7 +677,23 @@ carved; Khel Dar is built. You are one face in a crowd, and that is the play: so
   had sight of you for `cool` seconds. A foe who has not noticed you (`unaware`) is no fight anywhere: the blade stays on the belt, the music stays low.
 - **In co-op** the host owns the soldiers and each player's own screen says what they are doing. One seen, all hunted.
 
-`smoke:kheldar` (`HEROES=`) goes through it as each hero in about a minute each, `smoke:coop-kheldar` as two (about five minutes, not on GitHub). After
+### The con (`data/kheldar-quests.js`, `game/kheldar-con.js`)
+
+Nobody beats the governor in a fight. Three things are moved from one pocket to another, any two open the ending, and her own side takes her away.
+
+- **A step of a zone's own kind:** `STEPS[kind]` in `game/zone-quests.js` lets one zone add a quest step without touching the rest (`begin`, `step`,
+  `guest`, `words`, `marks`, `end`). Khel Dar's are `tail`, `pocket`, `hunter` and `fall`. A `work` step with `quiet: true` can't be worked while you are hunted.
+- **Following (`TAIL`):** he always slows down before he turns, so it is a rule and not a guess. Seen or lost, he goes back to his last stop, not to the start.
+- **Pockets (`LIFT`, `PURSE`):** only from behind. After one, F does nothing for a moment, or a second press would be a power in the man's back.
+- **Hunters (`HUNTERS`, `HUNTER`):** one at a time, in the Mandalorian foes' kits. They walk up and wait to be paid, and think again once at `think` of their
+  health. In a quest, or now and then after soldiers have lost you.
+- **The fall (`SHOW`):** everything in it is worked out from one clock, so it is the same on every screen. It stops while nobody is there to see it. `kheldarTurn`
+  in `kheldar-sets.js` moves what belongs to the city: the ship, her light, the rain over the market, the low town's water.
+- **Afterwards (`AFTER`):** fewer beats, small patrols, new things said. Each player's own profile says which Khel Dar they see.
+- **In co-op** the host keeps all of it and a guest can do every part. Purses are the party's.
+
+`smoke:kheldar-con` (`HEROES=`) plays all of it as each hero in about a minute and a half each, `smoke:coop-kheldar-con` as two (about seven minutes, not on
+GitHub). `smoke:kheldar` (`HEROES=`) goes through it as each hero in about a minute each, `smoke:coop-kheldar` as two (about five minutes, not on GitHub). After
 moving a street or a building, also run `MAPS=zoKheldar npm run smoke:collision`.
 
 ## Protect missions (holds with people to get out: game/lanes.js)

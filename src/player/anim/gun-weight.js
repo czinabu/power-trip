@@ -5,7 +5,7 @@
    one is worked out, so the pose code never sees it. The VENT is here too: when he vents, and how far through he is. */
 
 import { GUN_WEIGHT, BODY_KICK, VENT_ACT } from '../../data/gun-weight.js';
-import { G, player, isTrooper } from '../../state.js';
+import { G, player, isTrooper, isMando } from '../../state.js';
 import { gunId } from '../gun-moves.js';
 import { puff, sparks } from '../../fx/ink.js';
 import { sfx } from '../../audio/sfx.js';
@@ -50,14 +50,15 @@ export const stockBack = () => isTrooper() ? Math.max(0, K.x) : 0;
 
 /* ---------------- THE VENT ---------------- */
 export function ventAct(kind, time){
-  if (!isTrooper()) return;
+  if (!isTrooper() && !isMando()) return;
   player.ventAct = { kind, t: 0, dur: kind === 'vent' ? Math.max(0.36, time || 0.5) : VENT_ACT[kind] || 0.4, puffs: 0 };
-  if (kind === 'perfect') player.aiming = Math.max(player.aiming || 0, 0.7);   // ...and straight back on the target
+  if (kind === 'perfect' && isTrooper()) player.aiming = Math.max(player.aiming || 0, 0.7);   // ...and straight back on the target
 }
 function updateVentAct(dt){
   const A = player.ventAct;
   if (!A) return;
   A.t += dt;
+  if (!isTrooper()){ if (A.t >= A.dur || player.flip || player.downed) player.ventAct = null; return; }   // (the Mandalorian's guns make their own steam: mando/weapons.js)
   const n = A.kind === 'perfect' ? 7 : A.kind === 'jam' ? 2 : 6, open = A.kind === 'perfect' ? 0.05 : A.dur * 0.22;
   while (A.puffs < n && A.t >= open + A.puffs * (A.kind === 'perfect' ? 0.012 : VENT_ACT.steam)){ steam(A.kind, A.puffs); A.puffs++; }
   if (A.kind === 'perfect' && !A.shut && A.t > A.dur * 0.62){ A.shut = true; sfx(300, 0.05, 'square', 0.06, 120); K.v -= 6; }   // the breech slams home and the gun snaps up
@@ -80,7 +81,7 @@ function steam(kind, i){
 const _v = { hand: 0, tip: 0, dip: 0 };
 export function ventPose(){
   const A = player.ventAct;
-  if (!A || !isTrooper()) return null;
+  if (!A || !isTrooper() && !isMando()) return null;
   const k = clamp(A.t / A.dur, 0, 1), ss = (a, b) => { const x = clamp((k - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   const up = ss(0, 0.2), down = A.kind === 'perfect' ? ss(0.6, 0.78) : ss(0.7, 1);   // (a perfect vent snaps shut)
   _v.hand = _v.tip = up * (1 - down);

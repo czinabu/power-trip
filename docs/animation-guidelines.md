@@ -223,11 +223,14 @@ pose (guards, cuts, catches, moving or standing, every mode and the customizer s
 - **Blasters:** gunslinger stances (Din Djarin). Quick draw, one-handed hip shots with the pistol, and a two-handed brace for the rifle.
 - **Aimed fire (RMB):** the same IK aim as hip fire, held drawn: both pistols down the crosshair line for dual, and for the single blaster the off arm comes up as the beskar guard: the forearm across the visor, the elbow out to his left so it shows from behind. No joint-angle brace (it pointed the muzzles at the sky).
 - **Long guns:** at rest the gun hangs across the body with the off hand on the barrel, and rides the stride. `foregrip()` slides the off hand to a point on the barrel the arm can reach, so the fist is never left in the air; the left palm turns to the gun at a capped rate (`WRIST_RATE`).
-- **On the run, pistols down:** both arms swing with the legs (`strideArms`, `STRIDE_ARMS`), and tuck back onto the gun as he draws.
+- **On the move** (`src/player/anim/mando-motion.js`, every number in `src/data/mando-motion.js`): each arm swings with the legs whenever its own hand is free, so a shot stops the gun arm, a gadget the other, and never both. The forearm trails the upper arm on a spring, the hand passes behind the hip, and the trunk nods a beat after each footfall. A long gun comes up across the chest on the run and rides the shoulders.
+- **In the air** the body hangs under the pack: it leans on speed and on speeding up, turns about the chest, and the legs trail and arrive late, each at its own pace. Arms balance it. When the jets cut he falls like a man, not a frozen jump, and reaches one boot out to run on. Never hold one air pose: if a move is steady for more than half a second something still has to drift.
+- **Springs, not eases.** An ease sets off at full speed in one frame, which is what made gadgets and draws snap. A new Mandalorian move uses `spring()` there, or the critically damped step in `gadgetpose.js`.
+- **Changing guns and venting** are something the hand does: down to the holster or over the shoulder and back up with the gun (it stays hidden until the hand is there), and the blaster tipped over to vent.
 - **The dive:** he flies chest up with the pistols out ahead and the back arched (`DIVE_ARCH`), so the helmet finds the reticle without folding the neck.
 - **Running away:** past ~120° off the aim line on foot he turns and runs like the Jedi instead of backpedalling. Shooting while he runs fires only the gun hand: the chest twists the gun shoulder back, the arm and blaster stay on the crosshair and the helmet turns to it, while the legs keep running. He always turns in over his off-hand shoulder, so the gun side stays toward the target, and turns back the same way, eased rather than whipped. With dual blasters the hand on the target's side shoots (changing hands only once the target is well across). The torso twists at most ~55° and the arm reaches at most ~150° round from the chest, so it never swings through his back. He squares up to fire the rifle. Backpedalling while bracing runs the legs backwards.
 - **Cape:** worn under the jetpack (Boba, Din). The top panel hangs in the gap between back plate and pack and only sways sideways; a hinged hem below the pack takes the trail and flutter, so it never swings through the pack.
-- **Jetpack:** upright hover with small corrections. Lean into travel at speed, and land with a knee-bend absorb. Boba Fett, not Superman, unless boosting.
+- **Jetpack:** upright hover with small corrections. Lean into travel at speed, and land with a knee-bend absorb. The slam's three-point landing is worked out from the floor up (`mandoKneel`), so the back knee and front boot always meet it. Boba Fett, not Superman, unless boosting.
 - **Darksaber:** heavy and effortful, as in Mandalorian season 2–3. It "fights back" against an unsure wielder: wide, weighty swings, often two-handed, with recovery after each blow. Bo-Katan, who wields it confidently, is the cleaner reference for a mastered version.
 
 ## Force powers
@@ -583,6 +586,7 @@ Every gadget has a body behind it (`src/player/anim/gadgetpose.js`, timings in `
 arm is out before anything leaves it, the chest turns to bring that shoulder ahead, and the gun waits low meanwhile.
 Flame: arm locked out, leaning in. Rocket: braced, then a kick back through the shoulder. Birds: wrist level, a still
 beat, then the flock. Detonator: a real throw, overarm far and underarm close, the detonator in the hand until release.
+Bacta stim: the injector off the belt and in under the right pauldron.
 Grapple: a snap of the wrist, then a haul from the hips. Dead Eye: the gun snaps head to head just ahead of each shot.
 
 ## The Jedi's bare hands

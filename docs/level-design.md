@@ -284,6 +284,12 @@ Longwater (`longwaterHold`, `longwaterCharge`) is the largest of them: `pushes` 
 men there is room for in a row, sent up by `frontMore(i, n)` as a ship gets away and frees them; and `short` is the same map with whatever it
 names changed, for a story in which fewer men stand there. `story` says whose men hold each stretch in a campaign, and can be kept to one hero's.
 
+Marrowmere (`ferryWall`, `ferryLane`) is where both ways of commanding men matter at once. A boat goes over on two winches behind the wall
+(`game/last-ferry.js`), and the wall isn't let go until it has been twice (`frontWait`). `hands()` says how fast each turns: a hero stood at it,
+one squadmate sent to it, or the Jedi's HOLD THE LINE, 1; the line's own men, `BOAT.line`; nobody, while that end of the wall is pushed. It is
+never lost, only slower: about 100 s with orders given. The landing at the end (`boat: true` on a hold) is held as fast as the same two turn.
+Tests: `npm run smoke:last-ferry`, `npm run smoke:coop-last-ferry`.
+
 **A gun to a stretch** (the trooper's `lastassault`, kind `battery`): the company is pinned on the beach, and each stretch is held by a gun that
 shells you while it is theirs and them once it is yours (`game/twists/guns.js`). They try to take the guns back (`tries`) before the army goes.
 

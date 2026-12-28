@@ -126,8 +126,10 @@ function render(){
     d.classList.toggle('cool', (o.id === 'grenade' && gl > 0) || broke);   // (the trooper: short of COMMAND POINTS)
   });
   const o = W.sel >= 0 ? ORDERS[W.sel] : null;
-  el.querySelector('.sw-t').textContent = o ? o.name : 'SQUAD ORDERS';
+  const one = W.who != null && allies[W.who], K = (i) => '<kbd>' + (pad ? ['D←', 'D↑', 'D→', 'D↓'][i] : i + 1) + '</kbd>';
+  el.querySelector('.sw-t').textContent = o ? o.name : one ? one.name : 'SQUAD ORDERS';
   el.querySelector('.sw-n').textContent = o ? o.note : (pad ? 'Right stick to pick · let go of VIEW to give it' : 'Point the mouse · let go to give it');
-  el.querySelector('.sw-who').innerHTML = '<span class="' + (W.who == null ? 'on' : '') + '">ALL</span>' +
-    allies.map((a, i) => '<span class="' + (W.who === i ? 'on' : '') + (orderLabel(a) === 'DOWN' ? ' down' : '') + '"><kbd>' + (pad ? ['D←', 'D↑', 'D→', 'D↓'][i] : i + 1) + '</kbd>' + a.name + '</span>').join('');
+  el.querySelector('.sw-who').innerHTML = '<i class="sw-h' + (one ? ' on' : '') + '">' + (one ? 'ONLY ' + one.name + ' · ' + K(W.who) + ' AGAIN FOR ALL OF THEM' : allies.length > 1 ? 'ONE MAN ON HIS OWN: PRESS HIS ' + (pad ? 'D-PAD' : 'NUMBER') : '') + '</i>' +
+    '<span class="' + (W.who == null ? 'on' : '') + '">ALL</span>' +
+    allies.map((a, i) => '<span class="' + (W.who === i ? 'on' : '') + (orderLabel(a) === 'DOWN' ? ' down' : '') + '">' + K(i) + a.name + '</span>').join('');
 }

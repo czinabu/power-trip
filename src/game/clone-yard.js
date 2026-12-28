@@ -27,7 +27,7 @@ import { CAMP as D, PAINTS, LINES, FREED } from '../data/battalion-grows.js';
 import { rollOf, reached, kitChosen, chooseKit, inKit, kitFlag, kitKey } from '../allies/kit.js';
 import { makeFigure, stepFigure, dropFigure } from './cast.js';
 import { EXTRAS } from './zone-quests.js';
-import { comms } from './story.js';
+import { comms, commsSpeaker } from './story.js';
 
 const ZONE = 'tython', FINE = [0.036, 0.028];   // (you walk in among them: finer than a front's far men, fx/crowd.js CELL)
 const Y = { on: false, root: null, level: null, R: null, people: [], rows: [], fire: null, flag: null, pots: [], t: 0, met: false, key: '' };
@@ -102,6 +102,9 @@ function row(r){
 function away(F){ const p = F.g.parent; F.g.visible = false; dropFigure(F); if (p) p.remove(F.g); }
 const line = (p) => { const L = p.say.filter(([need, , lost]) => reached(need, Y.R) && (!lost || Y.R.gone[lost])), n = p.n || 0; p.n = n + 1; return L[(L.length - 1 - n % L.length)][1]; };   // (the newest thing they have to say first)
 
+// two of them, the first time you walk up (the first entry that holds: a name is somebody who did not come home)
+const duo = (p) => { if (p.told || !p.duo) return null; const q = p.duo.find(([k]) => k === 1 || Y.R.gone[k] || Y.R[k] === true); return q ? q[1] : null; };
+
 export function startYard(key){
   Y.on = false; Y.root = null; Y.people = []; Y.rows = []; Y.pots = []; Y.fire = Y.flag = null; if (key !== ZONE || G.hero !== 'jedi') return;
   const R = rollOf(); if (!R.door) return; Object.assign(Y, { on: true, R, t: 0, met: false, level: shared.arenaLevel });
@@ -125,7 +128,7 @@ EXTRAS.push({
     if (!Y.on || G.zone !== ZONE || !Y.root) return null; const me = playerPos(); let out = null, bd = D.r;
     for (const q of Y.pots){ const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < bd){ bd = d; out = { words: D.words[q.what], tap: () => paint(q) }; } }
     { const w = D.wall, d = Math.hypot(w.at[0] - me.x, w.at[1] - me.z); if (d < Math.min(bd, 2.3)){ bd = d; out = { words: w.read, tap: () => showBanner(w.title, Y.R.wall.join(' · '), 7, { kicker: w.kicker }) }; } }
-    for (const p of Y.people){ const d = Math.hypot(p.at[0] - me.x, p.at[1] - me.z); if (d < bd){ bd = d; out = { words: D.words.talk + ' · ' + p.who, tap(){ p.talkT = 4; comms({ who: p.who, say: line(p) }, { remote: true, front: true, brisk: true }); } }; } }
+    for (const p of Y.people){ const d = Math.hypot(p.at[0] - me.x, p.at[1] - me.z); if (d < bd){ bd = d; out = { words: D.words.talk + ' · ' + p.who, tap(){ const h = Y.people.find(q => { const L = duo(q); return L && L.some(([w]) => w === p.who); }), L = h && duo(h); if (L){ h.told = true; comms(L.map(([who, say]) => ({ who, say })), { remote: true, front: true, brisk: true, tag: 'yard' }); return; } p.talkT = 4; comms({ who: p.who, say: line(p) }, { remote: true, front: true, brisk: true }); } }; } }
     return out;
   },
   marks: () => Y.on && G.zone === ZONE && Y.root ? [{ x: D.fire[0], z: D.fire[1], kind: 'spot', label: D.words.mark }] : [],
@@ -139,7 +142,7 @@ export function updateYard(dt){
   for (const p of Y.people){
     if (!p.F){ if (!show || built) continue; built = true; const F = p.F = makeFigure(p.who, p.at[0], p.at[1], p.face, { scene: true, empty: true }); if (!F){ p.F = null; continue; } Y.root.add(F.g); }
     p.F.g.visible = show; if (!show) continue;
-    p.talkT = Math.max(0, p.talkT - dt); p.F.talk = p.talkT > 0; const n = Math.hypot(p.at[0] - me.x, p.at[1] - me.z);
+    p.talkT = Math.max(0, p.talkT - dt); p.F.talk = p.talkT > 0 || commsSpeaker() === p.who; const n = Math.hypot(p.at[0] - me.x, p.at[1] - me.z);
     p.F.look = n < 6 || p.talkT > 0 ? { x: me.x, z: me.z } : { x: p.at[0] + Math.sin(p.face) * 4, z: p.at[1] + Math.cos(p.face) * 4 }; if (n < 30) stepFigure(p.F, dt);
   }
   for (const r of Y.rows){

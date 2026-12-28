@@ -68,6 +68,14 @@ A retry puts back what was so when that objective began. At home the names go on
 roll ends; Latch and Index are on it from the start), whoever is lost isn't there (`battalion.gone`), and Wick's tent, tied from the outside
 until then, is open.
 
+**The trooper's side of it.** The two stories are one save's: `rollOf()` (`allies/kit.js`) reads the ARC trooper's profile too. `heard` is the
+Halcyon's list read out (the Commander still has the recording); `captain` is the trooper's story finished, and the Captain sits with Wick in the
+yard (`duo` in `data/battalion-grows.js`: what two people say the first time you walk up). In the Broadcast itself Sexton is on the open channel,
+at the same minute as the stand at Longwater. **The Last Ferry** (`side:last-ferry`, after any hero's story, alone or in a party) is where they
+all meet: `game/last-ferry.js`, words and lenses in `data/last-ferry.js`. If the Commander died at Longwater, Hinge is there in his place.
+
+![The wall, the boat, a winch, and the last crossing](screenshots/last-ferry.jpg)
+
 ![The dyke, the tone on the road and on the ramp, the walker, the roll of names, the saber](screenshots/open-door.jpg)
 
 ![The pens, the trench on Hoth, the crate and the yard](screenshots/battalion-grows.jpg)

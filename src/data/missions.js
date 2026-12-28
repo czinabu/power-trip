@@ -129,12 +129,14 @@ import { GATE_MISSIONS } from './missions-gate.js';
 import { FINDING_MISSIONS } from './missions-finding.js';
 import { BOARDING_MISSIONS } from './missions-boarding.js';
 import { HOTH_MISSIONS } from './missions-hoth.js';
+import { LAST_FERRY } from './last-ferry.js';
 import { RIDE_MISSIONS } from './missions-ride.js';
 import { jediMissions } from './missions-jedi.js';
 
 export const MISSION_VOICE = { jedi: 'MASTER VAEL', mando: 'THE ARMORER', trooper: 'THE CAPTAIN' };
 export const MISSION_COLOR = { jedi: 0x5ad2ff, mando: 0xffa040, trooper: 0x4aa8ff };
 // the same words (or value) for every hero: a mission with one story whoever plays it
+const sexton = (say) => ({ who: 'COMMANDER SEXTON', say });   // (the Jedi's clones, on an open channel: the broadcast)
 const all = (v) => ({ jedi: v, mando: v, trooper: v });
 
 // THE GATE WARDEN: he leads the last push in the Spearhead (the hold's `boss`), and the Iron Road ends in a duel with his Mandalorian kind
@@ -1726,11 +1728,15 @@ export const MISSIONS = {
                  line: all('It freezes the squad. Get to them and shake them out of it.') },
         at: RELAY_SPOTS.door, r: 7, time: 55, awayRate: 0.3, squadRate: 0.6, holding: 'THE ORDER IS COUNTING DOWN',
         overrun: 'CLEAR THE DOOR', unguarded: 'DOOR UNGUARDED', doneLine: 'THEY BREAK', doneSub: 'Now the uplinks.',
+        // THE OPEN CHANNEL: the Jedi's The Open Door is this same minute, from the other end (data/open-door.js). Nobody here knows who he is
+        chat: [ { when: 16, lines: [sexton('Open channel. Whoever is up there. I have thirty-one men who can hear it. Hurry.')] },
+                { when: 30, lines: [{ who: 'YOU', say: 'Who is this?' }, sexton('Nobody you would find on a list. There are four hundred people behind me. Hurry.')] } ],
         pulses: [ { grunt: 3, blaster: 2 }, { blaster: 2, grenadier: 2 }, { grunt: 2, officer: 1, sniper: 1, phalanx: 1 }, { grunt: 2, brute: 1, blaster: 2 },
                   { grunt: 3, lancer: 1, blaster: 1 }, { grunt: 2, bomber: 2, blaster: 1 } ],
         every: [6, 9], cap: 12, from: [-Math.PI / 2 - 1.2, -Math.PI / 2 + 1.2], aggro: 9 },
       { kind: 'sabotage', title: 'CUT THE UPLINKS', consoleName: 'UPLINK', consoleDone: 'CUT', music: 'infiltrate', start: [0, 8, 0],
         doneLine: 'THE SPIRE GOES DARK', doneSub: 'The order never leaves it.',
+        chat: [{ when: 9, lines: [sexton('They have stopped where they stand. All of them. One has his rifle up.'), { who: 'YOU', say: 'Do not shoot him. We are nearly there.' }, sexton('Nobody here is shooting anybody.')] }],
         say: all('Three uplinks round the spire. Cut every one and the order has nowhere to go. Quick, brother. You can hear it starting.'),
         task: all('Stand at each uplink pylon to cut it'),
         consoles: [ { at: RELAY_SPOTS.pylons[0], guards: { grunt: 2, blaster: 1, sniper: 1 } },
@@ -1857,6 +1863,7 @@ Object.assign(MISSIONS, GATE_MISSIONS);
 Object.assign(MISSIONS, BOARDING_MISSIONS);
 // UNDER THE ICE, and the battle over it: only ever played as side missions (data/side-quests.js)
 Object.assign(MISSIONS, HOTH_MISSIONS);
+Object.assign(MISSIONS, LAST_FERRY);
 // ...and the chase on speeders (data/missions-ride.js)
 Object.assign(MISSIONS, RIDE_MISSIONS);
 

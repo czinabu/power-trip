@@ -41,6 +41,8 @@
     "smoke:battalion": "node tools/smoke/battalion.mjs",
     "smoke:after-you": "node tools/smoke/after-you.mjs",
     "smoke:open-door": "node tools/smoke/open-door.mjs",
+    "smoke:last-ferry": "node tools/smoke/last-ferry.mjs",
+    "smoke:coop-last-ferry": "node tools/smoke/coop-last-ferry.mjs",
     "smoke:battalion-grows": "node tools/smoke/battalion-grows.mjs",
     "smoke:coop-battalion-grows": "node tools/smoke/coop-battalion-grows.mjs",
     "smoke:coop-after-you": "node tools/smoke/coop-after-you.mjs",

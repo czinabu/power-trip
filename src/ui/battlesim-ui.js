@@ -7,12 +7,12 @@
 //   takes back · LB / RB pick the unit · D-pad ↑↓ ×1 / ×3 / ×5 · Y undoes · MENU starts · B (or VIEW) opens the panel.
 
 import { renderer, camera } from '../engine/renderer.js';
-import { G, shared, heroKey } from '../state.js';
+import { G, shared } from '../state.js';
 import { padHooks, pad } from '../engine/gamepad.js';
 import { PAD_GLYPHS, PAD_TUNE } from '../data/gamepad.js';
 import { BATTLE_SIM } from '../data/battlesim.js';
-import { SANDBOX_COUNTS, SANDBOX_MAPS } from '../data/sandbox.js';
-import { SB } from '../game/sandbox.js';
+import { SANDBOX_COUNTS } from '../data/sandbox.js';
+import { SB, mapLabel } from '../game/sandbox.js';
 import { BS, palette, pickable, unitName, enterSetup, leaveSetup, startBattle, placeAt, removeAt, unitAt, undoLast, clearSetup,
   panCam, zoomCam, turnCam, groundAt, showCursor, refreshMarks, counts } from '../game/battlesim.js';
 import { openSandboxPanel, closeSandboxPanel } from './sandbox-ui.js';
@@ -41,7 +41,7 @@ function relock(){ if (!shared.lockFallback){ try { const p = renderer.domElemen
 function start(){ if (startBattle()){ held.clear(); relock(); sfx(620, 0.08, 'triangle', 0.05, 900); } }
 
 /* ---------- drawing ---------- */
-const mapName = () => { const m = SANDBOX_MAPS.find(o => o.id === SB.map); return m ? (typeof m.nm === 'object' ? heroKey(m.nm) : m.nm) : ''; };
+const mapName = () => mapLabel(SB.map);
 function render(){
   const pal = palette(); let grp = '';
   $('bspal').innerHTML = pal.map((p, i) => {

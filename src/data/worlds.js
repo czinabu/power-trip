@@ -1400,6 +1400,7 @@ export const BATTLE_WORLDS = {
 /* THE HIDDEN TEMPLE ON TYTHON (the hub: data/hub.js, world/arenas/tython.js) — one look per wing, all of a piece: pale
    limestone and gold under a clear Deep Core morning, Tython's green mountains and waterfalls outside the open arches,
    blue kyber light inside. Every wing is its own build (a wing loads when you walk through its door) */
+export let TYTHON_DOJO = null;
 const TY_SKY = { painted: true, top: 0x2c74c4, mid: 0x84c4e0, horizon: 0xfff0cc, below: 0xc4d8c8, bands: 16,
   sun: { el: 0.34, color: 0xfff8dc, halo: 0xffe0a0, size: 24 },
   streaks: { color: 0xfff8e8, count: 16 },
@@ -1449,6 +1450,15 @@ const KM_BEATS = { fog: 0x4a5a68, fill: 1.0, tint: 0xd8ecff };
     warfront: { ...I.warfront, walkers: 2, walkerRing: [2.0, 1.5], walkerStrikes: false,
       troops: { ...I.warfront.troops, fronts: [{ x: 134, z: -10, len: 18, ax: 1, gap: 26, n: 9 }, { x: -134, z: -10, len: 18, ax: 1, gap: 26, n: 9 }] } } };
 }
+// THE TEMPLE DOJO ON TYTHON (the sandbox's room, off the training wing: data/sandbox.js): the dojo on Jedha's timber and mat, on
+// the training wing's morning, with the mountains in its windows (`peaks`: world/arenas/dojo-look.js) instead of the city by night
+{ const D = TRAINING_WORLDS.dojo;
+  TYTHON_DOJO = { ...D, sky: { top: 0x84c4e0, horizon: 0xfff0cc, below: 0xc4d8c8, bands: 5, stars: 0 }, clear: 0xc8d8dc, fog: 0xc8bca8, fogStart: 1.6, fogEnd: 5.0,
+    light: { ...D.light, sun: 0xffeccc, sunI: 1.8, dir: [22, 40, -26], hemiSky: 0xc4d4ec, hemiGround: 0x84685c, fill: 0.95, rim: 0x8ad8ff }, grade: TY_GRADE,
+    floor: { ...D.floor, base: 0x8c5a42 },
+    pal: { ...D.pal, wood: TY_PAL.wood, woodD: TY_PAL.woodD, panel: 0xdccdb4, blue: TY_PAL.cloth, moon: 0x9ccce4, sunlit: 0xffe4b0, lamp: TY_PAL.lamp, peaks: [0x98b4cc, 0x7090ac, 0x4c8468], snow: 0xf4f4f4 },
+    beats: { fog: 0xc8bca8, fill: 1.0, tint: 0xffe8c8 } };
+}
 export const HUB_WORLDS = {
   tyHall: { ...TY, backdrop: TY_VIEW.map(v => v.kind === 'pines' ? { ...v, skip: [[-Math.PI / 2, 0.17]] } : v),   // (no pines before the great door: the peaks, past the stair)
     fog: 0xc8dce4, fogStart: 1.0, fogEnd: 3.4, light: TY_LIGHT,
@@ -1465,7 +1475,8 @@ export const HUB_WORLDS = {
     ambient: { kind: 'dust', color: 0xfff4dc, count: 60, size: 0.22 },
     warfront: { flyers: [{ kind: 'freighter', count: 2, alt: [90, 160], speed: [18, 28], every: [18, 34] }], epic: false },
     beats: { fog: 0xc8dce4, fill: 1.0, tint: 0xfff0d8 }, sound: 'temple' },
-  tyTraining: { mist: false, ...TY, fog: 0xc8d8dc, fogStart: 1.1, fogEnd: 3.6, light: { ...TY_LIGHT, dir: [30, 42, 14] },
+  tyTraining: { mist: false, ...TY, backdrop: TY_VIEW.map(v => v.kind === 'pines' ? { ...v, skip: [[-Math.PI / 2, 0.6]] } : v),   // (no pines through the dojo's roof, north)
+    fog: 0xc8d8dc, fogStart: 1.1, fogEnd: 3.6, light: { ...TY_LIGHT, dir: [30, 42, 14] },
     floor: { kind: 'parquet', base: 0x946044, seed: 31 }, outer: 0x5a3a22, ground: TY_GROUND, glow: 0.7,
     ambient: { kind: 'dust', color: 0xfff0d8, count: 80, size: 0.2 }, beats: { fog: 0xc8d8dc, fill: 1.0, tint: 0xffe8c8 }, sound: 'temple' },
   tyArchive: { mist: false, ...TY, fog: 0x9cb0c8, fogStart: 1.1, fogEnd: 3.6,

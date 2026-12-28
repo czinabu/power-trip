@@ -74,8 +74,9 @@ export function startHub(wing, from){
   const side = from && doorSide(Hb.wings, G.hubWing, from);
   const outAt = from === SHIP_WING && !side && shipOf(hubId).exit === G.hubWing && shipOf(hubId).outAt;   // (down the ship's ramp: at the foot of it)
   const onFoot = !side && W.out && from === W.out.zone;   // (back up the stair from the valley: in under the arch they left by)
+  const inAnnex = !side && W.annex && from === W.annex.id;   // (back out of the dojo: at its door)
   if (outAt) [x, z, yaw] = outAt;
-  else if (onFoot){ const [ox, oz] = SIDE_OUT[W.out.side], H = shared.arenaHalf; x = ox * (H - 7); z = oz * (H - 7); yaw = Math.atan2(-ox, -oz); }
+  else if (onFoot || inAnnex){ const [ox, oz] = SIDE_OUT[(onFoot ? W.out : W.annex).side], H = shared.arenaHalf; x = ox * (H - 7); z = oz * (H - 7); yaw = Math.atan2(-ox, -oz); }
   else if (side){
     const [ox, oz] = SIDE_OUT[side], H = shared.arenaHalf;
     x = ox * (H - HUB.arrive); z = oz * (H - HUB.arrive); yaw = Math.atan2(-ox, -oz);
@@ -89,7 +90,7 @@ export function startHub(wing, from){
     playerPos().set(s.x, 0, s.z); G.yaw = player.faceYaw = yaw; G.pitch = 0.08;
   }
   player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0;
-  outside = false; arrivedAt = performance.now(); moving = false; near = null; shownKey = '';
+  outside = atAnnex = false; arrivedAt = performance.now(); moving = false; near = null; shownKey = '';
   // the host coming back into the temple from a run calls the party back with them
   if (!was && net.role === 'host' && connected()) send({ t: 'hubcall' });
   welcomeArrive();   // a first visit to this hub: its welcome card is on its way; a tour under way picks up here (game/hub-welcome.js)
@@ -127,7 +128,8 @@ function pickNear(){
   return best;
 }
 
-let outside = false, goOutside = null;
+let outside = false, goOutside = null, goAnnex = null, atAnnex = false;
+export function setAnnexDoor(fn){ goAnnex = fn; }   // ui/menus.js: false when it's still shut
 export function setWayOut(fn){ goOutside = fn; }   // ui/hub-ui.js
 let openStation = null;
 export function setStationOpener(fn){ openStation = fn; }   // ui/hub-ui.js
@@ -166,6 +168,12 @@ export function updateHub(dt){
     const [ox, oz] = SIDE_OUT[W.out.side], out = p.x * ox + p.z * oz, along = ox ? p.z : p.x, inIt = out > H - 1 - HUB.doorReach && Math.abs(along) < HUB.doorHalf && p.y < 3;
     if (inIt && !outside && goOutside){ outside = true; goOutside(W.out.zone); return; }
     if (!inIt && out < H - 6) outside = false;   // (said once a visit to the arch, not every frame)
+  }
+  // a door into a mode's own room (data/hub.js `annex`: the dojo): straight in, or told once a visit why it's shut
+  if (W.annex && goAnnex){
+    const [ox, oz] = SIDE_OUT[W.annex.side], out = p.x * ox + p.z * oz, along = ox ? p.z : p.x, inIt = out > H - 1 - HUB.doorReach && Math.abs(along) < HUB.doorHalf && p.y < 3;
+    if (inIt && !atAnnex){ atAnnex = true; if (goAnnex(W.annex)) return; showBanner(W.annex.short, W.annex.lock, 2.4); }
+    if (!inIt && out < H - 6) atAnnex = false;
   }
   // co-op: the host's hero calls a different hub home (they swapped hero, or this guest arrived before hearing who they
   // play): over to the host's hub, at its start

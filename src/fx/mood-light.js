@@ -8,6 +8,7 @@ import { holdPoolLight, releasePoolLight } from './lights.js';
 import { scene, camera } from '../engine/renderer.js';
 import { player, isGunner } from '../state.js';
 import * as THREE from 'three';
+import { woodOn } from '../game/wood.js';
 
 const ask = { k: 0, lit: 0, color: 0xffffff, at: new THREE.Vector3() };
 const M = { w: 0, lit: 0, light: null, lamps: null, at: new THREE.Vector3() };
@@ -15,7 +16,7 @@ const OUT = new THREE.Vector3();
 
 // this frame's ask. k: how deep (0..1) · at: where the light is · color: its colour (hex) · lit: how much of it is on (0..1)
 export function mood(k, at, color, lit = 1){
-  if (k <= ask.k) return;
+  if (k <= ask.k || woodOn()) return;   // (a wooden blade lights nothing: game/wood.js)
   ask.k = k; ask.lit = at ? lit : 0;
   if (at){ ask.at.copy(at); ask.color = color; }
 }

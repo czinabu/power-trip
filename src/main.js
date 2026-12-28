@@ -292,6 +292,7 @@ import { updateMood, moodDraw, moodInfo } from './fx/mood-light.js';   // the bl
 import { endingState } from './game/endings.js';
 import { woodOn, woodWanted, setWood } from './game/wood.js';
 import { woodInfo } from './fx/wood-blade.js';
+import { S as WOOD_S } from './audio/sfx.js';
 
 setHero(G.hero);   // initialise control text + crosshair for the default hero
 continueOnLaunch();   // a saved campaign run: the title screen opens on CONTINUE CAMPAIGN, as its hero
@@ -470,7 +471,7 @@ window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: cl
   hitMarker, spawnBlasterBolt, mandoWeapon, updateBolts, updateHud,
   hazardZones, updateHazardZones, hazardContains, setOverlayState, nav: { NAV, buildNav, updateNav, navSteer, navDist },
   duel: { DUEL, PERFECT, FOE_CUTS, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, offBladeSegment, lockPush },
-  wood: { woodOn, woodWanted, setWood, woodInfo },
+  wood: { woodOn, woodWanted, setWood, woodInfo, sounds: WOOD_S },
   scars: { scarBody, severLimbs, applyCuts }, aura: { AURA, state: auraState, clear: clearAura, dread, awed }, rise: riseApi,
   tactics: { RAMP, TROOP_MELEE, TROOP_FIRE, PINCER, ORDERS, GRENADE, LUNGE, tacticsRamp, grenades, pushGrenades, throwGrenade },
   squad: { allies, squadWanted, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef, heroCanGoDown },

@@ -76,21 +76,26 @@ if (PARTS.includes('coop')) await part('a friendly duel', async () => {
     await host.waitForFunction(() => document.querySelector('#coopstatus .code'), null, poll);
     const code = await host.evaluate(() => document.querySelector('#coopstatus .code').textContent);
     await tap(guest, '#mode-coop'); await guest.fill('#coopname', 'Tal'); await guest.fill('#coopcode', code); await tap(guest, '#coopjoin');
+    const at = (s) => process.env.SAY && console.log('     ' + s);
     await Promise.all([linked(host), linked(guest)]); await tap(host, '#coopclose');
     await tap(host, '#hero-jedi'); await tap(host, '#mode-temple'); await tap(host, '#goText'); await inHub(host);
     await guest.waitForFunction(() => getComputedStyle(document.getElementById('coopjointemple')).display !== 'none', null, poll);
     await tap(guest, '#hero-jedi'); await tap(guest, '#coopjointemple'); await inHub(guest);
+    at('both home');
     for (const p of [host, guest]) await p.evaluate(() => GAME.hub.goWing('training'));
     await Promise.all([inHub(host, 'training'), inHub(guest, 'training')]);
     for (const p of [host, guest]) await p.waitForFunction(() => GAME.partnerShown(), null, poll);
+    at('training wing');
     await host.evaluate(() => { GAME.duel.open(1, "Tal"); }); await host.waitForSelector('#duelpanel [data-a="blade:wood"]', { state: 'attached', timeout: 30000 });
     await tap(host, '#duelpanel [data-a="blade:wood"]'); await tap(host, '#duelpanel [data-a="send"]');
     await guest.waitForFunction(() => /WOODEN SABERS/i.test(document.getElementById('duelpanel').textContent) && document.querySelector('#duelpanel [data-a="yes"]'), null, poll);
+    at('asked');
     await tap(guest, '#duelpanel [data-a="yes"]');
     for (const p of [host, guest]) await p.waitForFunction(() => GAME.G.duel && GAME.duel.info().M.ph === 'fight', null, poll);
     for (const [n, p] of [['host', host], ['guest', guest]]){
       await p.waitForFunction(() => GAME.wood.woodOn() && GAME.wood.woodInfo().length >= 2, null, { timeout: 30000 }).catch(() => { throw new Error('the ' + n + ' does not see two wooden sabers'); });
     }
+    at('fighting');
     await host.evaluate(() => GAME.duel.leave());
     for (const p of [host, guest]) await p.waitForFunction(() => !GAME.G.duel && !GAME.wood.woodOn() && !GAME.wood.woodInfo().length, null, poll);
     return { left: [await rods(host), await rods(guest)] };

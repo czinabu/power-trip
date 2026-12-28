@@ -92,7 +92,7 @@ function slip(e){
 }
 
 // practice blades (game/wood.js): nobody is run through, so a beat that would stab is a cut across instead (the open hand's stays)
-const blunt = (D) => ({ ...D, beats: D.beats.map(b => b.pat === 'thrust' && b.fx !== 'palm' ? { ...b, pat: 'diagR', keys: undefined } : b) });
+const blunt = (D) => ({ ...D, beats: D.beats.map(b => b.pat === 'thrust' && b.fx !== 'palm' ? { ...b, pat: 'diagR', keys: undefined, travel: Math.min(b.travel || 0, 0.25) } : b) });
 let lastFinCam = -1e9;
 /* START — called by tryAttack (jedi/combat.js) before a plain cut. Returns true when the attack became a finisher.
    `target`: a team-up's PIN & FINISH (game/teamup.js) names the foe the trooper pinned: no reach check, no slipping

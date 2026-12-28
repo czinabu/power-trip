@@ -361,7 +361,7 @@ PROFILE › KEEPSAKES (`ui/keepsakes-ui.js`), the card a chapter closes with (`u
 ![Keepsakes: the card, the page and the shelf](screenshots/keepsakes.jpg)
 
 The saber builder (`game/ceremony.js`, `styles/heroes/ceremony.css`) is the only place the Jedi's saber is changed: SABER on the menu,
-and the temple's forge. There is no separate workbench.
+and the temple's forge. There is no separate workbench. Every part has a note of its own, and the score stands aside for them (`MUSIC.aside`) until it closes.
 
 - **Any piece at once.** Click it in the air, or its place in the bar. Every change is kept, however you leave.
 - **The shelf is pictures.** Won parts first, the rest dimmed with a lock. One still to earn can be tried on, says how it is

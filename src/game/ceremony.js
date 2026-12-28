@@ -55,8 +55,8 @@ function pick(row, o){
   c.told = true;
   wear(row);
   // a crystal answers in its own voice, a part with its own weight
-  const n = shelfOf(row).indexOf(o), up = [1, 1.125, 1.25, 1.5, 1.6875, 0.75, 0.84375][n % 7], v = c.tried ? 0.5 : 1;
-  tone(TONE[row] * up, 1.1, 0.07 * v); tone(TONE[row] * up * 2.003, 0.8, 0.025 * v); S.uiClick();
+  const n = shelfOf(row).indexOf(o), up = [1, 1.125, 1.25, 1.5, 1.6875, 0.75, 0.84375][n % 7], v = c.tried ? 0.7 : 1;
+  tone(TONE[row] * up, 1.6, 0.15 * v); tone(TONE[row] * up * 2.003, 1.1, 0.055 * v); S.uiClick();
   draw();
 }
 function turn(d){
@@ -71,7 +71,7 @@ function goTo(i){
   if (c.tried){ const row = c.tried.row; c.tried = null; wear(row); }   // (tried, not kept)
   c.i = i; c.phase = i < steps().length ? 'pick' : 'ready'; Z.focus = i < steps().length ? steps()[i].row : null; if (!c.free){ Z.shot = 'near'; Z.want.join = 0; }
   if (c.free) showSecond(steps()[i].row === 'offhand');
-  if (i < steps().length) tone(TONE[steps()[i].row], 0.9, 0.045);
+  if (i < steps().length) tone(TONE[steps()[i].row], 1.2, 0.09);
   draw();
 }
 function step(d){
@@ -164,7 +164,7 @@ function draw(){
 /* ---------- begun and ended ---------- */
 // how: { done: called once it is over, either way · free: the builder · visit: opened as the builder, so it is one until it closes }
 function begin({ done = null, free = false, visit = free } = {}){
-  audioInit(); document.exitPointerLock();
+  audioInit(); MUSIC.aside(true); document.exitPointerLock();   // (its own notes are what is heard here)
   const picks = wornPicks(loadPicks());
   c = { free, visit, phase: free ? 'pick' : 'raise', i: 0, picks: { ...picks, jedi: { ...picks.jedi } }, tried: null, told: false, first: !saberBuilt(), k: 0, held: false, auto: false, timers: [], done, wasLit: 0 };
   c.was = Object.fromEntries(steps().map(s => [s.row, pickOf(s.row).id]));
@@ -178,7 +178,7 @@ function begin({ done = null, free = false, visit = free } = {}){
 function strike(){
   const was = c; for (const t of c.timers) clearTimeout(t); cancelAnimationFrame(c.raf); padHooks.own = c.pad; c = null;
   document.body.classList.remove('ceremony-open', 'saber-builder'); el.classList.remove('open', 'free'); el.style.cursor = ''; el.innerHTML = '';
-  dropShelf(); shelf = null; closeStage();
+  dropShelf(); shelf = null; closeStage(); MUSIC.aside(false);
   return was;
 }
 function end(){

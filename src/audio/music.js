@@ -122,6 +122,7 @@ const SOFT_CEIL = (() => { const n = 4096, K = 0.5, CEIL = 0.89, c = new Float32
 // the title's pages (each opens as a class on its own panel), for the light hand (see updateState)
 const PAGES = '#overlay.mpage, #overlay.customizing, ' + ['howto', 'settings', 'saves', 'roadmap', 'storylog', 'files', 'profile', 'codex', 'forms', 'coop'].map(k => '#' + k + '.open').join(', ');
 
+const ASIDE = 8;     // s: how long the fade is held when the score stands aside: longer than it is ever written ahead, and its last notes' tails
 const PAGE = 0.36;   // ...and how far the title steps back under one (after its compressor, which would only pull it up again)
 
 export const MUSIC = (function(){
@@ -135,7 +136,7 @@ export const MUSIC = (function(){
   let engaged = false, fightT = 0, stungAt = -9, hitAt = -9, worn = 0;
   let tune = null, hunt = null, wild = false, hurt = 1, brink = false, brinkT = 0, desk = 0, deskWas = 0, deskT = 0, heat = 0, district = null;   // (what kind of moment it is: see barTop)
   let scene = 'noble', sceneWant = 'noble', sceneAt = 0, chapter = null, map = null, lift3 = 0;   // the scene's mood, the one it turns to on the next bar; the story's chapter; the map; a phrase's own key
-  let film = null, villain = null, restUntil = 0, dip = 1;   // film: the cutscene playing ({ foe, talk }), see scene*() below
+  let film = null, villain = null, restUntil = 0, dip = 1, aside = false, asideT = 0;   // aside: something with notes of its own is on (aside() below) · film: the cutscene playing ({ foe, talk }), see scene*() below
   const drive = { urgency: 0, danger: false, focus: false };
   // The MUSIC slider is the only thing that silences the score. M used to switch it off as well, wherever M wasn't the map, and
   // that was kept for good with nothing in Settings to show it: a save left muted that way (sw_music) gets its music back
@@ -384,7 +385,7 @@ export const MUSIC = (function(){
   const MIX = { sneak: 0.62 };
   const mixOf = () => film || want === 'menu' ? 1 : section === 'light' && state === 'combat' ? 1.3
     : section === 'sneak' ? MIX.sneak : !tune || section === 'trail' ? 1 : tune === 'stand' ? 0.85 + Math.min(0.3, (G.endlessWave || 1) * 0.015) : MIX[tune] || 1;
-  const level = () => LEVEL * mixOf() * (want === 'menu' ? MENU_LIFT : 1) * (film ? FILM_LIFT : 1) * dip;
+  const level = () => aside && AC().currentTime - asideT < ASIDE ? 0.0001 : LEVEL * mixOf() * (want === 'menu' ? MENU_LIFT : 1) * (film ? FILM_LIFT : 1) * dip;
   const postLevel = () => want === 'menu' ? MENU_POST * (desk > 2 ? PAGE : 1) : GAME_POST * (film ? SCENE_POST : LOUD_STATES.has(state) ? FILM_POST : liftAt(intensity) * (QUIET_LIFT[section] || 1));
   const shelfDb = () => want === 'menu' ? TITLE_SHELF : 0;
   function setLevel(tc){ const t = AC().currentTime; bus.gain.setTargetAtTime(level(), t, tc); post.gain.setTargetAtTime(postLevel(), t, tc);
@@ -597,7 +598,7 @@ export const MUSIC = (function(){
     while (nextTime < AC().currentTime + (want === 'menu' ? 1 : 0.25)){
       if (restUntil && nextTime >= restUntil){ restUntil = 0; step = 0; phr = -1; }   // the rest after a stinger is over: from the top
       if (step % 16 === 0) barTop();
-      if (!restUntil) scheduleStep(nextTime);
+      if (!restUntil && !aside) scheduleStep(nextTime);
       nextTime += stepDur() * lean(); step++;
       intensity += (target - intensity) * 0.03;   // smooth swell between states
       dangerLv += ((liveCue() && drive.danger ? 1 : 0) - dangerLv) * 0.1;
@@ -751,6 +752,10 @@ export const MUSIC = (function(){
     shipIn(dur, roar){ if (!this.ok()) return; const t = AC().currentTime; ship = t + dur;
       swell(t, 0.035, roar); timpRoll(t + roar * 0.4, nf(12), roar * 0.6, 0.07); brassSwell(t, nf(12), roar, 0.016); brassSwell(t, nf(19), roar, 0.011); },
     setAct(a, id){ act = a; chapter = id || null; },
+    // aside: the score fades out and stays out, for as long as it is on (the saber builder plays its own notes). What was
+    // already written ahead goes with the fade; after that its level is back, for a sting. Off: from the top, a breath later
+    aside(on){ if (aside === on) return; aside = on; if (!this.ok()) return; const t = asideT = AC().currentTime;
+      setLevel(0.2); if (on) setTimeout(() => setLevel(0.2), ASIDE * 1000 + 50); else restUntil = Math.max(restUntil, t + 0.5); },
     // quiet: nothing under a moment of the story but the place it is in, for `secs`. Asked again and again, it holds
     quiet(secs){ if (this.ok()) restUntil = Math.max(restUntil, AC().currentTime + secs); },
     ending(kind){ coda = kind || null; if (coda){ phr = -1; step = Math.ceil(step / 16) * 16; } },
@@ -781,7 +786,7 @@ export const MUSIC = (function(){
       timpRoll(t, nf(12), 0.46, 0.14); timpani(t + 0.48, nf(12), 0.35); crash(t + 0.48, 0.1);
       for (const n of [12, 16, 19, 24]) strings(t + 0.48, nf(n), 2.4, 0.06, 2600); },
     // a new power unlocked: a short bright trumpet fanfare
-    unlockSting(){ if (!this.ok()) return; const t = AC().currentTime;
+    unlockSting(){ if (!this.ok()) return; const t = AC().currentTime; if (aside){ asideT = -ASIDE; setLevel(0.01); }
       [[24, 0], [28, 0.12], [31, 0.24]].forEach(([n, d]) => trumpet(t + d, nf(n + 12), d === 0.24 ? 0.9 : 0.16, 0.03));
       horn(t + 0.24, nf(24), 0.9, 0.03); swell(t, 0.05, 0.24); },
     // victory: the hero's theme opening as a fanfare, landing on a big major chord
@@ -798,7 +803,7 @@ export const MUSIC = (function(){
       strings(t + 0.6, nf(13), 2.0, 0.05, 1000);
       choir(t, nf(24), 2.6, 0.03); timpani(t, nf(12), 0.25); },
 
-    debug(){ return { state, target, epic: { lv: +EP.lv.toFixed(2), phase: EP.phase, surge: +EP.surge.toFixed(2) }, intensity: +intensity.toFixed(3), palette: palName, section, scene, map, tune, brink, heat: +heat.toFixed(2), hunt, phrase: phr, part: cur.part, key: keyShift, grown: grown(), cue: cueName, villain, film: film && { ...film }, dip, resting: !!restUntil, drive: { ...drive },
+    debug(){ return { state, target, epic: { lv: +EP.lv.toFixed(2), phase: EP.phase, surge: +EP.surge.toFixed(2) }, intensity: +intensity.toFixed(3), palette: palName, section, scene, map, tune, brink, heat: +heat.toFixed(2), hunt, phrase: phr, part: cur.part, key: keyShift, grown: grown(), cue: cueName, villain, film: film && { ...film }, dip, aside, resting: !!restUntil, drive: { ...drive },
       danger: +dangerLv.toFixed(2), bpm: Math.round(pal.bpm * bpmMul), hero: heroKey, started, enabled: enabled(), step,
       ctxState: AC() ? AC().state : 'none', ctxTime: AC() ? +AC().currentTime.toFixed(2) : 0 }; },
     updateState(){ if (!started) return;

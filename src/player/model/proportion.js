@@ -50,21 +50,64 @@ function wideAt(y){
 }
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const trunk = (v, out) => out.set(v.x * wideAt(v.y), trunkY(v.y), v.z);
-const leg = (v, out) => {
+
+/* FLESH: the muscle under the clothes. Cloth and plate are laid over a smoothed body, so a limb came out a tube of one
+   thickness from end to end and the shoulders a level shelf. This gives each limb its own outline back, as a share of
+   its radius round the bone: a deltoid that ends in a waist over the biceps, a forearm full under the elbow and fine at the
+   wrist, a thigh that sweeps out and closes on the knee, a calf high on the back of a slim ankle. And the trunk its own:
+   the neck runs down into sloping shoulders, the chest and the seat stand out. Everything worn goes through the same map,
+   so it all keeps its fit. t: along the bone (0..1) · fwd, out: which side of it (-1..1, forward and away from the body).
+   ?flesh=<n> sets how much of it (0: none), to compare */
+let FLESH = typeof location === 'undefined' ? 1 : +(new URLSearchParams(location.search).get('flesh') ?? 1);
+const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const hill = (x, mid, half) => Math.exp(-(((x - mid) / half) ** 2)), side = x => 0.5 + 0.5 * x;
+const MUSCLE = {
+  upper: (t, fwd, out) => 0.17 * hill(t, 0.2, 0.14) * side(out) + 0.13 * hill(t, 0.62, 0.17) * side(fwd) + 0.1 * hill(t, 0.52, 0.18) * side(-fwd) - 0.05 * hill(t, 0.4, 0.07) * side(out),
+  fore: (t, fwd, out) => 0.17 * hill(t, 0.24, 0.16) * (0.7 + 0.3 * out) - 0.13 * hill(t, 0.84, 0.15),
+  thigh: (t, fwd, out) => 0.1 * hill(t, 0.42, 0.22) * side(fwd) + 0.08 * hill(t, 0.32, 0.24) * side(out) + 0.12 * hill(t, 0.48, 0.2) * side(-fwd),
+  shin: (t, fwd, out) => 0.17 * hill(t, 0.27, 0.16) * side(-fwd) + hill(t, 0.22, 0.14) * (out > 0 ? 0.07 : -0.03) * out - 0.13 * hill(t, 0.8, 0.14) * (1 - step(0.98, 1.08, t)),
+};
+const JOINT = { arm: 0.07, leg: 0.09 };   // how far an elbow and a knee draw in, both bones alike
+const _r = new THREE.Vector3(), _c = new THREE.Vector3();
+// a point, moved out from the bone it lies on (root: the limb's first joint, ax: down it, a, b: its two bones' lengths, s: its side)
+function flesh(v, root, ax, a, b, s, first, second, joint, out){
+  const along = _r.copy(v).sub(root).dot(ax);
+  if (!FLESH || along < -0.08) return out.copy(v);
+  _c.copy(root).addScaledVector(ax, along); _r.copy(v).sub(_c);
+  const r = _r.length() || 1, fwd = _r.z / r, off = _r.x * s / r, up = along < a;
+  const k = (up ? first(along / a, fwd, off) : second((along - a) / b, fwd, off)) - joint * hill(along, a, 0.045);
+  return out.copy(_c).addScaledVector(_r, 1 + FLESH * k * step(-0.08, 0, along));
+}
+const lump = (x, y, z, c, r) => { const d = Math.hypot((x - c[0]) / r[0], (y - c[1]) / r[1], (z - c[2]) / r[2]); return d < 1 ? (1 - d * d) ** 2 : 0; };
+// the trunk's own, which the tops of the limbs share, so a seam between the two moves as one
+function fleshTrunk(v, out){
+  const x = Math.abs(v.x), { y, z } = v; out.copy(v);
+  if (!FLESH) return out;
+  // the slope from the neck to the point of the shoulder (fuller behind, where the trapezius is)
+  out.y += FLESH * (0.021 * step(0.045, 0.085, x) * (1 - step(0.11, 0.21, x)) * step(1.84, 1.93, y) * (0.45 + 0.55 * step(0.09, -0.02, z)) - 0.016 * step(0.16, 0.27, x) * step(1.82, 1.9, y));
+  out.z += FLESH * (0.012 * lump(x, y, z, [0.095, 1.72, 0.18], [0.12, 0.12, 0.12]) - 0.02 * lump(x, y, z, [0.085, 1.07, -0.14], [0.11, 0.13, 0.13]) + 0.008 * lump(x, y, z, [0, 1.42, -0.15], [0.09, 0.17, 0.1]));
+  return out;
+}
+
+const _t = new THREE.Vector3();
+const trunk = (v, out) => { fleshTrunk(v, _t); return out.set(_t.x * wideAt(_t.y), trunkY(_t.y), _t.z); };
+const HIP = [-1, 1].map(s => new THREE.Vector3(BUILT.hipX * s, B0.hip, 0)), DOWN = new THREE.Vector3(0, -1, 0);
+const leg = (v0, out) => {
+  const s = v0.x < 0 ? 0 : 1, v = flesh(fleshTrunk(v0, _t), HIP[s], DOWN, BUILT.thigh, BUILT.shin, s ? 1 : -1, MUSCLE.thigh, MUSCLE.shin, JOINT.leg, _t);
   const down = B0.hip - v.y;
   return out.set(v.x, v.y + B1.hip - B0.hip - clamp(down, 0, BUILT.thigh) * (DIM.thigh / BUILT.thigh - 1) - clamp(down - BUILT.thigh, 0, BUILT.shin) * (DIM.shin / BUILT.shin - 1), v.z);
 };
 const arm = side => {
   const ax = new THREE.Vector3(-Math.sin(REST) * side, -Math.cos(REST), 0), S0 = new THREE.Vector3(BUILT.shX * side, B0.sh, 0);
   const wrist = S0.clone().addScaledVector(ax, BUILT.upper + BUILT.fore), d = new THREE.Vector3();
-  const limb = (v, out) => {
+  const limb = (v, out) => skin(flesh(fleshTrunk(v, _t), S0, ax, BUILT.upper, BUILT.fore, side, MUSCLE.upper, MUSCLE.fore, JOINT.arm, _t), out);
+  const skin = (v, out) => {   // (the joints' own move: the hands take this alone)
     const along = d.copy(v).sub(S0).dot(ax);
     const more = clamp(along, 0, BUILT.upper) * (DIM.upper / BUILT.upper - 1) + clamp(along - BUILT.upper, 0, BUILT.fore) * (DIM.fore / BUILT.fore - 1);
     out.copy(v).addScaledVector(ax, more); out.x += (DIM.shX - BUILT.shX) * side; out.y += B1.sh - B0.sh;
     return out;
   };
-  return { limb, hand: (v, out) => limb(d.copy(v).sub(wrist).multiplyScalar(HAND_SCALE).add(wrist).clone(), out) };
+  return { limb, hand: (v, out) => skin(d.copy(v).sub(wrist).multiplyScalar(HAND_SCALE).add(wrist).clone(), out) };
 };
 const ARM = { L: arm(-1), R: arm(1) };
 const head = hero => {
@@ -99,5 +142,7 @@ export function reshapeJoint(name, at, hero){
   if (n === 'torso') return at.set(0, DIM.hipY + DIM.torsoY, 0);
   if (n === 'chest') return at.set(0, chestOf(DIM), 0);
   if (n === 'head') return at.set(0, chestOf(DIM) + DIM.headY, 0);
-  return mapOf(name, hero)(at.clone(), at);
+  const was = FLESH; FLESH = 0;   // (bones, not what lies on them)
+  mapOf(name, hero)(at.clone(), at); FLESH = was;
+  return at;
 }

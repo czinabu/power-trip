@@ -102,8 +102,8 @@ function build(pieces, withInk){
     if (withInk){
       const c = p.ink.color, s = p.ink.surf;
       for (let i = v; i < v + p.n; i++){
-        const k = p.shade ? p.shade.getX(i - v) : 1;   // (light and shadow painted on in Blender: model/body.js)
-        col[i*3] = c.r * k; col[i*3+1] = c.g * k; col[i*3+2] = c.b * k;
+        const q = p.shade, j = i - v;   // (light and shadow painted on in Blender, and the blood in his face: model/body.js)
+        col[i*3] = c.r * (q ? q.getX(j) : 1); col[i*3+1] = c.g * (q ? q.getY(j) : 1); col[i*3+2] = c.b * (q ? q.getZ(j) : 1);
         surf[i*4] = s.metal; surf[i*4+1] = s.rough; surf[i*4+2] = s.rimK; surf[i*4+3] = s.kind;
         bias[i] = p.bias ? p.bias.getX(i - v) : 0.5;
       }

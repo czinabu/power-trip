@@ -17,7 +17,7 @@ import jediPrizesUrl from './hero-prizes-jedi.glb?url';
 import trooperPrizesUrl from './hero-prizes-trooper.glb?url';
 import { reshape, reshapeJoint } from './proportion.js';
 import { childHead } from './child.js';
-import { MUSCLES, FACE_BONES, isFace, faceWeights } from './face.js';
+import { MUSCLES, FACE_BONES, isFace, faceWeights, flush } from './face.js';
 
 // a hero's own outfit file (tools/blender/<hero>.py or <hero>/): all he wears; hero-body.glb is the body alone
 const OUTFITS = { jedi: jediUrl, mando: mandoUrl, trooper: trooperUrl };
@@ -39,6 +39,18 @@ function filed(W, x, y, z){
   return HIPS;
 }
 
+/* file a point's weights under where it is. Two pieces can meet at one spot and hang on different legs (the clasps inside a trooper's calves
+   touch as he stands): filed as one, they drew a thread from shin to shin as he strode, so the second is set a hair aside */
+const legOf = ws => { const [j, w] = ws.reduce((a, b) => b[1] > a[1] ? b : a, [0, 0]), m = w > 0.9 && BODY_JOINTS[j] && /^leg([LR])/.exec(BODY_JOINTS[j]); return m ? m[1] : null; };
+let BODY_JOINTS = [];
+function fileAt(W, pos, i, ws){
+  for (let n = 0; n < 4; n++){
+    const k = key(pos.getX(i), pos.getY(i), pos.getZ(i)), had = W.get(k), a = had && legOf(had), b = a && legOf(ws);
+    if (!b || a === b){ W.set(k, ws); return; }
+    pos.setX(i, pos.getX(i) + (b === 'R' ? 3e-4 : -3e-4));
+  }
+}
+
 async function load(){
   if (!BODY.on) return;
   try {
@@ -47,7 +59,7 @@ async function load(){
     gl.scene.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
     const body = meshes.find(m => m.name === 'body') || meshes[0];
     if (!body) throw new Error('no skinned mesh');
-    const joints = body.skeleton.bones.map(b => b.name);
+    const joints = BODY_JOINTS = body.skeleton.bones.map(b => b.name);
     // a skinned mesh's vertices in the rig's frame, its skin weights filed by position (see bodyWeigh)
     const take = (mesh, hero = 'jedi') => {   // (the shared body's bare head is the Jedi's)
       mesh.updateWorldMatrix(true, false);
@@ -90,12 +102,14 @@ async function load(){
         w.length = 0; for (const [n, k] of top) w.push([joints.indexOf(n), k / all]);
       };
       const move = reshape(joints, hero), v3 = new THREE.Vector3();   // (from the modelled figure to the game's: model/proportion.js)
+      const blush = muscled && piece === 'body' && c ? geo.attributes.color.array : null, tint = [1, 1, 1];   // (the colour of his lips and cheeks)
       for (let i = 0; i < p.count; i++){
         const w = [];
         for (let j = 0; j < 4; j++){ const v = sw.getComponent(i, j); if (v > 1e-4) w.push([map[si.getComponent(i, j)], v]); }
+        if (blush){ v3.fromBufferAttribute(p, i).sub(headRaw); flush(v3.x, v3.y, v3.z, tint); for (let j = 0; j < 3; j++) blush[i * 3 + j] *= tint[j]; }
         if (muscled) flex(piece, v3.fromBufferAttribute(p, i), w);
         move(v3.fromBufferAttribute(p, i), w); p.setXYZ(i, v3.x, v3.y, v3.z);
-        W.set(key(p.getX(i), p.getY(i), p.getZ(i)), w);
+        fileAt(W, p, i, w);
       }
       if (!own) geo.computeVertexNormals();
       return { geo, W, wOf, ink };
@@ -279,7 +293,7 @@ export function fitBody(geo, W, fit){
         sum.lerp(childHead(q).add(neck), Math.min(1, w)); }
     }
     pos.setXYZ(i, sum.x, sum.y, sum.z);
-    W2.set(key(Math.fround(sum.x), Math.fround(sum.y), Math.fround(sum.z)), ws);   // (as the float32 attribute holds it)
+    fileAt(W2, pos, i, ws);   // (read back as the float32 attribute holds it)
   }
   if (geo.userData.ownNormals){   // (its own normals turn with the surface: by as much as the plain ones do)
     const STILL = new THREE.Quaternion();

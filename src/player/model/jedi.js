@@ -251,7 +251,7 @@ export const JEDI_PARTS = withBlender({
         const [x, y, z] = HEAD_AT(k).braid, at = i => [x + 0.0048 * i, y + 0.02 - 0.04 * i, z + 0.003 * i];
         const links = k.strands('braid', [Array.from({ length: 8 }, (_, i) => at(i))]);
         links.forEach((b, i) => i < 6 ? k.add(block(0.026, 0.045, 0.026, 0.45), 'hair', b, [0.0024, -0.02, 0.0015], [0.1 * (i % 2 ? 1 : -1), 0, 0.12])
-          : k.add(shard(0.022, 0.04, 0.022), 'hair', b, [0.0024, -0.02, 0.0015], [Math.PI, 0, 0.12]));
+          : k.add(shard(0.022, 0.04, 0.022), 'hair', b, [0, 0.004, 0], [Math.PI, 0, 0.12]));
       });
     },
   },

@@ -13,7 +13,10 @@ import { DUEL_FLOOR } from '../data/map-scale.js';
 export function duelSpots(layout, cut){
   const out = [], add = at => { if (Array.isArray(at) && typeof at[0] === 'number' && !out.some(p => p[0] === at[0] && p[1] === at[1])) out.push([at[0], at[1]]); };
   const from = cut ? [sideQuest(SIDE_PREFIX + cut)] : Object.values(MISSIONS).filter(m => m && m.level && m.level.layout === layout);
-  for (const m of from) for (const o of (m && m.objectives) || []) if (o.kind === 'duel' && o.at) Array.isArray(o.at) ? add(o.at) : Object.values(o.at).forEach(add);   // (a place of its own for each hero)
+  for (const m of from) for (const o of (m && m.objectives) || []){
+    if (o.kind === 'duel' && o.at) Array.isArray(o.at) ? add(o.at) : Object.values(o.at).forEach(add);   // (a place of its own for each hero)
+    else if (o.twist && o.twist.kind === 'draw') add(o.posts[0].at);   // (the street a draw is fought across: he has to see you down it, game/twists/draw.js)
+  }
   return out;
 }
 

@@ -232,9 +232,12 @@ his whole story, and Ilsa's count, the names in the Ledger and the last ship are
   mode. 100 m is the ceiling: from there a map is run as a battle map.
 - A story duel gets open floor: nothing the game adds by itself stands within 10 m of the mission's `at`, and the builder's small props are pushed
   out (`DUEL_FLOOR`, `world/duel-floor.js`). Walls and buildings stay, so give a new duel a spot away from them.
+  The street of a draw (`game/twists/draw.js`) counts as one.
 - A wider floor under a low roof still feels cramped. `HEADROOM` draws a closed room's walls and overhead frames up (`world/headroom.js`). It is only
   looks: nothing below 6.9 m moves. Landmarks over 16 m, and walkers, grow with the floor by themselves (`world/landmarks.js`).
 - The camera is the other half: `ja.range` and `mandoDist` in `data/config.js`. After a change there, run `smoke:camera`: BESIDE has numbers of its own.
+
+![Before on the left, after on the right](screenshots/room-to-fight.jpg)
 
 ## A route for each hero (`data/routes.js`, `world/routes.js`, `game/routes/`)
 

@@ -169,7 +169,7 @@
   // (a final boss on his knees is beaten: he only waits there for the last blow, boss/last-blow.js)
   const isLive = (e) => e.isBoss ? (GAME.boss === e && e.hp > 0 && e.state !== 'dying') : (!e.dead && !(e.fin && e.fin.over) && GAME.enemies.includes(e));
   const isOpen = (e) => e.isBoss ? (e.state === 'vulnerable' || e.state === 'stunned')
-    : (GAME.G.gt < (e.openUntil || 0) || e.winded || e.state === 'stagger' || e.state === 'knockdown' || e.state === 'ragdoll' || e.stunT > 0);
+    : (GAME.G.gt < (e.openUntil || 0) || GAME.G.gt < (e.wideUntil || 0) || e.winded || e.state === 'stagger' || e.state === 'knockdown' || e.state === 'ragdoll' || e.stunT > 0);
   // run up to n frames of the fight; the result once it's over, else null
   function step(nFrames){
     const { G, player, enemies, keys, CFG, STANCES } = GAME;

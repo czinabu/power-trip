@@ -11,7 +11,7 @@ import { burst } from '../fx/particles.js';
 import { G, enemies, solids, isGunner, shared } from '../state.js';
 import { MELEE_WINDUP_GAP } from '../data/mando.js';
 import { TROOPER } from '../data/trooper.js';
-import { playerPos, stance } from '../player/helpers.js';
+import { playerPos, stance, dashSafe } from '../player/helpers.js';
 import { bomberExplode, updateAimLine, warbringerSlam, breakJetpack } from './specials.js';
 import { damageEnemy, hostileTargetFor, easeWeaponHome, telegraphWindup, staggerEnemy, onMe } from './damage.js';
 import { damageBoss } from '../boss/boss.js';
@@ -28,7 +28,7 @@ import { updateNav, navSteer, navClass, navClearance } from './nav.js';
 import { DUEL, FOOTWORK, PERFECT } from '../data/duel.js';
 import { diffTellMul } from '../data/difficulty.js';
 import { unguarded, updateDuel, planAttack, quickStrike, windupPose, strikePose, maybeFeint, chainNext, updateSaberLock, tiredDrag, drainBreath, addPosture, rallyOnParry,
-  startCut, cutStep, cutLands, measuring, footReach, stringDone, skilled, parriedBlade } from './duel.js';
+  startCut, cutStep, cutLands, measuring, footReach, stringDone, skilled, parriedBlade, missedYou } from './duel.js';
 import { TROOP_MELEE, TROOP_FIRE, GRENADE } from '../data/tactics.js';
 import { tickTactics, planTroopMelee, troopFeint, holdTremble, planShot, approachSteer, tryOrder, updateOrder, tryLunge, updateLungeWind,
   updateLunge, dropLungeLine } from './tactics.js';
@@ -127,7 +127,7 @@ function wallBetween(ax, az, b){
 
 /* COMMITTED SWINGS (data/enemies.js ENGAGE.commit) — a plain melee foe of a listed type locks its facing late in the
    wind-up and swings down that line, so stepping out to the side gets you clear. Null: it tracks its target all the way. */
-const commitOf = e => !e.warbringer && !e.t.ranged && ENGAGE.commit[e.arm === 'sword' ? 'bruteBlade' : e.type] || null;
+const commitOf = e => e.plan && e.plan.c && e.plan.c.aim && skilled(e) ? ENGAGE.commit[e.plan.c.aim] : !e.warbringer && !e.t.ranged && ENGAGE.commit[e.arm === 'sword' ? 'bruteBlade' : e.type] || null;
 // the line a committed foe is aimed down (e.faceY), picked up from how it stands as its attack begins; a planned cut's
 // body turn (duel.js cutYaw) goes on top of it each frame
 function commitFace(e, g){
@@ -546,8 +546,11 @@ export function updateEnemies(dtAll){
       case 'windup': {
         // a COMMITTED swing turns with its target at a capped rate, then locks where it's aimed a beat before it comes
         const cm = commitOf(e);
-        if (!cm) g.rotation.y = Math.atan2(tx, tz);
-        else {
+        if (!cm){
+          // (a wide cut straight after one that went by you: it comes round, it doesn't snap round)
+          if (e.cmOn && e.plan){ turnToward(g, Math.atan2(tx, tz), 11, dt); if (Math.sin(g.rotation.y) * tx + Math.cos(g.rotation.y) * tz > 0.995) e.cmOn = false; }
+          else g.rotation.y = Math.atan2(tx, tz);
+        } else {
           commitFace(e, g);
           if (tgtPos && e.st > cm.lock * (e.converted || onAlly ? 1 : diffTellMul())){ turnToward(g, Math.atan2(tx, tz), cm.turn, dt); e.faceY = g.rotation.y; }
         }
@@ -650,7 +653,7 @@ export function updateEnemies(dtAll){
           if (L > 0){ g.position.x += sx*L; g.position.z += sz*L; e.lunged = (e.lunged || 0) + L; lunge = L; }
         }
         if (!e.struck && k >= (e.plan ? e.plan.hitK : 0.5)){
-          e.struck = true;
+          e.struck = true; e.missK = null;   // (missK: how this blow missed, if it did: duel.js missedYou)
           const thrust = !!(e.plan && e.plan.side === 'T');
           if (e.plan) cutLands(e);
           const unblockable = thrust || !!(e.dp && e.dp.brace);   // a thrust, or the Warbringer's overhead
@@ -658,10 +661,11 @@ export function updateEnemies(dtAll){
           // the target has to be inside the weapon's reach. Step back out of a slow wind-up and it whiffs.
           // (a committed swing lunges down its own line: how far the target is along it, not how far away. `lunge`: this frame's part)
           const reached = (cm && tgtPos ? Math.hypot(tgtPos.x - g.position.x, tgtPos.z - g.position.z) : dist - lunge) <= t.range * ENGAGE.reach + (thrust ? ENGAGE.thrustReach : 0);
+          if (!reached) e.missK = 'back';   // you were out of its reach
           // SIDESTEPPED — in reach, but out to the side of where the swing was aimed: it cuts air (the maul, the ground)
           // and the foe is left facing where you were, a little longer in its recovery
           if (reached && cm && tgtPos && !inSwingArc(g, tgtPos, sx, sz, cm)){
-            e.whiffT = cm.whiff;
+            e.whiffT = cm.whiff; e.missK = 'side';
             if (heavy && !e.plan){ G.shake = Math.max(G.shake, 0.12); burst(V3(g.position.x+sx*1.6, 0.3, g.position.z+sz*1.6), 0xbbbbbb, 6, 6, 3); }
             if (!e.converted && !onAlly && !remote && tgtPos === hp) floater(V3(g.position.x, g.position.y + 1.2, g.position.z), 'SIDESTEPPED', '#9fe6ff');
           } else if (reached){
@@ -679,6 +683,7 @@ export function updateEnemies(dtAll){
               const line = e.dp && e.plan ? e.plan.side : null;   // a duellist's strike comes in on a line: your guard meets it there (player/jedi/guardline.js)
               const rip = e.riposteNext && e.dp && e.dp.riposte || 1; e.riposteNext = false;   // a Djem So master's answer to a block (data/foe-forms.js)
               const res = hurtPlayer(t.dmg * enemyDmgScale() * (thrust ? DUEL.thrustDmg : 1) * (e.plan && e.plan.dmg || 1) * rip, g.position, false, true, false, { unblockable, line, by: e });   // melee — blocked by high ground
+              if (res === 'none' && dashSafe()) e.missK = 'side';   // rolled through it
               e.cutRes = res;   // (a twist that called this cut wants to know how you met it: game/twists/threecuts.js)
               if (res === 'parried'){
                 // perfectly parried — the weapon is knocked wide and the foe STUMBLES, wide open
@@ -715,6 +720,8 @@ export function updateEnemies(dtAll){
         }
         if (e.st <= 0 && e.state === 'strike'){
           if (chainNext(e)) break;   // a duellist's STRING: the next cut winds up straight out of this one
+          const miss = e.missK && !e.dead && !e.converted && !onAlly ? missedYou(e, e.missK) : 0; e.missK = null;   // its last blow found nobody: open (duel.js)
+          if (miss){ e.state = 'recover'; e.st = miss; e.openUntil = G.gt + miss; e.whiffT = 0; if (e.token) dropToken(e, true); g.userData.bodyMat.emissiveIntensity = 0; break; }
           if (e.plan && !e.dead) stringDone(e);   // the string is over: a duellist skips back out of reach (duel.js)
           const whiff = e.whiffT || 0; e.whiffT = 0;   // (a sidestepped swing: longer getting its weapon back)
           if (!e.dead){ e.state = 'recover'; e.st = t.recover + whiff; }

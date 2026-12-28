@@ -17,6 +17,8 @@ the world the ship is at is drawn in its place. Leaving (`G`) puts you back in t
 
 ## How it goes
 
+![Leaving Orvane](flight/takeoff.jpg)
+
 She takes off first (`lift`, then `rise`), about eleven seconds, `F` to skip. `lift` is a scene of its own: the world's own sky,
 ground and horizon from `data/worlds.js`, with her on a pad in the middle. `STANDS` in `data/flight.js` says which layout a
 world is seen by and which way she leaves; `LIFT` has every time and height. The cut to `rise` is hidden in the cloud:

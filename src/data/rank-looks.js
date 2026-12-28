@@ -21,7 +21,7 @@ export const RANK_LOOKS = {
       { id: 'braid',  name: 'Master\'s braid',   rank: 'master',      line: 'Two cords, over and under, and never cut.' },
       { id: 'script', name: 'Old script',        rank: 'lorekeeper',  line: 'A line out of the burned archives, in the old letters.' },
       { id: 'weave',  name: 'Council weave',     rank: 'councillor',  line: 'The pattern off the Council chamber\'s floor.' },
-      { id: 'dawn',   name: 'Dawn rays',         rank: 'ordermaster', line: 'A sun coming up over the hem.' },
+      { id: 'dawn',   name: 'Wings of the Order', rank: 'ordermaster', line: 'Two wings round the hem, and between them a blade in your own colour.' },
     ] },
     { id: 'neck', label: 'SCARF', options: [
       { id: 'none',   name: 'None' },

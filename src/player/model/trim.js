@@ -33,8 +33,11 @@ function plait(g, cords, w, over){
 /* ---------- the patterns ----------
    foot: metres of bare cloth under the band, tall: the band's height, each: the length of one repeat, side: how much of it
    climbs the open sides (0 none), hem: 0 for the sides alone, mirror: it runs out from the middle both ways,
-   col: a colour of its own (else the hero's), emblem: { y, r, draw } its middle over the hem, half its size, drawn on
-   -1..1 (y up) */
+   col: a colour of its own (else the hero's), long: how much larger on the long robe, cm: drawn in centimetres, and twice as
+   fine, crop: on a piece too narrow for it, its middle at full size rather than all of it squeezed, blade: how brightly its
+   blue glows, in the colour of the wearer's own lightsaber (lightTrim, below), under: the
+   pattern a skirt takes instead beneath the tabards' tails, which wear this one, emblem: { y, r, draw } its middle over the
+   hem, half its size, drawn on -1..1 (y up) */
 const GLYPHS = [   // the old letters: a few strokes each, in a box 0..1
   [[[0, 1], [0, 0], [1, 0]], [[0.45, 1], [1, 1], [1, 0.42]]],
   [[[0, 0], [0.5, 1], [1, 0]], [[0.5, 0], [0.5, 0.5]]],
@@ -78,16 +81,21 @@ const PATTERNS = {
     for (let i = 0; i <= 4; i++) poly(g, [[i * 128, 160], [i * 128 + 26, 128], [i * 128, 96], [i * 128 - 26, 128]], LIT);
     rails(g, 16);
   } },
-  dawn: { foot: 0.012, tall: 0.2, each: 0.4, side: 0, draw: g => {
-    rect(g, 0, 4, W, 14);
-    for (const cx of [0, 256, 512]){
-      for (let i = 0; i < 9; i++){
-        const a = Math.PI * (0.1 + 0.1 * i), far = i % 2 ? 158 : 206, c = Math.cos(a), s = Math.sin(a), w = 9;
-        poly(g, [[cx + c * 72 - s * w, 26 + s * 72 + c * w], [cx + c * far, 26 + s * far], [cx + c * 72 + s * w, 26 + s * 72 - c * w]]);
-      }
-      g.fillStyle = COL; g.beginPath(); g.arc(cx, 26, 56, 0, Math.PI); g.fill();
-      g.fillStyle = LIT; g.beginPath(); g.arc(cx, 26, 34, 0, Math.PI); g.fill();
+  wings: { foot: 0.03, tall: 0.36, each: 0.95, side: 0, cm: 1, crop: 1, long: 1.25, mirror: 1, blade: 0.55, under: 'feathers', draw: (g, bare) => {
+    // two wings that start either side of a blade down his back and sweep right round him
+    const feather = (x, y, l, h, w, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x - w * 0.2, y); g.bezierCurveTo(x + l * 0.25, y + h * 0.05, x + l * 0.85, y + h * 0.3, x + l, y + h); g.bezierCurveTo(x + l * 0.62, y + h * 0.62, x + l * 0.2, y + h * 0.42, x - w * 1.15, y + h * 0.2); g.fill(); };
+    for (let r = 0; r < 3; r++) for (let i = 17; i >= 0; i--){
+      const x = 4 + i * (5.4 - r * 0.2) + r * 1.2, k = 1 - i / 21, l = [20, 13, 7.5][r] * (0.55 + 0.45 * k), h = [33, 20, 11][r] * (0.36 + 0.64 * k), w = [4, 3.6, 3][r];
+      feather(x, 0.6, l + 0.8, h + 0.9, w + 1.1, '#000'); feather(x, 0.6, l, h, w, r === 1 ? '#b80000' : COL);
+      line(g, curve(t => 0.6 + h * (0.12 * t + 0.7 * t * t), 0.25, 0.86, 10).map(([t, y]) => [x + l * t * 0.92, y]), 0.3, DARK, 'round');
     }
+    rect(g, -1, 0, 97, 0.8);
+    if (bare) return;
+    poly(g, [[-4, 0.8], [-4, 36], [2.6, 36], [3.9, 0.8]], '#000');
+    g.save(); g.beginPath(); g.rect(-6, 9.2, 12, 60); g.clip();
+    for (const [w, c] of [[4.6, 'rgba(0,0,255,0.16)'], [3.6, 'rgba(0,0,255,0.3)'], [2.6, '#0000b4'], [1.15, LIT]]){ g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 8); g.lineTo(0, 33.6); g.stroke(); }   // (the light round it, its edge, its core)
+    g.restore();
+    rect(g, -1.1, 0.8, 2.2, 7.6); rect(g, -1.6, 8.2, 3.2, 1.1); rect(g, -1.4, 0.6, 2.8, 1.2); for (const y of [2.8, 4, 5.2]) rect(g, -1.1, y, 2.2, 0.5, DARK);
   } },
 
   // (across the ends of the traveller's scarf)
@@ -138,9 +146,10 @@ const PATTERNS = {
   // (the command cloak's piping)
   piping: { foot: 0.02, tall: 0.05, each: 0.1, side: 1, draw: g => { rect(g, 0, 0, W, 110); rect(g, 0, 190, W, 40); } },
 };
+PATTERNS.feathers = { ...PATTERNS.wings, draw: g => PATTERNS.wings.draw(g, true) };   // (the wings alone)
 // the rows of the customizer, by the slot that asks for them, and what each option draws
 export const TRIMS = {
-  robetrim: { band: 'band', key: 'key', braid: 'braid', script: 'script', weave: 'weave', dawn: 'dawn' },
+  robetrim: { band: 'band', key: 'key', braid: 'braid', script: 'script', weave: 'weave', dawn: 'wings' },   // (dawn: its id from when it was a row of suns, which saves hold)
   neck: { scarf: 'ends' },
   capetrim: { edge: 'edge', chevrons: 'chevrons', knot: 'knot', scales: 'scales', skull: 'skull' },
   banner: { war: 'war' },
@@ -153,10 +162,10 @@ const made = new Map();
 function picture(id){
   if (made.has(id)) return made.get(id);
   const P = PATTERNS[id], cv = document.createElement('canvas'), tall = P.emblem ? H + W : H;
-  cv.width = W; cv.height = tall;
-  const g = cv.getContext('2d');
+  const by = P.cm ? 2 : 1; cv.width = W * by; cv.height = tall * by;
+  const g = cv.getContext('2d'); g.scale(by, by);
   g.fillStyle = '#000'; g.fillRect(0, 0, W, tall);
-  g.save(); g.beginPath(); g.rect(0, 2, W, H - 4); g.clip(); g.setTransform(1, 0, 0, -1, 0, H); P.draw(g); g.restore();
+  g.save(); g.beginPath(); g.rect(0, 2, W, H - 4); g.clip(); g.translate(0, H); g.scale(1, -1); if (P.cm) g.scale(W / P.each / 100, H / P.tall / 100); P.draw(g); g.restore();
   if (P.emblem){ g.save(); g.setTransform(W * 0.47, 0, 0, -W * 0.47, W / 2, H + W / 2); P.emblem.draw(g); g.restore(); }
   const t = new THREE.CanvasTexture(cv);
   t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
@@ -193,26 +202,29 @@ function measure(C, both){
 /* the trim this look wears in `slot`, put on cloth C (nothing, when it wears none). key: the cloth's material (it gets one
    of its own here, since no two pieces are the same width); color: the material whose colour the trim takes. `scale`:
    smaller on a small piece (a tabard's tail); `sides` false: none up its sides, whatever the pattern says; `both`: on both
-   its faces (a banner); `over`: more for the cloth's material (styles.js mat) */
+   its faces (a banner); `over`: more for the cloth's material (styles.js mat); `long`: on the long
+   robe; `under`: the tabards' tails hang over it */
 const SEWN = { robetrim: ['plain', 'none'], capetrim: ['plain', 'none'], kamatrim: ['plain'] };   // (what each slot calls bare cloth)
 let _n = 0;
-export function wearTrim(k, C, slot, key, color, { scale = 1, sides = true, both = false, over = {} } = {}){
-  const id = trimOf(k.parts, slot) || (SEWN[slot] && typeof document !== 'undefined' && SEWN[slot].includes(k.parts[slot] || 'plain') ? 'sewn' : null);
+export function wearTrim(k, C, slot, key, color, { scale = 1, sides = true, both = false, over = {}, long = false, under = false } = {}){
+  let id = trimOf(k.parts, slot) || (SEWN[slot] && typeof document !== 'undefined' && SEWN[slot].includes(k.parts[slot] || 'plain') ? 'sewn' : null);
   if (!id) return C;
+  if (under && PATTERNS[id].under) id = PATTERNS[id].under;
   if (key) C.mesh.material = k.mat(key, { ...(C.mesh.geometry.attributes.color ? { paint: 1 } : {}), ...over, trim: ++_n });
   C.mesh.userData.threadSlot = slot;
-  return putTrim(C, id, k.mat(color).color, scale, sides, both);
+  return putTrim(C, id, k.mat(color).color, scale * (long && PATTERNS[id].long || 1), sides, both);
 }
 function putTrim(C, id, color, scale, sides, both){
   const P = PATTERNS[id], m = C.mesh.material, half = measure(C, both), E = P.emblem;
   const tex = picture(id), col = P.own ? m.color : P.col != null ? new THREE.Color(P.col) : color;
   // (a whole number of repeats from side to side, so both ends finish alike)
-  const each = 2 * half / Math.max(1, Math.round(2 * half / (P.each * scale)));
+  const each = P.crop && half < P.each * scale * 0.35 ? P.each * scale : 2 * half / Math.max(1, Math.round(2 * half / (P.each * scale))) * (P.blade ? 1.04 : 1);   // (...a blade's a little over, so the front edges stop short of its other half)
   const U = { uTrimMap: { value: tex }, uTrimCol: { value: col },
     uTrimB: { value: new THREE.Vector4(P.foot * scale, P.tall * scale, each, sides ? P.side : 0) },
+    uTrimG: { value: P.blade || 0 }, uTrimLit: { value: new THREE.Color(col) },   // (a woven blade's light, and its colour)
     uThread: { value: new THREE.Vector4(0, 0, 0, 0) },   // (the Jedi's path: dyeThread, below)
     uTrimE: { value: new THREE.Vector4(E ? E.y : 0, E ? Math.min(E.r, half * 0.94) : 0, tex.userData.share, P.mirror || 0) } };
-  C.mesh.userData.thread = U.uThread;
+  C.mesh.userData.thread = U.uThread; C.mesh.userData.lit = P.blade ? U.uTrimLit.value : null;
   const base = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
   m.onBeforeCompile = (sh, r) => {
     if (base) base.call(m, sh, r);
@@ -220,6 +232,9 @@ function putTrim(C, id, color, scale, sides, both){
     sh.vertexShader = 'attribute vec4 trimAt;\nvarying vec4 vTrim;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTrim = trimAt;');
     sh.fragmentShader = `varying vec4 vTrim;
       uniform sampler2D uTrimMap;
+      uniform float uTrimG;
+      uniform vec3 uTrimLit;
+      vec3 trimLit = vec3(0.0);
       uniform vec3 uTrimCol;
       uniform vec4 uThread;        // the edge's own dye, and how wide it is (0: none)
       uniform vec4 uTrimB, uTrimE;   // the band: foot, height, repeat, up the sides. The emblem: its middle, half its size, the band's share of the picture, mirrored
@@ -240,10 +255,17 @@ function putTrim(C, id, color, scale, sides, both){
         #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
           fold = clamp(vColor.r, 0.0, 1.5);
         #endif
-        vec3 dye = (uTrimCol * t.r + uTrimCol * 0.3 * t.g + min(uTrimCol * 1.45 + 0.05, vec3(1.0)) * t.b) * fold;
+        // a woven blade is white at its heart, and its owner's colour round that. On pale cloth the thread is deeper, and a
+        // white blade has that thread round it, or both are lost
+        float pale = step(1e-3, uTrimG) * smoothstep(0.3, 0.55, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));
+        float hi = max(uTrimLit.r, max(uTrimLit.g, uTrimLit.b)), lo = min(uTrimLit.r, min(uTrimLit.g, uTrimLit.b));
+        vec3 col = uTrimCol * mix(1.0, 0.62, pale), lit = min(col * 1.45 + 0.05, vec3(1.0));
+        if (uTrimG > 0.0) lit = mix(mix(uTrimLit, col, pale * smoothstep(0.55, 0.8, lo / max(hi, 1e-3))), vec3(1.0), smoothstep(0.8, 1.0, t.b) * 0.8);
+        vec3 dye = (col * t.r + col * 0.3 * t.g + lit * t.b) * fold;
+        trimLit = lit * t.b * uTrimG * (1.0 - 0.6 * pale);
         diffuseColor.rgb = diffuseColor.rgb * (1.0 - min(t.r + t.g + t.b, 1.0)) + dye;
         diffuseColor.rgb = mix(diffuseColor.rgb, uThread.rgb * fold, step(vTrim.y, uThread.w) * step(0.5, vTrim.w) * step(1e-4, uThread.w));
-      }`);
+      }`).replace('#include <opaque_fragment>', 'outgoingLight += trimLit;\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => key + '-trim';
   m.needsUpdate = true;
@@ -263,4 +285,9 @@ export function dyeThread(model, col, deep){
     const u = C.mesh.userData.thread;
     if (u && C.mesh.userData.threadSlot === 'robetrim') u.value.set(_dye.r, _dye.g, _dye.b, off ? 0 : deep ? THREAD.deep : THREAD.lean);
   }
+}
+
+/* the blade woven into the last trim burns in the colour of the wearer's own (model/wear.js, every frame) */
+export function lightTrim(target){
+  if (target.blade) for (const C of target.cloth || []) if (C.mesh.userData.lit) C.mesh.userData.lit.copy(target.blade.glow.material.color);
 }

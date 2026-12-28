@@ -1388,10 +1388,10 @@ export const HUB_WORLDS = {
     ambient: { kind: 'dust', color: 0xfff4dc, count: 120, size: 0.24 },
     warfront: { flyers: [{ kind: 'freighter', count: 1, alt: [140, 200], speed: [20, 30], every: [30, 50] }], epic: false },
     beats: { fog: 0xc8dce4, fill: 1.0, tint: 0xfff0d8 }, sound: 'temple' },
-  tyCouncil: { ...TY, fog: 0xc8dce4, fogStart: 1.0, fogEnd: 3.4, light: { ...TY_LIGHT, dir: [10, 40, -30] },
+  tyCouncil: { ...TY, fog: 0xc8dce4, fogStart: 1.0, fogEnd: 3.4, light: { ...TY_LIGHT, dir: [10, 40, 30] },
     floor: { kind: 'flagstone', base: 0xa0968c, seed: 23 }, outer: 0x8a8476, ground: TY_GROUND,
     ambient: { kind: 'dust', color: 0xfff4dc, count: 70, size: 0.22 }, beats: { fog: 0xc8dce4, fill: 1.0, tint: 0xfff0d8 }, sound: 'temple' },
-  // the landing platform: the council chamber's terrace out under the sky, a shuttle on its pad, ships passing over
+  // the landing platform: the Grand Hall's front terrace out under the sky, a shuttle on its pad, ships passing over
   tyLanding: { ...TY, backdrop: TY_VIEW.map(v => v.kind === 'peaks' ? { ...v, r: v.r.map(r => r * 1.75), h: v.h.map(h => h * 1.2) } : v), fog: 0xc8dce4, fogStart: 1.0, fogEnd: 3.4, light: { ...TY_LIGHT, dir: [-34, 40, -8] },
     floor: { kind: 'flagstone', base: 0xa89e90, seed: 29 }, outer: 0x8a8476, ground: TY_GROUND,
     ambient: { kind: 'dust', color: 0xfff4dc, count: 60, size: 0.22 },
@@ -1404,7 +1404,7 @@ export const HUB_WORLDS = {
     light: { ...TY_LIGHT, sunI: 1.75, fill: 0.86, dir: [-14, 46, 20] },
     floor: { kind: 'flagstone', base: 0x8c8484, seed: 41 }, outer: 0x5a5650, ground: TY_GROUND,
     ambient: { kind: 'dust', color: 0xd8f0ff, count: 90, size: 0.2 }, beats: { fog: 0x9cb0c8, fill: 1.0, tint: 0xd8ecff }, sound: 'temple' },
-  // the trophy hall past the archives: warm lamplight on pale stone, a little dust in the air
+  // the trophy hall by the archives: warm lamplight on pale stone, a little dust in the air
   tyTrophy: { mist: false, ...TY, fog: 0xc8bcb0, fogStart: 1.1, fogEnd: 3.6,
     light: { ...TY_LIGHT, sunI: 1.75, fill: 0.88, dir: [16, 46, 18] },
     floor: { kind: 'flagstone', base: 0x9c9088, seed: 43 }, outer: 0x5a5650, ground: TY_GROUND,

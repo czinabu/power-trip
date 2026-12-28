@@ -67,7 +67,7 @@ export const NEWS = [
   { id: 'part', act: ['forge'],
     task: { temple: 'Take your new part to the saber forge', kamino: 'Fit your new gear at the armour stand', covert: 'Take your find to the anvil' },
     say: {
-      temple: 'You have earned a new part for your blade. Build it in at the saber forge, beneath the grand hall.',
+      temple: 'You have earned a new part for your blade. Build it in at the saber forge, down past the training wing.',
       kamino: 'New gear came through the quartermaster for you. Fit it at the armour stand in the armory.',
       covert: 'You have brought back something worth forging. Come to my anvil.',
     } },

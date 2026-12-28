@@ -349,6 +349,20 @@ It is then in `GAME.mapLevels()`, so these cover it by its slug:
     MAPS=<slug> npm run smoke:collision
     HERO=maps npm run smoke:routes
 
+## The hidden temple's floor plan (`data/hub.js` TEMPLE_WINGS)
+
+In from outside you are in the **Grand Hall**, and the other rooms stand round it in a square. North is up, as on the map and the
+compass; `data/hub.js` has the same drawing over the wings.
+
+- **North**: the landing platform, the stair down to the valley and the ship. **East**: training. **West**: the archives. **South**: the council.
+- The two corners join their neighbours: the trophy hall sits between the archives (what the Order knows) and the council (the raids it
+  sends you on), the saber forge between training and the council. So no room is a dead end, and none is more than two doors from the hall.
+- The landing platform stays north of the hall: the valley's stair comes up to it from the north (`data/zones.js` `door`), so the way
+  you were walking and the compass still agree on the far side of the door.
+- A door stands in the middle of its wall. Before giving a wall one, clear what stands within 4 m of the middle on both sides of it.
+- The map (`ui/hub-map.js`) lines a room up with every door it has. After moving a door, take the pictures again: `tools/shots/hub-plans.mjs`.
+- Tested by smoke:temple, which walks the whole way round.
+
 ## The valley outside the temple (`data/zones.js` ZONES.tython, `game/valley.js`)
 
 ![The way out of the temple, the way back in, the great falls, the seeing stone on its hill](screenshots/tython-valley.jpg)

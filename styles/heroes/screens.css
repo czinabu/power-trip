@@ -59,7 +59,7 @@
 #moreBtn,#overlay.st-dead.more #moreBtn{display:none}
 #overlay.st-dead #moreBtn{display:inline-flex}
 #overlay.st-dead:not(.more) .ov-actions :is(#formsBtn,#loadBtn,#settoggle,#ctltoggle,#cxtoggle,#pfBtn,#coopBtn,#rmtoggle,#exitBtn),#overlay.st-dead .ov-foot{display:none}
-body:has(#overlay.st-dead[style*="flex"]) :is(#hud,#boonstrip,#banner){visibility:hidden}   /* (it showed through behind the words) */
+body.up-dead :is(#hud,#boonstrip,#banner){visibility:hidden}   /* (it showed through behind the words) */
 #runsummary .rs-by{margin:0 0 18px;font:500 18px/1.4 var(--hx-read);color:var(--hx-text);text-shadow:0 1px 2px var(--hx-ink)}
 #overlay.st-dead:not(.paid) #runsummary .rs-title{margin-bottom:12px}
 #overlay.st-dead #runsummary .rs-more>summary{display:block;width:max-content;margin:4px auto 0;padding:9px 12px;cursor:pointer;pointer-events:auto;list-style:none;font:600 13px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-soft)}

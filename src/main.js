@@ -158,6 +158,7 @@ import { updateWheel, wheelOpen } from './allies/wheel.js';
 import { downed, heroCanGoDown } from './game/revive.js';
 import { updateComms, clearComms, commsBusy, storyBeat, comms } from './game/story.js';
 import { updateHearing } from './game/hear.js';
+import './ui/body-flags.js';   // what is up on the screen, as classes on the body
 import { updateHudStage } from './ui/hud-stage.js';
 import { updateHudShow } from './ui/hud-show.js';
 import { updateSpeakerArrow } from './ui/speaker-arrow.js';

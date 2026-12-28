@@ -39,9 +39,11 @@ export function bark(obj, text, opts = {}){
   b.hold = BARK.base + String(text).length * BARK.perChar;
   b.who.textContent = opts.who || ''; b.who.style.display = opts.who ? '' : 'none';
   b.say.textContent = text;
+  b.w = 0;   // (its size on screen is read again, once, when it is next placed)
   b.el.style.setProperty('--bk', opts.color || '#bfe8ff');
   heard(obj, String(text), opts.who);
 }
+addEventListener('resize', () => { for (const b of pool) b.w = 0; });
 export const barksUp = () => pool.filter(p => p.obj && p.t < p.hold + BARK.fade).map(p => p.say.textContent);
 export function clearBarks(){ for (const b of pool){ b.obj = null; b.el.style.opacity = '0'; } }
 // dt: 0 holds every tag where it is (a pause) · show: false hides them (a cutscene, a menu) without losing their time
@@ -60,7 +62,8 @@ export function updateBarks(dt, show){
     b.obj.getWorldPosition(P); P.y += b.y + BARK.lift;
     P.project(camera);
     if (P.z > 1){ b.el.style.opacity = '0'; continue; }   // (behind the lens)
-    const w = b.el.offsetWidth, h = b.el.offsetHeight;
+    if (!b.w){ b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; }   // (asked every frame, it made the browser lay the page out twice a frame)
+    const w = b.w, h = b.h;
     const x = Math.min(W - E - w / 2, Math.max(E + w / 2, (P.x * 0.5 + 0.5) * W)) - w / 2;
     let y = Math.min(H - E, Math.max(E + h, (-P.y * 0.5 + 0.5) * H)) - h;
     // two speakers side by side: the tags stack instead of printing over each other

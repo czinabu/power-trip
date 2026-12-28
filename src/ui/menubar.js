@@ -95,7 +95,7 @@ function draw(){
 /* the line of prompts along the bottom: the keys, or the pad's own buttons */
 let said = '';
 function hints(up, p){
-  const home = isMenuState(), k = (kb, b, w) => '<span>' + (pad.active ? b : kb).split(' ').map(x => '<kbd' + (pad.active ? ' class="pg" data-b="' + x + '"' : '') + '>' + x + '</kbd>').join('') + w + '</span>';
+  const home = isMenuState(), k = (kb, b, w) => { const ks = (pad.active ? b : kb).split(' '); return '<span' + (ks.length < 4 ? ' class="few"' : '') + '>' + ks.map((x, i) => '<kbd class="' + (pad.active ? 'pg' : '') + (i === ks.length - 1 ? ' last' : '') + '"' + (pad.active ? ' data-b="' + x + '"' : '') + '>' + x + '</kbd>').join('') + w + '</span>'; };
   const root = home && !p && menuTab() === 'play' && menuStep() === 'mode' && !overlay.classList.contains('mpage');
   const s = !up ? '' : k('Q E', 'LB RB', p ? 'pages' : 'tabs') + (home && !p && !overlay.classList.contains('mpage') ? k('1 2 3', 'LT RT', 'hero') : '') + k('↑ ↓', 'LS', 'move') + k('Enter', 'A', 'select') + (root ? '' : k('Esc', 'B', 'back'));
   if (s === said) return;

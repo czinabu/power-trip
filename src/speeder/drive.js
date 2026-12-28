@@ -159,19 +159,21 @@ shared.rideLens = v => {
 /* ---------- his body (player/animation.js) ---------- */
 const BUSY = () => player.atkT > 0 || player.castT > 0 || player.palmT > 0 || player.judgeT > 0 || player.blockHeld || player.mendT > 0 || player.barrierT > 0 && !isGunner() || player.flaming || player.cueT > 0;
 const _lean = { x: 0, z: 0 };
+const seated = () => D.free ? Math.max(0, Math.min(1, D.free.on * 1.6 - 0.6)) : 1;   // (swinging up onto his own: free.js)
 export function saddle(){   // once the legs are done: the arms aim from here
   if (!D.bike || !riding()) return;
   if (D.leap) return;
+  const w = seated();
   const calm = !BUSY() && !(player.aiming > 0) && !player.firing && !player.zoom;
   D.sway += ((calm ? 0.34 : 0.1) - D.sway) * 0.1;
   const turn = Math.cos(player.faceYaw - player.ride.face);
   _lean.x = D.sway * Math.max(0, turn); _lean.z = -D.roll * 0.45 * turn * -1;   // (the rig is mirrored on x)
   if (player.downed){ _lean.x = 0.9; _lean.z = 0; }
-  seatBody(player, D.bike, 1, _lean);
+  seatBody(player, D.bike, w, _lean);
 }
 export function saddleLast(dt){
   if (!D.bike || !riding() || D.leap) return;
-  seatBody(player, D.bike, 1, _lean);
+  seatBody(player, D.bike, seated(), _lean); if (seated() < 1) return;
   const two = isGunner() && (player.aiming > 0 || player.firing || player.zoom || player.blockHeld), off = !isGunner() && player.offSaber && player.offSaber.visible;
   D.grip += ((BUSY() || two || off ? 0 : 1) - D.grip) * Math.min(1, dt * 11);
   gripHand(player, D.bike, player.downed ? 1 : D.grip);
@@ -190,7 +192,7 @@ function gloom(dt){
 /* ---------- once a frame, before the hero moves (main.js) ---------- */
 export function updateRide(dt, live = true){
   SWEEP.ground = onRoad() ? ROAD.v : 0; SWEEP.v = SWEEP.ground * 0.6;
-  if (!onRoad()){ if (D.bike) dropBike(); if (dark){ dark = false; setMood(null); } return; }
+  if (!onRoad()){ if (D.bike && !D.free) dropBike(); if (dark){ dark = false; setMood(null); } return; }
   if (dt > 0){
     const want = FIELD.want != null ? FIELD.want : D.boostT > 0 ? RIDE.boostSpeed : RIDE.speed;
     const pace = FIELD.pace && FIELD.pace();
@@ -207,7 +209,7 @@ export function updateRide(dt, live = true){
 export function roadBuilt(){
   if (riding()) player.ride = null;
   if (FIELD.leave) FIELD.leave();
-  dropBike();
+  dropBike(); D.free = null; shared.rideView = null;
   if (shared.arenaLevel && shared.arenaLevel.ride) return;
   if (ROAD.on){ stopRoad(); dropScenery(); }
   shared.rideSky = null;

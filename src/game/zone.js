@@ -51,6 +51,7 @@ import { roomToLook } from './blocking.js';
 import { startValley, updateValley } from './valley.js';
 import { hubIdFor } from './hub.js';
 import { payoffBegin } from './payoff.js';
+import { layFree, bringFree, freeMark } from '../speeder/free.js';
 
 // what a zone hands out up front: what this hero's own story has handed out so far (game/zone-gate.js), no more
 function storyKit(){
@@ -95,13 +96,14 @@ export function startZone(key = 'jedha', opts = {}){
   hookUp();
   endMission();   // (left for a zone from the menu, a mission would go on giving its orders and its music out here)
   payoffBegin('z:' + key);   // what this visit pays (game/payoff.js)
-  ZN.key = key; ZN.Z = Z; ZN.district = null; ZN.named = null; ZN.distT = 0; ZN.near = null; ZN.shownKey = ''; ZN.pin = null;
+  shared.atStone = false; ZN.key = key; ZN.Z = Z; ZN.district = null; ZN.named = null; ZN.distT = 0; ZN.near = null; ZN.shownKey = ''; ZN.pin = null;
   G.missionKit = null;   // (not the guns last picked on the Missions page: the zone's kit is your story's)
   startLevel(0, { level: Z.level, mission: true, zone: key, foeLook: Z.foeLook });   // (a zone may dress its foes: the gate ruins' Hollow Choir)
   storyKit();
   G.waveTotal = 2;   // ...and foes as tough as an early wave (each district sets its own when its fights begin)
   noteZone(key, 'stones', Z.waystones.find(w => w.gate).id);   // the gate's stone is yours from the first visit
   const at = opts.at && Z.waystones.find(w => w.id === opts.at);
+  layFree(Z.speeder);   // (a speeder of your own, where the country is wide enough for one)
   land(at ? [at.x, at.z + 3, Math.PI] : Z.spawn, !at && Z.door ? Z.door.y : 0);
   ZN.arrived = performance.now(); doorOff = true;
   if (opts.guest){
@@ -126,6 +128,7 @@ function land([x, z, yaw], y = 0){
   const [px, pz] = y ? [x, z] : roomToLook([s.x, s.z, yaw]);   // (and room for the camera behind them: the shuttle is parked right at their back, game/blocking.js)
   playerPos().set(px, y, pz); G.yaw = player.faceYaw = yaw; G.pitch = 0.08;
   player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0;
+  if (ZN.arrived && y === 0 && ZN.landed === ZN.Z) bringFree(px, pz, yaw); ZN.landed = ZN.Z;   // (landed again: it is beside you)
   regroupSquad();   // (the trooper's clones come along: allies/squad.js)
 }
 
@@ -222,6 +225,7 @@ export function updateZone(dt){
     }
     if (dd < T.reach && !(G.zoneFallT > 0)) ZN.near = w;
   }
+  shared.atStone = !!ZN.near;
   const key = ZN.near ? ZN.near.id + (pad.active ? ':pad' : '') : '';
   if (e && key !== ZN.shownKey){
     ZN.shownKey = key;
@@ -235,7 +239,7 @@ export function zoneMarks(){
   if (!G.zone || !ZN.Z) return [];
   const memo = zoneMemo(ZN.key);
   return [...ZN.Z.waystones.map(w => ({ x: w.x, z: w.z, kind: memo.stones[w.id] ? 'spot' : 'part', label: w.name })), ...zoneQuestMarks(),
-    ...(ZN.pin ? [{ x: ZN.pin.x, z: ZN.pin.z, kind: 'pin' }] : [])];
+    ...[freeMark()].filter(Boolean), ...(ZN.pin ? [{ x: ZN.pin.x, z: ZN.pin.z, kind: 'pin' }] : [])];
 }
 export const zoneLabel = (key) => (ZONES[key] || ZONES.jedha).name;
 export { ZONE_PREFIX };

@@ -6,8 +6,11 @@ import { ROAD, turnInto, halfAt } from './road.js';
 import { makeBike } from './bikes.js';
 import { slamTo } from './drive.js';
 import { sendRider, leapTarget, leapOn, layMine, dropSaddle } from './riders.js';
+import { mountFree, stepOff, freeOffer, freeSpeed, bringFree } from './free.js';
+import { trailCount, trailPoints } from '../fx/trails.js';
+import { ROADS } from '../data/zone-orvane.js';
 import { mateSeats } from './mates.js';
 import { rideState } from '../game/ride.js';
 import { partnerRide } from '../net/partner.js';
 
-export const SPEEDER = { D, FIELD, ROAD, turnInto, makeBike, sendRider, leapTarget, leapOn, layMine, dropSaddle, half: halfAt, slam: slamTo, mates: mateSeats, partner: partnerRide, gap: n => { rideState().gap = n; } };
+export const SPEEDER = { D, FIELD, ROAD, turnInto, makeBike, sendRider, leapTarget, leapOn, layMine, dropSaddle, half: halfAt, slam: slamTo, mates: mateSeats, partner: partnerRide, free: { on: mountFree, off: stepOff, offer: freeOffer, speed: freeSpeed, bring: bringFree, trails: trailCount, points: trailPoints, roads: ROADS }, gap: n => { rideState().gap = n; } };

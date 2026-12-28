@@ -13,15 +13,17 @@
 
 import { KINDS as CITY_KINDS } from '../world/zones/zone-kit.js';
 import { WILD_KINDS } from '../world/zones/tython-kit.js';
+import { ORVANE_KINDS, mesaFoot, mesaSeed } from '../world/zones/orvane-kit.js';
 import { ZONE_WORLDS } from '../data/worlds.js';
 
 export const MAP_ART = {
   ppm: 4,          // canvas pixels per metre
+  most: 2048,      // …and pixels across at most: a country gets fewer to the metre
   margin: 10,      // m of ground drawn round the zone's square
   skipOver: 2,     // a solid that starts this high (an awning, a dome's drum) is overhead, not a footprint
 };
 
-const KINDS = { ...CITY_KINDS, ...WILD_KINDS };
+const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS };
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
 const mix = (a, b, t) => { const A = [a >> 16 & 255, a >> 8 & 255, a & 255], B = [b >> 16 & 255, b >> 8 & 255, b & 255];
   return (A.map((v, i) => Math.round(v + (B[i] - v) * t)).reduce((s, v) => (s << 8) | v, 0)) >>> 0; };
@@ -36,6 +38,9 @@ const MAP_GROUND = {
     c.stroke(); c.setLineDash([]); },
   lake: (c, p, C) => { c.beginPath(); c.ellipse(p.x, p.z, p.a, p.b, 0, 0, Math.PI * 2); paint(c, C.water, C.ink, 1.5); },
   river: (c, p, C) => { line(c, p.to ? [...p.pts, p.to] : p.pts, C.water, p.w * 2); },
+  mesa: (c, p, C) => { const f = mesaFoot(mesaSeed(p)); for (const [k, col] of [[1.12, C.rock], [0.8, C.top]]){ c.beginPath(); for (let i = 0; i < 48; i++){ const a = i / 24 * Math.PI, r = p.r * f(a) * k; c[i ? 'lineTo' : 'moveTo'](p.x + Math.cos(a) * r, p.z + Math.sin(a) * r); } c.closePath(); paint(c, col, C.ink, 1.6); } },
+  hill: (c, p, C) => { c.globalAlpha = 0.35; c.beginPath(); c.ellipse(p.x, p.z, p.a * 0.8, p.b * 0.8, 0, 0, Math.PI * 2); paint(c, C.low, null); c.globalAlpha = 1; },
+  brine: (c, p, C) => { rect(c, p.x0, p.z0, p.x1, p.z1, p.col || C.water, C.ink, 0.8); },
   fountain: (c, p, C) => { circle(c, p.x, p.z, p.r * 0.7, C.water, null); },
 };
 
@@ -88,7 +93,7 @@ const cache = new Map();
 export function zoneMapArt(Z, plan, opts = {}){
   const key = Z.level.layout + (opts.districts ? ':d' : '');
   if (cache.has(key)) return cache.get(key);
-  const { ppm, margin } = MAP_ART, half = Z.size / 2 + margin, size = half * 2;
+  const { margin } = MAP_ART, half = Z.size / 2 + margin, size = half * 2, ppm = Math.min(MAP_ART.ppm, MAP_ART.most / size);
   const cv = document.createElement('canvas');
   cv.width = cv.height = Math.round(size * ppm);
   const c = cv.getContext('2d'), C = colours(Z);
@@ -98,15 +103,15 @@ export function zoneMapArt(Z, plan, opts = {}){
   c.fillStyle = C.ground; c.fillRect(-Z.size / 2, -Z.size / 2, Z.size, Z.size);
   const pieces = (plan && plan.pieces) || [];
   for (const [l, w] of (plan && plan.roads) || []) line(c, l, C.road, w * 2);   // (open country's paths; a city's streets are the ground itself)
-  for (const p of pieces) if (MAP_GROUND[p.t]) MAP_GROUND[p.t](c, p, C);
+  for (const p of [...pieces, ...((plan && plan.marks) || [])]) if (MAP_GROUND[p.t]) MAP_GROUND[p.t](c, p, C);
   // every footprint, lowest first, so a tower stands over the step at its foot
-  const foot = [];
+  const foot = ((plan && plan.set) || []).filter(isFootprint);   // (what the zone put down whole: world/zone-stream.js SETS)
   for (const p of pieces){
-    const K = KINDS[p.t]; if (!K || p.t === 'waystone') continue;   // (the waystones are marks, drawn live)
+    const K = KINDS[p.t]; if (!K || p.t === 'waystone' || p.t === 'mesa' || p.t === 'hill') continue;   // (the waystones are marks, drawn live)
     const out = []; K.solids(p, out);
     for (const s of out) if (isFootprint(s)) foot.push(s);
   }
-  inkFootprints(c, foot, C);
+  inkFootprints(c, foot, C, ppm);
   if (opts.districts){
     c.strokeStyle = C.border; c.lineWidth = 1.6 / ppm; c.setLineDash([6 / ppm, 5 / ppm]);
     for (const d of Z.districts){ c.beginPath(); c.rect(d.x0, d.z0, d.x1 - d.x0, d.z1 - d.z0); c.stroke(); }

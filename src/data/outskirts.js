@@ -18,6 +18,7 @@ export const OUTSKIRTS_STYLE = {
   kmDeck: 'none', kmWar: 'none', kmRange: 'none', kmHalls: 'none', kmArmory: 'none',
   mfForge: 'none', mfClan: 'none', mfPit: 'none', mfVault: 'none', mfHangar: 'none',
   jungle: 'forest', holdfast: 'forest',
+  zoOrvane: 'none',   // the open flats bring their own land (data/worlds-orvane.js)
   zoTython: 'none',   // the hidden valley: cliffs all round it, and its own pines and peaks past them (data/worlds.js)
   crashnight: 'rocks', saltflats: 'rocks', canyon: 'rocks', refuge: 'rocks', warcamp: 'rocks', hall: 'rocks', forge: 'rocks', approach: 'rocks', sith: 'rocks', sithGate: 'rocks',
   zoRuins: 'rocks',   // the gate ruins: a basin of black rock, the dead city's edges lost in it

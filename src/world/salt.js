@@ -1,7 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 /* A LIVED-IN EDGE: backdrop pieces for the ground just past a map, where you walk along it and look out (world/land.js lists
    them with the rest; a theme places them in its backdrop).
-     saltworks  brine ponds, raked cones of salt, windmills and sheds, off one side: side, cols, rows, pond, colors, salt, wood, wall
+     saltworks  brine ponds, raked cones of salt, windmills and sheds, off one side: side, cols, rows, pond, colors, salt, wood, wall (the open
+                flats of Orvane build it with solids and walk among it: zones/orvane-sets.js)
      waymarks   posts with cloth down both sides of each road out, and a rope across it at the edge: cloth, wood, stone
      litter     stones, salt crystals, scrub, jars and moisture masts, thick by the edge and thinning out: n, rock, salt, leaf, clay, metal
    What moves is only noted here (the windmills' sails: grp.userData.sails) and turned by world/folk.js. */
@@ -19,7 +20,7 @@ const cone = (r, h) => turned([[r * 1.08, 0], [r * 0.93, h * 0.08], [r * 0.5, h 
 /* ---------- brine: still water a hand deep, tinted by what grows in it, with the sky lying on it ---------- */
 export const BRINE = { uBrineT: { value: 0 }, uBrineTop: { value: new THREE.Color(0x5fb4d0) }, uBrineLow: { value: new THREE.Color(0xf7dfba) }, uBrineSalt: { value: new THREE.Color(0xf4ece6) } };
 let brineMat = null;
-function brine(){
+export function brine(){
   if (brineMat) return brineMat;
   const m = brineMat = new THREE.MeshBasicMaterial({ vertexColors: true });
   m.onBeforeCompile = sh => {
@@ -39,8 +40,9 @@ float bN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
   float bN1 = bN(vPW.xz * 0.35);
   vec3 water = diffuseColor.rgb * (0.86 + 0.28 * smoothstep(0.42, 0.58, bN(vPW.xz * 0.13 + 3.0)));
   vec3 air = mix(uBrineLow, uBrineTop, smoothstep(0.02, 0.5, up.y + (bN(vPW.xz * 0.06) - 0.5) * 0.12));
-  float f = 0.06 + 0.5 * pow(1.0 - clamp(-ray.y, 0.0, 1.0), 3.0);
-  water = mix(water, air * mix(vec3(1.0), normalize(diffuseColor.rgb + 0.12) * 1.6, 0.6), f);
+  float open = step(9000.0, vPond.w);                                           // (a whole sheet of it, a finger deep: a mirror)
+  float f = mix(0.06 + 0.5 * pow(1.0 - clamp(-ray.y, 0.0, 1.0), 3.0), 0.35 + 0.6 * pow(1.0 - clamp(-ray.y, 0.0, 1.0), 2.0), open);
+  water = mix(water, air * mix(vec3(1.0), normalize(diffuseColor.rgb + 0.12) * 1.6, 0.6 * (1.0 - open)), f);
   float g = max(dot(up, vec3(uLook[8], uLook[9], uLook[10])), 0.0);
   water += vec3(1.0, 0.9, 0.7) * (smoothstep(0.985, 0.995, g + (bN(vPW.xz * vec2(1.3, 4.0) + uBrineT * 0.7) - 0.6) * 0.03) * 1.1 + pow(g, 14.0) * 0.12);
   float crust = 1.0 - smoothstep(0.35, 0.75, edge + (bN1 - 0.5) * 1.5);          // salt grown in from the bank, and in rafts
@@ -61,7 +63,7 @@ export const SALT = {
   saltworks(grp, o, half, R, K){
     const [lx, lz] = K.lim(), at = frame(o.side, lx, lz), [pw, pd] = o.pond || [19, 12], bund = 2.2, ew = o.side === 'e' || o.side === 'w', ponds = [];
     const salt = K.mat(o.salt), earth = K.mat(o.earth ?? o.salt), wood = K.mat(o.wood), wall = K.mat(o.wall), put = (g, m, u, d, y = 0, ry = 0) => { const [x, z] = at(u, d); return K.put(grp, g, m, x, y, z, 0, ry, 0); };
-    const from = o.from ?? 5.5, road = 6;
+    const from = o.from ?? 5.5, road = 6, block = (u, d, r, h) => { if (o.solid){ const [x, z] = at(u, d); o.solid.push({ x, z, r, h }); } };   // (`solid`: the list its collision goes on, where you can walk among it)
     for (let c = 0; c < o.cols; c++) for (let r = 0; r < o.rows * 2; r++){
       const s = r % 2 ? 1 : -1, n = r >> 1, d0 = from + c * (pw + bund), u0 = s > 0 ? road + n * (pd + bund) : -road - n * (pd + bund) - pd;
       if (c && R() < 0.08) continue;                                                          // one let go dry
@@ -78,11 +80,11 @@ export const SALT = {
     // THE HARVEST: the big cones, in rows at both ends of the first ponds
     for (let i = 0; i < (o.cones ?? 26); i++){
       const s = i % 2 ? 1 : -1, n = i >> 1, r = 1.25 + R() * 0.75; if (R() < 0.12) continue;
-      put(cone(r, r * (1.05 + R() * 0.25)), salt, s * ((o.heap ?? 30) + (n % 5) * 4.3 + R()), 4.6 + Math.floor(n / 5) * 4.2 + R() * 0.8, 0, R() * 3);
+      const u = s * ((o.heap ?? 30) + (n % 5) * 4.3 + R()), d = 4.6 + Math.floor(n / 5) * 4.2 + R() * 0.8; put(cone(r, r * (1.05 + R() * 0.25)), salt, u, d, 0, R() * 3); block(u, d, r * 0.8, r * 1.1);
     }
     // THE WINDMILLS: a whitewashed tower, a tiled cap, six cloth sails (turned by world/folk.js)
     for (const [u, d, k = 1] of o.mills || []){
-      const [x, z] = at(u, d), h = 8.5 * k, ry = o.wind ?? 0.5, m = K.mat(o.wall);
+      block(u, d, 2.8 * k, 9.4 * k); const [x, z] = at(u, d), h = 8.5 * k, ry = o.wind ?? 0.5, m = K.mat(o.wall);
       K.put(grp, turned([[3 * k, 0], [2.7 * k, h * 0.3], [2.1 * k, h], [2.3 * k, h + 0.25 * k], [2.3 * k, h + 0.6 * k]], 14), m, x, -0.1, z);
       K.put(grp, turned([[2.7 * k, 0], [1.2 * k, 1.5 * k], [0, 2.3 * k]], 14), K.mat(o.cap), x, h + 0.45 * k, z);
       const hx = Math.sin(ry), hz = Math.cos(ry);
@@ -91,7 +93,7 @@ export const SALT = {
       (grp.userData.sails ||= []).push({ x: x + hx * 3.3 * k, y: h + 1.1 * k, z: z + hz * 3.3 * k, ry, r: 6.4 * k });
     }
     for (const [u, d, w = 5, l = 9] of o.sheds || []){                                      // a store: thick walls, a round roof
-      const a = ew ? l : w, b = ew ? w : l; put(roundBlock(b / 2, 2.4, a / 2, { r: 0.4, batter: 0.2, lip: 0.2, seg: 2 }), wall, u, d, 1.2);
+      const a = ew ? l : w, b = ew ? w : l; if (o.solid){ const [x, z] = at(u, d); o.solid.push({ x, z, hx: b / 2, hz: a / 2, h: 3.4, box: true }); } put(roundBlock(b / 2, 2.4, a / 2, { r: 0.4, batter: 0.2, lip: 0.2, seg: 2 }), wall, u, d, 1.2);
       put(new THREE.CylinderGeometry(w / 2 - 0.2, w / 2 - 0.2, l - 0.4, 14, 1, false, 0, PI).rotateZ(PI / 2).rotateY(ew ? PI / 2 : 0).scale(1, 0.55, 1), K.mat(o.cap), u, d, 2.4);
     }
   },

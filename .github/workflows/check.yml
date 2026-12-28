@@ -78,6 +78,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run smoke:foe-ik
+      - run: npm run smoke:animation-contract
       - run: npm run balance:check
       - run: npm run sounds:check
       - name: Roadmap entries live one per file in src/data/roadmap/ (see its README)

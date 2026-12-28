@@ -12,6 +12,7 @@
     "sounds:check": "node tools/sound-check.mjs",
     "balance:check": "node tools/balance-check.mjs",
     "smoke:foe-ik": "node tools/smoke/foe-ik.mjs",
+    "smoke:animation-contract": "node tools/smoke/animation-contract.mjs",
     "preview": "vite preview",
     "desktop": "node desktop/build.mjs run",
     "desktop:exe": "node desktop/build.mjs exe",

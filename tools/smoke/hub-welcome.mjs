@@ -154,7 +154,7 @@ for (const hero of HEROES){
     check(await greeted(), `${hero}: save file 2 gets its own welcome`);
 
     // NEWS AT HOME (game/hub-news.js): the story moves on (Act I cleared), and coming home what it opened is on the list, the
-    // most useful first: the ship to Jedha (out of the hall's front door), then sparring. Each stays until the hero has been
+    // most useful first: the ship to Jedha (past the council, out of the hall's south door), then sparring. Each stays until the hero has been
     // (the Jedi: the gunners' Act I also deals a new gun, whose card comes first and holds the news back until it closes)
     if (hero === 'jedi'){
       await page.evaluate((h) => { localStorage.setItem('sw_camp_ch_' + h, JSON.stringify(['siege', 'archive', 'refuge', 'trial-first'])); localStorage.removeItem('sw_hubquest_temple'); }, hero);   // (no list kept: a file welcomed before there was one)
@@ -167,7 +167,7 @@ for (const hero of HEROES){
       const n1 = await home();
       check(n1 && n1.kind === 'news' && n1.stop.wing === 'landing' && n1.beacon, `${hero}: home with Jedha open, the list leads to the ship, and holds no starter steps (${JSON.stringify(n1 && n1.rows.map(r => r.task))})`);
       check(n1 && n1.rows.length === 3 && n1.rows[1].id !== n1.rows[2].id && n1.rows[1].wing === 'training', `${hero}: ...with the sparring hall and a master after it, and no more than three`);
-      check(/north door/.test(await list()) && /Jedha/.test(await list()), `${hero}: ...through the door toward it, and says why`);
+      check(/south door/.test(await list()) && /Jedha/.test(await list()), `${hero}: ...through the door toward it, and says why`);
       await shot('news');
       const n2 = await home();
       check(n2 && n2.rows.length === 3, `${hero}: not been yet: they are all still there the next time`);
@@ -177,6 +177,12 @@ for (const hero of HEROES){
       check(await page.waitForFunction(() => !GAME.hub.welcome.state.kind, null, { timeout: 60000 }).then(() => true, () => false), `${hero}: a finished list goes`);
       const n3 = await home();
       check(n3 && !n3.kind && !(await list()), `${hero}: once done, nothing comes back`);
+      // the clones' camp down in the valley: the light is at the hall's great door, the way out on foot
+      await page.evaluate(() => { const p = GAME.PROFILE.profileOf('jedi'); p.cleared['after-you'] = 1; GAME.PROFILE.saveProfile(); });
+      const y = await home(), at = await page.evaluate(() => GAME.hub.welcome.state.target);
+      check(y && y.kind === 'news' && y.stop.wing === 'hall' && y.stop.id === 'out' && at && at.z < -38, `${hero}: the clones' camp: the light is at the great door (${JSON.stringify([y && y.rows, at])})`);
+      await page.evaluate(() => { const q = JSON.parse(localStorage.getItem('sw_hubquest_temple')); Object.assign(q.news[0], { wing: 'landing', station: 'shuttle' }); localStorage.setItem('sw_hubquest_temple', JSON.stringify(q)); });
+      const y2 = await home(); check(y2 && y2.stop && y2.stop.id === 'out', `${hero}: ...and so is a step kept from when the way out was the platform's`);
       // a save that had it all before the news existed isn't walked round what it already knows
       await page.evaluate(() => { localStorage.setItem('sw_files', JSON.stringify({ active: 3, files: { 1: { at: 1 }, 2: { at: 2 }, 3: { at: 3, fresh: true } } })); });
       await page.reload();

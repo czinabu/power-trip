@@ -132,6 +132,10 @@ frame per living duellist.
   measure you from just outside it for a beat, then wind up from up to `reachIn` further out than a trooper would and
   step in through the wind-up and the cut. After a string (not a finisher) they skip back out. A share of their slips
   (`side`) are sidesteps round you instead of a backstep. The attack-turn limit is unchanged: measuring holds the turn.
+  Between strikes they keep moving (`FEET` in `src/data/duel-ground.js`, `src/enemies/duel-ground.js`): every beat they
+  circle, press in, give ground or hold, by their form and by who is tiring, and the feet are planted before the blade comes.
+- **Giving ground:** a blow drives whoever took or blocked it back a step (`GIVE`): less for a clean block, more for a
+  wrong side or a guard knocked wide. A parry holds the hero where he stands and drives the foe back.
 - **Counter:** a foe that turns a blow may answer at once, but only if it holds or can take a free attack turn.
 - **Saber lock:** your cut meeting a duellist's strike mid-arc binds the blades (`LOCK`). It drives into you in waves
   (`DUEL.lock.surge`), and one LMB press as each lands turns it back; a press too soon doesn't, so clicking fast loses.

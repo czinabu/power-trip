@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { loft, limb, plate, block, shard, chamfer, ngon, gripHand, KEEL, SHIELD, HEAD } from '../player/model/shapes.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bakeDesign, instantiate } from './kit.js';
+import { wearFigure } from './figured.js';
 import { wearsRealCape, attachCapes, freeCapes } from './realcape.js';
 import { bladeCoreGeo, bladeGlowGeo, BLADE_CORE } from '../fx/blade-glow.js';
 import { rounded } from '../player/model/skin.js';
@@ -937,7 +938,7 @@ function beskarSpear(k, t, w){
 }
 // the vibroblade out of the right vambrace: along the back of the fist and well past it
 function vambraceBlade(k, t, grip){
-  const v = k.group(grip, [0.058, 0.1, -0.01]);
+  const v = k.slot('wristBlade', grip, [0.058, 0.1, -0.01]);   // (a slot: a foe drawn as their cutscene figure keeps it, game/foe-figure.js)
   k.add(block(0.045, 0.2, 0.08, 0.3), 'gun', v, [0, 0, 0]);   // its housing
   k.add(plate([[-0.03,0],[0.032,0],[0.04,-0.5],[0,-0.66],[-0.026,-0.54]], 0.018, 0.005), 'metal', v, [0, -0.08, 0], [0, PI/2, 0]);
   k.glow(new THREE.BoxGeometry(0.006, 0.48, 0.01), t.eye, v, [0, -0.36, 0.036]);
@@ -1654,5 +1655,7 @@ export function buildEnemyMesh(t, o = {}){
   u.eyeBase = u.eye ? u.eye.scale.clone() : new THREE.Vector3(1, 1, 1);
   g.scale.setScalar(t.scale);
   if (u.capes) freeCapes(g);
+  const figure = (look && look.figure) || t.figure;
+  if (figure) wearFigure(g, figure);   // somebody the story shows: drawn as their cutscene figure (game/foe-figure.js)
   return g;
 }

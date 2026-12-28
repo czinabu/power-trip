@@ -53,7 +53,7 @@ import { masterBlade } from '../data/saber-cast.js';
 import { namedDress } from '../data/named-looks.js';
 import { POWER_IDS } from '../data/force-foes.js';
 import { meetCut } from '../enemies/meet.js';
-import { duelRec, updatePuppetDuel, netProfile, updateSaberLock, LOCK } from '../enemies/duel.js';
+import { duelRec, updatePuppetDuel, netProfile, updateSaberLock, LOCK, skilled } from '../enemies/duel.js';
 import { meetFoe, meetSide, meetWarbringer } from '../game/codex.js';
 import { duelWon } from '../enemies/guardcue.js';
 import { bossDown } from '../game/autosave.js';
@@ -69,6 +69,7 @@ import { drawWays, waySent, wayHeard } from '../enemies/ways.js';
 import { riderPuppet } from '../speeder/riders.js';
 import { BEAST_KIT } from '../data/beasts.js';
 import { beastSaid, beastHeard, beastPuppet } from '../beasts/net.js';
+import { foeGives } from '../enemies/duel-ground.js';
 
 const DEAD = 1, WALKING = 2, WARBRINGER = 4, NAMED = 8, ALIGHT = 16, SLUMP = 32, SAG = 64, ROUT = 128, KNEEL = 256, SWORD = 512;   // (NAMED: a champion or boss, so a guest judges its blade by the named rule: data/duel.js PERFECT)
 let sentAt = 0, hitsAt = 0, hostSent = false, runListeners = [];
@@ -132,6 +133,7 @@ on('hits', (m) => {
     const pinned = e.suppT > G.gt;   // (the guest's KILL CONFIRMED asks: game/creed.js)
     try { damageEnemy(e, dmg, kx || kz ? V3(kx, 0, kz) : null, kpow, !!fin, !!tick, shove || shield || slide || cast || fall || e.fin || blade ? { gash: !!blade, fall: fallOf(fall), shove: shove || undefined, power: POWER_IDS[cast] || undefined, bodyShield: !!shield, slide: slide === -1 ? true : slide > 0 ? slide : undefined, rt: roles || 0 } : undefined); }   // (rt: a raid boss's role tags from the guest's screen, boss/roles.js)   // (shield: a bolt the guest's held body caught; slide: their Force shove, which skids what it can't floor)
     finally { MERC.guest = false; MERC.from = null; striker.p = null; }
+    if (blade && !tick && !e.dead && skilled(e)) foeGives(e, 'cut', kx, kz);   // (their cut drives it back, as the host's own does: enemies/duel-ground.js)
     if (MERC.struck){ MERC.struck = false; tellGuestStruck(m.from); }
     if (e.dead) sendTo(m.from, { t: 'kb', p: pinned ? 1 : 0, s: e.still ? e.nid : undefined, x: +e.group.position.x.toFixed(1), z: +e.group.position.z.toFixed(1) });   // the killing blow was theirs: their kill cards pay out there
     if (!e.dead) continue;

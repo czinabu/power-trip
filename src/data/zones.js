@@ -131,7 +131,7 @@ export const ZONES = {
     opensAfter: { mando: 'gate-wake', trooper: 'gate-wake' },
     size: 384, chunk: 48, seed: 7741, far: true, life: TYTHON_LIFE,
     home: { line: 'Back up the stair and into the temple. The valley will be here.', guest: 'Back up the stair and home. The rest of the party stays in the valley.' },
-    door: { hub: 'temple', wing: 'landing', x0: -14, z0: 181, x1: 14, z1: 188, y: 18 },
+    door: { hub: 'temple', wing: 'hall', x0: -14, z0: 181, x1: 14, z1: 188, y: 18 },
     level: { name: 'OPEN ZONE — THE HIDDEN VALLEY OF TYTHON', sub: 'Walk the valley. The stair behind you leads back to the temple.', arena: 384, layout: 'zoTython', waves: [], hazards: {} },
     spawn: [0, 175.6, Math.PI],
     districts: [

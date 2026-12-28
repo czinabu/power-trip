@@ -62,6 +62,31 @@ if (!ONLY || ONLY.includes('friend')){
   try { console.log('ok   friend ' + JSON.stringify(await page.evaluate(`(${friend})()`))); } catch(e){ bad++; console.log('FAIL friend: ' + e.message.split('\n').slice(0, 3).join(' ')); }
   await page.close();
 }
+// a FINISHER sweeps over a second duellist standing by: its beats ride through blades, so that one can't block them either
+const standby = () => {
+  const { G, enemies, player, simWatch } = GAME, n = { finishers: 0, reached: 0, blocked: 0 };
+  G.loadout = ['shien', null, null]; GAME.switchStance('shien', true); G.stance = 'shien';
+  simWatch.guard = (e, res) => { if (player.swing && player.swing.finBeat){ n.reached++; if (res === 'block') n.blocked++; } };
+  for (let i = 0; i < 10; i++){
+    T.clear(); T.step(40); T.put(0, 0); G.yaw = 0; G.pitch = 0;
+    for (const x of [0, 1.1]) GAME.spawnEnemy('acolyte', T.P().clone().set(x, 0, 2.4), {});
+    const [a, b] = enemies.slice(-2);
+    T.until(() => a.state !== 'spawn' && b.state !== 'spawn', 400);
+    for (const e of [a, b]){ e.hp = e.maxHp = 1e5; e.group.rotation.y = Math.PI; }
+    a.group.position.set(0, 0, 2); b.group.position.set(1.1, 0, 2.2); a.state = 'stagger'; a.st = 1.2;
+    T.press(2); if (player.fin) n.finishers++;
+    T.step(110, () => { b.posture = 0; b.breath = 1e3; b.state = 'recover'; b.st = 0.5; b.openUntil = 0; });
+  }
+  simWatch.guard = null;
+  T.need(n.finishers >= 5 && n.reached >= 5, 'the finishers never swept over the one standing by: ' + JSON.stringify(n));
+  T.need(!n.blocked, 'one standing by blocked a finisher its blade never touched: ' + JSON.stringify(n));
+  return n;
+};
+if (!ONLY || ONLY.includes('standby')){
+  const page = await steppedPage(browser, 'jedi', errors);
+  try { console.log('ok   standby ' + JSON.stringify(await page.evaluate(`(${standby})()`))); } catch(e){ bad++; console.log('FAIL standby: ' + e.message.split('\n').slice(0, 3).join(' ')); }
+  await page.close();
+}
 for (const [hero, forms] of [['jedi', ['niman', 'shien', 'staff', 'jarkai', 'COMMANDER HADRAK']], ['mando', ['darksaber', ...Object.keys(NAMED_LOOKS).filter(k => ['hunter', 'champion', 'warden'].includes(NAMED_LOOKS[k].kit))]]]){
   const run = forms.filter(f => !ONLY || ONLY.includes(f));
   if (!run.length) continue;

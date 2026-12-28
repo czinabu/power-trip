@@ -45,7 +45,9 @@ function guideAway(){
   const I = (WELCOME[G.hubId] || {}).standIn, n = I && hubOf(G.hero) === G.hubId && nextChapter();
   return !!(n && n.resume && I.next.includes(n.c.id)) || !!I && !!I.place && homeGone(G.hubId, I.place);
 }
-const stationOf = (wing, id) => { const w = hubNow().wings[wing]; return w && (w.stations.find(s => s.id === id) || homeSpot(G.hubId, wing, id)); };
+// (the way out on foot, as a stop: just inside its door)
+const wayOut = (w) => { const [ox, oz] = SIDE_OUT[w.out.side], d = w.level.arena / 2 - 6; return { id: 'out', x: ox * d, z: oz * d, name: w.out.short }; };
+const stationOf = (wing, id) => { const w = hubNow().wings[wing]; return w && (id === 'out' && w.out ? wayOut(w) : w.stations.find(s => s.id === id) || homeSpot(G.hubId, wing, id)); };
 
 let openCard = null;
 export function setWelcomeOpener(fn){ openCard = fn; }   // ui/hub-ui.js

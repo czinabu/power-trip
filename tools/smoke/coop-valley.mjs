@@ -64,7 +64,7 @@ try {
   step(`the guest (${GUEST}) joins the host (${HOST}) in the hub`);
 
   // out under the arch on foot: the party is asked first
-  await host.evaluate(() => GAME.hub.goWing('landing')); await inHub(host, 'landing');
+  await host.evaluate(() => GAME.hub.goWing('hall')); await inHub(host, 'hall');
   const H = await host.evaluate(() => GAME.shared.arenaHalf);
   await stand(host, 0, -H + 5); await host.keyboard.down('w');
   await guest.waitForFunction(() => document.getElementById('hubpanel').classList.contains('open') && /VALLEY/i.test(document.getElementById('hubpanel').textContent), null, poll);

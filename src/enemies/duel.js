@@ -47,6 +47,7 @@ import { updateParts } from './duel-parts.js';
 import { TIRE } from '../data/duel-tire.js';
 import { FORM_FAMILY } from '../data/foe-forms.js';
 import { strikeAt } from '../data/poses.js';
+import { foeGives, heroGives, blowMul } from './duel-ground.js';
 // a light cut strains a guard a little less, a heavy one far more (player/jedi/weight.js); other blows keep their own
 const weighed = kind => kind === 'cut' || kind === 'finisher' ? cutMul(player.swing, 'posture') : 1;
 
@@ -793,6 +794,7 @@ export function duelDefend(e, line, kind, heavy, at, unmet = false){
   // PARRY — a mash is read, whatever line it comes in on: the blade is thrown off and it answers at once
   if (dec === 'parry' && spend(e, DUEL.breath.block)){
     e.rhyN = 0; e.counterQueued = true; e.guard = line; e.prFresh = false;
+    heroGives('mashed', dx, dz);   // (it holds its ground; you don't: data/duel-ground.js)
     const cp = at || V3(g.position.x + dx / dl * 0.7, g.position.y + 1.5, g.position.z + dz / dl * 0.7);
     punishMash(cp, e.form);
     floater(V3(g.position.x, g.position.y + 1.3, g.position.z), 'PARRIED', '#ff8a5a');
@@ -817,6 +819,7 @@ export function duelDefend(e, line, kind, heavy, at, unmet = false){
   // the flash goes where the blades cross (`at`, from player/jedi/clash.js), else just in front of the foe
   const cp = at || V3(g.position.x + dx / dl * 0.7, g.position.y + 1.5, g.position.z + dz / dl * 0.7);
   if (addPosture(e, cost, dx / dl, dz / dl)) return 'break';
+  foeGives(e, 'block', -dx, -dz, blowMul(kind, blowWeight(heavy)));   // the guard holds, and the blow drives it back a step
   e.arcFlash = 0.6;
   clashFlash(cp, isGunner() ? 0xffd28a : stance().blade, false);
   clashSparks(cp, 0xffe9b0, 4);
@@ -846,6 +849,7 @@ function slip(e, ax, az){
   if (Math.random() < p.counter * diffMul() * skill(e) * left(e, 'counter')) e.counterQueued = true;
 }
 // what a blow costs the guard that turns it (DUEL.posture), by its kind, your form's weight and the form counter
+const blowWeight = heavy => !isGunner() ? formPostureMul() : heavy ? DUEL.posture.heavyMul : 1;   // how hard this hero's blow drives a guard back
 function strainFor(e, kind, heavy){
   const P = DUEL.posture;
   const k = kind === 'riposte' ? 'cut' : kind;
@@ -870,6 +874,7 @@ function lateBlock(e, line, kind, heavy, at, ax, az, mul){
   e.blockLine = line; e.blockAt = G.gt; e.blockLate = false;   // its weapon whips over onto the line (guardPose)
   const cp = at || V3(g.position.x + ax * 0.7, g.position.y + 1.5, g.position.z + az * 0.7);
   if (addPosture(e, strainFor(e, kind, heavy) * mul * (kind === 'cut' || kind === 'finisher' ? freshMul(e) : 1), ax, az)) return 'break';
+  foeGives(e, 'late', -ax, -az, blowMul(kind, blowWeight(heavy)));
   e.arcFlash = 0.6;
   clashFlash(cp, isGunner() ? 0xffd28a : stance().blade, true);
   clashSparks(cp, 0xffe9b0, 6);
@@ -893,6 +898,7 @@ function pressGuard(e, line, ang){
 // the guard is knocked wide: it can't answer for a moment. (On a co-op guest's screen the puppet carries it, as a feint's bait)
 function throwWide(e, cp){
   const X = DUEL.press, g = e.group;
+  foeGives(e, 'wide', g.position.x - playerPos().x, g.position.z - playerPos().z);
   e.prN = 0; e.wideUntil = G.gt + X.open; e.wideNext = G.gt + (named(e) ? X.restNamed : X.rest);
   e.lineStreak = 0; e.blockLine = null; e.counterQueued = false; e.riposteNext = false;
   if (!e.net){ e.state = 'recover'; e.st = Math.max(e.st || 0, X.open); e.plan = null; g.userData.bodyMat.emissiveIntensity = 0; }
@@ -919,6 +925,7 @@ function beatAside(e, at, ax, az, kind, heavy){
   e.prFresh = false;   // (its attack beat your cut aside: the string breaks)
   if (!e.net) jar(e, strainFor(e, kind, heavy) * TIRE.into);
   else if (hooks.guard) hooks.guard(e, kind, strainMul(e, heavy) * weighed(kind) * TIRE.into, line0(e));
+  heroGives('aside', -ax, -az);
   floater(V3(g.position.x, g.position.y + 1.5, g.position.z), 'PARRY THIS', '#c8d4e0');   // (why it did so little: its attack has to be answered first)
   clashFlash(cp, isGunner() ? 0xffd28a : stance().blade, false);
   clashSparks(cp, 0xffe9b0, 3);
@@ -934,7 +941,8 @@ export function parriedBlade(e, ax, az){
   drainBreath(e, DUEL.breath.parried);
   if (addPosture(e, DUEL.posture.parry * perfectFor(e, 'parry') * matchup(e).posture, ax, az)) return true;
   if (e.winded){ staggerEnemy(e, ax, az); return true; }   // nothing left: the parry lays it open
-  if (rallyOnParry(e)) return true;
+  if (rallyOnParry(e)){ foeGives(e, 'rally', ax, az); return true; }
+  foeGives(e, 'parried', ax, az);
   e.state = 'recover'; e.st = PERFECT.reset; e.plan = null; e.counterQueued = false; e.openUntil = 0;
   e.group.userData.bodyMat.emissiveIntensity = 0;
   knockWeapon(e, 0.6);
@@ -951,7 +959,7 @@ export function perfectStrike(e, dmg, ax, az){
   // (a cut that slipped past a tired guard is worth less again, and the duel goes straight on: data/duel-tire.js)
   // (the second blade of the same swing, Jar'Kai's, adds its own cut and no more)
   if (e.lateSw && e.lateSw === player.swing && G.gt - e.lateHit >= 0.05 && e.state !== 'stagger') return dmg;
-  if (G.gt - (e.lateHit ?? -9) < 0.05 && e.state !== 'stagger'){ const L = e.lateUnmet ? DUEL.meet.wound : TIRE.wound; return lateCut(e, dmg, max * (big ? L.named : L.rank)); }
+  if (G.gt - (e.lateHit ?? -9) < 0.05 && e.state !== 'stagger'){ const L = e.lateUnmet ? DUEL.meet.wound : TIRE.wound; foeGives(e, e.lateUnmet ? 'past' : 'cut', ax, az); return lateCut(e, dmg, max * (big ? L.named : L.rank)); }
   const part = G.gt - (e.wideHit ?? -9) < 0.05 ? DUEL.press.wound : 1;
   const need = max * (big ? W.named : W.rank) * part / (e.state === 'stagger' || e.state === 'stasis' ? 1.5 : 1);
   const g = e.group, cp = V3(g.position.x, g.position.y + 1.5, g.position.z);
@@ -1656,7 +1664,7 @@ function netDefend(e, line, kind, heavy, at, unmet){
   // a mash is read and thrown off, whatever line it comes in on
   if (p.parry && e.rhyN > R.after && kind !== 'finisher' && fresh && Math.random() < p.parry * m * M.parry * left(e, 'parry')){
     if (hooks.guard) hooks.guard(e, 'parry', 0, line);
-    e.rhyN = 0; e.prFresh = false;
+    e.rhyN = 0; e.prFresh = false; heroGives('mashed', dx, dz);
     punishMash(at || V3(g.position.x + dx / dl * 0.7, g.position.y + 1.5, g.position.z + dz / dl * 0.7), e.form);
     floater(V3(g.position.x, g.position.y + 1.3, g.position.z), 'PARRIED', '#ff8a5a');
     return 'block';
@@ -1720,7 +1728,7 @@ export function netGuardHit(e, kind, amt, line, ax, az){
   spend(e, DUEL.breath.block);
   if (LINES.includes(line)){ e.lineStreak = e.lastLine === line ? e.lineStreak + 1 : 1; e.lastLine = line; e.guard = line; }
   e.arcFlash = 0.6;
-  addPosture(e, load, ax, az);
+  if (!addPosture(e, load, ax, az)) foeGives(e, 'block', ax, az, blowMul(kind, amt));
 }
 // guest: the crescent and the posture bar over a host's duellist, from the snapshot (updateDuel draws them for the host)
 export function updatePuppetDuel(e, dt){

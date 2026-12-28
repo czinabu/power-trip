@@ -24,7 +24,7 @@ import { pathSpare } from './jedi-path.js';
 import { onInteract, INTERACT_KEY } from './interact.js';
 import { pad, inputKeys } from '../engine/gamepad.js';
 import { floater } from '../fx/floaters.js';
-import { sideMark } from '../ui/side-mark.js';
+import { sideMark, sideTag } from '../ui/side-mark.js';
 import { burst } from '../fx/particles.js';
 import { scene } from '../engine/renderer.js';
 import { S } from '../audio/sfx.js';
@@ -235,7 +235,8 @@ export function updateAlignment(dt){
   const want = near && isQuarry(near), key = near ? 'y' + (want ? 'w' : '') + (pad.active ? 'p' : '') : '';
   if (el && key !== shown){
     shown = key;
-    if (near) el.innerHTML = '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + (want ? (HUNT_WORDS[G.hero] || HUNT_WORDS.mando).bind : 'SPARE') + '</span><em>or strike ' + (want ? 'them' : 'it') + ' down</em>';
+    const tag = (s) => G.sandbox || G.training ? '' : sideTag(s);   // (practice moves nothing)
+    if (near) el.innerHTML = '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + (want ? (HUNT_WORDS[G.hero] || HUNT_WORDS.mando).bind : 'SPARE') + '</span>' + tag('light') + '<em>or strike ' + (want ? 'them' : 'it') + ' down</em>' + tag('dark');
     el.classList.toggle('on', !!near);
   }
   // a guest asked the host's story choice: their own card, once the screen is free

@@ -33,6 +33,7 @@ import { playOpening, resetScenes, playScene } from './cutscene.js';
 import { recordChapters } from './sandbox-unlocks.js';
 import { choiceAfter, choose, resetStory, storyChoices, answer, answered, storyWords } from './choices.js';
 import { inHand } from './in-hand.js';
+import { sideTag } from '../ui/side-mark.js';
 import { alignChoice, askGuests, setOwnChoice } from './alignment.js';
 import { groupVote, castVote, openVote } from './group-choice.js';
 import { ALIGN_WORDS } from '../data/alignment.js';
@@ -378,7 +379,7 @@ function showChoice(ch, then, own = false, back = own){
   const c = chapterAt(G.chapter), group = groupVote();
   if (!own){ askGuests(ch.id); openVote(ch.id); }
   const hint = group ? 'Everyone picks at once. If you differ, a roll decides the story. Your own pick moves your own ' + alignWords()
-    : 'This choice stays with you for the rest of the story, and moves your ' + alignWords();
+    : 'This choice stays with you for the rest of the story';
   askChoice({ kicker: 'ACT ' + ROMAN[c ? c.act : 2] + ' · ' + (group ? 'A GROUP CHOICE' : 'A CHOICE'), title: ch.title, lines: storyWords(ch.lines), who: ch.who || storyVoice(undefined, chapterAt(G.chapter)),
     options: ch.options, hint, keep: group, sided: true },
     (k) => {
@@ -438,7 +439,7 @@ export function askChoice(q, onPick, resume = false){
   openCard('<div class="cc-inner cc-choice hero-' + G.hero + '">' +
     '<div class="cc-act">' + esc(q.kicker) + '</div><h1 class="cc-title">' + esc(q.title) + '</h1>' +
     lore(q.lines, q.who) +
-    '<div class="cc-pick">' + q.options.map(o => '<div class="cc-opt brk' + (o.side ? ' al-' + o.side : '') + '" data-go="' + o.key + '"><b>' + esc(o.label) + '</b><span>' + esc(o.line) + '</span></div>').join('') + '</div>' +
+    '<div class="cc-pick">' + q.options.map(o => '<div class="cc-opt brk' + (o.side ? ' al-' + o.side : '') + '" data-go="' + o.key + '">' + sideTag(o.side) + '<b>' + esc(o.label) + '</b><span>' + esc(o.line) + '</span></div>').join('') + '</div>' +
     '<div class="cc-hint">' + esc(q.hint || '') + '</div>' +
     '</div>', (k) => {
       if (!q.options.some(o => o.key === k)) return;

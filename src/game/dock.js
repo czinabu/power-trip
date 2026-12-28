@@ -25,7 +25,7 @@ import { removeEnemy } from '../enemies/cleanup.js';
 import { toggleBlade, bladeUnlit, wakeBlade } from '../player/holster.js';
 import { buildSaberModel } from '../player/model/index.js';
 import { inkify } from '../world/ink.js';
-import { askTwo, dropTwo } from '../ui/two-ways.js';
+import { askTwo, dropTwo, twoWays } from '../ui/two-ways.js';
 import { burst } from '../fx/particles.js';
 import { sparks } from '../fx/ink.js';
 import { S as SFX, sfx } from '../audio/sfx.js';
@@ -46,7 +46,7 @@ export function playDock(){
 export const dockOn = () => inHand() === ID;
 
 sceneBook(ID, (_, S) => {
-  const C = D.scene, A = D.at, ch = sceneChoice(D.choice), W = ch && Object.fromEntries(Object.entries(D.ways).map(([k, v]) => [k, ch.options.find(o => o.key === v).label]));
+  const C = D.scene, A = D.at, ch = sceneChoice(D.choice), W = ch && twoWays(ch, D.ways);
   const at = inFrame(A, ...D.her).clone(), ilsa = makeFigure('ILSA VENN', at.x, at.z, A.yaw, { scene: true }), hilt = new THREE.Group(), book = new THREE.Group();
   if (ilsa && ilsa.target.saberHand) ilsa.target.saberHand.visible = false;   // (it is on the ground)
   let reach = 0, st = 'down', up = 0, fall = 0, asked = false, said = null, flash = 0;

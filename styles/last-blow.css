@@ -2,7 +2,7 @@
 /* THE LAST BLOW (boss/last-blow.js): a beaten boss on his knees in front of you. Two plates side by side under the crosshair,
    in the hero's paint: the blow, and SPARE HIM on a held key that fills as you hold it. #stormp is the same plate, for
    Darth Vexis's last storm (boss/vexis-storm.js) */
-:is(#lastblowp,#stormp){position:fixed;left:50%;top:calc(50% + 150px);transform:translate(-50%,4px);display:flex;align-items:stretch;gap:12px;
+:is(#lastblowp,#stormp){position:fixed;left:50%;top:calc(50% + 138px);transform:translate(-50%,4px);display:flex;align-items:stretch;gap:12px;
   opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:4;white-space:nowrap}
 #lastblowp.on,#stormp.on{opacity:1;transform:translate(-50%,0)}
 @media (max-height:540px){:is(#lastblowp,#stormp){top:auto;bottom:16px}}   /* a short screen (a phone): under the words, off the two of you */
@@ -16,6 +16,15 @@ body.lastblow #hud > :not(#lastblowp,#comms,#captions,#banner,#netping,#vig,#sta
   font:700 14px/1 var(--hx-label);letter-spacing:var(--hx-label-ls)}
 :is(#lastblowp,#stormp) kbd{font:700 12px/1 var(--font-ui);min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
   color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:0 0 0 2px var(--hx-ink)}
+:is(#lastblowp,#stormp) .lbw-t{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 18px;text-align:left}
+#lastblowp{justify-content:center;width:max-content;max-width:min(700px,96vw)}
+#lastblowp .lbw-t p{grid-column:1/-1;margin:0;max-width:270px;white-space:normal;font:500 14px/1.3 var(--hx-read);letter-spacing:0;color:var(--hx-soft)}
+#lastblowp .lbw-why{position:absolute;left:0;right:0;bottom:calc(100% + 9px);text-align:center;white-space:normal;font:600 16px/1.3 var(--hx-read);color:#fff;text-shadow:0 0 2px #05080d,0 0 2px #05080d,1px 1px 1px #05080d,-1px -1px 1px #05080d,0 2px 6px rgba(0,4,10,.8)}
+/* where the plates sit at the foot of the screen, the words said over them go above them, not where ui/hud-stage.js puts them
+   (inline: hence !important). A narrow screen stacks the two */
+body.handsfull:has(#lastblowp.on) #comms{bottom:calc(4vh + 106px) !important}
+@media (max-height:540px){body:not(.handsfull):has(#lastblowp.on) #comms{bottom:98px !important}}
+@media (max-width:620px){#lastblowp{flex-direction:column;gap:8px;top:auto;bottom:16px} #lastblowp .lbw-t{flex:1} body:has(#lastblowp.on) #comms{bottom:180px !important}}
 :is(#lastblowp,#stormp) small{font:700 10px/1 var(--hx-label);letter-spacing:.04em;opacity:.75;margin-left:4px}
 :is(#lastblowp,#stormp) .lbw-o > *{position:relative;z-index:1}
 :is(#lastblowp,#stormp) .lbw-o > i{position:absolute;z-index:0;left:0;top:0;bottom:0;width:0;background:var(--hx-accent);opacity:.38}

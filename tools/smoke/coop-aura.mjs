@@ -1,13 +1,13 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // COOL WITHOUT TRYING, FOR TWO (game/aura.js) on the BUILT game with the drawing off: a squad gives ground to either of you, and is
-// seen to on both screens; the last of a fight stands for whoever killed him, host (a Jedi) or guest (a Mandalorian), and falls when that
-// one turns away, or lowers the gun.   GUEST=trooper: the guest is the trooper (a charge over the shoulder, and they give up to him).
+// seen to on both screens; and the last of a fight goes down at once on both, whoever killed him, host (a Jedi) or guest (a Mandalorian).
+// GUEST=trooper: the guest is the trooper (they give up to him).
 //   npm run build && npm run smoke:coop-aura
 
 import { coopPair, need } from '../coop-pair.mjs';
 const errors = [], pair = await coopPair({ port: +(process.env.PEER_PORT || 9083), errors, missions: ['warcamp'], install: () => {
   const { G, enemies } = GAME, off = (e) => { e.wayLast = true; e.wayLead = false; e.dmgRule = null; e.hpFloor = 0; if (e.t.officer) e.t = { ...e.t, officer: false }; };
-  window.K = { A: GAME.aura, S: () => GAME.aura.state().still, mine: new Set(), ids: [], of: (i) => C.foe(K.ids[i]),
+  window.K = { A: GAME.aura, mine: new Set(), ids: [], of: (i) => C.foe(K.ids[i]),
     turn: (e, away) => { const p = e.group.position, q = C.P(); G.yaw = Math.atan2(p.x - q.x, p.z - q.z) + (away ? Math.PI : 0); GAME.player.group.rotation.y = G.yaw; },
     // (the host) only these are on the field, plain rank and file
     only: () => { const s = C.M().s; if (s && s.prog != null) s.prog = 0; G.spawnQueue.length = 0; for (const e of enemies) if (!e.dead && !K.mine.has(e) && e.state !== 'spawn'){ off(e); GAME.damageEnemy(e, 99999, C.P().clone().set(0, 0, 1), 0); } },
@@ -33,20 +33,11 @@ try {
     for (const p of [host, guest]) await p.evaluate(() => { K.A.clear(); for (const id of K.ids) if (C.foe(id)) C.foe(id).way = ''; });   // (the Purge, whose camp this is, never runs)
   };
   const PARTS = {
-    // the last of them, killed by `me`: he stands on both screens until that one turns away
-    still: async () => {
+    // the last of them, killed by `me`, who goes on looking at him: he goes down at once, on both screens
+    last: async () => {
       for (const [name, me, h, g] of [['host', host, [0, 0], [6, 0]], ['guest', guest, [6, 0], [0, 0]]]){
-        // (the objective can send another foe in at that very moment, and then he wasn't the last: again)
-        for (let go = 0; ; go++){
-          await bring([[0, me === guest ? 7 : 3]], h, g); await until(host, () => C.live().length === 1, 10, name + ': him alone'); await me.evaluate(() => { K.turn(K.of(0)); C.hit(K.of(0), 9999, 6); });
-          try { await until(me, () => K.S() && K.S().t > 0.3, 4, name + ': his own kill standing'); break; } catch(e){ if (go > 1) throw e; console.log('  ' + name + ': again'); }
-        }
-        const up = () => { const e = K.of(0); return e.dead && Math.abs(e.group.rotation.x) < 0.3; };
-        need(await host.evaluate(up), name + ': down already for the host'); need(await guest.evaluate(up), name + ': down already for the guest');
-        await me.evaluate(() => { K.hold = false; K.turn(K.of(0), true); K.back = setInterval(() => K.of(0) && K.turn(K.of(0), true), 15); });
-        await until(me, () => !K.S(), 3, name + ': the fall');
-        for (const [w, p] of [['host', host], ['guest', guest]]) await until(p, () => { const e = K.of(0); return !e || Math.abs(e.group.rotation.x) > 1; }, 4, name + ': his fall on the ' + w + '\'s screen');
-        await me.evaluate(() => clearInterval(K.back)); need(!(await host.evaluate(() => !!K.S())), name + ': held for ever');
+        await bring([[0, me === guest ? 7 : 3]], h, g); await until(host, () => C.live().length === 1, 10, name + ': him alone'); await me.evaluate(() => { K.turn(K.of(0)); C.hit(K.of(0), 9999, 6); });
+        for (const [w, p] of [['host', host], ['guest', guest]]) await until(p, () => { const e = K.of(0); return !e || Math.abs(e.group.rotation.x) > 1; }, 2.5, name + ': his fall on the ' + w + '\'s screen');
       }
     },
     // three down by `me`, then a walk at the rest: they give ground on both screens

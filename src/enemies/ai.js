@@ -810,7 +810,6 @@ export function updateEnemies(dtAll){
         }
         break;
       case 'ragdoll': {
-        if (e.still){ e.vel.set(0, 0, 0); break; }   // dead on his feet, until you turn your back on him (game/aura.js)
         if (e.slump){   // thrown dead into a wall: down it slides, and it is left sitting there (enemies/flung.js)
           e.vel.y -= 14 * dt; g.position.y = Math.max(0, g.position.y + e.vel.y * dt);
           if (g.position.y <= 0){ e.vel.set(0, 0, 0); e.state = 'fade'; e.st = CORPSE; }

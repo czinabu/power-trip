@@ -342,7 +342,6 @@ function anyPart(e, champ){
    A boss is never cut (they aren't in the enemy list); a champion loses one part at most, and keeps its head. */
 export function severLimbs(e, f, chance, hit){
   if (e.net) return 0;
-  if (e.still){ e.still.cut = [e, f, chance, hit]; return 0; }   // he hasn't noticed yet: it comes off as he falls (game/aura.js)
   const P = pickCuts(e, f, chance, hit);
   if (!P) return 0;
   applyCuts(e, P.mask, P.dir, P.n);

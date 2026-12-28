@@ -136,12 +136,12 @@ on('hits', (m) => {
     finally { MERC.guest = false; MERC.from = null; striker.p = null; }
     if (blade && !tick && !e.dead && skilled(e)) foeGives(e, 'cut', kx, kz);   // (their cut drives it back, as the host's own does: enemies/duel-ground.js)
     if (MERC.struck){ MERC.struck = false; tellGuestStruck(m.from); }
-    if (e.dead) sendTo(m.from, { t: 'kb', p: pinned ? 1 : 0, s: e.still ? e.nid : undefined, x: +e.group.position.x.toFixed(1), z: +e.group.position.z.toFixed(1) });   // the killing blow was theirs: their kill cards pay out there
+    if (e.dead) sendTo(m.from, { t: 'kb', p: pinned ? 1 : 0, x: +e.group.position.x.toFixed(1), z: +e.group.position.z.toFixed(1) });   // the killing blow was theirs: their kill cards pay out there
     if (!e.dead) continue;
     felled = true;
     // the guest's killing cut takes the parts it went through on their screen (picked there off their blade: enemies/scars.js
     // pickCuts); the snapshot shows them to everyone. (An older guest sends no pick: the cut is rolled here.)
-    if (blade && cut != null){ const mask = champCuts(e, cut | 0); if (mask && (!(e.champion || e.warbringer) || Math.random() < 0.5)){ if (e.still) e.still.mask = [mask, V3(kx, 0, kz)]; else applyCuts(e, mask, V3(kx, 0, kz)); } }   // (dead on his feet: it comes off as he falls, game/aura.js)
+    if (blade && cut != null){ const mask = champCuts(e, cut | 0); if (mask && (!(e.champion || e.warbringer) || Math.random() < 0.5)) applyCuts(e, mask, V3(kx, 0, kz)); }
     else if (blade) severLimbs(e, V3(kx, 0, kz), fin ? 0.8 : 0.4, false);
   }
   if (felled) sentAt = 0;   // a foe the guest felled: the next snapshot goes now, so they see it fall without waiting a beat

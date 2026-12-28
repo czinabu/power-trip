@@ -1,122 +1,39 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// COOL WITHOUT TRYING (the numbers and what each one is: data/aura.js). Two moments in an ordinary fight:
+// COOL WITHOUT TRYING (the numbers: data/aura.js). A moment in an ordinary fight:
 //
-//   STILL   the last foe of a fight stands where he was killed (enemies/damage.js asks standStill in place of the kill cam). The
-//           Jedi turns away and he falls in the parts he was cut into; the Mandalorian lowers the gun and he drops;
-//           the trooper turns away and a charge goes back over his shoulder
-//           It is all in the play view: a cut here came long after the kill, and read as a late finisher
 //   DREAD   after a run of kills, walking at what is left of a squad with your weapon quiet makes them back off (enemies/ai.js
 //           aweStep), and the one you catch runs (enemies/rout.js). At the Mandalorian they shoot as they go, and it breaks on
 //           the beskar (enemies/bolts.js scorned); at the trooper's word the nearest give up
 //
-// Co-op: the host's screen runs the foes. A guest who walks at them says so ('dread'), and sees them give ground in the
-// snapshot. The one who stands is the moment of whoever killed him: a guest's is held up by the host, who tells them so with the
-// kill (net/foes.js 'kb') and lets him go when they say ('sfall'). On the others' screens he just falls when he falls.
+// (There was another, the last foe of a fight dead on his feet until you turned away. It read as a fall that came late: a foe who
+// is beaten goes down, and comes apart, on the blow.)
+//
+// Co-op: the host's screen runs the foes. A guest who walks at them says so ('dread'), and sees them give ground in the snapshot.
 
 import { G, enemies, player, shared, isMando, isTrooper } from '../state.js';
 import { AURA } from '../data/aura.js';
-import { V3, clamp, rand, dampToward } from '../utils.js';
+import { V3, rand, dampToward } from '../utils.js';
 import { playerPos } from '../player/helpers.js';
 import { panics } from '../enemies/burning.js';
 import { routed } from '../enemies/rout.js';
-import { severLimbs, applyCuts } from '../enemies/scars.js';
 import { spareEnemy } from '../enemies/damage.js';
 import { dropToken } from '../enemies/director.js';
-import { killCamOn } from '../engine/killcam.js';
-import { groundAt } from '../world/collision.js';
 import { hush } from '../audio/engine.js';
 import { bark } from '../fx/barks.js';
 import { floater } from '../fx/floaters.js';
-import { puff } from '../fx/ink.js';
 import { send, on, connected, net } from '../net/session.js';
 import { partnerMate } from '../net/partner.js';
-import * as THREE from 'three';
-import { scene } from '../engine/renderer.js';
-import { explosion, sparks, inkSprite } from '../fx/ink.js';
+import { sparks, inkSprite } from '../fx/ink.js';
 import { flashLight } from '../fx/lights.js';
 import { fireAt } from '../enemies/fire.js';
 import { S as SFX } from '../audio/sfx.js';
 
-const ST = AURA.still, DR = AURA.dread;
+const DR = AURA.dread;
 // whose way of doing it: the blade's, the Mandalorian's guns', the trooper's
 const wayOf = () => isTrooper() ? 'blast' : isMando() && player.weapon !== 'darksaber' && player.weapon !== 'fists' ? 'gun' : 'blade';
-const FAR = Math.max(ST.blade.near[1], ST.gun.near[1], ST.blast.near[1]);
-let S = null, stillAt = -999;   // the one who stands: { e, t, drop, cut, mask, by: the guest whose kill he is }
 let kills = [], openT = 0, walkT = 0, dreadAt = -999, cryN = 0, told = null;
-export const auraState = () => ({ still: S, open: openT - G.gt, wait: dreadAt + DR.cd - G.gt });   // (tests)
-export function clearAura(){ if (S && S.e) S.e.still = null; S = null; kills = []; openT = walkT = 0; stillAt = dreadAt = -999; player.scornT = 0; player.cool = null; dropCharge(); }
-
-/* ---------- STILL ---------- */
-// the last of the fight has been killed: does he stand? (own: this hero's own blow, not a squadmate's or a guest's)
-// by: the co-op guest who killed him, on the host's screen. Whether they can take the moment is theirs to say (stoodHere)
-export function standStill(e, tick, by = null){
-  const g = e.group, mate = by != null ? partnerMate(by) : null, p = by != null ? mate && mate.pos : playerPos();
-  if (!p || S || tick || by == null && G.killCam === false || G.gt - stillAt < ST.cd || G.mode !== 'play' || G.training || !g) return false;
-  if (e.t.fly || e.t.beast || e.t.bomber || e.fin || e.finId || e.elite === 'volatile' || e.champion || e.warbringer || e.slump || g.position.y > groundAt(g.position.x, g.position.z, g.position.y + 0.5) + 0.3) return false;
-  if (by == null && (killCamOn() || player.fin || player.palmT > 0 && player.palm && player.palm.td)) return false;   // (a finishing move is the end of him, and has its own shot)
-  if (by == null && !free() || by == null && !inReach(e) || Math.hypot(g.position.x - p.x, g.position.z - p.z) > FAR) return false;
-  S = { e, t: 0, drop: 0, cut: null, mask: null, by, way: by == null ? wayOf() : null }; stillAt = G.gt;
-  e.still = S; e.fall = null; e.fallYaw = 0; e.crumple = false; e.vel.set(0, 0, 0); g.rotation.x = g.rotation.z = 0;
-  if (by == null) hush(ST.most, 0.2);
-  return true;
-}
-const inReach = (e) => { const q = e.group.position, p = playerPos(), d = Math.hypot(q.x - p.x, q.z - p.z), n = ST[wayOf()].near; return d >= n[0] && d <= n[1]; };
-const free = () => player.grounded && player.hp > 0 && !player.downed && !shared.handsFull;
-// a guest: the host is holding up the one this hero has just killed
-export function stoodHere(nid){
-  const e = enemies.find(o => o.net && o.nid === nid);
-  if (!e || S || G.killCam === false || !free() || !inReach(e)) return send({ t: 'sfall', n: nid });
-  S = { e, t: 0, drop: 0, cut: null, mask: null, by: null, way: wayOf() }; hush(ST.most, 0.2);
-}
-on('sfall', (m) => { if (net.role === 'host' && S && S.by === m.from && S.e.nid === m.n){ if (m.b) S.blown = new THREE.Vector3(+m.b[0] || 0, 0, +m.b[1] || 0); fall(); } });
-const putAway = () => !!(player.unlit || player.holstered || player.stowed);
-const facing = (f) => { const p = playerPos(), dx = f.x - p.x, dz = f.z - p.z, l = Math.hypot(dx, dz) || 1, y = player.group.rotation.y; return (Math.sin(y) * dx + Math.cos(y) * dz) / l; };
-function fall(){
-  const { e, cut, mask, by, blown } = S; S = null; if (e.still) e.still = null;
-  if (e.net){ hush(0); send({ t: 'sfall', n: e.nid, b: blown ? [+blown.x.toFixed(2), +blown.z.toFixed(2)] : undefined }); return; }
-  if (!enemies.includes(e) || e.state !== 'ragdoll') return;
-  if (cut) severLimbs(...cut); if (mask) applyCuts(e, ...mask);
-  if (blown){ e.defeat = null; e.crumple = false; e.fallYaw = rand(-1.4, 1.4); e.vel.copy(blown.normalize()).multiplyScalar(rand(6, 8)).setY(rand(8, 10)); if (by == null) hush(0); return; }   // (off his feet with it: the trooper's)
-  if (!e.defeat){ e.crumple = 'front'; const y = e.group.rotation.y; e.vel.set(Math.sin(y) * 0.6, 0.2, Math.cos(y) * 0.6); }
-  const p = e.group.position; if (by == null) hush(0); puff(V3(p.x, p.y + 0.2, p.z), 0xb9ad9c, 0.9, 0.7, V3(0, 0.6, 0), { delay: 0.45 });
-}
-// THE CHARGE: off his hand, over his shoulder, down at the feet of the last of them. Nobody is left for it to hurt
-let ball = null;
-const ballGeo = new THREE.SphereGeometry(0.11, 12, 8), ballMat = new THREE.MeshStandardMaterial({ color: 0x8b8f96, metalness: 0.7, roughness: 0.35 }), dotMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.5, 0.25), toneMapped: false }), dotGeo = new THREE.SphereGeometry(0.045, 8, 6), _p = new THREE.Vector3();
-function dropCharge(){ if (ball) scene.remove(ball.m); ball = null; }
-function throwCharge(e){
-  const m = new THREE.Mesh(ballGeo, ballMat), dot = new THREE.Mesh(dotGeo, dotMat); dot.position.y = 0.09; m.add(dot); m.visible = false; scene.add(m);
-  dropCharge(); ball = { m, dot, e, t: 0, from: null, to: e.group.position.clone() }; player.cool = { kind: 'toss', t: 0 };
-}
-function stepCharge(dt){
-  const B = ball, T = AURA.hands.toss; B.t += dt;
-  if (B.t < T.at) return;
-  if (!B.from){ const h = player.rig && player.rig.armL && player.rig.armL.wr; B.from = h ? h.getWorldPosition(new THREE.Vector3()) : playerPos().clone().setY(playerPos().y + 2.2); B.m.visible = true; SFX.whoosh(B.from, false, true); }
-  const k = Math.min(1, (B.t - T.at) / ST.blast.fly), top = Math.max(B.from.y, B.to.y) + 1.1;
-  B.m.position.set(B.from.x + (B.to.x - B.from.x) * k, (1 - k) * (1 - k) * B.from.y + 2 * (1 - k) * k * (top + 0.6) + k * k * (B.to.y + 0.12), B.from.z + (B.to.z - B.from.z) * k);
-  B.m.rotation.x += dt * 13; B.dot.visible = Math.sin(B.t * 40) > -0.2;
-  if (k < 1) return;
-  const at = B.to, away = _p.subVectors(at, playerPos()).setY(0).clone(), e = B.e; dropCharge();
-  explosion(at.clone().setY(at.y + 0.3), ST.blast.r, true); flashLight(0xffa04a, 9, 22, at.clone().setY(at.y + 1.6), 0.5); SFX.boom(at.clone(), 1.3); G.shake = Math.max(G.shake, 0.3);
-  if (S && S.e === e){ S.blown = away.lengthSq() > 0.01 ? away : new THREE.Vector3(0, 0, 1); fall(); }
-}
-
-function stepStill(raw){
-  const { e } = S; S.t += raw;
-  const gone = e.state !== 'ragdoll' && !(e.net && S.t < 0.6);   // (a guest hears of the kill before the snapshot shows it)
-  if (!enemies.includes(e) || gone || G.mode !== 'play' || G.cutscene){ e.still = null; if (S.by == null) hush(0); S = null; dropCharge(); return; }
-  if (S.toss){ if (!ball) fall(); return; }   // (the blast has him: stepCharge)
-  if (S.drop > 0){ if ((S.drop -= raw) <= 0) fall(); return; }
-  if (enemies.some(o => o !== e && !o.dead && !o.converted) || S.t > ST.most + (S.by != null ? 0.6 : 0)) return fall();   // (somebody else has come, or you only stood and looked at him)
-  if (S.by != null) return;   // (theirs to walk away from)
-  const D = ST[S.way], back = facing(e.group.position) < ST.back;
-  if (S.t < ST.least || player.atkT > 0) return;
-  if (S.way === 'gun'){ if (player.firing || player.zoom || player.blockHeld || G.gt - (player.lastShotT ?? -9) < ST.quiet) return; }
-  else if (!back && !(S.way === 'blade' && putAway())) return;
-  if (S.way === 'gun'){ player.aiming = 0; player.cool = { kind: 'twirl', t: 0 }; }
-  if (S.way === 'blast'){ throwCharge(e); S.toss = true; }
-  if (!S.toss) S.drop = D.beat;
-}
+export const auraState = () => ({ open: openT - G.gt, wait: dreadAt + DR.cd - G.gt });   // (tests)
+export function clearAura(){ kills = []; openT = walkT = 0; dreadAt = -999; player.scornT = 0; }
 
 /* ---------- DREAD ---------- */
 // one of this hero's own kills (a guest's comes back to him from the host: net/run.js kb)
@@ -210,5 +127,5 @@ export function aweStep(e, dt, from){
   return true;
 }
 
-// every frame (main.js): dt the world's, raw the clock on the wall
-export function updateAura(dt, raw){ if (ball) stepCharge(dt); if (S) stepStill(raw); stepDread(dt); }
+// every frame (main.js): dt the world's
+export function updateAura(dt){ stepDread(dt); }

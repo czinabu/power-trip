@@ -40,7 +40,7 @@ jobs:
           - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-silent smoke:coop-three smoke:coop-four smoke:coop-teachings smoke:coop-commend' }
           - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:keepsakes smoke:warship smoke:jedi-path' }
           - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:moments smoke:speeder smoke:orvane-pirates' }
-          - { name: the story, suites: 'smoke:closes smoke:rook smoke:kheldar-con' }
+          - { name: the story, suites: 'smoke:closes smoke:rook smoke:kheldar-con smoke:say' }
           - { name: the way home, suites: 'smoke:way-home smoke:camera smoke:orvane-crust' }
           - { name: collision and Ilsa, suites: 'smoke:collision smoke:ilsa smoke:hoth smoke:front smoke:kheldar' }
           - { name: menus and settings, suites: 'smoke:menus smoke:cursor smoke:settings smoke:start smoke:crash smoke:hud smoke:bodies smoke:orvane' }

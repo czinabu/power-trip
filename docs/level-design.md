@@ -382,6 +382,12 @@ compass; `data/hub.js` has the same drawing over the wings.
 - The way out to the valley stays on the hall's north side: the valley's stair comes up to it from the north (`data/zones.js` `door`), so the way
   you were walking and the compass still agree on the far side of the door.
 - A door stands in the middle of its wall. Before giving a wall one, clear what stands within 4 m of the middle on both sides of it.
+- **The dojo** is the sandbox's room (`data/sandbox.js`, `world/arenas/dojo.js`), joined to the training wing's north door by the wing's `annex`:
+  walk in and the sandbox is on, walk out of the dojo's own door and you are back in the wing. The door keeps you in while foes are up. The
+  dojo in the Jedi's prologue is another one, on Jedha by night: same builder, no `way` out and no `theme` of its own.
+
+![The dojo from the training wing, and its door back](screenshots/temple-dojo.jpg)
+
 - The map (`ui/hub-map.js`) lines a room up with every door it has. After moving a door, take the pictures again: `tools/shots/hub-plans.mjs`.
 - Tested by smoke:temple, which walks the whole way round.
 

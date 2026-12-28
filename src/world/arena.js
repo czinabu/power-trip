@@ -174,6 +174,7 @@ export function buildArena(L){
   shared.arenaWalled = false;    // a room walled in on all four sides (the sandbox rooms): bolts stop at its walls
   shared.arenaVault = false;     // a vaulted hall stands over it (world/sanctum.js): it rings like one, open sides or not (audio/space.js)
   shared.arenaWallFace = null;   // …and how far from the centre its walls' inner faces stand (the wall-run runs on them)
+  shared.roomDoor = null;         // the sandbox room's way out on foot (the dojo's door back to the training wing: game/sandbox.js)
   shared.dojoRemotes = null;      // the sandbox room's hovering remotes (world/arenas/dojo.js)
   shared.templeBrazier = null;
   shared.gateWards = null;   // (the Sith gate's arena sets its guardian's ward spots: world/arenas/sith-gate.js)

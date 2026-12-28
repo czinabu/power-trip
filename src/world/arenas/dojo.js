@@ -11,11 +11,12 @@ import { spot } from '../spots.js';
    training rooms: nothing in the middle to snag a fight.
      · the DUELLING MAT: a pale circle across most of the floor, inlaid with two dark rings, a cross and a centre ring;
      · the WALLS just past the playable edge: cream panels in dark wood frames, a rail at head height and a second at
-       the gallery line, with a Jedi crest and a sealed door on the north wall;
+       the gallery line, with a Jedi crest and a door on the north wall: shut, or with
+       the level's `way` (the sandbox's: { short }) open on the wing beyond, where shared.roomDoor is walked through;
      · two tiers of BENCHES along the east and west walls (the low seat steps up, the back tier needs a hop);
      · a few TRAINING REMOTES hovering high along the walls, clear of the floor (decoration; game/sandbox.js bobs them, via shared.dojoRemotes).
    The player spawns south of centre facing north, toward the crest. */
-export const DOJO = { half: 24, wallH: 12, mat: 15.5, benchZ: 13 };
+export const DOJO = { half: 24, wallH: 12, mat: 15.5, benchZ: 13, doorX: 10 };
 
 export function buildDojoArena(L){
   const pal = L.pal || {};
@@ -102,7 +103,11 @@ export function buildDojoArena(L){
     K.deco(new THREE.BoxGeometry(3.2, 4.9, 0.12), panel, x, 2.45, z - 0.24);
     K.deco(new THREE.BoxGeometry(0.08, 4.9, 0.14), woodD, x, 2.45, z - 0.3);   // the seam where the leaves meet
     K.deco(new THREE.BoxGeometry(4.6, 0.3, 0.6), wood, x, 0.15, z - 0.4);
-    named.door = kids.slice(n0); }
+    named.door = kids.slice(n0);
+    if (L.way){   // (the doorway stands where the look draws it: dojo-look.js DOOR_X)
+      shared.roomDoor = { x: DOJO.doorX, z: H, half: 1.9, label: L.way.short };
+      K.sign(L.way.short + '  ›', DOJO.doorX, 7.3, H + 0.2, Math.PI, { w: 4.2, size: 64 });
+    } }
 
   // ---- BENCHES — two tiers along the east and west walls, like the viewing benches round the old training rooms ----
   for (const sx of [-1, 1]){

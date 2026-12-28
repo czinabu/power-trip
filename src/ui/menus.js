@@ -28,7 +28,7 @@ import { isArcadeId, randomArcadeId } from '../data/arcade.js';
 import { isRaidId, parseRaidId, raidIdFor, today } from '../data/raids.js';
 import { isSideId } from '../data/side-quests.js';
 import { isRemixId, parseRemixId, weeklyRemixId } from '../data/remixes.js';
-import { startSandbox, sandboxUnlocked } from '../game/sandbox.js';
+import { startSandbox, sandboxUnlocked, setRoomDoor } from '../game/sandbox.js';
 import { battleArmed, leaveSetup } from '../game/battlesim.js';
 import { SF } from '../game/sandbox-front.js';
 import { sandboxFull, sandboxProgress } from '../game/sandbox-unlocks.js';
@@ -60,7 +60,7 @@ import { loadInto, dipInto, loadingNow } from './loading.js';
 import { openArmoryPrefight } from './armory-ui.js';
 import { GUARD_RINGS } from '../data/guard-rings.js';
 import { SABER_ASSIST } from '../data/saber-assist.js';
-import { startHub, setPartyHooks, curHub, hubIdFor, keepHubSpot, forgetHubSpot } from '../game/hub.js';
+import { startHub, setPartyHooks, setAnnexDoor, curHub, hubIdFor, keepHubSpot, forgetHubSpot } from '../game/hub.js';
 import { HUBS } from '../data/hub.js';
 import { SHIP_WING, shipOf } from '../data/hero-ships.js';
 import { net } from '../net/session.js';
@@ -386,6 +386,7 @@ document.addEventListener('campaignmark', () => refreshContinue());   // (the he
    locked(): the pick can't launch as things stand, so BEGIN starts the campaign instead · start(): the mode, alone or
    hosting · join(): the same mode as a co-op guest after the host (G.coopJoin), where that differs from start().
    A pick with no row starts the campaign. (docs/state-machines.md) */
+let byDoor = false;   // (walked into the dojo from the training wing: setAnnexDoor)
 const LAUNCH = {
   temple:   { start: () => { const from = G.hubArrive; G.hubArrive = null; startHub(G.hubWing, from); } },   // the hub: the hero's own (game/hub.js)
   zone:     { start: () => startZone(G.zoneSel, { guest: G.coopJoin }) },   // an open zone (game/zone.js), alone or after the host
@@ -395,7 +396,7 @@ const LAUNCH = {
   mission:  { locked: () => !G.coopJoin && !missionOpen(G.missionId), start: () => startMission(G.missionId), join: () => startCoopMission(G.missionId) },
   endless:  { locked: () => !survivalUnlocked() && !G.coopJoin, start: () => startEndless() },
   training: { start: () => startTutorial() },
-  sandbox:  { locked: () => !sandboxUnlocked(), start: () => startSandbox() },
+  sandbox:  { locked: () => !sandboxUnlocked(), start: () => { const door = byDoor; byDoor = false; startSandbox({ door }); } },
 };
 const launchRow = () => LAUNCH[G.modeSel] || LAUNCH.campaign;
 function beginPlay(){
@@ -1260,6 +1261,15 @@ export function hubLaunchZone(key = 'jedha'){
   showMenuStep('hero');
   launchNow();
 }
+// THE DOJO, joined to the temple's training wing (data/hub.js `annex`): walked into and out of like the next room, with no page
+// between. False while it's still shut
+setAnnexDoor((A) => {
+  if (LAUNCH[A.mode].locked()) return false;
+  leaveHub(); setModeSel(A.mode); showMenuStep('hero'); byDoor = true;
+  launchNow();
+  return true;
+});
+setRoomDoor(() => { G.hubWing = 'training'; G.hubArrive = 'dojo'; goTemple(true); });
 // a page that lives on the pause screen (the codex, the profile, the forms): over the temple, paused under it; closing
 // it with a click goes straight back to the temple
 let hubPage = null;

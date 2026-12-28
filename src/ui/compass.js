@@ -19,7 +19,7 @@ import { playerPos } from '../player/helpers.js';
 import { objectiveTarget, objectiveMarks } from '../game/mission.js';
 import { calmTarget } from '../game/aftermath.js';
 import { trainingTarget } from '../game/tutorial.js';
-import { HUBS, SIDE_OUT, stationsOf } from '../data/hub.js';
+import { HUBS, SIDE_OUT, stationsOf, waysOn } from '../data/hub.js';
 import { partnerStand } from '../net/partner.js';
 import { seatCss } from './coop-marks.js';
 import { zoneMarks } from '../game/zone.js';
@@ -68,9 +68,11 @@ export function compassMarks(){
       const [ox, oz] = SIDE_OUT[side], to = Hb.wings[W.doors[side]];
       out.push({ x: ox * H, z: oz * H, kind: 'door', label: to ? (to.short || to.name) : '' });
     }
+    for (const o of waysOn(W)){ const [ox, oz] = SIDE_OUT[o.side]; out.push({ x: ox * H, z: oz * H, kind: 'door', label: o.short }); }
   } else if (G.zone){
     for (const m of zoneMarks()) out.push(m);   // an open zone: its waystones, the touched ones bright (game/zone.js)
   } else {
+    const D = shared.roomDoor; if (G.sandbox && D) out.push({ x: D.x, z: D.z, kind: 'door', label: D.label });   // (the dojo's way back to the training wing)
     const main = calmTarget() || (G.training ? trainingTarget() : objectiveTarget());
     if (main) out.push({ x: main.x, z: main.z, kind: 'obj' });
     if (!G.training) for (const p of objectiveMarks()) if (!main || p.x !== main.x || p.z !== main.z) out.push({ x: p.x, z: p.z, kind: 'part' });

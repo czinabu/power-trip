@@ -4,6 +4,7 @@
    gold on blue. Everything on the walls below a hero's reach stays behind the face the wall-run uses (0.4 m off the panels). */
 
 import * as THREE from 'three';
+import { shared } from '../../state.js';
 import { remodelKit } from '../remodel-kit.js';
 import { roundBlock, archPanel, archFrame, turned, pennon, rng } from '../shapes.js';
 
@@ -14,6 +15,7 @@ export function remodelDojo(group, at, T){
   const pal = T.pal, K = remodelKit(group, pal), { M, G, redraw, drop, size } = K, R = rng(29);
   const wood = M(pal.wood), woodD = M(pal.woodD), gold = M(pal.gold), metal = M(pal.metal), blue = M(pal.blue), red = M(pal.inlay), panel = M(pal.panel),
     cloth = [M(pal.inlay, THREE.DoubleSide), M(pal.blue, THREE.DoubleSide)], goldC = M(pal.gold, THREE.DoubleSide);
+  const open = !!shared.roomDoor, peaks = pal.peaks && pal.peaks.map(c => G(c)), snow = pal.peaks && G(pal.snow), beyond = G(pal.sunlit ?? pal.lamp);   // (by day on Tython; the door open on the training wing)
   const moon = G(pal.moon), city = G(pal.city), cityD = G(pal.cityD), paper = G(pal.paper), lamp = G(pal.lamp);
   const H = size(at.walls[0][0]).width / 2 - 1.2, W = size(at.walls[0][0]).height, face = H + 0.9;
 
@@ -22,11 +24,17 @@ export function remodelDojo(group, at, T){
     // a tall window: the city's domes and towers under the moon, dark mullions across them
     window(S, t, k){
       const w = 5.2, h = 7.2, y = 1.35, P = (g, m, dx, dy, z) => S(g.translate(t + dx, y + dy, z), m, flat);
-      P(archPanel(w, h), moon, 0, 0, 0.02); if (k % 3 === 0) P(new THREE.CircleGeometry(0.62, 22), lamp, 1.0, 4.9, 0.03);
+      P(archPanel(w, h), moon, 0, 0, 0.02);
+      if (peaks) peaks.forEach((m, n) => {   // range behind range of mountains, snow on the farthest, the woods nearest
+        const top = [4.6, 3.1, 1.7][n], N = [4, 5, 9][n], pts = [[-w / 2, 0]], z = 0.03 + n * 0.012, caps = [];
+        for (let i = 0; i <= N; i++){ const x = -w / 2 + i * w / N, y = top * (0.72 + R() * 0.28); pts.push([x, y]); if (i < N) pts.push([x + w / N / 2, y * (n === 2 ? 0.8 : 0.62)]); if (!n && i && i < N) caps.push([x, y]); }
+        pts.push([w / 2, 0]); const s = new THREE.Shape(); pts.forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x, y)); s.closePath(); P(new THREE.ShapeGeometry(s), m, 0, 0, z);
+        for (const [x, y] of caps){ const c = new THREE.Shape(); c.moveTo(x, y); c.lineTo(x + 0.24, y - 0.62); c.lineTo(x + 0.06, y - 0.44); c.lineTo(x - 0.08, y - 0.66); c.lineTo(x - 0.24, y - 0.6); c.closePath(); P(new THREE.ShapeGeometry(c), snow, 0, 0, z + 0.004); } });
+      else { if (k % 3 === 0) P(new THREE.CircleGeometry(0.62, 22), lamp, 1.0, 4.9, 0.03);
       for (const [n, m, z, lo, up] of [[5, city, 0.035, 1.6, 1.9], [4, cityD, 0.05, 0.7, 1.3]]) for (let i = 0; i < n; i++){
         const bw = w / n * (0.7 + R() * 0.3), x = -w / 2 + (i + 0.5) * w / n, bh = lo + R() * up; P(new THREE.PlaneGeometry(bw, bh), m, x, bh / 2, z);
         if (R() < 0.6) P(new THREE.CircleGeometry(bw * 0.42, 14, 0, PI), m, x, bh, z); else P(new THREE.PlaneGeometry(bw * 0.3, bh * 0.7), m, x, bh * 1.3, z);
-        if (R() < 0.7) P(new THREE.PlaneGeometry(0.12, 0.2), lamp, x + (R() - 0.5) * bw * 0.5, bh * (0.4 + R() * 0.4), z + 0.006); }
+        if (R() < 0.7) P(new THREE.PlaneGeometry(0.12, 0.2), lamp, x + (R() - 0.5) * bw * 0.5, bh * (0.4 + R() * 0.4), z + 0.006); } }
       S(archFrame(w, h, 0.34, 0.34).translate(t, y, 0), wood);
       for (const x of [-w / 6, w / 6]) P(new THREE.BoxGeometry(0.12, h - 0.7, 0.12), woodD, x, (h - 0.7) / 2, 0.12);
       for (const v of [1.7, 3.4, 5.0]) P(new THREE.BoxGeometry(w - 0.1, 0.1, 0.12), woodD, 0, v, 0.12);
@@ -58,6 +66,11 @@ export function remodelDojo(group, at, T){
     },
     // the door: two carved leaves under a round arch
     door(S, t){
+      if (open){   // standing open: the training wing's daylight beyond, its stone floor running off, the leaves swung in
+        S(archPanel(4.4, 6.2).translate(t, 0, 0.02), beyond, flat); S(archFrame(4.4, 6.2, 0.4, 0.36).translate(t, 0, 0), wood); S(archFrame(4.0, 6.0, 0.08, 0.1).translate(t, 0, 0.05), gold, flat);
+        { const f = new THREE.Shape(); f.moveTo(-2.1, 0); f.lineTo(2.1, 0); f.lineTo(0.9, 1.5); f.lineTo(-0.9, 1.5); f.closePath(); S(new THREE.ShapeGeometry(f).translate(t, 0, 0.03), panel, flat); }
+        for (const s of [-1, 1]){ const leaf = g => g.rotateY(-s * 1.15).translate(t + s * 2.15, 0, 0.1); S(leaf(new THREE.BoxGeometry(1.9, 4.7, 0.12).translate(s * 0.95, 2.35, 0)), wood); for (const y of [1.2, 3.3]) S(leaf(new THREE.BoxGeometry(1.4, 1.5, 0.2).translate(s * 0.95, y, 0)), woodD, flat); }
+        return; }
       S(archPanel(4.4, 6.2).translate(t, 0, 0.03), woodD, flat); S(archFrame(4.4, 6.2, 0.4, 0.36).translate(t, 0, 0), wood); S(archFrame(4.0, 6.0, 0.08, 0.1).translate(t, 0, 0.05), gold, flat);
       for (const s of [-1, 1]){ for (const [y, h] of [[0.4, 1.5], [2.15, 1.5]]) S(new THREE.BoxGeometry(1.5, h, 0.08).translate(t + s * 1.02, y + h / 2, 0.08), wood, flat); S(new THREE.TorusGeometry(0.2, 0.035, 5, 16).translate(t + s * 0.36, 2.0, 0.16), gold, flat); }
       S(new THREE.BoxGeometry(0.07, 5.6, 0.1).translate(t, 2.8, 0.07), gold, flat); S(new THREE.CircleGeometry(0.7, 26).translate(t, 4.6, 0.12), blue, flat); S(star(0.56, 0.15).translate(t, 4.6, 0.14), goldC, flat);
@@ -83,7 +96,7 @@ export function remodelDojo(group, at, T){
       S(roundBlock(0.3, 0.9, 0.55, { r: 0.1, batter: 0.1, lip: 0.05, seg: 1 }).rotateX(PI).translate(t, W - 3.3, 0.5), wood); S(new THREE.BoxGeometry(0.9, 0.12, 0.42).translate(t, 7.9, 0.21), gold, flat);
     }
     S.done(dx * face, 0, dz * face, { ry: Math.atan2(-dx, -dz) });
-    plan[i].forEach((k, j) => { if (k !== 'window') return; const u = (j - 2) * 10 * (dz < 0 || dx > 0 ? 1 : -1), a = Math.atan2(-dx, -dz), q = face - 5.5; K.pool(dx * q + Math.cos(a) * u, dz * q - Math.sin(a) * u, 4.2, pal.moon, 0.34); });
+    plan[i].forEach((k, j) => { if (k !== 'window') return; const u = (j - 2) * 10 * (dz < 0 || dx > 0 ? 1 : -1), a = Math.atan2(-dx, -dz), q = face - 5.5; K.pool(dx * q + Math.cos(a) * u, dz * q - Math.sin(a) * u, 4.2, pal.sunlit ?? pal.moon, 0.34); });
   });
   drop(at.crest); drop(at.door);
   for (const m of at.corners) redraw(m, roundBlock(0.8, W, 0.8, { r: 0.2, batter: 0, lip: 0.04, seg: 1 }), woodD);

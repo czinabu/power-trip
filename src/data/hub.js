@@ -12,7 +12,8 @@
 //   room (what the HUD calls a room: 'WING', 'DECK'…), start, order (the map's list), wings }
 // A WING: its level (what buildArena reads: each hub's layouts share a prefix, world/arena.js hands them to its builder),
 //   its doors and its stations. A station's `act` is what tapping F at it does (ui/hub-ui.js options): x, z in metres
-//   from the wing's middle; `sign` { x, y, z, ry, w } hangs its sign somewhere of its own (hub-kit.js). The acts: travel, council (every mode), training, sparring (sandbox), proving (survival),
+//   from the wing's middle; `annex` a door into a room that is a mode of its own (the training wing's dojo, where the
+//   sandbox is played: walked into and back out of like any other, ui/menus.js setAnnexDoor); `sign` { x, y, z, ry, w } hangs its sign somewhere of its own (hub-kit.js). The acts: travel, council (every mode), training, sparring (sandbox), proving (survival),
 //   codex, profile, records, forge (the saber bench for a Jedi, the customizer for all; ARMORY for a gunner), raid (the
 //   raid page: data/raids.js; every hub's mission table carries it too), shuttle (the ship to an open zone: data/zones.js),
 //   duel (the duel ring: challenge a friend, watch from the balcony, practise), honours (the duel record, by the ring).
@@ -34,6 +35,8 @@ export const HUB = {
 
                        the valley
                            |
+                           |                TEMPLE DOJO  (the sandbox)
+                           |                   |
        ARCHIVES ------ GRAND HALL ------ TRAINING WING
            |               |                   |
      TROPHY HALL --- COUNCIL CHAMBER --- SABER FORGE
@@ -83,6 +86,7 @@ const TEMPLE_WINGS = {
     level: { name: 'THE HIDDEN TEMPLE — THE TRAINING WING', sub: 'Training, sparring and the proving ground.', arena: 76, layout: 'tyTraining', waves: [], hazards: {} },
     walk: true,   // its floor has a walk of its own from the door (no lit runner: hub-kit.js hubDoorSigns)
     doors: { w: 'hall', s: 'forge' },
+    annex: { id: 'dojo', side: 'n', mode: 'sandbox', short: 'THE DOJO', lock: 'Opens once you clear Act I of the campaign' },   // the temple dojo (data/sandbox.js), through the north door
     spawn: [-28, 0, Math.PI / 2],
     stations: [
       { id: 'grounds', x: -6, z: -18, name: 'TRAINING GROUNDS', act: 'training', sign: { x: -8.5, z: -27, y: 4.5, ry: 0, w: 6.4 } },
@@ -162,6 +166,8 @@ export const wingByLayout = (layout) => ALL_WINGS.find(w => w.W.level.layout ===
 
 // a wing's stations as they stand for this hero now (`when`: the apprentice's post is only its own hero's, allies/apprentice.js)
 export const stationsOf = (W) => (W.stations || []).filter(s => !s.when || s.when());
+// the ways out of a wing that lead to no other wing: on foot into an open zone, or through to a mode's own room
+export const waysOn = (W) => [W.out, W.annex].filter(Boolean);
 // the side a door to `to` stands on in wing `from`
 export function doorSide(wings, from, to){
   const d = wings[from] && wings[from].doors;

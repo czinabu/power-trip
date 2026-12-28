@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// SANDBOX: the training room (the Jedi's temple training room, the Mandalorian's throne room). No waves and no clock: call in any foe (data/sandbox.js), switch any
+// SANDBOX: the training room (the Jedi's temple dojo, joined to the hub's training wing by a door, the Mandalorian's throne room). No waves and no clock: call in any foe (data/sandbox.js), switch any
 // ability on or off, clear the floor and go again. ui/sandbox-ui.js is the panel that drives it. It opens after Act I with
 // what the story has shown so far, and opens up entirely once the campaign is beaten (game/sandbox-unlocks.js).
 
@@ -19,7 +19,9 @@ import { spawnChampion } from './survival.js';
 import { startLevel, syncJediChips, syncMandoChips } from './flow.js';
 import { showBanner } from '../ui/banners.js';
 import { rowType, rowArm } from '../data/enemies.js';
-import { SANDBOX_LEVELS, SANDBOX_KIT } from '../data/sandbox.js';
+import { HUBS } from '../data/hub.js';
+import { hubIdFor } from './hub.js';
+import { SANDBOX_LEVELS, SANDBOX_KIT, SANDBOX_MAPS } from '../data/sandbox.js';
 import { SANDBOX_GROUNDS } from '../data/battlemaps.js';
 import { buildArena } from '../world/arena.js';
 import { clearGrenades } from '../enemies/grenades.js';
@@ -39,15 +41,19 @@ export { sandboxUnlocked } from './sandbox-unlocks.js';
 // the panel's settings: how many foes a pick calls in, whether they come elite or stand still as dummies
 // (god mode is G.sandboxGod, so player/damage.js can read it)
 // map: 'room' (the hero's own room) or a battle map's id, remembered across visits
+// dojo: walked in from the temple's training wing, so the room is the temple's dojo whoever you play (a guest's Mando too)
 // side: whose troops they are (a key of data/factions.js FACTIONS), remembered too
-export const SB = { count: 1, elite: false, dummy: false, map: savedMap(), side: savedSide() };
+export const SB = { count: 1, elite: false, dummy: false, map: savedMap(), side: savedSide(), dojo: false };
 function savedMap(){ try { const m = localStorage.getItem('sw_sandbox_map'); if (m && SANDBOX_GROUNDS[m]) return m; } catch(e){} return 'room'; }
 function savedSide(){ try { return factionOf(localStorage.getItem('sw_sandbox_side')).key; } catch(e){} return 'empire'; }
 
+// opts.door: through the training wing's door (data/hub.js `annex`): the dojo itself, not the map picked last, just inside its door
 // opts.replay: the fallen screen's retry, which goes back into the battle that was set up (game/battlesim.js)
 export function startSandbox(opts){
   const again = !!(opts && opts.replay) && SF.live; frontEnd();
   refreshSandboxScope();
+  if (opts && opts.door){ SB.dojo = true; SB.map = 'room'; } else if (!(opts && opts.replay)) SB.dojo = false;
+  outDoor = false;
   // the FORCE picks from the panel (ui/sandbox-ui.js): a Force Level and a form mastery rank, or the story's (null)
   { let f = null; try { f = JSON.parse(localStorage.getItem('sw_sandbox_force')); } catch(e){}
     G.sbForceLevel = (f && f.lv) || null; G.sbFormRank = f && f.rank != null ? f.rank : null; }
@@ -55,7 +61,7 @@ export function startSandbox(opts){
   if (!sideOffered(SB.side)) SB.side = 'empire';
   startLevel(0, { level: sandboxLevel(), sandbox: true, foeLook: factionOf(SB.side).look });   // fresh hero and starting kit, in the hero's room (or the picked battle map)
   G.waveTotal = 0;   // foes at their base toughness (HP and elite odds climb with waveTotal)
-  placeHero();
+  placeHero(opts && opts.door);
   const kit = savedKit();
   if (kit) applyKit(kit); else sandboxKitAll(true);   // the first visit: everything (the first of each key-sharing pair)
   chosenPowers();
@@ -96,10 +102,16 @@ export function cycleSandboxSlot(i){
 }
 
 /* ---------- the arena ---------- */
-function sandboxLevel(){ const m = SANDBOX_GROUNDS[SB.map]; return m ? m.level : (heroKey(SANDBOX_LEVELS) || SANDBOX_LEVELS.jedi); }
+function sandboxLevel(){ const m = SANDBOX_GROUNDS[SB.map]; if (m) return m.level;
+  const L = (!SB.dojo && heroKey(SANDBOX_LEVELS)) || SANDBOX_LEVELS.jedi;
+  // the dojo is a room of the temple: its door stands open on the training wing, for anyone whose hub the temple is
+  return L === SANDBOX_LEVELS.jedi && hubIdFor() === 'temple' ? { ...L, way: { short: HUBS.temple.wings.training.short } } : L;
+}
+// a map's name on the panels (the room's by hero, or the dojo you walked into)
+export const mapLabel = (id) => { const m = SANDBOX_MAPS.find(o => o.id === id); return !m ? '' : typeof m.nm !== 'object' ? m.nm : SB.dojo ? m.nm.jedi : heroKey(m.nm); };
 // the room: south of centre, facing the north wall (the crest, or the throne) · a battle map: where the allies start
-export function placeHero(){
-  const m = SANDBOX_GROUNDS[SB.map], [x, z, yaw] = m ? m.spots.allyStart : [0, -10, 0];
+export function placeHero(atDoor){
+  const m = SANDBOX_GROUNDS[SB.map], D = atDoor && shared.roomDoor, [x, z, yaw] = m ? m.spots.allyStart : D ? [D.x, D.z - 6, Math.PI] : [0, -10, 0];
   const s = findClearSpawn(x, z, CFG.player.radius + 1.0);
   playerPos().set(s.x, 0, s.z); G.yaw = player.faceYaw = yaw;
   player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0;
@@ -228,12 +240,27 @@ export function sandboxHeal(){
   floater(V3(playerPos().x, 1.2, playerPos().z), 'RESTORED', '#7bffae');
 }
 
+/* THE DOOR BACK: through it and you're in the training wing (ui/menus.js). Not in the middle of a fight, where a dodge could
+   take you out by accident: it says so, once a visit to the door */
+let outDoor = false, goBack = null;
+export function setRoomDoor(fn){ goBack = fn; }
+function roomDoor(){
+  const D = shared.roomDoor; if (!D || !goBack || G.mode !== 'play' || G.paused || G.skillSelect || G.cutscene) return;
+  const p = playerPos(), inIt = p.z > D.z - 1.4 && Math.abs(p.x - D.x) < D.half && p.y < 2;
+  if (inIt && !outDoor){
+    outDoor = true;
+    if (G.duel || bossUp() || enemies.some(e => !e.dead && !e.dummy)) showBanner(D.label, 'Finish the fight, or clear the floor, before you leave.', 2);
+    else goBack();
+  } else if (p.z < D.z - 5) outDoor = false;
+}
+
 /* called every frame in play: god mode keeps the hero topped up, and the room's remotes drift */
 export function updateSandbox(dt){
   if (!G.sandbox){ if (G.mission) SF.up = SF.live = false; else frontEnd(); return; }   // (a mission has cleared it already, and may have one of its own up)
   updateSandboxFront(dt);
   updateBattle();
   if (G.sandboxGod){ player.hp = maxHp(); player.force = CFG.player.maxForce; }
+  roomDoor();
   for (const r of shared.dojoRemotes || []){
     const b = r.userData.base, t = G.gt + r.userData.ph;
     r.position.set(b.x + Math.sin(t*0.4)*0.8, b.y + Math.sin(t*1.3)*0.25, b.z + Math.cos(t*0.33)*0.8);

@@ -19,7 +19,7 @@ import { SANDBOX_FOES, SANDBOX_COUNTS, SANDBOX_KIT, SANDBOX_MAPS } from '../data
 import { addSquadmate, dismissSquadmate, squadSize } from '../allies/squad.js';
 import { SQUAD } from '../data/allies.js';
 import { readoutOn, setReadoutOn, restartReadout } from '../game/readout.js';
-import { SB, sandboxSpawn, sandboxClear, sandboxHeal, setSandboxDummy, setSandboxKit, sandboxKitAll, kitAvailable, setSandboxMap, setSandboxSide, cycleSandboxSlot, sandboxFront } from '../game/sandbox.js';
+import { SB, mapLabel, sandboxSpawn, sandboxClear, sandboxHeal, setSandboxDummy, setSandboxKit, sandboxKitAll, kitAvailable, setSandboxMap, setSandboxSide, cycleSandboxSlot, sandboxFront } from '../game/sandbox.js';
 import { FORMS, LOADOUT_SLOTS } from '../data/forms.js';
 import { foeOffered, mapOffered, kitOffered, sideOffered, sandboxIsFull, sandboxProgress } from '../game/sandbox-unlocks.js';
 import { battleArmed, replayBattle, savedSetups, saveSetup, loadSetup, BS } from '../game/battlesim.js';
@@ -81,7 +81,7 @@ function render(){
   $('sbstory').style.display = full ? 'none' : '';
   $('sbstory').textContent = 'THE STORY SO FAR · ' + prog.n + ' OF ' + prog.of + ' CHAPTERS · beat the campaign to open everything';
   $('sbmap').innerHTML = SANDBOX_MAPS.map(m => { const ok = mapOffered(m.id);
-    return `<span data-map="${m.id}" class="${m.id === SB.map ? 'on' : ''}${ok ? '' : ' locked'}"${ok ? '' : ` title="${LATER}"`}>${!ok ? HIDDEN : typeof m.nm === 'object' ? heroKey(m.nm) : m.nm}</span>`; }).join('');
+    return `<span data-map="${m.id}" class="${m.id === SB.map ? 'on' : ''}${ok ? '' : ' locked'}"${ok ? '' : ` title="${LATER}"`}>${!ok ? HIDDEN : mapLabel(m.id)}</span>`; }).join('');
   $('sbcount').innerHTML = SANDBOX_COUNTS.map(n => `<span data-n="${n}" class="${n === SB.count ? 'on' : ''}">×${n}</span>`).join('');
   // whose troops the foes are (data/factions.js), and how that side fights
   $('sbside').innerHTML = [factionOf('empire'), ...WAY_FACTIONS].map(f => { const ok = sideOffered(f.key);
@@ -89,10 +89,9 @@ function render(){
   $('sbsidehow').textContent = 'They ' + factionOf(SB.side).how + '.';
   for (const [id, map] of FRONT_BTN) $(id).classList.toggle('off', !mapOffered(map));
   $('sbreplay').classList.toggle('off', !battleArmed());
-  const mapNm = (id) => { const m = SANDBOX_MAPS.find(o => o.id === id); return m ? (typeof m.nm === 'object' ? heroKey(m.nm) : m.nm) : ''; };
   $('sbsaves').innerHTML = savedSetups().map((v, i) => {
     const f = v ? v.units.filter(u => u.k === 'foe').length : 0, a = v ? v.units.filter(u => u.k === 'ally').length : 0;
-    const t = v ? `<b>${i + 1}</b> · ${mapNm(v.map)} · ${f}F ${a}A` : `<b>${i + 1}</b> · EMPTY`;
+    const t = v ? `<b>${i + 1}</b> · ${mapLabel(v.map)} · ${f}F ${a}A` : `<b>${i + 1}</b> · EMPTY`;
     return `<div class="sb-save"><div class="sv-t" title="${v ? f + ' foes, ' + a + ' squadmates' : 'Nothing saved here'}">${t}</div><div class="sv-b">` +
       `<div class="btn${BS.plan.length ? '' : ' off'}" data-save="${i}">SAVE</div><div class="btn${v && mapOffered(v.map) ? '' : ' off'}" data-load="${i}">LOAD</div></div></div>`;
   }).join('');

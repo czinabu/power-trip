@@ -631,6 +631,9 @@ zone of 480 m, reached from the ship in every hub. Where Orvane is open to the h
 - **The night they walk out** (`game/kesh-night.js`, a `leave` step): the men rise, a column goes over the pass on `NIGHT.road`, gunships lift out, and
   the step's `bands` come one after another. Each screen plays its own from the moment the step begins. Afterwards: fires, helmets, and two who stayed.
 
+The walls' collision is rounds along the foot, boxes behind, and small rounds in whatever notches those leave (`keshSolids`). `smoke:kesh`
+walks a body into every one and fails if it gets 0.8 m into the rock.
+
 `smoke:kesh-turn` (`HEROES=`) plays all four quests in about a minute. `smoke:kesh` (`HEROES=`) goes through it as each hero in about a minute and a half each, `smoke:coop-kesh` as two (slow, not on GitHub).
 After a change to the rock, also run `MAPS=zoKesh npm run smoke:collision`.
 

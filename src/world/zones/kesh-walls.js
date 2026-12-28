@@ -25,8 +25,12 @@ export function rockY(x, z, d = rockIn(x, z)){
 }
 const slope = (x, z, e = 0.6) => { const a = rockIn(x + e, z) - rockIn(x - e, z), b = rockIn(x, z + e) - rockIn(x, z - e), l = Math.hypot(a, b) || 1; return [a / l, b / l]; };
 
+// a round's reach, drawn in until it stands no more than a hand's breadth out over open sand (rockIn is no true distance in a corner)
+const inside = (x, z, r) => { for (let t = 0; t < 10; t++){ let out = 0; for (let a = 0; a < 12; a++) out = Math.min(out, rockIn(x + Math.cos(a * Math.PI / 6) * r, z + Math.sin(a * Math.PI / 6) * r)); if (out > -OUTCROP) break; r -= Math.max(0.1, (-out - OUTCROP) * 0.6); } return r; };
+
 /* ---------------- the collision ---------------- */
 let laid = null;
+const OUTCROP = 0.7, NOTCH = 0.5;   // m into the rock: a spot this deep that nothing covers is a hole in the wall
 export function keshSolids(){
   if (laid) return laid;
   const step = 1.5, n = Math.round(SIZE / step) + 1, D = new Float32Array(n * n), at = i => -HALF + i * step, rounds = [], boxes = [], T = 200;
@@ -38,7 +42,7 @@ export function keshSolids(){
     const k = j * n + i; if (done[k] || D[k] < lo || D[k] > hi) continue;
     let x = at(i), z = at(j), d = D[k]; const [fx, fz] = slope(x, z);
     for (let s = 0; s < 18 && d < 13; s++){ const [gx, gz] = slope(x, z, 1.2), m = d < 4 ? 0.7 : 1.4, nx = x + gx * m, nz = z + gz * m, nd = rockIn(nx, nz); if (nd < d + m * 0.35) break; x = nx; z = nz; d = nd; }
-    const r = Math.max(0.5, d); rounds.push({ x, z, r, h: T, fx, fz, px: at(i) - fx * D[k], pz: at(j) - fz * D[k] }); mark(x, z, r + 0.25);
+    const r = Math.max(0.5, inside(x, z, d)); rounds.push({ x, z, r, h: T, fx, fz, px: at(i) - fx * D[k], pz: at(j) - fz * D[k] }); mark(x, z, r + 0.25);
   }
   // behind them: whatever is still open, in boxes as wide and as long as they will go
   const c = 2, m = Math.floor((n - 1) / c), full = (i, j) => { let any = false; for (let b = 0; b <= c; b++) for (let a = 0; a <= c; a++){ const k = (j * c + b) * n + i * c + a; if (D[k] < 0.3) return false; if (!done[k]) any = true; } return any ? 2 : 1; }, F = new Uint8Array(m * m);
@@ -49,7 +53,27 @@ export function keshSolids(){
     for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) if (F[(j + b) * m + i + a] === 2) F[(j + b) * m + i + a] = 1;
     const s = step * c; boxes.push({ x: -HALF + (i + w / 2) * s, z: -HALF + (j + h / 2) * s, hx: w * s / 2, hz: h * s / 2, h: T, box: true });
   }
-  return laid = { rounds, solids: [...rounds.map(({ x, z, r, h }) => ({ x, z, r, h })), ...boxes] };
+  // what they leave between them: a notch a body fits into, looked for on a finer grid and stopped, the deepest first
+  const fills = [], f = 0.5, cell = 8, near = new Map(), slot = (i, j) => i * 4096 + j;
+  const add = (s, hx, hz) => { for (let i = Math.floor((s.x - hx) / cell); i <= Math.floor((s.x + hx) / cell); i++) for (let j = Math.floor((s.z - hz) / cell); j <= Math.floor((s.z + hz) / cell); j++){ const k = slot(i, j), l = near.get(k); if (l) l.push(s); else near.set(k, [s]); } };
+  const held = (x, z) => { const l = near.get(slot(Math.floor(x / cell), Math.floor(z / cell))); return !!l && l.some(s => s.box ? Math.abs(x - s.x) <= s.hx && Math.abs(z - s.z) <= s.hz : (x - s.x) ** 2 + (z - s.z) ** 2 <= s.r * s.r); };
+  for (const s of rounds) add(s, s.r, s.r);
+  for (const s of boxes) add(s, s.hx, s.hz);
+  const notch = [];
+  for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++){
+    const k = j * n + i, a = D[k], b = D[k + 1], c2 = D[k + n], e = D[k + n + 1]; if (Math.max(a, b, c2, e) < NOTCH || Math.min(a, b, c2, e) > 5) continue;
+    for (let v = 0; v < 3; v++) for (let u = 0; u < 3; u++){ const fu = u / 3, fv = v / 3, d = (a * (1 - fu) + b * fu) * (1 - fv) + (c2 * (1 - fu) + e * fu) * fv; if (d < NOTCH) continue; const x = at(i) + u * f, z = at(j) + v * f; if (!held(x, z)) notch.push([d, x, z]); }
+  }
+  notch.sort((a, b) => b[0] - a[0]);
+  for (const [, x, z] of notch){
+    if (held(x, z)) continue;
+    let px = x, pz = z, r = rockIn(x, z); if (r < NOTCH) continue;
+    // (deeper in, a bigger round does the work of several, as long as it still holds this spot)
+    for (let i = 0; i < 6; i++){ const [gx, gz] = slope(px, pz, 1.2), nx = px + gx * 0.7, nz = pz + gz * 0.7, d = rockIn(nx, nz); if (d < r + 0.3 || Math.hypot(nx - x, nz - z) > d - 0.4) break; px = nx; pz = nz; r = d; }
+    r = Math.max(NOTCH, inside(px, pz, r)); if ((px - x) ** 2 + (pz - z) ** 2 > r * r){ px = x; pz = z; r = Math.max(NOTCH, inside(x, z, rockIn(x, z))); }
+    const s = { x: px, z: pz, r, h: T }; fills.push(s); add(s, r, r);
+  }
+  return laid = { rounds, solids: [...rounds.map(({ x, z, r, h }) => ({ x, z, r, h })), ...boxes, ...fills] };
 }
 
 /* ---------------- what is drawn ---------------- */

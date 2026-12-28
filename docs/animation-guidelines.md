@@ -362,6 +362,22 @@ troopers' body: foes, the squad, civilians).
 - Film: `AIM=1 node tools/shots/idles.mjs <out> grunt,brute` and `AIM=1 BLOCK=R,L,H,Lo node tools/shots/idles.mjs <out> acolyte:soresu`.
   For the stances above, `BLOCK=ready` or `BLOCK=guard,guardL,guardH,guardLo`; `ZOOM=2` comes closer.
 
+## The people you duel, in their own body
+
+Ilsa, Tarn, Sera, Kast, Vael, Kael, Skye and Brakka talk as hero-model figures (`game/cast.js`) and fight on the lighter body
+every enemy shares (`enemies/mesh.js`). A look with a `figure` (`data/saber-cast.js`, `data/named-looks.js`: a name in
+`data/cast.js`) keeps the detailed model through the fight, the finisher, the codex and on a partner's screen.
+
+- The shared body still does everything: AI, poses, hits, cuts. Only its weapon is drawn. `game/foe-figure.js` lays the figure
+  over it once a frame, last, so **pose the body as for any foe** and the figure follows. Never pose the figure itself.
+- The fists come first. Each hand is set on the hilt, gun or pole where the body holds it, then the arm is solved to that wrist, so
+  blades meet where they always did. An arm that can't reach takes the shoulder along, then gives a little (`FIGURE`).
+- Something new for a hand to hold needs its own slot on the body, named in `HELD`, or it is hidden with the rest.
+- The hit flash and wind-up glow come from the body's `bodyMat`, over the whole figure and gentler.
+- Not carried over: the glowing score a lightsaber leaves on armour. A part cut off is the lighter body's.
+- A figure takes a good part of a second to build, so a mission builds its own behind the loader (`readyFigures`). At most
+  `FIGURE.most` at once; anyone past that keeps the lighter body.
+
 ## Gait
 
 The legs on the ground are solved, not swung (`src/player/anim/gait.js`, tuned in `GAIT` in `src/data/movement.js`).

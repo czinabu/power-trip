@@ -84,7 +84,7 @@ export function buildHeroModel(target, lookIn = {}, only = null){
   target.trooperParts = trooper.parts;
   target.headBare = jedi.parts;   // setHero() shows these for the Jedi and hides them for the Mando
   target.look = look;
-  R.vis.scale.set(1.18 * MIRROR, 1.18, 1.18);   // mirrored so the weapon hand (armR) is his RIGHT hand
+  R.vis.scale.set(1.18 * (target.unmirrored ? 1 : MIRROR), 1.18, 1.18);   // mirrored so the weapon hand (armR) is his RIGHT hand (target.unmirrored: a foe's is at +x, game/foe-figure.js)
   // each outfit drawn in one draw call (model/merge.js): the parts stay in the tree as its bones
   if (!CAPTURE.on && MERGE.on){
     const keep = namedByTarget(target);
@@ -158,7 +158,7 @@ function dress(R, S, hero, PARTS, player){
        pushed out of the capsules [[jointA, jointB, radius]] */
     cloth(mat, anchor, { W, H, rest, thick = 0.02, capsules = [], outline = true, slack, loose, pull, pack, paint, passes, over, axis, wrap, seam }){
       if (anchor === R.skirt || anchor === R.hips){ const at = rest; rest = (u, v) => { const p = at(u, v); return [p[0], p[1] < 0 ? p[1] * LEG_SCALE : p[1], p[2]]; }; }   // (what hangs from the belt was cut for shorter legs)
-      const C = makeCloth({ anchor, W, Hn: H, rest, thick, capsules, root: R.vis, slack, loose, pull, pack, paint, passes, over, axis, wrap, seam, mirrored: MIRROR < 0,
+      const C = makeCloth({ anchor, W, Hn: H, rest, thick, capsules, root: R.vis, slack, loose, pull, pack, paint, passes, over, axis, wrap, seam, mirrored: !player.unmirrored && MIRROR < 0,
         material: typeof mat !== 'string' ? mat : paint ? S.mat(mat, { paint: 1 }) : S.mat(mat), outlineMaterial: outline ? S.outline() : null });
       player.cloth.push(C); parts.push(C.mesh);
       return C;

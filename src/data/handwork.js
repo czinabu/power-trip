@@ -36,6 +36,8 @@ export const HAND_WORDS = {
   takehand: { jedi: 'GIVE TAVI YOUR HAND', mando: 'GIVE THEM YOUR HAND', trooper: 'GIVE THEM YOUR HAND' },
   ongrate: { jedi: 'PUT YOUR HAND ON THE GRATE', mando: 'PUT YOUR HAND ON THE GRATE', trooper: 'PUT YOUR HAND ON THE GRATE' },
   giveblade: { jedi: 'GIVE TAVI THE BLADE', mando: 'GIVE IT', trooper: 'GIVE IT' },   // (Tavi: data/tavi-scenes.js, data/tavi-lessons.js)
+  goon: { jedi: 'TELL TAVI TO GO ON', mando: 'GO ON', trooper: 'GO ON' },   // (the door on Thane, and what Tavi builds after it: data/tavi-home.js)
+  switchon: { jedi: 'SWITCH IT ON', mando: 'SWITCH IT ON', trooper: 'SWITCH IT ON' },
   braidit: { jedi: 'TIE THE BRAID', mando: 'TIE IT', trooper: 'TIE IT' },
   lightit: { jedi: 'TELL TAVI TO LIGHT IT', mando: 'LIGHT IT', trooper: 'LIGHT IT' },
   crossit: { jedi: 'CROSS BLADES', mando: 'CROSS BLADES', trooper: 'CROSS BLADES' },
@@ -98,6 +100,12 @@ export const HAND_WORDS = {
   sitdown: { jedi: 'SIT DOWN', mando: 'SIT DOWN', trooper: 'SIT DOWN' },
   openbar: { jedi: 'OPEN IT FOR HIM', mando: 'OPEN IT FOR HIM', trooper: 'OPEN IT FOR HIM' },
   barrel: { jedi: 'LOCK THE BARREL', mando: 'LOCK THE BARREL', trooper: 'LOCK THE BARREL' },
+  raiselake: { jedi: 'RAISE THE WATER', mando: 'HAUL ON THE RING', trooper: 'HAUL ON THE RING' },   // (the valley's drowned library: data/zone-tython.js)
+  liftslab: { jedi: 'LIFT THE SLAB', mando: 'HEAVE IT OVER', trooper: 'HEAVE IT OVER' },
+  gapreach: { jedi: 'REACH IN WITH THE FORCE', mando: 'RUN YOUR LINE IN', trooper: 'DIG IT OUT' },
+  gapsend: { jedi: 'LET TAVI TRY', mando: 'LET RIN TRY', trooper: 'DIG IT OUT' },
+  setlens: { jedi: 'SET THE LENSES', mando: 'SET THE LENSES', trooper: 'SET THE LENSES' },
+  lenstop: { jedi: 'CALL IT DOWN', mando: 'PUT A LINE ON IT', trooper: 'SHAKE IT LOOSE' },
   herhand: { jedi: 'TAKE HER HAND', mando: 'TAKE HER HAND', trooper: 'TAKE HER HAND' },
 };
 

@@ -56,7 +56,7 @@ import { makeArranger, arch, SOLO } from './arranger.js';
    doubling the melody too). It grows with the boss's phase and SWELLS at the big moments: MUSIC.bossBeat (driven to a
    knee: the fight drops out under a rising choir), MUSIC.bossPhase (he rises: a tutti hit on a fresh downbeat) and
    MUSIC.bossFinish (the fall: the score stops dead under a held major chord, the choir ringing out).
-   Tuned to sit UNDER the SFX; the whole score rides the MUSIC volume slider and toggles with M (persisted). */
+   Tuned to sit UNDER the SFX; the whole score rides the MUSIC volume slider. */
 
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const GRIT = (() => { const c = new Float32Array(256); for (let i = 0; i < 256; i++) c[i] = Math.tanh(3 * (i / 127.5 - 1)); return c; })();
@@ -103,9 +103,13 @@ const GAME_POST = 2, FILM_POST = 2.2, SCENE_POST = 1.4;   // (a cutscene's bed s
 // quiet moments worst of all. PLAY_LIFT raises play by how quiet the moment is (after the compressor, so it doesn't pump):
 // [intensity, gain]. It aims for about -28 LUFS exploring, -21 in a fight, -18 against a boss (any more, and a big fight's
 // own sounds are quieter than its music, and the attack warnings are lost in it).
-const PLAY_LIFT = [[0, 5], [0.3, 5], [0.62, 2.9], [0.84, 3.9], [1, 3.5]];
+const PLAY_LIFT = [[0, 5], [0.3, 5], [0.62, 4], [0.84, 5], [1, 4.2]];
 const liftAt = I => { for (let i = 1; i < PLAY_LIFT.length; i++){ const [a, x] = PLAY_LIFT[i - 1], [b, y] = PLAY_LIFT[i];
   if (I <= b) return x + (y - x) * Math.max(0, (I - a) / (b - a)); } return PLAY_LIFT[PLAY_LIFT.length - 1][1]; };
+// ...and with nobody to fight it was still gone (played in the built game, not the sound lab: 10 dB and more under the wind of the
+// place, with half a minute of nothing in between; Caleb, Dec 2026: "i dont hear any music when i play"). What plays between fights
+// is a few notes with room around them, so it needs its own lift to be heard over the place it is in
+const QUIET_LIFT = { roam: 2.2, home: 2.2, trail: 1.8, stalk: 1.6, sneak: 1.5, light: 1.6 };   // (light: training)
 const HALL = 1.1;   // the hall's level against the dry orchestra
 
 // the soft ceiling's curve (see init): linear up to K, then a tanh knee that never passes CEIL
@@ -132,7 +136,10 @@ export const MUSIC = (function(){
   let scene = 'noble', sceneWant = 'noble', sceneAt = 0, chapter = null, map = null, lift3 = 0;   // the scene's mood, the one it turns to on the next bar; the story's chapter; the map; a phrase's own key
   let film = null, villain = null, restUntil = 0, dip = 1;   // film: the cutscene playing ({ foe, talk }), see scene*() below
   const drive = { urgency: 0, danger: false, focus: false };
-  let enabled = (() => { try { return localStorage.getItem('sw_music') !== '0'; } catch(e){ return true; } })();
+  // The MUSIC slider is the only thing that silences the score. M used to switch it off as well, wherever M wasn't the map, and
+  // that was kept for good with nothing in Settings to show it: a save left muted that way (sw_music) gets its music back
+  const enabled = () => AE.vol.music > 0;
+  try { localStorage.removeItem('sw_music'); } catch(e){}
   const stepDur = () => 60 / (pal.bpm * bpmMul) / 4, barDur = () => stepDur() * 16;
   const nf = s => mtof(pal.root + keyShift + lift3 + s);
   const AC = () => shared.AC;
@@ -376,8 +383,8 @@ export const MUSIC = (function(){
   const MIX = { sneak: 0.62 };
   const mixOf = () => film || want === 'menu' ? 1 : section === 'light' && state === 'combat' ? 1.3
     : section === 'sneak' ? MIX.sneak : !tune || section === 'trail' ? 1 : tune === 'stand' ? 0.85 + Math.min(0.3, (G.endlessWave || 1) * 0.015) : MIX[tune] || 1;
-  const level = () => enabled ? LEVEL * mixOf() * (want === 'menu' ? MENU_LIFT : 1) * (film ? FILM_LIFT : 1) * dip : 0.0001;
-  const postLevel = () => !enabled ? 0.0001 : want === 'menu' ? MENU_POST * (desk > 2 ? PAGE : 1) : GAME_POST * (film ? SCENE_POST : LOUD_STATES.has(state) ? FILM_POST : liftAt(intensity));
+  const level = () => LEVEL * mixOf() * (want === 'menu' ? MENU_LIFT : 1) * (film ? FILM_LIFT : 1) * dip;
+  const postLevel = () => want === 'menu' ? MENU_POST * (desk > 2 ? PAGE : 1) : GAME_POST * (film ? SCENE_POST : LOUD_STATES.has(state) ? FILM_POST : liftAt(intensity) * (QUIET_LIFT[section] || 1));
   const shelfDb = () => want === 'menu' ? TITLE_SHELF : 0;
   function setLevel(tc){ const t = AC().currentTime; bus.gain.setTargetAtTime(level(), t, tc); post.gain.setTargetAtTime(postLevel(), t, tc);
     shelf.gain.setTargetAtTime(shelfDb(), t, tc); compFor(t, tc); }
@@ -432,13 +439,13 @@ export const MUSIC = (function(){
   // choir. Outside a campaign it's all there
   const grown = () => G.chapter >= 0 && G.mode === 'play' && !coda ? Math.max(1, Math.min(3, act || 1)) : 3;
 
-  // nobody to fight: half a phrase on one instrument over a held fifth, then nothing. The rests are the point: they let the
+  // nobody to fight: half a phrase on one instrument over a held fifth, then the tune rests on far-off chords, which lets the
   // place's own air be heard, and a tune you can't predict doesn't wear out
   function quietStep(t, ls, bar, inBar, sd){
     const home = section === 'home', T = home ? THEMES[pal.home] || THEMES[heroKey] : pal, S = cur.part === 'b' && T.b ? T.b : T;
-    if (cur.part === 's'){   // (the tune is resting: two long chords far off, or nothing but the place, turn about)
-      if (ls % 32 === 0 && phr % 2){ const Q = S.prog[ls ? 3 : 0], o = { a: 2, rel: 2.5, arc: [0.5, 0.5, 0.4], lp: 1300 };
-        for (const [n, w] of [[Q.bass, 1], [Q.chord[0], 0.7], [Q.chord[2], 0.7]]) play('str', t, nf(n), barDur() * 1.9, 0.012 * w, o); }
+    if (cur.part === 's'){   // (the tune is resting: two long chords far off)
+      if (ls % 32 === 0){ const Q = S.prog[ls ? 3 : 0], o = { a: 2, rel: 2.5, arc: [0.5, 0.5, 0.4], lp: 1300 };
+        for (const [n, w] of [[Q.bass, 1], [Q.chord[0], 0.7], [Q.chord[2], 0.7]]) play('str', t, nf(n), barDur() * 1.9, 0.02 * w, o); }
       return; }
     const off = (cur.half - 1) * 32, P = S.prog[(off / 16 + bar) % 4];
     if (inBar === 0 && bar < 3){   // (the last bar is empty: the hall rings on)
@@ -533,9 +540,9 @@ export const MUSIC = (function(){
 
   const soon = f => setTimeout(f, 0);
   function scheduleStep(t){
-    // music off (M, or the setting): schedule nothing. Turning the bus down wasn't enough, because every note's reverb
+    // music off (its slider at 0): schedule nothing. Turning the bus down wasn't enough, because every note's reverb
     // send goes straight to the world's room (out), so muted music still played as a wash of echo
-    if (!enabled) return;
+    if (!enabled()) return;
     if (intensity < 0.04) return;   // faded out (death): let the reverb ring, schedule nothing
     if (step % 64 === 0 || phr < 0) nextPhrase();
     const I = Math.min(1, intensity * (cur.k || 1));
@@ -694,11 +701,7 @@ export const MUSIC = (function(){
       crash(t, 0.06); timpani(t, nf(12), 0.28);
       for (const c of [0, 7, 12]) lowBrass(t, nf(c + 12), 1.2, 0.03); },
     sceneOn(){ return !!film; },
-    setEnabled(on){ enabled = on; try { localStorage.setItem('sw_music', on ? '1' : '0'); } catch(e){}
-      if (bus) setLevel(0.3); },
-    toggle(){ this.setEnabled(!enabled); return enabled; },
-    isOn(){ return enabled; },
-    ok(){ return !!(AC() && bus && enabled); },
+    ok(){ return !!(AC() && bus && enabled()); },
 
     /* ---------- the moments ----------
        hit(k): a finisher, a killing blow on camera: a short brass and drum accent in key, put on the next half beat so it
@@ -788,14 +791,14 @@ export const MUSIC = (function(){
       trumpet(t + end, nf(36), 2, 0.025);
       timpRoll(t + end - 0.4, nf(12), 0.4, 0.15); timpani(t + end, nf(12), 0.4); crash(t + end, 0.14);
       voice(t + end, nf(0), 2.4, { type: 'sine', gain: 0.1, attack: 0.05, filter: 600 }); },
-    deathSting(){ if (!AC() || !bus || !enabled) return; const t = AC().currentTime;
+    deathSting(){ if (!AC() || !bus || !enabled()) return; const t = AC().currentTime;
       voice(t, nf(0), 2.3, { type: 'sine', gain: 0.13, attack: 0.04, filter: 300 });
       strings(t, nf(12), 2.6, 0.08, 1200); strings(t, nf(15), 2.6, 0.06, 1200);
       strings(t + 0.6, nf(13), 2.0, 0.05, 1000);
       choir(t, nf(24), 2.6, 0.03); timpani(t, nf(12), 0.25); },
 
     debug(){ return { state, target, epic: { lv: +EP.lv.toFixed(2), phase: EP.phase, surge: +EP.surge.toFixed(2) }, intensity: +intensity.toFixed(3), palette: palName, section, scene, map, tune, brink, heat: +heat.toFixed(2), hunt, phrase: phr, part: cur.part, key: keyShift, grown: grown(), cue: cueName, villain, film: film && { ...film }, dip, resting: !!restUntil, drive: { ...drive },
-      danger: +dangerLv.toFixed(2), bpm: Math.round(pal.bpm * bpmMul), hero: heroKey, started, enabled, step,
+      danger: +dangerLv.toFixed(2), bpm: Math.round(pal.bpm * bpmMul), hero: heroKey, started, enabled: enabled(), step,
       ctxState: AC() ? AC().state : 'none', ctxTime: AC() ? +AC().currentTime.toFixed(2) : 0 }; },
     updateState(){ if (!started) return;
       let s;

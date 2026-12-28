@@ -347,8 +347,7 @@ function travel(id){
   travelTo(id);
 }
 
-// M: the map wherever there is one (engine/input.js asks first; M is the music everywhere else). Answers true for any M
-// there, so the music never flips by accident
+// M: the map wherever there is one (engine/input.js), and nothing anywhere else
 shared.mapHere = () => !!mapKind();   // (engine/gamepad.js: LB + VIEW is the map here)
 shared.mapKey = () => {
   if (!mapKind()) return false;

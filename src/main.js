@@ -204,6 +204,7 @@ import { taviMeetApi } from './game/tavi-meet.js';
 import { updateInHand, handApi } from './game/in-hand.js';
 import { updateLesson, startLesson, lessonState, clearLesson } from './game/lesson.js';
 import { playDay } from './game/tavi-scenes.js';
+import { updateTaviHome, taviHomeApi } from './game/tavi-home.js';
 import { updateTrial, trialNow } from './game/tavi-trial.js';
 import { lessonsNow, taviPath } from './allies/tavi-lessons.js';
 import { friendState } from './game/friend-opens.js';
@@ -367,6 +368,7 @@ function tick(ts){
   updateDocks(rawDt);   // ...or the ARC trooper's: the docks, a year on (game/docks.js)
   updateDawn(rawDt);   // ...or the Jedi's: the temple steps, a year on (game/dawn.js)
   updateLesson(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // a lesson for Tavi, on the mat (game/lesson.js)
+  updateTaviHome(dt);   // the farm on Thane, and the set Tavi sings back with (game/tavi-home.js)
   updateTrial();   // Tavi's own trial, played as Tavi (game/tavi-trial.js)
   updateQuiet(rawDt);   // the quiet scene some chapters close on: the dark before it, and its place (game/quiet.js)
   updateInHand(rawDt);   // a scene with something in it for your hands to do: the Jedi's story (game/in-hand.js)
@@ -490,7 +492,7 @@ import { queueAbilityCards, abilityCardUp } from './ui/ability-card.js';
 Object.assign(window.GAME, { meditation: { queue: queueMeditation }, abilityCards: { queue: queueAbilityCards, up: abilityCardUp } });   // a form learned in a run: the unlock card and the loadout (game/meditation.js), for tests
 Object.assign(window.GAME, { finding: findingApi, word: { state: wordState } });   // the day you found Rook, and Rook himself (game/finding.js, game/rook.js), for tests
 Object.assign(window.GAME, { herRun: runState, steps: stepsState, roll: rollState, gateOpen: gateOpenness });   // the Jedi's story (game/her-run.js, game/steps.js), for tests
-Object.assign(window.GAME, { taviMeet: taviMeetApi, home: homeApi, dawn: dawnApi, docks: docksApi, quiet: quietApi, hand: handApi, friend: friendState });   // the end of the Mandalorian's story (game/homecoming.js), for tests
+Object.assign(window.GAME, { taviMeet: taviMeetApi, taviHome: taviHomeApi, home: homeApi, dawn: dawnApi, docks: docksApi, quiet: quietApi, hand: handApi, friend: friendState });   // the end of the Mandalorian's story (game/homecoming.js), for tests
 import { trooperApi } from './game/trooper-story.js';
 Object.assign(window.GAME, { trooper: trooperApi, reach: reachState, returns: returnState });   // the ARC trooper's story, on the field (game/trooper-story.js), for tests
 Object.assign(window.GAME, { trail: trailApi });   // what he leaves behind him on the way (game/trail.js)

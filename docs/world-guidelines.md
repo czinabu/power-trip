@@ -244,6 +244,12 @@ backdrop kind: a palm crown over the edge counts as a prop you would walk throug
   in the same bake, without an outline: the Jedha pursuit route's ~250 window panes and lamps are a handful of draw
   calls. **Anything the game moves, scales, hides or swaps later must be flagged `userData.noBake`** (as the temple
   brazier is), or it is merged away with the rest.
+- Plain colours share one material in that bake: the colour rides in the vertices (`plain` in world/ink.js), so a world in
+  thirty colours costs a few draws, not thirty. A merged glow still follows its own material's `color` if the game changes it.
+- What limits the frame rate on a good graphics card is the processor: the number of draws and material changes, not
+  triangles. A see-through double-sided effect draws once (engine/one-pass.js), where three.js would draw it twice.
+- Never write `body:has(…)` or `#hud:has(…)` in the styles: the browser then checks the whole display again on every change
+  to it, each frame of a fight. Use a flag on the body instead (`mirror`, ui/body-flags.js).
 - The sun's shadow map is drawn once a frame: the ambient-occlusion pass (High) reuses it instead of redrawing it.
 - Every program bakes in the scene's point-light count. The count an arena was compiled with holds for the whole
   fight (fx/lights.js): when a boss, the darksaber or a partner brings extra lights, as many pooled flash lights

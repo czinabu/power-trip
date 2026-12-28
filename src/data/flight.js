@@ -41,11 +41,11 @@ export const LIFT = {
 };
 /* WHERE SHE STANDS ON EACH WORLD: the layout whose sky, ground and horizon the shot is made of (data/worlds.js themeFor),
    and the way she goes (degrees, 0 is north): picked so nothing tall is in the way:
-   GAME.flight.clear() measures it).   w: how wide a clearing she stands in, m (90)   bare: without the rocks and houses close round it. A world not here (a wreck, deep space)
+   GAME.flight.clear() measures it).   w: how wide a clearing she stands in, m (90)   bare: without the rocks and houses close round it.   city: she stands in Khel Dar's own streets, at that spot of them. A world not here (a wreck, deep space)
    has nowhere to stand: she is in space already */
 export const STANDS = {
   tython: ['tyLanding', 30], jedha: ['zoJedha', 90], refuge: ['refuge', 60], sallow: ['sallow', 150], longwater: ['longwater', 150], marrowmere: ['marrowmere', 150],
-  lothal: ['grassland', 300, { bare: 1 }], tessaril: ['pens', 0, { w: 120 }], hoth: ['icefront', 300, { bare: 1 }], jakku: ['graveyard', 300, { bare: 1 }], mustafar: ['foundry', 0], kheldar: ['pursuit', 30], exegol: ['approach', 270, { bare: 1, w: 120 }],
+  lothal: ['grassland', 300, { bare: 1 }], tessaril: ['pens', 0, { w: 120 }], hoth: ['icefront', 300, { bare: 1 }], jakku: ['graveyard', 300, { bare: 1 }], mustafar: ['foundry', 0], kheldar: ['zoKheldar', 330, { w: 60, city: [214, -6] }], exegol: ['approach', 270, { bare: 1, w: 120 }],
   orvane: ['outpost', 240], vell: ['barge', 150, { w: 120 }], thane: ['holdfast', 150, { bare: 1, w: 170 }], kamino: ['kmDeck', 60, { w: 150 }], vorran: ['shipyard', 90, { w: 140 }], kesh: ['canyon', 330, { bare: 1, w: 120 }],
 };
 
@@ -69,7 +69,7 @@ export const FROM_SPACE = {
   hoth:       { kind: 'ice',   c: [0x8cb4cc, 0xc8dce8, 0xe6f0f6, 0xffffff], cloud: [0xffffff, 0.36], air: 0xc8ecff, sky: [0x3a5a88, 0x5a7098], near: { rocks: 70 } },
   jakku:      { kind: 'dust',  c: [0xa07848, 0xc8a068, 0xdcb880, 0xeed8b0], cloud: [0xfff0d8, 0.1],  air: 0xffe0a8, sky: [0x7a5a40, 0x40486a], near: { rocks: 16, wreck: 1 } },
   mustafar:   { kind: 'fire',  c: [0xff6a1c, 0x2a1a1a, 0x3e2a26, 0x5a403a], cloud: [0x3a2c2c, 0.5],  air: 0xff7a3a, sky: [0x7a2a1c, 0x3a2030], near: { rocks: 44, empire: 1 }, small: 0.9 },
-  kheldar:    { kind: 'storm', c: [0x16263a, 0x3a3450, 0x5c5274, 0x9c90b4], cloud: [0xa89cc4, 0.72], air: 0xe0b0f8, sky: [0x6a3a7a, 0x3a4a88], near: { rocks: 10, traffic: 5 } },
+  kheldar:    { kind: 'storm', c: [0x16263a, 0x3a3450, 0x5c5274, 0x9c90b4], cloud: [0x5e5684, 0.6],  air: 0xb47ae0, sky: [0x5a2e6c, 0x2c3a70], near: { rocks: 10, traffic: 5 } },
   exegol:     { kind: 'storm', c: [0x141020, 0x2a2440, 0x443a66, 0x8a7ac0], cloud: [0x5a4c88, 0.8],  air: 0x9a7aff, sky: [0x3a2470, 0x1c2c58], near: { rocks: 40, empire: 2 }, flash: 1 },
   orvane:     { kind: 'dust',  c: [0xc8b8a8, 0xb8683c, 0xd08850, 0xe8c090], cloud: [0xffe8d0, 0.16], air: 0xffb888, sky: [0x7a4430, 0x3a4470], near: { rocks: 22, traffic: 1 } },
   vell:       { kind: 'storm', c: [0x123248, 0x24506c, 0x4a7c98, 0xa8ccd8], cloud: [0xb8ccd8, 0.7],  air: 0x7ac0f0, sky: [0x1c4468, 0x403a68], near: { rocks: 12, empire: 1 }, flash: 1 },

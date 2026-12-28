@@ -95,14 +95,17 @@ The plates (`ui/two-ways.js`) also say what each does, and a scene says what is 
 
 ## The side you lean to, on the hero
 
-The further the meter goes, the more of it shows on the hero: the Jedi's ink line and edges glow, light from the head down and
-dark from the feet up; the Mandalorian and the trooper, who have no Force, wear it on their armour (a gleam that crosses clean plates, or
-soot with smouldering edges and a red visor). Faint in play, it flares with a power, a finishing move or a run of kills, and Force
-Level makes the Jedi's stronger. It adds no draw: `game/lean-aura.js` sets numbers the hero's own surface reads
-(`player/model/lean-look.js`, `styles.js` `auraOf`, `wear.js`), for you, co-op partners and the menu's stand. Every number is in
-`data/lean-aura.js`; Settings · LIGHT AND DARK GLOW turns it off. Tests: `npm run smoke:alignment`, `smoke:coop-lean-aura`.
+The further the meter goes, the more of it shows on the hero. The Jedi stands in an aurora: curtains of light that fold and drift round
+the body, a soft light behind it and some on the floor, cool for light and red for dark (`fx/lean-aurora.js`: one mesh, one draw). It is
+light in the air, never a line round the body; it trails behind as they move, and is thinned out between the lens and the hero. The
+Mandalorian and the trooper, who have no Force, wear theirs on their armour (a gleam that crosses clean plates, or soot with smouldering
+edges and a red visor), which adds no draw. It flares with a power, a finishing move or a run of kills, and Force Level makes the Jedi's
+stronger. `game/lean-aura.js` drives it for you, co-op partners and the menu's stand through `player/model/lean-look.js`. Every number is
+in `data/lean-aura.js`; Settings · LIGHT AND DARK GLOW turns it off. Tests: `npm run smoke:alignment`, `smoke:coop-lean-aura`.
 
-![Light and dark on each hero](screenshots/lean-aura.jpg)
+![The Jedi's aurora, light and dark](screenshots/lean-aurora.jpg)
+
+![Honour, mercy and ruthlessness on armour](screenshots/lean-aura.jpg)
 
 ## The menus
 

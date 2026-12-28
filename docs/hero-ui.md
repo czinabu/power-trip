@@ -72,6 +72,15 @@ in the project files (`hero-ui/hero-ui-direction.html`).
    hero's own (temple diamonds, beskar ingots, the squares of an order sheet). A new kind of news needs a `task`: a short line,
    a verb first, in sentence case. `game/hub-quests.js` keeps the list per save file; test: `npm run smoke:welcome`.
 
+## Light or dark, at once
+
+The moment a choice or a deed counts for light or dark, `ui/side-mark.js` says which: one word in the hero's own terms, over the
+profile's meter with the mark sliding to where they stand now, and a sound. A choice also tints the edges of the screen; a foe spared or struck
+down gets a small, short one. It comes after the answer, never before. Anything new that moves the meter goes through `moveMeter`
+(`game/alignment.js`) and gets it for free. Test: `npm run smoke:alignment`.
+
+![The answer, light and dark, for each hero](screenshots/side-mark.jpg)
+
 ## The menus
 
 A mode card on the home screen is its name; the one pointed at (mouse, arrows or stick) says more in the same space, so its

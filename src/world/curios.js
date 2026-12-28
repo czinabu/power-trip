@@ -4,18 +4,20 @@
 // scenery like any other: solid, walked round, and drawn in the same merged pieces.
 //
 // IT FITS OR IT STAYS AWAY: from its hint the search goes out ring by ring to the first level ground where the whole of it stands a
-// lane clear of every wall and off every mission point, door, drum, vent and hazard. Its front turns toward the middle of the map.
+// lane clear of every wall and off every mission point, road, door, drum, vent and hazard. Its front turns toward the middle of the map.
 // No room within `reach`: it isn't there (shared.curios.dropped says so; npm run smoke:curios fails on it).
 
 import { shared, solids, vents, barrels, hazardZones } from '../state.js';
 import { curiosOn } from '../data/curios.js';
 import { keepPoints } from './coverfill.js';
 import { moundY } from './collision.js';
+import { zoneStreaming, zonePlan } from './zone-stream.js';
 import { curioKit, MAKE } from './curio-models.js';
 
 const LANE = 2.4, EDGE = 2.2, KEEP = 3.2, REACH = 26;   // m: clear all round, in from the map's edge, off a mission point, how far from its hint
 
 const gap = (c, x0, x1, z0, z1) => { const hx = c.box ? c.hx : c.r, hz = c.box ? c.hz : c.r; return Math.hypot(Math.max(0, x0 - c.x - hx, c.x - hx - x1), Math.max(0, z0 - c.z - hz, c.z - hz - z1)); };
+const segGap = ([ax, az], [bx, bz], x, z) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(ax + dx * t - x, az + dz * t - z); };
 const inWay = (c) => !c.mound && (c.y0 || 0) < 4 && !(c.climbable && c.h <= 0.3);
 function ground(x, z){
   let y = 0;
@@ -52,6 +54,7 @@ function findRoom(L, [hx, hz], b, H, HZ){
   for (const v of vents) keeps.push([v.group.position.x, v.group.position.z, 3.5]);
   for (const d of barrels) keeps.push([d.mesh.position.x, d.mesh.position.z, 3]);
   for (const d of shared.doors || []) if (d.at) keeps.push([d.at[0], d.at[1], 5]);
+  const roads = zoneStreaming() ? (zonePlan().roads || []) : [];   // (an open zone's: foes, walkers and speeders keep to them)
   const near = solids.filter(c => inWay(c) && Math.hypot(c.x - hx, c.z - hz) < REACH + 12 + Math.max(c.r || 0, c.hx || 0, c.hz || 0));
   for (let r = 0; r <= REACH; r += 1){
     const n = Math.max(1, Math.round(r * 5));
@@ -63,6 +66,7 @@ function findRoom(L, [hx, hz], b, H, HZ){
       const x0 = Math.min(p[0][0], p[1][0]), x1 = Math.max(p[0][0], p[1][0]), z0 = Math.min(p[0][1], p[1][1]), z1 = Math.max(p[0][1], p[1][1]);
       if (x0 < -H + EDGE || x1 > H - EDGE || z0 < -HZ + EDGE || z1 > HZ - EDGE) continue;
       if (keeps.some(([kx, kz, kr]) => Math.hypot(Math.max(0, x0 - kx, kx - x1), Math.max(0, z0 - kz, kz - z1)) < kr)) continue;
+      if (roads.some(([line, w]) => line.some((e, k) => k && segGap(line[k - 1], e, x, z) < w + Math.hypot(x1 - x0, z1 - z0) / 2 + 1))) continue;
       if (near.some(o => gap(o, x0, x1, z0, z1) < LANE)) continue;
       const y = ground(x, z);
       if ([[x0, z0], [x1, z0], [x0, z1], [x1, z1]].some(([gx, gz]) => Math.abs(ground(gx, gz) - y) > 0.2)) continue;

@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // CO-OP KESH SMOKE TEST — two browsers on the BUILT game fly to the garrison's canyons together (data/zone-kesh.js): both land, the canyon walls
-// stand on both, each sees the men at the fires and can hear one out, and a patrol the host sends is on the guest's screen and falls to them.
+// stand on both, each sees the men at the fires and can hear one out, and a patrol the host sends is on the guest's screen and falls to them;
+// a clone on his knees can be told it is over by the guest, and the night they walk out plays on both.
 //   npm run build && npm run smoke:coop-kesh   (HOST=jedi|trooper|mando)
 import { chromium } from 'playwright';
 import { PeerServer } from 'peer';
@@ -82,6 +83,23 @@ try {
   await guest.waitForFunction(n => GAME.enemies.some(e => e.nid === n), nid, poll); step('a patrol comes, and the guest sees it');
   await guest.evaluate(n => { const e = GAME.enemies.find(e => e.nid === n); GAME.damageEnemy(e, 99999, GAME.camera.position.clone().set(0, 0, 1), 6, true); }, nid);
   await host.waitForFunction(n => { const e = GAME.enemies.find(e => e.nid === n); return !e || e.dead; }, nid, poll); step('the guest brings one down, and he is down for the host');
+  // the cook's squad: beaten by the host, told by the guest, and gone home on both screens
+  const talk = async (id) => { await host.evaluate((id) => { const g = GAME.zone.zoneGivers().find(g => g.id === id); GAME.player.group.position.set(g.x + 1.2, 0, g.z + 1.2); GAME.player.vel.set(0, 0, 0); }, id); const g = await host.evaluate(() => GAME.G.gt); await host.waitForFunction(g => GAME.G.gt > g + 0.6, g, poll); await host.keyboard.press('f'); };
+  await host.evaluate(() => { GAME.speeder.raid.calm(); for (const e of GAME.enemies.slice()) if (!e.dead) GAME.damageEnemy(e, 99999, GAME.camera.position.clone().set(0, 0, 1), 6, true); });
+  await talk('friend'); await guest.waitForFunction(() => { const q = GAME.zone.zoneQuest(); return q && q.id === 'friend'; }, null, poll); step('the host takes the cook\'s quest, and the guest has it');
+  await stand(host, -166, 122); await stand(guest, -164, 124); await host.waitForFunction(() => GAME.enemies.filter(e => e.zq === 'friend' && !e.dead && e.state !== 'spawn').length === 4, null, poll);
+  for (let i = 0; i < 40 && await host.evaluate(() => GAME.zone.zoneQuest().i === 0); i++){
+    await host.evaluate(() => { for (const e of GAME.enemies) if (e.zq === 'friend' && !e.dead && e.state !== 'yield') GAME.damageEnemy(e, e.hp + 5, GAME.camera.position.clone().set(0, 0, 1), 2, false); });
+    if (await guest.evaluate(() => { const e = GAME.enemies.find(e => !e.dead && e.state === 'yield'); if (!e) return false; GAME.player.group.position.set(e.group.position.x + 1, 0, e.group.position.z + 1); GAME.player.vel.set(0, 0, 0); return true; })){ await guest.waitForTimeout(500); await guest.keyboard.press('f'); }
+    await guest.waitForTimeout(400);
+  }
+  for (const p of [host, guest]) await p.waitForFunction(() => GAME.zone.zoneQuest() && GAME.zone.zoneQuest().i === 1 && GAME.zone.keshNow().home.length > 0, null, poll); step('the guest tells them it is over, and they walk home on both screens');
+  await talk('friend'); await guest.waitForFunction(() => GAME.zone.zoneGivers().find(g => g.id === 'friend').done, null, poll); step('and it counts for both');
+  // the night they walk out
+  await host.evaluate(() => GAME.zone.note('quests', 'names')); await talk('quiet'); await host.waitForFunction(() => { const q = GAME.zone.zoneQuest(); return q && q.id === 'quiet'; }, null, poll);
+  await stand(guest, -13, 7); await guest.waitForTimeout(800); await guest.keyboard.down('f'); for (const p of [host, guest]) await p.waitForFunction(() => GAME.zone.keshNow().night.on, null, poll); await guest.keyboard.up('f'); step('the guest sounds the muster, and the night begins on both');
+  for (const p of [host, guest]) await p.waitForFunction(() => GAME.zone.keshNow().night.risen > 4, null, poll); step('the column is on the road on both screens');
+  await stand(guest, -4, 116); await guest.waitForFunction(() => GAME.enemies.some(e => !e.dead), null, poll); step('the first band comes to the pass, for the guest who is holding it');
   ok = !errors.length;
 } catch(e){ console.log('FAIL ' + e.message); }
 if (errors.length) console.log('errors:\n  ' + [...new Set(errors)].slice(0, 10).join('\n  '));

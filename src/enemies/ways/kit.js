@@ -109,10 +109,13 @@ export function clearSpot(x, z, hp, room = 0.9){
   return navClearance(x, z) >= room && !segBlockedBySolids(x, z, hp.x, hp.z) && Math.abs(groundAt(x, z, hp.y + 1.2) - hp.y) < 1.1;
 }
 
+// a place where a side's tip would be the wrong advice puts its own here while you are in it (game/kesh-turn.js)
+export const TIPS = {};
+
 /* ---------- the first time a side does it in a run: a line on how to beat it ---------- */
 export function teach(way){
   const seen = G.seenTypes || (G.seenTypes = {}), k = 'way:' + way;
   if (seen[k]) return;
   seen[k] = true;
-  if (G.mode === 'play' && !G.training) foeTipToast(WAYS[way].tip[0], WAYS[way].tip[1]);
+  if (G.mode === 'play' && !G.training) foeTipToast(...(TIPS[way] || WAYS[way].tip));
 }

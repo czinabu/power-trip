@@ -58,22 +58,14 @@ export const POND = { x: 154, z: 130, a: 13, b: 9 };    // the only sweet water 
 /* the garrison's hearths: [x, z, how many men sit up at each] */
 export const HEARTHS = [[-22, 26, 5], [14, 30, 4], [38, 18, 5], [60, 4, 4], [34, -10, 6], [12, -20, 4], [-16, -8, 5], [-40, 6, 6], [-62, -8, 4], [-44, -28, 5], [-14, -34, 4], [44, -34, 5], [66, -20, 3], [-66, 20, 4], [22, 46, 3], [-30, 44, 3]];
 
-/* THE MEN, and what they say to somebody who walks up out of the dark. They are clones, eight years on: about forty to look at, and tired.
+/* THE MEN with nothing to ask of you (the ones who do: data/kesh-quests.js), and what they say to somebody who walks up out of the dark. They are clones, eight years on: about forty to look at, and tired.
    `jedi`, `mando`, `trooper`: what they say to that hero first. `hair`, `beard`, `helm`: the face, or a man who keeps his helmet on */
 export const MEN = [
   { id: 'gate', who: 'THE MAN AT THE EDGE', at: [-10, 50], face: 0, helm: true,
     say: ['I did not see you. I want that understood. I have not seen anybody all night.', 'Keep out of the canyons if you can. The ones who still walk them are the ones who still believe it.'],
     trooper: 'You are that ARC. The one who shut it off. ...Keep your voice down. Some of them would thank you, and some of them would not.', jedi: 'That is a lightsaber. Put it away, please. There are men here who would have to do something about it.' },
-  { id: 'cook', who: 'THE COOK', at: [11.4, 27.6], face: 0.9, hair: 0x8d8983, beard: 'full',
-    say: ['Ration paste again. The new recruits get meat. We get what the new recruits sent back.', 'There were two thousand of us here once. I still make too much. I do not know how to make less.'] },
-  { id: 'count', who: 'A MAN WHO CANNOT SLEEP', at: [-19.2, 23.4], face: -0.8, hair: 0x4a4038, beard: 'stubble',
-    say: ['The spire went quiet and I heard myself think. First time in eight years. I did not much like what I heard.', 'Nobody talks about it. Look at them. You can see every one of them not talking about it.'] },
   { id: 'medic', who: 'THE MEDIC', at: [36.4, -12.8], face: 0.8, hair: 0x6a645c, beard: 'none',
     say: ['Half of them are on joint braces and not one of them is past twenty-two. We were built to be fast. Nobody planned for after.', 'I take the chips out, if they ask. They come at night, one at a time, and each of them thinks he is the only one.'] },
-  { id: 'wall', who: 'A MAN STILL WAITING', at: [-59, -5.2], face: -2, helm: true,
-    say: ['The Marshal said wait for orders. So we wait. It has been a good while now.', 'What do you do, if nobody ever comes and tells you to stop?'] },
-  { id: 'shore', who: 'THE LOOKOUT', at: [-26, -182], face: 2.7, hair: 0x2a2220, beard: 'stubble',
-    say: ['I used to watch the lights on that thing. Now I watch the water.', 'It still hums if you put your helmet to it. Only the wind. I checked. I check most nights.'] },
   { id: 'elder', who: 'IMMA OF THE CLIFF HOUSES', at: [172, -16], face: -1.7, local: true,
     say: ['We were here before the Republic drew its map, and it drew us outside it. That suited us. It suited us right up until the soldiers came.', 'I feed the ones who climb up. They fix my ladders. Forty of them came to my sister\'s burying, and stood in lines, and cried like boys.'] },
 ];

@@ -10,6 +10,7 @@
 // before its foe steps in, game/flow.js the boss's arrival on Exegol. Anything else plays a SCENES entry by id.
 
 import { logLine } from './story-log.js';
+import { farVoice, markVoice, openComm } from './voice-from.js';
 import { splitSay, pieceAt, rowsWide } from '../ui/subtitles.js';
 import * as THREE from 'three';
 import { camera, scene, MARKS } from '../engine/renderer.js';
@@ -570,7 +571,7 @@ function start(opts){
   if (opts.face){ G.yaw = yawTo(pp.x, pp.z, opts.face[0], opts.face[1]); G.pitch = 0.1; }
   C.before = new Set(enemies); C.hid = [];   // (the foes already on the field: hideDouble)
   Object.assign(C, { on: true, key: opts.key || '', shots: opts.shots, i: 0, t: 0, actors: opts.actors || [], kept: [], keepYaw: opts.keepYaw ?? null, heroYaw: G.yaw,
-                     mark: opts.mark || null, onDone: opts.onDone || null, fade: 0, ending: false, shown: null, titled: null, pair: 0, axis: 0, one: opts.one || null, at: performance.now() });
+                     mark: opts.mark || null, onDone: opts.onDone || null, fade: 0, ending: false, shown: null, commLine: null, titled: null, pair: 0, axis: 0, one: opts.one || null, at: performance.now() });
   if (C.one) oneBegin();   // (from where the play camera is now, before anything turns the hero)
   if (C.mark && C.mark.yaw == null) C.mark.yaw = yawTo(C.mark.x, C.mark.z, pp.x, pp.z);
   shared.opening.stop();   // (a scene has the lens: a place's first picture, if one is up, gives way to it)
@@ -666,10 +667,11 @@ function stepSub(dt){
 function setLine(ln, comms = false, tone = 'hero'){
   const box = $('.cs-line');
   if (!ln){ box.classList.remove('on'); return; }
-  logLine(shownName(ln[0]), ln[1]);
-  box.classList.toggle('comms', comms);   // a voice in the hero's ear, not someone on set
+  const via = comms ? farVoice(ln[0]) : '', name = shownName(ln[0]) || '';
+  logLine(shownName(ln[0]), ln[1], via);
+  markVoice($('.cs-who'), name, via); openComm(via, lineTime(ln));   // a voice on the comlink, not someone on set (game/voice-from.js)
   box.classList.toggle('ally', tone === 'ally'); box.classList.toggle('foe', tone === 'foe');
-  $('.cs-who').textContent = shownName(ln[0]) || '';
+  $('.cs-who').textContent = name;
   sub = { parts: splitSay(ln[1]), i: 0, t: 0, of: lineTime(ln) }; showSay(sub.parts[0]);
   box.classList.remove('on'); void box.offsetWidth; box.classList.add('on');
 }
@@ -708,7 +710,9 @@ function actOut(s, heroTalks, speaker){
   const who = s.line && s.line[0], foe = C.talker ? toneOf(s.line, C.talker) === 'foe' : !!who && foeNamed(who);
   const o = s.line ? { who, say: String(s.line[1]), room: sub ? sub.of : lineTime(s.line), foe } : null;
   const act = (t, speaking) => { if (o) takeLine(t, { ...o, speaking }); else endLine(t); };
-  act(player, heroTalks);
+  // (the first voice on the comlink in a scene: the hero lifts a wrist to it)
+  if (o && s.comms && !C.commLine) C.commLine = s.line;
+  if (o) takeLine(player, { ...o, speaking: heroTalks, comm: !!s.comms && C.commLine === s.line && farVoice(who) === 'comm' }); else endLine(player);
   C.actors.forEach((a, i) => { if (a.g) act(a.target || a.g.userData, !!o && !s.comms && i === speaker); });
 }
 function showShot(){
@@ -1265,20 +1269,22 @@ function castSpots(big, pp, off = 0, names = []){
   }
   return spots;
 }
-// how each speaker in the lines is staged: 'hero' (the hero's own line), a figure on set ('on' / 'holo'), or 'off' (comms)
+// how each speaker in the lines is staged: 'hero' (the hero's own line), a figure on set ('on' / 'holo'), 'off' (on the comlink), or
+// 'far': heard, and on the field, but not one of the figures stood round the hero
 function castPlan(lines, stage, inTalk, skip){
   const voice = storyVoice(), plan = new Map();
   for (const [who] of lines){
     if (!who || plan.has(who)) continue;
     if (who === 'YOU' || heroLine([who])) plan.set(who, 'hero');
-    else if (who === skip || !castOf(who) || (stage.off || []).includes(who)) plan.set(who, 'off');
+    else if (who === skip || (stage.far || []).includes(who)) plan.set(who, 'far');
+    else if (!castOf(who) || (stage.off || []).includes(who)) plan.set(who, 'off');
     else if ((stage.holo || []).includes(who)) plan.set(who, 'holo');
     // the story's voice is in the hero's ear, unless the scene before the fight has them there in person
     else if (who === voice && !inTalk.has(who) && !(stage.on || []).includes(who)) plan.set(who, 'off');
     else plan.set(who, 'on');
   }
   let n = 0;
-  for (const [who, how] of plan) if ((how === 'on' || how === 'holo') && ++n > 3) plan.set(who, 'off');   // three on set at most
+  for (const [who, how] of plan) if ((how === 'on' || how === 'holo') && ++n > 3) plan.set(who, 'far');   // three on set at most
   return plan;
 }
 // a close on a figure, from beside the hero (side: which side), and its reverse, on the hero from beside the figure. (Not
@@ -1300,9 +1306,9 @@ function setShots(lines, plan, who2i, sideOf, where, open = true){
     if (how === 'on' || how === 'holo'){
       const i = who2i.get(ln[0]);
       sh = (k === 0 ? open : k % 4 === 3 && !little(ln[0])) ? twoShot(i, ln, t + (k === 0 ? 0.6 : 0)) : overHero(i, ln, sideOf(i), t);
-    } else if (k === 0 && open && who2i.size){ sh = twoShot(main, ln, t + 0.6, { speaker: -1, heroSpeaks: how === 'hero', comms: how !== 'hero' }); }
+    } else if (k === 0 && open && who2i.size){ sh = twoShot(main, ln, t + 0.6, { speaker: -1, heroSpeaks: how === 'hero', comms: how === 'off' }); }
     else if (how === 'hero') sh = who2i.size ? onHero(ln, sideOf(main), t, true) : heroLines([ln])[0];
-    else { sh = who2i.size ? onHero(ln, sideOf(main), t, false) : heroLines([ln])[0]; sh.comms = true; sh.kind = 'comms'; }
+    else { sh = who2i.size ? onHero(ln, sideOf(main), t, false) : heroLines([ln])[0]; sh.comms = how === 'off'; sh.kind = 'comms'; }
     if (first) sh.where = where;
     shots.push(sh);
   });

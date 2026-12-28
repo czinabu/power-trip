@@ -52,6 +52,8 @@ import { missionById, noteArcadeWin } from '../data/arcade.js';
 import { readyFigures } from './foe-figure.js';
 import { spreadDef } from '../world/spread.js';
 import { storyVoice } from '../data/campaign.js';
+import { homeGone } from './home-folk.js';
+import { voiceFrom, markVoice } from './voice-from.js';
 import { chapterAt, askChoice } from './campaign.js';
 import { sideChoice, sideChoiceDue } from './alignment.js';
 import { SIDE_BY_ID } from '../data/side-quests.js';
@@ -277,7 +279,10 @@ export function takeOverMission(beaten = false){
 
 // who speaks a mission's lines: in the campaign, the story's voice for the chapter (Master Vael, then General Kast, in
 // the Jedi's); in the Missions list, the hero's own
-const missionVoice = () => { const c = G.chapter >= 0 && chapterAt(G.chapter); return c ? storyVoice(undefined, c) : (M.def && M.def.voice) || heroKey(MISSION_VOICE); };   // (an arcade contract: DISPATCH)
+// (...unless the campaign has them a prisoner right now, as home shows it too: whoever took over their comlink speaks)
+const TAKEN = { jedi: ['temple', 'vael', 'GENERAL KAST'], trooper: ['kamino', 'captain', 'SGT. VANT'] };
+const standingVoice = () => { const t = TAKEN[G.hero]; return t && homeGone(t[0], t[1]) ? t[2] : heroKey(MISSION_VOICE); };
+const missionVoice = () => { const c = G.chapter >= 0 && chapterAt(G.chapter); return c ? storyVoice(undefined, c) : (M.def && M.def.voice) || standingVoice(); };   // (an arcade contract: DISPATCH)
 // an objective's line: a campaign chapter's story can say it its own way (its `says`, by objective: data/campaign-jedi.js).
 // i: which objective it is (o is this run's own copy of it: forHero, so it can't be looked up in the mission's list)
 function sayLine(o, i){
@@ -1779,7 +1784,7 @@ function joining(i){
   for (const d of L){
     if (!d.joins || d.joins.at !== i || allies.some(a => a.def.name === d.name)) continue;
     addSquadmate({ x: d.joins.from[0], z: d.joins.from[1] }, { def: d, cap: 99 });
-    if (d.joins.line) comms([{ who: d.name, say: d.joins.line }]);
+    if (d.joins.line) comms([{ who: d.name, say: d.joins.line, from: 'here' }]);
   }
 }
 function beginObjective(){
@@ -1964,7 +1969,7 @@ function missionComplete(){
   // a campaign chapter's card carries the first of the chapter's clear lines, under whoever says them; the rest are said
   // aloud as the chapter closes (game/story.js clearWords)
   const last = clearWords(M.chapter && M.chapter.clear && M.chapter.clear()), clearText = last.card || heroText(def.done);
-  const card = (staged) => showPanel(last.who || missionVoice(), clearText, '', M.chapter ? 'Chapter complete' : 'Mission complete', { drill: true, done: true, staged });
+  const by = last.who || missionVoice(), card = (staged) => { showPanel(by, clearText, '', M.chapter ? 'Chapter complete' : 'Mission complete', { drill: true, done: true, staged }); markVoice(document.querySelector('#tutor .tt-who'), by, voiceFrom({ who: by })); };
   if (!M.guest && hooks.missionDone) hooks.missionDone();   // co-op: the guest's mission ends with it
   if (M.chapter){   // a campaign chapter: no victory screen, the run carries on into the next chapter (game/campaign.js)
     // the card takes its turn on the HUD stage (ui/hud-stage.js): after a line already on the strip, up for as long as it

@@ -17,12 +17,13 @@ function placeNow(){
   const m = missionState(); if (m && m.def && m.def.name) return m.def.name;
   return G.endless ? 'SURVIVAL' : G.sandbox ? 'SANDBOX' : 'STORY';
 }
-export function logLine(who, say){
+// via: how the voice came ('comm', 'force': game/voice-from.js), if they weren't standing there
+export function logLine(who, say, via = ''){
   if (!say) return;
   const place = placeNow();
   let at = storyLog[storyLog.length - 1];
   if (!at || at.place !== place) storyLog.push(at = { place, lines: [] });
   if (at.lines.some(l => l.who === who && l.say === say)) return;
-  at.lines.push({ who: who || '', say });
+  at.lines.push({ who: who || '', say, via });
   if (++count > MOST){ storyLog[0].lines.shift(); count--; if (!storyLog[0].lines.length) storyLog.shift(); }
 }

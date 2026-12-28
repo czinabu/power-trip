@@ -16,6 +16,7 @@ import { hooks } from '../net/run.js';
 import { chapterAt } from './campaign.js';
 import { stageHolds, stageHoldsBrisk } from '../ui/hud-stage.js';
 import { logLine } from './story-log.js';
+import { voiceFrom, markVoice, openComm, updateVoices } from './voice-from.js';
 import { splitSay, pieceAt, rowsWide } from '../ui/subtitles.js';
 
 const box = document.getElementById('comms');
@@ -25,7 +26,8 @@ let cur = null, left = 0;
 let parts = [], part = -1;   // the line up, in pieces short enough to read at a glance (ui/subtitles.js), and which one shows
 function showPart(i){ if (i !== part){ part = i; say.textContent = parts[i]; say.style.maxWidth = rowsWide(parts[i]); } }
 
-// a line is a string (the hero's voice: the Battlemaster, the Armorer) or { who, say } (anyone else)
+// a line is a string (the hero's voice: the Battlemaster, the Armorer) or { who, say } (anyone else). Whether they are near you
+// or on the comlink is worked out as the line comes up (game/voice-from.js); a line can say so itself: from: 'here' or 'comm'
 const speaker = (l) => typeof l === 'string' ? storyVoice(undefined, G.chapter >= 0 ? chapterAt(G.chapter) : null) : l.who;   // (the story's voice: data/campaign.js)
 const words = (l) => typeof l === 'string' ? l : l.say;
 const holdFor = (text) => 2.4 + text.length * 0.05;
@@ -70,7 +72,7 @@ export function comms(lines, opts = {}){
   if (!lines) return;
   lines = Array.isArray(lines) ? lines : [lines];
   if (!lines.length) return;
-  const list = lines.map(l => ({ who: speaker(l), say: words(l), rival: typeof l === 'object' && !!l.rival, urgent: !!(opts.now || opts.front), talk: !!opts.talk, brisk: !!opts.brisk, next: !!opts.next, tag: opts.tag || '' }));
+  const list = lines.map(l => ({ who: speaker(l), say: words(l), rival: typeof l === 'object' && !!l.rival, urgent: !!(opts.now || opts.front), talk: !!opts.talk, brisk: !!opts.brisk, next: !!opts.next, tag: opts.tag || '', from: (typeof l === 'object' && l.from) || undefined }));
   enqueue(list, !!opts.now, !!opts.front);
   if (hooks.comms && !opts.remote) hooks.comms(list, !!opts.now, !!opts.front);
 }
@@ -82,13 +84,13 @@ function enqueue(list, now, front){
 // from the host, already worked out (net/foefire.js)
 export function remoteComms(list, now, front){ enqueue(list, now, front); }
 // lines that lose their turn are still in the story log (game/story-log.js)
-function dropQueue(){ if (G.mode === 'play') for (const l of queue) logLine(l.who, l.say); queue.length = 0; }
+function dropQueue(){ if (G.mode === 'play') for (const l of queue) logLine(l.who, l.say, voiceFrom(l)); queue.length = 0; }
 export function clearComms(){ dropQueue(); cur = null; left = 0; box.classList.remove('on'); }
 // drop the queued lines that `over` picks out: what they were about is over (they can still be read in the story log)
 function dropLines(over){
   const gone = queue.filter(over), stay = queue.filter(l => !over(l));
   queue.length = 0; queue.push(...stay);
-  if (G.mode === 'play') for (const l of gone) logLine(l.who, l.say);
+  if (G.mode === 'play') for (const l of gone) logLine(l.who, l.say, voiceFrom(l));
 }
 // drop the lines queued under a tag (comms opts.tag), and the one up if it's one of them
 export function dropComms(tag){
@@ -101,14 +103,15 @@ export const lineToCome = (tag) => queue.some(l => l.tag === tag);
 // runs on the sim's time (held while paused or on the upgrade screen: main.js)
 export function updateComms(dt){
   if (G.mode !== 'play'){ if (cur || queue.length) clearComms(); return; }
+  updateVoices(dt);
   if (cur && (left -= dt) > 0){ showPart(pieceAt(parts, 1 - left / holdOf(cur))); return; }
   if (cur){ const was = cur; cur = null; box.classList.remove('on'); left = was.brisk && queue[0] && queue[0].brisk ? BRISK.gap : 0.35; return; }   // a breath between lines
   if (left > 0){ left -= dt; return; }
-  if (!queue.length) return;
+  if (!queue.length || G.cutscene) return;   // (a story scene has its own subtitles)
   if (!queue[0].urgent && (queue[0].brisk ? stageHoldsBrisk() : stageHolds())) return;   // a closing card is the chapter's words: the next line waits until it's read (ui/hud-stage.js)
   if (waits(queue[0]) && fightHot()){ queue[0].held = (queue[0].held || 0) + dt; return; }   // a story line: wait for a lull (QUIET)
-  cur = queue.shift(); logLine(cur.who, cur.say);
-  who.textContent = cur.who; parts = splitSay(cur.say); part = -1; showPart(0);
+  cur = queue.shift(); cur.via = voiceFrom(cur); logLine(cur.who, cur.say, cur.via);
+  who.textContent = cur.who; markVoice(who, cur.who, cur.via); openComm(cur.via, holdOf(cur)); parts = splitSay(cur.say); part = -1; showPart(0);
   box.classList.toggle('rival', cur.rival);
   box.classList.add('on');
   left = cur.room = holdOf(cur);

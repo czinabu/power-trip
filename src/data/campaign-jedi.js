@@ -99,13 +99,15 @@ export const JEDI_CHAPTERS = {
               'There is smoke over the east wing. The archive is burning, and the Ledger is under it. Come.'] },
     // the walk from the steps into the temple, and through it to the archive (chapter 2 opens at its south doors)
     doorway: { label: 'INTO THE TEMPLE', to: 'WALK TO THE TEMPLE DOORS', through: 'GO THROUGH TO THE ARCHIVE',
-      open: [[VAEL, 'Open them. The archive is through the east hall. Stay close to me, and breathe through your sleeve.']] } },
+      open: [[VAEL, 'Open them. The archive is through the east hall. I will hold this door behind you. Keep your comlink open.']] } },
   archive: {
     // a mission of its own in the Jedi's story (data/missions.js vault), standing in for the level's last two waves
     title: 'THE BURNING ARCHIVE', kind: 'mission', mission: 'vault', steps: 2,
     brief: ['The archive is burning. The Ledger of Names is in the vault below it.',
             'Every child the temple has taken in for twenty years, and where each one has been hidden since the Purge. Get the archivists out, then get to the vault before anyone else does.'],
-    opening: { lines: [[VAEL, 'The archive is burning, and the Ledger of Names is in the vault beneath it. Twenty years of names, and since the Purge, where every one of them is hidden.'],
+    // (the first time he isn't beside you, so he says how he is talking to you, and from where. On the comlink from here to Mustafar)
+    opening: { lines: [[VAEL, 'I am at the temple doors, Knight, on your comlink. I will be in your ear the whole way.'],
+                       [VAEL, 'The archive is burning, and the Ledger of Names is in the vault beneath it. Twenty years of names, and since the Purge, where every one of them is hidden.'],
                        [HERO, 'And Ilsa?'],
                        [VAEL, 'If she can walk, she will be on her way to that vault. Get there first.']],
                rival: { ...INQ, line: ['THE INQUISITOR', 'Walk them out if you like, Knight. I already know the way down.'] } },
@@ -124,7 +126,7 @@ export const JEDI_CHAPTERS = {
     brief: { by: 'ledger',
       saved: ['The younglings reached the refuge. So did Ilsa, and she has seen the Ledger in your hands.', 'The last transport is still loading. Hold the ramp. If she comes for it, meet her.'],
       burned: ['The younglings reached the refuge. So did Ilsa, and the ash of the Ledger did not slow her down.', 'The last transport is still loading. Hold the ramp. If she comes, meet her.'] },
-    opening: { lines: [[VAEL, 'The last transport. Every youngling aboard it is a promise this temple made.'],
+    opening: { lines: [[VAEL, 'I am inside, sending them up to you. Every youngling on that transport is a promise this temple made.'],
               [HERO, { by: 'ledger', saved: 'I know three of their names now.', burned: 'I burned the book. I kept three.' }],   // (Ilsa, Pell and Joss: data/pages.js, data/roll-call.js)
               [VAEL, 'Ilsa was my student too.']] },
     escapeLines: [['ILSA VENN', 'Not today. I have seen which way the transport went.']],
@@ -355,7 +357,7 @@ export const JEDI_CHAPTERS = {
         ['This is where the Sith once ruled. Do not listen to the voices in the stone.'],
         ['Tarn holds the left, Sera the sky, my troopers the right, and your Doorkeepers have the way out. Keep moving forward.'],
         ['He is sending everything now.', say(HERO, 'He is afraid.')],
-        [{ by: 'ilsa', spared: say(ILSA, 'Vael is at the gate with the children. Keep Vexis looking at you, and he will never reach them.'), struck: 'The last of his guard. Vael is at the gate with the children. Nothing gets past you.' }] ],
+        [{ by: 'ilsa', spared: say(ILSA, 'Vael is at the gate with the children, and he has my comlink. Keep Vexis looking at you, and he will never reach them.'), struck: 'The last of his guard. Vael is at the gate with the children, on my comlink. Nothing gets past you.' }] ],
       boss: [rival(VEXIS, { by: 'ilsa', spared: 'Ilsa. You brought them here. Then you can watch them die, the way you watched the temple burn.', struck: 'You killed Ilsa. Oren\'s Knight, killing a girl on her knees. You will make a fine Sith.' }),
              say(VAEL, 'Catch his lightning, and do not let him make you angry. He is better at anger than you.')],
       storm: [rival(VEXIS, 'No more blades. Burn!'), say(VAEL, 'Hold your blade to it, and walk. He has nothing left but this.')],   // (his last storm: boss/vexis-storm.js)

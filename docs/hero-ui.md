@@ -62,6 +62,11 @@ in the project files (`hero-ui/hero-ui-direction.html`).
    - *Is it a name for something the player already knows?* Show it the first few times (`powerUsed`), then only the icon.
 9. **Subtitles** go through `ui/subtitles.js`: two short rows at most, a long line in pieces with its words unchanged, never
    italic. In a story scene they sit in the lower black bar; in play on a dark plate, low and clear of the corners.
+   *Where the voice is* shows by the name (`game/voice-from.js`, words and exceptions in `data/voice-from.js`): somebody
+   near you has no mark, somebody on the comlink a small comlink with a click of the comm, Vexis, Kharel and the Cantor
+   from afar the Force's. The word goes with it the first time per speaker in a chapter only. It is worked out from who
+   stands on the field, so a new line needs nothing; `from: 'here'` or `'comm'` on a line overrules it. A line on the
+   comlink must not see or hear what only somebody on the spot could.
 10. **One pop-up at a time.** Every corner note goes through `ui/popups.js`: one on screen at a time, a banner cuts
    in first, foe tips next, rewards (skill points, masteries, unlocks, codex) wait for a lull and repeats merge.
    New pop-ups should use `pushPopup` (or `upToast`), never put their own element up directly.

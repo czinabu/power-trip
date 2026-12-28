@@ -80,6 +80,17 @@ check(!over, 'the subtitle is clear of the vitals and the action bar');
 await page.evaluate(() => GAME.updateComms(5));
 await until(() => document.querySelector('.cm-say').textContent.startsWith('Block her'), 'then the second');
 
+/* where a voice comes from (game/voice-from.js): the mark by the name */
+const voice = (who, say = 'Over here.') => page.evaluate(([who, say]) => { GAME.clearComms(); GAME.comms([{ who, say }], { now: true }); GAME.updateComms(0.01); GAME.updateComms(0.01);
+  const d = document.querySelector('#comms .cm-who').dataset; return (d.via || 'here') + (d.word ? ' ' + d.word : ''); }, [who, say]);
+check(await voice('MASTER VAEL') === 'comm COMLINK', 'somebody far away is on the comlink, and the word says so');
+check(await voice('MASTER VAEL') === 'comm', '...then the mark alone');
+check(await voice('DARTH VEXIS') === 'force THROUGH THE FORCE', 'Vexis needs no comlink');
+check(await voice('A FARMER') === 'here' && await voice('YOU') === 'here', 'a stranger and you have no mark');
+await page.evaluate(() => { const p = GAME.player.group ? GAME.player.group.position : { x: 0, z: 0 }; GAME.squad.addSquadmate({ x: p.x + 3, z: p.z + 3 }, { def: { name: 'MASTER VAEL', role: 'jedi', hero: 'jedi', cast: 'MASTER VAEL', stance: 'soresu', blade: 0x4a86ff, model: 'acolyte', color: 0xd2c4a2, eye: 0x4a86ff, cloth: 0x3b2a1e }, cap: 99 }); });
+check(await voice('MASTER VAEL') === 'here', 'beside you he has none');
+await page.evaluate(() => { GAME.squad.dismissSquadmate(); GAME.clearComms(); });
+
 /* the other levels */
 await page.evaluate(() => { GAME.player.hp = 1e9; GAME.G.hudLevel = 'full'; });
 await until(() => !document.body.classList.contains('hv-rest') && !document.body.classList.contains('hv-noxp'), 'FULL keeps it all up');

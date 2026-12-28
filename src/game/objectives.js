@@ -28,7 +28,7 @@ function keycaps(keys){
 // opts.drill drops the panel low on the screen, out of the fight's way · opts.step: where you are (the lesson and step)
 export function showPanel(who, say, keys, task, opts = {}){
   if (!opts.staged) dropCard();   // another card takes the spot: a closing card's turn is over (ui/hud-stage.js)
-  el('.tt-who').textContent = who;
+  el('.tt-who').textContent = who; delete el('.tt-who').dataset.via; delete el('.tt-who').dataset.word;   // (game/voice-from.js marks one that is on the comlink)
   el('.tt-step').textContent = opts.step || '';
   el('.tt-say').textContent = say;
   el('.tt-keys').innerHTML = keycaps(keys && inputKeys(keys));   // a pad shows its own buttons (engine/gamepad.js)

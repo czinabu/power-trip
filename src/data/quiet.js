@@ -80,7 +80,7 @@ export const QUIET = {
         hers: { from: [-8.1, 1.15, 0.85], to: [-8.7, 0.95, -0.5], fov: 38, push: 0.06 },
         out: { from: [-7.9, 1.7, 3.3], to: [-8.95, 0.8, -0.3], fov: 46, push: -0.1 } },
       beats: [
-        { shot: 'wide', ...sera('Every night, since they brought that one in. Listen.') },
+        { shot: 'wide', ...sera('Every night, since they brought that one in. Listen.', { from: 'here' }) },
         { shot: 'grate', act: 'hark', ...tavi('Hello? What are you called?', { gap: 0.9 }) },
         { shot: 'you', ...you('...Tavi?', { gap: 0.7 }) },
         { shot: 'far', act: 'heard', ...tavi('You don\'t sound like a guard.') },
@@ -89,7 +89,7 @@ export const QUIET = {
         { shot: 'them', ...tavi('So I said it was me.', { gap: 1.0 }) },
         { shot: 'you', ...you('That was not your job.') },
         { shot: 'them', ...tavi('It was somebody\'s.', { gap: 0.9 }) },
-        { shot: 'wide', ...sera('Two walls between you, and their ships land within the hour. We have a pad full of children, Knight.', { gap: 0.8 }) },
+        { shot: 'wide', ...sera('Two walls between you, and their ships land within the hour. We have a pad full of children, Knight.', { from: 'here', gap: 0.8 }) },
         { shot: 'grate', ask: 'ongrate', hold: true, time: 1.6 },
         { shot: 'you', ...you('I have to go. I will come back for you.') },
         { shot: 'hers', act: 'hand', ...tavi('You said that last time.', { gap: 0.6 }) },

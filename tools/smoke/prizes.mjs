@@ -47,7 +47,7 @@ const read = () => page.evaluate(() => {
   const all = (s, r = document) => [...r.querySelectorAll('#profile ' + s)], tx = (e) => e ? e.innerText.replace(/\s+/g, ' ').trim() : '', one = (s) => document.querySelector('#profile ' + s);
   return { sum: tx(one('.pz-sum b')), all: tx(one('.pz-sum')), tiles: all('.pz-tile').map(t => ({ key: t.dataset.prize, won: t.classList.contains('won'), next: t.classList.contains('next'), fresh: !!t.querySelector('.pf-new'), tx: tx(t) })),
     rows: all('.pz-row').map(r => ({ id: r.dataset.pzrow, full: r.classList.contains('full'), next: r.querySelectorAll('.pz-tile.next').length, head: tx(r.querySelector('h4')) })),
-    det: tx(one('.pz-det')), big: (one('.pz-big') || { dataset: {} }).dataset.big, left: tx(one('.pf-left')), crest: !!one('.pf-left .crest'), dot: !!one('.pf-vtabs [data-view="prizes"] .pf-dot') };
+    det: tx(one('.pz-det')), big: (one('.pz-big') || { dataset: {} }).dataset.big, left: tx(one('.pf-home')), crest: !!one('.pf-home .crest'), dot: !!one('.pf-vtabs [data-view="prizes"] .pf-dot') };
 });
 const odd = /undefined|null|NaN|\[object/;
 
@@ -110,9 +110,11 @@ async function hero(h){
   check(done.crest === 3, `${h}: 6,400 rank XP is Crest 3 (${done.name}, ${done.crest})`);
   await openProfile(); await press('#profile [data-view="prizes"]');
   const full = await read(), left = full.tiles.filter(t => !t.won).map(t => t.key);
-  check(left.length === 0 && full.rows.every(x => x.full) && /CREST · 3/i.test(full.left), `${h}: a hero who has done it all has it all (${full.all})` + (left.length ? ': all but ' + left.join(' ') : ''));
+  check(left.length === 0 && full.rows.every(x => x.full), `${h}: a hero who has done it all has it all (${full.all})` + (left.length ? ': all but ' + left.join(' ') : ''));
   await shot(h + '-prizes-full');
-  await press('#profile [data-view="home"]'); await close();   // (it opens again on the page it was left on)
+  await press('#profile [data-view="home"]');
+  const top = await read(); check(/CREST · 3/i.test(top.left) && top.crest, `${h}: the OVERVIEW shows the crest`);
+  await close();   // (it opens again on the page it was left on)
 }
 
 const step = async (name, fn) => { const t0 = Date.now(); try { await fn(); } catch(e){ check(false, name + ': ' + e.message.split('\n')[0]); } console.log(`   (${name}: ${Math.round((Date.now() - t0) / 1000)} s)`); };

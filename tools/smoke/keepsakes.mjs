@@ -123,6 +123,8 @@ try {
   await page.evaluate(() => { document.getElementById('hero-jedi').click(); document.querySelector('#menubar [data-tab="hero"]').click(); }); await page.waitForTimeout(300);
   await saber(); let f = await free();
   const tiles = await page.evaluate(() => [document.querySelectorAll('#ceremony .cy-tile').length, document.querySelectorAll('#ceremony .cy-tile.shut').length]);
+  const aside = () => page.evaluate(() => { GAME.audioInit(); return GAME.MUSIC.debug().aside; });
+  check(await aside(), 'builder: the menu music stands aside for its notes');
   check(f.on && f.free && tiles[0] > 15 && tiles[1] > 5 && tiles[1] < tiles[0], `builder: SABER opens it, with every crystal on the shelf (${tiles[0]}, ${tiles[1]} still to earn)`);
   await page.click('#ceremony [data-place="3"]'); await page.click('#ceremony [data-part="knot"]'); await page.click('#ceremony [data-part="spike"]'); f = await free();
   check(/Spike/.test(f.part) && /DUELLISTS/.test(f.ask) && / of 10/.test(f.ask), 'builder: a part still to earn can be tried, and says how to earn it (' + f.ask.replace(/\s+/g, ' ') + ')');
@@ -135,9 +137,10 @@ try {
   check(await page.evaluate(w => GAME.ceremony.stage.turn > w + 0.5, was), 'builder: a drag turns the pieces');
   await page.keyboard.press('f'); await page.waitForFunction(() => GAME.ceremony.stage.lit === 1, null, poll); await page.keyboard.press('ArrowRight'); check((await free()).on, 'builder: lit, and a part changed while it burns');
   await page.keyboard.press('f'); await page.waitForFunction(() => GAME.ceremony.stage.lit === 0 && GAME.ceremony.stage.join === 0, null, poll); check(true, 'builder: ...and taken apart again');
-  await page.keyboard.press('r'); await phase('raise'); f = await free(); check(f.on && !f.free, 'builder: the ceremony begins from it');
+  await page.keyboard.press('r'); await phase('raise'); f = await free(); check(f.on && !f.free && await aside(), 'builder: the ceremony begins from it, still without the menu music');
   await page.keyboard.press('Escape'); f = await free(); check(f.on && f.free, 'builder: ...and leaving that comes back to it');
-  await page.keyboard.press('e'); await page.waitForTimeout(200); check(!(await free()).on && await page.evaluate(() => document.getElementById('forms').classList.contains('open')), 'builder: E turns to the next page');
+  await page.keyboard.press('e'); await page.waitForTimeout(200); check(!(await aside()), 'builder: closed, the music is back');
+  check(!(await free()).on && await page.evaluate(() => document.getElementById('forms').classList.contains('open')), 'builder: E turns to the next page');
   await page.keyboard.press('q'); await page.waitForTimeout(200); check((await free()).free, 'builder: ...and Q comes back');
   await page.evaluate(() => { window.__padOn = true; }); await page.waitForTimeout(200);
   const tap = async (b) => { for (const v of [1, 0]){ await page.evaluate(([b, v]) => { __pad.buttons[b] = { pressed: !!v, value: v }; }, [b, v]); await page.waitForTimeout(120); } };

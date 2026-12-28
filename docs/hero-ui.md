@@ -84,7 +84,7 @@ down gets a small, short one. Anything new that moves the meter goes through `mo
 Before the answer, every option that moves the meter carries the same word (`sideTag`), on the cards, on the two plates of a
 choice made in a scene or over a beaten boss, and on SPARE. One that moves nothing (practice, a boss outside his story) has none.
 The plates (`ui/two-ways.js`) also say what each does, and a scene says what is at stake above them: `stake` on the choice and
-`short` on the option, in the hero's campaign file. Neither gives away what comes of it later.
+`short` on the option, in the hero's campaign file. Neither gives away what comes of it later. Tests: `smoke:lastblow`, `smoke:coop-choice`.
 
 ![Before the answer, for each hero](screenshots/side-tags.jpg)
 

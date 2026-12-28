@@ -8,6 +8,7 @@
 // Squadmates live in their own list, not in `enemies`, so nothing the hero throws can hurt them and nothing that
 // counts foes counts them. The foes' side of it is in enemies/ai.js (foeAllyTarget) and enemies/bolts.js (allySweep).
 
+import { allyRoom } from './room.js';
 import { MARKS } from '../fx/marks-palette.js';
 import * as THREE from 'three';
 import { scene, camera, MARKS as TAGS } from '../engine/renderer.js';
@@ -1579,7 +1580,7 @@ function marchTo(a, to, dt){
   const sp = a.role.speed, x = p.x, z = p.z;
   a.moving = true; a.mv.x = hx * sp; a.mv.z = hz * sp;
   g.rotation.z = 0; g.rotation.y = dampAngle(g.rotation.y, Math.atan2(hx, hz), 10, dt);
-  p.x += a.mv.x * dt; p.z += a.mv.z * dt;
+  p.x += a.mv.x * dt; p.z += a.mv.z * dt; allyRoom(a, x, z, dt);
   p.y = collideSolids(p, 0.7 * a.t.scale, true, SQUAD.stepUp); clampToArena(p, null, null);
   a.turnStuck = Math.hypot(p.x - x, p.z - z) < sp * dt * 0.3 ? (a.turnStuck || 0) + dt : 0;
   bodyStep(a, g, dt, 'ground', null, undefined, { e: null, face: g.rotation.y });
@@ -1734,7 +1735,8 @@ function updateAlly(a, dt, medic, pp){
   if (DUEL.on && !medic && a.ord.kind !== 'revive' && !w.flank){ const q = duelPush(p.x, p.z, 0); if (q){ wantX += q.x * DUEL_RING.push; wantZ += q.z * DUEL_RING.push; } }
   const ac = 16 * dt;
   a.mv.x += clamp(wantX - a.mv.x, -ac, ac); a.mv.z += clamp(wantZ - a.mv.z, -ac, ac);
-  p.x += a.mv.x * dt; p.z += a.mv.z * dt;
+  const wasX = p.x, wasZ = p.z;
+  p.x += a.mv.x * dt; p.z += a.mv.z * dt; allyRoom(a, wasX, wasZ, dt);   // (never through anybody: allies/room.js)
   p.y = collideSolids(p, 0.7 * a.t.scale, true, SQUAD.stepUp);   // (a crate the nav grid walks over is one they can step onto)
   clampToArena(p, null, null);
   // pinned (a corner, a crowd): sidestep for a moment

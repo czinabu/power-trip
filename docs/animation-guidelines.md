@@ -174,6 +174,11 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   hero is never pushed. Dodges, rolls, slides, vaults and a jump over their heads (`CONTACT.high`) still go past, so a
   crowd can't pin him: a new move that should go past a body belongs in `passing()` in `contact.js`. Tested by
   `smoke:bodies`.
+- **So is everybody else** (`src/world/persons.js`): partners, the squad, people being got out, a hub's people, a story's
+  figures left on the field, a crowd's nearest. The builders of bodies register each one, so a new character is solid
+  without a word, for as long as it is in the scene, seen and upright. A hologram isn't, nor is anything with
+  `userData.ghost` on its group. The squad (`src/allies/room.js`) and the foes give way; somebody on a scripted walk
+  nudges the hero along rather than going through him.
 - **A cut that leaps** (`hop` in the swing) tucks the knees (`LEAP_LEGS`) and lets go of the feet until he lands.
 
 ## Arms and blades on the Blender body

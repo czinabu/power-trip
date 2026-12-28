@@ -56,7 +56,6 @@ import { creedHitMul } from '../game/creed.js';
 import { guardUp } from '../player/helpers.js';
 import { shotOpts, shotFlinch } from './shotreact.js';
 import { SHOT_HIT } from '../data/gun-weight.js';
-import { breathIn } from '../player/teachings/jedi.js';
 import { beastSweep } from '../beasts/wilds.js';
 import { holdBolt, stepHeld, steerSent } from '../player/jedi/ward.js';
 import { scorned } from '../game/aura.js';
@@ -277,10 +276,7 @@ export function updateBolts(dt){
         const eta = (d - RD) / b.speed;
         if (eta > 0.04 && (player.parryT >= eta || (G.hero === 'mando' && player.beskarT >= eta))){ b.rise = true; S.parryRise(b.mesh.position, eta); }
       }
-      if (d < abil('barrier').radius && near && player.barrierT > 0 && breathIn(abil('barrier').bolt, b.mesh.position)){
-        b.pvpRes = 'blocked'; kill = true;   // HELD BREATH (data/teachings.js): swallowed, not sent back
-        spawnHitSpark(b.mesh.position.clone(), 0xffd98a, 0.7);
-      } else if (d < FORCE_FOES.barrier.reach && near && player.barrierT > 0 && !abil('barrier').taught){
+      if (d < FORCE_FOES.barrier.reach && near && player.barrierT > 0){
         // FORCE BARRIER: it stops in the air, from any side, and waits to be thrown back (player/jedi/ward.js)
         if (!holdBolt(b)){ kill = true; b.pvpRes = 'blocked'; }
       } else if (d < RD && deflecting){

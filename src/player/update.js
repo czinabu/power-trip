@@ -41,12 +41,10 @@ import { syncOffSaber } from './model/weapons.js';
 import { updateGunnerFlow } from './gunner-flow.js';
 import { updateFormDodge } from './jedi/form-dodge.js';
 import { contactBefore, contactAfter } from './contact.js';
-import { breathOut, breathFull, breathMotes } from './teachings/jedi.js';
-import { Color } from 'three';
+import { breathOut, updateBreath } from './teachings/jedi.js';
 import { updateDuelStrafe } from './duel-strafe.js';
 import { sendBack, updateWard } from './jedi/ward.js';
 import { WARD_BLUE } from '../fx/ward-fx.js';
-const BREATH = new Color(0xffc45a), wardTint = new Color();
 
 // Per-frame player update. Each step below runs in this exact order every frame; the order matters
 // (e.g. movement feeds the jetpack, both feed gravity/landing, and the pose reads the landed state).
@@ -133,10 +131,10 @@ function updatePlayerMeters(dt, pp, st){
   if (player.barrierT > 0){
     const wasUp = player.barrierT;
     player.barrierT -= dt;
-    const breath = abil('barrier').taught === 'breath';   // (HELD BREATH: data/teachings.js)
-    if (player.barrierT <= 0 && wasUp > 0){ if (breath) breathOut(); else sendBack(false); }   // EXPIRY — what it stopped goes back, with a small parting shove
-    else if (breath) breathMotes(dt);
-    updateWard(dt, breath ? wardTint.setHex(WARD_BLUE).lerp(BREATH, breathFull()).getHex() : WARD_BLUE);   // (Held Breath warms to gold as it fills)
+    const breath = !!abil('barrier').still;   // (HELD BREATH: data/teachings.js)
+    if (player.barrierT <= 0 && wasUp > 0){ if (breath) breathOut(false); else sendBack(false); }   // EXPIRY — what it stopped goes back, with a small parting shove
+    else if (breath) updateBreath(dt);
+    updateWard(dt, breath ? 0xffd98a : WARD_BLUE, breath ? 2.1 : 1);   // (Held Breath: gold, and the grit hangs as far out as it reaches)
   } else updateWard(dt);
   // FORCE MEND channel — a stream of blue force + green healing motes rises while it winds up; the heal lands at the end
   if (player.mendT > 0){

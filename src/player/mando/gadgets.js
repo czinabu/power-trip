@@ -31,7 +31,7 @@ import { spendJetCharge } from './mobility.js';
 import { gunKick } from '../anim/gun-weight.js';
 import { tryOpening, dragFire, shotOut, watchThrow } from './pairings.js';
 import { addFlow, marks, clearShot } from '../gunner-flow.js';
-import { standWatch, flyWatch, setWatch, bootsLand } from '../teachings/mando.js';
+import { standWatch, flyWatch, setWatch, bootsFly, bootsLand } from '../teachings/mando.js';
 
 // BACTA STIM (G) — the Mando's mirror of Force Mend: a quick injector channel that restores the same big chunk of
 // vitality (reuses the mendT channel + mendComplete). Steep Force + long cooldown; locked against HUNTER'S CREED.
@@ -184,8 +184,7 @@ export function updateRockets(dt){
 export function whistlingBirds(){
   const A = abil('birds');
   if (!G.unlocked.birds || player.cds.birds > 0 || player.force < aCost(A.cost)) return;
-  const watch = A.taught === 'watch';   // BRAKKA's: they circle him and need no marks (data/teachings.js)
-  if (!watch && !birdMarks(A).length){ if (G.gt - player.lastWinded > 0.4){ player.lastWinded = G.gt; floater(playerPos(), 'NO MARK', '#ff9a66'); sfx(160, 0.08, 'square', 0.03, 120); } return; }
+  if (!A.watch && !birdMarks(A).length){ if (G.gt - player.lastWinded > 0.4){ player.lastWinded = G.gt; floater(playerPos(), 'NO MARK', '#ff9a66'); sfx(160, 0.08, 'square', 0.03, 120); } return; }
   player.force -= aCost(A.cost); player.cds.birds = A.cd; player.aiming = 0.6; trainAbility('birds');
   gadgetPose('birds');
   sfx(1400, 0.16, 'sine', 0.025, 2300);   // the tubes charge as the wrist comes level
@@ -195,7 +194,9 @@ function launchBirds([gp]){
   if (G.mode !== 'play') return;
   const A = abil('birds'), pp = playerPos();
   // the marked foes, a bird each in turn: they pile onto one only if it's the only one marked
-  const watch = A.taught === 'watch', foes = watch ? [] : birdMarks(A);
+  // BRAKKA's (data/teachings.js): V still held, or nobody marked, and they stay and circle him. A tap sends them hunting as ever
+  const all = birdMarks(A), watch = !!A.watch && (!!keys['v'] || !all.length), foes = watch ? [] : all;
+  if (watch) gadgetPose('watch');
   for (const e of foes){ const c = chestPos(e); inkSprite({ pos: V3(c.x, c.y, c.z), shape: 'ring', inner: 0.86, color: 0xbfe8ff, size: [1.5, 0.7], life: 0.3, steps: 3, coreW: 0.3, inkW: 0.2 }); }
   // the swarm leaves the launcher on his left vambrace (fx/palms.js) in a fan, then each bird finds its mark
   for (let i = 0; i < A.count; i++){
@@ -266,7 +267,7 @@ export function updateBirds(dt){
       explosion(p, abil('birds').radius * 0.45, false);
       blastMarks(p, abil('birds').radius * 0.45);   // scorched plates, some torn off (enemies/scars.js)
       sfx(rand(1600,2200), 0.06, 'sine', 0.04, 700); S.boom(p, 0.25);
-      const bdmg = A.dmg * player.up.dmg * (player.up.rocketDmg || 1);
+      const bdmg = A.dmg * player.up.dmg * (player.up.rocketDmg || 1) * (bd.guard && A.watch ? A.watch.hit : 1);
       for (const e of enemies){ if (e.dead || e.converted || e.state === 'spawn') continue; const d = distToBody(e, p); if (d < A.radius){ const kd = TMP.subVectors(e.group.position, p).setY(0).normalize().clone(); damageEnemy(e, bdmg * tagMul(e), kd, A.knock); flinchEnemy(e, kd, 0.3); } }
       if (shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(p) < A.radius) damageBoss(bdmg);
       scene.remove(bd.mesh); birds.splice(i,1);
@@ -405,10 +406,11 @@ export function grappleHook(){
   const pp = playerPos(), hit = grappleTarget(A);
   if (!hit){ if (G.gt - player.lastWinded > 0.4){ player.lastWinded = G.gt; floater(pp, 'NO ANCHOR', '#ff9a66'); } return; }
   player.force -= aCost(A.cost); player.cds.grapple = A.cd; player.aiming = 0.6; trainAbility('grapple');
-  const yank = !!hit.tgt && !anchored(hit.tgt) && A.taught !== 'boots';   // (SKYE's always takes HIM there: data/teachings.js)
+  const yank = !!hit.tgt && !anchored(hit.tgt);
   // light foes get yanked TO you; heavy/boss/cover reel YOU in
   // `wait`: the wrist's flick, then the line's flight, before anything is hauled
-  player.grappleActive = { tgt: hit.tgt, tgtPt: hit.pt, yank, t: -(A.snap + hit.pt.distanceTo(pp) / A.line), snap: A.snap, fly: hit.pt.distanceTo(pp) / A.line };
+  player.grappleActive = { tgt: hit.tgt, tgtPt: hit.pt, yank, t: -(A.snap + hit.pt.distanceTo(pp) / A.line), snap: A.snap, fly: hit.pt.distanceTo(pp) / A.line, at: G.gt,
+    choose: yank && !!A.kick, boots: !yank && !!A.kick && !!hit.tgt };   // SKYE's (data/teachings.js): X still held when it bites, and he goes to them. What can't be hauled always gets the boots
   gadgetPose(yank ? 'yank' : 'reel');
   sfx(900, 0.06, 'square', 0.05, 320);
   floater(pp, yank ? 'YANK!' : 'GRAPPLE', '#9fd6ff');
@@ -450,9 +452,15 @@ export function updateGrapple(dt){
   line.visible = out > 0;
   a.setXYZ(0, w.x, w.y, w.z); a.setXYZ(1, w.x + (anchor.x - w.x) * out, w.y + (anchor.y - w.y) * out, w.z + (anchor.z - w.z) * out); a.needsUpdate = true;
   if (G2.t < 0) return;
+  if (G2.choose){
+    if (keys['x'] && G.gt - G2.at < A.kick.hold){ G2.t = Math.min(was, -1e-4); return; }   // (a near one bites before a tap is over)
+    G2.choose = false;
+    if (keys['x']){ G2.yank = false; G2.boots = true; }
+  }
   if (was < 0){   // it bites
     S.dash(); sfx(160, 0.12, 'sawtooth', 0.06, 70); sparks(anchor, 0xbfe8ff, 6, 8, { life: 0.18, size: 0.35 });
     G.shake = Math.max(G.shake, 0.12);
+    if (G2.boots && live) bootsFly();
   }
   if (G2.yank){
     if (!live){ player.grappleActive = null; return; }
@@ -468,11 +476,12 @@ export function updateGrapple(dt){
   } else {
     // reel the player toward the anchor
     TMP.set(anchor.x - pp.x, 0, anchor.z - pp.z); const d = TMP.length();
-    if (A.taught === 'boots' && live){
+    if (G2.boots && live){
+      if (player.boots) player.boots.near = d < 5;
       if (d < 2.4 && Math.abs(anchor.y - pp.y - 1.2) < 2.6){ player.grappleActive = null; bootsLand(G2.tgt, A); return; }
       if (anchor.y - pp.y > 2.2) player.vy = Math.max(player.vy, A.kick.up);   // (up at one in the air)
     }
-    if (d < 2.2 || G2.t > (A.taught === 'boots' ? 1.3 : 0.7)){ player.grappleActive = null; player.vel.multiplyScalar(0.4); return; }
+    if (d < 2.2 || G2.t > (G2.boots ? 1.3 : 0.7)){ player.boots = null; player.grappleActive = null; player.vel.multiplyScalar(0.4); return; }
     TMP.normalize(); player.vel.addScaledVector(TMP, A.pullSpeed * dt * 4);
     player.vy = Math.max(player.vy, 3.5);   // a little lift so you clear ledges
     if (Math.random() < 0.5) burst(V3(pp.x, pp.y+1.2, pp.z), 0x9fd6ff, 1, 3, 2, 0.5);

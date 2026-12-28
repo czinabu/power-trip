@@ -4,7 +4,7 @@
    throws them all back: into the foe under the crosshair until he has had enough, then the next nearest to the aim.
    A blow that lands on it is mostly soaked and throws an ordinary foe off his stride (player/damage.js).
    A stopped bolt stays in `bolts` with `held` on it. It counts as friendly from the moment it stops.
-   Tarn Odo's way (data/teachings.js breath) swallows them instead: teachings/jedi.js. */
+   Tarn Odo's way (data/teachings.js breath) stops the foes round him as well: teachings/jedi.js. */
 
 import { G, shared, player, enemies, bolts } from '../../state.js';
 import { V3, clamp, rand } from '../../utils.js';
@@ -79,8 +79,9 @@ function targets(aim){
   if (G.duel && duelHooks.bodies) for (const o of duelHooks.bodies()) see(o, V3(o.pos.x, o.pos.y + 1.3, o.pos.z), 1e6);
   return out.sort((a, b) => a.k - b.k);
 }
-/* LET GO: every stopped bolt thrown at once, and the shove that ends it. `early`: V pressed, not run out */
-export function sendBack(early){
+/* LET GO: every stopped bolt thrown at once, and the shove that ends it. `early`: V pressed, not run out · `breath`: the end
+   of a Held Breath, which has its own gesture and shoves nobody (the foes it held are left where they stand) */
+export function sendBack(early, breath){
   const A = abil('barrier'), pp = playerPos(), held = heldBolts(), aim = heroAim(), foes = held.length ? targets(aim) : [];
   if (early) player.cds.barrier = Math.min(player.cds.barrier, A.cd * cdMul(stance(), 'barrier'));   // (the wait counts from when it drops)
   player.barrierT = 0;
@@ -98,9 +99,9 @@ export function sendBack(early){
     if (hooks.pbolt && !G.duel) hooks.pbolt(b, 0x6fd0ff, 1);   // co-op: the partner sees them go
   });
   const n = held.length, back = pushGrenades(pp, V3(aim.dir.x, 0, aim.dir.z).normalize(), B.reach + 3, B.cone);
-  barrierShove(0.45, A.expireKnock);
+  if (!breath) barrierShove(0.45, A.expireKnock);
   if (n){
-    if (!(player.atkT > 0)) castGesture('sendback', 0.42);
+    if (!breath && !(player.atkT > 0)) castGesture('sendback', 0.42);
     const hs = castHands(), col = WARD_BLUE;
     castFrom(hs, 0.04, pts => { for (const at of pts) inkSprite({ pos: at, shape: 'star', points: 8, sharp: 0.2, color: col, size: [0.2, 0.9 + n * 0.05], life: 0.14, steps: 2, coreW: 0.4 }); });
     spawnPushWave(null, aim.dir, col, 0.5, hs);
@@ -119,9 +120,10 @@ export function wardStruck(from){
   wardStop(at, d.negate()); S.boltHold(at);
 }
 const _dir = V3();
-export function updateWard(dt, color){
+export function updateWard(dt, color, wide = 1){
   const up = player.barrierT > 0;
   if (!up && !(fx && fx.mesh.visible)) return;
   _dir.set(Math.sin(player.faceYaw), Math.sin(player.aimPitch || 0), Math.cos(player.faceYaw)).normalize();
+  if (up) ensureWardFx().wide = wide;
   updateWardFx(ensureWardFx(), dt, up, playerPos(), up ? palmPoints(castHands()) : [], _dir, color);
 }

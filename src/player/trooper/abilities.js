@@ -35,6 +35,7 @@ import { trainAbility } from '../../game/upgrades.js';
 import { strikeFx, resetStrikeFx } from '../../fx/strikes.js';
 import { hooks } from '../../net/run.js';
 import { marks } from '../gunner-flow.js';
+import { gadgetPose } from '../anim/gadgetpose.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 
 const aCost = (c) => c * (player.up.abilityCostMul || 1);
@@ -97,7 +98,6 @@ export function trooperPowerKey(k, repeat){
 const scanTags = [];
 export function reconScan(){
   const A = abil('scan');
-  if (A.chain){ killOrder(A); return; }   // SGT. VANT's: one foe at a time (data/teachings.js)
   if (!ready('scan', 'scan', A)) return;
   trainAbility('scan');
   const pp = playerPos(), until = G.gt + A.time * (player.up.scanTime || 1);   // (scanTime: the armory locker's SCAN RELAY pack)
@@ -111,6 +111,7 @@ export function reconScan(){
     primeFoe(e, 'scan', until - G.gt); e.scanMul = A.mark; n++;
     tagFoe(e, 1);
   }
+  if (A.chain && n && killOrder(A, until - G.gt)) return;   // SGT. VANT's: and one of them named (data/teachings.js)
   floater(pp, n ? 'SCAN · ' + n + ' MARKED' : 'SCAN · ALL CLEAR', '#9fd4ff');
 }
 function tagFoe(e, size){
@@ -120,25 +121,29 @@ function tagFoe(e, size){
   }
   e.scanTag.scale.setScalar(size);
 }
-/* KILL ORDER (data/teachings.js) — the one foe nearest the crosshair is marked, and takes far more from everyone. When it
-   falls with the mark still on it, the mark goes to the next foe within `near` m, for `time` s more, up to `most` times */
+/* KILL ORDER (data/teachings.js) — the scan marks them all as ever, and he names one: the foe nearest the crosshair, else the
+   nearest marked. It takes `mark` more again from everyone. When it falls with the order still on it, the order goes to the
+   next foe within `near` m, for `time` s more, up to `most` times */
 let order = null, orderNo = 0;   // { e, until, n, id, mark, A, at }
 const callable = (e) => !e.dead && !e.converted && e.state !== 'spawn' && !(e.boss && e.hp <= 0);
 function putOrder(e, secs){
+  secs = Math.max(secs, (e.scanT || 0) - G.gt);
   primeFoe(e, 'scan', secs, false, order.mark); e.scanMul = order.mark; tagFoe(e, 1.9);
   order.e = e; order.until = G.gt + secs; order.at = e.group.position.clone();
   const c = chestPos(e, V3());
   inkSprite({ pos: c, shape: 'ring', inner: 0.84, color: 0xff5a4a, size: [2.6, 0.9], life: 0.32, steps: 3, coreW: 0.3, inkW: 0.2 });
 }
-function killOrder(A){
-  const hit = marks(A.range, 0.45, 1)[0];
-  if (!hit || !callable(hit.e)){ if (G.gt - (player.lastWinded || -9) > 0.5){ player.lastWinded = G.gt; floater(playerPos(), 'NO TARGET', '#ff9a66'); sfx(160, 0.08, 'square', 0.03, 120); } return; }
-  if (!ready('scan', 'scan', A)) return;
-  trainAbility('scan');
-  if (order && order.e && order.e.scanT > G.gt) order.e.scanT = 0;   // (one name at a time)
-  order = { e: null, until: 0, n: 0, id: ++orderNo, mark: A.mark, A };
-  putOrder(hit.e, A.time * (player.up.scanTime || 1));
-  floater(playerPos(), 'KILL ORDER', '#ff8a7a'); sfx(1400, 0.12, 'square', 0.045, 700); sfx(700, 0.18, 'square', 0.04, 1050);
+function killOrder(A, secs){
+  const pp = playerPos(), hit = marks(A.range, 0.45, 1)[0];
+  let e = hit && callable(hit.e) ? hit.e : null;
+  if (!e) e = enemies.filter(o => callable(o) && o.scanT > G.gt).sort((a, b) => a.group.position.distanceTo(pp) - b.group.position.distanceTo(pp))[0];
+  if (!e) return false;
+  const was = order && order.e;
+  if (was && was !== e && !was.dead && was.scanT > G.gt){ primeFoe(was, 'scan', was.scanT - G.gt, false, A.mark); was.scanMul = A.mark; tagFoe(was, 1); }   // (one name at a time: the last is only marked now)
+  order = { e: null, until: 0, n: 0, id: ++orderNo, mark: A.mark + A.chain.mark, A };
+  putOrder(e, secs); gadgetPose('order');
+  floater(pp, 'KILL ORDER', '#ff8a7a'); sfx(1400, 0.12, 'square', 0.045, 700); sfx(700, 0.18, 'square', 0.04, 1050);
+  return true;
 }
 function updateOrder(){
   if (!order) return;
@@ -177,6 +182,7 @@ export function bubbleShield(){
   m.position.set(pp.x, 0, pp.z); m.scale.setScalar(0.01); scene.add(m);
   domes.push({ mesh: m, x: pp.x, y: A.walk ? pp.y : 0, z: pp.z, R: A.radius, t: 0, life: A.time, walk: !!A.walk, way: 0 });   // (walk: BRISK's goes with him, data/teachings.js)
   groundRing(V3(pp.x, 0.1, pp.z), 0x7fd0ff, A.radius, 0.4, 0.9);
+  if (A.walk) gadgetPose('march');
   S.dash(); sfx(500, 0.3, 'sine', 0.06, 900);
   floater(pp, A.walk ? 'WALKING SHIELD' : 'BUBBLE SHIELD', '#9fd4ff');
 }
@@ -187,12 +193,12 @@ export function domeStops(p){
 function updateDomes(dt){
   for (let i = domes.length - 1; i >= 0; i--){
     const d = domes[i]; d.t += dt;
-    if (d.walk){ const p = playerPos(); d.way += Math.hypot(p.x - d.x, p.z - d.z); d.x = p.x; d.y = p.y; d.z = p.z; d.mesh.position.set(p.x, p.y, p.z); }
+    if (d.walk){ const p = playerPos(); player.march = d.life - d.t > 0.6; d.way += Math.hypot(p.x - d.x, p.z - d.z); d.x = p.x; d.y = p.y; d.z = p.z; d.mesh.position.set(p.x, p.y, p.z); }
     const grow = clamp(d.t / 0.25, 0, 1), fade = clamp((d.life - d.t) / 0.5, 0, 1);
     d.mesh.scale.setScalar(d.R * grow); if (d.walk) d.mesh.scale.y = (d.R + 0.5) * grow;
     d.flash = Math.max(0, (d.flash || 0) - dt);
     d.mesh.material.opacity = (0.14 + (d.flash > 0 ? 0.2 : 0) + Math.sin(G.gt * 6) * 0.02) * fade;
-    if (d.t >= d.life){ scene.remove(d.mesh); domes.splice(i, 1); }
+    if (d.t >= d.life){ scene.remove(d.mesh); domes.splice(i, 1); if (d.walk) player.march = false; }
   }
 }
 
@@ -292,29 +298,28 @@ export function artillery(){
   if (!ready('artillery', 'artillery', A)) return;
   trainAbility('artillery');
   const c = groundAim(A.reach, 4);
-  if (A.one){ oneShell(A, c); return; }   // HAMMER's: one, and big (data/teachings.js)
+  const late = A.one ? hammer(A, c) : 0;   // HAMMER's: a huge one first, and the barrage on whoever it threw (data/teachings.js)
   const mark = markAt(c.x, c.z, A.spread + A.clear, 0xff9a4a);
-  dangerZone(c.x, c.z, A.spread + A.clear, A.delay + A.shells * A.gap);   // the foes run from it, and stay out (enemies/danger.js)
+  dangerZone(c.x, c.z, A.spread + A.clear, A.delay + late + A.shells * A.gap);   // the foes run from it, and stay out (enemies/danger.js)
   for (let i = 0; i < A.shells; i++){
     const a = rand(0, Math.PI * 2), r = Math.sqrt(Math.random()) * A.spread;
-    strikes.push({ x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r, t: A.delay + i * A.gap, R: A.radius, dmg: A.dmg, knock: A.knock,
+    strikes.push({ x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r, t: A.delay + late + i * A.gap, R: A.radius, dmg: A.dmg, knock: A.knock,
                    mark: i === A.shells - 1 ? mark : null });
   }
   show({ k: 'art', r: A.radius, s: shots(A.shells) });
   sfx(300, 0.2, 'square', 0.05, 200); sfx(600, 0.15, 'square', 0.04, 600);
-  floater(playerPos(), 'ARTILLERY INBOUND', '#ffb46a');
+  floater(playerPos(), A.one ? 'HAMMERFALL' : 'ARTILLERY INBOUND', '#ffb46a');
 }
 
-/* HAMMERFALL — the barrage's whole weight in one shell. The ranks still count: more shells make it heavier, wider ones
-   wider, quicker ones quicker */
-function oneShell(A, c){
-  const O = A.one, B = TROOPER.artillery, R = O.radius * A.radius / B.radius, delay = O.delay * A.delay / B.delay;
-  const mark = markAt(c.x, c.z, R, 0xff9a4a);
-  dangerZone(c.x, c.z, R * 0.8, delay);
-  strikes.push({ x: c.x, z: c.z, t: delay, R, dmg: O.dmg * A.shells / O.shells * A.dmg / B.dmg, knock: O.knock, lift: O.lift, mark, one: true });
+/* HAMMERFALL — one huge shell ahead of the barrage, on the same spot: it throws them up, and the rest comes down on them.
+   The ranks count for it too: heavier shells make it heavier, wider ones wider. Returns how much later the barrage starts */
+function hammer(A, c){
+  const O = A.one, B = TROOPER.artillery, R = O.radius * A.radius / B.radius;
+  const mark = markAt(c.x, c.z, R, 0xffd08a);
+  strikes.push({ x: c.x, z: c.z, t: A.delay, R, dmg: O.dmg * A.dmg / B.dmg, knock: O.knock, lift: O.lift, mark, one: true });
   show({ k: 'art', r: R, s: shots(1), big: 1 });
-  sfx(180, 0.3, 'square', 0.06, 120); sfx(420, 0.2, 'square', 0.04, 420);
-  floater(playerPos(), 'HAMMERFALL', '#ffb46a');
+  gadgetPose('callin'); sfx(180, 0.3, 'square', 0.06, 120);
+  return O.after;
 }
 
 /* ---------- GUNSHIP STRAFING RUN (X) ---------- */
@@ -356,7 +361,7 @@ export function updateTrooperPowers(dt){
   updateScan(); updateDomes(dt); updateCharges(dt); updateStrikes(dt); updateMedic(dt);
 }
 export function resetTrooperPowers(){
-  for (const d of domes) scene.remove(d.mesh); domes.length = 0;
+  for (const d of domes) scene.remove(d.mesh); domes.length = 0; player.march = false;
   for (const c of charges) scene.remove(c.mesh); charges.length = 0;
   for (const s of strikes) if (s.mark) scene.remove(s.mark); strikes.length = 0;
   for (const e of scanTags) if (e.scanTag){ scene.remove(e.scanTag); e.scanTag = null; } scanTags.length = 0; order = null;

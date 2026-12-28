@@ -24,7 +24,7 @@ export function makeWardFx(){
   scene.add(mesh);
   // spread evenly round him, nothing close enough to cross his face
   const bits = Array.from({ length: GRIT }, (_, i) => ({ a: i * 2.4 + rand(-0.3, 0.3), r: rand(1.1, 2.7), h: rand(0.15, 1.9), s: rand(0.025, 0.07), w: rand(0, 6), v: rand(-1.5, 1.5) }));
-  return { mesh, bits, t: 0, end: 0, dir: null, up: false, beat: 0 };
+  return { mesh, bits, wide: 1, t: 0, end: 0, dir: null, up: false, beat: 0 };
 }
 // it goes up: a ripple off the palm(s), the dust pressed away from his feet
 export function wardRaise(pos, palms, dir, r){
@@ -48,7 +48,7 @@ export function wardStop(at, dir, color = WARD_BLUE){
 // let go: `dir` sends the grit that way with the bolts; none, and it drops where it hangs
 export function wardDrop(W, dir){ if (W.up){ W.up = false; W.end = G.gt; W.dir = dir ? dir.clone() : null; } }
 
-// every frame. up: is it raised · pos: his feet · palms, dir: the hand(s) out and where they face · color: gold as Held Breath fills
+// every frame. up: is it raised · pos: his feet · palms, dir: the hand(s) out and where they face · color: gold for Held Breath (and W.wide: how far out its grit hangs)
 export function updateWardFx(W, dt, up, pos, palms, dir, color = WARD_BLUE){
   if (up && !W.up){ W.up = true; W.t = 0; W.beat = 0.3; W.mesh.visible = true; W.mesh.position.copy(pos); }
   else if (!up && W.up) wardDrop(W, null);
@@ -63,7 +63,7 @@ export function updateWardFx(W, dt, up, pos, palms, dir, color = WARD_BLUE){
   const k = Math.min(1, W.t / RISE), lift = 1 - Math.pow(1 - k, 3);
   W.bits.forEach((b, i) => {
     const a = b.a + W.t * 0.16;
-    _p.set(Math.cos(a) * b.r, 0.03 + b.h * lift + Math.sin(W.t * 2.4 + b.w) * 0.035 * k, Math.sin(a) * b.r);
+    _p.set(Math.cos(a) * b.r * W.wide, 0.03 + b.h * lift + Math.sin(W.t * 2.4 + b.w) * 0.035 * k, Math.sin(a) * b.r * W.wide);
     if (gone){
       if (W.dir) _p.addScaledVector(W.dir, gone * 15); else _p.y = Math.max(0.02, _p.y - 9 * gone * gone);
     }

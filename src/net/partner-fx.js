@@ -21,7 +21,8 @@ import { noteLightning } from '../audio/force.js';
 import { CFG } from '../data/config.js';
 import { roomShove } from '../world/loose.js';
 import { LOOSE } from '../data/room-react.js';
-import { spearFx, breathFull, breathing } from '../player/teachings/jedi.js';
+import { spearFx, breathing } from '../player/teachings/jedi.js';
+import { TEACHING } from '../data/teachings.js';
 import { makeWardFx, updateWardFx, wardRaise, WARD_BLUE } from '../fx/ward-fx.js';
 import { heldBolts } from '../player/jedi/ward.js';
 import { boltMesh } from '../enemies/bolts.js';
@@ -37,8 +38,8 @@ export function fxOut(){
   if (shared.offProj && shared.offProj.mesh.visible){ const p = shared.offProj.mesh.position; o.to = [r2(p.x), r2(p.y), r2(p.z)]; }   // (Jar'Kai's left saber, thrown on its own)
   if (player.judgeT > 0 && player.judgeTargets && player.judgeTargets.length)
     o.jt = player.judgeTargets.slice(0, 6).map(v => [r2(v.x), r2(v.y), r2(v.z)]);
-  // the Force Barrier up: how full a Held Breath is, and where each bolt it stopped hangs
-  if (player.barrierT > 0) o.wd = [breathing() ? r2(breathFull()) : 0, ...heldBolts().map(b => { const p = b.held.at, d = b.dir; return [r2(p.x), r2(p.y), r2(p.z), r2(d.x), r2(d.y), r2(d.z)]; })];
+  // the Force Barrier up: whether it is a Held Breath, and where each bolt it stopped hangs
+  if (player.barrierT > 0) o.wd = [breathing() ? 1 : 0, ...heldBolts().map(b => { const p = b.held.at, d = b.dir; return [r2(p.x), r2(p.y), r2(p.z), r2(d.x), r2(d.y), r2(d.z)]; })];
   return Object.keys(o).length ? o : undefined;
 }
 
@@ -65,7 +66,8 @@ export function partnerPower(mate, k, color, r, hands, x, z){
   if (k === 'leap'){ S.leap(at); const y = mate ? mate.group.position.y : 0; launchFx(V3(x, groundAt(x, z, y + 0.5), z), V3(x, y, z), color); return; }   // the held Force jump (fx/leap-fx.js)
   if (k === 'dive') S.heavy(at);
   if (seen && k === 'spear'){   // (GENERAL KAST's teaching: data/teachings.js)
-    const y = mate.group.rotation.y; spearFx(V3(Math.sin(y), 0, Math.cos(y)), r * 2, color, hs, mate); return;
+    const y = mate.group.rotation.y; const dir = V3(Math.sin(y), 0, Math.cos(y)); spearFx(dir, r * 2 * TEACHING.spear.set.lance.range, color, hs, mate);
+    roomShove(V3(x, mate.group.position.y, z), dir, r * 2, Math.cos(CFG.abilities.push.angle), LOOSE.push, false); spawnPushWave(null, dir, color, 0.6, hs, mate); return;
   }
   if (k === 'ward' || k === 'sendback'){
     if (!seen) return;
@@ -134,7 +136,8 @@ export function updatePartnerFx(st, dt, g, shown, mate){
   // the Force Barrier: the grit in the air, and the bolts it has stopped
   const wd = live && live.wd, stopped = st.stopped || (st.stopped = []);
   if (wd && !st.ward) st.ward = makeWardFx();
-  if (st.ward) updateWardFx(st.ward, dt, !!wd, g.position, wd && mate && mate.rig ? palmPoints(mateHands(mate), mate) : [], V3(fx, 0, fz), wd && wd[0] ? _tint.setHex(WARD_BLUE).lerp(_gold, wd[0]).getHex() : WARD_BLUE);
+  if (st.ward && wd) st.ward.wide = wd[0] ? 2.1 : 1;
+  if (st.ward) updateWardFx(st.ward, dt, !!wd, g.position, wd && mate && mate.rig ? palmPoints(mateHands(mate), mate) : [], V3(fx, 0, fz), wd && wd[0] ? 0xffd98a : WARD_BLUE);
   while (wd && stopped.length < wd.length - 1 && stopped.length < 16) scene.add(stopped[stopped.push(boltMesh(0xff3322)) - 1]);
   stopped.forEach((m, i) => {
     const h = wd && wd[i + 1]; m.visible = !!h; if (!h) return;

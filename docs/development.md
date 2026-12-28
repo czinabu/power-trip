@@ -170,14 +170,14 @@ number, so two players in co-op stand level whatever they have won.
 - *The saber ceremony* (`src/data/ceremony.js`, `src/game/ceremony.js`, `src/ui/ceremony-stage.js`) is the workbench's four
   picks as a scene. A new part turns up in it by itself; one with `earn: { built: 1 }` lies there from the first time.
 
-- *A master's teaching* is another way for a power to work, never a stronger one. Three masters a hero wait at the training
+- *A master's teaching* is either something the hero has nothing like, or a direct upgrade of a power they already have: it does all it did, does more, and is stronger. Either way it has a move of its own. Three masters a hero wait at the training
   grounds once the story has met them; winning the challenge teaches it, and PROFILE › MASTERS switches between the two ways
   at any time. One is a row in `src/data/teachings.js`: who teaches it, the chapter (`at`) that brings them, the numbers it
   lays over the power (`mul`, `add`, `set`, after the hero's ranks) and the lesson, step by step. `src/data/mastery.js`
   `abil()` reads the pick, so a change of numbers alone needs no code; a power that does something new has it in
   `src/player/teachings/`, asked for with `abil(power).taught`. Where the master's way can share the key with the ordinary one, let it: Sera's Circling Blade is a
-  held throw, and a tap still throws (two ways fighting over one press is what players trip on). Each row says what it gives up in `less`, and
-  `smoke:teachings` holds it to that. A duel between players always has the ordinary powers.
+  held throw, and a tap still throws (two ways fighting over one press is what players trip on). Each row says what stays in `keep`, and
+  `smoke:teachings` holds it to that and to being stronger. A duel between players always has the ordinary powers.
 
 `npm run smoke:keepsakes` checks the keepsakes and builds the saber with the keys, a touch and a controller;
 `npm run smoke:coop-keepsakes` does it with a friend. `npm run smoke:teachings` measures each teaching against the ordinary way,

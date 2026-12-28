@@ -17,7 +17,7 @@ const install = () => {
   const bar = () => document.getElementById('curiop');
   const LEVELS = {}; for (const L of [...Object.values(GAME.mapLevels()), ...Object.values(GAME.MISSIONS || {}).map(m => m.level)]) if (L && L.layout && !L.cut && !LEVELS[L.layout]) LEVELS[L.layout] = L;
   window.go = (layout) => {
-    if (/^zo/.test(layout)){ GAME.zone.startZone({ zoKesh: 'kesh', zoRuins: 'ruins' }[layout] || layout); G.mode = 'play'; step(5); }
+    if (/^zo/.test(layout)){ GAME.zone.startZone({ zoKesh: 'kesh', zoRuins: 'ruins', zoKheldar: 'kheldar' }[layout] || layout); G.mode = 'play'; step(5); }
     else { if (!G.sandbox){ GAME.setSandboxMap('room'); GAME.startSandbox(); } GAME.sandboxClear(); need(LEVELS[layout], 'no level for ' + layout); GAME.buildArena(LEVELS[layout]); G.mode = 'play'; step(3); }
   };
   window.check = (E, layout) => {

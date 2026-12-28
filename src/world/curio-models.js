@@ -324,6 +324,17 @@ export const MAKE = {
     K.solid(0, 0, 0.5, 0.33, 0.78);
     return (t, C) => { const near = C.d < 6, a = near ? Math.sin(t * 0.7) * 1.1 : 0.6; ball.position.set(Math.sin(a) * 0.62, 1.42 + Math.sin(t * 1.9) * 0.07 + (near ? Math.sin(t * 4.1) * 0.04 : 0), 0.1 + Math.cos(a) * 0.25); ball.rotation.y = t * (near ? 1.6 : 0.4); };
   },
+  coat(K){
+    const bin = std(0x6a727c, 0.4), rim = std(0x8a929c, 0.5), out = std(0x7a4a3a), lin = std(0xb08a5a), cap = std(0xc8ccd2, 0.5), hot = glow(0xff8a4a), cold = glow(0x7ae0c8);
+    const stick = (x, y, z, m, ...r) => { K.cyl(0.02, 0.02, 0.2, 6, m, x, y, z, ...r); };
+    K.cyl(0.4, 0.36, 0.95, 14, bin, 0, 0.475, 0); for (const y of [0.12, 0.5, 0.94]) K.cyl(0.42, 0.42, 0.05, 14, rim, 0, y, 0);
+    K.box(0.94, 0.07, 0.8, out, 0, 1.0, -0.02); K.box(0.94, 0.72, 0.06, out, 0, 0.68, 0.45); K.box(0.82, 0.62, 0.03, lin, 0, 0.68, 0.488);   // over the bin, its lining to the front
+    for (const s of [-1, 1]) K.box(0.2, 0.7, 0.16, out, s * 0.53, 0.68, 0.06, 0, 0, s * 0.14);   // the sleeves
+    K.box(0.44, 0.1, 0.16, out, 0, 1.07, -0.2, 0.3);   // the collar
+    for (const [y, m] of [[0.84, hot], [0.54, cold]]){ K.box(0.76, 0.05, 0.03, out, 0, y - 0.06, 0.515); for (let i = 0; i < 6; i++) if (y > 0.6 || i !== 4){ const x = -0.3 + i * 0.12; stick(x, y, 0.52, m); K.cyl(0.024, 0.024, 0.03, 6, cap, x, y + 0.11, 0.52); } }
+    for (const [x, z, a, m] of [[0.34, 0.74, 0.5, cold], [-0.2, 0.8, 1.9, hot], [0.02, 0.7, 2.7, hot]]) stick(x, 0.025, z, m, Math.PI / 2, 0, a);   // …and three on the ground
+    K.solid(0, 0.04, 0.6, 0.5, 1.05);
+  },
   chalk(K){
     const s = std(0x4c525a), d = std(0x363b42);
     K.box(2.1, 1.7, 0.3, s, 0, 0.85, 0); K.box(2.2, 0.14, 0.42, d, 0, 1.74, 0); K.box(2.2, 0.16, 0.42, d, 0, 0.08, 0);

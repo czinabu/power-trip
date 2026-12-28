@@ -85,6 +85,8 @@ export const SCALES = {
     steel([0xd8a486, 0xecccaa, 0xc08870], null, { seed: 6, sides: [6, 8], rows: [{ d: [110, 230], h: [90, 170], w: [18, 30], n: 9 }, { d: [420, 700], h: [260, 460], w: [44, 80], n: 11 }] }), rows3([0xd48c78, 0xb87868], { near: 700, n: [0, 8, 9], wide: 1.4 })] },
   // SALLOW REACH: the tide out as far as you can see, and other islands' lamps on the other side of it
   sallow: { drop: ['buttes'], haze: { len: 900, max: 0.8 }, add: [rows3([0x4c5e66, 0x43545c], { near: 420, tall: 0.62, wide: 1.5, n: [5, 7, 8], slim: [0.05, 0.4], skip: [[Math.PI / 2, 0.6]] }), homes(0x5c6c70, 0x2c3a44, ['hut', 'hut', 'mast'], night(0xffd08a, { foot: 4, rim: 1 }))] },
+  // LONGWATER: hills behind hills to the south, and the far shore of the lake no thicker than a line
+  longwater: { drop: ['buttes'], haze: { len: 1000, max: 0.78 }, add: [rows3([0x74805e, 0x687858, 0x7c8468], { near: 260, tall: 0.6, wide: 1.6, n: [6, 8, 9], slim: [0.05, 0.35], skip: [[Math.PI / 2, 1.1]] })] },
   // KAMINO: Tipoca's pods, and behind them the rest of the city, out over the same sea
   kamino: { haze: { len: 520, max: 0.82 }, add: [{ kind: 'pods', count: 9, r: [6, 9], h: [110, 190], size: [50, 85], color: 0xd4dede, color2: 0x98b0bc, glow: 0xd8f0ff }, { kind: 'pods', count: 8, r: [17, 24], h: [260, 420], size: [130, 210], color: 0xd4dede, color2: 0x98b0bc, glow: 0xd8f0ff }] },
 };

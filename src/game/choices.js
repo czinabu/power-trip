@@ -40,8 +40,9 @@ export function storyWords(v, keep = false){
 }
 
 // the choice a story asks after this chapter (or 'end'), if it hasn't been answered yet
-export function choiceAfter(story, after){
-  return (CHOICES[story] || []).find(c => c.after === after && !answered(c.id)) || null;
+// (`late`: one that isn't part of the chapter's close, but comes on its own once all of that is done: game/campaign.js nextChapter)
+export function choiceAfter(story, after, late = false){
+  return storyChoices(story).find(c => c.after === after && (late || !c.late) && !answered(c.id)) || null;
 }
-// every choice a story has, answered or not (the epilogue's recap)
-export const storyChoices = (story) => CHOICES[story] || [];
+// every choice a story has, answered or not (the epilogue's recap), in the words this run has for it
+export const storyChoices = (story) => storyWords(CHOICES[story] || []);

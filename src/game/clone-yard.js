@@ -31,7 +31,7 @@ import { comms } from './story.js';
 
 const ZONE = 'tython', FINE = [0.036, 0.028];   // (you walk in among them: finer than a front's far men, fx/crowd.js CELL)
 const Y = { on: false, root: null, level: null, R: null, people: [], rows: [], fire: null, flag: null, pots: [], t: 0, met: false, key: '' };
-export const yardNow = () => ({ on: Y.on, men: Y.on ? Y.R.men : 0, people: Y.people.map(p => ({ who: p.who, x: p.at[0], z: p.at[1], up: !!(p.F && p.F.g.visible) })), rows: Y.rows.map(r => r.at.length), kit: !!(Y.R && Y.R.kit), flag: !!Y.flag, pots: Y.pots.length });   // (tests)
+export const yardNow = () => ({ on: Y.on, men: Y.on ? Y.R.men : 0, people: Y.people.map(p => ({ who: p.who, x: p.at[0], z: p.at[1], up: !!(p.F && p.F.g.visible) })), rows: Y.rows.map(r => r.at.length), wall: Y.on ? Y.R.wall : [], kit: !!(Y.R && Y.R.kit), flag: !!Y.flag, pots: Y.pots.length });   // (tests)
 const M = (geo, color, x, y, z, to, ink = 0.012) => { const m = new THREE.Mesh(geo, toon(color)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; if (ink) inkify(m, ink); to.add(m); return m; };
 const place = (g, x, z, yaw = 0) => { g.position.set(x, groundAt(x, z, 1), z); g.rotation.y = yaw; Y.root.add(g); return g; };
 const solid = (x, z, hx, hz, h) => solids.push({ x, z, hx, hz, h, box: true });
@@ -39,11 +39,13 @@ const solid = (x, z, hx, hz, h) => solids.push({ x, z, hx, hz, h, box: true });
 /* ---------- what is put up ---------- */
 // a ridge tent, its flaps tied back: +z is the way in
 let tentGeo = null;
-function tent(x, z, yaw, cloth, line){
+function tent(x, z, yaw, cloth, line, shut = false, lamp = false){
   const g = new THREE.Group(), W = 1.5, H = 2.1, L = 1.9;
   if (!tentGeo){ const s = new THREE.Shape(); s.moveTo(-W, 0); s.lineTo(0, H); s.lineTo(W, 0); s.lineTo(0.62, 0); s.lineTo(0.05, 1.5); s.lineTo(-0.62, 0); s.closePath(); const back = new THREE.Shape(); back.moveTo(-W, 0); back.lineTo(0, H); back.lineTo(W, 0); back.closePath();
     tentGeo = [new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false }), new THREE.ExtrudeGeometry(back, { depth: 0.05, bevelEnabled: false }), new THREE.BoxGeometry(Math.hypot(W, H), 0.05, L * 2)]; }
-  M(tentGeo[0], cloth, 0, 0, L - 0.05, g); M(tentGeo[1], cloth, 0, 0, -L, g);
+  M(tentGeo[shut ? 1 : 0], cloth, 0, 0, L - 0.05, g);
+  if (shut) for (const y of [0.45, 0.85, 1.25]){ M(new THREE.BoxGeometry(0.46, 0.05, 0.05), 0x5a4632, 0, y, L + 0.03, g, 0); M(new THREE.BoxGeometry(0.12, 0.12, 0.07), 0x5a4632, 0, y, L + 0.04, g, 0); }   // (tied, from out here)
+  if (lamp){ M(new THREE.CylinderGeometry(0.09, 0.11, 0.24, 8), 0x4a4e54, 0.95, 0.12, L + 0.35, g); const l = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd890, toneMapped: false })); l.position.set(0.95, 0.3, L + 0.35); g.add(l); } M(tentGeo[1], cloth, 0, 0, -L, g);
   for (const s of [-1, 1]){ const q = M(tentGeo[2], cloth, s * W / 2, H / 2, 0, g); q.rotation.z = -s * Math.atan2(H, W); const b = M(new THREE.BoxGeometry(0.34, 0.07, L * 2 + 0.02), line, s * W * 0.32, H * 0.68, 0, g, 0); b.rotation.z = -s * Math.atan2(H, W); }
   M(new THREE.CylinderGeometry(0.04, 0.04, L * 2 + 0.7, 6).rotateX(Math.PI / 2), 0x5a4632, 0, H + 0.03, 0, g); M(new THREE.BoxGeometry(1.0, 0.16, 2.6), 0x4a5248, 0.5, 0.08, -0.3, g, 0); M(new THREE.BoxGeometry(1.0, 0.16, 2.6), 0x4a5248, -0.65, 0.08, -0.3, g, 0);
   place(g, x, z, yaw); const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)); solid(x, z, W * c + L * s, W * s + L * c, H);
@@ -63,6 +65,23 @@ function pot([x, z], i){
   const g = new THREE.Group(); M(new THREE.CylinderGeometry(0.42, 0.34, 0.56, 14), 0x4a4e54, 0, 0.28, 0, g); const top = new THREE.Mesh(new THREE.CircleGeometry(0.37, 18).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial()); top.position.y = 0.57; g.add(top);
   M(new THREE.CylinderGeometry(0.025, 0.025, 0.7, 6), 0x7a5c3e, 0.16, 0.72, 0.05, g, 0).rotation.z = -0.5; place(g, x, z); solid(x, z, 0.4, 0.4, 0.6); Y.pots.push({ what: i ? 'line' : 'paint', x, z, top });
 }
+let painted = null;   // (kept from one visit to the next, until there is another name)
+function namesOn(L, cols, rows){
+  const key = L.join(); if (painted && painted.key === key) return painted.m; if (painted) painted.m.map.dispose();
+  const c = document.createElement('canvas'); c.width = 512; c.height = 768; const k = c.getContext('2d'); k.fillStyle = '#a98a5c'; k.fillRect(0, 0, 512, 768);
+  for (let i = 0; i < 5; i++){ k.fillStyle = i % 2 ? '#a18255' : '#b19263'; k.fillRect(i * 102.4, 0, 102.4, 768); k.fillStyle = '#6e5238'; k.fillRect(i * 102.4 - 1.5, 0, 3, 768); }
+  const size = Math.min(cols > 1 ? 46 : 74, 690 / rows / 1.12); k.font = '700 ' + size + 'px Rajdhani, "Segoe UI", sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle';
+  L.forEach((n, i) => { const col = Math.floor(i / rows), row = i % rows; k.save(); k.translate(cols > 1 ? 134 + col * 244 : 256, 52 + size * 0.55 + row * size * 1.12); k.rotate(Math.sin(i * 5.3) * 0.022); k.fillStyle = '#f4efe2'; k.fillText(n, 0, 0, cols > 1 ? 226 : 440); k.restore(); });
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  const m = painted ? painted.m : new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: toon(0xffffff).gradientMap }); m.map = map; painted = { key, m }; return m;
+}
+// THE WALL: a door in its frame, standing by itself, and the names painted down it
+function wall(){
+  const { at: [x, z], yaw } = D.wall, g = new THREE.Group(), wood = 0x6e5238, dark = 0x4a3626, L = Y.R.wall, cols = L.length > 11 ? 2 : 1, rows = Math.ceil(L.length / cols);
+  for (const s of [-1, 1]){ M(new THREE.BoxGeometry(0.2, 2.75, 0.26), dark, s * 0.98, 1.37, 0, g); M(new THREE.BoxGeometry(0.16, 0.16, 1.3), dark, s * 0.98, 0.08, 0, g); } M(new THREE.BoxGeometry(2.4, 0.22, 0.3), dark, 0, 2.8, 0, g);
+  M(new THREE.BoxGeometry(1.74, 2.6, 0.1), wood, 0, 1.36, 0, g); const face = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.55), namesOn(L, cols, rows)); face.position.set(0, 1.36, 0.056); face.receiveShadow = true; g.add(face); M(new THREE.SphereGeometry(0.06, 10, 8), 0xc9a24a, 0.72, 1.25, 0.1, g, 0);
+  place(g, x, z, yaw); const cs = Math.abs(Math.cos(yaw)), sn = Math.abs(Math.sin(yaw)); solid(x, z, 1.1 * cs + 0.2 * sn, 1.1 * sn + 0.2 * cs, 2.9);
+}
 const wearing = () => { const [p, l] = Y.R.kit ? kitChosen() : [0, 0]; return [PAINTS[p].cloth, LINES[l].line]; };
 function colours(){
   const [p, l] = wearing(); for (const q of Y.pots) q.top.material.color.setHex(q.what === 'paint' ? p : l);
@@ -81,17 +100,18 @@ function row(r){
   Y.root.add(C.group); r.k = r.at.map((_, i) => i * 0.37);
 }
 function away(F){ const p = F.g.parent; F.g.visible = false; dropFigure(F); if (p) p.remove(F.g); }
-const line = (p) => { const L = p.say.filter(([need]) => reached(need, Y.R)), n = p.n || 0; p.n = n + 1; return L[(L.length - 1 - n % L.length)][1]; };   // (the newest thing they have to say first)
+const line = (p) => { const L = p.say.filter(([need, , lost]) => reached(need, Y.R) && (!lost || Y.R.gone[lost])), n = p.n || 0; p.n = n + 1; return L[(L.length - 1 - n % L.length)][1]; };   // (the newest thing they have to say first)
 
 export function startYard(key){
   Y.on = false; Y.root = null; Y.people = []; Y.rows = []; Y.pots = []; Y.fire = Y.flag = null; if (key !== ZONE || G.hero !== 'jedi') return;
   const R = rollOf(); if (!R.door) return; Object.assign(Y, { on: true, R, t: 0, met: false, level: shared.arenaLevel });
   Y.root = new THREE.Group(); Y.root.name = 'yard'; Y.root.userData.noBake = true; shared.arenaGroup.add(Y.root);
   const here = (need) => reached(need, R), [cloth, stripe] = wearing();
-  fire(D.fire); for (const [need, x, z, yaw] of D.tents) if (here(need)) tent(x, z, yaw + Math.PI, need === 'hoth' && !R.kit ? 0x5a74a0 : 0x8a8c80, R.kit ? stripe : need === 'hoth' ? 0xe4e7ea : LINES[0].line);
+  fire(D.fire); D.tents.forEach(([need, x, z, yaw], i) => { if (here(need)) tent(x, z, yaw + Math.PI, need === 'hoth' && !R.kit ? 0x5a74a0 : 0x8a8c80, R.kit ? stripe : need === 'hoth' ? 0xe4e7ea : LINES[0].line, i === D.shut && !R.open, i === D.shut && R.open && !!R.gone.wick); });
+  wall();
   for (const [need, x, z, yaw] of D.crates) if (here(need)) crate(x, z, yaw, need === 'kit');
   if (R.kit) D.pots.forEach(pot);
-  Y.people = D.people.filter(p => here(p.need)).map(p => ({ ...p, F: null, n: 0, talkT: 0 })); Y.rows = D.rows.filter(r => here(r.need)).map(r => ({ ...r, C: null }));
+  Y.people = D.people.filter(p => here(p.need) && !(p.key && R.gone[p.key])).map(p => ({ ...p, F: null, n: 0, talkT: 0 })); Y.rows = D.rows.filter(r => here(r.need)).map(r => ({ ...r, C: null }));
   colours();
 }
 
@@ -104,6 +124,7 @@ EXTRAS.push({
   pick(){
     if (!Y.on || G.zone !== ZONE || !Y.root) return null; const me = playerPos(); let out = null, bd = D.r;
     for (const q of Y.pots){ const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < bd){ bd = d; out = { words: D.words[q.what], tap: () => paint(q) }; } }
+    { const w = D.wall, d = Math.hypot(w.at[0] - me.x, w.at[1] - me.z); if (d < Math.min(bd, 2.3)){ bd = d; out = { words: w.read, tap: () => showBanner(w.title, Y.R.wall.join(' · '), 7, { kicker: w.kicker }) }; } }
     for (const p of Y.people){ const d = Math.hypot(p.at[0] - me.x, p.at[1] - me.z); if (d < bd){ bd = d; out = { words: D.words.talk + ' · ' + p.who, tap(){ p.talkT = 4; comms({ who: p.who, say: line(p) }, { remote: true, front: true, brisk: true }); } }; } }
     return out;
   },

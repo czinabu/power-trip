@@ -104,6 +104,7 @@ export const MISSION_MEDALS = {
   'chains-alone': { bonus: 'duel' },
   'academy-vael': { bonus: 'escort' },
   'after-you':   { bonus: 'squad' },
+  'open-door':   { bonus: 'squad' },
   meltworks:     { bonus: 'slice' },
   'iron-road':   { bonus: 'chase' },
 };
@@ -151,6 +152,8 @@ export const PAR = {
   loose: 45,                      // up to the Captain, and what he says (data/no-answer.js)
   word: 25,                       // the last assault waits for you to say so (data/the-word.js)
   reach: 100,                     // three things to look at on the landing, and the scene at the house (data/after-you.js)
+  tone: 75,                       // the walk to Wick, and what is said (data/open-door.js)
+  roll: 75,                       // the names
   ramps: 60,                      // the children go aboard (data/after-you.js)
   cradle: 60,                     // across the reactor deck, and the scene at the end of it (data/warship.js)
   corps: 45,                      // the Captain asks what you want to be (data/corps.js): it takes as long as you like

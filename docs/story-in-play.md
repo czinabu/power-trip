@@ -35,6 +35,7 @@ your guard when you are tired. Everything below is those two things again, and t
 | The men who said no | `lothal`, `hoth`, `trial-knight`, `jakku` | opens a block with clones in it as well as children, who walk out hand in hand; holds a trench beside two flags; opens a crate of armour nobody ever wore | `game/battalion-grows.js`, `data/battalion-grows.js`, `allies/kit.js`, `data/front.js` |
 | The loss in your hands | the end of `mustafar` | holds up a door that only shuts from Vael's side, until he asks for it to be let go | `game/last-ship.js`, `world/last-door.js`, `fx/haze.js`, `data/last-ship.js` |
 | The choice | the end of `chase` | stands over her with the blade lit: a press strikes, F held puts it out and leaves a hand where it was | `game/dock.js`, `ui/two-ways.js`, `data/dock.js` |
+| What it cost | `open-door`, the chapter before Jedha | holds three stretches of a dyke with the whole battalion; puts the blade out and walks up to a man who is aiming at them; calls the charge; stands at the roll and gives a lightsaber away | `game/open-door.js`, `data/open-door.js`, `world/arenas/longwater.js`, `data/front.js` |
 | The fight that turns on it | the third phase of Vexis | uses the opening Ilsa's count makes, or General Kast's if she is dead | `game/friend-opens.js`, `data/friend-opens.js` |
 | The morning | after the last blow, a year on | walks in with her practice blade and does one, two, wait, three with her; or gives the count to a class she isn't in | `game/dawn.js`, `data/dawn.js` |
 
@@ -52,6 +53,22 @@ The chapter has two moving fronts, one after the other (`data/front.js` `sallowY
 (`allies/kit.js` `inKit`: ask it for the look of anybody with the line on him). The Jedi's profile keeps the choice (`battalion`), made at
 the paint pots of their yard on Tython (`game/clone-yard.js`). In co-op the host's colours are on every screen.
 Tests: `npm run smoke:battalion-grows`, `npm run smoke:coop-battalion-grows`.
+
+**The Open Door** is what it costs. Everything it remembers is in the run's story (`G.story`), so later words ask it with `by`:
+
+| Key | What it is |
+| --- | --- |
+| `chips` | the night before: `stand` (thirty-one men with their chips still in hold the line with you) or `keep` (they wait aboard the last ship). A choice marked `late: true` is asked on a card of its own once the chapter before it is quite over, by `nextChapter` |
+| `fallen` | names. A stretch that gives ground costs a few of the men who held it (`LOSS.falls`) |
+| `sexton`, `needle`, `wick`, `hollis` | `'lost'`, when the stretch they lead stays taken for `LOSS.time` seconds with no hero near it. You are told at `LOSS.warn` |
+| `roll` | `whole`, `few` or `many`, worked out from the rest (`rollOfNames`): the endings and Spearhead read this one |
+| `hilt` | who has the General's lightsaber: `sera` or `his` |
+
+A retry puts back what was so when that objective began. At home the names go on the door in the yard (`profile.battalion.wall`, written as the
+roll ends; Latch and Index are on it from the start), whoever is lost isn't there (`battalion.gone`), and Wick's tent, tied from the outside
+until then, is open.
+
+![The dyke, the tone on the road and on the ramp, the walker, the roll of names, the saber](screenshots/open-door.jpg)
 
 ![The pens, the trench on Hoth, the crate and the yard](screenshots/battalion-grows.jpg)
 
@@ -274,6 +291,7 @@ guest with another story in the host's hub (`HOST=`).
 - `npm run smoke:coop-rook` plays them as two, with the host leaving in the middle of the ending as well.
 - `npm run smoke:ilsa` and `npm run smoke:coop-ilsa` are the same for the Jedi's (`ONLY=steps,pages,ship,dock,pell,joss,friend,dawn`).
 - `npm run smoke:after-you` and `npm run smoke:coop-after-you` play the chapter with the clones (`ONLY=search,wall,landing,ramp,…`).
+- `npm run smoke:open-door` and `npm run smoke:coop-open-door` play the battalion's stand (`ONLY=ask,hold,lost,stand,keep,charge,roll,names,…`).
 - `npm run smoke:brothers` and `npm run smoke:coop-brothers` are the same for the trooper's (`ONLY=night,ramp,stay,calls,loose,door,order,warned,left,home,ended`).
 - `npm run smoke:returns` and `npm run smoke:coop-returns` play every choice that comes back, both ways (`ONLY=pens-saved,road-marked,…`).
 - `npm run smoke:quiet` and `npm run smoke:coop-quiet` play the quiet scenes, alone and as two (`ONLY=tea,skip,…`, `HOST=mando`).

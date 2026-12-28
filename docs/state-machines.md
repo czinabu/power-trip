@@ -64,6 +64,8 @@ What a chapter's close shows, in order (each step waits for the one before it, i
    id until it is made, and everything below waits for it.
    A scene can come before its card (`BEFORE_CHOICE`, the open Ledger: `src/game/pages.js`), or be how it is answered, before
    the chapter has closed at all (`sceneChoice`, the dock: `src/game/dock.js`).
+   One marked `late: true` isn't asked here at all: `nextChapter` puts it on a card of its own, after everything below and before the next
+   chapter's card.
    (In the Mandalorian's story, what Rook left in a place comes next: `src/game/trail.js`, `docs/story-in-play.md`.)
 3. **The walk** (`aftermath` only): the marker and its exchange, which can answer the choice (`src/data/calm.js`).
 4. **What it hands over**, one at a time, never over a line that is still being said. First what the story itself leaves:

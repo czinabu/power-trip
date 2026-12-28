@@ -229,7 +229,7 @@ export function nextChapter(){
   const pos = G.chapter + 1;
   if (!chapterAt(pos)) return;
   // a story's choice that follows the chapter just cleared, if its close never got to ask it (askAtClose above)
-  const done = chapterAt(G.chapter), choice = !G.coopGuest && done && choiceAfter(done.story, done.id);
+  const done = chapterAt(G.chapter), choice = !G.coopGuest && done && choiceAfter(done.story, done.id, true);
   if (choice) return void showChoice(choice, nextChapter);
   if (pos === actTwoAt() && !G.actTwo) return void showPick(pos, recordChapters(pos));
   startChapter(pos);

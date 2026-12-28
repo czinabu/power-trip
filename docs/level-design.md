@@ -280,6 +280,10 @@ On a small map (the Jedi's `after-you`) crossing the mud is too short a run to b
 attack fewer, and another takes his place. `near` says how close counts as being there. A mission can hold two fronts (`later: true` on
 an objective whose front comes after another part of it), and `FRONT_LOOKS` says whose colours your men wear.
 
+Longwater (`longwaterHold`, `longwaterCharge`) is the largest of them: `pushes` may be a list, one number to a stretch; `more` is how many extra
+men there is room for in a row, sent up by `frontMore(i, n)` as a ship gets away and frees them; and `short` is the same map with whatever it
+names changed, for a story in which fewer men stand there. `story` says whose men hold each stretch in a campaign, and can be kept to one hero's.
+
 **A gun to a stretch** (the trooper's `lastassault`, kind `battery`): the company is pinned on the beach, and each stretch is held by a gun that
 shells you while it is theirs and them once it is yours (`game/twists/guns.js`). They try to take the guns back (`tries`) before the army goes.
 
@@ -373,6 +377,7 @@ patrols of the Empire's (the temple is hidden).
 - **The clones' yard** (`YARD`, the flat ground by the stair): a Jedi's after the chapter After You, and it fills up as the battalion does.
   Tents, people, their lines and the paint pots are `CAMP` in `data/battalion-grows.js`; `game/clone-yard.js` puts them up. `need` on a row is
   how far the battalion has come. Men with nothing to say are a crowd (`rows`), so a full yard stays cheap.
+  `wall` is the door with the names on it.
 ![The lake standing up round the drowned library, the lamp on the temple's tower, the field with its lights up, the seeing stone](screenshots/tython-places.jpg)
 
 - **The Field of Names** (`game/valley-names.js`): a stone for each person this hero's own story lost, and nobody else. What you say

@@ -40,7 +40,7 @@ void main(){
     p = at + vec3(cos(a) * r, low + high * v, sin(a) * r) + uLag * (0.25 + 0.95 * v) * (0.7 + 0.3 * k);
     p += vec3(face.y, 0.0, -face.x) * v * (0.20 * sin(v * 3.6 - t * 0.9 + k * 2.2 + a) + 0.09 * sin(v * 8.0 - t * 1.4 + a * 2.0 + k)) * (0.6 + 0.4 * v);   // it waves as it rises
     vThin = mix(1.0, ${f(A.front)}, smoothstep(-0.35, 0.45, dot(vec2(cos(a), sin(a)), face)));
-    vThin *= smoothstep(0.02, 0.62, abs(dot(vec2(cos(a), sin(a)), face)));   // (seen edge on it would stand there as a hard line)
+    vThin *= smoothstep(0.02, 0.75, abs(dot(vec2(cos(a), sin(a)), face)));   // (seen edge on it would stand there as a hard line)
   } else if (k < 3.5){
     vC = vec2(position.x * 2.0 - 1.0, position.y);
     p = at + vec3(face.y, 0.0, -face.x) * vC.x * ${f(A.halo[0])} * big + vec3(0.0, -0.25 + vC.y * ${f(A.halo[1])} * big, 0.0) - vec3(face.x, 0.0, face.y) * 0.4 + uLag * 0.5 * vC.y;
@@ -60,16 +60,17 @@ void main(){
   if (vP.z < 2.5){
     float v = vP.y; vec2 q = vC * 2.6 + vP.z * 7.3;
     q += (vec2(n(q * 1.3 + t * 0.22), n(q * 1.3 + 17.0 - t * 0.19)) - 0.5) * (1.1 + uDark * v * 1.4);
-    float broad = smoothstep(0.28, 0.78, n(q)), ray = n(q * 3.6 + vec2(t * 0.35, 0.0)) * 0.7 + n(q * 9.0 - vec2(0.0, t * 0.5)) * 0.3;
+    float broad = smoothstep(0.2, 0.85, n(q)), ray = n(q * 2.8 + vec2(t * 0.25, v * 0.8)) * 0.8 + n(q * 6.0 - vec2(v * 1.2, t * 0.35)) * 0.2;
     float tall = 0.62 + 0.45 * ray + 0.15 * uF;                      // each ray reaches its own height
     float s = clamp(v / tall, 0.0, 1.0);
-    g = broad * (0.5 + 0.75 * smoothstep(0.2, 0.9, ray)) * (0.35 * smoothstep(0.0, 0.2, v) + 0.65 * smoothstep(0.1, 0.55, v)) * pow(1.0 - s, 0.9) * ${f(A.curtain)} * vThin; up = v + (broad - 0.5) * 0.35;
+    g = broad * (0.45 + 0.75 * smoothstep(0.2, 0.9, ray)) * (0.35 * smoothstep(0.0, 0.2, v) + 0.65 * smoothstep(0.1, 0.55, v)) * pow(1.0 - s, 1.3) * ${f(A.curtain)} * vThin; up = v + (broad - 0.5) * 0.35;
   } else if (vP.z < 3.5){
     vec2 q = vec2(vC.x, vC.y); float y = q.y;
     q.x += (n(vec2(q.x * 1.4 + 3.0, y * 3.0 - t * 0.55)) - 0.5) * 0.7 * smoothstep(0.15, 0.9, y);   // tongues of it lean and curl as they climb
     float body = 1.0 - smoothstep(0.0, 1.0, length(vec2(q.x * (0.85 + 0.35 * y), (y - 0.54) * 1.9)));
-    float wisp = n(vec2(q.x * 4.5, y * 1.6 - t * 0.6)) * 0.6 + n(vec2(q.x * 9.0 + 5.0, y * 2.6 - t * 0.95)) * 0.4;
-    g = body * (0.35 * body + 1.3 * smoothstep(0.32, 0.8, wisp)) * ${f(A.halo[2])} * smoothstep(0.02, 0.2, y) * smoothstep(1.0, 0.75, abs(vC.x)) * smoothstep(1.0, 0.8, y) * vThin; up = y + (wisp - 0.5) * 0.3;
+    float wisp = n(vec2(q.x * 2.2, y * 2.0 - t * 0.35)) * 0.65 + n(vec2(q.x * 4.6 + 5.0, y * 4.2 - t * 0.55)) * 0.35;
+    body = smoothstep(0.0, 0.85, body);   // (even, not brightest at the body: that reads as an outline)
+    g = body * (0.22 + 1.25 * smoothstep(0.3, 0.8, wisp)) * ${f(A.halo[2])} * smoothstep(0.02, 0.2, y) * smoothstep(1.0, 0.75, abs(vC.x)) * smoothstep(1.0, 0.8, y) * vThin; up = y + (wisp - 0.5) * 0.3;
   } else {
     float r = length(vC), c = max(0.0, 1.0 - r);
     g = c * c * (0.6 + 0.8 * n(vC * 2.4 + vec2(t * 0.2, -t * 0.16))) * ${f(A.floor[1])} * uGround * vThin; up = 0.0;
@@ -77,7 +78,7 @@ void main(){
   g *= uK; g = g / (1.0 + 0.55 * g); if (g < 0.002) discard;
   vec3 c = mix(uLow, uTop, smoothstep(0.25, 0.85, up));
   c = mix(c, vec3(max(c.r, max(c.g, c.b))), 0.25 * smoothstep(0.5, 1.1, g) * (1.0 - 0.6 * uDark));
-  gl_FragColor = vec4(c * g, min(0.85, g * mix(0.55, 0.75, uDark)));  // (it takes a little of what is behind it, so it reads on snow and sand too)
+  gl_FragColor = vec4(c * g, min(0.85, g * ${f(A.cover)}));  // (it takes a little of what is behind it, so it reads on snow and sand too)
 }`;
 
 function make(){

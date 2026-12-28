@@ -10,12 +10,13 @@ export const LEAN_AURA = {
   dark:  { low: [1.0, 0.07, 0.03], top: [0.5, 0.01, 0.12], color: [1.0, 0.13, 0.06], rest: 1.0, flare: 0.8 },
   aurora: {
     near: 0.56, gap: 0.2, high: 2.75,   // m: how far out the first curtain hangs, how far apart the three are, how high they reach
-    curtain: 0.85, front: 0.12,         // how bright they are, and how much of that is left between the lens and the hero
-    halo: [1.5, 3.1, 0.75],           // the soft light behind the body: half its width, its height, how bright
-    floor: [1.6, 0.3],                 // and on the floor: how far out, how bright
+    curtain: 0.62, front: 0.08,          // how bright they are, and how much of that is left between the lens and the hero
+    halo: [1.75, 3.3, 0.36],            // the soft light behind the body: half its width, its height, how bright
+    floor: [1.7, 0.2],                 // and on the floor: how far out, how bright
     swell: 0.35,                       // how much it all grows in a flare
     trail: 0.11, trailMax: 0.75,       // how far it hangs behind as they move: seconds, and at most, m
-    worn: 0.35,
+    cover: 0.28,                       // how much of what is behind it it hides: a haze you see through
+    worn: 0.25,
   },
   // the Mandalorian and the trooper have no Force: it is their armour. Kept word: clean plates, and a gleam that crosses them.
   // Ruthless: soot that never comes off, its edges still smouldering, and a red light behind the visor

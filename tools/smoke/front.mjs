@@ -136,7 +136,7 @@ const PARTS = {
       const s = K.sec(1), b = s.backs[0]; T.put(b.x + 6, 26); T.step(500);
       const L = K.theirs(1, 0).filter(m => m.e && !m.e.line.free);
       T.need(L.length >= 2, d.side + ': no row there in person'); for (const m of L) T.need(Math.hypot(m.e.group.position.x - m.slot.x, m.e.group.position.z - m.slot.z) < 4 || m.st === 'run', d.side + ': one of the row has wandered off');
-      T.need(d !== swarm || K.W().more === 2, 'a swarm with nobody more in it'); T.need(!GAME.enemies.some(e => e.line && !e.line.free && e.wayBusy), d.side + ': one of the row is busy with his side\'s own way');
+      T.need(d !== swarm || K.W().more === 2, 'a swarm with nobody more in it'); T.need(!GAME.enemies.some(e => e.line && !e.line.free && ((e.wm && !(e.wmT > 0)) || (e.wayBusy && !e.line.go))), d.side + ': one of the row is busy with his side\'s own way');
       K.down(1); K.takes(1, 1); T.note(d.side + ' ' + d.id);
     }
     T.need(trench, 'the arcade never deals the trench'); T.need(T.start(trench.id, 0), trench.id + ' never began'); T.step(60); T.need(K.W().D.hold && K.W().sec.every(s => s.k === 1), 'no trench in it'); T.note('trench ' + trench.id + ': ' + trench.title);

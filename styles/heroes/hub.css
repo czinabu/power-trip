@@ -45,7 +45,7 @@
 .hb-o:is(:hover,.padfocus) .hb-tag.go::before{border-color:var(--hx-accent-hi)}
 .hb-tag.ok{color:#5fd38a}
 /* what a row is for goes to the foot, for the one pointed at. A lock's few words stay */
-@media (hover:hover){ #hubpanel .hb-box:has(.hb-say) .hb-o:not(.main,.off) .hb-tx span:not(.hb-when){display:none} }
+@media (hover:hover){ #hubpanel .hb-box:has(.hb-say) .hb-o:not(.main,.off,.full) .hb-tx span:not(.hb-when){display:none} }
 @media (hover:none){ #hubpanel .hb-say:empty{display:none} }
 /* the main option: the accent, filled */
 :is(#hubpanel,#zonepanel,#duelpanel) .hb-o.main{min-height:60px;background:var(--hx-accent)}

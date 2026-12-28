@@ -49,7 +49,8 @@ const wob = (t, s) => (Math.sin(t*23.1 + s) * 0.55 + Math.sin(t*37.7 + s*2.3) * 
 /* DUEL SIDE-ON — the one foe you're squared up with (the lock-on target, the boss, or a lone duellist close in). When
    it stands straight down the view behind the hero, the lens slides sideways (and the view turns back part of the way)
    so the two sit either side of the crosshair instead of stacked one behind the other */
-let duelSide = 0, duelSign = 1;
+let duelSide = 0, duelSign = 1, duelBy = 0;   // duelBy: how far the DUEL VIEW · BESIDE has come in, 0..1
+const besideOn = () => G.duelView === 'beside' && !isGunner();   // (the gunners' lens rides off a shoulder as it is)
 const _dh = camera.position.clone(), _df = camera.position.clone();
 let duelW = 0;
 export const duelView = () => duelW;   // how far the view has settled into a duel, 0..1 (player/blade-dim.js)
@@ -75,6 +76,12 @@ export function duelFoe(pp){
 function updateDuelSide(pp, f, rv, dt){
   const C = CFG.camera, q = G.mode === 'play' && !G.cutscene ? duelFoe(pp) : null;
   let want = 0;
+  if (besideOn()){   // DUEL VIEW · BESIDE: always the same side, and as long as the duel lasts, so the view never swings about with the foe's steps
+    const dist = q ? Math.hypot(q.x - pp.x, q.z - pp.z) : 0;
+    duelBy += ((q ? clamp((C.ja.beside.far - dist) / 4, 0, 1) : 0) - duelBy) * Math.min(1, dt * C.ja.beside.rate);
+    return duelSide = 0;
+  }
+  duelBy = 0;
   if (q){
     const dx = q.x - pp.x, dz = q.z - pp.z, ahead = dx*f.x + dz*f.z, lat = dx*rv.x + dz*rv.z, dist = Math.hypot(dx, dz);
     // the lens slides the way that pulls the pair further APART on screen: toward the side the foe already shows on,
@@ -462,17 +469,19 @@ export function updateCamera(dt){
     // so the foe stands beside the hero on screen and its wind-up reads; square behind again once the duel's over.
     // CAMERA SWAY (Settings): how much of that lag shows. 100% is JA's exactly; the default is a touch under it; 0 is
     // locked to the hero with no drift at all. The lag itself runs on JA's numbers either way
-    const ha = J.horz + side * (J.duel || 0) + K.side * cw, sw = G.camSway == null ? CAM_SWAY : G.camSway;
+    // BESIDE (Settings · DUEL VIEW): the lens goes `lens` m to the right and its aim point `aim` m, so the hero stands to the left
+    // and the view turns back in on the foe. The crosshair is still traced from the hero's own eye: aim is untouched
+    const h0 = J.horz + side * (J.duel || 0) + K.side * cw, by = duelBy * duelBy * (3 - 2 * duelBy), ha = h0 + J.beside.lens * by, la = h0 + J.beside.aim * by, sw = G.camSway == null ? CAM_SWAY : G.camSway;
     // The trail moves the lens and its aim point TOGETHER (the lens's lag, carried to both), so the view keeps facing the
     // way you look: JA's aim point catches up faster than its lens, which swings the view toward the way you're going and
     // sends a far crosshair the OTHER way across the screen. Here the hero and his crosshair drift out the same way.
     const lx = (jaLoc.x - ilx)*sw, ly = (jaLoc.y - ily)*sw, lz = (jaLoc.z - ilz)*sw;
     TMP.set(ilx + lx + rv.x*ha, ily + ly, ilz + lz + rv.z*ha);
-    LOOK.set(itx + lx + rv.x*ha, ity + ly, itz + lz + rv.z*ha);
+    LOOK.set(itx + lx + rv.x*la, ity + ly, itz + lz + rv.z*la);
     LOOK.y -= Math.tan(J.duelTilt) * d * duelW * clamp(1 - Math.abs(G.pitch) / 0.5, 0, 1);   // THE DUEL VIEW: tipped down onto the pair
     LOOK.y -= Math.tan(LV.tilt) * d * clamp(1.4 - Math.abs(G.pitch) / 0.5, 0, 1);
     ox = jaTarget.x; oy = jaTarget.y; oz = jaTarget.z;
-    jaAim.set(itx + rv.x*ha, pp.y + J.eye, itz + rv.z*ha); jaAim.live = true;   // the hero's eye, no lag: JA traces the crosshair from it (player/aim.js heroCrosshair)
+    jaAim.set(itx + rv.x*h0, pp.y + J.eye, itz + rv.z*h0); jaAim.live = true;   // the hero's eye, no lag: JA traces the crosshair from it (player/aim.js heroCrosshair)
   } else {
     jaLive = false; jaAim.live = false;
     TMP.set(tx - f.x*d*cosP + rv.x*ots, ty + camHi + camLift + dk*3 + d*sinP, tz - f.z*d*cosP + rv.z*ots);

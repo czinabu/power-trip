@@ -252,9 +252,19 @@ const heroBandSetup = (metal, kind, bias) => `
 /* merged: the MERGED variant (inkMergedMaterial below): metal, roughness, rim and detail kind come per vertex
    (inkSurf), and so does the colour (inkCol), except where inkSel picks the material's own colour (1: diffuse, the part
    the game tints and flashes) or the second plate colour (2: uPlate). Everything else is the same surface. */
+/* THE SIDE HE LEANS TO (game/lean-aura.js sets it, for each figure): colour and strength (0: nothing drawn), and how it is worn:
+   0 light, from the head down · 1 dark, from the feet up (both along the edges and the ink line) · 2 a gleam crossing metal */
+const AURAS = new WeakMap();
+const auraNew = m => { const u = { value: new THREE.Vector4(0, 0, 0, 0), mode: { value: 0 } }; AURAS.set(m, u); return u; };
+export const AURA_T = { value: 0 };
+export const auraOf = m => AURAS.get(m);
+const AURA_PARS = 'uniform vec4 uAura;\nuniform float uAuraD;\nvarying float vAuraY;\n';
+const AURA_Y = '#include <project_vertex>\n  vAuraY = (modelMatrix * vec4(transformed, 1.0)).y - modelMatrix[3].y;';
 function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = null){
   m.userData.inkSurf = { metal, rough, rimK, kind, hero };
+  const aura = hero ? auraNew(m) : null;
   m.onBeforeCompile = sh => {
+    if (aura){ sh.uniforms.uAura = aura; sh.uniforms.uAuraD = aura.mode; }
     Object.assign(sh.uniforms, { uSky: SKY, uGround: GROUND, uFill: darkFill, uRim: inkRim, uDetail: surfaceDetail,
       uHero: hero && !(merged && merged.npc) ? heroRim : ONE, uCastFog: castFog });
     if (merged) Object.assign(sh.uniforms, { uPlate: { value: merged.plate }, uGlow: { value: merged.glow } });
@@ -361,9 +371,20 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
             outgoingLight = mix(outgoingLight / ol, diffuseColor.rgb / dl, 0.55 * over * over) * (0.4 + 0.24 * over);
           }` : 'if (ol > 0.6) outgoingLight *= (0.6 + 0.12 * (1.0 - exp(-(ol - 0.6) / 0.12))) / ol;'}
         }
+        ${hero ? `if (uAura.w > 0.0){
+          float aN = 1.0 - clamp(dot(normalize(gBandN), vv), 0.0, 1.0), aUp = inverseTransformDirection(nn, viewMatrix).y;
+          if (uAuraD > 1.5){
+            if (uMetal > 0.0) outgoingLight += uAura.rgb * uAura.w * (0.3 * aN * aN + 0.75 * smoothstep(0.035, 0.0, abs(fract((vAuraY + vDetP.x * 0.6) * 0.28 - uAuraT * 0.14) - 0.5)));
+          } else {
+            float aFl = 0.55 + 0.45 * sin(vAuraY * 5.0 - uAuraT * 2.2 + sin(vDetP.x * 9.0 + uAuraT) * 1.5);
+            float aW = (uAuraD < 0.5 ? 0.25 + 0.75 * smoothstep(-0.2, 0.8, aUp) : 0.12 + 0.88 * smoothstep(1.7, 0.1, vAuraY)) * aFl;
+            outgoingLight += uAura.rgb * uAura.w * aW * (0.85 * smoothstep(0.45, 0.95, aN) + 0.12 * aN);
+          }
+        }` : ''}
         outgoingLight = clamp(outgoingLight, 0.0, 64.0);   // (whatever a pixel came to, a colour the bloom can spread)
         #include <opaque_fragment>`);
   };
+  if (hero){ const was = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { was(sh, r); sh.uniforms.uAuraT = AURA_T; sh.vertexShader = 'varying float vAuraY;\n' + sh.vertexShader.replace('#include <project_vertex>', AURA_Y); sh.fragmentShader = 'uniform float uAuraT;\n' + AURA_PARS + sh.fragmentShader; }; }
   m.customProgramCacheKey = () => merged ? 'ink-surface-merged' + (hero ? 'h' : '') : 'ink-surface-' + (metal > 0 ? 'm' : 'c') + kind + (hero ? 'h' : '');
   return m;
 }
@@ -549,9 +570,10 @@ export function makeStyle(name = 'ink', colors = {}){
   function inkMaterial(wide = false){
     if (wide ? wideMat : outlineMat) return wide ? wideMat : outlineMat;
     const m = new THREE.MeshBasicMaterial({ color: 0x07060a, side: THREE.BackSide });
+    const aura = auraNew(m);
     m.userData.inkOff = cfg.outline;   // (how far it pushes out)
     m.onBeforeCompile = sh => {
-      sh.uniforms.uCastFog = castFog;
+      sh.uniforms.uCastFog = castFog; sh.uniforms.uAura = aura; sh.uniforms.uAuraD = aura.mode;
       /* THE INK LINE'S WIDTH FOLLOWS THE CAMERA: a fixed width in metres that suits a fight is a slab of black in a
          close-up. It is full width from the play camera out, and thins as the lens comes in (or zooms), so the line
          stays a few pixels wide. Pushed out after skinning, along the skinned normal */
@@ -569,12 +591,12 @@ export function makeStyle(name = 'ink', colors = {}){
           #endif
           float inkZ = -(modelViewMatrix * inkP).z / projectionMatrix[1][1];
           if (inkL > 1e-5) transformed += inkN / inkL * ${cfg.outline.toFixed(4)}${wide ? ' * inkWide' : ''} * clamp(inkZ / ${INK_REF}, ${INK_MIN}, 1.0)
-            * lookInk(normalize((modelMatrix * vec4(inkN, 0.0)).xyz));   // thin in the sun, heavier in the shade (engine/render-look.js)
+            * mix(lookInk(normalize((modelMatrix * vec4(inkN, 0.0)).xyz)), 1.15, uAuraD < 1.5 ? min(1.0, uAura.w) : 0.0);   // thin in the sun, heavier in the shade (engine/render-look.js)
         }`);
-      sh.vertexShader = LOOK_INK + '\n' + sh.vertexShader;
+      sh.vertexShader = LOOK_INK + '\n' + AURA_PARS + sh.vertexShader.replace('#include <project_vertex>', AURA_Y);
       if (wide) sh.vertexShader = 'attribute float inkWide;\n' + sh.vertexShader;
       // the outline fades with the body it wraps (CAST FOG)
-      sh.fragmentShader = LOOK_PARS + '\nuniform float uCastFog;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  ' + LOOK_INK_COLOR).replace('#include <fog_fragment>', CAST_FOG_GLSL);
+      sh.fragmentShader = LOOK_PARS + '\nuniform float uCastFog;\n' + AURA_PARS + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  ' + LOOK_INK_COLOR + '\n  if (uAuraD < 1.5) diffuseColor.rgb += uAura.rgb * uAura.w * (uAuraD < 0.5 ? 0.15 + 0.85 * smoothstep(0.3, 1.8, vAuraY) : 0.12 + 0.88 * smoothstep(1.7, 0.1, vAuraY));').replace('#include <fog_fragment>', CAST_FOG_GLSL);
     };
     m.customProgramCacheKey = () => (wide ? 'ink-outline-wide2' : 'ink-outline-castfog2') + cfg.outline.toFixed(4);
     if (wide) wideMat = m; else { outlineMat = m; m.userData.wide = () => inkMaterial(true); }   // (merge.js: a merged hull carries every part's own width)

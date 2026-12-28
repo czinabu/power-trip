@@ -5,7 +5,8 @@
 //   npm run build && node tools/shots/force-film.mjs <out-dir> [forms] [moves]
 //   HERO=mando or HERO=trooper films what their masters teach (scorch, boots, watch · order, march, hammer), forms left as '-'
 //   DIST=<an index.html> films another build · EVERY=<n> keeps every nth frame · CELL=<px> · FRAMES=1 also writes every 2nd
-//   frame as a jpg (for a gif) · FILM=0 only measures · HANDS=1 with the saber holstered · FOES=0 nobody in front of him
+//   frame as a jpg (for a gif) · FILM=0 only measures · HANDS=1 with the saber holstered · FOES=0 nobody in front of him · BACK=1 the top row from behind, as it is played
+//   LV=<1-10> the Force Level they are cast at (data/force-grand.js: how grand they look) · MAP=<sandbox map>
 //   WIDE=1 the first view from high behind him instead, for what a move does to the field
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
@@ -54,6 +55,10 @@ const MOVES = {
   sideL:   [60, [[0, 'step:2'], [1, '+a'], [2, 'lmb'], [8, '-a']], 3, 0, 2],
   rising:  [60, [[0, 'step:2'], [1, '+s'], [2, 'lmb'], [8, '-s']], 1, 0, 1.7],
   charge:  [120, [[2, '+lmb'], [70, '-lmb']], 3, 0, 3],
+  hold:    [130, [[2, '+lmb'], [100, '-lmb']], 0],
+  holdwalk: [110, [[2, '+lmb'], [20, '+d'], [90, '-lmb'], [92, '-d']], 0],
+  holdguard: [130, [[2, '+lmb'], [50, '+rmb'], [66, '-rmb'], [120, '-lmb']], 1, 0, 3],   // broken off by the guard, gathered again
+  jabhold: [120, [[2, 'lmb'], [10, '+lmb'], [100, '-lmb']], 1, 0, 2],   // held down in the middle of a jab
   counter: [60, [[0, 'riposte'], [2, 'lmb']], 1, 0, 2.2],
   spin:    [80, [[2, 'lmb'], [16, '+e'], [19, '-e']], 3, 0, 1.9],
   sweep:   [70, [[1, '+s'], [2, '+e'], [5, '-e'], [8, '-s']], 3, 0, 2],
@@ -71,7 +76,7 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: E.CHROMIUM || undefined, args: ['--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 400, height: 400 } });
 page.on('pageerror', e => console.log('page error', e.message));
-await page.addInitScript((HERO) => {
+await page.addInitScript(({ HERO, MAP }) => {
   const real = performance.now.bind(performance), raf = requestAnimationFrame.bind(window);
   navigator.getGamepads = () => [];
   let held = null, q = [];
@@ -79,10 +84,10 @@ await page.addInitScript((HERO) => {
   window.requestAnimationFrame = f => { if (held == null) return raf(f); q.push(f); return q.length; };
   window.__hold = () => { held = real(); };
   window.__step = () => { held += 1000 / 60; const run = q; q = []; for (const f of run) f(held); };
-  const S = { jpt_quality: 'low', sw_fullscreen: '0', sw_asktrain: '1', sw_sandbox_map: 'grassland', ['sw_camp_' + HERO]: '1', ['sw_trained_' + HERO]: '1' };
+  const S = { jpt_quality: 'low', sw_fullscreen: '0', sw_asktrain: '1', sw_sandbox_map: MAP, ['sw_camp_' + HERO]: '1', ['sw_trained_' + HERO]: '1' };
   try { for (const k in S) localStorage.setItem(k, S[k]); } catch (e){ /* no storage: the defaults do */ }
   Element.prototype.requestPointerLock = () => Promise.reject(new DOMException('no lock here', 'NotSupportedError'));
-}, HERO);
+}, { HERO, MAP: E.MAP || 'grassland' });
 await page.goto(pathToFileURL(path.resolve(E.DIST || path.join(root, 'dist/index.html'))).href + '?' + HERO);
 await page.waitForFunction(h => window.GAME && GAME.G && document.getElementById('hero-' + h), HERO, { timeout: 90000 });
 await page.evaluate(h => { document.getElementById('hero-' + h).click(); document.getElementById('mode-sandbox').click(); }, HERO);
@@ -93,7 +98,8 @@ for (let i = 0; i < 80 && !(await page.evaluate(() => GAME.G.mode === 'play')); 
 await page.waitForTimeout(1200);
 await page.evaluate(() => __hold());
 await page.waitForTimeout(300);
-await page.evaluate(({ hands, hero, wide }) => {
+await page.evaluate(({ hands, hero, wide, back0, lv }) => {
+  if (lv) GAME.G.sbForceLevel = lv;
   const { G, player: p, solids, camera, gfx, enemies } = GAME, V = p.group.position.constructor;
   GAME.shared.lockFallback = true;
   const draw = gfx.composer.render.bind(gfx.composer);
@@ -147,6 +153,7 @@ await page.evaluate(({ hands, hero, wide }) => {
   const cv = document.createElement('canvas'), cx = cv.getContext('2d'), one = document.createElement('canvas'), ox = one.getContext('2d');
   const view = (v, y0) => { const g = p.group.position, c = camera, h = g.y - y0;
     const back = 5.6 + Math.max(0, h) * 0.55;
+    if (!v && back0){ c.position.set(g.x - 0.5, y0 + 2.3 + h * 0.5, g.z - 5); c.lookAt(g.x, y0 + 1.15 + h * 0.6, g.z + 2); c.fov = 40; c.aspect = 1; c.updateProjectionMatrix(); c.updateMatrixWorld(true); return; }
     if (!v && wide){ c.position.set(g.x + 3.4, y0 + 3.6 + h * 0.5, g.z - 5.4); c.lookAt(g.x, y0 + 0.9, g.z + 3.2); c.fov = 52; c.aspect = 1; c.updateProjectionMatrix(); c.updateMatrixWorld(true); return; }
     if (v) c.position.set(g.x - back, y0 + 1.5 + h * 0.6, g.z + 1.4); else c.position.set(g.x - back * 0.55, y0 + 1.7 + h * 0.6, g.z + back * 0.85);
     c.lookAt(g.x, y0 + 1.15 + h * 0.75, g.z + 0.7); c.fov = 40; c.aspect = 1; c.updateProjectionMatrix(); c.updateMatrixWorld(true); };
@@ -171,7 +178,7 @@ await page.evaluate(({ hands, hero, wide }) => {
     return { strip: film ? cv.toDataURL('image/jpeg', 0.85) : null, imgs, busy: busy / 60, air: air / 60, top, far, cost, snap: Math.round(snap) + ' ' + snapAt, moved: moved.map((m, k) => names[k] + ' ' + Math.round(m)).join(' '),
       foes: __foes.map(({ e, from }) => [(Math.hypot(e.group.position.x - from.x, e.group.position.z - from.z)).toFixed(1) + 'm', Math.round(1e4 - e.hp), e.state].join('/')).join(' ') };
   };
-}, { hands: !!E.HANDS, hero: HERO, wide: !!E.WIDE });
+}, { hands: !!E.HANDS, hero: HERO, wide: !!E.WIDE, back0: !!E.BACK, lv: +E.LV || 0 });
 for (const form of FORMS){
   if (HERO === 'jedi') await page.evaluate(f => __form(f), form);
   for (const m of DO){

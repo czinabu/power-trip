@@ -19,11 +19,13 @@ const install = () => {
   // (nothing brings him below a tenth till fell() does: a squad would have beaten him while the test is still busy with him)
   let floor = 0;
   const duel = () => { need(until(() => foe() && foe().state === 'chase', 1200), 'the foe never came'); const e = foe(); floor = e.hpFloor ? 0 : e.maxHp * 0.1; if (floor) e.hpFloor = floor; return e; };
+  // (once it's done, whoever is left has to be seen off before what comes next: game/mopup.js)
+  const tidy = () => { const s = M().s; if (s && s.over) T.clear(); };
   // …and the duel is won as ever, whatever the twist was in the middle of
-  const fell = (e) => { if (e.hpFloor === floor) e.hpFloor = 0; hit(e, 99999, 0); need(until(() => M().won || G.mode !== 'play', 900), 'the duel was not won'); };
+  const fell = (e) => { if (e.hpFloor === floor) e.hpFloor = 0; hit(e, 99999, 0); need(until(() => M().won || G.mode !== 'play', 900, tidy), 'the duel was not won'); };
   // a hold's clock, moved on to a share of it; a hold's end
   const clock = (f) => { const s = M().s; s.prog = Math.max(s.prog || 0, M().o.time * f); };
-  const won = (why, n = 900) => { const i = M().i; need(until(() => M().won || G.mode !== 'play' || M().i !== i, n), why); };
+  const won = (why, n = 900) => { const i = M().i; need(until(() => M().won || G.mode !== 'play' || M().i !== i, n, tidy), why); };
   const saw = (type, since) => (tw().live || []).some(e => e.type === type && e.id > since);
 
   window.PLAYS = {
@@ -146,7 +148,7 @@ const install = () => {
     },
     ghost(){
       const i = M().i, id = M().def.id, t0 = G.gt; let n = 0, was = [S().x, S().z], went = 0;
-      need(S().F, 'no figure'); need(until(() => M().i !== i, 60 * 150, () => { const s = M().s, c = s && s.cur; n++; went = Math.max(went, Math.hypot(S().x - was[0], S().z - was[1])); if (c && T.walk(c.x, c.z, 6.4) && n % 90 === 0) T.clear(e => Math.hypot(e.group.position.x - c.x, e.group.position.z - c.z) > 6.5); }), 'the course never ended');
+      need(S().F, 'no figure'); need(until(() => M().i !== i, 60 * 150, () => { tidy(); const s = M().s, c = s && s.cur; n++; went = Math.max(went, Math.hypot(S().x - was[0], S().z - was[1])); if (c && T.walk(c.x, c.z, 6.4) && n % 90 === 0) T.clear(e => Math.hypot(e.group.position.x - c.x, e.group.position.z - c.z) > 6.5); }), 'the course never ended');
       note('ran it in ' + secs(t0) + ', he had ' + S().his.length + ' posts'); need(went > 8, 'he never set off'); need(M().carry.edge, 'beaten, and nothing came of it'); const e = duel(); need(e.hp < e.maxHp * 0.99, 'the next one is not shaken');
       // and left to it, he finishes: the record stands
       const d = GAME.missionById(id).objectives[i].twist, work = d.work; d.work = 2; const on = T.start(id, i); d.work = work;   // (a quick day for him, to keep this short)

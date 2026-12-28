@@ -93,6 +93,17 @@ The plates (`ui/two-ways.js`) also say what each does, and a scene says what is 
 
 ![Before the answer, for each hero](screenshots/side-tags.jpg)
 
+## The side you lean to, on the hero
+
+The further the meter goes, the more of it shows on the hero: the Jedi's ink line and edges glow, light from the head down and
+dark from the feet up; the Mandalorian and the trooper, who have no Force, wear it on their armour (a gleam that crosses clean plates, or
+soot with smouldering edges and a red visor). Faint in play, it flares with a power, a finishing move or a run of kills, and Force
+Level makes the Jedi's stronger. It adds no draw: `game/lean-aura.js` sets numbers the hero's own surface reads
+(`player/model/lean-look.js`, `styles.js` `auraOf`, `wear.js`), for you, co-op partners and the menu's stand. Every number is in
+`data/lean-aura.js`; Settings · LIGHT AND DARK GLOW turns it off. Tests: `npm run smoke:alignment`, `smoke:coop-lean-aura`.
+
+![Light and dark on each hero](screenshots/lean-aura.jpg)
+
 ## The menus
 
 A mode card on the home screen is its name; the one pointed at (mouse, arrows or stick) says more in the same space, so its
@@ -247,6 +258,21 @@ The Jedi's Padawan, the Mandalorian's foundling and the trooper's second (`data/
 - **The same steps everywhere** (`allies/apprentice.js` `apprenticeSteps`): their post in the hub, whose button starts the next
   step, and a tile on the PROFILE's overview. The side mission that brings the Padawan says so on its card.
 - **Once they've come**, the results screen, the hub's guide and one note in the next fight say where they wait.
+
+### The panel at their post
+
+`ui/apprentice-panel.js`, words in `data/apprentice-panel.js`, look in `styles/heroes/apprentice.css`. The same panel for the Padawan, the
+foundling and the second, laid out by what you want to know:
+
+- **Left, who they are now**: a photograph of the one standing there (`allies/apprentice.js` `postFigure`, so stage, robe and blade are
+  always right), their stage, the four stages as a line filled up to today, what the next one takes, and one thing they say.
+- **Right, what to do**: whatever is waiting to be done together in the accent, then what they can do, a plain name and what it does.
+  A lesson still to teach or an ability still to come says what it is, never only that it is locked; when the next opens is said once, by
+  the heading. TALK and leaving them home come last.
+- `ui/hub-ui.js` `apprenticeOptions` says what each row does, and `at` where it goes. The rules (solo play, their squad place) are in the
+  line at the foot. It grows with the screen, as the chapter's briefing does.
+
+![Before and after](screenshots/apprentice-panel.jpg)
 
 ## Raising Tavi
 

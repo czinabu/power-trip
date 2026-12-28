@@ -84,7 +84,7 @@ export function buildMarrowmereArena(L){
   for (const [x, z] of [[3.2, 4.4], [3.3, 3.1]]) B(0.6, 0.85, 0.5, crate, x, DECK.y, z);
   loose(boat); const solid = { x: 0, z: PLAN.dock, hx: DECK.hx, hz: DECK.hz, h: DECK.y, box: true, climbable: true }, chain = { x: 0, z: 62.4, hx: 6, hz: 0.3, h: 1.1, box: true };
   F = { g: boat, u: -1, here: null, solid, chain, wheels: [], lamps: [] };
-  const line = (a, b, r = 0.05) => { const v = new THREE.Vector3(...b).sub(new THREE.Vector3(...a)), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, v.length(), 6), rope); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); m.userData.noOutline = true; loose(m); };
+  const line = (a, b, r = 0.05) => { const v = new THREE.Vector3(...b).sub(new THREE.Vector3(...a)), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, v.length(), 6), rope); m.userData.passThrough = true; m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); m.userData.noOutline = true; loose(m); };
   PLAN.winches.forEach(([x, z], i) => {
     const s = i ? 1 : -1, px = s * (DECK.hx + 0.42);
     // the winch house: four posts, a roof, and the wheel between them, taller than a man

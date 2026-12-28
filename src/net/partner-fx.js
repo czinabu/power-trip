@@ -24,6 +24,8 @@ import { LOOSE } from '../data/room-react.js';
 import { spearFx, breathing } from '../player/teachings/jedi.js';
 import { TEACHING } from '../data/teachings.js';
 import { makeWardFx, updateWardFx, wardRaise, WARD_BLUE } from '../fx/ward-fx.js';
+import { grandOf, lookLevel } from '../data/force-grand.js';
+import { grandBlast, grandPull, grandPush, grandWake, grandWard } from '../fx/force-grand.js';
 import { heldBolts } from '../player/jedi/ward.js';
 import { boltMesh } from '../enemies/bolts.js';
 
@@ -40,6 +42,7 @@ export function fxOut(){
     o.jt = player.judgeTargets.slice(0, 6).map(v => [r2(v.x), r2(v.y), r2(v.z)]);
   // the Force Barrier up: whether it is a Held Breath, and where each bolt it stopped hangs
   if (player.barrierT > 0) o.wd = [breathing() ? 1 : 0, ...heldBolts().map(b => { const p = b.held.at, d = b.dir; return [r2(p.x), r2(p.y), r2(p.z), r2(d.x), r2(d.y), r2(d.z)]; })];
+  if (o.ts || o.to || o.jt || o.wd) o.lv = lookLevel();   // how grand theirs looks (data/force-grand.js)
   return Object.keys(o).length ? o : undefined;
 }
 
@@ -56,29 +59,34 @@ export function makePartnerFx(){
 // the partner's hands that throw their Force: both when their fists glow (saber holstered: jedi/palm.js), else the free one
 const mateHands = (mate) => mate && mate.fistGlow && mate.fistGlow[0].material.opacity > 0.05 ? ['L', 'R'] : ['L'];
 
-/* one of a partner's one-shot powers (net/foefire.js): their puppet (null when not on screen), k, its colour, its radius and how many hands threw it */
-export function partnerPower(mate, k, color, r, hands, x, z){
+/* one of a partner's one-shot powers (net/foefire.js): their puppet (null when not on screen), k, its colour, its radius, how many hands threw it, and lv: the Force Level it is drawn at (data/force-grand.js) */
+export function partnerPower(mate, k, color, r, hands, x, z, lv = 1){
+  const big = grandOf(lv), feet = V3(x, mate ? mate.group.position.y : 0, z);
+  if (mate) mate.leanFlare = 1;   // (the side they lean to flares with it: game/lean-aura.js)
   const seen = mate && mate.group.visible && mate.rig;
   const hs = hands > 1 ? ['L', 'R'] : ['L'];
   // heard where they stand, placed in the world (your own powers play on the Force bus: audio/force.js)
   const at = V3(x, 1.4, z);
   if (k === 'push' || k === 'spear') S.push(at); else if (k === 'pull') S.pull(at); else if (k === 'repulse') S.repulse(at); else if (k === 'slam') S.slam(at); else if (k === 'ward') S.barrier(at); else if (k === 'sendback') S.sendBack(3, at);
-  if (k === 'leap'){ S.leap(at); const y = mate ? mate.group.position.y : 0; launchFx(V3(x, groundAt(x, z, y + 0.5), z), V3(x, y, z), color); return; }   // the held Force jump (fx/leap-fx.js)
+  if (k === 'leap'){ S.leap(at); const y = mate ? mate.group.position.y : 0; launchFx(V3(x, groundAt(x, z, y + 0.5), z), V3(x, y, z), color, lv); return; }   // the held Force jump (fx/leap-fx.js)
   if (k === 'dive') S.heavy(at);
   if (seen && k === 'spear'){   // (GENERAL KAST's teaching: data/teachings.js)
-    const y = mate.group.rotation.y; const dir = V3(Math.sin(y), 0, Math.cos(y)); spearFx(dir, r * 2 * TEACHING.spear.set.lance.range, color, hs, mate);
-    roomShove(V3(x, mate.group.position.y, z), dir, r * 2, Math.cos(CFG.abilities.push.angle), LOOSE.push, false); spawnPushWave(null, dir, color, 0.6, hs, mate); return;
+    const y = mate.group.rotation.y; const dir = V3(Math.sin(y), 0, Math.cos(y)); spearFx(dir, r * 2 * TEACHING.spear.set.lance.range, color, hs, mate, lv);
+    grandPush(feet, dir, color, r * 2 * TEACHING.spear.set.lance.range, CFG.abilities.push.angle, lv, true);
+    roomShove(V3(x, mate.group.position.y, z), dir, r * 2, Math.cos(CFG.abilities.push.angle), LOOSE.push, false); spawnPushWave(null, dir, color, 0.6, hs, mate, big); return;
   }
   if (k === 'ward' || k === 'sendback'){
     if (!seen) return;
     const y = mate.group.rotation.y, dir = V3(Math.sin(y), 0, Math.cos(y));
-    if (k === 'ward') wardRaise(mate.group.position, palmPoints(hs, mate), dir, r); else spawnPushWave(null, dir, color, 0.5, hs, mate);
+    if (k === 'ward'){ wardRaise(mate.group.position, palmPoints(hs, mate), dir, r, big); grandWard(feet, color, r, lv); }
+    else { spawnPushWave(null, dir, color, 0.5, hs, mate, big); grandPush(feet, dir, color, 7, 0.5, lv); }
     return;
   }
   if (seen && (k === 'push' || k === 'pull')){
     const y = mate.group.rotation.y, dir = V3(Math.sin(y), 0, Math.cos(y));
     const f0 = V3(x, mate.group.position.y, z); roomShove(f0, dir, r * 2, Math.cos(CFG.abilities[k].angle), k === 'push' ? LOOSE.push : -LOOSE.pull, false);
-    if (k === 'push'){ spawnPushWave(null, dir, color, 0.6, hs, mate); return; }
+    (k === 'push' ? grandPush : grandPull)(feet, dir, color, r * 2, CFG.abilities[k].angle, lv);
+    if (k === 'push'){ spawnPushWave(null, dir, color, 0.6, hs, mate, big); return; }
     for (const at of palmPoints(hs, mate)){   // the pull: streaks drawn in out of the front into the reaching palm
       sparks(V3(at.x + dir.x * 5, at.y, at.z + dir.z * 5), color, 5, 22, { dir: dir.clone().negate(), cone: 0.15, life: 0.22, grav: 0, stretch: 4, size: 0.4 });
       inkSprite({ pos: at, shape: 'star', points: 6, sharp: 0.3, color, size: [0.12, 0.42], life: 0.12, delay: 0.2, steps: 2, coreW: 0.45 });
@@ -86,6 +94,7 @@ export function partnerPower(mate, k, color, r, hands, x, z){
     return;
   }
   if (k === 'repulse') roomShove(V3(x, mate ? mate.group.position.y : 0, z), null, r, -1, LOOSE.push, false);
+  if (k === 'repulse' || k === 'slamhit' || k === 'dive'){ if (k !== 'repulse') feet.y = groundAt(x, z, feet.y + 0.5); grandBlast(feet, color, r, lv); }   // (landed there, whatever their puppet is still doing)
   spawnGroundShock(V3(x, 0.1, z), color, r, 0.45, 0.7);
   if (seen && k === 'repulse') for (const at of palmPoints(hs, mate)) inkSprite({ pos: at, shape: 'star', points: 8, sharp: 0.18, color, size: [0.2, 0.9], life: 0.14, steps: 2, coreW: 0.4 });
 }
@@ -122,7 +131,9 @@ export function updatePartnerFx(st, dt, g, shown, mate){
   if (live && (live.ts || live.to) && mate && mate.blade) blade.children[1].material.color.copy(mate.blade.glow.material.color);   // (their own crystal's; the left one shares it)
   if (live && live.ts){
     blade.visible = true;
+    _d.set(live.ts[0], live.ts[1], live.ts[2]).sub(blade.position).setY(0); const far = _d.length();
     blade.position.set(live.ts[0], live.ts[1], live.ts[2]);
+    if (far > 0.01 && far < 4) grandWake(st, dt, blade.position, _d.divideScalar(far), blade.children[1].material.color.getHex(), live.lv);
     blade.rotation.y += dt * 22;
     if (Math.random() < dt * 30) inkSprite({ pos: blade.position, normal: V3(0, 1, 0), shape: 'ring', inner: 0.12, color: 0x7fd0ff, size: [1.8, 1.8],
                                            life: 0.09, steps: 2, op: 0.55, coreW: 0.2, inkW: 0.1 });
@@ -136,7 +147,7 @@ export function updatePartnerFx(st, dt, g, shown, mate){
   // the Force Barrier: the grit in the air, and the bolts it has stopped
   const wd = live && live.wd, stopped = st.stopped || (st.stopped = []);
   if (wd && !st.ward) st.ward = makeWardFx();
-  if (st.ward && wd) st.ward.wide = wd[0] ? 2.1 : 1;
+  if (st.ward && wd){ st.ward.wide = wd[0] ? 2.1 : 1; st.ward.grand = grandOf(live.lv); }
   if (st.ward) updateWardFx(st.ward, dt, !!wd, g.position, wd && mate && mate.rig ? palmPoints(mateHands(mate), mate) : [], V3(fx, 0, fz), wd && wd[0] ? 0xffd98a : WARD_BLUE);
   while (wd && stopped.length < wd.length - 1 && stopped.length < 16) scene.add(stopped[stopped.push(boltMesh(0xff3322)) - 1]);
   stopped.forEach((m, i) => {

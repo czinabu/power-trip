@@ -23,7 +23,8 @@ import { focusDmgMul, addFocus } from './focus.js';
 import { pathDeed } from '../../game/jedi-path.js';
 import { spawnPushWave, spawnGroundShock } from '../../fx/vfx.js';
 import { sparks, dustRing } from '../../fx/ink.js';
-import { palmPoints, handList } from '../../fx/palms.js';
+import { handList } from '../../fx/palms.js';
+import { softGlow, drawGather } from '../../fx/gather-fx.js';
 import { hooks } from '../../net/run.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 import { growPower } from '../../data/force-level.js';
@@ -33,23 +34,29 @@ import { landKick } from './combat.js';
 
 const POSTURE = { palm: 20, burst: 40, spin: 30, stomp: 25 };   // how hard each blow cracks a duellist's guard (the front kick is DUEL.posture.kick)
 const H = () => CFG.holster;
-const GLOW_GEO = new THREE.SphereGeometry(0.09, 10, 8);
 const busy = () => G.mode !== 'play' || player.blockHeld || player.judgeT > 0 || player.mendT > 0 || player.kickT > 0 || player.mantle || player.hang || player.flinchT > 0;
 const winded = () => { if (G.gt - player.lastWinded > 0.6){ player.lastWinded = G.gt; floater(playerPos(), 'WINDED', '#ffaa66'); } };
 
 /* ---------------- LMB: tap for the string, hold for the charged palm ---------------- */
+// `lmb`: the button is down. Pressed in the middle of a blow, or kept down through whatever broke the gather off (a guard, a
+// hit), it starts gathering as soon as his hands are free
+let lmb = false;
 export function strikePress(){
+  lmb = true;
   if (busy() || player.palmHold) return;
   if (player.palmT > 0){ if (player.palmT < player.palmMax * 0.5) player.palmQueued = true; return; }   // a press late in a strike queues the next
   player.palmHold = { t0: G.gt };
 }
 export function strikeRelease(){
+  lmb = false;
   const h = player.palmHold;
   if (!h) return;
   player.palmHold = null;
   const t = G.gt - h.t0;
   if (t < H().charge.min) forceStrike(); else chargedPalm(clamp((t - H().charge.min) / (H().charge.full - H().charge.min), 0, 1));
 }
+// the window lost the mouse: whatever was held is let down without a blow
+export function strikeDrop(){ lmb = false; player.palmHold = null; }
 // how far the gather has come (0 → 1), or -1 when the hands aren't gathering: the animation and the fist glow read it
 export function chargeFrac(){
   const h = player.palmHold;
@@ -285,9 +292,8 @@ export function stompImpact(){
 /* ---------------- per frame ---------------- */
 export function updateForceStrike(dt){
   if (player.palmHold){
-    if (busy()) player.palmHold = null;
-    else if (G.gt - player.palmHold.t0 >= H().charge.max) strikeRelease();   // held too long: it goes on its own
-  }
+    if (busy() || !player.holstered) player.palmHold = null;   // (once full it waits on him: only letting go throws it)
+  } else if (lmb && player.holstered && !busy() && !(player.palmT > 0) && !player.stomp && !(player.pullStrikeT > 0)) player.palmHold = { t0: G.gt };
   if (player.pullStrikeT > 0){   // a Pull out of a strike: the next strike meets them as they arrive
     player.pullStrikeT -= dt;
     if (player.pullStrikeT <= 0){ player.pullStrikeT = 0; player.lastPalmEnd = G.gt; forceStrike(); }
@@ -304,7 +310,7 @@ export function updateForceStrike(dt){
   if (P && !P.landed && player.palmMax - player.palmT >= P.B.dur * P.B.contact){ P.landed = true; if (P.td) landTakedown(P); else landStrike(P); }
   if (player.palmT <= 0){
     player.palmT = 0; player.palm = null; player.lastPalmEnd = G.gt;
-    if (player.palmQueued){ player.palmQueued = false; forceStrike(); }
+    if (player.palmQueued){ player.palmQueued = false; if (lmb && player.holstered) player.palmHold = { t0: G.gt }; else forceStrike(); }   // (still down: it may be a hold. A tap goes as it is let go)
   }
 }
 
@@ -392,7 +398,7 @@ export function ensureFistGlow(hero){
   if (!hero.rig || !hero.rig.sockets) return null;
   if (hero.fistGlow && hero.fistGlow.rig === hero.rig) return hero.fistGlow;   // (a rebuilt model gets a fresh pair)
   hero.fistGlow = ['handL', 'handR'].map(k => {
-    const m = new THREE.Mesh(GLOW_GEO, new THREE.MeshBasicMaterial({ color: 0x7fd0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    const m = softGlow();
     m.position.set(0, -0.06, 0);
     hero.rig.sockets[k].add(m);
     return m;
@@ -406,19 +412,20 @@ export function setFistGlow(hero, level, color){
   if (!gl) return;
   for (const m of gl){
     m.material.opacity = level * 0.85;
-    m.scale.setScalar(0.5 + level * 0.75);   // (small enough that the hand still reads inside it)
+    m.scale.setScalar(0.2 + level * 0.3);   // (small enough that the hand still reads inside it)
     if (color != null) m.material.color.setHex(color);
   }
 }
-let glowLevel = 0;
+let glowLevel = 0, gathering = 0;
 function updateFistGlow(dt){
   const on = !isGunner() && player.holstered;
   const ch = chargeFrac();
-  const want = !on ? 0 : ch >= 0 ? 0.55 + 0.45 * ch : player.palmT > 0 || (player.kickT > 0 && player.kickKind === 'spin') || player.stomp ? 0.75 : 0.22;
+  const want = !on ? 0 : ch >= 0 ? 0.5 : player.palmT > 0 || (player.kickT > 0 && player.kickKind === 'spin') || player.stomp ? 0.75 : 0.22;
   glowLevel += (want - glowLevel) * Math.min(1, dt * (want > glowLevel ? 18 : 6));
-  if (ch >= 0 && Math.random() < dt * 20){   // the Force gathering: motes drawn in round the cupped palms
-    for (const h of palmPoints(['L', 'R'])) sparks(h, stance().blade, 1, 2.5, { dir: V3(0, 1, 0), cone: 3, life: 0.18, grav: 0, size: 0.35 });
-  }
+  // the Force gathering in the drawn-back palm (fx/gather-fx.js), heard to rise and to fill
+  const at = ch < 0 ? 0 : ch < 1 ? 1 : 2;
+  if (at !== gathering){ if (at === 1) sfx(90, H().charge.full - H().charge.min, 'sine', 0.05, 250); else if (at === 2) sfx(430, 0.18, 'sine', 0.045, 640); gathering = at; }
+  if (player.rig) drawGather(player, on ? ch : -1, stance().blade);
   if (player.rig) setFistGlow(player, glowLevel, stance().blade);
 }
 export const fistGlowLevel = () => glowLevel;

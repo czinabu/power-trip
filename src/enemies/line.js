@@ -83,7 +83,7 @@ export function lineStep(e, dt, hero, hp){
   const mind = L.go && L.post !== 'push' ? 5 : F.mind, hurt = L.off > G.gt && d < F.back;
   if (!L.free && huntable(hero) && (hurt || d < F.touch || (d < mind && onHim(hero) < F.onHim))){ letLoose(e); L.free = true; }
   if (L.free){
-    if ((d < F.back && huntable(hero)) || L.off > G.gt) return 0;
+    if ((d < F.back && huntable(hero)) || L.off > G.gt || e.wayBusy) return 0;   // (or his side has him at something with a hero, enemies/ways.js: a thief away with your pack finishes that first)
     L.free = false;
   }
   const gap = Math.hypot(L.place.x - p.x, L.place.z - p.z);

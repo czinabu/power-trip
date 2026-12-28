@@ -799,6 +799,22 @@ function setFov(v){
 { let v; try { v = parseFloat(localStorage.getItem('sw_fov')); if (localStorage.getItem('sw_fov_v') !== '3'){ v = NaN; localStorage.setItem('sw_fov_v', '3'); }
     if (localStorage.getItem('sw_fov_v') !== '4'){ if (v === 64) v = NaN; localStorage.setItem('sw_fov_v', '4'); } } catch(e){}
   setFov(isNaN(v) ? CFG.camera.fov : v); }
+// LIGHT AND DARK GLOW — the side you lean to, on the hero (game/lean-aura.js)
+function setLeanGlow(on){
+  G.leanGlow = !!on;
+  try { localStorage.setItem('sw_leanglow', on ? '1' : '0'); } catch(e){}
+  const v = document.getElementById('leanglowval'); if (v) v.textContent = on ? 'ON' : 'OFF';
+}
+{ let v; try { v = localStorage.getItem('sw_leanglow'); } catch(e){} setLeanGlow(v !== '0'); }
+document.getElementById('leanglowctl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setLeanGlow(!G.leanGlow); });
+// DUEL VIEW — the Jedi's view in a one on one: CENTRED behind the hero (the default) or BESIDE, off to one side (engine/camera.js)
+function setDuelView(m){
+  G.duelView = m === 'beside' ? 'beside' : 'centred';
+  try { localStorage.setItem('sw_duelview', G.duelView); } catch(e){}
+  const v = document.getElementById('duelviewval'); if (v) v.textContent = G.duelView.toUpperCase();
+}
+{ let v; try { v = localStorage.getItem('sw_duelview'); } catch(e){} setDuelView(v); }
+document.getElementById('duelviewctl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setDuelView(G.duelView === 'beside' ? 'centred' : 'beside'); });
 // CAMERA DISTANCE — how far back the play camera rests, a share of the normal distance (engine/camera.js)
 function setCamDist(v){
   G.camDist = Math.round(Math.max(0.8, Math.min(1.5, isNaN(v) ? 1 : v)) * 100) / 100;
@@ -893,7 +909,7 @@ const setResetConfirm = (on) => resetBox.classList.toggle('confirming', on);
 function resetSettings(){
   setMasterVol(1); setMusicVol(0.8); setSfxVol(1);
   setMouseSens(1); setAdsSens(0.4); setPadSens(1); setPadInvert(false); setPadAssist(true); setPadRecentre(false);
-  setShakeScale(1); setRumble(1); setFlashScale(1); setCamSway(CAM_SWAY); setCamStyle(DEFAULT_CAMERA_STYLE); setFilmLook(true); setFov(CFG.camera.fov); setCamDist(1);
+  setShakeScale(1); setRumble(1); setFlashScale(1); setCamSway(CAM_SWAY); setCamStyle(DEFAULT_CAMERA_STYLE); setFilmLook(true); setFov(CFG.camera.fov); setCamDist(1); setDuelView('centred'); setLeanGlow(true);
   setFinToggle('finSlow', true); setFinToggle('finCam', true); setFinToggle('killCam', true); setSkywar('auto'); setCompass(true); setMinimap(true);
   setStrafeMode('toggle'); setAutoStrafe(true); setCutMouse(false); setSaberAssist('low'); setGuardRings('fading'); setLockMode('timed');
   setAimHint(true); setSwingMirror(false); setSaberGrip('regular');

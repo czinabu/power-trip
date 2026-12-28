@@ -7,7 +7,8 @@
 
 import * as THREE from 'three';
 import { readFace } from '../player/anim/acting.js';
-import { setFistGlow } from '../player/jedi/palm.js';
+import { setFistGlow, chargeFrac } from '../player/jedi/palm.js';
+import { drawGather } from '../fx/gather-fx.js';
 import { S } from '../audio/sfx.js';
 import { G, player } from '../state.js';
 import { guardState } from '../player/jedi/guardline.js';
@@ -61,6 +62,7 @@ export function readPose(hero){
     rm: hero.longGuns && hero.longGuns.dc15 ? Math.max(0, RIFLE_MOD_IDS.indexOf(hero.longGuns.dc15.group.userData.mod || 'burst')) : 0,   // the DC-15's fitted module
     spin: hero.repeaterSpin ? r3(hero.repeaterSpin.rotation.z % (Math.PI * 2)) : 0,
     fist: hero.fistGlow ? r3(hero.fistGlow[0].material.opacity / 0.85) : 0, fc: hero.fistGlow ? hero.fistGlow[0].material.color.getHex() : 0,   // the holstered Jedi's Force-lit hands (jedi/palm.js)
+    ga: hero === player && player.holstered && chargeFrac() >= 0 ? r3(chargeFrac()) + 0.01 : 0,   // ...and how full the charged palm they are holding is (fx/gather-fx.js)
     mug: readFace(hero) || undefined,   // the face they are making in a cutscene, while there is one (anim/acting.js)
     gd: hero === player ? guardState() : null,   // the held guard: the line it covers, turning to, how far, placed by hand (jedi/guardline.js)
   };
@@ -153,6 +155,7 @@ function applyGear(hero, pose){
   setLongGun(hero, LONG_GUNS[fx.lg | 0] || 'disruptor');   // the partner's carbine, repeater or disruptor
   setRifleMod(hero, RIFLE_MOD_IDS[fx.rm | 0] || 'burst');   // the partner trooper's DC-15 module
   if (hero.repeaterSpin && fx.spin != null) hero.repeaterSpin.rotation.z = fx.spin;
+  if (fx.ga || hero.gatherOrb) drawGather(hero, fx.ga ? Math.min(1, fx.ga - 0.01) : -1, fx.fc || null);
   if (fx.fist || hero.fistGlow) setFistGlow(hero, fx.fist || 0, fx.fc || null);
 }
 

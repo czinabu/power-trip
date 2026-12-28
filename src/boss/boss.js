@@ -14,11 +14,11 @@ import { scene } from '../engine/renderer.js';
 import { S } from '../audio/sfx.js';
 import { V3, rand, TMP, clamp } from '../utils.js';
 import { burst } from '../fx/particles.js';
-import { sparks } from '../fx/ink.js';
+import { sparks, saberCut } from '../fx/ink.js';
 import { BOSS_FALLS } from '../data/defeats.js';
 import { floater, hitNumber } from '../fx/floaters.js';
 import { shared, G, enemies, bolts, rings, player, isGunner, isTrooper } from '../state.js';
-import { fwd, playerPos } from '../player/helpers.js';
+import { fwd, playerPos, stance } from '../player/helpers.js';
 import { SCALE, heroScale } from '../data/coop.js';
 import { heroesHere } from '../player/players.js';
 import { bossTelegraph } from '../enemies/damage.js';
@@ -99,11 +99,17 @@ export function spawnOldBoss(){
   return shared.boss;
 }
 
+// what a blow on the boss looks like: a lightsaber's cut where the blade met it (jedi/bladehit.js), a burst for anything else
+function bossStruck(b, color, power){
+  const p = b.group.position, sw = player.swing, hit = !isGunner() && player.atkT > 0 && sw && sw.hitAt && sw.hitAt.get(b);
+  if (hit) saberCut(hit.at, hit.cut, V3(p.x - player.group.position.x, 0, p.z - player.group.position.z), stance().blade, power);
+  else burst(V3(p.x, 2.4, p.z), color, 6, 6, 4);
+}
 export function damageBoss(dmg, tick){
   if (!shared.boss || shared.boss.hp <= 0) return;
   if (shared.boss.net){   // the host's boss (co-op): the blow goes to the host, which applies it; here only the spark and the feel
     queueHit(shared.boss, dmg, null, 0, false, tick);
-    if (!tick){ burst(V3(shared.boss.group.position.x, 2.4, shared.boss.group.position.z), 0xffd24a, 5, 6, 4); S.impact(V3(shared.boss.group.position.x, 2.4, shared.boss.group.position.z), 0.7); }
+    if (!tick){ bossStruck(shared.boss, 0xffd24a, 1); S.impact(V3(shared.boss.group.position.x, 2.4, shared.boss.group.position.z), 0.7); }
     return;
   }
   const vulnerable = shared.boss.state === 'stunned' || shared.boss.state === 'vulnerable';
@@ -129,7 +135,7 @@ export function damageBoss(dmg, tick){
     return;
   }
   hitNumber(shared.boss, shared.boss.group.position, real, vulnerable ? '#ffd24a' : '#cc8888');
-  burst(V3(shared.boss.group.position.x, 2.4, shared.boss.group.position.z), vulnerable ? 0xffd24a : 0x884444, 6, 6, 4);
+  bossStruck(shared.boss, vulnerable ? 0xffd24a : 0xff6a4a, vulnerable ? 1.4 : 0.8);
   S.impact(V3(shared.boss.group.position.x, 2.4, shared.boss.group.position.z), vulnerable ? 1.2 : 0.7);
   if (shared.boss.hp <= 0) killBoss();
 }

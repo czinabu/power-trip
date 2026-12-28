@@ -126,6 +126,24 @@ const install = () => {
       need(moved(up[54], fight) < 0.08, 'not back up in 0.9 s'); need(most(up, moved) < 0.12, 'it jumps up ' + most(up, moved).toFixed(2) + ' m'); need(turned(calm, fight) < 0.3, 'it turned the view ' + turned(calm, fight).toFixed(1) + ' degrees');
       T.clear(); const L = run(840); need(moved(L[240], fight) < 0.05, 'down again too soon'); need(moved(L.at(-1), calm) < 0.08, 'it never settled again'); note(drop.toFixed(2) + ' m lower');
     },
+    'the duel view, and a body in the way'(){
+      room(); const foes = () => enemies.filter(e => !e.dead), at = (d) => { for (const e of foes()) e.group.position.set(P().x + Math.sin(G.yaw) * d, P().y, P().z + Math.cos(G.yaw) * d); };
+      const x = (p) => { const v = p.clone(); v.y += 1.2; return v.project(camera).x; };
+      const apart = (view) => { G.duelView = view; let L = []; for (let i = 0; i < 240; i++){ at(2.6); L.push(frame()); } return { hero: x(P()), foe: x(foes()[0].group.position), L }; };
+      try {
+        GAME.spawnEnemy('acolyte', { x: P().x, y: P().y, z: P().z + 3 }); const e = enemies.at(-1); e.hp = e.maxHp = 99999; e.stunT = 99; e.home = { x: P().x, z: P().z };
+        const c = apart('centred'), b = apart('beside'); need(most(b.L, moved) < 0.15, 'the view jumps ' + most(b.L, moved).toFixed(2) + ' m on its way');
+        if (G.hero === 'jedi'){ need(Math.abs(c.hero - c.foe) < 0.06, 'centred is not centred'); need(b.foe - b.hero > 0.17 && Math.abs(b.foe) < 0.2, 'beside: the hero at ' + b.hero.toFixed(2) + ', the foe at ' + b.foe.toFixed(2)); note('hero ' + b.hero.toFixed(2) + ', foe ' + b.foe.toFixed(2)); }
+        else need(Math.abs((c.foe - c.hero) - (b.foe - b.hero)) < 0.03, 'the setting moved a gunner\'s view');
+        G.duelView = 'centred';
+        // somebody between the lens and the hero: drawn after the world as one see-through body, and all put back once he is out of it
+        const was = new Map(); e.group.traverse(o => { if (o.isMesh) was.set(o, [o.material, o.renderOrder]); });
+        for (let i = 0; i < 60; i++){ const l = camera.position; e.group.position.set((l.x + P().x) / 2, P().y, (l.z + P().z) / 2); frame(); }
+        const thin = [...was].filter(([o, w]) => o.material !== w[0]); need(thin.length && thin.every(([o]) => o.material.transparent && o.renderOrder >= 40), 'he is not see-through');
+        for (let i = 0; i < 120; i++){ at(6); frame(); }
+        need([...was].every(([o, w]) => !o.parent || (o.material === w[0] && o.renderOrder === w[1])), 'he was not put back as he was');
+      } finally { G.duelView = 'centred'; T.clear(); run(60); }
+    },
     'the distance setting'(){
       room(); foe(30); const at = (d) => { G.camDist = d; const L = run(150), l = L.at(-1); return { l, L, m: l.p.distanceTo(P()) }; };
       try {

@@ -82,8 +82,8 @@ export function drawBlade(target, out){
   else { target.rig.sockets.belt.add(hilt); hilt.position.set(0, -0.04, 0); hilt.rotation.set(0.25, 0, 0.18); }
   hilt.visible = true; if (B) B.blade.visible = B.glow.visible = out;
 }
-export function heroFigure(def){   // (also the temple's people: world/arenas/tython-folk.js)
-  const target = { group: new THREE.Group() };
+export function heroFigure(def, own = {}){   // (also the temple's people: world/arenas/tython-folk.js · own: fields the model reads as it is built, game/foe-figure.js)
+  const target = { group: new THREE.Group(), ...own };
   // (bare: a Mandalorian with the helmet off, the face and hair from look.jedi: a foundling. player/model/index.js)
   const mando = def.as === 'mando', bare = mando && def.bare, clone = def.as === 'trooper', robed = !mando && !clone;   // (clone: one in the trooper hero's own armour, a commando's or an ARC's)
   const look = mergeLook(mergeLook(lookOf(CAST_BASE), def.look), bare ? { jedi: { headOnly: true }, mando: { bareHead: true } } : {});

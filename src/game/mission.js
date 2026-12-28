@@ -49,6 +49,7 @@ import { showPanel, hidePanel, makeBeacon, makeConsole, setMarkerColor, pulseMar
          heroIn, nearHero, hostilesIn, hostilesAlive, setObjectiveHud, objectiveHud, mmss } from './objectives.js';
 import { MISSIONS, MISSION_VOICE, MISSION_COLOR } from '../data/missions.js';
 import { missionById, noteArcadeWin } from '../data/arcade.js';
+import { readyFigures } from './foe-figure.js';
 import { spreadDef } from '../world/spread.js';
 import { storyVoice } from '../data/campaign.js';
 import { chapterAt, askChoice } from './campaign.js';
@@ -175,6 +176,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   shared.secretFrom = def.start || st || null;   // where the map's secrets are walked out from (game/secrets.js): the same for every player and every retry
   if (st){ playerPos().set(st[0], standY(st[0], st[1]), st[1]); G.yaw = player.faceYaw = st[2] || 0; regroupSquad(); }   // (the trooper's clones come along: startLevel called them in where the map begins)
   if (ch && ch.shipGone) shipGone();   // (the refuge after its last transport left: the Jedi's first trial)
+  readyFigures(def.objectives.map(o => forHero(o)), id);   // (whoever its duels are with, as their cutscene figure: game/foe-figure.js)
   noteGuests((ch && ch.guests) || def.guests);   // (both screens: a co-op guest draws them by name, allies/squad.js syncNetSquad)
   if (guest){   // co-op guest: the host runs the objectives; this browser shows them (coopMissionSync)
     const fresh = G.coopJoin;   // (joining from the menu, not back in after a dropped link)

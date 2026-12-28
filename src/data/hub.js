@@ -34,17 +34,18 @@ export const HUB = {
 
                        the valley
                            |
-                    LANDING PLATFORM  (the Dawnreach)
-                           |
        ARCHIVES ------ GRAND HALL ------ TRAINING WING
            |               |                   |
-     TROPHY HALL --- COUNCIL CHAMBER --- SABER FORGE            (north is up) */
+     TROPHY HALL --- COUNCIL CHAMBER --- SABER FORGE
+                           |
+                    LANDING PLATFORM  (the Dawnreach)            (north is up) */
 const TEMPLE_WINGS = {
   hall: {
     name: 'THE GRAND HALL', short: 'GRAND HALL',
-    blurb: 'The heart of the temple, and the first room you walk into. The other wings stand in a square around it. Calls for aid from across the galaxy reach the stone by the council\'s door.',
+    blurb: 'The heart of the temple. Its great north door stands open on the valley, and the other wings stand in a square around it. Calls for aid from across the galaxy reach the stone by the council\'s door.',
     level: { name: 'THE HIDDEN TEMPLE — THE GRAND HALL', sub: 'Tython. Walk up to a station and tap F.', arena: 96, layout: 'tyHall', waves: [], hazards: {} },
-    doors: { n: 'landing', e: 'training', s: 'council', w: 'archives' },
+    doors: { e: 'training', s: 'council', w: 'archives' },
+    out: { side: 'n', zone: 'tython', short: 'THE VALLEY', signY: 11 },   // a way out on foot: through the great door and down the stair (data/zones.js `door` is the other end)
     spawn: [0, -20, 0],   // (just in from outside: the pool ahead, the council's door beyond it)
     stations: [
       { id: 'map', x: 0, z: 0, name: 'TEMPLE MAP', act: 'travel', r: 11 },
@@ -55,7 +56,7 @@ const TEMPLE_WINGS = {
     name: 'THE COUNCIL CHAMBER', short: 'COUNCIL',
     blurb: 'Where the Order chose its battles. The council table sends you, and your party, anywhere.',
     level: { name: 'THE HIDDEN TEMPLE — THE COUNCIL CHAMBER', sub: 'The council table launches any mode.', arena: 64, layout: 'tyCouncil', waves: [], hazards: {} },
-    doors: { n: 'hall', e: 'forge', w: 'trophies' },
+    doors: { n: 'hall', e: 'forge', s: 'landing', w: 'trophies' },
     spawn: [0, -20, 0],
     stations: [
       { id: 'table', x: 0, z: 0, name: 'COUNCIL TABLE', act: 'council', r: 9 },
@@ -63,18 +64,17 @@ const TEMPLE_WINGS = {
       { id: 'raid', x: -9, z: -24, name: 'THE RAID TABLE', act: 'raid' },   // the raids (data/raids.js), once Act IV is beaten
     ],
   },
-  // the temple's front step, out under the sky, straight into the Grand Hall: the pilgrim shuttle that runs to the old city of Jedha (an open zone:
+  // the terrace behind the council chamber, out under the sky: the pilgrim shuttle that runs to the old city of Jedha (an open zone:
   // data/zones.js), once the story has opened it (game/zone-gate.js)
   landing: {
     name: 'THE LANDING PLATFORM', short: 'LANDING',
-    blurb: 'The terrace before the Grand Hall\'s doors, where the pilgrim shuttles set down. One still runs to the old city of Jedha, and a stair at the far end goes down into the valley.',
+    blurb: 'The terrace under the council chamber\'s windows, where the pilgrim shuttles set down. One still runs to the old city of Jedha.',
     level: { name: 'THE HIDDEN TEMPLE — THE LANDING PLATFORM', sub: 'The Dawnreach on its pad, ready for anywhere in the galaxy.', arena: 64, layout: 'tyLanding', waves: [], hazards: {} },
-    doors: { s: 'hall' },
-    out: { side: 'n', zone: 'tython', short: 'THE VALLEY' },   // a way out on foot: through its arch and down the stair (data/zones.js `door` is the other end)
-    spawn: [0, 20, Math.PI],
+    doors: { n: 'council' },
+    spawn: [0, -20, 0],
     stations: [
-      { id: 'shuttle', x: 0, z: 2, name: 'THE DAWNREACH', act: 'shuttle', r: 4 },
-      { id: 'waystone', x: 9, z: 24, name: 'WAYSTONE', act: 'travel' },
+      { id: 'shuttle', x: 0, z: -2, name: 'THE DAWNREACH', act: 'shuttle', r: 4 },
+      { id: 'waystone', x: 9, z: -24, name: 'WAYSTONE', act: 'travel' },
     ],
   },
   training: {

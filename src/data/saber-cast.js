@@ -31,6 +31,8 @@
 //   mantle   true: a short shoulder cape over the robe (in the cloak's colour, trimmed)
 //   colors   over the side's palette: tunic (the main layer), tabard, under (trousers, gloves), cloak, belt, trim,
 //            plate (a general's armour)
+//   figure   who they are in the cutscenes (data/cast.js): they are drawn as that figure, the heroes' own detailed model, all
+//            through the fight as well (game/foe-figure.js). What is written here is still the body underneath: its cuts and pieces
 //   blade    the blade's colour (else its form's, else the type's red)
 
 const RED = 0xff2a36;
@@ -50,16 +52,16 @@ const TAVI_FACE = (style) => ({ skin: 0x8a5536, hair: 0x140e0a, style, lip: 0x7a
 
 export const CAST = {
   // ---- the Jedi ----
-  'ILSA VENN':   { side: 'jedi', build: 'f', w: 0.96, face: ILSA_FACE, colors: { tunic: 0x6e6a66, tabard: 0x1e1d23, under: 0x1c1b20, cloak: 0x17161b, belt: 0x18141a, trim: 0x3a5a8a } },
-  'THE WALL':    { side: 'jedi', build: 'm', w: 1.1, face: { skin: 0x3f261a, hair: 0x140e0a, style: 'bald', beard: 'stubble', lip: 0x5a3428 },
+  'ILSA VENN':   { figure: 'ILSA VENN', side: 'jedi', build: 'f', w: 0.96, face: ILSA_FACE, colors: { tunic: 0x6e6a66, tabard: 0x1e1d23, under: 0x1c1b20, cloak: 0x17161b, belt: 0x18141a, trim: 0x3a5a8a } },
+  'THE WALL':    { figure: 'TARN ODO', side: 'jedi', build: 'm', w: 1.1, face: { skin: 0x3f261a, hair: 0x140e0a, style: 'bald', beard: 'stubble', lip: 0x5a3428 },
                    cloak: true, colors: { tunic: 0x9c7d58, tabard: 0x3e5236, under: 0x2e2a1e, cloak: 0x24331f, trim: 0x55683e } },                      // Tarn Odo
-  'SERA QUILL':  { side: 'jedi', build: 'f', w: 0.95, face: { skin: 0x8aa66a, hair: 0x140e0a, style: 'topknot', marks: 0x24365e, markStyle: 'diamonds', lip: 0x5e6e44 },
+  'SERA QUILL':  { figure: 'SERA QUILL', side: 'jedi', build: 'f', w: 0.95, face: { skin: 0x8aa66a, hair: 0x140e0a, style: 'topknot', marks: 0x24365e, markStyle: 'diamonds', lip: 0x5e6e44 },
                    colors: { tunic: 0xe6e2d8, tabard: 0xb39d78, under: 0x5e4e38, cloak: 0x8c7656, trim: 0x8c7656 } },      // straight out of a prison cell
-  'THE KNIGHT':  { side: 'jedi', build: 'f', w: 1.02, height: 1.02, face: { skin: 0x8a5536, hair: 0x85817c, style: 'topknot', scar: true, lip: 0x7a4a3c, eyes: 0x4a3020 },
+  'THE KNIGHT':  { figure: 'GENERAL KAST', side: 'jedi', build: 'f', w: 1.02, height: 1.02, face: { skin: 0x8a5536, hair: 0x85817c, style: 'topknot', scar: true, lip: 0x7a4a3c, eyes: 0x4a3020 },
                    armour: 'general', cloak: true, colors: { tunic: 0x2e2a28, tabard: 0x6b6c72, under: 0x24221f, cloak: 0x4a4b50, trim: 0xb8962e, plate: 0xcfc8bc } },        // General Rhenna Kast, in Hoth gear
   // the Jedi's master, fighting beside you on the temple steps (the siege chapter's guest: data/campaign-jedi.js). The
   // same white hair, full beard and brown robe as his cutscene figure (data/cast.js)
-  'MASTER VAEL': { side: 'jedi', build: 'm', w: 0.98, face: { skin: 0xc58c64, hair: 0xd8d4cc, style: 'long', beard: 'full', eyes: 0x4a3a2a },
+  'MASTER VAEL': { figure: 'MASTER VAEL', side: 'jedi', build: 'm', w: 0.98, face: { skin: 0xc58c64, hair: 0xd8d4cc, style: 'long', beard: 'full', eyes: 0x4a3a2a },
                    cloak: true, colors: { tunic: 0xd2c4a2, tabard: 0x6b4f37, cloak: 0x3b2a1e, trim: 0x8a6a44 } },
   // the ARC trooper's Hoth chapter: a Jedi fighting beside the squad (a squadmate whose def names this look: data/allies.js)
   'MASTER IRO':  { side: 'jedi', build: 'm', w: 1.02, face: { skin: 0xb07a56, hair: 0x2a2018, style: 'topknot', beard: 'goatee', eyes: 0x5a3a20 },

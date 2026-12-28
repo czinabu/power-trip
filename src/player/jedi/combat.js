@@ -478,7 +478,8 @@ export function applySwingDamage(step, only){
       if ((!riposte || skilled(e)) && !back && mom !== 'overflip'){
         const pre = sw0 && sw0.duel && sw0.duel.get(e);
         // the blade is at its body, and never met its weapon on the way (jedi/clash.js): nothing turns it (enemies/meet.js)
-        const unmet = !!(only && only.length && !sw0.finBeat && !sw0.stomp);
+        // (a FINISHER's beat too: it rides through blades, so a duellist standing by in its way can't have crossed it)
+        const unmet = !!(only && only.length && !sw0.stomp);
         const at = pre === undefined && only && only.length ? contactPoint(e) : undefined;
         const was = e.state, dres = pre !== undefined ? pre : duelDefend(e, line, riposte ? 'riposte' : finisher ? 'finisher' : 'cut', G.stance === 'djemso' || isDark, at, unmet);
         if (SIM_WATCH.guard && pre === undefined && e.dp) SIM_WATCH.guard(e, dres, was, false);

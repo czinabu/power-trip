@@ -29,7 +29,7 @@ let failed = false;
 const check = (ok, what) => { console.log((ok ? 'ok: ' : 'FAIL: ') + what); if (!ok) failed = true; };
 const HEROES = (process.env.HEROES || 'jedi,mando,trooper').split(',');
 // the hub's station that boards the ship: [wing, x, z] (data/hub.js: the temple's landing platform, the citadel's gunship, the covert's own ship)
-const BOARD = { temple: ['landing', 0, 4.5, Math.PI], kamino: ['deck', -21, -24, Math.PI], covert: ['hangar', -5, -9, Math.PI] };
+const BOARD = { temple: ['landing', 0, -4.5, 0], kamino: ['deck', -21, -24, Math.PI], covert: ['hangar', -5, -9, Math.PI] };
 const VIEW = { width: +(process.env.W || 1280), height: +(process.env.H || 720) };
 
 for (const hero of HEROES){

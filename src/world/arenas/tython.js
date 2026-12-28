@@ -3,7 +3,7 @@
 // stand in is ever in memory. The halls are the sanctum (world/sanctum.js) at a far bigger scale and opened right up:
 // tall open arcades onto Tython's mountains, an oculus in the Grand Hall's vault, daylight falling across the floor.
 // The Saber Forge is the odd one out: a kyber cave under the temple. The Landing Platform is the other: no hall at all, a
-// terrace before the Grand Hall's doors under the open sky, with the pilgrim shuttle to Jedha on its pad.
+// terrace behind the council chamber under the open sky, with the pilgrim shuttle to Jedha on its pad.
 //
 // Every station (data/hub.js `stations`) gets a lit ring on the floor and a sign over it; game/hub.js reads the same
 // list for the prompts. Anything that moves (the map's hologram, the remotes, the forge's hilt parts) is flagged
@@ -22,9 +22,6 @@ import { dressShuttle } from './parked-ships-look.js';
 import { growWing } from './growth-kit.js';
 import { buildGrowth } from '../../game/hub-growth.js';
 import { spot } from '../spots.js';
-import { ZONE_WORLDS } from '../../data/worlds.js';
-import { THO_YOR } from '../../data/zone-tython.js';
-import { thoYor, towerRock } from '../zones/tython-look.js';
 
 // the sanctum's stone, from the wing's palette (data/worlds.js TY_PAL)
 const hallPal = (p) => ({ stone: p.stone, stoneD: p.wall, rib: p.rib, roof: p.roof, coffer: p.coffer, trim: p.trim, mosaic: { blue: p.tile, gem: p.kyber } });
@@ -107,12 +104,12 @@ function hall(L, K, pal, R){
   const stone = std(pal.stone ?? 0xd6cfbe), stoneD = std(pal.stoneD ?? 0xa89f8c), trim = std(pal.trim ?? 0xd8b860, 0.45, 0.55);
   const shade = std(0x1a1610, 1), H = shared.arenaHalf;
   const s = buildSanctum({ style: 'temple', seed: 91, wallH: 44, rise: 26, bay: 12, gallery: [15, 30], windowY0: 32.5, windowW: 3.2,
-    doors: ['n', 'e', 'w', 's'], sigilSide: 's', sigilSize: 5, doorW: 9.6, doorH: 14, doorArch: true,
+    doors: ['n', 'e', 'w', 's'], sigilSide: 's', sigilSize: 5, openDoors: ['n'], doorW: 9.6, doorH: 14, doorArch: true,
     arcade: ['e', 'w'], arcadeTop: 28, statueH: 11, light: [-22, 44, 26],
     hole: (x, z) => Math.hypot(x, z) < 15, holeShafts: [[0, 0, 9]], holeOp: 0.2, shaftOp: 0.14, shaftColor: 0xfff0d0,
     ...hallPal(pal), cloth: pal.cloth,
     glass: 0xd8ecff, candle: 0xffc070, sigil: 0xffe0a0, door: 0xffe8c0, vaultGlow: 0.45 });
-  terrace('e', s.off, H * 2, stoneD, trim); terrace('w', s.off, H * 2, stoneD, trim);
+  terrace('e', s.off, H * 2, stoneD, trim); terrace('w', s.off, H * 2, stoneD, trim); frontDoor(s.off, 9.6, 14, stone, stoneD, trim);
   // the PROCESSIONAL: two rows of columns up the middle, rising to the vault
   for (const x of [-17, 17]) for (const z of [-36, -24, -12, 12, 24, 36]){
     const col = K.column(x, z, 1.7, 44, stone, { seg: 14, taper: 0.94 }), foot = K.deco(new THREE.CylinderGeometry(2.4, 2.4, 1.1, 14), stoneD, x, 0.55, z);
@@ -132,11 +129,11 @@ function hall(L, K, pal, R){
   live(K.deco(new THREE.CylinderGeometry(1.9, 0.6, 3.5, 24, 1, true), holoM(pal.kyber ?? 0x5ad2ff, 0.07), 0, 3.1, 0));
   const map = new THREE.Group(); map.position.set(0, 5.6, 0); shared.arenaGroup.add(map);
   { const hm = holoM(pal.kyber ?? 0x5ad2ff, 0.42), hw = holoM(0x9fdcff, 0.26);
-    const blk = (w, h, d, x, z, m = hm) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, h / 2, z); live(b); map.add(b); };
-    // (the temple as it stands, north the same way: the platform, the hall, the two wings, and the three rooms along the south)
-    blk(1.3, 0.5, 1.3, 0, 0, hw); blk(0.8, 0.08, 0.7, 0, -1.4); blk(0.8, 0.35, 0.8, 1.45, 0); blk(0.8, 0.35, 0.8, -1.45, 0);
+    const blk = (w, h, d, x, z, m = hm) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, h / 2, z - 0.7); live(b); map.add(b); };
+    // (the temple as it stands, north the same way: the stair, the hall, the two wings, the three rooms behind, and the platform)
+    blk(1.3, 0.5, 1.3, 0, 0, hw); blk(0.3, 0.05, 0.5, 0, -0.95); blk(0.8, 0.08, 0.7, 0, 2.5); blk(0.8, 0.35, 0.8, 1.45, 0); blk(0.8, 0.35, 0.8, -1.45, 0);
     blk(0.8, 0.35, 0.7, 0, 1.4); blk(0.7, 0.3, 0.7, -1.45, 1.4); blk(0.6, 0.2, 0.6, 1.45, 1.4);
-    blk(0.24, 0.04, 2.8, 0, 0); blk(2.9, 0.04, 0.24, 0, 0); blk(2.9, 0.04, 0.24, 0, 1.4); for (const x of [-1.45, 1.45]) blk(0.24, 0.04, 1.4, x, 0.7);
+    blk(0.24, 0.04, 2.5, 0, 1.25); blk(2.9, 0.04, 0.24, 0, 0); blk(2.9, 0.04, 0.24, 0, 1.4); for (const x of [-1.45, 1.45]) blk(0.24, 0.04, 1.4, x, 0.7);
     const ring = live(new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.03, 4, 64), hm)); ring.rotation.x = PI / 2; map.add(ring); }
   spinner(map, 0.25); spot('holo', 0, 4, 0, 1.6);
   // the four FOUNDERS: colossal guardians between the processional and the open arcades, facing the pool
@@ -149,11 +146,22 @@ function hall(L, K, pal, R){
   for (const x of [-17, 17]) for (const z of [-24, 24]) K.banner(x + Math.sign(x) * -1.8, 30, z, x < 0 ? PI / 2 : -PI / 2, 2.6, 12, pal.cloth ?? 0x2e6a8a, pal.trim ?? 0xd8b860, 0xffe0a0);
 }
 
+/* the FRONT DOOR: the hall's north door stands open on the valley (data/hub.js `out`). Its round head and the stone of the wall it
+   goes through, and the top of the long stair (world/zones/tython-plan.js) */
+function frontDoor(off, w, h, stone, stoneD, trim){
+  const g = shared.arenaGroup, pic = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.userData.passThrough = true; o.receiveShadow = true; g.add(o); return o; };
+  const r = w / 2, y = h - r, head = new THREE.Shape([new THREE.Vector2(-r - 0.05, h + 0.05), new THREE.Vector2(-r - 0.05, y), ...Array.from({ length: 25 }, (_, i) => new THREE.Vector2(-Math.cos(i / 24 * PI) * r, y + Math.sin(i / 24 * PI) * r)), new THREE.Vector2(r + 0.05, y), new THREE.Vector2(r + 0.05, h + 0.05)]);
+  pic(new THREE.ExtrudeGeometry(head, { depth: 1.9, bevelEnabled: false }), stoneD, 0, 0, -off - 1.95);
+  terrace('n', off, 60, stoneD, trim, 12);
+  for (const s of [-1, 1]) pic(new THREE.BoxGeometry(1.6, 1.6, 12), stoneD, s * 6.8, 0.1, -off - 15);
+  for (let i = 0; i < 9; i++) pic(new THREE.BoxGeometry(12, 0.4, 1.4), i % 2 ? stone : stoneD, 0, -0.35 - i * 0.4, -off - 10.6 - i * 1.25);
+}
+
 /* ---------------- THE COUNCIL CHAMBER ---------------- */
 function council(L, K, pal, R){
   const stone = std(pal.stone ?? 0xd6cfbe), stoneD = std(pal.stoneD ?? 0xa89f8c), trim = std(pal.trim ?? 0xd8b860, 0.45, 0.55);
   const s = buildSanctum({ style: 'temple', seed: 57, wallH: 32, rise: 18, bay: 9, gallery: [13], windowW: 2.6,
-    doors: ['n', 'e', 'w'], sigilSide: 's', doorW: 8, doorH: 12, doorArch: true,   // (north: back to the Grand Hall)
+    doors: ['n', 'e', 's', 'w'], sigilSide: 's', doorW: 8, doorH: 12, doorArch: true,   // (north: back to the Grand Hall; south: the landing platform)
     arcade: ['e', 'w'], arcadeTop: 24, statueH: 9, light: [10, 40, 30],
     hole: (x, z) => Math.hypot(x, z) < 7, holeShafts: [[0, 0, 5]], holeOp: 0.16, shaftOp: 0.12, shaftColor: 0xfff0d0,
     ...hallPal(pal), cloth: pal.cloth,
@@ -179,10 +187,10 @@ function council(L, K, pal, R){
     const core = live(new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 8), glowM(0xfff0d0))); gal.add(core);
     const beam = live(new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.2, 2.8, 32, 1, true), holoM(pal.kyber ?? 0x5ad2ff, 0.08))); beam.position.y = -1.5; gal.add(beam); }
   spinner(gal, 0.12); spot('holo', 0, 3.4, 0, 1.6);
-  // twelve SEATS in a ring facing the table, the door's side left open
+  // twelve SEATS in a ring facing the table, a way left open to the hall's door and to the platform's
   const seat = std(pal.cloth ?? 0x2e6a8a, 0.9), wood = std(pal.woodD ?? 0x52361e, 0.85);
   for (let i = 0; i < 12; i++){
-    const a = PI / 2 + (i - 5.5) / 12 * PI * 1.62, r = 12.2, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const k = i - 5.5, a = PI / 2 + Math.sign(k) * (0.33 + (Math.abs(k) - 0.5) * 0.4), r = 12.2, x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (z < -9) continue;
     const base = K.box(x, z, 0.85, 0.85, 1.0, wood);
     const back = K.deco(new THREE.BoxGeometry(1.9, 2.6, 0.35), wood, x + Math.cos(a) * 0.85, 1.3, z + Math.sin(a) * 0.85, 0, -a + PI / 2);
@@ -194,56 +202,45 @@ function council(L, K, pal, R){
 }
 
 /* ---------------- THE LANDING PLATFORM ---------------- */
-// the temple's front step: a stone terrace under the sky, open to the valley on three sides, the temple's wall and
-// its great door behind you (south). The pilgrim SHUTTLE stands on a pad in the middle, nose to the valley, its ramp down
+// behind the council chamber: a stone terrace under the sky, open to the mountains on three sides, the temple's wall and
+// its great door behind you (north). The pilgrim SHUTTLE stands on a pad in the middle, nose to the mountains, its ramp down
 // toward you: its station (data/hub.js) is at the foot of the ramp. Everything you can walk into is solid.
 function landing(L, K, pal, R){
-  const H = shared.arenaHalf, g = shared.arenaGroup;
+  const H = shared.arenaHalf;
   const stone = std(pal.stone ?? 0xd6cfbe), stoneD = std(pal.stoneD ?? 0xa89f8c), trim = std(pal.trim ?? 0xd8b860, 0.45, 0.55);
   const pic = (m) => { m.userData.passThrough = true; return m; };
-  // the TEMPLE behind: a tall wall across the south edge, pilasters, a gold band, and the great door into the Grand Hall
-  const wz = H + 1.5, doorW = 9, doorH = 13, wallH = 22;
+  // the TEMPLE behind: a tall wall across the north edge, pilasters, a gold band, and the great door into the council chamber
+  const wz = -H - 1.5, doorW = 9, doorH = 13, wallH = 22;
   for (const sx of [-1, 1]){
     const w = H + 6 - doorW / 2;
     pic(K.deco(new THREE.BoxGeometry(w, wallH, 3), stone, sx * (doorW / 2 + w / 2), wallH / 2, wz));
-    for (let a = doorW / 2 + 5; a < H + 4; a += 9) pic(K.deco(new THREE.BoxGeometry(1.6, wallH, 0.9), stoneD, sx * a, wallH / 2, wz - 1.8));
+    for (let a = doorW / 2 + 5; a < H + 4; a += 9) pic(K.deco(new THREE.BoxGeometry(1.6, wallH, 0.9), stoneD, sx * a, wallH / 2, wz + 1.8));
   }
   pic(K.deco(new THREE.BoxGeometry(doorW + 0.2, wallH - doorH, 3), stone, 0, doorH + (wallH - doorH) / 2, wz));
-  pic(K.deco(new THREE.BoxGeometry((H + 6) * 2, 0.6, 3.4), trim, 0, wallH - 3, wz - 0.2));
-  pic(K.deco(new THREE.BoxGeometry((H + 6) * 2, 1.2, 3.6), stoneD, 0, wallH, wz - 0.2));
-  pic(K.deco(new THREE.TorusGeometry(doorW / 2, 0.5, 8, 24, PI), trim, 0, doorH - doorW / 2 + 0.2, wz - 1.6));
-  pic(K.deco(new THREE.PlaneGeometry(doorW, doorH), new THREE.MeshBasicMaterial({ color: 0xffe8c0, fog: false }), 0, doorH / 2, wz + 1.4));   // the warm hall beyond
+  pic(K.deco(new THREE.BoxGeometry((H + 6) * 2, 0.6, 3.4), trim, 0, wallH - 3, wz + 0.2));
+  pic(K.deco(new THREE.BoxGeometry((H + 6) * 2, 1.2, 3.6), stoneD, 0, wallH, wz + 0.2));
+  pic(K.deco(new THREE.TorusGeometry(doorW / 2, 0.5, 8, 24, PI), trim, 0, doorH - doorW / 2 + 0.2, wz + 1.6));
+  pic(K.deco(new THREE.PlaneGeometry(doorW, doorH), new THREE.MeshBasicMaterial({ color: 0xffe8c0, fog: false }), 0, doorH / 2, wz - 1.4));   // the warm chamber beyond
   shared.anchors.front = { z: wz, H, doorW, doorH, wallH };
   // the TERRACES: the ledge and balustrade past the three open edges, and the valley beyond (the theme's backdrop)
-  for (const side of ['n', 'e', 'w']) terrace(side, H - 1, H * 2 + 8, stoneD, trim, side === 'n' ? 12 : 0);
-  // the WAY OUT: an arch on the north edge, a stair past it down into the valley (data/hub.js `out`, world/zones/tython-plan.js)
-  { const bx = (w, h, d, m, x, y, z) => pic(K.deco(new THREE.BoxGeometry(w, h, d), m, x, y, z)), pillar = [];
-    for (const s of [-1, 1]){
-      pillar.push(K.box(s * 6.4, -H + 0.7, 0.8, 0.8, 8, stone, { climbable: false })); bx(2, 0.9, 2, stoneD, s * 6.4, 0.45, -H + 0.7); bx(2, 0.5, 2, trim, s * 6.4, 7.8, -H + 0.7);
-      live(K.deco(new THREE.BoxGeometry(0.5, 0.7, 0.5), glowM(0xffe2a8), s * 6.4, 10.6, -H + 0.7)); bx(1, 0.25, 1, trim, s * 6.4, 10.1, -H + 0.7);
-      bx(1.6, 1.6, 12, stoneD, s * 6.8, 0.1, -H - 14);
-    }
-    bx(15.2, 1.7, 1.5, stone, 0, 8.8, -H + 0.7); bx(15.6, 0.3, 1.8, trim, 0, 9.8, -H + 0.7);
-    for (let i = 0; i < 9; i++) bx(12, 0.4, 1.4, i % 2 ? stone : stoneD, 0, -0.35 - i * 0.4, -H - 9.2 - i * 1.25);
-    const pal2 = ZONE_WORLDS.zoTython.pal, ship = thoYor(pal2), rock = towerRock(pal2, 62, THO_YOR.y - 46 * THO_YOR.k * 0.92);   // the old ship over the north of the valley, seen from up here
-    for (const o of [ship, rock]){ o.position.set(THO_YOR.x + 8, o === ship ? THO_YOR.y - 18 : -18, THO_YOR.z - 210); g.add(o); } ship.scale.setScalar(THO_YOR.k); ship.rotation.y = 0.5; anim(ship, (o, t) => { o.rotation.y = 0.5 + t * 0.01; }); }
+  for (const side of ['s', 'e', 'w']) terrace(side, H - 1, H * 2 + 8, stoneD, trim);
   // the PAD: a wide round step, a gold lip, a lit ring and the guide marks to set down on
-  const pz = -8;
+  const pz = 8;
   mark('daises', [0, pz, 13, 0.35]); roundStep(K, 0, pz, 13, 0.35, stoneD, 64);
   K.deco(new THREE.TorusGeometry(13, 0.14, 8, 96), trim, 0, 0.35, pz, -PI / 2).userData.noOutline = true;
   live(K.deco(new THREE.RingGeometry(10.6, 11.1, 64), glowM(pal.kyber ?? 0x5ad2ff, 0.6), 0, 0.38, pz, -PI / 2));
   for (let i = 0; i < 8; i++){ const a = i / 8 * PI * 2;
     live(K.deco(new THREE.PlaneGeometry(0.5, 1.8), glowM(pal.trim ?? 0xd8b860, 0.8), Math.cos(a) * 12, 0.38, pz + Math.sin(a) * 12, -PI / 2, 0, -a + PI / 2)); }
-  shuttle(K, pal, 0, pz - 1, 0.35);
+  shuttle(K, pal, 0, pz + 1, 0.35, null, true);
   // LAMPS on posts round the pad's edge, and cargo by it (crates you can climb)
-  for (const [x, z] of [[-17, -18], [17, -18], [-17, 4], [17, 4]]){
+  for (const [x, z] of [[-17, 18], [17, 18], [-17, -4], [17, -4]]){
     mark('lamps', K.column(x, z, 0.22, 4.2, std(0x6a6e74, 0.5, 0.5), { wallKick: false, seg: 8, taper: 1 }));
     K.deco(new THREE.BoxGeometry(0.6, 0.3, 0.6), trim, x, 4.3, z);
     live(K.deco(new THREE.BoxGeometry(0.42, 0.5, 0.42), glowM(0xffe2a8), x, 4.7, z));
   }
   const crate = std(pal.wood ?? 0x7a5230, 0.85), band = std(pal.bronze ?? 0x9a7440, 0.5, 0.5);
   crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
-  for (const [x, z, n] of [[-22, -4, 2], [-20, 8, 1], [22, -2, 3], [24, 10, 1]]){
+  for (const [x, z, n] of [[-22, 4, 2], [-20, -8, 1], [22, 2, 3], [24, -10, 1]]){
     for (let k = 0; k < n; k++){
       const cx = x + (k === 1 ? 1.5 : 0), cz = z + (k === 2 ? 1.5 : 0), y = k === 2 ? 0 : 0;
       K.box(cx, cz, 0.7, 0.7, 1.4, crate, { y, climbable: false });
@@ -251,10 +248,9 @@ function landing(L, K, pal, R){
     }
   }
   // the PILGRIMS' BANNERS on the temple wall either side of the door: the Order's blue, and Jedha's sand-gold
-  for (const sx of [-1, 1]) K.banner(sx * 10, 18, wz - 1.6, 0, 2.6, 10, sx < 0 ? (pal.cloth ?? 0x2e6a8a) : 0xb8873a, pal.trim ?? 0xd8b860, 0xffe0a0);
+  for (const sx of [-1, 1]) K.banner(sx * 10, 18, wz + 1.6, 0, 2.6, 10, sx < 0 ? (pal.cloth ?? 0x2e6a8a) : 0xb8873a, pal.trim ?? 0xd8b860, 0xffe0a0);
   // planters at the terrace corners
-  for (const [x, z] of [[-26, -26], [26, -26]]) planter(K, x, z, pal, R, 0.8);
-  void g;
+  for (const [x, z] of [[-26, 26], [26, 26]]) planter(K, x, z, pal, R, 0.8);
 }
 // a collider's mesh taken away, its collision kept (the bake would draw a hidden mesh)
 const unseen = (m) => { if (m && m.parent) m.parent.remove(m); return m; };
@@ -263,14 +259,15 @@ const unseen = (m) => { if (m && m.parent) m.parent.remove(m); return m; };
    legs. The ramp is down at the rear (south, +z), the hold lit. At (x, z) on a floor at `y0`; its nose points north.
    Built from the ship kit (world/arenas/ship-kit.js); its collision is a few plain boxes and columns round the hull */
 // (`fly`: a group to build it in for a shot of it in the air, its legs and ramp up and nothing solid: world/flight.js)
-export function shuttle(K, pal, x, z, y0 = 0, fly = null){
+// (`back`: the other way about, its nose south and its ramp to the north)
+export function shuttle(K, pal, x, z, y0 = 0, fly = null, back = false){
   const hull = std(0xebe5d6, 0.5, 0.2), hullD = std(0xb4ad9c, 0.55, 0.3), panel = std(0xd8d1c0, 0.55, 0.2), metal = std(0x6a6e74, 0.4, 0.65);
   const dark = std(0x2a2d32, 0.6, 0.4), chrome = std(0xc8ccd2, 0.25, 0.9), seam = std(0x8a8476, 0.7, 0.2);
   const stripe = std(pal.cloth ?? 0x2e6a8a, 0.55, 0.15), gold = std(pal.trim ?? 0xd8b860, 0.35, 0.65);
   stripe.side = THREE.DoubleSide; gold.side = THREE.DoubleSide;
   const glass = new THREE.MeshStandardMaterial({ color: 0x14222e, roughness: 0.08, metalness: 0.8, emissive: 0x0a2a3a, emissiveIntensity: 0.5 });
   const gy = y0 + 1.3;   // the hull's belly, up on its gear
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.userData.passThrough = true; (fly || shared.arenaGroup).add(g);   // (a picture: its collision is below)
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.userData.passThrough = true; if (back) g.rotation.y = PI; (fly || shared.arenaGroup).add(g);   // (a picture: its collision is below)
   const m = { body: hull, trim: gold, dark, chrome };
   // the FUSELAGE: turned, an oval a little flatter than it is wide, cut off square at the tail where the ramp drops
   const prof = [[-9.9, 0.04], [-9.5, 0.55], [-8.7, 1.15], [-7.3, 1.75], [-5.6, 2.15], [-3.5, 2.45], [0, 2.6], [3.5, 2.55], [5.3, 2.3], [6.0, 2.0], [6.02, 0.04]];
@@ -336,17 +333,18 @@ export function shuttle(K, pal, x, z, y0 = 0, fly = null){
   live(put(g, new THREE.PlaneGeometry(2.3, 2.1), glowM(0xfff0d0, 0.92), 0, gy + 1.15, rz0 + 0.04));   // the lit hold
   put(g, new THREE.BoxGeometry(2.7, 0.18, 0.2), metal, 0, gy + 2.25, rz0 + 0.06);
   dressShuttle(g, { gold, stripe, hullD, panel, dark, lit: glowM(0xffe0a0, 0.95) }, { cy, gy, radius: z => radiusAt(prof, z) });
-  spot('engine', x, 2.4, z + 4.4, 0.8);
+  const s = back ? -1 : 1;
+  spot('engine', x, 2.4, z + s * 4.4, 0.8);
   // COLLISION: the hull solid from the floor up (you walk round it, not under), the nose, the wings overhead slabs, the
   // engines' columns, and two low hidden steps up the ramp
-  K.slab(x, z - 0.2, 2.6, 6.0, 0, gy + 3.4);
-  K.slab(x, z - 7.6, 1.6, 1.8, 0, gy + 2.6);
+  K.slab(x, z - s * 0.2, 2.6, 6.0, 0, gy + 3.4);
+  K.slab(x, z - s * 7.6, 1.6, 1.8, 0, gy + 2.6);
   for (const sx of [-1, 1]){
-    K.slab(x + sx * 5.6, z + 1.8, 3.2, 1.8, gy + 0.8, gy + 1.5);
-    unseen(K.column(x + sx * 3.05, z + 4.4, 1.1, gy + 2.2, metal, { wallKick: false, seg: 10, taper: 1 }));
+    K.slab(x + sx * 5.6, z + s * 1.8, 3.2, 1.8, gy + 0.8, gy + 1.5);
+    unseen(K.column(x + sx * 3.05, z + s * 4.4, 1.1, gy + 2.2, metal, { wallKick: false, seg: 10, taper: 1 }));
   }
-  unseen(K.box(x, z + 8.7, 1.2, 1.0, 0.4, hullD, { y: y0, climbable: true }));
-  unseen(K.box(x, z + 7.0, 1.2, 0.8, 0.85, hullD, { y: y0, climbable: true }));
+  unseen(K.box(x, z + s * 8.7, 1.2, 1.0, 0.4, hullD, { y: y0, climbable: true }));
+  unseen(K.box(x, z + s * 7.0, 1.2, 0.8, 0.85, hullD, { y: y0, climbable: true }));
 }
 
 /* ---------------- THE TRAINING WING ---------------- */

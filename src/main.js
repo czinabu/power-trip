@@ -135,6 +135,7 @@ import { updateCamera, resetCameraRig, duelFoe, playLens } from './engine/camera
 import { KC, killCam, killCamOn } from './engine/killcam.js';
 import { updateCharFade, charFadeState, CHAR_SEE } from './world/charfade.js';
 import { updateCutscene } from './game/cutscene.js';
+import { stepFoeFigures } from './game/foe-figure.js';
 import { updateBarks } from './fx/barks.js';
 import { SEE } from './world/ink.js';
 import { NAV, buildNav, updateNav, navSteer, navDist, navRoute } from './enemies/nav.js';
@@ -399,6 +400,7 @@ function tick(ts){
   updateTeamupFx(fxDt);   // a team-up's tracers (game/teamup.js)
   updateVFX(fxDt);
   updateCutscene();   // a cutscene's lens, actors and words (game/cutscene.js); the play camera stands down while one is on
+  stepFoeFigures(fxDt);   // the people you duel, drawn as their cutscene figures over the bodies that fight (game/foe-figure.js)
   updateCamera(dt); updateBladeDim(dt);   // (your own blade burns lower in a duel: player/blade-dim.js)
   watchRun(rawDt, heroesNow.filter(p => p.here && !p.local).map(p => p.slot), !frozen && holdingHere());   // co-op: what this hero does in the run, for the thanks at its end (game/commendations.js)
   updateWork(frozen ? 0 : dt);   // what the hero's hands are on: a console, a door, a jammed ramp (game/handwork.js)

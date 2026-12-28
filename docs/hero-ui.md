@@ -126,6 +126,10 @@ and each hero's version of it.
 - **The hero switch stays in view** under the stand, on every tab, and the whole menu changes with it.
 - **The same moves everywhere.** Q / E or LB / RB turn tabs and pages, 1 2 3 or LT / RT pick the hero, the arrows or the
   stick move the ring, Enter or A selects, Esc or B goes back one step. The hints at the foot follow what is in hand.
+- **The customizer is one window tall** (`ui/customizer.js`): four tabs of rows, what is locked folded behind a count, and RANDOMIZE,
+  RESET, UNDO and DONE always in reach. The first tab comes in close on the head. Under the hero: TURNTABLE (off: they stand still, the
+  ring goes, a drag or the pad's right stick still turns them; kept on the device, and the locker and forge follow it), CLOSE-UP
+  (or the wheel) and the Jedi's SABER, put out at first so it hides nothing. LT / RT turn the tabs.
 - `npm run smoke:menus` walks all of it as each hero.
 
 ### The place behind the hero

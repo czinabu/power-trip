@@ -431,7 +431,7 @@ body.fovpreview .livepill.live{background:rgba(1,4,10,.82)}
 #overlay:not(.st-menu) .cz-open{display:none}
 #customizer{display:none;width:100%;margin-top:26px;flex-direction:column;gap:14px;cursor:default;animation:rise .25s var(--ease)}
 #overlay.customizing #customizer{display:flex}
-#overlay.customizing #setup,#overlay.customizing .ov-actions,#overlay.customizing .ov-foot,
+#overlay.customizing #setup,#overlay.st-menu.customizing .ov-actions,#overlay.customizing .ov-foot,
 #overlay.customizing #runsummary,#overlay.customizing #trainconfirm{display:none}
 #overlay.customizing{cursor:grab}
 #overlay.customizing:active{cursor:grabbing}
@@ -464,8 +464,6 @@ body.fovpreview .livepill.live{background:rgba(1,4,10,.82)}
 .cz-actions{display:flex;gap:10px;margin-top:6px}
 .cz-actions .btn{flex:1;box-sizing:border-box}
 .cz-actions .btn.primary{flex:1.6}
-.cz-hint{font:500 13px/1.6 var(--font-body);color:var(--ink-faint)}
-.cz-hint kbd{color:var(--ink-soft)}
 /* APPEARANCE | SABER (ui/page-tabs.js): two pages of one screen across the top of the customizer and the hero's bench, a
    hairline under both and the open page's underlined. Each screen dresses it in its own ink (--pg-*) */
 .pg-tabs{--pg-ink:var(--ink);--pg-dim:var(--ink-dim);--pg-acc:var(--accent);--pg-line:var(--edge);
@@ -1299,7 +1297,9 @@ body.wb-open #overlay{background:none}
 .kb-tag.shut .kb-sw{opacity:.35}
 .kb-foot{display:flex;flex-direction:column;gap:8px;margin-top:2px}
 .kb-btn{padding:12px 8px;text-align:center;cursor:pointer;font:700 14px/1 var(--font-ui);letter-spacing:.04em}
-.kb-hint{font-size:11.5px;color:var(--k-faint)}
+.kb-hint{font-size:11.5px;color:var(--k-faint);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.kb-turn{flex:none;cursor:pointer;padding:4px 0;font:600 12.5px/1 var(--font-ui);color:var(--k-soft);text-underline-offset:3px}
+.kb-turn:hover{color:var(--k-ink)}
 
 /* THE ARMORY LOCKER: a requisition slate. Cut corners, white plate, the legion stripe down the side */
 .kb-trooper .kb-panel{--k-ink:#17222e;--k-soft:#46576a;--k-faint:#7a8896;--k-acc:#1f6fd1;--k-well:#cfd7df;--k-card:#ffffff;--k-up:#1d7a3e;--k-down:#b2402c;

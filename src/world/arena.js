@@ -16,6 +16,7 @@ import { buildBackdrop } from './backdrop.js';
 import { setSurfaces } from './surface.js';
 import { setMatter, nameSolids } from './matter.js';
 import { paintGroundPlan } from './groundplan.js';
+import { raiseRoom } from './headroom.js';
 import { remodel } from './remodel.js';
 import { bakeArena, toon, toonGround, farHaze } from './ink.js';
 import { resetCamBlockers } from './camblock.js';
@@ -148,7 +149,7 @@ export function buildArena(L){
   L = grownLevel(L);
   { const s = arenaScaleFor(L);
     shared.arenaScale = s;
-    if (s !== 1) L = { ...L, arena: Math.round(L.arena * s / 2) * 2 }; }
+    if (s !== 1) L = { ...L, arena: Math.min(BIG_ARENA, Math.round(L.arena * s / 2) * 2) }; }   // (any wider and it would be run as a battle map)
   lamps(1);   // (a fight in the dark gives the last arena's lamps their light back: some of them are shared with this one)
   resetStrikeFx();
   clearScorch();   // last arena's burn marks
@@ -362,7 +363,7 @@ export function buildArena(L){
     }
   }
   }   // end procedural (non-authored) layout
-  if (spreadS > 1){ shared.arenaHalf = shared.arenaHalfZ = L.arena / 2; LP = { ...LP, arena: L.arena }; spreadBuilt(spreadS, authored, spread0); }
+  if (spreadS > 1){ shared.arenaHalf = shared.arenaHalfZ = L.arena / 2; LP = { ...LP, arena: L.arena }; spreadBuilt(spreadS, authored, spread0, L.layout); }
 
   // RANDOM hazards — non-authored levels only (the authored builders place theirs intentionally, already done above)
   if (!L.layout){
@@ -397,7 +398,7 @@ export function buildArena(L){
   if (T) DRESS.kind = dressKind(T.floor && T.floor.kind, L.layout);   // stone or metal dressing (world/dress.js)
   // the look's last pass, once every solid stands where it will: the signature buildings remodelled over their colliders, and the
   // ground painted from the layout
-  if (T && !shared.auditBuild) remodel(LP, T);
+  if (T && !shared.auditBuild){ remodel(LP, T); raiseRoom(shared.arenaGroup, L.layout); }   // (...and the walls and roof of a low room drawn up over it: world/headroom.js)
   if (T && T.ground){ const P = T.land && T.land.plan; PLAN.tex.value = paintGroundPlan(T, P || L.arena, P || L.arenaZ || L.arena); PLAN.size.value.set(P || L.arena, P || L.arenaZ || L.arena); }
   if (T && !shared.auditBuild) shared.arenaBake = bakeArena(shared.arenaGroup, T.ink ?? 0.045, false, !!T.surf);   // (the collision audit reads every prop as its own mesh: tools/collision-audit.js)
   player.grime = 0;   // a fresh field: the soot of the last fight comes off the hero (player/model/wear.js)

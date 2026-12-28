@@ -226,6 +226,16 @@ The Mandalorian's own moments (`calls`, `plates`, `tells`, the snatch, the trail
 his whole story, and Ilsa's count, the names in the Ledger and the last ship are the Jedi's. How they are built is in
 `docs/story-in-play.md`.
 
+## Room to fight, and a sense of space
+
+- The heroes are 2.7 m tall, so a 60 m room reads as small. Every plain story map is built 86 to 98 m wide (`GROW` in `data/map-scale.js`), in every
+  mode. 100 m is the ceiling: from there a map is run as a battle map.
+- A story duel gets open floor: nothing the game adds by itself stands within 10 m of the mission's `at`, and the builder's small props are pushed
+  out (`DUEL_FLOOR`, `world/duel-floor.js`). Walls and buildings stay, so give a new duel a spot away from them.
+- A wider floor under a low roof still feels cramped. `HEADROOM` draws a closed room's walls and overhead frames up (`world/headroom.js`). It is only
+  looks: nothing below 6.9 m moves. Landmarks over 16 m, and walkers, grow with the floor by themselves (`world/landmarks.js`).
+- The camera is the other half: `ja.range` and `mandoDist` in `data/config.js`. After a change there, run `smoke:camera`: BESIDE has numbers of its own.
+
 ## A route for each hero (`data/routes.js`, `world/routes.js`, `game/routes/`)
 
 The same map plays differently with each hero, because each has a way through it that the other two can't take. All three

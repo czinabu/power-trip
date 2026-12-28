@@ -23,6 +23,7 @@ import { sideQuest, SIDE_PREFIX } from '../data/side-quests.js';
 import { recutOf } from '../data/recuts.js';
 import { BATTLE_MAPS } from '../data/battlemaps.js';
 import { NOT_PLACES } from './spread.js';
+import { duelFloors } from './duel-floor.js';
 import { skin } from './dress.js';
 
 const LOW = 1.25, TALL = 2.4, HALF_T = 0.55;   // the low wall's top, the tall block's top, a wall's half-thickness
@@ -155,7 +156,7 @@ export function fillCover(L){
   const cover = solids.filter(isCover);
   // what the pieces stay off: the hero's spawn, mission points, hazards, drums, vents, doors
   const keeps = keepPoints(L.layout, L.cut).map(([x, z, r]) => [x, z, Math.min(r || 0, 1.5) + keep]);   // (a hold zone can have cover in it: only its middle stays clear)
-  keeps.push([0, hx * 0.5, 5]);
+  keeps.push([0, hx * 0.5, 5], ...duelFloors(L.layout, L.cut));
   for (const h of hazardZones) keeps.push([h.cx, h.cz, (h.r || 2) + 1.5]);
   for (const v of vents) keeps.push([v.group.position.x, v.group.position.z, 3]);
   for (const b of barrels) keeps.push([b.mesh.position.x, b.mesh.position.z, 2.2]);

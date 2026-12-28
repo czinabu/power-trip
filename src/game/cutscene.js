@@ -10,7 +10,7 @@
 // before its foe steps in, game/flow.js the boss's arrival on Exegol. Anything else plays a SCENES entry by id.
 
 import { logLine } from './story-log.js';
-import { farVoice, markVoice, openComm } from './voice-from.js';
+import { farVoice, voiceFrom, markVoice, openComm } from './voice-from.js';
 import { splitSay, pieceAt, rowsWide } from '../ui/subtitles.js';
 import { sayPlacer, bySpeaker, SAY } from '../ui/scene-say.js';
 import { headOf, facesOf, inPicture, comlinkAt, across, whoSays, boxesOf } from './say-place.js';
@@ -328,7 +328,7 @@ function heroLines(lines, side = 1){
   return lines.map((ln, k) => {
     const s = side, wide = k % 2 ? 1.4 : 1;
     // (framed off the hero's eyes, not a fixed height: a hero standing at ease would put the head under the letterbox)
-    return shot('hero', [0.6 * s, 0, -0.12], [0.42 * s, 0, -0.08], lineTime(ln), { on: 'hero', ...FACE }, { line: ln, mirror: true, eye: true, tall: [1.9 * wide, 1.65 * wide] });
+    return shot('hero', [0.6 * s, 0, -0.12], [0.42 * s, 0, -0.08], lineTime(ln), { on: 'hero', ...FACE }, { line: ln, mirror: true, eye: true, tall: [1.9 * wide, 1.65 * wide], comms: !heroLine(ln) && !!voiceFrom({ who: ln[0] }) });   // (somebody who isn't here is on the comlink)
   });
 }
 function actorLines(lines, who){
@@ -1060,7 +1060,7 @@ function placeWords(dt, cut = false){
   camera.updateMatrixWorld();
   const s = C.shots[C.i], H = innerHeight, bar = C.one ? 0 : H * CUT.bars, top = bar, bottom = H - bar;
   // (a scene filmed by hand doesn't say who is talking: whoever goes by that name on the field)
-  if (s.line !== C.saidFor){ C.saidFor = s.line; C.said = C.talker || s.comms ? null : s.line && C.actors.find(a => a.g && a.name === s.line[0]) || s.line && whoSays(s.line[0]) || null; }
+  if (s.line !== C.saidFor){ C.saidFor = s.line; C.said = C.talker || s.comms && farVoice(s.line && s.line[0]) ? null : s.line && C.actors.find(a => a.g && a.name === s.line[0]) || s.line && whoSays(s.line[0]) || null; }
   const talker = C.talker || C.said, comm = s.comms && farVoice(s.line && s.line[0]) === 'comm';
   const people = ['hero', ...C.actors, ...allies.filter(a => a.group && !C.actors.some(c => c.g === a.group)).map(a => ({ g: a.group, scale: 1 }))];
   if (talker && !people.includes(talker)) people.push(talker);

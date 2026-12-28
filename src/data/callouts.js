@@ -51,7 +51,7 @@ const list = (kind, labels) => Object.fromEntries(labels.map(l => [l, KINDS[kind
 export const LABELS = {
   /* ---- DECISIVE ---- */
   ...list('decisive', [
-    'WRONG SIDE', 'GUARD PIERCED', 'GUARD BROKEN', 'GUARD SHATTERED',             // your guard lost
+    'WRONG SIDE', 'PAST YOUR GUARD', 'GUARD PIERCED', 'GUARD BROKEN', 'GUARD SHATTERED',             // your guard lost
     'OPENING', 'OPENING!', 'STAGGERED — OPEN!', 'POSTURE BROKEN!', 'SHATTERPOINT', 'DISARMED',   // the foe laid open
     'GUARD BREAKER', 'LAST STAND',                                                // a boss's blow that must be answered
   ]),

@@ -4,6 +4,7 @@
 // its own colour:
 //   feint   two pale-blue chevrons pointing at the side the cut now comes in on (send your guard there), and a double tick
 //   parry   a white four-pointed star: a thrust or a lunge (parry it or step away, a held block fails)
+//   turn    a gold star: of the two on you, this one's turn has come
 //   dodge   a red cross: unblockable (dodge it)
 // The last two ride on the shared attack tells (fx/tells.js onTell), so every foe with a blade gets them, and a co-op
 // guest's puppets do too. Shown for every hero and on every DUEL CUES setting.
@@ -97,6 +98,14 @@ onTell((kind, pos) => {
   }
   if (best) bladeGlint(best, kind);
 });
+/* ITS TURN (enemies/director.js, two against one): the one that was waiting comes in, and its blade flares gold as it does.
+   `turn`: it has just been handed the turn (the host's own foe or a guest's puppet: enemies/duel.js) */
+export function watchTurn(e, turn){
+  const was = e.glintTurn; e.glintTurn = turn;
+  if (!turn || was || (e.hero && e.hero !== localPlayer)) return;
+  bladeGlint(e, 'turn');
+  sfx(420, 0.16, 'sawtooth', 0.035, 760);   // a short rising hum
+}
 /* a FEINT: the line of a wind-up switched in the middle of it. Read off the state and the line alone, every frame for a
    host's own duellist and a guest's puppet alike (enemies/duel.js) */
 export function watchFeint(e, line){

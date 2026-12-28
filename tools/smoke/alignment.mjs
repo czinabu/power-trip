@@ -159,7 +159,11 @@ try {
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'yield-spare.png') });
   const a0 = await page.evaluate(() => GAME.PROFILE.alignOf('jedi'));
   await page.keyboard.press('f');
-  await ticks(0.1);
+  // which way it went is on screen at once (ui/side-mark.js)
+  const mark = () => page.evaluate(() => { const e = document.getElementById('sidemark'); return e ? e.className + ' ' + e.querySelector('b').textContent : 'none'; });
+  await page.waitForFunction(() => { const e = document.getElementById('sidemark'); return e && e.classList.contains('on'); }, null, { timeout: 15000 }).catch(() => {});
+  const m1 = await mark();
+  check(m1 === 'light small on LIGHT', 'sparing it says LIGHT at once (' + m1 + ')');
   const sp = await page.evaluate((nid) => { const e = GAME.enemies.find(o => o.nid === nid); return { state: e && e.state, dead: e && e.dead, a: GAME.PROFILE.alignOf('jedi'), spared: GAME.PROFILE.profileOf('jedi').mercy.spared }; }, y1.nid);
   check(sp.state === 'spared' && sp.dead, 'F spares it: it bows out, beaten');
   check(sp.a > a0 && sp.spared === 1, 'sparing moves the meter to the light (' + a0 + ' → ' + sp.a + ')');
@@ -171,6 +175,20 @@ try {
   const a1 = await page.evaluate(() => GAME.PROFILE.alignOf('jedi'));
   const st = await page.evaluate((nid) => { const e = GAME.enemies.find(o => o.nid === nid); GAME.damageEnemy(e, 9999, new GAME.camera.position.constructor(0, 0, 1), 4); return { dead: e.dead, a: GAME.PROFILE.alignOf('jedi'), struck: GAME.PROFILE.profileOf('jedi').mercy.struck }; }, y2.nid);
   check(y2.state === 'yield' && st.dead && st.a < a1 && st.struck === 1, 'striking down a kneeling foe moves the meter to the dark (' + a1 + ' → ' + st.a + ')');
+
+  const m2 = await mark();
+  check(m2 === 'dark small on DARK', 'striking it down says DARK at once (' + m2 + ')');
+  // a choice: the big one, at the meter's end as well, and never in practice
+  const big = await page.evaluate(() => {
+    const { ALIGNMENT: A, PROFILE: P, G } = GAME, el = document.getElementById('sidemark'), was = P.alignOf('jedi'), read = () => el.className + ' ' + el.querySelector('b').textContent;
+    A.alignChoice('ilsa', 'spared'); const light = read();
+    P.shiftAlign(200, 'jedi', 'test', true); el.className = ''; A.alignChoice('ilsa', 'spared'); const end = read();
+    G.sandbox = true; el.className = ''; A.alignChoice('ilsa', 'struck'); const practice = el.className; G.sandbox = false;
+    P.shiftAlign(was - P.alignOf('jedi'), 'jedi', 'test', true);
+    return { light, end, practice };
+  });
+  check(big.light === 'light on LIGHT' && big.end === 'light on LIGHT', 'a story choice says which way it went, at the meter\'s end too (' + JSON.stringify(big) + ')');
+  check(big.practice === '', 'practice says nothing: it moves nothing');
 
   // THE UPGRADE PAGE is the Profile's tree: Training points rank an open card up, CONTINUE puts the panel back
   const up = await page.evaluate(() => {

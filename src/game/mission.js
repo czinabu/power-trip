@@ -1962,8 +1962,8 @@ function missionComplete(){
       document.getElementById('ovsub').textContent = (def.raid ? 'RAID CLEARED · ' : def.arcade ? 'CHALLENGE · ' : def.side ? 'SIDE MISSION · ' : '') + title;   // (over the title, which says it is won)
     };
     if (!ask) return results();
-    askChoice({ kicker: 'SIDE MISSION · A CHOICE', title: q.choice.title, lines: q.choice.lines, who, options: q.choice.options, hint: 'Light or dark: it moves your own meter. It is asked once.' },
-      (k) => { sideChoice(def.id, q.choice, k); if (G.mode === 'victory') results(); });
+    askChoice({ kicker: 'SIDE MISSION · A CHOICE', title: q.choice.title, lines: q.choice.lines, who, options: q.choice.options, hint: 'Light or dark: it moves your own meter. It is asked once.', sided: true },
+      (k) => { sideChoice(def.id, q.choice, k); setTimeout(() => { if (G.mode === 'victory') results(); }, 1700); });
   }, 1600);
 }
 

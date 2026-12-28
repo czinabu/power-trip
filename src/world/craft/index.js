@@ -34,7 +34,7 @@ const hull = toonUnique(0xffffff); hull.vertexColors = true;
 export const craftMat = farHaze(hull);
 export const nearMat = toonUnique(0xffffff, { emissive: 0x1c2430 }); nearMat.vertexColors = true;
 const inkFar = farHaze(inkHull(0.05, 45)), inkNear = inkHull(0.06, 30);
-export const flameMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
+export const flameMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true });
 
 /* a ship ready to fly: a group whose first child is its hull (world/skywar.js makes the wreck from it), then its line and
    its fires. near: lit as part of the fight, casting a shadow */

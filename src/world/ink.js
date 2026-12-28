@@ -304,8 +304,51 @@ export function inkify(mesh, width = 0.04){
   return mesh;
 }
 
+/* ONE MATERIAL FOR MANY COLOURS: every material change costs the processor a full upload of the lights and uniforms, in the
+   colour pass and again for the shadows and the occlusion, and a world is painted in dozens of plain colours. So a plain
+   baked surface carries its colour in its vertices, and every colour of the same kind (side, glow, painted surface) shares
+   one white material. Materials with a texture, vertex colours or a shader of their own keep to themselves. */
+const plainCache = new Map();
+const PLAIN = new THREE.Material();   // (what an untouched material's hooks look like)
+function plain(m){
+  if (m.map || m.vertexColors || m.transparent || m.opacity !== 1 || m.alphaTest || m.wireframe || !m.depthWrite || !m.depthTest || !m.colorWrite || !m.visible
+    || m.lightMap || m.aoMap || m.emissiveMap || m.bumpMap || m.normalMap || m.displacementMap || m.alphaMap || m.envMap || m.specularMap
+    || m.stencilWrite || m.clippingPlanes || m.blending !== THREE.NormalBlending || m.depthFunc !== THREE.LessEqualDepth
+    || m.onBeforeCompile !== PLAIN.onBeforeCompile || m.customProgramCacheKey !== PLAIN.customProgramCacheKey) return null;
+  const lit = m.isMeshToonMaterial, surf = lit && m.userData.surf;
+  const id = [m.type, m.side, m.shadowSide, m.fog, m.toneMapped, m.dithering, m.polygonOffset ? m.polygonOffsetFactor + ',' + m.polygonOffsetUnits : '',
+    lit ? [m.gradientMap ? m.gradientMap.uuid : '', m.emissive.getHex() && m.emissiveIntensity ? m.emissive.toArray() + 'x' + m.emissiveIntensity : '', surf ? surf.kind + (surf.S.id ||= ++surfId) : ''] : ''].join('|');
+  if (!plainCache.has(id)){
+    const w = m.clone();
+    w.color.setRGB(1, 1, 1); w.vertexColors = true;
+    w.userData = surf ? { surf } : {};   // (clone() copies it through JSON)
+    plainCache.set(id, w);
+  }
+  return plainCache.get(id);
+}
+function tint(g, c){
+  const n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < a.length; i += 3){ a[i] = c.r; a[i + 1] = c.g; a[i + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+}
+
+/* a merged glow still follows its own materials: the game warms a lamp or cools a hangar light by its colour, which now
+   lives in the vertices. A few number compares a frame, and a rewrite only of the part that changed */
+function followGlow(mesh, parts){
+  const seen = parts.map(p => p.mat.color.clone()), at = mesh.geometry.attributes.color;
+  mesh.onBeforeRender = () => {
+    for (let i = 0; i < parts.length; i++){
+      const c = parts[i].mat.color; if (c.equals(seen[i])) continue;
+      seen[i].copy(c);
+      const a = at.array, end = (parts[i].from + parts[i].n) * 3;
+      for (let j = parts[i].from * 3; j < end; j += 3){ a[j] = c.r; a[j + 1] = c.g; a[j + 2] = c.b; }
+      at.needsUpdate = true;
+    }
+  };
+}
+
 /* BAKE an arena: every MeshStandardMaterial / MeshToonMaterial mesh under `group` is converted to the toon look,
-   merged per material, and given one outline hull per material. Unlit glows (MeshBasicMaterial: lava, braziers,
+   merged per kind of material (plain colours share one, see ONE MATERIAL above), and given one outline hull per material. Unlit glows (MeshBasicMaterial: lava, braziers,
    beacons, the sky), points, lines and anything flagged userData.noBake stay live and untouched.
    oneInk: every outline in one mesh (they all share the ink material), so a world with many colours pays one draw for its ink.
    width: outline thickness in world units. far: a backdrop (outlines grow with distance, see inkHull). */
@@ -337,9 +380,13 @@ export function bakeArena(group, width = 0.045, far = false, oneInk = false){
     g.setIndex(sg.index ? sg.index.clone()
       : new THREE.BufferAttribute(Uint32Array.from({ length: sg.attributes.position.count }, (_, i) => i), 1));
     g.applyMatrix4(o.matrixWorld);
-    const key = o.material.uuid + (o.castShadow ? 's' : '') + (o.receiveShadow ? 'r' : '');
-    if (!glows.has(key)) glows.set(key, { mat: o.material, geos: [], cast: o.castShadow, receive: o.receiveShadow });
-    glows.get(key).geos.push(g);
+    const one = plain(o.material);
+    if (one) tint(g, o.material.color);
+    const key = (one || o.material).uuid + (o.castShadow ? 's' : '') + (o.receiveShadow ? 'r' : '');
+    if (!glows.has(key)) glows.set(key, { mat: one || o.material, geos: [], parts: one ? [] : null, cast: o.castShadow, receive: o.receiveShadow });
+    const b = glows.get(key), n = g.attributes.position.count, last = b.parts && b.parts[b.parts.length - 1];
+    if (b.parts){ if (last && last.mat === o.material) last.n += n; else b.parts.push({ mat: o.material, from: last ? last.from + last.n : 0, n }); }
+    b.geos.push(g);
     baked.push(o);
   };
   group.traverse(o => {
@@ -361,8 +408,10 @@ export function bakeArena(group, width = 0.045, far = false, oneInk = false){
     g.setAttribute('aProp', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(propId(o)), 1));
     g.setAttribute('aDet', detailOf(o, g));
     edgeOf(o, sg, g);
-    const key = mat.uuid + (o.castShadow ? 's' : '') + (o.userData.noOutline || src.side === THREE.DoubleSide ? 'n' : '');
-    if (!buckets.has(key)) buckets.set(key, { mat, geos: [], shadow: o.castShadow, outline: !key.endsWith('n') });
+    const one = plain(mat);
+    if (one) tint(g, mat.color);
+    const key = (one || mat).uuid + (o.castShadow ? 's' : '') + (o.userData.noOutline || src.side === THREE.DoubleSide ? 'n' : '');
+    if (!buckets.has(key)) buckets.set(key, { mat: one || mat, geos: [], shadow: o.castShadow, outline: !key.endsWith('n') });
     buckets.get(key).geos.push(g);
     baked.push(o);
   });
@@ -399,6 +448,7 @@ export function bakeArena(group, width = 0.045, far = false, oneInk = false){
     for (const g of b.geos) g.dispose();
     if (!merged) continue;
     const m = new THREE.Mesh(merged, b.mat);
+    if (b.parts) followGlow(m, b.parts);
     m.castShadow = b.cast; m.receiveShadow = b.receive;
     m.userData.baked = true; m.matrixAutoUpdate = false;   // (merged in place: it never moves, so its matrix is never rebuilt)
     group.add(m); calls++;

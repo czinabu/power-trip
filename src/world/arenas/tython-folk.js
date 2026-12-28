@@ -9,7 +9,7 @@
 import { kneel } from '../../game/kneeling.js';
 import { shared, G } from '../../state.js';
 import { heroFigure, stepFigure } from '../../game/cast.js';
-import { settleCloth } from '../../player/model/cloth.js';
+import { settleSlowly, carryCloth } from '../../player/model/cloth.js';
 import { playerPos } from '../../player/helpers.js';
 import { groundAt } from '../collision.js';
 import { qualityLevel } from '../../engine/quality.js';
@@ -62,7 +62,7 @@ function foldMat(src){
    than a pixel from where the far figure takes over), the points sharing a cell (and a colour, and a side) become one,
    and the triangles that shrink to nothing go. The live figure is some forty thousand triangles; this keeps about half */
 const FAR_CELL = { body: 0.045, low: 0.06, ink: 0.05 };   // (metres: the low tier, a phone's, folds the body coarser)
-const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _b = new THREE.Matrix4(), _bi = new THREE.Matrix4();
+const _was = new THREE.Matrix4(), _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _b = new THREE.Matrix4(), _bi = new THREE.Matrix4();
 // a growing run of numbers, without a JS array's boxing
 const run = (T = Float32Array) => ({ a: new T(4096), n: 0 });
 /* a hero's body is one merged piece whose colour, metal and detail ride on each point (player/model/merge.js), so the
@@ -109,6 +109,7 @@ function* snapshot(F){
     if (ink){ B.ink = B.ink || {}; for (const [k, w] of ink) room(B.ink[k] = B.ink[k] || run(), nv * w); }
     // each point of the piece once: where it lands, and which cell (which folded point) it joins
     for (let j = 0; j < nv; j++){
+      if ((j & 2047) === 2047) yield;
       const x = pa[j * 3], y = pa[j * 3 + 1], z = pa[j * 3 + 2];
       const nx = na ? na[j * 3] : 0, ny = na ? na[j * 3 + 1] : 1, nz = na ? na[j * 3 + 2] : 0;
       if (bones){   // (blend the bones' matrices for this point)
@@ -155,6 +156,7 @@ function* snapshot(F){
     room(B.idx, nt);
     const out = B.idx.a;
     for (let i = 0; i < nt; i += 3){
+      if (i % 24576 === 24573) yield;
       const a = _map[ix ? ix[i] : i], b = _map[ix ? ix[i + 1] : i + 1], c = _map[ix ? ix[i + 2] : i + 2];
       if (a === b || b === c || a === c) continue;
       out[B.idx.n++] = a; out[B.idx.n++] = flip ? c : b; out[B.idx.n++] = flip ? b : c;
@@ -186,17 +188,17 @@ function* snapshot(F){
   return frame;
 }
 /* pose the figure the way frame i of its far figure shows it */
-function poseFrame(f, i){
+function* poseFrame(f, i){
   const { F, p } = f;
   if (p.loop){ F.walking = true; F.stride = 1; F.ph = i / f.frames.length * PI2 - 1 / 60 * 5.6; stepFigure(F, 1 / 60); }
   else stepFigure(F, 0);
   if (p.drill) drill(F, (i / f.frames.length * PI2 - (p.phase || 0)) / p.drill, p.drill, p.phase || 0);
   if (p.kneel) kneel(F);
   F.target.vis.updateWorldMatrix(true, true);
-  settleCloth(F.target, p.loop || p.drill ? 0.25 : 0.6);
+  yield* settleSlowly(F.target, p.loop || p.drill ? 0.25 : 0.6);
 }
 function* bakeFrame(f, i){
-  poseFrame(f, i);
+  yield* poseFrame(f, i);
   yield;
   const fr = yield* snapshot(f.F);
   fr.visible = false;
@@ -320,13 +322,14 @@ export function stepTempleFolk(dt, mat = false){
       f.near = near; f.F.g.visible = near; f.cheap.visible = !near;
       if (near){   // (taking up the pose the far figure showed: the same place, the same point in the stride)
         const F = f.F;
-        F.g.position.copy(f.cheap.position); F.g.rotation.y = f.cheap.rotation.y;
+        _was.copy(F.g.matrixWorld);   // (its robe comes along as it last hung: hanging it afresh froze the picture for a moment)
+        F.g.position.copy(f.cheap.position); F.g.rotation.y = f.cheap.rotation.y; carryCloth(F.target, F.g, _was);
         if (f.p.loop){ F.walking = true; F.stride = 1; F.ph = walkPhase(f, t); }
         F.target.vis.position.y = 0;
         stepFigure(F, 0);
         if (f.p.drill) drill(F, t, f.p.drill, f.p.phase || 0);
         if (f.p.kneel) kneel(F);
-        F.target.vis.updateWorldMatrix(true, true); settleCloth(F.target, 0.4);
+        F.target.vis.updateWorldMatrix(true, true);
       }
     }
   });

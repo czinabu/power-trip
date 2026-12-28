@@ -24,6 +24,7 @@ import { burst } from '../fx/particles.js';
 import { sfx, S } from '../audio/sfx.js';
 import { HAND, HAND_WORDS, CABLE_WORDS } from '../data/handwork.js';
 import { deed } from './commendations.js';
+import { mirror } from '../ui/body-flags.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const H = { sites: [], frame: [], bank: new Map(), calls: new Set(), asked: new Map(), at: null, t: 0, dir: 1, mark: 0.6, rest: 0, el: null, shown: '', crowd: false, seen: 0, held: false, fill: 0, live: false };
@@ -134,7 +135,8 @@ export function updateWork(dt){
 function draw(){
   const s = H.at;
   if (!s && !H.el) return;
-  const el = H.el || (H.el = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'handp' })));
+  if (!H.el){ H.el = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'handp' })); mirror(H.el, 'up-handp'); }
+  const el = H.el;
   const words = s ? (HAND_WORDS[s.what] || HAND_WORDS.slice)[G.hero] || 'WORK' : '';
   const wait = !!s && s.kind === 'pull' && !H.live;   // (nothing to pull on yet)
   const key = s ? s.kind + words + H.crowd + wait + inputKeys(INTERACT_KEY) : '';

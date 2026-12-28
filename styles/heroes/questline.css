@@ -13,7 +13,7 @@
   -webkit-mask-image:linear-gradient(transparent,#000 30px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(transparent,#000 30px,#000 calc(100% - 44px),transparent)}
 body.minimap-on #questline{top:calc(18px + var(--mm,172px) + 40px)}
 /* (in co-op the ping has the corner's top line) */
-#hud:has(#netping.on) #questline{margin-top:20px}
+body.up-netping #questline{margin-top:20px}
 #questline .ql-t{font:var(--hx-display-w) 18px/1.2 var(--hx-display);color:var(--hx-accent-hi);margin-bottom:9px}
 #questline ol{list-style:none;margin:0;padding:0}
 #questline li{position:relative;padding:0 var(--rail) 9px 0;min-height:14px;font:600 16px/1.25 var(--font-ui);letter-spacing:.02em;color:#d5dbe2}

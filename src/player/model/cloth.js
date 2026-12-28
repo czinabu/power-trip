@@ -407,7 +407,10 @@ export function stepCloth(target, dt, floor = -Infinity, view = null, lean = fal
 }
 
 /* drape every visible cloth over the current (still) pose: the model lab's posed figures */
-export function settleCloth(target, seconds = 1.5){
+export function settleCloth(target, seconds = 1.5){ const it = settleSlowly(target, seconds); while (!it.next().done); }
+/* the same, a few steps at a time: a robe takes tens of milliseconds to hang, a freeze if it is done in the middle of play.
+   The pose must hold still until it is through */
+export function* settleSlowly(target, seconds = 1.5){
   if (!target.cloth) return;
   target.vis.updateWorldMatrix(true, true);
   if (target.hair) settleHair(target, seconds);
@@ -416,9 +419,23 @@ export function settleCloth(target, seconds = 1.5){
     resetCloth(C);
     const segs = capsules(C);
     pinAll(C);
-    for (let t = 0; t < seconds; t += H) step(C, segs, -Infinity, ITER, H, false);
+    let k = 0;
+    for (let t = 0; t < seconds; t += H){ step(C, segs, -Infinity, ITER, H, false); if (!(++k & 3)) yield; }
     if (C.over && shown(C.over)) layOver(C);
     writeMesh(C);
     C.live = true;
+  }
+}
+/* a figure put down somewhere else in one go, its robe as it hung: every cloth taken along from where its group stood (`was`,
+   its world matrix then) to where it stands now. One that wasn't hanging yet starts from its rest shape */
+export function carryCloth(target, group, was){
+  if (!target.cloth) return;
+  group.updateWorldMatrix(true, true);
+  _m.copy(was).invert().premultiply(group.matrixWorld);
+  for (const C of target.cloth){
+    if (!C.live){ resetCloth(C); C.live = shown(C); continue; }
+    for (const A of [C.pos, C.prev]) for (let i = 0; i < A.length; i += 3){ _p.fromArray(A, i).applyMatrix4(_m).toArray(A, i); }
+    C.feel = null;
+    pinAll(C, C.pin1); capsules(C, C.segs1); writeMesh(C);
   }
 }

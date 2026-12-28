@@ -10,7 +10,7 @@
 #nextband{width:min(700px,100%);display:flex;flex-direction:column}
 #overlay:not(.st-victory,.st-dead) #nextband{display:none}
 /* (the fight's HUD goes: it showed through behind the words) */
-body:has(#overlay.paid[style*="flex"]) :is(#hud,#boonstrip,#banner){visibility:hidden}
+body.up-paid :is(#hud,#boonstrip,#banner){visibility:hidden}
 
 /* ---------- the shape ---------- */
 #overlay.paid .ov-head h2{margin:0;font:600 14px/1.2 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-soft)}

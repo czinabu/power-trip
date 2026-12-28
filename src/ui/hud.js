@@ -84,7 +84,14 @@ function jediReticle(){
 export const jediReticleAt = () => _jx;
 
 // write text/HTML only when it changed — the HUD refreshes every frame
-function setText(el, v){ if (el._t !== v){ el._t = v; el.textContent = v; } }
+// (the words that are there are rewritten in place: taking them out and putting new ones in makes the browser look again at
+// every rule about what is empty or first, up the whole page)
+function setText(el, v){
+  if (el._t === v) return;
+  el._t = v;
+  const t = el.firstChild;
+  if (v !== '' && t && t.nodeType === 3 && !t.nextSibling) t.data = v; else el.textContent = v;
+}
 function setHtml(el, v){ if (el._h !== v){ el._h = v; el.innerHTML = v; } }
 const $ = (id) => document.getElementById(id);
 
@@ -387,7 +394,7 @@ export function updateHud(){
     renderWeaponSlots();
     setText($('wpnLabel'), W.short || W.name);
     const ammoEl = document.getElementById('ammoLabel');
-    ammoEl.textContent = W.melee ? '— —' : (W.fire === 'rifle' && !player.zoom) ? 'SPEAR' : (player.overheat ? 'OVERHEAT' : Math.round((1 - player.heat) * 100) + '%');
+    setText(ammoEl, W.melee ? '— —' : (W.fire === 'rifle' && !player.zoom) ? 'SPEAR' : (player.overheat ? 'OVERHEAT' : Math.round((1 - player.heat) * 100) + '%'));
     document.getElementById('ab-blaster').classList.toggle('reloading', player.overheat);
     document.getElementById('ab-blaster').classList.toggle('nofp', !W.melee && player.overheat);
     document.getElementById('ab-reload').classList.toggle('cool', player.overheat || player.ventT > 0);

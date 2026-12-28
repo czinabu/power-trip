@@ -40,5 +40,5 @@ body.cutscene #moveon{opacity:0 !important}
 @media (max-width:900px){#handp{top:auto;bottom:24%}#handp .hnd-bar{width:190px}}
 /* a short screen: at the foot of it, with the words over it (ui/hud-stage.js) */
 @media (max-height:700px){body:not(.handsfull) #handp{top:auto;bottom:44px}}
-@media (max-height:700px){body:has(#handp.on) #teamupp{bottom:104px}}   /* (both of them at the foot of a short screen: one above the other) */
+@media (max-height:700px){body.up-handp #teamupp{bottom:104px}}   /* (both of them at the foot of a short screen: one above the other) */
 @media (max-height:520px){body:not(.handsfull) #handp{bottom:12px}}

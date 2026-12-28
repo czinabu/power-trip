@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { LOOK, LOOK_U, lookFrame, lookStand } from './render-look.js';   // before any material is made (engine/render-look.js)
+import './one-pass.js';   // ...and this (engine/one-pass.js)
 import { PICTURE } from '../data/render-look.js';
 import { ReflectPass } from './reflections.js';
 import './still-matrix.js';   // an object's matrix is rebuilt only when it has moved (engine/still-matrix.js)

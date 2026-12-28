@@ -187,7 +187,7 @@ html.desktop-app #overlay.st-menu.tab-system .ov-actions :is(#updBtn.on,#exitBtn
 #overlay.st-menu.nav-on:not(.nav-page,.mpage) #navhint{position:fixed;z-index:20;left:clamp(12px,5.2vw,96px);bottom:0;height:42px;display:flex;align-items:center;gap:18px;pointer-events:none;font:500 14px/1 var(--font-body);color:var(--hx-soft)}
 #navhint span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 #navhint kbd{min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;font:700 12px/1 var(--font-ui);border:0;border-radius:0;color:var(--hx-text);background:var(--hx-paper-solid);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 1.5px var(--hx-ink)}
-#navhint span:not(:has(kbd:nth-of-type(4))) kbd:last-of-type{margin-right:3px}
+#navhint span.few kbd.last{margin-right:3px}
 #overlay.st-menu :is(.fan-note,.build-ver){opacity:.85;color:var(--hx-soft)}
 #overlay.st-menu .fan-note{left:auto;right:150px;text-align:right;bottom:10px}
 #overlay.st-menu .build-ver{bottom:10px}

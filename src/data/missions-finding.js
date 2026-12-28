@@ -168,7 +168,7 @@ export const FINDING_MISSIONS = {
         stops: [
           { at: [-7.6, -1.9], rook: [-8.1, -3.75, 0], race: true, status: 'RACE HIM TO THE PLATE',
             go: [rook('Race you to the plate!'), you('Your legs are short.'), rook('So I\'ll run MORE!')],
-            won: [rook('You cheated. You have a jetpack.')], lost: [rook('I won. You have a jetpack, and I WON.')],
+            won: [rook('You cheated. You have long legs.')], lost: [rook('I won. You have long legs, and I WON.')],
             act: { what: 'notch', status: 'CUT HIS LINE FOR THIS YEAR', pose: 'tall', before: [rook('Do my line! Do my line!')] }, told: AT_THE_PLATE },
           { at: [18.5, -27], rook: [20.9, -26.1, -1.9], status: 'FOLLOW HIM INTO THE WRECK',
             go: [rook('Skye says you came down here because you were lost.'), you('I was passing.'), rook('Skye says nobody passes here.')],

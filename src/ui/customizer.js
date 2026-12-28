@@ -26,6 +26,7 @@ import { openKitBench, closeKitBench, kitBenchOpen } from './kitbench.js';
 import { pageTabs, pageTabClick } from './page-tabs.js';
 import { armorerHooks } from '../game/armorer.js';
 import { packHooks } from '../game/pack.js';
+import { packKnown } from '../game/not-yet.js';
 import { portraitSoon } from './portrait.js';
 
 // The rows are split over tabs (data/customize.js LOOK_TABS); the FACE or HELMET tab brings the camera in on the head.
@@ -36,6 +37,7 @@ let tab = 'head', past = [];         // the open tab, and the looks UNDO goes ba
 const shutOpen = new Set();          // the rows showing what is still locked
 let bladeOn = (() => { try { return localStorage.getItem('sw_standblade') === '1'; } catch(e){ return false; } })();   // the Jedi's blade, lit while dressing: put out unless asked for, it hides the clothes
 const wornKey = (p) => JSON.stringify(wornPicks(p));
+let standPack = packKnown();   // does the Mando on the stand wear his jetpack (game/not-yet.js)?
 let saved = wornKey(picks);   // what the player model is built from (the picks as worn: game/wardrobe.js)
 
 const hex = c => '#' + c.toString(16).padStart(6, '0');
@@ -185,7 +187,8 @@ export function refreshWornLook(){
   picks = loadPicks();
   syncHeroNames();
   portraitSoon();   // (a new look, or a hero's first: their picture for the loading screen)
-  if (wornKey(picks) === saved) return false;
+  if (wornKey(picks) === saved){ if (standPack !== packKnown()){ standPack = packKnown(); restyleShowcase(picks); } return false; }   // (the figure on the stand gets his jetpack, or loses it to a NEW GAME)
+  standPack = packKnown();
   dressPlayer();
   restyleShowcase(picks);
   return true;
@@ -203,6 +206,7 @@ packHooks.refit = refitPack;
 export function syncHeroNames(){
   const n = heroName('trooper');
   for (const el of document.querySelectorAll('.cz-tabs span[data-h="trooper"], #hero-trooper .hn')) el.textContent = n;
+  const fly = document.querySelector('#hero-mando [data-pack]'); if (fly) fly.textContent = packKnown() ? 'Jetpack flight, boosts and diving strikes' : 'Dives, slides and the high line';   // (and the Mando's card doesn't promise what his story keeps)
 }
 function dressPlayer(){
   saved = wornKey(picks);

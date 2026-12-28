@@ -808,7 +808,7 @@ export function standInfo(){
   const p = new THREE.Vector3(), low = footLows();
   return { low, tilt: [R.legL, R.legR].map(L => Math.acos(Math.min(1, Math.abs(_edge.set(0, 1, 0).transformDirection(L.ank.matrixWorld).y)))), step: feet.map(f => f.t), at: feet.map(f => f.at.toArray()),
     blade: shown === 'jedi' ? Math.abs(p.set(0, 1, 0).transformDirection(fig.saberBladeRoot.matrixWorld).z) : 0, form: idle.ease ? 'ease' : idle.id, hero: shown, night: homeNight(shown), seen: view.seen(),
-    turn: table.rotation.y, near, ring: rimRing.visible ? glowMat.opacity : 0, lit: !!fig.blade && fig.blade.blade.visible };
+    turn: table.rotation.y, near, ring: rimRing.visible ? glowMat.opacity : 0, lit: !!fig.blade && fig.blade.blade.visible, pack: !!fig.jetGlow };
 }
 export function leaveShowcase(){ warm = false; }   // the next visit re-warms (a new run builds a new arena)
 

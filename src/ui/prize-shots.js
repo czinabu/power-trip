@@ -10,6 +10,7 @@
 // is where on it the camera looks. A row with no view here (a power cell, a specialist, a forged temper: nothing to see on
 // the figure) keeps its icon (ROW_ICON), and so does anything that can't be drawn.
 
+import { standPicks } from '../game/pack.js';
 import * as THREE from 'three';
 import { photograph } from './showcase.js';
 import { buildSaberModel, buildRifleModel, buildBlasterModel } from '../player/model/index.js';
@@ -131,7 +132,7 @@ export function together(hero, list, views = VIEWS[hero]){
 export function prizeShots(hero, items, looks = [], { size = SIZE, views = VIEWS[hero] || {} } = {}){
   const out = new Map(), worn = wornPicks(loadPicks());
   // (on over what is worn, earned yet or not: the closest prize is shown too)
-  const wear = (list, parts) => { const look = lookOf({ ...worn, [hero]: { ...worn[hero], ...Object.fromEntries(list.map(x => [x.row, x.id])) } });
+  const wear = (list, parts) => { const look = lookOf(standPicks({ ...worn, [hero]: { ...worn[hero], ...Object.fromEntries(list.map(x => [x.row, x.id])) } }));
     return parts ? { ...look, [hero]: { ...look[hero], parts: { ...(look[hero] || {}).parts, ...parts } } } : look; };
   const take = (list, opts, cams = list.map(x => viewOf(views, x)), keys = list.map(x => x.row + ':' + x.id)) => {
     const shots = photograph({ hero, paper: paperOf(hero), size, views: cams, ...opts });

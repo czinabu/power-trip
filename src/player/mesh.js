@@ -8,7 +8,7 @@ import { player } from '../state.js';
 import { buildHeroModel } from './model/index.js';
 import { SAMPLE_LOOKS, mergeLook } from './model/appearance.js';
 import { lookFromPicks, wornPicks } from '../data/customize.js';
-import { packPicks } from '../game/pack.js';
+import { packPicks, standPicks } from '../game/pack.js';
 
 /* the hero look: the player's customizer picks (saved in localStorage), with dev overrides on top:
    ?style=shard|ink|forged  ?look=<a SAMPLE_LOOKS name> */
@@ -22,8 +22,8 @@ export function savePicks(picks){ try { localStorage.setItem(PICKS_KEY, JSON.str
 // (`packless`: the Mando hasn't earned his jetpack yet, so his back is bare: game/pack.js)
 export const lookOf = (picks) => mergeLook(lookFromPicks(picks), picks && picks.packless ? mergeLook(DEV_LOOK, { mando: { packless: true } }) : DEV_LOOK);
 // the picks the hero wears: what is picked, less what the campaign hasn't unlocked yet (data/customize.js wornPicks)
-export const wornLook = (picks = loadPicks()) => lookOf(wornPicks(picks));
-// ...and on the player himself, the jetpack only once the run has earned it (game/pack.js; the customizer's figure wears it always)
+export const wornLook = (picks = loadPicks()) => lookOf(standPicks(wornPicks(picks)));
+// ...and on the player himself, the jetpack only once the run has earned it (game/pack.js; a figure on a stand, once his story has: standPicks)
 const playerLook = (picks = loadPicks()) => playAs ? mergeLook(lookOf({}), playAs) : lookOf(packPicks(wornPicks(picks)));
 // somebody else's look on your own body, for as long as the story has you play as them (Tavi's trial: game/tavi-trial.js), or null
 var playAs = null;   // (a var: the model is built while this file is still loading)

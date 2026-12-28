@@ -18,7 +18,8 @@ import { optionOpen } from './wardrobe.js';
 import { profileOf, ladder, rungOf, rungNeeds } from './profile.js';
 import { partWords } from './next-up.js';
 import { lookOfRank } from '../data/rank-looks.js';
-import { REWARD_WORDS, orWords } from '../data/reward-words.js';
+import { shownPower } from './not-yet.js';
+import { REWARD_WORDS, NOT_YET_WORDS, orWords } from '../data/reward-words.js';
 
 const KIT = { jedi: () => [JEDI_AUTO, JEDI_STORE], mando: () => [MANDO_AUTO, MANDO_STORE], trooper: () => [TROOPER_AUTO, TROOPER_STORE] };
 // 'FORCE JUMP II · HOLD' reads Force Jump II
@@ -26,8 +27,9 @@ const nice = (s) => String(s).split(' · ')[0].split(' ').map(w => /^[IVX]+$/.te
 
 // one thing handed over, or the two halves of a pair: [[key, name], …]
 function row(list){
-  const [a, b] = list.map(([key]) => REWARD_WORDS[key] || ['spark', '']);
-  return { nm: list.map(x => x[1]).join(' or '), ico: a[0], say: b ? orWords(a[1], b[1]) : a[1] };
+  const kept = ([key]) => shownPower(key) ? null : NOT_YET_WORDS[key];   // (what the Mando's story still keeps goes by another name)
+  const [a, b] = list.map(x => kept(x) ? kept(x).slice(1) : REWARD_WORDS[x[0]] || ['spark', '']);
+  return { nm: list.map(x => kept(x) ? kept(x)[0] : x[1]).join(' or '), ico: a[0], say: b ? orWords(a[1], b[1]) : a[1] };
 }
 
 // c: the chapter as the run tells it (its id) · last: the campaign's last one, which pays for the campaign too

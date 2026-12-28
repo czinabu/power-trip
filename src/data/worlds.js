@@ -1417,7 +1417,8 @@ const KM_BEATS = { fog: 0x4a5a68, fill: 1.0, tint: 0xd8ecff };
       troops: { ...I.warfront.troops, fronts: [{ x: 134, z: -10, len: 18, ax: 1, gap: 26, n: 9 }, { x: -134, z: -10, len: 18, ax: 1, gap: 26, n: 9 }] } } };
 }
 export const HUB_WORLDS = {
-  tyHall: { ...TY, fog: 0xc8dce4, fogStart: 1.0, fogEnd: 3.4, light: TY_LIGHT,
+  tyHall: { ...TY, backdrop: TY_VIEW.map(v => v.kind === 'pines' ? { ...v, skip: [[-Math.PI / 2, 0.17]] } : v),   // (no pines before the great door: the peaks, past the stair)
+    fog: 0xc8dce4, fogStart: 1.0, fogEnd: 3.4, light: TY_LIGHT,
     floor: { kind: 'flagstone', base: 0xa49a90, seed: 17 }, outer: 0x8a8476, ground: TY_GROUND,
     ambient: { kind: 'dust', color: 0xfff4dc, count: 120, size: 0.24 },
     warfront: { flyers: [{ kind: 'freighter', count: 1, alt: [140, 200], speed: [20, 30], every: [30, 50] }], epic: false },
@@ -1425,8 +1426,8 @@ export const HUB_WORLDS = {
   tyCouncil: { ...TY, fog: 0xc8dce4, fogStart: 1.0, fogEnd: 3.4, light: { ...TY_LIGHT, dir: [10, 40, 30] },
     floor: { kind: 'flagstone', base: 0xa0968c, seed: 23 }, outer: 0x8a8476, ground: TY_GROUND,
     ambient: { kind: 'dust', color: 0xfff4dc, count: 70, size: 0.22 }, beats: { fog: 0xc8dce4, fill: 1.0, tint: 0xfff0d8 }, sound: 'temple' },
-  // the landing platform: the Grand Hall's front terrace out under the sky, a shuttle on its pad, ships passing over
-  tyLanding: { ...TY, backdrop: TY_VIEW.map(v => v.kind === 'peaks' ? { ...v, r: v.r.map(r => r * 1.75), h: v.h.map(h => h * 1.2) } : v), fog: 0xc8dce4, fogStart: 1.0, fogEnd: 3.4, light: { ...TY_LIGHT, dir: [-34, 40, -8] },
+  // the landing platform: the terrace behind the council chamber, out under the sky, a shuttle on its pad, ships passing over
+  tyLanding: { ...TY, backdrop: TY_VIEW.map(v => v.kind === 'peaks' ? { ...v, r: v.r.map(r => r * 1.75), h: v.h.map(h => h * 1.2) } : v), fog: 0xc8dce4, fogStart: 1.0, fogEnd: 3.4, light: { ...TY_LIGHT, dir: [-34, 40, 8] },
     floor: { kind: 'flagstone', base: 0xa89e90, seed: 29 }, outer: 0x8a8476, ground: TY_GROUND,
     ambient: { kind: 'dust', color: 0xfff4dc, count: 60, size: 0.22 },
     warfront: { flyers: [{ kind: 'freighter', count: 2, alt: [90, 160], speed: [18, 28], every: [18, 34] }], epic: false },

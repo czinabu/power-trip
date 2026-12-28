@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE VALLEY OUTSIDE THE TEMPLE — boots the BUILT game (dist/index.html) and walks out of the Jedi temple on foot
 // (data/zones.js ZONES.tython, data/zone-tython.js, game/valley.js, world/zones/tython-plan.js):
-//   · the Jedi walks under the landing platform's arch into the valley, and back up the stair into the landing platform;
+//   · the Jedi walks out of the Grand Hall's great door into the valley, and back up the stair into the hall;
 //     the others reach it from their own hub's mode table, once THE GATE WAKES is closed;
 //   · THE YOUNG GROVE: your own ring first, then whoever has come home; F plants, the tree stays, and it is there next visit;
 //   · HOWLING RIDGE: read the tracks, get past the pack, beat the longarm, tell the warden: the storm lifts, no more packs,
@@ -72,13 +72,13 @@ const run = async ([hero, part]) => {
     await until(() => GAME.G.mode === 'play' && GAME.G.hub, null, 120000); await settle();
     // THE WAY OUT
     if (hero === 'jedi' && part === 'door'){
-      await page.evaluate(() => GAME.hub.goWing('landing')); await until(() => GAME.G.hub && GAME.G.hubWing === 'landing' && !GAME.G.paused); await page.waitForTimeout(500); await settle();
+      await page.evaluate(() => GAME.hub.goWing('hall')); await until(() => GAME.G.hub && GAME.G.hubWing === 'hall' && !GAME.G.paused); await page.waitForTimeout(500); await settle();
       const H = await page.evaluate(() => GAME.shared.arenaHalf);
       await stand(0, -H + 12); await frames(1.2); await shot('arch');
-      check(await page.evaluate(() => GAME.G.hub && !GAME.G.zone), 'jedi: near the arch, still in the temple');
+      check(await page.evaluate(() => GAME.G.hub && !GAME.G.zone), 'jedi: near the great door, still in the temple');
       await stand(0, -H + 5); await page.keyboard.down('w');
       const out = await inZone(); await page.keyboard.up('w');
-      check(out, 'jedi: walking under the arch leads out into the valley');
+      check(out, 'jedi: walking out of the great door leads out into the valley');
       if (!out) await page.evaluate(() => GAME.zone.startZone('tython'));
     } else if (hero === 'jedi') await page.evaluate(() => GAME.zone.startZone('tython'));
     else {
@@ -238,8 +238,8 @@ const run = async ([hero, part]) => {
     if (part !== 'door'){ for (const e of [...new Set(errors)].slice(0, 6)) check(false, `${hero}: ${e}`); return page.close(); }
     if (hero === 'jedi'){
       await stand(0, 171, 0, 18.1); await page.keyboard.down('w'); const home = await until(() => GAME.G.mode === 'play' && GAME.G.hub && !GAME.G.zone && !GAME.G.paused, null, 120000); await page.keyboard.up('w');
-      check(home && await page.evaluate(() => GAME.G.hubWing === 'landing'), 'jedi: up the stair and through the door is the landing platform'); await frames(1);
-      const h = await page.evaluate(() => [GAME.player.group.position.x, GAME.player.group.position.z, GAME.shared.arenaHalf]); check(Math.abs(h[0]) < 8 && h[1] < -h[2] + 16, `jedi: in under the arch (${h.map(v => v.toFixed(1))})`); await shot('home');
+      check(home && await page.evaluate(() => GAME.G.hubWing === 'hall'), 'jedi: up the stair and through the door is the Grand Hall'); await frames(1);
+      const h = await page.evaluate(() => [GAME.player.group.position.x, GAME.player.group.position.z, GAME.shared.arenaHalf]); check(Math.abs(h[0]) < 8 && h[1] < -h[2] + 16, `jedi: in by the great door (${h.map(v => v.toFixed(1))})`); await shot('home');
     }
   } catch (e){ check(false, `${hero}: ${e.message}`); }
   for (const e of [...new Set(errors)].slice(0, 6)) check(false, `${hero}: ${e}`);

@@ -31,6 +31,7 @@ import { popupHooks } from '../ui/popups.js';
 import { inputKeys } from '../engine/gamepad.js';
 import { profileOf, saveProfile } from '../game/profile.js';
 import { S } from '../audio/sfx.js';
+import { towMesh } from './tow.js';
 import { net, connected } from '../net/session.js';
 
 const F = FREE, _b = { x: 0, y: 0, z: 0 };
@@ -47,13 +48,18 @@ export function layFree(at){
   Object.assign(D, { x: 0, a: 0, vx: 0, va: 0, y: 0, vy: 0, roll: 0, yaw: 0, pitch: 0, dive: 0, slamT: 0, slamCd: 0, boostT: 0, boostCd: 0, crashT: 0, scrapeT: 0, slow: 1, leap: null, leapCd: 0, grip: 0 });
   stand(true);
 }
-export function dropFree(){ if (!D.free) return; if (riding()) player.ride = null; if (D.bike) D.bike.drop(); D.bike = null; D.free = null; shared.rideView = null; breakTrail('me'); }
+export function dropFree(){ if (!D.free) return; if (D.free.tow) D.free.tow.g.removeFromParent(); if (riding()) player.ride = null; if (D.bike) D.bike.drop(); D.bike = null; D.free = null; shared.rideView = null; breakTrail('me'); }
 // the bike itself: silent while it only stands there
 function stand(quiet){
   if (D.bike) D.bike.drop();
   D.bike = makeBike(D.free.kind, { quiet }); D.bike.g.name = 'hero-speeder'; shared.arenaGroup.add(D.bike.g); D.free.home = shared.arenaGroup; show(0);
 }
 
+/* what it tows, for a quest: a loaded sled, which cuts deep and holds it back, or a brush, which leaves nothing (game/salt-trail.js) */
+export function towing(kind){
+  const V = D.free; if (!V || (V.tow && V.tow.kind) === kind) return; if (V.tow) V.tow.g.removeFromParent(); V.tow = null;
+  if (kind){ V.tow = { kind, g: towMesh(kind), x: V.x - Math.sin(V.yaw) * 4, z: V.z - Math.cos(V.yaw) * 4 }; shared.arenaGroup.add(V.tow.g); }
+}
 /* ---------- on and off ---------- */
 export function mountFree(){
   const V = D.free; if (!V || riding()) return false;
@@ -151,7 +157,7 @@ function drive(V, s, f, dt){
   V.turn += (s * (ahead < -0.5 ? -1 : 1) * rate - V.turn) * (1 - Math.exp(-F.turnEase * dt)); V.yaw = wrapAngle(V.yaw + V.turn * dt);
   // the throttle, along the nose; and how much of what goes sideways is let go
   const nx = Math.sin(V.yaw), nz = Math.cos(V.yaw), sx = nz, sz = -nx; let a = V.vx * nx + V.vz * nz, c = V.vx * sx + V.vz * sz;
-  const top = boost ? F.boost.v : F.cruise * Math.max(0, f), ease = (n, to, d) => n < to ? Math.min(to, n + d) : Math.max(to, n - d);
+  const heavy = V.tow ? V.tow.kind === 'sled' ? F.tow.sled : F.tow.brush : 1, top = boost ? F.boost.v * heavy : F.cruise * heavy * Math.max(0, f), ease = (n, to, d) => n < to ? Math.min(to, n + d) : Math.max(to, n - d);
   if (!up(V) || boost){
     if (boost) a = ease(a, top, F.boost.push * dt);
     else if (f > 0) a = ease(a, top, (a > top ? F.coast * 2.4 : F.push * (1.25 - 0.8 * a / F.cruise)) * dt);
@@ -210,7 +216,7 @@ function ram(V){
 function wake(V, v, dt){
   if (!(dt > 0)) return;
   const wet = onBrine(V.x, V.z);
-  if (!wet) layTrail('me', V.x, V.y, V.z, clamp(v / 14, 0.25, 1)); else breakTrail('me');
+  if (wet || V.tow && V.tow.kind === 'brush') breakTrail('me'); else layTrail('me', V.x, V.y, V.z, V.tow ? 1 : clamp(v / 14, 0.25, 0.8));
   if (up(V) || v < 7) return;
   if ((V.dust -= dt * (v / 26 + Math.abs(V.side) * 0.12)) > 0) return; V.dust = 0.07;
   const s = rand(-0.5, 0.5), at = V3(V.x - Math.sin(V.yaw) * 1.7 + Math.cos(V.yaw) * s, V.y + 0.12, V.z - Math.cos(V.yaw) * 1.7 - Math.sin(V.yaw) * s);
@@ -226,6 +232,10 @@ function show(dt){
   D.yaw += ((D.slamT > 0 ? -D.slamDir * 0.16 : V.turn * 0.1) - D.yaw) * e; D.pitch += (slope + D.dive * 0.5 - (D.boostT > 0 ? 0.08 : 0) - D.pitch) * e;
   const wob = D.crashT > 0 ? Math.sin(t * 24) * 0.12 * Math.min(1, D.crashT) : 0, low = on || V.come ? 1 : 0.62;   // (nobody on it: it sinks a little, and only just breathes)
   B.g.position.set(V.x, V.y + DRIVE.hover * low + Math.sin(t * (on ? 5.3 : 1.7)) * DRIVE.bob - D.dive * 0.5, V.z); B.g.rotation.set(D.pitch + wob * 0.5, V.yaw + D.yaw, D.roll + wob);
+  if (V.tow){   // it follows on its rope
+    const T = V.tow, bx = V.x - nx * 1.6, bz = V.z - nz * 1.6, dx = T.x - bx, dz = T.z - bz, d = Math.hypot(dx, dz) || 1, l = 3.4; if (d > l){ T.x = bx + dx / d * l; T.z = bz + dz / d * l; }
+    T.g.position.set(T.x, groundAt(T.x, T.z, V.y + 1) + 0.02, T.z); T.g.rotation.y = Math.atan2(bx - T.x, bz - T.z);
+  }
   B.step(t, on || V.come ? clamp(0.3 + v / F.boost.v * 0.45 + (D.boostT > 0 ? 0.5 : 0), 0, 1.3) : 0.04);
 }
 /* once a frame, whether or not he is on it (main.js) */

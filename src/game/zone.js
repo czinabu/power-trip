@@ -45,6 +45,7 @@ import { MUSIC } from '../audio/music.js';
 import { startZoneFights, updateZoneFights, zoneTier } from './zone-fights.js';
 import { startZoneQuests, updateZoneQuests, zoneQuestMarks } from './zone-quests.js';
 import { startHunts, updateHunts } from './bounty.js';
+import { startCrust, updateCrust } from './salt-crust.js';
 import { endMission } from './mission.js';
 import { armDropIn } from './drop-in.js';
 import { roomToLook } from './blocking.js';
@@ -113,6 +114,7 @@ export function startZone(key = 'jedha', opts = {}){
     if (!at && fresh) armDropIn('zone', { stones: () => ZN.Z ? ZN.Z.waystones : [], land: (w) => { noteZone(ZN.key, 'stones', w.id); land([w.x, w.z + 3, Math.PI]); } });
   }
   startZoneFights(Z, key); startZoneQuests(key, Z);   // its patrols and its people (game/zone-fights.js, game/zone-quests.js)
+  startCrust(key, !!(zoneMemo(key).quests || {}).crust);   // the thin salt on the flats of Orvane (game/salt-crust.js)
   startValley(key, Z);   // the valley outside the temple: the grove, the herd, the children, the old ship (game/valley.js)
   startHunts(key, Z);   // ...and the board of people somebody is looking for (game/bounty.js)
   MUSIC.setCue && MUSIC.setCue(null);
@@ -193,7 +195,7 @@ export function updateZone(dt){
   if (G.zoneFallT > 0 && (G.zoneFallT -= dt) <= 0){ G.zoneFallT = 0; wake(); }
   const held = G.paused || G.skillSelect || G.cutscene;
   updateValley(held ? 0 : dt);
-  updateHunts(held ? 0 : dt);
+  updateHunts(held ? 0 : dt); updateCrust(held ? 0 : dt);
   updateZoneQuests(held ? 0 : dt);
   if (held && coopLive() && !G.cutscene) updateZoneFights(dt);   // (a shared zone runs on behind this screen's card or pause: the party is still out there)
   if (held) return;

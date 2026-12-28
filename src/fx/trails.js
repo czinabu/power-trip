@@ -6,6 +6,7 @@
                                   k: how deep, 0..1. y: how high they are off the ground (up in the air they leave none)
      breakTrail(who)              they got off, or were set down somewhere else: the next piece starts afresh
      trailPoints(who)             [[x, z], …] where they have been, oldest first
+     wipeTrail(who, x, z, r)      brushed out, within r of there: how many pieces went
 
    One ribbon mesh holds every piece of everybody's, the oldest given up first; laying one writes four corners. */
 
@@ -47,6 +48,15 @@ export function setTrails(t){
 }
 export const breakTrail = (who) => { last.delete(who); };
 export const trailPoints = (who) => points.get(who) || [];
+export function wipeTrail(who, x, z, r){
+  let n = 0; for (const p of points.get(who) || []){
+    if (p[2] < 0 || Math.abs(p[0] - x) > r || Math.abs(p[1] - z) > r || Math.hypot(p[0] - x, p[1] - z) > r) continue;
+    if (head - p[2] <= max){ const i = (p[2] % max) * 4, C = mesh.geometry.attributes.aCut; for (let k = 0; k < 4; k++) C.array[(i + k) * 3 + 2] = 0; C.addUpdateRange(i * 3, 12); C.needsUpdate = true; }
+    p[2] = -1; n++;
+  }
+  return n;
+}
+export function wipeAll(x, z, r){ for (const who of points.keys()) wipeTrail(who, x, z, r); }
 export const trailCount = () => Math.min(head, max);
 export function layTrail(who, x, y, z, k = 1){
   if (!on) return;
@@ -66,5 +76,5 @@ export function layTrail(who, x, y, z, k = 1){
   head++;
   last.set(who, { x, y: g, z, s: s > 4000 ? 0 : s, k, l: now });
   if (!points.has(who)) points.set(who, []);
-  const q = points.get(who); q.push([x, z]); if (q.length > max) q.shift();
+  const q = points.get(who); q.push([x, z, head - 1]); if (q.length > max) q.shift();
 }

@@ -14,3 +14,14 @@ export const RAIDER = {
   town: 74, bored: 12,                          // they won't ride in among the houses (half its width), and lose interest after so long
   come: [95, 125], letGo: 250, gone: 130,       // where they come in from · too far off to go on with · and once they have turned for home
 };
+/* THE WAR SKIFF in open country (speeder/war-skiff.js): a deck of guns that comes round beside you. It has no health: it is flown and fought
+   by the men on it, and when the last of them is off it, it goes down. */
+export const WARSKIFF = {
+  crew: [[0, -3.4], [-1.1, 0.4], [1.1, 0.4], [0, 1.9]],   // where they stand: [across, along]. The first is at the wheel
+  hp: 0.95, burst: 4, gap: 0.14, rest: [2.2, 3.8], tell: 0.7, spread: 0.05, dmg: 0.42, from: 48,   // each of them, and his gun
+  side: 15, ahead: 7, ring: 21, top: 40, circle: 13, ease: 1.35, yaw: 1.5,   // beside you, or round you if you stand · how fast · and it is slow to answer
+  half: 2.4, long: 5.2, deck: 1.5, r: 2.7,      // how big it is, how high its deck, how wide it is against a rock
+  bump: 17, rock: 0.34,                         // your speeder thrown into its side: what each of them takes, and how far it heels
+  gun: { every: [5.5, 8], tell: 1.25, r: 3.8, dmg: 24, lead: 0.85, from: 60 },   // the big gun on the bow: a ring on the ground, and then the shell
+  fleet: { v: 25, gap: 15, chase: 31, wait: 5 },                      // the whole fleet on a trail: m/s, metres between them, and once they have seen you
+};

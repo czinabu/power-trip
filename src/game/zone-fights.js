@@ -53,8 +53,11 @@ export const zonePatrols = () => roaming().length;   // (tests)
 // how tough a foe sent now is: the district's tier (its health is set as it spawns, enemies/elites.js enemyHpScale)
 // a zone's patrols can end for good, once one of its quests is done (data/zone-tython.js `quiet`; in a party, by the host)
 const quiet = () => !!(F.key && F.life.quiet && (zoneMemo(F.key).quests || {})[F.life.quiet]);
+const doneHere = (id) => !!(id && F.key && (zoneMemo(F.key).quests || {})[id]);
+// who is out there: other lists once a quest has changed the place for good (`after`: data/zone-orvane.js)
+const threats = () => F.life.after && doneHere(F.life.after.quest) ? F.life.after.threat : F.life.threat;
 export function zoneTier(x, z){
-  const d = F.Z && districtAt(F.Z, x, z), th = d && F.life && F.life.threat[d.id];
+  const d = F.Z && districtAt(F.Z, x, z), th = d && F.life && threats()[d.id];
   return th && th.tier ? th.tier : 1;
 }
 
@@ -81,7 +84,7 @@ export function updateZoneFights(dt){
   for (const id in here){
     F.inT[id] = (F.inT[id] || 0) + FIGHT_TUNE.every;
     F.rest[id] = Math.max(0, (F.rest[id] || 0) - FIGHT_TUNE.every);
-    const th = F.life.threat[id];
+    const th = threats()[id];
     if (!th || !th.tier || quiet() || F.inT[id] < (th.first || FIGHT_TUNE.first) || F.rest[id] > 0) continue;
     const mine = live.filter(e => e.zr === id);
     if (mine.length) continue;   // its patrol is still out
@@ -123,11 +126,13 @@ const COMPASS = ['SOUTH', 'SOUTH-EAST', 'EAST', 'NORTH-EAST', 'NORTH', 'NORTH-WE
 let bands = 0;
 function sendRiders(id, th, at, hs){
   const was = G.waveTotal, L = F.life.lookout; G.waveTotal = th.tier;
-  const band = [...th.ride[bands++ % th.ride.length], ...Array(Math.min(FIGHT_TUNE.partyMax, hs.length - 1)).fill('gun')];
+  const band = [...th.ride[bands++ % th.ride.length].map(r => r === 'skiff' && doneHere(F.life.noSkiffs) ? 'gun' : r), ...Array(Math.min(FIGHT_TUNE.partyMax, hs.length - 1)).fill('gun')];
   for (const e of sendRaid(band, at.x, at.z, at.h.x, at.h.z)) e.zr = id;
   G.waveTotal = was;
   if (L && (zoneMemo(F.key).quests || {})[L.quest]) showBanner(L.title, 'Riders from the ' + COMPASS[Math.round(Math.atan2(at.x - at.h.x, at.z - at.h.z) / (Math.PI / 4) + 8) % 8].toLowerCase() + '.', 2.6, { kicker: L.kicker });
 }
+// a few riders sent after somebody by a quest: they hunt like any others and are let go like them
+export function sendHunters(roles, at){ const h = { x: at.x, z: at.z }, p = pickFar([h], heroes()); if (!p) return; const was = G.waveTotal; G.waveTotal = zoneTier(p.x, p.z); for (const e of sendRaid(roles, p.x, p.z, h.x, h.z)) e.zr = 'flats'; G.waveTotal = was; }
 let packs = 0;
 function sendPatrol(id, th, at, n = th.n){
   const pack = 'z' + ++packs;   // (beasts run as one pack: beasts/brain.js)

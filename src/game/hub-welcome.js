@@ -155,10 +155,10 @@ function dropBeacon(){ if (W.beacon){ removeMarker(W.beacon); W.beacon = null; }
 function beaconAt(tag, x, z, r){
   if (W.at === tag && W.beacon) return;
   dropBeacon(); W.at = tag;
-  W.beacon = makeBeacon(x, z, groundAt(x, z, 2.5), TUNE.beacon, r);
-  // (brighter than a mission's: the temple's halls are pale, and this one has to read from across them)
+  W.beacon = makeBeacon(x, z, groundAt(x, z, 2.5), TUNE.beacon, r, true);
+  // (stronger than a mission's: the temple's halls are pale, and no mark in the world stands over this one)
   const { beam, ring } = W.beacon.userData;
-  beam.material.opacity = TUNE.beamAlpha; beam.scale.set(r > 2 ? 2.2 : 1.2, 1.6, r > 2 ? 2.2 : 1.2); beam.position.y = 11;
+  beam.material.opacity = TUNE.beamAlpha;
   ring.material.depthTest = false; ring.renderOrder = 3;
 }
 // the way to a wing from this one: the door that starts the shortest walk there, through as many wings as it takes (the
@@ -219,9 +219,7 @@ export function updateWelcome(dt){
     const there = G.hubWing === now.wing && reached(s);
     if (there !== W.there){ W.there = there; if (there){ W.greetT = 0; W.lineT = TUNE.lineHold; } }
     pulseMarker(W.beacon, dt, G.gt);
-    // the column fades as the hero walks into it (the camera inside it would wash the screen gold), the ring stays
-    const b = W.beacon, p = playerPos(), d = Math.hypot(p.x - b.position.x, p.z - b.position.z);
-    b.userData.beam.material.opacity = TUNE.beamAlpha * Math.min(1, Math.max(0, (d - 3) / 9));
+    const b = W.beacon;
     target = { x: b.position.x, z: b.position.z };
   }
   if (W.greetT > 0){ W.greetT -= dt; W.lineT = TUNE.lineHold; }

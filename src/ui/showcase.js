@@ -780,6 +780,7 @@ const EASY = { armR: { sh: [0.04, 0, 0.2], el: [-0.22, 0, -0.09] }, armL: { sh: 
 let film = null;   // (the target a kept subject is drawn to, over and over)
 export const doneWith = (group) => retire(group);   // (a subject with `keep`, once nobody will ask for it again)
 export function photograph({ hero, look, subject = null, paper = null, size = 208, views, saber = false, develop = null }){
+  if (fig.aurora) fig.aurora.visible = false;   // (a card's picture is of the outfit alone; the next frame of the stand lights it again)
   const keep = { ...fig }, was = { R, hipsY, cpuSkinned, shown, rifleOn, figTop, standWarm, warmAt, bg: stage.background, turn: table.rotation.y, group: fig.group.visible, spot: spot.intensity };
   const hid = [...STAND_BITS, ...kitSets().flatMap(k => [k.room, k.pad])].filter(o => o.visible);
   const target = renderer.getRenderTarget(), rim = inkRim.value, own = heroRim.value; _sky.copy(hemi.color);

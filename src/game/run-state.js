@@ -118,6 +118,7 @@ export const HOLDS = {
   cardUp:      'a chapter card is up (game/campaign.js)',
   sbMenu:      'the sandbox panel is open (game/sandbox.js)',
   sbPlan:      'the sandbox battle setup is up (game/battlesim.js)',
+  flying:      'your own ship is being flown (flight/flight.js): the hub behind it stands still, and space is drawn in its place',
   calm:        'the calm after a chapter (game/aftermath.js): play goes on, nobody falls',
 };
 export const holds = () => Object.keys(HOLDS).filter(k => G[k]);

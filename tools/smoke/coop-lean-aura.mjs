@@ -9,7 +9,7 @@ try {
   const { host, guest, until } = pair;
   await host.evaluate(() => GAME.PROFILE.shiftAlign(90, 'jedi', 'test', true)); await guest.evaluate(() => GAME.PROFILE.shiftAlign(-90, 'trooper', 'test', true));
   await until(host, () => { const t = GAME.leanAura.theirs()[0]; return t && t.soot > 0.5; }, 30, 'the host seeing the trooper\'s soot');
-  await until(guest, () => { const t = GAME.leanAura.theirs()[0]; return t && t.w > 0.2 && t.mode === 0; }, 30, 'the guest seeing the Jedi\'s light');
+  await until(guest, () => { const t = GAME.leanAura.theirs()[0]; return t && t.aurora > 0.4 && t.mode === 0; }, 30, 'the guest seeing the Jedi\'s light');
   need(!errors.length, errors.join('\n')); console.log('ok: each sees the side the other leans to');
 } catch(e){ failed = true; console.error('FAIL: ' + e.message); }
 process.exit(failed ? 1 : 0);

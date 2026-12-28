@@ -19,7 +19,7 @@ import { chapterOrder, forHero } from '../data/campaign.js';
 import { loadPicks, savePicks } from '../player/mesh.js';
 import { pageTabs, pageTabClick } from './page-tabs.js';
 import { slotRail, slotBody, lockFold, keepScroll, putScroll } from './bench-panel.js';
-import { restyleShowcase, focusShowcase, spinShowcase, showcaseRifle, showcaseKit } from './showcase.js';
+import { restyleShowcase, focusShowcase, spinShowcase, showcaseRifle, showcaseKit, setTurntable, turntableOn } from './showcase.js';
 
 const overlay = document.getElementById('overlay');
 const panel = document.createElement('div');
@@ -101,7 +101,7 @@ function render(keep = false){
     <div class="kb-meter"><span>${W.count}</span><div class="kb-bar"><i style="width:${all ? Math.round(have / all * 100) : 0}%"></i></div><b>${have} / ${all}</b></div>
     ${live ? '<p class="kb-live">A run is on: your kit is changed between runs. Look it over here, and fit new parts from the main menu.</p>' : ''}
     <div class="bp-split">${slotRail(slots(), slot[hero])}<div class="bp-parts${live ? ' kb-locked' : ''}">${tray(row(slot[hero]))}</div></div>
-    <div class="bp-foot">${readout()}<div class="kb-foot"><div class="kb-btn" id="kbdone">${W.done}</div><div class="kb-hint">${W.hint}</div></div></div>
+    <div class="bp-foot">${readout()}<div class="kb-foot"><div class="kb-btn" id="kbdone">${W.done}</div><div class="kb-hint">${W.hint}<u class="kb-turn" data-turn aria-pressed="${turntableOn()}">Turntable ${turntableOn() ? 'on' : 'off'}</u></div></div></div>
   </div>`;
   putScroll(panel, was);
 }
@@ -149,6 +149,7 @@ panel.addEventListener('click', (e) => {
   const sl = t.closest('[data-slot]');
   if (sl){ if (sl.dataset.slot !== slot[hero]){ slot[hero] = sl.dataset.slot; S.uiClick(); render(); } return; }   // another slot (ui/bench-panel.js)
   if (t.closest('[data-bpfold]')){ showShut = !showShut; S.uiClick(); render(true); return; }   // the parts still to earn: shown or folded
+  if (t.closest('[data-turn]')){ setTurntable(!turntableOn()); S.uiClick(); render(true); return; }   // (the customizer's switch too: ui/customizer.js)
   if (pageTabClick(e)) return;   // APPEARANCE: back to the customizer (ui/customizer.js)
   if (t.closest('#kbclose') || t.closest('#kbdone')) return closeKitBench();
 });

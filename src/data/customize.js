@@ -384,6 +384,34 @@ export const CUSTOMIZE = {
   ],
 };
 
+// THE CUSTOMIZER'S TABS (ui/customizer.js): each hero's rows by what they dress, in the order shown. `close` tabs bring the
+// camera in on the head. A row listed in none of them shows on the last tab, so a new one is never lost
+export const LOOK_TABS = {
+  jedi: [
+    { id: 'head',    label: 'FACE',    close: true, rows: ['skin', 'hair', 'hairColor', 'beard', 'eyes', 'marks'] },
+    { id: 'wear',    label: 'OUTFIT',  rows: ['outfit', 'hood', 'outerRobe', 'neck', 'guard', 'forearms', 'build'] },
+    { id: 'colours', label: 'COLOURS', rows: ['robe', 'tunic', 'plate', 'legion', 'leather', 'trim'] },
+    { id: 'details', label: 'DETAILS', rows: ['robetrim', 'paththread', 'world', 'tally', 'wear'] },
+  ],
+  mando: [
+    { id: 'head',    label: 'HELMET',  close: true, rows: ['helmet', 'helmpaint', 'visor'] },
+    { id: 'wear',    label: 'ARMOUR',  rows: ['shoulders', 'cape', 'capetrim', 'pelt', 'banner', 'build'] },
+    { id: 'colours', label: 'COLOURS', rows: ['armor', 'accent', 'leather', 'suit', 'cloth'] },
+    { id: 'details', label: 'DETAILS', rows: ['paint', 'world', 'tally', 'wear'] },
+  ],
+  trooper: [
+    { id: 'head',    label: 'HELMET',  close: true, rows: ['helmet', 'visor'] },
+    { id: 'wear',    label: 'ARMOUR',  rows: ['shoulders', 'gear', 'kama', 'kamatrim', 'cloak', 'build'] },
+    { id: 'colours', label: 'COLOURS', rows: ['legion', 'livery', 'cloth'] },
+    { id: 'details', label: 'DETAILS', rows: ['world', 'tally', 'wear'] },
+  ],
+};
+export function tabRows(hero, tab){
+  const tabs = LOOK_TABS[hero], rows = CUSTOMIZE[hero].filter(r => !r.bench), t = tabs.find(x => x.id === tab) || tabs[0];
+  const out = t.rows.map(id => rows.find(r => r.id === id)).filter(Boolean);
+  return t === tabs[tabs.length - 1] ? [...out, ...rows.filter(r => !tabs.some(x => x.rows.includes(r.id)))] : out;
+}
+
 // the option a row has picked (its first one when nothing, or an unknown id, was saved)
 export function pickedOption(row, picks = {}){
   return row.options.find(o => o.id === picks[row.id]) || row.options[0];

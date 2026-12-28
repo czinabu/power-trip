@@ -28,18 +28,20 @@ import { deflectAnim } from '../player/jedi/combat.js';
 import { SWING_PATTERNS, STANCES } from '../data/stances.js';
 import { CAST } from '../data/cast.js';
 import { HERO_MOVES, HERO_LOOKS } from '../data/hero-allies.js';
+import { sheathed, stepBlade } from './ally-blade.js';
 
 const PATS = Object.keys(SWING_PATTERNS);
 const ACT = { cut: 1, deflect: 2, flip: 3, push: 4, hop: 5, roll: 6, hurt: 7 };
 
 /* the body: a stand-in dressed as the def says (its cutscene figure's look, if it has one) */
 export function buildHeroAlly(def){
-  const look = def.cast && CAST[def.cast] ? CAST[def.cast].look : typeof def.look === 'string' ? HERO_LOOKS[def.look] : HERO_LOOKS[def.name] || def.heroLook;
+  const look = def.cast && CAST[def.cast] ? CAST[def.cast].look : def.heroLook || (typeof def.look === 'string' ? HERO_LOOKS[def.look] : HERO_LOOKS[def.name]);
   const S = makeStandIn(def.hero, look || {}, { stance: def.stance, weapon: def.weapon, blade: def.blade, scale: def.heroScale });
   if (def.path && PATHS[def.path]) dyeThread(S.state, PATHS[def.path].dye, true);   // (the path they walk, on the hem: Tavi, allies/tavi-lessons.js)
   const g = S.group;
   g.userData.bodyMat = { emissive: new THREE.Color(), emissiveIntensity: 0 };   // (the squad's hit flash has nothing to tint)
   g.userData.heroAlly = true; g.userData.hero = def.hero;
+  if (def.apprentice && def.hero === 'jedi') sheathed(S);   // (the Padawan's blade is out until there is a fight: allies/ally-blade.js)
   return S;
 }
 
@@ -143,7 +145,7 @@ export function heroCast(a, kind = 'push'){
 // into another form (the Padawan picks between their own: allies/padawan-forms.js)
 export function heroTakeForm(a, stance){
   const H = a.hb;
-  if (H && H.hero === 'jedi' && stance && H.S.g.stance !== stance) setStandInKit(H.S, { stance });
+  if (H && H.hero === 'jedi' && stance && H.S.g.stance !== stance) { setStandInKit(H.S, { stance }); if (H.S.ext && H.S.state.unlit) sheathed(H.S); }
 }
 /* a stand-in that only stands (the apprentice at their post in the hub): idle, eyes where it faces */
 export function poseHeroIdle(S, dt){
@@ -173,6 +175,7 @@ export function stepHeroAlly(a, dt, c){
     if (H.hero === 'jedi') jediMoves(a, dt, c);
     else gunnerMoves(a, dt, c);
   }
+  stepBlade(a, S, dt, c.down ? null : c.e);
   pose(a, dt, c);
 }
 function jediMoves(a, dt, c){

@@ -427,7 +427,7 @@ export function setSaberDual(hero, on, remember = true){
 }
 export const saberIsDual = (hero) => !!(hero && hero.saberBladeRoot && hero.saberBladeRoot.userData.dual && hero.offSaber);
 // where Jar'Kai's second hilt hangs while the first is on the belt: the right hip (the belt socket sits at the left)
-const OFF_BELT = { pos: [0.4, -0.04, 0], rot: [0.25, 0, -0.18] };
+const OFF_BELT = { pos: [0.45, -0.15, 0.05], rot: [Math.PI - 0.25, 0, -0.18] };   // (upside down, clipped on by the pommel, as the first: player/holster.js STOW)
 // keep the off saber in step with the main one (call each frame after the blade FX and the holster have run)
 export function syncOffSaber(hero, allowed = true){
   const O = hero && hero.offSaber, B = hero && hero.blade;

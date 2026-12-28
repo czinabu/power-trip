@@ -85,7 +85,7 @@ const LOOKS = { on: 'chest', off: [0, 0.24, 0], turn: 0.4, tall: 1.25 };   // th
 // (a lit blade gets near black: its colour is light, and any paper behind it would tint it)
 const PAPER = { jedi: ['#0e1230', '#3d4f96'], mando: ['#2a2c2f', '#6d6a62'], trooper: ['#101315', '#4b5b60'], blade: ['#05060d', '#0f1226'] };
 const papers = {};
-function paperOf(hero){
+export function paperOf(hero){
   if (papers[hero]) return papers[hero];
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const x = c.getContext('2d'), g = x.createRadialGradient(64, 58, 0, 64, 64, 88), [edge, mid] = PAPER[hero];
@@ -96,7 +96,7 @@ function paperOf(hero){
 }
 
 // a weapon on its own, laid across the picture corner to corner, its middle (`along` it) at the origin
-function saberAlone(look, v){
+export function saberAlone(look, v){
   const w = buildSaberModel(look), g = new THREE.Group(), P = w.bladeRoot.userData.pieces;
   const col = look.jedi && look.jedi.saber != null ? look.jedi.saber : (STANCES[G.stance] || {}).blade ?? 0x35c8ff;
   w.glow.material.color.setHex(col); w.light.color.setHex(col); w.light.intensity = v.lit ? 1.2 : 0;

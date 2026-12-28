@@ -53,6 +53,39 @@ async function run(hero){
   const heroNow = () => page.evaluate(() => GAME.G.hero);
   const padPress = async (i) => { await page.evaluate((i) => { __pad.buttons[i] = { pressed: true, value: 1 }; }, i); await wait(140); await page.evaluate((i) => { __pad.buttons[i] = { pressed: false, value: 0 }; }, i); await wait(180); };
   const ring = () => page.evaluate(() => { const e = document.querySelector('.padfocus'); return e ? e.id || e.dataset.page || e.dataset.tab || e.className : null; });
+  // THE CUSTOMIZER: every row on a tab, UNDO, the locked ones folded, and a turntable that stops when told to (ui/customizer.js)
+  const customizer = async () => {
+    step = 'the customizer';
+    const info = () => page.evaluate(() => GAME.homeStage.info()), press = (sel) => page.evaluate((s) => document.querySelector(s).click(), sel);
+    const rows = () => page.evaluate(() => [...document.querySelectorAll('#czrows .cz-val')].map(e => e.dataset.worn).join('|'));
+    check(await page.evaluate(() => getComputedStyle(document.getElementById('goText').parentElement).display === 'none'), 'BEGIN shows under the customizer');
+    check(await page.evaluate(() => { const o = document.getElementById('overlay'), d = document.getElementById('czdone').getBoundingClientRect(); return o.scrollHeight <= o.clientHeight + 1 && d.bottom <= innerHeight; }), 'the customizer runs off the screen');
+    await soon(async () => (await info()).near, v => v > 0.9, 'the first tab comes in close');
+    const seen = [];
+    for (const t of await page.evaluate(() => [...document.querySelectorAll('[data-part]')].map(e => e.dataset.part))){
+      await press(`[data-part=${t}]`);
+      seen.push(...await page.evaluate(() => [...document.querySelectorAll('#czrows [data-row]')].map(e => e.dataset.row)));
+    }
+    for (const id of { jedi: ['skin', 'outfit', 'robe', 'world', 'wear'], mando: ['helmet', 'cape', 'armor', 'paint', 'wear'], trooper: ['helmet', 'gear', 'legion', 'world', 'wear'] }[hero]) check(seen.includes(id), 'no tab shows the row ' + id);
+    const was = await rows();
+    await press('#czrows [data-row=wear]:not(.sel)'); check(await rows() !== was, 'a pick changes nothing');
+    await press('#czundo'); check(await rows() === was, 'UNDO does not bring the look back');
+    if (hero === 'jedi') check(!(await info()).lit, 'the blade is lit while dressing');
+    await soon(async () => (await info()).ring, v => v > 0.9, 'the turntable is lit');
+    const spins = async () => { const a = (await info()).turn; await page.waitForTimeout(1500); await frames(); return Math.abs((await info()).turn - a); };
+    await soon(spins, v => v > 0.05, 'the turntable turns');
+    await press('[data-stand=turn]');
+    await soon(spins, v => v < 0.002, 'TURNTABLE OFF stops it');
+    check(!(await info()).ring, 'its ring stays lit');
+    const face = (await info()).turn; await page.mouse.move(1000, 300); await page.mouse.down(); await page.mouse.move(1100, 300, { steps: 4 }); await page.mouse.up(); await frames();
+    check(Math.abs((await info()).turn - face) > 0.5, 'a drag no longer turns the hero');
+    check(await page.evaluate(() => localStorage.getItem('sw_turntable')) === '0', 'the choice is not kept');
+    await press('[data-stand=turn]');
+    await page.evaluate(() => { __padOn = true; window.dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: __pad })); }); await wait(300); const part = () => page.evaluate(() => document.querySelector('[data-part].on').dataset.part);
+    await press('[data-part=wear]'); await padPress(7); await soon(part, v => v === 'colours', 'the pad\'s RT turns the tabs');
+    await page.evaluate(() => { __padOn = false; window.dispatchEvent(new Event('gamepaddisconnected')); }); await wait();
+    await press('#czreset');
+  };
   try {
     await page.goto(url);
     await page.waitForFunction(() => window.GAME && document.body.classList.contains('booted') && document.body.classList.contains('in-menu'), null, { timeout: 60000, polling: 200 });
@@ -86,6 +119,7 @@ async function run(hero){
 
     // the HERO pages: in from a tile, round the row, out to the tab, then PLAY
     await page.click('#cztoggle'); await wait(); await is('page APPEARANCE', 'the APPEARANCE tile');
+    await customizer();
     for (const t of [BENCH[hero], MAST[hero], 'PROFILE', 'CODEX', 'APPEARANCE']){ await key('e'); await is('page ' + t, 'E in the hero pages');
       check(await page.evaluate(() => [...document.querySelectorAll('#forms.open,#profile.open,#codex.open,#settings.open')].length <= 1), t + ' opened over another page'); }
     await key('Escape'); await is('tab HERO', 'Esc from a hero page');

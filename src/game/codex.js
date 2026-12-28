@@ -19,7 +19,7 @@ function store(){ raw = JSON.stringify(met); try { localStorage.setItem(KEY, raw
 export const codexHooks = { met: null };   // ui/codex-ui.js: the corner note and the button's NEW count
 export const codexMet = (id) => !!load()[id];
 export const codexFresh = (id) => load()[id] === 1;
-export const codexCount = () => Object.keys(load()).filter(id => CODEX_BY_ID[id]).length;
+export const codexCount = () => Object.keys(load()).filter(id => CODEX_BY_ID[id] && !CODEX_BY_ID[id].quiet).length;   // (quiet: data/curios.js)
 export const codexNewCount = () => Object.entries(load()).filter(([id, v]) => v === 1 && CODEX_BY_ID[id]).length;
 
 export function codexMeet(id){

@@ -16,7 +16,7 @@
    steps down. They hold the line ward, take on his adds and get a fallen hero up. His bar already scales with the
    party (data/coop.js SCALE.bossHp), and `boss.raid.hp` adds a little more for each hero on top.
 
-   RARE PARTS. Each hero has parts only a raid hands out (the workbench, the locker and the forge: `earn: { raids: n }`,
+   RARE PARTS. Each hero has parts only a raid hands out (the saber builder, the locker and the forge: `earn: { raids: n }`,
    n raids won by that hero). They are looks only, like every bench part. Each win also pays RANK_XP.raid.
 
    It opens once any hero has beaten Act IV (game/gate.js gateBeaten): the boss is its ending.

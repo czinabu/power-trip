@@ -21,7 +21,6 @@ import { solveLeg, ANK } from '../player/anim/gait.js';
 import { DIM } from '../player/model/rig.js';
 import { restLocal } from '../player/anim/footing.js';
 import { BLADE, bladeGlowGeo } from '../fx/blade-glow.js';
-import { benchOpen, renderBench } from './bench-stage.js';
 import { kitSet, kitSets } from './kit-stage.js';
 import { applySaberGrip, setSaberStaff, setSaberDual, syncOffSaber, setPistolLook, setLongGun, setRifleMod } from '../player/model/weapons.js';
 import { settleCloth, stepCloth } from '../player/model/cloth.js';
@@ -36,6 +35,9 @@ import { stageOpen, renderStage } from './ceremony-stage.js';
 
 const HERO_X = 0.72;     // where the figure stands across the screen (0 = left edge, 1 = right)
 const TURN = 0.32;       // turntable speed while customizing, rad/s (on the title screen the camera orbits instead)
+const BLADE_LIGHT = 2.2;  // the Jedi's blade as a lamp, on the stand
+const HEAD_MID = 0.14;    // from the neck's joint up to the middle of the face, m
+const SWAY_HEAD = { far: 0.8, rate: 0.45 };   // close on the face the stand rocks this far (rad) from side to side instead, so the face never leaves the picture
 const FACE = 0.3;        // on the title screen the gunners stand turned this far to their left: a three-quarter view
 const DRIFT = 0.34, DRIFT_RATE = 0.1;   // the camera's slow drift on the title screen: how far to either side (m), and how fast
 const SWAP = 0.9;        // seconds the hero swap takes
@@ -226,7 +228,7 @@ function build(picks, look = wornLook(picks), only = null){   // (only: that her
   cpuSkin(fig.vis);
   fig.vis.traverse(o => { if (!o.isMesh) return; const m = [].concat(o.material)[0]; o.receiveShadow = false; o.castShadow = !!m && !m.transparent && m.side !== THREE.BackSide; });
   roundBlades(fig.vis);
-  fig.blade.light.intensity = 2.2;   // the saber's real light floods a close-up; keep it low so the model reads
+  fig.blade.light.intensity = BLADE_LIGHT;   // the saber's real light floods a close-up; keep it low so the model reads
   const crystal = fig.look.jedi.saber;
   if (crystal != null){ fig.blade.glow.material.color.setHex(crystal); fig.blade.light.color.setHex(crystal); }
   R = fig.rig;
@@ -358,10 +360,30 @@ function measureTop(){
 /* ---------- framing ---------- */
 let camZ = LENS.back;
 let focus = 0, focusTo = 0;   // 0 = the whole stand, 1 = closer on the figure (while customizing)
-export function focusShowcase(on){ focusTo = on ? 1 : 0; }
+export function focusShowcase(on){
+  focusTo = on ? 1 : 0; settle = true;   // (it starts from the front)
+  if (!on){ nearTo = 0; framed = false; showcaseBlade(true); }
+}
+/* THE STAND'S OWN CONTROLS (ui/customizer.js, ui/kitbench.js): whether it turns by itself (the player's choice, kept on this
+   device; a drag turns it either way), how close the camera is (0 = head to toe, 1 = the head), and the Jedi's blade lit or not */
+let turning = (() => { try { const v = localStorage.getItem('sw_turntable'); return v == null ? !matchMedia('(prefers-reduced-motion:reduce)').matches : v !== '0'; } catch(e){ return true; } })();
+let settle = false, sway = 0;   // settle: easing round to face the front, until a drag takes over · sway: where the head's rocking is, rad
+let near = 0, nearTo = 0, framed = false, ringOn = turning ? 1 : 0;
+export const turntableOn = () => turning;
+export function setTurntable(on){
+  turning = !!on; sway = 0; settle = !turning;
+  try { localStorage.setItem('sw_turntable', turning ? '1' : '0'); } catch(e){}
+}
+export const showcaseNear = () => nearTo;
+export function nearShowcase(k, front = false){ nearTo = Math.max(0, Math.min(1, k)); if (front){ settle = true; sway = 0; } }
+export function frameShowcase(){ framed = true; }   // the customizer's buttons stand under the figure: leave them room
+export function showcaseBlade(lit){
+  if (!fig.blade) return;
+  fig.blade.blade.visible = fig.blade.glow.visible = lit; fig.blade.light.intensity = lit ? BLADE_LIGHT : 0;   // (the light stays, dark: a light fewer would build every program again)
+}
 // the trooper holds his DC-15 on the stand instead of the DC-17s (while the armory locker is open: ui/kitbench.js)
 export function showcaseRifle(on){ if (rifleOn === !!on) return; rifleOn = !!on; if (shown) dress(shown); }
-export function spinShowcase(rad){ spin += rad; }   // drag to turn the stand
+export function spinShowcase(rad){ spin += rad; settle = false; }   // drag to turn the stand
 // THE GUNNERS' BENCH SETS (ui/kit-stage.js): while the armory locker or the beskar forge is open the hero stands in that
 // room on its own pad, not on the customizer's ring outside their home. null puts the stand back
 let kitOn = null;
@@ -382,18 +404,31 @@ function frame(){
   camZ = LENS.back * (w / h < 1.3 ? 1.15 : 1);
   cam.updateProjectionMatrix();
 }
+// a phone held up: while customizing the figure stands in the middle of the top part, over the rows (styles/heroes/home.css)
+const UPRIGHT = { mid: 0.235, tall: 0.36 };   // the middle and the height of what is clear up there, as shares of the screen
+const upright = () => framed && innerWidth <= 760 && innerHeight >= 521;
+let aimed = false;
+function aim(f){
+  const on = upright() && f > 0.001;
+  if (!on && !aimed) return;
+  const w = innerWidth, h = innerHeight; aimed = on;
+  cam.setViewOffset(w, h, -(HERO_X - 0.5) * w * (on ? 1 - f : 1), on ? (0.5 - UPRIGHT.mid) * h * f : 0, w, h);
+}
 frame();
 addEventListener('resize', () => { frame(); });
 /* the close-up while customizing: the band from the stand's foot to the figure's top plus headroom fills the view, so a
    tall helmet or a heavy build pulls the camera back instead of losing its head off the top of the screen */
 const HALF_FOV = Math.tan(THREE.MathUtils.degToRad(28 / 2));
+const HEAD_BAND = 0.6;   // up close: half the height of what is seen round the head, m
 const fitOut = { y: 0, z: 0, look: 0 };
+let headY = 0; const _headAt = new THREE.Vector3();
 function closeUp(top){
-  const lo = PED_H - 0.34, hi = top + 0.22 + (top - lo) * 0.06;   // headroom: a fixed margin plus a share of the height
-  const mid = (lo + hi) / 2, half = (hi - lo) / 2;
-  fitOut.look = mid;
-  fitOut.y = mid + 0.45;   // a touch above, looking slightly down onto the stand
-  fitOut.z = Math.max(5.6, half / HALF_FOV) * (cam.aspect < 1.3 ? 1.12 : 1);
+  const lo = PED_H - (framed ? 0.64 : 0.34), hi = top + 0.22 + (top - lo) * 0.06;   // headroom: a fixed margin plus a share of the height
+  const mid = (lo + hi) / 2, half = (hi - lo) / 2, n = near * near * (3 - 2 * near), head = headY - 0.02;
+  fitOut.look = mid + (head - mid) * n;
+  fitOut.y = fitOut.look + 0.45 - 0.37 * n;   // a touch above, looking slightly down onto the stand; level with the eyes up close
+  const far = Math.max(5.6, half / HALF_FOV) * (cam.aspect < 1.3 ? 1.12 : 1);
+  fitOut.z = (far + (HEAD_BAND / HALF_FOV - far) * n) / (upright() ? UPRIGHT.tall : 1);
   return fitOut;
 }
 
@@ -646,8 +681,7 @@ function lightStand(studio = !!kitOn){
   ground.material.opacity = L.shade;
 }
 export function renderShowcase(dt){
-  if (stageOpen()) return renderStage(dt, STAND_BLOOM);   // the saber ceremony, on a set of its own (ui/ceremony-stage.js)
-  if (benchOpen()) return renderBench(dt, STAND_BLOOM);   // the saber workbench has its own set (ui/bench-stage.js)
+  if (stageOpen()) return renderStage(dt, STAND_BLOOM);   // the saber builder, on a set of its own (ui/ceremony-stage.js)
   if (!dbgDone && shown){
     dbgDone = true;
     fig.group.traverse(o => {
@@ -689,19 +723,28 @@ export function renderShowcase(dt){
   focus += ((pv.id ? 0.45 : focusTo) - focus) * Math.min(1, dt * 4);
   const f = focus * focus * (3 - 2 * focus);
   fitTop = fitTop ? fitTop + (figTop - fitTop) * Math.min(1, dt * 5) : figTop;
+  near += (nearTo - near) * Math.min(1, dt * 5);
+  R.head.getWorldPosition(_headAt); headY = headY ? headY + (_headAt.y + HEAD_MID - headY) * Math.min(1, dt * 5) : _headAt.y + HEAD_MID;
   const fit = closeUp(fitTop);
   // on the title screen the camera drifts slowly from side to side, so the place behind the figure has depth; while customizing (f)
   // it comes in close and the figure turns instead, to show every side
   const t = performance.now() / 1000, P = POSES[shown];
   const free = pv.id ? 0 : 1 - f, drift = view.still ? 0 : free;
   const cz = camZ + (fit.z - camZ) * f, eye = PED_H + LENS.eye, look = PED_H + LENS.look;
-  cam.fov = LENS.fov + (28 - LENS.fov) * f; cam.updateProjectionMatrix();
+  cam.fov = LENS.fov + (28 - LENS.fov) * f; cam.near = Math.min(2.5, Math.max(0.6, cz - 1.2));   // (up close the near edge comes in with the camera)
+  aim(f); cam.updateProjectionMatrix();
   cam.position.set(Math.sin(t * DRIFT_RATE) * DRIFT * drift, eye + (fit.y - eye) * f + Math.sin(t * DRIFT_RATE * 1.7) * 0.05 * drift, cz);
   cam.lookAt(0, look + (fit.look - look) * f, 0);
   const home = shown === 'jedi' && facing != null ? facing : FACE;
   if (pv.id) table.rotation.y = 0.5;   // three-quarter view, not turning: the cuts are what is on show
   else {
-    spin += (TURN * f + boost) * dt;
+    if (turning && nearTo > 0.6 && !settle && focusTo){ const was = Math.sin(sway); sway += SWAY_HEAD.rate * dt; spin += (Math.sin(sway) - was) * SWAY_HEAD.far; }
+    else if (turning && !settle) spin += TURN * f * dt;
+    spin += boost * dt;
+    if (settle && focusTo && swapT < 0){   // round to the front, then on as it was
+      const off = Math.round(spin / (Math.PI * 2)) * Math.PI * 2 - spin;
+      spin += off * Math.min(1, dt * 4); if (Math.abs(off) < 0.03) settle = false;
+    }
     // back on the title screen (after customizing, or the swap's spin) the figure settles to face the front again
     if (swapT < 0 && free > 0.5){ const round = Math.round(spin / (Math.PI * 2)) * Math.PI * 2; spin += (round - spin) * Math.min(1, dt * 1.6 * free); }
     table.rotation.y = home * free + spin;
@@ -730,7 +773,8 @@ export function renderShowcase(dt){
   shadeFeet();
   // the stand's lights follow the hero colour
   accent.lerp(tmpC.setHex(THEMES[nextHero || shown].glow), Math.min(1, dt * 5));
-  const ring = Math.max(f, flare);
+  ringOn += ((turning ? 1 : 0) - ringOn) * Math.min(1, dt * 6);   // (no turntable, no ring)
+  const ring = Math.max(f * ringOn, flare);
   glowMat.color.copy(accent).multiplyScalar(2.2 + flare * 4); glowMat.opacity = ring;
   ticks.material.color.copy(accent); ticks.material.opacity = ring * 0.7;
   rimRing.visible = ticks.visible = !kitOn && ring > 0.01;
@@ -761,7 +805,8 @@ export function standInfo(){
   stage.updateMatrixWorld(true);
   const p = new THREE.Vector3(), low = footLows();
   return { low, tilt: [R.legL, R.legR].map(L => Math.acos(Math.min(1, Math.abs(_edge.set(0, 1, 0).transformDirection(L.ank.matrixWorld).y)))), step: feet.map(f => f.t), at: feet.map(f => f.at.toArray()),
-    blade: shown === 'jedi' ? Math.abs(p.set(0, 1, 0).transformDirection(fig.saberBladeRoot.matrixWorld).z) : 0, form: idle.ease ? 'ease' : idle.id, hero: shown, night: homeNight(shown), seen: view.seen() };
+    blade: shown === 'jedi' ? Math.abs(p.set(0, 1, 0).transformDirection(fig.saberBladeRoot.matrixWorld).z) : 0, form: idle.ease ? 'ease' : idle.id, hero: shown, night: homeNight(shown), seen: view.seen(),
+    turn: table.rotation.y, near, ring: rimRing.visible ? glowMat.opacity : 0, lit: !!fig.blade && fig.blade.blade.visible };
 }
 export function leaveShowcase(){ warm = false; }   // the next visit re-warms (a new run builds a new arena)
 

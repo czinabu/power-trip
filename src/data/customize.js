@@ -6,7 +6,7 @@
 //   kind 'color' draws round swatches (`sw` is the swatch colour, or the first palette colour when left out)
 //   kind 'part'  draws named chips
 // Add an option: append it to a row. Add an outfit piece: write the variant in jedi.js / mando.js, then name it here.
-// `earn: {...}` (the workbench's saber parts, data/saber-parts.js; a look a rank brings, data/rank-looks.js) keeps it locked
+// `earn: {...}` (the saber's parts, data/saber-parts.js; a look a rank brings, data/rank-looks.js) keeps it locked
 // until the hero's PROFILE has earned it: kept across every run and NEW GAME, unlike a chapter `unlock`.
 // `unlock: '<chapter id>'` (data/campaign.js) keeps an option locked until that chapter of the hero's own campaign is
 // cleared, and it is announced at that chapter's close; `unlock: 'won'` until the hero's campaign is beaten. An option
@@ -23,7 +23,7 @@ import { rankRow, rankOptions } from './rank-looks.js';
 import { lookRowsOf } from './hero-benches.js';
 
 const pal = (palette) => ({ palette });
-// the workbench's parts as customizer rows: a crystal sets the blade colour, a part its piece of the hilt (look.jedi.hilt)
+// the saber builder's parts as customizer rows: a crystal sets the blade colour, a part its piece of the hilt (look.jedi.hilt)
 const PIECE = { hilt: 'body', emitter: 'emitter', pommel: 'pommel' };
 function benchRows(){
   return BENCH.map(r => ({ id: r.id, label: r.label, kind: r.id === 'saber' ? 'color' : 'part', bench: true,
@@ -185,7 +185,7 @@ export const CUSTOMIZE = {
       { id: 'copper', name: 'Copper',     set: pal({ trim: 0xa85c38 }) },
       { id: 'gold',   name: 'Gold',       set: pal({ trim: 0xe0b040 }), unlock: 'won' },
     ] },
-    // THE SABER WORKBENCH's rows (data/saber-parts.js): the kyber crystal (the blade's colour: the form's own, blue / green /
+    // THE SABER BUILDER's rows (data/saber-parts.js): the kyber crystal (the blade's colour: the form's own, blue / green /
     // violet so the colour tells the stance, or a crystal in a hue no form uses), the hilt, the emitter and the pommel.
     // `bench` rows show on the customizer's SABER tab, not its LOOKS; their parts are earned (`earn`, game/wardrobe.js)
     ...benchRows(),
@@ -381,6 +381,34 @@ export const CUSTOMIZE = {
     ] },
   ],
 };
+
+// THE CUSTOMIZER'S TABS (ui/customizer.js): each hero's rows by what they dress, in the order shown. `close` tabs bring the
+// camera in on the head. A row listed in none of them shows on the last tab, so a new one is never lost
+export const LOOK_TABS = {
+  jedi: [
+    { id: 'head',    label: 'FACE',    close: true, rows: ['skin', 'hair', 'hairColor', 'beard', 'eyes', 'marks'] },
+    { id: 'wear',    label: 'OUTFIT',  rows: ['outfit', 'hood', 'outerRobe', 'neck', 'guard', 'forearms', 'build'] },
+    { id: 'colours', label: 'COLOURS', rows: ['robe', 'tunic', 'plate', 'legion', 'leather', 'trim'] },
+    { id: 'details', label: 'DETAILS', rows: ['robetrim', 'paththread', 'world', 'tally', 'wear'] },
+  ],
+  mando: [
+    { id: 'head',    label: 'HELMET',  close: true, rows: ['helmet', 'helmpaint', 'visor'] },
+    { id: 'wear',    label: 'ARMOUR',  rows: ['shoulders', 'cape', 'capetrim', 'pelt', 'banner', 'build'] },
+    { id: 'colours', label: 'COLOURS', rows: ['armor', 'accent', 'leather', 'suit', 'cloth'] },
+    { id: 'details', label: 'DETAILS', rows: ['paint', 'world', 'tally', 'wear'] },
+  ],
+  trooper: [
+    { id: 'head',    label: 'HELMET',  close: true, rows: ['helmet', 'visor'] },
+    { id: 'wear',    label: 'ARMOUR',  rows: ['shoulders', 'gear', 'kama', 'kamatrim', 'cloak', 'build'] },
+    { id: 'colours', label: 'COLOURS', rows: ['legion', 'livery', 'cloth'] },
+    { id: 'details', label: 'DETAILS', rows: ['world', 'tally', 'wear'] },
+  ],
+};
+export function tabRows(hero, tab){
+  const tabs = LOOK_TABS[hero], rows = CUSTOMIZE[hero].filter(r => !r.bench), t = tabs.find(x => x.id === tab) || tabs[0];
+  const out = t.rows.map(id => rows.find(r => r.id === id)).filter(Boolean);
+  return t === tabs[tabs.length - 1] ? [...out, ...rows.filter(r => !tabs.some(x => x.rows.includes(r.id)))] : out;
+}
 
 // the option a row has picked (its first one when nothing, or an unknown id, was saved)
 export function pickedOption(row, picks = {}){

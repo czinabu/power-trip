@@ -126,6 +126,10 @@ and each hero's version of it.
 - **The hero switch stays in view** under the stand, on every tab, and the whole menu changes with it.
 - **The same moves everywhere.** Q / E or LB / RB turn tabs and pages, 1 2 3 or LT / RT pick the hero, the arrows or the
   stick move the ring, Enter or A selects, Esc or B goes back one step. The hints at the foot follow what is in hand.
+- **The customizer is one window tall** (`ui/customizer.js`): four tabs of rows, what is locked folded behind a count, and RANDOMIZE,
+  RESET, UNDO and DONE always in reach. The first tab comes in close on the head. Under the hero: TURNTABLE (off: they stand still, the
+  ring goes, a drag or the pad's right stick still turns them; kept on the device, and the locker and forge follow it), CLOSE-UP
+  (or the wheel) and the Jedi's SABER, put out at first so it hides nothing. LT / RT turn the tabs.
 - `npm run smoke:menus` walks all of it as each hero.
 
 ### The place behind the hero
@@ -329,7 +333,7 @@ What the Jedi does with Tavi once they are taken on. All of it waits at Tavi's p
   passed to `setPlayAs` is a resolved one: `wear` is a number there, and a word turns the whole model black.
 - **Test:** `npm run smoke:tavi` (PARTS=temple,fights,trial), `smoke:tavi-early` (the ramp and the cell), `smoke:coop-tavi` (the ramp as two).
 
-## Keepsakes and the saber ceremony
+## Keepsakes, the saber builder and the ceremony
 
 PROFILE › KEEPSAKES (`ui/keepsakes-ui.js`), the card a chapter closes with (`ui/ability-card.js`) and the shelf in each hub
 (`world/arenas/keepsake-shelf.js`) show the same objects (`data/keepsakes.js`), on `styles/heroes/keepsakes.css`.
@@ -340,7 +344,18 @@ PROFILE › KEEPSAKES (`ui/keepsakes-ui.js`), the card a chapter closes with (`u
 
 ![Keepsakes: the card, the page and the shelf](screenshots/keepsakes.jpg)
 
-The ceremony (`styles/heroes/ceremony.css`) is one held button, four choices and one held button. The saber stays in the middle
+The saber builder (`game/ceremony.js`, `styles/heroes/ceremony.css`) is the only place the Jedi's saber is changed: SABER on the menu,
+and the temple's forge. There is no separate workbench.
+
+- **Any piece at once.** Click it in the air, or its place in the bar. Every change is kept, however you leave.
+- **The shelf is pictures.** Won parts first, the rest dimmed with a lock. One still to earn can be tried on, says how it is
+  earned and how far along you are, and comes off when you move on.
+- **LIGHT IT** puts the saber together in hand; parts still change while it burns.
+- **Its shapes are its own copies** (`setStageSaber`), because the shelf's pictures throw the shared ones away.
+
+![The saber builder](screenshots/saber-builder.jpg)
+
+The ceremony, from the story, BUILD IT BY HAND or KEEPSAKES, is the same room as one held button, four choices and one held button. The saber stays in the middle
 of the screen and the words keep to the bottom of it. Nothing changes until TAKE IT.
 
 ![The Jedi building their lightsaber](screenshots/ceremony.jpg)
@@ -369,7 +384,7 @@ card, a row in its panel, a strip on the results screen.
    compass, squad panel, co-op chips. Captions, text sizes and what shows when are **done**.
 3. Menus: profile **done**; settings, controls, saves, save files, co-op, codex, roadmap, sandbox, battle setup,
    confirms, the home screen and its tab bar in each hero's look **done** (settings, controls, saves and the roadmap follow the
-   hero too, not the house look). Still to do: ability cards, the store; the forge and workbench onto the
+   hero too, not the house look). Still to do: ability cards, the store; the forge onto the
    shared tokens. The hub and zone panels and the hub maps are **done**.
 
 ## Marks in a fight

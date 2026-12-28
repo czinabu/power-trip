@@ -434,14 +434,16 @@
     <section id="customizer">
       <div class="cz-tabs" id="czhero"><span data-h="jedi">JEDI</span><span data-h="mando">MANDALORIAN</span><span data-h="trooper">ARC TROOPER</span></div>
       <div id="czpage"></div>   <!-- APPEARANCE | LOCKER / FORGE: the tab over to a gunner's bench (ui/page-tabs.js; none for the Jedi) -->
+      <div class="cz-parts" id="czparts"></div>   <!-- FACE | OUTFIT | COLOURS | DETAILS (data/customize.js LOOK_TABS) -->
       <div class="cz-rows" id="czrows"></div>
+      <div class="cz-lock" id="czlock"></div>
       <div class="cz-actions">
         <div class="btn" id="czrandom">RANDOMIZE</div>
         <div class="btn" id="czreset">RESET</div>
+        <div class="btn" id="czundo">UNDO</div>
         <div class="btn primary" id="czdone">DONE</div>
       </div>
-      <div class="cz-lock" id="czlock"></div>
-      <div class="cz-hint">Drag the stand to turn your hero · <kbd>Esc</kbd> done</div>
+      <div class="cz-stage" id="czstage"></div>   <!-- under the hero: the turntable, the close-up, the Jedi's blade -->
     </section>
     <!-- the HERO tab: who the picked hero is, over the tiles for their pages (ui/menubar.js) -->
     <section id="heropage"><div class="hp-name" id="hpName"></div><div class="hp-role" id="hpRole"></div><ul id="herobio" class="hd"></ul></section>
@@ -670,7 +672,6 @@
     </div>
   </div>
   <div id="codex"></div>   <!-- the codex: everyone met, foe or friend (ui/codex-ui.js) -->
-  <div id="workbench"></div>   <!-- the saber workbench: its own screen, the saber on the bench (ui/workbench.js, ui/bench-stage.js) -->
   <div id="profile"></div>   <!-- your hero's rank and the Force Tree (ui/profile-ui.js) -->
   <div id="forms"></div>   <!-- the lightsaber forms: before the fight and on pause (ui/forms-ui.js) -->
 </div>

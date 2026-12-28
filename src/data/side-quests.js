@@ -5,7 +5,7 @@
 //
 // A side mission's id is 'side:<slug>', and data/arcade.js missionById builds it from that id alone, so a co-op guest (and
 // a reload) runs exactly the mission the host picked. game/mission.js plays it like any other mission; game/profile.js
-// pays rank XP for it (more the first time), and the workbench's Seeker emitter waits for a few of them.
+// pays rank XP for it (more the first time), and the saber builder's Seeker emitter waits for a few of them.
 //
 // One entry:
 //   slug, title, place (shown under the title), blurb, threat (1-5 pips)

@@ -12,9 +12,9 @@
 // Players from before the wardrobe keep what they were wearing: on the first load their customizer picks are written
 // down once (sw_look_kept, kept on this device) and stay open until NEW GAME starts them on the basics.
 //
-// THE SABER WORKBENCH's parts (an option with `earn`, data/saber-parts.js) are the exception: they belong to the hero's
+// THE SABER BUILDER's parts (an option with `earn`, data/saber-parts.js) are the exception: they belong to the hero's
 // persistent profile (game/profile.js, localStorage sw_profile), so NEW GAME keeps them. A hero with no profile yet falls
-// back on the campaign's own record for a chapter or a win, so a crystal earned before the workbench stays earned.
+// back on the campaign's own record for a chapter or a win, so a crystal earned before the saber builder stays earned.
 //
 // No imports on purpose (but the leaf data/saber-parts.js): player/mesh.js dresses the hero while the modules are still loading.
 import { onFileSwitch } from '../engine/save-files.js';
@@ -69,7 +69,7 @@ function profileRecord(hero){
   if (raw !== profRaw){ profRaw = raw; try { profParsed = JSON.parse(raw); } catch(e){ profParsed = null; } }
   return profParsed && profParsed.heroes && profParsed.heroes[hero] || null;
 }
-// has the hero earned this workbench part (data/saber-parts.js `earn`)?
+// has the hero earned this saber part (data/saber-parts.js `earn`)?
 export function partOpen(hero, earn){
   if (!earn || DEV_ALL) return true;
   const p = profileRecord(hero);

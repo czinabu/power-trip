@@ -39,7 +39,7 @@ code reads its tuning through `abil(id)`, so a mastery rank is a multiplier or b
 (`src/data/mastery.js`). Check it works in every mode: story, missions, arcade, survival, sandbox, training and co-op.
 
 **A hero's look.** The CUSTOMIZE screen (`src/ui/customizer.js`) offers the rows and options in
-`src/data/customize.js`; each option is a partial look. Everything a look can change lives in
+`src/data/customize.js`; each option is a partial look. `LOOK_TABS` there says which tab a row is on (a row on none lands on the last). Everything a look can change lives in
 `src/player/model/appearance.js` as plain data. New outfit pieces are a function under a slot in `jedi.js` /
 `mando.js`: `k.add()` hangs a rigid piece on one joint, `k.skin()` lays one continuous skinned surface over a run of
 joints (`skin.js`), and `k.cloth()` hangs simulated cloth from a joint (`cloth.js`). New weapons are an entry in
@@ -167,8 +167,9 @@ number, so two players in co-op stand level whatever they have won.
   asks nothing. One is a row in `src/data/keepsakes.js` and a model in `tools/blender/gear/keepsakes.py`; the card at the
   chapter's close, PROFILE › KEEPSAKES and the shelf in the hub pick it up by themselves. Its `else` words must be true
   whatever was chosen, because older records don't say. In co-op everyone is given the host's story's.
-- *The saber ceremony* (`src/data/ceremony.js`, `src/game/ceremony.js`, `src/ui/ceremony-stage.js`) is the workbench's four
-  picks as a scene. A new part turns up in it by itself; one with `earn: { built: 1 }` lies there from the first time.
+- *The saber builder* and its *ceremony* (`src/data/ceremony.js`, `src/game/ceremony.js`, `src/ui/ceremony-stage.js`) are the
+  saber's four picks, any at once or as a scene; the shelf's pictures are `src/ui/saber-shelf.js`. A new part turns up in both by itself; one with `earn: { built: 1 }`
+  lies on the floor from the first time.
 
 - *A master's teaching* is either something the hero has nothing like, or a direct upgrade of a power they already have: it does all it did, does more, and is stronger. Either way it has a move of its own. Three masters a hero wait at the training
   grounds once the story has met them; winning the challenge teaches it, and PROFILE › MASTERS switches between the two ways

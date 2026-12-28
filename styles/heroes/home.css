@@ -8,7 +8,7 @@
    · the Mandalorian: the forge. A slab of beskar with a cut edge, slanted tabs, CONTINUE struck in hot ember
    · the trooper: the orders. A ruled black readout, numbered tabs and lines, CONTINUE on an armour-white plate
    ============================================================ */
-#overlay{--nav-h:62px}
+:root{--nav-h:62px}
 
 /* ======================= THE BAR ======================= */
 #menubar,#herodock,#navhint{display:none}
@@ -56,11 +56,11 @@ body.pad-ps .mb-k[data-k="prev"]::before{content:'L1'} body.pad-ps .mb-k[data-k=
 
 /* a page open under the bar keeps clear of it */
 #overlay.nav-page :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#profile,#forms){padding-top:calc(var(--nav-h) + 14px)}
-#overlay.nav-page :is(.wb-panel,.kb-panel){top:calc(var(--nav-h) + 14px);max-height:calc(100% - var(--nav-h) - 38px)}
+#overlay.nav-page .kb-panel{top:calc(var(--nav-h) + 14px);max-height:calc(100% - var(--nav-h) - 38px)}
 #overlay.nav-page .howto-panel.fm-compact{max-height:calc(100vh - var(--nav-h) - 38px)}
 #overlay.nav-page .pg-tabs{display:none}   /* (the bar has the same two tabs; at a hub's forge, with no bar, they stay) */
 
-#overlay.kitbench::before,body.wb-open #overlay::before{display:none}   /* (the benches have their own room behind them) */
+#overlay.kitbench::before{display:none}   /* (the benches have their own room behind them) */
 
 /* ======================= THE COLUMN ======================= */
 #overlay.st-menu{background:none}
@@ -164,7 +164,50 @@ html.desktop-app #overlay.st-menu.tab-system .ov-actions :is(#updBtn.on,#exitBtn
 #overlay.st-menu:is(.customizing,.mpage) .ov-inner{padding-top:calc(var(--nav-h) + 20px)}
 #overlay.st-menu.customizing .ov-head{display:none}
 #overlay.st-menu #customizer{margin-top:0}
-#overlay.st-menu #czrows{max-height:calc(100vh - var(--nav-h) - 250px);min-height:180px;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;padding:4px 12px 4px 4px;scrollbar-width:thin;scrollbar-color:var(--hx-line) transparent}
+/* the customizer is one window tall: tabs, the open tab's rows (they scroll if they must), then what acts, always in reach */
+#overlay.st-menu.customizing .ov-actions{display:none}   /* (BEGIN belongs to the page under it) */
+#overlay.st-menu.customizing .ov-inner{height:100vh;box-sizing:border-box;padding-bottom:26px}
+#overlay.st-menu.customizing:not(.nav-on) .ov-inner{padding-top:32px}   /* (at a hub's forge: no bar over it) */
+#overlay.st-menu #customizer{flex:1 1 auto;min-height:0;gap:16px}
+#overlay.st-menu #czpage:empty,#overlay.nav-page #czpage{display:none}
+#overlay.st-menu #customizer>:not(#czrows){flex:none}
+.cz-parts{display:flex;align-items:center;gap:2px;border-bottom:1px solid var(--hx-line)}
+.cz-parts span{flex:1 1 0;padding:12px 4px 11px;margin-bottom:-1px;text-align:center;cursor:pointer;pointer-events:auto;white-space:nowrap;
+  font:600 17px/1 var(--hx-label);letter-spacing:.04em;color:var(--hx-soft);border-bottom:3px solid transparent}
+.cz-parts span:hover{color:var(--hx-text)}
+.cz-parts span.on{color:var(--hx-text);border-bottom-color:var(--hx-accent)}
+.cz-parts kbd{flex:none;font:700 12px/1 var(--font-ui);padding:5px 6px;color:var(--hx-soft)}
+body:not(.pad-ps) .cz-parts .pg-ps,body.pad-ps .cz-parts .pg-xb{display:none}
+#overlay.st-menu #czrows{gap:20px}
+#overlay.st-menu .cz-row .sec-label{margin-bottom:10px}
+#overlay.st-menu .cz-row .cz-val{color:var(--hx-text);letter-spacing:.04em}
+#overlay.st-menu .cz-opts{gap:9px}
+#overlay.st-menu .cz-sw{width:36px;height:36px}
+#overlay.st-menu .cz-sw.sel{border-color:var(--hx-text);box-shadow:0 0 0 2px var(--hx-ink),0 0 0 4px var(--hx-accent)}
+#overlay.st-menu .cz-chip{padding:11px 15px;font-size:15px}
+#overlay.st-menu .cz-chip.sel{border-color:var(--hx-accent);box-shadow:inset 0 0 0 1px var(--hx-accent)}
+.cz-more{display:inline-flex;align-items:center;gap:6px;align-self:center;padding:8px 6px;cursor:pointer;pointer-events:auto;font:600 14px/1 var(--font-ui);letter-spacing:.04em;color:var(--hx-soft)}
+.cz-more:hover{color:var(--hx-text)}
+.cz-more .lk{width:13px;height:13px}
+#overlay.st-menu .cz-lock{color:var(--hx-soft)}
+#overlay.st-menu .cz-lock b{color:var(--hx-text)}
+#overlay.st-menu .cz-actions{margin-top:0}
+#overlay.st-menu .cz-actions .btn{flex:1 1 0;padding:15px 6px;font-size:15px;white-space:nowrap}
+#overlay.st-menu .cz-actions .btn.primary{flex:1.5 1 0}
+#overlay.st-menu .cz-actions .btn.cant{opacity:.45;cursor:default}
+/* under the hero: the turntable, the close-up, the Jedi's blade */
+.cz-stage{position:fixed;z-index:20;left:72%;bottom:34px;transform:translateX(-50%);display:flex;gap:9px}
+#overlay.st-menu .cz-stage .btn{display:flex;align-items:baseline;gap:9px;padding:12px 15px;font-size:14px;white-space:nowrap}
+#overlay.st-menu .cz-stage .btn i{min-width:28px;font:700 14px/1 var(--font-ui);letter-spacing:0;color:var(--hx-soft)}
+#overlay.st-menu .cz-stage .btn[aria-pressed=true]{color:var(--hx-text)}
+#overlay.st-menu .cz-stage .btn[aria-pressed=true] i{color:var(--hx-accent-hi)}
+@media (max-height:800px) and (min-width:761px){   /* a laptop: the fullest tab still fits */
+  #overlay.st-menu #customizer{gap:10px} #overlay.st-menu #czrows{gap:12px}
+  #overlay.st-menu .cz-row .sec-label{margin-bottom:7px} #overlay.st-menu .cz-opts{gap:8px}
+  .cz-parts span{padding:9px 4px 8px} #overlay.st-menu .cz-chip{padding:9px 13px;font-size:14.5px} #overlay.st-menu .cz-sw{width:32px;height:32px}
+  #overlay.st-menu .cz-actions .btn{padding:13px 6px}
+}
+#overlay.st-menu #czrows{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;padding:4px 12px 4px 4px;scrollbar-width:thin;scrollbar-color:var(--hx-line) transparent}
 
 #overlay.st-menu :is(.cz-chip,.cz-tabs span){color:var(--hx-soft)}
 #overlay.st-menu .cz-chip{border-radius:0;background:var(--hx-paper)}
@@ -251,7 +294,7 @@ html.desktop-app #overlay.st-menu.tab-system .ov-actions :is(#updBtn.on,#exitBtn
 @media (max-width:1560px){#overlay.st-menu .herocard .hi{display:none} #overlay:is(.st-menu,.vpicking) .herocard{padding:12px 11px}}
 @media (max-width:1180px){#fileline .fl-next{display:none} .mb-tab{padding:0 14px;font-size:15px} [data-hero="mando"] .mb-tab{padding:0 20px}}
 @media (max-height:760px){
-  #overlay{--nav-h:54px}
+  :root{--nav-h:54px}
   #overlay.st-menu .ov-inner{padding-bottom:46px}
   #overlay.st-menu .ov-head h1{font-size:44px}
   #overlay.st-menu #setup{margin-top:12px}
@@ -259,7 +302,7 @@ html.desktop-app #overlay.st-menu.tab-system .ov-actions :is(#updBtn.on,#exitBtn
 }
 /* a phone on its side: the bar and dock shrink, the logo goes, the column scrolls */
 @media (max-height:520px){
-  #overlay{--nav-h:44px}
+  :root{--nav-h:44px}
   #overlay.st-menu .ov-head h1{display:none}
   #overlay.st-menu #setup{margin-top:0}
   #overlay.st-menu .ov-inner{width:calc(56vw - 5.2vw - 28px);padding-bottom:30px}
@@ -278,12 +321,15 @@ html.desktop-app #overlay.st-menu.tab-system .ov-actions :is(#updBtn.on,#exitBtn
   [data-hero] #overlay:is(.st-menu,.vpicking) .herocard .hn{font-size:12px;letter-spacing:0}
   /* BEGIN stays in reach under a long ready step */
   #overlay.st-menu.step-hero:not(.customizing) .ov-actions{position:sticky;bottom:0;z-index:3;padding:6px 0;margin:0;background:var(--hx-paper-solid)}
-  #overlay.st-menu #czrows{max-height:none;overflow:visible}
+  #overlay.st-menu #customizer{gap:8px}
+  .cz-parts span{font-size:14px;padding:8px 2px}
+  #overlay.st-menu .cz-actions .btn{font-size:12px;padding:10px 2px}
+  #overlay.st-menu .cz-stage .btn{font-size:12px;padding:9px}
   #overlay.st-menu.tab-system:not(.customizing) .ov-actions::before{font-size:28px}
 }
 /* a phone held up: one column, the hero showing between it and the dock */
 @media (max-width:760px) and (min-height:521px){
-  #overlay{--nav-h:52px}
+  :root{--nav-h:52px}
   #overlay.nav-on #menubar{padding:0 8px;gap:4px}
   .mb-tabs{flex:1 1 auto;gap:0}
   .mb-tab{flex:1 1 auto;justify-content:center;padding:0 6px;font-size:14px;letter-spacing:.02em}
@@ -304,4 +350,15 @@ html.desktop-app #overlay.st-menu.tab-system .ov-actions :is(#updBtn.on,#exitBtn
   #overlay:is(.st-menu,.vpicking) #modeselect .modeopt .mt{font-size:16px}
   #overlay:is(.st-menu,.vpicking) #modeselect .modeopt{padding:11px 10px}
   #modeselect>.m3{grid-column:span 3} #modeselect>#mode-gate{grid-column:1 / -1}
+  /* the customizer: the hero over the top half, the rows under them */
+  [data-hero] #overlay.st-menu.customizing::before{top:46vh;background:var(--hx-paper-solid);opacity:1}
+  #overlay.st-menu.customizing .ov-inner{padding-top:calc(46vh + 10px);padding-bottom:26px}
+  #overlay.st-menu.customizing.customizing #czhero{position:fixed;top:calc(var(--nav-h) + 10px);left:12px;z-index:20}
+  #overlay.st-menu.customizing .cz-tabs span{padding:8px 9px;font-size:13px}
+  #overlay.st-menu #customizer{gap:10px}
+  .cz-parts span{font-size:15px}
+  .cz-stage{left:0;right:0;bottom:auto;top:calc(46vh - 46px);transform:none;justify-content:center;gap:6px}
+  #overlay.st-menu .cz-stage .btn{padding:10px 9px;font-size:12px}
+  #overlay.st-menu .cz-actions{gap:6px}
+  #overlay.st-menu .cz-actions .btn{padding:14px 2px;font-size:12px;letter-spacing:.02em}
 }

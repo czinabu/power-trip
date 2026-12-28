@@ -28,6 +28,7 @@ import { stanceArms, fistFollow } from './foestance.js';
 import { wayPose } from './ways/pose.js';
 import { stepIdle, idleArms, chestBack } from './idle.js';
 import { readyArm, blockBody } from './ready.js';
+import { layRest, restBody } from './rest.js';
 
 const ease = (cur, want, dt, rate) => cur + (want - cur) * (1 - Math.exp(-rate * dt));
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -128,6 +129,7 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
     ch.rotation.x += I.R.lean * I.rk; ch.rotation.y += I.R.twist * I.rk;
     if (hd){ hd.rotation.x -= I.R.lean * I.rk * 0.85; hd.rotation.y -= I.R.twist * I.rk * 0.9; }
   }
+  restBody(I, ch, hd);
   blockBody(I, ch, hd);   // ...and in behind its weapon or its shield as it blocks
   if (hd){ hd.rotation.x += IP.head[0]; hd.rotation.y += IP.head[1]; hd.rotation.z += IP.head[2]; }
   // MOVED BY THE FORCE (enemies/flung.js): thrown, the trunk folds round the shove (or arches, thrown forward); skidding, it
@@ -148,6 +150,7 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
   idleArms(o, u, I); readyArm(I, u);
   if (u.elbowOff && mode !== 'off') stanceArms(o, u, dt);   // a duellist's free hand: its form's pose, or both hands on the hilt (enemies/foestance.js)
   if (o.way) wayPose(o, u, dt);   // a side's own way of fighting: arms up to sing, hanging limp, stooped over a man down (enemies/ways/pose.js)
+  if (mode !== 'off') layRest(o, u, I);   // nobody to fight: the weapon held at rest (enemies/rest.js)
   if (u.fist) fistFollow(u);   // a saber foe's fingers stay closed round its hilt as the wrist tips it (enemies/foestance.js)
   if (u.holds && mode !== 'off') solveHolds(u);   // hands that stay on a staff or a pike haft as it moves (enemies/holds.js)
   // FALLING (dead, floored): the chest curls and the head lolls with the body's tip, so a fall isn't a rigid plank

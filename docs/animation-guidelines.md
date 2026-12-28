@@ -336,6 +336,12 @@ troopers' body: foes, the squad, civilians).
 - Each of the cast has a stand of their own (`CAST_STAND`); anyone else gets one by what they are (`STANDS_OF`).
 - A foe or a squadmate only rests (rifle dipped, small moves) while `atEase`: nobody to fight. Squared up to somebody, it
   shows the weight and a roll of the neck, never anything that could be taken for a blow or a shot.
+- **What they carry, at rest** (`src/enemies/rest.js`, numbers `RESTS`): a rifle low across the body, at port or on the shoulder,
+  a sword shouldered or stood on its point, a maul on its head, a pike on its butt, a shield on its foot. A weapon must never run
+  straight on down a hanging arm: the hand is on a bone of its own (`wrist`, and `heldBone` for sliding a haft; a rifle's hands are
+  `palmL`/`palmR` on the markers `onGripL`/`onGripR`), all straight in a blow. The hold is laid over the frame's finished pose and
+  lifted (`liftRest`) before anything eases from that pose. On while there is nobody to fight, and for a scene's stand-ins; a new
+  weapon needs its line in `RESTS` and `REST_TILT`. `REST=<n>` in the film tool shows the nth hold, `SPOT=<s>` a foe seeing you.
 - In a scene people only stand: a hand to the chin in the back of a shot pulls the eye.
 - An owner that poses a whole body itself sets `F.busy` (heroes' body) or `o.idle = false` (troopers' body).
 - Look at one with `node tools/shots/idles.mjs <out-dir> cast` (`MOVE=<id>` holds a small move, `HOW=film` films it).

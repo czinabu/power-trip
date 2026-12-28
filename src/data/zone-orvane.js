@@ -46,8 +46,84 @@ export const HILLS = [
 // how high the salt stands at (x, z): the flats are flat, but for the swells
 export function saltY(x, z){ let y = 0; for (const [hx, hz, a, b, h] of HILLS){ const q = ((x - hx) / a) ** 2 + ((z - hz) / b) ** 2; if (q < 1) y = Math.max(y, h * (1 - q) ** 2); } return y; }
 
-// nobody patrols here yet: the pirates come with the next part of the plan
-export const ORVANE_LIFE = { threat: {}, cap: { low: 6, medium: 8, high: 9 }, quests: [], secrets: [] };
+/* WHO IS OUT THERE. The pirates (data/factions.js PIRATES) took the flats when somebody began paying them to: on foot where they keep things,
+   and on speeders everywhere between (`ride`: bands of data/raiders.js roles, in turn; game/zone-fights.js). The town, the covert and the
+   mirror are left alone: somewhere has to be quiet. data/zone-jedha.js has what every field means; a `trail` step is game/salt-trail.js's:
+     trail  { line: [[x, z]…], others: [{ line, says }…], task, lost }   follow the deep one to its end. The others leave it on the way */
+const look = (robe, tunic, skin, hair, parts = {}) => ({ parts: { robe: 'outer', hair: 'short', ...parts }, palette: { skin, hair, robe, tabard: robe, tunic } });
+export const ORVANE_LIFE = {
+  threat: {
+    hollow: { tier: 0 }, covert: { tier: 0 }, mirror: { tier: 0 },
+    works:  { tier: 1, first: 14, rest: 75, ride: [['ram', 'gun']] },
+    yard:   { tier: 3, n: 5, foes: ['grunt', 'blaster', 'officer', 'grunt', 'brute'], rest: 60 },
+    bones:  { tier: 2, first: 12, rest: 80, ride: [['gun', 'gun', 'ram'], ['ram', 'boss']] },
+    wreck:  { tier: 2, n: 4, foes: ['blaster', 'grunt', 'sniper', 'grunt'], rest: 60 },
+    mine:   { tier: 3, n: 5, foes: ['grunt', 'grenadier', 'blaster', 'grunt', 'officer'], rest: 60 },
+    flats:  { tier: 2, first: 16, rest: 70, ride: [['gun', 'ram'], ['gun', 'gun', 'ram'], ['ram', 'boss', 'ram']] },
+  },
+  cap: { low: 6, medium: 8, high: 9 },
+  lookout: { quest: 'lamp', title: 'THE LAMPS ON THE WRECK', kicker: 'THE SALT PICKERS SEE THEM' },
+
+  quests: [
+    { id: 'widow', title: 'THE WIDOW\'S STRONGBOX', kicker: 'THE SALT WORKS',
+      giver: { name: 'THE WIDOW', at: [-221, -6.4], face: 0.3, look: look(0x3a3a4a, 0xc8b89a, 0xb88a6a, 0x7c7a76, { hair: 'topknot' }) },
+      ask: 'I stopped paying them. So they came and took the box. Two empty speeders to lead you wrong, and one with my iron box on the back of it. A loaded one cuts deep. Follow the deep one.',
+      done: 'That is my box. The money on top is not mine, and I have never seen credits that new.',
+      steps: [
+        { kind: 'trail', task: 'Follow the deepest trail', lost: 'BACK TO WHERE THE TRAIL WAS DEEP',
+          line: [[-236, 30], [-284, 22], [-324, -34], [-342, -104], [-316, -164], [-322, -196]],
+          others: [ { line: [[-324, -34], [-384, -64], [-430, -140]], says: 'It stops here. No box, no weight in it. This one was sent to be followed.' },
+                    { line: [[-342, -104], [-286, -126], [-214, -186]], says: 'Hardly a scratch, and then nothing. Whoever rode this carried only themselves.' } ] },
+        { kind: 'clear', at: [-336, -226], foes: ['grunt', 'blaster', 'officer', 'grunt', 'brute'], task: 'Take the skiff yard from the pirates' },
+        { kind: 'take', at: [[-336, -226]], name: 'STRONGBOX', verb: 'TAKE THE STRONGBOX', task: 'Take the widow\'s strongbox' },
+        { kind: 'back', task: 'Back to the widow' },
+      ],
+      choice: { title: 'NEW MONEY', lines: ['On top of what they took is what they were paid. Imperial credits, in a row, straight from the mint.', 'The Empire is buying this town\'s trouble. The widow pushes the pile across to you.'],
+        options: [ { key: 'town', side: 'light', label: 'IT BELONGS TO THE TOWN', line: 'It goes round Salt Hollow, door by door. Nobody asks where it came from.' },
+                   { key: 'keep', side: 'dark', label: 'KEEP THE PIRATES\' PAY', line: 'Nobody here could spend it anyway. You can.' } ] } },
+    { id: 'lamp', title: 'THE LAMPS ON THE WRECK', kicker: 'THE FREIGHTER',
+      giver: { name: 'A SALT PICKER', at: [264, -184], face: 0.4, look: look(0x8a5a3a, 0xb8a888, 0x82604a, 0x120c08, { head: 'hood' }) },
+      ask: 'We live up in the hull. From the top you can see a speeder at half a day. We used to light lamps when riders came, till the riders came for the lamps. See them off and we will light them again.',
+      done: 'There. Every one burning. When they ride at you out there, we will tell you which way.',
+      steps: [
+        { kind: 'clear', at: [262, -146], wake: 80, foes: ['ride:gun', 'ride:ram', 'ride:gun'], task: 'Drive off the riders circling the wreck' },
+        { kind: 'take', at: [[212, -206], [312, -196], [262, -304]], name: 'LOOKOUT LAMP', verb: 'LIGHT THE LAMP', task: 'Light the lookout lamps round the wreck' },
+        { kind: 'back', task: 'Back to the salt picker' },
+      ] },
+    { id: 'store', title: 'WHAT THEY KEEP DOWN THERE', kicker: 'SALT HOLLOW',
+      giver: { name: 'A TINKER', at: [22, 33], face: -2.4, look: look(0x5a6a62, 0xc9a070, 0xcfa282, 0x6a4a2c, { robe: 'none', beard: 'full' }) },
+      ask: 'My tools, the baker\'s oven door, a bell. They take what they can carry, and it all goes somewhere. A heavy sled left east of town before light. Follow it, before the wind does.',
+      done: 'Even the bell. Listen to that. I had forgotten what it was like.',
+      steps: [
+        { kind: 'trail', task: 'Follow the sled\'s trail', lost: 'BACK TO WHERE THE TRAIL WAS DEEP',
+          line: [[112, 24], [152, 70], [190, 92], [250, 112], [288, 150], [316, 180]],
+          others: [ { line: [[190, 92], [168, 158], [156, 250]], says: 'It goes round in a ring and stops. Somebody was told to make this one.' } ] },
+        { kind: 'clear', at: [326, 196], foes: ['grunt', 'grenadier', 'blaster', 'grunt', 'brute', 'blaster'], task: 'Clear the pirates out of the mine head' },
+        { kind: 'take', at: [[320, 206], [341, 188], [322, 184]], name: 'STOLEN GOODS', verb: 'LOAD IT UP', task: 'Take back what they stole' },
+        { kind: 'back', task: 'Back to the tinker in Salt Hollow' },
+      ] },
+    // A MOMENT, and a different one for each hero: whoever sweeps the salt off the clan's stones
+    { id: 'names', title: 'THE STONES', kicker: 'THE BURNED COVERT', moment: true,
+      giver: { name: 'THE ONE WHO SWEEPS', at: [-297.7, 288.3], face: -0.77, look: look(0x6a5a4c, 0xd8c8a8, 0x9c7a62, 0xd8d4cc, { head: 'hood', beard: 'full' }) },
+      ask: 'The salt covers them every night, and every morning I sweep it off. Somebody should.',
+      choice: null,
+      byHero: {
+        jedi: { ask: 'They kept one of your swords here, from some old war between your people and theirs. They were proud of it. The pirates offered me a year of water for it.',
+          choice: { title: 'THE OLD SWORD', lines: ['A lightsaber hilt, older than the Temple\'s records, set into the last stone. It has not been lit for a thousand years.', 'It was taken from a Jedi. It was also kept, and polished, and never sold.'],
+            options: [ { key: 'leave', side: 'light', label: 'LEAVE IT WITH THEM', line: 'You press the salt back round it. They earned the keeping of it.' },
+                       { key: 'take', side: 'dark', label: 'IT WAS NEVER THEIRS', line: 'It comes out of the stone with a crack. The sweeper does not look up again.' } ] } },
+        mando: { ask: 'You walk like they did. Nine stones, and I was only ever told eight names. I have been sweeping the ninth one all the same.',
+          choice: { title: 'THE NINTH STONE', lines: ['You know whose it is. You carried them out of the smoke yourself.', 'The sweeper holds out the chisel.'],
+            options: [ { key: 'name', side: 'light', label: 'CUT THE NAME', line: 'It takes until the light goes. The sweeper reads it aloud, once, and gets it right.' },
+                       { key: 'blank', side: 'dark', label: 'LEAVE IT BLANK', line: 'You say you never knew anybody here. The sweeper nods, and goes on sweeping.' } ] } },
+        trooper: { ask: 'I have seen your kind of armour. Men in white stood along that ridge and watched this place burn. Were you one of them?',
+          choice: { title: 'THE RIDGE', lines: ['You were not there. Your brothers were, or men who wear what your brothers wore.', 'The sweeper is still waiting for an answer.'],
+            options: [ { key: 'stay', side: 'light', label: 'TAKE THE BROOM', line: 'You do the last four stones yourself. Neither of you says anything else.' },
+                       { key: 'go', side: 'dark', label: 'THOSE WERE ORDERS', line: 'The sweeper has heard that before. The broom starts up again behind you.' } ] } },
+      } },
+  ],
+  secrets: [],
+};
 
 /* YOUR SPEEDER, where it waits as you land: [x, z, yaw] */
 export const SPEEDER_AT = [12.4, 17, Math.PI];

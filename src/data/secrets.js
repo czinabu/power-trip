@@ -76,7 +76,7 @@ export const SECRET_MAPS = {
   ironroad:   { meditate: true },
   zoJedha:    { spots: JEDHA_LIFE.secrets },   // the open zones (data/zones.js): three of each, set by hand
   zoRuins:    { spots: RUINS_LIFE.secrets },
-  zoOrvane:   { spots: ORVANE_LIFE.secrets },   // (none yet: they come with its pirates)
+  zoOrvane:   { spots: ORVANE_LIFE.secrets },   // (none yet)
   zoTython:   { spots: TYTHON_LIFE.secrets },   // (none: what there is to find in the valley is its places)
 };
 

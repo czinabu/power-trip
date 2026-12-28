@@ -8,6 +8,7 @@
      THE CHOIR    walks at you and never takes cover; one of them sings, and while it does the rest won't fall
      THE TURNED   fight the way your own squad does: one covers, the others move, and a man down is picked up
      THE DRILL    fires by numbers: a rank, on the beat, one bolt after another down the line
+     THE PIRATES  rush in as a crowd while one of them robs you and runs with it, and they all run when their captain does
 
    How each is fought, and every number of it, is data/ways.js; enemies/ways.js and enemies/ways/ run it.
 
@@ -41,6 +42,13 @@ const SINGER = robed(0, { model: 'storm' });
 export const CHOIR = { way: 'choir', any: ROBES, grunt: robed(2), lancer: robed(2), phalanx: robed(1), flyer: robed(0), brute: robed(0),
                        blaster: SINGER, grenadier: SINGER, sniper: SINGER, officer: { ...ROBES, model: 'officer', cloth: 0x6a3a8a, garb: { kit: 4, cap: false } } };
 
+// THE FLATS' PIRATES (Orvane: data/zone-orvane.js). Nobody issued them anything: rust and hide over whatever armour came off the last
+// ship, a red cloth on every one of them, lamps for eyes, and a captain in gold. Paid in new credits, by somebody who won't say who
+const HIDE = { color: 0x8a5a3a, eye: 0xffb84a, cloth: 0xa8281e }, STEEL = { color: 0x6c6a62, eye: 0xffb84a, cloth: 0x7a2a1e }, SAND = { color: 0xb89a6c, eye: 0xffb84a, cloth: 0xa8281e };
+export const PIRATES = { way: 'pirate', any: HIDE, grunt: { ...HIDE, model: 'scout', garb: { kit: 2, v: 0, hat: 'band' } }, blaster: { ...SAND, model: 'grenadier', garb: { kit: 2, v: 0, hat: 'goggles' } },
+  grenadier: { ...HIDE, model: 'grenadier', garb: { v: 0, hat: 'band' } }, sniper: { ...SAND, model: 'scout', garb: { kit: 2, hat: 'goggles' } }, brute: { ...STEEL, model: 'heavy', garb: { kit: 1, v: 0 } },
+  lancer: { ...STEEL, model: 'lancer', garb: { kit: 3, v: 0 } }, officer: { ...HIDE, model: 'officer', color: 0x5a2a22, cloth: 0xd09a2c, garb: { cap: false, kit: 1 } } };
+
 // two companies that are only a uniform: they fight as the Empire does (the remixes deal them)
 const guard = (color, eye, cloth, officer) => { const t = { model: 'storm', color, eye, cloth }; return { any: { color, eye, cloth }, blaster: t, grenadier: t, sniper: t, officer: { ...t, model: 'officer', cloth: officer } }; };
 export const IRON = guard(0x4a4a52, 0xffa040, 0x2a2a30, 0x4a4a52);
@@ -56,6 +64,7 @@ export const FACTIONS = [
   { key: 'turned', name: 'THE TURNED', short: 'TURNED', look: TURNED, how: 'cover each other, move, and pick up their fallen' },
   { key: 'choir', name: 'THE HOLLOW CHOIR', short: 'CHOIR', look: CHOIR, how: 'never take cover, and will not fall while one of them sings' },
   { key: 'drill', name: 'THE DRILL DROIDS', short: 'DRILL', look: DRILL, how: 'form a rank and fire down the line on a count' },
+  { key: 'pirate', name: 'THE PIRATES', short: 'PIRATES', look: PIRATES, how: 'rush you as a crowd, rob you and run, and lose heart when their captain does' },
   { key: 'iron', name: 'THE IRON GUARD', short: 'IRON GUARD', look: IRON, how: 'fight by their officer\'s orders, and run when he falls' },
   { key: 'red', name: 'THE CRIMSON GUARD', short: 'CRIMSON GUARD', look: RED, how: 'fight by their officer\'s orders, and run when he falls' },
 ];

@@ -94,7 +94,7 @@ import './world/textures.js';
 import { updateAmbient } from './fx/ambient.js';
 import { stepWind, gust, setBreeze } from './fx/wind.js';
 import { updateScorch } from './fx/scorch.js';
-import { updateSevered, scarBody, severLimbs, applyCuts } from './enemies/scars.js';
+import { updateSevered, scarBody, severLimbs, applyCuts, placeAt, clearSevered } from './enemies/scars.js';
 import './world/arenas/temple.js';
 import './world/arenas/foundry.js';
 import './world/arenas/plains.js';
@@ -468,7 +468,7 @@ window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: cl
   hitMarker, spawnBlasterBolt, mandoWeapon, updateBolts, updateHud,
   hazardZones, updateHazardZones, hazardContains, setOverlayState, nav: { NAV, buildNav, updateNav, navSteer, navDist },
   duel: { DUEL, PERFECT, FOE_CUTS, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, offBladeSegment, lockPush },
-  scars: { scarBody, severLimbs, applyCuts }, aura: { AURA, state: auraState, clear: clearAura, dread, awed }, rise: riseApi,
+  scars: { scarBody, severLimbs, applyCuts, placeAt, clear: clearSevered }, aura: { AURA, state: auraState, clear: clearAura, dread, awed }, rise: riseApi,
   tactics: { RAMP, TROOP_MELEE, TROOP_FIRE, PINCER, ORDERS, GRENADE, LUNGE, tacticsRamp, grenades, pushGrenades, throwGrenade },
   squad: { allies, squadWanted, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef, heroCanGoDown },
   aim: { heroAim, aimFrom, crosshairPoint, inAim, bossInAim, lastAim },

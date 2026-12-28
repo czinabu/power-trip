@@ -551,6 +551,13 @@ export function updateCamera(dt){
       camera.position.x += kx / kl * amt; camera.position.z += kz / kl * amt; camera.position.y -= amt * 0.3;
     }
   }
+  // CUT KICK — a lightsaber's kill carries the lens a little way with the blade (enemies/damage.js bladeKill). On the real clock, so it
+  // moves through the blow's own freeze
+  if (player.cutKick){
+    const K = player.cutKick, age = (performance.now() - K.t) / 1000 / C.cutKick[1];
+    if (age < 1){ const amt = C.cutKick[0] * Math.sin(Math.PI * Math.sqrt(age)) * (1 - age) * 1.6 * (player.zoom ? 0.3 : 1) * G.shakeScale; camera.position.x += K.x * amt; camera.position.y += K.y * amt; camera.position.z += K.z * amt; }
+    else player.cutKick = null;
+  }
   // HANDHELD SWAY — a faint idle drift so the view feels held, not bolted on; gone when moving fast or aiming
   if (C.sway > 0 && S.idleSway > 0 && !adsFly && G.mode === 'play'){   // (CINEMATIC only: in the calmer styles the view holds still)
     const sw = C.sway * S.idleSway * (1 - clamp(speed / 6, 0, 1));

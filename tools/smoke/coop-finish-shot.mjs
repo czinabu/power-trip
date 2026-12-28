@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // A FINISHER'S SHOT, FOR TWO (src/engine/killcam.js killAhead) on the BUILT game with the drawing off: whoever is finishing a brute has the
-// shot before he is dead, once, on their own screen only, and he falls on both.   GUEST=mando: the guest's is the vibroblade takedown.
+// shot before he is dead, once, on their own screen only, and he falls on both, cut in the same places.   GUEST=mando: the guest's is the vibroblade takedown.
 //   npm run build && npm run smoke:coop-finish-shot
 
 import { coopPair, need } from '../coop-pair.mjs';
@@ -37,7 +37,7 @@ try {
     await until(me, () => K.of(0).state === 'stagger' && K.of(0).hp <= 40, 5, name + ': him reeling');
     for (const p of [me, other]) await p.evaluate(() => {
       const e = K.of(0); K.R = { lead: 0, cuts: 0, dead: false }; let was = false; clearInterval(K.w);
-      K.w = setInterval(() => { const on = GAME.killcam.KC.w > 0; if (e.dead || e.netKillT > 0) K.R.dead = true; if (on && !was) K.R.cuts++; if (on && !K.R.dead) K.R.lead += 15; was = on; }, 15);
+      K.w = setInterval(() => { const on = GAME.killcam.KC.w > 0; if (e.dead || e.netKillT > 0) K.R.dead = true; if (on && !was) K.R.cuts++; if (on && !K.R.dead) K.R.lead += 15; was = on; if (e.cut) K.R.took = [e.cut, ...(e.cutAt || []).flatMap(c => [c.bit, +c.s.toFixed(1), +c.n.y.toFixed(1)])].join(' '); }, 15);
     });
     await me.evaluate((mando) => { K.turn(K.of(0)); K.hold = false; if (mando) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', code: 'KeyE', bubbles: true })); else GAME.tryAttack(); }, me === guest && GUEST === 'mando');
     for (const [w, p] of [['host', host], ['guest', guest]]) await until(p, () => !K.of(0) || K.of(0).dead, 8, name + ': his death on the ' + w + "'s screen");
@@ -46,6 +46,7 @@ try {
     await host.evaluate(() => clearInterval(K.reel));
     console.log('  ' + name + ' ' + JSON.stringify(mine) + ' · the other ' + JSON.stringify(theirs));
     need(mine.cuts === 1, name + ': the view cut ' + mine.cuts + ' times'); need(mine.lead >= 60, name + ': the shot came ' + mine.lead + ' ms before the blow'); need(theirs.cuts === 0, name + "'s shot took the other's view");
+    if (me === host || GUEST === 'jedi') need(mine.took && theirs.took && mine.took.split(' ').every((v, i, a) => Math.abs(v - theirs.took.split(' ')[i]) < 0.15 && a.length === theirs.took.split(' ').length), name + ': cut at ' + mine.took + ' on their own screen, at ' + theirs.took + " on the other's");   // (a saber's cut falls in the same place for both: enemies/scars.js)
     await me.waitForTimeout(8500);   // (the kill cam's own rest between two)
   }
 } catch(e){ failed = true; console.log('✗ ' + e.message); }

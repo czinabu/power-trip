@@ -26,6 +26,7 @@ import { damageEnemy, staggerEnemy, hitReact, flinchEnemy, nudgeFoe } from '../.
 import { damageBoss } from '../../boss/boss.js';
 import { bodyRadius } from '../../enemies/bodyshape.js';
 import { scarBody, severLimbs } from '../../enemies/scars.js';
+import { CUTS } from '../../data/cuts.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 import { hooks } from '../../net/run.js';
 import { addFocus, FOCUS } from './focus.js';
@@ -217,7 +218,7 @@ export function finisherStrike(sw){
         const dmg = tough ? maxHp * FIN.survive * share * duel / 1.5 : last ? maxHp * 4 : maxHp * FIN.minor;
         if (last){
           damageEnemy(e, dmg, f.clone(), tough ? 30 : 22, true, false, { shove: CFG.player.saberShove.max, blade: true });
-          if (e.dead) severLimbs(e, f, 1);
+          if (e.dead) severLimbs(e, f, CUTS.odds.finisher);
         } else {
           damageEnemy(e, Math.min(dmg, Math.max(0, e.hp - 1) / 3), null, 0, false, false);   // (never the end of it: that is the last blow's, or the rest would be struck at nobody)
           hitReact(e, f, 0.55);
@@ -281,7 +282,7 @@ function edge(b, sw, target, st){
       const dir = d > 0.2 ? V3(dx / d, 0, dz / d) : f.clone();
       damageEnemy(o, dmg, dir, 15, true, false, { shove: CFG.player.saberShove.max, blade: true });
       scarBody(o.group, dir, 'right', true);
-      if (o.dead) severLimbs(o, dir, 0.6, { travel: V3(dir.z, 0, -dir.x) });
+      if (o.dead) severLimbs(o, dir, CUTS.odds.sweep, { travel: V3(dir.z, 0, -dir.x) });
     }
     spawnGroundShock(V3(pp.x, 0.1, pp.z), st.blade || 0x9fd8ff, E.r + 0.6, 0.3, 0.4);
   } else if (k === 'shock'){

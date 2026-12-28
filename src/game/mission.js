@@ -1356,7 +1356,7 @@ const othersUp = () => hostilesAlive() - (M.quarry && standing(M.quarry.e) ? 1 :
 // WHILE IT RUNS it is a real foe, moved along its route (game/runner.js); before a chase and after it, only somebody
 // standing there. (Lost off the field somehow, a new one takes its place)
 function quarryBody(away){
-  const q = M.quarry, duel = forHero(M.def.objectives.find(x => x.kind === 'duel' && x.quarry));
+  const q = M.quarry, isDuel = (x) => x.kind === 'duel' && x.quarry, duel = forHero(M.def.objectives.find(isDuel) || MISSIONS[M.def.source].objectives.find(isDuel));   // (how it fights when it is caught: an arcade contract can be the chase alone, so its mission's own duel says)
   const { g, def } = q, p = g.position, y = p.y, yaw = g.rotation.y;
   dropQuarry();
   const e = spawnQuarryFoe(duel, { x: p.x, z: p.z, yaw });

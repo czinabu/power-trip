@@ -29,7 +29,7 @@ import { SWING_PATTERNS, STANCES } from '../data/stances.js';
 import { CAST } from '../data/cast.js';
 import { HERO_MOVES, HERO_LOOKS } from '../data/hero-allies.js';
 import { sheathed, stepBlade } from './ally-blade.js';
-import { noteHeroShot, stepHeroGunVisual, replayHeroGunVisual, replayHeroGuard, heroPoseVelocity, applyHeroAir } from './hero-ally-visual.js';
+import { noteHeroShot, stepHeroGunVisual, replayHeroGunVisual, replayHeroGuard, heroPoseVelocity, applyHeroAir, newHeroVisualEpoch, acceptHeroVisualWire } from './hero-ally-visual.js';
 
 const PATS = Object.keys(SWING_PATTERNS);
 const ACT = { cut: 1, deflect: 2, flip: 3, push: 4, hop: 5, roll: 6, hurt: 7 };
@@ -53,7 +53,7 @@ export function attachHeroAlly(a, S, onStrike){
   const M = HERO_MOVES[S.hero] || {};
   a.hb = { S, hero: S.hero, air: 0, vy: 0, step: 0, lastCut: -9, str: 0, blockT: 0, fireT: 0,
            flipAt: M.flip ? T(M.flip.every) : 0, pushAt: M.push ? T(M.push.every) : 0, hopAt: M.hop ? T(M.hop.every) : 0, rollAt: 0,
-           act: [0, 0, 0], seen: 0, shotSeq: 0, poseMotion: { px: a.group.position.x, pz: a.group.position.z, x: 0, z: 0 } };
+           act: [0, 0, 0], seen: 0, shotSeq: 0, visualEpoch: newHeroVisualEpoch(), poseMotion: { px: a.group.position.x, pz: a.group.position.z, x: 0, z: 0 } };
   S.state.npc.strike = (sw) => { if (onStrike) onStrike(sw); };
   S.state.faceYaw = a.group.rotation.y;
   return a.hb;
@@ -271,6 +271,8 @@ export function stepHeroPuppet(a, dt, act, down){
   const lp = H.lp || (H.lp = g.position.clone());
   a.mv.x = (g.position.x - lp.x) / Math.max(dt, 1e-3); a.mv.z = (g.position.z - lp.z) / Math.max(dt, 1e-3);
   lp.copy(g.position);
+  if (!acceptHeroVisualWire(H, act)) act = H.lastWire;
+  else H.lastWire = act;
   if (act && act[0] !== H.seen){
     H.seen = act[0];
     const code = act[1], arg = act[2];

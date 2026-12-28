@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {
   noteHeroShot, stepHeroGunVisual, heroAllyWire, replayHeroGunVisual,
-  replayHeroGuard, heroPoseVelocity, applyHeroAir
+  replayHeroGuard, heroPoseVelocity, applyHeroAir, newHeroVisualEpoch
 } from '../../src/allies/hero-ally-visual.js';
 import { HERO_MOVES } from '../../src/data/hero-allies.js';
 
@@ -62,6 +62,14 @@ for (const hz of [30,60]) for (const type of ['mando','trooper']){
   replayHeroGunVisual(guest,down,true,true);stepHeroGunVisual(guest,.1,false,false);
   replayHeroGunVisual(guest,down,true,false);
   need(!P(guest).firing,'revive replayed while-downed event');
+  // Replacement of an identical squad definition without an empty snapshot.
+  const replaced=rig('mando');replaced.visualEpoch=newHeroVisualEpoch();
+  noteHeroShot(replaced);
+  replayHeroGunVisual(guest,heroAllyWire({hb:replaced}),true,false);
+  need(guest.seenShot===1&&P(guest).firing,'replacement shot rejected');
+  const keep=P(guest).recoil;
+  replayHeroGunVisual(guest,down,true,false);
+  need(guest.seenShot===1&&P(guest).recoil===keep,'replaced ally replayed old packet');
   const old=rig('trooper');replayHeroGunVisual(old,[1,0,0],true,false);
   stepHeroGunVisual(old,1,false);
   need(!P(old).firing&&P(old).recoil===0,'legacy packet cannot settle');

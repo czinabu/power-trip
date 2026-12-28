@@ -3,6 +3,8 @@
 import { HERO_MOVES } from '../data/hero-allies.js';
 
 const FIRE_SEQ = 1000;
+let visualEpoch = 0;
+export const newHeroVisualEpoch = () => ++visualEpoch;
 const fireHold = H => HERO_MOVES[H.hero]?.fireHold || 0.35;
 const gun = H => H.hero === 'mando' || H.hero === 'trooper';
 
@@ -37,11 +39,23 @@ export function heroAllyWire(a){
   const H = a.hb;
   if (!H) return 0;
   return [...H.act, H.S.state.blockHeld ? 1 : 0, H.shotSeq || 0,
-    Math.round(Math.max(0, H.fireT || 0) * 100)];
+    Math.round(Math.max(0, H.fireT || 0) * 100), H.visualEpoch || 0];
+}
+
+// A same-definition squadmate can be replaced between snapshots. Its fresh
+// sequence must not be mistaken for an old/reordered packet from the last one.
+export function acceptHeroVisualWire(H, act){
+  const epoch = act?.[6];
+  if (!Number.isSafeInteger(epoch) || epoch < 0) return true; // old tuple
+  if (H.seenVisualEpoch != null && epoch < H.seenVisualEpoch) return false;
+  if (epoch !== H.seenVisualEpoch){
+    H.seenVisualEpoch = epoch; H.seen = 0; H.seenShot = null;
+  }
+  return true;
 }
 
 export function replayHeroGunVisual(H, act, legacyKick, down){
-  if (!gun(H)) return;
+  if (!gun(H) || !acceptHeroVisualWire(H, act)) return;
   const seq = act?.[4], remain = act?.[5];
   if (Number.isInteger(seq) && seq >= 0 && seq < FIRE_SEQ && Number.isFinite(remain)){
     if (seq === H.seenShot) return;

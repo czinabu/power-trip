@@ -73,8 +73,8 @@ def sculpt(p, n=None):
     k = smooth(0.031, 0.012, abs(ex)) * smooth(0.02, 0.05, q.z) * smooth(0.075, 0.1, q.z)
     if k > 0:
         up = ey > 2.1265
-        if up: d.y += k * 0.0062 * smooth(2.1265, 2.1296, ey) * smooth(2.152, 2.136, ey) * (1 + 0.12 * ex / 0.02)
-        else: d.y -= k * 0.0026 * smooth(2.1265, 2.1236, ey) * smooth(2.103, 2.118, ey)
+        if up: d.y += k * 0.0046 * smooth(2.1265, 2.1296, ey) * smooth(2.152, 2.136, ey) * (1 + 0.12 * ex / 0.02)
+        else: d.y -= k * 0.0010 * smooth(2.1265, 2.1236, ey) * smooth(2.103, 2.118, ey)
     d.x += 0.002 * smooth(0.012, 0.02, ex) * ball(q, (0.06, 2.127, 0.12), (0.02, 0.014, 0.03))
     q += d
     # and the whole lower face drawn in below the cheekbones, to the chin, the neck a little with it

@@ -29,7 +29,7 @@ const NO_INK = { outline: false };
 
 /* ---------------- faces ---------------- */
 
-export const LID_OPEN = 0.29;   // the lids' scale while the eyes are open (enemies/upper.js faceLife closes them to 1)
+export const LID_OPEN = 0.61;   // the lids' scale while the eyes are open (enemies/upper.js faceLife closes them to 1)
 
 // skin, hair and brow for a face, picked per bake (the bake id carries the index, enemies/mesh.js)
 export const FACES = [
@@ -114,10 +114,10 @@ function sculpted(k, h, o){
   if (o.hair !== false) tied(k, h, style, o.bulk);
 }
 function sithEyes(k, h, o, [x, y, z]){
-  // SITH EYES: gold irises that burn (unlit), on one live group so a wind-up swells them like a visor (enemies/ai.js)
+  // SITH EYES: gold irises that burn (unlit), lower than round, as the resting lids cut them, on one live group so a wind-up swells them like a visor (enemies/ai.js)
   const eyes = k.live(new THREE.Group(), h, 'eye');
   for (const s of [-1, 1]){
-    const m = new THREE.Mesh(dressed('man') && !o.void ? new THREE.SphereGeometry(0.0085, 10, 6).scale(1, 1, 0.4) : new THREE.BoxGeometry(o.void ? 0.03 : 0.016, o.void ? 0.012 : 0.013, 0.004), new THREE.MeshBasicMaterial({ color: o.eyeC ?? 0xffb21c, toneMapped: false }));
+    const m = new THREE.Mesh(dressed('man') && !o.void ? new THREE.SphereGeometry(0.0085, 12, 8).scale(1, 0.72, 0.4).translate(0, -0.0012, 0) : new THREE.BoxGeometry(o.void ? 0.03 : 0.016, o.void ? 0.012 : 0.013, 0.004), new THREE.MeshBasicMaterial({ color: o.eyeC ?? 0xffb21c, toneMapped: false }));
     m.position.set(x*s, y, z); eyes.add(m);
   }
 }

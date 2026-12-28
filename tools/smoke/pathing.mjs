@@ -22,7 +22,7 @@ const only = process.argv[2] ? process.argv[2].split(',') : null;
 const SECONDS = +(process.env.PATH_SECONDS || 24);
 const SEED = +(process.env.PATH_SEED || 7);
 
-const browser = await chromium.launch({ ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ ...(process.env.PW_CHROMIUM || process.env.CHROMIUM ? { executablePath: process.env.PW_CHROMIUM || process.env.CHROMIUM } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage({ viewport: { width: 320, height: 180 } });
 await page.addInitScript(() => {
   try { for (const k of ['sw_camp_mando', 'sw_camp_jedi']) localStorage.setItem(k, '1');

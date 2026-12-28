@@ -2,10 +2,11 @@
 // THE TEMPLE'S PEOPLE: the Jedi, the younglings and the archivists who live in the hidden temple on Tython (the hub's
 // wings, world/arenas/tython.js). They are hero-model figures, the same as the story's cast in a cutscene (game/cast.js:
 // a face that blinks, robes on the cloth sim), dressed and placed from data/temple-folk.js. They only walk their rounds,
-// talk among themselves and go through their drills: nobody to fight, and nothing solid (you walk through them). Where
+// talk among themselves and go through their drills: nobody to fight, though each is as solid as anybody (world/persons.js). Where
 // each one is comes from the game clock (G.gt), not from anything they remember, so every screen in a co-op party sees
 // them in the same places. A hero figure costs far more to draw than a prop, so a wing keeps to a handful.
 
+import { person } from '../persons.js';
 import { kneel } from '../../game/kneeling.js';
 import { shared, G } from '../../state.js';
 import { heroFigure, stepFigure } from '../../game/cast.js';
@@ -258,7 +259,7 @@ export function templeFolk(wing, hub = 'temple', st = null){
     cheap.position.set(at[0], floor ?? groundAt(at[0], at[1], 3), at[1]); cheap.rotation.y = at[2]; cheap.scale.setScalar(F.scale);
     F.g.position.y = cheap.position.y;
     cheap.userData.noBake = true; cheap.userData.passThrough = true;
-    shared.arenaGroup.add(cheap);
+    shared.arenaGroup.add(person(cheap));
     const f = { F, cheap, p, seed, near: false, frames: new Array(p.loop ? FRAMES.walk : p.drill ? FRAMES.drill : 1).fill(null), shown: -1 };
     if (!p.loop) f.shade = footShade(at[0], cheap.position.y, at[1], 0.62 * F.scale);
     drain(bakeFrame(f, 0));

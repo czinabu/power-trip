@@ -94,7 +94,7 @@ npm run smoke:coop     # two browsers connect for online co-op (see package.json
 npm run smoke:saves    # save files, load and autosave
 npm run smoke:maps     # a short fight on each battle map, and what each one costs to draw
 npm run smoke:collision  # no build needed: every map, hub and zone, for props you could walk or fall through
-npm run smoke:bodies   # enemies are solid: nobody walks through one, and a crowd never pins you
+npm run smoke:bodies   # everybody is solid: nobody walks through an enemy, a friend or a bystander, and a crowd never pins you
 npm run smoke:blade-meets  # a duellist blocks a cut only where the two blades cross; one that gets past lands
 ```
 

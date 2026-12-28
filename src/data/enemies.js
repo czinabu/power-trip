@@ -130,7 +130,7 @@ export const ENGAGE = {
   poise: 1.4,               // a saber hit knocks a light foe out of its wind-up at most once per this many seconds
   reach: 1.05,              // a melee blow lands only within this much of the foe's range (after its lunge): back off and it whiffs
   thrustReach: 0.9,         // a duellist's thrust reaches this much further
-  /* COMMITTED SWINGS — a plain melee foe (by type; a duellist's planned cuts and the Warbringer aren't in this yet) turns
+  /* COMMITTED SWINGS — a plain melee foe (by type), or a duellist's straight cut (by the cut), turns
      with its target through the wind-up at `turn` rad/s, then LOCKS its facing `lock` s before the swing starts
      (× the difficulty's tell, so Padawan locks earlier) and swings where it was aimed: the lunge goes down that line and
      the blow lands only within `arc` degrees either side of it (plus `pad` m of the target's body). A brute's slow
@@ -141,6 +141,10 @@ export const ENGAGE = {
     grunt: { lock: 0.26, arc: 30, turn: 7,   whiff: 0.15 },
     brute: { lock: 0.4,  arc: 26, turn: 3.5, whiff: 0.35 },
     bruteBlade: { lock: 0.22, arc: 65, turn: 4.5, whiff: 0.3 },   // (BRUTE_BLADE: the sweep covers its sides, so only distance clears it)
+    // a duellist's straight cuts (data/duel.js FOE_CUTS aim); its wide ones follow you. A miss: DUEL.miss
+    chop:  { lock: 0.24, arc: 20, turn: 6, whiff: 0 },
+    point: { lock: 0.24, arc: 13, turn: 6, whiff: 0 },
+    slam:  { lock: 0.32, arc: 22, turn: 5, whiff: 0 },
     pad: 0.4,
   },
 };

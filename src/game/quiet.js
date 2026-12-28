@@ -39,7 +39,7 @@ import { chapterOrder, storyHero } from '../data/campaign.js';
 import { sitRig } from '../player/anim/sit.js';
 import { handTo } from '../player/anim/touch.js';
 import { headTo } from '../player/anim/kneel.js';
-import { heroFigure, makeFigure, stepFigure, dropFigure, knownFigure } from './cast.js';
+import { heroFigure, makeFigure, stepFigure, dropFigure, joinCast } from './cast.js';
 import { unarm } from './bodies.js';
 import { reachFor } from './shoulder.js';
 import { sitTrooper } from './seated.js';
@@ -133,7 +133,7 @@ function somebody(who){
   const P = CHILDREN.pell, target = heroFigure(who === 'PELL' ? { ...folkFigure('pupil', 0), look: { jedi: P.look } } : NELL), k = who === 'PELL' ? 0.62 * P.size : 0.66;
   if (target.saberHand) target.saberHand.visible = false;
   const F = { name: who, g: target.group, target, kind: 'hero', own: true, scale: k, walk: null, talk: false, look: null, t: 3, gest: 0, turn: 0, sort: 'pupil', seed: 1, child: true, film: true };
-  F.g.scale.setScalar(k); scene.add(F.g); return knownFigure(F);
+  F.g.scale.setScalar(k); scene.add(F.g); return joinCast(F);
 }
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _h = new THREE.Vector3();
 const EASE = 6, REACH = 2.6;   // per second: a hand after what it is holding · and out to it, or back

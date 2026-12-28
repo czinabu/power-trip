@@ -22,8 +22,8 @@
      ramp     feint and delay grow with run depth (data/tactics.js RAMP): the rank and file learn tricks as the run goes on
      stam     BREATH: the foe's own stamina (DUEL.breath). Blocking, slipping, swinging and countering spend it; run it dry
               and it can't guard or answer until it has backed off and caught its breath. Absent = no breath to manage.
-     parry    chance it PARRIES a cut that comes in on the rhythm of a mash (DUEL.rhythm): your blade is thrown wide,
-              you lose stamina and it ripostes. Spacing your cuts (or changing line) never gets parried.
+     parry    chance it PARRIES a blow that comes in on the rhythm of a mash (DUEL.rhythm): your blade is thrown wide,
+              you lose stamina and it ripostes. A skilled blade doesn't roll for a cut: DUEL.aim says which it parries.
      elite    its skill climbs with run depth (DUEL.eliteRamp): a little gentler than listed early on, past it at the end
      rally    chance it keeps an EXCHANGE going when you parry it (DUEL.exchange): instead of reeling it recovers in time to
               turn your riposte and come straight back at you, faster each beat
@@ -106,7 +106,7 @@ export const WARBRINGER_PROFILE = { block: 0, brace: true, posture: WARBRINGER.p
    `hurt` of your full health (× the difficulty's damage), so a handful decide it. */
 export const PERFECT = {
   guard: 0.4,
-  strain: 0.3, beaten: 1.6, open: 1.6, riposte: 2, parry: 0.33, lock: 0.5, breath: 0.22, flank: -0.1,
+  strain: 0.3, beaten: 2, open: 1.6, riposte: 2, parry: 0.33, lock: 0.5, breath: 0.22, flank: -0.1,
   wound: { rank: 1, named: 0.34 }, reset: 0.55,
   composed: 0.35, bindAt: 0.5,
   guardStam: 1.1, hurt: 0.2,
@@ -148,27 +148,37 @@ export const DUEL = {
        off       the open side: it has to come across
        open      its recovery, or your riposte
        windup    its own wind-up: it has to leave its chamber. In the last `commit` s it is committed and can't
+     bare: × both for a cut you didn't aim (DUEL.aim): the form's string is one it knows by heart
      home: once your cut is loose, s to go from waiting for it on its side to your blade itself
      back: s for the weapon to go home after a cut that never came */
-  meet: { on: { wait: 0, time: 0.065 }, off: { wait: 0.01, time: 0.08 }, open: { wait: 0, time: 0.065 }, windup: { wait: 0.025, time: 0.1 }, home: 0.03, commit: 0.1, back: 0.16, wound: { rank: 0.12, named: 0.045 } },
+  meet: { on: { wait: 0, time: 0.065 }, off: { wait: 0.01, time: 0.08 }, open: { wait: 0, time: 0.065 }, windup: { wait: 0.025, time: 0.1 }, bare: 0.65, home: 0.03, commit: 0.1, back: 0.16, wound: { rank: 0.12, named: 0.045 } },
   // POSTURE — what each kind of blow costs a guard (blocked cuts build it; posture drains back when left alone)
   posture: { cut: 14, finisher: 26, heavyMul: 1.6, kick: 45, parry: 55, punch: 12, punchHeavy: 30, charge: 50, regen: 9, regenDelay: 1.6 },
   jarGap: 0.45,           // seconds: blade contacts (clash, bounce) closer together than this cost stamina once, not each
   /* PRESSING A GUARD (enemies/duel.js pressGuard) — a blocked cut still leads somewhere, if you keep moving the blade.
-     A cut turned on a NEW side (or angle: arc.repeat) keeps your place in the string and costs `stam` × the bounce's
-     breath; the same cut again breaks the string, as before. The `cuts`th different cut in a row (each within `memory`
-     s of the last) knocks the guard WIDE: for `open` s it can't answer and the next cut lands. On a skilled blade that
+     A cut you AIMED on a NEW side (or angle: arc.repeat) keeps your place in the string and costs `stam` × the bounce's
+     breath; the same cut again, or a bare press, breaks the string. The `cuts`th different cut in a row into its open
+     side (each within `memory` s of the last) (`cutsRank`: the rank and file's skilled
+     blades) knocks the guard WIDE: for `open` s it can't answer and the next cut lands. On a skilled blade that
      blow takes `wound` × a perfect strike's wound (breaking its guard is still worth more), and a guard knocked wide is
      wise to it for `rest` s (`restNamed`: a named duellist, a champion or a boss).
      THE GUARD SHOWS ITS STRAIN on the foe: from `sag.from` of its posture (a skilled blade: its family's, TIRE.family) its weapon sags (`sag.arm` / `sag.staff`
      radians at the point of breaking), its recoils grow by `sag.recoil`, and the clash rings up to `sag.pitch` higher. */
-  press: { cuts: 3, memory: 3, stam: 0.5, open: 0.9, wound: 0.5, rest: 5, restNamed: 8,
+  press: { cuts: 3, cutsRank: 2, memory: 3, stam: 0.5, open: 0.9, wound: 0.5, rest: 4, restNamed: 5,
            sag: { from: 0.35, arm: [0.5, 0.3], staff: [0.3, -0.45], recoil: 0.9, pitch: 0.35 }, wide: { arm: [0.35, 1.15], staff: [1.1, -0.3] } },
   /* A GUARD HELD TOO LONG — a duellist whose target has done nothing but guard for `after` s (× `padawan` on Padawan, × `wall`
      behind Soresu, the form made to hold) stops trading blows with it: its next attack is a THRUST, which a held guard
      can't stop (the white parry-or-dodge tell: thrustTell), and it measures its distance for `beat` × as long. At most one
      of these every `every` s from the whole crowd. */
   siege: { after: 2.5, padawan: 1.8, wall: 2, beat: 0.4, every: 4 },
+  /* WHERE YOU PUT THE CUT DECIDES IT (enemies/duel.js judge) — a skilled blade always turns a cut on the side it covers and
+     always has to come across for one on the open side. The same aimed cut again is blocked, then parried once it has been
+     turned `repeat` times running; the `mash`th bare press (no direction) in a hurry (rhythm.gap) is parried. By difficulty. */
+  aim: { repeat: { padawan: 2, knight: 1, master: 1 }, mash: { padawan: 5, knight: 3, master: 3 } },
+  /* A MISS IS AN OPENING — make a skilled blade miss with the last blow of its attack and its weapon runs on past you: for
+     this many seconds the first cut in lands (worth press.wound). side: stepped or rolled round it, close by · back: out of its
+     reach, so the time has the step back in in it. */
+  miss: { side: { padawan: 1.2, knight: 1, master: 0.85 }, back: { padawan: 1.05, knight: 0.85, master: 0.7 } },
   bounce: { stam: 8, lock: 0.22 },   // a cut turned by a guard bounces off: this much stamina and a short re-swing lockout
   /* BLADE ON BLADE (player/jedi/clash.js) — your cut meets a weapon that is READY for it (a guard, or a strike in
      flight) where the two actually cross. reach: how close the blades must pass (m, glow included: generous on
@@ -298,6 +308,8 @@ export const WIND = {
              meets it there (GUARD_LINE), and its feint switches to a cut on another line
      from/to sword arm [weaponArm.rotation.x (raise), .z (out +, across -), .y (yaw: sweeps a low cut round the front)]
      staff   the staff's [rotation.z, rotation.x] (missing: the line's WIND pose, as before)
+     aim     it comes straight down one line: a skilled blade locks where it is aimed a beat before (ENGAGE.commit, by this
+             name), so a step to the side clears it. The rest sweep round the front and follow you
      twist   the chest's turn [at the wind-up, through the strike] (+ draws the weapon shoulder back)
      lean    the body's pitch [wind-up, strike] (− back onto the rear foot)
      drop    how far the hips sink into it (m): the low cut crouches under, the slam drives down at the end
@@ -312,18 +324,18 @@ export const FOE_CUTS = {
   flatL:    { line: 'L',  from: [-1.6, -1.3],  to: [-1.45, 1.35],  twist: [-0.35, 0.4], lean: [-0.25, 0.15], step: 0.35, side: 1 },
   diagR:    { line: 'R',  from: [-2.5, 0.95],  to: [-0.75, -0.95], twist: [0.4, -0.35],  lean: [-0.35, 0.25], step: 0.4,  side: -0.5 },
   diagL:    { line: 'L',  from: [-2.55, -0.85], to: [-0.8, 0.95],  twist: [-0.3, 0.35], lean: [-0.35, 0.25], step: 0.4,  side: 0.5 },
-  overhead: { line: 'H',  from: [-2.75, 0.15], to: [-0.55, 0.05],  twist: [0.15, -0.1],  lean: [-0.4, 0.3],   step: 0.45,
+  overhead: { line: 'H',  from: [-2.75, 0.15], to: [-0.55, 0.05],  twist: [0.15, -0.1],  lean: [-0.4, 0.3],   step: 0.45, aim: 'chop',
               staff: { from: [-2.9, 1.2], to: [0.9, 0.9] } },
   riseR:    { line: 'R',  from: [-0.4, 0.9],   to: [-2.3, -0.8],   twist: [0.35, -0.3],  lean: [0.1, -0.2],   step: 0.25, side: -0.4, drop: 0.12 },
   riseL:    { line: 'L',  from: [-0.45, -0.8], to: [-2.3, 0.9],    twist: [-0.3, 0.3],  lean: [0.1, -0.2],   step: 0.25, side: 0.4,  drop: 0.12 },
   sweepLo:  { line: 'Lo', from: [0, 0.9, 0.35], to: [0, 0.9, -2.9], twist: [0.4, -0.45], lean: [0.05, 0.25], step: 0.3, side: -0.6, drop: 0.42,
               staff: { from: [0.9, -0.9], to: [-1.2, -1.0] } },
-  thrust:   { line: 'T',  from: [0.15, 0.1],   to: [-1.55, 0],     twist: [0.3, -0.15],  lean: [-0.25, 0.3],  step: 0.6 },
+  thrust:   { line: 'T',  from: [0.15, 0.1],   to: [-1.55, 0],     twist: [0.3, -0.15],  lean: [-0.25, 0.3],  step: 0.6, aim: 'point' },
   // FINISHERS — the end of a long string: a longer, amber-lit tell, and they land harder
   spin:     { line: 'L',  from: [-1.4, -1.25], to: [-1.5, 1.45],   twist: [-0.3, 0.2],  lean: [-0.15, 0.1],  step: 0.6,  yaw: [1.5, Math.PI * 2],
               hitK: 0.8, swing: 2.4, wind: 1.25, dmg: 1.25, fin: true, staff: { from: [1.9, 0.5], to: [-1.6, 0.9] } },
   slam:     { line: 'H',  from: [-3.0, 0.1],   to: [-0.3, 0.0],    twist: [0.1, -0.1],   lean: [-0.6, 0.45],  step: 0.55, drop: 0.3,
-              swing: 1.3, wind: 1.35, dmg: 1.3, fin: true, slam: true, staff: { from: [-2.9, 1.3], to: [1.0, 1.0] } },
+              swing: 1.3, wind: 1.35, dmg: 1.3, fin: true, slam: true, aim: 'slam', staff: { from: [-2.9, 1.3], to: [1.0, 1.0] } },
 };
 /* THEIR STRINGS — the order a duellist walks its cuts in, each starting where the last one finished (the same flow as
    your form's string: CUT_ANGLE.strings). Picked by the profile's `moves` (a form master: its form). `fin` is the cut

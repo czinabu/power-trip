@@ -16,7 +16,7 @@ import { buildEnemyMesh } from '../enemies/mesh.js';
 import { updateLegs } from '../enemies/gait.js';
 import { updateUpper } from '../enemies/upper.js';
 import { groundAt } from '../world/collision.js';
-import { makeFigure, stepFigure, dropFigure, knownFigure } from './cast.js';
+import { makeFigure, stepFigure, dropFigure, joinCast } from './cast.js';
 import { allies } from '../allies/squad.js';
 import { standMate } from '../allies/company.js';
 import { inFrame } from './beats.js';
@@ -26,7 +26,7 @@ export function castBody(who, x, z, yaw, o = {}){
   const g = buildEnemyMesh({ ranged: true, scale: 1, ...who }, { variant: who.variant ?? 0, wear: 0.2 });
   g.traverse(m => { if (m.isLight) m.visible = false; });
   g.position.set(x, groundAt(x, z, 3.2), z); g.rotation.y = yaw; scene.add(g);
-  return knownFigure({ name: '', g, own: true, kind: 'foe', scale: who.scale || 1, walk: null, talk: false, look: null });
+  return joinCast({ name: '', g, own: true, kind: 'foe', scale: who.scale || 1, walk: null, talk: false, look: null });
 }
 export function dropBody(F){ if (F && F.prop){ scene.remove(F.prop); F.prop = null; } dropFigure(F); }
 

@@ -101,7 +101,7 @@ export function heroFigure(def, own = {}){   // (also the temple's people: world
     else hilt.visible = false;
   }
   stripLights(target.group);
-  target.group.rotation.order = 'YXZ';
+  target.group.rotation.order = 'YXZ'; target.group.userData.person = true;   // (tests: who is a person)
   return target;
 }
 // a figure for the codex's preview (ui/codex-ui.js): built and posed at rest, never put in the scene
@@ -142,8 +142,6 @@ export function castFigure(name, def, opts = {}){
 const built = new Set();
 const inWorld = (g) => { let shown = true; for (let o = g; o; o = o.parent){ if (o === scene) return shown; if (o.visible === false) shown = false; } return null; };
 const _at = new THREE.Vector3();
-// ...and one built somewhere else, so the scene it is in knows it is there (game/say-place.js)
-export function knownFigure(F){ F.born = performance.now(); built.add(F); return F; }
 // everybody of the story's who is on the field and in sight, holograms too
 export function castHere(){
   const out = [];
@@ -159,6 +157,9 @@ export function figuresOf(name){
   }
   return out;
 }
+// where a scene's own people stand, for whoever else is about to keep clear of them (game/in-hand.js)
+export const joinCast = (F) => { F.born = performance.now(); built.add(F); return F; };   // (one built elsewhere: game/bodies.js)
+export function castSpots(){ const out = []; for (const F of built) if (F.own && !F.holo && F.g.parent === scene && F.g.visible) out.push(F.g.position); return out; }
 // def: a data/cast.js entry · at { x, z } · yaw · opts.holo · opts.scene: one of a scene's cast, so always a figure of its
 // own: the squadmate by that name is held still in the fight's stance while it plays (game/cutscene.js hideTwins) · opts.empty: nothing in their hands
 export function makeFigure(name, x, z, yaw, opts = {}){

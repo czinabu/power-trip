@@ -21,7 +21,7 @@ const asHost = () => net.role === 'host' && connected() && !!runKind() && !G.coo
 const asGuest = () => net.role === 'guest' && connected() && G.coopGuest;
 const r2 = (n) => Math.round(n * 100) / 100;
 const SEND_MS = 100;
-let sentAt = 0, hostSent = false, heardAt = 0;
+let sentAt = 0, hostSent = false, quiet = 0, tickAt = 0;
 
 /* ---------- host ---------- */
 squadLink.partner = (slot) => (asHost() ? partnerSpot(slot) : null);
@@ -64,8 +64,10 @@ export function updateSquadNet(){
       }
     }
   } else if (hostSent){ hostSent = false; if (connected()) send({ t: 'sq', l: [] }); }
-  // guest: nothing heard for a while (the host left, or the fight ended), drop the puppets
-  if (!asGuest() || performance.now() - heardAt > 2000){ if (allies.some(a => a.net)) dropNetSquad(); }
+  // guest: nothing heard for a while (the host left, or the fight ended), drop the puppets. A frame counts for a quarter of a second at
+  // most: a screen that stood still has the host's word still waiting, and building the squad anew would only stall it again, for ever
+  const t = performance.now(); quiet += Math.min(250, t - tickAt); tickAt = t;
+  if (!asGuest() || quiet > 2000){ if (allies.some(a => a.net)) dropNetSquad(); }
 }
 
 /* ---------- guest ---------- */
@@ -75,7 +77,7 @@ on('bts', (m) => { if (asGuest()) batSync(m); });
 squadLink.add = () => { if (asGuest()) send({ t: 'sqadd' }); };
 on('sq', (m) => {
   if (!asGuest()) return;
-  heardAt = performance.now();
+  quiet = 0;
   syncNetSquad(m, puppetOf);
 });
 on('sqb', (m) => {

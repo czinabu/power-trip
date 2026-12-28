@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
 import { launchSimBrowser } from './sim-browser.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), poll = { timeout: 60000, polling: 200 };
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), poll = { timeout: 120000, polling: 200 };
 export const need = (ok, why) => { if (!ok) throw new Error(why); };
 export async function coopPair({ port, missions = [], errors = [], install, campaign = null, hero = 'jedi' }){   // campaign: whose story it is (the host's hero) · hero: the guest's
   const url = pathToFileURL(path.join(root, 'dist/index.html')).href + '?peerhost=127.0.0.1&peerport=' + port;

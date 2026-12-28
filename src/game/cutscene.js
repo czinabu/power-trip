@@ -53,7 +53,7 @@ import { STAGE } from '../data/cutscene-stage.js';
 import { chapterOrder, storyVoice } from '../data/campaign.js';
 import { meetNamed } from './codex.js';
 import { TAUNTS } from '../data/duel-taunts.js';
-import { settleHero, prepScene, blockScene, unblockScene, matesAround, sizeOf, roomFor } from './blocking.js';
+import { settleHero, prepScene, blockScene, unblockScene, matesAround, sizeOf, BLOCK, spaceFor, keepApart, heroOff } from './blocking.js';
 import { MUSIC } from '../audio/music.js';
 import { mood } from '../fx/mood-light.js';
 import { litBlade } from './duel-draw.js';
@@ -531,40 +531,25 @@ const canStart = (key) => !C.on && G.mode === 'play' && !(key && seen.has(key));
 // a scene that won't play: the figures built for it leave the field (a stand-in left behind would stand there for good,
 // beside the real foe: the duel foe's double after a retry, which keeps the duel's intro marked as seen)
 function discard(actors){ for (const a of actors || []){ if (a.kind) dropFigure(a); else if (a.own && a.g) scene.remove(a.g); } }
-/* ---------- room to talk: nobody stands on top of the hero when a scene starts ----------
-   A scene that starts as a fight ends (a duel foe breaking off, a cornered quarry) finds the hero wherever the fight left
-   them, often a step from the one who is about to speak: the two bodies overlap in every close and the over-the-shoulder
-   lens sits inside the hero. So before the first shot, the speaker steps back to talking distance (game/blocking.js
-   roomFor: more for someone bigger, by how big they really stand) if it is a stand-in built for the scene, or, when it
-   can't (a wall behind it, or it is something already on the field: the boss, the quarry), the hero does. Everyone else
-   (co-op partners, the squad, foes in the way) is put on their marks after that (blocking.js blockScene). */
-// a clear spot `d` from (x, z) along `yaw` (or a little either side of it) on level ground with nothing in between: null if none
-function roomSpot(x, z, y, yaw, d){
-  for (const da of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1]) for (const k of [1, 1.2]){
-    const a = yaw + da, c = findClearSpawn(x + Math.sin(a) * d * k, z + Math.cos(a) * d * k, 0.6);
-    if (Math.hypot(c.x - x, c.z - z) < d * 0.92 || segBlockedBySolids(x, z, c.x, c.z)) continue;
-    if (Math.abs(groundAt(c.x, c.z, y + 1.5) - y) > 0.45 || sightClear(x, y + 1.5, z, c.x, y + 1.5, c.z) < 0.95) continue;
-    return c;
-  }
-  return null;
+/* ---------- room to talk (game/blocking.js keepApart: the rule for every scene) ----------
+   Once as a scene starts, again at every cut, and in the middle of a shot only when somebody ends up right against the hero
+   (a boss a guest's screen moves late, a walk that ends too near). A lens placed by hand has nobody on set to move */
+const PRESSED = 0.6;   // of that distance: nearer than this isn't left until the next cut
+function makeRoom(actors, slack){
+  const i = (actors || []).findIndex(a => a && a.g && !a.gone && facing(a.g.position));   // (who the hero is turned to, before anybody moves)
+  if (!keepApart(actors, slack)) return false;
+  if (C.on && i >= 0){ const p = playerPos(), q = actors[i].g.position; G.yaw = C.heroYaw = yawTo(p.x, p.z, q.x, q.z); }
+  return true;
 }
-function makeRoom(actors){
-  for (const a of actors || []){
-    if (!a || !a.g || a.kind) continue;   // (the story's cast is set apart already: castSpots)
-    const pp = playerPos(), q = a.g.position, need = roomFor(sizeOf(a)), d = Math.hypot(q.x - pp.x, q.z - pp.z);
-    if (d >= need) continue;
-    const away = d > 0.05 ? yawTo(pp.x, pp.z, q.x, q.z) : G.yaw;   // hero → actor
-    let c = a.own && !a.kind && roomSpot(pp.x, pp.z, pp.y, away, need);
-    if (c){ q.set(c.x, groundAt(c.x, c.z, pp.y + 1.5), c.z); a.g.rotation.y = yawTo(c.x, c.z, pp.x, pp.z); continue; }
-    c = roomSpot(q.x, q.z, pp.y, away + Math.PI, need);   // it can't move: the hero steps back from it instead
-    if (c){ pp.x = c.x; pp.z = c.z; pp.y = Math.max(pp.y, groundAt(c.x, c.z, pp.y + 1.5)); }
-  }
-}
+const facing = (q) => { const p = playerPos(); return Math.abs(wrapA(yawTo(p.x, p.z, q.x, q.z) - G.yaw)) < 0.3; };
 function start(opts){
   if (!canStart(opts.key)){ discard(opts.actors); if (!C.on) unblockScene(); return false; }
   if (opts.key) seen.add(opts.key);
   settleHero();   // (on their feet, out of whatever move the fight left them in: game/blocking.js)
+  // (turned to someone on set: still turned to them, wherever they are stood)
+  const to = Array.isArray(opts.face) && (opts.actors || []).find(a => a && a.g && Math.hypot(a.g.position.x - opts.face[0], a.g.position.z - opts.face[1]) < 0.05);
   makeRoom(opts.actors);
+  if (to) opts.face = [to.g.position.x, to.g.position.z];
   const pp = playerPos();
   if (opts.face === 'actor'){ const g = opts.actors[0].g.position; opts.face = [g.x, g.z]; }   // (where it stands now: makeRoom)
   // everyone else onto their marks round the hero and the speaker (co-op partners, the squad, foes in the way)
@@ -757,10 +742,13 @@ function showShot(){
   actOut(s, heroTalks, speaker);
   const mk = $('.cs-mark'), tone = C.talker ? toneOf(s.line, C.talker) : '';
   mk.classList.toggle('ally', tone === 'ally'); mk.classList.toggle('foe', tone === 'foe');
+  if (C.i && !C.one) makeRoom(C.actors.filter(a => !a.walk), 0.9);   // (a cut hides it: nobody is moved in a scene without them)
   if (C.one){ if (s.kind === 'goal') oneExit(); return; }   // (a scene without cuts frames its own way: oneLens)
   pickSide(s);
 }
 // the shot up now, for tests: which of how many, what it is of, and how its close-up comes in if it is the one (data/scene-style.js)
+// (tests: how far everyone on set stands from this screen's hero, and how far they should: game/blocking.js)
+export const gapsNow = () => C.on ? C.actors.filter(a => a.g && !a.gone).map(a => { const p = playerPos(), q = a.g.position; return { who: a.name || a.bind || '', kind: a.kind || '', d: Math.hypot(q.x - p.x, q.z - p.z), size: sizeOf(a), need: spaceFor(a), at: [q.x, q.y, q.z], me: [p.x, p.y, p.z], walk: !!a.walk }; }) : [];
 export const shotNow = () => { if (!C.on) return null; const s = C.shots[C.i]; return { i: C.i, of: C.shots.length, kind: s.kind || '', on: s.on, key: s.key || null, styled: !!s.styled, line: s.line ? s.line[1] : '' }; };
 // what's on screen now, for the shot tools (tools/shots/cutscene.mjs)
 export const shotInfo = () => { if (!C.on) return ''; const s = C.shots[C.i], A = anchor(s.on);
@@ -983,6 +971,7 @@ export function updateCutscene(){
     return void updateCutscene();
   }
   for (const a of C.actors) updateActor(a, dt);
+  makeRoom(C.actors, PRESSED);
   hideDouble(); hideTwins();
   restSquad(dt);
   if (s.picture) updateOnSet(dt);   // (whoever stays on is back on the field for it: asPicture)
@@ -1275,7 +1264,7 @@ function castSpots(big, pp, off = 0, names = []){
     for (const d of [d0, d0 * 1.2, d0 * 0.85, d0 * 1.45]) for (const da of [0, 0.22, -0.22, 0.45, -0.45]){
       if (pick) break;
       const yaw = G.yaw + off + a0 + da, c = findClearSpawn(pp.x + Math.sin(yaw) * d, pp.z + Math.cos(yaw) * d, 0.6);
-      if (Math.hypot(c.x - pp.x, c.z - pp.z) < 1.8 + more || spots.some((q, k) => Math.hypot(q.x - c.x, q.z - c.z) < big[k] + big[i] - 0.1)) continue;
+      if (Math.hypot(c.x - pp.x, c.z - pp.z) < BLOCK.cast + more || spots.some((q, k) => Math.hypot(q.x - c.x, q.z - c.z) < big[k] + big[i] - 0.1)) continue;
       if (others.some(q => Math.hypot(q.x - c.x, q.z - c.z) < 1.3 + more)) continue;   // (not on a partner, nor a squadmate)
       if (segBlockedBySolids(pp.x, pp.z, c.x, c.z) || Math.abs(groundAt(c.x, c.z, pp.y + 1.5) - pp.y) > 0.45) continue;
       if (sightClear(pp.x, pp.y + 1.5, pp.z, c.x, pp.y + 1.5, c.z) < 0.95) continue;
@@ -1548,7 +1537,7 @@ export function playOpening(id, title, own){
       const sp = spots[k], F = makeFigure(m.who, sp.x, sp.z, yawTo(sp.x, sp.z, pp.x, pp.z), { holo: m.holo, scene: true });
       if (!F){ plan.set(m.who, 'off'); return; }
       F.stays = !m.holo && !!castOf(m.who).stays && stage.stay !== false && !squadHas(m.who);   // (they stay on the field after: game/onset.js. One who fights beside you is there already)
-      F.look = pp;
+      F.look = pp; F.room = big[k];   // (how much room they take up: game/blocking.js spaceFor)
       who2i.set(m.who, actors.length);
       actors.push(F);
     });
@@ -1600,13 +1589,10 @@ export function playDuelIntro(spec, share = true, stage = null){
   } else {
     const pp = playerPos();
     // it walks up to its mark, where the real foe steps in after: a hero left standing on that mark by the fight before
-    // steps back off it to talking distance (more from a bigger foe: game/blocking.js roomFor), so the two don't end up
+    // steps back off it to talking distance (more from a bigger foe: game/blocking.js spaceFor), so the two don't end up
     // inside each other
-    const a = makeActor(spec, at[0], at[1], 0), need = roomFor(sizeOf(a));
-    if (Math.hypot(at[0] - pp.x, at[1] - pp.z) < need){
-      const c = roomSpot(at[0], at[1], pp.y, Math.hypot(at[0] - pp.x, at[1] - pp.z) > 0.05 ? yawTo(at[0], at[1], pp.x, pp.z) : G.yaw + Math.PI, need);
-      if (c){ pp.x = c.x; pp.z = c.z; pp.y = Math.max(pp.y, groundAt(c.x, c.z, pp.y + 1.5)); }
-    }
+    const a = makeActor(spec, at[0], at[1], 0);
+    heroOff(at[0], at[1], spaceFor(a));
     const away = Math.atan2(at[0] - pp.x, at[1] - pp.z);
     const from = spec.near ? { x: at[0], z: at[1] } : walkFrom(at[0], at[1], away, 5);   // (near: they were standing there already: game/run-in.js)
     a.g.position.set(from.x, groundAt(from.x, from.z, 3.2), from.z); a.g.rotation.y = away + Math.PI;

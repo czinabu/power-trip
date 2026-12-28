@@ -48,6 +48,7 @@ function build(name){
   if (i >= 0) return spare.splice(i, 1)[0];
   const def = castOf(name); if (!def || def.kind !== 'hero') return null;
   const target = heroFigure(def, { unmirrored: true });
+  target.group.userData.ghost = true;   // (the body under it is the solid one: world/persons.js)
   if (target.saberHand) target.saberHand.visible = false;   // (it holds the body's own weapon)
   const mats = new Set();
   target.vis.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.emissive) mats.add(m); });

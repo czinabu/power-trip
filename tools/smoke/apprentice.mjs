@@ -123,7 +123,10 @@ for (const hero of HEROES){
     }
     await page.locator('#hubpanel .hb-o', { hasText: /Hear what/ }).first().click();
     await shot('02-panel');
-    check(await page.evaluate(() => /Fights beside you|Leads the squad/.test(document.getElementById('hubpanel').textContent)), `${hero}: the panel says how they fight with you`);
+    check(await page.evaluate(() => /fights beside you|leads the squad/i.test(document.getElementById('hubpanel').textContent)), `${hero}: the panel says how they fight with you`);
+    // who they are at a glance: their picture, the four stages with today's lit, and what they can do
+    const seen = await page.evaluate(() => { const q = (s) => document.querySelectorAll('#hubpanel ' + s).length; return { pic: q('.ap-pic'), grow: q('.ap-grow li'), now: q('.ap-grow .now'), can: q('.hb-o.full'), says: q('.ap-says') }; });
+    check(seen.pic === 1 && seen.grow === 4 && seen.now === 1 && seen.can >= 4 && seen.says === 1, `${hero}: a picture, four stages, what they can do and what they say (${JSON.stringify(seen)})`);
     await page.click('#hubpanel .hb-x');
 
     // a mission with a squad of two: one squadmate and the apprentice

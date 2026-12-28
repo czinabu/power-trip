@@ -29,14 +29,15 @@ const when = (lock) => { let m;
   if ((m = /chapter (\d+)/i.exec(lock))) return 'After chapter ' + m[1];
   if ((m = /^Reach (.+)$/.exec(lock))) return 'Reach ' + nice(m[1]);
   return lock; };
-// one option's row: o.main (the station's main one), o.cls (more classes), o.ic (an icon instead of the label's, '' for none)
+// one option's row: o.main (the station's main one), o.cls (more classes), o.ic (an icon instead of the label's, '' for none),
+// o.full (its line always shows, locked or not: a panel where what a row does is the point of it)
 export function optHTML(b, i, o = {}){
   const done = /\s+✓$/.test(b.t), name = b.t.replace(/\s+✓$/, ''), pre = b.pre && name.startsWith(b.pre) ? b.pre : '';
   const tag = b.lock ? '<em class="hb-tag lk">' + svgIcon('lock') + '</em>' : done ? '<em class="hb-tag ok">' + svgIcon('check') + '</em>' : b.go ? '<em class="hb-tag go"></em>' : '';
   const ic = o.ic === '' ? '' : '<i class="hb-ic">' + svgIcon(o.ic || iconFor(b, o.act)) + '</i>';
-  return '<div class="hb-o' + (b.go ? '' : ' off') + (b.lock ? ' locked' : '') + (o.main ? ' main' : '') + (o.cls ? ' ' + o.cls : '') + '" data-i="' + i + '">' + ic +
+  return '<div class="hb-o' + (b.go ? '' : ' off') + (b.lock ? ' locked' : '') + (o.main ? ' main' : '') + (o.full ? ' full' : '') + (o.cls ? ' ' + o.cls : '') + '" data-i="' + i + '">' + ic +
     '<div class="hb-tx"><b>' + (pre ? '<i class="hb-pre">' + pre + '</i>' : '') + name.slice(pre.length) + '</b>' +
-    (b.lock ? '<span class="hb-when">' + when(b.lock) + '</span>' : b.d ? '<span>' + b.d + '</span>' : '') + '</div>' + tag + '</div>';
+    (b.lock && !o.full ? '<span class="hb-when">' + when(b.lock) + '</span>' : b.d ? '<span>' + b.d + '</span>' : '') + '</div>' + tag + '</div>';
 }
 // a station's whole list: the main option first, then the rest under their headings (an option's `g`), side by side where
 // there are a few to each, one under the other for a long list; an option with no heading stands on its own
@@ -58,5 +59,5 @@ export const footHTML = (x = 'CLOSE', rest = '') => '<div class="hb-foot"><p cla
 export function sayFor(panel, el){
   const say = panel.querySelector('.hb-say'); if (!say) return;
   const o = el && el.closest && el.closest('.hb-o'), b = o && panel._list && panel._list[+o.dataset.i];
-  say.textContent = !b || o.classList.contains('main') ? say.dataset.rest : b.lock ? b.lock : b.d || '';
+  say.textContent = !b || o.classList.contains('main') ? say.dataset.rest : b.lock ? b.lock : b.say || (o.classList.contains('full') ? '' : b.d) || '';
 }

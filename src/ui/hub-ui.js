@@ -47,17 +47,17 @@ import { SHIP_WING, shipOf } from '../data/hero-ships.js';
 import { galaxyPanel, helmPanel, galaxyPick } from './galaxy-ui.js';
 import { takeRaidJump, arriveAt } from '../game/ship-nav.js';
 import { hyperjump } from './hyperspace.js';
-import { apprenticeDef, apprenticeName, apprenticeStage, nextStageNeeds, apprenticeLearned, apprenticeForms, apprenticeLines, takeApprentice, setApprenticeHome, apprenticeMet, apprenticeSteps, apprenticeTold, dayDue, trialState, homeState } from '../allies/apprentice.js';
-import { PATHS } from '../data/jedi-paths.js';
-import { knows, canLearn, lessonRoom, lessonsKnown, taviPath } from '../allies/tavi-lessons.js';
-import { LESSONS, LESSON, PATH_NAME, TRIAL_LESSONS } from '../data/tavi-lessons.js';
+import { apprenticeDef, apprenticeName, takeApprentice, setApprenticeHome, apprenticeMet, apprenticeSteps, apprenticeTold, dayDue, trialState, homeState } from '../allies/apprentice.js';
+import { knows, canLearn, lessonRoom } from '../allies/tavi-lessons.js';
+import { LESSONS, PATH_NAME, TRIAL_LESSONS } from '../data/tavi-lessons.js';
 import { TAVI_DAYS } from '../data/tavi-scenes.js';
 import { TAVI_HOME, HOME_ID } from '../data/tavi-home.js';
 import { TAVI_TRIAL, TRIAL_ID } from '../data/tavi-trial.js';
 import { playDay } from '../game/tavi-scenes.js';
 import { startLesson } from '../game/lesson.js';
 import { apprenticeOf } from '../game/profile.js';
-import { stepsHtml } from './apprentice-ui.js';
+import { apprenticePanel } from './apprentice-panel.js';
+import { LESSON_ICON } from '../data/apprentice-panel.js';
 import { challengeable, duelOnHere, toBalcony, practiceOnArrive, duelState, honours } from '../game/duel-mode.js';
 import { openChallenge, openHonours } from './duel-ui.js';
 import { pvpLinkMs } from '../net/pvp.js';
@@ -226,67 +226,48 @@ function options(s){
 }
 /* ---------------- THE APPRENTICE'S POST (allies/apprentice.js, data/apprentices.js) ----------------
    The Padawan, the foundling or the trooper's second, standing at their post: take them on (the trooper picks who),
-   leave them home or bring them along, and hear what they have to say. The head shows how far they've grown. Before
-   they've come to you, the head is the way there, step by step, and the button starts the next step. */
+   leave them home or bring them along, and hear what they have to say. Before they've come to you, the way there, step by
+   step, and the button starts the next step. `at`: where on the panel a row goes (ui/apprentice-panel.js). */
 let appLine = 0;
 const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const put = (at, ic, b, more) => ({ ...b, at, ic, ...more });
 function apprenticeOptions(){
   const D = apprenticeDef(), st = apprenticeOf(), name = apprenticeName(), home = G.hubId && curHub().home ? curHub().home.toLowerCase() : 'home';
-  const re = (fn) => () => { fn(); render(); };
+  const re = (fn) => () => { fn(); render(); }, stay = { stay: true };
   const out = [];
   if (!apprenticeMet()){   // (the way to one: the next step's own button. In a party the host picks what's played)
     const s = apprenticeSteps().find(x => !x.ok), q = s && SIDE_BY_ID[s.go];
-    if (guest()) return [B('THE HOST CHOOSES', 'In a party the host picks the mission. This is one to do in your own game.', null)];
-    return [q ? B(q.title, q.blurb.charAt(0).toUpperCase() + q.blurb.slice(1) + '. ' + q.place, () => hubLaunch('mission', s.go)) : campaignButton()];
+    if (guest()) return [put('main', undefined, B('THE HOST CHOOSES', 'In a party the host picks the mission. This is one to do in your own game.', null))];
+    return [put('main', undefined, q ? B(q.title, q.blurb.charAt(0).toUpperCase() + q.blurb.slice(1) + '. ' + q.place, () => hubLaunch('mission', s.go)) : campaignButton())];
   }
   apprenticeTold();
   if (G.hero === 'trooper'){
-    for (const who of D.pick){
-      const mine = st.taken && st.who === who;
-      out.push({ ...B(mine ? 'YOUR SECOND · ' + who : D.take + ' ' + who, mine ? 'Already your second' : st.taken && st.who ? 'Makes ' + who + ' your second instead: they start at ' + D.stages[0].nm : D.takeLine,
-        mine ? null : re(() => { takeApprentice('trooper', who); appLine = 0; })), stay: true });
-    }
-  } else if (!st.taken && G.hero === 'jedi' && !party()) out.push(B(D.take, D.takeLine, () => { takeApprentice(); playDay('take'); }));   // (the first of Tavi's days: game/tavi-scenes.js)
-  else if (!st.taken) out.push({ ...B(D.take, D.takeLine, re(() => { takeApprentice(); appLine = 0; })), stay: true });
+    for (const who of D.pick) if (!(st.taken && st.who === who))
+      out.push(put('who', 'helm', B(D.take + ' ' + who, st.taken && st.who ? 'Makes ' + nice(who) + ' your second instead: they start at ' + nice(D.stages[0].nm) : D.takeLine,
+        re(() => { takeApprentice('trooper', who); appLine = 0; })), stay));
+  } else if (!st.taken && G.hero === 'jedi' && !party()) out.push(put('main', 'party', B(D.take, D.takeLine, () => { takeApprentice(); playDay('take'); })));   // (the first of Tavi's days: game/tavi-scenes.js)
+  else if (!st.taken) out.push(put('main', 'party', B(D.take, D.takeLine, re(() => { takeApprentice(); appLine = 0; })), stay));
   if (st.taken && G.hero === 'jedi') out.push(...taviOptions());
   if (st.taken && name){
-    out.push({ ...B('TALK', 'Hear what ' + name + ' has to say', re(() => { appLine++; })), stay: true });
-    const tr = G.hero === 'trooper';
-    out.push(st.home ? { ...B(tr ? 'RETURN ' + name + ' TO SECOND' : 'BRING ' + name + ' ALONG', tr ? name + ' leads the squad again when you go down' : 'They fight beside you again in solo play', re(() => setApprenticeHome(false))), stay: true }
-      : { ...B(tr ? 'STAND YOUR SECOND DOWN' : 'LEAVE ' + name + ' AT ' + home.toUpperCase(), tr ? name + ' fights as an ordinary squadmate until you make them second again' : 'They wait here and sit the fights out until you bring them again', re(() => setApprenticeHome(true))), stay: true });
+    const tr = G.hero === 'trooper', nm = nice(name);
+    out.push(put('side', 'call', B('TALK', 'Hear what ' + nm + ' has to say', re(() => { appLine++; })), stay));
+    out.push(st.home ? put('side', 'party', B(tr ? 'BACK TO SECOND' : 'BRING ALONG', tr ? nm + ' leads the squad again when you go down' : nm + ' fights beside you again in solo play', re(() => setApprenticeHome(false))), stay)
+      : put('side', 'door', B(tr ? 'STAND DOWN' : 'LEAVE AT ' + home.toUpperCase(), tr ? 'Leads the squad in solo play. Stood down, ' + nm + ' fights as an ordinary squadmate' : 'Fights beside you in solo play. Left here, ' + nm + ' sits the fights out', re(() => setApprenticeHome(true))), stay));
   }
   return out;
 }
-/* What there is to do with Tavi today: a day that has come (data/tavi-scenes.js), the trial, and the lessons you haven't
-   taught (data/tavi-lessons.js). All of it alone, as Tavi is: a party is told so */
+/* What there is to do with Tavi today: a day that has come (data/tavi-scenes.js), the trial, the family's mission, and all six
+   lessons (data/tavi-lessons.js), the ones Tavi knows first. All of it alone, as Tavi is: a party is told so */
 function taviOptions(){
   const out = [], day = dayDue(), t = trialState(), alone = party() ? 'Only outside a party' : null;
-  if (day) out.push(B(TAVI_DAYS[day].name, TAVI_DAYS[day].note, () => playDay(day), alone));
-  if (t === 'ready') out.push(B('TAVI\'S TRIAL · ' + TAVI_TRIAL.title, 'Tavi goes in alone, and you play as Tavi. ' + TAVI_TRIAL.place, () => hubLaunch('mission', TRIAL_ID), alone));
-  const h = homeState(); if (h) out.push(B((h === 'won' ? 'GO BACK TO THANE · ' : 'TAVI\'S FAMILY · ') + TAVI_HOME.title, (h === 'won' ? 'Play it again with Tavi. ' : 'You and Tavi, and nobody else. ') + TAVI_HOME.place, () => hubLaunch('mission', HOME_ID), alone));
-  const room = canLearn(), n = lessonRoom();
-  for (const l of LESSONS) if (!knows(l.id)) out.push(B('TEACH · ' + l.name, PATH_NAME[l.path] + ' · Tavi ' + l.does, () => startLesson(l.id),
-    alone || (room ? null : n < TRIAL_LESSONS ? 'One more lesson when Tavi grows again' : 'The rest wait until Tavi is a Knight')));
+  if (day) out.push(put('main', 'spark', B(TAVI_DAYS[day].name, TAVI_DAYS[day].note, () => playDay(day), alone)));
+  if (t === 'ready') out.push(put('main', 'sabers', B('TAVI\'S TRIAL', nice(TAVI_TRIAL.title) + '. Tavi goes in alone, and you play as Tavi', () => hubLaunch('mission', TRIAL_ID), alone)));
+  const h = homeState(); if (h) out.push(put('main', 'ship', B(h === 'won' ? 'GO BACK TO THANE' : 'TAVI\'S FAMILY', nice(TAVI_HOME.title) + '. ' + (h === 'won' ? 'Play it again with Tavi' : 'A mission for you and Tavi, and nobody else'), () => hubLaunch('mission', HOME_ID), alone)));
+  const room = canLearn(), n = lessonRoom(), does = (l) => l.does.charAt(0).toUpperCase() + l.does.slice(1);
+  for (const l of LESSONS) if (knows(l.id)) out.push(put('lesson', LESSON_ICON[l.id], B(l.name + ' ✓', does(l), null), { say: 'You taught Tavi this one' }));
+  for (const l of LESSONS) if (!knows(l.id)) out.push(put('lesson', LESSON_ICON[l.id], B('TEACH · ' + l.name, does(l), () => startLesson(l.id),
+    alone || (room ? null : n < TRIAL_LESSONS ? 'One more lesson when Tavi grows again' : 'The rest wait until Tavi is a Knight')), { pre: 'TEACH · ', say: 'Teach it now, on the mat. It leans Tavi toward the ' + nice(PATH_NAME[l.path]) + ' path' }));
   return out;
-}
-// what's between Tavi and Knight, once it isn't only time any more
-const trialWord = (t) => t === 'won' ? 'The trial is behind them. There is a braid to cut.' : t === 'ready' ? 'Ready for their trial.' : 'Nearly a Knight. Teach them ' + TRIAL_LESSONS + ' lessons, and they can face their trial.';
-function apprenticeHead(){
-  const D = apprenticeDef(), st = apprenticeOf(), name = apprenticeName();
-  if (!apprenticeMet()) return esc(D.promise) + stepsHtml();
-  if (!st.taken) return esc(D.blurb);
-  const stg = apprenticeStage(), nx = nextStageNeeds(), learned = apprenticeLearned(), forms = apprenticeForms();
-  const lines = apprenticeLines(name), say = lines.length ? lines[appLine % lines.length] : '';
-  const taught = G.hero === 'jedi' ? lessonsKnown().map(id => LESSON[id]).filter(Boolean) : [];
-  const grow = !nx ? 'Fully grown.' : nx.trial ? trialWord(nx.trial) : nx.rank ? 'Ready for ' + nx.nm + ': it waits for your own rank to rise.' : Math.floor(nx.xp) + ' / ' + nx.need + ' toward ' + nx.nm + '. They grow as they fight beside you.';
-  const way = G.hero === 'jedi' && PATHS[taviPath()];
-  return '<b>' + esc(D.title + ' · ' + stg.nm + (way ? ' · ' + way.nm : '')) + '</b><br>' + esc(stg.line) + '<br>' + esc(grow) +
-    (taught.length ? '<br>You taught them: ' + esc(taught.map(l => l.name).join(' · ')) : '') +
-    (learned.length ? '<br>Learned from your run: ' + esc(learned.join(' · ')) : '') +
-    (forms.length ? '<br>Fights in ' + esc(forms.join(' · ')) + ', whichever they think suits' : '') +
-    (G.hero === 'trooper' ? (st.home ? '<br>Stood down for now.' : '<br>Leads the squad when you go down, in solo play. In co-op they fight as an ordinary squadmate.')
-      : st.home ? '<br>Staying here for now.' : '<br>Fights beside you in solo play, in one of your squad\'s places. In co-op they stay here.') +
-    (say ? '<br><i>' + esc(name) + ': \u201c' + esc(say) + '\u201d</i>' : '');
 }
 function hubToMissions(){ G.modeSel = 'mission'; document.getElementById('mode-mission').click(); }
 
@@ -300,8 +281,9 @@ function render(){
   if (station.act === 'travel') return renderMap();
   if (station.act === 'galaxy' || station.act === 'helm') return renderShip(station.act);
   const list = options(station);
+  if (station.act === 'apprentice'){ panel.innerHTML = apprenticePanel(station.name, list, { line: appLine, party: partyLine(), alone: party() }); panel._list = list; return; }
   panel.innerHTML = '<div class="hb-box hb-a-' + station.act + '">' + headHTML(station.name,
-      station.act === 'apprentice' ? apprenticeHead() : station.act === 'keeps' ? KEEPSAKE_WORDS.head : '', partyLine()) +
+      station.act === 'keeps' ? KEEPSAKE_WORDS.head : '', partyLine()) +
     listHTML(list, station.act) + footHTML() + '</div>';
   panel._list = list;
 }

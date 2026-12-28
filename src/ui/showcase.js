@@ -770,7 +770,7 @@ export function leaveShowcase(){ warm = false; }   // the next visit re-warms (a
    their own would compile them all over again. The figure is one built for the moment, so the stand's own keeps its look,
    its pose and its cloth, and nothing of the arena's or the composer's is touched ---------- */
 const shotCam = new THREE.PerspectiveCamera(22, 1, 0.05, 20), _at = new THREE.Vector3(), _off = new THREE.Vector3();
-// hero: whose lights, and whose outfit · look: what the figure wears (player/mesh.js lookOf) · subject: a weapon to stand there instead, once
+// hero: whose lights, and whose outfit · look: what the figure wears (player/mesh.js lookOf) · subject: a weapon to stand there instead, once · a view's deep: m in front of the middle it still sees (1.4)
 // posed ({ group, keep: it is asked for again and again (ui/keepsake-view.js) } in the world, its middle at the origin) · paper: the backdrop, a texture · size: px, square
 // views: [{ on: a joint of the rig (or none: the subject), off: [x, y, z] from it as the camera sees it, turn: how far the
 //   figure is turned, high: how far above it the camera stands, tall: how much of it the picture holds }]
@@ -812,7 +812,7 @@ export function photograph({ hero, look, subject = null, paper = null, size = 20
       if (v.on && !subject) v.on.split('.').reduce((o, k) => o[k], R).getWorldPosition(_at); else _at.set(0, 0, 0);
       _at.add(_off.set(...(v.off || [0, 0, 0])));
       const far = v.tall / 2 / Math.tan(THREE.MathUtils.degToRad(shotCam.fov / 2)), up = v.high || 0;
-      shotCam.near = Math.max(0.05, far - 1.4); shotCam.far = far + 3; shotCam.updateProjectionMatrix();
+      shotCam.near = Math.max(0.05, far - (v.deep || 1.4)); shotCam.far = far + 3; shotCam.updateProjectionMatrix();
       shotCam.position.set(_at.x, _at.y + Math.sin(up) * far, _at.z + Math.cos(up) * far);
       shotCam.lookAt(_at);
       if (develop) return develop({ stage, cam: shotCam, figure: fig.vis, lights: { key, rimL, rimR, spot } });

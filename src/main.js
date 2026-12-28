@@ -572,8 +572,9 @@ Object.assign(window.GAME, { arcade: { arcadeContract, arcadeBoard, missionById 
 Object.assign(window.GAME, { sides: { set: (key) => setFoeLook(factionOf(key).look), FACTIONS, WAYS } });   // whose troops, and how each side fights (data/factions.js, data/ways.js), for tests
 Object.assign(window.GAME, { navRoute, foeType });   // (tests: can a spot be walked to, and how a foe type is dressed here: tools/smoke/zone-ruins.mjs)
 import * as forceLevelData from './data/force-level.js';
+import { lookLevel } from './data/force-grand.js';
 import { trainForm } from './game/upgrades.js';
-Object.assign(window.GAME, { force: { ...forceLevelData, trainForm } });   // the Jedi's Force Level, form shares and form mastery (data/force-level.js), for tests
+Object.assign(window.GAME, { force: { ...forceLevelData, trainForm, lookLevel } });   // the Jedi's Force Level, form shares and form mastery (data/force-level.js), for tests
 import { duelOf as bubbleDuelOf } from './enemies/bubble.js';
 import { BUBBLE as BUBBLE_CFG } from './data/duel-bubble.js';
 import { localPlayer as bubbleHero, players as heroesNow } from './player/players.js';

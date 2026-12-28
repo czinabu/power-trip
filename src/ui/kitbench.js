@@ -14,6 +14,7 @@ import { CUSTOMIZE, wornOption, swatchOf } from '../data/customize.js';
 import { benchOf, BENCH_NAME } from '../data/hero-benches.js';
 import { earnProgress, earnText } from '../data/saber-parts.js';
 import { optionOpen, refreshWorn } from '../game/wardrobe.js';
+import { shownPart, veil } from '../game/not-yet.js';
 import { profileOf, partsOwned, partsTotal, runLive } from '../game/profile.js';
 import { chapterOrder, forHero } from '../data/campaign.js';
 import { loadPicks, savePicks } from '../player/mesh.js';
@@ -47,7 +48,8 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 let hero = 'trooper', picks = {}, showShut = false;
 const slot = { trooper: null, mando: null };   // each bench's open slot, and whether the parts still to earn are shown
 
-const rowsOf = () => CUSTOMIZE[hero].filter(r => r.bench);
+const optsOf = (R) => R.options.filter(o => shownPart(R.id, o.id));   // (nothing of the jetpack before he has one)
+const rowsOf = () => CUSTOMIZE[hero].filter(r => r.bench && optsOf(r).length);
 const row = (id) => CUSTOMIZE[hero].find(r => r.id === id);
 const benchRow = (id) => benchOf(hero).find(r => r.id === id);
 const fitted = (id) => wornOption(hero, row(id), picks[hero] || {});
@@ -73,11 +75,11 @@ function tile(R, o, cur){
 }
 // the open slot: the parts earned as a grid, the rest folded under them (ui/bench-panel.js)
 function tray(R){
-  const b = benchRow(R.id), cur = fitted(R.id), all = R.options.map(o => tile(R, o, cur));
+  const b = benchRow(R.id), cur = fitted(R.id), all = optsOf(R).map(o => tile(R, o, cur));
   const open = all.filter(t => !t.shut), shut = all.filter(t => t.shut);
   return slotBody(b.sub || '', open.map(t => t.html).join(''), lockFold(shut, shut.map(t => t.html).join(''), showShut, WORDS[hero].note));
 }
-const slots = () => rowsOf().map(R => ({ id: R.id, label: R.label, fitted: fitted(R.id).name, have: R.options.filter(o => optionOpen(hero, R, o)).length, all: R.options.length }));
+const slots = () => rowsOf().map(R => ({ id: R.id, label: R.label, fitted: fitted(R.id).name, have: optsOf(R).filter(o => optionOpen(hero, R, o)).length, all: optsOf(R).length }));
 // the sidegrades fitted, as gain and cost
 function readout(){
   const W = WORDS[hero], sides = rowsOf().filter(r => r.side).map(R => ({ R, p: partOf(R.id, fitted(R.id).id) }));
@@ -88,7 +90,7 @@ function readout(){
       + (has ? `<div class="kb-fx up"><i>${W.gain}</i>${esc(gain)}</div><div class="kb-fx down"><i>${W.cost}</i>${esc(cost || '')}</div>` : `<div class="kb-fx none">${esc(p.ds)}</div>`)
       + '</div>';
   };
-  return `<div class="kb-load"><h4>${W.loadout}</h4>${sides.map(one).join('')}<p>${W.side}</p></div>`;
+  return `<div class="kb-load"><h4>${W.loadout}</h4>${sides.map(one).join('')}<p>${veil(W.side)}</p></div>`;
 }
 // keep: hold the parts pane's scroll across the redraw (a pick made far down a slot), not jump back to the top
 function render(keep = false){

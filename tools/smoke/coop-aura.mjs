@@ -44,7 +44,7 @@ try {
         const up = () => { const e = K.of(0); return e.dead && Math.abs(e.group.rotation.x) < 0.3; };
         need(await host.evaluate(up), name + ': down already for the host'); need(await guest.evaluate(up), name + ': down already for the guest');
         await me.evaluate(() => { K.hold = false; K.turn(K.of(0), true); K.back = setInterval(() => K.of(0) && K.turn(K.of(0), true), 15); });
-        await until(me, () => (GAME.killCam?.kind?.() || '') in { still: 1, standoff: 1, lookback: 1 } || !K.S(), 3, name + ': the picture or the fall');
+        await until(me, () => !K.S(), 3, name + ': the fall');
         for (const [w, p] of [['host', host], ['guest', guest]]) await until(p, () => { const e = K.of(0); return !e || Math.abs(e.group.rotation.x) > 1; }, 4, name + ': his fall on the ' + w + '\'s screen');
         await me.evaluate(() => clearInterval(K.back)); need(!(await host.evaluate(() => !!K.S())), name + ': held for ever');
       }

@@ -149,6 +149,24 @@ for (const hero of HEROES){
     await page.evaluate(() => { const b = document.getElementById('lessonboard'); if (b) b.classList.remove('open'); });
     await backToTemple('training');
 
+    // the DOJO, joined to the training wing: in through its north door, held there while a fight is on, and back out to the same door
+    if (hubId === 'temple'){
+      await page.evaluate(() => GAME.setSandboxMap && localStorage.setItem('sw_sandbox_map', 'grassland'));   // (the map picked last in the sandbox: the door leads to the dojo all the same)
+      const wingHalf = await half(), dojo = () => GAME.G.mode === 'play' && GAME.G.sandbox && !GAME.G.paused && GAME.arena().layout === 'dojo';
+      await stand(0, -(wingHalf - 2), Math.PI);
+      check(await runs(dojo), `${hero}: the training wing's north door leads into the dojo`);
+      const D = await page.evaluate(() => ({ ...GAME.shared.roomDoor, px: GAME.player.group.position.x, pz: GAME.player.group.position.z }));
+      check(Math.hypot(D.px - D.x, D.pz - D.z) < 8, `${hero}: ...arriving just inside its door`);
+      const frames = () => page.evaluate(() => GAME.G.gt).then(gt => page.waitForFunction((gt) => GAME.G.gt > gt + 0.3, gt, { timeout: 20000 }));
+      await page.evaluate(() => GAME.sandboxSpawn('grunt'));
+      await stand(D.x, D.z - 0.8, 0); await frames();
+      check(await page.evaluate(() => GAME.G.sandbox && !GAME.G.hub), `${hero}: the door doesn't take you out of a fight`);
+      await page.evaluate(() => GAME.sandboxClear()); await stand(D.x, D.z - 9, 0); await frames();
+      await stand(D.x, D.z - 0.8, 0);
+      check(await inHub(P.training), `${hero}: with the floor clear, it leads back to the training wing`);
+      check(await page.evaluate(() => GAME.player.group.position.z < -(GAME.shared.arenaHalf - 14)), `${hero}: ...at the dojo's door`);
+    }
+
     // the ARCHIVES: the codex over the temple, and closed back into it
     check(await travel(P.archives), `${hero}: travel to the archives`);
     check(await station(3, 0, -Math.PI / 2, null), `${hero}: the archive terminal offers the codex`);

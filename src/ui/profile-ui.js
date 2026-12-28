@@ -21,6 +21,7 @@ import { MAX_TIER } from '../data/ngplus.js';
 import { ALIGN, ALIGN_WORDS, ALIGN_RANK, PATH_TREE, PATH_WORDS } from '../data/alignment.js';
 import { TRIALS, RANK_SKILLS, TREES, branchOf } from '../data/profile.js';
 import { SKILLS, MANDO_SKILLS, TIER_NAME, TIER_REQ, TIER_CHAPTER } from '../data/skills.js';
+import { packKnown, veil } from '../game/not-yet.js';
 import { skillRank, tierStoryOpen } from '../game/progression.js';
 import { TROOPER_SKILLS } from '../data/trooper-progression.js';
 import { chapterOrder, forHero } from '../data/campaign.js';
@@ -47,7 +48,9 @@ export const addHomeTile = (fn) => { homeTiles.push(fn); };
 export const addRunBlock = (fn) => { runBlocks.push(fn); };
 const moreView = () => MORE.find(v => v.id === view);
 const rankAt = {};   // per hero: the rank stop tapped on the rank track (none: the box shows the next rank)
-const SET_OF = { jedi: SKILLS, mando: MANDO_SKILLS, get trooper(){ return TROOPER_SKILLS; } };   // (read when used: this module can load before data/trooper-progression.js in an import cycle)
+const ALL_OF = { jedi: SKILLS, mando: MANDO_SKILLS, get trooper(){ return TROOPER_SKILLS; } };   // (read when used: this module can load before data/trooper-progression.js in an import cycle)
+// ...as listed: the cards about the jetpack only once the Mando has had one (game/not-yet.js)
+const setOf = (h) => ALL_OF[h].filter(s => !s.needsPack || packKnown());
 // the trooper's story ranks open looks, not cards (game/wardrobe.js PROMOTIONS, data/ability-cards.js promote-*)
 const LOOK_OF_RANK = { trooper: { sergeant: 'Sergeant green marks', lieutenant: 'Lieutenant blue marks', captain: 'Captain helmet and pauldron',
   commander: 'Commander yellow marks', arc: 'ARC kit and the ARC TROOPER name' } };
@@ -59,7 +62,7 @@ function chapterName(id, h){
 }
 const num = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
 // a card's effects, one per line ('A · B' in the data), so each reads on its own
-const dsHtml = (ds) => { const parts = String(ds).split(' · '); return parts.length < 2 ? '<p>' + ds + '</p>' : '<ul class="pf-ds">' + parts.map(x => '<li>' + x + '</li>').join('') + '</ul>'; };
+const dsHtml = (ds) => { const parts = veil(ds).split(' · '); return parts.length < 2 ? '<p>' + parts[0] + '</p>' : '<ul class="pf-ds">' + parts.map(x => '<li>' + x + '</li>').join('') + '</ul>'; };
 
 // NEW: an owned card you haven't looked at since it opened; a card's RANK PIPS: how many times a run can stack it
 const isNew = (h, s) => { const seen = cardsSeen(h); return !!seen && owns(h, s) && !seen.includes(s.id); };
@@ -171,7 +174,7 @@ let runMode = null;   // the chapter-close page's hooks: { train(s), skillSet, p
 const inRun = (h) => !!runMode && h === G.hero;
 const branchesOf = (h) => {
   const W = ALIGN_WORDS[h] || ALIGN_WORDS.jedi;
-  return [...TREES[h].branches, { id: 'path', nm: 'THE PATH', line: W.light + ' or ' + W.dark }];
+  return [...TREES[h].branches.map(b => b.before && !packKnown() ? { ...b, nm: b.before } : b), { id: 'path', nm: 'THE PATH', line: W.light + ' or ' + W.dark }];
 };
 const tierWord = (t) => TIER_NAME[t];
 // why a tier waits in this run: its chapter (the story), or more points spent first
@@ -225,7 +228,7 @@ function lockSteps(h, s){
 // stacked, full width. x in % of the tree's width, y in px; the links are one SVG stretched over it
 // keep (a phone, at a chapter's close): only these cards, in rows of three under their plate, so what you can train is all there is
 function treeLayout(h, narrow, keep = null, fit = TREE_MIN){
-  const B = branchesOf(h), set = SET_OF[h], pos = [], heads = [];
+  const B = branchesOf(h), set = setOf(h), pos = [], heads = [];
   const of = (b, t) => {
     const list = set.filter(s => branchOf(h, s) === b && s.tier === t);
     return b === 'path' ? [...list.filter(s => s.align === 'dark'), ...list.filter(s => s.align === 'light')] : list;
@@ -345,7 +348,7 @@ const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" wid
 // the pages' tabs; a dot on one with something new on it
 function viewTabs(h){
   const tabs = [['home', 'OVERVIEW'], ['tree', TREES[h].nm], ...MORE.map(v => [v.id, v.label])];
-  const dot = (id) => id === 'tree' ? SET_OF[h].some(s => isNew(h, s)) : id === 'prizes' ? partNews(h).length : (MORE.find(x => x.id === id) || {}).dot && MORE.find(x => x.id === id).dot(h);
+  const dot = (id) => id === 'tree' ? setOf(h).some(s => isNew(h, s)) : id === 'prizes' ? partNews(h).length : (MORE.find(x => x.id === id) || {}).dot && MORE.find(x => x.id === id).dot(h);
   return '<div class="cz-tabs pf-vtabs">' + tabs.map(v => '<span data-view="' + v[0] + '"' + (view === v[0] ? ' class="on"' : '') + '>' + esc(v[1]) + (view !== v[0] && dot(v[0]) ? ' <i class="pf-dot"></i>' : '') + '</span>').join('') + '</div>';
 }
 function lockWhy(h, s){
@@ -376,7 +379,7 @@ function render(){
   seenFresh(hero);
   // the cards on the TREE count as seen once you leave the view (their NEW stays while you look);
   // a profile's first look sees all it owns
-  const owned = SET_OF[hero].filter(s => owns(hero, s)).map(s => s.id);
+  const owned = setOf(hero).filter(s => owns(hero, s)).map(s => s.id);
   if (!cardsSeen(hero)) seeCards(hero, owned);
   else if (view === 'tree') pendingSeen = [hero, owned];
   refreshButton();
@@ -462,7 +465,7 @@ panel.addEventListener('click', (e) => {
   audioInit();
   const t = e.target;
   const tr = t.closest('[data-train]'), nd = !tr && t.closest('[data-node]');
-  if (tr && runMode){ const s = SET_OF[hero].find(x => x.id === tr.dataset.train); if (s && runMode.train(s)) treeSel[hero] = s.id; return render(); }
+  if (tr && runMode){ const s = setOf(hero).find(x => x.id === tr.dataset.train); if (s && runMode.train(s)) treeSel[hero] = s.id; return render(); }
   if (nd){ treeSel[hero] = nd.dataset.node; return render(); }
   if (t.closest('[data-showall]')){ showAll = !showAll; return render(); }
   if (runMode) return;   // (the upgrade page: its own cards and CONTINUE take their own clicks)

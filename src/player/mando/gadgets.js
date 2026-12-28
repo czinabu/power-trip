@@ -41,6 +41,7 @@ export function bactaStim(){
   if (player.hp >= maxHp()){ floater(playerPos(), 'UNHURT', '#7bffae'); return; }
   player.force -= aCost(A.cost); player.cds.bacta = A.cd; trainAbility('bacta');
   player.mendT = player.mendMax = A.channel;   // a FAST stim — quicker than the Jedi channel
+  gadgetPose('stim');   // the injector off the belt and in under the pauldron
   const pp = playerPos();
   spawnGroundShock(pp.clone().setY(0.1), 0x6fffc0, 2.0, 0.5, 0.5);
   motes(V3(pp.x, pp.y + 0.3, pp.z), 0x9fffd0, 8, 0.45, { delay: 0.3 });

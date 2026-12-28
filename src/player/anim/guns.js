@@ -4,12 +4,13 @@
 // Same chest-space IK as the saber (anim/ik.js); visual only, bolts still leave from muzzleOrigin() in weapons.js.
 
 import { VENT_ACT } from '../../data/gun-weight.js';
-import { G, player as hero, isTrooper } from '../../state.js';
+import { G, player as hero, isTrooper, isMando } from '../../state.js';
 import * as THREE from 'three';
 import { solveArm, holdAim, gripAt, pointInChest, trueAim, WRIST_LIMITS, WRIST_RATE } from './ik.js';
 import { fistAt } from '../model/weapons.js';
 import { DIM } from '../model/rig.js';
 import { stockBack, ventPose } from './gun-weight.js';
+import { handAct, mandoCarry } from './mando-motion.js';
 
 const Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(0, 1, 0);
 const _aim = new THREE.Vector3(), _d = new THREE.Vector3(), _h = new THREE.Vector3(), _p = new THREE.Vector3(), _m = new THREE.Matrix4();
@@ -35,7 +36,7 @@ const _restL = { hand: new THREE.Vector3(), dir: new THREE.Vector3(), up: new TH
 const _u = new THREE.Vector3();
 
 /* per-gun live state: how "drawn" it is (0 hip → 1 aimed), smoothed so the draw is a fast snap, the re-holster slow */
-const draw = { R: 0, L: 0, rifle: 0, run: 0, dive: 0 };
+const draw = { R: 0, L: 0, vR: 0, vL: 0, rifle: 0, run: 0, dive: 0 };
 const DIVE_OFF = new THREE.Vector3(-0.3, 0.5, 0.42);
 // (another figure posed with this code for a moment takes its own: player/stand-in.js) returns what was here, puts `o` in
 export function gunMemo(o){ const was = { ...draw }; if (o) Object.assign(draw, o); return was; }
@@ -47,6 +48,13 @@ export function aimFrom(chest, shoulder, worldPoint, out){
   return out.sub(shoulder).normalize();
 }
 
+// the same, on a spring: up at `w`, down again at an easy pace
+function drawOn(n, to, dt, w){
+  if (to < draw[n]) w = 7;
+  const v = 'v' + n, d = draw[n] - to, e = Math.exp(-w * dt), j = ((draw[v] || 0) + w * d) * dt;
+  draw[n] = Math.min(1, Math.max(0, to + (d + j) * e)); draw[v] = ((draw[v] || 0) - j * w) * e;
+}
+const _actH = new THREE.Vector3();
 /* One pistol arm. side: 'R' (gun hand) or 'L' (off-hand gun). drawn: 0..1. recoil kicks the hand up and back. */
 function pistolArm(R, arm, gun, aimDir, k, recoil, pole, rest = null){
   const sh = arm.sh.position;
@@ -57,14 +65,20 @@ function pistolArm(R, arm, gun, aimDir, k, recoil, pole, rest = null){
   const reach = DIM.upper + DIM.fore - 0.04 - recoil * 0.12;
   _p.copy(sh).addScaledVector(aimDir, reach);
   _p.y += recoil * 0.06;
+  // (his hand gone for the gun, or tipping it over to vent: the Mandalorian's, anim/mando-motion.js)
+  const act = isMando() && hero.pistols && (gun === hero.pistols.R || gun === hero.pistols.L) ? handAct() : null, ak = act ? act.k : 0;
+  if (act) hip.lerp(_actH.copy(act.hand).setX(act.hand.x * sx), ak);
   hip.lerp(_p, k);
-  _d.copy(rest ? rest.dir : LOW_DIR).lerp(aimDir, k).normalize();
-  const V = ventPose();
+  _d.copy(rest ? rest.dir : LOW_DIR);
+  if (act) _d.lerp(_actH.copy(act.dir).setX(act.dir.x * sx), ak);
+  _d.lerp(aimDir, k).normalize();
+  const V = isTrooper() ? ventPose() : null;
   _d.y += recoil * 0.5 - (V ? V.dip * 0.5 : 0); _d.normalize();          // muzzle flip (and dipped to vent)
   _u.copy(rest ? _u.copy(rest.up).lerp(Y, k).normalize() : Y);
+  if (act) _u.lerp(_actH.copy(act.up).setX(act.up.x * sx), ak * (1 - k)).normalize();
   if (V){ _u.x += sx * V.tip * 1.1 * k; _u.normalize(); hip.z -= 0.1 * V.hand * k; }   // (both DC-17s rolled outward, the coils to the air)
   // the gun's grip in the fist, the wrist pointing it (anim/ik.js holdAim): the hand points the gun, not the gun alone
-  gripAt(R, arm, hip, pole, gun.position, () => holdAim(R.chest, arm.wr, gun, Z, _d, gun.userData.restQ || gun.quaternion, Y, _u, WRIST_LIMITS, undefined, rest ? WRIST_RATE : 0));   // (the trooper's carry has the pistol's top turned toward him: coming down from a shot over the shoulder the hand has to roll half round, and without a rate it did in one frame, the pistol pointing backwards)
+  gripAt(R, arm, hip, pole, gun.position, () => holdAim(R.chest, arm.wr, gun, Z, _d, gun.userData.restQ || gun.quaternion, Y, _u, WRIST_LIMITS, undefined, rest || ak > 0.001 ? WRIST_RATE : 0));   // (the trooper's carry has the pistol's top turned toward him: coming down from a shot over the shoulder the hand has to roll half round, and without a rate it did in one frame, the pistol pointing backwards)
   if (rest) trueAim(R.chest, arm.wr, gun, Z, _d);
 }
 
@@ -109,9 +123,13 @@ export function pistolPose(dt, R, player, worldAim, dual, mode = {}){
   const twoGuns = dual && !backRun;
   player.backHand = backRun && dual ? backHand(R, worldAim, player.backHand) : 'R';
   const backL = player.backHand === 'L';
-  const tgtR = hot && !backL ? 1 : 0, tgtL = hot && (twoGuns || backL) ? 1 : 0;
-  draw.R += (tgtR - draw.R) * Math.min(1, dt * (tgtR > draw.R ? 22 : 4));   // quick draw, unhurried re-holster
-  draw.L += (tgtL - draw.L) * Math.min(1, dt * (tgtL > draw.L ? (backL ? 22 : 18) : 4));
+  const vent = isMando() && player.ventAct && !player.zoom && !braced;   // (venting: nothing to aim till it is done)
+  const tgtR = hot && !backL && !vent ? 1 : 0, tgtL = hot && !(vent && twoGuns) && (twoGuns || backL) ? 1 : 0;
+  if (isMando()){ drawOn('R', tgtR, dt, 38); drawOn('L', tgtL, dt, backL ? 38 : 32); }   // (his arm gathers speed out of the swing it was in, and is up in a tenth of a second)
+  else {
+    draw.R += (tgtR - draw.R) * Math.min(1, dt * (tgtR > draw.R ? 22 : 4));   // quick draw, unhurried re-holster
+    draw.L += (tgtL - draw.L) * Math.min(1, dt * (tgtL > draw.L ? (backL ? 22 : 18) : 4));
+  }
   // gunslinger blade-on: the gun shoulder turns toward the target when one-handed
   const side = backL ? -1 : 1, k = backL ? draw.L : draw.R;
   const twist = backRun ? backTwist(R, worldAim, side) * k : (twoGuns ? 0 : -0.32 * draw.R);
@@ -216,13 +234,6 @@ export function sprintArms(dt, R, player, k, ph, twoH, dual, A, g = 1){
   if (k < 0.999) arms.forEach((j, i) => j.quaternion.copy(_save[i].slerp(j.quaternion, k)));
 }
 
-/* THE MANDO ON THE MOVE with his pistols down: the arms swing from the shoulder against the stride, the way anyone's do,
-   instead of hanging still at the hips while the legs run. `k` is how much of it shows (0 the moment he shoots). */
-export function strideArms(dt, R, player, k, dual, A){
-  const go = Math.min(1, Math.hypot(player.moveVel.x, player.moveVel.z) / 7);   // (a stroll swings them less, and straighter)
-  sprintArms(dt, R, player, k, player.runPhase || 0, false, dual, A, 0.45 + 0.55 * go);
-}
-
 /* DISRUPTOR shouldered: gun hand by the weapon-side collarbone, rifle down the aim line, off hand on the foregrip. */
 // thrust: the disruptor's spear stab (-0.3 chambered back … 1 at full reach): the stock comes off the shoulder to
 // the hip line and both hands drive it down the aim, the chest squaring into it
@@ -306,19 +317,21 @@ export function rifleRest(dt, R, player, tuck = false){
   // (the gun rides the stride: it dips at each footfall and swings a little across him, and breathes with him standing)
   const go = tuck || !player.grounded ? 0 : Math.min(1, Math.hypot(player.moveVel.x, player.moveVel.z) / 6), ph = player.runPhase || 0;
   _h.copy(tuck ? TUCK_HAND : REST_HAND); _rd.copy(tuck ? TUCK_DIR : REST_DIR);
-  if (!tuck){
+  const mando = isMando() && !tuck;
+  if (mando) mandoCarry(dt, _h, _rd);   // (his rides higher, and freer: anim/mando-motion.js)
+  else if (!tuck){
     const sw = Math.sin(ph) * go, dip = Math.cos(ph * 2) * go, br = Math.sin(G.gt * 1.7) * (1 - go);
     _h.x += sw * 0.035; _h.y += dip * 0.03 + br * 0.005; _h.z += sw * 0.02;
     _rd.x += sw * 0.14; _rd.y += dip * 0.05 + br * 0.008; _rd.normalize();
   }
-  carryTo(_h, _rd, Math.min(1, dt * (tuck ? 26 : 9)));
+  carryTo(_h, _rd, Math.min(1, dt * (tuck ? 26 : mando ? 15 : 9)));
   const V = ventPose(), top = gunTop(V);
   if (V){ _h.y += 0.1 * V.tip; }   // (vented at the low ready: the gun comes up a little to his hand)
   const dir = _aim.copy(_d);
   gripAt(R, R.armR, _h, POLE_R, gun.position, () => holdAim(R.chest, R.armR.wr, gun, Z, dir, gun.userData.restQ, Y, top));
   foregrip(R, gun, V, tuck ? 0.3 : 0.4, _h);
   gripAt(R, R.armL, _h, _p.set(-0.5, -0.85, -0.1).normalize(), OFF_FIST, () => holdAim(R.chest, R.armL.wr, null, FORE_AXIS, dir, FORE_REST, FORE_UP, FORE_PALM, WRIST_LIMITS, undefined, WRIST_RATE), 1, true);
-  const k = Math.min(1, dt * (tuck ? 30 : 12));
+  const k = Math.min(1, dt * (tuck ? 30 : mando ? 20 : 12));
   J.forEach((j, i) => j.quaternion.copy(_save[i].slerp(j.quaternion, k)));
 }
 

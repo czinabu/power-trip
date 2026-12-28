@@ -32,7 +32,7 @@ import { addFocus, FOCUS } from './focus.js';
 import { addFury } from './fury.js';
 import { throwOffSaber } from './offthrow.js';
 import { addPosture } from '../../enemies/duel.js';
-import { killCam, killAhead, bigFoe, lastFoe } from '../../engine/killcam.js';
+import { killAhead, bigFoe, lastFoe } from '../../engine/killcam.js';
 
 const FIN = FINISHER;
 const isDark = () => isGunner() && player.weapon === 'darksaber';
@@ -236,9 +236,6 @@ export function finisherStrike(sw){
     if (G.stats) G.stats.finishers = (G.stats.finishers || 0) + 1;
     earnForce('finisher');
     addFocus(FOCUS.gainFin * 2);
-    // a big foe cut down (engine/killcam.js bigFoe): THE KILL CAM, if nobody else is close
-    // (a co-op guest's foe is the host's: it counts as down the moment this blow kills it here, enemies/damage.js netBlow)
-    if (e !== shared.boss && (e.dead || (e.net && e.netKillT === G.gt))) killCam('duel', e);
   }
 }
 

@@ -322,7 +322,7 @@ export function updateHud(){
     const Hb = HUBS[G.hubId] || HUBS.temple;   // (data/hub.js: the temple, the citadel…)
     setHtml($('waveinfo'), '<span class="wi-l">' + Hb.name + ' · ' + Hb.place + '</span><span class="wi-w">' + wing + '</span><span class="wi-h">F AT A STATION · WALK THROUGH A DOOR TO ANOTHER ' + Hb.room + '</span>');
   } else if (G.sandbox){
-    const room = ((shared.arenaLevel && shared.arenaLevel.name.split('—')[1]) || (isGunner() ? 'THE THRONE ROOM' : 'THE TRAINING ROOM')).trim();   // the room, or the battle map picked
+    const room = ((shared.arenaLevel && shared.arenaLevel.name.split('—')[1]) || (isGunner() ? 'THE THRONE ROOM' : 'THE TEMPLE DOJO')).trim();   // the room, or the battle map picked
     setHtml($('waveinfo'), '<span class="wi-l">SANDBOX · ' + room + '</span><span class="wi-w">PRESS B FOR FOES &amp; POWERS</span>' + hostiles +
       (G.sandboxGod ? '<span class="wi-h">GOD MODE</span>' : ''));
   } else if (G.endless){

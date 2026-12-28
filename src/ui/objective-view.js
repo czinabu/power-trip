@@ -82,7 +82,7 @@ export function objectiveInfo(){
              items: Q.rows.map(r => ({ text: r.task, done: r.done, now: r.now })), far: Math.round(Math.hypot(Q.target.x - pp.x, Q.target.z - pp.z)) };
   }
   if (G.sandbox){
-    const room = ((shared.arenaLevel && shared.arenaLevel.name.split('—')[1]) || 'THE TRAINING ROOM').trim();
+    const room = ((shared.arenaLevel && shared.arenaLevel.name.split('—')[1]) || 'THE TEMPLE DOJO').trim();
     const left = hostilesLeft();
     return { kicker: 'SANDBOX · ' + room, title: 'FREE PLAY', task: 'No objective here: try powers and foes at your own pace. ' + (pad.active ? PAD_GLYPHS[pad.family].VIEW : 'B') + ' opens foes and powers.',
              step: '', status: left ? left + ' HOSTILE' + (left === 1 ? '' : 'S') + ' ON THE FIELD' : '', overall: null };

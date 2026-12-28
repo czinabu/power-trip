@@ -185,7 +185,9 @@ in order: where am I (the title and the place), why (one line, with who says it)
   `data/reward-words.js`; a new one without them fails `npm run smoke:payoff`.
 - **Steps are the objectives' own titles**, in Title Case (`titled`), so a title should say what to do: verb first.
 - **The key is on the button** (Space, or the pad's A), not in a line under it. Anything else about the act stays off the card.
-- Check it with `node tools/shots/chapter-cards.mjs . <out dir> <tag>`.
+- **There is always a way home.** Every chapter of every act, Act IV too, offers the hero's own hub beside BEGIN (not to a co-op
+  guest). So does the pause screen partway through one, wherever the run was started; it says the chapter starts again.
+- Check it with `node tools/shots/chapter-cards.mjs . <out dir> <tag>`, and the way home with `npm run smoke:way-home`.
 
 ![The briefing before and after](screenshots/chapter-brief.jpg)
 
@@ -425,3 +427,10 @@ On a quiet screen (SCREEN ELEMENTS on SMART or MINIMAL, `ui/quiet.js`), a mark s
 - **The saber lock** (`enemies/duel.js`, numbers in `data/duel.js` `lock`): one press answers each wave, on the beat the bar's two marks meet. Settings · SABER LOCK · HOLD (`G.lockMode`) needs no timing.
 - **The duel view** (`data/config.js` `camera.ja.duelTilt`): the Jedi's view tips down onto the pair, slowly and without leaving the centre, and `player/blade-dim.js` lowers your own blade's glow.
 - **The left column** (`ui/hud-stage.js` `placeLeft`): the wave line, then the squad's health bars and its calls, then streak, notes and boons, each under the last. On a narrow screen the column starts below a boss's bar.
+
+## What a page may not give away
+
+The Mandalorian's jetpack (the close of Act I) and his Darksaber (Mustafar) stay out of every page until his own story has
+handed them over, or it has ever been beaten: no name, no lock, no count, and a bare back on his figure. A page that lists
+what he has, does or wears asks `src/game/not-yet.js` (`packKnown`, `darkKnown`, `veil` for a line of words). The sandbox's
+panel names both on purpose. `npm run smoke:not-yet` reads every page for them.

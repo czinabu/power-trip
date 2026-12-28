@@ -4,7 +4,7 @@
 import { G } from '../state.js';
 import { heroName } from '../game/wardrobe.js';   // (the trooper's rank, as that slot has it)
 import { writeSlot, deleteSlot, loadSlotProgress, clearProgress, slotSummary } from '../game/saves.js';
-import { SLOTS, AUTO, readSlot, latestRun, clearParked } from '../game/saved-runs.js';
+import { SLOTS, AUTO, readSlot, latestRun, playedAt, clearParked } from '../game/saved-runs.js';
 import { setHero } from '../player/hero.js';
 import { audioInit, S } from '../audio/sfx.js';
 import { sandboxUnlocked } from '../game/sandbox.js';
@@ -157,11 +157,14 @@ document.addEventListener('campaignmark', () => { ngArmed = false; refreshNgButt
 refreshNgButton();
 
 // ON LAUNCH: the newest saved campaign run waits with its hero picked, but the game still opens on the home screen's mode
-// list; clicking CAMPAIGN then lands on CONTINUE CAMPAIGN
+// list; clicking CAMPAIGN then lands on CONTINUE CAMPAIGN. (Act IV played since: its hero is picked, with their own story
+// behind it if they have one under way, and CONTINUE goes to Act IV: ui/menus.js continueTarget)
 export function continueOnLaunch(){
-  const run = latestRun(); if (!run) return;
-  setHero(run.hero === 'mando' || run.hero === 'trooper' ? run.hero : 'jedi');
-  G.resumeRun = { ...run, hero: G.hero };
+  let run = latestRun(); const gate = latestRun(null, 'gate'); if (!run && !gate) return;
+  const to = gate && (!run || playedAt(gate.hero, 'gate') > playedAt(run.hero)) ? gate : run;
+  setHero(to.hero === 'mando' || to.hero === 'trooper' ? to.hero : 'jedi');
+  if (to === gate) run = latestRun(G.hero);
+  G.resumeRun = run ? { ...run, hero: G.hero } : null;
   setModeSel('campaign');
   refreshMenu();
 }

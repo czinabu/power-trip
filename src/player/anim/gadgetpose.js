@@ -39,6 +39,7 @@ function path(keys, t, out){
 }
 const track = (keys, t) => { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const A = keys[i], B = keys[i + 1]; return A[1] + (B[1] - A[1]) * smooth01(clamp((t - A[0]) / (B[0] - A[0]), 0, 1)); };
 const OVER = [[0, -0.3, 0.2, 0.1], [0.13, -0.36, 0.62, -0.26], [0.2, -0.24, 0.8, 0.3], [0.29, -0.08, 0.3, 0.56], [0.4, 0.06, -0.08, 0.36], [0.7, -0.05, -0.2, 0.25]];
+const STIM = [[0, -0.3, -0.32, 0.12], [0.15, -0.16, -0.02, 0.42], [0.27, 0.13, 0.19, 0.2], [0.47, 0.12, 0.17, 0.19], [0.68, -0.26, -0.24, 0.2]];
 const UNDER = [[0, -0.3, -0.2, 0.15], [0.12, -0.38, -0.22, -0.34], [0.2, -0.3, -0.06, 0.42], [0.3, -0.22, 0.42, 0.52], [0.55, -0.25, 0.1, 0.35]];
 
 function shape(kind, t, d, sh, far){
@@ -102,6 +103,10 @@ function shape(kind, t, d, sh, far){
     const c = kick(t, T.birds.at, 0.09);
     P.hand.copy(sh).addScaledVector(d, reach * 0.68); P.hand.x += 0.1; P.hand.y += 0.03 - 0.07 * c;
     P.pole.copy(OUT); P.lean = 0.05 - 0.07 * c; P.turn = 0.34;
+  } else if (kind === 'stim'){
+    // the injector off his belt, driven in under the right pauldron and held while it empties
+    path(STIM, t, P.hand); P.pole.copy(OUT).lerp(DOWN, 0.5).normalize();
+    P.turn = track([[0, 0], [0.15, 0.1], [0.27, 0.36], [0.47, 0.32], [0.68, 0]], t); P.lean = track([[0, 0], [0.2, 0.05], [0.29, 0.2], [0.47, 0.12], [0.68, 0]], t); P.sink = 0.03;
   } else if (kind === 'deto'){
     path(OVER, t, P.hand); P.pole.copy(t < 0.2 ? BACK : DOWN);
     P.turn = track([[0, 0], [0.12, -0.5], [0.27, 0.6], [0.45, 0.5], [0.7, 0]], t);
@@ -126,7 +131,7 @@ function shape(kind, t, d, sh, far){
 
 /* laid on after the guns are posed. aim: the world point under the reticle; free: false while another move owns the
    arms (a blow, the slam, a hang), which drops the pose at once. Returns nothing; the lean goes through gadgetLean(). */
-let k = 0, kindNow = null, tNow = 0;
+let k = 0, kv = 0, kindNow = null, tNow = 0;
 export function poseGadget(dt, R, vis, aim, free){
   const g = player.gadget;
   if (g){
@@ -136,8 +141,12 @@ export function poseGadget(dt, R, vis, aim, free){
   }
   const kind = free ? active() : null;
   if (kind){ kindNow = kind; tNow = player.gadget && kind !== 'leash' && kind !== 'flame' && kind !== 'scorch' ? player.gadget.t : 0; } else tNow += dt;
-  k += ((kind ? 1 : 0) - k) * Math.min(1, dt * (kind ? (kind === 'birds' || kind === 'line' ? 20 : 32) : free ? 9 : 40));
-  if (k < 0.004){ k = 0; lean = 0; return; }
+  // (the arm gathers speed into it and slows out of it, whatever it was doing: a plain ease set off at full speed in a frame)
+  if (isMando()){
+    const w = kind ? (kind === 'birds' || kind === 'line' ? 24 : 32) : free ? 13 : 60, off = k - (kind ? 1 : 0), e = Math.exp(-w * dt), j = (kv + w * off) * dt;
+    k = clamp((kind ? 1 : 0) + (off + j) * e, 0, 1); kv = (kv - j * w) * e;
+  } else k += ((kind ? 1 : 0) - k) * Math.min(1, dt * (kind ? (kind === 'birds' || kind === 'line' ? 20 : 32) : free ? 9 : 40));
+  if (!kind && k < 0.004){ k = kv = 0; lean = 0; return; }
   const A = R.armL, sh = A.sh.position;
   aimFrom(R.chest, sh, onLine() ? player.ride.line : aim, _aim);
   if (kindNow !== 'line' && _aim.z < 0.15){ _aim.z = 0.15; _aim.normalize(); }   // never a hand reaching behind his own back

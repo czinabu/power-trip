@@ -18,6 +18,7 @@ import { lookOfRank } from '../data/rank-looks.js';
 import { chapterOrder } from '../data/campaign.js';
 import { profileOf, ladder, rungOf, rungAt, rungNeeds, rankName, partNews, seePartNews, runLive } from '../game/profile.js';
 import { closestPrize, partName, partKind, chapterName } from '../game/next-up.js';
+import { shownPart } from '../game/not-yet.js';
 import { refreshWorn } from '../game/wardrobe.js';
 import { loadPicks, savePicks } from '../player/mesh.js';
 import { addProfileView, rankNeed, leanNow } from './profile-ui.js';
@@ -38,11 +39,11 @@ const pct = (f) => Math.round(Math.max(0, Math.min(1, f)) * 100) + '%';
 // { key, row, id, name, full: with its row's word (a Temple hilt), kind, line, earn, col, look: put on in APPEARANCE }
 const books = {};
 export function book(h){
-  return books[h] ||= CUSTOMIZE[h].flatMap(R => R.options.filter(o => o.earn).map(o => {
+  return (books[h] ||= CUSTOMIZE[h].flatMap(R => R.options.filter(o => o.earn).map(o => {
     const part = R.bench && partOf(h, R.id, o.id);
     const line = part ? part.ds || part.line : o.line || (lookOfRank(h, ladder(h)[ladder(h).length - 1].id) || {}).line;
     return { key: R.id + ':' + o.id, row: R.id, id: o.id, name: o.name, full: part ? partName(h, R.id, part) : o.name, kind: part ? partKind(h, R.id) : R.label, line: line || '', earn: o.earn, col: part ? part.col : null, look: !part };
-  }));
+  }))).filter(x => shownPart(x.row, x.id));   // (nothing of the jetpack before he has one)
 }
 const askOf = (x) => Object.keys(x.earn)[0];
 // where a prize stands on its row: a number asks for itself, a chapter by its place in the story, a rank by its rung

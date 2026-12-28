@@ -11,7 +11,8 @@ import { audioInit, S } from '../audio/sfx.js';
 import { setStationOpener, setWayOut, goWing, hubWing, curHub, runLabel } from '../game/hub.js';
 import { hubLaunch, hubLaunchZone, hubToMenu, hubOpenPanel, survivalUnlocked, joinHostRun, goTemple, setHubPanelCloser, overlay } from './menus.js';
 import { sandboxUnlocked } from '../game/sandbox.js';
-import { canResume } from '../game/saved-runs.js';
+import { canResume, gateRun, gateNext, savedChapter } from '../game/saved-runs.js';
+import { titled } from '../game/campaign.js';
 import { gateOpen } from '../game/gate.js';
 import { RAIDS, MODS, raidMods, raidIdFor, today, nextRotationIn, raidsOpen } from '../data/raids.js';
 import { benchOf } from '../data/hero-benches.js';
@@ -97,7 +98,9 @@ const OPEN = 'Open zones', STORY = 'Story', FIGHTS = 'Fights';
 const ngButton = () => { const t = ngNextTier(); return t ? [B(tierName(t), 'The story again with your rank, parts and looks · tougher foes, ' + NG_TIERS[t].muts + ' mutator' + (NG_TIERS[t].muts === 1 ? '' : 's') + ' a chapter',
   () => askParty(tierName(t), () => { G.resumeRun = null; G.ngNext = t; hubLaunch('campaign'); }))] : []; };
 // ACT IV · THE SITH GATE (game/gate.js): the shared campaign after the three, for the whole party
-const gateButton = () => ({ ...B('ACT IV · THE SITH GATE', 'The shared campaign after the three stories, for any mix of heroes', () => askParty('ACT IV', () => hubLaunch('gate')), gateOpen() ? null : 'Beat any hero\'s campaign'), later: 'Act IV' });
+// (one under way says so, with the chapter it is on, and comes first when it is what you were last playing)
+const gateOn = () => gateOpen() && gateNext();
+const gateButton = () => { const run = gateOpen() && gateRun(); return { ...B(run ? 'CONTINUE ACT IV' : 'ACT IV · THE SITH GATE', run ? savedChapter(run, G.hero).split(' · ').map(titled).join(' · ') : 'The shared campaign after the three stories, for any mix of heroes', () => askParty('ACT IV', () => hubLaunch('gate')), gateOpen() ? null : 'Beat any hero\'s campaign'), later: 'Act IV' }; };
 // THE RAID TABLE (data/raids.js): the raid page, at the temple's own table in the council chamber, and a button for it
 // on every hub's mission table (a trooper or a Mando host takes the party to their own hub)
 const raidButton = () => ({ ...B('THE RAID · DARTH KHAREL', 'Act IV\'s last fight for a full party, with the day\'s modifiers and rare parts', () => setTimeout(() => open({ id: 'raid', name: 'THE RAID TABLE', act: 'raid' }), 0), raidsOpen() ? null : 'Beat Act IV'), later: 'the raid' });
@@ -150,10 +153,10 @@ function options(s){
         return list;
       }
       return foldLater([
-        campaignButton(),
+        gateOn() ? gateButton() : campaignButton(),
         ...under(STORY, [
           B('STORY MISSIONS', 'Choose one from the mission list', () => { hubToMenu('mode'); hubToMissions(); }),
-          gateButton(), ...ngButton()]),
+          gateOn() ? campaignButton() : gateButton(), ...ngButton()]),
         ...under(FIGHTS, [
           B('CHALLENGE', 'A random mission, dealt fresh', () => askParty('A CHALLENGE', () => hubLaunch('mission', randomArcadeId()))),
           survivalButton(), raidButton()]),
@@ -181,7 +184,7 @@ function options(s){
       ];
       return foldLater([
         boardButton(),
-        ...under(STORY, [campaignButton('THE CAMPAIGN', 'CONTINUE THE HUNT'), gateButton(), ...ngButton()]),
+        ...under(STORY, [...(gateOn() ? [gateButton()] : []), campaignButton('THE CAMPAIGN', 'CONTINUE THE HUNT'), ...(gateOn() ? [] : [gateButton()]), ...ngButton()]),
         ...under(FIGHTS, [B('CHALLENGE', 'A random mission, dealt fresh', () => hubLaunch('mission', randomArcadeId())), survivalButton(), raidButton()]),
         ...under(OPEN, flyButtons()),   // (the covert's ship is its way to Jedha)
       ]);
@@ -364,7 +367,7 @@ new MutationObserver((ms) => {
    is aboard, CALL THE PARTY ABOARD for the host, and the usual ready check on whatever the host launches; a guest sees
    the host's course on both, and JOIN. */
 function shipCtx(act, again){
-  return { B, again, flying: flightOn(), takeOff: () => startFlight(), guest: guest(), party: party(), askParty, gateButton, raidButton, ngButton, zoneButtons, foldLater,
+  return { B, again, flying: flightOn(), takeOff: () => startFlight(), guest: guest(), party: party(), askParty, gateOn, gateButton, raidButton, ngButton, zoneButtons, foldLater,
     rerender: () => { if (isOpen() && station && station.act === act) renderShip(act, true); },
     openMap: () => open({ id: 'galaxy', name: 'GALAXY MAP', act: 'galaxy' }),
     openHelm: () => { const h = shipOf(G.hubId).wing.stations.find(x => x.id === 'helm'); open({ id: 'helm', name: h ? h.name : 'THE HELM', act: 'helm' }); },

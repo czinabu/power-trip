@@ -12,7 +12,7 @@
 // waypoint you set on the full map (game/area-pin.js). Settings · MINIMAP turns the corner map off here as in a zone.
 
 import { G, shared, player } from '../state.js';
-import { HUBS, SIDE_OUT, stationsOf } from '../data/hub.js';
+import { HUBS, SIDE_OUT, stationsOf, waysOn } from '../data/hub.js';
 import { compassMarks } from './compass.js';
 import { missionChecklist } from '../game/mission.js';
 import { calmTarget } from '../game/aftermath.js';
@@ -75,6 +75,10 @@ export function areaPanel(pos){
       const [ox, oz] = SIDE_OUT[sd], x = ox * (h - 3), z = oz * (h - 3);
       marks += '<span class="zm-door ' + sd + '" data-px="' + x + '" data-pz="' + z + '" style="' + pos(ox * h, oz * h) + '"><i></i><b>' + esc(T.short || short(T.name)) + '</b></span>';
       return '<div class="zm-go" data-px="' + x + '" data-pz="' + z + '"><b>TO ' + esc(T.short || short(T.name)) + '</b><span>' + esc((H.room || 'WING') + ' · ' + dist(x, z)) + '</span></div>';
+    }).join('') + waysOn(W).map(o => {
+      const [ox, oz] = SIDE_OUT[o.side], x = ox * (h - 3), z = oz * (h - 3);
+      marks += '<span class="zm-door ' + o.side + '" data-px="' + x + '" data-pz="' + z + '" style="' + pos(ox * h, oz * h) + '"><i></i><b>' + esc(o.short) + '</b></span>';
+      return '<div class="zm-go" data-px="' + x + '" data-pz="' + z + '"><b>TO ' + esc(o.short) + '</b><span>' + dist(x, z) + '</span></div>';
     }).join('');
     side = '<div class="zm-h">HERE</div><div class="zm-list">' + (rooms || '<div class="zm-none">Nothing to tap here.</div>') + '</div>' +
       (doors ? '<div class="zm-h">WAYS OUT</div><div class="zm-list">' + doors + '</div>' : '');

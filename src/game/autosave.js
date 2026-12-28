@@ -27,6 +27,9 @@ function flush(){ const p = pending; pending = null; if (p) write(p); }
 // the game is put away with a save still waiting on its beat (a phone's home button, a tab closed, the app swiped away):
 // write it now, while the page can still run (a hidden phone tab may be frozen or dropped before the timer comes round)
 function now(){ if (pending){ clearTimeout(timer); flush(); } }
+// leaving a run for the hub (ui/menus.js goTemple): what is waiting to be written is written while the run is still the one in play;
+// `run`: and the run as it stands, whether or not anything was waiting
+export function saveLeaving(run){ if (run){ clearTimeout(timer); const p = pending; pending = null; write(p || {}); } else now(); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') now(); });
 window.addEventListener('pagehide', now);
 // A BOSS DOWN (the Herald, a finale boss, a raid's, the Warbringer: boss/boss.js, boss/finale.js, enemies/damage.js, and a

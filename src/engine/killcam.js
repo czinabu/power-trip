@@ -58,6 +58,8 @@ export function lastFoe(e){
   for (const o of enemies) if (o !== e && !o.dead && !o.t.beast && !o.converted) return false;
   return true;
 }
+// (a gun's kill is its bolt landing, so the cut on it is on time)
+const inHand = () => !isGunner() || player.weapon === 'darksaber' || player.weapon === 'fists' || player.meleeT > 0;
 const PICKY = { duel: 1, takedown: 1, flank: 1 };   // the kinds that only fire on a big foe (or a special move)
 
 // is the picture this hero's to give away: in play, and nothing over it. (In a shared fight a boss can turn, or fall, behind their pause or a card)
@@ -177,6 +179,7 @@ export function killCam(kind, foe, special = false, ahead = null){
   const D = ahead ? { ...K.kinds[kind], ...K.kinds[kind].ahead, ...ahead.frame } : K.kinds[kind];
   if (!D || G.killCam === false || !watching()) return false;
   if (PICKY[kind] && !special && !bigFoe(foe) && !lastFoe(foe)) return false;   // an ordinary kill stays in the normal camera
+  if (kind === 'last' && !ahead && inHand()) return false;   // (struck down hand to hand: the view goes to a blow before it lands or not at all, never to what is left after it)
   if (player.zoom) return false;
   if (shot && (shot.D.then || shot.on && shot.end < 0)) return false;   // (a boss's beat is never cut over, nor the shot a finisher is already in)
   const t = now();
@@ -268,7 +271,8 @@ export function updateKillCam(){
   // anything that takes the screen or the fight away ends it at once (no blend: the next view owns the lens)
   // (and so does a pause or a card in a shared fight, which runs on behind it: a shot held there would hold up everybody's last blow)
   if (G.mode !== 'play' || G.cutscene || G.sbPlan || (coopRun.live && !watching())){ shot = null; lastEnd = t; KC.w = 0; setBars(0); return; }
-  if (G.paused || G.sbMenu || G.skillSelect){ KC.w = 0; setBars(0); return; }   // (held: the pause cuts have the lens)
+  if (G.paused || G.sbMenu || G.skillSelect){ KC.w = 0; setBars(0); if (!S.D.always){ shot = null; lastEnd = t; } return; }   // (a kill's own shot is over with it: come back to, it would be a cut to a kill long done)
+  // (a boss's is held: the pause cuts have the lens)
   if (S.end < 0){
     if (!S.second && a >= S.dur && !(S.D.then && fallShot(S))) stop(false);
     else if (S.second && t - S.from >= S.len) stop(false);

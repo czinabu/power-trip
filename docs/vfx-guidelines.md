@@ -27,7 +27,8 @@ smoke have no outline. The kit lives in `src/fx/ink.js`.
   the caster's `lookLevel()`; co-op sends it along. Level 1 is the plain effect, a new power gets its own `grand…` call, and
   a master's way keeps its own extra on top. Looks only. Test: `smoke:force-grand`. Film: `LV=10 tools/shots/force-film.mjs`.
 - **Contact stays small.** A lightsaber through a body (`saberCut`) is one line of light along the blade's own way, white-hot in
-  its colour, burning away to molten orange with the melt thrown along it. Blades meeting (`clashFlash`) are a white point in a
+  its colour, burning away to molten orange with the melt thrown along it. The line
+  always lies along the swing: pass `cut` when the blow knows it, or `swingWay` (`src/fx/trail.js`) reads it off the blade. Blades meeting (`clashFlash`) are a white point in a
   soft glow with thin flares, a second flicker and a fall of hot metal. Dragged through a wall or the floor, a blade leaves a
   glowing groove (`src/fx/saber-marks.js`). No rings, no wide sprays, and any screen flash is faint and tight. The flare is at full
   size on its first frame, because the hit's freeze holds there. Numbers: `src/data/saber-hits.js`. Film it:

@@ -8,18 +8,20 @@
 // switches mid wind-up: `fooled`): that blow is BEATEN (it still holds, at a heavy cost). Steer it the way you aim a cut:
 // flick the mouse or the right stick toward the side the blow comes from, or press that direction (A / D / W / S, the
 // left stick) while you hold the guard, and it goes there at once; a blow on a guard you placed is a CLEAN block. THE STRIKE MARK (GUARD_TURN.mark) shows which side that is and when the blow lands. A blow
+// THE AIMED BLOCK (GUARD_AIM): a Knight, a Master or a named blade gets no such help. The guard stays where you last put it,
+// and a blow on another side goes past it ('open'). It never leaves that foe's strike to go and meet a lesser one's. A blow
 // with no line (a trooper's chop, a brute, a bolt) and a guard that has seen nothing coming are judged as before: the
 // guard holds whatever the side. Run on every screen for its own hero; the guard's state rides in the pose (net/pose.js).
 
 import * as THREE from 'three';
 import { GUARD_LINE } from '../../data/duel.js';
-import { GUARD_TURN, DUEL_PVP } from '../../data/duel-guard.js';
+import { GUARD_TURN, GUARD_AIM, DUEL_PVP } from '../../data/duel-guard.js';
 import { CUT_ANGLE, SWING_PATTERNS } from '../../data/stances.js';
 import { G, enemies, keys, player, isGunner, isMando } from '../../state.js';
 import { scene } from '../../engine/renderer.js';
 import { playerPos, fwd } from '../helpers.js';
 import { localPlayer } from '../players.js';
-import { netStrikeLine, netStrikeSeat, strikeEta } from '../../enemies/duel.js';
+import { netStrikeLine, netStrikeSeat, strikeEta, mustAim } from '../../enemies/duel.js';
 import { pvpOn } from '../../game/pvp-rules.js';
 import { stamDelay } from '../stamina.js';
 import { clamp, dampToward } from '../../utils.js';
@@ -107,11 +109,12 @@ let TH = null;
 function threat(){
   const pp = playerPos(), f = fwd();
   let best = null, bt = Infinity, R = GUARD_TURN.range;
-  const take = (line, x, z, t, rec, eta) => {
+  const take = (line, x, z, t, rec, eta, aim = false) => {
     if (!line) return;
     const dx = x - pp.x, dz = z - pp.z, d = Math.hypot(dx, dz);
     if (d > R || (d > 0.5 && (dx * f.x + dz * f.z) / d < 0.2)) return;
-    if (t < bt){ bt = t; best = { line, rec: rec || null, eta: eta ?? null, x, z }; }
+    if (best && best.aim && !aim) return;   // (one you must aim at comes first, however soon the other)
+    if (t < bt || (aim && !best.aim)){ bt = t; best = { line, rec: rec || null, eta: eta ?? null, x, z, aim }; }
   };
   for (const e of enemies){
     if (e.dead || e.converted) continue;
@@ -120,14 +123,14 @@ function threat(){
       if (!e.ng) continue;
       const seat = netStrikeSeat(e), L = seat == null || seat === net.slot ? netStrikeLine(e) : null;   // (one swinging at your partner is theirs to guard)
       const rec = track(e, L, striking), eta = L ? strikeEta(e) : null;
-      if (L) take(L, e.group.position.x, e.group.position.z, striking ? -1 : eta ?? 0, rec, eta);
+      if (L) take(L, e.group.position.x, e.group.position.z, striking ? -1 : eta ?? 0, rec, eta, mustAim(e));
       continue;
     }
     if (!e.dp || e.dp.brace) continue;
     const mine = e.plan && (e.state === 'windup' || striking) && !(e.hero && e.hero !== localPlayer);
     const rec = track(e, mine ? e.plan.side : null, striking);
     if (!mine) continue;
-    take(e.plan.side, e.group.position.x, e.group.position.z, striking ? -1 : e.st, rec, strikeEta(e));
+    take(e.plan.side, e.group.position.x, e.group.position.z, striking ? -1 : e.st, rec, strikeEta(e), mustAim(e));
   }
   R = GUARD_TURN.rangePvp;   // (another player's cut is called as it starts, before their step in)
   for (const fn of sources){
@@ -170,9 +173,19 @@ function keySteer(up){
   const raised = up && !KD.wasUp;
   KD.wasUp = up;
   if (!up || G.mode !== 'play') return;
-  const k = fresh || (raised && KD.last && keys[KD.last] && now() - KD.at < GUARD_TURN.keyLead ? KD.last : null);
+  const aim = aimNear();
+  // (one that must be aimed at: the direction you already hold counts as the guard goes up. S is mostly a step back, so it
+  // drops the guard only when a low cut is on its way: a flick down does it any time)
+  let k = fresh || (raised && KD.last && keys[KD.last] && (aim || now() - KD.at < GUARD_TURN.keyLead) ? KD.last : null);
+  if (k === 's' && aim && !(TH && TH.line === 'Lo')) k = null;
   if (k && duellistNear()) startTurn(KEY_LINE[k], true);
 }
+// one you must aim your block at, near enough to matter
+function aimNear(){
+  const pp = playerPos(), R = GUARD_TURN.range + 1.5;
+  return enemies.some(e => !e.dead && mustAim(e) && Math.hypot(e.group.position.x - pp.x, e.group.position.z - pp.z) < R);
+}
+let AIM = false;   // ...this frame
 // a duellist (or a sparring partner) close in front: only then does a flick or a key steer the guard
 function duellistNear(){
   const pp = playerPos(), f = fwd(), R = GUARD_TURN.range + 1;
@@ -188,15 +201,18 @@ function duellistNear(){
 
 /* ---------------- a blow meets it ---------------- */
 /* how the guard meets a blow on `line`: 'clean' (on the line you placed it on), 'covered' (on its line, or no line to
-   judge), or 'beaten' (it is on another side, or still on its way). Called by player/damage.js as a held guard takes a
+   judge), 'beaten' (it is on another side, or still on its way), or 'open' (the same, against a foe `by` you must aim at:
+   the blow goes past it). Called by player/damage.js as a held guard takes a
    duellist's (or a sparring partner's) strike. */
-export function guardMeets(line){
+export function guardMeets(line, by){
   if (!line || !LINES.includes(line) || isGunner()) return 'covered';
   settle();
+  const aim = mustAim(by);
+  if (!aim && TH && TH.aim) return 'covered';   // (busy with a better blade: a lesser one's blow is held as it comes)
   const on = GD.line, to = GD.to, k = turnK();
   if (!on && !to) return 'covered';   // it saw nothing coming: it holds wherever, as it always has
   const covers = (to ? (to === line && k >= GUARD_TURN.catchAt) || (on === line && k < 0.25) : on === line);
-  if (!covers) return 'beaten';
+  if (!covers) return aim ? GUARD_AIM.wrong[G.diff] ?? GUARD_AIM.wrong.knight : 'beaten';
   return GD.manual ? 'clean' : 'covered';
 }
 // the crescent flares for a beat when a blow meets it (the colour says how: clean gold, beaten red)
@@ -238,7 +254,7 @@ export function updateGuardLine(dt = 0){
   }
   const up = !isGunner() && player.blockHeld && player.atkT <= 0 && !player.saberLock;
   // (a gunner steers no guard, but he sees the same strike mark: a dodge, a parry and the beskar all need the beat)
-  const th = threat(); TH = isGunner() ? null : th;
+  const th = threat(); TH = isGunner() ? null : th; AIM = !isGunner() && aimNear();
   if (!up){
     keySteer(false);
     if (held) player.deflectAnim = null;
@@ -252,7 +268,8 @@ export function updateGuardLine(dt = 0){
   const want = th && th.line;
   // (a guard placed by hand stays put for the strike it was placed against; a new strike or a switch of line is the automatic guard's again)
   const placed = GD.manual && now() < GD.until && th && GD.mRec === th.rec && GD.mSeq === (th.rec ? th.rec.seq : 0);
-  if (want && LINES.includes(want) && !placed) startTurn(want, false, delayOf(th));
+  if (AIM && !GD.line && !GD.to) GD.line = GUARD_AIM.start;   // (pointed nowhere: it is somewhere all the same)
+  if (want && LINES.includes(want) && !placed && !th.aim) startTurn(want, false, delayOf(th));
   if (GD.manual && now() >= GD.until) GD.manual = false;
   settle();
   if (pvpOn() && GD.heldFor > DUEL_PVP.upkeepAfter && GD.quietT > 0.5 && player.stam > 0){   // a sparring duel: turtling costs
@@ -290,7 +307,10 @@ function makeRing(){
 }
 // the strike mark follows the DUEL CUES setting (data/guard-rings.js): none on MINIMAL; Master reads the blade unless it is on FULL
 // (a duel between players always shows it: the cut is announced as it starts, so the link doesn't cost you the read)
-const markOn = () => pvpOn() || (!minimalCues() && (G.diff !== 'master' || G.guardRings === 'always'));
+// (against one you must aim at, GUIDED keeps them: the blow lands if you get it wrong)
+const cues = () => AIM && G.diff !== 'master' && G.guardRings !== 'minimal' ? Math.max(cueLevel(), GUARD_AIM.cue) : cueLevel();
+const bare = () => minimalCues() && cues() <= 0.02;
+const markOn = () => pvpOn() || (!bare() && (G.diff !== 'master' || G.guardRings === 'always'));
 // is the guard on `line` right now (as guardMeets would judge a blow landing this instant)?
 function covers(line){
   if (isGunner()) return player.stam > 0 && (mandoGuarding() || (player.blockHeld && player.weapon === 'darksaber'));   // (the beskar and the Darksaber hold every side)
@@ -301,12 +321,12 @@ function covers(line){
 const _c = new THREE.Color();
 function drawRing(dt, up, th){
   GD.flash = Math.max(0, GD.flash - dt * 3);
-  const show = up && !player.holstered && (GD.line || GD.to) && duellistNear() && !minimalCues();   // (MINIMAL: your blade is the guard's only sign)
-  GD.shown = !!show && cueLevel() > 0.4;   // (the dial goes first)
+  const show = up && !player.holstered && (GD.line || GD.to) && duellistNear() && !bare();   // (MINIMAL: your blade is the guard's only sign)
+  GD.shown = !!show && cues() > 0.4;   // (the dial goes first)
   const marked = !!th && !(isMando() && player.zoom) && markOn() && G.mode === 'play' && !player.downed && !player.saberLock && !G.cutscene;
   if (!ring){ if (!show && !marked) return; ring = makeRing(); }
   const arc = ring.userData.arc, mat = arc.material, mark = ring.userData.mark, pip = ring.userData.pip;
-  const faint = GUARD_TURN.ring.faint, want = show ? (faint + GD.flash * (1 - faint)) * cueLevel() : 0;   // (your own guard: a thin faint arc that only brightens on a blow, so it never hides the blade coming in)
+  const faint = GUARD_TURN.ring.faint * (AIM ? 2 : 1), want = show ? (faint + GD.flash * (1 - faint)) * cues() : 0;   // (your own guard: a thin faint arc that only brightens on a blow, so it never hides the blade coming in)
   mat.opacity = dampToward(mat.opacity, want, dt, 12);
   drawMark(dt, marked ? th : null, mark, pip); MARKED = marked && (mark.visible || pip.visible) ? { line: th.line, eta: th.eta } : null;
   arc.visible = mat.opacity > 0.01;
@@ -344,7 +364,7 @@ function drawMark(dt, th, mark, pip){
   if (!thrust) m.rotation.z = pop > 0 || m.material.opacity < 0.05 ? RING_ANG[th.line] : dampToward(m.rotation.z, m.rotation.z + wrap(RING_ANG[th.line] - m.rotation.z), dt, 30);
   _c.setHex(pop > 0 ? M.feint : thrust ? M.thrust : covers(th.line) ? M.covered : M.open);
   m.material.color.lerp(_c, Math.min(1, dt * 22));
-  m.material.opacity = dampToward(m.material.opacity, (M.dim + (1 - M.dim) * Math.max(1 - near, pop)) * (pvpOn() ? 1 : cueLevel()), dt, 24);
+  m.material.opacity = dampToward(m.material.opacity, (M.dim + (1 - M.dim) * Math.max(1 - near, pop)) * (pvpOn() ? 1 : cues()), dt, 24);
   m.visible = true;
 }
 // what the strike mark is showing (tests and tools): { line, eta } or null

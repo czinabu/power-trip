@@ -14,15 +14,19 @@ smoke have no outline. The kit lives in `src/fx/ink.js`.
 - **Beacons are quiet up close.** A spot to reach (`makeBeacon`) is a thin ring and a low glow that is gone by head height.
   The thread of light over it only shows from far off, or from nearer where nothing on the screen points there (`alone`: hubs,
   training). Numbers in `src/data/beacon-look.js`, drawing in `src/fx/beacon.js`. Never a solid column.
-- **Shapes over particles.** Stars for impacts and muzzle flashes, rings for shock fronts, lumpy shaded puffs for
-  fire, smoke and dust. Small debris uses `sparks()`, pooled particles stretched along their velocity.
+- **Shapes over particles.** Stars for muzzle flashes, rings for shock fronts, lumpy shaded puffs for fire, smoke and dust.
+  Small debris uses `sparks()`: needles of light stretched along their flight, white-hot at the head. `burst()` throws round
+  embers when its colour is bright enough to be light, and small matte splinters when it isn't (stone, dust). No flat triangles.
 - **Effects leave their source.** Force powers come out of the palm: the free (left) hand with the saber drawn, both
   hands with it holstered (`src/fx/palms.js`: `castHands`, `palmPoints`, `castFrom`, which waits for the arm to get out
   before reading the palm). The Mando's flamethrower, wrist rocket and birds leave his left gauntlet (`gauntletPoint`),
   blaster bolts the barrel of the gun that fired them. A co-op partner's powers use their puppet's palms.
-- **Contact stays small.** Blade hits, parries, deflects, blocks and clashes are a small hot flash and a few short sparks
-  right on the contact point (`hitSpark`, `clashFlash`, `clashSparks`): no wide rings, no big sprays, and any screen
-  flash is faint and tight. Area powers (repulse rings, slams, explosions) may still fill space; contact may not.
+- **Contact stays small.** A lightsaber through a body (`saberCut`) is one line of light along the blade's own way, white-hot in
+  its colour, burning away to molten orange with the melt thrown along it. Blades meeting (`clashFlash`) are a white point in a
+  soft glow with thin flares, a second flicker and a fall of hot metal. Dragged through a wall or the floor, a blade leaves a
+  glowing groove (`src/fx/saber-marks.js`). No rings, no wide sprays, and any screen flash is faint and tight. The flare is at full
+  size on its first frame, because the hit's freeze holds there. Numbers: `src/data/saber-hits.js`. Film it:
+  `tools/shots/saber-hits.mjs`. Area powers (repulse rings, slams, explosions) may still fill space; contact may not.
 - **Colour carries meaning.** Blade colour for saber and Force effects (`stance().blade`), green for healing and
   Judgement, gold for parries and ripostes, orange for explosives, blue-white for the jetpack and disruptor.
 
@@ -33,7 +37,9 @@ smoke have no outline. The kit lives in `src/fx/ink.js`.
 | `inkSprite(opts)` | One pooled sprite: `shape` disc / star / ring / puff, size over life, velocity, fade, colour ramp, flat (`normal`) or camera-facing |
 | `sparks(pos, color, n, speed, opts)` | Streak sparks (pooled particles) |
 | `muzzleFlash(pos, dir, color, size)` | Two-frame star + barrel spike |
-| `hitSpark` / `boltImpact` / `clashFlash` / `clashSparks` | Blade hits, bolt hits, parries and deflects: small, at the contact point |
+| `saberCut(pos, cut, dir, color, power, { kill, metal })` | A lightsaber through a body, along the way its tip was going |
+| `clashFlash` / `clashSparks` / `embers` | Blocks, parries, deflects; extra spit off the blades; drops of melt that fall and bounce |
+| `hitSpark` / `boltImpact` | Everything else that lands, and bolts: small, at the contact point |
 | `groundRing(pos, color, r, dur, op)` | Flat shock front along the floor |
 | `puff(pos, color, size, life, vel, opts)` | A billow of fire / smoke / dust (pass `ramp` for fire) |
 | `explosion(pos, radius, big)` | Rockets, missile, detonator, whistling birds |
@@ -45,7 +51,8 @@ signatures and now draw with the kit, so the boss, enemies and hazards pick up t
 
 ## Performance rules
 
-- Nothing allocates per effect: sprites (260) and particles (420) are fixed pools that recycle the oldest.
+- Nothing allocates per effect: sprites (260) and particles (420) are fixed pools that recycle the oldest. All the particles are one
+  draw call. Contact effects thin out with distance and share a cap on sparks per frame (`HIT.lod`).
 - Never add a `PointLight` at runtime (it recompiles every lit material). Use `flashLight()` from `src/fx/lights.js`,
   or keep one light in the scene and fade it (see the saber throw).
 - Emit continuous effects (flamethrower, jetpack) by time, not per frame, so cost doesn't scale with frame rate.

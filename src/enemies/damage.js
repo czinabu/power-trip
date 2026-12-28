@@ -13,7 +13,7 @@ import { volatileBlast } from './elites.js';
 import { bomberExplode, flyerBlowUp } from './specials.js';
 import { FOCUS, addFocus } from '../player/jedi/focus.js';
 import { spawnHitSpark, spawnGroundShock } from '../fx/vfx.js';
-import { sparks } from '../fx/ink.js';
+import { sparks, saberCut } from '../fx/ink.js';
 import { DEFEAT } from '../data/defeats.js';
 import { addStreak } from '../player/damage.js';
 import { gainXp, killBonus } from '../game/progression.js';
@@ -47,7 +47,7 @@ import { standStill, auraKill } from '../game/aura.js';
 import { addFlow, flowKill } from '../player/gunner-flow.js';
 import { mutOn } from '../data/ngplus.js';
 import { roleTags, takesRoles } from '../boss/roles.js';
-import { pickCuts } from './scars.js';
+import { pickCuts, isMetal } from './scars.js';
 import { noteTrophy } from '../game/hub-growth.js';   // (the Warbringer down: a trophy for the hub's hall)
 import { SIM_WATCH } from '../game/sim-watch.js';
 import { breakLine } from './rout.js';
@@ -137,21 +137,24 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   }
   if (!(dmg > 0)) return;
   const cp = opts && opts.at ? opts.at.clone() : V3(p.x, p.y + 1.45, p.z);   // where the blade met it (bladehit.js), else the torso
-  const col = isGunner() ? 0xffb84a : stance().blade, power = clamp(dmg / 38, 0.45, 1.7);
+  const col = isGunner() ? (opts && opts.blade ? 0xd9ccff : 0xffb84a) : stance().blade, power = clamp(dmg / 38, 0.45, 1.7);
   e.flash = Math.max(e.flash || 0, 0.16);
-  burst(V3(p.x, p.y + 1.4, p.z), 0x66ccff, 4, 5, 4);
+  const blade = !!(opts && (opts.blade || opts.gash));
+  if (!blade) burst(V3(p.x, p.y + 1.4, p.z), 0x66ccff, 4, 5, 4);
   if (knockDir){
     const kd = knockDir.clone().setY(0); if (kd.lengthSq() > 1e-6) kd.normalize();
     if (!kill) hitReact(e, kd, 0.18 + power * 0.22, opts && opts.fold, opts);
-    sparks(cp, 0xffffff, Math.round(2 + power * 1.5), 7 + power * 3, { dir: kd, cone: 0.8, life: 0.18, size: 0.36 });
-    sparks(cp, col, Math.round(2 + power * 1.5), 6 + power * 3, { dir: kd, cone: 1, life: 0.2, size: 0.36 });
+    if (blade) saberCut(cp, opts.cut, kd, col, power, { kill, metal: isMetal(e) });
+    else {
+      sparks(cp, 0xffffff, Math.round(2 + power * 1.5), 7 + power * 3, { dir: kd, cone: 0.8, life: 0.18, size: 0.36 });
+      sparks(cp, col, Math.round(2 + power * 1.5), 6 + power * 3, { dir: kd, cone: 1, life: 0.2, size: 0.36 });
+    }
   }
-  spawnHitSpark(cp, col, power);
+  if (!blade || !knockDir) spawnHitSpark(cp, col, power);
   if (kill){
     const ks = killStop(isFinisher, opts && opts.blade); G.hitstop = Math.max(G.hitstop, ks); G.shake = Math.max(G.shake, 0.38); foeFreeze(e, ks);
     S.kill(cp, !!e.t.heavy, e); S.killSting(!!e.t.heavy);
-    burst(V3(p.x, p.y + 1.2, p.z), 0xffaa44, 12, 8, 5);
-    spawnHitSpark(cp, 0xffcc55, power * 1.3);
+    if (!blade){ burst(V3(p.x, p.y + 1.2, p.z), 0xffaa44, 10, 7, 5); spawnHitSpark(cp, 0xffcc55, power * 1.3); }
   } else {
     const hs = hitStop(power, opts && opts.blade); G.hitstop = Math.max(G.hitstop, hs); G.shake = Math.max(G.shake, 0.12 + power * 0.13); foeFreeze(e, hs);
   }
@@ -240,8 +243,9 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   e.flash = Math.max(e.flash, tick ? 0.06 : 0.16);
   const p = e.group.position;
   const cp = opts && opts.at ? opts.at.clone() : V3(p.x, p.y + 1.45, p.z);   // where the blade met it (bladehit.js), else the torso
-  const col = (isGunner()) ? 0xffb84a : stance().blade;
+  const col = isGunner() ? (opts && opts.blade ? 0xd9ccff : 0xffb84a) : stance().blade;   // (the Darksaber's pale edge)
   const power = clamp(dmg / 38, 0.45, 1.7);
+  const blade = !!(opts && (opts.blade || opts.gash)) && !tick;   // a lightsaber, in the hand or thrown: its own effect
   const meaty = !!knockDir && !tick;                         // saber/blaster/rocket land with weight; DoT ticks stay light
   if (tick){
     // FLAMETHROWER / damage-over-time: NO hitstop / sfx / floater spam — just embers + pooled numbers
@@ -249,14 +253,17 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     if (e.burn >= 9){ hitNumber(e, V3(p.x, p.y+1.6, p.z), e.burn, '#ff9a3a'); e.burn = 0; }
     if (Math.random() < 0.5) burst(V3(p.x + rand(-0.3,0.3), p.y + rand(0.9,1.9), p.z + rand(-0.3,0.3)), Math.random()<0.5?0xff7a1a:0xffd24a, 1, 2, 3, 0.6);
   } else {
-    burst(V3(p.x, p.y+1.4, p.z), 0x66ccff, 4, 5, 4);
+    if (!blade) burst(V3(p.x, p.y+1.4, p.z), 0x66ccff, 4, 5, 4);
     if (meaty){
       // a spray of sparks off the hit + a bright impact flash & ring — every connect reads as a real hit
       const kd = knockDir.clone().setY(0).normalize();
       if (e.hp > 0) hitReact(e, kd, 0.18 + power * 0.22, opts && opts.fold, opts);   // the body rocks with the blow
-      sparks(cp, 0xffffff, Math.round(2 + power*1.5), 7 + power*3, { dir: kd, cone: 0.8, life: 0.18, size: 0.36 });
-      sparks(cp, col, Math.round(2 + power*1.5), 6 + power*3, { dir: kd, cone: 1, life: 0.2, size: 0.36 });
-      spawnHitSpark(cp, col, power);
+      if (blade) saberCut(cp, opts.cut, kd, col, power, { kill: e.hp <= 0, metal: isMetal(e) });   // (fx/ink.js)
+      else {
+        sparks(cp, 0xffffff, Math.round(2 + power*1.5), 7 + power*3, { dir: kd, cone: 0.8, life: 0.18, size: 0.36 });
+        sparks(cp, col, Math.round(2 + power*1.5), 6 + power*3, { dir: kd, cone: 1, life: 0.2, size: 0.36 });
+        spawnHitSpark(cp, col, power);
+      }
       if (e.hp > 0 && !byAlly && !guest){   // (a guest's blow freezes and shakes their screen, not this one: netBlow)
         const hs = hitStop(power, opts && opts.blade);
         G.hitstop = Math.max(G.hitstop, hs);   // a micro-freeze on impact — the core of "punch"
@@ -344,8 +351,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     }
     if (!guest && opts && opts.blade) earnForce('kill');   // (cut down: jedi/earn.js)
     addFocus(FOCUS.gainKill);   // FORCE FOCUS — a felled foe feeds the flow
-    burst(V3(p.x, p.y+1.2, p.z), 0xffaa44, 12, 8, 5);
-    spawnHitSpark(cp, 0xffcc55, power*1.3);
+    if (!blade){ burst(V3(p.x, p.y+1.2, p.z), 0xffaa44, 10, 7, 5); spawnHitSpark(cp, 0xffcc55, power*1.3); }
     if (!e.converted && !shared.boss){
       let hostiles = 0;
       for (const o of enemies) if (!o.dead && !o.converted) hostiles++;

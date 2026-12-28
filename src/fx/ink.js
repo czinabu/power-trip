@@ -4,21 +4,25 @@
 import * as THREE from 'three';
 import { scene, camera } from '../engine/renderer.js';
 import { rand } from '../utils.js';
-import { acquireParticle, SWEEP } from './particles.js';
+import { emit, SPARK, EMBER, SWEEP } from './particles.js';
 import { scorchGround } from './scorch.js';
 import { gust } from './wind.js';
 import { G, player } from '../state.js';
+import { flashLight } from './lights.js';
+import { stance } from '../player/helpers.js';
+import { HIT } from '../data/saber-hits.js';
 
 /* ============================================================
    INK SPRITES — one shader draws every shape:
      a white-hot core (over 1.0 so it blooms) falling away into the effect's colour. Nothing here has a drawn rim: the ink
      belongs to solid things, and light with an outline round it reads as a sticker.
-   Shapes: 0 disc · 1 star (n spikes) · 2 ring (shock fronts) · 3 puff (a billow of smoke, dust or fire).
+   Shapes: 0 disc · 1 star (n spikes) · 2 ring (shock fronts) · 3 puff (a billow of smoke, dust or fire) · 4 cut (a line of
+   light, thickest in the middle, that burns away along its own length from where the blade went in).
    A fixed pool (no runtime allocation): every sprite owns its mesh + material, built once at startup.
    ============================================================ */
 const INK = 0x07060a;
 const VERT = /* glsl */`
-  uniform float uBill, uRot;
+  uniform float uBill, uRot, uPull;
   varying vec2 vUv;
   void main(){
     vUv = uv;
@@ -27,6 +31,7 @@ const VERT = /* glsl */`
       vec2 sc = vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz));
       float c = cos(uRot), s = sin(uRot);
       vec2 p = position.xy * sc;
+      mv.xyz *= 1.0 - min(0.5, uPull / max(0.1, length(mv.xyz)));   // drawn a little nearer, clear of the body it is on
       mv.xy += vec2(c*p.x - s*p.y, s*p.x + c*p.y);
       gl_Position = projectionMatrix * mv;
     } else {
@@ -35,7 +40,7 @@ const VERT = /* glsl */`
   }`;
 const FRAG = /* glsl */`
   uniform vec3 uColor, uCore;
-  uniform float uOpacity, uShape, uPoints, uSharp, uInner, uCoreW, uArc, uShade, uDissolve, uSeed, uFire;
+  uniform float uOpacity, uShape, uPoints, uSharp, uInner, uCoreW, uArc, uShade, uDissolve, uSeed, uFire, uTail;
   varying vec2 vUv;
   float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vnoise(vec2 p){
@@ -44,6 +49,16 @@ const FRAG = /* glsl */`
   }
   void main(){
     vec2 p = vUv * 2.0 - 1.0;
+    if (uShape > 3.5){
+      float x = vUv.x;
+      float w = pow(max(0.0, 1.0 - p.x * p.x), 1.3);              // a blade of light: full in the middle, a point at each end
+      float e = abs(p.y) / max(w, 1e-3);
+      float left = smoothstep(uTail - 0.16, uTail + 0.06, x);     // gone behind the tail
+      float g = exp(-e * e * 5.0) * left * (1.0 - smoothstep(0.7, 1.0, abs(p.y)));
+      float c = exp(-e * e * 34.0) * left;
+      gl_FragColor = vec4(mix(uColor * 1.8, uCore * 1.3, c), clamp(g + c * 0.4, 0.0, 1.0) * uOpacity);
+      return;
+    }
     float r = length(p);
     float a = atan(p.y, p.x);
     float R = 1.0;
@@ -76,7 +91,7 @@ const FRAG = /* glsl */`
     }
     gl_FragColor = vec4(col, alpha * uOpacity);
   }`;
-const SHAPE = { disc: 0, star: 1, ring: 2, puff: 3 };
+const SHAPE = { disc: 0, star: 1, ring: 2, puff: 3, cut: 4 };
 const POOL = 260;
 const quad = new THREE.PlaneGeometry(1, 1);
 const sprites = [];
@@ -87,7 +102,7 @@ for (let i = 0; i < POOL; i++){
       uColor: { value: new THREE.Color() }, uCore: { value: new THREE.Color() },
       uOpacity: { value: 1 }, uShape: { value: 0 }, uPoints: { value: 4 }, uSharp: { value: 0.2 }, uInner: { value: 0.7 },
       uCoreW: { value: 0.3 }, uFire: { value: 0 }, uArc: { value: 4 }, uShade: { value: 0 }, uDissolve: { value: 0 },
-      uSeed: { value: 0 }, uBill: { value: 1 }, uRot: { value: 0 },
+      uSeed: { value: 0 }, uBill: { value: 1 }, uRot: { value: 0 }, uPull: { value: 0 }, uTail: { value: 0 },
     },
     vertexShader: VERT, fragmentShader: FRAG,
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -107,7 +122,8 @@ function hot(hex, k){ return _hot.setHex(hex).multiplyScalar(k); }
    pos, vel, grav, drag · life, delay · size: [from, to], ease (power of the ease-out) · color, core (hex), coreHot,
    shape ('disc'|'star'|'ring'|'puff'), points, sharp, inner, coreW, arc, shade · dissolve: [from, to]
    rot, spin · normal (flat sprite facing this way, turned by rot; billboards when absent) · op, fadeAt · ramp: [[k, hex], …]
-   (colour over life: fire cooling to smoke) · follow (Object3D to ride) */
+   (colour over life: fire cooling to smoke) · follow (Object3D to ride) · aspect (its height against its width) · pull (m nearer
+   the camera, so a flare on a body isn't half inside it) · burn (a 'cut': the share of its life before it starts to burn away) */
 export function inkSprite(o){
   const m = sprites[head]; head = (head + 1) % POOL;
   const u = m.userData, U = m.material.uniforms;
@@ -123,6 +139,7 @@ export function inkSprite(o){
   U.uArc.value = o.arc || 4;
   U.uShade.value = o.shade || 0;
   U.uSeed.value = Math.random() * 10;
+  U.uPull.value = o.pull || 0; U.uTail.value = -0.2;
   U.uColor.value.setHex(o.color != null ? o.color : 0xffffff);
   U.uCore.value.copy(hot(o.core != null ? o.core : 0xffffff, o.coreHot != null ? o.coreHot : (o.shape === 'ring' ? 1.35 : 2)));
   U.uDissolve.value = o.dissolve ? o.dissolve[0] : 0;
@@ -139,7 +156,8 @@ function apply(m, k){
   const s0 = o.size[0], s1 = o.size[1];
   const e = 1 - Math.pow(1 - k, o.ease || 2);
   const s = s0 + (s1 - s0) * e;
-  m.scale.set(s, s, s);
+  m.scale.set(s, s * (o.aspect || 1), s);
+  if (o.shape === 'cut'){ const b = o.burn ?? 0.3; U.uTail.value = k <= b ? -0.2 : -0.2 + 1.3 * (k - b) / (1 - b); }
   // hold full strength, then let go
   const fa = o.fadeAt != null ? o.fadeAt : 0.4, f = k < fa ? 1 : 1 - (k - fa) / (1 - fa);
   U.uOpacity.value = (o.op != null ? o.op : 1) * f;
@@ -171,25 +189,21 @@ export function updateInk(dt){
   }
 }
 
-/* ---------- streak sparks — pooled particles stretched along their velocity ---------- */
+/* ---------- streak sparks: needles of light along their own flight (fx/particles.js) ---------- */
 export function sparks(pos, color, count, speed, o = {}){
   for (let i = 0; i < count; i++){
-    const m = acquireParticle();
-    m.material.color.setHex(color);
-    m.material.blending = THREE.AdditiveBlending; m.material.depthWrite = false;
-    m.position.copy(pos);
-    const u = m.userData;
+    const p = emit(SPARK, pos, color);
     if (o.dir){
       const c = o.cone != null ? o.cone : 0.5;
-      u.vel.set(o.dir.x + rand(-c, c), o.dir.y + rand(-c, c), o.dir.z + rand(-c, c)).normalize().multiplyScalar(speed * rand(0.5, 1));
+      p.vel.set(o.dir.x + rand(-c, c), o.dir.y + rand(-c, c), o.dir.z + rand(-c, c)).normalize().multiplyScalar(speed * rand(0.5, 1));
     } else {
       const a = Math.random() * Math.PI * 2, e = rand(-0.5, 1);
-      u.vel.set(Math.cos(a) * Math.cos(e), Math.sin(e) + (o.up || 0.3), Math.sin(a) * Math.cos(e)).multiplyScalar(speed * rand(0.45, 1));
+      p.vel.set(Math.cos(a) * Math.cos(e), Math.sin(e) + (o.up || 0.3), Math.sin(a) * Math.cos(e)).multiplyScalar(speed * rand(0.45, 1));
     }
-    u.life = rand(o.life ? o.life * 0.6 : 0.16, o.life || 0.34);
-    u.streak = o.stretch || 3.2;
-    u.grav = o.grav != null ? o.grav : 14;
-    m.scale.setScalar((o.size || 0.55) * rand(0.7, 1.1));
+    p.life = rand(o.life ? o.life * 0.6 : 0.16, o.life || 0.34);
+    p.streak = 0.011 * (o.stretch || 3.2);
+    p.grav = o.grav != null ? o.grav : 14;
+    p.size = 0.062 * (o.size || 0.55) * rand(0.7, 1.1);
   }
 }
 
@@ -214,34 +228,89 @@ export function muzzleFlash(pos, dir, color, size = 1){
   sparks(pos, color, 3, 9 * size, { dir, cone: 0.35, life: 0.14, grav: 0, size: 0.4 });
 }
 
-/* Contact effects stay small and sit right on the point of contact: a quick hot star a hand or two across, a few
-   short sparks, and (for the heavier blows) a tight ring. Nothing here should cover the fighters. */
+/* CONTACT (numbers: data/saber-hits.js). Everything here stays on the point of contact and is over in a blink: light first,
+   at full size on the very frame of the blow (the hit's freeze holds on it), then a few needles of molten metal that fall.
+   Nothing here covers the fighters. Far from the camera it thins out, and one frame can only throw so many sparks. */
+let spent = 0, spentAt = -1;
+const near = pos => { const d = camera.position.distanceTo(pos); return d < HIT.lod.full ? 1 : d < HIT.lod.far ? 0.5 : 0; };
+function budget(pos, n){
+  if (spentAt !== G.gt){ spentAt = G.gt; spent = 0; }
+  n = Math.min(Math.round(n * near(pos)), HIT.lod.perFrame - spent);
+  spent += Math.max(0, n);
+  return Math.max(0, n);
+}
+// the form's own colour asked for: what the hero's blade is really burning (a crystal picked at the bench keeps its own)
+const hue = c => c === stance().blade && player.weapon !== 'darksaber' && player.blade ? player.blade.glow.material.color.getHex() : c;
+const glow = (pos, color, size, life, op, core) => inkSprite({ pos, shape: 'disc', color, size: [size, size * 1.25], life, fadeAt: 0.2, coreW: core, coreHot: 1.25, op, pull: HIT.pull });
+const halo = (pos, color, size, life, op, delay) => inkSprite({ pos, shape: 'disc', color, core: color, coreHot: 1.2, size: [size, size * 1.2], life, fadeAt: 0.15, coreW: 0, op, pull: HIT.pull, delay });   // colour alone, no white in it
+const line = (pos, color, len, aspect, life, rot, o) => inkSprite({ pos, shape: 'cut', color, size: [len, len * 1.12], aspect, life, fadeAt: 0.55, rot, pull: HIT.pull, ...o });
 
-/* HIT SPARK — a small cel impact star at the contact point and a few short streaks */
+/* THE CUT: a lightsaber going through a body. cut: the way the blade's tip was going (a slant when nobody knows), kd: the blow's
+   direction, o.kill: it ended them, o.metal: a droid. A line of light where the blade went, white-hot in its colour and cooling
+   to molten orange as it burns away after the blade, and the melt thrown off along it. */
+const _cut = new THREE.Vector3(), _kd = new THREE.Vector3(), _at = new THREE.Vector3();
+export function saberCut(pos, cut, kd, color, power = 1, o = {}){
+  const C = HIT.cut, K = o.kill ? C.kill : 1, n = near(pos);
+  color = hue(color);
+  _kd.copy(kd || _zero).setY(0); if (_kd.lengthSq() > 1e-6) _kd.normalize();
+  if (cut && cut.lengthSq() > 1e-6) _cut.copy(cut).normalize();
+  else _cut.set(-_kd.z, rand(0.5, 1) * (Math.random() < 0.5 ? 1 : -1), _kd.x).normalize();
+  // how much of the line the camera sees: a cut toward the lens is drawn short, never as a dot
+  _at.copy(_cut).transformDirection(camera.matrixWorldInverse);
+  const seen = Math.max(0.55, Math.hypot(_at.x, _at.y)), len = (C.len + C.perPower * power) * K * seen;
+  line(pos, color, len, C.aspect, C.life * (o.kill ? 1.5 : 1), screenAngle(_cut), { ramp: [[0, color], [0.35, color], [0.7, C.molten]], burn: 0.25 });
+  if (!n) return;
+  halo(pos, color, C.glow * (0.8 + 0.3 * power) * K, 0.1, C.glowOp);
+  const m = budget(pos, (C.sparks + C.sparksPerPower * power) * (o.kill ? 1.4 : 1) * (o.metal ? 1.6 : 1));
+  _at.copy(_cut).multiplyScalar(0.9).addScaledVector(_kd, 0.55); _at.y += 0.15;
+  sparks(pos, o.metal ? 0xbfe4ff : C.hot, Math.ceil(m * 0.65), C.speed + 2 * power, { dir: _at, cone: C.cone, life: C.sparkLife, size: 0.42, grav: 18 });
+  sparks(pos, color, Math.floor(m * 0.35), C.speed * 0.8, { dir: _at, cone: C.cone * 1.5, life: C.sparkLife * 0.7, size: 0.36 });
+  if (o.kill && n === 1){
+    embers(pos, C.molten, C.embers, 2.6);
+    puff(pos, 0x3a3432, 0.5, 0.7, _d.set(_kd.x * 0.4, 1.1, _kd.z * 0.4), { op: 0.4, grow0: 0.3, delay: 0.06, shade: 0.2 });   // the wound smokes
+  }
+  flashLight(color, C.light * K, 2.8, pos, 0.12);
+}
+// drops of melt that arc over, bounce and go out
+export function embers(pos, color, n, speed, dir){
+  n = budget(pos, n);
+  for (let i = 0; i < n; i++){
+    const p = emit(EMBER, pos, color), a = Math.random() * Math.PI * 2;
+    p.vel.set(Math.cos(a), rand(0.4, 1.5), Math.sin(a)).multiplyScalar(speed * rand(0.4, 1)); if (dir) p.vel.addScaledVector(dir, speed);
+    p.size = rand(0.018, 0.034); p.streak = 0.02; p.grav = 11; p.life = rand(0.45, 0.9);
+  }
+}
+
+/* HIT SPARK — anything else that lands (a fist, a bolt on cover): a soft flash, a thin star and a few short needles */
 export function hitSpark(pos, color, power = 1){
-  inkSprite({ pos, shape: 'star', points: 6 + (power > 1.4 ? 2 : 0), sharp: 0.2, color, size: [0.18 + 0.08 * power, 0.36 + 0.16 * power],
-              life: 0.09, fadeAt: 0.3, coreW: 0.42 });
-  if (power > 1.2) inkSprite({ pos, shape: 'ring', inner: 0.8, color, size: [0.15, 0.45 + 0.25 * power], life: 0.12, ease: 3, coreW: 0.25, op: 0.75 });
-  sparks(pos, color, Math.round(3 + 1.5 * power), 6 + 2 * power, { life: 0.18, grav: 10, size: 0.36 });
+  color = hue(color);
+  glow(pos, color, 0.26 + 0.12 * power, 0.09, 0.75, 0.45);
+  if (near(pos)) inkSprite({ pos, shape: 'star', points: 4, sharp: 0.07, color, size: [0.34 + 0.16 * power, 0.4 + 0.2 * power], life: 0.08, fadeAt: 0.3, coreW: 0.4, pull: HIT.pull });
+  sparks(pos, color, budget(pos, 3 + 1.5 * power), 6 + 2 * power, { life: 0.22, grav: 14, size: 0.36 });
 }
 
-/* BOLT IMPACT — a small cel splash where a blaster bolt lands, a few sparks kicked back off the surface */
+/* BOLT IMPACT — a small splash of heat where a blaster bolt lands, a few sparks kicked back off the surface */
 export function boltImpact(pos, color, dir){
-  inkSprite({ pos, shape: 'star', points: 5, sharp: 0.25, color, size: [0.2, 0.42], life: 0.08, coreW: 0.45 });
-  sparks(pos, color, 3, 6, { dir: dir ? _d.copy(dir).negate() : null, cone: 0.9, life: 0.16, size: 0.34 });
+  glow(pos, color, 0.3, 0.09, 0.85, 0.5);
+  sparks(pos, color, budget(pos, 4), 7, { dir: dir ? _d.copy(dir).negate() : null, cone: 0.9, life: 0.2, size: 0.34 });
 }
 
-/* BLOCK / PARRY / DEFLECT — the clash: a white pin-point, a small spinning star and a few sparks, right where the blades
-   (or blade and bolt) meet. big: a parry, a bind or a guard break, a touch larger and with a tight ring */
+/* BLOCK / PARRY / DEFLECT — the clash: two blades grinding on each other. A white-hot point in a soft glow of the blade's colour,
+   thin flares thrown off it, a second flicker as they bite, and a fall of hot metal. big: a parry, a bind or a guard break */
 export function clashFlash(pos, color, big = true){
-  inkSprite({ pos, shape: 'disc', color: 0xffffff, size: [0.12, big ? 0.3 : 0.22], life: 0.05, coreW: 0.75 });
-  inkSprite({ pos, shape: 'star', points: big ? 8 : 6, sharp: 0.14, color, size: [0.22, big ? 0.62 : 0.42], life: 0.1, fadeAt: 0.3, coreW: 0.36, spin: 2 });
-  if (big) inkSprite({ pos, shape: 'ring', inner: 0.8, color, core: color, coreHot: 1.2, size: [0.15, 0.8], life: 0.12, ease: 3, coreW: 0.2, op: 0.7 });
-  sparks(pos, color, big ? 4 : 3, 7, { life: 0.16, size: 0.34 });
+  const C = big ? HIT.clash.big : HIT.clash.small, a = rand(0, Math.PI);
+  color = hue(color);
+  halo(pos, color, C.halo, C.life, C.haloOp);
+  glow(pos, 0xffffff, C.core, C.life * 0.7, 1, 0.75);
+  if (!near(pos)) return;
+  for (let i = 0; i < C.flares; i++) line(pos, color, C.len * (i ? rand(0.55, 0.8) : 1), C.aspect, C.life * rand(0.8, 1.1), a + (i * Math.PI) / C.flares + rand(-0.25, 0.25), { burn: 0.5 });
+  if (big) halo(pos, color, C.halo * 0.7, 0.07, C.haloOp, C.life * 0.85);   // the second flicker
+  sparks(pos, HIT.clash.hot, budget(pos, C.sparks), C.speed, { life: C.sparkLife, size: 0.4, grav: 17, up: 0.55 });
+  flashLight(color, C.light, 3.6, pos, C.life);
 }
-// the white-hot spit off two blades meeting: a capped handful of short sparks (the call sites used to throw 12-18)
+// the spit off two blades meeting, on top of the flash: a capped handful
 export function clashSparks(pos, color, n = 4, o = {}){
-  sparks(pos, color, Math.min(n, 6), o.speed || 7, { life: 0.18, size: 0.34, dir: o.dir, cone: o.cone });
+  sparks(pos, color, budget(pos, Math.min(n, 6)), o.speed || 7, { life: 0.26, size: 0.36, grav: 16, dir: o.dir, cone: o.cone });
 }
 
 /* GROUND SHOCK — a flat ink ring racing outward along the floor */

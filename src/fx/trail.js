@@ -7,11 +7,11 @@ import { G, player, isGunner, enemies, shared } from '../state.js';
 import { stance } from '../player/helpers.js';
 import { FORM_OF, SWING_STYLE } from '../data/poses.js';
 import { fitStaffBlades, saberIsStaff } from '../player/model/weapons.js';
-import { solidAt } from '../world/collision.js';
-import { matterAt, matterOf } from '../world/matter.js';
+import { matterAt, matterOf, groundIs } from '../world/matter.js';
 import { S } from '../audio/sfx.js';
 import { BLADE_AUDIO } from '../audio/saber.js';
-import { spawnHitSpark } from './vfx.js';
+import { HIT } from '../data/saber-hits.js';
+import { bladeEntry, floorEntry, carve, carveEnd } from './saber-marks.js';
 
 /* ---------- saber motion trail ----------
    Every lightsaber in the scene leaves a streak that runs EXACTLY where its blade went: the player's saber, the saber
@@ -120,27 +120,22 @@ const formTrail = (f) => TRAIL[FORM_OF[f] || f];
    Darksaber in hand. others = every other lit blade (a foe's, the boss's, a co-op partner's, an ally's, a cutscene
    actor's): its tip in the world, its speed, whether it's dark or thrown. */
 const _otherPool = [];
-/* the hero's blade cutting through a wall, a pillar or a crate (anything solid above the feet, so a low guard never
-   sizzles on the floor): a sizzling scrape and a spit of sparks where it bites, repeating while it stays in */
+/* the hero's blade cutting through a wall, a pillar or a crate: a sizzling scrape, a glowing groove and a spray of melt where it goes
+   in (fx/saber-marks.js), for as long as it stays in. A hard swing's low end bites the floor the same way; a low guard never does */
 let wallIn = false, wallT = 0;
-const _w = new THREE.Vector3();
-function wallContact(b, sp, dt, len){
+const _w = new THREE.Vector3(), _n = new THREE.Vector3();
+function wallContact(b, sp, dt, len, swinging){
   if (sp < TRAIL_TUNE.speedOn * 0.75) return false;
-  const feet = player.group.position.y + 0.3;
-  for (const f of [1, 0.8, 0.6]){
-    _w.copy(_h).addScaledVector(_d, f * len);
-    if (_w.y > feet && solidAt(_w.x, _w.y, _w.z)){
-      wallT -= dt;
-      if (!wallIn || wallT <= 0){
-        S.saberWall(_w.clone(), !wallIn, !!b.tag.dark, matterAt(_w) || matterOf(null));
-        spawnHitSpark(_w.clone(), b.tag.dark ? 0xd9ccff : 0xfff1c4, wallIn ? 0.35 : 0.7);
-        wallT = 0.11;
-      }
-      return true;
-    }
-  }
-  return false;
+  const wall = bladeEntry(_h, _d, len, _w, _n);
+  if (!wall && !(swinging && sp > HIT.wall.floorSpeed && floorEntry(_h, _d, len, _w, _n))) return false;
+  const wet = !wall && groundIs(_w.x, _w.z) === 'water';
+  if (wet) return false;
+  wallT -= dt;
+  if (wall && (!wallIn || wallT <= 0)){ _p.copy(_w).addScaledVector(_n, -0.08); S.saberWall(_w.clone(), !wallIn, !!b.tag.dark, matterAt(_p) || matterOf(null)); wallT = 0.11; }
+  carve(_w, _n, b.tag.dark ? 0xd9ccff : b.m.material.color.getHex(), dt);
+  return wall ? 'wall' : 'floor';
 }
+const _p = new THREE.Vector3();
 
 // one blade's emitter (h), unit direction (d) and length, off its mesh's world transform; false if it isn't lit
 function bladeLine(b){
@@ -172,7 +167,7 @@ export function updateTrail(dt){
   BA.hero = BA.hero2 = BA.dark = 0;
   for (const o of BA.others) _otherPool.push(o);
   BA.others.length = 0;
-  let touching = false;
+  let touching = false, carving = false;
   for (const b of BLADES.values()){
     for (const p of b.s) p.age += dt;
     const owner = ownerOf(b.m);
@@ -204,7 +199,7 @@ export function updateTrail(dt){
         if (dark) BA.dark = Math.max(BA.dark, sp);
         else if (player.blade && b.m === player.blade.glow) BA.hero = sp;
         else BA.hero2 = Math.max(BA.hero2, sp);
-        if (!touching && G.mode === 'play') touching = wallContact(b, sp, dt, len);
+        if (!carving && G.mode === 'play'){ carving = wallContact(b, sp, dt, len, swinging); touching = carving === 'wall'; }
       } else {
         const o = _otherPool.pop() || { tip: new THREE.Vector3() };
         o.tip.copy(_t); o.sp = sp; o.dark = dark; o.thrown = !!owner.userData.trailAlways;
@@ -221,6 +216,7 @@ export function updateTrail(dt){
     drawBlade(b);
   }
   if (!touching){ wallIn = false; wallT = 0; } else wallIn = true;
+  if (!carving) carveEnd();
 }
 
 // the hero has been stood somewhere else with nobody looking (the cut to a staged shot: boss/stand-clear.js): no streak from there to here

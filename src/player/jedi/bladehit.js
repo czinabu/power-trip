@@ -145,7 +145,7 @@ export function sweepBlade(sw, live){
       const py = pts[k + 1];
       if (py < y0 || py > y1) continue;
       const dx = pts[k] - x, dz = pts[k + 2] - z;
-      if (dx * dx + dz * dz < r * r){ cut.add(obj); out.push(obj); return; }
+      if (dx * dx + dz * dz < r * r){ cut.add(obj); out.push(obj); at.set(obj, { at: new THREE.Vector3(pts[k], py, pts[k + 2]), cut: new THREE.Vector3().subVectors(T, PT) }); return; }
     }
   };
   // WHERE it landed: the point the blade first met the body, which part (0 legs · 1 torso · 2 head, data/bodyshape.js) and

@@ -13,6 +13,8 @@
     "balance:check": "node tools/balance-check.mjs",
     "smoke:foe-ik": "node tools/smoke/foe-ik.mjs",
     "smoke:animation-contract": "node tools/smoke/animation-contract.mjs",
+    "smoke:hero-head": "node tools/smoke/hero-head.mjs",
+    "smoke:hero-ally-visual": "node tools/smoke/hero-ally-visual.mjs",
     "preview": "vite preview",
     "desktop": "node desktop/build.mjs run",
     "desktop:exe": "node desktop/build.mjs exe",

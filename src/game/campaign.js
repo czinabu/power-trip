@@ -379,7 +379,7 @@ function showChoice(ch, then, own = false, back = own){
   const hint = group ? 'Everyone picks at once. If you differ, a roll decides the story. Your own pick moves your own ' + alignWords()
     : 'This choice stays with you for the rest of the story, and moves your ' + alignWords();
   askChoice({ kicker: 'ACT ' + ROMAN[c ? c.act : 2] + ' · ' + (group ? 'A GROUP CHOICE' : 'A CHOICE'), title: ch.title, lines: storyWords(ch.lines), who: ch.who || storyVoice(undefined, chapterAt(G.chapter)),
-    options: ch.options, hint, keep: group },
+    options: ch.options, hint, keep: group, sided: true },
     (k) => {
       alignChoice(ch.id, k);   // (this player's own pick, whatever the group's comes to)
       const settle = (win) => {
@@ -432,7 +432,7 @@ const choiceClear = () => screenClear() && !coopRun.holdPopups && !stageHolds() 
 function whenChoiceClear(fn){ (function wait(){ if (G.mode !== 'play' || choiceClear()) fn(); else setTimeout(wait, 300); })(); }   // (the last one each screen asks itself: campaignWon)
 // ANY CHOICE CARD: the campaign's, and a side mission's (game/mission.js). onPick(key) once one is clicked; `resume`
 // takes the pointer back after (in a fight), else the card closes quietly. `keep`: the card stays up after the pick (a
-// group choice draws its count on it)
+// group choice draws its count on it), `sided`: it counts for light or dark, so the answer has its own sound (ui/side-mark.js)
 export function askChoice(q, onPick, resume = false){
   openCard('<div class="cc-inner cc-choice hero-' + G.hero + '">' +
     '<div class="cc-act">' + esc(q.kicker) + '</div><h1 class="cc-title">' + esc(q.title) + '</h1>' +
@@ -441,7 +441,7 @@ export function askChoice(q, onPick, resume = false){
     '<div class="cc-hint">' + esc(q.hint || '') + '</div>' +
     '</div>', (k) => {
       if (!q.options.some(o => o.key === k)) return;
-      S.reward(1); if (!q.keep) closeCard(!resume); onPick(k);
+      if (!q.sided) S.reward(1); if (!q.keep) closeCard(!resume); onPick(k);
     });
   MUSIC.unlockSting();
 }

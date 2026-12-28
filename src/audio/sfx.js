@@ -301,6 +301,15 @@ export const S = {
     ui({ src: 'noise', color: 'pink', g: 0.08, a: 0.18, d: 0.25, filt: { type: 'bandpass', f: 300, f2: 3000, q: 1, t: 0.2 } });
     for (const [f, at] of [[220, 0.12], [330, 0.15], [440, 0.18]]) ui({ type: 'triangle', f, at, g: 0.05, a: 0.01, d: 0.7, verb: 0.4 });
   },
+  // a choice or a deed that counted for light (an open chord, rising) or dark (a low one that sinks): ui/side-mark.js
+  side: (side, small) => {
+    const k = small ? 0.55 : 1, d = small ? 0.5 : 1.3;
+    if (side === 'light') for (const [f, at, g] of [[392, 0, 0.05], [587.3, 0.07, 0.045], [880, 0.15, 0.035], [1174.7, 0.24, 0.02]]) ui({ type: 'sine', f, at, g: g * k, a: 0.03, d, jit: 0, verb: 0.6 });
+    else {
+      for (const [f, f2, g] of [[110, 98, 0.1], [130.8, 116.5, 0.07], [55, 49, 0.12]]) ui({ type: f > 60 ? 'sawtooth' : 'sine', f, f2, g: g * k, a: 0.03, d: d * 1.1, jit: 0, verb: 0.45, filt: { type: 'lowpass', f: 700, f2: 160, q: 1 } });
+      if (!small) ui({ src: 'noise', color: 'pink', g: 0.05, a: 0.25, d: 0.8, filt: { type: 'bandpass', f: 500, f2: 120, q: 0.8 } });
+    }
+  },
   // a reward: an up-arpeggio. tier 0 small (xp), 1 upgrade, 2 legendary / final tier
   reward: (tier) => {
     tier = tier || 0;

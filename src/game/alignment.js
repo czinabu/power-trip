@@ -7,6 +7,7 @@
 //     capped per visit. Every hero, every mode with duellists in it; the meter only moves in real fights.
 //   · CHOICES: the story's choices and the side missions' (alignChoice, sideChoice), from game/campaign.js and
 //     game/mission.js.
+//   · THE ANSWER: which way it went, on screen the moment it is done (moveMeter, ui/side-mark.js), for every one of these.
 //   · THE CAST: what people say once you lean (alignLines, read by game/talk.js).
 //   · THE LOOK: the Jedi's eyes and skin take the side you lean to (gold and sallow, or clear), on your hero and on a
 //     co-op partner's (their profile card carries their meter).
@@ -23,6 +24,7 @@ import { pathSpare } from './jedi-path.js';
 import { onInteract, INTERACT_KEY } from './interact.js';
 import { pad, inputKeys } from '../engine/gamepad.js';
 import { floater } from '../fx/floaters.js';
+import { sideMark } from '../ui/side-mark.js';
 import { burst } from '../fx/particles.js';
 import { scene } from '../engine/renderer.js';
 import { S } from '../audio/sfx.js';
@@ -37,6 +39,14 @@ import { partnerCards, partnerPuppet } from '../net/partner.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const weapon = (e) => { const u = e.group && e.group.userData; return u ? u.saber || u.staff || null : null; };
+
+// move this hero's meter and show which way it went; `n` may be cut to nothing (a visit's cap, the meter's end): the side
+// still shows, and the mark stays where it is. Practice moves nothing and shows nothing
+function moveMeter(side, n, hero, why){
+  const was = alignOf(hero), moved = n ? shiftAlign(n, hero, why) : 0;
+  if (!G.training && !G.sandbox) sideMark(side, hero, was, alignOf(hero), why === 'mercy');
+  return moved;
+}
 
 /* ---------------- MERCY ---------------- */
 // set by net/foes.js while it applies a co-op guest's blows on the host: a kill then is the guest's, not the host's
@@ -98,12 +108,10 @@ export function foeFell(e, byAlly){
 function mercyDeed(kind, at, bound = false){
   if (visit.key !== shared.arenaLevel){ visit.key = shared.arenaLevel; visit.moved = 0; }
   const want = MERCY[kind], room = MERCY.cap - Math.abs(visit.moved), n = Math.sign(want) * Math.min(Math.abs(want), Math.max(0, room));
-  const moved = n ? shiftAlign(n, G.hero, 'mercy') : 0;
-  visit.moved += moved;
+  visit.moved += moveMeter(want > 0 ? 'light' : 'dark', n, G.hero, 'mercy');
   noteMercy(kind === 'spare' ? 'spared' : 'struck');
   if (kind === 'spare') pathSpare();   // CONSULAR (game/jedi-path.js)
-  const W = ALIGN_WORDS[G.hero] || ALIGN_WORDS.jedi;
-  if (at) floater(V(at.x, (at.y || 0) + 2.2, at.z), kind === 'spare' ? (bound ? 'TAKEN ALIVE' : 'SPARED') + (moved ? ' · ' + W.light : '') : 'STRUCK DOWN' + (moved ? ' · ' + W.dark : ''), kind === 'spare' ? '#9fd8ff' : '#ff6a5a');
+  if (at) floater(V(at.x, (at.y || 0) + 2.2, at.z), kind === 'spare' ? (bound ? 'TAKEN ALIVE' : 'SPARED') : 'STRUCK DOWN', kind === 'spare' ? '#9fd8ff' : '#ff6a5a');
 }
 
 // the kneeling foe nearest you, in reach (a guest's puppets carry the host's 'yield' state)
@@ -128,7 +136,7 @@ onInteract(() => {
     return true;
   }
   const at = e.group.position.clone();
-  if (spareEnemy(e)){ mercyDeed('spare', at, !!e.wanted); S.reward && S.reward(0); if (e.wanted) e.wanted.bound(e); }
+  if (spareEnemy(e)){ mercyDeed('spare', at, !!e.wanted); if (e.wanted) e.wanted.bound(e); }
   return true;
 }, () => !!near);
 
@@ -150,13 +158,13 @@ export const tellGuestStruck = (slot) => sendTo(slot, { t: 'mercy', k: 'strike' 
 // the story's choice, made on this screen (the host's decides the story; every player's moves their own meter)
 export function alignChoice(id, key, hero = G.hero){
   const w = CHOICE_WEIGHT[id] && CHOICE_WEIGHT[id][key];
-  return w ? shiftAlign(w, hero, 'choice') : 0;
+  return w ? moveMeter(w > 0 ? 'light' : 'dark', w, hero, 'choice') : 0;
 }
 // a side mission's choice (data/side-quests.js `choice`): once per profile, each side's worth SIDE_WEIGHT
 export function sideChoice(id, ch, key, hero = G.hero){
   const o = ch && ch.options.find(x => x.key === key);
   if (!o || !noteSidePick(id, key, hero)) return 0;
-  return shiftAlign(o.side === 'light' ? SIDE_WEIGHT : o.side === 'dark' ? -SIDE_WEIGHT : 0, hero, 'side');
+  return o.side ? moveMeter(o.side, o.side === 'light' ? SIDE_WEIGHT : -SIDE_WEIGHT, hero, 'side') : 0;
 }
 export const sideChoiceDue = (id, ch, hero = G.hero) => !!(ch && ch.options && ch.options.length && !sidePicked(id, hero));
 

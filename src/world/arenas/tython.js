@@ -559,7 +559,7 @@ function forge(L, K, pal, R){
   const crystal = (c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.92 });
   const kyber = [crystal(0x5ad2ff), crystal(0x7aff8a), crystal(0xa07aff), crystal(0x5ad2ff)];
   const pic = (m) => { m.userData.passThrough = true; m.castShadow = false; return m; };
-  const byDoor = (x, z, w) => { const a = Math.atan2(z, x); return Math.abs(a + PI / 2) < w || PI - Math.abs(a) < w + 0.1; };
+  const byDoor = (x, z, w) => { const a = Math.atan2(z, x); return Math.abs(a + PI / 2) < w || PI - Math.abs(a) < w + 0.26; };   // (wider in the west: the crags there lean across the arch)
   // the CAVE: a ring of rough rock walls past the edge, leaning in, and a dome of rock over all of it
   for (let i = 0; i < 26; i++){
     const a = i / 26 * PI * 2 + R() * 0.1, r = H + 5 + R() * 3, x = Math.cos(a) * r * 1.15, z = Math.sin(a) * r * 1.15;

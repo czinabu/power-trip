@@ -363,6 +363,8 @@ compass; `data/hub.js` has the same drawing over the wings.
 - The map (`ui/hub-map.js`) lines a room up with every door it has. After moving a door, take the pictures again: `tools/shots/hub-plans.mjs`.
 - Tested by smoke:temple, which walks the whole way round.
 
+![The temple map before and after](screenshots/temple-floor-plan.jpg)
+
 ## The valley outside the temple (`data/zones.js` ZONES.tython, `game/valley.js`)
 
 ![The way out of the temple, the way back in, the great falls, the seeing stone on its hill](screenshots/tython-valley.jpg)

@@ -51,7 +51,8 @@ export function startLesson(id){
   if (!F) return false;
   const a = { group: F.group, mv: V3(0, 0, 0), t: F.t, name: apprenticeName('jedi') };
   attachHeroAlly(a, F.S, () => { L.landed = true; }); F.S.state.easy = false;
-  Object.assign(L, { on: true, def, a, n: 0, props: [], face: F.group.rotation.y, swing: null, swungAt: -9, cutAt: -9, stood: null, landed: false, stirred: false, best: 0, side: 1, dirAt: 0, dir: 0 });
+  Object.assign(L, { on: true, def, a, n: 0, props: [], face: F.group.rotation.y, swing: null, swungAt: -9, cutAt: -9, stood: null, landed: false, stirred: false, best: 0, side: 1, dirAt: 0, dir: 0,
+    far: Math.max(D.r, Math.hypot(playerPos().x - D.at[0], playerPos().z - D.at[1]) + D.slack) });
   shared.lesson = true; go('open');
   comms(def.open.map(([who, say]) => ({ who, say })), { now: true, brisk: true, tag: TAG });
   if (def.drill === 'both') post(); if (def.drill === 'lift') stones();
@@ -193,7 +194,7 @@ export function updateLesson(dt){
   if (!G.hub || G.mode !== 'play' || G.hubWing !== 'training' || !L.a.group.parent) return stop();
   if (G.paused || G.skillSelect || G.cutscene || !(dt > 0)) return;
   const a = L.a, def = L.def, pp = playerPos(); L.t += dt;
-  if (Math.hypot(pp.x - D.at[0], pp.z - D.at[1]) > D.r){ stop(); showBanner(W.off, W.offSub, 2.4); return; }
+  if (Math.hypot(pp.x - D.at[0], pp.z - D.at[1]) > L.far){ stop(); showBanner(W.off, W.offSub, 2.4); return; }
   a.group.position.y = groundAt(a.group.position.x, a.group.position.z, a.group.position.y + 1);
   const home = { x: D.at[0] + (def.drill === 'tag' ? 4 : 0), z: D.at[1] + (def.drill === 'both' ? 2.2 : 0) };
   if (L.st === 'open'){ walk(dt, home.x, home.z, pp); if (!commsBusy() || L.t > 14) go('come'); }

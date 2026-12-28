@@ -72,6 +72,15 @@ in the project files (`hero-ui/hero-ui-direction.html`).
    hero's own (temple diamonds, beskar ingots, the squares of an order sheet). A new kind of news needs a `task`: a short line,
    a verb first, in sentence case. `game/hub-quests.js` keeps the list per save file; test: `npm run smoke:welcome`.
 
+## Light or dark, at once
+
+The moment a choice or a deed counts for light or dark, `ui/side-mark.js` says which: one word in the hero's own terms, over the
+profile's meter with the mark sliding to where they stand now, and a sound. A choice also tints the edges of the screen; a foe spared or struck
+down gets a small, short one. It comes after the answer, never before. Anything new that moves the meter goes through `moveMeter`
+(`game/alignment.js`) and gets it for free. Test: `npm run smoke:alignment`.
+
+![The answer, light and dark, for each hero](screenshots/side-mark.jpg)
+
 ## The menus
 
 A mode card on the home screen is its name; the one pointed at (mouse, arrows or stick) says more in the same space, so its
@@ -90,6 +99,21 @@ and each hero's version of it.
 - **The same moves everywhere.** Q / E or LB / RB turn tabs and pages, 1 2 3 or LT / RT pick the hero, the arrows or the
   stick move the ring, Enter or A selects, Esc or B goes back one step. The hints at the foot follow what is in hand.
 - `npm run smoke:menus` walks all of it as each hero.
+
+### The place behind the hero
+
+The hero on the home screen stands in a real place from the game (`src/data/home-view.js`): the temple steps in Tython's valley, the
+covert's canyon, a landing platform on Kamino. By day it is day there; while the chapter CONTINUE would play is one of `DARK`, it is night.
+A new chapter that is dark for a hero goes in that list.
+
+- **The pictures are filmed from the game** (`src/assets/home/`: day, night, depth). Changed one of those places? Run `npm run build`,
+  then `PW_CHROMIUM=<chromium> node tools/shots/home-views.mjs [heroes]`, and commit them. The depth picture bends the
+  view into relief, so the slow drift of the camera shows near things pass far ones (`ui/home-view.js`).
+- **The night is the day picture recoloured** (`dusk`), and `day` / `night` hold the lights on the hero, matched by eye to each.
+- **Feet stay planted** (`standFeet` in `ui/showcase.js`): a pose says where it wants the feet, and they are put there level, held
+  while the hips move, and moved only by a short step. A new stance on the stand sets `stance`; never turn the legs by hand after it.
+- **The blade is turned to be seen from its side** (`faceBlade`): pointed at the lens it reads as a thick white tube.
+- The turntable ring shows only while customizing. The benches and the drawn portraits keep the studio's lights.
 
 ### Settings, keys and what the player chose
 

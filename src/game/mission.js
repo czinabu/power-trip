@@ -86,7 +86,7 @@ import { noteMissionWon, noteSideWon, noteRaidWon } from './profile.js';
 import { grantEarned } from './zone-gate.js';
 import { grantFree } from './progression.js';
 import { RAIDS } from '../data/raids.js';
-import { medalsBegin, medalsEnd, medalNote, medalsTick, medalsMissed, medalsHostMissed, medalsResult } from './medals.js';
+import { medalsBegin, medalsEnd, medalNote, medalsTick, medalsHold, medalsMissed, medalsHostMissed, medalsResult } from './medals.js';
 import { noteMedals, noteAssignment } from './profile.js';
 import { sliceRate } from './slice-ways.js';
 import { SLICE_WAY, SLICE_TEXT, CHARGE_COLOR } from '../data/slice-ways.js';
@@ -115,6 +115,8 @@ import { updateTrail, trailSnap, trailSync, clearTrail, trailTake, trailTaking }
 import { EXTRACT_KIND, ESCAPE_KIND, bindEndings, updateEndings, endingAfter, endingSnap, endingSync, endingSpot, clearEndings } from './endings.js';
 import { RIDE_KIND, bindRide, setupRide, clearRide, rideFrac, skipRide, rideSnap, rideSync } from './ride.js';
 import { payoffBegin } from './payoff.js';
+import { clearsAfter, mopUp, mopping, endMop, mopSpots } from './mopup.js';
+import { MOPUP_WORDS } from '../data/mopup.js';
 import { HEAVYDOOR_KIND, RELAY_KIND, bindHeavyDoor, updateHeavyDoor, underFrac, doorSnap, doorSync, clearHeavyDoor } from './heavy-door.js';
 import { noteHoth, HOTH_WON } from './hoth-home.js';
 import { FRONT_KIND, bindFront, setupFront, updateFront, clearFront, postFront, frontFrac, frontSkip, frontSnap, frontSync, frontSpot } from './front.js';
@@ -122,6 +124,7 @@ import { routePlan } from '../world/routes.js';
 import { chapterCharge } from '../ui/assignments-ui.js';
 import { makeGuardian, stepGuardian, dropGuardian, guardianWire } from '../allies/guardian.js';
 import { dockDue, playDock, dockOn } from './dock.js';
+import { ABOARD_KIND, bindFerry, updateFerry, clearFerry, skipFerry, ferrySpot, ferryFrac, ferryPull } from './last-ferry.js';
 import { TONE_KIND, ROLL_KIND, bindOpenDoor, updateOpenDoor, clearOpenDoor, skipOpenDoor, openDoorSpot, openDoorFrac } from './open-door.js';
 import { REACH_KIND, RAMPS_KIND, bindAfterYou, updateAfterYou, clearAfterYou, skipAfterYou, afterYouSpot, afterYouFrac } from './after-you.js';
 import { CRADLE_KIND, bindWarship, updateWarship, clearWarship, skipWarship, cradleSpot, cradleFrac } from './warship.js';
@@ -226,7 +229,8 @@ export function retryMission(){
   medalNote('fell');   // (a retry is a fall: the bonus goal that asks for none is missed)
   const phase = retryPhase(), s = M.s, o = M.o;
   rageCk = phase > 1 || (M.def && o && o.kind === 'duel' && s && s.raged && o.rage && diffBossCheckpoint()) ? { id: M.def.id, i: M.i, phase } : null;
-  startMission(M.def ? M.def.id : (G.missionId || 'refuge'), M.def ? M.i : 0, false, { chapter: M.chapter, retry: true }); }
+  const past = M.def && !M.guest && mopping() && !(o && o.kind === 'extract') && M.i + 1 < M.def.objectives.length ? 1 : 0;   // (it was done, and only the last of them were left: on to the next one)
+  startMission(M.def ? M.def.id : (G.missionId || 'refuge'), M.def ? M.i + past : 0, false, { chapter: M.chapter, retry: true }); }
 // the phase a retry of this objective would start a final boss at (1: from the top, or no final boss)
 export function retryPhase(){
   const o = M.o, s = M.s;
@@ -248,8 +252,8 @@ function clearMission(){
   clearSnatch();
   clearFinding();
   clearTrail();
-  clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearWarship();
-  clearEndings();
+  clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship();
+  clearEndings(); endMop();
   clearFront(); clearHeavyDoor();
   clearRide();
   resetWork();
@@ -489,6 +493,7 @@ const KINDS = {
       let rate = inZone ? 1 : byLine ? (foes ? 0.5 : 1) : mates ? o.squadRate * (foes ? 0.5 : 1) : foes ? 0 : o.awayRate;
       const gate = o.twist && twistGate(o.at[0], o.at[1], twistCtx);   // its twist can hold it up (game/twists.js)
       if (gate) rate *= gate.rate;
+      if (o.boat) rate *= ferryPull();   // (it is the ferry they are holding for: as fast as its winches turn, game/last-ferry.js)
       const bad = trouble(o, s, dt);   // something away from the spot has gone wrong (data/handwork.js TROUBLE)
       if (bad) rate *= TROUBLE.slow;
       // one of the line is down (shot, or caught in a blast): nobody gets aboard until they're up again
@@ -511,11 +516,14 @@ const KINDS = {
       pulseMarker(s.zone, dt, G.gt);
       const note = o.twist && twistNote(), total = (note ? ' · ' + note : '') + (alive ? ' · ' + alive + ' HOSTILE' + (alive === 1 ? '' : 'S') : '');
       const who = o.evacuees ? heroKey(evac(o).name) + ' ' + (evac(o).verb || 'ABOARD') + ' ' + s.aboard + ' / ' + evac(o).count : (o.holding || 'HOLDING');
-      setObjectiveHud({ kicker: M.kick, title: o.title, frac: s.prog / o.time,
+      setObjectiveHud({ kicker: o.boat && o.kicker || M.kick, title: o.title, frac: s.prog / o.time,
         status: bossUp && !B.passing && s.prog >= o.time * 0.96 ? (B.status || 'PUT ' + B.name + ' DOWN') + total : (hurt ? hurtStatus(evac(o), hurt) : gate && gate.status ? gate.status : bad ? bad.hud + (bad.on ? ' · HIT THE MARK' : '') + ' · ' + mmss(o.time - s.prog) : rate === 0 ? 'OVERRUN: ' + (o.overrun || (s.escort ? 'CLEAR THEM OFF THE LINE' : 'RETAKE THE RAMP')) : inZone ? who + ' · ' + mmss(o.time - s.prog)
                : byLine ? 'GUARDING THE LINE · ' + who + ' · ' + mmss(o.time - s.prog)
                : mates ? 'SQUAD HOLDING ' + mmss(o.time - s.prog) : (o.unguarded || (s.escort ? (heroKey(evac(o).name) || 'LINE') + ' UNGUARDED' : 'RAMP UNGUARDED')) + ' ' + mmss(o.time - s.prog)) + total,
         warn: rate === 0 || !!bad || !!(gate && gate.warn) });
+      if (s.prog >= o.time && !s.skipped && s.kids && s.kids.some(k => k.d < s.len - 0.05) && (s.late = (s.late || 0) + dt) < 12){   // (nothing leaves until the last of them is in)
+        setObjectiveHud({ kicker: M.kick, title: o.title, frac: 1, status: MOPUP_WORDS.aboard }); return;
+      }
       if (s.prog >= o.time){
         if (taviAsks(o, s)) return;   // (one of them has something to ask you first)
         for (const e of enemies) e.civHunt = false;
@@ -943,7 +951,7 @@ const KINDS = {
       if (o.quarry) o.name = heroKey(M.def.quarry).name;   // (o is this run's copy: forHero)
       s.foe = null; s.near = near; s.dropT = near ? 0 : o.quarry ? 1.6 : 2.4; s.raged = false; s.scar = null;
       if (o.quarry){ const q = heroKey(M.def.quarry); showBanner(q.name, 'Nowhere left to run.', 2.0, { kicker: 'CORNERED' }); }
-      else if (!near) showBanner('', heroText(o.enter) || 'The troops fall back. Something walks through them.', 2.4);
+      else if (!near) showBanner('', heroText(o.enter) || 'The field goes quiet. Somebody is still coming.', 2.4);
     },
     update(o, s, dt){
       if (!s.foe){
@@ -1084,6 +1092,9 @@ bindAfterYou({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(
   muster(){ if (M.guest) return; frontUp(M.i + 1); const [x, z] = M.def.objectives[M.i + 1].start; if (!allies.some(a => !a.net)) spawnSquad(M.def.squad, [x, z]); } });
 // THE OPEN DOOR (game/open-door.js): the men with a chip still in, and the names at the end of it
 KINDS.tone = TONE_KIND; KINDS.roll = ROLL_KIND;
+// THE LAST FERRY (game/last-ferry.js): the boat runs under the other objectives, and the last one is on its deck
+KINDS.aboard = ABOARD_KIND;
+bindFerry({ ashore(){ if (M.vip && M.vip.g) M.vip.g.visible = M.vip.tag.visible = false; }, mark(m){ M.markers.push(m); return m; }, unmark(m){ if (!m) return; removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR), live: () => M.o, frac: () => M.o && M.o.boat && M.s ? (M.s.prog || 0) / M.o.time : 0 });
 bindOpenDoor({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR), muster(){ if (!M.guest) frontUp(M.i + 1); } });
 bindLastShip({ dropKids(){ if (M.vip && M.vip.g) M.vip.g.visible = M.vip.tag.visible = false; }, mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR) });
 // THE WARSHIP (game/warship.js): its guns, and the cradle with nobody in it
@@ -1829,6 +1840,7 @@ function objectiveFrac(o, s){
     case 'reach': case 'ramps': return afterYouFrac(o);
     case 'cradle': return cradleFrac();
     case 'tone': case 'roll': return openDoorFrac(o);
+    case 'aboard': return ferryFrac();
     case 'snatch': return snatchFrac();
     case 'brothers': case 'ramp': case 'loose': case 'corps': case 'word': case 'liftdoor': return trooperFrac(o);
     case 'ride': return rideFrac(o, s);
@@ -1845,7 +1857,24 @@ const guestCtx = { guest: true, frac: 0, get o(){ return M.o; }, s: null, get vi
 } };
 // meeting Tavi, as an objective ends (game/tavi-meet.js): its marks are put out for as long as that takes
 const taviAsks = (o, s) => { const w = taviWaits(o, s); if (w) for (const m of M.markers) m.visible = false; return w; };
+// the last of the fight is finished before the mission is won or a duel begins (game/mopup.js)
+function fieldClear(dt){
+  const o = M.o;
+  if (M.s.skipped || !clearsAfter(o, M.def.objectives[M.i + 1])) return true;
+  const was = mopping(), n = mopUp(dt); if (!n) return true;
+  if (!was){   // the objective's own things are put away: only the ones left are pointed at
+    endTwist(); endHerRun(); clearLanes();
+    for (const m of M.markers) removeMarker(m);
+    M.markers = [];
+    if (o.kind === 'duel') patchUp();
+  }
+  medalsHold(dt);   // (the par is for the mission, not for this)
+  MUSIC.setCue('battle', { urgency: 0.5 });
+  setObjectiveHud({ kicker: M.kick, title: o.title, as: MOPUP_WORDS.as, status: MOPUP_WORDS.left(n), frac: null });
+  return false;
+}
 function completeObjective(){
+  endMop();
   if (M.quarry) quarryMesh();   // (the run is over: it stands there and looks back)
   endTwist(); endHerRun();   // (it eases off over the breather)
   endInfiltrate();
@@ -1906,6 +1935,7 @@ function nextSpot(o){
     case 'reach': case 'ramps': return afterYouSpot(o);
     case 'cradle': return cradleSpot();
     case 'tone': case 'roll': return openDoorSpot(o);
+    case 'aboard': return ferrySpot();
     case 'brothers': case 'ramp': case 'loose': case 'corps': case 'word': case 'liftdoor': return trooperSpot(o);
     case 'pursuit': { const q = M.quarry ? M.quarry.g.position : M.net && M.net.q ? { x: M.net.q[0], z: M.net.q[2] } : null; return q ? [q.x, q.z] : null; }
   }
@@ -1964,8 +1994,8 @@ function missionComplete(){
       document.getElementById('ovsub').textContent = (def.raid ? 'RAID CLEARED · ' : def.arcade ? 'CHALLENGE · ' : def.side ? 'SIDE MISSION · ' : '') + title;   // (over the title, which says it is won)
     };
     if (!ask) return results();
-    askChoice({ kicker: 'SIDE MISSION · A CHOICE', title: q.choice.title, lines: q.choice.lines, who, options: q.choice.options, hint: 'Light or dark: it moves your own meter. It is asked once.' },
-      (k) => { sideChoice(def.id, q.choice, k); if (G.mode === 'victory') results(); });
+    askChoice({ kicker: 'SIDE MISSION · A CHOICE', title: q.choice.title, lines: q.choice.lines, who, options: q.choice.options, hint: 'Light or dark: it moves your own meter. It is asked once.', sided: true },
+      (k) => { sideChoice(def.id, q.choice, k); setTimeout(() => { if (G.mode === 'victory') results(); }, 1700); });
   }, 1600);
 }
 
@@ -2004,7 +2034,7 @@ function updateMissionHost(dt){
   updateFinding(dt, M.def, M.i, M.s, !!M.o, false);
   updateSnatch(dt, false);
   updateTrooperStory(dt, M.def, M.i, !!M.o, false);
-  updateAfterYou(dt, M.def, M.i); updateOpenDoor(dt, M.def, M.i);
+  updateAfterYou(dt, M.def, M.i); updateOpenDoor(dt, M.def, M.i); updateFerry(dt, M.def, M.i);
   updateWarship(dt, M.def, M.i, M.s, !!M.o);
   updateReturns(dt, M.def, M.i, !!M.o, false);   // (a choice from an earlier chapter: game/returns.js)
   updateTrail(dt, false);   // (it goes on after the last objective: what he left there is for the quiet: game/aftermath.js)
@@ -2024,7 +2054,7 @@ function updateMissionHost(dt){
   escortFocus(dt);
   const K = KINDS[M.o.kind];
   if (M.o.tellAt && !M.s.over && (M.s.since = (M.s.since || 0) + dt) >= M.o.tellAt && M.s.since - dt < M.o.tellAt) tellObjective(M.o);
-  if (M.s.over || K.update(M.o, M.s, dt)){ M.s.over = true; if (!taviAsks(M.o, M.s) && journeyAfter(M.o) && endingAfter(M.o)) completeObjective(); }   // (something may happen first, once it's done: game/journey.js `after`)
+  if (M.s.over || K.update(M.o, M.s, dt)){ M.s.over = true; if (!taviAsks(M.o, M.s) && journeyAfter(M.o) && endingAfter(M.o) && fieldClear(dt)) completeObjective(); }   // (something may happen first, once it's done: game/journey.js `after`)
   else { const d = K.music && K.music(M.o, M.s); MUSIC.setCue((d && d.cue) || M.o.music || K.cue || 'battle', d); }   // the score follows the objective
 }
 /* ESCORT FOCUS: an escort points you at the one you're walking first, not at where they're going. Until this screen's
@@ -2051,6 +2081,8 @@ function escortFocus(dt){
 export function skipObjective(){
   if (!M.on || !M.o) return false;
   if (M.s.tavi === 'on') clearInHand();   // (asked again while Tavi is talking: past that as well)
+  if (mopping()) sweepField();
+  M.s.skipped = true;
   if (M.o.kind === 'hold') M.s.prog = M.o.time;   // let the hold finish its own way (the transport lifts off)
   else if (M.o.kind === 'pursuit'){   // it reaches the end of the leg, with you on its heels
     const S = M.s;
@@ -2066,7 +2098,7 @@ export function skipObjective(){
   else if (M.o.kind === 'walker'){ walkerSkip(); completeObjective(); }   // it lies where it stood, a wreck
   else if (M.o.kind === 'lastship'){ clearInHand(); completeObjective(); }
   else if (skipTrooperStory(M.o.kind)) completeObjective();
-  else if (skipAfterYou(M.o.kind) || skipOpenDoor(M.o.kind)) completeObjective();
+  else if (skipAfterYou(M.o.kind) || skipOpenDoor(M.o.kind) || skipFerry(M.o.kind)) completeObjective();
   else if (skipWarship(M.o.kind)) completeObjective();
   else if (M.o.kind === 'snatch'){ clearSnatch(); clearFinding(); completeObjective(); }   // (it has gone, and him with it)
   else completeObjective();
@@ -2084,8 +2116,10 @@ const isDoneMarker = k => {
 };
 // every part of the live objective still to do (charges, consoles, posts), for the HUD compass (ui/compass.js): the
 // nearest is objectiveTarget(), the rest show fainter
+const mopOn = () => M.guest ? !!(M.net && M.net.mop) : mopping();   // (the last of them are being cleared: game/mopup.js)
 export function objectiveMarks(){
   if (!M.on || !M.o || M.won || M.o.kind === 'pursuit') return [];
+  if (mopOn()) return mopSpots(playerPos());
   const out = [];
   for (const k of M.markers){
     if (!k || k.visible === false || !k.userData || !k.userData.ring || isDoneMarker(k)) continue;
@@ -2095,6 +2129,7 @@ export function objectiveMarks(){
 }
 export function objectiveTarget(){
   if (!M.on || !M.o || M.won) return null;
+  if (mopOn()) return mopSpots(playerPos())[0] || null;
   if (M.o.kind === 'pursuit'){
     const s = M.s, q = M.quarry;
     if (s && s.last && s.last.visible) return s.last.position;
@@ -2162,7 +2197,7 @@ const r2 = (n) => Math.round(n * 100) / 100;
 export function missionSnap(){
   if (!M.on || M.guest) return null;
   const hud = objectiveHud(), q = M.quarry, v = M.vip;
-  return { id: M.def.id, run: M.run, hh: G.hero, mu: MUSIC.cueSnap(), i: M.i, b: M.o ? 1 : 0, f: M.failT > 0 ? 1 : 0,
+  return { id: M.def.id, run: M.run, hh: G.hero, mop: mopping() ? 1 : undefined, mu: MUSIC.cueSnap(), i: M.i, b: M.o ? 1 : 0, f: M.failT > 0 ? 1 : 0,
     hw: workSnap(), hud: hud ? [hud.status || '', hud.frac == null ? -1 : r2(hud.frac), hud.warn ? 1 : 0, hud.as || undefined] : null,
     mk: M.markers.map(m => [m.userData.con ? 1 : 0, r2(m.position.x), r2(m.position.z), r2(m.userData.r || 1), m.userData.ring.material.color.getHex(),
                             m.userData.beam.visible ? 1 : 0, m.visible ? 1 : 0, r2(m.userData.yaw || 0), r2(m.position.y)]),
@@ -2207,7 +2242,7 @@ export function coopMissionSync(ms){
     endTwist(true);
     endInfiltrate();
     clearWalker();
-    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearWarship(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
+    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
   }
   if (ms.i !== M.i){
     const handed = M.i >= 0 && ms.i === M.i + 1;
@@ -2274,7 +2309,7 @@ function updateMissionGuest(dt){
   updateFinding(dt, M.def, Math.max(0, M.i), null, false, true);
   updateSnatch(dt, true);
   updateTrooperStory(dt, M.def, Math.max(0, M.i), !!M.o, true);
-  updateAfterYou(dt, M.def, Math.max(0, M.i)); updateOpenDoor(dt, M.def, Math.max(0, M.i));
+  updateAfterYou(dt, M.def, Math.max(0, M.i)); updateOpenDoor(dt, M.def, Math.max(0, M.i)); updateFerry(dt, M.def, Math.max(0, M.i));
   updateWarship(dt, M.def, Math.max(0, M.i), null, !!M.o);
   updateReturns(dt, M.def, Math.max(0, M.i), !!M.o, true);
   updateTrail(dt, true);

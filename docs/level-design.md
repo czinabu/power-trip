@@ -163,6 +163,11 @@ so two missions in a row don't finish the same way:
   `time` seconds after you take it. `hunter` sends a named foe after you, who needn't be beaten.
 - **Escape** (`kind: 'flee'` with a `pickup` and the `flood` twist): the ground goes from the far side in and closes on the ship.
   It hurries when you are far ahead and eases off when it is at your heels.
+- **The field is cleared first** (`game/mopup.js`, `data/mopup.js`): an objective that ends the mission or leads into a duel waits
+  until the last foe is down. Nobody else is sent, the waypoint points at whoever is left, and somebody nobody can reach runs after a
+  while. Beasts, turned foes and guards who saw nothing don't count. A getaway says `hot: true`; an `extract` is hot unless it says
+  `clear: true` (the pens). Chases, escapes and fronts end their own way.
+- **They board first**: an evacuation's ship waits for the last of the line, and a child you went back for goes up the ramp before you.
 - **Last stand** (a `hold` with `after: 'relief'`): the clock runs out and gunships clear the field over your head. `boss` brings a
   named foe in part-way; `passing: true` lets the gunships finish him.
 - **Bring it down** (`kind: 'walker'`): one big target on its way to something you have to keep.
@@ -283,6 +288,13 @@ an objective whose front comes after another part of it), and `FRONT_LOOKS` says
 Longwater (`longwaterHold`, `longwaterCharge`) is the largest of them: `pushes` may be a list, one number to a stretch; `more` is how many extra
 men there is room for in a row, sent up by `frontMore(i, n)` as a ship gets away and frees them; and `short` is the same map with whatever it
 names changed, for a story in which fewer men stand there. `story` says whose men hold each stretch in a campaign, and can be kept to one hero's.
+
+Marrowmere (`ferryWall`, `ferryLane`) is where both ways of commanding men matter at once. A boat goes over on two winches behind the wall
+(`game/last-ferry.js`), and the wall isn't let go until it has been twice (`frontWait`). `hands()` says how fast each turns: a hero stood at it,
+one squadmate sent to it, or the Jedi's HOLD THE LINE, 1; the line's own men, `BOAT.line`; nobody, while that end of the wall is pushed. It is
+never lost, only slower: about 100 s with orders given. The landing at the end (`boat: true` on a hold) is held as fast as the same two turn, and
+whoever is left on the shore has to be beaten before anybody goes aboard (`data/mopup.js`).
+Tests: `npm run smoke:last-ferry`, `npm run smoke:coop-last-ferry`.
 
 **A gun to a stretch** (the trooper's `lastassault`, kind `battery`): the company is pinned on the beach, and each stretch is held by a gun that
 shells you while it is theirs and them once it is yours (`game/twists/guns.js`). They try to take the guns back (`tries`) before the army goes.

@@ -13,6 +13,7 @@ import { chapterOrder, storyHero } from '../data/campaign.js';
 import { tell, onTold, follows } from '../game/story-wire.js';
 import { connected } from '../net/session.js';
 import { PAINTS, LINES, MEN } from '../data/battalion-grows.js';
+import { taleOf } from '../game/keepsakes.js';
 
 /* ---------- how far the battalion has come, off the Jedi's profile ---------- */
 const FIRST_LOST = LOSS.first;
@@ -21,7 +22,9 @@ export function rollOf(){
   const late = B.first === 'hoth' ? 'lothal' : 'hoth', n = (k) => MEN[k][k === late ? 1 : 0];
   // (open: the port held and the names called, game/open-door.js · gone: which of the ones you know didn't come home from it)
   const open = !!c['open-door'], wall = B.wall && B.wall.length ? B.wall : FIRST_LOST;
-  return { door, pens, hoth, kit, open, wall, gone: B.gone || {}, men: door ? MEN.door + (pens ? n('lothal') : 0) + (hoth ? n('hoth') : 0) - (wall.length - FIRST_LOST.length) : 0 };
+  // (what the ARC trooper of this save has done, on their own road: read the Halcyon's list out · finished it, so the Captain's secret is out)
+  const T = profileOf('trooper'), heard = door && taleOf('trooper').picks.halcyon === 'warned', captain = door && T.won > 0;
+  return { door, pens, hoth, kit, heard, captain, open, wall, gone: B.gone || {}, men: door ? MEN.door + (pens ? n('lothal') : 0) + (hoth ? n('hoth') : 0) - (wall.length - FIRST_LOST.length) : 0 };
 }
 export const reached = (need, R = rollOf()) => need === 1 ? R.door : !!R[need];
 // how many a world brings in the run being played (Act II's two go in either order)

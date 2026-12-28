@@ -287,6 +287,47 @@ export const FRONTS = {
       [[[-6, 28.4, 0.2, 1], [-8, 28, 0.2, 1], [-10, 28.4, 0.3, 1], [-12, 28, 0.3, 1]], [[-7, 26, 0.2, 1], [-9, 26.4, 0.2, 1], [7, 26, -0.2, 1], [9, 26.4, -0.2, 1]], [[6, 28.4, -0.2, 1], [8, 28, -0.2, 1], [10, 28.4, -0.3, 1], [12, 28, -0.3, 1]]],
     ],
   },
+  // MARROWMERE (THE LAST FERRY: data/last-ferry.js): a wall to hold while two winches behind it pull a boat over, then up the lane for the last of them
+  ferryWall: {
+    ahead: -1, par: 130, look: 'door',
+    words: { first: { jedi: ['THE WALL AND THE WINCHES', 'H calls the whole line: tap WITH ME, hold HOLD THE LINE. While it holds, its men turn both winches.'], mando: ['THE WALL AND THE WINCHES', 'Be where they push. The line turns the winches when it can.'], trooper: ['THE WALL AND THE WINCHES', 'Be where they push. Send one man to each winch, and the boat never stops.'] },
+      up: (s) => s + ' HOLDS · THEY PULL BACK', back: (s) => s + ' TAKES THE WALL BACK', lost: (s) => s + ' FALLS BACK · THEY HAVE THE WALL',
+      hud: { charge: 'THE WALL IS HELD', lost: (s) => 'TAKE ' + s + ' BACK · CUT THE OFFICER DOWN', next: (n) => n ? 'HOLD THE WALL · ' + n + (n === 1 ? ' ATTACK' : ' ATTACKS') + ' TO COME' : 'KEEP THE WINCHES TURNING' } },
+    stretches: [{ name: 'THE LEFT WALL', x: [-70, -27] }, { name: 'THE LANE', x: [-21, 21] }, { name: 'THE RIGHT WALL', x: [27, 70] }],
+    ours: [46, 22, 22], theirs: [18, -9, -35], rear: -72, stops: [],
+    hold: { from: 1, pushes: [3, 3, 3], first: 10, every: [5, 8], both: 2, stand: 14, after: 1.6,
+      groups: [{ grunt: 4, blaster: 2 }, { grunt: 5, blaster: 2 }, { grunt: 4, blaster: 2, phalanx: 1 }, { grunt: 5, blaster: 2, lancer: 1 }, { grunt: 5, blaster: 2, brute: 1 }] },
+    need: 2,
+    back: [
+      [{ kind: 'officer', at: [-48, 16] }, { kind: 'officer', at: [0, 16] }, { kind: 'officer', at: [48, 16] }],
+      [{ kind: 'officer', at: [-46, -11] }, { kind: 'officer', at: [2, -11] }, { kind: 'officer', at: [46, -11] }],
+    ],
+    garrison: [[
+      [[-65, 22.4, 3.14, 1], [-54.5, 21.2, 3.14, 1], [-44, 22.4, 3.14, 1], [-33.5, 21.4, 3.14, 1]],
+      [[-17.4, 22.2, 3.14, 1], [-14.4, 22.2, 3.14, 1], [14.4, 22.2, 3.14, 1], [17.4, 22.2, 3.14, 1]],
+      [[33.5, 21.4, 3.14, 1], [44, 22.4, 3.14, 1], [54.5, 21.2, 3.14, 1], [65, 22.4, 3.14, 1]],
+    ]],
+  },
+  ferryLane: {
+    ahead: -1, par: 90, look: 'door',
+    words: { first: { jedi: ['UP THE LANE', 'Break what holds each stretch, and they take the ground behind you.'], mando: ['UP THE LANE', 'Break what holds each stretch, and they take the ground behind you.'], trooper: ['UP THE LANE', 'Break what holds each stretch, and they take the ground behind you.'] },
+      charge: ['THE LANE IS OPEN', 'All the way to the meeting house.'], hud: { charge: 'ALL THE WAY TO THE LAMP', ahead: 'THEY ARE COMING UP BESIDE YOU' } },
+    stretches: [{ name: 'THE LEFT', x: [-70, -27] }, { name: 'THE LANE', x: [-21, 21] }, { name: 'THE RIGHT', x: [27, 70] }],
+    ours: [22, -6, -31], theirs: [-9, -35], rear: -72, stops: [],
+    need: 1, men: { men: [8, 8], behind: 4, charge: 11 },
+    back: [
+      [{ kind: 'gun', at: [-46, -10] }, { kind: 'shield', at: [2, -11] }, { kind: 'officer', at: [46, -11] }],
+      [{ kind: 'officer', at: [-47, -37] }, { kind: 'officer', at: [-6, -37] }, { kind: 'officer', at: [47, -37] }],
+    ],
+    garrison: [
+      // BRING THEM DOWN: along the lane, looking out
+      [[[-9, -12, -2, 1], [-9, 4, -1.6, 1], [-9, 18, -1.6, 1]], [[-8, -26, 3, 1], [8, -26, -3, 1]], [[9, -12, 2, 1], [9, 4, 1.6, 1], [9, 18, 1.6, 1]]],
+      // BRING THE BOAT BACK: round the landing
+      [[[-20, 45.6, 3.14, 1], [-10, 45, 3.14, 1], [-14, 50, -2.4, 1]], [[-5, 45.4, 3.14, 1], [5, 45.4, 3.14, 1]], [[10, 45, 3.14, 1], [20, 45.6, 3.14, 1], [14, 50, 2.4, 1]]],
+      // GET ABOARD
+      [[], [], []],
+    ],
+  },
   // THE RELAY SPIRE (the trooper's Last Assault): the company is pinned on the beach by three guns. Take one and it is yours, until they come for it
   relay: {
     ahead: 1, par: 120,

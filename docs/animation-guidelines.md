@@ -374,7 +374,8 @@ every enemy shares (`enemies/mesh.js`). A look with a `figure` (`data/saber-cast
   blades meet where they always did. An arm that can't reach takes the shoulder along, then gives a little (`FIGURE`).
 - Something new for a hand to hold needs its own slot on the body, named in `HELD`, or it is hidden with the rest.
 - The hit flash and wind-up glow come from the body's `bodyMat`, over the whole figure and gentler.
-- Not carried over: the glowing score a lightsaber leaves on armour. A part cut off is the lighter body's.
+- Marks still land on the body (`enemies/scars.js`, `marks.js`); `enemies/figure-marks.js` copies each onto the figure as a decal,
+  cloth included. A cut-off part is made from the figure's own joint, with what the hand holds and the cloth that hangs from it.
 - A figure takes a good part of a second to build, so a mission builds its own behind the loader (`readyFigures`). At most
   `FIGURE.most` at once; anyone past that keeps the lighter body.
 

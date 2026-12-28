@@ -893,6 +893,7 @@ export const FRONT_KIND = {
       const p = playerPos(), near = W.sec.filter(q => q.k < TOP()).sort((a, b) => Math.abs(a.xc - p.x) - Math.abs(b.xc - p.x))[0], b = near && near.backs[near.k];
       status = !near ? H.ahead : near.ph === 'break' ? H.wait : near.ph === 'go' ? H.ahead : b && b.st !== 'down' ? F.kinds[b.kind].task : H.wait;
     }
+    if (o.note && !W.fin) status = P || warn ? status + ' · ' + o.note[1] : o.note[0];   // (something else going on behind the line that is the point of holding it: game/last-ferry.js)
     setObjectiveHud({ kicker: o.kicker || API.kick(), title: o.title, frac: frontFrac(), status, warn });
     for (const q of W.sec) for (const b of q.backs) if (b.m) pulseMarker(b.m, dt, G.gt);
     for (const q of W.sec) if (q.push && q.push.m) pulseMarker(q.push.m, dt, G.gt);

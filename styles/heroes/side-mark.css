@@ -1,0 +1,26 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE. */
+/* WHICH WAY THAT WENT (ui/side-mark.js): one word and the meter's line, straight on the scene, no panel. Light and dark keep the
+   profile's colours for every hero; the lettering and the mark on the line are the hero's own */
+#sidemark{--c:#9fd8ff;--edge-c:rgba(120,195,255,.45);position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .45s,visibility 0s .45s}
+#sidemark.dark{--c:#ff7a66;--edge-c:rgba(150,10,6,.6)}
+#sidemark.on{opacity:1;visibility:visible;transition:opacity .12s}
+#sidemark .sm-in{position:absolute;left:50%;top:13vh;transform:translateX(-50%);width:min(280px,60vw);text-align:center;zoom:var(--ui)}
+body.chapcard-up #sidemark .sm-in{top:3vh}   /* (a group's card is still up: over its head) */
+#sidemark b{display:block;font:var(--hx-display-w) 30px/1 var(--hx-display);letter-spacing:var(--hx-display-ls);color:var(--c);
+  text-shadow:0 0 2px #05080d,0 0 2px #05080d,1px 1px 1px #05080d,-1px 1px 1px #05080d,1px -1px 1px #05080d,-1px -1px 1px #05080d,0 2px 8px rgba(0,4,10,.8)}
+#sidemark .sm-bar{position:relative;height:3px;margin:13px 0 8px;background:linear-gradient(90deg,#ff7a66,#8a8782 50%,#9fd8ff);box-shadow:0 0 0 2px var(--hx-ink)}
+#sidemark .sm-bar i{position:absolute;display:block}
+#sidemark .sm-mid{left:50%;top:-4px;width:2px;height:11px;margin-left:-1px;background:#d8d4cc;box-shadow:0 0 0 1px var(--hx-ink)}
+#sidemark .sm-way{top:-1px;height:5px;background:var(--c);transition:left .7s cubic-bezier(.2,.8,.2,1),width .7s cubic-bezier(.2,.8,.2,1)}
+#sidemark .sm-dot{top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;background:#fff;box-shadow:0 0 0 2px var(--hx-ink);transition:left .7s cubic-bezier(.2,.8,.2,1)}
+#sidemark[data-hero="jedi"] .sm-dot{transform:rotate(45deg)}
+#sidemark[data-hero="mando"] .sm-dot{width:15px;margin-left:-7.5px;transform:skewX(-20deg)}
+#sidemark.small .sm-in{width:min(180px,44vw)}
+#sidemark.small b{font-size:20px}
+#sidemark.small .sm-bar{margin-top:10px}
+#sidemark.small .sm-edge{display:none}
+/* the edges of the screen take the colour, and let it go */
+#sidemark .sm-edge{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 75% 75% at 50% 50%,transparent 55%,var(--edge-c) 125%)}
+#sidemark.on .sm-edge{animation:smEdge 2.2s ease-out both}
+@keyframes smEdge{0%{opacity:0}10%,35%{opacity:var(--flash,1)}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#sidemark .sm-edge{display:none} #sidemark :is(.sm-way,.sm-dot){transition:none}}

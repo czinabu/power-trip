@@ -100,7 +100,7 @@ import './world/arenas/plains.js';
 import { queueSpawn, startLevel, checkUnlocks, startWave, updateFlow } from './game/flow.js';
 import { startTutorial, updateTutorial, trainOnLesson, skipStep, trainingProgress, lessonList, openLessonBoard } from './game/tutorial.js';
 import { startCampaign, campaignWon, startChapter, nextChapter, chapters } from './game/campaign.js';
-import { startMission, updateMission, skipObjective, missionState, missionLine, holdingHere } from './game/mission.js';
+import { startMission, updateMission, skipObjective, missionState, missionLine, holdingHere, missionChecklist, objectiveTarget, retryMission } from './game/mission.js';
 import { twistState } from './game/twists.js';
 import { walkerState, walkerSkipStep } from './game/walker.js';
 import { chaseState } from './game/zone-chase.js';
@@ -470,7 +470,7 @@ Object.assign(window.GAME, { TAVI: { startLesson, lessonState, clearLesson, play
 Object.assign(window.GAME, { APPRENTICE, padawanNow });   // the Padawan, the foundling, the trooper's second (allies/apprentice.js), for tests
 Object.assign(window.GAME, { wind: { gust, setBreeze } });   // the air the cloth moves in, for tools/shots/cloth.mjs
 Object.assign(window.GAME, { hearing: spaceInfo });   // the room as the echo has it (audio/space.js), for tests
-Object.assign(window.GAME, { endings: endingState });   // the ship, the prize and the gunships (game/endings.js), for tests
+Object.assign(window.GAME, { endings: endingState, missionHud: { list: missionChecklist, target: objectiveTarget, retry: retryMission } });   // the ship, the prize and the gunships (game/endings.js), for tests
 Object.assign(window.GAME, { work: workInfo });   // the handwork prompt (game/handwork.js), for tests
 import { frontState, setupFront, clearFront, frontSec, frontPush } from './game/front.js';
 import { FRONT } from './data/front.js';
@@ -550,7 +550,7 @@ Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: (
   temple: LEVELS[0], foundry: LEVELS[1], plains: LEVELS[2],
   archive: { ...LEVELS[0], layout: 'archive', arena: 60 }, archiveRoute: MISSIONS.vault.level, sith: { ...LEVELS[2], layout: 'sith', arena: 64 },
   hall: TRAINING_LEVELS.jedi, forge: TRAINING_LEVELS.mando, dojo: SANDBOX_LEVELS.jedi, throne: SANDBOX_LEVELS.mando,
-  refuge: MISSIONS.refuge.level, pursuit: MISSIONS.pursuit.level, prison: byLayout('prison'), pens: MISSIONS.pens.level, jedhaNight: MISSIONS['jedha-night'].level, sallow: MISSIONS['after-you'].level, longwater: MISSIONS['open-door'].level,
+  refuge: MISSIONS.refuge.level, pursuit: MISSIONS.pursuit.level, prison: byLayout('prison'), pens: MISSIONS.pens.level, jedhaNight: MISSIONS['jedha-night'].level, sallow: MISSIONS['after-you'].level, longwater: MISSIONS['open-door'].level, marrowmere: MISSIONS.marrowmere.level,
   hangar: byLayout('hangar'), approach: MISSIONS['strike-exegol'].level,
   outpost: { ...LEVELS[0], layout: 'outpost', arena: 60 }, covert: MISSIONS.covert.level, crashnight: MISSIONS.finding.level, saltflats: MISSIONS['finding-day'].level,   // (the Mando's story: data/campaign-mando.js)
   jungle: MISSIONS.order66.level, shipyard: { ...LEVELS[0], layout: 'shipyard', arena: 84 }, garrison: MISSIONS.killhouse.level, frigate: MISSIONS.chipfiles.level,   // (the ARC trooper's story: data/campaign-trooper.js)
@@ -583,6 +583,9 @@ Object.assign(window.GAME, { cover: TROOPER_COVER, coverFight: COVER_FIGHT, troo
 window.GAME.squad.clearSquad = clearSquad;
 window.GAME.duelView = { glintsUp, bladeGlint, duelPlate, cueLevel, bladeDim };
 window.GAME.guard = { guardMeets, guardState, baitGuards, pvpOn };   // the soft directional block and the feint (player/jedi/guardline.js, enemies/duel.js)
+import { standInfo } from './ui/showcase.js';
+import { homeChapter } from './ui/home-view.js';
+Object.assign(window.GAME, { home: { info: standInfo, chapter: homeChapter, menu: () => setOverlayState('menu') } });   // the hero and the place on the home screen, for tests
 Object.assign(window.GAME, { hub: { startHub, goWing, hubs: HUBS, get wings(){ return curHub().wings; }, get id(){ return GAME.G.hubId; }, welcome: { get state(){ return welcomeState(); }, get stops(){ return welcomeStops(); }, get target(){ return welcomeState().target; }, forget: forgetWelcome, open: replayWelcome, tour: replayTour }, news: { get noted(){ return newsNoted(); }, forget: forgetNews }, launch: hubLaunch, home: homePlaces, homeCard: () => homeCard(GAME.G.hero), quests: () => newsSteps(GAME.G.hubId), forgetHome: forgetGrowthNews } });   // the hubs (game/hub.js), for tests and shots: wings are the current hub's
 // the post-game (data/ngplus.js, game/profile.js): what the NEW GAME+ smoke suite (tools/smoke/ngplus.mjs) reads
 import { CUSTOMIZE as CUSTOMIZE_ROWS } from './data/customize.js';
@@ -674,5 +677,9 @@ import * as OPEN_DOOR from './game/open-door.js';
 import * as OPEN_DOOR_DATA from './data/open-door.js';
 import { PORT } from './world/arenas/longwater.js';
 Object.assign(window.GAME, { openDoor: { ...OPEN_DOOR, D: OPEN_DOOR_DATA, port: PORT } });   // the Jedi's last stand at Longwater (tools/smoke/open-door.mjs)
+import * as LAST_FERRY from './game/last-ferry.js';
+import * as LAST_FERRY_DATA from './data/last-ferry.js';
+import { FERRY } from './world/arenas/marrowmere.js';
+Object.assign(window.GAME, { lastFerry: { ...LAST_FERRY, D: LAST_FERRY_DATA, boat: FERRY } });   // THE LAST FERRY (tools/smoke/last-ferry.mjs)
 import * as AFTER_YOU from './data/after-you.js';
 Object.assign(window.GAME, { battalionGrows: { profile: profileOf, state: growsState, line: missionLine, B: BLOCK, C: CRATE, camp: CAMP, kit: kitNow, roll: rollOf, choose: chooseKit }, afterYou: { state: afterYouState, D: AFTER_YOU } });   // the Jedi's chapter with the clones, for tests (tools/smoke/after-you.mjs)

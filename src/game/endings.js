@@ -38,15 +38,18 @@ import { costOf } from './lineups.js';
 import { shipMesh } from './twists/gunship.js';
 import { dispose } from './twists/kit.js';
 import { mmss } from '../data/medals.js';
+import { medalsHold } from './medals.js';
 import { PICKUP, EXTRACT, RELIEF, FLOOD_LOOK, ENDING_WORDS as W } from '../data/endings.js';
 import { removeEnemy } from '../enemies/cleanup.js';
+import { mopUp } from './mopup.js';
+import { MOPUP_WORDS } from '../data/mopup.js';
 
 const words = (v) => v && typeof v === 'object' && !Array.isArray(v) ? heroKey(v) : v;
 // what the mission lends it (game/mission.js)
 let API = { find: () => false, finding: () => false, mark: (m) => m, unmark(){}, spawn(){}, group(){}, arc: null, named: () => null, hero: (o) => o, alive: () => 0, kick: () => '', color: () => 0xffffff };
 export function bindEndings(api){ API = { ...API, ...api }; }
 
-const FRESH = () => ({ st: 0, t: 0, ship: null, P: null, gunT: 0, shots: [], prize: null, taken: false, by: null, sea: null, seaR: null, seaAt: null, rel: null, ride: null, edge: false, boomT: 0, hid: [], rider: null });
+const FRESH = () => ({ st: 0, t: 0, ship: null, P: null, gunT: 0, shots: [], prize: null, taken: false, by: null, sea: null, seaR: null, seaAt: null, rel: null, ride: null, edge: false, boomT: 0, hid: [], rider: null, kid: 0, kidT: 0 });
 const E = FRESH();   // st: the ship's stage: 0 not called · 1 coming in · 2 down · 3 climbing away
 export const endingState = () => E;
 
@@ -158,8 +161,25 @@ function boarding(o, s, dt){
   const on = up.filter(h => Math.hypot(h.pos.x - foot.x, h.pos.z - foot.z) < PICKUP.board || aboard(h.pos)).length;
   s.mark.position.set(foot.x, 0, foot.z);
   s.wait = on ? (s.wait || 0) + dt : 0; if (E.t < 0.7) return false;   // (it settles first)
+  if (E.st === 2 && !kidIn(s, foot, dt, on)){ setObjectiveHud({ kicker: API.kick(), title: o.title, frac: 1, status: MOPUP_WORDS.first }); return false; }
   setObjectiveHud({ kicker: API.kick(), title: o.title, frac: 1, warn: !on, status: on && on < up.length ? W.wait + ' ' + mmss(Math.max(0, PICKUP.wait - s.wait)) : W.down });
   return on > 0 && (on >= up.length || s.wait > PICKUP.wait);
+}
+// the child you went back for goes up the ramp ahead of you (one who flies in the hatch beside you, `ride`, comes with you): true once in
+const KID = { near: 9, pace: 3.4, top: 4.7, most: 7 };   // m from the ramp's foot · m/s · how far in, from the ship's middle · s, at the latest
+const goesFirst = () => E.taken && E.prize && E.prize.o.prize.kind === 'child' && !E.prize.o.prize.ride;
+function kidIn(s, foot, dt, on){
+  if (!goesFirst() || E.kid === 2) return true;
+  if (!E.kid){ const p = E.prize.m.position; if (Math.hypot(p.x - foot.x, p.z - foot.z) > KID.near) return !on || (s.kidWait = (s.kidWait || 0) + dt) > PICKUP.wait; E.kid = 1; E.kidT = 0; }   // (not here yet: the ship waits, if any of you are)
+  if (E.prize.in || (E.kidT += dt) > KID.most) E.kid = 2;
+  return E.kid === 2;
+}
+function kidWalks(m, dt){
+  const P = E.P, f = facing(P), foot = P.at[1] + f * PICKUP.foot, up = (m.position.z - P.at[1]) * f < PICKUP.foot + 0.3 && Math.abs(m.position.x - P.at[0]) < 0.7;
+  const tx = P.at[0], tz = up ? P.at[1] + f * KID.top : foot, dx = tx - m.position.x, dz = tz - m.position.z, d = Math.hypot(dx, dz), v = Math.min(d, KID.pace * dt);
+  if (d > 0.01){ m.position.x += dx / d * v; m.position.z += dz / d * v; m.rotation.y = turn(m.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * 12)); }
+  m.position.y = up ? 1.2 * clamp((PICKUP.foot - (m.position.z - P.at[1]) * f) / (PICKUP.foot - KID.top - 0.8), 0, 1) : 0;
+  if (up && d < 0.1){ E.prize.in = true; m.visible = false; }
 }
 const aboard = (p) => Math.abs(p.x - E.P.at[0]) < 1.3 && Math.abs(p.z - (E.P.at[1] + facing(E.P) * 5.8)) < 2.2;   // (up on the ramp)
 function lift(o, s){
@@ -249,6 +269,7 @@ function carryPrize(dt){
     m.position.set(0.72, 1.2, -4.75); E.ship.group.updateMatrixWorld(); E.ship.group.localToWorld(m.position); m.rotation.y = facing(E.P) > 0 ? 0 : Math.PI;
     animateCivilian(m, Q.st, dt, false, 0); return;
   }
+  if (E.kid && child){ if (!Q.in){ kidWalks(m, dt); animateCivilian(m, Q.st, dt, false, 0); } return; }
   const h = E.by ? nearHero(E.by[0], E.by[1]) : players[0], c = h.pos, dx = c.x - Q.look[0], dz = c.z - Q.look[1];
   if (Math.hypot(dx, dz) > 0.25){ Q.yaw = turn(Q.yaw, Math.atan2(dx, dz), 0.6); Q.look = [c.x, c.z]; }
   if (child){   // at your heels, as fast as it takes
@@ -305,11 +326,16 @@ export const EXTRACT_KIND = {
     s.t += dt;
     const k = clamp(s.t / o.time, 0, 1), left = Math.max(0, o.time - s.t);
     // everyone comes: quicker, and more of them at once, the nearer the ship is
-    if (paceTick(s.pace, dt, { every: lerp(o.every || EXTRACT.every, k), cap: Math.round(lerp(o.cap || EXTRACT.cap, k)), alive: API.alive(), last: k > 0.55 })) API.group(o.pulses[s.k++ % o.pulses.length], { pace: s.pace, at: from });
+    const clearing = o.clear && E.st === 2;   // (it is down, and it stays down until the field is yours: game/mopup.js)
+    if (!clearing && paceTick(s.pace, dt, { every: lerp(o.every || EXTRACT.every, k), cap: Math.round(lerp(o.cap || EXTRACT.cap, k)), alive: API.alive(), last: k > 0.55 })) API.group(o.pulses[s.k++ % o.pulses.length], { pace: s.pace, at: from });
     // and someone comes for it in person
     if (o.hunter && !s.hunter && s.t >= (o.hunter.when ?? o.time * 0.3)){ const H = API.hero(o.hunter); s.hunter = API.named(H) || true; }
     if (!E.st && s.t >= o.time - PICKUP.come) callShip(o.pickup);
     if (s.phase === 'run' && E.st === 2) s.phase = 'board';
+    if (clearing && !s.cleared){
+      const n = E.t < 0.7 ? 1 : mopUp(dt); pulseMarker(s.mark, dt, G.gt); s.mark.visible = !n; s.cleared = !n; medalsHold(dt);
+      if (n){ if (E.t >= 0.7) setObjectiveHud({ kicker: API.kick(), title: o.title, as: MOPUP_WORDS.as, frac: null, status: MOPUP_WORDS.left(n) }); return; }
+    }
     if (s.phase === 'board'){ pulseMarker(s.mark, dt, G.gt); if (boarding(o, s, dt)) lift(o, s); return; }
     s.inZone = heroIn(s.zone.x, s.zone.z, o.r || PICKUP.r);
     pulseMarker(s.mark, dt, G.gt); s.mark.userData.beam.visible = !s.inZone;
@@ -415,7 +441,8 @@ export function updateEndings(dt, o, guest){
   if (E.prize) carryPrize(dt);
   if (!guest && E.taken){ const h = E.by && nearHero(E.by[0], E.by[1]); if (h) E.by = [h.pos.x, h.pos.z]; }
   if (E.ship) flyShip(dt, !guest);
-  if (E.st === 3 && E.ship && (G.mode === 'play' || G.mode === 'victory')){ ride(dt); rider(o, dt); }
+  if (E.st === 3 && E.ship && (G.mode === 'play' || G.mode === 'victory')) ride(dt);
+  if (E.st >= 2 && E.ship) rider(o, dt);   // (already up there as the ramp comes down: they were got aboard first)
   if (E.sea){
     if (E.st === 3) E.seaWant = Math.max(0, E.seaWant - dt * 5);   // (it has the landing zone too, now)
     E.seaR += (E.seaWant - E.seaR) * Math.min(1, dt * 8);
@@ -429,10 +456,11 @@ export function updateEndings(dt, o, guest){
 }
 export const aloft = () => E.st === 3 && !!E.ship;   // (up in the hatch: a chapter won there goes on from the dark, game/aftermath.js)
 const r1 = (n) => Math.round(n * 10) / 10;
-export const endingSnap = () => E.st || E.taken || E.rel ? [E.st, r1(E.t), E.taken ? 1 : 0, E.by ? r1(E.by[0]) : 0, E.by ? r1(E.by[1]) : 0, E.rel ? r1(E.rel.t) : -1] : undefined;
+export const endingSnap = () => E.st || E.taken || E.rel ? [E.st, r1(E.t), E.taken ? 1 : 0, E.by ? r1(E.by[0]) : 0, E.by ? r1(E.by[1]) : 0, E.rel ? r1(E.rel.t) : -1, E.kid] : undefined;
 export function endingSync(w, o){
   if (!w || !o) return;
   if (w[2]){ if (!E.taken) takePrize(o); E.by = [w[3], w[4]]; }
+  E.kid = w[6] || 0;
   if (w[0] && o.pickup){
     if (!E.ship) callShip(o.pickup, w[1]);
     if (E.st !== w[0]){ E.st = w[0]; E.t = w[1]; } else if (Math.abs(E.t - w[1]) > 0.5) E.t = w[1];

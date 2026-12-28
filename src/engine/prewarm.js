@@ -22,6 +22,7 @@ import { seeThroughSpecimen, seeSpecimens } from '../world/charfade.js';
 import { BladeGlowMaterial } from '../fx/blade-glow.js';
 import { glowTrailMat, darkTrailMat } from '../fx/trail.js';
 import { makeStyle, MATERIALS } from '../player/model/styles.js';
+import { markedSurfaces } from '../enemies/figure-marks.js';
 import { withSword, foeLook, dressType, dressedTypes, lookHooks } from '../enemies/look.js';
 import { ensureStones } from '../game/routes/forcepath.js';
 import { ensurePosts } from '../game/routes/posts.js';
@@ -73,6 +74,7 @@ function buildSpecimens(){
   const nv = sgeo.attributes.position.count;
   sgeo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(nv * 4), 4));
   sgeo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Float32Array(nv * 4).fill(0.25), 4));
+  for (const m of markedSurfaces()) take(m);   // (the figures some foes are drawn as, with the fight's marks on them)
   for (const m of byKey.values()){
     specimen(new THREE.Mesh(GEO, m));
     const sk = new THREE.SkinnedMesh(sgeo, m), bone = new THREE.Bone();

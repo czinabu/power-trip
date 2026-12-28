@@ -13,7 +13,7 @@ const you = (say, o) => ({ who: YOU, say, ...o }), capt = (say, o) => ({ who: CA
 
 export const LIFT_DOOR = {
   hud: { title: 'STACK UP AT THE LIFT DOOR', status: 'THE LIFT IS COMING DOWN' },
-  say: [capt('The spire is dark, and the lift is moving. That is him.'), capt('Stack up on the door, brother. I have your back.')],
+  say: [{ who: 'COMMANDER SEXTON', say: 'It has stopped. He has put his rifle down. Whoever you are up there: thank you. After you.' }, capt('The spire is dark, and the lift is moving. That is him.'), capt('Stack up on the door, brother. I have your back.')],
   near: 3.2, off: 1.2,                  // m from your place in the stack · m from there to the door
   him: [0.12, 0.86],                   // his place: right behind yours, over your left shoulder
   lift: { from: 30, rate: 0.62, wait: 9, last: 0.9 },

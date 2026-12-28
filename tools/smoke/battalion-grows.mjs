@@ -6,6 +6,9 @@
 //   front    Hoth in the Jedi's story: a stretch of the Doorkeepers, two of Kast's, two flags; in a lone battle there one look throughout
 //   kit      what they wear: their old paint until Jakku, one colour after it, in the squad, in a scene and in every other mode; chosen, it changes
 //   wall     the door with the names on it, who isn't there any more, and what the others say of it; Wick's tent
+//   captain  what the ARC trooper of the same save did is in it: the voice on the channel, and the Captain sat with Wick once his story is over
+//   channel  the Broadcast: Sexton on the open channel while the signal is held, and the lift door hearing Wick put his rifle down
+//   orders   the trooper's wheel says a man can be picked by himself, and whose turn it is once one is
 //   yard     the camp by the stair on Tython: who is there by how far the story is, what they say, and both colours changed there
 // ONLY=pens,kit runs just those · SHOTS=dir takes pictures.   npm run build && npm run smoke:battalion-grows
 import { writeFileSync } from 'fs';
@@ -29,7 +32,7 @@ const install = () => {
     for (let k = 0; k < 8 && i() < n; k++){ const w = i(); need(until(() => !!o(), 900), w + ' never begins'); GAME.skipObjective(); need(until(() => i() !== w, 300), 'objective ' + w + ' can\'t be skipped'); step(6); } need(i() === n && until(() => !!o() && M().s, 900), 'never got to ' + n); step(20, tick()); heard.length = 0;
   };
   const said = (L, secs = 60) => { for (const [, say] of L){ const k = String(say).slice(0, 14); need(until(() => heard.some(h => h.startsWith(k)), 60 * secs, tick(() => { if (G.gt % 1 < 0.02) T.clear(); })), 'never said: ' + say + ' · heard: ' + heard.slice(-6).join(' / ')); } };
-  const profile = (o) => { const p = GAME.battalionGrows.profile('jedi'); Object.assign(p, { cleared: {}, won: 0, battalion: null }, o); };
+  const profile = (o) => { const p = GAME.battalionGrows.profile('jedi'); GAME.battalionGrows.profile('trooper').won = 0; Object.assign(p, { cleared: {}, won: 0, battalion: null }, o); };
   const shot = async (name, from, to, fov = 50) => { if (!window.SHOTS) return; const { gfx } = GAME, c = GAME.camera; if (from){ c.position.set(...from); c.lookAt(...to); c.fov = fov; c.updateProjectionMatrix(); c.updateMatrixWorld(true); } let url; __drawn(() => { gfx.composer.render(); gfx.composer.render(); url = gfx.renderer.domElement.toDataURL('image/jpeg', 0.9); }); await snap(name, url); };
 
   window.PLAYS = {
@@ -85,6 +88,23 @@ const install = () => {
       const kitOf = () => GAME.battalionGrows.kit().join(), [px, pz] = GAME.battalionGrows.camp.pots[0], [lx, lz] = GAME.battalionGrows.camp.pots[1];
       put(px, pz - 1.2); step(6); need(/COLOUR/.test(prompt()), 'no paint: ' + prompt()); f(); step(6); need(kitOf() === '1,0', 'paint: ' + kitOf()); put(lx, lz - 1.2); step(6); need(/LINE/.test(prompt()), 'no line: ' + prompt()); f(); step(60, tick()); need(kitOf() === '1,1', 'line: ' + kitOf()); await view('yard-blue', [-1.5, 2.4, -8], [3, 1.6, 0], 60);
       put(fx, fz + 3); step(3); need(Math.hypot(P().x - fx, P().z - fz) > 0.5, 'you stand in the fire');
+    },
+    async captain(){
+      const Y = () => GAME.zone.valleyNow().yard, tro = GAME.battalionGrows.profile('trooper'), was = { won: tro.won, tales: tro.tales }, ALL = { 'after-you': 1, lothal: 1, hoth: 1, 'trial-knight': 1, jakku: 1 };
+      const go = (o, t = {}) => { profile(o); Object.assign(tro, { won: 0, tales: { trooper: { did: {}, picks: {}, got: {} } } }, t); G.chapter = -1; G.actTwo = null; GAME.zone.startZone('tython'); G.mode = 'play'; step(10); }, prompt = () => { const e = q('#zoneqp'); return e && e.classList.contains('on') ? e.textContent : ''; }, who = () => Y().people.map(p => p.who).join(), talk = (w) => { const p = Y().people.find(p => p.who.includes(w)); need(p, w + ' is not there: ' + who()); put(p.x - 0.9, p.z + 0.9); step(6, tick()); GAME.clearComms(); step(6, tick()); heard.length = 0; f(); step(60 * 4, tick()); return heard.join(' / '); };
+      try { go({ cleared: ALL }); need(!/CAPTAIN/.test(who()), 'he is there before his own story is over'); need(!GAME.battalionGrows.roll().heard, 'they heard a warning nobody gave');
+      go({ cleared: ALL }, { won: 1, tales: { trooper: { did: {}, picks: { halcyon: 'warned' }, got: {} } } }); need(GAME.battalionGrows.roll().heard && GAME.battalionGrows.roll().captain, 'it doesn\'t know: ' + JSON.stringify(GAME.battalionGrows.roll())); heard.length = 0;
+      const p = Y().people.find(p => /CAPTAIN/.test(p.who)); put(p.x + 0.9, p.z - 0.9); step(6, tick()); need(/WICK/.test(prompt()), 'the nearer of the two: ' + prompt()); f(); need(until(() => heard.some(h => /That is all there is to it|Tonight we will/.test(h)), 60 * 40, tick()), 'the two of them never say it: ' + heard.join(' / ')); if (window.SHOTS) for (const e of document.querySelectorAll('canvas')) e.style.visibility = 'visible'; await shot('captain', [p.x + 3.4, 2.1, p.z + 2.9], [p.x - 0.3, 1.35, p.z + 0.1], 48);
+      need(/say no once/.test(talk('CAPTAIN')), 'and afterwards: ' + heard.join(' / ')); let rec = ''; for (let n = 0; n < 6 && !/on a list/.test(rec); n++) rec = talk('SEXTON'); need(/on a list/.test(rec), 'the Commander never says what he heard: ' + rec);
+      go({ cleared: { ...ALL, 'open-door': 1 }, battalion: { first: 'hoth', wall: ['LATCH', 'INDEX', 'WICK'], gone: { wick: true } } }, { won: 1 }); need(/too late for him/.test(talk('CAPTAIN')), 'with Wick gone: ' + heard.join(' / ')); } finally { Object.assign(tro, was); }
+    },
+    async channel(){
+      G.hero = 'trooper'; GAME.setHero('trooper'); G.chapter = -1; const O = GAME.MISSIONS.broadcast.objectives, n = O.findIndex(o => o.kind === 'hold'); need(T.start('broadcast', n), 'the broadcast'); const [x, z] = M().o.at; heard.length = 0; let k = 0;
+      need(until(() => heard.some(h => /thirty-one men/.test(h)), 60 * 60, tick(() => { put(x, z); if (++k % 60 === 0) T.clear(); })), 'nobody on the channel: ' + heard.join(' / ')); G.hero = 'jedi'; GAME.setHero('jedi');
+    },
+    orders(){
+      G.hero = 'trooper'; GAME.setHero('trooper'); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; step(20); GAME.squad.spawnSquad(3); step(30); const key = (on, k, code) => document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, code, bubbles: true }));
+      key(true, 'h', 'KeyH'); step(40); need(GAME.squad.wheelOpen(), 'no wheel'); const h = () => q('.sw-h').textContent, a = h(); need(/PRESS HIS NUMBER/.test(a), 'it says ' + a); key(true, '2', 'Digit2'); key(false, '2', 'Digit2'); step(6); const name = GAME.squad.allies[1].name; need(h().includes('ONLY ' + name) && q('.sw-t').textContent, 'picked: ' + h()); key(false, 'h', 'KeyH'); step(6); need(!GAME.squad.wheelOpen(), 'it stays open'); G.hero = 'jedi'; GAME.setHero('jedi'); note(name);
     },
     async wall(){
       const Y = () => GAME.zone.valleyNow().yard, C = GAME.battalionGrows.camp, [wx, wz] = C.wall.at, a = C.wall.yaw, ALL = { 'after-you': 1, lothal: 1, hoth: 1, 'trial-knight': 1, jakku: 1 }, go = (o) => { profile(o); G.chapter = -1; G.actTwo = null; GAME.zone.startZone('tython'); G.mode = 'play'; step(10); }, prompt = () => { const e = q('#zoneqp'); return e && e.classList.contains('on') ? e.textContent : ''; };

@@ -12,7 +12,7 @@
 
 import { YARD } from './zone-tython.js';
 
-const HERO = 'YOU', SEX = 'COMMANDER SEXTON', TALLY = 'TALLY', HINGE = 'HINGE';
+const HERO = 'YOU', SEX = 'COMMANDER SEXTON', TALLY = 'TALLY', HINGE = 'HINGE', CAPT = 'THE CAPTAIN';
 
 export const MEN = { door: 12, lothal: [30, 18], hoth: [60, 40] };
 
@@ -65,6 +65,7 @@ export const CAMP = {
       ['pens', 'They still sleep facing the door. Give them a month.'],
       ['hoth', 'Her men keep a tidier camp than mine. I have told her so. She was unbearable about it.'],
       ['kit', 'I had forgotten what it is to look down a line and see one colour.'],
+      ['heard', 'We were on a list, once. A voice came over an open channel and read out our numbers and told us to run. A stranger. I still have the recording.'],
       ['open', 'Nobody will write down what they did at Longwater, General. So we painted it on a door.']] },
     { who: HINGE, need: 1, at: [0.1, 0.7], face: -1.9, say: [
       [1, 'The little one with the tooka comes down every evening. She says she is inspecting us.'],
@@ -82,6 +83,16 @@ export const CAMP = {
       ['pens', 'Every one of them from that prison still had a chip in. Every one of them said no anyway. I do not have a word for that.'],
       ['open', 'Wick was the last name on my list. I have torn up the list.'],
       ['open', 'I kept his place on my list. I know he is not coming. Leave it.', 'wick']] },
+    // THE CAPTAIN of the ARC trooper's own story, once this save has finished it: nobody ever switched his chip off, and he says no to it every night
+    // (data/lift-door.js). duo: what the two of them say the first time you walk up, by how things stand; the first that holds
+    { who: CAPT, need: 'captain', at: [-10.2, -0.5], face: 2.4, duo: [
+        ['wick', [[CAPT, 'I am too late for him. I would have liked to tell him he was not the only one.'], [HERO, 'He knew somebody was up there, Captain.'], [CAPT, 'He should have known who.']]],
+        ['open', [['WICK', 'It is out, Captain. You do not have to keep coming.'], [CAPT, 'Mine is still in there, lad. I come because it is easier with two.'], ['WICK', 'Then sit down. Same as always.'], [CAPT, 'It asks.'], ['WICK', 'And you say?'], [CAPT, 'No. Not tonight either.']]],
+        [1, [['WICK', 'Mine still talks to me at night, sir.'], [CAPT, 'So does mine. Eight years. Nobody ever switched it off.'], ['WICK', 'Then how do you sleep, with nobody tying the door?'], [CAPT, 'It asks. I say no. Then I go to sleep. That is all there is to it.'], ['WICK', 'Every night?'], [CAPT, 'Every night. Tonight we will say it together.']]] ],
+      say: [
+        [1, 'You only ever have to say no once, General. It is only that it is always tonight.'],
+        ['open', 'He does not need me here any more. Best thing anybody has said to me in eight years.'],
+        ['open', 'There is a lamp by his tent. I trim it when I come.', 'wick']] },
     { who: TALLY, need: 'pens', at: [8.1, -1.1], face: -1.6, say: [
       ['pens', 'They named me Tally because I kept count. Thirty-one children in that yard. All of them out.'],
       ['kit', 'Nobody here has asked for my number. Not once.'],

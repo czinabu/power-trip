@@ -9,7 +9,7 @@ function render(){
   if (!storyLog.length) add(list, 'p', 'lg-none', 'Nobody has said anything yet. Lines from the story show up here as you hear them.');
   for (const s of storyLog){
     add(list, 'h4', 'lg-at', s.place);
-    for (const l of s.lines){ const r = add(list, 'p', 'lg-line', ''); if (l.who) add(r, 'b', '', l.who); add(r, 'span', '', l.say); }
+    for (const l of s.lines){ const r = add(list, 'p', 'lg-line', ''); if (l.who){ const b = add(r, 'b', '', l.who); if (l.via) b.dataset.via = l.via; } add(r, 'span', '', l.say); }
   }
 }
 export function setStoryLog(open){

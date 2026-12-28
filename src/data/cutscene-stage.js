@@ -7,6 +7,7 @@
 //   goal   that line (short: what to do, not why; the scene has just said why)
 //   holo   speakers who are somewhere else: they stand in as a flickering blue hologram (a call, a transmission)
 //   off    speakers heard only over comms: no figure at all (the hero listens; the line carries a comms mark)
+//   far    heard on the field itself, across it, with no figure of the scene's own (Vael in his chains): no comms mark
 //   on     the story's voice in person (by default the voice is in the hero's ear unless the talk has them there)
 //   stay   false: nobody stays on the field after this opening (by default whoever data/cast.js marks `stays` and was
 //          there in person hangs back behind the hero for walk-up lines: game/onset.js)
@@ -54,7 +55,7 @@ export const STAGE = {
     chase: { goal: 'Run Ilsa down before she reaches her ship.', off: ['GENERAL KAST'] },
     return: { goal: 'Break the three seals and open the Sith gate.', where: 'JEDHA, THE TEMPLE\'S GREAT HALL AT NIGHT', oneshot: true },
     spearhead: { goal: 'Break the line before the Citadel door, and take the gate.', on: ['GENERAL KAST'], oneshot: true },
-    chains: { goal: 'Break the chains and get the children out.', off: ['MASTER VAEL'], oneshot: true },
+    chains: { goal: 'Break the chains and get the children out.', far: ['MASTER VAEL'], oneshot: true },
     exegol: { goal: 'Fight through his guard to the throne. End Darth Vexis.', on: ['GENERAL KAST'], oneshot: true },
   },
   mando: {

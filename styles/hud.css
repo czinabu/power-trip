@@ -652,8 +652,6 @@ body.pic-on #hud>:is(#xh,#reticle,#waypoint),body.pic-on #threats{opacity:0 !imp
 #cutscene.holding .cs-ring{opacity:1;transform:rotate(-90deg) scale(1.25)}
 #cutscene.holding .cs-skip{color:rgba(230,240,255,.9)}
 /* a voice in the hero's ear (not someone on set): the name carries a comms mark, the line sits in italics */
-#cutscene .cs-line.comms .cs-who::before{content:'';display:inline-block;width:7px;height:7px;margin:0 8px 1px 0;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;animation:csPing 1.1s ease-in-out infinite}
-#cutscene .cs-line.comms .cs-say{font-style:italic}
 /* the place under a scene on set, high on the left under the top bar */
 #cutscene .cs-where{position:absolute;left:6vw;top:calc(var(--bars,11vh) + 3vh);font-size:clamp(11px,1vw,14px);letter-spacing:3px;color:rgba(230,240,255,.8);text-shadow:0 1px 6px #000;opacity:0}
 #cutscene.mando .cs-where{border-color:#ffa040}
@@ -666,7 +664,6 @@ body.pic-on #hud>:is(#xh,#reticle,#waypoint),body.pic-on #threats{opacity:0 !imp
 #cutscene .cs-gh{margin-top:10px;font:700 clamp(20px,2.4vw,34px)/1.25 var(--font-display,inherit);letter-spacing:1.5px;color:#fff;text-shadow:0 1px 3px #000,0 2px 18px rgba(0,0,0,.9)}
 @keyframes csGoal{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes csGoalOut{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,0)}}
-@keyframes csPing{50%{opacity:.35}}
 @keyframes csIn{from{opacity:0}to{opacity:1}}
 @keyframes csTop{from{transform:translateY(-100%)}to{transform:none}}
 @keyframes csBot{from{transform:translateY(100%)}to{transform:none}}

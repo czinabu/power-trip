@@ -25,6 +25,7 @@ import { boltHome } from './minds.js';
 import { buildHeroAlly, attachHeroAlly, dropHeroAlly, stepHeroAlly, stepHeroPuppet, heroCut, heroDeflect } from './hero-ally.js';
 
 export const isGuardian = (name) => !!GUARDIANS[name];
+export const guardians = [];   // whoever is on the field now
 export function makeGuardian(name, x, z, yaw){
   const def = GUARDIANS[name], hs = buildHeroAlly(def), g = hs.group;
   g.position.set(x, groundAt(x, z, 3.2), z); g.rotation.y = yaw;
@@ -34,9 +35,10 @@ export function makeGuardian(name, x, z, yaw){
   attachHeroAlly(a, hs, () => strike(a));
   // (the foes give them room as they do anyone being walked out, but nobody is sent to shoot at them: game/civilians.js)
   a.civ = { m: g, r: 0.45, h: 2.1, guard: true, hit: (by, kind) => caught(a, by, kind) };
+  guardians.push(a);
   return a;
 }
-export function dropGuardian(a){ if (a && a.hb){ scene.remove(a.group); dropHeroAlly(a); } }
+export function dropGuardian(a){ if (a && a.hb){ const i = guardians.indexOf(a); if (i >= 0) guardians.splice(i, 1); scene.remove(a.group); dropHeroAlly(a); } }
 export const guardianWire = (a) => a.hb.act;
 
 const live = (e) => !e.dead && !e.converted && e.state !== 'spawn' && !e.t.beast && !e.dummy;

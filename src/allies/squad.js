@@ -129,12 +129,13 @@ export function addSquadmate(at, opts){
   // the ARMORY LOCKER's SQUAD SPECIALIST (data/trooper-locker.js): the trooper's first squadmate (SGT. VANT) fights in
   // the specialist's role. Only the hero's own roster, never a battle setup's asked-for role or a story's guest
   const spec = isTrooper() && !askRole && !(opts && opts.def) && def === team ? squadSpecialist() : null;
+  const wear = firstWear && def.name === firstPick && !(opts && opts.def) ? { ...def, ...firstWear } : def;
   const role = (opts && opts.roleObj) || SQUAD.roles[spec ? spec.role : def.role];   // (roleObj: an apprentice's own numbers, allies/apprentice.js)
-  const t = inKit({ model: def.model, color: def.color, eye: def.eye, cloth: def.cloth, scale: def.scale || 1, ranged: !role.melee, weapon: def.weapon, look: def.look, door: def.door });   // (look: a named saber look, enemies/saberist.js)
+  const t = inKit({ model: def.model, color: def.color, eye: def.eye, cloth: wear.cloth, scale: def.scale || 1, ranged: !role.melee, weapon: def.weapon, look: def.look, door: def.door });   // (look: a named saber look, enemies/saberist.js)
   // a HERO-CLASS squadmate (data/hero-allies.js: a Jedi, a Mandalorian, an ARC trooper) is the hero's own model, posed by
   // the hero's own animation (allies/hero-ally.js); everyone else is a trooper-model figure
   const hs = def.hero ? buildHeroAlly(def) : null;
-  const g = hs ? hs.group : buildEnemyMesh(t, def.variant != null ? { variant: def.variant } : undefined);
+  const g = hs ? hs.group : buildEnemyMesh(t, wear.variant != null ? { variant: wear.variant } : undefined);
   const pp = playerPos(), fx = Math.sin(G.yaw), fz = Math.cos(G.yaw);
   const want = at || { x: pp.x - fx * 3 + rand(-2, 2), z: pp.z - fz * 3 + rand(-2, 2) };
   const s = findClearSpawn(want.x, want.z, 0.9);
@@ -156,8 +157,8 @@ export function addSquadmate(at, opts){
 // squad a mode calls in brings one fewer (a mission's squad of three: two and the apprentice)
 const slotHold = { n: 0 };
 // THE SECOND (the trooper's apprentice): the squadmate called in first, so whoever you promoted is always along
-let firstPick = null;
-export function setFirstPick(name){ firstPick = name || null; }
+let firstPick = null, firstWear = null;   // (wear: { cloth, variant } over that one's build: the second's looks, allies/apprentice-wear.js)
+export function setFirstPick(name, wear = null){ firstPick = name || null; firstWear = wear; }
 export function holdSquadSlot(on){ slotHold.n = on ? 1 : 0; }
 // THE SECOND'S RALLY (the trooper's apprentice): while the hero is down, the squad hits this much harder
 let rally = 1;

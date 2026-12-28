@@ -279,6 +279,22 @@ foundling and the second, laid out by what you want to know:
 
 ![Before and after](screenshots/apprentice-panel.jpg)
 
+**CHANGE LOOK**, across the foot of their picture, opens the wardrobe (`ui/apprentice-wardrobe.js`): the big picture is them as you dress
+them, a tab for each part, and a tile for each look with a picture of them in it. A locked one stands there dimmed, and the line at the foot
+says what earns it. Looks only, never a number.
+
+- What there is and what earns it: `data/apprentice-wardrobe.js` (a stage, lessons, the trial, the family's mission, or experience in all).
+  Add a line there and it has its tile, its picture and its lock.
+- What is picked is on the profile (`apprentice.wear`) and laid over their stage's look by `allies/apprentice-wear.js`, which everything that
+  builds them asks: the field, the hub, the trial, the farm, the trooper's squad. A scene about an earlier day keeps that day's clothes.
+- The first look of every part, Usual, is what they wear by themselves and still grows with them.
+- **Tavi's lightsaber is out, on the belt, until there is a fight** (`allies/ally-blade.js`): it lights as foes close in or with any fight
+  move, and goes out after a moment's calm, as yours does. Lessons and scenes on the mat say for themselves.
+
+Test: `npm run smoke:apprentice-look`.
+
+![The wardrobe](screenshots/apprentice-wardrobe.jpg)
+
 ## Raising Tavi
 
 What the Jedi does with Tavi once they are taken on. All of it waits at Tavi's post in the training wing, alone only.

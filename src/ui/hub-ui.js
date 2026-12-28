@@ -58,6 +58,8 @@ import { playDay } from '../game/tavi-scenes.js';
 import { startLesson } from '../game/lesson.js';
 import { apprenticeOf } from '../game/profile.js';
 import { apprenticePanel } from './apprentice-panel.js';
+import { wardrobeOptions, wardrobePanel, fillTiles } from './apprentice-wardrobe.js';
+import { WARDROBE, WEAR_WORDS } from '../data/apprentice-wardrobe.js';
 import { LESSON_ICON } from '../data/apprentice-panel.js';
 import { challengeable, duelOnHere, toBalcony, practiceOnArrive, duelState, honours } from '../game/duel-mode.js';
 import { openChallenge, openHonours } from './duel-ui.js';
@@ -232,9 +234,11 @@ function options(s){
 let appLine = 0;
 const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const put = (at, ic, b, more) => ({ ...b, at, ic, ...more });
+let appWear = null;   // the wardrobe's open tab, or null: their panel (ui/apprentice-wardrobe.js)
 function apprenticeOptions(){
   const D = apprenticeDef(), st = apprenticeOf(), name = apprenticeName(), home = G.hubId && curHub().home ? curHub().home.toLowerCase() : 'home';
   const re = (fn) => () => { fn(); render(); }, stay = { stay: true };
+  if (appWear) return wardrobeOptions(appWear, (row) => { appWear = row; render(); }, re);
   const out = [];
   if (!apprenticeMet()){   // (the way to one: the next step's own button. In a party the host picks what's played)
     const s = apprenticeSteps().find(x => !x.ok), q = s && SIDE_BY_ID[s.go];
@@ -250,6 +254,7 @@ function apprenticeOptions(){
   else if (!st.taken) out.push(put('main', 'party', B(D.take, D.takeLine, re(() => { takeApprentice(); appLine = 0; })), stay));
   if (st.taken && G.hero === 'jedi') out.push(...taviOptions());
   if (st.taken && name){
+    out.push(put('look', WARDROBE[G.hero][0].ic, B(WEAR_WORDS.open, WEAR_WORDS.say, () => { appWear = WARDROBE[G.hero][0].id; render(); }), stay));
     const tr = G.hero === 'trooper', nm = nice(name);
     out.push(put('side', 'call', B('TALK', 'Hear what ' + nm + ' has to say', re(() => { appLine++; })), stay));
     out.push(st.home ? put('side', 'party', B(tr ? 'BACK TO SECOND' : 'BRING ALONG', tr ? nm + ' leads the squad again when you go down' : nm + ' fights beside you again in solo play', re(() => setApprenticeHome(false))), stay)
@@ -282,6 +287,11 @@ function render(){
   if (station.act === 'travel') return renderMap();
   if (station.act === 'galaxy' || station.act === 'helm') return renderShip(station.act);
   const list = options(station);
+  if (appWear && station.act === 'apprentice'){
+    const again = !!panel.querySelector('.ap-box');
+    panel.innerHTML = wardrobePanel(appWear, list, partyLine()); panel._list = list; if (again) panel.querySelector('.hb-box').classList.add('gx-again');
+    fillTiles(panel, appWear); return;
+  }
   if (station.act === 'apprentice'){ panel.innerHTML = apprenticePanel(station.name, list, { line: appLine, party: partyLine(), alone: party() }); panel._list = list; return; }
   panel.innerHTML = '<div class="hb-box hb-a-' + station.act + '">' + headHTML(station.name,
       station.act === 'keeps' ? KEEPSAKE_WORDS.head : '', partyLine()) +
@@ -298,7 +308,7 @@ function open(s){
     if (document.pointerLockElement) document.exitPointerLock();
     options(s)[0].go(); return true;
   }
-  station = s;
+  station = s; appWear = null;
   if (s.act !== 'raid' && s.act !== 'ready') takeRaidJump();   // (a raid picked at the helm jumps only from its own page)
   welcomeStation(s);   // (the welcome tour's stop reached, or the hero off on their own: game/hub-welcome.js)
   G.skillSelect = true; G.sbMenu = true;   // holds the temple still and keeps the pause screen away while the cursor is free
@@ -525,7 +535,7 @@ setHubPanelCloser(closeHubPanel);
 panel.addEventListener('click', (e) => {
   e.stopPropagation(); audioInit();
   if (e.target === panel || e.target.closest('[data-x]')){ closeHubPanel(); return; }
-  const o = e.target.closest('.hb-o,.hm-wing[data-i],.hw-row[data-i],.hw-pin,.gx-w[data-i]'); if (!o) return;
+  const o = e.target.closest('.hb-o,.hm-wing[data-i],.hw-row[data-i],.hw-pin,.gx-w[data-i],.hb-x[data-i]'); if (!o) return;
   const b = panel._list[o.dataset.i != null ? +o.dataset.i : +o.dataset.p + 2];   // (a welcome pin: the place it marks)
   if (!b || !b.go){ return; }
   if (b.lock){ S.uiDeny(); o.classList.remove('shake'); void o.offsetWidth; o.classList.add('shake'); return; }

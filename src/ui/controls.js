@@ -216,6 +216,7 @@ const TIPS = {
 };
 
 import { heroName } from '../game/wardrobe.js';
+import { shownPower, veil } from '../game/not-yet.js';
 import { TELLS, tellCss } from '../fx/tells.js';
 import { formOffered, refreshSandboxScope, storyReached } from '../game/sandbox-unlocks.js';
 import { PAD_GLYPHS, PAD_MENU, padLayout } from '../data/gamepad.js';
@@ -301,7 +302,8 @@ function wireTip(el){
    together, so a row may name the other half. */
 const POWER_ROWS = {
   'Pull · hold to Grasp': ['pull'], 'The Force path': ['path'], 'Barrier': ['barrier', 'throw'], 'Jump attack': ['jslam', 'mend'], 'Judgement': ['judge', 'repulse'],
-  'Jetpack thrust': ['jet1'], 'Jet dive / rocket boost': ['jet1'], 'Air dodge': ['jet1'], 'Jet charge': ['jet1'],   // (the jetpack: forged at the close of Act I)
+  'Jetpack thrust': ['jet1'], 'Jet dive / rocket boost': ['jet1'], 'Air dodge': ['jet1'], 'Jet charge': ['jet1'],
+  'Boost in the air': ['jet1'], 'Swoop': ['jet1'], 'Flare': ['jet1'], 'Hover': ['jet1'],   // (the jetpack: forged at the close of Act I)
   'Flamethrower': ['flame'], 'Grappling hook': ['grapple', 'mslam'], 'Whistling Birds': ['birds', 'deto'], 'Bacta stim': ['bacta'], 'Jetpack missile': ['jetmissile'],
   'Spear stab': ['disruptor'], 'Darksaber heavy cut': ['darksaber'], 'Darksaber finisher': ['darksaber'], 'Ignite / retract Darksaber': ['darksaber'], 'Darksaber throw': ['darksaber'],
 };
@@ -316,14 +318,17 @@ export function renderControls(hero){
   // (a power's or gadget's row the same way: POWER_ROWS, once the story has handed it out anywhere)
   refreshSandboxScope();
   const knows = (ids, any) => !ids || (any ? ids.some(formOffered) : ids.every(formOffered));
-  const reached = (action) => TAUGHT_ROWS[action] ? learned(TAUGHT_ROWS[action]) : !POWER_ROWS[action] || POWER_ROWS[action].some(id => storyReached(id, hero));
+  const reached = (action) => TAUGHT_ROWS[action] ? learned(TAUGHT_ROWS[action]) : !POWER_ROWS[action] || POWER_ROWS[action].some(id => storyReached(id, hero) && (hero !== 'mando' || shownPower(id)));
   const tips = (TIPS[hero] || TIPS.jedi).filter(t => typeof t === 'string' || knows(t.forms)).map(t => typeof t === 'string' ? t : t.t)
+    .map(t => hero === 'mando' ? veil(t) : t).filter(Boolean)
     .map(t => device === 'pad' ? padTip(t, hero) : keyProse(t, hero));
   let html = '';
   for (const g of groups){
     html += '<div class="cg' + (g.adv ? ' adv' : '') + '"><h4>' + g.title + '</h4>';
-    for (const [keys, action, note, adv, forms] of g.rows) if (knows(forms, true) && reached(action))
+    for (const [keys, action, full, adv, forms] of g.rows) if (knows(forms, true) && reached(action)){
+      const note = hero === 'mando' ? veil(full) : full;   // (his notes name nothing the story still keeps: game/not-yet.js)
       html += '<div class="cr' + (adv ? ' adv' : '') + '" tabindex="0"><div class="ck">' + keycaps(keys) + '</div><div class="ca">' + action + (note ? '<small>' + note + '</small>' : '') + '</div></div>';
+    }
     html += '</div>';
   }
   html += '<div class="cg wide adv"><h4>GOOD TO KNOW</h4><ul class="tips">' + tips.map(t => '<li>' + t + '</li>').join('') + '</ul></div>';

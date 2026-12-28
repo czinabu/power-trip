@@ -8,6 +8,7 @@
 // same breath, and the model should be rebuilt once, for where it ends up, not twice.
 
 import { player, ownsPack } from '../state.js';
+import { packKnown } from './not-yet.js';
 
 let refit = null;   // ui/customizer.js refitPack, handed in (it loads after this)
 export const packHooks = { set refit(fn){ refit = fn; } };
@@ -23,5 +24,8 @@ export function packChanged(){
     if (worn() !== ownsPack() && refit) refit();
   });
 }
+// the picks as every figure that isn't in a run wears them (the home screen's, the customizer's, the loading screen's picture): no pack
+// before his story has given him one
+export const standPicks = (picks) => packKnown() ? picks : { ...picks, packless: true };
 // the picks as worn, with the pack left off while the run hasn't earned it (what a co-op partner is sent)
 export const packPicks = (picks) => ownsPack() ? picks : { ...picks, packless: true };

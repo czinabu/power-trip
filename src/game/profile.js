@@ -13,6 +13,7 @@ import { G } from '../state.js';
 import { TRACKS, LADDERS, CREST, PRIZE_SET, RANK_XP, TRIALS, LAST_CHAPTER, JEDI_TREE, RANK_SKILLS, RANK_CARD } from '../data/profile.js';
 import { ALIGN, ALIGN_RANK } from '../data/alignment.js';
 import { partEarned, earnProgress } from '../data/saber-parts.js';
+import { shownPart } from './not-yet.js';
 import { benchOf, earnableOf, partRow, inAppearance, BENCH_NAME, BENCH_BUTTON, BENCH_KICKER } from '../data/hero-benches.js';
 import { MAX_TIER } from '../data/ngplus.js';
 import { MEDALS, MEDAL_BIT } from '../data/medals.js';
@@ -217,7 +218,7 @@ function settleParts(hero, p, atClose, topCard = false){
   p.parts = [...have];
 }
 // the PRIZES page has shown what was won since it was last open (ui/prizes-ui.js)
-export const partNews = (hero = G.hero) => profileOf(hero).news || [];
+export const partNews = (hero = G.hero) => (profileOf(hero).news || []).filter(k => shownPart(...k.split(':')));
 export function seePartNews(hero = G.hero){ const p = profileOf(hero); if (p.news && p.news.length){ p.news = []; save(); } }
 
 /* ---------- rank XP: the hooks ---------- */

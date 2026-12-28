@@ -283,6 +283,10 @@ import './ui/menubar.js';   // the bar that ties the home screen's tabs and ever
 import './ui/files-ui.js';   // the title screen's save file line and the files panel   // NEW GAME / SAVE GAME / LOAD GAME and the save-slot panel
 import { KILLCAM } from './data/killcam.js';
 import { updateFilm, filmDraw, filmNow, forceFilm } from './engine/film-look.js';   // a scene's soft background, colour and grain
+import { standing } from './world/persons.js';
+import { buildCivilian } from './enemies/civilian.js';
+import { makeFigure } from './game/cast.js';
+import { crowdOf } from './fx/crowd.js';
 import { updateMood, moodDraw, moodInfo } from './fx/mood-light.js';   // the blade lights a big moment
 import { endingState } from './game/endings.js';
 
@@ -494,6 +498,7 @@ Object.assign(window.GAME, { APPRENTICE, padawanNow });   // the Padawan, the fo
 Object.assign(window.GAME, { wind: { gust, setBreeze } });   // the air the cloth moves in, for tools/shots/cloth.mjs
 Object.assign(window.GAME, { hearing: spaceInfo });   // the room as the echo has it (audio/space.js), for tests
 Object.assign(window.GAME, { endings: endingState, missionHud: { list: missionChecklist, target: objectiveTarget, retry: retryMission } });   // the ship, the prize and the gunships (game/endings.js), for tests
+Object.assign(window.GAME, { persons: { standing, civilian: buildCivilian, figure: makeFigure, crowd: crowdOf, scene } });   // whoever takes up room (world/persons.js), for tests
 Object.assign(window.GAME, { work: workInfo });   // the handwork prompt (game/handwork.js), for tests
 import { frontState, setupFront, clearFront, frontSec, frontPush } from './game/front.js';
 import { FRONT } from './data/front.js';

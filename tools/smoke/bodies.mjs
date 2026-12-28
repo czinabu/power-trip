@@ -2,7 +2,7 @@
 // SOLID BODIES SMOKE — nobody walks through an enemy (player/contact.js, enemies/heroroom.js), on the BUILT game with the clock
 // held (a fixed 1/60 s a frame). For each hero: a run straight at a foe stops at its body, a run at its shoulder slides round it, a
 // line of them holds, a foe that comes at him stops at his body and never moves him, and a dodge, a slide and a jump still get him
-// out of a crowd.
+// out of a crowd. Then the same for everybody who is not a foe (world/persons.js): people, story figures, the squad, a crowd's.
 //   npm run build && npm run smoke:bodies          (HEROES=jedi for one; DIST=<index.html> for another build)
 
 import { chromium } from 'playwright';
@@ -91,6 +91,35 @@ for (const hero of (process.env.HEROES || 'jedi,mando,trooper').split(',')){
     { clear(); const e = foe('grunt', 0, 5); let near = 9;
       key('w', true); step(12); key(' ', true); step(5); key(' ', false); step(70, () => { if (pp.y < 1.2) near = Math.min(near, flat(pp, e.group.position)); });
       ok('a jump at one never leaves him in it', flat(pp, e.group.position) > 0.6, { d: +flat(pp, e.group.position).toFixed(2), near: +near.toFixed(2), z: +pp.z.toFixed(2) }); }
+    // EVERYBODY ELSE (world/persons.js): somebody being got out, a story figure, a squadmate, a crowd's own, a foe he has turned
+    const { persons } = GAME, put = (g, x, z) => { g.position.set(x, 0, z); g.rotation.y = Math.PI; if (!g.parent) persons.scene.add(g); return g; };
+    const mate = (x, z) => { squad.addSquadmate({ x, z }); const a = squad.allies[squad.allies.length - 1]; a.group.position.set(x, 0, z); return a; };
+    const runAt = (name, at, drop, turn = 90) => { let near = 9; key('w', true); step(turn, () => { near = Math.min(near, flat(pp, at())); }); key('w', false);
+      ok('a run at ' + name + ' stops at their body', near > 0.45 && near < 1.4 && pp.z < at().z, { near: +near.toFixed(2), z: +pp.z.toFixed(2) }); if (drop) drop(); };
+    { clear(); const g = put(persons.civilian('archivist', 1), 0, 4); runAt('somebody being got out', () => g.position, () => g.removeFromParent()); }
+    { clear(); const g = put(persons.civilian('youngling', 1), 0, 4); runAt('a child', () => g.position, () => g.removeFromParent()); }
+    { clear(); const F = persons.figure('MASTER VAEL', 0, 4, Math.PI); runAt('a story figure', () => F.g.position);
+      F.g.visible = false; clear(); key('w', true); step(90); key('w', false); ok('one who is not there takes up no room', pp.z > 5, { z: +pp.z.toFixed(2) }); F.g.visible = true;
+      clear(); F.g.rotation.x = -1.4; step(20); key('w', true); step(90); key('w', false); ok('nor does one who lies on the ground', pp.z > 5, { z: +pp.z.toFixed(2) }); F.g.removeFromParent(); }
+    { clear(); const F = persons.figure('MASTER VAEL', 0, 4, Math.PI, { holo: true }); step(20); key('w', true); step(90); key('w', false); ok('nor does a hologram', pp.z > 5, { z: +pp.z.toFixed(2) }); F.g.removeFromParent(); if (F.base) F.base.removeFromParent(); }
+    { clear(); const C = persons.crowd({ model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: 0x2f7fd6, scale: 1, ranged: true }, 2); persons.scene.add(C.group); C.step(0.016); C.set(0, 0, 0, 4, 0, 'stand', 0, 1); C.flush();
+      runAt('one of a crowd', () => ({ x: 0, z: 4 }), () => C.group.removeFromParent()); }
+    { clear(); const e = foe('grunt', 0, 4); e.converted = true; e.convT = 99; runAt('a foe he has turned', () => e.group.position); }
+    // one who walks into him takes him along with them, and is never walked through
+    { clear(); const g = put(persons.civilian('archivist', 2), 0, 4); let near = 9; step(200, () => { g.position.z -= 1.4 / 60; near = Math.min(near, flat(pp, g.position)); });
+      ok('one on a walk of their own does not walk through him', near > 0.4, { near: +near.toFixed(2), he: +pp.z.toFixed(2) }); g.removeFromParent(); }
+    // the squad: never in him, never in each other, never in a foe, and out of his way when he walks at them
+    { clear(); const A = [mate(0, 3), mate(1.2, 3), mate(-1.2, 3)]; step(60); let near = 9, own = 9; const all = () => { for (const a of A){ if (a.state === 'down') continue; near = Math.min(near, flat(pp, a.group.position)); for (const b of A) if (b !== a) own = Math.min(own, flat(a.group.position, b.group.position)); } };
+      const z0 = pp.z; key('w', true); step(150, all); key('w', false);
+      ok('he never runs through his squad', near > 0.5, { near: +near.toFixed(2) }); ok('...nor they through each other', own > 0.5, { own: +own.toFixed(2) });
+      ok('...and they do not hold him up', pp.z - z0 > 6, { went: +(pp.z - z0).toFixed(2) });
+      const e = foe('brute', A[0].group.position.x, A[0].group.position.z + 2); let foeNear = 9; key('w', true); step(120, (i) => { if (i === 60) key('w', false); all(); for (const a of A) if (a.state !== 'down') foeNear = Math.min(foeNear, flat(a.group.position, e.group.position)); });
+      ok('...nor through a foe', foeNear > 0.8, { foeNear: +foeNear.toFixed(2) }); }
+    // foes and each other, on the way to him; and somebody stood in their way
+    { clear(); const E = [0, 1, 2, 3, 4, 5].map(i => foe('grunt', (i % 3 - 1) * 1.3, 9 + (i > 2 ? 1.5 : 0), true)), g = put(persons.civilian('archivist', 3), 0, 4); let own = 9, civ = 9;
+      step(20); step(300, () => { for (const a of E){ a.atkCd = 9; if (a.state !== 'chase') continue; civ = Math.min(civ, flat(a.group.position, g.position)); for (const b of E) if (b !== a && b.state === 'chase') own = Math.min(own, flat(a.group.position, b.group.position)); } });
+      ok('foes never walk through each other', own > 0.75, { own: +own.toFixed(2) }); ok('...nor through whoever stands in the way', civ > 0.7, { civ: +civ.toFixed(2) });
+      ok('...and still get to him', E.filter(e => flat(e.group.position, pp) < 6).length >= 4, { d: E.map(e => +flat(e.group.position, pp).toFixed(1)) }); g.removeFromParent(); }
     clear();
     return out;
   });

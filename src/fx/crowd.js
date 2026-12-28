@@ -12,6 +12,7 @@
 //     .step(dt) once a frame before the first set, .flush() after the last · .hide(i) · .dispose()
 //   POSES: aim (on one knee) · duck (down behind it) · stand (aiming on his feet) · run (one stride, k wraps) · cheer · fall
 
+import { crowdBodies } from '../world/persons.js';
 import * as THREE from 'three';
 import { buildEnemyMesh } from '../enemies/mesh.js';
 import { updateLegs } from '../enemies/gait.js';
@@ -225,7 +226,7 @@ export function crowdOf(t, n, o = {}){
   group.userData.noBake = true;
   _m.makeScale(0, 0, 0);
   for (let i = 0; i < n; i++){ im.setMatrixAt(i, _m); spot.setMatrixAt(i, _m); }
-  const shown = new Uint8Array(n), last = new Uint8Array(n), clipOf = new Array(n).fill(''), was = new Uint8Array(n), fade = new Float32Array(n);
+  const shown = new Uint8Array(n), last = new Uint8Array(n), spotAt = new Float32Array(n * 4), clipOf = new Array(n).fill(''), was = new Uint8Array(n), fade = new Float32Array(n);
   let dt = 0, top = 0;
   const C = {
     group, n, stride: L.stride, look: L,
@@ -244,13 +245,16 @@ export function crowdOf(t, n, o = {}){
       last[i] = now;
       im.setMatrixAt(i, _m.compose(_v.set(x, y, z), _q.setFromAxisAngle(_up, yaw), _s.setScalar(s)));
       const flat = clip === 'fall' ? 1 + k * 0.7 : 1; spot.setMatrixAt(i, _m.compose(_v.set(x, y + 0.03, z), _q, _s.set(s, 1, s * flat)));
-      shown[i] = 1;
+      shown[i] = 1; spotAt[i*4] = x; spotAt[i*4+1] = y; spotAt[i*4+2] = z; spotAt[i*4+3] = s;
     },
+    // whoever is on their feet within `far` of (x, z): solid, as anybody is (world/persons.js)
+    near(x, z, far, f){ for (let i = 0; i < top; i++){ const j = i * 4; if (shown[i] && clipOf[i] !== 'fall' && Math.abs(spotAt[j] - x) < far && Math.abs(spotAt[j+2] - z) < far) f(spotAt[j], spotAt[j+1], spotAt[j+2], spotAt[j+3]); } },
     step(d){ dt = d; },
     tone(i, hex){ im.setColorAt(i, _c.setHex(hex)); if (im.instanceColor) im.instanceColor.needsUpdate = true; },
     hide(i){ if (!shown[i]) return; shown[i] = 0; clipOf[i] = ''; _m.makeScale(0, 0, 0); im.setMatrixAt(i, _m); spot.setMatrixAt(i, _m); },
     flush(){ top = 0; for (let i = n - 1; i >= 0; i--) if (shown[i]){ top = i + 1; break; } im.count = ink.count = spot.count = top; im.instanceMatrix.needsUpdate = spot.instanceMatrix.needsUpdate = pose.needsUpdate = true; },
     dispose(){ geo.dispose(); im.dispose(); ink.dispose(); spot.dispose(); im.material.dispose(); ink.material.dispose(); },
   };
+  crowdBodies(C);
   return C;
 }

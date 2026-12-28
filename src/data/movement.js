@@ -145,6 +145,11 @@ export const CONTACT = {
   after: 0.2,    // s after a blow it still holds
   touch: 0.08,   // ...and for as long as he pushes on within this (m) of its edge
   ease: 4,       // m/s he is eased back by when the foe is the one who stepped in
+  person: 0.42,  // m from the middle of anybody who is not a foe to their edge, at a grown one's size (world/persons.js)
+  upright: 0.75, // m their head is off the ground (at that size) for them to count as standing
+  nudge: 3,      // m/s, the most somebody on a walk of their own moves a hero who is stood in it
+  ranks: 0.9,    // how near two foes may stand, of their two bodies' widths (a tight line of them still closes up)
+  crowd: 6, far: 60,   // m from the hero a crowd's people are solid, and anybody else is
   high: 1.3,     // m above or below it he passes over (or under)
   over: 0.8,     // a finisher that leaps higher than this goes over the foe
   bend: 1.7,     // a pass that ends behind the foe starts to go round it this many body widths out

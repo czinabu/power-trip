@@ -3,7 +3,7 @@
 // stand in is ever in memory. The halls are the sanctum (world/sanctum.js) at a far bigger scale and opened right up:
 // tall open arcades onto Tython's mountains, an oculus in the Grand Hall's vault, daylight falling across the floor.
 // The Saber Forge is the odd one out: a kyber cave under the temple. The Landing Platform is the other: no hall at all, a
-// terrace out past the council chamber under the open sky, with the pilgrim shuttle to Jedha on its pad.
+// terrace before the Grand Hall's doors under the open sky, with the pilgrim shuttle to Jedha on its pad.
 //
 // Every station (data/hub.js `stations`) gets a lit ring on the floor and a sign over it; game/hub.js reads the same
 // list for the prompts. Anything that moves (the map's hologram, the remotes, the forge's hilt parts) is flagged
@@ -107,7 +107,7 @@ function hall(L, K, pal, R){
   const stone = std(pal.stone ?? 0xd6cfbe), stoneD = std(pal.stoneD ?? 0xa89f8c), trim = std(pal.trim ?? 0xd8b860, 0.45, 0.55);
   const shade = std(0x1a1610, 1), H = shared.arenaHalf;
   const s = buildSanctum({ style: 'temple', seed: 91, wallH: 44, rise: 26, bay: 12, gallery: [15, 30], windowY0: 32.5, windowW: 3.2,
-    doors: ['n', 'e', 'w', 's'], sigilSide: 'n', sigilSize: 5, doorW: 9.6, doorH: 14, doorArch: true,
+    doors: ['n', 'e', 'w', 's'], sigilSide: 's', sigilSize: 5, doorW: 9.6, doorH: 14, doorArch: true,
     arcade: ['e', 'w'], arcadeTop: 28, statueH: 11, light: [-22, 44, 26],
     hole: (x, z) => Math.hypot(x, z) < 15, holeShafts: [[0, 0, 9]], holeOp: 0.2, shaftOp: 0.14, shaftColor: 0xfff0d0,
     ...hallPal(pal), cloth: pal.cloth,
@@ -133,14 +133,16 @@ function hall(L, K, pal, R){
   const map = new THREE.Group(); map.position.set(0, 5.6, 0); shared.arenaGroup.add(map);
   { const hm = holoM(pal.kyber ?? 0x5ad2ff, 0.42), hw = holoM(0x9fdcff, 0.26);
     const blk = (w, h, d, x, z, m = hm) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, h / 2, z); live(b); map.add(b); };
-    blk(1.5, 0.5, 1.5, 0, 0, hw); blk(1.1, 0.35, 0.6, 0, -1.4); blk(0.6, 0.3, 1.2, 1.3, 0); blk(0.6, 0.3, 1.2, -1.3, 0); blk(0.8, 0.2, 0.8, 0, 1.3);
-    blk(0.4, 0.04, 4.2, 0, 0); blk(4.2, 0.04, 0.4, 0, 0);
+    // (the temple as it stands, north the same way: the platform, the hall, the two wings, and the three rooms along the south)
+    blk(1.3, 0.5, 1.3, 0, 0, hw); blk(0.8, 0.08, 0.7, 0, -1.4); blk(0.8, 0.35, 0.8, 1.45, 0); blk(0.8, 0.35, 0.8, -1.45, 0);
+    blk(0.8, 0.35, 0.7, 0, 1.4); blk(0.7, 0.3, 0.7, -1.45, 1.4); blk(0.6, 0.2, 0.6, 1.45, 1.4);
+    blk(0.24, 0.04, 2.8, 0, 0); blk(2.9, 0.04, 0.24, 0, 0); blk(2.9, 0.04, 0.24, 0, 1.4); for (const x of [-1.45, 1.45]) blk(0.24, 0.04, 1.4, x, 0.7);
     const ring = live(new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.03, 4, 64), hm)); ring.rotation.x = PI / 2; map.add(ring); }
   spinner(map, 0.25); spot('holo', 0, 4, 0, 1.6);
   // the four FOUNDERS: colossal guardians between the processional and the open arcades, facing the pool
   for (const [x, z] of [[-32, -22], [32, -22], [-32, 22], [32, 22]]) colossus(K, x, z, Math.atan2(-x, -z) + PI, 1.25, stone, stoneD, trim, shade);
-  // Tython brought in: planters of trees along the arcades, and between the founders
-  for (const [x, z] of [[-34, 0], [34, 0], [-34, -40], [34, -40], [-34, 40], [34, 40]]) planter(K, x, z, pal, R, 1.1);
+  // Tython brought in: planters of trees in the corners, and either side of the east and west doors
+  for (const [x, z] of [[-38, -11], [-38, 11], [38, -11], [38, 11], [-34, -40], [34, -40], [-34, 40], [34, 40]]) planter(K, x, z, pal, R, 1.1);
   // benches along the processional, low steps to hop on
   for (const x of [-10, 10]) for (const z of [-30, -18, 18, 30]) mark('benches', K.box(x, z, 0.6, 2.4, 0.5, stoneD, { climbable: true }));
   // great hanging banners down the processional columns, the Order's blue
@@ -151,8 +153,8 @@ function hall(L, K, pal, R){
 function council(L, K, pal, R){
   const stone = std(pal.stone ?? 0xd6cfbe), stoneD = std(pal.stoneD ?? 0xa89f8c), trim = std(pal.trim ?? 0xd8b860, 0.45, 0.55);
   const s = buildSanctum({ style: 'temple', seed: 57, wallH: 32, rise: 18, bay: 9, gallery: [13], windowW: 2.6,
-    doors: ['s', 'n'], sigilSide: null, doorW: 8, doorH: 12, doorArch: true,   // (north: out to the landing platform)
-    arcade: ['e', 'w'], arcadeTop: 24, statueH: 9, light: [10, 40, -30],
+    doors: ['n', 'e', 'w'], sigilSide: 's', doorW: 8, doorH: 12, doorArch: true,   // (north: back to the Grand Hall)
+    arcade: ['e', 'w'], arcadeTop: 24, statueH: 9, light: [10, 40, 30],
     hole: (x, z) => Math.hypot(x, z) < 7, holeShafts: [[0, 0, 5]], holeOp: 0.16, shaftOp: 0.12, shaftColor: 0xfff0d0,
     ...hallPal(pal), cloth: pal.cloth,
     door: 0xffe8c0, vaultGlow: 0.45 });
@@ -180,26 +182,26 @@ function council(L, K, pal, R){
   // twelve SEATS in a ring facing the table, the door's side left open
   const seat = std(pal.cloth ?? 0x2e6a8a, 0.9), wood = std(pal.woodD ?? 0x52361e, 0.85);
   for (let i = 0; i < 12; i++){
-    const a = -PI / 2 + (i - 5.5) / 12 * PI * 1.62, r = 12.2, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (z > 9) continue;
+    const a = PI / 2 + (i - 5.5) / 12 * PI * 1.62, r = 12.2, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (z < -9) continue;
     const base = K.box(x, z, 0.85, 0.85, 1.0, wood);
     const back = K.deco(new THREE.BoxGeometry(1.9, 2.6, 0.35), wood, x + Math.cos(a) * 0.85, 1.3, z + Math.sin(a) * 0.85, 0, -a + PI / 2);
     back.userData.passThrough = true;
     mark('seats', { base, back, pad: K.deco(new THREE.BoxGeometry(1.5, 0.18, 1.5), seat, x, 1.08, z, 0, -a), x, z, a });
   }
   // planters by the arcades and a founder at each side of the window wall
-  for (const [x, z] of [[-24, -22], [24, -22], [-24, 14], [24, 14]]) planter(K, x, z, pal, R, 0.9);
+  for (const [x, z] of [[-24, 22], [24, 22], [-24, -14], [24, -14]]) planter(K, x, z, pal, R, 0.9);
 }
 
 /* ---------------- THE LANDING PLATFORM ---------------- */
-// out past the council chamber: a stone terrace under the sky, open to the valley on three sides, the temple's wall and
+// the temple's front step: a stone terrace under the sky, open to the valley on three sides, the temple's wall and
 // its great door behind you (south). The pilgrim SHUTTLE stands on a pad in the middle, nose to the valley, its ramp down
 // toward you: its station (data/hub.js) is at the foot of the ramp. Everything you can walk into is solid.
 function landing(L, K, pal, R){
   const H = shared.arenaHalf, g = shared.arenaGroup;
   const stone = std(pal.stone ?? 0xd6cfbe), stoneD = std(pal.stoneD ?? 0xa89f8c), trim = std(pal.trim ?? 0xd8b860, 0.45, 0.55);
   const pic = (m) => { m.userData.passThrough = true; return m; };
-  // the TEMPLE behind: a tall wall across the south edge, pilasters, a gold band, and the great door back to the council
+  // the TEMPLE behind: a tall wall across the south edge, pilasters, a gold band, and the great door into the Grand Hall
   const wz = H + 1.5, doorW = 9, doorH = 13, wallH = 22;
   for (const sx of [-1, 1]){
     const w = H + 6 - doorW / 2;
@@ -358,7 +360,7 @@ function training(L, K, pal, R){
   const stone = std(pal.stone ?? 0xd6cfbe), stoneD = std(pal.stoneD ?? 0xa89f8c), trim = std(pal.trim ?? 0xd8b860, 0.45, 0.55);
   const wood = std(pal.wood ?? 0x7a5230, 0.8), woodD = std(pal.woodD ?? 0x52361e, 0.85);
   const s = buildSanctum({ style: 'temple', seed: 73, wallH: 28, rise: 15, bay: 9, gallery: [11], windowW: 2.6,
-    doors: ['w'], sigilSide: 'e', doorW: 8, doorH: 10, doorArch: true,
+    doors: ['w', 's'], sigilSide: 'e', doorW: 8, doorH: 10, doorArch: true,
     arcade: ['n', 's'], arcadeTop: 20, statueH: 8, light: [30, 42, 14], shaftOp: 0.13, shaftColor: 0xfff0d0,
     ...hallPal(pal), cloth: pal.red ?? 0x8a3a24,
     door: 0xffe8c0, vaultGlow: 0.45 });
@@ -388,6 +390,8 @@ function training(L, K, pal, R){
       for (let k = 0; k < n; k++){ joint.push(at(new THREE.PlaneGeometry(0.08, w * 2), (k + 1) * step)); tile.push(at(new THREE.CircleGeometry(0.5, 4), (k + 0.5) * step)); }
     };
     slabs(cx - w - x0, cx - w, 0, PI); slabs(x1 - cx - w, cx + w, 0, 0); slabs(zm - w, cx, -w, PI / 2); slabs(zm - w, cx, w, -PI / 2);
+    // and one from the proving ground's mat to the forge's door, in the middle of the south wall
+    { const z0 = zm + 9.5 + Math.sqrt(9.5 ** 2 - cx * cx) + 0.5 - 2, z1 = H; run(-w, w, z0, z1); for (const t of [-1, 1]) rule(t * w, t * w, z0, z1); slabs(z1 - z0, 0, z0, -PI / 2); }
     // where they cross, a round of blue in a gold ring
     tile.push(lay(new THREE.CircleGeometry(1.5, 40), cx, 0)); edge.push(lay(new THREE.RingGeometry(1.5, 1.72, 40), cx, 0), lay(new THREE.CircleGeometry(0.7, 4), cx, 0).translate(0, 0.012, 0));
     flatOn(slab, stone, 0.014); flatOn(joint, stoneD, 0.02); flatOn(tile, std(pal.tile ?? 0x2c6490, 0.9), 0.024); flatOn(edge, trim, 0.028);
@@ -424,7 +428,7 @@ function training(L, K, pal, R){
     anim(m, (o, t, b) => { const k = t * 0.5 + i; o.position.set(14 + Math.cos(k) * 5, b.y + Math.sin(t * 1.4 + i) * 0.4, Math.sin(k) * 5); o.lookAt(14, 1.8, 0); });
   }
   // PRACTICE POSTS: wooden pylons to cut at, padded, in a row behind each of the two mats
-  for (const z of [-30.5, 30.5]) for (let x = -16; x <= 4; x += 5){
+  for (const z of [-30.5, 30.5]) for (let x = -20; x <= -6; x += 3.5){
     mark('dummies', [K.column(x, z, 0.45, 2.4, wood, { seg: 8, taper: 1 }), K.deco(new THREE.CylinderGeometry(0.55, 0.55, 0.9, 8), std(0x6a5a40, 0.95), x, 1.6, z)]);
   }
   // the FRAMES the two mats' signs hang in (their places: data/hub.js `sign`): two stone posts and a beam. (The sparring
@@ -438,7 +442,7 @@ function training(L, K, pal, R){
     }
     K.deco(new THREE.BoxGeometry(half * 2 + 1.6, 0.4, 0.5), woodD, x, h + 0.33, z);
   };
-  frame(-6, -27, 3.9, 5.4); frame(-6, 27, 3.9, 5.4);
+  frame(-8.5, -27, 3.9, 5.4); frame(-8.5, 27, 3.9, 5.4);
   // racks of training sabers along the east wall, either side of the stand
   for (const z of [-14, 14]){
     mark('racks', K.box(35.5, z, 0.5, 3, 1.6, woodD));
@@ -469,7 +473,7 @@ function training(L, K, pal, R){
 function archives(L, K, pal, R){
   const stone = std(pal.stone ?? 0xd6cfbe), stoneD = std(pal.stoneD ?? 0x8a8270), trim = std(pal.trim ?? 0xd8b860, 0.45, 0.55), dark = std(pal.woodD ?? 0x3a2e24, 0.9);
   buildSanctum({ style: 'archive', seed: 63, wallH: 32, rise: 16, bay: 8, gallery: [11, 21], windowY0: 23.5,
-    doors: ['e', 'w'], sigilSide: null, doorW: 7, doorH: 10, doorArch: true, light: [-14, 46, 20],   // (west: on to the trophy hall)
+    doors: ['e', 's'], sigilSide: null, doorW: 7, doorH: 10, doorArch: true, light: [-14, 46, 20],   // (south: on to the trophy hall)
     hole: (x, z) => Math.hypot(x, z) < 6, holeShafts: [[0, 0, 4]], holeOp: 0.18, shaftOp: 0.16, shaftColor: 0xd8ecff,
     ...hallPal(pal), cloth: pal.cloth,
     glass: 0xd8ecff, door: 0xffe8c0, cardTint: 0xd8f0ff, vaultGlow: 0.4 });
@@ -496,7 +500,7 @@ function archives(L, K, pal, R){
   spinner(holo, 0.4); spot('holo', 0, 3, 0, 1.4);
   for (let i = 0; i < 6; i++){
     const a = i / 6 * PI * 2 + PI / 6, x = Math.cos(a) * 8, z = Math.sin(a) * 8;
-    if (Math.abs(z) < 2 && x > 0) continue;   // (the way in from the door stays clear)
+    if (Math.abs(x) < 2) continue;   // (the aisle to the trophy hall's door stays clear)
     mark('busts', [K.box(x, z, 0.5, 0.5, 1.5, stoneD), K.deco(new THREE.CylinderGeometry(0.34, 0.55, 0.6, 8), stone, x, 1.8, z), K.deco(new THREE.SphereGeometry(0.34, 10, 8), stone, x, 2.4, z)]);
   }
   // the HOLOCRON and the MISSION RECORDS: a lit pedestal each at the far end of the reading floor
@@ -508,23 +512,23 @@ function archives(L, K, pal, R){
 }
 
 /* ---------------- THE TROPHY HALL ----------------
-   Past the archives: a long pale hall with a carved screen wall at the north end for the raid banners, another at the west
+   Between the archives (north) and the council chamber (east): a long pale hall with a carved screen wall at the south end for the raid banners, another at the west
    for the wall of friends, five plinths for the trophies (world/arenas/growth-kit.js stands them, and streams their
    pieces in), and the ledger of deeds on its dais in the middle, a book of light turning over it. */
 function trophies(L, K, pal, R){
   const stone = std(pal.stone ?? 0xd6cfbe), stoneD = std(pal.stoneD ?? 0xa89f8c), trim = std(pal.trim ?? 0xd8b860, 0.45, 0.55);
   const H = shared.arenaHalf;
   const s = buildSanctum({ style: 'temple', seed: 83, wallH: 28, rise: 14, bay: 8, gallery: [13], windowW: 2.4,
-    doors: ['e'], sigilSide: null, doorW: 7, doorH: 10, doorArch: true, statueH: 8, light: [16, 46, 18],
-    arcade: ['s'], arcadeTop: 20, shaftOp: 0.12, shaftColor: 0xfff0d0,
+    doors: ['n', 'e'], sigilSide: null, doorW: 7, doorH: 10, doorArch: true, statueH: 8, light: [16, 46, 18],
+    arcade: ['n'], arcadeTop: 20, shaftOp: 0.12, shaftColor: 0xfff0d0,
     ...hallPal(pal), cloth: pal.red ?? 0x6a2a24,
     door: 0xffe8c0, vaultGlow: 0.45 });
-  terrace('s', s.off, H * 2, stoneD, trim);
-  // the BANNER SCREEN: a carved wall across the north end, pilasters, a gold band; the raid banners hang on its face
-  mark('screens', K.box(0, -30.6, 26, 0.6, 18, stone));
-  K.deco(new THREE.BoxGeometry(52.4, 0.6, 1.6), trim, 0, 18.2, -30.6);
-  K.deco(new THREE.BoxGeometry(52.4, 0.4, 1.5), trim, 0, 4.2, -30.4);
-  for (let x = -24; x <= 24; x += 7) K.deco(new THREE.BoxGeometry(1.1, 18, 0.5), stoneD, x, 9, -29.9);
+  terrace('n', s.off, H * 2, stoneD, trim);
+  // the BANNER SCREEN: a carved wall across the south end, pilasters, a gold band; the raid banners hang on its face
+  mark('screens', K.box(0, 30.6, 26, 0.6, 18, stone));
+  K.deco(new THREE.BoxGeometry(52.4, 0.6, 1.6), trim, 0, 18.2, 30.6);
+  K.deco(new THREE.BoxGeometry(52.4, 0.4, 1.5), trim, 0, 4.2, 30.4);
+  for (let x = -24; x <= 24; x += 7) K.deco(new THREE.BoxGeometry(1.1, 18, 0.5), stoneD, x, 9, 29.9);
   // the FRIENDS' SCREEN on the west: a lower wall, its plaque hung on it (world/arenas/growth-kit.js friendsWall)
   mark('screens', K.box(-30.6, 0, 0.6, 12, 13, stone));
   K.deco(new THREE.BoxGeometry(1.6, 0.6, 24.4), trim, -30.6, 13.2, 0);
@@ -539,7 +543,7 @@ function trophies(L, K, pal, R){
     for (let k = 0; k < 4; k++){ const l = live(new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.03), hw)); l.position.set(-0.36, 0.25 - k * 0.15, 0.02); l.rotation.y = -0.35; book.add(l); }
     const ring = live(new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.02, 4, 48), hm)); ring.rotation.x = PI / 2; ring.position.y = -0.6; book.add(ring); }
   anim(book, (o, t, b) => { o.rotation.y = t * 0.3; o.position.y = b.y + Math.sin(t * 1.1) * 0.1; }); spot('holo', 0, 2.5, 0);
-  // lamps on tall stands between the plinths, and benches down the south arcade
+  // lamps on tall stands between the plinths, and benches before the banners
   for (const [x, z] of [[-6, -15.5], [6, -15.5], [0, 15], [-20, -6], [-20, 6]]){
     mark('lamps', K.column(x, z, 0.16, 3.2, std(pal.bronze ?? 0x9a7440, 0.5, 0.5), { wallKick: false, seg: 8, taper: 1 }));
     live(K.deco(new THREE.SphereGeometry(0.32, 12, 8), glowM(0xffd890), x, 3.45, z));
@@ -555,27 +559,31 @@ function forge(L, K, pal, R){
   const crystal = (c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.92 });
   const kyber = [crystal(0x5ad2ff), crystal(0x7aff8a), crystal(0xa07aff), crystal(0x5ad2ff)];
   const pic = (m) => { m.userData.passThrough = true; m.castShadow = false; return m; };
+  const byDoor = (x, z, w) => { const a = Math.atan2(z, x); return Math.abs(a + PI / 2) < w || PI - Math.abs(a) < w + 0.26; };   // (wider in the west: the crags there lean across the arch)
   // the CAVE: a ring of rough rock walls past the edge, leaning in, and a dome of rock over all of it
   for (let i = 0; i < 26; i++){
     const a = i / 26 * PI * 2 + R() * 0.1, r = H + 5 + R() * 3, x = Math.cos(a) * r * 1.15, z = Math.sin(a) * r * 1.15;
-    if (Math.abs(Math.atan2(z, x) + PI / 2) < 0.22) continue;   // the way back up to the hall, north
+    if (byDoor(x, z, 0.22)) continue;   // the ways back up, north and west
     const h = 22 + R() * 14;
     const m = pic(K.deco(new THREE.DodecahedronGeometry(1, 0), rock[i % 3], x, h * 0.4, z, R(), R(), R())); m.scale.set(7 + R() * 4, h, 6 + R() * 3); mark('crags', m);
   }
   const dome = new THREE.Mesh(new THREE.SphereGeometry(H * 1.7, 24, 12, 0, PI * 2, 0, PI / 2), std(pal.rockD ?? 0x1c1c26, 1));
   dome.material.side = THREE.BackSide; dome.scale.y = 0.62; dome.position.y = -1; pic(dome); dome.castShadow = false; dome.receiveShadow = false; g.add(dome);
-  // the way up: a carved arch in the north rock, warm daylight on the stair beyond
-  const dz = -(H + 3);
-  K.deco(new THREE.BoxGeometry(2, 14, 3), std(pal.stoneD ?? 0xa89f8c), -6, 7, dz);
-  K.deco(new THREE.BoxGeometry(2, 14, 3), std(pal.stoneD ?? 0xa89f8c), 6, 7, dz);
-  K.deco(new THREE.BoxGeometry(14, 2.4, 3), std(pal.trim ?? 0xd8b860, 0.45, 0.55), 0, 14.6, dz);
-  pic(K.deco(new THREE.PlaneGeometry(10, 13.6), new THREE.MeshBasicMaterial({ color: 0x9a8a68, fog: false }), 0, 6.8, dz - 1.2));
-  for (let k = 0; k < 5; k++) pic(K.deco(new THREE.BoxGeometry(10, 0.5, 1.4), std(pal.stone ?? 0xd6cfbe), 0, 0.25 + k * 0.5, dz + 1.2 - k * 1.3));
-  shared.anchors.arch = { z: dz };
+  // the ways up: a carved arch in the north rock (the training wing) and one in the west (the council chamber), warm daylight
+  // on the stair beyond each
+  for (const side of ['n', 'w']){
+    const [ox, oz] = SIDE_OUT[side], ry = ox ? PI / 2 : 0, d = H + 3;
+    const at = (geo, mat, a, y, out) => K.deco(geo, mat, ox * out - oz * a, y, oz * out + ox * a, 0, ry);   // (a: along the wall, out: from the middle of the cave)
+    for (const sx of [-1, 1]) at(new THREE.BoxGeometry(2, 14, 3), std(pal.stoneD ?? 0xa89f8c), sx * 6, 7, d);
+    at(new THREE.BoxGeometry(14, 2.4, 3), std(pal.trim ?? 0xd8b860, 0.45, 0.55), 0, 14.6, d);
+    pic(at(new THREE.PlaneGeometry(10, 13.6), new THREE.MeshBasicMaterial({ color: 0x9a8a68, fog: false }), 0, 6.8, d + 1.2));
+    for (let k = 0; k < 5; k++) pic(at(new THREE.BoxGeometry(10, 0.5, 1.4), std(pal.stone ?? 0xd6cfbe), 0, 0.25 + k * 0.5, d - 1.2 + k * 1.3));
+    mark('arches', { x: ox * d, z: oz * d, ry, ox, oz });
+  }
   // KYBER: clusters of glowing crystals growing out of the walls and the floor's edge, a few lighting up the floor round them
   for (let i = 0; i < 34; i++){
     const a = R() * PI * 2, r = H - 1 + R() * 6, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (Math.abs(Math.atan2(z, x) + PI / 2) < 0.3) continue;
+    if (byDoor(x, z, 0.3)) continue;
     const m = kyber[i % kyber.length], n = 2 + Math.floor(R() * 4), y = R() < 0.6 ? 0 : 2 + R() * 14;
     for (let k = 0; k < n; k++){
       const h = 1.4 + R() * 3.2, c = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), m);

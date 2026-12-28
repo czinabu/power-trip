@@ -154,7 +154,7 @@ for (const hero of HEROES){
     check(await greeted(), `${hero}: save file 2 gets its own welcome`);
 
     // NEWS AT HOME (game/hub-news.js): the story moves on (Act I cleared), and coming home what it opened is on the list, the
-    // most useful first: the ship to Jedha (two doors from the start), then sparring. Each stays until the hero has been
+    // most useful first: the ship to Jedha (out of the hall's front door), then sparring. Each stays until the hero has been
     // (the Jedi: the gunners' Act I also deals a new gun, whose card comes first and holds the news back until it closes)
     if (hero === 'jedi'){
       await page.evaluate((h) => { localStorage.setItem('sw_camp_ch_' + h, JSON.stringify(['siege', 'archive', 'refuge', 'trial-first'])); localStorage.removeItem('sw_hubquest_temple'); }, hero);   // (no list kept: a file welcomed before there was one)
@@ -167,7 +167,7 @@ for (const hero of HEROES){
       const n1 = await home();
       check(n1 && n1.kind === 'news' && n1.stop.wing === 'landing' && n1.beacon, `${hero}: home with Jedha open, the list leads to the ship, and holds no starter steps (${JSON.stringify(n1 && n1.rows.map(r => r.task))})`);
       check(n1 && n1.rows.length === 3 && n1.rows[1].id !== n1.rows[2].id && n1.rows[1].wing === 'training', `${hero}: ...with the sparring hall and a master after it, and no more than three`);
-      check(/north door/.test(await list()) && /Jedha/.test(await list()), `${hero}: ...through the door toward it, two wings off, and says why`);
+      check(/north door/.test(await list()) && /Jedha/.test(await list()), `${hero}: ...through the door toward it, and says why`);
       await shot('news');
       const n2 = await home();
       check(n2 && n2.rows.length === 3, `${hero}: not been yet: they are all still there the next time`);

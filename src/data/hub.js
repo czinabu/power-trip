@@ -29,14 +29,23 @@ export const HUB = {
   arrive: 10,      // metres in from the wall a hero walking through a door arrives
 };
 
-/* THE HIDDEN TEMPLE ON TYTHON: the Jedi's hub (world/arenas/tython.js builds its ty* wings) */
+/* THE HIDDEN TEMPLE ON TYTHON: the Jedi's hub (world/arenas/tython.js builds its ty* wings). In from outside you are in the
+   GRAND HALL, and the rest stands round it in a square, each room next to the ones it belongs with, no dead ends:
+
+                       the valley
+                           |
+                    LANDING PLATFORM  (the Dawnreach)
+                           |
+       ARCHIVES ------ GRAND HALL ------ TRAINING WING
+           |               |                   |
+     TROPHY HALL --- COUNCIL CHAMBER --- SABER FORGE            (north is up) */
 const TEMPLE_WINGS = {
   hall: {
     name: 'THE GRAND HALL', short: 'GRAND HALL',
-    blurb: 'The heart of the temple: every wing opens off it, and every journey starts here. Calls for aid from across the galaxy reach the stone by the door.',
+    blurb: 'The heart of the temple, and the first room you walk into. The other wings stand in a square around it. Calls for aid from across the galaxy reach the stone by the council\'s door.',
     level: { name: 'THE HIDDEN TEMPLE — THE GRAND HALL', sub: 'Tython. Walk up to a station and tap F.', arena: 96, layout: 'tyHall', waves: [], hazards: {} },
-    doors: { n: 'council', e: 'training', w: 'archives', s: 'forge' },
-    spawn: [0, 20, Math.PI],
+    doors: { n: 'landing', e: 'training', s: 'council', w: 'archives' },
+    spawn: [0, -20, 0],   // (just in from outside: the pool ahead, the council's door beyond it)
     stations: [
       { id: 'map', x: 0, z: 0, name: 'TEMPLE MAP', act: 'travel', r: 11 },
       { id: 'calls', x: 8, z: 24, name: 'CALLS FOR AID', act: 'quests' },   // the side missions (data/side-quests.js)
@@ -46,21 +55,21 @@ const TEMPLE_WINGS = {
     name: 'THE COUNCIL CHAMBER', short: 'COUNCIL',
     blurb: 'Where the Order chose its battles. The council table sends you, and your party, anywhere.',
     level: { name: 'THE HIDDEN TEMPLE — THE COUNCIL CHAMBER', sub: 'The council table launches any mode.', arena: 64, layout: 'tyCouncil', waves: [], hazards: {} },
-    doors: { s: 'hall', n: 'landing' },
-    spawn: [0, 20, Math.PI],
+    doors: { n: 'hall', e: 'forge', w: 'trophies' },
+    spawn: [0, -20, 0],
     stations: [
       { id: 'table', x: 0, z: 0, name: 'COUNCIL TABLE', act: 'council', r: 9 },
-      { id: 'waystone', x: 9, z: 24, name: 'WAYSTONE', act: 'travel' },
-      { id: 'raid', x: -9, z: 24, name: 'THE RAID TABLE', act: 'raid' },   // the raids (data/raids.js), once Act IV is beaten
+      { id: 'waystone', x: 9, z: -24, name: 'WAYSTONE', act: 'travel' },
+      { id: 'raid', x: -9, z: -24, name: 'THE RAID TABLE', act: 'raid' },   // the raids (data/raids.js), once Act IV is beaten
     ],
   },
-  // past the council chamber, out under the sky: the pilgrim shuttle that runs to the old city of Jedha (an open zone:
+  // the temple's front step, out under the sky, straight into the Grand Hall: the pilgrim shuttle that runs to the old city of Jedha (an open zone:
   // data/zones.js), once the story has opened it (game/zone-gate.js)
   landing: {
     name: 'THE LANDING PLATFORM', short: 'LANDING',
-    blurb: 'A terrace past the council chamber where the pilgrim shuttles set down. One still runs to the old city of Jedha, and a stair at the far end goes down into the valley.',
+    blurb: 'The terrace before the Grand Hall\'s doors, where the pilgrim shuttles set down. One still runs to the old city of Jedha, and a stair at the far end goes down into the valley.',
     level: { name: 'THE HIDDEN TEMPLE — THE LANDING PLATFORM', sub: 'The Dawnreach on its pad, ready for anywhere in the galaxy.', arena: 64, layout: 'tyLanding', waves: [], hazards: {} },
-    doors: { s: 'council' },
+    doors: { s: 'hall' },
     out: { side: 'n', zone: 'tython', short: 'THE VALLEY' },   // a way out on foot: through its arch and down the stair (data/zones.js `door` is the other end)
     spawn: [0, 20, Math.PI],
     stations: [
@@ -73,12 +82,12 @@ const TEMPLE_WINGS = {
     blurb: 'Mats, rings and remotes. Learn the moves, spar with anything, or see how long you can hold.',
     level: { name: 'THE HIDDEN TEMPLE — THE TRAINING WING', sub: 'Training, sparring and the proving ground.', arena: 76, layout: 'tyTraining', waves: [], hazards: {} },
     walk: true,   // its floor has a walk of its own from the door (no lit runner: hub-kit.js hubDoorSigns)
-    doors: { w: 'hall' },
+    doors: { w: 'hall', s: 'forge' },
     spawn: [-28, 0, Math.PI / 2],
     stations: [
-      { id: 'grounds', x: -6, z: -18, name: 'TRAINING GROUNDS', act: 'training', sign: { z: -27, y: 4.5, ry: 0, w: 6.4 } },
+      { id: 'grounds', x: -6, z: -18, name: 'TRAINING GROUNDS', act: 'training', sign: { x: -8.5, z: -27, y: 4.5, ry: 0, w: 6.4 } },
       { id: 'sparring', x: 14, z: 0, name: 'SPARRING HALL', act: 'sparring', sign: { x: 39.6, y: 7.8, ry: -Math.PI / 2, w: 9.6 } },
-      { id: 'proving', x: -6, z: 18, name: 'PROVING GROUND', act: 'proving', sign: { z: 27, y: 4.5, ry: Math.PI, w: 6.4 } },
+      { id: 'proving', x: -6, z: 18, name: 'PROVING GROUND', act: 'proving', sign: { x: -8.5, z: 27, y: 4.5, ry: Math.PI, w: 6.4 } },
       { id: 'waystone', x: -30, z: 9, name: 'WAYSTONE', act: 'travel', sign: { y: 3.8, w: 3 } },
       // DUEL MODE (game/duel-mode.js): the sparring hall's ring is the duel ring; its marker and the trophy case face each
       // other across it, the spectators' stand behind it
@@ -90,7 +99,7 @@ const TEMPLE_WINGS = {
     name: 'THE ARCHIVES', short: 'ARCHIVES',
     blurb: 'Everything the Order learned, and everything you have: the codex, your holocron, the mission records.',
     level: { name: 'THE HIDDEN TEMPLE — THE ARCHIVES', sub: 'The codex, your holocron and the mission records.', arena: 72, layout: 'tyArchive', waves: [], hazards: {} },
-    doors: { e: 'hall', w: 'trophies' },
+    doors: { e: 'hall', s: 'trophies' },
     spawn: [26, 0, -Math.PI / 2],
     stations: [
       { id: 'terminal', x: 0, z: 0, name: 'ARCHIVE TERMINAL', act: 'codex', r: 4 },
@@ -99,13 +108,13 @@ const TEMPLE_WINGS = {
       { id: 'waystone', x: 28, z: 9, name: 'WAYSTONE', act: 'travel' },
     ],
   },
-  // past the archives, west: THE TROPHY HALL, where the temple keeps what you've beaten, a banner for every raid day won
+  // between the archives and the council chamber: THE TROPHY HALL, where the temple keeps what you've beaten, a banner for every raid day won
   // and a wall naming the friends who stood with you (data/hub-growth.js, world/arenas/growth-kit.js)
   trophies: {
     name: 'THE TROPHY HALL', short: 'TROPHY HALL',
     blurb: 'What the temple has won back: a trophy from every great foe you have beaten, a banner for every raid, and the names of everyone who stood with you.',
     level: { name: 'THE HIDDEN TEMPLE — THE TROPHY HALL', sub: 'Your trophies, your raid banners and your friends.', arena: 64, layout: 'tyTrophy', waves: [], hazards: {} },
-    doors: { e: 'archives' },
+    doors: { n: 'archives', e: 'council' },
     spawn: [22, 0, -Math.PI / 2],
     stations: [
       { id: 'deeds', x: 0, z: 0, name: 'THE LEDGER OF DEEDS', act: 'deeds', r: 4 },
@@ -115,9 +124,9 @@ const TEMPLE_WINGS = {
   },
   forge: {
     name: 'THE SABER FORGE', short: 'FORGE',
-    blurb: 'A crystal cave under the temple, where every Jedi builds a blade of their own.',
+    blurb: 'A crystal cave under the temple, between the training wing and the council chamber, where every Jedi builds a blade of their own.',
     level: { name: 'THE HIDDEN TEMPLE — THE SABER FORGE', sub: 'Make your hero your own.', arena: 56, layout: 'tyForge', waves: [], hazards: {} },
-    doors: { n: 'hall' },
+    doors: { n: 'training', w: 'council' },
     spawn: [0, -18, 0],
     stations: [
       { id: 'bench', x: 0, z: 6, name: 'SABER FORGE', act: 'forge', r: 4 },
@@ -130,7 +139,7 @@ const HUB_LIST = {
   temple: { name: 'THE HIDDEN TEMPLE', place: 'TYTHON', home: 'THE TEMPLE', room: 'WING',
     tile: 'Your hub on Tython: gather your party, pick a mission',
     travel: 'Travel to any wing of the temple.',
-    start: 'hall', order: ['hall', 'council', 'landing', 'training', 'archives', 'trophies', 'forge'], wings: TEMPLE_WINGS },
+    start: 'hall', order: ['hall', 'council', 'archives', 'trophies', 'training', 'forge', 'landing'], wings: TEMPLE_WINGS },
   kamino: { name: 'THE CLONE CITADEL', place: 'KAMINO', home: 'THE CITADEL', room: 'DECK',
     tile: 'Your hub on Kamino: gather your squad, pick a mission',
     travel: 'Travel to any deck of the citadel.',

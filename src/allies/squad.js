@@ -52,6 +52,7 @@ import { ALLY_COLOR, ALLY_DOWN, addFriendRing, updateFriendRing, makeFriendTag }
 import { meetAlly } from '../game/codex.js';
 import { recruits, RECRUIT_DEFS } from '../game/hoth-home.js';
 import { buildHeroAlly, attachHeroAlly, dropHeroAlly, stepHeroAlly, stepHeroPuppet, heroCut, heroDeflect, heroHurt, heroShot, heroMuzzle } from './hero-ally.js';
+import { heroAllyWire } from './hero-ally-visual.js';
 import { heroAllyDef } from '../data/hero-allies.js';
 import { unaware } from '../enemies/patrol.js';
 import { squadPin } from '../enemies/coverfight.js';
@@ -1811,7 +1812,7 @@ export function squadSnap(nidOf){
       const g = a.group;
       return [rosterIdx(a), r2(g.position.x), r2(g.position.y), r2(g.position.z), r2(g.rotation.y),
         r2(standing(a) ? a.hp / a.maxHp : a.body ? Math.min(1, a.body.prog / a.body.need) : 0), orderCode(a), a.ord.partner ? 1 : 0,
-        a.target ? nidOf(a.target) : null, a.kick ? 1 : 0, a.spec ? SPECIALISTS.indexOf(a.spec) : 0, engageCode(a), a.hb ? a.hb.act : 0, wire(a), a.did || 0];   // (a.hb.act: a hero-class squadmate's last move, allies/hero-ally.js · wire: the position he's on, allies/stations.js)
+        a.target ? nidOf(a.target) : null, (a.hb ? a.hb.fireT > 0 : a.kick) ? 1 : 0, a.spec ? SPECIALISTS.indexOf(a.spec) : 0, engageCode(a), heroAllyWire(a), wire(a), a.did || 0];   // (heroAllyWire: a hero-class squadmate's move and presentation, allies/hero-ally.js · wire: the position he's on, allies/stations.js)
     }) };
 }
 const netBeacons = [];

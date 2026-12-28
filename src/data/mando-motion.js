@@ -16,7 +16,7 @@ export const MANDO_MOTION = {
     on: [10, 1], off: [30, 1],      // the swing coming back to a freed arm, and leaving one that has work
     free: { swing: 0.98, bend: 1, out: 0.13, wrist: 0 },
     gun: { swing: 0.8, bend: 1, out: 0.15, wrist: 0.35 },   // the hand with a blaster in it: a little stiffer
-    base: 0.16, back: 1.35, close: 0.62, open: 0.34, inward: 0.3, outBack: 0.1,   // hangs a touch behind; × further back than forward; the elbow closes in front, opens behind; the hand crosses in front, the elbow leaves the ribs behind
+    base: 0.10, back: 0.82, close: 0.62, open: 0.34, inward: 0.3, outBack: 0.1,   // hangs a touch behind; armour and pack limit the backswing; the elbow closes in front, opens behind; the hand crosses in front, the elbow leaves the ribs behind
     fore: [34, 0.75],               // the forearm trails the upper arm
     busy: 0.72,                     // how much of the swing is left in one arm while the other shoots or works a gadget
   },

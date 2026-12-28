@@ -52,9 +52,6 @@ export function updateDark(dt){
   // the cut lands just past the apex
   if (!player.darkApplied && player.darkT < DARK_DUR*0.55){
     player.darkApplied = true;
-    const cpt = V3(pp.x + f.x*1.7, 1.5, pp.z + f.z*1.7);
-    sparks(cpt, 0xc9a6ff, 6, 9, { dir: f, cone: 0.7, life: 0.2, size: 0.38 });
-    spawnHitSpark(cpt, 0xc9a6ff, 1.5);
     screenFlash('radial-gradient(ellipse at center, rgba(150,90,255,.14), transparent 45%)', 0.35, 0.2);
     G.shake = Math.max(G.shake, 0.55); G.hitstop = Math.max(G.hitstop, 0.07);
     const cosLim = Math.cos(A.arc);

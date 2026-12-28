@@ -16,7 +16,7 @@ import { toRest, restJoints, boneAt, markHit, scarClock, updatePlates, clearPlat
 export { markHit, scarClock };
 import { bladePointNear } from '../player/jedi/clash.js';
 import { bladeSegment } from '../player/jedi/bladehit.js';
-import { sparks } from '../fx/ink.js';
+import { sparks, embers } from '../fx/ink.js';
 import { cutDefeat } from './defeat.js';
 import { DEFEAT } from '../data/defeats.js';
 import { groundAt } from '../world/collision.js';
@@ -118,6 +118,7 @@ const PART = {
   rifle: { mid: 0, floor: 0.05 },
 };
 const DROID = { magna: 1, b1: 1 };   // models built of metal: their wounds spark, not smoke
+export const isMetal = e => !!DROID[e.group.userData.model];
 
 const elbowOf = a => a && a.children.find(c => !c.isMesh && c.name && !c.userData.cap) || null;
 const jointOf = (u, L) => L.key ? u[L.key] || null : elbowOf(u[L.fore]);
@@ -251,7 +252,7 @@ function cutPart(e, L, n, dir){
   const spin = big ? new THREE.Vector3(rand(-3.5, 3.5), rand(-1.5, 1.5), rand(-2.5, 2.5)) : new THREE.Vector3(rand(-9, 9), rand(-6, 6), rand(-9, 9));
   launch(piece, L.kind, v, spin);
   if (droid) sparks(piece.position, 0xbfe4ff, 7, 7, { dir: _nw, cone: 1.1, life: 0.3, size: 0.34 });
-  burst(piece.position, 0xffa040, big ? 16 : 10, 6, 4, 0.5);
+  embers(piece.position, 0xff8a2a, big ? 9 : 5, 3);
   return true;
 }
 const _a = new THREE.Vector3(), _ax = new THREE.Vector3(), _nw = new THREE.Vector3(), _zero = new THREE.Vector3();

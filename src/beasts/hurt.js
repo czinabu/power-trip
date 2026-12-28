@@ -12,7 +12,7 @@ import { WILD, isBeast } from '../data/beasts.js';
 import { S } from '../audio/sfx.js';
 import { burst } from '../fx/particles.js';
 import { floater, hitNumber } from '../fx/floaters.js';
-import { sparks } from '../fx/ink.js';
+import { sparks, saberCut } from '../fx/ink.js';
 import { spawnHitSpark } from '../fx/vfx.js';
 import { hitStop, killStop } from '../data/impact.js';
 import { SQUAD } from '../data/allies.js';
@@ -58,13 +58,16 @@ export function hurtBeast(e, dmg, dir, knock, finisher, tick, opts){
   } else if (dmg > 0){
     if (kd){
       flinch(g, 0.25 + power * (t.body === 'hound' ? 0.5 : 0.18), kd.x, kd.z);
-      sparks(cp, 0xffffff, Math.round(2 + power * 1.5), 7 + power * 3, { dir: kd, cone: 0.8, life: 0.18, size: 0.36 }); sparks(cp, col, Math.round(2 + power * 1.5), 6 + power * 3, { dir: kd, cone: 1, life: 0.2, size: 0.36 });
-      spawnHitSpark(cp, col, power);
+      if (o.blade || o.gash) saberCut(cp, o.cut, kd, col, power, { kill: e.hp <= 0 });   // (fx/ink.js)
+      else {
+        sparks(cp, 0xffffff, Math.round(2 + power * 1.5), 7 + power * 3, { dir: kd, cone: 0.8, life: 0.18, size: 0.36 }); sparks(cp, col, Math.round(2 + power * 1.5), 6 + power * 3, { dir: kd, cone: 1, life: 0.2, size: 0.36 });
+        spawnHitSpark(cp, col, power);
+      }
       if (e.hp > 0 && mine){ const hs = hitStop(power, o.blade); G.hitstop = Math.max(G.hitstop, hs); foeFreeze(e, hs); G.shake = Math.max(G.shake, 0.12 + power * 0.13); }
     }
     hitNumber(e, p, dmg, ally ? '#8ea2b4' : e.hp <= 0 ? '#ffd24a' : '#bfe8ff', !ally); S.impact(cp, power, e);
   }
-  if (e.hp <= 0) return die(e, M, kd, knock, { finisher, tick, wild, ally, guest, mine, power, cp, blade: o.blade });
+  if (e.hp <= 0) return die(e, M, kd, knock, { finisher, tick, wild, ally, guest, mine, power, cp, blade: o.blade || o.gash });
   if (t.tall && !e.hpBar) makeBossBar(e);   // (a big one: how it's doing, once it has been hurt)
   if (tick) return;
   // off its feet, or off its stride
@@ -86,7 +89,7 @@ function die(e, M, kd, knock, H){
   tutEvent('beast', e);
   // the pack thinks better of it
   if (t.k.quit){ const left = enemies.filter(o => !o.dead && o.t === t && o.pack === e.pack); if (left.length <= Math.floor((e.packN || 1) * t.k.quit)) for (const o of left) o.quits = true, quitField(o); }
-  burst(V3(p.x, p.y + 1, p.z), 0xffaa44, 10, 7, 4);
+  if (!H.blade) burst(V3(p.x, p.y + 1, p.z), 0xffaa44, 10, 7, 4);
   if (H.wild) return;
   const xp = t.score * 4 * WILD.xp;
   if (H.ally){ gainXp(xp * SQUAD.killXp); return; }
@@ -94,5 +97,5 @@ function die(e, M, kd, knock, H){
   addStreak(t.score); const pay = xp * killBonus(); gainXp(pay); if (hooks.xp) hooks.xp(pay);
   if (t.body !== 'hound') gainCP('kill');
   if (player.boon && player.boon.blood && H.mine) player.hp = clamp(player.hp + maxHp() * 0.04, 0, maxHp());
-  addFocus(FOCUS.gainKill); spawnHitSpark(H.cp, 0xffcc55, H.power * 1.3);
+  addFocus(FOCUS.gainKill); if (!H.blade) spawnHitSpark(H.cp, 0xffcc55, H.power * 1.3);
 }

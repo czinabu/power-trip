@@ -4,7 +4,6 @@
 import { scene } from '../engine/renderer.js';
 import { V3 } from '../utils.js';
 import { vfx } from '../state.js';
-import { flashLight } from './lights.js';
 import { inkSprite, sparks, hitSpark, clashFlash, groundRing, updateInk } from './ink.js';
 import { castFrom, castHands, updatePalmCasts } from './palms.js';
 import { updateGrand } from './force-grand.js';
@@ -56,10 +55,9 @@ const _w = V3();
 export function spawnHitSpark(pos, color, power){
   hitSpark(pos, color, power || 1);
 }
-// the perfect-parry flash at the point the blades meet, with a quick local glow
+// the perfect-parry flash at the point the blades meet (its glow on the fighters comes with it)
 export function spawnParryFlash(pos, color){
   clashFlash(V3(pos.x, pos.y, pos.z), color, true);
-  flashLight(color, 1.6, 3, V3(pos.x, pos.y, pos.z), 0.1);
 }
 // a flat expanding ring on the ground — slam shockwave
 export function spawnGroundShock(pos, color, maxR, dur, op){

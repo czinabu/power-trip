@@ -14,7 +14,8 @@
 
 import { G } from '../state.js';
 import { CUSTOMIZE, wornPicks } from '../data/customize.js';
-import { loadPicks, lookOf } from '../player/mesh.js';
+import { packKnown } from '../game/not-yet.js';
+import { loadPicks, wornLook } from '../player/mesh.js';
 import { activeFile, onFileSwitch } from '../engine/save-files.js';
 import { qualityLevel } from '../engine/quality.js';
 import { loadingNow, portraitHooks } from './loading.js';
@@ -33,7 +34,7 @@ const plain = (o) => !o.unlock && !o.earn && !o.fork;
 function sigOf(hero, picks, worn){
   const mine = picks[hero] || {}, rows = rowsOf(hero);
   if (!rows.some(r => mine[r.id] != null || worn[hero][r.id] !== (r.options.find(plain) || r.options[0]).id)) return null;
-  return BUILD + ' ' + rows.map(r => worn[hero][r.id]).join(' ');
+  return BUILD + ' ' + rows.map(r => r.id === 'jetpack' && !packKnown() ? 'none' : worn[hero][r.id]).join(' ');
 }
 const wanted = (hero) => { const p = loadPicks(); return sigOf(hero, p, wornPicks(p)); };
 const stale = (hero) => { const s = wanted(hero); return s !== have[hero] && s !== failed[hero]; };
@@ -53,7 +54,7 @@ async function take(hero){
   try {
     if (!sig){ have[hero] = null; store(hero, null); await boot.figure(hero, null); return; }
     failed[hero] = sig;   // (until it is done)
-    const p = portrait(hero, lookOf(wornPicks(loadPicks())), qualityLevel() === 'low');
+    const p = portrait(hero, wornLook(), qualityLevel() === 'low');
     if (!p) return;
     const [dark, lit] = await Promise.all([squeeze(p.dark, true), squeeze(p.lit, false)]);
     if (of !== file || !have) return;   // (another save file is up by now)

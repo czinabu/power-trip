@@ -6,6 +6,7 @@ import { actionsOf, askKey, bindKey, bindPad, keyFor, keyName, keyTaken, padFor,
 import { SHARED_KEYS, FIXED_PADS } from '../data/key-binds.js';
 import { PAD_BINDS, PAD_BUTTONS, PAD_GLYPHS } from '../data/gamepad.js';
 import { pad, padHooks } from '../engine/gamepad.js';
+import { veil } from '../game/not-yet.js';
 import { heroName } from '../game/wardrobe.js';
 import { explain } from './settings-tabs.js';
 
@@ -13,8 +14,8 @@ const box = document.getElementById('binds'), panel = document.getElementById('s
 let hero = 'jedi', dev = 'kb', asked = null;
 const glyph = (b) => PAD_GLYPHS[pad.family][b];
 const padRows = () => PAD_BUTTONS.filter(b => !FIXED_PADS.includes(b) && PAD_BINDS[hero].base[b])
-  .map(b => [b, PAD_BINDS[hero].base[b].label + (PAD_BINDS[hero].lb[b] ? ' · with ' + glyph('LB') + ': ' + PAD_BINDS[hero].lb[b].label : '')]);
-const rowsNow = () => dev === 'kb' ? actionsOf(hero) : padRows();
+  .map(b => { const lb = PAD_BINDS[hero].lb[b] && veil(PAD_BINDS[hero].lb[b].label); return [b, veil(PAD_BINDS[hero].base[b].label) + (lb ? ' · with ' + glyph('LB') + ': ' + lb : '')]; });
+const rowsNow = () => dev === 'kb' ? actionsOf(hero).map(([k, n]) => [k, veil(n)]).filter(a => a[1]) : padRows();   // (no key for what the story hasn't shown yet: game/not-yet.js)
 const nameOf = (own) => (rowsNow().find(a => a[0] === own) || [])[1] || '';
 const on = (own) => dev === 'kb' ? keyName(keyFor(own, hero)) : glyph(padFor(own, hero));
 const TIP = { kb: 'Pick this, then press the key or mouse button you want. If something else is on that key, the two swap. Esc cancels.',
@@ -45,7 +46,7 @@ function finish(words){
   const r = [...box.querySelectorAll('.bind')].find(x => x.dataset.own === own);
   if (r){ explain(r, words || r.dataset.tip); if (r.scrollIntoView) r.scrollIntoView({ block: 'nearest' }); if (pad.active) document.dispatchEvent(new CustomEvent('pad-focus', { detail: r })); }
 }
-const said = (own, other) => nameOf(own) + ' is now on ' + on(own) + '.' + (other ? ' ' + nameOf(other) + ' moved to ' + on(other) + '.' : '');
+const said = (own, other) => nameOf(own) + ' is now on ' + on(own) + '.' + (other && nameOf(other) ? ' ' + nameOf(other) + ' moved to ' + on(other) + '.' : '');
 function ask(r){
   if (asked) finish();
   asked = r.dataset.own;

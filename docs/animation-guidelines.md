@@ -32,9 +32,11 @@ Two-handed poses must keep the pommel within the off arm's reach (shoulders at x
 **The lore grip (hands on the hilt).** Each form's ready guard keeps its signature look; its cuts and blocks hold the hilt the way the form does in the lore (`SWING_STYLE` `two` / `hands`, the block guard's `two`):
 - **One-handed:** Makashi throughout; Jar'Kai, one hand to each blade; Shien's light cuts and catches (its heavy turns the hilt over into a forward, two-handed counter-smash and back: `SWING_WEIGHT.forms.shien`).
 - **Jar'Kai stands two ways:** `ready` while a fight is on, `calm` out of one (stood tall on `FOOTWORK.jarkaiCalm`, both arms
-  hanging), each for every pair of grips. Fighting, both forward: the off blade on the line, the lead one cocked beside the
-  head; mixed: the forward blade ahead, the reversed fist by the jaw; both reversed: fists up, blades folded back past the
-  elbows. `drift` keeps the two hands and tips slowly moving against each other. Any form can have a `calm`: give it the pose
+  hanging), each for every pair of grips. Fighting, both forward: the off blade on the line, the lead one cocked high beside
+  the head; mixed: the off forearm and its reversed blade a level shield, the sword cocked high behind it; both reversed: a
+  boxer's guard, blades folded down past the elbows. Blocks alternate two covers: the X and two bars; a gate of two uprights
+  and shield-and-sword; the hanging wall and two bars. Hilts stay a forearm clear of the body, elbows hanging, the face
+  clear of both hilts. `drift` keeps the two hands and tips slowly moving against each other. Any form can have a `calm`: give it the pose
   and widen `stepCalm` in `animation.js`. Film: `SOFT=1 VIEW=front FORM=jarkai GRIP=0..2 [CALM=1] stride-film.mjs <out> jedi idle`.
 - **Two-handed:** Djem So and the saber staff (its idle and run keep Maul's one-handed carry); Soresu's cuts and blocks.
 - **Alternating:** Shii-Cho sweeps two-handed and drops a hand for its finisher and strafing spins; Ataru strikes and blocks two-handed on the ground and lets go in the air and on its leaps and swoops; Niman cuts and blocks two-handed and frees the Force hand on its flourishes; Juyo hacks two-handed and snaps to one-handed spins, lunges and ripostes; Vaapad, two-handed with one-handed lunges and ripostes.

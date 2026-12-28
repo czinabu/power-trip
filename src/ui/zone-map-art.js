@@ -14,6 +14,8 @@
 import { KINDS as CITY_KINDS } from '../world/zones/zone-kit.js';
 import { WILD_KINDS } from '../world/zones/tython-kit.js';
 import { ORVANE_KINDS, mesaFoot, mesaSeed } from '../world/zones/orvane-kit.js';
+import { KESH_KINDS } from '../world/zones/kesh-kit.js';
+import { rockIn } from '../data/zone-kesh.js';
 import { ZONE_WORLDS } from '../data/worlds.js';
 
 export const MAP_ART = {
@@ -23,7 +25,7 @@ export const MAP_ART = {
   skipOver: 2,     // a solid that starts this high (an awning, a dome's drum) is overhead, not a footprint
 };
 
-const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS };
+const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS };
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
 const mix = (a, b, t) => { const A = [a >> 16 & 255, a >> 8 & 255, a & 255], B = [b >> 16 & 255, b >> 8 & 255, b & 255];
   return (A.map((v, i) => Math.round(v + (B[i] - v) * t)).reduce((s, v) => (s << 8) | v, 0)) >>> 0; };
@@ -40,6 +42,8 @@ const MAP_GROUND = {
   river: (c, p, C) => { line(c, p.to ? [...p.pts, p.to] : p.pts, C.water, p.w * 2); },
   mesa: (c, p, C) => { const f = mesaFoot(mesaSeed(p)); for (const [k, col] of [[1.12, C.rock], [0.8, C.top]]){ c.beginPath(); for (let i = 0; i < 48; i++){ const a = i / 24 * Math.PI, r = p.r * f(a) * k; c[i ? 'lineTo' : 'moveTo'](p.x + Math.cos(a) * r, p.z + Math.sin(a) * r); } c.closePath(); paint(c, col, C.ink, 1.6); } },
   hill: (c, p, C) => { c.globalAlpha = 0.35; c.beginPath(); c.ellipse(p.x, p.z, p.a * 0.8, p.b * 0.8, 0, 0, Math.PI * 2); paint(c, C.low, null); c.globalAlpha = 1; },
+  // Kesh's rock and its sea, read off the canyons themselves: two metres to a dot, the edge inked
+  canyons: (c, p, C) => { const s = 2, H = 250; for (let z = -H; z < H; z += s) for (let x = -H; x < H; x += s){ const d = rockIn(x + 1, z + 1); if (d <= 0){ if (z > -208) continue; c.fillStyle = C.water; } else c.fillStyle = d < 2.2 ? C.ink : d < 8 ? C.top : C.rock; c.fillRect(x, z, s + 0.2, s + 0.2); } },
   brine: (c, p, C) => { rect(c, p.x0, p.z0, p.x1, p.z1, p.col || C.water, C.ink, 0.8); },
   fountain: (c, p, C) => { circle(c, p.x, p.z, p.r * 0.7, C.water, null); },
 };
@@ -105,7 +109,7 @@ export function zoneMapArt(Z, plan, opts = {}){
   for (const [l, w] of (plan && plan.roads) || []) line(c, l, C.road, w * 2);   // (open country's paths; a city's streets are the ground itself)
   for (const p of [...pieces, ...((plan && plan.marks) || [])]) if (MAP_GROUND[p.t]) MAP_GROUND[p.t](c, p, C);
   // every footprint, lowest first, so a tower stands over the step at its foot
-  const foot = ((plan && plan.set) || []).filter(isFootprint);   // (what the zone put down whole: world/zone-stream.js SETS)
+  const foot = (pieces.length && plan.marks && plan.marks.some(m => m.t === 'canyons') ? [] : (plan && plan.set) || []).filter(isFootprint);   // (what the zone put down whole: world/zone-stream.js SETS)
   for (const p of pieces){
     const K = KINDS[p.t]; if (!K || p.t === 'waystone' || p.t === 'mesa' || p.t === 'hill') continue;   // (the waystones are marks, drawn live)
     const out = []; K.solids(p, out);

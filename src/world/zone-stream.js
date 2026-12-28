@@ -33,14 +33,18 @@ import { planOrvane } from './zones/orvane-plan.js';
 import { ORVANE_KINDS } from './zones/orvane-kit.js';
 import { ORVANE_LOOKS } from './zones/orvane-look.js';
 import { buildOrvaneSets } from './zones/orvane-sets.js';
+import { planKesh } from './zones/kesh-plan.js';
+import { KESH_KINDS } from './zones/kesh-kit.js';
+import { KESH_LOOKS } from './zones/kesh-look.js';
+import { buildKeshSets } from './zones/kesh-sets.js';
 import { ZONE_TUNE as T, zoneByLayout } from '../data/zones.js';
 import { qualityLevel } from '../engine/quality.js';
 
 const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';   // (as world/remodel.js)
 
-const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS }, ZONE_LOOKS = { ...CITY_LOOKS, ...WILD_LOOKS, ...ORVANE_LOOKS };
-const PLANS = { zoJedha: planJedha, zoRuins: planRuins, zoTython: planTython, zoOrvane: planOrvane };
-const SETS = { zoOrvane: buildOrvaneSets };   // what a zone puts down whole before its pieces
+const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS }, ZONE_LOOKS = { ...CITY_LOOKS, ...WILD_LOOKS, ...ORVANE_LOOKS, ...KESH_LOOKS };
+const PLANS = { zoJedha: planJedha, zoRuins: planRuins, zoTython: planTython, zoOrvane: planOrvane, zoKesh: planKesh };
+const SETS = { zoOrvane: buildOrvaneSets, zoKesh: buildKeshSets };   // what a zone puts down whole before its pieces
 const planCache = new Map();
 let RAW = false;   // the collision audit (tools/collision-audit.js): every chunk built at once, unbaked, so each prop is its own mesh
 const ZS = { on: false, Z: null, n: 0, size: 0, chunk: 0, chunks: [], root: null, M: null, ink: 0.045, built: 0, job: null, extra: [], stats: { builds: 0, drops: 0, ms: 0 } };
@@ -64,7 +68,7 @@ export function buildZoneArena(L, opts = {}){
     ZS.chunks.push({ i, j, x0, z0, x1: x0 + Z.chunk, z1: z0 + Z.chunk, pieces: [], grp: null, key: { chunk: i + ',' + j } });
   }
   ZS.look = L.painted && !RAW && !LOOK_OLD ? L.pal : null;   // (a world with painted surfaces draws its pieces with zones/zone-look.js)
-  if (SETS[L.layout]){ const n = solids.length; SETS[L.layout](L); plan.set = solids.slice(n).map(c => ({ ...c })); }
+  if (SETS[L.layout]){ const n = solids.length; SETS[L.layout](L, plan); plan.set = solids.slice(n).map(c => ({ ...c })); }
   const sky = new THREE.Group();
   sky.name = 'zone-skyline';
   const KS = meshKit(sky, ZS.M);   // (always the plain meshes here: the arena's auto colliders are read off them. paintSkyline puts the painted ones in after)

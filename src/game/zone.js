@@ -25,7 +25,7 @@ import { ZONES, ZONE_PREFIX, ZONE_TUNE as T, districtAt } from '../data/zones.js
 import { startLevel, checkUnlocks, missionFormRanks } from './flow.js';
 import { playerPos, maxHp, maxStam } from '../player/helpers.js';
 import { findClearSpawn } from '../world/collision.js';
-import { updateZoneStream, zoneStreamExtra } from '../world/zone-stream.js';
+import { updateZoneStream, zoneStreamExtra, zonePlan } from '../world/zone-stream.js';
 import { showBanner } from '../ui/banners.js';
 import { onInteract, INTERACT_KEY } from './interact.js';
 import { pad, inputKeys } from '../engine/gamepad.js';
@@ -50,6 +50,7 @@ import { endMission } from './mission.js';
 import { armDropIn } from './drop-in.js';
 import { roomToLook } from './blocking.js';
 import { startValley, updateValley } from './valley.js';
+import { startKesh, updateKesh, keshNow } from './kesh.js';
 import { hubIdFor } from './hub.js';
 import { payoffBegin } from './payoff.js';
 import { layFree, bringFree, freeMark } from '../speeder/free.js';
@@ -116,6 +117,7 @@ export function startZone(key = 'jedha', opts = {}){
   startZoneFights(Z, key); startZoneQuests(key, Z);   // its patrols and its people (game/zone-fights.js, game/zone-quests.js)
   startCrust(key, !!(zoneMemo(key).quests || {}).crust);   // the thin salt on the flats of Orvane (game/salt-crust.js)
   startValley(key, Z);   // the valley outside the temple: the grove, the herd, the children, the old ship (game/valley.js)
+  startKesh(key, zonePlan(Z).pieces);   // the garrison at its fires (game/kesh.js)
   startHunts(key, Z);   // ...and the board of people somebody is looking for (game/bounty.js)
   MUSIC.setCue && MUSIC.setCue(null);
   return true;
@@ -194,7 +196,7 @@ export function updateZone(dt){
   updateZoneStream(false);
   if (G.zoneFallT > 0 && (G.zoneFallT -= dt) <= 0){ G.zoneFallT = 0; wake(); }
   const held = G.paused || G.skillSelect || G.cutscene;
-  updateValley(held ? 0 : dt);
+  updateValley(held ? 0 : dt); updateKesh(held ? 0 : dt);
   updateHunts(held ? 0 : dt); updateCrust(held ? 0 : dt);
   updateZoneQuests(held ? 0 : dt);
   if (held && coopLive() && !G.cutscene) updateZoneFights(dt);   // (a shared zone runs on behind this screen's card or pause: the party is still out there)
@@ -244,4 +246,4 @@ export function zoneMarks(){
     ...[freeMark()].filter(Boolean), ...(ZN.pin ? [{ x: ZN.pin.x, z: ZN.pin.z, kind: 'pin' }] : [])];
 }
 export const zoneLabel = (key) => (ZONES[key] || ZONES.jedha).name;
-export { ZONE_PREFIX };
+export { ZONE_PREFIX, keshNow };

@@ -353,6 +353,7 @@ import { PATHS, HALF, smooth } from './zone-tython.js';   // (the hidden valley'
 import { ORVANE_TOWN } from './lands.js';   // the country past the edge
 import { grow } from './scale.js';
 import { orvaneFlats } from './worlds-orvane.js';
+import { keshCanyons } from './worlds-kesh.js';
 import { FLATS_WORLDS } from './worlds-flats.js';   // the salt flats of Orvane: the Mandalorian's prologue
 export const MISSION_WORLDS = {
   ...FLATS_WORLDS,
@@ -1707,5 +1708,6 @@ function placeTheme(L){
     pal: { ...I.pal, ...H.pal }, surf: H.surf, backdrop: [], ambient: { kind: 'snow', color: 0xd4e4ff, count: 60, size: 0.14, opacity: 0.5 } };
 }
 ZONE_WORLDS.zoOrvane = orvaneFlats(MISSION_WORLDS.outpost, MISSION_WORLDS.saltflats);   // (the open flats: the town's own afternoon, over all of it)
+ZONE_WORLDS.zoKesh = keshCanyons(MISSION_WORLDS.canyon, MISSION_WORLDS.outpost);   // (the trooper's canyon at dusk, all of it)
 // how big each world is: the land past its edge, in metres (data/scale.js)
 for (const W of [WORLD_DIRECTIONS.worlds, TRAINING_WORLDS, MISSION_WORLDS, BATTLE_WORLDS, HUB_WORLDS, COVERT_WORLDS, ZONE_WORLDS]) grow(W);

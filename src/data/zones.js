@@ -21,8 +21,9 @@
 import { JEDHA_LIFE } from './zone-jedha.js';
 import { RUINS_LIFE } from './zone-ruins.js';
 import { TYTHON_LIFE } from './zone-tython.js';
+import { KESH_LIFE, SIZE as KESH_SIZE } from './zone-kesh.js';
 import { ORVANE_LIFE, SPEEDER_AT, SIZE as ORVANE_SIZE } from './zone-orvane.js';
-import { CHOIR, PIRATES } from './factions.js';
+import { CHOIR, PIRATES, TURNED } from './factions.js';
 
 export const ZONE_PREFIX = 'zone:';
 export const ZONE_TUNE = {
@@ -202,6 +203,46 @@ export const ZONES = {
       { id: 'mine', name: 'THE MINE ROAD', x: 304, z: 166, district: 'mine' },
       { id: 'covert', name: 'THE CANYON MOUTH', x: -226, z: 249, district: 'covert' },
       { id: 'mirror', name: 'THE MIRROR\'S EDGE', x: 7, z: 246, district: 'mirror' },
+    ],
+  },
+  // THE RED CANYONS OF KESH (world/zones/kesh-plan.js): the Marshal's garrison, still sat round its fires under his dead spire. It opens once
+  // a hero's own story is over, as Orvane does (data/zone-kesh.js has where everything stands).
+  kesh: {
+    name: 'THE RED CANYONS OF KESH', place: 'KESH', short: 'RED CANYONS',
+    blurb: 'The Marshal\'s garrison is still there. Nobody told them to go home.',
+    opensAfter: 'exegol',
+    size: KESH_SIZE, chunk: 48, seed: 6601, far: true, life: KESH_LIFE, foeLook: TURNED,
+    level: { name: 'OPEN ZONE — THE RED CANYONS OF KESH', sub: 'The fires are over the rise. The shuttle takes you home.', arena: KESH_SIZE, layout: 'zoKesh', waves: [], hazards: {} },
+    spawn: [2, 187, Math.PI],
+    districts: [
+      { id: 'landing', name: 'THE SOUTH LANDING', kicker: 'SOUTH', x0: -36, z0: 128, x1: 40, z1: 240,
+        line: 'Out of sight of everything. Whoever set a pad down here did not want it on a list.' },
+      { id: 'narrows', name: 'THE NARROWS', kicker: 'SOUTH-WEST', x0: -166, z0: 104, x1: -36, z1: 160,
+        line: 'Water cut this, and it took its time. You can touch both walls.' },
+      { id: 'trail', name: 'THE LAST CAMP', kicker: 'WEST', x0: -240, z0: 8, x1: -92, z1: 200,
+        line: 'You hunted him up this canyon once. His tents are still standing.' },
+      { id: 'well', name: 'THE SWEET WELL', kicker: 'SOUTH-EAST', x0: 40, z0: 64, x1: 240, z1: 200,
+        line: 'The only sweet water for a day\'s walk. Everybody who fights over it drinks here first.' },
+      { id: 'houses', name: 'THE CLIFF HOUSES', kicker: 'EAST', x0: 100, z0: -44, x1: 240, z1: 64,
+        line: 'Kesh was never in the Republic, and it did not ask for the Empire. It built upwards, and waited.' },
+      { id: 'stock', name: 'THE STOCKADE', kicker: 'NORTH-EAST', x0: 92, z0: -190, x1: 240, z1: -44,
+        line: 'The men who said no out loud were put in here. It is empty. Nobody will tell you why.' },
+      { id: 'pool', name: 'THE MOTOR POOL', kicker: 'NORTH-WEST', x0: -240, z0: -184, x1: -84, z1: 8,
+        line: 'Walkers and gunships from the old war. They still get polished.' },
+      { id: 'shore', name: 'THE DEAD SPIRE', kicker: 'NORTH', x0: -240, z0: -240, x1: 240, z1: -140,
+        line: 'Every order they ever took came down from this. It has not said a word since you were last here.' },
+      { id: 'fires', name: 'A THOUSAND FIRES', kicker: 'THE GARRISON', x0: -240, z0: -240, x1: 240, z1: 240,
+        line: 'Clones, eight years on. Nobody told them to stop, so they have not.' },
+    ],
+    waystones: [
+      { id: 'landing', name: 'THE SOUTH LANDING', x: -7, z: 181, district: 'landing', gate: true },
+      { id: 'fires', name: 'THE EDGE OF THE FIRES', x: 14, z: 60, district: 'fires' },
+      { id: 'trail', name: 'THE LAST CAMP', x: -176, z: 128, district: 'trail' },
+      { id: 'well', name: 'THE SWEET WELL', x: 134, z: 114, district: 'well' },
+      { id: 'houses', name: 'UNDER THE CLIFF HOUSES', x: 150, z: -8, district: 'houses' },
+      { id: 'pool', name: 'THE MOTOR POOL', x: -118, z: -92, district: 'pool' },
+      { id: 'stock', name: 'THE STOCKADE ROAD', x: 166, z: -92, district: 'stock' },
+      { id: 'shore', name: 'THE BLACK BEACH', x: -8, z: -176, district: 'shore' },
     ],
   },
 };

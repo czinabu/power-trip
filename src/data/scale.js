@@ -60,6 +60,8 @@ export const SCALES = {
   // EXEGOL: only shapes, one behind another, each time the lightning goes
   approach: { drop: ['buttes'], haze: { len: 420, max: 0.93 }, set: { colossi: { h: [210, 240], r: 1.6 } }, add: [rows3(EXEGOL, { near: 90, shape: 'needle', tall: 1.2, wide: 0.6, n: [14, 13, 12], slim: [0.85, 1], far: 0.6 })] },
   sith: { drop: ['buttes'], haze: { len: 300, max: 0.92 }, set: { colossi: { h: [150, 175], r: 2.8 }, colonnade: { h: [70, 96], radius: [3.4, 4.6], r: [1.6, 1.75] } }, add: [rows3(EXEGOL, { near: 130, shape: 'needle', tall: 1.2, wide: 0.6, n: [13, 12, 12], slim: [0.85, 1], far: 0.6 })] },
+  // KESH from inside it: only what stands over the canyons' own rim is ever seen, so it starts far off and tall
+  zoKesh: { add: [rows3([0xa85a40, 0x8a4a3c], { near: 260, tall: 1.05, wide: 1.4, n: [8, 9, 9], slim: [0, 0.3], skip: [[-Math.PI / 2, 0.75]] })] },
   zoOrvane: { add: [{ ...ORVANE_FAR, seed: 22, rows: [{ d: [120, 260], h: [150, 240], w: [80, 130], n: 9 }, { d: [700, 1100], h: [360, 540], w: [190, 330], n: 9 }, { d: [1900, 2600], h: [760, 1080], w: [420, 640], n: 9, slim: [0, 0.2] }] }, ORVANE_HOMES, { ...BONES, az: 2.6, d: 420, len: 330, h: 84 }] },
   zoRuins: { drop: ['buttes'], haze: { len: 900, max: 0.8 }, set: { colossi: { h: [170, 205], r: 2.6 } }, add: [rows3([0x605078, 0x54486c], { near: 200, tall: 1.05, wide: 1.3 }), homes(0x64587c, 0x342848, ['stone'], { foot: 6, rim: 4 })] },
   // the hidden REFUGE and the training hall: alps, with whole forests small enough to miss

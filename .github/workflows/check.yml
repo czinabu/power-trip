@@ -31,7 +31,7 @@ jobs:
         include:
           - { name: heroes, suites: 'smoke smoke:factions smoke:teachings smoke:allies smoke:blade-meets' }
           - { name: co-op runs, suites: 'smoke:coop smoke:coop-run smoke:coop-allies smoke:coop-teamup smoke:teamup smoke:score smoke:coop-lastblow smoke:coop-warship' }
-          - { name: final bosses, suites: 'smoke:lastblow smoke:coop-vexis smoke:after-you smoke:battalion-grows' }
+          - { name: final bosses, suites: 'smoke:lastblow smoke:coop-vexis smoke:after-you smoke:battalion-grows smoke:kesh' }
           - { name: the valley, suites: 'smoke:valley smoke:finish-shot smoke:duel-footwork smoke:mopup smoke:quiet smoke:runin' }
           - { name: the Marshal, suites: 'smoke:marshal smoke:coop-marshal smoke:coop-keepsakes smoke:padawan smoke:tavi smoke:tavi-early smoke:vexis' }
           - { name: Darth Kharel and the wilds, suites: 'smoke:kharel smoke:coop-kharel smoke:bounty smoke:wilds' }

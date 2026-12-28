@@ -115,8 +115,8 @@ export const GALAXY = [
     line: 'The shipyards, and the garrison block behind them.', missions: ['killhouse', 'gate-yard'], sides: [] },
   { id: 'halcyon', name: 'THE HALCYON', region: 'ADRIFT', x: 47, y: 10, col: '#c0c8d0', size: 0.5, wreck: true,
     line: 'A dead frigate, tumbling. Its chip files are still aboard.', missions: ['chipfiles', 'drill'], sides: [] },
-  { id: 'kesh', name: 'KESH', region: 'OUTER RIM', x: 66, y: 12, col: '#c86a4a', size: 0.9,
-    line: 'Red canyons, the Marshal\'s garrison and his relay spire.', missions: ['chipworks', 'warcamp', 'hunt', 'lastassault', 'broadcast'], sides: [] },
+  { id: 'kesh', name: 'KESH', region: 'WILD SPACE', x: 66, y: 12, col: '#c86a4a', size: 0.9,
+    line: 'Red canyons, the Marshal\'s garrison and his relay spire.', zones: ['kesh'], missions: ['chipworks', 'warcamp', 'hunt', 'lastassault', 'broadcast'], sides: [] },
   { id: 'deep', name: 'DEEP SPACE', region: 'UNCHARTED', x: 6, y: 12, col: '#6a7488', size: 0.55, deep: true,
     line: 'Every other place the story has taken you.', missions: [], sides: [] },
 ];

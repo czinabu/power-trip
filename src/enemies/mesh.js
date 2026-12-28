@@ -10,6 +10,7 @@
 //   swing, pivots at the shoulder) · offArm / offArmR (the static arms, their own slots so a cut can sever them) · staff · shield + shieldMat · bombCore · thrusters[]
 // plus the legs (thighL/R, shinL/R, footL/R) and the inner body group (vis) that enemies/gait.js drives
 
+import { person } from '../world/persons.js';
 import * as THREE from 'three';
 import { loft, limb, plate, block, shard, chamfer, ngon, gripHand, KEEL, SHIELD, HEAD } from '../player/model/shapes.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -1661,5 +1662,5 @@ export function buildEnemyMesh(t, o = {}){
   if (u.capes) freeCapes(g);
   const figure = (look && look.figure) || t.figure;
   if (figure) wearFigure(g, figure);   // somebody the story shows: drawn as their cutscene figure (game/foe-figure.js)
-  return g;
+  return person(g, u.head);
 }

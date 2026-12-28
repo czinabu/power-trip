@@ -251,6 +251,15 @@ if (process.env.PART !== 'play' && !process.env.ONLY) for (const hero of only){
   }, [String(fn), arg, hero]);
   const none = await show(() => {});
   check(none.sealed === 3 && !none.waiting.length && !mine.some(t => none.text.includes(t.by)), `${hero}: before the story meets them, all three masters are sealed and unnamed`);
+  // (they come late, one at a time, the strongest last: the chapters cleared so far, and who has come)
+  const EARLY = ['siege', 'archive', 'refuge', 'trial-first', 'lothal', 'trial-acrobat', 'hoth', 'trial-knight', 'jakku'], LATE = ['mustafar', 'chase', 'spearhead'];
+  const reach = (n) => show(([h, ids]) => localStorage.setItem('sw_camp_ch_' + h, JSON.stringify(ids)), [hero, [...EARLY, ...LATE.slice(0, n)]]);
+  const come = []; for (let n = 0; n <= 3; n++) come.push((await reach(n)).waiting.join('+') || 'none');
+  check(come.join() === ['none', ...mine.map((t, i) => mine.slice(0, i + 1).map(x => x.id).join('+'))].join(), `${hero}: no master before Act II closes, then one more after each of ${LATE} (${come})`);
+  // (learned when the story had them earlier, or before a new campaign: still theirs, still in use, and it can still be switched)
+  const kept = await show(([h, id]) => { localStorage.setItem('sw_camp_ch_' + h, '["siege"]'); GAME.teachings.learnTeaching(id); }, [hero, mine[2].id]);
+  check(kept.sealed === 2 && kept.text.includes(mine[2].by) && kept.on.join() === mine[2].name, `${hero}: one learned before its chapter stays learned and in use (${kept.on})`);
+  await page.evaluate(([h, t]) => { GAME.teachings.pickTeaching(h, t.power, ''); localStorage.removeItem('sw_lesson_' + h + '_' + t.id); localStorage.removeItem('sw_camp_ch_' + h); }, [hero, { id: mine[2].id, power: mine[2].power }]);
   const all = await show((h) => localStorage.setItem('sw_camp_' + h, '1'), hero);
   check(all.sealed === 0 && all.waiting.length === 3 && all.shut === 3 && mine.every(t => all.text.includes(t.by) && all.text.includes(t.name)) && all.on.join() === mine.map(t => t.std).join(), `${hero}: the story done, all three wait, and every power is the usual one`);
   const pick = await page.evaluate((t) => {

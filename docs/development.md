@@ -172,7 +172,7 @@ number, so two players in co-op stand level whatever they have won.
   lies on the floor from the first time.
 
 - *A master's teaching* is either something the hero has nothing like, or a direct upgrade of a power they already have: it does all it did, does more, and is stronger. Either way it has a move of its own. Three masters a hero wait at the training
-  grounds once the story has met them; winning the challenge teaches it, and PROFILE › MASTERS switches between the two ways
+  grounds, one after each chapter from the close of Act II (Mustafar, the chase, the Spearhead), the strongest last; winning the challenge teaches it, and PROFILE › MASTERS switches between the two ways
   at any time. One is a row in `src/data/teachings.js`: who teaches it, the chapter (`at`) that brings them, the numbers it
   lays over the power (`mul`, `add`, `set`, after the hero's ranks) and the lesson, step by step. `src/data/mastery.js`
   `abil()` reads the pick, so a change of numbers alone needs no code; a power that does something new has it in

@@ -485,6 +485,14 @@ function updateFig(dt){
   }
   if (A.fig){ const g = A.fig.group; if (A.fig.S) poseHeroIdle(A.fig.S, dt); else { updateLegs(A.fig, g, dt, 'ground'); updateUpper(A.fig, g, dt, null); } }
 }
+// whoever stands at the post right now, dressed as of this moment (the panel's picture: ui/apprentice-panel.js)
+export function postFigure(){
+  if (A.lent) return null;
+  updateFig(0); if (!A.fig) return null;
+  const P = A.fig.S && A.fig.S.state;
+  return { group: A.fig.group, key: A.figKey, scale: A.fig.t.scale || 1, head: P && P.rig ? P.rig.head : null,
+    blades: P ? [P.saberBladeRoot, P.offSaber && P.offSaber.node.visible && P.offSaber.root].filter(Boolean) : [] };
+}
 /* THE ONE AT THE POST, LENT to a lesson or a scene on the mat (game/lesson.js, game/tavi-scenes.js), which moves them until it gives them
    back. stage: in the look of that one, whatever they look like today, with one blade and as tall as at stage `tall` */
 export function lendFigure(stage = null, tall = stage){

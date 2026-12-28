@@ -157,11 +157,12 @@ async function run(hero){
     await soon(() => !GAME.G.fovPreview, null, 'the settings never came back after the slider'); await shot('camera');
     await click('#padrecentrectl'); check(await page.evaluate(() => GAME.G.padRecentre && localStorage.getItem('sw_padrecentre') === '1' && localStorage.getItem('sw_camdist') === '1.3'), 'the camera choices were not saved');
     await click('#duelviewctl'); check(await page.evaluate(() => GAME.G.duelView === 'beside' && localStorage.getItem('sw_duelview') === 'beside' && document.getElementById('duelviewval').textContent === 'BESIDE'), 'the duel view was not saved');
+    await click('#leanglowctl'); check(await page.evaluate(() => GAME.G.leanGlow === false && localStorage.getItem('sw_leanglow') === '0' && document.getElementById('leanglowval').textContent === 'OFF'), 'the light and dark glow was not saved');
     await page.keyboard.press('Escape'); await frames();
 
     // RESET puts it all back
     await click('#settoggle'); await click('#setresetbtn'); await click('#setresetyes'); await frames();
-    check(await page.evaluate(() => GAME.binds.keyFor('e') === 'e' && GAME.binds.padFor('X') === 'X' && GAME.G.captions === 'off' && GAME.G.foeColor === 'red' && GAME.G.subSize === 'medium' && GAME.G.camDist === 1 && GAME.G.duelView === 'centred' && !GAME.G.padRecentre), 'RESET left something changed');
+    check(await page.evaluate(() => GAME.binds.keyFor('e') === 'e' && GAME.binds.padFor('X') === 'X' && GAME.G.captions === 'off' && GAME.G.foeColor === 'red' && GAME.G.subSize === 'medium' && GAME.G.camDist === 1 && GAME.G.duelView === 'centred' && GAME.G.leanGlow && !GAME.G.padRecentre), 'RESET left something changed');
   } catch(e){ problems.push('stopped: ' + e.message.split('\n')[0]); }
   await browser.close();
   console.log((problems.length ? 'FAIL ' : 'ok   ') + hero + (problems.length ? '\n  - ' + problems.join('\n  - ') : ''));

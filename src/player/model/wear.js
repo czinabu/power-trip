@@ -14,7 +14,7 @@ import { finishClock } from './finish.js';
 
 /* patch every material of one hero's parts (dress() in model/index.js) with wear uniforms W; returns W */
 export function heroWear(parts, wear = 0.4){
-  const W = { uHWear: { value: wear }, uHGrime: { value: 0 }, uHBase: { value: 0 }, uHScale: { value: 1 } };
+  const W = { uHWear: { value: wear }, uHGrime: { value: 0 }, uHBase: { value: 0 }, uHScale: { value: 1 }, uHEmber: { value: 0 } };
   const seen = new Set();
   const patch = m => {
     if (!m || seen.has(m) || m.isMeshBasicMaterial || m.userData.heroWear) return;
@@ -31,7 +31,8 @@ export function heroWear(parts, wear = 0.4){
         .replace('#include <project_vertex>', '#include <project_vertex>\n  vHWY = (modelMatrix * vec4(transformed, 1.0)).y;');
       sh.fragmentShader = `varying vec3 vHRest;
         varying float vHWY;
-        uniform float uHWear, uHGrime, uHBase, uHScale;
+        uniform float uHWear, uHGrime, uHBase, uHScale, uHEmber;
+        float hEmber = 0.0;   // the soot's edge, still smouldering (a gunner who leans to the dark: game/lean-aura.js)
         float hHash(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
         float hNoise(vec3 p){
           vec3 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f);
@@ -76,9 +77,10 @@ export function heroWear(parts, wear = 0.4){
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.18 + 0.02, pale * 0.5);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.62, stain * 0.6);`}
           // soot from the hits taken this fight
-          float soot = step(1.0 - 0.35 * uHGrime, hNoise(vHRest * 9.0 + 31.0) * 0.7 + n * 0.3);
+          float sootN = hNoise(vHRest * 9.0 + 31.0) * 0.7 + n * 0.3, sootAt = 1.0 - 0.35 * uHGrime, soot = step(sootAt, sootN);
+          hEmber = uHEmber * soot * pow(1.0 - smoothstep(0.0, 0.12, sootN - sootAt), 2.0) * (0.45 + 0.55 * hNoise(vHRest * 5.0 + 3.0));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.05, 0.045), soot * 0.85);
-        }`);
+        }`).replace('#include <opaque_fragment>', 'outgoingLight += vec3(1.0, 0.2, 0.04) * hEmber;\n#include <opaque_fragment>');
     };
     m.customProgramCacheKey = () => key + '-hwear' + (merged ? 'x' : metal > 0.4 ? 'm' : 'c');
     m.needsUpdate = true;
@@ -95,5 +97,5 @@ export function stepWear(target){
   if (!list || !target.vis) return;
   target.vis.getWorldPosition(_v);
   const s = target.vis.scale.y || 1;
-  for (const W of list){ W.uHBase.value = _v.y; W.uHScale.value = s / 1.18; W.uHGrime.value = Math.min(1, target.grime || 0); }
+  for (const W of list){ W.uHBase.value = _v.y; W.uHScale.value = s / 1.18; W.uHGrime.value = Math.max(Math.min(1, target.grime || 0) * (1 - (target.leanClean || 0)), target.leanSoot || 0); }
 }

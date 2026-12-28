@@ -11,6 +11,8 @@ import { G } from '../state.js';
 import { prewarmJudgeFX } from '../player/jedi/judgement-fx.js';
 import { buildHeroModel } from '../player/model/index.js';
 import { pathOf } from '../game/jedi-path.js';
+import { alignOf } from '../game/profile.js';
+import { showLean } from '../player/model/lean-look.js';
 import { PATHS } from '../data/jedi-paths.js';
 import { dyeThread } from '../player/model/trim.js';
 import { buildHomeView, homeNight } from './home-view.js';
@@ -674,6 +676,7 @@ export function renderShowcase(dt){
   if (!standWarm && (!stageWarmed || (performance.now() >= warmAt && swapT < 0 && !pv.id && !kitOn))) warmStand();
   // hero picked → spin the stand once, swapping the figure at the brightest point of the beam
   if (G.hero !== shown && swapT < 0){ idleStop(); swapT = 0; nextHero = G.hero; setTheme(nextHero, false); }
+  showLean(fig, shown, alignOf(shown));   // light or dark, on the stand too (game/lean-aura.js)
   let flare = 0, boost = 0;
   if (swapT >= 0){
     swapT += dt / SWAP;

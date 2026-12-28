@@ -62,6 +62,7 @@ const mateHands = (mate) => mate && mate.fistGlow && mate.fistGlow[0].material.o
 /* one of a partner's one-shot powers (net/foefire.js): their puppet (null when not on screen), k, its colour, its radius, how many hands threw it, and lv: the Force Level it is drawn at (data/force-grand.js) */
 export function partnerPower(mate, k, color, r, hands, x, z, lv = 1){
   const big = grandOf(lv), feet = V3(x, mate ? mate.group.position.y : 0, z);
+  if (mate) mate.leanFlare = 1;   // (the side they lean to flares with it: game/lean-aura.js)
   const seen = mate && mate.group.visible && mate.rig;
   const hs = hands > 1 ? ['L', 'R'] : ['L'];
   // heard where they stand, placed in the world (your own powers play on the Force bus: audio/force.js)

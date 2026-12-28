@@ -58,6 +58,19 @@ try {
   check(m.lean1 === 'light' && m.serene && !m.fear, 'leaning to the light opens its cards, not the dark\'s');
   check(m.vael > 0, 'Master Vael has words for a Jedi who leans to the light');
   check(m.dawn, 'reaching 50 light earns the Dawnlight crystal');
+
+  // ---- the side you lean to, on the hero (game/lean-aura.js) ----
+  const au = await page.evaluate(() => {
+    const { player: P, leanAura: L, G } = GAME, w = () => Math.max(...P.auraU.map(u => u.value.w)), out = {}, on = (h, a, f = 0) => { L.show(P, h, a, 1, f); return w(); };
+    out.none = on('jedi', 0); out.edge = on('jedi', 8); out.some = on('jedi', 30); out.all = on('jedi', 100); out.flare = on('jedi', 100, 1); out.lightWay = P.auraU[0].mode.value;
+    out.dark = on('jedi', -100); out.darkWay = P.auraU[0].mode.value; out.soot0 = P.leanSoot;
+    out.gleam = on('mando', 100); out.gleamWay = P.auraU[0].mode.value; out.rough = on('trooper', -100); out.soot = P.leanSoot; out.ember = P.wearU[0].uHEmber.value;
+    G.leanGlow = false; out.off = on('jedi', 100); G.leanGlow = true; on('jedi', 0); return out;
+  });
+  check(!au.none && !au.edge && au.some > 0 && au.all > au.some * 2 && au.flare > au.all, 'the glow on the hero builds with the meter and flares (' + JSON.stringify(au) + ')');
+  check(au.lightWay === 0 && au.dark > 0 && au.darkWay === 1 && !au.soot0, 'light and dark are worn their own way');
+  check(au.gleam > 0 && au.gleamWay === 2 && !au.rough && au.soot > 0.5 && au.ember > 0, 'the gunners wear it on their armour: a gleam, or soot and embers');
+  check(!au.off, 'LIGHT AND DARK GLOW off shows nothing');
   check(m.pairs, 'all six path cards are on the run\'s card list');
 
   // the profile page: the meter, the cards' LIGHT / DARK tiles and what unlocks them, the LIGHT & DARK tab
@@ -137,7 +150,7 @@ try {
   await page.evaluate(() => { GAME.PROFILE.shiftAlign(-GAME.PROFILE.alignOf('jedi'), 'jedi', 'test', true); });   // back to balanced
   await page.$eval('#mode-endless', el => el.click());
   for (let i = 0; i < 20 && !(await page.evaluate(() => GAME.G.mode === 'play' && !GAME.G.paused)); i++){
-    for (const sel of ['#goText', '#forms [data-go]']) if (await page.isVisible(sel)) await page.click(sel, { timeout: 1500 }).catch(() => {});
+    for (const sel of ['#goText', '#forms [data-go]']) if (await page.isVisible(sel)) await page.$eval(sel, el => el.click());   // (without a graphics card a real click can wait longer than this for the menu's next picture)
     await page.waitForTimeout(500);
   }
   check(await page.evaluate(() => GAME.G.mode === 'play' && GAME.G.endless), 'survival is on');

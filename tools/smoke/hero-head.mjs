@@ -29,8 +29,20 @@ for(const side of [-1,1])for(const yaw of [-2,-.4,0,.9,2.8])for(const lean of [-
   assert(err<initialError*.48,'partial correction should reduce combined world pitch/roll');
   headTravelOff(R);
   assert(head.rotation.x===raw.x && head.rotation.y===raw.y && head.rotation.z===raw.z,'raw Euler not restored exactly');
-  for(const active of ['flip','atkT','castT','firing','aiming','blockHeld','zoom','gadget','acting','ride','palmT','flinchT','cover','fin','kneel','sit']){
+  for(const active of ['flip','atkT','castT','gadget','acting','ride','palmT','flinchT','cover','fin','kneel','sit']){
     p[active]=1;headTravelOn(R,p,scene,1/60);assert(head.quaternion.angleTo(new Q().setFromEuler(raw))<1e-6,active+' should own the head');p[active]=0;
+  }
+  // A gun/guard pose is not re-leveled. It hands off the residual local neck
+  // offset over a short beat, and restores the authored Euler every frame.
+  for(const hz of [30,60]){
+    for(let i=0;i<hz;i++){headTravelOff(R);headTravelOn(R,p,scene,1/hz);}
+    const restQ=new Q().setFromEuler(raw);let previous=head.quaternion.angleTo(restQ);p.aiming=1;
+    for(let i=0;i<hz*.5;i++){
+      headTravelOff(R);headTravelOn(R,p,scene,1/hz);
+      const a=head.quaternion.angleTo(restQ);assert(a<=previous+1e-6,'aim handoff is not monotonic');previous=a;
+    }
+    assert(previous<1e-4,'aim handoff kept an offset');
+    headTravelOff(R);p.aiming=0;
   }
   checks++;
 }

@@ -43,24 +43,36 @@ export function headTravelOff(R){
 export function headTravelOn(R, p, scene, dt){
   if (!R?.head || !(dt > 0)) return;
   let s = state.get(R);
-  if (!s) state.set(R, s = { raw: new THREE.Euler(), shown: new THREE.Quaternion(), weight: 0, applied: false });
-  const settled = scene.mode === 'play' && !scene.cutscene && p.grounded && !(p.flip || p.ride || p.slamming || p.airCut || p.airDive || p.wallRun || p.hang || p.mantle || p._wall?.w > 0.01 ||
+  if (!s) state.set(R, s = { raw: new THREE.Euler(), shown: new THREE.Quaternion(), offset: new THREE.Quaternion(), weight: 0, applied: false });
+  const groundedTravel = scene.mode === 'play' && !scene.cutscene && p.grounded && !(p.flip || p.ride || p.slamming || p.airCut || p.airDive || p.wallRun || p.hang || p.mantle || p._wall?.w > 0.01 ||
     p.atkT > 0 || p.meleeT > 0 || p.dashT > 0 || p.castT > 0 || p.judgeT > 0 || p.kickT > 0 || p.palmT > 0 || p.darkT > 0 || p.slideT > 0 || p.flinchT > 0 || p.landT > 0 || p.slamLandT > 0 ||
-    p.blockHeld || p.zoom || p.aiming > 0 || p.firing || p.backRun || p.cover || p.downed || p.fin || p.saberLock || p.clinch ||
+    p.backRun || p.cover || p.downed || p.fin || p.saberLock || p.clinch ||
     p.flaming || p.missileT > 0 || p.gadget || p.leash || p.grappleActive || p.mendT > 0 || p.deflectAnim ||
     p.acting || p.pose || p.rise || p.sit || p.kneel || p.haul || p.touch || p._sit > 0.01 || p._kneel > 0.01 || p._haul > 0.01 || p._touchE > 0.01);
-  if (!settled){ s.weight = 0; return; }
+  const aiming = p.blockHeld || p.zoom || p.aiming > 0 || p.firing;
+  if (!groundedTravel){ s.weight = 0; s.offset.identity(); return; }
+  if (aiming){
+    // The weapon pose owns the next frame, but a runner's neck cannot lose
+    // its old compensation in a single shot frame. Release only the last
+    // visual offset over a short beat; never recompute it while aiming.
+    s.weight = 0;
+    s.offset.slerp(_identity, 1 - Math.exp(-20 * dt));
+    if (s.offset.angleTo(_identity) < 1e-4){ s.offset.identity(); return; }
+    s.raw.copy(R.head.rotation); R.head.quaternion.multiply(s.offset);
+    s.shown.copy(R.head.quaternion); s.applied = true;
+    return;
+  }
   const gait = Math.max(0, Math.min(1, p._gait?.w || 0));
   s.weight += (gait - s.weight) * (1 - Math.exp(-12 * dt));
-  if (s.weight < 1e-3 || !horizonTarget(R.head, _target)) return;
+  if (s.weight < 1e-3 || !horizonTarget(R.head, _target)){ s.offset.identity(); return; }
   const h = R.head, correction = h.quaternion.angleTo(_target);
-  if (correction < 1e-5) return;
+  if (correction < 1e-5){ s.offset.identity(); return; }
   // Preserve a little head movement, and bound the correction in neck space.
   // Beyond this guard, an unusual authored pose owns the head instead.
   const neck = Math.max(h.quaternion.angleTo(_identity), _target.angleTo(_identity));
   const range = Math.max(0, Math.min(1, (MAX_LOCAL - neck) / 0.25));
-  if (!range) return;
-  s.raw.copy(h.rotation);
+  if (!range){ s.offset.identity(); return; }
+  s.raw.copy(h.rotation); s.offset.copy(h.quaternion).invert();
   h.quaternion.slerp(_target, s.weight * STABILIZE * range * Math.min(1, MAX_CORRECTION / correction));
-  s.shown.copy(h.quaternion); s.applied = true;
+  s.offset.multiply(h.quaternion); s.shown.copy(h.quaternion); s.applied = true;
 }

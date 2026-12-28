@@ -12,7 +12,7 @@ import { layTrail, breakTrail } from '../fx/trails.js';
 import { groundAt } from '../world/collision.js';
 import { comms } from './story.js';
 
-export const TRAIL_TUNE = { every: 2.6, on: 12, off: 34, lost: 7, cut: 170, deep: 1, light: 0.34, end: 14 };
+export const TRAIL_TUNE = { every: 2.6, on: 12, off: 34, lost: 7, cut: 170, deep: 1, light: 0.55, end: 14 };
 const T = { step: null, lines: [], at: 0, off: 0, lastT: 0, told: null, back: null };
 
 // the line, a point every so many metres, wandering a little as a rider does

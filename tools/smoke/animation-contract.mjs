@@ -4,7 +4,8 @@
 import assert from 'node:assert/strict';
 import { STRIDES, STRIDE_FEEL } from '../../src/data/strides.js';
 import { strideAt, strideFoot, strideBody, stepWeight, turnHips } from '../../src/player/anim/stride.js';
-import { mocapStride, mocapFoot, mocapBody } from '../../src/player/anim/mocap.js';
+import { mocapStride, mocapFoot, mocapBody, LEG } from '../../src/player/anim/mocap.js';
+import { MOCAP } from '../../src/data/mocap.js';
 import { analyzeMotion } from '../shots/animation-metrics.mjs';
 
 const EPS = 1e-7, SCALE = 1.18;
@@ -69,6 +70,24 @@ function auditCycle(kind, at, foot, body, profiles) {
 }
 const hero=auditCycle('hero',strideAt,strideFoot,strideBody,STRIDES);
 const npc=auditCycle('npc',(_name,s,w)=>mocapStride(s,w),mocapFoot,mocapBody,{npc:{}});
+// A tiny speed change across an authored key must not re-time the whole foot
+// path by metres. Compare mid-stance/mid-swing in each contact's own phase,
+// never the deliberately different roll representation at toe-off.
+let blendChecks=0,worstBlend=0;
+const nativeSpeeds=Object.values(MOCAP).map(c=>({speed:c.speed*LEG*SCALE}));
+const profiles=[...Object.entries(STRIDES).map(([n,t])=>[n,t,strideAt,strideFoot]),['npc',{walk:nativeSpeeds,go:nativeSpeeds},(_n,s,w)=>mocapStride(s,w),mocapFoot]];
+for(const [name, table, at, foot] of profiles) for(const walk of [true,false]) for(const {speed} of table[walk?'walk':'go']){
+  const a=at(name,speed-.0001,walk),b=at(name,speed+.0001,walk);
+  for(let i=0;i<2;i++)for(const swing of [false,true]){
+    const phase=m=>swing?m.duty[i]+(1-m.duty[i])*.5:m.duty[i]*.5;
+    const p=foot(a,i,phase(a),a.stride/SCALE),q=foot(b,i,phase(b),b.stride/SCALE);
+    for(const k of ['s','x','h','toe']){
+      // Current worst is ~0.00006 rig units/radians over 0.0002m/s.
+      close(p[k],q[k],.001,name+' speed blend '+k);
+      worstBlend=Math.max(worstBlend,Math.abs(p[k]-q[k]));blendChecks++;
+    }
+  }
+}
 // Prove the gate is looking at actual data: a twenty-centimetre loop jump or
 // fast planted foot cannot pass the same audit.
 assert.throws(()=>auditCycle('hero',strideAt,(m,i,p,sr)=>{const f=strideFoot(m,i,p,sr);if(p>.99)f.s+=.2;return f;},strideBody,{jedi:STRIDES.jedi}),/seam/);
@@ -139,4 +158,5 @@ assert.equal(held.snaps.length,0,'paused/hit-stop interval should not be interpr
 const malformed=sample(30);malformed[5].q[0]=[0,0,NaN,1];assert.throws(()=>analyzeMotion(malformed,['knee']),/invalid joints/);
 console.log('Animation contract: '+(hero.cases+npc.cases)+' sampled hero/NPC cycles; '+(hero.footValues+npc.footValues+hero.bodyValues+npc.bodyValues)+' finite channels');
 console.log('Hero touchdown seam '+(hero.worstFootM*1000).toFixed(2)+'mm, planted sweep '+(hero.worstContactM*1000).toFixed(4)+'mm; NPC seam '+(npc.worstFootM*1000).toFixed(4)+'mm');
+console.log('Speed blends: '+blendChecks+' near-key checks, worst delta '+worstBlend.toFixed(6)+' rig units/radians');
 console.log('30/60Hz weight/turn invariants and synthetic fault-injection checks passed');

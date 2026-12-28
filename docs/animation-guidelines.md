@@ -650,7 +650,7 @@ straight. Do not trade a correct endpoint for exaggerated crouching.
 `npm run smoke:animation-contract` runs in the existing CI data job; it imports real
 hero stride definitions and NPC mocap data without launching a renderer. It samples
 all hero/form profiles at typical and authored speeds, checks finite values,
-touchdown continuity and the procedural planted sweep identity, and compares the
+touchdown and speed-key blend continuity, the procedural planted sweep identity, and compares the
 weight/hip-turn filters along the same input timing at 30 and 60 Hz. The synthetic
 fault checks prove that a loop discontinuity, bad planted sweep, foot slide, one-frame
 joint jump-and-return, malformed quaternion, and tilted head are detected. A normal

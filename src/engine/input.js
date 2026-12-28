@@ -8,7 +8,6 @@ import { renderer } from './renderer.js';
 import { heldAs } from './rebind.js';
 import { cycleQuality } from './quality.js';
 import { audioInit, sfx } from '../audio/sfx.js';
-import { MUSIC } from '../audio/music.js';
 import { V3, clamp } from '../utils.js';
 import { floater } from '../fx/floaters.js';
 import { shared, G, keys, player, isGunner, isTrooper } from '../state.js';
@@ -197,7 +196,7 @@ document.addEventListener('keydown', (e) => {
   // Ctrl is the Jedi's slide: in play, keep Ctrl+S / D / F and the like from reaching the browser (Ctrl+W and Ctrl+T can
   // only be held back fullscreen, by the keyboard lock in ui/fullscreen.js)
   if (e.ctrlKey && G.mode === 'play' && !G.paused && k !== 'control') e.preventDefault();
-  if (G.cutscene && G.mode === 'play' && k !== 'p' && k !== 'm') return;   // a cutscene: only its skip keys (game/cutscene.js), quality and music
+  if (G.cutscene && G.mode === 'play' && k !== 'p' && k !== 'm') return;   // a cutscene: only its skip keys (game/cutscene.js), quality and the map
   if (player.downed && G.mode === 'play' && k !== 'p' && k !== 'm' && k !== 'escape') return;   // down: wait for your squad
   if (teamupBusy() && 'wasd'.includes(k)){ keys[k] = true; return; }   // (carried by a team-up: a direction held through it is there when he lands)
   if ((teamupBusy() || lastBlowBusy()) && k !== 'p' && k !== 'm' && k !== 'escape' && k !== 'tab') return;   // carried by a team-up, or committed to a boss's last blow: it plays out first (game/teamup.js, boss/last-blow.js)
@@ -225,9 +224,7 @@ document.addEventListener('keydown', (e) => {
     if ((e.isTrusted || e.byHand) && !e.repeat && G.mode === 'play' && !G.paused && !G.skillSelect) toggleStrafe();   // TOGGLE mode: each press flips it (a pad's LB toggles on a tap: engine/gamepad.js)
   }
   if (k === 'p' && !e.repeat){ cycleQuality(); return; }   // graphics quality — works anywhere
-  if (k === 'm' && !e.repeat && shared.mapKey && shared.mapKey()) return;   // where there is a map (an open zone, a big story map, a hub) M is the map (ui/zone-map.js)
-  if (k === 'm' && !e.isTrusted && !e.byHand) return;   // (a controller's LB + A sends M for the map: never the music)
-  if (k === 'm' && !e.repeat){ audioInit(); const on = MUSIC.toggle(); showBanner('', '♪ MUSIC ' + (on ? 'ON' : 'OFF'), 1.0); return; }   // music on/off (persists)
+  if (k === 'm'){ if (!e.repeat && shared.mapKey) shared.mapKey(); return; }   // M is the map, where there is one (an open zone, a big story map, a hub: ui/zone-map.js), and nothing anywhere else
   if (k === ' ' && !e.repeat) doJump();
   if (k === '4' && !e.repeat) toggleHolster();   // HOLSTER: the Jedi fights with the Force alone, the Mando with fists and gadgets (player/holster.js)
   if (k === '5' && !e.repeat) toggleBlade();     // IGNITE / RETRACT: the blade out and the hilt clipped on the belt, at ease (any fight move lights it again)

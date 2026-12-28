@@ -3,21 +3,25 @@
 // game/valley.js). The host walks under the arch, the guest answers the ready check and follows, on a brand-new save; the wild
 // greathorn goes for the guest who walks up to it; the guest pulls the blade out, and it is out for both, in both saves, with
 // the herd coming down on both screens; each has their own grove; and the host's way back in brings the guest home.
-//   npm run build && npm run smoke:coop-valley   (GUEST=trooper|mando|jedi)
+// The two of them raise the lake and find its lenses between them; the lamp burns in both saves, and the seeing stone is each
+// player's own.
+//   npm run build && npm run smoke:coop-valley   (GUEST=trooper|mando|jedi, PARTS=meadow,library: only those)
 
 import { chromium } from 'playwright';
 import { PeerServer } from 'peer';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
+import { LIBRARY } from '../../src/data/tython-places.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const url = pathToFileURL(path.join(root, 'dist/index.html')).href + '?peerhost=127.0.0.1&peerport=9049';
-const server = PeerServer({ port: 9049, host: '127.0.0.1', path: '/' });
+const PORT = +process.env.PORT || 9049;
+const url = pathToFileURL(path.join(root, 'dist/index.html')).href + '?peerhost=127.0.0.1&peerport=' + PORT;
+const server = PeerServer({ port: PORT, host: '127.0.0.1', path: '/' });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const errors = [];
 const poll = { timeout: 90000, polling: 250 };   // on a timer: only one of the two pages is in the foreground
 const step = (what) => console.log('ok   ' + what);
-const HOST = 'jedi', GUEST = process.env.GUEST || 'trooper';
+const HOST = 'jedi', GUEST = process.env.GUEST || 'trooper', PARTS = (process.env.PARTS || 'meadow,library').split(',');
 
 // cleared: the chapters this save has closed, per hero (the host has closed Act I, which opens Jedha: game/zone-gate.js;
 // a guest on a brand-new save still goes along with them)
@@ -82,7 +86,7 @@ try {
   if (await host.evaluate(() => GAME.zone.valleyNow().trees.length)) throw new Error('the guest\'s tree came up in the host\'s grove');
   step('the guest plants a tree in their own grove');
 
-  // the meadow, settled by the guest
+  if (PARTS.includes('meadow')){   // the meadow, settled by the guest
   const gv = await guest.evaluate(() => GAME.zone.zoneGivers().find(g => g.id === 'meadow'));
   await stand(guest, gv.x, gv.z + 1.6);
   await guest.waitForFunction(() => /SIDE QUEST/.test(document.getElementById('zoneqp').textContent), null, poll);
@@ -104,6 +108,31 @@ try {
   step('the herd sets off for the temple on both screens');
   if (await host.evaluate(() => GAME.enemies.some(e => e.t.body === 'horn' && !e.dead))) throw new Error('the wild greathorn is still a foe');
 
+  }
+  if (PARTS.includes('library')){   // the drowned library, between the two of them
+  const L = LIBRARY, clear = () => host.evaluate(() => { for (const e of GAME.enemies) if (!e.dead) GAME.damageEnemy(e, 99999, null, 0, false, false); });
+  const at = async (page, i, [x, z], dx, dz) => { await clear(); await stand(page, x + dx, z + dz, Math.atan2(-dx, -dz)); await page.waitForTimeout(700); await page.keyboard.down('f'); await host.waitForFunction(([i, k]) => { const q = GAME.zone.zoneQuest(); return q && (q.i > i || k >= 0 && q.i === i && q.got.includes(k)); }, Array.isArray(i) ? i : [i, -1], poll); await page.keyboard.up('f'); };
+  const lib = await guest.evaluate(() => GAME.zone.zoneGivers().find(g => g.id === 'library'));
+  await stand(guest, lib.x, lib.z + 1.6); await guest.waitForFunction(() => /SIDE QUEST/.test(document.getElementById('zoneqp').textContent), null, poll);
+  await guest.keyboard.down('f'); await guest.waitForTimeout(350); await guest.keyboard.up('f'); for (const p of [host, guest]) await p.waitForFunction(() => GAME.zone.zoneQuest()?.id === 'library', null, poll);
+  await at(guest, 0, L.ring, 0, 1.6); for (const p of [host, guest]) await p.waitForFunction(() => GAME.zone.valleyNow().library.up >= 1, null, poll);
+  step('the guest works the ring, and the lake stands up on both screens');
+  await at(host, [1, 0], L.slab, 0, 1.8); await at(guest, 1, L.gap, -1.4, 0); await guest.waitForFunction(() => GAME.zone.zoneQuest()?.i === 2, null, poll);
+  step('one lens each: the host\'s from under the slab, the guest\'s out of the gap');
+  await at(host, 2, L.stand, 0, 1.6); await guest.waitForFunction(() => GAME.zone.valleyNow().library.beam, null, poll); await at(guest, 3, L.far, 3.4, 1);
+  await stand(host, lib.x, lib.z + 1.6); await host.waitForTimeout(800); await host.keyboard.down('f'); await host.waitForTimeout(350); await host.keyboard.up('f');
+  for (const p of [host, guest]) await p.waitForFunction(() => !GAME.zone.zoneQuest() && GAME.PROFILE.zoneMemo('tython').quests.library && GAME.zone.valleyNow().library.lamp, null, poll);
+  step('the light finds the third for them, and the lamp burns in both saves');
+
+  // the seeing stone is each player's own
+  await clear(); await guest.evaluate(() => { GAME.player.group.position.set(0, 18, -141.5); }); await guest.waitForFunction(() => /REACH OUT/.test(document.getElementById('zoneqp').textContent), null, poll);
+  await guest.keyboard.down('f'); await guest.waitForTimeout(350); await guest.keyboard.up('f'); await guest.waitForFunction(() => GAME.zone.valleyNow().seeing.sit, null, poll);
+  if (await host.evaluate(() => GAME.zone.valleyNow().seeing.sit || document.body.classList.contains('handsfull'))) throw new Error('the host was sat down too');
+  await guest.waitForFunction(() => !GAME.zone.valleyNow().seeing.sit && (GAME.PROFILE.zoneMemo('tython').heard || {}).first, null, poll);
+  if (await host.evaluate(() => (GAME.PROFILE.zoneMemo('tython').heard || {}).first)) throw new Error('the guest\'s answer was kept in the host\'s save');
+  step('the guest sits at the seeing stone and is answered, while the host plays on');
+
+  }
   // back in by the door: a party is asked at the way home's panel
   await stand(host, 0, 128); await host.waitForTimeout(600);
   await host.evaluate(() => { GAME.player.group.position.set(0, 18.1, 176); GAME.G.yaw = GAME.player.faceYaw = 0; }); await host.keyboard.down('w');
@@ -114,7 +143,7 @@ try {
   await inHub(guest);
   step('the guest is called back to the hub with them');
   ok = !errors.length;
-} catch(e){ console.log('FAIL ' + e.message); }
+} catch(e){ console.log('FAIL ' + e.message + ' ' + (e.stack.match(/coop-valley\.mjs:\d+/) || '')); }
 if (errors.length) console.log('errors:\n  ' + [...new Set(errors)].slice(0, 10).join('\n  '));
 await browser.close(); server.close?.();
 console.log(ok ? 'PASS co-op valley' : 'FAIL co-op valley');

@@ -1549,7 +1549,8 @@ export const ZONE_WORLDS = {
   // THE HIDDEN VALLEY OF TYTHON (world/zones/tython-plan.js): the hub's own morning, seen from outside its walls. Green
   // ground, pines and pale rock under the same snow peaks the temple's arches look out on
   zoTython: {
-    sky: TY_SKY, backdrop: [
+    // (the horizon and the clouds a shade under white: any brighter and they glow, and the temple and the lamp on it are lost against them)
+    sky: { ...TY_SKY, horizon: 0xd4d8bc, cumulus: { ...TY_SKY.cumulus, lit: 0xdcdcd4, mid: 0xbcc8d8 } }, backdrop: [
       { kind: 'peaks', count: 13, r: [2.1, 2.7], h: [130, 210], w: [90, 130], colors: [0x64847c, 0x7088a4], snow: 0xf8f4f4, line: 0.7, seed: 14 },
       { kind: 'peaks', count: 11, r: [3.6, 4.6], h: [330, 460], w: [170, 230], colors: [0x7088a4, 0x7c94ac], snow: 0xf8f4f4, line: 0.48, seed: 37 },
       { kind: 'peaks', count: 9, r: [6.4, 8.2], h: [640, 900], w: [330, 440], colors: [0x7c94ac, 0x7088a4], snow: 0xf8f4f4, line: 0.38, seed: 71 },

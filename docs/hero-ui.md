@@ -243,6 +243,21 @@ The Jedi's Padawan, the Mandalorian's foundling and the trooper's second (`data/
   step, and a tile on the PROFILE's overview. The side mission that brings the Padawan says so on its card.
 - **Once they've come**, the results screen, the hub's guide and one note in the next fight say where they wait.
 
+### The panel at their post
+
+`ui/apprentice-panel.js`, words in `data/apprentice-panel.js`, look in `styles/heroes/apprentice.css`. The same panel for the Padawan, the
+foundling and the second, laid out by what you want to know:
+
+- **Left, who they are now**: a photograph of the one standing there (`allies/apprentice.js` `postFigure`, so stage, robe and blade are
+  always right), their stage, the four stages as a line filled up to today, what the next one takes, and one thing they say.
+- **Right, what to do**: whatever is waiting to be done together in the accent, then what they can do, a plain name and what it does.
+  A lesson still to teach or an ability still to come says what it is, never only that it is locked; when the next opens is said once, by
+  the heading. TALK and leaving them home come last.
+- `ui/hub-ui.js` `apprenticeOptions` says what each row does, and `at` where it goes. The rules (solo play, their squad place) are in the
+  line at the foot. It grows with the screen, as the chapter's briefing does.
+
+![Before and after](screenshots/apprentice-panel.jpg)
+
 ## Raising Tavi
 
 What the Jedi does with Tavi once they are taken on. All of it waits at Tavi's post in the training wing, alone only.

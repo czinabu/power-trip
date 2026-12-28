@@ -43,7 +43,7 @@ import { heroFigure, makeFigure, stepFigure, dropFigure } from './cast.js';
 import { unarm } from './bodies.js';
 import { reachFor } from './shoulder.js';
 import { sitTrooper } from './seated.js';
-import { answer } from './choices.js';
+import { answer, choose } from './choices.js';
 import { saveAtClose } from './autosave.js';
 import { endMission } from './mission.js';
 import { clearSet } from './onset.js';
@@ -89,14 +89,20 @@ function start(key){
 /* ---------- its place ---------- */
 function level(){
   if (Q.D.place === 'ship') return night(Object.values(HERO_SHIPS).find(s => s.wing.level.layout === Q.D.layout).wing.level);
+  if (Q.D.place === 'map') return night(typeof Q.D.map === 'number' ? LEVELS[Q.D.map] : missionById(Q.D.map).level);
   const c = here(), def = c.kind === 'waves' ? null : missionById(c.mission) || MISSIONS.refuge; return night({ ...(def ? def.level : LEVELS[c.level]), ...c.arena });
 }
 // a place with the light nearly gone out of it, so that what is lit is what is on the table (one of each: a painted world is made once)
 const NIGHTS = new Map(), blue = (c, k) => new THREE.Color(c).lerp(new THREE.Color(0x5a78b8), k).getHex();
 function night(L){
-  const T = themeFor(L), l = T && T.light; if (!l || Q.D.dim === false) return L;
+  const T = themeFor(L), l = T && T.light; if (l && Q.D.under) return { ...L, theme: skyOf(T) }; if (!l || Q.D.dim === false) return L;
   if (!NIGHTS.has(T)) NIGHTS.set(T, { ...T, light: { ...l, sun: blue(l.sun, 0.7), sunI: l.sunI * CFG.sun, hemiSky: blue(l.hemiSky, 0.4), hemiGround: blue(l.hemiGround, 0.3), fill: l.fill * CFG.fill } });
   return { ...L, theme: NIGHTS.get(T) };
+}
+// ...and a place known by day, under the sky of another mission's night (and the war over it has gone)
+function skyOf(T){
+  const id = Q.D.under; if (!NIGHTS.has(id)){ const N = themeFor(missionById(id).level); NIGHTS.set(id, { ...T, warfront: null, sky: N.sky, light: { ...N.light, sunI: N.light.sunI * 0.62, fill: N.light.fill * 0.72 }, grade: N.grade, fog: N.fog, fogStart: N.fogStart, fogEnd: N.fogEnd, haze: N.haze, outer: N.outer }); }
+  return NIGHTS.get(id);
 }
 function build(){
   for (const e of enemies) removeEnemy(e); enemies.length = 0; G.spawnQueue.length = 0;
@@ -113,8 +119,8 @@ function caption(words){
 }
 // it is over, however it ended. dark: the black stays (the rest of the close comes up over it)
 function close(dark){
-  if (!Q.st) return; const C = Q.C; Q.C = null; if (C) C.drop(); caption(null); keepDark(false);
-  if (dark){ G.quietDone = G.chapter; stayDark(); if (!led()) tell(ID, 0); saveAtClose(); }
+  if (!Q.st) return; const C = Q.C, left = Q.D.leaves || {}; Q.C = null; if (C) C.drop(); caption(null); keepDark(false);
+  if (dark){ for (const id in left) choose(id, left[id]); G.quietDone = G.chapter; stayDark(); if (!led()) tell(ID, 0); saveAtClose(); }
   G.calm = false; Object.assign(Q, FRESH()); player.sit = player.touch = null;
 }
 export function clearQuiet(){ if (Q.st){ if (inHand() === ID) clearInHand(); close(false); } waited = 0; }

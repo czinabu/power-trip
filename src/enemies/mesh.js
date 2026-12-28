@@ -179,7 +179,10 @@ export function arm(k, parent, w, o = {}){
 function bareArm(k, parent, o){
   const el = k.bone(o.elbow || foreName(parent), parent, [0, -UPPER, 0], [o.bend || 0, 0, 0]);
   const glove = k.glove || 'suit', free = !o.hand && dressed('hand');
-  k.rig.arms.push({ sh: parent, el, hand: k.group(el, [0, -FORE, 0]), free });
+  // (a saber foe's free hand is two, one open and one closed round a hilt: it shows whichever it needs, enemies/foestance.js gripOff)
+  const swap = free && o.swap;
+  k.rig.arms.push({ sh: parent, el, hand: swap ? k.bone('offOpen', el, [0, -FORE, 0]) : k.group(el, [0, -FORE, 0]), free });
+  if (swap) k.add(gripHand({ rx: 0.028, rz: 0.028 }), glove, k.bone('offShut', el, [0, -0.38, 0.03]), [0, 0, 0], [0, 0, 0], { outline: false });
   if (!o.hand && !free) k.add(loft([{ y:-0.085, w:0.075, d:0.085 }, { y:-0.03, w:0.092, d:0.105 }, { y:0.04, w:0.085, d:0.095 }], SOFT_LIMB), glove, el, [0, -0.4, 0.01]);
   const grip = k.group(el, [0, -0.38, 0.03]);
   if (o.hand === 'grip') k.add(gripHand({ rx: o.gr || 0.025, rz: o.gr || 0.025 }), glove, o.fist ? k.bone('fist', grip) : grip, [0, -0.01, 0], o.gripRot || [0, 0, 0], { outline: false });
@@ -1633,6 +1636,7 @@ export function buildEnemyMesh(t, o = {}){
   if (look && u.bladeGlow) u.bladeGlow.material.color.setHex(lookBlade(look));
   if (u.lids) u.lids.scale.y = LID_OPEN;   // a face's eyes rest open (enemies/upper.js faceLife blinks them)
   u.holds = HOLDS[u.staff ? 'magna' : t.model] || null;
+  if (u.offShut) u.offShut.scale.setScalar(1e-4);   // (its free hand starts open: enemies/foestance.js gripOff)
   u.vis = vis;
   if (u.shield) u.shieldMat = u.shield.children[0].material;
   if (u.eye) u.eyeMat = u.eye.material || u.eye.children[0].material;

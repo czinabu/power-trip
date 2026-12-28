@@ -123,7 +123,7 @@ export function updateLegs(o, g, dt, mode = 'ground'){
 
   // FIGHTING STANCE — swinging, aiming or on guard, it stands with its weapon side back and its feet apart, front to back,
   // so a coil loads the rear foot and a cut comes off it onto the front one
-  L.stance = ease(L.stance ?? 0, Math.max(FIGHTS[o.state] || 0, (o.stk || 0) * 0.8, o.readyStance || 0), dt, 9);
+  L.stance = ease(L.stance ?? 0, Math.max(FIGHTS[o.state] || 0, o.stanceFeet ?? (o.stk || 0) * 0.8, o.readyStance || 0), dt, 9);
 
   // GAIT — the captured stride for this speed, in the hero's measure, then sized to this leg
   let mc = null;

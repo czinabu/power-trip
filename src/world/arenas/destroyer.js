@@ -8,6 +8,7 @@ import { V3 } from '../../utils.js';
 import { shared } from '../../state.js';
 import { arenaKit, seeded } from './kit.js';
 import { spot } from '../spots.js';
+import { buildCradle } from './cradle.js';
 
 /* THE MAIN HANGAR AND THE REACTOR DECK (64 across, half 32).
      · the HANGAR in the south (z −32…−6): the hangar's mouth along the south edge (the shield, and the stars past it);
@@ -17,6 +18,7 @@ import { spot } from '../spots.js';
      · the REACTOR DECK beyond: the reactor's column in the middle (z 12, 3.4 m round), a ring of conduit housings
        round it (tall cover), the three COUPLINGS that feed the ship's guns: a sealed one in the west (x −19), a gantry up
        in the north (z 25, 2.6 m up, climbed by its steps) and the gun crews' line in the east (x 19)
+     · THE CRADLE at the north end, west of the gantry (cradle.js): what they carried the vessel in, open and empty
      · the far wall past the north edge: the bridge lift's doors (a picture)
    Every lane between solids is at least 3 m, and there is tall cover (1.6 m and up) in every stretch a guard walks. */
 export const DESTROYER_SPOTS = {
@@ -28,6 +30,7 @@ export const DESTROYER_SPOTS = {
   reactor: [0, 12],
   couplings: { seal: [-19, 10], sky: [0, 25], line: [19, 10] },
   gantryY: 2.6,
+  cradle: [-17, 29.9],                  // faces back down the deck (game/warship.js)
 };
 
 export function buildDestroyerArena(L){
@@ -143,6 +146,8 @@ export function buildDestroyerArena(L){
   for (const [x, z, h] of [[-12, 0, 2.2], [12, 0, 2.2], [-24, 20, 2.4], [24, 20, 2.4], [-11, 24, 1.8], [14, 24, 1.8]]) K.box(x, z, 1.2, 1.0, h, crate);
 
   mark('cover');
+  buildCradle(K, S.cradle, Math.PI, { plate: metal, dark: metalD, metal: wallD, picture });
+  mark('cradle');
 
   // ---- the deck's walls past the edge, the bridge lift's doors, ribs overhead (pictures beyond the play space) ----
   for (const sx of [-1, 1]){

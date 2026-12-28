@@ -1851,7 +1851,7 @@ export const MISSIONS = {
 // THE MANDALORIAN'S PROLOGUE: the night Rook was found, and one finding day five years on (data/missions-finding.js)
 Object.assign(MISSIONS, FINDING_MISSIONS);
 
-// ACT IV · THE SITH GATE: its five missions (data/missions-gate.js), on their own shelf (data/mission-groups.js)
+// ACT IV · THE SITH GATE: its missions (data/missions-gate.js), on their own shelf (data/mission-groups.js)
 Object.assign(MISSIONS, GATE_MISSIONS);
 // ...and boarding the Buyer's warship over Jedha (data/missions-boarding.js), on the same shelf
 Object.assign(MISSIONS, BOARDING_MISSIONS);

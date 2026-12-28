@@ -12,10 +12,10 @@ import path from 'path';
 import fs from 'fs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const url = pathToFileURL(path.join(root, 'dist/index.html')).href + '?peerhost=127.0.0.1&peerport=9021';
+const url = pathToFileURL(path.join(root, 'dist/index.html')).href + '?peerhost=127.0.0.1&peerport=' + (process.env.PEER_PORT || 9021) + '';
 const shots = process.env.SHOTS || '';
 if (shots) fs.mkdirSync(shots, { recursive: true });
-const server = PeerServer({ port: 9021, host: '127.0.0.1', path: '/' });
+const server = PeerServer({ port: +(process.env.PEER_PORT || 9021), host: '127.0.0.1', path: '/' });
 const browser = await chromium.launch({ ...(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const errors = [];
 const poll = { timeout: 30000, polling: 250 };
@@ -72,7 +72,7 @@ try {
       sp: GAME.G.skillPoints, wt: GAME.G.waveTotal, kit: GAME.G.mandoKit, act: document.querySelector('#chapcard .cc-act').textContent }));
     console.log(hero, JSON.stringify(st));
     if (st.story !== 'gate' || st.ch !== 0) fail(hero + ': not on Act IV chapter 1');
-    if (st.ids.join() !== 'gate-wake,gate-jedi,gate-mando,gate-trooper,gate-heart') fail(hero + ': chapters ' + st.ids);
+    if (st.ids.join() !== 'gate-wake,gate-jedi,gate-mando,gate-trooper,gate-warship,gate-heart') fail(hero + ': chapters ' + st.ids);
     if (!st.recap || st.won !== 1) fail(hero + ': no recap, or the Jedi ending missing');
     if (!/^ACT IV/.test(st.act)) fail(hero + ': card reads ' + st.act);
     if (st.unlocked < 2 || st.sp < 10 || st.wt < 15) fail(hero + ': no veteran kit');
@@ -94,7 +94,7 @@ try {
       await shot(p, 'seal-jedi');
     }
     // the last chapter: Kharel. Skip to his duel, then his phase II wards: break all three (each hero works each one)
-    await p.evaluate(() => GAME.startChapter(4)); await begin(p);
+    await p.evaluate(() => { GAME.G.story.kast = 'held'; GAME.startChapter(5); }); await begin(p);   // (Kast gave you hers on the way here: data/quiet.js `gate`)
     await p.waitForTimeout(1500);
     for (let i = 0; i < 150 && !(await p.evaluate(() => !!GAME.gate.finale())); i++){
       await clearUps(p);
@@ -131,11 +131,11 @@ try {
       await p.waitForFunction(() => GAME.G.mode === 'menu', null, poll);
       const md = await p.evaluate(() => ({ gate: document.querySelector('#mode-gate .md').textContent, camp: document.querySelector('#mode-campaign .md').textContent }));
       console.log('menu', JSON.stringify(md));
-      if (!/^Continue · ACT IV · CH 5/.test(md.gate) || /ACT IV/.test(md.camp)) fail('the Act IV save is not on its own tile');
+      if (!/^Continue · ACT IV · CH 6/.test(md.gate) || /ACT IV/.test(md.camp)) fail('the Act IV save is not on its own tile');
       await launch(p, 'mando');
       const back = await p.evaluate(() => ({ story: GAME.G.storyHero, ch: GAME.G.chapter, sp: GAME.G.skillPoints, primary: GAME.G.mandoKit && GAME.G.mandoKit.primary }));
       console.log('resumed', JSON.stringify(back));
-      if (back.story !== 'gate' || back.ch !== 4 || !back.primary) fail('the Act IV save did not resume on its chapter with its kit');
+      if (back.story !== 'gate' || back.ch !== 5 || !back.primary) fail('the Act IV save did not resume on its chapter with its kit');
     }
     // the end (the Jedi's run): Kharel falls, and with the fight over and his closing card read (the choice waits for both:
     // game/campaign.js choiceClear) come the gate's own choice, then this screen's epilogue
@@ -146,11 +146,13 @@ try {
       await p.evaluate(() => GAME.lastBlow('strike'));
       await p.waitForFunction(() => document.querySelector('#chapcard.open .cc-choice'), null, { ...poll, timeout: 90000 });   // (about 12 s of play, on a page drawn a few frames a second)
       await shot(p, 'gate-choice');
+      if (!/whose lightsaber you are holding/.test(await p.evaluate(() => document.querySelector('#chapcard.open').textContent))) fail('the last choice forgot whose lightsaber it is');
       await p.evaluate(() => document.querySelector('#chapcard.open [data-go="sealed"]').click());
       for (let i = 0; i < 40 && !(await p.evaluate(() => !!document.querySelector('#chapcard.open .gx-epi'))); i++){ await p.evaluate(() => GAME.cutscene.skipScene()); await p.waitForTimeout(500); }
       const ep = await p.evaluate(() => ({ act: document.querySelector('#chapcard.open .gx-kick').textContent, title: document.querySelector('#chapcard.open .gx-title').textContent, lines: [...document.querySelectorAll('#chapcard.open .gx-l, #chapcard.open .gx-raid')].map(x => x.textContent) }));
       console.log('epilogue', JSON.stringify(ep));
       if (ep.title !== 'THE GATE IS SHUT' || !ep.lines.some(l => /Vexis heard the news/.test(l)) || !ep.lines.some(l => /alone/.test(l))) fail('epilogue does not read the choice, the earlier ending, or the party');
+      if (!ep.lines.some(l => /asked for her lightsaber back/.test(l))) fail('the epilogue forgot whose lightsaber it is');
       await shot(p, 'epilogue');
     }
     await p.close();

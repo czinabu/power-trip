@@ -96,8 +96,8 @@ export const WELCOME_TUNE = {
   delay: 2.4,     // seconds after arriving before the guide speaks (the wing's name banner fades first)
   greet: 9,       // seconds the hello stays up before the first stop's own line takes over
   lineHold: 9,    // seconds the guide's words stay up, and the other steps' with them, before the list folds to the step in hand
-  beacon: 0xffd27a,
-  beamAlpha: 0.42,  // the column of light over a stop (a mission's beacons are fainter)
+  beacon: 0xffb43a,
+  beamAlpha: 1.6,  // the light over a stop, × a mission's (data/beacon-look.js)
   doorRing: 3.2,  // the ring over a door the tour points through
   stationRing: 1.6,
   bigRing: 4.2,   // ...round a station you can tap from far off (the hall's map, the council table)

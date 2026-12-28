@@ -2022,7 +2022,7 @@ function updateMissionHost(dt){
    hero has reached them, and whenever you fall back past their leash after, the HUD arrow, the compass and the objective
    view point at them, and the destination's beam stays faint. Once you're with them the way on takes over. Each screen
    works out its own (a co-op guest is pointed at the escort by its own distance, not the host's). */
-const ESC_MEET = 8, ESC_BEAM = 0.16, ESC_BEAM_FAINT = 0.03;   // m to count as having reached them · the beam's opacity, lit and faint
+const ESC_MEET = 8, ESC_BEAM = 1, ESC_BEAM_FAINT = 0.2;   // m to count as having reached them · the beam's opacity, lit and faint
 function escortDest(o){
   if (M.s && M.s.dest) return M.s.dest;   // (the host's own)
   const e = o.path && o.path[o.path.length - 1];   // a guest: the synced beacon standing at the leg's end

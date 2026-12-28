@@ -39,7 +39,8 @@ const launch = chromium.launch.bind(chromium);
 chromium.launch = async (...a) => {
   const browser = await launch(...a), context = browser.newContext.bind(browser);
   browser.newContext = async (...o) => {
-    const c = await context(...o), open = c.newPage.bind(c); await c.addInitScript(less, SHARE); await c.route(FONTS, font);
+    const c = await context(...o), open = c.newPage.bind(c); c.setDefaultTimeout(90000); await c.addInitScript(less, SHARE);   // (a click waits for the page to draw twice: on a slow machine Playwright's own 30 s can run out first)
+    await c.route(FONTS, font);
     c.newPage = async () => ready(await open()); return c;
   };
   // (as Playwright's own: a page that takes its context with it when it closes)

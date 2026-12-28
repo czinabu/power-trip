@@ -88,13 +88,14 @@ await part('mando', 'mando', 'jedha', () => {
   const e = T.wanted(); T.need(e && T.until(() => e.state === 'stagger', 60), 'found first time, and not caught cold');
   T.need(T.until(() => T.q().ph === 'run', 400), 'they never bolted');
   let n = 0; T.need(T.until(() => T.q().ph === 'fight', 1500, () => { if (++n % 45 === 0) GAME.damageEnemy(e, e.maxHp * 0.015, e.group.position.clone().set(0, 0, 1), 1); T.walk(T.q().e.x, T.q().e.z, 9.6, 1); }), 'a sprint, a dash now and then and a few hits never caught them'); const ran = T.q().d;
-  T.need(T.live().filter(o => o.zq === 'hunt').length === 1, 'caught on the way, and not alone');
+  // (they are caught within 20 m or, one time in four, some 80 m on: with a way out that short they are among their friends first)
+  const home = T.q().d >= T.q().way - 1.5 && T.q().way < 95, many = T.live().filter(o => o.zq === 'hunt').length; T.need(home ? many > 1 : many === 1, home ? 'they got there, and nobody was waiting' : 'caught on the way, and not alone');
   T.need(T.beat() && T.wanted(), 'they never gave up'); T.need(T.wanted().hp > 0, 'dead'); T.step(70);
   const was = T.prof(); T.by(T.wanted(), 1.8); T.step(3); T.f();
   T.need(T.q().ph === 'walk' && T.q().prisoner, 'F did not bind them'); T.bring();
   const p = T.prof(); T.need(p.bounties.tollman === 2 && p.taken === 1 && p.takenAlive === 1, 'not written down: ' + JSON.stringify(p.bounties)); T.need(p.xp - was.xp >= 140, 'paid ' + (p.xp - was.xp)); T.need(p.align > 0, 'no light in it: ' + p.align);
   T.need(GAME.hunt.over(), 'no carbonite'); T.need(T.until(() => !GAME.hunt.over(), 900), 'the slab never left');
-  return 'off the board, three clues, caught after ' + ran.toFixed(0) + ' m, alone, bound, walked in past their friends: +' + (p.xp - was.xp) + ', light ' + p.align;
+  return 'off the board, three clues, caught after ' + ran.toFixed(0) + ' m, ' + (home ? 'among friends' : 'alone') + ', bound, walked in past their friends: +' + (p.xp - was.xp) + ', light ' + p.align;
 });
 
 await part('jedi', 'jedi', 'ruins', () => {

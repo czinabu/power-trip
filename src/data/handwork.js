@@ -100,6 +100,12 @@ export const HAND_WORDS = {
   sitdown: { jedi: 'SIT DOWN', mando: 'SIT DOWN', trooper: 'SIT DOWN' },
   openbar: { jedi: 'OPEN IT FOR HIM', mando: 'OPEN IT FOR HIM', trooper: 'OPEN IT FOR HIM' },
   barrel: { jedi: 'LOCK THE BARREL', mando: 'LOCK THE BARREL', trooper: 'LOCK THE BARREL' },
+  raiselake: { jedi: 'RAISE THE WATER', mando: 'HAUL ON THE RING', trooper: 'HAUL ON THE RING' },   // (the valley's drowned library: data/zone-tython.js)
+  liftslab: { jedi: 'LIFT THE SLAB', mando: 'HEAVE IT OVER', trooper: 'HEAVE IT OVER' },
+  gapreach: { jedi: 'REACH IN WITH THE FORCE', mando: 'RUN YOUR LINE IN', trooper: 'DIG IT OUT' },
+  gapsend: { jedi: 'LET TAVI TRY', mando: 'LET RIN TRY', trooper: 'DIG IT OUT' },
+  setlens: { jedi: 'SET THE LENSES', mando: 'SET THE LENSES', trooper: 'SET THE LENSES' },
+  lenstop: { jedi: 'CALL IT DOWN', mando: 'PUT A LINE ON IT', trooper: 'SHAKE IT LOOSE' },
   herhand: { jedi: 'TAKE HER HAND', mando: 'TAKE HER HAND', trooper: 'TAKE HER HAND' },
 };
 

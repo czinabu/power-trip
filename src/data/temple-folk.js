@@ -46,6 +46,12 @@ export const FOLK_LOOKS = {
   threl: { saber: true, looks: [CAST['MASTER THREL'].look] },
   rearguard: { looks: [0, 1, 2].map(i => ({ parts: { robe: 'none', hair: ['short', 'bald', 'short'][i], beard: ['stubble', 'full', 'none'][i] },
     palette: { skin: 0xc58c64, hair: [0x3a332c, 0x85817c, 0x5a5048][i], ...robe(0x4a4f58, 0x5c6470, [0x8a8d90, 0x7c8088, 0x9a9ca0][i]) } })) },
+  // who follows the lamp on the temple's roof in (data/tython-places.js LOST): travellers' clothes, years of them
+  lost: { looks: [
+    { parts: { robe: 'none', hair: 'braid' }, palette: { skin: 0x8a5536, hair: 0x3a2414, ...robe(0x7c4a2c, 0x4a3a2a, 0xb8a080) } },
+    { parts: { robe: 'outer', hair: 'bald', beard: 'full' }, palette: { skin: 0xe0ac86, hair: 0xd8d4cc, ...robe(0x5c6470, 0x4a4f58, 0x9a9ca0) } },
+    { parts: { robe: 'none', hair: 'short', beard: 'stubble' }, palette: { skin: 0xc58c64, hair: 0x140e0a, ...robe(0x3e5f5a, 0x2e2a28, 0x8c9a84) } },
+    { parts: { robe: 'outer', hair: 'long' }, palette: { skin: 0xf1c9a5, hair: 0x6a2c16, ...robe(0x6b5a44, 0x3b2a1e, 0xc9b48f) } } ] },
   archivist: { looks: [0, 1, 2].map(i => ({
     parts: { robe: 'outer', hair: ['bald', 'long', 'short'][i], beard: ['full', 'none', 'goatee'][i] },
     palette: { skin: SKIN[(i + 4) % 6], hair: 0xd8d4cc, ...robe([0xb8a080, 0xd8c8a0, 0xa8946a][i], 0x8c7656, 0xe6e2d8) } })) },

@@ -165,6 +165,7 @@
     "smoke:zone-life": "node tools/smoke/zone-life.mjs",
     "smoke:zone-ruins": "node tools/smoke/zone-ruins.mjs",
     "smoke:valley": "node tools/smoke/valley.mjs",
+    "smoke:valley-places": "node tools/smoke/valley-places.mjs",
     "smoke:coop-valley": "node tools/smoke/coop-valley.mjs",
     "smoke:coop-zone-party": "node tools/smoke/coop-zone-party.mjs",
     "smoke:coop-zone": "node tools/smoke/coop-zone.mjs",

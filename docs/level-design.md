@@ -373,6 +373,19 @@ patrols of the Empire's (the temple is hidden).
 - **The clones' yard** (`YARD`, the flat ground by the stair): a Jedi's after the chapter After You, and it fills up as the battalion does.
   Tents, people, their lines and the paint pots are `CAMP` in `data/battalion-grows.js`; `game/clone-yard.js` puts them up. `need` on a row is
   how far the battalion has come. Men with nothing to say are a crowd (`rows`), so a full yard stays cheap.
+![The lake standing up round the drowned library, the lamp on the temple's tower, the field with its lights up, the seeing stone](screenshots/tython-places.jpg)
+
+- **The Field of Names** (`game/valley-names.js`): a stone for each person this hero's own story lost, and nobody else. What you say
+  is cut into it and kept (`zones.tython.names`). Every stone spoken to, the lights come up over the whole hill, for good.
+- **The Drowned Library** (`game/valley-library.js`): the quest `library`, with steps of kind `work` (F held, `data/handwork.js`). The
+  lake stands up as a wall of water, and stays up. What it shows is read off the quest each frame, so a guest who joins halfway sees
+  it as it is. The lamp then burns on the temple's tower, and one more of `LOST` comes in to it each time you come back.
+- **The Seeing Stone** (`game/valley-seeing.js`): somebody different answers for each stretch of the story, once each. The last one is
+  really there, at the falls, and is walked home behind you.
+
+The words of these three, and who they are for, are in `data/tython-places.js`. `when` on a row reads the hero's own story
+(`holds` in `game/valley-kit.js`): a chapter finished, one not finished yet, a choice made. Give every row an `alone` line: nobody has
+to have a companion. A new chapter or choice that costs somebody their life wants a stone here.
 - **Kept free**: the First Forge (north-east).
 
 **What makes it feel big** (Caleb: "we need to give it a bigger sense of scale"). Keep these when adding to it:
@@ -386,11 +399,13 @@ patrols of the Empire's (the temple is hidden).
 - A zone with `far: true` shows its tall things past the streamed chunks too (`world/zones/far.js`): give a new tall kind a row in `FAR`.
 
 **From Star Wars**: the Tho Yor over its tower, the pyramid ships that brought the first Jedi; the seeing stone in its ring; the moons
-Ashla and Bogan; storms where the Force is out of balance; a ridge burnt black; greathorns as kin to the uxibeasts.
+Ashla and Bogan; a library of the first Jedi, as Kaleth's was on Tython; a beacon on the temple, which once told Jedi to stay away
+and here calls them in; storms where the Force is out of balance; a ridge burnt black; greathorns as kin to the uxibeasts.
 
-**Co-op**: the quests are the party's, the valley is each player's own (their grove, their herd, their storm, from their profile).
+**Co-op**: the quests are the party's, the valley is each player's own (their grove, their herd, their storm, their stones and whoever answers them, from their profile).
 
-Tests: `smoke:valley` (PARTS=door,grove,ridge,meadow,padawan · HEROES=…), `smoke:coop-valley`.
+Tests: `smoke:valley` (PARTS=door,grove,ridge,meadow,padawan · HEROES=…), `smoke:valley-places` (PARTS=names,library,seeing),
+`smoke:coop-valley` (PARTS=meadow,library).
 
 ## Bounty hunts in the open zones (`game/bounty.js`, `data/bounties.js`)
 

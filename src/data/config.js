@@ -154,6 +154,8 @@ export const CFG = {
       duel: 0,                // ON TOP OF JA: squared up with one foe (the lock-on target, the boss, a lone duellist close in;
                               // engine/camera.js duelFoe), the lens and its aim point slide this share of `duelSide` sideways
                               // together, so the foe's wind-up shows beside the hero instead of behind his back (0 = JA's square-on: Caleb wants the duel camera regular, centred like the rest)
+      beside: { lens: 3.2, aim: 1.3, far: 11, rate: 2 },   // SETTINGS · DUEL VIEW · BESIDE (centred is the default): in a duel the lens slides this far
+                              // right and its aim point this far (m), so the hero stands left of the foe; it eases in under `far` m, at `rate` a second
       frame: 0.2,             // ON TOP OF JA: share of the crowd / calm framing added to the range (JA's never moves). It stays this small on
                               // purpose: with ten foes about, 42% of 398 attacks started out of view from here, and still 37% from 2 m further back
     },

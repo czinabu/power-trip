@@ -69,6 +69,7 @@ export const G = {
   flashScale: 1,         // player preference: full-screen flash brightness (0 = off, 1.5 = extra)
   camStyle: 'standard', // player preference: how much the camera moves on its own, 'comfort' | 'standard' | 'cinematic' (data/camera-style.js)
   filmLook: true,        // player preference: scenes wear a film's look (engine/film-look.js)
+  duelView: 'centred',   // player preference: the Jedi's view in a duel, 'centred' or 'beside' the hero (engine/camera.js)
   camDist: 1,            // player preference: how far back the play camera rests, a share of the normal distance (engine/camera.js)
   camSway: 0.3,          // player preference: how much the Jedi's camera trails him as he moves (1 = Jedi Academy's, 0 = none)
   skywar: 'auto',   // player preference: how much of the sky battle over a battle world plays (Settings · SKY BATTLE, world/skywar.js)

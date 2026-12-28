@@ -378,7 +378,8 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
           } else {
             float aFl = 0.55 + 0.45 * sin(vAuraY * 5.0 - uAuraT * 2.2 + sin(vDetP.x * 9.0 + uAuraT) * 1.5);
             float aW = (uAuraD < 0.5 ? 0.25 + 0.75 * smoothstep(-0.2, 0.8, aUp) : 0.12 + 0.88 * smoothstep(1.7, 0.1, vAuraY)) * aFl;
-            outgoingLight += uAura.rgb * uAura.w * aW * (0.85 * smoothstep(0.45, 0.95, aN) + 0.12 * aN);
+            if (uAuraD > 0.5) outgoingLight *= 1.0 - min(0.5, uAura.w * 1.6) * (0.75 + 0.25 * aFl);   // (the dark: they are a shadow themselves)
+            outgoingLight += uAura.rgb * uAura.w * aW * (uAuraD < 0.5 ? 0.18 + 0.3 * aN : 0.5 * aN * aN + 0.25 * aN);   // (the light comes from all of them, not from their edges)
           }
         }` : ''}
         outgoingLight = clamp(outgoingLight, 0.0, 64.0);   // (whatever a pixel came to, a colour the bloom can spread)
@@ -570,10 +571,9 @@ export function makeStyle(name = 'ink', colors = {}){
   function inkMaterial(wide = false){
     if (wide ? wideMat : outlineMat) return wide ? wideMat : outlineMat;
     const m = new THREE.MeshBasicMaterial({ color: 0x07060a, side: THREE.BackSide });
-    const aura = auraNew(m);
     m.userData.inkOff = cfg.outline;   // (how far it pushes out)
     m.onBeforeCompile = sh => {
-      sh.uniforms.uCastFog = castFog; sh.uniforms.uAura = aura; sh.uniforms.uAuraD = aura.mode;
+      sh.uniforms.uCastFog = castFog;
       /* THE INK LINE'S WIDTH FOLLOWS THE CAMERA: a fixed width in metres that suits a fight is a slab of black in a
          close-up. It is full width from the play camera out, and thins as the lens comes in (or zooms), so the line
          stays a few pixels wide. Pushed out after skinning, along the skinned normal */
@@ -591,12 +591,12 @@ export function makeStyle(name = 'ink', colors = {}){
           #endif
           float inkZ = -(modelViewMatrix * inkP).z / projectionMatrix[1][1];
           if (inkL > 1e-5) transformed += inkN / inkL * ${cfg.outline.toFixed(4)}${wide ? ' * inkWide' : ''} * clamp(inkZ / ${INK_REF}, ${INK_MIN}, 1.0)
-            * mix(lookInk(normalize((modelMatrix * vec4(inkN, 0.0)).xyz)), 1.15, uAuraD < 1.5 ? min(1.0, uAura.w) : 0.0);   // thin in the sun, heavier in the shade (engine/render-look.js)
+            * lookInk(normalize((modelMatrix * vec4(inkN, 0.0)).xyz));   // thin in the sun, heavier in the shade (engine/render-look.js)
         }`);
-      sh.vertexShader = LOOK_INK + '\n' + AURA_PARS + sh.vertexShader.replace('#include <project_vertex>', AURA_Y);
+      sh.vertexShader = LOOK_INK + '\n' + sh.vertexShader;
       if (wide) sh.vertexShader = 'attribute float inkWide;\n' + sh.vertexShader;
       // the outline fades with the body it wraps (CAST FOG)
-      sh.fragmentShader = LOOK_PARS + '\nuniform float uCastFog;\n' + AURA_PARS + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  ' + LOOK_INK_COLOR + '\n  if (uAuraD < 1.5) diffuseColor.rgb += uAura.rgb * uAura.w * (uAuraD < 0.5 ? 0.15 + 0.85 * smoothstep(0.3, 1.8, vAuraY) : 0.12 + 0.88 * smoothstep(1.7, 0.1, vAuraY));').replace('#include <fog_fragment>', CAST_FOG_GLSL);
+      sh.fragmentShader = LOOK_PARS + '\nuniform float uCastFog;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  ' + LOOK_INK_COLOR).replace('#include <fog_fragment>', CAST_FOG_GLSL);
     };
     m.customProgramCacheKey = () => (wide ? 'ink-outline-wide2' : 'ink-outline-castfog2') + cfg.outline.toFixed(4);
     if (wide) wideMat = m; else { outlineMat = m; m.userData.wide = () => inkMaterial(true); }   // (merge.js: a merged hull carries every part's own width)

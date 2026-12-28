@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE SIDE YOU LEAN TO, ON THE HERO (numbers: data/lean-aura.js): the Jedi's outline takes the colour of light or dark, the
-// Mandalorian's and the trooper's armour shines or smoulders. It only sets numbers the hero's own surface already reads
-// (player/model/lean-look.js, styles.js auraOf, wear.js), so it adds no draw. Yours, a co-op partner's (their profile card carries their
+// THE SIDE YOU LEAN TO, ON THE HERO (numbers: data/lean-aura.js): light or shadow comes off the Jedi's body
+// (fx/lean-aurora.js, one draw), the Mandalorian's and the trooper's armour shines or smoulders (no draw: only numbers the hero's own
+// surface already reads: player/model/lean-look.js, styles.js auraOf, wear.js). Yours, a co-op partner's (their profile card carries their
 // meter) and the figure on the menu's stand. Settings · LIGHT AND DARK GLOW turns it off (G.leanGlow).
 
 import { G, player } from '../state.js';
@@ -35,4 +35,4 @@ export function updateLeanAura(dt){   // once a frame (main.js), on the fight's 
   }
 }
 // what is on each partner you can see (tests)
-export const leanTheirs = () => partnerCards().map(c => partnerPuppet(c.slot)).filter(P => P && P.auraU).map(P => ({ w: Math.max(...P.auraU.map(u => u.value.w)), mode: P.auraU[0].mode.value, soot: P.leanSoot || 0 }));
+export const leanTheirs = () => partnerCards().map(c => partnerPuppet(c.slot)).filter(P => P && P.auraU).map(P => ({ w: Math.max(...P.auraU.map(u => u.value.w)), mode: P.auraU[0].mode.value, soot: P.leanSoot || 0, aurora: P.aurora && P.aurora.visible ? P.aurora.material.uniforms.uK.value : 0 }));

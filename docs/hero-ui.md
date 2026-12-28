@@ -95,14 +95,19 @@ The plates (`ui/two-ways.js`) also say what each does, and a scene says what is 
 
 ## The side you lean to, on the hero
 
-The further the meter goes, the more of it shows on the hero: the Jedi's ink line and edges glow, light from the head down and
-dark from the feet up; the Mandalorian and the trooper, who have no Force, wear it on their armour (a gleam that crosses clean plates, or
-soot with smouldering edges and a red visor). Faint in play, it flares with a power, a finishing move or a run of kills, and Force
-Level makes the Jedi's stronger. It adds no draw: `game/lean-aura.js` sets numbers the hero's own surface reads
-(`player/model/lean-look.js`, `styles.js` `auraOf`, `wear.js`), for you, co-op partners and the menu's stand. Every number is in
-`data/lean-aura.js`; Settings · LIGHT AND DARK GLOW turns it off. Tests: `npm run smoke:alignment`, `smoke:coop-lean-aura`.
+The further the meter goes, the more of it shows on the hero. The Jedi's comes off
+their own body (`fx/lean-aurora.js`: one mesh, one draw, worked out from the bones, so it follows every limb through every pose). In the
+light they are a beacon: a thin, pale haze with soft rays that flow out from the chest. In the dark they are a shadow: their own clothes
+darken, and darkness clings to the limbs and pulls off them in tongues, upward and behind as they move. It is meant to be felt more than
+seen: never a line round the body, never vivid, never sparkling, and a foe behind it must still show. The
+Mandalorian and the trooper, who have no Force, wear theirs on their armour (a gleam that crosses clean plates, or soot with smouldering
+edges and a red visor), which adds no draw. It flares with a power, a finishing move or a run of kills, and Force Level makes the Jedi's
+stronger. `game/lean-aura.js` drives it for you, co-op partners and the menu's stand through `player/model/lean-look.js`. Every number is
+in `data/lean-aura.js`; Settings · LIGHT AND DARK GLOW turns it off. Tests: `npm run smoke:alignment`, `smoke:coop-lean-aura`.
 
-![Light and dark on each hero](screenshots/lean-aura.jpg)
+![The Jedi's aura, light and dark](screenshots/lean-aurora.jpg)
+
+![Honour, mercy and ruthlessness on armour](screenshots/lean-aura.jpg)
 
 ## The menus
 
@@ -273,6 +278,22 @@ foundling and the second, laid out by what you want to know:
   line at the foot. It grows with the screen, as the chapter's briefing does.
 
 ![Before and after](screenshots/apprentice-panel.jpg)
+
+**CHANGE LOOK**, across the foot of their picture, opens the wardrobe (`ui/apprentice-wardrobe.js`): the big picture is them as you dress
+them, a tab for each part, and a tile for each look with a picture of them in it. A locked one stands there dimmed, and the line at the foot
+says what earns it. Looks only, never a number.
+
+- What there is and what earns it: `data/apprentice-wardrobe.js` (a stage, lessons, the trial, the family's mission, or experience in all).
+  Add a line there and it has its tile, its picture and its lock.
+- What is picked is on the profile (`apprentice.wear`) and laid over their stage's look by `allies/apprentice-wear.js`, which everything that
+  builds them asks: the field, the hub, the trial, the farm, the trooper's squad. A scene about an earlier day keeps that day's clothes.
+- The first look of every part, Usual, is what they wear by themselves and still grows with them.
+- **Tavi's lightsaber is out, on the belt, until there is a fight** (`allies/ally-blade.js`): it lights as foes close in or with any fight
+  move, and goes out after a moment's calm, as yours does. Lessons and scenes on the mat say for themselves.
+
+Test: `npm run smoke:apprentice-look`.
+
+![The wardrobe](screenshots/apprentice-wardrobe.jpg)
 
 ## Raising Tavi
 

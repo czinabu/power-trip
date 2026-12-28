@@ -29,23 +29,26 @@ function across(root, eye, r){
   return false;
 }
 let shot = { key: '', url: null };
-function picture(){
+export function picture(){
   const F = postFigure(); if (!F) return null;
-  if (shot.key === F.key) return shot.url;
+  if (shot.key !== F.key) shot = { key: F.key, url: photo(F) };
+  return shot.url;
+}
+// one of them, photographed. of: 'head' for the head alone (the wardrobe's hair and helmets)
+export function photo(F, size = SIZE, of = null){
   let url = null; const g = F.group, home = g.parent, at = g.position.clone(), yaw = g.rotation.y, ring = g.userData.friendRing, lit = ring && ring.visible;
   const stand = new THREE.Group(), out = [];
   try {
     if (ring) ring.visible = false;
     g.position.set(0, 0, 0); g.rotation.y = 0.32; stand.add(g);
     // from the head to the knee, wherever the pose has the head
-    const eye = new THREE.Vector3(0, 2.02 * F.scale, 0), tall = 1.75 * F.scale; if (F.head){ stand.updateMatrixWorld(true); F.head.getWorldPosition(eye); }
+    const eye = new THREE.Vector3(0, 2.02 * F.scale, 0), tall = (of === 'head' ? 0.74 : 1.75) * F.scale; if (F.head){ stand.updateMatrixWorld(true); F.head.getWorldPosition(eye); }
     // (a blade held across their face is put out for the picture)
     if (F.blades.some(b => across(b, eye, 0.3 * F.scale))) for (const b of F.blades){ if (b.visible) out.push(b); b.visible = false; }
-    const [c] = photograph({ hero: G.hero, subject: { group: stand, keep: true }, paper: paperOf(G.hero), size: SIZE, views: [{ tall, off: [eye.x / 2, eye.y - tall * 0.26, 0], high: 0.04, deep: 2.4 }] });
+    const [c] = photograph({ hero: G.hero, subject: { group: stand, keep: true }, paper: paperOf(G.hero), size, views: [{ tall, off: [of === 'head' ? eye.x : eye.x / 2, eye.y - tall * (of === 'head' ? -0.06 : 0.26), 0], high: 0.04, deep: 2.4 }] });
     url = c.toDataURL('image/jpeg', 0.9);
   } catch(e){ console.warn('apprentice picture:', e); }
   finally { for (const b of out) b.visible = true; g.position.copy(at); g.rotation.y = yaw; if (ring) ring.visible = lit; if (home) home.add(g); g.updateMatrixWorld(true); }
-  shot = { key: F.key, url };
   return url;
 }
 
@@ -96,7 +99,7 @@ export function apprenticePanel(name, list, { line = 0, party = '', alone = fals
   const main = of('main').map((b, i) => row(list, b, { main: !i && b.go && !b.lock, ic: b.ic })).join('');
   if (!apprenticeMet()) return '<div class="hb-box hb-a-apprentice">' + headHTML(name, esc(D.promise) + stepsHtml(), party) + '<div class="hb-list">' + main + '</div>' + footHTML() + '</div>';
   const pic = (st.taken || G.hero !== 'trooper') && picture(), lines = st.taken ? apprenticeLines(who) : [], way = st.taken && G.hero === 'jedi' && PATHS[taviPath()];
-  const left = (pic ? '<img class="ap-pic" src="' + pic + '" alt="">' : '') + (st.taken ? '<div class="ap-is"><b>' + esc(say(apprenticeStage().nm)) + '</b>' + (way ? '<span>' + esc(nice(way.nm)) + ' path</span>' : '') + growth() + '</div>' +
+  const left = (pic || st.taken) && '<div class="ap-shot">' + (pic ? '<img class="ap-pic" src="' + pic + '" alt="">' : '') + of('look').map(b => row(list, b, { ic: b.ic, cls: 'ap-look' })).join('') + '</div>' + (st.taken ? '<div class="ap-is"><b>' + esc(say(apprenticeStage().nm)) + '</b>' + (way ? '<span>' + esc(nice(way.nm)) + ' path</span>' : '') + growth() + '</div>' +
     (lines.length ? '<q class="ap-says">' + esc(lines[line % lines.length]) + '</q>' : '') : '');
   const pick = of('who');
   const right = (st.taken ? '' : '<p class="ap-new">' + esc(D.blurb) + '</p>') + (main ? '<div class="hb-list">' + main + '</div>' : '') +

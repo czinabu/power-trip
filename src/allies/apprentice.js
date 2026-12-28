@@ -53,6 +53,10 @@ import { pathOf } from '../game/jedi-path.js';
 import { TRIAL_ID } from '../data/tavi-trial.js';
 import { HOME_ID, HOME_TALK } from '../data/tavi-home.js';
 import { playingTavi } from '../game/tavi-trial.js';
+import { days, lookStage, wearKey, wearLook, wornBlade, wornFoe, newLooks, tryOn } from './apprentice-wear.js';
+import { HERO_LOOKS } from '../data/hero-allies.js';
+import { WEAR_WORDS } from '../data/apprentice-wardrobe.js';
+import { drawn } from './ally-blade.js';
 import { padawanForm, padawanForms, choosePadawanForm, resetPadawanForm, padawanFormNow } from './padawan-forms.js';
 
 const HEROES = ['jedi', 'mando', 'trooper'];
@@ -93,16 +97,8 @@ export function stageEarned(hero = G.hero){
   if (hero === 'jedi' && s === KNIGHT && !(st.stage >= KNIGHT) && !days(st).knight) s = KNIGHT - 1;   // (a Knight is made on the mat, after the trial)
   return s;
 }
-/* THE DAYS (data/tavi-scenes.js): the braid, the blade and the knighting are scenes you play at Tavi's post, and they look the way each
-   leaves them from then on. A Tavi taken on before there were any (no `grown`) keeps the look they had, and the days still wait to be seen */
 const KNIGHT = 3, DAY_STAGE = { braid: 1, blade: 2, knight: 3 };
-const days = (st) => st.days ||= {};
 export const trialWon = () => sideWon(TRIAL_ID, 'jedi');
-function lookStage(hero){
-  const st = apprenticeOf(hero), s = st.stage || 0;
-  if (hero !== 'jedi' || !st.grown) return s;
-  const d = days(st); return Math.min(s, !d.braid ? 0 : !d.blade ? 1 : !d.knight ? 2 : 3);
-}
 const lookOf = (hero) => { const S = apprenticeDef(hero).stages; return S[Math.min(A.wear ?? lookStage(hero), S.length - 1)]; };
 // the day waiting at the post, if one is ('take' · 'braid' · 'blade' · 'knight'), or null
 export function dayDue(){
@@ -127,7 +123,8 @@ export function trialState(){
   if (!(st.stage >= KNIGHT) && (st.xp < D.stages[KNIGHT].xp || stageCap('jedi') < KNIGHT)) return null;
   return readyForTrial() ? 'ready' : 'lessons';
 }
-export const padawanBlade = () => { const l = leanOf('jedi'), B = APPRENTICES.jedi.blade; return l === 'light' ? B.light : l === 'dark' ? B.dark : B.mid; };
+// the blade Tavi built: the colour you picked for it, or the way you lean
+export const padawanBlade = () => { const l = leanOf('jedi'), B = APPRENTICES.jedi.blade; return wornBlade() ?? (l === 'light' ? B.light : l === 'dark' ? B.dark : B.mid); };
 export const apprenticeStage = (hero = G.hero) => apprenticeDef(hero).stages[Math.min(apprenticeOf(hero).stage || 0, apprenticeDef(hero).stages.length - 1)];
 // what holds the next stage back: { xp, need, rank } (rank: true when it's your rank that waits, not their XP), or null at the top
 export function nextStageNeeds(hero = G.hero){
@@ -194,16 +191,16 @@ export const apprenticeForms = (hero = G.hero) => hero === 'jedi' ? padawanForms
 // the look and numbers they fight in at this stage
 function bladeOf(hero){
   const D = APPRENTICES.jedi, stg = lookOf(hero);
-  if (!stg.look.own) return D.blade.training;
-  const lean = leanOf(hero);
-  return lean === 'light' ? D.blade.light : lean === 'dark' ? D.blade.dark : D.blade.mid;
+  return stg.look.own ? padawanBlade() : D.blade.training;
 }
+// their stage's look with what you picked over it (allies/apprentice-wear.js); in a scene about an earlier day, only the saber
+const worn = (hero, stg, base) => A.wear == null ? wearLook(hero, base) : stg.look.own ? wearLook(hero, base, true) : base;
 function defFor(hero){
   const D = apprenticeDef(hero), stg = lookOf(hero);
   // (hero: a hero-class squadmate, the hero's own model and moves at the stage's size: data/hero-allies.js. The Padawan
   // fights in a form of their own choosing, the foundling with the carbine)
-  if (hero === 'jedi') return { name: D.name, role: 'jedi', hero: 'jedi', path: taviPath(), stance: padawanForm(), blade: bladeOf(hero), heroScale: stg.look.scale, model: D.model, weapon: D.weapon, look: stg.look.look, color: D.color, eye: bladeOf(hero), cloth: D.cloth, scale: stg.look.scale, apprentice: true };
-  if (hero === 'mando') return { name: D.name, role: 'rifle', hero: 'mando', weapon: 'carbine', heroScale: stg.look.scale, heroLook: RIN_LOOKS[apprenticeOf(hero).stage || 0], model: D.model, color: stg.look.color, eye: D.eye, cloth: D.cloth, scale: stg.look.scale, apprentice: true };
+  if (hero === 'jedi') return { name: D.name, role: 'jedi', hero: 'jedi', path: taviPath(), stance: padawanForm(), blade: bladeOf(hero), heroScale: stg.look.scale, model: D.model, weapon: D.weapon, look: stg.look.look, heroLook: worn(hero, stg, HERO_LOOKS[stg.look.look]), color: D.color, eye: bladeOf(hero), cloth: D.cloth, scale: stg.look.scale, apprentice: true };
+  if (hero === 'mando') return { name: D.name, role: 'rifle', hero: 'mando', weapon: 'carbine', heroScale: stg.look.scale, heroLook: worn(hero, stg, RIN_LOOKS[apprenticeOf(hero).stage || 0]), model: D.model, color: stg.look.color, eye: D.eye, cloth: D.cloth, scale: stg.look.scale, apprentice: true };
   return null;
 }
 function roleFor(hero){
@@ -257,7 +254,7 @@ export function planApprentice(opts){
   A.due = go && hero !== 'trooper';
   A.secondDue = go && hero === 'trooper';
   holdSquadSlot(A.due);
-  setFirstPick(A.secondDue ? apprenticeOf(hero).who : null);
+  setFirstPick(A.secondDue ? apprenticeOf(hero).who : null, A.secondDue ? wornFoe() : null);
   if (A.secondDue){ const L = apprenticeStage(hero).lead; setExtraRevives(L.revives || 0); }
 }
 
@@ -463,21 +460,21 @@ function postHere(){
 function figDef(hero){
   if (hero !== 'trooper') return defFor(hero);
   const who = apprenticeOf(hero).who || APPRENTICES.trooper.pick[0];
-  return SQUAD.roster.trooper.find(d => d.name === who) || SQUAD.roster.trooper[0];
+  return { ...(SQUAD.roster.trooper.find(d => d.name === who) || SQUAD.roster.trooper[0]), ...wornFoe() };
 }
 function dropFig(){ if (A.fig){ scene.remove(A.fig.group); if (A.fig.S) dropStandIn(A.fig.S); A.fig = null; } A.figKey = ''; }
 function updateFig(dt){
   if (A.lent && A.fig && A.fig.group.parent && G.hub && G.mode === 'play') return;   // (somebody else has them for now: lendFigure)
   A.lent = false; A.wear = null;
   const P = postHere(), hero = G.hero;
-  const key = P ? [G.hubId, G.hubWing, hero, lookStage(hero), hero === 'jedi' ? taviPath() : apprenticeOf(hero).who, bladeKey(hero), shared.arenaHalf].join(':') : '';
+  const key = P ? [G.hubId, G.hubWing, hero, lookStage(hero), hero === 'jedi' ? taviPath() : apprenticeOf(hero).who, bladeKey(hero), wearKey(hero), shared.arenaHalf].join(':') : '';
   if (key !== A.figKey || (A.fig && !A.fig.group.parent)){
     dropFig();
     if (!P) return;
     const d = figDef(hero);
     const t = { model: d.model, color: d.color, eye: d.eye, cloth: d.cloth, scale: d.scale || 1, ranged: hero !== 'jedi', weapon: d.weapon, look: d.look };
     const S = d.hero ? buildHeroAlly(d) : null;   // (the Padawan and the foundling: the hero's own model, data/hero-allies.js)
-    const g = S ? S.group : buildEnemyMesh(t);
+    const g = S ? S.group : buildEnemyMesh(t, d.variant != null ? { variant: d.variant } : undefined);
     g.position.set(P.x, 0, P.z); g.rotation.y = Math.atan2(P.face[0] - P.x, P.face[1] - P.z);
     if (hero === 'jedi' && !S) tintBlade(g, t.eye);
     scene.add(g); addFriendRing(g);
@@ -485,13 +482,23 @@ function updateFig(dt){
   }
   if (A.fig){ const g = A.fig.group; if (A.fig.S) poseHeroIdle(A.fig.S, dt); else { updateLegs(A.fig, g, dt, 'ground'); updateUpper(A.fig, g, dt, null); } }
 }
+// just built, a hero's figure is still on its way into its stance: let it get there before a picture
+const settleIdle = (S) => { for (let i = 0; i < 24; i++) poseHeroIdle(S, 0.05); };
 // whoever stands at the post right now, dressed as of this moment (the panel's picture: ui/apprentice-panel.js)
 export function postFigure(){
   if (A.lent) return null;
   updateFig(0); if (!A.fig) return null;
+  if (A.fig.S && !A.fig.settled){ A.fig.settled = true; settleIdle(A.fig.S); }
   const P = A.fig.S && A.fig.S.state;
   return { group: A.fig.group, key: A.figKey, scale: A.fig.t.scale || 1, head: P && P.rig ? P.rig.head : null,
-    blades: P ? [P.saberBladeRoot, P.offSaber && P.offSaber.node.visible && P.offSaber.root].filter(Boolean) : [] };
+    blades: P && !P.unlit ? [P.saberBladeRoot, P.offSaber && P.offSaber.node.visible && P.offSaber.root].filter(Boolean) : [] };
+}
+// a figure of them with `picks` on, whatever they wear, for a picture of what that would look like (ui/apprentice-wardrobe.js). `drop` it after
+export function figureWearing(picks){
+  const d = tryOn(picks, () => figDef(G.hero)), scale = d.scale || 1;
+  if (d.hero){ const S = buildHeroAlly(d); settleIdle(S); const R = S.state.rig; return { group: S.group, scale, head: R ? R.head : null, blades: [], drop: () => dropStandIn(S) }; }
+  const g = buildEnemyMesh({ model: d.model, color: d.color, eye: d.eye, cloth: d.cloth, scale, ranged: true, weapon: d.weapon, look: d.look }, { variant: d.variant ?? 0 });
+  return { group: g, scale, head: null, blades: [], drop(){} };   // (its shapes are the squad's own: enemies/mesh.js)
 }
 /* THE ONE AT THE POST, LENT to a lesson or a scene on the mat (game/lesson.js, game/tavi-scenes.js), which moves them until it gives them
    back. stage: in the look of that one, whatever they look like today, with one blade and as tall as at stage `tall` */
@@ -504,6 +511,7 @@ export function lendFigure(stage = null, tall = stage){
     if (at){ g.position.copy(at); g.rotation.y = yaw; } scene.add(g);
     A.fig = { group: g, S, t: { model: d.model, color: d.color, eye: d.eye, cloth: d.cloth, scale: d.scale || 1, weapon: d.weapon, look: d.look } };
   }
+  if (A.fig.S) drawn(A.fig.S);   // (in the hand and lit: what they are wanted for says what becomes of it)
   A.lent = true; const r = A.fig.group.userData.friendRing; if (r) r.visible = false;
   return A.fig;
 }
@@ -544,7 +552,8 @@ export function updateApprentice(dt){
   if (A.dirty && (A.saveT -= dt) <= 0){ A.saveT = 3; A.dirty = false; saveProfile(); }
   if (G.mode !== 'play') return;
   // their stage caught up with their XP or your rank (in the hub too: the post's panel shows it)
-  if ((A.checkT -= dt) <= 0){ A.checkT = 2; if (HEROES.includes(G.hero) && apprenticeTaken(G.hero) && stageEarned(G.hero) !== (apprenticeOf(G.hero).stage || 0)) settleStage(G.hero, !G.hub); }
+  if ((A.checkT -= dt) <= 0){ A.checkT = 2; if (HEROES.includes(G.hero) && apprenticeTaken(G.hero) && stageEarned(G.hero) !== (apprenticeOf(G.hero).stage || 0)) settleStage(G.hero, !G.hub);
+    if (HEROES.includes(G.hero) && !G.cutscene && apprenticeTaken(G.hero) && newLooks(G.hero)) upToast(WEAR_WORDS.head + apprenticeName(G.hero), WEAR_WORDS.line, 'mast'); }
   if (G.hub) return;
   remind();
   if (A.due && !G.paused) join();

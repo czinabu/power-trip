@@ -61,13 +61,14 @@ try {
 
   // ---- the side you lean to, on the hero (game/lean-aura.js) ----
   const au = await page.evaluate(() => {
-    const { player: P, leanAura: L, G } = GAME, w = () => Math.max(...P.auraU.map(u => u.value.w)), out = {}, on = (h, a, f = 0) => { L.show(P, h, a, 1, f); return w(); };
-    out.none = on('jedi', 0); out.edge = on('jedi', 8); out.some = on('jedi', 30); out.all = on('jedi', 100); out.flare = on('jedi', 100, 1); out.lightWay = P.auraU[0].mode.value;
+    const { player: P, leanAura: L, G } = GAME, w = () => Math.max(P.aurora && P.aurora.visible ? P.aurora.material.uniforms.uK.value : 0, ...P.auraU.map(u => u.value.w)), air = () => !!(P.aurora && P.aurora.visible), out = {}, on = (h, a, f = 0) => { L.show(P, h, a, 1, f); return w(); };
+    out.none = on('jedi', 0); out.edge = on('jedi', 8); out.some = on('jedi', 30); out.all = on('jedi', 100); out.flare = on('jedi', 100, 1); out.lightWay = P.auraU[0].mode.value; out.air = air();
     out.dark = on('jedi', -100); out.darkWay = P.auraU[0].mode.value; out.soot0 = P.leanSoot;
-    out.gleam = on('mando', 100); out.gleamWay = P.auraU[0].mode.value; out.rough = on('trooper', -100); out.soot = P.leanSoot; out.ember = P.wearU[0].uHEmber.value;
+    out.gleam = on('mando', 100); out.gunAir = air(); out.gleamWay = P.auraU[0].mode.value; out.rough = on('trooper', -100); out.soot = P.leanSoot; out.ember = P.wearU[0].uHEmber.value;
     G.leanGlow = false; out.off = on('jedi', 100); G.leanGlow = true; on('jedi', 0); return out;
   });
   check(!au.none && !au.edge && au.some > 0 && au.all > au.some * 2 && au.flare > au.all, 'the glow on the hero builds with the meter and flares (' + JSON.stringify(au) + ')');
+  check(au.air && !au.gunAir, 'the Jedi has the aura on them, the gunners do not');
   check(au.lightWay === 0 && au.dark > 0 && au.darkWay === 1 && !au.soot0, 'light and dark are worn their own way');
   check(au.gleam > 0 && au.gleamWay === 2 && !au.rough && au.soot > 0.5 && au.ember > 0, 'the gunners wear it on their armour: a gleam, or soot and embers');
   check(!au.off, 'LIGHT AND DARK GLOW off shows nothing');

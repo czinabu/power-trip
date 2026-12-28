@@ -121,7 +121,7 @@ export function castPreview(name){
 export function castFigure(name, def, opts = {}){
   let F;
   if (def.kind === 'hero'){
-    const target = heroFigure(def);
+    const target = heroFigure(opts.look ? { ...def, look: opts.look } : def);   // (look: the apprentice as you dressed them, game/tavi-home.js)
     F = { name, g: target.group, target, kind: 'hero', own: true, scale: def.scale || 1, walk: null, talk: false, look: null, t: Math.random() * 10, gest: 0, turn: 0,
       sort: def.as, helmet: helmeted(def), child: (def.scale || 1) < 0.8, film: !!opts.scene };
     target.group.scale.setScalar(F.scale);

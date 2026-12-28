@@ -52,8 +52,9 @@ Troopers move with the hero's ground handling and legs, so they read as people r
   wind-up at a capped rate, then lock their facing a beat before the swing and cut down that line. The blow lands only
   inside a front arc of it, so a brute's slow overhead can be read and stepped out of, even at a walk, and a
   trooper's quick cut misses a hero already running to the side (`SIDESTEPPED`). The miss leaves the foe facing where you were, a little longer in its recovery. Standing still,
-  walking off a trooper's line, or moving too late still gets you hit; backing out of reach works as before. Duellists,
-  lancers, sentinels, the Warbringer and bosses still track all the way.
+  walking off a trooper's line, or moving too late still gets you hit; backing out of reach works as before. A skilled
+  blade commits only to its straight cuts: overheads, thrusts and slams (`aim` in `FOE_CUTS`); its wide ones follow you.
+  Lancers, sentinels, the Warbringer and bosses still track all the way.
 - **A brute's two weapons:** the maul, or a great vibrosword (`BRUTE_BLADE` in `src/data/enemies.js`; `e.arm` says which,
   and it stays `type: 'brute'`). The sword comes sooner, hits lighter and sweeps wide, so a sidestep doesn't beat it:
   parry it or back out of reach. It never guards. About four brutes in ten bring one, less likely right after another.
@@ -93,6 +94,13 @@ frame per living duellist.
   and Sith acolytes also show a pale arc on that side. A cut on the covered line is turned at the profile's `block`
   chance, other lines at a fraction of it (`DUEL.offLine`). The line a cut comes in on is where its swing starts
   (`cutLine()`): D starts on the left, A on the right, W and finishers come down high.
+- **Where you put the cut decides it** (skilled blades, `judge` in `duel.js`, `DUEL.aim`): no dice on a saber cut. The
+  covered side always turns it, the open side always strains the guard, and the same aimed cut again is parried. Right
+  reads in a row knock the guard wide (`DUEL.press`: 3 for a named foe, 2 for the rest). A press with no direction walks
+  the form's string by itself: it earns little strain (`TIRE.bare`), never counts as a read, and is parried in a hurry.
+  A named foe goes back to cover the side before last, so a left, right, left pattern can't be learnt by heart.
+- **A miss is an opening** (`missedYou`, `DUEL.miss`): when the last blow of a skilled blade's attack hits nothing, because
+  you backed off, stepped or rolled round it, the first cut in lands. Co-op guests get it in the snapshot (`NG.miss`).
 - **Meeting your blade** (`src/enemies/meet.js`, times in `DUEL.meet`): a block is two blades crossing, for every foe with
   a guard and in every mode. A foe that means to turn a cut waits for it on that side while your blade is chambered, then
   goes for the blade itself. `meetBlades` (`src/player/jedi/clash.js`) is the only place a saber cut is blocked. A cut that
@@ -104,7 +112,8 @@ frame per living duellist.
   profile's `posture` the guard breaks: the foe staggers, wide open. Posture drains back when left alone.
 - **Tiring** (`src/data/duel-tire.js`): strain is also how tired a skilled blade is. Past its form family's `from` its
   weapon sags and moves slower, its dodges, parries and answers fade, and a cut it would have turned can slip in
-  (`LATE BLOCK`: a small wound, then a short rest before the next). The odds climb until the guard breaks. Varied cuts
+  (`LATE BLOCK`: a small wound, then a short rest before the next). Each cut adds its share until one is in (no dice), and
+  the shares grow until the guard breaks. Varied cuts
   tire it, the same cut barely does. Your form's weight times the form counter sets the rate, kept inside `TIRE.rate`;
   its family sets what goes first (speed: footwork, guard: holds longest, power: slow answers). The strain bar turns
   orange when cuts can slip in. A cut into its wind-up is beaten aside for a little strain, if its blade gets there.
@@ -156,7 +165,7 @@ frame per living duellist.
   Its breath shows as a thin pale strip under the posture bar.
 - **Mash reading:** cuts that follow each other within `DUEL.rhythm.gap` build a streak. From the second quick cut on, a
   duellist may PARRY (profile `parry`): your blade is thrown off, you lose stamina and flinch, and it ripostes at once.
-  Pause, change line, kick, or finish the string and it can't read you.
+  Pause, change line, kick, or finish the string and it can't read you. (A skilled blade goes by `DUEL.aim` for cuts.)
 - **Openings:** any melee foe that swings and doesn't chain into another cut is open for most of its recovery
   (`DUEL.open`). A duellist can't guard in that window, and any blow that lands in it hits 1.3x harder (`OPENING`).
 - **Parts of a named duel** (`src/data/duel-parts.js`, `src/enemies/duel-parts.js`): a mission's named duellist changes how

@@ -15,6 +15,7 @@
 //   · THE SEEING STONE: a different answer for each stretch of the story, once each; the last of them is walked home from the falls.
 //     Leaving in the middle of a sitting lets go of you;
 //   · every quest place can be walked to from the stair.
+// (the Field of Names, the library and the seeing stone run as a suite of their own: valley-places.mjs)
 //   npm run build && npm run smoke:valley        (HEROES=jedi only that hero, PARTS=ridge,meadow only those, SHOTS=dir pictures)
 
 import { chromium } from 'playwright';
@@ -33,7 +34,7 @@ const check = (ok, what) => { console.log((ok ? 'ok: ' : 'FAIL: ') + what); if (
 const must = (ok, what) => { check(ok, what); if (!ok) throw new Error('stopped there'); };   // (nothing after it can work)
 
 // each hero's parts start from a save of their own, so any of them can be run alone, and two run at a time
-const PARTS = (process.env.PARTS || 'door,grove,ridge,meadow,padawan,names,library,seeing').split(','), jobs = (process.env.HEROES || 'jedi,mando,trooper').split(',').flatMap(h => PARTS.filter(p => p !== 'padawan' || h === 'jedi').map(p => [h, p]));
+const PARTS = (process.env.PARTS || 'door,grove,ridge,meadow,padawan').split(','), jobs = (process.env.HEROES || 'jedi,mando,trooper').split(',').flatMap(h => PARTS.filter(p => p !== 'padawan' || h === 'jedi').map(p => [h, p]));
 const run = async ([hero, part]) => {
   const errors = [], page = await (await browser.newContext({ viewport: { width: SHOTS ? 1280 : 640, height: SHOTS ? 720 : 360 } })).newPage();
   await page.addInitScript((q) => {
@@ -212,7 +213,7 @@ const run = async ([hero, part]) => {
       check(await until(() => !GAME.zone.valleyNow().library.lost[0].walks, null, 120000), `${as}: and walks up to the stair`);
       if (!along || hero === 'trooper'){ for (const n of [2, 3, 4, 4]){ v = await again(); check(v.library.lost.length === n && v.library.up === 1 && v.library.lamp, `${as}: next visit there are ${n} (${v.library.lost.map(p => p.id)})`); } await face(-2, 133, -16, 125); await frames(1); await shot('four-home'); const p = v.library.lost[0]; await face(p.x, p.z + 1.6, p.x, p.z); check(await says('TALK'), `${as}: and they have something to say`); }
     }
-    if (part === 'seeing') for (const along of [true, false]){   // THE SEEING STONE
+    if (part === 'seeing') for (const along of hero === 'jedi' ? [true, false] : [true]){   // THE SEEING STONE
       const as = `${hero}${along ? ' and company' : ' alone'}`, hill = () => stand(0, -141.5, Math.PI, 18), ids = SEEING_WORDS[hero].filter(w => !(w.when || {}).till).map(w => w.id);
       const sat = async (id) => {
         await kill(); await hill(); await frames(1); await hill(); if (!await says('REACH OUT', 15000)) return false; await tapF(); if (!await until((id) => GAME.zone.valleyNow().seeing.sit?.id === id, id, 10000)) return false;
@@ -229,7 +230,7 @@ const run = async ([hero, part]) => {
       for (const [i, [x, z]] of pts.entries()){ await page.evaluate(([x, z]) => { const p = GAME.player; for (const e of GAME.enemies) if (!e.dead) GAME.damageEnemy(e, 99999, null, 0, false, false); p.group.position.set(x, p.group.position.y + 1, z); p.hp = 9999; }, [x, z]); await until(([x, z]) => { const s = GAME.zone.valleyNow().seeing; return !s.guest || Math.hypot(s.guest.x - x, s.guest.z - z) < 14; }, [x, z], 30000); if (i === Math.floor(pts.length * 0.6)){ await page.evaluate(() => { const s = GAME.zone.valleyNow().seeing.guest, p = GAME.player.group.position; GAME.G.yaw = Math.atan2(s.x - p.x, s.z - p.z); }); await shot('walk-home'); } }
       check(await until(() => GAME.zone.valleyNow().seeing.home && GAME.PROFILE.zoneMemo('tython').deeds.survivor, null, 60000), `${as}: all the way to the stair, and is home (${JSON.stringify((await now()).seeing)})`); await shot('survivor-home');
       v = await again(); check(v.seeing.home && !v.seeing.guest && !v.seeing.next, `${as}: and is there next time, with nobody left to answer`); check(v.plants.some(p => p.id === 'survivor'), `${as}: an empty ring in the grove is theirs`);
-      if (along) continue;
+      if (along && hero === 'jedi') continue;
       await kill(); await hill(); await frames(1); check(await says('SIT A WHILE'), `${as}: you can still sit there`); await tapF(); check(await until(() => GAME.zone.valleyNow().seeing.sit, null, 8000), `${as}: and be quiet`);
       await page.evaluate(() => GAME.zone.startZone('jedha')); await until(() => GAME.G.zone === 'jedha' && GAME.G.mode === 'play' && !GAME.G.paused, null, 120000); check(await page.evaluate(() => !document.body.classList.contains('handsfull') && !GAME.shared.handsFull && !GAME.shared.riding && !GAME.player.kneel), `${as}: leaving in the middle of it lets go of you`);
     }

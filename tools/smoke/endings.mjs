@@ -127,7 +127,8 @@ const run = ([id, p]) => {
     if (!T.until(() => E.st >= 2, 700)) return fail('the ship never landed');
     T.step(2); if (E.st === 2 && solids.length <= n0) return fail('the ship is not solid');
     const f = o.pickup.yaw ? 1 : -1; if (E.st === 2){ const bad = T.walk([[o.pickup.at[0], o.pickup.at[1] + f * 7.4]], () => E.st === 3); if (bad) return fail('could not get on: ' + bad); }
-    if (!T.until(() => E.st === 3, 300)) return fail('it never left');
+    if (o.clear && GAME.enemies.some(e => !e.dead)){ T.step(200); if (E.st !== 2 || E.kid) return fail('it left, or she boarded, with foes still up'); T.clear(); }   // (the field first: game/mopup.js)
+    if (!T.until(() => E.st === 3, 600)) return fail('it never left');
     T.step(60); if (!shared.riding || T.P().y < 1) return fail('the hero is not aboard');
     T.tough = false; const h0 = player.hp = 77; T.step(90); T.tough = true; if (player.hp < h0) return fail('hurt while aboard');
     if (T.P().y < 6) return fail('it is not climbing');

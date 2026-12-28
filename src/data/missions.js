@@ -97,6 +97,8 @@
 // 'barrage' | 'gap' | 'stragglers' | 'list' | 'stalker' | 'standard' | 'minefield' | 'searchlight' | 'cage' | 'pulse' |
 // 'vael' | 'marked' | 'decompress' | 'tide' | 'stamp' | 'gunship' | 'rockslide' | 'guns' | 'signal', … }: game/twists.js
 // and the files in game/twists/ have each kind's fields). It plays wherever the objective does: Missions page, story, arcade, co-op.
+// Any objective can be `hot`: left under fire. Without it, one that ends the mission or leads into a duel waits until the last foe
+// is down (game/mopup.js, data/mopup.js; the chases, escapes and fronts end their own way). An `extract` is hot unless it says `clear: true`.
 // Text a kind shows can be renamed per objective: sabotage `consoleName` ('UPLINK'), `doneLine` / `doneSub` (the
 // banner when it's done; hold and capture take them too).
 // On the big battle maps an objective after the first can have `start`: [x, z, yaw], where a retry of it begins.
@@ -236,7 +238,7 @@ export const MISSIONS = {
         time: 3.5, r: 2.2, hitLoss: 1.2,
         trickle: { every: 15, cap: 6, group: { grunt: 2, blaster: 1 } } },
 
-      { kind: 'hold', title: 'HOLD THE PAD', holding: 'ENGINES WARMING', doneLine: 'THE CINDERWAKE LIFTS', doneSub: 'Home. Now.',
+      { kind: 'hold', title: 'HOLD THE PAD', holding: 'ENGINES WARMING', hot: true, doneLine: 'THE CINDERWAKE LIFTS', doneSub: 'Home. Now.',
         say: all('The engines take time from cold. Hold the pad until she is ready to lift.'),
         task: all('Hold the pad while the ship warms up'),
         at: [OUTPOST_SPOTS.pad[0], OUTPOST_SPOTS.pad[1] - 7], r: 6, time: 35, awayRate: 0.5,
@@ -1011,7 +1013,7 @@ export const MISSIONS = {
         every: [6, 9], cap: 9, from: [Math.PI * 0.75, Math.PI * 1.15], aggro: 8 },
 
       // EXTRACT (game/endings.js): one of them never came out. Back in for her, and out to the ship with the prison behind you
-      { kind: 'extract', title: { jedi: 'BRING THE LAST CHILD OUT', mando: 'BRING THE LAST CHILD OUT' }, start: [0, -4, Math.PI],
+      { kind: 'extract', clear: true, title: { jedi: 'BRING THE LAST CHILD OUT', mando: 'BRING THE LAST CHILD OUT' }, start: [0, -4, Math.PI],   // (clear: the trial after it is on this same ground)
         say: { jedi: 'We are one short. A little girl, still hiding at the back of the last block. The ship had to lift with the others and is coming round again. Bring her out to it.',
                mando: 'We\'re one short. A girl, still in the back block. The ship\'s up with the rest and coming round. Go back for her.' },
         task: { jedi: 'Find the last child, and get her to the ship', mando: 'Find the last kid, and get her to the ship' },
@@ -1339,7 +1341,7 @@ export const MISSIONS = {
         say: all('Tally is bringing the gunship in over the yard, and the garrison is waking up behind us. Hold the pad.'),
         task: all('Hold the landing pad until the gunship is down'),
         at: GARRISON_SPOTS.pad, r: 6.5, time: 40, awayRate: 0.35, squadRate: 0.55, holding: 'GUNSHIP INBOUND',
-        overrun: 'CLEAR THE PAD', unguarded: 'PAD UNGUARDED', doneLine: 'THE GUNSHIP IS DOWN', doneSub: 'Everyone aboard.',
+        overrun: 'CLEAR THE PAD', unguarded: 'PAD UNGUARDED', doneLine: 'THE GUNSHIP IS DOWN', doneSub: 'Nobody boards until the yard is quiet.',
         pulses: [ { grunt: 2, blaster: 1 }, { blaster: 2, grenadier: 1 }, { grunt: 3, officer: 1 }, { blaster: 2, sniper: 1 }, { grunt: 2, blaster: 2 } ],
         every: [8, 12], cap: 8, from: [-Math.PI / 2 - 0.8, -Math.PI / 2 + 0.8], aggro: 8 },
     ],
@@ -1461,7 +1463,7 @@ export const MISSIONS = {
         say: all('The sea is in the hall. Back to the pad. Tally is bringing the gunship down through the storm, and the purge company is coming with the water.'),
         task: all('Hold the landing pad until the gunship is down'),
         at: KAMINO_SPOTS.pad, r: 6.5, time: 45, awayRate: 0.35, squadRate: 0.55, holding: 'GUNSHIP INBOUND',
-        overrun: 'CLEAR THE PAD', unguarded: 'PAD UNGUARDED', doneLine: 'THE GUNSHIP IS DOWN', doneSub: 'Everyone aboard. Now.',
+        overrun: 'CLEAR THE PAD', unguarded: 'PAD UNGUARDED', doneLine: 'THE GUNSHIP IS DOWN', doneSub: 'Clear the pad, and everyone aboard.',
         pulses: [ { grunt: 2, blaster: 2 }, { blaster: 2, grenadier: 1 }, { grunt: 2, officer: 1, sniper: 1 }, { grunt: 2, blaster: 1, brute: 1 }, { grunt: 3, blaster: 2 } ],
         every: [8, 11], cap: 9, from: [Math.PI / 2 - 0.9, Math.PI / 2 + 0.9], aggro: 8 },
     ],
@@ -1544,7 +1546,7 @@ export const MISSIONS = {
         say: all('Back to the dock and hold it. The foundry guard is waking up, and the shuttle needs the pad clear to land.'),
         task: all('Hold the dock until the shuttle is down'),
         at: CHIPWORKS_SPOTS.exfil, r: 6.5, time: 45, awayRate: 0.35, squadRate: 0.55, holding: 'SHUTTLE INBOUND',
-        overrun: 'CLEAR THE DOCK', unguarded: 'DOCK UNGUARDED', doneLine: 'THE FOUNDRY BURNS', doneSub: 'Every chip in it.',
+        overrun: 'CLEAR THE DOCK', unguarded: 'DOCK UNGUARDED', hot: true, doneLine: 'THE FOUNDRY BURNS', doneSub: 'Every chip in it.',
         pulses: [ { grunt: 2, blaster: 2 }, { blaster: 2, grenadier: 1, lancer: 1 }, { grunt: 2, officer: 1, sniper: 1 }, { grunt: 2, brute: 1 }, { grunt: 3, blaster: 2 } ],
         every: [8, 11], cap: 10, from: [Math.PI / 2 - 1.0, Math.PI / 2 + 1.0], aggro: 8 },
     ],

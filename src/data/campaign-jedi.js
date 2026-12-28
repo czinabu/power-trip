@@ -173,7 +173,7 @@ export const JEDI_CHAPTERS = {
            'Sera has counted twice. We are one short. A little girl, still hiding at the back of the last block. The ship is up with the others and coming round again. Bring her out to it.'],
     lines: {
       chapter: ['RX-4 has sliced the prison\'s cell codes. Walk it to the gate and every pen opens.'],
-      duel: ['The Warden of the pens. It never hunted a Jedi in its life: it only kept what the others caught. You do not have to beat it. You have to get her past it.'],
+      duel: ['The Warden of the pens. It never hunted a Jedi in its life: it only kept what the others caught. Get her past it to the ship, and then see that it never keeps anyone again.'],
       clear: [say(SERA, 'A year in that cell, listening to them cry at night. A whole year, and the Order sends one Knight.'), say(HERO, 'One was who they had.'), 'She is asking the pilot to set you both down again.'] } },
   'trial-acrobat': {
     title: 'TRIAL OF SERA QUILL', world: 'TESSARIL, THE INQUISITORS\' PRISON MOON', mission: 'trial-sera',

@@ -181,6 +181,8 @@ import { newsSteps } from './game/hub-quests.js';
 import { forgetGrowthNews } from './game/hub-growth.js';
 import { updateSecrets, secretsPlaced } from './game/secrets.js';
 import { updateAlignment } from './game/alignment.js';
+import { updateLeanAura, leanTheirs } from './game/lean-aura.js';
+import { showLean, auraShare } from './player/model/lean-look.js';
 import { updateJediPath } from './game/jedi-path-show.js';
 import * as JEDI_PATH from './game/jedi-path.js';
 import * as PATH_DATA from './data/jedi-paths.js';
@@ -403,6 +405,7 @@ function tick(ts){
   updateVFX(fxDt);
   updateCutscene();   // a cutscene's lens, actors and words (game/cutscene.js); the play camera stands down while one is on
   stepFoeFigures(fxDt);   // the people you duel, drawn as their cutscene figures over the bodies that fight (game/foe-figure.js)
+  updateLeanAura(fxDt);   // light or dark, on the hero (game/lean-aura.js)
   updateCamera(dt); updateBladeDim(dt);   // (your own blade burns lower in a duel: player/blade-dim.js)
   watchRun(rawDt, heroesNow.filter(p => p.here && !p.local).map(p => p.slot), !frozen && holdingHere());   // co-op: what this hero does in the run, for the thanks at its end (game/commendations.js)
   updateWork(frozen ? 0 : dt);   // what the hero's hands are on: a console, a door, a jammed ramp (game/handwork.js)
@@ -461,6 +464,7 @@ Object.assign(window.GAME, { growth: { ...GROWTH, streaming: growthStreaming } }
 import { updatePhoto, photoDraw, openPhoto, closePhoto, photoOpen, savePhoto, photoNow, change as photoSet } from './ui/photo-mode.js';
 import { lookPasses } from './engine/photo-fx.js';
 import { lens as photoLens } from './engine/photo-cam.js';
+window.GAME.leanAura = { show: showLean, share: auraShare, theirs: leanTheirs };
 window.GAME.film = { now: filmNow, force: forceFilm };   // a scene's film look (engine/film-look.js), for tests
 Object.assign(window.GAME, { photo: { open: openPhoto, close: closePhoto, on: photoOpen, save: savePhoto, now: photoNow, set: photoSet, lens: photoLens, passes: lookPasses } });   // photo mode (ui/photo-mode.js), for tests
 import { SIM_WATCH } from './game/sim-watch.js';

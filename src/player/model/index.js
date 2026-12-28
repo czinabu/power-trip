@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { buildRig, MIRROR, LEG_SCALE, DIM } from './rig.js';
-import { makeStyle } from './styles.js';
+import { makeStyle, auraOf } from './styles.js';
 import { resolveLook } from './appearance.js';
 import { JEDI_PARTS, MOUTH } from './jedi.js';
 import { MANDO_PARTS } from './mando.js';
@@ -98,6 +98,10 @@ export function buildHeroModel(target, lookIn = {}, only = null){
   target.wearU = [heroWear(jedi.parts, look.jedi.wear ?? 0.4), heroWear(mando.parts, look.mando.wear ?? 0.4), heroWear(trooper.parts, look.trooper.wear ?? 0.4)];
   // the finish of a place they have mastered (model/finish.js, data/places.js), if they wear one
   for (const [h, of, who] of [[jedi, look.jedi, 'jedi'], [mando, look.mando, 'mando'], [trooper, look.trooper, 'trooper']]) if (of.world) heroFinish(h.parts, of.world, who, of.parts.robe === 'outer');
+  // what the side he leans to is drawn with (game/lean-aura.js): every surface and ink line on him, and his visor
+  const auras = new Set(), visors = new Set();
+  R.vis.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)){ const u = auraOf(m), k = m.userData.ink; if (u) auras.add(u); if (k && k.key === 'visor' && m.emissive) visors.add(m); } });
+  target.auraU = [...auras]; target.auraVisor = [...visors].map(m => ({ m, e: m.emissive.clone(), i: m.emissiveIntensity }));
   return R.vis;
 }
 

@@ -93,6 +93,17 @@ The plates (`ui/two-ways.js`) also say what each does, and a scene says what is 
 
 ![Before the answer, for each hero](screenshots/side-tags.jpg)
 
+## The side you lean to, on the hero
+
+The further the meter goes, the more of it shows on the hero: the Jedi's ink line and edges glow, light from the head down and
+dark from the feet up; the Mandalorian and the trooper, who have no Force, wear it on their armour (a gleam that crosses clean plates, or
+soot with smouldering edges and a red visor). Faint in play, it flares with a power, a finishing move or a run of kills, and Force
+Level makes the Jedi's stronger. It adds no draw: `game/lean-aura.js` sets numbers the hero's own surface reads
+(`player/model/lean-look.js`, `styles.js` `auraOf`, `wear.js`), for you, co-op partners and the menu's stand. Every number is in
+`data/lean-aura.js`; Settings · LIGHT AND DARK GLOW turns it off. Test: `npm run smoke:alignment`.
+
+![Light and dark on each hero](screenshots/lean-aura.jpg)
+
 ## The menus
 
 A mode card on the home screen is its name; the one pointed at (mouse, arrows or stick) says more in the same space, so its

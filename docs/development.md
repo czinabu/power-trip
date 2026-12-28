@@ -167,8 +167,9 @@ number, so two players in co-op stand level whatever they have won.
   asks nothing. One is a row in `src/data/keepsakes.js` and a model in `tools/blender/gear/keepsakes.py`; the card at the
   chapter's close, PROFILE › KEEPSAKES and the shelf in the hub pick it up by themselves. Its `else` words must be true
   whatever was chosen, because older records don't say. In co-op everyone is given the host's story's.
-- *The saber ceremony* (`src/data/ceremony.js`, `src/game/ceremony.js`, `src/ui/ceremony-stage.js`) is the workbench's four
-  picks as a scene. A new part turns up in it by itself; one with `earn: { built: 1 }` lies there from the first time.
+- *The saber builder* and its *ceremony* (`src/data/ceremony.js`, `src/game/ceremony.js`, `src/ui/ceremony-stage.js`) are the
+  saber's four picks, any at once or as a scene; the shelf's pictures are `src/ui/saber-shelf.js`. A new part turns up in both by itself; one with `earn: { built: 1 }`
+  lies on the floor from the first time.
 
 - *A master's teaching* is either something the hero has nothing like, or a direct upgrade of a power they already have: it does all it did, does more, and is stronger. Either way it has a move of its own. Three masters a hero wait at the training
   grounds once the story has met them; winning the challenge teaches it, and PROFILE › MASTERS switches between the two ways

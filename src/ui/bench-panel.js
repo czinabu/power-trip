@@ -1,7 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE BENCH PANELS' SHARED LAYOUT: the Jedi's saber workbench (ui/workbench.js) and the gunners' locker and forge
-// (ui/kitbench.js) each show one slot at a time instead of one long scroll of every tray. Down the left is the RAIL, a
-// button per slot (the crystal, the emitter… or the power pack, the paint…) with what is fitted there and how many of its
+// THE BENCH PANELS' SHARED LAYOUT: the gunners' locker and forge (ui/kitbench.js) each show one slot at a time instead of one long scroll of every tray. Down the left is the RAIL, a
+// button per slot (the power pack, the paint…) with what is fitted there and how many of its
 // parts you hold; beside it the open slot's parts you've earned, as a grid; the parts still to earn fold into one line
 // under them (how many are left, and the nearest to unlocking), which opens to show them all. On a phone the rail turns
 // into a row of chips across the top. Each bench draws its own tiles in its own style; this file draws the frame.

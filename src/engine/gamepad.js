@@ -239,7 +239,7 @@ function keysOff(){ if (keyNav){ keyNav = false; clearFocus(); } }
 window.addEventListener('mousemove', (e) => { if (e.isTrusted && Math.abs(e.movementX) + Math.abs(e.movementY) > 4) keysOff(); });
 window.addEventListener('mousedown', keysOff);
 window.addEventListener('keydown', (e) => {
-  if (pad.active && !e.isTrusted || document.body.classList.contains('ceremony-open')) return;   // (the saber ceremony has its own keys: game/ceremony.js)
+  if (pad.active && !e.isTrusted || document.body.classList.contains('ceremony-open')) return;   // (the saber builder has its own keys: game/ceremony.js)
   const dir = ARROWS[e.key], ent = e.key === 'Enter';
   if ((!dir && !(ent && keyNav)) || e.ctrlKey || e.altKey || e.metaKey || !ovUp() || G.cutscene) return;
   if (/\bmpage\b/.test(overlay.className) && !panelUp()) return;
@@ -352,7 +352,7 @@ function slide(dir){
   return true;
 }
 const panelUp = () => ['howto', 'settings', 'saves', 'files', 'profile', 'coop', 'roadmap', 'storylog', 'readcard', 'forms', 'codex', 'zonemap', 'zonepanel', 'hubpanel', 'duelpanel'].some(id => { const el = document.getElementById(id); return !!el && el.classList.contains('open'); }) ||
-  sandboxOpen() || /\b(confirming|newconfirming|exitconfirming|asktrain|customizing|kitbench)\b/.test(overlay.className) || document.body.classList.contains('wb-open');   // (the benches: B closes them, ui/workbench.js, ui/kitbench.js)
+  sandboxOpen() || /\b(confirming|newconfirming|exitconfirming|asktrain|customizing|kitbench)\b/.test(overlay.className);   // (the benches: B closes them, ui/kitbench.js)
 
 function menu(btn, down, lx, ly, rx, ry, dt){
   // keep the ring on something real as screens and panels come and go (back to where it was when a panel closes)

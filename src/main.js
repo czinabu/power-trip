@@ -672,13 +672,13 @@ import { postsInfo } from './game/routes/posts.js';
 Object.assign(window.GAME, { routes: { ...routeData, routePlan, hasRoutes, reset: resetRoutes, sweep: sweepSolids, posts: postsInfo }, routesInfo, wildsInfo, hurryWilds, beasts: { mind, soothe, quitField, BEAST_TYPES, WILDS } });   // the heroes' own ways through a map (data/routes.js), for tests
 import { keepsakeShot, keepsakeView } from './ui/keepsake-view.js';
 import { setProfile } from './ui/profile-ui.js';
-import { openCeremony, ceremonyOn, clearCeremony } from './game/ceremony.js';
-import { stepStage, stageState } from './ui/ceremony-stage.js';
+import { openCeremony, openBuilder, ceremonyOn, clearCeremony } from './game/ceremony.js';
+import { stepStage, stageState, pieceAt } from './ui/ceremony-stage.js';
 import './ui/keepsakes-ui.js';   // PROFILE > KEEPSAKES
 import * as KEEPS from './game/keepsakes.js';
 import { KEEPSAKES } from './data/keepsakes.js';
 Object.assign(window.GAME, { keepsakes: { ...KEEPS, all: KEEPSAKES, page: (of) => setProfile(true, 'keeps', of), shot: keepsakeShot, view: keepsakeView } });   // what the stories leave behind (game/keepsakes.js), for tests (tools/smoke/keepsakes.mjs)
-window.GAME.ceremony = { open: openCeremony, on: ceremonyOn, clear: clearCeremony, step: stepStage, stage: stageState };   // the saber built by hand (game/ceremony.js)
+window.GAME.ceremony = { open: openCeremony, builder: openBuilder, on: ceremonyOn, clear: clearCeremony, step: stepStage, stage: stageState, pieceAt };   // the saber built by hand (game/ceremony.js)
 import { apprenticeTile } from './ui/apprentice-ui.js';   // the apprentice's tile on the PROFILE
 window.GAME.APPRENTICE_UI = { apprenticeTile };   // (for tests: tools/smoke/apprentice.mjs)
 import './ui/teachings-ui.js';   // PROFILE > MASTERS

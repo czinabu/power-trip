@@ -25,7 +25,7 @@ export const KEEPSAKE_WORDS = {
   turn: 'Drag to turn it',
   build: 'BUILD IT BY HAND',
   again2: 'BUILD IT AGAIN',
-  unbuilt: 'The one on your belt was put together at a bench. A Jedi builds their own, once, on their knees, with nothing but the Force to hold the pieces.',
+  unbuilt: 'The one on your belt was put together in a hurry. A Jedi builds their own, once, on their knees, with nothing but the Force to hold the pieces.',
   notNow: 'Build it between runs, here or at the saber forge.',
   head: 'Six places, for what your story leaves in your hands. Each one keeps how you came by it.',
   many: 'What your story left you',   // (the hub's guide, of more than one at once: `… stands on your shelf now.`)

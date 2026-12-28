@@ -49,6 +49,8 @@ import { stoneMoves } from '../ride.js';
 import { wardRaise, WARD_BLUE } from '../../fx/ward-fx.js';
 import { grandOf, lookLevel } from '../../data/force-grand.js';
 import { grandBlast, grandGather, grandMend, grandPull, grandPush, grandWake, grandWard } from '../../fx/force-grand.js';
+import { severLimbs } from '../../enemies/scars.js';
+import { CUTS } from '../../data/cuts.js';
 
 // a Jedi power's Force cost after the survival cost cuts (ATTUNEMENT, DEEP RESERVES, FORCE NEXUS) — the same
 // player.up.abilityCostMul the Mando's gadgets already read; before this the Jedi paid full price regardless
@@ -435,7 +437,8 @@ function flyThrown(sp, dt){
       // a skilled blade standing ready bats it home (past it, coming back at its unguarded back, it lands)
       const back = sp.returning ? -1 : 1;
       if (batsThrow(e, back > 0 ? sp.dir.x : pp.x - sp.mesh.position.x, back > 0 ? sp.dir.z : pp.z - sp.mesh.position.z)){ sp.returning = true; sp.held = false; continue; }
-      damageEnemy(e, A.dmg, sp.dir.clone(), sp.held ? A.shove : 12, false, false, { gash: true, at: sp.mesh.position });   // (gash: it goes through a sentinel's shield; held: not knocked out of the ring it is about to be drawn into)
+      damageEnemy(e, A.dmg, sp.dir.clone(), sp.held ? A.shove : 12, false, false, { gash: true, at: sp.mesh.position, travel: way });   // (gash: it goes through a sentinel's shield; held: not knocked out of the ring it is about to be drawn into)
+      if (e.dead) severLimbs(e, sp.dir, CUTS.odds.thrown, { flat: true, at: sp.mesh.position, travel: way });   // (it spins flat: what is at its height comes off)
     }
   }
   const bp = shared.boss && shared.boss.group.position, my = sp.mesh.position.y;

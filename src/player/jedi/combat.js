@@ -30,6 +30,7 @@ import { bounceOff, contactPoint } from './clash.js';
 import { inReach } from '../../enemies/bodyshape.js';
 import { palmPoints } from '../../fx/palms.js';
 import { scarBody, severLimbs } from '../../enemies/scars.js';
+import { CUTS } from '../../data/cuts.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 import { launchFlip, flipStyle } from '../anim/agility.js';
 import { masteryXp } from '../../game/progression.js';
@@ -519,7 +520,7 @@ export function applySwingDamage(step, only){
       if (shat && !e.dead) staggerEnemy(e, f.x, f.z);
       // the blade leaves its mark: a burnt cut where it crossed, and a killing blow may take the sword arm (enemies/scars.js)
       scarBody(e.group, f, sw0 && sw0.dir, finisher || G.stance === 'djemso' || isDark, sw0 && sw0.hitAt && sw0.hitAt.get(e));
-      if (e.dead) severLimbs(e, f, finisher ? 0.8 : G.stance === 'djemso' || isDark ? 0.55 : 0.35, sw0 && sw0.hitAt && sw0.hitAt.get(e));
+      if (e.dead) severLimbs(e, f, CUTS.odds[finisher ? 'finisher' : G.stance === 'djemso' || isDark || (sw0 && (sw0.heavy || sw0.riposte)) ? 'heavy' : 'light'], sw0 && sw0.hitAt && sw0.hitAt.get(e));
       if (!riposte && !e.dead && !cutPast(e)) interruptEnemy(e, f, finisher || st.form === 'djemso' || isDark);   // striking first beats a wind-up
       if (mom === 'slide' && !riposte && !e.dead) staggerEnemy(e, f.x, f.z);   // a SLIDE CUT sweeps the legs out
       if (riposte && !e.dead && (sw0.stomp || !cutPast(e))) staggerEnemy(e, f.x, f.z, sw0.stomp && e.dp ? 'GUARD BROKEN' : undefined);   // a RIPOSTE floors what it answers — a true counter, wide open after
@@ -639,7 +640,7 @@ export function applyOffBladeHit(only){
     const at = sw0.offAt && sw0.offAt.get(e);
     damageEnemy(e, perfectStrike(e, dmg * (e.t.heavy ? st.heavyDmg : 1) * edgeMul(e), f.x, f.z), f.clone(), knock, false, false, bladeOpts(at));
     scarBody(e.group, f, sw0.dir === 'left' ? 'right' : sw0.dir === 'right' ? 'left' : sw0.dir, false, at);
-    if (e.dead) severLimbs(e, f, 0.35, at);
+    if (e.dead) severLimbs(e, f, CUTS.odds.off, at);
     else if (!cutPast(e)) interruptEnemy(e, f, false);   // the second blade gets inside the wind-up
     hits++;
   }

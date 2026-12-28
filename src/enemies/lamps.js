@@ -34,12 +34,14 @@ const lampsOf = (g) => {
   return L;
 };
 const plain = (m) => m.isMeshBasicMaterial && !m.transparent && m.toneMapped === false && m.fog && m.visible && !m.map && !m.vertexColors && m.side === THREE.FrontSide && m.depthTest && m.depthWrite;
+// (a saber through one leaves it no longer a whole box, or gone with the piece: enemies/slice.js)
+const whole = (o) => o.layers.mask !== 0 && o.geometry.type === 'BoxGeometry';
 const seen = (o) => { for (; o; o = o.parent){ if (!o.visible) return false; if (o === scene) return true; } return false; };
 
 const aside = [];
 const back = () => { for (const o of aside) o.visible = true; aside.length = 0; };
 beforeDraw.push(() => {
-  for (const e of enemies) if (e.group) for (const o of lampsOf(e.group)) if (plain(o.material) && seen(o)) aside.push(o);
+  for (const e of enemies) if (e.group) for (const o of lampsOf(e.group)) if (whole(o) && plain(o.material) && seen(o)) aside.push(o);
   if (aside.length > room) build(aside.length * 2);
   const M = all.instanceMatrix.array, C = all.instanceColor.array;
   for (let i = 0; i < aside.length; i++){

@@ -70,7 +70,7 @@ export function sweepOffBlade(sw, live){
       const part = pointHit(e, P.set(pts[k], pts[k + 1], pts[k + 2]), BODY.edge);
       if (part){
         cut.add(e); out.push(e);
-        at.set(e, { at: P.clone(), zone: part.head ? 2 : partsOf(e).indexOf(part) === 0 ? 0 : 1, cut: new THREE.Vector3().subVectors(OT, OPT), blade: new THREE.Vector3().subVectors(OT, OB) });
+        at.set(e, { at: P.clone(), zone: part.head ? 2 : partsOf(e).indexOf(part) === 0 ? 0 : 1, cut: new THREE.Vector3().subVectors(OT, OPT), ...bladeThen(pts, k) });
         break;
       }
     }
@@ -111,6 +111,15 @@ function sweepPoints(PB, B, PT, T, pts){
     for (let j = 0; j < ALONG; j++){ const a = j / (ALONG - 1) * len; pts.push(bx + _dd.x * a, by + _dd.y * a, bz + _dd.z * a); }
   }
   return pts;
+}
+
+/* the blade as it stood at the moment it met something (sample k of a sweep): its base, its line to the tip, and which way the tip was
+   going just then. With the cut that is the plane it sliced along, and how far along it reached (enemies/scars.js) */
+function bladeThen(pts, k, from = 0){   // (from: where this blade's samples start)
+  const row = ALONG * 3, i = k - (k - from) % row, v = q => new THREE.Vector3(pts[q], pts[q + 1], pts[q + 2]);
+  const base = v(i), tip = v(i + row - 3), blade = tip.clone().sub(base);
+  const cut = i > from ? tip.sub(v(i - 3)) : i + row * 2 <= pts.length ? v(i + row * 2 - 3).sub(tip) : null;
+  return cut && cut.lengthSq() > 1e-8 ? { base, blade, cut } : { base, blade };
 }
 
 /* Sweep the blade from where it was last frame to where it is now; return the targets it passed through for the first
@@ -164,8 +173,7 @@ export function sweepBlade(sw, live){
       if (part){
         const back = k >= nearN;   // the staff's far blade found it
         cut.add(e); out.push(e);
-        at.set(e, { at: P.clone(), zone: part.head ? 2 : partsOf(e).indexOf(part) === 0 ? 0 : 1, cut: back ? new THREE.Vector3().subVectors(FT, FPT) : new THREE.Vector3().subVectors(T, PT),
-                    blade: back ? new THREE.Vector3().subVectors(FT, FB) : new THREE.Vector3().subVectors(T, B), far: back });   // (blade: its line, base → tip: with the cut, the plane it sliced along, enemies/scars.js)
+        at.set(e, { at: P.clone(), zone: part.head ? 2 : partsOf(e).indexOf(part) === 0 ? 0 : 1, cut: back ? new THREE.Vector3().subVectors(FT, FPT) : new THREE.Vector3().subVectors(T, PT), ...bladeThen(pts, k, back ? nearN : 0), far: back });
         if (back) tutEvent('farBlade', e);   // (the training's saber staff lesson)
         break;
       }

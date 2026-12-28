@@ -6,6 +6,7 @@
 //
 //   placeSay(box, S)   S: { at, faces, frame, key, cut, avoid, wait }, all in px:
 //     at      { x, y, r } the head (or wrist) the words belong to, null if it isn't in the picture
+//     to      -1 or 1: which side of them whoever they are talking to is on, where the words would rather go (0: no matter)
 //     from    -1 or 1 while the lens is on somebody hearing them out: which side of the picture they are off to
 //     faces   [{ x, y, r, own }] everyone's head: never covered. The body under each is only kept clear of if it can be
 //     frame   [top, bottom] of the picture · avoid: rects already taken (the title) · key: changes with every line
@@ -19,7 +20,7 @@ export const bySpeaker = () => G.saySpot === 'speaker';
 export const SAY = {
   max: 64,                  // characters in one piece: three short rows beside a face, where the bar holds two long ones
   wide: [15, 12, 9.5],      // em: the widths a piece is tried at, widest first
-  gap: [1.2, 0.7],          // from the middle of the head to the words: head sizes, and em on top
+  gap: [1.35, 0.9],          // from the middle of the head to the words: head sizes, and em on top
   rise: [0, -0.7, 0.8, -1.5, 1.6],   // head sizes up (-) or down the words may move to find room
   edge: 0.025,              // of the screen's width kept free at the sides
   slack: 0.16, lag: 0.3,    // head sizes a head may sway before the words follow · s they take to catch up
@@ -51,8 +52,8 @@ function solve(el, S){
     for (const side of [1, -1]) for (const rise of SAY.rise){
       const box = boxAt(S, side, rise, w, h, em), n = rate(box, S, em);
       if (n === null) continue;
-      // (toward the middle of the picture if it's a toss-up, level with the mouth, and on the side the last words were)
-      const cost = n + Math.abs(rise) * 0.16 + i * 0.12 + Math.abs((box.l + box.r) / 2 - mid) / innerWidth * 0.35 + (P.spot && P.spot.side !== side ? 0.06 : 0);
+      // (toward the middle of the picture if it's a toss-up, level with the mouth, in front of them and not behind, and on the side the last words were)
+      const cost = n + Math.abs(rise) * 0.16 + i * 0.12 + Math.abs((box.l + box.r) / 2 - mid) / innerWidth * 0.35 + (P.spot && P.spot.side !== side ? 0.06 : 0) + (S.to && S.to !== side ? 0.3 : 0);
       if (!best || cost < best.cost) best = { cost, side, rise, wide, w, h, em };
     }
   });

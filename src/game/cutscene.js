@@ -1102,8 +1102,11 @@ function placeWords(dt, cut = false){
     if (!at){ const f = headAt('hero'); if (seen(f)) at = { ...f, y: f.y + f.r }; }   // (too close on the hero to see the wrist: low beside the face)
   }
   if (!at && C.talker){ headOf(C.talker, MK).applyMatrix4(camera.matrixWorldInverse); from = Math.sign(MK.x); }
+  let to = 0;   // (who they say it to: the hero, or the one the hero talks to)
+  const other = C.talker === 'hero' ? C.actors[s.pair ?? (C.pair || 0)] : C.talker ? 'hero' : null;
+  if (at && other && (other === 'hero' || other.g)){ headOf(other, MK).applyMatrix4(camera.matrixWorldInverse); const x = MK.x; headOf(C.talker, MK).applyMatrix4(camera.matrixWorldInverse); to = Math.sign(x - MK.x); }
   const avoid = ['.cs-title', '.cs-where'].map($).filter(e => e.classList.contains('on')).map(e => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; });
-  placeSay(box, { at, from, faces, frame, avoid, cut, key: C.key + sub.id + ':' + sub.i, wait: !!C.one && !!(C.talker || s.comms), rows: () => { $('.cs-say').style.maxWidth = rowsWide(sub.parts[sub.i]); } }, dt);
+  placeSay(box, { at, to, from, faces, frame, avoid, cut, key: C.key + sub.id + ':' + sub.i, wait: !!C.one && !!(C.talker || s.comms), rows: () => { $('.cs-say').style.maxWidth = rowsWide(sub.parts[sub.i]); } }, dt);
 }
 
 /* ---------- a scene without cuts (data/cutscene-stage.js `oneshot`) ---------- */

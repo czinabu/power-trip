@@ -26,7 +26,7 @@ import { masteryXp } from '../../game/progression.js';
 import { diffWindow } from '../../data/difficulty.js';
 import { mandoGuarding } from './weapons.js';
 import { hauledBlow } from './gadgets.js';
-import { flowTakedown, addFlow } from '../gunner-flow.js';
+import { flowTakedown, takedownShot, addFlow } from '../gunner-flow.js';
 
 const DOWNED = { stagger: 1, knockdown: 1, getup: 1 };
 const NO_LAUNCH = { launch: false };
@@ -454,6 +454,8 @@ function takedown(e, last){
   e.stunT = Math.max(e.stunT || 0, 0.6);
   if (e.state === 'stagger') e.st = Math.max(e.st, 0.5); else e.st = Math.max(e.st || 0, 0.6);
   sfx(900, 0.08, 'sawtooth', 0.03, 1400, 'ui');   // the blade springs from the vambrace
+  const B = player.meleePending;
+  if (e.hp <= takedownDmg(e) * (low ? 1 : 1.4)) takedownShot(e, () => player.meleePending === B && player.meleeKind === B.name);
   hush((low ? T.floorContact : T.contact) + 0.1, e.t.heavy || e.warbringer || e.champion ? 0.07 : 0.3);   // (and everything waits for it)
 }
 function landLast(e, dir, done){
@@ -466,14 +468,14 @@ function landLast(e, dir, done){
   S.heavy(ip); S.punch(ip, 1.6); sfx(2200, 0.1, 'square', 0.04, 800);
   done();
 }
+const bigOne = (e) => e.t.heavy || e.warbringer || e.champion;
+const takedownDmg = (e) => (M.takedown.dmg + (bigOne(e) ? 0 : (e.maxHp || e.hp) * M.takedown.maxFrac)) * (player.up.dmg || 1);
 function landTakedown(e, dir){
   hush(0);
   if (!live(e)) return;
   tutEvent('takedown');
   const pp = playerPos(), g = e.group, low = player.meleeKind === 'takedownLow';
-  const big = e.t.heavy || e.warbringer || e.champion;
-  const dmg = (M.takedown.dmg + (big ? 0 : (e.maxHp || e.hp) * M.takedown.maxFrac)) * (player.up.dmg || 1);
-  damageEnemy(e, dmg, dir, 24, true, false, low ? NO_LAUNCH : { launch: false, fold: 1 });   // a finisher that puts it down, not a launch (the knife in the gut doubles it over)
+  damageEnemy(e, takedownDmg(e), dir, 24, true, false, low ? NO_LAUNCH : { launch: false, fold: 1 });   // a finisher that puts it down, not a launch (the knife in the gut doubles it over)
   if (!e.dead && !e.t.heavy && !e.t.fly){ e.state = 'knockdown'; e.st = 0.9; e.vel.copy(dir).multiplyScalar(3); e.vel.y = 2.5; }   // slammed to the floor at your feet
   const ip = low ? V3(g.position.x + dir.x * 0.6, g.position.y + 0.3, g.position.z + dir.z * 0.6) : contactAt(e, 1);   // (floored, the chest lies past the feet)
   inkSprite({ pos: ip, shape: 'ring', inner: 0.84, arc: 1.4, color: 0xc9a6ff, size: [0.7, 1.4], life: 0.14, steps: 2, coreW: 0.32, inkW: 0.25, rot: rand(0, Math.PI) });

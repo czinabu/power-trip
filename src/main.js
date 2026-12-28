@@ -203,6 +203,8 @@ import { riseApi } from './game/rise.js';
 import { updateQuiet, quietApi } from './game/quiet.js';
 import { taviMeetApi } from './game/tavi-meet.js';
 import { updateInHand, handApi } from './game/in-hand.js';
+import { warshipState } from './game/warship.js';
+import * as WARSHIP from './data/warship.js';
 import { updateLesson, startLesson, lessonState, clearLesson } from './game/lesson.js';
 import { playDay } from './game/tavi-scenes.js';
 import { updateTaviHome, taviHomeApi } from './game/tavi-home.js';
@@ -481,7 +483,7 @@ import { dealHunt } from './game/bounty-deal.js';
 import { TARGETS } from './data/bounties.js';
 Object.assign(window.GAME, { hunt: { state: huntState, board: huntBoard, act: huntAct, open: openBoard, over: quarryOver, deal: dealHunt, TARGETS } });   // the bounty hunts (game/bounty.js), for tests
 Object.assign(window.GAME, { startCampaign, startChapter, nextChapter, chapters, campaignWon });
-Object.assign(window.GAME, { gate: { start: startGate, open: gateOpen, veteranKit, finale: () => shared.finale } });   // ACT IV (game/gate.js), for tests
+Object.assign(window.GAME, { gate: { start: startGate, open: gateOpen, veteranKit, finale: () => shared.finale, epilogue: gateEpilogue } });   // ACT IV (game/gate.js), for tests
 import { BS as battleSim, placeAt as battlePlace, enterSetup as battleEnter, startBattle, replayBattle, saveSetup as battleSave, loadSetup as battleLoad, clearSetup as battleClear } from './game/battlesim.js';
 import { openBattleSetup } from './ui/battlesim-ui.js';
 Object.assign(window.GAME, { battle: { BS: battleSim, open: openBattleSetup, enter: battleEnter, place: battlePlace, start: startBattle, replay: replayBattle, save: battleSave, load: battleLoad, clear: battleClear } });   // the sandbox's battle simulator (game/battlesim.js), for tests
@@ -493,7 +495,7 @@ import { queueAbilityCards, abilityCardUp } from './ui/ability-card.js';
 Object.assign(window.GAME, { meditation: { queue: queueMeditation }, abilityCards: { queue: queueAbilityCards, up: abilityCardUp } });   // a form learned in a run: the unlock card and the loadout (game/meditation.js), for tests
 Object.assign(window.GAME, { finding: findingApi, word: { state: wordState } });   // the day you found Rook, and Rook himself (game/finding.js, game/rook.js), for tests
 Object.assign(window.GAME, { herRun: runState, steps: stepsState, roll: rollState, gateOpen: gateOpenness });   // the Jedi's story (game/her-run.js, game/steps.js), for tests
-Object.assign(window.GAME, { taviMeet: taviMeetApi, taviHome: taviHomeApi, home: homeApi, dawn: dawnApi, docks: docksApi, quiet: quietApi, hand: handApi, friend: friendState });   // the end of the Mandalorian's story (game/homecoming.js), for tests
+Object.assign(window.GAME, { taviMeet: taviMeetApi, taviHome: taviHomeApi, warship: { state: warshipState, D: WARSHIP }, home: homeApi, dawn: dawnApi, docks: docksApi, quiet: quietApi, hand: handApi, friend: friendState });   // the end of the Mandalorian's story (game/homecoming.js), for tests
 import { trooperApi } from './game/trooper-story.js';
 Object.assign(window.GAME, { trooper: trooperApi, reach: reachState, returns: returnState });   // the ARC trooper's story, on the field (game/trooper-story.js), for tests
 Object.assign(window.GAME, { trail: trailApi });   // what he leaves behind him on the way (game/trail.js)
@@ -531,7 +533,7 @@ import { SANDBOX_LEVELS } from './data/sandbox.js';
 import { MISSIONS } from './data/missions.js';
 import { journeyState } from './game/journey.js';
 import { doorsOpen } from './world/doors.js';
-import { startGate, gateOpen, veteranKit } from './game/gate.js';
+import { startGate, epilogue as gateEpilogue, gateOpen, veteranKit } from './game/gate.js';
 const byLayout = id => Object.values(MISSIONS).find(m => m.level && m.level.layout === id).level;
 import { caption } from './audio/captions.js';
 import { bindKey, bindPad, keyFor, padFor } from './engine/rebind.js';

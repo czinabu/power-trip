@@ -12,6 +12,8 @@ import { playerPos } from '../player/helpers.js';
 import { players, targetable } from '../player/players.js';
 import { inputKeys } from '../engine/gamepad.js';
 import { dropCard } from '../ui/hud-stage.js';
+import { beaconRing, beaconLight } from '../fx/beacon.js';
+import { BEACON_LOOK } from '../data/beacon-look.js';
 
 /* ============================================================
    THE VOICE PANEL — the plain task with its keys and a count up top, the line in character under it as a quiet aside
@@ -43,16 +45,11 @@ export function setPanelCount(text, done){
 export function hidePanel(){ panel.classList.remove('on', 'done', 'drill'); dropCard(); }
 
 /* ============================================================
-   MARKERS — a column of light over a spot to reach (r widens the ring into a zone), and a console to slice
+   MARKERS — a ring and a low light over a spot to reach (r widens the ring into a zone; the look: fx/beacon.js,
+   data/beacon-look.js), and a console to slice
    ============================================================ */
-export function makeBeacon(x, z, y, color, r = 1){
-  const g = new THREE.Group();
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 14, 16, 1, true),
-    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-  beam.position.y = 7;
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.9 * r, 0.9 * r + 0.25, Math.max(32, Math.round(r * 24))),
-    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-  ring.rotation.x = -Math.PI/2; ring.position.y = 0.06;
+export function makeBeacon(x, z, y, color, r = 1, alone = false){   // (alone: nothing on the screen points at it, so its light shows from nearer)
+  const g = new THREE.Group(), beam = beaconLight(color, alone), ring = beaconRing(0.9 * r, color);
   g.add(beam, ring);
   g.position.set(x, y || 0, z);
   g.userData.ring = ring; g.userData.beam = beam; g.userData.r = r;
@@ -60,10 +57,11 @@ export function makeBeacon(x, z, y, color, r = 1){
   return g;
 }
 export function setMarkerColor(m, color){ m.traverse(o => { if (o.material && o.material.color && !o.userData.keep) o.material.color.setHex(color); }); }
-// spin and pulse the ring (call each frame while it's up)
+// turn the ring's light and let it breathe (call each frame while it's up)
 export function pulseMarker(m, dt, gt){
-  m.userData.ring.rotation.z += dt * 1.5;
-  m.userData.ring.material.opacity = 0.55 + Math.sin(gt * 4) * 0.25;
+  const { turn, pulse: [level, by, rate] } = BEACON_LOOK.ring;
+  m.userData.ring.rotation.z += dt * turn;
+  m.userData.ring.material.opacity = level + Math.sin(gt * rate) * by;
 }
 export function removeMarker(m){
   scene.remove(m);

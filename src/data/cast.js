@@ -42,7 +42,8 @@ export const CAST = {
   'CORPORAL DUNN': clone(0x8a8d90, { variant: 2 }),
   'WOUNDED CLONE': { kind: 'foe', t: { model: 'clone', color: 0xc4c6c4, eye: 0x5ab8ff, cloth: 0x8a8d90, weapon: 'none' }, variant: 4 },
   // the Doorkeepers (data/after-you.js): the Commander with his helmet on and with it off, and the medic who took their chips out
-  'COMMANDER SEXTON': { kind: 'foe', t: { model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: 0x8f9296, door: true, bare: 'clone', face: { style: 'crop', hair: 0x8d8983, beard: 'full', scar: true } }, variant: 1 },
+  // (no earpiece: he talks about the chip they took out of his head, and a lit box by the ear reads as that)
+  'COMMANDER SEXTON': { kind: 'foe', t: { model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: 0x8f9296, door: true, bare: 'clone', face: { style: 'crop', hair: 0x8d8983, beard: 'full', scar: true, radio: false } }, variant: 1 },
   'HINGE': clone(0x4f7a4a, { variant: 0 }, { door: true }),
   'WICK': clone(0xa8482e, { variant: 2 }, { door: true }),
   'DEADBOLT': clone(0x46587c, { variant: 3, scale: 1.06 }, { door: true }),

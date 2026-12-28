@@ -173,12 +173,12 @@ function fallShot(S){
 export const killShot = () => shot && { name: shot.name, fov: shot.fov, dist: shot.dist };   // for tests
 /* ASK FOR ONE — kind: 'last' | 'duel' | 'takedown' | 'flank' | 'deadeye' | 'boss' | 'blow' | 'spare'; foe: the one that fell (its body is
    framed with the hero); special: a signature move earned it (the trooper's COORDINATED FIRE), so the foe needn't be a big one */
-export function killCam(kind, foe, special = false){
-  const D = K.kinds[kind];
+export function killCam(kind, foe, special = false, ahead = null){
+  const D = ahead ? { ...K.kinds[kind], ...K.kinds[kind].ahead, ...ahead.frame } : K.kinds[kind];
   if (!D || G.killCam === false || !watching()) return false;
   if (PICKY[kind] && !special && !bigFoe(foe) && !lastFoe(foe)) return false;   // an ordinary kill stays in the normal camera
   if (player.zoom) return false;
-  if (shot && shot.D.then) return false;   // (a boss's beat is never cut over)
+  if (shot && (shot.D.then || shot.on && shot.end < 0)) return false;   // (a boss's beat is never cut over, nor the shot a finisher is already in)
   const t = now();
   if (!D.always && t - lastEnd < K.cd) return false;
   const pp = playerPos(), fp = foe && foe.group ? landing(foe) : null;   // (a boss the blow is driving back: where he ends up)
@@ -194,13 +194,18 @@ export function killCam(kind, foe, special = false){
   const F = frameShot(D, pp, ax, az, gap, cs, foe);
   if (!F) return false;   // boxed in: no room for a shot, so none
   const held = heldNow();
-  shot = { kind, D, foe, t0: t, dur: D.dur * (coop ? D.coop ?? K.coop : 1), coop, end: -1, fx: fp.x, fz: fp.z, y0: pp.y, ax, az, ...F, held,
+  shot = { kind, D, foe, t0: t, dur: D.dur * (coop ? D.coop ?? K.coop : 1), coop, end: -1, fx: fp.x, fz: fp.z, y0: pp.y, ax, az, ...F, held, on: ahead && ahead.on,
            pad: Math.hypot(padMove.x, padMove.y) > 0.5, swing: player.swing, block: !!player.blockHeld };
   recent.push(F.name); while (recent.length > K.fresh) recent.shift();
   mine = G.slowmo;
   if (!D.always) MUSIC.hit(0.9);   // (a boss's fall has its own: MUSIC.bossFinish)
   return true;
 }
+/* THE SAME, AHEAD OF THE BLOW: a finishing move that is going to kill gets its shot as it starts, so the picture is there for the blow
+   and not for what is left after it (the kind's `ahead`: data/killcam.js). on(): is the move still on its way? The foe's death starts
+   the shot's own time; a move that is lost, or that leaves them standing, gives the view straight back. frame: what this one move needs different of the kind's own numbers (shots, size, look) */
+export const killAhead = (kind, foe, on, { special = false, frame } = {}) => killCam(kind, foe, special, { on, frame });
+const fallen = (e) => e.dead || !!(e.net && e.netKillT === G.gt);   // (a co-op guest's: the host's word for it comes later)
 /* A STAGED SHOT (the turns of a boss's fight and his last set piece: boss/vexis-turns.js): the one who asks sets the lens itself.
    frame(k, a, KC): KC.lens, KC.look and KC.fov for this frame, k 0..1 of the way through it and a s since the cut; false: it's over.
    The rest is the kill cam's own: when there can be one at all, the bars, the HUD, the slow motion and what ends it (a `staged`
@@ -254,6 +259,10 @@ function stop(fast){
 export function updateKillCam(){
   const S = shot;
   bringBack();
+  if (S && S.on && !S.beat && S.end < 0){
+    if (fallen(S.foe)){ killBeat(); S.held = heldNow(); S.swing = player.swing; S.block = !!player.blockHeld; }   // (what is down as it lands was for the move)
+    else if (!S.on()) stop(true);
+  }
   if (!S){ KC.w = 0; setBars(0); return; }
   const t = now(), age = t - S.t0, a = S.D.lead ? (S.beat ? t - S.beat : 0) : age;   // (a: s since the blow; age: since the cut to it)
   // anything that takes the screen or the fight away ends it at once (no blend: the next view owns the lens)

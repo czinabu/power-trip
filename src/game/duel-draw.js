@@ -7,21 +7,25 @@
 // This file is the foe's side:
 //   · a saber wielder on set (the duel foe's stand-in, the cornered quarry): its hilt clipped at its sword-hand hip,
 //     the weapon arm hanging; then the hand goes down to the belt, takes it, the blade runs up out of the emitter (both,
-//     a Jar'Kai foe's), and the arm rises into its form's high guard (enemies/foestance.js), so the real foe stepping in
-//     after picks up from the same stance
+//     a Jar'Kai foe's), and it comes up into its own form's ready stance (data/foe-stances.js `ready`), body, feet and both
+//     hands, so the real foe stepping in after picks up from the same stance
+//   · anybody else on that body (a staff, a pike, a maul, a rifle): nothing to draw, so at the same beat it takes up its
+//     fighting stance (enemies/ready.js; a staff's is its form's)
 //   · Darth Vexis: his blade is out and his hilt in his fist while he talks; it lights at the end
 // Each co-op screen plays its own copy of the scene, so each draws its own foe; a hero lighting theirs after reaches the
 // partner through the pose sync (net/pose.js), sound and all.
 
 import { S } from '../audio/sfx.js';
+import { liftHold, guardArm, updateStance } from '../enemies/foestance.js';
+import { easeWeaponHome } from '../enemies/damage.js';
 import { GUARD_POSE } from '../data/duel.js';
-import { guardArm, updateStance } from '../enemies/foestance.js';
+import { G } from '../state.js';
 import { holdBetween } from '../player/anim/handoff.js';
 
 // the foe's timing (s): the reach for the belt (the hilt changes hands `swap` of the way through), the blade running up,
-// how fast the arm rises into the guard (per second), and where the hilt hangs on the belt, in the body's frame
-export const FOE_DRAW = { reach: 0.4, swap: 0.5, ext: 0.22, rise: 0.45, hand: 0.12, belt: { pos: [0.27, 0.98, 0.15], rot: [0.12, 0, 0.16] } };
-// (rise: how long the arm takes from the belt up into the guard; hand: how long the hilt takes to slide from the belt
+// and where the hilt hangs on the belt, in the body's frame
+export const FOE_DRAW = { reach: 0.4, swap: 0.5, ext: 0.22, rise: 0.6, hand: 0.12, belt: { pos: [0.27, 0.98, 0.15], rot: [0.12, 0, 0.16] } };
+// (rise: how long the arms take from the belt up into the stance; hand: how long the hilt takes to slide from the belt
 // into the fist, rather than jumping: player/anim/handoff.js)
 // the weapon arm: hanging loose with the hilt on the belt, and reaching across to it
 const HANG = { x: 0.05, z: 0.14 }, REACH = { x: 0.12, z: -0.22 };   // (the hilt hangs at the weapon hand's hip: an easy reach down)
@@ -74,6 +78,8 @@ export function stowFoe(a, form){
   }
   return false;
 }
+// one with nothing to draw: it squares up at the last beat (t: its type; form: a staff's)
+export function standFoe(a, t, form){ if (a && a.g && !a.draw) a.draw = { kind: 'stand', u: a.g.userData, type: t, form, t: -1 }; }
 // the scene's last beat: reach for it
 export function drawFoe(a){ if (a && a.draw && a.draw.t < 0) a.draw.t = 0; }
 // the lit blade's middle in world space (into out), and its colour (hex); null while it's still dark
@@ -91,7 +97,7 @@ const at = (g) => ({ x: g.position.x, y: g.position.y + 1.2 * g.scale.y, z: g.po
 export function stepFoe(a, dt){
   const D = a && a.draw;
   if (!D || D.t < 0 || D.done) return;
-  D.t += dt;
+  D.t += dt; liftHold(a);
   if (D.kind === 'boss'){
     if (!D.lit && D.t >= 0.15){ D.lit = true; D.t0 = D.t; S.ignite(soundOf(D.form), at(a.g), true); }
     if (D.lit){
@@ -100,6 +106,15 @@ export function stepFoe(a, dt){
       for (const [l, i] of D.lights) l.intensity = i * e;
       if (e >= 1) D.done = true;
     }
+    return;
+  }
+  if (D.kind === 'stand'){
+    const st = D.u.staff;
+    a.t = D.type; a.state = 'chase'; a.group = a.g; a.ff = st ? D.form : undefined;   // (as one on the field: enemies/ready.js reads these)
+    if (st){
+      const p = guardArm(a, GUARD_POSE, 'ready', false), k = 1 - Math.exp(-dt * 7);
+      updateStance(a, dt, true, 'ready'); st.rotation.z += (p[0] - st.rotation.z) * k; st.rotation.x += (p[1] - st.rotation.x) * k;
+    } else if (D.u.weaponArm) easeWeaponHome(a.g, dt);
     return;
   }
   const u = D.u, arm = u.weaponArm;
@@ -121,26 +136,37 @@ export function stepFoe(a, dt){
     return;
   }
   // lit: the blade runs up (both, in Jar'Kai: the off hand's copy is made from the main one on its first frame,
-  // enemies/foestance.js offSaber), and the arm rises into the high guard, easing off the belt and settling into it
+  // enemies/foestance.js offSaber), and it comes up into its stance, easing off the belt and settling into it
   const lt = D.t - D.t0, e = Math.min(1, lt / FOE_DRAW.ext), s = 1 - Math.pow(1 - e, 3);
   fit(D.blades, s);
   if (u.offSaber && u.offSaber.visible){ if (!D.off) D.off = bladesOf(u.offSaber).map((b, i) => ({ ...b, ...(D.blades[i] ? { y: D.blades[i].y, s: D.blades[i].s, base: D.blades[i].base } : {}) })); fit(D.off, s); }
-  const p = guardArm(a, GUARD_POSE, 'H', false), A0 = D.armFrom || [arm.rotation.x, arm.rotation.z], rk = smooth(lt / FOE_DRAW.rise);
-  arm.rotation.x = lerp(A0[0], p[0], rk);
-  arm.rotation.z = lerp(A0[1], p[1], rk);
+  if (D.armFrom){ arm.rotation.x = D.armFrom[0]; arm.rotation.z = D.armFrom[1]; }   // (the stance is laid over the arm where the reach left it)
+  a.riseK = Math.min(1, lt / FOE_DRAW.rise);
   if (D.from){
     const hk = lt / FOE_DRAW.hand;
     if (hk >= 1){ u.saber.position.copy(D.pos); u.saber.quaternion.copy(D.quat); D.from = null; }
     else { arm.updateWorldMatrix(true, true); holdBetween(u.saber, u.vis, D.from.pos, D.from.quat, D.pos, D.quat, smooth(hk)); }
   }
-  updateStance(a, dt, true, 'H');
+  updateStance(a, dt, true, 'ready');
+}
+/* THE REAL ONE STEPS IN where its stand-in stood, already in that stance: no rise out of the ground, and nothing to take
+   up again. Only straight after an entrance (a retry has none, and it comes in as any foe does) */
+let left = null;
+export function stepIn(e){
+  const L = left; left = null;
+  if (!L || !e || G.gt - L.gt > 1 || e.t.fly) return;
+  e.state = 'chase'; e.st = 0; e.group.position.y = L.a.g.position.y; e.group.rotation.y = L.yaw;
+  const A = L.a; if (!A.hold) return;
+  e.stk = A.stk; e.rdk = A.rdk; e.hold = A.hold; e.thk = A.thk;
 }
 // the scene is over: anything left half drawn is put back as it was (a stand-in leaves the set anyway; the quarry and
 // the boss carry on into the fight with their blades lit)
 export function endFoe(a){
   const D = a && a.draw;
   if (!D) return;
-  a.draw = null;
+  a.draw = null; liftHold(a); a.riseK = null;
+  left = D.kind !== 'boss' && D.t > 0 ? { yaw: a.g.rotation.y, a, gt: G.gt } : null;
+  if (D.kind === 'stand') return;
   if (D.kind === 'boss'){ fit(D.blades, 1); for (const [l, i] of D.lights) l.intensity = i; return; }
   const u = D.u;
   if (u.saber && D.from){ u.saber.position.copy(D.pos); u.saber.quaternion.copy(D.quat); }

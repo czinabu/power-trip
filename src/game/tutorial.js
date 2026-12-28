@@ -246,9 +246,9 @@ function beginStep(i){
   if (s.heal){ player.hp = maxHp(); player.force = CFG.player.maxForce; player.stam = maxStam(); if (isGunner()) player.jet = player.jetMax; }
   if (s.use){ for (const k in player.cds) if (s.use[0] === 'cd' && k === s.use[1]) player.cds[k] = 0; T.was = used(s.use); }
   const col = heroKey(BEACON, T.hero);
-  if (s.reach) T.beacons.push(makeBeacon(s.reach[0], s.reach[1], s.reach[2] || 0, col));
-  if (s.mark) T.beacons.push(makeBeacon(s.mark[0], s.mark[1], s.mark[2] || 0, col));
-  if (s.course){ const c = s.course[0].at; T.beacons.push(makeBeacon(c[0], c[1], c[2] || 0, col)); }
+  if (s.reach) T.beacons.push(makeBeacon(s.reach[0], s.reach[1], s.reach[2] || 0, col, 1, true));
+  if (s.mark) T.beacons.push(makeBeacon(s.mark[0], s.mark[1], s.mark[2] || 0, col, 1, true));
+  if (s.course){ const c = s.course[0].at; T.beacons.push(makeBeacon(c[0], c[1], c[2] || 0, col, 1, true)); }
   if (s.spawn === 'wave'){
     sendWave(s);
   } else if (s.spawn === 'way'){
@@ -369,7 +369,7 @@ function updateCourse(s, pp){
   if (T.cp >= s.course.length){ completeStep(false); return; }
   sfx(880 + T.cp * 90, 0.06, 'triangle', 0.035, 1100);
   const nx = s.course[T.cp];
-  T.beacons.push(makeBeacon(nx.at[0], nx.at[1], nx.at[2] || 0, heroKey(BEACON, T.hero)));
+  T.beacons.push(makeBeacon(nx.at[0], nx.at[1], nx.at[2] || 0, heroKey(BEACON, T.hero), 1, true));
   showPanel(teacher(), s.say, nx.keys, nx.do, { count: countText(s), step: stepText() });
 }
 

@@ -22,7 +22,7 @@ import { playerPos, stance, fwd, rightV } from '../player/helpers.js';
 import { animatePlayer } from '../player/animation.js';
 import { stowForScene, endSceneDraw, sceneStow, sceneRestore, sceneHands, sceneHandsBack, bladeLit } from '../player/holster.js';
 import { syncOffSaber } from '../player/model/weapons.js';
-import { stowFoe, drawFoe, stepFoe, endFoe } from './duel-draw.js';
+import { stowFoe, standFoe, drawFoe, stepFoe, endFoe } from './duel-draw.js';
 import { namedForm } from '../enemies/foeform.js';
 import { BOSS_FORM } from '../data/foe-forms.js';
 import { cameraClearance, sightClear, propsNear, updatePropFade } from '../world/camblock.js';
@@ -135,7 +135,9 @@ function updateActor(a, dt){
   if (a.kind){ stepFigure(a, dt); return; }   // one of the story's cast (game/cast.js)
   if (!a.own){ const g = a.bind && binders[a.bind] && binders[a.bind](); if (g) a.g = g; }   // (a foe on the field keeps its pose, and only turns to you)
   const g = a.g, pp = playerPos();
-  if (!a.own){ const want = yawTo(g.position.x, g.position.z, pp.x, pp.z); g.rotation.y += Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y)) * Math.min(1, dt * 4); return; }
+  if (!a.own){ const want = yawTo(g.position.x, g.position.z, pp.x, pp.z); g.rotation.y += Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y)) * Math.min(1, dt * 4);
+    if (a.draw && a.draw.kind === 'saber'){ updateLegs(a, g, dt, 'ground'); updateUpper(a, g, dt, pp); }   // (one that draws a blade stands and moves as a stand-in does)
+    return; }
   if (a.walk){
     const w = a.walk;
     w.k = Math.min(1, w.k + dt / w.t);
@@ -427,6 +429,8 @@ function aimDetail(s, part){
 // belt, the blade comes up out of the hilt and its guard rises (game/duel-draw.js), all of it inside the letterbox
 // (`frame`: the height, in m at the foe, the shot takes in; the angle of view follows from how far off it stands)
 const drawShot = () => shot('hero', [Math.PI + 0.42, 2.9, 2.1], [Math.PI + 0.36, 2.6, 2.0], DRAW_BEAT, { on: 'actor', h: 1.98 }, { frame: 3.9, mirror: true, kind: 'draw', draw: true });
+// ...and for one with no blade to draw: the same look as it takes up its fighting stance
+const squareShot = () => ({ ...drawShot(), t: 1.4, draw: false, square: true });
 const DRAW_BEAT = 2.0;   // (s) the reach, the snap-hiss and the guard coming up, with a moment held in it
 // the opening's wide look: high behind the hero, over what they face
 // (in a narrow place, like the chase's alleys, it comes in closer and swings round until no wall stands in the way)
@@ -603,7 +607,8 @@ function finish(skipped){
   const done = C.onDone; near = null;   // (the scenery the rays read is this scene's only)
   const opens = /^open:/.test(C.key) && !C.one && G.mode === 'play', shown = C.shots[C.i];
   MUSIC.sceneEnd(/^(duel|boss):/.test(C.key) && G.mode === 'play');   // a duel's or a boss's entrance lands its fight on a hit
-  if (C.draw){ for (const a of C.actors) endFoe(a); endSceneDraw(G.mode !== 'play'); C.draw = false; }   // (the hero's hilt stays on the belt for 5)
+  for (const a of C.actors) endFoe(a);
+  if (C.draw){ endSceneDraw(G.mode !== 'play'); C.draw = false; }   // (the hero's hilt stays on the belt for 5)
   dropActors(); dropShip();
   for (const e of C.hid || []) if (e.group) e.group.visible = true;   // (the real one, kept out of the entrance: hideDouble)
   C.hid = []; C.before = null;
@@ -725,6 +730,7 @@ function showShot(){
   if (C.i && !s.after && s.kind !== 'ship') dropShip();
   if (!s.low && shared.tread){ shared.tread = null; if (!s.picture) pictureShot(null); }
   if (s.draw && C.draw && !s.drawn){ s.drawn = true; for (const a of C.actors) drawFoe(a); MUSIC.sceneDraw(s.t); }   // the foe reaches for its belt (a riser into the first clash); the hero's is left for the player: 5
+  if (s.square && !s.drawn){ s.drawn = true; for (const a of C.actors) drawFoe(a); }   // (nothing to draw: it takes up its stance)
   if (s.pair != null) C.pair = s.pair;
   // the hero turns to someone else on set (the one watching from across the field, after the talk)
   if (s.faceYaw != null) G.yaw = C.heroYaw = s.faceYaw;
@@ -1561,7 +1567,7 @@ export function playDuelIntro(spec, share = true, stage = null){
   if (!share && !spec.quarry && realFoeAt(spec.at)) return false;   // (a guest's copy that reached it too late: the real one is here already)
   prepScene(stage);   // (the hero on their feet, a guest on its mark beside the host, before anyone is placed round them)
   const jedi = G.chapter >= 0 && storyHero() === 'jedi' && JEDI_DUELS[spec.mid];   // (the Jedi's story has its own words for some)
-  const lines = ((jedi && storyWords(jedi)) || (DUELS[spec.mid] && pick(DUELS[spec.mid])) || (spec.line ? [[null, spec.line]] : [])).slice();
+  const lines = spec.talk ? [] : ((jedi && storyWords(jedi)) || (DUELS[spec.mid] && pick(DUELS[spec.mid])) || (spec.line ? [[null, spec.line]] : [])).slice();
   const actors = [];
   let at = spec.at;
   if (spec.quarry){
@@ -1590,19 +1596,22 @@ export function playDuelIntro(spec, share = true, stage = null){
   const foeLines = [], rest = [];
   for (const ln of lines) (ln[0] ? rest : foeLines).push(ln);
   const close = actorLines(foeLines.length ? foeLines : [[spec.name, '']], spec.name);
+  if (!foeLines.length && !spec.talk){ close[0].line = null; close[0].t = 2.2; }
+  // straight on out of the mission before it (game/run-in.js): the two of you talk first, face to face, turn about
+  if (spec.talk){ close.length = 0; for (const [who, words] of spec.talk) close.push(...(who === 'YOU' ? heroLines([[who, words]]) : actorLines([[null, words]], who))); }
   close[0].title = { k: spec.kicker || 'DUEL', h: spec.called || shownName(spec.name) };
-  if (!foeLines.length){ close[0].line = null; close[0].t = 2.2; }
   // the hero squares up to it: a beat on their face, low, before the fight (unless they have a line of their own)
   const ready = rest.length ? [] : [shot('hero', [0.5, 0, 0.0], [0.38, 0, -0.05], 1.2, { on: 'hero', ...FACE }, { eye: true, tall: [1.8, 1.55], mirror: true, kind: 'ready' })];
   // a saber wielder: both start with the hilt on the belt, and it draws at the end (game/duel-draw.js)
   const foe = actors[0], blade = !!(foe && foe.g && foe.g.userData.saber && (spec.quarry || (ENEMY_TYPES[spec.foe] || {}).weapon === 'saber'));
   if (blade) foe.drawForm = namedForm({ name: spec.name, form: spec.form }, spec.foe || 'acolyte').form;
+  else if (foe && foe.own && foe.g) standFoe(foe, foeType(ENEMY_TYPES[spec.foe] ? spec.foe : 'duelist', !!spec.name), namedForm({ name: spec.name, form: spec.form }, spec.foe).form);
   // a final boss: his boots first, then the two of them across the floor with his name over it, and that wide frame again
   // once the blades are out
   const big = !!spec.finale;
   if (big){ close[0].title = null; ready.unshift(detail('hilt', 1.1)); }
   const shots = [ov, ...(big && track ? [detail('boots', 1.1)] : []), ...(track ? [track] : []),
-    ...(big ? [standoff(3.0, { title: { k: spec.kicker || 'DUEL', h: spec.called || shownName(spec.name) } })] : []), ...close, ...heroLines(rest), ...ready, ...(blade ? [drawShot()] : []),
+    ...(big ? [standoff(3.0, { title: { k: spec.kicker || 'DUEL', h: spec.called || shownName(spec.name) } })] : []), ...close, ...heroLines(rest), ...ready, ...(blade ? [drawShot()] : foe && foe.draw ? [squareShot()] : []),
     ...(big ? [standoff(1.3)] : []), settle({ on: 'actor', h: 1.2 })];
   return start({ key: 'duel:' + spec.mid, shots: filmCut(shots, [true]), actors, face: at, draw: blade, share: share ? { k: 'duel', spec } : null, stage });
 }

@@ -177,13 +177,17 @@ def beard(name, variants, field, depth, mat='hair-matte', ink=0.0, clump=0.0, to
     file(f'jedi__{mat}__{name}__beard-{variants}', M, [JW[i] for i in id_], ink=ink, occlude=False, ao=0.4)
 ell = lambda q, cy, a, b: (math.hypot(q.x / a, (q.y - cy) / b) - 1) * min(a, b)      # metres outside an ellipse on the face, about
 NOSEW = lambda q: q.z - 0.09
+CHEEK = [(0.028, 2.142), (0.044, 2.124), (0.062, 2.082), (0.085, 2.052), (0.108, 2.036), (0.125, 2.03)]
 def f_full(q):
-    top = lerp(2.03, 2.128, smooth(0.045, 0.092, q.x)); neck = lerp(1.972, 1.99, smooth(0.0, 0.07, q.x)) - 0.028 * smooth(0.035, 0.1, q.z)
+# (the cheek line: down from the sideburn, where it meets the hair, in a hollow curve to the corner of the mouth)
+    top = through(CHEEK, q.z); neck = lerp(1.972, 1.99, smooth(0.0, 0.07, q.x)) - 0.028 * smooth(0.035, 0.1, q.z)
     return min(top - q.y, ell(q, 2.0335, 0.036, 0.0175) if q.z > 0.1 else 1, q.y - neck, (q.z - 0.018) * 0.7 + max(0, 2.0 - q.y) * 0.0, 0.0905 + 1.0 * max(0, q.z - 0.035) + 0.5 * max(0, 2.07 - q.y) - q.x)
 f_lip = lambda q: min(q.y - 2.0458 + 0.35 * max(0, q.x - 0.018), 2.0645 - q.x * 0.3 - q.y, 0.0405 - q.x - 0.9 * max(0, q.y - 2.047), q.z - 0.1)
 f_chin = lambda q: min(2.0165 + 0.12 * q.x - q.y, 0.03 - q.x, q.y - 1.962 + 0.0, q.z - 0.085)
 f_ring = lambda q: min(ell(q, 2.034, 0.0325, 0.0125), -ell(q, 2.026, 0.0445, 0.0365), q.z - 0.09)
 beard('full', 'full', lambda q: max(f_full(q), f_lip(q)), lambda q: 0.0025 + 0.0095 * smooth(2.05, 1.985, q.y) * smooth(0.02, 0.07, q.z) + 0.004 * smooth(0.05, 0.0, q.x) * smooth(2.02, 1.98, q.y), clump=0.0011, ink=0.35)
+# (short growth past its edge, see-through, so it thins out over the cheek and doesn't end like a sheet)
+beard('shadefilm', 'full', lambda q: f_full(q) + 0.0055, lambda q: 0.0004, mat='stubble')
 beard('goatee', 'goatee', lambda q: max(f_chin(q), f_lip(q), f_ring(q)), lambda q: 0.003 + 0.0085 * smooth(2.015, 1.985, q.y) * smooth(0.036, 0.01, q.x), clump=0.0008)
 beard('lip', 'moustache', f_lip, lambda q: 0.0045, clump=0.0006)
 beard('stubblefilm', 'stubble', lambda q: max(f_full(q), f_lip(q), f_chin(q)), lambda q: 0.0004, mat='stubble')

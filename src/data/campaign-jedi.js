@@ -417,9 +417,9 @@ export const JEDI_EPILOGUE_SCENE = { by: 'vexis', vael: [[VAEL, 'Come, my old ap
 
 // THE WAYS ON (see `doorway` above): the chapters that share a place with the next one walk straight into it
 export const JEDI_WAYS_ON = {
-  refuge: { at: 'next', label: 'TARN IS WAITING', to: 'WALK TO TARN', into: { def: TARN_FIGHTS } },
-  lothal: { at: 'next', label: 'SERA IS WAITING', to: 'WALK TO SERA AT THE PRISON GATE', into: { def: SERA_FIGHTS } },   // (the ship sets you down again first: game/endings.js)
-  hoth:   { at: [26, 60.6], label: 'TO THE HANGAR', to: 'WALK TO THE HANGAR DOOR', into: { def: KAST_LINE, at: [28.4, 59.4], from: [9.2, -7.4, -Math.PI / 2] } },   // (the base's blast wall: world/arenas/icefront.js)
+  refuge: { at: 'next', into: { def: TARN_FIGHTS, from: [0, -1, Math.PI] } },
+  lothal: { at: 'next', into: { def: SERA_FIGHTS, from: [0, 0, Math.PI] } },   // (won in the hatch of a ship: from the dark, back on the ground)
+  hoth:   { at: [26, 60.6], into: { def: KAST_LINE, from: [5, -7.7, -Math.PI / 2] } },   // (into the hangar, behind the base's blast wall: world/arenas/icefront.js)
   chains: { at: 'next', label: 'TO THE THRONE', to: 'WALK ON TOWARD THE THRONE' },
 };
 for (const [id, way] of Object.entries(JEDI_WAYS_ON)) JEDI_CHAPTERS[id].doorway = way;

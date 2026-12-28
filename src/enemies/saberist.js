@@ -106,7 +106,7 @@ function buildRobed(k, t, L, H){
     H.cape(k, [[-0.36*w,0],[0.02,0],[0.06,-0.98],[-0.14,-1.12],[-0.44*w,-0.96]], [0, 1.8, -0.2], 0.07);   // the half-cape, off the plated shoulder
   }
   if (lord) lordPlates(kb, w, true);
-  H.sideArm(k, 1, -1, [-0.3, 0, 0.06], { bend: -0.5, elbow: 'elbowOff' });
+  H.sideArm(k, 1, -1, [-0.3, 0, 0.06], { bend: -0.5, elbow: 'elbowOff', swap: true });
   H.weaponArm(k, t, 1);
   head(k, t, L, f, H);
   const steel = L.armour === 'general' && { pec: 'steel', ribs: 'steel', blade: 'steel', spine: 'steel', bell: 'steel', lame: 'steel', guard: 'steel', plate0film: 'steel', plate3film: 'steel', plate1: 'steel' };

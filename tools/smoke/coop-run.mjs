@@ -190,12 +190,12 @@ try {
   }, dn);
   if (turned !== 'block') throw new Error('the guest\'s blow on the duellist\'s guarded line was not turned: ' + turned);
   await host.waitForFunction(([n, p0]) => { const e = GAME.enemies.find(o => o.nid === n); return !e || e.dead || e.posture > p0 || e.state === 'stagger'; }, [dn, post0], poll);
-  // ...a cut it slips on the guest's screen is a real step back on the host
+  // ...a cut it slips on the guest's screen is a real step back on the host (on its own line: it only slips a cut it sees coming)
   const slipped = await guest.evaluate((n) => {
     const e = GAME.enemies.find(o => o.nid === n), p = GAME.player.group.position, g = e.group;
     e.ng[1] = 1; e.ng[7] = 0; e.dp.dodge = 1; g.rotation.y = Math.atan2(p.x - g.position.x, p.z - g.position.z);
     const rnd = Math.random; Math.random = () => 0;   // (no dice: the slip is a roll against the difficulty, which can miss)
-    try { const r = GAME.duel.duelDefend(e, 'L', 'cut', false); e.dpKey = ''; return r; } finally { Math.random = rnd; }
+    try { const r = GAME.duel.duelDefend(e, ['L', 'R', 'H', 'Lo'][e.ng[0]], 'cut', false); e.dpKey = ''; return r; } finally { Math.random = rnd; }
   }, dn);
   if (slipped !== 'dodge') throw new Error('the duellist did not slip the guest\'s cut: ' + slipped);
   await host.waitForFunction((n) => { const e = GAME.enemies.find(o => o.nid === n); return !e || e.dead || e.dodgeT > 0 || e.state === 'recover'; }, dn, poll);

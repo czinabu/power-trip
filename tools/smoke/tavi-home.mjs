@@ -5,6 +5,7 @@
 //   door     every line is read, F answers, Tavi is hidden while the scene has one of their own, and the door stays open after
 //   skip     HOLD F goes past it, and nothing is left half done
 //   asked    the day before, at the post: the hand on it, and the mission is open
+//   ring     Tavi alone in a post's ring, on this hill and in every mission whose posts say nothing about it: it still turns, and falls
 //   after    the day after: what you told Tavi comes back, the set stays at the post, new things to say
 // ONLY=lock,… runs just those.   npm run build && npm run smoke:tavi-home
 import { launchSimBrowser } from '../sim-browser.mjs';
@@ -39,6 +40,13 @@ const install = () => {
       T.M().s.prog = 99; need(until(() => { T.clear(); return T.M().i === 2 && T.M().s && T.M().s.foe; }, 1500), 'he never comes'); const e = T.M().s.foe, top = () => Math.abs(e.group.position.y - 2.7) < 0.2; until(() => e.state !== 'spawn', 200); need(e.callName === 'THE COLLECTOR' && top() && e.group.position.z < -15, 'who, and where: ' + e.callName + ' ' + e.group.position.y.toFixed(2)); need(e.group.scale.x > 1, 'he has no size'); need(!H().id, 'the door opens before he is down');
       let near = 99; T.put(0, -24.5, 2.7); until(() => { near = Math.min(near, T.dist(e.group.position)); return near < 4; }, 700); need(near < 4, 'he never reaches you: ' + near.toFixed(1)); out.push('he came to ' + near.toFixed(1) + ' m'); T.hit(e, 1e6); for (let i = 0; i < 12 && !e.dead; i++){ step(60); T.hit(e, 1e6); }
       need(until(() => H().id === 'tavihome', 900), 'he is down, and nobody opens the door'); GAME.hand.finish(); st().home = 0; return out.join(', ');
+    },
+    ring(){ const out = [];   // Tavi on a post and you off it: it turns all the same, on every post there is (it used to stick for good)
+      const posts = Object.values(GAME.MISSIONS).flatMap(d => d.objectives.map((o, i) => [d, i, o])).filter(([, , o]) => o.kind === 'capture' && o.squadRate == null).map(([d, i]) => [d.id, i]);
+      for (const [id, i] of [[ID, 0], ...posts]){ need(T.start(id, i), id + ' never began'); need(until(() => GAME.squad.allies.length && T.M().s.cur, 300), id + ': nobody with you'); const s = T.M().s, c = s.cur, a = GAME.squad.allies[0]; let was = c.prog;
+        const set = () => { for (const e of enemies) if (!e.dead) e.group.position.set(c.x + 30, e.group.position.y, c.z); a.hp = a.maxHp; a.group.position.set(c.x, a.group.position.y, c.z); T.put(c.x + (c.x > 0 ? -9 : 9), c.z); return false; };
+        set(); step(120, set); need(c.prog > was + 0.2, id + ': with only them on it, it goes from ' + was + ' to ' + c.prog); T.put(c.x + 1, c.z); need(until(() => s.k > 0 || T.M().i > i || T.M().won || s.over, 1800, () => { for (const e of enemies) if (!e.dead) e.group.position.set(c.x + 30, e.group.position.y, c.z); T.put(c.x + 1, c.z); return false; }), id + ': and then it never falls: ' + c.prog); out.push(id); }
+      return out.join(', ');
     },
     door(){ const out = [];
       for (const [stage, days, line] of [[1, { braid: 1, tune: 1 }, /still working on the name/], [3, { braid: 1, blade: 1, knight: 1, tune: 1 }, /family too/]]){

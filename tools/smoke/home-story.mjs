@@ -47,11 +47,11 @@ async function open(hero, keys = {}, before = null){
     Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };
   }, [hero, { ['sw_hubwelcome_' + HUB[hero]]: '1', ...keys }]);
   page.on('pageerror', e => errors.push('page error: ' + (e.stack || e.message))); page.on('console', m => { if (m.type() === 'error') errors.push('console error: ' + m.text()); });
-  await page.goto(pathToFileURL(dist).href); await page.waitForFunction(() => window.GAME && GAME.G, null, { timeout: 60000 });
+  await page.goto(pathToFileURL(dist).href); await page.waitForFunction(() => window.GAME && GAME.G, null, { timeout: 180000 });
   if (before) await page.evaluate(...before);
   const T = {
     page, errors, close: () => ctx.close(),
-    inHub: (w) => page.waitForFunction((w) => GAME.G.mode === 'play' && GAME.G.hub && !GAME.G.paused && (!w || GAME.G.hubWing === w), w, { timeout: 60000 }),
+    inHub: (w) => page.waitForFunction((w) => GAME.G.mode === 'play' && GAME.G.hub && !GAME.G.paused && (!w || GAME.G.hubWing === w), w, { timeout: 180000 }),
     frames: async (n) => { const gt = await page.evaluate(() => GAME.G.gt); await page.waitForFunction(([gt, n]) => GAME.G.gt > gt + n, [gt, n], { timeout: 30000 }); },
     async enter(){ await page.$eval('#hero-' + hero, el => el.click()); await page.$eval('#mode-temple', el => el.click()); await page.$eval('#goText', el => el.click()); await T.inHub(); await T.frames(0.6); },
     async go(w){ await page.evaluate((w) => GAME.hub.goWing(w), w); await T.inHub(w); await T.frames(0.5); },
@@ -159,6 +159,8 @@ async function saves(hero){
   await done(T, `${hero}, the saves`);
 }
 
-for (const hero of HEROES) for (const [k, f] of Object.entries({ stages, talk, news, saves })) if (ONLY.includes(k)) try { await f(hero); } catch(e){ check(false, `${hero}, ${k}: ${e.message}`); }
+// (two at a time, each in a browser page of its own: one after another they took over 20 minutes on GitHub's slow machines)
+const jobs = Object.entries({ stages, talk, news, saves }).filter(([k]) => ONLY.includes(k)).flatMap(([k, f]) => HEROES.map(hero => [hero, k, f]));
+await Promise.all([0, 1].map(async () => { while (jobs.length){ const [hero, k, f] = jobs.shift(); try { await f(hero); } catch(e){ check(false, `${hero}, ${k}: ${e.message}`); } } }));
 await browser.close();
 process.exit(failed ? 1 : 0);

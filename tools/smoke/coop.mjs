@@ -56,6 +56,8 @@ try {
     }
   };
   await host.click('#coopclose'); await host.$eval('#mode-campaign', el => el.click()); await host.$eval('#hero-jedi', el => el.click()); await play(host); await begin(host);
+  // (nobody plays either of them: a host left standing in the opening duel fell before a slow machine's guest had joined)
+  for (const page of [host, guest]) await page.evaluate(() => { setInterval(() => { if (GAME.G.mode === 'play' && !GAME.player.downed) GAME.player.hp = 9999; }, 100); });
   await guest.click('#coopclose'); await guest.$eval('#hero-mando', el => el.click());
   await guest.click('#mode-coop');
   await guest.waitForFunction(() => document.getElementById('coopjoinrun').style.display !== 'none', null, { timeout: 20000, polling: 250 });

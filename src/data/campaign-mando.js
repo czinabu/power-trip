@@ -319,7 +319,7 @@ export const MANDO_CHOICES = [
     lines: ['He is on his knees in front of his own throne, in armour beaten out of a hundred coverts.',
             'The clans would see him in chains, in front of every covert he broke. Or end it here, and nobody ever has to look at him again.'],
     options: [
-      { key: 'judged', label: 'TAKE HIM IN', line: 'He goes before the clans in chains, and every covert he broke gets to look at him.' },
+      { key: 'judged', label: 'TAKE HIM IN', line: 'He goes before the clans in chains, and every covert he broke gets to look at him.', short: 'He goes before the clans, in chains.' },
       { key: 'ended', label: 'END IT', line: 'The Magistrate falls on his iron throne.' } ] },
 ];
 

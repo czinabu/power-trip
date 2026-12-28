@@ -7,7 +7,8 @@ import { mutOn } from '../data/ngplus.js';
 import { enemyDmgScale } from '../game/survival.js';
 import { fireBolt } from './bolts.js';
 import { heroAimH } from './coverfight.js';
-import { wideAim } from './bubble.js';
+import { wideAim, roomOf } from './bubble.js';
+import { BUBBLE, ROOM } from '../data/duel-bubble.js';
 import { over } from './line.js';
 
 const WIDE = V3(0, 0, 0);
@@ -17,7 +18,7 @@ const WIDE = V3(0, 0, 0);
 export function fireAt(e, tgtPos, spread, wide, mul = 1){
   const g = e.group, t = e.t;
   const muzzle = V3(g.position.x, g.position.y + 1.5 - 0.4 * (e.kneelOne || 0) + over(e), g.position.z);   // (one firing from a knee: enemies/ways/. Over the wall in front of him: enemies/line.js)
-  if (wide) tgtPos = wideAim(muzzle, tgtPos, WIDE);
+  if (wide) tgtPos = wideAim(muzzle, tgtPos, WIDE, roomOf(e.hero) ? ROOM.miss : BUBBLE.miss);
   const aimH = e.hero && tgtPos === e.hero.pos ? heroAimH(e.hero) : 1.4;   // (the ARC trooper ducked behind low cover: what shows of him, enemies/coverfight.js)
   const aimDir = V3(tgtPos.x, tgtPos.y + aimH, tgtPos.z).sub(muzzle).normalize();
   if (spread){ aimDir.x += rand(-spread, spread); aimDir.y += rand(-spread, spread) * 0.5; aimDir.z += rand(-spread, spread); aimDir.normalize(); }

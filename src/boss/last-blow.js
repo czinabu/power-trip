@@ -36,6 +36,7 @@ import { toggleHolster, wakeBlade, bladeUnlit, toggleBlade } from '../player/hol
 import { settleHero } from '../game/blocking.js';
 import { getUp } from '../game/revive.js';
 import { onInteract, INTERACT_KEY } from '../game/interact.js';
+import { wayPlate } from '../ui/two-ways.js';
 import { fateChoice, settleFate, askFate, runEnds } from '../game/campaign.js';
 import { recordWin } from '../game/summary.js';
 import { medalsHold } from '../game/medals.js';
@@ -391,10 +392,9 @@ function prompt(what){
   if (key !== shown){
     shown = key;
     if (what){
-      const F = LB.fates[L.def.id], opt = (k) => L.fate && F ? (L.fate.options.find(o => o.key === F[k]) || {}).label : null;
+      const F = LB.fates[L.def.id], opt = (k) => L.fate && F ? L.fate.options.find(o => o.key === F[k]) : null;
       el.innerHTML = what === 'far' ? '<div class="lbw-o"><span>' + esc(LB.words.far) + '</span></div>'
-        : '<div class="lbw-o"><kbd>' + esc(inputKeys('LMB')) + '</kbd><span>' + esc(opt('strike') || LB.words.strike) + '</span></div>' +
-          (mercy ? '<div class="lbw-o"><small>HOLD</small><kbd>' + esc(inputKeys(INTERACT_KEY)) + '</kbd><span>' + esc(opt('spare') || LB.words.spare) + '</span><i></i></div>' : '');
+        : wayPlate('LMB', opt('strike') || { label: LB.words.strike }) + (mercy ? wayPlate(INTERACT_KEY, opt('spare') || { label: LB.words.spare }, true) : '');
     }
     el.classList.toggle('on', !!what);
   }

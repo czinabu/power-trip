@@ -4,13 +4,17 @@
 // under it the profile's own meter, dark on the left, with the mark sliding from where you stood to where you stand now.
 //   a CHOICE   the big one: the edges of the screen take the side's colour for a moment, and it is heard
 //   a DEED     (a yielded foe spared or struck down) small and short, the fight goes on under it
-// It comes AFTER the answer, never before it, and at the meter's end too, where the mark has nowhere left to go. It sits on
+// It comes the moment it is answered, and at the meter's end too, where the mark has nowhere left to go. It sits on
 // the page itself and not in the HUD, so it shows over a scene, a card, the results and a kill cam alike. Every mode, each
 // co-op player's own. game/alignment.js calls it; styles/heroes/side-mark.css draws it.
 
 import { G } from '../state.js';
 import { ALIGN, ALIGN_WORDS } from '../data/alignment.js';
 import { S } from '../audio/sfx.js';
+
+// BEFORE the answer: the same word on each option that would move the meter (the choice cards, the plates in a scene and over a
+// beaten boss, the SPARE prompt). '' for one that moves nothing
+export const sideTag = (side, hero = G.hero) => side ? '<em class="sm-tag ' + side + '" data-hero="' + hero + '">' + (ALIGN_WORDS[hero] || ALIGN_WORDS.jedi)[side] + '</em>' : '';
 
 export const SIDE_MARK = {
   choice: 2.8,   // s a choice's stays up

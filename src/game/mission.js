@@ -490,7 +490,7 @@ const KINDS = {
       // squadRate: squadmates ordered onto the zone (H) keep it ticking while you're away; a foe in it halves that
       const mates = o.squadRate ? squadIn(o.at[0], o.at[1], o.r) : 0;
       if (o.squadRate && !inZone) squadWanted(o.at[0], o.at[1], o.r);   // (a Jedi's or a Mandalorian's squad goes unasked)
-      let rate = inZone ? 1 : byLine ? (foes ? 0.5 : 1) : mates ? o.squadRate * (foes ? 0.5 : 1) : foes ? 0 : o.awayRate;
+      let rate = inZone ? 1 : byLine ? (foes ? 0.5 : 1) : mates ? o.squadRate * (foes ? 0.5 : 1) : foes ? 0 : o.awayRate ?? 0;
       const gate = o.twist && twistGate(o.at[0], o.at[1], twistCtx);   // its twist can hold it up (game/twists.js)
       if (gate) rate *= gate.rate;
       if (o.boat) rate *= ferryPull();   // (it is the ferry they are holding for: as fast as its winches turn, game/last-ferry.js)
@@ -626,7 +626,7 @@ const KINDS = {
       }
       const inZone = heroIn(P.x, P.z, o.r), mates = squadIn(P.x, P.z, o.r), foes = hostilesIn(P.x, P.z, o.r);
       if (!inZone) squadWanted(P.x, P.z, o.r);
-      const rate = foes ? 0 : (inZone ? POST.hold : mates ? o.squadRate * POST.hold : 0) * (1 + (o.perMate || 0) * mates);
+      const rate = foes ? 0 : (inZone ? POST.hold : mates ? (o.squadRate ?? POST.squad) * POST.hold : 0) * (1 + (o.perMate || 0) * mates);
       // beating the foes on it is what takes it (data/handwork.js POST): each one that falls there turns a piece of it
       let beat = 0;
       for (const e of enemies){
@@ -1994,7 +1994,7 @@ function missionComplete(){
       document.getElementById('ovsub').textContent = (def.raid ? 'RAID CLEARED · ' : def.arcade ? 'CHALLENGE · ' : def.side ? 'SIDE MISSION · ' : '') + title;   // (over the title, which says it is won)
     };
     if (!ask) return results();
-    askChoice({ kicker: 'SIDE MISSION · A CHOICE', title: q.choice.title, lines: q.choice.lines, who, options: q.choice.options, hint: 'Light or dark: it moves your own meter. It is asked once.', sided: true },
+    askChoice({ kicker: 'SIDE MISSION · A CHOICE', title: q.choice.title, lines: q.choice.lines, who, options: q.choice.options, hint: 'It is asked once.', sided: true },
       (k) => { sideChoice(def.id, q.choice, k); setTimeout(() => { if (G.mode === 'victory') results(); }, 1700); });
   }, 1600);
 }

@@ -49,8 +49,8 @@ import { patrolStep, unaware } from './patrol.js';
 import { foeAllyTarget, hurtAlly } from '../allies/squad.js';
 import { mutOn } from '../data/ngplus.js';
 import { heroFor } from './targets.js';
-import { updateBubble, heldBy } from './bubble.js';
-import { BUBBLE } from '../data/duel-bubble.js';
+import { updateBubble, heldBy, roomOf } from './bubble.js';
+import { BUBBLE, ROOM } from '../data/duel-bubble.js';
 import { hooks } from '../net/run.js';
 import { coverSteer, vsTrooper, heroExposedFrom, suppSlow } from './coverfight.js';
 import { dangerSteer } from './danger.js';
@@ -364,6 +364,13 @@ export function updateEnemies(dtAll){
           const ring = measure ? t.range + footReach(e) + FOOTWORK.measure : held ? Math.max(BUBBLE.hold, t.range + ENGAGE.ringPad) : t.range + (W ? W.ring : ENGAGE.ringPad);
           if (e.circle === undefined) e.circle = Math.random() < 0.5 ? 1 : -1;
           if ((e.circleT = (e.circleT || 0) - dt) <= 0){ e.circle *= -1; e.circleT = rand(1.4, 3.2); }
+          // (a hero at WORK has a whole way round to run: they keep outside all of it, and get off it if they are on it)
+          const room = held && !measure ? roomOf(hero) : null;
+          if (room){
+            const rx = room.x - g.position.x, rz = room.z - g.position.z, rd = Math.hypot(rx, rz) || 1e-3, rr = room.ring + ROOM.hold, k = clamp((rd - rr) / 1.5, -1, 1), side = 0.85 * (1 - Math.abs(k) * 0.5);
+            mx = (rx * k - rz * e.circle * side) / rd + mx - tx; mz = (rz * k + rx * e.circle * side) / rd + mz - tz;
+            if (rd > rr - 1.5 && rd < rr + 3) paceMul = ENGAGE.stalkSpeed;
+          } else {
           const radial = clamp((dist - ring) / 1.5, -1, 1) * (measure && dist < ring + 1 ? FEET.measure : 1);   // >0 too far: close in · <0 too close: give ground
           const sepX = mx - tx, sepZ = mz - tz;
           const still = !!(W && W.still) && !measure, side = still ? 0 : 0.85 * (1 - Math.abs(radial) * 0.5);
@@ -371,6 +378,7 @@ export function updateEnemies(dtAll){
           mz = tz*radial + tx*e.circle*side + sepZ;
           if (dist < ring + 3) paceMul = W && !measure ? W.stalk : ENGAGE.stalkSpeed;   // a wary prowl near the fight, a run to rejoin it
           if (still) paceMul *= Math.min(1, Math.hypot(mx, mz));   // (it stands there and waits: the Choir)
+          }
         }
         const walker = walksIn(e, W) && !held && !onAlly && !e.converted;   // (a side whose gunners come at you instead of keeping their distance: data/ways.js walkIn)
         const keepR = walker ? W.walkIn * 0.5 : Math.max(t.standoff || (t.sniper ? 12 : t.range * 0.7), held ? Math.min(BUBBLE.gunHold, t.range * 0.9) : 0);   // snipers & officers hold a fixed standoff (and a duel's gunners, its edge)

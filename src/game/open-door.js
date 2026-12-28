@@ -25,7 +25,7 @@ import { bladeUnlit, toggleBlade } from '../player/holster.js';
 import { S as SFX, sfx } from '../audio/sfx.js';
 import { event } from '../audio/events.js';
 import { showBanner } from '../ui/banners.js';
-import { askTwo, dropTwo } from '../ui/two-ways.js';
+import { askTwo, dropTwo, twoWays } from '../ui/two-ways.js';
 import { allies } from '../allies/squad.js';
 import { startCall } from '../allies/battalion.js';
 import { makeBeacon, pulseMarker, setObjectiveHud, nearHero } from './objectives.js';
@@ -243,7 +243,7 @@ export const ROLL_KIND = {
   },
 };
 sceneBook('theroll', (q, S) => {
-  q = q || rollArg(); const A = rollFrame(), beats = ROLL.beats(q), D = { ...ROLL, beats, then: ROLL.then(q) }, ch = sceneChoice(ROLL.choice), W = ch && Object.fromEntries(Object.entries(ROLL.ways).map(([k, v]) => [k, ch.options.find(o => o.key === v).label]));
+  q = q || rollArg(); const A = rollFrame(), beats = ROLL.beats(q), D = { ...ROLL, beats, then: ROLL.then(q) }, ch = sceneChoice(ROLL.choice), W = ch && twoWays(ch, ROLL.ways);
   const who = { cmd: q.sexton ? HINGE : SEXTON, wick: q.wick ? null : WICK, needle: q.needle ? null : NEEDLE, hinge: q.sexton ? null : HINGE, sera: SERA }, X = {};
   for (const k in who) if (who[k]){ const [x, z] = ROLL.stand[k]; inFrame(A, x, 0, z, _p); X[k] = castBody(who[k], _p.x, _p.z, A.yaw + Math.atan2(-x, 2 - z)); } unarm(X.cmd); if (X.hinge) unarm(X.hinge);
   const hilt = new THREE.Group(); { const cyl = (r, h, c, y) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 10), new THREE.MeshStandardMaterial({ color: c, roughness: 0.4, metalness: 0.6 })); m.position.y = y; m.castShadow = true; hilt.add(m); }; cyl(0.019, 0.22, 0x8c9096, 0); cyl(0.024, 0.06, 0x2a2622, -0.06); cyl(0.024, 0.04, 0xc9a24a, 0.11); hilt.rotation.z = 1.35; hilt.visible = false; hilt.userData.noBake = true; scene.add(hilt); }

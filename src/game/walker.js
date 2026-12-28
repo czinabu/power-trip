@@ -44,6 +44,8 @@ import { newPace, paceTick } from './pacing.js';
 import { costOf } from './lineups.js';
 import { heroIn } from './objectives.js';
 import { offerWork, takeWork, driveWork } from './handwork.js';
+import { giveRoom, roomOf } from '../enemies/bubble.js';
+import { ROOM } from '../data/duel-bubble.js';
 import { BODY as B, LEGS, buildMesh, seeLegs } from './walker-mesh.js';
 import { hookCable, workCable, dropCable, wayRound, holder, cableSnap, cableLook, drawCables, clearCables } from './walker-cable.js';
 import { HAND, CABLE, CABLE_WORDS } from '../data/handwork.js';
@@ -285,8 +287,11 @@ function fireGuns(){
   W.fired = true;
   W.hy = clamp(ang(W.yaw, Math.atan2(p.x - hx, p.z - hz)), -0.7, 0.7);
   // the first volley lands short, between the hero and the walker: it shows you what's coming
-  const k = first ? 0.35 : 0, x0 = p.x + (hx - p.x) * k, z0 = p.z + (hz - p.z) * k;
-  const lead = first ? 0 : 0.6, vx = (h.vel && h.vel.x) || 0, vz = (h.vel && h.vel.z) || 0;
+  const k = first ? 0.35 : 0; let x0 = p.x + (hx - p.x) * k, z0 = p.z + (hz - p.z) * k;
+  // a hero at work on it: they come down off to the side, away from what he is working on
+  const R = roomOf(h), ox = R ? p.x - R.x : 0, oz = R ? p.z - R.z : 0, ol = (Math.hypot(ox, oz) || 1) / ROOM.shell;
+  if (R){ x0 = p.x + ox / ol; z0 = p.z + oz / ol; }
+  const lead = first || R ? 0 : 0.6, vx = (h.vel && h.vel.x) || 0, vz = (h.vel && h.vel.z) || 0;
   for (const s of [-1, 1]){
     const x = x0 + vx * lead + rand(-1.6, 1.6) + s * 1.2, z = z0 + vz * lead + rand(-1.6, 1.6);
     addShell(++W.shellId, { x, z, r: T.r, fuse: T.fuse + (s > 0 ? 0.25 : 0), dmg: T.dmg, fx: W.muzzle[0], fy: W.muzzle[1], fz: W.muzzle[2] });
@@ -411,7 +416,7 @@ function hostUpdate(o, s, dt){
                   : (W.lead ? CABLE_WORDS.carry : TXT.hud.march) + ' · ' + done + ' / ' + n + ' · ' + TXT.hud.eta + ' ' + mmss(eta);
       if (done >= n && !(W.stum && W.stum.t < 0.5)){ setPhase('trip'); showBanner(TXT.trip[0], TXT.trip[1], 2.6, { kicker: TXT.name }); }
       // troops let down from its belly, and the trickle from the edge
-      if ((W.dropT -= dt) <= 0){
+      if ((W.dropT -= dt) <= 0 && !W.anchors.some(a => a.hooked)){   // (not on the head of somebody running a cable round under it)
         W.dropT = T.drop.every;
         if (o.drop && o.drop.group && hostilesAlive() < T.drop.cap) API.group(o.drop.group, () => V3(W.x + rand(-3, 3), 0, W.z + rand(-4, 4)));
       }
@@ -483,6 +488,7 @@ function hostUpdate(o, s, dt){
       break;
     }
   }
+  roomToWork();
   if (W.phase === 'march') pathStep(dt);
   W.gp += W.v * dt / (T.stride * sc());
   for (const a of W.anchors){ anchorSpot(a); if (a.m){ a.m.position.set(a.x, 0, a.z); a.m.visible = !a.hooked && !a.done; if (!a.done) pulseMarker(a.m, dt, G.gt); } }
@@ -508,6 +514,21 @@ function neckSpot(){
   const [x, , z] = W.headAt, c = Math.sin(W.yaw), d = Math.cos(W.yaw);
   W.neck.x = x - c * 1.2; W.neck.z = z - d * 1.2;   // (just under the neck, behind the head's chin)
 }
+/* ROOM TO WORK (data/duel-bubble.js ROOM): whoever is at a tow point, has the cable round a leg or is setting the charge can
+   watch what he is doing, and for a while on the way from one leg to the next */
+function roomToWork(){
+  const able = (h) => h.local ? player.hp > 0 && !player.downed : targetable(h);
+  const at = (x, z, r, way, clear) => { for (const h of players) if (able(h) && Math.hypot(h.pos.x - x, h.pos.z - z) < r && (!clear || roomOf(h) || !crowdAt(h.pos))) giveRoom(h, way); };
+  if (W.phase === 'march'){
+    for (const a of W.anchors){
+      if (a.done) continue;
+      if (a.hooked){ const h = holder(a.seat); if (h) giveRoom(h, around(a.leg)); } else at(a.x, a.z, W.T.anchor.r, around(a.leg));
+    }
+    const l = W.lead, h = l && (l.age || 0) < ROOM.carry && holder(l.seat);
+    if (h) giveRoom(h, { x: h.pos.x, z: h.pos.z, ring: ROOM.carryR });
+  } else if (W.phase === 'down' && W.neck) at(W.neck.x, W.neck.z, W.T.neck.r, { x: W.neck.x, z: W.neck.z, ring: W.T.neck.r }, true);   // (its crew has just come out of it: them first)
+}
+const crowdAt = (p) => enemies.some(e => !e.dead && !e.converted && !(e.stunT > 0) && Math.hypot(e.group.position.x - p.x, e.group.position.z - p.z) < HAND.crowd);
 // the way round a leg and every leg already caught
 const around = (leg) => wayRound(W.legs.filter(g => (W.bound | (1 << leg)) & (1 << g.i)).map(g => g.pos));
 /* THE CABLE BETWEEN LEGS: it pays out from the last one caught, and goes on the next by itself as its bearer comes up to it */
@@ -520,7 +541,7 @@ function leadOn(dt){
     if (h) floater(V3(h.pos.x, 2.2, h.pos.z), CABLE_WORDS.lost, '#ff9a8a'); eventAll('snap', V3(f.x, 1.6, f.z), { k: 0.8 });
     return;
   }
-  l.end = [h.pos.x, h.pos.y, h.pos.z];
+  l.end = [h.pos.x, h.pos.y, h.pos.z]; l.age = (l.age || 0) + dt;
   if ((l.t -= dt) > 0) return;   // (a moment to see the last one bite)
   let a = null, bd = CABLE.grab * sc();
   for (const b of left){ const p = W.legs[b.leg].pos, d = Math.hypot(h.pos.x - p.x, h.pos.z - p.z); if (d < bd){ bd = d; a = b; } }

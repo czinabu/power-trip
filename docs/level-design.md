@@ -130,6 +130,10 @@ heroes did there (`takeWork`, `takeCall`); the prompt, the needle and co-op come
   with him. A heave cuts the walker's step short, a leg caught makes it stumble, and it lists to that side from then on. The
   work and the look of the cable are in `game/walker-cable.js`, the walker's body in `game/walker-mesh.js`, the numbers in
   `data/handwork.js` (`CABLE`) and `data/walker.js`.
+  **Room to work:** whoever hooks, winds or sets the charge gets the ease of a duel's bubble (`giveRoom` in `enemies/bubble.js`,
+  numbers in `ROOM`, `data/duel-bubble.js`). Troops ring outside the whole way round and nobody steps in to swing, they take on
+  the squad or a partner first, one gunner aims at a time and mostly wide, the walker's shells fall to the outer side, and no new
+  troops drop on the spot. It lasts a few seconds more while the cable is carried to the next leg. The battle goes on around it.
 - **Trouble in a hold:** partway through, the ramp jams or the relay drops, a run away from the spot. The hold crawls
   until a hero (or the squad, H) puts it right. Holds with a twist or a named foe get none; `trouble: false` turns it
   off for one, `trouble: 'ramp' | 'relay'` picks the words.

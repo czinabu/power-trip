@@ -277,8 +277,8 @@ export const TROOPER_CHOICES = [
     lines: ['He is down. His chip is still in his head, and it is still listening.',
             'Patch can take it out. He might wake up as the brother we lost, or as nobody at all. Or we end it here, and the voice under the spire loses its loudest friend.'],
     options: [
-      { key: 'home', label: 'BRING HIM HOME', line: 'Patch takes the chip out. Whoever wakes up is coming with us.' },
-      { key: 'ended', label: 'END IT', line: 'The Marshal falls at the foot of the spire, and the order dies with him.' } ] },
+      { key: 'home', label: 'BRING HIM HOME', line: 'Patch takes the chip out. Whoever wakes up is coming with us.', short: 'Patch takes the chip out. Nobody knows who wakes up.' },
+      { key: 'ended', label: 'END IT', line: 'The Marshal falls at the foot of the spire, and the order dies with him.', short: 'He dies here, and the order with him.' } ] },
 ];
 
 // the last look at the hero, once that choice is made and before the epilogue's card (data/cutscenes.js SCENES.epilogue)

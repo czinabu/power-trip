@@ -24,3 +24,12 @@ body.chapcard-up #sidemark .sm-in{top:3vh}   /* (a group's card is still up: ove
 #sidemark.on .sm-edge{animation:smEdge 2.2s ease-out both}
 @keyframes smEdge{0%{opacity:0}10%,35%{opacity:var(--flash,1)}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#sidemark .sm-edge{display:none} #sidemark :is(.sm-way,.sm-dot){transition:none}}
+
+/* BEFORE the answer: the same word, beside the option it belongs to, with the meter's own mark in front of it */
+.sm-tag{--c:#9fd8ff;display:inline-flex;align-items:center;gap:7px;font:700 13px/1 var(--hx-label);letter-spacing:.04em;font-style:normal;color:var(--c);opacity:1;white-space:nowrap}
+.sm-tag.dark{--c:#ff7a66}
+.sm-tag::before{content:'';width:7px;height:7px;background:var(--c)}
+.sm-tag[data-hero="jedi"]::before{transform:rotate(45deg)}
+.sm-tag[data-hero="mando"]::before{width:10px;transform:skewX(-20deg)}
+#chapcard .cc-opt .sm-tag{float:right;margin:4px 0 4px 12px;font-size:14px}
+#mercyp em.sm-tag{font:700 12px/1 var(--hx-label);color:var(--c);opacity:1}

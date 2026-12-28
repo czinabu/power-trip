@@ -213,13 +213,13 @@ function complete(q, how){
 }
 function ask(q){
   if (!G.zone || G.mode !== 'play') return;
-  askChoice({ kicker: 'SIDE QUEST · A CHOICE', title: q.choice.title, lines: q.choice.lines, who: q.giver.name, options: q.choice.options, hint: 'Light or dark: it moves your own meter. It is asked once.', sided: true },
+  askChoice({ kicker: 'SIDE QUEST · A CHOICE', title: q.choice.title, lines: q.choice.lines, who: q.giver.name, options: q.choice.options, hint: 'It is asked once.', sided: true },
     (k) => { sideChoice(sideId(q.id), q.choice, k); const o = q.choice.options.find(o => o.key === k); if (o) showBanner('', o.line, 3.2); }, true);
 }
 // a moment: the choice, there and then
 function moment(q){
   const p = Q.people.find(p => p.q === q); if (p) p.talkT = 3;
-  askChoice({ kicker: q.kicker, title: q.choice.title, lines: [q.ask, ...q.choice.lines], who: q.giver.name, options: q.choice.options, hint: 'Light or dark: it moves your own meter. It is asked once.', sided: true },
+  askChoice({ kicker: q.kicker, title: q.choice.title, lines: [q.ask, ...q.choice.lines], who: q.giver.name, options: q.choice.options, hint: 'It is asked once.', sided: true },
     (k) => {
       sideChoice(sideId(q.id), q.choice, k); noteZone(Q.key, 'quests', q.id);
       const o = q.choice.options.find(o => o.key === k); if (o) showBanner('', o.line, 3.2);

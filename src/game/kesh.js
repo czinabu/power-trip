@@ -47,6 +47,8 @@ export function startKesh(key, pieces){
   K.on = false; K.root = null; K.men = []; K.rows = []; stopTurn(); if (key !== KEY) return;
   Object.assign(K, { on: true, t: 0, level: shared.arenaLevel }); K.root = new THREE.Group(); K.root.name = 'kesh-men'; K.root.userData.noBake = true; shared.arenaGroup.add(K.root);
   K.rows = sitters(pieces).map((at, i) => ({ at, bare: !!i, C: null })); K.men = MEN.filter(m => !gone() || AFTER.say[m.id]).map(m => ({ ...m, ...(gone() ? { say: AFTER.say[m.id], jedi: null, mando: null, trooper: null } : null), F: null, n: 0, talkT: 0 }));
+  // (the men's bodies are taken here, behind the loading screen: each is a freeze of its own the first time)
+  for (const r of K.rows) for (const [id, n, cell] of [['C', r.at.length, COARSE], ['N', CLOSE, FINE]]){ r[id] = crowdOf(null, n, { body: body(r.bare), id: 'kesh' + r.bare, clips: FOLK_CLIPS, cell }); K.root.add(r[id].group); r[id].group.visible = false; }
   seatsAsWere(K.rows); startTurn(K.root, body(true), FINE); startNight(K.root, body, COARSE); helmets(K.rows, gone());
 }
 
@@ -91,8 +93,7 @@ export function updateKesh(dt){
   // the men at the fires: a coarse body for everybody, and a finer one for the CLOSE of them you are standing beside
   let seat = 0; const seats_ = K.rows.reduce((n, r) => n + r.at.length, 0);
   for (const r of K.rows){
-    for (const [key, n, cell] of [['C', r.at.length, COARSE], ['N', CLOSE, FINE]]) if (!r[key] && show && !built){ built = true; r[key] = crowdOf(null, n, { body: body(r.bare), id: 'kesh' + r.bare, clips: FOLK_CLIPS, cell }); K.root.add(r[key].group); }
-    if (!r.C) continue; r.C.group.visible = show; if (r.N) r.N.group.visible = show; if (!show) continue; r.C.step(dt); if (r.N) r.N.step(dt); const slots = r.slots ||= new Array(CLOSE).fill(null);
+    r.C.group.visible = r.N.group.visible = show; if (!show) continue; r.C.step(dt); if (r.N) r.N.step(dt); const slots = r.slots ||= new Array(CLOSE).fill(null);
     r.at.forEach((s, i) => { const c = (K.t * 0.06 + s.k) % 1, seen = heroes.some(h => Math.hypot(h.x - s.x, h.z - s.z) < TURN), d = Math.hypot(me.x - s.x, me.z - s.z);   // (somebody walks up: heads come up, and then go down again)
       let j = slots.indexOf(s); if (j >= 0 && d > 21){ slots[j] = null; r.N.hide(j); j = -1; } else if (j < 0 && d < 17 && r.N && (j = slots.indexOf(null)) >= 0) slots[j] = s;
       if (j >= 0) r.C.hide(i);

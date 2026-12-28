@@ -246,6 +246,9 @@ backdrop kind: a palm crown over the edge counts as a prop you would walk throug
   brazier is), or it is merged away with the rest.
 - Plain colours share one material in that bake: the colour rides in the vertices (`plain` in world/ink.js), so a world in
   thirty colours costs a few draws, not thirty. A merged glow still follows its own material's `color` if the game changes it.
+- An open zone's chunk is baked in shares, so no frame builds too much at once, and the shares are then joined into one mesh
+  per material (`joinBaked` in world/ink.js). A crowd's bodies (`crowdOf`) are taken while the loading screen is up: each is a
+  short freeze the first time.
 - What limits the frame rate on a good graphics card is the processor: the number of draws and material changes, not
   triangles. A see-through double-sided effect draws once (engine/one-pass.js), where three.js would draw it twice.
 - The troops' small box lights (eyes, chest lights, rifle cells) are drawn as one instanced box (enemies/lamps.js), and a map's

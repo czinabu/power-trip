@@ -96,7 +96,7 @@ The plates (`ui/two-ways.js`) also say what each does, and a scene says what is 
 ## The side you lean to, on the hero
 
 The further the meter goes, the more of it shows on the hero. The Jedi stands in an aurora: a thin haze of light that folds and drifts round
-the body, a soft light behind it and some on the floor, cool for light and red for dark (`fx/lean-aurora.js`: one mesh, one draw). It is
+the body, points of light that drift off and threads of it that wind round them, cool for light and red embers for dark (`fx/lean-aurora.js`: one mesh, one draw). It is
 light in the air, never a line round the body; it trails behind as they move, and is thinned out between the lens and the hero. The
 Mandalorian and the trooper, who have no Force, wear theirs on their armour (a gleam that crosses clean plates, or soot with smouldering
 edges and a red visor), which adds no draw. It flares with a power, a finishing move or a run of kills, and Force Level makes the Jedi's

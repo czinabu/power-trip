@@ -10,12 +10,14 @@ export const LEAN_AURA = {
   dark:  { low: [1.0, 0.07, 0.03], top: [0.5, 0.01, 0.12], color: [1.0, 0.13, 0.06], rest: 1.0, flare: 0.8 },
   aurora: {
     near: 0.56, gap: 0.2, high: 2.75,   // m: how far out the first curtain hangs, how far apart the three are, how high they reach
-    curtain: 0.62, front: 0.08,          // how bright they are, and how much of that is left between the lens and the hero
-    halo: [1.75, 3.3, 0.36],            // the soft light behind the body: half its width, its height, how bright
-    floor: [1.7, 0.2],                 // and on the floor: how far out, how bright
+    curtain: 0.36, front: 0.08,          // how bright they are, and how much of that is left between the lens and the hero
+    halo: [1.75, 3.3, 0.19],            // the soft light behind the body: half its width, its height, how bright
+    floor: [1.7, 0.16],                 // and on the floor: how far out, how bright
     swell: 0.35,                       // how much it all grows in a flare
     trail: 0.11, trailMax: 0.75,       // how far it hangs behind as they move: seconds, and at most, m
-    cover: 0.28,                       // how much of what is behind it it hides: a haze you see through
+    cover: 0.12,                       // how much of what is behind it it hides: a haze you see through
+    motes: { n: 64, reach: 1.2, size: [0.009, 0.024], glow: 1.9 },   // points of light: how many, how far out, m, how big, m, how bright
+    wisps: { n: 3, wide: 0.055, glow: 1.0, front: 0.3 },            // threads of light winding round the body (5 at most), and how much of one is left as it crosses in front
     worn: 0.25,
   },
   // the Mandalorian and the trooper have no Force: it is their armour. Kept word: clean plates, and a gleam that crosses them.

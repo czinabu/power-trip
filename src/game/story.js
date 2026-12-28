@@ -19,11 +19,13 @@ import { stageHolds, stageHoldsBrisk } from '../ui/hud-stage.js';
 import { logLine } from './story-log.js';
 import { voiceFrom, markVoice, openComm, updateVoices } from './voice-from.js';
 import { splitSay, pieceAt, rowsWide } from '../ui/subtitles.js';
+import { SAY, bySpeaker } from '../ui/scene-say.js';
 
 const box = document.getElementById('comms');
 const who = box.querySelector('.cm-who'), say = box.querySelector('.cm-say');
 const queue = [];
 let cur = null, left = 0;
+let nth = 0;
 let parts = [], part = -1;   // the line up, in pieces short enough to read at a glance (ui/subtitles.js), and which one shows
 function showPart(i){ if (i !== part){ part = i; say.textContent = parts[i]; say.style.maxWidth = rowsWide(parts[i]); } }
 
@@ -112,7 +114,7 @@ export function updateComms(dt){
   if (!queue[0].urgent && (queue[0].brisk ? stageHoldsBrisk() : stageHolds())) return;   // a closing card is the chapter's words: the next line waits until it's read (ui/hud-stage.js)
   if (waits(queue[0]) && fightHot()){ queue[0].held = (queue[0].held || 0) + dt; return; }   // a story line: wait for a lull (QUIET)
   cur = queue.shift(); cur.via = voiceFrom(cur); logLine(cur.who, cur.say, cur.via);
-  who.textContent = cur.who; markVoice(who, cur.who, cur.via); openComm(cur.via, holdOf(cur)); parts = splitSay(cur.say); part = -1; showPart(0);
+  who.textContent = cur.who; markVoice(who, cur.who, cur.via); openComm(cur.via, holdOf(cur)); nth++; parts = splitSay(cur.say, bySpeaker() && shared.handsFull && shared.endCam ? SAY.max : undefined); part = -1; showPart(0);
   box.classList.toggle('rival', cur.rival);
   box.classList.add('on');
   left = cur.room = holdOf(cur);
@@ -128,6 +130,8 @@ export const storySpeaking = () => cur ? !cur.talk : queue.length > 0 && !queue[
 // any words at all are up or about to be, a chapter's closing card still being read among them: a screen that opens by itself
 // (a power's card, a new form, a found gun) waits for them
 export const wordsUp = () => storySpeaking() || !!cur || stageHolds();
+// what is on the strip this moment, for whoever places it (game/say-place.js)
+export const stripLine = () => cur && part >= 0 ? { who: cur.who, via: cur.via, key: nth + ':' + part, rows: () => { say.style.maxWidth = rowsWide(parts[part]); } } : null;
 export const commsLine = () => cur;   // the line up: { who, say, rival, room: the seconds it has } (acted out: game/hear.js)
 export const commsSpeaker = () => cur ? cur.who : null;   // whose line is up (someone on set says it with their hands: game/onset.js)
 

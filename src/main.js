@@ -159,6 +159,7 @@ import { updateWheel, wheelOpen } from './allies/wheel.js';
 import { downed, heroCanGoDown } from './game/revive.js';
 import { updateComms, clearComms, commsBusy, storyBeat, comms } from './game/story.js';
 import { updateHearing } from './game/hear.js';
+import { placeStrip, facesNow } from './game/say-place.js';
 import './enemies/lamps.js';   // the troops' little lights, in one draw
 import './ui/body-flags.js';   // what is up on the screen, as classes on the body
 import { updateHudStage } from './ui/hud-stage.js';
@@ -429,6 +430,7 @@ function tick(ts){
   stepFoeFigures(fxDt);   // the people you duel, drawn as their cutscene figures over the bodies that fight (game/foe-figure.js)
   updateLeanAura(fxDt);   // light or dark, on the hero (game/lean-aura.js)
   updateCamera(dt); updateBladeDim(dt);   // (your own blade burns lower in a duel: player/blade-dim.js)
+  placeStrip(rawDt);   // a scene's words beside whoever says them (game/say-place.js)
   watchRun(rawDt, heroesNow.filter(p => p.here && !p.local).map(p => p.slot), !frozen && holdingHere());   // co-op: what this hero does in the run, for the thanks at its end (game/commendations.js)
   updateWork(frozen ? 0 : dt);   // what the hero's hands are on: a console, a door, a jammed ramp (game/handwork.js)
   updateRoutes(frozen ? 0 : dt);   // the hero's own way through the map: the high line, the Force path, the squad's positions (game/routes.js)
@@ -533,7 +535,7 @@ Object.assign(window.GAME, { trail: trailApi });   // what he leaves behind him 
 Object.assign(window.GAME, { snatch: snatchApi, keepsake: keepsakeApi, throne: throneState, throneCalls: callState });   // and the day it took him (game/snatch.js), and what he left (game/keepsake.js)
 Object.assign(window.GAME, { onSet: onSetFigures, calm: { on: calmOn, target: calmTarget, cfg: CALM_CFG } });   // the story's voice on set (game/onset.js) and the calm after a chapter (game/aftermath.js), for tests
 Object.assign(window.GAME, { popups: { push: pushPopup, up: popupUp, waiting: popupsWaiting, toast: upToast, banner: showBanner, cfg: POPUPS } });   // one pop-up at a time (ui/popups.js), for tests
-Object.assign(window.GAME, { clearComms, updateComms, commsBusy, storyBeat, comms, doorState, calmOn, calmTarget, goThrough, doorDark, waitingUp, voteState });   // the story's voice lines (game/story.js), for tests
+Object.assign(window.GAME, { sayFaces: facesNow, clearComms, updateComms, commsBusy, storyBeat, comms, doorState, calmOn, calmTarget, goThrough, doorDark, waitingUp, voteState });   // the story's voice lines (game/story.js), for tests
 import { playScene, playOpening, playDuelIntro, playBossIntro, skipScene, sceneOn, shotInfo, shotNow, gapsNow } from './game/cutscene.js';
 Object.assign(window.GAME, { cutscene: { playScene, playOpening, playDuelIntro, playBossIntro, skipScene, sceneOn, shotInfo, shotNow, gapsNow }, places: { holdPicture, liftFade } });   // the cutscenes (game/cutscene.js), for tests
 Object.assign(window.GAME, { objectiveInfo, holdObjectiveView });

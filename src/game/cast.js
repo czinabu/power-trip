@@ -142,6 +142,12 @@ export function castFigure(name, def, opts = {}){
 const built = new Set();
 const inWorld = (g) => { let shown = true; for (let o = g; o; o = o.parent){ if (o === scene) return shown; if (o.visible === false) shown = false; } return null; };
 const _at = new THREE.Vector3();
+// everybody of the story's who is on the field and in sight, holograms too
+export function castHere(){
+  const out = [];
+  for (const F of built){ const is = inWorld(F.g); if (is) out.push(F); else if (is === null && performance.now() - F.born > 20000) built.delete(F); }
+  return out;
+}
 export function figuresOf(name){
   const out = [];
   for (const F of built){

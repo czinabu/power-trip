@@ -31,6 +31,7 @@ export function applyReadability(){
   root.style.setProperty('--ui', ui);
   root.style.setProperty('--sub', READ.sub[G.subSize || 'medium']);
   root.style.setProperty('--sub-bg', READ.back[G.subBack || 'light']);
+  document.body.dataset.subback = G.subBack || 'light';
   // a story scene's two rows and a name, against the 11% bar they sit in (styles/readable.css .cs-line): too big for it, they get a plate
   document.body.classList.toggle('sub-tall', Math.max(17, innerHeight * 0.029) * READ.sub[G.subSize || 'medium'] * 3.2 > innerHeight * 0.1);
 }

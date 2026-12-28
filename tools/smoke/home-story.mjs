@@ -52,7 +52,9 @@ async function open(hero, keys = {}, before = null){
   const T = {
     page, errors, close: () => ctx.close(),
     inHub: (w) => page.waitForFunction((w) => GAME.G.mode === 'play' && GAME.G.hub && !GAME.G.paused && (!w || GAME.G.hubWing === w), w, { timeout: 180000 }),
-    frames: async (n) => { const gt = await page.evaluate(() => GAME.G.gt); await page.waitForFunction(([gt, n]) => GAME.G.gt > gt + n, [gt, n], { timeout: 30000 }); },
+    frames: async (n) => { const gt = await page.evaluate(() => GAME.G.gt); await page.waitForFunction(([gt, n]) => GAME.G.gt > gt + n, [gt, n], { timeout: 120000 }); },
+    // until fn, for n seconds of the GAME'S clock: on a slow machine three of them can take over fifteen real ones
+    within: async (n, fn, arg) => { const gt = await page.evaluate(() => GAME.G.gt); return page.waitForFunction(([src, arg, end]) => (0, eval)('(' + src + ')')(arg) ? 'yes' : GAME.G.gt > end && 'late', [fn.toString(), arg, gt + n], { timeout: 180000 }).then(async h => await h.jsonValue() === 'yes', () => false); },
     async enter(){ await page.$eval('#hero-' + hero, el => el.click()); await page.$eval('#mode-temple', el => el.click()); await page.$eval('#goText', el => el.click()); await T.inHub(); await T.frames(0.6); },
     async go(w){ await page.evaluate((w) => GAME.hub.goWing(w), w); await T.inHub(w); await T.frames(0.5); },
     story: (did, picks) => page.evaluate(([hero, did, picks]) => { GAME.PROFILE.profileOf(hero).tales = { [hero]: { did, picks, got: {} } }; }, [hero, did, picks]),
@@ -65,7 +67,7 @@ async function open(hero, keys = {}, before = null){
       const a0 = Math.atan2(P.face[0] - P.at[0], P.face[1] - P.at[1]), d = P.r > 4 ? 3 : 2.3; let got = '';
       for (const o of tries){
         await T.stand(P.at[0] + Math.sin(a0 + o) * d, P.at[1] + Math.cos(a0 + o) * d, P.at[0], P.at[1]);
-        await page.waitForFunction((n) => { const p = document.getElementById('talkp'); return p.classList.contains('on') && p.innerText.includes(n); }, P.name, { timeout: 2500 }).catch(() => {});
+        await T.within(2.5, (n) => { const p = document.getElementById('talkp'); return p.classList.contains('on') && p.innerText.includes(n); }, P.name);
         got = await T.prompt(); if (got.includes(P.name)) return got;
       }
       return got;
@@ -112,7 +114,7 @@ async function talk(hero){
   const wing = { jedi: 'council', mando: 'pit', trooper: 'warroom' }[hero]; await T.go(wing);
   const P = (await T.places()).find(P => !P.gone && !P.quiet), line = () => T.page.evaluate(() => { const c = document.getElementById('comms'); return c && c.classList.contains('on') ? c.innerText.replace(/\s+/g, ' ').trim() : ''; });
   const said = PLACES[HUB[hero]].find(q => q.id === P.id).stages[P.n].say.map(l => typeof l === 'string' ? l : l[0][1] || l[0]);
-  const heard = async (s) => T.page.waitForFunction((s) => (document.getElementById('comms') || document.body).innerText.replace(/\s+/g, ' ').toUpperCase().includes(s.slice(0, 24).toUpperCase()), s, { timeout: 9000 }).then(() => true, () => false);
+  const heard = async (s) => T.within(9, (s) => (document.getElementById('comms') || document.body).innerText.replace(/\s+/g, ' ').toUpperCase().includes(s.slice(0, 24).toUpperCase()), s);
   await T.upTo(P, [0]);
   check(await heard(said[0]), `${hero}: ${P.name} speaks first`);
   await T.frames(1.4); await T.page.keyboard.press('f');   // (a breath between two lines)
@@ -123,7 +125,7 @@ async function talk(hero){
 }
 
 /* ---------- the questline ---------- */
-const told = (T) => T.page.waitForFunction(() => GAME.hub.quests().some(s => /^home:/.test(s.station)), null, { timeout: 15000 }).catch(() => {});   // (the guide lets you arrive first)
+const told = (T) => T.within(12, () => GAME.hub.quests().some(s => /^home:/.test(s.station)));   // (the guide lets you arrive first)
 const QS = (T) => T.page.evaluate(() => GAME.hub.quests());
 async function news(hero){
   const T = await open(hero); await T.story({ [ORDER[hero].split(' ')[0]]: 1 }, {}); await T.enter();

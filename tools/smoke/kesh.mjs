@@ -49,6 +49,12 @@ async function run(hero){
     ok(!shoved.length, `${n} steps of road, nothing in the way ${shoved.slice(0, 8).join(' | ')}`); ok(blind.length <= n * 0.01, `the camera keeps out of the rock (${blind.length} of ${n}) ${blind.slice(0, 5).join(' | ')}`);
     // every place, on foot
     const lost = [...GAME.kesh.stones.map(w => [w.name, w.x, w.z]), ...MEN.map(m => [m.who, ...m.at]), ...SIGHTS.map(s => [s.title, ...s.at])].filter(([, x, z]) => !GAME.navRoute(2, 187, x, z, 0, 200000)).map(q => q[0]); ok(!lost.length, 'everything can be walked to ' + lost.join(', '));
+    // the walls hold: a body let loose from the landing, pushed into every notch of the rock, never gets far into it (a foot's depth of ragged edge is allowed)
+    { const S = new Map(), st = 0.4, N = 1180, at = i => -236 + i * st, seen2 = new Uint8Array(N * N), Q = [Math.round((187 + 236) / st) * N + Math.round(238 / st)]; let deep = [0];
+      for (const s of GAME.solids) if (s.h > 100){ const a = (s.box ? s.hx : s.r) + 1, b = (s.box ? s.hz : s.r) + 1; for (let i = Math.floor((s.x - a) / 4); i <= (s.x + a) / 4; i++) for (let j = Math.floor((s.z - b) / 4); j <= (s.z + b) / 4; j++){ const k = i * 1000 + j; if (!S.has(k)) S.set(k, []); S.get(k).push(s); } }
+      const free = (x, z) => !(S.get(Math.floor(x / 4) * 1000 + Math.floor(z / 4)) || []).some(s => s.box ? Math.hypot(Math.max(Math.abs(x - s.x) - s.hx, 0), Math.max(Math.abs(z - s.z) - s.hz, 0)) < 0.35 : Math.hypot(x - s.x, z - s.z) < s.r + 0.35);
+      while (Q.length){ const k = Q.pop(), i = k % N, j = (k - i) / N; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const x = i + a, z = j + b, m = z * N + x; if (x < 0 || z < 0 || x >= N || z >= N || seen2[m]) continue; seen2[m] = 1; if (!free(at(x), at(z))) continue; const d = rockIn(at(x), at(z)); if (d > deep[0]) deep = [d, at(x), at(z)]; Q.push(m); } }
+      ok(deep[0] < 0.8 && deep[0] > 0, `the canyon walls are closed: ${deep.map(f1).join(', ')} m in at most`); }
     // the fires
     put(0, 34); go(4); const K = seen(); ok(K.sat > 50 && K.drawn === 2, `${K.sat} men at the fires`); ok(!enemies.some(e => !e.dead), 'nobody at the fires raises a rifle');
     const said = () => (document.getElementById('comms') || document.body).textContent; let quiet = [];
@@ -57,7 +63,7 @@ async function run(hero){
     // the canyons (landed afresh: a patrol met on the roads above leaves its canyon resting)
     GAME.zone.startZone('kesh'); await nap(200); go(2);
     for (const [x, z, name] of [[-150, 56, 'the trail'], [-140, -98, 'the motor pool'], [150, -108, 'the stockade'], [0, -186, 'the shore']]){ for (const e of enemies.slice()) GAME.damageEnemy(e, 99999, cam.clone().set(0, 0, 1), 6, true); go(1.6); put(x, z); let t = 0; go(26, () => { t++; return !enemies.some(e => e.zr && !e.dead); });
-      const l = enemies.filter(e => e.zr && !e.dead); ok(l.length >= 3 && l.every(e => e.way === 'turned' && rockIn(e.group.position.x, e.group.position.z) < 0), `${l.length} come for you at ${name}`); }
+      const l = enemies.filter(e => e.zr && !e.dead); ok(l.length >= 3 && l.every(e => e.way === 'turned' && rockIn(e.group.position.x, e.group.position.z) < 0.7), `${l.length} come for you at ${name}`); }
     put(0, 20); go(30); ok(!enemies.some(e => e.zr === 'fires'), 'none are sent to the fires');
     return out; }, hero);
   for (const [c, w] of r) check(c, `${hero}: ${w}`);

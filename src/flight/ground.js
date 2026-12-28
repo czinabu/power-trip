@@ -14,6 +14,7 @@ import { giants } from '../world/giants.js';
 import { layLand } from '../world/beyond.js';
 import { toonGround, toonUnique, farHaze, bakeArena, HAZE, SCALE_U } from '../world/ink.js';
 import { brightness, gradeFor, themeUp } from '../world/atmosphere.js';
+import { cityRound } from '../world/zones/kheldar-sets.js';
 import { setGrade } from '../engine/renderer.js';
 import { qualityLevel } from '../engine/quality.js';
 
@@ -53,7 +54,7 @@ export function buildGround(id, ship){
   const os = T.outskirts !== false && !o.bare ? outskirtsStyle({ layout, arena: W }, T) : 'none', n0 = giants().length;
   const back = buildBackdrop(os !== 'none' ? [...(T.backdrop || []), { kind: 'outskirts', style: os, T }] : T.backdrop, W / 2, T.seed || 1); giants().length = n0;
   back.traverse(o => { if (o.isMesh) o.userData.noLens = true; });
-  bakeArena(back, T.inkFar ?? 0.16, true, !!T.surf); back.traverse(o => { if (o.isMesh || o.isPoints){ o.material = farHaze(o.material); o.castShadow = false; } }); G.add(back); P.back = back;
+  bakeArena(back, T.inkFar ?? 0.16, true, !!T.surf); back.traverse(o => { if (o.isMesh || o.isPoints){ o.material = farHaze(o.material); o.castShadow = false; } }); G.add(back); P.back = back; if (o.city) back.add(cityRound(o.city));
   const box = new THREE.Box3().setFromObject(back), far = Math.max(900, box.isEmpty() ? 0 : Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z) * 1.15) * 2.2;
   P.sky = own(new THREE.SphereGeometry(far * 1.05, 40, 20), new THREE.MeshBasicMaterial({ map: tx.sky, side: THREE.BackSide, fog: false, depthWrite: false })); junk.push(P.sky.material); P.sky.renderOrder = -10; P.sky.frustumCulled = false;
   tx.floor.repeat.set(W / 9, W / 9);

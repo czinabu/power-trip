@@ -21,7 +21,8 @@ import { seeded } from '../arenas/kit.js';
 import { rng } from '../shapes.js';
 import { buildEnemyMesh } from '../../enemies/mesh.js';
 import { CANAL, LINE, MARKET, SHIP, TOWER, WATER } from '../../data/zone-kheldar.js';
-import { lineAt, lineLen } from './kheldar-plan.js';
+import { ZONES } from '../../data/zones.js';
+import { lineAt, lineLen, planKheldar } from './kheldar-plan.js';
 import { layNeon, neonClock, signsOf } from './kheldar-signs.js';
 
 const PI = Math.PI, HALF = 240;
@@ -31,7 +32,7 @@ const S = { train: null, holo: null };
 
 /* ---------------- the city ---------------- */
 const SKIN = [0x5a5048, 0x4c5054, 0x6a5244, 0x46545a, 0x5e4c50, 0x54584c];
-function city(G, plan){
+function city(G, plan, lens = true){
   const list = [], R = seeded(3301);   // [x, y0, z, hx, h, hz, tone, seed, share of windows lit]
   for (const p of plan.pieces) if (p.t === 'block'){ list.push([p.x, 0, p.z, p.hx, p.h, p.hz, p.tone, p.s % 997, 0.36]); if (p.up){ const u = p.up; list.push([p.x, p.h, p.z, u.hx, u.h - p.h, u.hz, (p.tone + 1) % 6, p.s % 991, 0.3]); if (p.s % 3) list.push([p.x + u.hx * 0.3, u.h, p.z, u.hx * 0.35, 3 + p.s % 5, u.hz * 0.4, p.tone, 7, 0]); list.push([p.x - u.hx * 0.4, u.h, p.z - u.hz * 0.4, 0.16, 7 + p.s % 9, 0.16, 1, 7, 0]); } else if (p.s % 2) list.push([p.x + p.hx * 0.35, p.h, p.z - p.hz * 0.3, Math.min(1.6, p.hx * 0.3), 1.8 + p.s % 3 * 0.6, Math.min(1.6, p.hz * 0.3), (p.tone + 2) % 6, 7, 0]); }
   const inside = list.length;
@@ -68,7 +69,7 @@ float kh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1)) + vSeed * 0.713) * 
   M.customProgramCacheKey = () => 'kheldar-city';
   const m = picture(new THREE.Mesh(g, farHaze(M))); m.frustumCulled = false; m.name = 'kheldar-city'; G.add(m);
   // the lens stays out of them (world/camblock.js): too big to turn see-through
-  const q = new THREE.BoxGeometry(1, 1, 1), BM = new THREE.MeshBasicMaterial(); for (const [x, y, z, hx, h, hz] of list.slice(0, inside)){ if (y > 3 || hx < 1) continue; const b = new THREE.Mesh(q, BM); b.position.set(x, 30, z); b.scale.set(hx * 2 + 0.3, 60, hz * 2 + 0.3); b.userData.lensWall = true; b.updateMatrixWorld(true); registerProp(b); }
+  const q = new THREE.BoxGeometry(1, 1, 1), BM = new THREE.MeshBasicMaterial(); if (lens) for (const [x, y, z, hx, h, hz] of list.slice(0, inside)){ if (y > 3 || hx < 1) continue; const b = new THREE.Mesh(q, BM); b.position.set(x, 30, z); b.scale.set(hx * 2 + 0.3, 60, hz * 2 + 0.3); b.userData.lensWall = true; b.updateMatrixWorld(true); registerProp(b); }
 }
 
 /* ---------------- the ship ---------------- */
@@ -184,6 +185,11 @@ export function buildKheldarSets(L, plan){
   city(G, plan); ship(G); line(G, pal); lanes(G); lanterns(G, plan); water(G, pal); hologram(G); rain(G);
   const list = signsOf(plan); layNeon(G, list, { groundY: 0.115 });
   stepKheldar(0);
+}
+/* the city alone, with the spot [x, z] of it at the middle: what a ship leaves from its docks (flight/ground.js) */
+export function cityRound([x, z]){
+  const G = new THREE.Group(), plan = planKheldar(ZONES.kheldar); G.position.set(-x, 0, -z); city(G, plan, false); layNeon(G, signsOf(plan), { groundY: 0.115 });
+  G.traverse(o => { o.userData.noLens = true; }); return G;
 }
 /* once a frame: t, seconds, the same on every screen of a party (game/kheldar.js) */
 export function stepKheldar(t){

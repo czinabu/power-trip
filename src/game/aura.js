@@ -21,7 +21,7 @@ import { routed } from '../enemies/rout.js';
 import { severLimbs, applyCuts } from '../enemies/scars.js';
 import { spareEnemy } from '../enemies/damage.js';
 import { dropToken } from '../enemies/director.js';
-import { stageCam, lensSees } from '../engine/killcam.js';
+import { stageCam, killCamOn, lensSees } from '../engine/killcam.js';
 import { groundAt } from '../world/collision.js';
 import { hush } from '../audio/engine.js';
 import { bark } from '../fx/barks.js';
@@ -52,6 +52,7 @@ export function standStill(e, tick, by = null){
   const g = e.group, mate = by != null ? partnerMate(by) : null, p = by != null ? mate && mate.pos : playerPos();
   if (!p || S || tick || by == null && G.killCam === false || G.gt - stillAt < ST.cd || G.mode !== 'play' || G.training || !g) return false;
   if (e.t.fly || e.t.beast || e.t.bomber || e.fin || e.finId || e.elite === 'volatile' || e.champion || e.warbringer || e.slump || g.position.y > groundAt(g.position.x, g.position.z, g.position.y + 0.5) + 0.3) return false;
+  if (by == null && (killCamOn() || player.fin || player.palmT > 0 && player.palm && player.palm.td)) return false;   // (a finishing move is the end of him, and has its own shot)
   if (by == null && !free() || by == null && !inReach(e) || Math.hypot(g.position.x - p.x, g.position.z - p.z) > FAR) return false;
   S = { e, t: 0, drop: 0, cut: null, mask: null, by, way: by == null ? wayOf() : null }; stillAt = G.gt;
   e.still = S; e.fall = null; e.fallYaw = 0; e.crumple = false; e.vel.set(0, 0, 0); g.rotation.x = g.rotation.z = 0;

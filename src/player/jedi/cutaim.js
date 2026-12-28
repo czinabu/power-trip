@@ -64,15 +64,19 @@ function stringAngle(advance){
   if (advance){ st.i++; st.at = G.gt; }
   return ang;
 }
-const mirror = ang => (G.swingMirror ? (540 - ang) % 360 : ang);   // SWING preference: flip which way the side cuts sweep
+const mirror = (ang, flip) => (flip ? (540 - ang) % 360 : ang);   // SWING preference: flip which way the side cuts sweep
 
 /* the cut for this press: { pat, dir, h, flick } — dir is the key family (neutral / left / right / forward / back);
    pat the cut (an angle cut, or a keyed one: the thrust, the back strike, the finisher's). `advance` false only
    previews it (the HUD dial). */
-export function pickCut(step, advance = true){
-  const K = CUT_ANGLE.keys, w = keys['w'], s = keys['s'], a = keys['a'], d = keys['d'];
-  const h = cutHeight();
-  const fa = flickAngle();
+// A buffered click belongs to the direction/height at the click. A neutral
+// click still reads the form's string when the actual next swing starts.
+export function cutInput(){
+  return { w: !!keys['w'], s: !!keys['s'], a: !!keys['a'], d: !!keys['d'],
+    h: cutHeight(), fa: flickAngle(), flip: G.swingMirror };
+}
+export function pickCut(step, advance = true, input = null){
+  const K = CUT_ANGLE.keys, { w, s, a, d, h, fa, flip } = input || cutInput();
   if (fa != null) return { pat: anglePattern(fa, h), dir: dirOf(fa), h, flick: true };
   const side = d ? 'right' : a ? 'left' : null;
   let ang = null, dir, id;
@@ -85,7 +89,7 @@ export function pickCut(step, advance = true){
     else { const sa = stringAngle(advance); if (sa === 'thrust') id = 'thrust'; else ang = sa; }
   }
   if (id) return { pat: SWING_PATTERNS[id], dir, h };
-  return { pat: anglePattern(mirror(ang), h), dir, h };
+  return { pat: anglePattern(mirror(ang, flip), h), dir, h };
 }
 
 /* WHERE A CUT IS MEANT TO LAND — the crosshair's own line, at the distance of whoever is on it: the blade is brought

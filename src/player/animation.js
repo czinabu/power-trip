@@ -66,6 +66,7 @@ import { castOff, stepCast, withCast, castBlade, castGrip, poseCast } from './an
 import { stepPalms, palmHips, palmLegs, posePalms, palmGrip, unarmedCalm, gathering } from './anim/palms.js';
 import { acroOff, acroSettle, acroSettleOff } from './anim/acro.js';
 import { stepActing, actOff, actOn } from './anim/acting.js';
+import { headTravelOff, headTravelOn } from './anim/head-travel.js';
 
 const smooth01 = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
@@ -80,6 +81,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   const POSE = footwork();
 
   const vis = player.vis, R = player.rig;
+  headTravelOff(R);   // last frame's visual gaze correction, before the pose layers reset
   gunWeightOff();   // the last shot's kick, for the same reason as the turn lead (anim/gun-weight.js)
   actOff(R);   // the line he was acting out, off first like the rest (anim/acting.js)
   turnLead(R, 0, 0);   // last frame's turn lead off first: it went on after the blend, and with it still on, the blend can't tell the torso is its own and would leave itself baked in
@@ -130,6 +132,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   gunWeight(dt, R);   // the trooper's guns kick his whole body (anim/gun-weight.js)
   // a line in a cutscene, said or heard: how he holds himself, and his hands if they are free (anim/acting.js)
   if (player.acting){ stepActing(player, dt); actOn(R, player, { helmet: isGunner(), hands: freeHands(), held: Math.max(player._haul || 0, player._touch || 0, player._touchL || 0, player._kneelTo || 0) }); }
+  headTravelOn(R, player, G, dt);   // only relaxed movement: turn the eyes against the actual trunk tilt
   secondaryMotion(dt, vis, R);
   stepCloth(player, dt, player.group.position.y + 0.02);   // the robe panels and cape hem (model/cloth.js), after the pose
   blink(player, dt); gripHands(player, dt, handGrip());   // the eyes blink, the fingers close on what they hold (model/life.js)
@@ -658,7 +661,7 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     // IN-RHYTHM LINK (Jedi): one well-timed press this swing → the next cut leaves from the follow-through
     if (player.queuedAtk && !player.npc && !sw.recoil && !isGunner() && sw.applied && cue.k >= (sw.rushed ? FLOW.rushed : FLOW.at)){
       player.atkT = 0; player.queuedAtk = false; player.lastAtkEnd = G.gt;
-      tryAttack(!sw.rushed);
+      tryAttack(!sw.rushed, sw.queuedCut);
       if (player.atkT <= 0){ vis.rotation.y = 0; player._swingDrop = 0; }   // the link failed (winded…): settle as normal
       return;
     }
@@ -670,7 +673,7 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
       if (!sw.recoil) vis.rotation.y = 0;   // (a recoil ends partway round: the guard eases the body back square, no pop)
       player._swingDrop = 0;
       if (!isGunner() && sw.step === 2 && !sw.recoil && stance().finisherRecover) player.swingLock = Math.max(player.swingLock || 0, stance().finisherRecover);   // the heavy finisher hangs a beat (its guard break's cost)
-      if (player.queuedAtk && !player.npc){ player.queuedAtk = false; tryAttack(); }   // buffered combo
+      if (player.queuedAtk && !player.npc){ player.queuedAtk = false; tryAttack(false, sw.queuedCut); }   // buffered combo
     }
     return;
   }

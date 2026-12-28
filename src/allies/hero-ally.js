@@ -29,6 +29,7 @@ import { SWING_PATTERNS, STANCES } from '../data/stances.js';
 import { CAST } from '../data/cast.js';
 import { HERO_MOVES, HERO_LOOKS } from '../data/hero-allies.js';
 import { sheathed, stepBlade } from './ally-blade.js';
+import { noteHeroShot, stepHeroGunVisual, replayHeroGunVisual, replayHeroGuard, heroPoseVelocity, applyHeroAir, newHeroVisualEpoch, acceptHeroVisualWire } from './hero-ally-visual.js';
 
 const PATS = Object.keys(SWING_PATTERNS);
 const ACT = { cut: 1, deflect: 2, flip: 3, push: 4, hop: 5, roll: 6, hurt: 7 };
@@ -52,7 +53,7 @@ export function attachHeroAlly(a, S, onStrike){
   const M = HERO_MOVES[S.hero] || {};
   a.hb = { S, hero: S.hero, air: 0, vy: 0, step: 0, lastCut: -9, str: 0, blockT: 0, fireT: 0,
            flipAt: M.flip ? T(M.flip.every) : 0, pushAt: M.push ? T(M.push.every) : 0, hopAt: M.hop ? T(M.hop.every) : 0, rollAt: 0,
-           act: [0, 0, 0], seen: 0 };
+           act: [0, 0, 0], seen: 0, shotSeq: 0, visualEpoch: newHeroVisualEpoch(), poseMotion: { px: a.group.position.x, pz: a.group.position.z, x: 0, z: 0 } };
   S.state.npc.strike = (sw) => { if (onStrike) onStrike(sw); };
   S.state.faceYaw = a.group.rotation.y;
   return a.hb;
@@ -174,7 +175,9 @@ export function stepHeroAlly(a, dt, c){
   if (!c.down && !c.still){
     if (H.hero === 'jedi') jediMoves(a, dt, c);
     else gunnerMoves(a, dt, c);
-  }
+  } else if (H.hero === 'jedi'){
+    H.blockT = 0; P.blockHeld = false;
+  } else stepHeroGunVisual(H, dt, false, false);
   stepBlade(a, S, dt, c.down ? null : c.e);
   pose(a, dt, c);
 }
@@ -203,12 +206,9 @@ function jediMoves(a, dt, c){
   }
 }
 function gunnerMoves(a, dt, c){
-  const H = a.hb, P = H.S.state, M = HERO_MOVES[H.hero];
+  const H = a.hb, M = HERO_MOVES[H.hero], P = H.S.state;
   // the guns up while it fights (and a moment after each shot); lowered on the move with nothing to shoot
-  H.fireT -= dt;
-  P.firing = H.fireT > 0;
-  P.aiming = c.e ? 1 : 0;
-  P.recoil = Math.max(0, (P.recoil || 0) - dt * 8);
+  stepHeroGunVisual(H, dt, c.e);
   // the Mando's HOP
   const sp = Math.hypot(a.mv.x, a.mv.z);
   if (M.hop && G.gt > H.hopAt && sp > M.hop.speed && H.air <= 0 && !P.flip){
@@ -220,9 +220,7 @@ function gunnerMoves(a, dt, c){
 export function heroShot(a){
   const H = a.hb;
   if (!H) return;
-  const P = H.S.state;
-  H.fireT = (HERO_MOVES[H.hero] && HERO_MOVES[H.hero].fireHold) || 0.35;
-  P.firing = true; P.recoil = 1; P.firePistol = -(P.firePistol || 1);
+  noteHeroShot(H);
 }
 // where its shot leaves: the muzzle of whatever gun is in its hand
 const _m = new THREE.Vector3();
@@ -240,8 +238,9 @@ function pose(a, dt, c){
   const H = a.hb, S = H.S, P = S.state, g = a.group, p = g.position, sc = g.scale.y || 1;
   P.acting = g.userData.acting;   // (...and the feeling of it: game/cutscene.js, anim/acting.js)
   P.talking = !!g.userData.talk;   // (a story guest's line in a cutscene: the jaw works)
-  if (c.down){ P.moveVel.set(0, 0, 0); P.blockHeld = false; P.firing = false; P.aiming = 0; }
-  else P.moveVel.set(a.mv.x, 0, a.mv.z);
+  const v = heroPoseVelocity(H, p, dt, c.down || c.still);
+  P.moveVel.set(v.x, 0, v.z);
+  if (c.down){ P.blockHeld = false; P.firing = false; P.aiming = 0; }
   P.vel.set(0, 0, 0);
   // in the air: a flip's or a hop's arc over the ground the squad keeps it on
   if (H.vy > 0 || H.air > 0){
@@ -251,7 +250,7 @@ function pose(a, dt, c){
     if (H.air <= 0 && H.vy <= 0){ H.vy = 0; H.hang = 0; P.grounded = true; P.jetActive = false; P.hovering = false; P.landDip = 0.3; }
     else P.grounded = false;
   }
-  p.y += H.air; H.applied = H.air;
+  applyHeroAir(H, p, c.heightIncludesAir ?? !!a.net);
   P.vy = H.vy;
   // where it looks: its foe's chest, else where the squad turns it
   const e = c.e;
@@ -259,7 +258,7 @@ function pose(a, dt, c){
   else { S.g.yaw = c.face; P.npc.aim.set(p.x + Math.sin(c.face) * 20, p.y + 1.3 * sc, p.z + Math.cos(c.face) * 20); }
   P.aimPitch = e ? clamp(Math.atan2(P.npc.aim.y - (p.y + 1.4 * sc), Math.hypot(P.npc.aim.x - p.x, P.npc.aim.z - p.z)), -0.6, 0.6) : 0;
   if (P.flinchT > 0) P.flinchT -= dt;
-  const moving = !c.down && Math.hypot(a.mv.x, a.mv.z) > 0.6;
+  const moving = !c.down && Math.hypot(v.x, v.z) > 0.6;
   poseStandIn(S, dt, moving);
   if (c.down) g.rotation.y = P.faceYaw;
 }
@@ -272,6 +271,8 @@ export function stepHeroPuppet(a, dt, act, down){
   const lp = H.lp || (H.lp = g.position.clone());
   a.mv.x = (g.position.x - lp.x) / Math.max(dt, 1e-3); a.mv.z = (g.position.z - lp.z) / Math.max(dt, 1e-3);
   lp.copy(g.position);
+  if (!acceptHeroVisualWire(H, act)) act = H.lastWire;
+  else H.lastWire = act;
   if (act && act[0] !== H.seen){
     H.seen = act[0];
     const code = act[1], arg = act[2];
@@ -283,8 +284,11 @@ export function stepHeroPuppet(a, dt, act, down){
     else if (code === ACT.roll) heroRoll(a, arg || 1);
     else if (code === ACT.hurt) heroHurt(a, null, false);
   }
-  if (a.kick){ heroShot(a); a.kick = 0; }
-  const baseY = g.position.y;
-  pose(a, dt, { e: a.target && !a.target.dead ? a.target : null, face: a.wantYaw, down });
-  g.position.y = baseY;   // (the host's height already has the arc in it)
+  const e = a.target && !a.target.dead ? a.target : null;
+  replayHeroGunVisual(H, act, a.kick && !!e, down); a.kick = 0;
+  if (H.hero === 'jedi') replayHeroGuard(H, act, down);
+  else stepHeroGunVisual(H, dt, e, !down);
+  // Network squad snapshots already contain the host's arc. A scripted
+  // guardian is placed on the ground by its mission and still needs the arc.
+  pose(a, dt, { e, face: a.wantYaw, down, heightIncludesAir: !!a.net });
 }

@@ -79,9 +79,9 @@ function flushBuffered(){
   if (G.mode !== 'play') return;
   const fresh = t => t != null && G.gt - t >= 0 && G.gt - t < MOVE.buffer;
   if (player.atkBuf != null && !(player.swingLock > 0) && !(player.flinchT > 0)){
-    const go = fresh(player.atkBuf);
-    player.atkBuf = null;
-    if (go && (!isGunner() || player.weapon === 'darksaber') && !player.holstered) tryAttack();
+    const go = fresh(player.atkBuf), input = player.atkBufCut;
+    player.atkBuf = null; player.atkBufCut = null;
+    if (go && (!isGunner() || player.weapon === 'darksaber') && !player.holstered) tryAttack(false, input);
   }
   if (isTrooper()){   // the combat roll (trooper/roll.js), once the last one is done and his boots are down
     if (player.rollBuf != null && !fresh(player.rollBuf)) player.rollBuf = null;

@@ -7,8 +7,10 @@
 //   · pops:  joints that turned far faster on one frame than on the frames round it
 //   npm run build && node tools/shots/stride-film.mjs <out-dir> [heroes] [cases]
 //   DIST=<an index.html> films another build · EVERY=<n> keeps every nth frame of a strip · CELL=<px> · HZ=<frames a second>
+//   FILM=0 metrics only (single browser recommended); JSON=<file> writes structured diagnostics; TRACE=1 also includes raw samples.
 //   DUMP=elR,shR prints those joints' angles frame by frame · FRAMES=1 also writes every 2nd frame of each case as a jpg (for a gif) · FORM=<saber form, several with commas, or hands> · GRIP=<n> presses G · GUN=<weapon> · LIT=0 blade put out · CALM=1 out of a fight · VIEW=front
 import { chromium } from 'playwright';
+import { analyzeMotion } from './animation-metrics.mjs';
 import { mkdirSync, writeFileSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
@@ -66,6 +68,7 @@ const FORMS = (E.FORM || '').split(',');
 const EVERY = +(E.EVERY || 4), CELL = +(E.CELL || 150), HZ = +(E.HZ || 60);
 mkdirSync(out, { recursive: true });
 const args = ['--mute-audio', ...(E.SOFT ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--enable-gpu', '--ignore-gpu-blocklist'])];
+const FILM = E.FILM !== '0', TRACE = E.TRACE === '1', rows = [];
 const SHARDS = +(E.SHARDS || 1);   // browsers per hero, each taking a share of the cases (loading the game is most of a run, so one is quickest)
 const launch = () => chromium.launch({ executablePath: E.CHROMIUM || undefined, args });
 
@@ -73,13 +76,17 @@ async function open(browser, hero){
   const page = await browser.newPage({ viewport: { width: 360, height: 400 } });
   page.on('pageerror', e => console.log(hero, 'page error', e.message));
   await page.addInitScript(hz => {
-    const real = performance.now.bind(performance), raf = requestAnimationFrame.bind(window);
+    // Own rAF from initial page boot, as the duel harness does. Delegating
+    // initial callbacks to browser rAF can strand a callback when the tab is held.
     navigator.getGamepads = () => [];   // (a real pad plugged into the machine would steer him)
-    let held = null, q = [];
-    performance.now = () => held == null ? real() : held;
-    window.requestAnimationFrame = f => { if (held == null) return raf(f); q.push(f); return q.length; };
-    window.__hold = () => { held = real(); };
-    window.__step = () => { held += 1000 / hz; const run = q; q = []; for (const f of run) f(held); };
+    let vt = 0, next = 0; const q = new Map();
+    performance.now = () => vt;
+    window.requestAnimationFrame = f => { const id = ++next; q.set(id, f); return id; };
+    window.cancelAnimationFrame = id => q.delete(id);
+    const frame = ms => { vt += ms; const run = [...q.values()]; q.clear(); for (const f of run) f(vt); return run.length; };
+    const pump = setInterval(() => frame(1000 / 60), 16);
+    window.__hold = () => clearInterval(pump);
+    window.__step = () => { const n = frame(1000 / hz); if (!n) throw Error('held animation clock had no game callback'); return n; };
     const S = { jpt_quality: 'low', sw_fullscreen: '0', sw_asktrain: '1', sw_sandbox_map: 'grassland' };
     for (const h of ['jedi', 'mando', 'trooper']){ S['sw_camp_' + h] = '1'; S['sw_trained_' + h] = '1'; }
     try { for (const k in S) localStorage.setItem(k, S[k]); } catch (e){ /* no storage: the defaults do */ }
@@ -87,14 +94,18 @@ async function open(browser, hero){
   }, HZ);
   await page.goto(pathToFileURL(path.resolve(E.DIST || path.join(root, 'dist/index.html'))).href + '?' + hero);
   await page.waitForFunction(h => window.GAME && GAME.G && document.getElementById('hero-' + h), hero, { timeout: 90000 });
-  await page.evaluate(h => { document.getElementById('hero-' + h).click(); document.getElementById('mode-sandbox').click(); }, hero);
-  for (let i = 0; i < 80 && !(await page.evaluate(() => GAME.G.mode === 'play')); i++){
-    await page.evaluate(() => { for (const s of ['#goText', '#trainNo', '#forms [data-go]']){ const x = document.querySelector(s); if (x && x.offsetParent) x.click(); } });
-    await page.waitForTimeout(250);
-  }
+  await page.evaluate(h => {
+    const { G } = GAME; GAME.setHero(h); GAME.setSandboxMap('grassland'); GAME.startSandbox();
+    G.mode='play'; G.paused=false; G.skillSelect=false; G.sbMenu=false;
+  },hero);
   await page.waitForTimeout(1200);
   await page.evaluate(() => __hold());
   await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    const gt = GAME.G.gt;
+    for (let i=0;i<10;i++) __step();
+    if (!(GAME.G.gt > gt) || GAME.G.mode !== 'play' || GAME.G.paused || GAME.G.skillSelect || GAME.G.sbMenu || GAME.G.cutscene) throw Error('sandbox did not advance a live gameplay clock');
+  });
   await page.evaluate(install, { hero, HZ, form: FORMS[0], gun: E.GUN || '', lit: E.LIT !== '0', grip: +(E.GRIP || 0), calm: !!E.CALM, front: E.VIEW === 'front' });
   return page;
 }
@@ -103,7 +114,12 @@ function install({ hero, HZ, form, gun, lit, grip, calm, front }){
   const { G, player: p, solids, camera, gfx } = GAME, R = p.rig, V = p.group.position.constructor;
   const draw = gfx.composer.render.bind(gfx.composer);
   gfx.composer.render = () => {};
-  const key = (k, on) => document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, bubbles: true }));
+  const key = (k, on) => {
+    document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, bubbles: true }));
+    // Synthetic locomotion input can be swallowed by overlay focus; explicitly
+    // set the normal public test key map, never the movement velocity itself.
+    if (['w','a','s','d','alt','shift','control'].includes(k.toLowerCase())) GAME.keys[k.toLowerCase()] = on;
+  };
   let taps = [], yaw = 0, Y = 0, only = '', foe = null;   // (Y: the view, held here: with no pointer lock the game turns it by the cursor)
   const act = w => { p.force = 999;
     if (w === 'alt') GAME.keys['alt'] = true;
@@ -154,50 +170,95 @@ function install({ hero, HZ, form, gun, lit, grip, calm, front }){
     if (front) c.position.set(g.x + (v === 'side' ? -0.2 : -4.4), g.y * 0.5 + 1.5, g.z + (v === 'side' ? 6.6 : 4.4)); else if (v === 'side') c.position.set(g.x - 6.6, g.y + 1.25, g.z); else c.position.set(g.x - 2.4, g.y + 2.0, g.z - 6.2);
     c.lookAt(g.x, g.y + 1.1, g.z); c.fov = 30; c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); c.updateMatrixWorld(true); };
   const shoot = (c2, x, y, w, h) => { draw(); c2.save(); c2.beginPath(); c2.rect(x, y, w, h); c2.clip(); c2.drawImage(gfx.renderer.domElement, x, y, w, h); grid(c2, x, y, w, h); c2.restore(); };
-  window.__film = ({ secs, ev, pre = 0, first = [], every, cell, frames, dump = [] }) => {
+  window.__film = ({ secs, ev, pre = 0, first = [], every, cell, frames, film, dump = [] }) => {
     const E3 = [];
     reset();
     for (const w of first) act(w);
     for (let i = 0; i < pre * HZ; i++) step();
     const n = Math.round(secs * HZ), ch = Math.round(cell * 400 / 360), cols = Math.ceil(n / every);
-    cv.width = cell * cols; cv.height = ch * 2; one.width = 720; one.height = 400;
-    const Q = [], imgs = [], log = []; let slip = 0, under = 0; const lock = [null, null], at = [null, null], done = new Set();
+    if (film) { cv.width = cell * cols; cv.height = ch * 2; } if (frames) { one.width = 720; one.height = 400; }
+    const Q = [], imgs = [], log = [], trace = []; let slip = 0, under = 0, travel = 0;
+    const lock = [null, null], at = [null, null], done = new Set(), lastLock = [null, null], lockId = [0, 0];
+    let pos = p.group.position.clone(); const startGt = G.gt;
     for (let i = 0; i < n; i++){
       ev.forEach(([t, w], j) => { if (!done.has(j) && i >= t * HZ){ done.add(j); act(w); } });
       step(); p.group.updateMatrixWorld(true);
-      Q.push(J.map(([, o]) => o.quaternion.toArray()));
+      const q = J.map(([, o]) => o.quaternion.toArray());
+      Q.push(q);
+      travel += Math.hypot(p.group.position.x - pos.x, p.group.position.z - pos.z); pos.copy(p.group.position);
+      const g = p._gait, authored = !p.grounded || !!p.flip || p.atkT > 0 || p.meleeT > 0 || p.flameT > 0 || p.dodgeT > 0;
+      const mode = authored ? 'authored' : g?.w > .95 ? 'gait' : 'transition';
+      const contacts = [R.legL, R.legR].map((L, k) => {
+        const l = mode === 'gait' && g?.locks?.[k];
+        if (!l){ lastLock[k] = null; return null; }
+        if (lastLock[k] !== l){ lastLock[k] = l; lockId[k]++; }
+        const b = L.ank.localToWorld(new V(0, -.1, .115));
+        return { id: lockId[k], point: b.toArray(), released: (g.off?.[k] || 0) > .05 };
+      });
+      // Matrix direction is intentional: the hero rig is mirrored on X, so
+      // decomposing a world quaternion alone is not a reliable up-vector.
+      const headUp = new V(0, 1, 0).transformDirection(R.head.matrixWorld).toArray();
+      const headY = R.head.getWorldPosition(new V()).y - p.group.position.y;
+      trace.push({ t: i/HZ, q, mode, contacts, headUp, headY, reset: i===0, gameTime: G.gt, walking: !!p.walking, sprinting: !!p.sprinting });
       if (dump.length) J.forEach(([, o], j) => (E3[j] = E3[j] || []).push(i + '(' + [o.rotation.x, o.rotation.y, o.rotation.z].map(v => v.toFixed(2)).join(',') + ')'));
       [R.legL, R.legR].forEach((L, k) => { const b = L.ank.localToWorld(new V(0, -0.1, 0.115)), a = L.ank.getWorldPosition(new V()), g = p._gait;   // (the ball of the foot: the heel may rise)
         const down = p.grounded && !p.flip && g && g.locks && g.locks[k] && g.w > 0.95;
         if (down){ if (!lock[k]) lock[k] = b.clone(); else { const d = Math.hypot(b.x - lock[k].x, b.z - lock[k].z) * 100; if (d > slip) { slip = d; at[0] = i; } } } else lock[k] = null;
         if (p.grounded){ const u = (0.02 - (a.y - p.group.position.y)) * 100; if (u > under){ under = u; at[1] = i; } } });
       log.push([Math.hypot(p.moveVel.x, p.moveVel.z), R.hips.position.y + p.vis.position.y, p.vis.rotation.x, p.faceYaw, G.yaw]);
+      if (film || frames){
       const cam = [camera.position.clone(), camera.quaternion.clone(), camera.fov, camera.aspect];
-      if (i % every === 0) alone(() => ['side', 'back'].forEach((v, r) => { view(v); shoot(cx, (i / every) * cell, r * ch, cell, ch); if (!r){ cx.fillStyle = '#000'; cx.font = '10px monospace'; cx.fillText((i / HZ).toFixed(2) + (p.grounded ? '' : ' air') + (p.flip ? ' ' + (p.flip.kind || 'flip') : ''), (i / every) * cell + 3, 11); } }));
+      if (film && i % every === 0) alone(() => ['side', 'back'].forEach((v, r) => { view(v); shoot(cx, (i / every) * cell, r * ch, cell, ch); if (!r){ cx.fillStyle = '#000'; cx.font = '10px monospace'; cx.fillText((i / HZ).toFixed(2) + (p.grounded ? '' : ' air') + (p.flip ? ' ' + (p.flip.kind || 'flip') : ''), (i / every) * cell + 3, 11); } }));
       if (frames && i % 2 === 0) alone(() => { view('side'); shoot(ox, 0, 0, 360, 400); view('back'); shoot(ox, 360, 0, 360, 400); imgs.push(one.toDataURL('image/jpeg', 0.92)); });
       camera.position.copy(cam[0]); camera.quaternion.copy(cam[1]); camera.fov = cam[2]; camera.aspect = cam[3]; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+      }
     }
     const track = dump.length ? dump.map(d => { const j = J.findIndex(o => o[0] === d); return d + ': ' + E3[j].join(' '); }) : null;
     const deg = 180 / Math.PI, ang = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]))) * deg, pops = [];
     J.forEach(([name], j) => { const sp = []; for (let i = 1; i < Q.length; i++) sp.push(ang(Q[i][j], Q[i - 1][j]));
       for (let i = 2; i < sp.length - 2; i++){ const near = Math.max((sp[i - 2] + sp[i - 1]) / 2, (sp[i + 1] + sp[i + 2]) / 2); if (sp[i] > 8 && sp[i] > 2.2 * near) pops.push([name, i + 1, +near.toFixed(0), +sp[i].toFixed(0)]); } });
-    return { track, strip: cv.toDataURL('image/jpeg', 0.88), imgs, slip: +slip.toFixed(1), under: +under.toFixed(1), at, yaw: [log[0][3], log[n - 1][3], log[0][4], log[n - 1][4]].map(v => v.toFixed(2)), pops: pops.sort((a, b) => b[3] - b[2] - a[3] + a[2]), top: Math.max(...log.map(l => l[0])).toFixed(1), hips: [Math.min(...log.map(l => l[1])).toFixed(2), Math.max(...log.map(l => l[1])).toFixed(2)], lean: [Math.min(...log.map(l => l[2])).toFixed(2), Math.max(...log.map(l => l[2])).toFixed(2)] };
+    return { track, trace, joints: J.map(o => o[0]), travel, gameSeconds: G.gt-startGt, strip: film ? cv.toDataURL('image/jpeg', 0.88) : null, imgs, slip: +slip.toFixed(1), under: +under.toFixed(1), at, yaw: [log[0][3], log[n - 1][3], log[0][4], log[n - 1][4]].map(v => v.toFixed(2)), pops: pops.sort((a, b) => b[3] - b[2] - a[3] + a[2]), top: Math.max(...log.map(l => l[0])).toFixed(1), hips: [Math.min(...log.map(l => l[1])).toFixed(2), Math.max(...log.map(l => l[1])).toFixed(2)], lean: [Math.min(...log.map(l => l[2])).toFixed(2), Math.max(...log.map(l => l[2])).toFixed(2)] };
   };
 }
 
 await Promise.all(HEROES.flatMap(hero => Array.from({ length: SHARDS }, (_, k) => [hero, DO.filter((c, i) => i % SHARDS === k)])).map(async ([hero, cases]) => {
-  const t0 = Date.now(), browser = await launch(), page = await open(browser, hero);
+  const t0 = Date.now(), browser = await launch();
+  try {
+  const page = await open(browser, hero);
   if (E.TIME) console.log(hero, 'ready after', ((Date.now() - t0) / 1000).toFixed(1), 's');
   for (const f of hero === 'jedi' ? FORMS : ['']) for (const c of cases){
     const name = hero + (f ? '-' + f : '') + '-' + c;
     if (FORMS.length > 1 && f && c === cases[0]) await page.evaluate(f => __wear(f), f);
-    const [secs, ev, pre, first] = CASES[c];
-    const t1 = Date.now(), r = await page.evaluate(o => __film(o), { secs, ev, pre, first, every: EVERY, cell: CELL, frames: !!E.FRAMES, dump: E.DUMP ? E.DUMP.split(',') : [] });
+    let [secs, ev, pre, first] = CASES[c];
+    // These classes don't expose the same ground locomotion modes. Jedi forward
+    // run is already sprint; its Shift is a dodge. Only the ARC uses Shift to
+    // ground-sprint, and the Q walk toggle applies only to Jedi.
+    const sprintCase = c === 'sprint' || c === 'sprintloop';
+    if ((c === 'walk' && hero !== 'jedi') || (sprintCase && hero === 'mando')) {
+      const reason = 'no distinct ground ' + (sprintCase ? 'sprint' : 'walk') + ' control for ' + hero;
+      rows.push({hero,form:f || null,case:c,hz:HZ,status:'unsupported',reason});
+      console.log(name+': skipped ('+reason+')');
+      continue;
+    }
+    if (sprintCase && hero === 'jedi'){
+      ev=ev.filter(([,what])=>!what.toLowerCase().includes('shift'));
+      if (first) first=first.filter(what=>!what.toLowerCase().includes('shift'));
+    }
+    const t1 = Date.now(), r = await page.evaluate(o => __film(o), { secs, ev, pre, first, every: EVERY, cell: CELL, frames: E.FRAMES === '1', film: FILM, dump: E.DUMP ? E.DUMP.split(',') : [] });
     if (E.TIME) console.log(hero, c, 'took', ((Date.now() - t1) / 1000).toFixed(1), 's');
-    writeFileSync(path.join(out, `${name}.jpg`), Buffer.from(r.strip.split(',')[1], 'base64'));
+    if (r.strip) writeFileSync(path.join(out, name + '.jpg'), Buffer.from(r.strip.split(',')[1], 'base64'));
+    const diagnostic = analyzeMotion(r.trace, r.joints);
+    const mustMove = ['go','sprint','loop','sprintloop','walk','back180','weave','strafe','diag','backpedal'].includes(c);
+    // Input/animation metrics are meaningless if a menu or failed key injection
+    // kept the tracked character standing still. Don't report a vacuous pass.
+    if (mustMove && (+r.top < 1 || r.travel < .45 || r.gameSeconds < secs * .5 || diagnostic.head.gaitSamples < 2)) throw Error(name+' did not execute a ground locomotion path: '+JSON.stringify({speed:r.top,travel:r.travel,gameSeconds:r.gameSeconds,gaitSamples:diagnostic.head.gaitSamples}));
+    const walkingSamples = r.trace.filter(a=>a.walking).length, sprintingSamples = r.trace.filter(a=>a.sprinting).length;
+    if ((sprintCase && sprintingSamples < 2) || (c === 'walk' && walkingSamples < 2)) throw Error(name+' did not enter the requested ground movement mode');
+    rows.push({ hero, form:f || null, case:c, hz:HZ, status:'measured', walkingSamples, sprintingSamples, topSpeedMps:+r.top, travelM:r.travel, gameSeconds:r.gameSeconds, legacySlipCm:r.slip, legacyUnderCm:r.under, legacyPops:r.pops.length, ...diagnostic, ...(TRACE?{trace:r.trace,joints:r.joints}:{}) });
     if (r.track) console.log(r.track.join('\n'));
     if (r.imgs.length){ const d = path.join(out, name); mkdirSync(d, { recursive: true }); r.imgs.forEach((s, i) => writeFileSync(path.join(d, String(i).padStart(3, '0') + '.jpg'), Buffer.from(s.split(',')[1], 'base64'))); }
     console.log(`${name}: top ${r.top} m/s, slip ${r.slip} f${r.at[0] ?? '-'}, under ${r.under} f${r.at[1] ?? '-'}, hips ${r.hips.join('..')}, lean ${r.lean.join('..')}, ${E.YAW ? 'yaw ' + r.yaw.join(' ') + ', ' : ''}pops ${r.pops.length}${r.pops.slice(0, 4).map(o => ` [${o[0]} f${o[1]} ${o[2]}>${o[3]}]`).join('')}`);
   }
-  await browser.close();
+  } finally { await browser.close(); }
 }));
+if (E.JSON) writeFileSync(E.JSON, JSON.stringify(rows.sort((a,b)=>[a.hero,a.form,a.case].join(':').localeCompare([b.hero,b.form,b.case].join(':'))), null, 2));

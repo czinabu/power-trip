@@ -23,6 +23,7 @@ import { groundAt, segBlockedBySolids } from '../world/collision.js';
 import { isFodder } from './squad.js';
 import { boltHome } from './minds.js';
 import { buildHeroAlly, attachHeroAlly, dropHeroAlly, stepHeroAlly, stepHeroPuppet, heroCut, heroDeflect } from './hero-ally.js';
+import { heroAllyWire } from './hero-ally-visual.js';
 
 export const isGuardian = (name) => !!GUARDIANS[name];
 export const guardians = [];   // whoever is on the field now
@@ -39,7 +40,7 @@ export function makeGuardian(name, x, z, yaw){
   return a;
 }
 export function dropGuardian(a){ if (a && a.hb){ const i = guardians.indexOf(a); if (i >= 0) guardians.splice(i, 1); scene.remove(a.group); dropHeroAlly(a); } }
-export const guardianWire = (a) => a.hb.act;
+export const guardianWire = heroAllyWire;
 
 const live = (e) => !e.dead && !e.converted && e.state !== 'spawn' && !e.t.beast && !e.dummy;
 // who they are on: the nearest foe in sight. A cut only ever goes at the rank and file, so those count as nearer

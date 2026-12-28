@@ -16,6 +16,7 @@ import { G, player, isGunner } from '../../state.js';
 import { saberPose } from './saber.js';
 import { armCost } from './ik.js';
 import { girdleRest } from './girdle.js';
+import { STAFF, saberFistAt } from '../model/weapons.js';
 
 export const INERTIA = {
   time: 0.16,        // s for a joint to close on its new pose after a change of move
@@ -199,7 +200,7 @@ export function inertiaApply(dt){
    sinking the arm into the trunk or the head any deeper than the pose's own arm does (anim/ik.js armCost, chest space),
    and what can't be laid on is dropped, so the arm closes on the pose by a way round the body instead of through it. */
 const _sq = new THREE.Quaternion(), _eq = new THREE.Quaternion(), _E = new THREE.Vector3(), _W = new THREE.Vector3();
-const _tq = new THREE.Quaternion();
+const _tq = new THREE.Quaternion(), _wq = new THREE.Quaternion();
 function armAt(A, f, tSh, tEl){
   _sq.copy(A.sh.quaternion); if (tSh.ang > 1e-4) _sq.premultiply(_tq.setFromAxisAngle(tSh.axis, tSh.ang * f));
   _eq.copy(A.el.quaternion); if (tEl.ang > 1e-4) _eq.premultiply(_tq.setFromAxisAngle(tEl.axis, tEl.ang * f));
@@ -207,21 +208,74 @@ function armAt(A, f, tSh, tEl){
   _W.copy(A.wr.position).applyQuaternion(_eq).applyQuaternion(_sq).add(_E);
   return armCost(A.sh.position, _E, _W);
 }
+/* A two-handed hilt is a single rigid prop. An independent FK blend of both
+   already-solved arms can pull the off fist away from its grip even when the
+   raw IK kept it there. In chest space, test the actual fist and the main
+   hilt's grip marker under the proposed offsets. When those offsets add a gap,
+   dial them back together (never enlarge them or move the raw/contact pose).
+   The weapon sweep for hits happened before inertia; inertiaReset gives the
+   raw pose back next tick. Intentional releases or unreachable holds stay free.
+*/
+const GRIP_JOIN = { contact: 0.055, added: 0.008 };
+const _mainGrip = new THREE.Vector3(), _offGrip = new THREE.Vector3(...saberFistAt(-1));
+const _leftGrip = new THREE.Vector3(), _rightGrip = new THREE.Vector3();
+function jointAt(t, f, out){
+  out.copy(t.node.quaternion);
+  if (t.ang > 1e-4) out.premultiply(_tq.setFromAxisAngle(t.axis, t.ang * f));
+  return out;
+}
+function gripPoint(entry, local, k, out){
+  const { A, tSh, tEl, tWr, f } = entry, mix = f * k;
+  jointAt(tSh, mix, _sq); jointAt(tEl, mix, _eq); jointAt(tWr, mix, _wq);
+  return out.copy(local).applyQuaternion(_wq).add(A.wr.position)
+    .applyQuaternion(_eq).add(A.el.position).applyQuaternion(_sq).add(A.sh.position);
+}
+function gripScale(R, pair){
+  const hilt = player.saberHand, blade = player.saberBladeRoot;
+  if (pair.length !== 2 || isGunner() || !hilt || !blade || hilt.parent !== R.sockets.handR ||
+      blade.userData.dual || saberPose.two * saberPose.reach < 0.75) return 1;
+  // The marker is on the blade/hilt hierarchy, so its exact wrist-space
+  // position includes grip flips and the final blade-clearance rotation.
+  blade.localToWorld(_mainGrip.set(0, blade.userData.staff ? -STAFF.off : -0.15, 0));
+  R.armR.wr.worldToLocal(_mainGrip);
+  const gap = k => gripPoint(pair[0], _offGrip, k, _leftGrip).distanceTo(gripPoint(pair[1], _mainGrip, k, _rightGrip));
+  const raw = gap(0);
+  if (raw > GRIP_JOIN.contact || gap(1) <= raw + GRIP_JOIN.added) return 1;
+  let lo = 0, hi = 1;  // zero reproduces the solver's contact, so it is always admissible
+  for (let i = 0; i < 8; i++){
+    const m = (lo + hi) / 2;
+    if (gap(m) <= raw + GRIP_JOIN.added) lo = m; else hi = m;
+  }
+  return lo;
+}
 function keepArmsClear(S){
   const R = S.rig;
-  for (const A of [R.armL, R.armR]){
-    if (!A) continue;
+  const pair = S.armPairs || (S.armPairs = [R.armL, R.armR].filter(Boolean).map(A => {
     const T = S.tracks, tSh = T.find(t => t.node === A.sh), tEl = T.find(t => t.node === A.el), tWr = T.find(t => t.node === A.wr);
-    if (!tSh || !tEl || !tWr || (tSh.ang < 1e-4 && tEl.ang < 1e-4 && tWr.ang < 1e-4)) continue;
+    return { A, tSh, tEl, tWr, f: 1, active: false };
+  }).filter(e => e.tSh && e.tEl && e.tWr));
+  let moving = false;
+  for (const e of pair){
+    const { A, tSh, tEl, tWr } = e;
     let f = 1;
-    const ok = armAt(A, 0, tSh, tEl) + 0.002;
-    if (armAt(A, 1, tSh, tEl) > ok){
-      let lo = 0, hi = 1;
-      for (let i = 0; i < 6; i++){ const m = (lo + hi) / 2; if (armAt(A, m, tSh, tEl) <= ok) lo = m; else hi = m; }
-      f = Math.max(lo, INERTIA.dropMost);   // (never all of it in one frame: a hand coming off a tumble jumped half a metre; it brushes the tunic for a frame or two instead)
+    const active = tSh.ang >= 1e-4 || tEl.ang >= 1e-4 || tWr.ang >= 1e-4;
+    if (active){
+      moving = true;
+      const ok = armAt(A, 0, tSh, tEl) + 0.002;
+      if (armAt(A, 1, tSh, tEl) > ok){
+        let lo = 0, hi = 1;
+        for (let i = 0; i < 6; i++){ const m = (lo + hi) / 2; if (armAt(A, m, tSh, tEl) <= ok) lo = m; else hi = m; }
+        f = Math.max(lo, INERTIA.dropMost);   // (never all of it in one frame: a hand coming off a tumble jumped half a metre; it brushes the tunic for a frame or two instead)
+      }
     }
+    e.f = f; e.active = active;
+  }
+  if (!moving) return;
+  const k = gripScale(R, pair);
+  for (const { tSh, tEl, tWr, f, active } of pair){
+    if (!active) continue;
     for (const t of [tSh, tEl, tWr]){
-      t.ang *= f; t.vel *= f;
+      t.ang *= f * k; t.vel *= f * k;
       if (t.ang > 1e-4) t.node.quaternion.premultiply(_q2.setFromAxisAngle(t.axis, t.ang));
       t.out.copy(t.node.quaternion);
     }

@@ -624,3 +624,75 @@ With the saber on the belt every blow, kick, guard and rest is keyed in `src/dat
 - **A takedown** lifts a reeling enemy with the hands and drives it into the floor on the blow (`src/enemies/haul.js`).
 
 Film with `HANDS=1 node tools/shots/force-film.mjs <out> niman string,burst,spin,takedown,hold` (`BACK=1`: from behind) (the unarmed moves are listed there).
+
+## NPC gait review
+
+The lightweight troop, duellist and squad rigs use the same two-bone ankle solver
+(`src/enemies/leg-ik.js`). Its reach is three-dimensional; use the thigh and shin
+lengths and solve in the body's local frame, allowing for the bounded lateral
+hip roll. Keep the soft extension continuous rather than snapping the knees
+straight. Do not trade a correct endpoint for exaggerated crouching.
+
+- `npm run smoke:foe-ik` checks 1,435 ordinary/lateral reachable placements and
+  continuous soft extension. This is intentionally independent of rendering.
+- `node tools/shots/foe-motion.mjs grunt,brute,duelist,acolyte:niman 15` measures
+  joint discontinuities in seeded fights. Treat counts as diagnostic, not as a
+  substitute for inspection: actual fights can diverge and hit-stop is filtered.
+- `DIST=<index.html> node tools/shots/foe-locomotion.mjs <out-directory> duelist 1`
+  gives an actual game capture and locked-ankle target error. Use the same seed
+  and range for the two builds; differing AI actions are not a matched path.
+- A stable planted ankle is only one quality dimension. Review front, side,
+  rear, starts/stops, strafing and turning at 30 and 60 Hz. Keep gameplay timing,
+  AI decisions, collision and input responsiveness independent of cosmetic polish.
+
+## Animation regression contract and review captures
+
+`npm run smoke:animation-contract` runs in the existing CI data job; it imports real
+hero stride definitions and NPC mocap data without launching a renderer. It samples
+all hero/form profiles at typical and authored speeds, checks finite values,
+touchdown and speed-key blend continuity, the procedural planted sweep identity, and compares the
+weight/hip-turn filters along the same input timing at 30 and 60 Hz. The synthetic
+fault checks prove that a loop discontinuity, bad planted sweep, foot slide, one-frame
+joint jump-and-return, malformed quaternion, and tilted head are detected. A normal
+continuous fast turn, quaternion sign flip, intentional contact release, and held
+game clock do not count as errors. It complements `smoke:foe-ik`, not replaces it.
+
+For the runtime audit, build once then run one class/rate at a time. For example:
+
+```powershell
+$env:FILM = '0'; $env:HZ = '60'; $env:FORM = 'hands'
+$env:JSON = 'review-jedi-60.json'
+node tools/shots/stride-film.mjs motion-review jedi walk,go,loop,strafe,back180
+```
+
+Repeat with HZ=30 against the same DIST build, and keep a matching baseline.
+FILM=1 (default) produces the old side/back contact sheets; TRACE=1 retains the
+raw samples in the JSON. The capture always owns the virtual rAF clock from boot,
+and checks both actual game time and movement. A frozen sandbox or input that
+never turned into locomotion now fails instead of generating zero-motion passes.
+
+Jedi Q walk and its forward sprint are distinct. Shift is not a separate Jedi
+ground sprint. ARC ground sprint is hold Shift, and the gunner classes do not expose
+Jedi Q walk; Mando has no distinct ground sprint. Unsupported case/class pairs
+are marked skipped rather than counted as measured.
+
+The new diagnostics are deliberately not universal pass/fail thresholds:
+- Planted-foot drift is measured from first to last sample per persistent world-space
+  ball-of-foot lock (centimetres), not from a previous step. Explicit releases,
+  airborne and held-clock samples end the contact. A contact must have at least two
+  sampled frames to be counted. Null drift means no valid contacts, not zero slip.
+- World head tilt is the angle of the matrix-transformed local up vector to world
+  vertical; it is robust to the mirrored rig, independent of yaw. The 95th percentile
+  of tilt and the 5th-to-95th vertical head-height span are measured for gait only.
+- Snap candidates are isolated angular-speed spikes or out-and-back pose detours,
+  using degrees/second rather than a fixed angle per frame. They are classified as
+  steady gait, transition, or authored movement; hit-stop intervals are counted and
+  excluded. Do not indiscriminately smooth high-speed attacks to reduce a count.
+- Review the same input trace and A/B capture at 30 and 60 Hz; reports include
+  elapsed simulation time, travel, speed, sample counts, and actual walk/sprint
+  states. Compare motion within the same frame rate and move; no head/foot metric
+  alone proves a pose looks natural.
+
+Keep the renderer-free contract as a small regression gate; the broad visual and
+gameplay diagnostics stay separately reviewable until reliable class/move-specific
+baselines are agreed.

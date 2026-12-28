@@ -37,7 +37,7 @@ const PLAYS = {
     await host.waitForTimeout(150); await host.evaluate((id) => { const e = C.foe(id), a = e.group.position.clone().setY(1.4); for (const x of [-0.4, 0, 0.4]){ const at = a.clone(); at.x += x; at.z += 1; GAME.fireBolt(at, at.clone().set(0, 0, 1), 30, 6, false, true, e); } }, ids[0]);
     await until(guest, 'GAME.bolts.filter(b => b.held).length === 3', 4, 'the host\'s bolts stopping on the guest\'s barrier');
     // the grit in the air and the three bolts, on the host's screen; the host's own copies are gone
-    await until(host, `(() => { let grit = false, hung = 0; for (const o of GAME.player.group.parent.children){ if (o.isInstancedMesh && o.visible && o.count === 22) grit = true; if (o.isMesh && o.visible && o.geometry.type === 'CapsuleGeometry' && !GAME.bolts.some(b => b.mesh === o)) hung++; } return grit && hung === 3 && !GAME.bolts.length; })()`, 3, 'the host seeing them hang there');
+    await until(host, `(() => { let grit = false, hung = 0; for (const o of GAME.player.group.parent.children){ if (o.name === 'wardGrit' && o.visible) grit = true; if (o.isMesh && o.visible && o.geometry.type === 'CapsuleGeometry' && !GAME.bolts.some(b => b.mesh === o)) hung++; } return grit && hung === 3 && !GAME.bolts.length; })()`, 3, 'the host seeing them hang there');
     const was = await host.evaluate(lost(ids[0])); await guest.evaluate(() => C.key('v')); await until(host, `${lost(ids[0])} > ${was + 40}`, 5, 'the guest\'s return hurting the host\'s foe'); return 'three stopped, seen on both screens, and thrown back into the host\'s foe';
   }],
   scorch: [['jedi', 'mando'], async () => {

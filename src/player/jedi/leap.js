@@ -20,6 +20,8 @@ import { dustRing } from '../../fx/ink.js';
 import { SLAM_LAND_T } from '../anim/agility.js';
 import { AIR_CUT } from './aircut-numbers.js';
 import { heroBladeHex } from '../../fx/mood-light.js';
+import { lookLevel } from '../../data/force-grand.js';
+import { grandBlast } from '../../fx/force-grand.js';
 import { launchFx, climbFx, topFx, driftFx, markFx, touchFx } from '../../fx/leap-fx.js';
 
 const live = e => e && !e.dead && !e.converted && e.state !== 'spawn';
@@ -30,7 +32,7 @@ export function leapStart(pp){
   player.slamLandT = 0;   // (a rebound: straight up off the knee)
   const col = heroBladeHex();
   S.leap();
-  launchFx(V3(pp.x, player.groundY || 0, pp.z), pp, col);
+  launchFx(V3(pp.x, player.groundY || 0, pp.z), pp, col, lookLevel());
   G.shake = Math.max(G.shake, 0.32);
   if (hooks.power) hooks.power('leap', col, 5);   // co-op: the partner sees the ground go
 }
@@ -76,6 +78,7 @@ export function diveLanded(pp, tgt, dmg){
   const W = LEAP.dive.wave, at = V3(pp.x, player.groundY || 0, pp.z), col = heroBladeHex();
   spawnGroundShock(at, col, W.r + 1.5, 0.4, 0.6);
   dustRing(at, W.r);
+  grandBlast(at, col, W.r + 1, lookLevel());   // (data/force-grand.js)
   for (const e of enemies){
     if (e === tgt || !live(e) || Math.abs(e.group.position.y - at.y) > 2 || !inReach(e, at, W.r)) continue;
     const away = V3(e.group.position.x - at.x, 0, e.group.position.z - at.z); if (away.lengthSq() < 0.01) away.copy(fwd()); away.normalize();

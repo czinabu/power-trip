@@ -426,6 +426,8 @@ export function swingPose(R, held, grip, form, sw){
     const spun = !!(sw.spin && sw.spin.turns), at = spun ? SPUN : style, short = spun ? 1 : sw.riposte ? 0.45 : sw.flowCut ? CUT_ANGLE.flow.chamber : 1;
     sw.anim = {
       keys: scaled, fin, spin: fb ? (fb.spin || 0) : fin ? style.finisher.spin + (pf && pf.spin || 0) : 0,
+      flatKey: angled && (form === 'niman' || form === 'djemso') && !style.set && !style.dual && G.pitch <= 0.35 && grip === 'regular' && !sw.flick && !sw.spin && !sw.mom &&
+        (sw.dir === 'left' || sw.dir === 'right') && (sw.pat.ang === 0 || sw.pat.ang === 180),
       hop: fb ? (fb.hop || 0) : fin ? style.finisher.hop + (pf && pf.hop || 0) : style.spinHop,
       tc: at.tc * short, ts: at.ts - at.tc * (1 - short) * 0.7, tf: at.tf,   // (a wind-up cut short brings the strike forward with it)
       start: { hand: saberPose.hand.clone(), blade: saberPose.blade.clone(), twist: saberPose.twist, pole: saberPose.pole.clone() },
@@ -655,6 +657,48 @@ export function swingPose(R, held, grip, form, sw){
    torso will be tipped and thrown forward by then. */
 const _sq = new THREE.Quaternion(), _sP = new THREE.Vector3(), SQ0 = new THREE.Quaternion();
 const _sM = new THREE.Matrix4();
+/* A/D promise a flat cut, not a down/up diagonal. Level its authored
+   trajectory about the already aimed strike line: the hilt and blade at the
+   strike key are invariant under this small rotation. The side sweep gets
+   the correction, not an extra vertical offset at the crosshair itself.
+   Do not touch form strings, heavy/reverse variants, dual/staff or spins. */
+const FLAT = { most: 0.60, amount: 0.90 };
+const _flatUp = new THREE.Vector3(), _flatAxis = new THREE.Vector3(), _flatTan = new THREE.Vector3();
+const _flatGoal = new THREE.Vector3(), _flatCross = new THREE.Vector3(), _flatPivot = new THREE.Vector3();
+const _flatFrom = new THREE.Vector3(), _flatTo = new THREE.Vector3(), _flatB = new THREE.Vector3();
+const _flatSteer = new THREE.Quaternion(), _flatQ = new THREE.Quaternion();
+function levelFlat(R, A, steerWeight, w){
+  // Local tangent of the authored, connected cut curve at the strike. This
+  // uses the same representative point along the weapon as steerSolve.
+  if (!A.flatTangent){
+    const [, S, F] = A.keys;
+    cutHand(A.curve, A.load, S, 1, 0.88, _flatFrom);
+    cutBlade(A.curve, A.load, S, 1, 0.88, _flatB); _flatFrom.addScaledVector(_flatB, TIP);
+    cutHand(A.curve, S, F, 2, 0.12, _flatTo);
+    cutBlade(A.curve, S, F, 2, 0.12, _flatB); _flatTo.addScaledVector(_flatB, TIP);
+    A.flatTangent = _flatTo.clone().sub(_flatFrom);
+  }
+  const ch = R.chest;
+  ch.parent.updateWorldMatrix(true, false);
+  _e.copy(ch.rotation); _e.y = saberPose.twist;
+  _sM.compose(ch.position, _sq.setFromEuler(_e), ch.scale).premultiply(ch.parent.matrixWorld).invert();
+  const sy = Math.sin(G.yaw), cy = Math.cos(G.yaw), cp = Math.cos(G.pitch), sp = Math.sin(G.pitch);
+  _flatUp.set(sy * sp, cp, cy * sp).transformDirection(_sM);
+  const S = A.keys[1];
+  _flatSteer.slerpQuaternions(SQ0, A.steer.turn, steerWeight);
+  _flatAxis.copy(S.blade).applyQuaternion(_flatSteer).normalize();
+  _flatTan.copy(A.flatTangent).applyQuaternion(_flatSteer);
+  _flatTan.addScaledVector(_flatAxis, -_flatTan.dot(_flatAxis)).normalize();
+  _flatGoal.crossVectors(_flatUp, _flatAxis).normalize();
+  if (_flatTan.lengthSq() < 0.1 || _flatGoal.lengthSq() < 0.1) return;
+  if (_flatGoal.dot(_flatTan) < 0) _flatGoal.negate();
+  _flatCross.crossVectors(_flatTan, _flatGoal);
+  const angle = Math.atan2(_flatAxis.dot(_flatCross), _flatTan.dot(_flatGoal));
+  _flatQ.setFromAxisAngle(_flatAxis, THREE.MathUtils.clamp(angle, -FLAT.most, FLAT.most) * w * FLAT.amount);
+  _flatPivot.copy(S.hand).addScaledVector(A.steer.hand, steerWeight);
+  saberPose.hand.sub(_flatPivot).applyQuaternion(_flatQ).add(_flatPivot);
+  saberPose.blade.applyQuaternion(_flatQ).normalize();
+}
 export function steerCut(R, grip, sw, at, turn, pitch, out){
   const A = sw.anim;
   if (!A || !at || sw.recoil) return;
@@ -672,6 +716,10 @@ export function steerCut(R, grip, sw, at, turn, pitch, out){
   }
   saberPose.hand.addScaledVector(A.steer.hand, w);
   saberPose.blade.applyQuaternion(_sq.slerpQuaternions(SQ0, A.steer.turn, w)).normalize();
+  if (A.flatKey && !sw.heavy && grip === "regular" && k >= A.wind && k < A.tf){
+    const envelope = THREE.MathUtils.smoothstep(k, A.wind, A.wind + (A.ts - A.wind) * 0.35);
+    levelFlat(R, A, w, w * envelope);
+  }
 }
 
 /* DEFLECT — the blade snaps to catch a bolt and flicks it away. Which catch is picked from where the bolt arrives

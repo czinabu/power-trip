@@ -2,6 +2,7 @@
 // FOE FORMS at runtime: which form and rank a saber NPC fights in (data/foe-forms.js), the counter edge between its form
 // and the hero's, and the tag over its head that shows both (▲ your form counters it · ▼ its form counters yours).
 
+import { GUARD_AIM } from '../data/duel-guard.js';
 import * as THREE from 'three';
 import { FAMILIES, FORM_FAMILY, FOE_FORM_NAMES, MATCHUP, matchupAt, RANKS, RANK_ORDER, FOE_FORMS, NAMED_FORMS, BOSS_FORM, FORM_SWITCH, CAMPAIGN_RANK_CAP, MASTER_CAP, formEdge, foeProfile } from '../data/foe-forms.js';
 import { STANCES } from '../data/stances.js';
@@ -113,7 +114,7 @@ export function arcColor(e, read){
    Small and wordless: its form's FAMILY as an icon in the family's colour (SPEED a double chevron, POWER a burst,
    GUARD a shield; Niman and Shii-Cho, outside the triangle, a plain ring), then the form's number (I to VII; the
    staff and Jar'Kai, which have none, ST and JK). Over it, the counter edge: a green ▲ when your form counters it, a
-   red ▼ when its form counters yours. */
+   red ▼ when its form counters yours. Gold brackets round it: a duellist you must aim your block at. */
 const W = 160, H = 96;
 const formMark = f => (STANCES[f] && STANCES[f].formNo) || ({ staff: 'ST', jarkai: 'JK' })[f] || '';
 export function familyIcon(x, fam, cx, cy, r, color){
@@ -145,6 +146,11 @@ function draw(tag, e, k){
   x.shadowColor = 'rgba(0,0,0,0.85)'; x.shadowBlur = 8;
   familyIcon(x, famId, cx, cy, r, fam ? fam.color : '#cfd6e0');
   if (mark){ x.fillStyle = '#f1ece0'; x.textAlign = 'left'; x.fillText(mark, cx + r * 0.9 + 6, cy + 2); }
+  // gold brackets: your guard won't find its side for you, aim the block (data/duel-guard.js GUARD_AIM)
+  if (e.aimAt){
+    x.strokeStyle = GUARD_AIM.badge; x.lineWidth = 7; x.lineCap = 'round';
+    for (const s of [-1, 1]){ x.beginPath(); x.arc(W / 2 - s * 6, cy, 66, s > 0 ? -0.42 : Math.PI - 0.42, s > 0 ? 0.42 : Math.PI + 0.42); x.stroke(); }
+  }
   // the edge: ▲ you counter it, ▼ it counters you
   if (k){
     const col = k > 0 ? '#5dff8a' : '#ff5a4a', ax = W / 2, ay = 20;
@@ -171,7 +177,7 @@ function makeTag(e){
 export function updateFormTag(e, show, y = 2.35){
   if (!e.ff) return;
   if (!show || e.veil){ if (e.formTag) e.formTag.visible = false; return; }
-  const t = e.formTag || makeTag(e), k0 = edgeOn(e), k = k0 < 0 && !canCounter(e.ff) ? 0 : k0, key = e.ff + k;
+  const t = e.formTag || makeTag(e), k0 = edgeOn(e), k = k0 < 0 && !canCounter(e.ff) ? 0 : k0, key = e.ff + k + (e.aimAt ? '!' : '');
   t.visible = true;
   t.position.set(0, y, 0);
   if (t.userData.key !== key){

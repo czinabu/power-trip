@@ -171,8 +171,9 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   finisher that ends behind the foe curves round it. Film it with the audit's `lunge` and `punch`.
 - **Bodies are solid when nobody strikes, too:** walking, running, jumping or flying into a foe stops the hero or slides
   him round it (`CONTACT.walk`), and a foe never walks into a hero (`src/enemies/heroroom.js`): the foe gives room, the
-  hero is never pushed. Dodges, rolls, slides, vaults and a jump over their heads (`CONTACT.high`) still go past, so a
-  crowd can't pin him: a new move that should go past a body belongs in `passing()` in `contact.js`. Tested by
+  hero is never pushed. Dashes, dodges, rolls and slides stop at a body or go round it too. Over their heads
+  (`CONTACT.high`) is the way past: a jump, a flip, the jetpack, and for the trooper a vault with a hand on their shoulder
+  (`src/player/trooper/vault-over.js`). A move whose path is worked out belongs in `passing()` in `contact.js`. Tested by
   `smoke:bodies`.
 - **So is everybody else** (`src/world/persons.js`): partners, the squad, people being got out, a hub's people, a story's
   figures left on the field, a crowd's nearest. The builders of bodies register each one, so a new character is solid

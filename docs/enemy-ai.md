@@ -81,6 +81,10 @@ Melee foes take turns, the way Arkham and Fallen Order fights work (`ENGAGE` in 
 - Everyone else stalks a ring `ringPad` beyond its reach, circling with its guard up, and never swings from there.
 - When a turn ends (the holder swings, is staggered or floored, dies, or gives up after `tokenHold`), the next foe
   closest by walking distance steps in after a short `handoff` beat (0.9s Padawan, 0.55s Knight, 0.3s Master).
+- **Two duellists trade turns** (`ENGAGE.trade`, `pairUp` in the director): with exactly two of them near a hero, one attacks
+  at a time on every difficulty and the turn goes to the other when it ends (now and then the same one keeps it, never
+  twice running). The one waiting circles a little further out, to your side, and a gold flare and a rising hum on its
+  blade (`watchTurn` in `src/enemies/blade-glint.js`) say its turn has come. Three or more use the rules above.
 - Ripostes and a feint's real follow-up need a turn too: with both slots taken, the foe backs off instead.
 - Bombers, the Warbringer and ranged foes aren't in the queue; ranged foes have their own firing slots.
 
@@ -123,6 +127,12 @@ frame per living duellist.
   Nothing slips through by chance. A guard steered by hand feels little of it, a parry gives a lot back and its window
   never shrinks, and lowering the guard rests it fastest. The blade hangs lower and the stamina bar turns orange. The
   Mandalorian's beskar and Darksaber have no side to miss, so tired they only cost more breath.
+- **The aimed block** (`GUARD_AIM` in `src/data/duel-guard.js`, `mustAim` in `src/enemies/duel.js`): your guard follows
+  lesser duellists by itself, but not a Knight, a Master, a champion or a boss. Theirs wear gold brackets on the form
+  badge (`e.aimAt`). Your guard stays where you last put it (overhead to start), and their cut on another side goes past it for
+  `graze` of its harm (Padawan: it still holds, at a heavy cost). A parry catches every side. While one of them swings
+  at you, a lesser foe's blow is held wherever your guard is. Not for the gunners, a duel between players, or the training partner.
+  Settings: AIMED BLOCK, STRONG FOES or OFF. Test: `smoke:duel-aim`.
 - **Offence:** each swing is planned when it starts: its line (shown by the wind-up pose), whether it is a feint (it
   switches side at `DUEL.feintAt` and comes in fast, so a reflex parry whiffs), a held strike (waits at the apex), a
   thrust (white tell; a held block can't stop it, parry or dodge), and how many cuts follow in the string.

@@ -24,7 +24,7 @@ export const GUARD_RINGS = {
 };
 /* THE GLINT ON A FOE'S BLADE (enemies/blade-glint.js): a flash on the weapon for a feint, a thrust and an unblockable */
 export const GLINT = {
-  colour: { feint: 0x3fb4ff, parry: 0xffffff, dodge: 0xff2a2a },
+  colour: { feint: 0x3fb4ff, parry: 0xffffff, dodge: 0xff2a2a, turn: 0xffc861 },
   size: 0.62, life: 0.42,      // m across, s it lasts
   near: 0.9, range: 12, max: 6, // a tell this close to a foe is its own (m) · how far a feint shows (m) · how many at once
 };

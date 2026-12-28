@@ -6,6 +6,7 @@
 //   matrix   every hero form against every foe form, ranks I to IV (acolytes in that form at that rank)
 //   adapt    masters that switch form, against a hero who answers back (3-form loadout) or stays put
 //   crowd    every form against a pack of acolytes and a pack of troopers
+//   pairs    two duellists at once
 //   solo     magnaguards and acolytes met one on one
 //   early    the first waves' acolytes (Shii-Cho adepts) against the forms a run has then
 //   one      a single fight: --form ataru --foe djemso --rank knight
@@ -32,7 +33,8 @@ const ADAPT = argv.includes('--adaptive');   // (bosses: the hero answers a form
 const WORKERS = +opt('workers', 3), REPS = +opt('reps', 4), OUT = opt('out', null);
 // the hero's skill (tools/duel-sim/bot.js): good = reads most guards and lands most parries; average = mashes more, reads less
 const PRESETS = { good: null, average: { parry: 0.35, sigma: 0.1, read: 0.5, mash: 0.5, gap: 0.65, bite: 0.5, see: 0.3 } };
-const SK = opt('skill', 'good'), SKILL = SK in PRESETS ? PRESETS[SK] : JSON.parse(SK);
+// (--aim 0.65: how often he sends his guard to the right side against a foe that must be aimed at; --aimreact s)
+const SK = opt('skill', 'good'), SKILL = { ...(SK in PRESETS ? PRESETS[SK] : JSON.parse(SK)), ...(opt('aim', null) ? { aim: +opt('aim', 0), aimReact: +opt('aimreact', 0.3) } : {}) };
 // the run's skill cards the hero carries (data/skills.js ids, laid on by bot.js begin): about what a run has spent by
 // then. early ≈ 3 points (the first act's), mid ≈ 6 (into the second), full ≈ 12 (the last act, a capstone). auto picks
 // by the fight's depth, so a story duel is met with the cards a run has by then. Default none (the forms' own numbers).
@@ -83,6 +85,14 @@ function jobs(){
     const only = opt('packs', '') && opt('packs').split(',');   // --packs sentinels: just those
     for (const [pack, foes] of Object.entries(packs)) if (!only || only.includes(pack)) for (const form of forms) for (let r = 0; r < REPS; r++)
       J.push({ tag: 'crowd', form, foe: pack, rank: '-', cfg: { form, loadout: loadoutFor(form), foes, depth: 6, seed: s++ * 31337 + r, tmax: 120, spread: 6 } });
+  } else if (PLAN === 'pairs'){
+    // two duellists on one hero (data/enemies.js ENGAGE.trade): how evenly they share the turns, and never at once
+    const A = (form, rank) => ({ type: 'acolyte', form, rank, hpMul: HPM(DEPTH[rank]) }), B = bossFoes(HPM);
+    const pairs = { guards: [[{ type: 'duelist' }, { type: 'duelist' }], 6], adepts: [[A('shiicho', 'adept'), A('ataru', 'adept')], 6], mixed: [[A('djemso', 'knight'), A('shiicho', 'adept')], 9],
+                    knights: [[A('djemso', 'knight'), A('makashi', 'knight')], 9], named: [[B.inquisitor.foes[0], B.warden.foes[0]], 14] };
+    const only = opt('packs', '') && opt('packs').split(',');
+    for (const [pair, [foes, depth]] of Object.entries(pairs)) if (!only || only.includes(pair)) for (const form of opt('forms', 'niman,ataru,soresu').split(',')) for (let r = 0; r < REPS; r++)
+      J.push({ tag: 'pairs', form, foe: pair, rank: '-', cfg: { form, loadout: loadoutFor(form), foes, depth, seed: s++ * 4243 + r, tmax: 150, spread: 4 } });
   } else if (PLAN === 'solo'){
     // the rank and file's blades one on one (data/duel.js PERFECT.solo), against three of the hero's forms
     const foes = [['magnaguard', { type: 'duelist' }, 6], ...['shiicho', 'makashi', 'ataru', 'soresu'].map(f => ['adept ' + f, { type: 'acolyte', form: f, rank: 'adept' }, 5]),

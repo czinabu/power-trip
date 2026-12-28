@@ -35,11 +35,11 @@ import { guardArm, windAdd, gripKey, updateStance } from './foestance.js';
 import { READY_FAR } from '../data/foe-stances.js';
 import { READY_RUN } from '../data/idles.js';
 import { ringOpacity, bladeCue, minimalCues } from './guardcue.js';
-import { watchFeint } from './blade-glint.js';
+import { watchFeint, watchTurn } from './blade-glint.js';
 import { cutMul } from '../player/jedi/weight.js';
 import { forceCostMul } from '../data/force-level.js';
 import { updateDisarm, endDisarm } from './disarm.js';
-import { FEINT, DUEL_PVP } from '../data/duel-guard.js';
+import { GUARD_AIM, FEINT, DUEL_PVP } from '../data/duel-guard.js';
 import { pvpOn } from '../game/pvp-rules.js';
 import { diffTellMul } from '../data/difficulty.js';
 import { DUEL_PARTS } from '../data/duel-parts.js';
@@ -193,6 +193,11 @@ const showsGuard = e => e.dp && e.dp.block >= 0.4;
    profile comes with the snapshot). Its duels are fought on the blades and end on a perfect strike. */
 export const skilled = e => !!e && !!e.dp && !e.dp.brace && e.dp.block >= PERFECT.guard && !e.converted;
 const named = e => !!(e.champion || e.boss || e.warbringer || e.named);   // (e.named: a guest's puppet of the host's champion, net/foes.js)
+/* A FOE YOU MUST AIM YOUR BLOCK AT (data/duel-guard.js GUARD_AIM): a skilled blade of Knight rank or over, or a named one.
+   Reads the same on a guest's puppet. Not between players, nor for the gunners, whose guards hold every side. */
+export const mustAim = e => G.aimBlock !== false && !isGunner() && !player.holstered && skilled(e) && !e.sparring && (named(e) || GUARD_AIM.ranks.includes(e.rank));
+// two against one: it has just been handed the turn (enemies/director.js)
+const justTurned = e => e.turnAt != null && G.gt - e.turnAt >= 0 && G.gt - e.turnAt < 0.3;
 // a PERFECT number for this skilled blade: the rank and file's gentler one (PERFECT.rank), or a named one's/boss's own
 // (or its own while it is met one on one: PERFECT.solo). A final boss can carry his own over all of them (e.perfect:
 // data/bosses.js `perfect`)
@@ -244,6 +249,7 @@ const strainOf = e => e.net ? (e.ng ? e.ng[NG.posture] / 100 : 0) : clamp((e.pos
 export function updateDuel(e, dt, dist){
   const g = e.group, p = e.dp;
   if (!named(e)) watchSolo(e);
+  watchTurn(e, justTurned(e)); e.aimAt = mustAim(e);
   watchFeint(e, e.plan ? e.plan.side : null);   // a feint's switch flashes on its blade (enemies/blade-glint.js)
   if (e.disarm) updateDisarm(e, dt);   // MAKASHI took its blade: the hilt in flight, on the floor, or coming back (disarm.js)
   // posture drains back once the foe has been left alone for a moment
@@ -1620,7 +1626,7 @@ export function endLock(){
    turns is sent back (hooks.guard), and the host puts the posture and breath it costs on the real foe. */
 const NG = { line: 0, up: 1, posture: 2, breath: 3, read: 4, block: 5, brace: 6, winded: 7,
   lock: 8, push: 9, deflect: 10, dodge: 11, parry: 12, flip: 13, side: 14, max: 15, elite: 16, strike: 17, shield: 18, dig: 19,
-  eta: 20, seat: 21, part: 22, plan: 23, solo: 24, miss: 25 };   // (17: the line its wind-up comes in on, for this player's guard: player/jedi/guardline.js)
+  eta: 20, seat: 21, part: 22, plan: 23, solo: 24, miss: 25, turn: 26 };   // (17: the line its wind-up comes in on, for this player's guard: player/jedi/guardline.js)
 const STRIKE_LINES = ['L', 'R', 'H', 'Lo', 'T'];   // (8 on: its profile, for the puppet's e.dp)
 const line0 = e => LINES[e.ng ? e.ng[NG.line] : 2] || 'H';
 // host: a duellist's guard as the snapshot sends it, or 0
@@ -1637,7 +1643,7 @@ export function duelRec(e){
     e.t.shield && !e.shieldBroken ? (G.gt - (e.shieldAt ?? -9) < 0.25 ? 2 : 1) : 0, e.digT > 0 ? 1 : 0,
     // (20: ms until its strike lands · 21: the seat of the hero it is for · 22, 23: a named duel's part and plan · 24: met one on one · 25: ms it is still open for having missed)
     e.plan && (e.state === 'windup' || e.state === 'strike') ? Math.round(strikeEta(e) * 1000) : -1, (e.hero && e.hero.slot) || 0,
-    e.part || 0, e.partPlan ?? -1, solo(e) ? 1 : 0, Math.max(0, Math.round(((e.wideUntil && e.missUntil || 0) - G.gt) * 1000))];
+    e.part || 0, e.partPlan ?? -1, solo(e) ? 1 : 0, Math.max(0, Math.round(((e.wideUntil && e.missUntil || 0) - G.gt) * 1000)), justTurned(e) ? 1 : 0];   // (26: of two on one hero, its turn has just come)
 }
 // s until a duellist's strike lands: the rest of the wind-up, then the strike up to the blow (enemies/ai.js)
 export function strikeEta(e){
@@ -1795,6 +1801,7 @@ export function netGuardHit(e, kind, amt, line, ax, az){
 export function updatePuppetDuel(e, dt){
   const n = e.ng, g = e.group, a = g.userData.guardArc;
   if (!n){ if (a) a.visible = false; if (e.postBar) e.postBar.visible = false; updateFormTag(e, false); return; }
+  watchTurn(e, !!n[NG.turn]); e.aimAt = mustAim(e);
   watchFeint(e, netStrikeLine(e));
   const pp = playerPos(), dist = Math.hypot(pp.x - g.position.x, pp.z - g.position.z);
   if (n[NG.block] >= 40){

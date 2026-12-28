@@ -23,7 +23,7 @@ import { hurtPlayer } from '../player/damage.js';
 import { blockedOnBlade } from '../player/jedi/clash.js';
 import { enemyDmgScale } from '../game/survival.js';
 import { ENGAGE } from '../data/enemies.js';
-import { updateDirector, usesToken, dropToken, claimToken, rangedSlotFree, behindCamera, noteGrenade } from './director.js';
+import { updateDirector, tradesWith, onDeck, usesToken, dropToken, claimToken, rangedSlotFree, behindCamera, noteGrenade } from './director.js';
 import { updateNav, navSteer, navClass, navClearance } from './nav.js';
 import { DUEL, FOOTWORK, PERFECT } from '../data/duel.js';
 import { diffTellMul } from '../data/difficulty.js';
@@ -127,6 +127,14 @@ function wallBetween(ax, az, b){
 
 /* COMMITTED SWINGS (data/enemies.js ENGAGE.commit) — a plain melee foe of a listed type locks its facing late in the
    wind-up and swings down that line, so stepping out to the side gets you clear. Null: it tracks its target all the way. */
+// TWO AGAINST ONE (data/enemies.js ENGAGE.trade spread): the one waiting circles so it stands off its partner's side, not
+// behind it and not behind you
+function deckSide(e, hp){
+  const o = tradesWith(e).group.position, p = e.group.position, S = ENGAGE.trade.spread;
+  const a = Math.atan2(p.z - hp.z, p.x - hp.x) - Math.atan2(o.z - hp.z, o.x - hp.x), w = Math.atan2(Math.sin(a), Math.cos(a)), d = Math.abs(w) * 180 / Math.PI;
+  if (d < S[0]) e.circle = w >= 0 ? -1 : 1;        // (circle -1 goes round the way the angle grows)
+  else if (d > S[1]) e.circle = w >= 0 ? 1 : -1;
+}
 const commitOf = e => e.plan && e.plan.c && e.plan.c.aim && skilled(e) ? ENGAGE.commit[e.plan.c.aim] : !e.warbringer && !e.t.ranged && ENGAGE.commit[e.arm === 'sword' ? 'bruteBlade' : e.type] || null;
 // the line a committed foe is aimed down (e.faceY), picked up from how it stands as its attack begins; a planned cut's
 // body turn (duel.js cutYaw) goes on top of it each frame
@@ -359,11 +367,13 @@ export function updateEnemies(dtAll){
         const stalking = !!tgtPos && !onAlly && !e.wayBusy && ((usesToken(e) && !e.token) || (held && !t.ranged));
         // FOOTWORK — a duellist with its turn measures you from just outside its reach for a beat first (duel.js)
         const measure = !stalking && !!tgtPos && !onAlly && !e.converted && measuring(e, dt, dist);
+        const deck = stalking && !held && tgtPos === hp && onDeck(e);   // two against one: it waits its turn close by, off to the side (director.js)
         let paceMul = 1;
         if ((stalking || measure) && !pathing){
-          const ring = measure ? t.range + footReach(e) + FOOTWORK.measure : held ? Math.max(BUBBLE.hold, t.range + ENGAGE.ringPad) : t.range + (W ? W.ring : ENGAGE.ringPad);
+          const ring = measure ? t.range + footReach(e) + FOOTWORK.measure : held ? Math.max(BUBBLE.hold, t.range + ENGAGE.ringPad) : t.range + (deck ? ENGAGE.trade.ring : W ? W.ring : ENGAGE.ringPad);
           if (e.circle === undefined) e.circle = Math.random() < 0.5 ? 1 : -1;
           if ((e.circleT = (e.circleT || 0) - dt) <= 0){ e.circle *= -1; e.circleT = rand(1.4, 3.2); }
+          if (deck) deckSide(e, tgtPos);
           // (a hero at WORK has a whole way round to run: they keep outside all of it, and get off it if they are on it)
           const room = held && !measure ? roomOf(hero) : null;
           if (room){

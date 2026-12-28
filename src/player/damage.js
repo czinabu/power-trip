@@ -46,8 +46,8 @@ import { coopRun } from '../net/run.js';
 import { flowHurt } from './gunner-flow.js';
 import { duelHooks } from '../game/duel-hooks.js';
 import { guardMeets, guardFlash } from './jedi/guardline.js';
-import { GUARD_TURN } from '../data/duel-guard.js';
-import { seenWrongSide, noteWrongSide } from '../enemies/guardcue.js';
+import { GUARD_TURN, GUARD_AIM } from '../data/duel-guard.js';
+import { seenWrongSide, seenAimBlock, noteAimBlock, noteWrongSide } from '../enemies/guardcue.js';
 import { noteGuardMeet } from '../game/cue-level.js';
 import { storeBlow } from './jedi/form-dodge.js';
 import { guardUp, dashSafe } from './helpers.js';
@@ -219,7 +219,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   const duelBlow = !!(melee && !silent && !chip && opts && (pvpBlow || skilled(opts.by)) && (!isGunner() || player.weapon === 'darksaber'));   // (blade against blade: the gunners keep their beskar and their cover)
   const open = player.gbT > 0;   // guard just broken: no soak, catch, block or parry until it passes
   // an empty guard (dry, or already shattered by running dry) meets a heavy melee blow from the front
-  let broke = false, soaked = false;
+  let broke = false, soaked = false, past = false;
   const heavyMelee = !!(melee && fromPos && !silent && !chip && !pierce && !open && raw >= CFG.player.flinch.heavyDmg * (!isGunner() && stance().breakRes || 1));   // (Makashi stands its ground)
   // a cut in flight meets a melee strike from in front: CLASH (before any guard, since a swing can't be guarding)
   if (melee && fromPos && !silent && !(opts && opts.noClash) && player.swing && !player.swing.recoil && !player.fin && player.atkT > 0 && (!isGunner() || player.weapon === 'darksaber')){
@@ -297,7 +297,9 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
       // bears down harder on the block. A click that would have parried anything else is too early for it: blocked or hit
       const M = melee && opts && opts.by && opts.by.ff ? matchup(opts.by) : null;
       const parryOk = player.parryT > 0 && !(M && M.window < 1 && player.parryOpen > 0 && player.parryOpen - player.parryT > player.parryOpen * M.window);
-      if (parryOk || (guard && player.stam > 0)) deflectAnim(contact || V3(fromPos.x, pp.y + 1.4, fromPos.z), opts && opts.line, contact);   // (a duellist's strike: caught on its line)
+      // THE AIMED BLOCK (data/duel-guard.js GUARD_AIM): a strong duellist's cut on a side the guard isn't on goes past it
+      const meet = guard && !pierce && melee && !player.holstered ? guardMeets(opts && opts.line, opts && opts.by) : 'covered';
+      if (parryOk || (guard && player.stam > 0 && meet !== 'open')) deflectAnim(contact || V3(fromPos.x, pp.y + 1.4, fromPos.z), opts && opts.line, contact);   // (a duellist's strike: caught on its line)
       if (parryOk){
         player.parryT = 0;   // a parry consumes the window
         parryRests();        // ...and steadies a tired guard (jedi/guard-tire.js)
@@ -332,7 +334,11 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
         addFury(stance().furyParry);   // VAAPAD feeds on the attack it turned
         return 'parried';
       }
-      if (guard && pierce){
+      if (meet === 'open'){
+        past = true; guardFlash('beaten'); noteGuardMeet('beaten'); tutEvent('wrongSide');
+        callout(between(pp, fromPos), 'PAST YOUR GUARD', '#ff6a3a'); sfx(150, 0.1, 'square', 0.05, 80);
+        if (!seenAimBlock()){ noteAimBlock(); showBanner('AIM YOUR BLOCK', 'Gold brackets mark a duellist your guard will not follow. Hold your block and press toward the side the cut comes from (A, D, W, S or a flick). A timed parry catches any side.', 5); }
+      } else if (guard && pierce){
         callout(between(pp, fromPos), 'GUARD PIERCED', '#ff6a3a');   // it drove straight through the block: full force
         sfx(160, 0.12, 'square', 0.06, 70);
       } else if (guard && player.stam > 0){
@@ -341,7 +347,6 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
         const crush = M ? M.guard : 1;   // the form counter bears down on the block (data/foe-forms.js MATCHUP)
         // THE GUARD TURNS (jedi/guardline.js): a strike on a line the guard covers is blocked as ever; on the line you
         // steered it to by hand it's a CLEAN block (cheaper); on a side it hasn't reached yet it is BEATEN (it holds, barely)
-        const meet = melee && !player.holstered ? guardMeets(opts && opts.line) : 'covered';
         const GT = meet === 'clean' ? GUARD_TURN.clean : meet === 'beaten' ? GUARD_TURN.beaten : null;
         player.stam = Math.max(0, player.stam - CFG.player.blockStamCost * heavy * player.up.blockStam * (stance().blockStamMul || 1) * crush * (!isGunner() && player.holstered ? CFG.holster.ward.stamMul : 1) * (GT ? GT.stam : 1) * (duelBlow && !pvpBlow ? perfectFor(opts.by, 'guardStam') : 1) * (duelBlow ? tiredCost() : 1));   // (a Force ward breathes harder than a blade's guard)
         player.stamDelay = stamDelay();
@@ -387,6 +392,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   if (open && !silent && !chip){ player.gbT = 0; }   // the next hit lands in full: the window closes on it
   // THE PERFECT STRIKE on you: a skilled duellist's blade got past your guard (not a sparring partner's: the duel mode scores those)
   if (duelBlow && !pvpBlow && !G.duel && !opts.palm) dmg = Math.max(dmg, maxHp() * perfectFor(opts.by, 'hurt'));   // (the rank and file's floor is 0: PERFECT.rank. `palm`: an open hand, not his blade)
+  if (past) dmg *= GUARD_AIM.graze;   // (your guard was up, only on the wrong side: it takes the worst off it)
   dmg *= (1 - (player.up.dr || 0));   // UNSTOPPABLE damage reduction
   if (!chip) dmg *= guardedMul(playerPos(), true);   // a co-op partner deep on the Guardian's path stands near (game/jedi-path.js)
   if (!chip) dmg *= trooperHurtMul(fromPos, melee);   // THE ARC TROOPER: thin plate in the open, the face soaking it in cover (trooper/cover.js)

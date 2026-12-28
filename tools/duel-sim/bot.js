@@ -47,6 +47,7 @@
   const clearKeys = (keys) => { for (const k of ['w', 'a', 's', 'd']) keys[k] = false; };
 
   // the bot's read of the next blow: seconds until it lands as the screen shows it (null: nothing coming)
+  const KEY_FOR = { L: 'a', R: 'd', H: 'w', Lo: 's' };
   function threatOf(e){
     if (e && e.isBoss){
       // Darth Vexis: his blow lands the frame his wind-up runs out; a blink comes in on a short wind-up after it
@@ -88,7 +89,7 @@
     const { G, player, enemies, keys, shared, CFG, STANCES } = GAME;
     seed = cfg.seed || 1;
     const S = Object.assign({ see: 0.25, parry: 0.6, sigma: 0.07, react: 0.32, read: 0.8, mash: 0.15, gap: 0.9, bite: 0.3, lockRate: 0.13, lockTime: 0.09, lockMash: false,
-                              catch: 0.85, area: 0.85, jump: 0.75, heavy: 0, turtle: false, dodge: 0.85, dodgeLead: 0.15, dodgeReact: 0.25 }, cfg.skill || {});
+                              catch: 0.85, area: 0.85, jump: 0.75, heavy: 0, turtle: false, aim: 0, aimReact: 0.28, dodge: 0.85, dodgeLead: 0.15, dodgeReact: 0.25 }, cfg.skill || {});
     GAME.sandboxClear();
     G.seenTypes = Object.assign(G.seenTypes || {}, { __forms: true });
     for (const k in keys) keys[k] = false;
@@ -147,7 +148,7 @@
     });
     G.sbFoeForm = null; G.sbFoeRank = null;
     G.waveTotal = cfg.depth || 0;
-    const R = { frames: 0, dmg: 0, hits: 0, stam: 0, parries: 0, parryTry: 0, blocks: 0, swings: 0, heavies: 0, switches: 0, foeSwitch: 0, locks: 0, kills: 0, firstKill: null,
+    const R = { strikes: [], both: 0, swaps: 0, swapGap: 0, frames: 0, dmg: 0, hits: 0, stam: 0, parries: 0, parryTry: 0, blocks: 0, swings: 0, heavies: 0, switches: 0, foeSwitch: 0, locks: 0, kills: 0, firstKill: null,
                 dodgeTells: 0, dodges: 0, src: {}, dealt: { open: 0, closed: 0 }, states: {}, breaks: 0, late: 0, tired: 0, deflects: 0, clashes: 0, phaseAt: {}, reflects: 0, novaJumps: 0, idle: 0, maxIdle: 0, lastDealt: 0 };
     const st = { rmb: false, plan: null, nextAtk: 0, lockAt: 0, badT: 0, lastStam: player.stam, wasLock: false, lastForm: foes.map(e => e.ff), lmbUp: 0, light: null, ringJ: new Set(), tells: [], rollAt: -9 };
     // every red DODGE tell as it flashes (game/sim-watch.js): the bot rolls through it in step()
@@ -177,6 +178,8 @@
     const alive = () => foes.filter(isLive);
     for (let fN = 0; fN < nFrames; fN++){
       const live = alive();
+      // two against one: strikes begun by each, frames with two of them striking, and s from one's strike to the other's
+      { let n = 0; for (const e of foes){ const on = !e.dead && e.state === 'strike'; if (on) n++; if (on && !e._stk){ const i = foes.indexOf(e); R.strikes[i] = (R.strikes[i] || 0) + 1; if (st.lastStk && st.lastStk.i !== i){ R.swaps++; R.swapGap += G.gt - st.lastStk.t; } st.lastStk = { i, t: G.gt }; } e._stk = on; } if (n > 1) R.both++; }
       if (player.guardTire > 0.25) R.tired++;   // time with a tired guard (player/jedi/guard-tire.js)
       for (const e of live) if (e.lateHit && e.lateHit !== e._lateSeen){ e._lateSeen = e.lateHit; R.late++; }   // cuts that slipped past a tired guard (data/duel-tire.js)
       for (const e of live) if (e.simRage && e.hp <= e.maxHp * e.simRage.at){ e.dp = { ...e.dp, ...e.simRage.duel }; e.simRage = null; if (GAME.duel.lastPart) GAME.duel.lastPart(e); }
@@ -334,7 +337,12 @@
               if (st.rmb) mouse('mouseup', 2);
               mouse('mousedown', 2); st.rmb = true; P.clicked = true;
             }
-          } else if (!st.rmb && thr <= S.react){ mouse('mousedown', 2); st.rmb = true; }
+          } else {
+            if (!st.rmb && thr <= S.react){ mouse('mousedown', 2); st.rmb = true; }
+            // THE AIMED BLOCK (data/duel-guard.js GUARD_AIM): it sends its guard to the side it has read, a reaction later
+            if (P.aim == null){ P.seenAt = G.gt; P.aim = rnd() < S.aim ? KEY_FOR[pl.side] : null; P.aimAt = G.gt + S.aimReact + Math.abs(gauss()) * 0.06; if (P.aim == null) P.aim = ''; }
+            if (P.aim && st.rmb && player.blockHeld && G.gt >= P.aimAt && !P.aimed){ keys[P.aim] = true; P.aimed = true; }
+          }
         } else if (st.rmb && !S.turtle && !(player.blockHeld && G.gt < (st.holdUntil || 0))){
           mouse('mouseup', 2); st.rmb = false; st.plan = null;
         }
@@ -428,7 +436,7 @@
     R.kills = foes.length - live.length;
     const rd = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +v.toFixed(1)]));
     startPump();
-    return { pad: R.pad, end, t: +(R.frames * dt).toFixed(2), dmg: +R.dmg.toFixed(1), hits: R.hits, stam: Math.round(R.stam), parries: R.parries, parryTry: R.parryTry,
+    return { strikes: R.strikes, both: +(R.both * dt).toFixed(2), swaps: R.swaps, swapGap: +(R.swapGap / Math.max(1, R.swaps)).toFixed(2), pad: R.pad, end, t: +(R.frames * dt).toFixed(2), dmg: +R.dmg.toFixed(1), hits: R.hits, stam: Math.round(R.stam), parries: R.parries, parryTry: R.parryTry,
              swings: R.swings, heavies: R.heavies, locks: R.locks, switches: R.switches, foeSwitch: R.foeSwitch, kills: R.kills, of: foes.length, hpLeft: +hpLeft.toFixed(3),
              firstKill: R.firstKill, foeForms: foes.map(e => e.ff), foeRank: foes.map(e => e.rank),
              dodgeTells: R.dodgeTells, dodges: R.dodges, src: rd(R.src), dealt: rd(R.dealt), states: rd(R.states), breaks: R.breaks, late: R.late, tired: +(R.tired * dt).toFixed(1), deflects: R.deflects, reflects: R.reflects, novaJumps: R.novaJumps,

@@ -83,6 +83,11 @@ export function overflipStep(m, k, pp){
   pp.x = m.x0 + (m.x1 - m.x0) * k + (o.sx || 0) * w;
   pp.z = m.z0 + (m.z1 - m.z0) * k + (o.sz || 0) * w;
   pp.y = m.y0 + (m.y1 - m.y0) * k + 4 * o.peak * k * (1 - k);
+  if (o.yaw1 == null){   // the trooper's vault (trooper/vault-over.js): up off their shoulder first, then across, and the view left to him
+    const h = smooth(k), u = 2 * k - 1;
+    pp.x = m.x0 + (m.x1 - m.x0) * h; pp.z = m.z0 + (m.z1 - m.z0) * h; pp.y = m.y0 + (m.y1 - m.y0) * h + o.peak * (1 - u * u * u * u);
+    return;
+  }
   const tk = smooth(clamp((k - 0.15) / 0.7, 0, 1));   // the turn happens over the top
   G.yaw = o.yaw0 + wrap(o.yaw1 - o.yaw0) * tk;
   if (player.flip) player.flip.face = G.yaw;

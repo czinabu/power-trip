@@ -18,6 +18,7 @@ import { BUBBLE } from '../data/duel-bubble.js';
 // (nor one with a part to play in its side's way of fighting: enemies/ways.js)
 export const usesToken = e => !e.t.beast && !e.converted && !e.onAlly && !e.wayBusy && !e.dead && !e.t.ranged && !e.t.bomber && !e.warbringer;
 const ACTIVE = { windup: 1, strike: 1 };
+const LEFT = { ragdoll: 1, fade: 1, yield: 1, spared: 1 };   // out of the fight for good
 const LOST = { stagger: 1, knockdown: 1, getup: 1, ragdoll: 1, stasis: 1, fade: 1, yield: 1, spared: 1 };
 
 // ATTACK TURNS: one or two melee foes at a time, by difficulty, never more
@@ -30,7 +31,22 @@ export const isDuellist = e => !!(e.ff || e.champion);
 const duelSlots = () => ENGAGE.duelSlots[G.diff] ?? ENGAGE.duelSlots.knight;
 const duelHandoff = () => ENGAGE.duelHandoff[G.diff] ?? ENGAGE.duelHandoff.knight;
 // may this waiting foe take a turn now? (one duellist at a time, a breath between them; no trooper turns beside a champion)
-const mayStep = (e, l) => isDuellist(e) ? l.duel < duelSlots() && G.gt >= l.duelGap : !l.champ;
+const mayStep = (e, l) => isDuellist(e) ? l.duel < (l.pair ? 1 : duelSlots()) && G.gt >= l.duelGap && (!l.pair || owed(e, l)) : !l.champ;
+/* TWO AGAINST ONE (data/enemies.js ENGAGE.trade): exactly two duellists on a hero trade turns. `turn` is the one it is owed
+   to, `dropToken` picks it as a turn ends; the other steps in only once that one can't or won't for `patience` s */
+function owed(e, l){ return !l.pair.includes(l.turn) || l.turn === e || G.gt > l.duelGap + ENGAGE.trade.patience; }
+const pairUp = (l) => {
+  const T = ENGAGE.trade, near = [];
+  for (const e of enemies){
+    if (e.dead || !isDuellist(e) || !usesToken(e) || e.dummy || e.sparring || e.state === 'spawn' || LEFT[e.state] || laneOf(e) !== l) continue;
+    const pp = (e.hero || localPlayer).pos, p = e.group.position;
+    if (pp && Math.hypot(p.x - pp.x, p.z - pp.z) < T.near) near.push(e);
+  }
+  return near.length === 2 ? near : null;
+};
+// the foe this one trades turns with, or null; and whether it is the one waiting
+export const tradesWith = e => { const p = e.tradePair; return p && !e.dead && !p.dead ? p : null; };
+export const onDeck = e => !!tradesWith(e) && !e.token;
 /* one queue per hero: solo there is just this browser's; in online co-op each hero gets their own attack turns, so a
    partner doesn't use up yours. held = tokens held this frame · gap = no new turn is handed out before this game time */
 const lanes = new Map();
@@ -53,6 +69,8 @@ export function updateDirector(dt){
   }
   // a hero in a DUEL BUBBLE (enemies/bubble.js: a boss, or a duellist on its turn) is one on one the same way
   for (const h of players) if (duelOf(h)){ let l = lanes.get(h); if (!l) lanes.set(h, l = { held: 0, gap: 0, duel: 0, duelGap: 0, champ: false }); l.champ = true; }
+  for (const e of enemies) e.tradePair = null;
+  for (const l of lanes.values()){ l.pair = pairUp(l); if (l.pair){ l.pair[0].tradePair = l.pair[1]; l.pair[1].tradePair = l.pair[0]; } else l.turn = null; }
   for (const e of enemies){
     if (e.tokenRest > 0) e.tokenRest -= dt;
     if (!usesToken(e) || LOST[e.state]){ if (e.token) dropToken(e); continue; }
@@ -84,7 +102,7 @@ export function updateDirector(dt){
     if (free > 1) l.gap = G.gt + handoff() * 0.5;
   }
 }
-function grant(e){ const l = laneOf(e); e.token = true; e.tokenT = 0; e.tokenLane = l; l.held++; if (isDuellist(e)) l.duel++; assignApproach(e); }
+function grant(e){ const l = laneOf(e); if (l.pair && l.last !== e && l.last) e.turnAt = G.gt; if (isDuellist(e)){ l.kept = l.last === e; l.last = e; l.turn = null; } e.token = true; e.tokenT = 0; e.tokenLane = l; l.held++; if (isDuellist(e)) l.duel++; assignApproach(e); }
 
 export function dropToken(e, rest){
   e.token = false; e.tokenT = 0;
@@ -92,6 +110,13 @@ export function dropToken(e, rest){
   const l = e.tokenLane || laneOf(e);
   l.gap = G.gt + handoff();   // a breath before the next one steps in
   if (isDuellist(e)) l.duelGap = G.gt + duelHandoff();   // ...and a longer one before the next duellist does
+  const o = l.pair && l.pair.includes(e) && !e.dead ? l.pair.find(x => x !== e) : null;
+  if (o){   // two against one: over to the other (or, now and then, straight on with this one), once you have had your opening
+    const T = ENGAGE.trade, open = Math.max(e.openUntil || 0, e.wideUntil || 0, LOST[e.state] ? G.gt + T.open : 0) - G.gt;
+    l.turn = !l.kept && !(open > 0) && Math.random() < T.again ? e : o;
+    l.turn.tokenRest = 0;
+    l.duelGap = G.gt + Math.max(T.handoff[G.diff] ?? T.handoff.knight, Math.min(T.open, open));
+  }
   e.tokenLane = null;
 }
 
@@ -101,7 +126,7 @@ export function claimToken(e){
   if (e.token) return true;
   const l = laneOf(e);
   if (!usesToken(e) || l.held >= meleeSlots()) return false;
-  if (isDuellist(e) ? l.duel >= duelSlots() : l.champ) return false;   // (a free turn, but not this foe's: see mayStep)
+  if (isDuellist(e) ? l.duel >= (l.pair ? 1 : duelSlots()) : l.champ) return false;   // (a free turn, but not this foe's: see mayStep)
   grant(e);
   return true;
 }

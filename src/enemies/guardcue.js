@@ -26,6 +26,11 @@ const SIDE_KEY = 'sw_wrongside';
 export const seenWrongSide = () => { try { return localStorage.getItem(SIDE_KEY) === '1'; } catch(e){ return !!G.seenWrongSide; } };
 export function noteWrongSide(){ G.seenWrongSide = true; try { localStorage.setItem(SIDE_KEY, '1'); } catch(e){} }
 
+// ...and on the first cut to go past a block you had to aim yourself
+const AIM_KEY = 'sw_aimblock_seen';
+export const seenAimBlock = () => { try { return localStorage.getItem(AIM_KEY) === '1'; } catch(e){ return !!G.seenAimBlock; } };
+export function noteAimBlock(){ G.seenAimBlock = true; try { localStorage.setItem(AIM_KEY, '1'); } catch(e){} }
+
 // a guarding duellist went down: one more duel won (the cues fade with these on Knight)
 export function duelWon(e){
   if (!e || e.converted || e._duelWon || !runEarns()) return;   // (a sparring partner in training is no duel won: game/run-state.js)

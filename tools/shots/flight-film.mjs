@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// FILM A FLIGHT (docs/flight.md): out of the helm, off the ground (ONLY=takeoff stops after that), a course on the map, the nose brought onto it, the jump, and the new
-// world, a frame at a time on a clock held by hand, so it plays at full speed however slowly it is drawn.
+// FILM A FLIGHT (docs/flight.md): out of the helm, off the ground (ONLY=takeoff stops after that),
+// a course on the map, the nose brought onto it, the jump, and the new world, a frame at a time on a clock held by hand, so it plays at full speed however slowly it is drawn.
 //   npm run build && node tools/shots/flight-film.mjs <dir> [hero] [from] [to]     (FPS=20 W=960 H=540 QUALITY=high)
 // Writes <dir>/0001.jpg and on: ffmpeg -framerate 20 -i %04d.jpg out.mp4. Also says what a frame of it costs.
 import { chromium } from 'playwright';

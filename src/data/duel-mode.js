@@ -19,6 +19,11 @@ export const DUEL_MODE = {
     any:    { name: 'ANY HERO',    line: 'Blasters and flame against the blade, jetpacks, and cover in the ring' },
   },
   defaultKit: 'sabers',
+  // WHAT WITH, under SABERS ONLY: the blades themselves, or wooden ones for a friendly bout (game/wood.js). The rules are the same
+  blades: {
+    live: { name: 'LIGHTSABERS',   line: 'Your own blades' },
+    wood: { name: 'WOODEN SABERS', line: 'Practice blades, the same moves' },
+  },
   // ANY HERO: what each kind of blow is worth under CLEAN HITS and TIMED (a saber cut is one clean hit; a gun's single bolt
   // is a part of one, so a blaster has to land a few to match a cut), and how often a flamer's burn is told (s)
   points: { cut: 1, bolt: 1 / 3, flamePerS: 1 / 1.5 },

@@ -52,6 +52,7 @@ import { armWeight, cutMul, holding } from './weight.js';
 import { weightOf } from '../../data/swing-weight.js';
 import { duelHooks } from '../../game/duel-hooks.js';
 import { MOBILITY } from '../../data/mobility.js';
+import { woodOn } from '../../game/wood.js';
 
 /* COMBO RHYTHM — fractions of a swing. No press is ever thrown away: one before `open` is too early for the rhythm, so
    its cut still comes, but at `rushed` and without the flow (`early` s: a bounce of the same click, ignored). A single
@@ -359,7 +360,7 @@ export function cancelSwing(feint){
   // a small SABER-COLOURED spark at the hilt + a reversed-swish whoosh — reads as a CHECKED stroke, not a Force push
   // (no forward-travelling ring here on purpose: that looked like a push and was confusing the saber-throw input)
   const pp = playerPos();
-  burst(V3(pp.x + fwd().x*0.4, 1.5, pp.z + fwd().z*0.4), stance().blade, 8, 5, 4, 0.7);
+  if (!woodOn()) burst(V3(pp.x + fwd().x*0.4, 1.5, pp.z + fwd().z*0.4), stance().blade, 8, 5, 4, 0.7);
   sfx(640, 0.08, 'sine', 0.045, 1600); sfx(300, 0.06, 'triangle', 0.04, 900);
   return bit ? 'feint' : true;
 }
@@ -596,11 +597,11 @@ export function applySwingDamage(step, only){
       const pp0 = playerPos(), ip = V3(pp0.x + fwd().x*1.6, 1.2, pp0.z + fwd().z*1.6);
       spawnGroundShock(V3(ip.x, 0.1, ip.z), st.blade, 5.5, 0.34, 0.6);
       spawnGroundShock(V3(ip.x, 0.1, ip.z), 0xffffff, 8, 0.5, 0.3);
-      scorchGround(ip, 2.4);   // the blade bites the floor
-      inkSprite({ pos: ip, shape: 'star', points: 10, sharp: 0.14, color: st.blade, size: [1.6, 4.6], life: 0.2, steps: 2, coreW: 0.38 });   // the cel shockburst
-      sparks(ip, st.blade, 18, 16, { life: 0.4, size: 0.6 }); sparks(ip, 0xffffff, 8, 18, { life: 0.3 });
+      if (!woodOn()) scorchGround(ip, 2.4);   // the blade bites the floor
+      if (!woodOn()) inkSprite({ pos: ip, shape: 'star', points: 10, sharp: 0.14, color: st.blade, size: [1.6, 4.6], life: 0.2, steps: 2, coreW: 0.38 });   // the cel shockburst
+      if (!woodOn()){ sparks(ip, st.blade, 18, 16, { life: 0.4, size: 0.6 }); sparks(ip, 0xffffff, 8, 18, { life: 0.3 }); }
       burst(ip, 0x9a9a9a, 8, 9, 6, 1.1);   // chips of stone
-      spawnHitSpark(ip, 0xffffff, 2.0);
+      if (!woodOn()) spawnHitSpark(ip, 0xffffff, 2.0);
       screenFlash('radial-gradient(ellipse at center, rgba(180,90,255,.4), transparent 62%)', 0.7, 0.3);
       S.slam(ip); S.clash(ip, true);
     }

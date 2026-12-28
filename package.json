@@ -124,6 +124,7 @@
     "smoke:duel-aim": "node tools/smoke/duel-aim.mjs",
     "smoke:duel-skill": "node tools/smoke/duel-skill.mjs",
     "smoke:sandbox-duel": "node tools/smoke/sandbox-duel.mjs",
+    "smoke:wood": "node tools/smoke/wood.mjs",
     "smoke:mando-foes": "node tools/smoke/mando-foes.mjs",
     "smoke:saber-cast": "node tools/smoke/saber-cast.mjs",
     "smoke:twists": "node tools/smoke/twists.mjs",

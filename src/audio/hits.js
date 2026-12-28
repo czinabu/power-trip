@@ -10,6 +10,7 @@ import { clamp } from '../utils.js';
 import { BLOWS, TAKE_SR, writeTake } from './takes.js';
 import { MATTER, BODY, HERO_BODY } from '../data/matter.js';
 import { matterHere } from '../world/matter.js';
+import { woodWanted } from '../game/wood.js';
 
 const B = bank((matter, blow) => writeTake(matter, blow), TAKE_SR, (matter, blow) => BLOWS[blow].n);
 const list = (blows, stuffs) => [...stuffs].flatMap(m => blows.map(b => [b + ' ' + m, [m, b]]));
@@ -29,7 +30,7 @@ export function warmHits(){
   const { ground, walls } = matterHere();
   B.forget();
   B.want([...list(['step', 'fall'], ground), ...list(['bolt'], [...ground, ...walls]), ...list(['bolt', 'blunt', 'clatter'], ['armor', 'plate', 'shell', 'robe']),
-    ...list(['blunt', 'rubble', 'scrape'], ground), ...list(['burn'], [...walls, 'armor', 'plate', 'shell', 'robe']), ...list(['bolt'], ['field'])]);
+    ...list(['blunt', 'rubble', 'scrape'], ground), ...list(['burn'], [...walls, 'armor', 'plate', 'shell', 'robe']), ...list(['bolt'], ['field']), ...(woodWanted() ? list(['blunt'], ['wood']) : [])]);   // (wooden sabers: audio/wood.js)
 }
 
 /* what a fighter is made of: a foe or a boss, whoever stands at a spot, or a hero by name */

@@ -37,6 +37,7 @@ import { HUNT_WORDS } from '../data/bounties.js';
 import { isQuarry } from './bounty-quarry.js';
 import { TURN } from '../data/kesh-quests.js';
 import { partnerCards, partnerPuppet } from '../net/partner.js';
+import { woodOn } from './wood.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const weapon = (e) => { const u = e.group && e.group.userData; return u ? u.saber || u.staff || null : null; };
@@ -59,7 +60,7 @@ const props = [];   // the blades thrown down: { e, prop, node }
 export function foeBeaten(e){
   if (e.wanted) return gaveUp(e);
   if (e.yielded || e.dead || e.net || !e.dp || e.converted || e.sparring || e.hpFloor || e.dmgRule || e.fin || e.warbringer || e.disarm) return;
-  if (!e.maxHp || e.hp >= e.maxHp * MERCY.yieldAt || G.training || G.hub) return;
+  if (!e.maxHp || e.hp >= e.maxHp * MERCY.yieldAt || G.training || G.hub || woodOn()) return;   // (with wooden sabers it yields when it is beaten: enemies/damage.js)
   const w = weapon(e);
   if (!w || !w.visible) return;
   e.yielded = true; e.yielding = true;

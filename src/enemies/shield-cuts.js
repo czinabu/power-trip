@@ -8,6 +8,7 @@ import { rand, clamp } from '../utils.js';
 import { scarClock, throwPiece } from './marks.js';
 import { inkAttrs } from '../player/model/styles.js';
 import { sparks } from '../fx/ink.js';
+import { woodOn } from '../game/wood.js';
 
 // the slab's outline in its own frame (enemies/mesh.js riotShield), its thickness, and how long a gash stays hot
 const RIM = [[-0.4, 0.6], [-0.3, 0.7], [0.3, 0.7], [0.4, 0.6], [0.4, -0.56], [0.28, -0.68], [-0.28, -0.68], [-0.4, -0.56]];
@@ -35,7 +36,7 @@ function hotLine(len){
    bladehit.js); without them the gash is laid somewhere on the slab */
 export function gashShield(e, at, cut){
   const sh = e.group.userData.shield;
-  if (!sh || !sh.visible) return;
+  if (!sh || !sh.visible || woodOn()) return;
   sh.updateWorldMatrix(true, false);
   if (at) sh.worldToLocal(_p.copy(at)); else _p.set(rand(-0.15, 0.15), rand(-0.3, 0.4), 0);
   if (cut && cut.lengthSq() > 1e-6) _d.copy(cut).applyQuaternion(sh.getWorldQuaternion(_q).invert()); else _d.set(1, rand(-0.9, 0.9), 0);

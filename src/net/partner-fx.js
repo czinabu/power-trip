@@ -129,6 +129,7 @@ export function updatePartnerFx(st, dt, g, shown, mate){
     if (Math.random() < 0.5) sparks(nz, 0xffd06a, 1, 18, { dir: f, cone: 0.3, life: 0.3, grav: -2, size: 0.4 });
   } else st.flameEmit = 0;
   // the thrown saber
+  if (mate && mate.group) for (const b of [blade, st.blade2]) if (b) b.userData.wood = !!mate.group.userData.wood;   // (as wooden as the one in their hand)
   if (live && (live.ts || live.to) && mate && mate.blade) blade.children[1].material.color.copy(mate.blade.glow.material.color);   // (their own crystal's; the left one shares it)
   if (live && live.ts){
     blade.visible = true;

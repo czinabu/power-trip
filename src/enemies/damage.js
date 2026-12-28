@@ -61,6 +61,7 @@ import { net } from '../net/session.js';
 import { credit } from '../game/commendations.js';
 import { hurtBeast } from '../beasts/hurt.js';
 import { WILD } from '../data/beasts.js';
+import { woodOn } from '../game/wood.js';
 
 /* opts.launch === false: a blow with no rocket behind it (the Mandalorian's fists, knee and blade). It never floors or
    throws a live foe (the caller staggers or shoves it), and a foe it kills crumples where it stands instead of flying. */
@@ -113,6 +114,20 @@ export function spareEnemy(e){
     gainCP(e.elite || e.champion ? 'elite' : 'kill');
   }
   addFocus(FOCUS.gainKill);
+  return true;
+}
+/* WOODEN SABERS (game/wood.js): a partner with a saber who is beaten yields. It goes down on its knees, bows, and leaves the
+   floor. Nobody is asked to spare it: there was never a life in it. Anyone else is knocked down as ever, in one piece */
+const WOOD_BOW = 2.1;   // s on its knees
+function woodYield(e){
+  if (!woodOn() || !e.group.userData.saber || e.converted) return false;
+  e.hp = 0; e.exch = null; e.rallyT = 0; e.counterQueued = false; e.plan = null; e.windup = null; e.stunT = 0; e.skid = null; e.nudge = null;
+  if (e.token) dropToken(e, true);
+  if (!spareEnemy(e)) return false;
+  e.st = WOOD_BOW; e.kneel = 0; e.group.rotation.x = e.group.rotation.z = 0; e.group.position.y = Math.max(0, e.group.position.y);
+  const p = e.group.position;
+  floater(V3(p.x, p.y + 2.1, p.z), 'YIELDS', '#cfe6ff');
+  G.hitstop = Math.max(G.hitstop, 0.08); G.shake = Math.max(G.shake, 0.3);
   return true;
 }
 // blown off its feet and out of the fight by something bigger than a blow (game/rise.js): no number, no spray of sparks, only the body going
@@ -303,6 +318,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (cast === 'push' && dug < 2 && e.hp > 0) armWall(e);
   if (cast === 'pull' && dug < 1 && e.hp > 0) e.pullOpen = G.gt + FORCE_FOES.pull.open;   // dragged off its footing (enemies/duel.js duelDefend)
   if (e.hp <= 0 && e.way && wayFall(e, { fin: !!isFinisher, tick: !!tick, dmg })) return;   // one of a side that doesn't let its own fall: down on a knee instead (enemies/ways.js)
+  if (e.hp <= 0 && woodYield(e)) return;   // practice blades: beaten, not felled (game/wood.js)
   if (e.hp <= 0){
     e.dead = true; e.state = 'ragdoll'; e.st = 0;
     hideIndicators(e);   // bars, laser sight, lunge line: gone with the life, not a frame later (cleanup.js)

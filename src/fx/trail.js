@@ -13,6 +13,8 @@ import { BLADE_AUDIO } from '../audio/saber.js';
 import { HIT } from '../data/saber-hits.js';
 import { SWING } from './swing-way.js';
 import { bladeEntry, floorEntry, carve, carveEnd } from './saber-marks.js';
+import { matesWood, woodOn } from '../game/wood.js';
+import { updateWood, woodBlade } from './wood-blade.js';
 
 /* ---------- saber motion trail ----------
    Every lightsaber in the scene leaves a streak that runs EXACTLY where its blade went: the player's saber, the saber
@@ -130,10 +132,10 @@ function wallContact(b, sp, dt, len, swinging){
   const wall = bladeEntry(_h, _d, len, _w, _n);
   if (!wall && !(swinging && sp > HIT.wall.floorSpeed && floorEntry(_h, _d, len, _w, _n))) return false;
   const wet = !wall && groundIs(_w.x, _w.z) === 'water';
-  if (wet) return false;
+  if (wet || (!wall && b.wood)) return false;
   wallT -= dt;
   if (wall && (!wallIn || wallT <= 0)){ _p.copy(_w).addScaledVector(_n, -0.08); S.saberWall(_w.clone(), !wallIn, !!b.tag.dark, matterAt(_p) || matterOf(null)); wallT = 0.11; }
-  carve(_w, _n, b.tag.dark ? 0xd9ccff : b.m.material.color.getHex(), dt);
+  if (!b.wood) carve(_w, _n, b.tag.dark ? 0xd9ccff : b.m.material.color.getHex(), dt);
   return wall ? 'wall' : 'floor';
 }
 const _p = new THREE.Vector3();
@@ -189,6 +191,7 @@ SWING.way = swingWay;
 
 export function updateTrail(dt){
   updateBladeFX(dt);
+  updateWood(dt, matesWood.size);   // (practice blades: fx/wood-blade.js)
   if (!(dt > 0)) return;   // paused: the streaks hold where they are
   if ((scanT -= dt) <= 0){ scanT = TRAIL_TUNE.scan; scan(); }
   const swinging = player.atkT > 0 || player.darkT > 0;
@@ -207,6 +210,7 @@ export function updateTrail(dt){
     const owner = ownerOf(b.m);
     const len = owner ? bladeLine(b) : 0;
     const mine = owner === player.group;
+    if (owner) b.wood = woodBlade(owner);
     // this blade's look: its form's streak, its colour
     const dark = !!b.tag.dark;
     b.cfg = dark ? TRAIL.darksaber
@@ -236,14 +240,15 @@ export function updateTrail(dt){
         if (!carving && G.mode === 'play'){ carving = wallContact(b, sp, dt, len, swinging); touching = carving === 'wall'; }
       } else {
         const o = _otherPool.pop() || { tip: new THREE.Vector3() };
-        o.tip.copy(_t); o.sp = sp; o.dark = dark; o.thrown = !!owner.userData.trailAlways;
+        o.tip.copy(_t); o.sp = sp; o.dark = dark; o.wood = b.wood; o.thrown = !!owner.userData.trailAlways;
         BA.others.push(o);
       }
       b.s.push({ h: _h.clone(), d: _d.clone(), len, age: 0, w });
       if (b.s.length > MAXS) b.s.shift();
       // nothing streaking: keep only this frame's blade, so the next streak starts from where the blade really was
       if (!b.s.some(p => p.w > 0)) b.s.splice(0, b.s.length - 1);
-      (b.color || (b.color = new THREE.Color())).setHex(dark ? 0xd9ccff
+      (b.color || (b.color = new THREE.Color())).setHex(b.wood && !(mine && riposte) ? 0x6f665a   // a wooden blade only stirs the air
+        : dark ? 0xd9ccff
         : mine && riposte ? 0xffe27a   // a riposte cuts a brilliant GOLD arc
         : b.m.material.color.getHex());   // the blade's own colour, as it is drawn
     } else { b.lt = null; b.gap = true; }
@@ -280,7 +285,7 @@ function drawBlade(b){
     return;
   }
   const R = b.rib || (b.rib = ribbon());
-  R.mesh.material = b.tag.dark ? darkTrailMat : glowTrailMat;
+  R.mesh.material = b.tag.dark && !b.wood ? darkTrailMat : glowTrailMat;
   R.mesh.visible = true;
   // DENSIFY: between frame samples, the emitter on a centripetal Catmull-Rom curve and the blade's direction swung
   // round the sphere on one too (renormalised), as finely as the blade turned, so the tip draws the arc it really
@@ -306,7 +311,7 @@ function drawBlade(b){
     }
   }
   const pl = S[n0 - 1]; add(pl.h, pl.d, pl.len, pl.age, pl.w);
-  const pos = R.pos.array, col = R.col.array, cfg = b.cfg, dark = !!b.tag.dark, base = Math.max(cfg.base, TRAIL_TUNE.reach);
+  const pos = R.pos.array, col = R.col.array, cfg = b.cfg, dark = !!b.tag.dark && !b.wood, base = Math.max(cfg.base, TRAIL_TUNE.reach);
   const life = cfg.life * T.life, glow = T.glow;
   const band = (x) => Math.ceil(x * 4) / 4;   // the fade is QUANTISED into cel bands, so the streak reads as flat painted arcs
   let o = 0, c = 0;
@@ -320,7 +325,7 @@ function drawBlade(b){
     // brightness by AGE, not by place in the list (the subdivisions crowd where the blade moved most): the newest
     // couple of frames burn white, then the streak cools down the bands to nothing
     const k = band(fa * fa * fa * p.w) * glow;
-    const hot = Math.pow(fa, 7) * p.w * cfg.core > 0.3 ? 1 : 0;   // a hard white leading edge, not a soft blend
+    const hot = !b.wood && Math.pow(fa, 7) * p.w * cfg.core > 0.3 ? 1 : 0;   // a hard white leading edge, not a soft blend
     let a = 1;
     if (dark){ _c.setRGB(0.05, 0.04, 0.08).lerp(_cw, hot); a = k; }
     else _c.copy(b.color).multiplyScalar(k).lerp(_cw, hot * 0.85 * glow * (k > 0 ? 1 : 0));
@@ -340,7 +345,7 @@ export const trailInfo = () => [...BLADES.values()].map(b => ({ name: b.m.name |
    • re-ignite: changing form retracts and re-extends the blade (snap-hiss) instead of a silent recolour */
 let igniteT = 0;
 const IGNITE = 0.24;
-export function reigniteBlade(){ igniteT = IGNITE; }
+export function reigniteBlade(){ if (!woodOn()) igniteT = IGNITE; }   // (a wooden blade has nothing to light again)
 /* IGNITE / RETRACT (player/holster.js toggleBlade): the blade runs up out of the emitter (fast out, settling at full
    length) or sucks back down into it (slow to start, snapping into the hilt), the Jedi saber, the saber staff's far
    blade with it, and the Mando's Darksaber alike. extE is how far out it is (1 = full); `done` runs when it gets there. */

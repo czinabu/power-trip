@@ -2,7 +2,7 @@
 // SABER HITS (testing only): films what a lightsaber does where it lands, close up on a held clock (1/60 s a frame), so two builds can be compared.
 //   npm run build && node tools/shots/saber-hits.mjs <out-dir> [scenes]      (DIST=<an index.html> films another build)
 //   scenes: cut, kill, block, parry, deflect, wall, floor, crowd (a dozen foes cut on one frame) (default all) · FORM=<stance id> (floor: djemso, whose swings reach it) · Q=low|medium|high · MAP=<a sandbox map>
-//   GAMECAM=1 films through the game's own camera · EVERY=<n> keeps every nth frame · W, H the picture's size · FRAMES=<n> how many
+//   WOOD=1 films wooden sabers (src/game/wood.js; yield: an acolyte beaten) · GAMECAM=1 films through the game's own camera · EVERY=<n> keeps every nth frame · FOV how wide · W, H the picture's size · FRAMES=<n> how many
 // Writes <out-dir>/<scene>/NNN.jpg and prints the draw calls of the busiest frame.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
@@ -14,7 +14,7 @@ const W = +(E.W || 640), H = +(E.H || 400), EVERY = +(E.EVERY || 1);
 const browser = await chromium.launch({ executablePath: E.CHROMIUM || undefined, args: ['--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 page.on('pageerror', e => console.log('page error', e.message));
-await page.addInitScript(([q, map]) => {
+await page.addInitScript(([q, map, wood]) => {
   const real = performance.now.bind(performance), raf = requestAnimationFrame.bind(window);
   navigator.getGamepads = () => [];
   let held = null, queue = [];
@@ -22,10 +22,10 @@ await page.addInitScript(([q, map]) => {
   window.requestAnimationFrame = f => { if (held == null) return raf(f); queue.push(f); return queue.length; };
   window.__hold = () => { held = real(); };
   window.__step = () => { held += 1000 / 60; const run = queue; queue = []; for (const f of run) f(held); };
-  const S = { jpt_quality: q, sw_fullscreen: '0', sw_asktrain: '1', sw_sandbox_map: map, sw_camp_jedi: '1', sw_trained_jedi: '1' };
+  const S = { jpt_quality: q, sw_fullscreen: '0', sw_asktrain: '1', sw_sandbox_map: map, sw_camp_jedi: '1', sw_trained_jedi: '1', sw_wood: wood };
   try { for (const k in S) localStorage.setItem(k, S[k]); } catch (e){ /* no storage: the defaults do */ }
   Element.prototype.requestPointerLock = () => Promise.reject(new DOMException('no lock here', 'NotSupportedError'));
-}, [E.Q || 'medium', E.MAP || 'grassland']);
+}, [E.Q || 'medium', E.MAP || 'grassland', E.WOOD ? '1' : '0']);
 await page.goto(pathToFileURL(path.resolve(E.DIST || path.join(root, 'dist/index.html'))).href + '?jedi');
 await page.waitForFunction(() => window.GAME && GAME.G && document.getElementById('hero-jedi'), null, { timeout: 90000 });
 await page.evaluate(() => { document.getElementById('hero-jedi').click(); document.getElementById('mode-sandbox').click(); });
@@ -36,7 +36,7 @@ for (let i = 0; i < 80 && !(await page.evaluate(() => GAME.G.mode === 'play')); 
 await page.waitForTimeout(1500);
 await page.evaluate(() => __hold());
 await page.waitForTimeout(300);
-await page.evaluate(([form, gameCam]) => {
+await page.evaluate(([form, gameCam, fov]) => {
   const { G, player: p, enemies, solids, camera, gfx } = GAME, V = p.group.position.constructor;
   GAME.shared.lockFallback = true;
   const draw = gfx.composer.render.bind(gfx.composer); gfx.composer.render = () => {};
@@ -52,6 +52,7 @@ await page.evaluate(([form, gameCam]) => {
     if (p.unlit){ key('5', true); key('5', false); }
     step(90); p.group.position.set(0, 0, -8); p.group.rotation.y = 0;
     if (s === 'cut' || s === 'kill'){ spawn('grunt', 2); foe.maxHp = 1e4; foe.hp = s === 'kill' ? 5 : 1e4; }
+    if (s === 'yield'){ spawn('acolyte', 1.9); foe.hp = 5; foe.maxHp = 1e4; foe.stunT = 9; foe.state = 'stagger'; foe.st = 9; }
     if (s === 'block' || s === 'parry'){ spawn('acolyte', 1.9); foe.hp = foe.maxHp = 1e4; }
     if (s === 'crowd') for (let i = 0; i < 12; i++){ spawn('grunt', 3 + (i / 6 | 0) * 1.6); foe.group.position.x = foe.home.x = (i % 6 - 2.5) * 1.2; foe.maxHp = 1e4; foe.hp = i % 2 ? 5 : 1e4; }
     if (s === 'wall'){ let src = null; gfx.scene.traverse(o => { if (!src && o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry.type === 'PlaneGeometry') src = o; });
@@ -63,20 +64,20 @@ await page.evaluate(([form, gameCam]) => {
   const cp = new V();
   window.__act = (s, i) => {
     const at = GAME.duel.contactPoint && foe ? foe : null;
-    if (i === 2 && (s === 'cut' || s === 'kill' || s === 'wall' || s === 'floor')) btn(0, true); if (i === 7) btn(0, false);
+    if (i === 2 && (s === 'cut' || s === 'kill' || s === 'yield' || s === 'wall' || s === 'floor')) btn(0, true); if (i === 7) btn(0, false);
     if (s === 'crowd' && i === 2) for (const e of enemies) if (!e.dead){ const g = e.group.position; GAME.damageEnemy(e, 40, new V(0, 0, 1), 4, false, false, { blade: true, at: new V(g.x, 1.4, g.z - 0.25), cut: new V(1, -0.6, 0) }); }
     if (s === 'block'){ if (i === 1) btn(0, true); if (i === 7) btn(0, false); if (i < 24){ foe.guardUp = true; } }
     if (s === 'parry'){ if (i === 1) btn(2, true); if (i === 5) GAME.hurtPlayer(12, foe.group.position.clone(), false, true, false, { by: foe }); if (i === 12) btn(2, false); }
     if (s === 'deflect'){ if (i === 0) btn(2, true); if (i === 1 || i === 9) GAME.fireBolt(new V(0.3, 1.4, 0), new V(-0.05, 0, -1), 34, 8); if (i > 20) btn(2, false); }
   };
   window.__shot = (s, w, h) => {
-    if (!gameCam){ const g = p.group.position, side = s === 'wall' ? -1 : 1; camera.position.set(g.x + 3.1 * side, g.y + 1.75, g.z - (s === 'wall' ? 1.6 : 0.4)); camera.lookAt(g.x, g.y + (s === 'floor' ? 0.7 : 1.2), g.z + 1.1); camera.fov = 46; if (s === 'floor'){ camera.position.set(g.x + 1, g.y + 5.5, g.z + 4.5); camera.lookAt(g.x, 0, g.z + 1.4); } }
+    if (!gameCam){ const g = p.group.position, side = s === 'wall' ? -1 : 1; camera.position.set(g.x + 3.1 * side, g.y + 1.75, g.z - (s === 'wall' ? 1.6 : 0.4)); camera.lookAt(g.x, g.y + (s === 'floor' ? 0.7 : 1.2), g.z + 1.1); camera.fov = fov; if (s === 'floor'){ camera.position.set(g.x + 1, g.y + 5.5, g.z + 4.5); camera.lookAt(g.x, 0, g.z + 1.4); } }
     camera.aspect = w / h; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
     const R = gfx.renderer; R.info.autoReset = false; R.info.reset(); draw(); window.__calls = Math.max(window.__calls || 0, R.info.render.calls); R.info.autoReset = true;
     return R.domElement.toDataURL('image/jpeg', 0.9);
   };
   window.__next = step;
-}, [E.FORM || 'niman', !!E.GAMECAM]);
+}, [E.FORM || 'niman', !!E.GAMECAM, +(E.FOV || 46)]);
 for (const s of DO){
   const dir = path.join(out, s); mkdirSync(dir, { recursive: true });
   await page.evaluate(s => { __stage(s); window.__calls = 0; }, s);

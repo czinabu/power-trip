@@ -55,6 +55,7 @@ import { tireGuard, parryRests, tiredCost } from './jedi/guard-tire.js';
 import { wardStruck } from './jedi/ward.js';
 import { heroGives, heroHolds } from '../enemies/duel-ground.js';
 import { GIVE } from '../data/duel-ground.js';
+import { woodOn } from '../game/wood.js';
 
 /* SHIEN — pressed by several blades (STANCES crowdRiposte { n, r }): at least n duellists within r m of you, so a blow
    taken on the held guard readies its wheeling riposte, as Djem So's guard always does */
@@ -461,6 +462,11 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   if (G.training && player.hp < 1){ player.hp = maxHp() * 0.4; floater(playerPos(), 'AGAIN', '#ffe27a'); }
   // SANDBOX god mode (game/sandbox.js): the blow lands, the hero stays up
   if (G.sandbox && G.sandboxGod && player.hp < 1) player.hp = maxHp();
+  // WOODEN SABERS (game/wood.js): beaten, not killed. You get your breath back, and they give you the room to
+  if (woodOn() && !G.duel && player.hp < 1){
+    player.hp = maxHp(); player.stam = maxStam(); showBanner('BEATEN', 'Catch your breath, then go again', 1.8);
+    for (const e of enemies) if (!e.dead && !e.net && !e.converted && e.dp){ e.state = 'recover'; e.st = 1.6; }
+  }
   // THE CALM after a chapter's last fight (game/aftermath.js): the chapter is already won, so a stray hazard can't undo it
   if (G.calm && player.hp < 1) player.hp = 1;
   if (player.hp <= 0 && G.mode === 'play'){

@@ -149,7 +149,7 @@ import { LOCK, startLock, endLock, duelDefend, eliteRamp, lockPush, baitGuards }
 import { guardMeets, guardState } from './player/jedi/guardline.js';
 import { pvpOn } from './game/pvp-rules.js';
 import { foeBlade, bossBlade, contactPoint } from './player/jedi/clash.js';
-import { bladeSegment } from './player/jedi/bladehit.js';
+import { bladeSegment, offBladeSegment } from './player/jedi/bladehit.js';
 import { updateCoop, partnerShown, partnerInfo, partnerMate } from './net/partner.js';
 import { updateApprentice } from './allies/apprentice.js';
 import { farShadows } from './engine/far-shadow.js';
@@ -456,7 +456,7 @@ window.GAME = { flight: { on: flightOn, start: startFlight, end: endFlight, stat
   FOCUS, focusTier, focusDmgMul, focusRegenMul, addFocus, updateFocus, enemyDmgScale, applySwingDamage,
   hitMarker, spawnBlasterBolt, mandoWeapon, updateBolts, updateHud,
   hazardZones, updateHazardZones, hazardContains, setOverlayState, nav: { NAV, buildNav, updateNav, navSteer, navDist },
-  duel: { DUEL, PERFECT, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, lockPush },
+  duel: { DUEL, PERFECT, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, offBladeSegment, lockPush },
   scars: { scarBody, severLimbs, applyCuts }, aura: { AURA, state: auraState, clear: clearAura, dread, awed }, rise: riseApi,
   tactics: { RAMP, TROOP_MELEE, TROOP_FIRE, PINCER, ORDERS, GRENADE, LUNGE, tacticsRamp, grenades, pushGrenades, throwGrenade },
   squad: { allies, squadWanted, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef, heroCanGoDown },

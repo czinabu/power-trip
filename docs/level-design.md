@@ -528,6 +528,28 @@ own hero and tells the host (`NET_RIDE`). A partner's speeder is `net/partner-bi
 `smoke:speeder` (`ONLY=mate` for whoever rides with you) drives, rams, leaps, presses every key from every saddle and plays the mission as each hero;
 `smoke:coop-speeder` plays it as two.
 
+## The salt flats of Orvane, and a speeder you ride freely (`data/zone-orvane.js`, `speeder/free.js`)
+
+The first world that opens up once a hero's own story is over: an open zone of 960 m (the others are 240 to 384), reached from the ship
+in every hub. Salt Hollow is the very town of the Mandalorian's story, set in the middle, and the freighter of his prologue lies to the
+north-east (`world/zones/orvane-sets.js` runs the missions' own builders and carries them out). Nobody patrols it yet and it has no quests.
+
+- **The layout:** everything is placed by `data/zone-orvane.js` and laid by `world/zones/orvane-plan.js`. Eight places, each a landmark you
+  can see from the last one, joined by roads marked with posts. Keep a road clear for its width and 3 m more: `smoke:orvane` rides every one
+  end to end. The swells of salt (`HILLS`) are for jumping. The middle distance is left empty on purpose: that is what makes it feel big.
+- **The speeder:** a zone has one when it names where it waits (`speeder` in data/zones.js). It goes over the ground, where the chase's
+  stays put while the road runs back under it; the seat, the bikes, the hero's body and the companions' are shared (`D`, `speeder/seat.js`,
+  `speeder/mates.js`). Numbers and words are in `data/free-ride.js`. A and D turn the nose and the view together; the mouse still aims.
+  F gets on, and off once it is slow; out in the open F calls it, unless there are foes about. It is beside you at a waystone and after a fall.
+- **Fairness:** a crash costs health and speed but never the last of it, a post is brushed past, and the map's edge turns you round.
+- **Trails** (`fx/trails.js`): `layTrail(who, …)` cuts the crust for as long as you are in the zone (`fx/tracks.js` is the footprints that
+  fade), and `trailPoints(who)` gives back where they went, for a trail to be read or faked later.
+- **Paths for foes:** past 500 m across, the walking grid (`enemies/nav.js`) covers a window round the hero and slides along with them.
+- **Two players:** each has their own speeder, ridden or parked (`net/partner-bike.js`).
+
+`smoke:orvane` (`HEROES=`) rides it as each hero in about a minute each, `smoke:coop-orvane` as two. `tools/shots/zone-views.mjs` pictures any
+spot in a zone, and `tools/shots/free-ride.mjs` what you see from the saddle.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

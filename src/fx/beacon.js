@@ -48,7 +48,7 @@ void main(){
   vec3 at = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, to = cameraPosition - at;
   vD = length(to); float flat_ = max(length(to.xz), 1e-3);
   vPx = vD * 2.0 / (projectionMatrix[1][1] * 1080.0);
-  float w = max(${f(G.wide)}, vPx * ${f(T.px * 6)}), h = mix(${f(T.high[0])}, ${f(T.high[1])}, smoothstep(${f(T.over[0])}, ${f(T.over[1])}, vD));
+  float w = max(${f(G.wide)}, vPx * ${f(T.px[1] * 6)}), h = mix(${f(T.high[0])}, ${f(T.high[1])}, smoothstep(${f(T.over[0])}, ${f(T.over[1])}, vD));
   vX = position.x * w; vY = position.y * h;
   vec3 side = vec3(to.z, 0.0, -to.x) / flat_;
   gl_Position = projectionMatrix * viewMatrix * vec4(at + side * vX + vec3(0.0, vY, 0.0), 1.0);
@@ -57,12 +57,14 @@ const LIGHT_F = `uniform vec2 uFrom; uniform vec3 uColor; uniform float uOpacity
 void main(){
   float u = clamp(1.0 - vX * vX / ${f(G.wide * G.wide)}, 0.0, 1.0), k = clamp(1.0 - vY / ${f(G.high)}, 0.0, 1.0);
   float glow = u * u * k * k * smoothstep(0.0, 0.3, vY) * ${f(G.level)} * smoothstep(${f(G.near[0])}, ${f(G.near[1])}, vD);
-  float w = max(${f(T.wide)}, max(vPx, fwidth(vX)) * ${f(T.px)}), top = mix(${f(T.high[0])}, ${f(T.high[1])}, smoothstep(${f(T.over[0])}, ${f(T.over[1])}, vD));
+  float away = smoothstep(${f(T.over[0])}, ${f(T.over[1])}, vD), top = mix(${f(T.high[0])}, ${f(T.high[1])}, away);
+  float w = max(${f(T.wide)}, max(vPx, fwidth(vX)) * mix(${f(T.px[0])}, ${f(T.px[1])}, away));
   float t = clamp(1.0 - vY / top, 0.0, 1.0);
-  float thread = exp(-vX * vX / (w * w)) * t * ${f(T.level)} * smoothstep(uFrom.x, uFrom.y, vD);
-  float a = clamp((glow + thread * (1.0 - glow)) * uOpacity, 0.0, 1.0);
+  float show = t * smoothstep(uFrom.x, uFrom.y, vD), thread = exp(-vX * vX / (w * w)) * ${f(T.level)} * show;
+  float dark = exp(-vX * vX / (w * w * 5.0)) * ${f(T.edge)} * away * show;
+  float lit = clamp(glow + thread * (1.0 - glow), 0.0, 1.0), a = lit + dark * (1.0 - lit);
   if (a < 0.003) discard;
-  gl_FragColor = vec4(uColor, a);
+  gl_FragColor = vec4(uColor * mix(0.12, 1.0, lit / a), clamp(a * uOpacity, 0.0, 1.0));
   #include <colorspace_fragment>
 }`;
 export function beaconLight(color, alone){

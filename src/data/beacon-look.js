@@ -23,7 +23,8 @@ export const BEACON_LOOK = {
     from: [12, 40],    // starts to show at the first of these from the camera, whole by the second (m)
     alone: [6, 16],    // ...and the same where no mark on the screen points at the spot (a hub, the training grounds)
     level: 0.8,        // its strength at the foot, thinning out to nothing at the top
-    high: [10, 46], over: [40, 220],   // its height close by and far off, and the distances those are for (m)
-    wide: 0.05, px: 1.6,               // half its width (m), and the fewest pixels that may come to
+    high: [10, 70], over: [40, 220],   // its height close by and far off, and the distances those are for (m)
+    wide: 0.05, px: [1.6, 2.6],               // half its width (m), and the fewest pixels that may come to, close by and far off
+    edge: 0.45,        // the dark edge it takes on far off, which keeps it readable on a bright sky
   },
 };

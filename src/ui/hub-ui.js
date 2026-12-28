@@ -3,7 +3,7 @@
 // and freeing the cursor the way the sandbox panel does. Each station lists what it does: the Temple Map and the waystones
 // travel to any wing (and show who is where in co-op), the Council Table launches the modes, the Training Wing's stations
 // the training grounds, the sandbox and survival, the Archives the codex, your profile and the mission records, the Saber
-// Forge the saber workbench and the customizer.
+// Forge the saber builder and the customizer.
 
 import { G, shared, isGunner } from '../state.js';
 import { renderer } from '../engine/renderer.js';
@@ -20,7 +20,7 @@ import { profileOf, raidsWon, raidWonOn } from '../game/profile.js';
 import { randomArcadeId } from '../data/arcade.js';
 import { openMissionPage } from './missions-ui.js';
 import { openCustomizer } from './customizer.js';
-import { openWorkbench, workbenchOpen } from './workbench.js';
+import { openBuilder, builderOpen } from '../game/ceremony.js';
 import { openKitBench, kitBenchOpen } from './kitbench.js';
 import { setCodex, codexOpen } from './codex-ui.js';
 import { setProfile, profileOpen } from './profile-ui.js';
@@ -69,15 +69,15 @@ import { mastersWaiting } from '../game/masters.js';
 const panel = document.getElementById('hubpanel');
 const isOpen = () => panel.classList.contains('open');
 let station = null, forging = false;
-// the forge's workbench and customizer: DONE goes straight back to the forge
-// (looked at a moment later: the customizer's own SABER WORKBENCH link closes it to open the bench, still at the forge)
+// the forge's saber builder and customizer: DONE goes straight back to the forge
+// (looked at a moment later: the customizer's tab closes it to open a gunner's bench, still at the forge)
 const backToForge = () => setTimeout(() => {
-  if (!forging || workbenchOpen() || kitBenchOpen() || overlay.classList.contains('customizing')) return;   // (or turned to another tab of it: ui/page-tabs.js)
+  if (!forging || builderOpen() || kitBenchOpen() || overlay.classList.contains('customizing')) return;   // (or turned to another tab of it: ui/page-tabs.js)
   forging = false; if (G.fromHub && G.mode === 'menu') goTemple();
 }, 0);
 export const forgeVisit = () => forging && G.fromHub && G.mode === 'menu';   // (the menu bar stays away meanwhile: ui/menubar.js)
 document.addEventListener('customizer-closed', backToForge);
-document.addEventListener('workbench-closed', backToForge);
+document.addEventListener('builder-closed', backToForge);
 document.addEventListener('kitbench-closed', backToForge);
 
 const guest = () => net.role === 'guest' && net.status === 'connected';
@@ -214,7 +214,7 @@ function options(s){
     case 'records': return [B('MISSION RECORDS', 'Every story mission, and what you have cleared', () => { hubToMenu('mode'); hubToMissions(); })];
     case 'forge': {
       const list = [];
-      if (!isGunner()) list.push(B('SABER WORKBENCH', 'Build your lightsaber: its kyber crystal, emitter, grip and pommel', () => { hubToMenu('hero'); forging = true; openWorkbench(); }));
+      if (!isGunner()) list.push(B('BUILD YOUR LIGHTSABER', 'Its crystal, grip, emitter and pommel, piece by piece', () => { hubToMenu('hero'); forging = true; openBuilder(); }));
       else if (G.hero === 'trooper') list.push(B('ARMORY LOCKER', 'Your gear: the DC-15, the power pack, paint, markings, helmet gear and your squad\'s specialist', () => { hubToMenu('hero'); forging = true; openKitBench('trooper'); }));
       else list.push(B('BESKAR FORGE', 'Your armour: the forged sidegrade, your signet, vambraces and chest kit', () => { hubToMenu('hero'); forging = true; openKitBench('mando'); }));
       list.push(B('CUSTOMIZE YOUR HERO', 'Your look: face, robes and armour', () => { hubToMenu('hero'); forging = true; openCustomizer(); }));

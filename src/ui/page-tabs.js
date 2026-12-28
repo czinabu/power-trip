@@ -3,11 +3,11 @@
 // (ui/kitbench.js). They stay separate screens, each with its own stage, but read as two pages of one: the second tab is the
 // hero's own bench (LOCKER for the trooper, FORGE for the Mando: data/hero-benches.js). A click on a tab, or the pad's
 // LB / RB (engine/gamepad.js), sends 'hero-page' with the page wanted; ui/customizer.js does the switch.
-// The Jedi gets no tabs: the saber is built only at the SABER WORKBENCH (the temple's forge, or the menu's SABER button:
-// ui/workbench.js), so the customizer is the Jedi's look alone and the workbench stands on its own.
+// The Jedi gets no tabs: the saber is built only at the SABER BUILDER (the temple's forge, or the menu's SABER button:
+// game/ceremony.js), so the customizer is the Jedi's look alone and the builder stands on its own.
 import { BENCH_BUTTON } from '../data/hero-benches.js';
 
-// the heroes whose bench is a page of the customizer (the Jedi's saber workbench is not)
+// the heroes whose bench is a page of the customizer (the Jedi's saber builder is not)
 const TABBED = new Set(['trooper', 'mando']);
 
 export function pageTabs(hero, on){

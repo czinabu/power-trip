@@ -3,7 +3,7 @@
 // hidden temple on Tython, the clone citadel on Kamino…), whose wings share the temple's plan and station spots:
 //   · in from the title screen's tile, the station prompt at the temple map, H opens its panel, fast travel to a wing;
 //   · walking through a great door loads the wing beyond, arriving at its door back;
-//   · the forge's saber workbench and forms page open on their own, no pause screen behind them;
+//   · the forge's saber builder and forms page open on their own, no pause screen behind them;
 //   · every station's mode launches from its panel (the council's arcade, the sandbox, survival, the training grounds)
 //     and RETURN TO THE TEMPLE brings the run back to it; the codex and the forge's customizer open over it and close
 //     back into it.
@@ -165,13 +165,13 @@ for (const hero of HEROES){
     await page.waitForTimeout(500);
     check(await page.evaluate(() => document.getElementById('overlay').classList.contains('customizing')), `${hero}: the customizer opens`);
     // APPEARANCE | LOCKER / FORGE: the tab turns to the hero's bench and back, still at the forge (ui/page-tabs.js). The Jedi's
-    // customizer has no tabs, on purpose: the saber is built only at the workbench, checked below
+    // customizer has no tabs, on purpose: the saber is built only in the saber builder, checked below
     if (hero === 'jedi') check(await page.locator('#czpage [data-pg]').count() === 0, `${hero}: the customizer has no bench tab`);
     else {
       await page.click('#czpage [data-pg="bench"]');
       await page.waitForTimeout(300);
       check(await page.evaluate(() => { const o = document.getElementById('overlay');
-        return !o.classList.contains('customizing') && (document.getElementById('workbench').classList.contains('open') || o.classList.contains('kitbench')); }), `${hero}: the bench tab opens the hero's bench`);
+        return !o.classList.contains('customizing') && o.classList.contains('kitbench'); }), `${hero}: the bench tab opens the hero's bench`);
       await page.click('.pg-tabs [data-pg="look"]:not(#czpage *)');
       await page.waitForTimeout(300);
       check(await page.evaluate(() => GAME.G.mode === 'menu' && document.getElementById('overlay').classList.contains('customizing')), `${hero}: the appearance tab comes back to the customizer, not the forge`);
@@ -179,12 +179,12 @@ for (const hero of HEROES){
     await page.click('#czdone');
     check(await inHub(P.forge), `${hero}: DONE goes back to the forge`);
     if (hero === 'jedi'){
-      // the SABER WORKBENCH, its own screen, and back
-      check(await station(...at('bench'), 'SABER WORKBENCH'), `${hero}: the forge bench offers the saber workbench`);
-      check(await page.waitForFunction(() => document.getElementById('workbench').classList.contains('open'), null, { timeout: 10000 }).then(() => true, () => false), `${hero}: the workbench opens`);
-      check(await page.evaluate(() => !document.getElementById('overlay').classList.contains('customizing')), `${hero}: the workbench is not the customizer`);
-      await page.click('#wbdone');
-      check(await inHub(P.forge), `${hero}: the workbench's DONE goes back to the forge`);
+      // the SABER BUILDER, its own screen, and back
+      check(await station(...at('bench'), 'BUILD YOUR LIGHTSABER'), `${hero}: the forge bench offers the saber builder`);
+      check(await page.waitForFunction(() => document.body.classList.contains('saber-builder'), null, { timeout: 10000 }).then(() => true, () => false), `${hero}: the builder opens`);
+      check(await page.evaluate(() => !document.getElementById('overlay').classList.contains('customizing')), `${hero}: the builder is not the customizer`);
+      await page.click('#ceremony [data-done]');
+      check(await inHub(P.forge), `${hero}: the builder's DONE goes back to the forge`);
       // FORMS & MASTERY over the temple, with no pause screen behind it
       check(await station(...at('bench'), 'FORMS & MASTERY'), `${hero}: the forge bench offers forms & mastery`);
       await page.waitForTimeout(500);

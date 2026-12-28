@@ -2,10 +2,13 @@
 // THE SABER CEREMONY'S SET (game/ceremony.js runs the scene, data/ceremony.js has its words): the temple dojo in the hours
 // before dawn, moonlight through one tall window, candles on the boards, and the Jedi on their knees with the pieces of a
 // lightsaber hanging in the air in front of them. It is its own scene, drawn through the game's own post while it is up
-// (ui/showcase.js renderShowcase hands it the frame, as it does the workbench).
+// (ui/showcase.js renderShowcase hands it the frame).
 //
 // What is on the floor and in the air is one saber built from the picks (player/model buildSaberModel), its pieces moved
 // apart: `raise` lifts them off the cloth, `join` slides them home, `lit` runs the blade out, `take` puts it in the hand.
+// THE BUILDER (`free`) is the same room with the pieces already up: closer, quicker, and `glow` puts the saber together and
+// lights it, or takes it apart again, in whatever order that takes. A drag turns the pieces (turnStage), and a piece can be
+// pointed at (pieceAt).
 
 import * as THREE from 'three';
 import { composer, renderPass, scene, camera, bloomPass, standPost, hemi } from '../engine/renderer.js';
@@ -39,10 +42,14 @@ const SHOTS = {
   wide: { at: V(1.6, 1.25, 5.0), to: V(-0.42, 0.86, 0), rate: 9 },
   near: { at: V(0.24, 1.16, 3.5), to: V(0.03, 1.0, 0.2), rate: 1.1 },
   lit: { at: V(1.15, 0.92, 3.75), to: V(-0.02, 1.2, 0.1), rate: 0.75 },
+  close: { at: V(0.2, 1.2, 3.95), to: V(0.03, 1.0, 0.2), rate: 1.6 },     // the builder: the pieces
+  held: { at: V(1.3, 1.15, 6.5), to: V(0.05, 1.3, 0.1), rate: 1.5 },          // ...and the lit saber, whole
 };
+// how far up the picture each one sits, clear of the words under it (of the screen's height): wide, upright phone, phone on its side
+const LIFT = { near: [0.1, 0.12, 0.17], close: [0.1, 0.13, 0.12], held: [0.13, 0.11, 0.13], lit: [0.03, 0.03, 0.03], wide: [0.09, 0.09, 0.09] };
 
 let set = null, cam = null, bits = null;   // built the first time it is asked for
-const C = { open: false, fig: null, vael: null, saber: null, col: 0x35c8ff, t: 0, shot: 'wide', focus: null, raise: 0, join: 0, take: 0, lit: 0, want: { raise: 0, join: 0, take: 0, lit: 0 }, swap: {}, flash: 0 };
+const C = { open: false, fig: null, vael: null, saber: null, col: 0x35c8ff, t: 0, shot: 'wide', focus: null, raise: 0, join: 0, take: 0, lit: 0, want: { raise: 0, join: 0, take: 0, lit: 0 }, swap: {}, flash: 0, free: false, glow: false, turn: 0, spin: 0, orbit: 0, hover: null };
 export const stageOpen = () => C.open;
 export const stageState = C;
 
@@ -162,7 +169,8 @@ const colorOf = (look) => look.jedi.saber != null ? look.jedi.saber : ((STANCES[
 let old = [];
 export function setStageSaber(picks, row = null){
   const look = lookOf(picks), w = buildSaberModel(look);
-  if (C.saber){ C.saber.group.removeFromParent(); for (const m of old) m.dispose(); old = []; C.saber.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) old.push(...[].concat(o.material)); }); }   // (its materials a rebuild later: ui/bench-stage.js)
+  w.group.traverse(o => { if (o.geometry) o.geometry = o.geometry.clone(); });   // (its own copies: a part's shape is shared, and the shelf's pictures throw theirs away while this one still hangs here)
+  if (C.saber){ C.saber.group.removeFromParent(); for (const m of old) m.dispose(); old = []; C.saber.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) old.push(...[].concat(o.material)); }); }   // (its materials a rebuild later: disposed at once, their programs would go with them and be compiled again for the new one, a hitch a pick)
   C.col = colorOf(look);
   w.light.removeFromParent(); w.staff.hilt.visible = false;
   w.glow.material.color.setHex(C.col);
@@ -188,17 +196,17 @@ function lay(dt){
   const drop = (AIR.y - CLOTH.y) / SCALE, away = (CLOTH.z - AIR.z) / SCALE;
   for (const k in PIECES){
     const g = P && P[k], T = PIECES[k]; if (!g) continue;
-    const up = smooth((C.raise - T.late * 0.6) / (1 - T.late * 0.6)), apart = 1 - join, on = C.focus === (k === 'body' ? 'hilt' : k) ? 1 : 0;
+    const up = smooth((C.raise - T.late * 0.6) / (1 - T.late * 0.6)), apart = 1 - join, own = k === 'body' ? 'hilt' : k, on = C.focus === own ? 1 : C.hover === own ? 0.5 : 0;
     T.on = mix(T.on || 0, on, Math.min(1, dt * 5));
     const s = C.swap[k] = Math.max(0, (C.swap[k] || 0) - dt * 2.6);
     const bob = Math.sin(C.t * 1.2 + T.late * 20) * 0.006 * up * apart;
     g.position.set((1 - up) * drop + bob - T.on * 0.03 * apart + s * s * 0.05, T.out * apart * mix(1, 0.8, 1 - up), (1 - up) * away + (T.z + T.on * 0.11) * apart * up);
     T.a = (T.a || 0) + dt * T.turn * (1 + T.on * 1.4);
-    g.rotation.y = T.a * apart * up + join * 0;
-    g.scale.setScalar((1 + T.on * 0.1 * apart) * (1 - s * 0.45));
+    g.rotation.y = T.a * apart * up + C.turn * (1 - take);
+    g.scale.setScalar((1 + T.on * 0.1 * apart) * (1 - s * 0.45 * (0.2 + 0.8 * apart)));
   }
   // the crystal: over the gap between the grip and the emitter, then down into it
-  const cr = bits.crystal, up = smooth((C.raise - 0.3) / 0.7), on = C.focus === 'saber' ? 1 : 0;
+  const cr = bits.crystal, up = smooth((C.raise - 0.3) / 0.7), on = C.focus === 'saber' ? 1 : C.hover === 'saber' ? 0.5 : 0;
   C.on = mix(C.on || 0, on, Math.min(1, dt * 5)); const sw = C.swap.crystal = Math.max(0, (C.swap.crystal || 0) - dt * 2.4);
   w.group.updateMatrixWorld(true); _p.set(0, 0.12, 0); w.bladeRoot.localToWorld(_p);
   const inside = smooth(C.join * 1.6);
@@ -212,19 +220,20 @@ function lay(dt){
   const s = Math.max(0.02, lit); w.blade.scale.y = s; w.blade.position.y = 0.17 + 0.78 * s; w.glow.scale.y = s; w.glow.position.y = 0.15 + 0.8 * s; fitStaffBlades(w.blade, w.glow, w.staff, s);
   if (lit > 0.01){ _p.set(0, 0.17 + 0.8 * s, 0.1); w.bladeRoot.localToWorld(_p); bits.kyber.position.copy(_p); } else bits.kyber.position.copy(cr.position);
   C.flash = Math.max(0, C.flash - dt * 1.6);
-  bits.kyber.intensity = (0.2 + 0.5 * up + C.on * 0.8 + sw * 2.5) * (1 - lit) + lit * (2.9 + Math.sin(C.t * 31) * 0.12) + C.flash * 9;
+  bits.kyber.intensity = (0.2 + 0.4 * up + C.on * 0.25 + sw * 2) * (1 - lit) + lit * (2.9 + Math.sin(C.t * 31) * 0.12) + C.flash * 9;
 }
 
 /* ---------- opened, closed, drawn ---------- */
-export function openStage(picks, { master = false } = {}){
+export function openStage(picks, { master = false, free = false } = {}){
   if (!set) build();
-  Object.assign(C, { open: true, t: 0, shot: 'wide', focus: null, raise: 0, join: 0, take: 0, lit: 0, holding: false, gaze: 0, flash: 0, swap: {}, want: { raise: 0, join: 0, take: 0, lit: 0 } });
+  Object.assign(C, { open: true, t: 0, shot: 'wide', focus: null, raise: 0, join: 0, take: 0, lit: 0, holding: false, gaze: 0, flash: 0, swap: {}, want: { raise: 0, join: 0, take: 0, lit: 0 }, free, glow: false, turn: 0, spin: 0, orbit: 0, hover: null });
+  if (free) Object.assign(C, { shot: 'close', raise: 0.35 }), C.want.raise = 1;
   C.fig = figure(lookOf(picks));
   C.fig.saberHand.traverse(o => o.layers.set(1));   // (the hand closes on it, and the one that was just built is what is seen there)
   if (master){ C.vael = figure(mergeLook(lookOf({}), CAST['MASTER VAEL'].look)); stand(C.vael); set.updateMatrixWorld(true); settleCloth(C.vael); }
   setStageSaber(picks);
   kneel(C.fig, 0); set.updateMatrixWorld(true); holdHands(C.fig, 1); settleCloth(C.fig);
-  cam.userData.at = SHOTS.wide.at.clone(); cam.userData.to = SHOTS.wide.to.clone();
+  cam.userData.at = SHOTS[C.shot].at.clone(); cam.userData.to = SHOTS[C.shot].to.clone(); cam.userData.lift = null;
 }
 export function closeStage(){
   if (!C.open) return;
@@ -235,7 +244,10 @@ export function closeStage(){
 const RATES = { raise: 0.7, join: 0.8, take: 0.9, lit: 2.6 };   // a second: how fast each goes to what is wanted of it
 export function stepStage(dt){
   C.t += dt;
-  for (const k in RATES) if (C[k] !== C.want[k]){ const d = C.want[k] - C[k], n = dt * RATES[k]; C[k] = Math.abs(d) <= n ? C.want[k] : C[k] + Math.sign(d) * n; }
+  // the builder's saber, put together or taken apart: each step waits for the one before it
+  if (C.free){ const W = C.want, on = C.glow; W.join = on || C.take > 0 ? 1 : 0; W.take = on ? +(C.join >= 1) : +(C.lit > 0); W.lit = +(on && C.take >= 1); C.shot = on ? 'held' : 'close'; }
+  if (Math.abs(C.spin) > 0.01){ C.turn += C.spin * dt; C.spin *= Math.exp(-dt * 3); }
+  for (const k in RATES) if (C[k] !== C.want[k]){ const d = C.want[k] - C[k], n = dt * RATES[k] * (C.free && k !== 'raise' ? 2 : 1); C[k] = Math.abs(d) <= n ? C.want[k] : C[k] + Math.sign(d) * n; }
   kneel(C.fig, dt); set.updateMatrixWorld(true); lay(dt);
   const f = C.fig; holdHands(f, dt); blink(f, dt); stepCloth(f, dt, 0.03);
   if (C.vael) blink(C.vael, dt);
@@ -244,12 +256,31 @@ export function stepStage(dt){
   bits.dust.position.set(Math.sin(C.t * 0.07) * 0.2, (C.t * 0.012) % 0.3, 0);
   // the camera
   const shot = SHOTS[C.shot], U = cam.userData, k = shot.rate > 5 ? 1 : 1 - Math.exp(-dt * shot.rate * 1.6), aspect = innerWidth / innerHeight, tall = aspect < 1.2;
-  const lean = C.focus && C.shot === 'near' ? (C.focus === 'emitter' ? 0.16 : C.focus === 'pommel' ? -0.16 : 0) : 0;
-  _s.copy(shot.at); _s.x += lean * 0.6; U.at.lerp(_s, k); _s.copy(shot.to); _s.x += lean; U.to.lerp(_s, k); _s.set(1, 1, 1);
+  const lean = C.focus && (C.shot === 'near' || C.shot === 'close') ? (C.focus === 'emitter' ? 0.16 : C.focus === 'pommel' ? -0.16 : 0) : 0;
+  _s.copy(shot.at); _s.x += lean * 0.6 + (C.shot === 'held' ? C.orbit : 0); U.at.lerp(_s, k); _s.copy(shot.to); _s.x += lean; U.to.lerp(_s, k); _s.set(1, 1, 1);
   const back = tall ? Math.min(2, 1.25 / aspect) : 1;
-  cam.aspect = aspect; cam.setViewOffset(innerWidth, innerHeight, 0, (C.shot === 'near' ? (innerHeight < 480 ? 0.17 : tall ? 0.12 : 0.1) : C.shot === 'lit' ? 0.03 : 0.09) * innerHeight, innerWidth, innerHeight);
+  const lift = LIFT[C.shot][innerHeight < 480 ? 2 : tall ? 1 : 0]; U.lift = U.lift == null || !C.free ? lift : mix(U.lift, lift, k);
+  cam.aspect = aspect; cam.setViewOffset(innerWidth, innerHeight, 0, U.lift * innerHeight, innerWidth, innerHeight);
   cam.position.copy(U.at).sub(U.to).multiplyScalar(back).add(U.to); cam.position.x += Math.sin(C.t * 0.23) * 0.05; cam.position.y += Math.sin(C.t * 0.31) * 0.02;
   cam.lookAt(U.to); cam.updateProjectionMatrix();
+}
+// a drag, in radians: the pieces turn on the hilt's axis; the lit saber is looked at from further round
+export function turnStage(rad, speed = 0){
+  if (C.glow){ C.orbit = Math.max(-1.7, Math.min(1.2, C.orbit - rad * 0.8)); return; }
+  C.turn += rad; C.spin = speed;
+}
+// the piece under a spot on the screen, by its row, or null: each piece's box as it is seen, and a finger's width round it
+export function pieceAt(x, y, room = 12){
+  const P = C.saber && C.saber.bladeRoot.userData.pieces; if (!P || C.join > 0.05 || C.raise < 0.8) return null;
+  let best = null, near = 1e9;
+  for (const [row, o] of [['saber', bits.crystal], ['emitter', P.emitter], ['hilt', P.body], ['pommel', P.pommel]]){
+    if (!o) continue;
+    _box.setFromObject(o); let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
+    for (let i = 0; i < 8; i++){ _p.set(i & 1 ? _box.max.x : _box.min.x, i & 2 ? _box.max.y : _box.min.y, i & 4 ? _box.max.z : _box.min.z).project(cam); const px = (_p.x + 1) / 2 * innerWidth, py = (1 - _p.y) / 2 * innerHeight; l = Math.min(l, px); r = Math.max(r, px); t = Math.min(t, py); b = Math.max(b, py); }
+    if (x < l - room || x > r + room || y < t - room || y > b + room) continue;
+    const d = Math.hypot(x - (l + r) / 2, y - (t + b) / 2); if (d < near){ near = d; best = row; }
+  }
+  return best;
 }
 export function renderStage(dt, bloomAt){
   stepStage(Math.min(dt, 0.1));

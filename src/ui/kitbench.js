@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE ARMORY LOCKER (the trooper) and THE BESKAR FORGE (the Mando): the gunners' version of the Jedi's SABER WORKBENCH
-// (ui/workbench.js), opened from the main menu's bench button (LOCKER / FORGE, where the Jedi's says SABER), the
+// (game/ceremony.js), opened from the main menu's bench button (LOCKER / FORGE, where the Jedi's says SABER), the
 // customizer's link, or a hub's forge station (ui/hub-ui.js). The hero stands on the showcase turntable (ui/showcase.js)
 // wearing every pick as it's made, in the bench's own room (ui/kit-stage.js: a Kamino armory bay, the Armorer's cave)
 // instead of the customizer's sky; this is the panel beside it: a rail of the hero's bench slots
@@ -18,6 +18,7 @@ import { profileOf, partsOwned, partsTotal, runLive } from '../game/profile.js';
 import { chapterOrder, forHero } from '../data/campaign.js';
 import { loadPicks, savePicks } from '../player/mesh.js';
 import { pageTabs, pageTabClick } from './page-tabs.js';
+import { openBuilder } from '../game/ceremony.js';
 import { slotRail, slotBody, lockFold, keepScroll, putScroll } from './bench-panel.js';
 import { restyleShowcase, focusShowcase, spinShowcase, showcaseRifle, showcaseKit } from './showcase.js';
 
@@ -106,7 +107,7 @@ function render(keep = false){
   putScroll(panel, was);
 }
 
-// open the hero's bench (the trooper's locker or the Mando's forge). The Jedi's is the saber workbench (ui/workbench.js)
+// open the hero's bench (the trooper's locker or the Mando's forge). The Jedi's is the saber builder (game/ceremony.js)
 export function openKitBench(h = G.hero){
   if (h !== 'trooper' && h !== 'mando') return false;
   audioInit();
@@ -158,3 +159,6 @@ let dragX = null;
 panel.addEventListener('pointerdown', (e) => { if (e.target === panel){ dragX = e.clientX; panel.setPointerCapture(e.pointerId); } });
 panel.addEventListener('pointermove', (e) => { if (dragX !== null){ spinShowcase((e.clientX - dragX) * 0.01); dragX = e.clientX; } });
 for (const ev of ['pointerup', 'pointercancel']) panel.addEventListener(ev, () => { dragX = null; });
+// the menu's bench button, for whoever is picked: the locker, the forge or the Jedi's saber builder
+const wbBtn = document.getElementById('wbBtn');
+if (wbBtn) wbBtn.addEventListener('click', (e) => { e.stopPropagation(); if (!openKitBench(G.hero)) openBuilder(); });

@@ -5,7 +5,7 @@
 //   palette  — colour per material name (hex); anything left out uses the default below
 //   build    — proportions: bulk (limb thickness), shoulders (chest width), head (head size). Joint positions never
 //              change, so animations and hitboxes stay identical whatever the build. child: a child's head (child.js).
-//   hilt     — the Jedi's saber, as the workbench built it: { body, emitter, pommel } (model/hilt.js)
+//   hilt     — the Jedi's saber, as the saber builder built it: { body, emitter, pommel } (model/hilt.js)
 //   guns     — the Mando's blasters and long guns: { finish } (model/weapons.js GUN_FINISH)
 //   rifle    — the trooper's DC-15, as the armory locker built it: { stock, finish } (model/weapons.js dc15)
 //   seams    — the Mando's glowing armour lines (VFX can pulse these later)
@@ -24,7 +24,7 @@ export const DEFAULT_LOOK = {
       // (clonewar: the armour's plate, and cwmark: what is painted on it; left out, the plate stays bone and unpainted)
     },
     build: { bulk: 1, shoulders: 1, head: 1 },
-    hilt: { body: 'apprentice', emitter: 'plain', pommel: 'cap' },   // the saber the workbench builds (model/hilt.js, data/saber-parts.js)
+    hilt: { body: 'apprentice', emitter: 'plain', pommel: 'cap' },   // the saber the saber builder builds (model/hilt.js, data/saber-parts.js)
   },
   mando: {
     parts: { legs: 'armored', torso: 'cuirass', arms: 'pauldrons', helmet: 'tvisor', cape: 'half', jetpack: 'standard',

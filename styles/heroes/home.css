@@ -8,7 +8,7 @@
    · the Mandalorian: the forge. A slab of beskar with a cut edge, slanted tabs, CONTINUE struck in hot ember
    · the trooper: the orders. A ruled black readout, numbered tabs and lines, CONTINUE on an armour-white plate
    ============================================================ */
-#overlay{--nav-h:62px}
+:root{--nav-h:62px}
 
 /* ======================= THE BAR ======================= */
 #menubar,#herodock,#navhint{display:none}
@@ -56,11 +56,11 @@ body.pad-ps .mb-k[data-k="prev"]::before{content:'L1'} body.pad-ps .mb-k[data-k=
 
 /* a page open under the bar keeps clear of it */
 #overlay.nav-page :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#profile,#forms){padding-top:calc(var(--nav-h) + 14px)}
-#overlay.nav-page :is(.wb-panel,.kb-panel){top:calc(var(--nav-h) + 14px);max-height:calc(100% - var(--nav-h) - 38px)}
+#overlay.nav-page .kb-panel{top:calc(var(--nav-h) + 14px);max-height:calc(100% - var(--nav-h) - 38px)}
 #overlay.nav-page .howto-panel.fm-compact{max-height:calc(100vh - var(--nav-h) - 38px)}
 #overlay.nav-page .pg-tabs{display:none}   /* (the bar has the same two tabs; at a hub's forge, with no bar, they stay) */
 
-#overlay.kitbench::before,body.wb-open #overlay::before{display:none}   /* (the benches have their own room behind them) */
+#overlay.kitbench::before{display:none}   /* (the benches have their own room behind them) */
 
 /* ======================= THE COLUMN ======================= */
 #overlay.st-menu{background:none}
@@ -251,7 +251,7 @@ html.desktop-app #overlay.st-menu.tab-system .ov-actions :is(#updBtn.on,#exitBtn
 @media (max-width:1560px){#overlay.st-menu .herocard .hi{display:none} #overlay:is(.st-menu,.vpicking) .herocard{padding:12px 11px}}
 @media (max-width:1180px){#fileline .fl-next{display:none} .mb-tab{padding:0 14px;font-size:15px} [data-hero="mando"] .mb-tab{padding:0 20px}}
 @media (max-height:760px){
-  #overlay{--nav-h:54px}
+  :root{--nav-h:54px}
   #overlay.st-menu .ov-inner{padding-bottom:46px}
   #overlay.st-menu .ov-head h1{font-size:44px}
   #overlay.st-menu #setup{margin-top:12px}
@@ -259,7 +259,7 @@ html.desktop-app #overlay.st-menu.tab-system .ov-actions :is(#updBtn.on,#exitBtn
 }
 /* a phone on its side: the bar and dock shrink, the logo goes, the column scrolls */
 @media (max-height:520px){
-  #overlay{--nav-h:44px}
+  :root{--nav-h:44px}
   #overlay.st-menu .ov-head h1{display:none}
   #overlay.st-menu #setup{margin-top:0}
   #overlay.st-menu .ov-inner{width:calc(56vw - 5.2vw - 28px);padding-bottom:30px}
@@ -283,7 +283,7 @@ html.desktop-app #overlay.st-menu.tab-system .ov-actions :is(#updBtn.on,#exitBtn
 }
 /* a phone held up: one column, the hero showing between it and the dock */
 @media (max-width:760px) and (min-height:521px){
-  #overlay{--nav-h:52px}
+  :root{--nav-h:52px}
   #overlay.nav-on #menubar{padding:0 8px;gap:4px}
   .mb-tabs{flex:1 1 auto;gap:0}
   .mb-tab{flex:1 1 auto;justify-content:center;padding:0 6px;font-size:14px;letter-spacing:.02em}

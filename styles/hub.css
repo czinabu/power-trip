@@ -39,7 +39,7 @@ body.cutscene :is(#hubp,#zonep,#zoneqp,#secp,#sneakp,#mercyp){opacity:0 !importa
 
 /* a page opened from a temple station (the codex, the holocron, the forms): over the temple alone, the pause screen it
    lives on kept out of sight under it (ui/menus.js hubOpenPanel) */
-#overlay.hubpage > :not(#codex):not(#profile):not(#forms):not(#workbench):not(#kitbench){visibility:hidden}
+#overlay.hubpage > :not(#codex):not(#profile):not(#forms):not(#kitbench){visibility:hidden}
 .hb-o.off.ready b{color:#7aff9a}
 
 /* a beaten foe on its knees (game/alignment.js): SPARE it, or strike it down */

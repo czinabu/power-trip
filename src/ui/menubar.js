@@ -10,7 +10,7 @@ import { G } from '../state.js';
 import { overlay, menuTab, setMenuTab, menuStep, isMenuState, showMenuStep } from './menus.js';
 import { closeMissionPage } from './missions-ui.js';
 import { closeCustomizer } from './customizer.js';
-import { closeWorkbench, workbenchOpen } from './workbench.js';
+import { closeBuilder, builderOpen } from '../game/ceremony.js';
 import { closeKitBench, kitBenchOpen } from './kitbench.js';
 import { setCodex } from './codex-ui.js';
 import { setProfile } from './profile-ui.js';
@@ -27,7 +27,7 @@ const press = (sel) => { const el = document.querySelector(sel); if (el) el.clic
 /* ---------- the pages: the button that opens each, how to tell it is open, how it closes ---------- */
 const PAGES = {
   look:     { tab: 'hero', btn: 'cztoggle', name: () => 'APPEARANCE', on: () => overlay.classList.contains('customizing'), close: closeCustomizer },
-  bench:    { tab: 'hero', btn: 'wbBtn', name: () => BENCH_BUTTON[G.hero] || 'SABER', on: () => workbenchOpen() || kitBenchOpen(), close: () => { closeWorkbench(); closeKitBench(); } },
+  bench:    { tab: 'hero', btn: 'wbBtn', name: () => BENCH_BUTTON[G.hero] || 'SABER', on: () => builderOpen() || kitBenchOpen(), close: () => { closeBuilder(); closeKitBench(); } },
   // (BEFORE THE FIGHT is the same panel on the way into a run: it has a FIGHT button, and is no page of the menu)
   mastery:  { tab: 'hero', btn: 'formsBtn', name: () => G.hero === 'jedi' ? 'MASTERY' : 'ARMORY', on: () => open('forms') && !document.querySelector('#forms [data-go]'), close: () => press('#forms .howto-x') },
   profile:  { tab: 'hero', btn: 'pfBtn', name: () => 'PROFILE', on: () => open('profile') && !G.skillSelect, close: () => setProfile(false) },

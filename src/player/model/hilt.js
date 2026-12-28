@@ -194,7 +194,7 @@ const POMMELS = {
   },
 };
 
-/* build the hilt into the saber root, each piece its own group so the workbench can lay them out apart (ui/bench-stage.js);
+/* build the hilt into the saber root, each piece its own group so the saber builder can lay them out apart (ui/ceremony-stage.js);
    returns { body, emitter, pommel } (the pommel hides while the saber staff is out) */
 export function buildHilt(S, root, parts = {}){
   const body = FINISH[parts.body] ? parts.body : 'apprentice', F = FINISH[body];

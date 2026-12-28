@@ -2,7 +2,7 @@
 // THE GUNNERS' BENCH SETS (ui/kitbench.js is their panel): the rooms the hero stands in while the trooper's ARMORY
 // LOCKER or the Mando's BESKAR FORGE is open, in place of the customizer's painted sky and turntable (ui/showcase.js
 // swaps them in, and the hero on the stand is the same figure, wearing each pick as it is made). The Jedi's saber
-// workbench has its own (ui/bench-stage.js).
+// saber builder has its own (ui/ceremony-stage.js).
 //
 // THE ARMORY: a Kamino armory bay. White locker banks with the legion stripe, two stood open on a rifle and a helmet,
 // a weapons rack, a storm hammering the long window, strip lights in the ceiling, and the trooper on a fitting pad

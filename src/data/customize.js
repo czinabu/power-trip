@@ -6,7 +6,7 @@
 //   kind 'color' draws round swatches (`sw` is the swatch colour, or the first palette colour when left out)
 //   kind 'part'  draws named chips
 // Add an option: append it to a row. Add an outfit piece: write the variant in jedi.js / mando.js, then name it here.
-// `earn: {...}` (the workbench's saber parts, data/saber-parts.js; a look a rank brings, data/rank-looks.js) keeps it locked
+// `earn: {...}` (the saber's parts, data/saber-parts.js; a look a rank brings, data/rank-looks.js) keeps it locked
 // until the hero's PROFILE has earned it: kept across every run and NEW GAME, unlike a chapter `unlock`.
 // `unlock: '<chapter id>'` (data/campaign.js) keeps an option locked until that chapter of the hero's own campaign is
 // cleared, and it is announced at that chapter's close; `unlock: 'won'` until the hero's campaign is beaten. An option
@@ -23,7 +23,7 @@ import { rankRow, rankOptions } from './rank-looks.js';
 import { lookRowsOf } from './hero-benches.js';
 
 const pal = (palette) => ({ palette });
-// the workbench's parts as customizer rows: a crystal sets the blade colour, a part its piece of the hilt (look.jedi.hilt)
+// the saber builder's parts as customizer rows: a crystal sets the blade colour, a part its piece of the hilt (look.jedi.hilt)
 const PIECE = { hilt: 'body', emitter: 'emitter', pommel: 'pommel' };
 function benchRows(){
   return BENCH.map(r => ({ id: r.id, label: r.label, kind: r.id === 'saber' ? 'color' : 'part', bench: true,
@@ -185,7 +185,7 @@ export const CUSTOMIZE = {
       { id: 'copper', name: 'Copper',     set: pal({ trim: 0xa85c38 }) },
       { id: 'gold',   name: 'Gold',       set: pal({ trim: 0xe0b040 }), unlock: 'won' },
     ] },
-    // THE SABER WORKBENCH's rows (data/saber-parts.js): the kyber crystal (the blade's colour: the form's own, blue / green /
+    // THE SABER BUILDER's rows (data/saber-parts.js): the kyber crystal (the blade's colour: the form's own, blue / green /
     // violet so the colour tells the stance, or a crystal in a hue no form uses), the hilt, the emitter and the pommel.
     // `bench` rows show on the customizer's SABER tab, not its LOOKS; their parts are earned (`earn`, game/wardrobe.js)
     ...benchRows(),

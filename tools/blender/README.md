@@ -90,7 +90,7 @@ body's own surface with `grown()`, then folded), the obi, belt, bracers and boot
 - `jedi_head.py`: the sculpted face, eyes, lids, brows and jaw. It is drawn finer once (`finer()`), ships its own calm normals, and the dark of the mouth (`maw`) hangs from the backs of the lips. See every
   expression with `tools/shots/faces.mjs`. The fine lines are `CREASE`, the neck and collarbones `neck_form`; the redness of lips and cheeks is `flush` in `model/face.js`. The thinned heads of everyone else: `faces-npc.mjs`. The game moves the last three (`model/jedi.js` `faceJoints`,
   `model/life.js`), so a new piece that sits on them needs their weights.
-- `jedi_hair.py`: every hairstyle and beard. Under a raised hood the long ones swap to `swept` (`model/index.js`). `long`, `waves` and `locs` hang loose: the
+- `jedi_hair.py`: every hairstyle and beard. A full beard's cheek line is `CHEEK`, and a see-through film (`shadefilm`) carries it a little further so it doesn't end like a sheet. Under a raised hood the long ones swap to `swept` (`model/index.js`). `long`, `waves` and `locs` hang loose: the
   game sorts what falls below the ears into simulated strands (`model/hair.js`), so a new loose style only needs a line in its `HAIR`.
   It always lies outside the outfit: `model/shell.js` reads the surface off whatever is worn, so a new outfit needs no setup. Check it with
   `tools/shots/hair-clip.mjs` (the Jedi) and `npc-hair.mjs` (everyone else, `enemies/loosehair.js`).

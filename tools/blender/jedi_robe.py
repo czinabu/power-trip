@@ -138,44 +138,16 @@ R2.s = [max(t, 0.9 * min(1, 2 * crease(p, w))) for t, p, w in zip(R2.s, R2.v, W2
 file('jedi__robe__robe__robe-outer', R2, W2, occlude=False, ao=0.3)
 _low = {(round(p.x, 5), round(p.y, 5), round(p.z, 5)) for p, c in zip(R2.v, _core) if c and p.y < HEMY + 0.035}      # no line and no lit edge where the body runs on into the skirts
 PIECES[-1]['ink'] = lambda p: (lambda q: 0.0 if q in _low else _crease.get(q, 1.0))((round(p.x, 5), round(p.y, 5), round(p.z, 5)))
-# ---- the cowl: cloth slumped over the shoulders, laid out by rays from a point inside the chest
+# ---- the cowl: cloth lying on the shoulders, laid out by rays from a point inside the chest
 CO = Vector((0, 1.80, -0.02))
-def cowl(on, hem, lift, open_, folds, rows=11, n=48, top=58, tone=1.0):
-    """hem(az): how far down it comes (degrees of elevation from CO); lift(az, t); open_: half the gap at the throat"""
-    M = Mesh(); R = []
-    for k in range(rows + 1):
-        t = k / rows; ring = []
-        for i in range(n + 1):
-            az = lerp(open_, 360 - open_, i / n); a = math.radians(az); el = math.radians(lerp(top, hem(az), t)); d = Vector((math.sin(a) * math.cos(el), math.sin(el), math.cos(a) * math.cos(el)))
-            hit, nn, _, _ = on.bvh.ray_cast(CO + d * 0.6, -d); ring.append(min((hit - CO).length, 0.12 / max(0.2, math.cos(el))) if hit and el > 0.75 else (hit - CO).length if hit else 0.12 / max(0.3, math.cos(el)))
-        ok = [r for r in ring if r]; ring = [r or (sum(ok) / len(ok) if ok else 0.2) for r in ring]
-        for _ in range(3): ring = [ring[i] if i in (0, n) else (ring[i - 1] + 2 * ring[i] + ring[i + 1]) / 4 for i in range(n + 1)]
-        R.append(ring)
-    for _ in range(3): R = [[(R[max(0, k - 1)][i] + 2 * R[k][i] + R[min(rows, k + 1)][i]) / 4 for i in range(n + 1)] for k in range(rows + 1)]
-    ids_ = []
-    for k in range(rows + 1):
-        t = k / rows; row = []
-        for i in range(n + 1):
-            az = lerp(open_, 360 - open_, i / n); a = math.radians(az); el = math.radians(lerp(top, hem(az), t)); d = Vector((math.sin(a) * math.cos(el), math.sin(el), math.cos(a) * math.cos(el))); f = folds(az, t)
-            row.append(M.vert(CO + d * (R[k][i] + lift(az, t) + f), tone * clamp(0.86 + f * 18, 0.7, 1.25)))
-        ids_.append(row)
-    for a, b in zip(ids_, ids_[1:]): M.bridge(a, b, closed=False)
-    f = M.f[len(M.f) // 2]; c = (M.v[f[1]] - M.v[f[0]]).cross(M.v[f[2]] - M.v[f[0]])
-    if c.dot(M.v[f[0]] - CO) < 0: M.f = [tuple(reversed(q)) for q in M.f]
-    return M
-def cowlw(p):
-    """on the chest, the shoulders under it giving it only part of their swing"""
-    w = weights_at(p); arm = {n: x * 0.45 for n, x in w.items() if n.startswith('arm')}; r = sum(arm.values()); out = {n: x for n, x in arm.items()}; out['chest'] = out.get('chest', 0) + (1 - r); return out
+def cowlw(p, share=0.45):
+    """on the chest, the shoulders under it giving it only part (`share`) of their swing"""
+    w = weights_at(p); arm = {n: x * share for n, x in w.items() if n.startswith('arm')}; r = sum(arm.values()); out = {n: x for n, x in arm.items()}; out['chest'] = out.get('chest', 0) + (1 - r); return out
 behind = lambda az: 0.5 - 0.5 * math.cos(math.radians(az))      # 0 at the throat, 1 behind
-droop = lambda az, t: 0.013 * ridge(t * 15 - 3.2 * (1 - abs(math.sin(math.radians(az)))) + 0.7 * math.sin(math.radians(az * 3)), 1.7) * smooth(0, 0.15, t) * (1 - smooth(0.85, 1, t))
-HEM = lambda az: lerp(8, 20, abs(math.sin(math.radians(az)))) - 24 * smooth(0.72, 1, behind(az))
-shirt = Skin(TRUNK_, *[q['M'] for q in PIECES if '__tab' in q['name'] or '__band' in q['name'] or '__blade' in q['name'] or '__pec' in q['name']], Mesh() if False else TUNIC)
-for on_, when, lf in ((shirt, '!robe-outer', 0.02),):      # (the outer robe needs none: its own shoulders are there)
-    C = cowl(on_, HEM, lambda az, t, lf=lf: lf + 0.02 * smooth(0.35, 0, t), 21, droop); W = [top4(cowlw(p)) for p in C.v]; C2, W2 = thicken(C, W, 0.012, 0.5)
-    file(f'jedi__robe__cowl__head-hood__{when}', C2, W2, occlude=False)
+shirt = Skin(TRUNK_, *[q['M'] for q in PIECES if '__tab' in q['name'] or '__band' in q['name'] or '__blade' in q['name'] or '__pec' in q['name']], TUNIC)
 # ---- the hood: one bag of cloth sewn to the robe's front edges at the collarbones, up or down. Its folds all leave from
 #      those two corners, so it is laid out as a fan of arches hinged there
-HX, HY, HZ = 0.116, 1.885, 0.108      # the corner of the neckline, his right one
+HX, HY, HZ = 0.116, 1.885, 0.108      # the corner of the neckline, his right one (the hood is hinged there)
 def even(M, R, times):
     """a net of cloth drawn smooth (its edges only along themselves)"""
     for _ in range(times):
@@ -224,9 +196,41 @@ def raised(name, hair, crown=Skin(SKIN)):
     f = H_.f[(m // 4) * n + n // 2]
     if (H_.v[f[1]] - H_.v[f[0]]).cross(H_.v[f[2]] - H_.v[f[0]]).y < 0: H_.f = [tuple(reversed(q)) for q in H_.f]
     H2, _ = thicken(H_, None, 0.014, 0.30)
-    file(name, H2, [hoodw(p) for p in H2.v], occlude=False, ao=0)
+    file(name, H2, [hoodw(p) for p in H2.v], occlude=False, ao=0); return [H_.v[k] for k in RR[round(0.86 * m)]]      # (a line just above its hem)
 raised('jedi__robe__hood__head-hood__!hair-bald+buzz', 0.032)
-raised('jedi__robe__hoodb__head-hood__hair-bald+buzz', 0.0)
+LINE = raised('jedi__robe__hoodb__head-hood__hair-bald+buzz', 0.0)
+# Without the outer robe the raised hood falls into this: a short mantle over the shoulders. Its front edges leave from the
+# hood's two corners and fall together to a V at the breastbone, so the brim and the mantle are one line; nothing of it may stand
+# higher than those corners in front, or it is a collar folded up at his jaw. Behind, it ends inside the hood, whose hem is the only one there
+_l = [(p - CO) for p in LINE if p.x >= 0]; _l = sorted((math.degrees(math.atan2(d.x, d.z)), math.degrees(math.asin(d.y / d.length)), d.length) for d in _l)
+CAZ = _l[0][0]; under = lambda f, k: interp([(q[0], q[k]) for q in _l], f)      # the hood's own line round him: (azimuth, elevation, how far from CO)
+STRAP = [(-0.200, 1.915, 0.078), (-0.165, 1.880, 0.100), (-0.105, 1.800, 0.165), (0.0, 1.690, 0.200)]      # (the Battlemaster's strap, prizes_jedi.py `path`: over his left breast)
+STRAP = [(Vector(a).lerp(Vector(b), i / 6) - CO).normalized() for a, b in zip(STRAP, STRAP[1:]) for i in range(7)]
+def mantle(on, off, over=0, rows=14, n=72):
+    """off: how far out it lies on his breast; over: how much further where it crosses the strap"""
+    M = Mesh(); P = []
+    for k in range(rows + 1):
+        t = k / rows; row = []; open_ = lerp(CAZ + 1, 5, t ** 0.8)
+        for i in range(n + 1):
+            az = lerp(open_, 360 - open_, i / n); f = min(az, 360 - az)
+            top = under(f, 1); hem = min(top - 4, lerp(-17, 14, smooth(8, 70, f)) + 14 * smooth(95, 130, f))
+            a, el = math.radians(az), math.radians(lerp(top, hem, t)); d = Vector((math.sin(a) * math.cos(el), math.sin(el), math.cos(a) * math.cos(el)))
+            hit = on.bvh.ray_cast(CO + d * 0.6, -d)[0]; r = min((hit - CO).length if hit else 0.2, 0.125 / max(0.2, math.cos(el)) if el > 0.75 else 1)
+            r = lerp(r + lerp(0.028, off, smooth(75, 40, f)), under(f, 2) - 0.011, smooth(0.45, 0, t))      # (it leaves from just inside the hood)
+            sw = ridge(t * 9 - 2.2 * smooth(20, 90, f) + 0.5 * math.sin(a * 3), 1.6) * smooth(0, 0.2, t) * smooth(1, 0.8, t)      # soft swags from shoulder to breast
+            r += over * smooth(0.30, 0.14, min(d.angle(q) for q in STRAP)) * smooth(0, 0.2, t) if over else 0
+            row.append(M.vert(CO + d * (r + 0.007 * sw), clamp(0.9 + 0.2 * sw, 0.7, 1.2)))
+        P.append(row)
+    even(M, P, 5); M.v = [laid(p, on, 0.016, 0.06) for p in M.v]; even(M, P, 2); M.v = [laid(p, on, 0.016, 0.06) for p in M.v]
+    for a, b in zip(P, P[1:]): M.bridge(a, b, closed=False)
+    f = M.f[len(M.f) // 2]; c = (M.v[f[1]] - M.v[f[0]]).cross(M.v[f[2]] - M.v[f[0]])
+    if c.dot(M.v[f[0]] - CO) < 0: M.f = [tuple(reversed(q)) for q in M.f]
+    return M
+for nm, off, over, when in (('cowl', 0.020, 0, '!torso-armour&!guard-battle'), ('cowlplate', 0.040, 0, 'torso-armour&!guard-battle'),      # (over breastplates, proud of the thickest)
+                            ('cowlstrap', 0.020, 0.026, '!torso-armour&guard-battle'), ('cowlplatestrap', 0.040, 0.034, 'torso-armour&guard-battle')):      # (the outer robe needs none: its own shoulders are there)
+    C = mantle(shirt, off, over); n = len(C.v) - 1
+    W = [top4(cowlw(p, 0.45 if off > 0.03 else lerp(0.45, 1, smooth(0.1, 0.6, i / n)))) for i, p in enumerate(C.v)]      # (from the hood to its hem it goes over from the hood's own swing to the tabards', or they come through it as an arm crosses him)
+    C2, W2 = thicken(C, W, 0.012, 0.5); file(f'jedi__robe__{nm}__head-hood__!robe-outer&{when}', C2, W2, occlude=False)
 # down: the same bag emptied, rolled round the back of the neck, spread to the points of the shoulders and hanging to the
 # middle of the back. Stations round him from the corner to the spine: (azimuth, its section, out from the neck: (radius, height))
 LIE = [(45, [(0.186, 1.785), (0.188, 1.790), (0.190, 1.792), (0.193, 1.790), (0.196, 1.785), (0.198, 1.780), (0.198, 1.776)]),

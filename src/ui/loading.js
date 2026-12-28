@@ -25,13 +25,18 @@ export const loadingNow = () => loading;
 // ui/portrait.js fills this in: a hero whose look has changed since their picture was taken has a new one taken, behind the screen
 export const portraitHooks = { fresh: null };
 
+// a mode started while something else was still loading (the hub's next room): once that is done or given up, this one goes,
+// if it is still wanted (a double click's isn't: the first has it in play by then). Dropped, it left the menu shut on nothing
+let waiting = null;
+function goWaiting(){ const w = waiting; waiting = null; if (w && w[1]()) loadInto(...w); }
+
 /* run `build` (the synchronous start of a mode) behind the loading screen. `stillWanted`, when given, is asked once the
    screen is up: false (the player backed out to the menu in the meantime) skips the build and lifts the screen. `quick`: no wipe on (one
    hub room to the next). */
 export async function loadInto(build, stillWanted, quick = false){
   const b = el();
   if (!b){ build(); return; }   // (a page without the loader: build as before)
-  if (loading) return;          // already on the way in (a second lock event, a double click)
+  if (loading){ if (stillWanted && !quick) waiting = [build, stillWanted]; return; }   // already on the way in (a second lock event, a double click): kept in case the one under way isn't it
   loading = true; clearTimeout(lift);
   // from the menu it is up at once, fully opaque, the blade a third out: no fade or slide in (the build holds the page, and
   // would freeze a transition half-way), the menu just gives way to it. From a place in play (the hub, a mission) it wipes
@@ -66,6 +71,7 @@ function finish(b){
     b.classList.add('out', 'wiping');   // (out: lifted, nothing on it takes a click; wiping: still drawn while the edge crosses it)
     wipe(b, { done: () => { if (!loading){ b.hidden = true; b.classList.remove('wiping'); } } });
   }, 160);
+  goWaiting();
 }
 
 /* A QUICK WAY BACK IN: a retry on the map you're already on (a death's RETRY) needs no loading screen. The screen dips to
@@ -78,7 +84,7 @@ export async function dipInto(build, stillWanted){
   fadeTo(1, DIP, true);
   await new Promise(r => setTimeout(r, DIP * 1000 + 40));
   await fullscreenSettled(); await frame();
-  if (stillWanted && !stillWanted()){ loading = false; liftFade(); return; }
+  if (stillWanted && !stillWanted()){ loading = false; liftFade(); goWaiting(); return; }
   try { build(); }
-  finally { loading = false; liftFade(); }
+  finally { loading = false; liftFade(); goWaiting(); }
 }

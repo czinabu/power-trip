@@ -35,12 +35,12 @@ jobs:
           - { name: the valley, suites: 'smoke:valley smoke:finish-shot smoke:duel-footwork smoke:mopup smoke:quiet smoke:runin smoke:mando-foes' }
           - { name: the Marshal, suites: 'smoke:marshal smoke:coop-marshal smoke:coop-keepsakes smoke:padawan smoke:tavi smoke:apprentice-look smoke:tavi-early smoke:vexis' }
           - { name: Darth Kharel and the wilds, suites: 'smoke:kharel smoke:coop-kharel smoke:bounty smoke:wilds' }
-          - { name: the Magistrate, suites: 'smoke:magistrate smoke:coop-magistrate smoke:assignments smoke:curios smoke:way-home' }
+          - { name: the Magistrate, suites: 'smoke:magistrate smoke:coop-magistrate smoke:assignments smoke:curios' }
           - { name: co-op story and saves, suites: 'smoke:coop-campaign smoke:coop-mission smoke:files smoke:one-save smoke:prizes smoke:returns smoke:battalion smoke:brothers' }
           - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-silent smoke:coop-three smoke:coop-four smoke:coop-teachings smoke:coop-commend' }
           - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:keepsakes smoke:warship smoke:jedi-path' }
           - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:moments smoke:speeder smoke:orvane-pirates' }
-          - { name: story and camera, suites: 'smoke:closes smoke:rook smoke:camera smoke:kheldar-con' }
+          - { name: story and camera, suites: 'smoke:closes smoke:rook smoke:camera smoke:kheldar-con smoke:way-home' }
           - { name: collision and Ilsa, suites: 'smoke:collision smoke:ilsa smoke:hoth smoke:front smoke:kheldar' }
           - { name: menus and settings, suites: 'smoke:menus smoke:cursor smoke:settings smoke:start smoke:crash smoke:hud smoke:bodies smoke:orvane' }
           - { name: home and worlds, suites: 'smoke:home-story smoke:coop-home-story smoke:tavi-home smoke:flight smoke:coop-flight' }

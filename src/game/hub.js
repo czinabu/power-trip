@@ -104,7 +104,7 @@ export async function goWing(to, viaDoor, stay){
   const from = viaDoor ? G.hubWing : null;
   G.paused = true;
   let built = false;
-  try { await loadInto(() => { built = true; startHub(to, from); }, null, true); }
+  try { await loadInto(() => { built = true; startHub(to, from); }, () => G.hub && G.mode === 'play', true); }   // (left meanwhile: not built)
   finally {
     if (G.hub) G.paused = false;
     // (the loading screen was still lifting off the last wing, so it didn't build: go again in a moment)

@@ -285,9 +285,10 @@ export const KINDS = {
       for (let i = 0; i < 5; i++){ const a = R() * PI * 2, d = 0.82 + R() * 0.12; const r = K.add(new THREE.IcosahedronGeometry(0.8 + R() * 0.9, 0), M.rockD, p.x + Math.cos(a) * p.a * d, 0.3, p.z + Math.sin(a) * p.b * d, R(), R(), R()); r.scale.y = 0.6; K.pic(r); }
     },
   },
+  // (its foot spreads as high as it is drawn, zone-look.js: a tall one's is well over a hero's head)
   spire: {
-    solids(p, out){ col(out, p.x, p.z, p.r * 1.2, 1.4); col(out, p.x, p.z, p.r, p.h); },
-    mesh(p, K){ const M = K.M, R = seeded(p.s); const m = K.add(new THREE.CylinderGeometry(p.r * 0.35, p.r, p.h, 7), M.rock, p.x, p.h / 2, p.z, 0, R() * 3, 0); m.rotation.z = (R() - 0.5) * 0.06; K.cyl(p.x, 0, p.z, p.r * 1.2, 1.4, M.rockD, 7); },
+    solids(p, out){ col(out, p.x, p.z, p.r * 1.2, Math.max(1.4, p.h * 0.07)); col(out, p.x, p.z, p.r, p.h); },
+    mesh(p, K){ const M = K.M, R = seeded(p.s); const m = K.add(new THREE.CylinderGeometry(p.r * 0.35, p.r, p.h, 7), M.rock, p.x, p.h / 2, p.z, 0, R() * 3, 0); m.rotation.z = (R() - 0.5) * 0.06; K.cyl(p.x, 0, p.z, p.r * 1.2, Math.max(1.4, p.h * 0.07), M.rockD, 7); },
   },
   /* a CRYSTAL cluster: kyber veins showing through the rock, glowing */
   crystal: {

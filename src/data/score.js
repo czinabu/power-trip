@@ -287,7 +287,7 @@ export const PLACES = {
      k     how full the phrase is (scales the intensity)      up  the violins take the tune an octave up
      wide  1 or 2: that half of the tune at half speed, with everybody on it: the top of the whole thing
      key   the phrase sits this many semitones higher
-   `home` and `roam` are the quiet ones: a phrase, then real silence. `half`: only the tune's first or second half. */
+   `home` and `roam` are the quiet ones: a phrase or two, then the tune rests on far-off chords. `half`: only the tune's first or second half. */
 export const FORMS = {
   fight:   [ { part: 'a' }, { part: 'b' }, { part: 'a', up: 1 }, { part: 'h', k: 0.8 }, { part: 'b', key: 3 }, { part: 'a', key: 3, up: 1 }, { part: 'r', k: 0.75 }, { part: 'b', up: 1 }, { part: 'a', wide: 1 }, { part: 'a', wide: 2 } ],
   hero:    [ { part: 'a' }, { part: 'b' }, { part: 'a', up: 1 }, { part: 'b', up: 1 }, { part: 'a', wide: 1 }, { part: 'a', wide: 2 } ],
@@ -297,8 +297,8 @@ export const FORMS = {
   light:   [ { part: 'a' }, { part: 'r' }, { part: 'b' }, { part: 'r' } ],
   last:    [ { part: 'a', half: 1 }, { part: 'a', half: 2 } ],
   trail:   [ { part: 'a', half: 1 }, { part: 's' }, { part: 'a', half: 2 }, { part: 's' }, { part: 'b', half: 1 }, { part: 's' } ],
-  home:    [ { part: 'a', half: 1 }, { part: 's' }, { part: 'a', half: 2 }, { part: 's' }, { part: 'b', half: 1, v: 1 }, { part: 's' }, { part: 's' } ],
-  roam:    [ { part: 'a', half: 1 }, { part: 's' }, { part: 'a', half: 2 }, { part: 's' }, { part: 's' }, { part: 'b', half: 1 }, { part: 's' }, { part: 'b', half: 2 }, { part: 's' }, { part: 's' } ],
+  home:    [ { part: 'a', half: 1 }, { part: 's' }, { part: 'a', half: 2 }, { part: 's' }, { part: 'b', half: 1, v: 1 }, { part: 's' } ],
+  roam:    [ { part: 'a', half: 1 }, { part: 'a', half: 2 }, { part: 's' }, { part: 'b', half: 1 }, { part: 'b', half: 2 }, { part: 's' } ],
 };
 
 /* THE DUEL: one blade against one blade. Room to hear them: a solo cello, and held strings. Four phrases, then

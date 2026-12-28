@@ -5,7 +5,7 @@
 // Change a key in engine/input.js and its entry here moves with it.
 export const SHARED_KEYS = [   // the same for every hero, and changed for all three at once
   ['w', 'Move forward'], ['s', 'Move back'], ['a', 'Move left'], ['d', 'Move right'], [' ', 'Jump'], ['alt', 'Strafe'],
-  ['o', 'Look to the objective'], ['m', 'Map / music'], ['n', 'Ping'], ['h', 'Squad orders (trooper) / your clones (Jedi)'], ['j', 'Squad stance (trooper)'],
+  ['o', 'Look to the objective'], ['m', 'Map'], ['n', 'Ping'], ['h', 'Squad orders (trooper) / your clones (Jedi)'], ['j', 'Squad stance (trooper)'],
 ];
 export const HERO_KEYS = {
   jedi: [

@@ -16,6 +16,7 @@
 
 import { planContext } from './plan-kit.js';
 import { RIVER, OUTFLOW, LAKE, PATHS, YARD, HILLS, SEEING, smooth, landY } from '../../data/zone-tython.js';
+import { NAMES } from '../../data/tython-places.js';
 import { RIM, FALLS, cliffTop } from './tython-kit.js';
 
 const offLine = (line, x, z) => { let d = 1e9; for (let i = 1; i < line.length; i++){ const [ax, az] = line[i - 1], [bx, bz] = line[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return d; };
@@ -42,14 +43,15 @@ export function planTython(Z){
     put({ t: 'river', x: m[0], z: m[1], pts, w: 5.4, from: line.slice(Math.max(0, i - 1), i)[0] || null, to: line[i + 7] || null });
   }
   put({ t: 'waterfall', x: FALLS.x, z: -185.2, w: FALLS.w, h: cliffTop(0, 1, FALLS.x), sky: true }); put({ t: 'lake', x: FALLS.x, z: -178, a: 17, b: 9 }); keep(FALLS.x - 24, -192, FALLS.x + 24, -150);
-  put({ t: 'lake', ...LAKE });
+  put({ t: 'lake', ...LAKE, own: true });   // (this one moves: game/valley-library.js draws it)
+  keep(98, 64, 128, 92);   // (the shore before the drowned library: the ring that lifts the lake)
   put({ t: 'bridge', x: 8.6, z: -18.2, len: 20, w: 3.6 }); keep(2, -31, 16, -5);
 
   /* ---------------- every place somebody stands or something happens ---------------- */
   for (const w of Z.waystones){ keepC(w.x, w.z, 4.5); put({ t: 'waystone', x: w.x, z: w.z, gate: !!w.gate }); }
   for (const q of life.quests || []){
     keepC(q.giver.at[0], q.giver.at[1], 3.5);
-    for (const st of q.steps || []){ if (st.kind === 'take') for (const [x, z] of st.at) keepC(x, z, 3.5); else if (st.at) keepC(st.at[0], st.at[1], 15); }
+    for (const st of q.steps || []){ if (st.kind === 'take') for (const [x, z] of st.at) keepC(x, z, 3.5); else if (st.kind === 'work') continue; else if (st.at) keepC(st.at[0], st.at[1], 15); }
   }
   for (const [x, z] of [...life.herd.wild, ...life.herd.home]) keepC(x, z, 3.5);
   keep(-8, 104, 26, 132);   // (the green below the stair, where the children play)
@@ -75,9 +77,9 @@ export function planTython(Z){
   put({ t: 'ruin', x: 117, z: 33, w: 23, h: 19, sky: true });
   for (const [x, z, h] of [[94, 24, 17], [95, 43, 9], [104, 53, 15], [134, 21, 7], [139, 42, 17], [124, 54, 6], [107, 14, 12], [84, 34, 17], [147, 32, 10]]) put({ t: 'column', x, z, r: 1.5, h, broken: h < 13, cap: h >= 13 });
 
-  /* ---------------- THE FIELD OF NAMES: rows of stones on a slope above the lake ---------------- */
+  /* ---------------- THE FIELD OF NAMES: rows of stones on a slope above the lake, and a clearing for your own (game/valley-names.js) ---------------- */
   keep(112, 92, 176, 178);
-  for (let j = 0; j < 11; j++) for (let i = 0; i < 14; i++) if (R() < 0.86){ const x = 118 + j * 4.6 + rr(-0.3, 0.3), z = 98 + i * 5.4 + rr(-0.4, 0.4), y = landY(x, z); put({ t: 'namestone', x, z, y, h: rr(1.2, 2.1), blank: j === 0 && i < 3 }); }
+  for (let j = 0; j < 11; j++) for (let i = 0; i < 14; i++) if (R() < 0.86){ const x = 118 + j * 4.6 + rr(-0.3, 0.3), z = 98 + i * 5.4 + rr(-0.4, 0.4), y = landY(x, z), h = rr(1.2, 2.1); if (Math.hypot(x - NAMES.at[0], z - NAMES.at[1]) < NAMES.r + 3.2) continue; put({ t: 'namestone', x, z, y, h }); }
 
   /* ---------------- THE SEEING STONE: a low round stone on a bare hill, tall ones leaning in round it ---------------- */
   keep(-24, -170, 24, -124);

@@ -291,7 +291,9 @@ export const S = {
     T({ type: 'sine', f: 130, f2: 60, g: 0.12, d: 0.18 });
   },
   // ── UI (never muffled by the pause filter) ──
-  uiHover: () => { if (tooSoon('uih', 0.03)) return; ui({ type: 'sine', f: 2400, g: 0.018, a: 0.001, d: 0.035 }); ui({ src: 'noise', g: 0.008, d: 0.015, filt: { type: 'highpass', f: 6000 } }); },
+  // (a soft round note, eased in, a breath after the pointer lands: a one-millisecond tick with hiss on it, started on a busy
+  // frame, lost its front and came out as a crackle, one for every item the pointer crossed)
+  uiHover: () => { if (tooSoon('uih', 0.06)) return; ui({ type: 'sine', f: 1180, f2: 1320, g: 0.022, a: 0.012, d: 0.07, at: 0.02 }); },
   uiClick: () => { ui({ type: 'triangle', f: 880, f2: 1320, ft: 0.04, g: 0.05, d: 0.08 }); ui({ type: 'sine', f: 1760, at: 0.045, g: 0.025, d: 0.12 }); },
   uiDeny: () => { ui({ type: 'square', f: 180, f2: 120, g: 0.035, d: 0.1, filt: { type: 'lowpass', f: 900 } }); ui({ type: 'square', f: 150, f2: 100, at: 0.08, g: 0.035, d: 0.12, filt: { type: 'lowpass', f: 900 } }); },
   // launching a run: an air swell into an open fifth

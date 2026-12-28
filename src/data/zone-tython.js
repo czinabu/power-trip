@@ -8,9 +8,14 @@
 //     step `wild` a beast that can be ended two ways (game/valley.js): { at, foe, task }. How it ended is kept on the
 //                 profile and picks the thanks: `doneBy: { calmed, killed }`
 //     step `take` with `look: 'tracks'` leaves prints to read on the ground
+//     step `work` something worked by hand, F held (game/handwork.js): { at: [{ x, z, r, what, time }…], task }. What it moves is
+//                 the place's own to show (game/valley-library.js)
+//   THE LAST THREE PLACES (the library, the field of names, the seeing stone): their words are in data/tython-places.js
 //   GROVE: who plants a tree once they are home. { id, who, for (the heroes it is for: all, if left out), when (a name in
 //     game/valley.js HOME), folk (who stands there to plant it: data/temple-folk.js), say, name, line (what the tree says after) }
 //   HERD, CHILDREN: where the greathorns graze and where the younglings play once it is safe.
+
+import { LIBRARY } from './tython-places.js';
 
 // THE GROUND'S LINES (world/zones/tython-plan.js lays them out, data/worlds.js paints the paths, ui/zone-map-art.js draws the map)
 export const HALF = 192;   // m from the middle to the edge
@@ -75,6 +80,17 @@ export const TYTHON_LIFE = {
         { kind: 'clear', at: [-127, -82], foes: ['longarm'], task: 'Drive the longarm out of their den' },
         { kind: 'back', task: 'Tell the gate warden' },
       ] },
+    { id: 'library', title: 'WHAT THE LAKE IS FOR', kicker: 'THE DROWNED LIBRARY',
+      giver: { name: 'THE LAKE ARCHIVIST', at: [107, 74.5], face: 0.4, look: robe(0x2c4a5c, 0xe6e2d8, 0x3f261a, 0xd8d4cc, { hair: 'long' }) },
+      ask: 'You see the walls out there? Every book says this lake was always here. The stones say otherwise. There is a ring on the shore, and it is not for a boat. I think the first of us drowned their own library, and I would dearly like to know why. I am too old to lift a lake.',
+      done: 'Three lenses. It is a lamp. It goes on the roof, it always went on the roof. They were not hiding books, they were hiding a light, because somebody had begun to follow it. Well. Nobody is following it now but our own. Shall we?',
+      steps: [
+        { kind: 'work', at: [{ x: LIBRARY.ring[0], z: LIBRARY.ring[1], r: 3, what: 'raiselake', time: 3 }], task: 'Work the bronze ring on the shore' },
+        { kind: 'work', at: [{ x: LIBRARY.slab[0], z: LIBRARY.slab[1], r: 2.8, what: 'liftslab', time: 2 }, { x: LIBRARY.gap[0], z: LIBRARY.gap[1], r: 2.8, what: 'gapreach', time: 2.6 }], task: 'Find the two lenses in the library' },
+        { kind: 'work', at: [{ x: LIBRARY.stand[0], z: LIBRARY.stand[1], r: 2.6, what: 'setlens', time: 1.4 }], task: 'Set them in the old lamp stand' },
+        { kind: 'work', at: [{ x: LIBRARY.far[0] + 2.6, z: LIBRARY.far[1] + 1, r: 3.4, what: 'lenstop', time: 1.8 }], task: 'Follow the light to the third lens' },
+        { kind: 'back', task: 'Take the lenses to the archivist' },
+      ] },
   ],
   secrets: [],
 
@@ -98,6 +114,10 @@ export const TYTHON_LIFE = {
         say: 'Years under the ice, and do you know what I missed? Leaves. The noise they make.', line: 'Threl planted this one with bare hands, and sat by it until dark.' },
       { id: 'guard', who: 'ONE OF THE REAR GUARD', when: 'guard', folk: 'rearguard', seed: 1, at: [7.4, 3.4], name: 'THE REAR GUARD\'S TREE',
         say: 'One tree for all of us that got across that snow. We argued about where it goes. For an hour.', line: 'Planted by the wounded you got home from the White Field.' },
+      { id: 'lamp', who: 'A WOMAN IN A PILOT\'S JACKET', when: 'lamp', folk: 'lost', at: [-0.6, 8.2], name: 'THE LAMP\'S TREE',
+        say: 'I saw your light from a long way up. I would like to put something down that stays where I leave it.', line: 'Planted by the first one who followed the lamp in.' },
+      { id: 'survivor', who: 'SOMEBODY WHO CAME HOME', when: 'survivor', folk: 'lost', seed: 3, at: [5.4, -7.2], name: 'THE LAST ONE HOME',
+        say: 'I walked past these with you and did not dare ask. Is there one left?', line: 'There is a small flat stone at the foot of this one, from the top of a waterfall.' },
     ],
   },
   herd: { wild: [[-146, 50], [-154, 68], [-142, 84], [-160, 46]], home: [[-18, 107], [18, 110], [-28, 98], [26, 99]] },

@@ -11,6 +11,7 @@
 //     and the younglings are let out to play below the stair.
 //   · THE DOORKEEPERS' YARD: the clones' camp by the stair, for a Jedi (game/clone-yard.js).
 //   · THE OLD SHIP: a Tho Yor, over its tower of rock past the north cliffs.
+//   · THE FIELD OF NAMES, THE DROWNED LIBRARY, THE SEEING STONE: valley-names.js, valley-library.js, valley-seeing.js.
 //
 // CO-OP: each player's valley is their own profile's: their grove, their herd, their sky. The two quests are the party's (the host keeps
 // them), so how the beast ended is the same for everyone who was there.
@@ -21,24 +22,25 @@ import { G, shared, enemies } from '../state.js';
 import { ZONE_WORLDS } from '../data/worlds.js';
 import { THO_YOR } from '../data/zone-tython.js';
 import { BEAST_TYPES as BEASTS } from '../data/beasts.js';
-import { FOLK_LOOKS, folkFigure } from '../data/temple-folk.js';
 import { thoYor, towerRock, groveTree, oldBlade, cairn, stormCloud, burnt, moons } from '../world/zones/tython-look.js';
 import { buildBeast } from '../beasts/model.js';
 import { posture } from '../beasts/pose.js';
 import { mind, wrong, POSES } from '../beasts/brain.js';
 import { removeEnemy } from '../enemies/cleanup.js';
 import { navRoute } from '../enemies/nav.js';
-import { heroFigure, stepFigure } from './cast.js';
-import { slim } from '../player/model/slim.js';
-import { settleCloth } from '../player/model/cloth.js';
+import { stepFigure } from './cast.js';
 import { groundAt } from '../world/collision.js';
 import { playerPos } from '../player/helpers.js';
 import { localPlayer } from '../player/players.js';
-import { zoneMemo, noteZone } from './profile.js';
+import { noteZone } from './profile.js';
+import { K, KEY, memo, did, deed, off, far, shown } from './valley-kit.js';
+import { startNames, updateNames, namesNow } from './valley-names.js';
+import { startLibrary, updateLibrary, libraryNow } from './valley-library.js';
+import { startSeeing, updateSeeing, seeingNow } from './valley-seeing.js';
 import { restoredOf } from './hub-growth.js';
 import { threlHome, groupsHome } from './hoth-home.js';
 import { apprenticeTaken, apprenticeName } from '../allies/apprentice.js';
-import { EXTRAS, WILD_STEP, zoneQuest, nearestHero, QUEST_TUNE } from './zone-quests.js';
+import { EXTRAS, WILD_STEP, zoneQuest, nearestHero } from './zone-quests.js';
 import { startYard, updateYard, yardNow } from './clone-yard.js';
 import { comms } from './story.js';
 import { showBanner } from '../ui/banners.js';
@@ -48,9 +50,7 @@ import { motes } from '../fx/ink.js';
 import { thunder } from '../audio/director.js';
 import { S } from '../audio/sfx.js';
 import { V3 } from '../utils.js';
-import { qualityLevel } from '../engine/quality.js';
 
-const KEY = 'tython';
 export const VALLEY_TUNE = {
   reach: 2.6,            // m: close enough to a ring, a tree or a grazing beast for F
   pull: 4.6,             // m: close enough to the wild greathorn's side to take hold of the blade
@@ -65,51 +65,32 @@ export const VALLEY_TUNE = {
 const HOME = {
   home: (h) => restoredOf(h).includes('home'), light: (h) => restoredOf(h).includes('light'), hall: (h) => restoredOf(h).includes('hall'),
   apprentice: (h) => apprenticeTaken(h), threl: (h) => threlHome(h), guard: (h) => groupsHome(h) > 0,
+  lamp: () => did('library'), survivor: () => deed('survivor'),   // (whoever followed the lamp in, and whoever answered the seeing stone)
 };
 const V = { on: false, life: null, pal: null, root: null, t: 0, level: null };
-const memo = () => zoneMemo(KEY), did = (id) => !!(memo().quests || {})[id], deed = (id) => !!(memo().deeds || {})[id];
 const planted = (id) => !!(memo().trees || {})[id];
 export const valleyDeed = (how) => deed('meadow:' + how);   // 'calmed' | 'killed' (allies/apprentice.js: what the Padawan learned from it)
 
 export function startValley(key, Z){
   startYard(key);   // the clones' camp by the stair (game/clone-yard.js)
-  V.on = false; V.root = null; if (key !== KEY) return;
+  V.on = K.on = false; V.root = K.root = null; if (key !== KEY) return;
   Object.assign(V, { on: true, life: Z.life, pal: ZONE_WORLDS.zoTython.pal, t: 0, level: shared.arenaLevel, trees: [], plants: [], herd: [], kids: [], cairn: null, wild: null, blade: null, storm: null, near: null, going: false });
-  const g = V.root = new THREE.Group(); g.name = 'valley'; g.userData.noBake = true; shared.arenaGroup.add(g);
+  const g = V.root = new THREE.Group(); g.name = 'valley'; g.userData.noBake = true; shared.arenaGroup.add(g); Object.assign(K, { on: true, root: g, pal: V.pal, t: 0 });
   V.ship = thoYor(V.pal); V.ship.position.set(THO_YOR.x, THO_YOR.y, THO_YOR.z); g.add(V.ship);
   V.ship.scale.setScalar(THO_YOR.k); const rock = towerRock(V.pal, 62, THO_YOR.y - 46 * THO_YOR.k * 0.92); rock.position.set(THO_YOR.x, 0, THO_YOR.z); g.add(rock);
   if (!did('ridge')){ V.storm = { g: stormCloud(V.pal), k: 1, t: 4, bolt: null, flash: 0 }; V.storm.g.position.set(...VALLEY_TUNE.storm); g.add(V.storm.g); V.storm.floor = burnt(V.pal, VALLEY_TUNE.burnt); g.add(V.storm.floor); }
   const sky = moons(), k = shared.skyR * 0.9 / 558; sky.scale.setScalar(k); g.add(sky);   // (just inside the dome, past the last mountain)
-  startGrove(); startHerd(); startKids();
+  startGrove(); startHerd(); startKids(); startNames(); startLibrary(); startSeeing(grow);
 }
-
-/* ---------------- people and beasts moved along by this file ---------------- */
-function person(kind, seed, x, z, face = 0){
-  const L = FOLK_LOOKS[kind], target = heroFigure(folkFigure(kind, seed)); slim(target, { wears: L.as === 'mando' ? 'mando' : null });
-  const F = { g: target.group, target, kind: 'hero', own: true, scale: L.scale || 1, child: (L.scale || 1) < 0.8, walk: null, talk: false, look: null, t: seed * 3.7, gest: 0, turn: 0, sort: 'town', seed };
-  F.g.scale.setScalar(F.scale); F.g.position.set(x, groundAt(x, z, 3), z); F.g.rotation.y = face; V.root.add(F.g);
-  stepFigure(F, 0); target.vis.updateWorldMatrix(true, true); settleCloth(target, 1);
-  return F;
-}
-const far = () => QUEST_TUNE.show[qualityLevel()] || QUEST_TUNE.show.medium;
-const off = (o, p) => Math.hypot(o.x - p.x, o.z - p.z);
-let builtNow = false;   // (one figure a frame at most: each is a hitch of its own)
-// p: { x, z, kind, seed, face, F }: there and moving only while a hero is near. True while it is shown
-function shown(p, me, dt, step = true){
-  const d = off(p, me), show = d < far();
-  if (!p.F){ if (!show || builtNow) return false; builtNow = true; p.F = person(p.kind, p.seed || 0, p.x, p.z, p.face || 0); }
-  p.F.g.visible = show;
-  if (show && step && dt > 0 && d < (QUEST_TUNE.live[qualityLevel()] || 26)) stepFigure(p.F, dt);
-  return show;
-}
-function gone(p){ if (p.F && p.F.g.parent) p.F.g.parent.remove(p.F.g); p.F = null; }
 
 /* ---------------- THE YOUNG GROVE ---------------- */
 const spot = (T) => [V.life.grove.at[0] + T.at[0], V.life.grove.at[1] + T.at[1]];
 const mine = () => V.life.grove.trees.filter(T => !T.for || T.for.includes(G.hero));
 export const groveNow = () => mine().map(T => ({ id: T.id, planted: planted(T.id), home: !T.when || !!HOME[T.when](G.hero) }));   // (tests)
 const grownTo = () => 0.75 + mine().filter(T => planted(T.id)).length * VALLEY_TUNE.wood;
-function startGrove(){ for (const T of mine()){ const [x, z] = spot(T); if (planted(T.id)) sprout(T, true); else if (!T.when || HOME[T.when](G.hero)) V.plants.push({ T, x, z, kind: T.folk, seed: T.seed || 0, px: x, pz: z + 1.9 }); } }
+const waits = (T) => { const [x, z] = spot(T); V.plants.push({ T, x, z, kind: T.folk, seed: T.seed || 0, px: x, pz: z + 1.9 }); };
+function startGrove(){ for (const T of mine()){ if (planted(T.id)) sprout(T, true); else if (!T.when || HOME[T.when](G.hero)) waits(T); } }
+const grow = (when) => { for (const T of mine()) if (T.when === when && !planted(T.id) && !V.plants.some(P => P.T === T)) waits(T); };   // (somebody has come home while you were out here)
 function sprout(T, old){
   const [x, z] = spot(T), n = V.life.grove.trees.indexOf(T), g = groveTree(V.pal, n + 1, T.id === 'you' ? 1.25 : 1, { ribbon: T.id === 'younglings', iron: T.id === 'rin' });
   g.position.set(x, 0, z); V.root.add(g); V.trees.push({ T, x, z, g, k: old ? 1 : 0 });
@@ -150,7 +131,7 @@ function herd(me, dt){
   for (let i = V.herd.length - 1; i >= 0; i--){
     const c = V.herd[i], d = off(c, me), show = d < VALLEY_TUNE.herd;
     if (!show && !c.trek){ if (c.g) c.g.visible = false; continue; }
-    if (!c.g){ if (builtNow) continue; builtNow = true; c.g = buildBeast(HORN(), { size: c.size }); c.g.position.set(c.x, groundAt(c.x, c.z, 3), c.z); c.g.rotation.y = c.yaw; c.g.traverse(o => { o.userData.passThrough = true; }); V.root.add(c.g); }
+    if (!c.g){ if (K.built) continue; K.built = true; c.g = buildBeast(HORN(), { size: c.size }); c.g.position.set(c.x, groundAt(c.x, c.z, 3), c.z); c.g.rotation.y = c.yaw; c.g.traverse(o => { o.userData.passThrough = true; }); V.root.add(c.g); }
     c.g.visible = show;
     if (c.to){
       const [tx, tz] = c.path && c.path.length ? c.path[0] : [c.to.x, c.to.z], dx = tx - c.x, dz = tz - c.z, l = Math.hypot(dx, dz), want = c.trek ? VALLEY_TUNE.trek : VALLEY_TUNE.walk;
@@ -263,9 +244,9 @@ EXTRAS.push({
 /* once a frame (game/zone.js) */
 export function updateValley(dt){
   if (!V.on || !G.zone || shared.arenaLevel !== V.level) return;
-  const me = playerPos(); V.t += dt; builtNow = false;
+  const me = playerPos(); V.t += dt; K.t = V.t; K.built = false;
   V.ship.position.y = THO_YOR.y + Math.sin(V.t * 0.25) * 1.2; V.ship.rotation.y = 0.5 + V.t * 0.012;
   if (did('ridge') && !V.kids.some(k => k.run)) startKids();   // (let out as soon as the warden has heard)
-  beast(me, dt); after(dt); grove(me, dt); herd(me, dt); kids(me, dt); storm(me, dt); updateYard(dt);
+  beast(me, dt); after(dt); grove(me, dt); herd(me, dt); kids(me, dt); storm(me, dt); updateNames(me, dt); updateLibrary(me, dt); updateSeeing(me, dt); updateYard(dt);
 }
-export const valleyNow = () => ({ yard: yardNow(), on: V.on, storm: !!V.storm, kids: (V.kids || []).filter(k => k.run || k.sit).length, herd: (V.herd || []).map(c => ({ x: c.x, z: c.z, trek: !!c.trek })), plants: (V.plants || []).map(P => ({ id: P.T.id, x: P.x, z: P.z })), trees: (V.trees || []).map(t => t.T.id), wild: !!V.wild, still: !!(V.wild && still(V.wild)), cairn: !!V.cairn });   // (tests)
+export const valleyNow = () => ({ yard: yardNow(), on: V.on, storm: !!V.storm, kids: (V.kids || []).filter(k => k.run || k.sit).length, herd: (V.herd || []).map(c => ({ x: c.x, z: c.z, trek: !!c.trek })), plants: (V.plants || []).map(P => ({ id: P.T.id, x: P.x, z: P.z })), trees: (V.trees || []).map(t => t.T.id), wild: !!V.wild, still: !!(V.wild && still(V.wild)), cairn: !!V.cairn, names: namesNow(), library: libraryNow(), seeing: seeingNow() });   // (tests)

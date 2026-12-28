@@ -18,6 +18,8 @@ import { S as SFX } from '../audio/sfx.js';
 import { sceneBook, playInHand, inHand } from './in-hand.js';
 import { inFrame } from './beats.js';
 import { makeFigure, stepFigure, dropFigure } from './cast.js';
+import { CAST } from '../data/cast.js';
+import { wearLook } from '../allies/apprentice-wear.js';
 import { hear } from './hear.js';
 import { comms, commsBusy } from './story.js';
 import { missionState, missionId } from './mission.js';
@@ -79,8 +81,8 @@ function home(dt){
 sceneBook(ID, (id, S) => {
   const [ax, az, ayaw] = HOME_DOOR.at, A = { x: ax, y: groundAt(ax, az, 3.4), z: az, yaw: ayaw }, n = Math.max(1, taviStage()), k = APPRENTICES.jedi.stages[n].look.scale;
   const D = { ...HOME_DOOR, shots: Object.fromEntries(Object.entries(HOME_DOOR.shots).map(([key, s]) => [key, s.up ? { ...s, from: up(s.from, k), to: up(s.to, k) } : s])) };
-  const at = (x, y, z) => S.at(x, y, z, v3()), figure = (name, x, z, yaw) => { const p = inFrame(A, x, 0, z, v3()), F = makeFigure(name, p.x, p.z, ayaw + yaw, { scene: true }); if (F) F.g.position.y = A.y; return F; };
-  const her = figure('SORREL WREN', 0.1, -2.3, 0), joss = figure('JOSS WREN', 0, -1.7, 0), tavi = figure('TAVI, ' + n, D.tavi[0], D.tavi[1], Math.PI);
+  const at = (x, y, z) => S.at(x, y, z, v3()), figure = (name, x, z, yaw, look) => { const p = inFrame(A, x, 0, z, v3()), F = makeFigure(name, p.x, p.z, ayaw + yaw, { scene: true, look }); if (F) F.g.position.y = A.y; return F; };
+  const her = figure('SORREL WREN', 0.1, -2.3, 0), joss = figure('JOSS WREN', 0, -1.7, 0), tavi = figure('TAVI, ' + n, D.tavi[0], D.tavi[1], Math.PI, wearLook('jedi', CAST['TAVI, ' + n].look));
   if (!her || !joss || !tavi){ for (const F of [her, joss, tavi]) dropFigure(F); return null; }
   tavi.name = 'TAVI';
   const door = shared.arenaGroup && shared.arenaGroup.userData.door, ally = apprenticeNow().ally, all = [her, joss, tavi], eyes = new Map(); let st = 'far', swing = 0, opened = false, hold = 0, humT = 0, herT = 0, arm = 0, hers = 0;

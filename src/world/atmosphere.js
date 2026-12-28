@@ -62,7 +62,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 /* how bright the arena reads, 0 (dark: lava basalt, night ash) → 1 (bright: Jedha's sunlit stone, Ilum's ice): the
    floor's luminance under the key + fill light, the bulk of every frame. Drives the bloom and blade-light easing
    (setSceneGlow in engine/renderer.js). A theme can pin it with `glow: 0..1`. */
-function brightness(T){
+export function brightness(T){
   if (T.glow != null) return T.glow;
   const base = T.floor && T.floor.base;
   if (base == null) return 0;
@@ -88,7 +88,7 @@ function tintOf(out, hex, k){
   out.multiplyScalar(1 / m);
   return out.lerp(WHITE, 1 - k);
 }
-function gradeFor(T){
+export function gradeFor(T){
   const g = T.grade || {};
   return {
     sat: g.sat ?? 1.1, contrast: g.contrast ?? 1.08,
@@ -153,6 +153,7 @@ export function applyAtmosphere(T, L, sky){
 
 /* an unthemed arena: stop driving the lights */
 /* how far the fight has climbed, 0 → 1, eased (the battle beyond the walls follows it: world/warfront.js) */
+export const themeUp = () => A.T || null;   // (the world the lights are set for)
 export const fightMood = () => A.p || 0;
 
 export function clearAtmosphere(){ setGloss(0); SCALE_U.lit.value = 0; setMood(null); A.moodOn = false; applyGlow(0); setGrade(); aoFade.near = 18; aoFade.far = 46; A.T = null; A.sky = null; A.strike = null; A.long = false; sun.target.position.set(0, 0, 0); }

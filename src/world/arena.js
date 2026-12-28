@@ -434,9 +434,13 @@ export function outskirtsStyle(L, T){
 }
 const PLAN = { tex: { value: null }, size: { value: new THREE.Vector2(1, 1) } };   // the ground plan's uniforms, shared by every build
 const FLOOR = { value: new THREE.Vector2(1, 1) };
+/* a world's painted sky and floor (also for the shot of your ship taking off from it: flight/ground.js) */
+export function paintsOf(T){
+  const sunSpec = T.sky.sun && { ...T.sky.sun, az: T.sky.sun.az ?? Math.atan2(T.light.dir[2], T.light.dir[0]) };
+  return { sunSpec, ...painted(T, () => ({ sky: paintSky({ ...T.sky, sun: sunSpec }), floor: paintFloor(T.floor) })) };
+}
 function buildWorld(L, T){
-  const lt = T.light, sunSpec = T.sky.sun && { ...T.sky.sun, az: T.sky.sun.az ?? Math.atan2(lt.dir[2], lt.dir[0]) };
-  const tx = painted(T, () => ({ sky: paintSky({ ...T.sky, sun: sunSpec }), floor: paintFloor(T.floor) }));
+  const tx = paintsOf(T), sunSpec = tx.sunSpec;
   const W = L.arena, D = L.arenaZ || L.arena, long = D > W, roam = long || W > BIG_ARENA || !!L.ride;
   // a long arena's or a battle map's dome rides along with the camera (atmosphere.js), so it never has to reach past
   // the far plane

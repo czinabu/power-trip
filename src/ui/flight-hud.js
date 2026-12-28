@@ -29,13 +29,18 @@ const KEYS = [['W S', 'LS', 'Throttle'], ['A D', 'LS', 'Slide'], ['SHIFT', 'RT',
 
 export const hudUp = (on) => { el.hidden = !on; document.body.classList.toggle('flying', on); for (const k in was) delete was[k]; E.name.className = 'fl-name'; if (on) E.keys.innerHTML = ''; };
 export const veilUp = (on) => veil.classList.toggle('on', on);
-export const flash = (k) => put('flash', Math.round(k * 50) / 50, v => { E.flash.style.opacity = v; });
+/* k: how much of the screen it takes; col: a cloud's colour, not the jump's white */
+export const flash = (k, col = '') => { put('flashc', col, v => { E.flash.style.background = v; }); put('flash', Math.round(k * 50) / 50, v => { E.flash.style.opacity = v; }); };
 /* a world's name, on arriving over it */
 export function showName(name){ E.name.textContent = nice(name); E.name.classList.remove('on'); void E.name.offsetWidth; E.name.classList.add('on'); }
 
-/* H: { nose: {x, y} (px), stick, speed 0..1.8, ms, boost 0..1, spent, course: null | { x, y, on (in view), ang, name, col, ready, near 0..1 }, say: null | { key, pad, t }, quiet (nothing but the flash), keys (show them all) } */
+function sayLine(s){
+  const dev = pad.active ? pad.family : 'keys';
+  put('say', s ? (s.key || '') + s.t + dev : '', () => { E.say.innerHTML = s ? (s.key ? cap(s.key, s.pad) : '') + '<span></span>' : ''; if (s) E.say.lastChild.textContent = s.t; E.say.classList.toggle('on', !!s); });
+}
+/* H: { nose: {x, y} (px), stick, speed 0..1.8, ms, boost 0..1, spent, course: null | { x, y, on (in view), ang, name, col, ready, near 0..1 }, say: null | { key, pad, t }, quiet (nothing but the flash, and `say` if there is one), keys (show them all) } */
 export function drawHud(H){
-  put('quiet', !!H.quiet, v => el.classList.toggle('quiet', v)); if (H.quiet) return;
+  put('quiet', !!H.quiet, v => el.classList.toggle('quiet', v)); put('only', !!(H.quiet && H.say), v => el.classList.toggle('only', v)); if (H.quiet){ if (H.say) sayLine(H.say); return; }
   E.ring.style.transform = 'translate(' + H.nose.x.toFixed(1) + 'px,' + H.nose.y.toFixed(1) + 'px)';
   put('sp', Math.round(Math.min(1, H.speed / 1.8) * 100), v => { E.sp.style.strokeDasharray = v + ' 200'; });
   put('bo', Math.round(H.boost * 100), v => { E.bo.style.strokeDasharray = v + ' 200'; });
@@ -50,7 +55,6 @@ export function drawHud(H){
     if (seen) E.course.style.transform = 'translate(' + C.x.toFixed(1) + 'px,' + C.y.toFixed(1) + 'px)';
     else { E.arrow.style.transform = 'translate(' + C.x.toFixed(1) + 'px,' + C.y.toFixed(1) + 'px)'; E.arrow.firstChild.style.transform = 'rotate(' + C.ang.toFixed(2) + 'rad)'; }
   } else put('ready', false, () => { E.course.classList.remove('set'); E.ring.classList.remove('set'); });
-  const s = H.say, dev = pad.active ? pad.family : 'keys';
-  put('say', s ? (s.key || '') + s.t + dev : '', () => { E.say.innerHTML = s ? (s.key ? cap(s.key, s.pad) : '') + '<span></span>' : ''; if (s) E.say.lastChild.textContent = s.t; E.say.classList.toggle('on', !!s); });
+  sayLine(H.say); const dev = pad.active ? pad.family : 'keys';
   put('keys', (H.keys ? 'all' : 'few') + dev, () => { E.keys.innerHTML = KEYS.slice(H.keys ? 0 : 6).map(([k, p, t]) => '<span>' + cap(k, p) + t + '</span>').join(''); });
 }

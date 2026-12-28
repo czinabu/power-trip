@@ -170,8 +170,10 @@ import { updateGlance } from './game/glance.js';
 import { lookNow } from './game/look.js';
 import { updateTalk } from './game/talk.js';
 import { updateHub, startHub, goWing, curHub } from './game/hub.js';
-import { flightOn, updateFlight, startFlight, endFlight, flightState, flightRun } from './flight/flight.js';
+import { flightOn, updateFlight, startFlight, skipLift, ashore, endFlight, flightState, flightRun } from './flight/flight.js';
 import { onPad } from './flight/pad.js';
+import { clearWay, standsOn, buildGround, dropGround } from './flight/ground.js';
+import { arriveAt } from './game/ship-nav.js';
 import { buildPlace } from './flight/space.js';
 import { GALAXY } from './data/hero-ships.js';
 import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow } from './game/zone.js';
@@ -304,6 +306,7 @@ function tick(ts){
   const rawDt = lastFrameT < 0 ? 0 : Math.max(0, Math.min((frameT - lastFrameT) / 1000, 0.05));
   lastFrameT = frameT;
   // your own ship in your hands: space is drawn in the hub's place, and the hub behind it stands still (flight/flight.js)
+  ashore();
   if (flightOn()){
     updateFlight(rawDt); updateCoop(rawDt); updateWaits(); updateWaiting(rawDt); MUSIC.updateState(); updateAudio(rawDt);
     bootFrame(); qualityGovernor(!G.paused && !G.skillSelect && G.mode === 'play');
@@ -446,7 +449,7 @@ setPaint(() => { if (showcaseActive() || G.mode === 'menu') return null; moodDra
 tick();
 
 /* expose configs + API for live tweaking and future edits (dev console) */
-window.GAME = { flight: { on: flightOn, start: startFlight, end: endFlight, state: flightState, run: flightRun, pad: onPad, worlds: GALAXY, build: (id) => buildPlace(id, flightState.dir) }, JEDI_PATH, PATH_DATA, restyle: refreshWorn, portrait: portraitNow, loadInto, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DATA, arcadeId: () => randomArcadeId(), missionById: defById,
+window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: clearWay, stand: (id) => { if (standsOn(id)){ buildGround(id, flightState.ship); dropGround(); } }, on: flightOn, start: startFlight, skip: skipLift, end: endFlight, state: flightState, run: flightRun, pad: onPad, worlds: GALAXY, build: (id) => buildPlace(id, flightState.dir) }, JEDI_PATH, PATH_DATA, restyle: refreshWorn, portrait: portraitNow, loadInto, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DATA, arcadeId: () => randomArcadeId(), missionById: defById,
   remixes: { weekly: weeklyRemixId, idFor: remixIdFor, pool: () => REMIX_POOL().map(m => m.id) }, TWIST_DECK, infiltrate: { info: infiltrateInfo, INFIL },
   missionDefs: () => ({ ...MISSION_LIST, ...Object.fromEntries(SIDE_ALL.map(q => [SIDE_PFX + q.slug, defById(SIDE_PFX + q.slug)])) }),
   NGPLUS, ALIGNMENT, shared, coopRun, coopHooks, partnerShown, partnerInfo, partnerMate, teamup: { info: teamupInfo, press: teamupPress, reset: resetTeamups, TEAMUP, TEAMUPS }, CFG, ENEMY_TYPES, LEVELS, BOSS_CFG, BOSS_MANDO, STANCES, SKILLS, MANDO, MANDO_WEAPONS, G, enemies, player, pillars, solids, rockets, detos, bolts,

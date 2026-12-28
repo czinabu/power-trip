@@ -31,5 +31,10 @@ export const FS = {
     play({ src: 'noise', color: 'pink', a: 0.02, d: 0.9, g: 0.22, filt: { f: 4200, f2: 160 }, verb: 0.3, pri: 2 });
     play({ f: 96, f2: 34, d: 0.9, g: 0.36, pri: 2 });
   },
+  lift(){   // the engines take her weight
+    play({ src: 'noise', color: 'brown', a: 0.5, d: 3.2, g: 0.4, filt: { f: 240, f2: 1100 }, verb: 0.3, pri: 2 });
+    play({ f: 34, f2: 58, d: 2.6, a: 0.3, g: 0.3, pri: 2 });
+  },
+  cloud(){ play({ src: 'noise', color: 'pink', a: 0.25, d: 1.5, g: 0.26, filt: { f: 700, f2: 3200 }, verb: 0.35, pri: 2 }); },
   bump(){ play({ src: 'noise', color: 'brown', d: 0.35, g: 0.34, filt: { f: 900, f2: 120 }, pri: 2 }); play({ f: 82, f2: 40, d: 0.3, g: 0.26, pri: 2 }); },
 };

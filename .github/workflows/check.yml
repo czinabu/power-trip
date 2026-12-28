@@ -29,13 +29,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: heroes, suites: 'smoke smoke:factions smoke:teachings smoke:allies smoke:blade-meets smoke:orvane-crust' }
+          - { name: heroes, suites: 'smoke smoke:factions smoke:teachings smoke:allies smoke:blade-meets smoke:shoto smoke:orvane-crust' }
           - { name: co-op runs, suites: 'smoke:coop smoke:coop-run smoke:coop-allies smoke:coop-teamup smoke:teamup smoke:score smoke:coop-lastblow smoke:coop-warship' }
           - { name: final bosses, suites: 'smoke:lastblow smoke:coop-vexis smoke:after-you smoke:battalion-grows smoke:kesh' }
           - { name: the valley, suites: 'smoke:valley smoke:finish-shot smoke:duel-footwork smoke:mopup smoke:quiet smoke:runin smoke:mando-foes' }
           - { name: the Marshal, suites: 'smoke:marshal smoke:coop-marshal smoke:coop-keepsakes smoke:padawan smoke:tavi smoke:apprentice-look smoke:tavi-early smoke:vexis' }
           - { name: Darth Kharel and the wilds, suites: 'smoke:kharel smoke:coop-kharel smoke:bounty smoke:wilds' }
-          - { name: the Magistrate, suites: 'smoke:magistrate smoke:coop-magistrate smoke:assignments' }
+          - { name: the Magistrate, suites: 'smoke:magistrate smoke:coop-magistrate smoke:assignments smoke:curios' }
           - { name: co-op story and saves, suites: 'smoke:coop-campaign smoke:coop-mission smoke:files smoke:one-save smoke:prizes smoke:returns smoke:battalion smoke:brothers' }
           - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-silent smoke:coop-three smoke:coop-four smoke:coop-teachings smoke:coop-commend' }
           - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:keepsakes smoke:warship smoke:jedi-path' }

@@ -149,7 +149,7 @@ import { LOCK, startLock, endLock, duelDefend, eliteRamp, lockPush, baitGuards }
 import { guardMeets, guardState } from './player/jedi/guardline.js';
 import { pvpOn } from './game/pvp-rules.js';
 import { foeBlade, bossBlade, contactPoint } from './player/jedi/clash.js';
-import { bladeSegment } from './player/jedi/bladehit.js';
+import { bladeSegment, offBladeSegment } from './player/jedi/bladehit.js';
 import { updateCoop, partnerShown, partnerInfo, partnerMate } from './net/partner.js';
 import { updateApprentice } from './allies/apprentice.js';
 import { farShadows } from './engine/far-shadow.js';
@@ -187,6 +187,7 @@ import { homeCard } from './game/home-folk.js';
 import { newsSteps } from './game/hub-quests.js';
 import { forgetGrowthNews } from './game/hub-growth.js';
 import { updateSecrets, secretsPlaced } from './game/secrets.js';
+import { updateCurios, curiosPlaced } from './game/curios.js';
 import { updateAlignment } from './game/alignment.js';
 import { updateLeanAura, leanTheirs } from './game/lean-aura.js';
 import { showLean, auraShare } from './player/model/lean-look.js';
@@ -373,6 +374,7 @@ function tick(ts){
   updateJediPath(rawDt);   // Guardian, Consular, Sentinel: the thread on the robes (game/jedi-path-show.js)
   updateAlignment(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // light and dark: the SPARE prompt, the blades thrown down, the look (game/alignment.js)
   updateSecrets(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // the story maps' hidden holocrons, caves and meditation spots (game/secrets.js)
+  updateCurios(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // the odd things left lying at the edges of the maps (game/curios.js)
   updateHub(G.paused || G.skillSelect ? 0 : rawDt);   // the hidden temple: its stations, its doors, its turning holograms (game/hub.js)
   updateZone(G.paused || G.skillSelect ? (coopLive() ? rawDt : 0) : rawDt);   // an open zone: its streets streamed in and out, its waystones and districts (game/zone.js) (in a shared zone the host's patrols run on behind a card)
   updateZoneMap(rawDt);   // ...and its minimap and full map (ui/zone-map.js)
@@ -456,7 +458,7 @@ window.GAME = { flight: { on: flightOn, start: startFlight, end: endFlight, stat
   FOCUS, focusTier, focusDmgMul, focusRegenMul, addFocus, updateFocus, enemyDmgScale, applySwingDamage,
   hitMarker, spawnBlasterBolt, mandoWeapon, updateBolts, updateHud,
   hazardZones, updateHazardZones, hazardContains, setOverlayState, nav: { NAV, buildNav, updateNav, navSteer, navDist },
-  duel: { DUEL, PERFECT, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, lockPush },
+  duel: { DUEL, PERFECT, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, offBladeSegment, lockPush },
   scars: { scarBody, severLimbs, applyCuts }, aura: { AURA, state: auraState, clear: clearAura, dread, awed }, rise: riseApi,
   tactics: { RAMP, TROOP_MELEE, TROOP_FIRE, PINCER, ORDERS, GRENADE, LUNGE, tacticsRamp, grenades, pushGrenades, throwGrenade },
   squad: { allies, squadWanted, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef, heroCanGoDown },
@@ -581,7 +583,7 @@ Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: (
   grassland: BATTLE_MAPS.grassland.level, icefront: BATTLE_MAPS.icefront.level, graveyard: BATTLE_MAPS.graveyard.level, whitefield: BATTLE_MAPS.whitefield.level,
 }) });
 import { arcadeContract, arcadeBoard, missionById } from './data/arcade.js';
-Object.assign(window.GAME, { arcade: { arcadeContract, arcadeBoard, missionById }, secrets: { placed: secretsPlaced } });   // the arcade's dealt contracts (data/arcade.js), for tests
+Object.assign(window.GAME, { arcade: { arcadeContract, arcadeBoard, missionById }, secrets: { placed: secretsPlaced }, curios: { placed: curiosPlaced } });   // the arcade's dealt contracts (data/arcade.js), for tests
 Object.assign(window.GAME, { sides: { set: (key) => setFoeLook(factionOf(key).look), FACTIONS, WAYS } });   // whose troops, and how each side fights (data/factions.js, data/ways.js), for tests
 Object.assign(window.GAME, { navRoute, foeType });   // (tests: can a spot be walked to, and how a foe type is dressed here: tools/smoke/zone-ruins.mjs)
 import * as keshData from './data/zone-kesh.js';
@@ -672,13 +674,13 @@ import { postsInfo } from './game/routes/posts.js';
 Object.assign(window.GAME, { routes: { ...routeData, routePlan, hasRoutes, reset: resetRoutes, sweep: sweepSolids, posts: postsInfo }, routesInfo, wildsInfo, hurryWilds, beasts: { mind, soothe, quitField, BEAST_TYPES, WILDS } });   // the heroes' own ways through a map (data/routes.js), for tests
 import { keepsakeShot, keepsakeView } from './ui/keepsake-view.js';
 import { setProfile } from './ui/profile-ui.js';
-import { openCeremony, ceremonyOn, clearCeremony } from './game/ceremony.js';
-import { stepStage, stageState } from './ui/ceremony-stage.js';
+import { openCeremony, openBuilder, ceremonyOn, clearCeremony } from './game/ceremony.js';
+import { stepStage, stageState, pieceAt } from './ui/ceremony-stage.js';
 import './ui/keepsakes-ui.js';   // PROFILE > KEEPSAKES
 import * as KEEPS from './game/keepsakes.js';
 import { KEEPSAKES } from './data/keepsakes.js';
 Object.assign(window.GAME, { keepsakes: { ...KEEPS, all: KEEPSAKES, page: (of) => setProfile(true, 'keeps', of), shot: keepsakeShot, view: keepsakeView } });   // what the stories leave behind (game/keepsakes.js), for tests (tools/smoke/keepsakes.mjs)
-window.GAME.ceremony = { open: openCeremony, on: ceremonyOn, clear: clearCeremony, step: stepStage, stage: stageState };   // the saber built by hand (game/ceremony.js)
+window.GAME.ceremony = { open: openCeremony, builder: openBuilder, on: ceremonyOn, clear: clearCeremony, step: stepStage, stage: stageState, pieceAt };   // the saber built by hand (game/ceremony.js)
 import { apprenticeTile } from './ui/apprentice-ui.js';   // the apprentice's tile on the PROFILE
 window.GAME.APPRENTICE_UI = { apprenticeTile };   // (for tests: tools/smoke/apprentice.mjs)
 import './ui/teachings-ui.js';   // PROFILE > MASTERS

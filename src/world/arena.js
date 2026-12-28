@@ -88,6 +88,7 @@ import { buildGrass, clearGrass } from './grass.js';
 import { spreadMark, spreadBuilt } from './spread.js';
 import { buildLoose } from './loose.js';
 import { fillCover } from './coverfill.js';
+import { buildCurios } from './curios.js';
 import { SPREAD, GROW } from '../data/map-scale.js';
 import { buildLandmarks } from './landmarks.js';
 import { autoSolids } from './autosolid.js';
@@ -384,6 +385,7 @@ export function buildArena(L){
   if (fought && !(L.cut && recutOf(L).perches === false)) buildPerches(LP);
   if (fought) fillCover(LP);   // real cover in the open holes of the map, clear of the perches (world/coverfill.js, data/map-scale.js COVER_FILL)
   if (L.quiet) shared.routes = null; else buildRoutes(LP);   // each hero's own way through: masts and cables, Force stones, squad positions (world/routes.js)
+  buildCurios(LP);   // one odd thing at the edge of it, for whoever knows their Star Wars (world/curios.js)
   if (!shared.noAutoSolids && !L.ride) shared.autoSolids.push(...autoSolids(shared.arenaGroup));   // (and the perches and cover just put down)
   nameSolids(shared.arenaGroup);   // what each one is made of, read off its mesh while it still has one (world/matter.js)
   shared.jetCeiling = jetCeilingFor(L);   // how high the Mando's pack climbs here (data/map-rules.js JET_CEILING)   // the second storey: raised decks round the outer ring of a campaign or story arena (world/perches.js)

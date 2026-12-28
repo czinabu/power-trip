@@ -27,6 +27,7 @@ import { makeWardFx, updateWardFx, wardRaise, WARD_BLUE } from '../fx/ward-fx.js
 import { grandOf, lookLevel } from '../data/force-grand.js';
 import { grandBlast, grandPull, grandPush, grandWake, grandWard } from '../fx/force-grand.js';
 import { heldBolts } from '../player/jedi/ward.js';
+import { offLen } from '../player/model/weapons.js';
 import { boltMesh } from '../enemies/bolts.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -140,7 +141,7 @@ export function updatePartnerFx(st, dt, g, shown, mate){
   } else blade.visible = false;
   const b2 = st.blade2;
   if (b2 && live && live.to){
-    b2.visible = true;
+    b2.visible = true; b2.scale.set(1, offLen(mate), 1);
     b2.position.set(live.to[0], live.to[1], live.to[2]);
     b2.rotation.y += dt * 22;
   } else if (b2) b2.visible = false;

@@ -21,7 +21,6 @@ import { solveLeg, ANK } from '../player/anim/gait.js';
 import { DIM } from '../player/model/rig.js';
 import { restLocal } from '../player/anim/footing.js';
 import { BLADE, bladeGlowGeo } from '../fx/blade-glow.js';
-import { benchOpen, renderBench } from './bench-stage.js';
 import { kitSet, kitSets } from './kit-stage.js';
 import { applySaberGrip, setSaberStaff, setSaberDual, syncOffSaber, setPistolLook, setLongGun, setRifleMod } from '../player/model/weapons.js';
 import { settleCloth, stepCloth } from '../player/model/cloth.js';
@@ -682,8 +681,7 @@ function lightStand(studio = !!kitOn){
   ground.material.opacity = L.shade;
 }
 export function renderShowcase(dt){
-  if (stageOpen()) return renderStage(dt, STAND_BLOOM);   // the saber ceremony, on a set of its own (ui/ceremony-stage.js)
-  if (benchOpen()) return renderBench(dt, STAND_BLOOM);   // the saber workbench has its own set (ui/bench-stage.js)
+  if (stageOpen()) return renderStage(dt, STAND_BLOOM);   // the saber builder, on a set of its own (ui/ceremony-stage.js)
   if (!dbgDone && shown){
     dbgDone = true;
     fig.group.traverse(o => {

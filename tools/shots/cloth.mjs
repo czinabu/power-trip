@@ -76,7 +76,7 @@ async function phase(name, secs, side = SIDE ?? 2.45){
         for (let i = 0; i < C.n; i++){
           if (i >= C.W && i < C.n - C.W) continue;
           a.set(v[i*3] + v[(C.n+i)*3], v[i*3+1] + v[(C.n+i)*3+1], v[i*3+2] + v[(C.n+i)*3+2]).multiplyScalar(0.5).applyMatrix4(C.root.matrixWorld);
-          b.copy(C.local[i]).applyMatrix4(C.anchor.matrixWorld);
+          b.copy(C.local[i]); if (C.belt && i < C.W) b.add(C.anchor.position).applyMatrix4(C.anchor.parent.matrixWorld); else b.applyMatrix4(C.anchor.matrixWorld);   // (one on the belt: its top row stays there)
           const d = a.distanceTo(b) * 100;
           if (!Number.isFinite(d)){ bad++; continue; }
           if (i < C.W){ lag += d; k++; worst = Math.max(worst, d); } else { swing += d; sw++; }

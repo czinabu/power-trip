@@ -6,7 +6,7 @@ import { shared, G, enemies, barrels, player, isGunner } from '../../state.js';
 import { stance, playerPos } from '../helpers.js';
 import { pointHit, partsOf } from '../../enemies/bodyshape.js';
 import { meetBlades, meetOff } from './clash.js';
-import { STAFF, saberIsStaff, saberIsDual } from '../model/weapons.js';
+import { STAFF, saberIsStaff, saberIsDual, offLen } from '../model/weapons.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 import { duelHooks } from '../../game/duel-hooks.js';
 import { skilled } from '../../enemies/duel.js';
@@ -43,7 +43,7 @@ const FB = new THREE.Vector3(), FT = new THREE.Vector3(), FPB = new THREE.Vector
 // Jar'Kai's off-hand saber, base → tip, in world space (false unless it's in hand: data/forms.js jarkai)
 export function offBladeSegment(outB, outT){
   if (isGunner() || !saberIsDual(player) || player.offAway) return false;
-  const node = player.offSaber.root, len = 0.18 + 1.6 * (stance().bladeLen || 1);
+  const node = player.offSaber.root, len = 0.18 + 1.6 * (stance().bladeLen || 1) * offLen(player);   // (a shoto cuts as far as it shows)
   node.updateWorldMatrix(true, false);
   outB.set(0, 0.12 * len, 0); node.localToWorld(outB);
   outT.set(0, len, 0); node.localToWorld(outT);

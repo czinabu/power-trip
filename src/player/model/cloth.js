@@ -36,9 +36,11 @@ const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _a = new THREE.Vecto
    wrap: how many of the first capsules are the legs a skirt goes round. Its cloth is always put back on the OUTSIDE of them
      (see wrapOut): pushed out the short way, a fast step or a spin left some of it behind the leg and the skirt tore open
    seam: the top row runs on from a sewn piece that lies over it, so its ink line doesn't lean up out of the join
+   belt: its top row stays on the joint's parent, as it stands at rest, and takes the joint's own turn and spread (a wide stance's
+     flare, the tilt of a run) only on the way down (see hang): sewn to something above it, it would pull out of the seam
    mirrored: the model is turned inside out once it is dressed (rig.js MIRROR). C.outer comes back as the layer that faces
    out: 0 the front one, 1 the back one (which it is depends on the way `rest` runs round the body) */
-export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER, sparse = false, over = null, axis = anchor, mirrored = false, steady = null, wrap = 0, seam = false }){
+export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER, sparse = false, over = null, axis = anchor, mirrored = false, steady = null, wrap = 0, seam = false, belt = false }){
   const n = W * Hn;
   const local = [];
   for (let r = 0; r < Hn; r++) for (let c = 0; c < W; c++)
@@ -101,7 +103,7 @@ export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material
   const C = { mesh, anchor, axis, root, W, Hn, n, outer, local, pos, prev, links, lk, ll, lw, tether, reach, pull, passes, thick, capsules, pack, sparse, over, h: H, live: false, wound: null, scale: 1,
               pin: new Float32Array(n * 3), pin0: new Float32Array(n * 3), pin1: new Float32Array(n * 3),
               segs: new Float32Array(capsules.length * 7), segs0: new Float32Array(capsules.length * 7), segs1: new Float32Array(capsules.length * 7) };
-  C.steady = steady; C.wrap = wrap; C.seam = seam;
+  C.steady = steady; C.wrap = wrap; C.seam = seam; C.belt = belt ? new THREE.Matrix4().setPosition(anchor.position) : null;
   resetCloth(C);
   return C;
 }
@@ -116,10 +118,24 @@ function outside(local, W, Hn){
   return sum;
 }
 
-function pinned(C, i, out){ return out.copy(C.local[i]).applyMatrix4(C.anchor.matrixWorld); }
+/* the frame row r hangs in: the anchor's, or for a cloth on a belt, from the still belt at the top to the anchor's own halfway down */
+const _hang = new THREE.Matrix4(), BELT_EASE = 0.5;
+function hang(C, r){
+  const M = C.anchor.matrixWorld;
+  if (!C.belt) return M;
+  const t = Math.min(1, r / (C.Hn - 1) / BELT_EASE), k = t * t * (3 - 2 * t);
+  if (k === 1) return M;
+  const e = _hang.multiplyMatrices(C.anchor.parent.matrixWorld, C.belt).elements, m = M.elements;
+  for (let j = 0; j < 16; j++) e[j] += (m[j] - e[j]) * k;
+  return _hang;
+}
+function pinned(C, i, out){ return out.copy(C.local[i]).applyMatrix4(hang(C, Math.floor(i / C.W))); }
 // where the animated body carries every particle this frame
 function pinAll(C, T = C.pin){
-  for (let i = 0; i < C.n; i++){ pinned(C, i, _p); T[i*3] = _p.x; T[i*3+1] = _p.y; T[i*3+2] = _p.z; }
+  for (let r = 0, i = 0; r < C.Hn; r++){
+    const M = hang(C, r);
+    for (let c = 0; c < C.W; c++, i++){ _p.copy(C.local[i]).applyMatrix4(M); T[i*3] = _p.x; T[i*3+1] = _p.y; T[i*3+2] = _p.z; }
+  }
 }
 
 // put every particle back on its rest shape, at rest (spawn, hero switch, a teleport)

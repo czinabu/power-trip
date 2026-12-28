@@ -1,10 +1,12 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// KEEPSAKES AND THE SABER CEREMONY SMOKE TEST, on the BUILT game (data/keepsakes.js, game/ceremony.js):
+// KEEPSAKES, THE SABER BUILDER AND ITS CEREMONY SMOKE TEST, on the BUILT game (data/keepsakes.js, game/ceremony.js):
 //   · every keepsake reads whole under every answer of its story, and has a model
 //   · a profile from before keepsakes finds what its story had already left it, marked new, on PROFILE > KEEPSAKES; a new
 //     hero finds six empty places; what was won in a friend's story has a row of its own
 //   · the Jedi builds their saber by hand with the keys, with a touch held down and with a controller, from the page and
-//     from the workbench: Vael is there the first time only, nothing changes until TAKE IT, and what is built is worn
+//     at home: Vael is there the first time only, nothing changes until TAKE IT, and what is built is worn
+//   · the builder (the menu's SABER): one part changed and out again, a part still to earn tried but never kept, a piece
+//     clicked in the air, the blade lit and put out, the menu bar turned from it, the ceremony begun from it, on a pad too
 //   · the ceremony never opens during a run
 // (what a chapter hands over as it closes, in its order: smoke:closes · with a friend: smoke:coop-keepsakes)
 //   npm run build && npm run smoke:keepsakes
@@ -107,7 +109,7 @@ try {
   await finger('touchStart', await mid('#ceremony [data-hold]')); await phase('pick'); await finger('touchEnd');
   check((await at()).on && (await at()).phase === 'pick', 'touch: held down, the pieces rise');
   check(await page.evaluate(() => document.querySelectorAll('#ceremony .cy-place.set').length === 0 && !GAME.ceremony.stage.vael), '...and letting go picks nothing by itself; nobody is at the door this time');
-  const before = (await at()).part; await page.tap('#ceremony [data-turn="1"]'); const after = (await at()).part;
+  const before = (await at()).part; await page.tap('#ceremony .cy-tile:not(.on)'); const after = (await at()).part;
   for (let i = 0; i < 4; i++) await page.tap('#ceremony [data-next]');
   await finger('touchStart', await mid('#ceremony [data-hold]')); await page.waitForTimeout(500); await finger('touchEnd'); await page.waitForTimeout(700);
   check((await at()).phase === 'ready', 'touch: let go too soon, they drift apart again');
@@ -115,7 +117,36 @@ try {
   const t0 = Date.now(); await phase('end'); check(before !== after && !(await at()).text.includes('VAEL') && Date.now() - t0 < 6000, 'built again: a part changed, and nobody speaks');
   await page.tap('#ceremony [data-take]'); check(!(await at()).on, 'touch: taken'); await shut();
 
-  // with a controller, from the workbench
+  // the builder: SABER on the menu
+  const save = await page.evaluate(() => localStorage.getItem('sw_look'));
+  const saber = () => page.click('#wbBtn'), free = () => page.evaluate(() => ({ on: GAME.ceremony.on(), free: document.body.classList.contains('saber-builder'), part: (document.querySelector('#ceremony .cy-part h3') || {}).textContent, ask: (document.querySelector('#ceremony .cy-ask') || {}).innerText || '', text: document.getElementById('ceremony').innerText }));
+  await page.evaluate(() => { document.getElementById('hero-jedi').click(); document.querySelector('#menubar [data-tab="hero"]').click(); }); await page.waitForTimeout(300);
+  await saber(); let f = await free();
+  const tiles = await page.evaluate(() => [document.querySelectorAll('#ceremony .cy-tile').length, document.querySelectorAll('#ceremony .cy-tile.shut').length]);
+  check(f.on && f.free && tiles[0] > 15 && tiles[1] > 5 && tiles[1] < tiles[0], `builder: SABER opens it, with every crystal on the shelf (${tiles[0]}, ${tiles[1]} still to earn)`);
+  await page.click('#ceremony [data-place="3"]'); await page.click('#ceremony [data-part="knot"]'); await page.click('#ceremony [data-part="spike"]'); f = await free();
+  check(/Spike/.test(f.part) && /DUELLISTS/.test(f.ask) && / of 10/.test(f.ask), 'builder: a part still to earn can be tried, and says how to earn it (' + f.ask.replace(/\s+/g, ' ') + ')');
+  await page.click('#ceremony [data-done]'); await page.waitForTimeout(100);
+  const w2 = await worn(), b2 = JSON.parse(save).jedi; check(!(await free()).on && w2.pommel === 'knot' && ['saber', 'hilt', 'emitter'].every(k => w2[k] === b2[k]), 'builder: DONE keeps the part that is earned, not the one tried, and leaves the rest alone');
+  await saber(); await page.waitForFunction(() => GAME.ceremony.stage.raise === 1, null, poll);
+  const spot = await page.evaluate(() => { for (let y = 60; y < 420; y += 12) for (let x = 100; x < 900; x += 12) if (GAME.ceremony.pieceAt(x, y, 0) === 'emitter') return [x + 6, y + 6]; });
+  await page.mouse.click(...spot); check(await page.evaluate(() => document.querySelector('#ceremony .cy-shelf').dataset.row === 'emitter'), 'builder: a piece clicked in the air is the one to change');
+  const was = await page.evaluate(() => GAME.ceremony.stage.turn); await page.mouse.move(500, 90); await page.mouse.down(); await page.mouse.move(600, 90, { steps: 4 }); await page.mouse.up();
+  check(await page.evaluate(w => GAME.ceremony.stage.turn > w + 0.5, was), 'builder: a drag turns the pieces');
+  await page.keyboard.press('f'); await page.waitForFunction(() => GAME.ceremony.stage.lit === 1, null, poll); await page.keyboard.press('ArrowRight'); check((await free()).on, 'builder: lit, and a part changed while it burns');
+  await page.keyboard.press('f'); await page.waitForFunction(() => GAME.ceremony.stage.lit === 0 && GAME.ceremony.stage.join === 0, null, poll); check(true, 'builder: ...and taken apart again');
+  await page.keyboard.press('r'); await phase('raise'); f = await free(); check(f.on && !f.free, 'builder: the ceremony begins from it');
+  await page.keyboard.press('Escape'); f = await free(); check(f.on && f.free, 'builder: ...and leaving that comes back to it');
+  await page.keyboard.press('e'); await page.waitForTimeout(200); check(!(await free()).on && await page.evaluate(() => document.getElementById('forms').classList.contains('open')), 'builder: E turns to the next page');
+  await page.keyboard.press('q'); await page.waitForTimeout(200); check((await free()).free, 'builder: ...and Q comes back');
+  await page.evaluate(() => { window.__padOn = true; }); await page.waitForTimeout(200);
+  const tap = async (b) => { for (const v of [1, 0]){ await page.evaluate(([b, v]) => { __pad.buttons[b] = { pressed: !!v, value: v }; }, [b, v]); await page.waitForTimeout(120); } };
+  await tap(13); await tap(15); f = await free(); await tap(13);
+  check(await page.evaluate(() => document.querySelector('#ceremony .cy-shelf').dataset.row === 'emitter'), 'builder: controller: down is the next place');
+  await tap(1); check(!(await free()).on && (await worn()).hilt !== w2.hilt, 'builder: controller: right changed the grip, and B keeps it');
+  await page.evaluate((s) => { window.__padOn = false; localStorage.setItem('sw_look', s); }, save);
+
+  // with a controller, at home
   const press = async (b, ms = 90) => { await page.evaluate(b => { __pad.buttons[b] = { pressed: true, value: 1 }; }, b); await page.waitForTimeout(ms); await page.evaluate(b => { __pad.buttons[b] = { pressed: false, value: 0 }; }, b); await page.waitForTimeout(90); };
   await page.evaluate(() => { GAME.G.mode = 'play'; GAME.hub.startHub('temple'); GAME.G.mode = 'play'; }); await page.waitForTimeout(500);
   await page.evaluate(() => { GAME.ceremony.open(); window.__padOn = true; });

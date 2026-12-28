@@ -43,7 +43,7 @@ let saved = wornKey(picks);   // what the player model is built from (the picks 
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const ROMAN = ['I', 'II', 'III'];
 // the bench rows (`bench`: the saber's, the trooper's locker's, the Mando's forge's) live on their own screens
-// (ui/workbench.js, ui/kitbench.js), not here
+// (game/ceremony.js, ui/kitbench.js), not here
 const rowsShown = (hero) => CUSTOMIZE[hero].filter(r => !r.bench);
 // (a row that `needs` another's pick, the Clone Wars armour's colours, is only listed while that is worn)
 const inUse = (hero, row, mine) => !row.needs || row.needs.of.includes(wornOption(hero, CUSTOMIZE[hero].find(r => r.id === row.needs.row), mine).id);
@@ -247,7 +247,7 @@ document.getElementById('customizer').addEventListener('click', (e) => {
   else if (e.target.closest('#czdone')) closeCustomizer();
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCustomizer(); });
-// APPEARANCE | LOCKER / FORGE (ui/page-tabs.js; the Jedi has no tabs, the saber is the workbench's alone): a tab, or the pad's LB / RB, turns between the customizer and the hero's bench.
+// APPEARANCE | LOCKER / FORGE (ui/page-tabs.js; the Jedi has no tabs, the saber is the builder's alone): a tab, or the pad's LB / RB, turns between the customizer and the hero's bench.
 // Each is still its own screen: the one shown closes (saving what was picked on it) and the other opens on the saved picks.
 // (At the temple's forge the closing screen's event is looked at a moment later, with the other open: ui/hub-ui.js)
 document.addEventListener('hero-page', (e) => {

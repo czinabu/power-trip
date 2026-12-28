@@ -2,7 +2,7 @@
 // SOMEBODY RUNNING FROM YOU (game/runner.js, data/chases.js), on the built game, for each hero in a chase of theirs:
 // running alone doesn't catch it, a hit from behind trips it up, a squadmate's doesn't, a real swing or shot at arm's
 // length stops it and starts the fight, it breaks away with a lead once it is hurt, pressing it runs it out of breath,
-// and what you did to it on the run is there in the last duel.
+// and what you did to it on the run is there in the last duel. An arcade contract that is only the chase runs too.
 //   npm run smoke:runner     (HERO=jedi or HERO=gate-wake, only that)
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { steppedPage } from '../stepped-page.mjs';
@@ -15,6 +15,15 @@ const install = () => {
   let at = 0; const after = (sp) => () => { T.clear(e => e === s().clash); at = Math.min(at + sp / 60, s().d); put(...alongAt(at), it() ? Math.max(0, it().group.position.y - 0.5) : 0); };
   const behind = (d) => { at = s().d - d; put(...alongAt(at)); };
   const plain = () => { s().stand.forEach(t => t.done = true); s().amb.forEach(a => a.fired = true); };
+  // an arcade contract that is the chase and nothing else (no duel after it to say how the quarry fights)
+  window.playAlone = () => {
+    try {
+      const { arcadeContract } = GAME.arcade; let d = null;
+      for (let i = 1; i < 4000 && !d; i++){ const c = arcadeContract(i); if (c.objectives[0].kind === 'pursuit' && !c.objectives.some(o => o.kind === 'duel')) d = c; }
+      need(d, 'no contract is a chase alone'); need(T.start(d.id, 0), 'it never started'); plain(); step(240);
+      const e = it(); need(e && e.hp > 0 && Number.isFinite(e.hp), 'nobody is running'); T.up(); return { ok: true, say: d.title + ': ' + M().def.source + ', ' + e.callName + ' runs' };
+    } catch (x){ T.up(); return { ok: false, say: String(x.stack || x) }; }
+  };
   window.playRun = (id, n) => {
     try {
       const begin = () => { need(T.start(id, n), 'it never started'); need(M().o.kind === 'pursuit', 'not a chase'); plain(); step(200); need(it() && !s().clash, 'nobody is running'); };
@@ -44,11 +53,11 @@ const install = () => {
   };
 };
 
-const RUNS = [['jedi', 'pursuit', 0], ['mando', 'pursuit', 1], ['trooper', 'side:relic-thief', 0], ['trooper', 'gate-wake', 1]].filter(r => !process.env.HERO || r[0] === process.env.HERO || r[1] === process.env.HERO);
+const RUNS = [['jedi', 'pursuit', 0], ['mando', 'pursuit', 1], ['trooper', 'side:relic-thief', 0], ['trooper', 'gate-wake', 1], ['jedi', 'arcade', 0]].filter(r => !process.env.HERO || r[0] === process.env.HERO || r[1] === process.env.HERO);
 const browser = await launchSimBrowser(), errors = []; let failed = 0;
 await Promise.all([0, 1].map(async () => { while (RUNS.length){
   const [h, id, n] = RUNS.shift(), t0 = Date.now(), page = await steppedPage(browser, h, errors); await page.evaluate(install);
-  const r = await page.evaluate(([id, n]) => playRun(id, n), [id, n]); if (!r.ok) failed++;
+  const r = await page.evaluate(([id, n]) => id === 'arcade' ? playAlone() : playRun(id, n), [id, n]); if (!r.ok) failed++;
   console.log((r.ok ? 'ok   ' : 'FAIL ') + (id + ' (' + h + ')').padEnd(28) + r.say + '  [' + ((Date.now() - t0) / 1000).toFixed(1) + ' s]'); await page.close(); } }));
 await browser.close();
 if (errors.length){ failed++; console.log([...new Set(errors)].slice(0, 5).join('\n').slice(0, 2000)); }

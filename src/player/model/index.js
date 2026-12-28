@@ -72,7 +72,7 @@ export function buildHeroModel(target, lookIn = {}, only = null){
   // the clone trooper has its own palette, so it gets its own style: its suit and cloth never take the Mando's colours
   const trooper = only && !only.includes('trooper') ? bare : dress(R, makeStyle(look.style, look.trooper.palette), look.trooper, TROOPER_PARTS, target);
   for (const p of trooper.parts) p.visible = false;
-  mountLoadout(R, S, target, look.jedi.hilt, { ...look.trooper.rifle, mark: look.trooper.palette.mark }, look.mando.guns);   // (the saber the workbench built: model/hilt.js; the DC-15 the locker built; the forge's blasters)
+  mountLoadout(R, S, target, look.jedi.hilt, { ...look.trooper.rifle, mark: look.trooper.palette.mark }, look.mando.guns);   // (the saber the saber builder built: model/hilt.js; the DC-15 the locker built; the forge's blasters)
   // the crystal he picked burns from the start (a form tunes the blade only as you change to it: jedi/stance.js switchStance)
   if (look.jedi.saber != null) for (const o of [target.blade.glow.material, target.blade.light]) o.color.setHex(look.jedi.saber);
   target.vis = R.vis;
@@ -162,7 +162,7 @@ function dress(R, S, hero, PARTS, player){
        pushed out of the capsules [[jointA, jointB, radius]] */
     cloth(mat, anchor, { W, H, rest, thick = 0.02, capsules = [], outline = true, slack, loose, pull, pack, paint, passes, over, axis, wrap, seam }){
       if (anchor === R.skirt || anchor === R.hips){ const at = rest; rest = (u, v) => { const p = at(u, v); return [p[0], p[1] < 0 ? p[1] * LEG_SCALE : p[1], p[2]]; }; }   // (what hangs from the belt was cut for shorter legs)
-      const C = makeCloth({ anchor, W, Hn: H, rest, thick, capsules, root: R.vis, slack, loose, pull, pack, paint, passes, over, axis, wrap, seam, mirrored: !player.unmirrored && MIRROR < 0,
+      const C = makeCloth({ anchor, W, Hn: H, rest, thick, capsules, root: R.vis, slack, loose, pull, pack, paint, passes, over, axis, wrap, seam, belt: anchor === R.skirt, mirrored: !player.unmirrored && MIRROR < 0,
         material: typeof mat !== 'string' ? mat : paint ? S.mat(mat, { paint: 1 }) : S.mat(mat), outlineMaterial: outline ? S.outline() : null });
       player.cloth.push(C); parts.push(C.mesh);
       return C;
@@ -301,7 +301,7 @@ function dress(R, S, hero, PARTS, player){
   return { parts };
 }
 
-// THE SABER ALONE, as the workbench built it (ui/showcase.js puts it on the bench, lit and turning): the same model the hero
+// THE SABER ALONE, as the saber builder built it (ui/showcase.js puts it on the bench, lit and turning): the same model the hero
 // carries, in the look's style and palette. Returns { group, bladeRoot, blade, glow, light, staff }
 export function buildSaberModel(lookIn = {}){
   const look = resolveLook(lookIn);

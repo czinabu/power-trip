@@ -1,9 +1,9 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE BESKAR FORGE, as data: the Mandalorian's version of the Jedi's saber workbench (data/saber-parts.js). Edit the
+// THE BESKAR FORGE, as data: the Mandalorian's version of the Jedi's saber builder (data/saber-parts.js). Edit the
 // words and numbers freely. ui/kitbench.js shows the forge, player/model/mando.js builds the pieces, game/saber-bench.js
 // fits the forged sidegrade to the run, game/profile.js hands pieces out.
 //
-// PIECES ARE EARNED, AND KEPT, as the workbench's parts are: `earn` reads the Mando's persistent profile (the same asks
+// PIECES ARE EARNED, AND KEPT, as the saber builder's parts are: `earn` reads the Mando's persistent profile (the same asks
 // as data/saber-parts.js), so a piece outlives every run and NEW GAME.
 //
 // ONE FORGED SIDEGRADE, THE SAME GUARDRAIL AS A KYBER CRYSTAL: `fx` changes player.up ([field, op, value], put on and

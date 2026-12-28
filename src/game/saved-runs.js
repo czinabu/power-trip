@@ -60,22 +60,46 @@ export function resumeProgress(){
 // the last NEW GAME are left for LOAD GAME (the slots are kept, but a fresh start shouldn't offer their runs).
 export const NEWGAME_AT = 'sw_newgame_at';
 const parked = {};
+/* EVERY RUN UNDER WAY KEEPS ITS PLACE. A hero can be partway through their own story and through Act IV at once, and so can the
+   others; a slot holds one run. So the autosave carries them all beside it: `kept`, one { hero, run, at } for each hero's story
+   and each hero's Act IV, `at` the last time that run was played (a save made elsewhere doesn't move it). It is written by
+   game/saves.js writeSlot, and a won campaign takes its own away. An autosave from before this holds only the one */
+export const runKey = (hero, tale) => hero + (tale ? ':' + tale : '');
+export function keptRuns(d = readSlot(AUTO)){
+  if (!d) return {};
+  if (d.kept) return { ...d.kept };
+  return d.run ? { [runKey(d.hero, d.run.tale)]: { hero: d.hero, run: d.run, at: d.at || 0 } } : {};
+}
+// every saved run: { hero, run, at, away } (away: carried by a save made somewhere else, so `at` isn't when it was played)
+function savedRuns(){
+  let since = 0; try { since = +localStorage.getItem(NEWGAME_AT) || 0; } catch(e){}
+  const out = [];
+  for (const i of [AUTO, ...Array.from({ length: SLOTS }, (_, k) => k)]){
+    const d = readSlot(i); if (!d) continue;
+    if (d.run) out.push({ hero: d.hero, run: d.run, at: d.at || 0, away: !!d.away });
+    if (i === AUTO) for (const k of Object.values(keptRuns(d))) out.push({ hero: k.hero, run: k.run, at: k.at || 0, away: false });
+  }
+  return out.filter(r => r.at >= since);
+}
+// when a hero's story (or, with tale 'gate', their Act IV) was last played; 0: never, or before the last NEW GAME
+export const playedAt = (hero, tale = null) => Math.max(0, ...savedRuns().filter(r => !r.away && r.hero === hero && (r.run.tale || null) === tale).map(r => r.at));
 // tale: Act IV's runs ('gate') are kept apart from the stories' (the STORY tiles each continue their own)
 export function latestRun(hero, tale = null){
-  let since = 0; try { since = +localStorage.getItem(NEWGAME_AT) || 0; } catch(e){}
   let best = null;
-  for (const i of [AUTO, ...Array.from({ length: SLOTS }, (_, k) => k)]){
-    const d = readSlot(i);
-    if (!d || !d.run || (d.at || 0) < since || (hero && d.hero !== hero) || (d.run.tale || null) !== tale) continue;
-    if (!best || (d.at || 0) > (best.at || 0)) best = d;
+  for (const r of savedRuns()){
+    if ((hero && r.hero !== hero) || (r.run.tale || null) !== tale) continue;
+    if (!best || r.at > best.at) best = r;
   }
   return best ? { ...clone(best.run), hero: best.hero } : null;
 }
+// ACT IV's run for the hero in hand: the one a loaded save put on the menu, else the newest saved
+export const gateRun = () => canResume() && G.resumeRun.tale === 'gate' ? G.resumeRun : latestRun(G.hero, 'gate');
+// …and is it what this hero was last playing? (then it is what CONTINUE and the hub's tables offer first, ahead of a story under way)
+export const gateNext = () => !!gateRun() && (!latestRun(G.hero) || playedAt(G.hero, 'gate') > playedAt(G.hero));
 // THE FURTHEST STORY RUN for a hero (the title screen's CONTINUE): of the runs saved since the last NEW GAME, and the one
 // waiting on the menu, the one furthest into the campaign. A higher NEW GAME+ tier is further on; then the later chapter;
 // a tie goes to the run on the menu, then the newest save
 export function furthestRun(hero = G.hero){
-  let since = 0; try { since = +localStorage.getItem(NEWGAME_AT) || 0; } catch(e){}
   let best = null, bestKey = null;
   const consider = (run, at) => {
     if (!run || run.tale) return;   // (Act IV's runs are its own: the gate tile)
@@ -85,11 +109,7 @@ export function furthestRun(hero = G.hero){
   };
   if (G.resumeRun && G.resumeRun.hero === hero) consider(G.resumeRun, Infinity);
   if (parked[hero]) consider(parked[hero], Infinity);   // (set aside by a switch of hero on the menu)
-  for (const i of [AUTO, ...Array.from({ length: SLOTS }, (_, k) => k)]){
-    const d = readSlot(i);
-    if (!d || !d.run || (d.at || 0) < since || d.hero !== hero) continue;
-    consider({ ...clone(d.run), hero }, d.at || 0);
-  }
+  for (const r of savedRuns()) if (r.hero === hero) consider({ ...clone(r.run), hero }, r.at);
   return best;
 }
 export function followHero(){

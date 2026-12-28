@@ -185,7 +185,9 @@ in order: where am I (the title and the place), why (one line, with who says it)
   `data/reward-words.js`; a new one without them fails `npm run smoke:payoff`.
 - **Steps are the objectives' own titles**, in Title Case (`titled`), so a title should say what to do: verb first.
 - **The key is on the button** (Space, or the pad's A), not in a line under it. Anything else about the act stays off the card.
-- Check it with `node tools/shots/chapter-cards.mjs . <out dir> <tag>`.
+- **There is always a way home.** Every chapter of every act, Act IV too, offers the hero's own hub beside BEGIN (not to a co-op
+  guest). So does the pause screen partway through one, wherever the run was started; it says the chapter starts again.
+- Check it with `node tools/shots/chapter-cards.mjs . <out dir> <tag>`, and the way home with `npm run smoke:way-home`.
 
 ![The briefing before and after](screenshots/chapter-brief.jpg)
 

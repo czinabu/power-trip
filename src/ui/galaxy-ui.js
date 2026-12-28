@@ -206,7 +206,7 @@ export function helmPanel(ctx){
     const j = ctx.joinButton(); if (j) voy.push(j);
     voy.push(ctx.B('THE HOST CHOOSES', 'In a party the host flies the ship, and everyone aboard goes with them.', null));
   } else {
-    voy.push(...ctx.foldLater([storyButton(ctx, fly), ctx.gateButton(), ...ctx.ngButton(), ctx.challenge(), ctx.survival(), ctx.everyMode()]));
+    voy.push(...ctx.foldLater([...(ctx.gateOn() ? [{ ...ctx.gateButton(), story: true }, ctx.campaign()] : [storyButton(ctx, fly), ctx.gateButton()]), ...ctx.ngButton(), ctx.challenge(), ctx.survival(), ctx.everyMode()]));
     if (course) voy.push({ ...ctx.B('CLEAR THE COURSE', 'Stay over ' + at.name + ' and launch what\'s here', () => { clearCourse(); S.uiHover(); ctx.rerender(); }), stay: true });
   }
   // FLY HER YOURSELF: out of the cabin and into open space, with the course to line up (flight/flight.js)

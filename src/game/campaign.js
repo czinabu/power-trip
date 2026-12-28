@@ -332,10 +332,9 @@ function lore(lines, who, opts = {}){
         t.lines.map(([w, say]) => '<p' + (w === 'YOU' ? ' class="you"' : '') + '><b>' + esc(w) + '</b><span>' + esc(say) + '</span></p>').join('') + '</div>' : '') +
       '</details>' : '') + '</div>';
 }
-// the briefing's BACK TO THE TEMPLE (citadel, covert): the hero's own hub instead of the chapter, for now. Not for a co-op
-// guest (the host's run) or Act IV (its run is kept apart from the story's: game/saves.js latestRun). Its name is the hub's
-// own (shared.hubHome, set by ui/menus.js: the two files load in a loop)
-const hubWay = () => !G.coopGuest && storyHero() !== 'gate';
+// the briefing's BACK TO THE TEMPLE (citadel, covert): the hero's own hub instead of the chapter, for now, in every act. Not for
+// a co-op guest (it is the host's run). Its name is the hub's own (shared.hubHome, set by ui/menus.js: the two files load in a loop)
+const hubWay = () => !G.coopGuest;
 // THE BRIEFING, in the order somebody new asks: where am I, why, what do I do, what do I get. One line of the story, no box. The rest of the story isn't on the card (it would give
 // away the opening scene's words): the chapter's talk is heard as it starts
 export function showCard(pos){

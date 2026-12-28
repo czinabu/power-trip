@@ -150,7 +150,7 @@ try {
   await page.evaluate(() => { GAME.PROFILE.shiftAlign(-GAME.PROFILE.alignOf('jedi'), 'jedi', 'test', true); });   // back to balanced
   await page.$eval('#mode-endless', el => el.click());
   for (let i = 0; i < 20 && !(await page.evaluate(() => GAME.G.mode === 'play' && !GAME.G.paused)); i++){
-    for (const sel of ['#goText', '#forms [data-go]']) if (await page.isVisible(sel)) await page.click(sel, { timeout: 1500 }).catch(() => {});
+    for (const sel of ['#goText', '#forms [data-go]']) if (await page.isVisible(sel)) await page.$eval(sel, el => el.click());   // (without a graphics card a real click can wait longer than this for the menu's next picture)
     await page.waitForTimeout(500);
   }
   check(await page.evaluate(() => GAME.G.mode === 'play' && GAME.G.endless), 'survival is on');

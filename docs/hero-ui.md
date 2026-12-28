@@ -100,7 +100,7 @@ dark from the feet up; the Mandalorian and the trooper, who have no Force, wear 
 soot with smouldering edges and a red visor). Faint in play, it flares with a power, a finishing move or a run of kills, and Force
 Level makes the Jedi's stronger. It adds no draw: `game/lean-aura.js` sets numbers the hero's own surface reads
 (`player/model/lean-look.js`, `styles.js` `auraOf`, `wear.js`), for you, co-op partners and the menu's stand. Every number is in
-`data/lean-aura.js`; Settings · LIGHT AND DARK GLOW turns it off. Test: `npm run smoke:alignment`.
+`data/lean-aura.js`; Settings · LIGHT AND DARK GLOW turns it off. Tests: `npm run smoke:alignment`, `smoke:coop-lean-aura`.
 
 ![Light and dark on each hero](screenshots/lean-aura.jpg)
 

@@ -47,6 +47,23 @@ export const GUARD_TURN = {
   mark: { from: 1.3, lead: 0.6, rest: 1.02, thick: 0.09, dim: 0.35, fwd: 0.5, up: 1.35, open: 0xff7a2a, covered: 0xdff4ff, feint: 0xffffff, thrust: 0xffe6e0, pop: 0.3 },
 };
 
+/* THE AIMED BLOCK — against the duellists worth the name the guard no longer finds the side for you: a held block stops only
+   a cut on the side it is on, and you put it there (the keys and flicks above). A well-timed PARRY still catches a cut
+   from any side. Everybody else (adepts, magnaguards, troopers, brutes, bolts) is blocked for you as before.
+     ranks     the ranks that need it; a named duellist and a final boss with a blade always do (enemies/duel.js mustAim)
+     wrong     what a blow on the wrong side does, by difficulty: 'open' it goes past the guard and lands · 'beaten' the guard
+               still holds, at the heavy cost above
+     graze     × the harm of a cut that goes past a raised guard, against one that meets no guard at all
+     start     where a guard goes up when you point it nowhere
+     cue       the least the strike mark and your own crescent show against one of them on GUIDED (0-1), below Master
+     badge     the colour of the brackets round its badge and its name: aim your block at this one
+   While one of them is swinging at you, a lesser foe's blow is held whatever side it comes from: only one side to read. */
+export const GUARD_AIM = {
+  ranks: ['knight', 'master'],
+  wrong: { padawan: 'beaten', knight: 'open', master: 'open' },
+  graze: 0.7, start: 'H', cue: 0.6, badge: '#ffc861',
+};
+
 /* YOUR FEINT — start a cut at a duellist that reads blades, then break it off into your guard (RMB) early in the
    swing. A guard that read the cut BITES: it swings over to cover the line you faked and stays there `bait` s (its
    crescent burns bright for as long as it is fooled), and a real cut on any other line in that time gets through clean.

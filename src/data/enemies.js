@@ -112,6 +112,16 @@ export const ENGAGE = {
      Balance: scripted fights (tools/duel-sim) of two Knight acolytes and a magnaguard went from 30% to 83% won. */
   duelSlots: { padawan: 1, knight: 1, master: 2 },
   duelHandoff: { padawan: 1.1, knight: 0.9, master: 0.55 },
+  /* TWO AGAINST ONE — exactly two duellists on a hero trade turns (enemies/director.js), and never strike together whatever
+     the difficulty. One presses; the other waits close, off to the side, and comes in as the first breaks off.
+       near     both within this of the hero (m)
+       handoff  s between one's last blow and the other's turn (by difficulty) · open: a foe you opened up keeps its partner
+                off for as long as it is open, up to this many s
+       again    the chance the same one keeps the turn (never twice running), so the order can't be counted on
+       patience s the turn waits for the one it is owed to before the other takes it
+       ring     the one waiting holds this far beyond its reach (m; ringPad for a crowd)
+       spread   ...this many degrees round from its partner, so both stay in view [least, most] */
+  trade: { near: 13, handoff: { padawan: 1, knight: 0.6, master: 0.35 }, open: 1.2, again: 0.22, patience: 0.7, ring: 1.7, spread: [45, 85] },
   /* A NAMED DUEL IS ONE ON ONE — while a champion (a mission's duel foe) is alive and this close to its hero, the troops
      trickling in around it stalk and shoot but never take a melee turn: the squad's to hold off, the blade is yours. */
   championRing: 14,

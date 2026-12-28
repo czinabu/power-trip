@@ -600,6 +600,14 @@ document.getElementById('strafectl').addEventListener('click', (e) => { e.stopPr
 // DUEL STRAFE — AUTO (the default): a one on one strafes by itself; OFF: only ALT does (player/duel-strafe.js)
 setAutoStrafe(localStorage.getItem('sw_autostrafe') !== '0');
 document.getElementById('autostrafectl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setAutoStrafe(!G.autoStrafe); });
+// AIMED BLOCK — STRONG FOES (the default): a Knight, a Master or a named blade must be blocked on the side it cuts from; OFF: the
+// guard finds the side by itself against everyone (data/duel-guard.js GUARD_AIM)
+function setAimBlock(on){
+  G.aimBlock = on; try { localStorage.setItem('sw_aimblock', on ? '1' : '0'); } catch(e){}
+  const v = document.getElementById('aimblockval'); if (v) v.textContent = on ? 'STRONG FOES' : 'OFF';
+}
+{ let v; try { v = localStorage.getItem('sw_aimblock'); } catch(e){} setAimBlock(v !== '0'); }
+document.getElementById('aimblockctl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setAimBlock(!G.aimBlock); });
 // LOCK-ON — ON (the default): the lock button locks on and holds the fight in place; OFF: no lock-on. Nothing ever locks on
 // by itself (player/lockon.js); an old AUTO or MANUAL choice reads as ON
 function setDuelFocus(m){
@@ -910,7 +918,7 @@ function resetSettings(){
   setMouseSens(1); setAdsSens(0.4); setPadSens(1); setPadInvert(false); setPadAssist(true); setPadRecentre(false);
   setShakeScale(1); setRumble(1); setFlashScale(1); setCamSway(CAM_SWAY); setCamStyle(DEFAULT_CAMERA_STYLE); setFilmLook(true); setFov(CFG.camera.fov); setCamDist(1); setDuelView('centred'); setLeanGlow(true);
   setFinToggle('finSlow', true); setFinToggle('finCam', true); setFinToggle('killCam', true); setSkywar('auto'); setCompass(true); setMinimap(true);
-  setStrafeMode('toggle'); setAutoStrafe(true); setCutMouse(false); setSaberAssist('low'); setGuardRings('fading'); setLockMode('timed');
+  setStrafeMode('toggle'); setAutoStrafe(true); setAimBlock(true); setCutMouse(false); setSaberAssist('low'); setGuardRings('fading'); setLockMode('timed');
   setAimHint(true); setSwingMirror(false); setSaberGrip('regular');
   resetQuality(); resetChoices(); resetBinds();
 }

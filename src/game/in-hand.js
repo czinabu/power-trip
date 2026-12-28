@@ -96,7 +96,7 @@ function finish(){
 const beat = (b) => {
   if (b.ask) T.fill = 0; if (b.ask || b.wait) T.waited = 0;
   if (b.act && T.K.act) T.K.act(b.act, T.t - b.t0);
-  if (b.say && !T.quiet && !T.led) comms([{ who: b.who, say: b.say, rival: !!b.rival }], { now: true, brisk: true, tag: TAG });
+  if (b.say && !T.quiet && !T.led) comms([{ who: b.who, say: b.say, from: b.from, rival: !!b.rival }], { now: true, brisk: true, tag: TAG });
 };
 // it is waiting for a hand
 const asking = () => { const b = T.P && T.P.beats[T.i]; return b && b.ask && T.t < b.t1 ? b : null; };

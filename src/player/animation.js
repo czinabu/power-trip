@@ -779,7 +779,7 @@ function formFootwork(){
   if (isGunner()) return FOOTWORK.gunner;   // a blaster or a long gun in hand
   if (!isGunner() && player.holstered) return FOOTWORK.forceReady;   // saber on the belt: the wide, low Force-ready base
   const form = FORM_OF[G.stance] || 'niman', alt = !isGunner() && heldGrip() === 'reverse' && FOOTWORK_GRIP.reverse[form];
-  if (!isGunner() && isDual(G.stance) && offGrip(G.stance) !== heldGrip()) return FOOTWORK.jarkaiMix;   // Jar'Kai's mixed grip: Ahsoka's lunge
+  if (!isGunner() && isDual(G.stance) && offGrip(G.stance) !== heldGrip()) return FOOTWORK.jarkaiMix;   // Jar'Kai's mixed grip: the shield side leading
   return FOOTWORK[alt || form];
 }
 const _IDQ = new THREE.Quaternion(), _gwV = new THREE.Vector3();

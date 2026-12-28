@@ -62,6 +62,11 @@ in the project files (`hero-ui/hero-ui-direction.html`).
    - *Is it a name for something the player already knows?* Show it the first few times (`powerUsed`), then only the icon.
 9. **Subtitles** go through `ui/subtitles.js`: two short rows at most, a long line in pieces with its words unchanged, never
    italic. In a story scene they sit in the lower black bar; in play on a dark plate, low and clear of the corners.
+   *Where the voice is* shows by the name (`game/voice-from.js`, words and exceptions in `data/voice-from.js`): somebody
+   near you has no mark, somebody on the comlink a small comlink with a click of the comm, Vexis, Kharel and the Cantor
+   from afar the Force's. The word goes with it the first time per speaker in a chapter only. It is worked out from who
+   stands on the field, so a new line needs nothing; `from: 'here'` or `'comm'` on a line overrules it. A line on the
+   comlink must not see or hear what only somebody on the spot could.
 10. **One pop-up at a time.** Every corner note goes through `ui/popups.js`: one on screen at a time, a banner cuts
    in first, foe tips next, rewards (skill points, masteries, unlocks, codex) wait for a lull and repeats merge.
    New pop-ups should use `pushPopup` (or `upToast`), never put their own element up directly.
@@ -149,6 +154,20 @@ A hub's stations, the galaxy map, the helm, a zone's waystones and the duel ring
 
 ![The temple map before and after](screenshots/hub-map-before-after.jpg)
 ![Two stations before and after](screenshots/hub-stations-before-after.jpg)
+
+## A chapter's briefing
+
+The card before each story chapter (`game/campaign.js` `showCard`, `styles/heroes/chapter-brief.css`) answers a newcomer's questions
+in order: where am I (the title and the place), why (one line, with who says it), what do I do (numbered steps), what do I get, BEGIN.
+
+- **No boxes.** The words stand on a shade that is solid under them and clears to the right, where the place itself shows.
+- **A reward says what it is.** Every power, form and gun a chapter hands over has an icon and a few plain words in
+  `data/reward-words.js`; a new one without them fails `npm run smoke:payoff`.
+- **Steps are the objectives' own titles**, in Title Case (`titled`), so a title should say what to do: verb first.
+- **The key is on the button** (Space, or the pad's A), not in a line under it. Anything else about the act stays off the card.
+- Check it with `node tools/shots/chapter-cards.mjs . <out dir> <tag>`.
+
+![The briefing before and after](screenshots/chapter-brief.jpg)
 
 ## The results screen
 

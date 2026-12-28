@@ -29,13 +29,15 @@ const HANDS = [
   { L: [-0.5, 0.2, 0.12, -1.45] },                                   // the other one
   { R: [-0.75, 0.1, 0.08, -0.95] },                                   // reaching toward them
 ];
+// a voice on the comlink: the left wrist brought up under the chin (o.comm). Any higher and the hand covers the face
+const COMLINK = { L: [-0.7, 0.55, 0, -1.8] };
 // (with a gun in the right hand: what the left one can say alone, up and outside a long barrel)
 const OFF_HAND = [{ L: [-0.3, -0.35, 0.12, -2] }, { L: [-0.5, -0.25, 0.12, -1.8] }, { L: [-0.3, -0.55, 0.14, -1.8] }];
 const rest = () => ({ R: [0, 0, 0, 0, 0], L: [0, 0, 0, 0, 0] });   // (the last: how far the arm has gone to it)
 const fresh = () => ({ on: false, talk: 0, S: null, t: 0, feel: 'calm', by: 1, E: Object.fromEntries(KEYS.map(k => [k, 0])), m: [0, 0, 0, 0, 0], w: 0, hand: 1, beat: 1,
   gaze: { x: 0, y: 0 }, look: { x: 0, y: 0, t: 0 }, arms: rest(), seed: Math.random() * 100, idle: true, open: 0 });
 
-/* o: { who, say, room (s), speaking, foe (whoever says it is one), slot: the line's own key, so the next shot under the same
+/* o: { who, say, room (s), speaking, comm (heard on the comlink), foe (whoever says it is one), slot: the line's own key, so the next shot under the same
    words carries on with them } */
 export function takeLine(target, o){
   const A = target.acting || (target.acting = fresh()), key = (o.speaking ? '1' : '0') + (o.who || '') + '|' + o.say;
@@ -44,7 +46,7 @@ export function takeLine(target, o){
   A.feel = o.speaking ? said : (HEARD[said] || HEARD.calm)[o.foe ? 1 : 0];
   A.by = o.speaking ? 1 : HEARD_BY;
   A.S = speech(o.say, o.room, FEELINGS[said].slow || 1); A.t = 0;
-  Object.assign(A, { on: true, key, speaking: !!o.speaking, idle: false });
+  Object.assign(A, { on: true, key, speaking: !!o.speaking, comm: !!o.comm && !o.speaking, idle: false });
 }
 export function endLine(target){
   const A = target.acting;
@@ -85,7 +87,7 @@ export function stepActing(target, dt){
   A.gaze.x += (G.x - A.gaze.x) * s; A.gaze.y += (G.y - A.gaze.y) * s;
   // the hands
   const H = A.offHand ? OFF_HAND : HANDS;
-  const g = A.S && A.speaking && talk && !(A.offHand && (F.hand ?? 0.75) < 0.5) ? H[(Math.floor(beatNo(A.S, A.t) / 3) + Math.floor(A.seed)) % H.length] : null, size = Math.max(A.offHand ? 0.8 : 0.3, F.hand ?? 0.75) * (0.8 + 0.2 * Math.min(1, A.w)), h = 1 - Math.exp(-dt * (g ? 5.5 : 3.5));
+  const g = A.on && A.comm ? COMLINK : A.S && A.speaking && talk && !(A.offHand && (F.hand ?? 0.75) < 0.5) ? H[(Math.floor(beatNo(A.S, A.t) / 3) + Math.floor(A.seed)) % H.length] : null, size = g === COMLINK ? 1 : Math.max(A.offHand ? 0.8 : 0.3, F.hand ?? 0.75) * (0.8 + 0.2 * Math.min(1, A.w)), h = 1 - Math.exp(-dt * (g ? 5.5 : 3.5));
   A.open = 0;
   for (const side of ['R', 'L']){ const to = g && g[side]; const a = A.arms[side];
     if (to) for (let i = 0; i < 4; i++) a[i] += (to[i] * size - a[i]) * (a[4] < 0.05 ? 1 : h);

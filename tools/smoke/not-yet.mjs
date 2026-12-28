@@ -48,6 +48,8 @@ async function open(seed = {}){
   }, seed);
   await page.goto(page_url);
   await page.waitForFunction(() => window.GAME && window.GAME.G && document.body.classList.contains('booted'), null, { timeout: 60000 });
+  // (words, not pictures, are read here: nothing is drawn unless screens are wanted, which takes minutes off with no graphics card)
+  await page.evaluate((shots) => { const g = GAME.gfx, real = [g.composer.render, g.renderer.render]; window.drawing = (on) => { g.composer.render = on ? real[0] : () => {}; g.renderer.render = on ? real[1] : () => {}; }; drawing(shots); }, !!SHOTS);
   await page.$eval('#hero-mando', el => el.click());
 }
 const press = (sel) => page.$eval(sel, el => el.click());
@@ -124,12 +126,11 @@ for (const k of ONLY) if (CASES[k]){
 // the page at an early chapter's close, with points to spend
 if (ONLY.includes('run')){
   await open();
-  // (nothing here is about the picture: it is not drawn, which would take minutes with no graphics card)
-  await page.evaluate(() => { const g = GAME.gfx; window.drawn = [g.composer.render, g.renderer.render]; g.composer.render = g.renderer.render = () => {}; document.getElementById('overlay').style.display = 'none'; GAME.startCampaign(); GAME.G.mode = 'play'; GAME.startChapter(GAME.chapters().findIndex(c => c.id === 'siege')); });
+  await page.evaluate(() => { drawing(false); document.getElementById('overlay').style.display = 'none'; GAME.startCampaign(); GAME.G.mode = 'play'; GAME.startChapter(GAME.chapters().findIndex(c => c.id === 'siege')); });
   await page.waitForFunction(() => { for (const q of ['#chapcard.open .cc-opt', '#chapcard.open [data-go]', '#abilitycard.open [data-pick="0"]', '#abilitycard.open [data-next]', '#armorypick.open [data-go]', '#armory.open [data-go]']){ const e = document.querySelector(q); if (e){ e.click(); return false; } } if (GAME.G.cutscene){ GAME.cutscene.skipScene(); return false; } return GAME.G.mode === 'play'; }, null, poll);
   const opened = await page.evaluate(() => { GAME.G.skillPoints = 3; return GAME.openSkillTree(); });
   check(opened, "an early chapter's close: the upgrade page opens");
-  await page.evaluate(() => { [GAME.gfx.composer.render, GAME.gfx.renderer.render] = window.drawn; });
+  await page.evaluate((shots) => drawing(shots), !!SHOTS);
   await shot('upgrades');
   let all = { pack: new Set(), dark: new Set() };
   const cards = await page.$$eval('#skilltree [data-node]', l => l.map(e => e.dataset.node));

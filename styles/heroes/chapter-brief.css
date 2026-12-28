@@ -1,0 +1,85 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   ============================================================
+   THE CHAPTER'S BRIEFING (#chapcard .cc-brief, game/campaign.js showCard), read top to bottom by somebody who has never seen
+   it: where (the title), why (one line, said by a name), what to do (numbered steps) beside what you earn (a name and what it
+   does), then BEGIN. No boxes: the words stand on a shade that is solid under them and clears to the right, where the place
+   you are going to shows. Each hero's face, colours and buttons come from tokens.css and briefing.css.
+   ============================================================ */
+#chapcard:has(.cc-brief){justify-content:flex-start;padding:28px clamp(20px,7vw,136px);
+  background:linear-gradient(90deg,rgba(4,5,12,.96) 0,rgba(4,5,12,.94) 60%,rgba(4,5,12,.72) 74%,rgba(4,5,12,.12) 100%)}
+#chapcard .cc-brief{width:min(800px,100%)}
+#chapcard .cc-brief .cc-act,#chapcard .cc-inner.cc-brief.hero-trooper .cc-act{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font:600 15px/1.2 var(--hx-label);color:var(--hx-soft)}
+#chapcard .cc-inner.cc-brief.hero-trooper .cc-act::before{flex:0 0 100%;max-width:120px;margin:0 100% 4px 0}
+#chapcard .cc-brief .pips{display:inline-flex;gap:6px}
+#chapcard .cc-brief .pips i{width:8px;height:8px;background:rgba(255,255,255,.2)}
+#chapcard .cc-brief .pips i.done{background:var(--hx-soft)}
+#chapcard .cc-brief .pips i.now{background:var(--hx-accent)}
+#chapcard .cc-brief.hero-jedi .pips i{transform:rotate(45deg)}
+#chapcard .cc-brief.hero-mando .pips i{width:14px;height:6px;transform:skewX(-20deg)}
+#chapcard .cc-brief .cc-title{margin-top:10px}
+#chapcard .cc-inner.cc-brief .cc-title::after{content:none}
+#chapcard .cc-inner.cc-brief .cc-world{margin-top:6px;font:600 16px/1.3 var(--hx-read);letter-spacing:.01em;text-transform:none;color:var(--hx-accent)}
+
+/* NEW GAME+: the tier and its twists, a plain line over the title */
+#chapcard .cc-brief .cc-ng{gap:4px 16px;margin:0 0 16px;padding:0;border:0;background:none;font-size:14px}
+
+/* why: one line of the story, plain words on the page */
+#chapcard .cc-inner.cc-brief .cc-scene{margin:18px 0 0;padding:0;max-width:640px;background:none;box-shadow:none;clip-path:none}
+#chapcard .cc-inner.cc-brief .cc-scene p.nar{margin:0;font:500 18px/1.45 var(--hx-read);color:var(--hx-text)}
+#chapcard .cc-brief .cc-scene b{font-weight:700;color:var(--hx-soft)}
+
+/* Act IV's three keepsakes, closer together, so the steps under them are still in view */
+#chapcard .cc-brief .gx-recap{margin:14px 0 0}
+#chapcard .cc-brief .gx-rk{margin-bottom:10px}
+#chapcard .cc-brief .gx-relic{min-height:0}
+
+/* what to do, and what you earn */
+#chapcard .cc-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 48px;margin-top:22px;padding-top:20px;border-top:1px solid var(--hx-line)}
+#chapcard .cc-cols h2{margin:0 0 12px;font:700 16px/1.2 var(--hx-label);letter-spacing:.02em;color:var(--hx-accent)}
+#chapcard .cc-cols :is(ol,ul){list-style:none;margin:0;padding:0;display:grid;gap:11px}
+#chapcard .cc-goals ol{counter-reset:g}
+#chapcard .cc-goals li{counter-increment:g;display:grid;grid-template-columns:24px 1fr;gap:10px;font:600 20px/1.25 var(--hx-read);color:var(--hx-text)}
+#chapcard .cc-goals li::before{content:counter(g);font-weight:700;color:var(--hx-accent)}
+#chapcard .cc-goals li:only-child{display:block}
+#chapcard .cc-goals li:only-child::before{content:none}
+#chapcard .cc-pays li{display:grid;grid-template-columns:24px 1fr;gap:1px 12px;align-items:center}
+#chapcard .cc-pays svg{width:24px;height:24px;color:var(--hx-soft)}
+#chapcard .cc-pays b{font:600 17px/1.25 var(--hx-read);color:var(--hx-text)}
+#chapcard .cc-pays span{grid-column:2;font:500 14.5px/1.35 var(--hx-read);color:var(--hx-soft)}
+#chapcard .cc-brief .cc-alone{margin:18px 0 0;font:500 16px/1.4 var(--hx-read);color:var(--hx-text)}
+
+/* BEGIN with its key on it, and the way home kept quiet beside it. A card taller than the screen keeps both in reach */
+#chapcard .cc-inner.cc-brief .cc-btns{position:sticky;bottom:0;align-items:center;gap:20px;margin-top:26px;padding:8px 0 8px 12px}
+#chapcard .cc-inner.cc-brief:is(.hero-mando,.hero-trooper) .cc-btns{padding-left:0}
+#chapcard .cc-brief .cc-key kbd{margin:0;padding:3px 7px;font:600 12.5px/1.2 var(--font-ui);letter-spacing:.02em;text-transform:none;color:inherit;background:none;border:1px solid currentColor;border-radius:0;opacity:.75}
+#chapcard .cc-brief .cc-key kbd.padonly{display:none}
+body.pad #chapcard .cc-brief .cc-key kbd.padonly{display:inline}
+body.pad #chapcard .cc-brief .cc-key kbd.kbonly{display:none}
+#chapcard .cc-brief .btn.cc-hub{padding:13px 10px;font:600 15px/1 var(--hx-read);letter-spacing:.01em;text-transform:none;color:var(--hx-soft);background:none;border-color:transparent}
+#chapcard .cc-brief .btn.cc-hub:hover{color:var(--hx-text);text-decoration:underline;text-underline-offset:4px}
+@media (hover:none) and (pointer:coarse){ body:not(.pad) #chapcard .cc-brief .cc-key{display:none} }
+
+/* a phone held sideways: less air, so the whole briefing and its button fit or nearly */
+@media (max-height:560px){
+  #chapcard:has(.cc-brief){padding:14px clamp(20px,6vw,60px)}
+  #chapcard .cc-inner.cc-brief .cc-title{margin-top:4px;font-size:30px}
+  #chapcard .cc-inner.cc-brief .cc-world{margin-top:2px}
+  #chapcard .cc-inner.cc-brief .cc-scene{margin-top:8px;max-width:none}
+  #chapcard .cc-inner.cc-brief .cc-scene p.nar{font-size:15.5px}
+  #chapcard .cc-cols{margin-top:10px;padding-top:10px}
+  #chapcard .cc-cols h2{margin-bottom:7px}
+  #chapcard .cc-cols :is(ol,ul){gap:6px}
+  #chapcard .cc-goals li{font-size:17px}
+  #chapcard .cc-pays b{font-size:15.5px}
+  #chapcard .cc-pays span{font-size:13.5px}
+  #chapcard .cc-inner.cc-brief .cc-btns{margin-top:8px}
+  #chapcard .cc-inner.cc-brief .cc-btns .btn.primary{padding-top:12px;padding-bottom:12px}
+}
+/* a window with no room beside the words: the shade is solid all the way across */
+@media (max-width:1000px){ #chapcard:has(.cc-brief){background:rgba(4,5,12,.93)} }
+/* a phone: the list runs under BEGIN, not through it */
+@media (max-height:560px),(max-width:640px){ #chapcard .cc-inner.cc-brief .cc-btns{background:#07080f;box-shadow:0 -10px 10px #07080f,0 20px 0 #07080f} }
+/* and upright: one column */
+@media (max-width:640px){
+  #chapcard .cc-cols{grid-template-columns:minmax(0,1fr)}
+}

@@ -1,0 +1,40 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   FLYING YOUR OWN SHIP (ui/flight-hud.js, flight/flight.js). Reads the hero's own --hx-* tokens. The fight's HUD is put away
+   while she is flown; the pause screen, the map and the party's cards come up over this as they do anywhere */
+body.flying :is(#hud,#boonstrip,#threats,#hitmark,#dmgind,#handp,#routep,#suppvig,#coverchip){visibility:hidden!important}
+#flight{position:fixed;inset:0;z-index:7;pointer-events:none;overflow:hidden;font-family:var(--font-ui);color:var(--hx-text);user-select:none;-webkit-user-select:none}
+#flight[hidden]{display:none}
+#flightveil{position:fixed;inset:0;z-index:10;background:#000;opacity:0;pointer-events:none;transition:opacity .22s linear}
+#flightveil.on{opacity:1}
+#flight.quiet > :not(.fl-flash):not(.fl-name){opacity:0;transition:opacity .25s}
+.fl-ring,.fl-course,.fl-arrow{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
+.fl-ring svg{position:absolute;width:230px;height:230px;left:-115px;top:-115px;overflow:visible;filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
+.fl-ring path{fill:none;stroke-width:3.4;stroke:var(--hx-text)}
+.fl-ring .bk{opacity:.2}
+.fl-ring .fl-x{stroke-width:1.8;stroke:#fff}
+.fl-ring .fl-bo{stroke:var(--hx-live)}
+.fl-ring .fl-bo.out{opacity:.4}
+.fl-ring .fl-st{fill:none;stroke:#fff;stroke-width:1.5;opacity:.75}
+.fl-ring.set .fl-x{stroke:var(--gc,#fff);stroke-width:2.8}
+.fl-v{position:absolute;right:98px;top:-9px;font:700 17px/1 var(--font-ui);font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000,0 0 6px #000}
+.fl-course,.fl-arrow{opacity:0;transition:opacity .2s}
+.fl-course.on,.fl-arrow.on{opacity:1}
+.fl-course i{position:absolute;left:-21px;top:-21px;width:38px;height:38px;border:2px solid var(--gc,#fff);border-radius:50%;box-shadow:0 0 0 1.5px rgba(5,6,12,.7),inset 0 0 0 1.5px rgba(5,6,12,.5);transition:transform .18s ease-out,background .18s}
+.fl-course i::after{content:'';position:absolute;inset:14px;border-radius:50%;background:var(--gc,#fff)}
+.fl-course.set i{transform:scale(1.28);border-width:3px;background:rgba(255,255,255,.1)}
+.fl-course b,.fl-arrow b{position:absolute;color:#fff;white-space:nowrap;font:700 17px/1 var(--hx-label);letter-spacing:.04em;text-shadow:0 1px 3px #000,0 0 8px #000}
+.fl-course b{left:0;top:32px;transform:translateX(-50%)}
+.fl-arrow b{left:0;top:24px;transform:translateX(-50%)}
+.fl-arrow i{position:absolute;left:-13px;top:-13px;width:26px;height:26px}
+.fl-arrow i::after{content:'';position:absolute;inset:0;background:var(--gc,#fff);clip-path:polygon(100% 50%,20% 8%,42% 50%,20% 92%)}
+.fl-say{position:absolute;left:50%;top:86%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;font:700 22px/1 var(--font-ui);letter-spacing:.02em;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.8);opacity:0;transition:opacity .15s}
+.fl-say.on{opacity:1}
+#flight kbd{font:700 14px/1 var(--font-ui);min-width:26px;height:26px;padding:0 7px;border:0;border-radius:0;color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:0 0 0 2px var(--hx-ink);text-shadow:none}
+.fl-name{position:absolute;left:50%;top:15%;transform:translateX(-50%);white-space:nowrap;font:var(--hx-display-w) 52px/1 var(--hx-display);letter-spacing:var(--hx-display-ls);text-shadow:0 2px 14px rgba(0,0,0,.8);opacity:0}
+.fl-name.on{animation:flname 3.6s ease-out both}
+@keyframes flname{0%{opacity:0}16%,70%{opacity:1}100%{opacity:0}}
+.fl-keys{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:22px;white-space:nowrap;font:600 15px/1 var(--font-ui);color:var(--hx-text);text-shadow:0 1px 3px #000,0 0 6px #000}
+.fl-keys span{display:flex;align-items:center;gap:7px}
+#flight .fl-keys kbd{font-size:12px;min-width:21px;height:21px;padding:0 5px;color:var(--hx-text);background:var(--hx-paper-solid);box-shadow:0 0 0 1px var(--hx-line)}
+.fl-flash{position:absolute;inset:0;background:#e8f2ff;opacity:0}
+@media (max-width:900px){.fl-keys{gap:12px;font-size:13px}.fl-name{font-size:36px}.fl-say{font-size:18px}}

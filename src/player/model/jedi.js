@@ -445,7 +445,7 @@ function faceJoints(R, k){
   J.jaw = U.jaw = k.group(R.head, at(0, 0.06, 0.03));
   for (const [s, x] of [['R', 1], ['L', -1]]){
     const lid = J['lid' + s] = k.group(R.head, at(0.0405 * x, 0.0975, 0.1115)), brow = J['brow' + s] = k.group(R.head, at(0.043 * x, 0.128, 0.142));
-    lid.userData.roll = k.bodyFit.child ? [-0.46, 0.2] : [-0.34, 0.26]; U.lids.push(lid);   // open (the lash line on the iris's top edge; a child's clear of it), shut. They open once the skin is on them (index.js)
+    lid.userData.roll = k.bodyFit.child ? [-0.32, 0.2] : [-0.21, 0.26]; U.lids.push(lid);   // open at rest (the lash line halfway from the top of the iris to the pupil; a child's eyes a little rounder), shut. They open once the skin is on them (index.js)
     brow.userData.rest = { y: brow.position.y, z: k.bodyFit.child ? -0.13 * x : 0, side: x }; U.brows.push(brow);   // (...and his brows aren't set in a frown)
   }
   // ...and the lips, cheeks, lower lids and eyes (model/face.js)

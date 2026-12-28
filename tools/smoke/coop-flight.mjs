@@ -99,7 +99,8 @@ try {
   await host.locator('#hubpanel .hb-o', { hasText: 'CHALLENGE' }).first().dispatchEvent('click');
   await guest.waitForFunction(() => document.getElementById('hubpanel').classList.contains('open') && /CHALLENGE/.test(document.getElementById('hubpanel').textContent), null, poll);
   await guest.locator('#hubpanel .hb-o', { hasText: 'READY' }).first().dispatchEvent('click');
-  await host.evaluate(() => { GAME.flight.state.byHand = false; });
+  // (nobody plays the host: left alone among Hoth's troopers they could fall before a slow guest was down, and the guest then lands in a run that has ended)
+  await host.evaluate(() => { GAME.flight.state.byHand = false; setInterval(() => { GAME.player.hp = GAME.player.maxHp; }, 100); });
   for (let i = 0; i < 40 && !(await host.evaluate(() => GAME.G.mode === 'play' && !GAME.G.hub)); i++){
     for (const sel of ['#forms [data-go]', '#armory [data-go]']) if (await host.isVisible(sel)) await host.click(sel, { timeout: 2000 }).catch(() => {});
     await host.waitForTimeout(800);

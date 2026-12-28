@@ -43,7 +43,7 @@ import { foeBeaten, foeFell, MERC } from '../game/alignment.js';
 import { killPerks, squadKillPerks } from '../game/creed.js';
 import { MERCY } from '../data/alignment.js';
 import { killCam, killCamOn } from '../engine/killcam.js';
-import { standStill, auraKill } from '../game/aura.js';
+import { auraKill } from '../game/aura.js';
 import { addFlow, flowKill } from '../player/gunner-flow.js';
 import { mutOn } from '../data/ngplus.js';
 import { roleTags, takesRoles } from '../boss/roles.js';
@@ -355,10 +355,9 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     if (!e.converted && !shared.boss){
       let hostiles = 0;
       for (const o of enemies) if (!o.dead && !o.converted) hostiles++;
-      // the last of the fight down: THE KILL CAM (engine/killcam.js), or now and then he stands until you turn away (game/aura.js), or with it off (or no room for it) the old slow-mo dip
+      // the last of the fight down: THE KILL CAM (engine/killcam.js), or with it off (or no room for it) the old slow-mo dip
       // (a co-op guest's kill, applied here for them, never moves this hero's lens)
-      if (hostiles === 0 && G.spawnQueue.length === 0 && guest) standStill(e, tick, MERC.from);
-      if (hostiles === 0 && G.spawnQueue.length === 0 && !guest && !standStill(e, tick) && !killCam('last', e) && !killCamOn()){ G.slowmo = 0.3; G.slowmoT = 0.5; }
+      if (hostiles === 0 && G.spawnQueue.length === 0 && !guest && !killCam('last', e) && !killCamOn()){ G.slowmo = 0.3; G.slowmoT = 0.5; }
     }
     if (!e.converted) flowKill(e, knockDir);   // the gunners' flow meters (player/gunner-flow.js): after the last-foe beat, so it keeps its shot
   } else if (opts && opts.launch === false){

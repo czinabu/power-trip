@@ -55,7 +55,7 @@ export function defeatMotion(e, g, dt){
         g.position.y = Math.max(0, g.position.y - dt * 3);
         e.vel.set(0, 0, 0);
         if (R.kind === 'halved') g.rotation.z = D.wobble * Math.sin(t * 17) * (1 - t / D.hold);
-        else g.rotation.x = ease(g.rotation.x, D.lean, dt, 6);
+        else g.rotation.x = ease(g.rotation.x, D.lean, dt, 9);
         return true;
       }
       // over it goes: the legs alone fall back, the headless body forward onto its face
@@ -71,7 +71,7 @@ export function defeatMotion(e, g, dt){
         e.vel.y = 0; g.position.y = Math.max(0, g.position.y - dt * 3);
         e.vel.x *= Math.max(0, 1 - dt * 2.5); e.vel.z *= Math.max(0, 1 - dt * 2.5);
         g.position.x += e.vel.x * dt; g.position.z += e.vel.z * dt;
-        g.rotation.x = ease(g.rotation.x, D.hunch, dt, 7);
+        g.rotation.x = ease(g.rotation.x, D.hunch, dt, 11);
         g.rotation.z = ease(g.rotation.z, -R.side * D.lean, dt, 6);
         g.rotation.y += R.side * D.turn * dt * (1 - t / D.time);
         return true;
@@ -119,9 +119,9 @@ export function defeatLife(e, g, dt){
   if (R){
     R.t += dt;
     const D = DEFEAT[R.kind];
-    e.kneel = R.kind === 'halved' ? D.kneel * ss(0.1, D.hold, R.t)
-      : R.kind === 'headless' ? D.kneel * ss(0.05, D.hold, R.t)
-      : R.kind === 'reel' ? D.kneel * ss(D.time * 0.35, D.time, R.t) : 0;
+    e.kneel = R.kind === 'halved' ? D.kneel * ss(0, D.hold, R.t)
+      : R.kind === 'headless' ? D.kneel * ss(0, D.hold, R.t)
+      : R.kind === 'reel' ? D.kneel * ss(0, D.time, R.t) : 0;
   }
   // a droid's throes: sparks off its body, the head and arms jerking, the eyes stuttering, then out
   const T = e.throes;

@@ -2,6 +2,8 @@
 // THE KILL CAM IS THERE FOR THE BLOW (src/engine/killcam.js killAhead), on the BUILT game stepped by hand: every saber form's finisher,
 // the darksaber's, both takedowns, DEAD EYE and COORDINATED FIRE have their shot up before the foe is dead, and never a second one
 // after it. A plain last kill by hand gets none at all. One a foe lives through, or that the hero drops, gives the view straight back.
+// And a foe who is beaten goes down on the blow, whoever is looking at him: he never stands there dead (`gives`: frames on the screen,
+// slow motion and all, from the blow till his knees or his back go).
 //   HERO=jedi, mando or trooper runs just that one · npm run build && npm run smoke:finish-shot
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { steppedPage } from '../stepped-page.mjs';
@@ -13,16 +15,19 @@ const setup = () => {
   window.K = {
     room(){ GAME.startSandbox(); G.mode = 'play'; T.step(30); T.clear(); T.step(700); G.spawnQueue.length = 0; if (G.hero !== 'trooper') squad.clearSquad(); T.put(0, 6); G.yaw = Math.PI; G.pitch = 0; T.step(60); },
     foe(kind, x, z, state = 'stagger'){ GAME.spawnEnemy(kind, V(x, z), {}); const e = enemies.at(-1); T.until(() => e.state !== 'spawn', 200); e.group.position.set(x, 0, z); T.put(0, 6); G.yaw = Math.PI; if (state){ e.state = state; e.st = 2; } return e; },
+    // nothing standing between the two of them (whatever the practice floor has there today)
+    lane(){ const L = GAME.solids; for (let i = L.length - 1; i >= 0; i--) if (Math.abs(L[i].x) < 3 && L[i].z > -4 && L[i].z < 8) L.splice(i, 1); },
     // from the press on: how many frames the shot was up before the blow that killed, and how many times the view cut to one
     watch(e, n = 150){
-      const on = () => GAME.killcam.KC.w > 0; let was = on(), lead = 0, cuts = was ? 1 : 0, died = null, back = null;
-      T.step(n, (i) => { const k = on(); if (k && !was) cuts++; if (!k && was) back = i; was = k; if (e.dead && died === null) died = i; if (k && died === null) lead++; });
-      return { lead, cuts, died, back, on: was };
+      const on = () => GAME.killcam.KC.w > 0; let was = on(), lead = 0, cuts = was ? 1 : 0, died = null, back = null, gives = null, at = null;
+      T.step(n, (i) => { const k = on(); if (k && !was) cuts++; if (!k && was) back = i; was = k; if (e.dead && died === null){ died = i; at = e.group.position.clone(); } if (died !== null && gives === null && K.giving(e, at)) gives = i - died; if (k && died === null) lead++; });
+      return { lead, cuts, died, back, gives, on: was };
     },
+    giving: (e, at) => Math.max(Math.abs(e.group.rotation.x), Math.abs(e.group.rotation.z)) > 0.35 || (e.kneel || 0) > 0.4 || e.group.position.distanceTo(at) > 0.5,
     // a last kill that was no finishing move: he turns away and about, and the view never cuts to him after it
-    late(name, x, z, kind = 'grunt'){ K.room(); const e = K.foe(kind, x, z, null); GAME.aura.clear(); e.hp = 1; T.hit(e, 50); T.step(1); T.need(e.dead, name + ': not killed'); const n = GAME.killcam.KC.w > 0 ? 1 : 0;
-      let cuts = 0, was = n > 0; T.step(300, (i) => { G.yaw = Math.PI + Math.min(i / 30, Math.PI); const on = GAME.killcam.KC.w > 0; if (on && !was) cuts++; was = on; }); T.need(cuts === 0, name + ': a cut long after the kill'); T.note(name + ' none late'); return n; },
-    good(name, r){ T.note(name + ' ' + r.lead + 'f ahead'); T.need(r.died !== null, name + ': nobody died'); T.need(r.cuts === 1, name + ': the view cut ' + r.cuts + ' times'); T.need(r.lead >= 8, name + ': the shot came ' + r.lead + ' frames before the blow'); },
+    late(name, x, z, kind = 'grunt'){ K.room(); const e = K.foe(kind, x, z, null); GAME.aura.clear(); e.hp = 1; T.hit(e, 50); T.step(1); T.need(e.dead, name + ': not killed'); const n = GAME.killcam.KC.w > 0 ? 1 : 0, at = e.group.position.clone(); let gives = null;
+      let cuts = 0, was = n > 0; T.step(300, (i) => { if (gives === null && K.giving(e, at)) gives = i; G.yaw = Math.PI + Math.min(Math.max(0, i - 60) / 30, Math.PI); const on = GAME.killcam.KC.w > 0; if (on && !was) cuts++; was = on; }); T.need(cuts === 0, name + ': a cut long after the kill'); T.need(gives !== null && gives <= 40, name + ': dead on his feet for ' + gives + ' frames'); T.note(name + ' none late, gives ' + gives + 'f'); return n; },
+    good(name, r){ T.note(name + ' ' + r.lead + 'f ahead, gives ' + r.gives + 'f'); T.need(r.died !== null, name + ': nobody died'); T.need(r.cuts === 1, name + ': the view cut ' + r.cuts + ' times'); T.need(r.lead >= 8, name + ': the shot came ' + r.lead + ' frames before the blow'); T.need(r.gives !== null && r.gives <= 60, name + ': dead on his feet for ' + r.gives + ' frames'); },
   };
 };
 const PARTS = {
@@ -55,7 +60,7 @@ const PARTS = {
   },
   trooper: () => {
     const { player } = GAME;
-    K.late('gun', 0, -2); K.room(); const e = K.foe('grunt', 0, -2, null); e.hp = 30; player.flow = 1e3; T.step(2); player.flow = 1e3; T.key('y', 'KeyY'); T.need(player.flowSig, 'no COORDINATED FIRE'); K.good('COORDINATED FIRE', K.watch(e));
+    K.late('gun', 0, -2); K.room(); K.lane(); const e = K.foe('grunt', 0, -2, null); e.hp = 30; player.flow = 1e3; T.step(2); player.flow = 1e3; T.key('y', 'KeyY'); T.need(player.flowSig, 'no COORDINATED FIRE'); K.good('COORDINATED FIRE', K.watch(e));
   },
 };
 const jobs = Object.keys(PARTS).filter(k => !process.env.HERO || k.startsWith(process.env.HERO));

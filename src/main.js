@@ -349,7 +349,7 @@ function tick(ts){
       updateApprentice(dt);   // the Padawan's powers, the foundling's eye, the trooper's second; and in the hub, at their post (allies/apprentice.js)
     }
     if (G.coopGuest) updatePuppets(wdt); else updateEnemies(wdt);   // co-op guest: the host's foes, followed rather than thought for (net/foes.js)
-    updateAura(dt, rawDt);   // the last one standing, and the ones who back away (game/aura.js)
+    updateAura(dt);   // the ones who back away (game/aura.js)
     updateBolts(wdt);
     updateGrenades(wdt);
     updateOrbs(dt);

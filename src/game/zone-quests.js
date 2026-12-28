@@ -8,6 +8,7 @@
 //     rank XP, the workbench's side-mission parts), and its light-or-dark choice is asked, once (game/alignment.js).
 //   · A CHASE (a `chase` step, game/zone-chase.js): somebody bolts through the districts, shutting styled gates behind
 //     them; run them down, and the quest's next step (its fight) is fought where they're caught.
+//   · A TRAIL (a `trail` step, game/salt-trail.js): somebody's line across the salt, read and followed to where it went.
 //   · A MOMENT: no steps, only the choice, asked there and then.
 //   Your profile keeps what you've done (game/profile.js noteZone 'quests'), so a giver thanks you on a later visit.
 //
@@ -32,6 +33,7 @@ import { sideChoice, sideChoiceDue } from './alignment.js';
 import { noteSideWon, noteZone, zoneMemo, paidWord } from './profile.js';
 import { sendQuestFoes } from './zone-fights.js';
 import { startChase, stopChase, updateChaseHost, updateChaseGuest, chaseEnd, chaseStatus, chaseMarks } from './zone-chase.js';
+import { startTrail, stopTrail, updateTrail, trailStatus, trailMarks } from './salt-trail.js';
 import { partnerStand } from '../net/partner.js';
 import { net, on, send, connected } from '../net/session.js';
 import { showBanner } from '../ui/banners.js';
@@ -64,11 +66,11 @@ export const WILD_STEP = { pulled: () => {}, ended: () => {}, pull(){ const a = 
 // site(id, i, k, the spot as written) → that spot, changed (or null while it can't be worked)
 export const WORK_STEP = { site: (id, i, k, s) => s };
 export const HUNT = { on: () => false, pick: () => null, marks: () => [], hud: () => null };
-const Q = { key: null, Z: null, life: null, level: null, people: [], things: [], act: null, near: null, shownKey: '', syncT: 0 };
+const Q = { quests: [], key: null, Z: null, life: null, level: null, people: [], things: [], act: null, near: null, shownKey: '', syncT: 0 };
 let el = null;
 const prompt = () => el || (el = document.getElementById('zoneqp'));
 const sideId = (id) => 'zone:' + Q.key + ':' + id;
-const questOf = (id) => Q.life && Q.life.quests.find(q => q.id === id);
+const questOf = (id) => Q.life && Q.quests.find(q => q.id === id);
 const done = (id) => !!(Q.key && (zoneMemo(Q.key).quests || {})[id]);
 const host = () => net.role !== 'guest' || !connected();   // (solo, or the host: this screen keeps the quest)
 export const zoneQuest = () => Q.act ? { id: Q.act.id, i: Q.act.i, got: Q.act.got.slice(), at: Q.act.at || null } : null;   // (tests)
@@ -82,7 +84,8 @@ export function startZoneQuests(key, Z){
   if (!Q.life) return;
   hookUp();
   const out = { x: 0, z: 0 };
-  for (const q of Q.life.quests){
+  Q.quests = Z.life.quests.map(q => q.byHero ? { ...q, ...q.byHero[G.hero] } : q);   // (somebody who has something else to say to each hero)
+  for (const q of Q.quests){
     const [x, z] = q.giver.at;
     if (!navNearestOpen(x, z, 0, 6, out)){ out.x = x; out.z = z; }
     Q.people.push({ q, x: out.x, z: out.z, F: null, talkT: 0 });
@@ -92,9 +95,9 @@ function dropAll(){
   for (const p of Q.people) if (p.F && p.F.g.parent) p.F.g.parent.remove(p.F.g);
   for (const t of Q.things) if (t.g.parent) t.g.parent.remove(t.g);
   Q.people = []; Q.things = []; Q.act = null;
-  stopChase();
+  stopChase(); stopTrail();
 }
-export function stopZoneQuests(){ dropAll(); Q.Z = null; Q.life = null; const e = prompt(); if (e) e.classList.remove('on'); Q.shownKey = ''; }
+export function stopZoneQuests(){ dropAll(); shared.questNear = false; Q.Z = null; Q.life = null; const e = prompt(); if (e) e.classList.remove('on'); Q.shownKey = ''; }
 
 /* ---------------- the people ---------------- */
 function build(p){
@@ -138,6 +141,7 @@ function showThings(){
   Q.things = [];
   const a = Q.act, s = a && questOf(a.id).steps[a.i];
   if (s && s.kind === 'chase') startChase(a.id, s, host()); else stopChase();
+  if (s && s.kind === 'trail') startTrail(s); else stopTrail();
   if (!s || s.kind !== 'take') return;
   s.at.forEach((at, k) => { const t = thing(s, at, k); Q.things.push(t); if (a.got.includes(k)) mark(t, s); });
 }
@@ -318,10 +322,10 @@ export function updateZoneQuests(dt){
   for (const t of Q.things) if (!t.taken) t.orb.rotation.y += dt * 1.6;
   if (dt > 0) workSpots();
   if (host() && Q.act && dt > 0) stepQuest(dt);
-  else if (!host() && dt > 0) updateChaseGuest(dt);
+  else if (!host() && dt > 0){ updateChaseGuest(dt); updateTrail(dt); }
   if (host() && net.role === 'host' && connected() && (Q.syncT -= dt) <= 0){ Q.syncT = 2.5; tell(); }
   // the prompt
-  Q.near = pick();
+  Q.near = pick(); shared.questNear = !!Q.near;   // (F is theirs, not a call to your speeder: speeder/free.js)
   const words_ = Q.near ? words(Q.near) : '', key = Q.near ? words_ + (pad.active ? ':pad' : '') : '';
   if (e && key !== Q.shownKey){
     Q.shownKey = key;
@@ -359,6 +363,7 @@ function stepQuest(dt){
   const H = [playerPos(), ...(net.role === 'host' && connected() ? partnerStand().map(P => P.pos) : [])];
   const near = (at, r) => H.some(h => Math.hypot(h.x - at[0], h.z - at[1]) < r);
   if (s.kind === 'go'){ if (near(s.at, s.r || 6)) next(); return; }
+  if (s.kind === 'trail'){ if (updateTrail(dt, H)) next(); return; }
   if (s.kind === 'chase'){ if (updateChaseHost(dt)){ a.at = chaseEnd(); next(); } return; }   // (the fight after it is where it was caught)
   if (s.kind === 'wild'){
     if (!a.foes){ if (near(s.at, QUEST_TUNE.wake)){ a.foes = sendQuestFoes(a.id, [s.foe], s.at); a.foes[0].gentle = true; } return; }
@@ -367,7 +372,7 @@ function stepQuest(dt){
   }
   if (s.kind === 'clear'){
     const at = a.at || s.at;
-    if (!a.foes){ if (near(at, QUEST_TUNE.wake)) a.foes = sendQuestFoes(a.id, s.foes, at); return; }
+    if (!a.foes){ if (near(at, s.wake || QUEST_TUNE.wake)) a.foes = sendQuestFoes(a.id, s.foes, at); return; }
     if (!left(a.id).length) return next();
     for (const e of a.foes) if (isBeast(e) && !e.dead && !e.riled){ const h = nearestHero(e.group.position, QUEST_TUNE.rile); if (h) wrong(e, 'hero', h); }   // (it's their den: they don't wait to be hit)
   }
@@ -379,6 +384,7 @@ export function zoneQuestHud(){
   if (!q) return HUNT.hud();
   const s = q.steps[a.i];
   if (s.kind === 'chase') return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: (chaseStatus() || s.task.toUpperCase()) + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
+  if (s.kind === 'trail') return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: trailStatus() + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
   const n = s.kind === 'take' || (s.kind === 'work' && s.at.length > 1) ? ' · ' + a.got.length + ' / ' + s.at.length : s.kind === 'clear' && a.foes ? ' · ' + left(a.id).length + ' LEFT' : '';
   return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: s.task.toUpperCase() + n + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
 }
@@ -391,6 +397,7 @@ export function zoneQuestMarks(){
     else if (s.kind === 'take'){ for (const t of Q.things) if (!t.taken) out.push({ x: t.x, z: t.z, kind: 'obj' }); }
     else if (s.kind === 'work') s.at.forEach((p, k) => { if (!a.got.includes(k)) out.push({ x: p.x, z: p.z, kind: 'obj' }); });
     else if (s.kind === 'chase') out.push(...chaseMarks());
+    else if (s.kind === 'trail') out.push(...trailMarks());
     else { const at = (s.kind === 'clear' && a.at) || s.at; out.push({ x: at[0], z: at[1], kind: 'obj' }); }
   }
   for (const p of Q.people) if (!done(p.q.id) && (!a || a.id !== p.q.id)) out.push({ x: p.x, z: p.z, kind: 'spot', label: p.q.giver.name });

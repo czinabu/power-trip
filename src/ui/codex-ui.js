@@ -12,7 +12,7 @@ import { lookPool } from '../data/foe-looks.js';
 import { BEAST_KIT } from '../data/beasts.js';
 import { posture } from '../beasts/pose.js';
 import { POSES } from '../beasts/brain.js';
-import { TURNED, PURGE, DRILL, CHOIR } from '../data/factions.js';
+import { TURNED, PURGE, DRILL, CHOIR, PIRATES } from '../data/factions.js';
 import { ACOLYTES, castId, lookById, masterBlade } from '../data/saber-cast.js';
 import { namedDress, shownName } from '../data/named-looks.js';
 import { STANCES } from '../data/stances.js';
@@ -34,7 +34,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 let tab = 'troops', sel = null, look = 0, built = false;
 
 /* ---------- the looks: every way the entry's model can turn up ---------- */
-const UNIFORMS = [['TURNED CLONE', TURNED], ['PURGE CLONE', PURGE], ['DRILL DROID', DRILL], ['HOLLOW CHOIR', CHOIR]];
+const UNIFORMS = [['TURNED CLONE', TURNED], ['PURGE CLONE', PURGE], ['DRILL DROID', DRILL], ['HOLLOW CHOIR', CHOIR], ['PIRATE', PIRATES]];
 const DROID_KIT = { b1: ['', 'COMMANDER', 'SALVAGED ARM', 'SECURITY', 'UNIT PAINT'], magna: ['', 'TORN CLOAK', 'PAINTED SKULL', 'SASH OF RANK', 'TORN AND BARE'] };
 function lookName(model, L){
   if (L.dv) return DROID_KIT[model] ? DROID_KIT[model][L.dv] : 'STANDARD';

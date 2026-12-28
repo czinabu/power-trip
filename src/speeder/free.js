@@ -88,6 +88,7 @@ export function freeOffer(){
   const V = D.free; if (!V || V.come) return null;
   const p = playerPos(); if (shared.atStone) return null;   // (F is the waystone's there: game/zone.js)
   if (riding()) return V.on >= 1 && freeSpeed() < F.slow && !up(V) ? { words: FREE_SAY.off, act: stepOff, ride: true } : null;
+  if (shared.questNear) return null;   // (nor while there is somebody to talk to, or something to pick up: game/zone-quests.js)
   const d = Math.hypot(V.x - p.x, V.z - p.z);
   if (d < F.reach && Math.abs(V.y - p.y) < 1.5 && player.grounded) return { words: FREE_SAY.on, act: mountFree };
   if (d > F.call.far && Math.max(Math.abs(p.x), Math.abs(p.z)) > F.call.from && player.grounded && !enemies.some(e => !e.dead && !e.converted && Math.hypot(e.group.position.x - p.x, e.group.position.z - p.z) < 45)) return { words: FREE_SAY.call, act: call };

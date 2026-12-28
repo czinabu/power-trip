@@ -234,6 +234,7 @@ Every power is its own whole-body move, so you can tell a Push from a Pull from 
 
 - **The power comes from the ground.** The hips drop and the shoulder turns in behind the hand. A power that only lifts an arm reads as a wave.
 - **The saber gets out of the way.** `blade` names the guard the saber hand takes meanwhile; `run` tucks it behind the hip.
+- **What a master teaches has its own move** (`data/teachings.js`), never the ordinary power's: Held Breath presses the air down with a flat palm and holds dead still (`hush`, `still`). The gunners' are in `anim/gadgetpose.js` (`scorch`, `watch`, `fly`, `stomp`, `order`, `march`, `callin`) and `anim/boots.js`. `HERO=mando node tools/shots/force-film.mjs` films them.
 - **The hit lands on the open pose.** Push goes off at once, so its wind-up is two frames. Repulse gathers first and goes off as he opens out (`hit`, `jedi/force.js` afterWind).
 - **Saber away:** the weapon hand is held out for it, gives as it lands, and the other hand hangs. Circling Blade leaves both hands free.
 - **On the run** the legs keep the stride, holstered both hands do it, and a cut begun after a power takes the body back.

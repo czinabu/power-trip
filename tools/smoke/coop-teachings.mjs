@@ -50,17 +50,24 @@ const PLAYS = {
   order: [['mando', 'trooper'], async () => {
     const { host, guest } = pair, ids = await bring([[0, -8], [3, -9], [-3, -9]]);
     await guest.evaluate(() => { C.way('order'); C.full(); GAME.G.pitch = 0.02; C.key('q'); });
-    const marked = `${JSON.stringify(ids)}.filter(id => { const e = C.foe(id); return e && !e.dead && e.scanT > GAME.G.gt; })`;
-    await until(host, `${marked}.length > 0`, 6, 'the guest\'s mark reaching the host'); await host.waitForTimeout(400); const [one, ...more] = await host.evaluate(marked); need(!more.length, 'the order marked ' + (more.length + 1) + ' on the host\'s screen');
+    const marked = `${JSON.stringify(ids)}.filter(id => { const e = C.foe(id); return e && !e.dead && e.scanT > GAME.G.gt; })`, named = marked.replace('GAME.G.gt;', 'GAME.G.gt && e.scanMul > 1.5;');
+    await until(host, `${marked}.length === 3 && ${named}.length > 0`, 6, 'the guest\'s marks reaching the host'); await host.waitForTimeout(400); const [one, ...more] = await host.evaluate(named); need(!more.length, 'the order named ' + (more.length + 1) + ' on the host\'s screen');
     const took = await host.evaluate((id) => { const e = C.foe(id), was = e.hp; GAME.damageEnemy(e, 40, null, 0, false, true); return (was - e.hp) / 40; }, one); need(took > 1.5, 'the host\'s own shot at the marked one counted x' + took.toFixed(2));
     await host.evaluate((id) => { C.foe(id).hp = 1; }, one); await guest.waitForTimeout(400); await guest.evaluate((id) => C.hit(C.foe(id), 400), one);
-    await until(host, `${marked}.length === 1 && ${marked}[0] !== ${JSON.stringify(one)}`, 6, 'the mark jumping to the next on the host\'s screen'); await usual('order'); return 'one marked for both, x' + took.toFixed(2) + ', and it jumps';
+    await until(host, `${named}.length === 1 && ${named}[0] !== ${JSON.stringify(one)}`, 6, 'the mark jumping to the next on the host\'s screen'); await usual('order'); return 'all marked and one named for both, x' + took.toFixed(2) + ', and it jumps';
+  }],
+  breath: [['mando', 'jedi'], async () => {
+    const { host, guest } = pair, ids = await bring([[0, -3], [2, -2], [-2, -2]]), still = `${JSON.stringify(ids)}.every(id => { const e = C.foe(id); return e && e.state === 'stasis'; })`;
+    await host.evaluate(() => { for (const e of C.mine) e.stunT = 0; C.free = C.hold; C.hold = () => {}; });
+    await guest.evaluate(() => { C.way('breath'); C.full(); }); await guest.waitForTimeout(200); await guest.evaluate(() => C.key('v'));
+    await until(host, still, 4, 'the host\'s foes stopped by the guest\'s breath'); await host.waitForTimeout(800); need(await host.evaluate(still), 'they came loose on the host\'s screen'); need(await guest.evaluate(still), 'they came loose on the guest\'s screen');
+    await guest.evaluate(() => C.key('v')); await until(host, `${JSON.stringify(ids)}.every(id => { const e = C.foe(id); return e && e.state !== 'stasis'; })`, 3, 'the host\'s foes let go'); await host.evaluate(() => { C.hold = C.free; }); await usual('breath'); return 'three held still on both screens, and let go';
   }],
   spear: [['mando', 'jedi'], async () => {
-    const { host, guest } = pair, ids = await bring([[0, -3], [0, -6], [0, -9], [5, -5]]);
+    const { host, guest } = pair, ids = await bring([[0, -3], [0, -6], [0, -9], [4, -5]]);
     const side = await host.evaluate(lost(ids[3]));
-    await guest.evaluate(() => { C.way('spear'); C.full(); GAME.G.pitch = -0.12; }); await guest.waitForTimeout(200); await guest.evaluate(() => GAME.forcePush());
-    await until(host, `${JSON.stringify(ids.slice(0, 3))}.every(id => 4000 - (C.foe(id) || { hp: 0 }).hp >= 10)`, 6, 'the Spear going through all three on the host\'s screen'); const more = (await host.evaluate(lost(ids[3]))) - side; need(more < 5, 'it cost the one to the side ' + more.toFixed(0)); await usual('spear'); return 'three in a line, and nobody beside it';
+    await guest.evaluate(() => { C.way('spear'); C.full(); GAME.G.pitch = -0.12; }); await guest.waitForTimeout(200); await guest.evaluate(async () => { GAME.G.pitch = -0.12; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); GAME.G.pitch = -0.12; GAME.forcePush(); });   // (looking level, the crosshair rests on the nearest one's chest and the push tips down at him)
+    await until(host, `${JSON.stringify(ids.slice(0, 3))}.every(id => 4000 - (C.foe(id) || { hp: 0 }).hp >= 18)`, 6, 'the Spear going through all three on the host\'s screen'); const more = (await host.evaluate(lost(ids[3]))) - side; need(more > 1 && more < 18, 'it cost the one to the side ' + more.toFixed(0)); await usual('spear'); return 'three in a line, and the one beside it pushed as ever';
   }],
 };
 let failed = false;

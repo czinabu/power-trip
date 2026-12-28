@@ -179,10 +179,10 @@ the benches' own `earn` rules, `styles/heroes/prizes.css` draws them. It joins t
 PROFILE › MASTERS (`ui/teachings-ui.js`, `styles/heroes/masters.css`): the hero's three masters, and the two ways each one's
 power can work (`data/teachings.js`).
 
-- **Two ways, side by side.** The lit one is in use; press the other to switch. Neither is marked better.
-- **It says what you gain and what you give up**, one line each, before you train for it.
+- **Two ways, side by side.** The lit one is in use; press the other to switch. The usual way is always there to go back to.
+- **It says what is new and what you keep**, one line each, before you train for it.
 - **A master the story hasn't reached is sealed and unnamed**, like a chapter not played yet.
-- **In play it adds nothing to the HUD.** The power's own look says which way it works: the barrier's ripples turn gold as it fills,
+- **In play it adds nothing to the HUD.** The power's own look says which way it works: Held Breath's grit is gold and hangs far out,
   the birds circle, the floor burns.
 
 ![The masters' page, as each hero sees it](screenshots/masters-page.jpg)

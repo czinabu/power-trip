@@ -37,7 +37,7 @@ export function registerProp(o){
   // a world bounding sphere, so the per-frame tests can skip props nowhere near the hero (a battle map has hundreds)
   const box = geo.boundingBox.clone(), c = box.getCenter(new THREE.Vector3()), r = box.getSize(_c).length() / 2 * o.matrixWorld.getMaxScaleOnAxis();
   const lowY = box.clone().applyMatrix4(o.matrixWorld).min.y;   // its underside (the battle setup's overhead view looks past what hangs above head height)
-  const pr = { inv: o.matrixWorld.clone().invert(), box, solid: o.material.side !== THREE.DoubleSide, c: c.applyMatrix4(o.matrixWorld), r, lowY, owner };
+  const pr = { inv: o.matrixWorld.clone().invert(), box, solid: o.material.side !== THREE.DoubleSide, c: c.applyMatrix4(o.matrixWorld), r, lowY, owner, wall: !!o.userData.lensWall };
   if (free.length){ const id = free.pop(); props[id] = pr; return id; }
   props.push(pr);
   return props.length - 1;
@@ -115,6 +115,7 @@ export function liveInWay(cam, hx, hy, hz, spare = 0.3){
    just short of where the line enters that prop (backed off by `margin` so the near plane stays clear). Pulling in
    can land inside an overlapping prop, so it checks again from there. A prop that already contains the head (rare
    decoration the hero can stand in) is ignored: there is no spot along the line that would be outside it.
+   A `wall` (userData.lensWall: the canyon rock of Kesh, too big to turn see-through) counts between them too.
    `live`: the lens stays on the hero's side of a parked ship or a blast door too, where nothing will turn it see-through. */
 export function cameraClearance(ax, ay, az, bx, by, bz, margin = 0.35, live = true){
   const len = Math.hypot(bx - ax, by - ay, bz - az);
@@ -133,10 +134,10 @@ export function cameraClearance(ax, ay, az, bx, by, bz, margin = 0.35, live = tr
     let best = k;
     for (const pr of props){
       if (!pr.solid) continue;
-      const dx = px - pr.c.x, dy = py - pr.c.y, dz = pz - pr.c.z;
-      if (dx*dx + dy*dy + dz*dz > pr.r*pr.r) continue;   // the lens spot is nowhere near this prop
+      const dx = px - pr.c.x, dy = py - pr.c.y, dz = pz - pr.c.z, reach = pr.wall ? pr.r + len * k : pr.r;
+      if (dx*dx + dy*dy + dz*dz > reach*reach) continue;   // the lens spot is nowhere near this prop
       _b.set(px, py, pz).applyMatrix4(pr.inv);
-      if (!pr.box.containsPoint(_b)) continue;
+      if (!pr.wall && !pr.box.containsPoint(_b)) continue;
       // transform the segment into the prop's frame; the parameter t along it is unchanged by an affine map
       _a.set(ax, ay, az).applyMatrix4(pr.inv); _b.set(bx, by, bz).applyMatrix4(pr.inv);
       const t = segEnterBox(_a, _b, pr.box);

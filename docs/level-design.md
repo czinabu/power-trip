@@ -606,6 +606,27 @@ north-east (`world/zones/orvane-sets.js` runs the missions' own builders and car
 `smoke:orvane` (`HEROES=`) rides it as each hero in about a minute each, `smoke:orvane-pirates` does the raiders, trails and quests, `smoke:orvane-crust` the war skiffs and the ending, `smoke:coop-orvane` as two. `tools/shots/zone-views.mjs` pictures any
 spot in a zone, and `tools/shots/free-ride.mjs` what you see from the saddle.
 
+## The red canyons of Kesh (`data/zone-kesh.js`, `world/zones/kesh-*.js`, `game/kesh.js`)
+
+The second world after the stories: the Marshal's own garrison, clones who were never sent home, camped at dusk under a dead spire. An open
+zone of 480 m, reached from the ship in every hub. Where Orvane is open to the horizon, Kesh is cut out of solid rock: you see a place all at once.
+
+- **The rock:** `CUTS` in `data/zone-kesh.js` are the canyons as lines of `[x, z, half width]`, `BOWL` the camp. `rockIn(x, z)` says how far
+  into the rock a spot is (under zero on the floor), and the walls, their collision, the map picture and the plan all read it. To add a
+  canyon, add a line. `kesh-walls.js` draws the walls as terraces (`rockY` is their height) and lays rounds and boxes along the foot.
+- **The camera** stays out of the walls by invisible boxes marked `lensWall` (`world/camblock.js`): the drawn rock is too fine to test.
+- **The rise** (`HILLS`): the road from the landing climbs before the bowl, so the fires, the ledges and the spire appear together. Keep it clear.
+- **A thousand fires** (`kesh-sets.js`): one draw for the flames, one for the glow, one for the tents on the ledges. A flame has few faces on
+  purpose. `HEARTHS` are the ones on the floor, with men round them.
+- **The men** (`game/kesh.js`): those at the fires are two crowds (`fx/crowd.js`, clips `sit` and `nod`), coarse far off and finer for the ten
+  nearest. `MEN` are the ones you can talk to; the first thing each says depends on which hero walks up. `SIGHTS` are places worth finding,
+  with a line `byHero`.
+- **Who fights:** the men at the fires never do, and nothing is sent to the landing, the fires or the cliff houses. Clones who still obey
+  (`TURNED`) patrol the canyons. Keep every `ROADS` line clear: `smoke:kesh` walks all of them.
+
+`smoke:kesh` (`HEROES=`) goes through it as each hero in about a minute and a half each, `smoke:coop-kesh` as two (slow, not on GitHub).
+After a change to the rock, also run `MAPS=zoKesh npm run smoke:collision`.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

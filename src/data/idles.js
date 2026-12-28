@@ -50,6 +50,58 @@ export const FOE_READY = [
   { id: 'settle', dur: 1.4, in: 0.35, out: 0.5, chest: [-0.05, 0, 0.04], head: [0.05, 0, 0], dip: 0.02, either: true, by: ['gun', 'free', 'heavy'] },
 ];
 
+/* AT REST WITH A WEAPON (enemies/rest.js): how it is held with nobody to fight, by what it is. One of the list each, picked by
+   chance, and now and then it goes over to another. All in the body's own space (m, as above):
+     hand   where the weapon hand's fist is (a rifle: where the rifle is, at its grip) · dir: which way the weapon points from
+            it (a blade's tip, a barrel's muzzle, a haft's head) · up: a rifle's top
+     off    the free hand: on (m along the weapon from the fist, + toward its tip) or at, a spot · tw: where its elbow goes
+     slide  how far the haft is slid through the fist, toward its head (m)
+     plant  its end stands on the ground: only while they stand still (`walk`: what they do on the move)
+     run    it can be run with · chest, head: turns, as a small move's · feet: how far apart they stand */
+export const REST_EASE = { in: 3.2, out: 13, after: 0.7, move: 3, every: [16, 34], walk: 0.5, run: 4.2 };   // (1/s; s with nobody to fight; 1/s from one to the next; s between; m/s)
+export const RESTS = {
+  gun: [
+    { id: 'low', hand: [0.13, 1.2, 0.27], dir: [-0.68, -0.6, 0.42], up: [-0.45, 0.8, 0.4], feet: 0.4, run: true },
+    { id: 'port', hand: [0.13, 1.2, 0.36], dir: [-0.7, 0.68, 0.2], up: [0.5, 0.6, 0.6], feet: 0.4, run: true },
+    { id: 'shoulder', hand: [0.27, 1.38, 0.27], dir: [0.12, 0.8, -0.58], up: [0, 0.58, 0.8], off: { at: [-0.38, 0.99, 0.1], tw: -0.6 }, chest: [0, -0.06, 0], feet: 0.5 },
+  ],
+  long: [
+    { id: 'shoulder', hand: [0.27, 1.38, 0.27], dir: [0.12, 0.8, -0.58], up: [0, 0.58, 0.8], off: { at: [-0.38, 0.99, 0.1], tw: -0.6 }, chest: [0, -0.06, 0], feet: 0.5 },
+    { id: 'low', hand: [0.13, 1.2, 0.27], dir: [-0.68, -0.52, 0.5], up: [-0.45, 0.8, 0.4], feet: 0.4, run: true },
+  ],
+  sword: [
+    { id: 'shoulder', hand: [0.25, 1.56, 0.29], dir: [0.16, 0.72, -0.68], off: { at: [-0.24, 1.07, 0.15], tw: -1.1 }, chest: [0, -0.08, 0], feet: 0.5 },
+    { id: 'planted', hand: [0.03, 1.2, 0.36], dir: [-0.02, -1, 0.04], off: { on: -0.1, tw: 0.4 }, plant: true, walk: 'shoulder', feet: 0.15 },
+  ],
+  maul: [
+    { id: 'planted', hand: [0.04, 1.36, 0.42], dir: [-0.02, -1, 0.06], off: { on: -0.09, tw: 0.4 }, plant: true, walk: 'shoulder', chest: [0.08, 0, 0], head: [-0.05, 0, 0], feet: 0.2 },
+    { id: 'shoulder', hand: [0.24, 1.62, 0.36], dir: [0.14, 0.72, -0.68], off: { at: [-0.3, 1.0, 0.12], tw: -0.6 }, chest: [0, -0.08, 0], feet: 0.6 },
+  ],
+  greatsword: [
+    { id: 'planted', hand: [0.04, 1.36, 0.42], dir: [-0.02, -1, 0.04], off: { on: -0.16, tw: 0.4 }, plant: true, walk: 'shoulder', chest: [0.06, 0, 0], head: [-0.05, 0, 0], feet: 0.2 },
+    { id: 'shoulder', hand: [0.24, 1.62, 0.36], dir: [0.14, 0.72, -0.68], off: { at: [-0.3, 1.0, 0.12], tw: -0.6 }, chest: [0, -0.08, 0], feet: 0.6 },
+  ],
+  pike: [
+    { id: 'planted', hand: [0.44, 1.32, 0.26], dir: [0.03, 1, -0.02], slide: -0.7, off: { at: [-0.24, 1.07, 0.15], tw: -1.1 }, plant: true, walk: 'carried', chest: [0, -0.05, 0], feet: 0.45 },
+    { id: 'carried', hand: [0.4, 1.3, 0.26], dir: [0.05, 0.98, -0.18], slide: -0.45, feet: 0.4 },
+  ],
+  pistol: [
+    { id: 'clasped', hand: [0.07, 1.06, 0.26], dir: [-0.3, -0.94, 0.1], off: { at: [0.0, 1.09, 0.31], tw: 0.5 }, feet: 0.1 },
+    { id: 'side', hand: [0.33, 0.98, 0.05], dir: [0.03, -0.97, 0.22], off: { at: [-0.38, 0.99, 0.1], tw: -0.6 }, feet: 0.45 },
+  ],
+  deto: [
+    { id: 'weighed', hand: [0.2, 1.24, 0.33], dir: [-0.3, 0.75, 0.58], off: { at: [-0.38, 0.99, 0.1], tw: -0.6 }, feet: 0.45 },
+  ],
+  saber: [
+    { id: 'low', hand: [0.4, 1.06, 0.12], dir: [0.34, -0.66, -0.67], off: { at: [-0.4, 0.99, 0.08], tw: -0.6 }, feet: 0.5 },
+  ],
+  staff: [
+    { id: 'across', hand: [0.0, 1.06, 0.31], dir: [-0.97, 0.24, 0.03], feet: 0.5 },
+  ],
+  // a riot shield stood on its foot, the hand on its rim; on the move it is carried as it always is
+  shield: { at: [-0.36, 0.71, 0.4], hand: [-0.34, 1.42, 0.34], tw: -0.4 },
+};
+
 /* THE READY STANCE: how a fighter on that body stands between blows, squared up to somebody (enemies/ready.js), by what it
    holds. Low and still enough that nothing in it can be read as a blow starting: a weapon is never raised above the chest.
      stance  how wide the feet stand, the weapon side back (as enemies/gait.js FIGHTS)
@@ -58,13 +110,14 @@ export const FOE_READY = [
      off     the free hand, from its own shoulder [+ across, up, ahead] (m) and tw, the turn that sets its elbow
      clasp   ...which closes on the grip to block, this far up it from the sword hand (m)
      haft    ...or that hand closed on the weapon, this far along it from the other hand (m, - toward the head of it), `tilt`: how the weapon is turned in the fist
+     wrist   how far the wrist brings the point up between blows (rad, - up): straight again as one starts, and in a block
      bob     [how far (m), times a second] the hips ride up and down: light on its feet, or heavy
      aims    it keeps the stance through its shots too */
 export const READY_IN = 5, READY_OUT = 14;   // how fast it settles into the stance, and out of it into a blow (1/s)
 export const READY_RUN = [3.4, 5.2];         // m/s: walking it keeps the stance, running it lets it go
 export const READY = {
-  sword:      { stance: 0.85, drop: 0.07, lean: 0.12, twist: 0.28, carry: [-0.75, -0.1], off: { at: [0.0, -0.3, 0.46], tw: 0.5 }, clasp: 0.13, bob: [0.012, 0.85] },
-  shield:     { stance: 0.9, drop: 0.09, lean: 0.1, twist: 0.1, carry: [-0.6, 0.15], bob: [0.008, 0.6] },
+  sword:      { stance: 0.85, drop: 0.07, lean: 0.12, twist: 0.28, carry: [-0.75, -0.1], off: { at: [0.0, -0.3, 0.46], tw: 0.5 }, clasp: 0.13, wrist: -1.15, bob: [0.012, 0.85] },
+  shield:     { stance: 0.9, drop: 0.09, lean: 0.1, twist: 0.1, carry: [-0.6, 0.15], wrist: -1.3, bob: [0.008, 0.6] },
   maul:       { stance: 1.15, drop: 0.08, lean: 0.16, twist: 0.2, carry: [-0.75, -0.5], haft: { at: -0.42, tw: 0.4 }, bob: [0.014, 0.42] },
   greatsword: { stance: 1.1, drop: 0.08, lean: 0.1, twist: 0.22, carry: [-0.95, -0.5], haft: { at: 0.17, tw: 0.4, tilt: -0.35 }, bob: [0.014, 0.48] },
   pike:       { stance: 1.1, drop: 0.1, lean: 0.12, twist: 0.3, carry: [-0.6, -0.3], haft: { at: -0.4, tw: 0.4, tilt: -1.1 }, bob: [0.012, 0.75] },

@@ -13,7 +13,7 @@ import { toonUnique } from '../ink.js';
 import { butte, cedar, rng } from '../shapes.js';
 import { elderArms, elderCrown, farPine } from './tython-look.js';
 
-const cyl = (r0, r1, h, n = 5) => new THREE.CylinderGeometry(r0, r1, h, n, 1, true).translate(0, h / 2, 0), pick = (R, l) => l[R() * l.length | 0];
+const PI = Math.PI, cyl = (r0, r1, h, n = 5) => new THREE.CylinderGeometry(r0, r1, h, n, 1, true).translate(0, h / 2, 0), pick = (R, l) => l[R() * l.length | 0];
 // each kind far off: [geometry, colour]…, its foot on the group's zero
 const FAR = {
   pine: (p, C, R) => [[cyl(0.014 * p.h, 0.03 * p.h, p.h * 0.5), C.bark], [(qualityLevel() === 'low' ? farPine(p.r, p.h * 0.84, p.s % 7) : cedar(p.r, p.h * 0.84, p.s % 9973, 3)).translate(0, p.h * 0.2, 0), [C.leaf, C.pine, C.pineD][R() * 3 | 0]]],
@@ -22,6 +22,9 @@ const FAR = {
   spire: (p, C) => [[butte(p.r * 0.98, p.h, p.s % 991, { slim: 0.95, seg: 12, flat: 1, skirt: 0.2 }), C.rock]],
   crag: (p, C) => p.h < 3 ? [] : [[butte(p.r * 0.98, p.h, p.s % 991, { slim: 0.35, seg: 10, flat: 1, skirt: 0.12 }), C.rock]],
   column: (p, C) => [[cyl(p.r * 0.88, p.r, p.h, 8), C.stone]],
+  ridgetent: (p, C) => [[new THREE.CylinderGeometry(1.7, 1.7, 3.9, 3, 1).rotateZ(PI / 2).rotateY(PI / 2).scale(1, 0.82, 1).translate(0, 0.72, 0).rotateY(p.yaw), p.s % 3 === 1 ? C.canvasD : C.canvas]],
+  barrack: (p, C) => { const al = p.hx > p.hz, w = al ? p.hz : p.hx, l = al ? p.hx : p.hz, g = new THREE.CylinderGeometry(w, w, l * 2, 10, 1, false, 0, PI).rotateZ(PI / 2).rotateY(PI / 2).scale(1, p.h / w, 1); return [[al ? g.rotateY(PI / 2) : g, C.imp]]; },
+  dwelling: (p, C) => [[new THREE.BoxGeometry(p.hx * 2, p.h, p.hz * 2).translate(0, p.h / 2, 0), C.adobe]],
   namestone: (p, C) => [[new THREE.BoxGeometry(0.24, p.h, 0.8).translate(0, p.h / 2, 0), C.stone]],
 };
 let mat = null;

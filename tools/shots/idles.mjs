@@ -4,6 +4,8 @@
 //   HOW=sheet (the default) shoots each row from the front and the side · HOW=film writes SECS seconds of frames at FPS
 //   MOVE=<ids of small moves, data/idles.js> holds everyone who can do it in the middle of it · AIM=1 squares foes up to the lens
 //   BLOCK=<R,L,H,Lo> with AIM=1: blocking a cut on that line (guard, guardL, guardH, guardLo: just its guard; ready: squared up out of reach) · a duellist's form after a colon (acolyte:soresu)
+//   REST=<n> everyone in the nth way they have of holding a weapon at rest (data/idles.js RESTS)
+//   SPOT=<s> with HOW=film: foes and squad see somebody to fight that far in
 //   PAGE=<n> only that page of a row, PER figures to each · ZOOM=<times> closer, on the hands and the face
 //   URL=<another dev server> CHROMIUM=<a chromium> WARM=<s stood first> TURN=<rad>
 import { chromium } from 'playwright';
@@ -49,28 +51,30 @@ await page.evaluate(async () => {
   };
   const one = n => CAST[n] ? fig(cast.makeFigure(n, 0, 0, 0), n) : ENEMY_TYPES[n.split(':')[0]] ? foe(n) : FOLK_LOOKS[n.split(' ')[0]] ? folk([n.split(' ')[0], +n.split(' ')[1] || 0]) : null;
   let L = [];
-  window.__row = (names, { warm, move, aim, turn, per, page, zoom }) => {
+  window.__row = (names, { warm, move, aim, turn, per, page, zoom, rest }) => {
     for (const F of L) stage.remove(F.g);
     window.__aim = aim; sd = 7;
     L = (SETS[names] ? SETS[names]() : names.split(',').map(one)).filter(Boolean);
     const all = L.length; for (const F of L) F.g.parent && F.g.parent.remove(F.g);
     L = L.slice(page * per, page * per + per);
     L.forEach((F, i) => { stage.add(F.g); F.g.position.set((i - (L.length - 1) / 2) * 1.25, 0, 0); F.g.rotation.y = turn; F.g.traverse(o => { if (o.isMesh) o.castShadow = true; }); });
+    if (rest != null) for (const F of L){ F.step(1 / 30); const T = F.o.idling && F.o.idling.T; if (T && T.list){ T.own = T.list[rest % T.list.length]; T.next = 1e9; } }
     for (let i = 0; i < warm * 30; i++) for (const F of L) F.step(1 / 30);
     if (move && idles) for (const F of L){ const I = F.o.idling, m = I && [...idles.FOE_MOVES, ...idles.FOE_READY, ...idles.CAST_MOVES].filter(m => m.id === move).at(F.o.kind === 'hero' ? -1 : 0); if (m){ I.m = m; I.t = 0; I.k = 1; I.flip = 1; for (let i = 0; i < m.dur * 15; i++) F.step(1 / 30); } }
     camera.fov = 24; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     const d = Math.max(3.5 / 2 / Math.tan(0.21), (per * 1.25) / 2 / Math.tan(0.21) / camera.aspect); camera.position.set(0, 1.6, d); camera.lookAt(0, 1.32, 0); if (zoom > 1){ camera.position.set(0, 1.75, d / zoom); camera.lookAt(0, 1.7, 0); }
     return [all, L.map(F => F.name)];
   };
+  window.__spot = () => { window.__aim = true; for (const F of L) if (F.o.state) F.o.atEase = false; };
   window.__snap = (dt, turn) => { G.gt += dt; for (const F of L){ if (turn != null) F.g.rotation.y = turn; const n = Math.max(1, Math.round(dt * 30)); if (dt > 0) for (let i = 0; i < n; i++) F.step(dt / n); } composer.render(); return renderer.domElement.toDataURL('image/jpeg', 0.88); };
 });
 const save = (n, u) => writeFileSync(path.join(out, n + '.jpg'), Buffer.from(u.split(',')[1], 'base64')), per = +(E.PER || 8);
 const lines = (E.BLOCK || '').split(','), cyc = film && lines.length > 1;   // (a film goes through the lines one after another, back to the guard between them)
 for (const block of cyc ? [lines[0]] : lines) for (const move of (E.MOVE || '').split(',')) for (const r of rows.length ? rows : ['cast', 'folk', 'squad', 'foes', 'civ']) for (let p = 0, all = 1; p * per < all; p++){
   if (E.PAGE && p !== +E.PAGE - 1){ all = 1e9; if (p > +E.PAGE - 1) break; continue; }
-  const o = { warm: +(E.WARM || 4), move, aim: !!E.AIM, turn: +(E.TURN || 0), zoom: +(E.ZOOM || 1), per, page: p }, tag = (block && block + '-') + (move && move + '-') + r.split(',')[0].replace(/\W+/g, '-') + (p ? '-' + (p + 1) : '');
+  const o = { warm: +(E.WARM || 4), move, aim: !!E.AIM, turn: +(E.TURN || 0), rest: E.REST ? +E.REST : null, zoom: +(E.ZOOM || 1), per, page: p }, tag = (block && block + '-') + (move && move + '-') + r.split(',')[0].replace(/\W+/g, '-') + (p ? '-' + (p + 1) : '');
   const got = await page.evaluate(([n, q, b]) => { window.__block = b; return window.__row(n, q); }, [r, o, block || undefined]); all = got[0]; console.log(tag, got[1].join(' | '));
-  if (film){ const fps = +(E.FPS || 12), n = (+(E.SECS || 6)) * fps; for (let i = 0; i < n; i++) save(tag + '-' + String(i).padStart(4, '0'), await page.evaluate(([d, b]) => { if (b) window.__block = b; return window.__snap(d); }, [1 / fps, cyc && (i / fps % 1.2 < 0.6 ? 'guard' : lines[Math.floor(i / fps / 1.2) % lines.length])])); if (E.ONE) break; }
+  if (film){ const fps = +(E.FPS || 12), n = (+(E.SECS || 6)) * fps; for (let i = 0; i < n; i++){ if (E.SPOT && i === Math.round(E.SPOT * fps)) await page.evaluate(() => window.__spot()); save(tag + '-' + String(i).padStart(4, '0'), await page.evaluate(([d, b]) => { if (b) window.__block = b; return window.__snap(d); }, [1 / fps, cyc && (i / fps % 1.2 < 0.6 ? 'guard' : lines[Math.floor(i / fps / 1.2) % lines.length])])); } if (E.ONE) break; }
   else { save(tag + '-front', await page.evaluate(() => window.__snap(0))); save(tag + '-side', await page.evaluate(() => window.__snap(0, 1.25))); }
 }
 await browser.close();

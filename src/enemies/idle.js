@@ -16,6 +16,7 @@ import { WEIGHT, FOE_EASE, FOE_MOVES, FOE_READY } from '../data/idles.js';
 import { newIdle, stepWeight, stepMoves, dropMove } from '../player/anim/idling.js';
 import { reachPose } from './mesh.js';
 import { stepReady } from './ready.js';
+import { stepRest } from './rest.js';
 
 const ease = (cur, want, dt, rate) => cur + (want - cur) * (1 - Math.exp(-rate * dt));
 const DROID = { b1: 1, magna: 1 }, HEAVY = { heavy: 1, magistrate: 1, commander: 1, marshal: 1 };
@@ -48,6 +49,7 @@ export function stepIdle(o, u, dt, on, aim){
   if (o.idle === false) on = false;
   const L = o.legs, sp = L ? Math.hypot(L.vx, L.vz) : 0, calm = atEase(o, aim, u.civ);
   stepReady(I, o, u, dt, on && o.idle !== false, calm, sp);
+  const T = stepRest(I, o, u, dt, on, calm, sp); if (T.k > 0) o.readyStance = Math.max(o.readyStance, T.k * T.feet);   // (how it holds what it carries, with nobody to fight)
   const stands = on && !o.held && (o.state === undefined || STANDS[o.state]) && !(o.kneelOne > 0.02) && !(o.stateT < 0);
   I.still = ease(I.still, stands && sp < 0.35 ? 1 : 0, dt, stands ? 2.5 : 10);
   I.calmT = calm && on ? I.calmT + dt : 0;
@@ -57,9 +59,9 @@ export function stepIdle(o, u, dt, on, aim){
   const list = calm ? FOE_MOVES : FOE_READY;
   if (I.was !== calm){ I.was = calm; if (I.m) I.k = Math.min(I.k, 0.99); }
   const own = I.m && !list.includes(I.m);   // (alarmed in the middle of one: let go of it)
-  const P = stepMoves(I, dt, list, m => m.by.includes(I.kind) && ((!m.L && !m.R) || !!I.arms), !calm ? FOE_EASE.ready : u.civ ? FOE_EASE.civ : FOE_EASE.every, free && !own);
+  const P = stepMoves(I, dt, list, m => m.by.includes(I.kind) && ((!m.L && !m.R) || !!I.arms) && !(T.k > 0 && m.gun < 0), !calm ? FOE_EASE.ready : u.civ ? FOE_EASE.civ : FOE_EASE.every, free && !own);
   // the rifle comes down once there has been nobody to point it at for a moment, and up at once
-  const low = o.level ? -o.level : I.kind === 'gun' && I.calmT > FOE_EASE.after ? (sp > 0.35 ? FOE_EASE.lowMove : FOE_EASE.low) : 0;
+  const low = o.level ? -o.level : I.kind === 'gun' && I.calmT > FOE_EASE.after && !(T.k > 0) ? (sp > 0.35 ? FOE_EASE.lowMove : FOE_EASE.low) : 0;
   I.low = ease(I.low, low, dt, low > I.low ? 2.5 : 12);
   return I;
 }

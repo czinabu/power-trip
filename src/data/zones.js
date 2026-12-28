@@ -22,6 +22,7 @@ import { JEDHA_LIFE } from './zone-jedha.js';
 import { RUINS_LIFE } from './zone-ruins.js';
 import { TYTHON_LIFE } from './zone-tython.js';
 import { KESH_LIFE, SIZE as KESH_SIZE } from './zone-kesh.js';
+import { KESH_QUESTS, AFTER as KESH_AFTER } from './kesh-quests.js';
 import { ORVANE_LIFE, SPEEDER_AT, SIZE as ORVANE_SIZE } from './zone-orvane.js';
 import { CHOIR, PIRATES, TURNED } from './factions.js';
 
@@ -211,7 +212,7 @@ export const ZONES = {
     name: 'THE RED CANYONS OF KESH', place: 'KESH', short: 'RED CANYONS',
     blurb: 'The Marshal\'s garrison is still there. Nobody told them to go home.',
     opensAfter: 'exegol',
-    size: KESH_SIZE, chunk: 48, seed: 6601, far: true, life: KESH_LIFE, foeLook: TURNED,
+    size: KESH_SIZE, chunk: 48, seed: 6601, far: true, life: { ...KESH_LIFE, quests: KESH_QUESTS, after: { quest: 'quiet', threat: KESH_AFTER.threat } }, foeLook: TURNED,
     level: { name: 'OPEN ZONE — THE RED CANYONS OF KESH', sub: 'The fires are over the rise. The shuttle takes you home.', arena: KESH_SIZE, layout: 'zoKesh', waves: [], hazards: {} },
     spawn: [2, 187, Math.PI],
     districts: [

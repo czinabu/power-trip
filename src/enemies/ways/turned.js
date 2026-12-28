@@ -152,6 +152,7 @@ const COVER = ['COVERING!', 'SUPPRESSING! MOVE!', 'ON THEM! GO, GO!'], MOVE = ['
 const line = { k: 0, m: 0, r: 0 };
 let movedAt = -9;
 const say = (e, k, L) => bark(e.group, L[line[k]++ % L.length], { color: P.css });
+export const SWAY = { fall: () => false };   // (on Kesh one who is beaten may be done with it: game/kesh-turn.js)
 export const turned = {
   radius: P.command.radius,
   fresh: () => ({ cd: B.first, B: null, M: [] }),
@@ -176,6 +177,7 @@ export const turned = {
   // how: { fin a finishing blow · tick a burn · dmg }. Out on a knee instead, if there is a brother left to come for him
   fall(e, how){
     if (e.wm === 'd') return false;
+    if (!OFF[e.state] && SWAY.fall(e, how)) return true;
     if (how.fin || how.tick || how.dmg > 900 || e.upOnce || e.t.heavy || e.t.fly || e.t.shield || OFF[e.state] || e.fireT > G.gt) return false;
     let n = 0, up = 0;
     for (const o of enemies) if (o !== e && o.way === 'turned' && !o.dead && !o.converted && !o.net){

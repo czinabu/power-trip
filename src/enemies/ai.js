@@ -903,7 +903,7 @@ export function updateEnemies(dtAll){
         e.vel.set(0, 0, 0); e.kneel = Math.min(1, (e.kneel || 0) + dt * 3);
         g.rotation.x = dampToward(g.rotation.x, 0.32, dt, 4);
         if (e.st <= 0){
-          burst(V3(g.position.x, g.position.y + 1.1, g.position.z), 0x9fd8ff, 14, 2.5, 2.5, 0.9);
+          if (!e.leaves) burst(V3(g.position.x, g.position.y + 1.1, g.position.z), 0x9fd8ff, 14, 2.5, 2.5, 0.9);   // (one who gets up and walks home: game/kesh-turn.js)
           removeEnemy(e); enemies.splice(i, 1);
         }
         break;

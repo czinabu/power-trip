@@ -88,8 +88,8 @@ const TROOPS = [
   { id: 'duelist', name: 'MAGNAGUARD', kicker: 'DROID DUELIST', threat: 3,
     lore: 'An old war droid with a spinning electrostaff.',
     weapons: ['Electrostaff'],
-    watch: ['Its weapon sits on the side it guards (the ring shows it while you learn)', 'Mash and it parries you'],
-    beat: ['Cut in on the open side', 'KICK twice to break its guard, then strike', `Its staff is a SPEED form: a GUARD form (${familyForms('guard')}) counters it`] },
+    watch: ['Its weapon sits on the side it guards (the ring shows it while you learn)', 'Mash, or repeat a cut, and it parries you'],
+    beat: ['Aim your cuts (A, D or W) at the open side: two right in a row open its guard', 'KICK twice to break its guard, then strike', `Its staff is a SPEED form: a GUARD form (${familyForms('guard')}) counters it`] },
   { id: 'brute', name: 'BRUTE', kicker: 'HEAVY', threat: 3,
     lore: 'A wall of muscle and plate behind a vibro-maul, or a vibrosword as long as you are.',
     weapons: ['Vibro-maul', 'Great vibrosword'],
@@ -99,7 +99,7 @@ const TROOPS = [
     lore: 'Trained in the dark side\'s blade. No two wear the same face.',
     weapons: ['Lightsaber'],
     watch: ['Feints, strings cuts and binds blades in a lock', 'Bats blaster fire back at you', 'Fights in one of the forms (the tag over its head): Shii-Cho early, any form later'],
-    beat: ['Read its guard and cut the open line', 'Space your cuts: mashing gets parried', 'Switch to the form that counters its own: the tag shows ▲ when you have it'] },
+    beat: ['Read its guard and aim your cuts at the open side', 'Sidestep its overheads and thrusts, or back out of its last cut: when it misses, your next cut lands', 'Switch to the form that counters its own: the tag shows ▲ when you have it'] },
 ].map(e => ({ ...e, tab: 'troops', kind: 'type' }));
 
 // THE SIDES: the same troops in six uniforms, and six ways of fighting

@@ -8,7 +8,8 @@
                 postureMul) and how much its form can take (FORM_STYLE posture). The first two together stay inside
                 `rate`, so no matchup is hopeless and none is free
      what way   its form's family (FAMILIES), below
-   VARIED cuts tire it (`varied` × the strain), the same cut again barely does (`same`). Let up and it recovers
+   VARIED cuts tire it (`varied` × the strain), the same cut again barely does (`same`), and nor does a
+   bare press (`bare`): only a cut you aim (a direction held, or a flick) counts as varied, not the string a form walks by itself. Let up and it recovers
    (DUEL.posture regen).
 
    A LATE cut is a wound, not the end of the duel: `wound.rank` of a duellist's health, `wound.named` of a named one's.
@@ -20,7 +21,7 @@
      slow     how far the weapon's own speed drops on its way to a block (0.6: down to 40%), and `late`: its speed on the
               one that doesn't make it, so you see the blade chasing yours */
 export const TIRE = {
-  varied: 1.35, same: 0.6, rate: [0.75, 1.9],
+  varied: 1.6, same: 0.6, bare: { padawan: 0.8, knight: 0.4, master: 0.3 }, rate: [0.75, 1.9],
   slip: { on: 0.3, off: 0.42, open: 0.5, repeat: 0.3, curve: 0.65 },
   wound: { rank: 0.2, named: 0.08 }, rest: 1.1, restNamed: 2,
   into: 0.4, slow: 0.6, late: 5,

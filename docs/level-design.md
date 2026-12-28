@@ -292,7 +292,8 @@ names changed, for a story in which fewer men stand there. `story` says whose me
 Marrowmere (`ferryWall`, `ferryLane`) is where both ways of commanding men matter at once. A boat goes over on two winches behind the wall
 (`game/last-ferry.js`), and the wall isn't let go until it has been twice (`frontWait`). `hands()` says how fast each turns: a hero stood at it,
 one squadmate sent to it, or the Jedi's HOLD THE LINE, 1; the line's own men, `BOAT.line`; nobody, while that end of the wall is pushed. It is
-never lost, only slower: about 100 s with orders given. The landing at the end (`boat: true` on a hold) is held as fast as the same two turn.
+never lost, only slower: about 100 s with orders given. The landing at the end (`boat: true` on a hold) is held as fast as the same two turn, and
+whoever is left on the shore has to be beaten before anybody goes aboard (`data/mopup.js`).
 Tests: `npm run smoke:last-ferry`, `npm run smoke:coop-last-ferry`.
 
 **A gun to a stretch** (the trooper's `lastassault`, kind `battery`): the company is pinned on the beach, and each stretch is held by a gun that

@@ -39,7 +39,7 @@ code reads its tuning through `abil(id)`, so a mastery rank is a multiplier or b
 (`src/data/mastery.js`). Check it works in every mode: story, missions, arcade, survival, sandbox, training and co-op.
 
 **A hero's look.** The CUSTOMIZE screen (`src/ui/customizer.js`) offers the rows and options in
-`src/data/customize.js`; each option is a partial look. Everything a look can change lives in
+`src/data/customize.js`; each option is a partial look. `LOOK_TABS` there says which tab a row is on (a row on none lands on the last). Everything a look can change lives in
 `src/player/model/appearance.js` as plain data. New outfit pieces are a function under a slot in `jedi.js` /
 `mando.js`: `k.add()` hangs a rigid piece on one joint, `k.skin()` lays one continuous skinned surface over a run of
 joints (`skin.js`), and `k.cloth()` hangs simulated cloth from a joint (`cloth.js`). New weapons are an entry in

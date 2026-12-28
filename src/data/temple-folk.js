@@ -12,6 +12,8 @@
 // A hero figure costs far more to draw than a prop: keep a wing to about six.
 // THE HOME GROWS (data/hub-growth.js): `grow: '<id>'` puts someone there only once that restoration is done (the younglings
 // you rescued, the archivists back on their rounds, the council sitting again), `ruin: '<id>'` only until it is.
+// THE STORY'S OWN PEOPLE stand among them (data/home-folk.js): `yields: '<place>[:<stage>]'` is away once somebody has that place,
+// `or` has someone there for it even before their `grow` is done.
 // HUB_FOLK: the same, for every hub that has people of this kind (the covert's foundlings and clan).
 
 import { FOUNDLINGS } from './foundling.js';
@@ -82,10 +84,10 @@ export const TEMPLE_FOLK = {
   ],
   training: [
     // (once the yard reopens) a class on the training grounds' mat, drilling a form on their master's count
-    { kind: 'master', x: -6, z: -23, toward: [-6, -18], talk: 0, grow: 'yard' },
-    { kind: 'pupil', x: -9, z: -20.4, toward: [-9, -26], drill: 1.6, grow: 'yard' },
-    { kind: 'pupil', x: -6, z: -20.4, toward: [-6, -26], drill: 1.6, grow: 'yard' },
-    { kind: 'pupil', x: -3, z: -20.4, toward: [-3, -26], drill: 1.6, grow: 'yard' },
+    { kind: 'master', x: -6, z: -23, toward: [-6, -18], talk: 0, grow: 'yard', yields: 'ilsa:teach' },
+    { kind: 'pupil', x: -9, z: -20.4, toward: [-9, -26], drill: 1.6, grow: 'yard', or: 'ilsa:teach' },
+    { kind: 'pupil', x: -6, z: -20.4, toward: [-6, -26], drill: 1.6, grow: 'yard', or: 'ilsa:teach' },
+    { kind: 'pupil', x: -3, z: -20.4, toward: [-3, -26], drill: 1.6, grow: 'yard', or: 'ilsa:teach' },
     // two younglings sparring on the proving ground, either side of its ring
     { kind: 'pupil', x: -8.6, z: 18, toward: [-6, 18], drill: 2.4, phase: 0, grow: 'yard' },
     { kind: 'pupil', x: -3.4, z: 18, toward: [-6, 18], drill: 2.4, phase: Math.PI, grow: 'yard' },
@@ -117,7 +119,7 @@ export const COVERT_FOLK = {
     { kind: 'foundling', x: -4, z: -24, toward: [-4, -30], kneel: true, grow: 'home' },
     { kind: 'foundling', x: 0, z: -23.4, toward: [0, -30], kneel: true, grow: 'home' },
     { kind: 'foundling', x: 4, z: -24, toward: [4, -30], kneel: true, grow: 'home' },
-    { kind: 'clan', x: 7.5, z: -25.5, toward: [0, -24], talk: 0, grow: 'home' },
+    { kind: 'clan', x: 7.5, z: -25.5, toward: [0, -24], talk: 0, grow: 'home', yields: 'brakka' },
     ...fromHoth([-7.5, -25.5, [0, -24]], [[13, -14], [14.6, -12.6], [12.6, -11.6]]),
   ],
   vault: [

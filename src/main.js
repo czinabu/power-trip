@@ -98,7 +98,7 @@ import './world/arenas/plains.js';
 import { queueSpawn, startLevel, checkUnlocks, startWave, updateFlow } from './game/flow.js';
 import { startTutorial, updateTutorial, trainOnLesson, skipStep, trainingProgress, lessonList, openLessonBoard } from './game/tutorial.js';
 import { startCampaign, campaignWon, startChapter, nextChapter, chapters } from './game/campaign.js';
-import { startMission, updateMission, skipObjective, missionState, holdingHere } from './game/mission.js';
+import { startMission, updateMission, skipObjective, missionState, missionLine, holdingHere } from './game/mission.js';
 import { twistState } from './game/twists.js';
 import { walkerState, walkerSkipStep } from './game/walker.js';
 import { chaseState } from './game/zone-chase.js';
@@ -171,6 +171,10 @@ import { valleyNow, groveNow } from './game/valley.js';
 import { zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream } from './world/zone-stream.js';
 import { welcomeState, welcomeStops, forgetWelcome, replayWelcome, replayTour } from './game/hub-welcome.js';
 import { newsNoted, forgetNews } from './game/hub-news.js';   // the guide's news on coming home, for tests
+import { homePlaces } from './world/arenas/tython-folk.js';   // (who is home, for the tests)
+import { homeCard } from './game/home-folk.js';
+import { newsSteps } from './game/hub-quests.js';
+import { forgetGrowthNews } from './game/hub-growth.js';
 import { updateSecrets, secretsPlaced } from './game/secrets.js';
 import { updateAlignment } from './game/alignment.js';
 import { updateJediPath } from './game/jedi-path-show.js';
@@ -206,6 +210,10 @@ import { lessonsNow, taviPath } from './allies/tavi-lessons.js';
 import { friendState } from './game/friend-opens.js';
 import { updateReturnRoom, returnState } from './game/returns.js';
 import { updateRollCall, rollState } from './game/roll-call.js';
+import { profileOf } from './game/profile.js';
+import { updateGrows, growsState } from './game/battalion-grows.js';
+import { BLOCK, CRATE, CAMP } from './data/battalion-grows.js';
+import { updateKit, kitNow, rollOf, chooseKit } from './allies/kit.js';
 import { gateOpenness } from './world/pilgrim-gate.js';
 import './game/pages.js';
 import { runState } from './game/her-run.js';
@@ -348,6 +356,8 @@ function tick(ts){
   updateZone(G.paused || G.skillSelect ? (coopLive() ? rawDt : 0) : rawDt);   // an open zone: its streets streamed in and out, its waystones and districts (game/zone.js) (in a shared zone the host's patrols run on behind a card)
   updateZoneMap(rawDt);   // ...and its minimap and full map (ui/zone-map.js)
   updateRollCall(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // the names in the Ledger, called (game/roll-call.js)
+  updateKit(rawDt);   // what the Doorkeepers wear, told to the party (allies/kit.js)
+  updateGrows(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // the clones in the pens, and the crate on Jakku (game/battalion-grows.js)
   updateSteps(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // the temple steps: Ilsa beside you, and the gate (game/steps.js)
   updateOnSet(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // the story's voice, staying on the field after a chapter's opening (game/onset.js)
   findingInScene();   // ...and Rook, who steps off it while a scene has him (game/finding.js)
@@ -567,7 +577,7 @@ Object.assign(window.GAME, { cover: TROOPER_COVER, coverFight: COVER_FIGHT, troo
 window.GAME.squad.clearSquad = clearSquad;
 window.GAME.duelView = { glintsUp, bladeGlint, duelPlate, cueLevel, bladeDim };
 window.GAME.guard = { guardMeets, guardState, baitGuards, pvpOn };   // the soft directional block and the feint (player/jedi/guardline.js, enemies/duel.js)
-Object.assign(window.GAME, { hub: { startHub, goWing, hubs: HUBS, get wings(){ return curHub().wings; }, get id(){ return GAME.G.hubId; }, welcome: { get state(){ return welcomeState(); }, get stops(){ return welcomeStops(); }, get target(){ return welcomeState().target; }, forget: forgetWelcome, open: replayWelcome, tour: replayTour }, news: { get noted(){ return newsNoted(); }, forget: forgetNews }, launch: hubLaunch } });   // the hubs (game/hub.js), for tests and shots: wings are the current hub's
+Object.assign(window.GAME, { hub: { startHub, goWing, hubs: HUBS, get wings(){ return curHub().wings; }, get id(){ return GAME.G.hubId; }, welcome: { get state(){ return welcomeState(); }, get stops(){ return welcomeStops(); }, get target(){ return welcomeState().target; }, forget: forgetWelcome, open: replayWelcome, tour: replayTour }, news: { get noted(){ return newsNoted(); }, forget: forgetNews }, launch: hubLaunch, home: homePlaces, homeCard: () => homeCard(GAME.G.hero), quests: () => newsSteps(GAME.G.hubId), forgetHome: forgetGrowthNews } });   // the hubs (game/hub.js), for tests and shots: wings are the current hub's
 // the post-game (data/ngplus.js, game/profile.js): what the NEW GAME+ smoke suite (tools/smoke/ngplus.mjs) reads
 import { CUSTOMIZE as CUSTOMIZE_ROWS } from './data/customize.js';
 import { optionOpen as lookOpen } from './game/wardrobe.js';
@@ -655,4 +665,4 @@ import { BATTALION as BATTALION_DATA } from './data/battalion.js';
 Object.assign(window.GAME, { battalion: { ...BATTALION, D: BATTALION_DATA } });   // the Jedi's calls to the clones as a whole, for tests (tools/smoke/battalion.mjs)
 import { afterYouState } from './game/after-you.js';
 import * as AFTER_YOU from './data/after-you.js';
-Object.assign(window.GAME, { afterYou: { state: afterYouState, D: AFTER_YOU } });   // the Jedi's chapter with the clones, for tests (tools/smoke/after-you.mjs)
+Object.assign(window.GAME, { battalionGrows: { profile: profileOf, state: growsState, line: missionLine, B: BLOCK, C: CRATE, camp: CAMP, kit: kitNow, roll: rollOf, choose: chooseKit }, afterYou: { state: afterYouState, D: AFTER_YOU } });   // the Jedi's chapter with the clones, for tests (tools/smoke/after-you.mjs)

@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// ONE QUIET SCENE AN ACT, for each of the three stories, and one more for the Jedi's Tavi (played by game/quiet.js, its props by game/quiet-sets.js): a chapter's last
+// ONE QUIET SCENE AN ACT, for each of the three stories, and two more in the Jedi's second (played by game/quiet.js, its props by game/quiet-sets.js): a chapter's last
 // fight is over, the screen goes dark, and it comes up on two people and something small to do with your hands. Nobody to fight,
 // about a minute, and then the road on. Edit freely.
 //
@@ -20,10 +20,10 @@
 // Nobody answers a prompt for you to get on with it: after a while it does itself. HOLD F goes past the rest.
 
 const VAEL = 'MASTER VAEL', ILSA = 'ILSA VENN', TARN = 'TARN ODO', PELL = 'PELL', ARM = 'THE ARMORER', NELL = 'NELL', BRAKKA = 'BRAKKA',
-  BRISK = 'BRISK', VANT = 'SGT. VANT', KAST = 'GENERAL KAST', TAVI = 'TAVI', SERA = 'SERA QUILL';
+  BRISK = 'BRISK', VANT = 'SGT. VANT', KAST = 'GENERAL KAST', TAVI = 'TAVI', SERA = 'SERA QUILL', SEX = 'COMMANDER SEXTON';
 const line = (who) => (say, o) => ({ who, say, ...o });
 const you = line('YOU'), vael = line(VAEL), ilsa = line(ILSA), tarn = line(TARN), pell = line(PELL), arm = line(ARM), nell = line(NELL), brakka = line(BRAKKA),
-  brisk = line(BRISK), vant = line(VANT), kast = line(KAST), tavi = line(TAVI), sera = line(SERA);
+  brisk = line(BRISK), vant = line(VANT), kast = line(KAST), tavi = line(TAVI), sera = line(SERA), sexton = line(SEX);
 
 export const QUIET_CFG = { sun: 0.45, fill: 0.62, out: 0.9, black: 1.7, up: 1.3, away: 1.0, gap: 0.5, lost: 6, wait: 24 };   // sun, fill: how much of its own light a place keeps · s: the dark coming down · under it · coming up · going down again · between two lines · a guest without a word from the host · ...and before the host has said anything at all
 
@@ -94,6 +94,39 @@ export const QUIET = {
         { shot: 'them', ...tavi('I still haven\'t thought of a name for you.', { gap: 0.6 }) },
         { shot: 'you', ...you('Keep thinking.', { gap: 0.8 }) },
         { shot: 'out', act: 'rest', for: 2.8 },
+      ],
+    },
+    // the hilt on your belt was his General's (data/after-you.js), his General was her master, and the wreck with their armour in it
+    // was his ship (data/battalion-grows.js CRATE)
+    jakku: {
+      where: ['JAKKU, BY THE WRECKS', 'WHILE THE SHIP LOADS'], place: 'field', at: [0, 31, 0],
+      with: SERA, them: [-0.75, 0.1, 0.55], high: 0, you: [0.06, null, -0.48, -0.12], stand: true, set: 'hilt', party: [[3.0, null, -1.4], [-2.4, null, -1.2], [-3.0, null, 0.4]],
+      shots: {
+        wide: { from: [0.2, 2.0, 5.3], to: [0.5, 1.35, 0], fov: 40, push: 0.06 },
+        them: { from: [0.95, 2.05, 1.9], to: [-0.7, 2.08, 0.1], fov: 34, push: 0.05 },
+        you: { from: [-0.05, 2.05, 1.9], to: [0.16, 2.1, -0.4], fov: 34, push: 0.05 },
+        man: { from: [0.75, 2.0, 1.8], to: [1.85, 1.82, 0.1], fov: 32, push: 0.05 },
+        arm: { from: [0.75, 1.95, 2.5], to: [0.05, 1.78, 0], fov: 44, push: 0.06 },
+        hands: { from: [0.35, 1.95, 1.9], to: [-0.25, 1.62, 0], fov: 38, push: 0.08 },
+        out: { from: [0.3, 2.5, 6.6], to: [0.5, 1.4, 0], fov: 42, push: -0.12 } },
+      beats: [
+        { shot: 'wide', ...sera('That was my master\'s ship. Who is the clone?') },
+        { shot: 'you', ...you('Commander Sexton. He hid sixteen children from them.') },
+        { shot: 'them', ...sera('That is my master\'s lightsaber on your belt.') },
+        { shot: 'you', ...you('Yes.') },
+        { shot: 'them', ...sera('Where did you find it?') },
+        { shot: 'you', ...you('In his hand.', { gap: 0.7 }) },
+        { shot: 'arm', act: 'light', for: 1.3 },
+        { shot: 'man', ...sexton('He had his back to me. He was laughing at something I had said.', { gap: 0.7 }) },
+        { shot: 'arm', ask: 'herarm', hold: true, time: 2.2 },
+        { shot: 'them', act: 'held', ...sera('Did you have a chip?') },
+        { shot: 'man', ...sexton('I had a chip. It was my hand.', { gap: 1.0 }) },
+        { shot: 'arm', act: 'out', for: 1.2 },
+        { shot: 'hands', act: 'offer', ...you('It should be yours.') },
+        { shot: 'them', ...sera('No. You wear it, where he can see it. Every day.') },
+        { shot: 'man', act: 'back', ...sexton('Yes, General.') },
+        { shot: 'them', ...sera('I will fly on the same ship as you. I will not stand next to you.', { gap: 0.8 }) },
+        { shot: 'out', act: 'rest', for: 2.4 },
       ],
     },
     // thirty children out of the academy, and Vael isn't on the ship

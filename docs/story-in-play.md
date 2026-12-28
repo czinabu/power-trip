@@ -32,6 +32,7 @@ your guard when you are tired. Everything below is those two things again, and t
 | The names | the end of `archive`, before the choice | kneels over the open Ledger and turns two leaves of it: Pell, Joss, and Ilsa is the first one in it | `game/pages.js`, `world/ledger-book.js`, `data/pages.js` |
 | The names come back | `lothal`, `chains` | follows a tune to a cell and calls her by her name; tells a boy who says he is Fourteen who he is | `game/roll-call.js`, `audio/hum.js`, `data/roll-call.js` |
 | The clones who left | `after-you`, the first chapter of Act II | follows small footprints beside big ones to a door, and knocks; holds a wall and takes a landing with the men behind it; takes their commander's hand | `game/after-you.js`, `data/after-you.js`, `world/arenas/sallow.js` |
+| The men who said no | `lothal`, `hoth`, `trial-knight`, `jakku` | opens a block with clones in it as well as children, who walk out hand in hand; holds a trench beside two flags; opens a crate of armour nobody ever wore | `game/battalion-grows.js`, `data/battalion-grows.js`, `allies/kit.js`, `data/front.js` |
 | The loss in your hands | the end of `mustafar` | holds up a door that only shuts from Vael's side, until he asks for it to be let go | `game/last-ship.js`, `world/last-door.js`, `fx/haze.js`, `data/last-ship.js` |
 | The choice | the end of `chase` | stands over her with the blade lit: a press strikes, F held puts it out and leaves a hand where it was | `game/dock.js`, `ui/two-ways.js`, `data/dock.js` |
 | The fight that turns on it | the third phase of Vexis | uses the opening Ilsa's count makes, or General Kast's if she is dead | `game/friend-opens.js`, `data/friend-opens.js` |
@@ -45,6 +46,14 @@ WICK join the Jedi as squadmates at the end of the scene at the door, and the Je
 The chapter has two moving fronts, one after the other (`data/front.js` `sallowYard`, `sallowLanding`).
 
 ![The search, the door, the wall and the ramp](screenshots/after-you.jpg)
+
+**The battalion grows** in the three chapters after it. Act II's two worlds go in either order, so each brings fewer men if it is second
+(`MEN`, `joins()`). Until the crate on Jakku every man keeps his old paint; after it they wear one colour and one line, in every mode
+(`allies/kit.js` `inKit`: ask it for the look of anybody with the line on him). The Jedi's profile keeps the choice (`battalion`), made at
+the paint pots of their yard on Tython (`game/clone-yard.js`). In co-op the host's colours are on every screen.
+Tests: `npm run smoke:battalion-grows`, `npm run smoke:coop-battalion-grows`.
+
+![The pens, the trench on Hoth, the crate and the yard](screenshots/battalion-grows.jpg)
 
 **Who tests you has been in the mission with you.** Tarn keeps the refuge's ramp, Sera comes out of the cell you open, and Kast is
 in the trench on Hoth. In the walk after it they go and stand where the duel starts, say what the trial's card would have had them
@@ -160,7 +169,7 @@ the trooper's own road came back already (`game/friend-opens.js`, `game/the-list
 
 ## The quiet scenes, and a hero who speaks
 
-One chapter an act (two in the Jedi's Act II) closes on two people, something small to do with your hands, and nobody to fight. About a minute, and then the
+One chapter an act (three in the Jedi's Act II) closes on two people, something small to do with your hands, and nobody to fight. About a minute, and then the
 upgrade page. The words, the lenses and the places are in `src/data/quiet.js`; `src/game/quiet-sets.js` lays the table;
 `src/game/quiet.js` plays them, on the scene engine of `src/game/in-hand.js`.
 
@@ -168,6 +177,7 @@ upgrade page. The words, the lenses and the places are in `src/data/quiet.js`; `
 |---|---|---|---|
 | Jedi | The first trial | Master Vael | the second cup he puts out for Vexis, and you drink it |
 | Jedi | Trial of Sera Quill | Tavi, through a pipe | a child who gave themself up, and a name nobody has thought of yet |
+| Jedi | Jakku | Sera Quill and Commander Sexton | a Padawan who ran from clones, a clone who kept a dead General's lightsaber |
 | Jedi | The Ember Academy | Pell | the names of thirty children, and the one left out |
 | Jedi | Return to Jedha | Ilsa, or Tarn if you struck her down | two hundred and twelve steps |
 | Mandalorian | The first trial | the Armorer | "He will ask me if you ate." |
@@ -189,6 +199,33 @@ upgrade page. The words, the lenses and the places are in `src/data/quiet.js`; `
   Jedi's story you, the teacher and the class are posed off the one count (`you` in `game/dawn.js`, `player.pose`).
 
 ![Six of the quiet scenes](screenshots/quiet-scenes.jpg)
+
+## Home tells the story
+
+What a story did to its people shows in that hero's hub. Whoever you win over moves in; whoever is taken leaves a place
+with a light by it; what you chose decides who is there at the end. The files:
+
+| File | What |
+| --- | --- |
+| `src/data/home-folk.js` | Every place: who, which wing, what they do, what is beside them, and the stages of their story with their lines. Its header is the manual |
+| `src/game/home-folk.js` | Which stage holds, worked out each time from the hero's record (`p.tales`, game/keepsakes.js). Nothing of its own is saved |
+| `src/game/home-talk.js` | F at each of them (TALK, or LOOK at an empty place), and the one time each stage speaks first |
+| `src/world/arenas/home-figures.js`, `home-props.js` | Their bodies and what their hands are doing; the lectern, the rail of practice blades, the cell, the kit crates and the rest |
+| `src/world/arenas/tython-folk.js` | Stands them among the hub's other people, live up close and folded from afar |
+
+- The LAST stage in a place's list whose conditions hold is the one shown. A stage with `win: [taken, back]` beats them all
+  while that person is missing, and a story played again takes them away again (it reads the run in progress).
+- Coming home, the questline sends you to somebody new, two at a time at most (`news`). A save from before all this is told
+  once, for everybody: "See who has come home".
+- CO-OP: the hub is the host's, so its people are the host's story. Who is home rides on the growth card a host sends
+  (`p`, game/hub-growth.js). A guest who plays another hero hears that hero's own lines under the host's hero.
+- Keep a place at least 2.6 m from any station, out of the walk between the doors, and off the training mat at (-6, -18),
+  which Tavi's lessons use: whoever stands on it steps out while one is on.
+- The far figures carry a merged body's own colours and ink. A new vertex attribute that the hero shader needs has to be
+  named in `INK_AT` (tython-folk.js), or people turn black from across the room.
+
+`npm run smoke:home-story` visits every stage of every place for all three heroes; `npm run smoke:coop-home-story` puts a
+guest with another story in the host's hub (`HOST=`).
 
 ## Rules it keeps
 

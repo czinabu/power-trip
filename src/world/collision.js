@@ -14,11 +14,12 @@ import { damageEnemy } from '../enemies/damage.js';
        platform: a body jumps up through it and lands on it from above, and never bonks its head on it;
      · any of them `thin`: a post too slim to hide behind. You walk into it, but you're seen, and shot at, past it;
      · a MOUND { mound: true, x, z, a, b, cos, sin, base, h }: a smooth hill (a half-ellipsoid whose long axis a runs
-       along (cos, sin), rising from `base` to its top h). Ground you walk up and down, never a wall: always climbable. */
+       along (cos, sin), rising from `base` to its top h), or with `bell` one that rolls up out of the floor and back into it with
+       no edge anywhere (open country's hills). Ground you walk up and down, never a wall: always climbable. */
 export const BODY_H = 1.8;   // a standing body's height: an overhead slab whose underside clears it is walked under
 export function moundY(c, x, z){
   const dx = x - c.x, dz = z - c.z, u = (dx*c.cos + dz*c.sin) / c.a, v = (dz*c.cos - dx*c.sin) / c.b, q = u*u + v*v;
-  return q >= 1 ? -1 : Math.max(0, c.base + (c.h - c.base) * Math.sqrt(1 - q));
+  return q >= 1 ? -1 : c.bell ? c.h * (1 - q) * (1 - q) : Math.max(0, c.base + (c.h - c.base) * Math.sqrt(1 - q));
 }
 export const mound = (x, z, a, b, ang, base, h) => ({ mound: true, climbable: true, x, z, a, b, cos: Math.cos(ang), sin: Math.sin(ang), base, h });
 

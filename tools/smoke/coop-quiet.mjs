@@ -3,7 +3,7 @@
 // the BUILT game with the drawing off, in real time. Both screens build the same place and read the same words, the host's hero sits
 // in the seat on both of them, only the host is asked for anything, and it ends on both. HOLD F by the host goes past it for both,
 // and a guest whose host is gone isn't left in the dark.
-// HOST=jedi,mando,trooper runs just those · ONLY=whole,skip,gone · PEER_PORT=… the signalling port (to run two copies side by side).
+// HOST=jedi,mando,trooper runs just those · ONLY=whole,skip,gone · CHAPTER=jakku another of that story's scenes · PEER_PORT=… the signalling port (to run two copies side by side).
 //   npm run build && npm run smoke:coop-quiet
 import { coopPair, need } from '../coop-pair.mjs';
 
@@ -16,7 +16,7 @@ const install = () => {
     host: () => { const d = GAME.G.coopGuest ? Q().C && Q().C.S && Q().C.S.doer : GAME.player; const v = GAME.player.group.position.clone(); if (!d || !d.rig) return null; d.rig.hips.getWorldPosition(v); return [v.x, v.y - Q().A.y, v.z]; } });
   setInterval(() => { const c = document.querySelector('#comms.on .cm-say'); if (c && C.heard.at(-1) !== c.textContent) C.heard.push(c.textContent); }, 15);
 };
-const ACTS = { jedi: ['trial-first', {}], mando: ['mustafar', { ossik: 'trusted' }], trooper: ['archive', {}] };
+const ACTS = { jedi: ['trial-first', {}], mando: ['mustafar', { ossik: 'trusted' }], trooper: ['archive', {}] }; if (process.env.CHAPTER) for (const h of HOSTS) ACTS[h] = [process.env.CHAPTER, {}];
 let pair = null, hero = '';
 const until = (...a) => pair.until(...a), both = (fn, s, what) => Promise.all([[pair.host, 'host'], [pair.guest, 'guest']].map(([p, n]) => until(p, fn, s, 'on the ' + n + '\'s screen: ' + what)));
 const begin = async () => {

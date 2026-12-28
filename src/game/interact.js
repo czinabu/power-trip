@@ -18,6 +18,7 @@ function others(){ return others.list || (others.list = []); }
 export function onInteract(tap, ready, hands = false){ others().push({ tap, ready, hands }); }
 const open = (h) => h.hands || !shared.handsFull;
 
+export const stationUp = () => !!(G.hub && hubNear());
 // is there something F would answer right now?
 export const interactReady = () => !shared.handsFull && !!(G.hub && hubNear()) || others().some(h => open(h) && h.ready()) || !shared.handsFull && talkReady();
 

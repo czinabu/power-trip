@@ -26,6 +26,9 @@ export const NEWS = [
       kamino: 'You\'ve made Sergeant, brother, so you can name a second. The squad\'s at the firing range: pick who leads when you go down.',
       covert: 'Rin, one of the ten, waits for you in the sparring pit. Take the foundling in, and they will hunt beside you.',
     } },
+  { id: 'yard', act: ['shuttle', 'ship'],
+    task: { temple: 'Visit the clones at the foot of the stair' },
+    say: { temple: 'The clones who came with you have made camp in the valley. Go out past the landing platform and down the long stair. They will not come in until they are asked.' } },
   { id: 'gate', act: ['council'],
     task: { temple: 'Ask the council about the Sith gate', kamino: 'Read the new op on the holotable', covert: 'Read the new job on the war table' },
     say: {
@@ -73,4 +76,5 @@ export const NEWS = [
 export const NEWS_TUNE = {
   delay: 3.2,   // seconds after arriving home before the questline comes up (the wing's name banner fades first)
   most: 3,      // steps on the list at once: the rest wait until there is room
+  people: 2,    // and how many of them are somebody the story has brought home, or taken (data/home-folk.js)
 };

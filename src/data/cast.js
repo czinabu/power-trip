@@ -47,6 +47,10 @@ export const CAST = {
   'WICK': clone(0xa8482e, { variant: 2 }, { door: true }),
   'DEADBOLT': clone(0x46587c, { variant: 3, scale: 1.06 }, { door: true }),
   'TRANSOM': clone(0x7c4f86, { variant: 0 }, { door: true }),
+  // the men who refused to guard children, and one of General Kast's (data/battalion-grows.js)
+  'TALLY': clone(0x70757c, { variant: 4 }, { door: true }),
+  'LINTEL': clone(0x70757c, { variant: 0 }, { door: true }),
+  'SGT. HOLLIS': clone(0x2f6fd0, { variant: 1 }, { door: true }),
   'NEEDLE': civ({ parts: { hair: 'topknot', robe: 'none' }, palette: { skin: 0x7a4a32, hair: 0x2a2220, robe: 0x4a5a58, tabard: 0xc8b48a, tunic: 0x8a4a3a, trim: 0xd9a43a }, build: { bulk: 0.9 } }),
   'GENERAL KAST': jedi({ parts: { hair: 'topknot', marks: 'scar', torso: 'armour' }, palette: { skin: 0x8a5536, hair: 0x85817c, robe: 0x4a4b50, tabard: 0x6b6c72, tunic: 0x2e2a28 } }),
   'CAPTAIN DACE': jedi({ parts: { hair: 'short', beard: 'moustache' }, palette: { skin: 0xf1c9a5, hair: 0xb89656, robe: 0x1e2a4a, tabard: 0x34466e } }),

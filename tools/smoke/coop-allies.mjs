@@ -15,6 +15,12 @@ try {
     C.A = squad.allies[0]; C.foe1 = (d) => { const p = C.A.group.position, a = C.A.group.rotation.y; GAME.spawnEnemy('grunt', p.clone().set(p.x + Math.sin(a) * d, 0, p.z + Math.cos(a) * d), {}); const e = enemies.at(-1); e.hp = e.maxHp = 9e3; C.keep.add(e); return e; };
   });
   await until(guest, () => GAME.squad.allies.length > 0 && GAME.squad.allies[0].net, 15, 'the guest seeing the squad');
+  // the guest's screen stands still for longer than the host may be silent: the squad on it stays as it is, and isn't built again
+  const [had, have] = await guest.evaluate(async () => {
+    const was = [...GAME.squad.allies], still = (ms) => { for (const t = performance.now(); performance.now() - t < ms;); };
+    for (let i = 0; i < 3; i++){ still(2600); await new Promise(ok => requestAnimationFrame(() => setTimeout(ok, 60))); }
+    return [was.length, was.filter(a => GAME.squad.allies.includes(a)).length]; });
+  need(had > 0 && have === had, 'after a stall ' + have + ' of ' + had + ' of the squad are still the same men'); console.log('ok   a stall on the guest\'s screen leaves the squad be');
   await guest.evaluate(() => { C.saw = {}; C.each = () => { for (const a of GAME.squad.allies){ if (a.flameT > 0) C.saw.flame = 1; if (a.jetT > 0) C.saw.jet = 1; if (GAME.squad.engageCode(a) === 3) C.saw.fall = GAME.squad.orderLabel(a); } }; });
   await host.evaluate(() => { C.A.hp = C.A.maxHp; C.A.flameAt = 0; C.foe1(3); });
   await until(guest, () => C.saw.flame, 25, 'the flame on the guest\'s screen'); console.log('ok   the guest sees the flame');

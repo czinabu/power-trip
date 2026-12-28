@@ -61,7 +61,10 @@ in the project files (`hero-ui/hero-ui-direction.html`).
      compass in a hub, the corner map in an open zone), and an objective is announced, then tracked, never both at once.
    - *Is it a name for something the player already knows?* Show it the first few times (`powerUsed`), then only the icon.
 9. **Subtitles** go through `ui/subtitles.js`: two short rows at most, a long line in pieces with its words unchanged, never
-   italic. In a story scene they sit in the lower black bar; in play on a dark plate, low and clear of the corners.
+   italic. In a story scene they sit beside the head of whoever says them (beside the hero's wrist for a voice on the
+   comlink), with no box, never over a face, and in the lower bar only when there is no room or nobody to put them by
+   (`ui/scene-say.js`, `game/say-place.js`; the player can choose the bar, STORY CAPTIONS in Settings). A scene that builds
+   its own figure calls `joinCast` so its words find it. In play they are on a dark plate, low and clear of the corners.
    *Where the voice is* shows by the name (`game/voice-from.js`, words and exceptions in `data/voice-from.js`): somebody
    near you has no mark, somebody on the comlink a small comlink with a click of the comm, Vexis, Kharel and the Cantor
    from afar the Force's. The word goes with it the first time per speaker in a chapter only. It is worked out from who

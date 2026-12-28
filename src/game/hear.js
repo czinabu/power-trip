@@ -14,7 +14,7 @@ import { commsLine } from './story.js';
 
 export function hear(target, who){
   const l = commsLine();
-  if (l) takeLine(target, { who: l.who, say: l.say, room: l.room, speaking: l.who === who, foe: l.rival }); else if (target.acting) endLine(target);
+  if (l) takeLine(target, { who: l.who, say: l.say, room: l.room, speaking: l.who === who, comm: target === player && l.via === 'comm', foe: l.rival }); else if (target.acting) endLine(target);
 }
 let on = false;
 export function hearing(is){ on = is; if (!is) endLine(player); }

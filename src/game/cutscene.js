@@ -12,6 +12,8 @@
 import { logLine } from './story-log.js';
 import { farVoice, markVoice, openComm } from './voice-from.js';
 import { splitSay, pieceAt, rowsWide } from '../ui/subtitles.js';
+import { sayPlacer, bySpeaker, SAY } from '../ui/scene-say.js';
+import { headOf, facesOf, inPicture, comlinkAt, across, whoSays, boxesOf } from './say-place.js';
 import * as THREE from 'three';
 import { camera, scene, MARKS } from '../engine/renderer.js';
 import { G, shared, player, isGunner, isTrooper, bolts, enemies } from '../state.js';
@@ -609,7 +611,7 @@ function finish(skipped){
   showBolts(true);
   document.body.classList.remove('cutscene');
   el.classList.remove('on', 'fade');
-  setLine(null); setTitle(null); setWhere(null);
+  setLine(null); setTitle(null); setWhere(null); placeSay({ key: null }, 0);
   C.talker = null; $('.cs-mark').classList.remove('on');
   resetCameraRig();
   // an opening hands back without a cut: the lens comes in from its last shot, the place's first picture, as the letterbox
@@ -642,7 +644,7 @@ const skipHint = () => { $('.cs-sk').innerHTML = padUsed() ? '<b>A</b> next · h
 /* ---------- the subtitle and the title ---------- */
 // tone: whose colour the name wears: 'hero' (the hero's own accent), 'ally' (a friend's gold) or 'foe' (red)
 // a long line shows a piece at a time (ui/subtitles.js), each for its share of the time its shots have
-let sub = null;
+let sub = null, lines = 0;
 function showSay(t){ const b = $('.cs-say'); b.textContent = t; b.style.maxWidth = rowsWide(t); }
 function stepSub(dt){
   if (!sub || sub.parts.length < 2) return;
@@ -657,7 +659,7 @@ function setLine(ln, comms = false, tone = 'hero'){
   markVoice($('.cs-who'), name, via); openComm(via, lineTime(ln));   // a voice on the comlink, not someone on set (game/voice-from.js)
   box.classList.toggle('ally', tone === 'ally'); box.classList.toggle('foe', tone === 'foe');
   $('.cs-who').textContent = name;
-  sub = { parts: splitSay(ln[1]), i: 0, t: 0, of: lineTime(ln) }; showSay(sub.parts[0]);
+  sub = { id: ++lines, parts: splitSay(ln[1], bySpeaker() ? SAY.max : undefined), i: 0, t: 0, of: lineTime(ln) }; showSay(sub.parts[0]);
   box.classList.remove('on'); void box.offsetWidth; box.classList.add('on');
 }
 function setTitle(t){
@@ -697,7 +699,7 @@ function actOut(s, heroTalks, speaker){
   const act = (t, speaking) => { if (o) takeLine(t, { ...o, speaking }); else endLine(t); };
   // (the first voice on the comlink in a scene: the hero lifts a wrist to it)
   if (o && s.comms && !C.commLine) C.commLine = s.line;
-  if (o) takeLine(player, { ...o, speaking: heroTalks, comm: !!s.comms && C.commLine === s.line && farVoice(who) === 'comm' }); else endLine(player);
+  if (o) takeLine(player, { ...o, speaking: heroTalks, comm: !!s.comms && (bySpeaker() || C.commLine === s.line) && farVoice(who) === 'comm' }); else endLine(player);
   C.actors.forEach((a, i) => { if (a.g) act(a.target || a.g.userData, !!o && !s.comms && i === speaker); });
 }
 function showShot(){
@@ -980,7 +982,7 @@ export function updateCutscene(){
   stillHero();   // (nothing else may push the hero's velocity back up while the scene plays)
   if (dt > 0) animatePlayer(dt, pp, stance(), fwd(), rightV(), false);
   if (C.draw || C.blade) syncOffSaber(player, !isGunner());   // (Jar'Kai's second hilt off the belt with the first: the sim that keeps it in step stands still)
-  if (C.one){ oneLens(s, dt, now); placeMark(); return; }
+  if (C.one){ oneLens(s, dt, now); placeMark(); placeWords(dt); return; }
   // the lens: eased from `from` to `to` around the shot's anchor, kept out of props like the play camera
   const k0 = s.k0 || 0, k = ease(k0 + ((s.k1 ?? 1) - k0) * Math.min(1, C.t / s.t)), A = anchor(s.on), sc = onActor(s.on) ? Math.max(1, A.scale || 1) : 1;
   if (s.rig) s.rig(k, P, L, C.t);   // (a shot that places its own lens: the standoff, a detail)
@@ -1003,14 +1005,14 @@ export function updateCutscene(){
   // a prop still between the lens and the subject turns see-through (world/camblock.js): from the cut on, not a moment into the shot
   // (s.whole: framed by hand round what stands there, so all of it stays)
   if (s.picture || s.low) updatePropFade(P, pp.x, pp.y, pp.z, C.cut ? 1 : dt); else updatePropFade(P, L.x, L.y - 1, L.z, C.cut ? 1 : dt, s.whole ? Infinity : undefined);
-  C.cut = false;
+  const cut = C.cut; C.cut = false;
   const fov = s.key === 'snap' ? snapFov(s) : s.fov || 50;
   if (Math.abs(camera.fov - fov) > 0.02){ camera.fov = fov; camera.updateProjectionMatrix(); }
   // fade in from black at the start, out at the very end
   // (not when the last shot is the picture play comes in from)
   const total = C.shots.length - 1, last = C.i === total && s.t - C.t < CUT.fadeOut && !(s.picture && gliding());
   el.classList.toggle('fade', last);
-  placeMark();
+  placeMark(); placeWords(dt, cut);
 }
 /* what a style does to a frame once the lens is on its mark: the subject off to the side (the open part of the frame on the side
    they face), and the hands holding it. Both only turn the lens, by a share of the frame, so they read the same on any lens */
@@ -1038,12 +1040,6 @@ function snapFov(s){
 // who speaks, in the shot: a small mark over their head (hidden when they are out of the frame, or their head is up
 // against its top edge: a close-up already says who it is)
 const MK = new THREE.Vector3();
-function headOf(who, out){
-  const head = who === 'hero' ? player.rig && player.rig.head : who.kind === 'hero' ? who.target.rig.head : who.g.userData.head;
-  if (head){ head.getWorldPosition(out); out.y += 0.42 * (who === 'hero' ? 1 : who.scale || 1); return out; }
-  const p = who === 'hero' ? playerPos() : who.g.position;
-  return out.set(p.x, p.y + 2.1 * (who === 'hero' ? 1 : who.scale || 1), p.z);
-}
 function placeMark(){
   const mk = $('.cs-mark'), who = C.talker;
   if (!who || (who !== 'hero' && (!who.g || !who.g.parent || !who.g.visible))){ mk.classList.remove('on'); return; }
@@ -1051,10 +1047,31 @@ function placeMark(){
   headOf(who, MK).project(camera);
   const W = innerWidth, H = innerHeight, x = (MK.x * 0.5 + 0.5) * W, y = (-MK.y * 0.5 + 0.5) * H;
   const top = H * (C.one ? 0 : CUT.bars) + 26;
-  const inFrame = MK.z < 1 && x > W * 0.04 && x < W * 0.96 && y > top && y < H * 0.8;
+  const inFrame = !bySpeaker() && MK.z < 1 && x > W * 0.04 && x < W * 0.96 && y > top && y < H * 0.8;
   mk.classList.toggle('on', inFrame);
   if (inFrame) mk.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
 }
+
+// the words beside whoever says them, if that is where the player wants them (ui/scene-say.js, game/say-place.js). A voice on the
+// comlink belongs to the wrist it comes out of
+const placeSay = sayPlacer($('.cs-line'), '.cs-say');
+function placeWords(dt, cut = false){
+  if (!bySpeaker() || !sub || !C.shown) return void placeSay({ key: null, rows: sub && C.shown ? rows : null }, dt);
+  camera.updateMatrixWorld();
+  const s = C.shots[C.i], H = innerHeight, bar = C.one ? 0 : H * CUT.bars, top = bar, bottom = H - bar;
+  // (a scene filmed by hand doesn't say who is talking: whoever goes by that name on the field)
+  if (s.line !== C.saidFor){ C.saidFor = s.line; C.said = C.talker || s.comms ? null : s.line && C.actors.find(a => a.g && a.name === s.line[0]) || s.line && whoSays(s.line[0]) || null; }
+  const talker = C.talker || C.said, comm = s.comms && farVoice(s.line && s.line[0]) === 'comm';
+  const people = ['hero', ...C.actors, ...allies.filter(a => a.group && !C.actors.some(c => c.g === a.group)).map(a => ({ g: a.group, scale: 1 }))];
+  if (talker && !people.includes(talker)) people.push(talker);
+  const faces = facesOf(people, talker), own = faces.find(f => f.own), at = comm ? comlinkAt(top, bottom, true) : inPicture(own, top, bottom) ? own : null;
+  // (who they say it to: the hero, or the one the hero talks to. Out of the picture: which side of it they stand on)
+  const other = talker === 'hero' ? C.actors[s.pair ?? (C.pair || 0)] : talker ? 'hero' : null;
+  placeSay({ at, faces, frame: [top, bottom], cut, rows, key: C.key + sub.id + ':' + sub.i, wait: !!C.one && !!(talker || comm),
+    from: !at && talker ? Math.sign(across(talker)) : 0, to: at && other && (other === 'hero' || other.g) ? Math.sign(across(other) - across(talker)) : 0,
+    avoid: () => boxesOf(['.cs-title.on', '.cs-where.on'].map($)) }, dt);
+}
+const rows = () => { $('.cs-say').style.maxWidth = rowsWide(sub.parts[sub.i]); };
 
 /* ---------- a scene without cuts (data/cutscene-stage.js `oneshot`) ---------- */
 // God of War's way: the scene never cuts away. The lens leaves the play camera from wherever it is, drifts round to whoever

@@ -184,6 +184,9 @@ export const NAMED_FORMS = {
   'THE SALVAGE MASTER':   { form: 'staff',  rank: 'knight' },
   'THE IRON WARDEN':      { form: 'staff',  rank: 'master' },
   'THE CHALLENGER':       { form: 'staff',  rank: 'master' },
+  'SILL THE PATIENT':     { form: 'staff',  rank: 'knight' },   // (the hunters of Khel Dar)
+  'BIG OTTOMAR':          { form: 'staff',  rank: 'knight' },
+  'THE STITCHER':         { form: 'staff',  rank: 'knight' },
   'THE CLAN CHAMPION':    { form: 'staff',  rank: 'master' },
 };
 // the bosses: Darth Vexis fights in Juyo as a master (a guard form outlasts him); the Mandalorian boss has no form

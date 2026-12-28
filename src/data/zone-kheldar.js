@@ -103,7 +103,7 @@ export const BEATS = [
    or a blow (heard, not seen), `near` stood in his way (`close` m). A full one and he shouts: his patrol and every other within `call` m turn on you.
    It drains out of sight. `range`, `fov`: what a soldier on his beat takes in. `cool`: s with nobody in sight of you before they give up, and for the first `word` of them the
    district goes on sending more */
-export const WATCH = { range: 18, fov: 0.95, run: 0.55, blade: 1.1, air: 0.6, loud: 2.4, near: 0.2, close: 2.6, drain: 0.16, call: 34, cool: 13, word: 4, hunt: 30, reach: 62, clear: 26, drop: 92, rest: 70, cap: { low: 8, medium: 11, high: 14 } };
+export const WATCH = { range: 18, fov: 0.95, run: 0.55, blade: 1.1, hands: 0.85, air: 0.6, loud: 2.4, near: 0.2, close: 2.6, drain: 0.16, call: 34, cool: 13, word: 4, hunt: 30, reach: 62, clear: 26, drop: 92, rest: 70, cap: { low: 8, medium: 11, high: 14 } };
 
 /* how many of them are drawn round you, the m between one and the next along a street, and how far off you see them */
 export const CROWD = { low: 60, medium: 110, high: 160, every: 5.2, show: { low: 60, medium: 80, high: 100 } };

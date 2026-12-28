@@ -28,7 +28,7 @@ import { layNeon, neonClock, signsOf } from './kheldar-signs.js';
 const PI = Math.PI, HALF = 240;
 const picture = m => { Object.assign(m.userData, { noBake: true, passThrough: true, noOutline: true, noDetail: true, noSolid: true, noLens: true }); return m; };
 const uT = { value: 0 };
-const S = { train: null, holo: null };
+const S = { train: null, holo: null, ship: null, shaft: null, cone: null, flood: null, pod: null, engines: null }, uDry = { value: 1 };
 
 /* ---------------- the city ---------------- */
 const SKIN = [0x5a5048, 0x4c5054, 0x6a5244, 0x46545a, 0x5e4c50, 0x54584c];
@@ -87,13 +87,13 @@ function ship(G){
   const e = []; for (const s of [-1, 1]) for (let i = 0; i < 22; i++){ const v = 0.08 + i / 22 * 0.9; e.push([s * 57 * v * k * 0.95, -1.6 * k, (119 - 233 * v) * k]); } lamp(0xff5040, e, 1.5);
   // …and her windows, all down the belly: the only stars Khel Dar has
   { const R = rng(12), w = []; for (let i = 0; i < 900; i++){ const v = 0.1 + 0.86 * Math.sqrt(R()), q = Math.round((R() * 2 - 1) * 14) / 14 * 0.94, y = -(1.1 + 11.9 * v * (1 - Math.abs(q))) - 0.35; w.push([q * 57 * v * k, y * k, (119 - 233 * v) * k]); } lamp(0xffd8a0, w.filter((_, i) => i % 4), 0.62); lamp(0x9fe0e8, w.filter((_, i) => !(i % 4)), 0.75); }
-  const glow = new THREE.MeshBasicMaterial({ color: 0xa8d4e0, toneMapped: false, fog: false }), mouth = picture(new THREE.Mesh(new THREE.PlaneGeometry(17 * k * 0.9, 26 * k * 0.9).rotateX(PI / 2), glow)); mouth.position.set(0, -9.6 * k, -26 * k); g.add(mouth); G.add(g);
+  const glow = new THREE.MeshBasicMaterial({ color: 0xa8d4e0, toneMapped: false, fog: false }), mouth = picture(new THREE.Mesh(new THREE.PlaneGeometry(17 * k * 0.9, 26 * k * 0.9).rotateX(PI / 2), glow)); mouth.position.set(0, -9.6 * k, -26 * k); g.add(mouth); G.add(g); S.ship = g;
   // the lift over the market: a round hatch let into her belly, right above the stalls
   g.updateMatrixWorld(true); const at = g.worldToLocal(new THREE.Vector3(MARKET.x, 0, MARKET.z - 20)), v = (119 * k - at.z) / (233 * k), yb = -(1.1 + 11.9 * v * (1 - Math.min(1, Math.abs(at.x) / (57 * v * k)))) * k; const rim = picture(new THREE.Mesh(new THREE.TorusGeometry(17, 2.2, 8, 30).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: 0x2c383e, fog: false }))); rim.position.set(at.x, yb - 0.5, at.z); const hole = picture(new THREE.Mesh(new THREE.CircleGeometry(16, 30).rotateX(PI / 2), glow)); hole.position.set(at.x, yb - 1.2, at.z); g.add(rim, hole);
   const m0 = new THREE.Vector3(MARKET.x, SHIP.y + yb, MARKET.z - 20);
   // the light out of it, all the way to the ground: a shaft you can walk through, and the lift that rides it
   const sh = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { uT }, vertexShader: 'varying vec2 vU; varying vec3 vN2, vV; void main(){ vU = uv; vec4 w = modelMatrix * vec4(position, 1.0); vN2 = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'uniform float uT; varying vec2 vU; varying vec3 vN2, vV; void main(){ float f = pow(abs(dot(vN2, vV)), 1.6), y = vU.y, r = 0.8 + 0.2 * sin(y * 60.0 - uT * 1.6) * sin(vU.x * 37.0 + uT * 0.4); gl_FragColor = vec4(vec3(0.62, 0.86, 0.9) * f * r * (0.05 + 0.2 * y * y), 1.0); }' });
-  const H = m0.y, sx = m0.x, sz = m0.z, shaft = picture(new THREE.Mesh(new THREE.CylinderGeometry(15, 8, H, 28, 1, true), sh)); shaft.position.set(sx, H / 2, sz); shaft.renderOrder = 4; G.add(shaft); S.lift = { x: sx, z: sz, h: H };
+  const H = m0.y, sx = m0.x, sz = m0.z, shaft = picture(new THREE.Mesh(new THREE.CylinderGeometry(15, 8, H, 28, 1, true), sh)); shaft.position.set(sx, H / 2, sz); shaft.renderOrder = 4; G.add(shaft); S.shaft = shaft; S.lift = { x: sx, z: sz, h: H };
   (shared.groundPools ||= []).push({ x: sx, z: sz, r: 15, color: 0xbfe8f4, a: 0.5 }); shared.kheldarLift = S.lift;
 }
 
@@ -118,7 +118,7 @@ function hologram(G){
     fragmentShader: 'uniform float uT; uniform vec3 uCol; varying vec3 vN2, vV; varying float vH, vY; void main(){ float d = max(0.0, dot(vN2, vV)), f = pow(1.0 - d, 1.7), s = 0.74 + 0.26 * sin(vY * 7.0 - uT * 3.0), l = max(0.0, dot(vN2, normalize(vec3(0.4, 0.5, 0.75)))), a = smoothstep(0.72, 1.12, vH), k = fract(vY * 0.045 - uT * 0.16); gl_FragColor = vec4(uCol * (f * 0.7 + l * l * 0.62 + 0.05) * s * a * (0.85 + 0.5 * smoothstep(0.94, 1.0, k)), 1.0); }' });
   const h = new THREE.Group(); h.name = 'kheldar-holo'; h.userData.noBake = true; const a = picture(new THREE.Mesh(all, M)); pre.renderOrder = 5; a.renderOrder = 6; picture(pre); h.add(pre, a); const k = 21; h.scale.setScalar(k); h.position.set(MARKET.x, 13.5 - 0.95 * k, MARKET.z - 2); G.add(h); S.holo = h;
   // the fan of light she stands in
-  const cone = picture(new THREE.Mesh(new THREE.CylinderGeometry(8, 1.6, 14, 24, 1, true).translate(0, 7, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { uT }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float uT; varying vec2 vU; void main(){ gl_FragColor = vec4(vec3(0.3, 0.8, 0.88) * (1.0 - vU.y) * (0.16 + 0.05 * sin(vU.x * 90.0 + uT * 2.0)), 1.0); }' }))); cone.position.set(MARKET.x, 1.1, MARKET.z - 2); cone.renderOrder = 4; G.add(cone);
+  const cone = picture(new THREE.Mesh(new THREE.CylinderGeometry(8, 1.6, 14, 24, 1, true).translate(0, 7, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { uT }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float uT; varying vec2 vU; void main(){ gl_FragColor = vec4(vec3(0.3, 0.8, 0.88) * (1.0 - vU.y) * (0.16 + 0.05 * sin(vU.x * 90.0 + uT * 2.0)), 1.0); }' }))); cone.position.set(MARKET.x, 1.1, MARKET.z - 2); cone.renderOrder = 4; G.add(cone); S.cone = cone;
 }
 
 /* ---------------- the line, the skylanes ---------------- */
@@ -164,27 +164,41 @@ function lanterns(G, plan){
 
 /* ---------------- the water: ankle deep, black, and full of the city's lights ---------------- */
 function water(G, pal){
-  const rect = (x0, z0, x1, z1) => new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-PI / 2).translate((x0 + x1) / 2, 0, (z0 + z1) / 2), c = CANAL, g = mergeGeometries([rect(WATER.x0 - 160, WATER.z0, WATER.x1, WATER.z1), rect(-400, c.z - c.w, -18, c.z + c.w), rect(18, c.z - c.w, 400, c.z + c.w)]);
+  const rect = (x0, z0, x1, z1) => new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-PI / 2).translate((x0 + x1) / 2, 0, (z0 + z1) / 2), c = CANAL, flood = rect(WATER.x0 - 160, WATER.z0, WATER.x1, WATER.z1), g = mergeGeometries([rect(-400, c.z - c.w, -18, c.z + c.w), rect(18, c.z - c.w, 400, c.z + c.w)]);
   const M = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uT, uC: { value: new THREE.Color(pal.sea) }, uS: { value: new THREE.Color(pal.seaL) } }, vertexShader: 'varying vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `uniform float uT; uniform vec3 uC, uS; varying vec3 vP; float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
 float rings(vec2 p){ vec2 c = floor(p), q = fract(p) - 0.5; float t = fract(uT * 0.9 + h2(c)), r = length(q - (vec2(h2(c + 3.0), h2(c + 7.0)) - 0.5) * 0.5); return smoothstep(0.04, 0.0, abs(r - t * 0.34)) * (1.0 - t) * step(0.45, h2(c + 11.0)); }
 void main(){ vec3 v = normalize(cameraPosition - vP); float d = distance(cameraPosition, vP), a = ns(vP.xz * 1.1 + uT * 0.22), b = ns(vP.xz * 2.7 - uT * 0.3), f = pow(1.0 - max(v.y, 0.0), 3.0); vec3 c = mix(uC, uS, f * 0.7 + (a - 0.5) * 0.12); c += uS * smoothstep(0.62, 0.75, a * 0.6 + b * 0.4) * 0.2; c += vec3(0.5, 0.62, 0.62) * (rings(vP.xz * 1.9) + rings(vP.xz * 1.7 + 5.3)) * 0.16 * smoothstep(34.0, 8.0, d); gl_FragColor = vec4(c, mix(0.72, 0.96, f)); }` });
   const m = picture(new THREE.Mesh(g, M)); m.position.y = 0.1; m.name = 'kheldar-water'; m.renderOrder = 1; G.add(m);
+  const f = S.flood = picture(new THREE.Mesh(flood, M)); f.position.y = 0.1; f.name = 'kheldar-flood'; f.renderOrder = 1; G.add(f);
 }
 
 /* ---------------- the rain, everywhere but under the ship ---------------- */
 function rain(G){
   const n = { low: 500, medium: 1100, high: 1700 }[qualityLevel()] || 1100, R = rng(8), p = new Float32Array(n * 6), e = new Float32Array(n * 2); for (let i = 0; i < n; i++){ const a = [R() * 56, R() * 26, R() * 56]; p.set([...a, ...a], i * 6); e.set([0, 0.5 + R() * 0.6], i * 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aEnd', new THREE.BufferAttribute(e, 1));
-  const m = picture(new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uT }, vertexShader: `attribute float aEnd; uniform float uT; varying float vA; void main(){ vec3 q = position; q.y -= uT * (19.0 + fract(position.x * 7.0) * 6.0); q.x += uT * 1.6; vec3 o = cameraPosition - vec3(28.0, 11.0, 28.0); q = o + mod(q - o, vec3(56.0, 26.0, 56.0)); q.y += aEnd; q.x -= aEnd * 0.08;
-  float dry = length((q.xz - vec2(${MARKET.x.toFixed(1)}, ${MARKET.z.toFixed(1)})) / vec2(${(MARKET.a * 0.94).toFixed(1)}, ${(MARKET.b * 0.94).toFixed(1)})), d = distance(q, cameraPosition); vA = smoothstep(0.92, 1.12, dry) * smoothstep(1.2, 4.0, d) * smoothstep(28.0, 14.0, d) * (aEnd > 0.0 ? 0.08 : 0.42); gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.0); }`, fragmentShader: 'varying float vA; void main(){ if (vA < 0.01) discard; gl_FragColor = vec4(0.62, 0.8, 0.82, vA); }' }))); m.frustumCulled = false; m.renderOrder = 7; m.name = 'kheldar-rain'; G.add(m);
+  const m = picture(new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uT, uDry }, vertexShader: `attribute float aEnd; uniform float uT, uDry; varying float vA; void main(){ vec3 q = position; q.y -= uT * (19.0 + fract(position.x * 7.0) * 6.0); q.x += uT * 1.6; vec3 o = cameraPosition - vec3(28.0, 11.0, 28.0); q = o + mod(q - o, vec3(56.0, 26.0, 56.0)); q.y += aEnd; q.x -= aEnd * 0.08;
+  float dry = length((q.xz - vec2(${MARKET.x.toFixed(1)}, ${MARKET.z.toFixed(1)})) / vec2(${(MARKET.a * 0.94).toFixed(1)}, ${(MARKET.b * 0.94).toFixed(1)})), d = distance(q, cameraPosition); vA = max(1.0 - uDry, smoothstep(0.92, 1.12, dry)) * smoothstep(1.2, 4.0, d) * smoothstep(28.0, 14.0, d) * (aEnd > 0.0 ? 0.08 : 0.42); gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.0); }`, fragmentShader: 'varying float vA; void main(){ if (vA < 0.01) discard; gl_FragColor = vec4(0.62, 0.8, 0.82, vA); }' }))); m.frustumCulled = false; m.renderOrder = 7; m.name = 'kheldar-rain'; G.add(m);
 }
 
 export function buildKheldarSets(L, plan){
-  const G = shared.arenaGroup, pal = L.pal; S.train = S.holo = null; tower(G, pal); if (shared.auditBuild) return;
+  const G = shared.arenaGroup, pal = L.pal; S.train = S.holo = S.ship = S.shaft = S.cone = S.flood = S.pod = null; uDry.value = 1; tower(G, pal); if (shared.auditBuild) return;
   city(G, plan); ship(G); line(G, pal); lanes(G); lanterns(G, plan); water(G, pal); hologram(G); rain(G);
   const list = signsOf(plan); layNeon(G, list, { groundY: 0.115 });
   stepKheldar(0);
+}
+/* WHAT THE CON CHANGES (game/kheldar-con.js), each by how far along it is: gone 0..1 the ship on her way out, over the towers and into the
+   cloud · dark: her light and the governor's picture go out · wet: the rain comes in over the market · drained 0..1: the low town's water ·
+   pod: m up the lift is, or null */
+export function kheldarTurn({ gone = 0, dark = 0, wet = 0, drained = 0, pod = null }){
+  if (S.ship){ const u = gone * gone * (3 - 2 * gone); S.ship.visible = gone < 1; S.ship.position.set(SHIP.x - 160 * u, SHIP.y + 210 * gone * gone, SHIP.z - 2300 * gone * gone * gone - 180 * u); S.ship.rotation.x = -0.05 * Math.sin(Math.min(1, gone * 1.6) * PI / 2); }
+  if (S.shaft){ S.shaft.visible = dark < 1; S.shaft.scale.set(1 - dark * 0.96, 1, 1 - dark * 0.96); }
+  if (S.holo) S.holo.visible = dark < 0.15 || (dark < 0.6 && Math.sin(dark * 90) > 0); if (S.cone) S.cone.visible = dark < 0.6;
+  uDry.value = 1 - wet; if (S.flood){ S.flood.visible = drained < 1; S.flood.position.y = 0.1 - 0.16 * drained; }
+  if (pod != null && !S.pod && S.lift){ const g = S.pod = new THREE.Group(), M = c => new THREE.MeshStandardMaterial({ color: c }), add = (geo, m, y) => { const q = new THREE.Mesh(geo, m); q.position.y = y; q.castShadow = true; Object.assign(q.userData, { noLens: true, noSolid: true }); g.add(q); };
+    add(new THREE.CylinderGeometry(5.6, 5, 0.5, 24), M(0x39444c), 0); add(new THREE.TorusGeometry(5.6, 0.16, 6, 32).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: 0xc8f0ff, toneMapped: false }), 0.2); add(new THREE.TorusGeometry(5.4, 0.05, 5, 32).rotateX(PI / 2), M(0x8a969e), 1.3);
+    for (let i = 0; i < 8; i++){ const a = (i + 0.5) / 8 * PI * 2, q = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 5), M(0x8a969e)); q.position.set(Math.sin(a) * 5.4, 0.75, Math.cos(a) * 5.4); g.add(q); } g.userData.noBake = true; g.name = 'kheldar-pod'; shared.arenaGroup.add(g); }
+  if (S.pod){ S.pod.visible = pod != null; if (pod != null) S.pod.position.set(S.lift.x, pod + 0.02, S.lift.z); }
 }
 /* the city alone, with the spot [x, z] of it at the middle: what a ship leaves from its docks (flight/ground.js) */
 export function cityRound([x, z]){

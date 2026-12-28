@@ -177,7 +177,7 @@ import { arriveAt } from './game/ship-nav.js';
 import { buildPlace } from './flight/space.js';
 import { GALAXY } from './data/hero-ships.js';
 import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow, kheldarNow } from './game/zone.js';
-import { zoneQuest, zoneGivers, zoneQuestMarks } from './game/zone-quests.js';
+import { zoneQuest, dropQuest, zoneGivers, zoneQuestMarks } from './game/zone-quests.js';
 import { noteZone } from './game/profile.js';
 import { zonePatrols } from './game/zone-fights.js';
 import { valleyNow, groveNow } from './game/valley.js';
@@ -467,7 +467,7 @@ window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: cl
   squad: { allies, squadWanted, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef, heroCanGoDown },
   aim: { heroAim, aimFrom, crosshairPoint, inAim, bossInAim, lastAim },
   zoneMap: { open: openZoneMap, close: closeZoneMap, info: zoneMapInfo },
-  zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, zoneGivers, zonePatrols, zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, kheldarNow, valleyNow, groveNow },
+  zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, dropQuest, zoneGivers, zonePatrols, zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, kheldarNow, valleyNow, groveNow },
   get boss(){ return shared.boss; }, get finale(){ return shared.finale; }, get saberProj(){ return shared.saberProj; }, get darkProj(){ return shared.darkProj; } };
 
 /* the battle maps (data/battlemaps.js): what's built and what it costs, for the console and tools/smoke/maps.mjs */
@@ -591,9 +591,10 @@ Object.assign(window.GAME, { sides: { set: (key) => setFoeLook(factionOf(key).lo
 Object.assign(window.GAME, { navRoute, navClearance, spotBlocked, foeType });   // (tests: can a spot be walked to, and how a foe type is dressed here: tools/smoke/zone-ruins.mjs)
 import * as keshData from './data/zone-kesh.js';
 import * as kheldarData from './data/zone-kheldar.js';
+import * as kheldarCon from './data/kheldar-quests.js';
 import { ZONES as zoneData } from './data/zones.js';
 import { commsSpeaker } from './game/story.js';
-Object.assign(window.GAME, { kesh: { ...keshData, stones: zoneData.kesh.waystones }, commsNow: commsSpeaker, kheldar: { ...kheldarData, stones: zoneData.kheldar.waystones } });   // the canyons of Kesh (data/zone-kesh.js) and whose line is up, for tests
+Object.assign(window.GAME, { kesh: { ...keshData, stones: zoneData.kesh.waystones }, commsNow: commsSpeaker, kheldar: { ...kheldarData, ...kheldarCon, stones: zoneData.kheldar.waystones } });   // the canyons of Kesh (data/zone-kesh.js) and whose line is up, for tests
 import * as forceLevelData from './data/force-level.js';
 import { lookLevel } from './data/force-grand.js';
 import { trainForm } from './game/upgrades.js';

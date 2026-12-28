@@ -22,6 +22,7 @@ import { JEDHA_LIFE } from './zone-jedha.js';
 import { RUINS_LIFE } from './zone-ruins.js';
 import { TYTHON_LIFE } from './zone-tython.js';
 import { KESH_LIFE, SIZE as KESH_SIZE } from './zone-kesh.js';
+import { KHELDAR_QUESTS, AFTER as KHELDAR_AFTER } from './kheldar-quests.js';
 import { KHELDAR_LIFE, SIZE as KHELDAR_SIZE } from './zone-kheldar.js';
 import { KESH_QUESTS, AFTER as KESH_AFTER } from './kesh-quests.js';
 import { ORVANE_LIFE, SPEEDER_AT, SIZE as ORVANE_SIZE } from './zone-orvane.js';
@@ -253,7 +254,7 @@ export const ZONES = {
     name: 'KHEL DAR BY NIGHT', place: 'KHEL DAR', short: 'THE PORT',
     blurb: 'Nobody here asks questions. The Star Destroyer over the market makes sure of it.',
     opensAfter: 'exegol',
-    size: KHELDAR_SIZE, chunk: 48, seed: 7204, far: true, life: KHELDAR_LIFE,
+    size: KHELDAR_SIZE, chunk: 48, seed: 7204, far: true, life: { ...KHELDAR_LIFE, quests: KHELDAR_QUESTS, after: { quest: 'fall', threat: KHELDAR_AFTER.threat } },
     level: { name: 'OPEN ZONE — KHEL DAR BY NIGHT', sub: 'Walk. Do not run. The shuttle takes you home.', arena: KHELDAR_SIZE, layout: 'zoKheldar', waves: [], hazards: {} },
     spawn: [0, 196, Math.PI],
     districts: [

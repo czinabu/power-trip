@@ -45,6 +45,7 @@ import { prints } from '../world/zones/tython-look.js';
 import { isBeast } from '../data/beasts.js';
 import { wrong } from '../beasts/brain.js';
 import { players } from '../player/players.js';
+import { offerWork, takeCall } from './handwork.js';
 
 export const QUEST_TUNE = {
   talk: 2.8,      // m: close enough to a giver to talk
@@ -59,6 +60,9 @@ export const QUEST_TUNE = {
 export const EXTRAS = [];
 // A `wild` STEP: a beast that can be ended two ways (game/valley.js fills these in). pull: a hero has hold of what hurts it
 export const WILD_STEP = { pulled: () => {}, ended: () => {}, pull(){ const a = Q.act; if (!a) return; if (host()) freed(); else send({ t: 'zqf', id: a.id, i: a.i, k: -2 }); } };
+// A `work` STEP: a spot worked by hand, F held. A place can take over what it says and how long it takes while the step runs:
+// site(id, i, k, the spot as written) → that spot, changed (or null while it can't be worked)
+export const WORK_STEP = { site: (id, i, k, s) => s };
 export const HUNT = { on: () => false, pick: () => null, marks: () => [], hud: () => null };
 const Q = { key: null, Z: null, life: null, level: null, people: [], things: [], act: null, near: null, shownKey: '', syncT: 0 };
 let el = null;
@@ -68,6 +72,7 @@ const questOf = (id) => Q.life && Q.life.quests.find(q => q.id === id);
 const done = (id) => !!(Q.key && (zoneMemo(Q.key).quests || {})[id]);
 const host = () => net.role !== 'guest' || !connected();   // (solo, or the host: this screen keeps the quest)
 export const zoneQuest = () => Q.act ? { id: Q.act.id, i: Q.act.i, got: Q.act.got.slice(), at: Q.act.at || null } : null;   // (tests)
+export const questStep = (id) => Q.act && Q.act.id === id ? { i: Q.act.i, got: Q.act.got } : null;
 export const zoneGivers = () => Q.people.map(p => ({ id: p.q.id, x: p.x, z: p.z, done: done(p.q.id) }));   // (tests)
 
 /* into a zone (game/zone.js startZone): its people stand where they stand; they're built as a hero first comes near */
@@ -250,12 +255,13 @@ function tap(n){
 function chat(p, line){ p.talkT = 3; comms({ who: p.q.giver.name, say: line }, { remote: true, front: true }); }
 function took(k){
   const a = Q.act, s = a && questOf(a.id).steps[a.i];
-  if (!s || s.kind !== 'take' || a.got.includes(k) || k < 0 || k >= s.at.length) return;
+  if (!s || (s.kind !== 'take' && s.kind !== 'work') || a.got.includes(k) || k < 0 || k >= s.at.length) return;
   a.got.push(k);
   const t = Q.things.find(t => t.k === k);
   if (t){ mark(t, s); burst(V3(t.x, t.g.position.y + 1.2, t.z), t.lamp ? 0xffd890 : 0x8ad8ff, 18, 3, 3, 0.7); }
   S.reward && S.reward(1);
   if (a.got.length >= s.at.length) next();
+  else if (s.kind === 'work') tell();
   else { showBanner('', s.task + ' · ' + a.got.length + ' / ' + s.at.length, 1.4); tell(); }
 }
 
@@ -288,7 +294,7 @@ on('zqf', (m) => {   // a guest's tap, at the host
   const s = q.steps[m.i];
   if (s.kind === 'wild' && m.k === -2) freed();
   else if (s.kind === 'back' && m.k < 0) next();
-  else if (s.kind === 'take') took(m.k);
+  else if (s.kind === 'take' || s.kind === 'work') took(m.k);
 });
 
 /* ---------------- once a frame (game/zone.js updateZone) ---------------- */
@@ -310,6 +316,7 @@ export function updateZoneQuests(dt){
     if (d < live) stepFigure(F, dt);
   }
   for (const t of Q.things) if (!t.taken) t.orb.rotation.y += dt * 1.6;
+  if (dt > 0) workSpots();
   if (host() && Q.act && dt > 0) stepQuest(dt);
   else if (!host() && dt > 0) updateChaseGuest(dt);
   if (host() && net.role === 'host' && connected() && (Q.syncT -= dt) <= 0){ Q.syncT = 2.5; tell(); }
@@ -321,6 +328,16 @@ export function updateZoneQuests(dt){
     if (Q.near) e.innerHTML = '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + words_ + '</span>';
     e.classList.toggle('on', !!Q.near);
   }
+}
+export function worked(k){ const a = Q.act; if (!a) return; if (host()) took(k); else send({ t: 'zqf', id: a.id, i: a.i, k }); }
+// a `work` step's spots, offered to the hero on this screen; whoever finishes one tells the host (as a tap on a thing does)
+function workSpots(){
+  const a = Q.act, s = a && questOf(a.id).steps[a.i]; if (!s || s.kind !== 'work' || G.cutscene || player.downed) return;
+  s.at.forEach((p, k) => {
+    if (a.got.includes(k) || Q.act !== a) return; const id = 'zq:' + a.id + ':' + a.i + ':' + k, w = WORK_STEP.site(a.id, a.i, k, p); if (!w) return;
+    if (takeCall(id)){ worked(k); return; }
+    offerWork({ id, kind: 'hold', y: 0, own: true, ...w });
+  });
 }
 // whoever of the party is nearest and on their feet, within r (the host asks)
 export function nearestHero(at, r){
@@ -362,7 +379,7 @@ export function zoneQuestHud(){
   if (!q) return HUNT.hud();
   const s = q.steps[a.i];
   if (s.kind === 'chase') return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: (chaseStatus() || s.task.toUpperCase()) + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
-  const n = s.kind === 'take' ? ' · ' + a.got.length + ' / ' + s.at.length : s.kind === 'clear' && a.foes ? ' · ' + left(a.id).length + ' LEFT' : '';
+  const n = s.kind === 'take' || (s.kind === 'work' && s.at.length > 1) ? ' · ' + a.got.length + ' / ' + s.at.length : s.kind === 'clear' && a.foes ? ' · ' + left(a.id).length + ' LEFT' : '';
   return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: s.task.toUpperCase() + n + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
 }
 export function zoneQuestMarks(){
@@ -372,6 +389,7 @@ export function zoneQuestMarks(){
   if (s){
     if (s.kind === 'back'){ const p = Q.people.find(p => p.q === q); if (p) out.push({ x: p.x, z: p.z, kind: 'obj' }); }
     else if (s.kind === 'take'){ for (const t of Q.things) if (!t.taken) out.push({ x: t.x, z: t.z, kind: 'obj' }); }
+    else if (s.kind === 'work') s.at.forEach((p, k) => { if (!a.got.includes(k)) out.push({ x: p.x, z: p.z, kind: 'obj' }); });
     else if (s.kind === 'chase') out.push(...chaseMarks());
     else { const at = (s.kind === 'clear' && a.at) || s.at; out.push({ x: at[0], z: at[1], kind: 'obj' }); }
   }

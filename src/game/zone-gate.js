@@ -156,6 +156,7 @@ const sideWaits = (q, hero) => sideChapters(q).find((id, i) => !heroCleared(id, 
 export function sideLock(q, hero = G.hero){
   if (!q) return 'UNKNOWN';
   if (q.tavi && (hero !== 'jedi' || (apprenticeOf('jedi').lessons || []).length < TRIAL_LESSONS)) return 'TEACH TAVI THREE LESSONS';   // (Tavi's trial: data/tavi-trial.js)
+  if (q.family) return hero === 'jedi' && (apprenticeOf('jedi').days || {}).tune ? null : 'HEAR TAVI OUT AT THE TEMPLE';   // (Tavi's family: data/tavi-home.js)
   if (q.post && !(profileOf(hero).won > 0)) return 'BEAT THE CAMPAIGN';
   if (q.needs && !sideWon(SIDE_PREFIX + q.needs, hero)) return 'WIN ' + SIDE_BY_ID[SIDE_PREFIX + q.needs].title;
   const ch = sideWaits(q, hero);

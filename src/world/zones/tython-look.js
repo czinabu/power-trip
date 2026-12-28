@@ -95,6 +95,7 @@ export const WILD_LOOKS = {
     });
   },
   lake(p, L){
+    if (p.own) return;   // (the drowned library's: it moves)
     const { m, K } = L, R = rng(p.s), g = L.pal; loose(L, p.x, p.z, S => {
       S(oval(p.a + 1.9, p.b + 1.9, 0.045, 0.02, 1), K.M(g.bank), flat); S(oval(p.a + 0.5, p.b + 0.5, 0.07, 0.02, 1), K.M(g.foam), flat); S(oval(p.a, p.b, 0.1, 0.02, 1), K.M(g.water), flat); S(oval(p.a * 0.8, p.b * 0.78, 0.125, 0.04, 2), K.M(g.waterD), flat);
       for (let i = 0; i < 46; i++){ const a = R() * 6.28, d = Math.sqrt(R()) * 0.92; S(new THREE.PlaneGeometry(1 + R() * 2.4, 0.1).rotateX(-PI / 2).translate(Math.cos(a) * p.a * d, 0.15, Math.sin(a) * p.b * d), K.M(g.foam), flat); }

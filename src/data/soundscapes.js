@@ -69,6 +69,7 @@ export const SOUNDSCAPES = {
   temple:     { beds: ['street', 'low', 'grit'], every: [7, 13], calls: { gust: 4, skiff: 2, pebbles: 1 } },
   run:        { beds: [['howl', 1], 'grit', 'low'], every: [8, 15], calls: { gust: 5, pebbles: 1 } },   // (the speeder chase: mostly the wind of it)
   zoJedha:    { beds: ['street', 'low', 'grit', ['crowd', 0.35]], every: [7, 14], calls: { gust: 3, skiff: 3, pebbles: 1, raptor: 1 } },
+  longwater: { beds: ['grass', ['wash', 0.5], ['peak', 0.4]], every: [6, 12], calls: { gust: 4, lark: 2, moan: 1 } },
   sallow: { beds: ['swell', 'wash', ['hollow', 0.35]], every: [8, 15], calls: { gust: 3, moan: 1, drip: 3 } },
   jedhaNight: { beds: ['street', 'low', ['dread', 0.5]], every: [7, 14], calls: { gust: 3, patrol: 2, stone: 2, pulse: 2 } },
   archive:      { beds: ['burning', 'room'], every: [3.5, 8], calls: { timber: 4, embers: 3, collapse: 2, stone: 1 } },
@@ -143,6 +144,7 @@ export const SOUNDSCAPES = {
   shTrooper:  { beds: ['cabinTrooper', ['vents', 0.6]], every: [5, 11], calls: { blips: 3, pipe: 1, squelch: 2, puff: 1 } },
 
   /* ---- the wild ---- */
+  zoOrvane:   { beds: [['howl', 0.45], 'grit', ['street', 0.6]], every: [6, 13], calls: { gust: 5, creak: 2, skiff: 2, raptor: 1, pebbles: 1 } },
   outpost:    { beds: ['street', 'grit', ['meadow', 0.7]], every: [5, 11], calls: { gust: 4, creak: 2, skiff: 2, raptor: 1 } },
   canyon:     { beds: ['hollow', ['howl', 0.5], 'grit'], every: [5, 11], calls: { raptor: 3, pebbles: 3, moan: 3, gust: 2 } },
   graveyard:  { beds: ['street', 'hollow', 'grit'], every: [5, 11], calls: { groan: 4, plates: 3, gust: 3, moan: 2 } },

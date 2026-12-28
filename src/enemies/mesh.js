@@ -179,7 +179,10 @@ export function arm(k, parent, w, o = {}){
 function bareArm(k, parent, o){
   const el = k.bone(o.elbow || foreName(parent), parent, [0, -UPPER, 0], [o.bend || 0, 0, 0]);
   const glove = k.glove || 'suit', free = !o.hand && dressed('hand');
-  k.rig.arms.push({ sh: parent, el, hand: k.group(el, [0, -FORE, 0]), free });
+  // (a saber foe's free hand is two, one open and one closed round a hilt: it shows whichever it needs, enemies/foestance.js gripOff)
+  const swap = free && o.swap;
+  k.rig.arms.push({ sh: parent, el, hand: swap ? k.bone('offOpen', el, [0, -FORE, 0]) : k.group(el, [0, -FORE, 0]), free });
+  if (swap) k.add(gripHand({ rx: 0.028, rz: 0.028 }), glove, k.bone('offShut', el, [0, -0.38, 0.03]), [0, 0, 0], [0, 0, 0], { outline: false });
   if (!o.hand && !free) k.add(loft([{ y:-0.085, w:0.075, d:0.085 }, { y:-0.03, w:0.092, d:0.105 }, { y:0.04, w:0.085, d:0.095 }], SOFT_LIMB), glove, el, [0, -0.4, 0.01]);
   const grip = k.group(el, [0, -0.38, 0.03]);
   if (o.hand === 'grip') k.add(gripHand({ rx: o.gr || 0.025, rz: o.gr || 0.025 }), glove, o.fist ? k.bone('fist', grip) : grip, [0, -0.01, 0], o.gripRot || [0, 0, 0], { outline: false });
@@ -282,6 +285,19 @@ export function dress(k, set, parts, recolour, build){
   wear(k, set, parts, J, recolour);
   if (empty.length) wear(k, 'hand', empty, J, () => k.glove || 'suit');
 }
+/* a bare-headed trooper's radio: a round cup in the left ear, a mic on a thin arm along the cheek, and a small lamp on
+   the cup (the wind-up tell the visor would be). A face with radio: false goes without (data/cast.js) */
+function earpiece(k, h, t){
+  if (k.face && k.face.radio === false) return;
+  const no = { outline: false }, X = [0, 0, PI/2], R = ngon(10);
+  k.add(loft([{ y:-0.008, w:0.03, d:0.03 }, { y:0.004, w:0.032, d:0.032 }, { y:0.008, w:0.024, d:0.024 }], R), 'black', h, EAR, [0, 0, -PI/2], no);
+  const a = new THREE.Vector3(EAR[0], EAR[1] - 0.008, EAR[2] + 0.01), b = new THREE.Vector3(...MIC), d = b.clone().sub(a);
+  const turn = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
+  k.add(loft([{ y:0, w:0.005, d:0.005 }, { y:d.length(), w:0.004, d:0.004 }], ngon(6)), 'black', h, a.toArray(), [turn.x, turn.y, turn.z], no);
+  k.add(block(0.008, 0.009, 0.014, 0.4), 'black', h, MIC, [0, -0.5, 0], no);
+  k.glow(new THREE.CylinderGeometry(0.006, 0.006, 0.003, 10), t.eye, h, [EAR[0] + 0.0095, EAR[1], EAR[2]], X, { tag: 'eye' });
+}
+const EAR = [0.103, 0.122, 0.002], MIC = [0.082, 0.075, 0.078];
 /* the outfit's own helmet on the head bone: the visor's lens lit over its dark glass (the eye: it flares on a wind-up),
    or, helmet off, the face, with the helmet on the belt */
 function outfitHead(k, t, set, glass, lit = 0.1, part = 'helmet', size = 1){
@@ -292,8 +308,7 @@ function outfitHead(k, t, set, glass, lit = 0.1, part = 'helmet', size = 1){
     face(k, h, k.face && { ...k.face, bulk: 1.3 });
     headgear(k, h, k.hat);
     k.add(loft([{ y:-0.2, w:0.22, d:0.21 }, { y:-0.1, w:0.17, d:0.17 }, { y:-0.03, w:0.155, d:0.155 }], ngon(12)), 'suit', hb, [0, 0, 0]);   // the bodysuit's collar
-    k.add(block(0.03, 0.05, 0.04, 0.3), 'black', h, [0.122, 0.13, 0.0], [0, 0.2, 0], { outline: false });
-    k.glow(new THREE.BoxGeometry(0.018, 0.018, 0.012), t.eye, h, [0.13, 0.15, 0.024], [0,0,0], { tag: 'eye' });
+    earpiece(k, h, t);
     const g = k.group(k.bone('gearL', k.body, [-0.2, 1.02, 0.06]), [-0.07, -0.2, 0.02], [0.2, -1.1, 0.15]);
     hang(k, set, part, g); if (t.door && set === 'clone') k.add(doorLine(), 'door', g, [0, 0, 0], [0, 0, 0], { outline: false });
     return hb;
@@ -564,8 +579,7 @@ function helmet(k, name, t, y = 1.96){
     // BARE-HEADED (a look with the helmet off, data/foe-looks.js): a face, a comlink at the ear (its lamp is the
     // wind-up tell the visor would be), the helmet on the belt (hips → detail.js belt), maybe goggles or a headband
     face(k, h, k.face);
-    k.add(block(0.03, 0.05, 0.04, 0.3), 'black', h, [0.122, 0.13, 0.0], [0, 0.2, 0], { outline: false });
-    k.glow(new THREE.BoxGeometry(0.018, 0.018, 0.012), t.eye, h, [0.13, 0.15, 0.024], [0,0,0], { tag: 'eye' });
+    earpiece(k, h, t);
     headgear(k, h, k.hat);
     return h;
   }
@@ -1606,7 +1620,7 @@ export function buildEnemyMesh(t, o = {}){
     armor: t.color, armor2: shade(t.color, 0.62), shield: shade(t.color, 1.15), ...plateOf(t), ...(SURFACE[t.model] === PLASTOID && dressed('clone') ? {} : { cloth: t.cloth ?? 0x3f382e }), mark: markColor(t.color),
     kitcloth: kitCloth(t.color), rag: t.rag ?? 0x5a2c22, door: t.door > 1 ? t.door : 0xf4c02c, gold: { c: t.trim ?? 0xc9a040, r: 0.35, m: 0.8 },
     ...(t.suit != null ? { suit: t.suit } : {}),
-    ...(F ? { skin: F.skin, hair: F.hair, beard: F.hair } : {}),
+    ...(F ? { skin: F.skin, hair: F.hair, beard: F.hair, stubble: F.hair } : {}),
     ...(pal || {}),
   });
   // the unit's group carries its place, heading and the AI's poses; inside it `vis` takes the gait's bob, sway and
@@ -1633,6 +1647,7 @@ export function buildEnemyMesh(t, o = {}){
   if (look && u.bladeGlow) u.bladeGlow.material.color.setHex(lookBlade(look));
   if (u.lids) u.lids.scale.y = LID_OPEN;   // a face's eyes rest open (enemies/upper.js faceLife blinks them)
   u.holds = HOLDS[u.staff ? 'magna' : t.model] || null;
+  if (u.offShut) u.offShut.scale.setScalar(1e-4);   // (its free hand starts open: enemies/foestance.js gripOff)
   u.vis = vis;
   if (u.shield) u.shieldMat = u.shield.children[0].material;
   if (u.eye) u.eyeMat = u.eye.material || u.eye.children[0].material;

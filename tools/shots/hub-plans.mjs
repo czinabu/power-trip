@@ -25,7 +25,7 @@ for (const hero of heroes){
   await page.evaluate((hero) => {
     GAME.gfx.composer.render = () => {};   // (only the pictures are drawn)
     const p = GAME.PROFILE.profileOf(hero);
-    p.sides = { a: 1, b: 1, c: 1 }; for (const id of ['gate-wake', 'gate-jedi', 'gate-mando', 'gate-trooper', 'gate-heart']) p.cleared[id] = 1;
+    p.sides = { a: 1, b: 1, c: 1 }; for (const id of ['gate-wake', 'gate-jedi', 'gate-mando', 'gate-trooper', 'gate-warship', 'gate-heart']) p.cleared[id] = 1;
     p.tales = { [hero]: { did: {}, picks: {}, got: {} } };   // (nobody the story moves in or out: the map is the room everybody has)
   }, hero);
   for (const id of ['#hero-' + hero, '#mode-temple', '#goText']) await page.$eval(id, el => el.click());

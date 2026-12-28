@@ -18,6 +18,7 @@ import { abil } from '../data/mastery.js';
 import { maxHp, maxStam } from '../player/helpers.js';
 import { D as RIDE_D, riding } from '../speeder/state.js';
 import { DRIVE as RIDE_DRIVE } from '../data/speeder.js';
+import { FREE } from '../data/free-ride.js';
 import { FOCUS, focusTier, focusFill } from '../player/jedi/focus.js';
 import { flowDef, flowTier, flowKeyLabel } from '../player/gunner-flow.js';
 import { furyKind } from '../player/jedi/fury.js';
@@ -415,7 +416,7 @@ export function updateHud(){
                   ['ab-dthrow','darkThrow',MANDO.darkThrow.cost]];
     for (const [id, key, cost] of cdab) cdSlot(id, key, cost);
     if (isMando() && G.unlocked.birds && !(player.cds.birds > 0)){   // the birds' slot counts the foes marked for them (player/mando/gadgets.js birdMarks)
-      const b = $('ab-birds'), n = abil('birds').taught ? 0 : birdMarks().length;   // (none to count on THE WATCH: data/teachings.js)
+      const b = $('ab-birds'), n = birdMarks().length;
       if (!b._chg){ b.insertAdjacentHTML('beforeend', '<span class="chg"></span>'); b._chg = b.querySelector('.chg'); }
       setHtml(b._chg, '<i class="on"></i>'.repeat(n));
     } else if ($('ab-birds')._chg) setHtml($('ab-birds')._chg, '');
@@ -509,7 +510,8 @@ function rideSlot(){
   if (!riding()) return;
   for (const id of ['ab-dash', 'ab-boost']){
     const el = $(id); if (!el || el.style.display === 'none') continue;
-    setText(el.querySelector('.an'), 'RAM'); if (el._chg) setHtml(el._chg, ''); el.style.setProperty('--cd', (RIDE_D.slamCd / RIDE_DRIVE.slam.cd).toFixed(3)); el.classList.toggle('cool', RIDE_D.slamCd > 0); el.classList.remove('nofp');
+    const own = RIDE_D.free, cd = own ? RIDE_D.boostCd / FREE.boost.cd : RIDE_D.slamCd / RIDE_DRIVE.slam.cd;   // (his own: SHIFT is the boost, speeder/free.js)
+    setText(el.querySelector('.an'), own ? 'BOOST' : 'RAM'); if (el._chg) setHtml(el._chg, ''); el.style.setProperty('--cd', cd.toFixed(3)); el.classList.toggle('cool', cd > 0); el.classList.remove('nofp');
   }
 }
 function mandoShiftSlot(){

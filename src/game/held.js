@@ -5,7 +5,7 @@
 //
 //   holdHero(lens, { ride, ease })   ride: nothing in the world moves him either (shared.riding), for when he isn't on his own
 //                              feet · ease: he stands the way he does in a scene (player/anim/ease.js), not ready for a fight
-//                              · armed: what he has in his hands stays there
+//                              · armed: what he has in his hands stays there · end(): called if a level starts under him (the pause menu's way out)
 //   freeHero()                       what was in his hands is in them again
 
 import { shared, player } from '../state.js';
@@ -16,10 +16,10 @@ import { hearing } from './hear.js';
 
 let held = null;
 export const heroHeld = () => !!held;
-export function holdHero(lens, { ride = false, ease = false, armed = false } = {}){
+export function holdHero(lens, { ride = false, ease = false, armed = false, end = null } = {}){
   if (held) freeHero();
   endRide('cut'); shared.opening.stop();   // (off a cable, or between two stones: it has him now. And the lens: a place's first picture gives way to it)
-  held = { hands: armed ? null : freeHands(), ride }; player.easy = ease; hearing(true);
+  held = { hands: armed ? null : freeHands(), ride, end }; player.easy = ease; hearing(true);
   shared.handsFull = true; if (ride) shared.riding = true; shared.endCam = lens; document.body.classList.add('handsfull');
   player.firing = player.trigHeld = player.blockHeld = false; player.zoom = false; cancelSwing(); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0);
 }
@@ -28,3 +28,5 @@ export function freeHero(){
   handsBack(held.hands); player.easy = false; hearing(false); if (held.ride) shared.riding = false; held = null;
   shared.handsFull = false; shared.endCam = null; document.body.classList.remove('handsfull');
 }
+// another level is starting (game/flow.js): whatever had him lets go first
+export function clearHeld(){ if (held && held.end) held.end(); }

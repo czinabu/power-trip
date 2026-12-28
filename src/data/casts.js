@@ -49,7 +49,15 @@ export const CASTS = {
       { u: 0.17, h: [-0.42, -0.3, 0.36], e: OUT, wr: 0.2, yaw: 0, lean: 0.42, head: 0.3, sink: 0.36, z: -0.02, step: 0.12, go: 'snap' },
       { u: 0.28, arc: true, h: [0.86, 0.22, 0.36], e: [0.2, -0.95, -0.2], wr: -0.9, yaw: 0, lean: -0.2, head: -0.22, sink: 0.08, z: 0, step: 0.22 },
       { u: 0.62, h: [0.9, 0.26, 0.24], lean: -0.24, head: -0.25, sink: 0.11, step: 0.22 } ] },
-    // HELD BREATH let go (Tarn Odo's Barrier): what he has been holding thrown off him at once, chest and arms flung open
+    // HELD BREATH (Tarn Odo's Barrier) taken: no STOP in it. He draws himself up tall, the arm sweeping out and over as he
+    // breathes in, then the palm pressed slowly down on the air as if to quiet a room
+    hush: { grip: 0.05, blade: [['run', 0, 1.01]], keys: [
+      { u: 0.34, arc: true, h: [0.6, 0.62, 0.4], e: [0.6, -0.7, -0.3], wr: -0.3, yaw: -0.12, lean: -0.14, head: -0.16, sink: -0.02, z: -0.03, go: 'snap' },
+      { u: 0.8,  h: [0.3, -0.12, 0.86], e: [0.7, -0.6, -0.2], wr: -0.5, yaw: 0.16, lean: 0.02, head: 0.1, sink: 0.1, z: 0, step: 0.16 },
+      { u: 1,    h: [0.3, -0.22, 0.86], yaw: 0.16, lean: 0.01, head: 0.12, sink: 0.11, step: 0.16 } ] },
+    // ...and held: dead still, chin down, the flat of the hand resting on the quiet he has made (nothing shakes)
+    still: { grip: 0.05, hold: true, t: 0.12, bob: 0.008, blade: 'run', to: { h: [0.3, -0.24, 0.85], e: [0.7, -0.6, -0.2], wr: -0.5, yaw: 0.16, lean: 0.01, head: 0.12, sink: 0.11, z: 0, step: 0.16 } },
+    // ...and let go: what he has been holding thrown off him at once, chest and arms flung open
     letgo: { grip: 0, blade: [['layout', 0, 0.6]], keys: [
       { u: 0.18, h: [0.84, 0.2, 0.42], e: [0.2, -0.95, -0.2], wr: -0.9, yaw: 0, lean: -0.2, head: -0.22, sink: 0.12, step: 0.22, go: 'snap' },
       { u: 0.55, h: [0.9, 0.24, 0.26], lean: -0.24, head: -0.25, sink: 0.13 } ] },

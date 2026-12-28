@@ -14,6 +14,7 @@ import { buildCivilian } from '../enemies/civilian.js';
 import { farHaze, inkHull, toonUnique } from './ink.js';
 import { bar, box, loft, rod, yard } from './craft/kit.js';
 import { BRINE } from './salt.js';
+import { saltY } from '../data/zone-orvane.js';
 
 const PI = Math.PI, S = { on: false };
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler();
@@ -87,7 +88,7 @@ export function clearFolk(){ if (S.crowds) for (const c of S.crowds) c.C.dispose
 
 export function buildFolk(T, L, back, tall){
   const A = T.land; if (!A) return;
-  const low = qualityLevel() === 'low', half = L.arena / 2, halfZ = (L.arenaZ || L.arena) / 2, grp = new THREE.Group(); grp.userData.noBake = grp.userData.noSolid = true; shared.arenaGroup.add(grp);
+  const low = qualityLevel() === 'low', half = (A.inner || L.arena) / 2, halfZ = (A.inner || L.arenaZ || L.arena) / 2, grp = new THREE.Group(); grp.userData.noBake = grp.userData.noSolid = true; shared.arenaGroup.add(grp);
   const west = !!(A.open && A.open.includes('w'));
   Object.assign(S, { on: true, grp, A, t: rand(0, 500), half, halfZ, tall, alarm: 0, crowds: [], people: [], low, wind: T.ground ? T.ground.wind ?? 0.5 : 0.5 });
   BRINE.uBrineTop.value.set(T.sky.mid ?? T.sky.top); BRINE.uBrineLow.value.set(T.sky.horizon);
@@ -115,7 +116,14 @@ export function buildFolk(T, L, back, tall){
   if (nD){ S.devils = { list: [], c: new THREE.Color(A.devils.color) }; for (let i = 0; i < nD; i++) S.devils.list.push({ ...spotOut(west, 40, 170), to: spotOut(west, 40, 170), h: rand(16, 34), k: 0, t: rand(0, 8), ph: rand(0, 9) }); }
   if (nS || nD) S.dust = dustOf(nS * WAKE + nD * COLUMN);
   // THE SAILS: six triangles of cloth on a wheel
-  const sails = back.userData.sails;
+  addSails(back.userData.sails);
+  updateFolk(0.016);
+}
+/* more tall things the skiffs steer round: [{ x, z, r }] */
+export function steerRound(list){ if (S.on) S.tall = [...(S.tall || []), ...list]; }
+/* the sails of the windmills at [{ x, y, z, ry, r }]: turned here, whoever built the mills (a backdrop, or an open zone's own: zones/orvane-sets.js) */
+export function addSails(sails){
+  if (!S.on) return; const grp = S.grp;
   if (sails && sails.length){
     const pos = [], add = (...p) => pos.push(...p.flat());
     for (let i = 0; i < 6; i++){ const a = i / 6 * PI * 2, b = a + 0.62, P = (q, r, z) => [Math.cos(q) * r, Math.sin(q) * r, z]; add(P(a, 0.12, 0), P(a, 1, 0), P(b, 0.8, -0.1)); add(P(a - 0.012, 0.0, 0.02), P(a - 0.012, 1.04, 0.02), P(a + 0.012, 1.04, 0.02)); add(P(a - 0.012, 0, 0.02), P(a + 0.012, 1.04, 0.02), P(a + 0.012, 0, 0.02)); }
@@ -123,8 +131,8 @@ export function buildFolk(T, L, back, tall){
     const col = []; for (let i = 0; i < pos.length / 3; i++) col.push(...(i % 9 < 3 ? [0.86, 0.74, 0.62] : [0.2, 0.1, 0.07])); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const m = toonUnique(0xffffff); m.vertexColors = true; m.side = THREE.DoubleSide; const im = new THREE.InstancedMesh(g, farHaze(m), sails.length); im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); grp.add(im); S.sails = { im, at: sails };
   }
-  updateFolk(0.016);
 }
+
 const FINE = [0.054, 0.038];   // (how coarsely the people are thinned: they are seen from ten metres)
 const WAKE = 16, COLUMN = 11;
 // a spot out on the open flats: past the west side if that is where the town looks out, or anywhere round
@@ -168,11 +176,11 @@ export function updateFolk(dt){
 
   // ---- the caravan: a long lazy line, across the open side and back, or round the map, nose to tail ----
   if (S.herd){
-    const H = S.herd, W = !!S.A.open, R = W ? 62 : S.half + 92; H.s = (H.s + dt * 1.15 / (R * PI * 2)) % 1; H.time.value = t * 2.3;
+    const H = S.herd, ring = S.A.herd.ring, W = !!S.A.open, R = ring ? (ring[2] + ring[3]) / 2 : W ? 62 : S.half + 92; H.s = (H.s + dt * 1.15 / (R * PI * 2)) % 1; H.time.value = t * 2.3;
     for (let i = 0; i < H.n; i++){
-      const a = -(H.s * PI * 2) + i * 10.5 / R, r = R + Math.sin(a * 7) * (W ? 2 : 9), kx = W ? 0.28 : 1, kz = W ? 1.5 : 1, x = Math.cos(a) * r * kx - (W ? S.half + 122 : 0), z = Math.sin(a) * r * kz;
+      const a = -(H.s * PI * 2) + i * 10.5 / R, r = R + Math.sin(a * 7) * (W ? 2 : 9), kx = W ? 0.28 : 1, kz = W ? 1.5 : 1, x = ring ? ring[0] + Math.cos(a) * ring[2] : Math.cos(a) * r * kx - (W ? S.half + 122 : 0), z = ring ? ring[1] + Math.sin(a) * ring[3] : Math.sin(a) * r * kz;
       const hid = S.tall.some(q => Math.hypot(q.x - x, q.z - z) < q.r);
-      H.set(i, x, Math.abs(Math.sin(t * 2.3 + i * 1.7)) * 0.07 - 0.05, z, Math.atan2(Math.sin(a) * kx, -Math.cos(a) * kz), hid ? 0 : 1.6 - (i === H.n - 1 ? 0.6 : 0));
+      H.set(i, x, Math.abs(Math.sin(t * 2.3 + i * 1.7)) * 0.07 - 0.05 + (ring ? saltY(x, z) : 0), z, ring ? Math.atan2(Math.sin(a) * ring[2], -Math.cos(a) * ring[3]) : Math.atan2(Math.sin(a) * kx, -Math.cos(a) * kz), hid ? 0 : 1.6 - (i === H.n - 1 ? 0.6 : 0));
     }
     H.flush();
   }
@@ -186,9 +194,10 @@ export function updateFolk(dt){
       let hx = s.to.x - s.x, hz = s.to.z - s.z; const l = Math.hypot(hx, hz) || 1; hx /= l; hz /= l;
       for (const q of S.tall){ const dx = s.x - q.x, dz = s.z - q.z, d = Math.hypot(dx, dz) - q.r; if (d < 40){ const f = (1 - Math.max(0, d) / 40) * 2.4, sd = Math.sign(hx * dz - hz * dx) || 1; hx += (dx / (d + q.r + 1)) * f - sd * dz / (d + q.r + 1) * f * 0.5; hz += (dz / (d + q.r + 1)) * f + sd * dx / (d + q.r + 1) * f * 0.5; } }
       const near = Math.max(Math.abs(s.x) - S.half, Math.abs(s.z) - S.halfZ); if (near < 104){ const f = (104 - near) / 24; hx += s.x / 100 * f; hz += s.z / 100 * f; }
+      if (S.A.inner && l > 1) { const q = Math.max(Math.abs(s.x), Math.abs(s.z)) - shared.arenaHalf + 40; if (q > 0){ hx -= s.x / 4000 * q; hz -= s.z / 4000 * q; } }   // (in a country you can cross, they keep to it)
       const w = Math.max(-0.8, Math.min(0.8, wrap(Math.atan2(hx, hz) - s.yaw) * 1.4)); s.yaw += w * dt; s.bank += (-w * 0.4 - s.bank) * Math.min(1, dt * 3);
       s.x += Math.sin(s.yaw) * s.v * dt; s.z += Math.cos(s.yaw) * s.v * dt;
-      K.set(i, s.x, 1.15 + Math.sin(t * 1.9 + i) * 0.12, s.z, s.yaw, 1.15, 0, s.bank);
+      K.set(i, s.x, 1.15 + Math.sin(t * 1.9 + i) * 0.12 + (S.A.inner ? saltY(s.x, s.z) : 0), s.z, s.yaw, 1.15, 0, s.bank);
       if ((s.drop -= dt) <= 0){ s.drop = 0.16; s.trail.unshift({ x: s.x - Math.sin(s.yaw) * 5, z: s.z - Math.cos(s.yaw) * 5, t: 0 }); s.trail.length = Math.min(s.trail.length, WAKE); }
       for (let j = 0; j < WAKE; j++){ const q = s.trail[j]; if (!q){ D.set(k++, 0, -50, 0, 0, K.c, 0); continue; } q.t += dt; const a = q.t / (WAKE * 0.16); D.set(k++, q.x, 0.4 + a * 2.6, q.z, 1.8 + a * 6.5, K.c, Math.min(1, q.t * 8) * 0.55 * Math.max(0, 1 - a)); }
     });

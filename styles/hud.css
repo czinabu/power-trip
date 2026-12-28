@@ -685,9 +685,8 @@ body.mission-play #objlist{width:330px;border-color:rgba(255,210,90,.5);backgrou
 #waveinfo .wi-h{font-size:13.5px;color:var(--ink)}
 #waypoint{position:fixed;display:none;transform:translate(-50%,-50%);pointer-events:none;z-index:11;text-align:center;font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--gold);text-shadow:0 1px 6px #000}
 #waypoint.on{display:block}
-#waypoint i{display:block;width:16px;height:16px;margin:0 auto 4px;background:var(--gold);transform:rotate(45deg);border:2px solid rgba(0,0,0,.6);box-shadow:0 0 14px var(--gold-glow);animation:wpbob 1.2s ease-in-out infinite}
+#waypoint i{display:block;width:10px;height:10px;margin:0 auto 5px;background:var(--gold);transform:rotate(45deg);border:1px solid rgba(0,0,0,.6);box-shadow:0 0 8px var(--gold-glow)}
 #waypoint.edge{opacity:.85}
-@keyframes wpbob{50%{box-shadow:0 0 24px var(--gold)}}
 @media (max-width:700px){ body.mission-play #objlist{width:230px} }
 
 /* ---------- the squad's command wheel (allies/wheel.js): hold H ---------- */

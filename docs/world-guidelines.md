@@ -162,6 +162,9 @@ rather than a set. It is look only: nothing in it has collision, and it works at
 - **Ground** (`world/beyond.js`): the floor's own tile runs on past the edge with no seam, breaks into plates, and turns to
   the `far` colour over `reach`. `road` runs worn roads out of the map's side middles. `open: ['w']` leaves a side with no
   town or wall in front of the horizon (keep the layout's edge there low, and its solids as they were).
+- **In an open zone** (`data/worlds-orvane.js`) the same land is under your feet: `inner` is how far from the middle the town's own floor
+  goes before the land takes over, `plan` how wide that floor's drawing is, and `road.web` a list of roads ([points, half width]) in
+  place of the four straight ones. Pieces out there are the zone's own (`world/zones/`), with collision.
 - **Life** (`world/folk.js`): `folk` walk the roads and run for cover while there are foes, `herd` is a pack caravan, `skiffs`
   and `devils` raise dust. Fewer on LOW. None of them can be hit, and none go inside the play space.
 - **Tracks** (`fx/tracks.js`): `track(pos, yaw, { kind: 'foot' | 'skid', size, k })` is the ONE place that marks the ground. Anyone

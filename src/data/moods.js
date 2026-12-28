@@ -63,8 +63,8 @@ export const SCENE_MOODS = {
 export const FEELING_MOOD = { sad: 'loss', warm: 'tender', worried: 'dread', afraid: 'dread', shocked: 'dread', angry: 'resolve', firm: 'resolve' };
 // the chapters whose scenes start somewhere other than `noble` (a chapter's id, data/campaign.js; or one scene's own key)
 export const CHAPTER_MOOD = {
-  order: 'loss', 'last-lesson': 'tender', finding: 'dread', 'finding-day': 'wonder', archive: 'loss', 'trial-first': 'noble', 'after-you': 'dread', hoth: 'wonder', jakku: 'loss',
-  return: 'dread', chains: 'dread', exegol: 'resolve', spearhead: 'resolve', chase: 'resolve', 'gate-wake': 'dread', 'gate-heart': 'dread', 'film:found': 'tender',
+  order: 'loss', 'last-lesson': 'tender', finding: 'dread', 'finding-day': 'wonder', archive: 'loss', 'trial-first': 'noble', 'after-you': 'dread', 'open-door': 'resolve', hoth: 'wonder', jakku: 'loss',
+  return: 'dread', chains: 'dread', exegol: 'resolve', spearhead: 'resolve', chase: 'resolve', 'gate-wake': 'dread', 'gate-warship': 'dread', 'gate-heart': 'dread', 'film:found': 'tender',
 };
 
 /* The melodies the scenes own (original). Same layout as a theme in data/score.js */
@@ -92,6 +92,7 @@ export const MAP_MOODS = {
   archive:    { feel: 'a thousand years of books on fire', tune: ['cello', 'cellos', 'grand'], moves: ['swell', 'roll', 'wave'], bed: 'dark' },
   archiveRoute: { feel: 'carry what you can', tune: ['cello', 'cellos', 'grand'], moves: ['swell', 'roll', 'wave'], bed: 'dark' },
   dojo:       { feel: 'after lights out, just the two of you', tune: ['flute', 'violins', 'grand'], moves: ['harp', 'harp', 'roll'], bed: 'warm', nine: true },
+  longwater:  { feel: 'the last morning anybody can leave from here', tune: ['horn', 'cellos', 'horns'], moves: ['none', 'swell', 'surge'], bed: 'open', choir: 1 },
   sallow:     { feel: 'somebody has left a door open', tune: ['reed', 'cellos', 'horns'], moves: ['none', 'swell', 'surge'], bed: 'open', choir: 0.3 },
   jedhaNight: { feel: 'coming home to nobody', tune: ['cello', 'cellos', 'dark'], moves: ['none', 'swell', 'wave'], bed: 'open', choir: 0.8 },
   sithGate:   { feel: 'a door that should have stayed shut', tune: ['monks', 'dark', 'dark'], moves: ['shimmer', 'wave', 'wave'] },

@@ -5,6 +5,7 @@
 //   jakku    the crate in the cruiser: said, opened on F, its banner up; and left alone it is open by the time you leave
 //   front    Hoth in the Jedi's story: a stretch of the Doorkeepers, two of Kast's, two flags; in a lone battle there one look throughout
 //   kit      what they wear: their old paint until Jakku, one colour after it, in the squad, in a scene and in every other mode; chosen, it changes
+//   wall     the door with the names on it, who isn't there any more, and what the others say of it; Wick's tent
 //   yard     the camp by the stair on Tython: who is there by how far the story is, what they say, and both colours changed there
 // ONLY=pens,kit runs just those · SHOTS=dir takes pictures.   npm run build && npm run smoke:battalion-grows
 import { writeFileSync } from 'fs';
@@ -84,6 +85,15 @@ const install = () => {
       const kitOf = () => GAME.battalionGrows.kit().join(), [px, pz] = GAME.battalionGrows.camp.pots[0], [lx, lz] = GAME.battalionGrows.camp.pots[1];
       put(px, pz - 1.2); step(6); need(/COLOUR/.test(prompt()), 'no paint: ' + prompt()); f(); step(6); need(kitOf() === '1,0', 'paint: ' + kitOf()); put(lx, lz - 1.2); step(6); need(/LINE/.test(prompt()), 'no line: ' + prompt()); f(); step(60, tick()); need(kitOf() === '1,1', 'line: ' + kitOf()); await view('yard-blue', [-1.5, 2.4, -8], [3, 1.6, 0], 60);
       put(fx, fz + 3); step(3); need(Math.hypot(P().x - fx, P().z - fz) > 0.5, 'you stand in the fire');
+    },
+    async wall(){
+      const Y = () => GAME.zone.valleyNow().yard, C = GAME.battalionGrows.camp, [wx, wz] = C.wall.at, a = C.wall.yaw, ALL = { 'after-you': 1, lothal: 1, hoth: 1, 'trial-knight': 1, jakku: 1 }, go = (o) => { profile(o); G.chapter = -1; G.actTwo = null; GAME.zone.startZone('tython'); G.mode = 'play'; step(10); }, prompt = () => { const e = q('#zoneqp'); return e && e.classList.contains('on') ? e.textContent : ''; };
+      const look = async (n) => { if (window.SHOTS) for (const e of document.querySelectorAll('canvas')) e.style.visibility = 'visible'; await shot(n, [wx + Math.sin(a) * 3.6 + 1, 1.9, wz + Math.cos(a) * 3.6 + 1.4], [wx, 1.35, wz], 52); const [, tx, tz, ty] = C.tents[C.shut]; await shot(n + '-tent', [tx - Math.sin(ty) * 5 + 1.6, 2, tz - Math.cos(ty) * 5], [tx, 0.9, tz], 50); };
+      const read = () => { put(wx + Math.sin(a) * 1.5, wz + Math.cos(a) * 1.5); step(6, tick()); need(/READ/.test(prompt()), 'nothing to read: ' + prompt()); f(); step(20, tick()); };
+      go({ cleared: { 'after-you': 1 } }); need(Y().wall.join() === 'LATCH,INDEX', 'the first two: ' + Y().wall); put(wx + 4, wz); step(60, tick()); read(); await look('wall-first');
+      const lost = ['BRACKET', 'LINTEL', 'PIN'], names = ['LATCH', 'INDEX', ...lost, 'NEEDLE', 'SEXTON']; go({ cleared: { ...ALL, 'open-door': 1 }, battalion: { first: 'hoth', wall: names, gone: { sexton: true, needle: true, wick: false, hollis: false } } });
+      need(Y().men === 90 - 5, Y().men + ' men'); put(wx + 4, wz); step(90, tick()); const who = Y().people.map(p => p.who).join(); need(!/SEXTON|NEEDLE/.test(who) && /WICK/.test(who) && /HINGE/.test(who), 'who is there: ' + who); read(); await look('wall-later');
+      for (const [w, re] of [['HINGE', /whole company/], ['WICK', /Tally how/]]){ const p = Y().people.find(p => p.who.includes(w)); GAME.clearComms(); step(30, tick()); put(p.x + 0.9, p.z - 0.9); step(6, tick()); heard.length = 0; f(); need(until(() => heard.some(h => re.test(h)), 200, tick()), w + ' says ' + heard.join('/')); }
     },
   };
   window.play = async (k) => {

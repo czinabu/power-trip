@@ -59,7 +59,7 @@ export function stepIdle(o, u, dt, on, aim){
   const own = I.m && !list.includes(I.m);   // (alarmed in the middle of one: let go of it)
   const P = stepMoves(I, dt, list, m => m.by.includes(I.kind) && ((!m.L && !m.R) || !!I.arms), !calm ? FOE_EASE.ready : u.civ ? FOE_EASE.civ : FOE_EASE.every, free && !own);
   // the rifle comes down once there has been nobody to point it at for a moment, and up at once
-  const low = I.kind === 'gun' && I.calmT > FOE_EASE.after ? (sp > 0.35 ? FOE_EASE.lowMove : FOE_EASE.low) : 0;
+  const low = o.level ? -o.level : I.kind === 'gun' && I.calmT > FOE_EASE.after ? (sp > 0.35 ? FOE_EASE.lowMove : FOE_EASE.low) : 0;
   I.low = ease(I.low, low, dt, low > I.low ? 2.5 : 12);
   return I;
 }

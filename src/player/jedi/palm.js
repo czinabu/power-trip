@@ -6,6 +6,7 @@
 //   A landed blow feeds the Force back, and Push or Pull thrown right after one flows out of it (force.js asks flowReady).
 
 import * as THREE from 'three';
+import { killAhead, lastFoe } from '../../engine/killcam.js';
 import { CFG } from '../../data/config.js';
 import { stamDelay } from '../stamina.js';
 import { sfx, S } from '../../audio/sfx.js';
@@ -136,20 +137,22 @@ function startTakedown(e){
   if (!low) e.st = Math.max(e.st, dur);
   if (e.net && !low && hooks.hold) hooks.hold(e, dur, dur * K.contact);   // co-op: the host keeps its foe reeling, and hauls it up on its own screen
   sfx(120, 0.2, 'sawtooth', 0.05, 340);   // the Force closing round it
+  // the last of the fight: THE KILL CAM is there before the Force comes down
+  const P = player.palm;
+  if (lastFoe(e) && e.hp <= takedownDmg(e) * (low ? 1 : 1.4)) killAhead('last', e, () => player.palm === P && player.palmT > 0 && !P.landed);
 }
 // the reeling foe comes up off its feet as the hands haul (enemies/haul.js)
 function haul(){
   const P = player.palm;
   if (player.palmT > 0 && P && P.B.kind === 'takedown' && !P.landed && P.td) haulFoe(P.td, clamp((player.palmMax - player.palmT) / (P.B.dur * P.B.contact), 0, 1));
 }
+const takedownDmg = (e) => { const K = H().takedown; return (K.dmg + (e.t.heavy || e.warbringer || e.champion ? 0 : (e.maxHp || e.hp) * K.maxFrac)) * blowMul(); };
 function landTakedown(P){
   const e = P.td, K = H().takedown;
   if (!e || e.dead) return;
   const g = e.group, low = P.B.kind === 'takedownLow', dir = P.dir, col = stance().blade;
   const hauled = haulDown(e);
-  const big = e.t.heavy || e.warbringer || e.champion;
-  const dmg = (K.dmg + (big ? 0 : (e.maxHp || e.hp) * K.maxFrac)) * blowMul();
-  damageEnemy(e, dmg, dir, 20 * forcePower(), true, false, { launch: false });
+  damageEnemy(e, takedownDmg(e), dir, 20 * forcePower(), true, false, { launch: false });
   if (!e.dead && !e.net && !e.t.heavy && !e.t.fly){ e.state = 'knockdown'; e.st = 1.0; e.vel.set(dir.x * 2.5, low ? 0 : hauled ? 0 : 3.5, dir.z * 2.5); }   // slammed flat at your feet
   const ip = V3(g.position.x, g.position.y + (low ? 0.4 : 1.0), g.position.z);
   spawnGroundShock(V3(g.position.x, g.position.y + 0.1, g.position.z), col, 2.6, 0.35, 0.7);

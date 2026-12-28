@@ -1,8 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 /* THE MANDALORIAN'S TEACHINGS (data/teachings.js), where the gadget does something the ordinary one never does:
      SCORCHED GROUND  the flamethrower's fire sticks to the ground and burns whoever crosses it (mando/weapons.js updateFlame)
-     BOOTS FIRST      the hook carries him to them, and he lands with both boots (mando/gadgets.js updateGrapple)
-     THE WATCH        the whistling birds circle him and strike whoever comes close (mando/gadgets.js launchBirds, updateBirds) */
+     BOOTS FIRST      with the key held, the hook carries him to them, and he lands with both boots (mando/gadgets.js updateGrapple)
+     THE WATCH        with the key held, the whistling birds circle him and strike whoever comes close (mando/gadgets.js launchBirds, updateBirds) */
 
 import * as THREE from 'three';
 import { G, enemies, birds, shared, player } from '../../state.js';
@@ -20,6 +20,7 @@ import { damageEnemy, flinchEnemy } from '../../enemies/damage.js';
 import { setAlight } from '../../enemies/burning.js';
 import { chestPos, distToBody, bodyRadius } from '../../enemies/bodyshape.js';
 import { damageBoss } from '../../boss/boss.js';
+import { gadgetPose } from '../anim/gadgetpose.js';
 import { clearShot } from '../gunner-flow.js';
 import { hooks } from '../../net/run.js';
 import { tutEvent } from '../../game/tutor-bus.js';
@@ -39,6 +40,8 @@ export function groundFire(x, z, r, life, mine, dps = 0, y = groundAt(x, z, play
   scorchGround(V3(x, y, z), r * 1.5, { heat: 0.6, strength: 0.7 });
   return true;
 }
+// he sweeps the fire from side to side over the ground, low, his whole body swinging with it (-1..1; its pose: anim/gadgetpose.js 'scorch')
+export const scorchSweep = (A) => player.sweep = Math.sin(G.gt * A.ground.swing);
 // the stream pouring this frame: a patch under where it reaches, walked up and down its length
 export function layFire(A, aim, range, dt){
   if ((layT -= dt) > 0) return;
@@ -47,7 +50,7 @@ export function layFire(A, aim, range, dt){
   const f = aim.dir, flat = Math.hypot(f.x, f.z) || 1, pp = playerPos();
   // (aimed at the floor it burns where it meets it, else along the front half of its reach)
   const meets = f.y < -0.05 ? clamp(1.4 / -f.y * flat, 1.6, range) : range;
-  const d = Math.max(1.6, meets * (0.45 + 0.55 * k)), side = rand(-0.5, 0.5);
+  const d = Math.max(1.6, meets * (0.45 + 0.55 * k)), side = (player.sweep || 0) * D.wide + rand(-0.35, 0.35);   // (it goes where his arm is swinging: scorchSweep)
   const x = pp.x + f.x / flat * d + f.z / flat * side, z = pp.z + f.z / flat * d - f.x / flat * side, y = groundAt(x, z, pp.y + 1);
   if (pp.y - y > 6) return;   // (from high up it never gets there)
   if (!groundFire(x, z, D.r, D.time, true, D.dps, y)) return;
@@ -93,11 +96,16 @@ function burnThose(dt){
 }
 export function resetTeachings(){
   for (const f of fires){ scene.remove(f.glow); f.glow.material.dispose(); } fires.length = 0; layT = 0;
-  player.breath = 0;
+  player.sweep = null; player.boots = null;
 }
 export const groundFires = () => fires;   // (tests)
 
 /* ---------------- BOOTS FIRST ---------------- */
+// the line has bitten and he goes: knees up, laid back on it (the legs: player/anim/boots.js)
+export function bootsFly(){
+  player.boots = { t: 0, near: false, hit: -1 }; gadgetPose('fly');
+  const p = playerPos(); dustRing(V3(p.x, p.y, p.z), 1.3); sfx(240, 0.3, 'sawtooth', 0.05, 620);
+}
 // the line has brought him to them: both boots, and off the top of them
 export function bootsLand(e, A){
   const K = A.kick, pp = playerPos(), g = e.group.position, d = V3(g.x - pp.x, 0, g.z - pp.z);
@@ -116,6 +124,7 @@ export function bootsLand(e, A){
   G.hitstop = Math.max(G.hitstop, 0.09); G.shake = Math.max(G.shake, 0.5);
   // kicked off them: up and a step back, free to look for the next one
   player.vel.set(-d.x * 4, 0, -d.z * 4); player.moveVel.multiplyScalar(0.2); player.vy = K.lift;
+  player.boots = { ...(player.boots || { t: 0 }), hit: 0 }; gadgetPose('stomp');
   tutEvent('bootsFirst', { foe: e, type: e.type });
 }
 

@@ -1,73 +1,91 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 /* THE JEDI'S TEACHINGS (data/teachings.js), where the power does something the ordinary one never does:
-     HELD BREATH     the barrier keeps what it stops (player/damage.js, enemies/bolts.js) and lets it go as a blast
+     HELD BREATH     the barrier stops the foes round him too, until he lets go (jedi/force.js forceBarrier, player/update.js)
      CIRCLING BLADE  the button held on a throw draws the blade into a ring round the hero (jedi/force.js flyThrown)
-     THE SPEAR       the push's long narrow thrust: only its look is here, its reach is all in the numbers */
+     THE SPEAR       the push with a long narrow thrust down the middle of it: only its look is here (jedi/force.js forcePush) */
 
 import { G, enemies, shared, player } from '../../state.js';
 import { abil } from '../../data/mastery.js';
-import { V3, clamp, TMP } from '../../utils.js';
-import { S, sfx } from '../../audio/sfx.js';
-import { floater } from '../../fx/floaters.js';
-import { inkSprite, sparks, dustRing, motes } from '../../fx/ink.js';
+import { V3, clamp } from '../../utils.js';
+import { S as S0, sfx } from '../../audio/sfx.js';
+import { inkSprite, sparks, motes } from '../../fx/ink.js';
 import { spawnGroundShock } from '../../fx/vfx.js';
 import { castFrom, castHands } from '../../fx/palms.js';
-import { gust } from '../../fx/wind.js';
-import { playerPos, forcePower } from '../helpers.js';
-import { inReach, distToBody } from '../../enemies/bodyshape.js';
-import { damageEnemy, flinchEnemy } from '../../enemies/damage.js';
+import { playerPos } from '../helpers.js';
+import { inReach, distToBody, chestPos } from '../../enemies/bodyshape.js';
+import { damageEnemy } from '../../enemies/damage.js';
 import { batsThrow } from '../../enemies/brace.js';
 import { damageBoss } from '../../boss/boss.js';
-import { hooks } from '../../net/run.js';
 import { tutEvent } from '../../game/tutor-bus.js';
-import { roomShove } from '../../world/loose.js';
-import { LOOSE } from '../../data/room-react.js';
+import { skilled } from '../../enemies/duel.js';
+import { wardStop } from '../../fx/ward-fx.js';
 import { castGesture } from '../jedi/force.js';
+import { heldBolts, sendBack } from '../jedi/ward.js';
 
-/* ---------------- HELD BREATH ---------------- */
+/* ---------------- HELD BREATH ----------------
+   Everything the barrier does, and the foes near him stop with the bolts: each hangs where it was, mid-step or mid-swing,
+   for as long as he holds it. A blow wakes the one it lands on a beat later, and a strong will breaks out by itself. A final
+   boss isn't held at all. The state is the ordinary 'stasis' (enemies/ai.js), which the co-op link already carries. */
 const GOLD = 0xffd98a;
-export const breathing = () => player.barrierT > 0 && abil('barrier').taught === 'breath';
-// how full it is, 0..1 (the bubble's colour: player/update.js)
-export const breathFull = () => clamp((player.breath || 0) / abil('barrier').full, 0, 1);
-// a blow soaked, or a bolt swallowed (`at`: where), kept
-export function breathIn(n, at){
-  if (!breathing() || !(n > 0)) return false;
-  const was = breathFull();
-  player.breath = (player.breath || 0) + n;
-  if (at){
-    const pp = playerPos();
-    sparks(at, GOLD, 5, 9, { dir: V3(pp.x - at.x, pp.y + 1.3 - at.y, pp.z - at.z).normalize(), cone: 0.3, life: 0.2, grav: 0, stretch: 3, size: 0.4 });
-    sfx(300 + 500 * breathFull(), 0.12, 'sine', 0.04, 500 + 700 * breathFull());
-  }
-  if (was < 1 && breathFull() >= 1){ floater(playerPos(), 'FULL', '#ffd98a', 'key'); sfx(880, 0.2, 'sine', 0.05, 1320); }
-  return true;
+const LOOSE_NOW = { spawn: 1, ragdoll: 1, knockdown: 1, getup: 1, fade: 1, lock: 1, grasped: 1, stasis: 1, yield: 1, spared: 1, leap: 1, lunge: 1, sig: 1, gear: 1 };   // (not theirs to be stopped in: caught the moment they are out of it)
+const stopped = new Map();   // foe -> { until, hp, at }
+const woke = new Set();      // the ones this breath has had already
+export const breathing = () => player.barrierT > 0 && !!abil('barrier').still;
+export const stilled = () => [...stopped.keys()];
+export function clearBreath(){ stopped.clear(); woke.clear(); player.hush = false; }
+const strong = (e) => !!(e.champion || e.warbringer || e.noFloor || skilled(e));
+function stop(e, S){
+  const pp = playerPos(), c = chestPos(e, V3());
+  if (e.aimLine) e.aimLine.visible = false;
+  if (e.lungeLine) e.lungeLine.visible = false;
+  e.volley = false; e.skid = null; if (e.vel) e.vel.set(0, 0, 0);
+  e.state = 'stasis'; e.st = player.barrierT + 0.4;   // (over by itself if he never gets to let go)
+  stopped.set(e, { until: strong(e) ? G.gt + S.strong : Infinity, hp: e.hp, at: G.gt });
+  wardStop(c, V3(pp.x - c.x, 0, pp.z - c.z).normalize(), GOLD); motes(V3(c.x, c.y - 0.9, c.z), GOLD, 4, 0.5); S0.boltHold(c);
 }
-// let it go: as the bubble drops, or the power's key pressed again
-export function breathOut(){
-  const A = abil('barrier'), B = A.blast, k = breathFull(), pp = playerPos();
-  player.breath = 0; player.barrierT = 0;
-  if (!(player.atkT > 0)) castGesture('letgo', 0.46);   // thrown open as it goes (mid-swing, the blade keeps his hands)
-  if (!B) return;
-  const R = B.near + (B.far - B.near) * k, dmg = B.dmg * k * forcePower() * (player.up.dmg || 1), knock = (B.knock + B.rise * k) * forcePower();
-  if (hooks.power) hooks.power('repulse', GOLD, R);
-  spawnGroundShock(V3(pp.x, pp.y + 0.1, pp.z), GOLD, R + 1, 0.4, 0.5 + 0.4 * k);
-  if (k > 0.3) spawnGroundShock(V3(pp.x, pp.y + 0.1, pp.z), 0xffffff, R + 3, 0.6, 0.4);
-  inkSprite({ pos: V3(pp.x, pp.y + 1.3, pp.z), shape: 'star', points: 10, sharp: 0.18, color: GOLD, size: [0.8, 1.4 + 3 * k], life: 0.18, steps: 2, coreW: 0.4 });
-  dustRing(pp, R * 0.8); gust(pp, R, 14 + 12 * k, 0.4);
-  roomShove(pp, null, R, -1, LOOSE.push);
-  G.shake = Math.max(G.shake, 0.3 + 0.8 * k); G.hitstop = Math.max(G.hitstop, 0.1 * k);
-  if (k > 0.3) S.repulse(null, k > 0.9); else S.push();
-  let n = 0;
-  for (const e of enemies){
-    if (e.dead || e.converted || e.state === 'spawn') continue;
-    TMP.subVectors(e.group.position, pp);
-    if (Math.abs(TMP.y) > R * 0.7 || !inReach(e, pp, R)) continue;
-    const kd = TMP.setY(0).normalize().clone();
-    damageEnemy(e, Math.max(1, dmg), kd, knock, false, false, { slide: true, power: 'repulse' }); flinchEnemy(e, kd, 0.8);
-    n++;
+function wake(e, secs){
+  stopped.delete(e); woke.add(e);
+  if (e.dead || e.state !== 'stasis') return false;
+  e.state = 'stagger'; e.st = secs; e.stumble = 0.15; return true;
+}
+// it goes up: no shove, everything just stops
+export function breathStart(){
+  const pp = playerPos(), S = abil('barrier').still;
+  clearBreath(); player.hush = true;
+  spawnGroundShock(V3(pp.x, pp.y + 0.1, pp.z), GOLD, S.r, 0.6, 0.6);
+  sfx(330, 0.7, 'sine', 0.06, 82); beat = 0.5;
+}
+let beat = 0;
+export function updateBreath(dt){
+  const S = abil('barrier').still, pp = playerPos(); if (!S) return;
+  for (const [e, h] of stopped){
+    if (e.dead || !enemies.includes(e)){ stopped.delete(e); continue; }
+    if (e.state !== 'stasis'){ if (!e.net || G.gt - h.at > 0.6 || e.state === 'knockdown'){ stopped.delete(e); woke.add(e); } continue; }   // (floored, thrown, taken by something else. A co-op host's foe takes a moment to hear of it)
+    if (e.hp < h.hp - 0.5){ h.hp = e.hp; h.until = Math.min(h.until, G.gt + S.struck); }
+    if (G.gt >= h.until) wake(e, S.open * 0.6);
   }
-  if (shared.boss && shared.boss.hp > 0 && dmg > 0 && shared.boss.group.position.distanceTo(pp) < R) damageBoss(dmg);
-  tutEvent('breath', { n, k });
+  for (const e of enemies){
+    if (e.dead || e.converted || e.fin || e.finId || e.hyper || LOOSE_NOW[e.state] || stopped.has(e) || woke.has(e)) continue;
+    if (Math.abs(e.group.position.y - pp.y) < 4 && inReach(e, pp, S.r)) stop(e, S);
+  }
+  if ((beat -= dt) <= 0){ beat = 0.9; spawnGroundShock(V3(pp.x, pp.y + 0.1, pp.z), GOLD, S.r, 0.8, 0.22); }
+  if (Math.random() < dt * 12) motes(V3(pp.x + (Math.random() - 0.5) * S.r * 1.5, pp.y + 0.3, pp.z + (Math.random() - 0.5) * S.r * 1.5), GOLD, 1, 0.8);
+}
+/* let go: the bolts thrown back as ever (jedi/ward.js), and everybody he was holding left reeling where they stood.
+   `early`: the key pressed again. False when he is holding nothing yet */
+export function breathOut(early){
+  const S = abil('barrier').still, pp = playerPos(), bolts = heldBolts().length;
+  if (early && !bolts && !stopped.size) return false;
+  let n = 0; for (const e of stilled()) if (wake(e, S ? S.open : 0.6)) n++;
+  clearBreath();
+  if (!(player.atkT > 0)) castGesture('letgo', 0.46);   // thrown open as it goes (mid-swing, the blade keeps his hands)
+  sendBack(early, true);
+  if (n){
+    spawnGroundShock(V3(pp.x, pp.y + 0.1, pp.z), GOLD, S ? S.r : 5, 0.35, 0.7);
+    G.shake = Math.max(G.shake, 0.35); S0.push(); sfx(110, 0.4, 'sine', 0.07, 300);
+  }
+  tutEvent('breath', { n, bolts });
+  return true;
 }
 
 /* ---------------- CIRCLING BLADE ----------------
@@ -142,8 +160,4 @@ export function spearFx(dir, range, color, hands, hero){
       inkSprite({ pos: at, shape: 'star', points: 4, sharp: 0.1, color, size: [0.3, 1.3], life: 0.13, steps: 2, coreW: 0.45 });
     }
   }, hero);
-}
-// every so often, the bubble's gathered light (player/update.js)
-export function breathMotes(dt){
-  if (Math.random() < dt * 14 * breathFull()){ const pp = playerPos(); motes(V3(pp.x, pp.y + 0.4, pp.z), GOLD, 1, 0.8); }
 }

@@ -280,6 +280,10 @@ On a small map (the Jedi's `after-you`) crossing the mud is too short a run to b
 attack fewer, and another takes his place. `near` says how close counts as being there. A mission can hold two fronts (`later: true` on
 an objective whose front comes after another part of it), and `FRONT_LOOKS` says whose colours your men wear.
 
+Longwater (`longwaterHold`, `longwaterCharge`) is the largest of them: `pushes` may be a list, one number to a stretch; `more` is how many extra
+men there is room for in a row, sent up by `frontMore(i, n)` as a ship gets away and frees them; and `short` is the same map with whatever it
+names changed, for a story in which fewer men stand there. `story` says whose men hold each stretch in a campaign, and can be kept to one hero's.
+
 **A gun to a stretch** (the trooper's `lastassault`, kind `battery`): the company is pinned on the beach, and each stretch is held by a gun that
 shells you while it is theirs and them once it is yours (`game/twists/guns.js`). They try to take the guns back (`tries`) before the army goes.
 
@@ -349,6 +353,22 @@ It is then in `GAME.mapLevels()`, so these cover it by its slug:
     MAPS=<slug> npm run smoke:collision
     HERO=maps npm run smoke:routes
 
+## The hidden temple's floor plan (`data/hub.js` TEMPLE_WINGS)
+
+In from outside you are in the **Grand Hall**, and the other rooms stand round it in a square. North is up, as on the map and the
+compass; `data/hub.js` has the same drawing over the wings.
+
+- **North**: the landing platform, the stair down to the valley and the ship. **East**: training. **West**: the archives. **South**: the council.
+- The two corners join their neighbours: the trophy hall sits between the archives (what the Order knows) and the council (the raids it
+  sends you on), the saber forge between training and the council. So no room is a dead end, and none is more than two doors from the hall.
+- The landing platform stays north of the hall: the valley's stair comes up to it from the north (`data/zones.js` `door`), so the way
+  you were walking and the compass still agree on the far side of the door.
+- A door stands in the middle of its wall. Before giving a wall one, clear what stands within 4 m of the middle on both sides of it.
+- The map (`ui/hub-map.js`) lines a room up with every door it has. After moving a door, take the pictures again: `tools/shots/hub-plans.mjs`.
+- Tested by smoke:temple, which walks the whole way round.
+
+![The temple map before and after](screenshots/temple-floor-plan.jpg)
+
 ## The valley outside the temple (`data/zones.js` ZONES.tython, `game/valley.js`)
 
 ![The way out of the temple, the way back in, the great falls, the seeing stone on its hill](screenshots/tython-valley.jpg)
@@ -373,6 +393,20 @@ patrols of the Empire's (the temple is hidden).
 - **The clones' yard** (`YARD`, the flat ground by the stair): a Jedi's after the chapter After You, and it fills up as the battalion does.
   Tents, people, their lines and the paint pots are `CAMP` in `data/battalion-grows.js`; `game/clone-yard.js` puts them up. `need` on a row is
   how far the battalion has come. Men with nothing to say are a crowd (`rows`), so a full yard stays cheap.
+  `wall` is the door with the names on it.
+![The lake standing up round the drowned library, the lamp on the temple's tower, the field with its lights up, the seeing stone](screenshots/tython-places.jpg)
+
+- **The Field of Names** (`game/valley-names.js`): a stone for each person this hero's own story lost, and nobody else. What you say
+  is cut into it and kept (`zones.tython.names`). Every stone spoken to, the lights come up over the whole hill, for good.
+- **The Drowned Library** (`game/valley-library.js`): the quest `library`, with steps of kind `work` (F held, `data/handwork.js`). The
+  lake stands up as a wall of water, and stays up. What it shows is read off the quest each frame, so a guest who joins halfway sees
+  it as it is. The lamp then burns on the temple's tower, and one more of `LOST` comes in to it each time you come back.
+- **The Seeing Stone** (`game/valley-seeing.js`): somebody different answers for each stretch of the story, once each. The last one is
+  really there, at the falls, and is walked home behind you.
+
+The words of these three, and who they are for, are in `data/tython-places.js`. `when` on a row reads the hero's own story
+(`holds` in `game/valley-kit.js`): a chapter finished, one not finished yet, a choice made. Give every row an `alone` line: nobody has
+to have a companion. A new chapter or choice that costs somebody their life wants a stone here.
 - **Kept free**: the First Forge (north-east).
 
 **What makes it feel big** (Caleb: "we need to give it a bigger sense of scale"). Keep these when adding to it:
@@ -386,11 +420,13 @@ patrols of the Empire's (the temple is hidden).
 - A zone with `far: true` shows its tall things past the streamed chunks too (`world/zones/far.js`): give a new tall kind a row in `FAR`.
 
 **From Star Wars**: the Tho Yor over its tower, the pyramid ships that brought the first Jedi; the seeing stone in its ring; the moons
-Ashla and Bogan; storms where the Force is out of balance; a ridge burnt black; greathorns as kin to the uxibeasts.
+Ashla and Bogan; a library of the first Jedi, as Kaleth's was on Tython; a beacon on the temple, which once told Jedi to stay away
+and here calls them in; storms where the Force is out of balance; a ridge burnt black; greathorns as kin to the uxibeasts.
 
-**Co-op**: the quests are the party's, the valley is each player's own (their grove, their herd, their storm, from their profile).
+**Co-op**: the quests are the party's, the valley is each player's own (their grove, their herd, their storm, their stones and whoever answers them, from their profile).
 
-Tests: `smoke:valley` (PARTS=door,grove,ridge,meadow,padawan · HEROES=…), `smoke:coop-valley`.
+Tests: `smoke:valley` (PARTS=door,grove,ridge,meadow,padawan · HEROES=…), `smoke:valley-places` (PARTS=names,library,seeing),
+`smoke:coop-valley` (PARTS=meadow,library).
 
 ## Bounty hunts in the open zones (`game/bounty.js`, `data/bounties.js`)
 
@@ -512,6 +548,28 @@ own hero and tells the host (`NET_RIDE`). A partner's speeder is `net/partner-bi
 
 `smoke:speeder` (`ONLY=mate` for whoever rides with you) drives, rams, leaps, presses every key from every saddle and plays the mission as each hero;
 `smoke:coop-speeder` plays it as two.
+
+## The salt flats of Orvane, and a speeder you ride freely (`data/zone-orvane.js`, `speeder/free.js`)
+
+The first world that opens up once a hero's own story is over: an open zone of 960 m (the others are 240 to 384), reached from the ship
+in every hub. Salt Hollow is the very town of the Mandalorian's story, set in the middle, and the freighter of his prologue lies to the
+north-east (`world/zones/orvane-sets.js` runs the missions' own builders and carries them out). Nobody patrols it yet and it has no quests.
+
+- **The layout:** everything is placed by `data/zone-orvane.js` and laid by `world/zones/orvane-plan.js`. Eight places, each a landmark you
+  can see from the last one, joined by roads marked with posts. Keep a road clear for its width and 3 m more: `smoke:orvane` rides every one
+  end to end. The swells of salt (`HILLS`) are for jumping. The middle distance is left empty on purpose: that is what makes it feel big.
+- **The speeder:** a zone has one when it names where it waits (`speeder` in data/zones.js). It goes over the ground, where the chase's
+  stays put while the road runs back under it; the seat, the bikes, the hero's body and the companions' are shared (`D`, `speeder/seat.js`,
+  `speeder/mates.js`). Numbers and words are in `data/free-ride.js`. A and D turn the nose and the view together; the mouse still aims.
+  F gets on, and off once it is slow; out in the open F calls it, unless there are foes about. It is beside you at a waystone and after a fall.
+- **Fairness:** a crash costs health and speed but never the last of it, a post is brushed past, and the map's edge turns you round.
+- **Trails** (`fx/trails.js`): `layTrail(who, …)` cuts the crust for as long as you are in the zone (`fx/tracks.js` is the footprints that
+  fade), and `trailPoints(who)` gives back where they went, for a trail to be read or faked later.
+- **Paths for foes:** past 500 m across, the walking grid (`enemies/nav.js`) covers a window round the hero and slides along with them.
+- **Two players:** each has their own speeder, ridden or parked (`net/partner-bike.js`).
+
+`smoke:orvane` (`HEROES=`) rides it as each hero in about a minute each, `smoke:coop-orvane` as two. `tools/shots/zone-views.mjs` pictures any
+spot in a zone, and `tools/shots/free-ride.mjs` what you see from the saddle.
 
 ## Protect missions (holds with people to get out: game/lanes.js)
 

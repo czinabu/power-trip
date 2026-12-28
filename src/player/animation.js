@@ -32,6 +32,7 @@ import { strideArms, pistolPose, riflePose, rifleLowered, rifleRest, restGun, sp
 import { MIRROR, DIM, LEG_SCALE } from './model/rig.js';
 import { solveArm } from './anim/ik.js';
 import { poseGadget, gadgetLean, gunTucked } from './anim/gadgetpose.js';
+import { bootsLegs } from './anim/boots.js';
 import { deadEyeAim } from './gunner-flow.js';
 import { saberPose, guardPose, swingPose, steerCut, deflectPose, applySaberPose, releaseSaberPose, airGuard } from './anim/saber.js';
 import { runArmsOf, runRate } from './anim/runs.js';
@@ -464,6 +465,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
       L.ank.rotation.y  += ((f ? f[4] * (1 - w) : 0) - L.ank.rotation.y) * k;   // a locked foot keeps its heading
       return mix(3);
     });
+  } else if (player.boots && bootsLegs(dt, R, dr)){ /* BOOTS FIRST (anim/boots.js) */
   } else if (player.airDive){
     // PRONE flight — legs DEAD STRAIGHT and in line with the torso so the whole body reads as one long flat plank.
     // Forward superman: legs trail straight back (hip ~0). Reclined back-fall: feet kick out front.
@@ -871,7 +873,7 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
   // JETPACK SLAM (mando/gadgets.js jetSlam) — the arms leave the guns for the fist: cocked overhead through the wind-up,
   // driven down through the plunge, planted on the deck in the three-point landing
   const slamArms = w !== 'darksaber' && player.darkT <= 0 && (player.slamming || player.slamLandT > 0);
-  const tuck = isMando() && gunTucked();   // the gun waits low while the left arm works a gadget (anim/gadgetpose.js)
+  const tuck = gunTucked();   // the gun waits low while the left arm works a gadget (anim/gadgetpose.js)
   const dive = isMando() && !!player.flip && player.flip.kind === 'dive' && player.flip.flat > 0.25;   // THE DIVE: laid out with the guns ahead of him on the reticle (anim/agility.js)
   const hangArms = !!player.hang;   // both hands up on the lip: the guns ride on the hands
   const gunsIK = !flyingFree && !slamArms && !hangArms && player.meleeT <= 0 && player.darkT <= 0 && w !== 'fists';
@@ -1185,7 +1187,7 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
     }
   }
   // === THE GADGETS: the flame, the rocket, the birds, the throw, the grapple (anim/gadgetpose.js)
-  if (isMando()) poseGadget(dt, R, vis, mandoAimPoint(), !slamArms && !hangArms && !(player.meleeT > 0) && player.darkT <= 0);
+  poseGadget(dt, R, vis, mandoAimPoint(), !slamArms && !hangArms && !(player.meleeT > 0) && player.darkT <= 0);
   // === BESKAR PARRY — the left forearm snaps up across the body, the vambrace square to the incoming fire, for the
   // parry's window and a beat after a catch (mando/weapons.js beskarPress / beskarCatch). Laid over whatever the arm
   // was doing: the off hand lets go of a long gun's foregrip or swings the second pistol up with it.

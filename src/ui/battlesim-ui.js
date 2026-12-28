@@ -145,7 +145,7 @@ root.addEventListener('click', (e) => {
 window.addEventListener('keydown', (e) => {
   if (!BS.open) return;
   const k = e.key.toLowerCase();
-  if (k === 'p' || k === 'm') return;   // quality and music still answer anywhere
+  if (k === 'p' || k === 'm') return;   // quality still answers anywhere
   e.stopImmediatePropagation(); e.stopPropagation();
   if (k === 'tab'){ e.preventDefault(); if (!e.repeat) pickStep(e.shiftKey ? -1 : 1); return; }
   if (e.repeat){ held.add(k); return; }

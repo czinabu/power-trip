@@ -26,6 +26,7 @@ import { bindWalls, spaceInfo } from './audio/space.js';
 import './utils.js';
 import { updateParticles } from './fx/particles.js';
 import { updateRide, roadBuilt } from './speeder/drive.js';
+import { updateFree } from './speeder/free.js';
 import './speeder/mates.js';   // (whoever rides with you)
 import { SPEEDER } from './speeder/for-tests.js';
 import './fx/floaters.js';
@@ -202,6 +203,8 @@ import { riseApi } from './game/rise.js';
 import { updateQuiet, quietApi } from './game/quiet.js';
 import { taviMeetApi } from './game/tavi-meet.js';
 import { updateInHand, handApi } from './game/in-hand.js';
+import { warshipState } from './game/warship.js';
+import * as WARSHIP from './data/warship.js';
 import { updateLesson, startLesson, lessonState, clearLesson } from './game/lesson.js';
 import { playDay } from './game/tavi-scenes.js';
 import { updateTaviHome, taviHomeApi } from './game/tavi-home.js';
@@ -302,7 +305,7 @@ function tick(ts){
   const wdt = G.cutscene || coopRun.guestScene ? 0 : live ? rawDt : frozen ? 0 : dt;
   if (frozen) dt = 0;
   updateRunIn();   // a mission that walks straight into its trial, and the cut between them (game/run-in.js)
-  updateRide(G.paused || G.skillSelect ? (live ? wdt : 0) : G.mode === 'play' && !G.cutscene ? wdt : rawDt, !frozen);   // the speeder chase: the road goes by, whatever else is happening (speeder/drive.js)
+  updateRide(G.paused || G.skillSelect ? (live ? wdt : 0) : G.mode === 'play' && !G.cutscene ? wdt : rawDt, !frozen); updateFree(frozen ? 0 : dt);   // the speeder chase: the road goes by, whatever else is happening (speeder/drive.js)
   if ((!frozen || live) && (G.mode === 'play' || G.mode === 'dead')){
     G.gt += wdt;
     if (G.mode === 'play'){
@@ -480,7 +483,7 @@ import { dealHunt } from './game/bounty-deal.js';
 import { TARGETS } from './data/bounties.js';
 Object.assign(window.GAME, { hunt: { state: huntState, board: huntBoard, act: huntAct, open: openBoard, over: quarryOver, deal: dealHunt, TARGETS } });   // the bounty hunts (game/bounty.js), for tests
 Object.assign(window.GAME, { startCampaign, startChapter, nextChapter, chapters, campaignWon });
-Object.assign(window.GAME, { gate: { start: startGate, open: gateOpen, veteranKit, finale: () => shared.finale } });   // ACT IV (game/gate.js), for tests
+Object.assign(window.GAME, { gate: { start: startGate, open: gateOpen, veteranKit, finale: () => shared.finale, epilogue: gateEpilogue } });   // ACT IV (game/gate.js), for tests
 import { BS as battleSim, placeAt as battlePlace, enterSetup as battleEnter, startBattle, replayBattle, saveSetup as battleSave, loadSetup as battleLoad, clearSetup as battleClear } from './game/battlesim.js';
 import { openBattleSetup } from './ui/battlesim-ui.js';
 Object.assign(window.GAME, { battle: { BS: battleSim, open: openBattleSetup, enter: battleEnter, place: battlePlace, start: startBattle, replay: replayBattle, save: battleSave, load: battleLoad, clear: battleClear } });   // the sandbox's battle simulator (game/battlesim.js), for tests
@@ -492,7 +495,7 @@ import { queueAbilityCards, abilityCardUp } from './ui/ability-card.js';
 Object.assign(window.GAME, { meditation: { queue: queueMeditation }, abilityCards: { queue: queueAbilityCards, up: abilityCardUp } });   // a form learned in a run: the unlock card and the loadout (game/meditation.js), for tests
 Object.assign(window.GAME, { finding: findingApi, word: { state: wordState } });   // the day you found Rook, and Rook himself (game/finding.js, game/rook.js), for tests
 Object.assign(window.GAME, { herRun: runState, steps: stepsState, roll: rollState, gateOpen: gateOpenness });   // the Jedi's story (game/her-run.js, game/steps.js), for tests
-Object.assign(window.GAME, { taviMeet: taviMeetApi, taviHome: taviHomeApi, home: homeApi, dawn: dawnApi, docks: docksApi, quiet: quietApi, hand: handApi, friend: friendState });   // the end of the Mandalorian's story (game/homecoming.js), for tests
+Object.assign(window.GAME, { taviMeet: taviMeetApi, taviHome: taviHomeApi, warship: { state: warshipState, D: WARSHIP }, home: homeApi, dawn: dawnApi, docks: docksApi, quiet: quietApi, hand: handApi, friend: friendState });   // the end of the Mandalorian's story (game/homecoming.js), for tests
 import { trooperApi } from './game/trooper-story.js';
 Object.assign(window.GAME, { trooper: trooperApi, reach: reachState, returns: returnState });   // the ARC trooper's story, on the field (game/trooper-story.js), for tests
 Object.assign(window.GAME, { trail: trailApi });   // what he leaves behind him on the way (game/trail.js)
@@ -530,7 +533,7 @@ import { SANDBOX_LEVELS } from './data/sandbox.js';
 import { MISSIONS } from './data/missions.js';
 import { journeyState } from './game/journey.js';
 import { doorsOpen } from './world/doors.js';
-import { startGate, gateOpen, veteranKit } from './game/gate.js';
+import { startGate, epilogue as gateEpilogue, gateOpen, veteranKit } from './game/gate.js';
 const byLayout = id => Object.values(MISSIONS).find(m => m.level && m.level.layout === id).level;
 import { caption } from './audio/captions.js';
 import { bindKey, bindPad, keyFor, padFor } from './engine/rebind.js';
@@ -544,7 +547,7 @@ Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: (
   temple: LEVELS[0], foundry: LEVELS[1], plains: LEVELS[2],
   archive: { ...LEVELS[0], layout: 'archive', arena: 60 }, archiveRoute: MISSIONS.vault.level, sith: { ...LEVELS[2], layout: 'sith', arena: 64 },
   hall: TRAINING_LEVELS.jedi, forge: TRAINING_LEVELS.mando, dojo: SANDBOX_LEVELS.jedi, throne: SANDBOX_LEVELS.mando,
-  refuge: MISSIONS.refuge.level, pursuit: MISSIONS.pursuit.level, prison: byLayout('prison'), pens: MISSIONS.pens.level, jedhaNight: MISSIONS['jedha-night'].level, sallow: MISSIONS['after-you'].level,
+  refuge: MISSIONS.refuge.level, pursuit: MISSIONS.pursuit.level, prison: byLayout('prison'), pens: MISSIONS.pens.level, jedhaNight: MISSIONS['jedha-night'].level, sallow: MISSIONS['after-you'].level, longwater: MISSIONS['open-door'].level,
   hangar: byLayout('hangar'), approach: MISSIONS['strike-exegol'].level,
   outpost: { ...LEVELS[0], layout: 'outpost', arena: 60 }, covert: MISSIONS.covert.level, crashnight: MISSIONS.finding.level, saltflats: MISSIONS['finding-day'].level,   // (the Mando's story: data/campaign-mando.js)
   jungle: MISSIONS.order66.level, shipyard: { ...LEVELS[0], layout: 'shipyard', arena: 84 }, garrison: MISSIONS.killhouse.level, frigate: MISSIONS.chipfiles.level,   // (the ARC trooper's story: data/campaign-trooper.js)
@@ -664,5 +667,9 @@ import * as BATTALION from './allies/battalion.js';
 import { BATTALION as BATTALION_DATA } from './data/battalion.js';
 Object.assign(window.GAME, { battalion: { ...BATTALION, D: BATTALION_DATA } });   // the Jedi's calls to the clones as a whole, for tests (tools/smoke/battalion.mjs)
 import { afterYouState } from './game/after-you.js';
+import * as OPEN_DOOR from './game/open-door.js';
+import * as OPEN_DOOR_DATA from './data/open-door.js';
+import { PORT } from './world/arenas/longwater.js';
+Object.assign(window.GAME, { openDoor: { ...OPEN_DOOR, D: OPEN_DOOR_DATA, port: PORT } });   // the Jedi's last stand at Longwater (tools/smoke/open-door.mjs)
 import * as AFTER_YOU from './data/after-you.js';
 Object.assign(window.GAME, { battalionGrows: { profile: profileOf, state: growsState, line: missionLine, B: BLOCK, C: CRATE, camp: CAMP, kit: kitNow, roll: rollOf, choose: chooseKit }, afterYou: { state: afterYouState, D: AFTER_YOU } });   // the Jedi's chapter with the clones, for tests (tools/smoke/after-you.mjs)

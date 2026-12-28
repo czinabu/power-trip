@@ -13,7 +13,10 @@
      open: ['w', …], fill: 0..1,         // how much of the outskirts is built up
      tracks: { color, life },            // what a foot leaves in it, and for how many s (fx/tracks.js)
      // WHO IS OUT THERE (world/folk.js)
-     folk: { … }, herd: { … }, skiffs: { … }, devils: { … },
+     folk: { … }, herd: { …, ring: [x, z, half width, half depth] to walk }, skiffs: { … }, devils: { … },
+     // A COUNTRY YOU CAN CROSS (an open zone: data/worlds-orvane.js), where all this starts at the town's edge and not at the map's
+     inner: how wide the town's own ground is, plan: how wide its painted ground plan (world/groundplan.js),
+     road.web: [[points, half width]…], roads that bend
    }
    A backdrop kind that goes with it: saltworks, waymarks, litter (world/salt.js). */
 

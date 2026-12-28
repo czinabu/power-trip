@@ -77,6 +77,7 @@ import { clearDocks } from './docks.js';
 import { clearQuiet, quietFirst } from './quiet.js';
 import { clearInHand } from './in-hand.js';
 import { clearAura } from './aura.js';
+import { clearHeld } from './held.js';
 import { startCalm } from './aftermath.js';
 import { storyBeat, clearComms, commsBusy } from './story.js';
 import { stageHolds } from '../ui/hud-stage.js';
@@ -136,7 +137,7 @@ export function startLevel(idx, opts){
   G.hub = !!(opts && opts.hub);   // the hidden temple (game/hub.js): no foes, no waves, no run
   G.zone = (opts && opts.zone) || null; G.zoneFallT = 0;   // an open zone (game/zone.js): a mission's kit, no objectives of its own, roaming fights
   clearLesson();   // (a lesson for Tavi: game/lesson.js)
-  clearInHand();   // (a scene your hands were in: game/in-hand.js)
+  clearHeld(); clearInHand();   // (a scene your hands were in: game/in-hand.js)
   clearAura();   // (nor is anybody dead on his feet: game/aura.js)
   clearHome(); clearDawn(); clearDocks(); clearQuiet();   // (the end of one of the three stories, if that is where this starts from: game/homecoming.js, game/dawn.js, game/docks.js)
   if (!G.hub) for (const fn of runHooks()) fn();   // a run setting off (the hub's welcome tour ends: game/hub-welcome.js), before this mode puts up a panel of its own

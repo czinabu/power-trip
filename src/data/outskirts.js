@@ -18,12 +18,14 @@ export const OUTSKIRTS_STYLE = {
   kmDeck: 'none', kmWar: 'none', kmRange: 'none', kmHalls: 'none', kmArmory: 'none',
   mfForge: 'none', mfClan: 'none', mfPit: 'none', mfVault: 'none', mfHangar: 'none',
   jungle: 'forest', holdfast: 'forest',
+  zoOrvane: 'none',   // the open flats bring their own land (data/worlds-orvane.js)
   zoTython: 'none',   // the hidden valley: cliffs all round it, and its own pines and peaks past them (data/worlds.js)
   crashnight: 'rocks', saltflats: 'rocks', canyon: 'rocks', refuge: 'rocks', warcamp: 'rocks', hall: 'rocks', forge: 'rocks', approach: 'rocks', sith: 'rocks', sithGate: 'rocks',
   zoRuins: 'rocks',   // the gate ruins: a basin of black rock, the dead city's edges lost in it
   relay: 'rocks',   // a spire on a bare black headland over the sea
   pens: 'rocks',    // the Inquisitors' prison moon: black wet rock, nobody lives out there
   sallow: 'none',   // a ferry landing on the mudflats: water and mud to the horizon
+  longwater: 'none',   // a lake on one side and open grass on the other
   garrison: 'city', shipyard: 'city', chipworks: 'city', citadel: 'city',
   meltworks: 'rocks',   // the Imperial foundry cut into the ice: glacier all round it
   foundry: { siege: 'city', worlds: 'city', frozen: 'rocks' },

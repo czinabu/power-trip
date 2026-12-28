@@ -46,7 +46,7 @@ import { duelDefend, perfectStrike } from '../../enemies/duel.js';
 import { pointBlank, lastManCool, lastShotAim } from '../trooper/setups.js';
 import { gunId, ventCharged, shotMove, gunBurstStart, gunDrawn, gunHeatMul, gunSwayMul, updateGunMoves, overchargeStart, overchargeTick, overchargeShot, coveringShake } from '../gun-moves.js';
 import { gunKick, ventAct } from '../anim/gun-weight.js';
-import { layFire } from '../teachings/mando.js';
+import { layFire, scorchSweep } from '../teachings/mando.js';
 
 /* ============================================================
    MANDALORIAN — jetpack, dual blasters, flamethrower, wrist rockets
@@ -575,7 +575,7 @@ scene.add(flameLight);
 export function updateFlame(dt){
   const A = abil('flame');
   const active = isMando() && G.unlocked.flame && !!keys['f'] && player.force > 4 && G.mode === 'play' && player.darkT <= 0 && !shared.handsFull;
-  player.flaming = active;
+  player.flaming = active; if (!active || !A.ground) player.sweep = null;
   const fl = player.flameLight || (player.flameLight = flameLight);
   fl.intensity += ((active ? 5.5 + Math.random()*1.5 : 0) - fl.intensity) * Math.min(1, dt*14);   // faded, never toggled: a light count change recompiles every shader (the first-flame hitch)
   if (!active) return;
@@ -596,16 +596,17 @@ export function updateFlame(dt){
   fl.position.set(nz.x + f.x*1.6, nz.y + f.y*1.6, nz.z + f.z*1.6);
   // a roaring stream of fire fanning from the wrist: toon flame puffs that leave the nozzle white-hot and small and swell
   // as they cool in hard steps (yellow, orange, ember) into ink-rimmed smoke at the end of the stream. Emitted by time.
+  const swing = A.ground ? scorchSweep(A) * A.angle * 0.55 : 0;   // KAEL VARR's (data/teachings.js)
   player.flameEmit = (player.flameEmit || 0) + dt * 64;
   for (; player.flameEmit >= 1; player.flameEmit--){
-    const spread = rand(-A.angle, A.angle) * 0.8;
+    const spread = rand(-A.angle, A.angle) * (A.ground ? 0.5 : 0.8) - swing;
     const dx = f.x*Math.cos(spread) - f.z*Math.sin(spread), dz = f.x*Math.sin(spread) + f.z*Math.cos(spread);
     const spd = range * rand(2.2, 2.9), life = rand(0.32, 0.44);
     puff(V3(nz.x, nz.y + rand(-0.05, 0.05), nz.z), FLAME[0][1], rand(0.9, 1.3) + range*0.12, life,
-         V3(dx*spd, f.y*spd + rand(0.6,2.2), dz*spd), { ramp: FLAME, drag: 2.2, grav: -3, grow0: 0.08, shade: 0.3, inkW: 0.12 });
+         V3(dx*spd, f.y*spd + rand(0.6,2.2) - (A.ground ? spd * 0.16 : 0), dz*spd), { ramp: FLAME, drag: 2.2, grav: -3, grow0: 0.08, shade: 0.3, inkW: 0.12 });
   }
   if (Math.random() < 0.5) sparks(nz, 0xffd06a, 1, range * 2.2, { dir: f, cone: A.angle, life: 0.3, grav: -2, size: 0.4 });
-  if (A.taught === 'scorch') layFire(A, aim, range, dt);   // KAEL VARR's: it sticks where it falls (data/teachings.js)
+  if (A.ground) layFire(A, aim, range, dt);   // KAEL VARR's: it sticks where it falls (data/teachings.js)
   // the roar is a continuous loop driven by player.flaming (audio/director.js)
   G.shake = Math.max(G.shake, 0.06);   // a steady rumble, no jitter
   // light tick damage + a steady gentle push (NO per-hit hitstop/sfx — that was the "spazz")

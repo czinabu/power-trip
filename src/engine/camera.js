@@ -398,7 +398,7 @@ export function updateCamera(dt){
   if (adsFly) lift *= 0.3;   // don't drift the reticle's eye-line while aiming
   camLift += (lift - camLift) * Math.min(1, dt*2);
   const bike = !!(player.ride && player.ride.kind === 'bike');   // (in the saddle: far enough back for the speeder and the road beside it)
-  const rest = (jedi ? C.ja.range : C.mandoDist) * (bike ? C.rideDist : 1), wantDist = (rest + pullback + frame) * distMul;
+  const rest = (jedi ? C.ja.range : C.mandoDist) * (bike ? C.rideDist + (shared.rideView ? 0.12 + 0.3 * shared.rideView.k : 0) : 1), wantDist = (rest + pullback + frame) * distMul;
   // draw back quicker than we settle in, so a closing pack is framed before it lands its first hit
   camDist += (wantDist - camDist) * Math.min(1, dt * (wantDist > camDist ? 3.5 : 2.2) * S.zoomRate);   // (the style's zoomRate: a gentler push in and out)
   // CAMERA DISTANCE (Settings): what the player's own share of the resting distance adds or takes, on top of all that. Aiming
@@ -596,7 +596,7 @@ export function updateCamera(dt){
   // previewing the FOV setting (often while paused, dt = 0): snap so the view follows the slider at once
   camFov = G.fovPreview ? restFov : camFov + (restFov - camFov) * Math.min(1, dt * (player.zoom || adsCut > 0 ? C.adsIn : lastAds ? C.adsOut : 7));
   if (adsCut > 0 || player.zoom) lastAds = true; else if (Math.abs(restFov - camFov) < 0.5) lastAds = false;
-  const kickWant = player.zoom ? 0 : (adsCut > 0 ? 0 : (player.dashT > 0 ? 10 : 0) + clamp(speed * 0.2, 0, 6) + (isTrooper() ? TROOPER.sprint.fov * (player._sprK || 0) : 0)) + (stance().fovKick || 0) + (jedi ? LV.kick : 0);   // (no speed kick down the sights)
+  const kickWant = player.zoom ? 0 : (adsCut > 0 ? 0 : (player.dashT > 0 ? 10 : 0) + (bike && shared.rideView ? 7 * shared.rideView.k + 4 * shared.rideView.boost : 0) + clamp(speed * 0.2, 0, 6) + (isTrooper() ? TROOPER.sprint.fov * (player._sprK || 0) : 0)) + (stance().fovKick || 0) + (jedi ? LV.kick : 0);   // (no speed kick down the sights)
   kickS = G.fovPreview ? kickWant : kickS + (kickWant - kickS) * ease(player.zoom || adsCut > 0 ? Math.max(S.fovRate, C.adsIn) : S.fovRate, dt);   // (going down the sights clears it as fast as the zoom comes in)
   const swing = clamp(kickS - fovPunch - PUNCH_FOV * pw - lw * DUEL.lock.cam.fov * (0.5 + 0.5 * Math.abs(LOCK_CAM.bal)), -S.fovSwing, S.fovSwing);
   const fov = kw > 0 ? KC.fov : camFov + swing;   // (the kill cam is a cut of its own, on its own lens)
@@ -610,6 +610,8 @@ export function updateCamera(dt){
    the crosshair's ray), so a burst still going when the shot cut away was fired along the cinematic lens, off to the side. Once a
    frame is drawn the camera goes back to where play had it (carried along with the hero, and turned as they've looked round since). */
 const PLAY = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), fov: 60, yaw: 0, at: new THREE.Vector3() }, UP = new THREE.Vector3(0, 1, 0), TURN = new THREE.Quaternion();
+/* what he rides has carried him so far this frame, and the lens with him: its lag is for his own feet (speeder/free.js) */
+export function carryView(x, y, z){ for (const v of [camera.position, jaLoc, jaTarget]){ v.x += x; v.y += y; v.z += z; } }
 export function playLens(){
   bringBack();   // (whoever of yours stood in front of the shot)
   if ((KC.w <= 0 && !shared.opening.on && !shared.look.on) || G.mode !== 'play' || G.cutscene || G.paused || G.sbMenu || G.skillSelect || G.sbPlan) return;

@@ -150,7 +150,7 @@ on('ctl', (m) => {
   if (net.role !== 'host') return;
   const e = enemies.find(o => o.nid === m.n);
   if (!e || e.dead || e.converted || e.state === 'spawn' || e.state === 'fade') return;
-  if (!CTL[m.s] || (e.t.heavy && m.s !== 'recover' && m.s !== 'stagger')) return;
+  if (!CTL[m.s] || (e.t.heavy && m.s !== 'recover' && m.s !== 'stagger' && m.s !== 'stasis')) return;
   e.state = m.s; e.st = m.st; e.heldAt = performance.now();
   if (m.v) e.vel.set(m.v[0], m.v[1], m.v[2]);
   if (m.up > 0) haulFoe(e, 0, 1 / m.up);   // (a guest's takedown: enemies/haul.js)

@@ -35,6 +35,7 @@ your guard when you are tired. Everything below is those two things again, and t
 | The men who said no | `lothal`, `hoth`, `trial-knight`, `jakku` | opens a block with clones in it as well as children, who walk out hand in hand; holds a trench beside two flags; opens a crate of armour nobody ever wore | `game/battalion-grows.js`, `data/battalion-grows.js`, `allies/kit.js`, `data/front.js` |
 | The loss in your hands | the end of `mustafar` | holds up a door that only shuts from Vael's side, until he asks for it to be let go | `game/last-ship.js`, `world/last-door.js`, `fx/haze.js`, `data/last-ship.js` |
 | The choice | the end of `chase` | stands over her with the blade lit: a press strikes, F held puts it out and leaves a hand where it was | `game/dock.js`, `ui/two-ways.js`, `data/dock.js` |
+| What it cost | `open-door`, the chapter before Jedha | holds three stretches of a dyke with the whole battalion; puts the blade out and walks up to a man who is aiming at them; calls the charge; stands at the roll and gives a lightsaber away | `game/open-door.js`, `data/open-door.js`, `world/arenas/longwater.js`, `data/front.js` |
 | The fight that turns on it | the third phase of Vexis | uses the opening Ilsa's count makes, or General Kast's if she is dead | `game/friend-opens.js`, `data/friend-opens.js` |
 | The morning | after the last blow, a year on | walks in with her practice blade and does one, two, wait, three with her; or gives the count to a class she isn't in | `game/dawn.js`, `data/dawn.js` |
 
@@ -53,13 +54,32 @@ The chapter has two moving fronts, one after the other (`data/front.js` `sallowY
 the paint pots of their yard on Tython (`game/clone-yard.js`). In co-op the host's colours are on every screen.
 Tests: `npm run smoke:battalion-grows`, `npm run smoke:coop-battalion-grows`.
 
+**The Open Door** is what it costs. Everything it remembers is in the run's story (`G.story`), so later words ask it with `by`:
+
+| Key | What it is |
+| --- | --- |
+| `chips` | the night before: `stand` (thirty-one men with their chips still in hold the line with you) or `keep` (they wait aboard the last ship). A choice marked `late: true` is asked on a card of its own once the chapter before it is quite over, by `nextChapter` |
+| `fallen` | names. A stretch that gives ground costs a few of the men who held it (`LOSS.falls`) |
+| `sexton`, `needle`, `wick`, `hollis` | `'lost'`, when the stretch they lead stays taken for `LOSS.time` seconds with no hero near it. You are told at `LOSS.warn` |
+| `roll` | `whole`, `few` or `many`, worked out from the rest (`rollOfNames`): the endings and Spearhead read this one |
+| `hilt` | who has the General's lightsaber: `sera` or `his` |
+
+A retry puts back what was so when that objective began. At home the names go on the door in the yard (`profile.battalion.wall`, written as the
+roll ends; Latch and Index are on it from the start), whoever is lost isn't there (`battalion.gone`), and Wick's tent, tied from the outside
+until then, is open.
+
+![The dyke, the tone on the road and on the ramp, the walker, the roll of names, the saber](screenshots/open-door.jpg)
+
 ![The pens, the trench on Hoth, the crate and the yard](screenshots/battalion-grows.jpg)
 
 **Who tests you has been in the mission with you.** Tarn keeps the refuge's ramp, Sera comes out of the cell you open, and Kast is
-in the trench on Hoth. In the walk after it they go and stand where the duel starts, say what the trial's card would have had them
-say as you walk over, and the trial begins with no card and no page (`src/game/run-in.js`; what waits, and until when:
+in the trench on Hoth. When it is won they put their blade away and walk up to you while the closing words are said, with no marker
+and no prompt, and once they are there it cuts to the two of you face to face: what the trial's card would have had them say is the
+first part of the duel's entrance, and the blades come out at the end of it (`src/game/run-in.js`; what waits, and until when:
 `docs/state-machines.md`). To do it for another trial: the guest on the mission (`guests`, with `post: [x, z]` for one who keeps their
-ground or `joins: { at, from, line }` for one who comes in part-way), an `into` on the mission's `doorway`, and a `talk` on the trial.
+ground or `joins: { at, from, line }` for one who comes in part-way), an `into` on the mission's `doorway` (with `from`, where you stand for the talk), and a `talk` on the trial.
+
+![Tarn walks up, and the two of you talk before the blades come out](screenshots/trial-meeting.jpg)
 
 ## The trooper's
 
@@ -90,6 +110,27 @@ objective, a guest's own trooper), and somebody who chose before the story asked
 meant to be as strong as each other: change what one of them gets in The Last Assault and change the other's.
 
 The mission reaches all of it through one door, `game/trooper-story.js`: its objective kinds, what runs every frame, and what puts it away.
+
+## Act IV's: the warship
+
+Chapter 5 of Act IV, for whoever is playing it: `gate-warship` in `src/data/campaign-gate.js`, the mission itself in
+`src/data/missions-boarding.js`, and everything special about it in `src/data/warship.js` (words, lenses, numbers) and
+`src/game/warship.js`.
+
+- **The way up** (`game/film-warship.js`): the ship over Jedha, filmed on a small model of it with the arena hidden. `dropWarship()` takes it
+  down again, and it is always called when no scene is on.
+- **The guns** fire on the temple while you cut their couplings: three at a time, then two, then one, further apart each time (`GUNS`).
+  They can't hurt you. The reactor dims the deck as it draws breath, and Kast says what each one did, from under it.
+- **The empty hold** (objective kind `cradle`): you put your hand where the vessel's was, and Kharel speaks for the first time, a
+  different thing to each hero. A party hears what he says to the host's.
+- **Kast, before the last stair** (a quiet scene, `QUIET.gate`): she is humming his three notes, and gives you her lightsaber. That is
+  left in the story as `kast: 'held'` (`leaves` on a quiet scene), and the last choice and the ending say so. A run that was past
+  this chapter before it was there hasn't got it, and hears the words as they were.
+- The mission alone, from the Missions page, has the guns and the hold but not the scene on the steps.
+
+`npm run smoke:warship` plays it for all three heroes, `npm run smoke:coop-warship` as two.
+
+![The way up, the guns, the empty hold, and Kast's lightsaber](screenshots/warship-chapter.jpg)
 
 ## Pieces to build with
 
@@ -186,9 +227,10 @@ upgrade page. The words, the lenses and the places are in `src/data/quiet.js`; `
 | ARC trooper | The archive | Brisk | a ration bar he can't open |
 | ARC trooper | Mustafar | Vant | the Captain's rifle, clean since the first time |
 | ARC trooper | Spearhead | General Kast | why she chose the three of you |
+| Act IV | The Warship | General Kast | a tune she doesn't know she is humming |
 
 - **Adding one**: an entry under its story and chapter id, and a set. A beat's `act` goes to the set; `ask` is F, by the names in
-  `data/handwork.js`. `{ by: 'ossik', trusted: beat, else: beat }` is a beat that goes by a choice; a whole scene can too (`by` on the entry).
+  `data/handwork.js`. `leaves: { id: key }` is what a scene leaves in the story, as a choice's answer is. `{ by: 'ossik', trusted: beat, else: beat }` is a beat that goes by a choice; a whole scene can too (`by` on the entry).
 - **Hands follow things, never the other way round**: move the cup, and `C.you.hand(1, on(cup))` keeps up with it. A hand reaches 0.7 m;
   past that the body leans.
 - The place is the chapter's own map with most of its light taken out (`night`), or the hero's ship. `dim: false` leaves the light alone.
@@ -249,6 +291,7 @@ guest with another story in the host's hub (`HOST=`).
 - `npm run smoke:coop-rook` plays them as two, with the host leaving in the middle of the ending as well.
 - `npm run smoke:ilsa` and `npm run smoke:coop-ilsa` are the same for the Jedi's (`ONLY=steps,pages,ship,dock,pell,joss,friend,dawn`).
 - `npm run smoke:after-you` and `npm run smoke:coop-after-you` play the chapter with the clones (`ONLY=search,wall,landing,ramp,…`).
+- `npm run smoke:open-door` and `npm run smoke:coop-open-door` play the battalion's stand (`ONLY=ask,hold,lost,stand,keep,charge,roll,names,…`).
 - `npm run smoke:brothers` and `npm run smoke:coop-brothers` are the same for the trooper's (`ONLY=night,ramp,stay,calls,loose,door,order,warned,left,home,ended`).
 - `npm run smoke:returns` and `npm run smoke:coop-returns` play every choice that comes back, both ways (`ONLY=pens-saved,road-marked,…`).
 - `npm run smoke:quiet` and `npm run smoke:coop-quiet` play the quiet scenes, alone and as two (`ONLY=tea,skip,…`, `HOST=mando`).

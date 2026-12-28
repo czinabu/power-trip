@@ -184,7 +184,10 @@ const aboard = () => {
     const n = live(); if (!n) return fail('nobody was left on the ground');
     until(() => E.t > 6.6, 500); if (live()) return fail('they were still there');
     GAME.spawnEnemy('grunt', T.P().clone().set(0, 0, 0)); T.step(3); if (live()) return fail('a late one stayed');
-    if (!until(() => shared.levelPhase === 'travel', 60 * 40)) return fail('the chapter never closed');
+    // (Jakku's close ends on a quiet scene of about a minute, data/quiet.js: sat through the first time, and moved on from with F held the second)
+    let quiet = 0, held = false; const f = (on) => { if (on !== held){ held = on; document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: 'f', code: 'KeyF', bubbles: true })); } };
+    const closed = until(() => { const at = GAME.hand.state().id === 'quiet'; if (at) quiet++; f(at && go === 'second' && quiet > 60); return shared.levelPhase === 'travel'; }, 60 * 120); f(false);
+    if (!closed) return fail('the chapter never closed'); if (!quiet) return fail('its quiet scene never came'); if (go === 'second' && quiet > 60 * 8) return fail('F held doesn\'t move on from its quiet scene');
     if (!G.stanceUnlocked.shien) return fail('no form was handed over'); out.push(n + ' left behind');
   }
   return { ok: true, say: out.join(', then ') + ', and it closed both times' };

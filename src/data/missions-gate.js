@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// ACT IV · THE SITH GATE: its five missions (data/campaign-gate.js plays them as chapters; the Missions page lists them
+// ACT IV · THE SITH GATE: its missions (data/campaign-gate.js plays them as chapters; the Missions page lists them
 // under their own shelf once any hero's campaign is beaten). The fields are data/missions.js's. One voice for every
 // hero, as the trooper's story does: a party of any mix hears the same story.
 //

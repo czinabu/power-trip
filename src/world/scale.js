@@ -40,6 +40,41 @@ function pour(grp, K, bins, colour){
   }
 }
 
+/* the bones themselves, lying along x with the skull at −x: three geometries, and `posts`, what of them stands in the way on the ground
+   ([x, z, r, from, to]: the open flats of Orvane have one you can ride through, zones/orvane-sets.js) */
+export function bonesOf(o){
+  const R = rng(o.seed || 3), len = o.len ?? 300, H = o.h ?? 62, bone = [], old = [], posts = [];
+  const curl = t => Math.sin(t * 2.4 - 0.5) * len * 0.09, size = t => Math.pow(Math.sin(PI * Math.min(1, 0.16 + t * 0.84)), 0.8);   // t: 0 the neck … 1 the tail
+  const n = 15;
+  for (let i = 0; i < n; i++){
+    const t = i / (n - 1), x = (t - 0.4) * len, z = curl(t), s = size(t), rh = H * s, rw = H * 0.62 * s;
+    if (rh < 6) continue;
+    for (const q of [-1, 1]){
+      const gone = R() < 0.16 ? 0.35 + R() * 0.3 : 1, pts = [];
+      for (let k = 0; k <= 9; k++){ const u = k / 9 * gone; pts.push(new THREE.Vector3(x + (u * u) * H * 0.16, rh * (1.04 * Math.cos(u * PI * 0.5) - 0.04), z + q * rw * Math.pow(Math.sin(u * PI * 0.8), 0.8) * (1 + 0.1 * Math.sin(i)))); }
+      const c = new THREE.CatmullRomCurve3(pts), tube = new THREE.TubeGeometry(c, 14, H * 0.034 * (0.6 + s * 0.6), 6), p = tube.attributes.position, v = new THREE.Vector3();
+      for (let j = 0; j <= 14; j++){ const m = c.getPointAt(j / 14), thin = 1.25 - Math.pow(j / 14, 2) * 1.05; for (let e = 0; e <= 6; e++){ const id = j * 7 + e; v.fromBufferAttribute(p, id).sub(m).multiplyScalar(thin).add(m); p.setXYZ(id, v.x, v.y, v.z); } }
+      (i % 3 ? bone : old).push(tube);
+      for (let j = 5; j <= 14; j++){ const m = c.getPointAt(j / 14); if (m.y < 9) posts.push([m.x, m.z, H * 0.034 * (0.6 + s * 0.6) * (1.25 - Math.pow(j / 14, 2) * 1.05), Math.max(0, m.y - 2.2), m.y + 1.6]); }
+    }
+  }
+  for (let i = 0; i < 34; i++){   // the backbone, a fin on every joint
+    const t = i / 33, s = size(t), x = (t - 0.4) * len, z = curl(t), y = H * s, r = H * 0.07 * (0.35 + s);
+    bone.push(new THREE.CylinderGeometry(r, r * 1.15, len / 33 * 0.72, 7).rotateZ(PI / 2).translate(x, y, z)); old.push(new THREE.ConeGeometry(r * 0.62, r * 3.4, 4).scale(1, 1, 0.4).rotateZ(-0.35).translate(x, y + r * 1.9, z));
+  }
+  // the skull, jaw in the salt: a long wedge, horns swept back, the hollow of an eye
+  const S = H * 0.62, sx = -0.4 * len - S * 1.0, sy = H * size(0) * 0.5, sz = curl(0), skull = new THREE.IcosahedronGeometry(1, 2), sp = skull.attributes.position;
+  for (let i = 0; i < sp.count; i++){ const x = sp.getX(i), y = sp.getY(i), z = sp.getZ(i), f = (1 - x) / 2; sp.setXYZ(i, x * S * 1.35, y * S * (0.62 - f * 0.3) - f * f * S * 0.35, z * S * (0.66 - f * 0.36)); }
+  bone.push(skull.translate(sx, sy + S * 0.25, sz));
+  for (const q of [-1, 1]){
+    for (let k = 0; k < 3; k++) old.push(new THREE.ConeGeometry(S * 0.12, S * (1.3 - k * 0.25), 6).rotateZ(-1.05 - k * 0.12).rotateY(q * (0.3 + k * 0.25)).translate(sx + S * (1.2 - k * 0.2), sy + S * (0.85 - k * 0.32), sz + q * S * (0.35 + k * 0.14)));
+    for (let k = 0; k < 7; k++) old.push(new THREE.ConeGeometry(S * 0.05, S * 0.34, 5).rotateX(PI).translate(sx - S * (0.15 + k * 0.15), sy - S * (0.12 + k * 0.045), sz + q * S * (0.42 - k * 0.035)));
+  }
+  const eye = [-1, 1].map(q => new THREE.SphereGeometry(S * 0.17, 9, 6).scale(1.2, 0.8, 0.5).translate(sx - S * 0.12, sy + S * 0.42, sz + q * S * 0.36));
+  for (const [k, r] of [[-1.05, 0.2], [-0.62, 0.34], [-0.1, 0.52], [0.42, 0.5]]) posts.push([sx + S * k, sz, S * r, 0, sy + S * 0.7]);
+  return { bone: mergeGeometries(bone.map(flat)), old: mergeGeometries(old.map(flat)), eye: mergeGeometries(eye.map(flat)), posts, H };
+}
+
 export const SCALE = {
   /* rows: [{ d: metres past the edge, h, w, n, shape: butte | peak | needle, colors, snow, line, slim, skip: [[az, half-angle]] }] */
   ranges(grp, o, half, R0, K){
@@ -89,36 +124,10 @@ export const SCALE = {
   /* THE LEVIATHAN: ribs, backbone and a skull sunk in the ground, lying across the bearing `az`, `d` metres out. After the krayt
      skeleton C-3PO walks past on the Dune Sea, at the size of a thing that ate them */
   leviathan(grp, o, half, R0, K){
-    const R = rng(o.seed || 3), len = o.len ?? 300, H = o.h ?? 62, g = new THREE.Group(), bone = [], old = [], dist = edge(o.az, K.lim()) + (o.d ?? 260);
-    const curl = t => Math.sin(t * 2.4 - 0.5) * len * 0.09, size = t => Math.pow(Math.sin(PI * Math.min(1, 0.16 + t * 0.84)), 0.8);   // t: 0 the neck … 1 the tail
-    const n = 15;
-    for (let i = 0; i < n; i++){
-      const t = i / (n - 1), x = (t - 0.4) * len, z = curl(t), s = size(t), rh = H * s, rw = H * 0.62 * s;
-      if (rh < 6) continue;
-      for (const q of [-1, 1]){
-        const gone = R() < 0.16 ? 0.35 + R() * 0.3 : 1, pts = [];
-        for (let k = 0; k <= 9; k++){ const u = k / 9 * gone; pts.push(new THREE.Vector3(x + (u * u) * H * 0.16, rh * (1.04 * Math.cos(u * PI * 0.5) - 0.04), z + q * rw * Math.pow(Math.sin(u * PI * 0.8), 0.8) * (1 + 0.1 * Math.sin(i)))); }
-        const c = new THREE.CatmullRomCurve3(pts), tube = new THREE.TubeGeometry(c, 14, H * 0.034 * (0.6 + s * 0.6), 6), p = tube.attributes.position, v = new THREE.Vector3();
-        for (let j = 0; j <= 14; j++){ const m = c.getPointAt(j / 14), thin = 1.25 - Math.pow(j / 14, 2) * 1.05; for (let e = 0; e <= 6; e++){ const id = j * 7 + e; v.fromBufferAttribute(p, id).sub(m).multiplyScalar(thin).add(m); p.setXYZ(id, v.x, v.y, v.z); } }
-        (i % 3 ? bone : old).push(tube);
-      }
-    }
-    for (let i = 0; i < 34; i++){   // the backbone, a fin on every joint
-      const t = i / 33, s = size(t), x = (t - 0.4) * len, z = curl(t), y = H * s, r = H * 0.07 * (0.35 + s);
-      bone.push(new THREE.CylinderGeometry(r, r * 1.15, len / 33 * 0.72, 7).rotateZ(PI / 2).translate(x, y, z)); old.push(new THREE.ConeGeometry(r * 0.62, r * 3.4, 4).scale(1, 1, 0.4).rotateZ(-0.35).translate(x, y + r * 1.9, z));
-    }
-    // the skull, jaw in the salt: a long wedge, horns swept back, the hollow of an eye
-    const S = H * 0.62, sx = -0.4 * len - S * 1.0, sy = H * size(0) * 0.5, sz = curl(0), skull = new THREE.IcosahedronGeometry(1, 2), sp = skull.attributes.position;
-    for (let i = 0; i < sp.count; i++){ const x = sp.getX(i), y = sp.getY(i), z = sp.getZ(i), f = (1 - x) / 2; sp.setXYZ(i, x * S * 1.35, y * S * (0.62 - f * 0.3) - f * f * S * 0.35, z * S * (0.66 - f * 0.36)); }
-    bone.push(skull.translate(sx, sy + S * 0.25, sz));
-    for (const q of [-1, 1]){
-      for (let k = 0; k < 3; k++) old.push(new THREE.ConeGeometry(S * 0.12, S * (1.3 - k * 0.25), 6).rotateZ(-1.05 - k * 0.12).rotateY(q * (0.3 + k * 0.25)).translate(sx + S * (1.2 - k * 0.2), sy + S * (0.85 - k * 0.32), sz + q * S * (0.35 + k * 0.14)));
-      for (let k = 0; k < 7; k++) old.push(new THREE.ConeGeometry(S * 0.05, S * 0.34, 5).rotateX(PI).translate(sx - S * (0.15 + k * 0.15), sy - S * (0.12 + k * 0.045), sz + q * S * (0.42 - k * 0.035)));
-    }
-    const eye = [-1, 1].map(q => new THREE.SphereGeometry(S * 0.17, 9, 6).scale(1.2, 0.8, 0.5).translate(sx - S * 0.12, sy + S * 0.42, sz + q * S * 0.36));
-    K.put(g, mergeGeometries(bone.map(flat)), K.mat(o.color ?? 0xeadfca), 0, 0, 0); K.put(g, mergeGeometries(old.map(flat)), K.mat(o.color2 ?? 0xcbb79c), 0, 0, 0); K.put(g, mergeGeometries(eye.map(flat)), K.mat(o.dark ?? 0x4a3038), 0, 0, 0);
+    const g = new THREE.Group(), B = bonesOf(o), dist = edge(o.az, K.lim()) + (o.d ?? 260);
+    K.put(g, B.bone, K.mat(o.color ?? 0xeadfca), 0, 0, 0); K.put(g, B.old, K.mat(o.color2 ?? 0xcbb79c), 0, 0, 0); K.put(g, B.eye, K.mat(o.dark ?? 0x4a3038), 0, 0, 0);
     g.traverse(q => { q.userData.noDetail = true; });
-    g.position.set(Math.cos(o.az) * dist, -H * 0.04, Math.sin(o.az) * dist); g.rotation.y = -o.az - PI / 2 + (o.turn || 0); grp.add(g); g.updateMatrixWorld(true);
+    g.position.set(Math.cos(o.az) * dist, -B.H * 0.04, Math.sin(o.az) * dist); g.rotation.y = -o.az - PI / 2 + (o.turn || 0); grp.add(g); g.updateMatrixWorld(true);
   },
   /* rows like `ranges`, of stepped towers: bands of lit storeys, a beacon on the crown */
   pinnacles(grp, o, half, R0, K){

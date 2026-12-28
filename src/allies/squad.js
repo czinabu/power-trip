@@ -112,6 +112,8 @@ export const squadIn = (x, z, r) => allies.filter(a => standing(a) && !a.def.aid
 // (a chapter's `guests`: game/mission.js)
 // a kit handed over whole as a mode starts (game/progression.js carryPowers): its clones are called in with the squad
 // (trooperSquad, which counts them), never one at a time into a hub or past a mission's own cap
+// a squadmate this run's story has lost (the Jedi's Wick: data/open-door.js) isn't called in again in it
+const lostNow = (name) => G.chapter >= 0 && !!G.story && G.story[name.toLowerCase()] === 'lost';
 let held = false;
 export function carrying(fn){ const was = held; held = true; try { fn(); } finally { held = was; } }
 export function addSquadmate(at, opts){
@@ -119,7 +121,7 @@ export function addSquadmate(at, opts){
   if (shared.arenaLevel && shared.arenaLevel.ride && !(opts && opts.ride)) return null;   // (nobody walks beside a speeder; an apprentice has one: `ride`, speeder/mates.js)
   if (allies.length >= ((opts && opts.cap) || SQUAD.max)) return null;
   if (guest()){ squadLink.add(); return null; }   // co-op guest: the host's browser runs the squad
-  const full = [...(heroKey(SQUAD.roster) || SQUAD.roster.jedi)], askRole = opts && opts.role;
+  const full = (heroKey(SQUAD.roster) || SQUAD.roster.jedi).filter(d => !lostNow(d.name)), askRole = opts && opts.role;
   const team = full[0]; if (!askRole) for (const r of recruits()) full.splice(r.at, 0, r.def);   // (somebody you brought home: game/hoth-home.js)
   const roster = askRole && full.some(d => d.role === askRole) ? full.filter(d => d.role === askRole)
     : full.filter(d => !d.need || d.need === 'threl' || G.unlocked[d.need]);   // (a specialist the run hasn't earned yet waits)
@@ -160,9 +162,11 @@ export function holdSquadSlot(on){ slotHold.n = on ? 1 : 0; }
 // THE SECOND'S RALLY (the trooper's apprentice): while the hero is down, the squad hits this much harder
 let rally = 1;
 export function setSquadRally(m){ rally = m > 0 ? m : 1; }
-export function spawnSquad(n, at){
+// names: which of the hero's roster, when a mission says (data/missions.js squadMen)
+export function spawnSquad(n, at, names = null){
   if (n > 0 && slotHold.n > 0){ n--; slotHold.n--; }
-  for (let i = 0; i < n; i++) addSquadmate(at && { x: at[0] + (i % 2 ? 1.6 : -1.6) * (1 + (i >> 1)), z: at[1] - 1.2 * (i >> 1) });
+  const who = names ? names.map(q => (heroKey(SQUAD.roster) || []).find(d => d.name === q)).filter(d => d && !allies.some(a => a.def === d)) : [];
+  for (let i = 0; i < n; i++) addSquadmate(at && { x: at[0] + (i % 2 ? 1.6 : -1.6) * (1 + (i >> 1)), z: at[1] - 1.2 * (i >> 1) }, who[i] && { def: who[i] });
   SQ.fYaw = SQ.fYawT = G.yaw;
 }
 // the ARC trooper never fights alone: top its squad up to TROOPER.squadMin in every mode but the training grounds
@@ -1593,6 +1597,8 @@ export function handWalk(a, x, z, speed, dt, straight){
 // ON THE LONG ROAD they ride, and speeder/mates.js has their feet: what it borrows of the squad's
 export const squadRide = { step: null };
 const RIDE_HANDS = { shoot: (a, e) => shoot(a, e), cut: (a, e, dt) => meleeAlly(a, e, dt, 0), body: (...w) => bodyStep(...w) };
+// no marker on them: in a scene played in your hands (game/held.js), or coming over to talk to you (game/run-in.js)
+const plain = (a) => !!shared.handsFull || a.def.name === shared.meeting;
 function updateAlly(a, dt, medic, pp){
   const g = a.group, u = g.userData, p = g.position;
   if (a.hb && a.hb.applied){ p.y -= a.hb.applied; a.hb.applied = 0; }   // (a flip's or hop's height last frame: off again before the squad moves it)
@@ -1601,7 +1607,7 @@ function updateAlly(a, dt, medic, pp){
   if (a.flash > 0){ a.flash -= dt; u.bodyMat.emissive.setHex(0xff4a3a); u.bodyMat.emissiveIntensity = 1.4; }
   else u.bodyMat.emissiveIntensity = 0;
   a.tag.position.set(p.x, p.y + 2.75 * a.t.scale + (standing(a) ? 0 : -1.6), p.z);
-  a.tag.rotation.y += dt * 2; a.tag.visible = !shared.handsFull; if (g.userData.friendRing) g.userData.friendRing.visible = !shared.handsFull;   // (nobody wears a marker in a scene: game/held.js)
+  a.tag.rotation.y += dt * 2; a.tag.visible = !plain(a); if (g.userData.friendRing) g.userData.friendRing.visible = !plain(a);   // (nobody wears a marker in a scene: game/held.js)
   a.tag.material.color.setHex(standing(a) ? ALLY_COLOR : ALLY_DOWN);
   updateAllyBar(a);
   updateFriendRing(g, !standing(a));
@@ -1867,7 +1873,7 @@ function updatePuppet(a, dt){
   g.rotation.y += Math.atan2(Math.sin(a.wantYaw - g.rotation.y), Math.cos(a.wantYaw - g.rotation.y)) * k;
   a.hp = a.netHp * a.maxHp;
   a.tag.position.set(p.x, p.y + 2.75 * a.t.scale + (standing(a) ? 0 : -1.6), p.z);
-  a.tag.rotation.y += dt * 2; a.tag.visible = !shared.handsFull; if (g.userData.friendRing) g.userData.friendRing.visible = !shared.handsFull;
+  a.tag.rotation.y += dt * 2; a.tag.visible = !plain(a); if (g.userData.friendRing) g.userData.friendRing.visible = !plain(a);
   a.tag.material.color.setHex(standing(a) ? ALLY_COLOR : ALLY_DOWN);
   updateAllyBar(a);
   updateFriendRing(g, !standing(a));

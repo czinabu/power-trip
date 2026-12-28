@@ -43,6 +43,7 @@ export const STAGE = {
     archive: { goal: 'Get the archivists out, then reach the Ledger\'s vault.', off: ['MASTER VAEL'] },
     refuge: { goal: 'Hold the ramp until the last transport is loaded.', off: ['MASTER VAEL'] },
     'trial-first': { goal: 'Trial: break the Wall\'s guard and beat Tarn Odo.', off: ['MASTER VAEL'] },
+    'open-door': { goal: 'Hold the dyke until the ships are away.', off: ['GENERAL KAST'] },
     'after-you': { goal: 'Search the landing. Find the transport, and whoever has the children.', off: ['MASTER VAEL'] },
     lothal: { ship: { alt: 96, side: 1, chase: false }, goal: 'Walk RX-4 to the gate and open the pens.', off: ['MASTER VAEL'] },
     'trial-acrobat': { goal: 'Trial: ground Sera Quill and beat her.', off: ['MASTER VAEL'] },
@@ -86,5 +87,9 @@ export const STAGE = {
     jakku: { goal: 'Find out what the foundry makes, and shut it down.', off: ['THE CAPTAIN'] },
     mustafar: { goal: 'Take the gate, hold it, and reach his command post.', off: ['THE CAPTAIN'] },
     spearhead: { oneshot: true },
+  },
+  // ACT IV (data/campaign-gate.js)
+  gate: {
+    'gate-warship': { goal: 'Get aboard, kill the guns, and find out what it carried.', film: 'warship' },
   },
 };

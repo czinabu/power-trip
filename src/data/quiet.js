@@ -8,11 +8,14 @@
 // pays something: the second cup (data/dawn.js), the knocking (data/campaign-mando.js), the bucket (data/homecoming.js), the
 // class (data/dawn.js), the three beds (data/lift-door.js).
 //
+//   (`gate`: ACT IV's, whoever is playing it. data/warship.js says what it answers)
 //   [story][chapter]   it comes at the close of that chapter, before what the chapter hands you and the upgrade page
 //     where    the two lines in the corner as it comes up
-//     place    'field': the chapter's own map, built again and empty · 'ship': that hero's ship, on its way somewhere
+//     place    'field': the chapter's own map, built again and empty · 'ship': that hero's ship, on its way somewhere · 'map': another
+//              mission's map (`map`: its id, or a level's number)
+//     leaves   what it leaves in the story, as a choice's answer is left: { id: key } (game/choices.js). Gone past or not
 //     at       [x, z, yaw] of its frame on that map: +z out of it toward the lens, +x to the right of whoever is looking
-//     dim      false: the light stays as it is (a place that is dark enough already)
+//     dim      false: the light stays as it is (a place that is dark enough already) · under: it has the sky and the light of this mission's night
 //     with     who is there ({ by: a choice, … } if that depends) · them: [x, z, yaw] in the frame, high: m up what they sit on (0: on their feet)
 //     sit      the same for you: m up what you sit on
 //     set      which of game/quiet-sets.js lays it out, and does what a beat's `act` asks
@@ -356,6 +359,36 @@ export const QUIET = {
         { shot: 'hands', act: 'shake', for: 1.6 },
         { shot: 'two', ...kast('Go and get your brother, trooper.', { gap: 0.6 }) },
         { shot: 'out', act: 'let', for: 2.4 },
+      ],
+    },
+  },
+
+  /* ==================== ACT IV ==================== */
+  gate: {
+    // one of yours is humming already (data/warship.js)
+    'gate-warship': {
+      where: ['JEDHA, THE TEMPLE STEPS', 'BEFORE THE LAST STAIR'], place: 'map', map: 0, under: 'gate-wake', at: [0, 20.5, 0], leaves: { kast: 'held' },
+      with: KAST, them: [-0.56, 0, 1.2], high: 0, sit: 0, you: [0.56, null, 0, -1.2], set: 'hers',
+      shots: {
+        wide: { from: [1.1, 1.0, 4.9], to: [0, 2.5, 0], fov: 48, push: 0.06 },
+        them: { from: [0.95, 2.1, 1.45], to: [-0.57, 2.12, 0.02], fov: 34, push: 0.05 },
+        you: { from: [-0.9, 2.16, 1.45], to: [0.6, 2.14, 0.02], fov: 34, push: 0.05 },
+        hands: { from: [0.25, 2.12, 1.75], to: [0, 1.8, 0], fov: 38, push: 0.06 },
+        out: { from: [1.3, 0.9, 5.6], to: [0, 2.8, 0], fov: 50, push: -0.1 } },
+      beats: [
+        { shot: 'wide', act: 'hum', for: 3.4 },
+        { shot: 'you', ...you('What is that tune?') },
+        { shot: 'them', ...kast('What tune?', { gap: 1.2 }) },
+        { shot: 'them', ...kast('How long have I been doing that?', { gap: 0.8 }) },
+        { shot: 'you', ...you('Has he said anything to you?') },
+        { shot: 'them', ...kast('He does not have to. It only ever sounds like me, being sensible.', { gap: 0.8 }) },
+        { shot: 'hands', act: 'offer', for: 1.6 },
+        { shot: 'them', ...kast('So take this. And do not give it back because I ask you nicely.') },
+        { shot: 'hands', ask: 'hersaber' },
+        { shot: 'hands', act: 'taken', for: 2.4 },
+        { shot: 'you', ...you('When, then?') },
+        { shot: 'them', ...kast('When I stop having such good ideas.', { gap: 0.8 }) },
+        { shot: 'out', act: 'again', for: 3.4 },
       ],
     },
   },

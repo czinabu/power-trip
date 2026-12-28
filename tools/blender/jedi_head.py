@@ -15,7 +15,28 @@ def ball(p, c, r):
 MOUTHW = 0.027
 EYE = Vector((0.0405, 2.1275, 0.1115)); EYE_R = 0.0205      # the eyeball
 TOP, LOW = 2.1302, 2.1228      # the lids' edges on the raw head
-def sculpt(p):
+def seg(q, a, b):
+    """how far q is from the line a-b, and how far along it (0..1)"""
+    d = b - a; t = clamp((q - a).dot(d) / d.length_squared); return (q - a - d * t).length, t
+def on_body(x, y, z):      # (the bare body's own skin near a point)
+    return BODY_BVH.find_nearest(Vector((x, y, z)))[0]
+# the neck: the strap of muscle from behind the ear to the notch of the collarbones, and the collarbones running out from it
+STRAP_ = [on_body(0.077, 2.035, -0.012), on_body(0.066, 1.965, 0.022), on_body(0.04, 1.9, 0.055), on_body(0.016, 1.85, 0.07)]
+CLAV = [on_body(0.02, 1.836, 0.075), on_body(0.06, 1.846, 0.085), on_body(0.11, 1.868, 0.075), on_body(0.17, 1.885, 0.05)]
+def neck_form(q):
+    """metres out along the skin, for a point (x is |x|) of the neck or the top of the chest"""
+    if q.y > 2.06 or q.y < 1.66 or q.z < -0.06: return 0.0
+    d, t = min(((lambda r: (r[0], (i + r[1]) / 3))(seg(q, STRAP_[i], STRAP_[i + 1])) for i in range(3)), key=lambda r: r[0])
+    h = 0.008 * bump(d, 0, 0.011) * smooth(0, 0.18, t)
+    c = min(seg(q, CLAV[i], CLAV[i + 1])[0] for i in range(3)); h += 0.0085 * bump(c, 0, 0.0085)
+    h -= 0.006 * ball(q, (0, 1.845, 0.068), (0.017, 0.02, 0.03))      # the notch between the collarbones
+    h -= 0.0075 * ball(q, (0.075, 1.885, 0.06), (0.04, 0.02, 0.05))      # the hollow over each
+    h += 0.004 * ball(q, (0, 1.925, 0.071), (0.012, 0.019, 0.03))      # the apple of the throat
+    h -= 0.004 * smooth(0.012, 0.0, q.x) * smooth(1.70, 1.74, q.y) * smooth(1.82, 1.79, q.y) * (q.z > 0)      # the furrow of the breastbone
+    return h
+BN_ = normals(BP, BF)
+def sculpt(p, n=None):
+    if n is not None and p.y < 2.06: p = p + n * neck_form(Vector((abs(p.x), p.y, p.z)))
     if p.y < 1.93: return p.copy()
     x = 1 if p.x >= 0 else -1; q = Vector((abs(p.x), p.y, p.z)); d = Vector()
     front = smooth(0.02, 0.09, q.z)
@@ -26,12 +47,14 @@ def sculpt(p):
     # a brow that shelters the eyes, level, heaviest at its inner third
     d += Vector((0, -0.003, 0.0075)) * ball(q, (0.03, 2.153, 0.143), (0.036, 0.016, 0.035)) + Vector((0.002, 0, 0.005)) * ball(q, (0.062, 2.155, 0.125), (0.03, 0.016, 0.04))
     d.z -= 0.004 * ball(q, (0.0, 2.146, 0.147), (0.012, 0.014, 0.03))      # the notch at the root of the nose
+    # the temples pressed in between the brow and the hair
+    d += Vector((-0.0045, 0, -0.001)) * ball(q, (0.09, 2.165, 0.075), (0.03, 0.034, 0.045))
     # cheekbones out, the cheek hollow under them
-    d += Vector((0.006, 0.001, 0.005)) * ball(q, (0.07, 2.098, 0.1), (0.035, 0.022, 0.05))
-    d += Vector((-0.0035, 0, -0.002)) * ball(q, (0.068, 2.05, 0.09), (0.04, 0.036, 0.055))
+    d += Vector((0.0085, 0.001, 0.007)) * ball(q, (0.07, 2.098, 0.1), (0.035, 0.022, 0.05))
+    d += Vector((-0.005, 0, -0.003)) * ball(q, (0.066, 2.052, 0.09), (0.045, 0.05, 0.065))
     # the jaw: a corner under the ear, a run to a rounded, forward chin
-    d += Vector((0.004, -0.003, 0)) * ball(q, (0.075, 2.015, 0.035), (0.04, 0.035, 0.05))
-    d += Vector((0.003, -0.001, 0.002)) * ball(q, (0.045, 1.985, 0.095), (0.035, 0.03, 0.045))
+    d += Vector((0.008, -0.004, 0)) * ball(q, (0.075, 2.015, 0.035), (0.04, 0.035, 0.05))
+    d += Vector((0.0055, -0.003, 0.003)) * ball(q, (0.048, 1.985, 0.095), (0.035, 0.03, 0.045))
     d += Vector((0.002, -0.001, 0.007)) * ball(q, (0.014, 1.985, 0.138), (0.034, 0.03, 0.04))
     d.z -= 0.004 * ball(q, (0.0, 2.01, 0.148), (0.03, 0.01, 0.03))      # the dip under the lower lip
     # the nose: a straight bridge, a full tip that stands off the face, wings either side of it
@@ -50,8 +73,8 @@ def sculpt(p):
     k = smooth(0.031, 0.012, abs(ex)) * smooth(0.02, 0.05, q.z) * smooth(0.075, 0.1, q.z)
     if k > 0:
         up = ey > 2.1265
-        if up: d.y += k * 0.0062 * smooth(2.1265, 2.1296, ey) * smooth(2.152, 2.136, ey) * (1 + 0.12 * ex / 0.02)
-        else: d.y -= k * 0.0026 * smooth(2.1265, 2.1236, ey) * smooth(2.103, 2.118, ey)
+        if up: d.y += k * 0.0046 * smooth(2.1265, 2.1296, ey) * smooth(2.152, 2.136, ey) * (1 + 0.12 * ex / 0.02)
+        else: d.y -= k * 0.0010 * smooth(2.1265, 2.1236, ey) * smooth(2.103, 2.118, ey)
     d.x += 0.002 * smooth(0.012, 0.02, ex) * ball(q, (0.06, 2.127, 0.12), (0.02, 0.014, 0.03))
     q += d
     # and the whole lower face drawn in below the cheekbones, to the chin, the neck a little with it
@@ -89,22 +112,42 @@ def tucked(f):      # (and what turns in between the lips, once it is out of sig
 F_ = [f for f in F_ if not tucked(f)]
 F_ = [f for f in F_ if not (min(wall(BP[i]) for i in f) and sum(wall(BP[i]) for i in f) > len(f))]
 ids = sorted({i for f in F_ for i in f}); at_ = {o: n for n, o in enumerate(ids)}
-SKIN = Mesh(); SKIN.v = [hand_sculpt(i) if BR[i].startswith('hand') else sculpt(BP[i]) for i in ids]; SKIN.f = [tuple(at_[i] for i in f) for f in F_]; SKIN.s = [1.0] * len(ids)
+SKIN = Mesh(); SKIN.v = [hand_sculpt(i) if BR[i].startswith('hand') else sculpt(BP[i], BN_[i]) for i in ids]; SKIN.f = [tuple(at_[i] for i in f) for f in F_]; SKIN.s = [1.0] * len(ids)
+
+# ---- the lines of a face, cut into the finer skin (`finer`, below) and painted a little darker: drawn from the front as (x, y)
+CREASE = [      # (depth, half width, line): the fold from the wing of the nose past the mouth, the wing itself, the lid's crease, the hollow under the eye
+    (0.0010, 0.0040, [(0.0215, 2.0805), (0.0285, 2.0665), (0.0365, 2.052), (0.0405, 2.036)]),
+    (0.0014, 0.0017, [(0.0165, 2.0865), (0.0205, 2.0800), (0.0205, 2.0720), (0.0165, 2.0675)]),
+    (0.0011, 0.0013, [(0.0225, 2.1335), (0.031, 2.1385), (0.042, 2.1398), (0.053, 2.1372), (0.0615, 2.1310)]),
+    (0.0008, 0.0036, [(0.0215, 2.1190), (0.030, 2.1115), (0.042, 2.1085), (0.054, 2.1115)]),
+    (0.0007, 0.0014, [(0.026, 2.1175), (0.037, 2.1148), (0.049, 2.1160)]),
+]
+def crease(raw):
+    """0..1 how deep in a line of the face a point lies, and how far in (metres) that puts it"""
+    if raw.z < 0.085 or not 1.985 < raw.y < 2.17: return 0.0, 0.0
+    q = Vector((abs(raw.x), raw.y, 0)); k = h = 0.0
+    for depth, wide, line in CREASE:
+        L = [Vector((x, y, 0)) for x, y in line]; n = len(L) - 1
+        d, t = min(((lambda r: (r[0], (i + r[1]) / n))(seg(q, L[i], L[i + 1])) for i in range(n)), key=lambda r: r[0])
+        e = bump(d, 0, wide) * smooth(-0.02, 0.22, t) * smooth(1.02, 0.7, t); h = max(h, depth * e); k = max(k, e * min(1, depth / 0.0015))
+    gutter = bump(q.x, 0, 0.0028) * smooth(2.046, 2.051, q.y) * smooth(2.068, 2.061, q.y); h = max(h, 0.0012 * gutter); k = max(k, 0.7 * gutter)      # (from the nose to the lip)
+    return k, h
 
 def feature(p):
     q = Vector((abs(p.x), p.y, p.z))
-    return max(ball(q, (0.0, 2.095, 0.155), (0.034, 0.05, 0.05)), ball(q, (0.04, 2.13, 0.125), (0.034, 0.024, 0.04)), ball(q, (0.0, 2.0365, 0.15), (0.04, 0.0155, 0.05)), smooth(0.088, 0.096, q.x) * (1 if q.y > 2.05 else 0), 1 if q.y < 1.9 else 0)
+    return max(ball(q, (0.0, 2.095, 0.155), (0.034, 0.05, 0.05)), ball(q, (0.04, 2.13, 0.125), (0.034, 0.024, 0.04)), ball(q, (0.0, 2.0365, 0.15), (0.04, 0.0155, 0.05)), smooth(0.088, 0.096, q.x) * (1 if q.y > 2.05 else 0), smooth(1.965, 1.945, q.y),
+        0.55 * ball(q, (0.06, 1.99, 0.07), (0.05, 0.035, 0.09)), 0.5 * ball(q, (0.066, 2.08, 0.1), (0.045, 0.06, 0.06)), 0.6 * ball(q, (0.02, 2.0, 0.14), (0.05, 0.03, 0.05)))      # (and the jaw's line, the cheekbone and the chin, in part)
 # (the body's own little folds round the mouth and under the jaw smoothed out of him, his features left as they are)
 SKIN.v = [p.lerp(q, smooth(1.955, 1.98, p.y) * smooth(2.15, 2.1, p.y) * smooth(0.0, 0.05, p.z) * (1 - min(1, feature(p) * 2.2))) for p, q in zip(SKIN.v, relaxed(SKIN.v, SKIN.f, 12))]
 # ---- the shading normals: a calmer face than its surface. Broad planes from a smoothed copy, the true ones kept at the features
-_calm = normals(relaxed(SKIN.v, SKIN.f, 26), SKIN.f)
+_calm = normals(relaxed(SKIN.v, SKIN.f, 12), SKIN.f)
 def even(N, F, times):      # (and evened out among neighbours, so a band of shadow has a clean edge)
     near_ = [set() for _ in N]
     for f in F:
         for i in range(len(f)): a, b = f[i], f[(i + 1) % len(f)]; near_[a].add(b); near_[b].add(a)
     for _ in range(times): N = [(n + sum((N[j] for j in o), Vector())).normalized() for n, o in zip(N, near_)]
     return N
-_calm = even(_calm, SKIN.f, 14); _true = normals(SKIN.v, SKIN.f); _soft = even(_true, SKIN.f, 2)
+_calm = even(_calm, SKIN.f, 7); _true = normals(SKIN.v, SKIN.f); _soft = even(_true, SKIN.f, 2)
 SKN = [a.lerp(b, 0.12 + 0.88 * min(1, feature(p) * 1.3)).normalized() for a, b, p in zip(_calm, _soft, SKIN.v)]
 
 # ---- the paint: the lash line, the lips and the line between them, the nostrils
@@ -120,11 +163,16 @@ def face_paint(raw):
         if q.x < 0.036 and 2.01 < q.y < 2.054:
             s *= lerp(1, 0.2, smooth(0.003, 0.0008, abs(q.y - 2.0345)) * smooth(0.034, 0.025, q.x))
             top = 2.0478 - 0.0016 * smooth(0.005, 0.0, q.x) - 0.0125 * smooth(0.007, 0.033, q.x); low = 2.0172 + 0.0165 * smooth(0.008, 0.033, q.x) ** 1.4
-            if q.y >= 2.0345: s *= lerp(1, 0.7, smooth(top + 0.0007, top - 0.0007, q.y))
-            else: s *= lerp(1, 0.8, smooth(low - 0.0007, low + 0.0007, q.y))
+            if q.y >= 2.0345: s *= lerp(1, 0.84, smooth(top + 0.0007, top - 0.0007, q.y))
+            else: s *= lerp(1, 0.94, smooth(low - 0.0007, low + 0.0007, q.y))
     soft = 0.13 * ball(q, (0.026, 2.137, 0.13), (0.026, 0.017, 0.05)) + 0.1 * ball(q, (0.043, 2.145, 0.13), (0.034, 0.012, 0.05)) + 0.14 * ball(q, (0.0, 2.058, 0.15), (0.024, 0.012, 0.04)) \
-        + 0.12 * ball(q, (0.0, 2.008, 0.145), (0.026, 0.01, 0.04)) + 0.12 * ball(q, (0.0235, 2.074, 0.135), (0.008, 0.014, 0.03)) + 0.1 * ball(q, (0.075, 2.055, 0.07), (0.04, 0.045, 0.07))
-    return s * (1 - soft)
+        + 0.12 * ball(q, (0.0, 2.008, 0.145), (0.026, 0.01, 0.04)) + 0.12 * ball(q, (0.0235, 2.074, 0.135), (0.008, 0.014, 0.03)) + 0.05 * ball(q, (0.075, 2.055, 0.07), (0.05, 0.055, 0.08))
+    soft += 0.2 * crease(raw)[0]
+    soft += 0.07 * ball(q, (0.072, 2.056, 0.08), (0.05, 0.05, 0.08)) + 0.08 * ball(q, (0.09, 2.165, 0.07), (0.028, 0.035, 0.05)) + 0.09 * ball(q, (0.0175, 2.105, 0.14), (0.009, 0.026, 0.03))      # (under the cheekbone, the temple, the sides of the nose)
+    light = 0.09 * ball(q, (0.0, 2.108, 0.155), (0.007, 0.032, 0.04)) + 0.1 * ball(q, (0.0, 2.083, 0.17), (0.009, 0.009, 0.02)) + 0.1 * ball(q, (0.066, 2.1, 0.115), (0.026, 0.012, 0.05)) \
+        + 0.06 * ball(q, (0.03, 2.168, 0.14), (0.035, 0.014, 0.05)) + 0.09 * ball(q, (0.0, 2.0245, 0.155), (0.014, 0.004, 0.03)) + 0.07 * ball(q, (0.0, 1.987, 0.145), (0.017, 0.013, 0.04))      # (what stands out catches it: the bridge and tip of the nose, the cheekbones, the brow, the lower lip, the chin)
+    if q.y < 2.05: h = neck_form(q) / 0.0065; soft += 0.34 * max(0, -h); light += 0.13 * max(0, h)
+    return s * (1 - soft) * (1 + light)
 SKIN.s = [hand_paint(o) if BR[o].startswith('hand') else face_paint(BP[o]) for o in ids]
 for n, o in enumerate(ids):      # (looking up the nose)
     if BP[o].z > 0.115 and 2.055 < BP[o].y < 2.09 and 0.003 < abs(BP[o].x) < 0.03 and _true[n].y < -0.75: SKIN.s[n] *= 0.45
@@ -177,11 +225,18 @@ def finer(P, F, N, NT, raw, W, S, where, line):
                 if n == 1: out += [(a, m[i], c), (m[i], b, c)]
                 else: x, y = m[(i + 1) % 3], m[(i + 2) % 3]; out += [(a, b, x), (a, x, y), (y, x, c)]
     return P, out, N, NT, raw, W, S
-def fine(p): q = Vector((abs(p.x), p.y, p.z)); return (p.y > 1.97 and not (q.x > 0.086 and 2.05 < p.y < 2.165)) or max(ball(q, (0.041, 2.128, 0.125), (0.036, 0.024, 0.05)), ball(q, (0.0, 2.034, 0.145), (0.05, 0.03, 0.06)), ball(q, (0.012, 2.072, 0.15), (0.03, 0.022, 0.05))) > 0
+def fine(p): q = Vector((abs(p.x), p.y, p.z)); return (1.7 < p.y <= 1.97 and p.z > -0.03 and abs(p.x) < 0.2) or (p.y > 1.97 and not (q.x > 0.086 and 2.05 < p.y < 2.165)) or max(ball(q, (0.041, 2.128, 0.125), (0.036, 0.024, 0.05)), ball(q, (0.0, 2.034, 0.145), (0.05, 0.03, 0.06)), ball(q, (0.012, 2.072, 0.15), (0.03, 0.022, 0.05))) > 0
 _f = (SKIN.v, SKIN.f, SKN, _true, [BP[o] for o in ids], [skin_w(o) for o in ids], SKIN.s)
 nose = lambda p, n: 0.45 if p.z > 0.115 and 2.055 < p.y < 2.09 and 0.003 < abs(p.x) < 0.03 and n.y < -0.75 else 1
 _f = finer(*_f, where=fine, line=lambda p, n: face_paint(p) * nose(p, n))
-_n = even(_f[2], _f[1], 6); _f = (*_f[:2], [b.lerp(a, max(1 if p.y < 1.95 else 0, min(1, feature(p) * 1.3))).normalized() for a, b, p in zip(_f[2], _n, _f[0])], *_f[3:])
+# (the creases go in now, on the finer skin, and the light is asked how they turn)
+_k = [crease(p) for p in _f[4]]; _v = [p - n * h for p, n, (_, h) in zip(_f[0], _f[3], _k)]
+_t = normals(_v, _f[1]); _cut = [min(1, 1.5 * k) for k, _ in _k]
+# (and what is under the jaw lies in its shadow, so the chin stands clear of the neck)
+_under = [smooth(-0.25, -0.75, n.y) * smooth(2.03, 1.99, p.y) * smooth(1.9, 1.94, p.y) * smooth(-0.02, 0.03, p.z) for p, n in zip(_v, even(_t, _f[1], 3))]
+_s = [x * (1 - 0.26 * u) for x, u in zip(_f[6], _under)]
+_f = (_v, _f[1], [a.lerp(b, c).normalized() for a, b, c in zip(_f[2], _t, _cut)], _t, *_f[4:6], _s)
+_n = even(_f[2], _f[1], 3); _f = (*_f[:2], [b.lerp(a, max(1 if p.y < 1.95 else 0, max(c, min(1, feature(p) * 1.3)))).normalized() for a, b, p, c in zip(_f[2], _n, _f[0], _cut)], *_f[3:])
 FINE = Mesh(); FINE.v, FINE.f, FINE.s = _f[0], _f[1], _f[6]
 print('FACE', len(SKIN.f), '->', len(FINE.f))
 file('jedi__skin__body', FINE, _f[5], ink=face_ink, normals=_f[2])
@@ -208,12 +263,25 @@ for s, x in SIDES:
     for j, el in enumerate((1.5, 1.2, 0.9, 0.6, 0.35, 0.16, 0.06, -0.02)):
         rows.append([L.vert(c + Vector((math.sin(a) * math.cos(el), math.sin(el), math.cos(a) * math.cos(el))) * LR, (0.94, 0.94, 0.94, 0.92, 0.86, 0.7, 0.1, 0.07)[j]) for a in [lerp(-1.15, 1.15, i / 12) for i in range(13)]])
     for a, b in zip(rows, rows[1:]): L.bridge(a, b, closed=False)
+    lip_ = [L.vert(c + Vector((math.sin(a) * 0.999, -0.055, math.cos(a))) * (LR + 0.0021 * smooth(1.15, 0.7, abs(a))), 0.06) for a in [lerp(-1.15, 1.15, i / 12) for i in range(13)]]; L.bridge(rows[-1], lip_, closed=False)      # (its own thickness, which the lashes darken)
     if (L.v[L.f[60][1]] - L.v[L.f[60][0]]).cross(L.v[L.f[60][2]] - L.v[L.f[60][0]]).dot(L.v[L.f[60][0]] - c) < 0: L.f = [tuple(reversed(f)) for f in L.f]
     file(f'jedi__skin__lid{s}', L, weight={'lid' + s: 1}, ink=0, occlude=False, ao=0)
     # the brow: a tapered sweep of hair laid on the ridge, thick at the nose end, thinning past its arch
     HS = Skin(SKIN); path = [(0.0135, 2.1475), (0.025, 2.1496), (0.04, 2.1526), (0.054, 2.1528), (0.069, 2.1455)]
     pts = [HS.bvh.ray_cast(Vector((a * x, b, 0.3)), Vector((0, 0, -1)))[0] for a, b in path]
-    file(f'jedi__hair-matte__brow{s}', strap(HS, pts, lambda t: lerp(0.0082, 0.0014, smooth(0.3, 1, t)) * lerp(0.6, 1, smooth(0, 0.2, t)), thick=0.0024, lift=0.0004, cols=4, ds=0.005, ease=1, round_=0.8, edge=1.0), weight={'brow' + s: 1}, ink=0, occlude=False, ao=0)
+    BROW = strap(HS, pts, lambda t: lerp(0.0062, 0.001, smooth(0.35, 1, t)) * lerp(0.55, 1, smooth(0, 0.2, t)), thick=0.0018, lift=0.0004, cols=4, ds=0.005, ease=1, round_=0.8, edge=1.0)
+    # and hairs over it, each a sliver that leans out and up at the nose and lies down along the tail, so its edge is never one clean cut
+    way = curve(pts, 0.004); m_ = len(way) - 1
+    for k in range(4 * m_):
+        t = (k + 0.5) / (4 * m_); a = way[int(t * m_)]; b = way[min(m_, int(t * m_) + 1)]; along = (b - a).normalized(); hi = k % 2
+        half = lerp(0.0062, 0.0012, smooth(0.35, 1, t)); lean = (lerp(0.8, -0.1, smooth(0, 0.45, t)) if hi else lerp(0.5, 0.12, smooth(0, 0.5, t))) + 0.22 * math.sin(k * 2.4)
+        go = (along * math.cos(lean) + Vector((0, 1, 0)) * math.sin(lean)).normalized(); foot = a + Vector((0, half * (0.35 if hi else -0.8), 0)); n_ = lerp(0.0075, 0.006, t); ps = []
+        for u, w in ((0, 0.0009), (0.55, 0.0007), (1, 0.0)):
+            c_, nn = HS.near(foot + go * (n_ * u)); side = go.cross(nn).normalized(); up = c_ + nn * (0.0021 + 0.0006 * math.sin(u * 3))
+            ps += [up - side * w, up + side * w] if w else [up]
+        i0 = [BROW.vert(q, 0.86 + 0.28 * (k * 0.618 % 1)) for q in ps]; F__ = [(i0[0], i0[1], i0[3], i0[2]), (i0[2], i0[3], i0[4])]
+        nn = (ps[1] - ps[0]).cross(ps[2] - ps[0]); BROW.f += F__ if nn.z > 0 else [tuple(reversed(f)) for f in F__]
+    file(f'jedi__hair-matte__brow{s}', BROW, weight={'brow' + s: 1}, ink=0, occlude=False, ao=0)
 HEADV = Skin(SKIN)
 # ---- what is behind his lips: a dark pocket hung from the backs of both, which goes wherever they do (it takes the same share of the
 # mouth's joints as the skin beside it: model/face.js), so it can never come out through a cheek

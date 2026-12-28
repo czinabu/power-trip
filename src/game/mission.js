@@ -64,6 +64,8 @@ import { diffDmgMul, diffBossCheckpoint } from '../data/difficulty.js';
 import { startBattleFx, stopBattleFx, updateBattleFx } from '../fx/battle.js';
 import { roomToLook } from './blocking.js';
 import { connected } from '../net/session.js';
+import { runInTalk } from './run-in.js';
+import { stepIn } from './duel-draw.js';
 import { playDuelIntro, resetScenes, playScene, sceneOn, guestsAnswering } from './cutscene.js';
 import { spawnFinale, dropFinale, phaseReached, guestPhase } from '../boss/finale.js';
 import { reinIn, letGo, runSpeed, caughtBy, stumble, steady, standing, breath } from './runner.js';
@@ -119,7 +121,9 @@ import { routePlan } from '../world/routes.js';
 import { chapterCharge } from '../ui/assignments-ui.js';
 import { makeGuardian, stepGuardian, dropGuardian, guardianWire } from '../allies/guardian.js';
 import { dockDue, playDock, dockOn } from './dock.js';
+import { TONE_KIND, ROLL_KIND, bindOpenDoor, updateOpenDoor, clearOpenDoor, skipOpenDoor, openDoorSpot, openDoorFrac } from './open-door.js';
 import { REACH_KIND, RAMPS_KIND, bindAfterYou, updateAfterYou, clearAfterYou, skipAfterYou, afterYouSpot, afterYouFrac } from './after-you.js';
+import { CRADLE_KIND, bindWarship, updateWarship, clearWarship, skipWarship, cradleSpot, cradleFrac } from './warship.js';
 
 const RED = 0xff4a3a, GREEN = 0x7bffae;
 const M = { on: false, def: null, i: 0, o: null, s: null, markers: [], props: [], fx: [], panelT: 0, waitT: 0, endT: 0, won: false, over: false,
@@ -185,7 +189,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   if (def.quarry) placeQuarry(def.objectives[fromObjective], fromObjective);
   if (def.escort) placeVip(fromObjective);
   // a STRIKE TEAM mission: the squad forms up beside the hero (allies/squad.js), and the wider battle rages past the walls
-  if (def.squad && fromObjective >= (def.squadFrom || 0)) spawnSquad(def.squadCap ? Math.max(0, def.squadCap - allies.length) : def.squad, st);   // (a capped squad counts the trooper's own, already called in)
+  if (def.squad && fromObjective >= (def.squadFrom || 0)) spawnSquad(def.squadCap ? Math.max(0, def.squadCap - allies.length) : def.squad, st, def.squadMen);   // (a capped squad counts the trooper's own, already called in)
   // a story's guest fighters for the chapter (the Jedi's Jakku: the Mandalorian after the same cores), beside the squad
   // (one who `leaves` part-way is not back for a retry past that: game/onset.js sees them off)
   if (ch && ch.guests) ch.guests.filter(d => !(d.joins && fromObjective < d.joins.at)).filter(d => !(ch.leaves && ch.leaves.who === d.name && fromObjective >= ch.leaves.at)).forEach((d, i) => addSquadmate(d.post ? { x: d.post[0], z: d.post[1] } : st && { x: st[0] + (i % 2 ? 2.2 : -2.2), z: st[1] - 1.5 }, { def: d, cap: 99 }));
@@ -242,7 +246,7 @@ function clearMission(){
   clearSnatch();
   clearFinding();
   clearTrail();
-  clearTrooperStory(); clearReturns(); clearAfterYou();
+  clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearWarship();
   clearEndings();
   clearFront(); clearHeavyDoor();
   clearRide();
@@ -947,7 +951,7 @@ const KINDS = {
           s.intro = true;
           const q = o.quarry && heroKey(M.def.quarry);
           if (playDuelIntro(q ? { mid: M.def.id, quarry: true, name: q.name, kicker: q.kicker, scale: q.scale, line: heroText(o.line) }
-                              : { mid: M.def.id, near: s.near || undefined, finale: !!o.finale, foe: o.foe, dress: o.dress, name: o.name, called: o.called, form: o.form, kicker: o.kicker, tint: o.tint, blade: o.form ? STANCES[o.form].blade : null, scale: o.scale, at: o.at, line: heroText(o.line) })){ s.sceneHold = 1; s.holdAt = 0; s.graceAt = performance.now() / 1000 + INTRO_HOLD.grace; return; }
+                              : { mid: M.def.id, near: s.near || undefined, talk: (s.near && runInTalk()) || undefined, finale: !!o.finale, foe: o.foe, dress: o.dress, name: o.name, called: o.called, form: o.form, kicker: o.kicker, tint: o.tint, blade: o.form ? STANCES[o.form].blade : null, scale: o.scale, at: o.at, line: heroText(o.line) })){ s.sceneHold = 1; s.holdAt = 0; s.graceAt = performance.now() / 1000 + INTRO_HOLD.grace; return; }
         }
         if (introHeld(s)) return;
         if (o.quarry && M.qHp) M.qHp = Math.max(CHASE.floor, M.qHp);   // the run wore it down, but it still has a fight in it
@@ -964,6 +968,7 @@ const KINDS = {
         const edge = M.carry && M.carry.edge && o.edge, sc = s.scar = scarsOn(o.name), q = o.quarry && heroKey(M.def.quarry), kick = q ? q.kicker : o.kicker;
         const scarKick = sc && (kick ? kick + ' · ' : '') + 'WOUNDED AT ' + sc.where.toUpperCase();
         s.foe = o.quarry ? spawnQuarryFoe(o, null, scarKick) : spawnInquisitor(o, o.at, { line: heroText((edge && edge.line) || o.line), kicker: scarKick || o.kicker });
+        stepIn(s.foe);
         if (edge && edge.hp) s.foe.hp = Math.round(s.foe.maxHp * edge.hp);   // (won before it began: the objective before it said so)
         if (sc) woundFoe(s.foe, o, sc);
         if (rageCk && rageCk.id === M.def.id && rageCk.i === M.i){   // the second half, again (retryMission)
@@ -1075,7 +1080,13 @@ KINDS.reach = REACH_KIND; KINDS.ramps = RAMPS_KIND;
 bindAfterYou({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR), lift: () => { if (shared.refugeShip) liftOff(); }, gone: () => shipGone(),
   // the men take the wall, and two of them you (once the scene at the door is over)
   muster(){ if (M.guest) return; frontUp(M.i + 1); const [x, z] = M.def.objectives[M.i + 1].start; if (!allies.some(a => !a.net)) spawnSquad(M.def.squad, [x, z]); } });
+// THE OPEN DOOR (game/open-door.js): the men with a chip still in, and the names at the end of it
+KINDS.tone = TONE_KIND; KINDS.roll = ROLL_KIND;
+bindOpenDoor({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR), muster(){ if (!M.guest) frontUp(M.i + 1); } });
 bindLastShip({ dropKids(){ if (M.vip && M.vip.g) M.vip.g.visible = M.vip.tag.visible = false; }, mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR) });
+// THE WARSHIP (game/warship.js): its guns, and the cradle with nobody in it
+KINDS.cradle = CRADLE_KIND;
+bindWarship({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR) });
 // THE ARC TROOPER'S STORY (game/trooper-story.js): the pieces of it that are played on the field
 Object.assign(KINDS, TROOPER_KINDS);
 bindTrooperStory({
@@ -1814,6 +1825,8 @@ function objectiveFrac(o, s){
     case 'heavydoor': case 'relay': return underFrac(o, s);
     case 'knock': case 'stroll': return findingFrac(o, s);
     case 'reach': case 'ramps': return afterYouFrac(o);
+    case 'cradle': return cradleFrac();
+    case 'tone': case 'roll': return openDoorFrac(o);
     case 'snatch': return snatchFrac();
     case 'brothers': case 'ramp': case 'loose': case 'corps': case 'word': case 'liftdoor': return trooperFrac(o);
     case 'ride': return rideFrac(o, s);
@@ -1889,6 +1902,8 @@ function nextSpot(o){
     case 'knock': case 'stroll': return findingSpot(o);
     case 'lastship': return lastShipSpot();
     case 'reach': case 'ramps': return afterYouSpot(o);
+    case 'cradle': return cradleSpot();
+    case 'tone': case 'roll': return openDoorSpot(o);
     case 'brothers': case 'ramp': case 'loose': case 'corps': case 'word': case 'liftdoor': return trooperSpot(o);
     case 'pursuit': { const q = M.quarry ? M.quarry.g.position : M.net && M.net.q ? { x: M.net.q[0], z: M.net.q[2] } : null; return q ? [q.x, q.z] : null; }
   }
@@ -1987,7 +2002,8 @@ function updateMissionHost(dt){
   updateFinding(dt, M.def, M.i, M.s, !!M.o, false);
   updateSnatch(dt, false);
   updateTrooperStory(dt, M.def, M.i, !!M.o, false);
-  updateAfterYou(dt, M.def, M.i);
+  updateAfterYou(dt, M.def, M.i); updateOpenDoor(dt, M.def, M.i);
+  updateWarship(dt, M.def, M.i, M.s, !!M.o);
   updateReturns(dt, M.def, M.i, !!M.o, false);   // (a choice from an earlier chapter: game/returns.js)
   updateTrail(dt, false);   // (it goes on after the last objective: what he left there is for the quiet: game/aftermath.js)
   if (M.panelT > 0 && (M.panelT -= dt) <= 0) hidePanel();
@@ -2013,7 +2029,7 @@ function updateMissionHost(dt){
    hero has reached them, and whenever you fall back past their leash after, the HUD arrow, the compass and the objective
    view point at them, and the destination's beam stays faint. Once you're with them the way on takes over. Each screen
    works out its own (a co-op guest is pointed at the escort by its own distance, not the host's). */
-const ESC_MEET = 8, ESC_BEAM = 0.16, ESC_BEAM_FAINT = 0.03;   // m to count as having reached them · the beam's opacity, lit and faint
+const ESC_MEET = 8, ESC_BEAM = 1, ESC_BEAM_FAINT = 0.2;   // m to count as having reached them · the beam's opacity, lit and faint
 function escortDest(o){
   if (M.s && M.s.dest) return M.s.dest;   // (the host's own)
   const e = o.path && o.path[o.path.length - 1];   // a guest: the synced beacon standing at the leg's end
@@ -2048,7 +2064,8 @@ export function skipObjective(){
   else if (M.o.kind === 'walker'){ walkerSkip(); completeObjective(); }   // it lies where it stood, a wreck
   else if (M.o.kind === 'lastship'){ clearInHand(); completeObjective(); }
   else if (skipTrooperStory(M.o.kind)) completeObjective();
-  else if (skipAfterYou(M.o.kind)) completeObjective();
+  else if (skipAfterYou(M.o.kind) || skipOpenDoor(M.o.kind)) completeObjective();
+  else if (skipWarship(M.o.kind)) completeObjective();
   else if (M.o.kind === 'snatch'){ clearSnatch(); clearFinding(); completeObjective(); }   // (it has gone, and him with it)
   else completeObjective();
   return true;
@@ -2188,7 +2205,7 @@ export function coopMissionSync(ms){
     endTwist(true);
     endInfiltrate();
     clearWalker();
-    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
+    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearWarship(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
   }
   if (ms.i !== M.i){
     const handed = M.i >= 0 && ms.i === M.i + 1;
@@ -2255,7 +2272,8 @@ function updateMissionGuest(dt){
   updateFinding(dt, M.def, Math.max(0, M.i), null, false, true);
   updateSnatch(dt, true);
   updateTrooperStory(dt, M.def, Math.max(0, M.i), !!M.o, true);
-  updateAfterYou(dt, M.def, Math.max(0, M.i));
+  updateAfterYou(dt, M.def, Math.max(0, M.i)); updateOpenDoor(dt, M.def, Math.max(0, M.i));
+  updateWarship(dt, M.def, Math.max(0, M.i), null, !!M.o);
   updateReturns(dt, M.def, Math.max(0, M.i), !!M.o, true);
   updateTrail(dt, true);
   guestEvacuees(ms, dt);

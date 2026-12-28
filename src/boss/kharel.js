@@ -74,7 +74,9 @@ function breakWard(w){
 function shell(e, on){
   if (on && !W.shell){
     W.shell = makeBeacon(e.group.position.x, e.group.position.z, 0, 0xb46bff, 2.6);
-    W.shell.userData.beam.scale.set(4.2, 0.34, 4.2); W.shell.userData.beam.position.y = 2.4;
+    W.shell.userData.beam.visible = false;   // (a wall of light round him, not a mark over a spot)
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(2.31, 2.31, 4.76, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0xb46bff, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    wall.position.y = 2.4; W.shell.add(wall);
   } else if (!on && W.shell){ removeMarker(W.shell); W.shell = null; }
 }
 

@@ -22,6 +22,7 @@
 import { JEDHA_LIFE } from './zone-jedha.js';
 import { RUINS_LIFE } from './zone-ruins.js';
 import { TYTHON_LIFE } from './zone-tython.js';
+import { ORVANE_LIFE } from './zone-orvane.js';
 
 export const SECRET_KINDS = {
   holocron: { name: 'HOLOCRON', verb: 'TAKE THE HOLOCRON', col: 0x7fd8ff, found: 'HOLOCRON FOUND' },
@@ -75,6 +76,7 @@ export const SECRET_MAPS = {
   ironroad:   { meditate: true },
   zoJedha:    { spots: JEDHA_LIFE.secrets },   // the open zones (data/zones.js): three of each, set by hand
   zoRuins:    { spots: RUINS_LIFE.secrets },
+  zoOrvane:   { spots: ORVANE_LIFE.secrets },   // (none yet: they come with its pirates)
   zoTython:   { spots: TYTHON_LIFE.secrets },   // (none: what there is to find in the valley is its places)
 };
 

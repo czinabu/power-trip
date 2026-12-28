@@ -60,6 +60,7 @@ export const SCALES = {
   // EXEGOL: only shapes, one behind another, each time the lightning goes
   approach: { drop: ['buttes'], haze: { len: 420, max: 0.93 }, set: { colossi: { h: [210, 240], r: 1.6 } }, add: [rows3(EXEGOL, { near: 90, shape: 'needle', tall: 1.2, wide: 0.6, n: [14, 13, 12], slim: [0.85, 1], far: 0.6 })] },
   sith: { drop: ['buttes'], haze: { len: 300, max: 0.92 }, set: { colossi: { h: [150, 175], r: 2.8 }, colonnade: { h: [70, 96], radius: [3.4, 4.6], r: [1.6, 1.75] } }, add: [rows3(EXEGOL, { near: 130, shape: 'needle', tall: 1.2, wide: 0.6, n: [13, 12, 12], slim: [0.85, 1], far: 0.6 })] },
+  zoOrvane: { add: [{ ...ORVANE_FAR, seed: 22, rows: [{ d: [120, 260], h: [150, 240], w: [80, 130], n: 9 }, { d: [700, 1100], h: [360, 540], w: [190, 330], n: 9 }, { d: [1900, 2600], h: [760, 1080], w: [420, 640], n: 9, slim: [0, 0.2] }] }, ORVANE_HOMES, { ...BONES, az: 2.6, d: 420, len: 330, h: 84 }] },
   zoRuins: { drop: ['buttes'], haze: { len: 900, max: 0.8 }, set: { colossi: { h: [170, 205], r: 2.6 } }, add: [rows3([0x605078, 0x54486c], { near: 200, tall: 1.05, wide: 1.3 }), homes(0x64587c, 0x342848, ['stone'], { foot: 6, rim: 4 })] },
   // the hidden REFUGE and the training hall: alps, with whole forests small enough to miss
   refuge: { drop: ['peaks'], haze: { len: 900, max: 0.72 }, add: [rows3([0x746c94, 0x82749a], { near: 260, shape: 'peak', snow: 0xf8e4e4, line: 0.48, wide: 1.45, tall: 1.1 }), homes(0xb89c88, 0x3c4c50, ['tree', 'tree', 'tree', 'hut'], night(0xffc070, { leaf: 0x3c6454, foot: 26, rim: 0 }))] },
@@ -85,6 +86,8 @@ export const SCALES = {
     steel([0xd8a486, 0xecccaa, 0xc08870], null, { seed: 6, sides: [6, 8], rows: [{ d: [110, 230], h: [90, 170], w: [18, 30], n: 9 }, { d: [420, 700], h: [260, 460], w: [44, 80], n: 11 }] }), rows3([0xd48c78, 0xb87868], { near: 700, n: [0, 8, 9], wide: 1.4 })] },
   // SALLOW REACH: the tide out as far as you can see, and other islands' lamps on the other side of it
   sallow: { drop: ['buttes'], haze: { len: 900, max: 0.8 }, add: [rows3([0x4c5e66, 0x43545c], { near: 420, tall: 0.62, wide: 1.5, n: [5, 7, 8], slim: [0.05, 0.4], skip: [[Math.PI / 2, 0.6]] }), homes(0x5c6c70, 0x2c3a44, ['hut', 'hut', 'mast'], night(0xffd08a, { foot: 4, rim: 1 }))] },
+  // LONGWATER: hills behind hills to the south, and the far shore of the lake no thicker than a line
+  longwater: { drop: ['buttes'], haze: { len: 1000, max: 0.78 }, add: [rows3([0x74805e, 0x687858, 0x7c8468], { near: 260, tall: 0.6, wide: 1.6, n: [6, 8, 9], slim: [0.05, 0.35], skip: [[Math.PI / 2, 1.1]] })] },
   // KAMINO: Tipoca's pods, and behind them the rest of the city, out over the same sea
   kamino: { haze: { len: 520, max: 0.82 }, add: [{ kind: 'pods', count: 9, r: [6, 9], h: [110, 190], size: [50, 85], color: 0xd4dede, color2: 0x98b0bc, glow: 0xd8f0ff }, { kind: 'pods', count: 8, r: [17, 24], h: [260, 420], size: [130, 210], color: 0xd4dede, color2: 0x98b0bc, glow: 0xd8f0ff }] },
 };

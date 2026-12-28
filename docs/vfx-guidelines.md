@@ -11,6 +11,9 @@ smoke have no outline. The kit lives in `src/fx/ink.js`.
   ember, smoke). Only what is given a `ramp` burns: warm-coloured dust is still dust.
 - **Marks on the floor stay strong.** Rings and marks that tell you something (`groundRing`, `src/enemies/ways/marks.js`)
   keep a solid band, and the marks keep their dark edge, so they read on snow and sand.
+- **Beacons are quiet up close.** A spot to reach (`makeBeacon`) is a thin ring and a low glow that is gone by head height.
+  The thread of light over it only shows from far off, or from nearer where nothing on the screen points there (`alone`: hubs,
+  training). Numbers in `src/data/beacon-look.js`, drawing in `src/fx/beacon.js`. Never a solid column.
 - **Shapes over particles.** Stars for impacts and muzzle flashes, rings for shock fronts, lumpy shaded puffs for
   fire, smoke and dust. Small debris uses `sparks()`, pooled particles stretched along their velocity.
 - **Effects leave their source.** Force powers come out of the palm: the free (left) hand with the saber drawn, both

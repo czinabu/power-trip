@@ -107,11 +107,22 @@ for (const hero of HEROES){
     check(await station(...at('map'), 'wing:' + P.council), `${hero}: F opens the hub map, and the council's wing on it is a button`);
     check(await inHub(P.council), `${hero}: fast travel to the council chamber`);
 
-    // walk out through the council's south door: the hall loads, arriving at its north door
-    const H = await page.evaluate(() => GAME.shared?.arenaHalf ?? 32);
-    await stand(0, H - 2, 0); await page.waitForTimeout(200);
-    check(await inHub(P.hall), `${hero}: walking through a door loads the wing beyond`);
-    check(await page.evaluate(() => GAME.player.group.position.z < -30), `${hero}: arriving at the door back`);
+    // walk out through the council's door to the hall: the hall loads, arriving at its own door back to the council
+    const OUT = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
+    const doorOf = (from, to) => page.evaluate(([from, to]) => Object.entries(GAME.hub.wings[from].doors).find(([, t]) => t === to)?.[0], [from, to]);
+    const half = () => page.evaluate(() => GAME.shared?.arenaHalf ?? 32);
+    const walk = async (from, to) => {
+      const [ox, oz] = OUT[await doorOf(from, to)], H = await half(), [bx, bz] = OUT[await doorOf(to, from)];
+      await stand(ox * (H - 2), oz * (H - 2), Math.atan2(ox, oz)); await page.waitForTimeout(200);
+      check(await inHub(to), `${hero}: walking through a door loads the wing beyond (${from} to ${to})`);
+      check(await page.evaluate(([bx, bz]) => GAME.player.group.position.x * bx + GAME.player.group.position.z * bz > GAME.shared.arenaHalf - 14, [bx, bz]), `${hero}: arriving at the door back`);
+    };
+    await walk(P.council, P.hall);
+    // the TEMPLE: in from the landing platform is the Grand Hall, and the rooms behind it go all the way round
+    if (hubId === 'temple'){
+      await travel('landing');
+      for (const [from, to] of [['landing', 'hall'], ['hall', 'archives'], ['archives', 'trophies'], ['trophies', 'council'], ['council', 'forge'], ['forge', 'training'], ['training', 'hall']]) await walk(from, to);
+    }
 
     // the COUNCIL TABLE: an arcade mission, and back
     check(await travel(P.council), `${hero}: travel back to the council`);

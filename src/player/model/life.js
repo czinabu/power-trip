@@ -29,7 +29,7 @@ export function blink(target, dt){
   if (B.t <= 0){ B.k = 0.14; B.t = B.twice ? 0.22 : 2.2 + Math.random() * 3.5; B.twice = !B.twice && Math.random() < 0.2; }
   B.k = Math.max(0, B.k - dt);
   const shut = B.k > 0 ? Math.sin(B.k / 0.14 * Math.PI) : 0;
-  const F = target.face, act = target.acting, wide = (F ? F.h * 0.45 - F.e * 0.1 : 0) + (act && !act.idle ? act.E.lid * (act.E.lid > 0 ? 0.3 : 0.5) : 0);   // (a hit throws them wide, a strain narrows them: express)
+  const F = target.face, act = target.acting, wide = (F ? F.h * 0.45 - F.e * 0.1 : 0) + (act && !act.idle ? act.E.lid * (act.E.lid > 0 ? 0.3 : 0.28) : 0);   // (a hit throws them wide, a strain narrows them: express)
   for (const head of R.head.children){
     const U = head.userData, lids = U.lids;
     // (Blender's lids roll down over the eyeball; the code-built ones, and other heroes', stretch)

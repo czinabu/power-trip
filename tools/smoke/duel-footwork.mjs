@@ -12,7 +12,8 @@ let bad = 0;
 // a duellist three metres off, on its feet and ready
 const setup = () => {
   T.duellist = (type, opts = {}) => {
-    T.clear(); T.step(40); T.put(0, 0);
+    for (const o of [...GAME.enemies]) o.dead = true;   // (T.clear can leave a tough duellist alive, and two of them share their turns)
+    T.step(100); T.put(0, 0);
     if (GAME.squad && GAME.squad.clearSquad) GAME.squad.clearSquad();
     GAME.spawnEnemy(type, T.P().clone().set(0, 0, 3), opts); const e = GAME.enemies.at(-1);
     e.gearCd = 1e9; e.hp = e.maxHp = 1e5; T.until(() => e.state !== 'spawn', 400);
@@ -23,21 +24,22 @@ const feet = ({ still }) => {
   const { G, player } = GAME, out = {};
   for (const [name, type, opts] of [['magnaguard', 'duelist', {}], ['makashi', 'acolyte', { form: 'makashi', rank: 'knight' }], ['soresu', 'acolyte', { form: 'soresu', rank: 'master' }], ['ataru', 'acolyte', { form: 'ataru', rank: 'knight' }]]){
     const e = T.duellist(type, opts), n = { frames: 0, side: 0, away: 0, in: 0, late: 0, most: 0 };
-    let x = e.group.position.x, z = e.group.position.z;
+    let x = e.group.position.x, z = e.group.position.z, wound = 0;
     T.step(1500, () => {
       const p = e.group.position, hx = T.P().x, hz = T.P().z, dx = p.x - hx, dz = p.z - hz, d = Math.hypot(dx, dz) || 1, mx = p.x - x, mz = p.z - z;
       G.yaw = Math.atan2(dx, dz); player.stam = 100; e.breath = 1e3; e.posture = 0;
       const out = (mx * dx + mz * dz) / d, round = Math.abs(mx * dz - mz * dx) / d;
       n.frames++; n.side += round; if (out > 0) n.away += out; else n.in -= out;
       if (Math.hypot(mx, mz) > n.most){ n.most = Math.hypot(mx, mz); n.at = e.state + (e.dodgeT > 0 ? ' dodge' : '') + (e.skipT > 0 ? ' skip' : ''); }
-      if (e.state === 'windup' && e.st < still - 0.12 && !e.give && round > 0.02) n.late++;
+      wound = e.state === 'windup' ? wound + 1 : 0;   // (a quick answer begins mid-step: it has a moment to stop)
+      if (wound > 12 && e.st < still - 0.12 && !e.give && round > 0.02) n.late++;
       x = p.x; z = p.z;
       T.put(0, 0);   // (you hold your spot)
     });
     for (const k of ['side', 'away', 'in', 'most']) n[k] = +n[k].toFixed(2);
     T.need(n.side > 5, name + ' hardly went round you: ' + JSON.stringify(n));
     T.need(n.away > 2 && n.in > 2, name + ' hardly came in or gave ground: ' + JSON.stringify(n));
-    T.need(n.late <= 4, name + ' was still sliding round as its blade came: ' + JSON.stringify(n));
+    T.need(!n.late, name + ' was still sliding round as its blade came: ' + JSON.stringify(n));
     out[name] = n;
   }
   return out;

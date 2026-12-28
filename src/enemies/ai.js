@@ -563,6 +563,7 @@ export function updateEnemies(dtAll){
           // FOOTWORK — a duellist that wound up from the edge of your reach steps in through the wind-up (duel.js)
           // ...and one already in reach keeps its feet moving until the blade is about to come (duel-ground.js)
           if (!onAlly && !tgtCiv && tgtPos && dist <= t.range * 0.9 && dist < DUEL.guardRange && lightFeet(e)) footwork(e, dt, dist, tx, tz, e.st > Math.max(FEET.still, cm ? cm.lock * diffTellMul() : 0) ? FEET.windup * suppSlow(e) : 0, !remote);
+          else if (e.fw) e.fw.x = e.fw.z = 0;   // (stepping straight in: no old sideways step left over for when it gets there)
           if (footReach(e) && dist > t.range * 0.9 && !e.converted){ const v = FOOTWORK.inSpeed * dt; g.position.x += tx * v; g.position.z += tz * v; }
         } else if (g.userData.staff){
           g.userData.staff.rotation.z = 0.5 - coil * 2.9;

@@ -11,7 +11,7 @@ import { missionById, isArcadeId } from '../data/arcade.js';
 import { switchStance } from '../player/jedi/stance.js';
 import { resumeChapter, resumeAtClose, chapterLabel } from './campaign.js';
 import { chapterOrder, forHero } from '../data/campaign.js';
-import { slotKey, clone, readSlot, placeOf, runPos, canResume, latestRun, savedChapter, clearParked, NEWGAME_AT } from './saved-runs.js';
+import { AUTO, slotKey, clone, readSlot, placeOf, runPos, runKey, keptRuns, canResume, latestRun, savedChapter, clearParked, NEWGAME_AT } from './saved-runs.js';
 import { DEFAULT_LOADOUT, STARTING_FORMS, cleanLoadout, migrateForm } from '../data/forms.js';
 import { clearMeditation, carriedLoadout } from './meditation.js';
 import { formInHand, equippedNow, equipFrom } from './equipped.js';
@@ -48,6 +48,7 @@ function snapshotRun(){
     // saved as its chapter closes (the unlock screen's TRAIN, game/meditation.js): the trial is won, so the run picks up at
     // that close (its upgrade page, then the next chapter) instead of fighting it again; waveTotal already counts it
     closed: G.chapter >= 0 && G.chapterClosed === G.chapter, quiet: G.chapter >= 0 && G.quietDone === G.chapter || undefined, waveTotal: G.waveTotal,
+    kitDue: G.gateKitDue || undefined,   // (Act IV's upgrade page, still owed: left from its first card, game/gate.js)
     ng: G.ngPlus || 0,   // NEW GAME+'s tier (data/ngplus.js): 0 on a first run
   };
 }
@@ -74,6 +75,7 @@ export function restoreRun(run){
   G.mandoKit = cleanKit(run.mandoKit || { sidearm: run.weapon === 'dual' ? 'dual' : 'single', primary: null });
   { const W = MANDO_WEAPONS[player.weapon]; if (W && W.slot && G.mandoKit[W.slot] !== player.weapon) player.weapon = G.mandoKit.sidearm; }
   G.story = clone(run.story) || {};   // the story's choices so far (game/choices.js)
+  G.gateKitDue = !!run.kitDue;
   G.ngPlus = run.ng || 0; G.ngNext = null;   // NEW GAME+'s tier (data/ngplus.js; a save from before it: a first run)
   G.formFork = run.formFork || null; clearMeditation();   // (forms the saved chapter has passed are taught again as it starts)
   G.xp = Math.round(run.xp || 0); G.xpEarned = Math.round(run.xpEarned || 0);   // (whole XP: a save from before XP was rounded)
@@ -137,13 +139,22 @@ export function writeSlot(i, opts = {}){
   else if (inCampaignRun() && !G.coopGuest) run = snapshotRun();
   else { run = waitingRun(); away = !(G.mode === 'menu' || G.training); }   // (the menu, or training from the story: the run is what it waits on)
   if (run) run = clone({ ...run, hero: undefined });
-  if (opts.auto && !run && !opts.finished){ const prev = readSlot(i); if (prev && prev.run){ run = prev.run; hero = prev.hero; } }   // (another hero's run, kept)
+  const prev = opts.auto ? readSlot(i) : null;
+  if (opts.auto && !run && !opts.finished && prev && prev.run && !prev.run.tale){ run = prev.run; hero = prev.hero; }   // (another hero's run, kept)
   const data = { v: 1, at: Date.now(), hero, diff: G.diff, modeSel: G.modeSel, missionId: G.missionId, progress, where, run, equipped: equippedNow() };
   if (away) data.away = true;
-  if (opts.auto) data.auto = true;
+  if (opts.auto){ data.auto = true; data.kept = keepRuns(prev, run, opts.finished); }
   try { localStorage.setItem(slotKey(i), JSON.stringify(data)); } catch(e){ return false; }
   flushToDisk();
   return true;
+}
+// every run under way, as the autosave carries them (game/saved-runs.js keptRuns): the one being played is as of now, one waiting
+// on the menu goes in as it stands there, a won one is done with, and the rest stay as they were
+function keepRuns(prev, run, won){
+  const kept = keptRuns(prev), playing = inCampaignRun() && !G.coopGuest;
+  if (won) delete kept[runKey(G.hero, G.storyHero === 'gate' ? 'gate' : null)];
+  else if (playing || canResume()){ const k = runKey(G.hero, run.tale); kept[k] = { hero: G.hero, run, at: !playing && kept[k] ? kept[k].at : Date.now() }; }
+  return kept;
 }
 export function deleteSlot(i){ try { localStorage.removeItem(slotKey(i)); } catch(e){} }
 // swap the live progress for a slot's (the menu then refreshes its locks, picks and look: ui/saves-ui.js)

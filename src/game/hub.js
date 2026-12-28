@@ -200,8 +200,13 @@ onRunChange((c) => {
   showBanner('THE PARTY IS LEAVING', 'The host is taking everyone to ' + runLabel(), 2.2);
   followT = 2.0;
 });
+// (the guests who went along with the host, and whoever was in the run they left for it, however they joined: the host's hub is
+// where the next one starts, and the field they'd be left on is nobody's)
+const LEFT = 30000;   // ms: the hub has to build on the host's machine between the two
+const leftIn = () => G.mode === 'play' && (G.coopGuest || performance.now() - (shared.hostWent || -LEFT) < LEFT);
 on('hubcall', () => {
-  if (net.role !== 'guest' || G.hub || !G.partyRun || !backToTemple) return;   // (only the guests who went along with the host)
+  if (net.role !== 'guest' || G.hub || !(G.partyRun || leftIn()) || !backToTemple) return;
+  if (!G.partyRun) G.partyRun = true;
   if (G.mode === 'play') showBanner('', 'THE HOST IS HEADING BACK TO ' + HUBS[hubIdFor()].home, 1.8);
   setTimeout(() => { if (!G.hub && G.partyRun && net.status === 'connected') backToTemple(true); }, G.mode === 'play' ? 1800 : 300);
 });

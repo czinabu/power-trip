@@ -289,6 +289,7 @@ function endGuest(dropped){
   // it would never end
   const boss = G.mode === 'play' && (G.mission || shared.levelPhase === 'bossfight') && e && e.net && !e.dead && !e.beaten;
   G.coopGuest = false;   // the run carries on here by itself: this browser's own waves take over
+  if (!dropped) shared.hostWent = performance.now();   // (if it was home to their hub, that call is a moment behind: game/hub.js)
   dropPuppets(); dropBossPuppet();
   const room = dropFinalePuppet();
   // ...or the fight was won before the host went, and the end of him is this player's to make. (Back in the room, the host's takes his place)

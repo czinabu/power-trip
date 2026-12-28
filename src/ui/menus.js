@@ -47,10 +47,10 @@ import { buildArena } from '../world/arena.js';
 import { findClearSpawn } from '../world/collision.js';
 import { playerPos, heldGrip } from '../player/helpers.js';
 import { resumeRun, captureRun } from '../game/saves.js';
-import { canResume, resumeLabel, resumeProgress, followHero, latestRun, furthestRun, nextId } from '../game/saved-runs.js';   // (its own file: the menu draws before saves.js is in)
+import { canResume, resumeLabel, resumeProgress, followHero, furthestRun, nextId, gateRun, gateNext } from '../game/saved-runs.js';   // (its own file: the menu draws before saves.js is in)
 import { startGate, gateOpen, gateBeaten } from '../game/gate.js';
 import { storyHero } from '../data/campaign.js';
-import { autosave } from '../game/autosave.js';
+import { autosave, saveLeaving } from '../game/autosave.js';
 import { startCampaign, joinCampaign, closeCard, chapterLabel, restartChapter } from '../game/campaign.js';
 import { pad } from '../engine/gamepad.js';
 import { openPrefight } from './forms-ui.js';
@@ -148,8 +148,6 @@ function hubWords(){
 // the hub the temple tile goes into: the picked hero's (or, for a co-op guest, the host's: game/hub.js hubIdFor)
 const nextHub = () => HUBS[hubIdFor()];
 const beginLabel = () => G.modeSel === 'temple' ? 'ENTER ' + nextHub().home : G.modeSel === 'endless' ? 'BEGIN SURVIVAL' : G.modeSel === 'training' ? 'BEGIN TRAINING' : G.modeSel === 'mission' ? 'BEGIN MISSION' : G.modeSel === 'sandbox' ? 'ENTER THE SANDBOX' : G.modeSel === 'campaign' && G.ngNext > 0 ? 'BEGIN ' + tierName(G.ngNext) : G.modeSel === 'campaign' && canResume() ? 'CONTINUE CAMPAIGN' : G.modeSel === 'gate' ? (gateRun() ? 'CONTINUE ACT IV' : 'BEGIN ACT IV') : 'BEGIN CAMPAIGN';
-// ACT IV's own saved run for the picked hero (kept apart from the stories': game/saves.js latestRun)
-const gateRun = () => latestRun(G.hero, 'gate');
 /* WHAT COMES NEXT — after a win the main button goes on instead of round again: the next mission this hero hasn't won
    (game/next-up.js), or the story once they all are; after a campaign, Act IV, then the next NEW GAME+ tier. With nothing
    new to go on to it is PLAY AGAIN, and a won challenge deals another (beginPlay). A run from the hub keeps the way home
@@ -238,7 +236,7 @@ export function setOverlayState(state){
   if (state === 'menu') refreshWorn();   // back on the menu: dressed in whatever the campaign has unlocked since (ui/customizer.js)
   if (state !== 'pause') document.getElementById('ovctx').textContent = '';
   document.getElementById('restartBtn').style.display = state === 'menu' || G.hub ? 'none' : 'inline-flex';
-  document.getElementById('templeBtn').style.display = state !== 'menu' && G.fromHub && !G.hub ? 'inline-flex' : 'none';   // a run started from the temple goes back to it
+  document.getElementById('templeBtn').style.display = state !== 'menu' && !G.hub && (G.fromHub || (state !== 'victory' && ownChapter())) ? 'inline-flex' : 'none';   // a run started from the temple goes back to it, and so does any chapter of a story
   document.getElementById('templeHomeBtn').style.display = state !== 'menu' && G.fromHub && !G.hub && G.hubWing === SHIP_WING ? 'inline-flex' : 'none';   // (from the ship: or skip it, down the ramp into the hub)
   document.getElementById('stepTemple').style.display = state === 'menu' && G.fromHub ? '' : 'none';
   document.getElementById('restartBtn').textContent = G.chapter >= 0 && state !== 'victory' ? '↻ RESTART CHAPTER' : state === 'pause' ? '↻ RESTART' : G.training ? '↻ RESTART TRAINING' : state === 'victory' ? '↻ PLAY IT AGAIN' : G.mission && G.chapter < 0 ? '↻ RESTART MISSION' : '↻ RESTART RUN';
@@ -335,12 +333,12 @@ function continueMission(id){
   if (isRemixId(id) && parseRemixId(id).week != null) id = weeklyRemixId() || id;   // (last week's remix of the week: this week's)
   return missionOpen(id) ? id : null;
 }
-// where CONTINUE goes: { m, id?, run? }, or null. The furthest story run first, then Act IV's, then the last stop if it can
-// still be played
+// where CONTINUE goes: { m, id?, run? }, or null. The furthest story run or Act IV's, whichever of the two was played last, then the
+// last stop if it can still be played
 function continueTarget(){
   const run = furthestRun(G.hero);
+  if (gateOpen() && (gateNext() || (!run && gateRun()))) return { m: 'gate' };
   if (run) return { m: 'campaign', run };
-  if (gateOpen() && gateRun()) return { m: 'gate' };
   const last = lastPlay();
   if (last){
     if (last.m === 'temple') return last;
@@ -1127,11 +1125,12 @@ document.getElementById('restartBtn').addEventListener('click', (e) => { e.stopP
 window.addEventListener('chapcard-open', () => { if (G.mode === 'play' && overlay.style.display === 'flex' && _ovState === 'pause' && !panelOpen()) beginPlay(); });
 // the chapter card's BACK TO THE TEMPLE (game/campaign.js showCard): between chapters, home to the hub. The run waits on
 // the menu as it stands, on this chapter, so the hub's campaign table and CONTINUE go on from here (a reload too: autosave)
+// (Act IV's run isn't the one that waits there: the autosave keeps it, for ACT IV on the title screen and the hub's tables)
 shared.hubHome = () => nextHub().home;
 window.addEventListener('chapcard-hub', () => {
-  if (G.mode !== 'play' || G.chapter < 0 || G.coopGuest) return;
-  G.resumeRun = captureRun();
-  autosave('to the hub between chapters');
+  if (G.mode !== 'play' || !ownChapter()) return;
+  saveLeaving(true);
+  if (storyHero() !== 'gate') G.resumeRun = captureRun();
   goTemple();
 });
 setTrainHook((formId) => {
@@ -1185,21 +1184,31 @@ document.getElementById('skipBtn').addEventListener('click', () => skipStep());
 document.getElementById('lessonsBtn').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); document.getElementById('goText').click(); openLessonBoard(); });
 document.getElementById('homeBtn').addEventListener('click', (e) => {
   e.stopPropagation(); audioInit();
-  if (_ovState === 'pause' && !G.hub){ templeAsk = false; overlay.classList.add('confirming'); } else goHome();
+  if (_ovState === 'pause' && !G.hub){ templeAsk = false; askLeave(); } else goHome();
 });
 document.getElementById('homeYes').addEventListener('click', (e) => { e.stopPropagation(); if (templeAsk){ overlay.classList.remove('confirming'); if (templeHome) offTheShip(); goTemple(); } else goHome(); });
 document.getElementById('homeNo').addEventListener('click', (e) => { e.stopPropagation(); overlay.classList.remove('confirming'); templeHome = false; });
+// a chapter of this player's own story, or of Act IV: left partway it is saved, and starts again (or, once won, goes on from there)
+const ownChapter = () => G.chapter >= 0 && !G.coopGuest;
+// what leaving from pause costs, said plainly
+function askLeave(){
+  document.querySelector('#homeconfirm .hc-q').textContent = !ownChapter() ? 'Leave this run? Your progress in it will be lost.'
+    : G.chapterClosed === G.chapter ? 'Leave for now? This chapter is won, and your story goes on from here.'
+    : 'Leave for now? Your story is saved, and this chapter starts again when you come back.';
+  overlay.classList.add('confirming');
+  document.getElementById('homeconfirm').scrollIntoView({ block: 'nearest' });   // on a short window it stands below the fold
+}
 // RETURN TO THE TEMPLE: a run started from the temple goes back to it (from pause it asks first, as MAIN MENU does)
 let templeAsk = false, templeHome = false;
 document.getElementById('templeBtn').addEventListener('click', (e) => {
   e.stopPropagation(); audioInit(); templeHome = false;
-  if (_ovState === 'pause'){ templeAsk = true; overlay.classList.add('confirming'); } else goTemple();
+  if (_ovState === 'pause'){ templeAsk = true; askLeave(); } else goTemple();
 });
 // STRAIGHT TO THE TEMPLE: a run launched from the ship, back to the hub at the foot of its ramp instead of aboard
 const offTheShip = () => { templeHome = false; if (G.hubWing === SHIP_WING){ G.hubWing = shipOf(G.hubId).exit; G.hubArrive = SHIP_WING; } };
 document.getElementById('templeHomeBtn').addEventListener('click', (e) => {
   e.stopPropagation(); audioInit();
-  if (_ovState === 'pause'){ templeAsk = true; templeHome = true; overlay.classList.add('confirming'); } else { offTheShip(); goTemple(); }
+  if (_ovState === 'pause'){ templeAsk = true; templeHome = true; askLeave(); } else { offTheShip(); goTemple(); }
 });
 document.getElementById('stepTemple').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); goTemple(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && overlay.classList.contains('confirming')) overlay.classList.remove('confirming'); });
@@ -1284,6 +1293,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hubPageClo
 // back to the temple from wherever this run is (its end screens, pause, the menu): `auto` when nobody clicked (a co-op
 // guest called back by the host)
 export function goTemple(auto){
+  saveLeaving(false);   // (a chapter just reached or just won, and its save still a moment away)
   overlay.classList.remove('confirming', 'hubpage'); hubPage = null;
   closeMissionPage(); closeSandboxPanel(false); closeHubPanel(false); leaveSetup(false); closeCard(true);
   document.getElementById('skilltree').style.display = 'none';
@@ -1291,6 +1301,7 @@ export function goTemple(auto){
   if (G.stats){ G.stats._ended = false; G.stats.summary = null; }
   document.getElementById('runsummary').style.display = 'none';
   setScreen('menu', 'to the hub'); G.paused = false; G.slowmo = 1; G.slowmoT = 0; G.hitstop = 0; G.coopJoin = false;
+  followHero();   // (this hero's story waits at the hub's tables: they say CONTINUE)
   setModeSel('temple'); setOverlayState('menu');
   if (auto) launchNow(); else launch();
 }

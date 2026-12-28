@@ -88,10 +88,10 @@ try {
   }
   check(await until(() => !GAME.TAVI.lessonState().on && GAME.PROFILE.apprenticeOf('jedi').lessons.includes('hold'), null, 30000), 'three stones lifted together: another learned');
 
-  // the braid and the blade wait to be seen
+  // the braid and the blade wait to be seen, and then Tavi has something to ask (data/tavi-home.js: smoke:tavi-home)
   await ev(() => GAME.TAVI.startLesson('shadow')); await ev(() => GAME.TAVI.clearLesson());
   check(await ev(() => GAME.APPRENTICE.dayDue()) === 'braid', 'the braid is waiting');
-  for (const id of ['braid', 'blade']){ check(await ev((id) => GAME.TAVI.playDay(id), id), id + ': its scene plays'); await wait(0.4); await endScene(); await wait(0.2); }
+  for (const id of ['braid', 'blade', 'tune']){ check(await ev((id) => GAME.TAVI.playDay(id), id), id + ': its scene plays'); await wait(0.4); await endScene(); await wait(0.2); }
   check(await ev(() => GAME.APPRENTICE.dayDue()) === null, 'and then nothing is');
   await ev(() => { const a = GAME.PROFILE.apprenticeOf('jedi'); a.xp = 900; GAME.PROFILE.noteFormRank(); }); await wait(0.3);
   check((await tavi()).stage === 2 && await ev(() => GAME.APPRENTICE.trialState()) === 'lessons', 'nobody is a Knight by XP alone: the trial wants three lessons');

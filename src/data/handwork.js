@@ -36,6 +36,8 @@ export const HAND_WORDS = {
   takehand: { jedi: 'GIVE TAVI YOUR HAND', mando: 'GIVE THEM YOUR HAND', trooper: 'GIVE THEM YOUR HAND' },
   ongrate: { jedi: 'PUT YOUR HAND ON THE GRATE', mando: 'PUT YOUR HAND ON THE GRATE', trooper: 'PUT YOUR HAND ON THE GRATE' },
   giveblade: { jedi: 'GIVE TAVI THE BLADE', mando: 'GIVE IT', trooper: 'GIVE IT' },   // (Tavi: data/tavi-scenes.js, data/tavi-lessons.js)
+  goon: { jedi: 'TELL TAVI TO GO ON', mando: 'GO ON', trooper: 'GO ON' },   // (the door on Thane, and what Tavi builds after it: data/tavi-home.js)
+  switchon: { jedi: 'SWITCH IT ON', mando: 'SWITCH IT ON', trooper: 'SWITCH IT ON' },
   braidit: { jedi: 'TIE THE BRAID', mando: 'TIE IT', trooper: 'TIE IT' },
   lightit: { jedi: 'TELL TAVI TO LIGHT IT', mando: 'LIGHT IT', trooper: 'LIGHT IT' },
   crossit: { jedi: 'CROSS BLADES', mando: 'CROSS BLADES', trooper: 'CROSS BLADES' },

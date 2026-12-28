@@ -167,6 +167,8 @@ const DUELISTS = [
     lore: 'A Jedi who fell when Jedha burned, and still guards its seals.' },
   { id: 'magpie', name: 'THE MAGPIE', foe: 'duelist', tint: 0x6a5a3a, scale: 1.04, kicker: 'RELIC THIEF · KHEL DAR', threat: 4,
     lore: 'A thief\'s droid that robbed the temple\'s forge.' },
+  { id: 'collector', name: 'THE COLLECTOR', foe: 'acolyte', form: 'makashi', kicker: 'HE TOOK TAVI FIRST', threat: 4,
+    lore: 'He finds children by who is still looking for them.' },
   { id: 'grand-inquisitor', name: 'THE GRAND INQUISITOR', foe: 'acolyte', form: 'djemso', kicker: 'THE CITADEL', threat: 5,
     lore: 'Keeper of the Ledger: every Jedi taken, by name.' },
   // ---- the field's champions ----

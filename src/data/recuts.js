@@ -32,6 +32,8 @@ export const CUT_SPOTS = {
   trench: { gorge: [[2, -54], [-12, -30], [14, -6], [-10, 18], [2, 38], [2, 54]], half: 11, start: [4, -6, Math.PI], holds: [[2, -15], [2, 7], [-2, 33]], lines: [-20, 2, 27] },
   // islands in the lava: three banks and two burning rivers, bridges between
   forge: { start: [0, 29, Math.PI], rivers: [-11, 11], feeds: [[-21, 1], [21, -1], [0, -25]], stands: [[0, -23], [15, 0], [0, 23]] },
+  // a hill farm in three steps (Tavi's family: data/tavi-home.js): fields at the foot with the masts in them, the garden step, and the yard before the house
+  home: { start: [0, 32, Math.PI], masts: [[-23, 21], [24, 13], [-3, 5]], steps: [[33, -4], [23, -15]], tops: [1.35, 2.7], yard: [0, -21], house: [0, -31.5], door: [0, -26.4] },
   // down the inside of a broken warship: a spine under its ribs, holds torn open either side
   toll: { start: [0, 42, Math.PI], cores: [[-32, 23], [32, 4], [-32, -13], [31, -31]], walk: [[[0, -42], [0, -30], [-4, -20], [4, -8], [2, 2]], [[2, 2], [-4, 12], [0, 24], [0, 38]]] },
 };
@@ -52,6 +54,8 @@ export const RECUTS = {
               plaza: { at: S.knight.ring, r: 8.6, stone: 0x5a5464, stone2: 0x46404e, tile: 0x4a3a78, tile2: 0x3a3644 } } },
   'long-trench': { arena: 108, perches: false, ground: { streets: [path(S.trench.gorge, 54, 5)] } },
   'forge-rekindled': { arena: 72, perches: false, ground: {} },
+  'tavi-home': { arena: 72, perches: false, cover: false,
+    ground: { streets: [path([[0, 33], [0, 24], [-3, 14], [0, 4], [0, -3]], 36, 3.4), path([[0, 24], [-12, 23], [-23, 21]], 36, 2), path([[-3, 14], [12, 14], [24, 13]], 36, 2)] } },
   'wreckers-toll': { arena: 96, perches: false, ground: { streets: [path([...S.toll.walk[0], ...S.toll.walk[1].slice(1)], 48, 5)] } },
 };
 export const recutOf = L => (L && L.cut && RECUTS[L.cut]) || {};

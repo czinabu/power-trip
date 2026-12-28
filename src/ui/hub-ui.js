@@ -47,11 +47,12 @@ import { SHIP_WING, shipOf } from '../data/hero-ships.js';
 import { galaxyPanel, helmPanel, galaxyPick } from './galaxy-ui.js';
 import { takeRaidJump, arriveAt } from '../game/ship-nav.js';
 import { hyperjump } from './hyperspace.js';
-import { apprenticeDef, apprenticeName, apprenticeStage, nextStageNeeds, apprenticeLearned, apprenticeForms, apprenticeLines, takeApprentice, setApprenticeHome, apprenticeMet, apprenticeSteps, apprenticeTold, dayDue, trialState } from '../allies/apprentice.js';
+import { apprenticeDef, apprenticeName, apprenticeStage, nextStageNeeds, apprenticeLearned, apprenticeForms, apprenticeLines, takeApprentice, setApprenticeHome, apprenticeMet, apprenticeSteps, apprenticeTold, dayDue, trialState, homeState } from '../allies/apprentice.js';
 import { PATHS } from '../data/jedi-paths.js';
 import { knows, canLearn, lessonRoom, lessonsKnown, taviPath } from '../allies/tavi-lessons.js';
 import { LESSONS, LESSON, PATH_NAME, TRIAL_LESSONS } from '../data/tavi-lessons.js';
 import { TAVI_DAYS } from '../data/tavi-scenes.js';
+import { TAVI_HOME, HOME_ID } from '../data/tavi-home.js';
 import { TAVI_TRIAL, TRIAL_ID } from '../data/tavi-trial.js';
 import { playDay } from '../game/tavi-scenes.js';
 import { startLesson } from '../game/lesson.js';
@@ -262,6 +263,7 @@ function taviOptions(){
   const out = [], day = dayDue(), t = trialState(), alone = party() ? 'Only outside a party' : null;
   if (day) out.push(B(TAVI_DAYS[day].name, TAVI_DAYS[day].note, () => playDay(day), alone));
   if (t === 'ready') out.push(B('TAVI\'S TRIAL · ' + TAVI_TRIAL.title, 'Tavi goes in alone, and you play as Tavi. ' + TAVI_TRIAL.place, () => hubLaunch('mission', TRIAL_ID), alone));
+  const h = homeState(); if (h) out.push(B((h === 'won' ? 'GO BACK TO THANE · ' : 'TAVI\'S FAMILY · ') + TAVI_HOME.title, (h === 'won' ? 'Play it again with Tavi. ' : 'You and Tavi, and nobody else. ') + TAVI_HOME.place, () => hubLaunch('mission', HOME_ID), alone));
   const room = canLearn(), n = lessonRoom();
   for (const l of LESSONS) if (!knows(l.id)) out.push(B('TEACH · ' + l.name, PATH_NAME[l.path] + ' · Tavi ' + l.does, () => startLesson(l.id),
     alone || (room ? null : n < TRIAL_LESSONS ? 'One more lesson when Tavi grows again' : 'The rest wait until Tavi is a Knight')));

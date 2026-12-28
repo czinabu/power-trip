@@ -330,6 +330,7 @@ map is untouched. (Never Up and the White Field have maps of their own already.)
 | The Long Trench | Hoth | one winding gorge, three trenches across it | fall back from line to line |
 | The Forge Rekindled | Mustafar | banks of rock between two burning rivers | cross by the bridges, and come back the same way |
 | The Wreckers' Toll | ship graveyard | the inside of a broken warship | pull the cores from its holds, then walk the crawler out down its spine |
+| The Rest of the Tune (at Tavi's post, on no list) | the Old Holdfast | a hill farm: grain, a garden step, the yard before the house | silence three masts, hold the yard, and be there when the door opens |
 
 How it works:
 - `level.cut` names the plan; `level.layout` stays the world's. Sky, colours, sound, creatures and prizes are keyed by layout

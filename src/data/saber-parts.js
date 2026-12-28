@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE SABER WORKBENCH, as data: the Jedi's kyber crystals, hilts, emitters and pommels, where each one is earned, and what a
-// crystal's ATTUNEMENT does. Edit the words and numbers freely. ui/customizer.js shows the bench (the customizer's SABER
-// tab), player/model/hilt.js builds the parts, game/saber-bench.js attunes the run, game/profile.js hands parts out.
+// THE SABER'S PARTS, as data: the Jedi's kyber crystals, hilts, emitters and pommels, where each one is earned, and what a
+// crystal's ATTUNEMENT does. Edit the words and numbers freely. game/ceremony.js is where they are fitted (the saber
+// builder), player/model/hilt.js builds the parts, game/saber-bench.js attunes the run, game/profile.js hands parts out.
 //
 // PARTS ARE EARNED, AND KEPT. `earn` reads the hero's persistent profile (game/profile.js, not a save slot), so a part
 // outlives every run and NEW GAME. One ask per part:
@@ -161,6 +161,7 @@ export const BENCH = [
   { id: 'hilt', label: 'HILT', parts: HILTS },
   { id: 'emitter', label: 'EMITTER', parts: EMITTERS },
   { id: 'pommel', label: 'POMMEL', parts: POMMELS },
+  { id: 'offhand', label: 'SECOND SABER', parts: OFF_SABERS },
 ];
 export const crystalOf = (id) => CRYSTALS.find(c => c.id === id) || CRYSTALS[0];
 // what each hero hunts for on the maps (data/secrets.js), as the last word of a find's saved id: the spots are shared

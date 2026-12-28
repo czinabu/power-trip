@@ -21,7 +21,7 @@ const q = new URLSearchParams(location.search);
 const STYLE = q.get('style') || 'ink';
 const LOOK_NAME = q.get('look') || '';
 // &picks=<json>: customizer picks ({ hero: { row: option } }, the shape player/mesh.js saves), bench rows included, laid
-// over the sample look: how the saber workbench, the armory locker and the beskar forge's parts sit on the model
+// over the sample look: how the saber builder, the armory locker and the beskar forge's parts sit on the model
 const PICKS = (() => { try { return JSON.parse(q.get('picks') || 'null'); } catch(e){ return null; } })();
 const LOOK = { ...mergeLook(SAMPLE_LOOKS[LOOK_NAME] || {}, PICKS ? lookFromPicks(PICKS) : {}), style: STYLE, withTrooper: true };   // (the ARC trooper is built for the lab whatever the URL)
 const GRIP = q.get('grip') || 'regular';   // &grip=reverse

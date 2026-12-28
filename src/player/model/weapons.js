@@ -62,7 +62,7 @@ const gunMats = (S, finish) => Object.fromEntries(Object.entries(GUN_FINISH[fini
 export const WEAPON_MODELS = {
   saber: {
     hold: 'saber-1h', socket: 'handR', grip: { pos: SABER_FIST, rot: HILT_TURN },
-    // hilt: the workbench's parts (look.jedi.hilt: model/hilt.js), so every saber the hero carries is the one they built
+    // hilt: the saber builder's parts (look.jedi.hilt: model/hilt.js), so every saber the hero carries is the one they built
     build(S, hilt){
       const g = new THREE.Group(), root = new THREE.Group(); g.add(root);   // root flips for the regular grip (see applySaberGrip)
       const pieces = buildHilt(S, root, hilt);

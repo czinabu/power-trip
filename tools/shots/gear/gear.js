@@ -57,7 +57,7 @@ if (set === 'blades') for (const [col, hilt] of [[0x35c8ff, {}], [0xff5b21, { bo
 const seen = g => { const b = new THREE.Box3(); g.updateMatrixWorld(true);
   g.traverse(o => { if (!o.isMesh || o.material?.side === THREE.BackSide) return; for (let p = o; p; p = p.parent) if (!p.visible) return; b.expandByObject(o); }); return b; };
 if (set === 'hilts' || set === 'hilts2'){
-  // every workbench part, a saber per row of the parts list: body i, emitter i, pommel i (hilts2: the long ladders' parts)
+  // every saber builder part, a saber per row of the parts list: body i, emitter i, pommel i (hilts2: the long ladders' parts)
   const { BODY_IDS, EMITTER_IDS, POMMEL_IDS } = set === 'hilts2'
     ? { BODY_IDS: ['frame', 'warden', 'pilgrim', 'serpent', 'ancient'], EMITTER_IDS: ['fang', 'swept', 'lotus', 'halo', 'crossguard'], POMMEL_IDS: ['tassel', 'lantern', 'coronet', 'codex', 'talon'] }
     : { BODY_IDS: ['apprentice', 'guardian', 'sentinel', 'duelist', 'temple', 'exile', 'grandmaster'],

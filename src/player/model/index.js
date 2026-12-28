@@ -72,7 +72,7 @@ export function buildHeroModel(target, lookIn = {}, only = null){
   // the clone trooper has its own palette, so it gets its own style: its suit and cloth never take the Mando's colours
   const trooper = only && !only.includes('trooper') ? bare : dress(R, makeStyle(look.style, look.trooper.palette), look.trooper, TROOPER_PARTS, target);
   for (const p of trooper.parts) p.visible = false;
-  mountLoadout(R, S, target, look.jedi.hilt, { ...look.trooper.rifle, mark: look.trooper.palette.mark }, look.mando.guns);   // (the saber the workbench built: model/hilt.js; the DC-15 the locker built; the forge's blasters)
+  mountLoadout(R, S, target, look.jedi.hilt, { ...look.trooper.rifle, mark: look.trooper.palette.mark }, look.mando.guns);   // (the saber the saber builder built: model/hilt.js; the DC-15 the locker built; the forge's blasters)
   // the crystal he picked burns from the start (a form tunes the blade only as you change to it: jedi/stance.js switchStance)
   if (look.jedi.saber != null) for (const o of [target.blade.glow.material, target.blade.light]) o.color.setHex(look.jedi.saber);
   target.vis = R.vis;
@@ -301,7 +301,7 @@ function dress(R, S, hero, PARTS, player){
   return { parts };
 }
 
-// THE SABER ALONE, as the workbench built it (ui/showcase.js puts it on the bench, lit and turning): the same model the hero
+// THE SABER ALONE, as the saber builder built it (ui/showcase.js puts it on the bench, lit and turning): the same model the hero
 // carries, in the look's style and palette. Returns { group, bladeRoot, blade, glow, light, staff }
 export function buildSaberModel(lookIn = {}){
   const look = resolveLook(lookIn);

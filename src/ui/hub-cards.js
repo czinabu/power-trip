@@ -16,7 +16,7 @@ const HUB_ICON = [
   [/STORY MISSIONS|MISSION RECORDS|MISSION LOGS/, 'list'], [/CHALLENGE|BOUNTY/, 'dice'], [/SURVIVAL/, 'waves'],
   [/EVERY MODE/, 'grid'], [/SHOW ME AROUND/, 'compass'], [/WHAT'S WHERE/, 'map'], [/JOIN|HOST|READY|GO NOW|NOT YET|PARTY/, 'party'],
   [/TRAINING/, 'target'], [/SANDBOX/, 'sabers'], [/CODEX/, 'book'], [/HOLOCRON|SIGNET|SERVICE RECORD/, 'holo'],
-  [/WORKBENCH|FORMS/, 'gem'], [/LOCKER|FORGE/, 'forge'], [/CUSTOMIZE/, 'helm'],
+  [/LIGHTSABER|FORMS/, 'gem'], [/LOCKER|FORGE/, 'forge'], [/CUSTOMIZE/, 'helm'],
 ];
 const iconFor = (b, act) => act === 'travel' ? 'door' : (HUB_ICON.find(([re]) => re.test(b.t)) || [])[1] || 'spark';
 /* the words. A row is a name; what it's for shows in one line at the panel's foot when it is pointed at (sayFor), and under

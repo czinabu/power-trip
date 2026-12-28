@@ -187,7 +187,7 @@ function rankCard(hero, i){
 }
 export const takeRankCards = () => heldCards.splice(0);
 
-/* ---------- BENCH PARTS (the saber workbench, the armory locker, the beskar forge: data/hero-benches.js): earned once,
+/* ---------- BENCH PARTS (the saber builder, the armory locker, the beskar forge: data/hero-benches.js): earned once,
    kept, announced once ---------- */
 const partKey = (row, part) => row + ':' + part.id;
 const earnedParts = (hero, p) => earnableOf(hero).filter(([row, part]) => partEarned(p, part.earn)).map(([row, part]) => partKey(row, part));

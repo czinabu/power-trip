@@ -5,7 +5,7 @@
 //   · A QUEST: they say what they need on the comms strip, and it begins (one at a time). Its steps are on the HUD and
 //     the compass points the way: walk somewhere, tap F at a few things (lamps to light, a box to carry), beat the foes
 //     waiting somewhere, then back to whoever asked. Done, it counts as a side mission won (game/profile.js noteSideWon:
-//     rank XP, the workbench's side-mission parts), and its light-or-dark choice is asked, once (game/alignment.js).
+//     rank XP, the saber builder's side-mission parts), and its light-or-dark choice is asked, once (game/alignment.js).
 //   · A CHASE (a `chase` step, game/zone-chase.js): somebody bolts through the districts, shutting styled gates behind
 //     them; run them down, and the quest's next step (its fight) is fought where they're caught.
 //   · A TRAIL (a `trail` step, game/salt-trail.js): somebody's line across the salt, read and followed to where it went.

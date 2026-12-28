@@ -24,7 +24,7 @@ if (ONLY !== 'coop'){
     const r = await page.evaluate(`(() => { const measure = ${measure}; const { G, player: P } = GAME, out = {};
       const stand = (id) => { G.stanceCd = 0; GAME.switchStance(id); T.step(60); };
       GAME.setLoadout(['jarkai', 'staff', null]); GAME.switchStance('jarkai', true); G.sandboxGod = true; T.step(30); if (P.unlit){ T.key('5'); T.step(60); }
-      out.held = measure(); G.stanceCd = 0; GAME.switchStance('staff'); T.step(4); out.joining = measure(); T.step(60); stand('jarkai'); out.split = measure();
+      out.held = measure(); G.stanceCd = 0; GAME.switchStance('staff'); for (let i = 0; i < 30; i++){ T.step(1); const m = measure(); if (m.shows) out.joining = m; } T.step(60); stand('jarkai'); out.split = measure();
       GAME.sandboxClear && GAME.sandboxClear(); GAME.spawnEnemy('grunt', P.group.position.clone().setZ(P.group.position.z + 2)); const e = GAME.enemies.at(-1); e.maxHp = e.hp = 1e5; T.step(60); out.off = 0;
       for (let i = 0; i < 8; i++){ T.by(e, 1.4); let sw = null; T.press(3); T.step(45, () => { if (P.swing) sw = P.swing; }); if (sw && sw.offCut && sw.offCut.has(e)) out.off++; }
       return out; })()`);
@@ -43,7 +43,7 @@ if (ONLY !== 'solo'){
     const { host, guest, until } = pair;
     await host.evaluate(() => { localStorage.setItem('sw_look', JSON.stringify({ jedi: { offhand: 'full' } })); });   // (the picks go over again every few beats)
     for (const p of [host, guest]) await p.evaluate(() => { GAME.setLoadout(['jarkai', null, null]); GAME.switchStance('jarkai', true); if (GAME.player.unlit) document.dispatchEvent(new KeyboardEvent('keydown', { key: '5', bubbles: true })); });
-    const sees = (len) => `(() => { for (let s = 0; s < 4; s++){ const m = GAME.partnerMate(s); if (m && m.offSaber && m.offSaber.node.visible && Math.abs(m.offSaber.blade.scale.y - ${len}) < 0.02) return true; } return false; })()`;
+    const sees = (len) => `(() => { for (let s = 0; s < 4; s++){ const m = (GAME.partnerMate(s) || {}).puppet; if (m && m.offSaber && m.offSaber.node.visible && Math.abs(m.offSaber.blade.scale.y - ${len}) < 0.02) return true; } return false; })()`;
     await until(host, sees(0.66), 20, 'the host seeing a shoto'); await until(guest, sees(1), 20, 'the guest seeing a full blade');
     return { host: 'sees a shoto', guest: 'sees a full length' };
   });

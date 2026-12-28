@@ -9,13 +9,15 @@ import { inkSprite, sparks, groundRing, dustRing, puff } from './ink.js';
 import { burst } from './particles.js';
 import { flashLight } from './lights.js';
 import { gust } from './wind.js';
+import { grandBlast } from './force-grand.js';
 
 const PALE = 0xdff3ff, BLUE = 0x7cc8ff, STONE = 0x8a7f72, UP = V3(0, 1, 0);
 const flat = (pos, color, from, to, life, o = {}) => inkSprite({ pos, normal: UP, shape: 'ring', inner: o.inner || 0.88, color, size: [from, to], ease: o.ease || 3, life,
   op: o.op ?? 0.8, fadeAt: 0.3, coreW: 0.14, coreHot: 1.15, inkW: 0.16, delay: o.delay, vel: o.vel });
 
 // the ground at his feet, and he is already off it
-export function launchFx(ground, at, blade){
+export function launchFx(ground, at, blade, lv = 1){
+  grandBlast(ground, blade, 5, Math.min(lv, 6));   // (the stronger the Force, the more of the floor comes with him. A leap never splits it: data/force-grand.js)
   groundRing(ground, PALE, 4.5, 0.42, 0.95);
   groundRing(ground, blade, 7.5, 0.7, 0.55, { delay: 0.05, inner: 0.93 });
   dustRing(ground, 3.6);

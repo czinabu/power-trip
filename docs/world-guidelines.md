@@ -248,6 +248,8 @@ backdrop kind: a palm crown over the edge counts as a prop you would walk throug
   thirty colours costs a few draws, not thirty. A merged glow still follows its own material's `color` if the game changes it.
 - What limits the frame rate on a good graphics card is the processor: the number of draws and material changes, not
   triangles. A see-through double-sided effect draws once (engine/one-pass.js), where three.js would draw it twice.
+- The troops' small box lights (eyes, chest lights, rifle cells) are drawn as one instanced box (enemies/lamps.js), and a map's
+  scorch marks as one mesh (`userData.groundMark`): flag any other flat mark that never moves the same way.
 - Never write `body:has(…)` or `#hud:has(…)` in the styles: the browser then checks the whole display again on every change
   to it, each frame of a fight. Use a flag on the body instead (`mirror`, ui/body-flags.js).
 - The sun's shadow map is drawn once a frame: the ambient-occlusion pass (High) reuses it instead of redrawing it.

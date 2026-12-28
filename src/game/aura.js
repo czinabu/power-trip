@@ -2,8 +2,9 @@
 // COOL WITHOUT TRYING (the numbers and what each one is: data/aura.js). Two moments in an ordinary fight:
 //
 //   STILL   the last foe of a fight stands where he was killed (enemies/damage.js asks standStill in place of the kill cam). The
-//           Jedi turns away and he falls in the parts he was cut into; the Mandalorian lowers the gun and he drops out of the
-//           picture; the trooper turns away and a charge goes back over his shoulder
+//           Jedi turns away and he falls in the parts he was cut into; the Mandalorian lowers the gun and he drops;
+//           the trooper turns away and a charge goes back over his shoulder
+//           It is all in the play view: a cut here came long after the kill, and read as a late finisher
 //   DREAD   after a run of kills, walking at what is left of a squad with your weapon quiet makes them back off (enemies/ai.js
 //           aweStep), and the one you catch runs (enemies/rout.js). At the Mandalorian they shoot as they go, and it breaks on
 //           the beskar (enemies/bolts.js scorned); at the trooper's word the nearest give up
@@ -21,7 +22,7 @@ import { routed } from '../enemies/rout.js';
 import { severLimbs, applyCuts } from '../enemies/scars.js';
 import { spareEnemy } from '../enemies/damage.js';
 import { dropToken } from '../enemies/director.js';
-import { stageCam, killCamOn, lensSees } from '../engine/killcam.js';
+import { killCamOn } from '../engine/killcam.js';
 import { groundAt } from '../world/collision.js';
 import { hush } from '../audio/engine.js';
 import { bark } from '../fx/barks.js';
@@ -79,33 +80,6 @@ function fall(){
   if (!e.defeat){ e.crumple = 'front'; const y = e.group.rotation.y; e.vel.set(Math.sin(y) * 0.6, 0.2, Math.cos(y) * 0.6); }
   const p = e.group.position; if (by == null) hush(0); puff(V3(p.x, p.y + 0.2, p.z), 0xb9ad9c, 0.9, 0.7, V3(0, 0.6, 0), { delay: 0.45 });
 }
-// THE PICTURES. false: no room for one
-// from in front of the hero, low, with him over the shoulder
-const front = (P) => (k, a, KC) => {
-  if (!S && k === 0) return false;
-  const e = shotOf, p = playerPos(), f = e.at, dx = p.x - f.x, dz = p.z - f.z, l = Math.hypot(dx, dz) || 1, x = dx / l, z = dz / l;
-  const d = P.dist * (1 - 0.06 * k), gy = p.y;
-  for (const side of e.side ? [e.side] : [P.side, -P.side]){
-    KC.lens.set(p.x + x * d - z * side, gy + P.up, p.z + z * d + x * side);
-    KC.look.set(p.x - z * side * 0.55, gy + P.look, p.z + x * side * 0.55); KC.fov = P.fov;
-    if (a > 0 || lensSees(KC.lens, p.x, gy + 1.4, p.z) && lensSees(KC.lens, p.x, gy + 0.5, p.z) && lensSees(KC.lens, f.x, f.y + 1.2, f.z)){ e.side = side; return true; }
-  }
-  return false;
-};
-// from behind the man who is dead and hasn't noticed, low by his hip, the hero small beyond him: it creeps in as he goes down
-const past = (P) => (k, a, KC) => {
-  if (!S && k === 0) return false;
-  const e = shotOf, p = playerPos(), f = e.at;
-  if (a === 0 || !e.dir){ const dx = p.x - f.x, dz = p.z - f.z, l = Math.hypot(dx, dz) || 1; e.dir = [dx / l, dz / l, l]; }
-  const [x, z, l] = e.dir, d = P.back * (1 - 0.22 * k);
-  for (const side of e.side ? [e.side] : [P.side, -P.side]){
-    KC.lens.set(f.x - x * d - z * side, f.y + P.up, f.z - z * d + x * side); KC.look.set(p.x - z * side * 0.4, p.y + P.look, p.z + x * side * 0.4); KC.fov = P.fov - Math.min(12, l * 0.7) * (0.8 + 0.2 * k);
-    if (a > 0 || lensSees(KC.lens, p.x, p.y + 1.4, p.z) && lensSees(KC.lens, p.x, p.y + 0.6, p.z)){ e.side = side; return true; }
-  }
-  return false;
-};
-const FRAMES = { blade: front(ST.blade.shot), blast: front(ST.blast.shot), gun: past(ST.gun.shot) };
-
 // THE CHARGE: off his hand, over his shoulder, down at the feet of the last of them. Nobody is left for it to hurt
 let ball = null;
 const ballGeo = new THREE.SphereGeometry(0.11, 12, 8), ballMat = new THREE.MeshStandardMaterial({ color: 0x8b8f96, metalness: 0.7, roughness: 0.35 }), dotMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.5, 0.25), toneMapped: false }), dotGeo = new THREE.SphereGeometry(0.045, 8, 6), _p = new THREE.Vector3();
@@ -127,7 +101,6 @@ function stepCharge(dt){
   if (S && S.e === e){ S.blown = away.lengthSq() > 0.01 ? away : new THREE.Vector3(0, 0, 1); fall(); }
 }
 
-let shotOf = null;
 function stepStill(raw){
   const { e } = S; S.t += raw;
   const gone = e.state !== 'ragdoll' && !(e.net && S.t < 0.6);   // (a guest hears of the kill before the snapshot shows it)
@@ -140,10 +113,8 @@ function stepStill(raw){
   if (S.t < ST.least || player.atkT > 0) return;
   if (S.way === 'gun'){ if (player.firing || player.zoom || player.blockHeld || G.gt - (player.lastShotT ?? -9) < ST.quiet) return; }
   else if (!back && !(S.way === 'blade' && putAway())) return;
-  shotOf = { at: e.group.position.clone(), group: e.group, side: 0, dir: null };
   if (S.way === 'gun'){ player.aiming = 0; player.cool = { kind: 'twirl', t: 0 }; }
   if (S.way === 'blast'){ throwCharge(e); S.toss = true; }
-  if (S.way !== 'blade' || back) stageCam(D.kind, e, FRAMES[S.way]);
   if (!S.toss) S.drop = D.beat;
 }
 

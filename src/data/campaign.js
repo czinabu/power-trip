@@ -171,6 +171,11 @@ export const CHAPTERS = [
     lines: {
     duel: { jedi: [{ who: 'THE INQUISITOR', rival: true, say: 'Enough running. Come and take your coordinates, Knight.' }], mando: [{ who: 'VX-7', rival: true, say: 'ESCAPE VECTOR DENIED. ENGAGING.' }] },
     clear: { jedi: ['The coordinates never reach him.', 'Now we go to him.'], mando: ['The trail dies with the droid.', 'Now we go to him.'] } } },
+  // the Jedi's own: the clones' last stand in front of the Path's last port (words in data/campaign-jedi.js, scenes in data/open-door.js)
+  { id: 'open-door', act: 2, kind: 'mission', mission: 'open-door', world: 'LONGWATER', story: 'jedi',
+    title: 'THE OPEN DOOR',
+    brief: { jedi: ['The Empire has found Longwater, the last port the Path has.', 'Three ships of families are still loading.'], mando: ['The Empire has found Longwater, the last port the Path has.', 'Three ships of families are still loading.'] },
+    lines: { clear: { jedi: ['The ships are away.'], mando: ['The ships are away.'] } } },
   // the Jedi's own (data/campaign-jedi.js has its words): back to the burned temple, to open the Sith gate under it
   { id: 'return', act: 2, kind: 'mission', mission: 'jedha-night', world: 'JEDHA, THE TEMPLE AT NIGHT', story: 'jedi',
     title: 'RETURN TO JEDHA',

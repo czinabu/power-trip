@@ -65,7 +65,7 @@ export const talk = (lines, tag) => { if (tag) dropComms(tag); comms(lines.map((
 /* ---------------- what this hero's story left behind ---------------- */
 export function holds(when){
   if (!when) return true; const T = taleOf(G.hero), d = (id) => !!T.did[id];
-  return (!when.did || d(when.did)) && (!when.till || !d(when.till)) && (!when.pick || T.picks[when.pick[0]] === when.pick[1]);
+  return (!when.did || d(when.did)) && (!when.till || !d(when.till)) && (!when.pick || [].concat(when.pick[1]).includes(T.picks[when.pick[0]]));
 }
 // built for nothing but being looked at
 export const picture = (o) => { o.traverse(q => { q.userData.noBake = q.userData.passThrough = q.userData.noLens = true; }); return o; };

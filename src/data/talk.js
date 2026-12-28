@@ -34,6 +34,7 @@ export const TALK = {
           'Forty across the outer worlds so far. I keep the count so the Commander does not have to.'],
   WICK: ['Mine is still in there. Needle could not get at it. So if I ever go quiet on you, step away from me.', 'I sleep better without the rifle. Whoever has it does not sleep at all.',
          'You are not frightened of me. You should be, a little. It helps.'],
+  MENDED: ['It is out. I kept it. It is the size of a grain of rice, and I was afraid of it for eight years.', 'I keep my own rifle at night now. It took me a week to stop handing it to people.'],   // (Wick, after The Open Door)
   DEADBOLT: ['I go through last. It is not a brave thing. Somebody has to shut it.', 'The big gun is for the big ones. For the rest I just look at them.'],
   TRANSOM: ['I was up there an hour before you came. You walked right under me.', 'Nobody ever looks up. I have built a whole life on that.'],
   // ---------- the clan ----------

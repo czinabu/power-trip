@@ -107,7 +107,7 @@ function putCrate(){
   const [x, z] = R.at, y = groundAt(x, z, 1), K = kitCrate(0xf2f4f8) || plain(), b = R.box = { ...K, g: K.g, x, z, y, k: 0, mk: null, flag: null };
   K.g.position.set(x, y, z); K.g.rotation.y = Math.atan2(R.from[0] - x, R.from[1] - z); scene.add(K.g);
   // white armour, never worn: three helmets looking up out of it
-  for (let i = 0; i < 3; i++){ const h = loneHelmet('trooper', 0, 0xf2f4f8); if (!h) break; h.scale.setScalar(0.8); h.position.set((i - 1) * 0.31, 0.03, 0.02); h.rotation.set(-0.55, (i - 1) * 0.3, 0); K.load.add(h); }
+  for (let i = 0; i < 3; i++){ const h = loneHelmet('trooper', 'phase2', { plate: 0xf2f4f8, mark: 0xf2f4f8, visor: 0x07090c }); if (!h) break; h.scale.setScalar(0.8); h.position.set((i - 1) * 0.31, 0.03, 0.02); h.rotation.set(-0.55, (i - 1) * 0.3, 0); K.load.add(h); }
   b.solid = { x, z, hx: 0.75, hz: 0.6, h: 0.8, box: true }; solids.push(b.solid);
 }
 function plain(){ const g = new THREE.Group(), load = new THREE.Group(), lid = new THREE.Group(), q = (w, h, d, y, to) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), toon(0x5a6068)); m.position.y = y; to.add(m); return m; }; q(1.4, 0.55, 0.8, 0.28, g); q(1.4, 0.12, 0.8, 0.06, lid).position.z = 0.4; lid.position.set(0, 0.55, -0.4); load.position.y = 0.4; g.add(load, lid); g.userData.noBake = true; return { g, load, open(k){ lid.rotation.x = -1.95 * k; } }; }

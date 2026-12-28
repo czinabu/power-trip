@@ -6,7 +6,11 @@
 //   after-you      Sallow Reach: the clones who have the refuge's children, the wall you hold with them, and the landing you
 //                  take together (data/after-you.js, game/after-you.js; the two battles: data/front.js sallowYard, sallowLanding)
 
+//   open-door      Longwater: the Path's last port, held a ship at a time; the tone, the charge, the walker and the roll
+//                  (data/open-door.js, game/open-door.js; the battles: data/front.js longwaterHold, longwaterCharge)
+
 import { PURGE } from './factions.js';
+import { LONGWATER_SPOTS } from '../world/arenas/longwater.js';
 
 export function jediMissions(MISSIONS){
   const A = MISSIONS.academy, last = A.objectives.length - 1, out = {};
@@ -36,5 +40,26 @@ export function jediMissions(MISSIONS){
         say: 'The Commander is bringing them down now. Go and see them off.', task: 'Meet the Commander at the ramp', doneLine: 'SIXTEEN AWAY', doneSub: 'And sixty clones who will come if you call.' },
     ],
     done: 'The transport is away, with all sixteen of them.' };
+  out['open-door'] = { id: 'open-door', title: 'THE OPEN DOOR', campaignOnly: true, heroes: ['jedi'], longwater: true,
+    blurb: 'hold the last port until three ships are away, then go out and meet them',
+    level: { name: 'MISSION — LONGWATER', sub: 'The Hidden Path\'s last port, at first light. Three ships, and four hundred people still to board them.', arena: 170, floor: 0x8a9058, fog: 0xc8bca4, sky: 0x9ab4c4, layout: 'longwater', waves: [], hazards: {} },
+    start: LONGWATER_SPOTS.allyStart, kit: 6, grant: { jedi: ['throw', 'slam'] }, foeLook: PURGE, squad: 2, squadMen: ['HINGE', 'DEADBOLT'], battle: true,
+    objectives: [
+      { kind: 'front', map: 'longwaterHold', title: 'HOLD THE DYKE', music: 'battle',
+        say: 'There is a ship behind every stretch of this dyke, General, and families still walking up to it. Hold a stretch until its ship is full, and those men are free to come to the next. We cannot be everywhere. You can.',
+        task: 'Hold each stretch until the ship behind it is away', doneLine: 'TWO SHIPS AWAY', doneSub: 'The last one is still loading. And it has gone very quiet.' },
+      { kind: 'tone', title: 'THE TONE', start: [0, 34, Math.PI], task: 'Get to Wick', doneLine: 'THE LAST SHIP IS AWAY', doneSub: 'Nothing behind you now but water.' },
+      { kind: 'front', map: 'longwaterCharge', later: true, title: 'GO AND MEET THEM', start: [0, 30, Math.PI], music: 'battle',
+        task: 'Take the whole line across the plain', doneLine: 'THEIR LINES ARE BROKEN', doneSub: 'And something is walking through the smoke.' },
+      { kind: 'walker', title: 'BRING DOWN THE WALKER', start: [0, -8, Math.PI], music: 'battle', doneLine: 'THE WALKER FALLS', doneSub: 'And the field is quiet.',
+        say: 'Walker, straight up the road. The men have cable. Hook a leg, run it round, carry it to the next. Tie three together, and put a charge on its neck.',
+        task: 'Tie three of its legs together with the cable, then set the charge on its neck',
+        path: [[14, -72], [11, -50], [6, -30], [0, -10]],
+        anchors: [{ leg: 0, style: 'seal' }, { leg: 1, style: 'sky' }, { leg: 3, style: 'line' }],
+        drop: { group: { grunt: 2, blaster: 1 } }, crew: { officer: 1, blaster: 2, grunt: 1 },
+        trickle: { every: 15, cap: 8, group: { grunt: 2, blaster: 1 } }, from: [-Math.PI + 0.4, -0.4] },
+      { kind: 'roll', title: 'CALL THE ROLL', start: [0, 20, 0], task: 'Go back to the dyke', doneLine: 'LONGWATER', doneSub: 'Four hundred people are asleep on three ships.' },
+    ],
+    done: 'Three ships are away, and four hundred people on them.' };
   return out;
 }

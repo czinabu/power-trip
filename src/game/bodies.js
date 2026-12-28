@@ -5,7 +5,7 @@
 //
 //   castBody(who, x, z, yaw)    somebody from data/cast.js by name, or a type with a look of its own ({ model, color, eye, cloth })
 //   stepBody(F, dt, o)          one frame. o: look (a point) · kneel, knees (0..1) · dead (its legs hold nothing: it is being dragged) ·
-//                               lean (rad, back) · talk · still (y is somebody else's business: on a ramp, in the air)
+//                               lean (rad, back) · talk · aim (rad: the rifle brought up that far, at whoever it faces) · still (y is somebody else's business: on a ramp, in the air)
 //   visor(g, k, color)          k of the way from its own colour to this one · unarm(F, on)   its rifle, gone or back · bind(F)   binders
 //   dropBody(F)
 //   squadAt(A, spots, x, z, aim) · letGo(list)   and the squad themselves, posted round a scene
@@ -33,7 +33,7 @@ export function dropBody(F){ if (F && F.prop){ scene.remove(F.prop); F.prop = nu
 export function stepBody(F, dt, o = {}){
   if (!F || !F.g || !(dt > 0)) return;
   const g = F.g, down = (o.kneel || 0) > 0.02 || (o.knees || 0) > 0.02 || o.dead;
-  F.talk = !!o.talk;
+  F.talk = !!o.talk; F.level = o.aim || 0;
   if (F.kind !== 'foe' || !down && !o.still && !o.lean && !o.face) { F.look = o.look || null; if (F.kind === 'foe') F.kneelOne = 0; return stepFigure(F, dt); }
   g.userData.talk = F.talk; F.kneelOne = o.kneel || 0; F.kneel = F.knees = o.knees || 0;
   if (o.face != null) turnBody(g, o.face, dt, o.rate);

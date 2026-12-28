@@ -58,28 +58,37 @@ export const CAMP = {
   fire: [-2.5, -0.5],
   tents: [[1, -9.5, 7.9, 0.2], [1, -3.1, 8.9, 0], [1, 3.3, 8.1, -0.2], ['pens', 11.1, 5.9, -0.9], ['pens', 12.1, -0.1, -1.4], ['hoth', 11.3, -6.3, -1.8], ['hoth', 5.5, -8.9, -2.7]],
   crates: [[1, -6.3, 4.9, 0.4], [1, 6.4, 5.5, -0.5], ['pens', 8.5, 2.7, 0.8], ['kit', 0.7, -6.3, 0.2], ['kit', 2.5, -5.7, -0.3]],
-  // who you can talk to. sit: on a log by the fire. say: by how far things have come, the last that holds
+  // who you can talk to. sit: on a log by the fire. say: by how far things have come, the last that holds (a third word: only if that one didn't come home) · key: who stays away then
   people: [
-    { who: SEX, need: 1, at: [-5.1, 2.1], face: -2.5, say: [
+    { who: SEX, key: 'sexton', need: 1, at: [-5.1, 2.1], face: -2.5, say: [
       [1, 'Twelve of us and a fire, General. It is more than we have had in eight years.'],
       ['pens', 'They still sleep facing the door. Give them a month.'],
       ['hoth', 'Her men keep a tidier camp than mine. I have told her so. She was unbearable about it.'],
-      ['kit', 'I had forgotten what it is to look down a line and see one colour.']] },
+      ['kit', 'I had forgotten what it is to look down a line and see one colour.'],
+      ['open', 'Nobody will write down what they did at Longwater, General. So we painted it on a door.']] },
     { who: HINGE, need: 1, at: [0.1, 0.7], face: -1.9, say: [
       [1, 'The little one with the tooka comes down every evening. She says she is inspecting us.'],
       ['pens', 'One of the new lads knows forty lullabies. Learned them through a wall.'],
-      ['kit', 'It fits. Eight years in a crate, and it fits better than the one I ran in.']] },
-    { who: 'WICK', need: 1, at: [-8.3, -1.9], face: 1.2, say: [
+      ['kit', 'It fits. Eight years in a crate, and it fits better than the one I ran in.'],
+      ['open', 'Somebody has to hang a door before anybody can leave it open. That was always going to be me.'],
+      ['open', 'He left me the whole company, General. I went to give it back to him this morning, and remembered.', 'sexton']] },
+    { who: 'WICK', key: 'wick', need: 1, at: [-8.3, -1.9], face: 1.2, say: [
       [1, 'I sleep in the end tent, General. The one that ties from the outside. I asked for it.'],
-      ['hoth', 'Needle says I am next on her list. She has been saying it a while. It is all right.']] },
-    { who: 'NEEDLE', need: 1, at: [4.9, 4.1], face: -2.4, say: [
+      ['hoth', 'Needle says I am next on her list. She has been saying it a while. It is all right.'],
+      ['open', 'It is out, General. I slept with the tent open. I heard the rain all night.'],
+      ['open', 'She had shown Tally how. It took him nine hours. It is out, General. I slept with the tent open.', 'needle']] },
+    { who: 'NEEDLE', key: 'needle', need: 1, at: [4.9, 4.1], face: -2.4, say: [
       [1, 'Two a day, and no more. My hands are the only ones we have.'],
-      ['pens', 'Every one of them from that prison still had a chip in. Every one of them said no anyway. I do not have a word for that.']] },
+      ['pens', 'Every one of them from that prison still had a chip in. Every one of them said no anyway. I do not have a word for that.'],
+      ['open', 'Wick was the last name on my list. I have torn up the list.'],
+      ['open', 'I kept his place on my list. I know he is not coming. Leave it.', 'wick']] },
     { who: TALLY, need: 'pens', at: [8.1, -1.1], face: -1.6, say: [
       ['pens', 'They named me Tally because I kept count. Thirty-one children in that yard. All of them out.'],
-      ['kit', 'Nobody here has asked for my number. Not once.']] },
-    { who: 'SGT. HOLLIS', need: 'hoth', at: [3.9, -5.5], face: -0.6, say: [
-      ['hoth', 'The General said where she goes, we go. Then she said it was your yard and to wipe our boots.']] },
+      ['kit', 'Nobody here has asked for my number. Not once.'],
+      ['open', 'Four hundred and six, on three ships. I counted them on, and I counted them off again.']] },
+    { who: 'SGT. HOLLIS', key: 'hollis', need: 'hoth', at: [3.9, -5.5], face: -0.6, say: [
+      ['hoth', 'The General said where she goes, we go. Then she said it was your yard and to wipe our boots.'],
+      ['open', 'The General asked where your wall was. She stood in front of it a long while. She did not say who for.']] },
   ],
   // men with something to do: rows of them, drawn as a crowd
   rows: [
@@ -87,6 +96,9 @@ export const CAMP = {
     { need: 'pens', look: 'freed', clip: 'stand', at: [[7.1, 1.3, -2], [9.9, -3.1, -1.2], [8.9, 4.9, -2.6], [12.5, 2.9, -1.8]] },
     { need: 'hoth', look: 'legion', clip: 'stand', at: [[-9.5, -6.5, 0], [-7.5, -6.5, 0], [-5.5, -6.5, 0], [-3.5, -6.5, 0], [-9.5, -8.5, 0], [-7.5, -8.5, 0], [-5.5, -8.5, 0], [-3.5, -8.5, 0]] },
   ],
+  // THE WALL: a door on its own, with a name on it for every man lost. Latch and Index (data/finds.js) are on it from the first day
+  wall: { at: [-12.4, -2.4], yaw: 1.35, read: 'READ THE NAMES', title: 'EVERY ONE OF THEM', kicker: 'THE WALL' },
+  shut: 0,   // (the tent Wick ties from the outside, until the thing in his head is out: which of `tents`)
   banner: [-0.5, -3.5], pots: [[-1.9, -4.3], [0.9, -4.3]],
   words: { paint: 'CHANGE THEIR COLOUR', line: 'CHANGE THE LINE', talk: 'TALK', mark: 'THE DOORKEEPERS\' YARD', kicker: 'THE BATTALION', painted: 'Every one of them wears it, wherever you call them.' },
   r: 2.3, show: 46,
@@ -94,5 +106,5 @@ export const CAMP = {
 // (written from the middle of the yard, played where the valley has it)
 {
   const [x0, z0, x1, z1] = YARD, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, put = (p, i = 0) => { p[i] += cx; p[i + 1] += cz; };
-  put(CAMP.fire); put(CAMP.banner); CAMP.pots.forEach(p => put(p)); CAMP.people.forEach(p => put(p.at)); CAMP.rows.forEach(r => r.at.forEach(p => put(p))); for (const L of [CAMP.tents, CAMP.crates]) L.forEach(p => put(p, 1));
+  put(CAMP.fire); put(CAMP.banner); put(CAMP.wall.at); CAMP.pots.forEach(p => put(p)); CAMP.people.forEach(p => put(p.at)); CAMP.rows.forEach(r => r.at.forEach(p => put(p))); for (const L of [CAMP.tents, CAMP.crates]) L.forEach(p => put(p, 1));
 }

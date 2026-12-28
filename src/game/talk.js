@@ -11,6 +11,7 @@
 import { G, player, heroKey } from '../state.js';
 import { playerPos, fwd } from '../player/helpers.js';
 import { allies } from '../allies/squad.js';
+import { rollOf } from '../allies/kit.js';
 import { TALK, MISSION_TALK, CHAPTER_TALK } from '../data/talk.js';
 import { onSetFigures } from './onset.js';
 import { chapterOrder, storyHero } from '../data/campaign.js';
@@ -42,10 +43,12 @@ function chapterLines(name){
   const c = G.chapter >= 0 && chapterOrder(G.actTwo)[G.chapter], all = c && CHAPTER_TALK[storyHero()];
   return (all && all[c.id] && all[c.id][name]) || null;
 }
+// what he had in his head is out, once the port has been held (game/open-door.js): in the story being played, or on this profile
+const mended = () => G.chapter >= 0 && storyHero() === 'jedi' ? !!(G.story && G.story.hilt) : rollOf().open;
 function linesFor(f){
   if (f.lines) return f.lines;   // (somebody at home, or the place they left: game/home-talk.js)
   const mid = missionId(), own = mid && MISSION_TALK[mid] && MISSION_TALK[mid][f.name];
-  const base = f.kind ? TALK[f.kind] : TALK[f.name];
+  const base = f.kind ? TALK[f.kind] : f.name === 'WICK' && mended() ? TALK.MENDED : TALK[f.name];
   const pick = (v) => !v ? [] : Array.isArray(v) ? v : (heroKey(v) || v.jedi || v.trooper || v.mando || []);
   return [...apprenticeLines(f.name), ...pick(chapterLines(f.name)), ...pick(own), ...pathLines(f.kind || f.name), ...alignLines(f.kind || f.name), ...pick(base)];   // (apprenticeLines: the Padawan, the foundling, the second: allies/apprentice.js)   // (alignLines: what they say once you lean, game/alignment.js)
 }

@@ -22,7 +22,8 @@ export const HIT = {
   // a blade dragged through a wall or the floor
   wall: {
     every: 0.028,                  // s between sparks while it is in
-    step: 0.12, width: 0.11,       // m of travel per piece of the groove, and how wide it burns
+    step: 0.12, width: 0.11,       // m of travel before the groove grows, and how wide it burns
+    least: 0.35, bend: 0.93,       // the shortest one worth leaving (m), and how far a piece may turn before the next begins (cos)
     hold: 7,                       // s before a groove fades
     floorSpeed: 7,                 // m/s of tip speed before a swing's low end bites the floor
   },

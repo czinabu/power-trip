@@ -52,14 +52,21 @@ export function floorEntry(h, d, len, out, normal){
 }
 
 const from = new THREE.Vector3(), face = new THREE.Vector3();
-let open = false, acc = 0;
+const start = new THREE.Vector3(), way = new THREE.Vector3();   // where the piece being cut began, and which way it runs
+let open = false, acc = 0, piece = -1;
 /* one frame of the blade in it: at `at` on a face looking `n`. dt: this frame. Draws the groove from where it was last, and the spray */
 export function carve(at, n, color, dt, soft){
   if (open && (face.dot(n) < 0.9 || from.distanceTo(at) > 2.5)) open = false;   // round a corner, or somewhere else: a new groove
-  if (!open){ open = true; from.copy(at); face.copy(n); acc = HIT.wall.every; }
+  if (!open){ open = true; piece = -1; from.copy(at); start.copy(at); face.copy(n); acc = HIT.wall.every; }
   const run = from.distanceTo(at);
   _way.subVectors(at, from);
-  if (run >= HIT.wall.step){ groove(from, at, n, HIT.wall.width, HIT.wall.hold); from.copy(at); }
+  if (run >= HIT.wall.step){
+    // one straight piece grows for as long as the cut runs straight; where it bends, the next one starts
+    _q.copy(_way).normalize();
+    if (piece >= 0 && _q.dot(way) < HIT.wall.bend){ start.copy(from); piece = -1; }
+    if (piece >= 0 || start.distanceTo(at) >= HIT.wall.least){ piece = groove(start, at, n, HIT.wall.width, HIT.wall.hold, piece); way.subVectors(at, start).normalize(); }
+    from.copy(at);
+  }
   acc += dt;
   if (acc >= HIT.wall.every){
     const k = Math.min(3, Math.floor(acc / HIT.wall.every)); acc = 0;

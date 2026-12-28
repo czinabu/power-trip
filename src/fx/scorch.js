@@ -66,20 +66,21 @@ function paintAtlas(){
 }
 
 const hold = new Float32Array(MAX);        // how long each one stays before it fades
-const state = new Float32Array(MAX * 4);   // per mark: strength, heat, atlas tile u, v
+const state = new Float32Array(MAX * 4);   // per mark: strength, heat, atlas tile u, v (a groove: 2, and its length in m)
 const life = new Float32Array(MAX).fill(-1), peak = new Float32Array(MAX), hot = new Float32Array(MAX);
 let head = 0;
 
 const mat = new THREE.MeshBasicMaterial({ color: 0x0e0a08, map: paintAtlas(), transparent: true, depthWrite: false,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
 mat.onBeforeCompile = sh => {
-  sh.vertexShader = 'attribute vec4 aState;\nvarying vec4 vState;\n' + sh.vertexShader
-    .replace('#include <uv_vertex>', '#include <uv_vertex>\n  vMapUv = vMapUv * 0.5 + aState.zw;\n  vState = aState;');
-  sh.fragmentShader = 'varying vec4 vState;\n' + sh.fragmentShader
+  sh.vertexShader = 'attribute vec4 aState;\nvarying vec4 vState; varying vec2 vRaw;\n' + sh.vertexShader
+    .replace('#include <uv_vertex>', '#include <uv_vertex>\n  vMapUv = vMapUv * 0.5 + aState.zw;\n  vState = aState; vRaw = uv;');
+  sh.fragmentShader = 'varying vec4 vState; varying vec2 vRaw;\n' + sh.fragmentShader
     .replace('#include <map_fragment>', `
       vec4 sc;
-      if (vState.z > 1.5){   // a blade's groove (below): a hot line down the middle of a burn, along the quad's length
-        float across = abs((vMapUv.y - vState.w) * 4.0 - 1.0);
+      if (vState.z > 1.5){   // a blade's groove (below): a hot line down the middle of a burn, along the quad's length, drawn to a point at both ends
+        float tip = clamp(min(vRaw.x, 1.0 - vRaw.x) * vState.w / 0.16, 0.0, 1.0);
+        float across = abs(vRaw.y * 2.0 - 1.0) / max(sqrt(tip), 0.01);
         sc = vec4(1.0 - smoothstep(0.35, 1.0, across), 1.0 - smoothstep(0.1, 0.45, across), 0.0, 1.0);
       } else sc = texture2D(map, vMapUv);
       float burn = sc.r * vState.x;
@@ -118,19 +119,20 @@ export function scorch(pos, size, normal = UP, o = {}){
 }
 
 /* A BLADE'S GROOVE: one straight piece of it, from a to b on a face looking `normal`, `width` m wide, glowing as it's cut
-   (fx/saber-marks.js lays them end to end) */
+   (fx/saber-marks.js lays them end to end). `i`: a piece already laid, to stretch it instead. Returns which piece it is */
 const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _b = new THREE.Matrix4();
-export function groove(a, b, normal, width, stay){
+export function groove(a, b, normal, width, stay, i = -1){
   _x.subVectors(b, a).addScaledVector(normal, -_x.dot(normal));
-  const len = _x.length(); if (len < 1e-3) return;
-  const i = head; head = (head + 1) % MAX;
+  const len = _x.length(); if (len < 1e-3) return i;
+  if (i < 0){ i = head; head = (head + 1) % MAX; life[i] = 0; }
   _x.divideScalar(len); _y.crossVectors(normal, _x);
   _q.setFromRotationMatrix(_b.makeBasis(_x, _y, normal));
   _p.addVectors(a, b).multiplyScalar(0.5).addScaledVector(normal, 0.02);
-  mesh.setMatrixAt(i, _m.compose(_p, _q, _s.set(len + 0.02, width, 1)));
+  mesh.setMatrixAt(i, _m.compose(_p, _q, _s.set(len + 0.16, width, 1)));
   mesh.instanceMatrix.needsUpdate = true;
-  life[i] = 0; peak[i] = 0.7; hot[i] = 1; hold[i] = stay;
-  state[i*4+2] = 2; state[i*4+3] = 0;
+  peak[i] = 0.7; hot[i] = 1; hold[i] = stay;
+  state[i*4+2] = 2; state[i*4+3] = len + 0.16;
+  return i;
 }
 
 /* a mark on the ground under a blast: on the floor, or on top of the crate/step it landed on (kept inside its edges).

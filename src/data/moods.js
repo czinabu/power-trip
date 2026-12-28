@@ -64,7 +64,7 @@ export const FEELING_MOOD = { sad: 'loss', warm: 'tender', worried: 'dread', afr
 // the chapters whose scenes start somewhere other than `noble` (a chapter's id, data/campaign.js; or one scene's own key)
 export const CHAPTER_MOOD = {
   order: 'loss', 'last-lesson': 'tender', finding: 'dread', 'finding-day': 'wonder', archive: 'loss', 'trial-first': 'noble', 'after-you': 'dread', hoth: 'wonder', jakku: 'loss',
-  return: 'dread', chains: 'dread', exegol: 'resolve', spearhead: 'resolve', chase: 'resolve', 'gate-wake': 'dread', 'gate-heart': 'dread', 'film:found': 'tender',
+  return: 'dread', chains: 'dread', exegol: 'resolve', spearhead: 'resolve', chase: 'resolve', 'gate-wake': 'dread', 'gate-warship': 'dread', 'gate-heart': 'dread', 'film:found': 'tender',
 };
 
 /* The melodies the scenes own (original). Same layout as a theme in data/score.js */

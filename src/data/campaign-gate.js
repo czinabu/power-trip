@@ -10,8 +10,8 @@
    Darth Vexis, the Iron Magistrate and the Marshal's order all served the same dead lord without knowing it: DARTH
    KHAREL, THE UNBURIED, a thousand years in the dark and coming back through the gate. His cult is THE HOLLOW CHOIR.
 
-   Five chapters: one together, one that is each hero's payoff (the whole party plays it, and the hero it belongs to is
-   told so), then the last one together. The missions are data/missions-gate.js; every objective has a way through for
+   Six chapters: one together, one that is each hero's payoff (the whole party plays it, and the hero it belongs to is
+   told so), then the last two together: THE WARSHIP the clans' beskar paid for (data/warship.js), and what it carried. The missions are data/missions-gate.js; every objective has a way through for
    every hero (game/locks.js). The finale reads each player's own lean and the endings they reached before. */
 
 export const GATE_VOICE = 'GENERAL KAST';
@@ -79,6 +79,18 @@ export const GATE_CHAPTERS = [
       duel: all([rival(CANTOR, 'I signed it with his name. Every chip was built to hear him say one word.')]),
       clear: all(['The signal in the chips was his voice. Every one was built to hear it.', 'Three roads, one name: Kharel. Back to the gate.']),
     } },
+  // (its opening is filmed: game/film-warship.js. What happens aboard: data/warship.js. It closes on Kast, before the last stair:
+  // data/quiet.js `gate`)
+  { id: 'gate-warship', act: 3, kind: 'mission', mission: 'gate-warship', world: 'OVER JEDHA',
+    title: 'THE WARSHIP',
+    brief: all(['The warship the beskar paid for is hanging over Jedha, and every gun on it is pointed at the temple.',
+                'Go up. Kill the guns, and find out what it carried.']),
+    talk: { where: 'OVER JEDHA, BEFORE FIRST LIGHT',
+      lines: [[KAST, 'That is what the beskar bought. It came out of the dark an hour ago, and it has not fired.'], [YOU, 'Why not?'],
+              [KAST, 'I think it is waiting for somebody to wake up.'], [KAST, 'I will be on the steps, with everybody who can walk. Do not be long.']] },
+    lines: {
+      clear: all(['That ship will never fire on anybody again.', 'Come down. Get an hour of sleep, all of you. Then we finish this.']),
+    } },
   { id: 'gate-heart', act: 3, kind: 'mission', mission: 'gate-heart', world: 'THE HEART OF THE GATE',
     title: 'THE UNBURIED',
     brief: all(['The vessel is chained to the ring, and Kharel is coming back into it.',
@@ -97,7 +109,8 @@ export const GATE_CHAPTERS = [
 export const GATE_CHOICES = [
   { id: 'gate', after: 'end', default: 'sealed', title: 'THE GATE', who: KAST,
     lines: ['Kharel is back in the dark. The gate is still open, and everything he knew is on the other side of it.',
-            'We can seal it for good: every stone, every word, buried with him. Or we keep it open, guarded, and learn what he knew before someone worse comes looking.'],
+            'We can seal it for good: every stone, every word, buried with him. Or we keep it open, guarded, and learn what he knew before someone worse comes looking.',
+            { by: 'kast', held: 'Listen to how sensible that sounds. Then remember whose lightsaber you are holding.' }],   // (data/quiet.js `gate`: a run that went aboard the warship)
     options: [
       { key: 'sealed', side: 'light', label: 'SEAL THE GATE', line: 'Bury the door and everything behind it. Nobody learns what he knew.' },
       { key: 'kept', side: 'dark', label: 'KEEP IT OPEN', line: 'Guard it, and study it. What he knew might win the next war.' } ] },
@@ -131,8 +144,11 @@ export const GATE_RECAP = {
 export const GATE_EPILOGUE = {
   title: { sealed: 'THE GATE IS SHUT', kept: 'THE OPEN DOOR' },
   world: 'JEDHA, ONE YEAR LATER',
-  gate: { sealed: 'The gate is sealed. Kast had the stair filled with stone from the temple\'s own walls, and nobody alive knows the words that opened it.',
-          kept: 'The gate is open, and guarded. Kast keeps a watch on it day and night, and the archivists who study it do not sleep well.' },
+  // (held: she gave you her lightsaber, before the last stair)
+  gate: { sealed: { by: 'kast', held: 'The gate is sealed. Kast had the stair filled with stone from the temple\'s own walls. The day the last one went in, she came and asked for her lightsaber back.',
+                    else: 'The gate is sealed. Kast had the stair filled with stone from the temple\'s own walls, and nobody alive knows the words that opened it.' },
+          kept: { by: 'kast', held: 'The gate is open, and guarded. Kast keeps the watch herself, day and night. She has never asked for her lightsaber back.',
+                  else: 'The gate is open, and guarded. Kast keeps a watch on it day and night, and the archivists who study it do not sleep well.' } },
   hero: {
     jedi: { light: 'The Knight teaches the younglings that the dark is patient, and that the light has to be too.',
             dark: 'The Knight still hears a whisper under the temple some nights, and has stopped telling anyone.',
@@ -166,6 +182,7 @@ export const GATE_CALM = {
     'gate-jedi': [[VAEL, 'Walk with me a moment. I taught him, and I never heard what he heard. I should have listened harder.']],
     'gate-mando': [[ARMORER, 'Come back to the fire. The beskar will go home. The thing they made from it will not.']],
     'gate-trooper': [[CAPT, 'Rally on me, brothers. All of you. That contract had our names on it before we were born.']],
+    'gate-warship': false,   // (it has a quiet scene of its own: data/quiet.js)
     'gate-heart': false,
   },
 };

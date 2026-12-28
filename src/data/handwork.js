@@ -99,6 +99,8 @@ export const HAND_WORDS = {
   openbar: { jedi: 'OPEN IT FOR HIM', mando: 'OPEN IT FOR HIM', trooper: 'OPEN IT FOR HIM' },
   barrel: { jedi: 'LOCK THE BARREL', mando: 'LOCK THE BARREL', trooper: 'LOCK THE BARREL' },
   herhand: { jedi: 'TAKE HER HAND', mando: 'TAKE HER HAND', trooper: 'TAKE HER HAND' },
+  hollow: { jedi: 'REACH INTO ITS HAND', mando: 'REACH INTO ITS HAND', trooper: 'REACH INTO ITS HAND' },   // (the empty cradle: data/warship.js)
+  hersaber: { jedi: 'TAKE HER LIGHTSABER', mando: 'TAKE HER LIGHTSABER', trooper: 'TAKE HER LIGHTSABER' },   // (Kast, before the last stair: data/quiet.js)
 };
 
 /* DOORS (a breach objective): each hero opens one their own way, by whoever worked it last

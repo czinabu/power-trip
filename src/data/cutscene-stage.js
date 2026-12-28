@@ -87,4 +87,8 @@ export const STAGE = {
     mustafar: { goal: 'Take the gate, hold it, and reach his command post.', off: ['THE CAPTAIN'] },
     spearhead: { oneshot: true },
   },
+  // ACT IV (data/campaign-gate.js)
+  gate: {
+    'gate-warship': { goal: 'Get aboard, kill the guns, and find out what it carried.', film: 'warship' },
+  },
 };

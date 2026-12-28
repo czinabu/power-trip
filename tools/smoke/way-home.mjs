@@ -133,7 +133,9 @@ async function coop(){
 
 if (ONLY.includes('solo')){
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-  for (const h of (process.env.HEROES || 'jedi,mando,trooper').split(',')) await solo(browser, h);
+  // (two at a time, each in a page of its own: one after another they took 12 minutes on GitHub's machines)
+  const heroes = (process.env.HEROES || 'jedi,mando,trooper').split(',');
+  await Promise.all([0, 1].map(async () => { while (heroes.length) await solo(browser, heroes.shift()); }));
   await browser.close();
 }
 if (ONLY.includes('coop')) await coop();

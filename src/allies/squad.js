@@ -1755,7 +1755,7 @@ function fightOn(a, dt, medic, dist){
   // GRENADE: the wind-up, then the lob (enemies/grenades.js, friendly: it hurts foes only)
   if (a.throwAt && (a.throwT -= dt) <= 0){
     const sc = a.t.scale, from = V3(p.x + Math.sin(g.rotation.y) * 0.4, p.y + 1.7 * sc, p.z + Math.cos(g.rotation.y) * 0.4);
-    throwGrenade({ t: a.throwKit || COMMAND.grenade }, from, a.throwAt, true);
+    throwGrenade({ t: a.throwKit || COMMAND.grenade }, from, a.throwAt, true).byAlly = a;   // (his, not the hero's: it never kills a man on his knees, nor is that a dark deed of yours)
     if (squadLink.lob) squadLink.lob(from, a.throwAt);
     a.throwAt = a.throwKit = null;
   } else if (!a.throwAt && !medic && a.target && a.ord.kind !== 'revive'){

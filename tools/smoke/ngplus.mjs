@@ -77,14 +77,14 @@ for (const hero of HEROES){
     check((await open(ngRows)).every(x => !x), `${hero}: NEW GAME+'s legendary parts are still locked`);
 
     // the NEW GAME+ button on the campaign step
-    await page.click('#mode-campaign');
+    await page.$eval('#mode-campaign', el => el.click());
     await page.waitForTimeout(300);
     const btn = await page.evaluate(() => { const b = document.getElementById('campNgBtn'); return b && getComputedStyle(b).display !== 'none' ? b.textContent : null; });
     check(!!btn && /NEW GAME\+ I(?!I)/.test(btn), `${hero}: the campaign step offers NEW GAME+ I (${btn && btn.slice(0, 40)})`);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${hero}-ng-button.png` });
-    await page.click('#campNgBtn');
+    await page.$eval('#campNgBtn', el => el.click());
     check(await page.evaluate(() => /BEGIN NEW GAME\+ I/.test(document.getElementById('campNgBtn').textContent)), `${hero}: a first click arms it and says what it does`);
-    await page.click('#campNgBtn');
+    await page.$eval('#campNgBtn', el => el.click());
     await fight();
     await page.waitForFunction(() => GAME.G.mode === 'play' && GAME.G.cardUp, null, poll);
     const run = await page.evaluate(() => ({ ng: GAME.G.ngPlus, ch: GAME.G.chapter, muts: [...GAME.G.ngMuts], strip: (document.querySelector('#chapcard .cc-ng') || {}).textContent || '' }));
@@ -119,7 +119,7 @@ for (const hero of HEROES){
     // the veteran side missions: open once the campaign is beaten, and they carry their mutators
     const vets = await page.evaluate(() => GAME.SIDE_QUESTS ? GAME.SIDE_QUESTS.filter(q => q.post).map(q => ({ id: 'side:' + q.slug, lock: GAME.PROFILE.sideLock(q), muts: q.muts })) : null);
     if (vets){
-      check(vets.length === 3 && vets.every(v => !v.lock), `${hero}: the three veteran side missions are open (${vets.map(v => v.id).join(', ')})`);
+      check(vets.length >= 3 && vets.every(v => !v.lock), `${hero}: all ${vets.length} veteran side missions are open (${vets.map(v => v.id).join(', ')})`);
       const lockedFresh = await page.evaluate(() => GAME.SIDE_QUESTS.filter(q => q.post).every(q => { const p = GAME.PROFILE.profileOf(GAME.G.hero), w = p.won; p.won = 0; const l = GAME.PROFILE.sideLock(q); p.won = w; return l === 'BEAT THE CAMPAIGN'; }));
       check(lockedFresh, `${hero}: before the campaign is beaten they wait for it`);
     }

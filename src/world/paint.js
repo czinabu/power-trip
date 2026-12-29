@@ -295,6 +295,27 @@ export function paintFloor(f){
       }
     }
     speckle(700, 'rgba(255,230,200,0.05)', 'rgba(0,0,0,0.06)');
+  } else if (f.kind === 'grass' && f.meadow){
+    // Tython's footpaths are cut through soft soil and fine ground cover.
+    // Dappled washes and blades share the existing 512px floor tile; the
+    // silhouette of the old large oval brush marks does not travel with it.
+    for (let i = 0; i < 35; i++){
+      const px = R()*N, py = R()*N, r = 13 + R()*79, rot = R()*Math.PI;
+      const col = css(i % 4 === 0 ? line : i % 3 === 0 ? hi : shade(base, .91 + R() * .18));
+      wrap(() => {
+        x.save(); x.translate(px,py); x.rotate(rot); x.scale(1,.58 + (i % 5) * .09);
+        const g = x.createRadialGradient(0,0,1,0,0,r);
+        g.addColorStop(0,col+'5a'); g.addColorStop(.5,col+'3c'); g.addColorStop(.82,col+'15'); g.addColorStop(1,col+'00');
+        x.fillStyle = g; x.fillRect(-r,-r,r*2,r*2); x.restore();
+      });
+    }
+    for (let i = 0; i < 1470; i++){
+      const px = R()*N, py = R()*N, k = R(), l = 1.9 + R()*4.8, slant = (R()-.31)*l*.75;
+      x.strokeStyle = css(k < .49 ? line : k < .9 ? hi : shade(base,1.3)) + (k < .84 ? '57' : '40');
+      x.lineWidth = .8 + R()*.7;
+      x.beginPath(); x.moveTo(px,py); x.quadraticCurveTo(px+slant*.38,py-l*.58,px+slant,py-l); x.stroke();
+    }
+    speckle(1150,'rgba(247,225,167,0.06)','rgba(26,36,10,0.10)');
   } else if (f.kind === 'grass'){
     // a sea of grass: big soft patches a shade off the base, then short blade strokes leaning with the wind
     for (let i = 0; i < 22; i++){ x.fillStyle = css(R() < 0.5 ? hi : shade(base, 0.88)); const px = R()*N, py = R()*N, r = 24 + R()*60, rot = R()*0.8; wrap(() => { x.beginPath(); x.ellipse(px, py, r*1.6, r*0.8, rot, 0, 7); x.fill(); }); }

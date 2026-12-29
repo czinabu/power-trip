@@ -36,9 +36,31 @@ const loose = (L, x, z, f) => { L.end(); L.S = L.K.sheaf(); L.at = [x, 0, z]; f(
 // an elder tree's arms ([way round, how high it leaves the trunk, how long]) and its crown's shelves, the same close to and far off (zones/far.js)
 export function elderArms(p){ const R = rng(p.s + 1); return Array.from({ length: 6 }, (_, i) => [i * 1.05 + R() * 0.6, p.h * (0.46 + (i % 3) * 0.1), p.h * (0.2 + R() * 0.07)]); }
 export function elderCrown(p, d){
-  const R = rng(p.s + 2), h = p.h, out = [], shelf = (x, y, z, r) => out.push(new THREE.IcosahedronGeometry(r, d).scale(1.2, 0.56, 1.2).rotateY(R() * 3).translate(x, y, z));
-  for (const [a, y, l] of elderArms(p)){ const q = l * 0.86; shelf(Math.sin(a) * q, y + l * 0.62, Math.cos(a) * q, h * (0.11 + R() * 0.035)); shelf(Math.sin(a + 0.4) * q * 0.55, y + l * 0.95, Math.cos(a + 0.4) * q * 0.55, h * 0.1); }
-  shelf(0, h * 0.88, 0, h * 0.15); shelf(h * 0.03, h * 0.97, 0, h * 0.09); return out;
+  const R = rng(p.s + 2), h = p.h, out = [];
+  const cluster = (x, y, z, radius, turn) => {
+    const g = new THREE.IcosahedronGeometry(radius, d), at = g.attributes.position;
+    const f = 2 + R() * 6, sx = 1.02 + R() * .26, sy = .66 + R() * .23, sz = .82 + R() * .26;
+    for (let k = 0; k < at.count; k++){
+      const vx = at.getX(k), vy = at.getY(k), vz = at.getZ(k);
+      // Shape broad overlapping boughs per tree, not every triangle. Nearby and
+      // streamed canopies keep the same outline and seed at either detail level.
+      const q = 1 + .12 * Math.sin(vx / radius * 6.2 + vz / radius * 2.8 + f)
+                        * Math.cos(vy / radius * 5.6 - vz / radius * 3.1 + f);
+      at.setXYZ(k, vx * q * sx, vy * q * sy, vz * q * sz);
+    }
+    g.computeVertexNormals(); out.push(g.rotateY(turn).translate(x, y, z));
+  };
+  for (const [i, [a, y, l]] of elderArms(p).entries()){
+    const q = l * (.78 + R() * .17), k = h * (.132 + R() * .048);
+    cluster(Math.sin(a) * q, y + l * (.55 + R() * .21), Math.cos(a) * q, k, -a);
+    if (i % 2 === 0){
+      const t = a + (R() - .5) * .82;
+      cluster(Math.sin(t) * q * .77, y + l * .86, Math.cos(t) * q * .77, k * .67, -t);
+    }
+  }
+  cluster(-h*.026, h*.88, h*.018, h*.149, .25);
+  cluster(h*.063, h*.93, -h*.031, h*.104, -1.1);
+  return out;
 }
 // a pine too far off to need more: three cones
 export const farPine = (r, h, turn = 0) => mergeGeometries([0, 1, 2].map(i => new THREE.ConeGeometry(r * (1 - i * 0.27), h * 0.5, 7, 1, true).rotateY(turn + i).translate(0, h * (0.25 + i * 0.25), 0)));
@@ -47,9 +69,37 @@ const larger = (L, p, k) => ({ ...L, body: (g, mt, x, y, z, o) => L.body(g.scale
 
 export const WILD_LOOKS = {
   templeface(p, L){
-    const { m, K } = L, F = FRONT, top = F.top;
+    const { m, K } = L, F = FRONT, top = F.top, weather = rng(301);
+    // Small painted lichen groups sit on sheltered horizontal stone, not on
+    // the walk line. They use the static facade's sheaf and add no collision.
+    const lichen = (x, y, z, r, n) => {
+      for (let k = 0; k < n; k++){
+        const a = weather() * 2 * PI, s = r * (.18 + .38 * weather()), pts = [];
+        for (let i = 0; i < 9; i++){
+          const t = i / 9 * PI * 2, rad = s * (.62 + .38 * weather());
+          pts.push(new THREE.Vector2(Math.cos(t) * rad, Math.sin(t) * rad * .55));
+        }
+        L.S(new THREE.ShapeGeometry(new THREE.Shape(pts)).rotateX(-PI / 2)
+          .translate(x + Math.cos(a) * s * .9, y + k * .011, z + Math.sin(a) * s * .9), K.M(L.pal.moss), flat);
+      }
+    };
+    // Canvas strips are attached to the real facade. Crooked hems and rubbed
+    // bars tie the two guardians and monumental doorway to the same place.
+    const votive = (x, y, edge) => {
+      const cloth = new THREE.Shape([new THREE.Vector2(-1.05, 0), new THREE.Vector2(-1.02, -5.45),
+        new THREE.Vector2(-.34, -5.73), new THREE.Vector2(.17, -5.28), new THREE.Vector2(.86, -5.57),
+        new THREE.Vector2(1.04, 0)]);
+      const put = (g, mat, out) => L.S(g.rotateY(PI).translate(x, y, edge + out), mat, flat);
+      put(new THREE.ShapeGeometry(cloth), m.cloth[2], -.50);
+      put(B(2.62, .12, .14), m.goldD, -.51);
+      put(B(.13, 4.93, .03, -.69, -2.48, 0), m.cloth[3], -.53);
+      put(B(.13, 4.93, .03, .69, -2.48, 0), m.cloth[3], -.53);
+      put(new THREE.RingGeometry(.36, .43, 12).translate(0, -2.08, .05), m.trim, -.54);
+      put(gem(.35).translate(0, -2.08, .04), m.cloth[3], -.54);
+    };
     for (const s of templeFront()){
-      if (s.k === 'step'){ L.body(B(s.hx * 2, 0.4, s.hz * 2, 0, s.h - 0.2, 0), s.h * 2.5 % 2 < 1 ? m.stone : m.pale, 0, 0, s.z, thin); L.S(B(s.hx * 2 + 0.02, 0.07, 0.1, 0, s.h - 0.05, -s.hz), m.trim, flat); continue; }
+      if (s.k === 'step'){ L.body(B(s.hx * 2, 0.4, s.hz * 2, 0, s.h - 0.2, 0), s.h * 2.5 % 2 < 1 ? m.stone : m.pale, 0, 0, s.z, thin); L.S(B(s.hx * 2 + 0.02, 0.04, 0.08, 0, s.h - 0.05, -s.hz), m.trim, flat);
+        if (Math.round(s.h / .4) % 7 === 0) for (const side of [-1, 1]) lichen(side * 8.05, s.h + .024, -s.hz + .3, .48, 2); continue; }
       if (s.k === 'column'){
         const q = s.r / 0.95, h = s.h; L.body(pleated([[s.r, top, 0.07], [s.r * 0.95, top + 9, 0.07], [s.r * 0.84, h - 1.2, 0.07]], 16, 48), m.pale, s.x, 0, s.z); const S = L.S;
         S(turned([[1.5 * q, top], [1.5 * q, top + 0.7], [1.2 * q, top + 1], [1.26 * q, top + 1.5], [q, top + 1.8]], 20), m.stone); S(C(1.03 * q, 1.03 * q, 1, 0, top + 2.8, 0, 20), m.tile, flat); for (const y of [2.2, 3.4]) S(C(1.07 * q, 1.07 * q, 0.16, 0, top + y, 0, 20), m.gold, flat);
@@ -63,7 +113,17 @@ export const WILD_LOOKS = {
         L.S(turned([[0.7, s.h], [0.5, s.h + 0.3], [0.95, s.h + 0.9], [1, s.h + 1.1]], 12).translate(0, 0, -s.hz + 1.6), m.goldD); L.S(new THREE.OctahedronGeometry(0.55).scale(1, 1.6, 1).translate(0, s.h + 1.8, -s.hz + 1.6), m.lamp, flat); continue; }
       // the two GUARDIANS at the stair's foot, thirty metres tall on their plinths
       if (s.k === 'guard'){ L.body(block(s.hx, s.h, s.hz, { r: 0.3, batter: 0.04, lip: 0.2 }), m.stone, s.x, 0, s.z); L.S(B(s.hx * 2 + 0.2, 0.5, s.hz * 2 + 0.2, 0, s.h - 1.2, 0), m.gold, thin); L.S(B(s.hx * 2 + 0.5, 0.7, s.hz * 2 + 0.5, 0, 0.35, 0), m.stoneD, thin);
-        L.sides(s.hx, s.hz, (i, W, half) => { for (const t of [-half * 0.6, 0, half * 0.6]){ W(gem(1), m.goldD, t, 2.2, 0.02); W(gem(0.7), m.tile, t, 2.2, 0.04); } }); continue; }
+        L.sides(s.hx, s.hz, (i, W, half) => { for (const t of [-half * 0.6, 0, half * 0.6]){ W(gem(1), m.goldD, t, 2.2, 0.02); W(gem(0.7), m.tile, t, 2.2, 0.04); } });
+        lichen(s.hx - 1.15, s.h + .026, 2.06, 1.05, 6);
+        lichen(-s.hx + 1.21, s.h + .026, -2.82, 1.04, 5);
+        // A few ferns rooted against the old plinth's outside corner, away
+        // from the processional steps. Existing bakes handle the batch.
+        for (let i = 0; i < 5; i++){
+          const wall = Math.sign(s.x) * (s.hx - .55 + weather() * 2.6), z = -s.hz - .18 - weather() * 1.22;
+          const f = .52 + weather() * .75, y = landY(s.x + wall, s.z + z);
+          L.S(agave(.53, .78, 5).scale(f, f * .68, f).rotateY(weather() * 6.28).translate(wall, y, z), m.leaf, flat);
+        }
+        continue; }
       if (s.k === 'statue'){ const g = guardianStatue(F.guards.k); L.body(g.stone.rotateY(PI), m.statue, s.x, F.guards.h, s.z); for (const [k, q] of [['dark', m.statueD], ['gold', m.gold], ['blade', m.pale]]) if (g[k]) L.S(g[k].rotateY(PI), q, thin); continue; }
       // the great WALL and the two wings: buttresses, tall blind arches, bands of gold and blue
       L.body(block(s.hx, s.h, s.hz, { r: 0.3, batter: 0.02, lip: 0.2 }), m.stone, s.x, 0, s.z);
@@ -73,7 +133,8 @@ export const WILD_LOOKS = {
       }, [3]);
       if (s.k === 'wall'){ const at = -s.hz, D = F.door, S = L.S, T = g => g.rotateY(PI).translate(0, top, at - 0.05);
         S(T(archPanel(D.w, D.h, 24)), m.lamp, flat); S(T(archFrame(D.w, D.h, 1.5, 0.9, 24)), m.pale); S(T(archFrame(D.w + 3, D.h + 1.5, 0.45, 1.1, 24)), m.gold, thin); S(T(archFrame(D.w - 1.5, D.h - 0.75, 0.26, 0.25, 24)), m.goldD, flat);
-        S(new THREE.RingGeometry(3, 3.8, 40).rotateY(PI).translate(0, 48, at - 0.3), m.gold, flat); S(gem(2.2).rotateY(PI).translate(0, 48, at - 0.34), m.kyber, flat); }
+        S(new THREE.RingGeometry(3, 3.8, 40).rotateY(PI).translate(0, 48, at - 0.3), m.gold, flat); S(gem(2.2).rotateY(PI).translate(0, 48, at - 0.34), m.kyber, flat);
+        for (const side of [-1, 1]) votive(side * 10.8, top + 11.4, at); }
     }
     // the temple rising behind its front, past the edge of the ground: three tiers, a lantern tower, four spires; its light stands two hundred metres up
     const Z = 222; for (const [hx, hz, y0, h] of [[62, 26, 0, 66], [44, 20, 66, 28], [26, 15, 94, 30]]){ L.body(block(hx, h, hz, { r: 0.6, batter: 0.05, lip: 0.4 }), m.stone, 0, y0, Z); L.S(B(hx * 2 + 0.8, 1.2, hz * 2 + 0.8, 0, h - 3, 0), m.gold, thin); L.S(B(hx * 2 + 0.6, 2.4, hz * 2 + 0.6, 0, h - 5.4, 0), m.tile, thin);
@@ -87,9 +148,16 @@ export const WILD_LOOKS = {
   river(p, L){
     const { m, K } = L, R = rng(p.s), g = L.pal; loose(L, 0, 0, S => {
       const rb = (w, y, wob, mat) => S(ribbon(p.pts, w, y, wob, p.from, p.to), mat, flat);
-      rb(p.w + 1.5, 0.035, 0.45, K.M(g.bank)); rb(p.w + 0.35, 0.06, 0.3, K.M(g.foam)); rb(p.w, 0.085, 0.3, K.M(g.water)); rb(p.w * 0.55, 0.11, 0.35, K.M(g.waterD));
+      // Silt shallows rather than a continuous white lane along each bank.
+      const shallow = new THREE.Color(g.water).lerp(new THREE.Color(g.bank), .22).getHex();
+      const current = new THREE.Color(g.water).lerp(new THREE.Color(g.waterD), .58).getHex();
+      const glint = new THREE.Color(g.water).lerp(new THREE.Color(g.foam), .51).getHex();
+      rb(p.w + 1.5, 0.035, 0.45, K.M(g.bank)); rb(p.w + 0.23, 0.06, 0.42, K.M(shallow));
+      rb(p.w * .92, 0.085, 0.34, K.M(g.water)); rb(p.w * .57, 0.11, .52, K.M(current));
       for (let i = 0; i < p.pts.length - 1; i++){ const [x, z] = p.pts[i], [x1, z1] = p.pts[i + 1], a = Math.atan2(x1 - x, z1 - z);
-        for (let k = 0; k < 2; k++){ const o = (R() - 0.5) * p.w * 1.6, t = R(), l = 0.8 + R() * 1.6; S(new THREE.PlaneGeometry(0.1 + R() * 0.08, l).rotateX(-PI / 2).rotateY(a).translate(x + (x1 - x) * t + Math.cos(a) * o, 0.135, z + (z1 - z) * t - Math.sin(a) * o), K.M(g.foam), flat); }
+        for (let k = 0; k < 2; k++){ const o = (R() - 0.5) * p.w * 1.6, t = R(), l = .45 + R() * 1.06, w = .045 + R() * .095;
+          const splice = Math.sin(i * 2.8 + k * 4) * .26;
+          S(new THREE.PlaneGeometry(w, l).rotateX(-PI / 2).rotateY(a + splice).translate(x + (x1 - x) * t + Math.cos(a) * o, 0.135, z + (z1 - z) * t - Math.sin(a) * o), K.M(glint), flat); }
         const s = R() < 0.5 ? 1 : -1, e = p.w + 0.9 + R() * 0.8, ex = x + Math.cos(a) * e * s, ez = z - Math.sin(a) * e * s; if (R() < 0.55) rubble(S, m.rock, R, ex, ez, 0.7, 3, 0, 1.1); else if (R() < 0.6) reeds(S, m.leaf, R, ex, ez, 7);
         if (R() < 0.3) rubble(S, m.rockD, R, x + (R() - 0.5) * 4, z + (R() - 0.5) * 3, 0.5, 2, 0.05, 1.3); }
     });
@@ -118,7 +186,7 @@ export const WILD_LOOKS = {
     const { m, K } = L, R = rng(p.s), g = L.pal, h = p.h; L.body(mergeGeometries([C(0.36, 0.6, h * 0.58, 0, h * 0.27, 0, 8), ...[0, 2.1, 4.2].map(a => C(0.1, 0.22, h * 0.36, 0, h * 0.18, 0, 6).rotateX(0.6).rotateY(a + R()).translate(0, h * 0.45, 0))]), m.bark, p.x, p.y || 0, p.z);
     const pick = [g.leaf, g.leafL, g.blossom][R() < 0.12 ? 2 : R() * 2 | 0]; for (let i = 0; i < 6; i++){ const a = i * 1.26 + R(), d = i ? p.r * 0.52 : 0, q = p.r * (i ? 0.5 + R() * 0.16 : 0.72); L.S(new THREE.IcosahedronGeometry(q, 1).scale(1, 0.78, 1).rotateY(R() * 3).translate(Math.cos(a) * d, h * (i ? 0.7 : 0.86) + R() * 0.7, Math.sin(a) * d), K.M(pick)); }
   },
-  // an ELDER: roots like buttresses, a trunk that forks high up, and a crown in great flat shelves
+  // an ELDER: roots like buttresses, a trunk that forks high up, and irregular interlocking boughs
   elder(p, L){
     const { m, K } = L, R = rng(p.s), g = L.pal, h = p.h, r = p.r, lobes = 9;
     L.body(mergeGeometries([pleated([[r * 2.3, -0.3, 0.55], [r * 1.35, h * 0.035, 0.4], [r, h * 0.1, 0.22], [r * 0.8, h * 0.4, 0.12], [r * 0.62, h * 0.66, 0.08], [r * 0.3, h * 0.86, 0]], lobes, lobes * 4).toNonIndexed(), ...elderArms(p).map(([a, y, l]) => { const q = new THREE.CylinderGeometry(r * 0.14, r * 0.34, l, 7).translate(0, l / 2, 0).rotateX(0.95).rotateY(a).translate(0, y, 0).toNonIndexed(); q.deleteAttribute('uv'); return q; })]), m.bark, p.x, p.y || 0, p.z);
@@ -133,11 +201,11 @@ export const WILD_LOOKS = {
     const { m, K } = L, [fx, fz] = p.face, al = p.hx > p.hz, half = al ? p.hx : p.hz, d0 = al ? p.hz : p.hx, R = rng(p.s), nu = 14, sg = al ? fz : -fx, c = al ? p.x : p.z, ry = Math.atan2(fx, fz);
     const near = u => fz > 0 ? Math.min(1, Math.max(0, (Math.abs(u - FALLS.x) - 9) / 16)) : 1;   // (sheer where the river comes over)
     const w = (u, q) => Math.sin(u * 0.19 + q) * 0.5 + Math.sin(u * 0.53 + q * 2.3) * 0.32 + Math.sin(u * 1.3 + q * 4.1) * 0.18, rows = [[0, 1.4, 0], [0.1, 0.9, 0], [0.2, 0.5, 0], [0.31, 0.2, 0], [0.34, -4.5, 1], [0.45, -5.2, 0], [0.57, -5.8, 0], [0.65, -6.2, 0], [0.68, -12, 1], [0.8, -12.8, 0], [0.92, -13.4, 0], [1, -14, 0], [1.005, -19, 1], [0.97, -44, 1]];
-    const P = [], rock = [], turf = [], side = fx * 2 + fz;
+    const P = [], rock = [], darkRock = [], turf = [], side = fx * 2 + fz;
     rows.forEach(([v, out], j) => { for (let i = 0; i <= nu; i++){ const lx = -half + i / nu * half * 2, u = c + lx * sg, H = cliffTop(fx, fz, u), k = near(u), crack = Math.pow(Math.abs(Math.sin(u * 0.33 + side * 2 + j * 0.07)), 0.4), jag = (w(u, side + (j >> 1) * 1.3) * 1.5 + (crack - 1) * 2.6) * (j < 12 ? 1 : 0.4), vv = v + (v > 0.3 && v < 0.7 ? w(u, 5 + side) * 0.05 : 0); P.push(lx, vv * H - (j ? 0 : 0.6), d0 + Math.max(j < 4 ? 0.05 : -60, (out > 0 ? out : out * (0.25 + 0.75 * k)) + jag * (j < 4 ? 0.8 : 1))); } });
-    const n = nu + 1; for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < nu; i++){ const a = j * n + i; (rows[j + 1][2] ? turf : rock).push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }
+    const n = nu + 1; for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < nu; i++){ const a = j * n + i; (rows[j + 1][2] ? turf : (j === 4 || j === 8) ? darkRock : rock).push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }
     const cut = I => { let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g = g.toNonIndexed(); g.computeVertexNormals(); return g.rotateY(ry); }, at = (lx, v, out, g) => { const H = cliffTop(fx, fz, c + lx * sg); return g.translate(lx, v * H, d0 + out).rotateY(ry); };
-    L.body(cut(rock), m.rock, p.x, 0, p.z); L.S(cut(turf), K.M(L.pal.grass), flat);
+    L.body(cut(rock), m.rock, p.x, 0, p.z); L.S(cut(darkRock), m.rockD, flat); L.S(cut(turf), K.M(L.pal.grass), flat);
     for (let i = 0; i < 5; i++){ const t = -half + (i + R()) * half / 2.5, s = 1 + R() * 1.8; L.S(at(t, 0, 1.6, new THREE.DodecahedronGeometry(s, 0).scale(1.2, 0.8, 0.9).rotateY(R() * 3).translate(0, s * 0.3, 0)), m.rockD, thin); }
     const pine = (lx, v, out, h) => L.S(at(lx, v, out, farPine(h * 0.21, h, R() * 6)), K.M([L.pal.pine, L.pal.pineD, L.pal.leaf][R() * 3 | 0]), flat);
     for (let i = 0; i < 6; i++) pine(-half + (i + R()) * half / 3, 0.985, -19 - R() * 16, 9 + R() * 8);
@@ -264,16 +332,29 @@ export function cairn(pal){
 /* A FORCE STORM's cloud, standing over one place: Tython's weather breaks where the balance does */
 export function stormCloud(pal){
   const g = new THREE.Group(), R = rng(9), parts = [], lo = new THREE.Color(pal.stormD), mid = new THREE.Color(pal.storm), hi = new THREE.Color(pal.stormL), c = new THREE.Color();
-  for (let i = 0; i < 64; i++){
-    const t = i / 64, a = i * 2.4 + R(), r = 40 * Math.sqrt(t), s = (9 + R() * 6) * (1.15 - t * 0.7), y = (1 - t) * 13 * R() + R() * 4, P = new THREE.IcosahedronGeometry(s, 2).scale(1.25, 0.72, 1.1).rotateY(R() * 6).translate(Math.cos(a) * r, y, Math.sin(a) * r).toNonIndexed(), at = P.attributes.position, col = new Float32Array(at.count * 3);
-    for (let k = 0; k < at.count; k++){ const h = (at.getY(k) + 7) / 26; c.copy(lo).lerp(mid, Math.min(1, Math.max(0, h * 2))).lerp(hi, Math.min(1, Math.max(0, h * 2 - 1))); c.toArray(col, k * 3); }
+  // One weather bank with a ragged underside, not a string of shiny balls.
+  // Preserve the footprint and weather cues over the ridge, at half the triangles.
+  const puffs = 32;
+  for (let i = 0; i < puffs; i++){
+    const t = i / puffs, a = i * 2.399 + R(), r = 43 * Math.sqrt(t), s = (12 + R() * 6) * (1.12 - t * 0.74);
+    const x = Math.cos(a) * r * 1.13, z = Math.sin(a) * r * 0.8, y = (1 - t) ** 1.7 * (5 + R() * 13) + R() * 4;
+    const P = new THREE.IcosahedronGeometry(s, 2), at = P.attributes.position, col = new Float32Array(at.count * 3);
+    for (let k = 0; k < at.count; k++){
+      const px = at.getX(k), py = at.getY(k), pz = at.getZ(k);
+      const grain = Math.sin(px * 0.46 + py * 0.31 + i) * Math.sin(pz * 0.54 - py * 0.26);
+      const q = 1 + grain * .075, h = y + py * q * (py > 0 ? .62 : .36);
+      const v = Math.min(1, Math.max(0, (h + 5) / 27));
+      c.copy(lo).lerp(mid, Math.min(1, v * 1.75)).lerp(hi, Math.max(0, (v - 0.38) * 1.48));
+      c.multiplyScalar(.97 + grain * .077); c.toArray(col, k * 3);
+      at.setXYZ(k, x + px * 1.15 * q, h, z + pz * q * .92);
+    }
     P.setAttribute('color', new THREE.BufferAttribute(col, 3)); P.deleteAttribute('uv'); parts.push(P);
   }
-  const m = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.name = 'force-storm'; g.add(m);
+  const m = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({ vertexColors: true })); m.name = 'force-storm'; g.add(m);
   // the rain under it, a grey-violet veil down to the ridge
   const v = new THREE.CylinderGeometry(26, 34, 50, 28, 1, true).translate(0, -25, 0), n = v.attributes.position, vc = new Float32Array(n.count * 4);
-  for (let k = 0; k < n.count; k++){ mid.toArray(vc, k * 4); vc[k * 4 + 3] = n.getY(k) > -1 ? 0.42 : 0; }
-  v.setAttribute('color', new THREE.BufferAttribute(vc, 4)); g.add(new THREE.Mesh(v, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })));
+  for (let k = 0; k < n.count; k++){ mid.toArray(vc, k * 4); vc[k * 4 + 3] = n.getY(k) > -1 ? 0.31 : 0; }
+  v.setAttribute('color', new THREE.BufferAttribute(vc, 4)); g.add(new THREE.Mesh(v, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide })));
   g.traverse(o => { o.userData.noBake = o.userData.passThrough = true; o.castShadow = false; }); return g;
 }
 // ASHLA AND BOGAN, the two moons the first Jedi took for the light and the dark: pale in the day sky, one lit, one nearly not

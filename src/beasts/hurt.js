@@ -14,7 +14,7 @@ import { burst } from '../fx/particles.js';
 import { floater, hitNumber } from '../fx/floaters.js';
 import { sparks, saberCut } from '../fx/ink.js';
 import { spawnHitSpark } from '../fx/vfx.js';
-import { hitStop, killStop } from '../data/impact.js';
+import { contactStop } from '../data/impact.js';
 import { SQUAD } from '../data/allies.js';
 import { stance, maxHp } from '../player/helpers.js';
 import { gainXp, killBonus } from '../game/progression.js';
@@ -63,11 +63,11 @@ export function hurtBeast(e, dmg, dir, knock, finisher, tick, opts){
         sparks(cp, 0xffffff, Math.round(2 + power * 1.5), 7 + power * 3, { dir: kd, cone: 0.8, life: 0.18, size: 0.36 }); sparks(cp, col, Math.round(2 + power * 1.5), 6 + power * 3, { dir: kd, cone: 1, life: 0.2, size: 0.36 });
         spawnHitSpark(cp, col, power);
       }
-      if (e.hp > 0 && mine){ const hs = hitStop(power, o.blade); G.hitstop = Math.max(G.hitstop, hs); foeFreeze(e, hs); G.shake = Math.max(G.shake, 0.12 + power * 0.13); }
+      if (e.hp > 0 && mine){ const hs = contactStop(o, power, false); G.hitstop = Math.max(G.hitstop, hs); foeFreeze(e, hs); G.shake = Math.max(G.shake, 0.12 + power * 0.13); }
     }
     hitNumber(e, p, dmg, ally ? '#8ea2b4' : e.hp <= 0 ? '#ffd24a' : '#bfe8ff', !ally); S.impact(cp, power, e);
   }
-  if (e.hp <= 0) return die(e, M, kd, knock, { finisher, tick, wild, ally, guest, mine, power, cp, blade: o.blade || o.gash });
+  if (e.hp <= 0) return die(e, M, kd, knock, { finisher, tick, wild, ally, guest, mine, power, cp, blade: o.blade || o.gash, impactSwing: o.impactSwing });
   if (t.tall && !e.hpBar) makeBossBar(e);   // (a big one: how it's doing, once it has been hurt)
   if (tick) return;
   // off its feet, or off its stride
@@ -93,7 +93,7 @@ function die(e, M, kd, knock, H){
   if (H.wild) return;
   const xp = t.score * 4 * WILD.xp;
   if (H.ally){ gainXp(xp * SQUAD.killXp); return; }
-  if (H.mine){ const ks = killStop(H.finisher, H.blade); G.hitstop = Math.max(G.hitstop, ks); G.shake = Math.max(G.shake, 0.38); foeFreeze(e, ks); S.killSting(t.body !== 'hound'); }
+  if (H.mine){ const ks = contactStop(H, H.power, true, H.finisher); G.hitstop = Math.max(G.hitstop, ks); G.shake = Math.max(G.shake, 0.38); foeFreeze(e, ks); S.killSting(t.body !== 'hound'); }
   addStreak(t.score); const pay = xp * killBonus(); gainXp(pay); if (hooks.xp) hooks.xp(pay);
   if (t.body !== 'hound') gainCP('kill');
   if (player.boon && player.boon.blood && H.mine) player.hp = clamp(player.hp + maxHp() * 0.04, 0, maxHp());

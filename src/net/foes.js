@@ -231,6 +231,7 @@ function applyRec(e, rec){
     applyCuts(e, cut, h && h.dir, openCuts(rec[32]));
   }
   e.cutDrop = drop || 0; e.cutTwist = twist ?? null;
+  e.guardReel = state === 'stagger' && duel ? clamp((duel[27] || 0) / 1000, 0, 0.64) : 0;   // optional visual-only marker, older snapshots default to no extra pose
   e.ng = duel || null; e.ngAt = G.gt;   // its guard as the host holds it: the crescent, the posture bar, and whether it turns this player's cuts (duel.js)
   netProfile(e);         // ...and its profile, as e.dp: bolt deflection, the saber lock, the forms' bonuses against duellists
   if (rec[28]) e.callName = rec[28];

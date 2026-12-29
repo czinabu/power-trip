@@ -1672,7 +1672,7 @@ export function duelRec(e){
     e.t.shield && !e.shieldBroken ? (G.gt - (e.shieldAt ?? -9) < 0.25 ? 2 : 1) : 0, e.digT > 0 ? 1 : 0,
     // (20: ms until its strike lands · 21: the seat of the hero it is for · 22, 23: a named duel's part and plan · 24: met one on one · 25: ms it is still open for having missed)
     e.plan && (e.state === 'windup' || e.state === 'strike') ? Math.round(strikeEta(e) * 1000) : -1, (e.hero && e.hero.slot) || 0,
-    e.part || 0, e.partPlan ?? -1, solo(e) ? 1 : 0, Math.max(0, Math.round(((e.wideUntil && e.missUntil || 0) - G.gt) * 1000)), justTurned(e) ? 1 : 0];   // (26: of two on one hero, its turn has just come)
+    e.part || 0, e.partPlan ?? -1, solo(e) ? 1 : 0, Math.max(0, Math.round(((e.wideUntil && e.missUntil || 0) - G.gt) * 1000)), justTurned(e) ? 1 : 0, e.state === 'stagger' ? Math.round((e.guardReel || 0) * 1000) : 0];   // (27: visual guard-break reel, ms; 26: of two on one hero, its turn has just come)
 }
 // s until a duellist's strike lands: the rest of the wind-up, then the strike up to the blow (enemies/ai.js)
 export function strikeEta(e){

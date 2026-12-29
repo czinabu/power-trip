@@ -90,7 +90,7 @@ export function tryAttack(flow = false, input = null){
     return;
   }
   // a foe reeling with its guard broken, in reach in front of you: this attack is the form's FINISHER (jedi/finisher.js)
-  if (tryFinisher()) return;
+  if (tryFinisher(null, input || cutInput())) return;
   // a press just after a clean swing ended is still on the beat (FLOW.late; player/animation.js marks the swing's end)
   if (!flow && !isGunner() && G.gt - (player.flowEnd ?? -9) < FLOW.late) flow = true;
   player.flowEnd = -9;

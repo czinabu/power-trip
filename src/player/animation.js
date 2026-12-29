@@ -19,7 +19,7 @@ import { swingStep, strikeFrame } from './jedi/weight.js';
 import { cutPoint } from './jedi/cutaim.js';
 import { SWING_WEIGHT } from '../data/swing-weight.js';
 const HL = SWING_WEIGHT.look;
-import { finisherNext } from './jedi/finisher.js';
+import { finisherNext, finisherCutPoint } from './jedi/finisher.js';
 import { assistFace } from './jedi/saberassist.js';
 import { inCombat } from './mobility.js';
 import { mandoAimPoint, mandoWeapon, mandoGuarding } from './mando/weapons.js';
@@ -629,12 +629,12 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     player._swingHip = player.grounded && !player.flip && !cue.hop ? { x: shift * (cue.side || 1) * wt * 0.6, z: shift * wt } : null;
     // the arms last, on the body as it stands this frame, the blade brought onto what the crosshair is on
     if (held){
-      if (!player.npc && !sw.back && !sw.finBeat && !cue.spin && !player.flip && sw.anim){
+      if (!player.npc && !sw.back && (!sw.finBeat || sw.finDirection) && !cue.spin && !player.flip && sw.anim){
         const M = MC ? mocapCut(sw.anim.ts, sw.anim.tc, sw.anim.ts, sw.anim.tf) : null, FM = SWING_STYLE[form] || SWING_STYLE.niman;
         // (how far the hips, and the shoulders on them, still have to turn; the rig is mirrored inside `vis`, so there the hips' turn counts the other way)
         const hips = (M ? M.turn * st.twist * turn * 0.75 * (sw.heavy ? HL.turn : 1) : 0) - (vis.rotation.y - (sw.spin && sw.spin.turns ? sw.spinOff || 0 : 0));
         const chest = (M ? M.chest * 0.22 * (turn || 1) : 0) + sw.anim.keys[1].twist * FM.twist - R.torso.rotation.y - saberPose.twist;
-        steerCut(R, sw.regrip || grip, sw, cutPoint(sw), chest - Math.atan2(Math.sin(hips), Math.cos(hips)), 0.075, 0.13 * (sw.riposte ? 1.5 : 1));
+        steerCut(R, sw.regrip || grip, sw, sw.finDirection ? finisherCutPoint(sw) : cutPoint(sw), chest - Math.atan2(Math.sin(hips), Math.cos(hips)), 0.075, 0.13 * (sw.riposte ? 1.5 : 1));
       }
       applySaberPose(R, held, true, dt);
     }

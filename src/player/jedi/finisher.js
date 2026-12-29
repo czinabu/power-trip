@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import { CFG } from '../../data/config.js';
 import { FINISHER, FINISHERS, EDGES } from '../../data/finishers.js';
 import { FORM_OF } from '../../data/poses.js';
-import { SWING_PATTERNS } from '../../data/stances.js';
+import { CUT_ANGLE, SWING_PATTERNS } from '../../data/stances.js';
+import { anglePattern, pickCut } from './cutaim.js';
 import { DUEL } from '../../data/duel.js';
 import { scene } from '../../engine/renderer.js';
 import { sfx, S } from '../../audio/sfx.js';
@@ -24,7 +25,7 @@ import { shared, G, enemies, player, isGunner } from '../../state.js';
 import { fwd, playerPos, stance, maxStam } from '../helpers.js';
 import { damageEnemy, staggerEnemy, hitReact, flinchEnemy, nudgeFoe } from '../../enemies/damage.js';
 import { damageBoss } from '../../boss/boss.js';
-import { bodyRadius } from '../../enemies/bodyshape.js';
+import { bodyHeight, bodyRadius } from '../../enemies/bodyshape.js';
 import { scarBody, severLimbs } from '../../enemies/scars.js';
 import { CUTS } from '../../data/cuts.js';
 import { tutEvent } from '../../game/tutor-bus.js';
@@ -98,9 +99,16 @@ let lastFinCam = -1e9;
 /* START — called by tryAttack (jedi/combat.js) before a plain cut. Returns true when the attack became a finisher.
    `target`: a team-up's PIN & FINISH (game/teamup.js) names the foe the trooper pinned: no reach check, no slipping
    free (the fire holds it), the first beat closes the gap. */
-export function tryFinisher(target){
+export function tryFinisher(target, input = null){
   if (player.fin) return !target;
   if (target && (target.dead || target.converted || !finishType(target) || !bladeHero())) return false;
+  // Only the accepted, explicit press selects a directional final blow.
+  // Neutral, team-up and scripted boss finishers keep the authored choreography.
+  let cut = !target && input && (input.w || input.a || input.s || input.d || input.fa != null) ? pickCut(2, false, input) : null;
+  // S alone is a rear strike in the regular controls. Never play a front
+  // execution on a foe the player intended to strike away from.
+  if (cut?.dir === 'back') return false;
+  if (woodOn() && cut?.pat.id === 'thrust') cut = { ...cut, pat: anglePattern(CUT_ANGLE.keys.forward, cut.h) };
   const e = target || finishTarget();
   if (!e) return false;
   if (!target && Math.random() < slipChance(e)){ slip(e); return false; }
@@ -110,7 +118,7 @@ export function tryFinisher(target){
   // last of the fight, and never two back to back (data/finishers.js FINISHER.camCd). An ordinary one plays in the normal view
   const cam = (bigFoe(e) || lastFoe(e)) && G.gt - lastFinCam >= FIN.camCd;
   if (cam) lastFinCam = G.gt;
-  player.fin = { e, form, def: D, i: 0, tough: toughFoe(e), total, at: G.gt, cam };
+  player.fin = { e, form, def: D, cut, i: 0, tough: toughFoe(e), total, at: G.gt, cam };
   hold(e, total + FIN.hold);
   // the string is spent: the next attack after it starts a fresh one; a riposte waiting is folded into it
   player.comboStep = 2; player.queuedAtk = false; player.riposteT = 0; player.flowRun = 0;
@@ -140,11 +148,11 @@ export function lastCut(e, slow, onStrike){
 function startBeat(i){
   const F = player.fin, b = F.def.beats[i], last = i === F.def.beats.length - 1;
   F.i = i;
-  const pat = SWING_PATTERNS[b.pat] || SWING_PATTERNS.forward;
+  const cut = last && F.cut, pat = cut ? cut.pat : SWING_PATTERNS[b.pat] || SWING_PATTERNS.forward;
   player.atkT = b.dur;
-  player.swing = { t: 0, applied: false, step: last ? 2 : 1, dur: b.dur, flowCut: false, pat, dir: 'neutral', h: pat.h || null,
-                   flick: false, back: false, riposte: false, ripLine: false, cancelRip: false, fluid: false, flow: true, mom: null,
-                   finBeat: b, fin: F, finLast: last };
+  player.swing = { t: 0, applied: false, step: last ? 2 : 1, dur: b.dur, flowCut: false, pat, dir: cut ? cut.dir : 'neutral', h: cut ? cut.h : pat.h || null,
+                   flick: !!cut?.flick, back: false, riposte: false, ripLine: false, cancelRip: false, fluid: false, flow: true, mom: null,
+                   finBeat: b, fin: F, finLast: last, finDirection: !!cut };
   player.deflectAnim = null;
   // the beat's travel: toward the foe (root motion on the ground), or right past it and out behind
   const e = F.e, pp = playerPos();
@@ -166,6 +174,19 @@ function startBeat(i){
 }
 
 /* the beat's swing has run out (player/animation.js): the next beat, or the end. Returns true while it goes on. */
+// Aim the selected final cut at the original staggered target, not a new
+// crosshair target. Limit the point to the same reach as a normal aimed cut.
+export function finisherCutPoint(sw){
+  const e = sw.fin?.e;
+  if (!e?.group || e.dead) return sw.finAim || null;
+  const p = playerPos(), q = e.group.position, d = Math.hypot(q.x - p.x, q.z - p.z);
+  if (d < 0.1) return null;
+  const k = clamp(d, 1.1, 2) / d, height = e.t ? bodyHeight(e) : 2.4;
+  const aim = sw.finAim || (sw.finAim = new THREE.Vector3());
+  aim.set(p.x + (q.x - p.x) * k, clamp(q.y + height * (sw.h === 'high' ? .82 : sw.h === 'low' ? .30 : .55), p.y+.35, p.y+2.7), p.z + (q.z - p.z) * k);
+  return aim;
+}
+
 export function finisherNext(){
   const F = player.fin;
   if (!F) return false;

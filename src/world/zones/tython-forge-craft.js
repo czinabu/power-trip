@@ -105,7 +105,7 @@ export function forgeHearth(p,L) {
   // Real recessed cold bowl, no emissive portal. Lip and ash remain within
   // former hearth cylinder and height; the walkable .5m deck is unchanged.
   S(turned([[b*.96,.5],[b*.91,.62],[b*.87,.82],[b,.98],[b,1.19],[b*.84,1.19],[b*.76,.91],[b*.60,.75],[0,.75]],20),m.stone);
-  S(cyl(b*.94,b*.94,.045,1.17,20),m.goldD,flat);
+  S(new THREE.RingGeometry(b*.86,b*.978,20).rotateX(-Math.PI/2).translate(0,1.194,0),m.goldD,flat);
   S(new THREE.CircleGeometry(b*.68,18).rotateX(-Math.PI/2).translate(0,.785,0),m.dark,flat);
   const R=rng(p.s??3);
   for(let i=0;i<8;i++){

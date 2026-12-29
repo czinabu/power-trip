@@ -21,6 +21,7 @@ import { floater } from '../fx/floaters.js';
 import { segBlockedBySolids, segBlockedTall, clampToArena, collideSolids } from '../world/collision.js';
 import { hurtPlayer } from '../player/damage.js';
 import { blockedOnBlade } from '../player/jedi/clash.js';
+import { paceCut, spinChop } from './cut-reach.js';
 import { enemyDmgScale } from '../game/survival.js';
 import { ENGAGE } from '../data/enemies.js';
 import { updateDirector, tradesWith, onDeck, usesToken, dropToken, claimToken, rangedSlotFree, behindCamera, noteGrenade, packSide } from './director.js';
@@ -28,7 +29,7 @@ import { updateNav, navSteer, navClass, navClearance } from './nav.js';
 import { DUEL, FOOTWORK, PERFECT } from '../data/duel.js';
 import { diffTellMul } from '../data/difficulty.js';
 import { unguarded, updateDuel, planAttack, quickStrike, windupPose, strikePose, maybeFeint, chainNext, updateSaberLock, tiredDrag, drainBreath, addPosture, rallyOnParry,
-  startCut, cutStep, cutLands, measuring, footReach, stringDone, skilled, parriedBlade, missedYou } from './duel.js';
+  startCut, cutArc, cutStep, cutLands, measuring, footReach, stringDone, skilled, parriedBlade, missedYou } from './duel.js';
 import { TROOP_MELEE, TROOP_FIRE, GRENADE } from '../data/tactics.js';
 import { tickTactics, planTroopMelee, troopFeint, holdTremble, planShot, approachSteer, tryOrder, updateOrder, tryLunge, updateLungeWind,
   updateLunge, dropLungeLine } from './tactics.js';
@@ -659,7 +660,7 @@ export function updateEnemies(dtAll){
         const heavy = !!t.heavy;
         const sw = e.swDur || t.swing || 0.16;
         const k = clamp(1 - Math.max(e.st,0)/sw, 0, 1);   // 0→1 through the chop
-        const chop = ease3(k), body = lead(k);   // the hips and the chest go first, the arm whips through after them
+        const chop = e.plan && e.plan.c && e.plan.c.yaw ? spinChop(k, e.plan.hitK) : ease3(k), body = lead(k);   // the hips and the chest go first, the arm whips through after them
         g.userData.bodyMat.emissive.setHex(e.converted ? 0x33cc55 : 0xff6633);
         g.userData.bodyMat.emissiveIntensity = (1 - k) * 1.6;
         // body whips from the coiled lean-back through to a committed forward pitch
@@ -1071,6 +1072,7 @@ export function updateEnemies(dtAll){
     const off = unaware(e);   // (a guard who hasn't seen you isn't looking at you: he looks where he faces, and stands easy)
     e.atEase = off && !e.patrol.look;
     updateUpper(e, g, dt, off ? null : tgtPos, e.upperMode || (e.state === 'stasis' ? 'hold' : e.dead || NO_REACT[e.state] ? 'off' : 'on'));
+    if (e.dp && (e.state === 'strike' || e.held)) paceCut(e, cutArc(e), tgtPos);   // its blade is on you, or on yours, as its blow lands (cut-reach.js)
     flowArms(e, dt);
     if (t.kit) gearArms(e, dt);
     if (e.dead) defeatLife(e, g, dt);   // the knees, a droid's throes, the dropped blaster (enemies/defeat.js)

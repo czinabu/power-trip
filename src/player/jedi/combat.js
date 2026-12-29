@@ -717,7 +717,8 @@ export function landKick(){
 
 /* DEFLECT ANIMATION — start a blade catch toward something arriving at `from` (a bolt, or a blocked blow). The
    catch itself (which cover, which side) is picked in anim/saber.js. A swing already in flight keeps the blade. */
-export function deflectAnim(from, line, contact){
+// `by`: the foe whose blade it is: the catch stays on it while the blow holds (jedi/guardline.js followBlade)
+export function deflectAnim(from, line, contact, by){
   if (!isGunner() && player.holstered && from && !(player.palmT > 0)){   // no blade to catch it on: a palm flicks out to meet the blow (anim/palms.js)
     const c = catchState(from);
     player.wardHit = { t: 0, dur: 0.3, side: c.side, h: c.h };
@@ -730,11 +731,13 @@ export function deflectAnim(from, line, contact){
   const cur = player.deflectAnim;
   if (cur && cur.spin && cur.t < cur.dur) return;   // a spin already sweeping the blade round covers the next bolt too
   // a duellist's blow on the line the guard was already waiting on (jedi/guardline.js): that catch flicks it away
-  if (cur && cur.hold && line && cur.line === line && cur.pose){ cur.hold = false; cur.dur = 0.3; cur.t = contact ? 0 : 0.09; if (contact){ cur.contact = contact.clone(); cur.refit = true; } return; }
+  if (cur && cur.hold && line && cur.line === line && cur.pose){ cur.hold = false; cur.dur = 0.3; cur.t = contact ? 0 : 0.09; if (contact){ cur.contact = contact.clone(); cur.refit = cur.snap = true; cur.by = by; } return; }
   player.deflectAnim = catchState(from);
   if (contact) player.deflectAnim.contact = contact.clone();   // world point where the foe's blade is: the saber is fitted to it (anim/saber.js)
   const c = line && lineCatch(line);   // a duellist's strike is caught where its line comes in, not just toward its body
   if (c){ player.deflectAnim.side = c.side; player.deflectAnim.h = c.h; }
+  player.deflectAnim.by = contact && line ? by : null;
+  player.deflectAnim.snap = !!(contact && line);   // (it is on their blade as the blow holds, not on its way there: anim/saber.js)
   if (!contact && !isGunner()) deflectSpin(player.deflectAnim);   // (a twirl would wheel the blade off the one it is meeting)
 }
 const catchState = (from) => {

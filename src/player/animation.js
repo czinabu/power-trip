@@ -655,7 +655,8 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
         if (offT && offT.length){ applyOffBladeHit(offT); sw.bite = Math.max(sw.bite || 0, biteOf(form) * 0.6); }
       }
     }
-    const landed = cue.k > strikeAt(sw, form) - 0.04;   // (a frame or two before the strike key: the blade is on its way through the front)
+    // (a finisher's blow is struck by its beat, not by the blade's sweep, and holds the whole fight on that frame: never before the blade is there)
+    const landed = cue.k >= strikeAt(sw, form) - (sw.finBeat ? 0 : 0.04);   // (a frame or two before the strike key: the blade is on its way through the front)
     if (!sw.applied && landed && sw.heavy && player.grounded){   // a heavy's front foot stamps down: a scuff of dust
       const pp = playerPos(), f = fwd(), at = V3(pp.x + f.x * 0.35, pp.y, pp.z + f.z * 0.35);
       for (let i = 0; i < 3; i++) footDust(at, 7, 0.8);

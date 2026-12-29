@@ -197,6 +197,7 @@ export const saberPose = {
  
   room: new THREE.Vector3(), offRoom: new THREE.Vector3(), reach: 1,   // how far the hilt (and Jar'Kai's off hilt) is brought out in front so the arms clear the body (roomFor); reach: how much of `two` the off hand can make (it lets go where no room can be made)
   offBlade: new THREE.Vector3(0, 1, 0),   // Jar'Kai: which way the off hand's saber points (chest space)
+  met: false,       // it is on a foe's blade: the arms are there at once (anim/inertia.js)
   stroke: false,    // the blade is between its chamber and the end of its follow-through (anim/inertia.js)
   offLive: false,   // Jar'Kai: the off hand's follow-up is in its stroke right now (jedi/bladehit.js cuts with it)
   palm: 0,   // how open the free hand is held (1: the flat Force palm of Niman's reaching guard), for the fingers
@@ -796,6 +797,7 @@ function fitContact(R, P, world, staff = false){
   P.flickBlade.copy(blade).addScaledVector(P.flick, 2.4).normalize();
 }
 
+const CAUGHT = { back: 0.09, down: 0.03, lean: 0.05 };   // m the hands give, and how far the body rocks with them
 const staffIn = (held) => !!(held.root && held.root.userData.staff);   // the saber staff is in this hand
 export function deflectPose(dt, R, held, grip, form, d){
   if (!saberPose.live) seed(R, held);
@@ -813,7 +815,7 @@ export function deflectPose(dt, R, held, grip, form, d){
       from: { hand: saberPose.hand.clone(), blade: saberPose.blade.clone(), twist: saberPose.twist },
       flick: p.flick.clone(),
     };
-    if (d.lock) d.pose.base = { hand: d.pose.hand.clone(), blade: d.pose.blade.clone() };
+    if (d.lock || d.hold || d.by) d.pose.base = { hand: d.pose.hand.clone(), blade: d.pose.blade.clone(), flick: d.pose.flick.clone() };
     if (d.contact) fitContact(R, d.pose, d.contact, staffIn(held));
   } else if (d.lock && d.contact){
     // A SABER LOCK tracks the bind every frame: the cover is fitted afresh (from its own unfitted shape, so it never
@@ -823,8 +825,11 @@ export function deflectPose(dt, R, held, grip, form, d){
   } else if (d.refit){   // a held guard on a duellist's line turned into the real catch: re-aim the held cover at the blade
     d.refit = false;
     d.pose.from.hand.copy(saberPose.hand); d.pose.from.blade.copy(saberPose.blade); d.pose.from.twist = saberPose.twist;
+    if (d.pose.base){ d.pose.hand.copy(d.pose.base.hand); d.pose.blade.copy(d.pose.base.blade); d.pose.flick.copy(d.pose.base.flick); }   // (from its own shape each time, so it never drifts)
     if (d.contact) fitContact(R, d.pose, d.contact, staffIn(held));
   }
+  saberPose.met = !!d.by;
+  if (d.snap){ d.snap = false; d.t = Math.max(d.t, d.dur * 0.3); }   // a blade on yours: the freeze shows the two of them crossed
   // an anticipated twirl (jedi/combat.js anticipateDeflect) leads the catch by d.lead seconds: until the bolt lands the
   // blade stays on its guard and wheels toward the bottom; the catch itself runs from the landing on
   const lead = d.lead || 0, tp = Math.max(0, d.t - lead);
@@ -842,6 +847,8 @@ export function deflectPose(dt, R, held, grip, form, d){
     saberPose.hand.copy(P.hand).lerp(P.flickHand, t);
     slerpDir(P.blade, P.flickBlade, t, saberPose.blade);
     saberPose.twist = P.twist;
+    // the weight of it: a blade caught drives your hands back toward you, and they push out again
+    if (d.contact && !d.lock){ const g = Math.sin(Math.PI * Math.min(1, (k - 0.3) / 0.55)); saberPose.hand.z -= CAUGHT.back * g; saberPose.hand.y -= CAUGHT.down * g; saberPose.lean -= CAUGHT.lean * g; }
   }
   if (tired > 0){
     const low = tired * easeOut(k / 0.3);

@@ -31,6 +31,7 @@ import { hooks } from '../net/run.js';
 import { matchup, sealOf, updateFormTag, updateFormSwitch, arcColor } from './foeform.js';
 import { pushKnock } from '../player/jedi/force.js';
 import { foeBlade, knockWeapon } from '../player/jedi/clash.js';
+import { knockAfter, knockDue } from './cut-reach.js';
 import { guardArm, windAdd, gripKey, updateStance } from './foestance.js';
 import { READY_FAR } from '../data/foe-stances.js';
 import { READY_RUN } from '../data/idles.js';
@@ -249,6 +250,7 @@ const strainOf = e => e.net ? (e.ng ? e.ng[NG.posture] / 100 : 0) : clamp((e.pos
 /* ---------------- per-frame (called from ai.js for every living duelling foe) ---------------- */
 export function updateDuel(e, dt, dist){
   const g = e.group, p = e.dp;
+  knockDue(e);
   if (!named(e)) watchSolo(e);
   watchTurn(e, justTurned(e)); e.aimAt = mustAim(e);
   watchFeint(e, e.plan ? e.plan.side : null);   // a feint's switch flashes on its blade (enemies/blade-glint.js)
@@ -555,6 +557,7 @@ export function windupPose(e, coil){
 }
 // strike: from the wind-up through to the far side of the body (a thrust drives straight out)
 // (`body`: how far the hips and chest have come through, a beat ahead of the arm)
+const wideTo = e => e.t.weapon !== 'greatsword' ? null : e.plan.cut === 'flatR' ? [-1.3, -0.65] : e.plan.cut === 'diagR' ? [-1.12, -0.65] : null;   // (strikePose, below)
 export function strikePose(e, chop, body = chop){
   const pl = e.plan, c = pl.c, u = e.group.userData, s = pl.side;
   if (!c){
@@ -579,9 +582,7 @@ export function strikePose(e, chop, body = chop){
   const from = cutFrom(e);
   // A greatsword's wide armored wearer needs its crossing follow-through in front
   // of the breastplate; keep the same wind-up, direction and strike clock.
-  const wideReturn = e.t.weapon === 'greatsword' && pl.cut === 'flatR' ? [-1.3, -0.65] :
-    e.t.weapon === 'greatsword' && pl.cut === 'diagR' ? [-1.12, -0.65] : null;
-  const to = u.staff ? (c.staff ? c.staff.to : STAFF_END[s]) : wideReturn || c.to;
+  const to = u.staff ? (c.staff ? c.staff.to : STAFF_END[s]) : wideTo(e) || c.to;
   setArm(e, (u.staff ? [0, 1] : [0, 1, 2]).map(i => lerp(from[i] || 0, to[i] || 0, ka)));
   e.group.rotation.x = lerp(c.lean[0], c.lean[1], body);
   e.cutTwist = lerp(c.twist[0], c.twist[1], body);
@@ -595,6 +596,13 @@ export function strikePose(e, chop, body = chop){
     e.group.position.x += Math.cos(face) * d; e.group.position.z -= Math.sin(face) * d;
     pl.sideDone = want;
   }
+}
+/* the arm's path through the cut it is making: { from, to } (a spin's is the body's turn, not the arm's: null) */
+export function cutArc(e){
+  const pl = e.plan, c = pl && pl.c, u = e.group.userData;
+  if (!c || c.yaw) return null;
+  const from = cutFrom(e), to = u.staff ? (c.staff ? c.staff.to : STAFF_END[pl.side]) : wideTo(e) || c.to;
+  return { from: u.staff ? from.slice(0, 2) : [from[0], from[1], from[2] || 0], to };
 }
 // the strike begins: how far its step carries it in (spread over the strike up to the blow: ai.js)
 export function startCut(e, dist){
@@ -1006,7 +1014,7 @@ export function parriedBlade(e, ax, az){
   foeGives(e, 'parried', ax, az);
   e.state = 'recover'; e.st = PERFECT.reset; e.plan = null; e.counterQueued = false; e.openUntil = 0;
   e.group.userData.bodyMat.emissiveIntensity = 0;
-  knockWeapon(e, 0.6);
+  knockAfter(e, 0.6);
   return true;
 }
 /* THE PERFECT STRIKE (data/duel.js PERFECT) — a blade (or a fist) has landed on a skilled blade: its guard was broken,

@@ -32,6 +32,7 @@ export const GUARD_TURN = {
   string: 0.04,
   fooled: { padawan: 0.12, knight: 0.5, master: 0.56 },
   turn: 0.2, manual: 0.09, catchAt: 0.75, hold: 0.9, flick: 1.25, keyLead: 0.3, range: 4.6, rangePvp: 7,
+  lead: 0.17,   // s before a cut lands that the blade sets off to meet it, once your parry is going to catch it
   clean:  { stam: 0.6, chip: 0.4 },
   beaten: { stam: 2.2, chip: 2.3 },
   // the crescent on your own guard: how far in front of the chest it sits (m), and its colours (placed: how bright it

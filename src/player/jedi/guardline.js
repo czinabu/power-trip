@@ -17,6 +17,8 @@ import * as THREE from 'three';
 import { MOVE } from '../../data/movement.js';
 import { GUARD_LINE } from '../../data/duel.js';
 import { GUARD_TURN, GUARD_AIM, DUEL_PVP } from '../../data/duel-guard.js';
+import { parryContact } from './clash.js';
+import { matchup } from '../../enemies/foeform.js';
 import { CUT_ANGLE, SWING_PATTERNS } from '../../data/stances.js';
 import { G, enemies, keys, player, isGunner, isMando } from '../../state.js';
 import { scene } from '../../engine/renderer.js';
@@ -110,12 +112,12 @@ let TH = null;
 function threat(){
   const pp = playerPos(), f = fwd();
   let best = null, bt = Infinity, R = GUARD_TURN.range;
-  const take = (line, x, z, t, rec, eta, aim = false) => {
+  const take = (line, x, z, t, rec, eta, aim = false, by = null) => {
     if (!line) return;
     const dx = x - pp.x, dz = z - pp.z, d = Math.hypot(dx, dz);
     if (d > R || (d > 0.5 && (dx * f.x + dz * f.z) / d < 0.2)) return;
     if (best && best.aim && !aim) return;   // (one you must aim at comes first, however soon the other)
-    if (t < bt || (aim && !best.aim)){ bt = t; best = { line, rec: rec || null, eta: eta ?? null, x, z, aim }; }
+    if (t < bt || (aim && !best.aim)){ bt = t; best = { line, rec: rec || null, eta: eta ?? null, x, z, aim, by }; }
   };
   for (const e of enemies){
     if (e.dead || e.converted) continue;
@@ -124,14 +126,14 @@ function threat(){
       if (!e.ng) continue;
       const seat = netStrikeSeat(e), L = seat == null || seat === net.slot ? netStrikeLine(e) : null;   // (one swinging at your partner is theirs to guard)
       const rec = track(e, L, striking), eta = L ? strikeEta(e) : null;
-      if (L) take(L, e.group.position.x, e.group.position.z, striking ? -1 : eta ?? 0, rec, eta, mustAim(e));
+      if (L) take(L, e.group.position.x, e.group.position.z, striking ? -1 : eta ?? 0, rec, eta, mustAim(e), e);
       continue;
     }
     if (!e.dp || e.dp.brace) continue;
     const mine = e.plan && (e.state === 'windup' || striking) && !(e.hero && e.hero !== localPlayer);
     const rec = track(e, mine ? e.plan.side : null, striking);
     if (!mine) continue;
-    take(e.plan.side, e.group.position.x, e.group.position.z, striking ? -1 : e.st, rec, strikeEta(e), mustAim(e));
+    take(e.plan.side, e.group.position.x, e.group.position.z, striking ? -1 : e.st, rec, strikeEta(e), mustAim(e), e);
   }
   R = GUARD_TURN.rangePvp;   // (another player's cut is called as it starts, before their step in)
   for (const fn of sources){
@@ -239,6 +241,27 @@ export function guardState(){
   return [LINES.indexOf(GD.line), LINES.indexOf(GD.to), Math.round(turnK() * 100), GD.manual ? 1 : 0];
 }
 
+/* A PARRY GOES TO MEET THE CUT — a timed parry catches any side, wherever the guard is, but the blade only set off for the
+   right one once the blow had been judged. The line of a strike your parry is about to catch (null: none), so the blade is
+   on its way there `lead` s before. A press the form counter makes too early (player/damage.js) is no parry, and shows none. */
+function parryLine(th){
+  if (!th || th.eta == null || th.eta > GUARD_TURN.lead || !(player.parryT > 0) || player.parryT < th.eta) return null;
+  if ((isGunner() && player.weapon !== 'darksaber') || player.holstered || player.atkT > 0 || player.saberLock) return null;
+  const w = th.by && th.by.ff ? matchup(th.by).window : 1;
+  if (w < 1 && player.parryOpen > 0 && player.parryOpen - player.parryT + th.eta > player.parryOpen * w) return null;
+  return lineCatch(th.line) ? th.line : null;
+}
+
+/* the blade kept on the foe's: on the way in, and as the blow holds where they met */
+function followBlade(by){
+  const d = player.deflectAnim;
+  if (!d) return;
+  if (d.hold) d.by = by || d.by;
+  if (!d.by || !(d.hold ? by : G.hitstop > 0 || d.snap)) return;
+  const c = parryContact(d.by);
+  if (c){ d.contact = c; d.refit = !!d.pose; }
+}
+
 /* ---------------- each frame ---------------- */
 /* Holding the guard: it follows the soonest strike's line (a beat late), or stays where you placed it for a moment; the
    blade goes to meet that line (a held catch on the deflect poses) and the crescent shows where it is. A sparring duel
@@ -260,9 +283,14 @@ export function updateGuardLine(dt = 0){
   const up = !isGunner() && player.blockHeld && player.atkT <= 0 && !player.saberLock;
   // (a gunner steers no guard, but he sees the same strike mark: a dodge, a parry and the beskar all need the beat)
   const th = threat(); TH = isGunner() ? null : th; AIM = !isGunner() && aimNear();
+  // about to meet a strike, by a parry or on the side the guard is on: the blade goes out to theirs as it comes
+  const meet = parryLine(th) || (up && th && th.by && th.eta != null && th.eta <= GUARD_TURN.lead && lineCatch(th.line) && th.line !== 'T' && covers(th.line) ? th.line : null);
+  if (meet && (!d || (held && d.line !== meet))){ const c = lineCatch(meet); player.deflectAnim = { t: 0, dur: 99, pose: null, side: c.side, h: c.h, hold: true, line: meet }; }
+  followBlade(meet && th.by);
+  if (held && d.by && !meet) player.deflectAnim = null;   // (it never came: back on guard)
   if (!up){
     keySteer(false);
-    if (held) player.deflectAnim = null;
+    if (held && !meet) player.deflectAnim = null;
     // let go a moment (a re-press for a parry) and the guard is still where it was: it doesn't snap to the new line
     if (!player.blockHeld && (GD.downT = (GD.downT || 0) + dt) > 0.5) dropGuard();
     drawRing(dt, false, th); return;
@@ -281,6 +309,7 @@ export function updateGuardLine(dt = 0){
     player.stam = Math.max(0, player.stam - DUEL_PVP.upkeep * dt); player.stamDelay = Math.max(player.stamDelay || 0, stamDelay() * 0.5);
   }
   drawRing(dt, true, th);
+  if (meet) return;
   // where the blade waits: the line it is on, or (turning) the line it is going to once the turn has begun
   const line = GD.to && now() >= GD.goT ? GD.to : GD.line;
   if (!line){ if (held) player.deflectAnim = null; return; }

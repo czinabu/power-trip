@@ -298,7 +298,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
       const parryOk = player.parryT > 0 && !(M && M.window < 1 && player.parryOpen > 0 && player.parryOpen - player.parryT > player.parryOpen * M.window);
       // THE AIMED BLOCK (data/duel-guard.js GUARD_AIM): a strong duellist's cut on a side the guard isn't on goes past it
       const meet = guard && !pierce && melee && !player.holstered ? guardMeets(opts && opts.line, opts && opts.by) : 'covered';
-      if (parryOk || (guard && player.stam > 0 && meet !== 'open')) deflectAnim(contact || V3(fromPos.x, pp.y + 1.4, fromPos.z), opts && opts.line, contact);   // (a duellist's strike: caught on its line)
+      if (parryOk || (guard && player.stam > 0 && meet !== 'open')) deflectAnim(contact || V3(fromPos.x, pp.y + 1.4, fromPos.z), opts && opts.line, contact, opts && opts.by);   // (a duellist's strike: caught on its line)
       if (parryOk){
         player.parryT = 0;   // a parry consumes the window
         parryRests();        // ...and steadies a tired guard (jedi/guard-tire.js)
@@ -349,6 +349,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
         const GT = meet === 'clean' ? GUARD_TURN.clean : meet === 'beaten' ? GUARD_TURN.beaten : null;
         player.stam = Math.max(0, player.stam - CFG.player.blockStamCost * heavy * player.up.blockStam * (stance().blockStamMul || 1) * crush * (!isGunner() && player.holstered ? CFG.holster.ward.stamMul : 1) * (GT ? GT.stam : 1) * (duelBlow && !pvpBlow ? perfectFor(opts.by, 'guardStam') : 1) * (duelBlow ? tiredCost() : 1));   // (a Force ward breathes harder than a blade's guard)
         player.stamDelay = stamDelay();
+        if (duelBlow) G.hitstop = Math.max(G.hitstop, DUEL.clash.hitstopLate);   // (the two blades hold where they met for a beat)
         if (duelBlow) tireGuard(meet, crush);   // a duellist's blow on it: your arms tire (jedi/guard-tire.js)
         clashFlash(V3(pp.x + fwd().x * 0.8, 1.5, pp.z + fwd().z * 0.8), meet === 'beaten' ? 0xff6a3a : stance().blade, meet === 'beaten');   // the blow meets the blade
         G.shake = Math.max(G.shake, 0.15 * heavy * (meet === 'beaten' ? 2 : 1));

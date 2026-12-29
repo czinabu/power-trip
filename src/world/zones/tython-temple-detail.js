@@ -45,6 +45,7 @@ export function carvedGuardian(scale=1, mirror=1, low=false){
     // Head's outer hood closes behind the face, then turns inward over the
     // thick chamfered opening; an actual recessed cowl, not dark sphere.
     rings([[.02,.03,-.57],[.33,.47,-.49],[.51,.62,-.30],[.54,.65,.06],[.52,.61,.37],[.47,.56,.55],[.40,.49,.568],[.37,.47,.42]],n,([rx,ry,z],a)=>[neck+Math.cos(a)*rx,5.62+Math.sin(a)*ry*(1+.08*Math.max(0,Math.sin(a)))+(.025*mirror*Math.cos(a)),z],true),
+    sphere(neck,5.62,-.566,.026,.038,.014,8), // close only the rear hood tip; clear cowl aperture
     // Human face planes: cheek and brow geometry blended into one sculpted
     // oval, with a modest nose profile instead of a separate floating mask.
     robe([[5.22,.14,.16,0,.19],[5.31,.25,.21,0,.20],[5.44,.30,.23,0,.21],[5.59,.33,.25,0,.19],[5.72,.32,.23,0,.19],[5.87,.29,.21,0,.17],[5.96,.15,.13,0,.15],[5.99,.015,.015,0,.14]],24).translate(neck,0,0),

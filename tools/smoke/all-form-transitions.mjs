@@ -3,11 +3,11 @@
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { steppedPage } from '../stepped-page.mjs';
 import { writeFileSync } from 'node:fs';
-const errors=[],browser=await launchSimBrowser(),out=process.argv[2]||'all-form-transitions.json',filter=process.env.CONFIGS?.split(',');
+const errors=[],resourceWarnings=[],browser=await launchSimBrowser(),out=process.argv[2]||'all-form-transitions.json',filter=process.env.CONFIGS?.split(',');
 const sets=[['shiicho','shiicho'],['makashi','makashi'],['soresu','soresu'],['ataru','ataru'],['djemso','djemso'],['shien','shien'],['niman-r','niman',0],['niman-rev','niman',1],['juyo','juyo'],['vaapad','vaapad'],['staff','staff'],['jarkai-rr','jarkai',0],['jarkai-rv','jarkai',1],['jarkai-vv','jarkai',2],['darksaber','darksaber']].filter(x=>!filter||filter.includes(x[0]));
 const result={};
 try{for(const hero of ['jedi','mando']){const configs=sets.filter(x=>(x[1]==='darksaber')===(hero==='mando'));if(!configs.length)continue;
- const page=await steppedPage(browser,hero,errors,async p=>p.addInitScript(()=>{localStorage.setItem('sw_sabergrip','regular');localStorage.setItem('sw_dualgrip','0');}));
+ const page=await steppedPage(browser,hero,errors,async p=>{p.on('console',m=>{if(m.type()==='error' && m.text().startsWith('Failed to load resource:') && m.location().url.startsWith('https://fonts.googleapis.com/css2?'))resourceWarnings.push({url:m.location().url,text:m.text()});});await p.addInitScript(()=>{localStorage.setItem('sw_sabergrip','regular');localStorage.setItem('sw_dualgrip','0');});});
  const rows=await page.evaluate(configs=>{
   const {G,player:h,enemies}=GAME,V=h.group.position.constructor,R=h.rig;
   G.cutMouse=false;G.swingMirror=false;G.saberAssist='off';G.finSlow=false;G.finCam=false;G.killCam=false;G.sandboxGod=true;G.unlocked.dash=true;G.unlocked.throw=false;
@@ -35,5 +35,6 @@ try{for(const hero of ['jedi','mando']){const configs=sets.filter(x=>(x[1]==='da
    output[id]=C;
   }return output;
  },configs);Object.assign(result,rows);await page.close();}
- writeFileSync(out,JSON.stringify({result,errors},null,2));for(const [id,c] of Object.entries(result))console.log(id,JSON.stringify({early:[c['early-guard'].guard.block,c['early-guard'].guard.active,c['early-guard'].reverse,c['early-guard'].after.dir],late:[c['late-guard'].guard.block,c['late-guard'].guard.active,c['late-guard'].reverse,c['late-guard'].after.dir],parry:[c.parry.outcome,c.parry.parryOpen,c.parry.parryReverse,c.parry.parryAfter.dir],liveParry:c.liveParry.actualParry,evade:[c.evade.dodged.dodge,c.evade.dodged.active,c.evade.evadeReverse,c.evade.evadeAfter.dir],chain:c.chain.seq.map(x=>x.dir),directions:Object.fromEntries(Object.entries(c.directions.records).map(([k,v])=>[k,[v?.dir,v?.ang]])),overheadContact:c.overheadContact?.damage??undefined,maxJoint:Math.max(...Object.values(c).map(v=>v.pose.maxJoint)),nonfinite:Object.values(c).reduce((s,v)=>s+v.pose.nonfinite,0)}));if(errors.length)throw Error(errors.join('\n'));
+ // Keep original console evidence. Only classify the precisely identified optional webfont failure separately.
+ const consoleErrors=errors.slice();for(const w of resourceWarnings){const i=errors.indexOf(w.text);if(i>=0)errors.splice(i,1);}writeFileSync(out,JSON.stringify({result,errors,resourceWarnings,consoleErrors},null,2));for(const [id,c] of Object.entries(result))console.log(id,JSON.stringify({early:[c['early-guard'].guard.block,c['early-guard'].guard.active,c['early-guard'].reverse,c['early-guard'].after.dir],late:[c['late-guard'].guard.block,c['late-guard'].guard.active,c['late-guard'].reverse,c['late-guard'].after.dir],parry:[c.parry.outcome,c.parry.parryOpen,c.parry.parryReverse,c.parry.parryAfter.dir],liveParry:c.liveParry.actualParry,evade:[c.evade.dodged.dodge,c.evade.dodged.active,c.evade.evadeReverse,c.evade.evadeAfter.dir],chain:c.chain.seq.map(x=>x.dir),directions:Object.fromEntries(Object.entries(c.directions.records).map(([k,v])=>[k,[v?.dir,v?.ang]])),overheadContact:c.overheadContact?.damage??undefined,maxJoint:Math.max(...Object.values(c).map(v=>v.pose.maxJoint)),nonfinite:Object.values(c).reduce((s,v)=>s+v.pose.nonfinite,0)}));if(errors.length)throw Error(errors.join('\n'));
 }finally{await browser.close()}

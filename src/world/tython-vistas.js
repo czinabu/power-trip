@@ -33,33 +33,32 @@ const material = new THREE.MeshBasicMaterial({ vertexColors: true });
 // vary with angular position; the far snow ranges remain steep ridges.
 const BED = [0,.09,.20,.37,.42,.44,.56,.68,.69,.81,.98,1,.92,.80,.66,.56,.46,.34,.19,.08,0];
 const bed = q => {const t=q*(BED.length-1), k=Math.min(BED.length-2,Math.floor(t)); return mix(BED[k],BED[k+1],t-k);};
-function highForest(P,I,C,start,n,m,layer,s,scale){
-  if(layer>1) return;
-  const aCol=new THREE.Color(layer ? 0x627f6e : 0x385846), bCol=new THREE.Color(layer ? 0x879889 : 0x73926b);
-  // Tiny grouped trees give a human-readable yardstick for the far geology.
-  // Vertices are seated on the existing ridge grid (not a new surface), and
-  // use the same batched silhouette and fog as the ranges.
-  const rows=layer?[Math.round(m*.28)]:[4,7,10], color=new THREE.Color();
-  for(const j of rows)for(let i=0;i<n;i+=2){
-    const a=i*TAU/n, pattern=Math.sin(a*17+s)*.60 + Math.cos(a*9-s+j)*.33 + Math.sin(a*37-j)*.15;
-    if(pattern<.06 || Math.sin(i*41.27+j*83.36+s)<-.48) continue;
-    const k0=(start+j*n+i)*3, p=[P[k0],P[k0+1],P[k0+2]];
-    const h=(8+3.8*(1+Math.sin(i*11.1+j*1.9+s)))*(layer?1.5:1)*scale;
-    // Keep boughs clustered tightly over the actual shelf.
+function highForest(P,I,C,start,n,m,layer,s,scale,norm){
+  if(layer!==0) return;
+  const aCol=new THREE.Color(0x3b574b), bCol=new THREE.Color(0x65856c);
+  // A woodland only on the near, truly sloping shelf. Root every cluster
+  // in the indexed ridge surface, regardless of camera or biome. Keep the
+  // distant blue range bare instead of scattering tiny isolated green marks.
+  const rows=[7,9,10,12], color=new THREE.Color();
+  for(const j of rows)for(let i=0;i<n;i++){
+    const a=i*TAU/n, zone=Math.sin(a*13+s)*.63+Math.cos(a*7-s+j*.17)*.41;
+    const patch=Math.sin(a*25+s*2+j*.3)*.29+Math.cos(a*61-j*.9)*.16+zone;
+    const k=j*n+i;
+    if(patch<.43||Math.abs(norm.getY(k))<.55) continue;
+    const k0=(start+k)*3, p=[P[k0],P[k0+1],P[k0+2]];
+    const h=(6.5+2.7*(1+Math.sin(i*15.31+j*1.9+s)))*scale;
     for(let t=0;t<2;t++){
-      const r=h*(.23-t*.09), y=p[1]+h*(.02+t*.30), k=P.length/3, xx=p[0]+h*.11*Math.sin(a*3.4), zz=p[2]+h*.12*Math.cos(a*2.8);
-      P.push(xx,y+h*.68,zz); color.copy(bCol).multiplyScalar(.93+t*.04); C.push(color.r,color.g,color.b);
+      const r=h*(.22-t*.09), y=p[1]-h*.18+h*t*.27, off=P.length/3;
+      P.push(p[0],y+h*.70,p[2]); color.copy(bCol).multiplyScalar(.84+t*.06); C.push(color.r,color.g,color.b);
       for(let v=0;v<5;v++){
         const a1=v*TAU/5+a*13;
-        P.push(xx+Math.cos(a1)*r,y,zz+Math.sin(a1)*r);
-        color.copy(aCol).lerp(bCol,Math.max(0,Math.cos(a1-.50))*.28); C.push(color.r,color.g,color.b);
+        P.push(p[0]+Math.cos(a1)*r,y,p[2]+Math.sin(a1)*r);
+        color.copy(aCol).lerp(bCol,Math.max(0,Math.cos(a1-.50))*.24); C.push(color.r,color.g,color.b);
       }
-      for(let v=0;v<5;v++) I.push(k,k+1+(v+1)%5,k+1+v);
+      for(let v=0;v<5;v++) I.push(off,off+1+(v+1)%5,off+1+v);
     }
   }
 }
-
-
 /* A fallen high aqueduct across a cliff shelf. It belongs to the view, not
    the zone plan: two surviving arches, one torn spring, and no intact deck
    or landing. Lit into the same vertex-colored batch as the mountains. */
@@ -169,8 +168,8 @@ export function buildTythonVistas(parent, opts, half, halfZ){
       c.multiplyScalar(1 + strata * (.30 - layer*.045) + grit*.08);
       C.push(c.r, c.g, c.b);
     }
+    highForest(P,I,C,start,n,m,layer,s,scale,norm);
     g.dispose();
-    highForest(P,I,C,start,n,m,layer,s,scale);
   }
   if (opts.aqueduct) fallenAqueduct(P, I, C, scale, halfZ);
   const geo = new THREE.BufferGeometry();

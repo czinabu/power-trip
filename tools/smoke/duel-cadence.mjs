@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 
 const { steppedPage } = await import(process.env.BASE_DIR ? pathToFileURL(resolve(process.env.BASE_DIR,'tools/stepped-page.mjs')).href : '../stepped-page.mjs');
 const errors=[], browser=await launchSimBrowser(), report={};
+assert.equal(cadenceOf({ff:'juyo',packCadence:true}),null);
 const styles=['pressure','patient','counter','deceptive',null];
 const vals=Array.from({length:1000},(_,i)=>(i+.5)/1000);
 const mean=a=>a.reduce((s,n)=>s+n,0)/Math.max(1,a.length);

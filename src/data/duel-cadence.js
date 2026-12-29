@@ -9,7 +9,7 @@ const FORM_CADENCE = {
   makashi: 'deceptive',
 };
 export const cadenceOf = e => !e || e.net || e.converted || e.champion || e.boss || e.warbringer ||
-  e.named || e.sparring || e.elite || e.dummy || e.aiHold ? null : FORM_CADENCE[e.ff] || null;
+  e.named || e.packCadence || e.sparring || e.elite || e.dummy || e.aiHold ? null : FORM_CADENCE[e.ff] || null;
 // Preserve one RNG draw wherever a uniform draw was made, but weight the same
 // bounded range. The patient opens with a longer measure and shorter strings;
 // pressure closes promptly and follows through. Counter-pressure forms wait

@@ -58,19 +58,19 @@ const laneOf = (e) => { const h = e.hero || localPlayer; let l = lanes.get(h); i
 // Ordinary nearby hostile blades only; authored formations, mission roles,
 // named fights, explicit companion targets and guest-owned puppets keep their
 // original behavior. This never changes any foe's actual target.
-const packEligible = (e,h) => ordinaryJediThreat(e,e.type==='grunt',shared.boss,shared.finale)
+const packEligible = (e,h,includePaused=false) => ordinaryJediThreat(e,e.type==='grunt',shared.boss,shared.finale)
   && !e.net && !e.way && !e.waySpot && !e.rooted && !unaware(e) && !e.onAlly && !e.allyTgt
   && (!e.jediEngagement || e.jediEngagement===h) && !(e.mindT>G.gt)
-  && (e.state==='chase'||e.state==='recover'||ACTIVE[e.state])
+  && (includePaused||e.state==='chase'||e.state==='recover'||ACTIVE[e.state])
   && Math.hypot(e.group.position.x-h.pos.x,e.group.position.z-h.pos.z)<PACK.near;
-function packMembers(l){
+function packMembers(l,includePaused=false){
   const h=l.hero;
   if(!h?.pos||h.down||roomOf(h))return [];
   const duel=duelOf(h)?.foe;
-  if(duel&&!packEligible(duel,h))return [];
+  if(duel&&!packEligible(duel,h,includePaused))return [];
   // A named fighter nearby may own the duel even before its bubble is up.
   if(enemies.some(e=>!e.dead&&(e.champion||e.warbringer||e===shared.boss||e===shared.finale)&&(!e.hero||e.hero===h)&&e.group&&Math.hypot(e.group.position.x-h.pos.x,e.group.position.z-h.pos.z)<ENGAGE.championRing))return [];
-  return enemies.filter(e=>(e.hero||localPlayer)===h&&packEligible(e,h));
+  return enemies.filter(e=>(e.hero||localPlayer)===h&&packEligible(e,h,includePaused));
 }
 function supportRoom(e,h,a,ring){
   const p=e.group.position,q=h.pos,cls=navClass(.7*(e.t.scale||1)),b=bearing(p,q),d=Math.hypot(p.x-q.x,p.z-q.z);
@@ -121,7 +121,7 @@ export function updateDirector(dt){
   }
   // a hero in a DUEL BUBBLE (enemies/bubble.js: a boss, or a duellist on its turn) is one on one the same way
   for (const h of players) if (duelOf(h)){ let l = lanes.get(h); if (!l) lanes.set(h, l = { held: 0, gap: 0, duel: 0, duelGap: 0, champ: false, hero:h }); l.champ = true; }
-  for (const e of enemies){ e.tradePair = null; e.packSupport=null; }
+  for (const e of enemies){ e.tradePair = null; e.packSupport=null; e.packCadence=false; }
   for (const l of lanes.values()){ l.pair = pairUp(l); if (l.pair){ l.pair[0].tradePair = l.pair[1]; l.pair[1].tradePair = l.pair[0]; } else l.turn = null; }
   for (const e of enemies){
     if (e.tokenRest > 0) e.tokenRest -= dt;
@@ -145,6 +145,12 @@ export function updateDirector(dt){
   }
   for (const l of lanes.values()){
     const members=packMembers(l),pack=members.length>=3;
+    // The pressure director owns the tempo for a crowded target. Keep the
+    // original cadence ranges rather than letting aggressive form strings
+    // monopolize a shared attack lane. Temporarily staggered group members
+    // still count; when the fight shrinks or splits, normal personality returns.
+    const crowd=packMembers(l,true);
+    if(crowd.length>=3)for(const e of crowd)e.packCadence=true;
     if(pack){
       for(const e of members){
         if(e.token||ACTIVE[e.state]||e.state!=='chase'){e.packWaitAt=null;continue;}

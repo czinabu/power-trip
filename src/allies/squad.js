@@ -65,6 +65,7 @@ import { lineMen, lineSweep, hurtLine, blastLine } from './line.js';
 import { MINDS } from '../data/ally-minds.js';
 import { updatePadawanDuel, flanking as inFlank, flankFoe, flankSpot, flankReady, flankHit, flankWord, callPadawan, callLeft, padawanNow } from './padawan-duel.js';
 import { isPadawanFighter, livePadawanOpponent, playerOpponent, chooseOtherOpponent, ordinaryPadawanDuel } from './padawan-target.js';
+import { committedJediAttack, ordinaryJediThreat, divideJediThreats } from './jedi-engagement.js';
 import { paceOf, weigh, helpable, troopsLeft, drawBig, updateMinds, resetMinds, leadOn, dodgeSpot, fallBack, pickUp, tooClose, giveGround, tossAt, boltHome, shieldSpot, mayJump, jumpStep, flameStep, mayMove, playMove } from './minds.js';
 import { BATTALION, BATTALION_WORDS } from '../data/battalion.js';
 import { answer, batOn, batNow, batHere, callBattalion, resetBattalion } from './battalion.js';
@@ -639,6 +640,71 @@ export const squadDown = () => allies.filter(a => !standing(a)).length;
    Only the rank and file, only when a squadmate is clearly nearer than the hero, and never more than
    SQUAD.aggroShare of the living troopers at once. With the hero down, every trooper looks for a squadmate.
    ============================================================ */
+// Ordinary ground fighters can each take a Jedi, rather than every blade
+// following the master. Existing aggro rules stay responsible for bosses,
+// mission targets, non-Jedi teams, single foes, scripted draws and intercepts.
+let jediPlan = new Map(), jediPlanAt = -99;
+const jediFoe = e => ordinaryJediThreat(e, isFodder(e), shared.boss, shared.finale) && !unaware(e);
+const jediAlly = a => !!a && allies.includes(a) && !a.net && a.def?.hero === 'jedi' && a.role?.melee
+  && standing(a) && a.hp > 0 && !a.hand && !a.held && !aloft(a);
+const jediPlayer = p => huntable(p) && (p.local ? G.hero === 'jedi' : p.hero === 'jedi');
+const fighterPos = f => f.group ? f.group.position : f.pos;
+const validJedi = f => f?.group ? jediAlly(f) : !!f && players.includes(f) && jediPlayer(f);
+const groupReach = (e, f) => {
+  if (!validJedi(f)) return false;
+  const p=e.group.position, q=fighterPos(f);
+  return Math.abs(p.y-q.y)<=1.8 && Math.hypot(p.x-q.x,p.z-q.z)<=Math.min(15, Math.max(10, e.t.range+8))
+    && !segBlockedBySolids(p.x,p.z,q.x,q.z);
+};
+const currentJedi = e => e.allyTgt || e.hero || players[0];
+const explicitEnemyTarget = e => e.drawT > G.gt && e.drawBy && standing(e.drawBy) && allies.includes(e.drawBy) ? e.drawBy
+  : e.icBy && G.gt < e.icT && standing(e.icBy) && allies.includes(e.icBy) ? e.icBy
+  : e.avenge && G.gt < (e.avengeT||0) && standing(e.avenge) && allies.includes(e.avenge) ? e.avenge : null;
+export function updateJediEngagements(){
+  // Host owns the actual enemies; guests display authoritative state. Leave
+  // mixed human teams to the established hero distribution rather than
+  // silently excluding a Mando or trooper from its own fight.
+  const active=players.filter(huntable);
+  const fighters=active.every(jediPlayer) ? [...active,...allies.filter(jediAlly)] : [];
+  if (guest() || fighters.length<2){jediPlan.clear();jediPlanAt=-99;return;}
+  if (G.gt>=jediPlanAt && G.gt-jediPlanAt<0.25) return;
+  jediPlanAt=G.gt;
+  const foes=enemies.filter(jediFoe), primary=G.hero==='jedi' ? padawanPrimary():null;
+  if(foes.length<2){jediPlan.clear();return;}
+  const fixed=e=>explicitEnemyTarget(e) || (committedJediAttack(e.state) ? currentJedi(e) : null)
+    || (e.allyTgt && !jediAlly(e.allyTgt) && standing(e.allyTgt) && allies.includes(e.allyTgt) ? e.allyTgt : null);
+  jediPlan=divideJediThreats({foes,fighters,eligible:groupReach,
+    distance:(e,f)=>Math.hypot(e.group.position.x-fighterPos(f).x,e.group.position.z-fighterPos(f).z),
+    current:e=>e.jediEngagement||currentJedi(e), fixed,
+    preference:(e,f)=> f.local && e===primary ? 12 : f.group && f.target===e ? 8 : 0});
+}
+export function jediEngagementFor(e){
+  if (!jediFoe(e) || guest()){ e.jediEngagement=null; return null; }
+  // A blow is committed to the opponent it was aimed at. Losing that
+  // opponent in mid-swing ends its engagement, never redirects the blow.
+  const old=e.jediEngagement;
+  if (old && committedJediAttack(e.state)){
+    if (validJedi(old)) return old;
+    e.state='recover';e.st=Math.min(Math.max(e.st,0),0.2);e.plan=null;e.troop=null;e.token=null;
+    e.jediEngagement=null;e.allyCheck=0;
+    if (e.allyTgt===old){e.allyTgt=null;e.onAlly=false;}
+    return null;
+  }
+  // The explicit draw/interception/avenge paths keep priority.
+  if (explicitEnemyTarget(e)){e.jediEngagement=null;return null;}
+  const f=jediPlan.get(e);
+  if (f && groupReach(e,f)){
+    e.jediEngagement=f;
+    return f;
+  }
+  if(old){e.jediEngagement=null;e.allyCheck=0;if(e.allyTgt===old){e.allyTgt=null;e.onAlly=false;}}
+  return null;
+}
+export function applyJediEngagement(e, f){
+  e.allyTgt=f.group?f:null;
+  e.onAlly=!!e.allyTgt;
+  return e.allyTgt;
+}
 // duel: the hero it would go after is in a 1v1 (enemies/bubble.js), so the squad is the fight it looks for first
 export function foeAllyTarget(e, pp, duel){
   const dr = e.drawT > G.gt && e.drawBy && standing(e.drawBy) && allies.includes(e.drawBy) && !e.dead && !e.converted ? e.drawBy : null;   // THE FOCUS (updateFocus): it turns on its flanker

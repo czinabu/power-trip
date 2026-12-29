@@ -1,0 +1,27 @@
+// POWER TRIP c 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+import assert from 'node:assert/strict';
+import { divideJediThreats, committedJediAttack, ordinaryJediThreat } from '../../src/allies/jedi-engagement.js';
+let checks=0;
+const eq=(actual,expected)=>{assert.deepEqual(actual,expected);checks++;};
+const A={id:'you'},B={id:'ally'},C={id:'other'};
+const f=(id)=>({id,group:{position:{x:0,y:0,z:0}},hp:20,type:'acolyte',t:{range:2},state:'chase'});
+const x=f('x'),y=f('y'),z=f('z'),w=f('w');
+const current=new Map(),fixed=new Map(),pref=new Map([[x,A],[y,B]]),reach=new Map();
+const run=(foes=[x,y],fighters=[A,B])=>divideJediThreats({foes,fighters,eligible:(e,t)=>!reach.has(e)||reach.get(e).includes(t),distance:(e,t)=>t===A?1:4,current:e=>current.get(e),fixed:e=>fixed.get(e),preference:(e,t)=>pref.get(e)===t?8:0});
+eq([...run().values()],[A,B]);eq(run([x]).size,0);
+const counts=p=>[...p.values()].reduce((m,f)=>(m[f.id]=(m[f.id]||0)+1,m),{});
+eq(counts(run([x,y,z])),{you:2,ally:1});
+eq(counts(run([x,y,z],[A,B,C])),{you:1,ally:1,other:1});
+fixed.set(y,A);eq(run().get(y),A);eq(run().get(x),B);fixed.clear();
+reach.set(y,[A]);eq(run().get(y),A);eq(run().get(x),B);reach.clear();
+reach.set(x,[A]);reach.set(y,[A]);eq(run().size,0);reach.clear();
+current.set(z,B);const three=run([x,y,z]);eq(three.get(z),B);
+for(const [e,t] of three)current.set(e,t);eq([...run([x,y,z])],[...three]);current.clear();
+fixed.set(x,C);eq(run().has(x),false);fixed.clear();
+eq(committedJediAttack('windup'),true);eq(committedJediAttack('strike'),true);eq(committedJediAttack('recover'),false);
+eq(ordinaryJediThreat(x,false,null,null),true);eq(ordinaryJediThreat({...x,type:'grunt'},true,null,null),true);
+for(const k of ['dead','converted','dummy','champion','warbringer','fin','sparring','wanted','aiHold','hpFloor','rails','goal','line','wayBusy','wayHold','raid','civHunt','saddle','swept','dmgRule'])eq(ordinaryJediThreat({...x,[k]:true},false,null,null),false);
+for(const k of ['ranged','fly','beast','bomber'])eq(ordinaryJediThreat({...x,t:{...x.t,[k]:true}},false,null,null),false);
+eq(ordinaryJediThreat(x,false,x,null),false);eq(ordinaryJediThreat(x,false,null,x),false);
+eq(ordinaryJediThreat({...x,ward:0},false,null,null),false);eq(ordinaryJediThreat({...x,state:'yield'},false,null,null),false); for(const state of ['lock','stasis','grasped'])eq(ordinaryJediThreat({...x,state},false,null,null),false); eq(ordinaryJediThreat({...x,clinched:true},false,null,null),false);
+console.log('Jedi engagement policy:',checks,'assertions passed');

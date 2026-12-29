@@ -46,7 +46,7 @@ import { hurlFlying, hurlWall, hurlBodies, hitsWall } from './brace.js';
 import { defeatMotion, defeatLife } from './defeat.js';
 import { MOVE } from '../data/movement.js';
 import { patrolStep, unaware } from './patrol.js';
-import { foeAllyTarget, hurtAlly } from '../allies/squad.js';
+import { foeAllyTarget, hurtAlly, updateJediEngagements, jediEngagementFor, applyJediEngagement } from '../allies/squad.js';
 import { mutOn } from '../data/ngplus.js';
 import { heroFor } from './targets.js';
 import { updateBubble, heldBy, roomOf } from './bubble.js';
@@ -184,6 +184,7 @@ export function updateEnemies(dtAll){
   updateNav(dtAll, pp);    // refresh the flow field toward the player (nav.js)
   updateBubble();       // who is in a 1v1 duel, so the troops round it give it room (bubble.js)
   updateWays(dtAll);       // each side's own way of fighting: who has a part to play, and where it is sent (ways.js)
+  updateJediEngagements();  // divide reachable ordinary threats among Jedi before selecting targets
   updateDirector(dtAll);   // hand out attack tokens before anyone decides to swing
   for (const e of enemies) flowReset(e);   // every pose back as the AI left it, before anything reads it (enemies/flow.js)
   updateSaberLock(dtAll);  // a bind in progress (duel.js) runs before the foe it holds
@@ -225,7 +226,8 @@ export function updateEnemies(dtAll){
     // pick a target: a hero (solo, always this browser's; in co-op, whichever one this foe picked: targets.js),
     // or — for mind-tricked units — their old allies. A partner's hero is a puppet here: what this foe does to it
     // is only for show until the shared fight (co-op phase 2) lets their own browser take the blow.
-    const hero = heroFor(e), hp = hero.pos, remote = !hero.local;
+    const engagement=jediEngagementFor(e);
+    const hero = engagement && !engagement.group ? (e.hero=engagement) : heroFor(e), hp = hero.pos, remote = !hero.local;
     let tgtPos = hp, tgtEnemy = null, tgtBoss = false;
     // a MISSION foe with a goal (game/mission.js: the ramp during the hold) marches on it, and only turns on the hero
     // when the hero is in its way (within goal.aggro). At the goal it stays and attacks what's there.
@@ -247,8 +249,8 @@ export function updateEnemies(dtAll){
     const inRow = inLine(e);
     if (e.wayBusy) e.onAlly = false;
     const wild = e.dead || inDuel ? null : beastFor(e);   // a beast has had a go at it, or is about to (beasts/wilds.js)
-    const tgtAlly = e.wayBusy ? null : inRow ? lineTarget(e) : wild || foeAllyTarget(e, hp, inDuel), onAlly = !!tgtAlly;
-    if (wild && tgtAlly === wild) e.onAlly = true;
+    const tgtAlly = e.wayBusy ? null : inRow ? lineTarget(e) : wild || (engagement ? applyJediEngagement(e, engagement) : foeAllyTarget(e, hp, inDuel)), onAlly = !!tgtAlly;
+    if (wild && tgtAlly === wild){ e.onAlly = true; e.jediEngagement = null; }   // a real beast engagement takes precedence
     const W = habitOf(e);   // how its side carries itself (data/ways.js habit), or null: as the Empire does
     if (onAlly) tgtPos = tgtAlly === wild ? beastAim(wild) : tgtAlly.group.position;
     else if (inRow && e.state === 'chase') tgtPos = e.line.aim || null;

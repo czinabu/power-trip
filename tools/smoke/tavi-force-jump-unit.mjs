@@ -18,3 +18,10 @@ assert.ok(supportedStep({x:0,y:.5,z:0},{x:1,y:0,z:0},world()),'normal half-meter
 assert.ok(!supportedStep({x:0,y:2.3,z:0},{x:1,y:0,z:0},world()),'no ground snap off a tall shelf');
 assert.ok(!supportedStep({x:0,y:0,z:-3},{x:0,y:0,z:-1.8},world([],{x:0,z:0,r:2})),'no walk into pit');
 console.log('Tavi jump geometry: safe ascent/descent, short gap, flat walk, high/no landing, gate, ceiling and elevated follow passed.');
+// Old action, guard, shot and epoch positions remain intact; the guest reads
+// a purely visual airborne flag/velocity from the optional wire tail.
+const {heroAllyWire,acceptHeroVisualWire}=await import('../../src/allies/hero-ally-visual.js');
+const H={act:[17,3,0],S:{state:{blockHeld:false}},shotSeq:0,fireT:0,visualEpoch:12,traverse:{air:true,vy:3.21}};
+const wire=heroAllyWire({hb:H});assert.deepEqual(wire.slice(0,7),[17,3,0,0,0,0,12]);assert.deepEqual(wire.slice(7),[1,321]);
+assert.ok(acceptHeroVisualWire({},wire));H.traverse=null;assert.deepEqual(heroAllyWire({hb:H}).slice(7),[0,0]);
+console.log('Tavi airborne snapshot tail and backward-compatible action fields passed.');

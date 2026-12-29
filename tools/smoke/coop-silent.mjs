@@ -3,6 +3,7 @@
 // call and says nothing:
 //   · joining and hosting both give up and say so, instead of showing "Joining…" (or a room code nobody can use) for good
 //   · a server that only wakes up later is found by the next try, without the player doing anything
+//   · a guest whose game crashes gives the seat back (session.js, THE OTHER SIDE VANISHED)
 //   npm run build && npm run smoke:coop-silent
 
 import { chromium } from 'playwright';
@@ -26,7 +27,7 @@ PeerServer({ port: REAL, host: '127.0.0.1', path: '/' });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const poll = { timeout: +process.env.POLL_MS || 120000, polling: 250 };
 
-let ok = false;
+let ok = false, other = null;
 try {
   const page = await browser.newPage({ viewport: { width: 480, height: 270 } });
   await page.addInitScript(() => { try { localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_asktrain', '1'); } catch(e){} });
@@ -48,7 +49,19 @@ try {
   await joinIt(); awake = true; await is('failed');
   if (!/No room with that code/.test(await said())) throw new Error('a server that woke up was not found: ' + await said());
   console.log('ok   a server that wakes up late is found by the next try');
+  // A GUEST WHO VANISHES (their game crashes: nothing says goodbye) gives their seat back, and doesn't stand there for good
+  await click('coophost'); await is('hosting');
+  const code = await page.evaluate(() => GAME.coopNet.code);
+  other = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });   // (its own browser, so that only the guest dies)
+  const guest = await other.newPage({ viewport: { width: 480, height: 270 } });
+  await guest.goto(url, { timeout: 120000 });
+  await guest.waitForFunction(() => window.GAME && window.GAME.coopNet, null, poll);
+  await guest.evaluate((c) => { document.getElementById('mode-coop').click(); document.getElementById('coopcode').value = c; document.getElementById('coopjoin').click(); }, code);
+  await page.waitForFunction(() => GAME.coopNet.guests === 1 && GAME.coopNet.status === 'connected', null, poll);
+  guest.goto('chrome://crash').catch(() => {});
+  await page.waitForFunction(() => GAME.coopNet.guests === 0 && GAME.coopNet.status === 'hosting', null, { ...poll, timeout: 60000 }).catch(() => { throw new Error('a guest whose game crashed still has a seat a minute later'); });
+  console.log('ok   a guest whose game crashes gives the seat back');
   ok = true;
 } catch(e){ console.log('FAIL co-op silent server\n' + e.message); }
-await browser.close();
+await browser.close(); if (other) await other.close().catch(() => {});
 process.exit(ok ? 0 : 1);

@@ -297,7 +297,7 @@ export const LESSONS = {
         { say: 'Hold the cut back and let the weight gather. A heavy blow in Djem So is armoured: nothing knocks it loose. Bring it down from above, and even a guard that catches it caves.',
           keys: 'HOLD LMB · W + HOLD LMB', do: 'In Djem So, land 2 heavy cuts', ev: 'heavyHit', stance: 'djemso', need: 2, respawn: true,
           spawn: dummies(CIRCLE, { sparring: true }) },
-        { say: 'Answer the blow with your whole body. Block it, then hold W and riposte: the Forward Stomp drives through any guard and rocks everyone near.',
+        { say: 'Answer the blow with your whole body. Block it, then hold W and riposte: the Forward Stomp drives through the guard your blade meets.',
           keys: 'HOLD RMB · W + LMB', do: 'In Djem So, land a Forward Stomp riposte', ev: 'stomp', stance: 'djemso', need: 1, spawn: partner() },
         { say: 'Even your dodge gives no ground. Go forward, and the shoulder shoves whatever stands there.',
           keys: 'W + SHIFT', do: 'In Djem So, drive 2 foes back with your shoulder', ev: 'formDodge', stance: 'djemso', need: 2, respawn: true,

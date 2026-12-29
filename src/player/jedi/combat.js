@@ -18,9 +18,8 @@ import { damageEnemy, flinchEnemy, nearestEnemyInCone, staggerEnemy, interruptEn
 import { damageBoss } from '../../boss/boss.js';
 import { shieldHolds } from '../../enemies/holdfast.js';
 import { FOCUS, cutFocus, focusDmgMul, addFocus, freeRiposte } from './focus.js';
-import { spawnHitSpark, spawnGroundShock } from '../../fx/vfx.js';
-import { inkSprite, sparks, clashFlash, clashSparks } from '../../fx/ink.js';
-import { scorchGround } from '../../fx/scorch.js';
+import { spawnHitSpark } from '../../fx/vfx.js';
+import { sparks, clashFlash, clashSparks } from '../../fx/ink.js';
 import { DUEL, PERFECT as DUEL_PERFECT } from '../../data/duel.js';
 import { SIM_WATCH } from '../../game/sim-watch.js';
 import { cutLine, duelDefend, isGuarding, guardImpact, cutPast, baitGuards, canBait, skilled, perfectStrike } from '../../enemies/duel.js';
@@ -184,7 +183,6 @@ export function tryAttack(flow = false, input = null){
   }
   if (stomp){
     lunge *= 1.3;
-    stompShock(st.stompRiposte);
     floater(playerPos(), 'FORWARD STOMP', '#c9a0ff');
     tutEvent('stomp');
   }
@@ -294,19 +292,6 @@ function onslaught(st, dirKey, flow, ripNow, mom){
   if (fury > 0.5) floater(pp, 'ONSLAUGHT', '#ff5a3a');
   tutEvent('onslaught', { fury });
   return true;
-}
-// the Forward Stomp's foot comes down: a shock round it that shoves back and rocks the foes close by (not the one it answers)
-function stompShock(r){
-  const pp = playerPos();
-  spawnGroundShock(V3(pp.x + fwd().x * 0.6, 0.05, pp.z + fwd().z * 0.6), 0xc9a0ff, r, 0.4, 0.7);
-  G.shake = Math.max(G.shake, 0.55);
-  S.slam();
-  for (const e of enemies){
-    if (e.dead || e.converted || e.state === 'spawn') continue;
-    const dx = e.group.position.x - pp.x, dz = e.group.position.z - pp.z, d = Math.hypot(dx, dz);
-    if (d > r || d < 0.01 || e.t.heavy) continue;
-    flinchEnemy(e, V3(dx / d, 0, dz / d), 0.8);
-  }
 }
 const MOM_LABEL = { slide: 'SLIDE CUT', wallrun: 'WALL STRIKE', vault: 'VAULT STRIKE', climb: 'LEDGE STRIKE', roll: 'ROLL STRIKE', catch: 'CAUGHT ON THE RUN' };
 /* FOOTWORK (CUT_ANGLE.foot) — on top of the step into the cut, the feet go the cut's own way: a flat cut steps the way
@@ -506,11 +491,10 @@ export function applySwingDamage(step, only){
       const shat = !!(st.shatter && e.shatterUntil > G.gt);
       if (shat){
         e.shatterUntil = 0; floater(e.group.position, 'SHATTERPOINT', '#d08bff'); G.hitstop = Math.max(G.hitstop, 0.16); tutEvent('shatter');
-        // the flaw gives: a violet crack of light out of the foe, a ring along the floor
+        // the flaw gives: a violet crack of light at the contact
         const sp = e.group.position;
         clashFlash(V3(sp.x, 1.4, sp.z), 0xd08bff, true);
         clashSparks(V3(sp.x, 1.4, sp.z), 0xe6c2ff, 8, { dir: f, cone: 0.9 });
-        spawnGroundShock(V3(sp.x, 0.05, sp.z), 0xb04dff, 2.2, 0.35, 0.6);
         G.shake = Math.max(G.shake, 0.7);
       }
       const behind = fromBehind(e);   // (read before the blow turns it round)
@@ -587,27 +571,14 @@ export function applySwingDamage(step, only){
       if (!ordinaryImpact(sw0)) G.hitstop = Math.max(G.hitstop, (G.stance === 'djemso' || isDark ? 0.06 : 0.04) + (finisher ? 0.03 : 0));
       if (!riposte) S.heavy();
     }
-    // the STRONG finisher is a BONE-CRUNCHING blow — a long hitstop freeze, a big camera quake, a brief
-    // slow-mo beat, a fat arc flash AND a violent eruption of sparks/debris so the weight really lands
+    // Keep the actual execution's dramatic contact beat, not the radial shock or a second
+    // ground/screen burst at a guessed position. finisherStrike/beatFx already supply
+    // actual target impact sparks, flashes and sounds.
     if (G.stance === 'djemso' && finisher && sw0?.finBeat && !sw0.heavyFx){
-      if (sw0) sw0.heavyFx = true;
+      sw0.heavyFx = true;
       G.hitstop = Math.max(G.hitstop, 0.22);
-      G.shake = Math.max(G.shake, 1.7);
+      G.shake = Math.max(G.shake, 1.0);
       G.slowmo = Math.min(G.slowmo, 0.42); G.slowmoT = Math.max(G.slowmoT, 0.14);
-      const pp0 = playerPos(), ip = V3(pp0.x + fwd().x*1.6, 1.2, pp0.z + fwd().z*1.6);
-      // Ordinary third combo hits are blade-only, not a room-wide Force shock. The actual
-      // authored execution retains its own shock edge and these impact rings.
-      if (sw0?.finBeat){
-        spawnGroundShock(V3(ip.x, 0.1, ip.z), st.blade, 5.5, 0.34, 0.6);
-        spawnGroundShock(V3(ip.x, 0.1, ip.z), 0xffffff, 8, 0.5, 0.3);
-      }
-      if (!woodOn()) scorchGround(ip, 2.4);   // the blade bites the floor
-      if (!woodOn()) inkSprite({ pos: ip, shape: 'star', points: 10, sharp: 0.14, color: st.blade, size: [1.6, 4.6], life: 0.2, steps: 2, coreW: 0.38 });   // the cel shockburst
-      if (!woodOn()){ sparks(ip, st.blade, 18, 16, { life: 0.4, size: 0.6 }); sparks(ip, 0xffffff, 8, 18, { life: 0.3 }); }
-      burst(ip, 0x9a9a9a, 8, 9, 6, 1.1);   // chips of stone
-      if (!woodOn()) spawnHitSpark(ip, 0xffffff, 2.0);
-      screenFlash('radial-gradient(ellipse at center, rgba(180,90,255,.4), transparent 62%)', 0.7, 0.3);
-      S.slam(ip); S.clash(ip, true);
     }
   }
 }

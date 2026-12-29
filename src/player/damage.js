@@ -122,7 +122,6 @@ function guardBreak(fromPos){
   }
   const col = TELLS.dodge.color;
   floater(pp, 'GUARD BROKEN', tellCss('dodge'));
-  spawnGroundShock(V3(pp.x, 0.1, pp.z), col, 2.2, 0.4, 0.8);
   burst(V3(pp.x + fwd().x, 1.5, pp.z + fwd().z), col, 14, 8, 4, 0.8);
   G.shake = Math.max(G.shake, 0.8); G.hitstop = Math.max(G.hitstop, 0.08);
   sfx(68, 0.45, 'sawtooth', 0.2, 28); sfx(200, 0.25, 'square', 0.09, 60);

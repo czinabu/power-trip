@@ -19,11 +19,11 @@ import { MUSIC } from '../../audio/music.js';
 import { V3, clamp } from '../../utils.js';
 import { burst } from '../../fx/particles.js';
 import { floater, screenFlash } from '../../fx/floaters.js';
-import { spawnHitSpark, spawnGroundShock } from '../../fx/vfx.js';
+import { spawnHitSpark } from '../../fx/vfx.js';
 import { sparks, clashFlash, clashSparks } from '../../fx/ink.js';
 import { shared, G, enemies, player, isGunner } from '../../state.js';
 import { fwd, playerPos, stance, maxStam } from '../helpers.js';
-import { damageEnemy, staggerEnemy, hitReact, flinchEnemy, nudgeFoe } from '../../enemies/damage.js';
+import { damageEnemy, hitReact } from '../../enemies/damage.js';
 import { damageBoss } from '../../boss/boss.js';
 import { bodyHeight, bodyRadius } from '../../enemies/bodyshape.js';
 import { scarBody, severLimbs } from '../../enemies/scars.js';
@@ -271,7 +271,7 @@ function beatFx(e, f, b, last, st, cam){
     clashSparks(ip, 0xffe27a, 7, { dir: f, cone: 0.9 }); clashFlash(ip, 0xffd24a, false); S.clash(ip, false);
   }
   if (b.fx === 'palm'){
-    burst(ip, 0x9fd8ff, 12, 8, 4, 0.8); spawnGroundShock(V3(gp.x, 0.1, gp.z), 0x9fd8ff, 2.4, 0.25, 0.35);
+    burst(ip, 0x9fd8ff, 12, 8, 4, 0.8);
     if (!e.net && e !== shared.boss){ e.group.position.x += f.x * 0.7; e.group.position.z += f.z * 0.7; }
     S.punch(ip, 1.1); sfx(320, 0.14, 'sine', 0.06, 120);
   }
@@ -297,33 +297,8 @@ function edge(b, sw, target, st){
   const k = b.edge;
   if (!k) return;
   const pp = playerPos(), f = fwd();
-  if (k === 'sweep' || k === 'both'){
-    const E = EDGES[k], dmg = CFG.player.comboDamage[2] * st.dmg * (player.up.dmg || 1) * E.dmg;
-    for (const o of enemies){
-      if (o === target || o.dead || o.converted || o.state === 'spawn') continue;
-      const dx = o.group.position.x - pp.x, dz = o.group.position.z - pp.z, d = Math.hypot(dx, dz);
-      if (d - bodyRadius(o) > E.r || Math.abs(o.group.position.y - pp.y) > 1.8) continue;
-      const dir = d > 0.2 ? V3(dx / d, 0, dz / d) : f.clone();
-      damageEnemy(o, dmg, dir, 15, true, false, { shove: CFG.player.saberShove.max, blade: true });
-      scarBody(o.group, dir, 'right', true);
-      if (o.dead) severLimbs(o, dir, CUTS.odds.sweep, { travel: V3(dir.z, 0, -dir.x) });
-    }
-    spawnGroundShock(V3(pp.x, 0.1, pp.z), st.blade || 0x9fd8ff, E.r + 0.6, 0.3, 0.4);
-  } else if (k === 'shock'){
-    const E = EDGES.shock, at = target && target.group ? target.group.position : pp;
-    for (const o of enemies){
-      if (o === target || o.dead || o.converted || o.state === 'spawn') continue;
-      const dx = o.group.position.x - at.x, dz = o.group.position.z - at.z, d = Math.hypot(dx, dz) || 1;
-      if (d - bodyRadius(o) > E.r) continue;
-      const dir = V3(dx / d, 0, dz / d);
-      if (o.t.heavy){ flinchEnemy(o, dir, 0.6); continue; }
-      if (!o.net){ nudgeFoe(o, dir, E.push * 0.4); staggerEnemy(o, dir.x, dir.z, 'STAGGERED'); }
-      else damageEnemy(o, 1, dir, 18);   // (a co-op guest: a shove the host applies)
-    }
-    spawnGroundShock(V3(at.x, 0.1, at.z), st.blade || 0x9fd8ff, E.r + 1.5, 0.34, 0.6);
-    spawnGroundShock(V3(at.x, 0.1, at.z), 0xffffff, E.r + 3, 0.5, 0.3);
-    G.shake = Math.max(G.shake, 1.5);
-  } else if (k === 'guard'){
+  // The actual blade sweep already handles other foes. No proximity-only shock or radial strikes.
+  if (k === 'guard'){
     player.cancelDR = Math.max(player.cancelDR || 0, EDGES.guard.soak);
   } else if (k === 'stam'){
     player.stam = Math.min(maxStam(), player.stam + EDGES.stam.n);
@@ -356,7 +331,7 @@ function edge(b, sw, target, st){
     }
   } else if (k === 'clang'){
     const ip = V3(pp.x + f.x * 1.4, 1.4, pp.z + f.z * 1.4);
-    S.clash(ip, true); spawnGroundShock(V3(ip.x, 0.1, ip.z), 0xc9a6ff, 2.6, 0.3, 0.4);
+    S.clash(ip, true);
   }
 }
 // Vaapad's Shatterpoint: seconds added to a parry window for a while after it (engine/input.js)

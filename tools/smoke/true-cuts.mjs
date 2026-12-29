@@ -5,7 +5,9 @@
 //   jedi    plain cuts at the head, the chest and the legs, every form's finisher and the thrown saber take something off, and a plain cut's
 //           plane is the one the blade moved in
 //   mando   the darksaber's sweep and its finisher do too
-//   PART=bodies, jedi or mando runs just that one · npm run build && npm run smoke:true-cuts
+//   room    nobody is cut down chest to chest: a finisher begun from close lands at the blade's length, a plain cut that leaves him standing
+//           drives him back to it, and one who isn't striking steps back from a hero who fights him from too close, never from one who only walks up (enemies/duel-ground.js bladeGives)
+//   PART=bodies, room, jedi or mando runs just that one · npm run build && npm run smoke:true-cuts
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { steppedPage } from '../stepped-page.mjs';
 
@@ -69,6 +71,20 @@ const PARTS = {
     // thrown: it flies level, so its cut is level too
     K.room(); G.unlocked.throw = true; G.stance = 'niman'; const e = K.foe('grunt', 0, 0, null); e.aiHold = true; e.home = { x: 0, z: 0 }; e.hp = 1; T.step(5); player.blockHeld = true; player.force = 100; Math.random = () => real() * 0.5; T.press(3); T.until(() => { if (!e.dead) e.state = 'idle'; return e.dead; }, 120); Math.random = real; player.blockHeld = false;
     T.need(e.dead, 'the thrown saber never landed'); K.mean('thrown', e.cut ? 1 : 0, 1, 1);
+  },
+  room: () => {
+    const { G, player } = GAME, far = (e) => T.dist(e.group.position), near = [];
+    // (Ataru goes over his head and Shien round him, so those two are nearer on the way)
+    for (const form of ['shiicho', 'makashi', 'soresu', 'djemso', 'niman', 'juyo', 'vaapad', 'staff', 'jarkai']){
+      K.room(); G.stance = form; T.step(5); const e = K.foe('grunt', 0, 4.7); let d = 0; GAME.tryAttack(); T.need(player.fin, form + ': no finisher'); T.until(() => { d = far(e); return e.dead; }, 200);
+      near.push(d); T.need(e.dead && d > 1.5, form + ': struck down from ' + d.toFixed(2) + ' m');
+    }
+    T.note('finishers from ' + Math.min(...near).toFixed(2) + ' m or more');
+    K.room(); G.stance = 'niman'; T.step(5); let e = K.foe('grunt', 0, 5, null); e.hp = e.maxHp = 1e4; T.down(); T.until(() => { if (e.hp >= 1e4) e.state = 'idle'; return e.hp < 1e4; }, 60); T.up(); T.need(e.hp < 1e4, 'the cut never landed'); T.step(30);
+    T.need(far(e) > 1.6, 'cut from chest to chest, he is still ' + far(e).toFixed(2) + ' m off'); T.note('a cut leaves him ' + far(e).toFixed(2) + ' m off');
+    const crowd = (busy) => { K.room(); e = K.foe('grunt', 0, 5.1, 'recover'); T.step(60); let most = 0; T.step(40, () => { e.state = 'recover'; e.st = 1; if (busy) player.meleeT = 0.05; most = Math.max(most, far(e)); }); player.meleeT = 0; return most; };
+    const calm = crowd(false), pressed = crowd(true);
+    T.need(calm < 1.0, 'he backs away from a hero who only stands there: ' + calm.toFixed(2) + ' m'); T.need(pressed > 1.05, 'he never steps back: ' + pressed.toFixed(2) + ' m'); T.note('crowded in a fight, he steps back to ' + pressed.toFixed(2) + ' m (' + calm.toFixed(2) + ' otherwise)');
   },
   mando: () => {
     const { G, player } = GAME, real = Math.random; K.room(); player.up.darksaber = true; GAME.switchWeapon('darksaber'); T.step(90);

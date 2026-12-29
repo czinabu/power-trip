@@ -22,7 +22,7 @@ import { wornPicks } from '../data/customize.js';
 import { packPicks } from '../game/pack.js';
 import { playerPos } from '../player/helpers.js';
 import { heroAim } from '../player/aim.js';
-import { addPlayer, removePlayer, worldKey, roomWorldKey } from '../player/players.js';
+import { addPlayer, removePlayer, worldKey, roomWorldKey, fighting } from '../player/players.js';
 import { coverInfo } from '../player/trooper/cover.js';
 import { bounding } from '../player/trooper/bound.js';
 import { addHeroReviver, addReviverSource, addTeamStanding, heroDownState, marker } from '../game/revive.js';
@@ -155,6 +155,7 @@ on('s', (m) => {
   mate.cover = Array.isArray(m.cv) ? { nx: m.cv[0], nz: m.cv[1], low: !!m.cv[2], top: m.cv[3], hidden: !!m.cv[4] } : null;
   mate.line = Array.isArray(m.ln) ? m.ln : null; mate.puppet = puppet;   // hung from the high line, or on its winch: where the line goes (game/routes/highline.js)
   mate.bounding = !!m.bn;   // running from cover to cover: the host's squad covers them too (allies/squad.js)
+  mate.fighting = !!m.fg;
   mate.away = !!m.pz;
   P.dn = m.dn || null;   // down and waiting to be got up: [progress %, seconds left, someone is at it]
   P.playing = !!m.play; P.world = loc.world; P.room = loc.room; P.roomScope = loc.roomScope;
@@ -188,6 +189,7 @@ export function updateCoop(dt){
         ap: +heroAim().dir.y.toFixed(3),   // the aim's pitch (sine, + up): where their powers point up or down (player/aim.js)
         cv: coverOut(),                      // the ARC trooper's cover: the host's foes aim and flank by it (trooper/cover.js)
         bn: bounding() ? 1 : undefined,
+        fg: fighting() ? 1 : undefined,   // striking: the host's foes give them room to swing (enemies/heroroom.js)
         ln: player.ride && player.ride.line ? [+player.ride.line.x.toFixed(2), +player.ride.line.y.toFixed(2), +player.ride.line.z.toFixed(2), player.ride.kind === 'line' ? 1 : 0] : undefined,
         rb: rideOut(),   // the speeder under them, and where on the road
         pose: player.rig ? readPose(player) : null, fx: fxOut() };

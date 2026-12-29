@@ -2,7 +2,10 @@
 // THE GROUND IN A DUEL (numbers: data/duel-ground.js): blows drive the loser back, parries hold, and a duellist circles,
 // presses in and gives ground between its strikes. The host runs the foes; each player's own screen moves its own hero.
 
-import { GIVE, FEET } from '../data/duel-ground.js';
+import { GIVE, FEET, BLADE_ROOM } from '../data/duel-ground.js';
+import { CONTACT } from '../data/movement.js';
+import { bodyRadius } from './bodyshape.js';
+import { striker } from '../net/run.js';
 import { G, enemies, player } from '../state.js';
 import { V3, rand, clamp } from '../utils.js';
 import { burst } from '../fx/particles.js';
@@ -12,14 +15,30 @@ import { FLANK_DEFENSE, choosePressureStep, pressureFacing, threatSpread } from 
 /* ---------------- giving ground ---------------- */
 /* a blow drives a duellist back along (ax, az), away from whoever struck it. `kind`: GIVE.foe */
 export function foeGives(e, kind, ax, az, mul = 1){
-  if (!e || e.net || e.dead || e.hyper || e.rooted || e.hand || e.converted) return;   // (net: the host moves it)
+  if (!e) return;
+  const v = GIVE.foe[kind] * mul * (e.champion || e.boss ? GIVE.named : 1);
+  drive(e, kind === 'past' || kind === 'rally' ? v : Math.max(v, short(e)), ax, az);   // (at least out to the blade's length)
+}
+// `d` metres of it
+function drive(e, d, ax, az){
+  if (e.net || e.dead || e.hyper || e.rooted || e.hand || e.converted) return;   // (net: the host moves it)
   const l = Math.hypot(ax, az);
-  if (!(l > 0.001)) return;
-  const v = GIVE.foe[kind] * mul * (e.champion || e.boss ? GIVE.named : 1) * GIVE.drag, x = ax / l, z = az / l;
+  if (!(l > 0.001) || !(d > 0)) return;
+  const v = d * GIVE.drag, x = ax / l, z = az / l;
   const n = e.give || (e.give = { x: 0, z: 0 }), had = n.x * x + n.z * z;
   if (had < v){ n.x += x * (v - had); n.z += z * (v - had); }   // (topped up, never stacked)
   if (e.fw) e.fw.x = e.fw.z = 0;   // its own step is broken off
-  if (v / GIVE.drag >= GIVE.dust) burst(V3(e.group.position.x, e.group.position.y + 0.08, e.group.position.z), 0x9a9080, 5, 1.6, 0.8, 0.45);
+  if (d >= GIVE.dust) burst(V3(e.group.position.x, e.group.position.y + 0.08, e.group.position.z), 0x9a9080, 5, 1.6, 0.8, 0.45);
+}
+// how much nearer than the blade's length he stands to whoever is striking him (a co-op partner's blow: from them)
+const from = () => striker.p && striker.p.pos || player.group.position;
+function gapTo(e){ const p = e.group.position, q = from(); return Math.hypot(p.x - q.x, p.z - q.z) - bodyRadius(e, q) - CONTACT.blade; }
+const short = e => clamp(-gapTo(e), 0, BLADE_ROOM.most) * (e.t.heavy ? BLADE_ROOM.heavy : 1);
+/* a blade's blow on a foe still on his feet: out to the blade's length, and never less than a small step (data: BLADE_ROOM) */
+export function bladeGives(e){
+  if (!e || !e.t || e.t.fly || e.t.beast || gapTo(e) > BLADE_ROOM.near) return;
+  const p = e.group.position, q = from();
+  drive(e, Math.max(BLADE_ROOM.step * (e.t.heavy ? BLADE_ROOM.heavy : 1), short(e)), p.x - q.x, p.z - q.z);
 }
 // how hard a hero's blow drives a guard: its weight, and a finisher's
 export const blowMul = (kind, weight) => clamp(weight || 1, GIVE.weight[0], GIVE.weight[1]) * (kind === 'finisher' || kind === 'punchHeavy' ? GIVE.finisher : 1);

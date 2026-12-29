@@ -33,6 +33,10 @@ export const GIVE = {
   },
 };
 
+/* ROOM FOR THE BLADE — a saber's blow on anybody left standing by it drives him back to the blade's length (CONTACT.blade in
+   data/movement.js, from the edge of his body), and a small step however far off he is. */
+export const BLADE_ROOM = { step: 0.22, most: 1.1, heavy: 0.6, near: 1 };   // the least and the most of it (m) · × for a brute · not past this far (m) beyond the blade's length
+
 /* FEET — squared off with a hero, a duellist picks something to do with its feet every beat, by its form and by how the
    fight stands. It never slides while its blade is coming down, so a strike still reads. Only profiles with `footwork`. */
 export const FEET = {

@@ -36,11 +36,11 @@ const shot = async (n) => { if (shots) await page.screenshot({ path: path.join(s
 const wait = async (s) => { const t = await ev(() => GAME.G.gt); await until(([t, s]) => GAME.G.gt > t + s || GAME.G.gt < t, [t, s]); };
 const playing = async () => { const ok = await until(() => GAME.G.mode === 'play' && !GAME.G.paused && !GAME.G.hub && !GAME.G.cutscene, null, 60000); await wait(0.6); return ok; };
 const hub = async () => {
-  // (a wing built NEW: asked for while the last loading screen lifts, it is built a moment later, and a scene begun in the old one is gone with it)
-  await ev(() => { window.WING = GAME.shared.arenaGroup; GAME.hub.goWing('training'); }); return until(() => GAME.shared.arenaGroup !== WING && GAME.G.mode === 'play' && GAME.G.hub && GAME.G.hubWing === 'training' && !GAME.G.paused && !GAME.G.skillSelect && GAME.APPRENTICE.apprenticeNow().fig, null, 60000);
+  // A linked wing is ready on the existing arena; a legacy wing still makes a new arena.
+  await ev(() => { window.WING = GAME.shared.arenaGroup; window.WING_LINKED = GAME.hub.linked; GAME.hub.goWing('training'); }); return until(() => (WING_LINKED ? GAME.shared.arenaGroup === WING : GAME.shared.arenaGroup !== WING) && GAME.G.mode === 'play' && GAME.G.hub && GAME.G.hubWing === 'training' && !GAME.G.paused && !GAME.G.skillSelect && GAME.APPRENTICE.apprenticeNow().fig, null, 60000);
 };
 const panel = async () => {
-  await ev(() => { const { player, G } = GAME; player.group.position.set(-18, 0.6, -15.6); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); G.yaw = player.faceYaw = Math.PI; });
+  await ev(() => { const { player, G } = GAME, q=GAME.hub.point('training',-18,-15.6); player.group.position.set(q.x, 0.6, q.z); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); G.yaw = player.faceYaw = Math.PI; });
   for (let i = 0; i < 4; i++){   // (the prompt has to have come up for this spot, and F to have been let go)
     await wait(0.4); await until(() => document.getElementById('hubp').classList.contains('on')); await page.keyboard.press('f');
     if (await until(() => document.getElementById('hubpanel').classList.contains('open'), null, 2500)) break;

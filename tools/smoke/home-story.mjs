@@ -85,12 +85,18 @@ async function stages(hero){
   const stations = await T.page.evaluate(() => Object.fromEntries(Object.entries(GAME.hub.wings).map(([k, W]) => [k, W.stations.map(s => ({ id: s.id, x: s.x, z: s.z }))])));
   for (const [last, picks] of VISITS[hero]){
     await T.story(upTo(hero, last), picks);
+    // The fixture advances a whole story by directly replacing profile data.
+    // Simulate the real return home after that run. Walking between rooms no
+    // longer rebuilds a solo temple; the growth poll is for remote host cards.
+    if(await T.page.evaluate(()=>GAME.hub.linked)){
+      await T.page.evaluate(()=>GAME.hub.startHub(GAME.G.hubWing));
+      await T.inHub(); await T.frames(0.5);
+    }
     const wings = await T.page.evaluate(() => GAME.hub.homeCard()), bad = [], met = [];
     for (const w of [...new Set(all.flatMap((P, i) => wings[i] < 0 ? [] : [P.stages[wings[i]].wing || P.wing]))]){
       const fresh = all.some((P, i) => wings[i] >= 0 && (P.stages[wings[i]].wing || P.wing) === w && !seen.has(P.id + wings[i])); if (!fresh) continue;   // (a room already looked at just as it is)
       await T.go(w);
-      // A connected room no longer rebuilds just because it was entered. A
-      // profile change waits for its real growth refresh (the normal 2s poll).
+      // Confirm the new room's exact authored story stages were published.
       if(await T.page.evaluate(()=>GAME.hub.linked)){
         const expected=all.flatMap((P,i)=>wings[i]>=0&&(P.stages[wings[i]].wing||P.wing)===w?[[P.id,wings[i]]]:[]);
         const grew=await T.within(5, expected=>{const got=GAME.hub.home().map(q=>[q.P.id,q.P.n]);return got.length===expected.length&&expected.every(([id,n])=>got.some(p=>p[0]===id&&p[1]===n));},expected);

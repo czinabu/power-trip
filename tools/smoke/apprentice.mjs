@@ -72,7 +72,7 @@ for (const hero of HEROES){
     // ...but the post is there, and F says how to get one: unnamed, step by step, with the next step's button
     const stand = () => page.evaluate((h) => {
       const P = { jedi: [-18, -18], mando: [12, -14], trooper: [12, -14] }[h], { G, player } = GAME;
-      player.group.position.set(P[0], 0.6, P[1] + 2.4); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0);
+      const q=GAME.hub.point(G.hubWing,P[0],P[1]+2.4); player.group.position.set(q.x, 0.6, q.z); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0);
       G.yaw = player.faceYaw = Math.PI; G.pitch = 0.05;
     }, hero);
     const openPost = async () => {
@@ -105,7 +105,7 @@ for (const hero of HEROES){
     // stand in front of them and tap F
     await page.evaluate((h) => {
       const P = { jedi: [-18, -18], mando: [12, -14], trooper: [12, -14] }[h], { G, player } = GAME;
-      player.group.position.set(P[0], 0.6, P[1] + 2.4); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0);
+      const q=GAME.hub.point(G.hubWing,P[0],P[1]+2.4); player.group.position.set(q.x, 0.6, q.z); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0);
       G.yaw = player.faceYaw = Math.PI; G.pitch = 0.05;
     }, hero);
     await page.waitForFunction(() => document.getElementById('hubp').classList.contains('on'), null, { timeout: 20000 }).catch(() => {});

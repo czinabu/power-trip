@@ -150,7 +150,7 @@ import { LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, l
 import { guardMeets, guardState } from './player/jedi/guardline.js';
 import { pvpOn } from './game/pvp-rules.js';
 import { foeBlade, bossBlade, contactPoint } from './player/jedi/clash.js';
-import { bladeSegment, offBladeSegment } from './player/jedi/bladehit.js';
+import { bladeSegment, farBladeSegment, offBladeSegment } from './player/jedi/bladehit.js';
 import { updateCoop, partnerShown, partnerInfo, partnerMate } from './net/partner.js';
 import { updateApprentice } from './allies/apprentice.js';
 import { farShadows } from './engine/far-shadow.js';
@@ -472,7 +472,7 @@ window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: cl
   FOCUS, focusTier, focusDmgMul, focusRegenMul, addFocus, updateFocus, enemyDmgScale, applySwingDamage,
   hitMarker, spawnBlasterBolt, mandoWeapon, updateBolts, updateHud,
   hazardZones, updateHazardZones, hazardContains, setOverlayState, nav: { NAV, buildNav, updateNav, navSteer, navDist },
-  duel: { DUEL, PERFECT, FOE_CUTS, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, offBladeSegment, lockPush },
+  duel: { DUEL, PERFECT, FOE_CUTS, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, farBladeSegment, offBladeSegment, lockPush },
   wood: { woodOn, woodWanted, setWood, woodInfo, sounds: WOOD_S },
   scars: { scarBody, severLimbs, applyCuts, placeAt, clear: clearSevered }, aura: { AURA, state: auraState, clear: clearAura, dread, awed }, rise: riseApi,
   tactics: { RAMP, TROOP_MELEE, TROOP_FIRE, PINCER, ORDERS, GRENADE, LUNGE, tacticsRamp, grenades, pushGrenades, throwGrenade },
@@ -501,6 +501,8 @@ import { SIM_WATCH } from './game/sim-watch.js';
 Object.assign(window.GAME, { simWatch: SIM_WATCH });
 import { heroAllyDef } from './data/hero-allies.js';
 Object.assign(window.GAME, { invite: { last: lastInvite, open: (link) => coopArrive(parseInvite(link)) } });   // co-op invite links (net/invite.js), for tests   // the combat sims' listeners (tools/duel-sim, trooper-sim, mando-sim)
+import { BLOCK_ANG, BLOCK_DIRS, CUT_FROM } from './data/blocks.js';
+Object.assign(window.GAME, { BLOCK_ANG, BLOCK_DIRS, CUT_FROM });   // the directions a block covers (data/blocks.js), for tests
 Object.assign(window.GAME, { TAVI: { startLesson, lessonState, clearLesson, playDay, trialNow, lessonsNow, taviPath } });
 Object.assign(window.GAME, { APPRENTICE, padawanNow });   // the Padawan, the foundling, the trooper's second (allies/apprentice.js), for tests
 Object.assign(window.GAME, { wind: { gust, setBreeze } });   // the air the cloth moves in, for tools/shots/cloth.mjs

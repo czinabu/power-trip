@@ -14,6 +14,7 @@ import { steerSolve } from './steer.js';
 import { STAFF, hiltTurn, saberFistAt } from '../model/weapons.js';
 import { SWING_WEIGHT } from '../../data/swing-weight.js';
 import { strikeReach, cutCurve, cutHand, cutBlade, legLength } from './cut-curve.js';
+import { blockCover } from './blocks.js';
 import { guardTired } from '../jedi/guard-tire.js';
 import { TIRE_YOURS } from '../../data/duel-tire.js';
 
@@ -804,8 +805,9 @@ export function deflectPose(dt, R, held, grip, form, d){
   const G0 = guardSet(held, grip, form);
   const bg = G0.block, bO = offGuard(held, grip, form, G0, bg);
   if (!d.pose){
-    const p = pickDeflect(grip, d, form);
-    const j = () => d.fixed ? 0 : (Math.random() - 0.5) * 0.06;
+    // (a cut is met by this form's block for the way it comes in; a bolt, or a saber lock, by one of the catches)
+    const p = d.dir && !d.fixed ? blockCover(grip, form, d.dir, dualIn(held) ? offGripIn(held, grip) : null) : pickDeflect(grip, d, form);
+    const j = () => d.fixed || d.dir ? 0 : (Math.random() - 0.5) * 0.06;
     const hand = p.hand.clone().add(_t.set(j(), j(), j()));
     const blade = p.blade.clone().add(_t.set(j() * 2, j() * 2, j() * 2)).normalize();
     d.pose = {
@@ -813,7 +815,7 @@ export function deflectPose(dt, R, held, grip, form, d){
       // the flick carries the hand on and turns the tip further the same way, sending the bolt back out
       flickHand: hand.clone().add(p.flick), flickBlade: blade.clone().addScaledVector(p.flick, 2.4).normalize(),
       from: { hand: saberPose.hand.clone(), blade: saberPose.blade.clone(), twist: saberPose.twist },
-      flick: p.flick.clone(),
+      flick: p.flick.clone(), off: p.off, lean: p.lean,
     };
     if (d.lock || d.hold || d.by) d.pose.base = { hand: d.pose.hand.clone(), blade: d.pose.blade.clone(), flick: d.pose.flick.clone() };
     if (d.contact) fitContact(R, d.pose, d.contact, staffIn(held));
@@ -874,11 +876,11 @@ export function deflectPose(dt, R, held, grip, form, d){
   // two-handed catch turned into a twirl lets go with the off hand while the blade wheels (as a two-handed cut's twirl)
   const wheel = !!(sp && sp.twirl && grip === 'regular' && !staffIn(held) && k < 0.6);
   saberPose.two += ((bg.two && !wheel ? 1 : 0) - saberPose.two) * Math.min(1, dt * 14);
-  const off = wheel ? { hand: TWIRL_OFF, pole: OFF_POLE } : bO.off || bg.off || G0.ready.off;
+  const off = wheel ? { hand: TWIRL_OFF, pole: OFF_POLE } : P.off ? { hand: P.off.hand, pole: (bO.off || bg.off).pole } : bO.off || bg.off || G0.ready.off;
   if (off){ saberPose.off.lerp(off.hand, Math.min(1, dt * 12)); saberPose.offPole.lerp(off.pole, Math.min(1, dt * 12)).normalize(); }
   // Jar'Kai: the off blade crosses the catch (the X-block) or, on a bolt, mirrors it
-  if (dualIn(held)){ slerpDir(saberPose.offBlade, (!d.contact && bO.offBlade) || mirror(saberPose.blade, _mo), Math.min(1, dt * 16), saberPose.offBlade); saberPose.offLive = false; }
-  saberPose.lean += ((bg.lean || 0) - saberPose.lean) * Math.min(1, dt * 12);
+  if (dualIn(held)){ slerpDir(saberPose.offBlade, (P.off && P.off.blade) || (!d.contact && bO.offBlade) || mirror(saberPose.blade, _mo), Math.min(1, dt * 16), saberPose.offBlade); saberPose.offLive = false; }
+  saberPose.lean += ((P.lean ?? bg.lean ?? 0) - saberPose.lean) * Math.min(1, dt * 12);
   return { torso: 0 };
 }
 

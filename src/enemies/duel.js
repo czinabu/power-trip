@@ -61,7 +61,7 @@ const GUARD_ANG = { R: 0, H: 90, L: 180, Lo: 270 };   // where on the clock each
 const angDist = (a, b) => Math.abs((((a - b) % 360) + 540) % 360 - 180);
 /* where on the clock round the body an angle cut arrives (DUEL.arc): its angle, carried toward the top for a high flat
    cut and the bottom for a low one; null for a keyed cut (thrust, back strike, finisher, riposte), which keeps its line */
-function arrival(sw){
+export function arrival(sw){
   const pat = sw && sw.pat;
   if (!pat || pat.ang == null || sw.riposte || sw.step === 2 && !sw.flick) return null;
   const A = DUEL.arc, c = Math.abs(Math.cos(pat.ang * Math.PI / 180));
@@ -1666,8 +1666,11 @@ export function endLock(){
    turns is sent back (hooks.guard), and the host puts the posture and breath it costs on the real foe. */
 const NG = { line: 0, up: 1, posture: 2, breath: 3, read: 4, block: 5, brace: 6, winded: 7,
   lock: 8, push: 9, deflect: 10, dodge: 11, parry: 12, flip: 13, side: 14, max: 15, elite: 16, strike: 17, shield: 18, dig: 19,
-  eta: 20, seat: 21, part: 22, plan: 23, solo: 24, miss: 25, turn: 26 };   // (17: the line its wind-up comes in on, for this player's guard: player/jedi/guardline.js)
+  eta: 20, seat: 21, part: 22, plan: 23, solo: 24, miss: 25, turn: 26, cut: 28 };   // (17: the line its wind-up comes in on, for this player's guard: player/jedi/guardline.js)
 const STRIKE_LINES = ['L', 'R', 'H', 'Lo', 'T'];   // (8 on: its profile, for the puppet's e.dp)
+const CUT_IDS = Object.keys(FOE_CUTS);
+// the cut a duellist is winding up or making (a name in FOE_CUTS), on the host's screen or a guest's; null: none, or an older host didn't say
+export const strikeCut = e => (e.net ? (e.ng && CUT_IDS[e.ng[NG.cut] - 1]) || null : (e.plan && e.plan.cut) || null);
 const line0 = e => LINES[e.ng ? e.ng[NG.line] : 2] || 'H';
 // host: a duellist's guard as the snapshot sends it, or 0
 export function duelRec(e){
@@ -1683,7 +1686,9 @@ export function duelRec(e){
     e.t.shield && !e.shieldBroken ? (G.gt - (e.shieldAt ?? -9) < 0.25 ? 2 : 1) : 0, e.digT > 0 ? 1 : 0,
     // (20: ms until its strike lands · 21: the seat of the hero it is for · 22, 23: a named duel's part and plan · 24: met one on one · 25: ms it is still open for having missed)
     e.plan && (e.state === 'windup' || e.state === 'strike') ? Math.round(strikeEta(e) * 1000) : -1, (e.hero && e.hero.slot) || 0,
-    e.part || 0, e.partPlan ?? -1, solo(e) ? 1 : 0, Math.max(0, Math.round(((e.wideUntil && e.missUntil || 0) - G.gt) * 1000)), justTurned(e) ? 1 : 0, e.state === 'stagger' ? Math.round((e.guardReel || 0) * 1000) : 0];   // (27: visual guard-break reel, ms; 26: of two on one hero, its turn has just come)
+    e.part || 0, e.partPlan ?? -1, solo(e) ? 1 : 0, Math.max(0, Math.round(((e.wideUntil && e.missUntil || 0) - G.gt) * 1000)), justTurned(e) ? 1 : 0, e.state === 'stagger' ? Math.round((e.guardReel || 0) * 1000) : 0,
+    (e.state === 'windup' || e.state === 'strike') && e.plan ? CUT_IDS.indexOf(e.plan.cut) + 1 : 0];   // (28: which cut it is, 1 on, for the direction their block takes: player/jedi/blockdir.js)
+     // (27: visual guard-break reel, ms; 26: of two on one hero, its turn has just come)
 }
 // s until a duellist's strike lands: the rest of the wind-up, then the strike up to the blow (enemies/ai.js)
 export function strikeEta(e){

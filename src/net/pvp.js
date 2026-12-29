@@ -43,6 +43,9 @@ import { dashSafe } from '../player/helpers.js';
 import { strikeAt } from '../data/poses.js';
 import { stance } from '../player/helpers.js';
 import { isGunner } from '../state.js';
+import { arrival } from '../enemies/duel.js';
+import { dirAt } from '../player/jedi/blockdir.js';
+import { DIR_LINE, MIRROR_DIR } from '../data/blocks.js';
 import { heroGives } from '../enemies/duel-ground.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -80,17 +83,19 @@ duelHooks.swingStart = (sw) => {
   if (!fighting()) return;
   sw.pvpId = ++swingN;
   const pp = playerPos();
-  send({ t: 'dsw', to: foeSeats(), i: sw.pvpId, at: Math.round(performance.now()), d: r2(sw.dur * strikeAt(sw, isGunner() ? 'darksaber' : stance().form) / STRIKE_SHARE), l: lineOf(sw), h: sw.heavy || sw.charging ? 1 : 0, x: r2(pp.x), z: r2(pp.z) });
+  send({ t: 'dsw', to: foeSeats(), i: sw.pvpId, at: Math.round(performance.now()), d: r2(sw.dur * strikeAt(sw, isGunner() ? 'darksaber' : stance().form) / STRIKE_SHARE), l: lineOf(sw), a: dirOf(sw), h: sw.heavy || sw.charging ? 1 : 0, x: r2(pp.x), z: r2(pp.z) });
 };
 const STRIKE_SHARE = 0.35;   // (`d` tells when the cut lands: the strike's time over this share)
 const lineOf = (sw) => (sw && sw.pat && (sw.pat.line || (sw.pat.h === 'low' ? 'Lo' : sw.pat.yF < -0.5 ? 'L' : sw.pat.yF > 0.5 ? 'R' : 'H'))) || 'H';
+// which way it comes in, as you see it (data/blocks.js BLOCK_DIRS)
+const dirOf = (sw) => { const a = arrival(sw); return a == null ? lineOf(sw) : dirAt(a); };
 
 duelHooks.swingHit = (body, b) => {
   if (!fighting() || G.duel.phase !== 'fight') return;
   const sw = player.swing, pp = playerPos();
   if (sw && sw.pvpSent) return;   // one verdict per cut
   if (sw) sw.pvpSent = true;
-  send({ t: 'dhit', to: body.slot, i: sw && sw.pvpId || ++swingN, at: Math.round(performance.now()), k: Math.round(pvpLinkMs()), dm: r2(b.dmg), l: b.line || 'H', f: b.finisher ? 1 : 0, r: b.riposte ? 1 : 0, h: b.heavy ? 1 : 0, x: r2(pp.x), z: r2(pp.z) });
+  send({ t: 'dhit', to: body.slot, i: sw && sw.pvpId || ++swingN, at: Math.round(performance.now()), k: Math.round(pvpLinkMs()), dm: r2(b.dmg), l: b.line || 'H', a: dirOf(sw), f: b.finisher ? 1 : 0, r: b.riposte ? 1 : 0, h: b.heavy ? 1 : 0, x: r2(pp.x), z: r2(pp.z) });
 };
 
 /* a push or a pull: does its cone have the other fighter in it (on this screen, where you aimed it)? */
@@ -145,13 +150,13 @@ const incoming = [];
 on('dsw', (m) => {
   if (!forMe(m) || !isFoe(fromOf(m))) return;
   const strike = Math.max(0.05, (+m.d || 0.4) * STRIKE_SHARE - pvpLinkMs() / 2000);   // (the strike point, less the half of the link it spent getting here)
-  incoming.push({ id: m.i, line: facing(m.l), x: +m.x, z: +m.z, t: G.gt + strike, until: G.gt + strike + 0.4 });
+  incoming.push({ id: m.i, line: facing(m.l), dir: seenDir(m), x: +m.x, z: +m.z, t: G.gt + strike, until: G.gt + strike + 0.4 });
   if (incoming.length > 6) incoming.shift();
 });
 addThreatSource(() => {
   if (!fighting()) return [];
   for (let i = incoming.length - 1; i >= 0; i--) if (incoming[i].until < G.gt) incoming.splice(i, 1);
-  return incoming.map(c => ({ line: c.line, x: c.x, z: c.z, t: c.t - G.gt }));   // (t: seconds until it lands, as a foe's wind-up counts down)
+  return incoming.map(c => ({ line: c.line, dir: c.dir, x: c.x, z: c.z, t: c.t - G.gt }));   // (t: seconds until it lands, as a foe's wind-up counts down)
 });
 
 /* SPLIT THE LINK (data/duel-mode.js lag.rewind): this screen sees the cut a one-way trip after it landed on theirs. The
@@ -170,6 +175,8 @@ export const guardAgo = (ms) => {   // the guard as it stood `ms` ago (null: no 
 };
 // (their cut's line is named as THEY see it; it comes in on the other side of you)
 const facing = (l) => (l === 'L' ? 'R' : l === 'R' ? 'L' : l);
+// (the way it comes in, for the block that meets it: data/blocks.js. An older game doesn't say, and its line stands in)
+const seenDir = (m) => { const d = MIRROR_DIR[m.a] || null, l = facing(m.l); return d && DIR_LINE[d] === l ? d : l; };
 const guarding = (s) => s.block || s.parry > 0;
 export const rewindMs = (theirShare) => Math.min(DUEL_MODE.lag.rewind.rewindMax * 1000, ((+theirShare || 0) + pvpLinkMs()) / 2 * DUEL_MODE.lag.rewind.share);
 function judgeThen(ms, fn){
@@ -199,7 +206,7 @@ on('dhit', (m) => {
   const P = partnerPuppet(fromOf(m)), at = P ? P.group.position : V3(+m.x, 0, +m.z);
   const dmg = Math.max(0, Math.min(DUEL_MODE.maxBlow, +m.dm || 0));
   const hp0 = player.hp;
-  const { res, rw } = judgeThen(rewindMs(m.k), () => incomingBlow(dmg, V3(at.x, at.y, at.z), 'cut', false, null, { pvp: true, line: facing(m.l) || 'H', heavy: !!m.h, noClash: true }));
+  const { res, rw } = judgeThen(rewindMs(m.k), () => incomingBlow(dmg, V3(at.x, at.y, at.z), 'cut', false, null, { pvp: true, line: facing(m.l) || 'H', dir: seenDir(m), heavy: !!m.h, noClash: true }));
   const i = incoming.findIndex(c => c.id === m.i); if (i >= 0) incoming.splice(i, 1);
   const out = { t: 'dres', to: fromOf(m), i: m.i, r: res, rw, k: 'cut', w: DUEL_MODE.points.cut, hp: r2(Math.max(0, player.hp) / maxHp()), lost: r2(Math.max(0, hp0 - player.hp)) };
   send(out);

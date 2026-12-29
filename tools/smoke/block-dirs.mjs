@@ -1,0 +1,76 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// THE BLOCK FITS THE CUT (data/blocks.js), on the BUILT game stepped by hand: in real exchanges with duellists of every
+// string, each blow you block or parry is met by the block for the way that cut comes in, on the host's screen and a
+// co-op guest's; a brute's or a trooper's blow gets one too; another player's cut brings its own; a bolt keeps its catch.
+//   npm run build && npm run smoke:block-dirs     (ONLY=fight,parry,guest,rest)
+import { launchSimBrowser } from '../sim-browser.mjs';
+import { steppedPage } from '../stepped-page.mjs';
+
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : ['fight', 'parry', 'guest', 'rest'], errors = [], browser = await launchSimBrowser();
+let bad = 0;
+const setup = () => {
+  const { G } = GAME; G.sandboxGod = true; G.diff = 'knight'; GAME.setLoadout(['soresu', null, null]); GAME.switchStance('soresu', true); T.step(30);
+  T.guard = (on) => document.dispatchEvent(new MouseEvent(on ? 'mousedown' : 'mouseup', { button: 2, bubbles: true }));
+  T.clean = () => { for (const o of [...GAME.enemies]) o.dead = true; T.step(100); T.put(0, 0); G.yaw = 0; };
+  T.foe = (type, form) => { G.sbFoeForm = form; G.sbFoeRank = 'adept'; GAME.spawnEnemy(type, T.P().clone().set(0, 0, 2.2), {}); const e = GAME.enemies.at(-1); e.hp = e.maxHp = 1e6; T.until(() => e.state !== 'spawn', 400); return e; };
+  T.fresh = () => { const p = GAME.player; p.hp = 100; p.stam = 100; p.flinchT = p.gbT = 0; };
+};
+const fight = (parry) => {
+  const { G, player: P } = GAME, FROM = GAME.CUT_FROM, seen = {}, wrong = [];
+  for (const form of ['makashi', 'ataru', 'staff', 'juyo']){
+    T.clean(); const e = T.foe('acolyte', form); let was = false;
+    if (!parry) T.guard(true);
+    T.step(60 * 40, () => {
+      T.fresh(); e.breath = 100; e.posture = 0; T.put(0, 0); G.yaw = Math.atan2(e.group.position.x, e.group.position.z);
+      if (!parry && !P.blockHeld && P.atkT <= 0){ T.guard(false); T.guard(true); }
+      const cut = e.plan && e.plan.cut; if (parry && cut && (e.state === 'strike' || e.st < 0.06)){ P.parryT = P.parryOpen = 0.3; }
+      if (e.state === 'strike' && e.plan) e._now = e.plan.cut;
+      const d = P.deflectAnim, hit = !!d && !d.hold;
+      if (hit && !was && e._now){ seen[e._now] = (seen[e._now] || 0) + 1; if (d.dir !== FROM[e._now]) wrong.push(e._now + ' met by ' + d.dir); }
+      was = hit;
+    });
+    T.guard(false);
+  }
+  T.need(Object.values(seen).reduce((a, b) => a + b, 0) > 40, 'too few blows were met: ' + JSON.stringify(seen));
+  T.need(Object.keys(seen).length >= 7, 'too few kinds of cut were met: ' + JSON.stringify(seen));
+  T.need(!wrong.length, wrong.length + ' met the wrong way: ' + wrong.slice(0, 4).join(', ') + ' of ' + JSON.stringify(seen));
+  return seen;
+};
+const guest = () => {
+  const { player: P, duel } = GAME, FROM = GAME.CUT_FROM, out = {};
+  T.clean(); const e = T.foe('acolyte', 'niman'); e.aiHold = true; T.step(5);
+  for (const cut in FROM){
+    e.net = false; e.state = 'chase'; T.guard(false); P.deflectAnim = null; T.step(40); T.fresh(); e.group.position.set(0, 0, 2.2); e.state = 'windup';
+    const F = duel.FOE_CUTS[cut]; e.net = false; e.plan = { cut, c: F, side: F.line, n: 1 }; const rec = duel.duelRec(e); e.plan = null; e.net = true; e.ng = rec; e.ngAt = GAME.G.gt; duel.netProfile(e);
+    P.parryT = P.parryOpen = 0.3; const res = GAME.hurtPlayer(10, e.group.position, false, true, false, { by: e, line: F.line });
+    T.need(res === 'parried' && P.deflectAnim && P.deflectAnim.dir === FROM[cut], 'a guest met ' + cut + ' with ' + (P.deflectAnim && P.deflectAnim.dir) + ' (' + res + ')'); out[cut] = P.deflectAnim.dir;
+    // (an older host doesn't say which cut: the line's own block)
+    rec.length = 28; P.deflectAnim = null; T.fresh(); P.parryT = P.parryOpen = 0.3; GAME.hurtPlayer(10, e.group.position, false, true, false, { by: e, line: F.line });
+    T.need(P.deflectAnim && P.deflectAnim.dir === F.line, 'an older host: ' + cut + ' met with ' + (P.deflectAnim && P.deflectAnim.dir));
+  }
+  return out;
+};
+const rest = () => {
+  const { G, player: P } = GAME, out = {};
+  for (const type of ['grunt', 'brute']){
+    T.clean(); const e = T.foe(type), dirs = {}; let was = false; T.guard(true);
+    T.step(60 * 14, () => { T.fresh(); T.put(0, 0); G.yaw = Math.atan2(e.group.position.x, e.group.position.z); if (!P.blockHeld){ T.guard(false); T.guard(true); }
+      const d = P.deflectAnim, hit = !!d && !d.hold; if (hit && !was) dirs[d.dir] = (dirs[d.dir] || 0) + 1; was = hit; });
+    T.guard(false); out[type] = dirs; T.need(Object.keys(dirs).length && !dirs.null && !dirs.undefined, 'a ' + type + ' was blocked with no direction: ' + JSON.stringify(dirs));
+  }
+  T.clean(); T.fresh(); T.step(40); const from = T.P().clone().set(0, 0, 2);
+  for (const [line, dir] of [['L', 'HL'], ['R', 'LR'], ['H', 'H']]){ P.deflectAnim = null; P.parryT = P.parryOpen = 0.3; GAME.hurtPlayer(5, from, false, true, false, { pvp: true, line, dir, noClash: true }); T.need(P.deflectAnim && P.deflectAnim.dir === dir, 'another player\'s cut from ' + dir + ' met with ' + (P.deflectAnim && P.deflectAnim.dir)); }
+  P.deflectAnim = null; T.step(20); P.parryT = P.parryOpen = 0.3; GAME.hurtPlayer(5, from.clone().setY(1.4), false, false, false, {}); T.need(P.deflectAnim && !P.deflectAnim.dir, 'a bolt should keep its catch');
+  return out;
+};
+await Promise.all(ONLY.map(async (k) => {
+  try {
+    const page = await steppedPage(browser, 'jedi', errors); await page.evaluate(setup);
+    console.log('ok   ' + k + ' ' + JSON.stringify(k === 'guest' ? await page.evaluate(guest) : k === 'rest' ? await page.evaluate(rest) : await page.evaluate(fight, k === 'parry')));
+    await page.close();
+  } catch(e){ bad++; console.log('FAIL ' + k + ': ' + (e.message || e).split('\n')[0]); }
+}));
+await browser.close();
+for (const e of errors.slice(0, 5)) console.log('page error: ' + e);
+console.log('\nBLOCK DIRECTIONS SMOKE: ' + (bad || errors.length ? 'FAILED' : 'PASSED'));
+process.exit(bad || errors.length ? 1 : 0);

@@ -481,7 +481,7 @@ export function updateCamera(dt){
     LOOK.y -= Math.tan(J.duelTilt) * d * duelW * clamp(1 - Math.abs(G.pitch) / 0.5, 0, 1);   // THE DUEL VIEW: tipped down onto the pair
     LOOK.y -= Math.tan(LV.tilt) * d * clamp(1.4 - Math.abs(G.pitch) / 0.5, 0, 1);
     ox = jaTarget.x; oy = jaTarget.y; oz = jaTarget.z;
-    jaAim.set(itx + rv.x*h0, pp.y + J.eye, itz + rv.z*h0); jaAim.live = true;   // the hero's eye, no lag: JA traces the crosshair from it (player/aim.js heroCrosshair)
+    jaAim.set(itx + rv.x*h0, pp.y + J.aimHeight, itz + rv.z*h0); jaAim.live = true;   // the real free-aim point, no lag; camera framing height stays separate
   } else {
     jaLive = false; jaAim.live = false;
     TMP.set(tx - f.x*d*cosP + rv.x*ots, ty + camHi + camLift + dk*3 + d*sinP, tz - f.z*d*cosP + rv.z*ots);

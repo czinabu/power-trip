@@ -8,6 +8,7 @@ import { jaAim } from '../engine/camera.js';
 import { shared, G, enemies, player, isGunner } from '../state.js';
 import { sweepHit, bodyRadius, bodyHeight, chestPos, bandAt } from '../enemies/bodyshape.js';
 import { groundAt, solidAt } from '../world/collision.js';
+import { CFG } from '../data/config.js';
 
 /* The crosshair ray, cast from the lens through the reticle (`ox`, `oy`: its pixel offset from the screen centre). It
    stops at the first thing it meets: a foe's body (its real hitbox, bodyshape.js), the boss, or the floor / a solid
@@ -81,15 +82,18 @@ const HERO_PAD = 0.15;   // a hand's width round a body still counts as on it: a
 const _hh = new THREE.Vector3();
 let restHead = -1;   // the head's height over the feet when standing (a slow running top)
 export function heroCrosshair(){
-  // JA (CG_ScanForCrosshairEntity, cg_dynamicCrosshair 1): the trace starts at the hero's EYE (CG_CalcMuzzlePoint: origin
-  // + viewheight; a saber has no muzzle offset) and runs along his view angles, not the lens's line. The lens aims over
-  // his head and trails him, so at rest the crosshair floats just above him; a run, a dash, a roll or a flip pulls him
-  // ahead of the lens and the crosshair goes with him (the eye is carried along with the head, so a roll tucks it down)
+  // Like JA's dynamic crosshair, the real ray starts at the hero and follows view angles, not the lens.
+  // Neutral Jedi aim starts at upper torso height so a nearby opponent does not require an overhead camera.
+  // Deliberately looking high restores the old eye height; the Darksaber retains its previous eye-height origin.
+  // Carry the origin with head motion so a dash, roll or flip still carries its own crosshair.
   const cp = Math.cos(G.pitch);
   _hd.set(Math.sin(G.yaw) * cp, -Math.sin(G.pitch), Math.cos(G.yaw) * cp);
   const p = player.group.position;
   if (jaAim.live) _ho.copy(jaAim);
-  else _ho.set(p.x, p.y + 2.5, p.z);
+  else _ho.set(p.x, p.y + (isGunner() ? 2.5 : CFG.camera.ja.aimHeight), p.z);
+  // Keep the previous eye-height ray for deliberate high aim; raise only with the player's own upward pitch.
+  // No target tracking or reticle offset: the ray and every consumer see the same continuous origin.
+  if (!isGunner()){ const J = CFG.camera.ja; _ho.y += (J.eye - J.aimHeight) * THREE.MathUtils.smoothstep(-G.pitch, ...J.aimRaise); }
   const head = player.rig && player.rig.head;
   if (head){
     head.getWorldPosition(_hh);

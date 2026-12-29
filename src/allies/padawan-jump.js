@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // Tavi's bounded traversal, separate from the cosmetic combat flip. Feet travel
 // through the world on a real, sampled capsule-safe arc, never a ground offset.
+import { landY as tythonLandY } from '../data/zone-tython.js';
 export const TAVI_JUMP={rise:4.2,drop:4.5,span:8.0,minRise:.85,retry:.45,cooldown:1.4,landingPad:.13};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -16,6 +17,7 @@ export function bodyClear(p,world){
   // low enough to vault. Live props/doors are not valid jump shortcuts.
   for(const c of solids){
     if(c.mound){
+      if(c.terrain==='tython'){if(samples(p.x,p.z,r*.8).some(q=>p.y<tythonLandY(q.x,q.z)-.06))return false;continue;}
       for(const q of samples(p.x,p.z,r*.8)){const dx=q.x-c.x,dz=q.z-c.z,u=(dx*c.cos+dz*c.sin)/c.a,v=(dz*c.cos-dx*c.sin)/c.b,k=u*u+v*v;
         if(k<1&&p.y<(c.bell?c.h*(1-k)**2:Math.max(0,c.base+(c.h-c.base)*Math.sqrt(1-k)))-.06)return false;}
       continue;

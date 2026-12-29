@@ -6,6 +6,7 @@ import { burst } from '../fx/particles.js';
 import { shared, solids, hazardZones, vents, player, G } from '../state.js';
 import { players } from '../player/players.js';
 import { damageEnemy } from '../enemies/damage.js';
+import { landY as tythonLandY } from '../data/zone-tython.js';
 
 /* SOLID SHAPES (the `solids` list). Every one is a footprint standing on the floor up to its top `h`:
      · a BOX { x, z, hx, hz, h, box: true } or a COLUMN { x, z, r, h }; climbable = a low step you walk over;
@@ -18,6 +19,7 @@ import { damageEnemy } from '../enemies/damage.js';
        no edge anywhere (open country's hills). Ground you walk up and down, never a wall: always climbable. */
 export const BODY_H = 1.8;   // a standing body's height: an overhead slab whose underside clears it is walked under
 export function moundY(c, x, z){
+  if(c.terrain==='tython')return tythonLandY(x,z);
   const dx = x - c.x, dz = z - c.z, u = (dx*c.cos + dz*c.sin) / c.a, v = (dz*c.cos - dx*c.sin) / c.b, q = u*u + v*v;
   return q >= 1 ? -1 : c.bell ? c.h * (1 - q) * (1 - q) : Math.max(0, c.base + (c.h - c.base) * Math.sqrt(1 - q));
 }

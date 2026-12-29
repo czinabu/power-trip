@@ -29,11 +29,10 @@ import { mind, wrong, POSES } from '../beasts/brain.js';
 import { removeEnemy } from '../enemies/cleanup.js';
 import { navRoute } from '../enemies/nav.js';
 import { stepFigure } from './cast.js';
-import { groundAt } from '../world/collision.js';
 import { playerPos } from '../player/helpers.js';
 import { localPlayer } from '../player/players.js';
 import { noteZone } from './profile.js';
-import { K, KEY, memo, did, deed, off, far, shown } from './valley-kit.js';
+import { K, KEY, memo, did, deed, off, far, shown, valleyGround } from './valley-kit.js';
 import { startNames, updateNames, namesNow } from './valley-names.js';
 import { startLibrary, updateLibrary, libraryNow } from './valley-library.js';
 import { startSeeing, updateSeeing, seeingNow } from './valley-seeing.js';
@@ -131,7 +130,7 @@ function herd(me, dt){
   for (let i = V.herd.length - 1; i >= 0; i--){
     const c = V.herd[i], d = off(c, me), show = d < VALLEY_TUNE.herd;
     if (!show && !c.trek){ if (c.g) c.g.visible = false; continue; }
-    if (!c.g){ if (K.built) continue; K.built = true; c.g = buildBeast(HORN(), { size: c.size }); c.g.position.set(c.x, groundAt(c.x, c.z, 3), c.z); c.g.rotation.y = c.yaw; c.g.traverse(o => { o.userData.passThrough = true; }); V.root.add(c.g); }
+    if (!c.g){ if (K.built) continue; K.built = true; c.g = buildBeast(HORN(), { size: c.size }); c.g.position.set(c.x, valleyGround(c.x, c.z), c.z); c.g.rotation.y = c.yaw; c.g.traverse(o => { o.userData.passThrough = true; }); V.root.add(c.g); }
     c.g.visible = show;
     if (c.to){
       const [tx, tz] = c.path && c.path.length ? c.path[0] : [c.to.x, c.to.z], dx = tx - c.x, dz = tz - c.z, l = Math.hypot(dx, dz), want = c.trek ? VALLEY_TUNE.trek : VALLEY_TUNE.walk;
@@ -140,9 +139,10 @@ function herd(me, dt){
     } else { c.speed *= Math.max(0, 1 - dt * 3); if ((c.wait -= dt) <= 0){ const a = Math.random() * 6.28; c.to = { x: c.spots[0] + Math.cos(a) * 3.4, z: c.spots[1] + Math.sin(a) * 3.4 }; c.path = null; c.eat = Math.random() < 0.75; } }
     c.x += Math.sin(c.yaw) * c.speed * dt; c.z += Math.cos(c.yaw) * c.speed * dt;
     // a body, not a picture: a hero who walks into one is walked round its side
-    const r = HORN().k.r * c.size + 0.5; if (d < r && d > 0.01 && me.y < 2){ me.x += (me.x - c.x) / d * (r - d); me.z += (me.z - c.z) / d * (r - d); }
-    c.g.position.set(c.x, groundAt(c.x, c.z, 3), c.z); c.g.rotation.y = c.yaw;
-    if (show) posture(c.g, dt, c.to ? POSES.easy : d < 7 ? POSES.look : c.eat ? POSES.eat : POSES.easy, 4, (x, z, y) => groundAt(x, z, (y || 0) + 0.8));
+    const support = valleyGround(c.x, c.z), dy = me.y - support, dd = off(c, me), r = HORN().k.r * c.size + 0.5;
+    if (dd < r && dd > 0.01 && dy >= -1 && dy < 2){ me.x += (me.x - c.x) / dd * (r - dd); me.z += (me.z - c.z) / dd * (r - dd); }
+    c.g.position.set(c.x, support, c.z); c.g.rotation.y = c.yaw;
+    if (show) posture(c.g, dt, c.to ? POSES.easy : d < 7 ? POSES.look : c.eat ? POSES.eat : POSES.easy, 4, (x, z, y) => valleyGround(x, z, (y || 0) + 0.8, 0.8));
   }
 }
 
@@ -249,4 +249,4 @@ export function updateValley(dt){
   if (did('ridge') && !V.kids.some(k => k.run)) startKids();   // (let out as soon as the warden has heard)
   beast(me, dt); after(dt); grove(me, dt); herd(me, dt); kids(me, dt); storm(me, dt); updateNames(me, dt); updateLibrary(me, dt); updateSeeing(me, dt); updateYard(dt);
 }
-export const valleyNow = () => ({ yard: yardNow(), on: V.on, storm: !!V.storm, kids: (V.kids || []).filter(k => k.run || k.sit).length, herd: (V.herd || []).map(c => ({ x: c.x, z: c.z, trek: !!c.trek })), plants: (V.plants || []).map(P => ({ id: P.T.id, x: P.x, z: P.z })), trees: (V.trees || []).map(t => t.T.id), wild: !!V.wild, still: !!(V.wild && still(V.wild)), cairn: !!V.cairn, names: namesNow(), library: libraryNow(), seeing: seeingNow() });   // (tests)
+export const valleyNow = () => ({ yard: yardNow(), on: V.on, storm: !!V.storm, kids: (V.kids || []).filter(k => k.run || k.sit).length, herd: (V.herd || []).map(c => ({ x: c.x, z: c.z, y: c.g?.position.y ?? null, ground: valleyGround(c.x, c.z), trek: !!c.trek })), plants: (V.plants || []).map(P => ({ id: P.T.id, x: P.x, z: P.z })), trees: (V.trees || []).map(t => t.T.id), wild: !!V.wild, still: !!(V.wild && still(V.wild)), cairn: !!V.cairn, names: namesNow(), library: libraryNow(), seeing: seeingNow() });   // (tests)

@@ -20,10 +20,12 @@ import { roundBlock, archPanel, butte, rockArch, palm, peak, cedar } from './sha
 
 import { SALT } from './salt.js';
 import { SCALE } from './scale.js';
+import { buildTythonVistas } from './tython-vistas.js';
 
 const PI = Math.PI, one = (R, v) => Array.isArray(v) ? v[0] + R() * (v[1] - v[0]) : v;
 export const LAND = {
   ...SALT, ...SCALE,
+  tythonVistas(grp, o, half, R, K){ buildTythonVistas(grp, o, half, K.lim()[1]); },
   buttes(grp, o, half, R, K){
     (o.az || K.angles(o.count, R, o.skip)).forEach((a, i) => {
       const [x, z] = K.P(a, half * one(R, o.r)), w = one(R, o.w), h = one(R, o.h), n0 = grp.children.length;

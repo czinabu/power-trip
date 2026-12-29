@@ -10,6 +10,7 @@
        dust: 0xd9b98c, dustAmt: 0.5,      // sand settled on ledges and along the foot of walls
        shade: 0x8f9ce0,                   // what the shadow side leans toward
        hatch: 0.3,                        // ink hatching in the shadow
+       tileSize / valueScale / ink: { [kind]: number }, // optional local paint tuning
      }
 
    Matching by colour means a builder, a landmark or the backdrop picks its paint up from the palette it already uses. All
@@ -158,14 +159,15 @@ export function surfaceUniforms(sh, { kind, S }){
   const p = SPEC[kind];
   Object.assign(sh.uniforms, {
     uSurfTex: { value: surfaceTexture() },
-    uSurfA: { value: new THREE.Vector4(SURF_KINDS.indexOf(kind), 1 / p.m, p.k, p.dust * (S.dustAmt ?? 0.5)) },
+    uSurfA: { value: new THREE.Vector4(SURF_KINDS.indexOf(kind), 1 / (S.tileSize?.[kind] ?? p.m), p.k * (S.valueScale?.[kind] ?? 1), p.dust * (S.dustAmt ?? 0.5)) },
     uStain: { value: new THREE.Color((S.stain && S.stain[kind]) ?? 0x7a4a30) },
+    uSurfInk: { value: S.ink?.[kind] ?? .8 },
     uDust: { value: new THREE.Color(S.dust ?? 0xc8a880) },
     uShade: shadeOf(S), uHatch: { value: S.hatch ?? 0.3 },
   });
 }
 export const SURF_PARS = `
-uniform mediump sampler2DArray uSurfTex; uniform vec4 uSurfA; uniform vec3 uStain, uDust, uShade; uniform float uHatch;
+uniform mediump sampler2DArray uSurfTex; uniform vec4 uSurfA; uniform vec3 uStain, uDust, uShade; uniform float uHatch, uSurfInk;
 float vHatch = 0.0;
 `;
 /* the paint: laid on along whichever way the surface faces, with that side's own gradients (so no seam where it turns).
@@ -185,7 +187,7 @@ ${lite ? `
       if (off > 0.0) t = mix(t, textureLod(uSurfTex, vec3(q * uSurfA.y * 0.16, uSurfA.x), 1.0 + log2(1.0 + distance(wp, cameraPosition) * 0.0012)) * vec4(1.0, 1.0, 0.8, 1.0), off);
     }
     diffuseColor.rgb = mix(diffuseColor.rgb, uStain * (0.55 + t.r * 0.9), t.g);
-    diffuseColor.rgb *= (1.0 + (t.r - 0.5) * 2.0 * uSurfA.z * (1.0 - t.g)) * (1.0 - t.b * 0.8);
+    diffuseColor.rgb *= (1.0 + (t.r - 0.5) * 2.0 * uSurfA.z * (1.0 - t.g)) * (1.0 - t.b * uSurfInk);
     float ledge = smoothstep(0.6, 0.95, vDetN.y) * (0.35 + t.r), foot = 1.0 - smoothstep(0.15, 0.5 + t.r * 1.3, vPropY);
     diffuseColor.rgb = mix(diffuseColor.rgb, uDust * (0.8 + t.r * 0.4), clamp(max(ledge, foot * 0.8), 0.0, 1.0) * uSurfA.w);
     vHatch = t.a;

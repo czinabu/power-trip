@@ -7,14 +7,19 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { qualityLevel } from '../../engine/quality.js';
 import { B, C, block, gem, hill, rubble } from './zone-look.js';
-import { butte, cedar, archPanel, archFrame, turned, pleated, guardianStatue, agave, rng } from '../shapes.js';
+import { butte, cedar, archPanel, archFrame, turned, pleated, agave, rng } from '../shapes.js';
 import { remodelKit } from '../remodel-kit.js';
 import { farHaze, toonUnique } from '../ink.js';
 import { templeFront, FRONT, BRIDGE, DEN, DEN_K, HENGE, cliffTop, FALLS } from './tython-kit.js';
 import { landY } from '../../data/zone-tython.js';
+import { pilgrimPavers, northStair } from './tython-path-craft.js';
+import { forgeColumn, forgeHearth } from './tython-forge-craft.js';
+import { cedarSilhouette, broadleafSilhouette, broadleafTrunk, elderSilhouette, elderTrunk, gneiss } from './tython-nature.js';
+import { carvedGuardian, stairDetail, guardianPlinth, masonryCrown, portalRelief, facadePiers, tierCornice } from './tython-temple-detail.js';
 
 const PI = Math.PI, flat = { flat: true }, thin = { thin: true };
 const low = () => qualityLevel() === 'low';
+const foliage = { noOutline: true }; // retain real crowns and shadows, not black mesh borders
 
 /* a flat RIBBON along a line of points, `w` either side, wandering a little at its edges: what a river's bank, foam and water are */
 function ribbon(pts, w, y, wob = 0, from = null, to = null){
@@ -35,21 +40,49 @@ const loose = (L, x, z, f) => { L.end(); L.S = L.K.sheaf(); L.at = [x, 0, z]; f(
 
 // an elder tree's arms ([way round, how high it leaves the trunk, how long]) and its crown's shelves, the same close to and far off (zones/far.js)
 export function elderArms(p){ const R = rng(p.s + 1); return Array.from({ length: 6 }, (_, i) => [i * 1.05 + R() * 0.6, p.h * (0.46 + (i % 3) * 0.1), p.h * (0.2 + R() * 0.07)]); }
-export function elderCrown(p, d){
-  const R = rng(p.s + 2), h = p.h, out = [], shelf = (x, y, z, r) => out.push(new THREE.IcosahedronGeometry(r, d).scale(1.2, 0.56, 1.2).rotateY(R() * 3).translate(x, y, z));
-  for (const [a, y, l] of elderArms(p)){ const q = l * 0.86; shelf(Math.sin(a) * q, y + l * 0.62, Math.cos(a) * q, h * (0.11 + R() * 0.035)); shelf(Math.sin(a + 0.4) * q * 0.55, y + l * 0.95, Math.cos(a + 0.4) * q * 0.55, h * 0.1); }
-  shelf(0, h * 0.88, 0, h * 0.15); shelf(h * 0.03, h * 0.97, 0, h * 0.09); return out;
-}
-// a pine too far off to need more: three cones
-export const farPine = (r, h, turn = 0) => mergeGeometries([0, 1, 2].map(i => new THREE.ConeGeometry(r * (1 - i * 0.27), h * 0.5, 7, 1, true).rotateY(turn + i).translate(0, h * (0.25 + i * 0.25), 0)));
+export const elderCrown = (p,d) => elderSilhouette(p, elderArms(p), d);
+export const farPine = (r,h,seed=0,lite=false) => cedarSilhouette(r,h,seed,lite?-1:0);
 /* the same tools for a piece drawn `k` times its model's size, about its own middle */
 const larger = (L, p, k) => ({ ...L, body: (g, mt, x, y, z, o) => L.body(g.scale(k, k, k), mt, p.x + (x - p.x) * k, y, p.z + (z - p.z) * k, o), get S(){ return (g, mt, o) => L.S(g.scale(k, k, k), mt, o); } });
 
 export const WILD_LOOKS = {
+  forgecolumn:forgeColumn, forgehearth:forgeHearth,
+  pilgrimroad(p,L){ loose(L,p.x,p.z,S=>pilgrimPavers(S,L.m,p)); },
+  pilgrimstep(p,L){ northStair(p,L,false); },
+  pilgrimlanding(p,L){ northStair(p,L,true); },
   templeface(p, L){
-    const { m, K } = L, F = FRONT, top = F.top;
+    const { m, K } = L, F = FRONT, top = F.top, weather = rng(301);
+    // Small painted lichen groups sit on sheltered horizontal stone, not on
+    // the walk line. They use the static facade's sheaf and add no collision.
+    const lichen = (x, y, z, r, n) => {
+      for (let k = 0; k < n; k++){
+        const a = weather() * 2 * PI, s = r * (.18 + .38 * weather()), pts = [];
+        for (let i = 0; i < 9; i++){
+          const t = i / 9 * PI * 2, rad = s * (.62 + .38 * weather());
+          pts.push(new THREE.Vector2(Math.cos(t) * rad, Math.sin(t) * rad * .55));
+        }
+        L.S(new THREE.ShapeGeometry(new THREE.Shape(pts)).rotateX(-PI / 2)
+          .translate(x + Math.cos(a) * s * .9, y + k * .011, z + Math.sin(a) * s * .9), K.M(L.pal.moss), flat);
+      }
+    };
+    // Canvas strips are attached to the real facade. Crooked hems and rubbed
+    // bars tie the two guardians and monumental doorway to the same place.
+    const votive = (x, y, edge) => {
+      const cloth = new THREE.Shape([new THREE.Vector2(-1.05, 0), new THREE.Vector2(-1.02, -5.45),
+        new THREE.Vector2(-.34, -5.73), new THREE.Vector2(.17, -5.28), new THREE.Vector2(.86, -5.57),
+        new THREE.Vector2(1.04, 0)]);
+      const put = (g, mat, out) => L.S(g.rotateY(PI).translate(x, y, edge + out), mat, flat);
+      put(new THREE.ShapeGeometry(cloth), m.cloth[2], -.50);
+      put(B(2.62, .12, .14), m.goldD, -.51);
+      put(B(.13, 4.93, .03, -.69, -2.48, 0), m.cloth[3], -.53);
+      put(B(.13, 4.93, .03, .69, -2.48, 0), m.cloth[3], -.53);
+      put(new THREE.RingGeometry(.36, .43, 12).translate(0, -2.08, .05), m.trim, -.54);
+      put(gem(.35).translate(0, -2.08, .04), m.cloth[3], -.54);
+    };
     for (const s of templeFront()){
-      if (s.k === 'step'){ L.body(B(s.hx * 2, 0.4, s.hz * 2, 0, s.h - 0.2, 0), s.h * 2.5 % 2 < 1 ? m.stone : m.pale, 0, 0, s.z, thin); L.S(B(s.hx * 2 + 0.02, 0.07, 0.1, 0, s.h - 0.05, -s.hz), m.trim, flat); continue; }
+      if (s.k === 'step'){ L.body(B(s.hx * 2, 0.4, s.hz * 2, 0, s.h - 0.2, 0), s.h * 2.5 % 2 < 1 ? m.stone : m.pale, 0, 0, s.z, thin); L.S(B(s.hx * 2 + 0.02, 0.04, 0.08, 0, s.h - 0.05, -s.hz), m.trim, flat);
+        stairDetail(L.S,m,s,Math.round(s.h/.4));
+        if (Math.round(s.h / .4) % 7 === 0) for (const side of [-1, 1]) lichen(side * 8.05, s.h + .024, -s.hz + .3, .48, 2); continue; }
       if (s.k === 'column'){
         const q = s.r / 0.95, h = s.h; L.body(pleated([[s.r, top, 0.07], [s.r * 0.95, top + 9, 0.07], [s.r * 0.84, h - 1.2, 0.07]], 16, 48), m.pale, s.x, 0, s.z); const S = L.S;
         S(turned([[1.5 * q, top], [1.5 * q, top + 0.7], [1.2 * q, top + 1], [1.26 * q, top + 1.5], [q, top + 1.8]], 20), m.stone); S(C(1.03 * q, 1.03 * q, 1, 0, top + 2.8, 0, 20), m.tile, flat); for (const y of [2.2, 3.4]) S(C(1.07 * q, 1.07 * q, 0.16, 0, top + y, 0, 20), m.gold, flat);
@@ -63,20 +96,36 @@ export const WILD_LOOKS = {
         L.S(turned([[0.7, s.h], [0.5, s.h + 0.3], [0.95, s.h + 0.9], [1, s.h + 1.1]], 12).translate(0, 0, -s.hz + 1.6), m.goldD); L.S(new THREE.OctahedronGeometry(0.55).scale(1, 1.6, 1).translate(0, s.h + 1.8, -s.hz + 1.6), m.lamp, flat); continue; }
       // the two GUARDIANS at the stair's foot, thirty metres tall on their plinths
       if (s.k === 'guard'){ L.body(block(s.hx, s.h, s.hz, { r: 0.3, batter: 0.04, lip: 0.2 }), m.stone, s.x, 0, s.z); L.S(B(s.hx * 2 + 0.2, 0.5, s.hz * 2 + 0.2, 0, s.h - 1.2, 0), m.gold, thin); L.S(B(s.hx * 2 + 0.5, 0.7, s.hz * 2 + 0.5, 0, 0.35, 0), m.stoneD, thin);
-        L.sides(s.hx, s.hz, (i, W, half) => { for (const t of [-half * 0.6, 0, half * 0.6]){ W(gem(1), m.goldD, t, 2.2, 0.02); W(gem(0.7), m.tile, t, 2.2, 0.04); } }); continue; }
-      if (s.k === 'statue'){ const g = guardianStatue(F.guards.k); L.body(g.stone.rotateY(PI), m.statue, s.x, F.guards.h, s.z); for (const [k, q] of [['dark', m.statueD], ['gold', m.gold], ['blade', m.pale]]) if (g[k]) L.S(g[k].rotateY(PI), q, thin); continue; }
+        L.sides(s.hx, s.hz, (i, W, half) => { if(i===3)return; for (const t of [-half * 0.6, 0, half * 0.6]){ W(gem(1), m.goldD, t, 2.2, 0.02); W(gem(0.7), m.tile, t, 2.2, 0.04); } });
+        guardianPlinth(L,s);
+        lichen(s.hx - 1.15, s.h + .026, 2.06, 1.05, 6);
+        lichen(-s.hx + 1.21, s.h + .026, -2.82, 1.04, 5);
+        // A few ferns rooted against the old plinth's outside corner, away
+        // from the processional steps. Existing bakes handle the batch.
+        for (let i = 0; i < 5; i++){
+          const wall = Math.sign(s.x) * (s.hx - .55 + weather() * 2.6), z = -s.hz - .18 - weather() * 1.22;
+          const f = .52 + weather() * .75, y = landY(s.x + wall, s.z + z);
+          L.S(agave(.53, .78, 5).scale(f, f * .68, f).rotateY(weather() * 6.28).translate(wall, y, z), m.leaf, flat);
+        }
+        continue; }
+      if (s.k === 'statue'){ const g = carvedGuardian(F.guards.k,Math.sign(s.x),low()); L.body(g.stone.rotateY(PI), m.statue, s.x, F.guards.h, s.z); for (const [k, q] of [['dark', m.statueD], ['gold', m.gold], ['blade', m.pale]]) if (g[k]) L.S(g[k].rotateY(PI), q, thin); continue; }
       // the great WALL and the two wings: buttresses, tall blind arches, bands of gold and blue
       L.body(block(s.hx, s.h, s.hz, { r: 0.3, batter: 0.02, lip: 0.2 }), m.stone, s.x, 0, s.z);
       L.sides(s.hx, s.hz, (i, W, half) => { const wing = s.k === 'wing', y0 = wing ? 1.5 : top + 0.6, hh = wing ? 25 : 29, n = Math.round((half * 2 - 7) / 7);
         W(B(half * 2 + 0.3, 0.8, 0.5), m.trim, 0, s.h - 2.6); W(B(half * 2 + 0.3, 1.8, 0.35), m.tile, 0, s.h - 4.2);
+        masonryCrown(W,m,half,s,wing);
+        facadePiers(W,m,half,y0,hh,n,wing);
         for (let j = 0; j <= n; j++){ const t = -half + 3.5 + j * (half * 2 - 7) / n; if (!wing && Math.abs(t) < 9) continue; W(archPanel(3.2, hh), m.dark, t, y0, 0.04); W(archFrame(3.2, hh, 0.5, 0.5), m.pale, t, y0, 0); W(archPanel(1.4, hh * 0.5), m.lamp, t, y0 + hh * 0.2, 0.06); W(B(3.2, 0.3, 0.2), m.pale, t, y0 + hh * 0.5, 0.1); }
       }, [3]);
       if (s.k === 'wall'){ const at = -s.hz, D = F.door, S = L.S, T = g => g.rotateY(PI).translate(0, top, at - 0.05);
         S(T(archPanel(D.w, D.h, 24)), m.lamp, flat); S(T(archFrame(D.w, D.h, 1.5, 0.9, 24)), m.pale); S(T(archFrame(D.w + 3, D.h + 1.5, 0.45, 1.1, 24)), m.gold, thin); S(T(archFrame(D.w - 1.5, D.h - 0.75, 0.26, 0.25, 24)), m.goldD, flat);
-        S(new THREE.RingGeometry(3, 3.8, 40).rotateY(PI).translate(0, 48, at - 0.3), m.gold, flat); S(gem(2.2).rotateY(PI).translate(0, 48, at - 0.34), m.kyber, flat); }
+        S(new THREE.RingGeometry(3, 3.8, 40).rotateY(PI).translate(0, 48, at - 0.3), m.gold, flat); S(gem(2.2).rotateY(PI).translate(0, 48, at - 0.34), m.kyber, flat);
+        portalRelief(S,m,D,at,top);
+        for (const side of [-1, 1]) votive(side * 10.8, top + 11.4, at); }
     }
     // the temple rising behind its front, past the edge of the ground: three tiers, a lantern tower, four spires; its light stands two hundred metres up
     const Z = 222; for (const [hx, hz, y0, h] of [[62, 26, 0, 66], [44, 20, 66, 28], [26, 15, 94, 30]]){ L.body(block(hx, h, hz, { r: 0.6, batter: 0.05, lip: 0.4 }), m.stone, 0, y0, Z); L.S(B(hx * 2 + 0.8, 1.2, hz * 2 + 0.8, 0, h - 3, 0), m.gold, thin); L.S(B(hx * 2 + 0.6, 2.4, hz * 2 + 0.6, 0, h - 5.4, 0), m.tile, thin);
+      tierCornice(L.S,m,hx,hz,h);
       L.sides(hx, hz, (i, W, half) => { for (let t = -half + 4; t < half - 3; t += 6.4){ W(archPanel(2.8, h * 0.5), m.dark, t, h * 0.2, 0.1); W(archFrame(2.8, h * 0.5, 0.45, 0.45), m.pale, t, h * 0.2, 0.05); if ((t * 7 | 0) % 3) W(archPanel(1.1, h * 0.2), m.lamp, t, h * 0.28, 0.12); } }, [3]); }
     const k = 1.9, big = g => g.scale(k, k, k);
     L.body(big(turned([[6, 0], [5.4, 14], [6.2, 15], [6.2, 16], [4.6, 17], [4.2, 23], [0.2, 38]], 14)), m.pale, 0, 124, Z); L.S(big(C(5.75, 5.75, 0.9, 0, 11, 0, 14)), m.gold, thin); L.S(big(C(4.5, 4.6, 3.4, 0, 19.8, 0, 14)), m.lamp, flat); L.S(big(new THREE.OctahedronGeometry(1.1).scale(1, 2.2, 1).translate(0, 39.5, 0)), m.kyber, flat);
@@ -87,9 +136,16 @@ export const WILD_LOOKS = {
   river(p, L){
     const { m, K } = L, R = rng(p.s), g = L.pal; loose(L, 0, 0, S => {
       const rb = (w, y, wob, mat) => S(ribbon(p.pts, w, y, wob, p.from, p.to), mat, flat);
-      rb(p.w + 1.5, 0.035, 0.45, K.M(g.bank)); rb(p.w + 0.35, 0.06, 0.3, K.M(g.foam)); rb(p.w, 0.085, 0.3, K.M(g.water)); rb(p.w * 0.55, 0.11, 0.35, K.M(g.waterD));
+      // Silt shallows rather than a continuous white lane along each bank.
+      const shallow = new THREE.Color(g.water).lerp(new THREE.Color(g.bank), .22).getHex();
+      const current = new THREE.Color(g.water).lerp(new THREE.Color(g.waterD), .58).getHex();
+      const glint = new THREE.Color(g.water).lerp(new THREE.Color(g.foam), .51).getHex();
+      rb(p.w + 1.5, 0.035, 0.45, K.M(g.bank)); rb(p.w + 0.23, 0.06, 0.42, K.M(shallow));
+      rb(p.w * .92, 0.085, 0.34, K.M(g.water)); rb(p.w * .57, 0.11, .52, K.M(current));
       for (let i = 0; i < p.pts.length - 1; i++){ const [x, z] = p.pts[i], [x1, z1] = p.pts[i + 1], a = Math.atan2(x1 - x, z1 - z);
-        for (let k = 0; k < 2; k++){ const o = (R() - 0.5) * p.w * 1.6, t = R(), l = 0.8 + R() * 1.6; S(new THREE.PlaneGeometry(0.1 + R() * 0.08, l).rotateX(-PI / 2).rotateY(a).translate(x + (x1 - x) * t + Math.cos(a) * o, 0.135, z + (z1 - z) * t - Math.sin(a) * o), K.M(g.foam), flat); }
+        for (let k = 0; k < 2; k++){ const o = (R() - 0.5) * p.w * 1.6, t = R(), l = .45 + R() * 1.06, w = .045 + R() * .095;
+          const splice = Math.sin(i * 2.8 + k * 4) * .26;
+          S(new THREE.PlaneGeometry(w, l).rotateX(-PI / 2).rotateY(a + splice).translate(x + (x1 - x) * t + Math.cos(a) * o, 0.135, z + (z1 - z) * t - Math.sin(a) * o), K.M(glint), flat); }
         const s = R() < 0.5 ? 1 : -1, e = p.w + 0.9 + R() * 0.8, ex = x + Math.cos(a) * e * s, ez = z - Math.sin(a) * e * s; if (R() < 0.55) rubble(S, m.rock, R, ex, ez, 0.7, 3, 0, 1.1); else if (R() < 0.6) reeds(S, m.leaf, R, ex, ez, 7);
         if (R() < 0.3) rubble(S, m.rockD, R, x + (R() - 0.5) * 4, z + (R() - 0.5) * 3, 0.5, 2, 0.05, 1.3); }
     });
@@ -110,38 +166,75 @@ export const WILD_LOOKS = {
   },
 
   /* ---------------- what grows ---------------- */
-  pine(p, L){
-    const { m, K } = L, R = rng(p.s), t = low() ? 3 : 5, g = L.pal; L.body(C(0.014 * p.h, 0.03 * p.h, p.h * 0.88, 0, p.h * 0.42, 0, 7), m.bark, p.x, p.y || 0, p.z);
-    L.S(cedar(p.r, p.h * 0.84, p.s % 9973, t).rotateY(R() * 6).translate(0, p.h * 0.2, 0), K.M([g.leaf, g.pine, g.pineD][R() * 3 | 0])); for (let i = 0; i < 4; i++){ const a = R() * 6.28; L.S(new THREE.ConeGeometry(0.16, 1, 4).rotateX(1.25).rotateY(a).translate(Math.sin(a) * 0.55, 0.1, Math.cos(a) * 0.55), m.bark, flat); }
+  pine(p,L){
+    const {m,K}=L,R=rng(p.s),g=L.pal,trunk=rng(p.s+229);
+    L.body(C(.014*p.h,.03*p.h,p.h*.88,0,p.h*.42,0,8),m.bark,p.x,p.y||0,p.z,foliage);
+    const pick=[g.leaf,g.pine,g.pineD][R()*3|0];
+    L.S(cedarSilhouette(p.r,p.h*.84,p.s,low()?0:1).translate(0,p.h*.2,0),K.M(pick),foliage);
+    if(!low()) for(let i=0;i<4;i++){
+      const a=i*PI/2+trunk()*.6,wide=.28+trunk()*.08,l=p.h*(.05+trunk()*.013);
+      L.S(new THREE.ConeGeometry(wide,l,5).rotateX(1.38).rotateY(a).translate(Math.sin(a)*l*.39,.16,Math.cos(a)*l*.39),m.bark,flat);
+    }
   },
-  broadleaf(p, L){
-    const { m, K } = L, R = rng(p.s), g = L.pal, h = p.h; L.body(mergeGeometries([C(0.36, 0.6, h * 0.58, 0, h * 0.27, 0, 8), ...[0, 2.1, 4.2].map(a => C(0.1, 0.22, h * 0.36, 0, h * 0.18, 0, 6).rotateX(0.6).rotateY(a + R()).translate(0, h * 0.45, 0))]), m.bark, p.x, p.y || 0, p.z);
-    const pick = [g.leaf, g.leafL, g.blossom][R() < 0.12 ? 2 : R() * 2 | 0]; for (let i = 0; i < 6; i++){ const a = i * 1.26 + R(), d = i ? p.r * 0.52 : 0, q = p.r * (i ? 0.5 + R() * 0.16 : 0.72); L.S(new THREE.IcosahedronGeometry(q, 1).scale(1, 0.78, 1).rotateY(R() * 3).translate(Math.cos(a) * d, h * (i ? 0.7 : 0.86) + R() * 0.7, Math.sin(a) * d), K.M(pick)); }
+  broadleaf(p,L){
+    const {m,K}=L,g=L.pal;
+    L.body(broadleafTrunk(p),m.bark,p.x,p.y||0,p.z,foliage);
+    const pick=[g.pine,g.leaf,g.leafL];
+    for(const [geo,tone] of broadleafSilhouette(p,low()?0:1)) L.S(geo,K.M(pick[tone]),foliage);
   },
-  // an ELDER: roots like buttresses, a trunk that forks high up, and a crown in great flat shelves
-  elder(p, L){
-    const { m, K } = L, R = rng(p.s), g = L.pal, h = p.h, r = p.r, lobes = 9;
-    L.body(mergeGeometries([pleated([[r * 2.3, -0.3, 0.55], [r * 1.35, h * 0.035, 0.4], [r, h * 0.1, 0.22], [r * 0.8, h * 0.4, 0.12], [r * 0.62, h * 0.66, 0.08], [r * 0.3, h * 0.86, 0]], lobes, lobes * 4).toNonIndexed(), ...elderArms(p).map(([a, y, l]) => { const q = new THREE.CylinderGeometry(r * 0.14, r * 0.34, l, 7).translate(0, l / 2, 0).rotateX(0.95).rotateY(a).translate(0, y, 0).toNonIndexed(); q.deleteAttribute('uv'); return q; })]), m.bark, p.x, p.y || 0, p.z);
-    for (const [i, q] of elderCrown(p, low() ? 1 : 2).entries()) L.S(q, K.M(i % 3 ? i % 3 > 1 ? g.leaf : g.pine : g.leafL), i % 3 ? {} : thin);
-    for (let i = 0; i < 7; i++){ const a = R() * 6.28; L.S(new THREE.CylinderGeometry(0.05, 0.05, 1, 4).scale(1, 5 + R() * 7, 1).translate(Math.sin(a) * r * 3.4, h * 0.56 - R() * 3, Math.cos(a) * r * 3.4), m.leaf, flat); }   // (what hangs from it)
-    rubble(L.S, m.rockD, R, 0, 0, r * 3, 7, 0, 1.6);
+  elder(p,L){
+    const {m,K}=L,R=rng(p.s),g=L.pal;
+    L.body(elderTrunk(p,elderArms(p)),m.bark,p.x,p.y||0,p.z,foliage);
+    const shades=[g.leafL,g.leaf,g.pine];
+    for(const [i,q] of elderCrown(p,qualityLevel()==='high'?2:1).entries()) L.S(q,K.M(shades[i%3]), i%3===0 ? {noOutline:true,thin:true} : foliage);
+    if(!low()) for(let i=0;i<5;i++){
+      const a=R()*6.28,l=1.7+R()*2.2;
+      L.S(agave(.37+R()*.15,i+8,7).translate(Math.sin(a)*p.r*l,0,Math.cos(a)*p.r*l),m.leaf,flat);
+    }
+    rubble(L.S,m.rockD,R,0,0,p.r*2.3,6,0,1.6);
   },
   hill(){},   // (zones/far.js layHills)
   /* the valley's CLIFF, a length of it: three great steps of rock leaning back, grass on each, and full-grown pines on the rim that
      look like moss from below */
   scarp(p, L){
-    const { m, K } = L, [fx, fz] = p.face, al = p.hx > p.hz, half = al ? p.hx : p.hz, d0 = al ? p.hz : p.hx, R = rng(p.s), nu = 14, sg = al ? fz : -fx, c = al ? p.x : p.z, ry = Math.atan2(fx, fz);
-    const near = u => fz > 0 ? Math.min(1, Math.max(0, (Math.abs(u - FALLS.x) - 9) / 16)) : 1;   // (sheer where the river comes over)
-    const w = (u, q) => Math.sin(u * 0.19 + q) * 0.5 + Math.sin(u * 0.53 + q * 2.3) * 0.32 + Math.sin(u * 1.3 + q * 4.1) * 0.18, rows = [[0, 1.4, 0], [0.1, 0.9, 0], [0.2, 0.5, 0], [0.31, 0.2, 0], [0.34, -4.5, 1], [0.45, -5.2, 0], [0.57, -5.8, 0], [0.65, -6.2, 0], [0.68, -12, 1], [0.8, -12.8, 0], [0.92, -13.4, 0], [1, -14, 0], [1.005, -19, 1], [0.97, -44, 1]];
-    const P = [], rock = [], turf = [], side = fx * 2 + fz;
-    rows.forEach(([v, out], j) => { for (let i = 0; i <= nu; i++){ const lx = -half + i / nu * half * 2, u = c + lx * sg, H = cliffTop(fx, fz, u), k = near(u), crack = Math.pow(Math.abs(Math.sin(u * 0.33 + side * 2 + j * 0.07)), 0.4), jag = (w(u, side + (j >> 1) * 1.3) * 1.5 + (crack - 1) * 2.6) * (j < 12 ? 1 : 0.4), vv = v + (v > 0.3 && v < 0.7 ? w(u, 5 + side) * 0.05 : 0); P.push(lx, vv * H - (j ? 0 : 0.6), d0 + Math.max(j < 4 ? 0.05 : -60, (out > 0 ? out : out * (0.25 + 0.75 * k)) + jag * (j < 4 ? 0.8 : 1))); } });
-    const n = nu + 1; for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < nu; i++){ const a = j * n + i; (rows[j + 1][2] ? turf : rock).push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }
-    const cut = I => { let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g = g.toNonIndexed(); g.computeVertexNormals(); return g.rotateY(ry); }, at = (lx, v, out, g) => { const H = cliffTop(fx, fz, c + lx * sg); return g.translate(lx, v * H, d0 + out).rotateY(ry); };
-    L.body(cut(rock), m.rock, p.x, 0, p.z); L.S(cut(turf), K.M(L.pal.grass), flat);
-    for (let i = 0; i < 5; i++){ const t = -half + (i + R()) * half / 2.5, s = 1 + R() * 1.8; L.S(at(t, 0, 1.6, new THREE.DodecahedronGeometry(s, 0).scale(1.2, 0.8, 0.9).rotateY(R() * 3).translate(0, s * 0.3, 0)), m.rockD, thin); }
-    const pine = (lx, v, out, h) => L.S(at(lx, v, out, farPine(h * 0.21, h, R() * 6)), K.M([L.pal.pine, L.pal.pineD, L.pal.leaf][R() * 3 | 0]), flat);
-    for (let i = 0; i < 6; i++) pine(-half + (i + R()) * half / 3, 0.985, -19 - R() * 16, 9 + R() * 8);
-    for (const [v, out] of [[0.335, -2.8], [0.675, -9.4]]) for (let i = 0; i < 2; i++){ const lx = (R() - 0.5) * half * 1.8; if (R() < 0.6 && near(c + lx * sg) >= 1) pine(lx, v, out, 5 + R() * 5); }
+    const { m, K } = L, [fx, fz] = p.face, al = p.hx > p.hz, half = al ? p.hx : p.hz, d0 = al ? p.hz : p.hx, R = rng(p.s), nu = low()?12:19, sg = al ? fz : -fx, c = al ? p.x : p.z, ry = Math.atan2(fx, fz);
+    const near = u => fz > 0 ? Math.min(1, Math.max(0, (Math.abs(u - FALLS.x) - 9) / 16)) : 1;
+    const w = (u,q) => Math.sin(u*.18+q)*.50 + Math.sin(u*.41+q*2.3)*.35 + Math.sin(u*1.23+q*4.1)*.15;
+    // The two forested ledges erode at a slant, cut by narrow ravines. The
+    // lower face stays at its old foot and the upper surface recedes, so a
+    // nearer cliff has a believable vertical mass rather than horizontal bands.
+    const rows = [[0,1.3,0],[.075,.95,0],[.19,.52,0],[.29,.30,0],[.335,-3.9,1],[.39,-4.9,0],[.46,-5.4,0],[.57,-5.55,0],[.65,-6.3,0],[.692,-10.5,1],[.74,-12.15,0],[.84,-12.7,0],[.94,-13.3,0],[1,-14,0],[1.012,-19,1],[.97,-44,1]];
+    const P=[],rock=[],darkRock=[],turf=[],side=fx*2+fz;
+    rows.forEach(([v,out],j)=>{
+      for(let i=0;i<=nu;i++){
+        const lx=-half+i/nu*half*2,u=c+lx*sg,H=cliffTop(fx,fz,u),k=near(u);
+        const fault=Math.pow(Math.abs(Math.sin(u*.32+side*2+j*.085)),.45);
+        const crinkle=(w(u,side+Math.floor(j/3)*1.1)*.84+(fault-1)*4.2)*Math.min(v*5,1);
+        const wobble = w(u,side+3.9)*.095*Math.sin(Math.PI*v) + w(u,side+1.34)*.045*Math.sin(Math.PI*v*2);
+        const vv=v + wobble * k;
+        const back=(out>0?out:out*(.25+.75*k))+crinkle*(j<4?.65:1)*k;
+        P.push(lx,vv*H-(j?0:.65),d0+back);
+      }
+    });
+    const n=nu+1;
+    for(let j=0;j<rows.length-1;j++)for(let i=0;i<nu;i++){
+      const a=j*n+i, u=c+(-half+(i+.5)/nu*half*2)*sg;
+      const cliffShade=Math.abs(Math.sin(u*.32+side*2+j*.085))<.12 && j>1 && j<12;
+      const k=rows[j+1][2] ? turf : cliffShade || j===4 || j===9 ? darkRock : rock;
+      if((i+j)&1) k.push(a,a+1,a+n,a+1,a+n+1,a+n); else k.push(a,a+1,a+n+1,a,a+n+1,a+n);
+    }
+    const cut=I=>{let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g=g.toNonIndexed();g.computeVertexNormals();return g.rotateY(ry);};
+    const at=(lx,v,out,g)=>{const H=cliffTop(fx,fz,c+lx*sg);return g.translate(lx,v*H,d0+out).rotateY(ry);};
+    L.body(cut(rock),m.rock,p.x,0,p.z,foliage);L.S(cut(darkRock),m.rockD,flat);L.S(cut(turf),K.M(L.pal.grass),flat);
+    for(let i=0;i<4;i++){
+      const t=-half+(i+R())*half/2,s=1+R()*1.5;
+      L.S(at(t,0,1.5,gneiss(s,s*.9,p.s+i,0)),m.rockD,thin);
+    }
+    const pine=(lx,v,out,h)=>L.S(at(lx,v,out,farPine(h*.21,h,Math.floor(R()*9999),low())),K.M([L.pal.pine,L.pal.pineD,L.pal.leaf][R()*3|0]),flat);
+    for(let i=0;i<6;i++)pine(-half+(i+R())*half/3,.985,-19-R()*16,9+R()*8);
+    for(const [v,out] of [[.35,-3.7],[.70,-10.3]]) for(let i=0;i<2;i++){
+      const lx=(R()-.5)*half*1.8;if(R()<.64&&near(c+lx*sg)>=1)pine(lx,v,out,4+R()*5);
+    }
   },
   flowers(p, L){
     if (low()) return; const { K } = L, R = rng(p.s), g = L.pal, c = [g.flower1, g.flower2, g.flower3]; loose(L, p.x, p.z, S => { for (let i = 0; i < p.n; i++){ const a = R() * 6.28, d = p.r * Math.sqrt(R()), h = 0.26 + R() * 0.3, x = Math.cos(a) * d, z = Math.sin(a) * d; S(new THREE.ConeGeometry(0.03, h, 3).translate(x, h / 2 + landY(p.x + x, p.z + z), z), L.m.leaf, flat); S(new THREE.OctahedronGeometry(0.09 + R() * 0.05).scale(1, 0.6, 1).translate(x, h + landY(p.x + x, p.z + z), z), K.M(c[(d * 0.7 + R()) % 3 | 0]), flat); } });
@@ -152,8 +245,15 @@ export const WILD_LOOKS = {
   },
 
   /* ---------------- rock ---------------- */
+  // Interior spires track the newly authored terrace's ground datum. The
+  // generic spire kind in other worlds remains completely unchanged.
+  tythonspire(p,L){
+    const {m}=L, y=p.y??0;
+    L.body(butte(p.r*.98,p.h,p.s%991,{slim:.87,seg:low()?12:20,flat:1,skirt:.2}),m.rock,p.x,y,p.z,foliage);
+    rubble(L.S,m.rockD,rng(p.s),0,0,p.r*1.08,7,.01,1.78);
+  },
   crag(p, L){
-    const { m, K } = L, R = rng(p.s); L.body(butte(p.r * 0.98, p.h, p.s % 991, { slim: 0.35, seg: 16, flat: 1, skirt: 0.12 }), m.rock, p.x, p.y || 0, p.z); rubble(L.S, m.rockD, R, 0, 0, p.r * 1.4, 4, 0, 1.4); if (p.h > 2) L.S(new THREE.IcosahedronGeometry(p.r * 0.62, 1).scale(1, 0.16, 1).translate(0, p.h, 0), K.M(L.pal.grass), flat);
+    const { m, K } = L, R = rng(p.s); L.body(gneiss(p.r*.95,p.h,p.s,low()?0:1,.35), m.rock, p.x, p.y || 0, p.z); rubble(L.S, m.rockD, R, 0, 0, p.r * 1.4, 4, 0, 1.4); if (p.h > 2) L.S(new THREE.IcosahedronGeometry(p.r * 0.62, 1).scale(1, 0.16, 1).translate(0, p.h, 0), K.M(L.pal.grass), flat);
   },
   den(p, L0){
     const L = larger(L0, p, DEN_K);
@@ -264,16 +364,29 @@ export function cairn(pal){
 /* A FORCE STORM's cloud, standing over one place: Tython's weather breaks where the balance does */
 export function stormCloud(pal){
   const g = new THREE.Group(), R = rng(9), parts = [], lo = new THREE.Color(pal.stormD), mid = new THREE.Color(pal.storm), hi = new THREE.Color(pal.stormL), c = new THREE.Color();
-  for (let i = 0; i < 64; i++){
-    const t = i / 64, a = i * 2.4 + R(), r = 40 * Math.sqrt(t), s = (9 + R() * 6) * (1.15 - t * 0.7), y = (1 - t) * 13 * R() + R() * 4, P = new THREE.IcosahedronGeometry(s, 2).scale(1.25, 0.72, 1.1).rotateY(R() * 6).translate(Math.cos(a) * r, y, Math.sin(a) * r).toNonIndexed(), at = P.attributes.position, col = new Float32Array(at.count * 3);
-    for (let k = 0; k < at.count; k++){ const h = (at.getY(k) + 7) / 26; c.copy(lo).lerp(mid, Math.min(1, Math.max(0, h * 2))).lerp(hi, Math.min(1, Math.max(0, h * 2 - 1))); c.toArray(col, k * 3); }
+  // One weather bank with a ragged underside, not a string of shiny balls.
+  // Preserve the footprint and weather cues over the ridge, at half the triangles.
+  const puffs = 32;
+  for (let i = 0; i < puffs; i++){
+    const t = i / puffs, a = i * 2.399 + R(), r = 43 * Math.sqrt(t), s = (12 + R() * 6) * (1.12 - t * 0.74);
+    const x = Math.cos(a) * r * 1.13, z = Math.sin(a) * r * 0.8, y = (1 - t) ** 1.7 * (5 + R() * 13) + R() * 4;
+    const P = new THREE.IcosahedronGeometry(s, 2), at = P.attributes.position, col = new Float32Array(at.count * 3);
+    for (let k = 0; k < at.count; k++){
+      const px = at.getX(k), py = at.getY(k), pz = at.getZ(k);
+      const grain = Math.sin(px * 0.46 + py * 0.31 + i) * Math.sin(pz * 0.54 - py * 0.26);
+      const q = 1 + grain * .075, h = y + py * q * (py > 0 ? .62 : .36);
+      const v = Math.min(1, Math.max(0, (h + 5) / 27));
+      c.copy(lo).lerp(mid, Math.min(1, v * 1.75)).lerp(hi, Math.max(0, (v - 0.38) * 1.48));
+      c.multiplyScalar(.97 + grain * .077); c.toArray(col, k * 3);
+      at.setXYZ(k, x + px * 1.15 * q, h, z + pz * q * .92);
+    }
     P.setAttribute('color', new THREE.BufferAttribute(col, 3)); P.deleteAttribute('uv'); parts.push(P);
   }
-  const m = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.name = 'force-storm'; g.add(m);
+  const m = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({ vertexColors: true })); m.name = 'force-storm'; g.add(m);
   // the rain under it, a grey-violet veil down to the ridge
   const v = new THREE.CylinderGeometry(26, 34, 50, 28, 1, true).translate(0, -25, 0), n = v.attributes.position, vc = new Float32Array(n.count * 4);
-  for (let k = 0; k < n.count; k++){ mid.toArray(vc, k * 4); vc[k * 4 + 3] = n.getY(k) > -1 ? 0.42 : 0; }
-  v.setAttribute('color', new THREE.BufferAttribute(vc, 4)); g.add(new THREE.Mesh(v, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })));
+  for (let k = 0; k < n.count; k++){ mid.toArray(vc, k * 4); vc[k * 4 + 3] = n.getY(k) > -1 ? 0.31 : 0; }
+  v.setAttribute('color', new THREE.BufferAttribute(vc, 4)); g.add(new THREE.Mesh(v, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide })));
   g.traverse(o => { o.userData.noBake = o.userData.passThrough = true; o.castShadow = false; }); return g;
 }
 // ASHLA AND BOGAN, the two moons the first Jedi took for the light and the dark: pale in the day sky, one lit, one nearly not

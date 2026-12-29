@@ -42,6 +42,13 @@ export const FALLS = { x: -64, w: 11 };
 
 const tree = r => ({ solids(p, out){ col(out, p.x, p.z, r, (p.y || 0) + p.h * 0.8); } });
 export const WILD_KINDS = {
+  tythonterrain:{solids(p,out){out.push({mound:true,terrain:'tython',climbable:true,x:0,z:0,a:p.a,b:p.b,r:Math.hypot(p.a,p.b),cos:1,sin:0,base:0,h:p.h});},mesh(){}},
+  pilgrimstep:{solids(p,out){box(out,p.x,p.z,p.hx,p.hz,p.h,{climbable:true,tythonStair:true});},mesh(p,K){K.box(p.x,p.base,p.z,p.hx,p.h-p.base,p.hz,K.M.stone[0]);}},
+  pilgrimlanding:{solids(p,out){box(out,p.x,p.z,p.hx,p.hz,p.h,{climbable:true,tythonStair:true});},mesh(p,K){K.box(p.x,p.base,p.z,p.hx,p.h-p.base,p.hz,K.M.stone[1]);}},
+  pilgrimroad:{solids(){},mesh(){}},
+  tythonspire:{solids(p,out){col(out,p.x,p.z,p.r,(p.y||0)+p.h);},mesh(p,K){K.cyl(p.x,p.y||0,p.z,p.r,p.h,K.M.rock,11,.86);}},
+  forgecolumn:{solids(p,out){col(out,p.x,p.z,p.r,(p.y||0)+p.h);},mesh(p,K){K.cyl(p.x,p.y||0,p.z,p.r,p.h,K.M.stone[2],14);}},
+  forgehearth:{solids(p,out){col(out,p.x,p.z,p.r,(p.y||0)+.5,{climbable:true});col(out,p.x,p.z,p.r*.55,(p.y||0)+1.2);},mesh(p,K){K.cyl(p.x,p.y||0,p.z,p.r,.5,K.M.stoneD,18);K.cyl(p.x,p.y||0,p.z,p.r*.55,1.2,K.M.stone[1],12);}},
   templeface: {
     solids(p, out){ for (const s of templeFront()) if (s.r) col(out, s.x, s.z, s.r, s.h); else box(out, s.x, s.z, s.hx, s.hz, s.h, s.o); },
     mesh(p, K){ const M = K.M; for (const s of templeFront()) if (s.r) K.cyl(s.x, 0, s.z, s.r, s.h, M.stone[2], 14); else K.box(s.x, 0, s.z, s.hx, s.h, s.hz, s.k === 'step' ? M.stone[0] : M.stoneD); },
@@ -81,6 +88,6 @@ export const WILD_KINDS = {
   flowers: { solids(){}, mesh(){} },
 };
 // the seeing stone's ring: [x, z, the hill's height there, the stone's own height]
-export const HENGE = Array.from({ length: 8 }, (_, i) => { const a = i / 8 * PI * 2 + PI / 8, x = Math.cos(a) * 14.5, z = Math.sin(a) * 13.5; return [x, z, landY(SEEING[0] + x, SEEING[1] + z), 12.6 + (i * 5 % 3) * 1.5]; });
+export const HENGE = Array.from({ length: 8 }, (_, i) => { const a = i / 8 * PI * 2 + PI / 8, x = Math.cos(a) * 14.5, z = Math.sin(a) * 13.5; const row=[x,z,0,12.6+(i*5%3)*1.5];Object.defineProperty(row,2,{enumerable:true,get:()=>landY(SEEING[0]+x,SEEING[1]+z)});return row; });
 export const BRIDGE = [[1, 0.4], [0.86, 0.8], [0.7, 1.15], [0.5, 1.45]];
 export const DEN = [[-8.6, -1, 4.6, 10], [8.6, -1.4, 4.4, 8.6], [-13.5, -5, 3.6, 7], [13, -5.6, 3.8, 12]], DEN_K = 1.6;   // (DEN_K: how many times that the den stands)

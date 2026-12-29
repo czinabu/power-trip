@@ -16,6 +16,7 @@ import { allies } from '../allies/squad.js';
 import { apprenticeName } from '../allies/apprentice.js';
 import { comms, dropComms } from './story.js';
 import { HER } from '../data/tython-places.js';
+import { landY } from '../data/zone-tython.js';
 
 export const KEY = 'tython';
 export const K = { on: false, root: null, pal: null, t: 0, built: false };   // (built: one figure a frame at most, each is a hitch of its own)
@@ -23,11 +24,21 @@ export const memo = () => zoneMemo(KEY), did = (id) => !!(memo().quests || {})[i
 export const note = (field, id) => noteZone(KEY, field, id);
 export const here = () => K.on && G.zone === KEY;
 
+// The valley's actors may cross raised terrain. groundAt deliberately ignores
+// surfaces higher than its cap (for avoiding ceilings); a fixed 3m world
+// cap used to drop an actor to zero when an ordinary hill rose above it.
+// Use the authored walkable terrain as the floor, not arbitrary tall solid
+// tops. The existing cap still admits small steps and bridges at low level.
+export function valleyGround(x, z, cap = 3, clearance = 0.85){
+  const floor = landY(x, z);
+  return Math.max(floor, groundAt(x, z, Math.max(cap, floor + clearance)));
+}
+
 /* ---------------- people ---------------- */
 export function person(kind, seed, x, z, face = 0){
   const L = FOLK_LOOKS[kind], target = heroFigure(folkFigure(kind, seed)); slim(target, { wears: L.as === 'mando' ? 'mando' : null });
   const F = { g: target.group, target, kind: 'hero', own: true, scale: L.scale || 1, child: (L.scale || 1) < 0.8, walk: null, talk: false, look: null, t: seed * 3.7, gest: 0, turn: 0, sort: 'town', seed };
-  F.g.scale.setScalar(F.scale); F.g.position.set(x, groundAt(x, z, 3), z); F.g.rotation.y = face; K.root.add(F.g);
+  F.g.scale.setScalar(F.scale); F.g.position.set(x, valleyGround(x, z), z); F.g.rotation.y = face; K.root.add(F.g);
   stepFigure(F, 0); target.vis.updateWorldMatrix(true, true); settleCloth(target, 1);
   return F;
 }
@@ -47,7 +58,7 @@ export const says = (p, who, say) => { p.talkT = 3.5; comms({ who, say }, { remo
 // one walking along: turned the way it goes, stepping
 export function strolls(p, x, z, dt, speed = 1.2){
   const dx = x - p.x, dz = z - p.z, l = Math.hypot(dx, dz), go = Math.min(l, speed * dt); if (l > 1e-4){ p.x += dx / l * go; p.z += dz / l * go; }
-  if (!p.F) return l; const g = p.F.g, yaw = Math.atan2(dx, dz); g.position.set(p.x, groundAt(p.x, p.z, g.position.y + 1), p.z);
+  if (!p.F) return l; const g = p.F.g, yaw = Math.atan2(dx, dz); g.position.set(p.x, valleyGround(p.x, p.z, g.position.y + 1), p.z);
   if (l > 0.05) g.rotation.y += Math.atan2(Math.sin(yaw - g.rotation.y), Math.cos(yaw - g.rotation.y)) * Math.min(1, dt * 6);
   p.F.walking = l > 0.05; p.F.look = null; if (dt > 0){ p.F.ph = (p.F.ph || 0) + dt * Math.max(0, speed - 1.2) * 1.6; } return l;
 }

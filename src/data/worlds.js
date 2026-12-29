@@ -1402,18 +1402,17 @@ export const BATTLE_WORLDS = {
    limestone and gold under a clear Deep Core morning, Tython's green mountains and waterfalls outside the open arches,
    blue kyber light inside. Every wing is its own build (a wing loads when you walk through its door) */
 export let TYTHON_DOJO = null;
-const TY_SKY = { painted: true, top: 0x2c74c4, mid: 0x84c4e0, horizon: 0xfff0cc, below: 0xc4d8c8, bands: 16,
-  sun: { el: 0.34, color: 0xfff8dc, halo: 0xffe0a0, size: 24 },
-  streaks: { color: 0xfff8e8, count: 16 },
-  cumulus: { count: 30, lit: 0xfffaf0, mid: 0xe4e0e4, shade: 0x98b0d0, rim: 0x7c9cc8, lo: 0.04, hi: 0.8, size: 92, seed: 23 } };
-const TY_VIEW = [   // what the open arches look out on: a belt of pines, green cliffs, range behind range of snow peaks
+const TY_SKY = { painted: true, top: 0x4d78a8, mid: 0x9ebdd7, horizon: 0xc3d2db, below: 0xb0c2c6, bands: 16,
+  sun: { el: 0.3, color: 0xfff2db, halo: 0xf0c998, size: 19 },
+  streaks: { color: 0xeae4d7, count: 11 },
+  cumulus: { count: 20, lit: 0xf2eee9, mid: 0xd2dbe6, shade: 0x9daec3, rim: 0x8e9eb6, lo: 0.06, hi: 0.85, size: 102, seed: 23 } };
+const TY_VIEW = [   // a window's nearby trees stand against Tython's same distant ranges
   { kind: 'pines', count: 52, r: [1.2, 1.5], h: [10, 18], bark: 0x6c4c3c, colors: [0x3c7c5c, 0x5c9c5c, 0x2c6858], deep: 0.7 },
   { kind: 'cliffs', count: 7, r: [2.1, 2.7], h: [12, 20], w: 0.3, color: 0x7c9484, color2: 0x64847c },
-  { kind: 'peaks', count: 9, r: [2.6, 3.2], h: [60, 95], w: [34, 46], colors: [0x7088a4, 0x7c94ac], snow: 0xf8f4f4, line: 0.5, seed: 14 },
-  { kind: 'peaks', count: 9, r: [4.4, 5.8], h: [120, 180], w: [60, 84], colors: [0x7c94ac, 0x7088a4], snow: 0xf8f4f4, line: 0.4, seed: 37 },
+  { kind: 'tythonVistas', scale: 0.46 },
 ];
-const TY_LIGHT = { sun: 0xffeccc, sunI: 1.9, dir: [-22, 44, 26], hemiSky: 0xbcd4f4, hemiGround: 0x7c7068, fill: 0.88, rim: 0x8ad8ff, rimI: 0.45 };
-const TY_GRADE = { sat: 1.1, contrast: 1.06, shadow: 0xe4ecff, high: 0xfff4e2 };
+const TY_LIGHT = { sun: 0xffecd0, sunI: 1.9, dir: [-22, 44, 26], hemiSky: 0xbcd4f4, hemiGround: 0x7c7068, fill: 0.88, rim: 0x8ad8ff, rimI: 0.45 };
+const TY_GRADE = { sat: 1.02, contrast: 1.06, shadow: 0xe4edfc, high: 0xfffaf5 };
 const TY_PAL = { stone: 0xdccfb8, stoneD: 0xa8988c, wall: 0xc4b4a0, rib: 0xece2ce, roof: 0xc8bcac, coffer: 0x3c6c98, tile: 0x2c6490, recess: 0x3c4464, trim: 0xd8a84c, kyber: 0x64d8ff, leaf: 0x5c9c5c, leafD: 0x3c7c5c, leafL: 0xa8c46c, water: 0x5cb8d8,
   wood: 0x8c5c40, woodD: 0x5c3c38, cloth: 0x2c5c94, red: 0x9c3c34, mat: 0xb89c74, bronze: 0xa8783c, lamp: 0xffd48c, hall: 0xb8a080, rock: 0x746c84, rockD: 0x58506c, rockL: 0x908898 };
 const TY_SURF = { kinds: { stone: ['stone', 'stoneD', 'rib', 'roof'], plaster: ['tile', 'coffer', 'mat', 'cloth'], metal: ['trim', 'bronze', 0xb4ad9c], wood: ['wood', 'woodD'], cloth: ['red'], leaf: ['leaf', 'leafD', 'leafL', 0x3c7c5c, 0x5c9c5c, 0x2c6858], bark: [0x6c4c3c], rock: ['rock', 'rockD', 'rockL', 0x7c9484, 0x64847c, 0x7088a4, 0x7c94ac] },
@@ -1471,7 +1470,7 @@ export const HUB_WORLDS = {
     floor: { kind: 'flagstone', base: 0xa0968c, seed: 23 }, outer: 0x8a8476, ground: TY_GROUND,
     ambient: { kind: 'dust', color: 0xfff4dc, count: 70, size: 0.22 }, beats: { fog: 0xc8dce4, fill: 1.0, tint: 0xfff0d8 }, sound: 'temple' },
   // the landing platform: the terrace behind the council chamber, out under the sky, a shuttle on its pad, ships passing over
-  tyLanding: { ...TY, backdrop: TY_VIEW.map(v => v.kind === 'peaks' ? { ...v, r: v.r.map(r => r * 1.75), h: v.h.map(h => h * 1.2) } : v), fog: 0xc8dce4, fogStart: 1.0, fogEnd: 3.4, light: { ...TY_LIGHT, dir: [-34, 40, 8] },
+  tyLanding: { ...TY, backdrop: TY_VIEW, fog: 0xc8dce4, fogStart: 1.0, fogEnd: 3.4, light: { ...TY_LIGHT, dir: [-34, 40, 8] },
     floor: { kind: 'flagstone', base: 0xa89e90, seed: 29 }, outer: 0x8a8476, ground: TY_GROUND,
     ambient: { kind: 'dust', color: 0xfff4dc, count: 60, size: 0.22 },
     warfront: { flyers: [{ kind: 'freighter', count: 2, alt: [90, 160], speed: [18, 28], every: [18, 34] }], epic: false },
@@ -1629,29 +1628,35 @@ export const ZONE_WORLDS = {
   // THE HIDDEN VALLEY OF TYTHON (world/zones/tython-plan.js): the hub's own morning, seen from outside its walls. Green
   // ground, pines and pale rock under the same snow peaks the temple's arches look out on
   zoTython: {
-    // (the horizon and the clouds a shade under white: any brighter and they glow, and the temple and the lamp on it are lost against them)
-    sky: { ...TY_SKY, horizon: 0xd4d8bc, cumulus: { ...TY_SKY.cumulus, lit: 0xdcdcd4, mid: 0xbcc8d8 } }, backdrop: [
-      { kind: 'peaks', count: 13, r: [2.1, 2.7], h: [130, 210], w: [90, 130], colors: [0x64847c, 0x7088a4], snow: 0xf8f4f4, line: 0.7, seed: 14 },
-      { kind: 'peaks', count: 11, r: [3.6, 4.6], h: [330, 460], w: [170, 230], colors: [0x7088a4, 0x7c94ac], snow: 0xf8f4f4, line: 0.48, seed: 37 },
-      { kind: 'peaks', count: 9, r: [6.4, 8.2], h: [640, 900], w: [330, 440], colors: [0x7c94ac, 0x7088a4], snow: 0xf8f4f4, line: 0.38, seed: 71 },
-    ],
-    fog: 0xc4dcdc, fogStart: 0.2, fogEnd: 1.9,
-    haze: { len: 1500, max: 0.72 },
-    light: { ...TY_LIGHT, dir: [-38, 42, -10], hemiGround: 0x747c5c },
-    grade: TY_GRADE,
-    floor: { kind: 'grass', base: 0x74883f, hi: 0x8ea04c, line: 0x5c743a, seed: 19 },
-    outer: 0x64783c, outskirts: false,
-    ground: { wear: 0xa8916c, drift: 0x8c9c50, foot: 0x3c4c34, wind: 0.2, streets: PATHS.map(([p, w]) => [...smooth(p, 5).map(([x, z]) => [x / HALF, z / HALF]), w]) },
-    grass: { root: 0x4c6430, tip: 0x90a850, dry: 0xc8b464, height: [0.3, 0.75], cover: 0.46, density: 0.8, reach: 1.06, wind: 0.5, sway: 0.4, sheen: 0.3 },
-    pal: { clay1: 0xdccfb8, clay2: 0xece2ce, clay3: 0xc4b4a0, stone: 0xdccfb8, stoneD: 0xa8988c, stone2: 0xc8bcac, stone3: 0xe4d8c4, pale: 0xece2ce, trim: 0xd8a84c, tile: 0x2c6490, red: 0x9c3c34, gold: 0xd8a84c, goldD: 0xa8783c, recess: 0x3c4464,
-      wood: 0x8c5c40, woodD: 0x5c3c38, bark: 0x6c4c3c, rock: 0x8c9488, rockD: 0x6c7470, leaf: 0x5c9c5c, pine: 0x3c7c5c, pineD: 0x2c6858, leafL: 0x88b05c, blossom: 0xe8b8c0, grass: 0x74883f, soil: 0x6c5038, bank: 0xa09470, water: 0x64b4c0, waterD: 0x4894ac, foam: 0xdcf0ec, fall: 0xacdce0,
+    // One local morning look, not a change to TY_SKY / TY_LIGHT in the temple interiors.
+    // Sun at the right of the stair view and in front of the south-facing temple;
+    // the painted disc and directional light share azimuth and elevation.
+    sky: { ...TY_SKY, top: 0x376ea1, mid: 0x779fbf, horizon: 0xb4c8d3, below: 0x98b4c3,
+      sun: { ...TY_SKY.sun, el: Math.atan2(30, Math.hypot(45, 32)), color: 0xfff2d5, halo: 0xeed3a0, size: 7 },
+      streaks: { color: 0xd9e1e5, count: 11 },
+      cumulus: { ...TY_SKY.cumulus, count: 10, size: 51, lit: 0xd9e2e4, mid: 0xc1d0db, shade: 0xa6bed2, rim: 0xa8c4d5, lo: 0.23, hi: 0.90 } },
+    backdrop: [{ kind: 'tythonVistas', aqueduct: true }],
+    // Keep traversable middle distance crisp; the high ranges retain separate
+    // silhouettes rather than bleaching into one grey wall. No extra render pass.
+    fog: 0x9cb8c7, fogStart: 0.42, fogEnd: 2.35,
+    haze: { len: 1810, max: 0.54 },
+    light: { ...TY_LIGHT, sun: 0xffe2b7, sunI: 1.86, dir: [45, 30, -32], hemiSky: 0xb5cbe0, hemiGround: 0x827666, fill: 0.76, rim: 0xaccae4, rimI: 0.32 },
+    grade: { sat: 1.01, contrast: 1.1, shadow: 0xe1eaf7, high: 0xfffaf2 },
+    mist: { color: 0xc1cdd0, count: 22, opacity: 0.16, height: 1.45 },
+    floor: { kind: 'grass', meadow: true, base: 0x778b55, hi: 0x91a96c, line: 0x567249, seed: 19 },
+    outer: 0x557052, outskirts: false,
+    ground: { pilgrimage: true, terrain: { rock: 0x859187, bed: 0x516a71, moss: 0x7e8d57 }, macro: 0.29, wear: 0xc3aa82, drift: 0x829364, foot: 0x495a44, wind: 0.2, streets: PATHS.map(([p, w]) => [...smooth(p, 5).map(([x, z]) => [x / HALF, z / HALF]), w]) },
+    grass: { root: 0x486746, tip: 0x90a973, dry: 0xb0a171, height: [0.3, 0.75], cover: 0.46, density: 0.8, reach: 1.06, wind: 0.5, sway: 0.4, sheen: 0.19 },
+    pal: { clay1: 0xd1c1a8, clay2: 0xe5d7be, clay3: 0xbaa98f, stone: 0xd1c1a8, stoneD: 0xa39584, stone2: 0xc8bcac, stone3: 0xe4d8c4, pale: 0xe5d7be, trim: 0xc2a064, tile: 0x3c6078, red: 0x814941, gold: 0xc2a064, goldD: 0x92724c, recess: 0x3c4464,
+      wood: 0x8c5c40, woodD: 0x5c3c38, bark: 0x6c4c3c, rock: 0x86968b, rockD: 0x5b6d68, leaf: 0x5c9c5c, pine: 0x3c7c5c, pineD: 0x2c6858, leafL: 0x88b05c, blossom: 0xe8b8c0, grass: 0x74883f, soil: 0x6c5038, bank: 0xa09470, water: 0x759eae, waterD: 0x4b8195, foam: 0xe0e8e2, fall: 0xacdce0,
       flower1: 0xfff4e4, flower2: 0xf0c04c, flower3: 0x9c7cc8, kyberD: 0x4c94b4, statue: 0xc4b8a4, statueD: 0x8c8078, metal: 0xb4ad9c, metalD: 0x6c6868, imp: 0xd4d4dc, impM: 0xa8acbc, impD: 0x545468, hull: 0xf0e8d4, roof: 0xc8bcac, dome: 0x2c6490, wall: 0xc4b4a0, wallD: 0xa8988c,
-      cloth1: 0x2c5c94, cloth2: 0xd8a84c, cloth3: 0x9c3c34, cloth4: 0xece2ce, spice: [0xd8a84c, 0x5c9c5c, 0x9c3c34], lamp: 0xffd48c, kyber: 0x64d8ff, beacon: 0x64d8ff, print: 0x4c3c2c, storm: 0x74748a, stormD: 0x46465c, stormL: 0xcac4c8, burnt: 0x2c2628, amber: 0xe2ac44, towerRock: 0x8498a4, shipStone: 0x98a4bc, shipStoneD: 0x7c8cac, shipLight: 0xffb05c },
-    surf: { kinds: { stone: ['stone', 'stoneD', 'pale', 'statue', 'statueD', 'clay3'], plaster: ['tile', 'soil', 'bank'], metal: ['gold', 'goldD', 'metal'], wood: ['wood', 'woodD'], bark: ['bark'], leaf: ['leaf', 'pine', 'pineD', 'leafL', 'blossom'], rock: ['rock', 'rockD', 0x7c9484, 0x64847c, 0x7088a4, 0x7c94ac] },
-      stain: { stone: 0xc4b494, plaster: 0x8c9464, metal: 0x8c5c2c, wood: 0x4c2c28, leaf: 0x7cac5c, bark: 0x7c8c5c, rock: 0x8c9c6c },
-      dust: 0xd8d4b4, dustAmt: 0.2, shade: 0xa4b4f0, hatch: 0.16 },
+      cloth1: 0x2c5c94, cloth2: 0xd8a84c, cloth3: 0x71534a, cloth4: 0xd7c6a8, moss: 0x738454, spice: [0xd8a84c, 0x5c9c5c, 0x9c3c34], lamp: 0xffd48c, kyber: 0x64d8ff, beacon: 0x64d8ff, print: 0x4c3c2c, storm: 0x778492, stormD: 0x454d65, stormL: 0xbfc4cd, burnt: 0x2c2628, amber: 0xe2ac44, towerRock: 0x8498a4, shipStone: 0x98a4bc, shipStoneD: 0x7c8cac, shipLight: 0xffb05c },
+    surf: { kinds: { stone: ['stone', 'stoneD', 'pale', 'statue', 'statueD', 'clay3', 'moss'], plaster: ['tile', 'soil', 'bank'], metal: ['gold', 'goldD', 'metal'], wood: ['wood', 'woodD'], bark: ['bark'], leaf: ['leaf', 'pine', 'pineD', 'leafL', 'blossom'], cloth: ['cloth3', 'cloth4'], rock: ['rock', 'rockD', 0x7c9484, 0x64847c, 0x7088a4, 0x7c94ac] },
+      stain: { stone: 0xc4b494, cloth: 0x978169, plaster: 0x8c9464, metal: 0x8c5c2c, wood: 0x4c2c28, leaf: 0x7cac5c, bark: 0x7c8c5c, rock: 0x9aa490 },
+      tileSize: { leaf: 2.9, bark: 3.3 }, valueScale: { leaf: .52, bark: .63, rock: .76, stone: .64 }, ink: { leaf: .25, bark: .43, rock: .55, stone: .42 },
+      dust: 0x9da078, dustAmt: 0.18, shade: 0xc8ceda, hatch: 0.095 },
     ambient: { kind: 'dust', color: 0xfff8d8, count: 90, size: 0.2 },
-    beats: { fog: 0x9cbcb4, fill: 1.03, tint: 0xfff0d8 },
+    beats: { fog: 0x9fbac8, fill: 1.03, tint: 0xf0f3ff },
     sound: 'temple',
   },
 };

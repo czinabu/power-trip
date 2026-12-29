@@ -23,6 +23,7 @@ import { existsSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
 import { NAMES, SEEING_WORDS, LIBRARY } from '../../src/data/tython-places.js';
+import { landY } from '../../src/data/zone-tython.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const page_url = pathToFileURL(path.join(root, 'dist/index.html')).href;
@@ -214,7 +215,7 @@ const run = async ([hero, part]) => {
       if (!along || hero === 'trooper'){ for (const n of [2, 3, 4, 4]){ v = await again(); check(v.library.lost.length === n && v.library.up === 1 && v.library.lamp, `${as}: next visit there are ${n} (${v.library.lost.map(p => p.id)})`); } await face(-2, 133, -16, 125); await frames(1); await shot('four-home'); const p = v.library.lost[0]; await face(p.x, p.z + 1.6, p.x, p.z); check(await says('TALK'), `${as}: and they have something to say`); }
     }
     if (part === 'seeing') for (const along of hero === 'jedi' ? [true, false] : [true]){   // THE SEEING STONE
-      const as = `${hero}${along ? ' and company' : ' alone'}`, hill = () => stand(0, -141.5, Math.PI, 18), ids = SEEING_WORDS[hero].filter(w => !(w.when || {}).till).map(w => w.id);
+      const as = `${hero}${along ? ' and company' : ' alone'}`, hill = () => stand(0, -141.5, Math.PI, landY(0, -141.5) + 0.8), ids = SEEING_WORDS[hero].filter(w => !(w.when || {}).till).map(w => w.id);
       const sat = async (id) => {
         await kill(); await hill(); await frames(1); await hill(); if (!await says('REACH OUT', 15000)) return false; await tapF(); if (!await until((id) => GAME.zone.valleyNow().seeing.sit?.id === id, id, 10000)) return false;
         if (!await until(() => GAME.zone.valleyNow().seeing.sit?.fig, null, 30000)) return false; await frames(4); await shot(`sit-${id}${along ? '' : '-alone'}`); return until((id) => !GAME.zone.valleyNow().seeing.sit && GAME.PROFILE.zoneMemo('tython').heard[id] && !document.body.classList.contains('handsfull'), id, 90000);

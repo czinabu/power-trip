@@ -25,7 +25,7 @@ import { coopRun, hooks } from '../net/run.js';
 import { MERC } from '../game/alignment.js';
 import { shared, G, enemies, bolts, solids, player, isGunner, isMando, isTrooper } from '../state.js';
 import { playerPos, fwd, rightV } from './helpers.js';
-import { crosshairPoint } from './aim.js';
+import { crosshairPoint, lastAim } from './aim.js';
 import { headPos, chestPos } from '../enemies/bodyshape.js';
 import { spawnBlasterBolt, switchWeapon } from './mando/weapons.js';
 import { fireBolt } from '../enemies/bolts.js';
@@ -169,12 +169,14 @@ export function clearShot(a, b){
 // foes nearest the reticle, on screen, in reach and in clear sight of the hero: [{ e, off }]
 export function marks(range, cone, max){
   const pp = playerPos(), ch = crosshairPoint(player.aimOff ? player.aimOff.x : 0, player.aimOff ? player.aimOff.y : 0);
+  const fx = lastAim.d.x, fz = lastAim.d.z;
   _c.copy(ch).project(camera);
   const out = [];
   for (const e of enemies){
     if (e.dead || e.converted || !e.group || e.state === 'dying') continue;
     const g = e.group.position;
     if (Math.hypot(g.x - pp.x, g.z - pp.z) > range) continue;
+    if ((g.x - pp.x) * fx + (g.z - pp.z) * fz < 0) continue;   // (between the lens and the hero's back: on the screen, but nobody he is facing)
     headPos(e, _p).project(camera);
     if (_p.z > 1 || Math.abs(_p.x) > 1 || Math.abs(_p.y) > 1) continue;   // (behind the lens, or off the screen)
     const off = Math.hypot(_p.x - _c.x, (_p.y - _c.y) / camera.aspect);

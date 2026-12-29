@@ -14,6 +14,7 @@ import { burst } from '../../fx/particles.js';
 import { floater, screenFlash } from '../../fx/floaters.js';
 import { shared, G, enemies, barrels, keys, player, isGunner } from '../../state.js';
 import { fwd, rightV, playerPos, stance, heldGrip } from '../helpers.js';
+import { saberPose } from '../anim/saber.js';
 import { damageEnemy, flinchEnemy, nearestEnemyInCone, staggerEnemy, interruptEnemy } from '../../enemies/damage.js';
 import { damageBoss } from '../../boss/boss.js';
 import { shieldHolds } from '../../enemies/holdfast.js';
@@ -664,7 +665,7 @@ function kickCue(){
   p.kickSide = side < -0.12 ? -1 : 1;   // visual support leg; the strike cone never turns or homes
   const handsBusy = p.atkT > 0 || p.fin || p.blockHeld || p.deflectAnim || p.castT > 0 || p.dashT > 0 || p.rollT > 0 || p.mainAway || p.offAway;
   if (one.gap <= 0.7){
-    if (!handsBusy && heldGrip() === 'regular' && FREE_OFF.has(G.stance)) return one.gap <= 0.38 ? 'elbow' : 'punch';
+    if (!handsBusy && heldGrip() === 'regular' && FREE_OFF.has(G.stance) && saberPose.live && saberPose.two * saberPose.reach < 0.08) return one.gap <= 0.38 ? 'elbow' : 'punch';
     return 'knee';
   }
   return !handsBusy && Math.abs(side) > 0.28 ? 'side' : 'front';

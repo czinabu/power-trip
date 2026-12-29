@@ -17,7 +17,7 @@ const errors = [];
 const poll = { timeout: 90000, polling: 250 };   // on a timer: only one of the two pages is in the foreground
 const step = (what) => console.log('ok   ' + what);
 const HOST = process.env.HOST || 'jedi', GUEST = HOST === 'jedi' ? 'mando' : 'jedi';
-const W = HOST === 'trooper' ? { hub: 'kamino', hall: 'deck', archives: 'halls', council: 'warroom' } : { hub: 'temple', hall: 'hall', archives: 'archives', council: 'council' };
+const W = HOST === 'trooper' ? { hub: 'kamino', hall: 'deck', archives: 'halls', council: 'warroom' } : HOST === 'mando' ? { hub: 'covert', hall: 'forge' } : { hub: 'temple', hall: 'hall', archives: 'archives', council: 'council' };
 
 async function open(name){
   const page = await browser.newPage({ viewport: { width: 480, height: 270 } });

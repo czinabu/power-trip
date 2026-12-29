@@ -12,6 +12,10 @@ import { burst } from '../../fx/particles.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 import { inCombat } from '../mobility.js';
 import { mandoBoostDash } from './gadgets.js';
+import { cancelSwing } from '../jedi/combat.js';
+
+// Unlike a gun's aim, a live saber swing cannot share the dive pose.
+function bladeDodgeCancel(){ if (player.weapon === 'darksaber' && player.atkT > 0) cancelSwing(); }
 
 // the direction the movement keys point (camera space), or the fallback
 function stickOr(dflt){
@@ -52,6 +56,7 @@ export function mandoShift(){
     player.flip = null; player.vis.rotation.set(0, 0, 0); player.vis.position.set(0, 0, 0);
   }
   mandoBoostDash(true);
+  if (player.dodgeKind === 'boost' && player.dashStartT === G.gt) bladeDodgeCancel();
 }
 
 /* JET DIVE — the pack lights mid-dive: a thruster kick on along the dive (and up a little), once per dive. The
@@ -60,6 +65,7 @@ function jetDive(fl){
   const J = MM.dive.jet;
   player.shiftGround = false;
   if (!isMando() || fl.jet || player.jet < J.fuel || player.darkT > 0 || !spendJetCharge()) return false;
+  bladeDodgeCancel();
   fl.jet = true;
   player.jet -= J.fuel;
   const dir = V3(fl.dx, 0, fl.dz);
@@ -81,6 +87,7 @@ function jetDive(fl){
 export function mandoDive(){
   const D = MM.dive;
   if (player.cds.roll > 0 || player.meleeT > 0 || player.stabT > 0 || player.slamming) return false;
+  bladeDodgeCancel();
   player.slideT = 0;
   const dir = stickOr(fwd().clone().negate());
   // momentum goes the dive's way, and the dive adds its own push
@@ -122,6 +129,7 @@ export function airDodge(){
   const A = MM.airDodge;
   if (player.cds.airDodge > 0 || player.jet < A.fuel || player.slamming || player.darkT > 0) return false;
   if (!spendJetCharge()) return false;
+  bladeDodgeCancel();
   player.jet -= A.fuel;
   player.cds.airDodge = A.gap;
   const dir = stickOr(fwd().clone().negate());

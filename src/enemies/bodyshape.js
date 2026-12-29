@@ -45,8 +45,8 @@ export function headPos(e, out = new THREE.Vector3()){
 export function bandAt(e, pt){
   if (DOWN[e.state]) return 'low';
   const P = partsOf(e), legs = P[0], t = P[1] || P[0], y = toLocal(e, pt, A).y;
-  // (the crosshair is traced from the hero's eye, JA's way, so a level look meets a foe up at the head: high is the
-  // head and neck only, and the shoulders and chest are a middle cut)
+  // The real hero-space crosshair ray chooses the height: high is the head and neck only, shoulders and chest are mid.
+  // Neutral Jedi aim is torso-height; looking high raises the ray back to eye-height (player/aim.js).
   return y >= t.y1 - 0.1 ? 'high' : y < legs.y1 + 0.12 ? 'low' : 'mid';
 }
 export function chestPos(e, out = new THREE.Vector3()){

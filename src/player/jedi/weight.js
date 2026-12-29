@@ -19,27 +19,43 @@ import { tutEvent } from '../../game/tutor-bus.js';
 const formOf = () => isGunner() ? 'darksaber' : stance().form;
 
 /* ---------------- the button (engine/input.js) ---------------- */
-export function atkPress(){ player.atkHeld = true; player.atkPressAt = G.gt; }
-export function atkRelease(){ player.atkHeld = false; }
+// One physical press owns its own weight, even when queued for later.
+// Keep the token on the accepted cut: release/repress may occur between game frames.
+export function atkPress(){
+  if (player.atkInput?.held){ player.atkInput.held = false; player.atkInput.releasedAt = G.gt; }
+  player.atkHeld = true; player.atkPressAt = G.gt;
+  player.atkInput = { at: G.gt, held: true };
+}
+export function atkRelease(){
+  player.atkHeld = false;
+  if (player.atkInput?.held){ player.atkInput.held = false; player.atkInput.releasedAt = G.gt; }
+}
+const pressOf = input => input && 'press' in input ? input.press : player.atkHeld ? player.atkInput : null;
+export const heldDuration = input => {
+  const p = pressOf(input);
+  return p ? Math.max(0, (p.held ? G.gt : p.releasedAt ?? p.at) - p.at) : 0;
+};
+export const committedPress = input => heldDuration(input) >= SWING_WEIGHT.hold;
 
 /* A fresh cut (jedi/combat.js tryAttack): can it be weighed, and how is the button right now. A cut that can't (a
    riposte, a momentum strike, a spin, a cut struck in the air) stays the form's plain cut. */
-export function armWeight(sw, can){
+export function armWeight(sw, can, input){
   if (!can){ sw.weigh = null; return; }
-  sw.pressAt = player.atkPressAt ?? G.gt;
-  sw.weigh = player.atkHeld ? 'pending' : 'light';
+  sw.press = pressOf(input);
+  sw.pressAt = sw.press?.at ?? G.gt;
+  sw.weigh = holding(sw) || committedPress(sw) ? 'pending' : 'light';
   sw.drawK = 0;
   sw.charging = sw.weigh === 'pending';   // its sound waits for the charge to resolve (chargeSound)
   if (sw.weigh === 'pending') settle(sw);
 }
 // whether a cut launched now could be weighed heavy at all (so a held link doesn't spend a spin it can't use)
-export const holding = () => !!player.atkHeld;
+export const holding = input => !!pressOf(input)?.held;
 
 // still held at `hold` s: commit to the heavy (if there's stamina for its surcharge); let go: a light cut
 function settle(sw){
   if (sw.weigh !== 'pending') return;
-  if (!player.atkHeld){ sw.weigh = 'light'; return; }
-  if (G.gt - sw.pressAt < SWING_WEIGHT.hold) return;
+  if (!holding(sw) && !committedPress(sw)){ sw.weigh = 'light'; return; }
+  if (!committedPress(sw)) return;
   const H = weightOf(formOf(), 'heavy'), cost = stance().stamina * H.stam;
   if (player.stam < cost){ sw.weigh = 'light'; return; }   // no breath for the bigger blow: it goes on light
   player.stam -= cost; player.stamDelay = stamDelay();
@@ -62,7 +78,7 @@ export function swingStep(sw, dt){
   if (sw.regripT > 0){ sw.regripT = Math.max(0, sw.regripT - dt); sw.drawing = true; return 0; }   // turning the hilt over: the clock waits
   if (sw.weigh === 'pending'){
     const A = sw.anim, wind = (A ? A.wind + (A.ts - A.wind) * SWING_WEIGHT.drawAt : 0.3) * sw.dur;
-    sw.drawK = Math.min(1, (G.gt - sw.pressAt) / SWING_WEIGHT.hold);
+    sw.drawK = Math.min(1, heldDuration(sw) / SWING_WEIGHT.hold);
     const step = Math.max(0, Math.min(dt, wind - sw.t));
     sw.waited = (sw.waited || 0) + dt - step;
     sw.drawing = step < dt;   // reached the chamber: the blade waits there, and cuts nothing while it does
@@ -98,10 +114,10 @@ export function strikeFrame(sw, step){
 function chargeSound(sw){
   if (!sw.charging) return;
   if (sw.weigh === 'pending'){
-    BLADE_AUDIO.charge = Math.min(1, (G.gt - sw.pressAt) / SWING_WEIGHT.hold); BLADE_AUDIO.chargeAt = G.gt; return;
+    BLADE_AUDIO.charge = Math.min(1, heldDuration(sw) / SWING_WEIGHT.hold); BLADE_AUDIO.chargeAt = G.gt; return;
   }
   sw.charging = false; BLADE_AUDIO.charge = 0;
-  const heavy = sw.weigh === 'heavy', c = heavy ? 1 : Math.min(1, (G.gt - sw.pressAt) / SWING_WEIGHT.hold);
+  const heavy = sw.weigh === 'heavy', c = heavy ? 1 : Math.min(1, heldDuration(sw) / SWING_WEIGHT.hold);
   if (heavy) S.chargeFull();
   S.chargeRelease(isGunner() ? 'dark' : G.stance, c);
 }

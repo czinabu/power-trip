@@ -30,6 +30,7 @@ export const INERTIA = {
   most: 2.5,         // rad: further than this is a turn right round, not a pose change: it snaps as before…
   mostArm: 3.2,      // …except an arm joint, which never turns right round in a frame for real: a shoulder, elbow or wrist that
                      // does (an arm straightening as a hand lets go of the hilt, its elbow coming down the other side) is blended
+  footDrift: 0.025,   // m: maximum extra contact displacement from the visual blend after the planted-foot solver
   dropMost: 0.6,     // the least of a saber arm's blend kept from one frame to the next where the body is in its way
   mostPos: 0.6,      // m
 };
@@ -46,9 +47,10 @@ function jointsOf(R, vis){
 }
 function build(R, vis){
   const arms = new Set([R.armL, R.armR].filter(Boolean).flatMap(a => [a.sh, a.el, a.wr]));
+  const lower = new Set([vis, R.hips, ...[R.legL, R.legR].filter(Boolean).flatMap(l => [l.hip, l.knee, l.ank])]);
   const hinges = new Map([[R.armL && R.armL.el, -1], [R.armR && R.armR.el, -1], [R.legL && R.legL.knee, 1], [R.legR && R.legR.knee, 1]]);   // elbows fold one way, knees the other
   return { rig: R, key: '', dt: 0, tracks: jointsOf(R, vis).map(node => ({
-    node, hinge: hinges.get(node) || 0, pos: node === vis || node === R.hips, arm: arms.has(node), trunk: node === R.torso || node === R.chest || node === R.head, most: arms.has(node) ? INERTIA.mostArm : INERTIA.most,
+    node, lower: lower.has(node), hinge: hinges.get(node) || 0, pos: node === vis || node === R.hips, arm: arms.has(node), trunk: node === R.torso || node === R.chest || node === R.head, most: arms.has(node) ? INERTIA.mostArm : INERTIA.most,
     raw: new THREE.Euler(), rawP: new THREE.Vector3(), has: false,          // the pose's own values, handed back next frame
     out: new THREE.Quaternion(), outP: new THREE.Vector3(),                  // what was shown
     prev: new THREE.Quaternion(), prevP: new THREE.Vector3(), seen: 0,       // ...and the frame before (to carry its motion on)
@@ -193,7 +195,46 @@ export function inertiaApply(dt){
     t.has = true; t.seen = Math.min(2, t.seen + 1);
   }
   if (ownArms) keepArmsClear(S);
+  keepFeetPlanted(S);
   S.key = key; S.dt = dt;
+}
+
+/* A planted foot was solved before the upper body posed and the inertial layer
+   closed. Blending each pelvis/leg joint independently afterward can slide that
+   foot on an attack-to-guard or evade-to-stance transition. Keep as much of the
+   visual blend as will preserve the raw pose's contact, scaling the whole
+   lower chain together, not moving the player, targets or the raw pose. */
+const footRaw = [new THREE.Vector3(), new THREE.Vector3()], footNow = new THREE.Vector3();
+function keepFeetPlanted(S){
+  const p = player, F = p._footing;
+  if (isGunner() || !p.grounded || p.flip || p.slamming || p._stage || p.kickT > 0 || p.holstered ||
+      !p._legIK || !F || (p._gait?.w || 0) > 0.1) return;
+  const R = S.rig, legs = [R.legL, R.legR], locked = legs.map((l,i) => !!l && !!F.feet[i] && !F.feet[i].step);
+  if (!locked.some(Boolean)) return;
+  const T = S.lowerTracks || (S.lowerTracks = S.tracks.filter(t => t.lower));
+  if (!T.some(t => t.ang > 1e-4 || (t.pos && t.off.lengthSq() > 1e-8))) return;
+  const set = k => {
+    for (const t of T){
+      t.node.quaternion.slerpQuaternions(t.rawQ, t.out, k);
+      if (t.pos) t.node.position.lerpVectors(t.rawP, t.outP, k);
+    }
+  };
+  set(0);
+  for (let i=0; i<legs.length; i++) if (locked[i]) legs[i].ank.getWorldPosition(footRaw[i]);
+  const gap = k => {
+    set(k);
+    let d = 0;
+    for (let i=0; i<legs.length; i++) if (locked[i]) d = Math.max(d, legs[i].ank.getWorldPosition(footNow).distanceTo(footRaw[i]));
+    return d;
+  };
+  if (gap(1) <= INERTIA.footDrift) return;
+  let lo = 0, hi = 1;
+  for (let i=0; i<6; i++){ const m=(lo+hi)/2; if (gap(m)<=INERTIA.footDrift) lo=m; else hi=m; }
+  set(lo);
+  for (const t of T){
+    t.ang *= lo; t.vel *= lo; t.off.multiplyScalar(lo); t.offV.multiplyScalar(lo);
+    t.out.copy(t.node.quaternion); if(t.pos)t.outP.copy(t.node.position);
+  }
 }
 
 /* KEEP THE ARMS CLEAR — a saber arm's blend (shoulder, elbow and wrist together) is laid on as far as it can go without

@@ -71,9 +71,22 @@ const mirror = (ang, flip) => (flip ? (540 - ang) % 360 : ang);   // SWING prefe
    previews it (the HUD dial). */
 // A buffered click belongs to the direction/height at the click. A neutral
 // click still reads the form's string when the actual next swing starts.
+// A fast direction reversal often overlaps opposite held keys for one frame.
+// The last genuinely pressed key owns that axis of this cut (movement keeps
+// its own existing cancellation rules); keyboard repeat never changes intent.
+let cutKeySerial = 0;
+const cutKeyOrder = { w: 0, s: 0, a: 0, d: 0 };
+export function noteCutKey(key){
+  if (Object.prototype.hasOwnProperty.call(cutKeyOrder, key) && !keys[key]) cutKeyOrder[key] = ++cutKeySerial;
+}
+function axisKeys(a, b){
+  if (keys[a] && keys[b]) return cutKeyOrder[a] > cutKeyOrder[b] ? [true,false] : [false,true];
+  return [!!keys[a], !!keys[b]];
+}
 export function cutInput(){
-  return { w: !!keys['w'], s: !!keys['s'], a: !!keys['a'], d: !!keys['d'],
-    h: cutHeight(), fa: flickAngle(), flip: G.swingMirror };
+  const [w,s] = axisKeys('w','s'), [a,d] = axisKeys('a','d');
+  return { w,s,a,d, h: cutHeight(), fa: flickAngle(), flip: G.swingMirror,
+    pitch: G.pitch, press: player.atkHeld ? player.atkInput || null : null };
 }
 export function pickCut(step, advance = true, input = null){
   const K = CUT_ANGLE.keys, { w, s, a, d, h, fa, flip } = input || cutInput();

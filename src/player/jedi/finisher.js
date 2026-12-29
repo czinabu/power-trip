@@ -139,7 +139,7 @@ export function tryFinisher(target, input = null){
 export function lastCut(e, slow, onStrike){
   if (player.fin) endFinisher();
   const form = finisherForm(), D = finisherDef(form), b = D.beats[D.beats.length - 1], beat = { ...b, dur: b.dur * slow };
-  player.fin = { e, form, def: { ...D, beats: [beat] }, i: 0, tough: true, total: beat.dur, at: G.gt, cam: false, last: onStrike };
+  player.fin = { e, form, def: { ...D, beats: [beat] }, i: 0, tough: true, total: beat.dur, at: G.gt, cam: false, last: onStrike, scripted: true };
   player.comboStep = 2; player.queuedAtk = false; player.riposteT = 0; player.flowRun = 0;
   startBeat(0);
 }

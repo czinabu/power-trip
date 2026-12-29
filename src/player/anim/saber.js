@@ -415,6 +415,19 @@ export function swingPose(R, held, grip, form, sw){
       keys = grip === 'reverse' && angled && !spinning ? reverseHeight(set[kid], kid, picked, sw.h, form) : set[kid];
     } else keys = angled ? angleKeys(set, grip, sw.pat.ang, sw.h) : (set[pid] || set.right);
     if (grip === 'regular' && !style.set && !style.dual) keys = formShape(keys, form, pid);
+    // A reverse-grip overhead keyboard cut is still a hammer-fist, not a cross-body slash. Bring the
+    // elbow-under-fist strike up and in, and center the blade's descent; the old angled blade missed
+    // the aim by almost a metre in Shien. Leave all other paths and the original timing alone.
+    if (grip === 'reverse' && (form === 'shien' || form === 'niman') && angled && sw.pat.ang === 90 &&
+        sw.dir === 'forward' && sw.h !== 'low' && !sw.flick && !sw.spin && !sw.mom && !fb && !sw.riposte){
+      keys = keys.map((p, i) => {
+        if (i === 0) return p;
+        const hand = p.hand.clone(), blade = p.blade.clone();
+        if (i === 1){ hand.y += .07; hand.z -= .08; }
+        blade.x *= .15;
+        return { ...p, hand, blade: blade.normalize() };
+      });
+    }
     const pf = fin && !fb && sw.pf;   // a PERFECT STRING's finisher: the same move, bigger (data/finishers.js PERFECT)
     // reach scales the chamber and follow-through out from the arc centre (committed forms swing bigger)
     // …and the strike lands with the arms out (anim/cut-curve.js)
@@ -426,7 +439,7 @@ export function swingPose(R, held, grip, form, sw){
     const spun = !!(sw.spin && sw.spin.turns), at = spun ? SPUN : style, short = spun ? 1 : sw.riposte ? 0.45 : sw.flowCut ? CUT_ANGLE.flow.chamber : 1;
     sw.anim = {
       keys: scaled, fin, spin: fb ? (fb.spin || 0) : fin ? style.finisher.spin + (pf && pf.spin || 0) : 0,
-      flatKey: angled && (form === 'niman' || form === 'djemso') && !style.set && !style.dual && (sw.finDirection ? sw.h !== 'low' && !fb.spin : G.pitch <= 0.35) && grip === 'regular' && !sw.flick && !sw.spin && !sw.mom &&
+      flatKey: angled && (form === 'niman' || form === 'djemso' || (!fb && sw.h === 'mid' && ['shiicho', 'makashi', 'soresu', 'ataru', 'juyo', 'vaapad'].includes(form))) && !style.set && !style.dual && (sw.finDirection ? sw.h !== 'low' && !fb.spin : (sw.cutPitch ?? G.pitch) <= 0.35) && grip === 'regular' && !sw.flick && !sw.spin && !sw.mom &&
         (sw.dir === 'left' || sw.dir === 'right') && (sw.pat.ang === 0 || sw.pat.ang === 180),
       hop: fb ? (fb.hop || 0) : fin ? style.finisher.hop + (pf && pf.hop || 0) : style.spinHop,
       tc: at.tc * short, ts: at.ts - at.tc * (1 - short) * 0.7, tf: at.tf,   // (a wind-up cut short brings the strike forward with it)

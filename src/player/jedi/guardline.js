@@ -14,6 +14,7 @@
 // guard holds whatever the side. Run on every screen for its own hero; the guard's state rides in the pose (net/pose.js).
 
 import * as THREE from 'three';
+import { MOVE } from '../../data/movement.js';
 import { GUARD_LINE } from '../../data/duel.js';
 import { GUARD_TURN, GUARD_AIM, DUEL_PVP } from '../../data/duel-guard.js';
 import { CUT_ANGLE, SWING_PATTERNS } from '../../data/stances.js';
@@ -248,8 +249,12 @@ export function updateGuardLine(dt = 0){
   const held = d && d.hold;
   // RMB still down after a cut made from behind the guard (a riposte, the real cut after a feint: engine/input.js): the
   // guard comes back up on its own once the cut is done
-  if (player.guardBack && !player.blockHeld && player.atkT <= 0){
-    if (player.guardKey && !isGunner() && !player.exhausted && !(player.gbT > 0) && G.mode === 'play'){ player.blockHeld = true; player.blockT = 0; }
+  // A reply queued during the recovery lock is already accepted. Don't raise
+  // the guard again before the buffer can actually launch it (which would
+  // reject its LMB). Expired replies still restore the guard normally.
+  const pendingReply = player.atkBuf != null && G.gt - player.atkBuf >= 0 && G.gt - player.atkBuf < MOVE.buffer;
+  if (player.guardBack && !player.blockHeld && player.atkT <= 0 && !pendingReply){
+    if (player.guardKey && (!isGunner() || player.weapon === 'darksaber') && !player.exhausted && !(player.gbT > 0) && G.mode === 'play'){ player.blockHeld = true; player.blockT = 0; }
     player.guardBack = false;
   }
   const up = !isGunner() && player.blockHeld && player.atkT <= 0 && !player.saberLock;

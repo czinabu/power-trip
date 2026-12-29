@@ -137,9 +137,11 @@ export const CFG = {
     // just over the hero's eye, sit `range` back from it along the line of sight, and let the aim point and the lens each
     // chase their ideal spot on their own damping, which is what gives JA its soft swing when you turn
     ja: {
-      eye: 2.5,               // focus: the hero's eye (JA: origin + viewheight, 60 of 64 units up)
+      eye: 2.5,               // the camera's framing pivot (keep the established centered view and head clearance)
+      aimHeight: 1.8,         // the Jedi's actual free-aim origin at neutral pitch: chest-height melee aim without orbiting overhead
+      aimRaise: [0.06, 0.42],  // when deliberately looking up, blend back to eye-height by ~24 degrees; tall/airborne targets stay reachable
       vertOffset: 0.67,       // cg_thirdPersonVertOffset (16 in JA = 0.67 m, matched exactly): the aim point rides over the head, so the hero sits low in the frame and the
-                              // crosshair (traced from his eye, player/aim.js heroCrosshair) floats just above him at rest. Raised from 0.4 (Caleb's
+                              // view leaves room over the hero. Raised from 0.4 (Caleb's
                               // call) so a foe straight ahead shows over the Jedi's head instead of behind it...
       range: 5.2,             // ...the lens sits this far behind it, along the line of sight. cg_thirdPersonRange 80 is 3.4 m, and 3.8 was ours until Caleb asked for
                               // more room in fights (Dec 2026): the calm view (below) settles in to 4.5

@@ -17,6 +17,7 @@ import { carvedGuardian, stairDetail, guardianPlinth, masonryCrown, portalRelief
 
 const PI = Math.PI, flat = { flat: true }, thin = { thin: true };
 const low = () => qualityLevel() === 'low';
+const foliage = { noOutline: true }; // retain real crowns and shadows, not black mesh borders
 
 /* a flat RIBBON along a line of points, `w` either side, wandering a little at its edges: what a river's bank, foam and water are */
 function ribbon(pts, w, y, wob = 0, from = null, to = null){
@@ -161,9 +162,9 @@ export const WILD_LOOKS = {
   /* ---------------- what grows ---------------- */
   pine(p,L){
     const {m,K}=L,R=rng(p.s),g=L.pal,trunk=rng(p.s+229);
-    L.body(C(.014*p.h,.03*p.h,p.h*.88,0,p.h*.42,0,8),m.bark,p.x,p.y||0,p.z);
+    L.body(C(.014*p.h,.03*p.h,p.h*.88,0,p.h*.42,0,8),m.bark,p.x,p.y||0,p.z,foliage);
     const pick=[g.leaf,g.pine,g.pineD][R()*3|0];
-    L.S(cedarSilhouette(p.r,p.h*.84,p.s,low()?0:1).translate(0,p.h*.2,0),K.M(pick));
+    L.S(cedarSilhouette(p.r,p.h*.84,p.s,low()?0:1).translate(0,p.h*.2,0),K.M(pick),foliage);
     if(!low()) for(let i=0;i<4;i++){
       const a=i*PI/2+trunk()*.6,wide=.28+trunk()*.08,l=p.h*(.05+trunk()*.013);
       L.S(new THREE.ConeGeometry(wide,l,5).rotateX(1.38).rotateY(a).translate(Math.sin(a)*l*.39,.16,Math.cos(a)*l*.39),m.bark,flat);
@@ -171,15 +172,15 @@ export const WILD_LOOKS = {
   },
   broadleaf(p,L){
     const {m,K}=L,g=L.pal;
-    L.body(broadleafTrunk(p),m.bark,p.x,p.y||0,p.z);
+    L.body(broadleafTrunk(p),m.bark,p.x,p.y||0,p.z,foliage);
     const pick=[g.pine,g.leaf,g.leafL];
-    for(const [geo,tone] of broadleafSilhouette(p,low()?0:1)) L.S(geo,K.M(pick[tone]));
+    for(const [geo,tone] of broadleafSilhouette(p,low()?0:1)) L.S(geo,K.M(pick[tone]),foliage);
   },
   elder(p,L){
     const {m,K}=L,R=rng(p.s),g=L.pal;
-    L.body(elderTrunk(p,elderArms(p)),m.bark,p.x,p.y||0,p.z);
+    L.body(elderTrunk(p,elderArms(p)),m.bark,p.x,p.y||0,p.z,foliage);
     const shades=[g.leafL,g.leaf,g.pine];
-    for(const [i,q] of elderCrown(p,low()?1:2).entries()) L.S(q,K.M(shades[i%3]));
+    for(const [i,q] of elderCrown(p,qualityLevel()==='high'?2:1).entries()) L.S(q,K.M(shades[i%3]), i%3===0 ? {noOutline:true,thin:true} : foliage);
     if(!low()) for(let i=0;i<5;i++){
       const a=R()*6.28,l=1.7+R()*2.2;
       L.S(agave(.37+R()*.15,i+8,7).translate(Math.sin(a)*p.r*l,0,Math.cos(a)*p.r*l),m.leaf,flat);
@@ -190,7 +191,7 @@ export const WILD_LOOKS = {
   /* the valley's CLIFF, a length of it: three great steps of rock leaning back, grass on each, and full-grown pines on the rim that
      look like moss from below */
   scarp(p, L){
-    const { m, K } = L, [fx, fz] = p.face, al = p.hx > p.hz, half = al ? p.hx : p.hz, d0 = al ? p.hz : p.hx, R = rng(p.s), nu = low()?14:23, sg = al ? fz : -fx, c = al ? p.x : p.z, ry = Math.atan2(fx, fz);
+    const { m, K } = L, [fx, fz] = p.face, al = p.hx > p.hz, half = al ? p.hx : p.hz, d0 = al ? p.hz : p.hx, R = rng(p.s), nu = low()?12:19, sg = al ? fz : -fx, c = al ? p.x : p.z, ry = Math.atan2(fx, fz);
     const near = u => fz > 0 ? Math.min(1, Math.max(0, (Math.abs(u - FALLS.x) - 9) / 16)) : 1;
     const w = (u,q) => Math.sin(u*.18+q)*.50 + Math.sin(u*.41+q*2.3)*.35 + Math.sin(u*1.23+q*4.1)*.15;
     // The two forested ledges erode at a slant, cut by narrow ravines. The
@@ -218,7 +219,7 @@ export const WILD_LOOKS = {
     }
     const cut=I=>{let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g=g.toNonIndexed();g.computeVertexNormals();return g.rotateY(ry);};
     const at=(lx,v,out,g)=>{const H=cliffTop(fx,fz,c+lx*sg);return g.translate(lx,v*H,d0+out).rotateY(ry);};
-    L.body(cut(rock),m.rock,p.x,0,p.z);L.S(cut(darkRock),m.rockD,flat);L.S(cut(turf),K.M(L.pal.grass),flat);
+    L.body(cut(rock),m.rock,p.x,0,p.z,foliage);L.S(cut(darkRock),m.rockD,flat);L.S(cut(turf),K.M(L.pal.grass),flat);
     for(let i=0;i<4;i++){
       const t=-half+(i+R())*half/2,s=1+R()*1.5;
       L.S(at(t,0,1.5,gneiss(s,s*.9,p.s+i,0)),m.rockD,thin);

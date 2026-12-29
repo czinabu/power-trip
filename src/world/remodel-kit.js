@@ -16,11 +16,11 @@ export function remodelKit(group, pal){
     host: null,   // the wall the pieces being added hang on (they fade with it when it stands before the lens)
     M: (c, side) => make(c + '|' + (side || 0), () => new THREE.MeshStandardMaterial({ color: c, side: side || THREE.FrontSide })),
     G: c => make('g' + c, () => { const m = new THREE.MeshBasicMaterial({ color: c }); if (dim < 1) m.color.multiplyScalar(Math.max(dim * 0.6, 0.06)); return m; }),
-    /* add a piece to the group; o: { ry, rx, rz, flat (no ink line of its own), thin (casts no shadow), high (strung overhead), s (scale) } */
+    /* add a piece to the group; o: { ry, rx, rz, flat (no ink line or shadow), noOutline (keep shadows without ink), thin (casts no shadow), high (strung overhead), s (scale) } */
     put(geo, mat, x, y, z, o = {}){
       const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); if (o.s) m.scale.set(...o.s);
       m.castShadow = !o.flat && !o.thin; m.receiveShadow = true;
-      Object.assign(m.userData, PLAIN, { passThrough: true, noOutline: !!o.flat, propOf: K.host, noLens: !!o.high });
+      Object.assign(m.userData, PLAIN, { passThrough: true, noOutline: !!(o.flat || o.noOutline), propOf: K.host, noLens: !!o.high });
       group.add(m); return m;
     },
     // redraw an anchored mesh: a new shape (and material) in the same place
@@ -28,7 +28,7 @@ export function remodelKit(group, pal){
     /* many small pieces drawn as one mesh a material: b = K.sheaf(); b(geo, mat, { flat, high })…; b.done(x, y, z, { ry }) */
     sheaf(){
       const lots = new Map(), plain = g => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); return q; };
-      const b = (geo, mat, o = {}) => { const id = mat.uuid + (o.flat ? 'f' : '') + (o.high ? 'h' : '') + (o.thin ? 't' : ''); if (!lots.has(id)) lots.set(id, { mat, o, l: [] }); lots.get(id).l.push(plain(geo)); };
+      const b = (geo, mat, o = {}) => { const id = mat.uuid + (o.flat ? 'f' : '') + (o.noOutline ? 'n' : '') + (o.high ? 'h' : '') + (o.thin ? 't' : ''); if (!lots.has(id)) lots.set(id, { mat, o, l: [] }); lots.get(id).l.push(plain(geo)); };
       b.done = (x = 0, y = 0, z = 0, o = {}) => {
         for (const q of lots.values()){
           const g = mergeGeometries(q.l); g.computeBoundingBox(); const { min, max } = g.boundingBox;

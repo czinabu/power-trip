@@ -29,7 +29,7 @@ export function cedarSilhouette(r,h,seed,detail=1){
     lean=t=>[le*t*t,nz*t*t];
   for(let j=0;j<tiers;j++){
     const u=j/(tiers-1), y=h*(.035+.76*u), q=r*(.99-.84*u)**.87;
-    const a0=turn+j*2.399963, phase=R()*TAU, n=detail<=0 ? 4 : 6;
+    const a0=turn+j*2.399963, phase=R()*TAU, n=detail<0 ? 3 : detail===0 ? 4 : 5;
     if(detail===0 && [1,5].includes(j) || detail<0 && ![0,3,6].includes(j)) continue;
     for(let k=0;k<n;k++){
       const a=a0+k/n*TAU, c=Math.cos(a), s=Math.sin(a), v=Math.sin(a*3+phase);
@@ -95,7 +95,7 @@ export function broadleafSilhouette(p,detail){
     crown.push([lobe(q,1,R,1.18,.73,1.02,a).translate(x,y,z),i%3]);
     // Smaller clusters along the eaves leave real light gaps.
     const t=a+(i%2 ? .42:-.45),r=q*(.43+R()*.24);
-    if(detail>0 || i%2===0) crown.push([lobe(r,0,R,1.23,.67,1.1,t).translate(x+Math.cos(t)*q*.73,y+q*.03,z+Math.sin(t)*q*.73),(i+1)%3]);
+    if(i%2===0 || detail===2) crown.push([lobe(r,0,R,1.23,.67,1.1,t).translate(x+Math.cos(t)*q*.73,y+q*.03,z+Math.sin(t)*q*.73),(i+1)%3]);
   }
   crown.push([lobe(p.r*.53,1,R,1,.71,1,a0(R)).translate(p.r*.08,p.h*.88,p.r*.06),1]);
   return crown;

@@ -63,17 +63,17 @@ export function paintGroundPlan(T, W, D){
     for(let i=1;i<pts.length;i++){
       const [x,z]=pts[i-1], [x1,z1]=pts[i], len=Math.hypot(x1-x,z1-z);
       const dx=(x1-x)/Math.max(.001,len),dz=(z1-z)/Math.max(.001,len);
-      for(let at=.30;at<len-.40;at+=1.37+rngRoad()*.55){
-        const fade=Math.max(.27,.94-(traveled+at)/250), gap=Math.sin((traveled+at)*.13)<-.63 ? .35 : 1;
+      for(let at=.30;at<len-.40;at+=1.72+rngRoad()*.50){
+        const fade=Math.max(.37,.98-(traveled+at)/325), gap=Math.sin((traveled+at)*.13)<-.63 ? .35 : 1;
         if(rngRoad()>gap*fade) continue;
-        const cx=x+dx*at,cz=z+dz*at, d=.90+rngRoad()*.35;
+        const cx=x+dx*at,cz=z+dz*at, d=1.38+rngRoad()*.36;
         for(let lane=-2;lane<=2;lane++){
-          if(rngRoad()>(Math.abs(lane)===2?.49:.82)*fade) continue;
-          const side=lane*width*.365+(rngRoad()-.5)*.22, w=.53+rngRoad()*.15, a=d*.50;
+          if(rngRoad()>(Math.abs(lane)===2?.58:.97)*fade) continue;
+          const side=lane*width*.365+(rngRoad()-.5)*.22, w=.57+rngRoad()*.14, a=d*.50;
           const poly=[[-a*.65,-w], [a*.77,-w*.91],[a,-w*.52],[a,w*.63],[a*.48,w],[-a*.84,w*.85],[-a,-w*.48]];
           const path=(lift=0)=>{c.beginPath();poly.forEach(([fx,fz],j)=>{const q=coords(cx,cz,fx+lift,side+fz,dx,dz);c[j?'lineTo':'moveTo'](...q);});c.closePath();};
           path(.09); c.fillStyle=css(0x5a563f,.44);c.fill();
-          const tint=[0xa89c82,0xb7ac90,0xa39980,0xc0b297][Math.floor(rngRoad()*4)];
+          const tint=[0xa49b85,0xbcb39c,0x9d9784,0xb2a38c][Math.floor(rngRoad()*4)];
           path();c.fillStyle=css(tint,.67+rngRoad()*.20);c.fill();
           c.strokeStyle=css(0x7d765f,.40);c.lineWidth=.13*k;c.stroke();
         }

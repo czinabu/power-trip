@@ -10,15 +10,15 @@ const mix = THREE.MathUtils.lerp;
 // and temple room to own the view. Each row supplies a different skyline, not
 // equally spaced individual cones. Radius and height are metres at valley scale.
 const RANGES = [
-  { r: 430, rise: 162, span: 155, count: 280, rows: 20, seed: 3,
+  { r: 430, rise: 162, span: 155, count: 240, rows: 20, seed: 3,
     heights: [0.16, 0.28, 0.84, 1.11, 0.32, 0.58, 0.8, 0.31, 0.7, 0.93, 0.82, 0.39, 0.44, 0.38, 1.0, 1.22, 0.63, 0.79, 0.96, 0.84, 0.32, 1.07, 0.78, 0.48],
     shade: 0x293f4b, sun: 0x91a18d, tree: 0x44634b, snow: 0xbfc6bb },
-  { r: 850, rise: 354, span: 267, count: 264, rows: 17, seed: 7,
+  { r: 850, rise: 354, span: 267, count: 220, rows: 15, seed: 7,
     heights: [0.45, 0.63, 0.85, 0.83, 1.18, 1.02, 0.49, 0.87, 0.6, 0.39, 0.79, 0.58, 0.8, 0.84, 1.0, 0.48, 0.65, 0.85, 0.65, 0.47, 0.81, 0.74, 1.07, 0.91],
-    shade: 0x3c536e, sun: 0x8c9da8, tree: 0x526e65, snow: 0xd7d9cc },
-  { r: 1480, rise: 730, span: 400, count: 240, rows: 15, seed: 11,
-    heights: [0.62, 1.05, 0.89, 0.66, 0.82, 0.94, 1.04, 0.47, 0.63, 0.71, 1.05, 0.86, 0.88, 0.62, 0.72, 0.74, 0.98, 0.87, 0.58, 0.67, 0.84, 0.68, 0.82, 0.61],
-    shade: 0x536a88, sun: 0xa1b2be, tree: 0x71899b, snow: 0xdce4e8 },
+    shade: 0x3c536e, sun: 0x8c9da8, tree: 0x526e65, snow: 0xb7c2c7 },
+  { r: 1480, rise: 730, span: 400, count: 192, rows: 13, seed: 11,
+    heights: [0.57, 0.72, 1.06, .98, .61, .48, .86, 1.12, .71, .41, .62, .81, .98, 1.06, .68, .56, .78, 1.03, .82, .62, .54, .69, .91, .76],
+    shade: 0x536a88, sun: 0xa1b2be, tree: 0x71899b, snow: 0xc1ced7 },
 ];
 const along = (l, a) => {
   const u = a * l.length / TAU, i = Math.floor(u), t = u - i, n = l.length;
@@ -39,7 +39,7 @@ function highForest(P,I,C,start,n,m,layer,s,scale){
   // Tiny grouped trees give a human-readable yardstick for the far geology.
   // Vertices are seated on the existing ridge grid (not a new surface), and
   // use the same batched silhouette and fog as the ranges.
-  const rows=layer?[Math.round(m*.28)]:[4,7,10,13], color=new THREE.Color();
+  const rows=layer?[Math.round(m*.28)]:[4,7,10], color=new THREE.Color();
   for(const j of rows)for(let i=0;i<n;i+=2){
     const a=i*TAU/n, pattern=Math.sin(a*17+s)*.60 + Math.cos(a*9-s+j)*.33 + Math.sin(a*37-j)*.15;
     if(pattern<.06 || Math.sin(i*41.27+j*83.36+s)<-.48) continue;
@@ -165,7 +165,7 @@ export function buildTythonVistas(parent, opts, half, halfZ){
       const strata = Math.sin(h * 29 + Math.sin(a * 13 + q * 4) * 1.9) * .64 + grain(a, q, s + 3) * .36;
       c.copy(sh).lerp(hi, blend(d + folded*.12, .05, .88));
       c.lerp(forest, (1 - blend(h + folded * .17, .18, .61)) * blend(normal.y, .20, .78) * (layer===0 ? .95 : .72));
-      if (layer) c.lerp(ice, blend(h + folded * .14 + grit * .065, .48 - layer * .07, .85 - layer * .085) * blend(normal.y + .17, .2, .8) * (.52 + d * .43));
+      if (layer) c.lerp(ice, blend(h + folded * .14 + grit * .065, .72 - layer*.055, .93 - layer*.039) * blend(normal.y+.15,.22,.84) * (.39+d*.32));
       c.multiplyScalar(1 + strata * (.30 - layer*.045) + grit*.08);
       C.push(c.r, c.g, c.b);
     }

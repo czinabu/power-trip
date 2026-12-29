@@ -1,47 +1,50 @@
 // POWER TRIP c 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// A hardwood slap: the crisp meeting of a ruler and a rigid wooden desk. Two surfaces answer the same contact, not at the same pitch.
-// Inharmonic, heavily damped bending modes and a broadband grain click, not a metal ring, electronic chirp or rumble.
+// Solid hardwood slap: the crisp meeting of a ruler edge and a rigid desk, without hollow modal ringing.
+// Short asymmetric contact pulses and broad damped grain; no pitched bars, metallic ring or electronic chirp.
 // Original procedural SFX, deliberately no samples or score. Pure so the take can be measured without the game/browser.
 export const WOOD_CLASH_SR = 32000;
 const SR = WOOD_CLASH_SR, TAU = Math.PI * 2;
 export function writeWoodClash(hard = false, random = Math.random){
   const range = (lo, hi) => lo + (hi - lo) * random();
   const n = Math.round(SR * (hard ? 0.112 : 0.086)), out = new Float32Array(n);
-  function bar(f, amp, delay){
-    // Low mode has the stick's body. Upper modes vanish much faster (no long pitched tail).
-    for (const [ratio, gain, decay] of [[1, 1, 0.0098], [2.76, 0.51, 0.0034], [5.4, 0.24, 0.0015], [8.93, 0.12, 0.0008]]){
-      const w = TAU * f * ratio * range(0.97, 1.03) / SR;
-      const fall = Math.exp(-1 / (SR * decay * range(0.82, 1.16) * (hard ? 1.22 : 1)));
-      let env = amp * gain * range(0.86, 1.14), j = 0;
-      for (let i = delay; i < n; i++, j++){
-        out[i] += Math.sin(w * j) * env * Math.min(1, j / 5);
-        env *= fall;
-      }
-    }
-  }
-  const fundamental = range(510, 690) * (hard ? 0.94 : 1);
-  bar(fundamental, 0.34, 0);
-  bar(fundamental * range(1.15, 1.38), 0.19, Math.round(SR * range(0.00035, 0.0008)));
-  // The contact is an impulse whose bright, textured front lasts only a few ms. Low body is a short rigid impact, not a bass sweep.
-  let lo = 0, hi = 0, contact = 1;
-  const tau = hard ? 0.00155 : 0.00115, fall = Math.exp(-1 / (SR * tau));
-  const slow = 1 - Math.exp(-TAU * 560 / SR), fast = 1 - Math.exp(-TAU * range(4900, 6200) / SR);
-  const bodyHz = range(285, 410), bodyDecay = Math.exp(-1 / (SR * (hard ? 0.0084 : 0.0065)));
-  let body = hard ? 0.35 : 0.29;
+  // Hard, solid surfaces share a compact contact impulse (its bipolar pressure waveform has no DC).
+  // A ruler edge touches first, then its adjacent flat surface. No stable sine modes: those sounded like a hollow bar.
+  const pulse = (t, width) => { const u = Math.max(0, t) / width; return t < 0 ? 0 : u * (1 - u * 0.5) * Math.exp(-u); };
+  const crackWidth = range(0.000125, 0.0002), flatWidth = range(0.00036, 0.00065) * (hard ? 1.12 : 1);
+  const next = range(0.0002, 0.0005), polarity = random() < 0.5 ? -1 : 1;
+  // Broadband wood grain, with low-mid body and high definition responding at different rates.
+  // Cascaded smooth one-poles have no ringing resonance; each band dies before it becomes hiss or tone.
+  const k = f => 1 - Math.exp(-TAU * f / SR);
+  const fast = k(range(6200, 7400)), middle = k(range(1850, 2350)), low = k(range(650, 890)), deep = k(range(145, 220));
+  const grainDecay = Math.exp(-1 / (SR * range(0.0009, 0.00135) * (hard ? 1.19 : 1)));
+  const flatDecay = Math.exp(-1 / (SR * range(0.0015, 0.0022) * (hard ? 1.18 : 1)));
+  const bodyDecay = Math.exp(-1 / (SR * range(0.0041, 0.0052) * (hard ? 1.23 : 1)));
+  let hi = 0, mid = 0, lo = 0, sub = 0, grain = 1, flat = 1, body = 1;
   for (let i = 0; i < n; i++){
-    hi += (random() * 2 - 1 - hi) * fast;
-    lo += (hi - lo) * slow;
-    out[i] += (hi - lo) * 0.97 * contact * Math.min(1, i / 4) + Math.sin(TAU * bodyHz * i / SR) * body * Math.min(1, i / 8);
-    contact *= fall; body *= bodyDecay;
+    const t = i / SR, noise = random() * 2 - 1;
+    hi += (noise - hi) * fast;
+    mid += (hi - mid) * middle;
+    lo += (mid - lo) * low;
+    sub += (lo - sub) * deep;
+    const snap = 1.18 * pulse(t, crackWidth) + 0.42 * pulse(t - next, crackWidth * 1.35);
+    const plank = (hard ? 0.79 : 0.66) * pulse(t, flatWidth);
+    const texture = (hi - mid) * 1.05 * grain + (mid - lo) * 1.7 * flat + (lo - sub) * (hard ? 3.9 : 3.4) * body;
+    out[i] = polarity * (snap + plank) + texture * Math.min(1, i / 4);
+    grain *= grainDecay; flat *= flatDecay; body *= bodyDecay;
   }
-  // Consistent front energy, but the different impact positions/timbres remain. Leave headroom for the existing clash bus.
-  let sq = 0, peak = 0; const window = Math.round(SR * 0.018);
-  for (let i = 0; i < n; i++){ if (i < window) sq += out[i] * out[i]; peak = Math.max(peak, Math.abs(out[i])); }
-  const gain = Math.min(0.20 / (Math.sqrt(sq / window) || 1), 0.86 / (peak || 1));
-  for (let i = 0; i < n; i++) out[i] *= gain * Math.min(1, (n - i - 1) / (SR * 0.006));
+  // Match the first five milliseconds, not a long resonant average. Softly tame only the strongest peaks.
+  // This keeps the solid contact present without raising the existing bus gain.
+  const front = Math.round(SR * 0.005);
+  let sq = 0;
+  for (let i = 0; i < front; i++) sq += out[i] * out[i];
+  const gain = 0.32 / (Math.sqrt(sq / front) || 1);
+  for (let i = 0; i < n; i++){
+    const v = out[i] * gain, m = Math.abs(v);
+    out[i] = (m > 0.66 ? Math.sign(v) * (0.66 + 0.2 * Math.tanh((m - 0.66) / 0.2)) : v)
+      * Math.min(1, (n - i - 1) / (SR * 0.006));
+  }
   return out;
 }
-
 // Wood-clash echo is a reading of the game's existing space measurement, not part of the recorded take.
 export function woodEchoProfile(space, roomWet){
   const tight = Math.max(0, Math.min(1, space.tight || 0));

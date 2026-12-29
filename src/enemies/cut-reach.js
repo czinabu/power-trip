@@ -1,0 +1,108 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+/* A CUT GETS THERE WHEN IT COUNTS — a duellist's blow is judged at its cut's `hitK` (data/duel.js FOE_CUTS), and by then the
+   arm was halfway through the stroke: the blade had already gone through whoever it was aimed at, so a parry looked like
+   nothing had met it. Here the arm is paced by where the blade really is: it comes up to the body (or to the guard held
+   out in front of it) exactly as the blow is judged, and only then goes on through. Stopped on your blade, it stays there
+   while the blow holds (the hitstop) and is thrown off as the fight moves again. The clock of the strike is untouched, so
+   the parry window and every tell are the same; only the arm's place along its own path is.
+   Run last, on the body as it is posed this frame (enemies/ai.js). Only a duellist's cuts: a spin comes round with the
+   whole body, and is paced by spinChop. */
+
+import * as THREE from 'three';
+import { G, player } from '../state.js';
+import { crossBlades, foeBlade, knockWeapon } from '../player/jedi/clash.js';
+import { hitReact } from './damage.js';
+import { playerPos } from '../player/helpers.js';
+import { clamp } from '../utils.js';
+
+export const CUT_REACH = {
+  body: 0.3,      // m from the middle of the body the blade has got to when nothing is in its way
+  guard: 0.6,     // ...and when a guard or a parry is up: where that blade stands
+  most: 0.85,     // the stroke is never further along than this when it lands
+  steps: 20, accel: 1.7,    // samples along the stroke; how it gathers pace on the way in
+  flung: 0.5,     // s a parried weapon hangs out wide, unless it is needed to meet your next cut (enemies/duel.js guardPose)
+  rock: 0.3,      // how hard the parry rocks the body back off your blade
+  spin: 0.66,     // how far round a spinning cut is as its blade comes across you
+};
+const lerp = (a, b, k) => a + (b - a) * k;
+const B = new THREE.Vector3(), T = new THREE.Vector3(), P = new THREE.Vector3(), AT = new THREE.Vector3();
+
+// the arm `x` of the way along the stroke
+function putArm(e, arc, x){
+  const u = e.group.userData, a = arc.from.map((f, i) => lerp(f || 0, arc.to[i] || 0, x));
+  if (u.staff){ u.staff.rotation.z = a[0]; u.staff.rotation.x = a[1]; }
+  else if (u.weaponArm) u.weaponArm.rotation.set(a[0], a[2] || 0, a[1]);
+}
+// how near the blade is to the upright line of a body standing at `at`
+function nearBody(e, at){
+  if (!foeBlade(e, B, T)) return Infinity;
+  let best = Infinity;
+  for (let i = 0; i <= 10; i++){
+    P.lerpVectors(B, T, i / 10);
+    const y = P.y - at.y, dy = y < 0.15 ? 0.15 - y : y > 1.8 ? y - 1.8 : 0;
+    best = Math.min(best, Math.hypot(P.x - at.x, P.z - at.z, dy));
+  }
+  return best;
+}
+// how far along the stroke the blade first comes within `r` of `at` (its nearest, if it never does)
+function reachOf(e, arc, at, r){
+  const R = CUT_REACH; let best = Infinity, bx = 0.5;
+  for (let i = 0; i <= R.steps; i++){
+    const x = i / R.steps * R.most;
+    putArm(e, arc, x);
+    const d = nearBody(e, at);
+    if (d < r) return x;
+    if (d < best){ best = d; bx = x; }
+  }
+  return bx;
+}
+// a co-op guest's: the host moves its arm, and only the crossing is this screen's own
+export function holdCut(e){
+  if (!e.held) return;
+  if (G.hitstop > 0 && !e.dead) crossBlades(e); else e.held = null;
+}
+// `arc`: { from, to } of the cut it is making (enemies/duel.js cutArc), null for none. `at`: where whoever it is aimed at stands
+export function paceCut(e, arc, at){
+  const R = CUT_REACH, pl = e.plan;
+  if (e.held){   // caught: held on your blade
+    if (!(G.hitstop > 0) || e.dead || e.state === 'lock') return;
+    if (e.held.arc) putArm(e, e.held.arc, reachOf(e, e.held.arc, playerPos(), R.guard));
+    crossBlades(e);
+    return;
+  }
+  if (e.state !== 'strike' || !arc || !at) return;
+  const hitK = pl.hitK || 0.5, k = clamp(1 - Math.max(e.st, 0) / (e.swDur || 0.16), 0, 1);
+  if (!e.struck){
+    const mine = at === playerPos(), left = Math.max(0, (pl.lunge || 0) - (pl.lunged || 0));   // (it has still to step in by this much)
+    const g = e.group.position, d = Math.hypot(g.x - at.x, g.z - at.z) || 1;
+    AT.set(at.x + (g.x - at.x) / d * left, at.y, at.z + (g.z - at.z) / d * left);
+    pl.meet = reachOf(e, arc, AT, mine && !player.blockHeld && !(player.parryT > 0) ? R.body : R.guard);
+    putArm(e, arc, pl.meet * Math.pow(Math.min(1, k / hitK), R.accel));
+  } else if (pl.meet != null){
+    const u = clamp((k - hitK) / (1 - hitK), 0, 1);
+    putArm(e, arc, pl.meet + (1 - pl.meet) * (1 - (1 - u) * (1 - u)));
+  }
+}
+// a spinning cut: round far enough to be across you as it lands, and then the rest of the way
+export function spinChop(k, hitK){
+  const m = CUT_REACH.spin;
+  return k < hitK ? m * Math.pow(k / hitK, 1.35) : m + (1 - m) * (k - hitK) / (1 - hitK);
+}
+
+// a duellist's blow has been stopped on your blade: it holds there while the hitstop does, and only then goes `amt` wide
+export function catchCut(e, arc, parried){ e.held = { arc }; e.thrown = !!parried; }
+export function knockAfter(e, amt){ e.knockOff = amt; }
+export function knockDue(e){
+  if (G.hitstop > 0) return;
+  e.held = null;
+  if (e.knockOff){ knockWeapon(e, e.knockOff); e.knockOff = 0; }
+  // PARRIED: the opening is seen. Its weapon goes wide off your blade and its shoulders rock back; what it can still
+  // answer is as it was, and when it does the weapon has to come back in from there
+  if (e.thrown){
+    e.thrown = false;
+    if (e.dead || e.state === 'lock') return;
+    const pp = playerPos(), g = e.group.position;
+    e.flungUntil = G.gt + CUT_REACH.flung;
+    hitReact(e, { x: g.x - pp.x, z: g.z - pp.z }, CUT_REACH.rock);
+  }
+}

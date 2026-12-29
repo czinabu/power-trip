@@ -143,12 +143,15 @@ export function inertiaApply(dt){
   // THE STROKE IS NOT A SNAP: a quick form throws its arm round faster than `teleport` in a frame, and blending that away
   // left the blade gliding in behind the cut, late and high of where it was aimed. From the chamber to the follow-through
   // the arms are the cut's own, and whatever blend was still closing is let go at STROKE times the pace.
-  const stroke = ownArms && saberPose.stroke && player.atkT > 0;
+  const met = ownArms && saberPose.met && !(player.atkT > 0);   // (a blade meeting another is there as they meet, or the freeze holds it on its way)
+  saberPose.met = false;
+  const stroke = ownArms && saberPose.stroke && player.atkT > 0 || met;
   if (!ownArms) girdleRest(S.rig, dt);   // (the shoulders ride with a saber arm's reach, and go home for any other pose)
   const blow = player._blowPose; player._blowPose = false;   // a thrown blow starts from where the hands are and must be straight as it lands (anim/blows.js)
   saberPose.armsRig = null;
   for (const t of S.tracks){
     const n = t.node;
+    if (met && t.arm) t.ang = t.vel = 0;
     t.raw.copy(n.rotation); _q.copy(n.quaternion);   // the pose's own
     if (t.pos) t.rawP.copy(n.position);
     // how far the pose moved this frame, against how far it moved the last one: a snap is a step out of all proportion

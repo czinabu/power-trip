@@ -20,6 +20,7 @@ import { staggerEnemy } from '../enemies/damage.js';
 import { endLunge, paintLungeLine } from '../enemies/tactics.js';
 import { gearSeen } from '../enemies/beskar.js';
 import { updateAimLine } from '../enemies/specials.js';
+import { catchCut } from '../enemies/cut-reach.js';
 import { addPosture, drainBreath, netGuardHit, skilled, parriedBlade } from '../enemies/duel.js';
 import { DUEL } from '../data/duel.js';
 import { squadKillPerks } from '../game/creed.js';
@@ -82,7 +83,8 @@ export function incomingBlow(dmg, pos, kind, unblockable, src, extra){
 }
 on('hurt', (m) => {
   if (!asGuest()) return;
-  const res = incomingBlow(m.d, V3(m.x, m.y, m.z), m.k, !!m.u, puppetOf(m.n), m.l ? { line: m.l } : undefined);   // (m.l: the line the host's duellist cut in on)
+  const foe = puppetOf(m.n), res = incomingBlow(m.d, V3(m.x, m.y, m.z), m.k, !!m.u, foe, m.l ? { line: m.l } : undefined);   // (m.l: the line the host's duellist cut in on)
+  if (m.l && foe && (res === 'parried' || res === 'blocked')) catchCut(foe, null);   // (held on this player's blade, as on the host's screen)
   if (res === 'hit' && m.k === 'lunge'){ player.vel.x += m.dx * 9; player.vel.z += m.dz * 9; }
   if (res === 'hit' && (m.k === 'shove' || m.k === 'ring')) throwHero(m.dx, m.dz, Math.hypot(m.dx, m.dz));   // (boss/finale.js throwBack)
   send({ t: 'hres', n: m.n, r: res, k: m.k });

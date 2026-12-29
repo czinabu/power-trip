@@ -238,20 +238,23 @@ function pose(a, dt, c){
   const H = a.hb, S = H.S, P = S.state, g = a.group, p = g.position, sc = g.scale.y || 1;
   P.acting = g.userData.acting;   // (...and the feeling of it: game/cutscene.js, anim/acting.js)
   P.talking = !!g.userData.talk;   // (a story guest's line in a cutscene: the jaw works)
-  const v = heroPoseVelocity(H, p, dt, c.down || c.still);
+  const v = heroPoseVelocity(H, p, dt, c.down || c.still&&!c.traverse);
   P.moveVel.set(v.x, 0, v.z);
   if (c.down){ P.blockHeld = false; P.firing = false; P.aiming = 0; }
   P.vel.set(0, 0, 0);
   // in the air: a flip's or a hop's arc over the ground the squad keeps it on
-  if (H.vy > 0 || H.air > 0){
+  if(c.traverse){
+    H.air=H.vy=H.applied=0;P.flip=null;P.atkT=0;P.swing=null;P.blockHeld=false;P.grounded=!c.traverse.air;P.vy=c.traverse.vy||0;
+    if(P.grounded)P.landDip=.3;
+  } else if (H.vy > 0 || H.air > 0){
     if (H.hang > 0 && H.vy <= 0){ H.hang -= dt; H.vy = 0; }
     else H.vy -= HERO_MOVES.gravity * dt;
     H.air = Math.max(0, H.air + H.vy * dt);
     if (H.air <= 0 && H.vy <= 0){ H.vy = 0; H.hang = 0; P.grounded = true; P.jetActive = false; P.hovering = false; P.landDip = 0.3; }
     else P.grounded = false;
   }
-  applyHeroAir(H, p, c.heightIncludesAir ?? !!a.net);
-  P.vy = H.vy;
+  applyHeroAir(H,p,!!c.traverse||(c.heightIncludesAir ?? !!a.net));
+  if(!c.traverse)P.vy=H.vy;
   // where it looks: its foe's chest, else where the squad turns it
   const e = c.e;
   if (e){ const q = e.group.position; P.npc.aim.set(q.x, q.y + 1.25 * (e.group.scale.y || 1), q.z); S.g.yaw = Math.atan2(q.x - p.x, q.z - p.z); }
@@ -290,5 +293,7 @@ export function stepHeroPuppet(a, dt, act, down){
   else stepHeroGunVisual(H, dt, e, !down);
   // Network squad snapshots already contain the host's arc. A scripted
   // guardian is placed on the ground by its mission and still needs the arc.
-  pose(a, dt, { e, face: a.wantYaw, down, heightIncludesAir: !!a.net });
+  const traverse=act?.[7]===1?{air:true,vy:(act[8]||0)/100}:H.netTraverse?{air:false,vy:0}:null;
+  H.netTraverse=!!(traverse&&traverse.air);
+  pose(a, dt, { e, face: a.wantYaw, down, heightIncludesAir: !!a.net, traverse });
 }

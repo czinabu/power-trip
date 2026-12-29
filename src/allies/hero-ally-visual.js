@@ -39,7 +39,8 @@ export function heroAllyWire(a){
   const H = a.hb;
   if (!H) return 0;
   return [...H.act, H.S.state.blockHeld ? 1 : 0, H.shotSeq || 0,
-    Math.round(Math.max(0, H.fireT || 0) * 100), H.visualEpoch || 0];
+    Math.round(Math.max(0, H.fireT || 0) * 100), H.visualEpoch || 0,
+    H.traverse?.air?1:0, Math.round((H.traverse?.vy||0)*100)];
 }
 
 // A same-definition squadmate can be replaced between snapshots. Its fresh

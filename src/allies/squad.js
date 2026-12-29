@@ -64,7 +64,9 @@ import { inputKeys, pad } from '../engine/gamepad.js';
 import { lineMen, lineSweep, hurtLine, blastLine } from './line.js';
 import { MINDS } from '../data/ally-minds.js';
 import { updatePadawanDuel, flanking as inFlank, flankFoe, flankSpot, flankReady, flankHit, flankWord, callPadawan, callLeft, padawanNow } from './padawan-duel.js';
+import { sharedTargetSpot } from './padawan-flank.js';
 import { isPadawanFighter, livePadawanOpponent, playerOpponent, chooseOtherOpponent, ordinaryPadawanDuel } from './padawan-target.js';
+import { committedJediAttack, ordinaryJediThreat, divideJediThreats } from './jedi-engagement.js';
 import { paceOf, weigh, helpable, troopsLeft, drawBig, updateMinds, resetMinds, leadOn, dodgeSpot, fallBack, pickUp, tooClose, giveGround, tossAt, boltHome, shieldSpot, mayJump, jumpStep, flameStep, mayMove, playMove } from './minds.js';
 import { BATTALION, BATTALION_WORDS } from '../data/battalion.js';
 import { answer, batOn, batNow, batHere, callBattalion, resetBattalion } from './battalion.js';
@@ -639,6 +641,71 @@ export const squadDown = () => allies.filter(a => !standing(a)).length;
    Only the rank and file, only when a squadmate is clearly nearer than the hero, and never more than
    SQUAD.aggroShare of the living troopers at once. With the hero down, every trooper looks for a squadmate.
    ============================================================ */
+// Ordinary ground fighters can each take a Jedi, rather than every blade
+// following the master. Existing aggro rules stay responsible for bosses,
+// mission targets, non-Jedi teams, single foes, scripted draws and intercepts.
+let jediPlan = new Map(), jediPlanAt = -99;
+const jediFoe = e => ordinaryJediThreat(e, isFodder(e), shared.boss, shared.finale) && !unaware(e);
+const jediAlly = a => !!a && allies.includes(a) && !a.net && a.def?.hero === 'jedi' && a.role?.melee
+  && standing(a) && a.hp > 0 && !a.hand && !a.held && !aloft(a);
+const jediPlayer = p => huntable(p) && (p.local ? G.hero === 'jedi' : p.hero === 'jedi');
+const fighterPos = f => f.group ? f.group.position : f.pos;
+const validJedi = f => f?.group ? jediAlly(f) : !!f && players.includes(f) && jediPlayer(f);
+const groupReach = (e, f) => {
+  if (!validJedi(f)) return false;
+  const p=e.group.position, q=fighterPos(f);
+  return Math.abs(p.y-q.y)<=1.8 && Math.hypot(p.x-q.x,p.z-q.z)<=Math.min(15, Math.max(10, e.t.range+8))
+    && !segBlockedBySolids(p.x,p.z,q.x,q.z);
+};
+const currentJedi = e => e.allyTgt || e.hero || players[0];
+const explicitEnemyTarget = e => e.drawT > G.gt && e.drawBy && standing(e.drawBy) && allies.includes(e.drawBy) ? e.drawBy
+  : e.icBy && G.gt < e.icT && standing(e.icBy) && allies.includes(e.icBy) ? e.icBy
+  : e.avenge && G.gt < (e.avengeT||0) && standing(e.avenge) && allies.includes(e.avenge) ? e.avenge : null;
+export function updateJediEngagements(){
+  // Host owns the actual enemies; guests display authoritative state. Leave
+  // mixed human teams to the established hero distribution rather than
+  // silently excluding a Mando or trooper from its own fight.
+  const active=players.filter(huntable);
+  const fighters=active.every(jediPlayer) ? [...active,...allies.filter(jediAlly)] : [];
+  if (guest() || fighters.length<2){jediPlan.clear();jediPlanAt=-99;return;}
+  if (G.gt>=jediPlanAt && G.gt-jediPlanAt<0.25) return;
+  jediPlanAt=G.gt;
+  const foes=enemies.filter(jediFoe), primary=G.hero==='jedi' ? padawanPrimary():null;
+  if(foes.length<2){jediPlan.clear();return;}
+  const fixed=e=>explicitEnemyTarget(e) || (committedJediAttack(e.state) ? currentJedi(e) : null)
+    || (e.allyTgt && !jediAlly(e.allyTgt) && standing(e.allyTgt) && allies.includes(e.allyTgt) ? e.allyTgt : null);
+  jediPlan=divideJediThreats({foes,fighters,eligible:groupReach,
+    distance:(e,f)=>Math.hypot(e.group.position.x-fighterPos(f).x,e.group.position.z-fighterPos(f).z),
+    current:e=>e.jediEngagement||currentJedi(e), fixed,
+    preference:(e,f)=> f.local && e===primary ? 12 : f.group && f.target===e ? 8 : 0});
+}
+export function jediEngagementFor(e){
+  if (!jediFoe(e) || guest()){ e.jediEngagement=null; return null; }
+  // A blow is committed to the opponent it was aimed at. Losing that
+  // opponent in mid-swing ends its engagement, never redirects the blow.
+  const old=e.jediEngagement;
+  if (old && committedJediAttack(e.state)){
+    if (validJedi(old)) return old;
+    e.state='recover';e.st=Math.min(Math.max(e.st,0),0.2);e.plan=null;e.troop=null;e.token=null;
+    e.jediEngagement=null;e.allyCheck=0;
+    if (e.allyTgt===old){e.allyTgt=null;e.onAlly=false;}
+    return null;
+  }
+  // The explicit draw/interception/avenge paths keep priority.
+  if (explicitEnemyTarget(e)){e.jediEngagement=null;return null;}
+  const f=jediPlan.get(e);
+  if (f && groupReach(e,f)){
+    e.jediEngagement=f;
+    return f;
+  }
+  if(old){e.jediEngagement=null;e.allyCheck=0;if(e.allyTgt===old){e.allyTgt=null;e.onAlly=false;}}
+  return null;
+}
+export function applyJediEngagement(e, f){
+  e.allyTgt=f.group?f:null;
+  e.onAlly=!!e.allyTgt;
+  return e.allyTgt;
+}
 // duel: the hero it would go after is in a 1v1 (enemies/bubble.js), so the squad is the fight it looks for first
 export function foeAllyTarget(e, pp, duel){
   const dr = e.drawT > G.gt && e.drawBy && standing(e.drawBy) && allies.includes(e.drawBy) && !e.dead && !e.converted ? e.drawBy : null;   // THE FOCUS (updateFocus): it turns on its flanker
@@ -763,8 +830,10 @@ function padawanDuelAlternative(a, named){
   a.padawanPlan = { primary, named, other, at: G.gt };
   return other;
 }
-function padawanReturn(a, e, primary = null, split = false){
+function padawanReturn(a, e, primary = null, split = false, together = false){
   if (padawan(a) || a.padawanSeparate || a.padawanBig){ a.padawanPlayerFoe = split ? primary : null; a.padawanSeparate = split ? e : null;
+    const old = a.padawanShared; a.padawanShared = together ? e : null;
+    if (old !== a.padawanShared) a.padawanFlank = null;
     a.padawanBig = e && !isFodder(e) && padawan(a) && padawanBig(e) ? e : null; }
   return e;
 }
@@ -787,7 +856,7 @@ function pickTarget(a){
     if (other){ a.busyT = G.gt; return padawanReturn(a, other, primary, true); }
     // All other foes are gone or unreachable; help the master's live ordinary
     // foe instead of chasing a distant flyer or an opponent behind a wall.
-    if (padawanEligible(a, primary, R, shut)){ a.busyT = G.gt; return padawanReturn(a, primary); }
+    if (padawanEligible(a, primary, R, shut)){ a.busyT = G.gt; return padawanReturn(a, primary, null, false, !primary.aiHold && primary !== shared.boss && !primary.fin); }
   }
   const focus = G.squadFocus && G.gt - (G.squadFocusT || -99) < SQUAD.focusFor ? G.squadFocus : null;
   const sup = G.suppress && G.suppress.until > G.gt ? G.suppress : null;   // SUPPRESS: the foes in the zone first
@@ -894,6 +963,7 @@ function meleeAlly(a, e, dt, dy){
   if (inFlank(a)){ if (a.hb && a.hb.S.state.atkT <= 0 && !a.hb.S.state.flip && flankReady(a, dy)){ a.fireT = 0.6; heroCut(a); } return; }   // (the Padawan in your duel picks their moment)
   if (a.hb){   // a hero-class Jedi: the cut is its form's swing, and it lands as the blade strikes (allies/hero-ally.js)
     if (!e || a.fireT > 0 || Math.abs(dy) > 0.5 || a.hb.S.state.atkT > 0 || a.hb.S.state.flip) return;
+    if (a.padawanShared === e && a.padawanFlankActive && a.padawanFlank && !a.padawanFlank.ready && !markLive(a) && !a.rush) return;
     const p = g.position, tp = e.group.position;
     if (Math.hypot(tp.x - p.x, tp.z - p.z) - bodyRadius(e) > R.reach) return;
     a.fireT = rand(R.every[0], R.every[1]) * paceOf(a) * (a.fireMul || 1);
@@ -1017,6 +1087,7 @@ function assignSlots(){
 }
 // the spot this squadmate is making for, and whether it's on revive duty
 function wantSpot(a, medic, dt){
+  a.padawanFlankActive = false;
   const pp = playerPos(), o = a.ord, p1 = a.group.position;
   if (medic) return { x: medic.x, z: medic.z, r: 1.3 };
   const dg = dodgeSpot(a);   // that ground is about to go up: off it, whatever the order (allies/minds.js)
@@ -1044,6 +1115,13 @@ function wantSpot(a, medic, dt){
   // a MELEE fighter (the Jedi) on a follow order goes in to its foe, blade's length short of it, on a leash to the hero
   if (a.role.melee && o.kind === 'follow' && a.target && !a.target.dead){
     const tp = a.target.group.position, p0 = a.group.position, d = Math.hypot(tp.x - p0.x, tp.z - p0.z) || 1, k = Math.min(1, a.role.reach * 0.75 / d);
+    if (padawan(a) && a.padawanShared === a.target && !markLive(a) && !a.rush && !o.partner && Math.hypot(tp.x - pp.x, tp.z - pp.z) < leashOf(a, a.target)){
+      const plan = sharedTargetSpot({p:p0, q:tp, hero:pp, body:bodyRadius(a.target), reach:a.role.reach,
+        side:a.padawanFlank?.side, previous:a.padawanFlank, cutting:a.hb?.S.state.atkT > 0,
+        open:v=>navOpenAt(v.x,v.z,0), clear:(x,y,short)=>navLineClear(x.x,x.z,y.x,y.z,0,short)});
+      a.padawanFlank = plan; a.padawanFlankActive = true; return plan;
+    }
+    a.padawanFlank = null;
     if (Math.hypot(tp.x - pp.x, tp.z - pp.z) < leashOf(a, a.target)) return { x: tp.x + (p0.x - tp.x) * k, z: tp.z + (p0.z - tp.z) * k, r: 0.4, chase: true };
   }
   // KEEPING A POST (a story's guest: game/run-in.js): the same, round the spot they keep
@@ -1797,7 +1875,15 @@ function updateAlly(a, dt, medic, pp){
   if (!medic){ const ox = p.x - pp.x, oz = p.z - pp.z, d2 = ox*ox + oz*oz; if (d2 < 2.6 && d2 > 1e-4){ const k = 3 / Math.sqrt(d2); wantX += ox * k; wantZ += oz * k; } }
   // ...and out of the camera's line to the hero: a squadmate standing in it steps to the side it is already nearer
   // (it still fades while it does: world/charfade.js)
-  if (!medic && a.ord.kind !== 'revive'){ const lane = laneOffset(p, pp); if (lane){ wantX += lane.x * SQUAD_LANE.push; wantZ += lane.z * SQUAD_LANE.push; } }
+  if (!medic && a.ord.kind !== 'revive'){
+    const lane = laneOffset(p, pp);
+    // The ordinary shared flank planner may have to go across the *back* of
+    // the master to the only open side. The old camera shove insists on the
+    // nearest side and can exactly cancel that escape. Respect the validated
+    // moving route; physical separation and the idle camera shove still apply.
+    const escaping = lane && a.padawanFlankActive && a.moving && wantX * lane.x + wantZ * lane.z < 0;
+    if (lane && !escaping){ wantX += lane.x * SQUAD_LANE.push; wantZ += lane.z * SQUAD_LANE.push; }
+  }
   // ...and out of a boss duel's lane (the way between you and it, and the room round it): it walks off the duel's ground
   if (DUEL.on && !medic && a.ord.kind !== 'revive' && !w.flank){ const q = duelPush(p.x, p.z, 0); if (q){ wantX += q.x * DUEL_RING.push; wantZ += q.z * DUEL_RING.push; } }
   const ac = 16 * dt;

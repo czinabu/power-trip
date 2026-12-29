@@ -3,7 +3,10 @@
 // no hiss, no blaster "pyew": two sticks of hard wood knocking together, the air one moves, and the thump of it on a robe
 // or a plate. saber.js hands over to these, so whoever plays a blade's sound need not know what it is made of.
 
-import { play, tooSoon, duck } from './engine.js';
+import { AE, play, tooSoon, duck } from './engine.js';
+import { bank } from './bank.js';
+import { WOOD_CLASH_SR, writeWoodClash, woodEchoProfile } from './wood-clash-take.js';
+import { spaceInfo } from './space.js';
 import { hit } from './hits.js';
 import { rand } from '../utils.js';
 
@@ -21,14 +24,20 @@ function knock(pos, k, p = 1, at = 0){
   C({ pos, at: at + 0.002, type: 'triangle', f: f * 1.31, g: 0.07 * k, a: 0.0005, d: 0.04 });
   C({ pos, at, type: 'sine', f: 190 * p, f2: 95, ft: 0.05, g: 0.16 * k, a: 0.001, d: 0.07, panK: 0.3, pri: 1 });
 }
-// blade on blade. big: a parry or a hard bind · ring: pitched up off a guard about to give
+// Blade-on-blade only. A banked take is one voice per contact, with six natural variations per strength.
+// The old knock stays for hand, body and wall sounds, so sparring contacts are distinct from those.
+const CLASH_TAKES = bank(writeWoodClash, WOOD_CLASH_SR, () => 6);
 export function clash(pos, big, v, ring = 1){
-  const k = (big ? 1.4 : 1) * rand(0.88, 1.06), p = (big ? 0.86 : 1) * (0.55 + 0.45 * v.ring) * ring * rand(0.94, 1.07);
+  if (!AE.ready) return;
+  const k = (big ? 1.32 : 1) * rand(0.92, 1.07);
+  // Forms retain a little colour, but a wooden rod does not slide into an electronic, high-pitched ring as posture rises.
+  const p = (big ? 0.95 : 1) * (0.8 + 0.2 * v.ring) * Math.max(0.92, Math.min(1.12, ring)) * rand(0.97, 1.04);
   if (!tooSoon('clashduck', 0.12)) duck(big ? 0.25 : 0.14, big ? 0.07 : 0.03);
-  knock(pos, k, p);
-  if (tooSoon('woodbody', 0.04)) return;
-  hit('blunt', 'wood', { pos, bus: 'clash', k: 0.75 * k, rate: 1.25 * p });
-  if (big || Math.random() < 0.3) knock(pos, k * 0.3, p * 1.12, rand(0.045, 0.07));   // the sticks chatter
+  const woodEcho = woodEchoProfile(spaceInfo(), AE.wet);
+  C({ pos, buf: CLASH_TAKES.take(big ? 'hard' : 'tap', [!!big]), g: 0.53 * k, rate: p, jit: 0.025, pri: 2, woodEcho });
+  // A hard bind sometimes rebounds. A restrained, quieter second tap, not a compulsory double strike on every hit.
+  if (big && !tooSoon('woodbody', 0.04) && Math.random() < 0.45)
+    C({ pos, at: rand(0.028, 0.042), buf: CLASH_TAKES.take('tap', [false]), g: 0.095 * k, rate: p * 1.07, jit: 0.025, pri: 1, woodEcho });
 }
 // it lands on a body: a thwack
 export function cut(pos, big, stuff){

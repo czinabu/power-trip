@@ -1496,10 +1496,10 @@ export function updateSaberLock(dt){
   lockCamFrame(cp);
   // the view behind it turns to square up with the foe, so the lens comes back out of the side shot behind you, facing it
   G.yaw = dampAngle(G.yaw, player.lockFace, 6, dt);
-  if (LOCK.bal >= 1) winLock(K.win);
+  if (LOCK.bal >= 1) winLock(K.win, undefined, false, true);
   else if (LOCK.bal <= -1) loseLock();
   else if (LOCK.t > L.time){   // out of time: whoever is ahead takes it; dead even, the blades spring apart
-    if (LOCK.bal > L.decide) winLock(K.win);
+    if (LOCK.bal > L.decide) winLock(K.win, undefined, false, true);
     else if (LOCK.bal < -L.decide) loseLock();
     else splitLock();
   }
@@ -1562,7 +1562,17 @@ export function lockPush(){
   winLock('FORCE SHOVE', pushKnock(Math.hypot(g.position.x - pp.x, g.position.z - pp.z)), true);
   return true;
 }
-function winLock(label, knock, exact){
+// A real win (the timing/hold contest, including winning on time) opens
+// even a fresh skilled blade. Paid kick/push exits keep their old balance.
+// Guest puppets remain on their existing network path until peer verification.
+const lockBreakable = e => !!(e && !e.net && e.dp?.lock && !e.dead && !e.converted && !e.hyper && !e.t?.beast);
+function breakWonLock(e, K, ax, az){
+  if (!lockBreakable(e) || !addPosture(e, e.dp.posture, ax, az)) return false;
+  if (K.side && !e.t.heavy) e.buckle = 0.4;
+  e.st += 0.4 + (K.open || 0);
+  return true;
+}
+function winLock(label, knock, exact, earned = false){
   const e = LOCK.foe, pp = playerPos(), g = e.group, K = lockKind();
   const dx = g.position.x - pp.x, dz = g.position.z - pp.z, dl = Math.hypot(dx, dz) || 1;
   const cp = lockContact();   // (taken before the bind is let go: the burst comes off the blades, not your feet)
@@ -1575,12 +1585,14 @@ function winLock(label, knock, exact){
   drainBreath(e, DUEL.breath.lock);   // a bind lost takes the wind out of it
   // A SKILLED BLADE (data/duel.js PERFECT): the bind it loses strains its guard hard, and only breaks one already worn
   // down. Otherwise it is shoved off and back on guard: the duel goes on
-  const held = skilled(e) && !e.net && !e.winded && !addPosture(e, e.dp.posture * PERFECT.lock, sx / sl, sz / sl);
+  const legacyHeld = skilled(e) && !e.net && !e.winded && e.posture + e.dp.posture * PERFECT.lock < e.dp.posture;
+  const broke = earned && breakWonLock(e, K, sx / sl, sz / sl);
+  const held = !broke && skilled(e) && !e.net && !e.winded && !addPosture(e, e.dp.posture * PERFECT.lock, sx / sl, sz / sl);
   if (held){
     e.st = PERFECT.reset; e.openUntil = 0;
     flinchEnemy(e, V3(sx / sl, 0, sz / sl), 1.4);
     floater(V3(g.position.x, g.position.y + 1.7, g.position.z), label, '#ffe27a', 'key');
-  } else {
+  } else if (!broke) {
     if (e.state !== 'stagger') staggerEnemy(e, sx / sl, sz / sl, label);
     if (exact) e.stumble = 0;   // (the stagger's own stumble back would carry it past where the push leaves it)
     if (K.side && !e.t.heavy) e.buckle = 0.4;
@@ -1588,7 +1600,10 @@ function winLock(label, knock, exact){
     tutEvent('guardBreak', e);   // winning the bind breaks its guard too
   }
   if (!exact) knock = Math.max(knock || 0, K.knock || 0);
-  if (knock) damageEnemy(e, 8, V3(dx / dl, 0, dz / dl), knock, false, false, exact ? { slide: true } : undefined);   // (a Force shove too light to floor it still skids it back, as a push's does)
+  // The body-bind shove already had 8 damage. If this guard previously
+  // would have held, offset the standard stagger x1.5 so a win gives
+  // an opening, not extra free shove damage.
+  if (knock) damageEnemy(e, broke && legacyHeld ? 8 / 1.5 : 8, V3(dx / dl, 0, dz / dl), knock, false, false, exact ? { slide: true } : undefined);   // (a Force shove too light to floor it still skids it back, as a push's does)
   player.riposteT = CFG.player.riposteTime + 0.3; player.ripLine = null;
   clashFlash(cp, 0xffd24a, true);
   clashSparks(cp, 0xffe27a, 6, { dir: V3(dx / dl, 0.2, dz / dl), cone: 0.8 });

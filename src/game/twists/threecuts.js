@@ -12,6 +12,7 @@ import { closeOn, ready, takeFoe, giveFoe, openFoe, faceTo, hop, hopping, openSp
 import { G } from '../../state.js';
 import { V3 } from '../../utils.js';
 import { quickStrike, windupPose } from '../../enemies/duel.js';
+import { callCut } from '../../enemies/cut-lay.js';
 import { diffTellMul } from '../../data/difficulty.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
@@ -123,4 +124,5 @@ function drawn(e, side, k){
   e.plan = { side, cut: null, c: null, w0: st ? [0.5, 0.3] : [-0.35, 0, a ? a.rotation.y : 0] };
   windupPose(e, k * 0.6);
   e.plan = null;
+  callCut(e, side, k);
 }

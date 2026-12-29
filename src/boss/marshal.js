@@ -386,7 +386,7 @@ const flurry = {
     const c = MV.flurry, g = e.group, t = M.t;
     if (M.i >= c.hits.length){
       // the follow-through: a beat to punish him in
-      M.open = true; rightArm(e, 0.2, dt, 6); batonGlow(e, 0.2);
+      M.open = true; e.blow = null; rightArm(e, 0.2, dt, 6); batonGlow(e, 0.2);
       return t - M.at > c.open * 0.5;
     }
     const H = c.hits[M.i], s = t - M.at, k = s / H.t;
@@ -394,6 +394,9 @@ const flurry = {
     // each: the baton up and back (the arm past overhead), then down through the hero
     rightArm(e, k < 0.75 ? -2.5 * ss(0, 0.75, k) - 0.3 : 0.4, dt, k < 0.75 ? 14 : 30);
     g.rotation.y += (M.i % 2 ? 1 : -1) * 0.4 * dt * (k < 0.75 ? 1 : -4);   // a twist into the blow
+    // (drawn back to the side it is judged on, as any foe's cut: enemies/cut-lay.js)
+    const id = H.parry ? 'overhead' : M.i % 2 ? 'flatR' : 'flatL';
+    e.blow = k < 0.75 ? { id, coil: ss(0, 0.55, k) } : { id, x: 0.5 * Math.pow(Math.min(1, (k - 0.75) / 0.25), 1.7) };
     batonGlow(e, k);
     if (!M.told){ M.told = true; tellFx(H.parry ? 'parry' : 'area', g.position, H.parry ? 2.6 : 1.4, H.t * 0.7); if (H.parry) S.windup(g.position, true); }
     if (k < 1) return false;
@@ -412,7 +415,7 @@ const flurry = {
     M.i++; M.at = t; M.told = false;
     return false;
   },
-  end(e){ batonGlow(e, 0.2); },
+  end(e){ e.blow = null; batonGlow(e, 0.2); },
 };
 
 /* ---------------- III: SHOULDER CHARGE ---------------- */

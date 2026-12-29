@@ -145,7 +145,7 @@ import { NAV, buildNav, updateNav, navSteer, navDist, navRoute, navClearance } f
 import { foeType, setFoeLook } from './enemies/look.js';
 import { factionOf, FACTIONS } from './data/factions.js';
 import { WAYS } from './data/ways.js';
-import { DUEL, PERFECT, FOE_CUTS, DUEL_PROFILES, MANDO_MELEE } from './data/duel.js';
+import { DUEL, PERFECT, FOE_CUTS, FOE_STRINGS, DUEL_PROFILES, MANDO_MELEE } from './data/duel.js';
 import { LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, lockPush, baitGuards } from './enemies/duel.js';
 import { guardMeets, guardState } from './player/jedi/guardline.js';
 import { pvpOn } from './game/pvp-rules.js';
@@ -502,7 +502,8 @@ Object.assign(window.GAME, { simWatch: SIM_WATCH });
 import { heroAllyDef } from './data/hero-allies.js';
 Object.assign(window.GAME, { invite: { last: lastInvite, open: (link) => coopArrive(parseInvite(link)) } });   // co-op invite links (net/invite.js), for tests   // the combat sims' listeners (tools/duel-sim, trooper-sim, mando-sim)
 import { BLOCK_ANG, BLOCK_DIRS, CUT_FROM } from './data/blocks.js';
-Object.assign(window.GAME, { BLOCK_ANG, BLOCK_DIRS, CUT_FROM });   // the directions a block covers (data/blocks.js), for tests
+import { NAMED_LOOKS } from './data/named-looks.js';
+Object.assign(window.GAME, { BLOCK_ANG, BLOCK_DIRS, CUT_FROM, FOE_STRINGS, NAMED_LOOKS });   // the directions a block covers (data/blocks.js), for tests
 Object.assign(window.GAME, { TAVI: { startLesson, lessonState, clearLesson, playDay, trialNow, lessonsNow, taviPath } });
 Object.assign(window.GAME, { APPRENTICE, padawanNow });   // the Padawan, the foundling, the trooper's second (allies/apprentice.js), for tests
 Object.assign(window.GAME, { wind: { gust, setBreeze } });   // the air the cloth moves in, for tools/shots/cloth.mjs

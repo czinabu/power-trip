@@ -21,7 +21,8 @@ import { floater } from '../fx/floaters.js';
 import { segBlockedBySolids, segBlockedTall, clampToArena, collideSolids } from '../world/collision.js';
 import { hurtPlayer } from '../player/damage.js';
 import { blockedOnBlade } from '../player/jedi/clash.js';
-import { catchCut, paceCut, spinChop } from './cut-reach.js';
+import { catchCut, paceCut, putSpin, spinChop } from './cut-reach.js';
+import { strokeOn } from './cut-lay.js';
 import { enemyDmgScale } from '../game/survival.js';
 import { ENGAGE } from '../data/enemies.js';
 import { updateDirector, tradesWith, onDeck, usesToken, dropToken, claimToken, rangedSlotFree, behindCamera, noteGrenade, packSide } from './director.js';
@@ -29,7 +30,7 @@ import { updateNav, navSteer, navClass, navClearance } from './nav.js';
 import { DUEL, FOOTWORK, PERFECT } from '../data/duel.js';
 import { diffTellMul } from '../data/difficulty.js';
 import { unguarded, updateDuel, planAttack, quickStrike, windupPose, strikePose, maybeFeint, chainNext, updateSaberLock, tiredDrag, drainBreath, addPosture, rallyOnParry,
-  startCut, cutArc, cutStep, cutLands, measuring, footReach, stringDone, skilled, parriedBlade, missedYou } from './duel.js';
+  startCut, closest, cutArc, cutStep, cutLands, measuring, footReach, stringDone, skilled, parriedBlade, missedYou } from './duel.js';
 import { TROOP_MELEE, TROOP_FIRE, GRENADE } from '../data/tactics.js';
 import { tickTactics, planTroopMelee, troopFeint, holdTremble, planShot, approachSteer, tryOrder, updateOrder, tryLunge, updateLungeWind,
   updateLunge, dropLungeLine } from './tactics.js';
@@ -154,6 +155,7 @@ function inSwingArc(g, tgt, fx, fz, cm){
 /* THE SWING'S SHAPE (0 → 1): the wind-up gathers, tops out at 70% and creeps on through the hold; the cut gathers, is
    quickest as the blow lands half way, and runs out into its follow-through. `lead`: the body, a beat ahead of the arm */
 const ease3 = k => k * k * (3 - 2 * k);
+const LAID = { keys: true };   // (a blow drawn by its keys: enemies/cut-lay.js)
 const windShape = k => 0.95 * ease3(Math.min(1, k / 0.7)) + 0.05 * k;
 const lead = k => ease3(Math.min(1, k * 1.3));
 const CORPSE = 1.4;   // seconds a body lies (the last 0.6 of them sinking away) before it is cleared
@@ -600,6 +602,7 @@ export function updateEnemies(dtAll){
         // (vertical position is owned by the surface-height step after collision — keep the coil/lean tell only)
         // eyes flare wide as the strike charges
         if (g.userData.eye){ const eg = g.userData.eye.geometry, lens = eg && eg.userData.lens ? 0.1 : 1, s = 1 + charge*(heavy?1.4:0.9)*lens; g.userData.eye.scale.set(g.userData.eyeBase.x*s, g.userData.eyeBase.y*(1+charge*1.6*lens), g.userData.eyeBase.z); }   // (a whole visor swells within its helmet; an eye can be a group, with no geometry)
+        e.coil = coil;
         // the weapon REARS BACK & HIGH — a huge, unmistakable tell (a duellist's shows the line it will come in on)
         if (e.plan){
           windupPose(e, coil);
@@ -674,13 +677,15 @@ export function updateEnemies(dtAll){
           g.userData.weaponArm.rotation.x = (-0.35 - (heavy?2.7:2.1)) + chop * (heavy ? 4.0 : 3.4);   // chop forward & down, fast
           g.userData.weaponArm.rotation.z = (1 - chop) * (heavy ? 0.9 : 0.6);
         }
-        if (e.dp && e.plan) paceCut(e, cutArc(e), tgtPos);   // (its blade where it will be shown, for the judging: a parry goes to meet it)
+        if (!e.plan && strokeOn(e)) paceCut(e, LAID, tgtPos);
+        else if (e.plan && e.plan.c && e.plan.c.yaw && strokeOn(e)) putSpin(e, chop);
+        else if (e.dp && e.plan) paceCut(e, cutArc(e), tgtPos);   // (its blade where it will be shown, for the judging: a parry goes to meet it)
         // the blow lands at the apex of the swing — parry by clicking RMB right here
         let lunge = e.plan && !e.struck ? cutStep(e, k, sx, sz) : 0;   // a duellist's cut carries its feet in (duel.js)
         // a plain trooper's lunge: carried in over the swing up to the blow, never into the body
         const ahead = dist * (cm ? tx*sx + tz*sz : 1);
         if (!e.plan && !e.struck){
-          const L = Math.min((heavy ? 0.9 : 0.5) * Math.min(1, k / 0.5) - (e.lunged || 0), Math.max(0, ahead - 1.2));
+          const L = Math.min((heavy ? 0.9 : 0.5) * Math.min(1, k / 0.5) - (e.lunged || 0), Math.max(0, ahead - closest(e)));
           if (L > 0){ g.position.x += sx*L; g.position.z += sz*L; e.lunged = (e.lunged || 0) + L; lunge = L; }
         }
         if (!e.struck && k >= (e.plan ? e.plan.hitK : 0.5)){
@@ -1074,7 +1079,7 @@ export function updateEnemies(dtAll){
     const off = unaware(e);   // (a guard who hasn't seen you isn't looking at you: he looks where he faces, and stands easy)
     e.atEase = off && !e.patrol.look;
     updateUpper(e, g, dt, off ? null : tgtPos, e.upperMode || (e.state === 'stasis' ? 'hold' : e.dead || NO_REACT[e.state] ? 'off' : 'on'));
-    if (e.dp && (e.state === 'strike' || e.held)) paceCut(e, cutArc(e), tgtPos);   // its blade is on you, or on yours, as its blow lands (cut-reach.js)
+    if (e.dp && (e.state === 'strike' || e.held) && !(e.cutLay && e.cutLay.laid)) paceCut(e, cutArc(e), tgtPos);   // its blade is on you, or on yours, as its blow lands (cut-reach.js)
     flowArms(e, dt);
     if (t.kit) gearArms(e, dt);
     if (e.dead) defeatLife(e, g, dt);   // the knees, a droid's throes, the dropped blaster (enemies/defeat.js)

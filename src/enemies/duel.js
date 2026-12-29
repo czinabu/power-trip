@@ -32,6 +32,7 @@ import { matchup, sealOf, updateFormTag, updateFormSwitch, arcColor } from './fo
 import { pushKnock } from '../player/jedi/force.js';
 import { foeBlade, knockWeapon } from '../player/jedi/clash.js';
 import { holdCut, knockAfter, knockDue } from './cut-reach.js';
+import { strokeOn } from './cut-lay.js';
 import { guardArm, windAdd, gripKey, updateStance } from './foestance.js';
 import { READY_FAR } from '../data/foe-stances.js';
 import { READY_RUN } from '../data/idles.js';
@@ -545,6 +546,7 @@ function setArm(e, p){
   else if (u.weaponArm){ u.weaponArm.rotation.x = p[0]; u.weaponArm.rotation.z = p[1]; u.weaponArm.rotation.y = p[2] || 0; }
 }
 export function windupPose(e, coil){
+  e.coil = coil;   // (how far back it is drawn: enemies/cut-lay.js)
   const pl = e.plan, c = pl.c, s = pl.side, u = e.group.userData;
   const w = cutFrom(e), w0 = pl.w0 || (u.staff ? [0.5, 0.3] : [-0.35, 0, 0]);
   setArm(e, (u.staff ? [0, 1] : [0, 1, 2]).map(i => lerp(w0[i] || 0, w[i] || 0, coil)));
@@ -597,10 +599,14 @@ export function strikePose(e, chop, body = chop){
     pl.sideDone = want;
   }
 }
+// how near a blow's step brings it: a big one stops further out, or its fist is past you before its weapon is on you
+export const closest = e => 1.2 * Math.max(1, e.group.scale.x / 1.2);
+const LAID = { keys: true };   // (drawn by its keys: enemies/cut-lay.js)
 /* the arm's path through the cut it is making: { from, to } (a spin's is the body's turn, not the arm's: null) */
 export function cutArc(e){
   const pl = e.plan, c = pl && pl.c, u = e.group.userData;
   if (!c || c.yaw) return null;
+  if (strokeOn(e)) return LAID;
   const from = cutFrom(e), to = u.staff ? (c.staff ? c.staff.to : STAFF_END[pl.side]) : wideTo(e) || c.to;
   return { from: u.staff ? from.slice(0, 2) : [from[0], from[1], from[2] || 0], to };
 }
@@ -608,7 +614,7 @@ export function cutArc(e){
 export function startCut(e, dist){
   const pl = e.plan, c = pl.c;
   const base = pl.side === 'T' ? 1.4 : e.t.heavy ? 0.9 : 0.5;
-  pl.lunge = Math.min(base + (c ? c.step : 0), Math.max(0, dist - 1.2));
+  pl.lunge = Math.min(base + (c ? c.step : 0), Math.max(0, dist - closest(e)));
   pl.lunged = 0; pl.sideDone = 0;
   if (c && c.yaw){ const p = e.group.position; event('whirl', V3(p.x, p.y + 1.3, p.z), { k: 1.3 }); }   // the spin's rising hum
 }

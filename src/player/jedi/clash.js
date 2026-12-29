@@ -30,6 +30,10 @@ const ARM_LINE = {
   blasters: [inArm(0.1), inArm(-0.62)],   // (a Mandalorian's vambrace blade: enemies/mesh.js)
   repeater: [inArm(0.1), inArm(-0.62)],
 };
+// ...and where the hand has a wrist of its own, from what it holds: true however the elbow and the wrist are bent
+const heldAt = (y, tilt = 0) => new THREE.Vector3(0, y, 0).applyEuler(new THREE.Euler(tilt, 0, 0));
+const FORE = [new THREE.Vector3(0.04, -0.28, 0.03), new THREE.Vector3(0.04, -1, 0.03)], FORE_LINE = { blasters: FORE, repeater: FORE };   // (a vambrace blade, along the forearm)
+const HELD_LINE = { sword: [heldAt(-0.05), heldAt(-1.08)], greatsword: [heldAt(-0.1, -0.35), heldAt(-1.3, -0.35)], maul: [heldAt(-0.92), heldAt(-1.3)], pike: [heldAt(-0.2, -1.1), heldAt(-1.98, -1.1)], spear: [heldAt(-0.2, -1.1), heldAt(-2.55, -1.1)] };
 const SABER_LINE = [new THREE.Vector3(0, -0.16, 0), new THREE.Vector3(0, -1.28, 0)];   // (the saber slot sits on the fist's grip)
 const STAFF_LINE = [new THREE.Vector3(0, -1.02, 0), new THREE.Vector3(0, 1.02, 0)];
 // a Mandalorian's two-handed arms, longer at the end they strike with (enemies/mesh.js)
@@ -42,6 +46,8 @@ export function foeBlade(e, outB, outT){
   let node = null, line = null;
   if (u.staff){ node = u.staff; line = LONG_LINE[e.t.weapon] || STAFF_LINE; }
   else if (u.saber && u.weaponArm){ node = u.saber; line = SABER_LINE; }   // a saber in its own slot: tipped or reversed in the fist (enemies/foestance.js)
+  else if (u.heldBone && HELD_LINE[u.held || 'maul']){ node = u.heldBone; line = HELD_LINE[u.held || 'maul']; }
+  else if (u['fore:weaponArm'] && FORE_LINE[e.t.weapon]){ node = u['fore:weaponArm']; line = FORE_LINE[e.t.weapon]; }
   else if (u.weaponArm){ node = u.weaponArm; line = ARM_LINE[e.t.weapon || 'maul'] || ARM_LINE[u.held]; }   // (held: what its own model has in its hand, when its type's weapon isn't it)
   if (!node || !line) return false;
   node.updateWorldMatrix(true, false);

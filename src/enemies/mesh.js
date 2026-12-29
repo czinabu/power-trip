@@ -762,7 +762,7 @@ const GREAT_TILT = [-0.35, 0, 0];   // how far a brute's vibrosword is tipped up
 /* the weapons with a WRIST to turn in: the hand on a bone of its own ('wrist'), and what it holds on another in it ('heldBone':
    a haft slides through the fist), so at rest a weapon needn't run on down the forearm like a longer arm (enemies/rest.js).
    Both stay straight in a fight. Each one's tilt in the fist, as it is modelled below */
-export const REST_TILT = { sword: [0], maul: [0], greatsword: GREAT_TILT, pike: [-1.1], pistol: [0], deto: [0] };
+export const REST_TILT = { sword: [0], maul: [0], greatsword: GREAT_TILT, pike: [-1.1], spear: [-1.1], commander: [0], pistol: [0], deto: [0] };
 export function weaponArm(k, t, w){
   const a = k.slot('weaponArm', k.root, [(k.shx ?? FRAME.shx)*w, 1.74, 0.04], [-0.35, 0, 0]);
   const GR = { sword: 0.024, saber: 0.028, pistol: 0.026, pike: 0.026, spear: 0.03 };   // the handle each fist closes round (a maul's haft: 0.034)

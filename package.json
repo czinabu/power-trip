@@ -126,6 +126,7 @@
     "smoke:duel-strafe": "node tools/smoke/duel-strafe.mjs",
     "smoke:duel-footwork": "node tools/smoke/duel-footwork.mjs",
     "smoke:block-dirs": "node tools/smoke/block-dirs.mjs",
+    "smoke:foe-swings": "node tools/smoke/foe-swings.mjs",
     "smoke:duel-aim": "node tools/smoke/duel-aim.mjs",
     "smoke:duel-skill": "node tools/smoke/duel-skill.mjs",
     "smoke:sandbox-duel": "node tools/smoke/sandbox-duel.mjs",

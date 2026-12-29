@@ -19,6 +19,7 @@ import { shownName } from '../data/named-looks.js';
 import { storyHero } from '../data/campaign.js';
 import { diffTellMul } from '../data/difficulty.js';
 import { quickStrike, windupPose } from '../enemies/duel.js';
+import { callCut } from '../enemies/cut-lay.js';
 import { ready, takeFoe, giveFoe, openFoe, faceTo, closeOn, nearHero } from './twists/foehand.js';
 import { TW } from './twists/kit.js';
 import { comms, commsShowing } from './story.js';
@@ -127,5 +128,6 @@ function cut(e, k){
 function drawn(e, side, k){
   const a = e.group.userData.weaponArm;
   e.plan = { side, cut: null, c: null, w0: [-0.35, 0, a ? a.rotation.y : 0] }; windupPose(e, k); e.plan = null;
+  callCut(e, side, Math.min(1, k / 0.76));   // (the blade out on that side, as any foe's cut is drawn back)
 }
 function lowered(e, k){ const a = e.group.userData.weaponArm; if (a){ a.rotation.x += (0.15 - a.rotation.x) * k * 0.2; a.rotation.z += (0 - a.rotation.z) * k * 0.2; } }

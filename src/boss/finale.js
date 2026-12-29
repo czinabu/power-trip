@@ -516,7 +516,7 @@ function endSig(e, cut){
   if (!M) return;
   F.sig = null;
   if (M.mv.end) M.mv.end(e, C, M, cut);
-  e.legMode = null; e.upperMode = null; e.hyper = false; e.ward = null; e.kneel = 0; e.kneelOne = 0;
+  e.legMode = null; e.upperMode = null; e.blow = null; e.hyper = false; e.ward = null; e.kneel = 0; e.kneelOne = 0;
   e.group.visible = true;
   if (e.state === 'sig'){ e.state = 'recover'; e.st = 0.35; }
   const cfg = F.def.moves[M.id];

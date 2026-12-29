@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { liftRest } from './rest.js';
 import { liftHold } from './foestance.js';
+import { liftCut } from './cut-lay.js';
 
 export const FLOW = {
   time: { windup: 0.16, strike: 0.08, recover: 0.24, stagger: 0.14, lock: 0.12, block: 0.1, other: 0.18 },   // s to settle on the new pose, by the state it is in
@@ -65,6 +66,7 @@ function build(g){
 /* before the foes are posed: every joint back as the AI left it. One that something else has moved since (a clash that
    knocks the weapon, a finisher) keeps where it was put, and what was left of its blend is dropped */
 export function flowReset(e){
+  if (e.cutLay) liftCut(e);   // (the cut drawn over it: cut-lay.js)
   liftRest(e);
   if (e.hold) liftHold(e);   // (a held guard laid over it: foestance.js)
   const F = e.flow;
@@ -83,6 +85,7 @@ export function flowReset(e){
 export function flowDrop(e){ if (e.flow){ flowReset(e); for (const L of [e.flow.tracks, e.flow.late]) for (const t of L){ t.off.set(0, 0, 0); t.offV.set(0, 0, 0); t.seen = 0; } } }
 
 export function flowPose(e, g, dt){
+  if (e.cutLay) liftCut(e);
   const F = e.flow || (e.flow = build(g));
   const st = e.dead ? 'ragdoll' : e.state, pl = e.plan, B = e.blockLine && e.blockAt;
   // what it is doing, as far as its pose goes

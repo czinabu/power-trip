@@ -22,20 +22,88 @@ export const HALF = 192;   // m from the middle to the edge
 export const RIVER = [[-64, -194], [-68, -131], [-50, -93], [-48, -54], [-16, -24], [24, -14], [60, 10], [92, 29]];
 export const OUTFLOW = [[134, 50], [157, 58], [173, 74], [194, 82]];
 export const LAKE = { x: 114, z: 36, a: 42, b: 29 };
+export const FORGE_APPROACH=[[96,-84],[96,-69],[111,-62],[132,-69],[139,-84],[139,-95.7]];
 export const PATHS = [   // [points…], half-width
-  [[[0, 137], [-4, 118], [-10, 88], [0, 48], [6, 12], [9, -18], [4, -54], [10, -90], [3, -120], [1, -142]], 3],
+  [[[0, 137], [-4, 118], [-10, 88], [0, 48], [6, 12], [9, -18], [4, -54], [10, -79], [0, -90], [0, -140], [0, -142]], 3],
   [[[-10, 88], [-40, 76], [-82, 68], [-112, 26], [-108, -18], [-122, -54], [-128, -72]], 2.4],
   [[[0, 48], [35, 58], [67, 66], [99, 84], [124, 104]], 2.4],
-  [[[4, -54], [45, -67], [83, -88], [104, -100]], 2.4],
+  [[[4, -54], [45, -67], [83, -88], ...FORGE_APPROACH, [122, -106]], 2.4],
   [[[-4, 118], [-20, 125], [-33, 127]], 1.8],
 ];
 /* THE LAND: hills that roll up out of the valley floor and back into it, [x, z, half-length along x, along z, how high]. You walk
    straight over every one (world/collision.js moundY `bell`), and so does a path. Never under water, a waystone or a quest's ground */
-export const SEEING = [0, -147, 54, 44, 17];
+export const SEEING = [0, -147, 54, 44, 24];
 export const HILLS = [SEEING, [-54, 18, 34, 27, 8], [34, 32, 21, 14, 3.4], [60, -62, 36, 30, 9], [72, 100, 31, 22, 6], [-14, -84, 17, 22, 4.5], [-162, -14, 42, 42, 14], [-112, 134, 46, 34, 12],
   [172, 140, 30, 46, 13], [154, -34, 44, 34, 11], [-122, -160, 40, 28, 12], [84, -164, 44, 32, 13], [-80, -38, 22, 24, 5.5], [30, -112, 16, 20, 4], [-172, 118, 34, 40, 15], [176, -120, 34, 50, 16]];
 const bell = (h, x, z) => { const q = ((x - h[0]) / h[2]) ** 2 + ((z - h[1]) / h[3]) ** 2; return q < 1 ? h[4] * (1 - q) ** 2 : 0; };
-export const landY = (x, z) => HILLS.reduce((y, h) => Math.max(y, bell(h, x, z)), 0);
+// A broad ancient highland cut by its central valley. Flat shelf crowns and
+// worn uneven flanks read as real landforms, rather than detached round hills.
+// [x,z,axes,height,flat inner radius,rotation], metres. Existing low pads remain.
+const SHELVES=[[-103,151,54,34,24,.42,-.24],[163,143,29,40,22,.34,.12],[-165,-16,30,48,24,.32,-.20],[166,-118,35,47,24,.35,.22],[-25,73,33,26,4,.22,.18],[34,-117,26,31,11,.23,-.21]];
+export const FORGE_COURT={x:122,z:-106,y:13,r:22};
+const legacyHills=[[0,-147,54,44,17],...HILLS.slice(1)];
+const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+function shelf(s,x,z){const [cx,cz,a,b,h,k,ang]=s,dx=x-cx,dz=z-cz,c=Math.cos(ang),sn=Math.sin(ang),u=(dx*c+dz*sn)/a,v=(dz*c-dx*sn)/b;
+  const theta=Math.atan2(v,u),r=Math.hypot(u,v)*(1+.055*Math.sin(theta*3+.9)+.04*Math.cos(theta*5-1.2));return h*(1-ease((r-k)/(1-k)));}
+// The old coordinates are gameplay: protect the story's true ground datum,
+// including a two-metre interpolation apron and smooth transitions outside it.
+const circles=[[-86,74,8],[-118,60,27],[-11,131,8],[-97,43,5],[-116,12,5],[-111,-22,5],[-121,-48,16],[-127,-82,16],[-132,-103,26],[-45,128,16],[107,74.5,8],[114,69.6,8],[126,106,19],[116.5,112.5,8],[-56,-164,10],
+  [13,131,8],[-62,66,8],[16,8,8],[-100,-10,8],[62,57,8],[15,-92,8],[96,-84,8]];
+const rects=[[-66,168,66,192],[-35,130,35,172],[46,126,92,168],[-32,94,30,134],[-174,33,-87,98],[98,64,128,92]];
+function reserve(x,z){let k=1;
+  for(const [a,b,r] of circles)k=Math.min(k,ease((Math.hypot(x-a,z-b)-r-2)/8));
+  for(const [x0,z0,x1,z1] of rects)k=Math.min(k,ease((Math.hypot(Math.max(0,x0-x,x-x1),Math.max(0,z0-z,z-z1))-2)/8));
+  // Never bury the water or the two approachable shores.
+  const lakeR=Math.hypot((x-LAKE.x)/(LAKE.a+6),(z-LAKE.z)/(LAKE.b+6));k=Math.min(k,ease((lakeR-1)*4));
+  for(const line of [RIVER,OUTFLOW])for(let i=1;i<line.length;i++){const [a,b]=line[i-1],[c,d]=line[i],dx=c-a,dz=d-b,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));k=Math.min(k,ease((Math.hypot(x-a-t*dx,z-b-t*dz)-10)/8));}
+  return k;
+}
+// Three equal flights, two genuine landings, exact tread top is the collision
+// datum. The carved ground beneath follows the grade but stays below the stone.
+export const PILGRIM={x:0,z0:-90,z1:-140,half:3.8,rise:.4,tread:.7,flights:[{z:-90,y:0},{z:-108,y:8},{z:-126,y:16}]};
+export function pilgrimSteps(){const out=[];
+  for(const [flight,f] of PILGRIM.flights.entries()){
+    for(let i=0;i<20;i++){const h=+(f.y+(i+1)*PILGRIM.rise).toFixed(3);out.push({t:'pilgrimstep',x:PILGRIM.x,z:f.z-(i+.5)*PILGRIM.tread,h,hx:PILGRIM.half,hz:PILGRIM.tread/2+.008,base:Math.max(0,h-.85),flight,i});}
+    if(flight<2)out.push({t:'pilgrimlanding',x:PILGRIM.x,z:f.z-16,h:f.y+8,hx:4.5,hz:2.008,base:f.y+7.1,flight});
+    else out.push({t:'pilgrimlanding',x:PILGRIM.x,z:-141.5,h:24,hx:3.8,hz:1.508,base:23.1,flight});
+  }
+  return out;
+}
+export function pilgrimGrade(z){if(z>=PILGRIM.z0)return 0;if(z<=PILGRIM.z1)return 24;
+  for(const f of PILGRIM.flights){if(z<=f.z&&z>=f.z-14)return f.y+(f.z-z)*(8/14);if(z<f.z-14&&z>=f.z-18)return f.y+8;}return 24;}
+// A switchback to the old forge deliberately approaches from the lower
+// shore instead of shooting straight up a steep 13m bank by its waystone.
+let forgeRoute=null;
+function forgeGrade(x,z){if(!forgeRoute){const line=smooth(PATHS[3][0],1),D=[0];for(let i=1;i<line.length;i++)D.push(D[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]));const at=p=>line.reduce((b,q,i)=>Math.hypot(q[0]-p[0],q[1]-p[1])<Math.hypot(line[b][0]-p[0],line[b][1]-p[1])?i:b,0);const a=at(FORGE_APPROACH[0]),b=at(FORGE_APPROACH.at(-1));forgeRoute={line,D,begin:D[a]+13,end:D[b]-3,a:Math.max(1,a-12),b:Math.min(line.length-1,b+5)};}
+  const {line,D,a,b,begin,end}=forgeRoute;let best=Infinity,s=0;
+  for(let i=a;i<=b;i++){const q=line[i-1],p=line[i],dx=p[0]-q[0],dz=p[1]-q[1],t=Math.max(0,Math.min(1,((x-q[0])*dx+(z-q[1])*dz)/(dx*dx+dz*dz))),d=Math.hypot(x-q[0]-t*dx,z-q[1]-t*dz);if(d<best){best=d;s=D[i-1]+t*(D[i]-D[i-1]);}}
+  return {d:best,y:FORGE_COURT.y*ease((s-begin)/(end-begin))};}
+function rawHeight(x,z){
+  let old=0;for(const h of legacyHills)old=Math.max(old,bell(h,x,z));
+  let y=old;for(const s of SHELVES)y=Math.max(y,shelf(s,x,z));
+  y=Math.max(y,shelf([0,-147,55,52,24,.34,0],x,z));
+  y=Math.max(y,shelf([FORGE_COURT.x,FORGE_COURT.z,50,52,FORGE_COURT.y,.50,-.24],x,z));
+  const fd=Math.hypot(x-FORGE_COURT.x,z-FORGE_COURT.z),mask=reserve(x,z);
+  if(fd<30)y=FORGE_COURT.y+(y-FORGE_COURT.y)*ease((fd-22)/8);
+  // Flat ring foundations stay exactly thirteen metres high. Outside its
+  // crown, blend to the waystone's low datum through the surrounding land.
+  const courtMask=fd<26?1+(mask-1)*ease((fd-22)/4):mask;
+  y=old+(y-old)*courtMask;
+  if(x>76&&x<157&&z>-118&&z<-49&&fd>21.5){const q=forgeGrade(x,z),cross=1-ease((q.d-4.3)/7.5);y=y+(q.y-y)*cross;}
+  if(fd<=21.5)y=FORGE_COURT.y;
+  // Real path cutting through the north mound: at least 10m of flat cross
+  // section to the staircase edges, with a continuous bank beyond it.
+  if(z<=PILGRIM.z0+3&&z>=PILGRIM.z1-1){const toward=ease((z-PILGRIM.z1+1)/1)*ease((PILGRIM.z0+3-z)/3),cross=1-ease((Math.abs(x-PILGRIM.x)-5)/8),route=Math.max(0,pilgrimGrade(z)-.28);y=y+(route-y)*cross*toward;}
+  return Math.max(0,y);
+}
+// A single authoritative triangulated heightfield. Collision and mesh sample
+// the same triangles (not different radial approximations) at all coordinates.
+export const TERRAIN_STEP=2, TERRAIN_N=HALF*2/TERRAIN_STEP;
+let heights=null;
+export function terrainGrid(){if(!heights){const n=TERRAIN_N+1;heights=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++)heights[j*n+i]=rawHeight(-HALF+i*TERRAIN_STEP,-HALF+j*TERRAIN_STEP);}return {heights,n:TERRAIN_N,step:TERRAIN_STEP,half:HALF};}
+export function landY(x,z){if(Math.abs(x)>HALF||Math.abs(z)>HALF)return 0;
+  const {heights:H,n,step}=terrainGrid(),ix=(x+HALF)/step,iz=(z+HALF)/step,i=Math.min(n-1,Math.floor(ix)),j=Math.min(n-1,Math.floor(iz)),u=ix-i,v=iz-j,k=j*(n+1)+i,a=H[k],b=H[k+1],c=H[k+n+1],d=H[k+n+2];return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);
+}
 export const THO_YOR = { x: 52, z: -520, y: 330, k: 4.4 };   // where the old ship hangs, over its tower of rock (k: how many times the model's 46 m)
 export const YARD = [46, 126, 92, 168];
 

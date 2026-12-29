@@ -18,6 +18,7 @@
 // the ambient-occlusion pass. Every sway is in the vertex shader: the CPU does nothing per frame but bump a clock.
 
 import * as THREE from 'three';
+import { landY as tythonLandY } from '../data/zone-tython.js';
 import { shared, solids, hazardZones, player } from '../state.js';
 import { toonUnique } from './ink.js';
 import { qualityLevel } from '../engine/quality.js';
@@ -131,6 +132,7 @@ export function buildGrass(T, L){
       for (let x = Math.max(0, Math.floor(x0 + R)); x <= Math.min(W - 1, Math.floor(x1 + R)); x++) blocked[z * W + x] = 1;
   };
   for (const s of solids){
+    if(s.terrain==='tython')continue;
     if (s.y0 > 0.5) continue;   // an overhead slab: grass grows under it
     if (s.box) mark(s.x - s.hx - 0.3, s.z - s.hz - 0.3, s.x + s.hx + 0.3, s.z + s.hz + 0.3);
     else mark(s.x - s.r - 0.3, s.z - s.r - 0.3, s.x + s.r + 0.3, s.z + s.r + 0.3);
@@ -139,7 +141,7 @@ export function buildGrass(T, L){
   for (const [x0, z0, x1, z1] of shared.grassClear || []) mark(x0, z0, x1, z1);
   const mounds = shared.grassMounds || [];
   const groundAt = (x, z) => {   // the top of any mound under (x, z): a flattened dome
-    let y = 0;
+    let y = L.layout==='zoTython'?tythonLandY(x,z):0;
     for (const m of mounds){
       const dx = (x - m.x) / m.rx, dz = (z - m.z) / m.rz, d2 = dx * dx + dz * dz;
       if (d2 < 1) y = Math.max(y, m.bell ? m.h * (1 - d2) ** 2 : m.h * Math.sqrt(1 - d2));

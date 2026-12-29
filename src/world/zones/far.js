@@ -13,6 +13,7 @@ import { toonUnique } from '../ink.js';
 import { butte, rng } from '../shapes.js';
 import { elderArms, elderCrown, farPine } from './tython-look.js';
 import { broadleafSilhouette } from './tython-nature.js';
+import { terrainGrid } from '../../data/zone-tython.js';
 
 const PI = Math.PI, cyl = (r0, r1, h, n = 5) => new THREE.CylinderGeometry(r0, r1, h, n, 1, true).translate(0, h / 2, 0), pick = (R, l) => l[R() * l.length | 0];
 // each kind far off: [geometry, colour]…, its foot on the group's zero
@@ -23,6 +24,8 @@ const FAR = {
   spire: (p, C) => [[butte(p.r * 0.98, p.h, p.s % 991, { slim: 0.95, seg: 12, flat: 1, skirt: 0.2 }), C.rock]],
   crag: (p, C) => p.h < 3 ? [] : [[butte(p.r * 0.98, p.h, p.s % 991, { slim: 0.35, seg: 10, flat: 1, skirt: 0.12 }), C.rock]],
   column: (p, C) => [[cyl(p.r * 0.88, p.r, p.h, 8), C.stone]],
+  forgecolumn: (p,C)=>[[cyl(p.r*.88,p.r,p.h,8),C.stone]],
+  forgehearth:(p,C)=>[[cyl(p.r,p.r,.5,12),C.stoneD??C.stone],[cyl(p.r*.55,p.r*.55,.7,12).translate(0,.5,0),C.stone]],
   ridgetent: (p, C) => [[new THREE.CylinderGeometry(1.7, 1.7, 3.9, 3, 1).rotateZ(PI / 2).rotateY(PI / 2).scale(1, 0.82, 1).translate(0, 0.72, 0).rotateY(p.yaw), p.s % 3 === 1 ? C.canvasD : C.canvas]],
   barrack: (p, C) => { const al = p.hx > p.hz, w = al ? p.hz : p.hx, l = al ? p.hx : p.hz, g = new THREE.CylinderGeometry(w, w, l * 2, 10, 1, false, 0, PI).rotateZ(PI / 2).rotateY(PI / 2).scale(1, p.h / w, 1); return [[al ? g.rotateY(PI / 2) : g, C.imp]]; },
   dwelling: (p, C) => [[new THREE.BoxGeometry(p.hx * 2, p.h, p.hz * 2).translate(0, p.h / 2, 0), C.adobe]],
@@ -48,6 +51,15 @@ export function farChunk(c, pal, root){
   c.far = new THREE.Mesh(mergeGeometries(parts), mat); c.far.name = 'zone-far'; Object.assign(c.far.userData, { noBake: true, passThrough: true, noLens: true, noOutline: true }); root.add(c.far);
 }
 export function layHills(plan, root){
+  if(plan.tythonTerrain&&shared.floorMesh){
+    const {heights,n,step,half}=terrainGrid(),N=n+1,P=[],U=[],I=[];
+    for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+      P.push(-half+i*step,heights[j*N+i],-half+j*step);U.push(i/n,1-j/n);
+      if(i<n&&j<n){const a=j*N+i,b=a+1,c=a+N,d=c+1;I.push(a,c,b,b,c,d);}
+    }
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();g.computeBoundingSphere();
+    const m=new THREE.Mesh(g,shared.floorMesh.material);m.name='tython-carved-terrain';m.receiveShadow=true;m.castShadow=qualityLevel()!=='low';Object.assign(m.userData,{noBake:true,passThrough:true,noLens:true,noOutline:true});root.add(m);shared.floorMesh.visible=false;return;
+  }
   const hills = plan.pieces.filter(p => p.t === 'hill'), floor = shared.floorMesh; if (!hills.length || !floor) return;
   const W = shared.arenaHalf * 2, D = (shared.arenaHalfZ || shared.arenaHalf) * 2, P = [], U = [], N = [], I = [], nr = 20, na = 56;
   for (const h of hills){

@@ -176,7 +176,7 @@ export function tierCornice(S,m,hx,hz,h){
     P=[], I=[];
   for(const [y,x,z] of rows)P.push(-x,y,-z,-x,y,z,x,y,z,x,y,-z);
   for(let i=0;i<rows.length-1;i++)for(let j=0;j<4;j++){
-    const a=i*4+j,b=i*4+(j+1)%4;I.push(a,a+4,b,b,a+4,b+4);
+    const a=i*4+j,b=i*4+(j+1)%4;I.push(a,b,a+4,b,b+4,a+4);
   }
   // Cap closes the top of the molding so it reads from the approach and from
   // above. The middle of the tier remains the same original stone body.

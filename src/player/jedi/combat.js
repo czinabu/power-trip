@@ -65,6 +65,7 @@ import { woodOn } from '../../game/wood.js';
    anything shorter is a click, and gets the form's spin (the Sarlacc Advance and the rest: pickSpin). */
 export const FLOW = { open: 0.4, at: 0.8, rushed: 0.9, early: 0.09, late: 0.2, spinHold: 0.14 };
 
+const pointed = c => !!c && (c.w || c.s || c.a || c.d || c.fa != null);
 export function tryAttack(flow = false, input = null){
   // the blade is MID-FLIGHT (thrown) — no saber strikes until it returns to your hand. Force powers still work.
   if (shared.saberProj){
@@ -85,7 +86,7 @@ export function tryAttack(flow = false, input = null){
     const sw = player.swing;
     if (!player.fin.scripted && sw?.finLast && sw.applied && sw.t >= sw.dur * FLOW.open && !player.queuedAtk){
       sw.queuedCut = input; player.queuedAtk = true;
-    }
+    } else if (player.queuedAtk && sw && pointed(input)) sw.queuedCut = input;
     return;
   }
   // input buffering: one press queues the next cut, whenever in the swing it comes (never more than one).
@@ -99,7 +100,9 @@ export function tryAttack(flow = false, input = null){
       if (G.gt - sw.at < FLOW.early) return;
       sw.rushed = true;
     }
-    if (!player.queuedAtk) sw.queuedCut = input;   // the one queued press owns its direction
+    // (still one cut in the queue, and the newest press says where it comes from: mashing while you change sides used to
+    // send the first press's side. A press with no direction doesn't rub out one that had it)
+    if (!player.queuedAtk || pointed(input)) sw.queuedCut = input;
     player.queuedAtk = true;
     return;
   }

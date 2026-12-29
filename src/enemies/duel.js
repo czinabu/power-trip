@@ -60,10 +60,10 @@ const GUARDING = { chase: 1, recover: 1 };
 const GUARD_ANG = { R: 0, H: 90, L: 180, Lo: 270 };   // where on the clock each guard's arc is centred (DUEL.arc)
 const angDist = (a, b) => Math.abs((((a - b) % 360) + 540) % 360 - 180);
 /* where on the clock round the body an angle cut arrives (DUEL.arc): its angle, carried toward the top for a high flat
-   cut and the bottom for a low one; null for a keyed cut (thrust, back strike, finisher, riposte), which keeps its line */
+   cut and the bottom for a low one; null for a keyed cut (thrust, back strike, the string's own finisher, riposte), which keeps its line */
 export function arrival(sw){
   const pat = sw && sw.pat;
-  if (!pat || pat.ang == null || sw.riposte || sw.step === 2 && !sw.flick) return null;
+  if (!pat || pat.ang == null || sw.riposte) return null;
   const A = DUEL.arc, c = Math.abs(Math.cos(pat.ang * Math.PI / 180));
   const to = pat.h === 'high' ? 90 : pat.h === 'low' ? 270 : null;
   if (to == null) return pat.ang;
@@ -113,8 +113,8 @@ export function drainBreath(e, amt){
    the far side (D sweeps left → right, so it arrives on the LEFT), the overhead and finisher come down HIGH. */
 export function cutLine(sw){
   if (!sw || !sw.pat) return 'H';
-  if (sw.step === 2 || sw.riposte) return 'H';
-  return patLine(sw.pat);
+  if (sw.riposte && !sw.ripLine) return 'H';
+  return patLine(sw.pat);   // (the third cut too, when you aimed it: it was answered as an overhead whatever side it came from)
 }
 // the line a cut pattern comes in on, whatever the swing
 function patLine(pat){

@@ -37,4 +37,3 @@ for(const name of ['djem-finisher','repulse']){
  console.log('PASS',name,'intentional rings',large(b).length,'damage unchanged');
 }
 console.log('Crowd Focus regression: PASS');
-

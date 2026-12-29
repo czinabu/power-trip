@@ -247,7 +247,15 @@ function attach(c, slot){
     }
   });
   c.on('error', () => {});
+  /* THE OTHER SIDE VANISHED — a crash, a dead battery, the network gone: nothing says goodbye. PeerJS waits for the browser's
+     older sign (iceConnectionState 'failed'), which the side that was called never gets: it stays 'disconnected' for good. So a
+     guest who vanished stood in the host's game for ever, hunted by foes and holding a seat. connectionState does say it, some
+     20 s after the last word, and nothing brings a failed link back. */
+  const pc = c.peerConnection;
+  if (pc) pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'failed') c.close(); });
 }
+// closing the page is a goodbye: the others hear it at once, not after those 20 s (they take it as a dropped link)
+if (typeof window !== 'undefined') window.addEventListener('pagehide', () => { for (const c of [conn, ...conns.values()]) if (c) try { c.close(); } catch(e){} });
 
 /* THE HOST'S LOCK (invite.js): no new players while it's on; those already in (and any who drop and come back) still are */
 export function setLocked(on){

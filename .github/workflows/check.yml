@@ -46,6 +46,7 @@ jobs:
           - { name: menus and settings, suites: 'smoke:menus smoke:cursor smoke:settings smoke:start smoke:crash smoke:hud smoke:bodies smoke:orvane' }
           - { name: home and worlds, suites: 'smoke:home-story smoke:coop-home-story smoke:tavi-home smoke:flight smoke:coop-flight' }
           - { name: valley places, suites: 'smoke:valley-places smoke:last-ferry smoke:open-door smoke:force-grand smoke:not-yet' }
+          - { name: the temple, suites: 'smoke:temple smoke:coop-temple smoke:coop-temple-walk smoke:hitches' }
           - { name: portraits and photos, suites: 'smoke:portrait smoke:photo smoke:routes smoke:leap smoke:brutes smoke:runner smoke:kesh-turn' }
     name: ${{ matrix.name }}
     steps:
@@ -85,6 +86,8 @@ jobs:
       - run: npm run smoke:animation-contract
       - run: npm run smoke:hero-head
       - run: npm run smoke:hero-ally-visual
+      - run: npm run temple:check
+      - run: npm run units:check
       - run: npm run balance:check
       - run: npm run sounds:check
       - name: Roadmap entries live one per file in src/data/roadmap/ (see its README)

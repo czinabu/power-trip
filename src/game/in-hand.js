@@ -83,12 +83,12 @@ function stand(x, y, z, yaw){
 }
 // the squad is still about while it plays, and its people were put down where the squad may be standing: whoever is in somebody's
 // place gives it up, at once as the picture opens or a beat puts somebody down (jump) and as fast as he comes in between (the squad runs to its places). One who has been
-// told where to stand (a.ord: bodies.js squadAt) only gives way to somebody he would be standing in. A guest's squad is the host's
+// told where to stand (a.ord: bodies.js squadAt) only gives way to somebody he would be standing in, and faster than he can run: he is on his way there. A guest's squad is the host's
 function squadClear(dt, jump){
   const all = allies.filter(a => !a.net && a.group.visible && a.state !== 'down'); if (!all.length) return;
   const cast = castSpots(); if (T.me) cast.push(playerPos());
   for (const a of all){
-    const p = a.group.position, need = a.ord ? CLEAR * 0.6 : CLEAR, most = jump ? 9 : 6 * dt; let mx = 0, mz = 0;
+    const p = a.group.position, need = a.ord ? CLEAR * 0.6 : CLEAR, most = jump ? 9 : (a.ord ? 14 : 6) * dt; let mx = 0, mz = 0;
     for (const q of [...cast, ...all.filter(o => o !== a).map(o => o.group.position)]){
       const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz); if (d >= need || Math.abs(p.y - q.y) > 1.5) continue;
       const k = need - d; mx += d > 0.01 ? dx / d * k : k; mz += d > 0.01 ? dz / d * k : 0;

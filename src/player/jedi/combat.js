@@ -664,7 +664,9 @@ function kickCue(){
   const side = one.kd.dot(rightV());
   p.kickSide = side < -0.12 ? -1 : 1;   // visual support leg; the strike cone never turns or homes
   const handsBusy = p.atkT > 0 || p.fin || p.blockHeld || p.deflectAnim || p.castT > 0 || p.dashT > 0 || p.rollT > 0 || p.mainAway || p.offAway;
-  if (one.gap <= 0.7){
+  // The walking body gap plus the existing E step makes these strikes readable
+  // at ordinary close-duel distance, not only while the two rigs overlap.
+  if (one.gap <= 0.95){
     if (!handsBusy && heldGrip() === 'regular' && FREE_OFF.has(G.stance) && saberPose.live && saberPose.two * saberPose.reach < 0.08) return one.gap <= 0.38 ? 'elbow' : 'punch';
     return 'knee';
   }

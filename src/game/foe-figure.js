@@ -8,7 +8,7 @@
 // drawn (all but its weapon). Once a frame, after everything has posed it, the figure is laid over it here:
 //   · the trunk, the head and the feet turn as its do, the legs solved to its feet
 //   · the arms are solved so the fists close on the weapon where that body holds it, so blades meet where they always did
-//   · a part a cut took off (enemies/scars.js) is gone from the figure too, and the piece that flies is the figure's
+//   · a cut goes through the figure where it went through the body (enemies/scars.js), and the piece that flies is the figure's
 //   · the marks on the body's armour, a saber's cuts and a bolt's scorches, show on the figure (enemies/figure-marks.js)
 // Looks only: nothing in the game reads a figure.
 
@@ -69,9 +69,8 @@ function put(g, name){
   if (!F) return null;
   F.fresh = true; F.hid = []; u.figure = F.target;   // (tests and tools find it there)
   F.pairs = pairs(u, F.target.rig);
-  // for a cut (enemies/scars.js): the figure's own joint for one of the body's, and what the body holds below it
+  // for a cut (enemies/scars.js): the figure's own joint for one of the body's
   u.figJoint = R => (F.pairs.find(p => p[0] === R) || [])[1] || null;
-  u.figHeld = R => HELD.map(k => u[k]).filter(o => { for (let p = o; p; p = p.parent) if (p === R) return true; return false; });
   g.updateWorldMatrix(true, true);
   // the size its shoulders ask for: the body's, standing (the weapon arm's slot is at 1.74 in every one of them)
   const sh = armOf(u);
@@ -87,7 +86,9 @@ function put(g, name){
 function drop(g, F){
   worn.delete(g);
   if (!F) return;
-  F.root.removeFromParent(); g.userData.figure = g.userData.figJoint = g.userData.figHeld = null;
+  F.root.removeFromParent(); g.userData.figure = g.userData.figJoint = null;
+  for (const undo of (F.target.mend || []).reverse()) while (undo.length) undo.pop()();   // (whole again: enemies/slice.js)
+  F.target.mend = null;
   const caps = []; F.root.traverse(o => { if (o.userData.cap) caps.push(o); });   // (the wounds of a part it lost)
   for (const o of caps) o.removeFromParent();
   clearMarks(F.marks);
@@ -119,7 +120,6 @@ const _cq = Q(), _tq = Q(), _q = Q(), _q2 = Q(), _a = V(), _b = V(), _M = V(), _
 // a joint of the body, in the figure's own frame: where it is, and how it is turned
 const at = (o, out) => out.setFromMatrixPosition(o.matrixWorld).applyMatrix4(_inv);
 const turn = (o, out) => out.setFromRotationMatrix(_r.extractRotation(_m.multiplyMatrices(_inv, o.matrixWorld)));
-const gone = (o, k) => { if (o && o.userData.cut) k.scale.setScalar(1e-4); else if (k.scale.x < 0.5) k.scale.setScalar(1); };
 
 // each part a cut can take: the body's joint, and the figure's
 const pairs = (u, R) => [[u.head, R.head], [u.chest, R.torso], [armOf(u), R.armR.sh], [u.offArm, R.armL.sh],
@@ -153,7 +153,6 @@ function step(g, F, dt){
   BODY_FIT.x = B ? B.x : 1; BODY_FIT.z = B ? B.z : 1;
   const inR = weaponHand(R, u), inL = offHand(R, u);
 
-for (const [o, k] of F.pairs) gone(o, k);
   if (F.marks) copyMarks(F.marks, u, F.target);
   glow(F, u.bodyMat);
   blink(T, dt); express(T, dt, { talk: !!(u.jaw && u.jaw.rotation.x > 0.03) });

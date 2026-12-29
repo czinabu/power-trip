@@ -27,7 +27,8 @@ const jedi = () => {
   e.hp = 2; T.hit(e, 50); T.step(2); T.need(e.spared && e.state === 'spared', 'a beaten partner did not yield: ' + e.state);
   T.need(T.until(() => !enemies.includes(e), 400), 'who yielded never left');
   const g = call('grunt'); g.hp = 2; T.hit(g, 50); T.step(5); T.need(g.dead && !g.spared, 'a grunt would not go down');
-  let cut = 0; g.group.traverse(o => { if (o.userData.severed) cut++; }); T.need(!cut, 'a limb came off');
+  const sure = (x) => { for (let i = 0, V = player.group.position.constructor; i < 30; i++){ const m = GAME.scars.severLimbs(x, new V(0, 0, 1), 1, { travel: new V(1, 0, 0) }); if (m) return m; } return 0; };
+  T.need(!sure(g), 'a limb came off to a wooden saber'); wood.setWood(false); T.need(sure(g), 'the same blow with a lightsaber takes nothing: this test proves nothing'); wood.setWood(true); T.step(20);
   G.sandboxGod = false; T.tough = false; player.hp = 2; player.lastHurt = -99; GAME.hurtPlayer(60, new player.group.position.constructor(0, 0, 0)); T.step(5); T.tough = true;
   T.need(G.mode === 'play' && player.hp > 50, 'a beaten hero did not get up: ' + G.mode + ' ' + player.hp);
   GAME.sandboxClear(); T.step(10);

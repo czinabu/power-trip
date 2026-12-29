@@ -29,6 +29,7 @@ import { withSword, foeLook, dressType, dressedTypes, lookHooks } from '../enemi
 import { ensureStones } from '../game/routes/forcepath.js';
 import { ensurePosts } from '../game/routes/posts.js';
 import { findMaterials } from '../world/find-props.js';
+import { woundLooks } from '../enemies/scars.js';
 
 /* ---------- 1. SHADERS ----------
    three.js builds a shader program the first time a material variant is drawn, and again for every material when the
@@ -55,6 +56,7 @@ function buildSpecimens(){
   // the saber streaks (fx/trail.js): vertex-coloured, and see-through on both sides, so each draws as two programs (back
   // faces, then front). They used to build on the first fast swing of a session, a hitch mid-fight
   const cgeo = GEO.clone().setAttribute('color', new THREE.BufferAttribute(new Float32Array(GEO.attributes.position.count * 4), 4));   // RGBA, as the ribbon's
+  for (const m of woundLooks()) specimen(new THREE.Mesh(cgeo, m));   // (the face of a saber's cut: enemies/scars.js)
   for (const m of [glowTrailMat, darkTrailMat]) specimen(new THREE.Mesh(cgeo, m));
   specimen(new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)),
                           new THREE.LineBasicMaterial({ color: 0xbfe8ff })));   // grapple and Darksaber lines

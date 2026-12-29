@@ -33,6 +33,9 @@ smoke have no outline. The kit lives in `src/fx/ink.js`.
   glowing groove (`src/fx/saber-marks.js`). No rings, no wide sprays, and any screen flash is faint and tight. The flare is at full
   size on its first frame, because the hit's freeze holds there. Numbers: `src/data/saber-hits.js`. Film it:
   `tools/shots/saber-hits.mjs`. Area powers (repulse rings, slams, explosions) may still fill space; contact may not.
+- **A saber cuts where the blade went.** A killing cut parts the body along the plane the blade moved in, at the spot it met
+  (`src/enemies/scars.js` picks the parts, `src/enemies/slice.js` cuts the meshes; numbers: `src/data/cuts.js`). A new blade blow calls
+  `severLimbs` with what it knows of the blade, and never holds the body up: it falls on the blow. Test: `smoke:true-cuts`.
 - **Colour carries meaning.** Blade colour for saber and Force effects (`stance().blade`), green for healing and
   Judgement, gold for parries and ripostes, orange for explosives, blue-white for the jetpack and disruptor.
 

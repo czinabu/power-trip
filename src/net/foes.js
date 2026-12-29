@@ -25,7 +25,7 @@ import { S } from '../audio/sfx.js';
 import { MERC, tellGuestStruck } from '../game/alignment.js';
 import { finaleLook, finaleDress, adoptFinalePuppet, dropFinalePuppet, spawnFinale, guestPhase } from '../boss/finale.js';
 import { removeEnemy } from '../enemies/cleanup.js';
-import { severLimbs, applyCuts, champCuts } from '../enemies/scars.js';
+import { severLimbs, applyCuts, champCuts, packCuts, openCuts } from '../enemies/scars.js';
 import { defeatLife } from '../enemies/defeat.js';
 import { makeBossBar } from '../enemies/spawn.js';
 import { updateLegs } from '../enemies/gait.js';
@@ -98,7 +98,7 @@ function snapshot(){
       u.weaponArm ? r2(u.weaponArm.rotation.z) : 0, u.staff ? r2(u.staff.rotation.x) : 0,   // (the weapon's other axis: which line a guard or block covers)
       e.form || '',   // a form master's form: its blade colour (game/mission.js)
       u.weaponArm ? r2(u.weaponArm.rotation.y) : 0, r2(e.cutDrop || 0), e.cutTwist != null ? r2(e.cutTwist) : null, e.cut || 0,
-      duelRec(e), e.look || '', e.ff ? e.ff + '|' + e.rank : '', e.callName || '', waySent(e), beastSaid(e), raidSaid(e)]);   // (31: on a speeder in open country: speeder/raiders.js)   // (30: a wild animal, what it is up to: beasts/net.js)   // (29: its part in its side's way of fighting, enemies/ways.js)   // (28: a named foe's name, for the duel plate: ui/duel-plate.js)   // (27: a duellist's form and rank, enemies/foeform.js)   // (26: a saber wielder's look, data/saber-cast.js: the host's duel foe in its own face)   // a duellist's cut: a low sweep's yaw, the hips' drop, the chest's turn (enemies/duel.js); the limbs a saber has taken off (enemies/scars.js); a duellist's guard, posture and breath (duel.js duelRec)
+      duelRec(e), e.look || '', e.ff ? e.ff + '|' + e.rank : '', e.callName || '', waySent(e), beastSaid(e), raidSaid(e), e.cutAt ? packCuts(e.cutAt) : 0]);   // (32: where on each limb a saber went through: enemies/scars.js packCuts)   // (31: on a speeder in open country: speeder/raiders.js)   // (30: a wild animal, what it is up to: beasts/net.js)   // (29: its part in its side's way of fighting, enemies/ways.js)   // (28: a named foe's name, for the duel plate: ui/duel-plate.js)   // (27: a duellist's form and rank, enemies/foeform.js)   // (26: a saber wielder's look, data/saber-cast.js: the host's duel foe in its own face)   // a duellist's cut: a low sweep's yaw, the hips' drop, the chest's turn (enemies/duel.js); the limbs a saber has taken off (enemies/scars.js); a duellist's guard, posture and breath (duel.js duelRec)
   }
   const bs = shared.boss, bu = bs && bs.group.userData;
   const boss = bs && !bs.net ? [r2(bs.group.position.x), r2(bs.group.position.y), r2(bs.group.position.z), r2(bs.group.rotation.y), r2(bs.group.rotation.x),
@@ -141,7 +141,7 @@ on('hits', (m) => {
     felled = true;
     // the guest's killing cut takes the parts it went through on their screen (picked there off their blade: enemies/scars.js
     // pickCuts); the snapshot shows them to everyone. (An older guest sends no pick: the cut is rolled here.)
-    if (blade && cut != null){ const mask = champCuts(e, cut | 0); if (mask && (!(e.champion || e.warbringer) || Math.random() < 0.5)) applyCuts(e, mask, V3(kx, 0, kz)); }
+    if (Array.isArray(cut) || blade && cut != null){ const many = Array.isArray(cut), mask = champCuts(e, (many ? cut[0] : cut) | 0); if (mask && (!(e.champion || e.warbringer) || Math.random() < 0.5)) applyCuts(e, mask, V3(kx, 0, kz), many ? openCuts(cut.slice(1)) : undefined); }
     else if (blade) severLimbs(e, V3(kx, 0, kz), fin ? 0.8 : 0.4, false);
   }
   if (felled) sentAt = 0;   // a foe the guest felled: the next snapshot goes now, so they see it fall without waiting a beat
@@ -228,7 +228,7 @@ function applyRec(e, rec){
   e.want.arm = u.staff ? [sX ?? u.staff.rotation.x, 0, sZ] : u.weaponArm ? [wA, wY || 0, wZ ?? 0] : null;
   if (cut){   // limbs the host's saber (or the partner's) took: lift them off here too (this player's own cut flies off the way their blade went)
     const h = e.cutHint && G.gt - e.cutHint.t < 3 ? e.cutHint : null;
-    applyCuts(e, cut, h && h.dir, h && h.n);
+    applyCuts(e, cut, h && h.dir, openCuts(rec[32]));
   }
   e.cutDrop = drop || 0; e.cutTwist = twist ?? null;
   e.ng = duel || null; e.ngAt = G.gt;   // its guard as the host holds it: the crescent, the posture bar, and whether it turns this player's cuts (duel.js)

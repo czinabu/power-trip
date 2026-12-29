@@ -18,6 +18,7 @@ import { clashFlash, sparks } from '../../fx/ink.js';
 import { aCost, mandoAimPoint } from './weapons.js';
 import { tryOpening } from './pairings.js';
 import { scarBody, severLimbs } from '../../enemies/scars.js';
+import { CUTS } from '../../data/cuts.js';
 
 /* THE DARKSABER — the Mando's earned melee: a heavy arc-slash that cleaves the front, deflects bolts,
    and shatters a boss wind-up. Drawn only for the swing. */
@@ -64,7 +65,7 @@ export function updateDark(dt){
       tryOpening(e, 'dark');   // into a boss's wind-up: it cuts the move short (pairings.js)
       damageEnemy(e, A.dmg * player.up.dmg, TMP.clone(), A.knock, false, false, { blade: true }); flinchEnemy(e, f, 0.9);
       scarBody(e.group, f, 'left', true);   // a darksaber sweep burns its line across the plates (enemies/scars.js)
-      if (e.dead) severLimbs(e, f, 0.55, { travel: V3(f.z, 0, -f.x) });   // (a level sweep: what it went through comes off)
+      if (e.dead) severLimbs(e, f, CUTS.odds.dark, { travel: V3(f.z, 0, -f.x) });   // (a level sweep: what it went through comes off)
     }
     if (shared.boss && shared.boss.hp > 0){
       TMP.subVectors(shared.boss.group.position, pp); TMP.y = 0;

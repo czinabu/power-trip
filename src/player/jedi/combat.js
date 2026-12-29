@@ -651,26 +651,35 @@ function kickContact(e, f, pp){
   if (TMP.lengthSq() > 0.001 && kd.dot(f) < Math.cos(JEDI_KICK.arc)) return null;
   return { gap, kd };
 }
+// Accepted armed E retains its ordinary contact and recovery, but the visible normal-range
+// strike alternates leg and chamber. A/D deliberately choose the corresponding leg.
 function kickCue(){
   const p = player, f = fwd(), pp = playerPos();
-  // Only a lone, plausibly close body gets a short-range knee/fist. A front kick keeps the original
-  // broad contact read if several foes (or the boss) are in reach, or there is no visible target.
+  const lateral = Number(!!keys.d) - Number(!!keys.a);
+  const next = p.kickCycle || 0;
+  const normal = () => {
+    if (lateral){ p.kickSide = lateral; return 'round'; }
+    p.kickCycle = (next + 1) % 4;
+    p.kickSide = next % 2 ? -1 : 1;
+    return next === 1 || next === 2 ? 'round' : 'front';
+  };
+  if (!p.grounded || p.holstered) return 'front';
+  if (lateral) return normal();   // deliberate leg choice never takes a hand from the saber
   let one = null;
   for (const e of enemies){
     const c = kickContact(e, f, pp);
-    if (c){ if (one) return 'front'; one = c; }
+    if (c){ if (one) return normal(); one = c; }
   }
-  if (!one || !p.grounded || p.holstered || (shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(pp) < JEDI_KICK.reach + 1.2)) return 'front';
-  const side = one.kd.dot(rightV());
-  p.kickSide = side < -0.12 ? -1 : 1;   // visual support leg; the strike cone never turns or homes
+  if (!one || (shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(pp) < JEDI_KICK.reach + 1.2)) return normal();
   const handsBusy = p.atkT > 0 || p.fin || p.blockHeld || p.deflectAnim || p.castT > 0 || p.dashT > 0 || p.rollT > 0 || p.mainAway || p.offAway;
-  // The walking body gap plus the existing E step makes these strikes readable
-  // at ordinary close-duel distance, not only while the two rigs overlap.
+  // Only genuine near-body contacts use a short arm or knee. W can opt into
+  // the same close forward reply, but never gives the fist the longer boot reach.
   if (one.gap <= 0.95){
     if (!handsBusy && heldGrip() === 'regular' && FREE_OFF.has(G.stance) && saberPose.live && saberPose.two * saberPose.reach < 0.08) return one.gap <= 0.38 ? 'elbow' : 'punch';
+    p.kickSide = next % 2 ? -1 : 1; p.kickCycle = (next + 1) % 4;
     return 'knee';
   }
-  return !handsBusy && Math.abs(side) > 0.28 ? 'side' : 'front';
+  return normal();
 }
 export function forceKick(){
   if (G.mode !== 'play' || isGunner() || player.kickT > 0 || player.judgeT > 0 || player.mendT > 0 || player.flip || player.slamming || player.hang || player.flinchT > 0) return;

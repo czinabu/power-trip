@@ -487,10 +487,12 @@ const blink = {
       g.rotation.y = Math.atan2(C.pp.x - M.at.x, C.pp.z - M.at.z);
       vanish(e, false);
       swordArm(e, -2.2, 1); M.stage = 'cut'; M.next = t + 0.12;
+      e.blow = { id: M.n % 2 ? 'flatR' : 'flatL', x: 0 };   // (out of the dark with the blade already back, on the side it is judged on)
       return false;
     }
     if (M.stage === 'cut'){
       swordArm(e, 1.0, dt, 30);
+      if (e.blow) e.blow.x = 0.5 * Math.pow(Math.min(1, Math.max(0, 1 - (M.next - t) / 0.12)), 1.7);
       if (t < M.next) return false;
       M.n++;
       S.swing('juyo', g.position);
@@ -498,7 +500,7 @@ const blink = {
         const r = hurtHero(e, C.hero, c.dmg, g.position, { melee: true, line: M.n % 2 ? 'L' : 'R' });
         if (r === 'parried'){ e.hyper = false; staggerEnemy(e, -Math.sin(g.rotation.y), -Math.cos(g.rotation.y), 'CHAIN BROKEN'); e.st = 1.6; return true; }
       }
-      M.stage = M.n >= c.count ? 'done' : 'out'; M.next = t + c.gap;
+      e.blow = null; M.stage = M.n >= c.count ? 'done' : 'out'; M.next = t + c.gap;
       return false;
     }
     if (M.stage === 'done'){ M.open = true; swordArm(e, 0, dt); return t > M.next; }

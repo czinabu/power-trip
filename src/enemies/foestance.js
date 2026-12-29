@@ -166,16 +166,21 @@ function lagged(h, t, out){
   for (let n = 0, i = h.i; n < HIST; n++, i = (i - 1 + HIST) % HIST) if (h.t[i] <= t){ out.set(h.x[i], h.y[i], h.z[i]); return out; }
   return null;
 }
+// the held guard, before a cut is drawn over it (enemies/cut-lay.js)
+export function stanceHold(o, u, dt){
+  if (!u.offArm || !u.saber || !u.weaponArm || u.offHome && u.offArm.parent !== u.offHome) return;
+  layHold(o, u, u.offArm.parent);
+  if (o.ff === 'jarkai') remember(u, (o.armClock = (o.armClock || 0) + dt));   // (the arm's plain swing: the off arm plays it back)
+}
 export function stanceArms(o, u, dt){
   const a = u.offArm, el = u.elbowOff;
   if (!a || !el || !u.saber || !u.weaponArm) return;
   if (!u.offHome) u.offHome = a.parent;
   if (a.parent !== u.offHome){ if (u.offSaber) u.offSaber.visible = false; return; }   // a saber cut took it off: a loose piece now
   if (u.elbow0 == null) u.elbow0 = el.rotation.x;
-  if (u.weaponArm) layHold(o, u, a.parent);
   const S = stanceOf(o), k = o.stk || 0;
   const dual = offSaber(o, u);
-  const hist = dual ? remember(u, (o.armClock = (o.armClock || 0) + dt)) : null;
+  const hist = dual ? u.armHist : null;
   let bend = u.elbow0;
   const H = S && OFF_HAND[S.off === 'hilt' ? 'rest' : S.off];
   if (H && k > 0.001){
@@ -217,7 +222,7 @@ export function stanceArms(o, u, dt){
     bend += (-out.b - bend) * o.thk;
   }
   // JAR'KAI: through a cut the off arm swings the weapon arm's cut the same way across, `follow` s behind it
-  if (dual && S && S.follow){
+  if (dual && hist && S && S.follow){
     const attacking = o.state === 'windup' || o.state === 'strike';
     o.dfRecover = o.state === 'recover' ? (o.dfRecover || 0) + dt : 0;
     // Follow the last beat of the primary swing, then return the secondary

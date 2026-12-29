@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { G, player } from '../state.js';
 import { crossBlades, foeBlade, knockWeapon } from '../player/jedi/clash.js';
+import { hitReact } from './damage.js';
 import { playerPos } from '../player/helpers.js';
 import { clamp } from '../utils.js';
 
@@ -19,6 +20,8 @@ export const CUT_REACH = {
   guard: 0.6,     // ...and when a guard or a parry is up: where that blade stands
   most: 0.85,     // the stroke is never further along than this when it lands
   steps: 20, accel: 1.7,    // samples along the stroke; how it gathers pace on the way in
+  flung: 0.5,     // s a parried weapon hangs out wide, unless it is needed to meet your next cut (enemies/duel.js guardPose)
+  rock: 0.3,      // how hard the parry rocks the body back off your blade
   spin: 0.66,     // how far round a spinning cut is as its blade comes across you
 };
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -87,10 +90,19 @@ export function spinChop(k, hitK){
 }
 
 // a duellist's blow has been stopped on your blade: it holds there while the hitstop does, and only then goes `amt` wide
-export function catchCut(e, arc){ e.held = { arc }; }
+export function catchCut(e, arc, parried){ e.held = { arc }; e.thrown = !!parried; }
 export function knockAfter(e, amt){ e.knockOff = amt; }
 export function knockDue(e){
   if (G.hitstop > 0) return;
   e.held = null;
   if (e.knockOff){ knockWeapon(e, e.knockOff); e.knockOff = 0; }
+  // PARRIED: the opening is seen. Its weapon goes wide off your blade and its shoulders rock back; what it can still
+  // answer is as it was, and when it does the weapon has to come back in from there
+  if (e.thrown){
+    e.thrown = false;
+    if (e.dead || e.state === 'lock') return;
+    const pp = playerPos(), g = e.group.position;
+    e.flungUntil = G.gt + CUT_REACH.flung;
+    hitReact(e, { x: g.x - pp.x, z: g.z - pp.z }, CUT_REACH.rock);
+  }
 }

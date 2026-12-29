@@ -432,8 +432,8 @@ function guardPose(e, dt){
   const u = e.group.userData;
   // knocked WIDE (pressGuard): the weapon is flung out to the side and hangs there while the opening lasts. A strained
   // guard sags on its way to breaking (data/duel.js press)
-  const wide = G.gt < (e.wideUntil || 0), X = DUEL.press, tired = tiredOf(e);
-  const blk = e.blockLine && G.gt - e.blockAt < DUEL.read.hold;
+  const blk = e.blockLine && G.gt - e.blockAt < DUEL.read.hold, X = DUEL.press, tired = tiredOf(e);
+  const wide = G.gt < (e.wideUntil || 0) || (!blk && G.gt < (e.flungUntil || 0));   // (flungUntil: thrown off a parry, enemies/cut-reach.js)
   const P = blk ? BLOCK_POSE : GUARD_POSE, line = blk ? e.blockLine : e.guard, k = blk ? (e.blockLate ? TIRE.late : DUEL.read.rate * (skilled(e) ? 1 - TIRE.slow * tired : 1)) : 9;
   // (its form's own guard on the line: enemies/foestance.js. A line with no pose of its own, an angle cut's or a
   // thrust's, takes the high guard)

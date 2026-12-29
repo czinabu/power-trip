@@ -64,6 +64,7 @@ import { inputKeys, pad } from '../engine/gamepad.js';
 import { lineMen, lineSweep, hurtLine, blastLine } from './line.js';
 import { MINDS } from '../data/ally-minds.js';
 import { updatePadawanDuel, flanking as inFlank, flankFoe, flankSpot, flankReady, flankHit, flankWord, callPadawan, callLeft, padawanNow } from './padawan-duel.js';
+import { isPadawanFighter, livePadawanOpponent, playerOpponent, chooseOtherOpponent, ordinaryPadawanDuel } from './padawan-target.js';
 import { paceOf, weigh, helpable, troopsLeft, drawBig, updateMinds, resetMinds, leadOn, dodgeSpot, fallBack, pickUp, tooClose, giveGround, tossAt, boltHome, shieldSpot, mayJump, jumpStep, flameStep, mayMove, playMove } from './minds.js';
 import { BATTALION, BATTALION_WORDS } from '../data/battalion.js';
 import { answer, batOn, batNow, batHere, callBattalion, resetBattalion } from './battalion.js';
@@ -718,21 +719,81 @@ const leashOf = (a, e) => a.role.leash + (e.t.ranged && SQ.engage === 'free' ? M
 const idleGuard = (a) => a.role.melee && G.gt - (a.busyT || 0) > MINDS.guard.idle;
 // is something tall enough in the way to stop a rifleman's shot? He fires over what is low: a crate, the wall he is behind
 const noShot = (ax, az, bx, bz, y = 0) => !!segBlockedTall(ax, az, bx, bz, y + MINDS.over);
+// The Padawan's independent engagement. Other squadmates retain their
+// existing focused-fire behavior. Big opponents still use the established
+// support damage multiplier/health floor; only ordinary duellists are newly
+// eligible here, and never a named or story-protected opponent.
+const padawan = a => isPadawanFighter(a, G.hero) && a.ord.kind === 'follow' && !a.ord.partner;
+const padawanBig = e => (helpable(e, DUEL.on ? DUEL.foe : null) || ordinaryPadawanDuel(e, shared.boss, shared.finale))
+  && !(DUEL.on && DUEL.foe === e && (e.champion || e.fin || e === shared.boss))
+  && !unaware(e) && !e.wanted && !e.sparring && !e.hpFloor && !e.rails && !e.dmgRule && e.ward == null
+  && e.hp > (e.maxHp || e.hp) * MINDS.big.keep + 0.5;
+const targetRange = a => a.role.melee ? a.role.range + MINDS.guard.reach
+  + (SQ.engage === 'free' && (idleGuard(a) || (a.farOn && !a.farOn.dead)) ? MINDS.guard.far : 0) : reachOf(a);
+function padawanPrimary(){
+  return playerOpponent({ foes: enemies, boss: shared.boss, finale: shared.finale,
+    lock: !player.lockLoose ? player.lockTarget : null, swing: player.atkT > 0 ? player.swing?.assist : null,
+    focus: G.squadFocus, focusAge: G.gt - (G.squadFocusT ?? -99), focusFor: SQUAD.focusFor,
+    duel: namedDuel(), aim: lastAim.target, pos: playerPos(), yaw: G.yaw });
+}
+function padawanEligible(a, e, R, shut){
+  if (!enemies.includes(e) || !livePadawanOpponent(e) || e.wanted || e.sparring || e.hpFloor || e.rails || e.dmgRule || e.ward != null || !(isFodder(e) || padawanBig(e))) return false;
+  const p = a.group.position, q = e.group.position, pp = playerPos();
+  // Avoid reserving an unreachable flyer, opposite floor or walled-off foe.
+  return Math.abs(p.y - q.y) <= 1.8 && Math.hypot(q.x - p.x, q.z - p.z) <= R
+    && Math.hypot(q.x - pp.x, q.z - pp.z) < leashOf(a, e) && !shut(q);
+}
+function padawanOther(a, primary, R, shut){
+  const p = a.group.position;
+  return chooseOtherOpponent({ foes: enemies, primary, current: a.target,
+    eligible: e => padawanEligible(a, e, R, shut),
+    claimed: e => (e.allyTgt && e.allyTgt !== a && standing(e.allyTgt))
+      || allies.some(o => o !== a && standing(o) && !o.net && o.target === e),
+    score: e => Math.hypot(e.group.position.x - p.x, e.group.position.z - p.z)
+      + weigh(a, e) - (e.allyTgt === a ? 4 : 0) + (isFodder(e) ? 0 : 4) });
+}
+// The named-duel coordinator and the ordinary target selector use the same
+// alternate predicate. Cache the expensive visibility sweep briefly.
+function padawanDuelAlternative(a, named){
+  if (!a || !named || !padawan(a) || markLive(a) || a.rush) return null;
+  const primary = padawanPrimary() || named, p = a.group.position, R = targetRange(a), cached = a.padawanPlan;
+  if (cached && cached.primary === primary && cached.named === named && G.gt >= cached.at && G.gt - cached.at < 0.25
+      && (!cached.other || (livePadawanOpponent(cached.other) && Math.hypot(cached.other.group.position.x - p.x, cached.other.group.position.z - p.z) <= R))) return cached.other;
+  const other = padawanOther(a, primary, R, q => segBlockedBySolids(p.x, p.z, q.x, q.z));
+  a.padawanPlan = { primary, named, other, at: G.gt };
+  return other;
+}
+function padawanReturn(a, e, primary = null, split = false){
+  if (padawan(a) || a.padawanSeparate || a.padawanBig){ a.padawanPlayerFoe = split ? primary : null; a.padawanSeparate = split ? e : null;
+    a.padawanBig = e && !isFodder(e) && padawan(a) && padawanBig(e) ? e : null; }
+  return e;
+}
 function pickTarget(a){
-  if (inFlank(a)) return flankFoe();
-  const g = a.group.position, pp = playerPos(), at = onPost(a) ? a.ord.p.kind : '', R = a.role.melee ? a.role.range + MINDS.guard.reach + (SQ.engage === 'free' && (idleGuard(a) || (a.farOn && !a.farOn.dead)) ? MINDS.guard.far : 0) : reachOf(a);   // (at: the kind of position he's on, allies/stations.js)
+  if (inFlank(a)) return padawanReturn(a, flankFoe());
+  const g = a.group.position, pp = playerPos(), at = onPost(a) ? a.ord.p.kind : '', R = targetRange(a);   // (at: the kind of position he's on, allies/stations.js)
   const shut = (q) => at ? !sees(a, q) : a.role.melee ? segBlockedBySolids(g.x, g.z, q.x, q.z) : noShot(g.x, g.z, q.x, q.z, g.y);
   // ATTACK TARGET: the mark first, whenever it's in reach and sight
   const m = markLive(a);
-  if (m && Math.hypot(m.group.position.x - g.x, m.group.position.z - g.z) < R * 1.3 && !shut(m.group.position)) return m;
+  if (m && Math.hypot(m.group.position.x - g.x, m.group.position.z - g.z) < R * 1.3 && !shut(m.group.position)) return padawanReturn(a, m);
   const rs = a.rush && !a.rush.dead && enemies.includes(a.rush) ? a.rush : null;   // the rusher it stepped out to take
   if (rs && Math.hypot(rs.group.position.x - g.x, rs.group.position.z - g.z) < a.role.range * 1.3 &&
-      !noShot(g.x, g.z, rs.group.position.x, rs.group.position.z, g.y)) return rs;
+      !noShot(g.x, g.z, rs.group.position.x, rs.group.position.z, g.y)) return padawanReturn(a, rs);
+  // Explicit orders above win. Complete a swing already committed to a valid
+  // target; a fresh lock/retarget will split the next engagement.
+  const split = padawan(a) && !m && !rs, primary = split ? padawanPrimary() : null;
+  if (split && a.hb?.S.state.atkT > 0 && padawanEligible(a, a.target, R, shut)) return a.target;
+  if (primary){
+    const other = padawanOther(a, primary, R, shut);
+    if (other){ a.busyT = G.gt; return padawanReturn(a, other, primary, true); }
+    // All other foes are gone or unreachable; help the master's live ordinary
+    // foe instead of chasing a distant flyer or an opponent behind a wall.
+    if (padawanEligible(a, primary, R, shut)){ a.busyT = G.gt; return padawanReturn(a, primary); }
+  }
   const focus = G.squadFocus && G.gt - (G.squadFocusT || -99) < SQUAD.focusFor ? G.squadFocus : null;
   const sup = G.suppress && G.suppress.until > G.gt ? G.suppress : null;   // SUPPRESS: the foes in the zone first
   let best = null, bs = 1e9;
   for (const e of enemies){
-    if (e.dead || e.state === 'spawn') continue;
+    if (e.dead || e.state === 'spawn' || (split && !livePadawanOpponent(e))) continue;
     const inSup = !!sup && Math.hypot(e.group.position.x - sup.x, e.group.position.z - sup.z) < sup.r;
     if (e.t.beast ? e.riled !== 2 && !inSup : !isFodder(e) && !((inSup || at === 'flank') && !e.champion && !e.fin && !unaware(e) && !e.converted)) continue;   // (a wild animal only once it's after one of ours: beasts/brain.js) (SUPPRESS is the one order that takes in the big foes standing in it, and a man on a FLANK is there for them)
     if (e.wm === 'd' || e.wm === 'l') continue;   // (down on a knee, or hanging in the Choir's light: no threat, and the hero's to see to. enemies/ways/)
@@ -750,7 +811,7 @@ function pickTarget(a){
     bs = s; best = e;
   }
   if (a.role.melee){ if (best && idleGuard(a)) a.farOn = best; if (best || !troopsLeft(a)) a.busyT = G.gt; }
-  return best || bigTarget(a, g, pp, R, shut);
+  return padawanReturn(a, best || bigTarget(a, g, pp, R, shut));
 }
 // nobody of the rank and file left: covering fire on a big one, or a Jedi in on it (data/ally-minds.js big)
 function bigTarget(a, g, pp, R, shut){
@@ -859,7 +920,11 @@ function allyCut(a){
   let hit = inFlank(a) ? flankHit(a, (SQUAD.dmg[diffKey()] || 1) * (player.up.squadDmg || 1) * (a.dmgMul || 1) * rally) : null;
   for (const e of enemies){
     const big = !isFodder(e);
-    if (e === hit || e.dead || e.converted || e.state === 'spawn' || (big && (inFlank(a) || e !== a.target || !helpable(e, DUEL.on ? DUEL.foe : null)))) continue;   // the duellists stay the hero's (but for the one it has gone in on, the troops all down: allies/minds.js)
+    const assignedBig = padawan(a) && e === a.padawanBig && padawanBig(e);
+    if (e === hit || e.dead || e.converted || e.state === 'spawn' || (big && (inFlank(a) || e !== a.target || !(assignedBig || helpable(e, DUEL.on ? DUEL.foe : null))))) continue;
+    // While dividing the fight, don't incidentally sweep the master's separate
+    // target merely because it stands nearby in the arc.
+    if (a.padawanSeparate === a.target && a.padawanSeparate && e === a.padawanPlayerFoe && e !== a.target) continue;
     const dx = e.group.position.x - p.x, dz = e.group.position.z - p.z, d = Math.hypot(dx, dz);
     if (d - bodyRadius(e) > R.reach || (d > 0.3 && (dx * fx + dz * fz) / d < 0.2)) continue;
     damageEnemy(e, R.dmg * (big ? MINDS.big.cut : 1) * (SQUAD.dmg[diffKey()] || 1) * (player.up.squadDmg || 1) * (a.dmgMul || 1) * rally, V3(dx / (d || 1), 0, dz / (d || 1)), 4, false, false, { ally: true, by: a, keep: big ? MINDS.big.keep : 0 });
@@ -1393,7 +1458,8 @@ export function updateSquad(dt){
   if (SQ.hero !== G.hero){ SQ.hero = G.hero; SQ.engage = isTrooper() ? savedStance() : 'free'; }   // (the stance is the trooper's: anyone else's squad fights its own way)
   endCall();
   updateDuel(dt);
-  if (!guest()){ const pa = padawanNow().a; updatePadawanDuel(dt, namedDuel(), !!pa && allies.includes(pa) && standing(pa)); }
+  if (!guest()){ const pa = padawanNow().a, named = namedDuel(), up = !!pa && allies.includes(pa) && standing(pa);
+    updatePadawanDuel(dt, named, up, up ? padawanDuelAlternative(pa, named) : null); }
   updateEngage(dt);
   if ((SQ.slotT -= dt) <= 0){ SQ.slotT = 0.25; assignSlots(); }
   // a wave or objective cleared: everyone up, patched, and the hero's second chance back
@@ -1767,6 +1833,7 @@ function fightOn(a, dt, medic, dist){
   }
   // SHOOT — the rank and file only (data/allies.js FODDER); never while getting the hero up
   coverTheRun(a);
+  if (padawan(a) && !inFlank(a) && a.target && (!livePadawanOpponent(a.target) || (!enemies.includes(a.target) && a.target !== shared.boss))) a.seekT = 0;
   if ((a.seekT -= dt) <= 0){ a.seekT = rand(0.3, 0.5); a.target = medic ? null : pickTarget(a); }
   const e = a.target && !a.target.dead && (a.target === shared.boss ? shared.boss.hp > 0 : enemies.includes(a.target)) ? a.target : (a.target = null);
   const sp2 = Math.hypot(a.mv.x, a.mv.z), on = onPost(a), legs = stationLegs(a, dt) || (sp2 < 3.2 ? 'walk' : 'ground');

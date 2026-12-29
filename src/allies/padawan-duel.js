@@ -37,7 +37,7 @@ export const flanking = (a) => !!F.foe && a === F.a;
 export const flankFoe = () => F.foe;
 export const callLeft = () => Math.max(0, D.call.cd - (G.gt - F.callAt));
 // the Padawan is here (or gone: null). allies/apprentice.js
-export function setPadawan(a){ if (F.a === a) return; F.a = a; F.foe = null; F.callFoe = null; F.callT = 0; F.callAt = -99; F.nextAt = 0; F.coverAt = 0; F.saidT = 0; }
+export function setPadawan(a){ if (F.a === a) return; F.a = a; F.foe = null; F.other = null; F.callFoe = null; F.callT = 0; F.callAt = -99; F.nextAt = 0; F.coverAt = 0; F.saidT = 0; }
 
 const say = (k, sure) => {
   if (!F.a || (!sure && G.gt < F.saidT)) return;
@@ -68,15 +68,24 @@ function yourWork(e, hd){
 }
 
 /* EVERY FRAME (allies/squad.js updateSquad). duelFoe: the boss or named duellist the hero is up against, or null */
-export function updatePadawanDuel(dt, duelFoe, standing){
+export function updatePadawanDuel(dt, duelFoe, standing, other = null){
   const a = F.a;
   if (!a) return;
   const called = F.callFoe && G.gt < F.callT && live(F.callFoe) ? F.callFoe : null;
   if (!called) F.callFoe = null;
   const e = called || (live(duelFoe) ? duelFoe : null), pp = playerPos();
-  if (!e || !standing || G.hero !== 'jedi' || player.downed || a.ord.kind !== 'follow' || a.hand || a.held || a.turnT > G.gt || a.dazeT > G.gt){ F.foe = null; F.near = false; return; }
+  if (!e || !standing || G.hero !== 'jedi' || player.downed || a.ord.kind !== 'follow' || a.hand || a.held || a.turnT > G.gt || a.dazeT > G.gt){ F.foe = null; F.other = null; F.near = false; return; }
   const p = a.group.position, q = e.group.position, hd = flat(pp, q), ad = flat(p, q) - bodyRadius(e);
   F.near = hd < D.near + (F.near ? D.stop : 0);
+  // A separate reachable opponent takes priority over automatic flanking.
+  // Preserve the master's call, emergency cover and a cut already in flight.
+  const covering = F.coverT > G.gt || (hd < D.near && ((player.hp > 0 && player.hp < maxHp() * D.cover.hp && hd < D.cover.away) || (F.fought && hd > D.cover.away)));
+  const cutting = a.hb?.S.state.atkT > 0;
+  if (!called && !covering && ((other && (!F.foe || !cutting)) || (!other && F.other && cutting))){
+    if (F.foe || F.other !== other) a.seekT = 0;
+    F.foe = null; F.other = other || F.other; return;
+  }
+  if (F.other){ F.other = null; a.seekT = 0; }
   // one of the rank and file has come for them: that first
   if (enemies.some(o => o !== e && !o.dead && o.allyTgt === a && flat(o.group.position, p) < 3.2)) F.busyT = G.gt + 0.8;
   if ((!F.near && !called) || (F.busyT > G.gt && !called)){ F.foe = null; return; }

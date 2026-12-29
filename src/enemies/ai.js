@@ -715,7 +715,7 @@ export function updateEnemies(dtAll){
               const rip = e.riposteNext && e.dp && e.dp.riposte || 1; e.riposteNext = false;   // a Djem So master's answer to a block (data/foe-forms.js)
               const res = hurtPlayer(t.dmg * enemyDmgScale() * (thrust ? DUEL.thrustDmg : 1) * (e.plan && e.plan.dmg || 1) * rip, g.position, false, true, false, { unblockable, line, by: e });   // melee — blocked by high ground
               if (res === 'none' && dashSafe()) e.missK = 'side';   // rolled through it
-              if (e.dp && e.plan && (res === 'parried' || res === 'blocked')) catchCut(e, cutArc(e));
+              if (e.dp && e.plan && (res === 'parried' || res === 'blocked')) catchCut(e, cutArc(e), res === 'parried');
               e.cutRes = res;   // (a twist that called this cut wants to know how you met it: game/twists/threecuts.js)
               if (res === 'parried'){
                 // perfectly parried — the weapon is knocked wide and the foe STUMBLES, wide open

@@ -46,7 +46,7 @@ import { hurlFlying, hurlWall, hurlBodies, hitsWall } from './brace.js';
 import { defeatMotion, defeatLife } from './defeat.js';
 import { MOVE } from '../data/movement.js';
 import { patrolStep, unaware } from './patrol.js';
-import { foeAllyTarget, hurtAlly, updateJediEngagements, jediEngagementFor, applyJediEngagement } from '../allies/squad.js';
+import { foeAllyTarget, hurtAlly, updateJediEngagements, jediEngagementFor, applyJediEngagement, sharedDuelFlanker } from '../allies/squad.js';
 import { mutOn } from '../data/ngplus.js';
 import { heroFor } from './targets.js';
 import { updateBubble, heldBy, roomOf } from './bubble.js';
@@ -68,7 +68,7 @@ import { riderStep } from '../speeder/riders.js';
 import { raiderStep } from '../speeder/raiders.js';
 import { updateBeast } from '../beasts/brain.js';
 import { beastFor, beastAim, foeStrikes } from '../beasts/wilds.js';
-import { footwork, lightFeet, slideBack } from './duel-ground.js';
+import { footwork, lightFeet, slideBack, flankDefenseStep, flankDefenseActive, clearFlankDefense, readFlankDefense } from './duel-ground.js';
 import { FEET } from '../data/duel-ground.js';
 
 const NAV_EVERY = 0.1;      // seconds between a foe's route checks (the field itself refreshes in nav.js)
@@ -283,6 +283,15 @@ export function updateEnemies(dtAll){
     }
     if (e.mv && (e.state !== 'chase' || e.stunT > 0)){ e.mv.x = e.mv.z = 0; e.pivotT = 0; }
     e.walking = false;
+    const pressureAlly = (e.state==='chase'||e.state==='recover') && !tgtCiv && !held && !e.way &&
+      (e.type==='acolyte'||e.type==='duelist') ? sharedDuelFlanker(e,hero) : null;
+    const secondBlade = pressureAlly && (!onAlly||tgtAlly===pressureAlly) ? (onAlly?hp:pressureAlly.group.position) : null;
+    if (e.state === 'recover' && secondBlade && tgtPos && lightFeet(e)){
+      // Notice the second sword while the current opening still exists.
+      // Only the next free chase beat is allowed to react.
+      if(e.flankDefense)e.flankDefense.until=0;
+      readFlankDefense(e,tgtPos,secondBlade);
+    } else if (e.state !== 'chase' && e.flankDefense) clearFlankDefense(e);
     if (e.cmOn && e.state !== 'windup' && e.state !== 'strike') e.cmOn = false;   // (a committed swing's line ends with the attack)
     switch (e.state){
       case 'spawn':
@@ -303,7 +312,7 @@ export function updateEnemies(dtAll){
         }
         const looksAhead = e.waySpot && e.waySpot.face && e.mv && e.mv.x * e.mv.x + e.mv.z * e.mv.z > 9;   // (sent somewhere at a run: it looks where it is going)
         if (looksAhead) turnToward(g, Math.atan2(e.mv.x, e.mv.z), MOVE.combatTurnRate, dt);
-        else if (tgtPos) turnToward(g, Math.atan2(tx, tz), dist < t.range + ENGAGE.ringPad + 3 ? MOVE.combatTurnRate : MOVE.turnRate, dt);
+        else if (tgtPos && !flankDefenseActive(e)) turnToward(g, Math.atan2(tx, tz), dist < t.range + ENGAGE.ringPad + 3 ? MOVE.combatTurnRate : MOVE.turnRate, dt);
         if (e.stunT > 0) break;   // reeling from a saber hit — no step, no swing this beat
         if (e.dummy || e.aiHold){   // TRAINING target (or a held foe: e.aiHold above): it stands and takes it, and walks back to its post when knocked off it
           if (t.kit && !e.dummy && tgtPos === hp && !onAlly && tryGear(e, dt, dist, hp, hero)) break;   // (Kael holds the ring, and has a rifle and a cord for whoever stands off from it: beskar.js)
@@ -347,6 +356,12 @@ export function updateEnemies(dtAll){
         // PATHING — a grounded foe hunting the player checks its route a few times a second: straight in when the way
         // is open, otherwise along the flow field around cover and live hazards (nav.js). While it's routing, the
         // stalking ring, cover-hugging and local avoidance below stand aside so nothing pulls it back into the wall.
+        // An ordinary duellist under actual two-Jedi pressure gets an
+        // occasional bounded defensive step before resuming the exchange.
+        // No committed wind-up, strike, counter, or recovery is redirected.
+        if (secondBlade && !e.waySpot && tgtPos){
+          if (flankDefenseStep(e,dt,tgtPos,secondBlade)) break;
+        } else if(e.flankDefense) clearFlankDefense(e);
         const er = 0.7 * (t.scale || 1);
         let pathing = false, wx = tx, wz = tz;
         // (the flow field leads to this browser's hero: a foe after a partner goes straight in and steers round cover)

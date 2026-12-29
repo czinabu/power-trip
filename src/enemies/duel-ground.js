@@ -6,7 +6,8 @@ import { GIVE, FEET } from '../data/duel-ground.js';
 import { G, enemies, player } from '../state.js';
 import { V3, rand, clamp } from '../utils.js';
 import { burst } from '../fx/particles.js';
-import { navClearance } from './nav.js';
+import { navClearance, navLineClear, navClass } from './nav.js';
+import { FLANK_DEFENSE, choosePressureStep, pressureFacing, threatSpread } from './duel-pressure.js';
 
 /* ---------------- giving ground ---------------- */
 /* a blow drives a duellist back along (ax, az), away from whoever struck it. `kind`: GIVE.foe */
@@ -107,3 +108,51 @@ export function footwork(e, dt, dist, tx, tz, pace, local){
 // may it use its feet now? (not when something else is moving it, or it is fighting somebody other than a hero)
 export const lightFeet = e => !!(e.dp && e.dp.footwork) && !e.winded && !e.rooted && !e.converted && !e.dummy && !e.aiHold && !e.hyper && !e.hand && !e.wayBusy
   && !(e.stunT > 0) && !(e.dodgeT > 0) && !(e.skipT > 0) && !(e.boundUntil > G.gt) && !(e.slide > 0) && !e.skid;
+
+/* Between attacks, an ordinary fighter gets one measured beat to face two
+   blades. Keep the existing free feet/acceleration, room checks and hero/body
+   collision; the state remains chase, then normal offence resumes. */
+export const flankDefenseActive = e => !!e.flankDefense && e.flankDefense.until>G.gt;
+export function clearFlankDefense(e){ if(e.flankDefense){ e.flankDefense.since=null; e.flankDefense.until=0; } }
+export function readFlankDefense(e, hero, ally){
+  if(!hero||!ally){clearFlankDefense(e);return false;}
+  const p=e.group.position,F=FLANK_DEFENSE;
+  if(Math.hypot(hero.x-p.x,hero.z-p.z)>e.t.range+F.near||
+      Math.hypot(ally.x-p.x,ally.z-p.z)>e.t.range+F.secondNear||
+      threatSpread(p,hero,ally)<F.angle*.88){clearFlankDefense(e);return false;}
+  const P=e.flankDefense||(e.flankDefense={since:null,nextAt:0,until:0,count:0});
+  if(P.since==null)P.since=G.gt;
+  return true;
+}
+export function flankDefenseStep(e, dt, hero, ally){
+  const F=FLANK_DEFENSE, p=e.group.position;
+  if(!ally||!hero||!lightFeet(e)||e.state!=='chase'||e.disarm||e.wideUntil>G.gt||e.openUntil>G.gt||e.give && Math.hypot(e.give.x,e.give.z)>.5){
+    clearFlankDefense(e);return false;
+  }
+  if(!readFlankDefense(e,hero,ally))return false;
+  const P=e.flankDefense;
+  const cls=navClass(.7*(e.t.scale||1)), open=(q)=>room(e,q.x,q.z);
+  if(P.until<=G.gt){
+    if(P.since==null)P.since=G.gt;
+    if(G.gt-P.since<F.read||G.gt<P.nextAt)return false;
+    const step=choosePressureStep({p,hero,ally,range:e.t.range,room:open,clear:(a,b)=>navLineClear(a.x,a.z,b.x,b.z,cls)});
+    if(!step){P.nextAt=G.gt+F.retry;return false;}
+    P.until=G.gt+F.duration; P.nextAt=G.gt+F.gap; P.count++;
+    P.x=step.x;P.z=step.z;P.reason=step.kind;
+    const yaw=Math.atan2(hero.x-p.x,hero.z-p.z);
+    P.side=Math.sign(Math.sin(pressureFacing(p,hero,ally)-yaw))||1;
+  }
+  const ahead={x:p.x+P.x*.42,z:p.z+P.z*.42};
+  if(!open(ahead)||!navLineClear(p.x,p.z,ahead.x,ahead.z,cls)){P.until=0;return false;}
+  // Both sides remain visible during the retreat, but no change to which
+  // opponent owns this foe, nor to the mechanics of the guarded line.
+  const face=pressureFacing(p,hero,ally,P.side);
+  if(face!=null){
+    const d=Math.atan2(Math.sin(face-e.group.rotation.y),Math.cos(face-e.group.rotation.y));
+    e.group.rotation.y+=clamp(d,-F.turn*dt,F.turn*dt);
+  }
+  const mv=e.mv||(e.mv={x:0,z:0}), vx=P.x*F.pace-mv.x,vz=P.z*F.pace-mv.z,l=Math.hypot(vx,vz);
+  if(l>1e-5){const k=Math.min(1,FEET.accel*dt/l);mv.x+=vx*k;mv.z+=vz*k;}
+  p.x+=mv.x*dt;p.z+=mv.z*dt; e.stepWant=0;e.pivotT=0;e.walking=true;
+  return true;
+}

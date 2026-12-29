@@ -46,6 +46,7 @@ export const WILD_KINDS = {
   pilgrimstep:{solids(p,out){box(out,p.x,p.z,p.hx,p.hz,p.h,{climbable:true});},mesh(p,K){K.box(p.x,p.base,p.z,p.hx,p.h-p.base,p.hz,K.M.stone[0]);}},
   pilgrimlanding:{solids(p,out){box(out,p.x,p.z,p.hx,p.hz,p.h,{climbable:true});},mesh(p,K){K.box(p.x,p.base,p.z,p.hx,p.h-p.base,p.hz,K.M.stone[1]);}},
   pilgrimroad:{solids(){},mesh(){}},
+  tythonspire:{solids(p,out){col(out,p.x,p.z,p.r,(p.y||0)+p.h);},mesh(p,K){K.cyl(p.x,p.y||0,p.z,p.r,p.h,K.M.rock,11,.86);}},
   forgecolumn:{solids(p,out){col(out,p.x,p.z,p.r,(p.y||0)+p.h);},mesh(p,K){K.cyl(p.x,p.y||0,p.z,p.r,p.h,K.M.stone[2],14);}},
   forgehearth:{solids(p,out){col(out,p.x,p.z,p.r,(p.y||0)+.5,{climbable:true});col(out,p.x,p.z,p.r*.55,(p.y||0)+1.2);},mesh(p,K){K.cyl(p.x,p.y||0,p.z,p.r,.5,K.M.stoneD,18);K.cyl(p.x,p.y||0,p.z,p.r*.55,1.2,K.M.stone[1],12);}},
   templeface: {

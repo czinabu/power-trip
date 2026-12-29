@@ -77,7 +77,7 @@ export function planTython(Z){
   /* ---------------- HOWLING RIDGE: broken ground climbing to the ridgebacks' den ---------------- */
   put({ t: 'den', x: -132, z: -103 }); keep(-158, -122, -106, -72);
   for (const [x, z, a, b, h] of [[-148, -52, 9, 13, 5.4], [-94, -58, 8, 10, 4], [-168, -86, 11, 14, 7], [-90, -100, 10, 9, 5]]){ put({ t: 'knoll', x, z, a, b, h, rock: true }); keep(x - a - 1, z - b - 1, x + a + 1, z + b + 1); }
-  for (const [x, z, r, h] of [[-138, -44, 3.6, 21], [-102, -72, 2.8, 16], [-160, -108, 5.4, 38], [-104, -118, 4.6, 32], [-84, -20, 2.4, 11], [-134, -4, 3, 15], [-152, -70, 3.8, 26], [-96, -34, 2.2, 10]]){ put({ t: 'spire', x, z, y:landY(x,z)-.2, r, h }); keepC(x, z, r + 1); }
+  for (const [x, z, r, h] of [[-138, -44, 3.6, 21], [-102, -72, 2.8, 16], [-160, -108, 5.4, 38], [-104, -118, 4.6, 32], [-84, -20, 2.4, 11], [-134, -4, 3, 15], [-152, -70, 3.8, 26], [-96, -34, 2.2, 10]]){ put({ t: 'tythonspire', x, z, y:landY(x,z)-.2, r, h }); keepC(x, z, r + 1); }
 
   /* ---------------- THE DROWNED LIBRARY: its walls and columns standing in the lake ---------------- */
   put({ t: 'ruin', x: 117, z: 33, w: 23, h: 19, sky: true });
@@ -108,7 +108,7 @@ export function planTython(Z){
   const trees = [];
   const tree = (x, z, big) => {
     if (Math.abs(x) > 180 || Math.abs(z) > 180 || Math.max(Math.abs(landY(x+1.5,z)-landY(x-1.5,z)),Math.abs(landY(x,z+1.5)-landY(x,z-1.5)))>1.7 || !free(x, z, 1.6) || trees.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + big)) return;
-    if (pieces.some(p => (p.t === 'elder' && Math.hypot(x - p.x, z - p.z) < p.r * 5) || (p.t === 'knoll' && Math.hypot((x - p.x) / p.a, (z - p.z) / p.b) < 1.1) || (p.t === 'spire' && Math.hypot(x - p.x, z - p.z) < p.r + 2))) return;
+    if (pieces.some(p => (p.t === 'elder' && Math.hypot(x - p.x, z - p.z) < p.r * 5) || (p.t === 'knoll' && Math.hypot((x - p.x) / p.a, (z - p.z) / p.b) < 1.1) || ((p.t === 'spire'||p.t==='tythonspire') && Math.hypot(x - p.x, z - p.z) < p.r + 2))) return;
     trees.push([x, z, big]);
     const broad = z > 30 && x > -70 && R() < 0.45, y = landY(x, z) - 0.15, h = broad ? rr(9, 14) : 12 + 14 * R() ** 1.4;
     put(broad ? { t: 'broadleaf', x, z, y, h, r: h * rr(0.36, 0.42) } : { t: 'pine', x, z, y, h, r: h * rr(0.18, 0.215) });

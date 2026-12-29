@@ -22,6 +22,7 @@ const FAR = {
   broadleaf: (p,C,R) => [[cyl(.31,.61,p.h*.62,7),C.bark], ...broadleafSilhouette(p,0).map(([q,tone])=>[q,[C.pine,C.leaf,C.leafL][tone]])],
   elder: (p,C) => [[cyl(p.r*.5,p.r*1.4,p.h*.8,7),C.bark], ...elderArms(p).map(([a,y,l])=>[cyl(p.r*.14,p.r*.34,l,4).rotateX(.95).rotateY(a).translate(0,y,0),C.bark]), ...elderCrown(p,1).map((q,i)=>[q,[C.leafL,C.leaf,C.pine][i%3]])],
   spire: (p, C) => [[butte(p.r * 0.98, p.h, p.s % 991, { slim: 0.95, seg: 12, flat: 1, skirt: 0.2 }), C.rock]],
+  tythonspire:(p,C)=>[[butte(p.r*.98,p.h,p.s%991,{slim:.95,seg:12,flat:1,skirt:.2}),C.rock]],
   crag: (p, C) => p.h < 3 ? [] : [[butte(p.r * 0.98, p.h, p.s % 991, { slim: 0.35, seg: 10, flat: 1, skirt: 0.12 }), C.rock]],
   column: (p, C) => [[cyl(p.r * 0.88, p.r, p.h, 8), C.stone]],
   forgecolumn: (p,C)=>[[cyl(p.r*.88,p.r,p.h,8),C.stone]],

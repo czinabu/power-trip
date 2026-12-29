@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { TEMPLE_LAYOUT as layout, TEMPLE_PASSAGES as passages } from '../src/data/temple-layout.js';
 import { createTempleSession, protectedTempleRooms } from '../src/world/temple-session.js';
+import './temple-coop-residency-check.mjs'; // full seven-wing remote occupancy (synthetic adapter, not a network test)
 let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++;};const ok=(a,m)=>{assert.ok(a,m);checks++;};
 const L={hall:layout.hall,training:layout.training}, P=passages.slice(0,1);
 let clock=0,states={hall:'ready',training:'cold'},progress={},events=[],blocked=false;

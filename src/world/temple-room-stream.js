@@ -152,7 +152,7 @@ export function step(owner,deadline=performance.now()+3){
   const j=jobs.get(owner);if(!j)return ready(owner);
   const next=()=>{
     const phase=j.phase,start=performance.now();j.atom=null;one(owner,j);
-    j.timings.push({phase,atom:j.atom,ms:performance.now()-start});
+    j.timings.push({phase,atom:j.atom,at:start,ms:performance.now()-start});
   };
   try{
     do{

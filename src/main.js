@@ -20,6 +20,7 @@ import { LEVELS } from './data/levels.js';
 import { BOSS_CFG, BOSS_MANDO } from './data/bosses.js';
 import { camera, composer, renderer, scene, drawFrame } from './engine/renderer.js';
 import { cycleQuality, qualityGovernor, frameStart, resolutionInfo, setOnStand } from './engine/quality.js';
+import './engine/hitches.js';   // ?hitches: a recorder of late frames (nothing at all without it)
 import { audioInit } from './audio/sfx.js';
 import { MUSIC } from './audio/music.js';
 import { updateAudio } from './audio/director.js';

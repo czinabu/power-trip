@@ -14,6 +14,7 @@ import { burst } from '../../fx/particles.js';
 import { floater, screenFlash } from '../../fx/floaters.js';
 import { shared, G, enemies, barrels, keys, player, isGunner } from '../../state.js';
 import { fwd, rightV, playerPos, stance, heldGrip } from '../helpers.js';
+import { saberPose } from '../anim/saber.js';
 import { damageEnemy, flinchEnemy, nearestEnemyInCone, staggerEnemy, interruptEnemy } from '../../enemies/damage.js';
 import { damageBoss } from '../../boss/boss.js';
 import { shieldHolds } from '../../enemies/holdfast.js';
@@ -635,32 +636,74 @@ export function applyOffBladeHit(only){
   if (turned && !hits) S.clash(V3(playerPos().x + f.x * 1.2, 1.4, playerPos().z + f.z * 1.2), false);
 }
 
-// JEDI FRONT KICK (E) — the Jedi's hands are full of saber, so the free melee is a leg: a snapping Force-assisted
-// front kick that STAGGERS the front rank (a step back and a reel, no launch) to make room. Always available, NO Force cost, light damage — a pure
-// space-maker (the Mando's gauntlet-punch counterpart). The short recovery (kickT) keeps it from being mashed.
-const JEDI_KICK = { reach: 1.75, arc: 0.62, dmg: 10, knock: CFG.player.kickStagger.knock, recover: 0.4 };   // a stagger, not a launch (config kickStagger)
+// JEDI CLOSE MELEE (E) — a fast space-maker, not another free Force power. All armed takes share the
+// original contact cone, damage, guard impact, movement and recovery. The accepted press chooses only
+// the grip-safe body cue; the blade/guard is never cancelled or retargeted for a fist.
+const JEDI_KICK = { reach: 1.75, arc: 0.62, dmg: 10, knock: CFG.player.kickStagger.knock, recover: 0.4 };
+const FREE_OFF = new Set(['makashi', 'niman', 'soresu', 'juyo']);  // regular single-blade ready poses with a free off hand
+function kickContact(e, f, pp){
+  if (e.dead || e.converted || e.state === 'spawn') return null;
+  TMP.subVectors(e.group.position, pp);
+  if (Math.abs(TMP.y) > 2.2) return null;
+  TMP.y = 0;
+  const gap = TMP.length() - bodyRadius(e);
+  if (gap > JEDI_KICK.reach + 4 / 9) return null;   // the boot has to reach the body (+ the step into it)
+  const kd = TMP.lengthSq() < 0.001 ? f.clone() : TMP.clone().normalize();
+  if (TMP.lengthSq() > 0.001 && kd.dot(f) < Math.cos(JEDI_KICK.arc)) return null;
+  return { gap, kd };
+}
+// Accepted armed E retains its ordinary contact and recovery, but the visible normal-range
+// strike alternates leg and chamber. A/D deliberately choose the corresponding leg.
+function kickCue(){
+  const p = player, f = fwd(), pp = playerPos();
+  const lateral = Number(!!keys.d) - Number(!!keys.a);
+  const next = p.kickCycle || 0;
+  const normal = () => {
+    if (lateral){ p.kickSide = lateral; return 'round'; }
+    p.kickCycle = (next + 1) % 4;
+    p.kickSide = next % 2 ? -1 : 1;
+    return next === 1 || next === 2 ? 'round' : 'front';
+  };
+  if (!p.grounded || p.holstered) return 'front';
+  if (lateral) return normal();   // deliberate leg choice never takes a hand from the saber
+  let one = null;
+  for (const e of enemies){
+    const c = kickContact(e, f, pp);
+    if (c){ if (one) return normal(); one = c; }
+  }
+  if (!one || (shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(pp) < JEDI_KICK.reach + 1.2)) return normal();
+  const handsBusy = p.atkT > 0 || p.fin || p.blockHeld || p.deflectAnim || p.castT > 0 || p.dashT > 0 || p.rollT > 0 || p.mainAway || p.offAway;
+  // Only genuine near-body contacts use a short arm or knee. W can opt into
+  // the same close forward reply, but never gives the fist the longer boot reach.
+  if (one.gap <= 0.95){
+    if (!handsBusy && heldGrip() === 'regular' && FREE_OFF.has(G.stance) && saberPose.live && saberPose.two * saberPose.reach < 0.08) return one.gap <= 0.38 ? 'elbow' : 'punch';
+    p.kickSide = next % 2 ? -1 : 1; p.kickCycle = (next + 1) % 4;
+    return 'knee';
+  }
+  return normal();
+}
 export function forceKick(){
   if (G.mode !== 'play' || isGunner() || player.kickT > 0 || player.judgeT > 0 || player.mendT > 0 || player.flip || player.slamming || player.hang || player.flinchT > 0) return;
   const A = JEDI_KICK;
-  player.kickT = player.kickMax = A.recover; player.kickKind = 'front';
+  player.kickSide = 1;
+  player.kickReply = !player.holstered && player.riposteT > 0;   // a visual reply cue; E never spends the saber riposte
+  player.kickKind = player.holstered ? 'front' : kickCue();
+  player.kickT = player.kickMax = A.recover;
   player.vel.addScaledVector(fwd(), 4);   // drive into the kick for weight
-  if (player.holstered){ player.spinLanded = false; return; }   // (unarmed it lands as the leg comes out: jedi/palm.js updateForceStrike)
-  landKick();
+  // Armed E always lands at the press: retain that response, but mark it spent before the
+  // updateForceStrike front-kick contact check can land it a second time. The holstered path
+  // still resolves at the existing animation contact phase (jedi/palm.js).
+  player.spinLanded = !player.holstered;
+  if (!player.holstered) landKick();
 }
 export function landKick(){
   const A = JEDI_KICK, f = fwd(), pp = playerPos();
-  const cosLim = Math.cos(A.arc);
   let hit = 0;
   for (const e of enemies){
-    if (e.dead || e.converted || e.state === 'spawn') continue;
-    TMP.subVectors(e.group.position, pp);
-    if (Math.abs(TMP.y) > 2.2) continue;
-    TMP.y = 0;
-    if (TMP.length() - bodyRadius(e) > A.reach + 4 / 9) continue;   // the boot has to reach the body (+ the step into it)
-    const kd = TMP.lengthSq() < 0.001 ? f.clone() : TMP.clone().normalize();
-    if (TMP.lengthSq() > 0.001 && kd.dot(f) < cosLim) continue;
+    const c = kickContact(e, f, pp);
+    if (!c) continue;
     if (isGuarding(e)) guardImpact(e, DUEL.posture.kick);   // a kick is the answer to a guard: it cracks posture wide
-    damageEnemy(e, A.dmg, kd, A.knock); flinchEnemy(e, kd, 0.6); hit++;
+    damageEnemy(e, A.dmg, c.kd, A.knock); flinchEnemy(e, c.kd, 0.6); hit++;
   }
   if (shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(pp) < A.reach + 1.2) damageBoss(A.dmg * 0.5);
   const ip = V3(pp.x + f.x*1.3, 1.0, pp.z + f.z*1.3);

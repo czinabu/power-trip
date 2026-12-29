@@ -187,7 +187,7 @@ export function updateMovement(dt, pp, st, f, r){
   const tumbling = player.dodgeKind === 'combatroll' && player.flip && player.flip.kind === 'roll';   // the trooper's (trooper/roll.js)
   const velDrag = tumbling ? TROOPER.roll.drag : skid ? MANDO_MOBILITY.dive.skidDrag : rolling ? MOBILITY.roll.drag : diving ? MANDO_MOBILITY.dive.airDrag : (player.flip || player.dashT > 0) ? 2.6 : (!player.grounded && !isGunner()) ? 1.2 : 9;   // airborne impulses (wall kicks, leaps) carry
   player.vel.multiplyScalar(Math.max(0, 1 - dt*velDrag));
-  if (player.kickT > 0) player.kickT -= dt;   // JEDI front-kick recovery (hero-agnostic so it always winds down)
+  if (player.kickT > 0){ player.kickT -= dt; if (player.kickT <= 0) player.kickReply = false; }   // JEDI melee recovery (hero-agnostic so it always winds down)
   return moving;
 }
 

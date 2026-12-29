@@ -135,6 +135,8 @@ export function startLevel(idx, opts){
   G.mission = !!(opts && opts.mission);
   G.sandbox = !!(opts && opts.sandbox);
   G.hub = !!(opts && opts.hub);   // the hidden temple (game/hub.js): no foes, no waves, no run
+  G.templeLinked = !!(G.hub && opts?.level?.templeLinked);
+  G.templeStream = G.templeLinked ? opts?.level?.templeStream||null : null;
   G.zone = (opts && opts.zone) || null; G.zoneFallT = 0;   // an open zone (game/zone.js): a mission's kit, no objectives of its own, roaming fights
   clearLesson();   // (a lesson for Tavi: game/lesson.js)
   clearHeld(); clearInHand();   // (a scene your hands were in: game/in-hand.js)

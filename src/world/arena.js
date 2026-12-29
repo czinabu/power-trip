@@ -19,6 +19,8 @@ import { paintGroundPlan } from './groundplan.js';
 import { raiseRoom } from './headroom.js';
 import { remodel } from './remodel.js';
 import { bakeArena, toon, toonGround, farHaze } from './ink.js';
+import { cancelRoomStreams } from './temple-room-stream.js';
+import { cancelGrowthStreams } from './arenas/growth-kit.js';
 import { resetCamBlockers } from './camblock.js';
 import { resetDoorway } from './doorway.js';
 import { resetPilgrimGate } from './pilgrim-gate.js';
@@ -67,6 +69,8 @@ import { buildWarcampArena } from './arenas/warcamp.js';
 import { buildCanyonArena } from './arenas/canyon.js';
 import { buildRelayArena } from './arenas/relay.js';
 import { buildTythonArena } from './arenas/tython.js';
+import { buildLinkedTemple, finishLinkedTemple, captureLinkedAutoOwners } from './arenas/temple-link.js';
+import { clearTempleFolk } from './arenas/tython-folk.js';
 import { buildHeroShip } from './arenas/hero-ship.js';
 import { buildCloneCitadel } from './arenas/clone-citadel.js';
 import { buildCovertHubArena } from './arenas/covert-hub.js';
@@ -126,6 +130,7 @@ export function arenaScaleFor(L){
 
 /* the jetpack's ceiling on this arena: its tallest standable top plus a margin; none on a battle map or the long route */
 function jetCeilingFor(L){
+  if (L.templeLinked) return 12;  // bounded indoor flight: the room perimeter is not a battle map
   if (L.jetCeiling) return L.jetCeiling;   // (a long route with roofs over it: the archive's)
   if (shared.arenaBig || (L.arenaZ && L.arenaZ > L.arena)) return null;
   const hx = shared.arenaHalf, hz = shared.arenaHalfZ;
@@ -158,7 +163,7 @@ export function buildArena(L){
   clearWarfront();
   clearGiants();
   clearLife();
-  clearFolk();
+  clearFolk(); shared.templeRooms?.session?.destroy(); cancelRoomStreams(shared.templeRooms); cancelGrowthStreams(shared.arenaGroup);clearTempleFolk(); shared.templeRooms=null;
   scene.remove(shared.arenaGroup);
   disposeArena(shared.arenaGroup);
   shared.arenaGroup = new THREE.Group();
@@ -167,7 +172,7 @@ export function buildArena(L){
   shared.arenaHalf = L.arena / 2;
   shared.arenaHalfZ = (L.arenaZ || L.arena) / 2;   // L.arenaZ: a long arena, deeper north–south than it is wide
   shared.arenaLevel = L;
-  shared.arenaBig = L.arena > BIG_ARENA;            // a battle map: spawns, pathing, light and sky work around the hero (see BIG_ARENA)
+  shared.arenaBig = !L.templeLinked && L.arena > BIG_ARENA;            // a battle map: spawns, pathing, light and sky work around the hero (see BIG_ARENA)
   shared.ambient = null; shared.mist = null;
   shared.heavyDoor = null;   // (the door under the ice on Hoth: game/heavy-door.js)
   shared.wreck = null;   // (the salt flats' freighter: what burns, its locker's door, Skye's ship: game/finding.js)
@@ -297,6 +302,7 @@ export function buildArena(L){
   else if (L.layout === 'canyon'){ buildCanyonArena(LP); }
   else if (L.layout === 'relay'){ buildRelayArena(LP); }
   else if (L.layout === 'run'){ buildRunArena(LP); }   // the speeder chase's road (speeder/road.js)
+  else if (L.templeLinked){ buildLinkedTemple(LP); }
   else if (/^ty[A-Z]/.test(L.layout)){ buildTythonArena(LP); }   // the hidden temple on Tython, the Jedi's hub (data/hub.js)
   else if (/^km[A-Z]/.test(L.layout)){ buildCloneCitadel(LP); }   // the clone citadel on Kamino, the trooper's hub
   else if (/^mf[A-Z]/.test(L.layout)){ buildCovertHubArena(LP); }   // the hidden covert, the Mando's hub (data/hub-covert.js)
@@ -390,6 +396,7 @@ export function buildArena(L){
   buildCurios(LP);   // one odd thing at the edge of it, for whoever knows their Star Wars (world/curios.js)
   if (!shared.noAutoSolids && !L.ride) shared.autoSolids.push(...autoSolids(shared.arenaGroup));   // (and the perches and cover just put down)
   nameSolids(shared.arenaGroup);   // what each one is made of, read off its mesh while it still has one (world/matter.js)
+  if(L.templeLinked)captureLinkedAutoOwners();
   shared.jetCeiling = jetCeilingFor(L);   // how high the Mando's pack climbs here (data/map-rules.js JET_CEILING)   // the second storey: raised decks round the outer ring of a campaign or story arena (world/perches.js)
   if (T) buildGrass(T, L);   // tall grass in the wind, where the world has it (world/grass.js)
   solidsChanged();   // (the collision queries' packed copy of the solids is read again: world/collision.js)
@@ -398,9 +405,9 @@ export function buildArena(L){
   if (T) DRESS.kind = dressKind(T.floor && T.floor.kind, L.layout);   // stone or metal dressing (world/dress.js)
   // the look's last pass, once every solid stands where it will: the signature buildings remodelled over their colliders, and the
   // ground painted from the layout
-  if (T && !shared.auditBuild){ remodel(LP, T); raiseRoom(shared.arenaGroup, L.layout); }   // (...and the walls and roof of a low room drawn up over it: world/headroom.js)
+  if (T && !shared.auditBuild && !L.templeLinked){ remodel(LP, T); raiseRoom(shared.arenaGroup, L.layout); }   // (...and the walls and roof of a low room drawn up over it: world/headroom.js)
   if (T && T.ground){ const P = T.land && T.land.plan; PLAN.tex.value = paintGroundPlan(T, P || L.arena, P || L.arenaZ || L.arena); PLAN.size.value.set(P || L.arena, P || L.arenaZ || L.arena); }
-  if (T && !shared.auditBuild) shared.arenaBake = bakeArena(shared.arenaGroup, T.ink ?? 0.045, false, !!T.surf);   // (the collision audit reads every prop as its own mesh: tools/collision-audit.js)
+  if (T && !shared.auditBuild) shared.arenaBake = L.templeLinked ? finishLinkedTemple(T) : bakeArena(shared.arenaGroup, T.ink ?? 0.045, false, !!T.surf);   // (the collision audit reads every prop as its own mesh: tools/collision-audit.js)
   player.grime = 0;   // a fresh field: the soot of the last fight comes off the hero (player/model/wear.js)
   if (!L.ride) buildLoose();   // stones or canisters along the walls, for the Force to throw (world/loose.js)
   for (const f of arenaBuilt) f();

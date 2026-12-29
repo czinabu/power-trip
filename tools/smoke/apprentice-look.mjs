@@ -43,9 +43,9 @@ for (const hero of (process.env.HEROES || 'jedi,mando,trooper').split(',')){
     await page.$eval('#hero-' + hero, e => e.click()); await page.$eval('#mode-temple', e => e.click()); await page.$eval('#goText', e => e.click()); await clear(true);
     await page.evaluate(([h, D]) => { const p = GAME.PROFILE.profileOf(h); p.sides = { ...(p.sides || {}), 'side:ledger-child': 1 }; p.cleared.refuge = 1; p.rank = 3; if (h === 'trooper') p.rank = 6;
       Object.assign(GAME.PROFILE.apprenticeOf(h), structuredClone(D), h === 'trooper' ? { who: 'BRISK' } : {}); }, [hero, DONE]);
-    await page.evaluate((w) => GAME.hub.goWing(w), C.wing); await until((w) => GAME.G.hubWing === w, C.wing); await clear(true);
+    await page.evaluate((w) => GAME.hub.goWing(w), C.wing); ok(await until((w) => GAME.G.hub && GAME.G.hubWing === w && GAME.G.mode === 'play' && !GAME.G.paused, C.wing), 'arrived in the ready apprentice wing'); await clear(true);
     ok(await until(() => GAME.PROFILE.apprenticeOf().looks > 0, null, 20000), 'something new to wear is noticed');
-    await page.evaluate((P) => { const { G, player } = GAME; player.group.position.set(P[0], 0.6, P[1] + 2.4); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); G.yaw = player.faceYaw = Math.PI; }, C.post);
+    await page.evaluate((P) => { const { G, player } = GAME, q=GAME.hub.point(G.hubWing,P[0],P[1]+2.4); player.group.position.set(q.x, 0.6, q.z); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); G.yaw = player.faceYaw = Math.PI; }, C.post);
     await until(() => document.getElementById('hubp').classList.contains('on'), null, 20000); await page.keyboard.press('f');
     await page.locator('#hubpanel .hb-o', { hasText: 'CHANGE LOOK' }).click();
     ok(await page.locator('#hubpanel .aw-tab').count() === C.tabs, 'the wardrobe opens from their panel');

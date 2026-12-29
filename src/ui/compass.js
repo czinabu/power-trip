@@ -20,6 +20,7 @@ import { objectiveTarget, objectiveMarks } from '../game/mission.js';
 import { calmTarget } from '../game/aftermath.js';
 import { trainingTarget } from '../game/tutorial.js';
 import { HUBS, SIDE_OUT, stationsOf, waysOn } from '../data/hub.js';
+import { hubPoint, hubHalf } from '../data/temple-link.js';
 import { partnerStand } from '../net/partner.js';
 import { seatCss } from './coop-marks.js';
 import { zoneMarks } from '../game/zone.js';
@@ -62,13 +63,13 @@ export function compassMarks(){
   if (G.mode !== 'play') return out;
   if (G.hub){
     const T = shared.hubQuest && shared.hubQuest.target; if (T) out.push({ x: T.x, z: T.z, kind: 'obj' });   // the questline's step in hand (game/hub-welcome.js)
-    const Hb = HUBS[G.hubId] || HUBS.temple, W = Hb.wings[G.hubWing] || Hb.wings[Hb.start], H = shared.arenaHalf || 30;
-    for (const s of stationsOf(W)) out.push({ x: s.x, z: s.z, kind: 'spot', label: s.name });
+    const Hb = HUBS[G.hubId] || HUBS.temple, W = Hb.wings[G.hubWing] || Hb.wings[Hb.start], H = hubHalf(G,shared.arenaHalf || 30), at = (x,z) => hubPoint(G,G.hubWing,x,z);
+    for (const s of stationsOf(W)) out.push({ ...at(s.x,s.z), kind: 'spot', label: s.name });
     for (const side in W.doors || {}){
       const [ox, oz] = SIDE_OUT[side], to = Hb.wings[W.doors[side]];
-      out.push({ x: ox * H, z: oz * H, kind: 'door', label: to ? (to.short || to.name) : '' });
+      out.push({ ...at(ox*H,oz*H), bearing:Math.atan2(ox,-oz), kind: 'door', label: to ? (to.short || to.name) : '' });
     }
-    for (const o of waysOn(W)){ const [ox, oz] = SIDE_OUT[o.side]; out.push({ x: ox * H, z: oz * H, kind: 'door', label: o.short }); }
+    for (const o of waysOn(W)){ const [ox, oz] = SIDE_OUT[o.side]; out.push({ ...at(ox*H,oz*H), bearing:Math.atan2(ox,-oz), kind: 'door', label: o.short }); }
   } else if (G.zone){
     for (const m of zoneMarks()) out.push(m);   // an open zone: its waystones, the touched ones bright (game/zone.js)
   } else {

@@ -9,11 +9,12 @@
 import { person } from '../persons.js';
 import { kneel } from '../../game/kneeling.js';
 import { shared, G } from '../../state.js';
-import { heroFigure, stepFigure } from '../../game/cast.js';
+import { heroFigure, stepFigure, forgetCastFigure, joinCast } from '../../game/cast.js';
 import { settleSlowly, carryCloth } from '../../player/model/cloth.js';
 import { playerPos } from '../../player/helpers.js';
 import { groundAt } from '../collision.js';
 import { qualityLevel } from '../../engine/quality.js';
+import { LINK_CORRIDOR } from '../../data/temple-link.js';
 import { HUB_FOLK, FOLK_LOOKS, folkFigure } from '../../data/temple-folk.js';
 import { homeIn, homeHas } from '../../game/home-folk.js';
 import { HOME_TUNE } from '../../data/home-folk.js';
@@ -23,6 +24,7 @@ import { commsSpeaker } from '../../game/story.js';
 import { hear } from '../../game/hear.js';
 import * as THREE from 'three';
 import { slim } from '../../player/model/slim.js';
+import { HIDDEN_LAYER } from '../../player/model/merge.js';
 export { slim };   // (moved to player/model/slim.js: co-op partners slim down too)
 
 let folk = [];   // this wing's people: { F (the live hero figure), cheap (its far figure: frames), p (data/temple-folk.js), near }
@@ -39,6 +41,23 @@ function figure(kind, seed){
   const hilt = target.saberHand;
   if (hilt && L.drawn){ hilt.visible = true; if (target.blade){ target.blade.blade.visible = target.blade.glow.visible = true; } }
   return F;
+}
+// The original meshes merged into a hero outfit remain in its skeleton as
+// transform drivers. Temple figures never switch outfits or reveal these
+// driver layers. Retain their exact Object3D hierarchy, skeletons, material
+// and transforms, but release references to mesh buffers that cannot draw.
+// Do not dispose source geometry: it may still be used by a hero elsewhere.
+const hiddenDriverGeo=new THREE.BufferGeometry();
+hiddenDriverGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(0),3));
+hiddenDriverGeo.boundingSphere=new THREE.Sphere(new THREE.Vector3(),0);
+function trimTempleDrivers(F){
+  if(F.kind!=='hero'||F.templeDriversTrimmed)return;
+  const drivers=1<<HIDDEN_LAYER;
+  F.g.traverse(o=>{
+    if(!o.isMesh||(o.layers.mask|0)!==drivers)return;
+    o.geometry=hiddenDriverGeo;o.userData.keepGeo=true;
+  });
+  F.templeDriversTrimmed=true;
 }
 /* the FAR FIGURE: the person's own hero figure, posed and then frozen. Every visible piece of it is folded into one mesh
    per kind of surface (in vertex colours), its outlines into one more, a lit blade into another: half a dozen draws
@@ -63,7 +82,7 @@ function foldMat(src){
    than a pixel from where the far figure takes over), the points sharing a cell (and a colour, and a side) become one,
    and the triangles that shrink to nothing go. The live figure is some forty thousand triangles; this keeps about half */
 const FAR_CELL = { body: 0.045, low: 0.06, ink: 0.05 };   // (metres: the low tier, a phone's, folds the body coarser)
-const _was = new THREE.Matrix4(), _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _b = new THREE.Matrix4(), _bi = new THREE.Matrix4();
+const _was = new THREE.Matrix4();
 // a growing run of numbers, without a JS array's boxing
 const run = (T = Float32Array) => ({ a: new T(4096), n: 0 });
 /* a hero's body is one merged piece whose colour, metal and detail ride on each point (player/model/merge.js), so the
@@ -73,11 +92,14 @@ const inkOf = (geo) => geo.attributes.inkCol && geo.attributes.inkSel ? Object.k
 const inkTint = (sel, mat) => sel < 0.5 ? null : sel < 1.5 ? mat.color : mat.userData.plate || null;
 const room = (R, k) => { if (R.n + k > R.a.length){ const b = new R.a.constructor(Math.max(R.a.length * 2, R.n + k)); b.set(R.a); R.a = b; } };
 const bucket = (cell, colour) => ({ cell, key: new Map(), tones: new Map(), pos: run(), nor: run(), cnt: run(), col: colour ? run() : null, ink: null, idx: run(Uint32Array), m: 0 });
-let _map = new Int32Array(4096);
 function* snapshot(F){
+  // A paused room preparation may coexist with the ordinary far-pose baker.
+  // Every matrix and vertex map must belong to its own generator.
+  const _m=new THREE.Matrix4(), _inv=new THREE.Matrix4(), _b=new THREE.Matrix4(), _bi=new THREE.Matrix4();
+  let _map = new Int32Array(4096);
   const g = F.g, shown = g.visible;
   g.visible = true; g.updateWorldMatrix(true, true);
-  const pieces = []; g.traverseVisible(o => { if (o.isMesh) pieces.push(o); });
+  const pieces = []; g.traverseVisible(o => { if (o.isMesh && (!F.templeDriversTrimmed || (o.layers.mask & 1))) pieces.push(o); });
   g.visible = shown;
   _inv.copy(g.matrixWorld).invert();
   const cellB = qualityLevel() === 'low' ? FAR_CELL.low : FAR_CELL.body;
@@ -215,10 +237,10 @@ const frameOf = (f, t) => {   // which frame of the far figure: where in its str
   return Math.round((((k % PI2) + PI2) % PI2) / PI2 * n) % n;
 };
 const walkPhase = (f, t) => t * 5.6 + f.seed * 1.3;   // (the stride's phase: game/cast.js steps F.ph at 5.6 a second)
-function put(F, x, z, yaw){
+function put(F, x, z, yaw, parent = shared.arenaGroup){
   F.g.position.set(x, 0, z); F.g.rotation.y = yaw;
   F.g.traverse(o => { o.userData.noBake = true; o.userData.passThrough = true; });
-  shared.arenaGroup.add(F.g);
+  parent.add(F.g);
 }
 
 // a closed loop of points, walked at `speed` m/s, `lead` metres along it: where on it at time t, and which way it heads
@@ -233,44 +255,214 @@ function onLoop(pts, speed, lead, t){
    cleared). `st` is how far the hub has grown (game/hub-growth.js): someone with `grow` is home only once it's restored,
    someone with `ruin` only until then. Each far figure starts as one frame; the rest of a mover's frames are baked a few a
    frame after (stepTempleFolk) */
-export function templeFolk(wing, hub = 'temple', st = null){
-  folk = []; bakeQueue = []; baking = null; places = [];
-  const done = (id) => !st || st.restored.has(id), home = hub === 'citadel' ? 'kamino' : hub, has = (what) => homeHas(home, st, what);
-  // the story's own (data/home-folk.js): what is theirs, and them. A place with nobody in it is still a place (homePlaces)
-  // (the floor under them is measured first: a seat or a cell is as good as ground once it is built)
-  const under = homeIn(home, wing, st).map(P => [P, groundAt(P.at[0], P.at[1], 1)]);
-  places = under.map(([P, floor]) => { P.floor = floor; for (const q of P.props || []) homeProp(q); return { P, F: null, host: !!(st && st.host), story: st && st.story }; });
-  const theirs = places.flatMap(q => homePeople(q.P));
-  [...(HUB_FOLK[hub] && HUB_FOLK[hub][wing] || []), ...theirs].forEach((p, n) => {
-    if (p.yields && has(p.yields)) return;
-    if ((p.grow && !done(p.grow) && !(p.or && has(p.or))) || (p.ruin && done(p.ruin)) || (p.hoth != null && !((st && st.hoth || 0) > p.hoth))) return;
-    const seed = p.seed ?? n, F = p.does ? homeFigure(p, n) : figure(p.kind, seed); if (!F) return;
-    const at = p.loop ? onLoop(p.loop, p.speed, p.lead || 0, G.gt || 0) : [p.x, p.z, p.face || 0];
-    if (p.toward) at[2] = Math.atan2(p.toward[0] - at[0], p.toward[1] - at[1]);
-    put(F, at[0], at[1], at[2]);
-    if (p.does){ F.tin = p.wears === 'bucket'; if (p.home){ const q = places.find(q => q.P === p.home); if (q) q.F = F; } }
-    else F.busy = !!(p.drill || p.kneel);   // (the whole body is the drill's: game/cast-idle.js)
-    if (p.toward) F.look = { x: p.toward[0], z: p.toward[1] };
-    const floor = p.home ? p.home.floor : null; F.floor = floor;
-    if (F.kind !== 'hero'){   // (a trooper's body is a few draws as it is: it has no far figure, it only stops moving)
-      F.floor ??= groundAt(at[0], at[1], 1); F.g.position.y = F.floor; folk.push({ F, p, seed, near: false, body: true, yaw: at[2] }); stepBody(folk[folk.length - 1], 1 / 60); return;
-    }
-    const cheap = new THREE.Group();
-    cheap.position.set(at[0], floor ?? groundAt(at[0], at[1], 3), at[1]); cheap.rotation.y = at[2]; cheap.scale.setScalar(F.scale);
-    F.g.position.y = cheap.position.y;
-    cheap.userData.noBake = true; cheap.userData.passThrough = true;
-    shared.arenaGroup.add(person(cheap));
-    const f = { F, cheap, p, seed, near: false, frames: new Array(p.loop ? FRAMES.walk : p.drill ? FRAMES.drill : 1).fill(null), shown: -1 };
-    if (!p.loop) f.shade = footShade(at[0], cheap.position.y, at[1], 0.62 * F.scale);
-    drain(bakeFrame(f, 0));
-    F.g.visible = false;
-    for (let i = 1; i < f.frames.length; i++) bakeQueue.push([f, i]);
-    folk.push(f);
+// Each deferred room owns its immutable roster, places, and explicit local parent.
+// Props are static-owned: never rebuild them while resuming actor jobs.
+const roomPlans = new Map();
+const warmModels = new Map();
+const actorKey=(room,p,n)=>[room||'local',p.home?.id||p.beside||p.kind,n].join(':');
+// Same authored appearance/pose data, excluding floor sampled from geometry.
+const actorSignature=({p,n,seed})=>JSON.stringify([n,seed,{...p,home:p.home?{...p.home,floor:undefined}:null}]);
+const makeBody=({p,n,seed})=>p.does?homeFigure(p,n):figure(p.kind,seed);
+function releaseActor(f, other = null){
+  forgetCastFigure(f.F);
+  const objects=[f.F.g,f.cheap,f.shade].filter(Boolean);
+  for(const o of objects) o.removeFromParent();
+  // Geometry may be shared with another actor/scene. Do not invalidate
+  // shared materials or textures; cached body assets remain usable.
+  const retained=other||new Set();
+  if(!other) shared.arenaGroup?.traverse(o=>{if(o.geometry)retained.add(o.geometry);});
+  const freed=new Set();
+  for(const root of objects) root.traverse(o=>{
+    if(o.geometry && !o.userData.keepGeo && !retained.has(o.geometry) && !freed.has(o.geometry)){freed.add(o.geometry);o.geometry.dispose();}
   });
+}
+export function clearTempleFolk(){
+  for(const f of folk) forgetCastFigure(f.F);
+  for(const plan of roomPlans.values()){
+    for(const f of plan.staged) forgetCastFigure(f.F);
+    if(plan.current) forgetCastFigure(plan.current.f.F);
+  }
+  for(const {F} of warmModels.values())forgetCastFigure(F);
+  warmModels.clear();folk=[]; bakeQueue=[]; baking=null; places=[];roomPlans.clear();
+}
+// Called from the synchronous local static transaction, both on first build
+// and subsequent detail acquisition. No actor creation or registry changes.
+export function buildTempleHomeStatic(wing, st, hub='temple'){
+  const home=hub==='citadel'?'kamino':hub;
+  const under=homeIn(home,wing,st).map(P=>[P,groundAt(P.at[0],P.at[1],1)]);
+  return under.map(([P,floor])=>{P.floor=floor;for(const q of P.props||[])homeProp(q);return P;});
+}
+function roster(wing,hub,st,here){
+  const done=id=>!st||st.restored.has(id),home=hub==='citadel'?'kamino':hub,has=what=>homeHas(home,st,what);
+  return [...(HUB_FOLK[hub]?.[wing]||[]),...here.flatMap(q=>homePeople(q.P))]
+    .map((p,n)=>({p,n,seed:p.seed??n}))
+    .filter(({p})=>!(p.yields&&has(p.yields))&&!((p.grow&&!done(p.grow)&&!(p.or&&has(p.or)))||(p.ruin&&done(p.ruin))||(p.hoth!=null&&!((st?.hoth||0)>p.hoth))));
+}
+// Run while the initial loading screen is up, never from a live movement
+// callback. Build the exact actual hero bodies for rooms not yet constructed;
+// detached figures don't render, collide, appear in voice lookup or tick.
+// Floor placement and frame-zero baking happen only on room preparation.
+export function prewarmTempleFolkModels(st,wings){
+  const start=performance.now(),times={},counts={},seen=new Set();
+  for(const wing of wings){
+    const plan=roomPlans.get(wing);if(plan&&(plan.ready||plan.next||plan.current))continue;
+    const here=homeIn('temple',wing,st).map(P=>({P}));
+    times[wing]=0;counts[wing]=0;
+    for(const spec of plan?.people||roster(wing,'temple',st,here)){
+      const key=actorKey(wing,spec.p,spec.n),signature=actorSignature(spec);
+      seen.add(key);
+      if(warmModels.get(key)?.signature===signature){counts[wing]++;continue;}
+      const t=performance.now(),F=makeBody(spec);times[wing]+=performance.now()-t;
+      if(!F)continue;
+      trimTempleDrivers(F);forgetCastFigure(F);warmModels.set(key,{F,signature,room:wing});counts[wing]++;
+    }
+  }
+  // A new host growth card must never promote stale appearance data.
+  for(const [key,v] of warmModels)if(wings.includes(v.room)&&!seen.has(key))warmModels.delete(key);
+  return {elapsed:performance.now()-start,counts,times,...templeFolkMemory()};
+}
+export function templeFolkMemory(){
+  const geos=new Set(),mats=new Set(),textures=new Set(),roots=[];
+  for(const {F} of warmModels.values())roots.push(F.g);
+  for(const f of folk)roots.push(f.F.g,f.cheap,f.shade);
+  for(const p of roomPlans.values()){
+    for(const f of [...p.staged,...(p.current?[p.current.f]:[])])roots.push(f.F.g,f.cheap,f.shade);
+  }
+  let meshes=0;
+  for(const root of roots)root?.traverse(o=>{if(!o.isMesh)return;meshes++;if(o.geometry)geos.add(o.geometry);for(const m of [].concat(o.material||[])){mats.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});
+  let geometryBytes=0,textureImageBytes=0;
+  for(const g of geos){for(const a of Object.values(g.attributes||{}))geometryBytes+=a.array?.byteLength||0;geometryBytes+=g.index?.array?.byteLength||0;}
+  for(const t of textures){const i=t.image;if(i?.width&&i?.height)textureImageBytes+=i.data?.byteLength||i.width*i.height*4;}
+  return {prewarmed:warmModels.size,resident:folk.length,meshes,geometries:geos.size,geometryBytes,materials:mats.size,textures:textures.size,textureImageBytes};
+}
+function makeFolk(spec,plan,localBuild=false){
+  const {p,n,seed}=spec,{here,origin,room,parent}=plan;
+  const key=actorKey(room,p,n),warm=warmModels.get(key);
+  let F;
+  if(warm?.signature===actorSignature(spec)){F=warm.F;warmModels.delete(key);if(p.does)joinCast(F);plan.metrics.cacheHits=(plan.metrics.cacheHits||0)+1;}
+  else{if(warm)warmModels.delete(key);F=makeBody(spec);plan.metrics.cacheMisses=(plan.metrics.cacheMisses||0)+1;}
+  if(!F)return null;
+  if(room)trimTempleDrivers(F);
+  const at=p.loop?onLoop(p.loop,p.speed,p.lead||0,G.gt||0):[p.x,p.z,p.face||0];
+  if(p.toward)at[2]=Math.atan2(p.toward[0]-at[0],p.toward[1]-at[1]);
+  const ground=(x,z,cap)=>groundAt(x+(localBuild?0:origin?.x||0),z+(localBuild?0:origin?.z||0),cap);
+  put(F,at[0],at[1],at[2],parent);
+  F.worldOrigin=localBuild?null:origin;
+  if(p.does) F.tin=p.wears==='bucket';else F.busy=!!(p.drill||p.kneel);
+  if(p.toward) F.look={x:p.toward[0],z:p.toward[1]};
+  const floor=p.home?p.home.floor:null;F.floor=floor;
+  // Stable logical identity is independent of any evictable mesh UUID.
+  const f={F,p,seed,near:false,origin,room,key,place:p.home?here.find(q=>q.P===p.home):null};
+  F.g.userData.templeFolkKey=key;
+  if(F.kind!=='hero'){
+    F.floor??=ground(at[0],at[1],1);F.g.position.y=F.floor;
+    Object.assign(f,{body:true,yaw:at[2]});stepBody(f,1/60);return f;
+  }
+  const cheap=new THREE.Group();
+  cheap.position.set(at[0],floor??ground(at[0],at[1],3),at[1]);cheap.rotation.y=at[2];cheap.scale.setScalar(F.scale);
+  F.g.position.y=cheap.position.y;
+  cheap.userData.noBake=true;cheap.userData.passThrough=true;cheap.userData.templeFolkKey=key;
+  parent.add(person(cheap));
+  Object.assign(f,{cheap,frames:new Array(p.loop?FRAMES.walk:p.drill?FRAMES.drill:1).fill(null),shown:-1});
+  // Explicit parent, no shared.arenaGroup swap even within this job.
+  if(!p.loop) f.shade=footShade(at[0],cheap.position.y,at[1],.62*F.scale,parent);
+  return f;
+}
+function publishActor(f){
+  if(f.place)f.place.F=f.F;
+  if(!f.body){
+    f.F.g.visible=false;f.cheap.visible=true;
+    if(f.frames[0]){f.frames[0].visible=true;f.shown=0;}
+    if(f.shade)f.shade.visible=true;
+    for(let i=1;i<f.frames.length;i++)bakeQueue.push([f,i]);
+  }else f.F.g.visible=true;
+  folk.push(f);
+}
+export function templeFolk(wing,hub='temple',st=null,link=null){
+  if(!link?.append)clearTempleFolk();
+  const origin=link?.origin||null,room=link?.room||null,parent=link?.actorParent||shared.arenaGroup;
+  if(room&&roomPlans.has(room))throw Error('Duplicate temple folk room: '+room);
+  const homeData=link?.homeData||buildTempleHomeStatic(wing,st,hub);
+  const here=homeData.map(P=>({P,F:null,host:!!st?.host,story:st?.story,origin,room}));
+  places.push(...here);
+  const plan={room,origin,parent,here,people:roster(wing,hub,st,here),staged:[],current:null,next:0,ready:false,resident:true,metrics:{steps:0,maxStepMs:0,modelMaxMs:0,bakeMaxMs:0,totalMs:0}};
+  if(room)roomPlans.set(room,plan);
+  if(link?.deferFolk){
+    // The builder may still be in local collision coordinates; scheduling
+    // begins only after installation of the room's world transform/records.
+    plan.ready=plan.people.length===0;return;
+  }
+  for(const spec of plan.people){
+    const f=makeFolk(spec,plan,true);if(!f)continue;
+    if(!f.body)drain(bakeFrame(f,0));
+    publishActor(f);
+  }
+  plan.next=plan.people.length;plan.ready=true;
+}
+export const templeFolkReady=wing=>!!roomPlans.get(wing)?.ready;
+export function templeFolkStats(wing){
+  const stat=p=>({resident:p.resident,ready:p.ready,roster:p.people.length,live:folk.filter(f=>f.room===p.room).length,staged:p.staged.length+(p.current?1:0),places:p.here.map(q=>({id:q.P.id,stage:q.P.n,hasBody:!!q.F})),...p.metrics});
+  return wing?roomPlans.has(wing)?stat(roomPlans.get(wing)):null:Object.fromEntries([...roomPlans].map(([k,p])=>[k,stat(p)]));
+}
+// Only a single indivisible hero model build may exceed the supplied slice.
+// Frame zero (the expensive fold/cloth work) resumes on later frames;
+// construction, publication and coordinates never leak across room contexts.
+export function stepTempleFolkPreparation(wing,deadline=performance.now()+3){
+  const plan=roomPlans.get(wing);
+  if(!plan||!plan.resident)return false;if(plan.ready)return true;
+  const t0=performance.now(),m=plan.metrics;let built=false;
+  try{
+    while(performance.now()<deadline){
+      if(plan.current){
+        const t=performance.now(),job=plan.current,result=job.it.next();
+        m.bakeMaxMs=Math.max(m.bakeMaxMs,performance.now()-t);
+        if(result.done){plan.staged.push(job.f);plan.current=null;}
+        continue;
+      }
+      if(plan.next===plan.people.length){
+        // Publish all at once: a room either has its correct roster/places or
+        // stays unavailable behind the residency gate.
+        for(const f of plan.staged)publishActor(f);
+        plan.staged=[];plan.ready=true;break;
+      }
+      if(built)break;
+      const t=performance.now(),f=makeFolk(plan.people[plan.next++],plan);built=true;
+      m.modelMaxMs=Math.max(m.modelMaxMs,performance.now()-t);
+      if(!f)continue;
+      f.F.g.visible=false;if(f.cheap)f.cheap.visible=false;if(f.shade)f.shade.visible=false;
+      if(f.body)plan.staged.push(f);else plan.current={f,it:bakeFrame(f,0)};
+      // Do not start a second body in the same tick, even when time remains.
+    }
+  }finally{
+    const ms=performance.now()-t0;m.steps++;m.totalMs+=ms;m.maxStepMs=Math.max(m.maxStepMs,ms);
+  }
+  return plan.ready;
+}
+export function cancelTempleFolkPreparation(wing){
+  const plan=roomPlans.get(wing);if(!plan||plan.ready)return false;
+  plan.current?.it.return?.();
+  const pending=[...plan.staged,...(plan.current?[plan.current.f]:[])];
+  for(const f of pending)releaseActor(f);
+  plan.current=null;plan.staged=[];plan.next=0;return true;
+}
+export function setFolkRoomResident(wing,resident){
+  const plan=roomPlans.get(wing);if(!plan)return false;
+  if(resident){plan.resident=true;if(!plan.people.length)plan.ready=true;return plan.ready;}
+  // Active room, currently speaking figures and training scenes are pinned.
+  // Scheduler additionally pins local/remote players and their corridors.
+  if(wing===G.hubWing||wing===shared.templeRooms?.active||folk.some(f=>f.room===wing&&f.F.name&&commsSpeaker()===f.F.name))return false;
+  cancelTempleFolkPreparation(wing);
+  const retiring=folk.filter(f=>f.room===wing),drop=new Set(retiring);
+  if(baking&&drop.has(baking.job[0])){baking.it.return?.();baking=null;}
+  bakeQueue=bakeQueue.filter(([f])=>!drop.has(f));
+  folk=folk.filter(f=>!drop.has(f));
+  for(const q of plan.here)q.F=null;
+  for(const f of retiring)releaseActor(f);
+  plan.next=0;plan.ready=false;plan.resident=false;return true;
 }
 let bakeQueue = [], baking = null, places = [];
 // the places of the wing in memory, and who is in each: { P (data/home-folk.js, as it is now), F (null: nobody), host, story } (game/home-talk.js)
-export const homePlaces = () => folk.length && !folk[0].F.g.parent ? [] : places;
+export const homePlaces = () => places.filter(q=>!q.room||q.room===G.hubWing&&templeFolkReady(q.room));
 // somebody at home: they look round at whoever comes near, and talk when their line is up
 function heed(F, p, me, dt){
   if (!p.does) return;
@@ -287,7 +479,7 @@ function stepBody(f, dt){
 // a scene has the floor of the training grounds (`mat`: a lesson with the Padawan, game/hub.js says so): whoever is on it steps out
 const MAT = { wing: 'training', x: -6, z: -18, r: 9 };
 let matTaken = false;
-const inTheWay = (x, z) => matTaken && G.hubWing === MAT.wing && Math.hypot(x - MAT.x, z - MAT.z) < MAT.r;
+const inTheWay = (x, z, room) => matTaken && (!room || room === MAT.wing) && G.hubWing === MAT.wing && Math.hypot(x - MAT.x, z - MAT.z) < MAT.r;
 const BAKE_MS = { low: 2, medium: 3, high: 4 };   // (a frame's time spent baking far figures, by quality tier)
 
 /* how many are the live figure at once, and from how far: fewer on the low tier (engine/quality.js), which phones sit on */
@@ -299,12 +491,37 @@ export function stepTempleFolk(dt, mat = false){
   if (!folk.length) return;
   if (!folk[0].F.g.parent){ folk = []; bakeQueue = []; baking = null; return; }   // (the wing was cleared away)
   const t = G.gt, me = playerPos(), N = NEAR[qualityLevel()] || NEAR.low;
+  const localMe=f=>f.origin ? {x:me.x-f.origin.x,y:me.y,z:me.z-f.origin.z} : me;
+  // The linked wing retains each person's frame zero, but does not keep an
+  // unseen room's seven extra pose meshes indefinitely. Preserve active and
+  // potentially visible doorway figures; restore missing frames with the
+  // same existing time-budgeted baker, never rebuilding the person itself.
+  for(const f of folk) if(f.origin) f.F.worldOrigin=f.origin;
+  const linked=shared.templeRooms;
+  if(linked){
+    const atPortal=Math.abs(me.x-LINK_CORRIDOR.split)<42 && Math.abs(me.z)<28;
+    for(const f of folk){
+      if(!f.room || f.body || f.frames.length<2) continue;
+      const p=localMe(f), dist=Math.hypot(f.cheap.position.x-p.x,f.cheap.position.z-p.z);
+      // Hysteresis keeps the gallery transition from thrashing the baker.
+      const dormant=f.room!==linked.active && dist>(f.bakeDormant?65:80) && !atPortal;
+      if(dormant===!!f.bakeDormant) continue;
+      f.bakeDormant=dormant;
+      if(!dormant) continue;
+      for(let i=1;i<f.frames.length;i++){
+        const fr=f.frames[i]; if(!fr)continue;
+        f.cheap.remove(fr);for(const M of fr.children)M.geometry.dispose();
+        f.frames[i]=null;f.shown=-1;bakeQueue.push([f,i]);
+      }
+    }
+    if(baking?.job[0].bakeDormant){bakeQueue.push(baking.job);baking=null;}
+  }
   // the rest of the far figures' frames, baked a few milliseconds a frame (BAKE_MS), a piece of the figure at a time. A
   // frame is never baked for someone who is the live figure: baking poses them, so whoever comes near goes to the back
   const until = performance.now() + (BAKE_MS[qualityLevel()] ?? 2);
   while (performance.now() < until){
     if (!baking){
-      const k = bakeQueue.findIndex(([f]) => !f.near);
+      const k = bakeQueue.findIndex(([f]) => !f.near && !f.bakeDormant);
       if (k < 0) break;
       const [job] = bakeQueue.splice(k, 1);
       baking = { job, it: bakeFrame(job[0], job[1]) };
@@ -314,7 +531,7 @@ export function stepTempleFolk(dt, mat = false){
   }
   // who is near enough to be the live figure: the nearest few inside N.dist. Whoever is one already counts as NEAR.keep
   // metres nearer, so someone at the edge doesn't flick back and forth
-  const d = folk.map(f => f.body ? 1e9 : Math.hypot(f.cheap.position.x - me.x, f.cheap.position.z - me.z) - (f.near ? NEAR.keep : 0));
+  const d = folk.map(f => {const p=localMe(f);return f.body ? 1e9 : Math.hypot(f.cheap.position.x - p.x, f.cheap.position.z - p.z) - (f.near ? NEAR.keep : 0);});
   const order = folk.map((_, i) => i).filter(i => d[i] < N.dist).sort((a, b) => d[a] - d[b]).slice(0, N.max);
   folk.forEach((f, i) => {
     if (f.body) return;
@@ -336,19 +553,20 @@ export function stepTempleFolk(dt, mat = false){
   });
   for (const f of folk){
     const { F, p, cheap } = f;
-    heed(F, p, me, dt);
+    const local=localMe(f);
+    heed(F, p, local, dt);
     if (f.body){
-      F.g.visible = !inTheWay(F.g.position.x, F.g.position.z);
-      if (Math.hypot(F.g.position.x - me.x, F.g.position.z - me.z) < N.dist) stepBody(f, dt);
+      F.g.visible = !inTheWay(F.g.position.x, F.g.position.z, f.room);
+      if (Math.hypot(F.g.position.x - local.x, F.g.position.z - local.z) < N.dist) stepBody(f, dt);
       continue;
     }
-    const out = inTheWay(cheap.position.x, cheap.position.z); cheap.visible = !f.near && !out; F.g.visible = f.near && !out; if (f.shade) f.shade.visible = !out;
+    const out = inTheWay(cheap.position.x, cheap.position.z, f.room); cheap.visible = !f.near && !out; F.g.visible = f.near && !out; if (f.shade) f.shade.visible = !out;
     if (p.loop){
       const [x, z, yaw] = onLoop(p.loop, p.speed, p.lead || 0, t);
       cheap.position.x = x; cheap.position.z = z;
       // (turning a corner: the body comes round over a moment, not in one jump)
       cheap.rotation.y += Math.atan2(Math.sin(yaw - cheap.rotation.y), Math.cos(yaw - cheap.rotation.y)) * Math.min(1, dt * 6);
-      cheap.position.y = groundAt(x, z, 3);
+      cheap.position.y = groundAt(x+(f.origin?.x||0), z+(f.origin?.z||0), 3);
       F.walking = true;
     }
     if (!f.near){   // (the far figure is all that's seen: the live one rests)

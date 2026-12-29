@@ -38,7 +38,7 @@ async function open(name, cleared = {}){
 const connected = (page) => page.waitForFunction(() => /Connected/.test(document.getElementById('coopstatus').textContent), null, poll);
 const inHub = (page) => page.waitForFunction(() => GAME.G.mode === 'play' && GAME.G.hub && !GAME.G.paused, null, poll);
 const inZone = (page) => page.waitForFunction(() => GAME.G.mode === 'play' && GAME.G.zone === 'jedha' && !GAME.G.hub && !GAME.G.paused, null, poll);
-const stand = (page, x, z, yaw = Math.PI) => page.evaluate(([x, z, yaw]) => { const { G, player } = GAME; player.group.position.set(x, 0.6, z); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); G.yaw = player.faceYaw = yaw; player.hp = 9999; }, [x, z, yaw]);
+const stand = (page, x, z, yaw = Math.PI) => page.evaluate(([x, z, yaw]) => { const { G, player } = GAME, q = G.hub ? GAME.hub.point(G.hubWing,x,z) : {x,z}; player.group.position.set(q.x, 0.6, q.z); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); G.yaw = player.faceYaw = yaw; player.hp = 9999; }, [x, z, yaw]);
 const tapF = async (page) => { await page.bringToFront(); await page.keyboard.down('f'); await page.waitForTimeout(600); await page.keyboard.up('f'); };
 const quest = (page) => page.evaluate(() => GAME.zone.zoneQuest());
 const godly = (page) => page.evaluate(() => { setInterval(() => { if (GAME.G.mode === 'play' && GAME.player.hp < 500) GAME.player.hp = 9999; }, 100); });

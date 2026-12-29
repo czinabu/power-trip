@@ -14,6 +14,10 @@ import { shared, solids } from '../../state.js';
 import { arenaKit } from './kit.js';
 import { PI, std, glowM, holoM, live, anim } from './hub-kit.js';
 import { bakeArena } from '../ink.js';
+import { propOwner, dropProps } from '../camblock.js';
+import { DRESS,dressKind } from '../dress.js';
+import { setSurfaces } from '../surface.js';
+import { themeFor } from '../../data/worlds.js';
 import { qualityLevel } from '../../engine/quality.js';
 import { TROPHIES, TROPHY_IDS, DEEDS_HALL, GROWTH_STREAM } from '../../data/hub-growth.js';
 import { MODS, raidMods } from '../../data/raids.js';
@@ -22,14 +26,14 @@ import { shelfJobs } from './keepsake-shelf.js';
 
 /* a wing's growth: its dark and its ruins while it waits, the trophy hall if it's this one. o: { stone, stoneD, crate, trim,
    glow (the hub's lit colour), cloth (its banners' colour), ink, plate, edge (the friends' wall in the hub's look) } */
-export function growWing(K, hub, wing, st, o = {}){
+export function growWing(K, hub, wing, st, o = {}, streamDeeds = true){
   const R = st && wingWaiting(st, hub, wing);
   if (R){
     if (R.dark != null) dimWing(R.dark);
     for (const r of R.ruins || []) ruin(K, r, o);
   }
   const D = DEEDS_HALL[hub];
-  if (D && D.wing === wing) deedsHall(hub, st, o);
+  if (D && D.wing === wing) deedsHall(hub, st, o, streamDeeds);
 }
 
 /* ---------- the dark: every glow in the wing so far burns at `k` ----------
@@ -105,8 +109,8 @@ function seededAt(x, z){ let a = (Math.round(x * 73) * 9301 + Math.round(z * 37)
 
 /* ---------- the trophy hall ---------- */
 // what's still to build, a piece at a time (stepGrowthStream): { root (the arena it belongs to), jobs: [fn] }
-let stream = null;
-function deedsHall(hub, st, o){
+const streams=[];
+function deedsHall(hub, st, o, streamDeeds){
   const D = DEEDS_HALL[hub], jobs = [];
   // the plinths' collision now (nothing walks through one that hasn't drawn yet), their meshes later
   D.plinths.forEach(([x, z]) => solids.push({ x, z, hx: 0.95, hz: 0.95, h: 1.3, box: true }));
@@ -116,24 +120,60 @@ function deedsHall(hub, st, o){
   days.forEach((b, i) => jobs.push((K) => raidBanner(K, D.banners, i, b, o)));
   jobs.push(() => friendsWall(D, st, o));
   if (D.shelf) jobs.push(...shelfJobs(D.shelf, st, o));   // what the hub's own story has left its hero (data/keepsakes.js)
-  stream = { root: shared.arenaGroup, jobs };
-  if (shared.auditBuild) stepGrowthStream(1e9);   // (the collision audit: everything at once, as it stands)
+  if(typeof streamDeeds==='function'){streamDeeds(jobs,shared.wingDim);return;}
+  if(!streamDeeds)return;
+  const root=shared.arenaGroup, rooms=shared.templeRooms, owner=Object.values(rooms?.rooms||{}).find(r=>r.local===root)||null;
+  streams.push({root,jobs,rooms,owner,anims:shared.hubAnim,dim:shared.wingDim});
+  if(shared.auditBuild)stepGrowthStream(1e9);   // (the collision audit: everything at once, as it stands)
 }
 /* a few pieces a frame, each into a group of its own that's inked by itself (world/ink.js bakeArena, as a zone's chunk is) */
 export function stepGrowthStream(max){
-  if (!stream) return;
-  if (stream.root !== shared.arenaGroup){ stream = null; return; }   // (the wing was cleared away)
-  let n = max ?? (GROWTH_STREAM[qualityLevel()] ?? 1);
-  while (n-- > 0 && stream.jobs.length){
-    const job = stream.jobs.shift(), g = new THREE.Group(), root = shared.arenaGroup;
-    shared.arenaGroup = g;
-    let K; try { K = arenaKit(); job(K); } finally { shared.arenaGroup = root; }
-    root.add(g);
-    if (!shared.auditBuild) bakeArena(g, 0.045);
+  for(let i=streams.length-1;i>=0;i--){
+    const s=streams[i],alive=s.owner ? s.rooms===shared.templeRooms && !!s.root.parent : s.root===shared.arenaGroup;
+    if(!alive)streams.splice(i,1);
   }
-  if (!stream.jobs.length) stream = null;
+  let n=max??(GROWTH_STREAM[qualityLevel()]??1);
+  while(n-- > 0 && streams.length){
+    // Prioritize the room occupied by the hero. Other owners retain their jobs.
+    const stream=streams.find(s=>s.owner&&s.rooms.rooms[s.rooms.active]===s.owner)||streams[0];
+    const job=stream.jobs.shift(),local=new THREE.Group(),owner=stream.owner,linked=owner&&!shared.auditBuild;
+    const saved={root:shared.arenaGroup,anims:shared.hubAnim,dim:shared.wingDim,half:shared.arenaHalf,halfZ:shared.arenaHalfZ,level:shared.arenaLevel};
+    let outer=local;
+    try{
+      shared.arenaGroup=local;
+      if(owner){shared.hubAnim=owner.anims||stream.anims;shared.wingDim=stream.dim;shared.arenaHalf=shared.arenaHalfZ=owner.half;shared.arenaLevel=owner.level;}
+      job(arenaKit());
+      if(linked){
+        // Bake world vertices into an identity parent, never into the translated room.
+        outer=new THREE.Group();outer.name='Persistent temple deeds';outer.userData.templePersistent=true;
+        local.position.copy(stream.root.position);outer.add(local);owner.container.add(outer);
+        const oldDress=DRESS.kind,oldTheme=themeFor(saved.level);
+        propOwner(outer);
+        try{setSurfaces(owner.theme);DRESS.kind=dressKind(owner.theme.floor?.kind,owner.level.layout);bakeArena(outer,.045);}
+        finally{propOwner(null);DRESS.kind=oldDress;setSurfaces(oldTheme);}
+        (owner.growthGroups||=[]).push(outer);stream.rooms.animKey=null;
+      }else{
+        stream.root.add(local);
+        if(!shared.auditBuild)bakeArena(local,.045);
+      }
+    }catch(e){
+      outer.removeFromParent();dropProps(outer);
+      outer.traverse(o=>{if(o.geometry&&!o.userData.keepGeo)o.geometry.dispose();});
+      throw e;
+    }finally{Object.assign(shared,{arenaGroup:saved.root,hubAnim:saved.anims,wingDim:saved.dim,arenaHalf:saved.half,arenaHalfZ:saved.halfZ,arenaLevel:saved.level});}
+    if(!stream.jobs.length)streams.splice(streams.indexOf(stream),1);
+  }
 }
-export const growthStreaming = () => !!stream && stream.jobs.length;
+export const growthStreaming=()=>streams.some(s=>s.jobs.length);
+// Cold room preparation collects closures without publishing them. The room
+// scheduler calls this only after its stable local transform and records exist.
+export function queueLinkedGrowth(owner,jobs,dim=null){
+  if(!jobs?.length)return;
+  streams.push({root:owner.local,jobs:[...jobs],rooms:shared.templeRooms,owner,anims:owner.anims,dim});
+}
+export function cancelGrowthStreams(root){
+  for(let i=streams.length-1;i>=0;i--)if(streams[i].root===root||streams[i].rooms?.root===root)streams.splice(i,1);
+}
 
 /* a PLINTH: a stepped stone block, a lit ring round its top, its name on a plate, and the trophy on it if it's been won
    (else a faint outline of what's still out there) */

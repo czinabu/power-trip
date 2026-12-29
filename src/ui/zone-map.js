@@ -208,7 +208,7 @@ function renderAreaMini(){
   marks.sort((a, b) => (order[a.kind] ?? 3) - (order[b.kind] ?? 3));
   for (const m of marks){
     if (m.kind === 'mate' || m.kind === 'spot' || m.kind === 'part'){ const q = at(m.x, m.z); if (inside(q, u)) glyph(ctx, m.kind, q[0], q[1], u); }
-    else if (m.kind === 'door'){ const q = pin(at(m.x, m.z)); glyph(ctx, 'door', q[0], q[1], u, null, Math.atan2(m.x, -m.z) - h); }
+    else if (m.kind === 'door'){ const q = pin(at(m.x, m.z)); glyph(ctx, 'door', q[0], q[1], u, null, (m.bearing ?? Math.atan2(m.x, -m.z)) - h); }
     else if (m.kind === 'threat'){ const q = pin(at(m.x, m.z)); glyph(ctx, m.boss ? 'boss' : 'threat', q[0], q[1], u); }
     else if (m.kind === 'obj' || m.kind === 'pin'){ const q = pin(at(m.x, m.z)); glyph(ctx, m.kind, q[0], q[1], u); }
   }

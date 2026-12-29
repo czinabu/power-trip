@@ -37,7 +37,7 @@ import { fireBolt } from '../enemies/bolts.js';
 import { bolts } from '../state.js';
 import { hurtPlayer } from '../player/damage.js';
 import { columnInAim } from '../player/aim.js';
-import { worldKey } from '../player/players.js';
+import { roomWorldKey as worldKey } from '../player/players.js';
 import { blastCovered } from '../world/collision.js';
 import { dashSafe } from '../player/helpers.js';
 import { strikeAt } from '../data/poses.js';

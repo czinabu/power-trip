@@ -73,7 +73,8 @@ for (const hero of HEROES){
     const stops = await page.evaluate(() => GAME.hub.welcome.stops);
     const goTo = async (s) => {
       if (await page.evaluate((w) => GAME.G.hubWing !== w, s.wing)){ await page.evaluate((w) => GAME.hub.goWing(w), s.wing); check(await inHub(s.wing), `${hero}: into ${s.wing}`); }
-      await stand(s.x, s.z + (s.z > 0 ? -1.5 : 1.5), s.z > 0 ? Math.PI : 0);
+      const q = await page.evaluate(({wing,id}) => { const a=GAME.hub.wings[wing].stations.find(t=>t.id===id); if(!a) throw Error('Missing authored welcome station '+id); return {...GAME.hub.point(wing,a.x,a.z+(a.z>0?-1.5:1.5)), yaw:a.z>0?Math.PI:0}; },s);
+      await stand(q.x,q.z,q.yaw);
       await frames(0.4);
     };
     const doneIds = async () => (await st()).rows.filter(r => r.done).map(r => r.id);
@@ -91,10 +92,25 @@ for (const hero of HEROES){
     if (await page.evaluate((w) => GAME.G.hubWing !== w, end.wing)){
       check(/Through the .* door/.test(await list()), `${hero}: the last step is in another wing: the list points to the door`);
       await shot('door');
-      // through the door the beacon is over, as walking does
-      const door = await page.evaluate(() => { const t = GAME.hub.welcome.target, H = GAME.shared.arenaHalf - 1.5, m = Math.hypot(t.x, t.z); return { x: t.x / m * H, z: t.z / m * H }; });
-      await stand(door.x, door.z, Math.atan2(-door.x, -door.z));
-      check(await inHub(end.wing), `${hero}: through the door to ${end.wing}`);
+      // Follow each actual beacon-led corridor, including intermediate
+      // wings. The old one-door trigger no longer changes an entire arena.
+      for(let hop=0;hop<8&&await page.evaluate(w=>GAME.G.hubWing!==w,end.wing);hop++){
+        const door=await page.evaluate(()=>{
+          const {hub,G}=GAME,w=G.hubWing,t=hub.local(hub.welcome.target.x,hub.welcome.target.z),H=hub.half-1.5;
+          const x=Math.abs(t.x)>Math.abs(t.z)?Math.sign(t.x):0,z=x?0:Math.sign(t.z);
+          const side=x>0?'e':x<0?'w':z>0?'s':'n';
+          return {...hub.point(w,x*H,z*H),yaw:Math.atan2(x,z),next:hub.wings[w].doors[side]};
+        });
+        if(!door.next){check(false,hero+': beacon does not point to an authored entrance');break;}
+        await stand(door.x,door.z,door.yaw);
+        await page.keyboard.down('w');
+        let arrived=false;
+        try { arrived=await inHub(door.next); check(arrived,hero+': through the door to '+door.next); }
+        finally { await page.keyboard.up('w'); }
+        if(!arrived)break;
+        await frames();
+      }
+      check(await inHub(end.wing),hero+': reached the final welcome wing');
       await frames();
       check(!/Through the/.test(await list()) && (await st()).beacon, `${hero}: ...where the beacon is at the station`);
     }
@@ -137,7 +153,8 @@ for (const hero of HEROES){
     // opening a station that isn't the stop: the hero is off on their own, and the tour bows out
     const other = await page.evaluate(() => { const st = GAME.hub.welcome.stops, w = GAME.hub.wings[GAME.G.hubWing]; return w.stations.find(s => !st.some(t => t.id === s.id) && s.act !== 'travel') || null; });
     if (other){
-      await stand(other.x, other.z + (other.z > 0 ? -1.5 : 1.5), other.z > 0 ? 0 : Math.PI);   // (facing it: +z is yaw 0)
+      const q=await page.evaluate(s=>GAME.hub.point(GAME.G.hubWing,s.x,s.z+(s.z>0?-1.5:1.5)),other);
+      await stand(q.x,q.z,other.z>0?0:Math.PI);   // (facing it: +z is yaw 0)
       await page.waitForFunction(() => document.getElementById('hubp').classList.contains('on'), null, { timeout: 20000 }).catch(() => {});
       await page.keyboard.press('f');
       await page.waitForFunction(() => document.getElementById('hubpanel').classList.contains('open'), null, { timeout: 5000 }).catch(() => {});
@@ -180,7 +197,7 @@ for (const hero of HEROES){
       // the clones' camp down in the valley: the light is at the hall's great door, the way out on foot
       await page.evaluate(() => { const p = GAME.PROFILE.profileOf('jedi'); p.cleared['after-you'] = 1; GAME.PROFILE.saveProfile(); });
       const y = await home(), at = await page.evaluate(() => GAME.hub.welcome.state.target);
-      check(y && y.kind === 'news' && y.stop.wing === 'hall' && y.stop.id === 'out' && at && at.z < -38, `${hero}: the clones' camp: the light is at the great door (${JSON.stringify([y && y.rows, at])})`);
+      check(y && y.kind === 'news' && y.stop.wing === 'hall' && y.stop.id === 'out' && at && await page.evaluate(at=>GAME.hub.local(at.x,at.z).z < -38,at), `${hero}: the clones' camp: the light is at the great door (${JSON.stringify([y && y.rows, at])})`);
       await page.evaluate(() => { const q = JSON.parse(localStorage.getItem('sw_hubquest_temple')); Object.assign(q.news[0], { wing: 'landing', station: 'shuttle' }); localStorage.setItem('sw_hubquest_temple', JSON.stringify(q)); });
       const y2 = await home(); check(y2 && y2.stop && y2.stop.id === 'out', `${hero}: ...and so is a step kept from when the way out was the platform's`);
       // a save that had it all before the news existed isn't walked round what it already knows

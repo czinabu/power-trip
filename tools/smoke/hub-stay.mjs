@@ -44,7 +44,7 @@ for (const hero of HEROES){
   const fmt = (p) => `${p.wing} (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) yaw ${p.yaw.toFixed(2)}`;
   // stand a little off a station's centre, facing it, and tap F: its panel opens
   const atStation = async (act) => {
-    const s = await page.evaluate((act) => { const W = GAME.hub.wings[GAME.G.hubWing]; return W.stations.find(s => s.act === act) || null; }, act);
+    const s = await page.evaluate((act) => { const W = GAME.hub.wings[GAME.G.hubWing], s = W.stations.find(s => s.act === act); return s ? GAME.hub.point(GAME.G.hubWing,s.x,s.z) : null; }, act);
     if (!s) return null;
     await page.evaluate(([x, z]) => { const { G, player } = GAME, px = x + 1.3, pz = z + 1.1; player.group.position.set(px, 0.6, pz); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0; G.yaw = player.faceYaw = Math.atan2(x - px, z - pz); }, [s.x, s.z]);
     await frames(0.5);
@@ -128,7 +128,8 @@ for (const hero of HEROES){
     const other = Hb.wings.find(w => w !== at.wing && w !== 'ship');
     await go(other);
     now = await pose();
-    check(Math.hypot(now.x - Hb.spawn[other][0], now.z - Hb.spawn[other][1]) < 4, `${hero}: a wing picked arrives at its own spot (${fmt(now)})`);
+    const expected = await page.evaluate(([w,x,z]) => GAME.hub.point(w,x,z), [other,Hb.spawn[other][0],Hb.spawn[other][1]]);
+    check(Math.hypot(now.x - expected.x, now.z - expected.z) < 4, `${hero}: a wing picked arrives at its own spot (${fmt(now)})`);
     if (Hb.wings.includes('ship')){
       await go('ship');
       now = await pose();

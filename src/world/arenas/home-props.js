@@ -26,9 +26,9 @@ function pool(){   // (a lamp's light on the floor: a soft round of it)
 }
 // the soft dark of somebody standing there: a hero's model casts no shadow of its own at home (player/model/slim.js)
 let shadeMat = null;
-export function footShade(x, y, z, r){
+export function footShade(x, y, z, r, parent=shared.arenaGroup){
   shadeMat ||= new THREE.MeshBasicMaterial({ map: pool(), color: 0x0a0e18, transparent: true, opacity: 0.5, depthWrite: false });
-  const m = live(new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), shadeMat)); m.rotation.x = -PI / 2; m.position.set(x, y + 0.06, z); m.renderOrder = 1; m.userData.passThrough = true; shared.arenaGroup.add(m); return m;
+  const m = live(new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), shadeMat)); m.rotation.x = -PI / 2; m.position.set(x, y + 0.06, z); m.renderOrder = 1; m.userData.passThrough = true; parent.add(m); return m;
 }
 // a page, a slate or a plate: something drawn on a canvas, w × h m
 function drawn(w, h, px, draw, o = {}){

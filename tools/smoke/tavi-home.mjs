@@ -67,13 +67,13 @@ const install = () => {
 };
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, browser = await launchSimBrowser(), errors = [], page = await steppedPage(browser, 'jedi', errors); let failed = 0, ran = 0, home = false;
 await page.setViewportSize({ width: 1280, height: 720 }); await page.evaluate(install);
-const until = async (f) => { for (let i = 0; i < 300; i++){ await page.waitForTimeout(60); if (await page.evaluate(f)) return true; } return false; };
+const until = async (f, max = 300) => { for (let i = 0; i < max; i++){ await page.waitForTimeout(60); if (await page.evaluate(f)) return true; } return false; };
 const wing = async () => {   // (a wing is built between frames, so these waits are real ones)
-  await page.evaluate(() => GAME.hub.startHub()); await until(() => { T.step(6); return GAME.G.hub && GAME.G.mode === 'play'; }); await page.waitForTimeout(500); await page.evaluate(() => { window.WING = GAME.shared.arenaGroup; GAME.hub.goWing('training'); });
-  const ok = await until(() => { T.step(6); return GAME.shared.arenaGroup !== WING && GAME.G.mode === 'play' && GAME.G.hubWing === 'training' && !!GAME.APPRENTICE.apprenticeNow().fig; }); await page.waitForTimeout(500); await page.evaluate(() => T.step(60)); return ok;
+  await page.evaluate(() => GAME.hub.startHub()); await until(() => { T.step(6); return GAME.G.hub && GAME.G.mode === 'play'; }); await page.waitForTimeout(500); await page.evaluate(() => { window.WING = GAME.shared.arenaGroup; window.WING_LINKED = GAME.hub.linked; GAME.hub.goWing('training'); });
+  const ok = await until(() => { T.step(6); return (WING_LINKED ? GAME.shared.arenaGroup === WING : GAME.shared.arenaGroup !== WING) && GAME.G.mode === 'play' && GAME.G.hub && !GAME.G.paused && GAME.G.hubWing === 'training' && !!GAME.APPRENTICE.apprenticeNow().fig; }, 1000); await page.waitForTimeout(500); await page.evaluate(() => T.step(60)); return ok;
 };
 for (const k of (await page.evaluate(() => PARTS)).filter(k => !ONLY || ONLY.includes(k))){
-  if (!home && (k === 'asked' || k === 'after')) home = await wing();
+  if (!home && (k === 'asked' || k === 'after')) { home = await wing(); if (!home){ failed++; ran++; console.log('FAIL ' + k + ': never reached the ready Training wing'); continue; } }
   const t0 = Date.now(), e0 = errors.length, r = await page.evaluate((k) => play(k), k), wrong = errors.slice(e0), bad = !r.ok || wrong.length > 0; ran++; if (bad) failed++;
   console.log((bad ? 'FAIL ' : 'ok   ') + k.padEnd(8) + r.say + '  [' + ((Date.now() - t0) / 1000).toFixed(1) + ' s]'); if (wrong.length) console.log('     ' + [...new Set(wrong)].slice(0, 3).join('\n     ').slice(0, 900));
 }

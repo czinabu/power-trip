@@ -58,15 +58,16 @@ async function open(hero, keys = {}, before = null){
     async enter(){ await page.$eval('#hero-' + hero, el => el.click()); await page.$eval('#mode-temple', el => el.click()); await page.$eval('#goText', el => el.click()); await T.inHub(); await T.frames(0.6); },
     async go(w){ await page.evaluate((w) => GAME.hub.goWing(w), w); await T.inHub(w); await T.frames(0.5); },
     story: (did, picks) => page.evaluate(([hero, did, picks]) => { GAME.PROFILE.profileOf(hero).tales = { [hero]: { did, picks, got: {} } }; }, [hero, did, picks]),
-    places: () => page.evaluate(() => GAME.hub.home().map(({ P, F }) => ({ id: P.id, n: P.n, gone: !!P.gone, at: P.at, face: P.face, quiet: !!P.quiet, floor: P.floor, does: P.does || 'stand', name: P.gone ? P.look : P.name || P.who, r: P.r || 3.2,
-      f: F ? { x: F.g.position.x, y: F.g.position.y, z: F.g.position.z } : null }))),
+    places: () => page.evaluate(() => GAME.hub.home().map(({ P, F, room }) => ({ id: P.id, n: P.n, gone: !!P.gone, at: P.at, face: P.face, quiet: !!P.quiet, floor: P.floor, does: P.does || 'stand', name: P.gone ? P.look : P.name || P.who, r: P.r || 3.2,
+      worldAt: GAME.hub.point(room||GAME.G.hubWing,P.at[0],P.at[1]), f: F ? (()=>{const q=F.g.getWorldPosition(F.g.position.clone()); return {x:q.x,y:q.y,z:q.z};})() : null }))),
     stand: (x, z, lx, lz) => page.evaluate(([x, z, lx, lz]) => { const { G, player } = GAME; player.group.position.set(x, 0.6, z); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0; G.yaw = player.faceYaw = Math.atan2(lx - x, lz - z); G.pitch = 0; }, [x, z, lx, lz]),
     prompt: () => page.evaluate(() => { const p = document.getElementById('talkp'); return p.classList.contains('on') ? p.innerText.replace(/\s+/g, ' ').trim() : ''; }),
     // walked up to from the front, or from whichever side has room: what F offers there
     async upTo(P, tries = [0, 0.7, -0.7, 1.5, -1.5]){
       const a0 = Math.atan2(P.face[0] - P.at[0], P.face[1] - P.at[1]), d = P.r > 4 ? 3 : 2.3; let got = '';
       for (const o of tries){
-        await T.stand(P.at[0] + Math.sin(a0 + o) * d, P.at[1] + Math.cos(a0 + o) * d, P.at[0], P.at[1]);
+        const q=await page.evaluate(([x,z,lx,lz])=>{const w=GAME.G.hubWing,a=GAME.hub.point(w,x,z),b=GAME.hub.point(w,lx,lz);return [a.x,a.z,b.x,b.z];},[P.at[0]+Math.sin(a0+o)*d,P.at[1]+Math.cos(a0+o)*d,P.at[0],P.at[1]]);
+        await T.stand(...q);
         await T.within(2.5, (n) => { const p = document.getElementById('talkp'); return p.classList.contains('on') && p.innerText.includes(n); }, P.name);
         got = await T.prompt(); if (got.includes(P.name)) return got;
       }
@@ -84,15 +85,28 @@ async function stages(hero){
   const stations = await T.page.evaluate(() => Object.fromEntries(Object.entries(GAME.hub.wings).map(([k, W]) => [k, W.stations.map(s => ({ id: s.id, x: s.x, z: s.z }))])));
   for (const [last, picks] of VISITS[hero]){
     await T.story(upTo(hero, last), picks);
+    // The fixture advances a whole story by directly replacing profile data.
+    // Simulate the real return home after that run. Walking between rooms no
+    // longer rebuilds a solo temple; the growth poll is for remote host cards.
+    if(await T.page.evaluate(()=>GAME.hub.linked)){
+      await T.page.evaluate(()=>GAME.hub.startHub(GAME.G.hubWing));
+      await T.inHub(); await T.frames(0.5);
+    }
     const wings = await T.page.evaluate(() => GAME.hub.homeCard()), bad = [], met = [];
     for (const w of [...new Set(all.flatMap((P, i) => wings[i] < 0 ? [] : [P.stages[wings[i]].wing || P.wing]))]){
       const fresh = all.some((P, i) => wings[i] >= 0 && (P.stages[wings[i]].wing || P.wing) === w && !seen.has(P.id + wings[i])); if (!fresh) continue;   // (a room already looked at just as it is)
       await T.go(w);
+      // Confirm the new room's exact authored story stages were published.
+      if(await T.page.evaluate(()=>GAME.hub.linked)){
+        const expected=all.flatMap((P,i)=>wings[i]>=0&&(P.stages[wings[i]].wing||P.wing)===w?[[P.id,wings[i]]]:[]);
+        const grew=await T.within(5, expected=>{const got=GAME.hub.home().map(q=>[q.P.id,q.P.n]);return got.length===expected.length&&expected.every(([id,n])=>got.some(p=>p[0]===id&&p[1]===n));},expected);
+        if(!grew)bad.push(w+': live growth did not reach the expected room stages');
+      }
       for (const P of await T.places()){
         const key = P.id + P.n, first = !seen.has(key); seen.add(key); if (!first) continue;
         met.push(P.gone ? P.name.toLowerCase() : P.name || P.id);
         if (P.gone ? P.f : !P.f){ bad.push(`${P.id}: ${P.gone ? 'somebody stands where nobody should' : 'nobody there'}`); continue; }
-        if (P.f && Math.hypot(P.f.x - P.at[0], P.f.z - P.at[1]) > 0.3) bad.push(`${P.id} has wandered off`);
+        if (P.f && Math.hypot(P.f.x - P.worldAt.x, P.f.z - P.worldAt.z) > 0.3) bad.push(`${P.id} has wandered off`);
         if (P.f && P.does !== 'sit' && Math.abs(P.f.y - P.floor) > 0.05) bad.push(`${P.id} stands ${(P.f.y - P.floor).toFixed(2)} m off the floor`);
         const near = stations[w].map(s => [s.id, Math.hypot(s.x - P.at[0], s.z - P.at[1])]).sort((a, b) => a[1] - b[1])[0];
         if (!P.quiet && near && near[1] < 2.6) bad.push(`${P.id} is ${near[1].toFixed(1)} m from the ${near[0]} station`);
@@ -119,6 +133,8 @@ async function talk(hero){
   check(await heard(said[0]), `${hero}: ${P.name} speaks first`);
   await T.frames(1.4); await T.page.keyboard.press('f');   // (a breath between two lines)
   check(await heard(said[1]), `${hero}: F, and they have more to say`);
+  const where=await T.page.evaluate(()=>GAME.hub.linked?Object.values(GAME.hub.wings[GAME.G.hubWing].doors||{})[0]:null);
+  if(where) await T.go(where); // truly leave and return, rather than reloading a now-continuous room
   await T.go(wing); await T.frames(1); await T.upTo(P, [0]); await T.frames(2);
   check(!(await line()), `${hero}: coming back, they wait to be asked (${await line() || 'quiet'})`);
   await done(T, `${hero}, the talk`);

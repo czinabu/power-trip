@@ -46,7 +46,7 @@ export function toon(color, o = {}){
    up. Laid-out floors (flagstones, deck plates, boards) keep their grid and only get the patches. */
 const groundCache = new Map();
 export function toonGround(color, o = {}){
-  const id = color + '|' + (o.map ? o.map.uuid : '') + '|' + (o.mix ? 1 : 0) + '|' + (o.macro ?? 0.08) + (o.surf ? '|' + (o.surf.id ||= ++surfId) : '') + (o.plan ? '|p' : '') + (o.land ? '|l' : '') + (o.chunk ? '|c' : '') + (o.terrain ? '|terrain' : '');
+  const id = color + '|' + (o.map ? o.map.uuid : '') + '|' + (o.mix ? 1 : 0) + '|' + (o.macro ?? 0.08) + (o.surf ? '|' + (o.surf.id ||= ++surfId) : '') + (o.plan ? '|p'+(o.plan.key||'') : '') + (o.land ? '|l' : '') + (o.chunk ? '|c' : '') + (o.terrain ? '|terrain' : '');
   if (groundCache.has(id)) return groundCache.get(id);
   const m = new THREE.MeshToonMaterial({ color, gradientMap: ramp() });
   if (o.map) m.map = o.map;
@@ -62,7 +62,7 @@ export function toonGround(color, o = {}){
   m.onBeforeCompile = sh => {
     if (S) sh.uniforms.uShade = shadeOf(S);
     if (chunk) sh.uniforms.uFloor = chunk;
-    if (plan){ sh.uniforms.uPlan = plan.tex; sh.uniforms.uPlanSize = plan.size; }
+    if (plan){ sh.uniforms.uPlan = plan.tex; sh.uniforms.uPlanSize = plan.size; sh.uniforms.uPlanOrigin = plan.origin || {value:new THREE.Vector2()}; }
     if (land) Object.assign(sh.uniforms, land.U);
     if (terrain) {
       sh.uniforms.uGroundRock = {value:new THREE.Color(terrain.rock)};
@@ -81,7 +81,7 @@ export function toonGround(color, o = {}){
       .replace('vGWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;', 'vGWorld = vec3(gHome.x, 0.0, gHome.y);');
     sh.fragmentShader = `varying vec3 vGWorld;${chunk ? '\nvarying vec4 vSkin;\nvarying vec3 vLit;' : ''}
       ${S ? 'uniform vec3 uShade; const float vHatch = 0.0, uHatch = 0.0;' : ''}
-      ${plan ? 'uniform sampler2D uPlan; uniform vec2 uPlanSize;' : ''}
+      ${plan ? 'uniform sampler2D uPlan; uniform vec2 uPlanSize; uniform vec2 uPlanOrigin;' : ''}
       ${terrain ? 'varying float vGroundUp; uniform vec3 uGroundRock, uGroundBed, uGroundMoss;' : ''}
       float gHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float gNoise(vec2 p){
@@ -120,7 +120,7 @@ export function toonGround(color, o = {}){
         float ledge = (1.0-smoothstep(0.28,0.55,rise))*smoothstep(0.46,0.80,roll+0.13*broken);
         diffuseColor.rgb = mix(diffuseColor.rgb,mix(slate,uGroundMoss,ledge*0.70),exposure);
       }` : ''}${plan ? `
-      { vec4 gp = texture2D(uPlan, vec2(vGWorld.x / uPlanSize.x + 0.5, 0.5 - vGWorld.z / uPlanSize.y));${land ? '\n        gp.a *= smoothstep(0.0, 5.0, uLandHalf.x - abs(vGWorld.x)) * smoothstep(0.0, 5.0, uLandHalf.y - abs(vGWorld.z));' : ''}
+      { vec4 gp = texture2D(uPlan, vec2((vGWorld.x-uPlanOrigin.x) / uPlanSize.x + 0.5, 0.5 - (vGWorld.z-uPlanOrigin.y) / uPlanSize.y));${land ? '\n        gp.a *= smoothstep(0.0, 5.0, uLandHalf.x - abs(vGWorld.x)) * smoothstep(0.0, 5.0, uLandHalf.y - abs(vGWorld.z));' : ''}
         diffuseColor.rgb = mix(diffuseColor.rgb, gp.rgb * (0.75 + 0.25 * diffuseColor.rgb / max(diffuse, 1e-3)), gp.a); }` : ''}
       ${land ? land.BODY : ''}${chunk ? `
       bool gTop = vSkin.a > 0.95;

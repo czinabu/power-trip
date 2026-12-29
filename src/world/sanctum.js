@@ -138,6 +138,10 @@ function shafts(g, out){
      openDoors walls whose doors are a real way through (the archive's route): the middle bay is cut out of the wall
      colours   stone, stoneD, trim, glass (window), cloth (banners, cushions), candle, sigil (its glow), door (outside) */
 export function buildSanctum(o = {}){
+  const it=buildSanctumSteps(o);let v;do{v=it.next();}while(!v.done);return v.value;
+}
+// The shared synchronous builder and the room streamer use identical geometry.
+export function* buildSanctumSteps(o = {}){
   const g = shared.arenaGroup, K = arenaKit(), R = seeded(o.seed || 41); shared.arenaVault = true;
   const H = o.half ?? shared.arenaHalf, off = H + (o.gap ?? 3), Wh = o.wallH ?? 24, rise = o.rise ?? 14, bay = o.bay ?? 7;
   const std = (c, r = 0.92, m = 0.04, e = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m,
@@ -198,12 +202,24 @@ export function buildSanctum(o = {}){
     const arches = arcaded(side) ? bays.filter(b => !b.mid).map(b => [b.c - b.w * 0.4, b.c + b.w * 0.4]) : [];
     const lights = bays.filter(b => windowed(side, b)).map(b => [b.c - b.ww / 2, b.c + b.ww / 2]);
     const way = (o.openDoors || []).includes(side) && bays.find(b => b.mid), gw = way ? Math.min(way.w - 0.6, o.doorW ?? 7) / 2 : 0, gh = way ? Math.min(galleries[0] - 1, o.doorH ?? 11) : 0;
-    if (way && !tall(side)){ band(0, gh, [[-gw, gw]]); band(gh, wy0); band(wy0, wy1, lights); band(wy1, Wh); }
+    if (way && (o.linkedDoors || []).includes(side)){
+      // A linked central passage and the surrounding arcades are independent
+      // openings. Keep both, including the plinth band under the arcade.
+      const levels = [...new Set([0, gh, ...(arches.length ? [ay0, ay1] : []), ...(!tall(side) ? [wy0, wy1] : []), Wh])].filter(y => y >= 0 && y <= Wh).sort((a,b)=>a-b);
+      for(let i=0;i<levels.length-1;i++){
+        const y0=levels[i], y1=levels[i+1], y=(y0+y1)/2;
+        const cuts=[...(y<gh ? [[-gw,gw]] : []), ...(y>=ay0 && y<ay1 ? arches : []), ...(!tall(side) && y>=wy0 && y<wy1 ? lights : [])].sort((a,b)=>a[0]-b[0]);
+        const merged=[]; for(const c of cuts){const v=merged.at(-1);if(v && c[0]<=v[1])v[1]=Math.max(v[1],c[1]);else merged.push([...c]);}
+        band(y0,y1,merged);
+      }
+    }
+    else if (way && !tall(side)){ band(0, gh, [[-gw, gw]]); band(gh, wy0); band(wy0, wy1, lights); band(wy1, Wh); }
     else if (tall(side)){ band(0, ay0); band(ay0, ay1, arches); band(ay1, Wh); }
     else {
       if (arches.length){ band(0, ay0); band(ay0, ay1, arches); band(ay1, wy0); } else band(0, wy0);
       band(wy0, wy1, lights); band(wy1, Wh);
     }
+    yield;
     for (const [c0, c1] of arches){   // each arch: its head in tracery, a keystone
       const c = (c0 + c1) / 2, r = (c1 - c0) / 2;
       put(side, new THREE.TorusGeometry(r - 0.1, 0.22, 6, 16, PI), trim, c, ay1 - r, off - 0.05);
@@ -218,6 +234,7 @@ export function buildSanctum(o = {}){
       put(side, new THREE.BoxGeometry(len, 0.14, 0.2), trim, 0, gy + 1.05, off - 2.3);     // its rail
       for (let a = -off; a <= off; a += 1.4) put(side, new THREE.BoxGeometry(0.16, 0.8, 0.16), stoneD, a, gy + 0.65, off - 2.3);
     }
+    yield;
     for (const a of pil){
       put(side, new THREE.BoxGeometry(1.8, Wh, 1.1), stone, a, Wh / 2, off - 0.5);          // the pilaster
       put(side, new THREE.BoxGeometry(2.3, 1.0, 1.5), stoneD, a, 0.5, off - 0.6);            // its base
@@ -228,6 +245,7 @@ export function buildSanctum(o = {}){
     // the bays between the pilasters
     const b0 = c => bays.find(b => b.c === c);
     for (const { k, c, w, mid, ww } of bays){
+      yield;
       if (windowed(side, b0(c))){
         // the opening: a sill, a frame either side, an arch of tracery across its head (and a faint pane, o.glassOp)
         put(side, new THREE.BoxGeometry(ww + 0.5, 0.35, 0.5), trim, c, wy0 - 0.1, off - 0.2);
@@ -273,6 +291,7 @@ export function buildSanctum(o = {}){
       }
     }
   }
+  yield;
   // corner piers, where the walls meet
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) free(new THREE.BoxGeometry(3, Wh, 3), stone, sx * (off + 0.4), Wh / 2, sz * (off + 0.4));
 
@@ -282,11 +301,13 @@ export function buildSanctum(o = {}){
   const arc = t => [Math.cos(t) * (off + 0.5), Wh + Math.sin(t) * rise];
   for (let z = -off; z <= off + 0.01; z += ribEvery) ribs.push(z);
   if (ribs[ribs.length - 1] < off - 0.5) ribs.push(off);
-  for (const z of ribs) for (let i = 0; i < N; i++){
+  for (const z of ribs) { yield; for (let i = 0; i < N; i++){
     const [x0, y0] = arc(PI * i / N), [x1, y1] = arc(PI * (i + 1) / N), l = Math.hypot(x1 - x0, y1 - y0);
     free(new THREE.BoxGeometry(l + 0.3, 1.3, 1.1), ribM, (x0 + x1) / 2, (y0 + y1) / 2 - 0.5, z, 0, 0, Math.atan2(y1 - y0, x1 - x0));
   }
+  }
   for (let j = 0; j < ribs.length - 1; j++){
+    yield;
     const z0 = ribs[j], z1 = ribs[j + 1], zc = (z0 + z1) / 2;
     for (let i = 0; i < N; i++){
       const [x0, y0] = arc(PI * i / N), [x1, y1] = arc(PI * (i + 1) / N), l = Math.hypot(x1 - x0, y1 - y0), xc = (x0 + x1) / 2;
@@ -297,6 +318,7 @@ export function buildSanctum(o = {}){
       if (!edge && l > 2) free(new THREE.BoxGeometry(l * 0.6, 0.2, (z1 - z0) * 0.6), cofferM, xc, (y0 + y1) / 2 - 0.3, zc, 0, 0, Math.atan2(y1 - y0, x1 - x0));
     }
   }
+  yield;
   // the end walls, filled up under the curve
   for (const sz of [-1, 1]) for (let i = 0; i < N; i++){
     const [x0, y0] = arc(PI * i / N), [x1, y1] = arc(PI * (i + 1) / N), top = Math.max(y0, y1);
@@ -400,6 +422,7 @@ export function buildSanctum(o = {}){
     if (o.doorArch) put(side, new THREE.TorusGeometry(dw / 2 + 0.5, 0.35, 6, 18, PI), trim, a, dh - dw / 2, off - 0.3);
   }
 
+  yield;
   if (shelves) shelves.done(o.cardTint ?? 0xffffff);
   shafts(g, beams);
   for (const m of all){ m.castShadow = false; m.userData.passThrough = true; }

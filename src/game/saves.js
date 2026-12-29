@@ -2,7 +2,9 @@
 // SAVE SLOTS: three local slots, each a snapshot of the player's progress, plus the campaign run when saved mid-campaign.
 // (reading them, and which run the menu goes on with: game/saved-runs.js, which the menu needs before this file is in)
 
-import { HUBS } from '../data/hub.js';
+import { HUBS, hubOf } from '../data/hub.js';
+import { captureHubSpot } from './hub-save.js';
+import { connected, net } from '../net/session.js';
 import { attune } from './saber-bench.js';
 import { clearKept } from './wardrobe.js';
 import { G, player } from '../state.js';
@@ -143,6 +145,11 @@ export function writeSlot(i, opts = {}){
   if (opts.auto && !run && !opts.finished && prev && prev.run && !prev.run.tale){ run = prev.run; hero = prev.hero; }   // (another hero's run, kept)
   const data = { v: 1, at: Date.now(), hero, diff: G.diff, modeSel: G.modeSel, missionId: G.missionId, progress, where, run, equipped: equippedNow() };
   if (away) data.away = true;
+  // A guest's host-owned temple must not overwrite the guest's own return spot.
+  if (!opts.finished && hero === G.hero && hubOf(G.hero) === G.hubId && !(connected() && net.role === 'guest')){
+    const spot = captureHubSpot(G, player.group.position, player.faceYaw);
+    if (spot) data.hubSpot = spot;
+  }
   if (opts.auto){ data.auto = true; data.kept = keepRuns(prev, run, opts.finished); }
   try { localStorage.setItem(slotKey(i), JSON.stringify(data)); } catch(e){ return false; }
   flushToDisk();

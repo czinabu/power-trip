@@ -10,6 +10,7 @@ import { G, player, isTrooper } from '../state.js';
 import { coopRun } from '../net/run.js';
 import { coverInfo } from './trooper/cover.js';
 import { bounding } from './trooper/bound.js';
+import { worldFor, roomWorldFor } from '../data/temple-network.js';
 
 const me = {
   id: 'local', local: true, name: 'YOU',
@@ -38,8 +39,5 @@ export const targetable = (p) => !!p && p.here && !p.down;
 export const huntable = (p) => targetable(p) && !p.away;
 
 /* which arena and mode this browser is in, so a partner only counts as being in the same fight when theirs matches */
-export function worldKey(){
-  const mode = G.zone ? 'zone:' + G.zone : G.hub ? 'hub:' + G.hubId + ':' + G.hubWing : G.sandbox ? 'sandbox' : G.training ? 'training' : G.mission ? 'mission:' + G.missionId
-    : G.endless ? 'survival:' + G.arenaRot : 'campaign:' + G.levelIdx;
-  return mode;
-}
+export const worldKey = () => worldFor(G);
+export const roomWorldKey = () => roomWorldFor(G);

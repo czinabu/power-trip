@@ -21,7 +21,7 @@ export function homeFigures(){
     const P = q.P; if (P.quiet || !P.say) continue;
     const you = q.host || q.story && q.story !== G.hero ? HERO[q.story] || YOU : YOU, name = P.gone ? P.look : P.name || P.who, first = P.gone ? you : name;
     const line = (who, say) => ({ who: who === YOU ? you : who, say, ...(P.rival && who !== YOU ? { rival: true } : {}) });
-    out.push({ key: 'home:' + P.id, id: 'home:' + P.id + ':' + P.n, name, verb: P.gone ? 'LOOK' : 'TALK', reach: P.r || HOME_TUNE.reach, pos: q.F ? q.F.g.position : { x: P.at[0], y: 0, z: P.at[1] }, place: q,
+    out.push({ key: 'home:' + P.id, id: 'home:' + P.id + ':' + P.n, name, verb: P.gone ? 'LOOK' : 'TALK', reach: P.r || HOME_TUNE.reach, pos: q.F ? (q.origin ? q.F.g.getWorldPosition(q.F.g.position.clone()) : q.F.g.position) : { x: P.at[0] + (q.origin?.x || 0), y: 0, z: P.at[1] + (q.origin?.z || 0) }, place: q,
       lines: P.say.map(l => typeof l === 'string' ? line(first, l) : l.map(m => typeof m === 'string' ? line(first, m) : line(...m))) });
   }
   return out;

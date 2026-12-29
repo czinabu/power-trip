@@ -140,6 +140,8 @@ export function castFigure(name, def, opts = {}){
 }
 // where everybody of this name stands who is in the world right now (game/voice-from.js: is this voice near, or on the comlink)
 const built = new Set();
+// Evictable temple room figures are not story scene instances.
+export const forgetCastFigure=F=>built.delete(F);
 const inWorld = (g) => { let shown = true; for (let o = g; o; o = o.parent){ if (o === scene) return shown; if (o.visible === false) shown = false; } return null; };
 const _at = new THREE.Vector3();
 // everybody of the story's who is on the field and in sight, holograms too
@@ -240,7 +242,7 @@ export function stepFigure(F, dt){
     if (F.kind === 'hero'){ g.rotation.y += clamp(off, -1, 1) * Math.min(1, dt * 1.8) * (Math.abs(off) > 0.5 ? 1 : 0.3); F.turn += (clamp(wrap(want - g.rotation.y), -0.8, 0.8) - F.turn) * Math.min(1, dt * 4); }
     else if (F.kind !== 'boss') g.rotation.y += off * Math.min(1, dt * 3);
   }
-  g.position.y += (groundAt(g.position.x, g.position.z, g.position.y + 0.6) - g.position.y) * Math.min(1, dt * 12);
+  g.position.y += (groundAt(g.position.x + (F.worldOrigin?.x || 0), g.position.z + (F.worldOrigin?.z || 0), g.position.y + 0.6) - g.position.y) * Math.min(1, dt * 12);
   if (F.kind === 'hero'){
     actOff(F.target.rig);
     pose(F, dt);

@@ -42,7 +42,7 @@ async function open(name, cleared = {}){
 const connected = (page) => page.waitForFunction(() => /Connected/.test(document.getElementById('coopstatus').textContent), null, poll);
 const inHub = (page, wing) => page.waitForFunction((w) => GAME.G.mode === 'play' && GAME.G.hub && !GAME.G.paused && (!w || GAME.G.hubWing === w), wing, poll);
 const inZone = (page) => page.waitForFunction(() => GAME.G.mode === 'play' && GAME.G.zone === 'tython' && !GAME.G.hub && !GAME.G.paused, null, poll);
-const stand = (page, x, z, yaw = Math.PI) => page.evaluate(([x, z, yaw]) => { const { G, player } = GAME; player.group.position.set(x, 0.6, z); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); G.yaw = player.faceYaw = yaw; }, [x, z, yaw]);
+const stand = (page, x, z, yaw = Math.PI) => page.evaluate(([x, z, yaw]) => { const { G, player } = GAME, q = G.hub ? GAME.hub.point(G.hubWing,x,z) : {x,z}; player.group.position.set(q.x, 0.6, q.z); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); G.yaw = player.faceYaw = yaw; }, [x, z, yaw]);
 
 let ok = false;
 try {
@@ -65,7 +65,7 @@ try {
 
   // out under the arch on foot: the party is asked first
   await host.evaluate(() => GAME.hub.goWing('hall')); await inHub(host, 'hall');
-  const H = await host.evaluate(() => GAME.shared.arenaHalf);
+  const H = await host.evaluate(() => GAME.hub.half);
   await stand(host, 0, -H + 5); await host.keyboard.down('w');
   await guest.waitForFunction(() => document.getElementById('hubpanel').classList.contains('open') && /VALLEY/i.test(document.getElementById('hubpanel').textContent), null, poll);
   await host.keyboard.up('w');

@@ -107,6 +107,8 @@ export const G = {
   hub: false,            // true while the hidden temple on Tython, the hub, is up (game/hub.js)
   hubId: 'temple',       // ...which hub (data/hub.js HUBS: one per hero)
   hubWing: 'hall',       // ...which of its wings (data/hub.js)
+  templeStream: null, // private pair/full streaming feature; explicit URL gate until tested
+  templeLinked: false,   // the connected physical indoor section (data/temple-link.js)
   fromHub: false,        // this run was started from the temple: its end screens offer the way back (ui/menus.js)
   zone: null,            // the open zone being roamed (data/zones.js ZONES key, 'jedha'), or null (game/zone.js)
   zoneSel: 'jedha',      // ...the one a hub station or a party is taking you to

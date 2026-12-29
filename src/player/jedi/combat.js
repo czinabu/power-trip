@@ -47,7 +47,7 @@ import { tryFinisher, finisherStrike, endFinisher, finishType } from './finisher
 import { PERFECT } from '../../data/finishers.js';
 import { addPosture } from '../../enemies/duel.js';
 import { assistTarget, comboRange } from './saberassist.js';
-import { armWeight, cutMul, holding } from './weight.js';
+import { armWeight, cutMul, holding, heldDuration, committedPress } from './weight.js';
 import { weightOf } from '../../data/swing-weight.js';
 import { duelHooks } from '../../game/duel-hooks.js';
 import { MOBILITY } from '../../data/mobility.js';
@@ -70,10 +70,20 @@ export function tryAttack(flow = false, input = null){
     return;
   }
   if (G.mode !== 'play' || player.blockHeld || player.judgeT > 0 || player.mendT > 0 || player.mantle || player.hang) return;
+  input = input || cutInput();
   // a press while the blade is held up for a moment (the tail of a roll, a finisher's recovery, reeling from a blow) isn't
   // thrown away: it waits, and the cut leaves as the hold ends if that is soon (player/update.js, data/movement.js MOVE.buffer)
-  if (player.swingLock > 0 || player.flinchT > 0){ player.atkBuf = G.gt; player.atkBufCut = input || cutInput(); return; }
-  if (player.fin) return;   // a SABER FINISHER plays out on its own (jedi/finisher.js): nothing queues behind it
+  if (player.swingLock > 0 || player.flinchT > 0){ player.atkBuf = G.gt; player.atkBufCut = input; return; }
+  if (player.fin){
+    // A committed execution cannot be interrupted by LMB. One press in the
+    // last beat's follow-through belongs to the next attack, after it ends.
+    // Story-authored last blows never buffer anything.
+    const sw = player.swing;
+    if (!player.fin.scripted && sw?.finLast && sw.applied && sw.t >= sw.dur * FLOW.open && !player.queuedAtk){
+      sw.queuedCut = input; player.queuedAtk = true;
+    }
+    return;
+  }
   // input buffering: one press queues the next cut, whenever in the swing it comes (never more than one).
   // A press in the back half queues it in rhythm. If that was the ONLY press this swing (no early click), the
   // link is IN RHYTHM: the next cut flows straight out of this one's follow-through (animation.js launches it at
@@ -85,12 +95,12 @@ export function tryAttack(flow = false, input = null){
       if (G.gt - sw.at < FLOW.early) return;
       sw.rushed = true;
     }
-    if (!player.queuedAtk) sw.queuedCut = input || cutInput();   // the one queued press owns its direction
+    if (!player.queuedAtk) sw.queuedCut = input;   // the one queued press owns its direction
     player.queuedAtk = true;
     return;
   }
   // a foe reeling with its guard broken, in reach in front of you: this attack is the form's FINISHER (jedi/finisher.js)
-  if (tryFinisher(null, input || cutInput())) return;
+  if (tryFinisher(null, input)) return;
   // a press just after a clean swing ended is still on the beat (FLOW.late; player/animation.js marks the swing's end)
   if (!flow && !isGunner() && G.gt - (player.flowEnd ?? -9) < FLOW.late) flow = true;
   player.flowEnd = -9;
@@ -148,7 +158,7 @@ export function tryAttack(flow = false, input = null){
   const cancelRip = ripNow && !!player.cancelRiposte;
   const fluid = ripNow && !!player.fluidRip;   // Djem So's Fluid Riposte (off a block): lands 1.5×, not a parry's 2×
   // DJEM SO — THE FORWARD STOMP: a riposte with W held stamps in behind the blow; no re-parry turns it, it breaks the guard
-  const stomp = ripNow && !isGunner() && !!st.stompRiposte && !!keys['w'];
+  const stomp = ripNow && !isGunner() && !!st.stompRiposte && !!input.w;
   if (ripNow){ player.riposteT = 0; player.cancelRiposte = false; player.ripLine = null; player.fluidRip = false; }
   // FLOW (data/stances.js CUT_ANGLE.flow): an angle cut that starts where the last one finished flows straight on, quicker
   const FL = CUT_ANGLE.flow, last = player.lastCut, ang = !ripNow && pat.ang != null ? pat.ang : null;
@@ -156,20 +166,20 @@ export function tryAttack(flow = false, input = null){
   player.lastCut = ang != null ? { ang, at: G.gt } : null;
   const cutDur = flowCut ? dur * FL.speed : dur;
   player.atkT = cutDur;
-  player.swing = { t: 0, at: G.gt, applied: false, step, dur: cutDur, flowCut, pat, dir: dirKey, h: cut.h, flick: !!cut.flick, back: backStrike, riposte: ripNow, ripLine: !!ripPat, cancelRip, fluid, stomp, flow, mom, perfect, pf: PF, air: !player.grounded };   // (air: data/poses.js SWING_STYLE hands)
+  player.swing = { t: 0, at: G.gt, applied: false, step, dur: cutDur, flowCut, pat, dir: dirKey, h: cut.h, cutPitch: input.pitch ?? G.pitch, flick: !!cut.flick, back: backStrike, riposte: ripNow, ripLine: !!ripPat, cancelRip, fluid, stomp, flow, mom, perfect, pf: PF, air: !player.grounded };   // (air: data/poses.js SWING_STYLE hands)
   player.deflectAnim = null;   // a cut takes the blade over from any catch in progress
   if (G.duel && duelHooks.swingStart) duelHooks.swingStart(player.swing);   // DUEL MODE: the other fighter hears of it now (net/pvp.js)
   player.feintUntil = 0;   // (the opening a feint made is spent on this cut: LMB behind the guard is the saber throw again)
   // (Juyo's forward rhythm link is the Onslaught's zig-zag, not a spin)
   const zigNow = !isGunner() && !!st.zigzag && dirKey === 'forward' && flow && !ripNow && !mom && player.grounded;
   const spin = zigNow ? null : pickSpin(st.form, step, cut.flick ? 'neutral' : dirKey, {   // (an aimed flick cut stays square: no strafe spin)
-    ripNow, backStrike, mom, flow, st, held: holding() && G.gt - (player.atkPressAt ?? G.gt) >= FLOW.spinHold });
+    ripNow, backStrike, mom, flow, st, held: committedPress(input) || (holding(input) && heldDuration(input) >= FLOW.spinHold) });
   if (spin){
     player.stam -= spin.stam * st.stamina; player._spinT = G.gt; player.swing.spin = spin; player.swing.dur *= spin.dur; player.atkT = player.swing.dur;
     if (spin.label){ floater(playerPos(), spin.label, '#9cc4ff', 'move'); tutEvent('sarlacc'); } }
   // LIGHT OR HEAVY (jedi/weight.js): a tap is a light cut, a hold draws back into a heavy. A riposte, a momentum strike,
   // a spin or a cut in the air keeps its own weight.
-  armWeight(player.swing, !ripNow && !mom && !spin && player.grounded);
+  armWeight(player.swing, !ripNow && !mom && !spin && player.grounded, input);
   // cinematic lunge toward nearest target in view — STRONG's finisher lunges harder; a RIPOSTE drives in hardest
   let lunge = ripNow ? 2.0 : ((step === 2 && st.finisherLunge) ? st.finisherLunge : st.lunge) * (pat.lunge || 1) * (PF && PF.lunge || 1);
   // HAWK-BAT SWOOP (Ataru): a cut out of a Force dash springs off the ground and drives in twice as far
@@ -339,6 +349,7 @@ export function cancelSwing(feint){
   player.atkT = 0;
   player.swing = null;
   player.queuedAtk = false;
+  player.atkBuf = null; player.atkBufCut = null;
   endFinisher();   // bailing out of a finisher lets the foe go
   player.lastAtkEnd = G.gt;
   player.cancelT = G.gt;   // timestamp — a parry landed just after this counts as a CANCEL-RIPOSTE (extra payoff)

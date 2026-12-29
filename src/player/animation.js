@@ -659,7 +659,7 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     }
     if (!sw.applied && landed){ sw.applied = true; if (player.npc) player.npc.strike(sw); else applySwingDamage(sw.step, held || sw.cutSet || sw.noHit ? [] : undefined); }   // (noHit: the aerial cut struck on contact, jedi/aerial.js)
     // IN-RHYTHM LINK (Jedi): one well-timed press this swing → the next cut leaves from the follow-through
-    if (player.queuedAtk && !player.npc && !sw.recoil && !isGunner() && sw.applied && cue.k >= (sw.rushed ? FLOW.rushed : FLOW.at)){
+    if (player.queuedAtk && !player.fin && !player.npc && !sw.recoil && !isGunner() && sw.applied && cue.k >= (sw.rushed ? FLOW.rushed : FLOW.at)){
       player.atkT = 0; player.queuedAtk = false; player.lastAtkEnd = G.gt;
       tryAttack(!sw.rushed, sw.queuedCut);
       if (player.atkT <= 0){ vis.rotation.y = 0; player._swingDrop = 0; }   // the link failed (winded…): settle as normal

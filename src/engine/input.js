@@ -50,7 +50,7 @@ import { interactTap } from '../game/interact.js';
 let fInteract = false;   // this F press went to a prompt (see the keydown below)
 export function spendF(){ fInteract = true; keys.f = false; }   // …or was held for something, and has done it: nothing else fires until it is let go
 import { pingHere } from '../net/ping.js';
-import { noteFlick } from '../player/jedi/cutaim.js';
+import { noteFlick, noteCutKey } from '../player/jedi/cutaim.js';
 import { noteGuardFlick } from '../player/jedi/guardline.js';
 import { trooperMouseDown, trooperKey, trooperCycle } from '../player/trooper/kit.js';
 import { trooperShiftUp, trooperShiftDrop } from '../player/trooper/roll.js';
@@ -99,7 +99,12 @@ document.addEventListener('mousedown', (e) => {
     if (e.button === 0 && player.clinch){ clinchThrow(); return; }   // a foe held by the collar: LMB throws it (mando/melee.js)
     if (e.button === 0){
       // LMB while guarding with the Darksaber hurls it; the grappling line reels it back (player/mando/darksaber.js)
-      if (player.weapon === 'darksaber' && player.blockHeld){ darksaberThrow(); return; }
+      if (player.weapon === 'darksaber' && player.blockHeld){
+        // A saber parry has earned a reply. Keep the same held-guard
+        // response as the Jedi; otherwise RMB+LMB still throws the blade.
+        if (player.riposteT > 0){ player.blockHeld = false; player.guardBack = true; }
+        else { darksaberThrow(); return; }
+      }
       const W = mandoWeapon();
       player.trigHeld = true;                        // single: a held trigger keeps the guard down
       if (W.fire === 'auto') player.firing = true;   // dual: hold to spray
@@ -115,6 +120,7 @@ document.addEventListener('mousedown', (e) => {
         if (shared.darkProj) return;   // the blade is out on the line: nothing in hand to guard with
         // DARKSABER guards & PARRIES like a lightsaber — RMB interrupts a swing at any point into the guard
         cancelSwing();
+        player.guardKey = true;
         player.blockHeld = true; player.blockT = 0;
         if (!(player.parryLockT > 0)) player.parryOpen = player.parryT = CFG.player.parryWindow + (stance().parryBonus || 0) + (player.up.parry || 0) + diffWindow();
       } else if (!(player.gbT > 0)) player.blockHeld = true;   // the brace: the single blaster's beskar guard (mando/weapons.js mandoGuarding), the others' steadier aim
@@ -198,7 +204,7 @@ document.addEventListener('keydown', (e) => {
   if (e.ctrlKey && G.mode === 'play' && !G.paused && k !== 'control') e.preventDefault();
   if (G.cutscene && G.mode === 'play' && k !== 'p' && k !== 'm') return;   // a cutscene: only its skip keys (game/cutscene.js), quality and the map
   if (player.downed && G.mode === 'play' && k !== 'p' && k !== 'm' && k !== 'escape') return;   // down: wait for your squad
-  if (teamupBusy() && 'wasd'.includes(k)){ keys[k] = true; return; }   // (carried by a team-up: a direction held through it is there when he lands)
+  if (teamupBusy() && 'wasd'.includes(k)){ noteCutKey(k); keys[k] = true; return; }   // (carried by a team-up: a direction held through it is there when he lands)
   if ((teamupBusy() || lastBlowBusy()) && k !== 'p' && k !== 'm' && k !== 'escape' && k !== 'tab') return;   // carried by a team-up, or committed to a boss's last blow: it plays out first (game/teamup.js, boss/last-blow.js)
   if (reachOn() && !'wasdpm'.includes(k) && k !== 'escape' && k !== 'tab') return;   // (the Marshal's order: only the trigger answers, boss/order-reach.js)
   // TEAM-UP: a partner (or an ally) close and the fight has set one up (game/teamup.js). 4 (above E and R, in reach of WASD) calls it
@@ -208,7 +214,7 @@ document.addEventListener('keydown', (e) => {
   if (wheelOpen()){   // the squad's command wheel is up: 1-4 pick a squadmate, Esc puts it away; you can still move, but nothing else fires
     if (k.length === 1 && '1234'.includes(k)){ wheelPickMate(+k - 1); return; }
     if (k === 'escape'){ wheelCancel(); return; }
-    if (k !== 'tab'){ if (k.length === 1 && 'wasd'.includes(k)) keys[k] = true; return; }
+    if (k !== 'tab'){ if (k.length === 1 && 'wasd'.includes(k)){ noteCutKey(k); keys[k] = true; } return; }
   }
   // F is INTERACT whenever a prompt is up (a temple station, someone to talk to: game/interact.js), for every hero; held
   // after that, nothing else fires until it's let go (no Force Push or flamethrower off the same press)
@@ -218,7 +224,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (shared.handsFull && G.mode === 'play' && k !== 'p' && k !== 'm' && k !== 'escape' && k !== 'tab'){ if (k === 'f') keys.f = true; return; }   // both hands on something (game/held.js, game/snatch.js): F is all there is. It went to its prompt above, or it is held to move on
   if (k === 'e' && !e.repeat && lastBlowPress()) return;   // (E ends a beaten boss too)
-  keys[k] = true;
+  noteCutKey(k); keys[k] = true;
   if (k === 'alt'){
     e.preventDefault();   // ALT is STRAFE (player/strafe.js): keep the browser from grabbing it for its menu bar
     if ((e.isTrusted || e.byHand) && !e.repeat && G.mode === 'play' && !G.paused && !G.skillSelect) toggleStrafe();   // TOGGLE mode: each press flips it (a pad's LB toggles on a tap: engine/gamepad.js)

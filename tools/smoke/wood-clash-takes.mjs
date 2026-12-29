@@ -1,7 +1,7 @@
 // POWER TRIP c 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // The real take generator, independent of audio devices. No recordings, music or protected samples.
 import assert from 'node:assert/strict';
-import { writeWoodClash, WOOD_CLASH_SR as SR } from '../../src/audio/wood-clash-take.js';
+import { writeWoodClash, woodEchoProfile, WOOD_CLASH_SR as SR } from '../../src/audio/wood-clash-take.js';
 function seeded(seed){ return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296); }
 const tests = [];
 for (const hard of [false, true]){
@@ -23,3 +23,13 @@ for (const hard of [false, true]){
   console.log(hard?'hard':'tap', 64, 'peak',range('peak'),'energy first 5ms',range('front'),'energy first 25ms',range('early'),'energy after 55ms',range('tail'));
 }
 console.log('Wood clash takes: 128 finite varied impacts with headroom and rapid decay, pass');
+
+const outdoor = woodEchoProfile({roof:false,open:1,tight:0},0.45);
+const hall = woodEchoProfile({roof:true,open:0,tight:0},0.55);
+const close = woodEchoProfile({roof:true,open:0,tight:1},0.55);
+assert(hall.room >= outdoor.room * 5 && hall.near >= outdoor.near * 5, 'enclosed hall differs from open air');
+assert(close.room < hall.room && close.near > hall.near && close.far < hall.far, 'tight room favors near reflection over far tail');
+for (const roof of [false,true]) for (const tight of [-1,0,0.5,1,2]) for (const open of [-1,0,0.5,1,2]) for(const roomWet of [0,.5,1]){
+  const x = woodEchoProfile({roof,tight,open},roomWet); assert(Object.values(x).every(v=>Number.isFinite(v) && v>=0 && v<=1), 'bounded wet sends');
+}
+console.log('Measured space profiles: open',outdoor,'hall',hall,'tight',close);

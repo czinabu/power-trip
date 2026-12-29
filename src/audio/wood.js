@@ -5,7 +5,8 @@
 
 import { AE, play, tooSoon, duck } from './engine.js';
 import { bank } from './bank.js';
-import { WOOD_CLASH_SR, writeWoodClash } from './wood-clash-take.js';
+import { WOOD_CLASH_SR, writeWoodClash, woodEchoProfile } from './wood-clash-take.js';
+import { spaceInfo } from './space.js';
 import { hit } from './hits.js';
 import { rand } from '../utils.js';
 
@@ -32,10 +33,11 @@ export function clash(pos, big, v, ring = 1){
   // Forms retain a little colour, but a wooden rod does not slide into an electronic, high-pitched ring as posture rises.
   const p = (big ? 0.95 : 1) * (0.8 + 0.2 * v.ring) * Math.max(0.92, Math.min(1.12, ring)) * rand(0.97, 1.04);
   if (!tooSoon('clashduck', 0.12)) duck(big ? 0.25 : 0.14, big ? 0.07 : 0.03);
-  C({ pos, buf: CLASH_TAKES.take(big ? 'hard' : 'tap', [!!big]), g: 0.42 * k, rate: p, jit: 0.025, pri: 2 });
+  const woodEcho = woodEchoProfile(spaceInfo(), AE.wet);
+  C({ pos, buf: CLASH_TAKES.take(big ? 'hard' : 'tap', [!!big]), g: 0.42 * k, rate: p, jit: 0.025, pri: 2, woodEcho });
   // A hard bind sometimes rebounds. A restrained, quieter second tap, not a compulsory double strike on every hit.
   if (big && !tooSoon('woodbody', 0.04) && Math.random() < 0.45)
-    C({ pos, at: rand(0.028, 0.042), buf: CLASH_TAKES.take('tap', [false]), g: 0.075 * k, rate: p * 1.07, jit: 0.025, pri: 1 });
+    C({ pos, at: rand(0.028, 0.042), buf: CLASH_TAKES.take('tap', [false]), g: 0.075 * k, rate: p * 1.07, jit: 0.025, pri: 1, woodEcho });
 }
 // it lands on a body: a thwack
 export function cut(pos, big, stuff){

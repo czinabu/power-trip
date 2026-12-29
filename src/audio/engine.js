@@ -309,6 +309,29 @@ const pos0 = v => Math.max(0.0001, v);
 // and a filter being swept costs a tenth of what it did
 const coarse = p => { try { p.automationRate = 'k-rate'; } catch(e){} return p; };
 
+// Wooden contact has a dedicated shared wet route, because the general room returns via ambience/music hush.
+// Its tail must instead obey the same saber/effects volume and pause filter as the dry hit. Reuse the arena's
+// existing IR buffer and a pair of dark, non-feedback early reflections. Lazily allocated, never per contact.
+let woodRoom = null;
+function sendWoodRoom(out, spec, distance){
+  const A = ac();
+  if (!woodRoom || woodRoom.context !== A){
+    const mix = A.createGain(); mix.gain.value = 0.9; mix.connect(AE.bus.saber);
+    const room = A.createConvolver(); room.normalize = false;
+    const damp = A.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 3600; room.connect(damp); damp.connect(mix);
+    const tap = (secs, freq) => {
+      const delay = A.createDelay(0.11); delay.delayTime.value = secs;
+      const filter = A.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = freq;
+      delay.connect(filter); filter.connect(mix); return delay;
+    };
+    woodRoom = { context: A, room, near: tap(0.019, 3200), far: tap(0.052, 1900) };
+  }
+  if (woodRoom.room.buffer !== AE.room.buffer) woodRoom.room.buffer = AE.room.buffer;
+  for (const key of ['room', 'near', 'far']){
+    const gain = A.createGain(); gain.gain.value = spec[key] * Math.min(1.3, distance);
+    out.connect(gain); gain.connect(woodRoom[key]);
+  }
+}
 export function play(s){
   if (!AE.ready || ac().state !== 'running') return;
   const pri = s.pri ?? 1;
@@ -384,6 +407,7 @@ export function play(s){
   /* its echo. A crack is over before a room has heard it, so a short sound sends more of itself: a shot rings as a blast does.
      Everything in the world has a little (AE.echo: audio/space.js), whatever its recipe asks for */
   const own = AE.send[s.bus], bus = s.bus || 'sfx', verb = Math.max(s.verb || 0, bus === 'sfx' ? AE.echo : 0);
+  if (s.woodEcho) sendWoodRoom(out, s.woodEcho, P ? P.wet : 1);
   if (verb){ const r = A.createGain(); r.gain.value = own ? s.verb : verb * (P ? P.wet : 1) * (s.buf ? 1.8 : clamp(Math.sqrt(0.5 / dur), 1, 5)); out.connect(r); r.connect(own || AE.roomIn); }   // (a bus may bring its own room: audio/force.js)
   if (s.src === 'noise' && !s.buf) src.start(t, Math.random() * src.buffer.duration * 0.75); else src.start(t);
   src.stop(t + dur + 0.03);

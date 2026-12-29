@@ -134,9 +134,14 @@ async function talk(hero){
   await T.frames(1.4); await T.page.keyboard.press('f');   // (a breath between two lines)
   check(await heard(said[1]), `${hero}: F, and they have more to say`);
   const where=await T.page.evaluate(()=>GAME.hub.linked?Object.values(GAME.hub.wings[GAME.G.hubWing].doors||{})[0]:null);
-  if(where) await T.go(where); // truly leave and return, rather than reloading a now-continuous room
-  await T.go(wing); await T.frames(1); await T.upTo(P, [0]); await T.frames(2);
-  check(!(await line()), `${hero}: coming back, they wait to be asked (${await line() || 'quiet'})`);
+  if(where){
+    // Connected wings don't clear a conversation when you travel. Let the
+    // line we just asked for expire naturally before checking for a new hail.
+    check(await T.within(12,()=>!GAME.commsBusy()), `${hero}: requested line finishes naturally before leaving`);
+    await T.go(where); // truly leave and return, rather than reloading a now-continuous room
+  }
+  await T.go(wing); await T.frames(1); const backPrompt=await T.upTo(P,[0]); await T.frames(2);
+  check((!where || backPrompt.includes(P.name)) && !(await line()), `${hero}: coming back, they wait to be asked (${await line() || 'quiet'})`);
   await done(T, `${hero}, the talk`);
 }
 

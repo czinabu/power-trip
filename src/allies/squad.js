@@ -19,7 +19,7 @@ import { burst } from '../fx/particles.js';
 import { groundRing } from '../fx/ink.js';
 import { floater } from '../fx/floaters.js';
 import { bark } from '../fx/barks.js';
-import { shared, G, enemies, bolts, player, isGunner, isMando, heroKey, isTrooper, bossUp } from '../state.js';
+import { shared, G, enemies, bolts, solids, player, isGunner, isMando, heroKey, isTrooper, bossUp } from '../state.js';
 import { playerPos, maxHp } from '../player/helpers.js';
 import { SCALE } from '../data/coop.js';
 import { heroesHere, players, huntable } from '../player/players.js';
@@ -29,7 +29,7 @@ import { updateUpper } from '../enemies/upper.js';
 import { sweepHit, bodyRadius } from '../enemies/bodyshape.js';
 import { damageEnemy } from '../enemies/damage.js';
 import { fireBolt } from '../enemies/bolts.js';
-import { segBlockedBySolids, segBlockedTall, clampToArena, collideSolids, findClearSpawn, standY, blastCovered, groundAt } from '../world/collision.js';
+import { segBlockedBySolids, segBlockedTall, clampToArena, collideSolids, findClearSpawn, standY, blastCovered, groundAt, spotInHazard } from '../world/collision.js';
 import { navSteer, navClearance, navLineClear, navRoute, navNearestOpen, navOpenAt } from '../enemies/nav.js';
 import { diffDmgMul } from '../data/difficulty.js';
 import { SQUAD, INTERCEPT, FODDER, REVIVE, COMMAND, ORDERS, SUPPRESS_ORDER, DUEL_RING, ENGAGE } from '../data/allies.js';
@@ -53,6 +53,7 @@ import { meetAlly } from '../game/codex.js';
 import { recruits, RECRUIT_DEFS } from '../game/hoth-home.js';
 import { buildHeroAlly, attachHeroAlly, dropHeroAlly, stepHeroAlly, stepHeroPuppet, heroCut, heroDeflect, heroHurt, heroShot, heroMuzzle } from './hero-ally.js';
 import { heroAllyWire } from './hero-ally-visual.js';
+import { TAVI_JUMP, planPadawanJump, nearbyLanding, jumpPoint, jumpVy, arcClear, levelWalk, landingAt, supportedStep } from './padawan-jump.js';
 import { heroAllyDef } from '../data/hero-allies.js';
 import { unaware } from '../enemies/patrol.js';
 import { squadPin } from '../enemies/coverfight.js';
@@ -188,7 +189,7 @@ export function regroupSquad(){
     if (a.net) return;
     unstation(a);
     const s = findClearSpawn(pp.x - fx * 3 + (i % 2 ? 1.8 : -1.8) * (1 + (i >> 1)), pp.z - fz * 3, 0.9);
-    a.group.position.set(s.x, standY(s.x, s.z), s.z); a.mv.x = a.mv.z = 0; a.legs = null; a.rt = null; a.fSlot = null; a.jet = null; a.jetY = 0; a.fall = a.dodge = null;
+    a.group.position.set(s.x, standY(s.x, s.z), s.z); a.mv.x = a.mv.z = 0; a.legs = null; a.rt = null; a.fSlot = null; a.jet = null; a.jetY = 0; a.fall = a.dodge = null; clearTaviJump(a);
   });
   SQ.fYaw = SQ.fYawT = G.yaw; SQ.lp = null;
   allies.forEach(a => { a.ord = FOLLOW; a.mark = null; a.flank = 0; a.eng = null; });
@@ -209,7 +210,7 @@ export function squadInPlace(yaw = G.yaw){
     });
     if (at < 0) continue;
     a.fSlot = free.splice(at, 1)[0]; taken.push(p); p.set(q.x, y, q.z); a.group.rotation.y = yaw;
-    a.mv.x = a.mv.z = 0; a.legs = null; a.rt = null; a.moving = false; a.jet = null; a.jetY = 0; if (a.hb) a.hb.applied = 0;
+    a.mv.x = a.mv.z = 0; a.legs = null; a.rt = null; a.moving = false; a.jet = null; a.jetY = 0; if (a.hb) a.hb.applied = 0; clearTaviJump(a);
   }
 }
 // one particular squadmate goes (the battle setup taking back what it placed)
@@ -1762,6 +1763,80 @@ export function handWalk(a, x, z, speed, dt, straight){
 // ON THE LONG ROAD they ride, and speeder/mates.js has their feet: what it borrows of the squad's
 export const squadRide = { step: null };
 const RIDE_HANDS = { shoot: (a, e) => shoot(a, e), cut: (a, e, dt) => meleeAlly(a, e, dt, 0), body: (...w) => bodyStep(...w) };
+// Tavi's real terrain traversal is only for its normal following order.
+// Body dimensions match its scaled collision footprint, with head clearance.
+function taviJumpWorld(a){
+  const p=a.group.position, radius=.7*a.t.scale+.07,height=Math.max(1.85,2.35*(a.group.scale.y||1));
+  const actors=[...players.filter(h=>h.here&&!h.down).map(h=>({p:h.pos,r:.7,h:2.4})),
+    ...allies.filter(o=>o!==a&&standing(o)).map(o=>({p:o.group.position,r:.7*o.t.scale,h:2.35*(o.group.scale.y||1)})),
+    ...enemies.filter(e=>!e.dead&&!e.t.beast&&e.group).map(e=>({p:e.group.position,r:.7*(e.t.scale||1),h:2.35*(e.t.scale||1)}))]
+    .filter(o=>Math.hypot(p.x-o.p.x,p.z-o.p.z)<TAVI_JUMP.span+5);
+  return {solids,pit:shared.pit,closed:new Set((shared.doors||[]).filter(d=>!d.open).map(d=>d.solid)),radius,height,
+    halfX:shared.arenaHalf-1,halfZ:shared.arenaHalfZ-1,ground:groundAt,
+    landingBlocked:q=>spotInHazard(q.x,q.z,radius)||actors.some(o=>Math.abs(q.y-o.p.y)<1.6&&Math.hypot(q.x-o.p.x,q.z-o.p.z)<radius+o.r+.25),
+    bodyBlocked:q=>actors.some(o=>q.y<o.p.y+o.h-.08&&q.y+height>o.p.y+.08&&Math.hypot(q.x-o.p.x,q.z-o.p.z)<radius+o.r)};
+}
+function clearTaviJump(a){
+  a.catchJump=null;a.catchTry=0;a.catchLevel=null;
+  if(a.hb?.traverse){a.hb.traverse=null;a.hb.air=a.hb.vy=a.hb.applied=0;a.hb.S.state.grounded=true;}
+}
+function taviFollow(a,medic){
+  return !guest()&&!a.net&&padawan(a)&&a.hb?.hero==='jedi'&&!medic&&!a.held&&!a.hand&&!a.up&&!a.line&&!a.rush&&!markLive(a)&&!a.fall&&!a.dodge
+    &&!a.throwAt&&!inFlank(a)&&!DUEL.on&&!a.padawanFlankActive&&!(a.turnT>G.gt)&&!(a.dazeT>G.gt)&&!player.downed&&!player.dead&&!shared.handsFull&&G.mode==='play';
+}
+function taviLocalFight(a){const e=a.target,p=a.group.position;return !!(e&&!e.dead&&Math.abs(e.group.position.y-p.y)<1.3&&Math.hypot(e.group.position.x-p.x,e.group.position.z-p.z)<a.role.reach+3);}
+function taviTryJump(a,w,pp,medic){
+  if(!taviFollow(a,medic)||!player.grounded||a.hb.air>0||a.hb.S.state.atkT>0||a.hb.S.state.flip||G.gt<(a.catchTry||0))return false;
+  const p=a.group.position;if(Math.abs(pp.y-p.y)<TAVI_JUMP.minRise&&!shared.pit)return false;
+  // An opponent actually being fought on Tavi's own floor stays its job.
+  if(taviLocalFight(a))return false;
+  a.catchTry=G.gt+TAVI_JUMP.retry;
+  const plan=planPadawanJump(p,pp,w,taviJumpWorld(a));if(!plan)return false;
+  a.catchJump=plan;a.catchLevel=null;a.rt=null;a.mv.x=a.mv.z=0;a.moving=true;
+  // The existing hero air animation reads grounded and actual arc velocity;
+  // no combat flip is added on top of the world-space jump.
+  a.hb.air=a.hb.vy=a.hb.applied=0;a.hb.S.state.flip=null;
+  S.leap(p);burst(V3(p.x,p.y+.08,p.z),0xbfe8ff,5,1.2,1.6,.28);
+  return true;
+}
+function taviJumpStep(a,dt){
+  const j=a.catchJump,p=a.group.position,g=a.group,H=a.hb;if(!j||!H)return false;
+  const was=jumpPoint(j,j.t);if(Math.hypot(p.x-was.x,p.y-was.y,p.z-was.z)>.65){clearTaviJump(a);return false;} // a scripted placement superseded the jump
+  const world=taviJumpWorld(a),next=clamp(j.t+(j.reverse?-1:1)*dt/j.duration,0,1);
+  let t=next;
+  if(!arcClear(j,world,j.t,t)){
+    // A moving actor or newly closed door may invalidate an already chosen
+    // arc. Return along the safe path rather than pushing through the new wall.
+    j.reverse=true;t=Math.max(0,j.t-dt/j.duration);
+    if(!arcClear(j,world,j.t,t)){
+      t=j.t;
+      const to=landingAt(p.x,p.z,p.y-.1,world);
+      if(to&&p.y-to.y>.16&&p.y-to.y<=TAVI_JUMP.drop){
+        const down={from:{x:p.x,y:p.y,z:p.z},to,lift:0,duration:Math.max(.25,Math.sqrt(2*(p.y-to.y)/27)),t:0};
+        if(arcClear(down,world)){a.catchJump=down;return true;}
+      }
+    }
+  }
+  const landed=t===1||j.reverse&&t===0,q=jumpPoint(j,t),vx=(q.x-p.x)/Math.max(dt,.001),vz=(q.z-p.z)/Math.max(dt,.001);
+  p.set(q.x,q.y,q.z);j.t=t;a.mv.x=vx;a.mv.z=vz;
+  const face=Math.atan2(j.to.x-j.from.x,j.to.z-j.from.z)+(j.reverse?Math.PI:0);
+  g.rotation.y=dampAngle(g.rotation.y,face,12,dt);
+  H.traverse={air:!landed,vy:jumpVy(j,t)*(j.reverse?-1:1)};
+  bodyStep(a,g,dt,landed?'ground':'air',null,undefined,{e:null,face:g.rotation.y,still:true,down:!standing(a),traverse:H.traverse});
+  if(landed){a.catchJump=null;H.traverse=null;a.mv.x=a.mv.z=0;a.rt=null;a.catchTry=G.gt+(j.reverse?TAVI_JUMP.retry:TAVI_JUMP.cooldown);a.stuckT=0;
+    burst(V3(p.x,p.y+.05,p.z),0xb6a590,5,1.2,1.8,.24);S.land(.25);}
+  return true;
+}
+// On a tall surface ignore the old ground-only slot and keep Tavi on a
+// safe, same-level formation spot. No effect on flat combat or commands.
+function taviLevelSpot(a,w,pp,medic){
+  const p=a.group.position;if(!taviFollow(a,medic)||w.chase||!player.grounded||pp.y<.85||Math.abs(pp.y-p.y)>.32)return w;
+  const world=taviJumpWorld(a);
+  if(!a.catchLevel||G.gt>a.catchLevel.at||Math.hypot(pp.x-a.catchLevel.x,pp.z-a.catchLevel.z)>.45){
+    const q=nearbyLanding(pp,w,p,world).find(q=>levelWalk(p,q,world));a.catchLevel={at:G.gt+.25,x:pp.x,z:pp.z,q};
+  }
+  const q=a.catchLevel.q||p;return {x:q.x,z:q.z,r:.55,padawanPlatform:true};
+}
 // no marker on them: in a scene played in your hands (game/held.js), or coming over to talk to you (game/run-in.js)
 const plain = (a) => !!shared.handsFull || a.def.name === shared.meeting;
 function updateAlly(a, dt, medic, pp){
@@ -1776,6 +1851,7 @@ function updateAlly(a, dt, medic, pp){
   a.tag.material.color.setHex(standing(a) ? ALLY_COLOR : ALLY_DOWN);
   updateAllyBar(a);
   updateFriendRing(g, !standing(a));
+  if (a.catchJump && taviJumpStep(a,dt)) return;
   if (squadRide.step && squadRide.step(a, dt, RIDE_HANDS)){ if (standing(a) && G.gt - a.hitAt > SQUAD.regenDelay) a.hp = Math.min(a.maxHp, a.hp + SQUAD.regen * dt); return; }
   if (!standing(a)){
     g.rotation.x += (-1.2 - g.rotation.x) * Math.min(1, dt * 7);
@@ -1832,6 +1908,8 @@ function updateAlly(a, dt, medic, pp){
   let w = wantSpot(a, medic, dt);
   if (!medic && !w.chase && a.ord.kind !== 'revive' && w.r < 99) w = outOfAimLine(w);   // never stand in front of your crosshair
   if (DUEL.on && !medic && a.ord.kind !== 'revive' && !w.run && !w.flank) w = outOfDuel(w);           // ...nor between you and the boss
+  if (taviTryJump(a,w,pp,medic)){taviJumpStep(a,dt);return;}
+  w=taviLevelSpot(a,w,pp,medic);
   let dx = w.x - p.x, dz = w.z - p.z;
   const dist = Math.hypot(dx, dz);
   if (a.moving && !medic) mayJump(a, dist);
@@ -1848,7 +1926,7 @@ function updateAlly(a, dt, medic, pp){
   if (dist > settle){
     a.moving = true;
     let hx = dx / dist, hz = dz / dist, routed = false;
-    if (!navLineClear(p.x, p.z, w.x, w.z, 0, 0.6)){
+    if (!w.padawanPlatform && !navLineClear(p.x, p.z, w.x, w.z, 0, 0.6)){
       // the way is blocked: a route round whatever is in it (enemies/nav.js navRoute), kept a moment and redrawn as the
       // spot moves; the foes' flow field to the hero if there's none (it already leads to you)
       const r = route(a, w, dt);
@@ -1908,6 +1986,8 @@ function updateAlly(a, dt, medic, pp){
   a.mv.x += clamp(wantX - a.mv.x, -ac, ac); a.mv.z += clamp(wantZ - a.mv.z, -ac, ac);
   const wasX = p.x, wasZ = p.z;
   p.x += a.mv.x * dt; p.z += a.mv.z * dt; allyRoom(a, wasX, wasZ, dt);   // (never through anybody: allies/room.js)
+  const ledgeGuard=taviFollow(a,medic)&&!taviLocalFight(a)&&player.grounded&&(p.y>pp.y+TAVI_JUMP.minRise||!!shared.pit);
+  if((w.padawanPlatform&&!levelWalk({x:wasX,z:wasZ,y:p.y},p,taviJumpWorld(a)))||(ledgeGuard&&!supportedStep({x:wasX,z:wasZ,y:p.y},p,taviJumpWorld(a)))){p.x=wasX;p.z=wasZ;a.mv.x=a.mv.z=0;a.catchLevel=null;}
   p.y = collideSolids(p, 0.7 * a.t.scale, true, SQUAD.stepUp);   // (a crate the nav grid walks over is one they can step onto)
   clampToArena(p, null, null);
   // pinned (a corner, a crowd): sidestep for a moment

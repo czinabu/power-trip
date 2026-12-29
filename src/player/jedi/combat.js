@@ -670,7 +670,8 @@ export function deflectAnim(from, line, contact){
     if (hands[0]) sparks(hands[0], stance().blade, 4, 6, { dir: V3(0, 0, 0), cone: 3, life: 0.16, grav: 0, size: 0.4 });
     return;
   }
-  if (isGunner() || player.atkT > 0 || !from) return;
+  // The equipped Darksaber uses the saber guard/parry rules, so it also catches on the incoming line.
+  if ((isGunner() && player.weapon !== 'darksaber') || player.atkT > 0 || !from) return;
   const cur = player.deflectAnim;
   if (cur && cur.spin && cur.t < cur.dur) return;   // a spin already sweeping the blade round covers the next bolt too
   // a duellist's blow on the line the guard was already waiting on (jedi/guardline.js): that catch flicks it away
@@ -679,7 +680,7 @@ export function deflectAnim(from, line, contact){
   if (contact) player.deflectAnim.contact = contact.clone();   // world point where the foe's blade is: the saber is fitted to it (anim/saber.js)
   const c = line && lineCatch(line);   // a duellist's strike is caught where its line comes in, not just toward its body
   if (c){ player.deflectAnim.side = c.side; player.deflectAnim.h = c.h; }
-  if (!contact) deflectSpin(player.deflectAnim);   // (a twirl would wheel the blade off the one it is meeting)
+  if (!contact && !isGunner()) deflectSpin(player.deflectAnim);   // (a twirl would wheel the blade off the one it is meeting)
 }
 const catchState = (from) => {
   const pp = playerPos(), fy = player.faceYaw;

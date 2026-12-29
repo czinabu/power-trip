@@ -714,7 +714,7 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     if (ag && ag.key === 'run'){ ag.over = runArmsOf(held, grip, !running); ag.rate = rr; sway.y = sway.z = sway.off = 0; }   // each form's own run (data/form-runs.js)
     const over = ag && (ag.over || airGuard(grip, form, ag.key, held));
     // a bolt (or blow) just met the blade: the catch for where it arrived, then back into the guard
-    const body = player.deflectAnim && !isGunner()
+    const body = player.deflectAnim && (!isGunner() || player.weapon === 'darksaber')
       ? deflectPose(dt, R, held, grip, form, player.deflectAnim)
       : guardPose(dt, R, held, grip, form, blocking, sway, over, ag ? ag.rate : 1);
     // a free off hand swings with the stride when running (two-handed guards keep it on the hilt)

@@ -71,7 +71,9 @@ export const burnSky = {
   can: () => false,
   able: () => half() >= c.half,
   start(e, C, M){
-    e.hyper = true; M.hp = e.hp; M.y = groundAt(e.group.position.x, e.group.position.z, e.group.position.y + 1);
+    e.hyper = true; M.hp = e.hp;
+    // (the floor they are on, if he takes off from the steps of his throne: off the steps' height not one fire found level ground)
+    const at = (p) => groundAt(p.x, p.z, p.y + 1); M.y = Math.min(at(e.group.position), ...players.filter(targetable).map(p => at(p.pos)));
     const m = { f: fires(e, M.y), y: r2(M.y) };
     begin(e, m, true); net(e, 'on', m);
     sweepFoes(e); storyBeat('sky');

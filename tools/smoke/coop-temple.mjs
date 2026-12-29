@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // CO-OP TEMPLE SMOKE TEST — the hidden temple as the party's lobby (game/hub.js): two browsers on the BUILT game. The host
-// walks into the temple; the guest joins them there from the co-op panel and sees them only while they share a wing.
+// walks into the temple; the guest joins them there from the co-op panel and sees them in one shared physical temple, or only while sharing a legacy hub wing.
 // The host boards their ship, plots a course at the galaxy map and calls the party aboard; the guest is brought aboard and
 // the cockpit / helm shows them the host's course (game/ship-nav.js). The host picks Survival at the council table, the guest answers its ready check, and follows them into it; the host goes back to the
 // temple and the guest is called back with them.
@@ -63,12 +63,26 @@ try {
   await host.waitForFunction(() => GAME.partnerShown(), null, poll);
   step('each sees the other in the grand hall');
 
-  // in different wings they don't see each other
+  // In Tython, another wing is a physical room in the SAME arena. The
+  // puppet may be behind a wall, but its absolute network pose must remain
+  // in the correct room, not the old local origin. Kamino remains legacy.
+  for (const p of [host,guest]) await p.evaluate(()=>{window.__templeRoot=GAME.shared.arenaGroup;});
   await guest.evaluate((w) => GAME.hub.goWing(w), W.archives); await inHub(guest, W.archives);
-  await guest.waitForFunction(() => !GAME.partnerShown(), null, poll);
-  await host.waitForFunction(() => !GAME.partnerShown(), null, poll);
-  step('apart in different wings');
+  if(W.hub==='temple'){
+    const pos=await guest.evaluate(()=>{const p=GAME.player.group.position;return {slot:GAME.coopNet.slot,x:p.x,z:p.z};});
+    const hostPos=await host.evaluate(()=>{const p=GAME.player.group.position;return {x:p.x,z:p.z};});
+    await host.waitForFunction(q=>{const p=GAME.partnerMate(q.slot)?.pos;return GAME.partnerShown()&&p&&Math.hypot(p.x-q.x,p.z-q.z)<3;},pos,poll);
+    await guest.waitForFunction(q=>{const p=GAME.partnerMate(0)?.pos;return GAME.partnerShown()&&p&&Math.hypot(p.x-q.x,p.z-q.z)<3;},hostPos,poll);
+    for(const p of [host,guest])if(!await p.evaluate(()=>GAME.G.templeStream==='full'&&GAME.shared.arenaGroup===window.__templeRoot))throw new Error('linked wing travel replaced the shared temple scene');
+    step('apart in physically connected wings, both remote poses at the correct world positions');
+  }else{
+    await guest.waitForFunction(() => !GAME.partnerShown(), null, poll);
+    await host.waitForFunction(() => !GAME.partnerShown(), null, poll);
+    step('apart in different legacy hub wings');
+  }
   await guest.evaluate((w) => GAME.hub.goWing(w), W.hall); await inHub(guest, W.hall);
+  await guest.waitForFunction(()=>GAME.partnerShown(),null,poll);
+  await host.waitForFunction(()=>GAME.partnerShown(),null,poll);
 
   // THE SHIP: the host plots a course at the galaxy map and calls the party aboard; the guest's helm shows the host's course
   const station = async (page, x, z) => {
@@ -98,7 +112,7 @@ try {
 
   // the host launches Survival from the council table; the guest goes with them
   await host.evaluate((w) => GAME.hub.goWing(w), W.council); await inHub(host, W.council);
-  await host.evaluate(() => { const { G, player } = GAME; player.group.position.set(0, 0.6, 7); player.vel.set(0, 0, 0); G.yaw = player.faceYaw = Math.PI; });
+  await host.evaluate(() => { const { G, player } = GAME, q=GAME.hub.point(G.hubWing,0,7); player.group.position.set(q.x, 0.6, q.z); player.vel.set(0, 0, 0); G.yaw = player.faceYaw = Math.PI; });
   const gt = await host.evaluate(() => GAME.G.gt);
   await host.waitForFunction((gt) => GAME.G.gt > gt + 0.15 && document.getElementById('hubp').classList.contains('on'), gt, poll);
   await host.keyboard.press('f');

@@ -76,7 +76,7 @@ try {
 
   // the host sets off mid-tour: the ready check as ever, and both tours end with the run
   await host.evaluate((w) => GAME.hub.goWing(w), W.council); await inHub(host, W.council);
-  await host.evaluate(() => { const { G, player } = GAME; player.group.position.set(0, 0.6, 7); player.vel.set(0, 0, 0); G.yaw = player.faceYaw = Math.PI; });
+  await host.evaluate(() => { const { G, player } = GAME, q=GAME.hub.point(G.hubWing,0,7); player.group.position.set(q.x, 0.6, q.z); player.vel.set(0, 0, 0); G.yaw = player.faceYaw = Math.PI; });
   const t0 = await host.evaluate(() => GAME.G.gt);
   await host.waitForFunction((gt) => GAME.G.gt > gt + 0.15 && document.getElementById('hubp').classList.contains('on'), t0, poll);
   await host.keyboard.press('f');

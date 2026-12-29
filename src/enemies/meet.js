@@ -25,8 +25,9 @@ const N = 8;
 /* the point on your blades to go to: the nearest to its chest that its weapon can touch, `r0` to `r1` from what it turns on */
 function goal(chest, pivot, r0, r1){
   let best = Infinity;
+  const sw = player.swing, near = sw && sw.anim && sw.t / sw.dur < sw.anim.ts;   // (up to the strike it is the staff's near blade that cuts: jedi/bladehit.js)
   for (const seg of SEGS){
-    if (!seg(HB, HT)) continue;
+    if ((near && seg === farBladeSegment) || !seg(HB, HT)) continue;
     for (let i = 1; i <= N; i++){
       A.lerpVectors(HB, HT, i / N);
       const d = A.distanceTo(pivot), miss = Math.max(0, r0 - d, d - r1);

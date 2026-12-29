@@ -166,13 +166,14 @@ const _on = new THREE.Vector3(), _off = new THREE.Vector3();
 const fwdOf = () => ({ x: Math.sin(G.yaw), z: Math.cos(G.yaw) });
 // a cut that sweeps through guards: the form's flag, on a flat cut (from the side), a spin or the finisher's sweep
 const sweeps = (sw) => !!(stance().sweepThrough && !isGunner() && (sw.spin || sw.step === 2 || (sw.pat && (sw.pat.ang === 0 || sw.pat.ang === 180 || sw.dir === 'left' || sw.dir === 'right'))));
-export function meetBlades(sw, pts, far = false){
+export function meetBlades(sw, pts, far = false, drawing = false){   // (drawing: still in its wind-up, so only a strike in flight can meet it)
   if (sw.recoil || sw.finBeat) return false;   // a FINISHER's beat is never stopped on a blade (jedi/finisher.js)
   const C = DUEL.clash, r2 = C.reach * C.reach, pp = playerPos();
   for (const e of enemies){
     if (e.dead || e.converted || e.state === 'spawn') continue;
     if (sw.met && sw.met.has(e)) continue;
     const striking = e.state === 'strike' && !e.struck;
+    if (drawing && !striking && skilled(e)) continue;
     if (!striking && ((sw.cutSet && sw.cutSet.has(e)) || (sw.offCut && sw.offCut.has(e)))) continue;   // this swing has already landed on it: too late to turn it
     // (a skilled blade meets a riposte too, and comes off its own wind-up to beat a cut aside: data/duel.js PERFECT)
     const sk = skilled(e) && !sw.back && !sw.stomp;
@@ -200,6 +201,7 @@ export function meetBlades(sw, pts, far = false){
       if (striking || sw.duel.get(e) === 'block'){ (sw.farStop || (sw.farStop = new Set())).add(e); knockWeapon(e, 0.4); theirSparks(e, cp); }
       continue;
     }
+    if (SIM_WATCH.blades) SIM_WATCH.blades(e, sw, cp, e.state);
     if (striking){
       e.struck = true;   // its blow is spent on your blade
       if (bladeClash(g, e, cp)) return true;

@@ -415,6 +415,19 @@ export function swingPose(R, held, grip, form, sw){
       keys = grip === 'reverse' && angled && !spinning ? reverseHeight(set[kid], kid, picked, sw.h, form) : set[kid];
     } else keys = angled ? angleKeys(set, grip, sw.pat.ang, sw.h) : (set[pid] || set.right);
     if (grip === 'regular' && !style.set && !style.dual) keys = formShape(keys, form, pid);
+    // A reverse-grip overhead keyboard cut is still a hammer-fist, not a cross-body slash. Bring the
+    // elbow-under-fist strike up and in, and center the blade's descent; the old angled blade missed
+    // the aim by almost a metre in Shien. Leave all other paths and the original timing alone.
+    if (grip === 'reverse' && (form === 'shien' || form === 'niman') && angled && sw.pat.ang === 90 &&
+        sw.dir === 'forward' && sw.h !== 'low' && !sw.flick && !sw.spin && !sw.mom && !fb && !sw.riposte){
+      keys = keys.map((p, i) => {
+        if (i === 0) return p;
+        const hand = p.hand.clone(), blade = p.blade.clone();
+        if (i === 1){ hand.y += .07; hand.z -= .08; }
+        blade.x *= .15;
+        return { ...p, hand, blade: blade.normalize() };
+      });
+    }
     const pf = fin && !fb && sw.pf;   // a PERFECT STRING's finisher: the same move, bigger (data/finishers.js PERFECT)
     // reach scales the chamber and follow-through out from the arc centre (committed forms swing bigger)
     // …and the strike lands with the arms out (anim/cut-curve.js)

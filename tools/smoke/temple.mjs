@@ -2,7 +2,7 @@
 // HUB SMOKE TEST — boots the BUILT game (dist/index.html) and walks each hero's hub (game/hub.js, data/hub.js HERO_HUB: the
 // hidden temple on Tython, the clone citadel on Kamino…), whose wings share the temple's plan and station spots:
 //   · in from the title screen's tile, the station prompt at the temple map, H opens its panel, fast travel to a wing;
-//   · walking through a great door loads the wing beyond, arriving at its door back;
+//   · walking through a great door reaches the next wing; linked Temple corridors retain the same arena;
 //   · the forge's saber builder and forms page open on their own, no pause screen behind them;
 //   · every station's mode launches from its panel (the council's arcade, the sandbox, survival, the training grounds)
 //     and RETURN TO THE TEMPLE brings the run back to it; the codex and the forge's customizer open over it and close
@@ -14,6 +14,7 @@ import { chromium } from 'playwright';
 import { existsSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
+import { TEMPLE_LAYOUT as LINK } from '../../src/data/temple-layout.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const page_url = pathToFileURL(path.join(root, 'dist/index.html')).href;
@@ -46,7 +47,7 @@ for (const hero of HEROES){
   page.on('pageerror', e => errors.push('page error: ' + (e.stack || e.message)));
   page.on('console', m => { if (m.type() === 'error') errors.push('console error: ' + m.text()); });
   const inHub = (wing) => page.waitForFunction((w) => GAME.G.mode === 'play' && GAME.G.hub && !GAME.G.paused && !GAME.G.skillSelect && (!w || GAME.G.hubWing === w), wing, { timeout: 60000 }).then(() => true, () => false);
-  const stand = (x, z, yaw) => page.evaluate(([x, z, yaw]) => { const { G, player } = GAME; player.group.position.set(x, 0.6, z); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0; G.yaw = player.faceYaw = yaw; }, [x, z, yaw]);   // (a little up: onto a dais, not pushed off its edge)
+  const stand = (x, z, yaw) => page.evaluate(([x, z, yaw, links]) => { const { G, player } = GAME, r=G.hub&&G.templeLinked&&links[G.hubWing]; player.group.position.set(x+(r?.x||0), 0.6, z+(r?.z||0)); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0; G.yaw = player.faceYaw = yaw; }, [x, z, yaw, LINK]);   // (a little up: onto a dais, not pushed off its edge)
   // fast travel to a wing (none when already there: a run comes back to the wing it left from)
   const travel = async (w) => { if (await page.evaluate((w) => GAME.G.hubWing === w, w)) return inHub(w); await page.evaluate((w) => GAME.hub.goWing(w), w); return inHub(w); };
   const panelUp = () => page.evaluate(() => document.getElementById('hubpanel').classList.contains('open'));
@@ -110,12 +111,22 @@ for (const hero of HEROES){
     // walk out through the council's door to the hall: the hall loads, arriving at its own door back to the council
     const OUT = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
     const doorOf = (from, to) => page.evaluate(([from, to]) => Object.entries(GAME.hub.wings[from].doors).find(([, t]) => t === to)?.[0], [from, to]);
-    const half = () => page.evaluate(() => GAME.shared?.arenaHalf ?? 32);
+    const half = () => page.evaluate(links => (GAME.G.templeLinked&&links[GAME.G.hubWing]?.half) || GAME.shared?.arenaHalf || 32, LINK);
     const walk = async (from, to) => {
       const [ox, oz] = OUT[await doorOf(from, to)], H = await half(), [bx, bz] = OUT[await doorOf(to, from)];
+      const continuous=await page.evaluate(([to,links])=>GAME.G.templeLinked&&!!links[to],[to,LINK]);
+      if(continuous){
+        await stand(ox*(H-5),oz*(H-5),Math.atan2(ox,oz));
+        const root=await page.evaluate(()=>GAME.shared.arenaGroup.uuid);
+        await page.keyboard.down('w');
+        try{check(await inHub(to),hero+': walks through linked corridor '+from+' to '+to);}
+        finally{await page.keyboard.up('w');}
+        check(await page.evaluate(root=>GAME.shared.arenaGroup.uuid===root,root),hero+': continuous walk preserves arena');
+        return;
+      }
       await stand(ox * (H - 2), oz * (H - 2), Math.atan2(ox, oz)); await page.waitForTimeout(200);
       check(await inHub(to), `${hero}: walking through a door loads the wing beyond (${from} to ${to})`);
-      check(await page.evaluate(([bx, bz]) => GAME.player.group.position.x * bx + GAME.player.group.position.z * bz > GAME.shared.arenaHalf - 14, [bx, bz]), `${hero}: arriving at the door back`);
+      check(await page.evaluate(([bx,bz,links]) => {const {G,player,shared}=GAME,p=player.group.position,r=G.templeLinked&&links[G.hubWing];return (p.x-(r?.x||0))*bx+(p.z-(r?.z||0))*bz>(r?.half||shared.arenaHalf)-14;}, [bx,bz,LINK]), `${hero}: arriving at the door back`);
     };
     await walk(P.council, P.hall);
     // the TEMPLE: the landing platform leads in through the council, and the rooms go all the way round the hall
@@ -164,7 +175,7 @@ for (const hero of HEROES){
       await page.evaluate(() => GAME.sandboxClear()); await stand(D.x, D.z - 9, 0); await frames();
       await stand(D.x, D.z - 0.8, 0);
       check(await inHub(P.training), `${hero}: with the floor clear, it leads back to the training wing`);
-      check(await page.evaluate(() => GAME.player.group.position.z < -(GAME.shared.arenaHalf - 14)), `${hero}: ...at the dojo's door`);
+      check(await page.evaluate(() => GAME.player.group.position.z < -((GAME.G.templeLinked ? GAME.hub.wings.training.level.arena/2 : GAME.shared.arenaHalf) - 14)), `${hero}: ...at the dojo's door`);
     }
 
     // the ARCHIVES: the codex over the temple, and closed back into it

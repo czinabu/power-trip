@@ -13,6 +13,7 @@
 
 import { G, shared, player } from '../state.js';
 import { HUBS, SIDE_OUT, stationsOf, waysOn } from '../data/hub.js';
+import { linkedLayout, linkedHub, hubPoint, hubHalf } from '../data/temple-link.js';
 import { compassMarks } from './compass.js';
 import { missionChecklist } from '../game/mission.js';
 import { calmTarget } from '../game/aftermath.js';
@@ -40,7 +41,7 @@ export function areaMapHere(){
   return !!shared.arenaBig || half() * 2 >= AREA_MAP.minWidth;
 }
 // m from the hero to the minimap's edge
-export const areaRange = () => Math.max(AREA_MAP.range[0], Math.min(AREA_MAP.range[1], half() * AREA_MAP.share));
+export const areaRange = () => Math.max(AREA_MAP.range[0], Math.min(AREA_MAP.range[1], hubHalf(G, half()) * AREA_MAP.share));
 
 const hub = () => HUBS[G.hubId] || HUBS.temple;
 const wing = () => { const H = hub(); return H.wings[G.hubWing] || H.wings[H.start]; };
@@ -64,20 +65,27 @@ export function areaPanel(pos){
   const dist = (x, z) => Math.round(Math.hypot(x - p.x, z - p.z)) + ' m';
   let kicker, title, side = '', marks = '';
   if (G.hub){
-    const H = hub(), W = wing(), h = shared.arenaHalf || 30;
+    const H = hub(), W = wing(), h = hubHalf(G, shared.arenaHalf || 30), at = (x,z) => hubPoint(G,G.hubWing,x,z);
     kicker = H.name; title = W.name;
+    const markStation = (name, x, z) => { marks += '<span class="zm-spot" data-px="' + x + '" data-pz="' + z + '" style="' + pos(x,z) + '"><i></i><b>' + esc(name) + '</b></span>'; };
     const rooms = stationsOf(W).map(s => {
-      marks += '<span class="zm-spot" data-px="' + s.x + '" data-pz="' + s.z + '" style="' + pos(s.x, s.z) + '"><i></i><b>' + esc(s.name) + '</b></span>';
-      return '<div class="zm-go" data-px="' + s.x + '" data-pz="' + s.z + '"><b>' + esc(s.name) + '</b><span>' + dist(s.x, s.z) + '</span></div>';
+      const {x,z} = at(s.x,s.z); markStation(s.name,x,z);
+      return '<div class="zm-go" data-px="' + x + '" data-pz="' + z + '"><b>' + esc(s.name) + '</b><span>' + dist(x,z) + '</span></div>';
     }).join('');
+    // The scene's drawn collision plan already contains the joined rooms.
+    // Their stations can be pinned on it; the sidebar stays the current room's.
+    if (linkedHub(G)) for (const id of Object.keys(linkedLayout(G))){
+      if (id === G.hubWing || !H.wings[id]) continue;
+      for (const s of stationsOf(H.wings[id])){ const {x,z} = hubPoint(G,id,s.x,s.z); markStation(s.name,x,z); }
+    }
     const doors = Object.entries(W.doors || {}).map(([sd, to]) => {
       const T = H.wings[to]; if (!T) return '';
-      const [ox, oz] = SIDE_OUT[sd], x = ox * (h - 3), z = oz * (h - 3);
-      marks += '<span class="zm-door ' + sd + '" data-px="' + x + '" data-pz="' + z + '" style="' + pos(ox * h, oz * h) + '"><i></i><b>' + esc(T.short || short(T.name)) + '</b></span>';
+      const [ox, oz] = SIDE_OUT[sd], {x,z} = at(ox*(h-3),oz*(h-3)), edge = at(ox*h,oz*h);
+      marks += '<span class="zm-door ' + sd + '" data-px="' + x + '" data-pz="' + z + '" style="' + pos(edge.x,edge.z) + '"><i></i><b>' + esc(T.short || short(T.name)) + '</b></span>';
       return '<div class="zm-go" data-px="' + x + '" data-pz="' + z + '"><b>TO ' + esc(T.short || short(T.name)) + '</b><span>' + esc((H.room || 'WING') + ' · ' + dist(x, z)) + '</span></div>';
     }).join('') + waysOn(W).map(o => {
-      const [ox, oz] = SIDE_OUT[o.side], x = ox * (h - 3), z = oz * (h - 3);
-      marks += '<span class="zm-door ' + o.side + '" data-px="' + x + '" data-pz="' + z + '" style="' + pos(ox * h, oz * h) + '"><i></i><b>' + esc(o.short) + '</b></span>';
+      const [ox, oz] = SIDE_OUT[o.side], {x,z} = at(ox*(h-3),oz*(h-3)), edge = at(ox*h,oz*h);
+      marks += '<span class="zm-door ' + o.side + '" data-px="' + x + '" data-pz="' + z + '" style="' + pos(edge.x,edge.z) + '"><i></i><b>' + esc(o.short) + '</b></span>';
       return '<div class="zm-go" data-px="' + x + '" data-pz="' + z + '"><b>TO ' + esc(o.short) + '</b><span>' + dist(x, z) + '</span></div>';
     }).join('');
     side = '<div class="zm-h">HERE</div><div class="zm-list">' + (rooms || '<div class="zm-none">Nothing to tap here.</div>') + '</div>' +

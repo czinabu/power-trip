@@ -70,7 +70,7 @@ for (const hero of HEROES){
     await page.evaluate((w) => GAME.hub.goWing(w), st.wing);
     await page.waitForFunction((w) => GAME.G.mode === 'play' && GAME.G.hub && !GAME.G.paused && GAME.G.hubWing === w, st.wing, poll);
   }
-  { const d = st.spawnZ >= st.z ? 1 : -1, off = st.r ? Math.max(2.2, st.r - 1.5) : 2.2; await stand(st.x, st.z + off * d, d > 0 ? Math.PI : 0); } await ticks();
+  { const d=st.spawnZ>=st.z?1:-1, off=st.r?Math.max(2.2,st.r-1.5):2.2, q=await page.evaluate(([w,x,z])=>GAME.hub.point(w,x,z),[st.wing,st.x,st.z+off*d]); await stand(q.x,q.z,d>0?Math.PI:0); } await ticks();
   await page.keyboard.press('f');
   await page.waitForFunction(() => document.getElementById('hubpanel').classList.contains('open'), null, { timeout: 8000 }).catch(() => {});
   if (st.act !== 'raid'){

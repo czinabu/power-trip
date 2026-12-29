@@ -171,6 +171,7 @@ import { updateGlance } from './game/glance.js';
 import { lookNow } from './game/look.js';
 import { updateTalk } from './game/talk.js';
 import { updateHub, startHub, goWing, curHub } from './game/hub.js';
+import { hubPoint, hubLocal, hubHalf, linkedHub } from './data/temple-link.js';
 import { flightOn, updateFlight, startFlight, skipLift, ashore, endFlight, flightState, flightRun } from './flight/flight.js';
 import { onPad } from './flight/pad.js';
 import { clearWay, standsOn, buildGround, dropGround } from './flight/ground.js';
@@ -627,7 +628,7 @@ window.GAME.guard = { guardMeets, guardState, baitGuards, pvpOn };   // the soft
 import { standInfo } from './ui/showcase.js';
 import { homeChapter } from './ui/home-view.js';
 Object.assign(window.GAME, { homeStage: { info: standInfo, chapter: homeChapter, menu: () => setOverlayState('menu') } });   // the hero and the place on the home screen, for tests
-Object.assign(window.GAME, { hub: { startHub, goWing, hubs: HUBS, get wings(){ return curHub().wings; }, get id(){ return GAME.G.hubId; }, welcome: { get state(){ return welcomeState(); }, get stops(){ return welcomeStops(); }, get target(){ return welcomeState().target; }, forget: forgetWelcome, open: replayWelcome, tour: replayTour }, news: { get noted(){ return newsNoted(); }, forget: forgetNews }, launch: hubLaunch, home: homePlaces, homeCard: () => homeCard(GAME.G.hero), quests: () => newsSteps(GAME.G.hubId), forgetHome: forgetGrowthNews } });   // the hubs (game/hub.js), for tests and shots: wings are the current hub's
+Object.assign(window.GAME, { hub: { startHub, goWing, hubs: HUBS, point:(wing,x,z)=>hubPoint(G,wing,x,z), local:(x,z)=>hubLocal(G,x,z), get half(){return hubHalf(G,shared.arenaHalf);}, get linked(){return linkedHub(G);}, get wings(){ return curHub().wings; }, get id(){ return GAME.G.hubId; }, welcome: { get state(){ return welcomeState(); }, get stops(){ return welcomeStops(); }, get target(){ return welcomeState().target; }, forget: forgetWelcome, open: replayWelcome, tour: replayTour }, news: { get noted(){ return newsNoted(); }, forget: forgetNews }, launch: hubLaunch, home: homePlaces, homeCard: () => homeCard(GAME.G.hero), quests: () => newsSteps(GAME.G.hubId), forgetHome: forgetGrowthNews } });   // the hubs (game/hub.js), for tests and shots: wings are the current hub's
 // the post-game (data/ngplus.js, game/profile.js): what the NEW GAME+ smoke suite (tools/smoke/ngplus.mjs) reads
 import { CUSTOMIZE as CUSTOMIZE_ROWS } from './data/customize.js';
 import { optionOpen as lookOpen } from './game/wardrobe.js';

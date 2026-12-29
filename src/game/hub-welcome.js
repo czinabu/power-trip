@@ -14,6 +14,7 @@
 
 import { G, shared } from '../state.js';
 import { HUBS, doorSide, SIDE_OUT, hubOf } from '../data/hub.js';
+import { hubPoint, hubHalf } from '../data/temple-link.js';
 import { WELCOME, WELCOME_TUNE as TUNE } from '../data/hub-welcome.js';
 import { makeBeacon, removeMarker, pulseMarker } from './objectives.js';
 import { playerPos } from '../player/helpers.js';
@@ -47,7 +48,10 @@ function guideAway(){
 }
 // (the way out on foot, as a stop: just inside its door)
 const wayOut = (w) => { const [ox, oz] = SIDE_OUT[w.out.side], d = w.level.arena / 2 - 6; return { id: 'out', x: ox * d, z: oz * d, name: w.out.short }; };
-const stationOf = (wing, id) => { const w = hubNow().wings[wing]; return w && (id === 'out' && w.out ? wayOut(w) : w.stations.find(s => s.id === id) || homeSpot(G.hubId, wing, id)); };
+const stationOf = (wing, id) => {
+  const w=hubNow().wings[wing], s=w && (id==='out' && w.out ? wayOut(w) : w.stations.find(s=>s.id===id)||homeSpot(G.hubId,wing,id));
+  return s ? {...s,...hubPoint(G,wing,s.x,s.z)} : null;
+};
 
 let openCard = null;
 export function setWelcomeOpener(fn){ openCard = fn; }   // ui/hub-ui.js
@@ -178,7 +182,7 @@ function doorToward(wing){
   const side = first.get(wing) || doorSide(Hb.wings, from, Hb.start);
   return side ? { side, to: Hb.wings[Hb.wings[from].doors[side]] } : null;
 }
-const reached = (s) => { const p = playerPos(); return Math.hypot(p.x - s.x, p.z - s.z) < Math.min(s.r || 3.2, 6) + 0.4; };
+const reached = (s) => { if(!s)return false; const p = playerPos(); return Math.hypot(p.x - s.x, p.z - s.z) < Math.min(s.r || 3.2, 6) + 0.4; };
 const TITLE = { first: (home) => 'Welcome to ' + home, news: (home) => 'New at ' + home, around: (home) => 'A walk round ' + home, way: () => '' };
 const nameOf = (guide) => guide.toLowerCase().replace(/(^|\s)[a-z]/g, c => c.toUpperCase());   // (SGT. VANT is Sgt. Vant)
 
@@ -214,8 +218,8 @@ export function updateWelcome(dt){
     const s = stationOf(now.wing, now.id);
     if (G.hubWing !== now.wing){
       const door = doorToward(now.wing); if (!door){ put(null); return; }
-      const [ox, oz] = SIDE_OUT[door.side], H = shared.arenaHalf - 3;
-      beaconAt('door:' + door.side, ox * H, oz * H, TUNE.doorRing);
+      const [ox,oz]=SIDE_OUT[door.side], H=hubHalf(G,shared.arenaHalf)-3, p=hubPoint(G,G.hubWing,ox*H,oz*H);
+      beaconAt('door:'+G.hubWing+':'+door.side,p.x,p.z,TUNE.doorRing);
       way = 'Through the ' + SIDE_NAME[door.side].toLowerCase() + ' door, to ' + lower(door.to.name);
     } else beaconAt('st:' + s.id, s.x, s.z, (s.r || 3.2) >= 6 ? TUNE.bigRing : TUNE.stationRing);   // (a big table: the ring goes round it)
     const there = G.hubWing === now.wing && reached(s);

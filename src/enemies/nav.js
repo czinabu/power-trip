@@ -197,7 +197,7 @@ function slideWindow(pp){
   const W = win;
   if (!W.next){
     const off = Math.max(Math.abs(pp.x - W.cx), Math.abs(pp.z - W.cz));
-    if (off < SLIP || !(enemies.length || allies.length)) return;
+    if (off < SLIP || !(enemies.length || allies.length || shared.templeRooms?.stream==='full')) return;
     const N = nav.n * nav.nz, m = middle(pp);
     W.next = { ...m, row: 0, g: { ox: m.cx - WIN / 2, oz: m.cz - WIN / 2, clear: new Float32Array(N), top: new Float32Array(N), ledge: new Float32Array(N), hz: new Int16Array(N) } };
     if (off > WIN / 2) finishWindow(Infinity);   // (they were set down somewhere else: at once)
@@ -244,6 +244,23 @@ export function patchNav(x, z, r = 5){
   const i0 = clamp(cellOf(x - r), 0, nav.n - 1), i1 = clamp(cellOf(x + r), 0, nav.n - 1), j0 = clamp(cellOfZ(z - r), 0, nav.nz - 1), j1 = clamp(cellOfZ(z + r), 0, nav.nz - 1);
   readCells(i0, j0, i1, j1);
   nav.t = 0; nav.still = 99;
+}
+
+// Cold-room collider publication: refresh a bounded number of rows before
+// the room readiness gate opens. If the wide window shifts, the new window
+// sees the already-published colliders; restart only the overlapping patch.
+export function* patchNavSteps(x,z,r=5){
+ if(!nav.n||nav.half!==shared.arenaHalf)return;
+ let origin=null,row=0;
+ for(;;){
+   const key=nav.ox+':'+nav.oz;
+   const i0=clamp(cellOf(x-r),0,nav.n-1),i1=clamp(cellOf(x+r),0,nav.n-1),j0=clamp(cellOfZ(z-r),0,nav.nz-1),j1=clamp(cellOfZ(z+r),0,nav.nz-1);
+   if(origin!==key){origin=key;row=j0;if(win)buckets=bucketSolids();}
+   if(row>j1)break;
+   readCells(i0,row,i1,Math.min(j1,row+1));row+=2;
+   yield;
+ }
+ nav.t=0;nav.still=99;
 }
 
 /* is hazard h (index + 1) about to warn, warning or firing? The lead time stops a foe stepping onto a vent or

@@ -13,10 +13,13 @@ import { shared, G, player } from '../state.js';
 import { CFG } from '../data/config.js';
 import { ZONES, ZONE_PREFIX } from '../data/zones.js';
 import { HUB, HUBS, hubOf, doorSide, SIDE_OUT } from '../data/hub.js';
+import { LINK_ARENA, FULL_LINK_ARENA, linkedWing, linkedHub, hubPoint, hubLocal, hubHalf, linkedRoomAt } from '../data/temple-link.js';
+import { setLinkedRoom, updateLinkedRooms, linkedStreamReady, requestLinkedStream, cancelLinkedStream } from '../world/arenas/temple-link.js';
+import { normalizeHubSpot } from './hub-save.js';
 import { startLevel } from './flow.js';
 import { carryStoryKit } from './carry.js';
 import { playerPos, fwd } from '../player/helpers.js';
-import { findClearSpawn } from '../world/collision.js';
+import { findClearSpawn, groundAt, spotBlocked } from '../world/collision.js';
 import { loadInto } from '../ui/loading.js';
 import { showBanner } from '../ui/banners.js';
 import { pad, inputKeys } from '../engine/gamepad.js';
@@ -31,11 +34,13 @@ import { stepTempleFolk } from '../world/arenas/tython-folk.js';
 import { inHand } from './in-hand.js';
 import { welcomeArrive, updateWelcome } from './hub-welcome.js';
 import { SHIP_WING, shipOf } from '../data/hero-ships.js';
-import { partnerWorlds } from '../net/partner.js';
+import { partnerWorlds, partnerPuppet } from '../net/partner.js';
+import { worldFor } from '../data/temple-network.js';
+import { camera } from '../engine/renderer.js';
 import { growthStale } from './hub-growth.js';
 import { stepGrowthStream } from '../world/arenas/growth-kit.js';
 
-let arrivedAt = 0, near = null, shownKey = '', moving = false, followT = 0, staleT = 2;
+let arrivedAt = 0, near = null, shownKey = '', moving = false, followT = 0, staleT = 2, pendingTravel=null;
 const prompt = () => document.getElementById('hubp');
 // the hub to be in: your own hero's, or in a party the host's (a guest who hasn't heard the host's hero yet uses their own)
 export const hubIdFor = () => hubOf(net.role === 'guest' && connected() ? hostHero() || G.hero : G.hero);
@@ -49,10 +54,32 @@ export const hubWing = () => { const H = curHub(); return H.wings[G.hubWing] || 
 let kept = null;
 export function keepHubSpot(){
   if (!G.hub || G.mode !== 'play') return;
-  const p = playerPos();
-  kept = { hubId: G.hubId, wing: G.hubWing, x: p.x, y: p.y, z: p.z, yaw: G.yaw, face: player.faceYaw, pitch: G.pitch };
+  const p = playerPos(), loc = hubLocal(G,p.x,p.z);
+  // Even in the short corridor, keep the in-session spot exactly as it was
+  // in the active room's own datum (the persisted anchor is stricter).
+  kept = { hubId: G.hubId, wing: G.hubWing, x: loc.x, y: p.y, z: loc.z, yaw: G.yaw, face: player.faceYaw, pitch: G.pitch };
 }
 export function forgetHubSpot(){ kept = null; }
+export function restoreHubSpot(raw){
+  const q=normalizeHubSpot(raw);
+  if(!q||q.hubId!==hubIdFor())return false;
+  kept={...q,safe:true}; G.hubWing=q.wing; G.hubArrive=null; return true;
+}
+// Connected Temple is the normal Jedi hub; explicit pair/legacy modes remain diagnostic fallbacks.
+const streamChoice=()=>{if(typeof location==='undefined')return 'full';const mode=new URLSearchParams(location.search).get('templeStream');return mode==='pair'?'pair':'full';};
+const linkEnabled = () => typeof location === 'undefined' || !new URLSearchParams(location.search).has('legacyTemple');
+const context = (wing) => {
+  G.hubWing=wing;
+  setLinkedRoom(wing);
+  outside=atAnnex=false;
+  near=null; shownKey=''; prompt()?.classList.remove('on');
+  welcomeArrive();   // clear the old room's marker, keep the quest itself
+};
+function putAtRoom(wing,x,z,yaw){
+  const p=hubPoint(G,wing,x,z), s=findClearSpawn(p.x,p.z,CFG.player.radius+.8);
+  playerPos().set(s.x,linkedHub(G)?groundAt(s.x,s.z,2.5):0,s.z);
+  G.yaw=player.faceYaw=yaw; G.pitch=.08;
+}
 
 /* into the hub: `wing` (its start by default), arriving through the door from `from` when walking between wings */
 export function startHub(wing, from){
@@ -66,7 +93,16 @@ export function startHub(wing, from){
   const W = hubWing();
   const back = !from && kept && kept.hubId === hubId && kept.wing === G.hubWing ? kept : null;   // (back from a menu: the spot you left)
   kept = null;
-  startLevel(0, { level: W.level, hub: true });
+  G.templeStream=hubId==='temple'&&linkEnabled()?streamChoice():null;
+  G.templeLinked = hubId === 'temple' && linkedWing(G.hubWing,G) && linkEnabled();
+  pendingTravel=null;
+  // Build the connected section once. Entering its second room is an ordinary
+  // movement event; this full reset is reserved for a genuinely new arena.
+  const level = G.templeLinked
+    ? { ...Hb.wings.hall.level, ...(G.templeStream==='full'?FULL_LINK_ARENA:LINK_ARENA), templeLinked:true,templeStream:G.templeStream, entryWing:G.hubWing, name:'THE HIDDEN TEMPLE' }
+    : W.level;
+  startLevel(0, { level, hub: true });
+  if (G.templeLinked) setLinkedRoom(G.hubWing);
   if (was || back) shared.opening.stop();   // (through a door, or back at a spot they left: no first picture, game/first-picture.js)
   carryStoryKit();   // the forms, powers and guns this hero's story has earned, in hand here too (game/carry.js)
   G.waveTotal = 0;
@@ -76,18 +112,27 @@ export function startHub(wing, from){
   const onFoot = !side && W.out && from === W.out.zone;   // (back up the stair from the valley: in under the arch they left by)
   const inAnnex = !side && W.annex && from === W.annex.id;   // (back out of the dojo: at its door)
   if (outAt) [x, z, yaw] = outAt;
-  else if (onFoot || inAnnex){ const [ox, oz] = SIDE_OUT[(onFoot ? W.out : W.annex).side], H = shared.arenaHalf; x = ox * (H - 7); z = oz * (H - 7); yaw = Math.atan2(-ox, -oz); }
+  else if (onFoot || inAnnex){ const [ox, oz] = SIDE_OUT[(onFoot ? W.out : W.annex).side], H = hubHalf(G,shared.arenaHalf); x = ox * (H - 7); z = oz * (H - 7); yaw = Math.atan2(-ox, -oz); }
   else if (side){
-    const [ox, oz] = SIDE_OUT[side], H = shared.arenaHalf;
+    const [ox, oz] = SIDE_OUT[side], H = hubHalf(G,shared.arenaHalf);
     x = ox * (H - HUB.arrive); z = oz * (H - HUB.arrive); yaw = Math.atan2(-ox, -oz);
   }
-  if (back){ playerPos().set(back.x, back.y, back.z); G.yaw = back.yaw; player.faceYaw = back.face; G.pitch = back.pitch; }
+  if (back){
+    const p=hubPoint(G,G.hubWing,back.x,back.z);
+    if(back.safe){
+      const margin=CFG.player.radius+.3, s=findClearSpawn(p.x,p.z,margin), local=hubLocal(G,s.x,s.z), h=hubHalf(G,shared.arenaHalf);
+      if(spotBlocked(s.x,s.z,margin)||Math.abs(local.x)>h-margin||Math.abs(local.z)>h-margin){
+        // The room may have grown since this anchor was saved.
+        const [sx,sz,syaw]=W.spawn; putAtRoom(G.hubWing,sx,sz,syaw);
+      } else playerPos().set(s.x,groundAt(s.x,s.z,Math.max(2.5,back.y+.5)),s.z);
+    } else playerPos().set(p.x,back.y,p.z);
+    G.yaw=back.yaw; player.faceYaw=back.face; G.pitch=back.pitch;
+  }
   else {
     // a co-op party spreads out side by side, each in their seat
     const seat = net.status === 'connected' ? net.slot : 0;
     if (seat){ const rx = -Math.cos(yaw), rz = Math.sin(yaw), o = (seat % 2 ? 1 : -1) * Math.ceil(seat / 2) * 2.6; x += rx * o; z += rz * o; }
-    const s = findClearSpawn(x, z, CFG.player.radius + 0.8);
-    playerPos().set(s.x, 0, s.z); G.yaw = player.faceYaw = yaw; G.pitch = 0.08;
+    putAtRoom(G.hubWing,x,z,yaw);
   }
   player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0;
   outside = atAnnex = false; arrivedAt = performance.now(); moving = false; near = null; shownKey = '';
@@ -96,9 +141,24 @@ export function startHub(wing, from){
   welcomeArrive();   // a first visit to this hub: its welcome card is on its way; a tour under way picks up here (game/hub-welcome.js)
 }
 
-/* walk through a door (or take the fast travel) to another wing: it loads behind the loading screen, in place of this one */
+/* Legacy wings still load behind the screen; a map trip in the connected section only relocates the hero. */
 export async function goWing(to, viaDoor, stay){
   if (!G.hub || moving || !HUBS[hubIdFor()].wings[to]) return;
+  if(linkedHub(G) && linkedWing(to,G) && hubIdFor()===G.hubId && !stay){
+    // A physical door never calls this; explicit map travel remains legal
+    // but only moves the hero in the already built common arena.
+    if(viaDoor || to===G.hubWing)return;
+    kept=null;
+    if(G.templeStream&&!linkedStreamReady(to)){
+      if(requestLinkedStream(to)){pendingTravel={wing:to,session:shared.templeRooms?.session};showBanner('PREPARING WING',curHub().wings[to].short,1.8);}
+      return;
+    }
+    pendingTravel=null;cancelLinkedStream();
+    const W=curHub().wings[to], [x,z,yaw]=W.spawn;
+    context(to); putAtRoom(to,x,z,yaw);
+    player.vel.set(0,0,0); player.moveVel.set(0,0,0); player.vy=0;
+    arrivedAt=performance.now(); return;
+  }
   moving = true; kept = null;   // (a place picked: its own arrival, never a spot left before)
   if (stay) keepHubSpot();   // (the same wing built again: back where you stood)
   const from = viaDoor ? G.hubWing : null;
@@ -115,7 +175,7 @@ export async function goWing(to, viaDoor, stay){
 /* the station you're standing at, if any (nearest, within its reach, roughly in front of you) */
 function pickNear(){
   if (!G.hub || G.mode !== 'play' || G.paused || G.skillSelect || G.cutscene || G.duel || shared.lesson || shared.handsFull) return null;   // (a duel in the ring: no station prompts under the fighters)
-  const p = playerPos(), f = fwd();
+  const pp = playerPos(), p = hubLocal(G,pp.x,pp.z), f = fwd();
   let best = null, bd = Infinity;
   for (const s of hubWing().stations){
     if (s.when && !s.when()) continue;   // (a station that waits for something: the apprentice's post, allies/apprentice.js)
@@ -144,6 +204,22 @@ setHubInteract(hubTap, () => near);
 /* once a frame (main.js) */
 export function updateHub(dt){
   const el = prompt();
+  if(linkedHub(G) && G.mode==='play'){
+    const p=playerPos(),canMove=!moving&&!G.paused&&!G.skillSelect&&!G.cutscene;
+    if(G.templeStream){
+      const peers=partnerWorlds().filter(q=>q.world===worldFor(G)).map(q=>{const pos=partnerPuppet(q.slot)?.group.position;return {room:q.room?.split(':').at(-1),x:pos?.x,z:pos?.z};});
+      const forward=camera.getWorldDirection(camera.position.clone());
+      const info=updateLinkedRooms(dt,p,{allowTransition:canMove,peers,view:{x:camera.position.x,z:camera.position.z,dx:forward.x,dz:forward.z}});
+      if(canMove&&info?.active!==G.hubWing&&info?.active){context(info.active);pendingTravel=null;cancelLinkedStream();}
+      if(pendingTravel&&pendingTravel.session!==shared.templeRooms?.session)pendingTravel=null;
+      if(canMove&&pendingTravel&&linkedStreamReady(pendingTravel.wing)){
+        const to=pendingTravel.wing;pendingTravel=null;goWing(to);
+      }
+    }else{
+      if(canMove&&p.y<6.5){const wing=linkedRoomAt(p.x,p.z,G.hubWing);if(wing!==G.hubWing)context(wing);}
+      updateLinkedRooms(dt,p);
+    }
+  }
   updateWelcome(dt);   // (game/hub-welcome.js: it tidies itself away out of the hub, so it runs first)
   if (!G.hub || G.mode !== 'play'){ if (el && shownKey){ el.classList.remove('on'); shownKey = ''; } return; }
   for (const a of shared.hubAnim || []) a.fn(a.obj, G.gt, a.base);
@@ -158,8 +234,9 @@ export function updateHub(dt){
   }
   if (moving || G.paused || G.skillSelect || performance.now() - arrivedAt < 800) return;
   // the DOORS: walk into one, through it to the wing beyond
-  const p = playerPos(), H = shared.arenaHalf, W = hubWing();
+  const pp=playerPos(), loc=hubLocal(G,pp.x,pp.z), p={...loc,y:pp.y}, H=hubHalf(G,shared.arenaHalf), W=hubWing();
   for (const side in W.doors){
+    if(linkedHub(G) && linkedWing(W.doors[side],G))continue;   // real corridor, no scene swap
     const [ox, oz] = SIDE_OUT[side], out = p.x * ox + p.z * oz, along = ox ? p.z : p.x;
     if (out > H - 1 - HUB.doorReach && Math.abs(along) < HUB.doorHalf && p.y < 3){ goWing(W.doors[side], true); return; }
   }

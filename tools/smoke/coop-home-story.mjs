@@ -78,7 +78,7 @@ try {
 
   // the empty place, looked at by the guest: the words are the host's hero's
   await guest.evaluate((id) => { const { G, player } = GAME, P = GAME.hub.home().find(q => q.P.id === id).P, dx = P.face[0] - P.at[0], dz = P.face[1] - P.at[1], d = Math.hypot(dx, dz), x = P.at[0] + dx / d * 2.3, z = P.at[1] + dz / d * 2.3;
-    player.group.position.set(x, 0.6, z); player.vel.set(0, 0, 0); G.yaw = player.faceYaw = Math.atan2(P.at[0] - x, P.at[1] - z); }, id);
+    const q=GAME.hub.point(G.hubWing,x,z); player.group.position.set(q.x,0.6,q.z); player.vel.set(0,0,0); G.yaw=player.faceYaw=Math.atan2(P.at[0]-x,P.at[1]-z); }, id);
   await guest.waitForFunction((name) => { const c = document.getElementById('comms'); return c.classList.contains('on') && c.querySelector('.cm-who').textContent.toUpperCase().includes(name); }, name, poll);
   step(`at the empty place the guest hears ${name}`);
 

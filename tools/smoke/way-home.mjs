@@ -62,7 +62,7 @@ async function solo(browser, hero){
     await page.evaluate((w) => { if (GAME.G.hubWing !== w) GAME.hub.goWing(w); }, at.w); await come((w) => GAME.G.hubWing === w && GAME.G.mode === 'play' && !GAME.G.paused && !GAME.G.skillSelect, at.w);
     for (let i = 0; i < 24 && !(await page.evaluate(() => document.getElementById('hubpanel').classList.contains('open'))); i++){
       await past();
-      await page.evaluate(([a, i]) => { const { player } = GAME, an = i * 1.1; player.group.position.set(a.x + Math.sin(an) * 1.9, 0.6, a.z + Math.cos(an) * 1.9); player.vel.set(0, 0, 0); }, [at, i]);
+      await page.evaluate(([a, i]) => { const { player } = GAME, an = i * 1.1, q=GAME.hub.point(a.w,a.x+Math.sin(an)*1.9,a.z+Math.cos(an)*1.9); player.group.position.set(q.x,0.6,q.z); player.vel.set(0, 0, 0); }, [at, i]);
       await page.waitForTimeout(350); if (await page.evaluate(() => document.getElementById('hubp').classList.contains('on'))) await page.keyboard.press('f'); await page.waitForTimeout(250);
     }
     return page.evaluate(() => [...document.querySelectorAll('#hubpanel.open .hb-o')].map(o => o.textContent.replace(/\s+/g, ' ').trim()));

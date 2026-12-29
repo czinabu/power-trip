@@ -11,7 +11,7 @@ import { sandboxUnlocked } from '../game/sandbox.js';
 import { reloadLook } from './customizer.js';
 import { overlay, goHome, refreshMenu, setModeSel, setMission, setDiff, beginFromMenu, survivalUnlocked, showMenuStep } from './menus.js';
 import { openMissionPage } from './missions-ui.js';
-import { forgetHubSpot } from '../game/hub.js';
+import { forgetHubSpot, restoreHubSpot } from '../game/hub.js';
 import { ngNextTier } from '../game/profile.js';
 import { tierName, NG_TIERS, NG_WORDS } from '../data/ngplus.js';
 
@@ -91,6 +91,7 @@ function load(i){
   if (m === 'zone') m = 'temple';   // (Jedha is reached from the hub)
   if (!LOAD_MODES.includes(m) || (m === 'endless' && !survivalUnlocked()) || (m === 'sandbox' && !sandboxUnlocked())) m = 'campaign';
   setModeSel(m);
+  if (m === 'temple' && d.hubSpot) restoreHubSpot(d.hubSpot);
   if (m === 'mission') openMissionPage(); else showMenuStep('hero');   // straight to where the save's BEGIN / CONTINUE is
   if (!G.resumeRun) document.getElementById('ovsub').textContent = (i === AUTO ? 'AUTOSAVE' : 'SAVE ' + (i + 1)) + ' LOADED';
 }

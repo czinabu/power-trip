@@ -73,7 +73,8 @@ for (const hero of HEROES){
     const stops = await page.evaluate(() => GAME.hub.welcome.stops);
     const goTo = async (s) => {
       if (await page.evaluate((w) => GAME.G.hubWing !== w, s.wing)){ await page.evaluate((w) => GAME.hub.goWing(w), s.wing); check(await inHub(s.wing), `${hero}: into ${s.wing}`); }
-      await stand(s.x, s.z + (s.z > 0 ? -1.5 : 1.5), s.z > 0 ? Math.PI : 0);
+      const q = await page.evaluate(({wing,id}) => { const a=GAME.hub.wings[wing].stations.find(t=>t.id===id); if(!a) throw Error('Missing authored welcome station '+id); return {...GAME.hub.point(wing,a.x,a.z+(a.z>0?-1.5:1.5)), yaw:a.z>0?Math.PI:0}; },s);
+      await stand(q.x,q.z,q.yaw);
       await frames(0.4);
     };
     const doneIds = async () => (await st()).rows.filter(r => r.done).map(r => r.id);
@@ -92,9 +93,12 @@ for (const hero of HEROES){
       check(/Through the .* door/.test(await list()), `${hero}: the last step is in another wing: the list points to the door`);
       await shot('door');
       // through the door the beacon is over, as walking does
-      const door = await page.evaluate(() => { const t = GAME.hub.welcome.target, H = GAME.shared.arenaHalf - 1.5, m = Math.hypot(t.x, t.z); return { x: t.x / m * H, z: t.z / m * H }; });
-      await stand(door.x, door.z, Math.atan2(-door.x, -door.z));
-      check(await inHub(end.wing), `${hero}: through the door to ${end.wing}`);
+      const door = await page.evaluate(() => { const t=GAME.hub.local(GAME.hub.welcome.target.x,GAME.hub.welcome.target.z), H=GAME.hub.half-1.5, m=Math.hypot(t.x,t.z), dx=t.x/m,dz=t.z/m; return {...GAME.hub.point(GAME.G.hubWing,dx*H,dz*H), yaw:Math.atan2(dx,dz)}; });
+      await stand(door.x,door.z,door.yaw);
+      // A connected room is now physically through the passage rather than a
+      // scene switch triggered by the old edge position. Walk the same entrance.
+      await page.keyboard.down('w');
+      try { check(await inHub(end.wing), `${hero}: through the door to ${end.wing}`); } finally { await page.keyboard.up('w'); }
       await frames();
       check(!/Through the/.test(await list()) && (await st()).beacon, `${hero}: ...where the beacon is at the station`);
     }
@@ -137,7 +141,8 @@ for (const hero of HEROES){
     // opening a station that isn't the stop: the hero is off on their own, and the tour bows out
     const other = await page.evaluate(() => { const st = GAME.hub.welcome.stops, w = GAME.hub.wings[GAME.G.hubWing]; return w.stations.find(s => !st.some(t => t.id === s.id) && s.act !== 'travel') || null; });
     if (other){
-      await stand(other.x, other.z + (other.z > 0 ? -1.5 : 1.5), other.z > 0 ? 0 : Math.PI);   // (facing it: +z is yaw 0)
+      const q=await page.evaluate(s=>GAME.hub.point(GAME.G.hubWing,s.x,s.z+(s.z>0?-1.5:1.5)),other);
+      await stand(q.x,q.z,other.z>0?0:Math.PI);   // (facing it: +z is yaw 0)
       await page.waitForFunction(() => document.getElementById('hubp').classList.contains('on'), null, { timeout: 20000 }).catch(() => {});
       await page.keyboard.press('f');
       await page.waitForFunction(() => document.getElementById('hubpanel').classList.contains('open'), null, { timeout: 5000 }).catch(() => {});

@@ -30,6 +30,7 @@ import { net, on, send } from '../net/session.js';
 import { showBanner } from './banners.js';
 import { coopRun } from '../net/run.js';
 import { partnerWorlds } from '../net/partner.js';
+import { hubLocal } from '../data/temple-link.js';
 import { savedName } from '../net/names.js';
 import { SIDE_QUESTS, SIDE_PREFIX, SIDE_BY_ID } from '../data/side-quests.js';
 import { ZONES } from '../data/zones.js';
@@ -139,7 +140,7 @@ function options(s){
   switch (s.act){
     case 'travel': { const Hb = curHub(); return Hb.order.map(id => {
       const W = Hb.wings[id], here = id === G_.hubWing;
-      const who = partnerWorlds().filter(p => p.world === 'hub:' + G_.hubId + ':' + id).map(p => p.name);
+      const who = partnerWorlds().filter(p => p.room === 'hub:' + G_.hubId + ':' + id).map(p => p.name);
       return B(W.name, (here ? 'YOU ARE HERE' : W.blurb) + (who.length ? ' · ' + who.join(', ') : ''), here ? null : () => goWing(id));
     }).concat(guest() ? [] : under(OPEN, zoneButtons()), [
       B('SHOW ME AROUND', 'A short walk past the stations', () => replayTour()),
@@ -332,10 +333,10 @@ export const hubPanelOpen = isOpen;
 /* ---------------- THE MAP (ui/hub-map.js) ----------------
    The Temple Map, the waystones and every other hub's map stations: the hub itself seen from above, every room but yours a
    button that takes you there. Beside it, what is in the room you point at (or the one you're in), the open zones, and at the foot SHOW ME AROUND and WHAT'S WHERE. */
-const meOnMap = () => ({ x: playerPos().x, z: playerPos().z, yaw: G.yaw });
+const meOnMap = () => ({ ...hubLocal(G, playerPos().x, playerPos().z), yaw: G.yaw });
 function renderMap(){
   const Hb = curHub(), here = G.hubWing, list = options(station);
-  const who = (id) => partnerWorlds().filter(q => q.world === 'hub:' + G.hubId + ':' + id).map(q => q.name);
+  const who = (id) => partnerWorlds().filter(q => q.room === 'hub:' + G.hubId + ':' + id).map(q => q.name);
   const n = Hb.order.length, extra = list.slice(n), zones = extra.filter(b => b.g), help = extra.filter(b => !b.g);
   panel.innerHTML = '<div class="hb-box hm-box">' + headHTML(station.name, '', partyLine()) +
     '<div class="hm-body"><div class="hm-plan">' + mapHTML(Hb, here, meOnMap(), who, (id) => Hb.order.indexOf(id)) + '</div>' +

@@ -129,20 +129,22 @@ function decoration(o){
    (userData.noBake: a ship that lifts off, a hovering remote, a lamp that flickers) unless `live` asks for it: what moves
    keeps its own collision with it (propSolids, for one that stands still once it's placed; or userData.solidify on a
    live prop that never moves, so the arena's pass covers it) */
-export function solidMeshes(root, live = false){
+export function solidMeshes(root,live=false){const it=solidMeshSteps(root,live);let r;do{r=it.next();}while(!r.done);return r.value;}
+export function* solidMeshSteps(root, live = false){
   const list = [];
   root.updateMatrixWorld(true);
-  const walk = o => {
+  const walk = function* (o){
     if (!o.visible || (o.userData && (o.userData.backdrop || o.userData.passThrough || o.userData.noSolid))) return;
     if (!live && o !== root && o.userData.noBake && !o.userData.solidify) return;   // a live prop (it lifts off, hovers, turns): it carries its own collision
-    for (const k of o.children) walk(k);
+    for (const k of o.children) yield* walk(k);
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || decoration(o)) return;
+    yield; // one candidate bound per cooperative step
     const b = new THREE.Box3().setFromObject(o, true);   // (precise: a turned prop's box hugs it, so a round one reads round)
     if (b.isEmpty() || b.max.y < AUTO.low) return;                                          // floor, decals, flat inlays
     if (b.max.x - b.min.x < AUTO.thin || b.max.z - b.min.z < AUTO.thin) return;             // poles, wires, thin rails
     list.push({ o, b });
   };
-  walk(root);
+  yield* walk(root);
   return list;
 }
 
@@ -202,12 +204,17 @@ const shiftTo = (x, S) => x - (Math.floor(x / S) + 0.5) * S;
 /* AUTO SOLIDS over everything under `root`: adds a collider for every part of a solid-looking mesh the collision
    doesn't hold yet, into `list` (the arena's `solids` by default). bounds: the play rectangle's half sizes (only what
    stands inside it is reachable). Returns the colliders it added, each with `auto` and the mesh it stands for. */
-export function autoSolids(root, o = {}){
+export function autoSolids(root,o={}){
+ const t=performance.now(),it=autoSolidSteps(root,o);let r;do{r=it.next();}while(!r.done);
+ autoStats.ms+=performance.now()-t;autoStats.runs++;return r.value;
+}
+export function* autoSolidSteps(root, o = {}){
   const list = o.list || solids, hx = o.hx ?? shared.arenaHalf - 1, hz = o.hz ?? shared.arenaHalfZ - 1;
-  const S = AUTO.step, added = [], t0 = performance.now();
-  const meshes = solidMeshes(root, !!o.live);
+  const S = AUTO.step, added = [];
+  const meshes = yield* solidMeshSteps(root, !!o.live);
   const near = meshes.length ? bucketOf(list) : null;
   for (const { o: mesh, b } of meshes){
+    yield; // raster one candidate mesh, never fake a smaller atom
     const x0 = Math.max(b.min.x, -hx), x1 = Math.min(b.max.x, hx), z0 = Math.max(b.min.z, -hz), z1 = Math.min(b.max.z, hz);
     if (x0 >= x1 || z0 >= z1) continue;                                     // wholly outside the play space
     if ((x1 - x0) * (z1 - z0) / (S * S) > AUTO.maxSamples) continue;
@@ -258,7 +265,6 @@ export function autoSolids(root, o = {}){
       list.push(c); added.push(c); near.add(c);
     }
   }
-  autoStats.ms += performance.now() - t0; autoStats.runs++;
   return added;
 }
 

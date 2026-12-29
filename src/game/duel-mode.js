@@ -31,7 +31,7 @@ import { allies, clearSquad, trooperSquad } from '../allies/squad.js';
 import { duelHooks } from './duel-hooks.js';
 import { playerPos, maxHp, maxStam } from '../player/helpers.js';
 import { CFG } from '../data/config.js';
-import { worldKey } from '../player/players.js';
+import { roomWorldKey as worldKey } from '../player/players.js';
 import { stowForScene, lightFromBelt, clearUnlit } from '../player/holster.js';
 import { cancelSwing } from '../player/jedi/combat.js';
 import { freshUp, syncJediChips, syncMandoChips } from './flow.js';
@@ -70,7 +70,7 @@ export const duelPlace = () => {
 export function challengeable(){
   if (!duelPlace() || M || !connected()) return [];
   const p = playerPos(), yaw = player.group.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw);
-  return partnerStand().filter(q => partnerHero(q.slot) && !busy.has(q.slot)).map(q => {
+  return partnerStand().filter(q => q.roomScope === worldKey() && partnerHero(q.slot) && !busy.has(q.slot)).map(q => {
     const dx = q.pos.x - p.x, dz = q.pos.z - p.z, d = Math.hypot(dx, dz);
     return { slot: q.slot, name: q.name, hero: partnerHero(q.slot), pos: q.pos, d, near: d < D.reach && (d < 1.2 || (dx * fx + dz * fz) / d > 0.3) };
   });

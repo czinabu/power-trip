@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { scene, camera } from '../engine/renderer.js';
 import { G, player, enemies } from '../state.js';
 import { NET } from '../data/coop.js';
+import { linkedPoseRoom, poseLocation, peerVisible, linkedFrameChanged, peerTagHere } from '../data/temple-network.js';
 import { buildHeroModel } from '../player/model/index.js';
 import { slim } from '../player/model/slim.js';
 import { farShadow } from '../engine/far-shadow.js';
@@ -21,7 +22,7 @@ import { wornPicks } from '../data/customize.js';
 import { packPicks } from '../game/pack.js';
 import { playerPos } from '../player/helpers.js';
 import { heroAim } from '../player/aim.js';
-import { addPlayer, removePlayer, worldKey } from '../player/players.js';
+import { addPlayer, removePlayer, worldKey, roomWorldKey } from '../player/players.js';
 import { coverInfo } from '../player/trooper/cover.js';
 import { bounding } from '../player/trooper/bound.js';
 import { addHeroReviver, addReviverSource, addTeamStanding, heroDownState, marker } from '../game/revive.js';
@@ -47,7 +48,7 @@ function partnerOf(slot){
   let P = partners.get(slot);
   if (P) return P;
   const puppet = { group: new THREE.Group() };
-  P = { slot, puppet, track: makePoseTrack(), fx: makePartnerFx(), built: false, picksKey: '', hero: 'jedi', playing: false, world: '', tag: null,
+  P = { slot, puppet, track: makePoseTrack(), fx: makePartnerFx(), built: false, picksKey: '', hero: 'jedi', playing: false, world: '', room: '', roomScope: '', tag: null,
         want: { pos: new THREE.Vector3(), yaw: 0, ap: 0 } };
   /* this partner in the players list: `pos` is where the puppet stands on this screen, so what enemies chase is what
      you see them chase */
@@ -124,17 +125,23 @@ function hearCard(P, c){ if (c !== undefined) P.mate.card = cleanCard(c); }
 // any partner's hero, as last heard (null before their hello): the waiting screen's roster (ui/waiting.js)
 export const partnerHero = (slot) => { const P = partners.get(slot); return P && P.built ? P.hero : null; };
 export const hostHero = () => { const P = partners.get(0); return P && P.built ? P.hero : null; };
-export const partnerWorlds = () => [...partners.values()].filter(P => P.built && P.playing).map(P => ({ slot: P.slot, name: who(P), world: P.world }));
+export const partnerWorlds = () => [...partners.values()].filter(P => P.built && P.playing).map(P => ({ slot: P.slot, name: who(P), world: P.world, room: P.room, roomScope: P.roomScope }));
 export const partnerCards = () => [...partners.values()].map(P => ({ slot: P.slot, name: nameOf(P.slot), card: P.mate.card || null }));
 on('s', (m) => {
   const P = partnerOf(m.from || 0), { want, mate, puppet, track } = P;
+  const loc = poseLocation(m);
+  if (!loc.compatible){ P.playing = false; P.world = loc.world; P.room = loc.room; P.roomScope = loc.roomScope; puppet.group.visible = false; mate.here = false; if (P.tag) P.tag.style.display = 'none'; return; }
   if (m.name !== undefined){ setName(P.slot, m.name); mate.name = nameOf(P.slot); }
   hearCard(P, m.rk);
   if (!P.built) build(P, m.picks, m.hero);
   if (m.picks && keyOf(m.picks) !== P.picksKey) build(P, m.picks, m.hero);
   if (heroOf(m.hero) !== P.hero) build(P, m.picks || P.picks, m.hero);   // (rebuilt for the new hero: a slimmed puppet carries only its own outfit)
   addPlayer(mate);
-  if (!P.playing) puppet.group.position.set(m.x, m.y, m.z);   // first sight, or back from the menu: snap
+  // Entering/leaving the linked scene switches coordinate systems. Snap only
+  // then, not as the partner walks across a physical interior corridor.
+  const changedFrame = linkedFrameChanged(P.world, loc.world);
+  if (changedFrame){ P.hold = null; P.feet = null; }
+  if (!P.playing || changedFrame) puppet.group.position.set(m.x, m.y, m.z);   // first sight, or back from the menu: snap
   // (held on a cutscene mark: what they send from before they got there doesn't drag them back across the set)
   const held = P.hold && performance.now() < P.hold.until && Math.hypot(m.x - P.hold.x, m.z - P.hold.z) > 0.6;
   if (P.hold && !held) P.hold = null;
@@ -150,7 +157,7 @@ on('s', (m) => {
   mate.bounding = !!m.bn;   // running from cover to cover: the host's squad covers them too (allies/squad.js)
   mate.away = !!m.pz;
   P.dn = m.dn || null;   // down and waiting to be got up: [progress %, seconds left, someone is at it]
-  P.playing = !!m.play; P.world = m.w || '';
+  P.playing = !!m.play; P.world = loc.world; P.room = loc.room; P.roomScope = loc.roomScope;
   if (m.pose) pushPose(track, puppet, m.pose, performance.now());
   P.fx.cur = m.fx || null; P.fx.curAt = performance.now();
 });
@@ -175,7 +182,7 @@ export function updateCoop(dt){
       const p = playerPos();
       const m = { t: 's', x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), yaw: +player.group.rotation.y.toFixed(3),
         vx: +(player.moveVel.x + player.vel.x).toFixed(2), vz: +(player.moveVel.z + player.vel.z).toFixed(2),
-        hero: G.hero, play: G.mode === 'play', down: !!player.downed || G.mode === 'dead', w: worldKey(),
+        hero: G.hero, play: G.mode === 'play', down: !!player.downed || G.mode === 'dead', w: worldKey(), ...linkedPoseRoom(G),
         kb: G.gt - (player.lastHurt ?? -9) < 0.5 ? [+player.moveVel.x.toFixed(2), +player.moveVel.z.toFixed(2)] : undefined,   // just hit: how much of that is their own doing (enemies/ways/choir.js)
         pz: G.paused || G.skillSelect ? 1 : 0,   // in a menu: foes leave them be (player/players.js huntable), and their tag says so
         ap: +heroAim().dir.y.toFixed(3),   // the aim's pitch (sine, + up): where their powers point up or down (player/aim.js)
@@ -214,13 +221,13 @@ function partnerSteps(P, dt){
 const NO_EFFORT = {};
 function stepPartner(P, dt){
   const { puppet, mate, want, track } = P;
-  const here = worldKey(), hubbed = /^(hub|zone):/.test(here) || /^(hub|zone):/.test(P.world);
-  const show = P.built && connected() && P.playing && G.mode !== 'menu' && (!hubbed || P.world === here);   // (in the temple: only the ones in the same wing; in an open zone, the same zone)
+  const here = worldKey(), show = peerVisible(here, P.world, P.built, connected(), P.playing, G.mode);
+  const tagHere = peerTagHere(here, roomWorldKey(), P.roomScope); // no floating tags through the next wing's wall
   puppet.group.visible = show;
-  mate.here = show && G.mode === 'play' && P.world === worldKey();
-  if (P.tag) P.tag.style.display = show ? 'block' : 'none';
+  mate.here = show && G.mode === 'play' && P.world === here;
+  if (P.tag) P.tag.style.display = show && tagHere ? 'block' : 'none';
   updatePartnerFx(P.fx, dt, puppet.group, show, puppet);
-  downMarks(P, show);
+  downMarks(P, show && tagHere);
   if (!show){ stepPartnerBike(P, false, dt); return; }
   const g = puppet.group;
   g.position.x = damp(g.position.x, want.pos.x, 14, dt);
@@ -235,6 +242,7 @@ function stepPartner(P, dt){
   blink(puppet, dt); holdHands(puppet, dt);   // and they blink, and their hands close on what they hold (model/life.js)
   if (!P.rb && !ownRidden(P)) partnerSteps(P, dt);   // and their feet kick up dust at a run (fx/footdust.js)
   // the name tag follows the head on screen
+  if (!tagHere) return;
   const t = nameTag(P);
   if (P.chip && P.chip.style.display !== 'none'){ t.style.display = 'none'; return; }   // down: the chip says it instead
   // (written only when it changes: three tags rewritten every frame kept a phone's layout busy)
@@ -321,7 +329,7 @@ export function holdPartner(slot, x, y, z, yaw){
 }
 export function releasePartners(){ for (const P of partners.values()) P.hold = null; }
 // the partners standing in this fight on this screen: { slot, pos } (down ones stay where they fell)
-export const partnerStand = () => [...partners.values()].filter(P => P.mate.here && !P.mate.down).map(P => ({ slot: P.slot, pos: P.puppet.group.position, yaw: P.puppet.group.rotation.y, name: who(P),
+export const partnerStand = () => [...partners.values()].filter(P => P.mate.here && !P.mate.down).map(P => ({ slot: P.slot, pos: P.puppet.group.position, yaw: P.puppet.group.rotation.y, name: who(P), roomScope: P.roomScope,
   hero: P.hero, away: P.mate.away, ride: ownRidden(P), group: P.puppet.group }));   // (hero, away, group: the team-up moves read them, game/teamup.js)
 export function dropPartner(P){ P.puppet.group.visible = false; P.playing = false; P.mate.here = false; P.dn = null; if (P.tag) P.tag.style.display = 'none'; downMarks(P, false); stepPartnerBike(P, false, 0); }
 on('status', (n) => { if (n.status !== 'connected'){ for (const P of partners.values()){ dropPartner(P); removePlayer(P.mate); } forgetAll(); } });

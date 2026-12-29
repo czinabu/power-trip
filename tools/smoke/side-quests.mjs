@@ -62,7 +62,7 @@ for (const hero of HEROES){
       await page.evaluate((w) => GAME.hub.goWing(w), calls.wing);
       await page.waitForFunction((w) => GAME.G.mode === 'play' && GAME.G.hub && !GAME.G.paused && GAME.G.hubWing === w, calls.wing, poll);
     }
-    { const d = calls.spawnZ >= calls.z ? 1 : -1; await stand(calls.x, calls.z + 2.2 * d, d > 0 ? Math.PI : 0); } await ticks();
+    { const d=calls.spawnZ>=calls.z?1:-1, q=await page.evaluate(([w,x,z])=>GAME.hub.point(w,x,z),[calls.wing,calls.x,calls.z+2.2*d]); await stand(q.x,q.z,d>0?Math.PI:0); } await ticks();
     check(await page.evaluate(() => /CALLS FOR AID/.test(document.getElementById('hubp').textContent) && document.getElementById('hubp').classList.contains('on')), `${hero}: the CALLS FOR AID prompt shows at the stone`);
     await page.keyboard.press('f');
     await page.waitForFunction(() => document.getElementById('hubpanel').classList.contains('open'), null, { timeout: 5000 }).catch(() => {});

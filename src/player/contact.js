@@ -57,6 +57,9 @@ export function contactAfter(dt, pp){
   const past = b && b.travel === 'past' ? p.fin && p.fin.e : null;
   if (past && past.group && !past.dead){ if (!(b.hop > CONTACT.over)) goRound(p.swing, past, pp); }
   eachBody(p, past, (at, r) => apart(dt, pp, at, r));
+  // a blade is struck from its own length: his step ends there, and one who is nearer already isn't driven in further (the foe
+  // is the one who gives: enemies/duel-ground.js bladeGives)
+  if (p.atkT > 0 && p.swing && p.grounded && !p.airCut) eachBody(p, past, (at, r) => apart(dt, pp, at, r, 0, false, CONTACT.blade));
 }
 
 // every standing body that is in his way: the foes, a boss, a duel's other fighters
@@ -98,11 +101,12 @@ export function bodiesNear(far){
 }
 
 // walk: he isn't eased back out of it, he walks out (m/s), unless his back is to something
-function apart(dt, pp, at, r, walk = 0, afoot = false){
-  const reach = r + (afoot ? CONTACT.walk : CONTACT.gap);
+// blade: the hold is this far out, and only stops him going in
+function apart(dt, pp, at, r, walk = 0, afoot = false, blade = 0){
+  const reach = r + (blade || (afoot ? CONTACT.walk : CONTACT.gap));
   if (Math.abs(pp.y - at.y) > CONTACT.high) return;
   const ax = x0 - at.x, az = z0 - at.z, d0 = Math.hypot(ax, az), sx = pp.x - x0, sz = pp.z - z0;
-  if (!afoot && Math.hypot(pp.x - at.x, pp.z - at.z) < reach + CONTACT.touch && Math.hypot(sx, sz) > 1e-4) blowAt = G.gt;   // (while he goes on pushing at it, it goes on holding)
+  if (!afoot && !blade && Math.hypot(pp.x - at.x, pp.z - at.z) < reach + CONTACT.touch && Math.hypot(sx, sz) > 1e-4) blowAt = G.gt;   // (while he goes on pushing at it, it goes on holding)
   let nx, nz;
   if (d0 >= reach){
     // he came in from outside: his step goes as far as the body's edge, and what is left of it slides along the edge
@@ -120,7 +124,7 @@ function apart(dt, pp, at, r, walk = 0, afoot = false){
     if (d0 > 0.05){ nx = ax / d0; nz = az / d0; } else { nx = -Math.sin(player.faceYaw); nz = -Math.cos(player.faceYaw); }
     const front = nx * Math.sin(player.faceYaw) + nz * Math.cos(player.faceYaw) < 0;
     const out = sx * nx + sz * nz, go = walk && reach - d0 > CONTACT.touch && player.grounded && !spotBlocked(pp.x + nx * 0.4, pp.z + nz * 0.4, 0.5);
-    const need = Math.min(reach - d0, walk ? go ? walk * dt : 0 : (afoot ? G.gt - freeAt < CONTACT.leave : front) ? CONTACT.ease * dt : 0);
+    const need = Math.min(reach - d0, blade ? 0 : walk ? go ? walk * dt : 0 : (afoot ? G.gt - freeAt < CONTACT.leave : front) ? CONTACT.ease * dt : 0);
     if (out < need){ pp.x += nx * (need - out); pp.z += nz * (need - out); }
     if (go){ player.moveVel.x = nx * walk; player.moveVel.z = nz * walk; }   // (which is what his legs go by: player/animation.js)
   }
@@ -138,7 +142,7 @@ const walkInto = (dt, pp, at, r) => apart(dt, pp, at, r, 0, true);
 function goRound(sw, e, pp){
   const tr = sw.travel;
   if (!tr) return;
-  const l = Math.hypot(tr.x, tr.z) || 1, dx = tr.x / l, dz = tr.z / l, at = e.group.position, r = bodyRadius(e, player.group.position) + CONTACT.gap;
+  const l = Math.hypot(tr.x, tr.z) || 1, dx = tr.x / l, dz = tr.z / l, at = e.group.position, r = bodyRadius(e, player.group.position) + CONTACT.round;
   const ox = pp.x - at.x, oz = pp.z - at.z, along = ox * dx + oz * dz;
   if (!sw.round) sw.round = { side: ox * dz - oz * dx < -0.05 ? -1 : 1, out: 0 };
   const R = sw.round, c = Math.cos(Math.PI / 2 * clamp(along / (r * CONTACT.bend), -1, 1)), out = r * c * c;

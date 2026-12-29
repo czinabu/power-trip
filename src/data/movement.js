@@ -138,6 +138,10 @@ export const FOOTING = {
 /* BODY CONTACT (player/contact.js): how a foe's body stops a hero */
 export const CONTACT = {
   gap: 0.45,     // m kept between his middle and the edge of a foe's body: chest to chest, the head and the hips' lunge clear of it
+  blade: 1.2,    // ...a cut's own step ends this far from it: the blade reaches him, the hero's chest doesn't
+  round: 0.8,    // ...and a finisher that goes round him to end behind keeps this far out
+  back: 0.6, backing: 2.4,   // a foe who isn't striking steps back (m/s) from a hero who is, nearer than this to its edge (inside a close punch's reach: jedi/combat.js)
+  fightFor: 0.8,   // s after his last blow that a hero still counts as fighting
   walk: 0.25,    // ...and while he only walks, runs, jumps or flies into it: shoulder to shoulder
   leave: 0.5,    // s after a jump or a fall in which he is eased out of a body it ended in
   yield: 4,      // m/s a foe standing in a hero backs out of him at (enemies/heroroom.js)

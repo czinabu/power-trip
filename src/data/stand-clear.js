@@ -7,6 +7,7 @@ export const CLEAR = {
   // knee, leaning forward, from 3.4 m, and one down on both from 3.1 m. In a picture it has to show short of him, too
   turn: 4.2,       // the end of a phase: on one knee, seen from the side
   fall: 4,         // beaten: on both knees, and while he waits on the last blow (data/last-blow.js reach is a little more)
+  draw: 1.7,       // × how fast the rest of the cut that beat him is run out while you are shown it: a low thrust would hang there, pointed into him as he kneels
   fell: 3.45,      // struck down: whoever cut him down draws the blade out of him and steps back this far before he goes over, lowering it
   time: 0.24,      // s the blow takes to drive him back that far
   wide: 1.6,       // rad either side of straight back he may be driven, where there is no floor for him right behind

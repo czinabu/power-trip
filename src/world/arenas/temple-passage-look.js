@@ -2,7 +2,8 @@
 // The seven-wing temple's permanent gallery dress. The shell owns every
 // collider, real floor and closed readiness gate. These shallow stone inlays
 // live on those faces; there is no doorway, prop, shadow caster, new light,
-// texture or moving material here. Group's local +X points from a to b.
+// texture or moving material here. Static diffuse fill is baked per vertex.
+// Group's local +X points from a to b.
 import * as THREE from 'three';
 
 const WARM={ash:0xdccfb8,stone:0xb9ac9c,deep:0x918376,shadow:0x514b4b,
@@ -22,17 +23,17 @@ const cross=(a,b,c)=>[(b[1]-a[1])*(c[2]-a[2])-(b[2]-a[2])*(c[1]-a[1]),
 // permanent shell stays live (no world-space bake); the inlay is already
 // merged in its local frame, including per-face stone colours. Explicit
 // face normals and winding keep all inward faces visible on both corridor axes.
-function batch(group){
+function batch(group,bounce){
   const buckets=new Map();
   function poly(points,n,c,lit=false){
     if(points.length<3)return;
     const key=lit?1:0;
     let b=buckets.get(key);
-    if(!b)buckets.set(key,b={lit,pos:[],norm:[],col:[],idx:[]});
+    if(!b)buckets.set(key,b={lit,pos:[],norm:[],col:[],fill:[],idx:[]});
     const color=new THREE.Color(c);
     const base=b.pos.length/3, test=cross(points[0],points[1],points[2]);
     if(test[0]*n[0]+test[1]*n[1]+test[2]*n[2]<0)points=[...points].reverse();
-    for(const v of points){b.pos.push(...v);b.norm.push(...n);b.col.push(color.r,color.g,color.b);}
+    for(const v of points){b.pos.push(...v);b.norm.push(...n);b.col.push(color.r,color.g,color.b);b.fill.push(bounce(v,n));}
     for(let i=1;i<points.length-1;i++)b.idx.push(base,base+i,base+i+1);
   }
   function finish(){
@@ -42,9 +43,20 @@ function batch(group){
       g.setAttribute('position',new THREE.Float32BufferAttribute(b.pos,3));
       g.setAttribute('normal',new THREE.Float32BufferAttribute(b.norm,3));
       g.setAttribute('color',new THREE.Float32BufferAttribute(b.col,3));
+      g.setAttribute('aGalleryFill',new THREE.Float32BufferAttribute(b.fill,1));
       g.setIndex(b.idx);g.computeBoundingSphere();g.computeBoundingBox();
       const material=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.93,metalness:0,
         ...(b.lit?{emissive:0xfff0cf,emissiveIntensity:.18}: undefined)});
+      // A single interpolated, authored diffuse-bounce coefficient lifts the
+      // shadowed stone from black without adding a live light, texture, pass,
+      // or per-pixel distance calculation. Inlays still receive real shadows.
+      material.onBeforeCompile=sh=>{
+        sh.vertexShader='attribute float aGalleryFill; varying float vGalleryFill;\n'+sh.vertexShader
+          .replace('#include <color_vertex>','#include <color_vertex>\n vGalleryFill=aGalleryFill;');
+        sh.fragmentShader='varying float vGalleryFill;\n'+sh.fragmentShader
+          .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vGalleryFill;');
+      };
+      material.customProgramCacheKey=()=> 'temple-gallery-bounce-v1';
       const m=new THREE.Mesh(g,material);
       m.name='Temple passage inlay';m.castShadow=false;m.receiveShadow=true;
       m.userData.passThrough=true;m.userData.noBake=true;m.userData.noLens=true;m.userData.noOutline=true;
@@ -58,10 +70,30 @@ function batch(group){
 export function decorateTemplePassage(group,pass,themeA,themeB){
   const h=pass.half,L=pass.hi-pass.lo,A=palette(pass.a,themeA),B=palette(pass.b,themeB);
   if(!Number.isFinite(L)||L<4||!Number.isFinite(h)||h<1)throw Error('Invalid temple passage');
-  const {poly,finish}=batch(group);
-  const left=-L/2,right=L/2,roof=8.5;
-  // These are visual mortar/stone faces less than 9mm proud of the collision
-  // surface. Never place volumetric relief inside clear walking headroom.
+  const left=-L/2,roof=8.5,n=Math.max(2,Math.round(L/5.8)),bay=L/n;
+  const daylightAt=i=>(pass.a==='landing'&&i===0)||(pass.b==='landing'&&i===n-1);
+  const sconceAt=i=>!daylightAt(i)&&(i%2===0||i===n-1);
+  const lamps=Array.from({length:n},(_,i)=>i).filter(sconceAt).map(i=>left+(i+.5)*bay);
+  const landingX=pass.a==='landing'?-L/2:pass.b==='landing'?L/2:null;
+  const bounce=([x,y],N)=>{
+    // Broad pools from the built-in sconces and soft daylight at the actual
+    // terrace mouth. Evaluate the small field only while generating geometry.
+    const roof=N[1]<-.5, floor=N[1]>.5;
+    const wall=N[2]!==0;
+    const lamp=lamps.reduce((a,c)=>Math.max(a,Math.exp(-(((x-c)/(bay*.57))**2+((y-4.15)/4.5)**2))),0);
+    const day=landingX===null?0:Math.max(0,1-Math.abs(x-landingX)/(bay*2));
+    const shape=roof?.31:floor?.025:wall?.19:.09;
+    return shape+lamp*(roof?.26:floor?.045:wall?.21:.07)+day*(roof?.21:floor?.045:.16);
+  };
+  const {poly,finish}=batch(group,bounce);
+  // Fine tessellation is only for broad faces carrying the gentle fill;
+  // all inlays remain flush. Every vertex is still in one of two batches.
+  const grid=(a,b,c,d,cols,rows,emit)=>{
+    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)
+      emit(a+(b-a)*i/cols,a+(b-a)*(i+1)/cols,c+(d-c)*j/rows,c+(d-c)*(j+1)/rows);
+  };
+  // These are visual mortar/stone faces no more than 20mm from the
+  // physical surface. Never place volumetric relief inside walking headroom.
   const panel=(s,x0,x1,y0,y1,c,layer=0,lit=false)=>{
     const z=s*(h-.003-layer*.002);
     poly([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],[0,0,-s],c,lit);
@@ -78,15 +110,27 @@ export function decorateTemplePassage(group,pass,themeA,themeB){
     poly([[x,y0,z0],[x,y0,z1],[x,y1,z1],[x,y1,z0]],[s,0,0],c);
   };
   // The shared temple language is pale limestone, charcoal/lapis and a quiet
-  // bronze reveal. Use only three discrete transition palettes on the paths
-  // into the crystal cave, so this is a passage of stone, not a lighting swap.
-  const mid=Object.fromEntries(Object.keys(A).map(k=>[k,mix(A[k],B[k],.5)]));
-  const at=u=>u<.36?A:u>.64?B:mid;
-  const n=Math.max(2,Math.round(L/5.8)),bay=L/n;
+  // bronze reveal. Ease between the wing palettes over multiple masonry
+  // bays, especially where limestone yields to the crystal cave's stone.
+  // A different tint belongs to the next physical bay, not a world swap.
+  const at=u=>{
+    const t=THREE.MathUtils.smoothstep(u,.18,.82);
+    return t===0?A:t===1?B:Object.fromEntries(Object.keys(A).map(k=>[k,mix(A[k],B[k],t)]));
+  };
   for(let i=0;i<n;i++){
     const x0=left+i*bay,x1=x0+bay,cx=(x0+x1)*.5,P=at((i+.5)/n);
     const inset=.26,width=bay-inset*2,side=h-.08;
-    const daylight=(pass.a==='landing'&&i===0)||(pass.b==='landing'&&i===n-1);
+    const daylight=daylightAt(i);
+    // Quieter flagstones visually connect the room floors. Staggered fine
+    // grout and narrow edging create scale and rhythm without a raised seam.
+    const paving=mix(P.stone,P.deep,.36),grout=mix(paving,P.deep,.62);
+    grid(x0,x1,-h+.405,h-.405,2,2,(a,b,c,d)=>floor(a,b,c,d,paving));
+    const seam=(a,b,c,d)=>floor(a,b,c,d,grout,1);
+    const j=.018;
+    seam(cx-j,cx+j,-h+.405,h-.405);
+    seam(x0+.01,x0+.01+j,-h+.405,h-.405);
+    seam(x0+.02,cx-.02,-.61,-.61+j);
+    seam(cx+.02,x1-.02,.61,.61+j);
     // Wide stone footway stays open; thin, tactile mosaic runners line the
     // walls. Bay joints and lanes continue the temple's processional rhythm.
     for(const s of [-1,1]){
@@ -96,8 +140,8 @@ export function decorateTemplePassage(group,pass,themeA,themeB){
     }
     const rr=Math.min(.36,h*.14);
     if(i%2===0){
-      floorShape([[cx-.57,0],[cx,rr],[cx+.57,0],[cx,-rr]],P.trim,1);
-      floorShape([[cx-.38,0],[cx,rr*.61],[cx+.38,0],[cx,-rr*.61]],P.tile,2);
+      floorShape([[cx-.57,0],[cx,rr],[cx+.57,0],[cx,-rr]],P.trim,2);
+      floorShape([[cx-.38,0],[cx,rr*.61],[cx+.38,0],[cx,-rr*.61]],P.tile,3);
     }
     for(const s of [-1,1]){
       // A subtly darker plinth with recessed masonry joints, engaged piers
@@ -105,7 +149,7 @@ export function decorateTemplePassage(group,pass,themeA,themeB){
       // physics corridor; bevel tones are small face insets, not fake boxes.
       panel(s,x0+.025,x1-.025,.025,.67,P.deep);
       panel(s,x0+.025,x1-.025,.67,.77,P.trim,1);
-      panel(s,x0+inset,x1-inset,.82,7.52,P.stone);
+      grid(x0+inset,x1-inset,.82,7.52,4,4,(a,b,c,d)=>panel(s,a,b,c,d,P.stone));
       panel(s,x0+.05,x0+inset-.025,.78,7.53,P.ash,1);
       panel(s,x1-inset+.025,x1-.05,.78,7.53,P.ash,1);
       panel(s,x0+.03,x1-.03,7.54,8.49,P.deep);
@@ -113,7 +157,7 @@ export function decorateTemplePassage(group,pass,themeA,themeB){
       // Narrow arched recess, articulated lower sill and bronze arch jamb.
       // Every other bay has the carved lamp; alternate bays keep masonry
       // quiet, rather than plastering the gallery with identical glows.
-      if(!daylight&&(i%2===0||i===n-1)){
+      if(sconceAt(i)){
         const r=Math.min(.9,width*.23),base=2.65,spring=5.1;
         const arch=(radius,bottom)=>[[cx-radius,bottom],[cx+radius,bottom],
           ...Array.from({length:9},(_,k)=>[cx+radius*Math.cos(Math.PI*k/8),spring+radius*Math.sin(Math.PI*k/8)])];
@@ -134,7 +178,10 @@ export function decorateTemplePassage(group,pass,themeA,themeB){
     // and the lamp omitted, so the sheltered gallery gives way to the sky.
     // No hanging obstruction and no volumetric effect.
     ceiling(x0+.21,x1-.21,-h+.36,h-.36,P.deep);
-    ceiling(x0+.42,x1-.42,-h+.60,h-.60,daylight?P.ash:P.tile,1);
+    const coffer=daylight?P.ash:mix(P.tile,P.ash,.29);
+    grid(x0+.42,x1-.42,-h+.60,h-.60,4,2,(a,b,c,d)=>ceiling(a,b,c,d,coffer,1));
+    ceiling(x0+.49,x1-.49,-h+.64,-h+.72,mix(P.trim,P.ash,.23),2);
+    ceiling(x0+.49,x1-.49,h-.72,h-.64,mix(P.trim,P.ash,.23),2);
     ceiling(x0+.53,x0+.66,-h+.72,h-.72,P.trim,2);
     ceiling(x1-.66,x1-.53,-h+.72,h-.72,P.trim,2);
   }
@@ -159,11 +206,11 @@ export function decorateTemplePassage(group,pass,themeA,themeB){
     // Thin crosswise sill and compass inset; no raised threshold and no
     // new texture/sign atlas. Original named room signs remain authoritative.
     const x=s*(L/2-.40);
-    floor(x-.10,x+.10,-h+.13,h-.13,P.deep,1);
-    floor(x-.035,x+.035,-h+.15,h-.15,P.trim,2);
+    floor(x-.10,x+.10,-h+.13,h-.13,P.deep,2);
+    floor(x-.035,x+.035,-h+.15,h-.15,P.trim,3);
     const m=s*(L/2-1.45),r=.36;
-    floorShape([[m-.50,0],[m,-r],[m+.50,0],[m,r]],P.trim,1);
-    floorShape([[m-.32,0],[m,-r*.61],[m+.32,0],[m,r*.61]],P.tile,2);
+    floorShape([[m-.50,0],[m,-r],[m+.50,0],[m,r]],P.trim,4);
+    floorShape([[m-.32,0],[m,-r*.61],[m+.32,0],[m,r*.61]],P.tile,5);
   }
   return finish();
 }

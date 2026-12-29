@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { G,shared,solids,pillars } from '../state.js';
 import { solidsChanged } from './collision.js';
-import { bakeArena,joinBaked } from './ink.js';
+import { bakeArenaSteps,joinBaked } from './ink.js';
 import { propOwner,dropProps,moveProps } from './camblock.js';
 import { DRESS,dressKind } from './dress.js';
 import { setSurfaces } from './surface.js';
@@ -105,13 +105,14 @@ function one(owner,j){
     if(!j.cold){j.ctx.anchors=j.ctx.anims=j.ctx.spots=j.ctx.pools=null;j.ctx.solids=j.ctx.pillars=[];}
     j.phase='bake';
   }else if(j.phase==='bake'){
-    if(j.lots.length){
-      const lot=j.lots.shift();
+    if(j.bakeIt||j.lots.length){
+      if(!j.bakeIt)j.bakeIt=bakeArenaSteps(j.lots.shift(),(owner.bakeTheme||owner.theme).ink??.045,false,!!(owner.bakeTheme||owner.theme).surf);
       propOwner(owner);
-      try{const b=withTheme(owner,()=>bakeArena(lot,(owner.bakeTheme||owner.theme).ink??.045,false,!!(owner.bakeTheme||owner.theme).surf));j.bakedMeshes+=b.meshes;}
-      finally{propOwner(null);}
-      // Staged geometry is not visible; its camera occluders must not be either.
-      moveProps(owner,null);
+      try{
+        const r=j.bakeIt.next();if(r.value==='mesh')j.stagedPropsChanged=true;
+        if(r.done){j.bakedMeshes+=r.value.meshes;j.bakeIt=null;}
+        else j.atom=r.value;
+      }finally{propOwner(null);}
     }else j.phase='trim';
   }else if(j.phase==='trim'){
     // Non-baked duplicates (signs, live rings, bulbs, NPCs, floor) remain
@@ -149,12 +150,24 @@ function one(owner,j){
 }
 export function step(owner,deadline=performance.now()+3){
   const j=jobs.get(owner);if(!j)return ready(owner);
+  const next=()=>{
+    const phase=j.phase,start=performance.now();j.atom=null;one(owner,j);
+    j.timings.push({phase,atom:j.atom,ms:performance.now()-start});
+  };
   try{
     do{
-      const phase=j.phase,start=performance.now();one(owner,j);
-      j.timings.push({phase,ms:performance.now()-start});
+      // One contiguous bake slice shares a theme lookup. The theme is
+      // always restored before returning to the live game; rebuilding its
+      // color map thousands of times per room only creates GC pressure.
+      if(j.phase==='bake')withTheme(owner,()=>{
+        do{next();}while(jobs.has(owner)&&j.phase==='bake'&&performance.now()<deadline);
+      });
+      else next();
     }while(jobs.has(owner)&&performance.now()<deadline);
   }catch(e){cancel(owner);throw e;}
+  // Camera props registered while the detached bake yields must never block
+  // the live player. Hide them once per scheduler slice, not per mesh.
+  if(j.stagedPropsChanged&&jobs.has(owner)){moveProps(owner,null);j.stagedPropsChanged=false;}
   return ready(owner);
 }
 export const streamPhase=owner=>jobs.get(owner)?.phase||(ready(owner)?'ready':'released');

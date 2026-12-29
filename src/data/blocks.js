@@ -34,7 +34,7 @@ export const COVERS = {
     LL: { hand: [0.08, -0.38, 0.5], blade: [-0.72, 0.64, 0.26], twist: -0.34, pole: UNDER },
     Lo: { hand: [0.36, -0.14, 0.44], blade: [-0.72, -0.62, 0.3], twist: 0.1, pole: OUT },
     LR: { hand: [-0.14, -0.44, 0.5], blade: [0.74, 0.62, 0.26], twist: 0.24, pole: UNDER },
-    T:  { hand: [0.16, -0.18, 0.48], blade: [-0.5, 0.84, 0.2],   twist: 0.1 },
+    T:  { hand: [0.06, 0.28, 0.46],  blade: [-0.34, -0.9, 0.26], twist: 0.1, pole: OUT },   // swept down across it
   },
   // THE HANGING GUARDS: the fist high and the tip down, in the regular grip (a form takes some of its covers from here)
   hang: {
@@ -108,7 +108,7 @@ export const PAIR_BLOCKS = {
   regular: {
     H:  { hand: [-0.34, 0.4, 0.44], blade: [0.86, 0.42, 0.28] },
     Lo: { hand: [-0.32, -0.02, 0.5], blade: [0.52, -0.78, 0.34] },
-    T:  { hand: [-0.24, -0.24, 0.48], blade: [0.5, 0.84, 0.24] },
+    T:  { hand: [-0.24, 0.24, 0.5], blade: [0.4, -0.86, 0.3] },
     rest: { hand: [-0.26, 0.0, 0.46], blade: [0.14, 0.93, 0.34] },
   },
   reverse: {

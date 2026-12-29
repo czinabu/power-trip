@@ -130,17 +130,24 @@ function seatFoeBlade(e, from, to){
   node.updateWorldMatrix(true, false);
 }
 
-/* A blow caught on your blade: the foe's weapon is turned about its shoulder until the two of them touch where they are
-   nearest, by `most` m of travel and no further. The hero's own blade is left where his catch has it. */
-export function crossBlades(e, most = 0.9){
+/* A blow caught on your blade: the foe's weapon is turned about its shoulder until the two of them touch, by `most` m of
+   travel and no further. An arm only turns, it doesn't get shorter, so they meet at a point as far from the shoulder on one
+   blade as on the other (the nearest such pair; none: where they are nearest). The hero's own blade is left where his
+   catch has it. */
+export function crossBlades(e, most = 1){
   if (!foeBlade(e, FB, FT) || !bladeSegment(PB, PT)) return;
-  let best = Infinity;
+  const arm = e.group.userData.weaponArm; if (arm) arm.getWorldPosition(_sp);
+  let best = Infinity, met = Infinity;
   for (let i = 0; i <= 16; i++){
-    Q.lerpVectors(PB, PT, 0.2 + 0.7 * i / 16);
-    const d = nearOnSeg(Q, FB, FT, N);
-    if (d < best){ best = d; _on.copy(Q); _off.copy(N); }
+    Q.lerpVectors(PB, PT, 0.1 + 0.8 * i / 16);
+    let d = nearOnSeg(Q, FB, FT, N);
+    if (d < best && met === Infinity){ best = d; _on.copy(Q); _off.copy(N); }
+    if (!arm) continue;
+    const r = Q.distanceTo(_sp); let off = 0.08;
+    for (let j = 0; j <= 16; j++){ _sr.lerpVectors(FB, FT, j / 16); const o = Math.abs(_sr.distanceTo(_sp) - r); if (o < off){ off = o; N.copy(_sr); } }
+    if (off < 0.08 && (d = N.distanceToSquared(Q)) < met){ met = d; _on.copy(Q); _off.copy(N); }
   }
-  const d = Math.sqrt(best);
+  const d = _on.distanceTo(_off);
   if (d > most) _on.lerpVectors(_off, _on, most / d);
   seatFoeBlade(e, _off, _on);
 }

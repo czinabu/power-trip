@@ -443,8 +443,17 @@ function guardPose(e, dt){
     u.staff.rotation.z = dampToward(u.staff.rotation.z, p[0], dt, k);
     u.staff.rotation.x = dampToward(u.staff.rotation.x, p[1], dt, k);
   } else if (u.weaponArm){
-    u.weaponArm.rotation.x = dampToward(u.weaponArm.rotation.x, p[0], dt, k);
-    u.weaponArm.rotation.z = dampToward(u.weaponArm.rotation.z, p[1], dt, k);
+    const a = u.weaponArm;
+    // Recover from a lowered strike by lifting the elbow in front first,
+    // then crossing the hilt onto the left guard. Crossing at belt height
+    // folds the forearm straight through the breastplate.
+    let az = p[1];
+    if (e.state === 'recover' && !blk && az < -0.25 && p[0] < -1.0){
+      const raised = clamp((-a.rotation.x - 0.60) / 0.62, 0, 1);
+      az = lerp(Math.max(az, 0.08), az, raised * raised * (3 - 2 * raised));
+    }
+    a.rotation.x = dampToward(a.rotation.x, p[0], dt, k);
+    a.rotation.z = dampToward(a.rotation.z, az, dt, k);
   }
 }
 
@@ -566,7 +575,12 @@ export function strikePose(e, chop, body = chop){
   }
   // the spin throws the arm straight out and lets the body's turn carry the blade round
   const ka = c.yaw ? Math.min(1, chop * 4) : chop;
-  const from = cutFrom(e), to = u.staff ? (c.staff ? c.staff.to : STAFF_END[s]) : c.to;
+  const from = cutFrom(e);
+  // A greatsword's wide armored wearer needs its crossing follow-through in front
+  // of the breastplate; keep the same wind-up, direction and strike clock.
+  const wideReturn = e.t.weapon === 'greatsword' && pl.cut === 'flatR' ? [-1.3, -0.65] :
+    e.t.weapon === 'greatsword' && pl.cut === 'diagR' ? [-1.12, -0.65] : null;
+  const to = u.staff ? (c.staff ? c.staff.to : STAFF_END[s]) : wideReturn || c.to;
   setArm(e, (u.staff ? [0, 1] : [0, 1, 2]).map(i => lerp(from[i] || 0, to[i] || 0, ka)));
   e.group.rotation.x = lerp(c.lean[0], c.lean[1], body);
   e.cutTwist = lerp(c.twist[0], c.twist[1], body);

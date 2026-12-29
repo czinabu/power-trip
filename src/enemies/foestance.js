@@ -185,6 +185,17 @@ export function stanceArms(o, u, dt){
     a.quaternion.slerp(Qp, k);
     bend += (-out.b - bend) * k;
   }
+  // A low sweep brings the knees under the chest. A free hand that simply
+  // hangs from that chest can fall into the thigh/robe; counterbalance out
+  // and forward instead, easing with the same crouch amount on both peers.
+  if (!dual && !o.twoHand && o.cutDrop > 0){
+    const drop = Math.min(1, o.cutDrop / 0.32);
+    const k = drop * drop * (3 - 2 * drop);
+    P.set(a.position.x - 0.32, a.position.y - 0.43, a.position.z + 0.29);
+    reachPose(a.position, P, 0.5, out, Qp);
+    a.quaternion.slerp(Qp, k);
+    bend += (-out.b - bend) * k;
+  }
   // a high block, the hilt out of its reach: the free hand up under it
   const hi = o.idling && o.idling.B && S && S.off !== 'fencer' && !dual ? (o.idling.B.hi || 0) : 0;
   if (hi > 0.001){
@@ -198,15 +209,29 @@ export function stanceArms(o, u, dt){
   o.thk = damp(o.thk || 0, o.twoHand && near < TWO_HAND.reach ? 1 : 0, dt, TWO_HAND.rate);
   if (o.thk > 0.001){
     W.copy(P).addScaledVector(across(a), -TWO_HAND.wrist);   // (the wrist sits behind the hilt, the fingers round it)
-    reachPose(a.position, W, TWO_HAND.tw, out, Qp);
+    // On a raised hilt the elbow opens outward instead of folding toward
+    // the face. The wrist still reaches the same pommel.
+    const high = Math.min(1, Math.max(0, (W.y - a.position.y - 0.08) / 0.4));
+    reachPose(a.position, W, TWO_HAND.tw + high * 0.95, out, Qp);
     a.quaternion.slerp(Qp, o.thk);
     bend += (-out.b - bend) * o.thk;
   }
   // JAR'KAI: through a cut the off arm swings the weapon arm's cut the same way across, `follow` s behind it
   if (dual && S && S.follow){
-    const cut = o.state === 'windup' || o.state === 'strike' || o.state === 'recover';
+    const attacking = o.state === 'windup' || o.state === 'strike';
+    o.dfRecover = o.state === 'recover' ? (o.dfRecover || 0) + dt : 0;
+    // Follow the last beat of the primary swing, then return the secondary
+    // blade to its own guard rather than copying the primary's inward return.
+    const cut = attacking || o.state === 'recover' && o.dfRecover < S.follow * 0.7;
     o.dfk = damp(o.dfk || 0, cut ? 1 : 0, dt, 14);
     if (o.dfk > 0.001 && lagged(hist, o.armClock - S.follow, _e)){
+      // The secondary blade guards outside its own rib cage. A low or
+      // thrusting primary arm does not drag the other wrist through the belly.
+      // Keep the delayed timing, but route its shorter counter-motion forward.
+      const low = 1 - Math.min(1, Math.abs(_e.x) / 1.0);
+      _e.x -= low * 0.65;
+      _e.z = Math.min(_e.z, 0.45) - low * 0.45;
+      _e.y *= 0.65;
       a.quaternion.slerp(Qf.setFromEuler(_e), o.dfk);
       bend += (-0.25 + (o.elbow || 0) * 0.8 - bend) * o.dfk;   // (folding and straightening with it: enemies/flow.js)
     }

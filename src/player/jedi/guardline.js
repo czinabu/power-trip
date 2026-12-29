@@ -298,7 +298,18 @@ function makeRing(){
     transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   m.renderOrder = 5;
   // THE STRIKE MARK: a wedge outside the crescent (a blow on a line), a small ring on the middle (a thrust)
-  const mark = additive(new THREE.RingGeometry(1.0, 1.0 + GUARD_TURN.mark.thick, 20, 1, -0.42, 0.84), GUARD_TURN.mark.open);
+  // The wedge's central tooth points IN along its incoming line. Left, right,
+  // overhead and low cuts read by shape as well as hue; the thrust stays a ring.
+  const tooth = new THREE.Shape();
+  const addArc = (radius, start, end, first = false) => {
+    for (let i = 0; i <= 10; i++){ const a = start + (end - start) * i / 10;
+      const x = radius * Math.cos(a), y = radius * Math.sin(a);
+      if (first && i === 0) tooth.moveTo(x, y); else tooth.lineTo(x, y);
+    }
+  };
+  addArc(1 + GUARD_TURN.mark.thick, -0.42, 0.42, true);
+  addArc(1, 0.42, 0.13); tooth.lineTo(0.73, 0); addArc(1, -0.13, -0.42); tooth.closePath();
+  const mark = additive(new THREE.ShapeGeometry(tooth), GUARD_TURN.mark.open);
   const pip = additive(new THREE.RingGeometry(0.26, 0.34, 28), GUARD_TURN.mark.thrust);
   const at = new THREE.Group(); at.add(mark, pip); scene.add(at); grp.userData.at = at;   // (it hangs on the foe, not on you)
   grp.add(m); grp.userData.arc = m; grp.userData.mark = mark; grp.userData.pip = pip; grp.visible = false;

@@ -397,21 +397,21 @@ export function swingPose(R, held, grip, form, sw){
     // a SABER FINISHER's beat (jedi/finisher.js) names its own cut, spin and hop; otherwise the 3rd hit is the form's finisher
     const fb = sw.finBeat;
     const fin = !!fb || (sw.step === 2 && sw.dir === 'neutral' && !sw.riposte);
-    const pid = fb ? fb.pat : sw.riposte && !sw.ripLine ? 'forward' : fin ? style.finisher.pattern : (sw.pat.id || 'right');   // (a riposte on a line: jedi/guardline.js)
+    const pid = fb && !sw.finDirection ? fb.pat : sw.riposte && !sw.ripLine ? 'forward' : fin && !sw.finDirection ? style.finisher.pattern : (sw.pat.id || 'right');   // (a riposte on a line: jedi/guardline.js)
     const set = (style.set && SWINGS[style.set]) || SWINGS[grip] || SWINGS.regular;   // (the saber staff swings its own two-ended set)
-    const angled = sw.pat.ang != null && !sw.riposte && !fin;
+    const angled = sw.pat.ang != null && !sw.riposte && (!fin || sw.finDirection);
     // a grip with its own takes (data/poses.js SWING_VARIANTS, SWING_SPIN_KEYS: the reverse grip) picks the cut by its id
     // so it can swap in the variant or the spinning cut; the others blend angle cuts as before
     const own = !style.set && (SWING_VARIANTS[grip] || SWING_SPIN_KEYS[grip]);
     let kid = null, keys;
     if (own){
-      kid = (fb && fb.keys && set[fb.keys]) ? fb.keys : angled ? nearestId(set, sw.pat.ang, sw.h) : set[pid] ? pid : 'right';
+      kid = (fb && !sw.finDirection && fb.keys && set[fb.keys]) ? fb.keys : angled ? nearestId(set, sw.pat.ang, sw.h) : set[pid] ? pid : 'right';
       const picked = kid, spinning = (sw.spin && sw.spin.turns) || (fb ? fb.spin : fin && style.finisher.spin);
       const SK = SWING_SPIN_KEYS[grip];
       if (spinning && SK){
         const base = set[kid], dir = base[2].hand.x - base[0].hand.x >= 0 ? 'R' : 'L';
         if (set[SK[dir]]) kid = SK[dir];
-      } else if (!(fb && fb.keys)) kid = variantOf(grip, kid, set);
+      } else if (!(fb && !sw.finDirection && fb.keys)) kid = variantOf(grip, kid, set);
       keys = grip === 'reverse' && angled && !spinning ? reverseHeight(set[kid], kid, picked, sw.h, form) : set[kid];
     } else keys = angled ? angleKeys(set, grip, sw.pat.ang, sw.h) : (set[pid] || set.right);
     if (grip === 'regular' && !style.set && !style.dual) keys = formShape(keys, form, pid);
@@ -426,7 +426,7 @@ export function swingPose(R, held, grip, form, sw){
     const spun = !!(sw.spin && sw.spin.turns), at = spun ? SPUN : style, short = spun ? 1 : sw.riposte ? 0.45 : sw.flowCut ? CUT_ANGLE.flow.chamber : 1;
     sw.anim = {
       keys: scaled, fin, spin: fb ? (fb.spin || 0) : fin ? style.finisher.spin + (pf && pf.spin || 0) : 0,
-      flatKey: angled && (form === 'niman' || form === 'djemso') && !style.set && !style.dual && G.pitch <= 0.35 && grip === 'regular' && !sw.flick && !sw.spin && !sw.mom &&
+      flatKey: angled && (form === 'niman' || form === 'djemso') && !style.set && !style.dual && (sw.finDirection ? sw.h !== 'low' && !fb.spin : G.pitch <= 0.35) && grip === 'regular' && !sw.flick && !sw.spin && !sw.mom &&
         (sw.dir === 'left' || sw.dir === 'right') && (sw.pat.ang === 0 || sw.pat.ang === 180),
       hop: fb ? (fb.hop || 0) : fin ? style.finisher.hop + (pf && pf.hop || 0) : style.spinHop,
       tc: at.tc * short, ts: at.ts - at.tc * (1 - short) * 0.7, tf: at.tf,   // (a wind-up cut short brings the strike forward with it)

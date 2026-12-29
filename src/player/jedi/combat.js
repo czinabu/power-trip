@@ -577,12 +577,13 @@ export function applySwingDamage(step, only){
     // authored execution edges keep their own area effects.
     if (riposte) player.force = clamp(player.force + 10 + (player.up.parryForce || 0), 0, CFG.player.maxForce);   // a landed counter feeds the Force
     if (isDark && !finisher) beskarClang();   // every darksaber strike rings on beskar
-    // STRONG stance & DARKSABER & finishers land with real weight — a brief hitstop + heavy thud (general feedback)
+    // Strong forms and finishing strikes keep their weight/stop. Every real blade contact
+    // already has its own positional S.impact/saberCut sound (enemies/damage.js); adding
+    // a non-positional bass/noise blast here stacked on every body of a sweep, making
+    // every third cut (or every Djem So cut) sound like a Force explosion. Explicit
+    // held heavies keep their own once-per-swing accent above, and beatFx owns execution audio.
     const heavy = G.stance === 'djemso' || isDark || finisher;
-    if (heavy){
-      if (!ordinaryImpact(sw0)) G.hitstop = Math.max(G.hitstop, (G.stance === 'djemso' || isDark ? 0.06 : 0.04) + (finisher ? 0.03 : 0));
-      if (!riposte) S.heavy();
-    }
+    if (heavy && !ordinaryImpact(sw0)) G.hitstop = Math.max(G.hitstop, (G.stance === 'djemso' || isDark ? 0.06 : 0.04) + (finisher ? 0.03 : 0));
     // Keep the actual execution's dramatic contact beat, not the radial shock or a second
     // ground/screen burst at a guessed position. finisherStrike/beatFx already supply
     // actual target impact sparks, flashes and sounds.

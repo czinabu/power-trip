@@ -181,6 +181,6 @@ export function tierCornice(S,m,hx,hz,h){
   // Cap closes the top of the molding so it reads from the approach and from
   // above. The middle of the tier remains the same original stone body.
   const k=(rows.length-1)*4;I.push(k,k+1,k+2,k,k+2,k+3);
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);const q=g.toNonIndexed().computeVertexNormals();g.dispose();S(q,m.pale,thin);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);const q=g.toNonIndexed();q.computeVertexNormals();g.dispose();S(q,m.pale,thin);
   S(box(hx*2+.5,.18,hz*2+.5,0,at-.89),m.stoneD,thin);
 }

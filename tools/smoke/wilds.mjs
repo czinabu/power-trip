@@ -61,9 +61,9 @@ const install = () => {
     longarm(){
       room(); put(0, -26); const e = beast('longarm', 0, 10); let c = lost(() => step(400, () => put(0, -26))); need(c === 0 && doing(e) === 'graze', 'it left its patch for nobody (' + doing(e) + ', cost ' + c.toFixed(0) + ')');
       const seen = {}; c = lost(() => step(1500, () => { put(0, 7); seen[doing(e)] = 1; })); need(seen.roar && (seen.swipe || seen.slam), 'on its patch it only ' + Object.keys(seen)); need(c > 30, 'twenty-five seconds in front of it cost ' + c.toFixed(0)); note('on its patch: ' + Object.keys(seen).filter(k => ['roar', 'swipe', 'slam'].includes(k)).join(', ') + ', ' + c.toFixed(0) + ' lost');
-      // over the ring as both fists come down
-      let over = 0, n = 0; for (let i = 0; i < 40 && n < 3; i++){ put(0, 6); if (!until(() => doing(e) === 'slam', 900, () => put(0, 6))) break; n++; const l = lost(() => { until(() => e.b.n > 0 || doing(e) !== 'slam', 90, () => put(0, 6, e.b.t < 0.2 ? 2.4 : 0)); step(4, () => put(0, 6, 2.4)); }); if (l < 1) over++; }
-      need(n && over === n, 'jumped ' + n + ' slams, cleared ' + over);
+      // over the ring as both fists come down (a new one each time: one already landing can't be jumped, and one that has landed is no test)
+      let over = 0, n = 0; for (let i = 0; i < 40 && n < 3; i++){ until(() => doing(e) !== 'slam', 200, () => put(0, 6)); put(0, 6); if (!until(() => doing(e) === 'slam', 6000, () => put(0, 6))) break; n++; const l = lost(() => { until(() => e.b.n > 0 || doing(e) !== 'slam', 90, () => put(0, 6, e.b.t < 0.2 ? 2.4 : 0)); step(4, () => put(0, 6, 2.4)); }); if (l < 1) over++; }
+      need(n === 3 && over === n, 'jumped ' + n + ' slams, cleared ' + over);
       // off its patch it lets him be
       put(0, -26); wait(() => doing(e) === 'graze', 25, () => 'he is long gone and it is still at ' + doing(e), () => put(0, -26));
       // a man of theirs, thrown (they can take a slam: it kills the three of them at once, and then there is nobody to throw)

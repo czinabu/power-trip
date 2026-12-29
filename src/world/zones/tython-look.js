@@ -243,6 +243,13 @@ export const WILD_LOOKS = {
   },
 
   /* ---------------- rock ---------------- */
+  // Interior spires track the newly authored terrace's ground datum. The
+  // generic spire kind in other worlds remains completely unchanged.
+  tythonspire(p,L){
+    const {m}=L, y=p.y??0;
+    L.body(butte(p.r*.98,p.h,p.s%991,{slim:.87,seg:low()?12:20,flat:1,skirt:.2}),m.rock,p.x,y,p.z,foliage);
+    rubble(L.S,m.rockD,rng(p.s),0,0,p.r*1.08,7,.01,1.78);
+  },
   crag(p, L){
     const { m, K } = L, R = rng(p.s); L.body(gneiss(p.r*.95,p.h,p.s,low()?0:1,.35), m.rock, p.x, p.y || 0, p.z); rubble(L.S, m.rockD, R, 0, 0, p.r * 1.4, 4, 0, 1.4); if (p.h > 2) L.S(new THREE.IcosahedronGeometry(p.r * 0.62, 1).scale(1, 0.16, 1).translate(0, p.h, 0), K.M(L.pal.grass), flat);
   },

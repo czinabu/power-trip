@@ -59,7 +59,7 @@ export function pilgrimPavers(S,m,p){
 // courses, no raised impediments or invisible walls, preserve the climb.
 export function northStair(p,L,landing=false){
   const {m}=L,h=p.h, hx=p.hx,hz=p.hz;
-  const slab=landing?.46:.42;
+  const slab=Math.max(.04,h-(p.base??Math.max(0,h-(landing?.46:.42))));
   L.body(B(hx*2,slab,hz*2,0,h-slab*.5,0),m.stone,p.x,0,p.z,thin);
   const S=L.S, n=Math.round(hx*2/1.35), k=Math.round(h*2.5);
   for(let i=1;i<n;i++){

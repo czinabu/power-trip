@@ -67,8 +67,9 @@ if (!ONLY || ONLY.includes('friend')){
 const sides = (form) => {
   const { G, enemies, player, keys, simWatch } = GAME, n = { cuts: 0, wrong: 0, met: 0, windup: 0, line: 0 };
   G.loadout = [form, null, null]; GAME.switchStance(form, true); G.stance = form;
-  T.clear(); T.step(40); T.put(0, 0);
-  GAME.spawnEnemy('duelist', T.P().clone().set(0, 0, 3), {}); const e = enemies.at(-1); e.gearCd = 1e9; T.until(() => e.state !== 'spawn', 400); e.group.rotation.y = Math.PI;
+  let e = null;
+  const enter = () => { T.clear(); T.step(40); T.put(0, 0); GAME.spawnEnemy('duelist', T.P().clone().set(0, 0, 3), {}); e = enemies.at(-1); e.gearCd = 1e9; T.until(() => e.state !== 'spawn', 400); e.group.rotation.y = Math.PI; };
+  enter();
   simWatch.blades = (x, sw, at, state) => {
     if (state === 'strike') return;
     n.met++; if (sw.t / sw.dur < sw.anim.wind) n.windup++;
@@ -76,6 +77,7 @@ const sides = (form) => {
   };
   let side = 'a', hold = 25, next = 0, last = null, cur = null;
   for (let f = 0; f < 1500; f++){
+    if (e.dead || !enemies.includes(e)) enter();   // (a cut in the back ends one: another steps in)
     if (e.state === 'lock'){ T.step(1); continue; }
     e.posture = 0; e.breath = 1e3; e.hp = e.maxHp = 1e5; player.stam = 100;
     G.yaw = Math.atan2(e.group.position.x - T.P().x, e.group.position.z - T.P().z); G.pitch = 0;

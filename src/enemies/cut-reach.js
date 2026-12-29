@@ -53,6 +53,11 @@ function reachOf(e, arc, at, r){
   }
   return bx;
 }
+// a co-op guest's: the host moves its arm, and only the crossing is this screen's own
+export function holdCut(e){
+  if (!e.held) return;
+  if (G.hitstop > 0 && !e.dead) crossBlades(e); else e.held = null;
+}
 // `arc`: { from, to } of the cut it is making (enemies/duel.js cutArc), null for none. `at`: where whoever it is aimed at stands
 export function paceCut(e, arc, at){
   const R = CUT_REACH, pl = e.plan;

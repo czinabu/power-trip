@@ -15,7 +15,7 @@ import { playerPos } from '../helpers.js';
    FORCE FOCUS — a Jedi combat-FLOW meter. Landing saber hits, deflections, and (especially) PARRIES build FOCUS; it
    decays out of combat and DROPS when you take a hit. Filled to the top it is UNLEASHED: a spell of `spell` seconds at the
    top tier, spent rather than drained by accident, that ends on the middle tier (`after`), so the next has to be earned. Rising tiers ramp saber damage, Force regen
-   and footwork — so the deep bladework (parry/riposte/deflect/cleave) finally PAYS OFF, and trading hits is punished.
+   and footwork — so the deep bladework (parry/riposte/deflect/cleave) finally PAYS OFF, and trading hits is punished. Unleashed stays blade-contact-only: no automatic area blast.
    (Mando keeps its own kit; Focus is Jedi-only.)
    ============================================================ */
 export const FOCUS = {

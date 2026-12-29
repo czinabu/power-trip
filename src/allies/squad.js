@@ -679,6 +679,24 @@ export function updateJediEngagements(){
     current:e=>e.jediEngagement||currentJedi(e), fixed,
     preference:(e,f)=> f.local && e===primary ? 12 : f.group && f.target===e ? 8 : 0});
 }
+// Only a real, automatically shared Padawan engagement is a second pressure
+// source; an explicit order, separate 2v2 opponent, or named fight is not.
+export function sharedDuelFlanker(e, hero){
+  const a=padawanNow().a;
+  if (!hero?.local || guest() || G.hero!=='jedi' || !a || !standing(a) || !allies.includes(a) || a.net
+      || !padawan(a) || a.target!==e || a.padawanShared!==e || !a.padawanFlankActive
+      || !a.padawanFlank?.ready || a.ord.kind!=='follow' || a.hand || a.rush || markLive(a)
+      || !ordinaryPadawanDuel(e, shared.boss, shared.finale) || !jediFoe(e)) return null;
+  // The ordinary mind's drawBig may already have the duellist facing Tavi.
+  // Keep that target; the step merely makes room against the master as well.
+  const explicit=explicitEnemyTarget(e);
+  if(explicit && (explicit!==a || !(e.drawBy===a && e.mindT>G.gt))) return null;
+  const p=e.group.position,q=a.group.position,dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);
+  if (d<.1 || Math.abs(p.y-q.y)>1.4 || Math.hypot(dx,dz)-bodyRadius(e)>a.role.reach+.35
+      || (dx*Math.sin(a.group.rotation.y)+dz*Math.cos(a.group.rotation.y))/d<.45
+      || segBlockedBySolids(p.x,p.z,q.x,q.z)) return null;
+  return a;
+}
 export function jediEngagementFor(e){
   if (!jediFoe(e) || guest()){ e.jediEngagement=null; return null; }
   // A blow is committed to the opponent it was aimed at. Losing that

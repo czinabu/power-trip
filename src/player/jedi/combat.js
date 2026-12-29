@@ -17,7 +17,7 @@ import { fwd, rightV, playerPos, stance, heldGrip } from '../helpers.js';
 import { damageEnemy, flinchEnemy, nearestEnemyInCone, staggerEnemy, interruptEnemy } from '../../enemies/damage.js';
 import { damageBoss } from '../../boss/boss.js';
 import { shieldHolds } from '../../enemies/holdfast.js';
-import { FOCUS, cutFocus, focusTier, focusDmgMul, addFocus, freeRiposte } from './focus.js';
+import { FOCUS, cutFocus, focusDmgMul, addFocus, freeRiposte } from './focus.js';
 import { spawnHitSpark, spawnGroundShock } from '../../fx/vfx.js';
 import { inkSprite, sparks, clashFlash, clashSparks } from '../../fx/ink.js';
 import { scorchGround } from '../../fx/scorch.js';
@@ -573,13 +573,10 @@ export function applySwingDamage(step, only){
       G.hitstop = Math.max(G.hitstop, 0.08);
       tutEvent('perfectString');
     }
-    // UNLEASHED (max focus): every cut releases a Force shockwave that cleaves & knocks the surrounding crowd
-    if (!isGunner() && focusTier() >= 3){
-      const pp1 = playerPos(), wp = V3(pp1.x + f.x*1.4, 0.6, pp1.z + f.z*1.4);
-      spawnGroundShock(V3(wp.x, 0.1, wp.z), 0xffe27a, 4.2, 0.3, 0.45);
-      burst(V3(wp.x, 1.2, wp.z), 0xffe27a, 8, 8, 4, 0.8);
-      for (const e of enemies){ if (e.dead || e.converted) continue; const dd = e.group.position.clone().sub(pp1).setY(0); if (inReach(e, pp1, 4.6)) damageEnemy(e, dmg*0.3, dd.clone().normalize(), 10); }
-    }
+    // UNLEASHED rewards the blade itself through focusDmgMul, Force
+    // replenishment and the wider/free riposte. It never damages or pushes
+    // bodies that the blade did not touch; intentional Force moves and
+    // authored execution edges keep their own area effects.
     if (riposte) player.force = clamp(player.force + 10 + (player.up.parryForce || 0), 0, CFG.player.maxForce);   // a landed counter feeds the Force
     if (isDark && !finisher) beskarClang();   // every darksaber strike rings on beskar
     // STRONG stance & DARKSABER & finishers land with real weight — a brief hitstop + heavy thud (general feedback)
@@ -596,8 +593,12 @@ export function applySwingDamage(step, only){
       G.shake = Math.max(G.shake, 1.7);
       G.slowmo = Math.min(G.slowmo, 0.42); G.slowmoT = Math.max(G.slowmoT, 0.14);
       const pp0 = playerPos(), ip = V3(pp0.x + fwd().x*1.6, 1.2, pp0.z + fwd().z*1.6);
-      spawnGroundShock(V3(ip.x, 0.1, ip.z), st.blade, 5.5, 0.34, 0.6);
-      spawnGroundShock(V3(ip.x, 0.1, ip.z), 0xffffff, 8, 0.5, 0.3);
+      // Ordinary third combo hits are blade-only, not a room-wide Force shock. The actual
+      // authored execution retains its own shock edge and these impact rings.
+      if (sw0?.finBeat){
+        spawnGroundShock(V3(ip.x, 0.1, ip.z), st.blade, 5.5, 0.34, 0.6);
+        spawnGroundShock(V3(ip.x, 0.1, ip.z), 0xffffff, 8, 0.5, 0.3);
+      }
       if (!woodOn()) scorchGround(ip, 2.4);   // the blade bites the floor
       if (!woodOn()) inkSprite({ pos: ip, shape: 'star', points: 10, sharp: 0.14, color: st.blade, size: [1.6, 4.6], life: 0.2, steps: 2, coreW: 0.38 });   // the cel shockburst
       if (!woodOn()){ sparks(ip, st.blade, 18, 16, { life: 0.4, size: 0.6 }); sparks(ip, 0xffffff, 8, 18, { life: 0.3 }); }

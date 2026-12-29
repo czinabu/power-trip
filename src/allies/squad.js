@@ -64,6 +64,7 @@ import { inputKeys, pad } from '../engine/gamepad.js';
 import { lineMen, lineSweep, hurtLine, blastLine } from './line.js';
 import { MINDS } from '../data/ally-minds.js';
 import { updatePadawanDuel, flanking as inFlank, flankFoe, flankSpot, flankReady, flankHit, flankWord, callPadawan, callLeft, padawanNow } from './padawan-duel.js';
+import { sharedTargetSpot } from './padawan-flank.js';
 import { isPadawanFighter, livePadawanOpponent, playerOpponent, chooseOtherOpponent, ordinaryPadawanDuel } from './padawan-target.js';
 import { committedJediAttack, ordinaryJediThreat, divideJediThreats } from './jedi-engagement.js';
 import { paceOf, weigh, helpable, troopsLeft, drawBig, updateMinds, resetMinds, leadOn, dodgeSpot, fallBack, pickUp, tooClose, giveGround, tossAt, boltHome, shieldSpot, mayJump, jumpStep, flameStep, mayMove, playMove } from './minds.js';
@@ -829,8 +830,10 @@ function padawanDuelAlternative(a, named){
   a.padawanPlan = { primary, named, other, at: G.gt };
   return other;
 }
-function padawanReturn(a, e, primary = null, split = false){
+function padawanReturn(a, e, primary = null, split = false, together = false){
   if (padawan(a) || a.padawanSeparate || a.padawanBig){ a.padawanPlayerFoe = split ? primary : null; a.padawanSeparate = split ? e : null;
+    const old = a.padawanShared; a.padawanShared = together ? e : null;
+    if (old !== a.padawanShared) a.padawanFlank = null;
     a.padawanBig = e && !isFodder(e) && padawan(a) && padawanBig(e) ? e : null; }
   return e;
 }
@@ -853,7 +856,7 @@ function pickTarget(a){
     if (other){ a.busyT = G.gt; return padawanReturn(a, other, primary, true); }
     // All other foes are gone or unreachable; help the master's live ordinary
     // foe instead of chasing a distant flyer or an opponent behind a wall.
-    if (padawanEligible(a, primary, R, shut)){ a.busyT = G.gt; return padawanReturn(a, primary); }
+    if (padawanEligible(a, primary, R, shut)){ a.busyT = G.gt; return padawanReturn(a, primary, null, false, !primary.aiHold && primary !== shared.boss && !primary.fin); }
   }
   const focus = G.squadFocus && G.gt - (G.squadFocusT || -99) < SQUAD.focusFor ? G.squadFocus : null;
   const sup = G.suppress && G.suppress.until > G.gt ? G.suppress : null;   // SUPPRESS: the foes in the zone first
@@ -960,6 +963,7 @@ function meleeAlly(a, e, dt, dy){
   if (inFlank(a)){ if (a.hb && a.hb.S.state.atkT <= 0 && !a.hb.S.state.flip && flankReady(a, dy)){ a.fireT = 0.6; heroCut(a); } return; }   // (the Padawan in your duel picks their moment)
   if (a.hb){   // a hero-class Jedi: the cut is its form's swing, and it lands as the blade strikes (allies/hero-ally.js)
     if (!e || a.fireT > 0 || Math.abs(dy) > 0.5 || a.hb.S.state.atkT > 0 || a.hb.S.state.flip) return;
+    if (a.padawanShared === e && a.padawanFlankActive && a.padawanFlank && !a.padawanFlank.ready && !markLive(a) && !a.rush) return;
     const p = g.position, tp = e.group.position;
     if (Math.hypot(tp.x - p.x, tp.z - p.z) - bodyRadius(e) > R.reach) return;
     a.fireT = rand(R.every[0], R.every[1]) * paceOf(a) * (a.fireMul || 1);
@@ -1083,6 +1087,7 @@ function assignSlots(){
 }
 // the spot this squadmate is making for, and whether it's on revive duty
 function wantSpot(a, medic, dt){
+  a.padawanFlankActive = false;
   const pp = playerPos(), o = a.ord, p1 = a.group.position;
   if (medic) return { x: medic.x, z: medic.z, r: 1.3 };
   const dg = dodgeSpot(a);   // that ground is about to go up: off it, whatever the order (allies/minds.js)
@@ -1110,6 +1115,13 @@ function wantSpot(a, medic, dt){
   // a MELEE fighter (the Jedi) on a follow order goes in to its foe, blade's length short of it, on a leash to the hero
   if (a.role.melee && o.kind === 'follow' && a.target && !a.target.dead){
     const tp = a.target.group.position, p0 = a.group.position, d = Math.hypot(tp.x - p0.x, tp.z - p0.z) || 1, k = Math.min(1, a.role.reach * 0.75 / d);
+    if (padawan(a) && a.padawanShared === a.target && !markLive(a) && !a.rush && !o.partner && Math.hypot(tp.x - pp.x, tp.z - pp.z) < leashOf(a, a.target)){
+      const plan = sharedTargetSpot({p:p0, q:tp, hero:pp, body:bodyRadius(a.target), reach:a.role.reach,
+        side:a.padawanFlank?.side, previous:a.padawanFlank, cutting:a.hb?.S.state.atkT > 0,
+        open:v=>navOpenAt(v.x,v.z,0), clear:(x,y,short)=>navLineClear(x.x,x.z,y.x,y.z,0,short)});
+      a.padawanFlank = plan; a.padawanFlankActive = true; return plan;
+    }
+    a.padawanFlank = null;
     if (Math.hypot(tp.x - pp.x, tp.z - pp.z) < leashOf(a, a.target)) return { x: tp.x + (p0.x - tp.x) * k, z: tp.z + (p0.z - tp.z) * k, r: 0.4, chase: true };
   }
   // KEEPING A POST (a story's guest: game/run-in.js): the same, round the spot they keep

@@ -49,6 +49,7 @@ import { FORM_FAMILY } from '../data/foe-forms.js';
 import { strikeAt } from '../data/poses.js';
 import { foeGives, heroGives, blowMul } from './duel-ground.js';
 import { woodOn } from '../game/wood.js';
+import { cadenceOf, cadenceDraw, retreatChance } from '../data/duel-cadence.js';
 // a light cut strains a guard a little less, a heavy one far more (player/jedi/weight.js); other blows keep their own
 const weighed = kind => kind === 'cut' || kind === 'finisher' ? cutMul(player.swing, 'posture') : 1;
 
@@ -647,7 +648,8 @@ export function planAttack(e, quick){
     const r = p.ramp ? tacticsRamp() : 1;   // the rank and file pick up their tricks as the run deepens (tactics.js)
     const rd = (!isGunner() ? stance().readMul || 1 : 1) * matchup(e).tricks;   // Makashi reads intent: fewer feints and held strikes get through; so does a form that counters its own (enemies/foeform.js)
     plan.feint = !honest && !plan.thrust && Math.random() < p.feint * m * r * rd;
-    plan.hold = !honest && !plan.feint && !plan.thrust && Math.random() < p.delay * m * r * rd ? rand(DUEL.delayHold[0], DUEL.delayHold[1]) : 0;
+    plan.hold = !honest && !plan.feint && !plan.thrust && Math.random() < p.delay * m * r * rd
+      ? DUEL.delayHold[0] + (DUEL.delayHold[1] - DUEL.delayHold[0]) * cadenceDraw(G.training ? null : cadenceOf(e), 'hold', Math.random()) : 0;
     if (!plan.thrust && Math.abs(G.gt - (G.siegeAt ?? -99)) > DUEL.siege.every && besieging(e)){ plan.thrust = true; plan.feint = false; plan.hold = 0; G.siegeAt = G.gt; }
     e.tricked = plan.feint || plan.hold > 0 || plan.thrust;
     plan.chain = stringLen(e);
@@ -666,7 +668,7 @@ function stringLen(e){
   if (!p.chain) return 0;
   const d = STRING_DIFF[G.diff] || 0;
   const max = Math.max(0, p.chain + (d > 0 && !p.elite ? 0 : d));
-  return (Math.random() * (max + 1)) | 0;
+  return (cadenceDraw(G.training ? null : cadenceOf(e), 'string', Math.random()) * (max + 1)) | 0;
 }
 // the next cut of its string (FOE_STRINGS), one that doesn't come in on `avoid`; null for a foe with no string
 function nextCut(e, avoid){
@@ -751,7 +753,8 @@ export function measuring(e, dt, dist){
   if (!e.dp || !e.dp.footwork || !e.token || e.winded){ e.measT = null; return false; }
   if (e.measT == null){
     if (dist > e.t.range + F.reachIn + F.measure + 1.5) return false;
-    e.measT = rand(F.beat[0], F.beat[1]) * (G.diff === 'padawan' ? F.padawan : 1) * (besieging(e) ? DUEL.siege.beat : 1);
+    const beat = F.beat[0] + (F.beat[1] - F.beat[0]) * cadenceDraw(G.training ? null : cadenceOf(e), 'measure', Math.random());
+    e.measT = beat * (G.diff === 'padawan' ? F.padawan : 1) * (besieging(e) ? DUEL.siege.beat : 1);
   }
   if (e.measT > 0){ e.measT -= dt; return true; }
   return false;
@@ -760,7 +763,7 @@ export function measuring(e, dt, dist){
 export const footReach = e => e.dp && e.dp.footwork && !e.winded ? FOOTWORK.reachIn : 0;
 // its string is over: it skips back out of your reach (not after a finisher: that one leaves it standing there, open)
 export function stringDone(e){
-  if (e.dp && e.dp.footwork && !(e.plan && e.plan.fin) && Math.random() < 0.6) e.skipT = FOOTWORK.backT;
+  if (e.dp && e.dp.footwork && !(e.plan && e.plan.fin) && Math.random() < retreatChance(G.training ? null : cadenceOf(e))) e.skipT = FOOTWORK.backT;
 }
 
 /* ---------------- defence: does this blow get turned? ---------------- */

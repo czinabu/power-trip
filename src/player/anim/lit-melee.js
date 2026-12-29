@@ -50,16 +50,25 @@ function handFree(){
 }
 export function stepLitMelee(){
   const p=player; p._litMelee=null; p._litPunch=false;
-  if(isGunner()||p.holstered||!(p.kickT>0)||p.flip||p.slamming||p.hang||p.mantle||p.airCut)return;
-  const form=FORM_OF[G.stance]||'niman', P=STYLE[form]||STYLE.niman;
-  let kind=KINDS.has(p.kickKind)?p.kickKind:'front';
+  if(isGunner()||p.holstered||!(p.kickT>0)){p._litMeleeCue=null;return;}
+  let C=p._litMeleeCue;
+  if(!C||p.kickT>C.left+1e-5||p.kickKind!==C.cue){
+    const form=FORM_OF[G.stance]||'niman';
+    let kind=KINDS.has(p.kickKind)?p.kickKind:'front';
+    if(HAND.has(kind)&&!handFree())kind='knee';
+    C=p._litMeleeCue={kind,cue:p.kickKind,side:kind==='side'&&p.kickSide<0?-1:1,P:STYLE[form]||STYLE.niman};
+  }
+  C.left=p.kickT;
+  if(p.flip||p.slamming||p.hang||p.mantle||p.airCut)return;
+  const {kind,side,P}=C;
+  // A new guard, attack or cast may take the arm away immediately; do not
+  // morph a single press into another kind of melee during its recovery.
   const bladeOwns=p.atkT>0||p.fin||p.saberLock||p.deflectAnim||p.blockHeld||p.castT>0;
-  if(HAND.has(kind)&&!handFree()) kind='knee';
-  const side=kind==='side'&&p.kickSide<0?-1:1;
   const u=clamp(1-p.kickT/(p.kickMax||.4),0,1);
-  const hit=P[0], load=hit*.42, carry=hit+.10, fold=.52, end=.88;
+  const hit=P[0]+.09, load=hit*.48, carry=hit+.07, fold=.58, end=.94;
   // In the old sine kick the maximum leg extension came halfway through a
-  // hit that had already happened. Now it comes in the first short beat.
+  // hit that had already happened. This still peaks before the old halfway point, without a two-frame
+  // snap into an exaggerated chamber.
   let seg,t,weight;
   if(u<load){seg=0;t=smooth(u/load);weight=t;}
   else if(u<hit){seg=1;t=smooth((u-load)/(hit-load));weight=1;}
@@ -105,8 +114,8 @@ export function litMeleeLegs(R){
 const _hand0=new THREE.Vector3(), _pole0=new THREE.Vector3(), _target=new THREE.Vector3(), _target2=new THREE.Vector3();
 const _pole=new THREE.Vector3(-.68,-.82,.08).normalize();
 const ARM = {
-  punch: [[-.39,.24,.16],[-.24,.25,.62],[-.27,.23,.56],[-.39,.3,.19]],
-  elbow: [[-.44,.32,.14],[-.23,.29,.31],[-.28,.26,.31],[-.40,.28,.15]],
+  punch: [[-.48,.24,.26],[-.27,.25,.55],[-.30,.23,.49],[-.45,.3,.24]],
+  elbow: [[-.48,.32,.23],[-.27,.29,.32],[-.31,.26,.31],[-.45,.28,.23]],
 };
 export function litMeleeOff(held){
   const M=player._litMelee;
@@ -117,7 +126,7 @@ export function litMeleeOff(held){
   if(M.seg===0) _target.fromArray(K[0]);
   else if(M.seg===4) _target.fromArray(K[3]);
   else {const i=M.seg-1; _target.fromArray(K[i]).lerp(_target2.fromArray(K[i+1]),M.t);}
-  saberPose.off.lerp(_target,w); saberPose.offPole.lerp(_pole,w).normalize();
+  saberPose.off.lerp(_target,w); saberPose.offPole.lerp(_pole,w*.55).normalize();
   player._litPunch=true; return true;
 }
 export function litMeleeOffReset(on){

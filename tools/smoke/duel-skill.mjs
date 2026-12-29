@@ -35,7 +35,7 @@ const setup = () => {
 const cuts = (guest) => {
   const e = T.duellist(), out = {}; e.dp.dodge = 0; let sent = 0;
   if (guest){ e.net = true; e.netState = 'chase'; }   // (as a puppet: the host would put the strain on the real one)
-  const fresh = () => { e.posture = 0; e.prAt = -9; e.prN = 0; e.prSame = 0; e.rhyN = 0; e.wideUntil = 0; e.wideNext = 0; e.cvAt = -9; T.step(5); };
+  const fresh = () => { e.posture = 0; e.prAt = -9; e.prN = 0; e.prSame = 0; e.rhyN = 0; e.wideUntil = 0; e.wideNext = 0; e.cvAt = -9; e.slipSum = 0; T.step(5); };   // (slipSum: a tired guard's share of cuts that slip in past it, enemies/duel.js tooSlow)
   // the covered side is always turned, and a cut into it never opens anything
   let n = 0;
   for (let i = 0; i < 12; i++){ fresh(); const r = T.cut(e, 'a', { guard: 'R' }); if (r.res === 'block' && !r.parried) n++; out.covered = r; }
@@ -47,6 +47,11 @@ const cuts = (guest) => {
   for (let i = 0; i < 4; i++){
     fresh(); T.cut(e, 'a', { guard: 'H' }); T.cut(e, 'd', { guard: 'R' }); const r = T.cut(e, 'w', { guard: 'L' });
     T.need(r.wide, 'three right reads did not open its guard'); T.need(T.cut(e, 'a', { guard: 'R', gap: 0.2 }).res === null, 'the opening was not one');
+  }
+  // the third read slips in past a tired guard: it lands there and then, and the run is not lost, the next read opens it
+  if (!guest){
+    fresh(); T.cut(e, 'a', { guard: 'H' }); T.cut(e, 'd', { guard: 'R' }); e.slipSum = 1; const r = T.cut(e, 'w', { guard: 'L' });
+    T.need(r.res === null && !r.wide, 'a tired guard let nothing in: ' + JSON.stringify(r)); T.need(T.cut(e, 'a', { guard: 'H' }).wide, 'a third read that landed cost you the opening');
   }
   e.champion = false; fresh(); T.cut(e, 'a', { guard: 'H' }); T.need(T.cut(e, 'd', { guard: 'R' }).wide, 'two right reads did not open the rank and file');
   // the same cut again and again: turned, then parried

@@ -74,7 +74,9 @@ export function tryAttack(flow = false, input = null){
   input = input || cutInput();
   // a press while the blade is held up for a moment (the tail of a roll, a finisher's recovery, reeling from a blow) isn't
   // thrown away: it waits, and the cut leaves as the hold ends if that is soon (player/update.js, data/movement.js MOVE.buffer)
-  if (player.swingLock > 0 || player.flinchT > 0){ player.atkBuf = G.gt; player.atkBufCut = input; return; }
+  // (so does one while a caught blow holds: the riposte leaves the crossed blades as they part, not before they are seen to meet)
+  const met = G.hitstop > 0 && player.deflectAnim;
+  if (player.swingLock > 0 || player.flinchT > 0 || (met && met.by && !met.hold)){ player.atkBuf = G.gt; player.atkBufCut = input; return; }
   if (player.fin){
     // A committed execution cannot be interrupted by LMB. One press in the
     // last beat's follow-through belongs to the next attack, after it ends.

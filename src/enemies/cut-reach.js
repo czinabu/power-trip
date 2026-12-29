@@ -10,7 +10,7 @@
 
 import * as THREE from 'three';
 import { G, player } from '../state.js';
-import { foeBlade, knockWeapon } from '../player/jedi/clash.js';
+import { crossBlades, foeBlade, knockWeapon } from '../player/jedi/clash.js';
 import { playerPos } from '../player/helpers.js';
 import { clamp } from '../utils.js';
 
@@ -57,7 +57,9 @@ function reachOf(e, arc, at, r){
 export function paceCut(e, arc, at){
   const R = CUT_REACH, pl = e.plan;
   if (e.held){   // caught: held on your blade
-    if (G.hitstop > 0 && !e.dead) putArm(e, e.held, reachOf(e, e.held, playerPos(), R.guard));
+    if (!(G.hitstop > 0) || e.dead || e.state === 'lock') return;
+    if (e.held.arc) putArm(e, e.held.arc, reachOf(e, e.held.arc, playerPos(), R.guard));
+    crossBlades(e);
     return;
   }
   if (e.state !== 'strike' || !arc || !at) return;
@@ -68,7 +70,6 @@ export function paceCut(e, arc, at){
     AT.set(at.x + (g.x - at.x) / d * left, at.y, at.z + (g.z - at.z) / d * left);
     pl.meet = reachOf(e, arc, AT, mine && !player.blockHeld && !(player.parryT > 0) ? R.body : R.guard);
     putArm(e, arc, pl.meet * Math.pow(Math.min(1, k / hitK), R.accel));
-    e.arc = arc;
   } else if (pl.meet != null){
     const u = clamp((k - hitK) / (1 - hitK), 0, 1);
     putArm(e, arc, pl.meet + (1 - pl.meet) * (1 - (1 - u) * (1 - u)));
@@ -80,9 +81,11 @@ export function spinChop(k, hitK){
   return k < hitK ? m * Math.pow(k / hitK, 1.35) : m + (1 - m) * (k - hitK) / (1 - hitK);
 }
 
-// a duellist's blow has been stopped on a blade: it holds there, then goes `amt` wide
-export function knockAfter(e, amt){ e.held = e.arc || null; e.knockOff = amt; }
+// a duellist's blow has been stopped on your blade: it holds there while the hitstop does, and only then goes `amt` wide
+export function catchCut(e, arc){ e.held = { arc }; }
+export function knockAfter(e, amt){ e.knockOff = amt; }
 export function knockDue(e){
-  if (!e.knockOff || G.hitstop > 0) return;
-  knockWeapon(e, e.knockOff); e.knockOff = 0; e.held = null;
+  if (G.hitstop > 0) return;
+  e.held = null;
+  if (e.knockOff){ knockWeapon(e, e.knockOff); e.knockOff = 0; }
 }

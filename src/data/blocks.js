@@ -78,7 +78,7 @@ export const FORM_BLOCKS = {
     shiicho: { set: 'up', far: 1.08, lean: 0.1 },                                          // broad and plain, arms well out
     makashi: { set: 'up', far: 1.1,  tip: 0.22, turn: 0.8, lean: 0.02,                      // a fencer's parries: the arm out, the point never far off the foe
                own: { H: { hand: [0.42, 0.46, 0.38], blade: [-0.9, 0.2, 0.38], twist: 0.05, pole: [0.8, -0.3, -0.3] } } },
-    soresu:  { set: 'up', far: 0.96, turn: 0.85, lean: 0.05, hang: ['HL'], own: { LR: { hand: [-0.2, -0.48, 0.52], blade: [0.74, 0.62, 0.26], twist: 0.24, pole: UNDER } } },               // the turtle: close in, nothing wasted
+    soresu:  { set: 'up', far: 0.96, turn: 0.85, lean: 0.05, hang: ['HL'], own: { LR: { hand: [-0.2, -0.5, 0.52], blade: [0.7, 0.66, 0.26], twist: 0.02, pole: UNDER } } },               // the turtle: close in, nothing wasted
     ataru:   { set: 'up', far: 1, lift: 0.03, turn: 1.25, lean: 0.02, hang: ['R', 'HL', 'LR'] },   // whirling covers, the fists high
     niman:   { set: 'up', lean: 0.06 },
     juyo:    { set: 'up', far: 1.12, tip: 0.1, turn: 1.15, lean: 0.18, hang: ['LR'] },      // thrown out at the blow, already coming back

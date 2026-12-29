@@ -38,7 +38,7 @@ const fight = (parry) => {
 };
 const guest = () => {
   const { player: P, duel } = GAME, FROM = GAME.CUT_FROM, out = {};
-  T.clean(); const e = T.foe('acolyte', 'niman'); e.aiHold = true; T.step(5);
+  T.clean(); const e = T.foe('acolyte', 'niman'); e.home = e.group.position.clone(); e.aiHold = true; T.step(5);
   for (const cut in FROM){
     e.net = false; e.state = 'chase'; T.guard(false); P.deflectAnim = null; T.step(40); T.fresh(); e.group.position.set(0, 0, 2.2); e.state = 'windup';
     const F = duel.FOE_CUTS[cut]; e.net = false; e.plan = { cut, c: F, side: F.line, n: 1 }; const rec = duel.duelRec(e); e.plan = null; e.net = true; e.ng = rec; e.ngAt = GAME.G.gt; duel.netProfile(e);

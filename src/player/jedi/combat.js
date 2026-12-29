@@ -22,6 +22,7 @@ import { FOCUS, cutFocus, focusDmgMul, addFocus, freeRiposte } from './focus.js'
 import { spawnHitSpark } from '../../fx/vfx.js';
 import { sparks, clashFlash, clashSparks } from '../../fx/ink.js';
 import { DUEL, PERFECT as DUEL_PERFECT } from '../../data/duel.js';
+import { comingFrom } from './blockdir.js';
 import { SIM_WATCH } from '../../game/sim-watch.js';
 import { cutLine, duelDefend, isGuarding, guardImpact, cutPast, baitGuards, canBait, skilled, perfectStrike } from '../../enemies/duel.js';
 import { FEINT } from '../../data/duel-guard.js';
@@ -720,7 +721,8 @@ export function landKick(){
 /* DEFLECT ANIMATION — start a blade catch toward something arriving at `from` (a bolt, or a blocked blow). The
    catch itself (which cover, which side) is picked in anim/saber.js. A swing already in flight keeps the blade. */
 // `by`: the foe whose blade it is: the catch stays on it while the blow holds (jedi/guardline.js followBlade)
-export function deflectAnim(from, line, contact, by){
+// `dir`: where the cut came from, when whoever made it has said (data/blocks.js: another player's)
+export function deflectAnim(from, line, contact, by, dir){
   if (!isGunner() && player.holstered && from && !(player.palmT > 0)){   // no blade to catch it on: a palm flicks out to meet the blow (anim/palms.js)
     const c = catchState(from);
     player.wardHit = { t: 0, dur: 0.3, side: c.side, h: c.h };
@@ -740,7 +742,8 @@ export function deflectAnim(from, line, contact, by){
   if (c){ player.deflectAnim.side = c.side; player.deflectAnim.h = c.h; }
   player.deflectAnim.by = contact && line ? by : null;
   player.deflectAnim.snap = !!(contact && line);   // (it is on their blade as the blow holds, not on its way there: anim/saber.js)
-  if (!contact && !isGunner()) deflectSpin(player.deflectAnim);   // (a twirl would wheel the blade off the one it is meeting)
+  player.deflectAnim.dir = dir || (line || contact ? comingFrom(by, line) : null);   // a blade is met by the form's block for the way it came (anim/blocks.js); a bolt by a catch
+  if (!contact && !line && !isGunner()) deflectSpin(player.deflectAnim);   // (a twirl would wheel the blade off the one it is meeting)
 }
 const catchState = (from) => {
   const pp = playerPos(), fy = player.faceYaw;

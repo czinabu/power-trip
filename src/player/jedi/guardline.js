@@ -18,6 +18,7 @@ import { MOVE } from '../../data/movement.js';
 import { GUARD_LINE } from '../../data/duel.js';
 import { GUARD_TURN, GUARD_AIM, DUEL_PVP } from '../../data/duel-guard.js';
 import { parryContact } from './clash.js';
+import { comingFrom, watchChambers } from './blockdir.js';
 import { matchup } from '../../enemies/foeform.js';
 import { CUT_ANGLE, SWING_PATTERNS } from '../../data/stances.js';
 import { G, enemies, keys, player, isGunner, isMando } from '../../state.js';
@@ -112,12 +113,12 @@ let TH = null;
 function threat(){
   const pp = playerPos(), f = fwd();
   let best = null, bt = Infinity, R = GUARD_TURN.range;
-  const take = (line, x, z, t, rec, eta, aim = false, by = null) => {
+  const take = (line, x, z, t, rec, eta, aim = false, by = null, dir = null) => {
     if (!line) return;
     const dx = x - pp.x, dz = z - pp.z, d = Math.hypot(dx, dz);
     if (d > R || (d > 0.5 && (dx * f.x + dz * f.z) / d < 0.2)) return;
     if (best && best.aim && !aim) return;   // (one you must aim at comes first, however soon the other)
-    if (t < bt || (aim && !best.aim)){ bt = t; best = { line, rec: rec || null, eta: eta ?? null, x, z, aim, by }; }
+    if (t < bt || (aim && !best.aim)){ bt = t; best = { line, rec: rec || null, eta: eta ?? null, x, z, aim, by, dir }; }
   };
   for (const e of enemies){
     if (e.dead || e.converted) continue;
@@ -138,7 +139,7 @@ function threat(){
   R = GUARD_TURN.rangePvp;   // (another player's cut is called as it starts, before their step in)
   for (const fn of sources){
     const list = fn() || [];
-    for (const s of list) take(s.line, s.x, s.z, s.t ?? 0, null, s.t != null ? Math.max(0, s.t) : null);   // (a duel's incoming cut knows when it lands: net/pvp.js)
+    for (const s of list) take(s.line, s.x, s.z, s.t ?? 0, null, s.t != null ? Math.max(0, s.t) : null, false, null, s.dir);   // (a duel's incoming cut knows when it lands: net/pvp.js)
   }
   return best;
 }
@@ -285,7 +286,7 @@ export function updateGuardLine(dt = 0){
   const th = threat(); TH = isGunner() ? null : th; AIM = !isGunner() && aimNear();
   // about to meet a strike, by a parry or on the side the guard is on: the blade goes out to theirs as it comes
   const meet = parryLine(th) || (up && th && th.by && th.eta != null && th.eta <= GUARD_TURN.lead && lineCatch(th.line) && th.line !== 'T' && covers(th.line) ? th.line : null);
-  if (meet && (!d || (held && d.line !== meet))){ const c = lineCatch(meet); player.deflectAnim = { t: 0, dur: 99, pose: null, side: c.side, h: c.h, hold: true, line: meet }; }
+  if (meet && (!d || (held && (d.line !== meet || d.dir !== dirOn(meet, th))))) waitOn(meet, th);
   followBlade(meet && th.by);
   if (held && d.by && !meet) player.deflectAnim = null;   // (it never came: back on guard)
   if (!up){
@@ -312,12 +313,21 @@ export function updateGuardLine(dt = 0){
   if (meet) return;
   // where the blade waits: the line it is on, or (turning) the line it is going to once the turn has begun
   const line = GD.to && now() >= GD.goT ? GD.to : GD.line;
-  if (!line){ if (held) player.deflectAnim = null; return; }
+  if (!line){   // (a lesser foe's blow has no line to guard, but the blade goes to the side it is coming from all the same)
+    const dir = watchChambers(fwd());
+    if (dir && (!d || (held && d.dir !== dir))) player.deflectAnim = { t: 0, dur: 99, pose: null, side: 0, h: 0, hold: true, line: null, dir };
+    else if (held && !dir) player.deflectAnim = null;
+    return;
+  }
   if (d && !held) return;   // a real catch (a bolt, a blow) is playing out: it hands back to the held line after
-  if (held && d.line === line) return;
+  if (held && d.line === line && d.dir === dirOn(line, th)) return;
+  if (lineCatch(line)) waitOn(line, th);
+}
+// the block held on `line`: the form's cover for the way the cut on it is really coming (data/blocks.js), or for that side while nothing is
+const dirOn = (line, th) => th && th.line === line ? th.dir || comingFrom(th.by, line) : line;
+function waitOn(line, th){
   const c = lineCatch(line);
-  if (!c) return;
-  player.deflectAnim = { t: 0, dur: 99, pose: null, side: c.side, h: c.h, hold: true, line };
+  player.deflectAnim = { t: 0, dur: 99, pose: null, side: c.side, h: c.h, hold: true, line, dir: dirOn(line, th) };
 }
 
 /* ---------------- the crescent on your guard ----------------

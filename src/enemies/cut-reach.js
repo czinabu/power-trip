@@ -12,12 +12,14 @@ import * as THREE from 'three';
 import { G, player } from '../state.js';
 import { crossBlades, foeBlade, knockWeapon } from '../player/jedi/clash.js';
 import { hitReact } from './damage.js';
+import { bladeSegment } from '../player/jedi/bladehit.js';
 import { playerPos } from '../player/helpers.js';
 import { clamp } from '../utils.js';
 
 export const CUT_REACH = {
   body: 0.3,      // m from the middle of the body the blade has got to when nothing is in its way
   guard: 0.6,     // ...and when a guard or a parry is up: where that blade stands
+  touch: 0.12, near: 0.6,   // m between the two blades: they have met; its nearest pass counts from here in
   most: 0.85,     // the stroke is never further along than this when it lands
   steps: 20, accel: 1.7,    // samples along the stroke; how it gathers pace on the way in
   flung: 0.5,     // s a parried weapon hangs out wide, unless it is needed to meet your next cut (enemies/duel.js guardPose)
@@ -44,6 +46,21 @@ function nearBody(e, at){
   }
   return best;
 }
+/* how far along the stroke it first meets the blade you are holding in its way (your block stands where the cut comes in,
+   data/blocks.js), null if it never does */
+const HB = new THREE.Vector3(), HT = new THREE.Vector3(), seg = new THREE.Line3(), S = new THREE.Vector3();
+function reachBlade(e, arc){
+  const R = CUT_REACH; if (!bladeSegment(HB, HT)) return null;
+  seg.set(HB, HT); let best = R.near, bx = null;
+  for (let i = 1; i <= R.steps * 2; i++){
+    const x = i / R.steps / 2 * R.most;
+    putArm(e, arc, x);
+    if (!foeBlade(e, B, T)) return null;
+    for (let j = 0; j <= 12; j++){ P.lerpVectors(B, T, j / 12); const d = seg.closestPointToPoint(P, true, S).distanceTo(P); if (d < best){ best = d; bx = x; } }
+    if (best < R.touch) return bx;
+  }
+  return bx;
+}
 // how far along the stroke the blade first comes within `r` of `at` (its nearest, if it never does)
 function reachOf(e, arc, at, r){
   const R = CUT_REACH; let best = Infinity, bx = 0.5;
@@ -66,7 +83,7 @@ export function paceCut(e, arc, at){
   const R = CUT_REACH, pl = e.plan;
   if (e.held){   // caught: held on your blade
     if (!(G.hitstop > 0) || e.dead || e.state === 'lock') return;
-    if (e.held.arc) putArm(e, e.held.arc, reachOf(e, e.held.arc, playerPos(), R.guard));
+    if (e.held.arc) putArm(e, e.held.arc, reachBlade(e, e.held.arc) ?? reachOf(e, e.held.arc, playerPos(), R.guard));
     crossBlades(e);
     return;
   }
@@ -76,7 +93,8 @@ export function paceCut(e, arc, at){
     const mine = at === playerPos(), left = Math.max(0, (pl.lunge || 0) - (pl.lunged || 0));   // (it has still to step in by this much)
     const g = e.group.position, d = Math.hypot(g.x - at.x, g.z - at.z) || 1;
     AT.set(at.x + (g.x - at.x) / d * left, at.y, at.z + (g.z - at.z) / d * left);
-    pl.meet = reachOf(e, arc, AT, mine && !player.blockHeld && !(player.parryT > 0) ? R.body : R.guard);
+    const up = !mine || player.blockHeld || player.parryT > 0;
+    pl.meet = (mine && up && player.deflectAnim ? reachBlade(e, arc) : null) ?? reachOf(e, arc, AT, up ? R.guard : R.body);
     putArm(e, arc, pl.meet * Math.pow(Math.min(1, k / hitK), R.accel));
   } else if (pl.meet != null){
     const u = clamp((k - hitK) / (1 - hitK), 0, 1);

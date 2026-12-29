@@ -145,11 +145,17 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   (`src/data/poses.js`): high, mid or low, on the weapon side or across the body, two or three per zone and per grip.
   The side comes from where the bolt arrives; bolts down the middle alternate forehand and cross-body, and the height
   rotates mid/high/mid/low so a volley never repeats one block. Each catch snaps in, flicks the bolt away, and hands
-  back to the guard. The form's block decides the hands (see the lore grip above: Makashi and Shien one-handed, most others two-handed). Blocked
-  melee blows use the same catches. A swing in flight keeps the blade (the cut already deflects).
+  back to the guard. The form's block decides the hands (see the lore grip above: Makashi and Shien one-handed, most others two-handed). A
+  blade is met differently (next point). A swing in flight keeps the blade (the cut already deflects).
 
 ## Changes of move
 
+- **Blocking a blade:** every form and grip has its own block for each of nine directions a cut can come in from
+  (`data/blocks.js`: `COVERS` are the poses, `FORM_BLOCKS` how a form takes them, `CUT_FROM` which way each enemy cut comes).
+  `player/jedi/blockdir.js` works out the direction, for the held guard, blocks and parries alike. At contact the block gives
+  at most `BLOCK_GIVE` (`anim/saber.js`) and the foe's weapon is brought the rest of the way (`enemies/cut-reach.js`), so it
+  stays the block it was. A new enemy cut needs its line in `CUT_FROM`. See them all:
+  `node tools/shots/block-dirs.mjs <out>`; test: `npm run smoke:block-dirs`.
 - **Pose inertia** (`src/player/anim/inertia.js`, tuned by `INERTIA`): the pose code may put a joint anywhere it likes
   when the hero changes what he is doing (lands, stops a sprint, starts a cut, comes out of a dash, raises a gun). The
   last step of `animatePlayer` blends it: a joint that jumped carries on from where it was and closes on the new pose

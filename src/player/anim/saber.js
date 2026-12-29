@@ -14,6 +14,7 @@ import { steerSolve } from './steer.js';
 import { STAFF, hiltTurn, saberFistAt } from '../model/weapons.js';
 import { SWING_WEIGHT } from '../../data/swing-weight.js';
 import { strikeReach, cutCurve, cutHand, cutBlade, legLength } from './cut-curve.js';
+import { blockCover } from './blocks.js';
 import { guardTired } from '../jedi/guard-tire.js';
 import { TIRE_YOURS } from '../../data/duel-tire.js';
 
@@ -761,8 +762,9 @@ function pickDeflect(grip, d, form){
    parryContact). The picked cover keeps its character (which side, what angle) but the hand is moved, within the arm's
    reach, and the blade turned just enough that the saber's length passes through the contact point. */
 const ARM_SLACK = 0.04, BLADE_NEAR = 0.3, BLADE_FAR = 1.35;
+const BLOCK_GIVE = { hand: 0.16, turn: 0.4 };   // (m, radians)
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _cc = new THREE.Vector3(), _m = new THREE.Vector3(), _d = new THREE.Vector3();
-function fitContact(R, P, world, staff = false){
+function fitContact(R, P, world, staff = false, keep = false){
   // the contact in chest space AS THE CATCH WILL HAVE THE CHEST: the cover turns the chest by its twist, so undo that
   // turn rather than reading the chest where it happens to stand this frame
   const ch = R.chest;
@@ -792,6 +794,12 @@ function fitContact(R, P, world, staff = false){
       if (miss > 0.02) blade.copy(to);
     }
   }
+  // a block taken for the way a cut comes in stays that block: it gives this much to reach the blade, and theirs is
+  // brought the rest of the way onto it (enemies/cut-reach.js, jedi/clash.js crossBlades)
+  if (keep && P.base){
+    _d.subVectors(hand, P.base.hand); if (_d.length() > BLOCK_GIVE.hand) hand.copy(P.base.hand).addScaledVector(_d.normalize(), BLOCK_GIVE.hand);
+    const a = blade.angleTo(P.base.blade); if (a > BLOCK_GIVE.turn) slerpDir(P.base.blade, _m.copy(blade), BLOCK_GIVE.turn / a, blade);
+  }
   P.flick.multiplyScalar(0.3);   // the flick is for sending a bolt away: against a blade the saber stays on it
   P.flickHand.copy(hand).add(P.flick);
   P.flickBlade.copy(blade).addScaledVector(P.flick, 2.4).normalize();
@@ -804,8 +812,9 @@ export function deflectPose(dt, R, held, grip, form, d){
   const G0 = guardSet(held, grip, form);
   const bg = G0.block, bO = offGuard(held, grip, form, G0, bg);
   if (!d.pose){
-    const p = pickDeflect(grip, d, form);
-    const j = () => d.fixed ? 0 : (Math.random() - 0.5) * 0.06;
+    // (a cut is met by this form's block for the way it comes in; a bolt, or a saber lock, by one of the catches)
+    const p = d.dir && !d.fixed ? blockCover(grip, form, d.dir, dualIn(held) ? offGripIn(held, grip) : null) : pickDeflect(grip, d, form);
+    const j = () => d.fixed || d.dir ? 0 : (Math.random() - 0.5) * 0.06;
     const hand = p.hand.clone().add(_t.set(j(), j(), j()));
     const blade = p.blade.clone().add(_t.set(j() * 2, j() * 2, j() * 2)).normalize();
     d.pose = {
@@ -813,20 +822,20 @@ export function deflectPose(dt, R, held, grip, form, d){
       // the flick carries the hand on and turns the tip further the same way, sending the bolt back out
       flickHand: hand.clone().add(p.flick), flickBlade: blade.clone().addScaledVector(p.flick, 2.4).normalize(),
       from: { hand: saberPose.hand.clone(), blade: saberPose.blade.clone(), twist: saberPose.twist },
-      flick: p.flick.clone(),
+      flick: p.flick.clone(), off: p.off, lean: p.lean,
     };
-    if (d.lock || d.hold || d.by) d.pose.base = { hand: d.pose.hand.clone(), blade: d.pose.blade.clone(), flick: d.pose.flick.clone() };
-    if (d.contact) fitContact(R, d.pose, d.contact, staffIn(held));
+    if (d.lock || d.hold || d.by || d.dir) d.pose.base = { hand: d.pose.hand.clone(), blade: d.pose.blade.clone(), flick: d.pose.flick.clone() };
+    if (d.contact) fitContact(R, d.pose, d.contact, staffIn(held), !!d.dir);
   } else if (d.lock && d.contact){
     // A SABER LOCK tracks the bind every frame: the cover is fitted afresh (from its own unfitted shape, so it never
     // drifts) to where the foe's blade is now, so the two blades stay crossed at the one point as the bind sways
     d.pose.hand.copy(d.pose.base.hand); d.pose.blade.copy(d.pose.base.blade);
-    fitContact(R, d.pose, d.contact, staffIn(held));
+    fitContact(R, d.pose, d.contact, staffIn(held), !!d.dir);
   } else if (d.refit){   // a held guard on a duellist's line turned into the real catch: re-aim the held cover at the blade
     d.refit = false;
     d.pose.from.hand.copy(saberPose.hand); d.pose.from.blade.copy(saberPose.blade); d.pose.from.twist = saberPose.twist;
     if (d.pose.base){ d.pose.hand.copy(d.pose.base.hand); d.pose.blade.copy(d.pose.base.blade); d.pose.flick.copy(d.pose.base.flick); }   // (from its own shape each time, so it never drifts)
-    if (d.contact) fitContact(R, d.pose, d.contact, staffIn(held));
+    if (d.contact) fitContact(R, d.pose, d.contact, staffIn(held), !!d.dir);
   }
   saberPose.met = !!d.by;
   if (d.snap){ d.snap = false; d.t = Math.max(d.t, d.dur * 0.3); }   // a blade on yours: the freeze shows the two of them crossed
@@ -874,11 +883,11 @@ export function deflectPose(dt, R, held, grip, form, d){
   // two-handed catch turned into a twirl lets go with the off hand while the blade wheels (as a two-handed cut's twirl)
   const wheel = !!(sp && sp.twirl && grip === 'regular' && !staffIn(held) && k < 0.6);
   saberPose.two += ((bg.two && !wheel ? 1 : 0) - saberPose.two) * Math.min(1, dt * 14);
-  const off = wheel ? { hand: TWIRL_OFF, pole: OFF_POLE } : bO.off || bg.off || G0.ready.off;
+  const off = wheel ? { hand: TWIRL_OFF, pole: OFF_POLE } : P.off ? { hand: P.off.hand, pole: (bO.off || bg.off).pole } : bO.off || bg.off || G0.ready.off;
   if (off){ saberPose.off.lerp(off.hand, Math.min(1, dt * 12)); saberPose.offPole.lerp(off.pole, Math.min(1, dt * 12)).normalize(); }
   // Jar'Kai: the off blade crosses the catch (the X-block) or, on a bolt, mirrors it
-  if (dualIn(held)){ slerpDir(saberPose.offBlade, (!d.contact && bO.offBlade) || mirror(saberPose.blade, _mo), Math.min(1, dt * 16), saberPose.offBlade); saberPose.offLive = false; }
-  saberPose.lean += ((bg.lean || 0) - saberPose.lean) * Math.min(1, dt * 12);
+  if (dualIn(held)){ slerpDir(saberPose.offBlade, (P.off && P.off.blade) || (!d.contact && bO.offBlade) || mirror(saberPose.blade, _mo), Math.min(1, dt * 16), saberPose.offBlade); saberPose.offLive = false; }
+  saberPose.lean += ((P.lean ?? bg.lean ?? 0) - saberPose.lean) * Math.min(1, dt * 12);
   return { torso: 0 };
 }
 

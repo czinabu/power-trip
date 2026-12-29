@@ -298,7 +298,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
       const parryOk = player.parryT > 0 && !(M && M.window < 1 && player.parryOpen > 0 && player.parryOpen - player.parryT > player.parryOpen * M.window);
       // THE AIMED BLOCK (data/duel-guard.js GUARD_AIM): a strong duellist's cut on a side the guard isn't on goes past it
       const meet = guard && !pierce && melee && !player.holstered ? guardMeets(opts && opts.line, opts && opts.by) : 'covered';
-      if (parryOk || (guard && player.stam > 0 && meet !== 'open')) deflectAnim(contact || V3(fromPos.x, pp.y + 1.4, fromPos.z), opts && opts.line, contact, opts && opts.by);   // (a duellist's strike: caught on its line)
+      if (parryOk || (guard && player.stam > 0 && meet !== 'open')) deflectAnim(contact || V3(fromPos.x, pp.y + 1.4, fromPos.z), opts && opts.line, contact, opts && opts.by, opts && opts.dir);   // (a duellist's strike: caught on its line)
       if (parryOk){
         player.parryT = 0;   // a parry consumes the window
         parryRests();        // ...and steadies a tired guard (jedi/guard-tire.js)

@@ -24,7 +24,7 @@ const STYLE = {
   staff:   [.23,.92,.07,.13,.02,.035],
   jarkai:  [.21,.84,.07,.09,.03,.025],
 };
-const KINDS = new Set(['front','knee','side','punch','elbow']);
+const KINDS = new Set(['front','knee','side','round','punch','elbow']);
 const HAND = new Set(['punch','elbow']);
 const smooth = t => { t=clamp(t,0,1); return t*t*(3-2*t); };
 const mix = (a,b,t) => a+(b-a)*t;
@@ -56,7 +56,7 @@ export function stepLitMelee(){
     const form=FORM_OF[G.stance]||'niman';
     let kind=KINDS.has(p.kickKind)?p.kickKind:'front';
     if(HAND.has(kind)&&!handFree())kind='knee';
-    C=p._litMeleeCue={kind,cue:p.kickKind,side:kind==='side'&&p.kickSide<0?-1:1,P:STYLE[form]||STYLE.niman};
+    C=p._litMeleeCue={kind,cue:p.kickKind,side:p.kickSide<0?-1:1,P:STYLE[form]||STYLE.niman};
   }
   C.left=p.kickT;
   if(p.flip||p.slamming||p.hang||p.mantle||p.airCut)return;
@@ -92,6 +92,9 @@ const LEG = {
   front: [[-1.05,1.35,.09,.25],[-1.48,.12,.10,.10],[-1.38,.24,.10,.10],[-.9,1.16,.09,.30]],
   knee:  [[-.82,1.30,.07,.22],[-1.19,1.42,.12,.12],[-1.10,1.35,.12,.18],[-.78,1.14,.09,.25]],
   side:  [[-.89,1.28,.30,.22],[-1.09,.20,.64,.12],[-1.02,.32,.54,.18],[-.78,1.16,.29,.23]],
+  // A rounder forward strike: knee chambers outward and the shin cuts
+  // across the forward line, not sideways into an empty part of the cone.
+  round: [[-.88,1.48,.49,.25],[-1.36,.32,.17,.04],[-1.19,.46,.12,.12],[-.76,1.28,.38,.28]],
 };
 export function litMeleeLegs(R){
   const M=player._litMelee;
@@ -136,8 +139,8 @@ export function litMeleeTrunk(R){
   const M=player._litMelee;
   if(!M||M.bladeOwns)return;
   const P=M.P, W=M.weight*(M.reply?1.08:1), hand=HAND.has(M.kind);
-  const turn=(hand?-.9: M.kind==='side'?M.side: .55)*P[2]*W;
-  const lean=(hand?.85:M.kind==='knee'?-.43: -1)*P[3]*W;
+  const turn=(hand?-.9: M.kind==='round'?1.35*M.side:M.kind==='side'?M.side: .55*M.side)*P[2]*W;
+  const lean=(hand?.85:M.kind==='knee'?-.43: M.kind==='round'?-.55:-1)*P[3]*W;
   const roll=(hand?.5:-M.side)*P[4]*W;
   offset(R,R.torso.rotation,'y',turn);
   offset(R,R.torso.rotation,'x',lean);

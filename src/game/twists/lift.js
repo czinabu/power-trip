@@ -138,7 +138,11 @@ export default {
       // everybody out from under it first; then, if somebody is following, they wait for them
       const clear = !heroes().some(h => under(h.pos, S, 1.6)), near = heroes().some(h => h.pos.z < S.z);
       let foe = 0; foesIn(S.x, S.z, S.long / 2 + 1, (e, p) => { if (under(p, S, 0.5)) foe++; });
-      if ((clear && !near && (foe || S.through > 2.4)) || (clear && S.through > 5) || S.through > 9){ go(LOOSE); floater(V3(S.x, HELD + 1.6, S.z), 'LET IT GO', '#ffe2a0', 'key'); }
+      if ((clear && !near && (foe || S.through > 2.4)) || (clear && S.through > 5) || S.through > 9){
+        go(LOOSE);
+        // (whoever is under it as it goes looks up at the noise and stands there: walking on, they would be out the other side before it is down)
+        foesIn(S.x, S.z, S.long / 2 + 1, (e, p) => { if (under(p, S, 0.5)) e.stunT = Math.max(e.stunT || 0, TREMBLE + FALL + 0.05); });
+        floater(V3(S.x, HELD + 1.6, S.z), 'LET IT GO', '#ffe2a0', 'key'); }
       return;
     }
     if (S.p === LOOSE && S.t >= TREMBLE + FALL){

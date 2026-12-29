@@ -121,7 +121,7 @@ export function forcePush(){
     aim.dir.set(gp.x - aim.origin.x, 0, gp.z - aim.origin.z);
     if (aim.dir.lengthSq() < 1e-4) aim.dir.copy(f);
     aim.dir.normalize(); f = aim.dir.clone();
-    aim.point = gp.clone(); aim.target = null; aim.floor = false;
+    aim.point = gp.clone(); aim.target = aim.past = null; aim.floor = false;
   }
   const col = stance().blade;
   const lv = lookLevel(), big = grandOf(lv);   // (the stronger the Force, the bigger the sight of it: data/force-grand.js)

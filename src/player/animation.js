@@ -16,6 +16,7 @@ import { stance, maxStam, heldGrip, playerPos, fwd } from './helpers.js';
 import { footDust } from '../fx/footdust.js';
 import { tryAttack, applySwingDamage, applyOffBladeHit, FLOW } from './jedi/combat.js';
 import { swingStep, strikeFrame } from './jedi/weight.js';
+import { CLEAR } from '../data/stand-clear.js';
 import { cutPoint } from './jedi/cutaim.js';
 import { SWING_WEIGHT } from '../data/swing-weight.js';
 const HL = SWING_WEIGHT.look;
@@ -580,7 +581,7 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
       sw.t = rc.from - rc.back * (1 - (1 - q) * (1 - q));
       player.atkT = q < 1 ? Math.max(1e-3, rc.dur - rc.t) : 0;
     } else {
-      const wdt = strikeFrame(sw, swingStep(sw, sdt));   // a held cut waits in its chamber, a light one runs quicker, a heavy slower (jedi/weight.js)
+      const wdt = strikeFrame(sw, swingStep(sw, player.still && sw.struck ? sdt * CLEAR.draw : sdt));   // a held cut waits in its chamber, a light one runs quicker, a heavy slower (jedi/weight.js)
       player.atkT -= wdt;
       sw.t += wdt;
     }

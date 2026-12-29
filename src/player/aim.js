@@ -160,7 +160,12 @@ export function aimFrom(origin){
   const dir = point.clone().sub(origin);
   if (dir.lengthSq() < 0.01) dir.set(Math.sin(G.yaw), 0, Math.cos(G.yaw));
   dir.normalize();
-  const aim = { dir, point, floor: lastAim.floor, target: lastAim.target, origin: origin.clone() };
+  const aim = { dir, point, floor: lastAim.floor, target: lastAim.target, origin: origin.clone(), past: null };
+  // past the foe the crosshair is on, a power goes on the way you are LOOKING: up from the chest to the head of somebody close is a
+  // steep line, and run on as it was it passed over everyone behind him (columnInAim)
+  const locked = player.lockTarget && !player.lockLoose, dh = Math.hypot(lastAim.d.x, lastAim.d.z);
+  if (aim.target && !locked && dynamicCrosshair() && dir.y > 0 && dh > 0.35)
+    aim.past = { s: Math.hypot(point.x - origin.x, point.z - origin.z), y: point.y, slope: Math.max(0, lastAim.d.y / dh) };
   player.aimPitch = Math.asin(Math.max(-1, Math.min(1, dir.y)));
   return aim;
 }
@@ -181,6 +186,8 @@ export function columnInAim(aim, p, y0, y1, r, range, cosLim, vHalf = DEF_V){
   // the aim line's slope; past the spot it meets the floor, the line follows the floor at chest height instead
   const slope = dh > 1e-3 ? dir.y / dh : (dir.y < 0 ? -1e3 : 1e3);
   let lineY = o.y + slope * s;
+  const P = aim.past;
+  if (P && s > P.s) lineY = Math.min(lineY, P.y + P.slope * (s - P.s));   // (behind the one aimed at: aimFrom)
   const steep = dh < 0.35;   // aimed nearly straight up or down: the heading means little, the 3D angle decides
   if (aim.floor && slope < 0){
     const fy = groundAt(p.x, p.z, o.y) + 0.9;

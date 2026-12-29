@@ -55,6 +55,7 @@ const CASES = {
   },
   order(){
     const e = T.fight(3); T.toHold(e);
+    T.until(() => T.order().men.every(m => m.on), 60);   // (the signal runs out from him: whoever stands furthest is taken a moment after the first)
     const O = T.order(), hp = [e.hp]; T.need(O.men.length === 3 && O.men.every(m => m.on) && T.squad().every(a => a.held), 'it did not take the squad');
     T.step(150); const men = T.left(); let gap = 99; for (const a of men) for (const b of men) if (a !== b) gap = Math.min(gap, Math.hypot(a.x - b.x, a.z - b.z));
     T.need(gap > 4 && men.every(m => T.dist(m) > 3), 'they stand ' + gap.toFixed(1) + ' m apart: ' + JSON.stringify(men.map(m => [m.x.toFixed(1), m.z.toFixed(1), T.dist(m).toFixed(1)])) + JSON.stringify(T.squad().map(a => [a.turn.to, a.turnStuck])));

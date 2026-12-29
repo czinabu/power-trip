@@ -56,7 +56,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium
+      # The machine already has every library Chromium needs: this adds fonts and small updates. Usually half a minute, but Ubuntu's
+      # server is sometimes so slow that it took 17 of a group's 40 (2026-12-29), so it gets three minutes and the tests go on without it.
+      - name: Fonts for the browser
+        run: sudo env "PATH=$PATH" timeout -k 10 180 npx playwright install-deps chromium || echo '::warning::The fonts did not download in time; the tests run without them.'
       - name: ${{ matrix.suites }}
         run: node tools/smoke/run.mjs ${{ matrix.suites }}   # (every suite of the group runs, even after one fails)
       - if: failure()

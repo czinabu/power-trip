@@ -1645,7 +1645,7 @@ export const ZONE_WORLDS = {
     mist: { color: 0xc1cdd0, count: 22, opacity: 0.16, height: 1.45 },
     floor: { kind: 'grass', meadow: true, base: 0x748653, hi: 0x91a36a, line: 0x596d47, seed: 19 },
     outer: 0x557052, outskirts: false,
-    ground: { pilgrimage: true, macro: 0.24, wear: 0xc3aa82, drift: 0x829364, foot: 0x495a44, wind: 0.2, streets: PATHS.map(([p, w]) => [...smooth(p, 5).map(([x, z]) => [x / HALF, z / HALF]), w]) },
+    ground: { pilgrimage: true, terrain: { rock: 0x859187, bed: 0x516a71, moss: 0x7e8d57 }, macro: 0.24, wear: 0xc3aa82, drift: 0x829364, foot: 0x495a44, wind: 0.2, streets: PATHS.map(([p, w]) => [...smooth(p, 5).map(([x, z]) => [x / HALF, z / HALF]), w]) },
     grass: { root: 0x506640, tip: 0x94a871, dry: 0xb7aa75, height: [0.3, 0.75], cover: 0.46, density: 0.8, reach: 1.06, wind: 0.5, sway: 0.4, sheen: 0.19 },
     pal: { clay1: 0xd1c1a8, clay2: 0xe5d7be, clay3: 0xbaa98f, stone: 0xd1c1a8, stoneD: 0xa39584, stone2: 0xc8bcac, stone3: 0xe4d8c4, pale: 0xe5d7be, trim: 0xc2a064, tile: 0x3c6078, red: 0x814941, gold: 0xc2a064, goldD: 0x92724c, recess: 0x3c4464,
       wood: 0x8c5c40, woodD: 0x5c3c38, bark: 0x6c4c3c, rock: 0x86968b, rockD: 0x5b6d68, leaf: 0x5c9c5c, pine: 0x3c7c5c, pineD: 0x2c6858, leafL: 0x88b05c, blossom: 0xe8b8c0, grass: 0x74883f, soil: 0x6c5038, bank: 0xa09470, water: 0x759eae, waterD: 0x4b8195, foam: 0xe0e8e2, fall: 0xacdce0,

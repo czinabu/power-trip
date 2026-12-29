@@ -12,6 +12,7 @@ import { remodelKit } from '../remodel-kit.js';
 import { farHaze, toonUnique } from '../ink.js';
 import { templeFront, FRONT, BRIDGE, DEN, DEN_K, HENGE, cliffTop, FALLS } from './tython-kit.js';
 import { landY } from '../../data/zone-tython.js';
+import { pilgrimPavers, northStair } from './tython-path-craft.js';
 import { cedarSilhouette, broadleafSilhouette, broadleafTrunk, elderSilhouette, elderTrunk, gneiss } from './tython-nature.js';
 import { carvedGuardian, stairDetail, guardianPlinth, masonryCrown, portalRelief, facadePiers, tierCornice } from './tython-temple-detail.js';
 
@@ -44,6 +45,9 @@ export const farPine = (r,h,seed=0,lite=false) => cedarSilhouette(r,h,seed,lite?
 const larger = (L, p, k) => ({ ...L, body: (g, mt, x, y, z, o) => L.body(g.scale(k, k, k), mt, p.x + (x - p.x) * k, y, p.z + (z - p.z) * k, o), get S(){ return (g, mt, o) => L.S(g.scale(k, k, k), mt, o); } });
 
 export const WILD_LOOKS = {
+  pilgrimroad(p,L){ loose(L,p.x,p.z,S=>pilgrimPavers(S,L.m,p)); },
+  pilgrimstep(p,L){ northStair(p,L,false); },
+  pilgrimlanding(p,L){ northStair(p,L,true); },
   templeface(p, L){
     const { m, K } = L, F = FRONT, top = F.top, weather = rng(301);
     // Small painted lichen groups sit on sheltered horizontal stone, not on

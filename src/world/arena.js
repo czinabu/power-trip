@@ -458,7 +458,7 @@ function buildWorld(L, T){
 
   const floorTex = tx.floor;
   floorTex.repeat.set(W/9, D/9);
-  const ground = { map: floorTex, mix: ORGANIC.has(T.floor.kind), macro: T.ground?.macro, surf: T.surf, plan: T.ground && PLAN, land: T.land && LAND_GROUND };
+  const ground = { map: floorTex, mix: ORGANIC.has(T.floor.kind), macro: T.ground?.macro, terrain: T.ground?.terrain, surf: T.surf, plan: T.ground && PLAN, land: T.land && LAND_GROUND };
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D, 8, long ? 40 : 8), toonGround(0xffffff, ground));
   FLOOR.value.set(W, D);
   shared.floorLook = { floor: T.floor, mat: () => toonGround(0xffffff, { ...ground, chunk: FLOOR }) };   // (a piece torn out of it: game/routes/forcepath.js)

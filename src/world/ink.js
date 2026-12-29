@@ -46,25 +46,31 @@ export function toon(color, o = {}){
    up. Laid-out floors (flagstones, deck plates, boards) keep their grid and only get the patches. */
 const groundCache = new Map();
 export function toonGround(color, o = {}){
-  const id = color + '|' + (o.map ? o.map.uuid : '') + '|' + (o.mix ? 1 : 0) + '|' + (o.macro ?? 0.08) + (o.surf ? '|' + (o.surf.id ||= ++surfId) : '') + (o.plan ? '|p' : '') + (o.land ? '|l' : '') + (o.chunk ? '|c' : '');
+  const id = color + '|' + (o.map ? o.map.uuid : '') + '|' + (o.mix ? 1 : 0) + '|' + (o.macro ?? 0.08) + (o.surf ? '|' + (o.surf.id ||= ++surfId) : '') + (o.plan ? '|p' : '') + (o.land ? '|l' : '') + (o.chunk ? '|c' : '') + (o.terrain ? '|terrain' : '');
   if (groundCache.has(id)) return groundCache.get(id);
   const m = new THREE.MeshToonMaterial({ color, gradientMap: ramp() });
   if (o.map) m.map = o.map;
   const macro = (o.macro ?? 0.08).toFixed(3), mix = o.mix && o.map;
   // a world with painted surfaces (o.surf): its shadows take the same lean on the ground, and o.plan ({ value: texture }, size)
   // lays the arena's painted plan over the tile (world/groundplan.js)
-  const S = o.surf, plan = o.plan, land = o.land;   // (o.land: the country past the edge, world/beyond.js)
+  const S = o.surf, plan = o.plan, land = o.land, terrain = o.terrain;   // (o.land: the country past the edge, world/beyond.js)
   // o.chunk ({ value: the floor's size }): the same ground on a piece torn out of it (world/chunks.js), wherever that has got to:
   // its top is drawn as the patch it came from (aHome: where that was, and how it's turned), its sides in their own colours
   // (aSkin), with the Force's light on them (aLit)
   const chunk = o.chunk;
+  // Terrain is opt-in: one coherent sampled rock face/grass shader, without a texture or mesh pass on existing worlds.
   m.onBeforeCompile = sh => {
     if (S) sh.uniforms.uShade = shadeOf(S);
     if (chunk) sh.uniforms.uFloor = chunk;
     if (plan){ sh.uniforms.uPlan = plan.tex; sh.uniforms.uPlanSize = plan.size; }
     if (land) Object.assign(sh.uniforms, land.U);
-    sh.vertexShader = 'varying vec3 vGWorld;\n' + sh.vertexShader
-      .replace('#include <project_vertex>', '#include <project_vertex>\n  vGWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    if (terrain) {
+      sh.uniforms.uGroundRock = {value:new THREE.Color(terrain.rock)};
+      sh.uniforms.uGroundBed = {value:new THREE.Color(terrain.bed)};
+      sh.uniforms.uGroundMoss = {value:new THREE.Color(terrain.moss)};
+    }
+    sh.vertexShader = 'varying vec3 vGWorld;\n' + (terrain ? 'varying float vGroundUp;\n' : '') + sh.vertexShader
+      .replace('#include <project_vertex>', '#include <project_vertex>\n  vGWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;' + (terrain ? '\n  vGroundUp = normalize(mat3(modelMatrix) * normal).y;' : ''));
     if (chunk) sh.vertexShader = 'attribute vec4 aSkin;\nattribute vec4 aHome;\nattribute vec3 aLit;\nuniform vec2 uFloor;\nvarying vec4 vSkin;\nvarying vec3 vLit;\n' + sh.vertexShader
       .replace('#include <uv_vertex>', `#include <uv_vertex>
   vec2 gHome = aHome.xy + vec2(aHome.z * position.x + aHome.w * position.z, aHome.z * position.z - aHome.w * position.x);
@@ -76,6 +82,7 @@ export function toonGround(color, o = {}){
     sh.fragmentShader = `varying vec3 vGWorld;${chunk ? '\nvarying vec4 vSkin;\nvarying vec3 vLit;' : ''}
       ${S ? 'uniform vec3 uShade; const float vHatch = 0.0, uHatch = 0.0;' : ''}
       ${plan ? 'uniform sampler2D uPlan; uniform vec2 uPlanSize;' : ''}
+      ${terrain ? 'varying float vGroundUp; uniform vec3 uGroundRock, uGroundBed, uGroundMoss;' : ''}
       float gHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float gNoise(vec2 p){
         vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f);
@@ -93,7 +100,26 @@ export function toonGround(color, o = {}){
         diffuseColor *= gTex;
       #endif
       float gMac = gNoise(vGWorld.xz * 0.025) * 0.65 + gNoise(vGWorld.xz * 0.08 + 7.0) * 0.35;
-      diffuseColor.rgb *= 1.0 + (gMac - 0.5) * 2.0 * ${macro};${plan ? `
+      diffuseColor.rgb *= 1.0 + (gMac - 0.5) * 2.0 * ${macro};
+      ${terrain ? `
+      // Horizontal weathering and sloping sediment occur in world metres,
+      // only on real steep hillside faces. Gentle slopes and walking pads
+      // keep the ordinary painted grass. The ground plan is still overlaid
+      // at the same original coordinates so route navigation stays clear.
+      float rise = 1.0 - clamp(vGroundUp, 0.0, 1.0);
+      float exposure = smoothstep(0.10,0.43,rise);
+      if(exposure > 0.0){
+        vec3 wp = vGWorld;
+        float roll = gNoise(wp.xz*0.054 + vec2(wp.y*0.021,0.0));
+        float broken = gNoise(wp.xz*0.13 + vec2(wp.y*0.10,-wp.y*0.04));
+        float beds = 0.5+0.5*sin(wp.y*0.92 + roll*4.9 + sin(wp.x*0.065+wp.z*0.021)*2.0);
+        float cuts = 0.5+0.5*sin(wp.y*2.3+roll*4.0+broken*1.8);
+        vec3 slate = mix(uGroundBed,uGroundRock,smoothstep(0.13,0.88,0.64*beds+0.36*broken));
+        slate *= 0.92+0.15*roll-0.13*smoothstep(0.72,0.97,cuts);
+        // Lichen tints the shallow shelf shoulders, not the vertical rock.
+        float ledge = (1.0-smoothstep(0.28,0.55,rise))*smoothstep(0.46,0.80,roll+0.13*broken);
+        diffuseColor.rgb = mix(diffuseColor.rgb,mix(slate,uGroundMoss,ledge*0.70),exposure);
+      }` : ''}${plan ? `
       { vec4 gp = texture2D(uPlan, vec2(vGWorld.x / uPlanSize.x + 0.5, 0.5 - vGWorld.z / uPlanSize.y));${land ? '\n        gp.a *= smoothstep(0.0, 5.0, uLandHalf.x - abs(vGWorld.x)) * smoothstep(0.0, 5.0, uLandHalf.y - abs(vGWorld.z));' : ''}
         diffuseColor.rgb = mix(diffuseColor.rgb, gp.rgb * (0.75 + 0.25 * diffuseColor.rgb / max(diffuse, 1e-3)), gp.a); }` : ''}
       ${land ? land.BODY : ''}${chunk ? `
@@ -104,7 +130,7 @@ export function toonGround(color, o = {}){
       totalEmissiveRadiance += vLit * (gTop ? smoothstep(1.55, 1.9, vSkin.a) * 0.3 : vSkin.a);`);
     if (S) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + SHADE_GLSL);
   };
-  m.customProgramCacheKey = () => 'toon-ground' + (mix ? 'm' : '') + macro + (S ? 's' : '') + (plan ? 'p' : '') + (land ? 'l' : '') + (chunk ? 'c' : '');
+  m.customProgramCacheKey = () => 'toon-ground' + (mix ? 'm' : '') + macro + (S ? 's' : '') + (plan ? 'p' : '') + (land ? 'l' : '') + (chunk ? 'c' : '') + (terrain ? 't' : '');
   groundCache.set(id, m);
   return m;
 }

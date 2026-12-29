@@ -7,11 +7,13 @@
 import { shared } from '../state.js';
 import { MISSIONS } from '../data/missions.js';
 import { sideQuest, SIDE_PREFIX } from '../data/side-quests.js';
-import { DUEL_FLOOR } from '../data/map-scale.js';
+import { DUEL_FLOOR, GROW } from '../data/map-scale.js';
 
-/* where they are, [x, z], as the map was laid out */
+/* where they are, [x, z], as the map was laid out. Only on the maps given the room for it (GROW): on a smaller one, cover kept off the spot
+   is cover pushed into the middle of the sandbox's own fights */
 export function duelSpots(layout, cut){
   const out = [], add = at => { if (Array.isArray(at) && typeof at[0] === 'number' && !out.some(p => p[0] === at[0] && p[1] === at[1])) out.push([at[0], at[1]]); };
+  if (!GROW[layout]) return [];
   const from = cut ? [sideQuest(SIDE_PREFIX + cut)] : Object.values(MISSIONS).filter(m => m && m.level && m.level.layout === layout);
   for (const m of from) for (const o of (m && m.objectives) || []){
     if (o.kind === 'duel' && o.at) Array.isArray(o.at) ? add(o.at) : Object.values(o.at).forEach(add);   // (a place of its own for each hero)

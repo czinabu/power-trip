@@ -19,6 +19,7 @@ import { normalizeHubSpot } from './hub-save.js';
 import { startLevel } from './flow.js';
 import { carryStoryKit } from './carry.js';
 import { playerPos, fwd } from '../player/helpers.js';
+import { players } from '../player/players.js';
 import { findClearSpawn, groundAt, spotBlocked } from '../world/collision.js';
 import { loadInto } from '../ui/loading.js';
 import { showBanner } from '../ui/banners.js';
@@ -173,14 +174,15 @@ export async function goWing(to, viaDoor, stay){
 }
 
 /* the station you're standing at, if any (nearest, within its reach, roughly in front of you) */
+const BEHIND = 1;   // m further off it still works while a partner stands at it: they are solid, and could keep you from the helm of your own ship
 function pickNear(){
   if (!G.hub || G.mode !== 'play' || G.paused || G.skillSelect || G.cutscene || G.duel || shared.lesson || shared.handsFull) return null;   // (a duel in the ring: no station prompts under the fighters)
   const pp = playerPos(), p = hubLocal(G,pp.x,pp.z), f = fwd();
   let best = null, bd = Infinity;
   for (const s of hubWing().stations){
     if (s.when && !s.when()) continue;   // (a station that waits for something: the apprentice's post, allies/apprentice.js)
-    const dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz);
-    if (d > (s.r || 3.2)) continue;
+    const dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz), reach = s.r || 3.2;
+    if (d > reach && (d > reach + BEHIND || !players.some(o => { if (o.local || !o.here) return false; const q = hubLocal(G, o.pos.x, o.pos.z); return Math.hypot(s.x - q.x, s.z - q.z) < reach; }))) continue;
     const face = d < 1.2 ? 1 : (dx * f.x + dz * f.z) / d;
     if (face < -0.2) continue;
     if (d < bd){ bd = d; best = s; }

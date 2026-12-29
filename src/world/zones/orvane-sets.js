@@ -2,8 +2,8 @@
 /* THE SALT FLATS' SET PIECES: what world/zone-stream.js puts down whole, once, with the arena, and never drops: the town, the wreck, the
    salt works, the mirror, the long bones and the loose stones. A town on open salt is seen from everywhere, so there is nothing to win by
    building it street by street.
-     · SALT HOLLOW is the very town of the Mandalorian's story: the same builder (arenas/outpost.js), pulled apart to the same size
-       (data/map-scale.js), and the same look (arenas/outpost-look.js). Change it there and it changes here;
+     · SALT HOLLOW is the very town of the Mandalorian's story: the same builder (arenas/outpost.js), pulled apart to a size
+       of its own (TOWN_WIDE), and the same look (arenas/outpost-look.js). Change it there and it changes here;
      · THE WRECK is the prologue's freighter by day (arenas/saltflats.js), built round the middle and carried out to where it lies;
      · THE SALT WORKS is the row of ponds past the town's edge in its missions (world/salt.js), solid here, and twice as long.
    buildOrvaneSets lays them and their collision; paintOrvaneSets (world/remodel.js) gives the first two their looks. */
@@ -11,7 +11,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shared, solids, pillars, barrels } from '../../state.js';
-import { GROW } from '../../data/map-scale.js';
 import { MISSION_WORLDS } from '../../data/worlds.js';
 import { WRECK, WORKS, MIRROR, BONES, MESAS, ARCHES, ROADS, TOWN, saltY } from '../../data/zone-orvane.js';
 import { qualityLevel } from '../../engine/quality.js';
@@ -28,7 +27,7 @@ import { agave, rng } from '../shapes.js';
 import { offLine } from './orvane-plan.js';
 
 const WRECK_PAL = () => ({ ...MISSION_WORLDS.saltflats.pal, salt: 0xf6ece2 });
-const PI = Math.PI, AUTHORED = 60;
+const PI = Math.PI, AUTHORED = 60, TOWN_WIDE = 80;   // (m across: the flats' roads, pad and stones are laid round a town this wide, so it doesn't grow with the missions' own)
 const SETS = { town: null, wreck: null };
 const picture = m => { Object.assign(m.userData, { noBake: true, passThrough: true, noOutline: true, noDetail: true, noSolid: true, noLens: true }); return m; };
 
@@ -37,7 +36,7 @@ export function buildOrvaneSets(L){
   // ---- SALT HOLLOW, in the middle ----
   { const P = MISSION_WORLDS.outpost.pal, mark = spreadMark(); shared.arenaHalf = shared.arenaHalfZ = AUTHORED / 2;
     buildOutpostArena({ ...L, layout: 'outpost', arena: AUTHORED, pal: P }); SETS.town = shared.anchors;
-    spreadBuilt(GROW.outpost / AUTHORED, AUTHORED, mark); }
+    spreadBuilt(TOWN_WIDE / AUTHORED, AUTHORED, mark); }
   // ---- THE FREIGHTER, built round the middle and carried out ----
   { const P = WRECK_PAL(), g = new THREE.Group(), s0 = solids.length, p0 = pillars.length, b0 = barrels.length, k0 = shared.spots.length, [x, z] = WRECK.at;
     g.name = 'orvane-wreck'; shared.arenaGroup = g; shared.arenaHalf = shared.arenaHalfZ = WRECK.half;

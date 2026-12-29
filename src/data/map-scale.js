@@ -23,7 +23,7 @@ export const GROW = {
   destroyer: 96,
 };
 
-/* DUEL FLOOR — open floor round the spot where a story duel is fought (the mission's `at`), on every map that has one. Nothing the
+/* DUEL FLOOR — open floor round the spot where a story duel is fought (the mission's `at`), on every map in GROW that has one. Nothing the
    game adds to a map by itself goes inside `r` m of it: no cover, raised deck or landmark. On a SPREAD map the builder's own
    smaller props are pushed out as well, to `push` m from it, as long as they are no wider than `most` m and find free floor there;
    walls and buildings stay where they are. */

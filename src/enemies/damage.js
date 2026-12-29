@@ -66,6 +66,10 @@ import { woodOn } from '../game/wood.js';
 
 /* opts.launch === false: a blow with no rocket behind it (the Mandalorian's fists, knee and blade). It never floors or
    throws a live foe (the caller staggers or shoves it), and a foe it kills crumples where it stands instead of flying. */
+/* opts.drop: a kick or a rifle's stock (DROPS). Whoever stands takes it as any blow of its knock, but whoever it kills drops
+   where they stood: only the Force, a blast or a jetpack behind the blow throws a body. */
+export const DROPS = { drop: true };
+const drops = (opts) => !!opts && (opts.launch === false || !!opts.drop);
 /* opts.shove: a blade's blow (data/config.js player.saberShove): whatever it floors or kills goes no faster than this
    across the ground, and only a little up: a heavy stagger and a short shove, not a launch. */
 /* opts.slide: a Force shove (Force Push and Pull, the saber lock's Force shove). Whatever it is too light to floor (or can
@@ -158,7 +162,7 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     cut = P ? [P.mask, ...packCuts(P.at)] : 0;
     if (P) e.cutHint = { dir: P.dir, at: P.at, t: G.gt };   // which way the pieces go when the host's word arrives (net/foes.js)
   }
-  queueHit(e, dmg, knockDir, knockPow, isFinisher, tick, opts && opts.shove, opts && opts.blade, opts && opts.bodyShield, opts && opts.slide, takesRoles(e) && !tick ? roleTags(e, opts) : 0, cut, opts && opts.power, fallCode(opts && opts.fall));   // (a raid boss: what kind of blow it was, seen from here: boss/roles.js)
+  queueHit(e, dmg, knockDir, knockPow, isFinisher, tick, opts && opts.shove, opts && opts.blade, opts && opts.bodyShield, opts && opts.slide, takesRoles(e) && !tick ? roleTags(e, opts) : 0, cut, opts && opts.power, fallCode(opts && opts.fall), drops(opts));   // (a raid boss: what kind of blow it was, seen from here: boss/roles.js)
   if (kill && opts && opts.blade) earnForce('kill');
   if (kill){ flowKill(e, knockDir); e.netKillT = G.gt; }   // (a blow that will kill it feeds the guest's own flow meter: player/gunner-flow.js)
   if (tick){   // a flame or a held power: embers and pooled numbers, no freeze
@@ -333,7 +337,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     if (e.warbringer && !e.converted) breakLine(e.group.position, e, ORDERS.rout.champion);   // ...and the Warbringer's fall is felt further
     const d = knockDir ? knockDir.clone().setY(0) : fwd();
     if (opts && opts.fall && shotFall(e, d, opts.fall)){   // shot down: how depends on the gun (enemies/shotreact.js)
-    } else if (opts && opts.launch === false){   // folds up and drops: a step back with the blow, then onto its back
+    } else if (drops(opts)){   // folds up and drops: a step back with the blow, then onto its back
       e.crumple = true;
       e.vel.copy(d.multiplyScalar(Math.min(knockPow || 0, 8) * 0.35));
       e.vel.y = 1.5;
@@ -436,7 +440,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (cast === 'judge' && !e.dead) stormLock(e);
   // ECHO STRIKE boon — the blow rings out a second time for 40% (only if the first didn't kill; guarded vs recursion)
   if (player.boon && player.boon.echo && !byAlly && !guest && !tick && knockDir && !e.dead && !e._echoing && dmg > 0){
-    e._echoing = true; damageEnemy(e, dmg*0.4, knockDir, 0, false, false); e._echoing = false;
+    e._echoing = true; damageEnemy(e, dmg*0.4, knockDir, 0, false, false, drops(opts) ? DROPS : undefined); e._echoing = false;
   }
 }
 

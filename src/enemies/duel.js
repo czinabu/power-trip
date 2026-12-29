@@ -17,7 +17,7 @@ import { spawnHitSpark, spawnGroundShock } from '../fx/vfx.js';
 import { G, enemies, player, isGunner } from '../state.js';
 import { fwd, playerPos, stance } from '../player/helpers.js';
 import { formPostureMul } from '../player/jedi/fury.js';
-import { staggerEnemy, damageEnemy, flinchEnemy, windupSound } from './damage.js';
+import { DROPS, staggerEnemy, damageEnemy, flinchEnemy, windupSound } from './damage.js';
 import { hurtPlayer } from '../player/damage.js';
 import { enemyDmgScale } from '../game/survival.js';
 import { showBanner } from '../ui/banners.js';
@@ -61,10 +61,10 @@ const GUARDING = { chase: 1, recover: 1 };
 const GUARD_ANG = { R: 0, H: 90, L: 180, Lo: 270 };   // where on the clock each guard's arc is centred (DUEL.arc)
 const angDist = (a, b) => Math.abs((((a - b) % 360) + 540) % 360 - 180);
 /* where on the clock round the body an angle cut arrives (DUEL.arc): its angle, carried toward the top for a high flat
-   cut and the bottom for a low one; null for a keyed cut (thrust, back strike, finisher, riposte), which keeps its line */
+   cut and the bottom for a low one; null for a keyed cut (thrust, back strike, the string's own finisher, riposte), which keeps its line */
 export function arrival(sw){
   const pat = sw && sw.pat;
-  if (!pat || pat.ang == null || sw.riposte || sw.step === 2 && !sw.flick) return null;
+  if (!pat || pat.ang == null || sw.riposte) return null;
   const A = DUEL.arc, c = Math.abs(Math.cos(pat.ang * Math.PI / 180));
   const to = pat.h === 'high' ? 90 : pat.h === 'low' ? 270 : null;
   if (to == null) return pat.ang;
@@ -114,8 +114,8 @@ export function drainBreath(e, amt){
    the far side (D sweeps left → right, so it arrives on the LEFT), the overhead and finisher come down HIGH. */
 export function cutLine(sw){
   if (!sw || !sw.pat) return 'H';
-  if (sw.step === 2 || sw.riposte) return 'H';
-  return patLine(sw.pat);
+  if (sw.riposte && !sw.ripLine) return 'H';
+  return patLine(sw.pat);   // (the third cut too, when you aimed it: it was answered as an overhead whatever side it came from)
 }
 // the line a cut pattern comes in on, whatever the swing
 function patLine(pat){
@@ -1563,7 +1563,9 @@ export function lockKick(){
   player.stam -= DUEL.lock.kickStam; player.stamDelay = stamDelay();
   if (!isGunner()){ player.kickT = player.kickMax = 0.4; player.kickKind = 'front'; player.kickSide = 1; player.kickReply = false; player.spinLanded = true; }   // visual only: winLock owns this contact
   else { player.meleeT = player.meleeMax = 0.4; player.meleeKind = 'knee'; }
-  winLock('KICKED LOOSE', 22);
+  // under the bar that floors a foe: it reels a step or two, and the Force shove is the one that throws. (A foe the host owns
+  // takes it there as an ordinary kick, which steps it back: enemies/damage.js)
+  winLock('KICKED LOOSE', LOCK.foe.net ? CFG.player.kickStagger.knock : 10, false, false, true);
 }
 // F in a lock: a Force shove at point-blank range
 export function lockPush(){
@@ -1589,7 +1591,7 @@ function breakWonLock(e, K, ax, az){
   e.st += 0.4 + (K.open || 0);
   return true;
 }
-function winLock(label, knock, exact, earned = false){
+function winLock(label, knock, exact, earned = false, kick = false){
   const e = LOCK.foe, pp = playerPos(), g = e.group, K = lockKind();
   const dx = g.position.x - pp.x, dz = g.position.z - pp.z, dl = Math.hypot(dx, dz) || 1;
   const cp = lockContact();   // (taken before the bind is let go: the burst comes off the blades, not your feet)
@@ -1616,11 +1618,11 @@ function winLock(label, knock, exact, earned = false){
     e.st += 0.4 + (K.open || 0); e.posture = 0;
     tutEvent('guardBreak', e);   // winning the bind breaks its guard too
   }
-  if (!exact) knock = Math.max(knock || 0, K.knock || 0);
+  if (!exact && !kick) knock = Math.max(knock || 0, K.knock || 0);
   // The body-bind shove already had 8 damage. If this guard previously
   // would have held, offset the standard stagger x1.5 so a win gives
   // an opening, not extra free shove damage.
-  if (knock) damageEnemy(e, broke && legacyHeld ? 8 / 1.5 : 8, V3(dx / dl, 0, dz / dl), knock, false, false, exact ? { slide: true } : undefined);   // (a Force shove too light to floor it still skids it back, as a push's does)
+  if (knock) damageEnemy(e, broke && legacyHeld ? 8 / 1.5 : 8, V3(dx / dl, 0, dz / dl), knock, false, false, exact ? { slide: true } : kick ? DROPS : undefined);   // (a Force shove too light to floor it still skids it back, as a push's does)
   player.riposteT = CFG.player.riposteTime + 0.3; player.ripLine = null;
   clashFlash(cp, 0xffd24a, true);
   clashSparks(cp, 0xffe27a, 6, { dir: V3(dx / dl, 0.2, dz / dl), cone: 0.8 });

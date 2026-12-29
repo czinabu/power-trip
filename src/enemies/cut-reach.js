@@ -110,14 +110,14 @@ export function paceCut(e, arc, at){
 // ...once more on the body as it is posed, before its hands and its other arm are set on the weapon (enemies/cut-lay.js layCut)
 const LAID = { keys: true }, again = e => paceCut(e, LAID, (e.plan || e.plain || {}).at);
 // a spinning cut: round far enough to be across you as it lands, and then the rest of the way
-export const putSpin = (e, chop) => { if (e.cutLay) e.cutLay.again = null; const m = CUT_REACH.spin; putCut(e, chop < m ? 0.5 * chop / m : 0.5 + 0.5 * (chop - m) / (1 - m)); };   // (its keys: the blade straight out as it comes across you)
+export const putSpin = (e, chop) => { if (e.cutLay && !e.held) e.cutLay.again = null; const m = CUT_REACH.spin; putCut(e, chop < m ? 0.5 * chop / m : 0.5 + 0.5 * (chop - m) / (1 - m)); };   // (its keys: the blade straight out as it comes across you)
 export function spinChop(k, hitK){
   const m = CUT_REACH.spin;
   return k < hitK ? m * Math.pow(k / hitK, 1.35) : m + (1 - m) * (k - hitK) / (1 - hitK);
 }
 
 // a duellist's blow has been stopped on your blade: it holds there while the hitstop does, and only then goes `amt` wide
-export function catchCut(e, arc, parried){ e.held = { arc }; e.thrown = !!parried; }
+export function catchCut(e, arc, parried){ e.held = { arc }; e.thrown = !!parried; if (e.cutLay) e.cutLay.again = again; }
 export function knockAfter(e, amt){ e.knockOff = amt; }
 export function knockDue(e){
   if (G.hitstop > 0) return;

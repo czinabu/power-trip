@@ -118,6 +118,11 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   planted. One-handed forms work the free hand against the blade (`SWING_OFF`): a forehand reaches it out at the foe and
   pulls it back to the hip as the blade comes through; a backhand tucks it in and flings it out the other way. Hit timing,
   durations and damage are untouched.
+- **Wind-ups go behind the head:** side, diagonal and overhead cuts load with the fists by the head and the blade laid
+  back behind it (`BEHIND` in `src/data/windups.js`, a depth per form; `anim/windups.js`), so the side reads. Only the
+  chamber moves, never the times or the strike. The blade must come out by the side that was asked for: laid straight
+  back it is half a turn from the strike, and the shortest way there can be the wrong one, so the chamber names the way
+  (`via`, `cut-curve.js`). Cuts at the legs and rising cuts load low; the staff's overhead keeps its own chamber.
 - **The whip is the flow:** smoothing the arms must not even out the blade. What reads as fluid is the tip hanging back,
   whipping through contact and gliding out, so a strike should be over in about six frames at half its top speed, not
   nine (`accel`, `lag`, `B_MOST`). The blade never stands still at the end of a cut either: the way back begins before

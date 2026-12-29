@@ -62,6 +62,54 @@ if (!ONLY || ONLY.includes('friend')){
   try { console.log('ok   friend ' + JSON.stringify(await page.evaluate(`(${friend})()`))); } catch(e){ bad++; console.log('FAIL friend: ' + e.message.split('\n').slice(0, 3).join(' ')); }
   await page.close();
 }
+/* THE SIDE YOU ASKED FOR — clicking fast while you change sides, every cut comes in from the side of the last click before it, the third of
+   the string too, a guard never catches the blade in its wind-up (it is on the wrong side of the cut then), and out of a wind-up
+   behind the head the blade comes round by the side that was asked for (data/windups.js) */
+const sides = (form) => {
+  const { G, enemies, player, keys, simWatch } = GAME, n = { cuts: 0, wrong: 0, met: 0, windup: 0, line: 0, round: 0, about: 0 };
+  const V = GAME.camera.position.constructor, A = new V(), B = new V(); let was = null;
+  G.loadout = [form, null, null]; GAME.switchStance(form, true); G.stance = form;
+  let e = null;
+  const enter = () => { T.clear(); T.step(40); T.put(0, 0); GAME.spawnEnemy('duelist', T.P().clone().set(0, 0, 3), {}); e = enemies.at(-1); e.gearCd = 1e9; T.until(() => e.state !== 'spawn', 400); e.group.rotation.y = Math.PI; };
+  enter();
+  simWatch.blades = (x, sw, at, state) => {
+    if (state === 'strike') return;
+    n.met++; if (sw.t / sw.dur < sw.anim.wind) n.windup++;
+    if (sw.reads && sw.reads.get(x) && sw.reads.get(x).line && !sw.riposte && sw.pat.line && sw.reads.get(x).line !== sw.pat.line) n.line++;
+  };
+  let side = 'a', hold = 25, next = 0, last = null, cur = null;
+  for (let f = 0; f < 1500; f++){
+    if (e.dead || !enemies.includes(e)) enter();   // (a cut in the back ends one: another steps in)
+    if (e.state === 'lock'){ T.step(1); continue; }
+    e.posture = 0; e.breath = 1e3; e.hp = e.maxHp = 1e5; player.stam = 100;
+    G.yaw = Math.atan2(e.group.position.x - T.P().x, e.group.position.z - T.P().z); G.pitch = 0;
+    const d = T.dist(e.group.position); if (d > 2.4 || d < 1.4) T.by(e, 2);
+    if (--hold <= 0){ side = side === 'a' ? 'd' : 'a'; hold = 20 + (f * 7) % 40; }
+    keys.a = side === 'a'; keys.d = side === 'd';
+    const click = f >= next; if (click){ T.down(); last = side; next = f + 8 + f % 4; }
+    T.step(1); if (click) T.up();
+    // (the blade's line against the hero, as it goes from pointing behind him to pointing ahead in the stroke: -x is his right)
+    const sw = player.swing, on = sw && sw.anim && !sw.riposte && !sw.recoil && !sw.spin && !sw.anim.spin && sw.t / sw.dur >= sw.anim.wind && sw.t / sw.dur <= sw.anim.ts + 0.03;
+    if (on){
+      GAME.duel.bladeSegment(A, B); player.group.worldToLocal(A); player.group.worldToLocal(B); B.sub(A).normalize();
+      if (was && was.sw === sw && was.z < 0 && B.z >= 0){ n.round++; const x = was.x + (B.x - was.x) * was.z / (was.z - B.z); if ((sw.dir === 'left' && x > 0.15) || (sw.dir === 'right' && x < -0.15)) n.about++; }
+      was = { sw, x: B.x, z: B.z };
+    } else was = null;
+    if (player.swing && player.swing !== cur){ cur = player.swing; if (!cur.riposte){ n.cuts++; if (cur.dir !== (last === 'a' ? 'left' : 'right')) n.wrong++; } }
+  }
+  keys.a = keys.d = false; simWatch.blades = null;
+  T.need(n.cuts > 15 && n.met > 6, 'hardly a cut was made or met: ' + JSON.stringify(n));
+  T.need(n.wrong <= n.cuts * 0.05, 'cuts came in from a side you had left: ' + JSON.stringify(n));   // (a press thrown out by a blade's recoil still leaves the odd one)
+  T.need(!n.windup, 'a guard caught the blade in its wind-up: ' + JSON.stringify(n));
+  T.need(n.round > 5 && !n.about, 'a blade came round by the wrong side out of its wind-up: ' + JSON.stringify(n));
+  T.need(!n.line, 'a guard answered a side cut on another line: ' + JSON.stringify(n));
+  return n;
+};
+if (!ONLY || ONLY.includes('sides')){
+  const page = await steppedPage(browser, 'jedi', errors);
+  for (const f of ['niman', 'djemso', 'staff']) try { console.log('ok   sides ' + f + ' ' + JSON.stringify(await page.evaluate(`(${sides})(${JSON.stringify(f)})`))); } catch(e){ bad++; console.log('FAIL sides ' + f + ': ' + e.message.split('\n').slice(0, 3).join(' ')); }
+  await page.close();
+}
 // a FINISHER sweeps over a second duellist standing by: its beats ride through blades, so that one can't block them either
 const standby = () => {
   const { G, enemies, player, simWatch } = GAME, n = { finishers: 0, reached: 0, blocked: 0 };

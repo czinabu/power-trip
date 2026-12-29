@@ -127,13 +127,13 @@ function hostTick(){
 on('hits', (m) => {
   if (net.role !== 'host') return;
   let felled = false;
-  for (const [id, dmg, kx, kz, kpow, fin, tick, shove, blade, shield, slide, roles, cut, cast, fall] of m.h || []){
+  for (const [id, dmg, kx, kz, kpow, fin, tick, shove, blade, shield, slide, roles, cut, cast, fall, drop] of m.h || []){
     if (id === 'B'){ if (shared.boss && !shared.boss.net){ striker.p = partnerMate(m.from); try { damageBoss(dmg, !!tick); } finally { striker.p = null; } } continue; }   // the boss
     const e = enemies.find(o => o.nid === id);
     if (!e || e.dead) continue;
     MERC.guest = true; MERC.from = m.from; MERC.struck = false; striker.p = partnerMate(m.from);   // (a yielded foe struck down here is that guest's deed, not this hero's: game/alignment.js)
     const pinned = e.suppT > G.gt;   // (the guest's KILL CONFIRMED asks: game/creed.js)
-    try { damageEnemy(e, dmg, kx || kz ? V3(kx, 0, kz) : null, kpow, !!fin, !!tick, shove || shield || slide || cast || fall || e.fin || blade ? { gash: !!blade, fall: fallOf(fall), shove: shove || undefined, power: POWER_IDS[cast] || undefined, bodyShield: !!shield, slide: slide === -1 ? true : slide > 0 ? slide : undefined, rt: roles || 0 } : undefined); }   // (rt: a raid boss's role tags from the guest's screen, boss/roles.js)   // (shield: a bolt the guest's held body caught; slide: their Force shove, which skids what it can't floor)
+    try { damageEnemy(e, dmg, kx || kz ? V3(kx, 0, kz) : null, kpow, !!fin, !!tick, shove || shield || slide || cast || fall || drop || e.fin || blade ? { gash: !!blade, drop: !!drop, fall: fallOf(fall), shove: shove || undefined, power: POWER_IDS[cast] || undefined, bodyShield: !!shield, slide: slide === -1 ? true : slide > 0 ? slide : undefined, rt: roles || 0 } : undefined); }   // (rt: a raid boss's role tags from the guest's screen, boss/roles.js)   // (shield: a bolt the guest's held body caught; slide: their Force shove, which skids what it can't floor)
     finally { MERC.guest = false; MERC.from = null; striker.p = null; }
     if (blade && !tick && !e.dead && skilled(e)) foeGives(e, 'cut', kx, kz);   // (their cut drives it back, as the host's own does: enemies/duel-ground.js)
     if (MERC.struck){ MERC.struck = false; tellGuestStruck(m.from); }

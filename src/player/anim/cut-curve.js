@@ -30,6 +30,8 @@ export function strikeReach(hand, blade, two, k, side = 1){
 }
 
 const angle = (a, b) => Math.acos(THREE.MathUtils.clamp(a.dot(b), -1, 1));
+// (`C.via`: the side a deep chamber's blade comes round by, anim/windups.js. Laid back across behind the head it is past half
+// a turn from the strike, and the shortest way there would bring the cut in from the other side)
 // the handles for keys c → s → f; `op(a, b, t, out)` goes between two of them (round the pivot, or round the sphere)
 export function cutCurve(C, S, F, pivot){
   const h = { pivot, c1: V(), s0: V(), s1: V(), f1: V(), bc1: V(), bs0: V(), bs1: V(), bf1: V() };
@@ -41,13 +43,15 @@ export function cutCurve(C, S, F, pivot){
   h.s0.copy(S.hand).addScaledVector(go, -l1 / 3); h.s1.copy(S.hand).addScaledVector(go, l2 / 3);
   arcLerp(C.hand, S.hand, 1 / 3, pivot, h.c1); arcLerp(F.hand, S.hand, 1 / 3, pivot, h.f1);
   // the blade: the same on the sphere of directions
-  const t1 = angle(C.blade, S.blade), t2 = angle(S.blade, F.blade);
-  slerpDir(C.blade, S.blade, 0.9, _x); _d.subVectors(S.blade, _x).normalize();
+  const t1 = C.via ? angle(C.blade, C.via) + angle(C.via, S.blade) : angle(C.blade, S.blade), t2 = angle(S.blade, F.blade);
+  if (C.via) slerpDir(C.via, S.blade, 0.8, _x); else slerpDir(C.blade, S.blade, 0.9, _x);
+  _d.subVectors(S.blade, _x).normalize();
   slerpDir(S.blade, F.blade, 0.1, _x); _e.subVectors(_x, S.blade).normalize();
   go.addVectors(_d, _e); if (go.lengthSq() < 0.05) go.copy(_e);
   go.cross(S.blade).negate().normalize();   // (the axis it turns about: blade × way)
   h.bs0.copy(S.blade).applyQuaternion(_q.setFromAxisAngle(go, -t1 / 3)); h.bs1.copy(S.blade).applyQuaternion(_q.setFromAxisAngle(go, t2 / 3));
-  slerpDir(C.blade, S.blade, 1 / 3, h.bc1); slerpDir(F.blade, S.blade, 1 / 3, h.bf1);
+  if (C.via) slerpDir(C.blade, C.via, Math.min(1, t1 / 3 / Math.max(0.05, angle(C.blade, C.via))), h.bc1); else slerpDir(C.blade, S.blade, 1 / 3, h.bc1);
+  slerpDir(F.blade, S.blade, 1 / 3, h.bf1);
   return h;
 }
 const _p0 = V(), _p1 = V(), _p2 = V();

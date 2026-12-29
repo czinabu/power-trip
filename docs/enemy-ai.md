@@ -145,6 +145,13 @@ frame per living duellist.
   thrust. Each has a wind-up pose that shows where it comes from, a follow-through, a chest turn, a lean, a hip drop and
   a step that goes the way it sweeps. `windupPose` / `strikePose` in `enemies/duel.js` play them; a string flows, each
   cut winding up from where the last one ended. `tools/enemy-lab.html?cut=all&only=acolyte,duelist` loops them all.
+- **What a blow looks like:** three keys a cut, as the hero's own have (`src/data/cut-keys.js`): the weapon out on the side it will come
+  from, on you as it lands, and out the far side. `enemies/cut-lay.js` draws them over the arm's plain angles for every foe that strikes
+  up close (sabers, both grips, staffs, swords, mauls, pikes, a Mandalorian's vambrace blade), on a co-op guest's screen too (the cut and
+  how far along it is are in the snapshot). `FOE_CUTS` still decides the line, the step, the lean and the clock, and `cut-reach.js`
+  paces the stroke so that the weapon is on you, or on your blade, as the blow is judged. A scripted blow names its cut with `e.blow`
+  (the Marshal's baton, Vexis's blink). A new cut needs its keys here and a line in `CUT_FROM`. To measure and film every one:
+  `tools/shots/foe-swings.mjs`; test: `smoke:foe-swings`.
 - **Strings:** the profile's `moves` picks the order it walks its cuts in (`FOE_STRINGS`): the rank and file a few plain
   cuts, the magnaguard spinning its staff through, the acolyte round the clock, each form master in its form. A string
   of two or more cuts may end in its FINISHER (`finisher` chance): a spinning cut (the body turns a full circle, the blow

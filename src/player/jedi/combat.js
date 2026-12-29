@@ -15,7 +15,7 @@ import { floater, screenFlash } from '../../fx/floaters.js';
 import { shared, G, enemies, barrels, keys, player, isGunner } from '../../state.js';
 import { fwd, rightV, playerPos, stance, heldGrip } from '../helpers.js';
 import { saberPose } from '../anim/saber.js';
-import { damageEnemy, flinchEnemy, nearestEnemyInCone, staggerEnemy, interruptEnemy } from '../../enemies/damage.js';
+import { DROPS, damageEnemy, flinchEnemy, nearestEnemyInCone, staggerEnemy, interruptEnemy } from '../../enemies/damage.js';
 import { damageBoss } from '../../boss/boss.js';
 import { shieldHolds } from '../../enemies/holdfast.js';
 import { FOCUS, cutFocus, focusDmgMul, addFocus, freeRiposte } from './focus.js';
@@ -65,6 +65,7 @@ import { woodOn } from '../../game/wood.js';
    anything shorter is a click, and gets the form's spin (the Sarlacc Advance and the rest: pickSpin). */
 export const FLOW = { open: 0.4, at: 0.8, rushed: 0.9, early: 0.09, late: 0.2, spinHold: 0.14 };
 
+const pointed = c => !!c && (c.w || c.s || c.a || c.d || c.fa != null);
 export function tryAttack(flow = false, input = null){
   // the blade is MID-FLIGHT (thrown) — no saber strikes until it returns to your hand. Force powers still work.
   if (shared.saberProj){
@@ -85,7 +86,7 @@ export function tryAttack(flow = false, input = null){
     const sw = player.swing;
     if (!player.fin.scripted && sw?.finLast && sw.applied && sw.t >= sw.dur * FLOW.open && !player.queuedAtk){
       sw.queuedCut = input; player.queuedAtk = true;
-    }
+    } else if (player.queuedAtk && sw && pointed(input)) sw.queuedCut = input;
     return;
   }
   // input buffering: one press queues the next cut, whenever in the swing it comes (never more than one).
@@ -99,7 +100,9 @@ export function tryAttack(flow = false, input = null){
       if (G.gt - sw.at < FLOW.early) return;
       sw.rushed = true;
     }
-    if (!player.queuedAtk) sw.queuedCut = input;   // the one queued press owns its direction
+    // (still one cut in the queue, and the newest press says where it comes from: mashing while you change sides used to
+    // send the first press's side. A press with no direction doesn't rub out one that had it)
+    if (!player.queuedAtk || pointed(input)) sw.queuedCut = input;
     player.queuedAtk = true;
     return;
   }
@@ -706,7 +709,7 @@ export function landKick(){
     const c = kickContact(e, f, pp);
     if (!c) continue;
     if (isGuarding(e)) guardImpact(e, DUEL.posture.kick);   // a kick is the answer to a guard: it cracks posture wide
-    damageEnemy(e, A.dmg, c.kd, A.knock); flinchEnemy(e, c.kd, 0.6); hit++;
+    damageEnemy(e, A.dmg, c.kd, A.knock, false, false, player.holstered ? undefined : DROPS); flinchEnemy(e, c.kd, 0.6); hit++;   // (with the saber out it is only a boot; holstered, the Force is behind it and throws whoever it kills)
   }
   if (shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(pp) < A.reach + 1.2) damageBoss(A.dmg * 0.5);
   const ip = V3(pp.x + f.x*1.3, 1.0, pp.z + f.z*1.3);

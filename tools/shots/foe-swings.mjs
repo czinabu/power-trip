@@ -87,7 +87,7 @@ const run = ({ id, film, D }) => {
   return { tall, rows, img: film ? cv.toDataURL('image/jpeg', 0.85) : null };
 };
 const browser = await launchSimBrowser(); const all = {};
-const N = Math.min(4, LIST.length);
+const N = Math.min(CHECK ? 2 : 4, LIST.length);   // (a page grows past 1.5 GB)
 await Promise.all([...Array(N)].map(async (_, k) => {
   const page = await steppedPage(browser, 'jedi', errors);
   for (let i = k; i < LIST.length; i += N){

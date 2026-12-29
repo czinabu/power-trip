@@ -157,11 +157,13 @@ const install = () => {
     },
     'a pad can bring the view round'(){
       const b = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), ax = [0, 0, 0, 0], real = navigator.getGamepads, wrap = (v) => Math.atan2(Math.sin(v), Math.cos(v)) * DEG;
-      const go = (x, y, n) => { const y0 = G.yaw; ax[0] = x; ax[1] = y; let top = 0; for (let i = 0, was = G.yaw; i < n; i++, was = G.yaw){ frame(); top = Math.max(top, Math.abs(wrap(G.yaw - was))); } return { by: wrap(G.yaw - y0), top }; };
-      room(); run(200); const over = document.getElementById('overlay'), up = over.style.display; over.style.display = 'none'; navigator.getGamepads = () => [{ connected: true, id: 'xbox', buttons: b, axes: ax, mapping: 'standard' }];
+      const go = (x, y, n) => { const y0 = G.yaw; ax[0] = x; ax[1] = y; let top = 0; for (let i = 0, was = G.yaw; i < n; i++, was = G.yaw){ frame(); why(); top = Math.max(top, Math.abs(wrap(G.yaw - was))); } return { by: wrap(G.yaw - y0), top }; };
+      // (what holds the view off, for how many frames of the last run: said if it turns too little. The trooper's squad stays behind: run into one of them and he stops, and the turn starts over)
+      const held = {}, why = () => { const { shared: Q } = GAME, on = { mode: G.mode !== 'play', scene: G.cutscene, opening: Q.opening && Q.opening.on, look: Q.look && Q.look.on, endCam: Q.endCam, hurt: G.gt - (player.lastHurt ?? -9) < 3, struck: G.gt - (player.lastStrikeT ?? -9) < 3, guard: player.blockHeld, aim: player.aiming > 0, fire: player.trigHeld || player.firing, lock: player.lockTarget, cover: player.cover, foes: enemies.length, slow: Math.hypot(player.moveVel.x, player.moveVel.z) < 5, somebody: GAME.persons.standing().some(q => Math.hypot(q.pos.x - P().x, q.pos.z - P().z) < 1.2) }; for (const k in on) if (on[k]) held[k] = (held[k] || 0) + 1; };
+      room(); GAME.squad.clearSquad(); run(200); const over = document.getElementById('overlay'), up = over.style.display; over.style.display = 'none'; navigator.getGamepads = () => [{ connected: true, id: 'xbox', buttons: b, axes: ax, mapping: 'standard' }];
       try {
         G.padRecentre = false; need(Math.abs(go(1, 0, 100).by) < 0.01, 'it turned with the setting off');
-        G.padRecentre = true; const r = go(1, 0, 100); need(r.by < -25, 'running right it turned ' + r.by.toFixed(0) + ' degrees'); need(r.top < 1.1, 'it turns ' + r.top.toFixed(1) + ' degrees in a frame');
+        G.padRecentre = true; for (const k in held) delete held[k]; const r = go(1, 0, 100); need(r.by < -25, 'running right it turned ' + r.by.toFixed(0) + ' degrees, held off by ' + JSON.stringify(held)); need(r.top < 1.1, 'it turns ' + r.top.toFixed(1) + ' degrees in a frame');
         go(0, 0, 30); const l = go(-1, 0, 100); need(l.by > 25, 'running left it turned ' + l.by.toFixed(0));
         go(0, 0, 30); need(Math.abs(go(0, 1, 100).by) < 1, 'it swung round for a hero running at the camera'); need(Math.abs(go(0, -1, 100).by) < 1, 'it wandered on the way straight ahead');
         go(1, 0, 70); ax[2] = -0.5; const own = go(1, 0, 20); ax[2] = 0; need(own.by > 3, 'the right stick has to fight it'); need(Math.abs(go(1, 0, 35).by) < 0.01, 'it took the view back at once');

@@ -25,6 +25,8 @@ import { shared, G, enemies, player, isGunner } from '../../state.js';
 import { fwd, playerPos, stance, maxStam } from '../helpers.js';
 import { damageEnemy, hitReact } from '../../enemies/damage.js';
 import { damageBoss } from '../../boss/boss.js';
+import { bladeGives } from '../../enemies/duel-ground.js';
+import { CONTACT } from '../../data/movement.js';
 import { bodyHeight, bodyRadius } from '../../enemies/bodyshape.js';
 import { scarBody, severLimbs } from '../../enemies/scars.js';
 import { CUTS } from '../../data/cuts.js';
@@ -72,7 +74,7 @@ export function finishTarget(){
 function hold(e, t){
   e.finUntil = G.gt + t;
   if (e === shared.boss){ if (!e.net) e.st = Math.max(e.st || 0, t); return; }
-  if (e.net){ if (hooks.hold) hooks.hold(e, t); return; }
+  if (e.net){ if (hooks.hold) hooks.hold(e, t, 0, true); return; }
   e.state = 'stagger'; e.st = Math.max(e.st || 0, t); e.stumble = 0;
 }
 
@@ -163,8 +165,9 @@ function startBeat(i){
     if (d > 0.2){ dx = ex / d; dz = ez / d; }
   }
   const reach = e && e !== shared.boss && !e.dead ? bodyRadius(e) : 1;
-  // (the first beat closes whatever gap the stagger opened, so the blade meets the body at arm's length)
-  const m = b.travel === 'past' ? d + reach + 1.2 : (b.travel || 0) + (i === 0 ? Math.max(0, d - reach - 1.0) : 0);
+  // (the first beat closes whatever gap the stagger opened, so the blade meets the body at its own length; one who is nearer than that reels back to it)
+  if (!i && !(b.hop > CONTACT.over) && e && e !== shared.boss) bladeGives(e);
+  const m = b.travel === 'past' ? d + reach + 1.2 : (b.travel || 0) + (i === 0 ? Math.max(0, d - reach - CONTACT.blade) : 0);
   if (m > 0.01){
     if (player.grounded) player.swing.travel = { x: dx * m, z: dz * m, done: 0 };
     else player.vel.set(dx * m * 4, player.vel.y, dz * m * 4);
@@ -243,9 +246,11 @@ export function finisherStrike(sw){
         if (last){
           damageEnemy(e, dmg, f.clone(), tough ? 30 : 22, true, false, { shove: CFG.player.saberShove.max, blade: true });
           if (e.dead) severLimbs(e, f, CUTS.odds.finisher);
+          if (e.dead && b.travel !== 'past') sw.travel = null;   // (he is falling: nothing carries the hero on over him)
         } else {
           damageEnemy(e, Math.min(dmg, Math.max(0, e.hp - 1) / 3), null, 0, false, false);   // (never the end of it: that is the last blow's, or the rest would be struck at nobody)
           hitReact(e, f, 0.55);
+          bladeGives(e);
           if (!e.dead) hold(e, F.total - (G.gt - F.at) + FIN.hold);
         }
         if (b.fx === 'kneel' && !e.t.heavy && !e.dead) e.buckle = 0.4;   // the blow drives its knees down (enemies/gait.js)

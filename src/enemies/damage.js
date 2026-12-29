@@ -23,6 +23,7 @@ import { ENGAGE } from '../data/enemies.js';
 import { DUEL } from '../data/duel.js';
 import { HOLDFAST } from '../data/duel.js';
 import { shieldFaces, shrugs } from './holdfast.js';
+import { bladeGives } from './duel-ground.js';
 import { gashShield, dropShield } from './shield-cuts.js';
 import { earnForce } from '../player/jedi/earn.js';
 import { digIn, showBrace, reelBrute, stormLock, armHurl, armWall } from './brace.js';
@@ -430,6 +431,8 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     staggerEnemy(e, knockDir.x, knockDir.z, 'STAGGERED');
     e.st = K.stun * (e.t.staff ? 1.3 : e.t.heavy ? 1.2 : 1);
   }
+  // a blade's blow drives whoever still stands back to the blade's length (enemies/duel-ground.js)
+  if (knockDir && knockPow > 0 && !e.dead && !tick && !byAlly && opts && (opts.blade || guest && opts.gash)) bladeGives(e);
   if (cast === 'judge' && !e.dead) stormLock(e);
   // ECHO STRIKE boon — the blow rings out a second time for 40% (only if the first didn't kill; guarded vs recursion)
   if (player.boon && player.boon.echo && !byAlly && !guest && !tick && knockDir && !e.dead && !e._echoing && dmg > 0){

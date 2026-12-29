@@ -129,6 +129,8 @@ try {
   }
   await host.waitForFunction(() => GAME.G.mode === 'play' && GAME.G.endless && !GAME.G.hub, null, poll);
   step('the host launches Survival from the council table');
+  // nobody plays the host, who falls within 20 s, and then there is no run left to follow: on a slow machine the guest can take longer to arrive
+  await host.evaluate(() => { setInterval(() => { if (GAME.G.endless) GAME.player.hp = GAME.player.maxHp; }, 100); });
   await guest.waitForFunction(() => GAME.G.mode === 'play' && GAME.G.endless && !GAME.G.hub && GAME.G.coopGuest && GAME.G.partyRun, null, poll);
   step('the guest follows the host into it');
   await guest.waitForFunction(() => GAME.enemies.some(e => e.net), null, poll);
@@ -146,7 +148,10 @@ try {
   step('the guest is called back to the host\'s hub with them');
   await guest.waitForFunction(() => !GAME.enemies.length, null, poll);
   ok = !errors.length;
-} catch(e){ console.log('FAIL ' + e.message); }
+} catch(e){
+  console.log('FAIL ' + e.message);
+  for (const c of browser.contexts()) for (const p of c.pages()) console.log('     ' + JSON.stringify(await Promise.race([p.evaluate(() => { const { G, player } = GAME; return { slot: GAME.coopNet.slot, role: GAME.coopNet.role, status: GAME.coopNet.status, mode: G.mode, endless: G.endless, hub: G.hub && G.hubWing, partyRun: G.partyRun, guest: G.coopGuest, paused: G.paused, pick: G.skillSelect, hp: Math.round(player.hp), wave: G.wave, open: [...document.querySelectorAll('.open')].map(o => o.id) }; }), new Promise(r => setTimeout(r, 8000, 'no answer'))]).catch(x => x.message)));
+}
 if (errors.length) console.log('errors:\n  ' + [...new Set(errors)].slice(0, 10).join('\n  '));
 await browser.close(); server.close?.();
 console.log(ok ? 'PASS co-op temple' : 'FAIL co-op temple');

@@ -10,6 +10,7 @@ import { G, player, isTrooper } from '../state.js';
 import { coopRun } from '../net/run.js';
 import { coverInfo } from './trooper/cover.js';
 import { bounding } from './trooper/bound.js';
+import { CONTACT } from '../data/movement.js';
 import { worldFor, roomWorldFor } from '../data/temple-network.js';
 
 const me = {
@@ -21,8 +22,15 @@ const me = {
   get away(){ return coopRun.live && (G.paused || G.skillSelect); },   // co-op: in a menu (paused, picking upgrades): foes leave them be
   get trooper(){ return isTrooper(); },   // the ARC trooper: foes fight him the cover fight (enemies/coverfight.js)
   get cover(){ return coverInfo(); },     // ...and the cover he is in: { nx, nz, low, top, hidden } or null (trooper/cover.js)
+  get fighting(){ return fighting(); },   // striking, or only just done: a foe up close gives him room to swing (enemies/heroroom.js)
   get bounding(){ return bounding(); },   // running from cover to cover: the squad shoots at whoever aims at him (trooper/bound.js)
 };
+// a blade, a fist or a foot on its way, or one that ended a moment ago
+let foughtAt = -9;
+export function fighting(){
+  if (player.atkT > 0 || player.meleeT > 0 || player.kickT > 0 || player.fin) foughtAt = G.gt;
+  return G.gt >= foughtAt && G.gt - foughtAt < CONTACT.fightFor;
+}
 export const players = [me];
 export const localPlayer = me;
 

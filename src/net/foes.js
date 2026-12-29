@@ -70,7 +70,7 @@ import { drawWays, waySent, wayHeard } from '../enemies/ways.js';
 import { riderPuppet } from '../speeder/riders.js';
 import { BEAST_KIT } from '../data/beasts.js';
 import { beastSaid, beastHeard, beastPuppet } from '../beasts/net.js';
-import { foeGives } from '../enemies/duel-ground.js';
+import { foeGives, bladeGives } from '../enemies/duel-ground.js';
 
 const DEAD = 1, WALKING = 2, WARBRINGER = 4, NAMED = 8, ALIGHT = 16, SLUMP = 32, SAG = 64, ROUT = 128, KNEEL = 256, SWORD = 512;   // (NAMED: a champion or boss, so a guest judges its blade by the named rule: data/duel.js PERFECT)
 let sentAt = 0, hitsAt = 0, hostSent = false, runListeners = [];
@@ -155,6 +155,7 @@ on('ctl', (m) => {
   if (!CTL[m.s] || (e.t.heavy && m.s !== 'recover' && m.s !== 'stagger' && m.s !== 'stasis')) return;
   e.state = m.s; e.st = m.st; e.heldAt = performance.now();
   if (m.v) e.vel.set(m.v[0], m.v[1], m.v[2]);
+  if (m.bl){ striker.p = partnerMate(m.from); try { bladeGives(e); } finally { striker.p = null; } }   // (a guest's finisher: he reels back to their blade's length)
   if (m.up > 0) haulFoe(e, 0, 1 / m.up);   // (a guest's takedown: enemies/haul.js)
 });
 

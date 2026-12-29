@@ -24,8 +24,15 @@ export function heroRoom(e, dt){
     if (p.local && (passing() || player.fin)) continue;
     const dx = g.x - p.pos.x, dz = g.z - p.pos.z, d = Math.hypot(dx, dz);
     const r = bodyRadius(e, p.pos) + CONTACT.walk - 0.02;   // (a hair inside where he is stopped, so the two never push at each other)
-    if (d >= r) continue;
     const nx = d > 0.01 ? dx / d : -Math.sin(e.group.rotation.y), nz = d > 0.01 ? dz / d : -Math.cos(e.group.rotation.y);
+    if (d >= r){
+      // room to swing: it steps back from a hero who is fighting it from too close (one who only walks up is stopped by it), unless it is striking, or the kind that stands its ground
+      const free = r - CONTACT.walk + CONTACT.back - d;
+      if (p.fighting && free > 0 && (e.state === 'chase' || e.state === 'recover') && !e.t.heavy && !e.t.beast && !e.converted && !e.dummy && !e.aiHold && !e.hyper && !e.wayBusy){
+        const s = Math.min(free, CONTACT.backing * dt); g.x += nx * s; g.z += nz * s;
+      }
+      continue;
+    }
     const into = -((g.x - x0) * nx + (g.z - z0) * nz);   // what its own step took it in by: all of that comes off
     const out = Math.min(r - d, Math.max(0, into) + CONTACT.yield * dt);
     g.x += nx * out; g.z += nz * out;

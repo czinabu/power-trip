@@ -60,6 +60,10 @@ Troopers move with the hero's ground handling and legs, so they read as people r
   parry it or back out of reach. It never guards. About four brutes in ten bring one, less likely right after another.
   Named brutes and the Warbringer keep the maul. In co-op the weapon travels as a flag (`SWORD`, `src/net/foes.js`).
   Tests: `npm run smoke:brutes`.
+- **Room to swing:** a blade is fought at the blade's length, never chest to chest (`CONTACT.blade`, `src/data/movement.js`). The
+  hero's own step stops there, a hit, a block or a parry drives a standing foe back to it (`bladeGives`, `foeGives`,
+  `src/enemies/duel-ground.js`), and a foe who isn't striking backs off while a hero fights from closer (`src/enemies/heroroom.js`).
+  Never from one who only walks up to him: a ring or a line of them has to hold.
 - **What stops a lightsaber:** another saber, a powered vibro edge or electro weapon, and beskar. Nothing else. A maul only
   stops a cut on its powered head (`ARM_LINE.maul` and `meetsWeapon`, `src/player/jedi/clash.js`): the blade goes through the
   haft. A Sentinel's shield is carved through (`src/enemies/shield-cuts.js`): each cut leaves a gash and wears it down, the

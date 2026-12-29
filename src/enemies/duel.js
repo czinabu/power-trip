@@ -1544,7 +1544,7 @@ export function lockKick(){
   if (!LOCK.foe) return;
   if (player.stam < DUEL.lock.kickStam){ floater(playerPos(), 'WINDED', '#ffaa66'); return; }
   player.stam -= DUEL.lock.kickStam; player.stamDelay = stamDelay();
-  if (!isGunner()){ player.kickT = player.kickMax = 0.4; }
+  if (!isGunner()){ player.kickT = player.kickMax = 0.4; player.kickKind = 'front'; player.kickSide = 1; player.kickReply = false; player.spinLanded = true; }   // visual only: winLock owns this contact
   else { player.meleeT = player.meleeMax = 0.4; player.meleeKind = 'knee'; }
   winLock('KICKED LOOSE', 22);
 }

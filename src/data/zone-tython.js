@@ -102,7 +102,7 @@ export const TERRAIN_STEP=2, TERRAIN_N=HALF*2/TERRAIN_STEP;
 let heights=null;
 export function terrainGrid(){if(!heights){const n=TERRAIN_N+1;heights=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++)heights[j*n+i]=rawHeight(-HALF+i*TERRAIN_STEP,-HALF+j*TERRAIN_STEP);}return {heights,n:TERRAIN_N,step:TERRAIN_STEP,half:HALF};}
 export function landY(x,z){if(Math.abs(x)>HALF||Math.abs(z)>HALF)return 0;
-  const {heights:H,n,step}=terrainGrid(),ix=(x+HALF)/step,iz=(z+HALF)/step,i=Math.min(n-1,Math.floor(ix)),j=Math.min(n-1,Math.floor(iz)),u=ix-i,v=iz-j,k=j*(n+1)+i,a=H[k],b=H[k+1],c=H[k+n+1],d=H[k+n+2];return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);
+  if(!heights)terrainGrid();const H=heights,n=TERRAIN_N,step=TERRAIN_STEP,ix=(x+HALF)/step,iz=(z+HALF)/step,i=Math.min(n-1,Math.floor(ix)),j=Math.min(n-1,Math.floor(iz)),u=ix-i,v=iz-j,k=j*(n+1)+i,a=H[k],b=H[k+1],c=H[k+n+1],d=H[k+n+2];return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);
 }
 export const THO_YOR = { x: -250, z: -820, y: 350, k: 3.25 };   // where the old ship hangs, over its tower of rock (k: how many times the model's 46 m)
 export const YARD = [46, 126, 92, 168];

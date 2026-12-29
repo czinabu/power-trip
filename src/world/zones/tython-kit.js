@@ -88,6 +88,6 @@ export const WILD_KINDS = {
   flowers: { solids(){}, mesh(){} },
 };
 // the seeing stone's ring: [x, z, the hill's height there, the stone's own height]
-export const HENGE = Array.from({ length: 8 }, (_, i) => { const a = i / 8 * PI * 2 + PI / 8, x = Math.cos(a) * 14.5, z = Math.sin(a) * 13.5; return [x, z, landY(SEEING[0] + x, SEEING[1] + z), 12.6 + (i * 5 % 3) * 1.5]; });
+export const HENGE = Array.from({ length: 8 }, (_, i) => { const a = i / 8 * PI * 2 + PI / 8, x = Math.cos(a) * 14.5, z = Math.sin(a) * 13.5; const row=[x,z,0,12.6+(i*5%3)*1.5];Object.defineProperty(row,2,{enumerable:true,get:()=>landY(SEEING[0]+x,SEEING[1]+z)});return row; });
 export const BRIDGE = [[1, 0.4], [0.86, 0.8], [0.7, 1.15], [0.5, 1.45]];
 export const DEN = [[-8.6, -1, 4.6, 10], [8.6, -1.4, 4.4, 8.6], [-13.5, -5, 3.6, 7], [13, -5.6, 3.8, 12]], DEN_K = 1.6;   // (DEN_K: how many times that the den stands)

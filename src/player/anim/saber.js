@@ -2,6 +2,7 @@
 // The bladed-weapon pose driver: guards and keyframed swings for the Jedi saber (both grips) and the Mando's darksaber.
 // Poses come from data/poses.js as hand positions + blade directions in chest space; this solves them onto the rig.
 
+import { behindHead } from './windups.js';
 import * as THREE from 'three';
 import { G } from '../../state.js';
 import { SABER_GUARDS, DUAL_GUARDS, SHOTO_GUARDS, SABER_SWINGS, SWING_STYLE, SWING_OFF, SABER_DEFLECTS, SWING_VARIANTS, SWING_SPIN_KEYS, SWING_KEY_LOOK, SWING_SHAPE } from '../../data/poses.js';
@@ -430,6 +431,10 @@ export function swingPose(R, held, grip, form, sw){
         return { ...p, hand, blade: blade.normalize() };
       });
     }
+    // …loaded behind the head (data/windups.js). Not a riposte, a spin or a cut out of a move: they have no wind-up to read
+    const plain = keys;
+    // (a string's own overhead finisher loads there too)
+    if (!fb && !sw.spin && !sw.mom && !sw.back) keys = behindHead(keys, form, grip, angled ? sw.pat.ang : fin && pid === 'forward' ? 90 : null, sw.h);
     const pf = fin && !fb && sw.pf;   // a PERFECT STRING's finisher: the same move, bigger (data/finishers.js PERFECT)
     // reach scales the chamber and follow-through out from the arc centre (committed forms swing bigger)
     // …and the strike lands with the arms out (anim/cut-curve.js)
@@ -470,6 +475,8 @@ export function swingPose(R, held, grip, form, sw){
     // (an overhead lifted to the head is the lead blade's: mirrored as high, the off arm would come down through the face)
     else if (style.dual && grip === 'reverse' && angled && kid === 'forward' && sw.h === 'high')
       sw.anim.offSrc = set.forward.map((kf, i) => i === 1 ? kf : { ...kf, hand: kf.hand.clone().sub(PIVOT).multiplyScalar(style.reach).add(PIVOT) });
+    // (behind the head is the lead hand's way: mirrored across, the off arm would go through the face)
+    if (style.dual && !sw.anim.offSrc && plain !== keys) sw.anim.offSrc = plain.map((kf, i) => i === 1 ? scaled[1] : { ...kf, hand: kf.hand.clone().sub(PIVOT).multiplyScalar(style.reach).add(PIVOT) });
     if (style.dual && dualIn(held)){
       const pair = og !== grip ? 'mixed' : grip;
       sw.anim.dual = style.dual[pair] || style.dual.regular;
@@ -485,7 +492,7 @@ export function swingPose(R, held, grip, form, sw){
     const A0 = sw.anim, [C0, S0, F0] = scaled, ld = sw.riposte ? 0 : (style.load ?? 0.08);
     A0.hold = sw.riposte ? 0 : (style.hang ?? COIL_HOLD) * (A0.ts - A0.tc);
     A0.wind = A0.tc + A0.hold;
-    A0.load = { hand: arcLerp(S0.hand, C0.hand, 1 + ld, PIVOT, new THREE.Vector3()), blade: slerpDir(S0.blade, C0.blade, 1 + ld, new THREE.Vector3()), twist: C0.twist, pole: C0.pole };
+    A0.load = { hand: arcLerp(S0.hand, C0.hand, 1 + ld, PIVOT, new THREE.Vector3()), blade: slerpDir(C0.via || S0.blade, C0.blade, 1 + ld, new THREE.Vector3()), twist: C0.twist, pole: C0.pole, via: C0.via };
     // CARRY THROUGH: the strike accelerates as x^a and the follow-through decelerates as 1-(1-y)^b, with a and b picked
     // so the tip leaves contact at the speed it arrived (a long arc after contact = a long, controlled glide out)
     const tin = Math.max(0.02, A0.ts - A0.wind), tout = Math.max(0.02, A0.tf - A0.ts);

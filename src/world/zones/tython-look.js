@@ -12,6 +12,7 @@ import { remodelKit } from '../remodel-kit.js';
 import { farHaze, toonUnique } from '../ink.js';
 import { templeFront, FRONT, BRIDGE, DEN, DEN_K, HENGE, cliffTop, FALLS } from './tython-kit.js';
 import { landY } from '../../data/zone-tython.js';
+import { cedarSilhouette, broadleafSilhouette, broadleafTrunk, elderSilhouette, elderTrunk, gneiss } from './tython-nature.js';
 
 const PI = Math.PI, flat = { flat: true }, thin = { thin: true };
 const low = () => qualityLevel() === 'low';
@@ -35,35 +36,8 @@ const loose = (L, x, z, f) => { L.end(); L.S = L.K.sheaf(); L.at = [x, 0, z]; f(
 
 // an elder tree's arms ([way round, how high it leaves the trunk, how long]) and its crown's shelves, the same close to and far off (zones/far.js)
 export function elderArms(p){ const R = rng(p.s + 1); return Array.from({ length: 6 }, (_, i) => [i * 1.05 + R() * 0.6, p.h * (0.46 + (i % 3) * 0.1), p.h * (0.2 + R() * 0.07)]); }
-export function elderCrown(p, d){
-  const R = rng(p.s + 2), h = p.h, out = [];
-  const cluster = (x, y, z, radius, turn) => {
-    const g = new THREE.IcosahedronGeometry(radius, d), at = g.attributes.position;
-    const f = 2 + R() * 6, sx = 1.02 + R() * .26, sy = .66 + R() * .23, sz = .82 + R() * .26;
-    for (let k = 0; k < at.count; k++){
-      const vx = at.getX(k), vy = at.getY(k), vz = at.getZ(k);
-      // Shape broad overlapping boughs per tree, not every triangle. Nearby and
-      // streamed canopies keep the same outline and seed at either detail level.
-      const q = 1 + .12 * Math.sin(vx / radius * 6.2 + vz / radius * 2.8 + f)
-                        * Math.cos(vy / radius * 5.6 - vz / radius * 3.1 + f);
-      at.setXYZ(k, vx * q * sx, vy * q * sy, vz * q * sz);
-    }
-    g.computeVertexNormals(); out.push(g.rotateY(turn).translate(x, y, z));
-  };
-  for (const [i, [a, y, l]] of elderArms(p).entries()){
-    const q = l * (.78 + R() * .17), k = h * (.132 + R() * .048);
-    cluster(Math.sin(a) * q, y + l * (.55 + R() * .21), Math.cos(a) * q, k, -a);
-    if (i % 2 === 0){
-      const t = a + (R() - .5) * .82;
-      cluster(Math.sin(t) * q * .77, y + l * .86, Math.cos(t) * q * .77, k * .67, -t);
-    }
-  }
-  cluster(-h*.026, h*.88, h*.018, h*.149, .25);
-  cluster(h*.063, h*.93, -h*.031, h*.104, -1.1);
-  return out;
-}
-// a pine too far off to need more: three cones
-export const farPine = (r, h, turn = 0) => mergeGeometries([0, 1, 2].map(i => new THREE.ConeGeometry(r * (1 - i * 0.27), h * 0.5, 7, 1, true).rotateY(turn + i).translate(0, h * (0.25 + i * 0.25), 0)));
+export const elderCrown = (p,d) => elderSilhouette(p, elderArms(p), d);
+export const farPine = (r,h,seed=0,lite=false) => cedarSilhouette(r,h,seed,lite?-1:0);
 /* the same tools for a piece drawn `k` times its model's size, about its own middle */
 const larger = (L, p, k) => ({ ...L, body: (g, mt, x, y, z, o) => L.body(g.scale(k, k, k), mt, p.x + (x - p.x) * k, y, p.z + (z - p.z) * k, o), get S(){ return (g, mt, o) => L.S(g.scale(k, k, k), mt, o); } });
 
@@ -178,38 +152,75 @@ export const WILD_LOOKS = {
   },
 
   /* ---------------- what grows ---------------- */
-  pine(p, L){
-    const { m, K } = L, R = rng(p.s), t = low() ? 3 : 5, g = L.pal; L.body(C(0.014 * p.h, 0.03 * p.h, p.h * 0.88, 0, p.h * 0.42, 0, 7), m.bark, p.x, p.y || 0, p.z);
-    L.S(cedar(p.r, p.h * 0.84, p.s % 9973, t).rotateY(R() * 6).translate(0, p.h * 0.2, 0), K.M([g.leaf, g.pine, g.pineD][R() * 3 | 0])); for (let i = 0; i < 4; i++){ const a = R() * 6.28; L.S(new THREE.ConeGeometry(0.16, 1, 4).rotateX(1.25).rotateY(a).translate(Math.sin(a) * 0.55, 0.1, Math.cos(a) * 0.55), m.bark, flat); }
+  pine(p,L){
+    const {m,K}=L,R=rng(p.s),g=L.pal,trunk=rng(p.s+229);
+    L.body(C(.014*p.h,.03*p.h,p.h*.88,0,p.h*.42,0,8),m.bark,p.x,p.y||0,p.z);
+    const pick=[g.leaf,g.pine,g.pineD][R()*3|0];
+    L.S(cedarSilhouette(p.r,p.h*.84,p.s,low()?0:1).translate(0,p.h*.2,0),K.M(pick));
+    if(!low()) for(let i=0;i<4;i++){
+      const a=i*PI/2+trunk()*.6,wide=.28+trunk()*.08,l=p.h*(.05+trunk()*.013);
+      L.S(new THREE.ConeGeometry(wide,l,5).rotateX(1.38).rotateY(a).translate(Math.sin(a)*l*.39,.16,Math.cos(a)*l*.39),m.bark,flat);
+    }
   },
-  broadleaf(p, L){
-    const { m, K } = L, R = rng(p.s), g = L.pal, h = p.h; L.body(mergeGeometries([C(0.36, 0.6, h * 0.58, 0, h * 0.27, 0, 8), ...[0, 2.1, 4.2].map(a => C(0.1, 0.22, h * 0.36, 0, h * 0.18, 0, 6).rotateX(0.6).rotateY(a + R()).translate(0, h * 0.45, 0))]), m.bark, p.x, p.y || 0, p.z);
-    const pick = [g.leaf, g.leafL, g.blossom][R() < 0.12 ? 2 : R() * 2 | 0]; for (let i = 0; i < 6; i++){ const a = i * 1.26 + R(), d = i ? p.r * 0.52 : 0, q = p.r * (i ? 0.5 + R() * 0.16 : 0.72); L.S(new THREE.IcosahedronGeometry(q, 1).scale(1, 0.78, 1).rotateY(R() * 3).translate(Math.cos(a) * d, h * (i ? 0.7 : 0.86) + R() * 0.7, Math.sin(a) * d), K.M(pick)); }
+  broadleaf(p,L){
+    const {m,K}=L,g=L.pal;
+    L.body(broadleafTrunk(p),m.bark,p.x,p.y||0,p.z);
+    const pick=[g.pine,g.leaf,g.leafL];
+    for(const [geo,tone] of broadleafSilhouette(p,low()?0:1)) L.S(geo,K.M(pick[tone]));
   },
-  // an ELDER: roots like buttresses, a trunk that forks high up, and irregular interlocking boughs
-  elder(p, L){
-    const { m, K } = L, R = rng(p.s), g = L.pal, h = p.h, r = p.r, lobes = 9;
-    L.body(mergeGeometries([pleated([[r * 2.3, -0.3, 0.55], [r * 1.35, h * 0.035, 0.4], [r, h * 0.1, 0.22], [r * 0.8, h * 0.4, 0.12], [r * 0.62, h * 0.66, 0.08], [r * 0.3, h * 0.86, 0]], lobes, lobes * 4).toNonIndexed(), ...elderArms(p).map(([a, y, l]) => { const q = new THREE.CylinderGeometry(r * 0.14, r * 0.34, l, 7).translate(0, l / 2, 0).rotateX(0.95).rotateY(a).translate(0, y, 0).toNonIndexed(); q.deleteAttribute('uv'); return q; })]), m.bark, p.x, p.y || 0, p.z);
-    for (const [i, q] of elderCrown(p, low() ? 1 : 2).entries()) L.S(q, K.M(i % 3 ? i % 3 > 1 ? g.leaf : g.pine : g.leafL), i % 3 ? {} : thin);
-    for (let i = 0; i < 7; i++){ const a = R() * 6.28; L.S(new THREE.CylinderGeometry(0.05, 0.05, 1, 4).scale(1, 5 + R() * 7, 1).translate(Math.sin(a) * r * 3.4, h * 0.56 - R() * 3, Math.cos(a) * r * 3.4), m.leaf, flat); }   // (what hangs from it)
-    rubble(L.S, m.rockD, R, 0, 0, r * 3, 7, 0, 1.6);
+  elder(p,L){
+    const {m,K}=L,R=rng(p.s),g=L.pal;
+    L.body(elderTrunk(p,elderArms(p)),m.bark,p.x,p.y||0,p.z);
+    const shades=[g.leafL,g.leaf,g.pine];
+    for(const [i,q] of elderCrown(p,low()?1:2).entries()) L.S(q,K.M(shades[i%3]));
+    if(!low()) for(let i=0;i<5;i++){
+      const a=R()*6.28,l=1.7+R()*2.2;
+      L.S(agave(.37+R()*.15,i+8,7).translate(Math.sin(a)*p.r*l,0,Math.cos(a)*p.r*l),m.leaf,flat);
+    }
+    rubble(L.S,m.rockD,R,0,0,p.r*2.3,6,0,1.6);
   },
   hill(){},   // (zones/far.js layHills)
   /* the valley's CLIFF, a length of it: three great steps of rock leaning back, grass on each, and full-grown pines on the rim that
      look like moss from below */
   scarp(p, L){
-    const { m, K } = L, [fx, fz] = p.face, al = p.hx > p.hz, half = al ? p.hx : p.hz, d0 = al ? p.hz : p.hx, R = rng(p.s), nu = 14, sg = al ? fz : -fx, c = al ? p.x : p.z, ry = Math.atan2(fx, fz);
-    const near = u => fz > 0 ? Math.min(1, Math.max(0, (Math.abs(u - FALLS.x) - 9) / 16)) : 1;   // (sheer where the river comes over)
-    const w = (u, q) => Math.sin(u * 0.19 + q) * 0.5 + Math.sin(u * 0.53 + q * 2.3) * 0.32 + Math.sin(u * 1.3 + q * 4.1) * 0.18, rows = [[0, 1.4, 0], [0.1, 0.9, 0], [0.2, 0.5, 0], [0.31, 0.2, 0], [0.34, -4.5, 1], [0.45, -5.2, 0], [0.57, -5.8, 0], [0.65, -6.2, 0], [0.68, -12, 1], [0.8, -12.8, 0], [0.92, -13.4, 0], [1, -14, 0], [1.005, -19, 1], [0.97, -44, 1]];
-    const P = [], rock = [], darkRock = [], turf = [], side = fx * 2 + fz;
-    rows.forEach(([v, out], j) => { for (let i = 0; i <= nu; i++){ const lx = -half + i / nu * half * 2, u = c + lx * sg, H = cliffTop(fx, fz, u), k = near(u), crack = Math.pow(Math.abs(Math.sin(u * 0.33 + side * 2 + j * 0.07)), 0.4), jag = (w(u, side + (j >> 1) * 1.3) * 1.5 + (crack - 1) * 2.6) * (j < 12 ? 1 : 0.4), vv = v + (v > 0.3 && v < 0.7 ? w(u, 5 + side) * 0.05 : 0); P.push(lx, vv * H - (j ? 0 : 0.6), d0 + Math.max(j < 4 ? 0.05 : -60, (out > 0 ? out : out * (0.25 + 0.75 * k)) + jag * (j < 4 ? 0.8 : 1))); } });
-    const n = nu + 1; for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < nu; i++){ const a = j * n + i; (rows[j + 1][2] ? turf : (j === 4 || j === 8) ? darkRock : rock).push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }
-    const cut = I => { let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g = g.toNonIndexed(); g.computeVertexNormals(); return g.rotateY(ry); }, at = (lx, v, out, g) => { const H = cliffTop(fx, fz, c + lx * sg); return g.translate(lx, v * H, d0 + out).rotateY(ry); };
-    L.body(cut(rock), m.rock, p.x, 0, p.z); L.S(cut(darkRock), m.rockD, flat); L.S(cut(turf), K.M(L.pal.grass), flat);
-    for (let i = 0; i < 5; i++){ const t = -half + (i + R()) * half / 2.5, s = 1 + R() * 1.8; L.S(at(t, 0, 1.6, new THREE.DodecahedronGeometry(s, 0).scale(1.2, 0.8, 0.9).rotateY(R() * 3).translate(0, s * 0.3, 0)), m.rockD, thin); }
-    const pine = (lx, v, out, h) => L.S(at(lx, v, out, farPine(h * 0.21, h, R() * 6)), K.M([L.pal.pine, L.pal.pineD, L.pal.leaf][R() * 3 | 0]), flat);
-    for (let i = 0; i < 6; i++) pine(-half + (i + R()) * half / 3, 0.985, -19 - R() * 16, 9 + R() * 8);
-    for (const [v, out] of [[0.335, -2.8], [0.675, -9.4]]) for (let i = 0; i < 2; i++){ const lx = (R() - 0.5) * half * 1.8; if (R() < 0.6 && near(c + lx * sg) >= 1) pine(lx, v, out, 5 + R() * 5); }
+    const { m, K } = L, [fx, fz] = p.face, al = p.hx > p.hz, half = al ? p.hx : p.hz, d0 = al ? p.hz : p.hx, R = rng(p.s), nu = low()?14:23, sg = al ? fz : -fx, c = al ? p.x : p.z, ry = Math.atan2(fx, fz);
+    const near = u => fz > 0 ? Math.min(1, Math.max(0, (Math.abs(u - FALLS.x) - 9) / 16)) : 1;
+    const w = (u,q) => Math.sin(u*.18+q)*.50 + Math.sin(u*.41+q*2.3)*.35 + Math.sin(u*1.23+q*4.1)*.15;
+    // The two forested ledges erode at a slant, cut by narrow ravines. The
+    // lower face stays at its old foot and the upper surface recedes, so a
+    // nearer cliff has a believable vertical mass rather than horizontal bands.
+    const rows = [[0,1.3,0],[.075,.95,0],[.19,.52,0],[.29,.30,0],[.335,-3.9,1],[.39,-4.9,0],[.46,-5.4,0],[.57,-5.55,0],[.65,-6.3,0],[.692,-10.5,1],[.74,-12.15,0],[.84,-12.7,0],[.94,-13.3,0],[1,-14,0],[1.012,-19,1],[.97,-44,1]];
+    const P=[],rock=[],darkRock=[],turf=[],side=fx*2+fz;
+    rows.forEach(([v,out],j)=>{
+      for(let i=0;i<=nu;i++){
+        const lx=-half+i/nu*half*2,u=c+lx*sg,H=cliffTop(fx,fz,u),k=near(u);
+        const fault=Math.pow(Math.abs(Math.sin(u*.32+side*2+j*.085)),.45);
+        const crinkle=(w(u,side+Math.floor(j/3)*1.1)*.84+(fault-1)*4.2)*Math.min(v*5,1);
+        const wobble = w(u,side+3.9)*.095*Math.sin(Math.PI*v) + w(u,side+1.34)*.045*Math.sin(Math.PI*v*2);
+        const vv=v + wobble * k;
+        const back=(out>0?out:out*(.25+.75*k))+crinkle*(j<4?.65:1)*k;
+        P.push(lx,vv*H-(j?0:.65),d0+back);
+      }
+    });
+    const n=nu+1;
+    for(let j=0;j<rows.length-1;j++)for(let i=0;i<nu;i++){
+      const a=j*n+i, u=c+(-half+(i+.5)/nu*half*2)*sg;
+      const cliffShade=Math.abs(Math.sin(u*.32+side*2+j*.085))<.12 && j>1 && j<12;
+      const k=rows[j+1][2] ? turf : cliffShade || j===4 || j===9 ? darkRock : rock;
+      if((i+j)&1) k.push(a,a+1,a+n,a+1,a+n+1,a+n); else k.push(a,a+1,a+n+1,a,a+n+1,a+n);
+    }
+    const cut=I=>{let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g=g.toNonIndexed();g.computeVertexNormals();return g.rotateY(ry);};
+    const at=(lx,v,out,g)=>{const H=cliffTop(fx,fz,c+lx*sg);return g.translate(lx,v*H,d0+out).rotateY(ry);};
+    L.body(cut(rock),m.rock,p.x,0,p.z);L.S(cut(darkRock),m.rockD,flat);L.S(cut(turf),K.M(L.pal.grass),flat);
+    for(let i=0;i<4;i++){
+      const t=-half+(i+R())*half/2,s=1+R()*1.5;
+      L.S(at(t,0,1.5,gneiss(s,s*.9,p.s+i,0)),m.rockD,thin);
+    }
+    const pine=(lx,v,out,h)=>L.S(at(lx,v,out,farPine(h*.21,h,Math.floor(R()*9999),low())),K.M([L.pal.pine,L.pal.pineD,L.pal.leaf][R()*3|0]),flat);
+    for(let i=0;i<6;i++)pine(-half+(i+R())*half/3,.985,-19-R()*16,9+R()*8);
+    for(const [v,out] of [[.35,-3.7],[.70,-10.3]]) for(let i=0;i<2;i++){
+      const lx=(R()-.5)*half*1.8;if(R()<.64&&near(c+lx*sg)>=1)pine(lx,v,out,4+R()*5);
+    }
   },
   flowers(p, L){
     if (low()) return; const { K } = L, R = rng(p.s), g = L.pal, c = [g.flower1, g.flower2, g.flower3]; loose(L, p.x, p.z, S => { for (let i = 0; i < p.n; i++){ const a = R() * 6.28, d = p.r * Math.sqrt(R()), h = 0.26 + R() * 0.3, x = Math.cos(a) * d, z = Math.sin(a) * d; S(new THREE.ConeGeometry(0.03, h, 3).translate(x, h / 2 + landY(p.x + x, p.z + z), z), L.m.leaf, flat); S(new THREE.OctahedronGeometry(0.09 + R() * 0.05).scale(1, 0.6, 1).translate(x, h + landY(p.x + x, p.z + z), z), K.M(c[(d * 0.7 + R()) % 3 | 0]), flat); } });
@@ -221,7 +232,7 @@ export const WILD_LOOKS = {
 
   /* ---------------- rock ---------------- */
   crag(p, L){
-    const { m, K } = L, R = rng(p.s); L.body(butte(p.r * 0.98, p.h, p.s % 991, { slim: 0.35, seg: 16, flat: 1, skirt: 0.12 }), m.rock, p.x, p.y || 0, p.z); rubble(L.S, m.rockD, R, 0, 0, p.r * 1.4, 4, 0, 1.4); if (p.h > 2) L.S(new THREE.IcosahedronGeometry(p.r * 0.62, 1).scale(1, 0.16, 1).translate(0, p.h, 0), K.M(L.pal.grass), flat);
+    const { m, K } = L, R = rng(p.s); L.body(gneiss(p.r*.95,p.h,p.s,low()?0:1,.35), m.rock, p.x, p.y || 0, p.z); rubble(L.S, m.rockD, R, 0, 0, p.r * 1.4, 4, 0, 1.4); if (p.h > 2) L.S(new THREE.IcosahedronGeometry(p.r * 0.62, 1).scale(1, 0.16, 1).translate(0, p.h, 0), K.M(L.pal.grass), flat);
   },
   den(p, L0){
     const L = larger(L0, p, DEN_K);

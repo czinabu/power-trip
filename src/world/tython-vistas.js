@@ -10,15 +10,15 @@ const mix = THREE.MathUtils.lerp;
 // and temple room to own the view. Each row supplies a different skyline, not
 // equally spaced individual cones. Radius and height are metres at valley scale.
 const RANGES = [
-  { r: 430, rise: 162, span: 155, count: 240, rows: 12, seed: 3,
+  { r: 430, rise: 162, span: 155, count: 280, rows: 20, seed: 3,
     heights: [0.16, 0.28, 0.84, 1.11, 0.32, 0.58, 0.8, 0.31, 0.7, 0.93, 0.82, 0.39, 0.44, 0.38, 1.0, 1.22, 0.63, 0.79, 0.96, 0.84, 0.32, 1.07, 0.78, 0.48],
-    shade: 0x29484a, sun: 0x7a907a, tree: 0x4b6858, snow: 0xbfc6bb },
-  { r: 850, rise: 354, span: 267, count: 224, rows: 13, seed: 7,
+    shade: 0x293f4b, sun: 0x91a18d, tree: 0x44634b, snow: 0xbfc6bb },
+  { r: 850, rise: 354, span: 267, count: 264, rows: 17, seed: 7,
     heights: [0.45, 0.63, 0.85, 0.83, 1.18, 1.02, 0.49, 0.87, 0.6, 0.39, 0.79, 0.58, 0.8, 0.84, 1.0, 0.48, 0.65, 0.85, 0.65, 0.47, 0.81, 0.74, 1.07, 0.91],
-    shade: 0x3c5672, sun: 0x859eaf, tree: 0x516f7a, snow: 0xd7d9cc },
-  { r: 1480, rise: 730, span: 400, count: 192, rows: 12, seed: 11,
+    shade: 0x3c536e, sun: 0x8c9da8, tree: 0x526e65, snow: 0xd7d9cc },
+  { r: 1480, rise: 730, span: 400, count: 240, rows: 15, seed: 11,
     heights: [0.62, 1.05, 0.89, 0.66, 0.82, 0.94, 1.04, 0.47, 0.63, 0.71, 1.05, 0.86, 0.88, 0.62, 0.72, 0.74, 0.98, 0.87, 0.58, 0.67, 0.84, 0.68, 0.82, 0.61],
-    shade: 0x668096, sun: 0xa6b6c5, tree: 0x6f8c9f, snow: 0xcfdce6 },
+    shade: 0x536a88, sun: 0xa1b2be, tree: 0x71899b, snow: 0xdce4e8 },
 ];
 const along = (l, a) => {
   const u = a * l.length / TAU, i = Math.floor(u), t = u - i, n = l.length;
@@ -27,8 +27,38 @@ const along = (l, a) => {
 };
 const grain = (a, q, s) => Math.sin(a * 53 + q * 18 + s) * .46 + Math.sin(a * 89 - q * 22 + s * 2) * .31 + Math.cos(a * 139 + q * 31) * .23;
 const shoulder = (a, q, s) => .50 * Math.sin(a * 19 - q * 3 + s) + .34 * Math.sin(a * 31 + q * 9 - s) + .16 * Math.sin(a * 47 - q * 15 + s * 2);
-const sunlight = new THREE.Vector3(-.72, .58, -.38).normalize();
+const sunlight = new THREE.Vector3(.714, .476, -.508).normalize();
 const material = new THREE.MeshBasicMaterial({ vertexColors: true });
+// The first range rises in two weathered, forested terraces. Step heights
+// vary with angular position; the far snow ranges remain steep ridges.
+const BED = [0,.09,.20,.37,.42,.44,.56,.68,.69,.81,.98,1,.92,.80,.66,.56,.46,.34,.19,.08,0];
+const bed = q => {const t=q*(BED.length-1), k=Math.min(BED.length-2,Math.floor(t)); return mix(BED[k],BED[k+1],t-k);};
+function highForest(P,I,C,start,n,m,layer,s,scale){
+  if(layer>1) return;
+  const aCol=new THREE.Color(layer ? 0x627f6e : 0x385846), bCol=new THREE.Color(layer ? 0x879889 : 0x73926b);
+  // Tiny grouped trees give a human-readable yardstick for the far geology.
+  // Vertices are seated on the existing ridge grid (not a new surface), and
+  // use the same batched silhouette and fog as the ranges.
+  const rows=layer?[Math.round(m*.28)]:[4,7,10,13], color=new THREE.Color();
+  for(const j of rows)for(let i=0;i<n;i+=2){
+    const a=i*TAU/n, pattern=Math.sin(a*17+s)*.60 + Math.cos(a*9-s+j)*.33 + Math.sin(a*37-j)*.15;
+    if(pattern<.06 || Math.sin(i*41.27+j*83.36+s)<-.48) continue;
+    const k0=(start+j*n+i)*3, p=[P[k0],P[k0+1],P[k0+2]];
+    const h=(8+3.8*(1+Math.sin(i*11.1+j*1.9+s)))*(layer?1.5:1)*scale;
+    // Keep boughs clustered tightly over the actual shelf.
+    for(let t=0;t<2;t++){
+      const r=h*(.23-t*.09), y=p[1]+h*(.02+t*.30), k=P.length/3, xx=p[0]+h*.11*Math.sin(a*3.4), zz=p[2]+h*.12*Math.cos(a*2.8);
+      P.push(xx,y+h*.68,zz); color.copy(bCol).multiplyScalar(.93+t*.04); C.push(color.r,color.g,color.b);
+      for(let v=0;v<5;v++){
+        const a1=v*TAU/5+a*13;
+        P.push(xx+Math.cos(a1)*r,y,zz+Math.sin(a1)*r);
+        color.copy(aCol).lerp(bCol,Math.max(0,Math.cos(a1-.50))*.28); C.push(color.r,color.g,color.b);
+      }
+      for(let v=0;v<5;v++) I.push(k,k+1+(v+1)%5,k+1+v);
+    }
+  }
+}
+
 
 /* A fallen high aqueduct across a cliff shelf. It belongs to the view, not
    the zone plan: two surviving arches, one torn spring, and no intact deck
@@ -100,9 +130,12 @@ export function buildTythonVistas(parent, opts, half, halfZ){
       const folded = shoulder(a, q, s);
       const ridge = along(v.heights, a) * (.99 + folded * .19 + grain(a, .5, s) * .043);
       const t = q * 2 - 1;
-      const mass = Math.pow(Math.max(0, 1 - Math.abs(t)), .77);
+      const mass = layer===0 ? bed(q) : Math.pow(Math.max(0,1-Math.abs(t)), .73);
       const r = v.r + v.span * (t + Math.sin(a * (2 + layer) + s) * .24 + Math.sin(a * 7 - s) * .095 + folded * .057 * mass);
-      const y = v.rise * mass * (ridge + folded * .13 * (1 - mass)) - 7;
+      const notch = Math.pow(Math.abs(Math.sin(a*(layer===0?43:37)+s+q*2.9)),.52);
+      const crease = (.10 + layer*.03) * (notch-.67) * Math.sin(q*Math.PI);
+      const squeeze = layer===0 ? 1 + .12*shoulder(a,q,s*2)*Math.sin(q*Math.PI) : 1;
+      const y = v.rise * mass * (ridge + folded*.14*(1-mass) + crease) * squeeze - 7;
       const x = Math.sin(a), z = -Math.cos(a);
       // A circle can reach inside a square's corner. Leave clearance even
       // at the lowest, nearest foot so the art never overhangs a route.
@@ -130,13 +163,14 @@ export function buildTythonVistas(parent, opts, half, halfZ){
       if (normal.y < 0) normal.negate(); // upward terrain surface used only for vertex lighting
       const d = Math.max(0, normal.dot(sunlight)), folded = shoulder(a, q, s), grit = grain(a, q, s);
       const strata = Math.sin(h * 29 + Math.sin(a * 13 + q * 4) * 1.9) * .64 + grain(a, q, s + 3) * .36;
-      c.copy(sh).lerp(hi, blend(d + folded * .07, .12, .93));
-      c.lerp(forest, (1 - blend(h + folded * .17, .18, .61)) * blend(normal.y, .25, .81) * .88);
+      c.copy(sh).lerp(hi, blend(d + folded*.12, .05, .88));
+      c.lerp(forest, (1 - blend(h + folded * .17, .18, .61)) * blend(normal.y, .20, .78) * (layer===0 ? .95 : .72));
       if (layer) c.lerp(ice, blend(h + folded * .14 + grit * .065, .48 - layer * .07, .85 - layer * .085) * blend(normal.y + .17, .2, .8) * (.52 + d * .43));
-      c.multiplyScalar(1 + strata * (.21 - layer * .035));
+      c.multiplyScalar(1 + strata * (.30 - layer*.045) + grit*.08);
       C.push(c.r, c.g, c.b);
     }
     g.dispose();
+    highForest(P,I,C,start,n,m,layer,s,scale);
   }
   if (opts.aqueduct) fallenAqueduct(P, I, C, scale, halfZ);
   const geo = new THREE.BufferGeometry();

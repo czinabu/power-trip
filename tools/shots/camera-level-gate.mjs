@@ -32,4 +32,3 @@ if(a.controls.length){
  }
  console.log('NON-JEDI CONTROL PASS: paired Darksaber and ranged camera and ray unchanged');
 }
-

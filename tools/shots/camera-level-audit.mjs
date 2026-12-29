@@ -140,6 +140,3 @@ for(const file of paths){
 writeFileSync(out,JSON.stringify(results,null,2));
 } finally {await b.close();}
 function deg(a){return a*180/Math.PI}
-
-
-

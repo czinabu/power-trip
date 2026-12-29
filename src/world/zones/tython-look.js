@@ -7,12 +7,13 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { qualityLevel } from '../../engine/quality.js';
 import { B, C, block, gem, hill, rubble } from './zone-look.js';
-import { butte, cedar, archPanel, archFrame, turned, pleated, guardianStatue, agave, rng } from '../shapes.js';
+import { butte, cedar, archPanel, archFrame, turned, pleated, agave, rng } from '../shapes.js';
 import { remodelKit } from '../remodel-kit.js';
 import { farHaze, toonUnique } from '../ink.js';
 import { templeFront, FRONT, BRIDGE, DEN, DEN_K, HENGE, cliffTop, FALLS } from './tython-kit.js';
 import { landY } from '../../data/zone-tython.js';
 import { cedarSilhouette, broadleafSilhouette, broadleafTrunk, elderSilhouette, elderTrunk, gneiss } from './tython-nature.js';
+import { carvedGuardian, stairDetail, guardianPlinth, masonryCrown, portalRelief } from './tython-temple-detail.js';
 
 const PI = Math.PI, flat = { flat: true }, thin = { thin: true };
 const low = () => qualityLevel() === 'low';
@@ -73,6 +74,7 @@ export const WILD_LOOKS = {
     };
     for (const s of templeFront()){
       if (s.k === 'step'){ L.body(B(s.hx * 2, 0.4, s.hz * 2, 0, s.h - 0.2, 0), s.h * 2.5 % 2 < 1 ? m.stone : m.pale, 0, 0, s.z, thin); L.S(B(s.hx * 2 + 0.02, 0.04, 0.08, 0, s.h - 0.05, -s.hz), m.trim, flat);
+        stairDetail(L.S,m,s,Math.round(s.h/.4));
         if (Math.round(s.h / .4) % 7 === 0) for (const side of [-1, 1]) lichen(side * 8.05, s.h + .024, -s.hz + .3, .48, 2); continue; }
       if (s.k === 'column'){
         const q = s.r / 0.95, h = s.h; L.body(pleated([[s.r, top, 0.07], [s.r * 0.95, top + 9, 0.07], [s.r * 0.84, h - 1.2, 0.07]], 16, 48), m.pale, s.x, 0, s.z); const S = L.S;
@@ -87,7 +89,8 @@ export const WILD_LOOKS = {
         L.S(turned([[0.7, s.h], [0.5, s.h + 0.3], [0.95, s.h + 0.9], [1, s.h + 1.1]], 12).translate(0, 0, -s.hz + 1.6), m.goldD); L.S(new THREE.OctahedronGeometry(0.55).scale(1, 1.6, 1).translate(0, s.h + 1.8, -s.hz + 1.6), m.lamp, flat); continue; }
       // the two GUARDIANS at the stair's foot, thirty metres tall on their plinths
       if (s.k === 'guard'){ L.body(block(s.hx, s.h, s.hz, { r: 0.3, batter: 0.04, lip: 0.2 }), m.stone, s.x, 0, s.z); L.S(B(s.hx * 2 + 0.2, 0.5, s.hz * 2 + 0.2, 0, s.h - 1.2, 0), m.gold, thin); L.S(B(s.hx * 2 + 0.5, 0.7, s.hz * 2 + 0.5, 0, 0.35, 0), m.stoneD, thin);
-        L.sides(s.hx, s.hz, (i, W, half) => { for (const t of [-half * 0.6, 0, half * 0.6]){ W(gem(1), m.goldD, t, 2.2, 0.02); W(gem(0.7), m.tile, t, 2.2, 0.04); } });
+        L.sides(s.hx, s.hz, (i, W, half) => { if(i===3)return; for (const t of [-half * 0.6, 0, half * 0.6]){ W(gem(1), m.goldD, t, 2.2, 0.02); W(gem(0.7), m.tile, t, 2.2, 0.04); } });
+        guardianPlinth(L,s);
         lichen(s.hx - 1.15, s.h + .026, 2.06, 1.05, 6);
         lichen(-s.hx + 1.21, s.h + .026, -2.82, 1.04, 5);
         // A few ferns rooted against the old plinth's outside corner, away
@@ -98,16 +101,18 @@ export const WILD_LOOKS = {
           L.S(agave(.53, .78, 5).scale(f, f * .68, f).rotateY(weather() * 6.28).translate(wall, y, z), m.leaf, flat);
         }
         continue; }
-      if (s.k === 'statue'){ const g = guardianStatue(F.guards.k); L.body(g.stone.rotateY(PI), m.statue, s.x, F.guards.h, s.z); for (const [k, q] of [['dark', m.statueD], ['gold', m.gold], ['blade', m.pale]]) if (g[k]) L.S(g[k].rotateY(PI), q, thin); continue; }
+      if (s.k === 'statue'){ const g = carvedGuardian(F.guards.k,Math.sign(s.x),low()); L.body(g.stone.rotateY(PI), m.statue, s.x, F.guards.h, s.z); for (const [k, q] of [['dark', m.statueD], ['gold', m.gold], ['blade', m.pale]]) if (g[k]) L.S(g[k].rotateY(PI), q, thin); continue; }
       // the great WALL and the two wings: buttresses, tall blind arches, bands of gold and blue
       L.body(block(s.hx, s.h, s.hz, { r: 0.3, batter: 0.02, lip: 0.2 }), m.stone, s.x, 0, s.z);
       L.sides(s.hx, s.hz, (i, W, half) => { const wing = s.k === 'wing', y0 = wing ? 1.5 : top + 0.6, hh = wing ? 25 : 29, n = Math.round((half * 2 - 7) / 7);
         W(B(half * 2 + 0.3, 0.8, 0.5), m.trim, 0, s.h - 2.6); W(B(half * 2 + 0.3, 1.8, 0.35), m.tile, 0, s.h - 4.2);
+        masonryCrown(W,m,half,s,wing);
         for (let j = 0; j <= n; j++){ const t = -half + 3.5 + j * (half * 2 - 7) / n; if (!wing && Math.abs(t) < 9) continue; W(archPanel(3.2, hh), m.dark, t, y0, 0.04); W(archFrame(3.2, hh, 0.5, 0.5), m.pale, t, y0, 0); W(archPanel(1.4, hh * 0.5), m.lamp, t, y0 + hh * 0.2, 0.06); W(B(3.2, 0.3, 0.2), m.pale, t, y0 + hh * 0.5, 0.1); }
       }, [3]);
       if (s.k === 'wall'){ const at = -s.hz, D = F.door, S = L.S, T = g => g.rotateY(PI).translate(0, top, at - 0.05);
         S(T(archPanel(D.w, D.h, 24)), m.lamp, flat); S(T(archFrame(D.w, D.h, 1.5, 0.9, 24)), m.pale); S(T(archFrame(D.w + 3, D.h + 1.5, 0.45, 1.1, 24)), m.gold, thin); S(T(archFrame(D.w - 1.5, D.h - 0.75, 0.26, 0.25, 24)), m.goldD, flat);
         S(new THREE.RingGeometry(3, 3.8, 40).rotateY(PI).translate(0, 48, at - 0.3), m.gold, flat); S(gem(2.2).rotateY(PI).translate(0, 48, at - 0.34), m.kyber, flat);
+        portalRelief(S,m,D,at,top);
         for (const side of [-1, 1]) votive(side * 10.8, top + 11.4, at); }
     }
     // the temple rising behind its front, past the edge of the ground: three tiers, a lantern tower, four spires; its light stands two hundred metres up

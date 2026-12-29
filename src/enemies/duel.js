@@ -17,7 +17,7 @@ import { spawnHitSpark, spawnGroundShock } from '../fx/vfx.js';
 import { G, enemies, player, isGunner } from '../state.js';
 import { fwd, playerPos, stance } from '../player/helpers.js';
 import { formPostureMul } from '../player/jedi/fury.js';
-import { staggerEnemy, damageEnemy, flinchEnemy, windupSound } from './damage.js';
+import { DROPS, staggerEnemy, damageEnemy, flinchEnemy, windupSound } from './damage.js';
 import { hurtPlayer } from '../player/damage.js';
 import { enemyDmgScale } from '../game/survival.js';
 import { showBanner } from '../ui/banners.js';
@@ -1557,7 +1557,9 @@ export function lockKick(){
   player.stam -= DUEL.lock.kickStam; player.stamDelay = stamDelay();
   if (!isGunner()){ player.kickT = player.kickMax = 0.4; player.kickKind = 'front'; player.kickSide = 1; player.kickReply = false; player.spinLanded = true; }   // visual only: winLock owns this contact
   else { player.meleeT = player.meleeMax = 0.4; player.meleeKind = 'knee'; }
-  winLock('KICKED LOOSE', 22);
+  // under the bar that floors a foe: it reels a step or two, and the Force shove is the one that throws. (A foe the host owns
+  // takes it there as an ordinary kick, which steps it back: enemies/damage.js)
+  winLock('KICKED LOOSE', LOCK.foe.net ? CFG.player.kickStagger.knock : 10, false, false, true);
 }
 // F in a lock: a Force shove at point-blank range
 export function lockPush(){
@@ -1583,7 +1585,7 @@ function breakWonLock(e, K, ax, az){
   e.st += 0.4 + (K.open || 0);
   return true;
 }
-function winLock(label, knock, exact, earned = false){
+function winLock(label, knock, exact, earned = false, kick = false){
   const e = LOCK.foe, pp = playerPos(), g = e.group, K = lockKind();
   const dx = g.position.x - pp.x, dz = g.position.z - pp.z, dl = Math.hypot(dx, dz) || 1;
   const cp = lockContact();   // (taken before the bind is let go: the burst comes off the blades, not your feet)
@@ -1610,11 +1612,11 @@ function winLock(label, knock, exact, earned = false){
     e.st += 0.4 + (K.open || 0); e.posture = 0;
     tutEvent('guardBreak', e);   // winning the bind breaks its guard too
   }
-  if (!exact) knock = Math.max(knock || 0, K.knock || 0);
+  if (!exact && !kick) knock = Math.max(knock || 0, K.knock || 0);
   // The body-bind shove already had 8 damage. If this guard previously
   // would have held, offset the standard stagger x1.5 so a win gives
   // an opening, not extra free shove damage.
-  if (knock) damageEnemy(e, broke && legacyHeld ? 8 / 1.5 : 8, V3(dx / dl, 0, dz / dl), knock, false, false, exact ? { slide: true } : undefined);   // (a Force shove too light to floor it still skids it back, as a push's does)
+  if (knock) damageEnemy(e, broke && legacyHeld ? 8 / 1.5 : 8, V3(dx / dl, 0, dz / dl), knock, false, false, exact ? { slide: true } : kick ? DROPS : undefined);   // (a Force shove too light to floor it still skids it back, as a push's does)
   player.riposteT = CFG.player.riposteTime + 0.3; player.ripLine = null;
   clashFlash(cp, 0xffd24a, true);
   clashSparks(cp, 0xffe27a, 6, { dir: V3(dx / dl, 0.2, dz / dl), cone: 0.8 });

@@ -19,7 +19,7 @@ import { fwd, playerPos } from '../helpers.js';
 import { mandoWeapon, mandoAimPoint, mandoAimRay, switchWeapon, fireTrigger, startReload, syncWeaponMesh } from '../mando/weapons.js';
 import { trySlide } from '../parkour.js';
 import { throwGrenade } from '../../enemies/grenades.js';
-import { damageEnemy, flinchEnemy } from '../../enemies/damage.js';
+import { DROPS, damageEnemy, flinchEnemy } from '../../enemies/damage.js';
 import { bodyRadius } from '../../enemies/bodyshape.js';
 import { isGuarding, guardImpact } from '../../enemies/duel.js';
 import { DUEL } from '../../data/duel.js';
@@ -181,7 +181,7 @@ export function rifleBash(){
     if (TMP.lengthSq() > 0.001 && kd.dot(f) < cosLim) continue;
     if (isGuarding(e)) guardImpact(e, DUEL.posture.kick);   // like a kick: the answer to a guard
     setOff(e, kd);   // a foe under ion, a scan or pinned goes off (setups.js)
-    damageEnemy(e, A.dmg * player.up.dmg, kd, A.knock); flinchEnemy(e, kd, 0.6);
+    damageEnemy(e, A.dmg * player.up.dmg, kd, A.knock, false, false, DROPS); flinchEnemy(e, kd, 0.6);
     if (!e.dead && !e.t.heavy){ e.state = 'stagger'; e.st = A.stun; }
     if (!e.dead && (!near || td < nd)){ near = e; nk = kd; nd = td; }
     hit++;

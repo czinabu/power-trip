@@ -15,7 +15,7 @@ import { floater, screenFlash } from '../../fx/floaters.js';
 import { shared, G, enemies, barrels, keys, player, isGunner } from '../../state.js';
 import { fwd, rightV, playerPos, stance, heldGrip } from '../helpers.js';
 import { saberPose } from '../anim/saber.js';
-import { damageEnemy, flinchEnemy, nearestEnemyInCone, staggerEnemy, interruptEnemy } from '../../enemies/damage.js';
+import { DROPS, damageEnemy, flinchEnemy, nearestEnemyInCone, staggerEnemy, interruptEnemy } from '../../enemies/damage.js';
 import { damageBoss } from '../../boss/boss.js';
 import { shieldHolds } from '../../enemies/holdfast.js';
 import { FOCUS, cutFocus, focusDmgMul, addFocus, freeRiposte } from './focus.js';
@@ -706,7 +706,7 @@ export function landKick(){
     const c = kickContact(e, f, pp);
     if (!c) continue;
     if (isGuarding(e)) guardImpact(e, DUEL.posture.kick);   // a kick is the answer to a guard: it cracks posture wide
-    damageEnemy(e, A.dmg, c.kd, A.knock); flinchEnemy(e, c.kd, 0.6); hit++;
+    damageEnemy(e, A.dmg, c.kd, A.knock, false, false, player.holstered ? undefined : DROPS); flinchEnemy(e, c.kd, 0.6); hit++;   // (with the saber out it is only a boot; holstered, the Force is behind it and throws whoever it kills)
   }
   if (shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(pp) < A.reach + 1.2) damageBoss(A.dmg * 0.5);
   const ip = V3(pp.x + f.x*1.3, 1.0, pp.z + f.z*1.3);

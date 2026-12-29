@@ -67,6 +67,7 @@ import { stepPalms, palmHips, palmLegs, posePalms, palmGrip, unarmedCalm, gather
 import { acroOff, acroSettle, acroSettleOff } from './anim/acro.js';
 import { stepActing, actOff, actOn } from './anim/acting.js';
 import { headTravelOff, headTravelOn } from './anim/head-travel.js';
+import { litMeleeReset, stepLitMelee, litMeleeHips, litMeleeLegs, litMeleeOff, litMeleeOffReset, litMeleeTrunk } from './anim/lit-melee.js';
 
 const smooth01 = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
@@ -90,17 +91,20 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   castOff(R);   // the trunk's share of a Force power (anim/cast.js): it went on before the blend, so it comes off after it (the other way round the blend no longer knows the joint as its own, and what it had turned it by stays in the pose for good)
   acroOff(R);   // ...the trunk's share of a leap or a dash (anim/acro.js)
   driveReset(R);   // ...and the hips back from under the last blow (anim/drive.js)
+  litMeleeReset(R);   // remove the previous visual melee body layer before damping
   handoffReset(); flourishReset();   // the hilt back to its grip before the pose aims it (anim/ease.js: the ignite / retract spin goes on after)
   strideUpper(R, null, dt);   // take last frame's shoulder swing off, so every pose below works from its own values
   stepWeight(player, dt, player.moveVel.x, player.moveVel.z, player.grounded && !player.flip && !player.slamming);   // the weight in a start, a stop, a turn (anim/stride.js)
   stepMandoMotion(dt, R, f, r);   // the Mandalorian: his body under the pack, his arms on the stride (anim/mando-motion.js)
   if (!isGunner()) stepCast(dt, R);   // a Force power's clock, before the legs: the hips and feet take their share of it
   stepPalms(dt, R, vis);   // ...and an unarmed blow's (anim/palms.js)
+  stepLitMelee();
   poseBody(dt, dr, vis, planted, POSE, moving);
   const { ph, inten, gait } = animateLegsAndTorso(dt, dr, R, planted, POSE);
   saddle();   // on a speeder: his hips and legs, so the arms aim from the seat (speeder/drive.js)
   animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait);
   animateForceCast(dt, dr, R);
+  litMeleeTrunk(R);
   // agility (anim/agility.js) poses flips, dives and landings after the arms, so the guard's damping can't blunt them
   if (!isGunner()) jediAgilityPost(dt, dr, vis, R, { ph, inten, planted });
   if (isGunner()){ animateMandoPose(dt, dr, vis, R, pp, f, r); mandoAgilityPost(dt, dr, vis, R, f, r); }
@@ -184,7 +188,7 @@ function handGrip(){
   const bare = player.holstered, thrown = castGrip();   // (a power has its own fingers: data/casts.js)
   const G2 = bare ? palmGrip() : null;   // (unarmed, each hand has its own: data/palms.js)
   const off = !bare && !!player.offSaber?.node.visible;   // (Jar'Kai: a hilt in each fist)
-  return { L: bare ? thrown ?? (G2 ? G2[0] : 0.25) : off ? 1 : thrown ?? (0.45 + 0.55 * saberPose.two) * (1 - 0.8 * saberPose.palm), R: bare ? thrown ?? (G2 ? G2[1] : 0.25) : player.mainAway ? 0.12 : 1, holdR: bare ? 'fist' : 'hilt', holdL: bare || !off && saberPose.two < 0.01 ? 'fist' : 'hilt' };
+  return { L: bare ? thrown ?? (G2 ? G2[0] : 0.25) : off || player._litPunch ? 1 : thrown ?? (0.45 + 0.55 * saberPose.two) * (1 - 0.8 * saberPose.palm), R: bare ? thrown ?? (G2 ? G2[1] : 0.25) : player.mainAway ? 0.12 : 1, holdR: bare ? 'fist' : 'hilt', holdL: bare || player._litPunch || !off && saberPose.two < 0.01 ? 'fist' : 'hilt' };
 }
 
 // Body facing, plus the whole-body moves: slam dive, flips/twirls, and the Jedi's lean into velocity.
@@ -419,6 +423,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   player._hipRoll = dr(player._hipRoll || 0, B ? -B.roll * bw * calm : 0, 20);
   R.waist.rotation.set(0, -R.hips.rotation.y, -player._hipRoll);
   palmHips(R, vis);   // an unarmed blow has the hips where it wants them (anim/palms.js)
+  litMeleeHips(R);
   player._legIK = player._airToes = null;   // set below while the feet are solved onto the floor (ankle angles per leg)
   // legs: stride + knee lift (+ knee = the shin folds back, a real knee bend); the Jedi's air, flip and dive legs come from anim/agility.js
   if (!isGunner() && jediAirLegs(dt, dr, R)){
@@ -511,16 +516,13 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
     if (player._legIK) L.ank.rotation.x += (player._legIK[i] - L.ank.rotation.x) * Math.min(1, GS.inT + dt * 14);
     else L.ank.rotation.x = dr(L.ank.rotation.x, player._airToes ? player._airToes[i] : 0.45, player._airToes ? 22 : 14);
   });
-  // JEDI FRONT KICK — the right leg SNAPS forward (hard-set, overriding the stride pose above) and the torso leans
-  // back to counterweight it. `ext` is a 0→1→0 envelope so the leg shoots out and recovers within kickT.
-  if (!isGunner() && player.holstered) palmLegs(dt, R, vis);   // unarmed: the blow's own feet, and every kick (anim/palms.js)
-  else if (!isGunner() && player.kickT > 0){
-    const ext = Math.sin((1 - clamp(player.kickT / (player.kickMax || 0.4), 0, 1)) * Math.PI);
-    R.legR.hip.rotation.x  = -1.55 * ext;
-    R.legR.knee.rotation.x = 0.1 + (1 - ext) * 0.7;
-    R.legL.knee.rotation.x = 0.28 * ext;
-    R.torso.rotation.x = -0.22 * ext;
-  } else if (!isGunner() && !(player.atkT > 0)) R.torso.rotation.x = dr(R.torso.rotation.x, 0, 12);   // settle a swing's lean
+  // The armed E pose uses a chamber/extension/recoil contour over the existing
+  // stance. Keep the supporting leg's IK; a free-hand strike leaves both feet.
+  if (!isGunner() && player.holstered) palmLegs(dt, R, vis);
+  else if (!isGunner()){
+    if (!(player.atkT > 0)) R.torso.rotation.x = dr(R.torso.rotation.x, 0, 12);
+    litMeleeLegs(R);
+  }
   // robe flare with speed
   R.skirt.rotation.x = dr(R.skirt.rotation.x, 0.13 * inten, 8);   // Jedi-only robe (hidden for the Mando)
   R.skirt.rotation.z = dr(R.skirt.rotation.z, Math.sin(ph) * 0.05 * inten, 8);
@@ -717,8 +719,10 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     const body = player.deflectAnim && (!isGunner() || player.weapon === 'darksaber')
       ? deflectPose(dt, R, held, grip, form, player.deflectAnim)
       : guardPose(dt, R, held, grip, form, blocking, sway, over, ag ? ag.rate : 1);
-    // a free off hand swings with the stride when running (two-handed guards keep it on the hilt)
+    // A real free off fist can answer E; restore the guard's unmodified pose memory.
+    const meleeHand = litMeleeOff(held);
     applySaberPose(R, held, true, dt);
+    litMeleeOffReset(meleeHand);
     R.torso.rotation.y = dr(R.torso.rotation.y, planted ? body.torso : 0, 9);
     if (blocking || planted) vis.rotation.x = dr(vis.rotation.x, saberPose.lean + (planted ? footwork().lean : 0), 12);
     R.torso.rotation.z = dr(R.torso.rotation.z, planted ? footwork().roll || 0 : 0, 10);   // a stance's side lean (Jar'Kai's mixed grip)

@@ -1631,17 +1631,17 @@ export const ZONE_WORLDS = {
     // One local morning look, not a change to TY_SKY / TY_LIGHT in the temple interiors.
     // Sun at the right of the stair view and in front of the south-facing temple;
     // the painted disc and directional light share azimuth and elevation.
-    sky: { ...TY_SKY, top: 0x426d99, mid: 0x86a8c3, horizon: 0xc3cfcf, below: 0x9fb4ba,
+    sky: { ...TY_SKY, top: 0x376ea1, mid: 0x779fbf, horizon: 0xb4c8d3, below: 0x98b4c3,
       sun: { ...TY_SKY.sun, el: Math.atan2(30, Math.hypot(45, 32)), color: 0xfff2d5, halo: 0xeed3a0, size: 7 },
-      streaks: { color: 0xeae7dd, count: 7 },
-      cumulus: { ...TY_SKY.cumulus, count: 13, size: 76, lit: 0xf2eee8, mid: 0xd3dce4, shade: 0xb3c3d0, rim: 0xa6bac9, lo: 0.13, hi: 0.88 } },
+      streaks: { color: 0xd9e1e5, count: 11 },
+      cumulus: { ...TY_SKY.cumulus, count: 10, size: 51, lit: 0xd9e2e4, mid: 0xc1d0db, shade: 0xa6bed2, rim: 0xa8c4d5, lo: 0.23, hi: 0.90 } },
     backdrop: [{ kind: 'tythonVistas', aqueduct: true }],
     // Keep traversable middle distance crisp; the high ranges retain separate
     // silhouettes rather than bleaching into one grey wall. No extra render pass.
     fog: 0x9cb8c7, fogStart: 0.42, fogEnd: 2.35,
-    haze: { len: 1650, max: 0.58 },
-    light: { ...TY_LIGHT, sun: 0xffdfaf, sunI: 2.03, dir: [45, 30, -32], hemiSky: 0xb5cbe0, hemiGround: 0x827666, fill: 0.70, rim: 0xaccae4, rimI: 0.32 },
-    grade: { sat: 1.01, contrast: 1.1, shadow: 0xe1eaf7, high: 0xfff8e9 },
+    haze: { len: 1810, max: 0.54 },
+    light: { ...TY_LIGHT, sun: 0xffe2b7, sunI: 1.86, dir: [45, 30, -32], hemiSky: 0xb5cbe0, hemiGround: 0x827666, fill: 0.76, rim: 0xaccae4, rimI: 0.32 },
+    grade: { sat: 1.01, contrast: 1.1, shadow: 0xe1eaf7, high: 0xfffaf2 },
     mist: { color: 0xc1cdd0, count: 22, opacity: 0.16, height: 1.45 },
     floor: { kind: 'grass', meadow: true, base: 0x748653, hi: 0x91a36a, line: 0x596d47, seed: 19 },
     outer: 0x557052, outskirts: false,

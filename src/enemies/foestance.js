@@ -198,7 +198,10 @@ export function stanceArms(o, u, dt){
   o.thk = damp(o.thk || 0, o.twoHand && near < TWO_HAND.reach ? 1 : 0, dt, TWO_HAND.rate);
   if (o.thk > 0.001){
     W.copy(P).addScaledVector(across(a), -TWO_HAND.wrist);   // (the wrist sits behind the hilt, the fingers round it)
-    reachPose(a.position, W, TWO_HAND.tw, out, Qp);
+    // On a raised hilt the elbow opens outward instead of folding toward
+    // the face. The wrist still reaches the same pommel.
+    const high = Math.min(1, Math.max(0, (W.y - a.position.y - 0.08) / 0.4));
+    reachPose(a.position, W, TWO_HAND.tw + high * 0.95, out, Qp);
     a.quaternion.slerp(Qp, o.thk);
     bend += (-out.b - bend) * o.thk;
   }
@@ -207,6 +210,13 @@ export function stanceArms(o, u, dt){
     const cut = o.state === 'windup' || o.state === 'strike' || o.state === 'recover';
     o.dfk = damp(o.dfk || 0, cut ? 1 : 0, dt, 14);
     if (o.dfk > 0.001 && lagged(hist, o.armClock - S.follow, _e)){
+      // The secondary blade guards outside its own rib cage. A low or
+      // thrusting primary arm does not drag the other wrist through the belly.
+      // Keep the delayed timing, but route its shorter counter-motion forward.
+      const low = 1 - Math.min(1, Math.abs(_e.x) / 1.0);
+      _e.x -= low * 0.65;
+      _e.z = Math.min(_e.z, 0.45) - low * 0.45;
+      _e.y *= 0.65;
       a.quaternion.slerp(Qf.setFromEuler(_e), o.dfk);
       bend += (-0.25 + (o.elbow || 0) * 0.8 - bend) * o.dfk;   // (folding and straightening with it: enemies/flow.js)
     }

@@ -566,7 +566,12 @@ export function strikePose(e, chop, body = chop){
   }
   // the spin throws the arm straight out and lets the body's turn carry the blade round
   const ka = c.yaw ? Math.min(1, chop * 4) : chop;
-  const from = cutFrom(e), to = u.staff ? (c.staff ? c.staff.to : STAFF_END[s]) : c.to;
+  const from = cutFrom(e);
+  // A greatsword's wide armored wearer needs its crossing follow-through in front
+  // of the breastplate; keep the same wind-up, direction and strike clock.
+  const wideReturn = e.t.weapon === 'greatsword' && pl.cut === 'flatR' ? [-1.3, -0.65] :
+    e.t.weapon === 'greatsword' && pl.cut === 'diagR' ? [-1.12, -0.65] : null;
+  const to = u.staff ? (c.staff ? c.staff.to : STAFF_END[s]) : wideReturn || c.to;
   setArm(e, (u.staff ? [0, 1] : [0, 1, 2]).map(i => lerp(from[i] || 0, to[i] || 0, ka)));
   e.group.rotation.x = lerp(c.lean[0], c.lean[1], body);
   e.cutTwist = lerp(c.twist[0], c.twist[1], body);

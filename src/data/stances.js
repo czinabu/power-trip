@@ -105,7 +105,7 @@ export const STANCES = {
             atkDR: 0.15,          // PASSIVE: armored commitment — soak 15% damage WHILE mid-swing
             heavyArmor: 0.45,     // HYPER-ARMOUR: a heavy cut (held) soaks 45% and no blow knocks it loose (player/damage.js)
             sunder: 0.6,          // THE SUNDERING OVERHEAD: a heavy overhead (W, held) caught on a guard still strains 60% of its posture (jedi/combat.js)
-            stompRiposte: 2.6,    // THE FORWARD STOMP: a riposte with W held stamps in, can't be re-parried and breaks the guard; the shock rocks foes within this many m
+            stompRiposte: true,   // THE FORWARD STOMP: a riposte with W held stamps in, can't be re-parried and breaks the contacted guard
             finisherLunge: 1.6,   // the 3rd hit lunges harder, carrying the heavy blade through
             finisherRecover: 0.12,   // COST of the ×1.5 guard break: the finisher hangs ~0.12s longer before you can act again
             finisherKnock: true,  // the finisher ALWAYS floors what it hits (brutes included), a short shove away (config saberShove)

@@ -33,16 +33,15 @@ export const FINISHER = {
    pat     the cut · keys: a key set of the grip's own to strike it with instead (data/poses.js: the reverse grip's stab) · dur: seconds · spin: whole turns of the body through it · hop: how high it leaves the ground (m)
    travel  metres it carries the body toward the foe; 'past' carries it right past and out behind (Ataru, Shien)
    share   the part of the finisher's damage this beat lands on the foe (the last beat is the kill)
-   edge    what the beat does besides (finisher.js EDGES): sweep (cuts everything round you) · shock (a shockwave that
-           staggers foes close by) · duel (tough foes take half as much again) · guard (a soak straight after: you are
-           guarding again) · stam / force / fury (a refund) · parry (a wider parry window for a while) · both (the staff's
-           far blade cuts behind) · clang (beskar)
+   edge    what the beat does besides (finisher.js EDGES): duel (tough foes take half as much again) · guard
+           (a soak straight after: you are guarding again) · stam / force / fury (a refund) · parry (a wider parry
+           window for a while) · throw (a second blade is thrown) · clang (beskar)
    fx      what the beat looks like besides the cut: bind (blades meet and wrench) · palm (a Force palm) · kneel (the
            blow drives the foe's knees down) */
 export const FINISHERS = {
-  shiicho: { name: "SARLACC'S JAW", line: 'A rising cut through the foe, then the full Sarlacc turn: everything around you is cut', beats: [
+  shiicho: { name: "SARLACC'S JAW", line: 'A rising cut through the foe, then the full Sarlacc turn: the blade cuts what it passes through', beats: [
     { pat: 'riseR', dur: 0.3, travel: 0.6, share: 0.35 },
-    { pat: 'right', dur: 0.56, spin: 1, share: 0.65, edge: 'sweep' },
+    { pat: 'right', dur: 0.56, spin: 1, share: 0.65 },
   ] },
   makashi: { name: 'CONTRE-TEMPS', line: 'A beat of its blade aside, then one straight lunge: the fastest, and half as hard again on tough duellists', beats: [
     { pat: 'diagL', dur: 0.2, share: 0.1, fx: 'bind' },
@@ -55,10 +54,10 @@ export const FINISHERS = {
   ataru: { name: 'HAWK-BAT VAULT', line: 'Spring over its shoulder and cut on the way down: you land behind it, away from the crowd in front', beats: [
     { pat: 'forward', dur: 0.66, spin: 1, hop: 1.25, travel: 'past', share: 1 },
   ] },
-  djemso: { name: "SKYWALKER'S HAMMER", line: 'Two crushing blows drive it to its knees, the third ends it: the shockwave staggers foes close by', beats: [
+  djemso: { name: "SKYWALKER'S HAMMER", line: 'Two crushing blows drive it to its knees, the third delivers the finishing cut', beats: [
     { pat: 'diagL', dur: 0.3, share: 0.15, fx: 'kneel' },
     { pat: 'diagR', dur: 0.3, share: 0.15, fx: 'kneel' },
-    { pat: 'forward', dur: 0.5, hop: 0.15, travel: 0.5, share: 0.7, edge: 'shock', fx: 'kneel' },
+    { pat: 'forward', dur: 0.5, hop: 0.15, travel: 0.5, share: 0.7, fx: 'kneel' },
   ] },
   shien: { name: 'TOGRUTA PASS', line: 'A close stab, then a reverse-grip spin past the foe, the blade drawn across it as you go: you end behind it, breath back', beats: [
     { pat: 'thrust', keys: 'stab', dur: 0.24, share: 0.2 },
@@ -77,7 +76,7 @@ export const FINISHERS = {
     { pat: 'forward', dur: 0.72, travel: 0.4, share: 1, edge: 'parry' },
   ] },
   staff: { name: "MAUL'S WHEEL", line: 'The staff wheeled right round, both blades cutting, then brought down on it', beats: [
-    { pat: 'right', dur: 0.44, spin: 1, share: 0.3, edge: 'both' },
+    { pat: 'right', dur: 0.44, spin: 1, share: 0.3 },
     { pat: 'forward', dur: 0.44, hop: 0.2, travel: 0.4, share: 0.7 },
   ] },
   jarkai: { name: "NIGHTSISTER'S CROSS", line: 'Both blades cut across each other through it, then the off-hand saber flies on to the next foe and comes back', beats: [
@@ -92,9 +91,6 @@ export const FINISHERS = {
 
 /* EDGES — the numbers behind each beat's `edge` */
 export const EDGES = {
-  sweep: { r: 3.4, dmg: 0.8 },          // every other foe within r m takes dmg × a finisher cut, all the way round
-  both:  { r: 3.0, dmg: 0.6 },          // the staff's far blade: the same, behind you
-  shock: { r: 3.2, push: 2.2 },         // foes within r m reel (staggered), shoved back
   duel:  { mul: 1.5 },                  // a tough foe takes the finisher × this
   guard: { soak: 0.7 },                 // seconds of the heavy-cancel soak after (player.cancelDR)
   stam:  { n: 28 }, force: { n: 25 }, fury: { n: 1 },   // refunds (fury: a share of the full meter)

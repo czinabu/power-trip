@@ -27,7 +27,7 @@ import { gashShield, dropShield } from './shield-cuts.js';
 import { earnForce } from '../player/jedi/earn.js';
 import { digIn, showBrace, reelBrute, stormLock, armHurl, armWall } from './brace.js';
 import { FORCE_FOES } from '../data/force-foes.js';
-import { hitStop, killStop } from '../data/impact.js';
+import { contactStop } from '../data/impact.js';
 import { CFG } from '../data/config.js';
 import { dropToken } from './director.js';
 import { tutEvent } from '../game/tutor-bus.js';
@@ -184,11 +184,11 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (!blade || !knockDir) spawnHitSpark(cp, col, power);
   if (kill){
     if (blade) bladeKill(e, opts, knockDir);
-    const ks = killStop(isFinisher, opts && opts.blade); G.hitstop = Math.max(G.hitstop, ks); G.shake = Math.max(G.shake, 0.38); foeFreeze(e, ks);
+    const ks = contactStop(opts, power, true, isFinisher); G.hitstop = Math.max(G.hitstop, ks); G.shake = Math.max(G.shake, 0.38); foeFreeze(e, ks);
     S.kill(cp, !!e.t.heavy, e); S.killSting(!!e.t.heavy);
     if (!blade){ burst(V3(p.x, p.y + 1.2, p.z), 0xffaa44, 10, 7, 5); spawnHitSpark(cp, 0xffcc55, power * 1.3); }
   } else {
-    const hs = hitStop(power, opts && opts.blade); G.hitstop = Math.max(G.hitstop, hs); G.shake = Math.max(G.shake, 0.12 + power * 0.13); foeFreeze(e, hs);
+    const hs = contactStop(opts, power, false); G.hitstop = Math.max(G.hitstop, hs); G.shake = Math.max(G.shake, 0.12 + power * 0.13); foeFreeze(e, hs);
   }
   if (!(opts && opts.slide)) hitNumber(e, p, Math.min(dmg, Math.max(e.hp, 1)), kill ? '#ffd24a' : '#bfe8ff');
   S.impact(cp, power, e);
@@ -297,7 +297,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
         spawnHitSpark(cp, col, power);
       }
       if (e.hp > 0 && !byAlly && !guest){   // (a guest's blow freezes and shakes their screen, not this one: netBlow)
-        const hs = hitStop(power, opts && opts.blade);
+        const hs = contactStop(opts, power, false);
         G.hitstop = Math.max(G.hitstop, hs);   // a micro-freeze on impact — the core of "punch"
         foeFreeze(e, hs);   // (co-op: the struck foe holds for it too)
         G.shake   = Math.max(G.shake,   0.12 + power*0.13);
@@ -365,7 +365,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
       return;
     }
     if (opts && opts.blade) bladeKill(e, opts, d, guest);
-    if (!guest){ const ks = killStop(isFinisher, opts && opts.blade); G.hitstop = Math.max(G.hitstop, ks); G.shake = Math.max(G.shake, 0.38); foeFreeze(e, ks); }
+    if (!guest){ const ks = contactStop(opts, power, true, isFinisher); G.hitstop = Math.max(G.hitstop, ks); G.shake = Math.max(G.shake, 0.38); foeFreeze(e, ks); }
     addStreak(e.t.score); if (!guest && !e.converted) auraKill();   // (a run of them, and the rest lose their nerve: game/aura.js)
     if (!e.converted){
       const xp = e.t.score * 4 * killBonus() * (e.elite ? 1.6 : 1);
@@ -495,6 +495,13 @@ function zoneReact(e, r, k, hf, hr, at){
   const c = at.cut, cl = Math.hypot(c.x, c.y, c.z) || 1;
   const side = (c.x * (-fz) + c.z * fx) / cl, vert = c.y / cl;   // the cut's sweep across the foe (+ toward its right), and up / down
   const Z = at.zone === 2 ? ZONE.head : at.zone === 0 ? ZONE.legs : ZONE.torso;
+  // A separate, bounded shoulder response carries the blade's actual direction,
+  // rather than increasing the root tilt (which would rock planted feet).
+  // Applied only on open/recovering poses by upper.js, never active guard/contact.
+  if (at.blade && !e.t.fly && !e.hyper && e.group.userData.chest){
+    const a = clamp(k / 14, 0.2, 1);
+    e.cutReel = { t: 0.32, x: -vert * a, y: -side * a, z: side * a, zone: at.zone };
+  }
   r.vx += (hf * Z.back + (at.zone === 2 ? -0.35 : 0) + Math.max(0, -vert) * 0.45 - Math.max(0, vert) * 0.35) * k;
   r.vz += (hr * 0.5 + side * Z.roll) * k * 0.9;
   r.vy += -side * Z.twist * k * 0.6;
@@ -612,6 +619,7 @@ export function staggerEnemy(e, awayX, awayZ, label){
   if (e.hyper) return;   // mid-move that can't be broken (a final boss's: boss/finale.js)
   const g = e.group;
   e.state = 'stagger';
+  if (label === 'GUARD BROKEN' || label === 'POSTURE BROKEN') e.guardReel = 0.64;
   e.st = e.t.staff ? 1.5 : (e.t.heavy ? 1.25 : 1.3);   // brutes recover slower; staff foes longest
   e.stumble = 0.28;
   e.flash = 0.12;

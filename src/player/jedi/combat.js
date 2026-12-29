@@ -18,9 +18,8 @@ import { damageEnemy, flinchEnemy, nearestEnemyInCone, staggerEnemy, interruptEn
 import { damageBoss } from '../../boss/boss.js';
 import { shieldHolds } from '../../enemies/holdfast.js';
 import { FOCUS, cutFocus, focusDmgMul, addFocus, freeRiposte } from './focus.js';
-import { spawnHitSpark, spawnGroundShock } from '../../fx/vfx.js';
-import { inkSprite, sparks, clashFlash, clashSparks } from '../../fx/ink.js';
-import { scorchGround } from '../../fx/scorch.js';
+import { spawnHitSpark } from '../../fx/vfx.js';
+import { sparks, clashFlash, clashSparks } from '../../fx/ink.js';
 import { DUEL, PERFECT as DUEL_PERFECT } from '../../data/duel.js';
 import { SIM_WATCH } from '../../game/sim-watch.js';
 import { cutLine, duelDefend, isGuarding, guardImpact, cutPast, baitGuards, canBait, skilled, perfectStrike } from '../../enemies/duel.js';
@@ -52,6 +51,7 @@ import { armWeight, cutMul, holding } from './weight.js';
 import { weightOf } from '../../data/swing-weight.js';
 import { duelHooks } from '../../game/duel-hooks.js';
 import { MOBILITY } from '../../data/mobility.js';
+import { ordinaryImpact } from '../../data/impact.js';
 import { woodOn } from '../../game/wood.js';
 
 /* COMBO RHYTHM — fractions of a swing. No press is ever thrown away: one before `open` is too early for the rhythm, so
@@ -183,7 +183,6 @@ export function tryAttack(flow = false, input = null){
   }
   if (stomp){
     lunge *= 1.3;
-    stompShock(st.stompRiposte);
     floater(playerPos(), 'FORWARD STOMP', '#c9a0ff');
     tutEvent('stomp');
   }
@@ -294,19 +293,6 @@ function onslaught(st, dirKey, flow, ripNow, mom){
   tutEvent('onslaught', { fury });
   return true;
 }
-// the Forward Stomp's foot comes down: a shock round it that shoves back and rocks the foes close by (not the one it answers)
-function stompShock(r){
-  const pp = playerPos();
-  spawnGroundShock(V3(pp.x + fwd().x * 0.6, 0.05, pp.z + fwd().z * 0.6), 0xc9a0ff, r, 0.4, 0.7);
-  G.shake = Math.max(G.shake, 0.55);
-  S.slam();
-  for (const e of enemies){
-    if (e.dead || e.converted || e.state === 'spawn') continue;
-    const dx = e.group.position.x - pp.x, dz = e.group.position.z - pp.z, d = Math.hypot(dx, dz);
-    if (d > r || d < 0.01 || e.t.heavy) continue;
-    flinchEnemy(e, V3(dx / d, 0, dz / d), 0.8);
-  }
-}
 const MOM_LABEL = { slide: 'SLIDE CUT', wallrun: 'WALL STRIKE', vault: 'VAULT STRIKE', climb: 'LEDGE STRIKE', roll: 'ROLL STRIKE', catch: 'CAUGHT ON THE RUN' };
 /* FOOTWORK (CUT_ANGLE.foot) — on top of the step into the cut, the feet go the cut's own way: a flat cut steps the way
    the blade sweeps, an overhead drives in under it, a rising cut comes up off the back foot */
@@ -379,7 +365,7 @@ export function guardTurned(e, sw, f){
   if (stance().sunder && sw.heavy && sw.dir === 'forward' && e.dp && !e.dp.brace) addPosture(e, e.dp.posture * stance().sunder, f.x, f.z);
 }
 // a blade's blow: where it met the foe (bladehit.js), and the cap on how far it throws it (data/config.js saberShove)
-export const bladeOpts = (at) => Object.assign({ shove: CFG.player.saberShove.max, blade: true }, at);
+export const bladeOpts = (at, sw) => Object.assign({ shove: CFG.player.saberShove.max, blade: true, impactSwing: ordinaryImpact(sw) }, at);
 const FINISHER_FLOOR = 27;   // over the 26 a blow needs to floor a brute (enemies/damage.js)
 export function applySwingDamage(step, only){
   const st = stance();
@@ -401,7 +387,8 @@ export function applySwingDamage(step, only){
   if (isDark && finisher){
     knock *= 1.8;
     const pp0 = playerPos();
-    G.shake = Math.max(G.shake, 1.1); G.hitstop = Math.max(G.hitstop, 0.13);
+    G.shake = Math.max(G.shake, ordinaryImpact(sw0) ? 0.35 : 1.1);
+    if (!ordinaryImpact(sw0)) G.hitstop = Math.max(G.hitstop, 0.13);
     burst(V3(pp0.x + fwd().x*1.6, 0.6, pp0.z + fwd().z*1.6), 0xc9a6ff, 16, 9, 5, 1.0);
     S.slam(); beskarClang();
   }
@@ -496,7 +483,7 @@ export function applySwingDamage(step, only){
       // a SENTINEL'S SHIELD can't stop a lightsaber: a light cut from the front carves through it and carries on, but the
       // bearer stands its ground behind it, neither shoved nor interrupted (enemies/holdfast.js, enemies/shield-cuts.js)
       if (!isDark && !finisher && !riposte && !back && !mom && !(sw0 && sw0.heavy) && G.stance !== 'djemso' && shieldHolds(e, pp.x, pp.z)){
-        damageEnemy(e, dmg, f.clone(), 0, false, false, bladeOpts(sw0 && sw0.hitAt && sw0.hitAt.get(e)));
+        damageEnemy(e, dmg, f.clone(), 0, false, false, bladeOpts(sw0 && sw0.hitAt && sw0.hitAt.get(e), sw0));
         foesHit++;
         return;
       }
@@ -504,16 +491,15 @@ export function applySwingDamage(step, only){
       const shat = !!(st.shatter && e.shatterUntil > G.gt);
       if (shat){
         e.shatterUntil = 0; floater(e.group.position, 'SHATTERPOINT', '#d08bff'); G.hitstop = Math.max(G.hitstop, 0.16); tutEvent('shatter');
-        // the flaw gives: a violet crack of light out of the foe, a ring along the floor
+        // the flaw gives: a violet crack of light at the contact
         const sp = e.group.position;
         clashFlash(V3(sp.x, 1.4, sp.z), 0xd08bff, true);
         clashSparks(V3(sp.x, 1.4, sp.z), 0xe6c2ff, 8, { dir: f, cone: 0.9 });
-        spawnGroundShock(V3(sp.x, 0.05, sp.z), 0xb04dff, 2.2, 0.35, 0.6);
         G.shake = Math.max(G.shake, 0.7);
       }
       const behind = fromBehind(e);   // (read before the blow turns it round)
       // a blade that lands on a SKILLED BLADE got past its guard: the PERFECT STRIKE (enemies/duel.js)
-      damageEnemy(e, perfectStrike(e, dmg * (e.t.heavy ? st.heavyDmg : 1) * backLineMul(st, e) * swordMul(st, e) * edgeMul(e) * (shat ? st.shatter : 1), f.x, f.z), f.clone(), knock, finisher, false, bladeOpts(sw0 && sw0.hitAt && sw0.hitAt.get(e)));   // (where the blade met it: bladehit.js; the shove's cap)
+      damageEnemy(e, perfectStrike(e, dmg * (e.t.heavy ? st.heavyDmg : 1) * backLineMul(st, e) * swordMul(st, e) * edgeMul(e) * (shat ? st.shatter : 1), f.x, f.z), f.clone(), knock, finisher, false, bladeOpts(sw0 && sw0.hitAt && sw0.hitAt.get(e), sw0));   // (where the blade met it: bladehit.js; the shove's cap)
       foesHit++;
       trainForm(e.dead ? 'kill' : 'hit', { finisher, air: !player.grounded, behind, backLine: backLineMul(st, e) > 1, heavy: !!e.t.heavy, blade: swordMul(st, e) > 1 });   // FORM MASTERY (game/upgrades.js)
       addFury(st.furyHit);   // JUYO (and a little VAAPAD): every cut that lands feeds the fury
@@ -558,7 +544,7 @@ export function applySwingDamage(step, only){
     if (sw0 && sw0.heavy && !sw0.heavyFx){   // a HEAVY lands with weight: a beat of hitstop and a harder jolt
       sw0.heavyFx = true;
       const HW = weightOf(isGunner() ? 'darksaber' : st.form, 'heavy');
-      G.hitstop = Math.max(G.hitstop, HW.hitstop); G.shake = Math.max(G.shake, HW.shake);
+      if (!ordinaryImpact(sw0)) G.hitstop = Math.max(G.hitstop, HW.hitstop); G.shake = Math.max(G.shake, HW.shake);
       sfx(150, 0.14, 'triangle', 0.05, 70);
       if (foesHit) tutEvent('heavyHit');
     }
@@ -570,7 +556,7 @@ export function applySwingDamage(step, only){
       sw0.pfFx = true;
       addFocus(FOCUS.gainFin * PERFECT.focus);
       floater(V3(playerPos().x, playerPos().y + 0.3, playerPos().z), 'PERFECT STRING', '#fff2b0');
-      G.hitstop = Math.max(G.hitstop, 0.08);
+      if (!ordinaryImpact(sw0)) G.hitstop = Math.max(G.hitstop, 0.08);
       tutEvent('perfectString');
     }
     // UNLEASHED rewards the blade itself through focusDmgMul, Force
@@ -582,30 +568,17 @@ export function applySwingDamage(step, only){
     // STRONG stance & DARKSABER & finishers land with real weight — a brief hitstop + heavy thud (general feedback)
     const heavy = G.stance === 'djemso' || isDark || finisher;
     if (heavy){
-      G.hitstop = Math.max(G.hitstop, (G.stance === 'djemso' || isDark ? 0.06 : 0.04) + (finisher ? 0.03 : 0));
+      if (!ordinaryImpact(sw0)) G.hitstop = Math.max(G.hitstop, (G.stance === 'djemso' || isDark ? 0.06 : 0.04) + (finisher ? 0.03 : 0));
       if (!riposte) S.heavy();
     }
-    // the STRONG finisher is a BONE-CRUNCHING blow — a long hitstop freeze, a big camera quake, a brief
-    // slow-mo beat, a fat arc flash AND a violent eruption of sparks/debris so the weight really lands
-    if (G.stance === 'djemso' && finisher && !(sw0 && sw0.heavyFx)){
-      if (sw0) sw0.heavyFx = true;
+    // Keep the actual execution's dramatic contact beat, not the radial shock or a second
+    // ground/screen burst at a guessed position. finisherStrike/beatFx already supply
+    // actual target impact sparks, flashes and sounds.
+    if (G.stance === 'djemso' && finisher && sw0?.finBeat && !sw0.heavyFx){
+      sw0.heavyFx = true;
       G.hitstop = Math.max(G.hitstop, 0.22);
-      G.shake = Math.max(G.shake, 1.7);
+      G.shake = Math.max(G.shake, 1.0);
       G.slowmo = Math.min(G.slowmo, 0.42); G.slowmoT = Math.max(G.slowmoT, 0.14);
-      const pp0 = playerPos(), ip = V3(pp0.x + fwd().x*1.6, 1.2, pp0.z + fwd().z*1.6);
-      // Ordinary third combo hits are blade-only, not a room-wide Force shock. The actual
-      // authored execution retains its own shock edge and these impact rings.
-      if (sw0?.finBeat){
-        spawnGroundShock(V3(ip.x, 0.1, ip.z), st.blade, 5.5, 0.34, 0.6);
-        spawnGroundShock(V3(ip.x, 0.1, ip.z), 0xffffff, 8, 0.5, 0.3);
-      }
-      if (!woodOn()) scorchGround(ip, 2.4);   // the blade bites the floor
-      if (!woodOn()) inkSprite({ pos: ip, shape: 'star', points: 10, sharp: 0.14, color: st.blade, size: [1.6, 4.6], life: 0.2, steps: 2, coreW: 0.38 });   // the cel shockburst
-      if (!woodOn()){ sparks(ip, st.blade, 18, 16, { life: 0.4, size: 0.6 }); sparks(ip, 0xffffff, 8, 18, { life: 0.3 }); }
-      burst(ip, 0x9a9a9a, 8, 9, 6, 1.1);   // chips of stone
-      if (!woodOn()) spawnHitSpark(ip, 0xffffff, 2.0);
-      screenFlash('radial-gradient(ellipse at center, rgba(180,90,255,.4), transparent 62%)', 0.7, 0.3);
-      S.slam(ip); S.clash(ip, true);
     }
   }
 }
@@ -640,7 +613,7 @@ export function applyOffBladeHit(only){
       if (dres === 'block' || dres === 'dodge'){ turned++; if (!blocker) blocker = e; continue; }
     }
     const at = sw0.offAt && sw0.offAt.get(e);
-    damageEnemy(e, perfectStrike(e, dmg * (e.t.heavy ? st.heavyDmg : 1) * edgeMul(e), f.x, f.z), f.clone(), knock, false, false, bladeOpts(at));
+    damageEnemy(e, perfectStrike(e, dmg * (e.t.heavy ? st.heavyDmg : 1) * edgeMul(e), f.x, f.z), f.clone(), knock, false, false, bladeOpts(at, sw0));
     scarBody(e.group, f, sw0.dir === 'left' ? 'right' : sw0.dir === 'right' ? 'left' : sw0.dir, false, at);
     if (e.dead) severLimbs(e, f, CUTS.odds.off, at);
     else if (!cutPast(e)) interruptEnemy(e, f, false);   // the second blade gets inside the wind-up

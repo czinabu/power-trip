@@ -18,7 +18,6 @@ import { HUB } from '../data/hub.js';
 import { focusMoveMul } from './jedi/focus.js';
 import { slamImpact } from './jedi/force.js';
 import { stompImpact } from './jedi/palm.js';
-import { spawnGroundShock } from '../fx/vfx.js';
 import { clampToArena, collideSolids, ceilHit, BODY_H } from '../world/collision.js';
 import { passageHold } from '../world/doorway.js';
 import { mandoSlamImpact } from './mando/gadgets.js';
@@ -278,8 +277,7 @@ function fallAndLand(dt, pp){
       player.moveVel.set(0, 0, 0);                                    // kill horizontal drift so the pound lands under you
     } else if (!wasGrounded && impact > 5){
       // TOUCHDOWN. A routine hop (impact ≈ jumpVel 10) just kicks dust + a soft tap; a real DROP — a jetpack descent,
-      // a dive, a long fall (well past a normal jump) — lands with weight: a camera DIP that springs back, a quake and
-      // a ground ring. So the flight loop finally has impact without jarring the view on every little jump.
+      // a dive, a long fall (well past a normal jump) — lands with weight: a camera DIP that springs back, and a quake. So the flight loop finally has impact without jarring the view on every little jump.
       const dustAmt = clamp((impact - 5) / 18, 0, 1);
       const lp = pp.clone().setY(support + 0.15);
       burst(lp, 0xb9c2cc, Math.round(4 + dustAmt*16), 4 + dustAmt*8, 2, 0.85);
@@ -287,7 +285,6 @@ function fallAndLand(dt, pp){
       S.land(player.leap ? Math.max(dustAmt, 0.35) : dustAmt);   // a low thud, deeper the harder you land (off a Force leap, always one you hear)
       if (impact > 13){
         const hard = clamp((impact - 13) / 16, 0, 1);
-        spawnGroundShock(lp, isGunner() ? 0x9ad8ff : 0xbfe8ff, 2.6 + hard*4, 0.34, 0.45 + hard*0.4);
         G.shake = Math.max(G.shake, 0.25 + hard*0.45);
         player.landDip = 0.16 + hard*0.34;        // the view drops on the impact, then recovers
         S.heavy();                                 // an extra crunch on a heavy drop

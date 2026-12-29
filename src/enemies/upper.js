@@ -131,6 +131,32 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
   }
   restBody(I, ch, hd);
   blockBody(I, ch, hd);   // ...and in behind its weapon or its shield as it blocks
+  // The shoulder and neck take the struck direction, not the planted legs.
+  // Age even if a pose owns the body, so a reaction cannot spill into a later attack.
+  const cr = o.cutReel;
+  if (cr){
+    cr.t = Math.max(0, cr.t - dt);
+    if (!cr.t) o.cutReel = null;
+    else if (mode === 'on' && (o.state === 'chase' || o.state === 'recover' || o.state === 'stagger') && !o.hyper){
+      const n = cr.zone === 0 ? 0.55 : cr.zone === 2 ? 0.85 : 1, a = Math.sin(Math.PI * (1 - cr.t / 0.32)) * n;
+      ch.rotation.x += cr.x * 0.20 * a;
+      ch.rotation.y += cr.y * 0.28 * a;
+      ch.rotation.z += cr.z * 0.16 * a;
+      if (hd){ hd.rotation.x += cr.x * 0.10 * a; hd.rotation.y += cr.y * 0.12 * a; }
+    }
+  }
+  // A truly broken guard: chest opens then folds down as the weapon falls away.
+  // Distinct from the generic backward parry reel. Never changes the open timer.
+  if (o.guardReel > 0){
+    o.guardReel = Math.max(0, o.guardReel - dt);
+    if (mode === 'on' && o.state === 'stagger' && !o.hyper){
+      const phase = 1 - o.guardReel / 0.64;
+      const open = Math.sin(Math.PI * clamp(phase / 0.42, 0, 1));
+      const fold = Math.sin(Math.PI * clamp((phase - 0.22) / 0.78, 0, 1));
+      ch.rotation.x += -0.27 * open + 0.32 * fold;
+      if (hd) hd.rotation.x += -0.12 * open + 0.18 * fold;
+    }
+  }
   if (hd){ hd.rotation.x += IP.head[0]; hd.rotation.y += IP.head[1]; hd.rotation.z += IP.head[2]; }
   // MOVED BY THE FORCE (enemies/flung.js): thrown, the trunk folds round the shove (or arches, thrown forward); skidding, it
   // folds over its braced legs; down a wall, the chest sags and the head hangs

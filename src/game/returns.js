@@ -14,7 +14,7 @@
 // fight and speaks; every other screen is told it is on and draws it for itself (game/story-wire.js). It lasts as long as the
 // mission does, or until its play lets go of it.
 
-import { G } from '../state.js';
+import { G, shared } from '../state.js';
 import { storyHero } from '../data/campaign.js';
 import { answer, answered } from './choices.js';
 import { comms, commsBusy, dropComms } from './story.js';
@@ -36,8 +36,19 @@ const lines = (q) => q.map(([who, say]) => ({ who, say }));
 // whose answer it goes by: the story being told, or one the host has finished (nothing of a story nobody here has seen the end of)
 export const wayOf = (row) => row.hero ? (storyHero() === row.hero ? answer(row.choice) : null) : answered(row.choice) ? answer(row.choice) : null;
 
+// where it happens, on a map built wider than it was laid out (world/spread.js): its places move with the map, as the mission's do.
+// A gun stands on top of something, where no body can: it moves as the floor at the foot of it does (`foot` m from it, on the outer side: clear of the gate towers' steps)
+const foot = -1.8;
+function placed(W){
+  const f = shared.spreadAt; if (!W || !f) return W;
+  const at = ([x, z, ...more]) => [...f(x, z), ...more], all = (q) => Array.isArray(q[0]) ? q.map(at) : at(q), r = { ...W };
+  for (const k of ['at', 'path', 'line', 'over']) if (W[k]) r[k] = all(W[k]);
+  if (W.guns) r.guns = W.guns.map(([x, y, z]) => { const [gx, gz] = f(x, z + foot); return [gx, y, gz - foot]; });
+  return r;
+}
+
 function start(id, row, way, host){
-  const W = row.ways[way], P = W && PLAYS[W.play]; if (!P) return;
+  const W = placed(row.ways[way]), P = W && PLAYS[W.play]; if (!P) return;
   A = { id, row, way, W, P, API, t: 0, on: true, said: false, say(q, o){ if (host && q) comms(lines(q), { brisk: true, next: true, tag: TAG, ...o }); },
     close(q = W.said){ if (!A || A.said) return; A.said = true; A.say(q); } };   // (the last word on it, once)
   if (P.begin) P.begin(A, host); if (P.call !== false) A.say(W.call, { front: true });

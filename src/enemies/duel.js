@@ -443,8 +443,17 @@ function guardPose(e, dt){
     u.staff.rotation.z = dampToward(u.staff.rotation.z, p[0], dt, k);
     u.staff.rotation.x = dampToward(u.staff.rotation.x, p[1], dt, k);
   } else if (u.weaponArm){
-    u.weaponArm.rotation.x = dampToward(u.weaponArm.rotation.x, p[0], dt, k);
-    u.weaponArm.rotation.z = dampToward(u.weaponArm.rotation.z, p[1], dt, k);
+    const a = u.weaponArm;
+    // Recover from a lowered strike by lifting the elbow in front first,
+    // then crossing the hilt onto the left guard. Crossing at belt height
+    // folds the forearm straight through the breastplate.
+    let az = p[1];
+    if (e.state === 'recover' && !blk && az < -0.25 && p[0] < -1.0){
+      const raised = clamp((-a.rotation.x - 0.60) / 0.62, 0, 1);
+      az = lerp(Math.max(az, 0.08), az, raised * raised * (3 - 2 * raised));
+    }
+    a.rotation.x = dampToward(a.rotation.x, p[0], dt, k);
+    a.rotation.z = dampToward(a.rotation.z, az, dt, k);
   }
 }
 

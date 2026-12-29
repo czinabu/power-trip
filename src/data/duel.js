@@ -329,7 +329,7 @@ export const FOE_CUTS = {
   riseR:    { line: 'R',  from: [-0.4, 0.9],   to: [-2.3, -0.8],   twist: [0.35, -0.3],  lean: [0.1, -0.2],   step: 0.25, side: -0.4, drop: 0.12 },
   riseL:    { line: 'L',  from: [-0.45, -0.8], to: [-2.3, 0.9],    twist: [-0.3, 0.3],  lean: [0.1, -0.2],   step: 0.25, side: 0.4,  drop: 0.12 },
   sweepLo:  { line: 'Lo', from: [-0.48, 1.02, 0.12], to: [-0.8, -0.78, 0.05], twist: [0.4, -0.45], lean: [0.05, 0.25], step: 0.3, side: -0.6, drop: 0.42,
-              staff: { from: [0.9, -0.7], to: [-1.2, -1.0] } },
+              staff: { from: [0.9, 0.1], to: [-1.2, -1.0] } },
   thrust:   { line: 'T',  from: [0.15, 0.1],   to: [-1.55, 0],     twist: [0.3, -0.15],  lean: [-0.25, 0.3],  step: 0.6, aim: 'point' },
   // FINISHERS — the end of a long string: a longer, amber-lit tell, and they land harder
   spin:     { line: 'L',  from: [-1.4, -1.25], to: [-1.5, 1.45],   twist: [-0.3, 0.2],  lean: [-0.15, 0.1],  step: 0.6,  yaw: [1.5, Math.PI * 2],

@@ -185,6 +185,17 @@ export function stanceArms(o, u, dt){
     a.quaternion.slerp(Qp, k);
     bend += (-out.b - bend) * k;
   }
+  // A low sweep brings the knees under the chest. A free hand that simply
+  // hangs from that chest can fall into the thigh/robe; counterbalance out
+  // and forward instead, easing with the same crouch amount on both peers.
+  if (!dual && !o.twoHand && o.cutDrop > 0){
+    const drop = Math.min(1, o.cutDrop / 0.32);
+    const k = drop * drop * (3 - 2 * drop);
+    P.set(a.position.x - 0.32, a.position.y - 0.43, a.position.z + 0.29);
+    reachPose(a.position, P, 0.5, out, Qp);
+    a.quaternion.slerp(Qp, k);
+    bend += (-out.b - bend) * k;
+  }
   // a high block, the hilt out of its reach: the free hand up under it
   const hi = o.idling && o.idling.B && S && S.off !== 'fencer' && !dual ? (o.idling.B.hi || 0) : 0;
   if (hi > 0.001){
@@ -207,7 +218,11 @@ export function stanceArms(o, u, dt){
   }
   // JAR'KAI: through a cut the off arm swings the weapon arm's cut the same way across, `follow` s behind it
   if (dual && S && S.follow){
-    const cut = o.state === 'windup' || o.state === 'strike' || o.state === 'recover';
+    const attacking = o.state === 'windup' || o.state === 'strike';
+    o.dfRecover = o.state === 'recover' ? (o.dfRecover || 0) + dt : 0;
+    // Follow the last beat of the primary swing, then return the secondary
+    // blade to its own guard rather than copying the primary's inward return.
+    const cut = attacking || o.state === 'recover' && o.dfRecover < S.follow * 0.7;
     o.dfk = damp(o.dfk || 0, cut ? 1 : 0, dt, 14);
     if (o.dfk > 0.001 && lagged(hist, o.armClock - S.follow, _e)){
       // The secondary blade guards outside its own rib cage. A low or

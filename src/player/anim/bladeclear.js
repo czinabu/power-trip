@@ -84,39 +84,59 @@ function clear(node, chest, staff){
   }
 }
 
-/* THE LEGS — a deep step or a low cut can bring a thigh or a shin up into the blade, which the body column above doesn't
-   know about. Each is a line with a thickness: the blade is turned about the fist until it passes beside it. */
-const THIGH = 0.1, SHIN = 0.075, LIMBS = [0, 1, 3, 4], _leg = Array.from({ length: 6 }, () => new THREE.Vector3());   // (hip, knee, ankle: left, then right)
+/* THE ARMS AND LEGS — a deep step or a low cut can bring a thigh or a shin up into the blade, and a blade that crosses the
+   chest or is laid back over a shoulder runs through the upper arm beside it, which the body column above doesn't know
+   about. Each is a line with a thickness at either end
+   (measured off the Jedi's body: a shoulder is twice an elbow, and a little for the blade's own width), and the blade is turned about the fist until it passes beside it. The forearm of the
+   hand that holds it is left out: a reversed blade lies along that one. */
+const THIGH = [0.14, 0.13], SHIN = [0.105, 0.085], UPPER = [0.155, 0.095], FORE = [0.1, 0.07];
+const _j = Array.from({ length: 12 }, () => new THREE.Vector3()), JOINTS = R => [R.legL.hip, R.legL.knee, R.legL.ank, R.legR.hip, R.legR.knee, R.legR.ank, R.armL.sh, R.armL.el, R.armL.wr, R.armR.sh, R.armR.el, R.armR.wr];
+const LEGS = [[0, THIGH], [1, SHIN], [3, THIGH], [4, SHIN]], ARM_L = [6, UPPER], FORE_L = [7, FORE], ARM_R = [9, UPPER], FORE_R = [10, FORE];
+const RIGHT = [...LEGS, ARM_L, FORE_L, ARM_R], LEFT = [...LEGS, ARM_R, FORE_R, ARM_L];   // (by the hand that holds the blade)
+// The arms count in a cut only, their thickness coming in as it starts and going out after it (ARMS, per second): carried at rest
+// or on the run the blade moves with them, and there it would only hop from one side of an arm to the other
+const ARMS = { in: 14, out: 5 }; let armK = 0, armAt = 0;
+function armsIn(){
+  const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - armAt) / 1000)), on = player.atkT > 0 && player.swing; armAt = now;
+  armK = Math.max(0, Math.min(1, armK + dt * (on ? ARMS.in : -ARMS.out)));
+}
+const HANDS = 0.17;   // the blade this close to either wrist is the hilt's business: a second hand closes on it there
 const _a = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
-function clearLegs(node, R){
+function clearLimbs(node, R, limbs){
   const list = cores(node).filter(m => shown(m, node));
   if (!list.length) return;
-  for (const [i, j] of [R.legL.hip, R.legL.knee, R.legL.ank, R.legR.hip, R.legR.knee, R.legR.ank].entries()) j.getWorldPosition(_leg[i]);   // (turning the blade doesn't move them)
-  for (let it = 0; it < 3; it++){
+  for (const [i, j] of JOINTS(R).entries()) j.getWorldPosition(_j[i]);   // (turning the blade doesn't move them)
+  for (let it = 0; it < 4; it++){
     node.updateWorldMatrix(true, true);
     node.getWorldPosition(_pc);
     let worst = 0;
-    for (const i of LIMBS){
-      const r = i % 3 ? SHIN : THIGH; _a.copy(_leg[i]); _d.copy(_leg[i + 1]).sub(_a);
+    for (const [i, [R0, R1]] of limbs){
+      const k = i > 5 ? armK : 1;
+      if (!k) continue;
+      _a.copy(_j[i]); _d.copy(_j[i + 1]).sub(_a);
       const len = _d.lengthSq();
       if (len < 1e-6) continue;
       for (const m of list){
         const h = m.geometry.parameters.height;
         for (let s = -0.5; s <= 0.5001; s += 0.05){
           _q.set(0, s * h, 0).applyMatrix4(m.matrixWorld);
-          if (_q.distanceTo(_pc) < NEAR) continue;
-          _c.copy(_a).addScaledVector(_d, Math.max(0, Math.min(1, _t.subVectors(_q, _a).dot(_d) / len)));
+          if (_q.distanceTo(_pc) < NEAR || (i > 5 && (_q.distanceTo(_j[8]) < HANDS || _q.distanceTo(_j[11]) < HANDS))) continue;
+          const u = Math.max(0, Math.min(1, _t.subVectors(_q, _a).dot(_d) / len)), r = (R0 + (R1 - R0) * u) * k;
+          _c.copy(_a).addScaledVector(_d, u);
           const gap = _q.distanceTo(_c);
           if (r - gap > worst && gap > 1e-4){ worst = r - gap; _wp.copy(_q); _wn.subVectors(_q, _c).normalize(); }
         }
       }
     }
-    if (worst < 0.004) return;
+    if (worst < 0.004) return it > 0;
     const L = _wp.distanceTo(_pc), ax = _t.crossVectors(_wp.sub(_pc), _wn);
-    if (ax.lengthSq() < 1e-10) return;
+    if (ax.lengthSq() < 1e-10) return it > 0;
     turnWorld(node, ax.normalize(), (worst + 0.01) / L);
   }
+  return true;
 }
+// out of the body, then the limbs; and round again while a limb turns it (the body has the last word)
+function clearAll(node, R, limbs, staff){ clear(node, R.chest, staff); for (let i = 0; i < 3 && clearLimbs(node, R, limbs); i++) clear(node, R.chest, staff); }
 
 /* NEVER IN ONE FRAME: a blade swept past the body is turned out to one side of him and then, the hand a little further on,
    to the other: up to half a turn on a single frame, in the middle of a cut. In a cut the blade as it is SEEN may only pick
@@ -125,7 +145,7 @@ function clearLegs(node, R){
    and the first of the stroke (DRAW) are held to less than the cut itself (CUT): its whip into contact is what makes a strike flow. */
 const DRAW = { gain: 1.6, step: 20 }, CUT = { gain: 3, step: 62 }, EASE = 0.65;   // all per 60th of a second. step: rad/s. EASE: how much of what's left is made up, once behind
 const _dir = new THREE.Vector3(), _to = new THREE.Vector3();
-function seen(node, root){
+function seen(node, root, out){
   const now = performance.now(), M = node.userData._seen || (node.userData._seen = { from: new THREE.Vector3(), at: new THREE.Vector3(), step: 0, last: 0, t: -1e9, dt: 0, late: false, was: false });
   if (M.t !== now){ M.dt = (now - M.t) / 1000; M.from.copy(M.at); M.last = M.step; M.was = M.late; M.t = now; }   // (a new frame: where the blade was at the end of the last)
   node.updateWorldMatrix(true, true);
@@ -139,24 +159,29 @@ function seen(node, root){
     if (M.was) most = Math.min(most, Math.max(gap * (1 - Math.pow(1 - EASE, n)), step * M.dt));
     const back = gap - most;
     _to.crossVectors(_dir, M.from);
-    if (back > 1e-3 && _to.lengthSq() > 1e-8){ turnWorld(node, _to.normalize(), back); M.step = most / M.dt; M.late = true; }   // (back toward where it was, by as much as it went too far)
+    if (back > 1e-3 && _to.lengthSq() > 1e-8){ turnWorld(node, _to.normalize(), back); M.late = true;   // (back toward where it was, by as much as it went too far)
+      // …which can be back INTO him, when the turn it was held from was the one out of his body. It is turned out again from
+      // there: close to where it was a frame ago, so by the same side as then, and it goes round him instead of through
+      out();
+      _dir.set(0, 1, 0).transformDirection(root.matrixWorld); M.step = Math.max(most, _dir.angleTo(M.from)) / M.dt;
+    }
   }
   M.at.set(0, 1, 0).transformDirection(root.matrixWorld);
 }
 
 // after the whole pose (animatePlayer), every lit blade in a hand of the hero you play
 export function clearHeldBlades(R){
-  const chest = R && R.chest;
-  if (!chest) return;
+  if (!R || !R.chest) return;
+  armsIn();
   if (isGunner()){
-    if (player.weapon === 'darksaber' && inHand(player.darksaberMesh)){ clear(player.darksaberMesh, chest); seen(player.darksaberMesh, player.darksaberMesh); }
+    if (player.weapon === 'darksaber' && inHand(player.darksaberMesh)){ const out = () => clearAll(player.darksaberMesh, R, RIGHT); out(); seen(player.darksaberMesh, player.darksaberMesh, out); }
     return;
   }
   if (player.holstered) return;
   if (inHand(player.saberHand)){
-    clear(player.saberHand, chest, !!(player.saberBladeRoot && player.saberBladeRoot.userData.staff)); clearLegs(player.saberHand, R);
-    seen(player.saberHand, player.saberBladeRoot || player.saberHand);
+    const staff = !!(player.saberBladeRoot && player.saberBladeRoot.userData.staff), out = () => clearAll(player.saberHand, R, RIGHT, staff);
+    out(); seen(player.saberHand, player.saberBladeRoot || player.saberHand, out);
   }
   const O = player.offSaber;
-  if (O && O.node.visible && !player.offAway && O.node.parent === R.sockets.handL){ clear(O.node, chest); clearLegs(O.node, R); seen(O.node, O.root || O.node); }   // (Jar'Kai's second, in the off hand)
+  if (O && O.node.visible && !player.offAway && O.node.parent === R.sockets.handL){ const out = () => clearAll(O.node, R, LEFT); out(); seen(O.node, O.root || O.node, out); }   // (Jar'Kai's second, in the off hand)
 }

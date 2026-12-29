@@ -123,6 +123,10 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   chamber moves, never the times or the strike. The blade must come out by the side that was asked for: laid straight
   back it is half a turn from the strike, and the shortest way there can be the wrong one, so the chamber names the way
   (`via`, `cut-curve.js`). Cuts at the legs and rising cuts load low; the staff's overhead keeps its own chamber.
+- **The blade stays out of the arms too:** `clearLimbs` in `bladeclear.js` turns it beside the legs, and in a cut beside both
+  upper arms and the other forearm, each as thick as the body really is. `seen` may hold a turn back, so whatever it holds
+  back is cleared again. To measure clipping, test points against the closed body (its winding number): going by the nearest
+  skin point's normal, as `swing-check.mjs` does, calls open air beside a shoulder or between the legs "inside".
 - **The whip is the flow:** smoothing the arms must not even out the blade. What reads as fluid is the tip hanging back,
   whipping through contact and gliding out, so a strike should be over in about six frames at half its top speed, not
   nine (`accel`, `lag`, `B_MOST`). The blade never stands still at the end of a cut either: the way back begins before

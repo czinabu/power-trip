@@ -78,7 +78,7 @@ const sides = (form) => {
     if (sw.reads && sw.reads.get(x) && sw.reads.get(x).line && !sw.riposte && sw.pat.line && sw.reads.get(x).line !== sw.pat.line) n.line++;
   };
   let side = 'a', hold = 25, next = 0, last = null, cur = null;
-  for (let f = 0; f < 1500; f++){
+  for (let f = 0; f < 4500 && (f < 1500 || n.cuts < 24 || n.met < 10 || n.round < 9); f++){   // (longer when saber locks and knocked-back blades ate the time)
     if (e.dead || !enemies.includes(e)) enter();   // (a cut in the back ends one: another steps in)
     if (e.state === 'lock'){ T.step(1); continue; }
     e.posture = 0; e.breath = 1e3; e.hp = e.maxHp = 1e5; player.stam = 100;

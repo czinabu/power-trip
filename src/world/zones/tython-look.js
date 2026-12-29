@@ -13,7 +13,7 @@ import { farHaze, toonUnique } from '../ink.js';
 import { templeFront, FRONT, BRIDGE, DEN, DEN_K, HENGE, cliffTop, FALLS } from './tython-kit.js';
 import { landY } from '../../data/zone-tython.js';
 import { cedarSilhouette, broadleafSilhouette, broadleafTrunk, elderSilhouette, elderTrunk, gneiss } from './tython-nature.js';
-import { carvedGuardian, stairDetail, guardianPlinth, masonryCrown, portalRelief } from './tython-temple-detail.js';
+import { carvedGuardian, stairDetail, guardianPlinth, masonryCrown, portalRelief, facadePiers, tierCornice } from './tython-temple-detail.js';
 
 const PI = Math.PI, flat = { flat: true }, thin = { thin: true };
 const low = () => qualityLevel() === 'low';
@@ -107,6 +107,7 @@ export const WILD_LOOKS = {
       L.sides(s.hx, s.hz, (i, W, half) => { const wing = s.k === 'wing', y0 = wing ? 1.5 : top + 0.6, hh = wing ? 25 : 29, n = Math.round((half * 2 - 7) / 7);
         W(B(half * 2 + 0.3, 0.8, 0.5), m.trim, 0, s.h - 2.6); W(B(half * 2 + 0.3, 1.8, 0.35), m.tile, 0, s.h - 4.2);
         masonryCrown(W,m,half,s,wing);
+        facadePiers(W,m,half,y0,hh,n,wing);
         for (let j = 0; j <= n; j++){ const t = -half + 3.5 + j * (half * 2 - 7) / n; if (!wing && Math.abs(t) < 9) continue; W(archPanel(3.2, hh), m.dark, t, y0, 0.04); W(archFrame(3.2, hh, 0.5, 0.5), m.pale, t, y0, 0); W(archPanel(1.4, hh * 0.5), m.lamp, t, y0 + hh * 0.2, 0.06); W(B(3.2, 0.3, 0.2), m.pale, t, y0 + hh * 0.5, 0.1); }
       }, [3]);
       if (s.k === 'wall'){ const at = -s.hz, D = F.door, S = L.S, T = g => g.rotateY(PI).translate(0, top, at - 0.05);
@@ -117,6 +118,7 @@ export const WILD_LOOKS = {
     }
     // the temple rising behind its front, past the edge of the ground: three tiers, a lantern tower, four spires; its light stands two hundred metres up
     const Z = 222; for (const [hx, hz, y0, h] of [[62, 26, 0, 66], [44, 20, 66, 28], [26, 15, 94, 30]]){ L.body(block(hx, h, hz, { r: 0.6, batter: 0.05, lip: 0.4 }), m.stone, 0, y0, Z); L.S(B(hx * 2 + 0.8, 1.2, hz * 2 + 0.8, 0, h - 3, 0), m.gold, thin); L.S(B(hx * 2 + 0.6, 2.4, hz * 2 + 0.6, 0, h - 5.4, 0), m.tile, thin);
+      tierCornice(L.S,m,hx,hz,h);
       L.sides(hx, hz, (i, W, half) => { for (let t = -half + 4; t < half - 3; t += 6.4){ W(archPanel(2.8, h * 0.5), m.dark, t, h * 0.2, 0.1); W(archFrame(2.8, h * 0.5, 0.45, 0.45), m.pale, t, h * 0.2, 0.05); if ((t * 7 | 0) % 3) W(archPanel(1.1, h * 0.2), m.lamp, t, h * 0.28, 0.12); } }, [3]); }
     const k = 1.9, big = g => g.scale(k, k, k);
     L.body(big(turned([[6, 0], [5.4, 14], [6.2, 15], [6.2, 16], [4.6, 17], [4.2, 23], [0.2, 38]], 14)), m.pale, 0, 124, Z); L.S(big(C(5.75, 5.75, 0.9, 0, 11, 0, 14)), m.gold, thin); L.S(big(C(4.5, 4.6, 3.4, 0, 19.8, 0, 14)), m.lamp, flat); L.S(big(new THREE.OctahedronGeometry(1.1).scale(1, 2.2, 1).translate(0, 39.5, 0)), m.kyber, flat);

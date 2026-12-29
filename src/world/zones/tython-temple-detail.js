@@ -145,3 +145,42 @@ export function portalRelief(S,m,D,at,top){
   put(new THREE.RingGeometry(1.23,1.34,28).translate(0,15.9,0),m.goldD,.40,flat);
   put(new THREE.CircleGeometry(.53,4).translate(0,15.9,0),m.tile,.41,flat);
 }
+
+// Relief pilasters break the very large front into believable structural bays.
+// Wider corner piers and a chamfered cornice give the exterior a roofline
+// hierarchy without changing the builders' original support bodies.
+export function facadePiers(W,m,half,y0,h,n,wing){
+  const stride=(half*2-7)/n, positions=[];
+  for(let j=0;j<n;j++){
+    const x=-half+3.5+(j+.5)*stride;
+    if(!wing&&Math.abs(x)<11.8)continue;
+    // Not each bay receives the same decoration: alternate a broad stone
+    // pier with a quiet wall joint, allowing the old arched recesses to read.
+    if(j===0||j===n-1||j%2===1)positions.push([x,j===0||j===n-1?1.42:1.06]);
+  }
+  for(const [x,w] of positions){
+    W(box(w*1.38,.76,.40),m.stoneD,x,y0+.38,.05,thin);
+    W(box(w*1.17,.42,.34),m.pale,x,y0+.97,.07,thin);
+    W(box(w,h-2.1,.26),m.stone,x,y0+h*.5,.08,thin);
+    W(box(w*.50,h-2.65,.07),m.pale,x,y0+h*.5,.22,flat);
+    W(box(w*1.28,.42,.34),m.pale,x,y0+h-.78,.06,thin);
+    W(box(w*1.46,.24,.4),m.stoneD,x,y0+h-.41,.05,thin);
+  }
+}
+// Upper tier cornices are visible far across the valley: a shallow stone crown
+// with angled lower bed, broad cap and a readable shadow line. No protruding
+// slate roof block repeated on the small windows below.
+export function tierCornice(S,m,hx,hz,h){
+  const at=h-.78;
+  const rows=[[at-1.05,hx,hz],[at-.60,hx+.44,hz+.44],[at-.13,hx+.85,hz+.85],[at+.20,hx+.85,hz+.85],[h-.07,hx+.45,hz+.45]],
+    P=[], I=[];
+  for(const [y,x,z] of rows)P.push(-x,y,-z,-x,y,z,x,y,z,x,y,-z);
+  for(let i=0;i<rows.length-1;i++)for(let j=0;j<4;j++){
+    const a=i*4+j,b=i*4+(j+1)%4;I.push(a,a+4,b,b,a+4,b+4);
+  }
+  // Cap closes the top of the molding so it reads from the approach and from
+  // above. The middle of the tier remains the same original stone body.
+  const k=(rows.length-1)*4;I.push(k,k+1,k+2,k,k+2,k+3);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);const q=g.toNonIndexed().computeVertexNormals();g.dispose();S(q,m.pale,thin);
+  S(box(hx*2+.5,.18,hz*2+.5,0,at-.89),m.stoneD,thin);
+}

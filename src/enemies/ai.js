@@ -23,7 +23,7 @@ import { hurtPlayer } from '../player/damage.js';
 import { blockedOnBlade } from '../player/jedi/clash.js';
 import { enemyDmgScale } from '../game/survival.js';
 import { ENGAGE } from '../data/enemies.js';
-import { updateDirector, tradesWith, onDeck, usesToken, dropToken, claimToken, rangedSlotFree, behindCamera, noteGrenade } from './director.js';
+import { updateDirector, tradesWith, onDeck, usesToken, dropToken, claimToken, rangedSlotFree, behindCamera, noteGrenade, packSide } from './director.js';
 import { updateNav, navSteer, navClass, navClearance } from './nav.js';
 import { DUEL, FOOTWORK, PERFECT } from '../data/duel.js';
 import { diffTellMul } from '../data/difficulty.js';
@@ -401,10 +401,12 @@ export function updateEnemies(dtAll){
           const radial = clamp((dist - ring) / 1.5, -1, 1) * (measure && dist < ring + 1 ? FEET.measure : 1);   // >0 too far: close in · <0 too close: give ground
           const sepX = mx - tx, sepZ = mz - tz;
           const still = !!(W && W.still) && !measure, side = still ? 0 : 0.85 * (1 - Math.abs(radial) * 0.5);
-          mx = tx*radial - tz*e.circle*side + sepX;
-          mz = tz*radial + tx*e.circle*side + sepZ;
+          const support = stalking && !deck && !measure && !still && tgtPos===hp ? packSide(e,hero,ring) : null;
+          const tangent = support==null ? e.circle*side : support;
+          mx = tx*radial - tz*tangent + sepX;
+          mz = tz*radial + tx*tangent + sepZ;
           if (dist < ring + 3) paceMul = W && !measure ? W.stalk : ENGAGE.stalkSpeed;   // a wary prowl near the fight, a run to rejoin it
-          if (still) paceMul *= Math.min(1, Math.hypot(mx, mz));   // (it stands there and waits: the Choir)
+          if (still || support!=null) paceMul *= Math.min(1, Math.hypot(mx,mz));   // (it stands there and waits: the Choir)
           }
         }
         const walker = walksIn(e, W) && !held && !onAlly && !e.converted;   // (a side whose gunners come at you instead of keeping their distance: data/ways.js walkIn)

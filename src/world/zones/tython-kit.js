@@ -43,8 +43,8 @@ export const FALLS = { x: -64, w: 11 };
 const tree = r => ({ solids(p, out){ col(out, p.x, p.z, r, (p.y || 0) + p.h * 0.8); } });
 export const WILD_KINDS = {
   tythonterrain:{solids(p,out){out.push({mound:true,terrain:'tython',climbable:true,x:0,z:0,a:p.a,b:p.b,r:Math.hypot(p.a,p.b),cos:1,sin:0,base:0,h:p.h});},mesh(){}},
-  pilgrimstep:{solids(p,out){box(out,p.x,p.z,p.hx,p.hz,p.h,{climbable:true});},mesh(p,K){K.box(p.x,p.base,p.z,p.hx,p.h-p.base,p.hz,K.M.stone[0]);}},
-  pilgrimlanding:{solids(p,out){box(out,p.x,p.z,p.hx,p.hz,p.h,{climbable:true});},mesh(p,K){K.box(p.x,p.base,p.z,p.hx,p.h-p.base,p.hz,K.M.stone[1]);}},
+  pilgrimstep:{solids(p,out){box(out,p.x,p.z,p.hx,p.hz,p.h,{climbable:true,tythonStair:true});},mesh(p,K){K.box(p.x,p.base,p.z,p.hx,p.h-p.base,p.hz,K.M.stone[0]);}},
+  pilgrimlanding:{solids(p,out){box(out,p.x,p.z,p.hx,p.hz,p.h,{climbable:true,tythonStair:true});},mesh(p,K){K.box(p.x,p.base,p.z,p.hx,p.h-p.base,p.hz,K.M.stone[1]);}},
   pilgrimroad:{solids(){},mesh(){}},
   tythonspire:{solids(p,out){col(out,p.x,p.z,p.r,(p.y||0)+p.h);},mesh(p,K){K.cyl(p.x,p.y||0,p.z,p.r,p.h,K.M.rock,11,.86);}},
   forgecolumn:{solids(p,out){col(out,p.x,p.z,p.r,(p.y||0)+p.h);},mesh(p,K){K.cyl(p.x,p.y||0,p.z,p.r,p.h,K.M.stone[2],14);}},

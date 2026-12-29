@@ -33,6 +33,7 @@ import { allies } from '../allies/squad.js';
 import { clamp } from '../utils.js';
 import { hazardContains } from '../world/hazards.js';
 import { STEP_UP, moundY } from '../world/collision.js';
+import { FORGE_APPROACH, FORGE_COURT } from '../data/zone-tython.js';
 
 const CS = 0.6;                         // cell size (world units)
 const CLASSES = [0.62, 0.95];           // passable clearance: troopers, and big bodies (brutes, vital elites)
@@ -111,6 +112,12 @@ function ledgeClear(list, x, z, level){
   let best = 99;
   for (const c of list){
     if (!c.climbable || c.mound || c.y0 || c.h <= level + CLIMB) continue;
+    // A broad, continuous staircase has successive .4m treads: two ahead
+    // are taller than STEP_UP but are not a wall across the walking lane.
+    // Only the explicitly authored Tython north treads qualify, and only
+    // well inside their edges. topOf and every adjacent-cell climb check
+    // still read the real slabs and retain the ordinary STEP_UP threshold.
+    if(c.tythonStair&&Math.abs(x-c.x)<=c.hx-CLASSES[1]&&Math.abs(z-c.z)<=c.hz+CLASSES[1]+CS)continue;
     let d;
     if (c.box){ const dx = Math.max(Math.abs(x - c.x) - c.hx, 0), dz = Math.max(Math.abs(z - c.z) - c.hz, 0); d = Math.hypot(dx, dz); }
     else d = Math.max(0, Math.hypot(x - c.x, z - c.z) - c.r);
@@ -582,6 +589,24 @@ export function navNearestOpen(x, z, cls, reach, out){
 }
 /* a walking route a → b: an array of [x, z] corners ending at b, or null (no grid, or no way there in budget) */
 export function navRoute(ax, az, bx, bz, cls = 0, budget = 5000){
+  // On Tython the raised Forge court has a carved, genuine long switchback
+  // from its Cold Hearth waystone. From the far valley an octile heuristic
+  // points straight at the steep bank and can spend most of the search
+  // exploring it: use the known approach as a routing landmark instead.
+  // Both legs still use the same A*, collision, clearance and climb tests;
+  // their combined expansions never exceed the caller's original budget.
+  if(budget>=12000&&shared.arenaLevel?.layout==='zoTython'&&Math.hypot(bx-FORGE_COURT.x,bz-FORGE_COURT.z)<=FORGE_COURT.r+5){
+    const [wx,wz0]=FORGE_APPROACH[0],wz=wz0+3;
+    if(Math.hypot(ax-wx,az-wz)>100){
+      const used={spent:0},first=searchRoute(ax,az,wx,wz,cls,Math.floor(budget*.88),used);
+      if(!first)return null;
+      const second=searchRoute(wx,wz,bx,bz,cls,Math.max(0,budget-used.spent));
+      return second?first.concat(second):null;
+    }
+  }
+  return searchRoute(ax,az,bx,bz,cls,budget);
+}
+function searchRoute(ax, az, bx, bz, cls, budget, meter=null){
   if (!nav.n) return null;
   const n = nav.n, N = n * nav.nz;
   if (!R.g || R.g.length !== N){ R.g = new Float32Array(N); R.f = new Float32Array(N); R.came = new Int32Array(N); R.seen = new Uint32Array(N); R.heap = new Int32Array(N * 9 + 64); R.gen = 0; }
@@ -622,6 +647,7 @@ export function navRoute(ax, az, bx, bz, cls = 0, budget = 5000){
       R.g[j] = ng; R.f[j] = ng + h(j); R.came[j] = k; R.seen[j] = gen * 2; rPush(j);
     }
   }
+  if(meter)meter.spent=Math.min(spent,budget);
   if (!found) return null;
   // the cells back to the start, then pulled taut: keep only the corners a straight walk can't cut
   const cells = [];

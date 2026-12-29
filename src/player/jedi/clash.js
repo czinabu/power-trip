@@ -9,6 +9,7 @@ import { shared, G, enemies, player, isGunner } from '../../state.js';
 import { playerPos, stance } from '../helpers.js';
 import { cutLine, duelDefend, isGuarding, rallyParry, skilled, tiredOf } from '../../enemies/duel.js';
 import { meetDone } from '../../enemies/meet.js';
+import { knockAfter } from '../../enemies/cut-reach.js';
 import { guardTurned } from './combat.js';
 import { SIM_WATCH } from '../../game/sim-watch.js';
 import { bladeClash, jarStamina } from '../damage.js';
@@ -267,7 +268,7 @@ export function knockWeapon(e, amt){
 export function blockedOnBlade(e){
   const cp = contactPoint(e);
   clashSparks(cp, 0xffe9b0, 4);
-  knockWeapon(e, 0.6);
+  if (e.dp && !e.net) knockAfter(e, 0.6); else knockWeapon(e, 0.6);
   e.st = Math.min(e.st, 0);
 }
 

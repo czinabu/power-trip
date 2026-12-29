@@ -1875,7 +1875,15 @@ function updateAlly(a, dt, medic, pp){
   if (!medic){ const ox = p.x - pp.x, oz = p.z - pp.z, d2 = ox*ox + oz*oz; if (d2 < 2.6 && d2 > 1e-4){ const k = 3 / Math.sqrt(d2); wantX += ox * k; wantZ += oz * k; } }
   // ...and out of the camera's line to the hero: a squadmate standing in it steps to the side it is already nearer
   // (it still fades while it does: world/charfade.js)
-  if (!medic && a.ord.kind !== 'revive'){ const lane = laneOffset(p, pp); if (lane){ wantX += lane.x * SQUAD_LANE.push; wantZ += lane.z * SQUAD_LANE.push; } }
+  if (!medic && a.ord.kind !== 'revive'){
+    const lane = laneOffset(p, pp);
+    // The ordinary shared flank planner may have to go across the *back* of
+    // the master to the only open side. The old camera shove insists on the
+    // nearest side and can exactly cancel that escape. Respect the validated
+    // moving route; physical separation and the idle camera shove still apply.
+    const escaping = lane && a.padawanFlankActive && a.moving && wantX * lane.x + wantZ * lane.z < 0;
+    if (lane && !escaping){ wantX += lane.x * SQUAD_LANE.push; wantZ += lane.z * SQUAD_LANE.push; }
+  }
   // ...and out of a boss duel's lane (the way between you and it, and the room round it): it walks off the duel's ground
   if (DUEL.on && !medic && a.ord.kind !== 'revive' && !w.flank){ const q = duelPush(p.x, p.z, 0); if (q){ wantX += q.x * DUEL_RING.push; wantZ += q.z * DUEL_RING.push; } }
   const ac = 16 * dt;

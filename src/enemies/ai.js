@@ -21,7 +21,7 @@ import { floater } from '../fx/floaters.js';
 import { segBlockedBySolids, segBlockedTall, clampToArena, collideSolids } from '../world/collision.js';
 import { hurtPlayer } from '../player/damage.js';
 import { blockedOnBlade } from '../player/jedi/clash.js';
-import { paceCut, spinChop } from './cut-reach.js';
+import { catchCut, paceCut, spinChop } from './cut-reach.js';
 import { enemyDmgScale } from '../game/survival.js';
 import { ENGAGE } from '../data/enemies.js';
 import { updateDirector, tradesWith, onDeck, usesToken, dropToken, claimToken, rangedSlotFree, behindCamera, noteGrenade, packSide } from './director.js';
@@ -674,6 +674,7 @@ export function updateEnemies(dtAll){
           g.userData.weaponArm.rotation.x = (-0.35 - (heavy?2.7:2.1)) + chop * (heavy ? 4.0 : 3.4);   // chop forward & down, fast
           g.userData.weaponArm.rotation.z = (1 - chop) * (heavy ? 0.9 : 0.6);
         }
+        if (e.dp && e.plan) paceCut(e, cutArc(e), tgtPos);   // (its blade where it will be shown, for the judging: a parry goes to meet it)
         // the blow lands at the apex of the swing — parry by clicking RMB right here
         let lunge = e.plan && !e.struck ? cutStep(e, k, sx, sz) : 0;   // a duellist's cut carries its feet in (duel.js)
         // a plain trooper's lunge: carried in over the swing up to the blow, never into the body
@@ -714,6 +715,7 @@ export function updateEnemies(dtAll){
               const rip = e.riposteNext && e.dp && e.dp.riposte || 1; e.riposteNext = false;   // a Djem So master's answer to a block (data/foe-forms.js)
               const res = hurtPlayer(t.dmg * enemyDmgScale() * (thrust ? DUEL.thrustDmg : 1) * (e.plan && e.plan.dmg || 1) * rip, g.position, false, true, false, { unblockable, line, by: e });   // melee — blocked by high ground
               if (res === 'none' && dashSafe()) e.missK = 'side';   // rolled through it
+              if (e.dp && e.plan && (res === 'parried' || res === 'blocked')) catchCut(e, cutArc(e));
               e.cutRes = res;   // (a twist that called this cut wants to know how you met it: game/twists/threecuts.js)
               if (res === 'parried'){
                 // perfectly parried — the weapon is knocked wide and the foe STUMBLES, wide open

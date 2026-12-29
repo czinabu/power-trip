@@ -130,6 +130,22 @@ function seatFoeBlade(e, from, to){
   node.updateWorldMatrix(true, false);
 }
 
+/* A blow caught on your blade: the foe's weapon is turned about its shoulder until the two of them touch where they are
+   nearest, by `most` m of travel and no further. The hero's own blade is left where his catch has it. */
+export function crossBlades(e, most = 0.9){
+  if (!foeBlade(e, FB, FT) || !bladeSegment(PB, PT)) return;
+  let best = Infinity;
+  for (let i = 0; i <= 16; i++){
+    Q.lerpVectors(PB, PT, 0.2 + 0.7 * i / 16);
+    const d = nearOnSeg(Q, FB, FT, N);
+    if (d < best){ best = d; _on.copy(Q); _off.copy(N); }
+  }
+  const d = Math.sqrt(best);
+  if (d > most) _on.lerpVectors(_off, _on, most / d);
+  seatFoeBlade(e, _off, _on);
+}
+const _on = new THREE.Vector3(), _off = new THREE.Vector3();
+
 /* READY BLADES — called by sweepBlade with this frame's swept blade samples (flat x,y,z), before any body is struck.
    A foe holding a guard, or one mid-strike, has its weapon where your cut is going: if the blade passes within
    DUEL.clash.reach of it, the blades meet. A guard that holds (duelDefend) stops the cut dead and throws it back; a strike

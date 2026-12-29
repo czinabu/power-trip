@@ -31,7 +31,7 @@ import { hooks } from '../net/run.js';
 import { matchup, sealOf, updateFormTag, updateFormSwitch, arcColor } from './foeform.js';
 import { pushKnock } from '../player/jedi/force.js';
 import { foeBlade, knockWeapon } from '../player/jedi/clash.js';
-import { knockAfter, knockDue } from './cut-reach.js';
+import { holdCut, knockAfter, knockDue } from './cut-reach.js';
 import { guardArm, windAdd, gripKey, updateStance } from './foestance.js';
 import { READY_FAR } from '../data/foe-stances.js';
 import { READY_RUN } from '../data/idles.js';
@@ -1845,6 +1845,7 @@ export function netGuardHit(e, kind, amt, line, ax, az){
 // guest: the crescent and the posture bar over a host's duellist, from the snapshot (updateDuel draws them for the host)
 export function updatePuppetDuel(e, dt){
   const n = e.ng, g = e.group, a = g.userData.guardArc;
+  holdCut(e);
   if (!n){ if (a) a.visible = false; if (e.postBar) e.postBar.visible = false; updateFormTag(e, false); return; }
   watchTurn(e, !!n[NG.turn]); e.aimAt = mustAim(e);
   watchFeint(e, netStrikeLine(e));

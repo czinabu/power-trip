@@ -8,7 +8,8 @@ import { LOOK_INK, LOOK_INK_COLOR, LOOK_PARS } from '../engine/render-look.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { registerProp, fadeTex, FADE_W } from './camblock.js';
 import { DETAIL } from '../data/depth.js';
-import { dressArena } from './dress.js';
+import { dressArenaSteps } from './dress.js';
+import { staticHullSteps } from './ink-hull.js';
 import { surfaceFor, surfaceUniforms, SURF_PARS, surfGlsl, surfLite, SHADE_GLSL, shadeOf } from './surface.js';
 
 export const INK = 0x07060a;   // the model outline colour
@@ -380,8 +381,14 @@ function followGlow(mesh, parts){
    width: outline thickness in world units. far: a backdrop (outlines grow with distance, see inkHull). */
 export const ARENA_INK_GROW = 16;
 export function bakeArena(group, width = 0.045, far = false, oneInk = false){
-  if (!far) dressArena(group);   // chamfered edges and the Blender-modelled dressing first (world/dress.js)
+  const it = bakeArenaSteps(group,width,far,oneInk,false); let r;
+  do { r = it.next(); } while (!r.done);
+  return r.value;
+}
+export function* bakeArenaSteps(group, width = 0.045, far = false, oneInk = false, incrementalOutline = true){
+  if (!far) yield* dressArenaSteps(group);   // chamfered edges and the Blender-modelled dressing first (world/dress.js)
   group.updateMatrixWorld(true);
+  yield 'prepare';
   const buckets = new Map();
   const baked = [];
   // each prop's see-through id. A building's trim (userData.propOf: the wall it hangs on) goes with its building, so they
@@ -415,12 +422,17 @@ export function bakeArena(group, width = 0.045, far = false, oneInk = false){
     b.geos.push(g);
     baked.push(o);
   };
+  // Gather first so yielding while processing cannot mutate traversal order.
+  const candidates = [];
   group.traverse(o => {
     if (!o.isMesh || o.userData.noBake || o.userData.baked) return;
     for (let p = o.parent; p && p !== group; p = p.parent) if (p.userData.noBake) return;
+    candidates.push(o);
+  });
+  for (const o of candidates){
     const src = o.material;
-    if (src && src.isMeshBasicMaterial && staticGlow(o, group)){ glow(o); return; }
-    if (!src || Array.isArray(src) || !(src.isMeshStandardMaterial || src.isMeshToonMaterial)) return;
+    if (src && src.isMeshBasicMaterial && staticGlow(o, group)){ glow(o); yield 'glow'; continue; }
+    if (!src || Array.isArray(src) || !(src.isMeshStandardMaterial || src.isMeshToonMaterial)) continue;
     const mat = src.isMeshToonMaterial ? src
       : toon(src.color.getHex(), { side: src.side, emissive: src.emissive && src.emissive.getHex(), ei: src.emissiveIntensity, decal: src.polygonOffset, surf: surfaceFor(src) });
     const g = new THREE.BufferGeometry();
@@ -440,13 +452,15 @@ export function bakeArena(group, width = 0.045, far = false, oneInk = false){
     if (!buckets.has(key)) buckets.set(key, { mat: one || mat, geos: [], shadow: o.castShadow, outline: !key.endsWith('n') });
     buckets.get(key).geos.push(g);
     baked.push(o);
-  });
+    yield 'mesh';
+  }
   // lift anything that is NOT being baked out from under a baked parent, then drop the baked meshes
   const bakedSet = new Set(baked);
   for (const o of baked){
     for (const ch of [...o.children]) if (!bakedSet.has(ch)) group.attach(ch);
+    yield 'lift';
   }
-  for (const o of baked){ if (o.parent) o.parent.remove(o); o.geometry.dispose(); }
+  for (const o of baked){ if (o.parent) o.parent.remove(o); o.geometry.dispose(); yield 'retire'; }
   let calls = 0;
   const inks = [];
   const ink = geo => {
@@ -462,13 +476,16 @@ export function bakeArena(group, width = 0.045, far = false, oneInk = false){
     m.castShadow = b.shadow; m.receiveShadow = true;
     m.userData.baked = true; m.matrixAutoUpdate = false;   // (merged in place: it never moves, so its matrix is never rebuilt)
     group.add(m); calls++;
+    yield 'merge';
     if (b.outline && width > 0){
       /* (in the arena the line also thickens past ARENA_INK_GROW metres: the 4-5 cm a prop's outline is near the lens was
          under a pixel by mid-field, so cover and walls out there lost their ink and read as flat grey shapes) */
-      if (oneInk) inks.push(hullGeo(merged)); else ink(hullGeo(merged));
+      const hull=incrementalOutline?yield* staticHullSteps(merged):hullGeo(merged);
+      if (oneInk) inks.push(hull); else ink(hull);
+      yield 'outline';
     }
   }
-  if (inks.length){ ink(mergeGeometries(inks, false)); for (const g of inks) g.dispose(); }
+  if (inks.length){ ink(mergeGeometries(inks, false)); for (const g of inks) g.dispose(); yield 'joinOutlines'; }
   for (const b of glows.values()){
     const merged = mergeGeometries(b.geos, false);
     for (const g of b.geos) g.dispose();
@@ -479,6 +496,7 @@ export function bakeArena(group, width = 0.045, far = false, oneInk = false){
     if (b.mat.transparent) m.renderOrder = -1;   // (marks on the ground, under everything else that is see-through)
     m.userData.baked = true; m.matrixAutoUpdate = false;   // (merged in place: it never moves, so its matrix is never rebuilt)
     group.add(m); calls++;
+    yield 'mergeGlow';
   }
   return { meshes: baked.length, calls };
 }

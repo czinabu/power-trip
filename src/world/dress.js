@@ -258,6 +258,14 @@ export function setPiece(parent, id, mat, x, y, z, size, ry = 0){
 
 /* dress every static prop of `group` (called by world/ink.js bakeArena before it merges them) */
 export function dressArena(group, kind = DRESS.kind){
+  const it = dressArenaSteps(group, kind); let r;
+  do { r = it.next(); } while (!r.done);
+  return r.value;
+}
+/* The same dressing pass, with checkpoints for hidden streaming rooms. The
+   synchronous callers still run it immediately. No partially dressed props
+   are published to a visible world. */
+export function* dressArenaSteps(group, kind = DRESS.kind){
   if (!DRESS.on || !KIT.size) return 0;
   group.updateMatrixWorld(true);
   const list = [];
@@ -274,6 +282,7 @@ export function dressArena(group, kind = DRESS.kind){
     if (o.geometry.type === 'BoxGeometry') dressBox(o, group, kind);
     else if (o.geometry.type === 'DodecahedronGeometry') skin(o, 'set-rock' + Math.floor(hash(o.position.x, o.position.y, o.position.z) * 3));   // a faceted boulder
     else dressColumn(o, group, kind);
+    yield 'dress';
   }
   group.updateMatrixWorld(true);
   DRESS.count = list.length;

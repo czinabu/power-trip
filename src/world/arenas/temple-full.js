@@ -117,7 +117,7 @@ export function setupFullStream(S){
      if(open){R.container.visible=true;setRoomShellDetailed(S.shell,w,true);}return true;
    }
  };
- S.session=createTempleSession({layout,passages,active:S.active,adapter,portApproach:44,portRetain:52,budgetMs:3});
+ S.session=createTempleSession({layout,passages,active:S.active,adapter,portApproach:44,portRetain:52,budgetMs:6});
  const raw=S.session.tick;S.session.tick=input=>{inputs=input;return raw(input);};
 }
 export function tickFullStream(S,dt,p,input){

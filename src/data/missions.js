@@ -107,6 +107,7 @@
 // `music` (optional) picks the score's cue for it (audio/music.js CUES: defend, infiltrate, duel, chase, battle…);
 // by default each kind plays its own (hold: defend, sabotage: infiltrate, duel: duel).
 
+import { QUIET_MISSION } from './quiet-ship.js';
 import { LAMP_MISSION } from './the-lamp.js';   // the Sith story's prologue
 import { REFUGE_SPOTS } from '../world/arenas/refuge.js';
 import { PURSUIT_SPOTS } from '../world/arenas/pursuit.js';
@@ -1980,6 +1981,7 @@ Object.assign(MISSIONS, RIDE_MISSIONS);
 
 // CROSSED OUT, the story from the Sith side (data/the-lamp.js)
 MISSIONS[LAMP_MISSION.id] = LAMP_MISSION;
+MISSIONS[QUIET_MISSION.id] = QUIET_MISSION;
 
 // THE JEDI'S STORY, where it plays a mission its own way (data/missions-jedi.js)
 Object.assign(MISSIONS, jediMissions(MISSIONS));

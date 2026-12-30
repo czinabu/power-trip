@@ -49,9 +49,11 @@ import { buildArena } from '../world/arena.js';
 import { findClearSpawn } from '../world/collision.js';
 import { playerPos, heldGrip } from '../player/helpers.js';
 import { resumeRun, captureRun } from '../game/saves.js';
-import { canResume, resumeLabel, resumeProgress, followHero, furthestRun, nextId, gateRun, gateNext } from '../game/saved-runs.js';   // (its own file: the menu draws before saves.js is in)
+import { canResume, resumeLabel, resumeProgress, followHero, furthestRun, nextId, gateRun, gateNext, sixSaved, sixOver, sixNext } from '../game/saved-runs.js';   // (its own file: the menu draws before saves.js is in)
 import { startGate, gateOpen, gateBeaten } from '../game/gate.js';
-import { storyHero } from '../data/campaign.js';
+import { storyHero, chapterOrder } from '../data/campaign.js';
+import { startSix, playSix } from '../game/six-run.js';
+import { sixRun } from '../state.js';
 import { autosave, saveLeaving } from '../game/autosave.js';
 import { startCampaign, joinCampaign, closeCard, chapterLabel, restartChapter } from '../game/campaign.js';
 import { pad } from '../engine/gamepad.js';
@@ -151,7 +153,7 @@ function hubWords(){
 }
 // the hub the temple tile goes into: the picked hero's (or, for a co-op guest, the host's: game/hub.js hubIdFor)
 const nextHub = () => HUBS[hubIdFor()];
-const beginLabel = () => G.modeSel === 'temple' ? 'ENTER ' + nextHub().home : G.modeSel === 'endless' ? 'BEGIN SURVIVAL' : G.modeSel === 'training' ? 'BEGIN TRAINING' : G.modeSel === 'mission' ? 'BEGIN MISSION' : G.modeSel === 'sandbox' ? 'ENTER THE SANDBOX' : G.modeSel === 'campaign' && G.ngNext > 0 ? 'BEGIN ' + tierName(G.ngNext) : G.modeSel === 'campaign' && canResume() ? 'CONTINUE CAMPAIGN' : G.modeSel === 'gate' ? (gateRun() ? 'CONTINUE ACT IV' : 'BEGIN ACT IV') : 'BEGIN CAMPAIGN';
+const beginLabel = () => G.modeSel === 'temple' ? 'ENTER ' + nextHub().home : G.modeSel === 'endless' ? 'BEGIN SURVIVAL' : G.modeSel === 'training' ? 'BEGIN TRAINING' : G.modeSel === 'mission' ? 'BEGIN MISSION' : G.modeSel === 'sandbox' ? 'ENTER THE SANDBOX' : G.modeSel === 'six' ? (sixSaved() && !sixOver() ? 'CONTINUE CROSSED OUT' : 'BEGIN CROSSED OUT') : G.modeSel === 'campaign' && G.ngNext > 0 ? 'BEGIN ' + tierName(G.ngNext) : G.modeSel === 'campaign' && canResume() ? 'CONTINUE CAMPAIGN' : G.modeSel === 'gate' ? (gateRun() ? 'CONTINUE ACT IV' : 'BEGIN ACT IV') : 'BEGIN CAMPAIGN';
 /* WHAT COMES NEXT — after a win the main button goes on instead of round again: the next mission this hero hasn't won
    (game/next-up.js), or the story once they all are; after a campaign, Act IV, then the next NEW GAME+ tier. With nothing
    new to go on to it is PLAY AGAIN, and a won challenge deals another (beginPlay). A run from the hub keeps the way home
@@ -190,7 +192,7 @@ const joinable = () => coopRun.on && !G.coopGuest;
    MISSIONS and CHALLENGES open their own page straight from the modes. (The tabs: ui/menubar.js) */
 let _step = 'mode';
 export const menuStep = () => _step;
-const STEP_NAME = { campaign: 'CAMPAIGN', gate: 'ACT IV · THE SITH GATE', endless: 'SURVIVAL', training: 'TRAINING', sandbox: 'SANDBOX', mission: 'MISSION', temple: 'THE HIDDEN TEMPLE', zone: 'OPEN ZONE' };
+const STEP_NAME = { campaign: 'CAMPAIGN', gate: 'ACT IV · THE SITH GATE', six: 'CROSSED OUT', endless: 'SURVIVAL', training: 'TRAINING', sandbox: 'SANDBOX', mission: 'MISSION', temple: 'THE HIDDEN TEMPLE', zone: 'OPEN ZONE' };
 export function showMenuStep(step){
   _step = step === 'hero' ? 'hero' : 'mode';
   setMenuTab('play');
@@ -263,7 +265,7 @@ export function setOverlayState(state){
     sub.textContent = G.modeSel === 'mission' ? (missionOpen(G.missionId) ? missionTitle(G.missionId) : 'LOCKED MISSION') : '';   // (a name when there is one to give, never a tagline)
   } else if (state === 'pause'){
     go.textContent = 'RESUME'; sub.textContent = 'PAUSED';
-    const where = G.hub ? curHub().name + ' · ' + ((shared.arenaLevel && shared.arenaLevel.name.split('—')[1]) || '').trim() : G.chapter >= 0 ? (storyHero() === 'gate' ? 'ACT IV · ' : 'CAMPAIGN · ') + chapterLabel() : G.training ? 'TRAINING' : G.sandbox ? 'SANDBOX' : G.mission ? (isArcadeId(G.missionId) ? 'CHALLENGE · ' : isRaidId(G.missionId) ? 'RAID · ' : '') + missionTitle(G.missionId) : G.endless ? 'SURVIVAL' : 'CAMPAIGN';
+    const where = G.hub ? curHub().name + ' · ' + ((shared.arenaLevel && shared.arenaLevel.name.split('—')[1]) || '').trim() : G.chapter >= 0 ? (storyHero() === 'gate' ? 'ACT IV · ' : sixRun() ? 'CROSSED OUT · ' : 'CAMPAIGN · ') + chapterLabel() : G.training ? 'TRAINING' : G.sandbox ? 'SANDBOX' : G.mission ? (isArcadeId(G.missionId) ? 'CHALLENGE · ' : isRaidId(G.missionId) ? 'RAID · ' : '') + missionTitle(G.missionId) : G.endless ? 'SURVIVAL' : 'CAMPAIGN';
     document.getElementById('ovctx').textContent = where + ' · ' + heroName(G.hero);
   } else if (state === 'dead'){
     const at = G.mission ? retryPhase() : retryIsBoss() ? G.checkpoint.phase || 1 : 1;   // (a final boss comes back at the phase you took him to)
@@ -315,7 +317,7 @@ new MutationObserver(queueFit).observe(overlay, { attributes: true, attributeFil
    co-op guest's runs leave that note as it was (practice, and the host's run). Kept per save file (engine/save-files.js).
    It skips the Forms page and the training offer: the run's own loadout is already saved, as RESUME and a retry do. */
 const LAST_PLAY = 'sw_last_play';
-const CONTINUES = ['campaign', 'gate', 'mission', 'endless', 'sandbox', 'temple'];
+const CONTINUES = ['campaign', 'gate', 'six', 'mission', 'endless', 'sandbox', 'temple'];
 function noteLastPlay(){
   const m = G.modeSel === 'zone' ? 'temple' : G.modeSel;
   if (!CONTINUES.includes(m)) return;
@@ -340,6 +342,7 @@ function continueMission(id){
 // where CONTINUE goes: { m, id?, run? }, or null. The furthest story run or Act IV's, whichever of the two was played last, then the
 // last stop if it can still be played
 function continueTarget(){
+  if (sixNext() && !partied()) return { m: 'six' };
   const run = furthestRun(G.hero);
   if (gateOpen() && (gateNext() || (!run && gateRun()))) return { m: 'gate' };
   if (run) return { m: 'campaign', run };
@@ -356,6 +359,7 @@ const dedupe = (s) => s.split(' · ').filter((w, i, a) => w !== a[i - 1]).join('
 function continueLine(to){
   switch (to.m){
     case 'temple':  return 'Back to ' + nextHub().name;
+    case 'six':     return dedupe('Crossed Out · ' + resumeProgressOf(sixSaved()));
     case 'gate':    return resumeProgressOf(gateRun()).replace('ACT IV', 'Act IV');
     case 'mission': return to.arcade ? 'Challenges · a new random contract' : 'Mission · ' + missionTitle(to.id);
     case 'endless': return 'Survival';
@@ -367,7 +371,7 @@ function refreshContinue(state = _ovState){
   const el = document.getElementById('mode-continue'); if (!el) return;
   const to = state === 'menu' && G.mode === 'menu' && !G.coopJoin ? continueTarget() : null;
   el.hidden = !to;
-  if (state === 'menu') homeChapter(G.hero, !to ? null : to.m === 'campaign' ? nextId(to.run) : to.m === 'gate' ? nextId(gateRun()) : null);   // (day or night behind the hero)
+  if (state === 'menu') homeChapter(G.hero, !to ? null : to.m === 'campaign' ? nextId(to.run) : to.m === 'gate' ? nextId(gateRun()) : to.m === 'six' ? nextId(sixSaved()) : null);   // (day or night behind the hero)
   // the temple row steps aside while CONTINUE already goes there, and is the marked way in while there's no CONTINUE
   const temple = document.getElementById('mode-temple');
   temple.hidden = !!to && to.m === 'temple';
@@ -395,6 +399,7 @@ const LAUNCH = {
   campaign: { start: () => { if (canResume() && G.ngNext == null) resumeRun(); else startCampaign(); },   // (NEW GAME+ armed: a fresh run at its tier, game/campaign.js)
               join: () => { if (coopRun.ch >= 0){ G.storyHero = coopRun.sh || null; G.ngPlus = coopRun.ng | 0; joinCampaign(coopRun.ch, coopRun.a2, coopRun.w, coopRun.wt); } else startCoopCampaign(coopRun.lv, coopRun.w, coopRun.wt); } },
   gate:     { locked: () => !gateOpen() && !G.coopJoin, start: () => beginGate() },
+  six:      { locked: () => partied(), start: () => { if (sixOver()) startSix(); else playSix(); } },   // CROSSED OUT, for one player (game/six-run.js)
   mission:  { locked: () => !G.coopJoin && !missionOpen(G.missionId), start: () => startMission(G.missionId), join: () => startCoopMission(G.missionId) },
   endless:  { locked: () => !survivalUnlocked() && !G.coopJoin, start: () => startEndless() },
   training: { start: () => startTutorial() },
@@ -485,6 +490,14 @@ function beginGate(){
   if (!run) return void startGate();
   G.resumeRun = run; resumeRun();
 }
+// CROSSED OUT: its tile, and the two ways out of its last page (game/campaign.js toBeContinued)
+const partied = () => net.status === 'connected';
+export function refreshSixTile(){
+  const el = document.getElementById('mode-six'); if (!el) return; const run = sixSaved(), n = chapterOrder(null, 'six').length;
+  el.querySelector('.md').textContent = run && !sixOver(run) ? 'Continue · ' + resumeProgressOf(run) : 'The Sith side · ' + n + ' chapters so far';
+  el.title = 'The other side of the story: Six, a child the Jedi left behind. For one player, and still being written';
+}
+window.addEventListener('six-menu', (e) => { goHome(); refreshSixTile(); if (e.detail === 'again' && setModeSel('six')) launch(); });
 // ACT IV · THE SITH GATE is LOCKED until any one hero's campaign is beaten (game/gate.js)
 export function refreshGateLock(){
   const el = document.getElementById('mode-gate'); if (!el) return;
@@ -495,13 +508,16 @@ export function refreshGateLock(){
 }
 const resumeProgressOf = (run) => { const was = G.resumeRun; G.resumeRun = run; try { return resumeProgress() + ' · ' + resumeLabel().replace(/^CHAPTER \d+ · /, ''); } finally { G.resumeRun = was; } };
 export function setModeSel(m){
+  if (m === 'six' && partied()){ S.uiDeny(); showBanner('ONLY OUTSIDE A PARTY', 'Crossed Out is played alone', 2.6); return false; }
+  if (m === 'six') refreshSixTile();
   if ((m === 'endless' && !survivalUnlocked()) || (m === 'sandbox' && !sandboxUnlocked()) || (m === 'gate' && !gateOpen())){   // can't pick a locked mode
     S.uiDeny();
     const el = document.getElementById('mode-' + m); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
     return false;
   }
   G.modeSel = m;
-  for (const k of ['campaign', 'gate', 'mission', 'endless', 'training', 'sandbox', 'temple']) document.getElementById('mode-' + k).classList.toggle('sel', m === k);
+  overlay.classList.toggle('six-pick', m === 'six');   // (whose story it is isn't yours to pick: styles/heroes/home.css)
+  for (const k of ['campaign', 'six', 'gate', 'mission', 'endless', 'training', 'sandbox', 'temple']) document.getElementById('mode-' + k).classList.toggle('sel', m === k);
   document.getElementById('setup').classList.toggle('camp', m === 'campaign');
   refreshTile(); refreshTiles();
   document.dispatchEvent(new Event('campaignmark'));   // (the NEW GAME+ button follows the mode: ui/saves-ui.js)
@@ -510,8 +526,8 @@ export function setModeSel(m){
   return true;
 }
 // a mode tile picks the mode and moves on to the hero step (a locked one shakes and stays put)
-for (const m of ['campaign', 'gate', 'endless', 'training', 'sandbox', 'temple'])
-  document.getElementById('mode-' + m).addEventListener('click', (e) => { e.stopPropagation(); audioInit(); if (m === 'campaign') pickUpSavedRun(); if (setModeSel(m)) showMenuStep('hero'); });
+for (const m of ['campaign', 'six', 'gate', 'endless', 'training', 'sandbox', 'temple'])
+  document.getElementById('mode-' + m).addEventListener('click', (e) => { e.stopPropagation(); audioInit(); if (m === 'campaign') pickUpSavedRun(); if (setModeSel(m)){ if (m === 'six' && G.hero !== 'jedi'){ setHero('jedi'); heroPicked(); } showMenuStep('hero'); } });
 // CAMPAIGN on the title screen opens on CONTINUE CAMPAIGN whenever the picked hero has a saved run: a run played from the
 // menu is used up as it starts (game/saves.js resumeRun), so back on the menu that hero's newest save is put back first
 function pickUpSavedRun(){
@@ -537,7 +553,7 @@ window.addEventListener('keydown', (e) => {
 // CO-OP is a tile but not a mode: it opens the room panel (ui/coop-ui.js)
 // MISSIONS: the mode tile opens the Missions page (ui/missions-ui.js); the picked mission is remembered
 { let id; try { id = localStorage.getItem('sw_mission'); } catch(e){} setMission(id || G.missionId); }
-refreshSurvivalLock(); refreshSandboxLock(); refreshGateLock(); refreshCampaignMark();
+refreshSurvivalLock(); refreshSandboxLock(); refreshGateLock(); refreshSixTile(); refreshCampaignMark();
 // CAMPAIGN shows how far this hero's saved run is, else the shape of the story
 function refreshCampaignMark(){
   const md = document.querySelector('#mode-campaign .md'); if (!md) return;
@@ -1139,7 +1155,7 @@ function restartRun(toTraining, after){
   loadInto(() => {
     if (won || G.endless) refreshWorn();
     G.paused = false;
-    if (toTraining) startTutorial(); else if (G.zone) startZone(G.zone); else if (G.chapter >= 0 && !won) restartChapter(); else if (G.chapter >= 0){ if (storyHero() === 'gate') startGate(); else startCampaign(); } else if (G.endless) startEndless(); else if (G.training) startTutorial(); else if (G.mission) startMission(G.missionId); else if (G.sandbox) startSandbox({ replay: true }); else startCampaign();   // a survival run restarts as survival, not the campaign
+    if (toTraining) startTutorial(); else if (G.zone) startZone(G.zone); else if (G.chapter >= 0 && !won) restartChapter(); else if (G.chapter >= 0){ if (storyHero() === 'gate') startGate(); else if (storyHero() === 'six') startSix(); else startCampaign(); } else if (G.endless) startEndless(); else if (G.training) startTutorial(); else if (G.mission) startMission(G.missionId); else if (G.sandbox) startSandbox({ replay: true }); else startCampaign();   // a survival run restarts as survival, not the campaign
     if (after) after();
   });
   if (!shared.lockFallback) requestLock();
@@ -1160,7 +1176,7 @@ shared.hubHome = () => nextHub().home;
 window.addEventListener('chapcard-hub', () => {
   if (G.mode !== 'play' || !ownChapter()) return;
   saveLeaving(true);
-  if (storyHero() !== 'gate') G.resumeRun = captureRun();
+  if (storyHero() !== 'gate' && !sixRun()) G.resumeRun = captureRun();
   goTemple();
 });
 setTrainHook((formId) => {
@@ -1199,7 +1215,7 @@ export function goHome(){
 }
 // the title screen's locks, ticks and headline, after anything that changes progress (a run ending, a loaded save, NEW GAME)
 export function refreshMenu(){
-  refreshSurvivalLock(); refreshSandboxLock(); refreshGateLock(); refreshCampaignMark(); refreshTrainingMark(); refreshMissionMark();
+  refreshSurvivalLock(); refreshSandboxLock(); refreshGateLock(); refreshSixTile(); refreshCampaignMark(); refreshTrainingMark(); refreshMissionMark();
   setOverlayState('menu');
 }
 // finishing the training grounds hands you back to the menu, with the campaign picked

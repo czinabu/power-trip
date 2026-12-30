@@ -161,3 +161,14 @@ export const ENDLESS_POWERS = [
   { id:'squad',    ico:'⚑', nm:'REINFORCEMENTS', ds:'+1 squadmate fights beside you (up to 4)', base: 320, step: 160,
     avail: () => squadSize() < SQUAD.max, apply(){ addSquadmate(); } },
 ];
+// CROSSED OUT (data/campaign-six.js): Six climbs as the Jedi does, with a Sith's half of each pair (data/force-sides.js)
+const has = (k) => ({ owned: () => !!G.unlocked[k], buy(){ G.unlocked[k] = true; } });
+const up = (k) => ({ owned: () => !!player.up[k], buy(){ player.up[k] = true; } });
+const SITH_HALF = {
+  barrier: { id:'dread', ico:'☠', nm:'DREAD', ds:'For a few seconds ordinary soldiers near you run, and weaker duellists falter · V', ...has('dread') },
+  mend: { id:'drain', ico:'♥', nm:'DRAIN', ds:'Aim at someone close: their life becomes yours · X · LOCKS Vampiric Blade', ...has('drain') },
+  judge: { id:'lightning', ico:'⚡', nm:'FORCE LIGHTNING', ds:'Hold R. Held past a second it burns you too', ...has('lightning') },
+  graspMulti: { id:'choke', nm:'CHOKE', ds:'Hold C on one foe: held by the throat, and the others back away', ...up('choke') },
+  judgeUp: { id:'lightningUp', nm:'STORM OF LIGHTNING', ds:'Three more foes at once, and far harder', avail: () => !!G.unlocked.lightning, ...up('lightningUp') },
+};
+export const SIX_STORE = JEDI_STORE.map(n => SITH_HALF[n.id] ? { ...n, ...SITH_HALF[n.id] } : n);

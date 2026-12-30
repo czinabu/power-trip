@@ -12,7 +12,7 @@
 //     a station: walk up and tap F (ui/hub-ui.js 'apprentice').
 
 import { scene } from '../engine/renderer.js';
-import { G, player, enemies, bossUp, shared } from '../state.js';
+import { G, player, enemies, bossUp, shared, sixRun } from '../state.js';
 import { V3, rand } from '../utils.js';
 import { playerPos, maxHp } from '../player/helpers.js';
 import { burst } from '../fx/particles.js';
@@ -236,7 +236,7 @@ const aloneOn = (id, hero = G.hero) => (id && id !== 'stays' && ALONE[hero] && A
 export const staysHome = (id, hero = G.hero) => aloneOn(id, hero) && !coop() && apprenticeTaken(hero) && !apprenticeOf(hero).home ? ALONE[hero].stays : null;
 function comes(opts){
   const hero = G.hero;
-  if (!HEROES.includes(hero) || coop() || (opts && (opts.hub || opts.coopGuest)) || G.hub || G.training || (G.mission && opts && opts.level && opts.level.as)) return false;
+  if (!HEROES.includes(hero) || coop() || sixRun() || (opts && (opts.hub || opts.coopGuest)) || G.hub || G.training || (G.mission && opts && opts.level && opts.level.as)) return false;
   if (!apprenticeTaken(hero) || apprenticeOf(hero).home && !A.must) return false;
   if (hero === 'trooper' && !apprenticeOf(hero).who) return false;
   return !prologue() && !playingTavi();

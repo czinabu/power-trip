@@ -77,6 +77,7 @@ export const HAND_WORDS = {
   walkon: { jedi: 'KEEP WALKING', mando: 'KEEP WALKING', trooper: 'KEEP WALKING' },   // (Wick, and the tone: data/open-door.js)
   takerifle: { jedi: 'TAKE THE RIFLE', mando: 'TAKE THE RIFLE', trooper: 'TAKE THE RIFLE' },
   thecall: { jedi: 'GIVE THE CALL', mando: 'GIVE THE CALL', trooper: 'GIVE THE CALL' },
+  holdhand: { jedi: 'HOLD OUT A HAND' },   // (CROSSED OUT: data/quiet-ship.js)
   hername: { jedi: 'CALL HER NAME', mando: 'CALL HER NAME', trooper: 'CALL HER NAME' },   // (the names in the Ledger: data/roll-call.js)
   hisname: { jedi: 'CALL HIS NAME', mando: 'CALL HIS NAME', trooper: 'CALL HIS NAME' },
   shoulder: { jedi: 'HAND ON HIS SHOULDER', mando: 'HAND ON HIS SHOULDER', trooper: 'HAND ON HIS SHOULDER' },   // (the trooper's story, by its own hands: data/midnight.js, data/ramp.js, data/lift-door.js, data/docks.js)

@@ -747,6 +747,14 @@ import { BATTALION as BATTALION_DATA } from './data/battalion.js';
 Object.assign(window.GAME, { battalion: { ...BATTALION, D: BATTALION_DATA } });   // the Jedi's calls to the clones as a whole, for tests (tools/smoke/battalion.mjs)
 import { afterYouState } from './game/after-you.js';
 import { lampApi } from './game/the-lamp.js';
+import { quietShipApi } from './game/quiet-ship.js';
+import { startSix, playSix } from './game/six-run.js';
+import * as QUIET_DATA from './data/quiet-ship.js';
+import { CUT_SPOTS as QUIET_SPOTS } from './data/recuts.js';
+import { sixSaved, sixOver, latestRun as latestSaved } from './game/saved-runs.js';
+import { storeSet as storeNow } from './game/progression.js';
+import { runKind as kindOfRun } from './net/foes.js';
+Object.assign(window.GAME, { six: { start: startSix, play: playSix, saved: sixSaved, over: sixOver, store: storeNow, kind: kindOfRun, jediRun: () => latestSaved('jedi') }, quietShip: { ...quietShipApi, D: QUIET_DATA, P: QUIET_SPOTS.quiet } });   // CROSSED OUT (tools/smoke/quiet-ship.mjs)
 import { missionShelves, missionForHero } from './data/mission-groups.js';
 import { remixable } from './data/remixes.js';
 import * as OPEN_DOOR from './game/open-door.js';

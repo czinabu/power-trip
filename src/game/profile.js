@@ -9,7 +9,7 @@
 // each hello, so every player sees the others' ranks; the Tython hub will read the same card for everyone standing in it.
 
 import { onFileSwitch } from '../engine/save-files.js';
-import { G } from '../state.js';
+import { G, recordOf, sixRun } from '../state.js';
 import { TRACKS, LADDERS, CREST, PRIZE_SET, RANK_XP, TRIALS, LAST_CHAPTER, JEDI_TREE, RANK_SKILLS, RANK_CARD } from '../data/profile.js';
 import { ALIGN, ALIGN_RANK } from '../data/alignment.js';
 import { partEarned, earnProgress } from '../data/saber-parts.js';
@@ -26,7 +26,7 @@ import { PATH_IDS } from '../data/jedi-paths.js';
 import { placeOfMission } from '../data/places.js';
 
 const KEY = 'sw_profile';
-const HEROES = ['jedi', 'mando', 'trooper'];
+const HEROES = ['jedi', 'mando', 'trooper', 'six'];   // (six: what Six earns in CROSSED OUT, never the Jedi's: state.js recordOf)
 let store = null;
 const learning = () => G.mode === 'play' && !G.training && !G.sandbox && !G.hub && runEarns();
 
@@ -47,6 +47,7 @@ const blank = () => ({ xp: 0, rank: 0, held: {}, crest: 0, news: [], set: PRIZE_
 /* A HERO SEEN FOR THE FIRST TIME: a player from before profiles keeps what they did. Their cleared chapters, campaign
    wins and mission wins (the live progress and every save slot's) are counted once, as first clears, with no ceremony. */
 function seed(hero){
+  if (hero === 'six') return { ...blank(), parts: [] };
   const p = blank(), sources = [];
   try { const live = {}; for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); live[k] = localStorage.getItem(k); } sources.push(live); } catch(e){}
   for (const i of ['auto', 0, 1, 2]){ try { const d = JSON.parse(localStorage.getItem('sw_save_' + i)); if (d && d.progress) sources.push(d.progress); } catch(e){} }
@@ -62,7 +63,7 @@ function seed(hero){
   return p;
 }
 export function profileOf(hero = G.hero){
-  const s = load();
+  const s = load(); hero = recordOf(hero);
   if (!HEROES.includes(hero)) hero = 'jedi';
   if (!s.heroes[hero]){ s.heroes[hero] = seed(hero); save(); }
   const p = s.heroes[hero];
@@ -155,6 +156,7 @@ export const onCrest = (fn) => { crestHook = fn; };       // (hero, level): a le
 const heldCards = [];
 // atClose: a chapter's close, where a rank-up is a card among what the chapter hands over; anywhere else, a corner note
 function settle(hero, atClose){
+  if (sixRun()) return;   // (Six has no rank to climb, and nobody's rank climbs for it)
   const p = profileOf(hero), L = ladder(hero), was = rungOf(hero, p), now = climb(hero, p, was), top = L.length - 1;
   if (now >= top) p.top = 1;   // THE TOP RANK holds its legendary parts and looks (data/saber-parts.js `earn: { top }`)
   settleParts(hero, p, atClose, atClose && now > was && now === top);   // (reached at a close: they ride on the rank's own card)
@@ -231,7 +233,7 @@ export const onRankGain = (fn) => { gainHook = fn; };   // (allies/apprentice.js
 // `why`: what it is for, a row of data/payoff.js WORTH (what it pays) and PAID (its line on the results screen)
 function earn(why, hero = G.hero){
   const n = Math.round(WORTH[why] || 0);
-  if (!(n > 0) || !runEarns()) return;   // (the training grounds earn nothing: game/run-state.js)
+  if (!(n > 0) || !runEarns() || sixRun()) return;   // (the training grounds earn nothing: game/run-state.js)
   profileOf(hero).xp += n;
   payXp(why, n, hero);
   if (gainHook) gainHook(n, hero);

@@ -14,7 +14,7 @@
    prologue is the night before, the other two open years earlier, so theirs waits for chapter 1. */
 export const ERA = {
   line: 'EIGHT YEARS AFTER ORDER 66',
-  opens: { jedi: 'last-lesson', mando: 'siege', trooper: 'siege' },
+  opens: { jedi: 'last-lesson', mando: 'siege', trooper: 'siege', six: 'quiet-ship' },
 };
 export const eraLine = (story, chapter) => (ERA.opens[story] === chapter ? ERA.line : '');
 

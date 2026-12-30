@@ -62,6 +62,7 @@ import { REWARD_KIT } from '../data/reward-words.js';
 import { svgIcon } from '../ui/icons.js';
 import { staysHome } from '../allies/apprentice.js';
 import { track } from './profile.js';
+import { toBeContinuedCard } from './six-run.js';
 import { lastKeepsakes } from './keepsakes.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV'];   // (IV: the Sith gate, game/gate.js)
@@ -183,7 +184,7 @@ function chapterCleared(){
   earnWavePoint();   // a mission chapter's skill point (game/upgrades.js), spent on the page that opens next
   storyBeat('clear', { afterCard: !!G.mission, brisk: true, tag: CALM_TAG });   // (a mission's closing words begin on its Chapter complete card: game/mission.js. The rest are said here)
   // a story whose last chapter is a mission (the trooper's broadcast): clearing it ends the campaign, as the last boss does
-  if (c && !chapterAt(G.chapter + 1)){ victory(); return; }
+  if (c && !chapterAt(G.chapter + 1) && c.story !== 'six'){ victory(); return; }   // (Six's story isn't finished yet: its last chapter closes like any other, game/six-run.js)
   armRunIn();   // (does it walk straight into a trial? game/run-in.js)
   askAtClose();
   if (G.coopGuest){ checkUnlocks(1600, true); saveAtClose(); guestCalm(() => { if (!runInHolds()) openSkillTree(); }); return; }   // (its own save at the close: its progress, the host's run stays the host's)   // (after the host's calm, if it has one: game/aftermath.js; a guest's new powers show at the close too)
@@ -231,13 +232,16 @@ function choiceMade(){
 // the 'travel' beat ran out (game/flow.js): the next chapter, or Act II's pick when it's due
 export function nextChapter(){
   const pos = G.chapter + 1;
-  if (!chapterAt(pos)) return;
+  if (!chapterAt(pos)){ if (storyHero() === 'six') toBeContinued(); return; }
   // a story's choice that follows the chapter just cleared, if its close never got to ask it (askAtClose above)
   const done = chapterAt(G.chapter), choice = !G.coopGuest && done && choiceAfter(done.story, done.id, true);
   if (choice) return void showChoice(choice, nextChapter);
   if (pos === actTwoAt() && !G.actTwo) return void showPick(pos, recordChapters(pos));
   startChapter(pos);
 }
+
+// CROSSED OUT as far as it goes today (game/six-run.js): the run is kept at its close, so CONTINUE goes on from here when there is more
+function toBeContinued(){ openCard(toBeContinuedCard(), (go) => { closeCard(true); window.dispatchEvent(new CustomEvent('six-menu', { detail: go })); }); }
 
 /* ---------- the chapter card ---------- */
 const card = document.getElementById('chapcard');
@@ -316,6 +320,7 @@ function pays(c, pos){
   const rows = [...w.rows, ...(w.parts.length ? [{ ico: 'wrench', nm: w.parts.length + ' new ' + kit.part + (w.parts.length === 1 ? '' : 's'), say: w.parts.join(', ') }] : []),
     ...(w.looks ? [{ ico: 'user', nm: w.looks + ' new look' + (w.looks === 1 ? '' : 's'), say: kit.looks }] : []),
     { ico: 'spark', nm: '+' + w.xp + ' ' + unit, say: w.rank ? 'Raises your rank to ' + titled(w.rank) : '' }];
+  if (storyHero() === 'six'){ rows.length = w.rows.length; if (!rows.length) return ''; }   // (no ranks, parts or looks in it)
   return '<section class="cc-pays"><h2>What you earn</h2><ul>' + rows.map(r => '<li>' + svgIcon(r.ico) + '<b>' + esc(r.nm) + '</b>' + (r.say ? '<span>' + esc(r.say) + '</span>' : '') + '</li>').join('') + '</ul></section>';
 }
 // A MISSION YOU WALK INTO ALONE: who stays behind (data/apprentices.js ALONE)
@@ -334,7 +339,7 @@ function lore(lines, who, opts = {}){
 }
 // the briefing's BACK TO THE TEMPLE (citadel, covert): the hero's own hub instead of the chapter, for now, in every act. Not for
 // a co-op guest (it is the host's run). Its name is the hub's own (shared.hubHome, set by ui/menus.js: the two files load in a loop)
-const hubWay = () => !G.coopGuest;
+const hubWay = () => !G.coopGuest && storyHero() !== 'six';   // (Six has no home yet: SAVE & QUIT is the way out)
 // THE BRIEFING, in the order somebody new asks: where am I, why, what do I do, what do I get. One line of the story, no box. The rest of the story isn't on the card (it would give
 // away the opening scene's words): the chapter's talk is heard as it starts
 export function showCard(pos){
@@ -410,7 +415,7 @@ setOwnChoice((id) => {
      fateChoice  the story's last choice, if it is about this boss and this is where it's made; null: only the blow
      settleFate  made alone, with a blade or without one: this player's own light and dark, the story, the save
      askFate     in co-op the group picks on its cards first (then done(answer)) */
-export const runEnds = () => G.chapter >= 0 && !!chapterAt(G.chapter) && !chapterAt(G.chapter + 1);
+export const runEnds = () => G.chapter >= 0 && storyHero() !== 'six' && !!chapterAt(G.chapter) && !chapterAt(G.chapter + 1);
 export const fateChoice = (id) => (LAST_BLOW.fates[id] && runEnds() && storyChoices(storyHero()).find(ch => ch.after === 'end' && ch.id === id)) || null;
 export function settleFate(ch, key){ alignChoice(ch.id, key); choose(ch.id, key); autosave('choice', { finished: ch.after === 'end' }); }
 /* and one that a chapter ends on can be answered in a scene of it, before its close comes to ask (game/dock.js): the choice, if

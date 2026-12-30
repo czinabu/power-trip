@@ -30,6 +30,12 @@ export const REWARD_WORDS = {
   graspMulti: ['pull', 'Lift three enemies at once'],
   judgeUp: ['bolt', 'Your lightning hits more enemies, harder'],
   repulseUp: ['nova', 'Your blast reaches further and hits harder'],
+  // a Sith's half of each pair (data/campaign-six.js)
+  dread: ['skull', 'Soldiers near you lose their nerve and run'],
+  drain: ['heart', 'Take an enemy\'s life for your own'],
+  lightning: ['bolt', 'Lightning you hold, at a price'],
+  choke: ['pull', 'Hold one enemy by the throat'],
+  lightningUp: ['bolt', 'Your lightning hits more enemies, harder'],
   // the Mandalorian
   carbine: ['bolts', 'A rapid-fire rifle'],
   dual: ['bolts', 'A pistol in each hand'],

@@ -1,0 +1,29 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// CROSSED OUT, THE RUN: the campaign from the Sith side (data/campaign-six.js), started, gone on with and stopped where it ends today. It is
+// an ordinary run of chapters (game/campaign.js) on the Jedi's body, telling the story 'six' (G.storyHero), as Act IV's tells 'gate':
+//   · its save stands beside the Jedi's own (game/saved-runs.js runKey 'jedi:six'), and what Six learns, picks and leans to is kept under
+//     Six (state.js recordOf), so neither run changes the other;
+//   · the last chapter there is closes like any other: this card, then the menu. The run waits at that close, and goes on from
+//     it by itself when there is a next one.
+
+import { G } from '../state.js';
+import { setHero } from '../player/hero.js';
+import { resetStory } from './choices.js';
+import { startChapter } from './campaign.js';
+import { sixSaved, letSixGo } from './saved-runs.js';
+import { resumeRun } from './saves.js';
+
+export function startSix(){
+  setHero('jedi');
+  G.gateKitDue = false; G.actTwo = null; G.storyHero = 'six'; G.ngPlus = 0; G.ngNext = null; G.resumeRun = null;
+  letSixGo(); resetStory(); G.levelIdx = 0; G.waveTotal = -1;
+  startChapter(0, { fresh: true });
+}
+// on with the one there is, or from the start
+export function playSix(){
+  const run = sixSaved(); if (!run) return startSix();
+  setHero('jedi'); letSixGo(); G.resumeRun = { ...run, hero: 'jedi' }; resumeRun();
+}
+export const toBeContinuedCard = () => '<div class="cc-inner hero-jedi"><div class="cc-act">CROSSED OUT</div><h1 class="cc-title">To be continued</h1>' +
+  '<div class="cc-scene"><p class="nar">That is as far as Six\'s story goes for now. Your place is saved, and it goes on from here when the next chapter comes.</p></div>' +
+  '<div class="cc-btns"><div class="btn primary go" data-go="1">BACK TO THE MENU</div><div class="btn" data-go="again">PLAY IT AGAIN FROM THE START</div></div></div>';

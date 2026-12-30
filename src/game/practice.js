@@ -10,6 +10,7 @@
 // (`unlocked`, `formFork`: only read where the profile has no pick written down, game/progression.js keptSide).
 
 import { onFileSwitch } from '../engine/save-files.js';
+import { recordOf } from '../state.js';
 
 const key = (hero) => 'sw_practice_' + hero;
 const books = {}, stale = new Set();
@@ -21,10 +22,11 @@ export function keepMost(into, from){ for (const id in obj(from)) if (from[id] >
 
 export function savedRuns(hero){
   const out = [];
-  for (const i of ['auto', 0, 1, 2]){ try { const d = JSON.parse(localStorage.getItem('sw_save_' + i)); if (d && d.run && d.hero === hero) out.push(d); } catch(e){} }
+  for (const i of ['auto', 0, 1, 2]){ try { const d = JSON.parse(localStorage.getItem('sw_save_' + i)); if (d && d.run && d.hero === hero && d.run.tale !== 'six') out.push(d); } catch(e){} }
   return out.sort((a, b) => (b.at || 0) - (a.at || 0)).map(d => d.run);
 }
 export function practiceOf(hero){
+  hero = recordOf(hero);
   if (books[hero]) return books[hero];
   let b = null; try { b = JSON.parse(localStorage.getItem(key(hero))); } catch(e){}
   const fresh = !b || b.v !== 1;
@@ -41,7 +43,7 @@ export function practiceOf(hero){
 }
 // the record changed: written now, or with the next few seconds' worth
 export function notePractice(hero, now){
-  stale.add(hero);
+  stale.add(recordOf(hero));
   if (now || performance.now() - wroteAt > EVERY) flushPractice();
 }
 export function flushPractice(){

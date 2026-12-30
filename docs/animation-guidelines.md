@@ -89,6 +89,9 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   one-handed, so the off arm never crosses the face.
 - **Low cuts are real sweeps:** the hero crouches into them (`SWING_KEY_LOOK`), and the crouch and lean
   carry the near level blade round at knee height, clear of the floor.
+- **Finishers are on rails** (`FINISHER.rail`, `player/jedi/finisher.js`): the guard is already beaten, so the hero turns to the
+  foe, steps to a blade's length, and the cut is steered onto him (`steerCut`, then `railCut` on the strike's frame); a turning
+  beat comes round before it strikes. Plain cuts, a string's third too, have none of this. `smoke:blade-meets` ONLY=connects checks it.
 - **Spinning cuts** (`SWING_SPIN_KEYS`): a strafe or mid-string spin and a spinning finisher throw the arm straight out
   at shoulder height with the blade square off the fist, and the body turns it round. A reverse blade can't wheel about
   the fist, so the forms that twirl in a forward grip spin the body instead (`SWING_SPINS_GRIP`: Niman, Jar'Kai with
@@ -378,17 +381,19 @@ troopers' body: foes, the squad, civilians).
 
 - **Ready** (`READY`, by what they hold): feet apart with the weapon side back, hips low, trunk over the front foot, the free
   hand up or closed on the haft. On while somebody is squared up to a target at a walk; let go of as a blow starts. A saber or a
-  staff duellist keeps its form's guard (`data/foe-stances.js`) and only breathes in it (`FORM_BOB`).
-- **Saber duellists** each have a stance to stand ready in out of reach (`ready` in `data/foe-stances.js`: where the sword
-  hand goes, where the blade points, what the other hand does). `foestance.js` lays it over the frame's pose and lifts it
-  again (`liftHold`) before anything eases from that pose. A form with `hold` keeps its fighting guards the same way.
-  Two hands on a hilt means `two: true`: the open hand is swapped for a closed one on the grip. Keep both fists below the
-  chin, or the arms hide the face.
+  staff duellist keeps its form's guard and only breathes in it (`FORM_BOB`).
+- **Saber duellists stand, guard, block and run in the hero's own poses.** `enemies/form-poses.js` reads them from the hero's data
+  (`SABER_GUARDS` in `data/poses.js`, the nine blocks of `data/blocks.js`, `data/form-runs.js`), so redraw a pose there and every
+  foe has it too. Never copy one into the foes' data. They face you, so you see it as in a mirror.
+  A guard on a line is the form's stance `HERO_POSES.guard` of the way to its block there. `foestance.js` lays the pose over the
+  frame's (`layHold`) and lifts it again (`liftHold`) before anything eases from it; cuts, saber locks and a guard knocked wide
+  keep the arm's own angles. The chest turns until both hands reach the hilt (`reachRound`), so check a new two-handed pose on both.
+- A saber staff, a magnaguard and anyone behind a shield keep poses of their own (`hero: false`, `STAFF_STANCE`, `SHIELD_GUARD`).
 - **Before a duel** (`game/duel-draw.js`) the foe comes up into that same stance as they draw; one with no saber squares up in
   their ready stance (`standFoe`). `stepIn` starts the real foe exactly as the scene left them.
 - Nothing in a ready stance may read as a blow starting: no weapon above the chest, no quick moves.
 - `carry` is where the weapon arm rests between blows, and where a wind-up starts from (`carryOf`).
-- **Blocking** (`BLOCK_BODY`, by line): the weapon's own pose is still `BLOCK_POSE` in `data/duel.js`. The body goes in behind
+- **Blocking** (`BLOCK_BODY`, by line): the weapon's own pose is the form's (above), or `BLOCK_POSE` in `data/duel.js` with no form. The body goes in behind
   it, never away from it, or the blade stops short of the cut
   (`npm run smoke:blade-meets` checks that blades still meet). `BLOCK_GIVE` is how it gives as the blow lands.
 - A struck riot shield is held set for `SHIELD_SET.t` s. Its bearer's sword stays on its own side of it (`SHIELD_GUARD`).

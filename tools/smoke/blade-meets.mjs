@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // A BLOCK IS TWO BLADES CROSSING (src/enemies/meet.js), on the BUILT game stepped by hand: the hero cuts at duellists over and
 // over, and every cut a guard turns must have met its weapon on the way in. One that reaches the body is never turned (it
-// lands, or the foe slips clear). Most cuts are still met, so a guard is still a guard.   ONLY=staff runs just that.
+// lands, or the foe slips clear). Most cuts are still met, so a guard is still a guard.   ONLY=staff runs just that, ONLY=connects the finishers'.
 // The Darksaber meets the named Mandalorians' own weapons too (data/mando-foes.js; Skye holds no guard), and a saber
 // meets a spear in the hand of a type that carries something else (Commander Hadrak)
 //   npm run build && npm run smoke:blade-meets
@@ -110,6 +110,30 @@ if (!ONLY || ONLY.includes('sides')){
   for (const f of ['niman', 'djemso', 'staff']) try { console.log('ok   sides ' + f + ' ' + JSON.stringify(await page.evaluate(`(${sides})(${JSON.stringify(f)})`))); } catch(e){ bad++; console.log('FAIL sides ' + f + ': ' + e.message.split('\n').slice(0, 3).join(' ')); }
   await page.close();
 }
+// EVERY FORM IS HELD AS THE HERO HOLDS IT (enemies/form-poses.js): stood ready out of reach and on guard up close, on the host's
+// screen and on a co-op guest's puppet, the blade lies along the hero's own pose in that form
+const stances = () => {
+  const { G, enemies, duel } = GAME, V = T.P().constructor, out = {};
+  G.sandboxGod = true; G.sbFoeRank = 'knight';
+  for (const form of ['shiicho', 'makashi', 'soresu', 'ataru', 'djemso', 'shien', 'niman', 'juyo', 'vaapad', 'jarkai']) for (const net of [false, true]) for (const at of [9, 2.6]){
+    T.clear(); T.step(20); T.put(0, 0); G.sbFoeForm = form;
+    GAME.spawnEnemy('acolyte', new V(0, 0, at), { plain: true }); const e = enemies.at(-1); e.hp = e.maxHp = 1e6; T.until(() => e.state !== 'spawn', 400);
+    const still = () => { e.group.position.set(0, e.group.position.y, at); e.group.rotation.y = Math.PI; e.posture = 0; e.breath = 1e3; e.state = 'chase'; e.atkCd = e.gearCd = 1e9; e.token = false; };
+    T.step(50, still);
+    if (net){ e.home = e.group.position.clone(); e.aiHold = true; e.ng = duel.duelRec(e); e.ngAt = G.gt; e.net = true; T.step(50, () => { still(); e.ngAt = G.gt; }); }
+    const u = e.group.userData, h = e.hold, name = form + (net ? ' guest' : '') + (at > 5 ? ' ready' : ' guard');
+    T.need(h && h.own && h.k > 0.9, name + ' is not held in its form\'s pose: ' + JSON.stringify(h && [h.own, h.k, e.state, e.ff]));
+    const down = u.saber.localToWorld(new V(0, -1, 0)).sub(u.saber.localToWorld(new V())).normalize(), to = u.weaponArm.parent.localToWorld(h.blade.clone()).sub(u.weaponArm.parent.localToWorld(new V())).normalize();
+    const off = Math.round(down.angleTo(to) * 57.3); T.need(off < 15, name + ': its blade lies ' + off + ' degrees off the pose');
+    out[form] = Math.max(out[form] || 0, off); e.net = false;
+  }
+  return out;
+};
+if (!ONLY || ONLY.includes('stances')){
+  const page = await steppedPage(browser, 'jedi', errors);
+  try { console.log('ok   stances ' + JSON.stringify(await page.evaluate(`(${stances})()`))); } catch(e){ bad++; console.log('FAIL stances: ' + e.message.split('\n').slice(0, 3).join(' ')); }
+  await page.close();
+}
 // a FINISHER sweeps over a second duellist standing by: its beats ride through blades, so that one can't block them either
 const standby = () => {
   const { G, enemies, player, simWatch } = GAME, n = { finishers: 0, reached: 0, blocked: 0 };
@@ -133,6 +157,30 @@ const standby = () => {
 if (!ONLY || ONLY.includes('standby')){
   const page = await steppedPage(browser, 'jedi', errors);
   try { console.log('ok   standby ' + JSON.stringify(await page.evaluate(`(${standby})()`))); } catch(e){ bad++; console.log('FAIL standby: ' + e.message.split('\n').slice(0, 3).join(' ')); }
+  await page.close();
+}
+// a FINISHER'S LAST BLOW LANDS WITH THE BLADE IN HIM (player/jedi/finisher.js, on rails), wherever in front of you he reels; one that only
+// kills him by the clock, the hero's back to him, is what this is here for
+const connects = (form) => {
+  const { G, enemies, player } = GAME, out = [];
+  if (form === 'darksaber'){ player.up.darksaber = true; GAME.switchWeapon('darksaber'); T.step(90); }
+  else { GAME.setLoadout([form, null, null]); GAME.switchStance(form, true); G.stance = form; G.stanceCd = 0; }
+  for (const [type, deg, d] of [['grunt', 0, 2.2], ['grunt', 25, 2.2], ['grunt', -25, 3], ['brute', 0, 2.6]]){
+    T.clear(); T.step(60); T.put(0, 0); G.yaw = 0; G.pitch = 0.2;
+    const x = Math.sin(deg * Math.PI / 180) * d, z = Math.cos(deg * Math.PI / 180) * d;
+    GAME.spawnEnemy(type, T.P().clone().set(x, 0, z), {}); const e = enemies.at(-1); T.until(() => e.state !== 'spawn', 400);
+    T.put(0, 0); G.yaw = 0; e.group.position.set(x, 0, z); e.group.rotation.y = Math.atan2(-x, -z); e.state = 'stagger'; e.st = 4; player.stam = 100;
+    T.press(2); T.need(player.fin, 'no finisher: ' + type + ' ' + deg);
+    let met = null; T.step(200, () => { G.yaw = 0; const sw = player.swing; if (player.atkT > 0 && sw && sw.finLast && sw.finStruck && met === null) met = !!sw.finMet; return met !== null; });
+    out.push(type + ' ' + deg + (met ? '' : ' MISSED'));
+  }
+  T.need(!out.some(o => /MISSED/.test(o)), 'the last blow fell with the blade off him: ' + out.join(', '));
+  return out;
+};
+for (const [hero, forms] of [['jedi', ['shiicho', 'ataru', 'juyo', 'staff', 'niman']], ['mando', ['darksaber']]]){
+  if (ONLY && !ONLY.includes('connects')) break;
+  const page = await steppedPage(browser, hero, errors);
+  for (const f of forms) try { console.log('ok   connects ' + f + ': ' + (await page.evaluate(`(${connects})(${JSON.stringify(f)})`)).join(', ')); } catch(e){ bad++; console.log('FAIL connects ' + f + ': ' + e.message.split('\n')[0]); }
   await page.close();
 }
 for (const [hero, forms] of [['jedi', ['niman', 'shien', 'staff', 'jarkai', 'COMMANDER HADRAK']], ['mando', ['darksaber', ...Object.keys(NAMED_LOOKS).filter(k => ['hunter', 'champion', 'warden'].includes(NAMED_LOOKS[k].kit))]]]){

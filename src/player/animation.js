@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // Player animation: stance posture, body facing, flips, and the rig pose (legs, torso, arms, Force cast, Mando weapon/flight poses).
 
-import { sweepBlade, sweepOffBlade } from './jedi/bladehit.js';
+import { bladeSegment, sweepBlade, sweepOffBlade } from './jedi/bladehit.js';
 import * as THREE from 'three';
 import { CFG } from '../data/config.js';
 import { clamp, dampAngle, wrapAngle, V3 } from '../utils.js';
@@ -20,7 +20,8 @@ import { CLEAR } from '../data/stand-clear.js';
 import { cutPoint } from './jedi/cutaim.js';
 import { SWING_WEIGHT } from '../data/swing-weight.js';
 const HL = SWING_WEIGHT.look;
-import { finisherNext, finisherCutPoint } from './jedi/finisher.js';
+import { finisherNext, finisherCutPoint, finisherFace } from './jedi/finisher.js';
+import { FINISHER } from '../data/finishers.js';
 import { assistFace } from './jedi/saberassist.js';
 import { inCombat } from './mobility.js';
 import { mandoAimPoint, mandoWeapon, mandoGuarding } from './mando/weapons.js';
@@ -36,7 +37,7 @@ import { poseGadget, gadgetLean, gunTucked } from './anim/gadgetpose.js';
 import { bootsLegs } from './anim/boots.js';
 import { stepMandoMotion, mandoAir, mandoAirLegs, mandoAirBody, mandoArch, mandoArms, mandoNod, mandoLegJoin, handAct, NOD_HEAD } from './anim/mando-motion.js';
 import { deadEyeAim } from './gunner-flow.js';
-import { saberPose, guardPose, swingPose, steerCut, deflectPose, applySaberPose, releaseSaberPose, airGuard } from './anim/saber.js';
+import { saberPose, guardPose, swingPose, steerCut, railCut, deflectPose, applySaberPose, releaseSaberPose, airGuard } from './anim/saber.js';
 import { runArmsOf, runRate } from './anim/runs.js';
 import { feetClearFloor, advanceGait, gaitLegs, gaitHipOffset, releaseGait } from './anim/gait.js';
 import { stepWeight, turnHips } from './anim/stride.js';
@@ -221,9 +222,12 @@ function poseBody(dt, dr, vis, planted, POSE, moving){
   const bound = player.saberLock && player.lockFace != null;
   if (bound) face = player.lockFace;
   if (player.leash) face = player.leash.face;
+  // SABER FINISHER — squared to the foe it is on, from the first beat to the last (jedi/finisher.js)
+  const fin = finisherFace();
+  if (fin != null) face = fin;
   if (!bound && player.teamFace != null) face = player.teamFace;   // committed to a team-up: square to its target (game/teamup.js)
   // (the dive and the slide turn him the way they go: anim/agility.js mandoBody)
-  if (bound) player.faceYaw += wrapAngle(dampAngle(player.faceYaw, face, 30, dt) - player.faceYaw);
+  if (bound || fin != null) player.faceYaw += wrapAngle(dampAngle(player.faceYaw, face, 30, dt) - player.faceYaw);
   else if (isGunner()) player.faceYaw = mandoTurn(player.flip && player.flip.face != null ? player.flip.face : face, player.flip ? 30 : player.backRun ? 11 : player._unwindT > 0 ? 12 : 26, dt);
   else {
     // TURNING WEIGHT — the Jedi eases round at a capped rate (slower still at a sprint) instead of snapping; on a
@@ -633,20 +637,21 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     player._swingHip = player.grounded && !player.flip && !cue.hop ? { x: shift * (cue.side || 1) * wt * 0.6, z: shift * wt } : null;
     // the arms last, on the body as it stands this frame, the blade brought onto what the crosshair is on
     if (held){
-      if (!player.npc && !sw.back && (!sw.finBeat || sw.finDirection) && !cue.spin && !player.flip && sw.anim){
+      if (!player.npc && !sw.back && (!sw.finBeat || sw.finDirection || sw.fin.rail) && !cue.spin && !player.flip && sw.anim){
         const M = MC ? mocapCut(sw.anim.ts, sw.anim.tc, sw.anim.ts, sw.anim.tf) : null, FM = SWING_STYLE[form] || SWING_STYLE.niman;
         // (how far the hips, and the shoulders on them, still have to turn; the rig is mirrored inside `vis`, so there the hips' turn counts the other way)
         const hips = (M ? M.turn * st.twist * turn * 0.75 * (sw.heavy ? HL.turn : 1) : 0) - (vis.rotation.y - (sw.spin && sw.spin.turns ? sw.spinOff || 0 : 0));
         const chest = (M ? M.chest * 0.22 * (turn || 1) : 0) + sw.anim.keys[1].twist * FM.twist - R.torso.rotation.y - saberPose.twist;
-        steerCut(R, sw.regrip || grip, sw, sw.finDirection ? finisherCutPoint(sw) : cutPoint(sw), chest - Math.atan2(Math.sin(hips), Math.cos(hips)), 0.075, 0.13 * (sw.riposte ? 1.5 : 1));
+        steerCut(R, sw.regrip || grip, sw, sw.finBeat ? finisherCutPoint(sw) : cutPoint(sw), chest - Math.atan2(Math.sin(hips), Math.cos(hips)), 0.075, 0.13 * (sw.riposte ? 1.5 : 1));
       }
       applySaberPose(R, held, true, dt);
+      if (sw.finBeat && sw.fin.rail && !player.npc) railCut(R, held, sw, finisherCutPoint(sw), bladeSegment);
     }
     // CONTACT — the cut lands on what the blade actually sweeps through this frame (jedi/bladehit.js), during the
     // stroke itself (not the chamber or the follow-through); the strike point still runs the swing's one-off effects
     if (held){
       // (a spin-in doesn't cut until the body has come round to face the strike)
-      const spun = sw.spin && sw.spin.turns && cue.k < ((sw.anim && sw.anim.ts) || 0.4) * 0.8;
+      const spun = sw.spin && sw.spin.turns && cue.k < ((sw.anim && sw.anim.ts) || 0.4) * 0.8 && !sw.finBeat;
       // (a stand-in, a hero the game plays itself: player/stand-in.js, lands its cuts its own way, at the strike below)
       const touched = player.npc ? null : sweepBlade(sw, !sw.recoil && !spun && cue.k >= ((sw.anim && sw.anim.tc) || 0.25) * 0.6 && cue.k <= 0.92 && !sw.drawing);
       if (touched && touched.length && !sw.noHit){ applySwingDamage(sw.step, touched); sw.bite = biteOf(form); }
@@ -657,7 +662,10 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
       }
     }
     // (a finisher's blow is struck by its beat, not by the blade's sweep, and holds the whole fight on that frame: never before the blade is there)
-    const landed = cue.k >= strikeAt(sw, form) - (sw.finBeat ? 0 : 0.04);   // (a frame or two before the strike key: the blade is on its way through the front)
+    // (...and on rails it falls on the strike's own frame, with the blade in him: jedi/bladehit.js finMeets. One that hasn't met him by then
+    // has the first of its follow-through to; he fell or was thrown if it never does, and it isn't waited for long)
+    const wait = sw.finBeat && sw.fin.rail && sw.anim && held && !sw.finMet && !(sw.fin.e && sw.fin.e.dead) ? (sw.anim.tf - sw.anim.ts) * FINISHER.rail.wait : 0;
+    const landed = cue.k >= strikeAt(sw, form) + wait - (sw.finBeat ? 0 : 0.04);   // (a frame or two before the strike key: the blade is on its way through the front)
     if (!sw.applied && landed && sw.heavy && player.grounded){   // a heavy's front foot stamps down: a scuff of dust
       const pp = playerPos(), f = fwd(), at = V3(pp.x + f.x * 0.35, pp.y, pp.z + f.z * 0.35);
       for (let i = 0; i < 3; i++) footDust(at, 7, 0.8);

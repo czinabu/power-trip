@@ -1,6 +1,9 @@
 # pack.py <blend> <out.json> [level]: the standing body as squares of points, one per face of the cage, 16 bits a coordinate, with the finest surface's own normals
-import bpy, sys, json, base64; import numpy as np
+# pack.py <light-body.glb> <out.json>: the jointed light body with its moves, wrapped up as it is (the page's host does not serve .glb files)
+import sys, json, base64
 src,out=sys.argv[1:3]; L=int(sys.argv[3]) if len(sys.argv)>3 else 2
+if src.endswith('.glb'): open(out,'w').write(json.dumps({'glb':base64.b64encode(open(src,'rb').read()).decode()})); sys.exit()
+import bpy; import numpy as np
 bpy.context.preferences.filepaths.use_scripts_auto_execute=False; bpy.ops.wm.open_mainfile(filepath=src,use_scripts=False); b=bpy.data.objects['GEO-body_male_realistic']; m=b.modifiers['Multires']
 def baked(o):
     dg=bpy.context.evaluated_depsgraph_get(); e=o.evaluated_get(dg); me=e.to_mesh(); P=np.empty(len(me.vertices)*3); me.vertices.foreach_get('co',P); N=np.empty(len(me.vertices)*3); me.vertex_normals.foreach_get('vector',N); W=np.array(o.matrix_world); P=P.reshape(-1,3)@W[:3,:3].T+W[:3,3]; N=N.reshape(-1,3)@np.linalg.inv(W[:3,:3]); N/=np.linalg.norm(N,axis=1)[:,None]

@@ -11,7 +11,7 @@ in the game was changed for it. The plan, pictures, `.blend` and `.glb` files ar
 | `shorts.py` | Fitted shorts made from the body's own surface |
 | `studio.py` | The clay studio: same light, lens, height and views for every body, no perspective. `--normal picture.png` puts the light body's picture on it, `--wire` draws the triangles |
 | `sheets.py`, `export_glb.py` | Labelled comparison sheets, plain GLB previews |
-| `viewer/` | A page where he can be turned round by hand, in the studio's light. `pack.py <body.blend> round-3.json 3` packs a body for it; put `three.min.js` (three 0.160) beside `index.html` |
+| `viewer/` | A page where he can be turned round by hand, in the studio's light. `pack.py <body.blend> round-3.json 3` packs a body for it, `pack.py light-body.glb light-body.json` the jointed one with its moves; put `three.min.js` (three 0.160) beside `index.html` |
 | `fit_stance.py` | Finds the stance the reference stands in, by its outline |
 | `fit_a.py`, `candidate_a.py` | Candidate A: MakeHuman's man, with only MakeHuman's own sliders, solved against the measurements |
 | `extract_c.py`, `candidate_c.py` | Candidate C: Blender Studio's realistic male |

@@ -35,7 +35,7 @@ input{accent-color:#e4572e;width:min(46vw,220px);height:44px}
 <script>
 {
 const $=i=>document.getElementById(i),T=THREE,stage=$('stage'),wait=$('wait'),D=Math.PI/180;
-const VIEWS=[['Front',0],['3/4',45],['Left',90],['Rear 3/4',135],['Back',180],['Right',270]],BODIES=[['Light body','light-body.glb'],['Round 3',matchMedia('(max-width:700px)').matches?'round-3-light.json':'round-3.json'],['Round 2','round-2.json']],MOVES=[['Stand','stand'],['Walk','walk'],['Run','run'],['Djem So','djem so']];
+const VIEWS=[['Front',0],['3/4',45],['Left',90],['Rear 3/4',135],['Back',180],['Right',270]],BODIES=[['Light body','light-body.json'],['Round 3',matchMedia('(max-width:700px)').matches?'round-3-light.json':'round-3.json'],['Round 2','round-2.json']],MOVES=[['Stand','stand'],['Walk','walk'],['Run','run'],['Djem So','djem so']];
 let r;try{r=new T.WebGLRenderer({antialias:true})}catch(e){wait.textContent='This browser has no 3D graphics, so the body cannot be shown here.';throw e}r.setPixelRatio(Math.min(devicePixelRatio,2));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.NoToneMapping;stage.prepend(r.domElement);
 const s=new T.Scene();s.background=new T.Color('#e2e2e2');const cam=new T.OrthographicCamera(-1,1,1,-1,.1,30);
 // Blender's axes are kept: z up, he faces -y. Lights as in the studio pictures; they turn with the lens, plus whatever the slider adds.
@@ -80,7 +80,7 @@ let move=0,slow=false,paused=false,time=0,last=0;const mover=()=>body[on]&&body[
 function start(i){move=i;time=0;last=performance.now();if(i)paused=false;const o=mover();if(o){o.mixer.stopAllAction();o.mixer.clipAction(o.clips[MOVES[i][1]]).reset().play();o.mixer.setTime(0);for(const m of o.saber)m.visible=MOVES[i][0]==='Djem So'}ground.visible=!!o&&i>0;key.angle=ground.visible?.25:.155;press();draw()}
 function step(){const o=mover(),t=performance.now(),c=o.clips[MOVES[move][1]];time=(time+Math.min(.05,(t-last)/1000)*(slow?.25:1))%c.duration;last=t;o.mixer.setTime(time)}
 async function get(i){if(body[i])return body[i];const a=await fetch(BODIES[i][1]);if(!a.ok)throw 0;const R=a.body.getReader(),c=[];let n=0;for(;;){const{done,value}=await R.read();if(done)break;c.push(value);n+=value.length;wait.textContent=`Loading the body, ${(n/1e6).toFixed(1)} MB`}
- const b=new Blob(c);return body[i]=BODIES[i][1].endsWith('.glb')?await jointed(await b.arrayBuffer()):build(JSON.parse(await b.text()))}
+ const j=JSON.parse(await new Blob(c).text());if(!j.glb)return body[i]=build(j);const t=atob(j.glb),u=new Uint8Array(t.length);for(let k=t.length;k--;)u[k]=t.charCodeAt(k);return body[i]=await jointed(u.buffer)}
 async function show(i){on=i;press();wait.hidden=false;try{const o=await get(i);if(on!==i)return;for(const b of Object.values(body))s.remove(b);s.add(o);wait.hidden=true;start(move)}catch{wait.textContent='The body could not be loaded. Reload the page to try again.'}}
 const flat=(b)=>new T.ShaderMaterial({uniforms:{t:{value:null},k:{value:1}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;uniform float k;varying vec2 v;void main(){gl_FragColor=vec4(texture2D(t,v).rgb*k,1.);\n#include <colorspace_fragment>\n}',depthTest:false,depthWrite:false,transparent:b,blending:b?T.CustomBlending:T.NoBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor});
 const add1=flat(true),put=flat(false),sheet=new T.Mesh(new T.PlaneGeometry(2,2),add1),table=new T.Scene();sheet.frustumCulled=false;table.add(sheet);

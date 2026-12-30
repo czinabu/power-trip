@@ -187,10 +187,13 @@ function freeHands(){
   _free.R = H.R * (1 - Math.max(busy, r)); _free.L = H.L * (1 - Math.max(busy, l));
   return _free;
 }
+/* running, an empty hand closes loosely, as if round an egg; `c` is what it would be otherwise */
+const RUN_FIST = 0.68;
+function runHand(c){ const g = player._gait, k = g && g.body && player.grounded ? (g.body.run || 0) * (g.w || 0) : 0; return c + (RUN_FIST - c) * k; }
 function handGrip(){
   if (player.grip) return player.grip;   // (a scene has something for his fingers to do: game/trail.js)
   if (G.cutscene && talkHands() === HANDS_BOTH){ const c = 0.36 - 0.24 * (player.acting ? player.acting.open * Math.min(freeHands().R, _free.L) : 0); return { R: c, L: c }; }   // (in a scene, nothing in them: loose, and open as he talks)
-  if (player.stowed && relaxed()) return { R: 0.3, L: 0.3 };   // the blade put out and clipped on (5): both hands hang loose, half open
+  if (player.stowed && relaxed()) return { R: runHand(0.3), L: runHand(0.3), holdR: 'fist', holdL: 'fist' };   // the blade put out and clipped on (5): both hands hang loose, half open
   if (isGunner()){
     const w = gunLook(player.weapon);   // (the trooper's guns are held like the Mando's: data/trooper.js)
     return { holdR: w === 'fists' ? 'fist' : player.darksaberMesh?.visible ? 'hilt' : 'grip', holdL: w === 'fists' ? 'fist' : 'grip', R: 1, RT: w === 'fists' ? 0 : 1, LT: w === 'dual' ? 1 : 0, L: w === 'dual' || w === 'fists' ? 1 : MANDO_WEAPONS[w] && MANDO_WEAPONS[w].twoHand ? 0.8 : 0.45 };
@@ -198,7 +201,7 @@ function handGrip(){
   const bare = player.holstered, thrown = castGrip();   // (a power has its own fingers: data/casts.js)
   const G2 = bare ? palmGrip() : null;   // (unarmed, each hand has its own: data/palms.js)
   const off = !bare && !!player.offSaber?.node.visible;   // (Jar'Kai: a hilt in each fist)
-  return { L: bare ? thrown ?? (G2 ? G2[0] : 0.25) : off || player._litPunch ? 1 : thrown ?? (0.45 + 0.55 * saberPose.two) * (1 - 0.8 * saberPose.palm), R: bare ? thrown ?? (G2 ? G2[1] : 0.25) : player.mainAway ? 0.12 : 1, holdR: bare ? 'fist' : 'hilt', holdL: bare || player._litPunch || !off && saberPose.two < 0.01 ? 'fist' : 'hilt' };
+  return { L: bare ? thrown ?? (G2 ? player._armsRun ? runHand(G2[0]) : G2[0] : runHand(0.25)) : off || player._litPunch ? 1 : thrown ?? (runHand(0.45) * (1 - saberPose.two) + saberPose.two) * (1 - 0.8 * saberPose.palm), R: bare ? thrown ?? (G2 ? player._armsRun ? runHand(G2[1]) : G2[1] : runHand(0.25)) : player.mainAway ? 0.12 : 1, holdR: bare ? 'fist' : 'hilt', holdL: bare || player._litPunch || !off && saberPose.two < 0.01 ? 'fist' : 'hilt' };
 }
 
 // Body facing, plus the whole-body moves: slam dive, flips/twirls, and the Jedi's lean into velocity.
@@ -755,7 +758,8 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     releaseSaberPose(R, dt);
     if (!isGunner() && player.holstered){   // SABER HOLSTERED: his hands are the weapon (anim/palms.js). Running, both arms pump against the legs
       const run = moving && !planted && player.grounded && inten > 0.5 && !(player.palmT > 0 || player.kickT > 0 || player.wardHit || player.palmHold);
-      if (run) runArms(R, player._gait && player._gait.body, Math.min(1, dt * 16));
+      player._armsRun = run;   // (his hands close loosely in it, where a guard or a blow has its own fingers)
+      if (run) runArms(R, player._gait && player._gait.body, dt);
       posePalms(dt, R, vis, run);
     }
   }
@@ -1297,7 +1301,7 @@ function strideUpper(R, g, dt){
   const loose = isGunner() ? !(player.aiming > 0 || player.firing || player.zoom || player.blockHeld || player.meleeT > 0 || player.backRun) : player.atkT <= 0 && !player.blockHeld && player.castT <= 0 && player.judgeT <= 0;
   const free = A.free = (A.free ?? 1) + ((loose ? 1 : 0) - (A.free ?? 1)) * Math.min(1, dt * (loose ? 7 : 25));
   const w = g.w * free * (1 - 0.5 * (player._weight ? player._weight.rev : 0));
-  A.tx = mandoNod() * g.w; A.hx = -A.tx * NOD_HEAD;   // (the plate coming down on each footfall)
+  A.tx = mandoNod() * g.w + B.nod * w; A.hx = -A.tx * NOD_HEAD;   // (the trunk folding a little over each landing, drawn up off the hips in between, and the plate coming down on each footfall)
   R.torso.rotation.x += A.tx; R.head.rotation.x += A.hx;
   A.ty = B.cyaw * w; A.tz = -B.croll * w * (player._mcCalm ?? 1); A.hy = -A.ty * 0.85;
   R.torso.rotation.y += A.ty; R.torso.rotation.z += A.tz; R.head.rotation.y += A.hy;

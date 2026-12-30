@@ -89,7 +89,7 @@ export function gaitHipOffset(g, style){
    backwards (anim/stride.js turnHips). Returns [hip pitch, knee bend, hip roll, ankle] for the left leg, then the right. */
 const _f = {}, _r = {};
 export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0){
-  const out = [], ch = Math.cos(hipYaw), sh = Math.sin(hipYaw), rolls = g.rolls || (g.rolls = [0, 0]);
+  const out = [], ch = Math.cos(hipYaw), sh = Math.sin(hipYaw);
   // the legs are solved in the pelvis' frame: the captured stride tips and turns the pelvis under the body
   R.hips.updateMatrix();
   _hinv.copy(R.hips.matrix).invert();
@@ -137,6 +137,7 @@ export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0
       // (the body whipped round over a planted foot: past what the leg can reach the foot gives, rather than the hip turning out)
       _q.copy(locks[i]).applyMatrix4(_inv);
       const ox = _q.x - _p.x, oz = _q.z - _p.z, far = Math.hypot(ox, oz);
+      offs[i][0] = ox * Math.min(1, GAIT.lockSlip / (far || 1)); offs[i][1] = oz * Math.min(1, GAIT.lockSlip / (far || 1));   // how far the lock is off the path, for the lift-off
       const off = g.off || (g.off = [0, 0]);   // (dragged off its spot it comes up and steps there, not skids)
       off[i] += ((far > GAIT.lockSlip ? 1 : 0) - off[i]) * Math.min(1, (g.dt || 0) * GAIT.unstick);
       if (far > GAIT.lockSlip){
@@ -146,14 +147,10 @@ export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0
       }
       _p.copy(locks[i]).applyMatrix4(_inv);
       _p.y += lift + off[i] * GAIT.unstickLift; _p.z += roll * ch; _p.x += roll * sh;   // the heel comes up over the planted ball of the foot
-      rolls[i] = roll;
     } else {
-      if (locks[i]){
-        // lift off from where the lock actually is, then ease back onto the path through the swing
-        _q.copy(locks[i]).applyMatrix4(_inv);
-        offs[i][0] = _q.x + rolls[i] * sh - _p.x; offs[i][1] = _q.z + rolls[i] * ch - _p.z;
-        locks[i] = null;
-      }
+      // lift off from where the lock actually was beside the path (`offs`, measured while it stood), then ease back onto the path
+      // through the swing. (Measured on the first frame in the air instead, the foot hung back a frame's run and flicked the knee straight.)
+      locks[i] = null;
       const fade = 1 - u * u * (3 - 2 * u);
       _p.x += offs[i][0] * fade; _p.z += offs[i][1] * fade;
       // over a step or an edge the swing rides the ground under it
@@ -184,7 +181,7 @@ export function feetClearFloor(R, vis, k01 = 1){
 }
 
 /* Drop the stance locks (the gait isn't driving the legs). */
-export function releaseGait(g){ if (g) g.locks = g.paths = g.carry = null; }
+export function releaseGait(g){ if (g) g.locks = g.paths = g.carry = g.offs = null; }
 
 /* SOFT KNEES — a two-bone leg's knee turns infinitely fast as the leg comes straight, so a foot reaching the end of its
    stride snapped the knee locked in one frame and unlocked in the next. The last LEG_SOFT of the reach is eased onto

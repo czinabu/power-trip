@@ -27,6 +27,7 @@ import { KHELDAR_LIFE, SIZE as KHELDAR_SIZE } from './zone-kheldar.js';
 import { THANE_QUESTS, AFTER as THANE_AFTER } from './thane-quests.js';
 import { THANE_LIFE, SIZE as THANE_SIZE } from './zone-thane.js';
 import { TESSARIL_LIFE, SIZE as TESSARIL_SIZE } from './zone-tessaril.js';
+import { TESSARIL_QUESTS, AFTER as TESSARIL_AFTER } from './tessaril-quests.js';
 import { KESH_QUESTS, AFTER as KESH_AFTER } from './kesh-quests.js';
 import { ORVANE_LIFE, SPEEDER_AT, SIZE as ORVANE_SIZE } from './zone-orvane.js';
 import { CHOIR, PIRATES, PURGE, TRAPPERS, TURNED } from './factions.js';
@@ -343,7 +344,7 @@ export const ZONES = {
     name: 'THE WELL OF TESSARIL', place: 'TESSARIL', short: 'THE WELL',
     blurb: 'Two thousand cells, one lamp, and no sun. The lamp looks at everything once in twenty-one seconds.',
     opensAfter: 'exegol',
-    size: TESSARIL_SIZE, chunk: 48, seed: 7306, far: true, life: TESSARIL_LIFE, foeLook: PURGE,
+    size: TESSARIL_SIZE, chunk: 48, seed: 7306, far: true, life: { ...TESSARIL_LIFE, quests: TESSARIL_QUESTS, after: { quest: 'full', threat: TESSARIL_AFTER.threat } }, foeLook: PURGE,
     level: { name: 'OPEN ZONE — THE WELL OF TESSARIL', sub: 'Stay out of the light. The shuttle takes you home.', arena: TESSARIL_SIZE, layout: 'zoTessaril', waves: [], hazards: {} },
     spawn: [0, 201, Math.PI],
     // (the first that fits is where you are: the fallen corner lies across the steps, and the steps lie one inside the other)

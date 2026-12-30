@@ -5,7 +5,7 @@
 // zones/tessaril-look.js; the well, the tower and the sea are zones/tessaril-sets.js.
 
 import { box, col } from './zone-kit.js';
-import { EDGES, FACE, LEVELS, RAMP, SIDES, TOWER, WALK, WALKS, landY, liftLay, rampLay, sideAt, slideK } from '../../data/zone-tessaril.js';
+import { CELLS, EDGES, FACE, LEVELS, RAMP, SIDES, TOWER, WALK, WALKS, landY, liftLay, rampLay, sideAt, slideK } from '../../data/zone-tessaril.js';
 
 
 /* a run of a face, or anything else that lies along one: [side, from, to, how far out its inner edge is, how thick, …] → a box's middle and half sizes */
@@ -24,6 +24,10 @@ export const faceLay = (() => {
   } });
   return out;
 })();
+/* EVERY DOOR along the foot of a face: { i, s, t, top, low, x, z (its middle, on the face), dead (its lamp has failed) }, `f` the run of face it is in */
+export const doorLay = faceLay.filter(f => !f.broken).flatMap(f => { const n = Math.floor((f.b - f.a - 1.2) / 4), t0 = (f.a + f.b) / 2 - (n - 1) * 2; return Array.from({ length: n }, (_, k) => { const t = t0 + k * 4, [x, z] = sideAt(f.s, EDGES[f.i], t); return { f, k, i: f.i, s: f.s, t, x, z, low: f.low, top: f.top, dead: (k * 7 + f.i * 3 + n) % 23 === 0 }; }).filter(d => !liftLay.some(l => l.i === f.i && l.s === f.s && Math.abs(l.t - d.t) < 2.6)); });
+/* …and the ones somebody opens (data/zone-tessaril.js CELLS): each the nearest door to where it is written */
+export const cellLay = CELLS.map(([i, s, t, n]) => { const d = doorLay.filter(d => d.i === i && d.s === s).reduce((b, d) => Math.abs(d.t - t) < Math.abs(b.t - t) ? d : b), [sx, sz] = sideAt(s, EDGES[i] - 1.5, d.t); d.cell = true; return { ...d, n, spot: [sx, sz] }; });
 /* the two walls a ramp runs up between */
 export const rampWalls = rampLay.flatMap(r => [-1, 1].map(k => { const t = r.t + k * (RAMP.w + FACE / 2), p = along(r.s, t - FACE / 2, t + FACE / 2, EDGES[r.i] + FACE, RAMP.len - FACE); return { ...p, top: r.y1, low: r.y0, r, k }; }));
 /* the covered walks: a slab over the foot of a face, and the posts it stands on */

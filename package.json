@@ -219,6 +219,8 @@
     "smoke:coop-orvane": "node tools/smoke/coop-orvane.mjs",
     "smoke:tessaril": "node tools/smoke/tessaril.mjs",
     "smoke:coop-tessaril": "node tools/smoke/coop-tessaril.mjs",
+    "smoke:tessaril-count": "node tools/smoke/tessaril-count.mjs",
+    "smoke:coop-tessaril-count": "node tools/smoke/coop-tessaril-count.mjs",
     "smoke:thane": "node tools/smoke/thane.mjs",
     "smoke:thane-hunt": "node tools/smoke/thane-hunt.mjs",
     "smoke:coop-thane": "node tools/smoke/coop-thane.mjs",

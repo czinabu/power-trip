@@ -115,6 +115,10 @@ export const HAND_WORDS = {
   slipin: { jedi: 'SLIP IT IN', mando: 'SLIP IT IN', trooper: 'SLIP IT IN' },
   cagepin: { jedi: 'PULL THE PIN', mando: 'PULL THE PIN', trooper: 'PULL THE PIN' },   // (Thane: data/thane-quests.js)
   bigpin: { jedi: 'PULL THE BIG PIN', mando: 'PULL THE BIG PIN', trooper: 'PULL THE BIG PIN' },
+  bowls: { jedi: 'TAKE THE BOWLS', mando: 'TAKE THE BOWLS', trooper: 'TAKE THE BOWLS' },   // (Tessaril: data/tessaril-quests.js)
+  wardenstamp: { jedi: 'TAKE THE STAMP', mando: 'TAKE THE STAMP', trooper: 'TAKE THE STAMP' },
+  pinorder: { jedi: 'PIN UP THE ORDER', mando: 'PIN UP THE ORDER', trooper: 'PIN UP THE ORDER' },
+  longbar: { jedi: 'PULL THE LONG BAR', mando: 'PULL THE LONG BAR', trooper: 'PULL THE LONG BAR' },
   bonehorn: { jedi: 'SOUND THE HORN', mando: 'SOUND THE HORN', trooper: 'SOUND THE HORN' },
   muster: { jedi: 'SOUND THE MUSTER', mando: 'SOUND THE MUSTER', trooper: 'SOUND THE MUSTER' },   // (Kesh: data/kesh-quests.js)
   burnspire: { jedi: 'CUT THROUGH THE RELAY', mando: 'BURN OUT THE RELAY', trooper: 'BURN OUT THE RELAY' },

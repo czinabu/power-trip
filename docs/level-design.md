@@ -770,6 +770,24 @@ coming from the far side, so every crossing is a matter of when.
 - **A kind of piece needs a name no other world uses**: `KINDS` and `LOOKS` of every zone are merged by name, so a second `crane` would replace Orvane's.
 - **In two-player** the host's lamp is the lamp. Its angle and where it is looking go out with the watch's news (`b`, `l`), and a guest's turns on between.
 
+### The count (`data/tessaril-quests.js`, `game/tessaril-count.js`)
+
+A horn goes, every cell lamp goes out, and each lights again when somebody inside presses a plate. They count lamps, so a bowl under a leak will do as well as a
+man. Three jobs, any two open the ending, and nothing about it is told by a number that has to go up.
+
+- **The horn is always there** (`COUNTS.idle`), quest or no quest. `WELL.count` is the seconds since it went, and the lamps and their glow work out the rest in the shader
+  (`answer` in `tessaril-sets.js`). `answersAt(x, z)` is the same sum in the game: the two have to stay alike. The round starts by the kitchen (`COUNT.from`), so a cell
+  there has to have its bowl full before the horn, and cell forty is nearly the last.
+- **The bowls**: `cellLay` is the doors that open (`CELLS`). They draw their own lamp, because theirs can fail. Whoever is let out walks where the hero who did it has walked, worked out
+  on each screen by itself. The lamp takes people in grey for the yard, so leading them is not a second sneaking game.
+- **The crank**: the lamp follows your view (`handLamp`). The people below are on three sides at once (`RUNS`), so there is no safe place to leave it. `CRANK` has how long it may
+  hang in one place and how long it may touch them.
+- **The orders**: `BOARDS` says which rounds each board ends. Those guards get up and go, and are not replaced.
+- **The night** is one clock (`NIGHT`): everything on it is a sum of the time, so two screens agree without being told where anybody is. A late last bowl is written down as late, and nothing is lost.
+  The roads out are looked up one at a time while you are still at the bars.
+- **Afterwards** (`AFTER`): empty cells with the lamps still lit, doors ajar, a full bowl on each plate, and a third of the guards.
+- **A crowd is posed on a floor of its own** (`flat` in `fx/crowd.js`). Without it the feet reach for whatever stands in the middle of the world's map.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

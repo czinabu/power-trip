@@ -422,55 +422,55 @@ export const SABER_SWINGS = {
       { hand: [0.32, -0.28, -0.2], blade: [0.14, -0.2, -0.97],  twist: 0.45 },
     ],
     diagL: [
-      { hand: [0.42, 0.56, 0.04], blade: [0.45, 0.4, -0.8],     twist: 0.5, pole: [0.7, -0.5, 0] },
+      { hand: [0.42, 0.56, 0.04], blade: [0.45, 0.4, -0.8],     twist: 0.5 },
       { hand: [0.05, 0.4, 0.41], blade: [-0.17, -0.29, 0.94], twist: 0 },
       { hand: [0, 0.22, 0.47], blade: [-0.58, -0.63, -0.52], twist: -0.55 },
     ],
     diagR: [
-      { hand: [-0.18, 0.52, 0.32], blade: [-0.78, 0.4, -0.45],   twist: -0.55, pole: [0.6, -0.6, 0] },
-      { hand: [0.04, 0.4, 0.36],  blade: [0.12, -0.28, 0.95],   twist: 0, pole: [0.6, -0.7, -0.1] },
+      { hand: [-0.18, 0.52, 0.32], blade: [-0.78, 0.4, -0.45],   twist: -0.55 },
+      { hand: [0.04, 0.4, 0.36],  blade: [0.12, -0.28, 0.95],   twist: 0 },
       { hand: [0.43, -0.04, 0.24], blade: [0.75, -0.5, -0.42], twist: 0.55 },
     ],
     // AIMED CUTS: the flat cuts lifted to the head or dropped to the knees on the same round path; the rising cuts come
     // up off the hip with the blade laid back and finish it laid back over the far shoulder; the thrust drives the fist
     // out at collarbone height over a hanging elbow, so the blade stands straight out in front of it
     leftHigh:  [
-      { hand: [0.42, 0.56, 0.08], blade: [0.4, 0.05, -0.91],    twist: 0.55, pole: [0.7, -0.5, -0.1] },
-      { hand: [0, 0.5, 0.36],     blade: [-0.12, -0.08, 1],     twist: 0, pole: [0.6, -0.7, -0.1] },
+      { hand: [0.42, 0.56, 0.08], blade: [0.4, 0.05, -0.91],    twist: 0.55 },
+      { hand: [0, 0.5, 0.36],     blade: [-0.12, -0.08, 1],     twist: 0 },
       { hand: [-0.16, 0.62, 0.32], blade: [-0.84, -0.53, 0.08], twist: -0.7 },
     ],
     rightHigh: [
-      { hand: [-0.2, 0.54, 0.32], blade: [-0.88, 0.05, -0.45],  twist: -0.6, pole: [0.6, -0.6, 0] },
-      { hand: [0.04, 0.5, 0.36],  blade: [0.08, -0.08, 1],      twist: 0.05, pole: [0.6, -0.7, -0.1] },
-      { hand: [0.48, 0.4, 0.14],  blade: [0.65, 0.05, -0.75],   twist: 0.65, pole: [0.7, -0.5, -0.3] },
+      { hand: [-0.2, 0.54, 0.32], blade: [-0.88, 0.05, -0.45],  twist: -0.6 },
+      { hand: [0.04, 0.5, 0.36],  blade: [0.08, -0.08, 1],      twist: 0.05 },
+      { hand: [0.48, 0.4, 0.14],  blade: [0.65, 0.05, -0.75],   twist: 0.65 },
     ],
     // LOW SWEEPS (Ahsoka's leg cut): the hero drops into a crouch (SWING_KEY_LOOK), the crouch and
     // the lean carry the blade down, so it is kept near level in the chest and rakes round at knee height, over the floor;
     // the cut to the left pulls up and away across the far shoulder, the one to the right comes down from there
     leftLow:   [
-      { hand: [0.46, 0.06, 0.16], blade: [0.6, 0.05, -0.8],     twist: 0.6, pole: [0.8, -0.2, -0.5] },
-      { hand: [-0.06, 0.1, 0.36], blade: [-0.16, -0.1, 1],      twist: 0, pole: [0.95, -0.15, -0.1] },
+      { hand: [0.46, 0.06, 0.16], blade: [0.6, 0.05, -0.8],     twist: 0.6 },
+      { hand: [-0.06, 0.1, 0.36], blade: [-0.16, -0.1, 1],      twist: 0 },
       { hand: [-0.2, 0.5, 0.28], blade: [-0.5, 0.35, -0.79], twist: -0.65 },
     ],
     rightLow:  [
       { hand: [-0.22, 0.55, 0.25], blade: [-0.5, 0.25, -0.83], twist: -0.6 },
-      { hand: [-0.02, 0.1, 0.36], blade: [0.06, -0.1, 1],       twist: 0.05, pole: [0.95, -0.15, -0.1] },
-      { hand: [0.46, 0.02, 0.2],  blade: [0.85, 0, -0.5],       twist: 0.7, pole: [0.7, -0.2, -0.7] },
+      { hand: [-0.02, 0.1, 0.36], blade: [0.06, -0.1, 1],       twist: 0.05 },
+      { hand: [0.46, 0.02, 0.2],  blade: [0.85, 0, -0.5],       twist: 0.7 },
     ],
     riseL:     [
       { hand: [0.47, -0.19, 0.15], blade: [0.61, -0.34, -0.72], twist: 0.45 },
-      { hand: [-0.02, 0.24, 0.36], blade: [-0.12, 0.1, 0.98],    twist: 0, pole: [0.9, -0.3, -0.1] },
+      { hand: [-0.02, 0.24, 0.36], blade: [-0.12, 0.1, 0.98],    twist: 0 },
       { hand: [-0.31, 0.58, 0.28], blade: [-0.51, 0.3, -0.81], twist: -0.5 },
     ],
     riseR:     [
       { hand: [0.1, -0.06, 0.46], blade: [-0.62, -0.48, -0.62], twist: -0.45 },
-      { hand: [0.02, 0.24, 0.36], blade: [0.12, 0.1, 0.98],     twist: 0, pole: [0.9, -0.3, -0.1] },
+      { hand: [0.02, 0.24, 0.36], blade: [0.12, 0.1, 0.98],     twist: 0 },
       { hand: [0.46, 0.49, 0.14], blade: [0.79, 0.43, -0.43], twist: 0.5 },
     ],
     thrust:    [
-      { hand: [-0.08, 0.32, 0.22], blade: [0.05, -0.05, 1],      twist: -0.35, pole: [0.6, -0.7, -0.1] },
-      { hand: [-0.02, 0.34, 0.42], blade: [-0.12, -0.06, 1],     twist: 0.1, pole: [0.6, -0.7, -0.1] },
-      { hand: [0, 0.32, 0.46],    blade: [-0.12, -0.08, 1],     twist: 0.15, pole: [0.6, -0.7, -0.1] },
+      { hand: [-0.08, 0.32, 0.22], blade: [0.05, -0.05, 1],      twist: -0.35 },
+      { hand: [-0.02, 0.34, 0.42], blade: [-0.12, -0.06, 1],     twist: 0.1 },
+      { hand: [0, 0.32, 0.46],    blade: [-0.12, -0.08, 1],     twist: 0.15 },
     ],
     /* THE REVERSE GRIP'S OWN STROKES — second takes on its cuts (SWING_VARIANTS: a cut struck again alternates with
        its variant) and the spinning cut (SWING_SPIN_KEYS). */
@@ -478,22 +478,22 @@ export const SABER_SWINGS = {
     // stops square out to the weapon side (the plain cut swings the arm wide and carries the blade on round behind)
     backhand: [
       { hand: [-0.18, 0.53, 0.32], blade: [-0.94, -0.29, -0.17], twist: -0.9 },
-      { hand: [0.04, 0.34, 0.36], blade: [0.08, -0.12, 0.99],   twist: 0, pole: [0.6, -0.7, -0.1] },
+      { hand: [0.04, 0.34, 0.36], blade: [0.08, -0.12, 0.99],   twist: 0 },
       { hand: [0.4, 0.22, 0.26], blade: [0.97, -0.2, 0.1], twist: 0.9 },
     ],
     // HOOK: the fist cocked back high at the weapon shoulder, then thrown across like a hook punch at shoulder height,
     // the blade already out square to the side, so it comes across in one flat sweep
     hook: [
-      { hand: [0.44, 0.42, 0.1],  blade: [0.85, -0.05, 0.4],    twist: 0.65, pole: [0.7, -0.5, -0.2] },
-      { hand: [0, 0.4, 0.36],     blade: [-0.12, -0.14, 0.98],  twist: -0.05, pole: [0.6, -0.7, 0] },
+      { hand: [0.44, 0.42, 0.1],  blade: [0.85, -0.05, 0.4],    twist: 0.65 },
+      { hand: [0, 0.4, 0.36],     blade: [-0.12, -0.14, 0.98],  twist: -0.05 },
       { hand: [-0.12, 0.48, 0.38], blade: [-0.68, -0.68, 0.28], twist: -0.75 },
     ],
     // OVERHAND STAB (close quarters): the fist raised by the weapon ear, the blade levelled at the foe out of it; then
     // driven down and out before the collarbone, all the body behind it, and held there a beat
     stab: [
-      { hand: [0.18, 0.6, 0.14],  blade: [-0.1, -0.1, 1],       twist: 0.4, pole: [0.7, -0.5, 0] },
-      { hand: [-0.04, 0.32, 0.38], blade: [-0.16, -0.16, 0.98],  twist: -0.1, pole: [0.6, -0.7, -0.1] },
-      { hand: [-0.04, 0.28, 0.42], blade: [-0.16, -0.2, 0.97],   twist: -0.15, pole: [0.6, -0.7, -0.1] },
+      { hand: [0.18, 0.6, 0.14],  blade: [-0.1, -0.1, 1],       twist: 0.4 },
+      { hand: [-0.04, 0.32, 0.38], blade: [-0.16, -0.16, 0.98],  twist: -0.1 },
+      { hand: [-0.04, 0.28, 0.42], blade: [-0.16, -0.2, 0.97],   twist: -0.15 },
     ],
     // SPINNING CUTS (one each way): the blade laid back on the chamber, then the arm thrown straight out at shoulder
     // height with the blade standing square off the fist, and kept out at full reach while the body turns it round
@@ -504,7 +504,7 @@ export const SABER_SWINGS = {
     ],
     spinL: [
       { hand: [0.42, 0.18, 0.08],  blade: [0.35, -0.15, -0.92], twist: 0.5,  pole: [0.8, 0.2, -0.6] },
-      { hand: [-0.02, 0.2, 0.52],  blade: [-0.45, -0.08, 0.89], twist: -0.15, pole: [1, 0.35, 0] },
+      { hand: [-0.02, 0.2, 0.52],  blade: [-0.45, -0.08, 0.89], twist: -0.15 },
       { hand: [-0.15, 0.3, 0.42], blade: [-0.8, -0.45, -0.4], twist: -0.6 },
     ],
   },
@@ -633,7 +633,7 @@ export const SWING_STYLE = {
                load: 0.1, accel: 2.3, lag: 0.3, recover: 0.5, weight: 0.07 },   // broad two-handed sweeps that carry round the body
     // Shii-Cho finishes with the SARLACC SWEEP: a full turn with the blade held out, through everything around you
   makashi:   { hang: 0, tc: 0.13, ts: 0.29, tf: 0.56, bite: 0.03, reach: 0.8, two: false, spinHop: 0, drop: 0.02, offFlare: 1, overshoot: 0,
-               offKeys: [{ hand: [-0.5, -0.04, 0] }, { hand: [-0.7, 0, 0] }, { hand: [-0.67, 0.12, -0.04] }],   // the free hand stays out low to the side, opening a touch as the blade goes in
+               offKeys: [{ hand: [-0.52, 0.02, -0.06] }, { hand: [-0.64, 0.17, -0.1] }, { hand: [-0.67, 0.14, -0.06] }],   // the free hand stays out low to the side, opening a touch as the blade goes in
                twist: 0.3, finisher: { pattern: 'thrust', spin: 0, hop: 0 },
                load: 0.04, accel: 1.9, lag: 0.65, recover: 0.75, weight: 0.08 },   // small, exact, wrist-led cuts that snap back on the line
     // Makashi finishes with a full lunge: the thrust, all the body behind the point
@@ -674,10 +674,10 @@ export const SWING_STYLE = {
   jarkai:    { tc: 0.14, ts: 0.26, tf: 0.55, bite: 0.03, reach: 0.95, two: false, spinHop: 0.06, drop: 0.04, offFlare: 0, overshoot: 0,
                twist: 0.6, finisher: { pattern: 'right', spin: 1, hop: 0.12 }, dual: {
                  // per grip pairing (anim/saber.js dualSwing): lag = how far behind the off cut runs (of the swing), sync = the
-                 // same for a cut straight down or up the middle, shift = how far across the off arc sits, drop = how much lower
-                 regular: { lag: 0.16, sync: 0.04, shift: 0.36, drop: 0.06 },             // both forward: a parallel two-beat
-                 mixed:   { lag: 0.26, sync: 0.12, shift: 0.32, drop: 0.16 },             // the reversed off blade rakes through after, at the hip
-                 reverse: { lag: 0.07, sync: 0,    shift: 0.3,  drop: -0.02, hop: 0.06 }, // both reversed: twin blades almost as one, springing into it
+                 // same for a cut straight down or up the middle, drop = how much lower the off hand's cut runs
+                 regular: { lag: 0.16, sync: 0.04, drop: 0.06 },             // both forward: a parallel two-beat
+                 mixed:   { lag: 0.26, sync: 0.12, drop: 0.16 },             // the reversed off blade rakes through after, at the hip
+                 reverse: { lag: 0.07, sync: 0,    drop: -0.02, hop: 0.06 }, // both reversed: twin blades almost as one, springing into it
                  // a SHOTO in the off hand (laid over the pairing's own): a third shorter, so the body carries it in. The off
                  // shoulder is thrown round behind the cut (turn, radians), he leans over it, and the hips and the front foot
                  // drive on (body: as data/swing-body.js, added while the short blade strikes)

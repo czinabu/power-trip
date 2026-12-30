@@ -23,7 +23,8 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
    how much further the cut itself will still carry him (`x`, `z`). Once a frame. */
 export function runningCut(dt){
   const p = player, W = p._cutRun || (p._cutRun = { sw: null, k: 0, dx: 0, dz: 1, left: 0, then: 0, ground: 0, x: 0, z: 0 }), sw = p.atkT > 0 && p.grounded && !p.flip ? p.swing : null;
-  if (!sw || !sw.anim || !(dt > 0)){ W.sw = null; return null; }
+  if (!sw || !(dt > 0) || !sw.anim && (!W.sw || sw.t > 0.06)){ W.sw = null; return null; }
+  if (!sw.anim){ W.left = W.then = W.ground = W.x = W.z = 0; return W; }   // (the first frame of a cut linked onto another, before its clock is laid out: he runs on)
   const k = sw.t / sw.dur, at = strikeAt(sw), T = sw.travel, own = Math.hypot(p.moveVel.x, p.moveVel.z), [a, b] = driveSpan(sw, at);
   if (own > 0.5){ W.dx = p.moveVel.x / own; W.dz = p.moveVel.z / own; }
   const runs = !sw.recoil && !(W.sw === sw && k === W.k);   // (drawn and held, or struck and held on it, he only runs)

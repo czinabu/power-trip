@@ -225,7 +225,10 @@ export function gripAt(R, arm, target, pole, fistLocal, aim, k = 1, ease = false
     F.a = ease && dt > 0 && dt < 0.25 ? 1 - Math.exp(-FIST_RATE * dt) : 1;
     F.prev.copy(off); F.t = now;
   }
-  for (let i = 0; i < 2; i++){
+  // (two passes settle a hand that moves slowly. In a cut the wrist can turn half over from one frame to the next, and with it the fist's place
+  // from the wrist: there it goes on until the fist is where it was asked to be, or it has found that the arm can't get it there)
+  const most = arm.quick === now ? 9 : 2;
+  for (let i = 0; i < most; i++){
     _wt.copy(target).addScaledVector(off, -k);
     solveArmClear(arm, _wt, pole);
     arm.wr.updateWorldMatrix(true, false);
@@ -233,7 +236,10 @@ export function gripAt(R, arm, target, pole, fistLocal, aim, k = 1, ease = false
     arm.wr.updateWorldMatrix(true, false);
     pointInChest(R.chest, arm.wr, _fp.copy(fistLocal), _wq);
     wristInChest(R.chest, arm, _fp);
-    off.subVectors(_wq, _fp).sub(F.prev).multiplyScalar(F.a).add(F.prev);
+    _wq.sub(_fp).sub(F.prev).multiplyScalar(F.a).add(F.prev);
+    const gap = _wq.distanceTo(off);
+    if (i < 3) off.copy(_wq); else off.lerp(_wq, 0.5);   // (going to and fro between two: half way)
+    if (i && gap < 0.004) break;
   }
 }
 

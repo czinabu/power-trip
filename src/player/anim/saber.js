@@ -701,14 +701,14 @@ export function swingPose(R, held, grip, form, sw){
   // and flings it out the other way; it opens for balance on the follow-through and returns to the guard's place
   if (A.off) dualSwing(A, k, style, sw, held);
   else if (!two){
-    const O = style.offKeys ? (style.offV || (style.offV = style.offKeys.map(vecOff))) : OFF_KEYS[A.side > 0 ? A.grip === 'reverse' ? 'revBack' : 'back' : 'fore'], fl = style.offFlare;
+    const O = style.offKeys ? (style.offV || (style.offV = style.offKeys.map(vecOff))) : OFF_KEYS[A.side > 0 ? A.grip === 'reverse' ? 'revBack' : 'back' : 'fore'], fl = A.grip === 'reverse' ? 1 : style.offFlare;   // (a blade hanging down behind the fist sweeps that whole side: the free hand keeps well back)
     const rOff = A.rest.offFight || A.rest.off, home = rOff && rOff.hand || OFF_REST, homePole = rOff && rOff.pole || OFF_POLE;
     // (on the stroke's plain clock, not the blade's whip: it is out of the way before the blade comes past)
     const i = Math.max(0, ph - 1), u = ph === 1 ? ss(k, A.wind, A.ts) : ph === 2 ? ss(k, A.ts, A.tf) : ph ? 1 : 0;
     saberPose.off.copy(O[Math.min(i, 2)].hand).lerp(O[Math.min(i + 1, 2)].hand, u); saberPose.offPole.copy(O[Math.min(i, 2)].pole).lerp(O[Math.min(i + 1, 2)].pole, u);
     _t.copy(home).lerp(saberPose.off, fl); saberPose.offPole.lerpVectors(homePole, saberPose.offPole, fl);
     if (ph === 0){ _t.lerpVectors(A.start.off, _t, t); saberPose.offPole.lerpVectors(A.start.offPole, saberPose.offPole, t); }
-    if (rx > 0){ const w = Math.pow(rt / A.rec, A.side < 0 ? 2 : 1); _t.lerp(home, w); saberPose.offPole.lerp(homePole, w); }   // (back in front of him only once the blade has come home past it)
+    if (rx > 0){ const w = Math.pow(rt / A.rec, A.side > 0 ? 1 : A.grip === 'reverse' ? 4 : 2); _t.lerp(home, w); saberPose.offPole.lerp(homePole, w); }   // (back in front of him only once the blade has come home past it)
     saberPose.off.copy(_t); saberPose.offPole.normalize();
     // the reaching hand is open; it closes as it pulls back through the strike
     saberPose.palm = A.side > 0 ? 0 : ph === 0 ? Math.max(saberPose.palm, t) : ph === 1 ? 1 - t : 0;
@@ -1048,8 +1048,7 @@ export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
   roomEase(saberPose.room, _room, dt);
   _ch.add(saberPose.room);
   // the weapon arm: the fist (the hilt's hold) on the pose's hand point, the wrist turned to aim the blade
-  const rest = held.node.userData.restQ || IDQ;
-  gripAt(R, R.armR, _ch, saberPose.pole, held.node.position, () => {
+  const rest = held.node.userData.restQ || IDQ, swordArm = () => gripAt(R, R.armR, _ch, saberPose.pole, held.node.position, () => {
     // REVERSE-GRIP WRIST: the blade leaves the pinky side of the fist, so it can lie back along the forearm or stand
     // square off it, but never run on out past the knuckles (that reads as a punch-dagger). Whatever the pose asked for,
     // the part of the blade pointing on along the forearm is taken off, so every reverse cut, catch, flip and blend
@@ -1059,6 +1058,7 @@ export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
     if (rev > 0.01 && reverseWrist(R, _aim, rev)) keepClear(_t.copy(_ch), _aim, staff);
     holdAim(R.chest, R.armR.wr, held.node, bladeAxis(held, _ax), _aim, rest, null, null, saberPose.far > 0 ? SWORD_WRIST : WRIST_LIMITS, undefined, saberPose.far > 0 ? WRIST_SNAP : WRIST_RATE);
   }, 1, true);
+  swordArm();
   if (!offFree) return;
   // off hand: blend between its own target and the pommel end of the hilt (on the saber staff, its own grip further
   // down the long hilt: model/weapons.js STAFF.off)
@@ -1102,6 +1102,20 @@ export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
      the blade too), so both hands wrap the hilt instead of the off wrist resting against it. Its turn and its reach
      onto the hilt fade in with `two`; a free off hand hangs open from a straight wrist. */
   if (two < 0.01){ solveArmClear(R.armL, _t, _p); onBack(R.armL, _t, _p); R.armL.wr.quaternion.identity(); return; }
+  offOnHilt(R, held, staff, two);
+  // THE HILT COMES TO THE HAND: at the ends of a stroke the second arm can be a few centimetres short of it. It is brought in by as much, blade and
+  // all, and both arms take it there; a hand left behind in the middle of a cut reads as letting go
+  if (saberPose.far > 0 && two > 0.9) for (let i = 0; i < 3; i++){
+    pointInChest(R.chest, R.armL.wr, _off2.copy(OFF_FIST), _gap).sub(_t);
+    if (_gap.lengthSq() < 0.006 * 0.006) break;
+    _ch.add(_gap); swordArm();
+    pointInChest(R.chest, held.node, bladeAxis(held, _ax).multiplyScalar(staff ? -STAFF.off : -0.15), _grip); _t.copy(saberPose.off).lerp(_grip, two);
+    offOnHilt(R, held, staff, two);
+  }
+}
+const _off2 = new THREE.Vector3(), _gap = new THREE.Vector3();
+// the second fist to `_t` on the hilt as it lies, its elbow toward `_p`
+function offOnHilt(R, held, staff, two){
   axisInChest(R.chest, held.node, bladeAxis(held, _ax), _bd);
   if (staff) _bd.negate();   // (on the staff the off hand faces the far blade: the two fists hold the hilt as a pole)
   gripAt(R, R.armL, _t, _p, OFF_FIST, () => {

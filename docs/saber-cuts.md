@@ -1,0 +1,60 @@
+# How a saber cut is put together
+
+Hands, arms and feet of every cut the Jedi (and the Mandalorian's Darksaber) makes. The look each form should have is in
+`docs/animation-guidelines.md`; the timing of a swing is `SWING_STYLE` in `src/data/poses.js`.
+
+## The keys: one set per hold
+
+A cut is three holds of the hilt, `[chamber, strike, follow-through]`, each a hand and a blade direction in chest space
+(+x the weapon side, +y up, +z ahead). `cutKeys` in `src/player/anim/saber.js` picks the set by how the hilt is held:
+
+| Hold | Keys | Used by |
+|---|---|---|
+| Both hands, forward grip | `src/data/two-hands.js` | every `two` form, the Darksaber, Shien's heavy |
+| One hand, forward grip | `src/data/one-hand.js` | Makashi, Jar'Kai, and the spins, leaps, lunges and finishers a form lets a hand go for |
+| Reverse grip | `SABER_SWINGS.reverse` in `src/data/poses.js` | Shien, reversed Niman, Jar'Kai's reversed blades. Always one-handed |
+| Saber staff | `SABER_SWINGS.staff` | the staff; the second hand goes `STAFF.off` down the hilt |
+
+- A cut that needs two hands is not the one-handed cut with a second hand added. With both fists on it the hilt stays in the
+  space in front of the chest, and the hips and chest carry it round.
+- Two hands have no comfortable hold with the blade straight out to the side, so nothing starts or ends there.
+- A reversed blade is loaded and finished on the off side with the fist high by the off shoulder and the blade hanging.
+- Jar'Kai's off hand has a cut of its own, the mirror of the sword arm's, a beat later (`dualSwing`).
+- Each form bends the keys toward its own chamber and stops short or carries past (`SWING_SHAPE`), and loads behind the head
+  as far as `src/data/windups.js` says, per hold (`BEHIND`).
+
+## The wrist: what a hand can hold
+
+`src/player/anim/wrist.js` gives every hold a cost: the forearm's roll, the lean toward the little finger or the thumb, and the
+bend. About 1 is as far as goes with ease, past 3 no wrist does it. The blade lies easily at 40 to 100 degrees to the forearm.
+Give a new key to a wrist that costs under 3 at the strike, and look at it from the side and from above.
+
+## The arms: planned once, as the cut starts
+
+Solved a frame at a time, elbows arrive late, flare and drop, and the forearm turns over in mid stroke. So `src/player/anim/arm-plan.js`
+goes over the whole cut first (`planArm`): at a few dozen moments it tries every elbow that reaches the hilt with every turn of the forearm,
+and takes the one way through that costs a body least (`PLAN`: elbows hanging, clear of the chest, wrists at ease, little swinging about).
+It starts from the arm as it is and ends in the guard's own hold. The frame-by-frame solver follows the plan.
+
+- `src/player/anim/cut-hold.js` keeps the hilt where both hands on it reach it with bent elbows. A hold taken for a cut is kept for all of it.
+- `src/player/anim/way-round.js` picks the way the blade goes between two cuts and home to the guard: the shortest one that stays off him.
+- The free hand of a one-handed cut (`SWING_OFF`): out at the foe on the wind-up, back behind the hip before the blade comes past.
+
+## The feet
+
+`src/data/cut-feet.js` has the numbers, `src/player/anim/cut-feet.js` decides once per cut which foot goes where, `jedi-feet.js` moves them.
+
+- **One step a cut.** The foot on the side the blade comes from passes and lands as the blade lands. A cut that hardly carries him, and all of
+  Makashi, is a lunge: the front foot goes in and the back one is drawn up after it.
+- **A foot on the floor never slides.** It turns on its ball and rolls its heel up, then the hips come down to it, then it steps.
+- **The hips** settle into the blow over the whole step, no lower than keeps the knees off the floor (`LOW`), and a step is no longer than the leg (`pullIn`).
+- **A cut he turns right round in** has a post, the foot he turns on; the other is carried round. **A leap** has both feet off the floor.
+- **On the run** (`cut-stride.js`) he runs on under the cut, the stride's clock fitted so that a foot comes down with the blade.
+- The travel of a cut (`driveSpan`) is laid around the strike, so the weight is on the front foot as it lands.
+- The legs are solved last (`plantFeet`), once the cut has turned and tipped the body, and again if anything eases the body over (`replant`).
+
+## Checking a change
+
+- `npm run smoke:blade-meets` (with `ONLY=sides`, then `ONLY=stances`), `smoke:block-dirs`, `smoke:animation-contract`.
+- Watch it at full and at half speed, from the front, the side and behind: every form, the first three cuts of the string, A, D and W cuts, a heavy, and a cut on the run.
+- Things that looked fine in stills and wrong in motion: a hand that jumps in one frame, a foot that skates while the hips turn, a cut that starts by going the wrong way.

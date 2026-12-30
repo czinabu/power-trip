@@ -1,6 +1,6 @@
 // How far each authored saber pose asks the hilt to turn in the fist past what the wrist can do ("slip", degrees), and
 // where the elbow ends up (up: chest units above the shoulder line, out: from the spine), without starting the game.
-// node tools/character-lab/stances/wrist.mjs [filter] [--fix]   --fix: the smallest turn of the blade (and of the elbow) that brings it under 6
+// node tools/shots/wrist.mjs [filter] [--fix]   --fix: the smallest turn of the blade (and of the elbow) that brings it under 6
 import * as THREE from 'three';
 const src = new URL('../../src/', import.meta.url).href;
 const { buildRig, DIM } = await import(src + 'player/model/rig.js');

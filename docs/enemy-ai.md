@@ -41,7 +41,7 @@ Troopers move with the hero's ground handling and legs, so they read as people r
   whatever is under it. `ragStep` moves the points and puts the root at the hips; anything else may go on moving
   `e.group` or `e.vel` and the points follow; `ragPose` turns the joints last of all. A cut's own beat
   (`enemies/defeat.js`: the legs left standing, the reel off a lost arm) comes first. Final bosses, beasts, riders and a
-  body left sitting against a wall don't use it. Each joint turns only as far as a person's (`RAG.limits`): the points are
+  body left sitting against a wall don't use it. A cape comes to rest on his legs or the ground, band by band (`RAG.cape`). Each joint turns only as far as a person's (`RAG.limits`): the points are
   pushed back inside, and `ragPose` clamps what is left. The joints may never add speed, or a folded body throws itself about.
 - **Bodies stay** (`enemies/fallen.js`, `FALLEN`): a second and a half after it is down a foe leaves `enemies`, so nothing
   aims at it, counts it or walks round it, but its body lies there. At most 4, 8 or 12 of them by graphics quality; the

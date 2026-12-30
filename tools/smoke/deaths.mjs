@@ -14,7 +14,10 @@ const need = (ok, why) => { if (!ok) bad.push(why); };
 // how a body lies: the highest of its hips and chest, and how far head and feet are apart (both for a man of ordinary size)
 const LIES = `window.LIES = e => { const S = e.rag; if (!S) return null; const p = S.p, y = GAME.fallen.floor(p[0]), far = i => S.free[i] ? 9 : p[2].distanceTo(p[i]) / S.s;
   const feet = [13, 14].filter(i => !S.free[i]).map(i => (p[i].y - GAME.fallen.floor(p[i])) / S.s);
-  return { foot: +Math.max(0, ...feet).toFixed(2), high: +((Math.max(p[0].y, S.free[1] ? -9 : p[1].y) - y) / S.s).toFixed(2), long: +(S.free[2] ? 9 : Math.max(far(13), far(14))).toFixed(2), still: S.still }; }`;
+  // a cape's hem (off the shoulders, not a boss's real cloth), over the floor: on a body lying flat it lies there too, on him or beside him, never under the ground
+  const u = e.group.userData, c = u.cape2; let hem = null;
+  if (c && !u.capes && u.cape0.parent === u.chest && !u.cape0.userData.cut && !S.free[1]){ e.group.updateMatrixWorld(true); const h = c.localToWorld(e.group.position.clone().set(0, c.position.y, 0)); hem = +((h.y - GAME.fallen.floor(h)) / S.s).toFixed(2); }
+  return { hem, foot: +Math.max(0, ...feet).toFixed(2), high: +((Math.max(p[0].y, S.free[1] ? -9 : p[1].y) - y) / S.s).toFixed(2), long: +(S.free[2] ? 9 : Math.max(far(13), far(14))).toFixed(2), still: S.still }; }`;
 
 // how far a body's joints are turned, in degrees: the chest round on the hips, the head round and over on the chest, the worse thigh round in its hip
 const TURNS = `window.TURNS = (e, M) => { const u = e.group.userData, g = e.group, Q = g.quaternion.constructor, V = g.position.constructor; if (!e.rag) return; g.updateMatrixWorld(true);
@@ -54,6 +57,8 @@ async function solo(browser, types){
     need(R.every(r => r.high != null && r.left) && R.filter(r => r.there).length >= 4, 'not left lying, out of the fight: ' + what);
     need(R.filter(r => r.high > 0.45 || r.long < 1.1).length <= 1, 'not flat: ' + what);   // (one in six may come to rest over another)
     need(R.filter(r => r.foot > 0.35).length <= 1, 'a foot left up in the air: ' + what);
+    const hems = R.filter(r => r.hem !== null && r.high < 0.3).map(r => r.hem);
+    if (hems.length){ console.log('   hems: ' + hems.join(' ')); need(hems.filter(h => h < -0.03 || h > 0.42).length <= 1, 'a cape in the air or in the ground: ' + what); }
     const worst = Object.fromEntries(Object.keys(MOST).map(k => [k, Math.max(...R.map(r => r.turns[k] || 0))]));
     console.log('   turned at most: ' + JSON.stringify(worst));
     need(Object.keys(MOST).every(k => worst[k] <= MOST[k]), `${type}, ${blow}: a joint turned too far: ` + JSON.stringify(worst));
@@ -89,7 +94,7 @@ async function shared(){
     const { host, guest, until, each } = pair;
     await each(host, '() => { C.hold(); C.put(9, 8); }'); await each(guest, '() => { C.put(-6, 8); }');
     for (const p of [host, guest]) await p.evaluate(LIES);
-    for (const type of ['grunt', 'blaster']){
+    for (const type of ['grunt', 'blaster', 'officer']){
       const id = await host.evaluate(t => C.bring(t), type);
       await until(guest, `C.foe(${JSON.stringify(id)}) && C.foe(${JSON.stringify(id)}).state !== 'spawn'`, 15, 'the foe on the guest\'s screen'); await guest.waitForTimeout(400);
       await guest.evaluate(id => { C.saw = C.foe(id); }, id);
@@ -97,7 +102,7 @@ async function shared(){
       await host.waitForTimeout(4500);
       const look = p => p.evaluate(host => { const e = host ? C.mine : C.saw, q = e.rag && e.rag.p[0]; return { dead: e.dead, ...LIES(e), at: q ? [+q.x.toFixed(2), +q.z.toFixed(2)] : null, there: !!e.group.parent, kept: GAME.fallen.list.some(F => F.e === e) }; }, p === host);
       const [a, b] = [await look(host), await look(guest)]; console.log('co-op', type, JSON.stringify({ host: a, guest: b }));
-      need(a.at && b.at && a.kept && b.kept && b.there && b.high < 0.5 && b.long > 1, `the guest's screen, ${type}: ${JSON.stringify({ a, b })}`);
+      need(a.at && b.at && a.kept && b.kept && b.there && b.high < 0.5 && b.long > 1 && (b.hem === null || b.hem > -0.1 && b.hem < 0.6), `the guest's screen, ${type}: ${JSON.stringify({ a, b })}`);
       need(a.at && b.at && Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) < 0.6, `not in the same place, ${type}: ${JSON.stringify({ a, b })}`);
     }
   } finally { await pair.close(); }

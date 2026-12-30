@@ -535,7 +535,7 @@ function detailOf(o, g){
   if ((o.geometry.type === 'BoxGeometry' || o.geometry.userData.boxLike) && !o.userData.noDetail){
     g.computeBoundingBox();
     const b = g.boundingBox, h = b.max.y - b.min.y, w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
-    if (h >= DETAIL.minH && w >= DETAIL.panel * 0.6){ k = h >= DETAIL.litH && w >= DETAIL.panel * 1.5 ? (o.userData.windows ? 3 : 2) : 1; foot = b.min.y; }
+    if (h >= DETAIL.minH && w >= DETAIL.panel * 0.6){ k = !o.userData.noWindows && h >= DETAIL.litH && w >= DETAIL.panel * 1.5 ? (o.userData.windows ? 3 : 2) : 1; foot = b.min.y; }
   }
   for (let i = 0; i < n; i++){ a[i * 2] = k; a[i * 2 + 1] = foot; }
   return new THREE.BufferAttribute(a, 2);

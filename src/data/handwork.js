@@ -56,6 +56,7 @@ export const HAND_WORDS = {
   hold: { jedi: 'PULL', mando: 'PULL', trooper: 'PULL' },
   bucket: { jedi: 'PICK IT UP', mando: 'PICK IT UP', trooper: 'PICK IT UP' },
   lightlamp: { jedi: 'LIGHT THE LAMP' }, markwall: { jedi: 'MARK THE WALL' }, gosleep: { jedi: 'GO TO SLEEP' }, coverlamp: { jedi: 'COVER THE LAMP' }, lookout: { jedi: 'LOOK OUTSIDE' }, tellname: { jedi: 'TELL HIM' },   // (Six: data/the-lamp.js)
+  openbook: { jedi: 'OPEN THE BOOK' },   // (Six: data/other-door.js)
   look: { jedi: 'LOOK', mando: 'LOOK', trooper: 'LOOK' },   // (what he left behind him, from here on: data/trail.js)
   listen: { jedi: 'LISTEN', mando: 'LISTEN', trooper: 'LISTEN' },
   tapback: { jedi: 'KNOCK BACK', mando: 'KNOCK BACK', trooper: 'KNOCK BACK' },

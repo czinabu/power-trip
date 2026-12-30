@@ -33,10 +33,9 @@ import { playOpening, resetScenes, playScene } from './cutscene.js';
 import { recordChapters } from './sandbox-unlocks.js';
 import { choiceAfter, choose, resetStory, storyChoices, answer, answered, storyWords } from './choices.js';
 import { inHand } from './in-hand.js';
-import { sideTag } from '../ui/side-mark.js';
+import { sideTag, wordsFor } from '../ui/side-mark.js';
 import { alignChoice, askGuests, setOwnChoice } from './alignment.js';
 import { groupVote, castVote, openVote } from './group-choice.js';
-import { ALIGN_WORDS } from '../data/alignment.js';
 import { LAST_BLOW } from '../data/last-blow.js';
 import { victory } from './summary.js';
 import { JEDI_ACT_TWO_WARN } from '../data/campaign-jedi.js';
@@ -402,7 +401,7 @@ function showChoice(ch, then, own = false, back = own){
       if (group) castVote(ch, k, paintCard, settle); else settle(k);
     }, back);
 }
-const alignWords = () => { const W = ALIGN_WORDS[G.hero] || ALIGN_WORDS.jedi; return W.light.toLowerCase() + ' and ' + W.dark.toLowerCase(); };
+const alignWords = () => { const W = wordsFor(G.hero); return W.light.toLowerCase() + ' and ' + W.dark.toLowerCase(); };
 // a guest is asked the host's choice (game/alignment.js): its own card, its own meter
 setOwnChoice((id) => {
   const ch = storyChoices(storyHero()).find(x => x.id === id), fate = !!ch && (!!LAST_BLOW.fates[id] || shared.sceneAsk === id);   // (the last boss's fate is asked while he kneels there, not after)

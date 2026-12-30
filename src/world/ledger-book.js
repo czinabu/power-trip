@@ -11,8 +11,8 @@ import { PAGES } from '../data/pages.js';
 const W = 0.36, H = 0.5, PX = [576, 800], SEG = 14;   // a page, m · its picture, px · how many strips a leaf bends in
 const INK = '#2b1d14', FAINT = 'rgba(70,46,28,.62)', HAND = '"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif';
 
-function draw(key, side){
-  const c = document.createElement('canvas'); [c.width, c.height] = PX; const g = c.getContext('2d'), [w, h] = PX, P = PAGES[key];
+function draw(key, side, book){
+  const c = document.createElement('canvas'); [c.width, c.height] = PX; const g = c.getContext('2d'), [w, h] = PX, P = book[key];
   g.fillStyle = '#d9c8a0'; g.fillRect(0, 0, w, h);
   let r = key.length * 7919 + side; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < 260; i++){ g.fillStyle = `rgba(${rnd() < 0.5 ? '120,86,48' : '255,240,205'},${0.02 + rnd() * 0.05})`; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 4 + rnd() * 60, 3 + rnd() * 26, rnd() * 3, 0, 7); g.fill(); }
@@ -22,6 +22,14 @@ function draw(key, side){
   if (P && P.title){
     line(P.title[0], 300, 70); line(P.title[1], 380, 70); line(P.note, 500, 38, FAINT); line(P.sign, 604, 44);
     g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(x, 412); g.lineTo(w - 120, 412); g.stroke();
+  } else if (P && P.list){   // a list in one hand, and what became of each: a line through it, or so many that nobody can read it now
+    line(P.head, 190, 46, FAINT); let y = 238;
+    const pen = (x0, y0, x1, y1, wd, col = '#4a1410') => { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + (rnd() - 0.5) * 12, x1, y1); g.stroke(); };
+    for (const [name, at, how] of P.list){
+      y += 62; line(name, y, 50); const n = g.measureText(name).width; line(how || at, y + 46, 32, how ? '#4a1410' : FAINT);
+      if (how) for (let k = 0; k < (P.own === name ? 9 : 1); k++) P.own === name ? pen(x - 6 + rnd() * 8, y - 32 + k * 4.4, x + n + rnd() * 16, y - 34 + k * 4.6, 3.6) : pen(x - 8, y - 13, x + n + 12, y - 17, 4.5);
+      y += 62;
+    }
   } else if (P){
     line(P.name, 226, P.name.length > 10 ? 74 : 82); g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 4, 250); g.quadraticCurveTo(w * 0.5, 258, w - 110, 247); g.stroke();
     line(P.age, 334, 42); line(P.from, 396, 33, FAINT); for (const [i, t] of wrap(g, P.note, w - x - 74, 47).entries()) line(t, 516 + i * 62, 47);
@@ -49,8 +57,8 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
-export function buildLedger(spreads){
-  const group = new THREE.Group(), tex = new Map(), pic = (k, side) => { const id = k + side; if (!tex.has(id)) tex.set(id, draw(k, side)); return tex.get(id); };
+export function buildLedger(spreads, book = PAGES){
+  const group = new THREE.Group(), tex = new Map(), pic = (k, side) => { const id = k + side; if (!tex.has(id)) tex.set(id, draw(k, side, book)); return tex.get(id); };
   const U = { burn: { value: 0 }, time: { value: 0 }, lit: { value: 1 } }, junk = [];
   const paper = (side, face = THREE.FrontSide) => { const m = new THREE.ShaderMaterial({ uniforms: { map: { value: null }, side: { value: side }, ...U }, vertexShader: VERT, fragmentShader: FRAG, side: face }); junk.push(m); return m; };
   const flat = new THREE.PlaneGeometry(W, H).rotateX(-Math.PI / 2), left = new THREE.Mesh(flat, paper(0)), right = new THREE.Mesh(flat, paper(1));

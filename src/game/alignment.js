@@ -24,7 +24,7 @@ import { pathSpare } from './jedi-path.js';
 import { onInteract, INTERACT_KEY } from './interact.js';
 import { pad, inputKeys } from '../engine/gamepad.js';
 import { floater } from '../fx/floaters.js';
-import { sideMark, sideTag } from '../ui/side-mark.js';
+import { sideMark, sideTag, wordsFor } from '../ui/side-mark.js';
 import { burst } from '../fx/particles.js';
 import { scene } from '../engine/renderer.js';
 import { S } from '../audio/sfx.js';
@@ -253,8 +253,8 @@ export function updateAlignment(dt){
 // a lean that changes, mid-run: a corner note (the profile page has the rest)
 onAlign((hero, moved, lean) => {
   if (!lean || G.mode !== 'play') return;
-  const W = ALIGN_WORDS[hero] || ALIGN_WORDS.jedi;
-  const head = lean === 'mid' ? 'BACK FROM THE EDGE' : 'YOU LEAN TO THE ' + (lean === 'light' ? W.light : W.dark);
+  const W = wordsFor(hero);
+  const head = lean === 'mid' ? 'BACK FROM THE EDGE' : (W === ALIGN_WORDS.six ? 'YOU LEAN TO: ' : 'YOU LEAN TO THE ') + (lean === 'light' ? W.light : W.dark);
   const line = hero === 'jedi' ? (lean === 'mid' ? 'Balanced again: the paths\' cards wait for a lean' : 'The ' + lean + ' path\'s cards open on your Force Tree · see PROFILE') : 'Your ' + W.title.toLowerCase().replace(/^the /, '') + ' has noticed · see PROFILE';
   upToast(head, line, 'mast');
 });

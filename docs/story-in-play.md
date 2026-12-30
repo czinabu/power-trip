@@ -353,3 +353,19 @@ CROSSED OUT on the title screen. An ordinary run of chapters on the Jedi's body,
 A foe closing in lights the blade by itself (`player/holster.js`), so every ambush frightens them twice. Someone who never puts it away is
 not stuck: the children come after `WALK.nag` seconds. A plan can change its world's sky, light and floor with `look` (`data/recuts.js`).
 Test: `npm run smoke:quiet-ship`.
+
+### Chapter 2, The Other Door
+
+The night the temple falls, from underneath. The three seals set here are the ones the Jedi breaks in Return to Jedha, and Ilsa is the one
+who opens the front. Nobody in the chapter may say who hid Six, or that Vexis was watching from the third night.
+
+| Part | What the player does | Files |
+| --- | --- | --- |
+| The undercroft | walks north while the Jedi's story goes on overhead. The lines wait their turn, however fast you run | `ABOVE` in `data/other-door.js`, `under` in `game/other-door.js` |
+| The gate | sets three seals unseen (`infiltrate`) | `world/arenas/recuts/other-door.js` |
+| The last stacks | reads the daybook under the lamp: the children on the road, some with a line through the name, one scribbled out | `BOOK`, `DESK`; a page is a `list` in `world/ledger-book.js` |
+| The Lamplighter | a duel that ends on a knee, and then the choice about the book (`daybook`: HOLD ON takes it, LET GO lets it burn) | `AFTER`, `SIX_CHOICES` in `data/campaign-six.js` |
+| Seven | finds Ilsa at the gate, counting | `SEVEN` |
+
+A duel with `yields: 'scene id'` hands its foe over to that scene (`game/in-hand.js`) at the last breath. A layout that draws all of itself says
+so with `shared.anchors = { done: true }`, and a wall with `userData.noWindows` is given no windows. Test: `npm run smoke:other-door`.

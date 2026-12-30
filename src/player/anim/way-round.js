@@ -22,16 +22,20 @@ export function goRound(a, via, b, t, out){
   return slerpDir(was, b, Math.min(1, left / Math.max(1e-3, turn(was, b))), out);
 }
 /* the way from blade a (the fist at ha) to blade b (at hb). `lift`: how the fist rises on the way when the blade goes over the crown.
-   `depth(p, out)`: how deep a point stands in his body. Returns the lines it goes by, `over` set where the fist should rise */
-export function wayRound(a, b, ha, hb, lift, depth){
+   `depth(p, out)`: how deep a point stands in his body · `far`: a saber staff, whose other blade leaves the far end of the hilt. Returns the
+   lines it goes by, `over` set where the fist should rise */
+export function wayRound(a, b, ha, hb, lift, depth, far){
   let best = null, lo = Infinity;
   const cost = via => {
     let len = 0, was = a; for (const v of via){ len += turn(was, v); was = v; } len += turn(was, b);
     const over = via.some(v => v.y > 0.6); let c = len + Math.max(0, len - WAY.far) * WAY.long;
     for (let i = 1; i < WAY.steps && c < lo; i++){
       const t = i / WAY.steps; goRound(a, via, b, t, _d); _h.lerpVectors(ha, hb, t); if (over) _h.addScaledVector(lift, Math.sin(Math.PI * t));
-      let worst = 0; for (const s of WAY.blade) worst = Math.max(worst, depth(_p.copy(_h).addScaledVector(_d, s), _n));
-      c += (WAY.body * worst + WAY.floor * Math.max(0, WAY.low - _p.y)) / WAY.steps;
+      let worst = 0, low = 0;
+      if (far) for (const s of WAY.blade) worst = Math.max(worst, depth(_p.copy(_h).addScaledVector(_d, -s - 0.4), _n));
+      if (far) low = Math.max(0, WAY.low - _p.y);
+      for (const s of WAY.blade) worst = Math.max(worst, depth(_p.copy(_h).addScaledVector(_d, s), _n));
+      c += (WAY.body * worst + WAY.floor * Math.max(low, WAY.low - _p.y)) / WAY.steps;
     }
     return c;
   };

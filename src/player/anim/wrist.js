@@ -12,7 +12,7 @@ export const WRIST = {
   roll: 72 * D, out: 27 * D, in: 16 * D, bend: 46 * D,   // what each of them costs: the forearm's roll, the lean to the little finger and to the thumb, the bend
   most: { roll: 110 * D, out: 40 * D, in: 26 * D, bend: 64 * D },   // …and the furthest it goes: past that the hilt turns in the fingers
   keep: 0.5,          // how much the way it was rolled last frame counts
-  plan: 30,          // …and the roll the cut has planned for this moment (anim/cut-hold.js)
+  plan: 30,          // …and the roll the cut has planned for this moment (anim/arm-plan.js)
   step: 11 * D,
 };
 const S = { cost: 0, bx: 0, bz: 0 };

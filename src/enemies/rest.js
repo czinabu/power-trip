@@ -69,7 +69,8 @@ const _dl = V(), DOWN = V().set(0, -1, 0), FREE_PALM = Qn().setFromAxisAngle(V()
 const whole = (a, f) => a && f && f.parent === a && !a.userData.cut && !f.userData.cut;
 // a spot and a line in the body's space, in the chest's (the arms hang on it). planted: where the ground has them, however the chest leans
 function inChest(v, y, ch, plant){
-  if (plant){ v.y -= CHEST; v.applyQuaternion(_i.copy(ch.quaternion).invert()); v.y += y + CHEST - SHOULDER; }
+  const F = ch.userData.frame;   // (a brute's: his chest stands higher, and he is drawn smaller: enemies/mesh.js GIANT)
+  if (plant){ if (F) v.y = v.y / F.size - F.lift; v.y -= CHEST; v.applyQuaternion(_i.copy(ch.quaternion).invert()); v.y += y + CHEST - SHOULDER; }
   else v.y += y - SHOULDER;
   return v;
 }

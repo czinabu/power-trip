@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { CUT_KEYS, PLAIN_CUT, CUT_LAY } from '../data/cut-keys.js';
 import { FOE_STANCE } from '../data/foe-stances.js';
 import { reachPose, REST_TILT } from './mesh.js';
+import { clearArm, twistOf, memory } from './arm-clear.js';
 
 const v = () => new THREE.Vector3(), q = () => new THREE.Quaternion();
 const DOWN = v().set(0, -1, 0), UP = v().set(0, 1, 0), X = v().set(1, 0, 0), FWD = v().set(0, 0, 1), OVER = v().set(0.6, 0.8, 0);
@@ -48,8 +49,11 @@ const keep = (L, to) => L.j.forEach((n, i) => { const s = to[i] || (to[i] = { q:
 /* off again, the AI's own angles back under it. A clash that has moved the weapon since: it leaves from where that put it */
 export function liftCut(e){
   const L = e.cutLay; if (!L || !L.laid) return;
-  L.laid = false; keep(L, L.shown);
-  if (!L.key && Math.abs(L.put.dot(L.j[0].quaternion)) < 0.99999) L.end = copy(L.shown);
+  L.laid = false;
+  // (what was on the screen, not where the AI has just tried the arm along its stroke to pace it)
+  if (L.seen) keep(L, L.shown);
+  if (L.seen && !L.key && Math.abs(L.put.dot(L.j[0].quaternion)) < 0.99999) L.end = copy(L.shown);
+  L.seen = false;
   L.j.forEach((n, i) => { n.rotation.copy(L.under[i].r); n.position.copy(L.under[i].p); });
 }
 // drawn back `k` of the way on a side a scene calls, this frame (game/twists/threecuts.js, game/her-run.js)
@@ -101,15 +105,15 @@ function pose(e, L, x, coil = 1){
   const tall = Math.min(1.2, Math.max(0, (e.group.scale.x - 1.2) / 0.35)) * Math.min(1, 2 * x);   // (somebody much taller than you strikes down at you)
   quad(a.hand, b.hand, c.hand, x, H); H.x *= Math.min(1.5, Math.max(1, Math.abs(sp.x) / 0.3));
   if (w){ const k = Math.max(0, 1 - 2 * x); H.y -= w[0] * 0.25 * k; H.z -= Math.abs(w[1]) * 0.3 * k; }   // (its form's own chamber: Djem So hauls back higher)
+  if (S && S.off === 'hilt'){ const k = Math.max(0, 2 * x - 1); H.x -= CUT_LAY.both[0] * k; H.z += CUT_LAY.both[1] * k; }   // (both hands on it: it ends nearer the middle and further out, where the other arm gets to it round the front)
   H.y -= 0.22 * tall; H.y += sp.y; H.z += sp.z;
   // a blade on the forearm has no wrist to turn: the arm itself is laid along the line, reaching further down it
   if (!n){ quad(a.blade, b.blade, c.blade, x, D).normalize(); D.applyQuaternion(C); H.addScaledVector(D, CUT_LAY.fore); }
   if (F){ W.copy(F.hand).add(sp); W.z += 0.14 * Math.sin(Math.PI * coil); H.lerpVectors(W, H, coil); }
   // the elbow points along its pole
-  P.subVectors(H, sp).normalize(); Q.setFromUnitVectors(DOWN, P).invert();
   quad(a.pole, b.pole, c.pole, x, W); if (F) W.lerpVectors(F.pole, W.normalize(), coil); if (!n) W.multiplyScalar(0.3).sub(D);
-  W.applyQuaternion(Q);
-  reachPose(sp, H, Math.atan2(-W.x, -W.z), out, arm.quaternion);
+  if (n) clearArm(sp, H, W, false, L.clear || (L.clear = memory()));   // (out round its own chest, never through it. A blade on the forearm is the arm: that lies on the cut's line)
+  reachPose(sp, H, twistOf(sp, H, W), out, arm.quaternion);
   el.rotation.set(-out.b, 0, 0);
   if (!n) return;
   // the wrist, until what it holds points down the line
@@ -140,6 +144,8 @@ function blend(L, k, from = L.under){
   L.j.forEach((n, i) => { Q.copy(n.quaternion); toward(n.quaternion.copy(from[i].q), Q, k, T, i); n.position.lerpVectors(from[i].p, n.position, k); });
 }
 
+// how far its own cut has the arm (0 not at all): full through the blow, easing off as it comes home
+export const cutOn = e => { const k = e.cutLay ? e.cutLay.k : 0; return k * k * (3 - 2 * k); };
 /* the weapon at `x` of its stroke, now (enemies/cut-reach.js looks for its mark with it) */
 export function putCut(e, x){
   const L = lay(e); if (!L.keys) return;
@@ -157,6 +163,10 @@ export function strokeOn(e){
    comes through (boss/marshal.js, boss/vexis.js); `once`: for this frame only (a scene that says it again each frame) */
 export function layCut(e, u, dt, on){
   if (!e.t) return;
+  drawCut(e, u, dt, on);
+  if (e.cutLay) e.cutLay.seen = e.cutLay.laid;
+}
+function drawCut(e, u, dt, on){
   let L = e.cutLay;
   const st = e.state, W = on ? now(e) : null, held = !W && on && e.held && L && L.k > 0 && L.again;
   if (!W && (!L || !(L.k > 0))) return;

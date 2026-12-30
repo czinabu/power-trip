@@ -3,6 +3,7 @@
 //   __deep(figure, arms, skip)   how far (cm) each arm's hand and lower forearm sink into the rest of the figure: every
 //     drawn point, posed, against the outline round everything else at its height (skip: what is held, left out). A gun
 //     modelled in one piece with its holder counts as body, so a rifleman's hands on it read as deep: look at his picture
+//   __bones                      ...and how deep each arm's bones went at that look, from half way down the upper arm to the wrist
 //   __heroArms(rig)              the arms of anyone on the heroes' rig
 export function installDeep(){
   const v = new (Object.getPrototypeOf(GAME.player.group.position).constructor)();
@@ -14,6 +15,7 @@ export function installDeep(){
     for (const p of P.slice().reverse()){ while (up.length > 1 && X(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
     return lo.slice(0, -1).concat(up.slice(0, -1));
   };
+  const SLEEVE = 0.05, signed = (H, x, z) => { let d = Infinity; for (let i = 0; i < H.length; i++){ const a = H[i], b = H[(i + 1) % H.length], ex = b[0] - a[0], ez = b[1] - a[1]; d = Math.min(d, (ex * (z - a[1]) - ez * (x - a[0])) / (Math.hypot(ex, ez) || 1)); } return d; };
   const deep = (H, x, z) => { let d = Infinity; for (let i = 0; i < H.length; i++){ const a = H[i], b = H[(i + 1) % H.length], ex = b[0] - a[0], ez = b[1] - a[1]; d = Math.min(d, (ex * (z - a[1]) - ez * (x - a[0])) / (Math.hypot(ex, ez) || 1)); if (d < 0) return 0; } return d; };
   // arms: [{ el, wr }] the joints a hand hangs from; everything else that is drawn, but what is held or worn at the belt, is the body
   window.__deep = (g, arms, skip = []) => {
@@ -42,6 +44,11 @@ export function installDeep(){
     window.__pts = [limb[0].length / 3, limb[1].length / 3, body.size];
     const H = new Map(), res = [0, 0];
     limb.forEach((L, k) => { for (let i = 0; i < L.length; i += 3){ const b = Math.floor(L[i + 1] / BAND); if (!H.has(b)) H.set(b, body.has(b) && body.get(b).length > 5 ? hull(body.get(b)) : null); const h = H.get(b); if (h) res[k] = Math.max(res[k], deep(h, L[i], L[i + 2])); } });
+    // (and the arm's bones, from half way down the upper arm to the wrist, with a sleeve's thickness on: a shoulder's own round is left out)
+    const at = y => { if (!H.has(y)) H.set(y, body.has(y) && body.get(y).length > 5 ? hull(body.get(y)) : null); return H.get(y); };
+    window.__bones = arms.map((a, k) => { const S = v.setFromMatrixPosition(a.sh.matrixWorld).applyMatrix4(inv).clone(); let w = 0;
+      for (const [p, q, t0] of [[S, wrY[k], 0.5], [wrY[k], kids[k], 0]]) for (let i = 0; i <= 8; i++){ v.lerpVectors(p, q, t0 + (1 - t0) * i / 8); const h = at(Math.floor(v.y / BAND)); if (h) w = Math.max(w, SLEEVE + signed(h, v.x, v.z)); }
+      return w * 100 * (g.scale.x || 1); });
     return res.map(x => x * 100 * (g.scale.x || 1));
   };
   window.__heroArms = R => [R.armR, R.armL].map(A => ({ sh: A.sh, el: A.el, fore: -A.wr.position.y }));

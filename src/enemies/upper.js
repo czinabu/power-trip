@@ -24,7 +24,8 @@ import { LID_OPEN } from './detail.js';
 import { solveHolds } from './holds.js';
 import { stepCapes } from './realcape.js';
 import { stepLooseHair } from './loosehair.js';
-import { layCut } from './cut-lay.js';
+import { layCut, cutOn } from './cut-lay.js';
+import { clearSword, fighting } from './arm-clear.js';
 import { stanceArms, stanceHold, fistFollow, holdOf } from './foestance.js';
 import { wayPose } from './ways/pose.js';
 import { stepIdle, idleArms, chestBack } from './idle.js';
@@ -183,6 +184,7 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
   idleArms(o, u, I); readyArm(I, u);
   if (u.elbowOff && mode !== 'off') stanceHold(o, u, dt);
   layCut(o, u, dt, mode === 'on');   // the blow it is making, drawn as the hero's are (enemies/cut-lay.js)
+  clearSword(u, fighting(o, mode === 'on' && (cutOn(o) > 0 || holdOf(o) > 0), dt));   // ...and its arm kept out of its own body on the way there and back (enemies/arm-clear.js)
   if (u.elbowOff && mode !== 'off') stanceArms(o, u, dt);   // a duellist's free hand: its form's pose, or both hands on the hilt (enemies/foestance.js)
   if (o.way) wayPose(o, u, dt);   // a side's own way of fighting: arms up to sing, hanging limp, stooped over a man down (enemies/ways/pose.js)
   if (mode !== 'off') layRest(o, u, I);   // nobody to fight: the weapon held at rest (enemies/rest.js)

@@ -35,10 +35,10 @@ function open(e, S, ux, uz, hero, hx, hz){
 /* one frame of its rhythm. (tx, tz): toward whoever it faces · `hero` when that is a hero. Gives the side it steps to: 1, -1,
    or 0 while it stands. (side 1 runs along (-tz, tx)) */
 export function strafeSide(e, dt, tx, tz, hero){
-  const S = strafeOf(e), s = e.sf || (e.sf = { side: Math.random() < 0.5 ? 1 : -1, t: rand(S.go[0], S.go[1]), on: true, look: 0, shut: false, x: 0, z: 0 });
+  const S = strafeOf(e), s = e.sf || (e.sf = { side: Math.random() < 0.5 ? 1 : -1, t: rand(S.go[0], S.go[1]), on: true, step: Math.random() < (S.step || 0), look: 0, shut: false, x: 0, z: 0 });
   if ((s.t -= dt) <= 0){
     if (s.on && S.stop[1] > 0){ s.on = false; s.t = rand(S.stop[0], S.stop[1]); }
-    else { s.on = true; s.t = rand(S.go[0], S.go[1]); if (Math.random() < S.turn) s.side *= -1; }
+    else { s.on = true; s.step = Math.random() < (S.step || 0); s.t = rand(S.go[0], S.go[1]) * (s.step ? F.short : 1); if (Math.random() < S.turn) s.side *= -1; }
     s.look = 0;
   }
   if (!s.on) return 0;
@@ -50,14 +50,17 @@ export function strafeSide(e, dt, tx, tz, hero){
   return s.shut ? 0 : s.side;
 }
 
+// how fast it goes, × its run: its own pace, or a true sidestep's
+export const strafePace = (e, pace) => e.sf && e.sf.on && e.sf.step ? Math.min(pace, F.side / e.spd) : pace;
+
 /* its feet outside the chase. `after`: it has fired or swung; else it is taking aim, `left` s from the shot */
 export function aimSteps(e, dt, tx, tz, hero, after, left, mul){
   const S = strafeOf(e), k = after ? S.after : left > S.plant ? S.aim : 0;
   if (!k && !(e.sf && (e.sf.x || e.sf.z))) return;
   const side = k ? strafeSide(e, dt, tx, tz, hero) : 0, s = e.sf, p = e.group.position;
   let wx = -tz * side, wz = tx * side;
-  if (after && side && S.back && (e.t.fly || navClearance(p.x - tx * F.ahead, p.z - tz * F.ahead) > F.room)){ wx -= tx * S.back; wz -= tz * S.back; }
-  const l = Math.hypot(wx, wz) || 1, v = e.spd * S.pace * k * mul;
+  if (after && side && S.back && !s.step && (e.t.fly || navClearance(p.x - tx * F.ahead, p.z - tz * F.ahead) > F.room)){ wx -= tx * S.back; wz -= tz * S.back; }
+  const l = Math.hypot(wx, wz) || 1, v = e.spd * strafePace(e, S.pace * k) * mul;
   const dx = wx / l * v - s.x, dz = wz / l * v - s.z, d = Math.hypot(dx, dz);
   if (d > 1e-4){ const a = Math.min(1, F.accel * dt / d); s.x += dx * a; s.z += dz * a; }
   p.x += s.x * dt; p.z += s.z * dt;

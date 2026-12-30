@@ -30,6 +30,10 @@ const STANCE_Z = [0.17, 0.2], HIPS_OVER = 0.95;   // the front foot's and the re
    foot passes in front of the other instead of through it. `share` of the way round, `most` radians · `back` past this far round
    it is going backwards, and the hips turn the other way · `lane` how much further apart the feet pass · `short` shorter, quicker steps (not at a run) */
 const HIPS = { share: 0.75, most: 1.05, back: 1.95, lane: 0.5, short: 0.25, rate: 9, from: 0.35 };
+/* A SIDESTEP — slower than that, sideways, the hips stay square and the feet never pass: the near foot reaches out, the other
+   closes up to it. `under`/`over` m/s it takes over at and lets go at · `stride` m the body goes for the pair of steps ÷ 2 (hero's leg) ·
+   `half` how far each foot stands off the middle (model units) · `close` how much sooner the second foot follows · `full` m/s of a whole step */
+const SIDE = { under: 1.5, over: 1.75, stride: 0.29, half: 0.25, close: 0.1, full: 0.7, rate: 10 };
 const CUT_STEP = 0.13;                  // s a foot takes to step in with a cut
 const FOOT_JUMP = 0.1, FOOT_EASE = 16;  // a foot's target breaking by this far in a frame (m) is eased to at this rate
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -125,7 +129,9 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   /* A CUT'S STEP (enemies/duel.js cutStep, a trooper's lunge) carries the body a metre in a tenth of a second. That is one
      long step, not a stride run at a sprint: through the strike the feet are placed, not cycled, and step quicker */
   const lunging = o.state === 'strike';
-  L.w = ease(L.w ?? 0, lunging ? 0 : smooth(GAIT.blendFrom, GAIT.blendTo, speed), dt, lunging ? 30 : 18);
+  L.siding = speed > 0.3 && Math.abs(vr) > Math.abs(vf) * (L.siding ? 1 : 1.3) && speed < (L.siding ? SIDE.over : SIDE.under);
+  const sh = L.sh = ease(L.sh || 0, L.siding ? 1 : 0, dt, SIDE.rate);
+  L.w = ease(L.w ?? 0, lunging ? 0 : smooth(GAIT.blendFrom, lerp(GAIT.blendTo, SIDE.full, sh), speed), dt, lunging ? 30 : 18);
   const w = L.w < 0.02 ? 0 : L.w > 0.98 ? 1 : L.w;
   const want = [null, null];
   // which way the hips go: with the travel, or away from it when it is more backwards than sideways
@@ -133,11 +139,12 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   if (speed > HIPS.from){
     const way = Math.atan2(vr, vf), far = Math.abs(way);
     if (far < HIPS.back - 0.2) L.rev = false; else if (far > HIPS.back + 0.2) L.rev = true;
-    hipWant = clamp((L.rev ? way - Math.sign(way) * Math.PI : way) * HIPS.share, -HIPS.most, HIPS.most) * w;
+    hipWant = clamp((L.rev ? way - Math.sign(way) * Math.PI : way) * HIPS.share, -HIPS.most, HIPS.most) * w * (1 - sh);
   }
   turnHips(ease(L.hip || 0, hipWant, dt, HIPS.rate));
   const hc = Math.cos(L.hip), hs = Math.sin(L.hip), wide = 1 + HIPS.lane * Math.abs(hs);
-  const hipX = i => hipAt[i][0] * wide * hc, hipZ = i => -hipAt[i][0] * wide * hs;
+  const offMid = i => lerp(hipAt[i][0] * wide, Math.sign(hipAt[i][0]) * Math.max(SIDE.half, Math.abs(hipAt[i][0])), sh);
+  const hipX = i => offMid(i) * hc, hipZ = i => -offMid(i) * hs;
 
   // FIGHTING STANCE — swinging, aiming or on guard, it stands with its weapon side back and its feet apart, front to back,
   // so a coil loads the rear foot and a cut comes off it onto the front one
@@ -148,14 +155,17 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   if (w > 0){
     const vH = speed * LEG_M / (LEG_L * sc);
     mc = mocapStride(vH, mode === 'walk');
-    L.step += (mc.stride / 2 * (mode === 'walk' ? GAIT.walkStride : 1) * (1 - HIPS.short * (1 - smooth(2.5, 4.5, speed)) * Math.abs(vr) / Math.max(speed, 0.3)) - L.step) * Math.min(1, dt * 6);
+    const long = mc.stride / 2 * (mode === 'walk' ? GAIT.walkStride : 1) * (1 - HIPS.short * (1 - smooth(2.5, 4.5, speed)) * Math.abs(vr) / Math.max(speed, 0.3));
+    L.step += (lerp(long, SIDE.stride, sh) - L.step) * Math.min(1, dt * 6);
     L.cyc += vH * dt / (2 * L.step);
     const fr = speed > 0.05 ? vr / speed : 0, ff = speed > 0.05 ? vf / speed : 1;
-    [0, 0.5].forEach((off, i) => {
+    const lead = vr * hipAt[0][0] > 0 ? 1 : -1;   // (1: the left foot is the near one)
+    L.close = ease(L.close || 0, lead * sh * SIDE.close, dt, SIDE.rate);
+    [0, 0.5 + L.close].forEach((off, i) => {
       const p = (L.cyc + off) % 1, d = mc.duty[i], swing = p >= d;
       const f = mocapFoot(mc, i, p, 2 * L.step / HERO_SCALE);
-      const s = f.s * Kl, lift = f.h * K * w * sc;
-      const P = toWorld(hipX(i) + s * fr + f.x * Kl * hc, hipZ(i) + s * ff - f.x * Kl * hs, new THREE.Vector3());
+      const s = f.s * Kl, fx = f.x * Kl * (1 - sh), lift = f.h * K * w * sc;
+      const P = toWorld(hipX(i) + s * fr + fx * hc, hipZ(i) + s * ff - fx * hs, new THREE.Vector3());
       if (!swing){
         // touch down: lock this spot in the world and hold it for the whole stance (the heel rises off it)
         if (!L.locks[i]){

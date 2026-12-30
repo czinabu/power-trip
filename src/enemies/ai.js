@@ -30,7 +30,7 @@ import { updateNav, navClass, navClearance, navLineClear } from './nav.js';
 import { wayTo, routesFrame } from './route.js';
 import { watchRunning, cutOff } from './intercept.js';
 import { STRAFE_FEEL } from '../data/foe-strafe.js';
-import { strafeOf, strafeSide, aimSteps, carrySteps, dropSteps } from './strafe.js';
+import { strafeOf, strafeSide, strafePace, aimSteps, carrySteps, dropSteps } from './strafe.js';
 import { clearShot, seesHero, fireSteer, firingFrame, mateInLine } from './firing.js';
 import { DUEL, FOOTWORK, PERFECT } from '../data/duel.js';
 import { diffTellMul } from '../data/difficulty.js';
@@ -432,7 +432,7 @@ export function updateEnemies(dtAll){
           const tangent = support==null ? e.circle*side : support + step*ST.sway;
           mx = tx*radial - tz*tangent + sepX;
           mz = tz*radial + tx*tangent + sepZ;
-          if (dist < ring + 3) paceMul = W && !measure ? W.stalk : measure ? ENGAGE.stalkSpeed : ST.pace;   // a wary prowl near the fight, a run to rejoin it
+          if (dist < ring + 3) paceMul = W && !measure ? W.stalk : measure ? ENGAGE.stalkSpeed : Math.abs(dist - ring) < 0.9 ? strafePace(e, ST.pace) : ST.pace;   // a wary prowl near the fight, a run to rejoin it
           if (still || !step || support!=null) paceMul *= Math.min(1, Math.hypot(mx,mz));   // (it stands there and waits: the Choir)
           }
         }
@@ -474,7 +474,7 @@ export function updateEnemies(dtAll){
           // (each kind to its own rhythm: strafe.js)
           const step = strafeSide(e, dt, tx, tz, tgtPos === hp ? hero : null) * ENGAGE.strafe;
           mx = (mx - wx) + tx*0.1 - tz*step; mz = (mz - wz) + tz*0.1 + tx*step;
-          paceMul = strafeOf(e).pace * Math.min(1, Math.hypot(mx, mz) / ENGAGE.strafe);
+          paceMul = strafePace(e, strafeOf(e).pace) * Math.min(1, Math.hypot(mx, mz) / ENGAGE.strafe);
         }
         // THE COVER FIGHT (against the ARC trooper): its own cover spot, the peek for a shot, the flank round his cover
         // (first of all, out from under the trooper's grenade or barrage: enemies/danger.js)

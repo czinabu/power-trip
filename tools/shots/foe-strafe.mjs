@@ -2,6 +2,7 @@
 // FOE STRAFE FILM (testing only) — each kind of enemy strafing round a hero who stands still, its legs watched every frame:
 //   slide  share of the frames a foot is down on which it skates (over 0.35 m/s) · cross  share of the frames the feet have
 //          passed each other sideways · through  ...with the shins less than 0.12 m apart, so one leg goes into the other
+//   sidesteps  share of the frames spent on the true sidestep, whose feet should never cross
 //   jerk   ankles thrown one way and straight back, per thousand
 //   npm run build && node tools/shots/foe-strafe.mjs [out-dir]     out-dir: a strip per kind, seen from the hero · ONLY=blaster,grunt · ROWS=2 of ten frames, 15 a second
 import { mkdirSync, writeFileSync } from 'fs';
@@ -15,7 +16,7 @@ const run = ({ type, film, ROWS }) => {
   const gun = /blaster|sniper|officer|grenadier/.test(type), foes = [];
   for (const k of gun ? [0] : [-2, 0, 2]){ GAME.spawnEnemy(type, new V(k, 0, gun ? 9 : 6), { plain: true }); const e = enemies.at(-1); e.hp = e.maxHp = 1e6; foes.push({ e, a: [null, null], v: [null, null], k: [null, null] }); }
   T.until(() => foes.every(o => o.e.state !== 'spawn'), 400); T.step(60);
-  const N = { n: 0, down: 0, slide: 0, cross: 0, through: 0, jerk: 0, sp: 0, fd: 0, fs: 0, why: {} }, W = 240, H = 260, cv = document.createElement('canvas'), cx = cv.getContext('2d'), COL = 10; let shots = 0, lead = null, runF = 0;
+  const N = { n: 0, down: 0, slide: 0, cross: 0, through: 0, jerk: 0, sd: 0, sc: 0, sp: 0, fd: 0, fs: 0, why: {} }, W = 240, H = 260, cv = document.createElement('canvas'), cx = cv.getContext('2d'), COL = 10; let shots = 0, lead = null, runF = 0;
   if (film){ cv.width = W * COL; cv.height = H * ROWS; gfx.renderer.setSize(W, H, false); }
   const shot = (g, word) => __drawn(() => {
     const k = camera, keep = [k.position.clone(), k.quaternion.clone(), k.fov, k.aspect], hid = [];
@@ -40,13 +41,13 @@ const run = ({ type, film, ROWS }) => {
         if (e.legs.locks[i] && e.legs.locks[i] === o.k[i] || i in o.k && a.y < p.y + 0.105 * g.scale.x && q.y < p.y + 0.105 * g.scale.x){ N.down++; if (h > 0.35){ N.slide++; const w = e.legs.w > 0.98 ? 'run' : 'mix', c = e.legs.carry[i].off.length() > 0.02 ? 'carry' : 'reach'; N.why[w + ' ' + c] = (N.why[w + ' ' + c] || 0) + 1; } } if (v0 && v0.dot(v) < 0 && Math.min(v.length(), v0.length()) > 2) N.jerk++; o.v[i] = v; } else o.v[i] = null; o.a[i] = a.clone(); o.k[i] = e.legs.locks[i]; });
       if (!strafing) continue;
       N.n++; N.sp += Math.abs(side); const lx = q => (q.x - p.x) * Math.cos(y) - (q.z - p.z) * Math.sin(y), n0 = Math.sign(lx(u.thighL.getWorldPosition(new V())) - lx(u.thighR.getWorldPosition(new V())));
-      if ((lx(A[0]) - lx(A[1])) * n0 < 0){ N.cross++; }
+      if ((lx(A[0]) - lx(A[1])) * n0 < 0){ N.cross++; if (e.legs.sh > 0.8) N.sc++; } if (e.legs.sh > 0.8) N.sd++;
       let near = 9; for (let a = 0; a <= 6; a++) for (let b = 0; b <= 6; b++) near = Math.min(near, K[0].clone().lerp(A[0], a / 6).distanceTo(K[1].clone().lerp(A[1], b / 6))); if (near < 0.12 * g.scale.x) N.through++;
-      if (film && shots < COL * ROWS && (!lead || lead === o)){ lead = o; if (runF++ % 4 === 0) shot(g, `${e.state} ${Math.abs(side).toFixed(1)} m/s`); }
+      if (film && shots < COL * ROWS && (!lead || lead === o)){ lead = o; if (runF++ % 4 === 0) shot(g, `${e.legs.sh > 0.8 ? 'sidestep' : e.state} ${Math.abs(side).toFixed(1)} m/s`); }
     }
   }
   Math.random = real; const pc = (a, b) => (a / Math.max(1, b) * 100).toFixed(0) + '%';
-  return { row: `${type.padEnd(10)} ${(N.sp / Math.max(1, N.n)).toFixed(1)} m/s  slide ${pc(N.slide, N.down)} (straight ahead ${pc(N.fs, N.fd)})  cross ${pc(N.cross, N.n)}  through ${pc(N.through, N.n)}  jerk ${(N.jerk / Math.max(1, N.n) * 500)  .toFixed(1)}${window.WHY ? '  ' + JSON.stringify(N.why) : ''}`, pic: film ? cv.toDataURL('image/jpeg', 0.85) : null };
+  return { row: `${type.padEnd(10)} ${(N.sp / Math.max(1, N.n)).toFixed(1)} m/s  slide ${pc(N.slide, N.down)} (straight ahead ${pc(N.fs, N.fd)})  cross ${pc(N.cross, N.n)}  through ${pc(N.through, N.n)}  sidesteps ${pc(N.sd, N.n)} (crossing in ${pc(N.sc, N.sd)})  jerk ${(N.jerk / Math.max(1, N.n) * 500)  .toFixed(1)}${window.WHY ? '  ' + JSON.stringify(N.why) : ''}`, pic: film ? cv.toDataURL('image/jpeg', 0.85) : null };
 };
 const browser = await launchSimBrowser();
 await Promise.all([0, 1].map(async () => { const page = await steppedPage(browser, 'jedi', errors); await page.evaluate(w => { window.WHY = w; }, !!process.env.WHY); for (let type; (type = LIST.shift());){ const r = await page.evaluate(run, { type, film: !!out, ROWS: +(process.env.ROWS || 2) }); console.log(r.row); if (r.pic) writeFileSync(`${out}/${type}.jpg`, Buffer.from(r.pic.split(',')[1], 'base64')); } }));

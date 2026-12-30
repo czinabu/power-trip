@@ -42,8 +42,17 @@ try {
       ok('the Obi-Ani clears the floor and his legs' + (run ? ' on the run' : ''), on >= 0 && least[0] > 0.2 && least[1] > 0.1 && least[0] < 9, [on, ...least]);
     }
     salutes.soresu.length = 0; salutes.soresu.push(...both);
+    // ...and so does every one of these, both of Jar'Kai's blades with them, whose second lights a beat after the first
+    for (const f of ['djemso', 'shien', 'niman', 'juyo', 'jarkai']) for (const [v, S] of [...salutes[f]].entries()) for (const run of [false, true]){
+      const all = salutes[f].splice(0); salutes[f].push(S); wear(f); quiet(); G.yaw = 0; if (run){ key('w', true); step(40); } tap();
+      const on = upTo(() => h.salute, 20), least = [9, 9]; let one = -1, two = -1;
+      for (let i = 0; i < 90 && h.salute; i++){ if (!h.unlit && one < 0) one = i; if (!h.unlit && h.offLit > 0.02 && two < 0) two = i; step(); const g = __gaps(); least[0] = Math.min(least[0], g[0]); least[1] = Math.min(least[1], g[1]); } key('w', false);
+      ok(`${f} ${v + 1} clears the floor and his legs` + (run ? ' on the run' : ''), on >= 0 && least[0] > 0.05 && least[1] > 0.05 && least[0] < 9, [on, ...least]);
+      if (S.light2) ok(`jarkai ${v + 1}: the second blade lights after the first`, one >= 0 && Math.abs(two - one - (S.light2 - S.light) * 60) < 5 && h.offLit === 1, [one, two, h.offLit]);
+      salutes[f].length = 0; salutes[f].push(...all);
+    }
     quiet(); G.igniteShow = false; key('5', true); step(20); ok('SHORT never plays it', !h.salute && !h.unlit); key('5', false); G.igniteShow = true;
-    fresh(); wear('niman'); quiet(); tap(); step(12); ok('a form without one lights as before', !h.salute && !h.unlit);
+    fresh(); wear('vaapad'); quiet(); tap(); step(12); ok('a form without one lights as before', !h.salute && !h.unlit);
 
     // walking through it costs nothing: as far as with the quick draw
     wear('makashi');

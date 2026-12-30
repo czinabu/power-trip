@@ -55,6 +55,7 @@ export function readPose(hero){
   const fx = {
     wd: hero === player && woodOn() ? 1 : undefined,   // their blades are wooden (game/wood.js)
     blade: B && B.blade.visible ? 1 : 0, bc: B ? B.glow.material.color.getHex() : 0,
+    o2: hero.offLit === 0 ? 1 : undefined,   // Jar'Kai's second blade not lit yet (player/holster.js stepSecond)
     staff: saberIsStaff(hero) ? 1 : 0,   // the saber staff's long hilt and second blade (model/weapons.js)
     fm: G.hero === 'jedi' ? G.stance : '',   // the form, so their ignite and retract carry its hum's pitch (audio/saber.js HUM_PITCH)
     dark: hero.darkBlades && hero.darkBlades[0].visible ? 1 : 0,
@@ -148,7 +149,7 @@ function applyGear(hero, pose){
     B.light.intensity = fx.blade ? PARTNER_LIGHT : 0;   // dimmed, never hidden: a light switching off recompiles shaders
     setSaberStaff(hero, !!fx.staff, false);   // (their staff, not ours: the local hero's own state is left alone)
     if (hero.saberBladeRoot) hero.saberBladeRoot.userData.dual = !!(hero.offSaber && hero.offSaber.node.visible);   // (Jar'Kai: their second saber came with the gear)
-    if (hero.offSaber){ hero.offSaber.blade.visible = hero.offSaber.glow.visible = !!fx.blade; }
+    if (hero.offSaber){ hero.offSaber.blade.visible = hero.offSaber.glow.visible = !!fx.blade && !fx.o2; }
   }
   if (hero.darkBlades) for (const b of hero.darkBlades) b.visible = !!fx.dark;
   asWood(fx.wd, () => bladeSound(hero, fx));

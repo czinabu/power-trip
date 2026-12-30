@@ -51,7 +51,7 @@ const SHOTO_G = {};
 for (const k in SHOTO_GUARDS){ SHOTO_G[k] = {}; for (const key in SHOTO_GUARDS[k]) SHOTO_G[k][key] = { ...vecPose(SHOTO_GUARDS[k][key]), mixed: true }; }
 // the guard set a hand pose is drawn from: the grip's for the form, with a mixed-grip Jar'Kai's own guards laid over it,
 // and a shoto's over those
-function guardSet(held, grip, form){
+export function guardSet(held, grip, form){
   const G0 = (GUARDS[grip] && (GUARDS[grip][form] || GUARDS[grip].niman)) || GUARDS.regular.niman;
   const og = offGripIn(held, grip), D = og !== grip && DUAL_G[grip + '/' + og];
   const T = shotoIn(held) && SHOTO_G[grip + '/' + og];

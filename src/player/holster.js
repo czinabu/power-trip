@@ -9,11 +9,13 @@ import { floater } from '../fx/floaters.js';
 import { extendBlade } from '../fx/trail.js';
 import { startFlourish, flourishing, reachK } from './anim/ease.js';
 import { startHandoff } from './anim/handoff.js';
+import { saluteFrom } from './anim/salute.js';
 import { inCombat } from './mobility.js';
 import { showBanner } from '../ui/banners.js';
 import { weaponUnlocked, MANDO_WEAPONS } from '../data/mando.js';
 import { playerPos, heldGrip } from './helpers.js';
-import { SALUTE, SALUTES } from '../data/salutes.js';
+import { SALUTE, SALUTES, SALUTE_GRIP } from '../data/salutes.js';
+import { isDual, offGrip } from '../data/forms.js';
 import { cancelSwing } from './jedi/combat.js';
 import { switchWeapon, syncWeaponMesh } from './mando/weapons.js';
 import { SABER_LIGHT, FIST } from './model/weapons.js';
@@ -98,7 +100,7 @@ function setUnlit(on, flourish = true){   // (flourish: the hilt spin; a fight m
     startFlourish(-1);   // the hilt turned over in the fingers as it goes
     S.retract(bladeKind(), null, true);
   } else {
-    player._reachHold = reachK();   // (the hand rises from wherever the reach had it, not from the thigh: anim/ease.js)
+    if (!player.salute) player._reachHold = reachK();   // (the hand rises from wherever the reach had it, not from the thigh: anim/ease.js. A salute took it as it began)
     player.reach = null; player.stowPend = false; player.stowed = false; player.manualDraw = false;   // (a fight move: straight into the hand)
     syncHolster();
     extendBlade(1);   // the blade runs up out of the emitter
@@ -129,18 +131,26 @@ function pressed(){
   }
   return false;
 }
-const canSalute = () => G.hero === 'jedi' && !isGunner() && G.igniteShow && !!SALUTES[G.stance] && heldGrip() === 'regular' && !busy() && !pressed();
+const canSalute = () => G.hero === 'jedi' && !isGunner() && G.igniteShow && !!SALUTES[G.stance] && heldGrip() === (SALUTE_GRIP[G.stance] || 'regular') && (!isDual(G.stance) || offGrip(G.stance) === 'regular') && !busy() && !pressed();
 const dueSalute = () => canSalute() && SAL.clock - SAL.last > SALUTE.again;
 function startSalute(){   // the hilt is in the hand, unlit
   const all = SALUTES[G.stance], was = SAL.was[G.stance] ?? -1;
   const v = SAL.was[G.stance] = was < 0 ? 0 : (was + 1 + Math.floor(Math.random() * (all.length - 1))) % all.length;   // (never the same one twice running)
   player._reachHold = reachK(); player.reach = null; player.stowPend = false; player.manualDraw = false;
-  player.salute = { form: G.stance, S: all[v], v, t: 0, lit: false, air: 0 };
+  player.salute = { form: G.stance, S: all[v], v, t: 0, lit: false, air: 0 }; saluteFrom();
   SAL.last = SAL.clock;
+}
+// Jar'Kai's second blade, lit a beat after the first (data/salutes.js light2): how far out it is (0 to 1), read by model/weapons.js
+// syncOffSaber. Without a salute it is always as far out as the first: one cut short brings it up at once
+function stepSecond(L, dt){
+  const at = L && L.S.light2;
+  if (at && L.t + dt < at){ player.offLit = 0; return; }
+  if (at && player.offLit === 0) S.ignite(bladeKind(), null, true);
+  if ((player.offLit ?? 1) < 1) player.offLit = Math.min(1, player.offLit + dt / (at ? 0.2 : 0.08));
 }
 function stepSalute(dt){
   SAL.clock += dt;
-  const L = player.salute; if (!L) return;
+  const L = player.salute; stepSecond(L, dt); if (!L) return;
   if (busy() || L.form !== G.stance){ player.salute = null; if (bladeUnlit()) setUnlit(false, false); return; }
   L.t += dt;
   if (!L.lit && L.t >= L.S.light){ L.lit = true; setUnlit(false, false); }
@@ -380,7 +390,7 @@ export function updateBladeAuto(dt){
   const arrived = fight && !AUTO.fight;   // a fight just came to you
   AUTO.fight = fight;
   if (!G.calm) AUTO.calmDone = false;
-  if (G.mode !== 'play' || G.cutscene || isTrooper() || player.downed) { AUTO.quiet = 0; player.salute = null; return; }
+  if (G.mode !== 'play' || G.cutscene || isTrooper() || player.downed) { AUTO.quiet = 0; player.salute = null; player.offLit = 1; return; }
   stepSalute(dt); stepReach(dt);
   if (shared.handsFull){ AUTO.quiet = 0; return; }   // (a moment of the story, game/held.js: it says for itself whether the blade is lit)
   if (arrived && bladeUnlit() && !player.manualDraw){

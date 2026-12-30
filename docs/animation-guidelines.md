@@ -405,7 +405,8 @@ troopers' body: foes, the squad, civilians).
 ## Lighting the blade
 
 Off the belt, a form with an entry in `src/data/salutes.js` can light its blade its own way before it settles into its ready guard:
-Makashi's fencer's salute, Soresu's Obi-Ani, Ataru's whirl off the wrist. The rest have the plain spin of the hilt (`FLOURISH` in `anim/ease.js`).
+Makashi's fencer's salute, Soresu's Obi-Ani, Ataru's whirl off the wrist, Djem So's and Shien's great swing over the shoulder, Niman's still
+centre, Juyo's snap forward, Jar'Kai's second blade a beat behind the first. The rest have the plain spin of the hilt (`FLOURISH` in `anim/ease.js`).
 
 - **It never costs anything.** It is arms only: the legs, the speed and the view carry on. An attack, a guard, a power, a step, a jump or a
   blow taken ends it on that frame with the blade lit (`stepSalute` in `src/player/holster.js`). A new move that needs the hands goes in `busy()` there.
@@ -422,7 +423,12 @@ Makashi's fencer's salute, Soresu's Obi-Ani, Ataru's whirl off the wrist. The re
   behind the head by `keepClear` and then hops to the front. `TURNS=1` on the film tool prints the hilt's turn frame by frame, where a hop shows.
 - **The wrist is what a spin turns about.** `hand` is the fist, and a fist kept still sends the wrist and the whole forearm round it. Let the hand's
   keys go round a small circle so the wrist stays put (within 10 cm a turn), and move the arm only between turns. `TURNS=1` prints where the wrist is.
-  Judge how fluid it is from a gif of every frame (`HZ=50 SMOOTH=1 FRAMES=1`): one that skips frames looks jerky whatever the pose does.
+  On the run his chest leans, so a blade passing ahead of him points lower than it does standing: keep it level or above there.
+- **`aim: true` for one that isn't `even`** turns the hilt straight from how it hung at the belt (`saluteFrom`) into the first key. Without either,
+  the arm's joints swing it out across him first. `saluteHeld` keeps that turn from being blended a second time by `anim/inertia.js`.
+- **Two blades:** each key has an `offBlade`, and `light2` is when the second lights (`player.offLit`, sent to a partner as `o2`).
+- **Another grip:** a form plays in the grip it is drawn for (`SALUTE_GRIP`): Shien's is the reverse one.
+- Judge how fluid it is from a gif of every frame (`HZ=50 SMOOTH=1 FRAMES=1`): one that skips frames looks jerky whatever the pose does.
 - Film it from both sides, standing and with `RUN=1`: `node tools/shots/salutes.mjs <out> soresu`. Test: `npm run smoke:salute`.
 
 ## The people you duel, in their own body

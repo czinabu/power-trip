@@ -1,16 +1,39 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 /* THE WAY ROUND — between two cuts, and from a cut back to the guard, the blade has to get from one line to another that may lie half a
    turn away. The shortest way is as often as not through his neck or his back, and the test that keeps the blade out of him
-   (saber.js keepClear) then threw it from one side of the head to the other in a frame. Here the way is picked before it sets off: straight
-   there, or by one or two of the lines a swordsman turns a blade through (over the crown, out to a side, past the shin, through the
-   front), whichever is shortest and keeps the blade off him all along. */
+   (saber.js keepClear) then threw it from one side of the head to the other in a frame. Or it lays the blade back over the sword arm, where no
+   wrist holds it. Here the way is picked before it sets off: straight there, or by one or two of the lines a swordsman turns a blade
+   through (over the crown, out to a side, past the shin, through the front), whichever is shortest, keeps the blade off him all along
+   and stays in his hand. */
 import * as THREE from 'three';
 import { slerpDir } from './ik.js';
+import { DIM } from '../model/rig.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z).normalize();
-const LINES = [V(0, 1, -0.05), V(-0.7, 0.72, 0), V(0.7, 0.72, 0), V(-1, 0.1, 0.1), V(1, 0.1, 0.1), V(0, 0.25, 0.97), V(-0.7, 0.25, 0.68), V(0.7, 0.25, 0.68), V(-0.75, -0.6, 0.2), V(0.75, -0.6, 0.2), V(0, -0.5, 0.86)];
+const LINES = [V(0, 1, -0.05), V(-0.7, 0.72, 0), V(0.7, 0.72, 0), V(-1, 0.1, 0.1), V(1, 0.1, 0.1), V(0, 0.25, 0.97), V(-0.7, 0.25, 0.68), V(0.7, 0.25, 0.68), V(-0.75, -0.6, 0.2), V(0.75, -0.6, 0.2), V(0, -0.5, 0.86), V(0, 0.92, 0.38)];
 const WAY = { body: 45, floor: 8, low: -1.25, steps: 9, blade: [0.2, 0.5, 0.8, 1.1, 1.4], far: 2.4, long: 0.8 };   // what it costs: a metre of blade in him, on average; under the floor; and each radian past `far`, on top of its own length
+const OVER = new THREE.Vector3(0, 0.24, -0.1), UNDER = new THREE.Vector3(0, -0.1, 0);   // how the fist rises on the way when the blade goes over the crown, and stays low when it goes past the shin
 const turn = (a, b) => Math.acos(THREE.MathUtils.clamp(a.dot(b), -1, 1));
+/* THE HAND: a blade held forward stands 40 to 100 degrees off the forearm (0: it runs on along it), one held in reverse 70 to 180. What each
+   step costs past that: the square of how many times `over` it is, for the best of three elbows hanging as they do. A second hand,
+   `down` the hilt, holds it more loosely (`slack`) */
+const D = Math.PI / 180, HAND = { near: 40 * D, most: 95 * D, least: 60 * D, over: 20 * D, top: 12, cost: 2, fist: 0.138, down: 0.15, slack: 25 * D, elbows: [V(0.1, -1, 0), V(0.55, -0.8, -0.25), V(0.9, -0.5, -0.1)] };
+const FORE = Array.from({ length: (WAY.steps - 1) * 3 }, () => HAND.elbows.map(() => new THREE.Vector3())), _F2 = HAND.elbows.map(() => new THREE.Vector3()), _S = new THREE.Vector3(), _u = new THREE.Vector3(), _q = new THREE.Vector3(), _e = new THREE.Vector3();
+// the forearm of a hand at `h`, elbow hanging each of the ways it does
+function forearm(h, side, F){
+  const { upper: U, fore: L } = DIM; _u.copy(h).sub(_S.set(DIM.shX * side, DIM.shY, 0));
+  const r = THREE.MathUtils.clamp(_u.length() - HAND.fist, 0.25, U + L - 0.004), x = (U * U - L * L + r * r) / (2 * r), y = Math.sqrt(Math.max(0, U * U - x * x)); _u.normalize();
+  HAND.elbows.forEach((p, i) => { _q.set(p.x * side, p.y, p.z).addScaledVector(_u, -(p.x * side * _u.x + p.y * _u.y + p.z * _u.z)).normalize(); _e.copy(_u).multiplyScalar(x).addScaledVector(_q, y); F[i].copy(_u).multiplyScalar(r).sub(_e).normalize(); });
+  return F;
+}
+function forearms(ha, hb, side){
+  FORE.forEach((F, n) => { const t = ((n / 3 | 0) + 1) / WAY.steps, l = [null, OVER, UNDER][n % 3]; _p.lerpVectors(ha, hb, t); if (l) _p.addScaledVector(l, Math.sin(Math.PI * t)); forearm(_p, side, F); });
+}
+function inHand(F, d, rev, slack = 0){
+  let o = 9; for (const f of F){ const a = Math.acos(THREE.MathUtils.clamp(f.dot(d), -1, 1)); o = Math.min(o, rev ? HAND.least - a : Math.max(a - HAND.most, HAND.near - a)); }
+  o = (o - slack) / HAND.over;
+  return o > 0 ? Math.min(HAND.top, o * o) * HAND.cost : 0;
+}
 const _d = new THREE.Vector3(), _h = new THREE.Vector3(), _p = new THREE.Vector3(), _n = new THREE.Vector3();
 
 // the blade `t` of the way from a to b by way of `via` (a list of directions, or null: straight there)
@@ -21,21 +44,22 @@ export function goRound(a, via, b, t, out){
   for (const v of via){ const l = turn(was, v); if (left < l) return slerpDir(was, v, left / l, out); left -= l; was = v; }
   return slerpDir(was, b, Math.min(1, left / Math.max(1e-3, turn(was, b))), out);
 }
-/* the way from blade a (the fist at ha) to blade b (at hb). `lift`: how the fist rises on the way when the blade goes over the crown.
-   `depth(p, out)`: how deep a point stands in his body · `far`: a saber staff, whose other blade leaves the far end of the hilt. Returns the
-   lines it goes by, `over` set where the fist should rise */
-export function wayRound(a, b, ha, hb, lift, depth, far){
-  let best = null, lo = Infinity;
+/* the way from blade a (the fist at ha) to blade b (at hb). `depth(p, out)`: how deep a point stands in his body · `far`: a saber staff, whose
+   other blade leaves the far end of the hilt · `rev`: held in the reverse grip · `side`: 1 the sword hand, -1 the other · `two`: the other
+   hand is on the hilt all the way. Returns the lines it goes by, and `lift`, how far the fist leaves its own way in the middle of it (or null) */
+const lifted = via => via.some(v => v.y > 0.6 && v.z < 0.1) ? 1 : via.some(v => v.y < -0.55) ? 2 : 0;
+export function wayRound(a, b, ha, hb, depth, far, rev, side = 1, two = false){
+  let best = null, lo = Infinity; forearms(ha, hb, side);
   const cost = via => {
     let len = 0, was = a; for (const v of via){ len += turn(was, v); was = v; } len += turn(was, b);
-    const over = via.some(v => v.y > 0.6); let c = len + Math.max(0, len - WAY.far) * WAY.long;
+    const up = lifted(via), lift = [null, OVER, UNDER][up]; let c = len + Math.max(0, len - WAY.far) * WAY.long;
     for (let i = 1; i < WAY.steps && c < lo; i++){
-      const t = i / WAY.steps; goRound(a, via, b, t, _d); _h.lerpVectors(ha, hb, t); if (over) _h.addScaledVector(lift, Math.sin(Math.PI * t));
+      const t = i / WAY.steps; goRound(a, via, b, t, _d); _h.lerpVectors(ha, hb, t); if (lift) _h.addScaledVector(lift, Math.sin(Math.PI * t));
       let worst = 0, low = 0;
       if (far) for (const s of WAY.blade) worst = Math.max(worst, depth(_p.copy(_h).addScaledVector(_d, -s - 0.4), _n));
       if (far) low = Math.max(0, WAY.low - _p.y);
       for (const s of WAY.blade) worst = Math.max(worst, depth(_p.copy(_h).addScaledVector(_d, s), _n));
-      c += (WAY.body * worst + WAY.floor * Math.max(low, WAY.low - _p.y)) / WAY.steps;
+      c += (WAY.body * worst + WAY.floor * Math.max(low, WAY.low - _p.y) + inHand(FORE[(i - 1) * 3 + up], _d, rev) + (two ? inHand(forearm(_p.copy(_h).addScaledVector(_d, -HAND.down), -side, _F2), _d, false, HAND.slack) : 0)) / WAY.steps;
     }
     return c;
   };
@@ -45,6 +69,6 @@ export function wayRound(a, b, ha, hb, lift, depth, far){
     for (const v of LINES) go([v]);
     for (const v of LINES) for (const w of LINES) if (v !== w && turn(v, w) < 2.3) go([v, w]);
   }
-  best.over = best.some(v => v.y > 0.6);
+  best.lift = [null, OVER, UNDER][lifted(best)];
   return best;
 }

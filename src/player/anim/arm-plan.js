@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { DIM } from '../model/rig.js';
 import { saberFistAt, hiltTurn } from '../model/weapons.js';
-import { bodyCost, TORSO } from './ik.js';
+import { bodyCost, TORSO, LOOSE_WRIST } from './ik.js';
 import { WRIST, wristAt, wristSet } from './wrist.js';
 
 const V = () => new THREE.Vector3(), clamp = THREE.MathUtils.clamp, DEG = Math.PI / 180;
@@ -35,21 +35,22 @@ for (const s of [1, -1]){
   LIES[s] = [V().set(0, -1, 0).applyQuaternion(rest), V().set(0, 1, 0).applyQuaternion(rest)];
 }
 /* THE EASIEST HOLD, KNOWN BY HEART — for every way a blade can lie to the forearm, what the easiest turn of the wrist for it costs and how far the forearm is rolled in it,
-   the sphere of ways laid out on a square (the forearm's own way in its middle). The sword hand's: the other one's is its mirror image */
-const GRID = 33, EASY = LIES[1].map(g => {
+   the sphere of ways laid out on a square (the forearm's own way in its middle). In the forward grip, in the reverse one, and for the second hand, which holds
+   the hilt loosely. The sword hand's: the other one's is its mirror image */
+const GRID = 33, EASY = [...LIES[1], LIES[1][0]].map((g, n) => { const loose = n === 2 ? LOOSE_WRIST.loose : 0;
   const cost = new Float64Array(GRID * GRID), roll = new Float64Array(GRID * GRID), w = V();
   for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++){
     let u = i / (GRID - 1) * 2 - 1, v = j / (GRID - 1) * 2 - 1; const y = Math.abs(u) + Math.abs(v) - 1;
     if (y > 0){ const a = (1 - Math.abs(v)) * (u < 0 ? -1 : 1); v = (1 - Math.abs(u)) * (v < 0 ? -1 : 1); u = a; }
     w.set(u, y, v).normalize();
-    let lo = Infinity, at = 0, st = WRIST.most.roll / 6; for (let r = -6; r <= 6; r++){ const c = wristAt(g, w, r * st).cost; if (c < lo){ lo = c; at = r * st; } }
-    while ((st /= 2) > 0.03) for (const r of [at - st, at + st]) if (Math.abs(r) <= WRIST.most.roll){ const c = wristAt(g, w, r).cost; if (c < lo){ lo = c; at = r; } }
+    let lo = Infinity, at = 0, st = WRIST.most.roll / 6; for (let r = -6; r <= 6; r++){ const c = wristAt(g, w, r * st, loose).cost; if (c < lo){ lo = c; at = r * st; } }
+    while ((st /= 2) > 0.03) for (const r of [at - st, at + st]) if (Math.abs(r) <= WRIST.most.roll){ const c = wristAt(g, w, r, loose).cost; if (c < lo){ lo = c; at = r; } }
     cost[j * GRID + i] = lo; roll[j * GRID + i] = at;
   }
   return { cost, roll };
 });
 const _dn = V(), _u = V(), _x = V(), _y = V(), _E = V(), _f = V(), _W = V(), _T = V(), _ix = V(), _iz = V(), _w = V(), _fo = V(), _n = V(), _off = V(), _q = new THREE.Quaternion();
-let arm = 1, g = null, fist = null, easy = null, rolled = 0;
+let arm = 1, g = null, fist = null, easy = null, rolled = 0, slack = 0;
 /* the arm to the fist `p.h` with its elbow at `q` round the ring (0: as low as it goes) and the wrist `_off` from the fist: the elbow (_E),
    the forearm (_f), and the blade as the elbow sees it (_w) */
 function ring(p, q){
@@ -68,7 +69,7 @@ function ring(p, q){
 }
 // the wrist turned to hold the blade with the forearm rolled `ta`: where that puts it from the fist
 function hand(ta){
-  const o = wristAt(g, _w, ta); wristSet(ta, o.bx, o.bz, _q);
+  const o = wristAt(g, _w, ta, slack); wristSet(ta, o.bx, o.bz, _q);
   _fo.copy(fist).applyQuaternion(_q); _off.set(0, 0, 0).addScaledVector(_ix, _fo.x).addScaledVector(_f, -_fo.y).addScaledVector(_iz, _fo.z);
 }
 // what the easiest turn of the wrist for the blade at `_w` costs, its roll in `rolled`
@@ -116,7 +117,7 @@ const moveCost = (d2, dt) => PLAN.move * d2 / (PLAN.elbow * PLAN.elbow * dt * FR
 function moment(p, q, ta, rest, w){
   _off.subVectors(p.h, p.S).setLength(HAND);
   ring(p, q); hand(ta); ring(p, q);
-  return wristCost(wristAt(g, _w, ta).cost) + elbowCost(p, rest, w);
+  return wristCost(wristAt(g, _w, ta, slack).cost) + elbowCost(p, rest, w);
 }
 const NEAR = new Float64Array(MOST), COST = new Float64Array(MOST * NQ), ELB = new Float64Array(MOST * NQ * 3), ROLL = new Float64Array(MOST * NQ), BACK = new Int8Array(MOST * NQ * NQ), RC = new Float64Array(MOST * NR), RB = new Int8Array(MOST * NR);
 const WAY = [0, 1].map(() => ({ c: new Float64Array(NQ * NQ), x: new Float64Array(NQ * NQ), y: new Float64Array(NQ * NQ), z: new Float64Array(NQ * NQ) }));   // (the way so far by its last two elbows, the newer first, and the speed between them)
@@ -150,9 +151,9 @@ function through(n, pts, from){
 }
 /* `s`: 1 the sword arm, -1 the other · `rev`: its blade is in the reverse grip · `pts`: [{ h, d, S, dt }] the fist, the blade, the shoulder, and the time since
    the last (s) · `from`: { e, u, v, roll } the arm as it is at the first, v how fast its elbow is going · `rest`: the guard's elbow (a direction). Returns [{ u, roll }],
-   u the way the elbow stands off the line from shoulder to wrist */
-export function planArm(s, rev, pts, from, rest){
-  arm = s; g = LIES[s][rev ? 1 : 0]; fist = FIST[s]; easy = EASY[rev ? 1 : 0];
+   u the way the elbow stands off the line from shoulder to wrist. `loose`: it is the second hand on the other one's hilt */
+export function planArm(s, rev, pts, from, rest, loose){
+  arm = s; g = LIES[s][rev ? 1 : 0]; fist = FIST[s]; easy = EASY[loose ? 2 : rev ? 1 : 0]; slack = loose ? LOOSE_WRIST.loose : 0;
   const n = Math.min(pts.length, MOST); let all = 0; for (let i = 1; i < n; i++) all += pts[i].dt;
   for (let i = 1, t = 0; i < n; i++){ t += pts[i].dt; NEAR[i] = Math.max(0, 1 - (all - t) / (all * 0.3)); }   // (the guard has its say over the last third)
   // every elbow at every moment, the wrist as easy for it as it can be
@@ -173,7 +174,7 @@ export function planArm(s, rev, pts, from, rest){
     const p = pts[i], q = out[i].q; _off.subVectors(p.h, p.S).setLength(HAND); ring(p, q); easiest(); hand(rolled); ring(p, q);
     for (let r = 0; r < NR; r++){
       let lo = Infinity, x0 = 0; if (i === 1) lo = rollCost(R0 + r * DR - from.roll, p.dt); else for (let x = 0; x < NR; x++){ const c = RC[(i - 1) * NR + x] + rollCost((r - x) * DR, p.dt); if (c < lo){ lo = c; x0 = x; } }
-      RC[i * NR + r] = lo + wristCost(wristAt(g, _w, R0 + r * DR).cost); RB[i * NR + r] = x0;
+      RC[i * NR + r] = lo + wristCost(wristAt(g, _w, R0 + r * DR, slack).cost); RB[i * NR + r] = x0;
     }
   }
   let best = 0; for (let r = 1; r < NR; r++) if (RC[(n - 1) * NR + r] < RC[(n - 1) * NR + best]) best = r;

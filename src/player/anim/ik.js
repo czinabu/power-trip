@@ -120,6 +120,7 @@ export function arcLerp(a, b, t, pivot, out){
    hilt). Call after the arm is posed; `chest` and the arm need up-to-date world matrices. */
 export const WRIST_LIMITS = { twist: 2.3, bend: 1.15, side: 0.62 };
 export const SWORD_WRIST = { natural: true, roll: null }, SECOND_WRIST = { natural: true, roll: null };   // (a saber in a cut, and the second hand on it: the turn a real wrist would take, anim/wrist.js, instead of the hand kept in line with the forearm; `roll`: what the cut has planned)
+export const LOOSE_WRIST = { natural: true, roll: null, loose: 35 * Math.PI / 180 };   // (…and the second hand in a cut, which holds the end of the hilt loosely: it lies aslant in the fingers by up to about this much)
 const TWIST_BAND = 1.6;   // past this roll either way (rad) the forearm keeps the way round it already turned
 const _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3(), _e3 = new THREE.Vector3(), _f1 = new THREE.Vector3(), _f2 = new THREE.Vector3(), _f3 = new THREE.Vector3();
 const _mA = new THREE.Matrix4(), _mB = new THREE.Matrix4(), _qW = new THREE.Quaternion(), _qT = new THREE.Quaternion(), _qS = new THREE.Quaternion(), _qR = new THREE.Quaternion();
@@ -137,7 +138,7 @@ export function holdAim(chest, wr, node, axis, dir, rest, upAxis = null, upHint 
   const want = _f1.copy(dir).applyQuaternion(_q2).normalize();
   const g = _e1.copy(axis).applyQuaternion(rest).normalize();   // the held axis in the wrist's frame, the wrist straight
   if (lim.natural){
-    wristTurn(g, want, lim.roll ?? memo._holdTa ?? null, _qW, lim.roll == null ? undefined : WRIST.plan); memo._holdTa = wristTurn.roll;
+    wristTurn(g, want, lim.roll ?? memo._holdTa ?? null, _qW, lim.roll == null ? undefined : WRIST.plan, lim.loose); memo._holdTa = wristTurn.roll;
     const ref = memo._holdRef || (memo._holdRef = new THREE.Vector3());
     ref.copy(HAND).applyQuaternion(_qW).addScaledVector(want, -ref.dot(want)); if (ref.lengthSq() > 1e-6) ref.normalize(); else ref.copy(ALT);
     return layHilt(wr, node, g, want, rest, memo, rate);

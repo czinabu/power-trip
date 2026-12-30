@@ -59,7 +59,7 @@ const props = [];   // the blades thrown down: { e, prop, node }
 // a blow left this foe beaten (enemies/damage.js): a duellist yields, once, if it holds a blade it can throw down
 export function foeBeaten(e){
   if (e.wanted) return gaveUp(e);
-  if (e.yielded || e.dead || e.net || !e.dp || e.converted || e.sparring || e.hpFloor || e.dmgRule || e.fin || e.warbringer || e.disarm) return;
+  if (e.yielded || e.dead || e.net || !e.dp || e.converted || e.sparring || e.spar || e.hpFloor || e.dmgRule || e.fin || e.warbringer || e.disarm) return;
   if (!e.maxHp || e.hp >= e.maxHp * MERCY.yieldAt || G.training || G.hub || woodOn()) return;   // (with wooden sabers it yields when it is beaten: enemies/damage.js)
   const w = weapon(e);
   if (!w || !w.visible) return;

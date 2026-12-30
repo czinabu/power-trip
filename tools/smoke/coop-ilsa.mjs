@@ -46,6 +46,19 @@ async function toMorning(pick){
 }
 
 const PLAYS = {
+  // the last lesson: the guest sends a bolt back and raises a stone, the host stands under the blade, and both see the host knighted
+  async lesson(){
+    await pair.chapter('last-lesson', 1); await forget(); await all('!!GAME.knighting().vael', 30, 'Vael on his feet'); await until(pair.host, 'GAME.knighting().st === "fly"', 60, 'the remotes');
+    await until(pair.guest, 'GAME.knighting().R.rem.length > 0', 5, 'the remotes on the guest\'s screen');
+    await each(pair.guest, '() => { const r = GAME.knighting().R.rem.find(r => !r.dead); if (r) C.put(r.x, r.z); }'); await until(pair.host, 'C.M().i === 2', 60, 'the guest putting them down'); await each(pair.guest);
+    await until(pair.guest, 'GAME.knighting().st === "lift"', 30, 'the stones');
+    await each(pair.guest, '() => { const K = GAME.knighting(), s = K.st === "lift" && K.stones[K.n]; if (s){ if (C.dist({ x: s.d.at[0], z: s.d.at[1] }) > 2.4) C.put(s.d.at[0] - 1.6, s.d.at[1] - 0.8); C.hold(true); } else C.hold(false); }');
+    await until(pair.host, 'C.M().i === 3', 36, 'the guest raising all three'); await each(pair.guest); await pair.guest.evaluate(() => C.hold(false));
+    await until(pair.host, 'GAME.knighting().st === "come" || GAME.knighting().st === "tell"', 60, 'his blade'); await until(pair.guest, '!!(GAME.knighting().vael && GAME.knighting().vael.lit)', 5, 'it on the guest\'s screen');
+    await each(pair.host, hands); await until(pair.host, () => C.H().id === 'knighting', 80, 'the knighting'); await inIt('knighting'); need(!(await pair.guest.evaluate(() => GAME.work().at)), 'the guest is asked to kneel too');
+    const lines = await pair.host.evaluate(() => C.H().P.beats.filter(b => b.say).map(b => b.say)); await all('C.H().id !== "knighting"', 90, 'the end of it'); await read(lines); await all('C.free()', 10, 'hands back'); await each(pair.host); await until(pair.host, 'C.done()', 40, 'the end of the lesson'); await until(pair.guest, '!GAME.missionState().o', 10, 'the end of it on the guest\'s screen');
+    return 'the guest did two of the three, and saw the host knighted';
+  },
   // she is on both screens; the guest finishes the one she leaves; and the gate is as open on the guest's as on the host's
   async steps(){
     await pair.chapter('siege'); await all(`!!C.mate('${ILSA}')`, 40, 'Ilsa'); await until(pair.host, () => GAME.steps().st === 'first', 20, 'the first of it');

@@ -123,6 +123,7 @@ import { routePlan } from '../world/routes.js';
 import { chapterCharge } from '../ui/assignments-ui.js';
 import { makeGuardian, stepGuardian, dropGuardian, guardianWire } from '../allies/guardian.js';
 import { dockDue, playDock, dockOn } from './dock.js';
+import { TRIAL_KIND, bindKnighting, updateKnighting, clearKnighting, skipTrial, trialFrac } from './knighting.js';
 import { ABOARD_KIND, bindFerry, updateFerry, clearFerry, skipFerry, ferrySpot, ferryFrac, ferryPull } from './last-ferry.js';
 import { TONE_KIND, ROLL_KIND, bindOpenDoor, updateOpenDoor, clearOpenDoor, skipOpenDoor, openDoorSpot, openDoorFrac } from './open-door.js';
 import { REACH_KIND, RAMPS_KIND, bindAfterYou, updateAfterYou, clearAfterYou, skipAfterYou, afterYouSpot, afterYouFrac } from './after-you.js';
@@ -252,7 +253,7 @@ function clearMission(){
   clearSnatch();
   clearFinding();
   clearTrail();
-  clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship();
+  clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting();
   clearEndings(); endMop();
   clearFront(); clearHeavyDoor();
   clearRide();
@@ -984,7 +985,7 @@ const KINDS = {
         const edge = M.carry && M.carry.edge && o.edge, sc = s.scar = scarsOn(o.name), q = o.quarry && heroKey(M.def.quarry), kick = q ? q.kicker : o.kicker;
         const scarKick = sc && (kick ? kick + ' · ' : '') + 'WOUNDED AT ' + sc.where.toUpperCase();
         s.foe = o.quarry ? spawnQuarryFoe(o, null, scarKick) : spawnInquisitor(o, o.at, { line: heroText((edge && edge.line) || o.line), kicker: scarKick || o.kicker });
-        stepIn(s.foe);
+        stepIn(s.foe); if (o.spar) s.foe.spar = s.foe.leaves = true;   // (a bout, not a fight: beaten, she yields. enemies/damage.js)
         if (edge && edge.hp) s.foe.hp = Math.round(s.foe.maxHp * edge.hp);   // (won before it began: the objective before it said so)
         if (sc) woundFoe(s.foe, o, sc);
         if (rageCk && rageCk.id === M.def.id && rageCk.i === M.i){   // the second half, again (retryMission)
@@ -1021,7 +1022,8 @@ const KINDS = {
         if (hostilesAlive() + G.spawnQueue.length < o.trickle.cap + 1) queueGroup(o.trickle.group, { at: o.from && (() => arcSpawn(o.from[0], o.from[1])) });
       }
       setObjectiveHud({ kicker: M.kick, title: o.title, frac: gone ? 0 : e.hp / e.maxHp, status: (o.twist && twistStatus()) || nameNow(o), warn: true });
-      if (gone){ showBanner(nameNow(o) + ' FALLS', '', 2.2); clearScars(o.name); return true; }
+      if (gone && o.spar && (s.bowT = (s.bowT ?? 1.5) - dt) > 0) return;   // (on her knees, and nobody the worse for it)
+      if (gone){ showBanner(nameNow(o) + (o.spar ? ' YIELDS' : ' FALLS'), '', 2.2); clearScars(o.name); return true; }
     },
   },
   infiltrate: INFILTRATE,   // get in unseen: guards, cameras and lights with sight cones, and the alarm (game/infiltrate.js)
@@ -1089,6 +1091,9 @@ bindFinding({ mark(m){ M.markers.push(m); return m; }, kick: () => M.kick, voice
 KINDS.snatch = SNATCH_KIND;
 // VAEL SHUTS THE DOOR (game/last-ship.js): the run to the last ship at the Ember Academy
 KINDS.lastship = LAST_KIND;
+// VAEL'S THREE TRIALS, and the knighting (game/knighting.js): the Jedi's prologue, after the bout with Ilsa
+KINDS.trial = TRIAL_KIND;
+bindKnighting({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR) });
 // AFTER YOU (game/after-you.js): the search of the landing, and what happens at the ramp when it is won
 KINDS.reach = REACH_KIND; KINDS.ramps = RAMPS_KIND;
 bindAfterYou({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR), lift: () => { if (shared.refugeShip) liftOff(); }, gone: () => shipGone(),
@@ -1815,6 +1820,7 @@ function objectiveFrac(o, s){
     case 'cradle': return cradleFrac();
     case 'tone': case 'roll': return openDoorFrac(o);
     case 'aboard': return ferryFrac();
+    case 'trial': return trialFrac();
     case 'snatch': return snatchFrac();
     case 'brothers': case 'ramp': case 'loose': case 'corps': case 'word': case 'liftdoor': return trooperFrac(o);
     case 'ride': return rideFrac(o, s);
@@ -2009,7 +2015,7 @@ function updateMissionHost(dt){
   updateSnatch(dt, false);
   updateTrooperStory(dt, M.def, M.i, !!M.o, false);
   updateAfterYou(dt, M.def, M.i); updateOpenDoor(dt, M.def, M.i); updateFerry(dt, M.def, M.i);
-  updateWarship(dt, M.def, M.i, M.s, !!M.o);
+  updateWarship(dt, M.def, M.i, M.s, !!M.o); updateKnighting(dt, M.def, M.i, false);
   updateReturns(dt, M.def, M.i, !!M.o, false);   // (a choice from an earlier chapter: game/returns.js)
   updateTrail(dt, false);   // (it goes on after the last objective: what he left there is for the quiet: game/aftermath.js)
   if (M.panelT > 0 && (M.panelT -= dt) <= 0) hidePanel();
@@ -2073,7 +2079,7 @@ export function skipObjective(){
   else if (M.o.kind === 'lastship'){ clearInHand(); completeObjective(); }
   else if (skipTrooperStory(M.o.kind)) completeObjective();
   else if (skipAfterYou(M.o.kind) || skipOpenDoor(M.o.kind) || skipFerry(M.o.kind)) completeObjective();
-  else if (skipWarship(M.o.kind)) completeObjective();
+  else if (skipWarship(M.o.kind) || skipTrial(M.o.kind)) completeObjective();
   else if (M.o.kind === 'snatch'){ clearSnatch(); clearFinding(); completeObjective(); }   // (it has gone, and him with it)
   else completeObjective();
   return true;
@@ -2216,7 +2222,7 @@ export function coopMissionSync(ms){
     endTwist(true);
     endInfiltrate();
     clearWalker();
-    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
+    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
   }
   if (ms.i !== M.i){
     const handed = M.i >= 0 && ms.i === M.i + 1;
@@ -2284,7 +2290,7 @@ function updateMissionGuest(dt){
   updateSnatch(dt, true);
   updateTrooperStory(dt, M.def, Math.max(0, M.i), !!M.o, true);
   updateAfterYou(dt, M.def, Math.max(0, M.i)); updateOpenDoor(dt, M.def, Math.max(0, M.i)); updateFerry(dt, M.def, Math.max(0, M.i));
-  updateWarship(dt, M.def, Math.max(0, M.i), null, !!M.o);
+  updateWarship(dt, M.def, Math.max(0, M.i), null, !!M.o); updateKnighting(dt, M.def, Math.max(0, M.i), true);
   updateReturns(dt, M.def, Math.max(0, M.i), !!M.o, true);
   updateTrail(dt, true);
   guestEvacuees(ms, dt);

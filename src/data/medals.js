@@ -146,6 +146,7 @@ export const PAR = {
   front: 200,                     // three stretches, three lines each, their pushes and the charge
   ride: { narrows: 58, skiff: 62, courier: 55 },   // a leg of the speeder chase (data/speeder.js): the road goes by at its own speed
   walker: 80,                     // the walker takedown: three legs tangled, the neck charge, the fall
+  trial: 45,                      // one of Vael's three, before he knights you (data/knighting.js)
   lastship: 40,                   // the run to the last ship, and the door (data/last-ship.js)
   brothers: 110,                  // two nests and what happens at the third tree (data/midnight.js)
   liftdoor: 60,                   // to the stack, and what the Captain says there (data/lift-door.js)
@@ -185,6 +186,7 @@ function objCost(o, def, S){
     case 'front': return FRONTS[o.map].par || PAR.front;
     case 'snatch': return PAR.snatch;
     case 'lastship': return PAR.lastship;
+    case 'trial': return PAR.trial;
     case 'brothers': return PAR.brothers;
     case 'ramp': return PAR.ramp;
     case 'loose': return PAR.loose;

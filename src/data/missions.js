@@ -1059,11 +1059,12 @@ export const MISSIONS = {
   },
   // THE LAST LESSON (the Jedi's prologue): the temple dojo on Jedha, the night before the siege. A practice duel with
   // Ilsa Venn, who will open the temple gate to the Empire before morning. Short, low stakes, and it teaches the duel.
+  // Then Vael's three trials, and he makes a Knight of you.
   'last-lesson': {
     id: 'last-lesson',
     title: 'THE LAST LESSON',
-    campaignOnly: true, heroes: ['jedi'],
-    blurb: 'spar with Ilsa the night before the siege',
+    campaignOnly: true, heroes: ['jedi'], routes: false,
+    blurb: 'spar with Ilsa, and be made a Knight, the night before the siege',
     level: { name: 'PROLOGUE — THE TEMPLE DOJO', sub: 'Jedha. The night before.',
              arena: 60, floor: 0x6a3020, fog: 0x2a1a14, sky: 0x1a0e0a, layout: 'dojo', waves: [], hazards: {} },
     start: [0, 8, Math.PI],
@@ -1075,13 +1076,17 @@ export const MISSIONS = {
         task: 'Win the sparring match',
         enter: 'Ilsa thumbs her training blade to life.', kicker: 'SPARRING',
         line: 'Guard up. You always drop it when you are tired.',
-        foe: 'acolyte', form: 'djemso', name: 'ILSA VENN', hp: 2, dmg: 0.45, scale: 1.0, tint: 0x4a7ad2, at: [0, -4],
+        foe: 'acolyte', spar: true, form: 'djemso', name: 'ILSA VENN', hp: 2, dmg: 0.45, scale: 1.0, tint: 0x4a7ad2, at: [0, -4],
         duel: { feint: 0.25, chain: 2, counter: 0.3 },
         run: { marks: [1, 0.42], teach: true },   // one, two, and wait for it: her own string, counted out loud (data/ilsa.js)
         // she thinks you're getting comfortable: two training remotes, and she stands back to watch (game/twists/remotes.js)
         twist: { kind: 'remotes', marks: [0.64], line: 'Send their bolts back, or get close and cut them down.' } },
+      // ...and Vael keeps you on the mat: three short trials, and the last ends in the knighting (game/knighting.js, data/knighting.js)
+      { kind: 'trial', trial: 'skill', title: 'THE TRIAL OF SKILL', task: 'Turn the remotes\' bolts back at them' },
+      { kind: 'trial', trial: 'weight', title: 'THE TRIAL OF THE FORCE', task: 'Raise the three stones' },
+      { kind: 'trial', trial: 'still', title: 'THE TRIAL OF COURAGE', task: 'Put your blade out, and do not move' },
     ],
-    done: 'Ilsa yields, laughing. It is the last time you will hear her laugh for a long while.',
+    done: 'You are a Knight of the Order. There is nobody but Vael to see it.',
   },
   // RETURN TO JEDHA (the Jedi's Act III): the burned temple at night. Under the dais is an old Sith gate, Vexis's own road
   // to Exegol. Take the courtyard from the Inquisitors' garrison, hold the dais while the gate wakes, then face what it shows you.

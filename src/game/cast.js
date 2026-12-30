@@ -142,6 +142,8 @@ export function castFigure(name, def, opts = {}){
 const built = new Set();
 // Evictable temple room figures are not story scene instances.
 export const forgetCastFigure=F=>built.delete(F);
+// a hero the game plays itself, standing in for one of the cast (game/knighting.js): heard and captioned as one
+export const enrolCastFigure = (F) => { F.born = performance.now(); built.add(F); return F; };
 const inWorld = (g) => { let shown = true; for (let o = g; o; o = o.parent){ if (o === scene) return shown; if (o.visible === false) shown = false; } return null; };
 const _at = new THREE.Vector3();
 // everybody of the story's who is on the field and in sight, holograms too

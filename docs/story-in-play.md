@@ -28,6 +28,7 @@ your guard when you are tired. Everything below is those two things again, and t
 | Part | Where in the story | What the player does | Files |
 | --- | --- | --- | --- |
 | Her count | the lesson in the dojo, then the duel in the vault | learns it with the numbers called, and has nothing but the beat to know her by when she wears a mask | `game/her-run.js`, `data/ilsa.js` |
+| Made a Knight | the rest of the lesson in the dojo | sees her yield and walk out; turns the remotes' bolts (the last with the lamps out), raises three stones (the last with Vael on it), stands still under his blade three times; kneels in a ring of twelve dead friends' lightsabers | `game/knighting.js`, `data/knighting.js`, `game/twists/remotes.js` |
 | Someone to lose | the temple steps (`siege`) | holds the first wave beside her; she leaves the third of a big one to you, and goes to a gate alone | `game/steps.js`, `world/pilgrim-gate.js`, `data/temple-steps.js` |
 | The names | the end of `archive`, before the choice | kneels over the open Ledger and turns two leaves of it: Pell, Joss, and Ilsa is the first one in it | `game/pages.js`, `world/ledger-book.js`, `data/pages.js` |
 | The names come back | `lothal`, `chains` | follows a tune to a cell and calls her by her name; tells a boy who says he is Fourteen who he is | `game/roll-call.js`, `audio/hum.js`, `data/roll-call.js` |
@@ -41,6 +42,10 @@ your guard when you are tired. Everything below is those two things again, and t
 
 Vael fights beside you through `mustafar` (`data/missions-jedi.js`: the campaign's own copy of a mission, so the Missions page keeps
 the plain one).
+
+**The knighting.** Each of Vael's trials is an objective of its own (`kind: 'trial'`). None of them can put you down, a miss is only done again, and each lets you by in
+the end. A sparring foe (`spar: true` on a duel) yields: nobody is asked whether she lives, and she takes no cuts. In co-op anybody can turn a bolt or
+raise a stone, and it is the host's hero who is tested by the blade and knighted. Tests: `npm run smoke:ilsa` and `npm run smoke:coop-ilsa` with `ONLY=lesson`.
 
 **The Doorkeepers** are clones who defected: white plate with a yellow line over the helmet (`door` in a look: `enemies/outfit.js`). HINGE and
 WICK join the Jedi as squadmates at the end of the scene at the door, and the Jedi calls them only as a whole (`allies/battalion.js`).

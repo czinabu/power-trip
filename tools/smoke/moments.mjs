@@ -22,7 +22,7 @@ const install = () => {
   // (once it's done, whoever is left has to be seen off before what comes next: game/mopup.js)
   const tidy = () => { const s = M().s; if (s && s.over) T.clear(); };
   // …and the duel is won as ever, whatever the twist was in the middle of
-  const fell = (e) => { if (e.hpFloor === floor) e.hpFloor = 0; hit(e, 99999, 0); need(until(() => M().won || G.mode !== 'play', 900, tidy), 'the duel was not won'); };
+  const fell = (e) => { const i = M().i; if (e.hpFloor === floor) e.hpFloor = 0; hit(e, 99999, 0); need(until(() => M().won || G.mode !== 'play' || M().i !== i, 900, tidy), 'the duel was not won'); };
   // a hold's clock, moved on to a share of it; a hold's end
   const clock = (f) => { const s = M().s; s.prog = Math.max(s.prog || 0, M().o.time * f); };
   const won = (why, n = 900) => { const i = M().i; need(until(() => M().won || G.mode !== 'play' || M().i !== i, n, tidy), why); };

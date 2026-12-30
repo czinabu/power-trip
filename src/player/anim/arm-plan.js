@@ -18,7 +18,7 @@ export const PLAN = {
   easy: 0.5,                          // a wrist's cost (wrist.js) below this is no strain at all
   hang: 1, ease: 25 * DEG, give: 32 * DEG,   // how much an elbow off its hang counts, how far off is nothing, and how fast it adds up past that
   body: 60, up: 42,                  // a metre of arm sunk in the body, summed along it; a metre of elbow over both its shoulder and its wrist
-  elbow: 7, move: 1,              // m/s an elbow goes with ease, and what going at that counts
+  elbow: 7, move: 1.5,              // m/s an elbow goes with ease, and what going at that counts
   turn: 16, roll: 0.35,              // rad/s a forearm turns over with ease, and the same for it
   even: 2,                            // how often the way found is evened out over its neighbours
   rest: 1.5,                          // how much the guard's own elbow counts at the very end
@@ -88,7 +88,8 @@ function moment(p, q, ta, rest, w){
 }
 const COST = [], ELB = [], BACK = [], _run = new Float64Array(NS), _best = new Float64Array(NS);
 /* `s`: 1 the sword arm, -1 the other · `rev`: its blade is in the reverse grip · `pts`: [{ h, d, S, dt }] the fist, the blade, the shoulder, and the time since
-   the last (s) · `from`: { e, roll } the arm as it is at the first · `rest`: the guard's elbow (a direction). Returns [{ e, roll }], e the elbow from its shoulder */
+   the last (s) · `from`: { e, u, roll } the arm as it is at the first · `rest`: the guard's elbow (a direction). Returns [{ u, roll }], u the way the elbow stands off
+   the line from shoulder to wrist */
 export function planArm(s, rev, pts, from, rest){
   arm = s; g = LIES[s][rev ? 1 : 0]; fist = FIST[s];
   const n = pts.length, near = i => Math.max(0, 1 - (n - 1 - i) / (n * 0.3));   // (the guard has its say over the last third)
@@ -126,7 +127,7 @@ export function planArm(s, rev, pts, from, rest){
     _best.set(NEXT);
   }
   let at = 0; for (let x = 1; x < NS; x++) if (_best[x] < _best[at]) at = x;
-  const out = [{ e: from.e.clone(), roll: from.roll, q: 0 }];
+  const out = [{ e: from.e.clone(), u: from.u.clone(), roll: from.roll, q: 0 }];
   for (let i = n - 1; i > 0; i--){ out[i] = { e: V(), q: Math.floor(at / NR) * DQ, roll: R0 + (at % NR) * DR }; if (i > 1) at = BACK[i][at]; }
   // …and between the tries: each moment let off its grid, a little at a time
   for (let i = 1; i < n; i++){ const o = out[i]; moment(pts[i], o.q, o.roll, null, 0); o.e.subVectors(_E, pts[i].S); }
@@ -137,13 +138,16 @@ export function planArm(s, rev, pts, from, rest){
     for (const [x, y] of TRY){ const q = o.q + x * DQ * st, ta = clamp(o.roll + y * DR * st, -WRIST.most.roll, WRIST.most.roll), c = cost(q, ta); if (c < lo - 1e-6){ lo = c; o.q = q; o.roll = ta; } }
     moment(p, o.q, o.roll, null, 0); o.e.subVectors(_E, p.S);
   }
-  // …and evened out over the frames about each: an elbow has a weight of its own
+  /* …and evened out over the frames about each: an elbow has a weight of its own. Which way it stands off the line from the shoulder to the wrist is what is
+     evened, not where it is: with the arm nearly out straight it lies on that line, and says nothing of the way */
+  for (let i = 1; i < n; i++){ const o = out[i]; moment(pts[i], o.q, o.roll, null, 0); o.u = _u.clone(); o.n = _dn.clone(); }
   for (let m = 0; m < PLAN.even; m++){
-    let ax = out[0].e.x, ay = out[0].e.y, az = out[0].e.z, ar = out[0].roll;
+    _x.copy(out[0].u); let last = out[0].roll;
     for (let i = 1; i < n - 1; i++){
-      const o = out[i], b = out[i + 1], { x, y, z } = o.e, r = o.roll;
-      o.e.set((ax + 2 * x + b.e.x) / 4, (ay + 2 * y + b.e.y) / 4, (az + 2 * z + b.e.z) / 4); o.roll = (ar + 2 * r + b.roll) / 4;
-      ax = x; ay = y; az = z; ar = r;
+      const o = out[i], b = out[i + 1], r = o.roll;
+      _n.copy(_x).addScaledVector(o.u, 2).add(b.u); _n.addScaledVector(o.n, -_n.dot(o.n));
+      _x.copy(o.u); if (_n.lengthSq() > 0.04) o.u.copy(_n).normalize();
+      o.roll = (last + 2 * r + b.roll) / 4; last = r;
     }
   }
   return out;

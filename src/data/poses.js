@@ -633,7 +633,8 @@ export const SWING_STYLE = {
                load: 0.1, accel: 2.3, lag: 0.3, recover: 0.5, weight: 0.07 },   // broad two-handed sweeps that carry round the body
     // Shii-Cho finishes with the SARLACC SWEEP: a full turn with the blade held out, through everything around you
   makashi:   { hang: 0, tc: 0.13, ts: 0.29, tf: 0.56, bite: 0.03, reach: 0.8, two: false, spinHop: 0, drop: 0.02, offFlare: 1, overshoot: 0,
-               offKeys: [{ hand: [-0.52, 0.02, -0.06] }, { hand: [-0.64, 0.17, -0.1] }, { hand: [-0.67, 0.14, -0.06] }],   // the free hand stays out low to the side, opening a touch as the blade goes in
+               offKeys: { back: [{ hand: [-0.52, 0.02, -0.06] }, { hand: [-0.64, 0.17, -0.1] }, { hand: [-0.67, 0.14, -0.06] }],   // the free hand stays out low to the side, opening a touch as the blade goes in
+                 fore: [{ hand: [-0.5, 0, -0.1] }, { hand: [-0.56, -0.05, -0.3] }, { hand: [-0.54, -0.1, -0.36] }] },   // …drawn back behind him where the blade ends on that side
                twist: 0.3, finisher: { pattern: 'thrust', spin: 0, hop: 0 },
                load: 0.04, accel: 1.9, lag: 0.65, recover: 0.75, weight: 0.08 },   // small, exact, wrist-led cuts that snap back on the line
     // Makashi finishes with a full lunge: the thrust, all the body behind the point

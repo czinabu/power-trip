@@ -493,7 +493,11 @@ function cutAt(A, T, style, sw, held, k, H, B){
    the arms can hold it, as applySaberPose will have them. Which way each elbow points, and how far each forearm is turned over, moment by moment */
 const PLAN_STEP = 1 / 60, _px = new THREE.Vector3(), _pr = new THREE.Vector3(), _pl = new THREE.Vector3(), _pg = new THREE.Vector3();
 const POSED = ['hand', 'blade', 'off', 'offBlade', 'offPole', 'pole'], TOLD = ['twist', 'lean', 'offLive', 'palm'];
-const armNow = A => ({ e: new THREE.Vector3(0, -DIM.upper, 0).applyQuaternion(A.sh.quaternion), roll: THREE.MathUtils.clamp(2 * Math.atan2(A.wr.quaternion.y, A.wr.quaternion.w), -1.9, 1.9) });
+// an arm as it is: its elbow from the shoulder, the way that stands off the line to the wrist, and how far the forearm is turned over
+const armNow = A => {
+  const e = new THREE.Vector3(0, -DIM.upper, 0).applyQuaternion(A.sh.quaternion), n = new THREE.Vector3(0, -DIM.fore, 0).applyQuaternion(A.el.quaternion).applyQuaternion(A.sh.quaternion).add(e).normalize(), u = e.clone().addScaledVector(n, -e.dot(n));
+  return { e, u: u.lengthSq() > 1e-4 ? u.normalize() : e.clone().normalize(), roll: THREE.MathUtils.clamp(2 * Math.atan2(A.wr.quaternion.y, A.wr.quaternion.w), -1.9, 1.9) };
+};
 function planArms(R, A, style, sw, held, k0){
   const staff = staffIn(held), two = A.two, down = staff ? STAFF.off : 0.15, O = A.off;
   const was = POSED.map(n => saberPose[n].clone()), told = TOLD.map(n => saberPose[n]);
@@ -659,11 +663,11 @@ export function swingPose(R, held, grip, form, sw){
   saberPose.offPlan = !!second;
   if (P){
     const x = THREE.MathUtils.clamp((k - P.k0) / P.dk, 0, P.n - 1e-4), i = Math.floor(x), u = x - i, roll = L => L[i].roll + (L[i + 1].roll - L[i].roll) * u;
-    saberPose.pole.lerpVectors(P.R[i].e, P.R[i + 1].e, u); SWORD_WRIST.roll = roll(P.R);
-    if (second){ second.lerpVectors(P.L[i].e, P.L[i + 1].e, u); SECOND_WRIST.roll = roll(P.L); }
+    saberPose.pole.lerpVectors(P.R[i].u, P.R[i + 1].u, u); SWORD_WRIST.roll = roll(P.R);
+    if (second){ second.lerpVectors(P.L[i].u, P.L[i + 1].u, u); SECOND_WRIST.roll = roll(P.L); }
   } else {
-    SWORD_WRIST.roll = A.start.roR; SECOND_WRIST.roll = A.start.roL; saberPose.pole.copy(armNow(R.armR).e);
-    if (second) second.copy(armNow(R.armL).e);
+    SWORD_WRIST.roll = A.start.roR; SECOND_WRIST.roll = A.start.roL; saberPose.pole.copy(armNow(R.armR).u);
+    if (second) second.copy(armNow(R.armL).u);
   }
   if (A.two) saberPose.twoOwn = 1;
   saberPose.far = farAt(A, at, k);
@@ -702,7 +706,8 @@ export function swingPose(R, held, grip, form, sw){
   // and flings it out the other way; it opens for balance on the follow-through and returns to the guard's place
   if (A.off) dualSwing(A, k, style, sw, held);
   else if (!two){
-    const O = style.offKeys ? (style.offV || (style.offV = style.offKeys.map(vecOff))) : OFF_KEYS[A.side > 0 ? A.grip === 'reverse' ? 'revBack' : 'back' : 'fore'], fl = A.grip === 'reverse' ? 1 : style.offFlare;   // (a blade hanging down behind the fist sweeps that whole side: the free hand keeps well back)
+    const own = style.offKeys && (style.offV || (style.offV = { fore: style.offKeys.fore.map(vecOff), back: style.offKeys.back.map(vecOff) }));
+    const O = own ? own[A.side > 0 ? 'back' : 'fore'] : OFF_KEYS[A.side > 0 ? A.grip === 'reverse' ? 'revBack' : 'back' : 'fore'], fl = A.grip === 'reverse' ? 1 : style.offFlare;   // (a blade hanging down behind the fist sweeps that whole side: the free hand keeps well back)
     const rOff = A.rest.offFight || A.rest.off, home = rOff && rOff.hand || OFF_REST, homePole = rOff && rOff.pole || OFF_POLE;
     // (on the stroke's plain clock, not the blade's whip: it is out of the way before the blade comes past)
     const i = Math.max(0, ph - 1), u = ph === 1 ? ss(k, A.wind, A.ts) : ph === 2 ? ss(k, A.ts, A.tf) : ph ? 1 : 0;

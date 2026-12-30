@@ -5,7 +5,7 @@ const { buildHeroModel, buildSaberModel } = await import('/src/player/model/inde
 const { mergeHero, namedByTarget } = await import('/src/player/model/merge.js'), { heroWear } = await import('/src/player/model/wear.js'), { makeCloth, stepCloth, settleCloth, resetCloth } = await import('/src/player/model/cloth.js'), { wearTrim } = await import('/src/player/model/trim.js');
 const { stepWind } = await import('/src/fx/wind.js');
 const { renderer, camera, composer, renderPass, sun, setSceneGlow } = await import('/src/engine/renderer.js');
-const raw = q => { const s = atob(q.b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return q.t === 'f4' ? new Float32Array(u.buffer) : new Uint32Array(u.buffer); };
+const raw = q => { const s = atob(q.b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return q.t === 'f4' ? new Float32Array(u.buffer) : q.t === 'i2' ? new Int16Array(u.buffer) : q.t === 'u1' ? u : new Uint32Array(u.buffer); };
 const scene = renderPass.scene, S8 = [0, 1, 2, 3, 4, 5, 6, 7];
 
 /* the new man: his own joints, all of them unturned at rest, his clothes hung on them with the game's kit (model/index.js dress does the same) */
@@ -37,10 +37,28 @@ function build(him, lookIn, tune = {}){
     wearTrim({ parts: { robetrim: 'plain' }, mat: S.mat }, C, 'robetrim', q.mat, 'trim', i ? { scale: 0.8, sides: false } : { sides: false, under: true });      // (the stitched hem)
     T.cloth.push(C); parts.push(C.mesh);
   });
+  T.worn = (him.worn || []).map(q => wear(q, S, vis)); parts.push(...T.worn.map(w => w.mesh));
   const saber = buildSaberModel(lookIn), hold = new THREE.Group(); hold.add(saber.bladeRoot); saber.bladeRoot.rotation.set(0, 0, 0); saber.bladeRoot.position.set(0, -0.044, 0); (J.saber || J['hand.R']).add(hold); T.saberHand = hold;
   if (look.jedi.saber != null) for (const o of [saber.glow.material, saber.light]) o.color.setHex(look.jedi.saber);
   vis.scale.setScalar(1.18); vis.updateMatrixWorld(true); mergeHero(T, vis, parts, namedByTarget({ ...T, rig: {} })); T.wearU = [heroWear(parts, look.jedi.wear ?? 0.4)];
   const group = new THREE.Group(); group.add(vis); return Object.assign(T, { group, J, parts, named: him.pieces.map((p, i) => [p.name.split('__')[2], parts[i]]) });
+}
+/* clothes whose fall was worked out beforehand (cloth/wear.py): every point's place at every frame. A cloth with a thickness has an inside and closed edges, as the game's cloth has */
+function wear(q, S, vis){
+  const T = raw(q.T), n = Object.values(q.clips)[0].n[1], two = q.thick > 0, geo = new THREE.BufferGeometry(), at = new Float32Array(n * (two ? 2 : 1) * 3), idx = Array.from(T), col = new Float32Array(at.length).fill(q.shade ?? 1), still = new Float32Array(at.length);
+  if (two){ for (let i = 0; i < T.length; i += 3) idx.push(T[i] + n, T[i+2] + n, T[i+1] + n); for (const L of q.rims) L.forEach((a, i) => { const b = L[(i + 1) % L.length]; idx.push(b, a, n + a, b, n + a, n + b); }); col.fill(0.6, n * 3); }
+  { const R = raw(q.rest); still.set(R); if (two) still.set(R, n * 3); }
+  geo.setAttribute('position', new THREE.BufferAttribute(at, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(at.length), 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('still', new THREE.BufferAttribute(still, 3)); geo.setIndex(idx);
+  // (the weave and the wear are drawn by where a spot lies on the cloth as it was cut, so they go with it)
+  const mat = S.mat(q.mat, { paint: 1, worn: 1 }), before = mat.onBeforeCompile; if (!mat.userData.worn){ mat.userData.worn = 1; const key = mat.customProgramCacheKey ? mat.customProgramCacheKey() : ''; mat.onBeforeCompile = (sh, r) => { before && before.call(mat, sh, r); sh.vertexShader = 'attribute vec3 still;\n' + sh.vertexShader.replace('vDetP = position;', 'vDetP = still;'); }; mat.customProgramCacheKey = () => key + ' worn'; }
+  const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true; mesh.frustumCulled = false; const o = q.ink === false ? null : S.outline(); if (o){ const hull = new THREE.Mesh(geo, o); hull.frustumCulled = false; mesh.add(hull); } vis.add(mesh);
+  const clips = {}; for (const [k, c] of Object.entries(q.clips)) clips[k] = { P: raw(c), u: c.u, f: c.n[0], S: c.paint ? raw(c.paint) : null }; const N = new Float32Array(n * 3);
+  return { mesh, name: q.name, show(clip, k){
+    const c = clips[clip]; if (!c){ mesh.visible = false; return; } mesh.visible = true; const o = Math.min(k, c.f - 1) * n * 3, P = c.P, u = c.u; for (let i = 0; i < n * 3; i++) at[i] = P[o + i] * u; N.fill(0);
+    for (let t = 0; t < T.length; t += 3){ const a = T[t] * 3, b = T[t+1] * 3, d = T[t+2] * 3, ux = at[b] - at[a], uy = at[b+1] - at[a+1], uz = at[b+2] - at[a+2], vx = at[d] - at[a], vy = at[d+1] - at[a+1], vz = at[d+2] - at[a+2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const i of [a, b, d]){ N[i] += x; N[i+1] += y; N[i+2] += z; } }
+    const G = geo.attributes.normal.array; for (let i = 0; i < n * 3; i += 3){ const l = Math.hypot(N[i], N[i+1], N[i+2]) || 1; for (let j = 0; j < 3; j++){ G[i+j] = N[i+j] / l; if (two){ G[n * 3 + i + j] = -G[i+j]; at[n * 3 + i + j] = at[i+j] - G[i+j] * q.thick; } } }
+    if (c.S){ const s = Math.min(k, c.f - 1) * n; for (let i = 0; i < n; i++) { const v = c.S[s + i] / 200, w = Math.min(v, 1); for (let j = 0; j < 3; j++){ const x = j ? v * (j > 1 ? w ** .9 : w ** .35) : v; col[i * 3 + j] = x; if (two) col[(n + i) * 3 + j] = x * 0.6; } } geo.attributes.color.needsUpdate = true; }      // (the shade in a fold is a little warmer than the cloth)
+    geo.attributes.position.needsUpdate = geo.attributes.normal.needsUpdate = true; } };
 }
 // today's hero, as the line-up builds him, with the places of all his joints
 function hero(lookIn){
@@ -59,6 +77,7 @@ function pose(i){
   const place = [(g[k * 3] - g[0]), 0, g[k * 3 + 2] - g[2]]; for (const o of [M, H]) o.group.position.set(place[0] + o.x, 0, place[2]);
   for (const [j, q] of Object.entries(c.q)){ const o = M.J[j]; if (o) o.quaternion.fromArray(arr(q), k * 4).set(arr(q)[k * 4 + 1], arr(q)[k * 4 + 2], arr(q)[k * 4 + 3], arr(q)[k * 4]); }
   M.J.hips.position.fromArray(arr(c.root), k * 3); M.saberHand.visible = c.armed; const s = arr(c.skirt); M.J.skirt.quaternion.set(s[k * 7], -s[k * 7 + 1], -s[k * 7 + 2], s[k * 7 + 3]); M.J.skirt.scale.set(s[k * 7 + 4], s[k * 7 + 5], s[k * 7 + 6]);      // (the hero is drawn mirrored)
+  for (const w of M.worn) w.show(clip, k);
   const l = arr(t.l), e = t.every; e.forEach((n, j) => { const o = H.at[n], p = (k * e.length + j) * 10; if (!o) return; o.position.fromArray(l, p); o.quaternion.set(l[p + 3], l[p + 4], l[p + 5], l[p + 6]); o.scale.set(l[p + 7], l[p + 8], l[p + 9]); });
   H.vis.matrixAutoUpdate = false; H.vis.matrix.fromArray(arr(t.vis), k * 16); H.vis.matrixWorldNeedsUpdate = true;
   H.hold.visible = c.armed; if (c.armed){ const B = arr(t.blade), q = k * 6; a.fromArray(B, q); b.fromArray(B, q + 3); a.set(a.x - g[k * 3], a.y - g[k * 3 + 1], a.z - g[k * 3 + 2]); b.set(b.x - g[k * 3], b.y - g[k * 3 + 1], b.z - g[k * 3 + 2]); b.sub(a).normalize(); H.hold.quaternion.setFromUnitVectors(up, b); H.hold.position.copy(a).addScaledVector(b, -0.175 * 1.18); }

@@ -23,6 +23,7 @@ in the game was changed for it. The plan, pictures, `.blend` and `.glb` files ar
 | `skin.py` | Small helpers for working on a skin of points and quads |
 | `motion/` | C with joints in him, moving: see below |
 | `dress/` | The light body in copies of the Jedi's clothes, beside today's hero: see below |
+| `cloth/` | New clothes cut to his size, which fall by themselves: see below. These replaced the copies |
 | `before.py` | PR 1186's body in the same studio, for comparison |
 
 Run with Blender's Python (`pip install bpy pillow numpy` on Python 3.11); each script says how in its first lines.
@@ -60,7 +61,7 @@ Recorded people are the Carnegie Mellon motion capture database (mocap.cs.cmu.ed
 
 ## In the Jedi's clothes (`dress/`)
 
-Copies of everything today's Jedi wears, laid on the light body, and both heroes side by side in the game's own light, materials, ink and cloth.
+(The first try. The clothes themselves are replaced by those in `cloth/`; the stage, the belt, the boots and the bracers are still these.) Copies of everything today's Jedi wears, laid on the light body, and both heroes side by side in the game's own light, materials, ink and cloth.
 It reads the game and changes nothing in it.
 
 1. `GAME=<checkout with node_modules> <game>/node_modules/.bin/vite --config dress/vite.config.mjs --port 5182` serves the game and the lab's page.
@@ -80,6 +81,39 @@ What to know before changing it:
   stronger draw back, or they knot up in a cut (`front`, `tabF`, `tabPull` in `stage.js`). In the game `makeCloth` would have to take a `slack` that differs round him.
 - The skirt widens evenly from belt to hem. When it fell straight from the hips, they looked like the widest part of him.
 - Judge it moving. A skirt that is right in a stand can still tear at a run, and a still from the front hides what happens behind.
+
+## New clothes that fall by themselves (`cloth/`)
+
+Copies of today's clothes stretched over him looked scrunched up and sat badly, because their creases were sculpted for another body. So he gets
+new ones of the same design: cut plain to his own size, without a single crease, and a cloth simulation drapes them. Everything is worked out
+beforehand and played back on the stage of `dress/`. The game is not touched.
+
+1. `SQUARES=8800 python tailor.py body-light.npz cut.npz` (Blender's Python, 20 s): the cut, as squares of cloth on a smooth form round him. `SQUARES=2600` is the size a game could think of.
+2. `python wear.py cut.npz body-light.npz dressed.npz.pkl him.json <takes> out.json idle,run,cuts`: makes the clothes up, lets them settle on him, plays each move and
+   packs the lot for `dress/stage.mjs` and `dress/film.mjs`. `him.json`, `dressed.npz.pkl` and the takes come from `dress/pack.py` (above). One to three minutes a move; run the moves side by side.
+3. `python cost.py ...` then `node cost.mjs <folder>`: the same solver in a browser on the same frames, timed.
+
+| File | What |
+|---|---|
+| `shell.py` | smooth forms, their surface, scissors |
+| `tailor.py`, `quads.py` | the tunic with sleeves and skirt, its slits |
+| `outfit.py` | which cloth each piece is, how wide it is cut, where it is held; the strips over his shoulders |
+| `lap.py` | where the front of the skirt lies on his thighs; what keeps heavy cloth from crumpling |
+| `sew.py` | sash, collar, under-shirt, stitches, and the rounding of the net before it is drawn |
+| `garment.py`, `solver.c` | the nets on a moving body, and the solver (many small steps of extended position based dynamics) |
+| `wear.py` | makes them up, plays the moves, packs them |
+
+What to know before changing it:
+
+- The shirt runs straight from his chest to the belt with every hollow bridged. A form that follows his muscles, or puffs out over the belt, reads as deformed cloth.
+- The skirt is open at both sides, as a martial arts jacket is, or a lunge pushes it up to the belt. It widens evenly from belt to hem.
+- The game's cuts throw his hips about at ten times gravity. The cloth is worked out as seen from his hips and feels only so much of that (`FEEL` in `garment.py`), or it flies up to the belt.
+- His skin folds up in the crease of his hip when a thigh rises, so cloth kept near his skin crumples there. `lap.py` lays the front over the crease instead, each half with its own leg and as long as it is cut.
+- Look for the nearest place on him afresh at every frame, from where he was when the frame began. Following it from the last one loses his arm in a fast swing, and the sleeve sinks into it and crumples.
+- The strips lead and the shirt underneath gives way. When both give way, the strips' edges tear.
+- Cloth that has to look heavy needs to be told not to fold up (`struts`), as well as being stiff.
+- Judge it moving, with a contact sheet of the whole move. The numbers looked right when the pictures did not.
+- The cut and everything worn is his body's shape, so it is not kept here: this repository is public.
 
 ## Where the bodies come from
 

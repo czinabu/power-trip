@@ -25,18 +25,19 @@ let cryN = 0;
 export const routed = (e) => !!e && !e.dead && e.routT > G.gt;
 const DOWN = { spawn: 1, ragdoll: 1, fade: 1, grasped: 1, lock: 1, yield: 1, spared: 1, stasis: 1 };
 
-// every foe round p that loses its head. Returns how many broke
-export function breakLine(p, from, radius = ORDERS.rout.radius){
+// every foe round p that loses its head. Returns how many broke. `o`: a break of another kind (a Sith's Dread, enemies/fear.js): `time` they run,
+// `cries`, quit: false nobody gives up, quiet: no horn, only: which of them
+export function breakLine(p, from, radius = ORDERS.rout.radius, { time, cries = CRIES, quit: gives = true, quiet = false, only } = {}){
   const R = ORDERS.rout, broke = [];
   for (const o of enemies){
-    if (o === from || o.dead || o.net || o.converted || o.t.officer || !panics(o) || DOWN[o.state] || (o.patrol && !o.patrol.alert)) continue;   // (a guard who has seen nothing yet keeps his beat)
+    if (o === from || o.dead || o.net || o.converted || o.t.officer || !panics(o) || DOWN[o.state] || (o.patrol && !o.patrol.alert) || (only && !only(o))) continue;   // (a guard who has seen nothing yet keeps his beat)
     if (o.way && o.way !== 'turned' && o.way !== 'pirate' && o.way !== 'trapper') continue;   // (the Purge, the Choir and the drill droids never run: enemies/ways.js)
     if (Math.hypot(o.group.position.x - p.x, o.group.position.z - p.z) > radius) continue;
     broke.push(o);
   }
   if (!broke.length) return 0;
   // the furthest gone give up: only out of a real squad, and never more than a couple
-  let quit = broke.length >= R.quitFrom ? Math.min(R.quitMost, Math.floor(broke.length * R.quit)) : 0;
+  let quit = gives && broke.length >= R.quitFrom ? Math.min(R.quitMost, Math.floor(broke.length * R.quit)) : 0;
   broke.sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp);
   for (const o of broke){
     if (o.token) dropToken(o);
@@ -49,14 +50,14 @@ export function breakLine(p, from, radius = ORDERS.rout.radius){
       spareEnemy(o);
       continue;
     }
-    const T = rand(R.time[0], R.time[1]);
+    const T = rand(...(time || R.time));
     o.routT = G.gt + T; o.routTurn = 0; o.routPace = 0; o.openUntil = o.routT; o.tokenRest = Math.max(o.tokenRest || 0, T + 0.4);
     if (o.state === 'windup' || o.state === 'recover' || o.state === 'strike' || o.state === 'order' || o.state === 'lungewind'){ o.state = 'chase'; o.st = 0; }
   }
   const run = broke.filter(routed);
-  if (run.length) bark(run[0].group, CRIES[cryN++ % CRIES.length], { color: '#ffe27a' });
-  if (run.length > 2) bark(run[run.length - 1].group, CRIES[cryN++ % CRIES.length], { color: '#ffe27a' });
-  routSound(run.length ? run : broke);
+  if (run.length) bark(run[0].group, cries[cryN++ % cries.length], { color: '#ffe27a' });
+  if (run.length > 2) bark(run[run.length - 1].group, cries[cryN++ % cries.length], { color: '#ffe27a' });
+  if (!quiet) routSound(run.length ? run : broke);
   return broke.length;
 }
 function routSound(of){

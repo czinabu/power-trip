@@ -24,6 +24,10 @@ const MOVES = {
   barrier: [54, [[2, '+v'], [5, '-v']], 3],
   mend:    [70, [[1, 'hurt'], [2, 'only:mend'], [2, '+x'], [5, '-x']], 0],
   judge:   [110, [[2, 'only:judge'], [2, '+r'], [5, '-r']], 3],
+  dread:   [80, [[2, 'only:dread'], [2, '+v'], [5, '-v']], 5],   // a Sith's (data/force-sides.js)
+  drain:   [120, [[1, 'hurt'], [2, 'only:drain'], [2, '+x'], [5, '-x']], 1, 0, 4.6],
+  lightning: [70, [[2, 'only:lightning'], [2, '+r'], [64, '-r']], 3],
+  choke:   [90, [[1, 'choke'], [2, '+c'], [84, '-c']], 3],
   slam:    [90, [[2, 'only:slam'], [2, '+x'], [5, '-x']], 3],
   airslam: [100, [[2, '+ '], [5, '- '], [20, 'only:slam'], [20, '+x'], [23, '-x']], 3],
   jump:    [70, [[2, '+ '], [5, '- ']], 0],
@@ -106,7 +110,7 @@ await page.evaluate(({ hands, hero, wide, back0, lv }) => {
   gfx.composer.render = () => {};
   const key = (k, on) => document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, bubbles: true }));
   const btn = (b, on) => document.dispatchEvent(new MouseEvent(on ? 'mousedown' : 'mouseup', { button: b, bubbles: true }));
-  const ALL = { jedi: ['push', 'pull', 'throw', 'barrier', 'slam', 'mend', 'judge', 'repulse'], mando: ['flame', 'grapple', 'birds'], trooper: ['scan', 'bshield', 'artillery'] }[hero], FORK = { slam: 'mend', mend: 'slam', judge: 'repulse', repulse: 'judge' };
+  const ALL = { jedi: ['push', 'pull', 'throw', 'barrier', 'slam', 'mend', 'judge', 'repulse'], mando: ['flame', 'grapple', 'birds'], trooper: ['scan', 'bshield', 'artillery'] }[hero], FORK = { slam: 'mend', mend: 'slam', judge: 'repulse', repulse: 'judge', drain: 'slam', lightning: 'judge', dread: 'barrier' }, SITH = ['dread', 'drain', 'lightning'];
   const teach = id => { const W = GAME.teachings; if (W) for (const t of W.all) if (t.hero === hero){ if (t.id === id) W.learnTeaching(id); W.pickTeaching(hero, t.power, t.id === id ? id : ''); } };
   let taps = [], full = true;
   const act = w => {
@@ -116,6 +120,7 @@ await page.evaluate(({ hands, hero, wide, back0, lv }) => {
     if (w === 'calm'){ window.__calm = true; return; }
     if (w === 'riposte'){ p.riposteT = 1; return; }
     if (w === 'shots'){ const g = p.group.position; for (const x of [-3, 0.4, 3.4]){ const at = new V(g.x + x, 1.5, g.z + 9); GAME.fireBolt(at, new V(g.x - at.x + x * 0.12, 0, g.z - at.z), 34, 8); } return; }
+    if (w === 'choke'){ p.up.choke = true; return; }
     if (w === 'reel'){ foe.state = 'stagger'; foe.st = 2; return; }
     if (w === 'floor'){ foe.state = 'knockdown'; foe.st = 2; return; }
     if (w.startsWith('struck:')){ p.wardHit = { t: 0, dur: 0.3, side: +w.slice(7), h: 0 }; return; }
@@ -135,6 +140,7 @@ await page.evaluate(({ hands, hero, wide, back0, lv }) => {
     full = true; taps = []; teach(null); window.__calm = false;
     for (const k of ['w', 'a', 's', 'd', ' ', 'Shift', 'f', 'c', 'x', 'r', 'v', 'e', 'q', 'z']) key(k, false); btn(0, false); btn(2, false);
     GAME.sandboxClear(); solids.length = 0; G.sandboxGod = true; G.yaw = 0; G.pitch = 0.12; p.faceYaw = 0; p.sprintOn = true; p.barrierT = 0;
+    for (const k of SITH) G.unlocked[k] = false; p.up.choke = false; p.dreadT = p.drainT = 0;
     for (const k of ALL) G.unlocked[k] = true; if (hero === 'mando') G.unlocked.slam = G.unlocked.deto = false;
     p.vel.set(0, 0, 0); p.moveVel.set(0, 0, 0); p.vy = 0; for (let i = 0; i < 90; i++) step();
     p.group.position.set(0, p.group.position.y, run ? -22 : near > 5 ? -24 : -8);

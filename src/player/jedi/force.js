@@ -47,6 +47,7 @@ import { CASTS } from '../../data/casts.js';
 import { breathOut, breathStart, breathing, holdRound, flyRound, spearFx } from '../teachings/jedi.js';
 import { heldBolts, sendBack } from './ward.js';
 import { stoneMoves } from '../ride.js';
+import { holdLightning } from './sith.js';
 import { wardRaise, WARD_BLUE } from '../../fx/ward-fx.js';
 import { grandOf, lookLevel } from '../../data/force-grand.js';
 import { grandBlast, grandGather, grandMend, grandPull, grandPush, grandWake, grandWard } from '../../fx/force-grand.js';
@@ -58,7 +59,7 @@ import { CUTS } from '../../data/cuts.js';
 // ...and never below the cost floor: every cut together leaves at least half the base cost (data/force-level.js)
 // (NIMAN's FLOW CAST: a power thrown mid-roll or mid-dash costs less: jedi/flowcast.js)
 // (a path's card cuts one power's cost: player.up.costOf, data/alignment.js ALIGN_TREE)
-const fcost = (raw, id) => floorCost(raw * (player.up.abilityCostMul || 1) * ((player.up.costOf && player.up.costOf[id]) || 1) * flowCastMul() * pathCost(), baseCost(id));
+export const fcost = (raw, id) => floorCost(raw * (player.up.abilityCostMul || 1) * ((player.up.costOf && player.up.costOf[id]) || 1) * flowCastMul() * pathCost(), baseCost(id));
 
 // the body's move for a power (`kind`: data/casts.js, drawn by anim/cast.js) and how long it takes. Gives that back, as it came out
 export function castGesture(kind, dur){
@@ -636,7 +637,7 @@ export function forceJudgement(){
   player.force -= cost;
   faceAbilityAim(A.range);   // aim the storm at the nearest foe
   player.cds.judge = A.cd * (stance().cdMult || 1); trainAbility('judge');
-  player.judgeT = A.time;
+  player.judgeKind = 'judge'; player.judgeT = A.time;
   player.judgeTick = 0;
   player.judgeTargets = [];
   ensureJudgeLines();
@@ -645,9 +646,10 @@ export function forceJudgement(){
 }
 export function updateJudgement(dt){
   if (player.judgeT <= 0) return;
-  const A = abil('judge');
+  const dark = player.judgeKind === 'lightning', A = abil(dark ? 'lightning' : 'judge');   // (a Sith's runs down the same channel: jedi/sith.js)
   player.judgeT -= dt;
   player.judgeTick -= dt;
+  if (dark){ holdLightning(dt, A); if (player.judgeT <= 0) return; }
   if (player.judgeTick > 0) return;
   player.judgeTick = A.tick;
   const pp = playerPos(), aim = heroAim();   // re-read every tick: sweep the storm up and down as well as across
@@ -660,7 +662,7 @@ export function updateJudgement(dt){
     found.push({ e, d });
   }
   found.sort((a,b) => a.d - b.d);
-  const up = !!player.up.judgeUp;                                  // the FINAL upgrade — STORM OF JUDGEMENT
+  const up = !!(dark ? player.up.lightningUp : player.up.judgeUp);                                  // the FINAL upgrade — STORM OF JUDGEMENT
   const dmg = A.dmg * (stance().powerDmg || 1) * (up ? 1.9 : 1) * forcePower();
   const maxT = A.targets + (up ? 3 : 0);
   const tpos = [];

@@ -222,6 +222,7 @@ export const S = {
   // the 360° blast: the push all round you, its crash an explosion's roar (audio/force.js)
   repulse: (pos, big) => FX.repulse(pos, big),
   barrier: (pos) => FX.barrier(pos),
+  dread: (pos) => FX.dread(pos), drain: (pos) => FX.drain(pos), choke: (pos) => FX.choke(pos),   // a Sith's (player/jedi/sith.js, grasp.js)
   // the barrier's catch: a bolt (or a blow) stopped dead in the air, its fizz while it hangs there, and all of them let go
   boltHold: (pos) => { if (!tooSoon('bhold', 0.04)) FX.boltHold(pos); },
   boltHum: (pos) => { if (!tooSoon('bhum', 0.09)) FX.boltHum(pos); },

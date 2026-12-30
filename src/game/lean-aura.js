@@ -18,7 +18,7 @@ export const flareLean = (T) => { if (T) T.leanFlare = 1; };
 const fade = (T, dt) => { T.leanFlare = Math.max(0, (T.leanFlare || 0) - dt * A.fade); return T.leanFlare * T.leanFlare; };
 let casting = 0, judging = 0, slam = false, fin = null, streak = 0;
 function watchHero(){
-  const cast = player.castT || 0, held = player.castKind === 'reach' || player.castKind === 'hold', judge = player.judgeT || 0;
+  const cast = player.castT || 0, held = ['reach', 'hold', 'choke', 'drain'].includes(player.castKind), judge = player.judgeT || 0;
   if (cast > casting + 0.05 && !held || judge > judging || player.slamming && !slam || player.fin && player.fin !== fin) flareLean(player);
   if (G.hero !== 'jedi' && G.streak > streak && G.streak % A.streak === 0) flareLean(player);
   casting = cast; judging = judge; slam = !!player.slamming; fin = player.fin || null; streak = G.streak || 0;

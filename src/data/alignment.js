@@ -82,7 +82,7 @@ export const ALIGN_WORDS = {
    `costOf` cuts one Force power's cost (player/jedi/force.js); the cost floor still holds every power to half its base. */
 const cut = (ids, k) => { player.up.costOf = { ...(player.up.costOf || {}) }; for (const id of ids) player.up.costOf[id] = (player.up.costOf[id] || 1) * k; };
 export const LIGHT_POWERS = ['barrier', 'mend', 'repulse'];
-export const DARK_POWERS = ['pull', 'grasp', 'judge'];
+export const DARK_POWERS = ['pull', 'grasp', 'judge', 'dread', 'drain', 'lightning'];
 export const ALIGN_TREE = [
   // ---- FOUNDATION: Force from defence, or from the kill ----
   { id: 'serene', align: 'light', branch: 'light', ico: '✧', nm: 'SERENE GUARD', tier: 1, max: 2, ds: 'Each parry gives you 5 Force · Stamina comes back 10% faster',

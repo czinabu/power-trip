@@ -29,6 +29,9 @@ import { trainAbility, onPowerRank } from '../../game/upgrades.js';
 import { queueAbilityCards } from '../../ui/ability-card.js';
 import { WILD, isBeast } from '../../data/beasts.js';
 import { soothe } from '../../beasts/wilds.js';
+import { SITH_RED } from '../../data/force-sides.js';
+import { shrinkBack } from '../../enemies/fear.js';
+import { hooks } from '../../net/run.js';
 
 const A = () => growPower('grasp', Object.assign({}, CFG.abilities.grasp));   // grown by the Force Level (data/force-level.js)
 // the survival cost cuts on top, never below the cost floor (data/force-level.js): `n` bodies held scale the base with it
@@ -41,7 +44,7 @@ const graspable = (e) => !e.dead && !e.converted && !e.sparring && e.state !== '
 // where the aim points, pitch included: down the crosshair (looking up raises the throw, onto a foe in the air too)
 const aimDir = () => heroAim().dir;
 // how many foes one grasp can hold: one, or grasp.multi with DARK LORD'S GRIP
-const maxHeld = () => player.up.graspMulti ? A().multi : 1;
+const maxHeld = () => player.up.graspMulti && !player.up.choke ? A().multi : 1;
 // the foes the grasp would take: the nearest liftable ones in a cone along the aim (a wider cone for a multi-grasp)
 function graspTargets(){
   const g = A(), pp = playerPos(), aim = heroAim(), n = maxHeld();
@@ -150,10 +153,11 @@ function lockOn(targets){
     e.state = 'grasped'; e.st = 0;
     e.vel.set(0, 2.5, 0);   // a little lift as the Force takes hold, so the rise into the hand reads as one motion
     e.graspSpin = Math.random() * 6;
-    floater(e.group.position, 'GRASPED', '#7fd4ff');
+    floater(e.group.position, player.up.choke ? 'CHOKED' : 'GRASPED', player.up.choke ? '#ff7a86' : '#7fd4ff');
     return { e, slot: SLOTS[i], hit: new Map() };
   });
   player.grasp = { bodies, t: 0, yank: false };
+  if (player.up.choke){ const e = targets[0], p = e.group.position; player.grasp.choke = { x: p.x, y: p.y, z: p.z, tick: 0, awe: 0 }; S.choke(); }
   S.pull(); G.shake = Math.max(G.shake, 0.3);
   return true;
 }
@@ -198,7 +202,8 @@ export function updateGrasp(dt){
   { const n = gr.bodies.length, raw = g.drain * (1 + g.multiCost * (n - 1)) * (player.up.abilityCostMul || 1);
     player.force -= floorCost(raw, CFG.abilities.grasp.drain * bodies(n)) * dt; }
   if (player.force <= 0 || gr.t > g.maxT){ player.force = Math.max(0, player.force); graspDrop(); return; }
-  if (!gr.yank){ player.castT = Math.max(player.castT, 0.12); player.castMax = 0.5; player.castKind = 'hold'; }
+  if (!gr.yank){ player.castT = Math.max(player.castT, 0.12); player.castMax = 0.5; player.castKind = gr.choke ? 'choke' : 'hold'; }
+  if (gr.choke && !gr.yank && !squeeze(gr, dt)) return;
   // the hold runs out of the reaching palm (either palm, holstered): a thin stream of Force drawn to each body
   if ((gr.fxT = (gr.fxT || 0) - dt) <= 0){
     gr.fxT = 0.05;
@@ -206,7 +211,7 @@ export function updateGrasp(dt){
     for (const b of gr.bodies){
       const h = hands[(Math.random() * hands.length) | 0], ep = b.e.group.position;
       const to = V3(ep.x - h.x, ep.y + 1.2 - h.y, ep.z - h.z), d = to.length();
-      if (d > 0.3) sparks(h, stance().blade, n, d / 0.22, { dir: to.divideScalar(d), cone: 0.04, life: 0.22, grav: 0, stretch: 4, size: 0.3 });
+      if (d > 0.3) sparks(h, gr.choke ? SITH_RED : stance().blade, n, d / 0.22, { dir: to.divideScalar(d), cone: 0.04, life: 0.22, grav: 0, stretch: 4, size: 0.3 });
       if (Math.random() < 0.15 + 0.35 * grandOf(lv)) grandHold(ep, lv);
     }
   }
@@ -221,7 +226,8 @@ export function updateGrasp(dt){
     const dist = gr.yank ? 1.5 + Math.abs(b.slot) * 0.5 : g.dist - Math.abs(b.slot) * 0.4;
     const lift = gr.yank ? 0.25 : clamp(1.4 - (G.pitch - 0.1) * 3, 0.6, 3.6) + Math.abs(b.slot) * 0.35;
     const side = b.slot * (gr.yank ? 1.1 : 1.7);
-    const tx = pp.x + f.x * dist + rx * side, ty = pp.y + lift, tz = pp.z + f.z * dist + rz * side;
+    const still = gr.choke && !gr.yank;   // (by the throat: where he was taken, off his feet, whichever way you look)
+    const tx = still ? gr.choke.x : pp.x + f.x * dist + rx * side, ty = still ? gr.choke.y + CFG.abilities.choke.lift : pp.y + lift, tz = still ? gr.choke.z : pp.z + f.z * dist + rz * side;
     // a stiff spring with a lag, so whipping your aim around swings the body like a dead weight
     const k = (gr.yank ? 180 : 70) * ease, damp = 1.6 * Math.sqrt(k), h = Math.min(dt, 1 / 30);   // a touch under-damped: it swings past and settles
     e.vel.x += ((tx - grp.position.x) * k - e.vel.x * damp) * h;
@@ -234,7 +240,8 @@ export function updateGrasp(dt){
     e.graspSpin += dt * (1.2 + hs * 0.3);
     grp.rotation.x = clamp(-0.5 - e.vel.z * 0.05 + Math.sin(e.graspSpin) * 0.15, -1.4, 1.4);
     grp.rotation.z = clamp(e.vel.x * 0.06 + Math.cos(e.graspSpin * 0.8) * 0.2, -0.9, 0.9);
-    if (hs > g.bumpSpeed) bowl(b, hs);
+    if (still) dangle(e, gr.t, pp, dt);
+    if (hs > g.bumpSpeed && !still) bowl(b, hs);
     if (gr.yank && Math.hypot(grp.position.x - tx, grp.position.z - tz) < 0.8 && b.slot === 0) yankDone = true;
   }
   // the yank arrives: the foes land reeling right in front of the blade and the cut goes in
@@ -251,6 +258,28 @@ export function updateGrasp(dt){
     player.swingLock = 0;
     if (player.holstered) forceStrike(); else tryAttack();   // holstered: the Force palm strike instead of the blade
   }
+}
+/* THE CHOKE (HOLD C, a Sith's: data/force-sides.js) — one of them held up by the throat where he stood. It hurts him for as long as it lasts, and the
+   rest back out of reach of it (enemies/fear.js). Not for swinging about: F still throws him, a tap of C brings him to the blade. False once it is over */
+function squeeze(gr, dt){
+  const C = growPower('choke', Object.assign({}, CFG.abilities.choke)), K = gr.choke, e = gr.bodies[0].e, p = e.group.position;
+  if ((K.awe -= dt) <= 0){ K.awe = 0.4; if (G.coopGuest){ if (hooks.choke) hooks.choke(p, C.awe); } else shrinkBack(p, C.awe); }
+  if ((K.tick -= dt) > 0) return true;
+  K.tick += C.tick;
+  damageEnemy(e, C.dps * C.tick * (stance().powerDmg || 1) * forcePower(), null, 0, false, true, { power: 'grasp' });
+  if (!e.dead) return true;
+  endGrasp();   // (he drops where he hung)
+  return false;
+}
+// off his feet and fighting for air: upright, facing whoever has him, jerking, the weapon hanging, the free hand at his throat
+function dangle(e, t, pp, dt){
+  const g = e.group, u = g.userData, way = Math.atan2(pp.x - g.position.x, pp.z - g.position.z), d = way - g.rotation.y, k = Math.min(1, dt * 8);
+  g.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * k;
+  g.rotation.x = -0.16 + Math.sin(t * 13) * 0.05; g.rotation.z = Math.sin(t * 9) * 0.07;
+  if (u.weaponArm){ u.weaponArm.rotation.x += (-0.1 + Math.sin(t * 7) * 0.1 - u.weaponArm.rotation.x) * k; u.weaponArm.rotation.z += (-0.2 - u.weaponArm.rotation.z) * k; }
+  const off = u.offArm, el = u['fore:offArm'] || u.elbowOff || u.elbowL;
+  if (off){ off.rotation.x += (-0.95 + Math.sin(t * 17) * 0.08 - off.rotation.x) * k; if (el) el.rotation.x += (-1.95 + Math.sin(t * 15) * 0.1 - el.rotation.x) * k; }
+  if (Math.random() < dt * 10) sparks(V3(g.position.x + Math.sin(way) * 0.2, g.position.y + 1.55 * (g.scale.y || 1), g.position.z + Math.cos(way) * 0.2), SITH_RED, 1, 1.2, { life: 0.3, size: 0.4, grav: 0 });
 }
 // DRAGGED INTO OTHERS — a body swung into a foe bowls it over; the tough ones brace and only stumble
 function bowl(b, hs){

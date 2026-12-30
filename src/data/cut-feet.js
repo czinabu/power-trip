@@ -21,16 +21,38 @@ export const CUT_FEET = {
   drift: 0.06,      // s of a tapped key's drift a step is aimed ahead by
   turn: 12,         // rad/s: how quickly a foot turns on its ball
   pivot: 0.7,       // the share of the hips' turn the back foot goes with, on its ball
-  wait: 0.07,       // s after the last cut before the feet go back to the guard
+  wait: 0.14,       // s after the last cut before the feet go back to the guard
   settle: 0.23,     // s a step back into the guard takes
-  // a cut the body spins through: he turns on the ball of one foot, the other tucked by that knee until he is `round` (share of the turn's time)
-  tuck: [0.1, 0.04, 0.3], ball: 0.4, round: 0.8,   // (tuck: out to its side, ahead, up)
-  leap: 0.2,        // m: a cut's hop higher than this is a leap, feet and all; a lower one is him rising onto his toes in the wind-up and coming down with the blow
-  // how the body is carried (locomotion.js): the drive starts this long before the strike and is done this long after it (shares of the swing)
-  drive: { before: 0.26, after: 0.1, spin: 0.2 },
+  // a cut the body turns right round in: one foot is the post, put down first and turned on up on its ball; the other is carried
+  // round with him, tucked in by the post's knee, and lands where he comes out of it. A turn before the strike has the post
+  // down at `post` of the way there and the free foot leaving at `free`; one through the strike lands the post with the
+  // blade and the free foot at `round` of the turn
+  whirl: { post: 0.38, free: 0.34, under: 0.5, stay: 0.3, round: 0.82, tuck: [0.1, 0.04, 0.3], ball: 0.4 },   // (stay: m, a post nearer its place than this only turns; under: how much of the stance's width and depth it keeps, so he turns over it; tuck: out to its side, ahead, up)
+  // a hop higher than `over` is a leap: he is in the air as long as that height takes to fall (`fall`, m/s²) and comes down with the
+  // blow, or as he comes out of a turn; both feet leave the floor and are tucked up under him (tuck: the front one and the back one,
+  // out to its side, ahead, up). A lower hop is him rising onto his toes in the wind-up and coming down with the blow
+  leap: { over: 0.2, fall: 24, tuck: [[0.1, 0.34, 0.5], [0.1, -0.06, 0.36]], dip: 0.1 },
+  // how the body is carried (locomotion.js): the drive starts this long before the strike and is done this long after it (shares
+  // of the swing); a turn before the strike travels all the way through it
+  drive: { before: 0.26, after: 0.1, spin: [0, 0.08] },
   // a cut struck from a stand keeps this footwork: begun with the stride below `share` of the legs, until a key has carried him
   // faster than `speed` (m/s) for `held` s
   own: { share: 0.5, speed: 2.6, held: 0.13 },
   // the forms that never pass: the fencer's sword foot leads every time
   lunges: { makashi: true },
 };
+
+/* the span of a cut's clock its travel is laid over, `at` = where it strikes */
+export function driveSpan(sw, at){
+  const D = CUT_FEET.drive;
+  if (sw.spin && sw.spin.turns) return [D.spin[0], at + D.spin[1]];
+  const from = Math.max(0, at - D.before), air = sw.anim && leaps(sw.anim) ? leapSpan(sw)[1] : 1;
+  return [from, Math.max(from + D.before, Math.min(at + D.after, air))];   // (a leap's is done as he lands)
+}
+export const leaps = A => A.hop > CUT_FEET.leap.over;
+/* the span of a cut's clock he is off the floor for in a leap (a finisher's beat is laid out as one leap: data/finishers.js) */
+export function leapSpan(sw){
+  if (sw.finBeat) return [0, 1];
+  const A = sw.anim, T = 2 * Math.sqrt(2 * A.hop / CUT_FEET.leap.fall) / sw.dur, to = Math.min(0.97, Math.max(T, A.spin ? A.tc + (A.tf - A.tc) * CUT_FEET.whirl.round : A.ts + 0.02));
+  return [Math.max(0, to - T), to];
+}

@@ -187,7 +187,7 @@ export function releaseGait(g){ if (g) g.locks = g.paths = g.carry = g.offs = nu
    stride snapped the knee locked in one frame and unlocked in the next. The last LEG_SOFT of the reach is eased onto
    instead: the leg nears straight and never locks (the heel gives the centimetre back). */
 const LEG_SOFT = 0.045;
-function softReach(d, L){
+export function softReach(d, L){
   const from = L - LEG_SOFT;
   return d <= from ? d : L - LEG_SOFT * Math.exp(-(d - from) / LEG_SOFT);
 }

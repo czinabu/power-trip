@@ -33,7 +33,7 @@ import { updateThrown } from './thrown.js';
 import { finisherRail } from './jedi/finisher.js';
 import { FINISHER } from '../data/finishers.js';
 import { strikeAt } from '../data/poses.js';
-import { CUT_FEET } from '../data/cut-feet.js';
+import { driveSpan } from '../data/cut-feet.js';
 import { rideStep } from './ride.js';
 import { netPace } from './netted.js';
 import { leapStart, leapPrice, leapSpent, leapGravity, updateLeap } from './jedi/leap.js';
@@ -181,8 +181,7 @@ export function updateMovement(dt, pp, st, f, r){
   if (tr){
     if (tr.rail) finisherRail(sw);
     // (a Jedi's goes by his strike, and most of it is done as the blade lands, for the front foot to come down under him: data/cut-feet.js. A finisher's is done as its blade arrives)
-    const D = !isGunner() && sw.anim && CUT_FEET.drive, at = strikeAt(sw), T0 = tr.rail ? 0 : D ? Math.max(0, at - D.before) : MOVE.cutTravel[0];
-    const T1 = tr.rail ? at * FINISHER.rail.by : D ? Math.max(T0 + D.before, at + (sw.spin && sw.spin.turns ? D.spin : D.after)) : MOVE.cutTravel[1];
+    const at = strikeAt(sw), D = !isGunner() && sw.anim ? driveSpan(sw, at) : MOVE.cutTravel, T0 = tr.rail ? 0 : D[0], T1 = tr.rail ? at * FINISHER.rail.by : D[1];
     const k = clamp((sw.t / sw.dur - T0) / (T1 - T0), 0, 1);
     const f = k * k * (3 - 2 * k), df = f - tr.done;
     tr.done = f;

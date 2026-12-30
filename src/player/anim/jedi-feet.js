@@ -9,21 +9,21 @@
 
 import * as THREE from 'three';
 import { clamp } from '../../utils.js';
-import { player } from '../../state.js';
+import { G, player } from '../../state.js';
 import { FOOTING } from '../../data/movement.js';
-import { CUT_FEET as C } from '../../data/cut-feet.js';
 import { STRIDE_FEEL } from '../../data/strides.js';
 import { DIM } from '../model/rig.js';
 import { hipsCarry } from './hips-turn.js';
-import { solveLeg, floorAt, ANK } from './gait.js';
+import { softReach, floorAt } from './gait.js';
 import { restLocal } from './footing.js';
-import { cutSteps, land } from './cut-feet.js';
+import { cutSteps, postYaw } from './cut-feet.js';
+import { CUT_FEET as C, driveSpan, leaps, leapSpan } from '../../data/cut-feet.js';
 
 const S = 1.18, BALL = 0.13, L = (DIM.thigh + DIM.shin) * 0.975;   // the model's scale; the ankle to the ball of the foot and what a leg reaches short of locking (rig units)
 const KNEE = 0.6, KNEE_MOST = 0.55;   // how far a knee turns out over the toes when the foot points another way than the hips (share, rad)
 const UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 const _M = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _hq = new THREE.Quaternion();
-const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler();
+const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _to = new THREE.Vector3();
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 
@@ -43,17 +43,8 @@ export function lift(f, o){
 export function jediFeet(dt, R, vis, still, splay, shape){
   const g = player.group.position, m = vis.scale.x < 0 ? -1 : 1;
   let F = player._footing;
-  if (!F){
-    // plant where the feet are now; a foot still in the air finishes its step down to the stance
-    F = player._footing = { feet: [R.legL, R.legR].map((leg, i) => {
-      leg.ank.updateWorldMatrix(true, false);
-      const at = new THREE.Vector3().setFromMatrixPosition(leg.ank.matrixWorld), floor = floorAt(at.x, at.z, i), up = at.y > floor + 0.04 * S;
-      const f = { at, yaw: player.faceYaw + footYaw(leg.ank, m), q: 0, step: null };
-      if (up) lift(f, { dur: player._weight && player._weight.bw > 0.4 ? STRIDE_FEEL.brake.step : FOOTING.stepTime });
-      else at.y = floor;
-      return f;
-    }), last: 0, sink: 0, idle: 9 };
-  }
+  if (F && F.feet.some(f => Math.hypot(f.at.x - g.x, f.at.z - g.z) > 2.2)) F = null;   // (set down somewhere else altogether: his feet are where he is)
+  if (!F) F = player._footing = { feet: pickUp(R, m), last: 0, sink: 0, idle: 9, spun: 0 };
   const sw = player.atkT > 0 ? player.swing : null, cut = sw && sw.anim && shape ? sw : null;
   F.idle = sw ? 0 : F.idle + dt;
   // the way his guard has the hips turned, and his feet with them: learnt while he stands in it, kept through cuts and blocks
@@ -61,8 +52,8 @@ export function jediFeet(dt, R, vis, still, splay, shape){
   if (!sw && !player.blockHeld && F.idle > 0.3) player._standTurn += (hipsCarry() - player._standTurn) * Math.min(1, dt * 6);
   // a move that whirls the whole body round without a plan for the feet (a finisher's own spin): they pivot with it
   // (a cut's own turn is not one: its feet are planned, and a spin in it is `spun`, whole turns and all)
-  const own = vis.rotation.y - hipsCarry(), spin = wrap(own - (F.visYaw ?? own)); F.visYaw = own;
-  F.spun = cut && F.cut === cut ? (F.spun || 0) + spin : 0;
+  const spin = turned(F, vis);
+  if (!cut) F.spun = 0; else if (F.cut === cut) F.spun += spin;
   const whirl = !cut && F.idle > 0.12 && Math.abs(spin) > FOOTING.spinRate * dt;
   if (whirl){
     const c = Math.cos(spin), sn = Math.sin(spin), turn = v => { const x = v.x - g.x, z = v.z - g.z; v.x = g.x + x * c + z * sn; v.z = g.z - x * sn + z * c; };
@@ -83,43 +74,82 @@ export function jediFeet(dt, R, vis, still, splay, shape){
     want.push(p); yaws.push(face + ((i ? out > 0 : out < 0) ? out * m : 0));
   }
   if (cut) cutSteps(F, cut, dt, { shape, splay, want, yaws, face, m, hips: player.faceYaw + vis.rotation.y });
-  else { F.cut = null; F.plan = null; for (const f of F.feet) f.ball = 0; for (const f of F.feet) if (f.step && f.step.clock) land(f, 0.12); }   // (a cut broken off with a foot in the air)
+  else { F.cut = null; F.plan = null; for (const f of F.feet) f.ball = 0; for (const f of F.feet) if (f.step && f.step.clock) lift(f, { dur: 0.12, lift: 0.01 }); }   // (a cut broken off with a foot in the air)
   for (let i = 0; i < 2; i++) want[i].y = floorAt(want[i].x, want[i].z, i);   // onto whatever is there: the floor, a step, a crate top
   if (!cut) stand(F, want, yaws, brace);
-  F.want = want;
+  F.want = want; F.yaws = yaws; F.face = face;
   // the steps
   F.feet.forEach((f, i) => {
     const s = f.step;
     if (!s){ f.q += (Math.max(f.ball || 0, f.need || 0) - f.q) * Math.min(1, dt * 34); floorAt(f.at.x, f.at.z, i); return; }
+    if (!s.to && !s.clock && s.goal && s.goal.distanceToSquared(want[i]) > 0.0144){   // (its place has jumped, he has started off another way: it goes on to the new one from where it is)
+      s.from.copy(f.at); s.yaw0 = f.yaw; s.q0 = f.q; s.lift *= 0.5;
+      s.dur = Math.max(0.12, s.dur - s.t); s.t = 0; s.u = 0;
+    }
+    (s.goal || (s.goal = new THREE.Vector3())).copy(want[i]);
     s.t += dt;
+    const u0 = s.u;
     if (s.clock) s.u = Math.max(s.u, clamp((s.clock() - s.off) / Math.max(1e-3, s.down - s.off), 0, 1));
     else s.u = clamp(s.t / s.dur, 0, 1);
-    const u = s.u, e = ease(u), to = want[i];
-    if (s.whirl){   // carried round with the body as it spins, tucked in by the other knee, and put down where he comes out of it
-      const body = face + (F.spun || 0), a = ease(u / 0.3), b = ease((u - 0.6) / 0.4), side = i ? 1 : -1;
-      if (!s.own) s.own = round(s.from.x - g.x, s.from.z - g.z, -body), s.way = s.yaw0 - body;
-      const t = round(to.x - g.x, to.z - g.z, -body), x = s.own[0] + (C.tuck[0] * side * m - s.own[0]) * a, z = s.own[1] + (C.tuck[1] - s.own[1]) * a, w = round(x + (t[0] - x) * b, z + (t[1] - z) * b, body);
-      f.at.set(g.x + w[0], 0, g.z + w[1]); f.yaw = body + s.way * (1 - a); f.yaw += wrap(yaws[i] - f.yaw) * b;
-      f.at.y = s.from.y + (to.y - s.from.y) * b + C.tuck[2] * a * (1 - b); f.q = s.q0 * (1 - a) + 0.5 * a * (1 - b) - C.toes * b * 0.6;
-      if (u >= 1){ f.at.copy(to); f.yaw = yaws[i]; f.step = null; }
-      return;
-    } else {
-      f.at.lerpVectors(s.from, to, e);
-      f.yaw = s.yaw0 + wrap(yaws[i] - s.yaw0) * ease(u * 1.25);
-    }
-    f.at.y = Math.max(s.from.y + (to.y - s.from.y) * e, Math.min(s.from.y, to.y)) + Math.sin(Math.PI * Math.pow(u, 0.85)) * s.lift;
+    s.still = clamp((s.still || 0) + (s.clock && s.u - u0 < 1e-4 && s.u > 0 ? 9 : -12) * dt, 0, 1);   // (a cut drawn and held: the foot waits with its toes on the floor)
+    const u = s.u, e = ease(u);
+    if (s.round){ carry(F, f, i, vis.position.y); if (u >= 1){ f.at.copy(want[i]); f.yaw = yaws[i]; f.step = null; } return; }
+    const to = _to.copy(s.to || want[i]);
+    if (s.post){   // (its ball goes where the ball will be once he has turned on it)
+      const k = BALL * S; f.yaw = postYaw(F, i, yaws);
+      to.x += (Math.sin(yaws[i]) - Math.sin(f.yaw)) * k; to.z += (Math.cos(yaws[i]) - Math.cos(f.yaw)) * k;
+    } else if (!s.to) f.yaw = s.yaw0 + wrap(yaws[i] - s.yaw0) * ease(u * 1.25);
+    f.at.lerpVectors(s.from, to, e);
+    f.at.y = Math.max(s.from.y + (to.y - s.from.y) * e, Math.min(s.from.y, to.y)) + Math.sin(Math.PI * Math.pow(u, 0.85)) * s.lift * (1 - 0.85 * s.still);
     // off the floor heel first, and down again on the heel (going backwards, on the toes)
     const dx = to.x - s.from.x, dz = to.z - s.from.z, on = dx * Math.sin(f.yaw) + dz * Math.cos(f.yaw), toes = clamp(on / 0.6, -1, 1) * C.toes;
     f.q = (s.q0 + (0.5 * Math.min(1, Math.hypot(dx, dz) / 0.6) - s.q0) * ease(u / 0.2)) * (1 - ease((u - 0.15) / 0.45)) - toes * ease((u - 0.45) / 0.4);
-    if (u >= 1){ f.at.copy(to); f.yaw = yaws[i]; f.step = null; }
+    if (u >= 1){ f.at.copy(to); if (!s.post && !s.to) f.yaw = yaws[i]; f.step = null; }
   });
   // the hips as low as they stood for the feet last frame, so the arms are posed on the body as it will be shown
   F.sinkOn = F.sink; R.hips.position.y -= F.sinkOn;
   return solve(R, vis, F);
 }
+/* A FOOT CARRIED WITH THE BODY: the free one of a cut he turns right round in, tucked in by the post's knee as he spins, or
+   either of them in a leap, tucked up under him; and put down where he comes out of it */
+function carry(F, f, i, up){
+  const s = f.step, W = s.tuck || C.whirl.tuck, g = player.group.position, to = F.want[i], u = s.u, a = ease(u / 0.3), b = ease((u - 0.6) / 0.4), body = F.face + F.spun;
+  if (!s.own) s.own = round(s.from.x - g.x, s.from.z - g.z, -body), s.way = wrap(s.yaw0 - body);
+  const t = round(to.x - g.x, to.z - g.z, -body), x = s.own[0] + (W[0] * (i ? -1 : 1) - s.own[0]) * a, z = s.own[1] + (W[1] - s.own[1]) * a, w = round(x + (t[0] - x) * b, z + (t[1] - z) * b, body);
+  f.at.set(g.x + w[0], s.from.y + (to.y - s.from.y) * b + W[2] * a * (1 - b) + (s.tuck ? Math.max(0, up) : 0), g.z + w[1]);
+  f.yaw = body + s.way * (1 - a); f.yaw += wrap(F.yaws[i] - f.yaw) * b;
+  if (u < 0.25){ const k = ease(u / 0.25); f.at.lerpVectors(s.from, _to.copy(f.at), k); f.yaw = s.yaw0 + wrap(f.yaw - s.yaw0) * k; }   // (off the floor before it is swung)
+  f.q = s.q0 * (1 - a) + 0.5 * a * (1 - b) - C.toes * b * 0.6;
+}
 const round = (x, z, a) => [x * Math.cos(a) + z * Math.sin(a), z * Math.cos(a) - x * Math.sin(a)];   // (a turn seen from above, the way rotation.y goes)
-const footYaw = (ank, m) => { _v.setFromMatrixColumn(ank.matrixWorld, 2); return wrap(Math.atan2(_v.x, _v.z) - player.faceYaw); };
-
+/* THE FEET TAKEN OVER from a stride or a landing, where they were last SEEN: on its ball, one stays there with its heel up;
+   in the air, one finishes its step; both in the air, the lower one is put straight down */
+const seen = [0, 1].map(() => ({ at: new THREE.Vector3(), yaw: 0, q: 0 }));
+let seenAt = -1;
+export function noteFeet(R){
+  [R.legL, R.legR].forEach((leg, i) => {
+    leg.ank.updateWorldMatrix(true, false); const o = seen[i], e = leg.ank.matrixWorld;
+    o.at.setFromMatrixPosition(e); _v.setFromMatrixColumn(e, 2).normalize(); o.yaw = Math.atan2(_v.x, _v.z); o.q = -Math.asin(clamp(_v.y, -1, 1));
+  });
+  seenAt = G.gt;
+}
+function pickUp(R){
+  if (Math.abs(G.gt - seenAt) > 0.06 || seen.some(o => Math.hypot(o.at.x - player.group.position.x, o.at.z - player.group.position.z) > 2.2)) noteFeet(R);
+  const feet = seen.map((o, i) => {
+    const q = clamp(o.q, -0.6, 0.9), f = { at: o.at.clone(), yaw: o.yaw, q, step: null }, up = q > 0 ? BALL * S * Math.sin(q) : 0, floor = floorAt(o.at.x, o.at.z, i);
+    if (o.at.y - up > floor + 0.05 * S) lift(f, { dur: player._weight && player._weight.bw > 0.4 ? STRIDE_FEEL.brake.step : FOOTING.stepTime });
+    else { const k = q > 0 ? BALL * S * (1 - Math.cos(q)) : 0; f.at.set(o.at.x - Math.sin(f.yaw) * k, floor, o.at.z - Math.cos(f.yaw) * k); }
+    return f;
+  });
+  if (feet[0].step && feet[1].step){ const i = feet[0].at.y < feet[1].at.y ? 0 : 1; drop(feet[i], i); }
+  return feet;
+}
+/* a foot in the air put straight down, where it is */
+export function drop(f, i){
+  if (!f.step) return;
+  const to = f.at.clone(); to.y = floorAt(to.x, to.z, i);
+  lift(f, { dur: clamp((f.at.y - to.y) / 3, 0.03, 0.12), lift: 0, to });
+}
 /* standing: the foot most out of place steps, one at a time, alternating when they tie. After a cut both wait a beat, for the next one */
 function stand(F, want, yaws, brace){
   if (F.feet[0].step || F.feet[1].step || F.idle < C.wait) return;
@@ -138,44 +168,52 @@ function ankle(f, q, out){
   return out.set(f.at.x + Math.sin(f.yaw) * k, f.at.y + (q > 0 ? BALL * S * Math.sin(q) : 0), f.at.z + Math.cos(f.yaw) * k);
 }
 
-/* a cut that leaps carries the feet up with the body; one that only rises into the blow has them stay on the floor */
-const lifted = vis => player.swing && player.atkT > 0 && player.swing.anim && player.swing.anim.hop > C.leap ? Math.max(0, vis.position.y) : 0;
-
+/* thigh and shin from the hip joint to `v` (hip space, rig units), the knee pointing as near as it can to `way` (a turn about
+   up from straight ahead). Fills the hip's turn, returns the knee's bend */
+const _a1 = new THREE.Vector3(), _a2 = new THREE.Vector3(), _a3 = new THREE.Vector3(), _b1 = new THREE.Matrix4(), _b2 = new THREE.Matrix4();
+function legTo(v, way, hip){
+  const a = DIM.thigh, b = DIM.shin, D = softReach(clamp(v.length(), 0.2, 9), a + b), bend = Math.PI - Math.acos(clamp((a * a + b * b - D * D) / (2 * a * b), -1, 1));
+  // the leg bent so, hanging: its line from hip to ankle and the knee's axis, and the same two where they have to be
+  _a1.set(0, -a - b * Math.cos(bend), -b * Math.sin(bend)).normalize(); _a3.copy(X); _b1.makeBasis(_a1, _a2.crossVectors(_a3, _a1), _a3).transpose();
+  _a1.copy(v).normalize(); _a3.set(Math.sin(way), 0.12, Math.cos(way)).cross(_a1).normalize();
+  hip.setFromRotationMatrix(_b2.makeBasis(_a1, _a2.crossVectors(_a3, _a1), _a3).multiply(_b1));
+  return bend;
+}
 /* both legs from the hips to the feet, as the body stands right now */
 const _res = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]];
 function solve(R, vis, F){
   R.hips.updateWorldMatrix(true, false);
   _inv.copy(R.hips.matrixWorld).invert(); R.hips.matrixWorld.decompose(_d, _hq, _s); _hq.invert();
-  const hop = lifted(vis);
   return F.feet.map((f, i) => {
     const o = _res[i], side = i ? 1 : -1;
-    ankle(f, f.q, _p); _p.y += hop; _p.applyMatrix4(_inv);
-    const dx = _p.x - DIM.hipX * side, dy = _p.y + 0.06, dz = _p.z, r = solveLeg(dz, dy, dx, 0);
+    ankle(f, f.q, _p).applyMatrix4(_inv);
     // the foot flat on the floor the way it points, whatever the leg does over it
     _q.copy(_hq).multiply(_q2.setFromAxisAngle(UP, f.yaw)).multiply(_q2.setFromAxisAngle(X, f.q));
     if (vis.scale.x < 0){ _q.y = -_q.y; _q.z = -_q.z; }   // (the rig is drawn mirrored)
-    // the knee goes out over the toes: the leg turned about its own line from hip to ankle
-    _v.set(0, 0, 1).applyQuaternion(_q); const turn = clamp(Math.atan2(_v.x, _v.z) * KNEE, -KNEE_MOST, KNEE_MOST);
-    _q2.setFromAxisAngle(_d.set(dx, dy, dz).normalize(), -turn).multiply(_q3.setFromEuler(_e.set(r[0], 0, r[2])));
-    _e.setFromQuaternion(_q2); o[0] = _e.x; o[6] = _e.y; o[2] = _e.z; o[1] = r[1];
-    _q2.multiply(_q3.setFromAxisAngle(X, r[1])).invert().multiply(_q);
+    // the leg from hip to ankle, its knee bent out over the toes
+    _v.set(0, 0, 1).applyQuaternion(_q);
+    o[1] = legTo(_p.set(_p.x - DIM.hipX * side, _p.y + 0.06, _p.z), clamp(Math.atan2(_v.x, _v.z) * KNEE, -KNEE_MOST, KNEE_MOST), _q2);
+    _e.setFromQuaternion(_q2); o[0] = _e.x; o[6] = _e.y; o[2] = _e.z;
+    _q2.multiply(_q3.setFromAxisAngle(X, o[1])).invert().multiply(_q);
     _e.setFromQuaternion(_q2); o[3] = _e.x; o[4] = _e.y; o[5] = _e.z;
     return o;
   });
 }
 
-/* How far the hips must come down for the feet, and how far the heel behind him must come up: the heel first, then the hips */
-function reach(R, vis, F){
+/* How far the hips must come down for the feet, and how far the heel behind him must come up: the heel first, then the hips.
+   `on` = [x, z] asks it for when the cut has carried him that much further and the step has landed */
+function reach(R, vis, F, on){
   R.hips.updateWorldMatrix(true, false); _inv.copy(R.hips.matrixWorld).invert();
   let need = -1;   // (below 0: they could stand that much higher)
   F.feet.forEach((f, i) => {
-    const s = f.step, k = s ? ease((s.u - 0.3) / 0.7) : 1;
-    f.need = 0; if (!(k > 0) || !F.want) return;
-    const at = s ? F.want[i] : f.at; _p.set(at.x, at.y + lifted(vis), at.z).applyMatrix4(_inv);
-    const dx = _p.x - DIM.hipX * (i ? 1 : -1), dy = -(_p.y + 0.06), dz = _p.z, d = Math.hypot(dx, dz), behind = !s && dz < 0.1;
-    const short = q => { const h = d - BALL * (1 - Math.cos(q)); return dy - BALL * Math.sin(q) - Math.sqrt(Math.max(0.02, L * L - h * h)); };   // how far the hips are too high for it
+    const s = f.step, k = s && !on ? ease((s.u - (s.tuck ? 0.75 : 0.3)) / (s.tuck ? 0.25 : 0.7)) : 1, q = on && F.plan ? F.plan.steps.find(q => q.i === i) : null, coming = on ? q && (s || !q.on) : s;
+    if (!on) f.need = 0;
+    if (!(k > 0) || !F.want || q && q.late) return;
+    const at = coming ? s && s.to || F.want[i] : f.at; _p.set(at.x - (on ? on[0] : 0), at.y, at.z - (on ? on[1] : 0)).applyMatrix4(_inv);
+    const dx = _p.x - DIM.hipX * (i ? 1 : -1), dy = -(_p.y + 0.06), dz = _p.z, d = Math.hypot(dx, dz), behind = !coming && dz < 0.1;
+    const short = r => { const h = d - BALL * (1 - Math.cos(r)); return dy - BALL * Math.sin(r) - Math.sqrt(Math.max(0.02, L * L - h * h)); };   // how far the hips are too high for it
     let n = short(0);
-    if (n > 0 && behind){ let a = 0, b = C.heel; if (short(b) > 0) a = b; else for (let j = 0; j < 7; j++){ const q = (a + b) / 2; if (short(q) > 0) a = q; else b = q; } f.need = a; n = short(a); }
+    if (n > 0 && behind){ let a = 0, b = C.heel; if (short(b) > 0) a = b; else for (let j = 0; j < 7; j++){ const r = (a + b) / 2; if (short(r) > 0) a = r; else b = r; } if (!on) f.need = a; n = short(a); }
     need = Math.max(need, k < 1 ? n * k - (1 - k) : n);
   });
   return need;
@@ -184,12 +222,40 @@ function reach(R, vis, F){
 /* LAST, once the arms and the cut have moved the body: the hips the rest of the way down, and the legs under it as it stands */
 export function plantFeet(dt, R, vis){
   const F = player._footing; if (!F || !F.want) return;
-  const need = clamp(reach(R, vis, F) + (F.sinkOn || 0), 0, C.sink / S);
+  const on = F.sinkOn || 0, cut = F.cut && player.atkT > 0 && player.swing === F.cut ? F.cut : null;
+  let need = reach(R, vis, F) + on;
+  // HE SETTLES INTO THE BLOW: the hips go down with the step to where they have to be as it lands, not all at once in its last frame
+  const at = cut ? cut.anim.ts : 0, k = cut ? cut.t / cut.dur : 1;
+  if (k < at && !cut.recoil){
+    const T = cut.travel, [a, b] = driveSpan(cut, at), rest = T ? (T.rail ? 1 : ease((at - a) / (b - a))) - T.done : 0;
+    need = Math.max(need, Math.min(reach(R, vis, F, [T ? T.x * rest : 0, T ? T.z * rest : 0]) + on, C.sink / S) * ease(k / at));
+  }
+  if (cut && leaps(cut.anim) && !cut.finBeat){ const [a] = leapSpan(cut); if (k < a) need = Math.max(need, Math.sin(Math.PI * k / a) * C.leap.dip); }   // (down to spring)
+  need = clamp(need, 0, C.sink / S);
   F.sink = need > F.sink ? need : F.sink + (need - F.sink) * (1 - Math.exp(-C.rise * dt));
-  R.hips.position.y -= F.sink - (F.sinkOn || 0); F.sinkOn = F.sink;
-  // the back foot turns on its ball with the hips
+  R.hips.position.y -= F.sink - on; F.sinkOn = F.sink;
+  replant(R, vis);
+}
+/* how far the body has been turned since it was last asked, less what his guard's own turn of the hips is of it */
+function turned(F, vis){
+  _v.set(0, 0, 1).applyQuaternion(vis.quaternion); const own = Math.atan2(_v.x, _v.z) - hipsCarry(), by = wrap(own - (F.visYaw ?? own)); F.visYaw = own; return by;
+}
+/* the legs under the hips as they stand, the feet where they are: also once anything has eased the body over, as he is `shown` (anim/inertia.js) */
+export function replant(R, vis, shown = G.cutscene || G.mode !== 'play'){
+  const F = player._footing, cut = F.cut && player.atkT > 0 && player.swing === F.cut;
+  if (shown && cut){   // (what the cut has turned him by this frame: the foot carried round with him and the one he turns on go the same way with it)
+    F.spun += turned(F, vis);
+    F.feet.forEach((f, i) => {
+      if (f.step && f.step.round && f.step.own) carry(F, f, i, vis.position.y);
+      else if (!f.step && F.plan.turns && !F.plan.leap && i === F.plan.post) turnOnBall(f, wrap(postYaw(F, i, F.yaws) - f.yaw));
+    });
+  }
   const legs = solve(R, vis, F);
   [R.legL, R.legR].forEach((leg, i) => {
     const o = legs[i]; leg.hip.rotation.set(o[0], o[6], o[2]); leg.knee.rotation.x = o[1]; leg.ank.rotation.set(o[3], o[4], o[5]);
   });
+  F.mark = markOf(R);
 }
+const markOf = R => R.legL.hip.rotation.x + 3 * R.legR.hip.rotation.x + 7 * R.legL.knee.rotation.x + 11 * R.legR.knee.rotation.x;
+/* are the legs still as `replant` left them (no kneeling, sitting or scene has posed them since)? */
+export const planted = R => !!player._feetOwn && !!player._footing && Math.abs(markOf(R) - player._footing.mark) < 1e-6;

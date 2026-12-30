@@ -30,6 +30,7 @@ import { heroesHere } from '../player/players.js';
 import { hooks } from '../net/run.js';
 import { matchup, sealOf, updateFormTag, updateFormSwitch, arcColor } from './foeform.js';
 import { pushKnock } from '../player/jedi/force.js';
+import { gapKnock } from '../data/foe-force.js';
 import { foeBlade, knockWeapon } from '../player/jedi/clash.js';
 import { holdCut, knockAfter, knockDue } from './cut-reach.js';
 import { strokeOn } from './cut-lay.js';
@@ -1592,7 +1593,7 @@ export function lockPush(){
   // thrown exactly as hard as a Force push at this range throws it (player/jedi/force.js pushKnock): same knock, same
   // ranks, no extra stumble or bind bonus on top, so the shove out of a lock carries it no further than a push would
   const g = LOCK.foe.group, pp = playerPos();
-  winLock('FORCE SHOVE', pushKnock(Math.hypot(g.position.x - pp.x, g.position.z - pp.z)), true);
+  winLock('FORCE SHOVE', gapKnock(LOCK.foe, pushKnock(Math.hypot(g.position.x - pp.x, g.position.z - pp.z))), true);
   return true;
 }
 // A real win (the timing/hold contest, including winning on time) opens

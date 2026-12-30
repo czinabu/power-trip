@@ -6,6 +6,7 @@ import { G, enemies } from '../state.js';
 import { V3 } from '../utils.js';
 import { S } from '../audio/sfx.js';
 import { FORCE_FOES as F } from '../data/force-foes.js';
+import { resisted } from '../data/foe-force.js';
 import { sparks } from '../fx/ink.js';
 import { burst } from '../fx/particles.js';
 import { spawnHitSpark } from '../fx/vfx.js';
@@ -18,8 +19,9 @@ import { scorch } from '../fx/scorch.js';
 import { matterAt } from '../world/matter.js';
 
 /* a shove meets a foe: 0 it works in full · 1 it only skids · 2 it is braced. Only a skilled blade learns */
-export function digIn(e, power){
+export function digIn(e, power, knock = 99){
   if (!skilled(e) || e.sparring || e.state === 'stasis' || e.state === 'grasped') return 0;
+  if (resisted(power, knock)) return power === 'repulse' ? 1 : 2;   // as strong in the Force as you, or stronger (data/foe-force.js)
   if (e.state === 'stagger') e.digN = 0;   // broken open: nothing to brace with
   e.digN = G.gt - (e.digAt ?? -99) < F.brace.memory ? (e.digN || 0) + 1 : 1; e.digAt = G.gt;
   return Math.min(e.digN - 1, power === 'repulse' ? 1 : 2);

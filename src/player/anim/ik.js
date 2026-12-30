@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { DIM } from '../model/rig.js';
+import { WRIST, wristTurn } from './wrist.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -106,6 +107,7 @@ export function arcLerp(a, b, t, pivot, out){
    Returns the wrist turn (wr.quaternion). With `node` null it only turns the wrist (an off hand closing on the main
    hilt). Call after the arm is posed; `chest` and the arm need up-to-date world matrices. */
 export const WRIST_LIMITS = { twist: 2.3, bend: 1.15, side: 0.62 };
+export const SWORD_WRIST = { natural: true, roll: null }, SECOND_WRIST = { natural: true, roll: null };   // (a saber in a cut, and the second hand on it: the turn a real wrist would take, anim/wrist.js, instead of the hand kept in line with the forearm; `roll`: what the cut has planned)
 const TWIST_BAND = 1.6;   // past this roll either way (rad) the forearm keeps the way round it already turned
 const _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3(), _e3 = new THREE.Vector3(), _f1 = new THREE.Vector3(), _f2 = new THREE.Vector3(), _f3 = new THREE.Vector3();
 const _mA = new THREE.Matrix4(), _mB = new THREE.Matrix4(), _qW = new THREE.Quaternion(), _qT = new THREE.Quaternion(), _qS = new THREE.Quaternion(), _qR = new THREE.Quaternion();
@@ -122,6 +124,12 @@ export function holdAim(chest, wr, node, axis, dir, rest, upAxis = null, upHint 
   relRot(el, chest, _q2);   // chest → elbow frame
   const want = _f1.copy(dir).applyQuaternion(_q2).normalize();
   const g = _e1.copy(axis).applyQuaternion(rest).normalize();   // the held axis in the wrist's frame, the wrist straight
+  if (lim.natural){
+    wristTurn(g, want, lim.roll ?? memo._holdTa ?? null, _qW, lim.roll == null ? undefined : WRIST.plan); memo._holdTa = wristTurn.roll;
+    const ref = memo._holdRef || (memo._holdRef = new THREE.Vector3());
+    ref.copy(HAND).applyQuaternion(_qW).addScaledVector(want, -ref.dot(want)); if (ref.lengthSq() > 1e-6) ref.normalize(); else ref.copy(ALT);
+    return layHilt(wr, node, g, want, rest, memo, rate);
+  }
   // the second axis to match: the hand's own line (the knuckles' way) → kept nearest the forearm's line; or a gun's top → up
   const gun = !!(upAxis && upHint);
   const ref = gun ? _e2.copy(upAxis).applyQuaternion(rest) : _e2.copy(HAND);
@@ -166,6 +174,10 @@ export function holdAim(chest, wr, node, axis, dir, rest, upAxis = null, upHint 
     _qS.setFromAxisAngle(_e3.set(bx / (a || 1), 0, bz / (a || 1)), a);
   } else _qS.identity();
   _qW.copy(_qS).multiply(_qT.setFromAxisAngle(_e3.set(0, 1, 0), ta));
+  return layHilt(wr, node, g, want, rest, memo, rate);
+}
+// the wrist turned to _qW, no faster than `rate`, and the hilt lying along `want` in it
+function layHilt(wr, node, g, want, rest, memo, rate){
   if (rate > 0){
     // (a new frame: what the wrist was when it ended; the passes within a frame all turn from that)
     const now = performance.now(), M = memo._rateQ || (memo._rateQ = { last: new THREE.Quaternion().copy(_qW), from: new THREE.Quaternion().copy(_qW), t: now, dt: 0 });
@@ -299,7 +311,7 @@ export function reachCost(S, target){
   }
   return lo;
 }
-const BACK = -0.06, DEEP = 0.15, CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, ELBOW_MOST = 72, POLE_FIRM = 0.5, ELBOW_TURN = 1.9, THROUGH = 0.12;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s), and the most it turns round the ring (rad/s); how far off the arm's line a pole must lie to hold the elbow alone; past how much of a turn it picks the better way round (rad), and how deep in the body rules a way out
+const BACK = -0.06, DEEP = 0.15, CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, ELBOW_QUICK = 60, ELBOW_MOST = 72, POLE_FIRM = 0.5, ELBOW_TURN = 1.9, THROUGH = 0.12;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s), the same in a cut (`arm.quick`: this frame's clock), and the most it turns round the ring (rad/s); how far off the arm's line a pole must lie to hold the elbow alone; past how much of a turn it picks the better way round (rad), and how deep in the body rules a way out
 export function solveArmClear(arm, target, pole){
   const a = DIM.upper, b = DIM.fore, S = arm.sh.position;
   const T = _st.copy(target);
@@ -396,7 +408,7 @@ export function solveArmClear(arm, target, pole){
         const cb = cost(was + back / 2), yg = elbowAt(was + gap / 2, _se).y, lift = Math.max(0, yg - top);   // (over the top of the shoulder is worse the higher it goes)
         if (elbowAt(was + back / 2, _se).y < yg - 0.02 ? cb < THROUGH + lift * 1.5 : cost(was + gap / 2) > THROUGH && cb < THROUGH) gap = back;
       }
-      const goal = was + gap, eased = was + gap * (1 - Math.exp(-ELBOW_RATE * dt)), cg = cost(goal), ok = Math.max(CLEAR, cg * 1.05);
+      const goal = was + gap, eased = was + gap * (1 - Math.exp(-(arm.quick === now ? ELBOW_QUICK : ELBOW_RATE) * dt)), cg = cost(goal), ok = Math.max(CLEAR, cg * 1.05);
       best = eased;
       // …but never INTO the body for it: an eased elbow that would sink where the goal clears is brought on just far
       // enough to clear (a fast cut carries the elbow out with it)

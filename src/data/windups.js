@@ -16,11 +16,11 @@ export const BEHIND = {
     far:  { up: 0.46, out: 0.32, blade: [-0.14, 0.05, -0.99] },
     over: { up: 0.62, out: 0.1,  blade: [-0.05, -0.12, -0.99] },
   },
-  // (both hands on the hilt: the second arm has to reach across under the chin, so the fists stay in nearer the head)
+  // (both hands on the hilt: by the shoulder with the elbows down, as a batter holds it, where the second arm reaches it under the chin)
   two: {
-    near: { up: 0.52, out: 0.22, blade: [0, -0.03, -1] },
-    far:  { up: 0.48, out: 0.12, blade: [-0.14, 0.05, -0.99] },
-    over: { up: 0.74, out: 0.06, blade: [-0.05, -0.12, -0.99] },
+    near: { up: 0.53, out: 0.2,  blade: [0.04, 0.02, -1] },
+    far:  { up: 0.6,  out: 0.12, blade: [-0.28, 0.14, -0.95] },
+    over: { up: 0.82, out: 0.05, blade: [0.02, -0.1, -0.99] },
   },
   reverse: {
     near: { up: 0.48, out: 0.42, blade: [0.1, 0.02, -0.99] },

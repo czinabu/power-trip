@@ -166,7 +166,7 @@ function substep(S, h){
   const floorY = S.floor, ease = clamp((S.t - RAG.open.from) / RAG.open.over, 0, 1);   // (a heap comes undone as he goes slack)
   const { p, v, o, s, w } = S, G0 = RAG.gravity * (shared.gravMul ?? 1), tone = S.pinned ? 0 : clamp(1 - S.t / S.hold, 0, 1), thin = Math.exp(-RAG.drag * h), thick = Math.exp(-(RAG.drag + (S.t > RAG.slack.from && !S.pinned && floorY.length && p[CHEST].y < 0.4 * s + floorY[CHEST] ? RAG.slack.drag * (1 + (S.t - RAG.slack.from) * RAG.slack.more) : 0)) * h);
   // a hand or a foot still up in the air comes down before he lies still, a shin standing on its knee too
-  const up = S.up = !S.free[CHEST] && S.t < RAG.sleep.most ? [HAND, HAND + 1, FOOT, FOOT + 1].filter(i => !S.free[i] && p[i].y > (floorY[i] ?? 0) + 0.22 * s) : [];
+  const up = S.up = !S.free[CHEST] && S.t < RAG.slack.until ? [HAND, HAND + 1, FOOT, FOOT + 1].filter(i => !S.free[i] && p[i].y > (floorY[i] ?? 0) + 0.22 * s) : [];
   if (S.t > RAG.slack.from) for (const i of up) if (i >= FOOT && w[i]){ _a.subVectors(p[i - 4], p[CHEST]).setY(0).normalize(); v[i].addScaledVector(_a, RAG.slack.fall * h); }
   S.t += h;
   if (S.t > S.hold && floorY.length) topple(S, h);

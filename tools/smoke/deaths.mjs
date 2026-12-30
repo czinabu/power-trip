@@ -46,7 +46,7 @@ async function solo(browser, types){
         else GAME.damageEnemy(e, 40, dir, 20, false, false, { power: 'push' });
       }
       for (const e of foes) e.turns = {};
-      for (let f = 0; f < 170; f++){ step(); if (f % 4 === 0) for (const e of foes) TURNS(e, e.turns); for (const e of foes) e.reach = Math.max(e.reach, Math.hypot(e.group.position.x - e.from.x, e.group.position.z - e.from.z)); }
+      for (let f = 0; f < 170; f++){ step(); if (f % 4 === 0) for (const e of foes) TURNS(e, e.turns); for (const e of foes){ const at = e.rag ? e.rag.p[0] : e.group.position; e.reach = Math.max(e.reach, Math.hypot(at.x - e.from.x, at.z - e.from.z)); } }   // (his hips: the root swings up as he goes over)
       return foes.map(e => ({ ...LIES(e), turns: e.turns, reach: +e.reach.toFixed(1), left: !enemies.includes(e), there: !!e.group.parent }));
     }, [type, blow, N]);
     const what = `${type}, ${blow}: ${JSON.stringify(R)}`;

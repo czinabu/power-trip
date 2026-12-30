@@ -21,7 +21,7 @@ export const RAG = {
   // how far a joint turns, radians: the shoulders from the hips, the head over any way and round as he looked, an upper arm and a thigh about their own length
   limits: { trunk: 0.6, neck: 0.75, look: 0.9, arm: 1.4, leg: 0.6, lap: 2.0,
     back: 0.35, reach: 0.7 },   // lap: a thigh up from hanging straight · back, reach: a thigh and an upper arm behind him (share of its length)
-  slack: { from: 0.9, drag: 5, more: 6, fall: 5 },   // down and this long gone: the limbs settle heavily, no squirming
+  slack: { from: 0.9, drag: 5, more: 6, fall: 5, until: 2.2 },   // down and this long gone: the limbs settle heavily, no squirming (until: the longest he waits for a foot to come down)
   spin: 9,            // rad/s, the most he turns
   sleep: { under: 0.16, for: 0.22, most: 4 },   // still (m/s) for this long: he lies there, and nothing more is worked out
   down: 0.42,         // the chest and hips lower than this (m): he is down (what waits on a body falling waits for this)

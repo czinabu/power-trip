@@ -101,6 +101,8 @@ try {
 
   /* ---------- co-op: the host's duel entrance reaches the guest; the guest's skip ends both ---------- */
   const host = await open('host'), guest = await open('guest');
+  // nobody plays either hero: on a slow machine the host fell before the guest had loaded in, and then there was no mission left to join
+  for (const p of [host, guest]) await p.evaluate(() => { setInterval(() => { if (GAME.G.mode === 'play') GAME.player.hp = GAME.player.maxHp; }, 100); });
   await host.click('#mode-coop'); await host.click('#coophost');
   await host.waitForFunction(() => document.querySelector('#coopstatus .code'), null, poll);
   const code = await host.evaluate(() => document.querySelector('#coopstatus .code').textContent);

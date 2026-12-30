@@ -592,10 +592,14 @@ function cutKeys({ form, style, sw, fb, fin, pid: pid0, angled }, grip, both, of
 const mirrorKey = (p, drop) => ({ ...p, hand: new THREE.Vector3(-p.hand.x, p.hand.y - drop, p.hand.z), blade: mirror(p.blade, new THREE.Vector3()), twist: -(p.twist || 0), via: p.via ? mirror(p.via, new THREE.Vector3()) : undefined });
 /* ONE HAND'S TRACK through a cut: its keys, where it starts and where it goes home to, the curve through them, and the ways round him (into the
    chamber, and home from the follow-through: anim/way-round.js) */
-function trackOf(grip, keys, start, rest, ld, staff){
+const WIND_REACH = 10;   // m/s: how far off a chamber may be, for each second there is to get to it
+function trackOf(grip, keys, start, rest, ld, staff, time){
   const [C, S, F] = keys, dx = F.hand.x - C.hand.x, depthOf = bodyDepth;
   const T = { grip, keys, start, rest, side: Math.abs(dx) > 0.15 ? Math.sign(dx) : 1, lateral: Math.abs(dx) > 0.15 };
   T.load = { hand: arcLerp(S.hand, C.hand, 1 + ld, PIVOT, new THREE.Vector3()), blade: slerpDir(C.via || S.blade, C.blade, 1 + ld, new THREE.Vector3()), twist: C.twist, via: C.via };
+  // (…as far as the hand gets in the time there is: from a saber trailing on the run the hilt comes up by the ear and goes, not right round over the crown in three frames)
+  const far = start.hand.distanceTo(T.load.hand), most = WIND_REACH * time;
+  if (far > most) T.load.hand.copy(arcLerp(start.hand, T.load.hand, most / far, PIVOT, _p));
   T.curve = cutCurve(T.load, S, F, PIVOT);
   T.round = grip === 'reverse' && T.lateral && T.load.blade.dot(S.blade) < REV_ROUND;   // (a reverse stroke that goes round level: cutAt)
   T.inBy = wayRound(start.blade, T.load.blade, start.hand, T.load.hand, OVER, depthOf, staff);
@@ -612,6 +616,7 @@ export function swingPose(R, held, grip, form, sw){
   saberPose.rollWant = 0.4;
   _h0.copy(saberPose.hand);
   if (!sw.anim){
+    saberPose.two *= saberPose.reach; saberPose.reach = 1;   // (a second hand that was let go for want of room comes back onto the hilt at the cut's own pace)
     // a SABER FINISHER's beat (jedi/finisher.js) names its own cut, spin and hop; otherwise the 3rd hit is the form's finisher
     const fb = sw.finBeat;
     const fin = !!fb || (sw.step === 2 && sw.dir === 'neutral' && !sw.riposte);
@@ -633,12 +638,13 @@ export function swingPose(R, held, grip, form, sw){
     const start = { hand: saberPose.hand.clone(), blade: saberPose.blade.clone(), twist: saberPose.twist, off: saberPose.off.clone(), offPole: saberPose.offPole.clone() };
     // FLOW: the blade carries on from wherever the last cut left it, at the speed it had
     if (!sw.riposte){ start.vh = saberPose.vh.clone().clampLength(0, CARRY); start.vb = saberPose.vb.clone().clampLength(0, CARRY * 2); }
-    const A0 = sw.anim = Object.assign(trackOf(grip, keys, start, rest, ld, staff), {
+    const tc = at.tc * short, ts = at.ts - at.tc * (1 - short) * 0.7, hold = sw.riposte ? 0 : (style.hang ?? COIL_HOLD) * (ts - tc), time = (tc + hold) * (sw.dur || 0.4);   // (a wind-up cut short brings the strike forward with it)
+    const A0 = sw.anim = Object.assign(trackOf(grip, keys, start, rest, ld, staff, time), {
       two: both, fin, spin: fb ? (sw.spin ? 0 : fb.spin || 0) : fin ? style.finisher.spin + (pf && pf.spin || 0) : 0,
       flatKey: angled && (form === 'niman' || form === 'djemso' || (!fb && sw.h === 'mid' && ['shiicho', 'makashi', 'soresu', 'ataru', 'juyo', 'vaapad'].includes(form))) && !style.set && !style.dual && (sw.finDirection ? sw.h !== 'low' && !fb.spin : (sw.cutPitch ?? G.pitch) <= 0.35) && grip === 'regular' && !sw.flick && !sw.spin && !sw.mom &&
         (sw.dir === 'left' || sw.dir === 'right') && (sw.pat.ang === 0 || sw.pat.ang === 180),
       hop: fb ? (fb.hop || 0) : fin ? style.finisher.hop + (pf && pf.hop || 0) : style.spinHop,
-      tc: at.tc * short, ts: at.ts - at.tc * (1 - short) * 0.7, tf: at.tf,   // (a wind-up cut short brings the strike forward with it)
+      tc, ts, tf: at.tf, wind: tc + hold,
       look: (kid && SWING_KEY_LOOK[grip] && SWING_KEY_LOOK[grip][kid]) || null,   // (a low sweep's crouch, a stab's lean)
       style, plan: null, last: 0,
     });
@@ -649,12 +655,10 @@ export function swingPose(R, held, grip, form, sw){
       if (shotoIn(held) && style.dual.shoto) A0.dual = { ...A0.dual, ...style.dual.shoto[pair] };
       A0.hop += A0.dual.hop || 0;
       const ok = cutKeys(cut, og, false, og === grip ? kid || true : true).keys.map(p => mirrorKey(p, A0.dual.drop || 0));
-      A0.off = trackOf(og, ok, { hand: saberPose.off.clone(), blade: saberPose.offBlade.clone(), twist: 0 }, { hand: (RO.off ? RO.off.hand : OFF_REST).clone(), blade: RO.offBlade ? RO.offBlade.clone() : mirror(RO.blade, V([0, 0, 0])) }, ld, false);
+      A0.off = trackOf(og, ok, { hand: saberPose.off.clone(), blade: saberPose.offBlade.clone(), twist: 0 }, { hand: (RO.off ? RO.off.hand : OFF_REST).clone(), blade: RO.offBlade ? RO.offBlade.clone() : mirror(RO.blade, V([0, 0, 0])) }, ld, false, time);
     }
     // CARRY THROUGH: the strike accelerates as x^a and the follow-through decelerates as 1-(1-y)^b, with a and b picked
     // so the tip leaves contact at the speed it arrived (a long arc after contact = a long, controlled glide out)
-    A0.hold = sw.riposte ? 0 : (style.hang ?? COIL_HOLD) * (A0.ts - A0.tc);
-    A0.wind = A0.tc + A0.hold;
     const [, S0, F0] = keys, tin = Math.max(0.02, A0.ts - A0.wind), tout = Math.max(0.02, A0.tf - A0.ts);
     const l1 = Math.max(0.05, legLength(A0.curve, A0.load, S0, 1, TIP)), l2 = Math.max(0.05, legLength(A0.curve, S0, F0, 2, TIP));
     let a = style.accel || 1.8, b = a * l1 * tout / (l2 * tin);

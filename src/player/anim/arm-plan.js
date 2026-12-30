@@ -21,7 +21,7 @@ export const PLAN = {
   elbow: 7, move: 1.5,              // m/s an elbow goes with ease, and what going at that counts
   swerve: 7, dart: 1.5,             // m/s its speed or its way changes by in a frame with ease, and what that counts
   turn: 16, roll: 0.35,              // rad/s a forearm turns over with ease, and the same for it
-  even: 1,                            // how often the way found is evened out over its neighbours
+  even: 4,                            // how often the way found is evened out over its neighbours
   rest: 1.5,                          // how much the guard's own elbow counts at the very end
 };
 const NQ = 18, DQ = Math.PI * 2 / NQ, NR = 17, R0 = -WRIST.most.roll, DR = 2 * WRIST.most.roll / (NR - 1), FRAME = 1 / 60, MOST = 48;   // (elbows round the ring, turns of the forearm, moments at the most)

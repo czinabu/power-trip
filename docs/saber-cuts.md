@@ -32,9 +32,16 @@ Give a new key to a wrist that costs under 3 at the strike, and look at it from 
 ## The arms: planned once, as the cut starts
 
 Solved a frame at a time, elbows arrive late, flare and drop, and the forearm turns over in mid stroke. So `src/player/anim/arm-plan.js`
-goes over the whole cut first (`planArm`): at a few dozen moments it tries every elbow that reaches the hilt with every turn of the forearm,
-and takes the one way through that costs a body least (`PLAN`: elbows hanging, clear of the chest, wrists at ease, little swinging about).
-It starts from the arm as it is and ends in the guard's own hold. The frame-by-frame solver follows the plan.
+goes over the whole cut on its first frame (`planArm`): at a couple of dozen moments it tries every elbow that reaches the hilt, and takes the
+one way through that costs a body least (`PLAN`: elbows hanging, clear of the chest and neck, wrists at ease, little swinging about). An elbow has
+weight: what changes its speed is counted, and the way is evened out over the frames about it (`even`), so it never pops across while the hand
+hardly moves. It starts from the arm as it is and ends in the guard's own hold. The frame-by-frame solver follows the plan.
+
+- The plan needs to know where the cut is aimed, so `steerCut` works that out from the first frame on, with whatever is left of a turn the body
+  spins into the cut. Anything new that moves the hilt during a cut has to be known then too, or the elbows are planned for another cut.
+- It costs a millisecond or two an arm, on the frame the cut starts. Fewer moments (`MOST`, `PLAN_STEP`) before anything else if that must come down.
+- A wind-up goes only as far as there is time for (`WIND_REACH` in `anim/saber.js`): from a saber trailing on the run the hilt comes up by the ear, not right over the crown.
+- The second hand closes on the hilt last (`secondHand`), after the blade has been turned clear of him and the blend from the last move is in.
 
 - `src/player/anim/cut-hold.js` keeps the hilt where both hands on it reach it with bent elbows. A hold taken for a cut is kept for all of it.
 - `src/player/anim/way-round.js` picks the way the blade goes between two cuts and home to the guard: the shortest one that stays off him.

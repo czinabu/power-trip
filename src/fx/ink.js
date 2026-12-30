@@ -251,7 +251,7 @@ const line = (pos, color, len, aspect, life, rot, o) => inkSprite({ pos, shape: 
    direction, o.kill: it ended them, o.metal: a droid. A line of light where the blade went, white-hot in its colour and cooling
    to molten orange as it burns away after the blade, and the melt thrown off along it. */
 const _cut = new THREE.Vector3(), _kd = new THREE.Vector3(), _at = new THREE.Vector3();
-export function saberCut(pos, cut, kd, color, power = 1, o = {}){
+export function saberCut(pos, cut, kd, color, power = 1, o = {}){   // o.wear: what it went through (enemies/armor.js); o.took: 'glance' or 'stop', the plates did
   if (woodOn()) return woodThwack(pos, kd, power, o.kill);
   const C = HIT.cut, K = o.kill ? C.kill : 1, n = near(pos);
   color = hue(color);
@@ -262,10 +262,12 @@ export function saberCut(pos, cut, kd, color, power = 1, o = {}){
   _at.copy(_cut).transformDirection(camera.matrixWorldInverse);
   const seen = Math.max(0.4, Math.hypot(_at.x, _at.y)), len = (C.len + C.perPower * power) * K * seen;
   line(pos, color, len, C.aspect, C.life * (o.kill ? 1.5 : 1), screenAngle(_cut), { ramp: [[0, color], [0.35, color], [0.7, C.molten]], burn: 0.25 });
+  const W = C.wear[o.wear] || C.wear.soft;
+  if (W.edge && !o.metal) line(pos, C.molten, len * (o.took ? 1 : 0.8), C.aspect * 0.7, W.edge, screenAngle(_cut), { delay: 0.05 });   // the edges of the plate, still glowing after the blade
   if (!n) return;
   halo(pos, color, C.glow * (0.8 + 0.3 * power) * K, 0.1, C.glowOp);
-  const m = budget(pos, (C.sparks + C.sparksPerPower * power) * (o.kill ? 1.4 : 1) * (o.metal ? 1.6 : 1));
-  _at.copy(_cut).multiplyScalar(0.9).addScaledVector(_kd, 0.55); _at.y += 0.15;
+  const m = budget(pos, (C.sparks + C.sparksPerPower * power) * (o.kill ? 1.4 : 1) * (o.metal ? 1.6 : W.sparks));
+  _at.copy(_cut).multiplyScalar(0.9).addScaledVector(_kd, o.took ? -0.7 : 0.55); _at.y += 0.15;   // (off a plate that held, they come back at you)
   sparks(pos, o.metal ? 0xbfe4ff : C.hot, Math.ceil(m * 0.65), C.speed + 2 * power, { dir: _at, cone: C.cone, life: C.sparkLife, size: 0.42, grav: 18 });
   sparks(pos, color, Math.floor(m * 0.35), C.speed * 0.8, { dir: _at, cone: C.cone * 1.5, life: C.sparkLife * 0.7, size: 0.36 });
   if (o.kill && n === 1){

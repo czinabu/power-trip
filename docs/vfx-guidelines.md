@@ -46,7 +46,7 @@ smoke have no outline. The kit lives in `src/fx/ink.js`.
 | `inkSprite(opts)` | One pooled sprite: `shape` disc / star / ring / puff, size over life, velocity, fade, colour ramp, flat (`normal`) or camera-facing |
 | `sparks(pos, color, n, speed, opts)` | Streak sparks (pooled particles) |
 | `muzzleFlash(pos, dir, color, size)` | Two-frame star + barrel spike |
-| `saberCut(pos, cut, dir, color, power, { kill, metal })` | A lightsaber through a body, along the way its tip was going |
+| `saberCut(pos, cut, dir, color, power, { kill, metal, wear, took })` | A lightsaber through a body, along the way its tip was going. `wear`: what it wears, which sets the sparks and the glowing edge (`HIT.cut.wear`); `took`: the plates held |
 | `clashFlash` / `clashSparks` / `embers` | Blocks, parries, deflects; extra spit off the blades; drops of melt that fall and bounce |
 | `hitSpark` / `boltImpact` | Everything else that lands, and bolts: small, at the contact point |
 | `groundRing(pos, color, r, dur, op)` | Flat shock front along the floor |

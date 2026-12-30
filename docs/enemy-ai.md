@@ -79,6 +79,11 @@ Troopers move with the hero's ground handling and legs, so they read as people r
   stops a cut on its powered head (`ARM_LINE.maul` and `meetsWeapon`, `src/player/jedi/clash.js`): the blade goes through the
   haft. A Sentinel's shield is carved through (`src/enemies/shield-cuts.js`): each cut leaves a gash and wears it down, the
   bearer stands its ground, and it falls apart after about three. A new weapon or shield has to say which side it is on.
+- **What armour does to a cut** (`src/enemies/armor.js`, numbers and which model wears what in `src/data/armor-bite.js`): robes and droids
+  don't slow the blade; a trooper's plates drag it for two or three frames and never save him a hit; a brute's turn a light cut on the
+  chest aside until he is at half health; beskar stops it. The gaps are the legs and the back, a staggered foe, and a brute's head. A new
+  armoured model needs a line there, or a dress its own `wear`. It is worked out from what every screen has, so a co-op guest judges their
+  own cuts. The final bosses keep their own rules, and wooden sabers know no armour. Test: `npm run smoke:armor-bite`.
 - **The firing line** (`src/enemies/firing.js`, numbers in `FIRING`, `src/data/tactics.js`): each gunner takes a place of its own to
   shoot from: open ground at its range, a clear line to the hero, a share of a fan in front of him, nobody else beside it or in its
   way. It sidesteps there, and looks for another when he moves off, comes close or puts something between them, or after a few

@@ -1646,6 +1646,7 @@ export function buildEnemyMesh(t, o = {}){
   const u = g.userData = vis.userData;
   u.armSwing = ARM_SWING[t.model] || (bladed(t) ? ARM_SWING.purge : null) || ARM_SWING[t.weapon] || null;
   u.held = t.weapon;   // what this model really holds (player/jedi/clash.js foeBlade)
+  u.wear = t.wear;   // (what a lightsaber finds on it, when its model doesn't say: enemies/armor.js)
   u.model = t.model;   // its stance (enemies/upper.js STANCE), its voice (audio/voices.js) and what it's made of (audio/hits.js)
   u.fem = !!L.fem; u.bareHead = !!L.bare;
   u.soft = true;       // one continuous body: the trunk can bend further without opening a seam (enemies/upper.js BEND)

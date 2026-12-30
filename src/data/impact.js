@@ -18,6 +18,7 @@ export const hitStop = (power, blade) => { const c = (blade ? BLADE_STOP : other
 // No new pause path: reuse the existing stop on its first actual contact only.
 export function contactStop(opts, power, killed, finisher = false){
   const sw = opts && opts.impactSwing;
+  if (sw && opts.soft && !killed && !sw.heavy) return 0;   // nothing in the blade's way (data/armor-bite.js): it doesn't stop, and the swing still owes its beat to the next body
   if (!sw) return killed ? killStop(finisher, opts && opts.blade) : hitStop(power, opts && opts.blade);
   if (sw.impactPaid) return 0;
   sw.impactPaid = true;

@@ -95,6 +95,8 @@ export const S = {
   // a lightsaber striking something that turns it (a shield, the hero's own body): the blade-contact clash (saber.js), a
   // heavy blow as a big one
   saberHit: (pos, power, form) => { if (!tooSoon('shit', 0.04)) SB.clash(pos, (power || 1) >= 1.3, form); },
+  // a lightsaber stopped by beskar: the clash, and the plate ringing under it
+  beskar: (pos) => { if (tooSoon('beskar', 0.05)) return; S.saberHit(pos, 1); hit('blunt', 'plate', { pos, k: 1, rate: 1.25, pri: 2 }); },
   // a lightsaber cut that LANDS on a foe or the boss: the sear (saber.js cut), so a hit never sounds like a block
   saberCut: (pos, power, form, e) => { if (!tooSoon('shit', 0.04)) SB.cut(pos, (power || 1) >= 1.3, form, e ? bodyOf(e) : bodyAt(pos)); },
   // the snap-hiss: kind is a form id ('staff' lights both ends) or 'dark' (the Darksaber); retract is the reverse;

@@ -659,11 +659,11 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
       const spun = sw.spin && sw.spin.turns && cue.k < ((sw.anim && sw.anim.ts) || 0.4) * 0.8 && !sw.finBeat;
       // (a stand-in, a hero the game plays itself: player/stand-in.js, lands its cuts its own way, at the strike below)
       const touched = player.npc ? null : sweepBlade(sw, !sw.recoil && !spun && cue.k >= ((sw.anim && sw.anim.tc) || 0.25) * 0.6 && cue.k <= 0.92 && !sw.drawing);
-      if (touched && touched.length && !sw.noHit){ applySwingDamage(sw.step, touched); sw.bite = biteOf(form); }
+      if (touched && touched.length && !sw.noHit){ sw.drag = null; applySwingDamage(sw.step, touched); sw.bite = Math.max(sw.bite || 0, biteOf(form) * (sw.drag ?? 1)); }   // (drag: by what they wear, data/armor-bite.js)
       // JAR'KAI: the off hand's follow-up cuts on its own beat (anim/saber.js saberPose.offLive)
       if (held.off && !player.npc){
         const offT = sweepOffBlade(sw, saberPose.offLive && !spun && !sw.noHit);
-        if (offT && offT.length){ applyOffBladeHit(offT); sw.bite = Math.max(sw.bite || 0, biteOf(form) * 0.6); }
+        if (offT && offT.length){ sw.drag = null; applyOffBladeHit(offT); sw.bite = Math.max(sw.bite || 0, biteOf(form) * 0.6 * (sw.drag ?? 1)); }
       }
     }
     // (a finisher's blow is struck by its beat, not by the blade's sweep, and holds the whole fight on that frame: never before the blade is there)

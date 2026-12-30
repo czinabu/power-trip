@@ -20,6 +20,8 @@ import { tellFx } from '../fx/tells.js';
 import { floater } from '../fx/floaters.js';
 import { segBlockedTall, clampToArena, collideSolids } from '../world/collision.js';
 import { hurtPlayer } from '../player/damage.js';
+import { slipBlow, openSlipped, slipOpens } from '../player/jedi/step.js';
+import { MOBILITY } from '../data/mobility.js';
 import { blockedOnBlade } from '../player/jedi/clash.js';
 import { catchCut, paceCut, putSpin, spinChop } from './cut-reach.js';
 import { strokeOn } from './cut-lay.js';
@@ -745,14 +747,20 @@ export function updateEnemies(dtAll){
           // REACH — the blow lands only if the weapon really gets there: the lunge closes in (never into the body), then
           // the target has to be inside the weapon's reach. Step back out of a slow wind-up and it whiffs.
           // (a committed swing lunges down its own line: how far the target is along it, not how far away. `lunge`: this frame's part)
-          const reached = (cm && tgtPos ? Math.hypot(tgtPos.x - g.position.x, tgtPos.z - g.position.z) : dist - lunge) <= t.range * ENGAGE.reach + (thrust ? ENGAGE.thrustReach : 0);
+          let reached = (cm && tgtPos ? Math.hypot(tgtPos.x - g.position.x, tgtPos.z - g.position.z) : dist - lunge) <= t.range * ENGAGE.reach + (thrust ? ENGAGE.thrustReach : 0);
+          let wide = !!(reached && cm && tgtPos && !inSwingArc(g, tgtPos, sx, sz, cm));
+          // YOUR DUEL STEP against it (player/jedi/step.js): slipped clean, only got away from, or read and followed
+          const line = e.dp && e.plan ? e.plan.side : null, yours = !e.converted && !onAlly && !remote && tgtPos === hp;   // (a duellist's strike comes in on a line: your guard meets it there, player/jedi/guardline.js)
+          const read = e.plan && e.plan.read, slip = yours ? slipBlow(e, reached && !wide, line, read) : null;
+          if (slip === 'caught' && dist - lunge <= t.range * ENGAGE.reach + (thrust ? ENGAGE.thrustReach : 0) + MOBILITY.step.read.reach){ reached = true; wide = false; }
           if (!reached) e.missK = 'back';   // you were out of its reach
           // SIDESTEPPED — in reach, but out to the side of where the swing was aimed: it cuts air (the maul, the ground)
           // and the foe is left facing where you were, a little longer in its recovery
-          if (reached && cm && tgtPos && !inSwingArc(g, tgtPos, sx, sz, cm)){
-            e.whiffT = cm.whiff; e.missK = 'side';
+          if (wide){
+            if (slip !== 'safe') e.whiffT = cm.whiff;
+            e.missK = 'side';
             if (heavy && !e.plan){ G.shake = Math.max(G.shake, 0.12); burst(V3(g.position.x+sx*1.6, 0.3, g.position.z+sz*1.6), 0xbbbbbb, 6, 6, 3); }
-            if (!e.converted && !onAlly && !remote && tgtPos === hp) floater(V3(g.position.x, g.position.y + 1.2, g.position.z), 'SIDESTEPPED', '#9fe6ff');
+            if (!e.converted && !onAlly && !remote && tgtPos === hp && !slip) floater(V3(g.position.x, g.position.y + 1.2, g.position.z), 'SIDESTEPPED', '#9fe6ff');
           } else if (reached){
             if (heavy && e.plan) G.shake = Math.max(G.shake, 0.2);   // (a brute's sword: no floor struck)
             else if (heavy){ G.shake = Math.max(G.shake, 0.3); burst(V3(g.position.x+sx, 0.3, g.position.z+sz), 0xbbbbbb, 6, 6, 3); }
@@ -762,13 +770,12 @@ export function updateEnemies(dtAll){
             } else if (onAlly){
               if (tgtAlly === wild) foeStrikes(e, wild, t.dmg); else hurtAlly(tgtAlly, t.dmg * enemyDmgScale(), g.position);
             } else if (remote){
-              if (hooks.hurt) hooks.hurt(e, t.dmg * enemyDmgScale() * (thrust ? DUEL.thrustDmg : 1) * (e.plan && e.plan.dmg || 1), g.position, thrust ? 'thrust' : e.dp && e.dp.brace ? 'brace' : 'melee', unblockable);   // their browser parries or takes it
+              if (hooks.hurt) hooks.hurt(e, t.dmg * enemyDmgScale() * (thrust ? DUEL.thrustDmg : 1) * (e.plan && e.plan.dmg || 1), g.position, thrust ? 'thrust' : e.dp && e.dp.brace ? 'brace' : 'melee', unblockable, 0, 0, null, read);   // their browser parries or takes it
             } else {
               // a THRUST drives through a held guard: parry it or get out of the way
-              const line = e.dp && e.plan ? e.plan.side : null;   // a duellist's strike comes in on a line: your guard meets it there (player/jedi/guardline.js)
               const rip = e.riposteNext && e.dp && e.dp.riposte || 1; e.riposteNext = false;   // a Djem So master's answer to a block (data/foe-forms.js)
               const res = hurtPlayer(t.dmg * enemyDmgScale() * (thrust ? DUEL.thrustDmg : 1) * (e.plan && e.plan.dmg || 1) * rip, g.position, false, true, false, { unblockable, line, by: e });   // melee — blocked by high ground
-              if (res === 'none' && dashSafe()) e.missK = 'side';   // rolled through it
+              if (res === 'none' && dashSafe()) e.missK = 'side';   // dashed through it
               if (e.dp && e.plan && (res === 'parried' || res === 'blocked')) catchCut(e, cutArc(e), res === 'parried');
               e.cutRes = res;   // (a twist that called this cut wants to know how you met it: game/twists/threecuts.js)
               if (res === 'parried'){
@@ -803,6 +810,9 @@ export function updateEnemies(dtAll){
               }
             }
           }
+          if (slip === 'clean') openSlipped(e, slipOpens());   // slipped: it is open, and its string ends there
+          else if (slip === 'safe') e.missK = null;            // got away with it: nothing won
+          else if (remote && e.missK && hooks.past && hooks.past(e, line, read)) e.missK = null;   // (a guest's own screen says how it slipped it: net/foefire.js)
         }
         if (e.st <= 0 && e.state === 'strike'){
           if (chainNext(e)) break;   // a duellist's STRING: the next cut winds up straight out of this one

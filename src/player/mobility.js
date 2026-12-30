@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// Jedi combat mobility (data/mobility.js): whether you're in a fight, the ground roll, Force dash charges, and what
+// Jedi combat mobility (data/mobility.js): whether you're in a fight, the duel step, Force dash charges, and what
 // being in the air costs you mid-fight.
 
 import { MOBILITY, MANDO_MOBILITY } from '../data/mobility.js';
@@ -15,8 +15,9 @@ import { fwd, rightV, playerPos, stance } from './helpers.js';
 import { cancelSwing } from './jedi/combat.js';
 import { flipStyle, launchFlip, formNow } from './anim/agility.js';
 import { tutEvent } from '../game/tutor-bus.js';
-import { flowMove, dodgeFreshness } from './flow.js';
+import { flowMove } from './flow.js';
 import { startFormDodge } from './jedi/form-dodge.js';
+import { beginStep, stepRun, stepSafe, stepShort } from './jedi/step.js';
 import { addFocus } from './jedi/focus.js';
 import { forceCostMul } from '../data/force-level.js';
 import { JUMP_COST } from '../data/mando.js';
@@ -88,54 +89,60 @@ function stickOr(dflt){
   return d.lengthSq() > 0.01 ? d.normalize() : dflt;
 }
 
-/* GROUND ROLL — SHIFT on the ground in a fight. Costs stamina (MOBILITY.roll.stam), short, a brief window of invulnerability, any way you press
-   (no keys: a roll back, out of reach). The body move is the form's (data/agility.js roll). */
-export function groundRoll(){
-  const R = MOBILITY.roll, F = formMob().roll || {};
+/* THE DUEL STEP — SHIFT on the ground in a fight. Costs stamina (MOBILITY.step.stam), short, safe for a moment, any way you
+   press (no keys: back, out of reach). How it meets a blow, and holding SHIFT, are player/jedi/step.js. The body move is
+   the form's (data/acrobatics.js roll). */
+export function duelStep(){
+  const X = MOBILITY.step, F = formMob().step || {};
   if (player.cds.roll > 0){ player.rollBuf = G.gt; return false; }   // too soon after the last one: the press waits for the gap to close (player/update.js)
-  const cost = (R.stam || 0) * (F.stam ?? 1);
-  if (player.stam < cost){   // no breath for it: the feet won't carry a roll
+  const cost = X.stam * (F.stam ?? 1);
+  if (player.stam < cost){   // no breath for it: the feet won't answer
     if (G.gt - (player.lastWinded ?? -9) > 0.6){ player.lastWinded = G.gt; floater(playerPos(), 'WINDED', '#ffaa66'); }
     return false;
   }
-  if (player.atkT > 0) cancelSwing();   // ROLL-CANCEL: bail a swing into the roll
+  if (player.atkT > 0) cancelSwing();   // STEP-CANCEL: bail a swing into the step
   player.stam -= cost; player.stamDelay = Math.max(player.stamDelay || 0, stamDelay());
   const dir = stickOr(fwd().clone().negate());
   const df = dir.dot(fwd()), drr = dir.dot(rightV());
   const side = Math.abs(drr) >= Math.abs(df) * 0.8;
   const dd = side ? 'side' : (df >= 0 ? 'fwd' : 'back');
-  // momentum goes the roll's way, and the roll adds its own push
-  for (const v of [player.moveVel, player.vel]){
-    const a = Math.max(0, v.x * dir.x + v.z * dir.z);
-    v.x = dir.x * a; v.z = dir.z * a;
-  }
+  // the feet plant: whatever he was doing before, the step is its own length
+  for (const v of [player.moveVel, player.vel]) v.x = v.z = 0;
   const FD = formMob().dodge, own = startFormDodge(FD, dir, dd);   // what the form's dodge does besides (jedi/form-dodge.js)
-  if (!own) player.vel.addScaledVector(dir, R.speed * (F.speed || 1) * (dd === 'back' && FD && FD.back || 1));
-  player.dashT = Math.max(player.dashT, R.iframes * (F.iframes || 1) * dodgeFreshness()); player.dashSoftUntil = 0;
-  player.dashStartT = G.gt;   // a perfect dodge counts from the roll's start (player/damage.js)
+  const n = stepRun(), time = X.time * (F.time || 1);
+  const d = F.dist ?? X.dist, dist = (Array.isArray(d) ? d[dd === 'fwd' ? 0 : dd === 'side' ? 1 : 2] : d) * stepShort(n);
+  if (!own) player.vel.addScaledVector(dir, dist * X.drag / (1 - Math.exp(-X.drag * time)));
+  player.dashT = Math.max(own ? player.dashT : 0, X.iframes * (F.iframes || 1) * stepSafe(n)); player.dashSoftUntil = 0;
+  player.dashStartT = G.gt;   // a perfect dodge counts from the step's start (player/damage.js)
   player.dodgeKind = 'roll'; player.dashSpent = false;
-  player.rollT = R.time; player.rollAt = G.gt;
-  player.cds.roll = R.time + R.cd * (F.cd || 1);
-  player.swingLock = Math.max(player.swingLock || 0, R.time * 0.6 + R.swingLock);
-  if (!isGunner() && stance().swoop) player.momentum = { kind: 'swoop', until: G.gt + R.time + 0.5 };   // ATARU: SHIFT in a fight rolls, and a cut out of the roll is the Hawk-Bat Swoop too (jedi/combat.js)
-  else if (!isGunner() && stance().vaultStrike) player.momentum = { kind: 'polevault', until: G.gt + R.time + 0.5 };   // THE SABER STAFF: cut out of it for the Pole Vault (jedi/combat.js)
-  // SHIEN — THE SPIN ADVANCE: a roll in toward the fire is an upright spin, the blade wheeling round, and every bolt
+  player.rollT = time; player.rollAt = G.gt;
+  player.cds.roll = time + X.cd * (F.cd || 1);
+  player.swingLock = Math.max(player.swingLock || 0, time * 0.4 + X.lock);
+  beginStep(dir, n);
+  if (own) player.step.hold = false;   // (Juyo's pass carries him by itself)
+  if (!isGunner() && stance().swoop) player.momentum = { kind: 'swoop', until: G.gt + time + 0.5 };   // ATARU: a cut out of the step is the Hawk-Bat Swoop too (jedi/combat.js)
+  else if (!isGunner() && stance().vaultStrike) player.momentum = { kind: 'polevault', until: G.gt + time + 0.5 };   // THE SABER STAFF: cut out of it for the Pole Vault (jedi/combat.js)
+  // SHIEN — THE SPIN ADVANCE: a step in toward the fire is an upright spin, the blade wheeling round, and every bolt
   // that meets it goes home to its shooter, from any side (enemies/bolts.js)
   if (!isGunner() && stance().spinAdvance && dd === 'fwd'){
-    player.spinGuardUntil = G.gt + R.time * stance().spinAdvance;
+    player.spinGuardUntil = G.gt + Math.max(time, 0.42) * stance().spinAdvance;
     floater(playerPos(), 'SPIN ADVANCE', '#2ee6c8');
     tutEvent('spinAdvance');
   }
-  tutEvent('dash');   // the dodge lessons count a roll as a dash
+  tutEvent('dash');   // the dodge lessons count a step as a dash
   if (flowMove('dodge')) addFocus(MOVE.flow.focus);
   if (own) launchFlip({ acro: PASS_STEP, t: 0, dur: FD.dur, side: 1 }, 'fwd');
-  else launchFlip({ ...flipStyle('roll', dd), t: 0, dur: R.time, side: side ? (drr >= 0 ? 1 : -1) : 1 }, dd);
-  burst(playerPos().clone().setY(0.25), 0xb9c2cc, 6, 3, 1.5, 0.8);
+  else launchFlip({ ...flipStyle('roll', dd), t: 0, dur: time, side: side ? (drr >= 0 ? 1 : -1) : 1 }, dd);
+  burst(playerPos().clone().setY(0.25), 0xb9c2cc, 4, 2.5, 1.2, 0.7);
   S.land(0.25);
   return true;
 }
-// a second SHIFT this soon into a roll upgrades it to a Force dash
-export const rollRedash = () => player.dodgeKind === 'roll' && G.gt - (player.rollAt ?? -9) < MOBILITY.roll.redash;
+// how much of his own walking a step leaves him: next to none, coming back as it ends (player/locomotion.js)
+export function stepWalk(){
+  if (player.dodgeKind !== 'roll') return 1;
+  const k = (G.gt - (player.rollAt ?? -9)) / (player.rollT || 1);
+  return k < 0 || k >= 1 ? 1 : Math.max(MOBILITY.step.walk, (k - 0.7) / 0.3);
+}
 
 /* MID-AIR in a fight. The guard can't hold (Ataru keeps a timed parry), and blows that land hit harder and drop you. */
 export function airGuardLost(){ return MOBILITY.air.noGuard && airborneInCombat(); }

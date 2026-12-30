@@ -50,6 +50,7 @@ import { GUARD_TURN, GUARD_AIM } from '../data/duel-guard.js';
 import { seenWrongSide, seenAimBlock, noteAimBlock, noteWrongSide } from '../enemies/guardcue.js';
 import { noteGuardMeet } from '../game/cue-level.js';
 import { storeBlow } from './jedi/form-dodge.js';
+import { rightWay, stepCrush, stepSafe, teachWay } from './jedi/step.js';
 import { guardUp, dashSafe } from './helpers.js';
 import { tireGuard, parryRests, tiredCost } from './jedi/guard-tire.js';
 import { wardStruck } from './jedi/ward.js';
@@ -69,12 +70,16 @@ const MELEE_REACH_UP = 1.7;   // a melee foe can't strike you if you're perched 
 const AWAY_GRACE = 800;   // ms (wall clock) after a co-op menu closes before a blow can land (the fight ran on while it was open)
 /* PERFECT DODGE — a blow that arrives in the first instant of a dash: time slows, the dash is refunded and (Jedi)
    the next cut is a riposte. Called by anything that would have hit you while the dash's i-frames were up. */
-export function perfectDodge(fromPos){
+/* A Jedi's duel step has to go the right way too (`line`: the side the blow comes from), and one of many in a row has less of the
+   window (jedi/step.js). Its answer is a crushing one for Makashi, and for Djem So stepping in. */
+export function perfectDodge(fromPos, line){
   const P = CFG.player.perfectDodge;
   if (G.mode !== 'play' || !fromPos) return false;
   // the same timed window as a parry (opens at the press, same form/skill/difficulty bonuses): a blow that lands in it is perfect
   const win = CFG.player.parryWindow + P.bonus + (!isGunner() ? (stance().parryBonus || 0) + (player.up.parry || 0) : 0) + diffWindow();
-  if (G.gt - (player.dashStartT ?? -9) > win || G.gt - (player.lastPerfectT ?? -9) < P.cd) return false;
+  const step = !isGunner() && player.dodgeKind === 'roll' && player.step;
+  if (G.gt - (player.dashStartT ?? -9) > win * (step ? stepSafe(step.n) : 1) || G.gt - (player.lastPerfectT ?? -9) < P.cd) return false;
+  if (step && !rightWay(line, fromPos)){ teachWay(line); return false; }
   player.lastPerfectT = G.gt;
   G.slowmo = Math.min(G.slowmo, P.slowmo); G.slowmoT = Math.max(G.slowmoT, P.slowT);
   if (isGunner()){
@@ -84,10 +89,13 @@ export function perfectDodge(fromPos){
     player.cds.roll = 0; player.cds.airDodge = 0;
   }
   else {
-    // a dash or guard flip that cost a charge gets it back (and the dash its Force); a roll was free to begin with
+    // a dash or guard flip that cost a charge gets it back (and the dash its Force); a step was free to begin with
     if (player.dashSpent){ refundCharge(); player.dashSpent = false; }
     if (player.dodgeKind === 'dash') player.force = clamp(player.force + MOBILITY.dash.cost * P.refund, 0, CFG.player.maxForce);
-    player.riposteT = riposteWindow(CFG.player.riposteTime); player.fluidRip = false;   // the next cut answers it
+    player.riposteT = riposteWindow(CFG.player.riposteTime); player.fluidRip = false;   // the next cut answers it, and goes at once
+    player.cancelRiposte = !!step && stepCrush(fromPos);
+    if (step){ step.hold = false; player.swingLock = 0; }
+    player.dashOpen = null;
     player.cds.dash = 0; player.cds.roll = 0; player.dodgeRun = 0;
     if (storeBlow(fromPos)) addFury(stance().furyParry);   // VAAPAD: the slipped blow is kept (jedi/form-dodge.js)
     addFocus(FOCUS.gainParry);
@@ -198,7 +206,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   // moment after (net/foes.js stamps awayAt); foes leave you be meanwhile (player/players.js huntable)
   if (coopRun.live && (G.paused || G.skillSelect || performance.now() - (player.awayAt ?? -1e9) < AWAY_GRACE)) return 'none';
   if (!silent) wakeBlade();   // the blade was put out (5): a blow lights it on reflex, too late to guard this one (player/holster.js)
-  if (dashSafe()){ if (!silent) perfectDodge(fromPos); if (melee && shared.tavi && opts && opts.by) shared.tavi.dodged(opts.by); return 'none'; }   // (Tavi strikes whoever missed: allies/tavi-lessons.js)
+  if (dashSafe()){ if (!silent) perfectDodge(fromPos, opts && (opts.line || opts.stepLine)); if (melee && shared.tavi && opts && opts.by) shared.tavi.dodged(opts.by); return 'none'; }   // (Tavi strikes whoever missed: allies/tavi-lessons.js)
   if (melee && opts && opts.by && opts.by.ff) dmg *= matchup(opts.by).hurt;   // the form counter: a blade whose form beats yours cuts deeper (enemies/foeform.js)
   const raw = dmg;
   // FORCE BARRIER, caught as it snaps up: a melee blow in its first beat is thrown back at whoever swung it

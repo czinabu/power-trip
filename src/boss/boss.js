@@ -349,7 +349,7 @@ export function updateBoss(dt){
         S.swing('strong'); S.whoosh(g.position, true);
         if (!remote) blastAllies(g.position, BOSS_CFG.combo.range, BOSS_CFG.combo.dmg);   // his blade cuts the squad too
         if (remote){ if (dist < BOSS_CFG.combo.range && hooks.hurt) hooks.hurt(shared.boss, BOSS_CFG.combo.dmg, g.position, 'bossmelee', false); }   // their browser parries or takes it (net/foefire.js)
-        else if (dist < BOSS_CFG.combo.range && dashSafe()) perfectDodge(g.position);   // dashed through it on the beat
+        else if (dist < BOSS_CFG.combo.range && dashSafe()) perfectDodge(g.position, BOSS_CUTS.cuts[shared.boss.cut] && BOSS_CUTS.cuts[shared.boss.cut].line);   // dashed through it on the beat
         else if (dist < BOSS_CFG.combo.range && player.dashT <= 0){
           const cut = BOSS_CUTS.cuts[shared.boss.cut];
           const res = hurtPlayer(BOSS_CFG.combo.dmg, g.position, false, true, false, { by: shared.boss, line: cut ? cut.line : null });   // melee — high ground denies it (your guard meets it on its line)

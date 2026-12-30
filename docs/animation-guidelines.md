@@ -280,13 +280,14 @@ too. Speeds, durations, i-frames and hitboxes stay in `data/config.js`, `data/ma
 body move for each lives in `src/data/acrobatics.js`, `src/data/leaps.js` and `src/data/agility.js`, and is posed by
 `src/player/anim/agility.js`.
 
-**The Jedi's double jump, dash and duel roll** are keyed whole-body moves, one of each per form and direction, in
+**The Jedi's double jump, dash and duel step** (`roll` in the data) are keyed whole-body moves, one of each per form and direction, in
 `src/data/acrobatics.js` (its header explains the channels), drawn by `src/player/anim/acro.js`. Each is written from what
 the form's masters do: what the feet do, what the blade is for, and how he ends. Rules they keep:
 
 - Something changes all the way through: no pose is held from take-off to landing.
 - The blade has a job in every key (it leads, trails, shields, whirls), and both hands have a named place (`ARMS`).
-- A roll BACK never somersaults: SHIFT with no key rolls back, toward the camera. A dash back may.
+- A duel step stays on its feet and keeps facing the foe: no somersault, no back turned, over in a third of a second (Shii-Cho's
+  turn, Shien's Spin Advance and Ataru's tumbles are the exceptions, and are what those forms are). A dash may do anything.
 - Turns are whole by the end, sideways moves are written going right, and a move on the ground ends with `foot: 1`.
 - Soresu's guard is really up through its duel steps, so there the block holds the blade and only the body is keyed.
 

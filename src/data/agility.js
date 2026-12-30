@@ -4,7 +4,7 @@
 // Pure presentation: the moves keep their speeds, durations, i-frames and hitboxes (data/config.js, data/mando.js,
 // player/movement.js). This only says what the body does while they play out (docs/animation-guidelines.md).
 //
-// The Jedi's second jump, dash and duel roll (data/acrobatics.js) and his evade, wall kick, jump attack, aerial cut,
+// The Jedi's second jump, dash and duel step (data/acrobatics.js) and his evade, wall kick, jump attack, aerial cut,
 // Force leap and plain jump (data/leaps.js) are keyed moves, one a form. What is left here is what those don't cover:
 //   jump   how far the knees come up in a plain jump (tuck), and a turn in it (spin: whole turns)
 //   glide · rise   the Force leap with the saber on the belt, or while a cut or a power has his arms

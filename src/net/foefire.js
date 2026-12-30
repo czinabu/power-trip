@@ -22,7 +22,9 @@ import { gearSeen } from '../enemies/beskar.js';
 import { updateAimLine } from '../enemies/specials.js';
 import { catchCut } from '../enemies/cut-reach.js';
 import { addPosture, drainBreath, netGuardHit, skilled, parriedBlade } from '../enemies/duel.js';
+import { slipBlow, openSlipped, leaveOpen, slipOpens, noteStep } from '../player/jedi/step.js';
 import { DUEL } from '../data/duel.js';
+import { BOSS_CUTS } from '../data/bosses.js';
 import { squadKillPerks } from '../game/creed.js';
 import { gainXp } from '../game/progression.js';
 import { hurtPlayer } from '../player/damage.js';
@@ -64,14 +66,43 @@ let bidN = 0;
 /* ---------------- blows ---------------- */
 // host: a blow from foe `e` lands on the partner's hero (`to`, or the one he is on). Returns true when it was sent (so the
 // host does no damage itself). dx, dz: which way it throws them (a lunge), or how far too (a shove or a ring: metres)
-hooks.hurt = (e, dmg, pos, kind, unblockable, dx, dz, to) => {
+hooks.hurt = (e, dmg, pos, kind, unblockable, dx, dz, to, read) => {
   if (!asHost()) return false;
   const victim = to || (e === shared.boss ? shared.boss.hero : e.hero), slot = victim && victim.slot || guestSlots()[0];   // the guest this blow is for
   if (!slot) return false;
   const line = e !== shared.boss && e.dp && e.plan ? e.plan.side : '';   // a duellist's strike comes in on a line: their guard meets it there (player/jedi/guardline.js)
-  sendTo(slot, { t: 'hurt', n: e.nid, d: r2(dmg), x: r2(pos.x), y: r2(pos.y), z: r2(pos.z), k: kind, u: unblockable ? 1 : 0, dx: dx ? r2(dx) : 0, dz: dz ? r2(dz) : 0, l: line });
+  const bcut = kind === 'bossmelee' && e === shared.boss && BOSS_CUTS.cuts[e.cut];   // (which way a duel step has to go against the boss's own cut)
+  sendTo(slot, { t: 'hurt', n: e.nid, d: r2(dmg), x: r2(pos.x), y: r2(pos.y), z: r2(pos.z), k: kind, u: unblockable ? 1 : 0, dx: dx ? r2(dx) : 0, dz: dz ? r2(dz) : 0, l: line, rd: read || undefined, w: bcut ? bcut.line : undefined });
   return true;
 };
+/* A GUEST'S DUEL STEP (player/jedi/step.js) is judged on the guest's own screen, like a parry. The guest says when it steps, so the
+   host's duellists learn its habits too; a blow that goes by a guest who has just stepped is sent as 'past' (it can't hurt), and
+   the answer to either says whether it was slipped clean. Returns true when the guest is to say how that miss ends. */
+const STEP_WAIT = 0.8;   // s since the guest's step that a miss still waits for its word
+hooks.stepped = (st) => { if (asGuest()) send({ t: 'step', x: r2(st.x), z: r2(st.z), dx: r2(st.dx), dz: r2(st.dz) }); };
+on('step', (m) => {
+  if (net.role !== 'host') return;
+  const mate = partnerMate(m.from);
+  if (mate){ mate.stepAt = G.gt; noteStep(m, mate); }
+});
+hooks.past = (e, line, read) => {
+  const h = e.hero;
+  if (!asHost() || !h || h.local || !(G.gt - (h.stepAt ?? -99) < STEP_WAIT)) return false;
+  sendTo(h.slot || guestSlots()[0], { t: 'past', n: e.nid, l: line || '', rd: read || undefined });
+  return true;
+};
+on('past', (m) => {
+  if (!asGuest()) return;
+  const foe = puppetOf(m.n);
+  if (foe && slipBlow(foe, false, m.l || null, m.rd) === 'clean') send({ t: 'hres', n: m.n, r: 'slipped', k: 'past', o: slipOpens() });
+});
+// the host's foe, slipped by a guest: open, and its string ends there (it may have gone on into the next cut while the word travelled)
+function slippedBy(e, o){
+  const mul = o > 0 && o < 3 ? o : 1;
+  if (e.state === 'strike') openSlipped(e, mul);   // (its own end reads it: enemies/ai.js)
+  else leaveOpen(e, mul);
+}
+hooks.slipped = (e, o) => { if (asGuest()) send({ t: 'hres', n: e.nid, r: 'slipped', k: 'past', o }); };
 
 /* THE INCOMING-BLOW PATH: a blow struck on another screen, judged on this one exactly as a solo fight judges it (block,
    parry, dodge, clash or a hit: player/damage.js hurtPlayer). A host's foe uses it ('hurt' below), and so does another
@@ -83,11 +114,12 @@ export function incomingBlow(dmg, pos, kind, unblockable, src, extra){
 }
 on('hurt', (m) => {
   if (!asGuest()) return;
-  const foe = puppetOf(m.n), res = incomingBlow(m.d, V3(m.x, m.y, m.z), m.k, !!m.u, foe, m.l ? { line: m.l } : undefined);   // (m.l: the line the host's duellist cut in on)
+  const foe = puppetOf(m.n), slip = foe && m.k !== 'zap' && m.k !== 'ring' ? slipBlow(foe, true, m.l || null, m.rd) : null;   // (a duel step against it: slipped, or read and followed)
+  const res = incomingBlow(m.d, V3(m.x, m.y, m.z), m.k, !!m.u, foe, m.l ? { line: m.l } : m.w ? { stepLine: m.w } : undefined);   // (m.l: the line the host's duellist cut in on)
   if (m.l && foe && (res === 'parried' || res === 'blocked')) catchCut(foe, null);   // (held on this player's blade, as on the host's screen)
   if (res === 'hit' && m.k === 'lunge'){ player.vel.x += m.dx * 9; player.vel.z += m.dz * 9; }
   if (res === 'hit' && (m.k === 'shove' || m.k === 'ring')) throwHero(m.dx, m.dz, Math.hypot(m.dx, m.dz));   // (boss/finale.js throwBack)
-  send({ t: 'hres', n: m.n, r: res, k: m.k });
+  send({ t: 'hres', n: m.n, r: slip === 'clean' ? 'slipped' : res, k: m.k, o: slip === 'clean' ? slipOpens() : undefined });
 });
 
 on('hres', (m) => {
@@ -103,6 +135,7 @@ on('hres', (m) => {
   }
   const e = enemies.find(o => o.nid === m.n);
   if (!e || e.dead) return;
+  if (m.r === 'slipped'){ if (m.k !== 'lunge') slippedBy(e, m.o); e.cutRes = 'none'; return; }
   e.cutRes = m.r;   // (as enemies/ai.js keeps the host's own)
   let ax = e.group.position.x - (mate ? mate.pos.x : 0), az = e.group.position.z - (mate ? mate.pos.z : 0);
   const l = Math.hypot(ax, az) || 1; ax /= l; az /= l;   // away from the partner's hero

@@ -90,7 +90,7 @@ export const STANCES = {
             powerCostMul: 0.85,   // LORE: saber and Force as one — powers cost 15% less…
             castMul: 0.85,        // …snap off a little quicker…
             castFlow: true,       // …and a power cast mid-string keeps the string going: no late-cancel stamina cost (combat.js)
-            flowCast: 0.6,        // THE FLOW CAST: a power thrown mid-roll or mid-dash costs 40% less, casts quicker and gives the dash charge back (jedi/flowcast.js)
+            flowCast: 0.6,        // THE FLOW CAST: a power thrown mid-step or mid-dash costs 40% less, casts quicker and gives the dash charge back (jedi/flowcast.js)
             blockStamMul: 0.55,   // SYNERGY: economical guard — blocking/parrying drains far less stamina
             deflectScatter: 0.05, // LORE: Niman, the jack of all forms — deflects go back roughly down the line (rad)
             gait: { amp: 1.08, lift: 1.0, bob: 0.4, lean: 1.0 },   // MOVEMENT: smooth, balanced, even strides
@@ -125,9 +125,9 @@ export const STANCES = {
             blockStamMul: 0.8,    // FORGIVING: the reverse grip holds the blade close to the body: a block costs 20% less stamina
             deflectScatter: 0,    // ROLE: every deflect goes home, dead on the shooter…
             deflectDmg: 1.5,      // …and lands half again as hard (enemies/bolts.js)
-            spinAdvance: 1.0,     // THE SPIN ADVANCE: a forward roll is an upright spin that sends home every bolt that meets it, from any side, for this share of the roll (player/mobility.js)
+            spinAdvance: 1.0,     // THE SPIN ADVANCE: a forward step is an upright spin that sends home every bolt that meets it, from any side, for this share of the step (player/mobility.js)
             gait: { amp: 1.1, lift: 0.9, bob: 0.6, lean: 1.0 },   // MOVEMENT: low and prowling, weight forward
-            syn: 'BLASTERS · every deflect goes home and hits +50% · roll forward: Spin Advance sends bolts home · parry (or block when ringed by blades), riposte: a wheeling cut floors every blade round you · reverse grip · strong cuts · G: Djem So' },
+            syn: 'BLASTERS · every deflect goes home and hits +50% · step forward: Spin Advance sends bolts home · parry (or block when ringed by blades), riposte: a wheeling cut floors every blade round you · reverse grip · strong cuts · G: Djem So' },
   /* FORM VII JUYO — the most ferocious form (Mace Windu's root, Vader's rage): bursts of savage, unpredictable cuts
      driven by the Force itself. Each swing burns Force as well as breath, every cut that lands feeds FURY (up to +35%
      damage), and it gives its defence away for it. Juyo and Vaapad fork: learning one closes the other for the run. */
@@ -169,10 +169,10 @@ export const STANCES = {
             radiusMult: 1.15, comboGap: 1.2, fovKick: 3, postureMul: 1.0, parryBonus: 0.07,
             blockStamMul: 1.1,    // COST: a long hilt is slow to bring square: every block and caught bolt costs 10% more
             castMul: 1.2,         // …and with both hands on it, a Force cast comes 20% slower
-            vaultStrike: 1,       // POLE VAULT: a cut out of a roll or a Force dash plants the staff and vaults in, feet first (jedi/combat.js)
+            vaultStrike: 1,       // POLE VAULT: a cut out of a step or a Force dash plants the staff and vaults in, feet first (jedi/combat.js)
             deflectScatter: 0.08,
             gait: { amp: 1.04, lift: 1.1, bob: 0.4, lean: 1.1 },   // MOVEMENT: light and turning, the staff carried across the body
-            syn: 'SWEEPS · two blades: every cut covers front and back · roll or dash into a cut: Pole Vault · spinning finisher · COSTLY guard · slower Force casts' },
+            syn: 'SWEEPS · two blades: every cut covers front and back · step or dash into a cut: Pole Vault · spinning finisher · COSTLY guard · slower Force casts' },
   /* JAR'KAI — not one of the seven forms but a way of fighting: a saber in each hand (Ahsoka, Ventress, Revan,
      Starkiller; data/forms.js jarkai). A SPEED form: every cut is two beats, the lead blade and then the off hand's
      follow-up the same way, a beat behind (anim/saber.js), quick enough to land inside a heavy wind-up. The budget is ONE

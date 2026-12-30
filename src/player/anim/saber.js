@@ -458,16 +458,16 @@ function cutAt(A, T, style, sw, held, k, H, B){
   // blade carries well past the follow-through before it is hauled back, the body's weight dragged after it
   const hk = sw.heavy ? 1 : sw.weigh === 'pending' ? (sw.drawK || 0) : 0;
   if (hk > 0){
-    const H = HEAVY_LOOK;
+    const W = HEAVY_LOOK;
     const wind = k < A.wind ? windOut(k / A.wind, 2) : k < A.ts ? 1 - powIn((k - A.wind) / (A.ts - A.wind), 1.6) : 0;
     if (wind > 0){
-      _p.subVectors(C.hand, S.hand).multiplyScalar(H.draw * hk * wind);
-      H.add(_p); H.y += H.lift * hk * wind;
-      _ax.subVectors(C.blade, S.blade).multiplyScalar(H.lay * hk * wind);
+      _p.subVectors(C.hand, S.hand).multiplyScalar(W.draw * hk * wind);
+      H.add(_p); H.y += W.lift * hk * wind;
+      _ax.subVectors(C.blade, S.blade).multiplyScalar(W.lay * hk * wind);
       B.add(_ax).normalize();
     }
     if (sw.heavy && k > A.ts){
-      const o = Math.sin(Math.min(1, (k - A.ts) / (1 - A.ts)) * Math.PI) * H.carry;
+      const o = Math.sin(Math.min(1, (k - A.ts) / (1 - A.ts)) * Math.PI) * W.carry;
       _p.subVectors(F.hand, S.hand).multiplyScalar(o * 0.5);
       H.add(_p);
       _ax.subVectors(F.blade, S.blade).multiplyScalar(o * 0.6);

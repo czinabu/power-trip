@@ -50,21 +50,24 @@ await page.evaluate((run) => {
     p.group.position.set(0, p.group.position.y, 0); p.faceYaw = 0; step(30); if (run){ key('w', true); step(50); }
     const all = GAME.salutes[form], mine = all.splice(0); all.push(mine[v]);
     const n = Math.ceil((0.21 + mine[v].dur + 0.45) * 60), cols = Math.ceil(n / every / 2); cv.width = 200 * cols; cv.height = 880;   // (two rows of time, each the front over the back)
-    const imgs = [], turn = [], hand = [], low = [], leg = []; let was = null, lit = -1, on = -1, off = -1, end = null;
+    const imgs = [], turn = [], hand = [], low = [], leg = [], way = { hilt: 0, arm: 0 }, fist = []; let was = null, lit = -1, on = -1, off = -1, end = null;
     key('5', true);
     for (let i = 0; i < n; i++){
       step(); if (i === 20) key('5', false);
       if (p.salute && on < 0) on = i; if (!p.unlit && lit < 0) lit = i; if (on >= 0 && !p.salute && off < 0) off = i;
       p.group.updateMatrixWorld(true); { const g = __gaps(); low.push(g[0] * 100); leg.push(g[1] * 100); }
       const a = p.group.worldToLocal(p.saberHand.localToWorld(new V())), b = p.group.worldToLocal(p.saberHand.localToWorld(new V(0, 1, 0))).sub(a).normalize();
-      if (was){ turn.push(Math.acos(Math.max(-1, Math.min(1, b.dot(was.b)))) * 57.3); hand.push(a.distanceTo(was.a) * 100); } was = { a, b }; if (i === off) end = b.clone();
+      // how much of the turning is the hand's own: the forearm's turn beside the hilt's, and where the fist is off the shoulder
+      const J = p.rig.armR, el = p.rig.chest.worldToLocal(J.el.getWorldPosition(new V())), wr = p.rig.chest.worldToLocal(J.wr.getWorldPosition(new V())), fa = wr.clone().sub(el).normalize(), hb = p.rig.chest.worldToLocal(p.saberHand.localToWorld(new V(0, 1, 0))).sub(p.rig.chest.worldToLocal(p.saberHand.localToWorld(new V()))).normalize();
+      if (was && on >= 0 && off < 0){ way.hilt += hb.angleTo(was.hb) * 57.3; way.arm += fa.angleTo(was.fa) * 57.3; } fist.push(wr.toArray().map(n => (n * 100).toFixed(0)).join(','));
+      if (was){ turn.push(Math.acos(Math.max(-1, Math.min(1, b.dot(was.b)))) * 57.3); hand.push(a.distanceTo(was.a) * 100); } was = { a, b, fa, hb }; if (i === off) end = b.clone();
       if (i % every === 0) for (const f of [1, 0]){ view(f); const c = i / every, x = (c % cols) * 200, y = (c < cols ? 0 : 440) + (f ? 0 : 220); cx.drawImage(gfx.renderer.domElement, x, y, 200, 220); if (f){ cx.fillStyle = '#f33'; cx.font = '11px monospace'; cx.fillText((i / 60).toFixed(2), x + 4, y + 12); } }
       if (frames && (smooth || i % 2 === 0)){ for (const f of [1, 0]){ view(f); ox.drawImage(gfx.renderer.domElement, f ? 0 : 400, 0, 400, 440); } imgs.push(one.toDataURL('image/jpeg', 0.92)); }
     }
     key('w', false); all.length = 0; all.push(...mine);
     const jolt = turn.map((t, i) => i ? Math.abs(t - turn[i - 1]) : 0), j = Math.max(...jolt);
     const least = (a) => `${Math.min(...a).toFixed(0)}@${a.indexOf(Math.min(...a))}`;
-    return { turns: turn.map(t => t.toFixed(0)).join(' ') + '\n  floor ' + low.map(t => t.toFixed(0)).join(' ') + '\n  legs ' + leg.map(t => t.toFixed(0)).join(' '), strip: cv.toDataURL('image/jpeg', 0.88), imgs, said: `in hand ${on}, lit ${lit}, over ${off} · hilt most ${Math.max(...turn).toFixed(0)}° a frame, jolt ${j.toFixed(0)}@${jolt.indexOf(j) + 1} · hand most ${Math.max(...hand).toFixed(0)} cm@${hand.indexOf(Math.max(...hand)) + 1} · off the floor ${least(low)}, off his legs ${least(leg)} cm · from the guard at the end ${(end ? Math.acos(Math.min(1, end.dot(was.b))) * 57.3 : NaN).toFixed(0)}°` };
+    return { turns: turn.map(t => t.toFixed(0)).join(' ') + '\n  floor ' + low.map(t => t.toFixed(0)).join(' ') + '\n  legs ' + leg.map(t => t.toFixed(0)).join(' ') + '\n  wrist ' + fist.join(' '), strip: cv.toDataURL('image/jpeg', 0.88), imgs, said: `in hand ${on}, lit ${lit}, over ${off} · hilt most ${Math.max(...turn).toFixed(0)}° a frame, jolt ${j.toFixed(0)}@${jolt.indexOf(j) + 1} · hand most ${Math.max(...hand).toFixed(0)} cm@${hand.indexOf(Math.max(...hand)) + 1} · off the floor ${least(low)}, off his legs ${least(leg)} cm · the hilt turns ${way.hilt.toFixed(0)}°, the forearm ${way.arm.toFixed(0)}° · from the guard at the end ${(end ? Math.acos(Math.min(1, end.dot(was.b))) * 57.3 : NaN).toFixed(0)}°` };
   };
 }, !!E.RUN);
 const all = await page.evaluate(() => Object.fromEntries(Object.entries(GAME.salutes).map(([k, v]) => [k, v.length])));

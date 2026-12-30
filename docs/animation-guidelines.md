@@ -420,6 +420,8 @@ Makashi's fencer's salute, Soresu's Obi-Ani, Ataru's whirl off the wrist. The re
 - **Off the floor and his legs:** a blade swept low goes out to the side, not straight down. The film tool prints its least gap to both.
 - **Behind the head or the back,** give the blade's way round as keys, not `spins`, and lift it steeply over the crown: a flat blade is held
   behind the head by `keepClear` and then hops to the front. `TURNS=1` on the film tool prints the hilt's turn frame by frame, where a hop shows.
+- **The wrist is what a spin turns about.** `hand` is the fist, and a fist kept still sends the wrist and the whole forearm round it. Let the hand's
+  keys go round a small circle so the wrist stays put (within 10 cm a turn), and move the arm only between turns. `TURNS=1` prints where the wrist is.
   Judge how fluid it is from a gif of every frame (`HZ=50 SMOOTH=1 FRAMES=1`): one that skips frames looks jerky whatever the pose does.
 - Film it from both sides, standing and with `RUN=1`: `node tools/shots/salutes.mjs <out> soresu`. Test: `npm run smoke:salute`.
 

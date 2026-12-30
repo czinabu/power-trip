@@ -89,6 +89,9 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   one-handed, so the off arm never crosses the face.
 - **Low cuts are real sweeps:** the hero crouches into them (`SWING_KEY_LOOK`), and the crouch and lean
   carry the near level blade round at knee height, clear of the floor.
+- **Finishers are on rails** (`FINISHER.rail`, `player/jedi/finisher.js`): the guard is already beaten, so the hero turns to the
+  foe, steps to a blade's length, and the cut is steered onto him (`steerCut`, then `railCut` on the strike's frame); a turning
+  beat comes round before it strikes. Plain cuts, a string's third too, have none of this. `smoke:blade-meets` ONLY=connects checks it.
 - **Spinning cuts** (`SWING_SPIN_KEYS`): a strafe or mid-string spin and a spinning finisher throw the arm straight out
   at shoulder height with the blade square off the fist, and the body turns it round. A reverse blade can't wheel about
   the fist, so the forms that twirl in a forward grip spin the body instead (`SWING_SPINS_GRIP`: Niman, Jar'Kai with

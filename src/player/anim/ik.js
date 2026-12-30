@@ -238,7 +238,7 @@ export function gripAt(R, arm, target, pole, fistLocal, aim, k = 1, ease = false
    half its depth by height, measured off the dressed Blender body (belt, waist, chest), and squarer than an ellipse, as a
    chest is. A plain ellipse was 4 cm shallow at the breastbone, so arms counted as clear while they ran through it. */
 export const TORSO = { rx: 0.2, rz: 0.15, lo: -0.75, top: 0.3, back: -0.16, pad: 0.06, square: 2.6,
-  at: [[-0.75, 0.2, 0.17], [-0.24, 0.205, 0.185], [-0.15, 0.185, 0.18], [-0.04, 0.17, 0.165], [0.08, 0.205, 0.18], [0.18, 0.22, 0.172], [0.3, 0.19, 0.13]] };
+  at: [[-0.75, 0.2, 0.17], [-0.2, 0.21, 0.185], [-0.11, 0.2, 0.18], [0, 0.178, 0.165], [0.09, 0.195, 0.18], [0.18, 0.2, 0.172], [0.3, 0.178, 0.13]] };
 const _tr = { rx: 0, rz: 0 };
 function trunkAt(y, pad){   // the half width and depth at height y, this hero's build and a limb's thickness on
   const K = TORSO.at; let i = 1; while (i < K.length - 1 && y > K[i][0]) i++;

@@ -94,6 +94,9 @@ beforehand and played back on the stage of `dress/`. The game is not touched.
 3. The light version, for something that runs live: `python live.py cut.npz body-light.npz dressed.npz.pkl <takes> <folder> 8` packs everything the clothes need beside his joints
    (`SQUARES=2600` cut, 8 small steps a frame), and `node live.mjs <folder>` builds the whole chain for the browser and times it there. `runtime.js` is how a page wears it.
    `python live_film.py cut.npz body-light.npz dressed.npz.pkl him.json <takes> out.json idle,run,cuts` packs the same for the stage.
+4. The live page (`page/`): `python page/pack_page.py cut.npz body-light.npz dressed.npz.pkl him.json <takes> <folder> <out folder>` packs him and the clothes, and
+   `GAME=<checkout with node_modules> OUT=<folder> <game>/node_modules/.bin/vite build --config page/vite.config.mjs` builds the page. Put `page/index.html` and the packed files beside it.
+   The clothes run on a second thread, and he is drawn only once the cloth for that very pose is there. `page/look.mjs` and `page/film.mjs` take pictures of it frame by frame.
 
 | File | What |
 |---|---|
@@ -106,6 +109,8 @@ beforehand and played back on the stage of `dress/`. The game is not touched.
 | `wear.py` | makes them up, plays the moves, packs them |
 | `live.c` (with `solver.c`), `live.py` | the light version: everything from his joints to the points that are drawn, in one C file, once a frame |
 | `runtime.js`, `live.mjs`, `live_film.py` | wearing it in a page, timing it in a browser, filming it on the stage |
+| `page/` | the page where he stands, runs and fights while his clothes are worked out (`../dress/man.js` builds him, for the stage too) |
+| `seen.py`, `seen.c` | counts from eight sides how much of the inside of sleeves and shirt shows, with pictures of the worst moments |
 
 What to know before changing it:
 
@@ -118,9 +123,11 @@ What to know before changing it:
 - Cloth that has to look heavy needs to be told not to fold up (`struts`), as well as being stiff.
 - A sleeve feels only the arm, the shirt's body only his trunk, but for a hand's breadth round the armhole, and the two do not push each other. Where he presses an arm to his chest there is no room between them, and cloth that felt both was torn to and fro and left a ragged crease.
 - What lies beneath the strips is pressed in under them when it is drawn (`beneath` in `wear.py`, `press` in `live.c`), or the collar and shirt come through along their edges.
-- In the light version the shirt under the strips and the sash is neither worked out nor drawn (`unseen` in `live.py`). The threads are worked four at a time, so no point may be in two of the same four (`fours` in `garment.py`).
+- Two spots of one cloth that face each other are either a crease (it goes in, so their outsides meet) or a ridge (it stands out, so their insides meet). `between` in `garment.py` and `live.c` tells them apart. Taken for a crease, a ridge is pushed through itself and shows its inside.
+- In the light version the shirt under the strips and the sash is not worked out (`unseen` in `live.py`). Only what lies well in from a strip's edge is left out of the drawing too: a strip slides 2 to 3 cm in a fight, and there was a hole beside it. The threads are worked four at a time, so no point may be in two of the same four (`fours` in `garment.py`).
 - One point in eight looks all round it for the nearest place on him, the rest take over what their neighbours found. Each following only its own last place loses his arm in a fast swing.
 - Judge it moving, with a contact sheet of the whole move. The numbers looked right when the pictures did not.
+- Compare the browser's points with the native program's, one by one, after a change to what is packed. A list left out by mistake gave cloth with sound numbers that was torn apart.
 - The cut and everything worn is his body's shape, so it is not kept here: this repository is public.
 
 ## Where the bodies come from

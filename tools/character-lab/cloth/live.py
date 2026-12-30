@@ -8,7 +8,7 @@ F_, I_ = C_.POINTER(C_.c_float), C_.POINTER(C_.c_int32)
 class _Live(C_.Structure):
     f, i = C_.c_float, C_.c_int32
     _fields_ = [('nj', i), ('jw', F_), ('jx', F_), ('jb', F_), ('ns', i), ('sp', F_), ('sj', I_), ('sw', F_), ('nst', i), ('st', I_), ('at', I_), ('hp', F_), ('hj', I_), ('hw', F_), ('lr', i), ('lc', i), ('lg', F_), ('lj', I_), ('lw', F_), ('ll', F_), ('lk', F_), ('way', f), ('nl', i), ('li', I_), ('lh', I_), ('ls', I_), ('lu', F_), ('lf', F_), ('ld', F_), ('leg', I_), ('own', I_), ('p0', F_), ('n0', F_), ('beside', f), ('most', i), ('reg', I_), ('under', i), ('tops', i), ('top', I_), ('feel', f * 4),
-                ('nd', i), ('mf', I_), ('mi', I_), ('mw', F_), ('ndq', i), ('dq', I_), ('da', I_), ('dn', I_), ('r0', i), ('r1', i), ('fold', f * 6), ('nw', i), ('nw1', i), ('wt', I_), ('wb', F_), ('wd', F_), ('nwq', i), ('wq', I_), ('nd1', i), ('nq1', i), ('nu', i), ('nu1', i), ('uw', I_), ('ub', I_), ('um', I_), ('under_', f * 3), ('spike', f * 2), ('nv', i), ('vs', I_), ('vt', F_), ('vk', F_), ('vp', F_), ('vn', F_), ('vc', F_), ('now', F_), ('space', F_)]
+                ('nd', i), ('mf', I_), ('mi', I_), ('mw', F_), ('ndq', i), ('dq', I_), ('da', I_), ('dn', I_), ('r0', i), ('r1', i), ('fold', f * 6), ('nw', i), ('nw1', i), ('wt', I_), ('wb', F_), ('wd', F_), ('nwq', i), ('wq', I_), ('nd1', i), ('nq1', i), ('nu', i), ('nu1', i), ('uw', I_), ('ub', I_), ('um', I_), ('under_', f * 3), ('spike', f * 2), ('nv', i), ('vs', I_), ('vt', F_), ('vk', F_), ('vp', F_), ('vn', F_), ('vc', F_), ('to', f * 4), ('now', F_), ('space', F_)]
 def build(name, *more):
     """a C file here, built for this machine the first time it is needed (-Bsymbolic: the C library has a `step` of its own)"""
     import subprocess, tempfile; src = [os.path.join(H_, f) for f in (name, *more)]; so = os.path.join(tempfile.gettempdir(), f'cloth-{name[:-2]}-{int(max(map(os.path.getmtime, src)))}.so')
@@ -16,15 +16,15 @@ def build(name, *more):
     return C_.CDLL(so)
 def joints4(W): W = four(np.asarray(W)); j = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, j, 1); return j, w / w.sum(1, keepdims=True)
 def unseen(w):
-    """the shirt under the strips and the sash, where nobody ever sees it: which points, and which of them lie under a strip. It is laid on his skin and goes with that, and is neither worked out nor drawn"""
-    t = w.tunic; P = t['P']; z = P[:, 2]; m = (z > OBI[0] + .012) & (z < OBI[1] - .012) & ~t['sleeve']; sash_ = m.copy()
-    for p in w.strips: R, C = p['shape']; d, i = cKDTree(p['P']).query(P); c = i % C; m |= (d < .03) & (c > 0) & (c < C - 1) & (z > OBI[0])
+    """the shirt under the strips and the sash: which points are not worked out but laid on his skin and go with that, which of them lie under a strip, and which are not drawn either. A strip slides about by 2 to 3 cm, so near its edges the shirt under it is drawn"""
+    t = w.tunic; P = t['P']; z = P[:, 2]; m = (z > OBI[0] + .012) & (z < OBI[1] - .012) & ~t['sleeve']; sash_ = m.copy(); gone = m.copy()
+    for p in w.strips: R, C = p['shape']; d, i = cKDTree(p['P']).query(P); c = i % C; on = (d < .03) & (z > OBI[0]); m |= on & (c > 0) & (c < C - 1); gone |= on & (c > 1) & (c < C - 2)
     m &= cKDTree(np.concatenate([c['P'] for c in w.sewn[:2]])).query(P)[0] > .03          # (the collar is sewn to it)
-    return m, m & ~sash_
+    return m, m & ~sash_, m & gone
 class Live:
     def __init__(s, w, subs=8):
         s.w, s.subs, s.lib = w, subs, build('live.c', 'solver.c'); b = w.body; t = w.tunic
-        if 'unseen' not in t: m, flat = unseen(w); S_, T_, _ = b.skin; d, i = cKDTree(S_).query(t['home'], 6); N_ = look.normals(S_, T_); t['home'] = np.where(flat[:, None], S_[i].mean(1) + unit(N_[i].mean(1)) * .003, t['home']); t['leash'] = np.where(m, 0, t['leash']); t['unseen'] = m
+        if 'unseen' not in t: m, flat, gone = unseen(w); S_, T_, _ = b.skin; d, i = cKDTree(S_).query(t['home'], 6); N_ = look.normals(S_, T_); t['home'] = np.where(flat[:, None], S_[i].mean(1) + unit(N_[i].mean(1)) * .003, t['home']); t['leash'] = np.where(m, 0, t['leash']); t['unseen'] = gone
         sim = s.sim = Sim(b, w.pieces, w.layers, damp=CALM, lap=w.lap); sim.self = (.004, max(.013, .8 * w.mesh), .003, .030); c, l = s.c, s.l = dict(sim.a), {}; n = s.n = sim.n; o = sim.off; nr = len(REGIONS); r = w.r; rest = np.stack([r.at(k) for k in r.names]); names = r.names
         c.update(h0=np.zeros((n, 3)), h1=np.zeros((n, 3)), q0=np.zeros((b.n + 1, 3)), q1=np.zeros((b.n + 1, 3)), m0=np.zeros((b.n, 3)), m1=np.zeros((b.n, 3)), s=np.zeros((9000, 3), 'i4')); P0 = b.P[b.at]; near = np.zeros((n, nr), 'i4')
         for k in range(nr): i = np.flatnonzero(b.reg == k); near[:, k] = i[cKDTree(P0[i]).query(sim.H)[1]]
@@ -77,7 +77,7 @@ class Live:
     def draw(s): s.lib.draw(C_.byref(s.C), C_.byref(s.L)); return s.l['vp'], s.l['vn'], s.l['vc']
     def keep(s, out, moves, start):
         """the bundle for a browser: live.json says what is where in live.bin. moves: name -> [(joint turns, joint places) at every frame]; start: the cloth as it hangs at the first frame of the first of them"""
-        os.makedirs(out, exist_ok=True); blob, at, blank = bytearray(), {}, {}; empty = ('p', 'v', 'h0', 'h1', 'q0', 'q1', 'm0', 'm1', 's', 'm', 'room', 'space', 'vp', 'vn', 'vc', 'now', 'jw', 'jx')
+        os.makedirs(out, exist_ok=True); blob, at, blank = bytearray(), {}, {}; empty = 'Cp Cv Ch0 Ch1 Cq0 Cq1 Cm0 Cm1 Cs Cm Croom Lspace Lvp Lvn Lvc Lnow Ljw Ljx'.split()
         def put(a, kind): a = np.ascontiguousarray(a, kind); o = len(blob); blob.extend(a.tobytes()); blob.extend(bytes(-len(blob) % 16)); return [o, int(a.size)]
         kind = lambda t: 'p' if t in (F_, I_) else 'i' if t is C_.c_int32 else 'f' if t is C_.c_float else f'f{t._length_}'; fields = {}
         for g, S_, D_ in (('C', _Cloth, s.c), ('L', _Live, s.l)):
@@ -85,7 +85,7 @@ class Live:
             for n, t in S_._fields_:
                 if t not in (F_, I_): continue
                 a = {'x': start, 'near': s.near0}.get(n, D_[n]) if g == 'C' else D_[n]
-                if n in empty: blank[g + n] = int(D_[n].size)
+                if g + n in empty: blank[g + n] = int(D_[n].size)
                 else: at[g + n] = put(a, 'f4' if t is F_ else 'i4')
         num = lambda v: [float(q) for q in v] if np.ndim(v) else v.item() if hasattr(v, 'item') else v; mv = {n: dict(frames=len(J), turns=put(np.stack([w for w, _ in J]), 'f4'), places=put(np.stack([x for _, x in J]), 'f4'), step=[float(q) for q in g]) for n, (J, g) in moves.items()}
         mesh = {k: dict(first=int(m['first']), count=int(m['count']), idx=put(m['idx'], 'i4'), ink=put(m['ink'], 'i4')) for k, m in s.mesh.items()}

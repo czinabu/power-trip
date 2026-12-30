@@ -22,6 +22,7 @@ typedef struct {
   i nwq; i *wq;                              /* the collar's squares */
   i nd1, nq1, nu, nu1; i *uw, *ub, *um; f under_[3], spike[2];      /* the shirt's own drawn points and squares come first; what lies beneath the strips (first of the shirt, then of the collar): which drawn point, and by which of a strip's it was last; which of a strip's are on its edge; how far beneath, how steeply cloth rises beside the edge, how near counts; from how far, and by how far wholly, a point that stands out alone is taken back */
   i nv; i *vs; f *vt, *vk; f *vp, *vn, *vc;  /* what goes to the graphics card: from which point, how far in from it (0: the outside), how light; places, facings, colours */
+  f to[4];                                   /* for a page: how many of its units a metre is, and the spot they are counted from; there y is up and z ahead. (0: in metres and these axes) */
   f *now;                                    /* what is kept from frame to frame: begun, his hips' place, turn and speed, and whose turn it is to look all round (12 numbers) */
   f *space;                                  /* room to work in, on a multiple of 16 bytes: 16 nj + 8 ns + 24 lr lc + 32769 + 4 (n or nq, whichever is more) + 17 (nd + nw) + 4 n + 4 numbers */
 } Live;
@@ -80,6 +81,14 @@ static void touches(const Live *L, Cloth *C, i *from, v4 *p, i turn){
   }
 }
 /* the same for the cloths that lie over the shirt; and what of the cloth may touch itself: a sleeve and all the rest, its two halves in the crook of an elbow, the two sides of its tube */
+/* two spots of the cloth that have come to face each other: 1 if it goes in towards him between them (a crease: their outsides meet), -1 if it stands out from him there (a ridge: their insides do), 0 if neither clearly.
+   (Taken for a crease, a ridge is pushed through itself, and shows its inside) */
+static i between(const Live *L, const Cloth *C, i a, i b){
+  const v4 go = (at(L->p0 + a * 3) + at(L->p0 + b * 3)) * .5f; i c = a; f d = far2(go, at(L->p0 + a * 3));
+  for (i n = 0; n < 8; n++){ i to = c; for (i j = C->va[c]; j < C->va[c + 1]; j++){ const f e = far2(go, at(L->p0 + C->vn[j] * 3)); if (e < d){ d = e; to = C->vn[j]; } } if (to == c) break; c = to; }
+  const v4 x = at(C->x + c * 3); f near = 1; i q = -1; for (i r = 0; r < C->nr; r++){ const i k = C->near[c * C->nr + r]; if (k < 0) continue; const f e = far2(x, at(C->q0 + k * 3)); if (e < near){ near = e; q = k; } }
+  if (q < 0) return 1; const f h = dot(x - (at(C->x + a * 3) + at(C->x + b * 3)) * .5f, at(C->m0 + q * 3)); return h > .003f ? -1 : h < -.003f ? 1 : 0;
+}
 static void meets(const Live *L, Cloth *C, i *from, v4 *p, i turn){
   const f near2 = L->beside * L->beside, *X = C->x; i m = 0; Boxes B = boxes(X, C->n, L->top, .045f, from, p);
   for (i a = turn; a < L->under; a += 8){ if (C->leash[a] == 0) continue; const v4 x = at(X + a * 3); f best[8]; i on[8]; for (i r = 0; r < L->tops; r++){ best[r] = .002f; on[r] = -1; } ROUND(B, x, { const f d = far2(x, y); if (d < .002f){ const i b = (i)y[3], r = b & 7; if (d < best[r]){ best[r] = d; on[r] = b >> 3; } } }) for (i r = 0; r < L->tops; r++) if (on[r] >= 0) C->c[(r * L->under + a) * 3 + 1] = on[r]; }
@@ -91,8 +100,8 @@ static void meets(const Live *L, Cloth *C, i *from, v4 *p, i turn){
   B = boxes(C->x, C->n, L->own, L->beside, from, p);
   for (i a = 0; a < C->n; a++){
     const i mine = L->own[a]; if (mine <= 0) continue; const v4 x = at(C->x + a * 3), P = at(L->p0 + a * 3), M = at(L->n0 + a * 3);
-    ROUND(B, x, { const i q = (i)y[3], b = q >> 3, his = q & 7; if (m >= L->most || (his > 0 && b <= a) || far2(x, y) >= near2) continue; const v4 D = P - at(L->p0 + b * 3); const f d2 = dot(D, D); if (d2 <= .0025f) continue; i way = 1;
-      if (his == mine){ const v4 N = at(L->n0 + b * 3); const f s = dot(M, N); if (s < -.2f && dot(D, unit(N - M)) < -.3f * SQRT(d2)) way = -1; else if (s <= .2f) continue; } i *o = C->s + m * 3; o[0] = a; o[1] = b; o[2] = way; m++; })
+    ROUND(B, x, { const i q = (i)y[3], b = q >> 3, his = q & 7; if (m >= L->most || (his > 0 && b <= a) || far2(x, y) >= near2) continue; const v4 D = P - at(L->p0 + b * 3); const f d2 = dot(D, D); if (d2 <= .0025f || dot(at(C->m + a * 3), at(C->m + b * 3)) > .2f) continue; i way = 0;
+      if (his == mine){ const v4 N = at(L->n0 + b * 3); const f s = dot(M, N); if (s < -.2f && dot(D, unit(N - M)) < -.3f * SQRT(d2)) way = -1; else if (s <= .2f) continue; } if (!way && !(way = between(L, C, a, b))) continue; i *o = C->s + m * 3; o[0] = a; o[1] = b; o[2] = way; m++; })
   }
   C->ns = m;
 }
@@ -146,5 +155,5 @@ void draw(const Cloth *C, const Live *L){
   for (i k = 0; k < L->nw1; k++) sew(L, F, N, s, k); press(L, F, N, L->nu1, L->nu);
   for (i k = nd; k < nd + L->nw1; k++) N[k] = (v4){ 0, 0, 0, 0 }; for (i k = 0; k < L->nwq; k++){ const i *c = L->wq + k * 4; const v4 m = cross(F[c[2]] - F[c[0]], F[c[3]] - F[c[1]]); N[c[0]] += m; N[c[1]] += m; N[c[2]] += m; N[c[3]] += m; } for (i k = nd; k < nd + L->nw1; k++) N[k] = unit(N[k]);
   for (i k = L->nw1; k < L->nw; k++) sew(L, F, N, s, k);
-  for (i k = 0; k < L->nv; k++){ const i a = L->vs[k]; const f in = L->vt[k], c = s[a] * L->vk[k], w = s[a] < 1 ? s[a] : 1; const v4 n = N[a]; put(L->vp + k * 3, F[a] - n * in); put(L->vn + k * 3, in > 0 ? -n : n); f *o = L->vc + k * 3; o[0] = c; o[1] = c * (1 - .35f * (1 - w)); o[2] = c * (1 - .9f * (1 - w)); }      /* (the shade in a fold is a little warmer than the cloth) */
+  for (i k = 0; k < L->nv; k++){ const i a = L->vs[k]; const f in = L->vt[k], c = s[a] * L->vk[k], w = s[a] < 1 ? s[a] : 1; const v4 n = N[a], p = F[a] - n * in, m = in > 0 ? -n : n; f *P = L->vp + k * 3, *M = L->vn + k * 3; if (L->to[0] > 0){ P[0] = (p[0] - L->to[1]) * L->to[0]; P[1] = (p[2] - L->to[3]) * L->to[0]; P[2] = (L->to[2] - p[1]) * L->to[0]; M[0] = m[0]; M[1] = m[2]; M[2] = -m[1]; } else { put(P, p); put(M, m); } f *o = L->vc + k * 3; o[0] = c; o[1] = c * (1 - .35f * (1 - w)); o[2] = c * (1 - .9f * (1 - w)); }      /* (the shade in a fold is a little warmer than the cloth) */
 }

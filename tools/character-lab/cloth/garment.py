@@ -91,11 +91,19 @@ class Sim:
     def meet(s, pieces, near=.045):
         """what of the cloth may touch itself. Kept: each point's place and facing as it was cut, and what part of him it is round"""
         s.P0 = np.concatenate([p['P'] for p in pieces]); s.N0 = np.concatenate([look.normals(p['P'], np.r_[p['Q'][:, [0, 1, 2]], p['Q'][:, [0, 2, 3]]]) for p in pieces]); s.own = np.concatenate([p.get('own', np.full(len(p['P']), -1)) for p in pieces]); s.near = near; s.self = (.004, .013, .003, .030)
+    def between(s, a, b):
+        """two spots that face each other: how far the cloth between them stands out from him (m). Above 0 it is a ridge, and their insides meet; below 0 a crease, and their outsides do. (Taken for a crease, a ridge is pushed through itself, and shows its inside)"""
+        if getattr(s, 'nb', None) is None: va, vn = s.a['va'], s.a['vn']; w = np.diff(va).max(); s.nb = np.stack([np.r_[k, vn[va[k]:va[k + 1]], np.full(w - (va[k + 1] - va[k]), k)] for k in range(s.n)])
+        go = (s.P0[a] + s.P0[b]) / 2; c = a.copy(); r = np.arange(len(a))
+        for _ in range(8): k = s.nb[c]; c = k[r, ((s.P0[k] - go[:, None]) ** 2).sum(-1).argmin(1)]
+        x, near = s.a['x'], s.a['near'][c]; d = np.where(near >= 0, ((x[c][:, None] - s.a['q0'][near.clip(0)]) ** 2).sum(-1), 9.); k = near[r, d.argmin(1)]; return np.where(k < 0, -1., ((x[c] - (x[a] + x[b]) / 2) * s.a['m0'][k.clip(0)]).sum(1))
     def pairs(s):
-        """the pairs that may meet in the next picture's time, and which of their sides: a sleeve and the shirt's body, or its two halves in the crook of an elbow, always meet outside to outside; the two sides of a tube inside to inside"""
+        """the pairs that may meet in the next picture's time, and which of their sides: the two sides of a tube inside to inside, all else as the cloth goes between them"""
         i = np.flatnonzero(s.own >= 0); x = s.a['x'][i]; q = cKDTree(x).query_pairs(s.near, output_type='ndarray')
         if len(q) == 0: return np.zeros((0, 3), 'i4')
-        a, b = i[q[:, 0]], i[q[:, 1]]; D = s.P0[a] - s.P0[b]; far = np.linalg.norm(D, axis=1); k = far > .05; a, b, D, far = a[k], b[k], D[k], far[k]; n = (s.N0[a] * s.N0[b]).sum(1); u = ((D / far[:, None]) * unit(s.N0[b] - s.N0[a])).sum(1); same = s.own[a] == s.own[b]; arm = same & (s.own[a] > 0); k = (~same) | (arm & ((n > .2) | ((n < -.2) & (u < -.3)))); inside = arm & (n < -.2) & (u < -.3); return np.c_[a, b, np.where(inside, -1, 1)][k].astype('i4')
+        a, b = i[q[:, 0]], i[q[:, 1]]; k = (s.a['m'][a] * s.a['m'][b]).sum(1) <= .2; a, b = a[k], b[k]; D = s.P0[a] - s.P0[b]; far = np.linalg.norm(D, axis=1); k = far > .05; a, b, D, far = a[k], b[k], D[k], far[k]
+        if len(a) == 0: return np.zeros((0, 3), 'i4')
+        n = (s.N0[a] * s.N0[b]).sum(1); u = ((D / far[:, None]) * unit(s.N0[b] - s.N0[a])).sum(1); same = s.own[a] == s.own[b]; arm = same & (s.own[a] > 0); inside = arm & (n < -.2) & (u < -.3); h = s.between(a, b); k = inside | (((~same) | (arm & (n > .2))) & (np.abs(h) > .003)); return np.c_[a, b, np.where(inside | (h > 0), -1, 1)][k].astype('i4')
     def find(s):
         """the nearest place on every patch, looked for afresh"""
         a = s.a; body = s.body; q = a['q0']

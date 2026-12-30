@@ -19,7 +19,8 @@
 // THE AREA MAPS: the same two, in a big story map and in a hub's wings (ui/area-map.js says where and what they carry;
 //   ui/area-map-art.js draws the room from its collision). The minimap turns the same way and sits under the objectives
 //   list when there is one (ui/hud-stage.js); the full map has the objectives (or a hub's stations and ways out) beside it
-//   and takes a waypoint the same way (game/area-pin.js). No travel there: the hub's own TEMPLE MAP does that.
+//   and takes a waypoint the same way (game/area-pin.js). In a hub it is one room close up, a photograph from above, with a
+//   plan of the hub beside it to look into the others. No travel there: the hub's own TEMPLE MAP does that.
 
 import { MARKS } from '../fx/marks-palette.js';
 import { uiScale } from './readability.js';
@@ -41,7 +42,7 @@ import { zoneMapArt } from './zone-map-art.js';
 import { pad, padKey, inputKeys } from '../engine/gamepad.js';
 import { padLayout } from '../data/gamepad.js';
 import { districtAt } from '../data/zones.js';
-import { areaMapHere, areaRange, areaMarks, areaPanel, areaLive, areaPinRow } from './area-map.js';
+import { areaMapHere, areaRange, areaMarks, areaPanel, areaLive, areaPinRow, hubView } from './area-map.js';
 import { areaMapArt } from './area-map-art.js';
 import { areaPin, setAreaPin, clearAreaPin, checkAreaPin } from '../game/area-pin.js';
 
@@ -224,6 +225,7 @@ const panel = document.getElementById('zonemap');
 const isOpen = () => !!panel && panel.classList.contains('open');
 export const zoneMapOpen = isOpen;
 let liveT = 0, openKind = null, shownArt = null;
+let room = null, roomAt = null;   // a hub's map: the room on show (null: the one you're in), and the one you were in as it was drawn
 
 const pct = (Z, x, z) => { const A = shownArt || fullArt; return [((x - A.x0) / A.size * 100).toFixed(2), ((z - A.z0) / A.size * 100).toFixed(2)]; };
 const posStyle = (Z, x, z) => { const [l, t] = pct(Z, x, z); return 'left:' + l + '%;top:' + t + '%'; };
@@ -286,27 +288,31 @@ function render(){
 // objectives (or the stations and ways out)
 function renderArea(){
   if (!panel) return;
-  const A = shownArt = areaMapArt(), pos = (x, z) => posStyle(null, x, z);
-  const P = areaPanel(pos);
-  panel.innerHTML = '<div class="zm-box zm-areabox">' +
+  const V = G.hub ? hubView(room) : null, A = shownArt = V || areaMapArt(); roomAt = G.hubWing;
+  const pos = (x, z) => posStyle(null, x, z);
+  const P = areaPanel(pos, V);
+  panel.innerHTML = '<div class="zm-box zm-areabox' + (V ? ' zm-roombox' : '') + '">' +
     '<div class="zm-head"><div class="zm-k">' + esc(P.kicker) + '</div><div class="zm-t">' + esc(P.title) + '</div></div>' +
-    '<div class="zm-body"><div class="zm-map"><canvas></canvas>' + P.marks + '<div class="zm-live"></div><b class="zm-north">N</b></div>' +
+    '<div class="zm-body"><div class="zm-map' + (V ? ' zm-room' : '') + '">' + (V ? (V.pic ? '<img class="zm-pic" alt="" draggable="false" src="' + V.pic + '">' : '') : '<canvas></canvas>') + P.marks + '<div class="zm-live"></div><b class="zm-north">N</b></div>' +
     '<div class="zm-side">' + P.side + '<div class="zm-wp"></div>' +
-      '<div class="zm-legend">' + P.legend + '</div>' +
+      (P.legend ? '<div class="zm-legend">' + P.legend + '</div>' : '') +
       '<div class="btn zm-x" data-x="1">CLOSE <kbd>' + (pad.active ? (pad.family === 'ps' ? '○' : 'B') : inputKeys(MAP_KEY.toUpperCase())) + '</kbd></div>' +
     '</div></div></div>';
-  const cv = panel.querySelector('canvas');
-  cv.width = cv.height = A.canvas.width;
-  cv.getContext('2d').drawImage(A.canvas, 0, 0);
+  if (V) panel.querySelector('.hm-wing[data-w="' + V.id + '"]')?.classList.add('on');
+  else {
+    const cv = panel.querySelector('canvas');
+    cv.width = cv.height = A.canvas.width;
+    cv.getContext('2d').drawImage(A.canvas, 0, 0);
+  }
   renderLive();
 }
 // the marks that move: you, the party, a side quest's goal (redrawn a few times a second while the map is up)
 function renderLive(){
   if (openKind === 'area'){
     const live = panel && panel.querySelector('.zm-live'); if (!live) return;
-    const h = areaLive((x, z) => posStyle(null, x, z), (y) => yawBearing(y).toFixed(3) + 'rad');
+    const h = areaLive((x, z) => posStyle(null, x, z), (y) => yawBearing(y).toFixed(3) + 'rad', G.hub ? shownArt : null);
     if (live._h !== h){ live._h = h; live.innerHTML = h; }
-    const row = panel.querySelector('.zm-wp'), r = areaPinRow();
+    const row = panel.querySelector('.zm-wp'), r = areaPinRow(G.hub ? shownArt : null);
     if (row && row._h !== r){ row._h = r; row.innerHTML = r; }
     return;
   }
@@ -328,7 +334,7 @@ function renderLive(){
 export function openZoneMap(){
   const kind = mapKind();
   if (!panel || !kind || G.mode !== 'play' || G.paused || G.skillSelect || G.cutscene || player.downed) return false;
-  G.skillSelect = true; G.sbMenu = true; openKind = kind;   // holds the streets still (solo) and keeps the pause screen away while the cursor is free
+  G.skillSelect = true; G.sbMenu = true; openKind = kind; room = null;   // holds the streets still (solo) and keeps the pause screen away while the cursor is free
   render(); panel.classList.add('open'); liveT = ZONE_MAP.live;
   S.uiHover && S.uiHover();
   if (document.pointerLockElement) document.exitPointerLock();
@@ -360,6 +366,9 @@ if (panel){
     e.stopPropagation(); audioInit();
     if (e.target === panel || e.target.closest('[data-x]')){ closeZoneMap(); return; }
     if (e.target.closest('[data-clear]')){ if (openKind === 'area') clearAreaPin(); else clearZonePin(); S.uiClick && S.uiClick(); renderLive(); return; }
+    // a room on a hub's plan: look into it
+    const w = e.target.closest('.hm-wing');
+    if (w){ room = w.dataset.w; render(); S.uiClick && S.uiClick(); return; }
     const o = e.target.closest('[data-w]');
     if (o){ if (o.classList.contains('off')){ S.uiDeny && S.uiDeny(); return; } travel(o.dataset.w); return; }
     // anywhere else on the map: your waypoint there (a district's name or a giver: its own spot, so a controller can set one)
@@ -370,7 +379,7 @@ if (panel){
     if (t){ x = +t.dataset.px; z = +t.dataset.pz; }
     else { const b = m.getBoundingClientRect(); x = A.x0 + (e.clientX - b.left) / b.width * A.size; z = A.z0 + (e.clientY - b.top) / b.height * A.size; }
     const hx = openKind === 'area' ? A.hx : zoneDef().size / 2, hz = openKind === 'area' ? A.hz : hx;
-    if (Math.abs(x) > hx || Math.abs(z) > hz){ S.uiDeny && S.uiDeny(); return; }
+    if (Math.abs(x - (A.cx || 0)) > hx || Math.abs(z - (A.cz || 0)) > hz || A.reach === false){ S.uiDeny && S.uiDeny(); return; }
     if (openKind === 'area') setAreaPin(x, z); else setZonePin(x, z);
     S.uiClick && S.uiClick(); renderLive();
   });
@@ -386,6 +395,7 @@ export function updateZoneMap(dt){
   renderMini(dt);
   if (!isOpen()) return;
   if (mapKind() !== openKind || G.mode !== 'play' || G.cutscene){ closeZoneMap(false); return; }
+  if (openKind === 'area' && G.hub && roomAt !== G.hubWing) render();   // (the party moved on while it was up)
   if ((liveT -= dt) <= 0){ liveT = ZONE_MAP.live; renderLive(); }
 }
 // (tests and the shots)

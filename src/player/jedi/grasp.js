@@ -6,6 +6,7 @@
 // your blade for a saber strike, and the slide key (Z) drops it. A short tap of C is still the plain Force Pull.
 
 import { growPower, floorCost, baseCost, forceLevel, powerArrives } from '../../data/force-level.js';
+import { canLift } from '../../data/foe-force.js';
 import { pathCost } from '../../game/jedi-path.js';
 import { abil, masteryRank } from '../../data/mastery.js';
 import { CFG } from '../../data/config.js';
@@ -48,7 +49,7 @@ function graspTargets(){
   const reach = g.range * (abil('pull').range / CFG.abilities.pull.range);   // Pull's reach mastery stretches it too
   const found = [];
   for (const e of enemies){
-    if (!graspable(e) || tough(e)) continue;
+    if (!graspable(e) || tough(e) || !canLift(e)) continue;
     const d = e.group.position.distanceTo(pp);
     if (!inAim(e, aim, reach, cosLim, 0.16)) continue;   // a jetpacker overhead: aim up at it to pluck it out of the air
     found.push({ e, d });
@@ -56,10 +57,10 @@ function graspTargets(){
   found.sort((a, b) => a.d - b.d);
   return found.slice(0, n).map(o => o.e);
 }
-// the nearest tough foe in the aim: aiming the grasp at a brute says why nothing lifts
+// the nearest foe in the aim who can't be lifted (too heavy, or too strong in the Force): aiming the grasp at him says why
 function toughInAim(){
   const g = A(), aim = heroAim(), cosLim = Math.cos(g.angle);
-  for (const e of enemies) if (graspable(e) && tough(e) && inAim(e, aim, g.range, cosLim, 0.16)) return e;
+  for (const e of enemies) if (graspable(e) && (tough(e) || !canLift(e)) && inAim(e, aim, g.range, cosLim, 0.16)) return e;
   return bossInAim(aim, g.range, cosLim, 0.16) ? shared.boss : null;
 }
 
@@ -182,7 +183,7 @@ export function updateGrasp(dt){
         }
       } else if (c.t >= g.hold){
         if (tgts.length){ c.locked = true; lockOn(tgts); }   // the release won't fire a Pull now, whether or not the lock took
-        else if (!c.warned){ c.warned = true; const t = toughInAim(); if (t) floater(t.group.position, 'TOO HEAVY', '#aa7788'); }
+        else if (!c.warned){ c.warned = true; const t = toughInAim(); if (t) floater(t.group.position, t !== shared.boss && !canLift(t) ? 'THE FORCE IS STRONG IN THEM' : 'TOO HEAVY', '#aa7788'); }
       }
     }
   }

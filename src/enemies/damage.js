@@ -156,7 +156,7 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   const kept = e.way ? wayKeeps(e) : 0;   // (hanging in the Choir's light, or held up by it: enemies/ways.js)
   if (kept > 1) return;
   // (a shove counts here too, so this screen knows if the pulled foe's guard is open: duel.js netDefend)
-  if (opts && opts.power && knockDir && !tick && digIn(e, opts.power) < 1 && opts.power === 'pull') e.pullOpen = G.gt + FORCE_FOES.pull.open;
+  if (opts && opts.power && knockDir && !tick && digIn(e, opts.power, knockPow) < 1 && opts.power === 'pull') e.pullOpen = G.gt + FORCE_FOES.pull.open;
   const p = e.group.position, kill = !tick && !kept && dmg > 0 && e.hp > 0 && dmg >= e.hp && !(e.netKillT > G.gt - NET_KILL_HOLD);
   if (e.shieldUp && opts && (opts.blade || opts.gash) && dmg > 0 && !tick && shieldFaces(e, playerPos().x, playerPos().z)) gashShield(e, opts.at, opts.cut);
   let cut;
@@ -322,7 +322,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (e.hp > 0 && dmg > 0 && !tick) foeBeaten(e);   // LIGHT AND DARK: a beaten duellist yields, its blade thrown down (game/alignment.js)
   // DIGGING IN: a skilled blade shoved (or blown off its feet) again and again learns to stand it (enemies/brace.js)
   const cast = opts && opts.power;
-  const dug = e.hp > 0 && knockDir && !tick && !isFinisher && !byAlly && !(opts && (opts.blade || opts.shove || opts.launch === false)) && (cast || knockPow > 16) ? digIn(e, cast) : 0;
+  const dug = e.hp > 0 && knockDir && !tick && !isFinisher && !byAlly && !(opts && (opts.blade || opts.shove || opts.launch === false)) && (cast || knockPow > 16) ? digIn(e, cast, knockPow) : 0;
   if (cast === 'repulse') armHurl(e, dmg);
   if (cast === 'push' && dug < 2 && e.hp > 0) armWall(e);
   if (cast === 'pull' && dug < 1 && e.hp > 0) e.pullOpen = G.gt + FORCE_FOES.pull.open;   // dragged off its footing (enemies/duel.js duelDefend)

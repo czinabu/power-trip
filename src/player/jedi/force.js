@@ -38,6 +38,7 @@ import { flowReady, queuePullStrike } from './palm.js';
 import { trainAbility } from '../../game/upgrades.js';
 import { pathCost } from '../../game/jedi-path.js';
 import { floorCost, baseCost, grownUp } from '../../data/force-level.js';
+import { gapKnock } from '../../data/foe-force.js';
 import { flowCastMul, noteFlowCast } from './flowcast.js';
 import { offLen } from '../model/weapons.js';
 import { roomShove } from '../../world/loose.js';
@@ -143,7 +144,7 @@ export function forcePush(){
     if (d < 0.05) TMP.copy(f);
     TMP.normalize();
     const close = flow && d < FL.near;
-    damageEnemy(e, ((through ? spear.dmg : A.dmg) + (close ? FL.dmg : 0)) * forcePower(), TMP.clone(), pushKnock(d, through ? thrust : A) * (close ? 1 + (FL.knockMul - 1) * grownUp('push') : 1), false, false, { slide: true, power: 'push' });   // (too light to floor it: it skids back, damage.js shoveSlide)
+    damageEnemy(e, ((through ? spear.dmg : A.dmg) + (close ? FL.dmg : 0)) * forcePower(), TMP.clone(), gapKnock(e, pushKnock(d, through ? thrust : A) * (close ? 1 + (FL.knockMul - 1) * grownUp('push') : 1)), false, false, { slide: true, power: 'push' });   // (too light to floor it: it skids back, damage.js shoveSlide)
     pushed++; if (through) run++;
     tutEvent('pushHit', e);
   }
@@ -479,7 +480,7 @@ export function forcePull(){
     const ep = e.group.position;
     sparks(V3(ep.x, ep.y + 1.5, ep.z), stance().blade, 4, d * 2.4, { dir: TMP.clone().negate(), cone: 0.15, life: 0.3, grav: 0, stretch: 4 });   // yanked: streaks toward you
     // hauled in exactly as hard as a Push at this rank shoves it away, only never past you (pullKnock, pullRoom)
-    damageEnemy(e, 0, TMP.clone().negate(), pullKnock(d, A), false, false, { slide: pullRoom(d, A), power: 'pull' });
+    damageEnemy(e, 0, TMP.clone().negate(), gapKnock(e, pullKnock(d, A)), false, false, { slide: pullRoom(d, A), power: 'pull' });
     n++;
   }
   // the Force reaching out and closing: ripple rings collapsing back into the reaching palm (both, holstered), which
@@ -546,7 +547,7 @@ function repulseBlast(radius, dmg, knock, up){
     TMP.y = 0;
     if (!inReach(e, pp, radius)) continue;
     const kd = TMP.clone().normalize();
-    damageEnemy(e, dmg, kd, knock, false, false, { slide: true, power: 'repulse' }); flinchEnemy(e, kd, 0.8);
+    damageEnemy(e, dmg, kd, gapKnock(e, knock), false, false, { slide: true, power: 'repulse' }); flinchEnemy(e, kd, 0.8);
   }
   if (shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(pp) < radius){
     damageBoss(dmg);

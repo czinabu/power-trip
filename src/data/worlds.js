@@ -355,6 +355,7 @@ import { grow } from './scale.js';
 import { orvaneFlats } from './worlds-orvane.js';
 import { keshCanyons } from './worlds-kesh.js';
 import { kheldarNight } from './worlds-kheldar.js';
+import { thaneForest } from './worlds-thane.js';
 import { FLATS_WORLDS } from './worlds-flats.js';   // the salt flats of Orvane: the Mandalorian's prologue
 export const MISSION_WORLDS = {
   ...FLATS_WORLDS,
@@ -1727,5 +1728,6 @@ function placeTheme(L){
 ZONE_WORLDS.zoOrvane = orvaneFlats(MISSION_WORLDS.outpost, MISSION_WORLDS.saltflats);   // (the open flats: the town's own afternoon, over all of it)
 ZONE_WORLDS.zoKesh = keshCanyons(MISSION_WORLDS.canyon, MISSION_WORLDS.outpost);   // (the trooper's canyon at dusk, all of it)
 ZONE_WORLDS.zoKheldar = kheldarNight(MISSION_WORLDS.pursuit, MISSION_WORLDS.outpost);   // (the port at two in the morning, all of it)
+ZONE_WORLDS.zoThane = thaneForest(MISSION_WORLDS.holdfast, MISSION_WORLDS.outpost);   // (the holdfast's cedars, all the way up)
 // how big each world is: the land past its edge, in metres (data/scale.js)
 for (const W of [WORLD_DIRECTIONS.worlds, TRAINING_WORLDS, MISSION_WORLDS, BATTLE_WORLDS, HUB_WORLDS, COVERT_WORLDS, ZONE_WORLDS]) grow(W);

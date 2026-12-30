@@ -401,6 +401,18 @@ troopers' body: foes, the squad, civilians).
 - Film: `AIM=1 node tools/shots/idles.mjs <out> grunt,brute` and `AIM=1 BLOCK=R,L,H,Lo node tools/shots/idles.mjs <out> acolyte:soresu`.
   For the stances above, `BLOCK=ready` or `BLOCK=guard,guardL,guardH,guardLo`; `ZOOM=2` comes closer.
 
+## Lighting the blade
+
+Off the belt, a form with an entry in `src/data/salutes.js` can light its blade its own way before it settles into its ready guard:
+Makashi's fencer's salute, Soresu's slow circle, Ataru's whirl off the wrist. The rest have the plain spin of the hilt (`FLOURISH` in `anim/ease.js`).
+
+- **It never costs anything.** It is arms only: the legs, the speed and the view carry on. An attack, a guard, a power, a step, a jump or a
+  blow taken ends it on that frame with the blade lit (`stepSalute` in `src/player/holster.js`). A new move that needs the hands goes in `busy()` there.
+- **It is rare.** By itself it comes when nobody is on you, and not again for `SALUTE.again` seconds of play; holding the ignite key asks for it.
+- **A new one is data:** a few keys in chest space (as in `data/poses.js`), when the blade lights, and whole turns laid over them in `spins`. The
+  form's ready guard is added as the last key, and on the run its last stretch goes over into the form's run (`anim/salute.js`).
+- Film it from both sides, standing and with `RUN=1`: `node tools/shots/salutes.mjs <out> soresu`. Test: `npm run smoke:salute`.
+
 ## The people you duel, in their own body
 
 Ilsa, Tarn, Sera, Kast, Vael, Kael, Skye and Brakka talk as hero-model figures (`game/cast.js`) and fight on the lighter body

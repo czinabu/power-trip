@@ -8,10 +8,12 @@
 
 import * as THREE from 'three';
 import { FOE_STANCE, OFF_HAND, TWO_HAND, STAFF_STANCE, SHIELD_GUARD, STANCE_RATE } from '../data/foe-stances.js';
-import { DUEL } from '../data/duel.js';
-import { BLOCK_BOTH } from '../data/idles.js';
+import { DUEL, GUARD_POSE } from '../data/duel.js';
+import { DIR_LINE } from '../data/blocks.js';
+import { BLOCK_BOTH, READY_RUN } from '../data/idles.js';
 import { G } from '../state.js';
 import { reachPose } from './mesh.js';
+import { formPose, formRun } from './form-poses.js';
 
 const damp = (a, b, dt, r) => a + (b - a) * (1 - Math.exp(-r * dt));
 const stanceOf = e => (e && e.ff && FOE_STANCE[e.ff]) || null;
@@ -47,8 +49,16 @@ export function updateStance(e, dt, on, line){
   const cut = e.state === 'windup' || e.state === 'strike', lock = e.state === 'lock';
   const k = e.stk = damp(e.stk || 0, on && (S || (u.staff && e.ff)) ? 1 : 0, dt, cut ? STANCE_RATE.body * 2 : STANCE_RATE.body);
   const B = u.staff ? (e.ff ? STAFF_STANCE : null) : S;
-  const blocks = e.blockLine && G.gt - e.blockAt < DUEL.read.hold || e.meet || e.arcFlash > 0.1;
-  stepHold(e, u, dt, on && S && !cut && !lock && !blocks ? line === 'ready' ? S.ready : S.hold && S.hold[line] : null);
+  const read = e.blockLine && G.gt - e.blockAt < DUEL.read.hold, blocks = read || e.meet || e.arcFlash > 0.1;
+  let pose = null, rate = STANCE_RATE.move;
+  if (S && u.saber && !cut && !lock && !loose(e, u, dt, on && !blocks)){
+    if (on && blocks){ pose = formPose(e.ff, 'block', e.meet && e.meet.dir || blockDir(e, read ? e.blockLine : line)); rate = read && e.blockLate ? STANCE_RATE.late : STANCE_RATE.block; }
+    else if (on) pose = formPose(e.ff, line === 'ready' ? 'ready' : 'guard', line);
+    else pose = runPose(e, u);
+  }
+  if (!pose && on && S && S.ready.hand && line === 'ready' && !cut && !lock && !blocks) pose = S.ready;   // (the staff's own)
+  if (pose === e.runs) rate = STANCE_RATE.run;
+  stepHold(e, u, dt, pose, rate, cut || lock);
   const R = S && S.ready, r = e.rdk = damp(e.rdk || 0, R && on && line === 'ready' ? 1 : 0, dt, STANCE_RATE.body);   // (how far into its ready stance)
   const of = (key, none = 0) => { const b = B && B[key] || none; return (R && R[key] != null ? lerp(b, R[key], r) : b) * k; };
   e.stanceTwist = of('twist'); e.stanceLean = of('lean'); e.stanceDrop = of('drop'); e.stanceFeet = of('feet', 0.8);
@@ -74,48 +84,109 @@ export function updateStance(e, dt, on, line){
   // both hands on the hilt for a two-handed form, through the guard and its cuts (not in a bind: the arm is solved alone)
   // (and for a block, in the forms that brace one: data/idles.js BLOCK_BOTH)
   const blk = on && !cut && BLOCK_BOTH[e.ff] && (e.blockLine && !e.blockLate && G.gt - e.blockAt < DUEL.read.hold || e.arcFlash > 0.1);
-  e.twoHand = !!(S && !lock && (on && line === 'ready' ? S.ready.two : S.off === 'hilt' ? on || cut : blk));
+  const h = e.hold;
+  e.twoHand = h && h.own && pose ? h.two : !!(S && !lock && (on && line === 'ready' ? S.ready.two : S.off === 'hilt' ? on || cut : blk));
 }
 
-/* A HELD POSE (data/foe-stances.js `ready` and `hold`): the sword fist at a spot before the chest, the elbow bent to put it
+/* A HELD POSE (enemies/form-poses.js, the hero's own; a staff's `ready` in data/foe-stances.js): the sword fist at a spot before the chest, the elbow bent to put it
    there, and the blade laid along a line of its own. Like enemies/meet.js it goes on over whatever the AI has the arm doing,
    once the frame's pose is set (layHold, from stanceArms), and comes off again before anything eases from it (liftHold, from
-   enemies/flow.js flowReset). It lets go at once for a cut, a block or a bind, which pose the arm themselves. Looks only. */
+   enemies/flow.js flowReset). It lets go for a cut or a bind, which pose the arm themselves. Looks only. */
 const HA = new THREE.Vector3(), HB = new THREE.Vector3(), HQ = new THREE.Quaternion(), HP = new THREE.Quaternion(), DOWN = new THREE.Vector3(0, -1, 0);
-function stepHold(e, u, dt, pose){
+const V = () => new THREE.Vector3(), Q4 = () => new THREE.Quaternion(), ONE = Q4();
+const arr = (to, a) => a.isVector3 ? to.copy(a) : to.fromArray(a);
+/* the arm is not free to hold anything: knocked wide, flung off a parry, twirling, or (a guest's puppet, which is only told where
+   the arm is) somewhere well away from its guard for longer than a change of line takes */
+function loose(e, u, dt, guards){
+  if (G.gt < (e.wideUntil || 0) || G.gt < (e.flungUntil || 0) || e.flourishT > 0 || G.gt < (e.pullOpen || 0)) return true;
+  if (!e.net || !guards || !e.want || !e.want.arm || !u.weaponArm) return false;
+  const p = guardArm(e, GUARD_POSE, HOST_LINES[e.ng ? e.ng[0] : 2]), w = e.want.arm;
+  e.armOff = Math.abs(w[0] - p[0]) + Math.abs(w[2] - p[1]) > 0.9 ? (e.armOff || 0) + dt : 0;
+  return e.armOff > 0.25;
+}
+const HOST_LINES = ['L', 'R', 'H', 'Lo'];   // (as enemies/duel.js LINES, which the snapshot counts by)
+// which of the nine blocks: the way the cut it met was coming, while that is still its line, else the line's own
+const blockDir = (e, line) => e.blockDir && DIR_LINE[e.blockDir] === line && G.gt - e.blockDirAt < DUEL.read.hold * 2 ? e.blockDir : line || 'H';
+// on the run with nothing to guard: its form's run (a walk keeps the stance, and somebody the AI has other plans for keeps those)
+function runPose(e, u){
+  e.runs = null;
+  const L = e.legs, sp = L ? Math.hypot(L.vx, L.vz) / (e.group.scale.x || 1) : 0;
+  if (e.state !== 'chase' || e.way || e.dead || e.converted || e.disarm || e.winded || e.dodgeT > 0 || u.shield && u.shield.visible || sp < (e.wasRun ? READY_RUN[0] * 0.8 : READY_RUN[0])){ e.wasRun = false; return null; }
+  e.wasRun = true;
+  return e.runs = formRun(e.ff, L.cyc % 1, sp);
+}
+function stepHold(e, u, dt, pose, rate, cut){
   let h = e.hold;
   if (!h){
     if (!pose) return;
-    h = e.hold = { k: 0, hand: new THREE.Vector3(), blade: new THREE.Vector3(), tw: 0, laid: false, arm: new THREE.Quaternion(), put: new THREE.Quaternion(), saber: new THREE.Quaternion(), el: 0 };
+    h = e.hold = { k: 0, hand: V(), blade: V(), pole: V(), tw: null, laid: false, arm: Q4(), put: Q4(), saber: Q4(), el: 0,
+      own: false, two: false, twist: 0, lean: 0, off: V(), offPole: V(), offBlade: V(), offOn: 0, knock: Q4() };
   }
   liftHold(e);
   if (pose){
-    const r = h.k < 0.02 ? 1 : 1 - Math.exp(-dt * STANCE_RATE.move);
-    h.hand.lerp(HA.fromArray(pose.hand), r); h.blade.lerp(HB.fromArray(pose.blade).normalize(), r); h.tw += (pose.tw - h.tw) * r;
+    const first = h.k < 0.02, r = first ? 1 : 1 - Math.exp(-dt * rate);
+    arr(HA, pose.hand);
+    if (e.holdSag > 0){ HA.y -= SAG.hand * e.holdSag; }   // (tired: its guard hangs, as yours does)
+    h.hand.lerp(HA, r); turnTo(h.blade, arr(HB, pose.blade).normalize(), r); if (e.holdSag > 0){ h.blade.y -= SAG.tip * e.holdSag * r; h.blade.normalize(); }
+    h.own = !!pose.hand.isVector3; h.tw = h.own ? null : h.tw == null ? pose.tw : h.tw + (pose.tw - h.tw) * r;
+    if (h.own){
+      h.pole.lerp(pose.pole, r).normalize(); h.two = pose.two;
+      h.twist += (pose.twist - h.twist) * r; h.lean += (pose.lean - h.lean) * r;
+      if (pose.off){ h.off.lerp(pose.off, h.offOn ? r : 1); h.offPole.lerp(pose.offPole, h.offOn ? r : 1).normalize(); }
+      h.offOn = pose.off ? 1 : 0;
+      if (pose.offBlade) turnTo(h.offBlade, pose.offBlade, h.offBlade.lengthSq() ? r : 1);
+    }
   }
-  h.k = pose && e.riseK != null ? e.riseK : damp(h.k, pose ? 1 : 0, dt, pose ? STANCE_RATE.hold : STANCE_RATE.off);   // (riseK: a scene brings it up in its own time, game/duel-draw.js)
-  if (h.k < 0.002) h.k = 0;
+  h.knock.slerp(ONE, 1 - Math.exp(-dt * STANCE_RATE.knock));
+  const off = !cut ? STANCE_RATE.free : h.own && e.state !== 'lock' ? STANCE_RATE.draw : STANCE_RATE.off;
+  h.k = pose && e.riseK != null ? e.riseK : damp(h.k, pose ? 1 : 0, dt, pose ? Math.max(STANCE_RATE.hold, rate === STANCE_RATE.block ? rate : 0) : off);   // (riseK: a scene brings it up in its own time, game/duel-draw.js)
+  if (h.k < 0.002){ h.k = 0; h.knock.identity(); }
+}
+const SAG = { hand: 0.14, tip: 0.35 };
+// a direction turned `r` of the way to another, the way round the front when they are nearly opposite
+function turnTo(a, b, r){
+  if (r >= 1 || !a.lengthSq()) return a.copy(b);
+  if (a.dot(b) < -0.9) a.addScaledVector(FRONT, 0.15).normalize();
+  return a.applyQuaternion(HQ.setFromUnitVectors(a, b).slerp(ONE, 1 - r)).normalize();
+}
+const FRONT = new THREE.Vector3(0, 0, 1);
+// the turn of an arm that sends its elbow the way `pole` points, for a hand at `at` from the shoulder at `sp`
+function elbowTo(sp, at, pole){
+  HP.setFromUnitVectors(DOWN, HB.subVectors(at, sp).normalize()).invert(); HB.copy(pole).applyQuaternion(HP);
+  return Math.atan2(-HB.x, -HB.z);
 }
 const smooth = (k) => k * k * (3 - 2 * k);
+// what the held pose asks of the trunk (enemies/upper.js), and how much of it is on
+export const holdOf = e => { const h = e.hold; return h && h.own && h.k > 0 ? smooth(h.k) : 0; };
 function layHold(e, u, chest){
   const h = e.hold, a = u.weaponArm, el = u['fore:weaponArm'];
   if (!h || !(h.k > 0) || h.laid || !el || a.parent !== chest || a.userData.cut || el.parent !== a) return;
   const s = u.saber;
-  HP.identity(); let n = s.parent;
-  for (; n && n !== el; n = n.parent) HP.premultiply(n.quaternion);
+  let n = s.parent;
+  for (; n && n !== el; n = n.parent);
   if (!n) return;   // (the hilt is on its belt, or out of its hand)
   const k = smooth(h.k), at = _out;
   h.laid = true; h.arm.copy(a.quaternion); h.saber.copy(s.quaternion); h.el = el.rotation.x;
   HA.copy(h.hand); HA.y += a.position.y; HA.z += a.position.z;
-  reachPose(a.position, HA, h.tw, at, HQ);
+  reachPose(a.position, HA, h.tw ?? elbowTo(a.position, HA, h.pole), at, HQ);
   a.quaternion.slerp(HQ, k); el.rotation.x += (-at.b - el.rotation.x) * k;
-  h.put.copy(a.quaternion);
   // the blade: the hilt turned in the fist until it points that way
+  HP.identity(); for (n = s.parent; n !== el; n = n.parent) HP.premultiply(n.quaternion);
   HP.premultiply(el.quaternion).premultiply(a.quaternion).invert();
   HB.copy(h.blade).normalize().applyQuaternion(HP);
   s.quaternion.slerp(HQ.setFromUnitVectors(DOWN, HB), k);
+  a.quaternion.premultiply(HQ.identity().slerp(h.knock, k));   // (still coming home from where a blade knocked it)
+  h.put.copy(a.quaternion);
 }
-const _out = { b: 0 };
+/* its block laid on before its weapon goes to your blade (enemies/meet.js), which turns the arm on from there. true: it is on */
+export function holdBlock(e){
+  const u = e.group.userData, h = e.hold;
+  if (!h || !h.own || !(h.k > 0) || !u.offArm) return false;
+  layHold(e, u, u.offHome || u.offArm.parent);
+  return h.laid;
+}
+export function heldAt(e){ e.hold.put.copy(e.group.userData.weaponArm.quaternion); }   // where meeting it has left the arm
+const _out = { b: 0 }, XAX = new THREE.Vector3(1, 0, 0);
 export function liftHold(e){
   const h = e.hold; if (!h || !h.laid) return;
   h.laid = false;
@@ -123,7 +194,10 @@ export function liftHold(e){
   const a = u.weaponArm, el = u['fore:weaponArm'], q = a.quaternion, p = h.put;
   if (el) el.rotation.x = h.el;
   u.saber.quaternion.copy(h.saber);
-  if (Math.abs(q.x - p.x) + Math.abs(q.y - p.y) + Math.abs(q.z - p.z) + Math.abs(q.w - p.w) < 1e-6) q.copy(h.arm);   // (else a clash has moved it since: it stays where that put it)
+  const same = Math.abs(q.x - p.x) + Math.abs(q.y - p.y) + Math.abs(q.z - p.z) + Math.abs(q.w - p.w) < 1e-6;
+  if (!same && (!h.own || h.k < 0.6 || e.state === 'windup' || e.state === 'strike')) return;   // (a clash has moved it since: it stays where that put it)
+  if (!same && !a.userData.cut) h.knock.premultiply(HQ.copy(q).multiply(HP.copy(p).invert()));   // (or the held pose goes on from there, and settles)
+  q.copy(h.arm);
 }
 
 /* THE FREE HAND (enemies/upper.js, after the arm's own swing): eased into its form's pose while it guards, or closed on
@@ -182,13 +256,20 @@ export function stanceArms(o, u, dt){
   const dual = offSaber(o, u);
   const hist = dual ? u.armHist : null;
   let bend = u.elbow0;
+  const hk = holdOf(o), h = o.hold;
   const H = S && OFF_HAND[S.off === 'hilt' ? 'rest' : S.off];
-  if (H && k > 0.001){
+  if (H && k > 0.001 && hk < 0.999){
     const R = S.ready && S.ready.off || H, r = o.rdk || 0;   // (its ready stance has a place of its own for it)
     P.set(a.position.x + lerp(H.at[0], R.at[0], r), a.position.y + lerp(H.at[1], R.at[1], r), a.position.z + lerp(H.at[2], R.at[2], r));
     reachPose(a.position, P, lerp(H.tw, R.tw, r), out, Qp);
     a.quaternion.slerp(Qp, k);
     bend += (-out.b - bend) * k;
+  }
+  // a held pose has a place of its own for it
+  if (hk > 0.001 && h.offOn){
+    P.copy(h.off); P.y += a.position.y; P.z += a.position.z;
+    reachPose(a.position, P, elbowTo(a.position, P, h.offPole), out, Qp);
+    a.quaternion.slerp(Qp, hk); bend += (-out.b - bend) * hk;
   }
   // A low sweep brings the knees under the chest. A free hand that simply
   // hangs from that chest can fall into the thigh/robe; counterbalance out
@@ -202,7 +283,7 @@ export function stanceArms(o, u, dt){
     bend += (-out.b - bend) * k;
   }
   // a high block, the hilt out of its reach: the free hand up under it
-  const hi = o.idling && o.idling.B && S && S.off !== 'fencer' && !dual ? (o.idling.B.hi || 0) : 0;
+  const hi = o.idling && o.idling.B && S && S.off !== 'fencer' && !dual ? (o.idling.B.hi || 0) * (1 - hk) : 0;
   if (hi > 0.001){
     const F = OFF_HAND.under;
     P.set(a.position.x + F.at[0], a.position.y + F.at[1], a.position.z + F.at[2]);
@@ -241,7 +322,12 @@ export function stanceArms(o, u, dt){
       bend += (-0.25 + (o.elbow || 0) * 0.8 - bend) * o.dfk;   // (folding and straightening with it: enemies/flow.js)
     }
     // the off saber's wrist: stood up off the fist in the guard, straight down the arm for a cut
-    dual.rotation.x = damp(dual.rotation.x, (u.saber0 ? u.saber0.x : 0) + (cut ? 0 : -1.05 * k), dt, 12);
+    o.dualX = damp(o.dualX ?? dual.rotation.x, (u.saber0 ? u.saber0.x : 0) + (cut ? 0 : -1.05 * k), dt, 12);
+    dual.rotation.set(o.dualX, u.saber0 ? u.saber0.y : 0, u.saber0 ? u.saber0.z : 0);
+    if (hk > 0.001 && h.offBlade.lengthSq()){
+      Qp.copy(a.quaternion).multiply(Qa.setFromAxisAngle(XAX, bend)).invert();
+      dual.quaternion.slerp(Qa.setFromUnitVectors(DOWN, HB.copy(h.offBlade).applyQuaternion(Qp)), hk);
+    }
   }
   el.rotation.x = bend;
   gripOff(u, a, el, dual, o.thk);

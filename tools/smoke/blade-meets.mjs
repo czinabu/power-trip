@@ -110,6 +110,30 @@ if (!ONLY || ONLY.includes('sides')){
   for (const f of ['niman', 'djemso', 'staff']) try { console.log('ok   sides ' + f + ' ' + JSON.stringify(await page.evaluate(`(${sides})(${JSON.stringify(f)})`))); } catch(e){ bad++; console.log('FAIL sides ' + f + ': ' + e.message.split('\n').slice(0, 3).join(' ')); }
   await page.close();
 }
+// EVERY FORM IS HELD AS THE HERO HOLDS IT (enemies/form-poses.js): stood ready out of reach and on guard up close, on the host's
+// screen and on a co-op guest's puppet, the blade lies along the hero's own pose in that form
+const stances = () => {
+  const { G, enemies, duel } = GAME, V = T.P().constructor, out = {};
+  G.sandboxGod = true; G.sbFoeRank = 'knight';
+  for (const form of ['shiicho', 'makashi', 'soresu', 'ataru', 'djemso', 'shien', 'niman', 'juyo', 'vaapad', 'jarkai']) for (const net of [false, true]) for (const at of [9, 2.6]){
+    T.clear(); T.step(20); T.put(0, 0); G.sbFoeForm = form;
+    GAME.spawnEnemy('acolyte', new V(0, 0, at), { plain: true }); const e = enemies.at(-1); e.hp = e.maxHp = 1e6; T.until(() => e.state !== 'spawn', 400);
+    const still = () => { e.group.position.set(0, e.group.position.y, at); e.group.rotation.y = Math.PI; e.posture = 0; e.breath = 1e3; e.state = 'chase'; e.atkCd = e.gearCd = 1e9; e.token = false; };
+    T.step(50, still);
+    if (net){ e.home = e.group.position.clone(); e.aiHold = true; e.ng = duel.duelRec(e); e.ngAt = G.gt; e.net = true; T.step(50, () => { still(); e.ngAt = G.gt; }); }
+    const u = e.group.userData, h = e.hold, name = form + (net ? ' guest' : '') + (at > 5 ? ' ready' : ' guard');
+    T.need(h && h.own && h.k > 0.9, name + ' is not held in its form\'s pose: ' + JSON.stringify(h && [h.own, h.k, e.state, e.ff]));
+    const down = u.saber.localToWorld(new V(0, -1, 0)).sub(u.saber.localToWorld(new V())).normalize(), to = u.weaponArm.parent.localToWorld(h.blade.clone()).sub(u.weaponArm.parent.localToWorld(new V())).normalize();
+    const off = Math.round(down.angleTo(to) * 57.3); T.need(off < 15, name + ': its blade lies ' + off + ' degrees off the pose');
+    out[form] = Math.max(out[form] || 0, off); e.net = false;
+  }
+  return out;
+};
+if (!ONLY || ONLY.includes('stances')){
+  const page = await steppedPage(browser, 'jedi', errors);
+  try { console.log('ok   stances ' + JSON.stringify(await page.evaluate(`(${stances})()`))); } catch(e){ bad++; console.log('FAIL stances: ' + e.message.split('\n').slice(0, 3).join(' ')); }
+  await page.close();
+}
 // a FINISHER sweeps over a second duellist standing by: its beats ride through blades, so that one can't block them either
 const standby = () => {
   const { G, enemies, player, simWatch } = GAME, n = { finishers: 0, reached: 0, blocked: 0 };

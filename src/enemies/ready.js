@@ -74,11 +74,11 @@ function stepBlock(I, o, u, dt, on){
 }
 const GUARD_LINES = ['L', 'R', 'H', 'Lo'];   // (as enemies/duel.js LINES, which the snapshot counts by)
 /* the trunk behind the block, the eyes kept on whoever struck (enemies/upper.js) */
-export function blockBody(I, ch, hd){
+export function blockBody(I, ch, hd, turn = 1){   // (turn: how much of the chest's turn, when the block it stands in has its own)
   const B = I.B; if (!B || B.k < 1e-3 && !B.dip) return;
   const x = B.c[0] + B.dip * BLOCK_GIVE.chest;
-  ch.rotation.x += x; ch.rotation.y += B.c[1]; ch.rotation.z += B.c[2];
-  if (hd){ hd.rotation.x -= x * 0.8 - B.k * 0.06; hd.rotation.y -= B.c[1] * 0.9; hd.rotation.z -= B.c[2] * 0.6; }
+  ch.rotation.x += x; ch.rotation.y += B.c[1] * turn; ch.rotation.z += B.c[2];
+  if (hd){ hd.rotation.x -= x * 0.8 - B.k * 0.06; hd.rotation.y -= B.c[1] * turn * 0.9; hd.rotation.z -= B.c[2] * 0.6; }
 }
 export const carryOf = (u) => u.carry || REST;
 

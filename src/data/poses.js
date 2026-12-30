@@ -509,25 +509,26 @@ export const SABER_SWINGS = {
     ],
   },
   /* THE SABER STAFF (data/forms.js staff; SWING_STYLE.staff picks this set) — every cut is two: the near blade takes the
-     cut's line and the far one, leaving the other end of the hilt, sweeps the opposite way round, so the wind-up already
-     brings the far blade through the front and the follow-through carries it on out behind. The hands stay close in
-     and low on the centre line (both on the hilt) and the blade stays flatter than a saber's, wheeling the staff about
-     its middle; each key keeps the far blade clear of the body (it passes beside the hip, never through it). */
+     cut's line and the far one, leaving the other end of the hilt, sweeps the opposite way round. Both thumbs point to the near
+     blade. The cuts are loaded and finished with the hands up by a shoulder, the near blade laid back over it and the far
+     one slanting down in front: there both wrists hold it easily, and there the far blade has room (laid level it would be in
+     him, stood up it would be in the floor). They all strike off the weapon side of straight ahead, the far blade passing his
+     off hip. */
   staff: {
-    left:  [
-      { hand: [0.34, 0.3, 0.25], blade: [0.55, 0.5, -0.67], twist: 0.6 },
-      { hand: [0.12, 0.03, 0.55], blade: [-0.5, 0.12, 0.86], twist: -0.05 },
-      { hand: [-0.12, -0.1, 0.42], blade: [-0.75, -0.3, -0.58], twist: -0.7 },
+    left: [
+      { hand: [0.2, 0.46, 0.3], blade: [0.52, 0.59, -0.62], twist: 0.6 },
+      { hand: [-0.06, 0.2, 0.58], blade: [0.31, 0.41, 0.86], twist: -0.3 },
+      { hand: [-0.34, 0.46, 0.48], blade: [-0.68, 0.57, -0.46], twist: -0.85 },
     ],
     right: [
-      { hand: [-0.22, 0.25, 0.4], blade: [-0.55, 0.3, -0.78], twist: -0.6 },
-      { hand: [0.08, 0.06, 0.52],  blade: [0.45, 0.1, 0.89],    twist: 0.05 },
-      { hand: [0.09, -0.12, 0.31], blade: [0.43, -0.3, -0.85], twist: 0.7 },
+      { hand: [-0.32, 0.46, 0.42], blade: [-0.42, 0.62, -0.67], twist: -0.6 },
+      { hand: [-0.02, 0.18, 0.58], blade: [0.38, 0.37, 0.85], twist: -0.05 },
+      { hand: [0.1, 0.46, 0.36], blade: [0.69, 0.57, -0.43], twist: 0.8 },
     ],
-    forward: [   // over the top: the near blade comes down through the front, the far one rises up behind
-      { hand: [0.2, 0.6, 0.2], blade: [0.1, 0.2, -0.97], twist: 0.15 },
-      { hand: [0.08, 0.16, 0.54],  blade: [0.22, 0.6, 0.77],    twist: 0 },
-      { hand: [0.15, -0.2, 0.5], blade: [0.05, 0.02, 1], twist: -0.1 },
+    forward: [   // over the head and straight down, the far blade going back between his arm and his side
+      { hand: [0.2, 0.6, 0.2], blade: [0.1, 0.21, -0.97], twist: 0.15 },
+      { hand: [0.08, 0.24, 0.54], blade: [0.24, 0.5, 0.83], twist: 0 },
+      { hand: [-0.05, -0.12, 0.58], blade: [0.4, 0.21, 0.89], twist: -0.1 },
     ],
     back: [      // the far blade drives back past the weapon hip as the near one rises in front
       { hand: [0.14, -0.1, 0.46],  blade: [-0.55, -0.3, 0.78],  twist: -0.2 },
@@ -535,24 +536,24 @@ export const SABER_SWINGS = {
       { hand: [0.24, 0.24, 0.4],   blade: [-0.55, 0.62, 0.56],  twist: 0.6 },
     ],
     diagL: [
-      { hand: [0.32, 0.5, 0.2], blade: [0.4, 0.45, -0.8], twist: 0.5 },
-      { hand: [0.08, 0.14, 0.54],  blade: [-0.42, 0.42, 0.8],   twist: 0 },
-      { hand: [-0.1, -0.2, 0.4], blade: [-0.65, -0.6, -0.47], twist: -0.55 },
+      { hand: [0.2, 0.52, 0.28], blade: [0.37, 0.72, -0.59], twist: 0.5 },
+      { hand: [-0.06, 0.22, 0.58], blade: [0.27, 0.47, 0.84], twist: -0.25 },
+      { hand: [-0.34, 0.44, 0.47], blade: [-0.7, 0.56, -0.44], via: [-0.95, -0.2, 0.2], twist: -0.75 },
     ],
     diagR: [
-      { hand: [-0.2, 0.45, 0.35], blade: [-0.45, 0.4, -0.8], twist: -0.5 },
-      { hand: [0.08, 0.14, 0.54],  blade: [0.42, 0.42, 0.8],    twist: 0 },
-      { hand: [0.06, -0.2, 0.4], blade: [0.5, -0.65, -0.57], twist: 0.55 },
+      { hand: [-0.3, 0.5, 0.4], blade: [-0.37, 0.72, -0.59], twist: -0.5 },
+      { hand: [0, 0.2, 0.58], blade: [0.39, 0.45, 0.8], twist: -0.05 },
+      { hand: [0.1, 0.44, 0.36], blade: [0.69, 0.56, -0.46], via: [0.95, -0.2, 0.2], twist: 0.75 },
     ],
     riseL: [
       { hand: [0.13, -0.15, 0.3], blade: [0.5, -0.45, -0.74], twist: 0.45 },
-      { hand: [0.14, 0.02, 0.57], blade: [-0.4, 0.3, 0.87], twist: 0 },
-      { hand: [-0.25, 0.35, 0.45], blade: [-0.4, 0.75, -0.53], twist: -0.5 },
+      { hand: [-0.08, 0.16, 0.58], blade: [0.28, 0.41, 0.87], twist: -0.2 },
+      { hand: [-0.34, 0.52, 0.46], blade: [-0.59, 0.72, -0.37], twist: -0.6 },
     ],
     riseR: [
-      { hand: [-0.15, -0.15, 0.43], blade: [-0.61, -0.51, -0.61], twist: -0.45 },
-      { hand: [0.14, 0.05, 0.54], blade: [0.31, 0.28, 0.91], twist: 0 },
-      { hand: [0.23, 0.33, 0.56], blade: [0.32, 0.92, -0.22], twist: 0.5 },
+      { hand: [-0.15, -0.15, 0.43], blade: [-0.61, -0.52, -0.61], twist: -0.45 },
+      { hand: [-0.02, 0.15, 0.58], blade: [0.38, 0.36, 0.85], twist: 0 },
+      { hand: [0.14, 0.52, 0.42], blade: [0.59, 0.72, -0.37], twist: 0.55 },
     ],
     thrust: [    // the staff drawn back along the body, then driven straight out: near blade first, the far one trailing behind
       { hand: [0.26, -0.02, 0.0],  blade: [0.12, 0.08, 0.99],   twist: 0.5 },
@@ -666,7 +667,7 @@ export const SWING_STYLE = {
                twist: 1.0, finisher: { pattern: 'forward', spin: 0, hop: 0.1 },
                load: 0.06, accel: 2.8, lag: 0.25, recover: 0.6, weight: 0.08 },   // still, then sudden: short draws, explosive strokes
   // THE SABER STAFF: quick two-handed cuts that wheel the hilt about its middle and carry well round (its own key set)
-  staff:     { tc: 0.14, ts: 0.28, tf: 0.66, bite: 0.035, reach: 1.0, two: true, spinHop: 0.06, drop: 0.04, offFlare: 0, overshoot: 0, set: 'staff',
+  staff:     { tc: 0.14, ts: 0.28, tf: 0.66, bite: 0.035, reach: 1.0, two: true, hands: { spin: false, back: false }, spinHop: 0.06, drop: 0.04, offFlare: 0.8, overshoot: 0, set: 'staff',
                twist: 1.2, finisher: { pattern: 'right', spin: 1, hop: 0.2 },
                load: 0.08, accel: 2.4, lag: 0.25, recover: 0.5, weight: 0.07 },   // both ends always moving
     // the staff finishes with a spinning sweep: a full turn, both blades out, through everything around you

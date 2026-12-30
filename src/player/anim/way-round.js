@@ -11,7 +11,8 @@ import { DIM } from '../model/rig.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z).normalize();
 const LINES = [V(0, 1, -0.05), V(-0.7, 0.72, 0), V(0.7, 0.72, 0), V(-1, 0.1, 0.1), V(1, 0.1, 0.1), V(0, 0.25, 0.97), V(-0.7, 0.25, 0.68), V(0.7, 0.25, 0.68), V(-0.75, -0.6, 0.2), V(0.75, -0.6, 0.2), V(0, -0.5, 0.86), V(0, 0.92, 0.38)];
-const WAY = { body: 45, floor: 8, low: -1.25, steps: 9, blade: [0.2, 0.5, 0.8, 1.1, 1.4], far: 2.4, long: 0.8 };   // what it costs: a metre of blade in him, on average; under the floor; and each radian past `far`, on top of its own length
+const STAFF_LINES = [...LINES, V(0, 0.5, -0.87), V(0, 0.77, -0.64)];   // (…and laid back over the shoulder, for the saber staff: stood up, its other end is in the floor)
+const WAY = { body: 45, floor: 8, low: -1.25, staff: -1.05, steps: 9, blade: [0.2, 0.5, 0.8, 1.1, 1.4], far: 2.4, long: 0.8 };   // what it costs: a metre of blade in him, on average; under the floor; and each radian past `far`, on top of its own length
 const OVER = new THREE.Vector3(0, 0.24, -0.1), UNDER = new THREE.Vector3(0, -0.1, 0);   // how the fist rises on the way when the blade goes over the crown, and stays low when it goes past the shin
 const turn = (a, b) => Math.acos(THREE.MathUtils.clamp(a.dot(b), -1, 1));
 /* THE HAND: a blade held forward stands 40 to 100 degrees off the forearm (0: it runs on along it), one held in reverse 70 to 180. What each
@@ -57,7 +58,7 @@ export function wayRound(a, b, ha, hb, depth, far, rev, side = 1, two = false){
       const t = i / WAY.steps; goRound(a, via, b, t, _d); _h.lerpVectors(ha, hb, t); if (lift) _h.addScaledVector(lift, Math.sin(Math.PI * t));
       let worst = 0, low = 0;
       if (far) for (const s of WAY.blade) worst = Math.max(worst, depth(_p.copy(_h).addScaledVector(_d, -s - 0.4), _n));
-      if (far) low = Math.max(0, WAY.low - _p.y);
+      if (far) low = Math.max(0, WAY.staff - _p.y);
       for (const s of WAY.blade) worst = Math.max(worst, depth(_p.copy(_h).addScaledVector(_d, s), _n));
       c += (WAY.body * worst + WAY.floor * Math.max(low, WAY.low - _p.y) + inHand(FORE[(i - 1) * 3 + up], _d, rev) + (two ? inHand(forearm(_p.copy(_h).addScaledVector(_d, -HAND.down), -side, _F2), _d, false, HAND.slack) : 0)) / WAY.steps;
     }
@@ -66,9 +67,25 @@ export function wayRound(a, b, ha, hb, depth, far, rev, side = 1, two = false){
   const go = via => { const c = cost(via); if (c < lo){ lo = c; best = via; } };
   go([]);
   if (lo > turn(a, b) + 0.05 || turn(a, b) > 2.6){
-    for (const v of LINES) go([v]);
-    for (const v of LINES) for (const w of LINES) if (v !== w && turn(v, w) < 2.3) go([v, w]);
+    const L = far ? STAFF_LINES : LINES;
+    for (const v of L) go([v]);
+    for (const v of L) for (const w of L) if (v !== w && turn(v, w) < 2.3) go([v, w]);
   }
   best.lift = [null, OVER, UNDER][lifted(best)];
   return best;
+}
+
+/* THE WHEEL: the saber staff turned once round in front of him on its way into the chamber (data/poses.js SWING_SPINS twirl). Up, out past the weapon
+   side, down past his knees and up by the off shoulder, for a cut from that side (`side` 1); the other way round for one from the weapon side. It
+   sets off from whichever of those the blade is nearest; when the way to the next would go through him, by way of behind him from his hip and
+   over the crown from anywhere else */
+const RING = [V(0, 1, 0.15), V(1, 0.1, 0.3), V(0, -0.8, 0.6), V(-1, 0.1, 0.3)], BEHIND = V(0.1, 0.35, -0.93);
+export const WHEEL = { ease: 1.4, reach: new THREE.Vector3(0, 0.14, 0.24), through: 1.75 };   // ease: how evenly it turns; reach: how far out in front of him the fist goes with it
+export function wheelBy(from, hand, side){
+  const ring = side > 0 ? RING : [RING[0], RING[3], RING[2], RING[1]], by = [];
+  let at = 0; ring.forEach((v, i) => { if (v.dot(from) > ring[at].dot(from)) at = i; });
+  for (let i = at === 3 ? 0 : at + 1; i < 4; i++) by.push(ring[i]);
+  if (at !== 3 && by.length === 3 && turn(from, by[0]) > WHEEL.through) by.unshift(hand.x > 0.2 && hand.y < 0.2 ? BEHIND : ring[0]);
+  by.lift = WHEEL.reach;
+  return by;
 }

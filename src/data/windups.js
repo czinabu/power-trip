@@ -28,10 +28,10 @@ export const BEHIND = {
     far:  { up: 0.46, out: 0.13, blade: [-0.32, 0.26, -0.91] },
     over: { up: 0.64, out: 0.19, blade: [0.05, 0.02, -1] },
   },
-  // (the saber staff, a hand toward each blade: the near one laid back over the shoulder, the far one out ahead of him)
+  // (the saber staff, laid back over the shoulder with the far blade slanting down in front of him: any flatter and it is in him, any steeper and it is in the floor)
   staff: {
-    near: { up: 0.65, out: 0.38, blade: [0, 0.47, -0.88] },
-    far:  { up: 0.46, out: 0.32, blade: [-0.2, 0.07, -0.98] },
+    near: { up: 0.5, out: 0.22, blade: [0.44, 0.59, -0.68] },
+    far:  { up: 0.5, out: 0.3, blade: [-0.39, 0.62, -0.68] },
     over: { up: 0.62, out: 0.1,  blade: [-0.05, -0.12, -0.99] },
   },
   reverse: {

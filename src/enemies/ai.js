@@ -25,7 +25,7 @@ import { catchCut, paceCut, putSpin, spinChop } from './cut-reach.js';
 import { strokeOn } from './cut-lay.js';
 import { enemyDmgScale } from '../game/survival.js';
 import { ENGAGE } from '../data/enemies.js';
-import { updateDirector, tradesWith, onDeck, usesToken, dropToken, claimToken, rangedSlotFree, behindCamera, noteGrenade, packSide } from './director.js';
+import { updateDirector, tradesWith, onDeck, usesToken, dropToken, claimToken, rangedSlotFree, noteAim, behindCamera, noteGrenade, packSide } from './director.js';
 import { updateNav, navClass, navClearance, navLineClear } from './nav.js';
 import { wayTo, routesFrame } from './route.js';
 import { watchRunning, cutOff } from './intercept.js';
@@ -567,6 +567,7 @@ export function updateEnemies(dtAll){
             e.wu = t.windup * (rear ? (t.grenade ? GRENADE.rearWindup : ENGAGE.rearWindup) : 1) * (e.converted || onAlly ? 1 : diffTellMul());   // DIFFICULTY: longer tells on Padawan
             if (e.suppT > G.gt && t.ranged) e.wu *= TROOPER.command.suppress.windup;   // PINNED: it takes its time over the shot
             e.state = 'windup'; e.st = e.wu; telegraphWindup(e); e.heldTell = false;
+            if (!e.converted && !onAlly && !tgtCiv) noteAim(e, hero);   // (the next one waits a beat: director.js)
             if (t.grenade && !e.converted && !onAlly) grenadeTell(e, hero);
             // a duellist picks its line, and whether this one is a feint, a held strike or the start of a string; a plain
             // trooper may hold or feint (tactics.js); a line trooper plans a double-tap or a held aim

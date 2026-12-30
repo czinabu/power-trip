@@ -667,7 +667,7 @@ export function updateJudgement(dt){
   const J = FORCE_FOES.judge;
   for (const { e } of found.slice(0, maxT)){
     // the nearest takes it whole, the links less; a skilled guard catches most of it and wears out; the rest lock up
-    const part = (tpos.length ? J.link : 1) * (catchesStorm(e, pp.x, pp.z) ? J.through : 1);
+    const part = (tpos.length ? J.link : 1) * (catchesStorm(e, pp.x, pp.z) ? J.through : 1) * (e.t.heavy ? J.heavy : 1);
     damageEnemy(e, dmg * part, null, 0, false, false, { power: 'judge' });
     tpos.push(chestPos(e));
   }

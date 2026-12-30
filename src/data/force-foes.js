@@ -9,11 +9,15 @@ export const FORCE_FOES = {
   /* A BRUTE too heavy to throw gives at least `step` m and drops its arm for `reel` s, which breaks a wind-up; it can't be
      made to again for `poise` s (until then it only gives ground). */
   brute: { step: 0.8, reel: 0.8, poise: 3 },
+  /* THE CEILING (Caleb, 2026-12-30: how powerful should the top really be): one cast wins a moment, never the whole fight. Whoever a
+     Push or a Pull has put on his back has his feet set for `time` s from then: another only skids him, so a squad can't be kept on
+     the floor. A Repulse, a Jump Attack or a wall still floors him. */
+  footing: { time: 4.5 },
   // a thrown saber met by a ready skilled guard: batted home, for this share of the guard
   bat: 0.45,
   /* JUDGEMENT: the first foe takes it in full, each link after it `link` of that. A skilled guard facing the storm catches
-     it: `through` of the damage lands, and every tick eats `strain` of the guard until it breaks. */
-  judge: { link: 0.5, through: 0.35, strain: 0.055 },
+     it: `through` of the damage lands, and every tick eats `strain` of the guard until it breaks. A brute takes `heavy` of it: even at the top one cast leaves him standing. */
+  judge: { link: 0.5, heavy: 0.6, through: 0.35, strain: 0.055 },
   /* REPULSE: a body it hurls hits what it is thrown into. For `time` s after the blast, meeting a wall or another foe at
      over `speed` m/s does `dmg` × the blast's damage to it (and to the foe it hit, who staggers), once each. */
   hurl: { time: 1.3, speed: 4.5, dmg: 0.8, reach: 1.5 },

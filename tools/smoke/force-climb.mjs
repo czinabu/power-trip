@@ -54,6 +54,16 @@ const inPage = (want) => {
     out.gap['repulse adept'] = [2, 8, 10].map(lv => alone('repulse', lv, 'adept')); out.again = alone('push', 10, 'adept', 4);
     out.brute = [5, 10].map(lv => alone('push', lv, null, 1, 'brute'));
   }
+  if (want.includes('top')){
+    // Push after Push at level 10, as fast as it comes back: how many of six are on the floor after each, and after a rest
+    G.sbForceLevel = G.forceLevel = 10; G.mastery = { push: 2, judge: 2 }; G.stance = 'niman'; GAME.sandboxClear(); T.step(3); G.unlocked = { ...G.unlocked, push: true, judge: true, repulse: false };
+    const at = [[-1, -2.6], [1, -2.6], [0, -4], [-2.4, -5], [2.4, -5], [0, -6.5]], foes = at.map(([x, z]) => { GAME.spawnEnemy('grunt', V(x, z)); const e = enemies.at(-1); e.dummy = true; e.home = V(x, z); e.hp = e.maxHp = 4000; return e; }); T.step(35);
+    const go = (key, n) => { T.put(0, 0); G.yaw = p.faceYaw = Math.PI; G.pitch = 0.12; p.force = 100; for (const k in p.cds) p.cds[k] = 0; for (const t of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(t, { key, code: 'Key' + key.toUpperCase(), bubbles: true })); T.step(n); };
+    const back = () => foes.forEach((e, i) => { e.group.position.set(at[i][0], e.group.position.y, at[i][1]); });
+    const push = (n) => { const were = foes.map(e => e.floorAt); back(); go('f', n); return foes.filter((e, i) => e.floorAt !== were[i]).length; };
+    out.top = [push(110), push(60), push(60), (T.step(240), push(60))];
+    GAME.sandboxClear(); T.step(3); GAME.spawnEnemy('brute', V(0, -5)); const b = enemies.at(-1); b.dummy = true; b.home = V(0, -5); const hp = b.hp; b.hp = b.maxHp = 9000; T.step(35); go('r', 170); out.judge = (9000 - b.hp) / hp;
+  }
   if (!want.includes('numbers')) return out;
   // the holstered Force blows' throw, and who may be lifted, straight from the numbers
   const F = GAME.force, H = GAME.CFG.holster;
@@ -64,7 +74,7 @@ const inPage = (want) => {
   return out;
 };
 // (three pages at once, a share of the casts each)
-const PARTS = [['push', 'pull', 'numbers'], ['holstered', 'slam', 'mastered', 'repulse'], ['gap']], got = {};
+const PARTS = [['push', 'pull', 'numbers'], ['holstered', 'slam', 'mastered', 'repulse', 'top'], ['gap']], got = {};
 const browser = await launchSimBrowser();
 await Promise.all(PARTS.map(async (want) => { const page = await steppedPage(browser, 'jedi', errors); Object.assign(got, await page.evaluate(inPage, want)); await page.close(); }));
 const show = (a) => a.map(([n, m]) => n + '/' + m + 'm').join('  ');
@@ -89,6 +99,8 @@ for (const [k, n] of [['adept', 2], ['knight', 3], ['master', 5]]) for (const id
 }
 check(gp['push adept'][5][0] === 1 && !gp['push master'][5][0], 'at level 10 a Push throws an adept, and only moves a master');
 check(got.again[0] === 1 && got.again[2] < 1, 'pushing the same Force user again and again: he learns, and holds his ground');
+check(got.top[0] === 6 && !got.top[1] && !got.top[2] && got.top[3] === 6, `at the top a Push throws them all, and can't keep them down (${got.top})`);
+check(got.judge > 0.6 && got.judge < 1, `at the top Judgement leaves a brute standing (${Math.round(got.judge * 100)}% of him)`);
 check(got.brute[0][1] < got.gap['push adept'][5][1], 'a brute is still heavy');
 check(!errors.length, 'no errors ' + errors.slice(0, 3).join('\n'));
 await browser.close(); console.log(failed ? '\nFORCE CLIMB FAILED' : '\nFORCE CLIMB OK'); process.exit(failed ? 1 : 0);

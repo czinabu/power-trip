@@ -135,6 +135,9 @@ export const ENGAGE = {
   ringPad: 3.2,             // stalkers hold this far beyond their weapon reach
   stalkSpeed: 0.55,         // fraction of run speed while circling
   rearWindup: 1.35,         // a swing wound up BEHIND the camera takes this much longer (off-screen fairness)
+  // a blade after a hero on the run (over `from` m/s, read over `read` s; faster than `jump` is a dash) makes for where he will be
+  // up to `ahead` s from now, until it is `near` m off (enemies/intercept.js)
+  cutOff: { from: 3, read: 0.25, jump: 16, ahead: 0.9, near: 3 },
   strafe: 0.7,              // ranged ground troopers sidestep this hard between shots
   hitStun: 0.2,             // a saber hit on a light foe that isn't swinging checks its advance this long (s)
   poise: 1.4,               // a saber hit knocks a light foe out of its wind-up at most once per this many seconds

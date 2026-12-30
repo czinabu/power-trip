@@ -45,7 +45,7 @@ export const formChip = (r) => r.form ? '<span class="ft-form" style="--c:' + he
 const later = [];
 export function queueForceToast(r){
   if (wait && (wait.kind || 'force') !== (r.kind || 'force')){ later.push(r); return; }
-  if (wait && !r.kind) r = { ...r, first: r.first || wait.first, lead: r.lead || wait.lead, grew: [...new Set([...wait.grew, ...r.grew])] };
+  if (wait && !r.kind) r = { ...r, first: r.first || wait.first, lead: r.lead || wait.lead, grew: [...new Set([...wait.grew, ...r.grew])], feat: r.feat || wait.feat };
   wait = r;
 }
 export function clearForceToast(){ wait = null; later.length = 0; calmT = 0; leadT = 0; hide(true); }
@@ -91,7 +91,7 @@ function show(r){
     '<div class="ft-glow"></div><div class="ft-rays"></div>' +
     '<div class="ft-k">' + (r.max ? 'THE FORCE AT ITS FULLEST' : 'THE FORCE GROWS') + '</div>' +
     '<div class="ft-t">FORCE LEVEL <b>' + r.lv + '</b></div><div class="ft-rule"></div>' +
-    '<div class="ft-l">' + esc(growLine(r)) + '</div>' +
+    '<div class="ft-l">' + esc(r.feat || growLine(r)) + '</div>' +
     formChip(r) +
     (r.first ? '<div class="ft-x">' + esc(FIRST_LINE) + '</div>' : '');
   el.classList.remove('on', 'out'); void el.offsetWidth;   // (restart its animation)

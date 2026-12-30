@@ -4,7 +4,7 @@
 //    a form or a power (the same beats as data/forms.js FORM_PATH and data/store.js), and every Force power grows with it.
 //    The Force meter is untouched: it says how OFTEN you can cast, the level says how HARD.
 //  · FORCE SHARE — the form in hand sets how much of the level's growth the powers get (Niman the most). It only ever
-//    scales the GROWTH: a power on the chapter it arrives is exactly its tuning in data/config.js, in any form.
+//    scales the GROWTH: a power on the chapter it arrives is the same in any form (its tuning in data/config.js, or less: THE CLIMB).
 //  · FORM MASTERY (ranks I-III) — fighting in a form sharpens what it is good at and softens what it is bad at
 //    (FORM_MASTERY: each field's value at Master, reached a third at a time), and adds FORM_RANK_SHARE to its share.
 // game/flow.js checkUnlocks sets G.forceLevel; game/upgrades.js trainForm earns the ranks; player/helpers.js stance() and
@@ -35,20 +35,44 @@ export const FORCE_LEVELS = [   // (`stage` keeps pace with the store, data/stor
    `mul`: +rate of the field per step · `add`: +rate per step (capped by `cap`). Keyed by data/mastery.js id, plus
    'grasp' (CFG.abilities.grasp, read in player/jedi/grasp.js, Dark Lord's Grip with it) and 'palm' (the holstered Force
    strikes, CFG.holster, player/jedi/palm.js). Storm of Judgement and Force Nova ride on Judgement's and Repulse's growth.
-   Every power's Force COST falls with the same steps too (forceCostMul, below). Cooldowns never scale. Force Jump and
+
+   THE CLIMB (Caleb, 2026-12-30: nobody throws enemies around as the game starts). In the story he has hidden from the Force
+   for eight years, so it answers a little at a time: a shove that staggers one or two men, then one that puts a man on his
+   back, then a squad (`full`), a body lifted in the air (Grasp), and only near the end the things masters do. So a power held from the
+   start has a `young` strength: each field's share of its tuning at `arrive`, rising evenly to all of it at `full`, in any
+   form, and its growth counts from there. The knockdown bar is a knock of 16 (26 for a brute: enemies/damage.js).
+   tools/smoke/force-climb.mjs holds it to that.
+
+   Every power's Force COST falls from `arrive` on (forceCostMul, below). Cooldowns never scale. Force Jump and
    Dash keep their heights and reach (the maps' perches are built to them): only what they cost in Force falls. */
 export const POWER_GROWTH = {
-  push:    { nm: 'FORCE PUSH',      arrive: 1, mul: { knock: 0.06, range: 0.03, angle: 0.02 }, show: ['knock', 'shove'] },
-  palm:    { nm: 'FORCE STRIKES',   arrive: 1, mul: { dmg: 0.05, knock: 0.05, range: 0.02, reach: 0.02, radius: 0.02 }, show: ['dmg', 'damage'] },
-  pull:    { nm: 'FORCE PULL',      arrive: 2, mul: { range: 0.03 }, show: ['range', 'reach'] },   // (its haul is Push's shove, grown with Push's: data/mastery.js abilAt)
-  grasp:   { nm: 'FORCE GRASP',     arrive: 2, mul: { throwDmg: 0.07, bumpDmg: 0.07, maxT: 0.04, range: 0.03, multiAngle: 0.02 }, show: ['throwDmg', 'hurl'] },
-  throw:   { nm: 'SABER THROW',     arrive: 4, mul: { dmg: 0.07, range: 0.03 }, show: ['dmg', 'damage'] },
+  push:    { nm: 'FORCE PUSH',      arrive: 1, full: 5, young: { knock: 0.57, range: 0.7, angle: 0.65 }, mul: { knock: 0.13, range: 0.05, angle: 0.03 }, show: ['knock', 'shove'] },
+  palm:    { nm: 'FORCE STRIKES',   arrive: 1, full: 5, young: { knock: 0.4 }, mul: { dmg: 0.09, knock: 0.09, range: 0.035, reach: 0.035, radius: 0.035 }, show: ['dmg', 'damage'] },
+  pull:    { nm: 'FORCE PULL',      arrive: 2, full: 5, young: { range: 0.75, angle: 0.75 }, mul: { range: 0.05 }, show: ['range', 'reach'] },   // (its haul is Push's shove, grown with Push's: data/mastery.js abilAt)
+  grasp:   { nm: 'FORCE GRASP',     arrive: 5, mul: { throwDmg: 0.12, bumpDmg: 0.12, maxT: 0.06, range: 0.04, multiAngle: 0.03 }, show: ['throwDmg', 'hurl'] },
+  throw:   { nm: 'SABER THROW',     arrive: 4, mul: { dmg: 0.1, range: 0.03 }, show: ['dmg', 'damage'] },
   barrier: { nm: 'FORCE BARRIER',   arrive: 4, mul: { dur: 0.04, castKnock: 0.06, expireKnock: 0.06, knockR: 0.03 }, add: { dr: 0.01 }, cap: { dr: 0.9 }, show: ['dur', 'duration'] },
-  jslam:   { nm: 'JUMP ATTACK',     arrive: 5, mul: { dmg: 0.07, strike: 0.07, radius: 0.03, knock: 0.06 }, show: ['strike', 'damage'] },
+  jslam:   { nm: 'JUMP ATTACK',     arrive: 5, mul: { dmg: 0.1, strike: 0.1, radius: 0.1, knock: 0.06 }, show: ['strike', 'damage'] },
   mend:    { nm: 'FORCE MEND',      arrive: 5, add: { heal: 0.015 }, show: ['heal', 'heal'] },
-  judge:   { nm: 'FORCE JUDGEMENT', arrive: 8, mul: { dmg: 0.07, time: 0.04, range: 0.03 }, show: ['dmg', 'damage'] },
-  repulse: { nm: 'FORCE REPULSE',   arrive: 8, mul: { dmg: 0.07, radius: 0.03, knock: 0.06 }, show: ['dmg', 'damage'] },
+  judge:   { nm: 'FORCE JUDGEMENT', arrive: 8, mul: { dmg: 0.12, time: 0.04, range: 0.03 }, show: ['dmg', 'damage'] },
+  repulse: { nm: 'FORCE REPULSE',   arrive: 8, mul: { dmg: 0.12, radius: 0.04, knock: 0.08 }, show: ['dmg', 'damage'] },
 };
+// what the hero can do now that he couldn't before, said once as the level comes (ui/force-toast.js)
+export const FEATS = {
+  4: 'Your Push can knock a soldier down, if he is close',
+  5: 'Your Push throws a whole squad back',
+};
+// how far a power held from the start has come into its strength: 0 at `arrive`, 1 from `full` on (players' duels: always 1)
+export function grownUp(id, lv = forceLevel()){
+  const g = POWER_GROWTH[id];
+  return !g || !g.full || G.duel || isGunner() ? 1 : Math.max(0, Math.min(1, (lv - g.arrive) / (g.full - g.arrive)));
+}
+// levels of growth, times the form's share (below arrival: the full rate down, no share)
+function stepsOf(g, lv, share){
+  if (lv < g.arrive) return lv - g.arrive;
+  return Math.max(0, lv - (G.duel ? g.arrive : g.full || g.arrive)) * share;
+}
+const youngMul = (g, id, k, lv) => { const y = g.young && g.young[k]; return y ? y + (1 - y) * grownUp(id, lv) : 1; };
 // the Force moves that aren't powers above (no strength to grow, so only their Force cost follows the level):
 // Force Jump (its take-off, hold and float), the Force Dash, the double jump and wall kick, and Ataru's-style air cut
 export const MOVE_ARRIVE = { jump: 1, dash: 1, airCut: 1 };
@@ -170,9 +194,8 @@ export function forceCostMul(id, lv = forceLevel(), share = forceShare()){
 export function growPower(id, v, lv = forceLevel(), share = forceShare()){
   const g = POWER_GROWTH[id];
   if (!g || !lv || isGunner()) return v;
-  const over = lv - g.arrive, steps = over >= 0 ? over * share : over;   // (below arrival: the full rate down, no share)
-  if (!steps) return v;
-  const cm = costMulFor(steps);
+  const steps = stepsOf(g, lv, share), cm = costMulFor((lv - g.arrive) * share);
+  for (const k in g.young || {}) if (typeof v[k] === 'number') v[k] *= youngMul(g, id, k, lv);
   for (const k of COST_KEYS) if (typeof v[k] === 'number') v[k] *= cm;
   for (const k in g.mul || {}) if (typeof v[k] === 'number') v[k] *= Math.max(FLOOR, 1 + g.mul[k] * steps);
   for (const k in g.add || {}) if (typeof v[k] === 'number'){
@@ -184,12 +207,14 @@ export function growPower(id, v, lv = forceLevel(), share = forceShare()){
 }
 // what a power's headline number gains at a level, in a form's share: '+30% shove' ('' at or below its arrival level)
 export function growthGain(id, lv = forceLevel(), share = forceShare()){
-  const g = POWER_GROWTH[id], steps = Math.max(0, lv - (g ? g.arrive : (MOVE_ARRIVE[id] || 1))) * share;
-  if (!steps || !g || !g.show) return '';
-  const [k, word] = g.show;
-  return g.mul && g.mul[k] ? '+' + Math.round(g.mul[k] * steps * 100) + '% ' + word
-    : k === 'heal' ? '+' + (Math.round(g.add.heal * steps * 1000) / 10) + '% ' + word
-    : '+' + Math.round(g.add[k] * steps * 100) + '% ' + word;
+  const g = POWER_GROWTH[id];
+  if (!g || !g.show || lv <= g.arrive) return '';
+  const [k, word] = g.show, steps = stepsOf(g, lv, share);
+  if (g.mul && g.mul[k]){   // (against the day it was earned)
+    const n = Math.round(((1 + g.mul[k] * steps) * youngMul(g, id, k, lv) / youngMul(g, id, k, g.arrive) - 1) * 100);
+    return n ? '+' + n + '% ' + word : '';
+  }
+  return k === 'heal' ? '+' + (Math.round(g.add.heal * steps * 1000) / 10) + '% ' + word : '+' + Math.round(g.add[k] * steps * 100) + '% ' + word;
 }
 // the same with the Force cost it saves: '+30% shove · −20% Force cost' (the level-up card)
 export function growthLine(id, lv = forceLevel(), share = forceShare()){

@@ -37,7 +37,7 @@ const pull = at('pull'),
 
 export const ABILITY_CARDS = {
   pull: { clip: pull, lines: ['Tap C to haul the foes you aim at toward you, as hard as your Force Push shoves them away.',
-                              'Master Force Pull to rank I (use it in a fight) to unlock the Force Grasp.'] },
+                              'Master Force Pull to rank I (use it in a fight), and at Force Level 5 you can lift a foe off the ground.'] },
   // opened by Force Pull's rank I (game/upgrades.js rankUp)
   grasp: { clip: grasp, name: 'FORCE GRASP', hud: 'HOLD C', kicker: 'FORCE PULL MASTERED', lines: ['Hold C to lock a foe in your Force Grasp. It hangs in the air and follows your aim: sweep it into other foes to bowl them over.',
                               'While you hold it, F hurls it, a tap of C yanks it onto your blade and Z drops it. A quick tap of C is still a plain Force Pull.'] },

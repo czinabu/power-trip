@@ -24,7 +24,7 @@ export const MASTERY_JEDI = [
     ranks:[ { ds:'Shoves 10% harder · much wider cone', mul:{ knock:1.1, angle:1.3 } },
             { ds:'Full-power LAUNCH (+10% shove) · −35% cooldown · +25% reach', mul:{ knock:1.1, cd:0.65, range:1.25 } } ] },
   { id:'pull', nm:'FORCE PULL', ico:'⟲', cost:[300, 550], uses:[14, 32], r2:4, base:()=>CFG.abilities.pull, owned:()=>!!G.unlocked.pull,
-    ranks:[ { ds:'Unlocks FORCE GRASP (hold C) · hauls 10% harder · +30% reach · wider grasp', mul:{ range:1.3, angle:1.2 } },
+    ranks:[ { ds:'FORCE GRASP (hold C) from Force Level 5 · hauls 10% harder · +30% reach · wider grasp', mul:{ range:1.3, angle:1.2 } },
             { ds:'Full-power YANK (+10% haul) · −40% cooldown · −30% Force cost', mul:{ cd:0.6, cost:0.7 } } ] },   // (its haul is a Push's shove at the same rank: abilAt, below)
   { id:'throw', nm:'SABER THROW', ico:'✦', cost:[350, 650], uses:[12, 28], r2:5, base:()=>CFG.abilities.throw, owned:()=>!!G.unlocked.throw,
     ranks:[ { ds:'+60% blade damage', mul:{ dmg:1.6 } },

@@ -159,7 +159,8 @@ bosses wear over a hero's armour (set `boss`: `warlord` for the Iron Magistrate;
 The brute (set `heavy`) is the one body with a frame of its own: a real man, only far bigger, not a trooper let out sideways. `GIANT`
 in `npc.py` holds his joints (longer legs, wider hips and shoulders) and `STOUT` how much flesh and plate each part gains; his bones
 are the `G_` ones in the shared armature. `GIANT` in `src/enemies/mesh.js` has the same numbers and must be kept the same.
-`userData.legLong` tells the gait how much longer his stride is (`legScale` is the whole body's size). Plated: chest, belly, shoulders, forearms, knees,
+He is about 7 3/4 heads tall, and `size` draws him back down to the height his hit boxes fit.
+`userData.frame` tells the gait, the ragdoll and the planted weapons about it (`legScale` is the whole body's size). Plated: chest, belly, shoulders, forearms, knees,
 shins. Bare or cloth: upper arms, back, thighs, and the head on half his looks.
 
 ## The creatures (`beasts.py`)

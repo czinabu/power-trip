@@ -77,11 +77,11 @@ def refit(p, w):
 # The brute (set 'heavy') is a real man, only far bigger: a very big man's build on joints of his own (src/enemies/mesh.js
 # GIANT, which must agree), not a trooper's frame let out sideways. Longer legs under a shorter trunk, a waist nearly as thick
 # as the ribs, heavy thighs and arms, sloping shoulders. A point the trooper's fit has placed is carried on from there.
-TALL = 1.10 / 0.94
-GIANT = {'body': (0, 0, 0), 'chest': (0, 1.20, 0), 'head': (0, 1.96, 0)}
+LIFT = .155          # (the chest, the arms and the head stand this much higher than a trooper's)
+GIANT = {'body': (0, 0, 0), 'chest': (0, 1.19 + LIFT, 0), 'head': (0, 1.96 + LIFT, 0)}
 for s, x in SIDES:
-    GIANT.update({f'thigh{s}': (x * .142, .94 * TALL, 0), f'shin{s}': (x * .142, .46 * TALL, 0), f'foot{s}': (x * .142, .10 * TALL, 0),
-                  f'arm{s}': (x * .325, 1.74, 0), f'fore{s}': (x * .325, 1.33, 0), f'hand{s}': (x * .325, .95, 0)})
+    GIANT.update({f'thigh{s}': (x * .15, 1.2, 0), f'shin{s}': (x * .15, .65, 0), f'foot{s}': (x * .15, .115, 0),
+                  f'arm{s}': (x * .345, 1.74 + LIFT, 0), f'fore{s}': (x * .345, 1.33 + LIFT, 0), f'hand{s}': (x * .345, .95 + LIFT, 0)})
 GIANT = {k: Vector(v) for k, v in GIANT.items()}
 def through(knots):
     def f(y):
@@ -90,7 +90,8 @@ def through(knots):
             if y <= b: return lerp(p, q, smooth(a, b, y))
         return knots[-1][1]
     return f
-RISE = lambda y: y + .16 if y < .94 else lerp(1.10, 1.74, (y - .94) / .80) if y < 1.74 else y
+RISE = lambda y: y + .26 if y < .94 else lerp(1.20, 1.74 + LIFT, (y - .94) / .80) if y < 1.74 else y + LIFT
+MORE = 1.055         # (he is drawn .945 the size: mesh.js GIANT size. His breadth is kept)
 ACROSS = through([(.80, 1.22), (1.00, 1.36), (1.18, 1.42), (1.45, 1.26), (1.74, 1.12), (1.88, 1.25)])
 DEEPER = through([(.80, 1.20), (1.00, 1.30), (1.18, 1.38), (1.45, 1.26), (1.70, 1.16), (1.88, 1.25)])
 hill = lambda x, m, h: math.exp(-((x - m) / h) ** 2)
@@ -105,12 +106,16 @@ def giant(n, q, soft):
     if n in ('body', 'chest'):
         g = .94 if soft is None else 1
         up = .055 * hill(abs(q.x), .15, .10) * smooth(1.66, 1.80, q.y) * (1 - smooth(1.86, 1.93, q.y))      # (the slope from the neck to the shoulder)
-        return Vector((q.x * g * ACROSS(q.y), RISE(q.y) + up, q.z * g * DEEPER(q.y) + .012 * hill(q.y, 1.22, .16) * smooth(0, .1, q.z)))
-    if n == 'head': return q.copy()
+        return Vector((q.x * g * MORE * ACROSS(q.y), RISE(q.y) + up, q.z * g * MORE * DEEPER(q.y) + .012 * hill(q.y, 1.22, .16) * smooth(0, .1, q.z)))
+    if n == 'head': return q + Vector((0, LIFT, 0))
     part, s = n[:-1], n[-1]; o = q - NPC[n]; nxt = {'thigh': 'shin', 'shin': 'foot', 'arm': 'fore', 'fore': 'hand'}.get(part)
     t = -o.y / (NPC[n] - NPC[nxt + s]).length if nxt else 0
     r = math.hypot(o.x, o.z) or 1; g = STOUT[part][0](t, o.z / r, o.x / r * (1 if s == 'R' else -1)) if soft else STOUT[part][1]
-    return GIANT[n] + Vector((o.x * g, o.y * (TALL if part in ('thigh', 'shin', 'foot') else 1) - (.022 if part == 'arm' and not soft else 0), o.z * g))      # (the shoulder plates sit down on him)
+    g *= MORE
+    # down the thigh and the shin: as made about the joint above, so the knee's plate keeps its shape, and stretched further on
+    a = (GIANT[n].y - GIANT[nxt + s].y) / (NPC[n].y - NPC[nxt + s].y) if part in ('thigh', 'shin') else 1.15
+    tall = 1 if part in ('arm', 'fore', 'hand') else 1.12 + (a - 1.12) * min(1, max(0, t)) if part in ('thigh', 'shin') else a
+    return GIANT[n] + Vector((o.x * g, o.y * tall - (.022 if part == 'arm' and not soft else 0), o.z * g))      # (the shoulder plates sit down on him)
 def regiant(p, w, soft):
     _, acc = refit(p, w)
     return sum((giant(n, FIT[n](p), soft) * x for n, x in acc.items()), Vector()), {'G_' + n: x for n, x in acc.items()}
@@ -392,7 +397,7 @@ for name, (file, look, wanted, suit) in SETS.items():
         if name == 'officer' and m == 'collar':   # (room for the neck in it, and its foot down inside the tunic's neck)
             low = min(p.y for p, _ in fitted)
             fitted = [(Vector((p.x * (1.12 + .2 * (p.y < low + .012)), p.y - .05 * (p.y < low + .012), p.z * (1.14 + .2 * (p.y < low + .012)) + .004)), w) for p, w in fitted]
-        if m == 'suit': q['f'] = [f for f in q['f'] if max(fitted[i][0].y for i in f) < 1.95]   # (the neck ends in the collar: its jaw line would stand out of a bare face)
+        if m == 'suit': q['f'] = [f for f in q['f'] if max(fitted[i][0].y for i in f) < 1.95 + (LIFT if name == 'heavy' else 0)]   # (the neck ends in the collar: its jaw line would stand out of a bare face)
         DONE.append((f'{name}__{key}__{m}__{part}', [p for p, _ in fitted], q['f'], [w for _, w in fitted], q['s']))
     n = {}
     for (nm, v, f, w, s) in DONE:

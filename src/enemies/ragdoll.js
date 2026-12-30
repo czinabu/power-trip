@@ -43,7 +43,7 @@ export const ragAwake = e => !!e.rag && !e.rag.still;
 const _q = Q(), _q2 = Q(), _m = new THREE.Matrix4(), _a = V(), _b = V(), _c = V(), _d = V(), _x = V(), _y = V(), _z = V(), _w = V();
 
 function begin(e, pinned){
-  const g = e.group, u = g.userData, s = g.scale.x || 1;
+  const g = e.group, u = g.userData, F = u.frame, s = (g.scale.x || 1) * (F ? F.size : 1);
   g.updateWorldMatrix(true, true);
   const S = e.rag = { p: Array.from({ length: N }, V), v: Array.from({ length: N }, V), o: Array.from({ length: N }, V), s, t: 0, quiet: 0, still: false, pinned,
     at: V(), vel: V(), arms: [null, null], hold: rand(...RAG.hold.time) * (e.defeat || e.reeled || s > RAG.hold.big ? RAG.hold.cut : 1) * clamp(G.slowmo * 1.3, 0.35, 1),   // (never dead on his feet: a cut's own beat has had him standing already, and slow motion stretches it)
@@ -76,7 +76,8 @@ function begin(e, pinned){
   for (const A of S.arms) if (A) S.pre.set(A.a, chain(A.a, u.chest));
   // where the hips and the chest's joint sit in the root's own frame, upright
   const ls = (u.legScale || 1) * s;
-  const up = (u.thighL.position.y - 0.94) * s;   // (a brute's longer legs, under a shorter trunk: enemies/mesh.js GIANT)
+  // a brute's longer legs under a shorter trunk (enemies/mesh.js GIANT): what the leg gains, what the trunk loses, the knee nearer the neck
+  const leg = F ? -(u.shinL.position.y + u.footL.position.y + 0.84) * s : 0, up = F ? (u.thighL.position.y - 0.94 - F.lift) * s : 0;
   S.hipY = u.thighL.position.y * ls; S.chestY = u.chest.position.y * ls;
   /* THE LENGTHS: bones hold exactly (k 1), the trunk gives a little; a pair with only a least length keeps a joint from folding through itself */
   const link = (a, b, k = 1, lo = 1, hi = 1, len = P[a].distanceTo(P[b]), late = lo) => S.links.push([a, b, len * lo, len * hi, k, len * (late - lo)]);
@@ -87,8 +88,8 @@ function begin(e, pinned){
     link(HIPS, SHO + i, 1, 0.86, 1.06, 0.86 * ls - up);                   // the trunk bends, not much
     link(HIP + i, SHO + i, 0.6, 0.72, 1.14, 0.8 * ls - up); link(HIP + i, SHO + 1 - i, 0.6, 0.8, 1.12, 0.95 * ls - up);   // ...and twists, not much
     link(HEAD, SHO + i, 0.8, 0.76, 1.2, 0.54 * s);                    // the neck
-    link(SHO + i, HAND + i, 0.8, 0.34, 2, 0.79 * s); link(HIP + i, FOOT + i, 0.8, 0.34, 2, 0.84 * ls + up, RAG.open.leg);   // an elbow, a knee never shut flat
-    link(CHEST, KNEE + i, 0.5, 0.6, 2, 1.45 * ls - up / 2, RAG.open.lap);                   // the knee never up into the chest
+    link(SHO + i, HAND + i, 0.8, 0.34, 2, 0.79 * s); link(HIP + i, FOOT + i, 0.8, 0.34, 2, 0.84 * ls + leg, RAG.open.leg);   // an elbow, a knee never shut flat
+    link(CHEST, KNEE + i, 0.5, 0.6, 2, 1.45 * ls, RAG.open.lap);                   // the knee never up into the chest
     link(HAND + i, HIPS, 0.4, 0.2, 9, 1 * s); link(ELB + i, HIPS, 0.4, 0.3, 9, 1 * s); link(HAND + i, CHEST, 0.4, 0.24, 9, 1 * s);   // arms outside the trunk
   }
   link(HEAD, HIPS, 0.6, 0.72, 9, 1.2 * ls - up); link(KNEE, KNEE + 1, 0.6, 0.17, 9, 1 * s); link(FOOT, FOOT + 1, 0.6, 0.15, 9, 1 * s);

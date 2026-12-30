@@ -49,9 +49,9 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   const L = o.legs || (o.legs = { cyc: 0, step: 0.5, vx: 0, vz: 0, ax: 0, az: 0, px: g.position.x, pz: g.position.z,
                                   locks: [null, null], offs: [[0, 0], [0, 0]], foot: null, ank: [null, null], drop: [0, 0], carry: [0, 1].map(() => ({ off: new THREE.Vector3(), v: new THREE.Vector3() })),
                                   lean: 0, bank: 0, bob: 0, sway: 0 });
-  // gs: the group's world scale; ls: how much bigger this rig's legs are inside it (the bosses' 1.4x body, mesh.js legScale; a brute's longer legs on an ordinary body, legLong);
+  // gs: the group's world scale; ls: how much bigger this rig's legs are inside it (the bosses' 1.4x body, mesh.js legScale; a brute's longer legs on an ordinary body, u.frame: mesh.js GIANT);
   // sc: both, for lengths in metres. A heavy unit (u.gait, the bosses) softens the stride's bob and lean and thuds.
-  const gs = g.scale.x, ls = (u.legScale || 1) * (u.legLong || 1), sc = gs * ls, T = u.gait || null, Kl = K * ls;
+  const gs = g.scale.x, F0 = u.frame, thigh = F0 ? F0.thigh : THIGH, shin = F0 ? F0.shin : SHIN, ls = (u.legScale || 1) * (F0 ? F0.long : 1), li = ls / (F0 ? F0.size : 1), sc = gs * ls, T = u.gait || null, Kl = K * ls;
   // stood on something that moves (o.deck: a truck's bed, game/twists/convoy.js): the feet ride with it, and it isn't walking
   if (o.deck){
     const cx = g.position.x - L.px, cy = g.position.y - (L.py ?? g.position.y), cz = g.position.z - L.pz;
@@ -104,7 +104,7 @@ export function updateLegs(o, g, dt, mode = 'ground'){
     if (kn > 0 || slump > 0 || skid > 0 || one > 0){
       let low = 0;
       legs.forEach(([th, sh]) => {
-        const h = th.rotation.x, k = sh.rotation.x, kneeY = -THIGH * Math.cos(h), ankY = kneeY - SHIN * Math.cos(h + k);
+        const h = th.rotation.x, k = sh.rotation.x, kneeY = -thigh * Math.cos(h), ankY = kneeY - shin * Math.cos(h + k);
         low = Math.min(low, kneeY - 0.06, ankY);
       });
       drop = Math.max(0, LEG_L + low + slump * 0.1) * ls;   // how much shorter the folded legs stand (sat down: on its seat)
@@ -124,7 +124,7 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   const floorAt = (x, z, i) => {
     const d = o.deck || o.flat ? 0 : clamp(groundAt(x, z, base + STEP_UP) - base, -GAIT.reachDown * sc, STEP_UP);
     L.drop[i] = d;
-    return base + d + LEG_E.ankY * sc;
+    return base + d + (F0 ? F0.ank * gs : LEG_E.ankY * sc);
   };
   /* A CUT'S STEP (enemies/duel.js cutStep, a trooper's lunge) carries the body a metre in a tenth of a second. That is one
      long step, not a stride run at a sprint: through the strike the feet are placed, not cycled, and step quicker */
@@ -271,8 +271,8 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   legs.forEach(([th, sh, ft], i) => {
     L.ank[i] = want[i];
     _v.copy(want[i]).applyMatrix4(_inv);
-    const dx = (_v.x - th.position.x) / ls, dz = (_v.z - th.position.z) / ls;   // (solved in the turned hips' own frame)
-    const [hip, bend, roll] = solveEnemyLeg(THIGH, SHIN, dz * hc + dx * hs, (_v.y - th.position.y) / ls, dx * hc - dz * hs);
+    const dx = (_v.x - th.position.x) / li, dz = (_v.z - th.position.z) / li;   // (li: ls inside vis, which draws him `size` smaller · solved in the turned hips' own frame)
+    const [hip, bend, roll] = solveEnemyLeg(thigh, shin, dz * hc + dx * hs, (_v.y - th.position.y) / li, dx * hc - dz * hs);
     th.rotation.set(hip, L.hip, roll);
     sh.rotation.x = bend;
     ft.rotation.x = -(hip + bend) - pitch * hc;   // the boot stays flat to the ground

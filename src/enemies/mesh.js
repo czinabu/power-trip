@@ -57,8 +57,15 @@ const BOOT = [[-0.075,0.035],[-0.09,-0.075],[0.16,-0.085],[0.21,-0.05],[0.1,0.0]
    they hang straight, as the legs always stood. */
 export const LEG_E = { hipY: 0.94, kneeY: 0.46, ankY: 0.1 };
 /* THE BRUTE'S OWN FRAME: a real man, only far bigger, not a trooper let out sideways (tools/blender/npc.py GIANT, which must
-   agree). tall: his legs against a trooper's (enemies/gait.js reads it as u.legLong) · waist: where the chest turns */
-export const GIANT = { tall: 1.10 / 0.94, hipx: 0.142, shx: 0.325, waist: 1.2, head: 0.92, sit: 0.035, robe: { chest: 1.25, hips: 1.4, deep: 1.25, arm: 1.2 } };
+   agree). About 7 3/4 heads tall: hip joint 52% of the way up, knee 28%, wrist 48%. leg: his leg's joints · waist: where the chest
+   turns, in a trooper's heights · lift: how much higher than a trooper's the whole chest stands, with its arms and head (the arms are the same
+   length, so on a taller man they hang no lower than his hips) · size: all of it drawn this much smaller, so he stands as tall as
+   ever and his hit boxes fit. legFrame: the same for enemies/gait.js, ragdoll.js and rest.js (u.frame), long: his leg against a trooper's, `size` in it */
+export const GIANT = { leg: { hipY: 1.2, kneeY: 0.65, ankY: 0.115 }, hipx: 0.15, shx: 0.345, waist: 1.19, lift: 0.155, size: 0.945, head: 0.86, sit: 0.035, robe: { chest: 1.3, hips: 1.46, deep: 1.3, arm: 1.25, tall: 1.2 } };
+const legFrame = ({ leg, lift, size }) => {
+  const all = leg.hipY - leg.ankY, of = LEG_E.hipY - LEG_E.ankY;
+  return { size, lift, long: all / of * size, thigh: (leg.hipY - leg.kneeY) / all * of, shin: (leg.kneeY - leg.ankY) / all * of, ank: leg.ankY * size };
+};
 export function legBones(k, x, L = LEG_E){
   const n = x < 0 ? 'L' : 'R';
   const thigh = k.bone('thigh' + n, k.root, [x, L.hipY, 0], [0,0,0], { blend: 0.12, reach: 0.15 });
@@ -255,8 +262,8 @@ function holdArm(k, w, s, held, p, axis, o = {}){
    Returns a builder for it that places parts in the same body coordinates as before */
 const WAIST = 1.06;
 export const NECK = { blend: 0.07, reach: 0.1 };   // the neck bends; the helmet and the gorget stay hard
-export function upper(k, waist = WAIST){
-  const c = k.bone('chest', k.root, [0, waist, 0], [0,0,0], { blend: 0.12, reach: 0.6 });
+export function upper(k, waist = WAIST, lift = 0){
+  const c = k.bone('chest', k.root, [0, waist + lift, 0], [0,0,0], { blend: 0.12, reach: 0.6 });
   if (k.rig) k.rig.chest = c;
   return k.within(k.group(c, [0, -waist, 0]));
 }
@@ -267,9 +274,9 @@ export function upper(k, waist = WAIST){
    as it does any other trooper's */
 export function outfitBody(k, build = {}, giant = null){
   k.outfit = true; k.shx = (giant || FIT).shx * (build.chest || 1); k.rig.dressed = true;
-  const hx = (giant || FIT).hipx * (build.hips || 1), E = giant ? { hipY: LEG_E.hipY * giant.tall, kneeY: LEG_E.kneeY * giant.tall, ankY: LEG_E.ankY * giant.tall } : LEG_E, L = legBones(k, -hx, E), R = legBones(k, hx, E);
+  const hx = (giant || FIT).hipx * (build.hips || 1), E = giant ? giant.leg : LEG_E, L = legBones(k, -hx, E), R = legBones(k, hx, E);
   k.rig.joints = { body: k.body, thighL: L.thigh, shinL: L.shin, footL: L.foot, thighR: R.thigh, shinR: R.shin, footR: R.foot };
-  return upper(k, giant ? giant.waist : WAIST);
+  return giant ? upper(k, giant.waist, giant.lift) : upper(k);
 }
 /* hands: how large a free hand is, for a wearer whose hands are not a trooper's
    build: how broad the wearer is against the outfit as made ({ chest, hips, deep, arm, leg, head }: each 1 unless named) */
@@ -281,9 +288,9 @@ export function dress(k, set, parts, recolour, build, hands){
     if (a.free){ if (set !== 'b1') empty.push(s); a.free = false; }   // (an arm that holds nothing: the hero's own hand, half closed)
   }
   if (build){
-    const B = { chest: 1, hips: 1, deep: 1, arm: 1, leg: 1, head: 1, ...build };
+    const B = { chest: 1, hips: 1, deep: 1, arm: 1, leg: 1, head: 1, tall: 1, ...build };
     for (const j in J){
-      const [x, y, z] = j === 'chest' ? [B.chest, 1, B.deep] : j === 'body' ? [B.hips, 1, B.deep] : j === 'head' ? [B.head, B.head, B.head]
+      const [x, y, z] = j === 'chest' ? [B.chest, 1, B.deep] : j === 'body' ? [B.hips, B.tall, B.deep] : j === 'head' ? [B.head, B.head, B.head]
         : /^(arm|fore|hand)/.test(j) ? [B.arm, 1, B.arm] : [B.leg, 1, B.leg];
       const g = k.group(J[j]); g.scale.set(x, y, z); J[j] = g;
     }
@@ -365,15 +372,15 @@ function giantMan(k, t){
   const M = GIANT, B = k.fem ? { ...WOMAN } : {}, bc = B.chest || 1;
   k.big = HANDS;
   k = outfitBody(k, B, M);
-  sideArm(k, 1, -1, [-0.1, 0, 0]); weaponArm(k, t, 1, 1.2);
+  sideArm(k, 1, -1, [-0.1, 0, 0]); weaponArm(k, t, 1, 1.27);
   armourKit(k, bc, k.kit, [1.66, -0.232]);
   const hb = k.bone('head', k.root, [0, 1.96, 0], [0,0,0], NECK), size = M.head * (B.head || 1);
   let h = k.rig.head = k.group(hb, [0, -M.sit, 0]);
   if (k.bare){
-    h = k.group(hb, [0, -0.095, 0.012]); h.scale.setScalar(0.98 * (k.fem ? 0.97 : 1));
+    h = k.group(hb, [0, -0.095, 0.012]); h.scale.setScalar(0.9 * (k.fem ? 0.97 : 1));
     face(k, h, k.face);
     k.add(loft([{ y:-0.19, w:0.4*bc, d:0.2 }, { y:-0.13, w:0.3*bc, d:0.2 }, { y:-0.07, w:0.215*bc, d:0.19 }, { y:0.0, w:0.185*bc, d:0.175 }, { y:0.05, w:0.165*bc, d:0.155 }], ngon(16)), 'skin', hb, [0, 0, -0.012]);   // a bull's neck, sloping into the shoulders
-    const gear = k.bone('gearL', k.body, [-0.12, 1.16, -0.2]), g = k.group(gear, [-0.02, -0.26, 0.005], [-0.05, PI, 0.1]);
+    const gear = k.bone('gearL', k.body, [-0.12, 1.265, -0.205]), g = k.group(gear, [-0.02, -0.26, 0.005], [-0.05, PI, 0.1]);
     k.add(block(0.035, 0.14, 0.02, 0.3), 'leather', gear, [-0.01, -0.02, -0.03], [0, 0, 0], { outline: false });   // the strap it hangs by
     g.scale.setScalar(size); hang(k, 'heavy', 'helmet', g);
     earpiece(k, h, t);
@@ -388,7 +395,7 @@ function giantMan(k, t){
   if (k.kit === 4) robes(k, { ...B, ...M.robe });
   return true;
 }
-const HANDS = 1.2;   // (a brute's, against a trooper's)
+const HANDS = 1.24;   // (a brute's, against a trooper's)
 // what a look's pattern adds to a Blender bucket in code: cloth, wire and glass off the shell, sized to it
 function fieldHelm(k, t, helm, h){
   const g = k.group(h, [0, -0.02, 0]); g.scale.set(0.84, 1, 0.94);
@@ -1680,7 +1687,7 @@ export function buildEnemyMesh(t, o = {}){
   u.armSwing = ARM_SWING[t.model] || (bladed(t) ? ARM_SWING.purge : null) || ARM_SWING[t.weapon] || null;
   u.held = t.weapon;   // what this model really holds (player/jedi/clash.js foeBlade)
   u.wear = t.wear;   // (what a lightsaber finds on it, when its model doesn't say: enemies/armor.js)
-  if (t.model === 'heavy' && dressed('heavy')) u.legLong = GIANT.tall;   // (enemies/gait.js)
+  if (t.model === 'heavy' && dressed('heavy')){ u.frame = u.chest.userData.frame = legFrame(GIANT); vis.scale.multiplyScalar(GIANT.size); }
   u.model = t.model;   // its stance (enemies/upper.js STANCE), its voice (audio/voices.js) and what it's made of (audio/hits.js)
   u.fem = !!L.fem; u.bareHead = !!L.bare;
   u.soft = true;       // one continuous body: the trunk can bend further without opening a seam (enemies/upper.js BEND)

@@ -40,6 +40,8 @@ export const CUT_SPOTS = {
   quiet: { start: [0, -32, 0], ramp: [0, -36.4], locks: [[-26.6, 15.5], [26.6, 15.5], [7.6, 26.6]], blocks: [[-34, 9, Math.PI / 2], [34, 9, -Math.PI / 2], [0, 34, Math.PI]],
            ways: [[[-34, 9], [-27, 9], [-14, 5], [-11, -2], [-9, -10], [-3, -19], [0, -28], [0, -39]], [[34, 9], [27, 9], [14, 5], [11, -2], [9, -10], [3, -19], [0, -28], [0, -39]],
                   [[0, 34], [0, 27], [-7, 18], [-11, 6], [-11, -2], [-9, -10], [-3, -19], [0, -28], [0, -39]]] },
+  // CROSSED OUT, chapter 2 (data/other-door.js): under the temple on Jedha. The undercroft, the old gate, and the last of the stacks
+  other: { start: [0, 35, Math.PI], gate: [0, -1], seals: [[-19, 2], [19, 2], [-8, -13.4]], stacks: [13, -17], desk: [0, -35], duel: [0, -26.5] },
   // down the inside of a broken warship: a spine under its ribs, holds torn open either side
   toll: { start: [0, 42, Math.PI], cores: [[-32, 23], [32, 4], [-32, -13], [31, -31]], walk: [[[0, -42], [0, -30], [-4, -20], [4, -8], [2, 2]], [[2, 2], [-4, 12], [0, 24], [0, 38]]] },
 };
@@ -70,6 +72,14 @@ export const RECUTS = {
       grade: { sat: 1.04, contrast: 1.1, shadow: 0xe6dcee, high: 0xfff0e6 },
       floor: { kind: 'deck', base: 0x5c606c, stripe: 0x8c302c, seed: 83 }, outer: 0x0e0b12, beats: { fog: 0x2c161c, fill: 0.85, tint: 0xff8a78 } },
     ground: { streets: [path([[0, -38], [0, -19]], 42, 5), path([[-26, 9], [26, 9]], 42, 3)] } },
+  // (under a hill: no sky at all, cold stone, the fire coming down through the grates and what the gate gives)
+  'other-door': { arena: 84, perches: false, cover: false, look: {
+      sky: { painted: true, top: 0x08070f, mid: 0x0c0a16, horizon: 0x120f1e, below: 0x08070f, bands: 6 }, backdrop: [], warfront: undefined,
+      fog: 0x3a3040, fogStart: 0.5, fogEnd: 2.4, haze: { len: 80, max: 0.5 },
+      light: { sun: 0xffe0c4, sunI: 1.7, dir: [12, 44, 18], hemiSky: 0xb8a8b8, hemiGround: 0x8a6458, fill: 1.5, rim: 0x9a7aff, rimI: 0.6 },
+      grade: { sat: 1.06, contrast: 1.08, shadow: 0xece2ea, high: 0xfff0dc },
+      floor: { kind: 'flagstone', base: 0x6e6262, seed: 41 }, outer: 0x0c0a12, ambient: { kind: 'embers', color: 0xff9a50, count: 40 }, beats: { fog: 0x2a1a1e, fill: 0.95, tint: 0xffa070 } },
+    ground: { streets: [path([[0, 38], [0, 13]], 42, 4), path([[3, -14], [13, -18]], 42, 3)] } },
   'wreckers-toll': { arena: 96, perches: false, ground: { streets: [path([...S.toll.walk[0], ...S.toll.walk[1].slice(1)], 48, 5)] } },
 };
 export const recutOf = L => (L && L.cut && RECUTS[L.cut]) || {};

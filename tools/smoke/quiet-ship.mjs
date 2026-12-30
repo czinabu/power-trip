@@ -6,7 +6,7 @@
 //   lit      the blade never put away: they are slower to trust you, and nobody is stuck
 //   past     SKIP OBJECTIVE out of each part, F held through the ramp's scene, and another mission after: nothing of it is left
 //   run      the campaign: The Lamp opens it and goes on by itself, Six grown, the Sith's powers in the Jedi's places, no apprentice, nobody can join,
-//            the last page, the save that goes on from there, and the Jedi's own record as it was
+//            the save, on to chapter 2 (the last page there is belongs to the last chapter's own test), and the Jedi's own record as it was
 // ONLY=ship,run runs just those.   npm run build && npm run smoke:quiet-ship
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { steppedPage } from '../stepped-page.mjs';
@@ -64,9 +64,10 @@ const install = () => {
       need(until(() => GAME.lamp.state().st === 'do', 3000), 'the lamp'); GAME.skipObjective(); need(until(() => chap() === 1, 60 * 60, () => { if (!card()) return; go(); }), 'The Lamp doesn\'t go on to the next: ' + [G.mode, G.chapter, shared.levelPhase, shared.phaseT, M().won, M().over, i(), !!M().o, G.skillSelect, H().id, JSON.stringify(GAME.lamp.state().st)].join());
       need(until(() => !card() && M().o, 1200, () => go()), 'chapter 1 never begins'); need(!shared.child && G.playAs !== null, 'still a child'); need(!GAME.six.kind(), 'somebody could join'); need(GAME.six.store().some(x => x.id === 'dread') && !GAME.six.store().some(x => x.id === 'barrier'), 'the Jedi\'s powers in it');
       for (let k = 0; k < 4; k++){ const w = i(); need(until(() => i() === w && !!M().o, 1200, () => T.clear()), w + ' never begins'); GAME.skipObjective(); need(until(() => i() !== w || M().over || M().won, 600), 'can\'t skip ' + w); }
-      need(until(() => card() && /To be continued/i.test(card().textContent), 60 * 120, () => { tidy(); shut(); if (card() && !/To be continued/i.test(card().textContent)) go(); if (GAME.calmTarget()){ const c = GAME.calmTarget(); T.walk(c.x, c.z, 6, 0.5); } }), 'no last page: ' + shared.levelPhase + ' ' + G.chapter + ' ' + (card() || {}).textContent);
-      const S = GAME.six.saved(); need(S && S.tale === 'six' && S.closed && GAME.six.over(), 'its save: ' + JSON.stringify(S && { t: S.tale, c: S.closed, ch: S.chapter })); go(); step(30); need(G.mode === 'menu', 'the way out goes nowhere: ' + G.mode);
-      need(!GAME.six.jediRun(), 'the Jedi has a run of it'); need(own === JSON.stringify(GAME.profileOf ? GAME.profileOf('jedi').skills || 0 : 0), 'the Jedi learned something'); note('saved at chapter ' + S.chapter + ', closed');
+      need(until(() => chap() === 2 && card() && /THE OTHER DOOR/i.test(card().textContent), 60 * 120, () => { tidy(); shut(); if (card() && !/THE OTHER DOOR/i.test(card().textContent)) go(); if (GAME.calmTarget()){ const c = GAME.calmTarget(); T.walk(c.x, c.z, 6, 0.5); } }), 'it doesn\'t go on to chapter 2: ' + shared.levelPhase + ' ' + G.chapter + ' ' + (card() || {}).textContent);
+      const S = GAME.six.saved(); need(S && S.tale === 'six' && S.chapter === 1 && S.closed && !GAME.six.over(), 'its save: ' + JSON.stringify(S && { t: S.tale, c: S.closed, ch: S.chapter }));
+      GAME.six.play(); G.mode = 'play'; need(until(() => G.storyHero === 'six' && chap() === 2 && M().def && M().def.id === 'other-door' && M().o, 60 * 60, () => { tidy(); shut(); go(); }), 'the save of somebody who waited here doesn\'t go on: ' + [G.mode, chap(), shared.levelPhase, (card() || {}).textContent]);
+      need(!GAME.six.jediRun(), 'the Jedi has a run of it'); need(own === JSON.stringify(GAME.profileOf ? GAME.profileOf('jedi').skills || 0 : 0), 'the Jedi learned something'); note('saved at chapter ' + S.chapter);
     },
   };
 };

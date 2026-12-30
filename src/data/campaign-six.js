@@ -30,11 +30,23 @@ export const SIX_CHAPTERS = [
       chapter: ['They take the ones nobody will ask after. You know how that is done.'],
       clear: [],
     } },
+  { id: 'other-door', act: 0, kind: 'mission', mission: 'other-door', world: 'UNDER THE TEMPLE, JEDHA',
+    title: 'THE OTHER DOOR',
+    brief: ['Tonight the Empire takes the temple on Jedha. Ilsa will open the front of it.', 'You are going under it. There is an older door down there, and I want it shut until I come.'],
+    talk: { lines: [[SIX_VOICE, 'Seven has never done anything like this. You have.'], [YOU, 'They were kind to her.'], [SIX_VOICE, 'They were kind to a good many children. Ask them how many they kept.']] },
+    lines: { chapter: ['Nobody up there may know you were here. Nor the Empire.'], clear: [] } },
+];
+
+/* WHAT YOU ARE ASKED (game/choices.js). On the meter these read HOLD ON and LET GO, and neither is called good */
+export const SIX_CHOICES = [
+  { id: 'daybook', after: 'other-door', default: 'took', title: 'THE DAYBOOK', stake: 'Four more names with a line through them, and the shelves are burning.',
+    options: [ { key: 'took', label: 'TAKE IT', line: 'Somebody finally comes for them. It is Vexis.' },
+               { key: 'burned', label: 'LEAVE IT TO BURN', line: 'He never finds them. Neither does anybody else.' } ] },
 ];
 
 /* WHAT IT TEACHES, AND WHEN: the Jedi's climb (data/store.js, data/force-level.js, data/forms.js) names the Jedi's chapters. Here is
    which of Six's stands for each, so one list of powers serves both. One with no chapter yet waits for it. */
 const CLOSES = {
-  siege: 'quiet-ship', archive: 'quiet-ship',
+  siege: 'quiet-ship', archive: 'quiet-ship', 'trial-first': 'other-door',
 };
 export const closesFor = (id) => CLOSES[id] || 'later';

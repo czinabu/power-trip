@@ -8,13 +8,15 @@
 // the page itself and not in the HUD, so it shows over a scene, a card, the results and a kill cam alike. Every mode, each
 // co-op player's own. game/alignment.js calls it; styles/heroes/side-mark.css draws it.
 
-import { G } from '../state.js';
+import { G, recordOf } from '../state.js';
 import { ALIGN, ALIGN_WORDS } from '../data/alignment.js';
 import { S } from '../audio/sfx.js';
 
+// the two ends' names for a hero, as the story being told has them (CROSSED OUT has its own for the same body)
+export const wordsFor = (h) => ALIGN_WORDS[recordOf(h)] || ALIGN_WORDS.jedi;
 // BEFORE the answer: the same word on each option that would move the meter (the choice cards, the plates in a scene and over a
 // beaten boss, the SPARE prompt). '' for one that moves nothing
-export const sideTag = (side, hero = G.hero) => side ? '<em class="sm-tag ' + side + '" data-hero="' + hero + '">' + (ALIGN_WORDS[hero] || ALIGN_WORDS.jedi)[side] + '</em>' : '';
+export const sideTag = (side, hero = G.hero) => side ? '<em class="sm-tag ' + side + '" data-hero="' + hero + '">' + wordsFor(hero)[side] + '</em>' : '';
 
 export const SIDE_MARK = {
   choice: 2.8,   // s a choice's stays up
@@ -33,7 +35,7 @@ function build(){
 // side: 'light' | 'dark' · from, to: the meter before and after (-100..100) · deed: the small one
 export function sideMark(side, hero, from, to, deed = false){
   if (!el) build();
-  const now = performance.now(), W = ALIGN_WORDS[hero] || ALIGN_WORDS.jedi, small = deed && now > bigEnd;   // (a deed right on top of a choice doesn't cut it short)
+  const now = performance.now(), W = wordsFor(hero), small = deed && now > bigEnd;   // (a deed right on top of a choice doesn't cut it short)
   const s = small ? SIDE_MARK.deed : SIDE_MARK.choice, dot = el.querySelector('.sm-dot'), way = el.querySelector('.sm-way');
   if (!small) bigEnd = now + s * 1000;
   clearTimeout(offT); clearTimeout(slideT);

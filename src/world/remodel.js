@@ -75,7 +75,7 @@ export const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(l
 
 export function remodel(L, T){
   const fn = LOOKS[L.layout], at = shared.anchors || {};
-  shared.anchors = shared.groundPools = null;
-  if (fn && !LOOK_OLD) fn(shared.arenaGroup, at, T);
+  shared.anchors = shared.groundPools = null;   // (done: the layout has drawn all of itself already)
+  if (fn && !LOOK_OLD && !at.done) fn(shared.arenaGroup, at, T);
   shared.wingDim = null;
 }

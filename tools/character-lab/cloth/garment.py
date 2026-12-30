@@ -46,18 +46,35 @@ class Body:
         P = skin_to(s.P, s.W, *J); N = look.normals(P, s.T); return P[s.at], N[s.at]
 class _Cloth(C_.Structure):
     f, i, F, I = C_.c_float, C_.c_int32, C_.POINTER(C_.c_float), C_.POINTER(C_.c_int32)
-    _fields_ = [('n', i), ('x', F), ('p', F), ('v', F), ('w', F), ('ne', i), ('e', I), ('el', F), ('ea', F), ('nb', i), ('b', I), ('bk', F), ('ba', F), ('h0', F), ('h1', F), ('leash', F), ('nq', i), ('q0', F), ('q1', F), ('m0', F), ('m1', F), ('qr', F), ('qa', I), ('qn', I), ('qe', I), ('nr', i), ('near', I), ('thick', F), ('nc', i), ('c', I), ('ct', F), ('va', I), ('vn', I), ('ta', I), ('tn', I), ('t', I), ('ns', i), ('s', I), ('self', f * 4), ('m', F), ('air', F), ('g', f * 3), ('wind', f * 3), ('drag', f), ('damp', f), ('mu', f), ('muc', f), ('relax', f), ('vmax', f), ('hip', f * 3), ('by', f * 3), ('turn', f * 9)]
+    _fields_ = [('n', i), ('x', F), ('p', F), ('v', F), ('w', F), ('ne', i), ('e', I), ('el', F), ('ea', F), ('nb', i), ('b', I), ('bk', F), ('ba', F), ('h0', F), ('h1', F), ('leash', F), ('nq', i), ('q0', F), ('q1', F), ('m0', F), ('m1', F), ('qr', F), ('qa', I), ('qn', I), ('qe', I), ('nr', i), ('near', I), ('thick', F), ('nc', i), ('c', I), ('ct', F), ('va', I), ('vn', I), ('ta', I), ('tn', I), ('t', I), ('ns', i), ('s', I), ('self', f * 4), ('m', F), ('air', F), ('room', F), ('g', f * 3), ('wind', f * 3), ('drag', f), ('damp', f), ('mu', f), ('muc', f), ('relax', f), ('vmax', f), ('hip', f * 3), ('by', f * 3), ('turn', f * 9)]
 def solver():
     """solver.c, built for this machine the first time it is needed"""
     import subprocess, tempfile; src = os.path.join(H_, 'solver.c'); so = os.path.join(tempfile.gettempdir(), f'cloth-solver-{int(os.path.getmtime(src))}.so')
     if not os.path.exists(so): new = f'{so}.{os.getpid()}'; subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', '-o', new, src, '-lm'], check=True); os.replace(new, so)
     d = C_.CDLL(so); d.step.argtypes = [C_.POINTER(_Cloth), C_.c_float, C_.c_int32]; d.step.restype = None; return d
+def aligned(n, kind='f4'): b = np.zeros(int(n) * 4 + 16, 'u1'); o = -b.ctypes.data % 16; return b[o:o + int(n) * 4].view(kind)
+def held16(a, kind): a = np.ascontiguousarray(a, kind); o = aligned(a.size, kind).reshape(a.shape); o[...] = a; return o          # (a copy that begins on a multiple of 16 bytes)
+def roomy(a, n, nq, nr): return 18 * n + 20 * nq + len(a['b']) + 5 * n * nr + len(a['c']) + 2 * len(a['e']) + 16
+def fours(E, still, n, seed=1):
+    """an order for the threads in which no point is in two of the same four; what is left over is filled up with threads between points that are held (still)"""
+    rg = np.random.default_rng(seed); todo = [int(k) for k in rg.permutation(len(E))]; out = []; wait = []; e = E.tolist(); last = np.full(n, -1); open_ = [[]]
+    from collections import deque; q = deque(todo); g = 0; now = []; used = set(); skipped = deque()
+    while q or skipped:
+        src = skipped if skipped and (len(now) == 0 or not q) else q; k = src.popleft(); a, b = e[k]
+        if a in used or b in used:
+            skipped.append(k)
+            if not q and all(e[j][0] in used or e[j][1] in used for j in skipped): out += now + [-1] * (4 - len(now)); now, used = [], set()
+            continue
+        now.append(k); used |= {a, b}
+        if len(now) == 4: out += now; now, used = [], set()
+    if now: out += now + [-1] * (4 - len(now))
+    return np.array(out)
 class Sim:
     """arrays for the solver; pieces: [dict(P, Q, E (pairs), L, EA, B (triples), BL (lengths), stiff, rho, home, leash, W, thick (n x regions, below 0: never))]"""
     def __init__(s, body, pieces, layers=(), mu=.15, muc=.2, drag=1., damp=1.2, relax=.02, vmax=25., seed=1, lap=None):
-        s.body, s.pieces, s.lap = body, pieces, lap; s.d = solver(); s.off = np.cumsum([0] + [len(p['P']) for p in pieces]); n = s.off[-1]; f4 = lambda a: np.ascontiguousarray(a, 'f4').copy(); i4 = lambda a: np.ascontiguousarray(a, 'i4').copy(); rg = np.random.default_rng(seed); a = s.a = {}
+        s.body, s.pieces, s.lap = body, pieces, lap; s.d = solver(); s.off = np.cumsum([0] + [len(p['P']) for p in pieces]); n = s.off[-1]; f4 = lambda a: held16(a, 'f4'); i4 = lambda a: held16(a, 'i4'); rg = np.random.default_rng(seed); a = s.a = {}
         m = np.concatenate([p['area'] * p['rho'] for p in pieces]); a['w'] = f4(1 / m); a['air'] = f4(np.concatenate([np.full(len(p['P']), .78 / p['rho']) for p in pieces])); a['x'] = f4(np.concatenate([p['P'] for p in pieces])); a['p'] = a['x'].copy(); a['v'] = np.zeros_like(a['x'])
-        E = np.concatenate([p['E'] + o for p, o in zip(pieces, s.off)]); L = np.concatenate([p['L'] for p in pieces]); EA = np.concatenate([p['EA'] for p in pieces]); o = rg.permutation(len(E)); a['e'], a['el'], a['ea'] = i4(E[o]), f4(L[o]), f4(EA[o])
+        E = np.concatenate([p['E'] + o for p, o in zip(pieces, s.off)]); L = np.concatenate([p['L'] for p in pieces]); EA = np.concatenate([p['EA'] for p in pieces]); still = np.flatnonzero(np.concatenate([p['leash'] for p in pieces]) == 0)[:8]; o = fours(E, still, n, seed); no = o < 0; e_ = E[o]; e_[no] = still.reshape(4, 2)[np.flatnonzero(no) % 4]; L, EA = L[o], EA[o]; L[no], EA[no] = 1., 1.; a['e'], a['el'], a['ea'] = i4(e_), f4(L), f4(EA)          # (what is left over in the last fours: threads between points that are held)
         B, K, BA = [], [], []
         for p, o in zip(pieces, s.off):
             l1, l2 = p['BL'][:, 0], p['BL'][:, 1]; q = 2 / (l1 + l2); B.append(p['B'] + o); K.append(np.c_[q / l1, -q / l1 - q / l2, q / l2]); BA.append(1 / (p['stiff'] * p['area'][p['B'][:, 1]] * p.get('firm', np.ones(len(p['P'])))[p['B'][:, 1]]))      # (firm: how many times stiffer, as under the collar)
@@ -69,7 +86,7 @@ class Sim:
         for up, un, th in layers:          # (piece over, piece under, how far apart): what lies underneath gives way to what lies over it, never the other way round. (Both giving way tore the edges of the strips in a fight)
             for x, y, sg in ((un, up, -2),): k = np.arange(s.off[x], s.off[x + 1]); c.append(np.c_[k, np.full(len(k), s.off[y]), np.full(len(k), sg)]); ct.append(np.full(len(k), th) * pieces[x].get('close', np.ones(len(k))))      # (close: nearer each other under the belt)
         a['c'] = i4(np.concatenate(c)) if c else np.zeros((0, 3), 'i4'); a['ct'] = f4(np.concatenate(ct)) if ct else np.zeros(0, 'f4')
-        s.n = n; s.k = dict(mu=mu, muc=muc, drag=drag, damp=damp, relax=relax, vmax=vmax); s.J = None; s.wind = np.zeros(3); s.g = np.array([0, 0, -9.81]); a['m'] = np.zeros((n, 3), 'f4'); s.meet(pieces); s.feel = FEEL; s.tape = None; s.was = None; s.went = np.zeros(3)
+        s.n = n; s.k = dict(mu=mu, muc=muc, drag=drag, damp=damp, relax=relax, vmax=vmax); s.J = None; s.wind = np.zeros(3); s.g = np.array([0, 0, -9.81]); a['m'] = np.zeros((n, 3), 'f4'); s.meet(pieces); s.feel = FEEL; s.was = None; s.went = np.zeros(3)
     def home(s, J, H=None): h = skin_to(s.H if H is None else H, s.W, *J); return h if s.lap is None else s.lap.carry(J, h)
     def meet(s, pieces, near=.045):
         """what of the cloth may touch itself. Kept: each point's place and facing as it was cut, and what part of him it is round"""
@@ -91,18 +108,15 @@ class Sim:
         for y in {up for up, _, _ in s.layers}:
             m = (a['c'][:, 1] >= s.off[y]) & (a['c'][:, 1] < s.off[y + 1])
             if m.any(): a['c'][m, 1] = s.off[y] + cKDTree(a['x'][s.off[y]:s.off[y + 1]]).query(a['x'][a['c'][m, 0]])[1]
-    def frame(s, J, H=None, subs=12, dt=1 / 60, afresh=True):
+    def frame(s, J, H=None, subs=12, dt=1 / 60):
         """one picture's time: his body goes on to J, the cloth follows"""
         a = s.a; f4 = lambda q: np.ascontiguousarray(q, 'f4').copy(); P, N = s.body.solid(J); h = s.home(J, H); first = 'q1' not in a; a['q0'], a['m0'], a['h0'] = (f4(P), f4(N), f4(h)) if first else (a['q1'], a['m1'], a['h1']); a['q1'], a['m1'], a['h1'] = f4(P), f4(N), f4(h)
-        if first or afresh: s.find()
-        else: s.over()
-        a['s'] = np.ascontiguousarray(s.pairs()); c = _Cloth(); F, I = C_.POINTER(C_.c_float), C_.POINTER(C_.c_int32); c.n, c.ne, c.nb, c.nq, c.nr, c.nc = s.n, len(a['e']), len(a['b']), s.body.n, len(REGIONS), len(a['c']); c.ns = len(a['s']); c.self = (C_.c_float * 4)(*s.self)
+        s.find(); a['s'] = np.ascontiguousarray(s.pairs()); nr = len(REGIONS); s.room = aligned(roomy(a, s.n, s.body.n, nr)) if getattr(s, 'room', None) is None else s.room; c = _Cloth(); c.room = s.room.ctypes.data_as(C_.POINTER(C_.c_float)); F, I = C_.POINTER(C_.c_float), C_.POINTER(C_.c_int32); c.n, c.ne, c.nb, c.nq, c.nr, c.nc = s.n, len(a['e']), len(a['b']), s.body.n, len(REGIONS), len(a['c']); c.ns = len(a['s']); c.self = (C_.c_float * 4)(*s.self)
         for k, t in _Cloth._fields_:
             if k in a: setattr(c, k, a[k].ctypes.data_as(t))
         # the cloth is worked out as seen from his hips, and feels their pushes: all of them while he moves as a man does, and never more than so much of the game's wildest moves
         h1, W1 = J[1][0], J[0][0]; h0, W0 = s.was or (h1, W1); s.was = (h1.copy(), W1.copy()); by = h1 - h0; go = by / dt; a_ = (go - s.went) / dt; s.went = go; most = lambda x, L: 1 / (1 + (abs(x) / L) ** 3) ** (1 / 3); G = 9.81
         push = a_ * [*[most(np.hypot(a_[0], a_[1]), s.feel[0] * G)] * 2, most(a_[2], s.feel[1 if a_[2] < 0 else 2] * G)]; q = qmul(W1, W0 * [1, -1, -1, -1]); q = q * (1 if q[0] >= 0 else -1); w = q[1:] * 2; w = w * (1 - most(np.linalg.norm(w) / dt, s.feel[3])) / subs; R = np.linalg.svd(np.eye(3) + np.array([[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0]])); R = R[0] @ R[2]
         c.hip, c.by, c.turn, c.g = (C_.c_float * 3)(*h0), (C_.c_float * 3)(*by), (C_.c_float * 9)(*R.ravel()), (C_.c_float * 3)(*(s.g - push)); c.wind = (C_.c_float * 3)(*s.wind); [setattr(c, k, v) for k, v in s.k.items()]
-        if s.tape is not None: s.tape.append(dict({k: v.copy() for k, v in a.items()}, **{k: np.array(getattr(c, k)[:], 'f4') for k in ('g', 'wind', 'hip', 'by', 'turn', 'self')}, **{k: float(getattr(c, k)) for k in ('drag', 'damp', 'mu', 'muc', 'relax', 'vmax')}))          # (kept for cost.py)
         s.d.step(C_.byref(c), dt, subs); return a['x']
     def part(s, i, x=None): x = s.a['x'] if x is None else x; return x[s.off[i]:s.off[i + 1]]

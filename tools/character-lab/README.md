@@ -91,7 +91,9 @@ beforehand and played back on the stage of `dress/`. The game is not touched.
 1. `SQUARES=8800 python tailor.py body-light.npz cut.npz` (Blender's Python, 20 s): the cut, as squares of cloth on a smooth form round him. `SQUARES=2600` is the size a game could think of.
 2. `python wear.py cut.npz body-light.npz dressed.npz.pkl him.json <takes> out.json idle,run,cuts`: makes the clothes up, lets them settle on him, plays each move and
    packs the lot for `dress/stage.mjs` and `dress/film.mjs`. `him.json`, `dressed.npz.pkl` and the takes come from `dress/pack.py` (above). One to three minutes a move; run the moves side by side.
-3. `python cost.py ...` then `node cost.mjs <folder>`: the same solver in a browser on the same frames, timed.
+3. The light version, for something that runs live: `python live.py cut.npz body-light.npz dressed.npz.pkl <takes> <folder> 8` packs everything the clothes need beside his joints
+   (`SQUARES=2600` cut, 8 small steps a frame), and `node live.mjs <folder>` builds the whole chain for the browser and times it there. `runtime.js` is how a page wears it.
+   `python live_film.py cut.npz body-light.npz dressed.npz.pkl him.json <takes> out.json idle,run,cuts` packs the same for the stage.
 
 | File | What |
 |---|---|
@@ -102,6 +104,8 @@ beforehand and played back on the stage of `dress/`. The game is not touched.
 | `sew.py` | sash, collar, under-shirt, stitches, and the rounding of the net before it is drawn |
 | `garment.py`, `solver.c` | the nets on a moving body, and the solver (many small steps of extended position based dynamics) |
 | `wear.py` | makes them up, plays the moves, packs them |
+| `live.c` (with `solver.c`), `live.py` | the light version: everything from his joints to the points that are drawn, in one C file, once a frame |
+| `runtime.js`, `live.mjs`, `live_film.py` | wearing it in a page, timing it in a browser, filming it on the stage |
 
 What to know before changing it:
 
@@ -112,6 +116,10 @@ What to know before changing it:
 - Look for the nearest place on him afresh at every frame, from where he was when the frame began. Following it from the last one loses his arm in a fast swing, and the sleeve sinks into it and crumples.
 - The strips lead and the shirt underneath gives way. When both give way, the strips' edges tear.
 - Cloth that has to look heavy needs to be told not to fold up (`struts`), as well as being stiff.
+- A sleeve feels only the arm, the shirt's body only his trunk, but for a hand's breadth round the armhole, and the two do not push each other. Where he presses an arm to his chest there is no room between them, and cloth that felt both was torn to and fro and left a ragged crease.
+- What lies beneath the strips is pressed in under them when it is drawn (`beneath` in `wear.py`, `press` in `live.c`), or the collar and shirt come through along their edges.
+- In the light version the shirt under the strips and the sash is neither worked out nor drawn (`unseen` in `live.py`). The threads are worked four at a time, so no point may be in two of the same four (`fours` in `garment.py`).
+- One point in eight looks all round it for the nearest place on him, the rest take over what their neighbours found. Each following only its own last place loses his arm in a fast swing.
 - Judge it moving, with a contact sheet of the whole move. The numbers looked right when the pictures did not.
 - The cut and everything worn is his body's shape, so it is not kept here: this repository is public.
 

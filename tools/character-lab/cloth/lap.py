@@ -27,7 +27,7 @@ class Lap:
         return Y, s.out(Y)
     def take(s, P, half, share, lean):
         """the points it has to do with: where they are when he stands as they were cut, whose half they are on (0 his left, 1 his right), how far they go by it, and how far outwards each comes to lie when that thigh rises"""
-        s.i = np.flatnonzero(share > 0); s.f, s.h, p = share[s.i][:, None], half[s.i], P[s.i]; k = np.where(s.h == 0, 1, -1); s.M = [s.spots(p + np.outer(k * lean[s.i] * q, [1, 0, 0]), s.h) for q in (0, 1)]; G = s.G.reshape(-1, 3); s.d = ((p - s.M[0] @ G) * unit(s.M[0] @ s.out(s.G).reshape(-1, 3))).sum(1, keepdims=True); names = s.body.r.names; s.j = [names.index(n) for n in ('hips', 'thigh.L', 'shin.L', 'thigh.R', 'shin.R')]
+        s.i = np.flatnonzero(share > 0); s.lean = lean[s.i]; s.f, s.h, p = share[s.i][:, None], half[s.i], P[s.i]; k = np.where(s.h == 0, 1, -1); s.M = [s.spots(p + np.outer(k * lean[s.i] * q, [1, 0, 0]), s.h) for q in (0, 1)]; G = s.G.reshape(-1, 3); s.d = ((p - s.M[0] @ G) * unit(s.M[0] @ s.out(s.G).reshape(-1, 3))).sum(1, keepdims=True); names = s.body.r.names; s.j = [names.index(n) for n in ('hips', 'thigh.L', 'shin.L', 'thigh.R', 'shin.R')]
     def spots(s, p, h):
         """places on the grids for points as they were cut"""
         R, C = s.G.shape[1:3]; v = ((s.top - p[:, 2]) / s.step).clip(0, R - 1.001); u = ((np.degrees(np.arctan2(p[:, 0] * np.where(h == 0, 1, -1), -p[:, 1])) - s.a[0]) / (s.a[1] - s.a[0])).clip(0, C - 1.001); r, c = v.astype(int), u.astype(int); fv, fu = v - r, u - c; at = (h * R + r) * C + c; k = np.arange(len(p))

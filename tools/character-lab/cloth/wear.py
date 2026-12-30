@@ -67,17 +67,28 @@ class Wardrobe:
     def shown(s, X, Js):
         """every piece as it is drawn, frame by frame: name -> (frames, points, 3)"""
         out = {}; o = np.cumsum([0] + [len(p['P']) for p in s.pieces])
-        for i, p in enumerate(s.pieces): out[p['name']] = np.stack([s.M[p['name']] @ x[o[i]:o[i + 1]] for x in X])
+        for i, p in enumerate(s.pieces): out[p['name']] = np.stack([s.M[p['name']] @ calm(x[o[i]:o[i + 1]], p['Q'], s.mesh) for x in X])
+        i = under_strips(s); over = lambda k: ([out[p['name']][k] for p in s.strips], [p['Q'] for p in s.strips]); [out['tunic'].__setitem__((k, i), beneath(F[i], *over(k))) for k, F in enumerate(out['tunic'])]
         N = {n: [look.normals(F, tris(s.F[n])) for F in out[n]] for n in s.F}
         for c in s.sewn:
             if c['to'] not in N: t = next(q for q in s.sewn if q['name'] == c['to']); N[c['to']] = [look.normals(F, t['T']) for F in out[c['to']]]
             out[c['name']] = np.stack([c['on'].at(F, M) for F, M in zip(out[c['to']], N[c['to']])])
+            if c['name'].startswith('collar'): out[c['name']] = np.stack([beneath(P, *over(k)) for k, P in enumerate(out[c['name']])])
         
         for q in s.on: out[q['name']] = np.stack([skin_to(q['P'], q['W'], *J) for J in Js[:len(X)]])
         return out
     def drawn(s):
         """what is drawn: name, material, its triangles, how thick, its rest places"""
         return [*[dict(name=p['name'], mat=m, T=tris(p['Q']), Q=p['Q'], thick=t, rest=p['P']) for p, m, t in zip(s.pieces, ('tunic', 'tabard', 'tabard'), (.0022, .0030, .0030))], *[dict(name=q['name'], mat=q.get('mat', 'tabard'), T=tris(q['Q']), Q=q['Q'], thick=0, rest=q['P']) for q in s.on], *[dict(name=c['name'], mat=c['mat'], T=c['T'], Q=c.get('Q'), thick=0, rest=c['P'], stitch=c.get('stitch')) for c in s.sewn]]
+def calm(X, Q, mesh, a=.35, b=.75):
+    """spikes taken down: a point that stands out of its neighbours by more than a fold of this cloth can (a share of its squares) goes back towards them"""
+    n = len(X); e = edges(Q); e = np.r_[e, e[:, ::-1]]; s_ = np.zeros((n, 3)); np.add.at(s_, e[:, 0], X[e[:, 1]]); d = ((s_ + X) / (np.bincount(e[:, 0], minlength=n) + 1.)[:, None] - X); N = look.normals(X, tris(Q)); d = (d * N).sum(1); return X + N * (d * smoothstep(np.abs(d), a * mesh, b * mesh))[:, None]
+def beneath(P, S, Q, lay=.0015, rise=.8, reach=.035):
+    """the shirt and its collar where a strip lies over them: pressed in under it, and beyond the strip's edge no higher than cloth can rise from there"""
+    S_, N_, I_ = [], [], []
+    for s, q in zip(S, Q): r = np.unique(np.concatenate(rims4(q))); e = edges(q); e = np.r_[e, e[:, ::-1]]; m = np.zeros_like(s); np.add.at(m, e[:, 0], s[e[:, 1]]); m = m / np.bincount(e[:, 0], minlength=len(s))[:, None] - s; n = look.normals(s, tris(q)); m = unit(m - n * (m * n).sum(1, keepdims=True)); w = np.zeros(len(s)); w[r] = 1; S_.append(s); N_.append(n); I_.append(m * w[:, None])
+    S_, N_, I_ = map(np.concatenate, (S_, N_, I_)); d, b = cKDTree(S_).query(P); D = P - S_[b]; h = (D * N_[b]).sum(1); most = -lay + rise * np.maximum(-(D * I_[b]).sum(1), 0); return P - N_[b] * (np.maximum(h - most, 0) * (d < reach))[:, None]
+def under_strips(w): t = w.tunic; return np.flatnonzero(~t['sleeve'] & (t['P'][:, 2] > OBI[1]) & (cKDTree(np.concatenate([p['P'] for p in w.strips])).query(t['P'])[0] < .035))          # (the shirt that was put on beneath the strips, above the sash)
 def valleys(X, Q, near=2, far=9, a=(.0005, .0035, .20), b=(.0015, .0100, .20)):
     """the shade in the folds, worked out from the folds themselves at every frame: how far each spot lies below what is round about it"""
     n = X.shape[1]; e = np.unique(np.sort(edges(Q), 1), axis=0); A = sp.coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (n, n)).tocsr() + sp.identity(n); D_ = sp.diags(1 / np.asarray(A.sum(1)).ravel()) @ A; T = tris(Q); out = []

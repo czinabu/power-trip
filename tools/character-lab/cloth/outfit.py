@@ -28,7 +28,7 @@ def leash_at(z, far):
     d = np.maximum(np.maximum(z - WAIST[1], WAIST[0] - z), 0); o = np.maximum(np.maximum(z - OBI[1], OBI[0] - z), 0); return np.where(d <= 0, 0, np.minimum(.0015 + d * .03 + o * 1.2, far))
 def tunic(body, cut, rnd, full_=1.):
     """full_: how much wider than the form the cloth is cut (1: as the form)"""
-    r = body.r; P, Q = cut['P'], cut['Q']; n = len(P); W = tied(P, body.skin); arm = shares(W, r.names, group_new)[:, 1:3]; a = area(P, Q); z = P[:, 2]; torso = (arm.max(1) < .45) | (np.abs(P[:, 0]) < .17)
+    r = body.r; P, Q = cut['P'], cut['Q']; n = len(P); W = tied(P, body.skin); part = shares(W, r.names, group_new); arm = part[:, 1:3]; a = area(P, Q); z = P[:, 2]; torso = (arm.max(1) < .45) | (np.abs(P[:, 0]) < .17)
     # the belt gathers it, the bracers gather the sleeves: there the cloth is cut (or pleated) to what it goes round
     home = P.copy(); k = np.where(torso, held(z), 0); home = to_waist(home, rnd, SNUG[0], k); gather = np.ones((n, 3)); axis = np.tile([0, 0, 1.], (n, 1)); ring_ = np.ones(n); cuffs = np.zeros(n, bool); near_cuff = np.zeros(n)
     zs = np.arange(1.0, 1.28, .01); girth0 = []
@@ -44,7 +44,10 @@ def tunic(body, cut, rnd, full_=1.):
     leash = np.where(torso, leash_at(z, .09), .09); leash = np.where(z < OBI[0] - .01, loose(P), leash); leash = np.minimum(leash, np.where(z > 1.3, .002 + np.minimum(far, .045) * .10 + np.maximum(far - .045, 0) * .8, 9)); leash = np.where(leash > 1, -1, leash); leash[cuffs] = 0
     th = np.full((n, 5), -1.); sleeve = arm.max(1) > .55; L = arm[:, 0] > arm[:, 1]; low = z < 1.02
     th[:, 0] = np.where(sleeve, .012, .005); th[:, 1] = np.where(arm[:, 0] > .15, .005, .012); th[:, 2] = np.where(arm[:, 1] > .15, .005, .012); th[sleeve & L, 2] = -1; th[sleeve & ~L, 1] = -1; th[:, 3] = np.where(z < 1.08, np.interp(z, [.95, 1.04], [.010, .005]), -1); th[:, 4] = th[:, 3]
-    return dict(name='tunic', P=P, Q=Q, area=a, rho=LINEN['rho'], stiff=LINEN['stiff'], E=np.r_[E1, E2], L=np.r_[lengths(E1), lengths(E2)], EA=np.r_[np.full(len(E1), LINEN['thread']), np.full(len(E2), LINEN['shear'])], B=B, BL=np.c_[lengths(B[:, :2]), lengths(B[:, 1:])], home=home, leash=leash, W=W, thick=th, sleeve=sleeve, ring=ring_, close=close(z), own=np.where(arm[:, 0] > .5, 1, np.where(arm[:, 1] > .5, 2, 0)))
+    # a sleeve feels only the arm, the shirt's body only his trunk, but for a hand's breadth round the armhole. (Where he presses an arm to his chest there is no room between them: cloth that felt both was torn to and fro there, and the crease was ragged)
+    for k in (0, 1): th[(arm[:, k] < .15) & ~low, 1 + k] = -1
+    th[sleeve & (part[:, 0] < .15), 0] = -1
+    return dict(name='tunic', P=P, Q=Q, area=a, rho=LINEN['rho'], stiff=LINEN['stiff'], E=np.r_[E1, E2], L=np.r_[lengths(E1), lengths(E2)], EA=np.r_[np.full(len(E1), LINEN['thread']), np.full(len(E2), LINEN['shear'])], B=B, BL=np.c_[lengths(B[:, :2]), lengths(B[:, 1:])], home=home, leash=leash, W=W, thick=th, sleeve=sleeve, ring=ring_, close=close(z), own=np.where(arm[:, 0] > .5, 1, np.where(arm[:, 1] > .5, 2, np.where(low, 0, -1))))
 def rims4(Q):
     e = edges(Q); k = {(a, b) for a, b in e.tolist()}; nx = {a: b for a, b in k if (b, a) not in k}; out = []
     while nx:

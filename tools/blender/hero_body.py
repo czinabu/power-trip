@@ -23,7 +23,7 @@ MUSCLE, WEIGHT = 0.8, 0.5                      # 0..1, 0.5 the average man
 DETAIL = {'torso/torso-vshape-incr': 0.5, 'torso/torso-muscle-pectoral-incr': 0.4, 'torso/torso-muscle-dorsi-incr': 0.55, 'stomach/stomach-pregnant-decr': 0.2}
 WIDE = ([1.0, 1.17, 1.33, 1.5, 1.65, 1.75, 1.85], [1.03, 1.03, 0.98, 1.1, 1.2, 1.18, 1.0])   # the trunk's width by height
 BACK = ([0.9, 1.1, 1.35, 1.6, 1.8, 1.95], [0, -0.022, -0.045, -0.03, -0.012, 0])            # ...and how far it sits back over the joints
-TRAP, TIP, DRAWN = 0.008, 0.022, 0.03          # the slope from the neck, the shoulder's tip let down, and drawn in
+TRAP, TIP, DRAWN = 0.0, 0.045, 0.008         # the slope from the neck, the shoulder's tip let down, and drawn in
 HAND, FOOT = 0.94, 0.95
 ARM = 1.06                                     # how thick his arms are, against MakeHuman's man
 # the rig's joints at rest (rig.js DIM and buildRig: keep them the same)
@@ -129,7 +129,7 @@ full = now + np.einsum('nij,nj->ni', frame(now), np.einsum('nji,nj->ni', frame(w
 fold = step(0.02, 0.3, sum(w for q, w in PART.items() if q[:4] == 'clav' or q[:5] in ('upper', 'thigh')))
 X = POSED + (full - POSED) * fold[:, None]
 x, y = np.abs(X[:, 0]), X[:, 1].copy()
-X[:, 1] += TRAP * step(0.05, 0.1, x) * (1 - step(0.14, 0.25, x)) * step(1.8, 1.88, y) - TIP * step(0.2, 0.34, x) * step(1.66, 1.8, y)
+X[:, 1] += TRAP * step(0.05, 0.1, x) * (1 - step(0.14, 0.25, x)) * step(1.8, 1.88, y) - TIP * step(0.08, 0.32, x) * step(1.6, 1.8, y)
 X[:, 0] *= 1 - DRAWN * step(0.27, 0.345, x) * step(1.6, 1.72, y)
 
 # ---------- 4. WHAT EACH POINT FOLLOWS: the rig's joints, and the helpers between them ----------

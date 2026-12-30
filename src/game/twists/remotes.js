@@ -23,7 +23,7 @@ import { S as SFX } from '../../audio/sfx.js';
 import { event, eventAll } from '../../audio/events.js';
 
 const r1 = (n) => Math.round(n * 10) / 10;
-function remoteMesh(){
+export function remoteMesh(){
   const g = new THREE.Group(), shell = new THREE.MeshStandardMaterial({ color: 0x9a9ea6, roughness: 0.45, metalness: 0.6 }), dark = new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.6, metalness: 0.4 });
   const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.24, 2), shell); ball.castShadow = true; g.add(ball);
   const band = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.03, 6, 22), dark); band.rotation.x = Math.PI / 2; g.add(band);
@@ -32,24 +32,27 @@ function remoteMesh(){
   g.userData.eye = eye;
   return g;
 }
+// the remotes, on every screen: they dart, hang, look at you and light up before they fire (also Vael's trials: game/knighting.js)
+export function drawRemotes(S, dt){
+  S.mesh.forEach((m, i) => {
+    const R = S.rem[i]; m.visible = !!R && !R.dead; if (!m.visible){ m.userData.on = false; return; }
+    const k = Math.min(1, dt * 7), pp = playerPos();
+    if (!m.userData.on){ m.userData.on = true; m.position.set(R.x, R.y, R.z); }
+    m.position.x += (R.x - m.position.x) * k; m.position.y += (R.y + Math.sin(G.gt * 3 + i * 2) * 0.09 - m.position.y) * k; m.position.z += (R.z - m.position.z) * k;
+    m.lookAt(pp.x, pp.y + 1.3, pp.z);
+    const hot = R.hot > 0; m.userData.eye.material.color.setHex(hot ? 0xffffff : 0xff3a2a); m.userData.eye.scale.setScalar(hot ? 1.9 : 1);
+    if (hot && !m.userData.hot) SFX.aimLock(m.position);
+    m.userData.hot = hot;
+  });
+}
 export default {
   begin(){ TW.s = { phase: 0, t: 0, mark: 0, n: 0, next: 0, rem: [], mesh: [], x: 0, z: 0, down: 0 }; },
   update(tw, dt, ctx){
     const S = TW.s, e = ctx.foe && ctx.foe();
     S.t += dt;
     if (!ctx.guest) run(tw, S, e, dt);
-    // the remotes, on every screen: they dart, hang, look at you and light up before they fire
     while (S.mesh.length < S.rem.length) S.mesh.push(prop(remoteMesh()));
-    S.mesh.forEach((m, i) => {
-      const R = S.rem[i]; m.visible = !!R && !R.dead; if (!m.visible) return;
-      const k = Math.min(1, dt * 7), pp = playerPos();
-      if (!m.userData.on){ m.userData.on = true; m.position.set(R.x, R.y, R.z); }
-      m.position.x += (R.x - m.position.x) * k; m.position.y += (R.y + Math.sin(G.gt * 3 + i * 2) * 0.09 - m.position.y) * k; m.position.z += (R.z - m.position.z) * k;
-      m.lookAt(pp.x, pp.y + 1.3, pp.z);
-      const hot = R.hot > 0; m.userData.eye.material.color.setHex(hot ? 0xffffff : 0xff3a2a); m.userData.eye.scale.setScalar(hot ? 1.9 : 1);
-      if (hot && !m.userData.hot) SFX.aimLock(m.position);
-      m.userData.hot = hot;
-    });
+    drawRemotes(S, dt);
   },
   target(){ const S = TW.s, R = S.rem.find(r => !r.dead); return S.phase === 2 && R ? V3(R.x, 0, R.z) : null; },
   status(){ const S = TW.s; return S.phase === 2 ? 'SEND THEIR BOLTS BACK · ' + S.rem.filter(r => r.dead).length + ' / ' + S.rem.length : null; },
@@ -59,7 +62,7 @@ export default {
   end(){ clear(TW.s); },
 };
 function clear(S){ S.phase = 0; for (const m of S.mesh || []) m.visible = false; S.rem = []; if (S.foe) giveFoe(S.foe); }
-function pop(x, y, z){
+export function pop(x, y, z){
   const at = V3(x, y, z);
   burst(at, 0xffb060, 12, 5, 3, 0.7); burst(at, 0x9a9ea6, 8, 4, 3, 0.8); sparks(at, 0xffffff, 8, 9, { life: 0.3, size: 0.3 });
   event('pop', at); SFX.zap(at);
@@ -86,6 +89,15 @@ function run(tw, S, e, dt){
   }
   // up and at you
   const every = (tw.every ?? 2.1) * diffTellMul(), tell = (tw.tell ?? 0.55) * diffTellMul();
+  flyRemotes(S, dt, hp, { every, tell, spd: tw.spd, dmg: tw.dmg, src: e });
+  if (S.rem.every(R => R.dead)){ S.rem = []; S.phase = 0; S.next = G.gt + 8; openFoe(e, tw.open ?? 3, 'CAUGHT WATCHING'); return; }
+  if (S.t > (tw.stay ?? 18)){   // she calls them off
+    eventAll('whistle', V3(p.x, 1.7, p.z), { down: 1 }); for (const m of S.mesh) m.visible = false;
+    S.rem = []; S.phase = 0; S.next = G.gt + 8; showBanner('', 'SHE CALLS THEM OFF', 1.8); giveFoe(e, 0.4);
+  }
+}
+// one step of them, for whoever runs them: a dart, a light, a sting, and down when they are hit. hp: the hero they are after
+export function flyRemotes(S, dt, hp, o){
   S.rem.forEach((R, i) => {
     if (R.dead) return;
     if ((R.move -= dt) <= 0 && !(R.hot > 0)){   // a dart to a new spot round you
@@ -95,17 +107,12 @@ function run(tw, S, e, dt){
     const at = S.mesh[i] ? S.mesh[i].position : V3(R.x, R.y, R.z);
     if (R.hot > 0 && (R.hot -= dt) <= 0){
       const from = at.clone(), dir = V3(hp.x - from.x, hp.y + 1.35 - from.y, hp.z - from.z).normalize();
-      fireBolt(from.addScaledVector(dir, 0.35), dir, tw.spd ?? 18, tw.dmg ?? 6, false, true, e); SFX.foeShot(from, 'remote', true);
+      fireBolt(from.addScaledVector(dir, 0.35), dir, o.spd ?? 18, o.dmg ?? 6, false, true, o.src); SFX.foeShot(from, 'remote', true);
       const b = bolts[bolts.length - 1]; if (b) b.remote = i + 1;
-      R.shot = every * rand(0.85, 1.25);
-    } else if (!(R.hot > 0) && (R.shot -= dt) <= 0) R.hot = tell;
+      R.shot = o.every * rand(0.85, 1.25);
+    } else if (!(R.hot > 0) && (R.shot -= dt) <= 0) R.hot = o.tell;
     if (struck(at, S, i)){ R.dead = true; pop(at.x, at.y, at.z); floater(V3(at.x, at.y + 0.5, at.z), 'DOWN', '#ffe27a', 'key'); SFX.reward(1); }
   });
-  if (S.rem.every(R => R.dead)){ S.rem = []; S.phase = 0; S.next = G.gt + 8; openFoe(e, tw.open ?? 3, 'CAUGHT WATCHING'); return; }
-  if (S.t > (tw.stay ?? 18)){   // she calls them off
-    eventAll('whistle', V3(p.x, 1.7, p.z), { down: 1 }); for (const m of S.mesh) m.visible = false;
-    S.rem = []; S.phase = 0; S.next = G.gt + 8; showBanner('', 'SHE CALLS THEM OFF', 1.8); giveFoe(e, 0.4);
-  }
 }
 // has a hero done for it: a bolt sent back, the blade, a shove, or (a co-op partner) a hand on it
 function struck(at, S, i){

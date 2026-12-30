@@ -126,11 +126,12 @@ export function spareEnemy(e){
   addFocus(FOCUS.gainKill);
   return true;
 }
-/* WOODEN SABERS (game/wood.js): a partner with a saber who is beaten yields. It goes down on its knees, bows, and leaves the
+/* A SPARRING BOUT IN THE STORY (e.spar: data/missions.js `spar`) ends the same way, whatever the blades.
+   WOODEN SABERS (game/wood.js): a partner with a saber who is beaten yields. It goes down on its knees, bows, and leaves the
    floor. Nobody is asked to spare it: there was never a life in it. Anyone else is knocked down as ever, in one piece */
 const WOOD_BOW = 2.1;   // s on its knees
 function woodYield(e){
-  if (!woodOn() || !e.group.userData.saber || e.converted) return false;
+  if (!e.spar && (!woodOn() || !e.group.userData.saber) || e.converted) return false;
   e.hp = 0; e.exch = null; e.rallyT = 0; e.counterQueued = false; e.plan = null; e.windup = null; e.stunT = 0; e.skid = null; e.nudge = null;
   if (e.token) dropToken(e, true);
   if (!spareEnemy(e)) return false;

@@ -42,6 +42,8 @@ export const HAND_WORDS = {
   lightit: { jedi: 'TELL TAVI TO LIGHT IT', mando: 'LIGHT IT', trooper: 'LIGHT IT' },
   crossit: { jedi: 'CROSS BLADES', mando: 'CROSS BLADES', trooper: 'CROSS BLADES' },
   cutbraid: { jedi: 'CUT THE BRAID', mando: 'CUT IT', trooper: 'CUT IT' },
+  liftstone: { jedi: 'RAISE IT', mando: 'HEAVE IT UP', trooper: 'HEAVE IT UP' },   // (Vael's trials, and the knighting after them: data/knighting.js)
+  standup: { jedi: 'RISE', mando: 'RISE', trooper: 'RISE' },
   liftwith: { jedi: 'LIFT IT TOGETHER', mando: 'LIFT IT TOGETHER', trooper: 'LIFT IT TOGETHER' },
   call: { jedi: 'BREACH', mando: 'BLOW IT', trooper: 'CALL THE BREACH' },
   pry: { jedi: 'CUT THE HINGE', mando: 'PRY IT OPEN', trooper: 'PRY IT OPEN' },   // (the day you found Rook: data/missions-finding.js)

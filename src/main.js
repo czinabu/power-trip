@@ -544,7 +544,8 @@ import { queueMeditation } from './game/meditation.js';
 import { queueAbilityCards, abilityCardUp } from './ui/ability-card.js';
 Object.assign(window.GAME, { meditation: { queue: queueMeditation }, abilityCards: { queue: queueAbilityCards, up: abilityCardUp } });   // a form learned in a run: the unlock card and the loadout (game/meditation.js), for tests
 Object.assign(window.GAME, { finding: findingApi, word: { state: wordState } });   // the day you found Rook, and Rook himself (game/finding.js, game/rook.js), for tests
-Object.assign(window.GAME, { herRun: runState, steps: stepsState, roll: rollState, gateOpen: gateOpenness });   // the Jedi's story (game/her-run.js, game/steps.js), for tests
+import { knightingState } from './game/knighting.js';
+Object.assign(window.GAME, { knighting: knightingState, herRun: runState, steps: stepsState, roll: rollState, gateOpen: gateOpenness });   // the Jedi's story (game/her-run.js, game/steps.js), for tests
 Object.assign(window.GAME, { taviMeet: taviMeetApi, taviHome: taviHomeApi, warship: { state: warshipState, D: WARSHIP }, home: homeApi, dawn: dawnApi, docks: docksApi, quiet: quietApi, hand: handApi, friend: friendState });   // the end of the Mandalorian's story (game/homecoming.js), for tests
 import { trooperApi } from './game/trooper-story.js';
 Object.assign(window.GAME, { trooper: trooperApi, reach: reachState, returns: returnState });   // the ARC trooper's story, on the field (game/trooper-story.js), for tests

@@ -76,9 +76,7 @@ export const JEDI_CHAPTERS = {
     says: ['Training blades, first to yield. Ilsa is faster than you and knows it. She likes to wait before the third cut. Turn that one aside, then answer.'],
     lines: {
       duel: [rival(ILSA, 'Guard up. You always drop it when you are tired.')],
-      clear: [say(ILSA, 'Fine. That one is yours. Do not get used to it.'),
-              say(VAEL, 'Enough for tonight, both of you. Ilsa, a word.'),
-              say(ILSA, 'Not tonight, Master. I have somewhere to be.')] } },
+      clear: [say(VAEL, 'Get some sleep, Knight. It will be morning before either of us is ready.')] } },   // (what she says as she goes, and the knighting: data/knighting.js)
   siege: {
     brief: ['They are on the pilgrim road, and the gate will not hold them all night.', 'Ilsa is on the steps already. Go and stand with her.'],
     arena: { pilgrimGate: true },   // (world/pilgrim-gate.js: the old way in from the city, shut for now)

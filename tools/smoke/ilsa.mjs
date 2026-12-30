@@ -38,6 +38,27 @@ const install = () => {
   const through = (id, why, each) => { const asked = new Set(); need(until(() => H().id !== id, 60 * 90, tick(() => { const b = H().P && H().P.beats[H().i]; if (b && b.ask && GAME.work().at && !asked.has(H().i)){ asked.add(H().i); f(); } return each && each(b); })), why + ': it never ends (' + H().i + ')'); return asked.size; };
   const past = (id, why) => { step(3, tick()); hold(true); need(until(() => H().id !== id, 100, tick()), why + ': F held, and it goes on'); hold(false); step(3, tick()); };
 
+  // THE LAST LESSON: she yields and walks out, nobody is asked whether she lives, Vael has three things for you to do, and he makes a
+  // Knight of you. how: by hand, left alone, or held past
+  const lesson = (how) => {
+    const K = () => GAME.knighting(), over = (why) => { need(until(() => M().won || closing(), 60 * 20, tick()), why + ', and the chapter never ends'); free(why); need(!K().R.rem.some(r => !r.dead), 'a remote is still up'); };
+    chapter('last-lesson', 0); need(until(() => T.foe() && T.foe().state !== 'spawn', 900, tick()), 'she never came'); const e = T.foe(); hit(e, e.hp * 0.9, 0); step(4, tick()); need(e.state !== 'yield', 'you are asked whether she lives'); hit(e, 99999, 0);
+    need(e.state === 'spared' && !e.rag, 'she fell (' + e.state + ')'); need(until(() => i() === 1 && K().her, 60 * 12, tick()), 'she never got up'); need(K().vael, 'where is he?');
+    if (how === 'past'){ for (const n of [1, 2]){ need(i() === n, 'at ' + i()); if (!o()) until(o, 400, tick()); GAME.skipObjective(); until(() => i() !== n, 60, tick()); } until(o, 400, tick()); K().n = 3; K().st = 'close'; K().t = 9; need(until(() => H().id === 'knighting', 60 * 14, tick()), 'no knighting'); past('knighting', 'the knighting'); return over('past it'); }
+    // the remotes
+    need(until(() => K().st === 'fly', 60 * 40, tick()), 'nothing to turn (' + K().st + ')'); said(/I have somewhere to be/, 'she didn\'t say so'); const hp0 = player.hp, t0 = G.gt;
+    const guard = () => { const B = GAME.bolts.filter(b => !b.friendly && b.life > 0).sort((a, b) => T.dist(a.mesh.position) - T.dist(b.mesh.position))[0], R = K().R.rem.find(r => !r.dead && r.hot > 0) || K().R.rem.find(r => !r.dead), at = B ? B.mesh.position : R; if (at) G.yaw = Math.atan2(at.x - P().x, at.z - P().z); const near = how === 'hands' && !!B && T.dist(B.mesh.position) < 4; if (near !== !!K().tap){ K().tap = near; document.dispatchEvent(new MouseEvent(near ? 'mousedown' : 'mouseup', { button: 2, bubbles: true })); } };
+    need(until(() => i() === 2, 60 * 150, tick(guard)), 'the remotes never end (' + K().st + ' ' + K().n + ')'); document.dispatchEvent(new MouseEvent('mouseup', { button: 2, bubbles: true })); note(how + ': remotes ' + (G.gt - t0).toFixed(0) + ' s'); if (how === 'hands'){ need(G.gt - t0 < 60, 'turning every bolt takes ' + (G.gt - t0).toFixed(0) + ' s'); said(/without the lamps/, 'the lamps stayed on'); } need(player.hp > 0, 'they put you down');
+    // the stones
+    need(until(() => K().st === 'lift', 60 * 20, tick()), 'no stones'); const t1 = G.gt; until(() => i() === 3, 60 * 260, tick(() => { if (how !== 'hands' || K().st !== 'lift') return hold(false); const d = K().stones[K().n].d.at; if (T.dist({ x: d[0], z: d[1] }) > 2) put(d[0] - 1.6, d[1] - 0.8); hold(true); })); hold(false);
+    need(i() === 3, 'the stones never end (' + K().st + ' ' + K().n + ')'); note(how + ': stones ' + (G.gt - t1).toFixed(0) + ' s'); need(!player.touch, 'his hand is still out'); if (how === 'hands') said(/heavier than I look/, 'he never sat on it');
+    // his blade
+    need(until(() => K().st === 'arm', 60 * 20, tick()), 'he never asks'); const t2 = G.gt; if (how === 'hands'){ step(80, tick()); need(K().st === 'arm', 'he swings at a lit blade'); T.key('z', 'KeyZ'); need(until(() => K().st === 'tell', 60 * 12, tick()), 'he never comes (' + K().st + ')'); put(P().x + 1.2, P().z); step(4, tick()); need(K().n === 0 && K().st === 'rest', 'you moved, and it counts'); }
+    need(until(() => H().id === 'knighting', 60 * 130, tick()), 'he never knights you (' + K().st + ' ' + K().n + ')'); note(how + ': still ' + (G.gt - t2).toFixed(0) + ' s'); if (how === 'hands') said(/You decided I would/, 'what it was for');
+    const asks = how === 'hands' ? through('knighting', 'the knighting') : (need(until(() => H().id !== 'knighting', 60 * 120, tick()), 'left alone, it never ends'), 2); need(asks === 2, 'you kneel and you rise, and it asked ' + asks); said(/By the right of the Council/, 'he never said it'); said(/Rise, Knight/, 'nor that'); said(/I asked her to be/, 'and where is she?'); over(how);
+    need(!enemies.length, 'somebody is still on the floor'); need(until(() => shared.levelPhase === 'chapterdone', 60 * 10, tick()), 'a walk after it (' + shared.levelPhase + ')');
+  };
+
   window.PLAYS = {
     // HER RUN, IN THE DOJO: one, two, a wait, three, called as they come, and there is an answer to it
     run(){
@@ -47,6 +68,8 @@ const install = () => {
       player.blockHeld = false; need(cuts.length >= 3, 'three cuts, and there were ' + cuts.length); const [a, b, c] = cuts; note('one, two in ' + (b - a).toFixed(2) + ' s, and the third ' + (c - b).toFixed(2) + ' s after'); need(c - b > (b - a) * 1.25, 'she doesn\'t wait for the third');
       need(!e.dead, 'she is dead of it'); hit(e, 99999, 0); need(until(() => M().won || i() > 0 || G.mode !== 'play', 60 * 20, tick()), 'beaten, and the lesson goes on'); need(R.st === 'off' || R.st === 'idle', 'her run outlived it');
     },
+    // THE LAST LESSON, ALL OF IT: done by hand, left alone (each lets you by), and held past
+    lesson: () => lesson('hands'), lessonlate: () => lesson('alone'), lessonpast: () => lesson('past'),
     // THE TEMPLE STEPS: she is beside you, leaves you the third of a big one, and goes in at the gate that opens
     steps(){
       chapter('siege'); const X = GAME.steps(); need(until(() => X.st === 'first' && mate(ILSA), 600, tick()), 'it is at ' + X.st); need(mate(ILSA) && mate(VAEL), 'she isn\'t here'); const w0 = G.wave;

@@ -113,8 +113,9 @@ export function tryFinisher(target, input = null){
   if (woodOn() && cut?.pat.id === 'thrust') cut = { ...cut, pat: anglePattern(CUT_ANGLE.keys.forward, cut.h) };
   const e = target || finishTarget();
   if (!e) return false;
+  if (e.spar && cut?.pat.id === 'thrust') cut = { ...cut, pat: anglePattern(CUT_ANGLE.keys.forward, cut.h) };
   if (!target && Math.random() < slipChance(e)){ slip(e); return false; }
-  const form = finisherForm(), D = woodOn() ? blunt(finisherDef(form)) : finisherDef(form);
+  const form = finisherForm(), D = woodOn() || e.spar ? blunt(finisherDef(form)) : finisherDef(form);
   const at = e.group.position, from = playerPos();
   const far = Math.hypot(at.x - from.x, at.z - from.z) - (e === shared.boss ? CONTACT.boss : bodyRadius(e, from)) - (D.beats[0].gap ?? FIN.rail.gap);
   const open = D.beats[0].travel === 'past' ? 1 : 1 + Math.max(0, far - FIN.rail.near) * FIN.rail.stride;

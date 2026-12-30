@@ -97,8 +97,20 @@ export const MOBILITY = {
       swingMove: 1.0,
       dashSpeed: 1.2,     // the acrobat's dash carries ~20% farther, enough to cross the stalker ring
     },
-    niman: {   // the balance: a plain step, and the cheapest way into a Force dash
+    niman: {   // the balance: a plain step, and an easy way into a Force dash
       charges: 2, recharge: 0.9, dashCost: 0.6,
+      airControl: 1.0, airDmg: 1.0, airParry: false, evadeIframes: 1.0,
+      step: { dist: 2.4, iframes: 1.05, cd: 1.0, stam: 1.0 },
+      swingMove: 1.15,
+    },
+    staff: {    // both ends take room to turn: Niman's step, a steady dash
+      charges: 2, recharge: 1.0, dashCost: 1.0,
+      airControl: 1.0, airDmg: 1.0, airParry: false, evadeIframes: 1.0,
+      step: { dist: 2.4, iframes: 1.05, cd: 1.0, stam: 1.0 },
+      swingMove: 1.15,
+    },
+    jarkai: {   // two blades, the same feet
+      charges: 2, recharge: 1.0, dashCost: 1.0,
       airControl: 1.0, airDmg: 1.0, airParry: false, evadeIframes: 1.0,
       step: { dist: 2.4, iframes: 1.05, cd: 1.0, stam: 1.0 },
       swingMove: 1.15,

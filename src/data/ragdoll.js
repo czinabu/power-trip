@@ -18,7 +18,7 @@ export const RAG = {
   grip: 0.55,         // how much a part's slide on the floor is held each step (0 ice .. 1 stuck)
   bounce: 0.12,
   drag: 0.35,         // the air's hold on the limbs, a second
-  slack: { from: 0.9, drag: 5 },   // down and this long gone: the limbs settle heavily, no squirming
+  slack: { from: 0.9, drag: 5, more: 6 },   // down and this long gone: the limbs settle heavily, no squirming
   spin: 9,            // rad/s, the most he turns
   sleep: { under: 0.16, for: 0.22, most: 4 },   // still (m/s) for this long: he lies there, and nothing more is worked out
   down: 0.42,         // the chest and hips lower than this (m): he is down (what waits on a body falling waits for this)

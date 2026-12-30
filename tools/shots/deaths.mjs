@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // DEATHS (testing only): films how a felled foe goes down, on a held clock (1/60 s a frame), so two builds can be compared.
 //   npm run build && node tools/shots/deaths.mjs <out-dir> [scenes]      (DIST=<an index.html> films another build)
-//   scenes: shot, behind, run, cut, kick, push, lost (an arm), head, crowd (default all) · TYPE=<enemy type> · MAP=<a sandbox map> · EVERY=<n> keeps every nth frame · FRAMES=<n>
+//   scenes: shot, behind, run, cut, kick, push, lost (an arm), head, half (cut in two), leg, crowd (default all) · TYPE=<enemy type> · MAP=<a sandbox map> · EVERY=<n> keeps every nth frame · FRAMES=<n>
 //   W, H the picture's size · FOV how wide · FAR how far off the camera stands
 // Writes <out-dir>/<scene>/NNN.jpg, and prints how each body moved: when it was down, when it was cleared, the draw calls.
 import { chromium } from 'playwright';
@@ -56,6 +56,7 @@ await page.evaluate(([type, fov, far]) => {
   const kill = (e, s, i = 0) => { const g = e.group.position; e.hp = 1; const at = new V(g.x + 0.1, 1.45, g.z + 0.2);
     if (s === 'shot' || s === 'behind' || s === 'run') GAME.damageEnemy(e, 40, dir.clone(), 4, false, false, { shot: true, at, zone: 1, cut: new V(0.4, 0, -1), fall: 'drop' });
     else if (s === 'cut') GAME.damageEnemy(e, 40, dir.clone(), 6, false, false, { blade: true, shove: 4, at, zone: 1, cut: new V(1, -0.5, 0) });
+    else if (s === 'half' || s === 'leg'){ GAME.damageEnemy(e, 40, dir.clone(), 6, false, false, { blade: true, shove: 4, at, zone: 1, cut: new V(1, 0, 0) }); const bit = s === 'half' ? 2048 : 16; GAME.scars.applyCuts(e, bit, dir.clone(), [GAME.scars.placeAt(e, bit, 0.5, new V(0, 1, 0))]); }
     else if (s === 'kick') GAME.damageEnemy(e, 40, dir.clone(), 6, false, false, { launch: false, drop: true });
     else if (s === 'push') GAME.damageEnemy(e, 40, dir.clone(), 20, false, false, { power: 'push' });
     else if (s === 'lost' || s === 'head'){ GAME.damageEnemy(e, 40, dir.clone(), 6, false, false, { blade: true, shove: 4, zone: s === 'head' ? 2 : 1, at: new V(g.x, s === 'head' ? 1.95 : 1.5, g.z + 0.2), cut: new V(1, 0, 0) }); }

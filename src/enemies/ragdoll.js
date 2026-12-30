@@ -87,7 +87,9 @@ function begin(e, pinned){
     link(HAND + i, HIPS, 0.4, 0.2, 9, 1 * s); link(ELB + i, HIPS, 0.4, 0.3, 9, 1 * s); link(HAND + i, CHEST, 0.4, 0.24, 9, 1 * s);   // arms outside the trunk
   }
   link(HEAD, HIPS, 0.6, 0.72, 9, 1.2 * ls); link(KNEE, KNEE + 1, 0.6, 0.17, 9, 1 * s); link(FOOT, FOOT + 1, 0.6, 0.15, 9, 1 * s);
-  // a part a blade took weighs nothing and rests on nothing
+  // (cut in two: the legs are held by nothing above the hips)
+  if (u.chest.userData.cut || u.chest.userData.off) S.links = S.links.filter(([a, b]) => (a < SHO + 6 && a !== HIPS) === (b < SHO + 6 && b !== HIPS) || a === HIPS && b === CHEST);
+  // a part a blade took weighs nothing and rests on nothing (but a trunk cut away still lies on the floor, unseen: below it, it would drag the legs about)
   const cut = (o, ...i) => { if (o && (o.userData.cut || o.userData.off)) for (const k of i) S.free[k] = true; };
   cut(u.thighL, KNEE, FOOT); cut(u.thighR, KNEE + 1, FOOT + 1); cut(u.shinL, FOOT); cut(u.shinR, FOOT + 1); cut(u.head, HEAD);
   cut(u.chest, CHEST, HEAD, SHO, SHO + 1, ELB, ELB + 1, HAND, HAND + 1);
@@ -158,7 +160,7 @@ function sim(S, dt){
 const floorY = [];
 function substep(S, h){
   const ease = clamp((S.t - RAG.open.from) / RAG.open.over, 0, 1);   // (a heap comes undone as he goes slack)
-  const { p, v, o, s, w } = S, G0 = RAG.gravity * (shared.gravMul ?? 1), tone = S.pinned ? 0 : clamp(1 - S.t / S.hold, 0, 1), drag = Math.exp(-(RAG.drag + (S.t > RAG.slack.from && !S.pinned && p[CHEST].y < 0.4 * s + floorY[CHEST] ? RAG.slack.drag : 0)) * h);
+  const { p, v, o, s, w } = S, G0 = RAG.gravity * (shared.gravMul ?? 1), tone = S.pinned ? 0 : clamp(1 - S.t / S.hold, 0, 1), drag = Math.exp(-(RAG.drag + (S.t > RAG.slack.from && !S.pinned && p[CHEST].y < 0.4 * s + floorY[CHEST] ? RAG.slack.drag * (1 + (S.t - RAG.slack.from) * RAG.slack.more) : 0)) * h);
   S.t += h;
   if (S.t > S.hold) topple(S, h);
   let had = 0, has = 0;   // the energy he moves with, before his joints have their say and after: they may only take it away
@@ -169,7 +171,7 @@ function substep(S, h){
     v[i].y -= G0 * (1 - held) * h; v[i].multiplyScalar(drag);
     had += v[i].lengthSq() / w[i];
     p[i].addScaledVector(v[i], h);
-    floorY[i] = S.free[i] ? -1e3 : groundAt(p[i].x, p[i].z, o[i].y + 0.12) + RADIUS[i] * s;
+    floorY[i] = S.free[i] && !S.free[CHEST] ? -1e3 : groundAt(p[i].x, p[i].z, o[i].y + 0.12) + RADIUS[i] * s;
   }
   for (let it = 0; it < RAG.solve; it++){
     for (const [a, b, shut, hi, k, more] of S.links){
@@ -236,6 +238,7 @@ function joints(S){
     _c.normalize();
     const off = _b.sub(_d.copy(_a).multiplyScalar(t)).dot(_c), need = 0.02 * s;
     if (off < need && w[KNEE + i]){ const m = (need - off) * 0.5; K.addScaledVector(_c, m); F.addScaledVector(_c, -m * 0.5); if (w[HIP + i]) H.addScaledVector(_c, -m * 0.3); }
+    if (S.free[CHEST]) continue;   // (no trunk to be held against)
     // the thigh behind the trunk's line, and out to the side
     _b.subVectors(K, H); const back = _b.dot(_z), len = 0.48 * s, lim = -0.3 * len; if (back < lim) apart(S, KNEE + i, HIPS, _z, (lim - back) * 0.5);
     const out = _b.dot(_x) * (i ? 1 : -1), wide = 0.55 * len, inn = -0.2 * len;

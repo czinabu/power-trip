@@ -3,7 +3,7 @@
 // game stepped by hand with the drawing off:
 //   road     played through in the campaign: nobody moves in the ash until the blade is lit, a patrol gets them down, three stones come up,
 //            eight go over and Bex doesn't, Bex taught (a press) and walking with other eyes, the yard, and the gate with its window lit
-//   carried  the other answer: F held gives it, and it isn't also a skip; the save keeps it, and the last page there is comes after
+//   carried  the other answer: F held gives it, and it isn't also a skip; the save keeps it, and chapter 4 comes after
 //   past     SKIP OBJECTIVE out of each part, a retry from each part, a blade never lit (they come on in the end), and another mission after
 // ONLY=road,past runs just those.   npm run build && npm run smoke:ash-road
 import { launchSimBrowser } from '../sim-browser.mjs';
@@ -61,8 +61,7 @@ const install = () => {
     carried(){
       here(); at(0); GAME.skipObjective(); river(); f(true); need(until(() => !shared.sceneAsk, 600), 'F held answers nothing'); step(150, hear); need(sceneOn('ashbex'), 'F still down from the answer goes past the rest of it'); f(false); crossed('carried');
       at(2); GAME.skipObjective(); last('carried');
-      need(until(() => card() && /To be continued/i.test(card().textContent), 60 * 120, () => { tidy(); shut(); if (card() && !/To be continued/i.test(card().textContent)) go(); if (GAME.calmTarget()){ const c = GAME.calmTarget(); T.walk(c.x, c.z, 6, 0.5); } }), 'no last page: ' + shared.levelPhase + ' ' + G.chapter);
-      const S = GAME.six.saved(); need(S && S.tale === 'six' && S.closed && GAME.six.over(), 'its save'); need(JSON.stringify(S).includes('"bex":"carried"'), 'the answer isn\'t kept'); go(); step(30); need(G.mode === 'menu', 'the way out goes nowhere: ' + G.mode);
+      onward(4, 'seven'); need(JSON.stringify(GAME.six.saved()).includes('"bex":"carried"'), 'the answer isn\'t kept');
     },
     past(){
       for (const k of [1, 2, 3]){ need(T.start('ash-road', k), 'part ' + k + ', by itself'); step(30); need(N().kids.length === 9 && (k < 2 || N().up === 3), 'not where they had got to: ' + k); }

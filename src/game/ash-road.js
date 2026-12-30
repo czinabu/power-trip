@@ -18,10 +18,7 @@ import { holdPoolLight, releasePoolLight } from '../fx/lights.js';
 import { sparks } from '../fx/ink.js';
 import { gust } from '../audio/director.js';
 import { S as SFX, sfx } from '../audio/sfx.js';
-import { makeEvacuee } from '../world/arenas/refuge.js';
 import { animateCivilian, reachArms } from '../enemies/civilian.js';
-import { facePoint } from '../enemies/outfit.js';
-import { EYE_AT } from '../enemies/detail.js';
 import { showBanner } from '../ui/banners.js';
 import { askTwo, dropTwo, twoWays } from '../ui/two-ways.js';
 import { makeBeacon, pulseMarker, setObjectiveHud } from './objectives.js';
@@ -34,6 +31,7 @@ import { answer } from './choices.js';
 import { makeFigure, stepFigure, dropFigure } from './cast.js';
 import { CUT_SPOTS } from '../data/recuts.js';
 import { NINE } from '../data/the-nine.js';
+import { nineChild, nineEyes } from './the-nine.js';
 import { ASH_ID, ROAD as W, HUD, WORDS, BEX, GATE } from '../data/ash-road.js';
 
 let API = { mark: (m) => m, unmark(){}, color: () => 0xffffff, send(){} };
@@ -72,18 +70,12 @@ function child(K, n){
 }
 // (made afresh for a scene, with their arms down)
 function body(q){
-  const was = q.m; q.m = makeEvacuee('youngling', q.K.seed); q.anim = {}; q.m.userData.noBake = true; q.m.rotation.order = 'YXZ'; q.m.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  const was = q.m; q.m = nineChild(q.K); q.anim = {};
   if (was){ q.m.position.copy(was.position); q.m.rotation.y = was.rotation.y; q.m.visible = was.visible; scene.remove(was); } scene.add(q.m);
   if (q.eyes) burningEyes(q);
 }
 const kid = (id) => N.kids.find(q => q.K.id === id);
-let eyeMat = null;
-function burningEyes(q){
-  q.eyes = true; const hd = q.m.userData.head; if (!hd || q.m.userData.sith) return; q.m.userData.sith = true;
-  const m = eyeMat = eyeMat || new THREE.MeshBasicMaterial({ color: 0xffb818, toneMapped: false });
-  for (const s of [-1, 1]){ const [x, y, z] = facePoint([EYE_AT[0] * s, EYE_AT[1], EYE_AT[2]]), e = new THREE.Mesh(new THREE.SphereGeometry(0.013, 12, 8).scale(1, 0.8, 0.4), m); e.position.set(x * 1.42, y * 1.42 - 0.055, z * 1.42);   // (a child's head: enemies/civilian.js)
-    e.userData.noBake = true; hd.add(e); }
-}
+const burningEyes = (q) => { q.eyes = true; nineEyes(q.m); };
 function place(i){
   for (const q of N.kids) scene.remove(q.m); N.kids = ORDER.map(child); N.d = 7;
   if (i >= 1) N.d = BANK;
@@ -187,7 +179,7 @@ export const RIVER_KIND = {
     if (N.st === 'over') return true;
     if (N.st === 'stones'){
       const k = N.up, [x, z] = k ? P.stones[k - 1] : EDGE, id = 'ashstone' + k; setMark(k ? P.stones[k - 1] : EDGE); if (N.mark) pulseMarker(N.mark, dt, G.gt);
-      offerWork({ id, x, z, r: 2.6, kind: 'hold', what: 'raise', time: 1.1 }); setObjectiveHud({ title: HUD.stones, status: k + ' OF 3', frac: k / 3 });
+      offerWork({ id, x, z, r: 2.6, kind: 'hold', what: 'raisestone', time: 1.1 }); setObjectiveHud({ title: HUD.stones, status: k + ' OF 3', frac: k / 3 });
       if (takeCall(id)){ raise(k); if (k === 2){ N.st = 'cross'; N.t = 0; setMark(null); say(WORDS.over); for (const q of N.kids) q.d = BANK - q.row * W.gap; } }
       return false;
     }

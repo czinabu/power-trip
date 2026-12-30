@@ -18,8 +18,9 @@ export const PLAN = {
   easy: 0.5,                          // a wrist's cost (wrist.js) below this is no strain at all
   hang: 1, ease: 25 * DEG, give: 32 * DEG,   // how much an elbow off its hang counts, how far off is nothing, and how fast it adds up past that
   body: 60, up: 42,                  // a metre of arm sunk in the body, summed along it; a metre of elbow over both its shoulder and its wrist
-  elbow: 7, move: 0.3,              // m/s an elbow goes with ease, and what going at that counts
+  elbow: 7, move: 1,              // m/s an elbow goes with ease, and what going at that counts
   turn: 16, roll: 0.35,              // rad/s a forearm turns over with ease, and the same for it
+  even: 2,                            // how often the way found is evened out over its neighbours
   rest: 1.5,                          // how much the guard's own elbow counts at the very end
 };
 const NQ = 18, NR = 9, DQ = Math.PI * 2 / NQ, R0 = -WRIST.most.roll, DR = 2 * WRIST.most.roll / (NR - 1), NS = NQ * NR, FRAME = 1 / 60;
@@ -56,12 +57,23 @@ function hand(ta){
   _fo.copy(fist).applyQuaternion(_q); _off.set(0, 0, 0).addScaledVector(_ix, _fo.x).addScaledVector(_f, -_fo.y).addScaledVector(_iz, _fo.z);
   return o.cost;
 }
+// how deep the arm lies in his neck and the slope of the shoulders beside it, which the column of the trunk leaves open (ik.js TORSO ends at the collar)
+const NECK = { lo: 0.24, hi: 0.54, r: 0.14 };
+function neckCost(S, E, T){
+  let c = 0;
+  for (let i = 3; i <= 18; i++){
+    const a = i <= 10 ? S : E, b = i <= 10 ? E : T, t = i <= 10 ? i / 10 : (i - 10) / 8, y = a.y + (b.y - a.y) * t;
+    if (y < NECK.lo || y > NECK.hi) continue;
+    const d = Math.hypot(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t); if (d < NECK.r) c += NECK.r - d;
+  }
+  return c;
+}
 // what the elbow where `ring` left it costs by itself
 function elbowCost(p, rest, w){
   const S = p.S; let c = 0;
   _n.set(HANG.x * arm, HANG.y, HANG.z).addScaledVector(_dn, -(HANG.x * arm * _dn.x + HANG.y * _dn.y + HANG.z * _dn.z)).normalize();
   c += PLAN.hang * (Math.max(0, Math.acos(clamp(_u.dot(_n), -1, 1)) - PLAN.ease) / PLAN.give) ** 2;
-  c += PLAN.up * Math.max(0, _E.y - Math.max(S.y + 0.02, _T.y - 0.04)) + PLAN.body * armCost(S, _E, _T);
+  c += PLAN.up * Math.max(0, _E.y - Math.max(S.y + 0.02, _T.y - 0.04)) + PLAN.body * (armCost(S, _E, _T) + neckCost(S, _E, _T));
   if (rest && w > 0){ _n.copy(rest).addScaledVector(_dn, -rest.dot(_dn)); if (_n.lengthSq() > 0.05) c += w * PLAN.rest * (1 - _u.dot(_n.normalize())); }
   return c;
 }
@@ -124,6 +136,15 @@ export function planArm(s, rev, pts, from, rest){
     let lo = cost(o.q, o.roll);
     for (const [x, y] of TRY){ const q = o.q + x * DQ * st, ta = clamp(o.roll + y * DR * st, -WRIST.most.roll, WRIST.most.roll), c = cost(q, ta); if (c < lo - 1e-6){ lo = c; o.q = q; o.roll = ta; } }
     moment(p, o.q, o.roll, null, 0); o.e.subVectors(_E, p.S);
+  }
+  // …and evened out over the frames about each: an elbow has a weight of its own
+  for (let m = 0; m < PLAN.even; m++){
+    let ax = out[0].e.x, ay = out[0].e.y, az = out[0].e.z, ar = out[0].roll;
+    for (let i = 1; i < n - 1; i++){
+      const o = out[i], b = out[i + 1], { x, y, z } = o.e, r = o.roll;
+      o.e.set((ax + 2 * x + b.e.x) / 4, (ay + 2 * y + b.e.y) / 4, (az + 2 * z + b.e.z) / 4); o.roll = (ar + 2 * r + b.roll) / 4;
+      ax = x; ay = y; az = z; ar = r;
+    }
   }
   return out;
 }

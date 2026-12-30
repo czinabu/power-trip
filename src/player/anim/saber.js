@@ -12,7 +12,7 @@ import { SABER_GUARDS, DUAL_GUARDS, SHOTO_GUARDS, SABER_SWINGS, SWING_STYLE, SWI
 import { AIR_GUARDS } from '../../data/agility.js';
 import { CUT_ANGLE } from '../../data/stances.js';
 import { DIM } from '../model/rig.js';
-import { solveArm, solveArmClear, reachCost, bodyCost, BODY_FIT, WRIST_RATE, WRIST_LIMITS, SWORD_WRIST, SECOND_WRIST, holdAim, gripAt, pointInChest, wristInChest, axisInChest, slerpDir, arcLerp } from './ik.js';
+import { poseNow, relRot, solveArm, solveArmClear, reachCost, bodyCost, BODY_FIT, WRIST_RATE, WRIST_LIMITS, SWORD_WRIST, SECOND_WRIST, holdAim, gripAt, fistTo, pointInChest, wristInChest, axisInChest, slerpDir, arcLerp } from './ik.js';
 import { girdle, shoulderFor } from './girdle.js';
 import { holdIn, HOLD } from './cut-hold.js';
 import { planArm } from './arm-plan.js';
@@ -215,7 +215,7 @@ export const saberPose = {
   roll: 0, rollWant: 0,   // in a reverse-grip cut: how far the blade rolls under the fist rather than past the knuckles (reverseWrist)
   clear: new THREE.Vector3(), offClear: new THREE.Vector3(),   // how far the body turns the blade (and Jar'Kai's off blade) off the pose's own line (clearEase)
   far: 0,   // in a cut: how far from its shoulder a wrist may go this moment (anim/cut-hold.js); 0 in a guard
-  twoPole: new THREE.Vector3(-0.6, -0.8, 0), twoOwn: 0, offShown: new THREE.Vector3(-0.6, -0.8, 0),   // the second hand's elbow as the cut has it, how much of a say that gets, and the one it had last frame
+  twoPole: new THREE.Vector3(-0.6, -0.8, 0), twoOwn: 0, offShown: new THREE.Vector3(-0.6, -0.8, 0), offRig: null, offNew: false, offPlan: false,   // the second hand's elbow as the cut has it, how much of a say that gets, and the one it had last frame
   cross: 0, crossWant: 0,   // a two-handed cut carried across to the weapon side holds the hilt further out in front (SWING_STYLE.cross)
 };
 
@@ -656,6 +656,7 @@ export function swingPose(R, held, grip, form, sw){
   const at = cutAt(A, A, style, sw, held, k, saberPose.hand, saberPose.blade), { ph, a, b, t, ta, tw, rx, rt } = at, sp = sw.spin;
   // the elbows, and how far the forearms are turned over, as they were planned (anim/arm-plan.js)
   const P = A.plan, second = A.two ? saberPose.twoPole : A.off ? saberPose.offPole : null;
+  saberPose.offPlan = !!second;
   if (P){
     const x = THREE.MathUtils.clamp((k - P.k0) / P.dk, 0, P.n - 1e-4), i = Math.floor(x), u = x - i, roll = L => L[i].roll + (L[i + 1].roll - L[i].roll) * u;
     saberPose.pole.lerpVectors(P.R[i].e, P.R[i + 1].e, u); SWORD_WRIST.roll = roll(P.R);
@@ -1013,7 +1014,8 @@ export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
   if (dt > 0){ saberPose.vh.subVectors(saberPose.hand, saberPose.wasH).divideScalar(dt); saberPose.vb.subVectors(saberPose.blade, saberPose.wasB).divideScalar(dt); saberPose.wasH.copy(saberPose.hand); saberPose.wasB.copy(saberPose.blade); }
   R.chest.rotation.y = saberPose.twist + follow(R, held, dt);
   saberPose.armsRig = R;   // (this rig's arms were solved here this frame: anim/inertia.js leaves them be)
-  R.armR.quick = R.armL.quick = saberPose.far > 0 ? performance.now() : -1;   // (in a cut the elbows keep up with the hands)
+  saberPose.offRig = null;
+  R.armR.quick = saberPose.far > 0 ? poseNow() : -1; R.armL.quick = saberPose.far > 0 && saberPose.offPlan ? poseNow() : -1;   // (in a cut the arms go by their plan)
   const staff = !!(r && r.userData.staff);
   // the trunk the arms keep clear of, for this hero's build (model/index.js): the Jedi's, or the Mando's with the Darksaber
   const fit = R.chest.userData.bodyFit, F = fit && (r ? fit.jedi : fit.mando || fit.jedi);
@@ -1112,16 +1114,46 @@ export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
     pointInChest(R.chest, held.node, bladeAxis(held, _ax).multiplyScalar(staff ? -STAFF.off : -0.15), _grip); _t.copy(saberPose.off).lerp(_grip, two);
     offOnHilt(R, held, staff, two);
   }
+  saberPose.offRig = R; saberPose.offNew = true; offJoints(R).forEach((n, i) => _oq[i].copy(n.quaternion));
+}
+const offJoints = R => [R.armL.sh, R.armL.el, R.armL.wr], _oq = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()], _os = _oq.map(q => q.clone());
+/* THE SECOND HAND, LAST — two things move the hilt after both arms have taken it: the last clearing of the blade turns it in the
+   first fist (anim/bladeclear.js), and a change of move blends each arm by itself (anim/inertia.js). The second hand closes on it
+   again after each of them, where the hilt really lies, or it held air for two or three frames as a cut began, the blade at its
+   fastest. Not where another pose has taken that arm since it was solved (looked at once a frame, before the blend moves it too).
+   Says whether anything moved. */
+export function secondHand(R, held){
+  if (saberPose.offRig !== R || !held) return false;
+  const J = offJoints(R);
+  if (saberPose.offNew && J.some((n, i) => Math.abs(n.quaternion.dot(_oq[i])) < 0.999999)){ saberPose.offRig = null; return false; }
+  saberPose.offNew = false;
+  const two = saberPose.two * saberPose.reach, k = THREE.MathUtils.smoothstep(two, 0.6, 0.95), staff = !!(held.root && held.root.userData.staff);
+  if (k <= 0) return false;
+  pointInChest(R.chest, held.node, bladeAxis(held, _ax).multiplyScalar(staff ? -STAFF.off : -0.15), _grip); _t.copy(saberPose.off).lerp(_grip, two);
+  if (pointInChest(R.chest, R.armL.wr, _off2.copy(OFF_FIST), _gap).distanceToSquared(_t) < 0.004 * 0.004) return false;
+  J.forEach((n, i) => _os[i].copy(n.quaternion));
+  offOnHilt(R, held, staff, two, true);
+  if (saberPose.far > 0 && two > 0.9) for (let i = 0; i < 3; i++){   // (out of its reach: the hilt comes to it, as in applySaberPose, the blade as it points)
+    pointInChest(R.chest, R.armL.wr, _off2.copy(OFF_FIST), _gap).sub(_t);
+    if (_gap.lengthSq() < 0.006 * 0.006) break;
+    carryArm(R, R.armR, _gap);
+    pointInChest(R.chest, held.node, bladeAxis(held, _ax).multiplyScalar(staff ? -STAFF.off : -0.15), _grip); _t.copy(saberPose.off).lerp(_grip, two);
+    offOnHilt(R, held, staff, two, true);
+  }
+  if (k < 1) J.forEach((n, i) => n.quaternion.slerpQuaternions(_os[i], n.quaternion.clone(), k));
+  return true;
 }
 const _off2 = new THREE.Vector3(), _gap = new THREE.Vector3();
-// the second fist to `_t` on the hilt as it lies, its elbow toward `_p`
-function offOnHilt(R, held, staff, two){
+// the second fist to `_t` on the hilt as it lies, its elbow toward `_p`, or (`stay`) where it is
+function offOnHilt(R, held, staff, two, stay){
   axisInChest(R.chest, held.node, bladeAxis(held, _ax), _bd);
   if (staff) _bd.negate();   // (on the staff the off hand faces the far blade: the two fists hold the hilt as a pole)
-  gripAt(R, R.armL, _t, _p, OFF_FIST, () => {
+  const aim = () => {
     holdAim(R.chest, R.armL.wr, null, _ax.copy(Y).applyQuaternion(OFF_FLIP), _bd, OFF_REST_Q, null, null, saberPose.far > 0 ? SECOND_WRIST : WRIST_LIMITS, undefined, saberPose.far > 0 ? WRIST_SNAP : WRIST_RATE);
     if (two < 0.99) R.armL.wr.quaternion.slerp(IDQ, 1 - two);
-  }, two);   // (not eased: this fist has to stay closed on the main hilt through the fastest cut)
+  };
+  if (stay) fistTo(R, R.armL, _t, OFF_FIST, aim, two);
+  else gripAt(R, R.armL, _t, _p, OFF_FIST, aim, two);   // (not eased: this fist has to stay closed on the main hilt through the fastest cut)
 }
 /* A HAND SET ON THE BACK (Makashi's off hand at rest): solveArmClear brings any wrist round from behind the body to beside it,
    which put this one inside his waist. A pose that asks for a hand clear behind the back gets it there: the plain solve,
@@ -1133,6 +1165,15 @@ function onBack(A, target, pole){
   _bs.copy(A.sh.quaternion); _be.copy(A.el.quaternion);
   solveArm(A, target, pole);
   A.sh.quaternion.slerpQuaternions(_bs, A.sh.quaternion.clone(), k); A.el.quaternion.slerpQuaternions(_be, A.el.quaternion.clone(), k);
+}
+// an arm moved by `by` (chest space), its hand turned as it was
+const _cw = new THREE.Quaternion(), _ce = new THREE.Quaternion(), _cp = new THREE.Vector3(), _cq = new THREE.Vector3();
+function carryArm(R, A, by){
+  _cw.copy(relRot(R.chest, A.wr, _ce)); wristInChest(R.chest, A, _cp).add(by);
+  A.el.updateWorldMatrix(true, false); pointInChest(R.chest, A.el, _cq.set(0, 0, 0), _cq).sub(A.sh.position);   // (its elbow by the side it is on)
+  solveArm(A, _cp, _cq.normalize());
+  A.el.updateWorldMatrix(true, false); A.wr.quaternion.copy(relRot(R.chest, A.el, _ce).invert()).multiply(_cw);
+  A.wr.updateWorldMatrix(true, true);
 }
 const _aim = new THREE.Vector3(), _bd = new THREE.Vector3();
 const TWO_POLE = new THREE.Vector3(-0.85, -0.5, -0.15).normalize(), TWO_CROSS = new THREE.Vector3(-0.3, -0.95, 0.1).normalize(), _room = new THREE.Vector3();

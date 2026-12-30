@@ -34,7 +34,7 @@ import { isDual, offGrip } from '../data/forms.js';
 import { pointBlankDrive, stockJab } from './trooper/setups.js';
 import { pistolPose, riflePose, rifleLowered, rifleRest, restGun, sprintArms } from './anim/guns.js';
 import { MIRROR, DIM, LEG_SCALE } from './model/rig.js';
-import { solveArm } from './anim/ik.js';
+import { inPose, solveArm } from './anim/ik.js';
 import { poseGadget, gadgetLean, gunTucked } from './anim/gadgetpose.js';
 import { bootsLegs } from './anim/boots.js';
 import { stepMandoMotion, mandoAir, mandoAirLegs, mandoAirBody, mandoArch, mandoArms, mandoNod, mandoLegJoin, handAct, NOD_HEAD } from './anim/mando-motion.js';
@@ -62,7 +62,7 @@ import { stepHandoffs, handoffReset } from './anim/handoff.js';
 import { inertiaReset, inertiaApply } from './anim/inertia.js';
 import { driveReset, driveApply } from './anim/drive.js';
 import { isBlow, poseBlow } from './anim/blows.js';
-import { clearHeldBlades } from './anim/bladeclear.js';
+import { clearHeldBlades, holdOn } from './anim/bladeclear.js';
 import { armClear, armClearOff } from './anim/armclear.js';
 import { stepCloth } from './model/cloth.js';
 import { blink, gripHands, express } from './model/life.js';
@@ -80,7 +80,9 @@ import { litMeleeReset, stepLitMelee, litMeleeHips, litMeleeLegs, litMeleeOff, l
 
 const smooth01 = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
-export function animatePlayer(dt, pp, st, f, r, moving){
+// (one moment for all of it: anim/ik.js inPose)
+export function animatePlayer(dt, pp, st, f, r, moving){ inPose(() => wholePose(dt, pp, st, f, r, moving)); }
+function wholePose(dt, pp, st, f, r, moving){
   const dr = (cur, tgt, l) => cur + (tgt - cur) * Math.min(1, l*dt);
   // --- stance posture: distinct footwork & carriage, read even at a standstill ---
   // settled = idle or blocking (not mid-swing / flip / slam / channel)
@@ -140,6 +142,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   saluteHeld(R);
   inertiaApply(dt);   // a change of move blends in instead of snapping (anim/inertia.js)
   saluteHeld(R, true);   // ...but a salute's hilt still points where it did, whatever that did to the wrist
+  holdOn(R);   // ...and the second hand on the hilt again, where the blend has left it (anim/saber.js secondHand)
   mandoLegJoin(dt, R);   // ...and the Mandalorian's legs, handed back to the stride (anim/mando-motion.js)
   if (!isGunner()) acroSettle(dt, R, vis);
   // TURNING the eyes go first, the shoulders follow, the hips come round last: the turn's speed leads the head and the

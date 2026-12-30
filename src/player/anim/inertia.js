@@ -104,6 +104,12 @@ export function inertiaShown(){
   for (const t of S.tracks) if ((t.arm || t.trunk) && t.seen >= 2){ t.node.quaternion.copy(t.out); t.ang = t.vel = 0; }
 }
 
+// an arm posed again after the blend is what was shown of it
+export function inertiaNote(arm){
+  const S = player._inertia;
+  if (S && S.rig === player.rig) for (const t of S.tracks) if (t.has && (t.node === arm.sh || t.node === arm.el || t.node === arm.wr)) t.out.copy(t.node.quaternion);
+}
+
 // drop every blend in flight (a cutscene's cut, a new life, a hero swap): the next frame is the pose's own
 export function inertiaClear(){
   const S = player._inertia;
@@ -288,6 +294,7 @@ function gripPoint(entry, local, k, out){
 }
 function gripScale(R, pair){
   const hilt = player.saberHand, blade = player.saberBladeRoot;
+  if (saberPose.offRig === R) return 1;   // (the second hand is put back on the hilt after the blend: anim/saber.js secondHand)
   if (pair.length !== 2 || isGunner() || !hilt || !blade || hilt.parent !== R.sockets.handR ||
       blade.userData.dual || saberPose.two * saberPose.reach < 0.75) return 1;
   // The marker is on the blade/hilt hierarchy, so its exact wrist-space

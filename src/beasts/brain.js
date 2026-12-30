@@ -71,7 +71,7 @@ const WINDS = { coil: 1, bite: 1, paw: 1, charge: 1, toss: 1, swipe: 1, slam: 1 
 const packOf = (e) => enemies.filter(o => !o.dead && o.t === e.t && o.pack === e.pack);
 const fair = (o) => !o.dead && !o.converted && o.state !== 'spawn' && !o.t.beast && !o.t.fly && !o.champion && !o.fin && !o.warbringer && !o.yielding && o.ward == null && !o.dmgRule && !o.veil;
 // a trapper's own (enemies/ways/trapper.js): while he is up it goes for heroes and theirs, and leaves his people be
-const led = (e) => !!e.master && !e.master.dead;
+const led = (e) => !!e.solo || (!!e.master && !e.master.dead);   // (solo: it has eyes for a hero and nobody else, game/thane-hunt.js)
 const alive = (T) => !!T && (T.kind === 'hero' ? huntable(T.o) : T.kind === 'ally' ? T.o.hp > 0 && T.o.state !== 'down' && allies.includes(T.o) : fair(T.o) && enemies.includes(T.o));
 const soothed = (e) => (e.sootheT || 0) > G.gt;
 const as = (kind, o) => ({ kind, o, pos: kind === 'hero' ? o.pos : o.group.position, r: 0.45 });

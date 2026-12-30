@@ -134,7 +134,8 @@ STEPS.lamp = {
 alsoEye(() => { const L = C.on && C.L; return L && L.v > 0.02 ? { v: L.v, t: L.v > 0.6 ? 'HE KNOWS' : 'HE HEARD SOMETHING' } : null; });
 function drawLamp(){
   const L = C.L, e = L && byNid(L.nid), lit = !!e && (L.mode === 'up' || L.mode === 'warn'); if (C.beam) C.beam.visible = lit; if (!lit) return;
-  if (!C.beam){ C.beam = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 0.12, 30, 20, 1, true).translate(0, 15, 0), new THREE.MeshBasicMaterial({ color: 0xffe6a8, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); C.root.add(C.beam); }
+  if (!C.beam){ const cone = new THREE.CylinderGeometry(3.4, 0.12, 30, 20, 6, true).translate(0, 15, 0), P = cone.attributes.position; cone.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: P.count * 3 }, (_, i) => (1 - P.getY((i / 3) | 0) / 30) ** 1.6), 3));   // (it thins to nothing at the top)
+    C.beam = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: 0xffe6a8, vertexColors: true, transparent: true, opacity: 0.17, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); C.root.add(C.beam); }
   const g = e.group, up = L.mode === 'up' ? 1 : smooth(L.t / LAMP.warn); C.beam.position.set(g.position.x, g.position.y + 1.5, g.position.z); C.beam.rotation.set((1 - up) * 1.2 + Math.sin(C.t * 1.9) * 0.16 * up, g.rotation.y, Math.sin(C.t * 1.3) * 0.2 * up, 'YXZ'); C.beam.scale.y = 0.2 + 0.8 * up;
 }
 
@@ -194,12 +195,13 @@ function machine(dt){
 }
 CRASH.on = (e, x, z) => { if (C.on && host() && C.step && C.step.kind === 'ram' && e.nid === C.horn && Math.abs(x - FX) < RAM.hx && Math.abs(z - FZ) < RAM.hz){ C.back = true; all('ram', { n: C.hits + 1, x, z }); } };
 STEPS.ram = {
-  begin(s){ C.step = s; C.hits = 0; C.horn = null; C.rest = 0; C.back = false; }, end(){ C.step = null; const e = host() && byNid(C.horn); if (e){ e.freed = true; quitField(e); } C.horn = null; },
+  begin(s){ C.step = s; C.hits = 0; C.horn = null; C.rest = 0; C.back = C.ran = false; }, end(){ C.step = null; const e = host() && byNid(C.horn); if (e){ e.freed = true; quitField(e); } C.horn = null; },
   step(dt, H){
     if (!BEAST_KIT.in) return true; if (C.hits >= RAM.n) return C.broke > 2.6;
     const e = byNid(C.horn);
-    if (!e){ if (C.horn != null){ C.horn = null; C.rest = 6; all('word', { a: 'THE GREATHORN IS GONE', b: 'There is another one at the edge of the stumps.', s: 3 }); } if (far(H, ...RAM.at) < 60 && (C.rest -= dt) <= 0){ const o = letOut('greathorn', ...RAM.from); if (!o) return true; o.hp = o.maxHp = Math.round(o.maxHp * RAM.hp); mind(o).home = { x: RAM.from[0], z: RAM.from[1] }; C.horn = o.nid; C.look = 2; } return false; }
-    const M = mind(e); if (C.back && M.do === 'hunt'){ C.back = false; M.do = 'go'; M.t = M.T = 9; M.n = 0; M.pathT = 0; M.spot = { x: RAM.from[0], z: RAM.from[1] }; }   // (it backs off, for another run at you)
+    if (!e){ if (C.horn != null){ C.horn = null; C.rest = 6; all('word', { a: 'THE GREATHORN IS GONE', b: 'There is another one at the edge of the stumps.', s: 3 }); } if (far(H, ...RAM.at) < 60 && (C.rest -= dt) <= 0){ const o = letOut('greathorn', ...RAM.from, { solo: true }); if (!o) return true; o.hp = o.maxHp = Math.round(o.maxHp * RAM.hp); mind(o).home = { x: RAM.from[0], z: RAM.from[1] }; C.horn = o.nid; C.look = 2; } return false; }
+    const M = mind(e); if (M.do === 'charge') C.ran = true; else if (C.ran && M.do === 'hunt'){ C.ran = false; C.back = true; }   // (a run that missed counts too: from beside the machine it would only ever go past it)
+    if (C.back && M.do === 'hunt'){ C.back = false; M.do = 'go'; M.t = M.T = 9; M.n = 0; M.pathT = 0; M.spot = { x: RAM.from[0], z: RAM.from[1] }; }   // (it backs off, for another run at you)
     if ((C.look -= dt) <= 0){ C.look = 1; const h = nearestHero(e.group.position, 34); if (h && (M.do === 'graze' || (M.do === 'hunt' && (!M.tgt || M.tgt.kind !== 'hero')))){ wrong(e, 'hero', h); M.tgt = { kind: 'hero', o: h, pos: h.pos, r: 0.45 }; } else if (h && M.do === 'hunt') M.mad = G.gt; }
     return false;
   },
@@ -263,7 +265,7 @@ function clearCast(){ const A = C.cast; if (!A) return; for (const a of A.men) i
 /* the eyes round the camp, more of them with every horn, and the light going */
 const EYES = 28, M4 = new THREE.Matrix4(), V = new THREE.Vector3(), SC = new THREE.Vector3(), QT = new THREE.Quaternion();
 function drawEyes(dt){
-  const Q = questStep('worth'), t = C.show ? C.show.t : 0, n = Q ? Q.i === 0 ? Q.got.length : Q.i === 1 ? 3 : 0 : 0, k = t > QUIT.dark ? Math.max(0, 1 - (t - QUIT.dark) / 6) : 1; if (Q && Q.i < 2 && n > (C.blown || 0)){ const me = playerPos(); event('horn', V3(CX + (me.x - CX) * 0.8, 3, CZ + (me.z - CZ) * 0.8), {}); } C.blown = n; C.seen += (n - C.seen) * Math.min(1, dt * 0.9); if (C.seen < 0.01) C.seen = 0; C.dim = Math.min(0.86, C.seen * 0.29) * k;
+  const Q = questStep('worth'), t = C.show ? C.show.t : 0, n = Q ? Q.i === 0 ? Q.got.length : Q.i === 1 ? 3 : 0 : 0, k = t > QUIT.dark ? Math.max(0, 1 - (t - QUIT.dark) / 6) : 1; if (Q && Q.i < 2 && n > (C.blown || 0)){ const me = playerPos(); event('horn', V3(CX + (me.x - CX) * 0.8, 3, CZ + (me.z - CZ) * 0.8), {}); } C.blown = n; C.seen += (n - C.seen) * Math.min(1, dt * 0.9); if (C.seen < 0.01) C.seen = 0; C.dim = Math.min(0.72, C.seen * 0.24) * k;
   if (!C.seen || Math.hypot(playerPos().x - CX, playerPos().z - CZ) > 120){ if (C.eyes) C.eyes.m.visible = false; return; }
   if (!C.eyes){ const R = rng(717), at = Array.from({ length: EYES * 3 }, (_, i) => { const a = R() * 6.28, r = 32 + R() * 9; return { x: CX + Math.sin(a) * r, z: CZ + Math.cos(a) * r, a, y: R() < 0.25 ? 2.4 + R() * 1.4 : 0.7 + R() * 0.5, k: R() * 9, g: Math.floor(i / EYES) }; }); C.eyes = { at, m: new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 5), new THREE.MeshBasicMaterial({ color: 0xffd46a, toneMapped: false, fog: false }), at.length * 2) }; C.eyes.m.frustumCulled = false; C.root.add(C.eyes.m); }
   C.eyes.m.visible = true; C.eyes.at.forEach((e, i) => { const on_ = clamp((C.seen - e.g) * 1.6, 0, 1) * k, s = 0.085 * on_ * (e.y > 2 ? 1.5 : 1), shut = (C.t * 0.23 + e.k) % 1 < 0.035 ? 0.08 : 1, w = e.y > 2 ? 0.3 : 0.14; for (const j of [0, 1]) C.eyes.m.setMatrixAt(i * 2 + j, M4.compose(V.set(e.x + Math.cos(e.a) * (j ? w : -w), e.y, e.z - Math.sin(e.a) * (j ? w : -w)), QT, SC.set(s, s * shut, s))); }); C.eyes.m.instanceMatrix.needsUpdate = true;

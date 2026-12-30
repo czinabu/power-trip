@@ -30,7 +30,7 @@ export function beastFor(e){
   for (const h of players) if (huntable(h) && flat(p, h.pos) < W.near) return null;
   let bd = e.t.ranged ? W.ranged : W.melee;
   for (const o of enemies){
-    if (!isBeast(o) || o.dead || !o.riled || (o.master && !o.master.dead)) continue;
+    if (!isBeast(o) || o.dead || !o.riled || o.solo || (o.master && !o.master.dead)) continue;
     const d = flat(p, o.group.position); if (d >= bd) continue;
     let on = 0; for (const q of enemies) if (q !== e && !q.dead && (q.beastTgt === o || q.beast === o && q.beastT > G.gt)) on++;
     if (on >= W.max) continue;

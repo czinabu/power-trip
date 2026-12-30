@@ -57,13 +57,13 @@ on('wd', (m) => { if (W.on && net.role === 'host') W.did.set(m.from, m); });
 /* ---------------- the beats ---------------- */
 const near = (b, H) => Math.min(...H.map(h => Math.min(...b.path.map(([x, z]) => Math.hypot(h.x - x, h.z - z)))));
 function sendOut(b, first){
-  const [a, c] = b.path, l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, ux = (c[0] - a[0]) / l, uz = (c[1] - a[1]) / l, was = G.waveTotal; G.waveTotal = zoneTier(a[0], a[1]);
+  const path = b.flip ? b.path.slice().reverse() : b.path, [a, c] = path, l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, ux = (c[0] - a[0]) / l, uz = (c[1] - a[1]) / l, was = G.waveTotal; G.waveTotal = zoneTier(a[0], a[1]);
   const k = first ? Math.random() * 0.7 : 0;   // (as you land they are already somewhere along it)
   b.foes = b.foesOf.map((type, i) => {
     const side = b.foesOf.length < 2 ? 0 : i === 2 ? 0 : i ? 0.8 : -0.8, back = i === 2 ? 1.9 : 0, ox = uz * side, oz = -ux * side, d = Math.max(0, k * l - back);
     const x = a[0] + ux * d + ox, z = a[1] + uz * d + oz; spawnEnemy(type, V3(x, 0, z), { pack: 'b' + b.i, packN: b.foesOf.length, quiet: true });
     const e = enemies[enemies.length - 1]; e.state = 'chase'; e.st = 0; e.beat = b.i; e.group.position.set(x, groundAt(x, z, 2), z); e.group.rotation.y = Math.atan2(ux, uz);
-    e.patrol = { pts: b.path.map(p => [p[0] + ox, p[1] + oz]), k: 1, dir: 1, wait: back ? 0.9 : 0, pause: 4, spd: 1.45, face: null, sweep: 0.5, period: 7, look: null, alert: false };
+    e.patrol = { pts: path.map(p => [p[0] + ox, p[1] + oz]), k: 1, dir: 1, wait: back ? 0.9 : 0, pause: 4, spd: 1.45, face: null, sweep: 0.5, period: 7, look: null, alert: false };
     return e;
   });
   G.waveTotal = was;
@@ -81,7 +81,7 @@ function keep(H){
   if (W.hot > 0) return;   // (nobody goes out for a stroll in the middle of it: the district's own come instead)
   const cap = WATCH.cap[qualityLevel()] || WATCH.cap.medium;
   const next = W.beats.filter(b => !b.foes.length && b.rest <= 0).map(b => [near(b, H), b]).filter(([d, b]) => d < WATCH.reach && out + b.foesOf.length <= cap
-    && (first || H.every(h => Math.hypot(h.x - b.path[0][0], h.z - b.path[0][1]) > WATCH.clear || segBlockedTall(h.x, h.z, b.path[0][0], b.path[0][1], 2)))).sort((p, q) => p[0] - q[0])[0];
+    && (first || [false, true].some(f => { const q = b.path.at(f ? -1 : 0), ok = H.every(h => Math.hypot(h.x - q[0], h.z - q[1]) > WATCH.clear || segBlockedTall(h.x, h.z, q[0], q[1], 2)); if (ok) b.flip = f; return ok; }))).sort((p, q) => p[0] - q[0])[0];
   if (next) sendOut(next[1], first);
 }
 

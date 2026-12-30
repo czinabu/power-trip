@@ -18,6 +18,7 @@ import { fwd, rightV, playerPos, stance, maxHp, maxStam } from './helpers.js';
 import { focusRegenMul, updateFocus } from './jedi/focus.js';
 import { passiveForce } from './jedi/earn.js';
 import { mendComplete, updateJudgement, updateJumpAttack, updateCastWind } from './jedi/force.js';
+import { updateDread, updateDrain } from './jedi/sith.js';
 import { updateAirCut } from './jedi/aerial.js';
 import { updateGrasp } from './jedi/grasp.js';
 import { updateMandoCombat } from './mando/weapons.js';
@@ -145,6 +146,7 @@ function updatePlayerMeters(dt, pp, st){
     if (player.mendT <= 0) mendComplete();
   }
   updateJudgement(dt);
+  if (!isGunner()){ updateDread(dt); updateDrain(dt); }   // (a Sith's: jedi/sith.js)
   if (!isGunner()){ updateJumpAttack(dt); updateAirCut(dt); updateGrasp(dt); updateFormDodge(dt); updateCastWind(dt); }   // the jump attack's wind-up, the aerial cut, the Force grasp
   if (player.momentumT > 0){ player.momentumT -= dt; if (player.momentumT <= 0) player.momentumStacks = 0; }   // MOMENTUM boon decay
   updateFocus(dt);   // FORCE FOCUS meter (decay/ebb/tier-ups)

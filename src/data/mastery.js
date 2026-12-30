@@ -7,6 +7,7 @@ import { TROOPER } from './trooper.js';
 import { G, isGunner, isTrooper } from '../state.js';
 import { growPower } from './force-level.js';
 import { taughtRow } from '../game/teachings.js';
+import { MASTERY_SITH, masteryKey } from './force-sides.js';
 
 /* ============================================================
    POWER MASTERY — every ability you own can be mastered twice, by USING it in a fight (game/upgrades.js trainAbility).
@@ -92,9 +93,9 @@ export const MASTERY_TROOPER = [
     ranks:[ { ds:'+40% damage · +4 blasts', mul:{ dmg:1.4 }, add:{ blasts:4 } },
             { ds:'−35% cooldown · −20% energy', mul:{ cd:0.65, cost:0.8 } } ] },
 ];
-const BY_ID = Object.fromEntries([...MASTERY_JEDI, ...MASTERY_MANDO, ...MASTERY_TROOPER].map(m => [m.id, m]));
+const BY_ID = Object.fromEntries([...MASTERY_JEDI, ...MASTERY_SITH, ...MASTERY_MANDO, ...MASTERY_TROOPER].map(m => [m.id, m]));
 export function masterySet(){ return isTrooper() ? MASTERY_TROOPER : isGunner() ? MASTERY_MANDO : MASTERY_JEDI; }
-export function masteryRank(id){ return G.duel ? 0 : (G.mastery && G.mastery[id]) || 0; }   // (a duel: every power at base strength, game/duel-mode.js)
+export function masteryRank(id){ return G.duel ? 0 : (G.mastery && G.mastery[masteryKey(id)]) || 0; }   // (a duel: every power at base strength, game/duel-mode.js)
 
 // the ability's tuning with its mastery ranks applied. Built fresh on each call (a small copy), so live edits to
 // CFG / MANDO from the console still take effect.

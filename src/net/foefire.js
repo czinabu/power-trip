@@ -32,6 +32,8 @@ import { players } from '../player/players.js';
 import { bossBlowResult, spawnBossRing } from '../boss/boss.js';
 import { finaleNet, finaleHail, breakMove } from '../boss/finale.js';
 import { setAlight } from '../enemies/burning.js';
+import { fearAt, shrinkBack } from '../enemies/fear.js';
+import { forceLevel } from '../data/force-level.js';
 import { victory } from '../game/summary.js';
 import { coopMissionDone } from '../game/mission.js';
 import { sneakFromGuest } from '../game/infiltrate.js';
@@ -246,6 +248,13 @@ on('pw', (m) => {
   if (!asHost() && !asGuest()) return;
   partnerPower(partnerPuppet(m.from), m.k, m.c, m.r, m.h || 1, m.x, m.z, m.l || 1);
 });
+
+/* ---------------- a guest's DREAD (player/jedi/sith.js): the host's foes are the ones to lose their heads (enemies/fear.js) ---------------- */
+hooks.fear = (r, s) => { if (asGuest()) send({ t: 'fear', r: r2(r), s: r2(s), l: forceLevel() }); };
+const feared = {};
+on('fear', (m) => { if (!asHost()) return; const q = partnerMate(m.from); if (q && q.pos) fearAt(q.pos, m.r, m.s, m.l || 1, feared[m.from] ||= {}); });
+hooks.choke = (p, r) => { if (asGuest()) send({ t: 'choke', x: r2(p.x), z: r2(p.z), r }); };
+on('choke', (m) => { if (asHost()) shrinkBack({ x: m.x, z: m.z }, m.r); });
 
 /* ---------------- TEAM STRIKE: the host saw two heroes work one foe (game/teamstrike.js); every guest marks it too ---------------- */
 hooks.ts = (x, y, z) => { if (asHost()) send({ t: 'ts', x: r2(x), y: r2(y), z: r2(z) }); };

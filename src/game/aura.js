@@ -42,7 +42,7 @@ export function auraKill(){
   if (kills.length >= DR.kills && G.gt - dreadAt > DR.cd){ if (!(openT > G.gt)) hint(); openT = G.gt + DR.open; }
 }
 const DOWN = { spawn: 1, ragdoll: 1, fade: 1, grasped: 1, lock: 1, yield: 1, spared: 1, stasis: 1, knockdown: 1, getup: 1 };
-const scared = (e) => !e.dead && !e.converted && !e.t.officer && !e.t.beast && panics(e) && !DOWN[e.state] && !routed(e) && !(e.patrol && !e.patrol.alert) && !(e.way && e.way !== 'turned');
+export const scared = (e) => !e.dead && !e.converted && !e.t.officer && !e.t.beast && panics(e) && !DOWN[e.state] && !routed(e) && !(e.patrol && !e.patrol.alert) && !(e.way && e.way !== 'turned');
 function hint(){
   if (told == null){ try { told = +localStorage.getItem('sw_auratold') || 0; } catch(err){ told = 0; } }
   if (told >= DR.word || enemies.filter(e => scared(e) && near(e, wayOf() === 'blade' ? DR.ahead : DR.aheadGun)).length < DR.need) return;
@@ -80,19 +80,21 @@ export function scorned(at, dir){
   flashLight(0xffb060, 3, 4, c.clone(), 0.09); SFX.deflect(c.clone()); player.guardJolt = Math.max(player.guardJolt || 0, 0.5);
   return true;
 }
+// this one gives ground for T s (aweStep, below), firing as he goes when `fire` is set
+export function backOff(e, T, fire = 0){
+  if (e.token) dropToken(e);
+  if (e.aimLine) e.aimLine.visible = false;
+  e.volley = false; e.plan = null; e.troop = null; e.appr = null;
+  if (e.state !== 'chase'){ e.state = 'chase'; e.st = 0; e.group.userData.bodyMat.emissiveIntensity = 0; }
+  e.aweT = G.gt + T; e.aweX = null; e.routPace = 0; e.aweFire = fire; e.tokenRest = Math.max(e.tokenRest || 0, T + 0.3); e.openUntil = e.aweT;
+}
 // whoever of the rank and file is round p gives ground. Returns how many
 export function dread(p, way = 'blade'){
   const far = way === 'blade' ? DR.radius : DR.aheadGun, all = enemies.filter(e => !e.net && scared(e) && near(e, far, p)).sort((a, b) => a.group.position.distanceToSquared(p) - b.group.position.distanceToSquared(p));
   const quit = way === 'blast' ? Math.min(DR.quit.most, Math.ceil(all.length * DR.quit.part)) : 0, L = all.slice(quit);
   // at the trooper's word the nearest throw their weapons down, and are out of it
   all.slice(0, quit).forEach((e, i) => { if (e.token) dropToken(e); if (e.aimLine) e.aimLine.visible = false; e.group.userData.bodyMat.emissiveIntensity = 0; if (spareEnemy(e)) e.st = DR.quit.kneel + i * 0.25; if (i < 2) bark(e.group, AURA.yields[i], { color: '#cfe6ff' }); });
-  for (const e of L){
-    if (e.token) dropToken(e);
-    if (e.aimLine) e.aimLine.visible = false;
-    e.volley = false; e.plan = null; e.troop = null; e.appr = null;
-    if (e.state !== 'chase'){ e.state = 'chase'; e.st = 0; e.group.userData.bodyMat.emissiveIntensity = 0; }
-    const T = rand(...DR.time); e.aweT = G.gt + T; e.aweX = null; e.routPace = 0; e.aweFire = way === 'gun' && e.t.ranged ? rand(0.1, 0.5) : 0; e.tokenRest = Math.max(e.tokenRest || 0, T + 0.3); e.openUntil = e.aweT;
-  }
+  for (const e of L) backOff(e, rand(...DR.time), way === 'gun' && e.t.ranged ? rand(0.1, 0.5) : 0);
   const C = way === 'gun' ? AURA.scorned : AURA.cries;
   if (L.length) bark(L[0].group, C[cryN++ % C.length], { color: '#ffe27a' });
   if (L.length > 3) bark(L[L.length - 1].group, C[cryN++ % C.length], { color: '#ffe27a' });

@@ -485,7 +485,8 @@ export function updateHud(){
                 ['ab-throw','throw',abil('throw').cost],
                 ['ab-pull','pull',abil('pull').cost],['ab-judge','judge',abil('judge').cost],
                 ['ab-repulse','repulse',abil('repulse').cost],['ab-barrier','barrier',abil('barrier').cost],
-                ['ab-mend','mend',abil('mend').cost]];
+                ['ab-mend','mend',abil('mend').cost],
+                ['ab-dread','dread',abil('dread').cost],['ab-drain','drain',abil('drain').cost],['ab-lightning','lightning',abil('lightning').cost]];
   for (const [id, key, cost] of jediSlots) cdSlot(id, key, cost, baseCost(key));
   dashSlot(); rideSlot();
 }

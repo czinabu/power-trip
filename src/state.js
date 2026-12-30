@@ -172,9 +172,10 @@ const makePlayer = () => ({
   skills: {},   // id → rank taken in the skill tree
   judgeT: 0, judgeTick: 0, judgeTargets: [],
   barrierT: 0, mendT: 0, mendMax: 0.7,
+  judgeKind: 'judge', judgeHeld: 0, dreadT: 0, drainT: 0, drainOn: null,   // (a Sith's: jedi/sith.js)
   cancelT: -9, cancelDR: 0, swingLock: 0,   // swing-cancel system: riposte-window timestamp, brief DR, re-swing lockout
   runPhase: 0,
-  cds: { roll:0, push:0, slam:0, throw:0, dash:0, pull:0, judge:0, repulse:0, barrier:0, mend:0, rocket:0, flame:0, dark:0, birds:0, deto:0, grapple:0, missile:0, bacta:0, darkThrow:0, throwOff:0, airCut:0, airDodge:0, slide:0, scan:0, bshield:0, ion:0, breach:0, artillery:0, strafe:0 },
+  cds: { roll:0, push:0, slam:0, throw:0, dash:0, pull:0, judge:0, repulse:0, barrier:0, mend:0, dread:0, drain:0, lightning:0, rocket:0, flame:0, dark:0, birds:0, deto:0, grapple:0, missile:0, bacta:0, darkThrow:0, throwOff:0, airCut:0, airDodge:0, slide:0, scan:0, bshield:0, ion:0, breach:0, artillery:0, strafe:0 },
   saberPivot: null, saberHand: null, blade: null, rig: null,
   // mando
   fireCd: 0, firePistol: 1, firing: false, trigHeld: false, guardDropT: 0, jetActive: false, mandoParts: null, pistols: null, lockOn: false,

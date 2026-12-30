@@ -27,6 +27,8 @@ import { makeWardFx, updateWardFx, wardRaise, WARD_BLUE } from '../fx/ward-fx.js
 import { grandOf, lookLevel } from '../data/force-grand.js';
 import { grandBlast, grandPull, grandPush, grandWake, grandWard } from '../fx/force-grand.js';
 import { heldBolts } from '../player/jedi/ward.js';
+import { dreadFx } from '../player/jedi/sith.js';
+import { SITH_RED } from '../data/force-sides.js';
 import { offLen } from '../player/model/weapons.js';
 import { boltMesh } from '../enemies/bolts.js';
 
@@ -41,6 +43,7 @@ export function fxOut(){
   if (shared.offProj && shared.offProj.mesh.visible){ const p = shared.offProj.mesh.position; o.to = [r2(p.x), r2(p.y), r2(p.z)]; }   // (Jar'Kai's left saber, thrown on its own)
   if (player.judgeT > 0 && player.judgeTargets && player.judgeTargets.length)
     o.jt = player.judgeTargets.slice(0, 6).map(v => [r2(v.x), r2(v.y), r2(v.z)]);
+  if (o.jt && player.judgeKind === 'lightning') o.jd = 1;   // (a Sith's, drawn red)
   // the Force Barrier up: whether it is a Held Breath, and where each bolt it stopped hangs
   if (player.barrierT > 0) o.wd = [breathing() ? 1 : 0, ...heldBolts().map(b => { const p = b.held.at, d = b.dir; return [r2(p.x), r2(p.y), r2(p.z), r2(d.x), r2(d.y), r2(d.z)]; })];
   if (o.ts || o.to || o.jt || o.wd) o.lv = lookLevel();   // how grand theirs looks (data/force-grand.js)
@@ -55,8 +58,11 @@ export function makePartnerFx(){
   blade.rotation.z = Math.PI / 2; blade.visible = false;
   scene.add(blade);
   const blade2 = blade.clone(); blade2.visible = false; scene.add(blade2);   // Jar'Kai's left saber, thrown on its own
-  return { cur: null, curAt: 0, blade, blade2, bolts: [], beat: -1, flameEmit: 0, ward: null, stopped: [] };
+  const f = { cur: null, curAt: 0, blade, blade2, bolts: [], beat: -1, flameEmit: 0, ward: null, stopped: [] };
+  everyFx.push(f); return f;
 }
+const everyFx = [];
+export const partnerLines = () => everyFx.flatMap(f => f.bolts);   // (every partner's lightning: the tests)
 // the partner's hands that throw their Force: both when their fists glow (saber holstered: jedi/palm.js), else the free one
 const mateHands = (mate) => mate && mate.fistGlow && mate.fistGlow[0].material.opacity > 0.05 ? ['L', 'R'] : ['L'];
 
@@ -70,6 +76,7 @@ export function partnerPower(mate, k, color, r, hands, x, z, lv = 1){
   const at = V3(x, 1.4, z);
   if (k === 'push' || k === 'spear') S.push(at); else if (k === 'pull') S.pull(at); else if (k === 'repulse') S.repulse(at); else if (k === 'slam') S.slam(at); else if (k === 'ward') S.barrier(at); else if (k === 'sendback') S.sendBack(3, at);
   if (k === 'leap'){ S.leap(at); const y = mate ? mate.group.position.y : 0; launchFx(V3(x, groundAt(x, z, y + 0.5), z), V3(x, y, z), color, lv); return; }   // the held Force jump (fx/leap-fx.js)
+  if (k === 'dread'){ S.dread(at); dreadFx(feet, r, lv); return; }   // (a Sith's: player/jedi/sith.js)
   if (k === 'dive') S.heavy(at);
   if (seen && k === 'spear'){   // (GENERAL KAST's teaching: data/teachings.js)
     const y = mate.group.rotation.y; const dir = V3(Math.sin(y), 0, Math.cos(y)); spearFx(dir, r * 2 * TEACHING.spear.set.lance.range, color, hs, mate, lv);
@@ -165,7 +172,7 @@ export function updatePartnerFx(st, dt, g, shown, mate){
   bolts.forEach((l, i) => {
     const t = tg[i];
     if (!t){ l.visible = false; return; }
-    l.visible = true;
+    l.visible = true; l.material.color.setHex(live.jd ? SITH_RED : 0x7dffa0);
     if (!roll && l.userData.t === t.join()) return;
     l.userData.t = t.join();
     // from their palm (the bolts take turns between both palms when the saber is holstered)

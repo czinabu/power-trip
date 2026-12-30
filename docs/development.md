@@ -112,6 +112,12 @@ twice). Keep every tune original.
 upgrade tree and ranks in the `src/data/` files named for them (`force-level.js`, `trooper-progression.js`,
 `profile.js`…). Check prices against what a campaign pays out in `/tools/progression-lab.html`.
 
+**Whose power it is.** Most Force powers are anyone's. Four pairs belong to a side (`src/data/force-sides.js`): Barrier or
+Dread on V, Mend or Drain on X, Judgement or Lightning on R, three held or one choked on C. Each half has the same key, level
+and mastery as the other. The Sith's are in `src/player/jedi/sith.js` (Choke: `grasp.js`, fear: `src/enemies/fear.js`) and for
+now only in the sandbox, under SIDE. Tests: `smoke:sith-powers`, `smoke:coop-sith`. Do not confuse Dread, the power, with
+`dread()` in `src/game/aura.js`, soldiers backing off a hero who just cut down three.
+
 **How strong the Force is.** Force powers climb with the Force Level (`src/data/force-level.js`, THE CLIMB): at the start a
 Push only staggers, at 4 it can put one man down, from 5 it throws a squad and a man can be lifted. Force users have a level
 of their own by rank (`src/data/foe-force.js`); a Push, Pull or Repulse moves them by the gap between you, and at yours or

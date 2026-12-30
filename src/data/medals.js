@@ -107,6 +107,9 @@ export const MISSION_MEDALS = {
   'open-door':   { bonus: 'squad' },
   meltworks:     { bonus: 'slice' },
   'iron-road':   { bonus: 'chase' },
+  underice:      { bonus: 'deathless' },
+  whitefield:    { bonus: 'duel' },
+  marrowmere:    { bonus: 'escort' },
 };
 // a side mission's (data/side-quests.js, ids 'side:<slug>'): its own here, else the first that fits what it plays
 export const SIDE_MEDALS = {

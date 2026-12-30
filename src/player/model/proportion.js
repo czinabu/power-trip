@@ -4,7 +4,7 @@
    the second. The body and all that is worn on it go through the same map, so every plate and cuff keeps its fit.
 
    A limb lengthens along its own bone and keeps its thickness, the trunk shortens between belt and collar, the
-   shoulders widen over a narrower waist, and the head and hands scale about their joints. Each map is continuous all
+   shoulders widen with the ribs and waist under them, and the head and hands scale about their joints. Each map is continuous all
    along its limb, and a point on a seam (skinned to trunk and limb both) takes a share of each, as its skin does. */
 
 import * as THREE from 'three';
@@ -39,8 +39,8 @@ function through(knots){
 }
 // the trunk's heights: the pelvis rides up whole, the belt nearly whole, and the rest is taken up from there to the shoulders
 const trunkY = through([[B0.hip, B0.hip + RISE], [1.18, 1.18 + RISE], [1.3, 1.3 + RISE * 0.92], [B0.sh, B1.sh]]);
-// ...and its width, by the height on the model: the waist in, the shoulders out, the collar as it was
-const WIDE = PROPORTIONED ? [[1.25, 1], [1.42, 1.02], [1.72, DIM.shX / BUILT.shX], [1.88, DIM.shX / BUILT.shX], [1.99, 1]] : [[0, 1]];
+// ...and its width, by the height on the model: the belt as it was, the waist and ribs let out with the shoulders, the collar as it was
+const WIDE = PROPORTIONED ? [[1.08, 1], [1.2, 1.08], [1.42, 1.17], [1.58, 1.15], [1.72, DIM.shX / BUILT.shX], [1.88, DIM.shX / BUILT.shX], [1.99, 1]] : [[0, 1]];
 function wideAt(y){
   if (y <= WIDE[0][0]) return WIDE[0][1];
   for (let i = 1; i < WIDE.length; i++) if (y <= WIDE[i][0]){
@@ -94,6 +94,7 @@ const _t = new THREE.Vector3();
 const trunk = (v, out) => { fleshTrunk(v, _t); return out.set(_t.x * wideAt(_t.y), trunkY(_t.y), _t.z); };
 const HIP = [-1, 1].map(s => new THREE.Vector3(BUILT.hipX * s, B0.hip, 0)), DOWN = new THREE.Vector3(0, -1, 0);
 const THIGH = { jedi: 0.14, mando: 0.08, trooper: -0.1 };   // a fuller thigh under the hips (a trooper's plates stand out past it already, and came through his kama)
+export const thighGrow = hero => PROPORTIONED ? 1 + Math.max(0, THIGH[hero] || 0) : 1;   // ...and how much more room the cloth over it needs (index.js bodyCapsules)
 const legOf = more => (v0, out) => {
   const s = v0.x < 0 ? 0 : 1, v = flesh(fleshTrunk(v0, _t), HIP[s], DOWN, BUILT.thigh, BUILT.shin, s ? 1 : -1, (t, fwd, out) => MUSCLE.thigh(t, fwd, out) + more * hill(t, 0.3, 0.5), MUSCLE.shin, JOINT.leg, _t);
   const down = B0.hip - v.y;

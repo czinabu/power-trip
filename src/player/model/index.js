@@ -20,7 +20,7 @@ import { mountLoadout, WEAPON_MODELS } from './weapons.js';
 import { heroWear } from './wear.js';
 import { refined, CAPTURE } from './refine.js';
 import { BODY, bodyBones, bodyHands, bodyHelpers, fitBody } from './body.js';
-import { headScale, headLift } from './proportion.js';
+import { headScale, headLift, thighGrow } from './proportion.js';
 import { CHILD_SHOULDERS } from './child.js';
 import { mergeHero, namedByTarget, MERGE } from './merge.js';
 import { heroFinish } from './finish.js';
@@ -179,7 +179,8 @@ function dress(R, S, hero, PARTS, player){
     // (over the new body's Blender armour the capsules swell by the plates' depth, so the cloth drapes over the plate)
     bodyCapsules(extra = []){
       const pad = k.armoured ? 0.035 : 0;
-      const legs = [R.legL, R.legR].flatMap(L => [[L.hip, L.knee, 0.1 + pad], [L.knee, L.ank, 0.08 + pad]]);
+      const thigh = Math.max(0.1, 0.1 * thighGrow(heroName) * (k.bodyFit ? k.bodyFit.limb : 1));   // (a broad hero's fuller thighs came through his skirt)
+      const legs = [R.legL, R.legR].flatMap(L => [[L.hip, L.knee, thigh + pad], [L.knee, L.ank, 0.08 + pad]]);
       return [...legs, [R.hips, R.chest, 0.15 + pad], ...extra];
     },
     // the new body is wearing Blender's armour (set below, before the slots are built)

@@ -40,6 +40,11 @@ export const SIX_CHAPTERS = [
     brief: ['The ship put them down at the end of the road. They have to walk the rest. Everybody I ever brought home has walked it.', 'You will walk in front.'],
     talk: { lines: [[YOU, 'They are frightened of me.'], [SIX_VOICE, 'So were you, of me. You kept up.'], [YOU, 'You had the only light.'], [SIX_VOICE, 'Yes.']] },
     lines: { chapter: ['There is a river at the end of it. You remember the river.'], clear: [] } },
+  { id: 'seven', act: 0, kind: 'mission', mission: 'seven', world: 'THE ACADEMY, MUSTAFAR',
+    title: 'SEVEN',
+    brief: ['Seven goes out in the morning, behind a mask. The Empire wants an Inquisitor it can point at, and it may have her. It may not have you.', 'She has a count in her hands that somebody out there has heard. See that nobody hears it again.'],
+    talk: { lines: [[YOU, 'You want me to fight her.'], [SIX_VOICE, 'I want you to finish teaching her. You put the wait in it.'], [YOU, 'It kept her alive.'], [SIX_VOICE, 'It will get her known.']] },
+    lines: { chapter: ['Go through the long room first. They sleep better when one of us has walked past.'], clear: [] } },
 ];
 
 /* WHAT YOU ARE ASKED (game/choices.js). On the meter these read HOLD ON and LET GO, and neither is called good */
@@ -55,6 +60,6 @@ export const SIX_CHOICES = [
 /* WHAT IT TEACHES, AND WHEN: the Jedi's climb (data/store.js, data/force-level.js, data/forms.js) names the Jedi's chapters. Here is
    which of Six's stands for each, so one list of powers serves both. One with no chapter yet waits for it. */
 const CLOSES = {
-  siege: 'quiet-ship', archive: 'quiet-ship', 'trial-first': 'other-door', 'trial-acrobat': 'ash-road',
+  siege: 'quiet-ship', archive: 'quiet-ship', 'trial-first': 'other-door', 'trial-acrobat': 'ash-road', 'trial-knight': 'seven',
 };
 export const closesFor = (id) => CLOSES[id] || 'later';

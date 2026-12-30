@@ -13,9 +13,10 @@ import { buildBrokenHull } from './wreckers-toll.js';
 import { buildQuietShip } from './quiet-ship.js';
 import { buildOtherDoor } from './other-door.js';
 import { buildAshRoad } from './ash-road.js';
+import { buildSeven } from './seven.js';
 
 export const RECUT_BUILDERS = {
   'forest-shrine': buildShrine, 'ledger-child': buildLedgerYards, 'temple-droid': buildSunkenRoad,
   'relic-thief': buildSpiralMarket, 'drowned-holocron': buildDrownedDecks, 'grave-knight': buildKnightsGraves,
-  'long-trench': buildIceGorge, 'forge-rekindled': buildLavaIslands, 'wreckers-toll': buildBrokenHull, 'tavi-home': buildHillFarm, 'quiet-ship': buildQuietShip, 'other-door': buildOtherDoor, 'ash-road': buildAshRoad,
+  'long-trench': buildIceGorge, 'forge-rekindled': buildLavaIslands, 'wreckers-toll': buildBrokenHull, 'tavi-home': buildHillFarm, 'quiet-ship': buildQuietShip, 'other-door': buildOtherDoor, 'ash-road': buildAshRoad, 'seven': buildSeven,
 };

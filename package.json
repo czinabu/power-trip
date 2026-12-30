@@ -53,6 +53,7 @@
     "smoke:quiet-ship": "node tools/smoke/quiet-ship.mjs",
     "smoke:other-door": "node tools/smoke/other-door.mjs",
     "smoke:ash-road": "node tools/smoke/ash-road.mjs",
+    "smoke:seven": "node tools/smoke/seven.mjs",
     "smoke:after-you": "node tools/smoke/after-you.mjs",
     "smoke:open-door": "node tools/smoke/open-door.mjs",
     "smoke:last-ferry": "node tools/smoke/last-ferry.mjs",

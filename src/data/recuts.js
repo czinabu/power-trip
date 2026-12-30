@@ -46,6 +46,10 @@ export const CUT_SPOTS = {
   // gate. `road`: the way the children walk, from the ship to the gate · `lakes`: [x0, x1, z0, z1] of fire you see the next leg across
   ash: { start: [0, 44, Math.PI], half: 6.5, road: [[0, 54], [0, 42], [-28, 38], [-30, 20], [-6, 14], [24, 16], [30, 2], [6, -8], [0, -17], [0, -35], [0, -44], [0, -50]],
          lakes: [[-18, 22, 22, 32], [-34, 10, -1, 8]], river: [-20, -32], stones: [[0, -22], [0, -26], [0, -30]], yard: [0, -39.5], gate: [0, -51.4] },
+  // CROSSED OUT, chapter 4 (data/seven.js): the inside of the academy. A hall to fight in, and the long room with thirteen beds and the lamp.
+  // `beds`: the nine first, from the lamp up both sides, then the four nobody sleeps in · `window`: half the width of the hall's
+  seven: { start: [0, 26.5, Math.PI], duel: [0, -6], window: 4.2, sill: 1.25, bench: 0.5, posts: [[-7.6, 5.4], [7.6, 5.4], [-8.6, -15.6]],
+           beds: [[-7.5, 28.6], [7.5, 28.6], [-7.5, 26], [7.5, 26], [-7.5, 23.4], [7.5, 23.4], [-7.5, 20.8], [7.5, 20.8], [-7.5, 18.2], [7.5, 18.2], [-7.5, 15.6], [7.5, 15.6], [-4.4, 14.1]] },
   // down the inside of a broken warship: a spine under its ribs, holds torn open either side
   toll: { start: [0, 42, Math.PI], cores: [[-32, 23], [32, 4], [-32, -13], [31, -31]], walk: [[[0, -42], [0, -30], [-4, -20], [4, -8], [2, 2]], [[2, 2], [-4, 12], [0, 24], [0, 38]]] },
 };
@@ -91,6 +95,14 @@ export const RECUTS = {
                   { kind: 'lavaflows', count: 9, lava: 0xff6a1a, crust: 0x3c2c3c, w: 1.6, reach: 3.2 } ], warfront: undefined,
       light: { sun: 0xffc090, sunI: 2.1, dir: [30, 44, -20], hemiSky: 0xc4b0e4, hemiGround: 0xc06a50, fill: 1.5, rim: 0x8ca4f0, rimI: 0.65 } },
     ground: { streets: [path(S.ash.road, 56, 4)] } },
+  // (inside the same mountain: no sky but what is in the windows, stone the colour of the road, and the fire under the floor)
+  'seven': { arena: 72, perches: false, cover: false, look: {
+      backdrop: [ { kind: 'volcano', az: 3.14, r: 2.6, scale: 0.75, size: 3000, color: 0x54486a, lava: 0xff6a1a }, { kind: 'lavaflows', count: 5, lava: 0xff6a1a, crust: 0x3c2c3c, w: 1.6, reach: 3.2 } ], warfront: undefined,
+      fog: 0x2e2030, fogStart: 0.7, fogEnd: 3, haze: { len: 90, max: 0.45 },
+      light: { sun: 0xffd4b4, sunI: 1.6, dir: [-14, 40, -26], hemiSky: 0xb4b0e0, hemiGround: 0x7c5c6c, fill: 1.3, rim: 0xff7a40, rimI: 0.75 },
+      grade: { sat: 1.05, contrast: 1.08, shadow: 0xe8dcee, high: 0xfff0e0 },
+      floor: { kind: 'flagstone', base: 0x5c5064, seed: 19 }, outer: 0x140e18, ambient: { kind: 'embers', color: 0xff9a50, count: 24 } },
+    ground: { streets: [path([[0, 30], [0, 13]], 36, 3)] } },
   'wreckers-toll': { arena: 96, perches: false, ground: { streets: [path([...S.toll.walk[0], ...S.toll.walk[1].slice(1)], 48, 5)] } },
 };
 export const recutOf = L => (L && L.cut && RECUTS[L.cut]) || {};

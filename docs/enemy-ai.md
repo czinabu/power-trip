@@ -68,8 +68,16 @@ Troopers move with the hero's ground handling and legs, so they read as people r
   stops a cut on its powered head (`ARM_LINE.maul` and `meetsWeapon`, `src/player/jedi/clash.js`): the blade goes through the
   haft. A Sentinel's shield is carved through (`src/enemies/shield-cuts.js`): each cut leaves a gash and wears it down, the
   bearer stands its ground, and it falls apart after about three. A new weapon or shield has to say which side it is on.
-- **Ranged troopers:** out of range they advance along the field. In range with no shot they hide behind cover and
-  peek; after 3s they flank for 4s to find a clear shot instead of firing into the wall.
+- **The firing line** (`src/enemies/firing.js`, numbers in `FIRING`, `src/data/tactics.js`): each gunner takes a place of its own to
+  shoot from: open ground at its range, a clear line to the hero, a share of a fan in front of him, nobody else beside it or in its
+  way. It sidesteps there, and looks for another when he moves off, comes close or puts something between them, or after a few
+  seconds. One gunner a frame looks. It shoots over whatever stands lower than the chest, holds its fire for a moment while another
+  foe is in the line, and never fires into a wall at its own muzzle. With no such place it hides, then flanks. The ARC trooper's
+  enemies take cover first (`coverfight.js`), and a side with its own way of fighting keeps it.
+- **After anybody else** (`src/enemies/route.js`): the flow field leads to this browser's hero only. A foe after a co-op partner, a
+  squadmate or a mission's goal walks a route of its own, one search a frame between them all. Ask `wayTo`, never `navSteer`, for a foe.
+- **Cutting you off** (`src/enemies/intercept.js`, `ENGAGE.cutOff`): a blade after a running hero makes for where he will be, at no more speed.
+- Measure all of it with `npm run sim:foes` (what each column means is at the top of `tools/foe-sim/sim.mjs`); test: `npm run smoke:foe-lines`.
 
 ## Attack turns
 

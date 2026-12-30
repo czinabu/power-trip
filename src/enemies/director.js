@@ -200,6 +200,8 @@ export function claimToken(e){
 // a ranged foe may start a wind-up only while fewer than its class's slots (more late in the run) are already
 // aiming: blasters, jet troopers and officers share one pool, marksmen and grenadiers each have their own
 const fireClass = t => t.sniper ? 'sniper' : t.grenade ? 'grenade' : 'line';
+const lastAim = new WeakMap();   // hero → when a line trooper last took aim at them
+export function noteAim(e, hero = localPlayer){ if (e.t.ranged && fireClass(e.t) === 'line') lastAim.set(hero, G.gt); }
 // (each hero has their own pool in online co-op: `hero` is who this one would fire at)
 export function rangedSlotFree(t, hero = localPlayer){
   const c = fireClass(t);
@@ -211,6 +213,7 @@ export function rangedSlotFree(t, hero = localPlayer){
     : (late ? ENGAGE.rangedSlotsLate : ENGAGE.rangedSlots);
   if (duelOf(hero)) cap = Math.min(cap, BUBBLE.rangedSlots[c]);   // a hero in a duel: fewer guns on them (data/duel-bubble.js)
   if (!shotDue(hero, n) || n >= cap) return false;
+  if (c === 'line'){ const ago = G.gt - (lastAim.get(hero) ?? -99); if (ago >= 0 && ago < ENGAGE.aimGap[hero.mando ? 'mando' : hero.trooper ? 'trooper' : 'jedi'] * (late ? ENGAGE.aimGapLate : 1)) return false; }
   if (c === 'grenade' && !grenadeFree(hero, late)) return false;
   return true;
 }

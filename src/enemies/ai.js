@@ -18,20 +18,23 @@ import { damageBoss } from '../boss/boss.js';
 import { spawnGroundShock } from '../fx/vfx.js';
 import { tellFx } from '../fx/tells.js';
 import { floater } from '../fx/floaters.js';
-import { segBlockedBySolids, segBlockedTall, clampToArena, collideSolids } from '../world/collision.js';
+import { segBlockedTall, clampToArena, collideSolids } from '../world/collision.js';
 import { hurtPlayer } from '../player/damage.js';
 import { blockedOnBlade } from '../player/jedi/clash.js';
 import { catchCut, paceCut, putSpin, spinChop } from './cut-reach.js';
 import { strokeOn } from './cut-lay.js';
 import { enemyDmgScale } from '../game/survival.js';
 import { ENGAGE } from '../data/enemies.js';
-import { updateDirector, tradesWith, onDeck, usesToken, dropToken, claimToken, rangedSlotFree, behindCamera, noteGrenade, packSide } from './director.js';
-import { updateNav, navSteer, navClass, navClearance } from './nav.js';
+import { updateDirector, tradesWith, onDeck, usesToken, dropToken, claimToken, rangedSlotFree, noteAim, behindCamera, noteGrenade, packSide } from './director.js';
+import { updateNav, navClass, navClearance, navLineClear } from './nav.js';
+import { wayTo, routesFrame } from './route.js';
+import { watchRunning, cutOff } from './intercept.js';
+import { clearShot, seesHero, fireSteer, firingFrame, mateInLine } from './firing.js';
 import { DUEL, FOOTWORK, PERFECT } from '../data/duel.js';
 import { diffTellMul } from '../data/difficulty.js';
 import { unguarded, updateDuel, planAttack, quickStrike, windupPose, strikePose, maybeFeint, chainNext, updateSaberLock, tiredDrag, drainBreath, addPosture, rallyOnParry,
   startCut, closest, cutArc, cutStep, cutLands, measuring, footReach, stringDone, skilled, parriedBlade, missedYou } from './duel.js';
-import { TROOP_MELEE, TROOP_FIRE, GRENADE } from '../data/tactics.js';
+import { TROOP_MELEE, TROOP_FIRE, GRENADE, FIRING } from '../data/tactics.js';
 import { tickTactics, planTroopMelee, troopFeint, holdTremble, planShot, approachSteer, tryOrder, updateOrder, tryLunge, updateLungeWind,
   updateLunge, dropLungeLine } from './tactics.js';
 import { tryGear, updateGear, gearFrame, gearArms } from './beskar.js';
@@ -54,7 +57,7 @@ import { heroFor } from './targets.js';
 import { updateBubble, heldBy, roomOf } from './bubble.js';
 import { BUBBLE, ROOM } from '../data/duel-bubble.js';
 import { hooks } from '../net/run.js';
-import { coverSteer, vsTrooper, heroExposedFrom, suppSlow } from './coverfight.js';
+import { coverSteer, suppSlow } from './coverfight.js';
 import { dangerSteer } from './danger.js';
 import { heroRoom } from './heroroom.js';
 import { CIV, CIV_TUNE, civSteer, civSeparate, civTarget } from '../game/civilians.js';
@@ -76,6 +79,7 @@ import { FEET } from '../data/duel-ground.js';
 const NAV_EVERY = 0.1;      // seconds between a foe's route checks (the field itself refreshes in nav.js)
 const STUCK_AFTER = 0.5;    // window (s) over which a chasing foe must make headway, or it sidesteps to work itself free
 const CVS = { x: 0, z: 0, pace: 1 }, DNG = { x: 0, z: 0 };
+const FIRE = { x: 0, z: 0, pace: 1, routed: false };
 const steer = { x: 0, z: 0 }, appr = { x: 0, z: 0 }, civNudge = { x: 0, z: 0 }, CIV_AIM = V3(0, 0, 0), WAY = { x: 0, z: 0, pace: 1 };
 
 /* THE CROWD'S HOT LOOPS, KEPT SMALL — every foe checks every other foe (separation) and every solid (obstacle avoidance)
@@ -122,9 +126,13 @@ function solidThreat(x, z, hx, hz, er, out){
 /* is there real cover between a melee foe and its target, tall enough that a swing can't reach over it? A solid the
    target is standing ON doesn't count (the high-ground rule in hurtPlayer handles that) */
 function wallBetween(ax, az, b){
-  const c = segBlockedBySolids(ax, az, b.x, b.z);
-  if (!c || c.h < 1.3) return false;   // low walls you can still be struck over
-  return b.y < c.h - 0.5;
+  return !!segBlockedTall(ax, az, b.x, b.z, Math.max(1.3, b.y + 0.5));   // low walls you can still be struck over (whichever of them comes first)
+}
+
+// a wall tall enough to stop the bolt, right in front of whoever is about to fire it?
+function ownCover(p, at){
+  const k = FIRING.muzzle;
+  return !clearShot(p.x, p.z, p.y, { x: p.x + (at.x - p.x) * k, y: at.y, z: p.z + (at.z - p.z) * k });
 }
 
 /* COMMITTED SWINGS (data/enemies.js ENGAGE.commit) — a plain melee foe of a listed type locks its facing late in the
@@ -184,6 +192,8 @@ function floatBar(e, up){
 }
 export function updateEnemies(dtAll){
   const pp = playerPos();
+  routesFrame(); firingFrame();   // one route and one look for a place to shoot from, a frame (route.js, firing.js)
+  watchRunning(dtAll);     // which way each hero is running (intercept.js)
   updateNav(dtAll, pp);    // refresh the flow field toward the player (nav.js)
   updateBubble();       // who is in a 1v1 duel, so the troops round it give it room (bubble.js)
   updateWays(dtAll);       // each side's own way of fighting: who has a part to play, and where it is sent (ways.js)
@@ -367,15 +377,18 @@ export function updateEnemies(dtAll){
         } else if(e.flankDefense) clearFlankDefense(e);
         const er = 0.7 * (t.scale || 1);
         let pathing = false, wx = tx, wz = tz;
-        // (the flow field leads to this browser's hero: a foe after a partner goes straight in and steers round cover)
-        if (tgtPos && !t.fly && !e.converted && !onAlly && !remote && !tgtCiv){
+        // (the flow field leads to this browser's hero: a foe after anybody else, or sent at a mission's goal, has a route of its own: route.js)
+        if (tgtPos && !t.fly){
           if ((e.navT = (e.navT || 0) - dt) <= 0){
             e.navT = NAV_EVERY * rand(0.8, 1.2);
-            e.navDirect = navSteer(g.position.x, g.position.z, tgtPos.x, tgtPos.z, navClass(er), steer);
+            e.navDirect = wayTo(e, g.position, tgtPos.x, tgtPos.z, navClass(er), NAV_EVERY, tgtPos === hp && !remote, steer);
             e.navX = steer.x; e.navZ = steer.z;
           }
           if (!e.navDirect){ pathing = true; wx = e.navX; wz = e.navZ; }
         }
+        // ON THE RUN — a blade makes for where you are going, if it can walk straight there (intercept.js)
+        if (!pathing && !t.ranged && !t.bomber && !onAlly && !e.converted && tgtPos === hp && dist > t.range + ENGAGE.cutOff.near && cutOff(g.position, hero, dist, e.spd, FIRE)
+          && navLineClear(g.position.x, g.position.z, FIRE.x, FIRE.z, navClass(er))){ const cx = FIRE.x - g.position.x, cz = FIRE.z - g.position.z, cl = Math.hypot(cx, cz) || 1; wx = cx / cl; wz = cz / cl; }
         // PINCER — a token holder sent wide comes at you from an angle off the others (tactics.js)
         if (!pathing && !onAlly && e.appr && tgtPos && approachSteer(e, dt, tgtPos, dist, appr)){ wx = appr.x; wz = appr.z; }
         let mx = wx, mz = wz;
@@ -420,8 +433,7 @@ export function updateEnemies(dtAll){
         // and path around the cover for a clear shot, so they can't camp forever behind it.
         let exposed = true, lobOk = true;
         if (t.ranged && !t.fly && !e.converted){
-          exposed = vsTrooper(hero) && tgtPos === hp && !onAlly ? heroExposedFrom(g.position.x, g.position.z, hero)   // (over low cover he shows when he rises: enemies/coverfight.js)
-                                                         : !segBlockedBySolids(g.position.x, g.position.z, tgtPos.x, tgtPos.z);
+          exposed = !tgtPos || (tgtPos === hp ? seesHero(g.position.x, g.position.z, g.position.y, hero) : clearShot(g.position.x, g.position.z, g.position.y, tgtPos));   // (over low cover: firing.js)
           // a grenadier is happy to lob from behind cover, over cover: never over a wall too tall to see past
           // (GRENADE.overCover), nor one the lob would strike (enemies/grenades.js lobClear). Then it flanks like any trooper
           lobOk = exposed || !t.grenade || !tgtPos || !segBlockedTall(g.position.x, g.position.z, tgtPos.x, tgtPos.z, GRENADE.overCover) && lobClear(LOB_FROM.set(g.position.x + tx*0.4, g.position.y + 2.2, g.position.z + tz*0.4), tgtPos);
@@ -431,13 +443,14 @@ export function updateEnemies(dtAll){
         // flanking for a few seconds instead of ducking back behind the first wall it passes
         if ((e.hideT || 0) > 3.0){ e.flankT = 4; e.hideT = 0; }
         if (e.flankT > 0) e.flankT -= dt;
+        let toPlace = false;
         const forceExposed = e.flankT > 0 || (tgtPos && dist > t.range) || !!(W && W.noCover);
         if (t.ranged && !t.fly && !e.converted && !exposed && forceExposed){
           // ANTI-TURTLE: done hiding, and firing into the wall is pointless — work around to a clear shot instead
           mx = wx; mz = wz;
         } else if (t.ranged && !t.fly && !e.converted && !exposed){
-          const cv = segBlockedBySolids(g.position.x, g.position.z, tgtPos.x, tgtPos.z);
-          const cr = cv.box ? Math.hypot(cv.hx, cv.hz) : cv.r;
+          const cv = segBlockedTall(g.position.x, g.position.z, tgtPos.x, tgtPos.z, 0) || tgtPos;
+          const cr = cv.box ? Math.hypot(cv.hx, cv.hz) : cv.r || 0;
           const awayX = cv.x - tgtPos.x, awayZ = cv.z - tgtPos.z, awayL = Math.hypot(awayX, awayZ) || 1;
           const coverX = cv.x + (awayX/awayL)*(cr + 1.0), coverZ = cv.z + (awayZ/awayL)*(cr + 1.0);
           const toX = coverX - g.position.x, toZ = coverZ - g.position.z, toL = Math.hypot(toX, toZ) || 1;
@@ -460,8 +473,14 @@ export function updateEnemies(dtAll){
         if (fleeing){ mx = CVS.x; mz = CVS.z; paceMul = 1.2; e.cvHold = false; }
         // SENT SOMEWHERE by its side's way of fighting (ways.js): to the hero's flank, to its place in a rank, to a man down
         else if (e.waySpot && waySteer(e, dt, hp, WAY)){ mx = WAY.x + SEP.x * 0.4 * WAY.pace; mz = WAY.z + SEP.z * 0.4 * WAY.pace; paceMul = WAY.pace; pathing = !!e.waySpot.path; e.cvHold = false; }
-        else if (!onAlly && !tgtCiv && tgtPos === hp && !held && !(W && W.noCover) && coverSteer(e, dt, hero, dist, CVS)){ mx = CVS.x; mz = CVS.z; paceMul = CVS.pace ?? 1; }
-        else e.cvHold = false;
+        else if (!onAlly && !tgtCiv && tgtPos === hp && !held && !(W && W.noCover) && coverSteer(e, dt, hero, dist, CVS)){ mx = CVS.x; mz = CVS.z; paceMul = CVS.pace ?? 1; e.firing = null; }
+        else {
+          e.cvHold = false;
+          // ITS PLACE IN THE FIRING LINE: open ground of its own with a clear line to you (firing.js)
+          if (t.ranged && !t.fly && !e.converted && !onAlly && !tgtCiv && tgtPos === hp && !e.rooted && !walker && !(W && W.noCover) && fireSteer(e, dt, hero, dist, keepR, FIRE)){
+            mx = FIRE.x + SEP.x * 0.4; mz = FIRE.z + SEP.z * 0.4; paceMul = FIRE.pace; pathing = FIRE.routed; toPlace = true;
+          }
+        }
         // OBSTACLE AVOIDANCE — arc around pillars & crates instead of grinding into them.
         // Steer around only the SINGLE most-threatening solid and LOCK the turn direction while we're
         // engaged with it (hysteresis). The old per-solid steering flip-flopped frame to frame, which
@@ -514,7 +533,7 @@ export function updateEnemies(dtAll){
         // remember where this step started, to check after collision whether it went anywhere (out of the scrum only:
         // stalkers circling at the ring are meant to hold their ground)
         e.stepX = g.position.x - mv.x * dt; e.stepZ = g.position.z - mv.z * dt;
-        e.stepWant = (!t.fly && dist > t.range + ENGAGE.ringPad + 1.5) ? esp * dt : 0;
+        e.stepWant = (!t.fly && (toPlace || dist > t.range + ENGAGE.ringPad + 1.5)) ? esp * dt : 0;
         // (grounded y comes from the surface height set after collision — so foes can WALK UP the dais; flyers hover)
         if (dist < t.range + footReach(e) && !stalking && !measure && !fleeing){
           if (t.bomber){ e.state = 'fuse'; e.st = t.fuse; tellFx('area', g.position, t.blastR, t.fuse); }   // light the fuse
@@ -533,6 +552,9 @@ export function updateEnemies(dtAll){
           else if (!e.converted && (t.ranged ? e.disarmUntil > G.gt : !!e.disarm)){ /* empty-handed — keeps its distance */ }
           // RANGED SLOTS: only a few troopers aim at once, so a firing line staggers its shots
           else if (t.ranged && !e.converted && !onAlly && !tgtCiv && !rangedSlotFree(t, hero)){ /* hold — sidestep and wait */ }
+          // another foe is standing in the way of the shot, or it is still shoulder to shoulder with one on the way to its place: it
+          // gets clear first, and doesn't wait for ever (firing.js)
+          else if (t.ranged && !t.fly && !t.grenade && !e.converted && !onAlly && !tgtCiv && (e.lineT = toPlace && (SEP.x || SEP.z) || mateInLine(e, g.position.x, g.position.z, tgtPos) ? (e.lineT || 0) + dt : 0) > 0 && e.lineT < FIRING.patience){ /* holds its fire */ }
           // a DUEL BUBBLE: no detonators lobbed into a duel (data/duel-bubble.js)
           else if (held && t.grenade){ /* waits for the squad, or the duel's end */ }
           // the Warbringer out of breath can't swing: it stands blowing until it has recovered (duel.js)
@@ -545,6 +567,7 @@ export function updateEnemies(dtAll){
             e.wu = t.windup * (rear ? (t.grenade ? GRENADE.rearWindup : ENGAGE.rearWindup) : 1) * (e.converted || onAlly ? 1 : diffTellMul());   // DIFFICULTY: longer tells on Padawan
             if (e.suppT > G.gt && t.ranged) e.wu *= TROOPER.command.suppress.windup;   // PINNED: it takes its time over the shot
             e.state = 'windup'; e.st = e.wu; telegraphWindup(e); e.heldTell = false;
+            if (!e.converted && !onAlly && !tgtCiv) noteAim(e, hero);   // (the next one waits a beat: director.js)
             if (t.grenade && !e.converted && !onAlly) grenadeTell(e, hero);
             // a duellist picks its line, and whether this one is a feint, a held strike or the start of a string; a plain
             // trooper may hold or feint (tactics.js); a line trooper plans a double-tap or a held aim
@@ -640,6 +663,7 @@ export function updateEnemies(dtAll){
               throwGrenade(e, V3(g.position.x + tx*0.4, g.position.y + 2.2, g.position.z + tz*0.4), at, e.converted);
               if (!e.converted && !onAlly) noteGrenade(hero);   // the next grenadier waits its turn (enemies/director.js)
               if (g.userData.weaponArm) g.userData.weaponArm.rotation.x = 0.5;   // the arm follows through
+            } else if (tgtPos && !t.fly && !e.converted && ownCover(g.position, tgtPos)){ e.burstPlan = 0;   // it has been shoved, or you have gone, and there is a wall at its muzzle
             } else if (tgtPos){
               fireAt(e, tgtPos, 0, held); e.shotAt = G.gt;
               if (e.burstPlan && !e.civShot){ e.burstLeft = e.burstPlan; e.burstT = TROOP_FIRE.burstGap; }   // a double-tap: one more behind it

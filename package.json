@@ -32,6 +32,8 @@
     "sim:squad": "node tools/squad-sim/sim.mjs",
     "sim:mando": "node tools/mando-sim/sim.mjs",
     "smoke:maps": "node tools/smoke/maps.mjs",
+    "smoke:foe-lines": "node tools/smoke/foe-lines.mjs",
+    "sim:foes": "node tools/foe-sim/sim.mjs",
     "smoke:pathing": "node tools/smoke/pathing.mjs",
     "smoke:start": "node tools/smoke/start.mjs",
     "smoke:saves": "node tools/smoke/saves.mjs",

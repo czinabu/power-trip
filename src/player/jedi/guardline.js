@@ -277,7 +277,7 @@ export function updateGuardLine(dt = 0){
   // the guard again before the buffer can actually launch it (which would
   // reject its LMB). Expired replies still restore the guard normally.
   const pendingReply = player.atkBuf != null && G.gt - player.atkBuf >= 0 && G.gt - player.atkBuf < MOVE.buffer;
-  if (player.guardBack && !player.blockHeld && player.atkT <= 0 && !pendingReply){
+  if (player.guardBack && !player.blockHeld && player.atkT <= 0 && !player.fin && !pendingReply){
     if (player.guardKey && (!isGunner() || player.weapon === 'darksaber') && !player.exhausted && !(player.gbT > 0) && G.mode === 'play'){ player.blockHeld = true; player.blockT = 0; }
     player.guardBack = false;
   }

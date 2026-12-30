@@ -59,7 +59,7 @@ import { teamupPress, teamupBusy, teamupAnswerable } from '../game/teamup.js';
 import { TEAMUP } from '../data/teamups.js';
 import { lastBlowBusy, lastBlowPress } from '../boss/last-blow.js';
 import { reachOn, reachPress } from '../boss/order-reach.js';
-import { stagedOn } from './killcam.js';
+import { stagedOn, finishShotOn } from './killcam.js';
 
 // is a cut primed that should leave from behind a held guard (the mousedown below)?
 const answerReady = () => player.riposteT > 0 || G.gt < (player.feintUntil || 0)
@@ -118,6 +118,7 @@ document.addEventListener('mousedown', (e) => {
       else if (player.weapon === 'darksaber'){
         if (player.gbT > 0) return;   // guard broken: nothing guards for a beat
         if (shared.darkProj) return;   // the blade is out on the line: nothing in hand to guard with
+        if (finishShotOn()){ player.guardKey = player.guardBack = true; return; }   // (as for the Jedi, below)
         // DARKSABER guards & PARRIES like a lightsaber — RMB interrupts a swing at any point into the guard
         cancelSwing();
         player.guardKey = true;
@@ -138,7 +139,8 @@ document.addEventListener('mousedown', (e) => {
     else if (!airCut()) tryAttack();   // in the air with the blade out: the AERIAL CUT, a dash at the foe ahead (jedi/aerial.js)
   }
   if (e.button === 2 && G.mode === 'play'){
-    if (player.exhausted || player.gbT > 0){   // guard broken — can't defend until stamina recovers
+    if (finishShotOn()) player.guardKey = player.guardBack = true;   // a finisher in its shot is seen through: the guard comes up after the blow, if RMB is still down
+    else if (player.exhausted || player.gbT > 0){   // guard broken — can't defend until stamina recovers
       if (G.gt - player.lastWinded > 0.5){ player.lastWinded = G.gt; floater(playerPos(), 'GUARD BROKEN', '#ff6a3a'); sfx(120, 0.12, 'square', 0.06, 70); }
     } else {
       player.guardKey = true;   // RMB is down (the guard comes back to it after a cut made from behind it)

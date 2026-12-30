@@ -44,7 +44,7 @@ export const NAMED_LOOKS = {
   'VORN, BURNED': { model: 'clone', color: 0x17171a, eye: 0xff7a2a, cloth: 0x3a1210, bare: 'clone', person: { v: 0 } },
   'THE LAST OF THE IRON GUARD': { ...IRON.blaster, garb: null },   // (whoever else the place is full of)
   // who has held the base over the enclave on Hoth for eight years (data/missions-hoth.js): a garrison governor's cold plate
-  'COMMANDER HADRAK': { model: 'magistrate', weapon: 'spear', color: 0x8e9cb0, eye: 0x8fd0ff, cloth: 0x222c40, trim: 0xb08a50, rag: 0x3a2a24 },
+  'COMMANDER HADRAK': { model: 'magistrate', wear: 'plate', weapon: 'spear', color: 0x8e9cb0, eye: 0x8fd0ff, cloth: 0x222c40, trim: 0xb08a50, rag: 0x3a2a24 },
   // whoever bought the armour in Act IV: a husk in a warlord's beskar
   'THE BUYER': { model: 'magistrate', weapon: 'spear', color: 0x7e828c, eye: 0xb46bff, cloth: 0x1a1420, trim: 0x6a4a9a, rag: 0x2a1a30 },
 };

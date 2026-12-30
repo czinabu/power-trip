@@ -24,6 +24,9 @@ export function bossFoes(hpm){
     collector:   champ('makashi', 'knight', 3.4, 1.05, 9, { name: 'THE COLLECTOR', duel: { posture: 125, feint: 0.35, chain: 3, counter: 0.4 },
                        rage: 0.5, rageDuel: { chain: 4, delay: 0.3 } }),   // Tavi's family (data/tavi-home.js)
     hadrak:      { depth: 12, tmax: 180, foes: [{ type: 'duelist', form: 'staff', rank: 'knight', hpMul: hpm(12), dress: NAMED_LOOKS['COMMANDER HADRAK'], champ: { name: 'COMMANDER HADRAK', hp: 4.6, dmg: 1.15, rage: 0.45 } }] },   // the base on Hoth: a spear, not a saber
+    // (beskar turns a blade: data/armor-bite.js. As the Mandalorian's trial and Khel Dar's hunter have them)
+    kael:        { depth: 6, tmax: 120, foes: [{ type: 'duelist', form: 'staff', rank: 'knight', hpMul: hpm(6), dress: NAMED_LOOKS['THE CHALLENGER'], champ: { name: 'THE CHALLENGER', hp: 2.6, dmg: 1 } }] },
+    nix:         { depth: 9, tmax: 120, foes: [{ type: 'lancer', hpMul: hpm(9), dress: NAMED_LOOKS['NIX VARO'], champ: { name: 'NIX VARO', hp: 4, dmg: 1 } }] },
     // (not bosses: the two weapons a brute may bring, data/enemies.js BRUTE_BLADE, two at a time)
     brutemaul:   { depth: 6, tmax: 60, foes: [{ type: 'brute', arm: 'maul', hpMul: hpm(6) }, { type: 'brute', arm: 'maul', hpMul: hpm(6) }] },
     brutesword:  { depth: 6, tmax: 60, foes: [{ type: 'brute', arm: 'sword', hpMul: hpm(6) }, { type: 'brute', arm: 'sword', hpMul: hpm(6) }] },

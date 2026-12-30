@@ -3,6 +3,7 @@
 //   npm run build && node tools/shots/saber-hits.mjs <out-dir> [scenes]      (DIST=<an index.html> films another build)
 //   scenes: cut, kill, block, parry, deflect, wall, floor, crowd (a dozen foes cut on one frame) (default all) · FORM=<stance id> (floor: djemso, whose swings reach it) · Q=low|medium|high · MAP=<a sandbox map>
 //   WOOD=1 films wooden sabers (src/game/wood.js; yield: an acolyte beaten) · GAMECAM=1 films through the game's own camera · EVERY=<n> keeps every nth frame · FOV how wide · W, H the picture's size · FRAMES=<n> how many
+//   FOE=grunt|acolyte|brute|beskar who is cut (armour: src/data/armor-bite.js) · PITCH=<n> where the view tilts (0.45 cuts low)
 // Writes <out-dir>/<scene>/NNN.jpg and prints the draw calls of the busiest frame.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
@@ -36,22 +37,22 @@ for (let i = 0; i < 80 && !(await page.evaluate(() => GAME.G.mode === 'play')); 
 await page.waitForTimeout(1500);
 await page.evaluate(() => __hold());
 await page.waitForTimeout(300);
-await page.evaluate(([form, gameCam, fov]) => {
+await page.evaluate(([form, gameCam, fov, who, pitch]) => {
   const { G, player: p, enemies, solids, camera, gfx } = GAME, V = p.group.position.constructor;
   GAME.shared.lockFallback = true;
   const draw = gfx.composer.render.bind(gfx.composer); gfx.composer.render = () => {};
   const key = (k, on) => document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, bubbles: true }));
   const btn = (b, on) => document.dispatchEvent(new MouseEvent(on ? 'mousedown' : 'mouseup', { button: b, bubbles: true }));
-  const step = (n = 1) => { for (let i = 0; i < n; i++){ p.stam = 100; p.hp = 100; p.lastHurt = G.gt; __step(); G.yaw = 0; } };
+  const step = (n = 1) => { for (let i = 0; i < n; i++){ p.stam = 100; p.hp = 100; p.lastHurt = G.gt; __step(); G.yaw = 0; if (pitch != null) G.pitch = pitch; } };
   GAME.setLoadout([form, null, null]); GAME.switchStance(form, true); G.stanceCd = 0;
   let foe = null, wall = null;
-  const spawn = (t, d) => { GAME.spawnEnemy(t, new V(p.group.position.x, 0, p.group.position.z + d)); foe = enemies.filter(e => !e.dead).pop(); foe.group.position.set(p.group.position.x, foe.group.position.y, p.group.position.z + d); foe.group.rotation.y = Math.PI; foe.state = 'chase'; foe.home = { x: foe.group.position.x, z: foe.group.position.z }; foe.aiHold = true; };
+  const spawn = (t, d) => { GAME.spawnEnemy(t, new V(p.group.position.x, 0, p.group.position.z + d), who === 'beskar' ? { plain: true, dress: { model: 'mandalorian', color: 0x5f6e45, eye: 0xffb04a, cloth: 0x7b6b52 } } : undefined); foe = enemies.filter(e => !e.dead).pop(); foe.group.position.set(p.group.position.x, foe.group.position.y, p.group.position.z + d); foe.group.rotation.y = Math.PI; foe.state = 'chase'; foe.home = { x: foe.group.position.x, z: foe.group.position.z }; foe.aiHold = true; };
   window.__stage = s => {
     GAME.sandboxClear(); solids.length = 0; if (wall){ gfx.scene.remove(wall); wall = null; }
     btn(0, false); btn(2, false); p.vel.set(0, 0, 0); p.group.position.set(0, 0, -8); G.pitch = 0.2; G.yaw = 0; p.faceYaw = 0; G.sandboxGod = true;
     if (p.unlit){ key('5', true); key('5', false); }
     step(90); p.group.position.set(0, 0, -8); p.group.rotation.y = 0;
-    if (s === 'cut' || s === 'kill'){ spawn('grunt', 2); foe.maxHp = 1e4; foe.hp = s === 'kill' ? 5 : 1e4; }
+    if (s === 'cut' || s === 'kill'){ spawn(who === 'beskar' ? 'duelist' : who, 2); foe.maxHp = 1e4; foe.hp = s === 'kill' ? 5 : 1e4; if (who !== 'grunt'){ foe.dp = null; foe.aiHold = true; foe.state = 'recover'; foe.st = 9; } }
     if (s === 'yield'){ spawn('acolyte', 1.9); foe.hp = 5; foe.maxHp = 1e4; foe.stunT = 9; foe.state = 'stagger'; foe.st = 9; }
     if (s === 'block' || s === 'parry'){ spawn('acolyte', 1.9); foe.hp = foe.maxHp = 1e4; }
     if (s === 'crowd') for (let i = 0; i < 12; i++){ spawn('grunt', 3 + (i / 6 | 0) * 1.6); foe.group.position.x = foe.home.x = (i % 6 - 2.5) * 1.2; foe.maxHp = 1e4; foe.hp = i % 2 ? 5 : 1e4; }
@@ -77,7 +78,7 @@ await page.evaluate(([form, gameCam, fov]) => {
     return R.domElement.toDataURL('image/jpeg', 0.9);
   };
   window.__next = step;
-}, [E.FORM || 'niman', !!E.GAMECAM, +(E.FOV || 46)]);
+}, [E.FORM || 'niman', !!E.GAMECAM, +(E.FOV || 46), E.FOE || 'grunt', E.PITCH ? +E.PITCH : null]);
 for (const s of DO){
   const dir = path.join(out, s); mkdirSync(dir, { recursive: true });
   await page.evaluate(s => { __stage(s); window.__calls = 0; }, s);

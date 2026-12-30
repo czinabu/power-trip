@@ -43,6 +43,7 @@
     "smoke:blade-meets": "node tools/smoke/blade-meets.mjs",
     "smoke:coop-allies": "node tools/smoke/coop-allies.mjs",
     "smoke:coop-finish-shot": "node tools/smoke/coop-finish-shot.mjs",
+    "smoke:armor-bite": "node tools/smoke/armor-bite.mjs",
     "smoke:true-cuts": "node tools/smoke/true-cuts.mjs",
     "smoke:finish-shot": "node tools/smoke/finish-shot.mjs",
     "smoke:aura": "node tools/smoke/aura.mjs",

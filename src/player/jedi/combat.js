@@ -27,7 +27,9 @@ import { SIM_WATCH } from '../../game/sim-watch.js';
 import { cutLine, duelDefend, isGuarding, guardImpact, cutPast, baitGuards, canBait, skilled, perfectStrike } from '../../enemies/duel.js';
 import { FEINT } from '../../data/duel-guard.js';
 import { bodyRadius } from './bladehit.js';
-import { bounceOff, contactPoint } from './clash.js';
+import { bounceOff, contactPoint, recoilSwing } from './clash.js';
+import { wears, judgeCut, platesTook } from '../../enemies/armor.js';
+import { ARMOR } from '../../data/armor-bite.js';
 import { inReach } from '../../enemies/bodyshape.js';
 import { palmPoints } from '../../fx/palms.js';
 import { scarBody, severLimbs } from '../../enemies/scars.js';
@@ -383,7 +385,12 @@ export function guardTurned(e, sw, f){
   if (stance().sunder && sw.heavy && sw.dir === 'forward' && e.dp && !e.dp.brace) addPosture(e, e.dp.posture * stance().sunder, f.x, f.z);
 }
 // a blade's blow: where it met the foe (bladehit.js), and the cap on how far it throws it (data/config.js saberShove)
-export const bladeOpts = (at, sw) => Object.assign({ shove: CFG.player.saberShove.max, blade: true, impactSwing: ordinaryImpact(sw) }, at);
+export const bladeOpts = (at, sw, e, took) => Object.assign({ shove: CFG.player.saberShove.max, blade: true, impactSwing: ordinaryImpact(sw), soft: !!e && !woodOn() && wears(e) === 'soft', took }, at);
+/* WHAT IT WEARS (enemies/armor.js): this cut on this foe. The swing drags by the hardest thing it went through this frame (player/animation.js) */
+function plates(e, sw, at, strong, behind){
+  if (sw) sw.drag = Math.max(sw.drag || 0, woodOn() ? 1 : ARMOR.drag[wears(e)]);
+  return judgeCut(e, { zone: at && at.zone, h: sw && sw.h, strong, behind });
+}
 const FINISHER_FLOOR = 27;   // over the 26 a blow needs to floor a brute (enemies/damage.js)
 export function applySwingDamage(step, only){
   const st = stance();
@@ -501,10 +508,21 @@ export function applySwingDamage(step, only){
       // a SENTINEL'S SHIELD can't stop a lightsaber: a light cut from the front carves through it and carries on, but the
       // bearer stands its ground behind it, neither shoved nor interrupted (enemies/holdfast.js, enemies/shield-cuts.js)
       if (!isDark && !finisher && !riposte && !back && !mom && !(sw0 && sw0.heavy) && G.stance !== 'djemso' && shieldHolds(e, pp.x, pp.z)){
-        damageEnemy(e, dmg, f.clone(), 0, false, false, bladeOpts(sw0 && sw0.hitAt && sw0.hitAt.get(e), sw0));
+        plates(e, sw0, null, true, false); damageEnemy(e, dmg, f.clone(), 0, false, false, bladeOpts(sw0 && sw0.hitAt && sw0.hitAt.get(e), sw0, e));
         foesHit++;
         return;
       }
+      // ARMOUR (enemies/armor.js): beskar turns the blade where it isn't cut at a gap, and a brute's plates turn a light cut aside
+      const met = sw0 && sw0.hitAt && sw0.hitAt.get(e), strong = finisher || riposte || !!mom || isDark || G.stance === 'djemso' || !!(sw0 && sw0.heavy);
+      const A = plates(e, sw0, met, strong, back || riposte || mom === 'overflip' || fromBehind(e));   // (a riposte is struck into an opening: it finds the gap)
+      if (A.how === 'stop'){
+        platesTook(e, 'stop', met && met.at, f);
+        damageEnemy(e, dmg * (e.t.heavy ? st.heavyDmg : 1) * A.mul, f.clone(), 0, false, false, bladeOpts(met, sw0, e, 'stop'));
+        scarBody(e.group, f, sw0 && sw0.dir, false, met);
+        if (e.dead) severLimbs(e, f, CUTS.odds.light, met); else recoilSwing(met && met.at);
+        foesHit++; return;
+      }
+      if (A.how === 'glance') platesTook(e, 'glance', met && met.at, f);
       // VAAPAD — SHATTERPOINT: the foe whose attack you parried takes the next cut ×2, and it floors it
       const shat = !!(st.shatter && e.shatterUntil > G.gt);
       if (shat){
@@ -517,7 +535,7 @@ export function applySwingDamage(step, only){
       }
       const behind = fromBehind(e);   // (read before the blow turns it round)
       // a blade that lands on a SKILLED BLADE got past its guard: the PERFECT STRIKE (enemies/duel.js)
-      damageEnemy(e, perfectStrike(e, dmg * (e.t.heavy ? st.heavyDmg : 1) * backLineMul(st, e) * swordMul(st, e) * edgeMul(e) * (shat ? st.shatter : 1), f.x, f.z), f.clone(), knock, finisher, false, bladeOpts(sw0 && sw0.hitAt && sw0.hitAt.get(e), sw0));   // (where the blade met it: bladehit.js; the shove's cap)
+      damageEnemy(e, perfectStrike(e, dmg * (e.t.heavy ? st.heavyDmg : 1) * backLineMul(st, e) * swordMul(st, e) * edgeMul(e) * (shat ? st.shatter : 1) * A.mul, f.x, f.z), f.clone(), knock, finisher, false, bladeOpts(met, sw0, e, A.how === 'glance' ? 'glance' : undefined));   // (where the blade met it: bladehit.js; the shove's cap)
       foesHit++;
       trainForm(e.dead ? 'kill' : 'hit', { finisher, air: !player.grounded, behind, backLine: backLineMul(st, e) > 1, heavy: !!e.t.heavy, blade: swordMul(st, e) > 1 });   // FORM MASTERY (game/upgrades.js)
       addFury(st.furyHit);   // JUYO (and a little VAAPAD): every cut that lands feeds the fury
@@ -632,10 +650,13 @@ export function applyOffBladeHit(only){
       if (dres === 'block' || dres === 'dodge'){ turned++; if (!blocker) blocker = e; continue; }
     }
     const at = sw0.offAt && sw0.offAt.get(e);
-    damageEnemy(e, perfectStrike(e, dmg * (e.t.heavy ? st.heavyDmg : 1) * edgeMul(e), f.x, f.z), f.clone(), knock, false, false, bladeOpts(at, sw0));
+    const A = plates(e, sw0, at, finisher || sw0.riposte || sw0.heavy, sw0.back || sw0.riposte || fromBehind(e)), took = A.how === 'stop' || A.how === 'glance' ? A.how : undefined;
+    if (took) platesTook(e, took, at && at.at, f);
+    const hurt = dmg * (e.t.heavy ? st.heavyDmg : 1) * edgeMul(e) * A.mul;
+    damageEnemy(e, took === 'stop' ? hurt : perfectStrike(e, hurt, f.x, f.z), f.clone(), took === 'stop' ? 0 : knock, false, false, bladeOpts(at, sw0, e, took));
     scarBody(e.group, f, sw0.dir === 'left' ? 'right' : sw0.dir === 'right' ? 'left' : sw0.dir, false, at);
     if (e.dead) severLimbs(e, f, CUTS.odds.off, at);
-    else if (!cutPast(e)) interruptEnemy(e, f, false);   // the second blade gets inside the wind-up
+    else if (took !== 'stop' && !cutPast(e)) interruptEnemy(e, f, false);   // the second blade gets inside the wind-up
     hits++;
   }
   if (hits){ G.shake = Math.max(G.shake, 0.15); tutEvent('offBlade'); }

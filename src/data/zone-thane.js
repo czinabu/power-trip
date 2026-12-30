@@ -66,7 +66,7 @@ export const HOLLOW = { x: 0, z: 168, r: 6.6, in: 4.9, len: 36 };
 /* THE OLD HOLDFAST, THE FARM AND THE TRAPPERS' CAMP: their middles */
 export const FORT = [-186, -16], FARM = [-168, -168], CAMP = [166, -168], GLADE = [168, 164], ROOTS = [-172, 168];
 
-/* PEOPLE with something to say and nothing to ask, for now. `y`: how high up they stand. `jedi`, `mando`, `trooper`: what they say to that hero first */
+/* PEOPLE with something to say; four of them have something to ask as well (data/thane-quests.js). `y`: how high up they stand. `jedi`, `mando`, `trooper`: what they say to that hero first */
 export const FOLK = [
   { id: 'warden', who: 'THE ROAD WARDEN', at: [-9.5, 124], face: 0.5,
     say: ['Up is safe. Down is quick. That is all there is to know about Thane, and most people learn it the wrong way round.', 'The trappers are paid by the skin, and nobody told them whose. They look at tracks all day long. I have never once seen one of them look up.'],
@@ -119,11 +119,12 @@ export const THANE_LIFE = {
 };
 /* THE ROUNDS they walk: [who, the two ends] */
 export const BEATS = [
-  { foes: [T, G], path: [[2, 84], [0, 48]] }, { foes: [T, T], path: [[42, 43], [72, 29]] }, { foes: [G, T], path: [[-24, 45], [-60, 46]] }, { foes: [T, G, T], path: [[4, -66], [0, -118]] },
+  { foes: [T, G], path: [[2.4, 92], [0, 46]] }, { foes: [T, T], path: [[42, 43], [72, 29]] }, { foes: [G, T], path: [[-24, 45], [-60, 46]] }, { foes: [T, G, T], path: [[4, -66], [0, -118]] },
   { foes: [T, T], path: [[-72, 38], [-108, 17]] }, { foes: [T, O, G], path: [[-152, -16], [-180, -16]] }, { foes: [T, G], path: [[-60, -93], [-94, -135]] }, { foes: [G, T], path: [[-142, -150], [-172, -150]] },
   { foes: [T, T], path: [[78, 29], [112, 14]] }, { foes: [T, S], path: [[150, 7], [190, 14]] }, { foes: [T, G], path: [[62, -68], [104, -70]] }, { foes: [T, O, T], path: [[142, -152], [176, -152]] }, { foes: [G, B], path: [[154, -186], [184, -178]] },
   { foes: [T, G], path: [[48, 131], [90, 124]] }, { foes: [T, T], path: [[140, 150], [168, 176]] }, { foes: [G, T], path: [[-52, 135], [-88, 146]] }, { foes: [T, G], path: [[-138, 164], [-172, 152]] },
   { foes: [T, O, T], path: [[-60, -196], [-12, -188]] }, { foes: [T, B], path: [[24, -186], [78, -188]] }, { foes: [T, T], path: [[84, -222], [30, -228]] },
+  { foes: [T, G, T], path: [[20.6, 17], [28, -10], [14.4, -42]] },   // (right under the village: two bridges cross it)
 ];
 /* what gives you away (game/kheldar-watch.js has every key). A stranger on the ground is what they are here for, so only being SEEN is enough;
    `high`: m over their heads at which nobody sees you, whatever you do quietly */

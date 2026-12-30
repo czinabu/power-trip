@@ -26,6 +26,14 @@ const K = LEG_L / LEG;                               // trooper model units per 
 const _inv = new THREE.Matrix4(), _v = new THREE.Vector3(), _d = new THREE.Vector3();
 const FIGHTS = { windup: 1, gear: 1.1, strike: 1.25, recover: 0.8, stagger: 0.7, leapwind: 1.2, lungewind: 1.3, lock: 1.2 };   // how wide each state stands (1: STANCE_Z)
 const STANCE_Z = [0.17, 0.2], HIPS_OVER = 0.95;   // the front foot's and the rear foot's place off the hips (model units) · how much of a lean the hips give back
+/* GOING SIDEWAYS the hips turn toward the way it goes, as anybody's do, and the chest stays on its target: the knees lead, one
+   foot passes in front of the other instead of through it. `share` of the way round, `most` radians · `back` past this far round
+   it is going backwards, and the hips turn the other way · `lane` how much further apart the feet pass · `short` shorter, quicker steps (not at a run) */
+const HIPS = { share: 0.75, most: 1.05, back: 1.95, lane: 0.5, short: 0.25, rate: 9, from: 0.35 };
+/* A SIDESTEP — slower than that, sideways, the hips stay square and the feet never pass: the near foot reaches out, the other
+   closes up to it. `under`/`over` m/s it takes over at and lets go at · `stride` m the body goes for the pair of steps ÷ 2 (hero's leg) ·
+   `half` how far each foot stands off the middle (model units) · `close` how much sooner the second foot follows · `full` m/s of a whole step */
+const SIDE = { under: 1.5, over: 1.75, stride: 0.29, half: 0.25, close: 0.1, full: 0.7, rate: 10 };
 const CUT_STEP = 0.13;                  // s a foot takes to step in with a cut
 const FOOT_JUMP = 0.1, FOOT_EASE = 16;  // a foot's target breaking by this far in a frame (m) is eased to at this rate
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -60,6 +68,9 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   const ka = 1 - Math.exp(-GAIT.accelSmooth * dt);
   L.ax += ((L.vx - pvx) / dt - L.ax) * ka; L.az += ((L.vz - pvz) / dt - L.az) * ka;
   const legs = [[u.thighL, u.shinL, u.footL], [u.thighR, u.shinR, u.footR]];
+  const hipAt = L.hipAt || (L.hipAt = legs.map(([th]) => { th.rotation.order = 'YXZ'; return [th.position.x, th.position.z]; }));
+  // the hips turned by `a`: each leg's root goes round with them
+  const turnHips = a => { L.hip = Math.abs(a) < 1e-3 ? 0 : a; const c = Math.cos(L.hip), s = Math.sin(L.hip); legs.forEach(([th], i) => { const [x, z] = hipAt[i]; th.position.x = x * c + z * s; th.position.z = z * c - x * s; }); };
 
   const B = o.bend, slump = B ? B.slump : 0, skid = B ? B.skid : 0;   // moved by the Force (enemies/flung.js)
   if (mode === 'off' || mode === 'air'){
@@ -69,6 +80,7 @@ export function updateLegs(o, g, dt, mode = 'ground'){
     // the body sinks onto them. ON BOTH KNEES (o.knees 0 → 1, on top of it: a boss beaten for good, boss/last-blow.js): both
     // are down on the floor, the shins flat behind, and it has sat back on its heels
     L.locks = [null, null]; L.foot = null; L.ank = [null, null];
+    if (L.hip) turnHips(ease(L.hip, 0, dt, 10));
     const f = mode === 'off' ? fallOf(g) : 0, kn = mode === 'off' ? clamp(o.kneel || 0, 0, 1) : 0, both = kn * clamp(o.knees || 0, 0, 1);
     const one = mode === 'off' ? clamp(o.kneelOne || 0, 0, 1) * (1 - f) : 0;   // ON ONE KNEE (enemies/ways/): the left foot flat ahead, the right knee down
     const fwd = g.rotation.x > 0;   // face-down: the hips fold more, on its back the knees lift
@@ -84,7 +96,7 @@ export function updateLegs(o, g, dt, mode = 'ground'){
       return [h, k];
     });
     legs.forEach(([th, sh, ft], i) => {
-      th.rotation.x = ease(th.rotation.x, want[i][0], dt, 10); th.rotation.z = ease(th.rotation.z, 0, dt, 10);
+      th.rotation.x = ease(th.rotation.x, want[i][0], dt, 10); th.rotation.z = ease(th.rotation.z, 0, dt, 10); th.rotation.y = L.hip || 0;
       sh.rotation.x = ease(sh.rotation.x, want[i][1], dt, 10); ft.rotation.x = ease(ft.rotation.x, lerp(lerp(0.2 * want[i][1] - (kn ? kn * 0.6 : 0), 1.15, both), i ? -0.55 : 0, one), dt, 10);
     });
     // kneeling, the body comes down so the lower of each knee and foot meets the floor
@@ -117,10 +129,22 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   /* A CUT'S STEP (enemies/duel.js cutStep, a trooper's lunge) carries the body a metre in a tenth of a second. That is one
      long step, not a stride run at a sprint: through the strike the feet are placed, not cycled, and step quicker */
   const lunging = o.state === 'strike';
-  L.w = ease(L.w ?? 0, lunging ? 0 : smooth(GAIT.blendFrom, GAIT.blendTo, speed), dt, lunging ? 30 : 18);
+  L.siding = speed > 0.3 && Math.abs(vr) > Math.abs(vf) * (L.siding ? 1 : 1.3) && speed < (L.siding ? SIDE.over : SIDE.under);
+  const sh = L.sh = ease(L.sh || 0, L.siding ? 1 : 0, dt, SIDE.rate);
+  L.w = ease(L.w ?? 0, lunging ? 0 : smooth(GAIT.blendFrom, lerp(GAIT.blendTo, SIDE.full, sh), speed), dt, lunging ? 30 : 18);
   const w = L.w < 0.02 ? 0 : L.w > 0.98 ? 1 : L.w;
   const want = [null, null];
-  const hipX = i => legs[i][0].position.x;
+  // which way the hips go: with the travel, or away from it when it is more backwards than sideways
+  let hipWant = 0;
+  if (speed > HIPS.from){
+    const way = Math.atan2(vr, vf), far = Math.abs(way);
+    if (far < HIPS.back - 0.2) L.rev = false; else if (far > HIPS.back + 0.2) L.rev = true;
+    hipWant = clamp((L.rev ? way - Math.sign(way) * Math.PI : way) * HIPS.share, -HIPS.most, HIPS.most) * w * (1 - sh);
+  }
+  turnHips(ease(L.hip || 0, hipWant, dt, HIPS.rate));
+  const hc = Math.cos(L.hip), hs = Math.sin(L.hip), wide = 1 + HIPS.lane * Math.abs(hs);
+  const offMid = i => lerp(hipAt[i][0] * wide, Math.sign(hipAt[i][0]) * Math.max(SIDE.half, Math.abs(hipAt[i][0])), sh);
+  const hipX = i => offMid(i) * hc, hipZ = i => -offMid(i) * hs;
 
   // FIGHTING STANCE — swinging, aiming or on guard, it stands with its weapon side back and its feet apart, front to back,
   // so a coil loads the rear foot and a cut comes off it onto the front one
@@ -131,14 +155,17 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   if (w > 0){
     const vH = speed * LEG_M / (LEG_L * sc);
     mc = mocapStride(vH, mode === 'walk');
-    L.step += (mc.stride / 2 * (mode === 'walk' ? GAIT.walkStride : 1) - L.step) * Math.min(1, dt * 6);
+    const long = mc.stride / 2 * (mode === 'walk' ? GAIT.walkStride : 1) * (1 - HIPS.short * (1 - smooth(2.5, 4.5, speed)) * Math.abs(vr) / Math.max(speed, 0.3));
+    L.step += (lerp(long, SIDE.stride, sh) - L.step) * Math.min(1, dt * 6);
     L.cyc += vH * dt / (2 * L.step);
     const fr = speed > 0.05 ? vr / speed : 0, ff = speed > 0.05 ? vf / speed : 1;
-    [0, 0.5].forEach((off, i) => {
+    const lead = vr * hipAt[0][0] > 0 ? 1 : -1;   // (1: the left foot is the near one)
+    L.close = ease(L.close || 0, lead * sh * SIDE.close, dt, SIDE.rate);
+    [0, 0.5 + L.close].forEach((off, i) => {
       const p = (L.cyc + off) % 1, d = mc.duty[i], swing = p >= d;
       const f = mocapFoot(mc, i, p, 2 * L.step / HERO_SCALE);
-      const s = f.s * Kl, lift = f.h * K * w * sc;
-      const P = toWorld(hipX(i) + s * fr + f.x * Kl, s * ff, new THREE.Vector3());
+      const s = f.s * Kl, fx = f.x * Kl * (1 - sh), lift = f.h * K * w * sc;
+      const P = toWorld(hipX(i) + s * fr + fx * hc, hipZ(i) + s * ff - fx * hs, new THREE.Vector3());
       if (!swing){
         // touch down: lock this spot in the world and hold it for the whole stance (the heel rises off it)
         if (!L.locks[i]){
@@ -164,14 +191,14 @@ export function updateLegs(o, g, dt, mode = 'ground'){
     let F = L.foot;
     if (!F){
       F = L.foot = { feet: [0, 1].map(i => {
-        const at = L.ank[i] ? L.ank[i].clone() : toWorld(hipX(i), 0, new THREE.Vector3());
+        const at = L.ank[i] ? L.ank[i].clone() : toWorld(hipX(i), hipZ(i), new THREE.Vector3());
         if (!L.ank[i]) at.y = floorAt(at.x, at.z, i);
         return { at, yaw, step: null };
       }), last: 0 };
     }
     const ahead = Math.min(FOOTING.lead, 0.25 * sc / Math.max(speed, 1e-3));   // (a lunge's burst of speed doesn't throw the foot past it)
     const rest = [0, 1].map(i => {
-      const p = toWorld(hipX(i), L.stance * (i ? -STANCE_Z[1] : STANCE_Z[0]) * ls, new THREE.Vector3());
+      const p = toWorld(hipX(i), hipZ(i) + L.stance * (i ? -STANCE_Z[1] : STANCE_Z[0]) * ls * hc, new THREE.Vector3());
       p.x += L.vx * ahead; p.z += L.vz * ahead;
       p.y = floorAt(p.x, p.z, i);
       return p;
@@ -244,9 +271,10 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   legs.forEach(([th, sh, ft], i) => {
     L.ank[i] = want[i];
     _v.copy(want[i]).applyMatrix4(_inv);
-    const [hip, bend, roll] = solveEnemyLeg(THIGH, SHIN, (_v.z - th.position.z) / ls, (_v.y - th.position.y) / ls, (_v.x - th.position.x) / ls);
-    th.rotation.set(hip, 0, roll);
+    const dx = (_v.x - th.position.x) / ls, dz = (_v.z - th.position.z) / ls;   // (solved in the turned hips' own frame)
+    const [hip, bend, roll] = solveEnemyLeg(THIGH, SHIN, dz * hc + dx * hs, (_v.y - th.position.y) / ls, dx * hc - dz * hs);
+    th.rotation.set(hip, L.hip, roll);
     sh.rotation.x = bend;
-    ft.rotation.x = -(hip + bend) - pitch;   // the boot stays flat to the ground
+    ft.rotation.x = -(hip + bend) - pitch * hc;   // the boot stays flat to the ground
   });
 }

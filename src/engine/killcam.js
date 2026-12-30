@@ -232,6 +232,9 @@ export function lensSees(T, x, y, z){
 // the blow the shot was waiting for has landed (a kind with a `lead`): its time and its slow motion count from here
 export function killBeat(){ if (shot && shot.D.lead && !shot.beat) shot.beat = now(); }
 export const killCamOn = () => !!shot;
+/* A FINISHER IS ON ITS WAY IN ITS SHOT: the foe is beaten and there is nobody else near (calm), so there is nothing to guard against.
+   RMB waits for the blow instead of breaking it off (engine/input.js): dropping it would throw the view out to the side and straight back */
+export const finishShotOn = () => !!shot && shot.kind === 'duel' && !shot.beat && shot.end < 0 && !!shot.on && shot.on();
 export const killCamKind = () => shot ? shot.kind : null;
 
 // the hero's own input, after the grace: a fresh press of a move key, the stick pushed, a new swing, a guard, a scope

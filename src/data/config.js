@@ -94,7 +94,7 @@ export const CFG = {
   },
   abilities: {
     // BASIC powers — cheap, available from the start
-    push:   { cost: 20, cd: 1.4,  range: 15, angle: 1.15, dmg: 2,  knock: 21 },   // (21: from the first level it floors an ordinary trooper at arm's length to ~5 m, and skids one further off)
+    push:   { cost: 20, cd: 1.4,  range: 15, angle: 1.15, dmg: 2,  knock: 21 },   // (its strength from Force Level 5 on, where it floors an ordinary trooper out to ~7 m and skids one further off. Before that it is weaker, and at the start it floors nobody: data/force-level.js THE CLIMB)
               // pure UTILITY — a hard interrupting SHOVE, near-zero damage. cd 0.9→1.4: it also reflects every bolt in the cone, so it was a near-constant shield from wave 1
     // a push too light to floor a foe (the far half of the cone) still SHOVES it: it skids back `perKnock` m per
     // point of knock (16: ~2.2 m) and reels `stun` s, without leaving its feet. Brutes skid `heavy` of that,
@@ -104,7 +104,7 @@ export const CFG = {
     pull:   { cost: 24, cd: 3.0,  range: 18, angle: 1.2, near: 2.2 },   // it hauls them in exactly as hard as a Push at the same rank shoves them away (player/jedi/force.js pullKnock), never closer than `near` m
     // ADVANCED powers — expensive, earned as the legend grows. The mightiest eat most of the bar.
     throw:  { cost: 38, cd: 5.0,  range: 16, dmg: 22, speed: 24 },
-    slam:   { cost: 48, cd: 5.5,  radius: 10, dmg: 12, knock: 21,      // JUMP ATTACK — the wave is an AOE knockdown for breathing room…
+    slam:   { cost: 48, cd: 5.5,  radius: 8, dmg: 12, knock: 21,      // JUMP ATTACK — the wave is an AOE knockdown for breathing room…
               strike: 30, core: 2.6,                                  // …the blade itself hits hard on whoever you land on
               bigWave: 0, bigScale: 1.6 },                            // bigWave (mastery rank II): a double-jump dive lands a bigScale-wider wave
     // FORCE GRASP — hold the Pull key: after `hold` seconds the foe in your aim locks into your grasp. DARK LORD'S GRIP
@@ -235,6 +235,7 @@ export const CFG = {
     shake: 0.19,              // screen-shake strength at 100% on the SHAKE slider (trauma² — small hits stay subtle, big ones land hard)
     shakeRoll: 0.02,          // max roll (radians) at full trauma
     hitKick: 0.28,            // the lens is knocked away from whatever hit you
+    hitEase: 26,              // how briskly it goes there and comes back (1/s): lower is softer
     cutKick: [0.075, 0.24],   // your lightsaber kills: how far the lens goes with the blade (m), and for how long (s)
     impactFov: 3.5,           // FOV punch-in on heavy hitstop / slow-mo beats
     sway: 0.035,              // idle handheld drift (0 to disable)

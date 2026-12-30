@@ -58,7 +58,7 @@ export function planThane(Z){
     for (const [dx, dz, hx] of [[-7, 9, 2.4], [6, 8, 2.4], [25, 9, 2]]) put({ t: 'rack', x: x + dx, z: z + dz, hx }); put({ t: 'crates', x: x + 8, z: z - 5, n: 3, yaw: 0 }); put({ t: 'crates', x: x - 9, z: z + 2, n: 2, yaw: 0 }); }
 
   /* ---------------- THE CUTTING: stumps, trunks on their sides, the machine ---------------- */
-  { const [x, z] = CUT.feller; set({ t: 'feller', x, z, sky: true }, 14); set({ t: 'stump', x: -30, z: -214, r: 8.2, h: 1.9 }, 10);
+  { const [x, z] = CUT.feller; set({ t: 'feller', x, z, sky: true }, 20); hold(x - 20, z + 3, 11); set({ t: 'stump', x: -30, z: -214, r: 8.2, h: 1.9 }, 10);
     for (const [a, b, n] of [[16, -224, 3], [84, -204, 3], [-74, -222, 2]]) for (let i = 0; i < n; i++) set({ t: 'log', x: a, z: b + i * 5, r: 2.2, len: 24, yaw: PI / 2 }, i ? 0 : 13);
     for (let i = 0, n = 0; i < 700 && n < 48; i++){ const r = rr(1.5, 4.6), a = rr(CUT.x0, CUT.x1), b = rr(-237, CUT.z1 - 2); if (!room(a, b, r * 1.35 + 1.4)) continue; set({ t: 'stump', x: a, z: b, r, h: rr(0.9, 2.3) }, r * 1.35 + 1.2); n++; }
     for (let i = 0, n = 0; i < 300 && n < 9; i++){ const r = rr(1.1, 1.8), len = rr(11, 18), a = rr(CUT.x0 + 8, CUT.x1 - 8), b = rr(-232, CUT.z1 - 6); if (!room(a, b, len / 2)) continue; set({ t: 'log', x: a, z: b, r, len, yaw: R() < 0.5 ? 0 : PI / 2 }, len / 2); n++; } }

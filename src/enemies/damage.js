@@ -156,7 +156,7 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   const kept = e.way ? wayKeeps(e) : 0;   // (hanging in the Choir's light, or held up by it: enemies/ways.js)
   if (kept > 1) return;
   // (a shove counts here too, so this screen knows if the pulled foe's guard is open: duel.js netDefend)
-  if (opts && opts.power && knockDir && !tick && digIn(e, opts.power) < 1 && opts.power === 'pull') e.pullOpen = G.gt + FORCE_FOES.pull.open;
+  if (opts && opts.power && knockDir && !tick && digIn(e, opts.power, knockPow) < 1 && opts.power === 'pull') e.pullOpen = G.gt + FORCE_FOES.pull.open;
   const p = e.group.position, kill = !tick && !kept && dmg > 0 && e.hp > 0 && dmg >= e.hp && !(e.netKillT > G.gt - NET_KILL_HOLD);
   if (e.shieldUp && opts && (opts.blade || opts.gash) && dmg > 0 && !tick && shieldFaces(e, playerPos().x, playerPos().z)) gashShield(e, opts.at, opts.cut);
   let cut;
@@ -322,7 +322,8 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (e.hp > 0 && dmg > 0 && !tick) foeBeaten(e);   // LIGHT AND DARK: a beaten duellist yields, its blade thrown down (game/alignment.js)
   // DIGGING IN: a skilled blade shoved (or blown off its feet) again and again learns to stand it (enemies/brace.js)
   const cast = opts && opts.power;
-  const dug = e.hp > 0 && knockDir && !tick && !isFinisher && !byAlly && !(opts && (opts.blade || opts.shove || opts.launch === false)) && (cast || knockPow > 16) ? digIn(e, cast) : 0;
+  const dug = e.hp > 0 && knockDir && !tick && !isFinisher && !byAlly && !(opts && (opts.blade || opts.shove || opts.launch === false)) && (cast || knockPow > 16) ? digIn(e, cast, knockPow) : 0;
+  const set = (cast === 'push' || cast === 'pull') && G.gt - (e.floorAt ?? -99) < FORCE_FOES.footing.time;   // (on his back from one a moment ago: his feet are set)
   if (cast === 'repulse') armHurl(e, dmg);
   if (cast === 'push' && dug < 2 && e.hp > 0) armWall(e);
   if (cast === 'pull' && dug < 1 && e.hp > 0) e.pullOpen = G.gt + FORCE_FOES.pull.open;   // dragged off its footing (enemies/duel.js duelDefend)
@@ -409,15 +410,15 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   } else if (dug > 1){   // braced behind its blade: it gives a little ground and fights on
     showBrace(e, knockDir, true);
     shoveSlide(e, knockDir, 16, FORCE_FOES.brace.give, 0);
-  } else if (dug || (opts && opts.slide && knockDir && !tick && (e.noFloor || cast === 'barrier' || knockPow <= (e.t.heavy ? 26 : 16)))){
+  } else if (dug || (opts && opts.slide && knockDir && !tick && (e.noFloor || set || cast === 'barrier' || knockPow <= (e.t.heavy ? 26 : 16)))){
     if (dug) showBrace(e, knockDir, false);
-    shoveSlide(e, knockDir, dug ? Math.min(knockPow, 16) : knockPow, opts && typeof opts.slide === 'number' ? opts.slide : Infinity,
+    shoveSlide(e, knockDir, dug || set ? Math.min(knockPow, 16) : knockPow, opts && typeof opts.slide === 'number' ? opts.slide : Infinity,
       dug ? FORCE_FOES.brace.reel : cast === 'barrier' && knockPow > 16 ? FORCE_FOES.barrier.reel : undefined, !!dug);
     if (e.t.heavy && cast) reelBrute(e, knockDir);   // a Force shove under the knockdown bar: a skid on its feet, not a launch
   } else if (knockDir && knockPow > 16 && !e.t.heavy && !e.noFloor){
     // a LIVE knockdown — controlled tip-back, stops acting, then gets up (NOT the free-spin death ragdoll).
     // A JET TROOPER drops out of the air too, and the crash breaks its jetpack (ai.js knockdown).
-    e.state = 'knockdown'; e.st = 0.7;
+    e.state = 'knockdown'; e.st = 0.7; if (cast === 'push' || cast === 'pull') e.floorAt = G.gt;
     e.vel.copy(knockDir.clone().multiplyScalar(slideCap(shoveCap(knockPow, opts), opts)));
     e.vel.y = opts && opts.shove ? rand(...CFG.player.saberShove.lift) : rand(4, 7);
   } else if (knockDir && e.t.heavy && !e.noFloor){

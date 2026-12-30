@@ -141,7 +141,7 @@ export function startEndless(){
 }
 /* whose troops come at you in each arena (data/factions.js), in ENDLESS_ARENAS' order: the Empire's to begin with, then a
    side with a way of fighting of its own every five waves. It goes by the arena, so a co-op guest meets the host's */
-const ARENA_SIDES = ['empire', 'drill', 'choir', 'turned', 'purge', 'pirate'];
+const ARENA_SIDES = ['empire', 'drill', 'choir', 'turned', 'purge', 'pirate', 'trapper'];
 export const arenaSide = (rot) => factionOf(ARENA_SIDES[rot % ARENA_SIDES.length]);
 // rebuild the arena in place at a milestone — clear the field, build, recentre the player (NO run reset)
 export function rotateEndlessArena(L){

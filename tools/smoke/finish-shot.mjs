@@ -46,6 +46,17 @@ const PARTS = {
     K.room(); G.stance = 'djemso'; let e = K.foe('grunt', 0, 3.8); e.champion = true; GAME.tryAttack();
     if (player.fin){ const r = K.watch(e); T.need(!e.dead && r.cuts === 0, 'a shot of a kill that never was'); }
     K.room(); e = K.foe('grunt', 0, 3.8); GAME.tryAttack(); T.step(4); T.need(GAME.killcam.on(), 'no shot to break off'); player.atkT = 0; player.fin = null; T.step(3); T.need(GAME.killcam.KC.w === 0 && !e.dead, 'the view is kept after the move is lost');
+    // guard pressed on the way to the blow waits for it, tapped or held, early or late: the view goes out once and comes back once, after the kill
+    const guard = (on) => document.dispatchEvent(new MouseEvent(on ? 'mousedown' : 'mouseup', { button: 2, bubbles: true }));
+    for (const [form, at, held] of [['djemso', 4, false], ['djemso', 30, true], ['niman', 5, true], ['ataru', 12, false]]){
+      const name = form + ', guard ' + (held ? 'held' : 'tapped') + ' ' + at + ' frames in';
+      K.room(); G.stance = form; T.step(5); e = K.foe('grunt', 0, 3.8); GAME.tryAttack(); T.step(at); T.need(GAME.killcam.on(), name + ': no shot');
+      guard(true); T.need(player.fin, name + ': the finisher was broken off'); if (!held) guard(false);
+      const r = K.watch(e, 240), up = !!player.blockHeld; guard(false); T.step(5);
+      T.need(r.died !== null, name + ': he lived'); T.need(r.cuts === 1 && r.back > r.died && !r.on, name + ': the view came and went (' + r.cuts + ' cuts, back at ' + r.back + ', the blow at ' + r.died + ')');
+      T.need(up === held, name + ': guard ' + (up ? 'up' : 'down') + ' after it');
+    }
+    T.note('guard waits for the blow');
     // a card or a pause over it is the end of it: it isn't cut back to
     K.room(); e = K.foe('grunt', 0, 3.8); GAME.tryAttack(); T.until(() => e.dead, 200); T.step(8); T.need(GAME.killcam.KC.w > 0, 'no shot to put a card over'); G.skillSelect = true; __frame(); T.need(K.watch(e, 60).cuts === 0, 'cut back to after a card');
     // not with somebody else close

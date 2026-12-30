@@ -184,7 +184,7 @@ export const LESSONS = {
         { say: 'A power grows the more you use it. In a real fight, use one enough and it is mastered: a note in the corner tells you what changed. Push them again.',
           keys: 'F', do: 'Hit 5 more targets with Force Push', ev: 'pushHit', need: 5, respawn: true, spawn: dummies(CIRCLE),
           toast: 'push' },
-        { needs: 'pull', say: 'What you push away, you may also draw near. Tap to pull a foe to you; hold, and you hold them.',
+        { needs: 'pull', say: 'What you push away, you may also draw near. Tap to pull a foe to you. In time, you will hold them.',
           keys: 'C', do: 'Pull 3 times', use: ['cd', 'pull'], need: 3, respawn: true, spawn: dummies([[0, -8], [-3, -9], [3, -9]]) },
         { sec: 'FROM ABOVE', say: 'Reach for the Force as you leap, and hold it. High up, look down: the ring is where you will fall.',
           keys: 'HOLD SPACE · LMB', do: 'Force Jump, then press LMB while a target is ringed: a Dive Strike', ev: 'diveStrike', need: 2, respawn: true, spawn: dummies([[0, -7], [-2.6, -8], [2.6, -8]]) },

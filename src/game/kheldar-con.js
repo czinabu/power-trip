@@ -184,7 +184,7 @@ EXTRAS.push({
 const ask = (k, n) => { if (host()) act(k, n); else send({ t: 'kcf', k, n }); };
 function act(k, n){ if (k === 'pay') paid(); else if (k === 'lift'){ if (C.mark && C.mark.mode === 'stand') C.took = true; } else if (k === 'purse' && enemies.some(e => e.nid === n && e.type === 'officer' && unaware(e))) robbed(n); }
 on('kcf', (m) => { if (net.role === 'host' && C.on) act(m.k, m.n); });
-WORK_STEP.quiet = () => !C.on || !watchHot();
+WORK_STEP.quiet = () => !watchHot();   // (and on Thane: game/thane-hunt.js)
 
 /* ---------------- the fall of the governor ---------------- */
 STEPS.fall = {

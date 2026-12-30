@@ -116,7 +116,7 @@ function crowd(me, dt){
 }
 
 /* ---------------- the ones with something to say ---------------- */
-BODY.folk = (g) => castFigure(g.name, DRESS[g.body], { scene: true, empty: true });   // (…and the ones who ask for something: game/zone-quests.js)
+Object.assign(BODY.dress, DRESS);   // (…and the ones who ask for something: game/zone-quests.js)
 const ASK = new Set(KHELDAR_QUESTS.map(q => q.giver.body));
 function man(m){ const F = castFigure(m.who, DRESS[m.id], { scene: true, empty: true }); F.g.position.set(m.at[0], groundAt(m.at[0], m.at[1], 3), m.at[1]); F.g.rotation.y = m.face; K.root.add(F.g); return F; }
 const nextLine = (m) => { const own = m[G.hero], now = sheIsGone() && AFTER.say[m.id], L = now ? [...now, ...m.say.slice(1)] : own ? [own, ...m.say] : m.say, i = m.n++; return L[i % L.length]; };

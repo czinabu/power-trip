@@ -128,7 +128,7 @@ export const ENGAGE = {
   lateAt: 8,                // ranged pools below grow from this many cumulative waves on (campaign: Exegol)
   rangedSlots: 2,           // blaster / jet trooper wind-ups at once
   rangedSlotsLate: 3,       // ...from `lateAt` on
-  aimGap: 0.7, aimGapLate: 0.5,   // s between one line trooper taking aim at a hero and the next: shots come one after another
+  aimGap: { jedi: 0.25, trooper: 0.3, mando: 0.7 }, aimGapLate: 0.7,   // s between one line trooper taking aim at a hero and the next, so shots come one after another (a Mandalorian can't turn bolts away) · × late in the run
   sniperSlots: 1,           // marksmen charging a shot at once (one laser sight to read and dodge)
   sniperSlotsLate: 2,
   tokenHold: 3.2,           // a holder that hasn't swung by now gives the token back (stuck behind cover, kited)

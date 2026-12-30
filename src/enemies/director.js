@@ -213,7 +213,7 @@ export function rangedSlotFree(t, hero = localPlayer){
     : (late ? ENGAGE.rangedSlotsLate : ENGAGE.rangedSlots);
   if (duelOf(hero)) cap = Math.min(cap, BUBBLE.rangedSlots[c]);   // a hero in a duel: fewer guns on them (data/duel-bubble.js)
   if (!shotDue(hero, n) || n >= cap) return false;
-  if (c === 'line'){ const ago = G.gt - (lastAim.get(hero) ?? -99); if (ago >= 0 && ago < (late ? ENGAGE.aimGapLate : ENGAGE.aimGap)) return false; }
+  if (c === 'line'){ const ago = G.gt - (lastAim.get(hero) ?? -99); if (ago >= 0 && ago < ENGAGE.aimGap[hero.mando ? 'mando' : hero.trooper ? 'trooper' : 'jedi'] * (late ? ENGAGE.aimGapLate : 1)) return false; }
   if (c === 'grenade' && !grenadeFree(hero, late)) return false;
   return true;
 }

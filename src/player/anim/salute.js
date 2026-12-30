@@ -57,17 +57,20 @@ function steady(x, on, rest){
 /* A WHEEL (data/salutes.js `wheel`, and `offWheel` for Jar'Kai's second blade): the blade turns about one axis, like a spoke, all the way
    from how it left the belt into the guard, so nothing in it can wobble or hesitate. It is counted back from the guard: over the last
    stretch (`tip`, rad) the axis leans over to the one that brings it exactly there. G: where it ends; m: this wheel's memory. */
-const WHEEL = { axis: [1, 0.12, 0.35], start: [0.14, -0.72, -0.68], on: 0.14, rest: 0.32, tip: 4.2, in: 1.5, sway: 0.5, run: 1.1, let: 0.3, ring: 0.03, turn: 0.16, wide: 1.1, n: 120 }, UPV = new THREE.Vector3(0, 1, 0), _up = new THREE.Vector3(0, 1, 0), _nat = new THREE.Vector3(), _u = new THREE.Vector3(), _G2 = new THREE.Vector3();
-const _A0 = new THREE.Vector3(), _A = new THREE.Vector3(), _s0 = new THREE.Vector3(), _p0 = new THREE.Vector3(), _c = new THREE.Vector3();
+const WHEEL = { axis: [1, 0.12, 0.35], start: [0.14, -0.72, -0.68], on: 0.14, rest: 0.32, tip: 4.2, in: 1.5, sway: 0.5, run: 1.1, let: 0.3, far: [1, -0.2, -0.7], over: 0.18, ring: 0.03, turn: 0.16, wide: 1.1, n: 120 }, UPV = new THREE.Vector3(0, 1, 0), _up = new THREE.Vector3(0, 1, 0), _nat = new THREE.Vector3(), _u = new THREE.Vector3(), _G2 = new THREE.Vector3();
+const _A0 = new THREE.Vector3(), _A = new THREE.Vector3(), _B = new THREE.Vector3(), _s0 = new THREE.Vector3(), _p0 = new THREE.Vector3(), _c = new THREE.Vector3();
 const flat = (v, ax) => v.addScaledVector(ax, -v.dot(ax)).normalize();
 let _run = 0;   // (on the run: how far)
 // where the blade is with `left` rad of it still to go
-function spoke(W, side, way, G, left, blade){
+function spoke(W, side, way, G, left, blade, all){
+  let c = 0;   // (`cross`: the first of its turns goes by on his other side, and it comes over the top to this one)
+  if (W.cross){ const u = Math.min(1, Math.max(0, ((all - left) / (Math.PI * 2) - W.cross + WHEEL.over) / (WHEEL.over * 2))); c = 1 - u * u * (3 - 2 * u); }
+  _B.copy(_A0); if (c > 0){ _c.set(...WHEEL.far); if (side < 0){ _c.y *= -1; _c.z *= -1; } _B.lerp(_c.normalize(), c).normalize(); }
   const e = Math.max(0, 1 - left / WHEEL.tip), k = e * e * (3 - 2 * e);
-  flat(_A.copy(_A0), G).lerp(_A0, 1 - k).normalize();
+  flat(_A.copy(_B), G).lerp(_B, 1 - k).normalize();
   flat(blade.copy(G), _A).applyAxisAngle(_A, -way * left);
   const low = (1 - blade.dot(_up)) / 2, f = Math.min(1, left / WHEEL.in);
-  blade.x += side * ((W.wide ?? WHEEL.wide) + WHEEL.run * _run) * low * low * f * f * (3 - 2 * f);   // (down past the floor and his legs it swings out to the side; _up: a runner's chest leans, and the floor with it)
+  blade.x += side * (1 - 2 * c) * ((W.wide ?? WHEEL.wide) + WHEEL.run * _run) * low * low * f * f * (3 - 2 * f);   // (down past the floor and his legs it swings out to the side; _up: a runner's chest leans, and the floor with it)
   return blade.normalize();
 }
 function wheel(W, side, S, t, G, m, hang, blade, hand){
@@ -81,11 +84,11 @@ function wheel(W, side, S, t, G, m, hang, blade, hand){
   if (m.a === undefined) while (a < (W.least || 0.02)) a += Math.PI * 2; else a += Math.round((m.a - a) / (Math.PI * 2)) * Math.PI * 2;   // (on the run the end of it sways)
   m.a = a; const all = a + Math.PI * 2 * (W.turns || 0);
   m.way = m.way || []; {   // how far the blade has really gone at each point of it, so that it goes at one speed, the wide low part and all
-    m.way[0] = 0; spoke(W, side, way, G, all, _s0);
-    for (let i = 1; i <= n; i++){ spoke(W, side, way, G, all * (1 - i / n), _p0); m.way[i] = m.way[i - 1] + _p0.angleTo(_s0); _s0.copy(_p0); }
+    m.way[0] = 0; spoke(W, side, way, G, all, _s0, all);
+    for (let i = 1; i <= n; i++){ spoke(W, side, way, G, all * (1 - i / n), _p0, all); m.way[i] = m.way[i - 1] + _p0.angleTo(_s0); _s0.copy(_p0); }
   }
   const want = steady(x, W.on || WHEEL.on, W.rest || WHEEL.rest) * m.way[n]; let i = 1; while (i < n && m.way[i] < want) i++;
-  spoke(W, side, way, G, all * (1 - (i - 1 + Math.min(1, (want - m.way[i - 1]) / Math.max(1e-6, m.way[i] - m.way[i - 1]))) / n), blade);
+  spoke(W, side, way, G, all * (1 - (i - 1 + Math.min(1, (want - m.way[i - 1]) / Math.max(1e-6, m.way[i] - m.way[i - 1]))) / n), blade, all);
   hand.addScaledVector(blade, -WHEEL.ring).addScaledVector(G, WHEEL.ring);   // (the fist goes round the wrist, not the wrist round the fist)
 }
 const _r = [];

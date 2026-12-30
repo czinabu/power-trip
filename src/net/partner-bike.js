@@ -12,6 +12,9 @@ import { groundAt } from '../world/collision.js';
 import { makeBike } from '../speeder/bikes.js';
 import { clamp, wrapAngle } from '../utils.js';
 import { layTrail, breakTrail } from '../fx/trails.js';
+import { layWake } from '../fx/wake.js';
+import { floats } from '../speeder/bikes.js';
+import { rideY } from '../speeder/water.js';
 
 const r2 = n => Math.round(n * 100) / 100, r3 = n => Math.round(n * 1000) / 1000, _p = { x: 0, y: 0, z: 0, yaw: 0 };
 // this hero's, for the message: [kind, x, a, up, yaw off the road, roll, pitch, boosting]
@@ -46,9 +49,10 @@ function ownBike(P, w, dt){
   if (!P.bike){ P.bike = makeBike(kind, { quiet: !on }); P.bike.home = shared.arenaGroup; P.bike.on = on; P.bike.g.name = 'partner-speeder'; shared.arenaGroup.add(P.bike.g); P.lean = on ? [+w[2] || 0, 0, 0] : [0, 0, 0]; P.was = null; }
   const tow = on && w[6] || null; if ((P.tow ? P.tow.kind : null) !== tow){ if (P.tow) P.tow.g.removeFromParent(); P.tow = tow === 'sled' || tow === 'brush' ? { kind: tow, g: towMesh(tow), x: P.puppet.group.position.x, z: P.puppet.group.position.z } : null; if (P.tow) shared.arenaGroup.add(P.tow.g); }
   P.ownB = true; const t = G.gt + P.slot * 1.7, g = P.puppet.group.position, B = P.bike.g;
-  if (!on){ B.position.set(+w[2] || 0, (+w[3] || 0) + DRIVE.hover * 0.62 + Math.sin(t * 1.7) * DRIVE.bob, +w[4] || 0); B.rotation.set(0, +w[5] || 0, -0.05); P.bike.step(t, 0.04); breakTrail(P); return; }
+  const wet = floats(kind);
+  if (!on){ B.position.set(+w[2] || 0, wet ? rideY(+w[2] || 0, +w[4] || 0) : (+w[3] || 0) + DRIVE.hover * 0.62 + Math.sin(t * 1.7) * DRIVE.bob, +w[4] || 0); B.rotation.set(0, +w[5] || 0, -0.05); P.bike.step(t, 0.04); breakTrail(P); return; }
   const k = 1 - Math.exp(-14 * dt); P.lean[0] += wrapAngle((+w[2] || 0) - P.lean[0]) * k; P.lean[1] += ((+w[3] || 0) - P.lean[1]) * k; P.lean[2] += ((+w[4] || 0) - P.lean[2]) * k;
-  B.position.set(g.x, DRIVE.hover + g.y + Math.sin(t * 5.3) * DRIVE.bob, g.z); B.rotation.set(P.lean[2], P.lean[0], P.lean[1]);
-  if (dt > 0){ const v = P.was ? Math.hypot(g.x - P.was[0], g.z - P.was[1]) / dt : 0; P.was = [g.x, g.z]; P.bike.step(t, clamp(0.3 + v / 54 * 0.45 + (w[5] ? 0.5 : 0), 0, 1.3)); if (tow === 'brush') breakTrail(P); else layTrail(P, g.x, g.y, g.z, tow ? 1 : clamp(v / 14, 0.25, 0.8)); }
+  B.position.set(g.x, (wet ? 0 : DRIVE.hover) + g.y + Math.sin(t * 5.3) * DRIVE.bob, g.z); B.rotation.set(P.lean[2], P.lean[0], P.lean[1]);
+  if (dt > 0){ const v = P.was ? Math.hypot(g.x - P.was[0], g.z - P.was[1]) / dt : 0; P.was = [g.x, g.z]; P.bike.step(t, clamp(0.3 + v / 54 * 0.45 + (w[5] ? 0.5 : 0), 0, 1.3)); if (wet) layWake(P, g.x, g.z, P.lean[0], v, 1.5); else if (tow === 'brush') breakTrail(P); else layTrail(P, g.x, g.y, g.z, tow ? 1 : clamp(v / 14, 0.25, 0.8)); }
   if (P.tow){ const T = P.tow, y = P.lean[0], bx = g.x - Math.sin(y) * 1.6, bz = g.z - Math.cos(y) * 1.6, dx = T.x - bx, dz = T.z - bz, d = Math.hypot(dx, dz) || 1; if (d > 3.4){ T.x = bx + dx / d * 3.4; T.z = bz + dz / d * 3.4; } T.g.position.set(T.x, groundAt(T.x, T.z, g.y + 1) + 0.02, T.z); T.g.rotation.y = Math.atan2(bx - T.x, bz - T.z); }
 }

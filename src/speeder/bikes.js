@@ -90,8 +90,39 @@ const KINDS = {
       for (const z of [-2.9, -1.0, 0.9]){ B.box(0.1, 0.72, 1.6, s * 1.95, 1.84, z, z === -1.0 ? R : H, { rz: -s * 0.08 }); B.box(0.13, 0.09, 1.66, s * 1.93, 2.2, z, D, { rz: -s * 0.08 }); } });
     B.rod(0.55, 0.5, 0, 1.75, 3.1, D, { seg: 10 }); B.box(1.0, 0.7, 0.16, 0, 2.3, 3.05, R); B.box(1.2, 0.1, 0.2, 0, 2.66, 3.05, D); both(s => { B.rod(0.09, 2.2, s * 0.2, 2.2, 4.1, DARK, { rx: PI / 2 }); B.rod(0.14, 0.3, s * 0.2, 2.2, 5.1, STEEL, { rx: PI / 2 }); });
     B.box(0.9, 0.85, 0.35, 0, 1.9, -3.05, D); B(new THREE.TorusGeometry(0.3, 0.04, 5, 14).rotateX(-0.6).translate(0, 2.38, -3.25), STEEL); B.rod(0.05, 3.4, 1.4, 3.1, -4.3, D); B.box(0.04, 0.8, 1.5, 1.4, 4.2, -5.05, R, { fine: true }); B.box(0.9, 0.6, 0.7, -1.0, 1.8, -4.1, T); B.box(0.7, 0.5, 0.6, 0.2, 1.75, -4.25, 0x6c7850); } },
+  /* ON WATER (data/sea-ride.js), the waterline at nought. The pilot's own SKIFF: a long open double-ender, tarred below and blue above, a saddle over
+     the engine box, a lamp on a stern post, and Skip, an old navigation droid, wedged into the bow in what was once a bait bucket */
+  seaskiff: { engine: 'speeder', seat: [0, 1.16, -0.55], peg: [0.36, 0.52, -0.25], grip: [0.34, 1.44, 0.22], burn: [], glow: HOT, make(B){
+    const T = 0x34343a, P = 0x3f6f8c, W = 0xd8d0bc, O = 0xa8743c, R = 0xc8583a;
+    B(loft([[-2.7, 0.3, 0.3, 0.28, 2.4], [-2.2, 0.72, 0.42, 0.18, 2.6], [-0.8, 0.95, 0.5, 0.1, 2.8], [0.8, 0.92, 0.5, 0.12, 2.8], [2.0, 0.62, 0.46, 0.24, 2.4], [2.9, 0.22, 0.38, 0.44, 2.2], [3.4, 0.04, 0.24, 0.66, 2]], 14), T);
+    both(s => { for (const [y, r, c] of [[0.52, 0.09, P], [0.68, 0.055, W]]) B(tube([[s * 0.32, y + 0.08, -2.68], [s * 0.78, y, -2.1], [s * 0.98, y - 0.04, -0.7], [s * 0.95, y, 0.8], [s * 0.64, y + 0.14, 2.05], [s * 0.2, y + 0.36, 3.0], [s * 0.03, y + 0.46, 3.42]], r, 22), c);
+      B(tube([[s * 0.9, 0.5, -1.2], [s * 1.5, 0.46, -1.1], [s * 1.62, 0.12, -0.9]], 0.05, 8), O); B(loft([[-1.9, 0.05, 0.07, 0.08], [-1.4, 0.15, 0.16, 0.05], [0.1, 0.15, 0.16, 0.06], [0.8, 0.04, 0.07, 0.14]], 8, s * 1.64), P); B(tube([[s * 0.92, 0.5, 0.1], [s * 1.5, 0.46, 0], [s * 1.62, 0.12, -0.1]], 0.05, 8), O); });
+    B.box(1.5, 0.06, 3.7, 0, 0.44, -0.5, O); for (let i = 0; i < 8; i++) B.box(1.48, 0.02, 0.05, 0, 0.48, -2.1 + i * 0.46, T, { fine: true });
+    B.box(0.46, 0.5, 1.5, 0, 0.7, -0.75, P); B.box(0.4, 0.12, 1.2, 0, 1.0, -0.7, LEATHER); B(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 10).rotateZ(PI / 2).translate(0, 0.72, -1.7), STEEL); B.rod(0.05, 1.0, 0, 0.72, -2.2, DARK, { rx: -0.9 });
+    B.box(0.4, 0.62, 0.2, 0, 0.78, 0.36, P, { rx: -0.16 }); B(new THREE.CircleGeometry(0.1, 12).rotateX(-0.9).translate(0, 1.14, 0.28), 0xffe0a0, { glow: true, vary: 0 }); pegs(B, 0.36, 0.48, -0.25); bars(B, 1.37, 0.3, 0.33, LEATHER);
+    B.rod(0.035, 1.5, 0, 1.3, -2.5, O, { rx: 0.08 }); B.box(0.16, 0.2, 0.16, 0, 2.08, -2.56, T); B(new THREE.SphereGeometry(0.075, 8, 6).translate(0, 2.08, -2.56).scale(1.1, 1, 1), 0xffc070, { glow: true, vary: 0 }); B.box(0.02, 0.24, 0.4, 0, 1.74, -2.78, R, { fine: true });
+    B(new THREE.TorusGeometry(0.26, 0.07, 5, 14).rotateX(PI / 2).translate(0.42, 0.52, 1.15), W); B(new THREE.TorusGeometry(0.2, 0.06, 5, 12).rotateX(PI / 2).translate(0.42, 0.62, 1.15), W);                    // a coil of line
+    B(new THREE.CylinderGeometry(0.33, 0.27, 0.44, 12, 1, true).translate(0, 0.72, 1.85), STEEL); B.rod(0.24, 0.5, 0, 0.92, 1.85, W, { seg: 12 }); B.rod(0.25, 0.07, 0, 1.08, 1.85, R, { seg: 12 }); B(new THREE.SphereGeometry(0.245, 12, 7, 0, PI * 2, 0, PI / 2).translate(0, 1.18, 1.85), W);   // Skip
+    B(new THREE.SphereGeometry(0.075, 8, 6).translate(0, 1.27, 1.66), DARK); B(new THREE.CircleGeometry(0.05, 10).rotateY(PI).translate(0, 1.27, 1.582), 0x8affe0, { glow: true, vary: 0 }); B(new THREE.CircleGeometry(0.06, 10).translate(0.07, 1.27, 2.085), 0x8affe0, { glow: true, vary: 0 }); B.rod(0.012, 0.6, -0.12, 1.62, 1.95, STEEL, { rx: -0.25, fine: true }); B(new THREE.SphereGeometry(0.03, 6, 5).translate(-0.12, 1.92, 1.87), R, { fine: true }); } },
+  /* the Empire's CUTTER: one man, a grey wedge that goes through a sea rather than over it, a lamp on its nose and a gun either side of it */
+  cutter: { engine: 'swoop', seat: [0, 1.14, -0.5], peg: [0.36, 0.54, -0.2], grip: [0.32, 1.4, 0.3], burn: [[0.3, 0.34, -2.3, 0.2], [-0.3, 0.34, -2.3, 0.2]], glow: 0xff8a5a, make(B){
+    const G0 = 0x7c868c, G1 = 0x4a5258, R = 0xa83a30;
+    B(loft([[-2.3, 0.7, 0.4, 0.2, 5], [-1.2, 0.84, 0.46, 0.16, 5], [0.4, 0.74, 0.46, 0.2, 4], [1.8, 0.46, 0.4, 0.32, 3.4], [2.9, 0.16, 0.26, 0.5, 3], [3.5, 0.03, 0.08, 0.66, 3]], 14), G0);
+    B(loft([[0.35, 0.34, 0.1, 0.72, 4], [0.9, 0.4, 0.24, 0.78, 4], [1.8, 0.26, 0.16, 0.72, 4], [2.6, 0.08, 0.06, 0.68, 4]]), G1); B.box(0.5, 0.34, 1.5, 0, 0.8, -0.7, G1); B.box(0.36, 0.1, 1.1, 0, 1.0, -0.65, DARK);
+    both(s => { B.box(0.3, 0.12, 3.0, s * 0.68, 0.6, -0.7, G1); B.box(0.1, 0.05, 2.6, s * 0.8, 0.42, -0.6, R, { vary: 0 }); B.box(0.34, 0.3, 0.8, s * 0.3, 0.42, -2.1, DARK); B.rod(0.04, 1.3, s * 0.4, 0.78, 1.6, DARK, { rx: PI / 2 }); B.box(0.05, 0.5, 0.5, s * 0.62, 0.9, -2.0, G0, { rz: s * -0.2 }); });
+    B.box(0.72, 0.36, 0.04, 0, 1.2, 0.72, STEEL2, { rx: -0.4 }); pegs(B, 0.36, 0.5, -0.2); bars(B, 1.33, 0.36, 0.31); B.rod(0.12, 0.16, 0, 0.98, 1.3, DARK, { rx: PI / 2, seg: 10 }); B(new THREE.CircleGeometry(0.1, 10).translate(0, 0.98, 1.39), 0xfff0d0, { glow: true, vary: 0 }); } },
+  /* …and the PATROL BOAT: the war skiff's crew and its big gun (data/sea-ride.js SEA_SKIFF) on a hull with a bow like an axe */
+  patrol: { engine: 'gunship', seat: [0, 0, 0], peg: [0, 0, 0], grip: [0, 0, 0], burn: [[1.1, 0.5, -6.5, 0.4], [-1.1, 0.5, -6.5, 0.4]], glow: 0xff8a5a, ink: 0.035, make(B){
+    const H = 0x79848a, D = 0x434a52, R = 0xa8342c, T = 0x98a2a6;
+    B(loft([[-6.4, 2.2, 1.1, 0.5, 5], [-4.6, 2.6, 1.2, 0.4, 5], [0, 2.7, 1.2, 0.4, 5], [3.2, 2.1, 1.15, 0.5, 4], [5.4, 1.0, 1.0, 0.8, 3], [6.8, 0.12, 0.7, 1.25, 3]], 16), H); B.box(4.4, 0.1, 9.4, 0, 1.5, -1.4, D);
+    both(s => { B(tube([[s * 2.55, 1.1, -6.2], [s * 2.78, 1.05, -1], [s * 2.3, 1.15, 3], [s * 1.15, 1.5, 5.3], [s * 0.1, 1.95, 6.8]], 0.09, 18), R); for (const z of [-0.3, 1.6, 3.2]) B.box(0.1, 0.8, 1.5, s * (z > 3 ? 1.75 : 2.2), 1.95, z, z === 1.6 ? R : T, { rz: -s * 0.08, ry: z > 3 ? -s * 0.3 : 0 }); for (const z of [-5.6, -4.4]) B.rod(0.04, 0.9, s * 2.2, 1.95, z, STEEL); });
+    B.box(3.0, 1.7, 0.2, 0, 2.3, -3.6, H); both(s => B.box(0.2, 1.7, 2.0, s * 1.5, 2.3, -4.5, H)); B.box(3.2, 0.14, 2.6, 0, 3.7, -4.3, D); both(s => { B.rod(0.06, 1, s * 1.4, 3.2, -3.6, STEEL); B.rod(0.06, 1, s * 1.4, 3.2, -5.3, STEEL); }); B.box(0.9, 0.85, 0.35, 0, 1.95, -1.8, D); B(new THREE.TorusGeometry(0.3, 0.04, 5, 14).rotateX(-0.6).translate(0, 2.42, -2.0), STEEL);
+    B.rod(0.08, 3.4, 0, 5.3, -4.6, D); B.box(1.3, 0.08, 0.08, 0, 6.2, -4.6, D); B.rod(0.3, 0.4, 0, 4.05, -3.4, DARK, { rx: PI / 2, seg: 12 }); B(new THREE.CircleGeometry(0.26, 12).translate(0, 4.05, -3.19), 0xfff0d0, { glow: true, vary: 0 }); B.box(0.04, 0.7, 1.2, 0, 6.6, -5.3, R, { fine: true });
+    B.rod(0.6, 0.5, 0, 1.8, 4.3, D, { seg: 10 }); B.box(1.1, 0.75, 0.16, 0, 2.4, 4.3, R); both(s => { B.rod(0.1, 2.4, s * 0.22, 2.3, 5.4, DARK, { rx: PI / 2 }); B.rod(0.15, 0.3, s * 0.22, 2.3, 6.5, STEEL, { rx: PI / 2 }); }); B(new THREE.TorusGeometry(0.42, 0.1, 5, 14).rotateY(PI / 2).translate(1.62, 2.4, -4.4), 0xd87a3a); } },
 };
 export const bikeOf = hero => (KINDS[hero] ? hero : 'jedi');
+// (a boat sits in the water, everything else floats over the ground)
+export const floats = kind => kind === 'seaskiff' || kind === 'cutter' || kind === 'patrol';
 export const seatOf = kind => KINDS[kind] || KINDS.scout;
 
 let lit = null; const geos = new Map(), cone = new THREE.ConeGeometry(1, 1, 12, 1, true).translate(0, -0.5, 0).rotateX(PI / 2);

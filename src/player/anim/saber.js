@@ -157,7 +157,7 @@ function formShape(keys, form, pid, two){
   return out;
 }
 const HEIGHT_OWN = { leftHigh: 'high', rightHigh: 'high', leftLow: 'low', rightLow: 'low' };
-const OFF_KEYS = { fore: SWING_OFF.fore.map(V), back: SWING_OFF.back.map(V) };   // (data arrays → vectors once)
+const OFF_KEYS = { fore: SWING_OFF.fore.map(vecOff), back: SWING_OFF.back.map(vecOff), revBack: SWING_OFF.revBack.map(vecOff) };   // (data arrays → vectors once)
 const DEFLECTS = {};
 for (const g in SABER_DEFLECTS){ DEFLECTS[g] = {}; for (const z in SABER_DEFLECTS[g]) DEFLECTS[g][z] = SABER_DEFLECTS[g][z].map(p => ({ ...vecPose(p), flick: V(p.flick || [0, 0, 0]) })); }
 const OVER = new THREE.Vector3(0, 0.24, -0.1);   // how the hand rises on the way to a chamber, or home, when the blade goes by over the crown (anim/way-round.js)
@@ -613,7 +613,7 @@ export function swingPose(R, held, grip, form, sw){
     const ld = sw.riposte ? 0 : (style.load ?? 0.08) * (grip === 'regular' ? NEAT : 1);
     // which way across the body the cut travels (chest +x is the weapon side): spins and twirls turn into it. A cut
     // that runs straight down the middle has none of its own and turns toward the weapon side.
-    const start = { hand: saberPose.hand.clone(), blade: saberPose.blade.clone(), twist: saberPose.twist, off: saberPose.off.clone(), roR: R.armR.wr.userData._holdTa || 0, roL: R.armL.wr.userData._holdTa || 0 };
+    const start = { hand: saberPose.hand.clone(), blade: saberPose.blade.clone(), twist: saberPose.twist, off: saberPose.off.clone(), offPole: saberPose.offPole.clone(), roR: R.armR.wr.userData._holdTa || 0, roL: R.armL.wr.userData._holdTa || 0 };
     // FLOW: the blade carries on from wherever the last cut left it, at the speed it had
     if (!sw.riposte){ start.vh = saberPose.vh.clone().clampLength(0, CARRY); start.vb = saberPose.vb.clone().clampLength(0, CARRY * 2); }
     const A0 = sw.anim = Object.assign(trackOf(grip, keys, start, rest, ld, staff), {
@@ -701,16 +701,15 @@ export function swingPose(R, held, grip, form, sw){
   // and flings it out the other way; it opens for balance on the follow-through and returns to the guard's place
   if (A.off) dualSwing(A, k, style, sw, held);
   else if (!two){
-    const O = style.offKeys ? (style.offV || (style.offV = style.offKeys.map(V))) : OFF_KEYS[A.side > 0 ? 'back' : 'fore'], fl = style.offFlare;
-    const rOff = A.rest.offFight || A.rest.off, guardOff = (rOff && rOff.hand) || OFF_REST;
-    const key = i => _p.copy(guardOff).lerp(O[i], fl);
-    if (ph === 0){ _t.copy(A.start.off).lerp(key(0), t); }
-    else if (ph === 1){ _t.copy(key(0)); _t.lerp(key(1), t); }
-    else if (ph === 2){ _t.copy(key(1)); _t.lerp(key(2), t); }
-    else _t.copy(key(2));
-    if (rx > 0) _t.lerp(guardOff, rt / A.rec);
-    saberPose.off.copy(_t);
-    saberPose.offPole.copy(OFF_POLE);
+    const O = style.offKeys ? (style.offV || (style.offV = style.offKeys.map(vecOff))) : OFF_KEYS[A.side > 0 ? A.grip === 'reverse' ? 'revBack' : 'back' : 'fore'], fl = style.offFlare;
+    const rOff = A.rest.offFight || A.rest.off, home = rOff && rOff.hand || OFF_REST, homePole = rOff && rOff.pole || OFF_POLE;
+    // (on the stroke's plain clock, not the blade's whip: it is out of the way before the blade comes past)
+    const i = Math.max(0, ph - 1), u = ph === 1 ? ss(k, A.wind, A.ts) : ph === 2 ? ss(k, A.ts, A.tf) : ph ? 1 : 0;
+    saberPose.off.copy(O[Math.min(i, 2)].hand).lerp(O[Math.min(i + 1, 2)].hand, u); saberPose.offPole.copy(O[Math.min(i, 2)].pole).lerp(O[Math.min(i + 1, 2)].pole, u);
+    _t.copy(home).lerp(saberPose.off, fl); saberPose.offPole.lerpVectors(homePole, saberPose.offPole, fl);
+    if (ph === 0){ _t.lerpVectors(A.start.off, _t, t); saberPose.offPole.lerpVectors(A.start.offPole, saberPose.offPole, t); }
+    if (rx > 0){ const w = Math.pow(rt / A.rec, A.side < 0 ? 2 : 1); _t.lerp(home, w); saberPose.offPole.lerp(homePole, w); }   // (back in front of him only once the blade has come home past it)
+    saberPose.off.copy(_t); saberPose.offPole.normalize();
     // the reaching hand is open; it closes as it pulls back through the strike
     saberPose.palm = A.side > 0 ? 0 : ph === 0 ? Math.max(saberPose.palm, t) : ph === 1 ? 1 - t : 0;
   } else saberPose.palm = 0;

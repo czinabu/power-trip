@@ -633,7 +633,7 @@ export const SWING_STYLE = {
                load: 0.1, accel: 2.3, lag: 0.3, recover: 0.5, weight: 0.07 },   // broad two-handed sweeps that carry round the body
     // Shii-Cho finishes with the SARLACC SWEEP: a full turn with the blade held out, through everything around you
   makashi:   { hang: 0, tc: 0.13, ts: 0.29, tf: 0.56, bite: 0.03, reach: 0.8, two: false, spinHop: 0, drop: 0.02, offFlare: 1, overshoot: 0,
-               offKeys: [[-0.5, -0.04, 0.0], [-0.7, -0.06, 0.02], [-0.66, -0.08, 0.04]],   // the free hand stays out low to the side, opening a touch as the blade goes in
+               offKeys: [{ hand: [-0.5, -0.04, 0] }, { hand: [-0.7, 0, 0] }, { hand: [-0.67, 0.12, -0.04] }],   // the free hand stays out low to the side, opening a touch as the blade goes in
                twist: 0.3, finisher: { pattern: 'thrust', spin: 0, hop: 0 },
                load: 0.04, accel: 1.9, lag: 0.65, recover: 0.75, weight: 0.08 },   // small, exact, wrist-led cuts that snap back on the line
     // Makashi finishes with a full lunge: the thrust, all the body behind the point
@@ -699,9 +699,11 @@ export const SWING_STYLE = {
    by the form's offFlare. A FOREHAND (the blade travelling across the body toward the off side) reaches the off hand out
    at the foe on the wind-up, then pulls it back to the hip as the blade comes through: the counter-pull that turns the
    shoulders into the cut. A BACKHAND tucks it in to the chest and flings it out the other way as the blade goes out. */
-export const SWING_OFF = {
-  fore: [[-0.16, 0.08, 0.56], [-0.34, -0.26, -0.04], [-0.44, -0.12, -0.1]],
-  back: [[-0.12, -0.12, 0.26], [-0.52, 0.02, 0.14], [-0.5, 0.1, 0.22]],
+export const SWING_OFF = {   // (each a hand and the way its elbow points: down as it reaches, behind him as it is drawn back out of the blade's way)
+  fore: [{ hand: [-0.16, 0.06, 0.52], pole: [-0.5, -0.85, -0.1] }, { hand: [-0.42, -0.2, -0.08], pole: [-0.35, -0.3, -0.9] }, { hand: [-0.42, -0.26, -0.18], pole: [-0.3, -0.25, -0.92] }],
+  back: [{ hand: [-0.14, -0.14, 0.28], pole: [-0.55, -0.8, -0.2] }, { hand: [-0.6, -0.1, 0.06], pole: [-0.25, -0.85, -0.45] }, { hand: [-0.7, -0.1, -0.06], pole: [-0.2, -0.85, -0.5] }],
+  // (a backhand in the reverse grip is loaded by the off shoulder with the blade hanging down that side: the free hand stays back behind the hip until it has gone)
+  revBack: [{ hand: [-0.44, -0.2, -0.1], pole: [-0.35, -0.3, -0.9] }, { hand: [-0.6, -0.12, 0.02], pole: [-0.25, -0.85, -0.45] }, { hand: [-0.7, -0.1, -0.06], pole: [-0.2, -0.85, -0.5] }],
 };
 
 /* ---------------- SWING SPINS: pirouettes and blade twirls worked into the cuts ----------------

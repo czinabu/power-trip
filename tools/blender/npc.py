@@ -26,7 +26,7 @@ for s, x in SIDES:
                 f'arm{s}': (x * SHX, 1.74, 0), f'fore{s}': (x * SHX, 1.33, 0), f'hand{s}': (x * SHX, 0.95, 0)})
 NPC = {k: Vector(v) for k, v in NPC.items()}
 GIRTH = {'arm': 1.1, 'fore': 1.1, 'hand': 1.1, 'thigh': 0.93, 'shin': 0.93, 'foot': 1.0}      # (the legs under the trunk's scale: at it, the plates read bulky)
-LEGS = {'clone': 0.92, 'imp': 0.88, 'heavy': 0.92}                # a set's legs, times that again (the clones' thigh and shin plates are deep shells)
+LEGS = {'clone': 0.92, 'imp': 0.88}                # a set's legs, times that again (the clones' thigh and shin plates are deep shells)
 TRIM = [1.0]
 WIDE, DEEP = 1.12, 1.08          # the trunk, across and front to back
 HEAD = 1.0
@@ -73,6 +73,48 @@ def refit(p, w):
     acc = top4(acc)
     return sum((FIT[n](p) * x for n, x in acc.items()), Vector()), acc
 
+# ---------- the giant ----------
+# The brute (set 'heavy') is a real man, only far bigger: a very big man's build on joints of his own (src/enemies/mesh.js
+# GIANT, which must agree), not a trooper's frame let out sideways. Longer legs under a shorter trunk, a waist nearly as thick
+# as the ribs, heavy thighs and arms, sloping shoulders. A point the trooper's fit has placed is carried on from there.
+TALL = 1.10 / 0.94
+GIANT = {'body': (0, 0, 0), 'chest': (0, 1.20, 0), 'head': (0, 1.96, 0)}
+for s, x in SIDES:
+    GIANT.update({f'thigh{s}': (x * .142, .94 * TALL, 0), f'shin{s}': (x * .142, .46 * TALL, 0), f'foot{s}': (x * .142, .10 * TALL, 0),
+                  f'arm{s}': (x * .325, 1.74, 0), f'fore{s}': (x * .325, 1.33, 0), f'hand{s}': (x * .325, .95, 0)})
+GIANT = {k: Vector(v) for k, v in GIANT.items()}
+def through(knots):
+    def f(y):
+        if y <= knots[0][0]: return knots[0][1]
+        for (a, p), (b, q) in zip(knots, knots[1:]):
+            if y <= b: return lerp(p, q, smooth(a, b, y))
+        return knots[-1][1]
+    return f
+RISE = lambda y: y + .16 if y < .94 else lerp(1.10, 1.74, (y - .94) / .80) if y < 1.74 else y
+ACROSS = through([(.80, 1.22), (1.00, 1.36), (1.18, 1.42), (1.45, 1.26), (1.74, 1.12), (1.88, 1.25)])
+DEEPER = through([(.80, 1.20), (1.00, 1.30), (1.18, 1.38), (1.45, 1.26), (1.70, 1.16), (1.88, 1.25)])
+hill = lambda x, m, h: math.exp(-((x - m) / h) ** 2)
+# flesh and cloth: how much thicker, by how far down the bone (t) and which side of it (f forward, o away from the body: -1..1)
+# · and the plates over it. The arms are bare, so their muscles are drawn: shoulder, biceps, triceps, the forearm under the elbow
+half = lambda x: .5 + .5 * x
+STOUT = {'arm': (lambda t, f, o: 1.28 + .24 * smooth(.2, -.05, t) + .20 * hill(t, .16, .16) * half(o) + .24 * hill(t, .62, .17) * half(f) + .18 * hill(t, .48, .19) * half(-f) - .10 * hill(t, .40, .07) * half(o) - .12 * hill(t, 1.0, .10), .91),
+         'fore': (lambda t, f, o: 1.20 + .28 * hill(t, .26, .20) * half(o) + .14 * hill(t, .24, .2) - .10 * hill(t, 0, .08), .93), 'hand': (lambda t, f, o: 1.2, 1.2),
+         'thigh': (lambda t, f, o: 1.36 - .16 * smooth(.5, 1, t), 1.14), 'shin': (lambda t, f, o: 1.20 + .12 * hill(t, .3, .2), 1.13), 'foot': (lambda t, f, o: 1.18, 1.18)}
+def giant(n, q, soft):
+    """the trooper's point q, carried by joint n, on the giant (soft: flesh or cloth, None: the belt, cinched)"""
+    if n in ('body', 'chest'):
+        g = .94 if soft is None else 1
+        up = .055 * hill(abs(q.x), .15, .10) * smooth(1.66, 1.80, q.y) * (1 - smooth(1.86, 1.93, q.y))      # (the slope from the neck to the shoulder)
+        return Vector((q.x * g * ACROSS(q.y), RISE(q.y) + up, q.z * g * DEEPER(q.y) + .012 * hill(q.y, 1.22, .16) * smooth(0, .1, q.z)))
+    if n == 'head': return q.copy()
+    part, s = n[:-1], n[-1]; o = q - NPC[n]; nxt = {'thigh': 'shin', 'shin': 'foot', 'arm': 'fore', 'fore': 'hand'}.get(part)
+    t = -o.y / (NPC[n] - NPC[nxt + s]).length if nxt else 0
+    r = math.hypot(o.x, o.z) or 1; g = STOUT[part][0](t, o.z / r, o.x / r * (1 if s == 'R' else -1)) if soft else STOUT[part][1]
+    return GIANT[n] + Vector((o.x * g, o.y * (TALL if part in ('thigh', 'shin', 'foot') else 1) - (.022 if part == 'arm' and not soft else 0), o.z * g))      # (the shoulder plates sit down on him)
+def regiant(p, w, soft):
+    _, acc = refit(p, w)
+    return sum((giant(n, FIT[n](p), soft) * x for n, x in acc.items()), Vector()), {'G_' + n: x for n, x in acc.items()}
+
 # ---------- the sets ----------
 # (piece name, colour key, share kept[, part]) : a name ending in * takes L and R. film: a mark laid on the plates
 SETS = {
@@ -112,14 +154,16 @@ SETS = {
         ('pushell', 'armor', .5, 'purge'), ('pulensfilm', 'visor', .6, 'purge'), ('pujaw', 'armor2', .4, 'purge'), ('pulinesfilm', 'black', .6, 'purge'), ('puears', 'black', .5, 'purge'), ('puflashfilm', 'mark', 1, 'purgeflash'), ('pucrest', 'armor2', 1, 'purgecrest'), ('pufins', 'armor2', 1, 'purgefins'),
         ('p1shell', 'armor', .3, 'jet'), ('p1brow', 'armor2', .4, 'jet'), ('p1ears', 'armor2', .4, 'jet'), ('p1lensfilm', 'visor', .5, 'jet'), ('p1rimfilm', 'armor2', .8, 'jet'), ('p1slotsfilm', 'black', .7, 'jet'), ('p1linesfilm', 'black', .7, 'jet'), ('p1fin', 'armor2', .5, 'jetfin'),
     ], .06),
-    # the heavy: the commando's slab-sided plate
+    # the brute, a giant of a man (GIANT above): the commando's breastplate, shoulders and gauntlets strapped over bare arms, cloth
+    # trousers and work boots. His chest and shoulders are what is plated; his back and his legs mostly are not
     'heavy': ('hero-trooper.glb', 'commando', [
-        ('kchest', 'armor', .5), ('back', 'armor', .2), ('kbelly', 'armor2', .3), ('krib', 'armor2', .3), ('kwedge', 'armor2', .4), ('kkeel', 'black', .4), ('kstrap', 'armor2', .4), ('kpack', 'armor2', .4), ('kpackplate', 'armor', .4),
-        ('belt', 'armor2', .25), ('cod', 'armor', .25), ('seat', 'armor', .2), ('kidney', 'armor2', .2),
-        ('kbell*', 'armor', .3), ('kbellband*', 'armor2', .4), ('bicep*', 'armor2', .2), ('kgauntlet*', 'armor', .25), ('kforeplate*', 'armor2', .5),
-        ('kthigh*', 'armor', .22), ('kknee*', 'armor2', .3), ('kshin*', 'armor', .25), ('greave*', 'armor', .19), ('shaft*', 'armor', .2), ('instep*', 'armor', .3), ('shoe*', 'armor', .22), ('ktoe*', 'metal', .4), ('sole*', 'black', .4),
+        ('kchest', 'armor', .5), ('kbelly', 'armor2', .3), ('krib', 'armor2', .3), ('kwedge', 'armor2', .4), ('harness', 'leather', 1),
+        ('belt', 'leather', .3), ('trousers', 'kitcloth', .3),
+        ('kbell*', 'armor', .3), ('kbellband*', 'armor2', .4), ('kgauntlet*', 'armor', .25), ('kforeplate*', 'armor2', .5),
+        ('kknee*', 'armor2', .3), ('kshin*', 'armor', .25), ('greave*', 'boot', .19), ('shaft*', 'boot', .2), ('instep*', 'boot', .3), ('shoe*', 'boot', .22), ('ktoe*', 'metal', .4), ('sole*', 'black', .4),
+        ('pauldron@arms-captain', 'mark', .4, 'pauldron'), ('stripesfilm', 'mark', .7, 'stripes'),
         ('kshell', 'armor', .24, 'helmet'), ('kbrow', 'armor2', .4, 'helmet'), ('kjaw', 'armor2', .4, 'helmet'), ('kchin', 'black', .4, 'helmet'), ('kbreather', 'black', .4, 'helmet'), ('kear', 'armor2', .4, 'helmet'), ('kvisorfilm', 'visor', .5, 'helmet'), ('kvisorrimfilm', 'black', .8, 'helmet'), ('kventsfilm', 'black', .8, 'helmet'),
-    ], .06),
+    ], .11),
     # the officer: a uniform cut from the hero's own body (uniform() below), over the trooper's boots
     'officer': ('hero-trooper.glb', 'phase2', [
         ('tunic', 'armor', .2), ('skirt', 'armor', 1), ('collar', 'armor2', 1), ('closurefilm', 'armor2', 1), ('belt', 'black', .7), ('buckle', 'metal', .8), ('breeches', 'armor2', .22), ('topboot', 'glove', .25), ('bootcuff', 'glove', 1), ('instep*', 'glove', .3), ('shoe*', 'glove', .22), ('sole*', 'glove', .4),
@@ -224,6 +268,23 @@ def robes():
     got['hood'] = [{**j['hood'][0], 'v': [p + Vector((0, .055, 0)) for p in j['hood'][0]['v']]}]
     got['cowl'] = [{**j['cowl'][0], 'v': [p + Vector((0, .055 * smooth(1.80, 1.89, p.y) * smooth(.23, .15, abs(p.x)), 0)) for p in j['cowl'][0]['v']]}]      # (its neck up with the hood, its hem where it lay)
     return got
+def harness():
+    """the straps a brute's breastplate hangs from: over each shoulder and crossed on his back, laid on the body itself"""
+    F = [f for f in BF if all(BR[i] in ('hips', 'torso', 'chest') or BR[i][:5] == 'upper' for i in f)]; bvh = BVHTree.FromPolygons(BP, F); V, Q, n = [], [], 26
+    def skin(p, d):
+        hit = bvh.ray_cast(p + d * .6, -d)[0]; return hit if hit is not None else p
+    for x in (-1, 1):
+        for i in range(n + 1):
+            t = i / n; y = 1.80 if t < .3 else lerp(1.80, 1.27, (t - .3) / .7); a = lerp(.35, math.pi, min(1, t / .3)); at = x * (.135 if t < .3 else lerp(.135, -.155, (t - .3) / .7))
+            d = Vector((0, max(0, math.sin(a)), math.cos(a))).normalized() if t < .3 else Vector((0, 0, -1)); o = Vector((at, y, 0)); k = len(V)
+            for e, up in ((-1, .002), (-1, .011), (1, .011), (1, .002)): V.append(skin(o + Vector((e * .026 * (1 if t < .3 else .9), 0, 0)), d) + d * up)
+            if i:
+                for j in range(3): Q.append((k - 4 + j, k - 3 + j, k + 1 + j, k + j))
+    m = len(V); out = []
+    for f in Q:
+        N_ = (V[f[1]] - V[f[0]]).cross(V[f[2]] - V[f[0]]); mid = sum((V[i] for i in f), Vector()) / 4
+        out.append(f if N_.dot(mid - Vector((mid.x, 1.6, 0))) >= 0 else f[::-1])
+    return [dict(tag='', v=V, f=out, w=[{'chest': 1} if p.y > 1.5 else {'torso': 1} for p in V], s=[1.0] * m)]
 SLOT_OK = {'tunic': ('tunic', 'boots', 'sleeves', 'outer', 'armour', 'hood'), 'commando': ('commando',), 'phase2': ('phase2',), 'tvisor': ('tvisor', 'pauldrons', 'cuirass', 'armored', 'standard')}
 
 def load(file):
@@ -281,7 +342,7 @@ def seen(q, plates):
 THIN = 0.7   # every keep share below 1, off the helmet, times this: the whole set's budget in one number
 DONE = []
 for name, (file, look, wanted, suit) in SETS.items():
-    src = load(file); src.update(buckets() if name == 'imp' else uniform() if name == 'officer' else robes() if name == 'robe' else {}); made = []; ok = SLOT_OK[look]; TRIM[0] = LEGS.get(name, 1.0)
+    src = load(file); src.update(buckets() if name == 'imp' else uniform() if name == 'officer' else robes() if name == 'robe' else {'trousers': load('hero-jedi.glb')['trousers'], 'harness': harness()} if name == 'heavy' else {}); made = []; ok = SLOT_OK[look]; TRIM[0] = LEGS.get(name, 1.0)
     if name == 'robe':      # (a Jedi's tabard lies where the rib plates would: their borders and bolts are left off)
         rib = BVHTree.FromPolygons(src['ribs'][0]['v'], src['ribs'][0]['f']); q = src['plate3film'][0]
         q['f'] = [f for f in q['f'] if (rib.find_nearest(sum((q['v'][i] for i in f), Vector()) / len(f))[3] or 0) > .012]
@@ -293,13 +354,19 @@ for name, (file, look, wanted, suit) in SETS.items():
     for n, key, keep, *part in wanted:
         for s in ('L', 'R') if '*' in n else ('',):
             made.append((n.replace('*', s).split('@')[0].split(':')[-1], key, (part or ['base'])[0], thin(pick(n.replace('*', s)), keep * (THIN if keep < 1 and not part and name not in ('officer', 'robe') else 1))))
-    solid = [q for m, k, p, q in made if 'film' not in m and k != 'suit' and p in ('base', 'helmet')]
+    solid = [q for m, k, p, q in made if 'film' not in m and k not in ('suit', 'skin') and p in ('base', 'helmet')]
     V, F = [], []
     for q in solid: k = len(V); V += q['v']; F += [tuple(i + k for i in f) for f in q['f']]
     if suit:      # the shared body under a set that has no suit of its own: no head, hands or feet
         keepv = [r[:4] not in ('hand', 'foot') and r != 'head' for r in BR]
         b = dict(tag='', v=[p.copy() for p in BP], f=[f for f in BF if all(keepv[i] for i in f)], w=BW, s=[1.0] * len(BP))
-        made.append(('suit', 'suit', 'base', thin(seen(b, (V, F)), suit * 2)))
+        if name == 'heavy':      # (a sleeveless shirt, and his own arms out of it)
+            bare = [r[:5] == 'upper' or r[:4] == 'fore' for r in BR]
+            for m, k, want, share in (('arms', 'skin', True, .5), ('suit', 'suit', False, .22)):
+                f = [t for t in b['f'] if all(bare[i] for i in t) == want and (want or min(b['v'][i].y for i in t) > 1.21)]; used = sorted({i for t in f for i in t}); at = {i: c for c, i in enumerate(used)}
+                part = dict(tag='', v=[b['v'][i] for i in used], f=[tuple(at[i] for i in t) for t in f], w=[b['w'][i] for i in used], s=[1.0] * len(used))
+                made.append((m, k, 'base', thin(seen(part, (V, F)), share)))
+        else: made.append(('suit', 'suit', 'base', thin(seen(b, (V, F)), suit * 2)))
     made = [(m, k, p, thin(seen(q, (V, F)), 1)) if m == 'body' else (m, k, p, q) for m, k, p, q in made]
     def over(part):      # what a mark of this part lies on: its own plates, or the body's
         V, F = [], []; own = [q for m, k, p, q in made if p == part and 'film' not in m and k != 'suit'] if part != 'base' else []
@@ -315,7 +382,7 @@ for name, (file, look, wanted, suit) in SETS.items():
                 if hit is not None and d < 0.02:
                     o = p - hit; nn = nn if nn.dot(o) >= 0 or d < 0.004 else -nn
                     lift = max((p - hit).dot(nn), 0.0035 if key != 'visor' else 0.003); q['v'][i] = p + nn * (lift - (p - hit).dot(nn))
-        fitted = [refit(p, w) for p, w in zip(q['v'], q['w'])]
+        fitted = [regiant(p, w, None if m == 'belt' else m in ('suit', 'arms', 'trousers')) if name == 'heavy' else refit(p, w) for p, w in zip(q['v'], q['w'])]
         if m == 'throat':   # (the closed neck of those who don't go open at the throat: a touch wider, over the head's own neck)
             high = [(Vector((p.x * (1 + .14 * smooth(1.74, 1.82, p.y)), p.y, -.012 + (p.z + .012) * (1 + .14 * smooth(1.74, 1.82, p.y)))), w) for p, w in fitted]
             DONE.append((f'{name}__suit__gorget__gorget', [p for p, _ in high], q['f'], [w for _, w in high], q['s']))
@@ -491,7 +558,7 @@ for k in ('b1', 'magna', 'boss'): print('SET', k, sum(len(f) - 2 for nm, v, F, w
 # ---------- out ----------
 arm = bpy.data.armatures.new('npc'); ao = bpy.data.objects.new('npc', arm); scene.collection.objects.link(ao)
 bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='EDIT')
-for n, p in NPC.items(): b = arm.edit_bones.new(n); b.head = B(p); b.tail = B(p + Vector((0, 0.05, 0)))
+for n, p in [*NPC.items(), *(('G_' + n, p) for n, p in GIANT.items())]: b = arm.edit_bones.new(n); b.head = B(p); b.tail = B(p + Vector((0, 0.05, 0)))
 bpy.ops.object.mode_set(mode='OBJECT'); objs = []
 for nm, v, f, w, s in DONE:
     me = bpy.data.meshes.new(nm); me.from_pydata([B(p) for p in v], [], f)

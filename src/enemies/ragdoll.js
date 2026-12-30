@@ -76,21 +76,22 @@ function begin(e, pinned){
   for (const A of S.arms) if (A) S.pre.set(A.a, chain(A.a, u.chest));
   // where the hips and the chest's joint sit in the root's own frame, upright
   const ls = (u.legScale || 1) * s;
+  const up = (u.thighL.position.y - 0.94) * s;   // (a brute's longer legs, under a shorter trunk: enemies/mesh.js GIANT)
   S.hipY = u.thighL.position.y * ls; S.chestY = u.chest.position.y * ls;
   /* THE LENGTHS: bones hold exactly (k 1), the trunk gives a little; a pair with only a least length keeps a joint from folding through itself */
   const link = (a, b, k = 1, lo = 1, hi = 1, len = P[a].distanceTo(P[b]), late = lo) => S.links.push([a, b, len * lo, len * hi, k, len * (late - lo)]);
-  link(HIPS, CHEST, 1, 0.9, 1.0, 1.02 * ls); link(CHEST, HEAD); link(HIP, HIP + 1); link(HIPS, HIP); link(HIPS, HIP + 1);
+  link(HIPS, CHEST, 1, 0.9, 1.0, 1.02 * ls - up); link(CHEST, HEAD); link(HIP, HIP + 1); link(HIPS, HIP); link(HIPS, HIP + 1);
   link(SHO, SHO + 1); link(CHEST, SHO); link(CHEST, SHO + 1);
   for (const i of [0, 1]){
     link(SHO + i, ELB + i); link(ELB + i, HAND + i); link(HIP + i, KNEE + i); link(KNEE + i, FOOT + i);
-    link(HIPS, SHO + i, 1, 0.86, 1.06, 0.86 * ls);                   // the trunk bends, not much
-    link(HIP + i, SHO + i, 0.6, 0.72, 1.14, 0.8 * ls); link(HIP + i, SHO + 1 - i, 0.6, 0.8, 1.12, 0.95 * ls);   // ...and twists, not much
+    link(HIPS, SHO + i, 1, 0.86, 1.06, 0.86 * ls - up);                   // the trunk bends, not much
+    link(HIP + i, SHO + i, 0.6, 0.72, 1.14, 0.8 * ls - up); link(HIP + i, SHO + 1 - i, 0.6, 0.8, 1.12, 0.95 * ls - up);   // ...and twists, not much
     link(HEAD, SHO + i, 0.8, 0.76, 1.2, 0.54 * s);                    // the neck
-    link(SHO + i, HAND + i, 0.8, 0.34, 2, 0.79 * s); link(HIP + i, FOOT + i, 0.8, 0.34, 2, 0.84 * ls, RAG.open.leg);   // an elbow, a knee never shut flat
-    link(CHEST, KNEE + i, 0.5, 0.6, 2, 1.45 * ls, RAG.open.lap);                   // the knee never up into the chest
+    link(SHO + i, HAND + i, 0.8, 0.34, 2, 0.79 * s); link(HIP + i, FOOT + i, 0.8, 0.34, 2, 0.84 * ls + up, RAG.open.leg);   // an elbow, a knee never shut flat
+    link(CHEST, KNEE + i, 0.5, 0.6, 2, 1.45 * ls - up / 2, RAG.open.lap);                   // the knee never up into the chest
     link(HAND + i, HIPS, 0.4, 0.2, 9, 1 * s); link(ELB + i, HIPS, 0.4, 0.3, 9, 1 * s); link(HAND + i, CHEST, 0.4, 0.24, 9, 1 * s);   // arms outside the trunk
   }
-  link(HEAD, HIPS, 0.6, 0.72, 9, 1.2 * ls); link(KNEE, KNEE + 1, 0.6, 0.17, 9, 1 * s); link(FOOT, FOOT + 1, 0.6, 0.15, 9, 1 * s);
+  link(HEAD, HIPS, 0.6, 0.72, 9, 1.2 * ls - up); link(KNEE, KNEE + 1, 0.6, 0.17, 9, 1 * s); link(FOOT, FOOT + 1, 0.6, 0.15, 9, 1 * s);
   // (cut in two: the legs are held by nothing above the hips)
   if (u.chest.userData.cut || u.chest.userData.off) S.links = S.links.filter(([a, b]) => (a < SHO + 6 && a !== HIPS) === (b < SHO + 6 && b !== HIPS) || a === HIPS && b === CHEST);
   // a part a blade took weighs nothing and rests on nothing (but a trunk cut away still lies on the floor, unseen: below it, it would drag the legs about)

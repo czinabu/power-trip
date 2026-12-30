@@ -10,6 +10,7 @@
      dv     a droid's kit (B1: 1 a commander's antenna and paint · 2 a salvaged arm, the other shot off · 3 a security
             visor and collar · 4 unit paint bands; magnaguard: 1 a torn cloak · 2 no cowl, a painted skull · 3 a sash of
             rank · 4 torn cloak and no cowl)
+     skin   the skin of a helmeted brute's bare arms (a face brings its own)
      fem    a woman's build: narrower shoulders and waist, a contoured cuirass, a touch shorter
      bare   helmet OFF (clipped to the belt) and a face: skin, hair, style, beard (enemies/detail.js face)
      hat    on a bare head: 'goggles' pushed up on the brow, or a cloth 'band'
@@ -21,11 +22,12 @@
 
    Per model below: n, the pool size; fem, the share of women; bare, the share with the helmet off (only where it fits
    the troops: purge troopers, lancers and jet troopers keep their helmets on); carry, the helmet hung on the belt;
+   arms, bare ones;
    hats, what a bare head may wear. Clones (the squad, the turned company) all wear one face, and keep theirs. */
 export const FOE_LOOKS = {
   storm:     { n: 10, fem: 0.4, bare: 0.3, carry: 'storm', helms: [0, 1, 2], kits: [0, 1, 2, 3] },        // blaster trooper
   purge:     { n: 8,  fem: 0.4, helms: [0, 1, 2], kits: [0, 2, 3] },                                     // grunt
-  heavy:     { n: 8,  fem: 0.25, bare: 0.25, carry: 'heavy', rough: true, helms: [0, 1, 2], kits: [0, 1, 2] },   // brute
+  heavy:     { n: 8,  fem: 0.25, bare: 0.5, arms: true, carry: 'heavy', rough: true, helms: [0, 2], kits: [0, 2] },   // brute
   jet:       { n: 8,  fem: 0.4, helms: [0, 1, 2], kits: [0, 3] },                                        // flyer
   riot:      { n: 8,  fem: 0.4, bare: 0.25, carry: 'riot', helms: [0, 1, 2], kits: [0, 1, 2] },          // phalanx
   scout:     { n: 8,  fem: 0.4, bare: 0.25, carry: 'scout', hats: ['goggles'], helms: [0, 1, 2], kits: [0, 2] },   // sniper
@@ -80,6 +82,7 @@ export function lookPool(model){
       L.face = { skin, hair, style, fem, ...(beard ? { beard } : {}), ...(P.rough && i % 2 ? { scar: true } : {}) };
       if (P.hats && !P.face) L.hat = P.hats[Math.floor(r() * P.hats.length)] || null;
     }
+    if (P.arms && !faced) L.skin = SKINS[(i * 3 + 1) % SKINS.length];
     pool.push(L);
   }
   return (_pools[model] = pool);
@@ -89,6 +92,6 @@ export function lookPool(model){
 export function lookKey(L){
   if (!L) return '';
   const F = L.face;
-  return ':v' + (L.v || 0) + (L.dv ? 'd' + L.dv : '') + (L.hv ? 'h' + L.hv : '') + (L.kit ? 'k' + L.kit : '') + (L.fem ? 'f' : '') + (L.bare ? 'b' : '') + (L.cap === false ? 'n' : '') + (L.hat ? ':' + L.hat : '')
+  return ':v' + (L.v || 0) + (L.dv ? 'd' + L.dv : '') + (L.hv ? 'h' + L.hv : '') + (L.kit ? 'k' + L.kit : '') + (L.fem ? 'f' : '') + (L.bare ? 'b' : '') + (L.cap === false ? 'n' : '') + (L.hat ? ':' + L.hat : '') + (L.skin != null ? ':a' + L.skin.toString(16) : '')
     + (F ? ':' + [F.skin.toString(16), F.hair.toString(16), F.style, F.beard || '', F.scar ? 's' : ''].join('.') : '');
 }

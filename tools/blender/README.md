@@ -156,6 +156,12 @@ Two files model straight onto the NPC's own joints instead, from nothing, with `
 bosses wear over a hero's armour (set `boss`: `warlord` for the Iron Magistrate; `rig`, `kama`, `halfcape` for the Marshal). The civilians
 (`src/enemies/civilian.js` `clothed`) wear the saber cast's robes; the prisoner's are all one colour with no belt.
 
+The brute (set `heavy`) is the one body with a frame of its own: a real man, only far bigger, not a trooper let out sideways. `GIANT`
+in `npc.py` holds his joints (longer legs, wider hips and shoulders) and `STOUT` how much flesh and plate each part gains; his bones
+are the `G_` ones in the shared armature. `GIANT` in `src/enemies/mesh.js` has the same numbers and must be kept the same.
+`userData.legLong` tells the gait how much longer his stride is (`legScale` is the whole body's size). Plated: chest, belly, shoulders, forearms, knees,
+shins. Bare or cloth: upper arms, back, thighs, and the head on half his looks.
+
 ## The creatures (`beasts.py`)
 
 `python tools/blender/beasts.py` builds the three wild ones (hound, greathorn, longarm) from scratch, skinned to a small skeleton of

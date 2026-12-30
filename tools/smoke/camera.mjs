@@ -160,6 +160,14 @@ const install = () => {
         need(n > 1000 && near < 4, 'the lens was never folded in: ' + near.toFixed(1) + ' m, ' + n + ' frames'); need(off < far, 'the view swung ' + off.toFixed(0) + ' degrees off the way you look'); note('at most ' + off.toFixed(1) + ' degrees, the lens as near as ' + near.toFixed(1) + ' m');
       } finally { for (const k of all) key(k, false); G.sandboxGod = was; T.clear(); run(60); }
     },
+    'a blow knocks the view aside without a stutter'(){
+      // (struck twice from the side, the second before the first is over: never the whole of the kick in a single frame)
+      room(); foe(8); run(120); let step = 0, most = 0, p0 = lens().p; const rest = p0.clone();
+      const hit = (side) => { const p = P(), r = GAME.camera.position.clone().set(Math.cos(G.yaw), 0, -Math.sin(G.yaw)); player.camKickT = G.gt; player.camKickX = p.x + r.x * side * 3; player.camKickZ = p.z + r.z * side * 3; };
+      for (let i = 0; i < 90; i++){ if (i === 5) hit(1); if (i === 14) hit(-1); const l = frame(); step = Math.max(step, l.p.distanceTo(p0)); most = Math.max(most, l.p.distanceTo(rest)); p0 = l.p.clone(); }
+      need(most > 0.08, 'no kick at all: ' + most.toFixed(2) + ' m'); need(step < 0.2, 'the lens hops ' + step.toFixed(2) + ' m in one frame'); need(p0.distanceTo(rest) < 0.03, 'it never settles');
+      note(most.toFixed(2) + ' m, at most ' + step.toFixed(2) + ' m a frame');
+    },
     'the distance setting'(){
       room(); foe(30); const at = (d) => { G.camDist = d; const L = run(150), l = L.at(-1); return { l, L, m: l.p.distanceTo(P()) }; };
       try {

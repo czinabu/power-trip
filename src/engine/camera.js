@@ -332,6 +332,7 @@ function holdHeading(look, out){
   return look.set(c.x + HEAD.x * a + HEAD.z * o, look.y, c.z + HEAD.z * a - HEAD.x * o);
 }
 
+const HIT = { x: 0, z: 0 };   // how far the last blow has the lens knocked aside (HIT KICK)
 export function updateCamera(dt){
   updateKillCam();   // a big kill's cinematic beat: its weight, lens and slow motion (engine/killcam.js)
   if (G.photo && shared.photoCam && G.paused){ if (shared.opening.on) shared.opening.stop(); shared.photoCam(camera, keepView()); return; }   // photo mode flies the lens itself, from the view the pause stopped on (engine/photo-cam.js)
@@ -558,14 +559,17 @@ export function updateCamera(dt){
     shakeRoll = wob(now, 5.3) * tr * C.shakeRoll * S.shakeRoll;
   }
   // HIT KICK — taking a blow knocks the lens away from where it came from, then springs back
-  if (player.camKickT != null){
-    const age = G.gt - player.camKickT;
-    if (age < 0.3){
-      const kx = pp.x - player.camKickX, kz = pp.z - player.camKickZ, kl = Math.hypot(kx, kz) || 1;
-      const amt = (1 - age / 0.3) ** 2 * C.hitKick * (player.zoom ? 0.3 : 1) * G.shakeScale;
-      camera.position.x += kx / kl * amt; camera.position.z += kz / kl * amt; camera.position.y -= amt * 0.3;
-    }
+  // (the lens goes there over a few frames, never in one: a hop of the whole of it in a single frame reads as a stutter)
+  let hx = 0, hz = 0;
+  const hitAge = player.camKickT != null ? G.gt - player.camKickT : 1;
+  if (hitAge < 0.3){
+    const kx = pp.x - player.camKickX, kz = pp.z - player.camKickZ, kl = Math.hypot(kx, kz) || 1;
+    const amt = (1 - hitAge / 0.3) ** 2 * C.hitKick * (player.zoom ? 0.3 : 1) * G.shakeScale;
+    hx = kx / kl * amt; hz = kz / kl * amt;
   }
+  const hk = 1 - Math.exp(-C.hitEase * dt);
+  HIT.x += (hx - HIT.x) * hk; HIT.z += (hz - HIT.z) * hk;
+  camera.position.x += HIT.x; camera.position.z += HIT.z; camera.position.y -= Math.hypot(HIT.x, HIT.z) * 0.3;
   // CUT KICK — a lightsaber's kill carries the lens a little way with the blade (enemies/damage.js bladeKill). On the real clock, so it
   // moves through the blow's own freeze
   if (player.cutKick){

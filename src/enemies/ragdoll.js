@@ -335,13 +335,9 @@ export function ragPose(e, again = false){   // (again: something else has posed
   _b.subVectors(p[SHO + 1], p[SHO]); _x.set(1, 0, 0).applyQuaternion(_gq);
   const tw = turnOf(_b, _x, _w), most = LIM.trunk * 1.15; if (Math.abs(tw) > most) _b.copy(_x).applyAxisAngle(_w, clamp(tw, -most, most));
   frame(_b, _w, _cq); put(u.chest, _cq, _gq);
-  // a cape off the shoulders lies along his back (it hangs from the root, which goes with the hips)
+  // a cape off the shoulders (it hangs from the chest; one at the waist hangs from the hips and goes with them)
   const C = u.cape0;
-  if (C && !C.userData.cut && u.chest.position.y < (S.capeAt || (S.capeAt = C.position.clone())).y - 0.4){
-    _q2.copy(_gq).invert().multiply(_cq);
-    C.position.copy(S.capeAt).sub(u.chest.position).applyQuaternion(_q2).add(u.chest.position);
-    C.quaternion.copy(_q2); for (const b of [u.cape1, u.cape2]) if (b) b.rotation.set(0, 0, 0);
-  }
+  if (C && C.parent === u.chest && !C.userData.cut && !S.free[CHEST]) drape(S, u, C);
   // the head: up its own way, facing with the chest
   _w.subVectors(p[HEAD], p[CHEST]); cone(_w, _a.set(0, 1, 0).applyQuaternion(_cq), LIM.neck * 1.1); frame(_b.set(Math.cos(S.look), 0, -Math.sin(S.look)).applyQuaternion(_cq), _w, _wq); put(u.head, _wq, _cq);
   for (let i = 0; i < 2; i++){
@@ -366,6 +362,37 @@ function limb(a, el, P0, P1, P2, z, way, parent, put, most){
   frame(_b.crossVectors(_w, z), _w, _wq); put(a, _wq, parent);
   if (el && !el.userData.cut) el.quaternion.setFromAxisAngle(X, -bend * way);
 }
+
+/* A CAPE GONE LIMP WITH HIM: each of its bands hangs from the one above and comes to rest on what is under it: his legs when he lies on his face,
+   the ground when he lies on his back. They swing only off his back and toward it, never sideways (_cq: the chest's turn) */
+const _dn = V(), _bk = V(), _at = V(), _to = V();
+function drape(S, u, C){
+  const { p, s } = S, bands = [C, u.cape1, u.cape2], T = S.cape || (S.cape = [0, 0, 0]), D = RAG.cape;
+  if (u.capes) return;   // (a boss's is real cloth and falls by itself)
+  _dn.set(0, -1, 0).applyQuaternion(_cq); _bk.set(0, 0, -1).applyQuaternion(_cq);
+  u.chest.updateWorldMatrix(true, false); _at.copy(C.position).applyMatrix4(u.chest.matrixWorld);
+  const pull = clamp(Math.atan2(-_bk.y, Math.max(0.2, -_dn.y)) * Math.min(1, Math.hypot(_bk.y, _dn.y)), D.in, D.out);   // (the way its weight takes it)
+  const len = (u.cape1 ? -u.cape1.position.y : 0.4) * s, end = a => _to.copy(_at).addScaledVector(_dn, Math.cos(a) * len).addScaledVector(_bk, Math.sin(a) * len);
+  const under = () => {   // how much too low the band's end is
+    let y = groundAt(_to.x, _to.z, _to.y + 0.6 * s) + D.floor * s;
+    if (_bk.y > 0) for (const i of LAPS) if (!S.free[i] && Math.hypot(p[i].x - _to.x, p[i].z - _to.z) < 0.32 * s) y = Math.max(y, p[i].y + D.body * s);
+    if (_bk.y > 0){   // (his back, from the hips up: thicker than a leg)
+      const H = p[HIPS], K = p[CHEST], dx = K.x - H.x, dz = K.z - H.z, t = clamp(((_to.x - H.x) * dx + (_to.z - H.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+      if (Math.hypot(H.x + dx * t - _to.x, H.z + dz * t - _to.z) < 0.32 * s) y = Math.max(y, H.y + (K.y - H.y) * t + (D.body + (D.back - D.body) * t) * _bk.y * s);
+    }
+    return y - _to.y;
+  };
+  let was = 0;
+  bands.forEach((b, i) => {
+    if (!b) return;
+    let a = pull; const way = _bk.y > 0 ? 0.03 : -0.03;   // (lifted off what it would sink into)
+    for (let n = 0; n < 64; n++){ end(a); if (under() <= 0) break; a += way; }
+    a = T[i] += (a - T[i]) * D.ease;
+    b.rotation.set(a - was, 0, 0);
+    was = a; _at.copy(end(a));
+  });
+}
+const LAPS = [HIPS, HIP, HIP + 1, KNEE, KNEE + 1, FOOT, FOOT + 1];
 
 // let go of the hips (a guest's copy, once the host has no more to say of it)
 export function ragLoose(e){ const S = e.rag; if (!S || !S.pinned) return; S.pinned = S.still = S.posed = false; S.quiet = 0; for (const i of [HIPS, HIP, HIP + 1]) S.w[i] = 1 / MASS[i]; S.at.copy(e.group.position); mid(S, S.vel); e.vel.copy(S.vel); }

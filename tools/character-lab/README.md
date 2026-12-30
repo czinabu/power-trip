@@ -17,9 +17,26 @@ in the game was changed for it. The plan, pictures, `.blend` and `.glb` files ar
 | `build_c.py` | C built up: size added muscle by muscle as shape keys, amounts solved from the outline |
 | `define_c.py` | C's muscle definition: his own faint relief brought up area by area, then a sculptor's strokes, on the fine skin |
 | `strokes.py`, `recipes/` | Those strokes, with their places read off the reference |
+| `skin.py` | Small helpers for working on a skin of points and quads |
+| `motion/` | C with joints in him, moving: see below |
 | `before.py` | PR 1186's body in the same studio, for comparison |
 
 Run with Blender's Python (`pip install bpy pillow numpy` on Python 3.11); each script says how in its first lines.
+
+## Moving pictures of C (`motion/`)
+
+To see how the body bends, and what a move of the game's looks like on a real build. Only for looking: nothing here is loaded by the game.
+
+1. `dump_c.py <C.blend> <body.npz>` (Blender's Python): his points, weights, shorts and joints.
+2. `game/record.mjs <dist/index.html> <take.json> <hero> <form, gun or hands> <moves>` (Node): plays moves in a built game on a held clock
+   and writes down where every joint and the blade is. The moves it knows are the `MOVES` table at its top.
+3. `cut.py <body.npz> <take.json> <move> <out.glb> [bare]`: that move on C, the hilt in his hand and the other hand on it when the hero's was.
+   One unit of the game is 0.71 m for him. `moves.py` makes the demo set, recorded people included.
+4. `view/film.mjs <file.glb> <out folder> <clip[:from-to]> <views> [--sheet n] [--look night]` (Node): a film, or a strip of stills.
+
+`rig_c.py` puts the joints in (with helpers that keep knees and elbows full when they fold), `man.py` has the hands and the leg and arm
+solving, `play.py` carries a take over, `cycle.py` averages strides out of recordings, `gaitcheck.py` measures a stride.
+Recorded people are the Carnegie Mellon motion capture database (mocap.cs.cmu.edu), not kept here; `capture.py` says where to get it.
 
 ## Where the bodies come from
 

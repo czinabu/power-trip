@@ -41,9 +41,10 @@ export const HERO_FRAME = { arms: 0.8, legs: 0.9, chest: 0.88, waist: 0.88, dept
    suit has no cloth under turns to quilting or leather ({ cuisse: 'suit', greave: 'strap' }) and leaves no hole. look.mando.build.small: a child's head and shoulders, helmet on */
 const EDGES = new WeakMap();   // (k.edgeOf, by the fitted shape)
 const CLOTHES = ['legs', 'waist', 'torso', 'arms', 'robe', 'neck', 'guard', 'tally'], HELMET = ['helmet', 'helmod', 'helmpaint'], SMALL_HEAD = 1.24, BOOT_TOP = 0.86;
-const leftOff = hero => hero.headOnly ? CLOTHES : hero.bareHead ? HELMET : [];
+const leftOff = (hero, PARTS) => BODY.trial ? Object.keys(PARTS).filter(s => !BARE.includes(s)) : hero.headOnly ? CLOTHES : hero.bareHead ? HELMET : [];
 // (look.mando.plain, a child's: the hero's own suit is only as much cloth as shows between plates, moulded to them. With no plate it
 // is the shared body in the suit's cloth, smooth from neck to boot, and cut off inside the boots so no calf comes through them)
+const BARE = ['helmet', 'head', 'face', 'hair', 'beard', 'marks', 'eyes'], PLAIN = { skin: 0, shorts: 0x2b2b30 };   // (?body=new and ?body=plain: what each hero keeps of his own over the plain body, and its shorts)
 let _plainGeo = null, _headGeo = null;
 function plainGeo(geo){
   if (_plainGeo) return _plainGeo;
@@ -212,11 +213,11 @@ function dress(R, S, hero, PARTS, player){
   const meets = w => !w || w.split('&').every(w => { const no = w[0] === '!', [slot, v] = w.replace('!', '').split('-'); return v.split('+').includes(hero.parts[slot]) !== no; });
   // (under a raised hood long hair is swept back out of the way: its fall would come through the cloth. And a beard is
   // tucked away under the shadow's veil)
-  const worn = { ...hero.parts }, without = leftOff(hero), off = new Set(hero.off || []), soft = hero.soft || {}, named = g => g.piece.replace(/[LR]?\d*$/, '');
+  const worn = { ...hero.parts }, without = leftOff(hero, PARTS), off = new Set(hero.off || []), soft = hero.soft || {}, named = g => g.piece.replace(/[LR]?\d*$/, '');
   for (const slot of without) worn[slot] = null;
   if (heroName === 'jedi' && worn.head === 'hood' && ['long', 'waves', 'locs'].includes(worn.hair)) worn.hair = 'swept';
   if (heroName === 'jedi' && worn.neck === 'veil' && worn.beard !== 'stubble') worn.beard = 'none';
-  const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(worn[g.slot])) && (!g.also || g.also.variants.includes(hero.parts[g.also.slot])) && meets(g.when) && !off.has(named(g)) && !off.has(g.piece)) : [];
+  const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(worn[g.slot])) && (!g.also || g.also.variants.includes(hero.parts[g.also.slot])) && meets(g.when) && !off.has(named(g)) && (!BODY.trial || BARE.includes(g.slot) || heroName === 'jedi' && !g.slot) && !off.has(g.piece)) : [];
   const oldGear = newGear.some(g => !g.slot);
   /* his shape in solids (bodyshape.js), read off the body and the outfit he is about to be dressed in; made the first time it is asked for */
   let solids;
@@ -224,7 +225,8 @@ function dress(R, S, hero, PARTS, player){
     if (solids !== undefined) return solids;
     if (!BODY.on || !newGear.length) return solids = null;
     const worn = newGear.filter(g => !(g.slot && ['hair', 'beard', 'marks', 'robe'].includes(g.slot)) && !/^(hair|eyes)/.test(g.mat)).map(g => ({ g: g.geo, W: g.W, hung: HUNG.test(g.piece) }));
-    if (!k.ownBody) worn.push({ g: BODY.data.headless, W: BODY.data.W });
+    if (BODY.trial) worn.splice(0, worn.length, ...BODY.data.plain.map(p => ({ g: p.geo, W: p.W })));
+    else if (!k.ownBody) worn.push({ g: BODY.data.headless, W: BODY.data.W });
     solids = bodyShape(R, worn.map(({ g, W, hung }) => ({ ...fitBody(g, W, k.bodyFit), hung })), (parent, p) => k.group(parent, p));
     (player.solids || (player.solids = {}))[heroName] = solids;
     return solids;
@@ -243,6 +245,7 @@ function dress(R, S, hero, PARTS, player){
   // (and the arms' idea of the trunk they keep clear of, against the standard build's: anim/ik.js BODY_FIT)
   const STD = { wide: less(BROADEST[1], 1, 1.6), deep: less(BROADEST[0], 1, 1.1) };
   (R.chest.userData.bodyFit || (R.chest.userData.bodyFit = {}))[heroName] = BODY.on ? { x: k.bodyFit.wide / STD.wide, z: k.bodyFit.deep / STD.deep } : { x: 1, z: 1 };
+  if (BODY.trial === 'new') k.bodyFit = { ...k.bodyFit, limb: k.bodyFit.limb / less(BROADEST[0], 1, 1.8), wide: k.bodyFit.wide / less(BROADEST[1], 1, 1.6), deep: k.bodyFit.deep / less(BROADEST[0], 1, 1.1) };   // (made as the Standard build)
   // (the Jedi in his Blender outfit wears the new body's own head: jedi.js face leaves its code head out)
   k.bodyHead = PARTS === JEDI_PARTS && k.armoured;
   const ends = new Set([R.armL.wr, R.armR.wr, R.legL.ank, R.legR.ank]);
@@ -280,10 +283,14 @@ function dress(R, S, hero, PARTS, player){
     fn(HR, k, player);
   }
   k.shape();
-  if (needsBody || newGear.length) if (BODY.data.fingers) bodyHands(R, (parent, p) => k.group(parent, p));
-  if (needsBody || newGear.length) bodyHelpers(R, (parent, p) => k.group(parent, p));
+  if (needsBody || newGear.length || BODY.trial) if (BODY.data.fingers) bodyHands(R, (parent, p) => k.group(parent, p));
+  if (needsBody || newGear.length || BODY.trial) bodyHelpers(R, (parent, p) => k.group(parent, p));
   // (a hero whose own outfit has a piece named 'body', its suit in one skin, wears that in place of the shared one)
-  if (needsBody && (!k.ownBody || BODY.bare)){
+  if (BODY.trial) for (const p of BODY.data.plain){
+    const fitted = fitBody(p.geo, p.W, k.bodyFit);
+    parts.push(S.addSkinned(fitted.geo, p.piece === 'skin' ? 'skin' : S.mat('cloth', { c: PLAIN[p.piece] }), R.vis, R.vis, bodyBones(R, headRoot), fitted.weigh));
+  }
+  else if (needsBody && (!k.ownBody || BODY.bare)){
     const bones = bodyBones(R, headRoot);
     const fitted = fitBody(PARTS === JEDI_PARTS || BODY.bare ? BODY.data.geo : hero.plain ? plainGeo(BODY.data.headless) : BODY.data.headless, BODY.data.W, k.bodyFit);
     const m = S.addSkinned(fitted.geo, BODY.bare ? 'plate' : PARTS === JEDI_PARTS && newGear.length ? 'skin' : 'suit', R.vis, R.vis, bones, fitted.weigh);   // (under the Jedi's own clothes, his skin)
@@ -299,7 +306,7 @@ function dress(R, S, hero, PARTS, player){
     const matOf = g => g.piece === 'maw' ? MOUTH : g.mat === 'cwmark' && hero.palette.cwmark == null ? 'clonewar' : soft[g.piece] || soft[named(g)] ? soft[g.piece] || soft[named(g)] : g.mat.endsWith('-matte') ? S.mat(g.mat.slice(0, -6), { noRim: 1, shade: 1.25 }) : g.mat;
     const garb = [];
     for (const g of newGear){
-      const fitted = fitBody(hero.headOnly && g.piece === 'body' ? headGeo(g.geo) : g.geo, g.W, k.bodyFit);
+      const fitted = fitBody((hero.headOnly || BODY.trial) && g.piece === 'body' ? headGeo(g.geo) : g.geo, g.W, k.bodyFit);
       if (g.slot === 'hair' && HAIR[g.piece]){   // (long hair: skinned to strands of its own)
         const { H, weigh } = hangStrands(fitted.geo, g.piece, hairOn(R.head));
         player.hair.push(H);

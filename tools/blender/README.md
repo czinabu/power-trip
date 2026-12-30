@@ -168,3 +168,17 @@ shins. Bare or cloth: upper arms, back, thighs, and the head on half his looks.
 `python tools/blender/beasts.py` builds the three wild ones (hound, greathorn, longarm) from scratch, skinned to a small skeleton of
 their own, and writes `src/beasts/beasts.glb`. It holds shape only: their colours are `coats` in `src/data/beasts.js`, and how they stand
 and run is `src/beasts/pose.js`.
+
+## The new body (on trial)
+
+`hero_body.py` builds `src/player/model/hero-body-new.glb`: one man, straight at the game's own proportions and on the game's own
+joints, muscled, in shorts. See it in the game with `?body=new`, and today's body in the same shorts with `?body=plain`.
+
+`v/bin/python tools/blender/hero_body.py -- <folder> [out.glb]`, about two seconds. The folder holds three MakeHuman files, which are not in this repository
+(MakeHuman released its base mesh and targets as CC0 in 2020): `targets.npz` from the PyPI wheel `makehuman` 1.3.2, and `base.npz` (`data/3dobjs`) and
+`default_weights.mhw` from Ubuntu's package `makehuman-data` 1.1.1.
+
+- The sizes to tune are at the top of the script. `RELIEF` and `GROOVE` set how far the muscles stand out and how dark the hollows are painted; `carve()` draws the abs and ribs.
+- It is shaped with the arms half out, then turned to rest by undoing the game's own skinning (`to_rest`), so an armpit opens clean. Its normals
+  travel with it (`_NRM`): worked out from the rest shape they would be wrong, for there the armpit is folded.
+- Prove a new shape leaves the moves alone: `JOINTS=a.json` and `QUERY=body=new JOINTS=b.json` with `tools/shots/pose-audit.mjs`, then compare the two files.

@@ -37,6 +37,7 @@ export const CHOICE_WEIGHT = {
   halcyon: { warned: 12, left: -12 },     // (the trooper's: warn the rest of the batch off the Halcyon's list, or save only your own)
   vorn: { took: 15, left: -15 },          // (the trooper's: the chipped captain at the foundry)
   daybook: { burned: 8, took: -8 },       // (CROSSED OUT: four more names with a line through them. Let go is +, hold on is -)
+  bex: { carried: 8, taught: -8 },        // (CROSSED OUT: the child who stopped on the stone)
   gate: { sealed: 20, kept: -20 },        // (Act IV's: seal the Sith gate, or keep it open)
   ossik: { trusted: 8, marked: -8 },      // (the Mando's: what you tell the broker who sold the covert)
   smiths: { freed: 20, buried: -20 },     // (the Mando's: the meltworks' chained smiths)

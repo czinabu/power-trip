@@ -28,7 +28,7 @@ import { animatePlayer } from './animation.js';
 import { updateLockOn } from './lockon.js';
 import { updateGuardLine } from './jedi/guardline.js';
 import { holstered, updateBladeAuto } from './holster.js';
-import { updateDashCharges, groundRoll, inCombat } from './mobility.js';
+import { updateDashCharges, duelStep, inCombat } from './mobility.js';
 import { tryAttack } from './jedi/combat.js';
 import { MOVE } from '../data/movement.js';
 import { updateJetCharges } from './mando/mobility.js';
@@ -39,6 +39,7 @@ import { trooperRoll } from './trooper/roll.js';
 import { updateOffThrow } from './jedi/offthrow.js';
 import { syncOffSaber } from './model/weapons.js';
 import { updateGunnerFlow } from './gunner-flow.js';
+import { updateStep } from './jedi/step.js';
 import { updateFormDodge } from './jedi/form-dodge.js';
 import { contactBefore, contactAfter } from './contact.js';
 import { breathOut, updateBreath } from './teachings/jedi.js';
@@ -53,6 +54,7 @@ export function updatePlayer(dt){
   const st = stance();
   updatePlayerMeters(dt, pp, st);
   flushBuffered();
+  updateStep();   // SHIFT held through a duel step stretches it into the Force dash (jedi/step.js)
   updateLockOn(dt);   // a soft lock steers the view before anything reads fwd()
   updateDuelStrafe(dt);   // one on one, strafe comes on by itself (duel-strafe.js)
   const f = fwd(), r = rightV();
@@ -74,7 +76,7 @@ export function updatePlayer(dt){
   clearHeldBlades(player.rig);   // (and kept out of the body once it's there: anim/bladeclear.js)
 }
 
-/* HELD PRESSES (data/movement.js MOVE.buffer) — a cut or a roll pressed a moment too soon goes as soon as it can. */
+/* HELD PRESSES (data/movement.js MOVE.buffer) — a cut or a step pressed a moment too soon goes as soon as it can. */
 function flushBuffered(){
   if (G.mode !== 'play') return;
   const fresh = t => t != null && G.gt - t >= 0 && G.gt - t < MOVE.buffer;
@@ -89,7 +91,7 @@ function flushBuffered(){
   } else if (player.rollBuf != null && !(player.cds.roll > 0)){
     const go = fresh(player.rollBuf);
     player.rollBuf = null;
-    if (go && player.grounded && inCombat() && !(player.flinchT > 0) && !player.mantle && !player.hang && !(player.landStagT > 0)) groundRoll();
+    if (go && player.grounded && inCombat() && !(player.flinchT > 0) && !player.mantle && !player.hang && !(player.landStagT > 0)) duelStep();
   }
 }
 

@@ -60,7 +60,7 @@ export const PAD_BINDS = {
   jedi: {
     base: {
       A:  { key: ' ', label: 'Jump', note: 'Again in the air to double-jump · hold to Force leap and glide' },
-      B:  { key: 'shift', label: 'Roll / dash', note: 'Any way you push the stick · again mid-roll or in the air to Force dash' },
+      B:  { key: 'shift', label: 'Step · hold to Force dash', note: 'In a fight, a short step any way you push the stick · held, or in the air, the Force dash' },
       Y:  { key: 'f', label: 'Force Push', note: 'Holding a foe in a Grasp, throws them · with a prompt up (TALK, a temple station), interacts instead' },
       X:  { key: 'c', label: 'Force Pull · hold to Grasp', note: 'Unlocks after wave 2 · beside Push, so grab-then-throw is one roll of the thumb' },
       RB: { key: 'e', label: 'Kick', note: 'Cracks a duellist\'s guard · in a saber lock, kicks out · holstered: mid-string a spin kick, in the air a stomp' },

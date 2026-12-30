@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE FORM DODGES: what a form's duel dodge (SHIFT on the ground in a fight, player/mobility.js groundRoll) does besides
+// THE FORM DODGES: what a form's duel dodge (SHIFT on the ground in a fight, player/mobility.js duelStep) does besides
 // getting out of the way. Tuning: data/mobility.js MOBILITY.forms[form].dodge. (Ataru, Shien, Niman, the staff and
 // Jar'Kai have theirs in the cut, the bolt, the cast and the slide that come out of the move.)
 //   sweep  Shii-Cho   a wide turning step, the blade swept round: what stands close is pushed back
@@ -17,6 +17,7 @@ import { damageEnemy } from '../../enemies/damage.js';
 import { burst } from '../../fx/particles.js';
 import { floater } from '../../fx/floaters.js';
 import { S } from '../../audio/sfx.js';
+import { driveInto, finishDrive } from './step.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 
 const live = e => !e.dead && !e.converted && e.state !== 'spawn' && e.state !== 'yield';
@@ -54,7 +55,9 @@ export function updateFormDodge(dt){
     if (!sweep && (ox * d.dx + oz * d.dz) / dist < 0.45) continue;
     d.hit.add(e);
     const way = sweep ? V3(ox / dist, 0, oz / dist) : V3(d.dx * 0.8 + ox / dist * 0.4, 0, d.dz * 0.8 + oz / dist * 0.4).normalize();
+    const met = !sweep && driveInto(e);   // (its blow was on the way: the clean step of a form that goes in, jedi/step.js)
     damageEnemy(e, 0, way, D.knock, false, false, { slide: true });
+    if (met) finishDrive(e);
     burst(V3(e.group.position.x, 1.2, e.group.position.z), sweep ? stance().blade : 0xd8c8a8, 5, 4, 2, 0.6);
     if (d.hit.size === 1){
       player.formDodgeAt = G.gt;

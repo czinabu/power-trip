@@ -25,7 +25,7 @@ import { MOVE } from '../data/movement.js';
 import { MANDO_MOBILITY, MOBILITY } from '../data/mobility.js';
 import { updateMantle, tryAutoMantle, updateWallRun, landingImpact, updateHang, updateForceSlide } from './parkour.js';
 import { doJump } from './movement.js';
-import { swingMoveMul, airControlMul, inCombat, jumpCostMul } from './mobility.js';
+import { swingMoveMul, airControlMul, inCombat, jumpCostMul, stepWalk } from './mobility.js';
 import { padMove } from '../engine/gamepad.js';
 import { focusMove } from './lockon.js';
 import { flowPace } from './flow.js';
@@ -145,7 +145,7 @@ export function updateMovement(dt, pp, st, f, r){
     // stop or turn back against your momentum brakes harder. In the AIR the jump keeps its takeoff momentum: WASD
     // only nudges it (no input = no steering at all), so a leap is a commitment instead of a floaty drift.
     const airborne = !player.grounded && !player.wallRun;
-    const topSpeed = CFG.player.speed * speedMul * (player.sprinting ? (isTrooper() ? TROOPER.sprint.mul * boundSpeed() : MOVE.sprintMul) : player.walking ? MOVE.walkMul : 1) * (G.hub && !G.duel ? HUB.stride : 1);   // (the temple's long halls: a longer stride there, data/hub.js)
+    const topSpeed = CFG.player.speed * speedMul * (player.sprinting ? (isTrooper() ? TROOPER.sprint.mul * boundSpeed() : MOVE.sprintMul) : player.walking ? MOVE.walkMul : 1) * (G.hub && !G.duel ? HUB.stride : 1) * stepWalk();   // (the temple's long halls: a longer stride there, data/hub.js)
     if (moving && !(player.pivotT > 0)) want.normalize().multiplyScalar(topSpeed);
     else if (player.pivotT > 0) want.set(0, 0, 0);   // planted: kill the old momentum first
     if (!(airborne && !moving)){
@@ -188,11 +188,11 @@ export function updateMovement(dt, pp, st, f, r){
   } else player._rootVX = player._rootVZ = 0;
   if (player.thrown) updateThrown(dt, pp);   // thrown back by a blow (player/thrown.js)
   const skid = player.flip && player.flip.kind === 'dive' && player.flip.landT && isGunner();
-  // a ROLL / DIVE is a burst that eases out (fast off the mark, planted by the end), not a flat glide
-  const rolling = player.dodgeKind === 'roll' && G.gt - (player.rollAt ?? -9) < MOBILITY.roll.time;
+  // a STEP / DIVE is a burst that eases out (fast off the mark, planted by the end), not a flat glide
+  const rolling = player.dodgeKind === 'roll' && G.gt - (player.rollAt ?? -9) < (player.rollT || 0);
   const diving = isGunner() && player.dodgeKind === 'dive' && player.flip && player.flip.kind === 'dive' && !player.flip.landT;
   const tumbling = player.dodgeKind === 'combatroll' && player.flip && player.flip.kind === 'roll';   // the trooper's (trooper/roll.js)
-  const velDrag = tumbling ? TROOPER.roll.drag : skid ? MANDO_MOBILITY.dive.skidDrag : rolling ? MOBILITY.roll.drag : diving ? MANDO_MOBILITY.dive.airDrag : (player.flip || player.dashT > 0) ? 2.6 : (!player.grounded && !isGunner()) ? 1.2 : 9;   // airborne impulses (wall kicks, leaps) carry
+  const velDrag = tumbling ? TROOPER.roll.drag : skid ? MANDO_MOBILITY.dive.skidDrag : rolling ? MOBILITY.step.drag : diving ? MANDO_MOBILITY.dive.airDrag : (player.flip || player.dashT > 0) ? 2.6 : (!player.grounded && !isGunner()) ? 1.2 : 9;   // airborne impulses (wall kicks, leaps) carry
   player.vel.multiplyScalar(Math.max(0, 1 - dt*velDrag));
   if (player.kickT > 0){ player.kickT -= dt; if (player.kickT <= 0) player.kickReply = false; }   // JEDI melee recovery (hero-agnostic so it always winds down)
   return moving;

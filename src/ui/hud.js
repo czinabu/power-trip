@@ -548,5 +548,5 @@ function dashSlot(){
   el.style.setProperty('--cd', empty ? (1 - (player.dashRecharge || 0)).toFixed(3) : '0');
   el.classList.toggle('cool', empty);
   el.classList.toggle('nofp', fight && !empty && player.force < MOBILITY.dash.cost * (formMob().dashCost ?? 1));
-  setText(el.querySelector('.an'), fight ? 'ROLL' : 'DASH');
+  setText(el.querySelector('.an'), fight ? 'STEP' : 'DASH');
 }

@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// ACRO FILM (testing only) — films each lightsaber form's second jump, dash, duel roll (data/acrobatics.js) and every other leap (data/leaps.js) on a held
+// ACRO FILM (testing only) — films each lightsaber form's second jump, dash, duel step (data/acrobatics.js) and every other leap (data/leaps.js) on a held
 // clock, 1/60 s a frame. One sheet a form, two rows a move: from the side (across the way he goes) over the camera's own place behind him.
 // Printed for each: the lowest any part of him got under the floor, the most a joint turned in one
 // frame, and the furthest an elbow or a hand went over his chest in one.
@@ -21,9 +21,9 @@ const MOVES = {
   dashS:  { n: 33, hold: 'd', run: 6, fight: false },
   dashL:  { n: 33, hold: 'a', run: 6, fight: false },
   dashB:  { n: 33, hold: 's', run: 0, fight: false },
-  rollF:  { n: 33, hold: 'w', run: 24, fight: true },
-  rollS:  { n: 33, hold: 'd', run: 6, fight: true },
-  rollB:  { n: 33, hold: 's', run: 0, fight: true },
+  rollF:  { n: 26, hold: 'w', run: 24, fight: true },
+  rollS:  { n: 26, hold: 'd', run: 6, fight: true },
+  rollB:  { n: 26, hold: 's', run: 0, fight: true },
 };
 for (const [k, of, at] of [['cutD', 'double', 16], ['cutF', 'dashF', 10], ['cutS', 'rollS', 10]]) MOVES[k] = { ...MOVES[of], cut: at };   // a cut pressed that many frames in
 MOVES.plunge = { ...MOVES.double, n: 84, slam: 16 };

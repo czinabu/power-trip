@@ -226,6 +226,7 @@ export function startLevel(idx, opts){
   player.barrierT = 0;
   player.mendT = 0;
   player.cancelDR = 0; player.swingLock = 0; player.dashCharges = null; player.dashRecharge = 0; player.cancelRiposte = false;
+  player.step = null; player.dashOpen = null; player.dodgeRunAt = -99;
   player.cds.mend = 0;
   // a lone mission and the sandbox hand out their kit up front; a run (a story's prologue too: a mission chapter that starts the
   // run is still the run) and the training grounds start on Form I

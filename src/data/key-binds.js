@@ -9,7 +9,7 @@ export const SHARED_KEYS = [   // the same for every hero, and changed for all t
 ];
 export const HERO_KEYS = {
   jedi: [
-    ['m0', 'Saber cut'], ['m2', 'Block and parry'], ['m1', 'Lock on'], ['e', 'Kick'], ['shift', 'Roll / dash'], ['control', 'Force slide'], ['q', 'Run / walk'],
+    ['m0', 'Saber cut'], ['m2', 'Block and parry'], ['m1', 'Lock on'], ['e', 'Kick'], ['shift', 'Step / dash'], ['control', 'Force slide'], ['q', 'Run / walk'],
     ['f', 'Force Push / interact'], ['c', 'Force Pull and Grasp'], ['v', 'Barrier'], ['x', 'Jump attack / Mend'], ['r', 'Judgement / Repulse'],
     ['1', 'Saber form 1'], ['2', 'Saber form 2'], ['3', 'Saber form 3'], ['g', 'Switch grip'], ['4', 'Holster / team-up'], ['z', 'Ignite / retract'], ['t', 'Call your Padawan'],
   ],

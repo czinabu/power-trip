@@ -19,6 +19,7 @@ import { fwd, playerPos, stance } from '../player/helpers.js';
 import { formPostureMul } from '../player/jedi/fury.js';
 import { DROPS, staggerEnemy, damageEnemy, flinchEnemy, windupSound } from './damage.js';
 import { hurtPlayer } from '../player/damage.js';
+import { readStep } from '../player/jedi/step.js';
 import { enemyDmgScale } from '../game/survival.js';
 import { showBanner } from '../ui/banners.js';
 import { tacticsRamp } from './tactics.js';
@@ -206,7 +207,7 @@ const showsGuard = e => e.dp && e.dp.block >= 0.4;
 /* A SKILLED BLADE (data/duel.js PERFECT): a duellist that holds a guard, on the host's screen or a guest's (the puppet's
    profile comes with the snapshot). Its duels are fought on the blades and end on a perfect strike. */
 export const skilled = e => !!e && !!e.dp && !e.dp.brace && e.dp.block >= PERFECT.guard && !e.converted;
-const named = e => !!(e.champion || e.boss || e.warbringer || e.named);   // (e.named: a guest's puppet of the host's champion, net/foes.js)
+export const named = e => !!(e.champion || e.boss || e.warbringer || e.named);   // (e.named: a guest's puppet of the host's champion, net/foes.js)
 /* A FOE YOU MUST AIM YOUR BLOCK AT (data/duel-guard.js GUARD_AIM): a skilled blade of Knight rank or over, or a named one.
    Reads the same on a guest's puppet. Not between players, nor for the gunners, whose guards hold every side. */
 export const mustAim = e => G.aimBlock !== false && !isGunner() && !player.holstered && skilled(e) && !e.sparring && (named(e) || GUARD_AIM.ranks.includes(e.rank));
@@ -685,6 +686,7 @@ export function planAttack(e, quick){
     if (e.winded) plan.chain = 0;
   }
   setCut(plan, plan.thrust ? 'thrust' : nextCut(e, null));
+  if (!quick) cutTheStep(e, plan);
   if (plan.thrust){ plan.side = 'T'; plan.chain = 0; thrustTell(e); }
   e.plan = plan;
   e.lastSide = plan.side;
@@ -718,6 +720,18 @@ function setCut(plan, id){
   plan.hitK = c && c.hitK || 0.5; plan.swingMul = c && c.swing || 1; plan.dmg = c && c.dmg || 1;
   plan.fin = !!(c && c.fin);
   if (c) plan.side = c.line;
+}
+/* IT HAS READ YOUR STEP (player/jedi/step.js readStep): this cut comes from the side you keep going to, and no trick with it. Always
+   going back, it thrusts after you. plan.read: the way it follows you if you go there again. */
+function cutTheStep(e, plan){
+  const way = readStep(e);
+  if (!way) return;
+  plan.feint = false; plan.read = way;
+  if (way === 'B'){ plan.thrust = true; plan.hold = 0; setCut(plan, 'thrust'); plan.side = 'T'; return; }
+  const S = e.dp && FOE_STRINGS[e.dp.moves];
+  plan.thrust = false;
+  setCut(plan, (S && S.cuts.find(c => FOE_CUTS[c].line === way)) || (S ? way === 'L' ? 'flatL' : 'flatR' : null));
+  plan.side = way;
 }
 // a THRUST can't be stopped by a held guard: the shared parry-or-dodge tell (fx/tells.js)
 function thrustTell(e){ tellFx('parry', e.group.position, 2.6); }
@@ -764,6 +778,8 @@ export function chainNext(e){
   pl.w0 = armNow(e);
   setCut(pl, fin ? Str.fin : nextCut(e, was));
   if (!pl.c){ const o = ['L', 'R', 'H'].filter(l => l !== was); pl.side = o[(Math.random() * o.length) | 0]; }
+  pl.read = null;
+  if (!pl.fin) cutTheStep(e, pl);
   pl.n++;
   e.lastSide = pl.side;
   pl.hold = 0; pl.feint = false;
@@ -980,7 +996,8 @@ function coverNext(e, line){
 export function missedYou(e, how){
   const X = DUEL.miss[how];
   if (!X || !skilled(e) || e.fin && e.fin.sig) return 0;
-  const T = X[G.diff] ?? X.knight, g = e.group;
+  const T = (X[G.diff] ?? X.knight) * (e.slipMul || 1), g = e.group;   // (slipMul: slipped by a clean step, player/jedi/step.js)
+  e.slipMul = 0;
   e.wideUntil = e.missUntil = G.gt + T; e.blockLine = null; e.counterQueued = false;
   floater(V3(g.position.x, g.position.y + 1.4, g.position.z), 'OPENING', '#ffd24a');
   return T;

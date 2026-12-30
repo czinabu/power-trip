@@ -3,7 +3,6 @@
 // chain keeps a Jedi's pace up and every third different move hands a Force dash back (data/movement.js MOVE.flow).
 
 import { MOVE } from '../data/movement.js';
-import { MOBILITY } from '../data/mobility.js';
 import { floater } from '../fx/floaters.js';
 import { G, player, isGunner } from '../state.js';
 import { playerPos } from './helpers.js';
@@ -32,13 +31,4 @@ export function flowPace(){
   const F = MOVE.flow, n = player.flowN || 0;
   if (isGunner() || n < 2 || G.gt - (player.flowT ?? -99) > F.window) return 1;
   return 1 + Math.min(F.paceMax, F.pace * (n - 1));
-}
-
-/* DODGING OVER AND OVER: how much of its safe time this roll or dash has (1 = all of it; data/mobility.js roll.tired).
-   Call it once as each one begins. */
-export function dodgeFreshness(){
-  const T = MOBILITY.roll.tired;
-  player.dodgeRun = G.gt - (player.dodgeRunAt ?? -99) < T.gap ? (player.dodgeRun || 0) + 1 : 1;
-  player.dodgeRunAt = G.gt;
-  return player.dodgeRun > T.free ? T.iframes : 1;
 }

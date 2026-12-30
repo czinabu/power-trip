@@ -632,7 +632,7 @@ export function updateCamera(dt){
   // previewing the FOV setting (often while paused, dt = 0): snap so the view follows the slider at once
   camFov = G.fovPreview ? restFov : camFov + (restFov - camFov) * Math.min(1, dt * (player.zoom || adsCut > 0 ? C.adsIn : lastAds ? C.adsOut : 7));
   if (adsCut > 0 || player.zoom) lastAds = true; else if (Math.abs(restFov - camFov) < 0.5) lastAds = false;
-  const kickWant = player.zoom ? 0 : (adsCut > 0 ? 0 : (player.dashT > 0 ? 10 : 0) + (bike && shared.rideView ? 7 * shared.rideView.k + 4 * shared.rideView.boost : 0) + clamp(speed * 0.2, 0, 6) + (isTrooper() ? TROOPER.sprint.fov * (player._sprK || 0) : 0)) + (stance().fovKick || 0) + (jedi ? LV.kick : 0);   // (no speed kick down the sights)
+  const kickWant = player.zoom ? 0 : (adsCut > 0 ? 0 : (player.dashT > 0 ? (player.dodgeKind === 'roll' ? 2 : 10) : 0) + (bike && shared.rideView ? 7 * shared.rideView.k + 4 * shared.rideView.boost : 0) + clamp(speed * 0.2, 0, 6) + (isTrooper() ? TROOPER.sprint.fov * (player._sprK || 0) : 0)) + (stance().fovKick || 0) + (jedi ? LV.kick : 0);   // (no speed kick down the sights)
   kickS = G.fovPreview ? kickWant : kickS + (kickWant - kickS) * ease(player.zoom || adsCut > 0 ? Math.max(S.fovRate, C.adsIn) : S.fovRate, dt);   // (going down the sights clears it as fast as the zoom comes in)
   const swing = clamp(kickS - fovPunch - PUNCH_FOV * pw - lw * DUEL.lock.cam.fov * (0.5 + 0.5 * Math.abs(LOCK_CAM.bal)), -S.fovSwing, S.fovSwing);
   const fov = kw > 0 ? KC.fov : camFov + swing;   // (the kill cam is a cut of its own, on its own lens)

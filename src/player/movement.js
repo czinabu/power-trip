@@ -21,9 +21,10 @@ import { MOVE, CONTACT } from '../data/movement.js';
 import { tryVault, findLedge, startMantle, requestRoll, hangClimb, wallBeside } from './parkour.js';
 import { tutEvent } from '../game/tutor-bus.js';
 import { MOBILITY } from '../data/mobility.js';
-import { jumpCostMul, inCombat, formMob, groundRoll, rollRedash, spendCharge, airborneInCombat } from './mobility.js';
+import { jumpCostMul, inCombat, formMob, duelStep, spendCharge, airborneInCombat } from './mobility.js';
 import { forceCostMul, floorCost } from '../data/force-level.js';
-import { flowMove, dodgeFreshness } from './flow.js';
+import { flowMove } from './flow.js';
+import { stepRun } from './jedi/step.js';
 import { addFocus } from './jedi/focus.js';
 import { rideJump } from './ride.js';
 
@@ -65,39 +66,53 @@ function stickDir(){
   return d.lengthSq() > 0.01 ? d.normalize() : null;
 }
 
+// one dash too many in a row is only safe at its start (data/mobility.js step.tired)
+const dashFresh = st => { const T = MOBILITY.step.tired; return (st ? st.n : stepRun()) >= T.dashFree ? T.dash : 1; };   // (a stretched step was counted as it began)
 export function forceDash(){
-  const A = CFG.abilities.dash;
   if (player.ride && player.ride.dodge) return player.ride.dodge();   // on a speeder: SHIFT is its own (speeder/drive.js)
   if (G.mode !== 'play' || player.mantle || player.hang || player.ride) return;
   if (requestRoll(playerPos())) return;   // SHIFT just before a hard landing rolls out of it instead (free)
   if (player.landStagT > 0) return;
-  // IN A FIGHT, SHIFT on the ground ROLLS (free, the duel dodge); a second SHIFT during the roll, or SHIFT in the air,
-  // is the FORCE DASH, which spends a charge and some Force. Out of a fight SHIFT just dashes, for free (mobility.js).
+  // IN A FIGHT, SHIFT on the ground is the DUEL STEP; kept down it stretches into the FORCE DASH (stretchDash), and in the
+  // air it is the Force dash at once. That spends a charge and some Force. Out of a fight SHIFT just dashes, for free (mobility.js).
   const fight = inCombat();
-  if (fight && player.grounded && !rollRedash()){ groundRoll(); return; }
+  if (fight && player.grounded){ duelStep(); return; }
+  dash(fight, null);
+}
+// SHIFT kept down through a duel step (jedi/step.js updateStep): it carries on as the Force dash, the way the keys point now
+export function stretchDash(st){ if (inCombat()) dash(true, st); }
+function dash(fight, st){
+  const A = CFG.abilities.dash;
   const cost = fight ? floorCost(MOBILITY.dash.cost * (formMob().dashCost ?? 1) * forceCostMul('dash'), MOBILITY.dash.cost) : 0;   // (a stronger Force pays less: data/force-level.js)
   if (!G.unlocked.dash || player.cds.dash > 0 || player.force < cost) return;
   if (!spendCharge()) return;
   if (player.atkT > 0) cancelSwing();   // DASH-CANCEL — bail a swing into an evasive dash in any direction
   player.force -= cost;   // the dash spends Force (in a fight)
-  if (flowMove('dash') && fight) addFocus(MOVE.flow.focus);
+  if (!st && flowMove('dash') && fight) addFocus(MOVE.flow.focus);   // (a stretched step was counted as it began)
   player.cds.dash = MOBILITY.dash.gap;
   // out of a fight it only gets you there, and one too many in a row covers only its start: past that a blow lands (helpers.js dashSafe)
-  player.dashSoftFrom = fight ? G.gt + A.time * dodgeFreshness() : 0; player.dashSoftUntil = G.gt + A.time;
-  player.dashT = A.time; player.dashStartT = G.gt;   // PERFECT DODGE reads the dash's start (player/damage.js)
+  player.dashSoftFrom = fight ? G.gt + A.time * dashFresh(st) : 0; player.dashSoftUntil = G.gt + A.time;
+  player.dashT = A.time;
+  if (!st) player.dashStartT = G.gt;   // PERFECT DODGE reads the dash's start (player/damage.js); a stretched step's is the step's: holding on buys distance, not a second chance at the timing
   player.dodgeKind = 'dash'; player.dashSpent = fight;   // a perfect dodge gives a spent charge back
   if (!isGunner() && stance().swoop) player.momentum = { kind: 'swoop', until: G.gt + A.time + 0.5 };   // ATARU: cut out of it for the Hawk-Bat Swoop (jedi/combat.js)
   else if (!isGunner() && stance().vaultStrike) player.momentum = { kind: 'polevault', until: G.gt + A.time + 0.5 };   // THE SABER STAFF: cut out of it for the Pole Vault (jedi/combat.js)
-  tutEvent('dash');
+  if (st){
+    player.dashOpen = G.gt + A.time; player.stepGuardUntil = 0; player.formDodge = null; player.rollT = 0;
+    player.cds.roll = Math.max(player.cds.roll, A.time + MOBILITY.dash.open);
+    player.swingLock = Math.min(player.swingLock || 0, 0.12);
+    tutEvent('forceDash');
+  } else tutEvent('dash');
   const dir = V3(0,0,0);
   if (keys['w']) dir.add(fwd());
   if (keys['s']) dir.sub(fwd());
   if (keys['d']) dir.add(rightV());
   if (keys['a']) dir.sub(rightV());
-  if (dir.lengthSq() < 0.01) dir.copy(fwd());
+  if (dir.lengthSq() < 0.01){ if (st) dir.set(st.dx, 0, st.dz); else dir.copy(fwd()); }
   dir.normalize();
   commitTo(dir.x, dir.z);
-  player.vel.addScaledVector(dir, A.speed * (formMob().dashSpeed ?? 1));
+  if (st) player.vel.x = player.vel.z = 0;   // (it carries the step on: the two don't add up)
+  player.vel.addScaledVector(dir, A.speed * (formMob().dashSpeed ?? 1) * (st ? MOBILITY.dash.stretch : 1));
   // the dash's body move is the form's (data/agility.js): Ataru's butterfly twist and tuck flips, Niman's spin
   // dodge, Djem So's driven slide. The flip only poses the body; the impulse and i-frames above do the work.
   const df = dir.dot(fwd()), drr = dir.dot(rightV());

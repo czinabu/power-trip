@@ -18,9 +18,9 @@ export const BEHIND = {
   },
   // (both hands on the hilt: by the shoulder with the elbows down, as a batter holds it, where the second arm reaches it under the chin)
   two: {
-    near: { up: 0.53, out: 0.2,  blade: [0.04, 0.02, -1] },
-    far:  { up: 0.6,  out: 0.12, blade: [-0.28, 0.14, -0.95] },
-    over: { up: 0.82, out: 0.05, blade: [0.02, -0.1, -0.99] },
+    near: { up: 0.58, out: 0.2,  blade: [0.03, 0.02, -1] },
+    far:  { up: 0.66, out: 0.17, blade: [-0.1, 0.15, -0.98] },
+    over: { up: 0.87, out: 0.05, blade: [0.02, -0.1, -0.99] },
   },
   // (one hand on it: up by the ear with the elbow hanging, the blade laid over the shoulder)
   one: {

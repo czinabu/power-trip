@@ -19,7 +19,6 @@ export const OUTSKIRTS_STYLE = {
   mfForge: 'none', mfClan: 'none', mfPit: 'none', mfVault: 'none', mfHangar: 'none',
   jungle: 'forest', holdfast: 'forest',
   zoKesh: 'none',     // the canyons' rock runs on past the edge by itself (world/zones/kesh-walls.js)
-  zoThane: 'none',  // the high forest goes on past the edge by itself (world/zones/thane-sets.js)
   zoKheldar: 'none',  // the port by night: its towers run on past the edge by themselves (world/zones/kheldar-sets.js)
   zoOrvane: 'none',   // the open flats bring their own land (data/worlds-orvane.js)
   zoTython: 'none',   // the hidden valley: cliffs all round it, and its own pines and peaks past them (data/worlds.js)

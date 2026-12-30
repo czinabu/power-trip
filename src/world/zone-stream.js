@@ -41,18 +41,14 @@ import { planKheldar } from './zones/kheldar-plan.js';
 import { KHELDAR_KINDS } from './zones/kheldar-kit.js';
 import { KHELDAR_LOOKS } from './zones/kheldar-look.js';
 import { buildKheldarSets } from './zones/kheldar-sets.js';
-import { planThane } from './zones/thane-plan.js';
-import { THANE_KINDS } from './zones/thane-kit.js';
-import { THANE_LOOKS } from './zones/thane-look.js';
-import { buildThaneSets } from './zones/thane-sets.js';
 import { ZONE_TUNE as T, zoneByLayout } from '../data/zones.js';
 import { qualityLevel } from '../engine/quality.js';
 
 const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';   // (as world/remodel.js)
 
-const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS, ...THANE_KINDS }, ZONE_LOOKS = { ...CITY_LOOKS, ...WILD_LOOKS, ...ORVANE_LOOKS, ...KESH_LOOKS, ...KHELDAR_LOOKS, ...THANE_LOOKS };
-const PLANS = { zoJedha: planJedha, zoRuins: planRuins, zoTython: planTython, zoOrvane: planOrvane, zoKesh: planKesh, zoKheldar: planKheldar, zoThane: planThane };
-const SETS = { zoOrvane: buildOrvaneSets, zoKesh: buildKeshSets, zoKheldar: buildKheldarSets, zoThane: buildThaneSets };   // what a zone puts down whole before its pieces
+const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS }, ZONE_LOOKS = { ...CITY_LOOKS, ...WILD_LOOKS, ...ORVANE_LOOKS, ...KESH_LOOKS, ...KHELDAR_LOOKS };
+const PLANS = { zoJedha: planJedha, zoRuins: planRuins, zoTython: planTython, zoOrvane: planOrvane, zoKesh: planKesh, zoKheldar: planKheldar };
+const SETS = { zoOrvane: buildOrvaneSets, zoKesh: buildKeshSets, zoKheldar: buildKheldarSets };   // what a zone puts down whole before its pieces
 const planCache = new Map();
 let RAW = false;   // the collision audit (tools/collision-audit.js): every chunk built at once, unbaked, so each prop is its own mesh
 const ZS = { on: false, Z: null, n: 0, size: 0, chunk: 0, chunks: [], root: null, M: null, ink: 0.045, built: 0, job: null, extra: [], stats: { builds: 0, drops: 0, ms: 0 } };

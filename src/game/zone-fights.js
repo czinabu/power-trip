@@ -14,6 +14,7 @@
 import { G, enemies } from '../state.js';
 import { districtAt } from '../data/zones.js';
 import { spawnEnemy } from '../enemies/spawn.js';
+import { leanList } from './lineups.js';
 import { removeEnemy } from '../enemies/cleanup.js';
 import { navClearance, navRoute } from '../enemies/nav.js';
 import { findClearSpawn } from '../world/collision.js';
@@ -140,9 +141,10 @@ function sendPatrol(id, th, at, n = th.n){
   const pack = 'z' + ++packs;   // (beasts run as one pack: beasts/brain.js)
   const was = G.waveTotal;
   G.waveTotal = th.tier;
+  const foes = leanList(Array.from({ length: n }, (_, i) => th.foes[i % th.foes.length]), { duels: th.tier >= 2 }); n = foes.length;   // (data/lineups.js LEAN)
   for (let i = 0; i < n; i++){
     const a = i / n * Math.PI * 2, s = findClearSpawn(at.x + Math.sin(a) * 1.8, at.z + Math.cos(a) * 1.8, 1.0);
-    spawnEnemy(th.foes[i % th.foes.length], V3(s.x, 0, s.z), { pack, packN: n, quiet: i > 0 });
+    spawnEnemy(foes[i], V3(s.x, 0, s.z), { pack, packN: n, quiet: i > 0 });
     enemies[enemies.length - 1].zr = id;
   }
   G.waveTotal = was;
@@ -151,6 +153,7 @@ function sendPatrol(id, th, at, n = th.n){
 export function sendQuestFoes(qid, list, at){
   const was = G.waveTotal, out = [];
   G.waveTotal = zoneTier(at[0], at[1]);
+  list = leanList(list, { duels: G.waveTotal >= 2 });
   list.forEach((type, i) => {
     const a = i / list.length * Math.PI * 2, s = findClearSpawn(at[0] + Math.sin(a) * 2.2, at[1] + Math.cos(a) * 2.2, 1.0);
     const r = /^ride:(\w+)/.exec(type);   // ('ride:gun': one on a speeder, already going round: data/raiders.js)

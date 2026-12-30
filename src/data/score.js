@@ -237,7 +237,6 @@ export const SNEAK = {
 /* THE OPEN ZONES, district by district: who carries the place's tune there while you walk (an instrument of audio/music.js
    INSTR). A district with no line here keeps the zone's own */
 export const DISTRICTS = {
-  thane: { landing: 'flute', village: 'reed', fort: 'lowhorn', farm: 'pluck', cutting: 'cello', camp: 'rec', fall: 'choir', glade: 'flute', roots: 'cello', forest: 'reed' },
   kheldar: { landing: 'cello', market: 'pluck', sinks: 'cello', docks: 'rec', old: 'flute', odds: 'pluck', stacks: 'reed', guild: 'rec', seat: 'lowhorn', avenue: 'pluck' },
   jedha: { gate: 'pluck', silent: 'flute', cistern: 'cello', square: 'reed', bazaar: 'pluck', garrison: 'lowhorn', workings: 'rec', temple: 'choir', shrines: 'flute' },
   ruins: { threshold: 'horn', barrows: 'rec', mere: 'cello', avenue: 'reed', cloister: 'monks', bastion: 'lowhorn', scar: 'cello', tomb: 'monks', masks: 'flute' },
@@ -278,7 +277,7 @@ export const PLACES = {
   kamino: 'sea', sallow: 'sea', longwater: 'wild', marrowmere: 'wild', barge: 'sea', pens: 'sea', relay: 'sea', jungle: 'sea',
   frigate: 'ship', destroyer: 'ship', shipyard: 'ship', garrison: 'ship', prison: 'ship',
   crashnight: 'covert', saltflats: 'wild', outpost: 'wild', canyon: 'wild', graveyard: 'wild', grassland: 'wild', run: 'wild', holdfast: 'wild',
-  tyHall: 'tython', tyCouncil: 'tython', tyLanding: 'tython', zoTython: 'tython', zoOrvane: 'wild', zoKesh: 'wild', zoKheldar: 'covert', zoThane: 'wild', tyTraining: 'tython', tyArchive: 'tython', tyTrophy: 'tython', tyForge: 'tython', shJedi: 'tython',
+  tyHall: 'tython', tyCouncil: 'tython', tyLanding: 'tython', zoTython: 'tython', zoOrvane: 'wild', zoKesh: 'wild', zoKheldar: 'covert', tyTraining: 'tython', tyArchive: 'tython', tyTrophy: 'tython', tyForge: 'tython', shJedi: 'tython',
   mfForge: 'covert', mfClan: 'covert', mfPit: 'covert', mfVault: 'covert', mfHangar: 'covert', shMando: 'covert',
   kmDeck: 'citadel', kmWar: 'citadel', kmRange: 'citadel', kmHalls: 'citadel', kmArmory: 'citadel', shTrooper: 'citadel',
 };

@@ -95,7 +95,7 @@ import { WALKER_KIND, bindWalker, clearWalker, walkerSnap, walkerSync, updateWal
 import { armDropIn } from './drop-in.js';
 import { newPace, paceTick, paceSent } from './pacing.js';
 import { PACE } from '../data/pacing.js';
-import { dealGroup, letIn, costOf, resetLineups } from './lineups.js';
+import { dealGroup, castGroup, letIn, costOf, resetLineups } from './lineups.js';
 import { HAND, POST, TROUBLE, TROUBLE_WORDS, DOOR, DOOR_WORDS } from '../data/handwork.js';
 import { navRoute } from '../enemies/nav.js';
 import { offerWork, takeWork, takeCall, resetWork, workSnap, workGuest } from './handwork.js';
@@ -306,11 +306,11 @@ function fieldSpawn(type, x, z, opts){
 // it weighed is charged to the pace. Every group passes the story's first meetings: game/lineups.js)
 function queueGroup(g, opts){
   const list = [], P = opts && opts.pace;
-  g = dealGroup(g, { objective: M.i, nth: P ? P.n : 0 });
+  g = dealGroup(g, { objective: M.i, nth: P ? P.n : 0, duel: !!M.o && M.o.kind === 'duel', duels: !(M.o && M.o.kind === 'walker') });   // (nobody to cross blades with while his hands are on the cable: a duellist wouldn't wait for him, data/duel-bubble.js ROOM)
   if (P) paceSent(P, costOf(g));
   for (const t in g) for (let n = 0; n < g[t]; n++) list.push(t);
   for (const t of partyWave(list)) queueSpawn(t, opts);
-  const first = Object.keys(g)[0];
+  const first = Object.keys(g).find(t => t !== 'duelist' && t !== 'acolyte') || 'grunt';   // (never one more duellist)
   if (M.chapter && M.chapter.harder && first) queueSpawn(first, opts);
   if (M.alarmed && first) for (let k = 0; k < INFIL.after; k++) queueSpawn(first, opts);   // the alarm went up on an infiltrate (game/infiltrate.js): they send more from then on
 }
@@ -544,7 +544,8 @@ const KINDS = {
         const spot = c.y ? { x: c.at[0], z: c.at[1] } : findClearSpawn(c.at[0], c.at[1], 1.4);   // (one up on a deck stays put: it's on top of the solid)
         const m = makeConsole(spot.x, spot.z, Math.atan2(-spot.x, -spot.z), c.style ? LOCK.color[c.style] : RED, c.y || 0);
         M.markers.push(m);
-        for (const t in c.guards) for (let n = 0; n < c.guards[t]; n++)
+        const guard = castGroup(c.guards || {}, M.i);   // (game/lineups.js)
+        for (const t in guard) for (let n = 0; n < guard[t]; n++)
           fieldSpawn(t, spot.x + (Math.random() - 0.5) * 5, spot.z + (Math.random() - 0.5) * 5);
         return { x: spot.x, z: spot.z, m, prog: 0, done: false, def: c };
       });
@@ -886,8 +887,8 @@ const KINDS = {
         G.shake = Math.max(G.shake, 0.9);
         G.slowmo = 0.4; G.slowmoT = o.slow ?? 1.2;   // the beat after the door goes: the room, frozen
         // the room's guards, caught reeling by the blast
-        let k = 0;
-        for (const t in o.guards) for (let n = 0; n < o.guards[t]; n++){
+        let k = 0; const guard = castGroup(o.guards || {}, M.i);
+        for (const t in guard) for (let n = 0; n < guard[t]; n++){
           const [x, z] = o.spots[k++ % o.spots.length];
           const e = fieldSpawn(t, x + (Math.random() - 0.5) * 0.8, z + (Math.random() - 0.5) * 0.8);
           if (e){ e.stunT = Math.max(e.stunT || 0, (o.stun ?? 1.4) * (s.stun || 1)); e.state = 'chase'; s.foes.push(e); }
@@ -906,7 +907,8 @@ const KINDS = {
         if (Math.ceil(s.alarmT) !== Math.ceil(s.alarmT - dt) && s.alarmT < 5){ const e = s.foes.find(f => !f.dead); if (e) eventAll('radio', V3(e.group.position.x, 1.7, e.group.position.z)); }   // (whoever's on the comm)
         if ((s.alarmT -= dt) <= 0){
           s.rang = true; let k = 0;
-          for (const t in al.group) for (let n = 0; n < al.group[t]; n++){
+          const more = castGroup(al.group, M.i);
+          for (const t in more) for (let n = 0; n < more[t]; n++){
             const [x, z] = al.at[k++ % al.at.length];
             const e = fieldSpawn(t, x + (Math.random() - 0.5) * 0.8, z + (Math.random() - 0.5) * 0.8);
             if (e){ e.state = 'chase'; s.foes.push(e); s.n++; s.left++; }
@@ -1058,7 +1060,7 @@ KINDS.extract = EXTRACT_KIND;
 bindEndings({
   mark(m){ M.markers.push(m); return m; },
   unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); },
-  spawn: (t, x, z) => fieldSpawn(t, x, z), arc: arcSpawn, hero: forHero, find: trailTake, finding: trailTaking,
+  spawn: (t, x, z) => fieldSpawn(t, x, z), cast: (g) => castGroup(g, M.i), arc: arcSpawn, hero: forHero, find: trailTake, finding: trailTaking,
   group: (g, opts) => queueGroup(g, { ...opts, at: opts.at || undefined }),
   alive: () => hostilesAlive() + G.spawnQueue.length, kick: () => M.kick, color: () => heroKey(MISSION_COLOR),
   named(h){ const e = spawnInquisitor(h, h.at, { line: heroText(h.line), kicker: h.kicker }); storyBeat('duel', { name: h.name, quarry: false }); return e; },
@@ -1068,12 +1070,12 @@ KINDS.advance = ADVANCE_KIND; KINDS.flee = { cue: FLEE_KIND.cue, music: FLEE_KIN
 bindJourney({
   mark(m){ M.markers.push(m); return m; }, breach: KINDS.breach,
   kick: () => M.kick, voice: missionVoice, color: () => heroKey(MISSION_COLOR),
-  spawn(t, x, z){ const e = fieldSpawn(t, x, z); return e; },
+  spawn(t, x, z){ const e = fieldSpawn(t, x, z); return e; }, cast: (g) => castGroup(g, M.i),
   alive: (e) => !e.dead && enemies.includes(e), sweep: sweepField,
 });
 // UNDER THE ICE (game/heavy-door.js): the door that needs two, and the call that has to get through
 KINDS.heavydoor = HEAVYDOOR_KIND; KINDS.relay = RELAY_KIND;
-bindHeavyDoor({ mark(m){ M.markers.push(m); return m; }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR), spawn: (t, x, z) => fieldSpawn(t, x, z), alive: (e) => !e.dead && enemies.includes(e), later: (fn) => M.fx.push(fn) });
+bindHeavyDoor({ mark(m){ M.markers.push(m); return m; }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR), spawn: (t, x, z) => fieldSpawn(t, x, z), cast: (g) => castGroup(g, M.i), alive: (e) => !e.dead && enemies.includes(e), later: (fn) => M.fx.push(fn) });
 // THE SPEEDER CHASE (game/ride.js)
 KINDS.ride = RIDE_KIND; bindRide({ kick: () => M.kick, bar: makeBossBar });
 // THE DAY YOU FOUND HIM (game/finding.js): somebody knocking, and a walk with Rook
@@ -1730,7 +1732,8 @@ function startPost(o, s){
   const c = o.posts[s.k], spot = findClearSpawn(c.at[0], c.at[1], 1.4);
   const m = makeBeacon(spot.x, spot.z, 0, RED, o.r / 0.9);
   M.markers.push(m);
-  for (const t in c.guards) for (let n = 0; n < c.guards[t]; n++)
+  const guard = castGroup(c.guards || {}, M.i);
+  for (const t in guard) for (let n = 0; n < guard[t]; n++)
     fieldSpawn(t, spot.x + (Math.random() - 0.5) * o.r * 1.4, spot.z + (Math.random() - 0.5) * o.r * 1.4);
   s.cur = { x: spot.x, z: spot.z, m, prog: 0, on: new Set() };
 }

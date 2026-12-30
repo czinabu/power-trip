@@ -49,12 +49,6 @@ export const PIRATES = { way: 'pirate', any: HIDE, grunt: { ...HIDE, model: 'sco
   grenadier: { ...HIDE, model: 'grenadier', garb: { v: 0, hat: 'band' } }, sniper: { ...SAND, model: 'scout', garb: { kit: 2, hat: 'goggles' } }, brute: { ...STEEL, model: 'heavy', garb: { kit: 1, v: 0 } },
   lancer: { ...STEEL, model: 'lancer', garb: { kit: 3, v: 0 } }, officer: { ...HIDE, model: 'officer', color: 0x5a2a22, cloth: 0xd09a2c, garb: { cap: false, kit: 1 } } };
 
-// THE TRAPPERS OF THANE (data/zone-thane.js): paid by the head. Hide, fur and green cloth over old armour, and a hat against the drip
-const PELT = { color: 0x7c5c3c, eye: 0xd8f07a, cloth: 0x44582c }, MOSS = { color: 0x586440, eye: 0xd8f07a, cloth: 0x6a4a2c };
-export const TRAPPERS = { any: PELT, grunt: { ...PELT, model: 'scout', garb: { kit: 2, v: 0, hat: 'band' } }, blaster: { ...MOSS, model: 'grenadier', garb: { kit: 2, v: 0, hat: 'goggles' } },
-  grenadier: { ...PELT, model: 'grenadier', garb: { v: 0, hat: 'band' } }, sniper: { ...MOSS, model: 'scout', garb: { kit: 2, hat: 'goggles' } }, brute: { ...PELT, model: 'heavy', garb: { kit: 1, v: 0 } },
-  officer: { ...MOSS, model: 'officer', color: 0x4a3624, cloth: 0xc8b088, garb: { cap: false, kit: 1 } } };
-
 // two companies that are only a uniform: they fight as the Empire does (the remixes deal them)
 const guard = (color, eye, cloth, officer) => { const t = { model: 'storm', color, eye, cloth }; return { any: { color, eye, cloth }, blaster: t, grenadier: t, sniper: t, officer: { ...t, model: 'officer', cloth: officer } }; };
 export const IRON = guard(0x4a4a52, 0xffa040, 0x2a2a30, 0x4a4a52);

@@ -24,12 +24,8 @@ import { eventAll } from '../audio/events.js';
 import { net, on, send, connected } from '../net/session.js';
 import { workHeld, workInfo } from './handwork.js';
 import { ALARM, zoneTier } from './zone-fights.js';
-import * as KHELDAR from '../data/zone-kheldar.js';
+import { BEATS, WATCH } from '../data/zone-kheldar.js';
 
-/* Another zone may have its own (the trappers of Thane: game/thane.js): its rounds and numbers, and what it says */
-const PORT = { ...KHELDAR, kicker: 'KHEL DAR', lost: 'One more face in the rain.', teach: { jedi: () => ['WALK. DO NOT RUN.', inputKeys('Q') + ' to walk. Keep the blade on your belt and they look straight through you.'],
-  mando: () => ['KEEP YOUR FEET ON THE GROUND', 'Walk past them and they let you be. Fly, shoot or stand in their way and they will not.'], trooper: () => ['WALK LIKE ONE OF THEM', 'Do not sprint and do not shoot, and nobody looks twice at one more helmet.'] } };
-let CFG = PORT, WATCH = PORT.WATCH;
 const W = { on: false, beats: [], did: new Map(), seen: new Map(), hot: 0, t: 0, look: 0, sent: 0, taught: false, net: null, was: false, el: null, key: '', at: null };
 const slotOf = (P) => P.local ? (net.status === 'connected' ? net.slot : 0) : P.slot;
 const meter = () => G.coopGuest ? (W.net && W.net.v[net.slot]) || 0 : W.seen.get(0) || 0;
@@ -39,10 +35,9 @@ export const watchNow = () => ({ on: W.on, hot: W.hot, meter: meter(), out: W.be
 
 export const onLost = (fn) => { W.over = fn; };   // (the host's: they have given you up)
 export const fewerBeats = (keep) => { for (const b of W.beats) if (!keep.includes(b.i)) b.rest = 1e9; };   // (the rest of them stay in tonight)
-export function startWatch(onNow, cfg = PORT){
-  CFG = cfg; WATCH = cfg.WATCH;
+export function startWatch(onNow){
   Object.assign(W, { on: onNow, hot: 0, t: 0, look: 0, sent: 0, taught: false, net: null, was: false, key: '', at: null }); W.did.clear(); W.seen.clear(); W.heard = false; W.tick = -1;
-  W.beats = onNow ? CFG.BEATS.map((b, i) => ({ path: b.path, foesOf: b.foes, i, foes: [], rest: 0 })) : []; ALARM.on = false; show();
+  W.beats = onNow ? BEATS.map((b, i) => ({ path: b.path, foesOf: b.foes, i, foes: [], rest: 0 })) : []; ALARM.on = false; show();
 }
 
 /* what this hero is doing that a soldier would look at */
@@ -86,10 +81,8 @@ function keep(H){
 }
 
 /* ---------------- who has noticed whom ---------------- */
-// (WATCH.high: nobody looks up. A hero that far over a man's head is not there, for him)
-const over = (p, g) => !!WATCH.high && p.y - g.y > WATCH.high;
 function sees(e, p){
-  const g = e.group.position, dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz); if (d > WATCH.range || over(p, g)) return 0;
+  const g = e.group.position, dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz); if (d > WATCH.range) return 0;
   const off = Math.atan2(dx, dz) - e.group.rotation.y; if (d > 1.6 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > WATCH.fov) return 0;
   return segBlockedTall(g.x, g.z, p.x, p.z, 1.7) ? 0 : 1 - d / WATCH.range * 0.7;
 }
@@ -103,10 +96,10 @@ function notice(H, dt){
   // hurt one and leave him standing, and he shouts; a man who drops without a sound takes somebody seeing it
   for (const e of calm) if (e.hp < e.maxHp - 0.01){ shout(e); return; }
   for (const h of H){
-    const f = h.f, any = (WATCH.seen || 0) + f.r * WATCH.run + f.b * WATCH.blade + f.a * WATCH.air + (f.w || 0) * WATCH.hands; let rate = 0, who = null;
+    const f = h.f, any = f.r * WATCH.run + f.b * WATCH.blade + f.a * WATCH.air + (f.w || 0) * WATCH.hands; let rate = 0, who = null;
     for (const e of calm){
       const d = Math.hypot(e.group.position.x - h.x, e.group.position.z - h.z); if (d > WATCH.range) continue;
-      const heard = f.l ? WATCH.loud : 0, close = d < WATCH.close && !over(h, e.group.position) ? WATCH.near : 0; if (!any && !heard && !close) continue;
+      const heard = f.l ? WATCH.loud : 0, close = d < WATCH.close ? WATCH.near : 0; if (!any && !heard && !close) continue;
       const s = heard ? 1 - d / WATCH.range * 0.6 : sees(e, h); if (!s) continue; const r = (any + heard + close) * s; if (r > rate){ rate = r; who = e; }
     }
     const was = W.seen.get(h.slot) || 0, now = rate > 0 ? Math.min(1, was + rate * dt) : Math.max(0, was - WATCH.drain * dt); W.seen.set(h.slot, now);
@@ -116,7 +109,7 @@ function notice(H, dt){
 }
 // while it is up: it stays up for as long as any of them can see one of you, and runs down once none can
 function hunted(H, dt){
-  let sight = false; W.look -= dt; if (W.look <= 0){ W.look = 0.4; for (const e of enemies){ if (e.dead || e.converted || (e.beat == null && !e.zr) || unaware(e)) continue; const g = e.group.position; if (H.some(h => Math.hypot(h.x - g.x, h.z - g.z) < WATCH.hunt && !over(h, g) && !segBlockedTall(g.x, g.z, h.x, h.z, 1.7))){ sight = true; W.at = { x: g.x, z: g.z }; break; } } if (sight) W.hot = WATCH.cool; }
+  let sight = false; W.look -= dt; if (W.look <= 0){ W.look = 0.4; for (const e of enemies){ if (e.dead || e.converted || (e.beat == null && !e.zr) || unaware(e)) continue; const g = e.group.position; if (H.some(h => Math.hypot(h.x - g.x, h.z - g.z) < WATCH.hunt && !segBlockedTall(g.x, g.z, h.x, h.z, 1.7))){ sight = true; W.at = { x: g.x, z: g.z }; break; } } if (sight) W.hot = WATCH.cool; }
   ALARM.on = W.hot > WATCH.cool - WATCH.word;   // (nobody new is sent once they have lost sight of you)
   if ((W.hot -= dt) > 0) return;
   W.hot = 0; ALARM.on = false; W.seen.clear(); W.over && W.over();
@@ -126,8 +119,10 @@ function hunted(H, dt){
 }
 
 /* ---------------- what every screen is told ---------------- */
-const up = () => { showBanner('THEY HAVE SEEN YOU', CFG.found || 'Fight, or get out of their sight and stay out of it.', 2.6, { kicker: CFG.kicker }); eventAll(CFG.cry || 'klaxon', V3(playerPos().x, 6, playerPos().z), { n: 2 }); };
-const down = () => { showBanner('THEY HAVE LOST YOU', CFG.lost, 2.4, { kicker: CFG.kicker }); if (bladeLit() && !(player.atkT > 0) && !player.blockHeld) toggleBlade(); };   // (and the blade goes back on the belt, or the next man along would see it)
+const up = () => { showBanner('THEY HAVE SEEN YOU', 'Fight, or get out of their sight and stay out of it.', 2.6, { kicker: 'KHEL DAR' }); eventAll('klaxon', V3(playerPos().x, 6, playerPos().z), { n: 2 }); };
+const down = () => { showBanner('THEY HAVE LOST YOU', 'One more face in the rain.', 2.4, { kicker: 'KHEL DAR' }); if (bladeLit() && !(player.atkT > 0) && !player.blockHeld) toggleBlade(); };   // (and the blade goes back on the belt, or the next man along would see it)
+const TEACH = { jedi: () => ['WALK. DO NOT RUN.', inputKeys('Q') + ' to walk. Keep the blade on your belt and they look straight through you.'],
+  mando: () => ['KEEP YOUR FEET ON THE GROUND', 'Walk past them and they let you be. Fly, shoot or stand in their way and they will not.'], trooper: () => ['WALK LIKE ONE OF THEM', 'Do not sprint and do not shoot, and nobody looks twice at one more helmet.'] };
 const EYE = '<svg viewBox="0 0 32 18" aria-hidden="true"><path d="M1 9C6 2.5 11 1 16 1s10 1.5 15 8c-5 6.5-10 8-15 8S6 15.5 1 9Z"/><circle cx="16" cy="9" r="4.6"/></svg>';
 function show(){
   const el = W.el || (W.el = document.getElementById('noticed')); if (!el) return;
@@ -143,9 +138,9 @@ export const alsoEye = (fn) => { W.eye = fn; };
 /* once a frame while the zone runs (game/zone.js) */
 export function updateWatch(dt){
   if (!W.on || !(dt > 0)) return; W.t += dt;
-  if (!W.taught && W.t > 5.5){ W.taught = true; const [a, b] = (CFG.teach[G.hero] || CFG.teach.jedi)(); showBanner(a, b, 5, { kicker: CFG.kicker }); }
+  if (!W.taught && W.t > 5.5){ W.taught = true; const [a, b] = (TEACH[G.hero] || TEACH.jedi)(); showBanner(a, b, 5, { kicker: 'KHEL DAR' }); }
   if (G.coopGuest){ if ((W.sent -= dt) <= 0 && connected()){ W.sent = 0.12; send({ t: 'wd', ...doing() }); } show(); return; }
-  const me = doing(), H = players.filter(P => P.local ? player.hp > 0 && !player.downed && !(G.zoneFallT > 0) : targetable(P)).map(P => { const slot = slotOf(P); return { x: P.pos.x, y: P.pos.y, z: P.pos.z, slot, f: P.local ? me : W.did.get(slot) || { r: 0, b: 0, a: 0, l: 0 } }; });
+  const me = doing(), H = players.filter(P => P.local ? player.hp > 0 && !player.downed && !(G.zoneFallT > 0) : targetable(P)).map(P => { const slot = slotOf(P); return { x: P.pos.x, z: P.pos.z, slot, f: P.local ? me : W.did.get(slot) || { r: 0, b: 0, a: 0, l: 0 } }; });
   if (H.length){ const s = Math.floor(W.t * 2); if (s !== W.tick){ W.tick = s; keep(H); } if (W.hot > 0) hunted(H, dt); else notice(H, dt); }
   else if (W.hot > 0) hunted([], dt);
   show();

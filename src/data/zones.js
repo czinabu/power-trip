@@ -24,10 +24,9 @@ import { TYTHON_LIFE } from './zone-tython.js';
 import { KESH_LIFE, SIZE as KESH_SIZE } from './zone-kesh.js';
 import { KHELDAR_QUESTS, AFTER as KHELDAR_AFTER } from './kheldar-quests.js';
 import { KHELDAR_LIFE, SIZE as KHELDAR_SIZE } from './zone-kheldar.js';
-import { THANE_LIFE, SIZE as THANE_SIZE } from './zone-thane.js';
 import { KESH_QUESTS, AFTER as KESH_AFTER } from './kesh-quests.js';
 import { ORVANE_LIFE, SPEEDER_AT, SIZE as ORVANE_SIZE } from './zone-orvane.js';
-import { CHOIR, PIRATES, TRAPPERS, TURNED } from './factions.js';
+import { CHOIR, PIRATES, TURNED } from './factions.js';
 
 export const ZONE_PREFIX = 'zone:';
 export const ZONE_TUNE = {
@@ -290,49 +289,6 @@ export const ZONES = {
       { id: 'stacks', name: 'THE STACKS', x: -118, z: 188, district: 'stacks' },
       { id: 'guild', name: 'GUILD ROW', x: 122, z: 140, district: 'guild' },
       { id: 'seat', name: 'THE GOVERNOR\'S ROAD', x: 14, z: -150, district: 'seat' },
-    ],
-  },
-  // THE HIGH FOREST OF THANE (world/zones/thane-plan.js): a road hung between the great cedars, and trappers under it who never look up. It
-  // opens once a hero's own story is over, as the others do (data/zone-thane.js has where everything stands).
-  thane: {
-    name: 'THE HIGH FOREST OF THANE', place: 'THANE', short: 'THE HIGH FOREST',
-    blurb: 'A road hung between the great cedars, eighty feet up. The trappers underneath have never looked.',
-    opensAfter: 'exegol',
-    size: THANE_SIZE, chunk: 48, seed: 7205, far: true, life: THANE_LIFE, foeLook: TRAPPERS,
-    level: { name: 'OPEN ZONE — THE HIGH FOREST OF THANE', sub: 'Stay up where you can. The shuttle takes you home.', arena: THANE_SIZE, layout: 'zoThane', waves: [], hazards: {} },
-    spawn: [0, 199, Math.PI],
-    districts: [
-      { id: 'landing', name: 'THE FALLEN GIANT', kicker: 'SOUTH', x0: -50, z0: 138, x1: 50, z1: 240,
-        line: 'She came down before there were people here to hear it. Everybody who arrives walks through her.' },
-      { id: 'village', name: 'THE MOTHER CEDAR', kicker: 'THE VILLAGE', x0: -62, z0: -64, x1: 62, z1: 52,
-        line: 'Forty families, one tree. Nobody up there has ever asked who owns it.' },
-      { id: 'fort', name: 'THE OLD HOLDFAST', kicker: 'WEST', x0: -240, z0: -60, x1: -112, z1: 60,
-        line: 'Somebody built it to hold the forest. The forest has been very patient about it.' },
-      { id: 'farm', name: 'THE HILL FARM', kicker: 'NORTH-WEST', x0: -240, z0: -240, x1: -112, z1: -84,
-        line: 'The door is open and the rows are straight. Whoever kept it meant to come back.' },
-      { id: 'cutting', name: 'THE CUTTING', kicker: 'NORTH', x0: -112, z0: -240, x1: 112, z1: -150,
-        line: 'You can count the rings, if you have a week. They took each one down in a morning.' },
-      { id: 'camp', name: 'THE TRAPPERS\' CAMP', kicker: 'NORTH-EAST', x0: 100, z0: -240, x1: 240, z1: -100,
-        line: 'Paid by the head, and not particular whose.' },
-      { id: 'fall', name: 'THE LONG FALL', kicker: 'EAST', x0: 150, z0: -100, x1: 240, z1: 84,
-        line: 'It is loud enough to hide behind. Something has.' },
-      { id: 'glade', name: 'THE SALT GLADE', kicker: 'SOUTH-EAST', x0: 92, z0: 84, x1: 240, z1: 240,
-        line: 'The greathorns come for the salt, and the quiet. Bring the second.' },
-      { id: 'roots', name: 'THE DARK ROOTS', kicker: 'SOUTH-WEST', x0: -240, z0: 84, x1: -92, z1: 240,
-        line: 'The light stops halfway down. What lives under it has never missed it.' },
-      { id: 'forest', name: 'THE HIGH FOREST', kicker: 'THANE', x0: -240, z0: -240, x1: 240, z1: 240,
-        line: 'There are two roads through it. The people who live here only use the upper one.' },
-    ],
-    waystones: [
-      { id: 'landing', name: 'THE FALLEN GIANT', x: -13, z: 192, district: 'landing', gate: true },
-      { id: 'village', name: 'UNDER THE MOTHER CEDAR', x: 18, z: 12, district: 'village' },
-      { id: 'fort', name: 'THE HOLDFAST GATE', x: -116, z: 8, district: 'fort' },
-      { id: 'farm', name: 'THE HILL FARM', x: -128, z: -128, district: 'farm' },
-      { id: 'cutting', name: 'THE EDGE OF THE CUTTING', x: 12, z: -146, district: 'cutting' },
-      { id: 'camp', name: 'ABOVE THE CAMP', x: 112, z: -122, district: 'camp' },
-      { id: 'fall', name: 'THE POOL', x: 160, z: 26, district: 'fall' },
-      { id: 'glade', name: 'THE SALT GLADE', x: 122, z: 128, district: 'glade' },
-      { id: 'roots', name: 'WHERE THE LIGHT STOPS', x: -112, z: 118, district: 'roots' },
     ],
   },
 };

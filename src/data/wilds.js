@@ -31,7 +31,6 @@ export const WILD_MISSIONS = {
 };
 /* THE OPEN ZONES: by zone, then by district. `den` sits somewhere in the district; `comes` hears a fight there */
 export const WILD_ZONES = {
-  thane: { coat: 'dark', forest: { comes: 'hound', n: 3 }, glade: { den: 'greathorn' }, roots: { comes: 'hound', n: 3, den: 'longarm' } },
   jedha: { coat: 'sand', workings: { comes: 'hound', n: 3 }, shrines: { comes: 'hound', n: 3 }, silent: { comes: 'hound', n: 3 } },
   ruins: { coat: 'dark', barrows: { comes: 'hound', n: 3, den: 'longarm' }, mere: { comes: 'hound', n: 3, den: 'greathorn' }, scar: { comes: 'hound', n: 4, den: 'longarm' }, masks: { comes: 'hound', n: 3 } },
 };

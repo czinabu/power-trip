@@ -30,7 +30,7 @@ import { playScene } from './cutscene.js';
 import { partyWave } from './flow.js';
 import { HAND } from '../data/handwork.js';
 
-let API = { mark: (m) => m, spawn(){}, alive: () => false, kick: () => '', color: () => 0xffffff };
+let API = { mark: (m) => m, spawn(){}, cast: (g) => g, alive: () => false, kick: () => '', color: () => 0xffffff };
 export function bindHeavyDoor(api){ API = { ...API, ...api }; }
 
 const D = { k: 0, on: false, dustT: 0 };   // k: how far up the door is, 0 down .. 1 up
@@ -42,7 +42,7 @@ function waves(o, s, dt){
   (o.waves || []).forEach((w, i) => {
     if (s.wt < w.t || (s.sent ||= new Set()).has(i)) return;
     s.sent.add(i);
-    const list = []; for (const t in w.group) for (let n = 0; n < w.group[t]; n++) list.push(t);
+    const list = [], cast = API.cast(w.group); for (const t in cast) for (let n = 0; n < cast[t]; n++) list.push(t);
     partyWave(list).forEach((t, n) => { const [x, z] = w.spots[n % w.spots.length], e = API.spawn(t, x + rand(-0.9, 0.9), z + rand(-0.9, 0.9)); if (e) s.foes.push(e); });
     if (w.line) showBanner('', w.line, 1.8);
   });

@@ -179,7 +179,7 @@ import { clearWay, standsOn, buildGround, dropGround } from './flight/ground.js'
 import { arriveAt } from './game/ship-nav.js';
 import { buildPlace } from './flight/space.js';
 import { GALAXY } from './data/hero-ships.js';
-import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow, kheldarNow, thaneNow } from './game/zone.js';
+import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow, kheldarNow } from './game/zone.js';
 import { zoneQuest, dropQuest, zoneGivers, zoneQuestMarks } from './game/zone-quests.js';
 import { noteZone } from './game/profile.js';
 import { zonePatrols } from './game/zone-fights.js';
@@ -479,7 +479,7 @@ window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: cl
   squad: { allies, squadWanted, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef, heroCanGoDown },
   aim: { heroAim, aimFrom, crosshairPoint, inAim, bossInAim, lastAim },
   zoneMap: { open: openZoneMap, close: closeZoneMap, info: zoneMapInfo },
-  zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, dropQuest, zoneGivers, zonePatrols, zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, kheldarNow, thaneNow, valleyNow, groveNow },
+  zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, dropQuest, zoneGivers, zonePatrols, zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, kheldarNow, valleyNow, groveNow },
   get boss(){ return shared.boss; }, get finale(){ return shared.finale; }, get saberProj(){ return shared.saberProj; }, get darkProj(){ return shared.darkProj; } };
 
 /* the battle maps (data/battlemaps.js): what's built and what it costs, for the console and tools/smoke/maps.mjs */
@@ -608,17 +608,17 @@ Object.assign(window.GAME, { navRoute, navClearance, spotBlocked, foeType });   
 import * as keshData from './data/zone-kesh.js';
 import * as kheldarData from './data/zone-kheldar.js';
 import * as kheldarCon from './data/kheldar-quests.js';
-import * as thaneData from './data/zone-thane.js';
-import * as thaneKit from './world/zones/thane-kit.js';
 import { ZONES as zoneData } from './data/zones.js';
 import { commsSpeaker } from './game/story.js';
-Object.assign(window.GAME, { kesh: { ...keshData, stones: zoneData.kesh.waystones }, commsNow: commsSpeaker, kheldar: { ...kheldarData, ...kheldarCon, stones: zoneData.kheldar.waystones }, thane: { ...thaneData, ...thaneKit, stones: zoneData.thane.waystones } });   // the canyons of Kesh (data/zone-kesh.js) and whose line is up, for tests
+Object.assign(window.GAME, { kesh: { ...keshData, stones: zoneData.kesh.waystones }, commsNow: commsSpeaker, kheldar: { ...kheldarData, ...kheldarCon, stones: zoneData.kheldar.waystones } });   // the canyons of Kesh (data/zone-kesh.js) and whose line is up, for tests
 import * as forceLevelData from './data/force-level.js';
 import { lookLevel } from './data/force-grand.js';
 import { trainForm } from './game/upgrades.js';
 Object.assign(window.GAME, { force: { ...forceLevelData, trainForm, lookLevel } });   // the Jedi's Force Level, form shares and form mastery (data/force-level.js), for tests
 import { duelOf as bubbleDuelOf } from './enemies/bubble.js';
 import { BUBBLE as BUBBLE_CFG } from './data/duel-bubble.js';
+import { dealGroup, castGroup, leanList, leanSide } from './game/lineups.js';
+Object.assign(window.GAME, { lineups: { dealGroup, castGroup, leanList, leanSide } });   // who comes for whom (data/lineups.js LEAN): tools/smoke/foe-mix.mjs
 import { localPlayer as bubbleHero, players as heroesNow } from './player/players.js';
 import { sightClear } from './world/camblock.js';
 Object.assign(window.GAME, { bubble: { cfg: BUBBLE_CFG, duelOf: bubbleDuelOf, get on(){ return !!bubbleDuelOf(bubbleHero); } } });   // the duel bubble (enemies/bubble.js), for tests

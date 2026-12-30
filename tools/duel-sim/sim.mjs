@@ -7,6 +7,7 @@
 //   adapt    masters that switch form, against a hero who answers back (3-form loadout) or stays put
 //   crowd    every form against a pack of acolytes and a pack of troopers
 //   pairs    two duellists at once
+//   mix      a mission's fight before the lean toward blades and after it (data/lineups.js LEAN), the same weight of foes
 //   solo     magnaguards and acolytes met one on one
 //   early    the first waves' acolytes (Shii-Cho adepts) against the forms a run has then
 //   one      a single fight: --form ataru --foe djemso --rank knight
@@ -93,6 +94,11 @@ function jobs(){
     const only = opt('packs', '') && opt('packs').split(',');
     for (const [pair, [foes, depth]] of Object.entries(pairs)) if (!only || only.includes(pair)) for (const form of opt('forms', 'niman,ataru,soresu').split(',')) for (let r = 0; r < REPS; r++)
       J.push({ tag: 'pairs', form, foe: pair, rank: '-', cfg: { form, loadout: loadoutFor(form), foes, depth, seed: s++ * 4243 + r, tmax: 150, spread: 4 } });
+  } else if (PLAN === 'mix'){
+    const of = (g) => Object.entries(g).flatMap(([type, n]) => Array.from({ length: n }, () => type === 'acolyte' ? { type, rank: 'adept', form: 'shiicho' } : { type }));
+    const mixes = { written: { grunt: 4, blaster: 3 }, leaned: { duelist: 1, grunt: 3, blaster: 2 }, 'leaned most': { duelist: 1, acolyte: 1, grunt: 1, blaster: 1 } };
+    for (const depth of [2, 6, 12]) for (const [mix, g] of Object.entries(mixes)) for (const form of opt('forms', 'niman,ataru,soresu').split(',')) for (let r = 0; r < REPS; r++)
+      J.push({ tag: 'mix', form, foe: mix, rank: 'depth ' + depth, cfg: { form, loadout: loadoutFor(form), foes: of(g).map(f => ({ ...f, hpMul: HPM(depth) })), depth, seed: s++ * 6151 + r, tmax: 150, spread: 6 } });
   } else if (PLAN === 'solo'){
     // the rank and file's blades one on one (data/duel.js PERFECT.solo), against three of the hero's forms
     const foes = [['magnaguard', { type: 'duelist' }, 6], ...['shiicho', 'makashi', 'ataru', 'soresu'].map(f => ['adept ' + f, { type: 'acolyte', form: f, rank: 'adept' }, 5]),

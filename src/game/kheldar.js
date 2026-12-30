@@ -136,8 +136,7 @@ function look(s){
 }
 
 export function startKheldar(key){
-  K.on = false; K.root = null; K.men = []; if (lanes) for (const L of lanes) if (L.who) for (const p of L.who) p.i = p.j = -1; K.act = []; K.rows = []; startWatch(key === KEY);   // (…and Thane's, after it: game/thane.js)
-  startCon(key === KEY); if (key !== KEY) return;
+  K.on = false; K.root = null; K.men = []; if (lanes) for (const L of lanes) if (L.who) for (const p of L.who) p.i = p.j = -1; K.act = []; K.rows = []; startWatch(key === KEY); startCon(key === KEY); if (key !== KEY) return;
   const n = limit(); Object.assign(K, { on: true, t: 0, sortT: 0, level: shared.arenaLevel }); K.root = new THREE.Group(); K.root.name = 'kheldar-people'; K.root.userData.noBake = true; shared.arenaGroup.add(K.root);
   K.rows = Array.from({ length: LOOKS }, () => ({ C: null, N: null, at: new Array(Math.ceil(n * 0.36)).fill(null), near: new Array(CLOSE).fill(null) }));
   // (the bodies are taken here, behind the loading screen: each is a freeze of its own the first time)

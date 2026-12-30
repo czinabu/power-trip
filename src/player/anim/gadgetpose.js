@@ -14,7 +14,7 @@ import { aimFrom } from './guns.js';
 
 const smooth01 = k => k * k * (3 - 2 * k);
 export function gadgetPose(kind){ player.gadget = { kind, t: 0 }; }
-const onLine = () => !!(player.ride && player.ride.line);   // his hand is on the cable, or the winch's line (player/ride.js)
+const onLine = () => isMando() && !!(player.ride && player.ride.line);   // his hand is on the cable, or the winch's line (player/ride.js)
 const active = () => onLine() ? 'line' : player.flaming ? player.sweep != null ? 'scorch' : 'flame' : player.leash ? 'leash' : player.gadget ? player.gadget.kind : player.march && !gunBusy() ? 'march' : null;
 const gunBusy = () => player.firing || player.zoom || player.blockHeld || player.aiming > 0 || G.gt - (player.lastShotT ?? -9) < 0.5;   // (BRISK's shield goes up on the arm that isn't shooting)
 // the gun waits, lowered, while the left arm works (a shot, a scope or RMB still brings it up)
@@ -147,8 +147,8 @@ export function poseGadget(dt, R, vis, aim, free){
     k = clamp((kind ? 1 : 0) + (off + j) * e, 0, 1); kv = (kv - j * w) * e;
   } else k += ((kind ? 1 : 0) - k) * Math.min(1, dt * (kind ? (kind === 'birds' || kind === 'line' ? 20 : 32) : free ? 9 : 40));
   if (!kind && k < 0.004){ k = kv = 0; lean = 0; return; }
-  const A = R.armL, sh = A.sh.position, at = onLine() ? player.ride.line : aim;
-  if (at) aimFrom(R.chest, sh, at, _aim);
+  const A = R.armL, sh = A.sh.position;
+  aimFrom(R.chest, sh, onLine() ? player.ride.line : aim, _aim);
   if (kindNow !== 'line' && _aim.z < 0.15){ _aim.z = 0.15; _aim.normalize(); }   // never a hand reaching behind his own back
   shape(kindNow, tNow, _aim, sh, kindNow === 'line' && player.ride && player.ride.line ? _a.copy(player.ride.line).applyMatrix4(_m.copy(R.chest.matrixWorld).invert()).distanceTo(sh) : 1);
   lean = P.lean * k;

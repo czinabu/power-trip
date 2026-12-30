@@ -137,7 +137,7 @@ for (const h of ['jedi', 'mando', 'trooper']) TESTS['cable-' + h] = [h, () => {
 for (const h of ['jedi', 'mando', 'trooper']) TESTS['room-' + h] = [h, () => {
   if (!T.start('grassland', 3)) return 'the mission did not start';
   const W = () => GAME.walker.state(), on = () => GAME.bubble.on, a = () => W().anchors[0];
-  const swings = () => GAME.enemies.filter(e => !e.dead && !e.converted && !e.onAlly && !e.t.ranged && e.state === 'windup' && T.dist(e.group.position) < 5).length;
+  const swings = () => GAME.enemies.filter(e => !e.dead && !e.converted && !e.onAlly && !e.t.ranged && e.state === 'windup' && Math.hypot(e.group.position.x - GAME.player.group.position.x, e.group.position.z - GAME.player.group.position.z) < 5).length;
   for (let n = 0; n < 900 && !(W() && W().d > 6); n++) T.step();
   const free = on(); let n = 0, th = null, at = 0, foes = 0, off = 0;
   for (; n < 900 && !a().hooked; n++){ T.put(a().x, a().z); T.step(); const w = GAME.work(); if (w.at && w.rest <= 0 && !w.crowd && Math.abs(w.needle - w.mark) < 0.05) T.f(); }

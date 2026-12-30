@@ -46,7 +46,7 @@ import { MOPUP_WORDS } from '../data/mopup.js';
 
 const words = (v) => v && typeof v === 'object' && !Array.isArray(v) ? heroKey(v) : v;
 // what the mission lends it (game/mission.js)
-let API = { find: () => false, finding: () => false, mark: (m) => m, unmark(){}, spawn(){}, group(){}, arc: null, named: () => null, hero: (o) => o, alive: () => 0, kick: () => '', color: () => 0xffffff };
+let API = { find: () => false, finding: () => false, mark: (m) => m, unmark(){}, spawn(){}, cast: (g) => g, group(){}, arc: null, named: () => null, hero: (o) => o, alive: () => 0, kick: () => '', color: () => 0xffffff };
 export function bindEndings(api){ API = { ...API, ...api }; }
 
 const FRESH = () => ({ st: 0, t: 0, ship: null, P: null, gunT: 0, shots: [], prize: null, taken: false, by: null, sea: null, seaR: null, seaAt: null, rel: null, ride: null, edge: false, boomT: 0, hid: [], rider: null, kid: 0, kidT: 0 });
@@ -309,7 +309,7 @@ export const EXTRACT_KIND = {
     const p = o.prize.at;
     showPrize(o);
     s.mark = API.mark(makeBeacon(p[0], p[1], 0, API.color(), 2.6));
-    if (o.guards) for (const t of partyWave(listOf(o.guards))) API.spawn(t, p[0] + rand(-4, 4), p[1] + rand(-4, 4));
+    if (o.guards) for (const t of partyWave(listOf(API.cast(o.guards)))) API.spawn(t, p[0] + rand(-4, 4), p[1] + rand(-4, 4));
   },
   update(o, s, dt){
     const from = o.from && (() => API.arc(o.from[0], o.from[1]));
@@ -357,7 +357,7 @@ export const ESCAPE_KIND = {
       if (s.phase === 'take'){ if (!taking(o, s, dt, o.take)) return; if (API.find()){ s.phase = 'find'; s.mark.visible = false; o.music = 'calm'; } }
       if (s.phase === 'find'){ if (API.finding()) return; s.mark.visible = true; o.music = null; }
       s.phase = 'run'; takePrize(o); s.mark.position.set(foot.x, 0, foot.z); s.d0 = Math.hypot(o.take[0] - foot.x, o.take[1] - foot.z);
-      for (const g of o.groups || []) partyWave(listOf(g.group)).forEach((t, n) => { const [x, z] = g.spots[n % g.spots.length]; API.spawn(t, x + rand(-0.8, 0.8), z + rand(-0.8, 0.8)); });
+      for (const g of o.groups || []) partyWave(listOf(API.cast(g.group))).forEach((t, n) => { const [x, z] = g.spots[n % g.spots.length]; API.spawn(t, x + rand(-0.8, 0.8), z + rand(-0.8, 0.8)); });
       if (o.hunter) s.hunter = API.named(API.hero(o.hunter)) || true;
       callShip(o.pickup);
       return;

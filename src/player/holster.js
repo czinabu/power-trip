@@ -15,6 +15,7 @@ import { showBanner } from '../ui/banners.js';
 import { weaponUnlocked, MANDO_WEAPONS } from '../data/mando.js';
 import { playerPos, heldGrip } from './helpers.js';
 import { SALUTE, SALUTES, SALUTE_GRIP } from '../data/salutes.js';
+import { answerSalute } from '../enemies/salute.js';
 import { isDual, offGrip } from '../data/forms.js';
 import { cancelSwing } from './jedi/combat.js';
 import { switchWeapon, syncWeaponMesh } from './mando/weapons.js';
@@ -138,7 +139,7 @@ function startSalute(){   // the hilt is in the hand, unlit
   const v = SAL.was[G.stance] = was < 0 ? 0 : (was + 1 + Math.floor(Math.random() * (all.length - 1))) % all.length;   // (never the same one twice running)
   player._reachHold = reachK(); player.reach = null; player.stowPend = false; player.manualDraw = false;
   player.salute = { form: G.stance, S: all[v], v, t: 0, lit: false, air: 0 }; saluteFrom();
-  SAL.last = SAL.clock;
+  SAL.last = SAL.clock; answerSalute(playerPos());   // (a duellist facing you gives you its own back: enemies/salute.js)
 }
 // Jar'Kai's second blade, lit a beat after the first (data/salutes.js light2): how far out it is (0 to 1), read by model/weapons.js
 // syncOffSaber. Without a salute it is always as far out as the first: one cut short brings it up at once

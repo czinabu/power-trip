@@ -51,6 +51,20 @@ function between(a, b, k){
   return { hand: a.hand.clone().lerp(b.hand, k), blade: slerp(a.blade, b.blade, k), pole: a.pole.clone().lerp(b.pole, k).normalize(), two: b.two, twist: m(a.twist, b.twist), lean: m(a.lean, b.lean),
     off: a.off && b.off ? a.off.clone().lerp(b.off, k) : b.off || a.off, offPole: a.offPole.clone().lerp(b.offPole, k).normalize(), offBlade: a.offBlade && b.offBlade ? slerp(a.offBlade, b.offBlade, k) : b.offBlade };
 }
+/* a pose of the hero's on its way into the stance (enemies/salute.js): `u` of the way there, 0..1, it takes on what the foe's body does to that
+   stance (pose, above): the chest brought further round, and the hilt in to the other hand */
+const settled = {}, _rh = new THREE.Vector3();
+export const readyGuard = ff => { const G = guardsOf(ff); return G && G.ready; };
+export function onFoe(ff, r, u, out){
+  const R = readyGuard(ff), P = formPose(ff, 'ready');
+  const D = settled[ff] || (settled[ff] = (() => { const turn = P.twist - (R.twist || 0) - (R.torso || 0); return { turn, off: P.hand.clone().sub(place(V(R.hand).applyAxisAngle(Y, -turn))) }; })());
+  const turn = D.turn * u;
+  out.hand = place(_rh.copy(r.hand).applyAxisAngle(Y, -turn)).addScaledVector(D.off, u);
+  out.blade = r.blade.clone().applyAxisAngle(Y, -turn).normalize(); out.pole = r.pole.clone().normalize(); out.two = r.two;
+  out.twist = r.twist + turn + (R.torso || 0) * u; out.lean = r.lean;
+  out.off = place(r.off.hand); out.offPole = r.off.pole.clone().normalize(); out.offBlade = P.offBlade ? r.offBlade.clone().normalize() : null;
+  return out;
+}
 const made = {};
 /* `kind`: 'ready' (squared up, or standing about), 'guard' (watching a line) or 'block' (out on it), and `dir` one of the nine
    directions of data/blocks.js, as whoever it faces sees them. null: a form the hero has no guard for */

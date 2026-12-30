@@ -28,6 +28,19 @@ export const SALUTE = {
   runTwist: 0.35,  // the share of the body's turn kept on the run
 };
 
+/* A FOE'S OWN (enemies/salute.js): a duellist lights its blade its form's way in its entrance (game/duel-draw.js), and answers yours
+   in a fight. The same poses on its body. A name always has the same one of its form's, so it is that duellist's own. */
+export const FOE_SALUTE = {
+  far: 15,         // m: it answers from no further off than this
+  near: 5.2,       // m: ...nor from closer
+  stop: 4,         // m: you this close, and it is over
+  wait: 0.45,      // s after yours begins
+  again: 45,       // s of play before the same foe does it again
+  // whose is which (its place in the form's list below; boss: Darth Vexis). Anyone else has one by their name
+  whose: { 'THE WARDEN': 0, 'THE GRAND INQUISITOR': 1, 'THE ECHO': 0, 'THE KNIGHT': 1, 'ILSA VENN': 1, 'THE INQUISITOR': 0, 'SERA QUILL': 1, 'THE ACROBAT': 0, 'THE WALL': 0,
+    'THE COLLECTOR': 1, 'THE SEVENTH BLADE': 0, boss: 1 },
+};
+
 // the grip a form's are drawn in, where it isn't the plain one (Jar'Kai: both hands in the plain one)
 export const SALUTE_GRIP = { shien: 'reverse' };
 

@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // updateEnemies(): per-frame enemy AI.
 
+import { saluting } from './salute.js';
 import { carryOf } from './ready.js';   // (from where it stands ready into the wind-up)
 import { MARKS } from '../fx/marks-palette.js';
 import { CFG } from '../data/config.js';
@@ -349,6 +350,7 @@ export function updateEnemies(dtAll){
         if (looksAhead) turnToward(g, Math.atan2(e.mv.x, e.mv.z), MOVE.combatTurnRate, dt);
         else if (tgtPos && !flankDefenseActive(e)) turnToward(g, Math.atan2(tx, tz), dist < t.range + ENGAGE.ringPad + 3 ? MOVE.combatTurnRate : MOVE.turnRate, dt);
         if (e.stunT > 0) break;   // reeling from a saber hit — no step, no swing this beat
+        if (saluting(e)) break;   // answering your flourish with its own: it stands its ground (enemies/salute.js)
         if (e.dummy || e.aiHold){   // TRAINING target (or a held foe: e.aiHold above): it stands and takes it, and walks back to its post when knocked off it
           if (t.kit && !e.dummy && tgtPos === hp && !onAlly && tryGear(e, dt, dist, hp, hero)) break;   // (Kael holds the ring, and has a rifle and a cord for whoever stands off from it: beskar.js)
           const hx = e.home.x - g.position.x, hz = e.home.z - g.position.z, hd = Math.hypot(hx, hz);

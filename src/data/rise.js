@@ -72,4 +72,11 @@ export const RISE = {
     fall: { who: 'GENERAL KAST', say: 'The line is gone. Fall back!' },
     up: { who: 'CORPORAL DUNN', say: 'They\'re up! On your feet! GO!' },
   },
+  // the same scene somewhere else, in its own words
+  said: {
+    citadel: {
+      fall: { who: 'GENERAL KAST', say: 'They have the Knight! Somebody get to that hill!' },
+      up: { who: 'TARN ODO', say: 'There. That is what Vexis is afraid of.' },
+    },
+  },
 };

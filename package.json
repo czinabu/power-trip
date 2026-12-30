@@ -178,6 +178,8 @@
     "smoke:coop-teachings": "node tools/smoke/coop-teachings.mjs",
     "smoke:force-grand": "node tools/smoke/force-grand.mjs",
     "smoke:force-climb": "node tools/smoke/force-climb.mjs",
+    "smoke:citadel-rise": "node tools/smoke/citadel-rise.mjs",
+    "smoke:coop-citadel-rise": "node tools/smoke/coop-citadel-rise.mjs",
     "smoke:coop-commend": "node tools/smoke/coop-commend.mjs",
     "smoke:assignments": "node tools/smoke/assignments.mjs",
     "smoke:remixes": "node tools/smoke/remixes.mjs",

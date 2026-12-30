@@ -56,9 +56,9 @@ export const forceToastHolds = () => !!(wait && wait.lead) || later.some(x => x.
 export const fadeForceToast = () => { leadT = 0; hide(); };
 
 // the hero is on screen and in hand: no screen over it, no cutscene, no loading screen or fade to the next chapter
-const inPlay = () => G.mode === 'play' && !G.paused && !G.skillSelect && !G.cardUp && !G.cutscene && !coopRun.holdPopups &&
+const inPlay = () => G.mode === 'play' && !G.paused && !G.skillSelect && !G.cardUp && !G.cutscene && (wait.now || !coopRun.holdPopups) &&
   !loadingNow() && !doorFading() && performance.now() >= (shared.unlockHold || 0) &&
-  !popupUp() && !popupHooks.bannerUp();   // one pop-up at a time (ui/popups.js): it waits for a corner note or a banner to go
+  (wait.now || !popupUp() && !popupHooks.bannerUp());   // one pop-up at a time (ui/popups.js): it waits for a corner note or a banner to go. `now`: The Rise's own, part of the scene, game/rise.js: the banner makes way
 // the pop-up queue's lull (ui/popups.js): a reward note waits for the fight and the talk to be done
 popupHooks.lull = () => !inCombat() && !storySpeaking() && !commsShowing();
 // a rise that leads (a chapter's close) comes up the moment the cutscene hands the hero back, over the walk-off talk;
@@ -82,6 +82,7 @@ export function tickForceToast(){
 }
 
 function show(r){
+  const ban = r.now && document.getElementById('banner'); if (ban) ban.style.opacity = 0;
   if (!el){
     el = document.createElement('div'); el.id = 'forcetoast';
     document.body.appendChild(el);   // (not in the HUD: a talk on the set hides that, and the rise still shows)

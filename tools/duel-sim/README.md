@@ -41,3 +41,6 @@ node tools/duel-sim/clip.mjs --foe vexis --form ataru --seed 5 --from 2 --secs 6
 ```
 `clip.mjs` runs the same scripted fight with the renderer on and shoots a frame every few game frames, so the GIF plays
 at real speed. `--page` films another build (a before / after pair), `--caption` writes along the bottom.
+
+`climb`: the crowds a Jedi meets at Force Levels 1, 4, 7 and 10, with the saber alone and with Push and Repulse as well
+(`--levels 7,10`). It says how much the Force is worth at each level, and how hard the fight is with it.

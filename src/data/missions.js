@@ -1882,8 +1882,11 @@ Object.assign(MISSIONS, RIDE_MISSIONS);
                  mando: 'The whole clan rides with you. Something\'s holding their line up: an officer, a gun, a shield. Take it out, and the clan takes the ground.' }),
       sayAt(1, { jedi: 'The Citadel\'s gate is open and his army is pouring out of it. Hold it. The gunships are on their way. If a blade comes for you, meet it. The squad will hold the gate.',
                  mando: 'The Citadel gate\'s ours if we can keep it. Gunships are on the way. Your clan will hold it when you have to go hunting.' }),
-      sayAt(2, { jedi: 'Vexis is emptying the Citadel at you, and the gate\'s warden is leading them out. The gunships are close. Get up on the rise with everyone you found, and hold it.',
+      { ...sayAt(2, { jedi: 'Vexis is emptying the Citadel at you, and the gate\'s warden is leading them out. The gunships are close. Get up on the rise with everyone you found, and hold it.',
                  mando: 'He\'s emptying the Citadel at us, and his warden\'s out in front. Gunships are close. Get up on the rise, and hold it.' }),
+        // THE RISE, in the story (game/twists/getup.js): the crowd, his knees, and the strength he takes into the Citadel. The warden comes after it
+        twist: { kind: 'getup', crowd: 0.2, group: { grunt: 6, blaster: 2 }, near: 9, count: 5, wait: 12, yaw: Math.PI, words: 'citadel',
+                 line: 'They leave the road and the gate, and come for you.' } },
     ],
     done: { jedi: 'The road is open and the gate is ours. Vexis is waiting inside.',
             mando: 'The gate is down. The Magistrate is inside. This is the Way.' } };

@@ -116,7 +116,9 @@ upgrade tree and ranks in the `src/data/` files named for them (`force-level.js`
 Push only staggers, at 4 it can put one man down, from 5 it throws a squad and a man can be lifted. Force users have a level
 of their own by rank (`src/data/foe-force.js`); a Push, Pull or Repulse moves them by the gap between you, and at yours or
 above they brace. Everyone else is level 0. The top has a
-ceiling (`src/data/force-foes.js`, `footing` and `judge.heavy`): a squad can't be kept on the floor, and no cast ends a brute. `npm run smoke:force-climb` prints who falls at every level and holds it to that.
+ceiling (`src/data/force-foes.js`, `footing` and `judge.heavy`): a squad can't be kept on the floor, and no cast ends a brute. The story brings
+a Jedi to 7; The Rise, in Spearhead's last stand (`src/game/twists/getup.js`), takes them to 10 at once and for good, and ten is
+the top. `npm run smoke:force-climb` prints who falls at every level and holds it to that.
 
 **One save, every mode.** Which powers, forms and Force Level a hero has comes from their own story (`src/game/zone-gate.js`),
 with the side they took of each pair and the Form VII they kept (`profile.js` `forks`, handed over by `progression.js`

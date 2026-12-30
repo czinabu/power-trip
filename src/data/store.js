@@ -80,11 +80,11 @@ export const JEDI_AUTO = [
   // FORCE JUMP gets stronger automatically as the legend grows (like the Mando jetpack)
   { key:'fj1', force:3, level:0, wave:3, stage:3, chapter:'archive', hud:'HOLD SPACE', name:'FORCE JUMP I',
     has:()=>(player.up.fjTier||0) >= 1, grant(){ player.up.fjTier = 1; } },
-  { key:'fj2', force:6, level:1, wave:2, stage:6, chapter:'trial-knight', hud:'HOLD SPACE', name:'FORCE JUMP II',
+  { key:'fj2', force:5, level:1, wave:2, stage:6, chapter:'trial-knight', hud:'HOLD SPACE', name:'FORCE JUMP II',
     has:()=>(player.up.fjTier||0) >= 2, grant(){ player.up.fjTier = 2; } },
   // THE FORCE PATH (game/routes/forcepath.js): tearing the ground up to run on takes a Force nearly at its height, so it comes after the
   // ultimate, with Form VII
-  { key:'path', force:9, level:2, wave:0, stage:7, chapter:'chase', hud:'F · HOLD W', name:'FORCE PATH',
+  { key:'path', force:7, level:2, wave:0, stage:7, chapter:'chase', hud:'F · HOLD W', name:'FORCE PATH',
     has:()=>!!G.unlocked.path,        grant(){ G.unlocked.path = true; } },
 ];
 
@@ -135,12 +135,12 @@ export const JEDI_STORE = [
   { id:'mend',    force:5, tier:2, stage:4, chapter:'trial-acrobat', cost:170, fork:'j_util', avail:()=>!player.up.lifesteal, ico:'✚', nm:'FORCE MEND', ds:'Channel a big self-heal (+30% vit) · X · LOCKS Vampiric Blade',
     owned:()=>!!G.unlocked.mend,    buy(){ G.unlocked.mend = true; } },
   // III — ASCENSION fork (after wave 7): your ULTIMATE. The two most powerful Force powers, choose ONE.
-  { id:'judge',   force:8, tier:3, stage:6, chapter:'mustafar', cost:300, fork:'j_ult', ico:'⚡', nm:'FORCE JUDGEMENT', ds:'Chain lightning: hardest on the nearest foe, wears down a duellist\'s guard · R',
+  { id:'judge',   force:7, tier:3, stage:6, chapter:'mustafar', cost:300, fork:'j_ult', ico:'⚡', nm:'FORCE JUDGEMENT', ds:'Chain lightning: hardest on the nearest foe, wears down a duellist\'s guard · R',
     owned:()=>!!G.unlocked.judge,   buy(){ G.unlocked.judge = true; } },
-  { id:'repulse', force:8, tier:3, stage:6, chapter:'mustafar', cost:300, fork:'j_ult', ico:'❂', nm:'FORCE REPULSE', ds:'360° blast: foes thrown into walls or each other are hurt again · R',
+  { id:'repulse', force:7, tier:3, stage:6, chapter:'mustafar', cost:300, fork:'j_ult', ico:'❂', nm:'FORCE REPULSE', ds:'360° blast: foes thrown into walls or each other are hurt again · R',
     owned:()=>!!G.unlocked.repulse, buy(){ G.unlocked.repulse = true; } },
   // LATE (after wave 8) — not a fork: the Force Grasp takes several foes at once
-  { id:'graspMulti', force:9, tier:4, stage:7, chapter:'chase', cost:380, avail:()=>!!G.unlocked.pull && masteryRank('pull') >= CFG.abilities.grasp.pullRank, ico:'⟲', nm:"DARK LORD'S GRIP", ds:'Hold C to grasp up to 3 foes at once · F hurls them all',
+  { id:'graspMulti', force:7, tier:4, stage:7, chapter:'chase', cost:380, avail:()=>!!G.unlocked.pull && masteryRank('pull') >= CFG.abilities.grasp.pullRank, ico:'⟲', nm:"DARK LORD'S GRIP", ds:'Hold C to grasp up to 3 foes at once · F hurls them all',
     owned:()=>!!player.up.graspMulti, buy(){ player.up.graspMulti = true; } },
   // FINAL (after wave 9) — supercharges whichever ULTIMATE you chose (only the matching one shows).
   { id:'judgeUp',   force:10, tier:5, stage:8, chapter:'spearhead', cost:620, final:true, avail:()=>!!G.unlocked.judge,   ico:'⚡', nm:'STORM OF JUDGEMENT', ds:'Judgement strikes +3 more foes, ×1.9 damage',

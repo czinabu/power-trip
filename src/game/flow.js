@@ -42,7 +42,7 @@ import { applyJetTier, payWaveClear, carryPowers } from './progression.js';
 import { MANDO_AUTO, JEDI_AUTO } from '../data/store.js';
 import { TROOPER_AUTO } from '../data/trooper-progression.js';
 import { FORMS, DEFAULT_LOADOUT, RUN_LOADOUT, STARTING_FORMS, FORM_PATH } from '../data/forms.js';
-import { FORCE_LEVELS, FORCE_MAX, growthLine, FEATS, powerArrives, forceShare, forceReady, FORM_MASTERY, bestRanks } from '../data/force-level.js';
+import { FORCE_LEVELS, FORCE_MAX, RISEN, growthLine, FEATS, powerArrives, forceShare, forceReady, FORM_MASTERY, bestRanks } from '../data/force-level.js';
 import { storyForceLevel } from './sandbox-unlocks.js';
 import { zoneReached, storyCarries, loneMission, zoneFork, zoneDepth } from './zone-gate.js';
 import { STANCES, stanceUnlocked } from '../data/stances.js';
@@ -466,6 +466,11 @@ export function missionFormRanks(){
 // what a Force Level's rise brought, for the powers and Force moves in hand, in the form in hand (ui/force-toast.js)
 const FORCE_OWNED = { push: 'push', palm: null, pull: 'pull', grasp: 'pull', throw: 'throw', barrier: 'barrier', jslam: 'slam', mend: 'mend', judge: 'judge', repulse: 'repulse' };
 const SHORT = { push: 'Push', palm: 'Strikes', pull: 'Pull', grasp: 'Grasp', throw: 'Saber Throw', barrier: 'Barrier', jslam: 'Jump Attack', mend: 'Mend', judge: 'Judgement', repulse: 'Repulse' };
+// THE RISE before the Citadel (game/rise.js): every Jedi in it gets up at RISEN, and it is theirs from then on
+export function riseInForce(){
+  const was = G.forceLevel || 1; if (was >= RISEN || G.sandbox || G.training) return;
+  G.forceLevel = RISEN; setStanceHud(); queueForceToast({ ...forceRise(RISEN, Math.max(2, was)), lead: true, now: true });
+}
 function forceRise(lv, was){
   const grew = Object.keys(FORCE_OWNED).filter(id => (!FORCE_OWNED[id] || (G.unlocked && G.unlocked[FORCE_OWNED[id]])) && growthLine(id, lv)).map(id => SHORT[id]);
   if (growthLine('jump', lv)) grew.push('Jump & Dash');

@@ -35,6 +35,11 @@ export const SIX_CHAPTERS = [
     brief: ['Tonight the Empire takes the temple on Jedha. Ilsa will open the front of it.', 'You are going under it. There is an older door down there, and I want it shut until I come.'],
     talk: { lines: [[SIX_VOICE, 'Seven has never done anything like this. You have.'], [YOU, 'They were kind to her.'], [SIX_VOICE, 'They were kind to a good many children. Ask them how many they kept.']] },
     lines: { chapter: ['Nobody up there may know you were here. Nor the Empire.'], clear: [] } },
+  { id: 'ash-road', act: 0, kind: 'mission', mission: 'ash-road', world: 'MUSTAFAR',
+    title: 'THE ASH ROAD',
+    brief: ['The ship put them down at the end of the road. They have to walk the rest. Everybody I ever brought home has walked it.', 'You will walk in front.'],
+    talk: { lines: [[YOU, 'They are frightened of me.'], [SIX_VOICE, 'So were you, of me. You kept up.'], [YOU, 'You had the only light.'], [SIX_VOICE, 'Yes.']] },
+    lines: { chapter: ['There is a river at the end of it. You remember the river.'], clear: [] } },
 ];
 
 /* WHAT YOU ARE ASKED (game/choices.js). On the meter these read HOLD ON and LET GO, and neither is called good */
@@ -42,11 +47,14 @@ export const SIX_CHOICES = [
   { id: 'daybook', after: 'other-door', default: 'took', title: 'THE DAYBOOK', stake: 'Four more names with a line through them, and the shelves are burning.',
     options: [ { key: 'took', label: 'TAKE IT', line: 'Somebody finally comes for them. It is Vexis.' },
                { key: 'burned', label: 'LEAVE IT TO BURN', line: 'He never finds them. Neither does anybody else.' } ] },
+  { id: 'bex', after: 'ash-road', default: 'carried', title: 'BEX', stake: 'One child on the stone, and eight more standing in the heat.',
+    options: [ { key: 'taught', label: 'TEACH BEX TO BE ANGRY', line: 'Bex walks across alone, and will never be only a child again.' },
+               { key: 'carried', label: 'CARRY BEX', line: 'It takes longer. The others have to wait in the heat.' } ] },
 ];
 
 /* WHAT IT TEACHES, AND WHEN: the Jedi's climb (data/store.js, data/force-level.js, data/forms.js) names the Jedi's chapters. Here is
    which of Six's stands for each, so one list of powers serves both. One with no chapter yet waits for it. */
 const CLOSES = {
-  siege: 'quiet-ship', archive: 'quiet-ship', 'trial-first': 'other-door',
+  siege: 'quiet-ship', archive: 'quiet-ship', 'trial-first': 'other-door', 'trial-acrobat': 'ash-road',
 };
 export const closesFor = (id) => CLOSES[id] || 'later';

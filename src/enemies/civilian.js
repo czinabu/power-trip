@@ -62,6 +62,7 @@ export const CIV_LOOKS = {
     { c: { armor: 0xd2c4a2, armor2: 0x6b4f37, suit: 0x9a8466, trim: 0x8a6a42, leather: 0x3a2a1e, boot: 0x2e2218 }, face: { skin: SKIN[5], hair: HAIR[0], style: 'topknot' } },
     { c: { armor: 0xc9b48f, armor2: 0x5a4632, suit: 0xa89070, trim: 0x6a5238, leather: 0x4a3626, boot: 0x3a2a1e }, face: { skin: SKIN[0], hair: HAIR[4], style: 'braid', fem: true } },
     { c: { armor: 0xe6e2d8, armor2: 0x8c7656, suit: 0xb39d78, trim: 0x7a5a3a, leather: 0x3a2a1e, boot: 0x2e2218 }, face: { skin: SKIN[3], hair: HAIR[1], style: 'bald' } },
+    { own: 'dov', c: { armor: 0xdccfae, armor2: 0x7a5a40, suit: 0xa89070, trim: 0x6a5238, leather: 0x4a3626, boot: 0x3a2a1e }, face: { skin: SKIN[1], hair: HAIR[2], style: 'crop' } },   // (one of the nine, data/the-nine.js)
     { own: 'tavi', c: { armor: 0xd8ccb0, armor2: 0x9a7f5e, suit: 0xb39d78, trim: 0x6a5238, leather: 0x4a3626, boot: 0x3a2a1e }, face: { skin: 0x8a5536, hair: 0x140e0a, style: 'buzz' } },   // (own: nobody's by chance, asked for by name. data/side-quests.js, data/cast.js)
   ] },
   // the people of a desert trade town, seen only from a way off (world/folk.js): a raker of salt, a porter under a load of it, a trader, an elder

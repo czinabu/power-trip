@@ -7,7 +7,7 @@ export const RAG = {
   steps: 1 / 60,      // s: the longest step the body is worked out in
   solve: 7,           // passes over the joints a step
   // THE LAST OF HIS STRENGTH: the legs hold some of the weight for a moment, so the knees go first and he sinks instead of dropping like a sack
-  hold: { time: [0.16, 0.34], lift: 0.5 },   // lift: the share of his weight still carried as it starts
+  hold: { time: [0.1, 0.24], lift: 0.4, cut: 0.15, beat: 0.5, drop: 1.3, big: 1.15 },   // lift: the share of his weight still carried as it starts · cut: how much of that time is left to a man who has stood through a cut's own beat (data/defeats.js), and beat: the share of that beat he stands · drop: m/s down he starts with after it, as does anyone of more than `big` times a man's size, or in slow motion
   open: { from: 0.35, over: 0.8, pull: 0.03, leg: 0.72, lap: 0.76 },   // a folded heap comes undone as he goes slack: how far a leg, and knee from chest, end up open at the least (share of straight)
   topple: 13,         // m/s² on the chest of a man left kneeling: over he goes
   // how much of the blow each part takes (of the speed the blow gave him): the chest goes first, the feet drag
@@ -18,12 +18,15 @@ export const RAG = {
   grip: 0.55,         // how much a part's slide on the floor is held each step (0 ice .. 1 stuck)
   bounce: 0.12,
   drag: 0.35,         // the air's hold on the limbs, a second
-  slack: { from: 0.9, drag: 5, more: 6 },   // down and this long gone: the limbs settle heavily, no squirming
+  // how far a joint turns, radians: the shoulders from the hips, the head over any way and round as he looked, an upper arm and a thigh about their own length
+  limits: { trunk: 0.6, neck: 0.75, look: 0.9, arm: 1.4, leg: 0.6, lap: 2.0,
+    back: 0.35, reach: 0.7 },   // lap: a thigh up from hanging straight · back, reach: a thigh and an upper arm behind him (share of its length)
+  slack: { from: 0.9, drag: 5, more: 6, fall: 5, until: 2.2 },   // down and this long gone: the limbs settle heavily, no squirming (until: the longest he waits for a foot to come down)
   spin: 9,            // rad/s, the most he turns
   sleep: { under: 0.16, for: 0.22, most: 4 },   // still (m/s) for this long: he lies there, and nothing more is worked out
   down: 0.42,         // the chest and hips lower than this (m): he is down (what waits on a body falling waits for this)
   // now and then a man shot standing reels back a step or two before he goes
-  reel: { odds: 0.4, time: [0.24, 0.4], speed: 1.9, lean: 0.26 },
+  reel: { odds: 0.4, time: [0.18, 0.3], speed: 1.9, lean: 0.26 },
 };
 
 // how far (m) each part keeps off the floor

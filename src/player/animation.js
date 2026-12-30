@@ -58,6 +58,7 @@ import { inertiaReset, inertiaApply } from './anim/inertia.js';
 import { driveReset, driveApply } from './anim/drive.js';
 import { isBlow, poseBlow } from './anim/blows.js';
 import { clearHeldBlades } from './anim/bladeclear.js';
+import { armClear, armClearOff } from './anim/armclear.js';
 import { stepCloth } from './model/cloth.js';
 import { blink, gripHands, express } from './model/life.js';
 import { MANDO_AGILITY } from '../data/agility.js';
@@ -85,6 +86,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   const POSE = footwork();
 
   const vis = player.vis, R = player.rig;
+  armClearOff(R);   // a free arm's swing out of the body, the last thing put on (anim/armclear.js)
   headTravelOff(R);   // last frame's visual gaze correction, before the pose layers reset
   gunWeightOff();   // the last shot's kick, for the same reason as the turn lead (anim/gun-weight.js)
   actOff(R);   // the line he was acting out, off first like the rest (anim/acting.js)
@@ -142,6 +144,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   if (player.acting){ stepActing(player, dt); actOn(R, player, { helmet: isGunner(), hands: freeHands(), held: Math.max(player._haul || 0, player._touch || 0, player._touchL || 0, player._kneelTo || 0) }); }
   headTravelOn(R, player, G, dt);   // only relaxed movement: turn the eyes against the actual trunk tilt
   secondaryMotion(dt, vis, R);
+  armClear(R, dt);   // a free arm out of the thighs and the chest (anim/armclear.js)
   stepCloth(player, dt, player.group.position.y + 0.02);   // the robe panels and cape hem (model/cloth.js), after the pose
   blink(player, dt); gripHands(player, dt, handGrip());   // the eyes blink, the fingers close on what they hold (model/life.js)
   // the face works with the fight: brows knit through a swing or a cast, jump on a hit; the jaw talks in a cutscene line

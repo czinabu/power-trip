@@ -4,12 +4,12 @@
    L on your left, R on your right, H level over the head, Lo point down across the legs), so the ring is a helper
    that steps back as you learn to read the blade. Settings: GUARD RINGS (ui/menus.js).
    DUEL CUES (Settings; G.guardRings) — how much is drawn over a duel:
-     fading   (GUIDED, the default) everything training teaches with (the ring beside a duellist, the crescent and strike
-              mark on your own guard, the dial on the crosshair, the words, the full meters) for your first duels, going
+     fading   (GUIDED, the default) everything training teaches with (the ring beside a duellist, the strike mark
+              on a blow's path, your guard's arc on the crosshair, the words, the full meters) for your first duels, going
               as you win them (learn: whole until `after` wins, gone by `by`), until it is MINIMAL. It comes back for a
               while when your guard is beaten on the wrong side `slips` times running (help). Padawan keeps it all; a
               Master has none of it
-     minimal  the blades and nothing else: no ring, no crescent or strike mark, no guard dial, and the words for routine
+     minimal  the blades and nothing else: no ring, no strike mark, no guard dial, and the words for routine
               blade work (BLOCKED, FEINT, RE-PARRIED…: data/callouts.js DUEL_QUIET) are left to the sparks and the sound.
               A duellist's guard strain is one thin line over its head, only while it is under strain. The words that end
               a duel still show (GUARD BROKEN, WINDED, PERFECT STRIKE)

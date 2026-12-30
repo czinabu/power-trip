@@ -22,7 +22,7 @@
 import * as THREE from 'three';
 import { G, shared, enemies, player } from '../state.js';
 import { playerPos } from '../player/helpers.js';
-import { heroFigure, stepFigure } from './cast.js';
+import { castFigure, heroFigure, stepFigure } from './cast.js';
 import { slim } from '../world/arenas/tython-folk.js';
 import { settleCloth } from '../player/model/cloth.js';
 import { groundAt } from '../world/collision.js';
@@ -76,7 +76,7 @@ export const WORK_STEP = { quiet: () => true, site: (id, i, k, s) => s };
 export const STEPS = {};
 export const HUNT = { on: () => false, pick: () => null, marks: () => [], hud: () => null };
 // SOMEBODY WHO IS NOT TOWNSFOLK asks (giver.clone): a zone can bring its own bodies (game/kesh.js fills this in): (giver) -> a figure for stepFigure
-export const BODY = { clone: null, folk: null };   // (folk: giver.body, somebody the zone knows: game/kheldar.js)
+export const BODY = { clone: null, dress: {} };   // (dress: giver.body, somebody the zone knows, by what they wear: game/kheldar.js, game/thane.js)
 const Q = { quests: [], key: null, Z: null, life: null, level: null, people: [], things: [], act: null, near: null, shownKey: '', syncT: 0 };
 let el = null;
 const prompt = () => el || (el = document.getElementById('zoneqp'));
@@ -89,7 +89,7 @@ const host = () => net.role !== 'guest' || !connected();   // (solo, or the host
 export const zoneQuest = () => Q.act ? { id: Q.act.id, i: Q.act.i, got: Q.act.got.slice(), at: Q.act.at || null } : null;   // (tests)
 export function dropQuest(){ if (!Q.act || !host()) return; Q.act = null; showThings(); tell(); }   // (tests)
 export const questStep = (id) => Q.act && Q.act.id === id ? { i: Q.act.i, got: Q.act.got } : null;
-export const zoneGivers = () => Q.people.map(p => ({ id: p.q.id, x: p.x, z: p.z, done: done(p.q.id), waits: waits(p.q) }));   // (tests)
+export const zoneGivers = () => Q.people.map(p => ({ id: p.q.id, x: p.x, y: p.y, z: p.z, done: done(p.q.id), waits: waits(p.q) }));   // (tests)
 
 /* into a zone (game/zone.js startZone): its people stand where they stand; they're built as a hero first comes near */
 export function startZoneQuests(key, Z){
@@ -101,8 +101,8 @@ export function startZoneQuests(key, Z){
   Q.quests = Z.life.quests.map(q => q.byHero ? { ...q, ...q.byHero[G.hero] } : q);   // (somebody who has something else to say to each hero)
   for (const q of Q.quests){
     const [x, z] = q.giver.at;
-    if (!navNearestOpen(x, z, 0, 6, out)){ out.x = x; out.z = z; }
-    Q.people.push({ q, x: out.x, z: out.z, F: null, talkT: 0 });
+    if (q.giver.y || !navNearestOpen(x, z, 0, 6, out)){ out.x = x; out.z = z; }   // (y: up on something, where the ground's map does not reach)
+    Q.people.push({ q, x: out.x, y: q.giver.y || 0, z: out.z, F: null, talkT: 0 });
   }
 }
 function dropAll(){
@@ -115,8 +115,8 @@ export function stopZoneQuests(){ dropAll(); shared.questNear = false; Q.Z = nul
 
 /* ---------------- the people ---------------- */
 function build(p){
-  const own = p.q.giver.clone ? BODY.clone : p.q.giver.body ? BODY.folk : null;
-  if (own){ const F = p.F = own(p.q.giver); F.g.position.set(p.x, groundAt(p.x, p.z, 3), p.z); F.g.rotation.y = p.q.giver.face || 0; shared.arenaGroup.add(F.g); return; }
+  const own = p.q.giver.clone ? BODY.clone : p.q.giver.body ? (g) => castFigure(g.name, BODY.dress[g.body], { scene: true, empty: true }) : null;
+  if (own){ const F = p.F = own(p.q.giver); F.g.position.set(p.x, p.y || groundAt(p.x, p.z, 3), p.z); F.g.rotation.y = p.q.giver.face || 0; shared.arenaGroup.add(F.g); return; }
   const target = heroFigure({ kind: 'hero', as: 'jedi', look: { jedi: p.q.giver.look } });
   slim(target);
   const F = { g: target.group, target, kind: 'hero', own: true, scale: 1, walk: null, talk: false, look: null, t: Math.random() * 10, gest: 0, turn: 0, sort: 'town', seed: Math.round(Math.abs(p.x * 3 + p.z)) };
@@ -249,7 +249,7 @@ function pick(){
   for (const t of Q.things) if (!t.taken && Math.hypot(t.x - me.x, t.z - me.z) < QUEST_TUNE.reach) return { kind: 'thing', t };
   for (const X of EXTRAS){ const x = X.pick(); if (x) return { kind: 'extra', ...x }; }
   let best = null, bd = QUEST_TUNE.talk;
-  for (const p of Q.people){ const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < bd){ bd = d; best = p; } }
+  for (const p of Q.people){ const d = Math.hypot(p.x - me.x, p.z - me.z) + (p.y && Math.abs(me.y - p.y) > 2.4 ? 99 : 0); if (d < bd){ bd = d; best = p; } }
   return best ? { kind: 'giver', p: best } : null;
 }
 function words(n){

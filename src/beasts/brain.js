@@ -37,6 +37,7 @@ import { groundRing } from '../fx/ink.js';
 import { spawnGroundShock } from '../fx/vfx.js';
 import { hooks } from '../net/run.js';
 
+export const CRASH = { on: null };   // (e, x, z): a greathorn has just run into something solid, there (game/thane-hunt.js)
 const P = {   // the poses (beasts/pose.js): only what differs from standing easy
   easy: {}, eat: { neck: 0.95, head: 0.45, wag: 1.4 }, look: { neck: -0.18, wag: 0.4 }, prowl: { low: 0.22, neck: 0.25, head: -0.2, jaw: 0.12, wag: 0.3 },
   run: { neck: 0.1, tail: 0.3 }, flee: { neck: 0.15, low: 0.1, tail: -0.7 },
@@ -284,7 +285,7 @@ const DO = {
     if (wall && wall.h - p.y > 1.1){
       M.v.x = -M.dir.x * 4; M.v.z = -M.dir.z * 4; set(M, 'daze', e.t.k.daze); e.openUntil = G.gt + e.t.k.daze; G.shake = Math.max(G.shake, 0.55);
       burst(V3(nx, p.y + 1.3, nz), 0xb8ac98, 22, 10, 6); groundRing(V3(nx, p.y + 0.05, nz), 0xcbb894, 5, 0.4, 0.8); S.beast(e, 'crash');
-      damageEnemy(e, C.wall, null, 0, false, false, { ally: true, wild: true, self: true });
+      damageEnemy(e, C.wall, null, 0, false, false, { ally: true, wild: true, self: true }); if (CRASH.on) CRASH.on(e, nx, nz);
       return;
     }
     if (M.t <= 0 || M.run > C.len || Math.abs(nx) > h || Math.abs(nz) > hz) set(M, 'skid', 0.7);

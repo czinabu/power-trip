@@ -207,6 +207,7 @@
     "smoke:orvane-crust": "node tools/smoke/orvane-crust.mjs",
     "smoke:coop-orvane": "node tools/smoke/coop-orvane.mjs",
     "smoke:thane": "node tools/smoke/thane.mjs",
+    "smoke:thane-hunt": "node tools/smoke/thane-hunt.mjs",
     "smoke:coop-thane": "node tools/smoke/coop-thane.mjs",
     "smoke:kheldar-con": "node tools/smoke/kheldar-con.mjs",
     "smoke:kheldar": "node tools/smoke/kheldar.mjs",

@@ -131,14 +131,17 @@ const down = () => { showBanner('THEY HAVE LOST YOU', CFG.lost, 2.4, { kicker: C
 const EYE = '<svg viewBox="0 0 32 18" aria-hidden="true"><path d="M1 9C6 2.5 11 1 16 1s10 1.5 15 8c-5 6.5-10 8-15 8S6 15.5 1 9Z"/><circle cx="16" cy="9" r="4.6"/></svg>';
 function show(){
   const el = W.el || (W.el = document.getElementById('noticed')); if (!el) return;
-  const eye = W.eye && !watchHot() ? W.eye() : null, hot = W.on && watchHot(), v = W.on ? Math.max(meter(), eye ? Math.max(0.03, eye.v) : 0) : 0, on_ = W.on && G.mode === 'play' && !G.cutscene && (hot || v > 0.02), key = on_ ? (hot ? 'h' : v > 0.6 ? 'w' : 'c') + Math.round(v * 24) + (eye ? eye.t : '') : '';
+  const eye = !watchHot() ? EYES.reduce((v, fn) => v || fn(), null) : null, hot = W.on && watchHot(), v = W.on ? Math.max(meter(), eye ? Math.max(0.03, eye.v) : 0) : 0, on_ = W.on && G.mode === 'play' && !G.cutscene && (hot || v > 0.02), key = on_ ? (hot ? 'h' : v > 0.6 ? 'w' : 'c') + Math.round(v * 24) + (eye ? eye.t : '') : '';
   if (key === W.key) return; W.key = key; el.classList.toggle('on', on_); if (!on_) return;
   if (!el.firstChild) el.innerHTML = EYE + '<span></span><i><b></b></i>'; el.dataset.at = hot ? 'hot' : v > 0.6 ? 'wary' : 'calm';
   el.querySelector('span').textContent = hot ? 'HUNTED' : eye && eye.v >= meter() ? eye.t : v > 0.6 ? 'NEARLY SEEN' : 'NOTICED'; el.querySelector('b').style.width = (hot ? 100 : Math.round(v * 100)) + '%';
 }
 
 // somebody else who may notice you, shown on the same eye: fn() → { v: 0..1, t: what it says } or null
-export const alsoEye = (fn) => { W.eye = fn; };
+const EYES = [];
+export const alsoEye = (fn) => { EYES.push(fn); };
+/* …or one of a quest's own, who has seen you and says so (game/thane-hunt.js) */
+export const raiseIt = (e, p) => shout(e, p);
 
 /* once a frame while the zone runs (game/zone.js) */
 export function updateWatch(dt){

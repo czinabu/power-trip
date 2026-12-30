@@ -35,9 +35,11 @@ async function shared(){
     }
   } finally { await pair.close(); }
 }
+// (the two halves one after the other: five games open at once take no less time, and on a slow machine the co-op pair were still loading when their two minutes ran out)
+if (PART !== 'solo') await shared();
 const browser = await launchSimBrowser();
 try {
-  await Promise.all([PART !== 'solo' && shared(), ...(PART === 'shared' ? [] : ['jedi', 'trooper', 'mando']).map(async (hero) => {
+  await Promise.all((PART === 'shared' ? [] : ['jedi', 'trooper', 'mando']).map(async (hero) => {
     const page = await steppedPage(browser, hero, errors);
     rows.push(...await page.evaluate((hero) => {
       const { G, player: h, enemies, duel } = GAME, V = h.group.position.constructor, out = [];
@@ -55,11 +57,11 @@ try {
       };
       // how far the blow carried it, how high, and what became of it
       const watch = (what, e, blow, throws) => {
-      // (up: a limp body is measured at its hips, since its root swings up as it goes over)
-        const from = e.group.position.clone(), hp = e.hp; let far = 0, up = 0, own = false; const states = [];
+      // (up: a limp body is measured at its hips, from where they were as it went limp, since its root swings up as it goes over)
+        const from = e.group.position.clone(), hp = e.hp; let far = 0, up = 0, own = false, hips = null; const states = [];
         blow();
         for (let i = 0; i < 75; i++){ step(); const p = e.group.position; own = own || !e.dead && i > 5 && /chase|windup|strike/.test(e.state);   // (back on its own feet: where it walks from here is its business)
-          if (!own) far = Math.max(far, Math.hypot(p.x - from.x, p.z - from.z)); up = Math.max(up, e.rag ? e.rag.p[0].y - e.rag.s * 0.96 : p.y - from.y); if (states.at(-1) !== e.state) states.push(e.state); }
+          if (!own) far = Math.max(far, Math.hypot(p.x - from.x, p.z - from.z)); if (e.rag) hips ??= e.rag.p[0].y; up = Math.max(up, e.rag ? e.rag.p[0].y - hips : p.y - from.y); if (states.at(-1) !== e.state) states.push(e.state); }
         out.push({ what: hero + ': ' + what, hit: e.hp < hp, dead: e.dead, far: +far.toFixed(2), up: +up.toFixed(2), states: states.join(' '), throws: !!throws });
       };
       const E = () => key('e');
@@ -81,7 +83,7 @@ try {
       return out;
     }, hero));
     await page.close();
-  })]);
+  }));
 } finally { await browser.close(); }
 
 // a step back, a stagger's stumble and a body settling: never off the ground, never across the floor (a thrown body went 4 to 18 m, or half a metre up)

@@ -1,7 +1,7 @@
 // SALUTES (testing only): films each form lighting its blade its own way (data/salutes.js), on a clock stepped by hand, from the
 // front and from behind him as you see it, and says how smoothly the hilt went and how close it ended to the ready guard.
 //   npm run build && node tools/shots/salutes.mjs <out-dir> [forms] [variants]      (forms: makashi,soresu; variants: 0,1)
-//   EVERY=<n> keeps every nth frame of a strip · FRAMES=1 also writes every 2nd frame as a jpg (for a gif) · RUN=1 on the run · DIST=<an index.html>
+//   EVERY=<n> keeps every nth frame of a strip · FRAMES=1 also writes every 2nd frame as a jpg (for a gif) · RUN=1 on the run · TURNS=1 also prints the hilt's turn frame by frame · DIST=<an index.html>
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { mkdirSync, writeFileSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -60,7 +60,7 @@ await page.evaluate((run) => {
     }
     key('w', false); all.length = 0; all.push(...mine);
     const jolt = turn.map((t, i) => i ? Math.abs(t - turn[i - 1]) : 0), j = Math.max(...jolt);
-    return { strip: cv.toDataURL('image/jpeg', 0.88), imgs, said: `in hand ${on}, lit ${lit}, over ${off} · hilt most ${Math.max(...turn).toFixed(0)}° a frame, jolt ${j.toFixed(0)}@${jolt.indexOf(j) + 1} · hand most ${Math.max(...hand).toFixed(0)} cm@${hand.indexOf(Math.max(...hand)) + 1} · from the guard at the end ${(end ? Math.acos(Math.min(1, end.dot(was.b))) * 57.3 : NaN).toFixed(0)}°` };
+    return { turns: turn.map(t => t.toFixed(0)).join(' '), strip: cv.toDataURL('image/jpeg', 0.88), imgs, said: `in hand ${on}, lit ${lit}, over ${off} · hilt most ${Math.max(...turn).toFixed(0)}° a frame, jolt ${j.toFixed(0)}@${jolt.indexOf(j) + 1} · hand most ${Math.max(...hand).toFixed(0)} cm@${hand.indexOf(Math.max(...hand)) + 1} · from the guard at the end ${(end ? Math.acos(Math.min(1, end.dot(was.b))) * 57.3 : NaN).toFixed(0)}°` };
   };
 }, !!E.RUN);
 const all = await page.evaluate(() => Object.fromEntries(Object.entries(GAME.salutes).map(([k, v]) => [k, v.length])));
@@ -70,6 +70,6 @@ for (const form of (process.argv[3] || Object.keys(all).join(',')).split(',')) f
   const jpg = (file, s) => writeFileSync(file, Buffer.from(s.split(',')[1], 'base64'));
   jpg(path.join(out, name + '.jpg'), r.strip);
   if (r.imgs.length){ const d = path.join(out, name); mkdirSync(d, { recursive: true }); r.imgs.forEach((s, i) => jpg(path.join(d, String(i).padStart(3, '0') + '.jpg'), s)); }
-  console.log(name + ': ' + r.said);
+  console.log(name + ': ' + r.said + (E.TURNS ? '\n  ' + r.turns : ''));
 }
 await browser.close();

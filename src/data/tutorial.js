@@ -233,10 +233,10 @@ export const LESSONS = {
     { id: 'duelcraft', group: 'more', name: 'DUELCRAFT', sub: 'Guard sides, steering your guard, the feint', loadout: BASE,
       done: 'Every duel is a conversation. Now you can lie in it, and hear when you are lied to.',
       steps: [
-        { sec: 'YOUR GUARD', say: 'Hold your guard and watch. The orange mark shows the side each blow is coming from, and closes in as it falls. Your blade goes to meet it on its own. The pale arc shows where your guard is.',
+        { sec: 'YOUR GUARD', say: 'Hold your guard and watch. The orange mark lies along each blow\'s path and slides in to where it lands. Your blade goes to meet it on its own, and the mark turns pale. The thin arc on the crosshair shows where your guard is.',
           keys: 'HOLD RMB', do: 'Block 3 of your partner\'s strikes on your guard', ev: 'lineBlock', alt: 'cleanBlock', need: 3, spawn: partner('duelist', [0, -5]) },
         { say: 'Your guard follows a string of cuts by itself. A feint is the one that beats it: the mark jumps sides, arrows flash on its blade, and your guard is still on the lie. Do not wait for it. Send your guard to the mark yourself, with the same hand that aims your cuts. The best blades wear gold brackets, and against them your guard never follows: aim it, or time a parry.',
-          keys: 'HOLD RMB + A / D / W / S / FLICK MOUSE', do: 'Make 3 clean blocks: while guarding, press toward the orange mark as you would aim a cut (A left, D right, W overhead, S low), or flick the mouse or right stick that way',
+          keys: 'HOLD RMB + A / D / W / S / FLICK MOUSE', do: 'Make 3 clean blocks: while guarding, press toward where the orange mark comes from, as you would aim a cut (A left, D right, W overhead, S low), or flick the mouse or right stick that way',
           ev: 'cleanBlock', need: 3, spawn: partner('duelist', [0, -5]) },
         { say: 'Better than any block is to meet the blow as it lands.',
           keys: 'TAP RMB', do: 'Parry 2 strikes', ev: 'parry', need: 2, spawn: partner('duelist', [0, -5]) },

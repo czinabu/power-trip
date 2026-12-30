@@ -388,8 +388,9 @@ export function cleanupDuel(e){
   if (e.formTag){ e.formTag.material.map.dispose(); e.formTag.material.dispose(); e.formTag = null; }   // (it rides the body, which goes with it)
 }
 
+// (short and slim, close in to the body: it says which side, and stays out of the way of the blades)
 function makeGuardArc(e){
-  const geo = new THREE.RingGeometry(0.82, 0.95, 18, 1, -0.95, 1.9);
+  const geo = new THREE.RingGeometry(0.75, 0.805, 16, 1, -0.45, 0.9);
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.4, side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   m.position.set(0, 1.35, 0.3);
@@ -729,7 +730,7 @@ export function maybeFeint(e, wk){
   pl.feinted = true;
   e.lastSide = pl.side;
   e.wu = e.wuBase = DUEL.feintRewind * diffTellMul(); e.st = e.wu;
-  // it says so: the switch is called out over its head, and your strike mark jumps sides (player/jedi/guardline.js)
+  // it says so: the switch is called out over its head, and your strike mark flashes on the new side (player/jedi/guardline.js)
   floater(V3(e.group.position.x, e.group.position.y + 1.75, e.group.position.z), 'FEINT', '#ffb35a');
   if (e.form || (e.t && e.t.weapon === 'saber')) S.swing(e.form || 'niman', e.group.position); else S.whoosh(e.group.position, false);
   sparks(V3(e.group.position.x, 1.9, e.group.position.z), e.t.eye, 4, 5, { life: 0.2 });

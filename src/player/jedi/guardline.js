@@ -17,12 +17,13 @@ import * as THREE from 'three';
 import { MOVE } from '../../data/movement.js';
 import { GUARD_LINE } from '../../data/duel.js';
 import { GUARD_TURN, GUARD_AIM, DUEL_PVP } from '../../data/duel-guard.js';
+import { BLOCK_ANG, BLOW_WAY } from '../../data/blocks.js';
 import { parryContact } from './clash.js';
 import { comingFrom, watchChambers } from './blockdir.js';
 import { matchup } from '../../enemies/foeform.js';
 import { CUT_ANGLE, SWING_PATTERNS } from '../../data/stances.js';
 import { G, enemies, keys, player, isGunner, isMando } from '../../state.js';
-import { scene } from '../../engine/renderer.js';
+import { scene, camera } from '../../engine/renderer.js';
 import { playerPos, fwd } from '../helpers.js';
 import { localPlayer } from '../players.js';
 import { netStrikeLine, netStrikeSeat, strikeEta, mustAim } from '../../enemies/duel.js';
@@ -36,7 +37,6 @@ import { mandoGuarding } from '../mando/weapons.js';
 import { tiredTurn, updateGuardTire } from './guard-tire.js';
 
 const LINES = ['R', 'L', 'H', 'Lo'];   // the lines the guard covers (a thrust, T, is parry-or-dodge: no guard holds it)
-const RING_ANG = { R: Math.PI, L: 0, H: Math.PI / 2, Lo: -Math.PI / 2 };   // where the crescent sits for each, in your own frame (+x is your left)
 
 /* where a strike from a foe's side arrives on you, as the catch picker reads it (anim/saber.js pickDeflect): side + is
    your weapon side (right), h against the chest. A line is named as YOU see it, the same way a foe's guard is
@@ -48,7 +48,7 @@ export function lineCatch(line){
 /* ---------------- the guard's state ---------------- */
 // line: the line it covers now (null: nothing seen coming, it holds anywhere) · to: the line it is turning to · goT: when
 // that turn starts (after the react delay) · dur: how long the turn takes · manual: placed by hand, until `until`
-const GD = { line: null, to: null, goT: 0, dur: 0, manual: false, until: 0, flash: 0, flashCol: 0, heldFor: 0, quietT: 0, mRec: null, mSeq: 0 };
+const GD = { line: null, to: null, goT: 0, dur: 0, manual: false, until: 0, flash: 0, beaten: false, shown: 0, heldFor: 0, quietT: 0, mRec: null, mSeq: 0 };
 const now = () => G.gt;
 const reactOf = () => GUARD_TURN.react[G.diff] ?? GUARD_TURN.react.knight;
 
@@ -63,7 +63,7 @@ function startTurn(to, manual, delay = reactOf()){
   // (placed by hand: it answers the strike showing now; the next one hands it back to the automatic guard)
   if (manual){
     GD.manual = true; GD.until = now() + GUARD_TURN.hold; GD.mRec = TH && TH.rec || null; GD.mSeq = TH && TH.rec ? TH.rec.seq : 0;
-    GD.flash = Math.max(GD.flash, GUARD_TURN.ring.placed); GD.flashCol = GUARD_TURN.ring.clean;   // the crescent answers your hand: a gold pulse as it goes
+    GD.beaten = false;
   }
   if (!GD.line && !GD.to){ GD.line = to; return; }   // a guard that was waiting on nothing is simply there
   if (GD.to === to){   // already on its way there: a hand on it hurries it
@@ -219,10 +219,10 @@ export function guardMeets(line, by){
   if (!covers) return aim ? GUARD_AIM.wrong[G.diff] ?? GUARD_AIM.wrong.knight : 'beaten';
   return GD.manual ? 'clean' : 'covered';
 }
-// the crescent flares for a beat when a blow meets it (the colour says how: clean gold, beaten red)
+// the arc on the crosshair jumps for a beat when a blow meets the guard (red: it was on the wrong side)
 export function guardFlash(kind){
   GD.flash = 1;
-  GD.flashCol = kind === 'clean' ? GUARD_TURN.ring.clean : kind === 'beaten' ? GUARD_TURN.ring.beaten : GUARD_TURN.ring.colour;
+  GD.beaten = kind === 'beaten';
   GD.quietT = 0;
 }
 
@@ -232,7 +232,7 @@ export function guardFlash(kind){
 export function guardDial(){
   if (!GD.shown || !player.blockHeld) return null;
   const line = GD.to && now() >= GD.goT ? GD.to : GD.line || GD.to;
-  return line ? { line, turning: !!GD.to && turnK() < 1, placed: GD.manual, flash: GD.flash } : null;
+  return line ? { line, turning: !!GD.to && turnK() < 1, placed: GD.manual, flash: GD.flash, beaten: GD.beaten, k: GD.shown } : null;
 }
 
 /* the guard's state for the pose sync (net/pose.js): [line (0 R · 1 L · 2 H · 3 Lo, −1 none), turning to (the same, −1
@@ -265,7 +265,7 @@ function followBlade(by){
 
 /* ---------------- each frame ---------------- */
 /* Holding the guard: it follows the soonest strike's line (a beat late), or stays where you placed it for a moment; the
-   blade goes to meet that line (a held catch on the deflect poses) and the crescent shows where it is. A sparring duel
+   blade goes to meet that line (a held catch on the deflect poses) and the arc on the crosshair shows where it is. A sparring duel
    charges a little stamina for a guard held with nothing hitting it (DUEL_PVP.upkeep). */
 export function updateGuardLine(dt = 0){
   updateGuardTire(dt);
@@ -294,7 +294,7 @@ export function updateGuardLine(dt = 0){
     if (held && !meet) player.deflectAnim = null;
     // let go a moment (a re-press for a parry) and the guard is still where it was: it doesn't snap to the new line
     if (!player.blockHeld && (GD.downT = (GD.downT || 0) + dt) > 0.5) dropGuard();
-    drawRing(dt, false, th); return;
+    drawCues(dt, false, th); return;
   }
   GD.downT = 0;
   GD.heldFor += dt; GD.quietT += dt;
@@ -309,7 +309,7 @@ export function updateGuardLine(dt = 0){
   if (pvpOn() && GD.heldFor > DUEL_PVP.upkeepAfter && GD.quietT > 0.5 && player.stam > 0){   // a sparring duel: turtling costs
     player.stam = Math.max(0, player.stam - DUEL_PVP.upkeep * dt); player.stamDelay = Math.max(player.stamDelay || 0, stamDelay() * 0.5);
   }
-  drawRing(dt, true, th);
+  drawCues(dt, true, th);
   if (meet) return;
   // where the blade waits: the line it is on, or (turning) the line it is going to once the turn has begun
   const line = GD.to && now() >= GD.goT ? GD.to : GD.line;
@@ -330,35 +330,19 @@ function waitOn(line, th){
   player.deflectAnim = { t: 0, dur: 99, pose: null, side: c.side, h: c.h, hold: true, line, dir: dirOn(line, th) };
 }
 
-/* ---------------- the crescent on your guard ----------------
-   A pale arc in front of the hero on the covered side (the same shape a duellist's guard shows), only while a
-   duellist is close: dim while it is still turning, gold while placed by hand, flaring as a blow meets it. */
-let ring = null;
-const additive = (geo, color) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0,
-  side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false })); m.renderOrder = 6; return m; };
-function makeRing(){
-  const grp = new THREE.Group();
-  const m = new THREE.Mesh(new THREE.RingGeometry(0.955, 1.0, 24, 1, -0.75, 1.5), new THREE.MeshBasicMaterial({ color: GUARD_TURN.ring.colour,
-    transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  m.renderOrder = 5;
-  // THE STRIKE MARK: a wedge outside the crescent (a blow on a line), a small ring on the middle (a thrust)
-  // The wedge's central tooth points IN along its incoming line. Left, right,
-  // overhead and low cuts read by shape as well as hue; the thrust stays a ring.
-  const tooth = new THREE.Shape();
-  const addArc = (radius, start, end, first = false) => {
-    for (let i = 0; i <= 10; i++){ const a = start + (end - start) * i / 10;
-      const x = radius * Math.cos(a), y = radius * Math.sin(a);
-      if (first && i === 0) tooth.moveTo(x, y); else tooth.lineTo(x, y);
-    }
-  };
-  addArc(1 + GUARD_TURN.mark.thick, -0.42, 0.42, true);
-  addArc(1, 0.42, 0.13); tooth.lineTo(0.73, 0); addArc(1, -0.13, -0.42); tooth.closePath();
-  const mark = additive(new THREE.ShapeGeometry(tooth), GUARD_TURN.mark.open);
-  const pip = additive(new THREE.RingGeometry(0.26, 0.34, 28), GUARD_TURN.mark.thrust);
-  const at = new THREE.Group(); at.add(mark, pip); scene.add(at); grp.userData.at = at;   // (it hangs on the foe, not on you)
-  grp.add(m); grp.userData.arc = m; grp.userData.mark = mark; grp.userData.pip = pip; grp.visible = false;
-  scene.add(grp);
-  return grp;
+/* ---------------- THE STRIKE MARK ----------------
+   One thin sliver on the path the blow is really taking, its point toward the spot on you it will land on, sliding in as the
+   blow falls (a thrust: a small ring closing there). Nothing else is drawn in the world: where your own guard is shows in
+   your blade and in the thin arc on the crosshair (guardDial). */
+let mark = null;
+const flat = (geo, color) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0,
+  side: THREE.DoubleSide, depthWrite: false, depthTest: false, toneMapped: false, fog: false })); m.renderOrder = 6; m.visible = false; scene.add(m); return m; };
+function makeMark(){
+  const M = GUARD_TURN.mark, sliver = (x0, x1, w) => { const s = new THREE.Shape(), k = x0 + (x1 - x0) * 0.25; s.moveTo(x0, 0); s.lineTo(k, w); s.lineTo(x1, 0); s.lineTo(k, -w); s.closePath(); return new THREE.ShapeGeometry(s); };
+  // (its point at 0, its tail out along +x; both have a dark edge, so they read on sand and snow)
+  const edged = (geo, color, edge) => { const m = flat(geo, color), rim = flat(edge, 0x14100c); rim.renderOrder = 5; rim.visible = true; m.add(rim); m.userData.rim = rim.material; return m; };
+  return { cut: edged(sliver(0, M.long, M.thick / 2), M.open, sliver(-0.05, M.long + 0.08, M.thick / 2 + 0.022)),
+    thrust: edged(new THREE.RingGeometry(1 - M.ring.thick, 1, 32), M.thrust, new THREE.RingGeometry(0.93 - M.ring.thick, 1.07, 32)) };
 }
 // the strike mark follows the DUEL CUES setting (data/guard-rings.js): none on MINIMAL; Master reads the blade unless it is on FULL
 // (a duel between players always shows it: the cut is announced as it starts, so the link doesn't cost you the read)
@@ -373,59 +357,45 @@ function covers(line){
   const k = turnK();
   return GD.to ? (GD.to === line && k >= GUARD_TURN.catchAt) || (GD.line === line && k < 0.25) : GD.line === line;
 }
-const _c = new THREE.Color();
-function drawRing(dt, up, th){
+const _c = new THREE.Color(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _m = new THREE.Matrix4();
+function drawCues(dt, up, th){
   GD.flash = Math.max(0, GD.flash - dt * 3);
-  const show = up && !player.holstered && (GD.line || GD.to) && duellistNear() && !bare();   // (MINIMAL: your blade is the guard's only sign)
-  GD.shown = !!show && cues() > 0.4;   // (the dial goes first)
-  const marked = !!th && !(isMando() && player.zoom) && markOn() && G.mode === 'play' && !player.downed && !player.saberLock && !G.cutscene;
-  if (!ring){ if (!show && !marked) return; ring = makeRing(); }
-  const arc = ring.userData.arc, mat = arc.material, mark = ring.userData.mark, pip = ring.userData.pip;
-  const faint = GUARD_TURN.ring.faint * (AIM ? 2 : 1), want = show ? (faint + GD.flash * (1 - faint)) * cues() : 0;   // (your own guard: a thin faint arc that only brightens on a blow, so it never hides the blade coming in)
-  mat.opacity = dampToward(mat.opacity, want, dt, 12);
-  drawMark(dt, marked ? th : null, mark, pip); MARKED = marked && (mark.visible || pip.visible) ? { line: th.line, eta: th.eta } : null;
-  arc.visible = mat.opacity > 0.01;
-  const at = ring.userData.at; at.visible = mark.visible || pip.visible;
-  if (at.visible){   // just this side of the foe that is swinging, square to you
-    const p = playerPos(), M = GUARD_TURN.mark;
-    if (marked){ const dx = p.x - th.x, dz = p.z - th.z, d = Math.hypot(dx, dz) || 1, o = Math.min(M.fwd, d * 0.4); at.position.set(th.x + dx / d * o, p.y + M.up, th.z + dz / d * o); at.rotation.set(0, Math.atan2(-dx, -dz), 0); }
-  }
-  ring.visible = arc.visible;
-  if (!ring.visible) return;
-  const pp = playerPos(), f = fwd(), T = GUARD_TURN.ring;
-  ring.position.set(pp.x + f.x * T.fwd, pp.y + T.up, pp.z + f.z * T.fwd);
-  ring.rotation.set(0, Math.atan2(f.x, f.z), 0);
-  // the arc's side: the covered line's, swinging across toward the line it is turning to
-  const from = RING_ANG[GD.line] ?? RING_ANG[GD.to] ?? Math.PI / 2, to = RING_ANG[GD.to] ?? from, k = GD.to ? turnK() : 1;
-  const a = GD.to ? from + wrap(to - from) * k : from;
-  arc.rotation.z = dampToward(arc.rotation.z, a, dt, 18);
-  _c.setHex(GD.flash > 0.05 ? GD.flashCol : GD.to && k < 1 ? T.turning : GD.manual ? T.clean : T.colour);
-  mat.color.lerp(_c, Math.min(1, dt * 14));
+  GD.shown = up && !player.holstered && (GD.line || GD.to) && duellistNear() && !bare() ? cues() : 0;   // (MINIMAL: your blade is the guard's only sign)
+  const on = !!th && !(isMando() && player.zoom) && markOn() && G.mode === 'play' && !player.downed && !player.saberLock && !G.cutscene;
+  drawMark(dt, on ? th : null);
 }
-/* the strike mark for threat `th` (null: fade it out): on the line's side, closing from `from`× the crescent's radius to
-   `rest`× as the blow nears (a line known without its timing, a guest's puppet or a sparring partner, sits part way and
-   pulses); orange while that side is open, pale once the guard covers it; a feint's switch flashes it white and throws
-   it out (the double tick is the blade's own: enemies/blade-glint.js) */
-function drawMark(dt, th, mark, pip){
-  const M = GUARD_TURN.mark, thrust = !!th && th.line === 'T', on = !!th && !thrust && RING_ANG[th.line] != null;
-  const m = thrust ? pip : mark, other = thrust ? mark : pip;
-  other.material.opacity = dampToward(other.material.opacity, 0, dt, 20); other.visible = other.material.opacity > 0.01;
-  if (!on && !thrust){ m.material.opacity = dampToward(m.material.opacity, 0, dt, 20); m.visible = m.material.opacity > 0.01; return; }
-  const sinceFeint = th.rec ? now() - th.rec.feint : 9;
-  const pop = Math.max(0, 1 - sinceFeint / 0.22);
+/* the strike mark for threat `th` (null: fade it out): it starts `from` m out and its point is `rest` m from where the blow
+   lands as it lands (a line known without its timing, a sparring partner's, sits part way and pulses); orange while that
+   side is open, pale once the guard covers it; a feint's switch flashes it white on the new side (the double tick is the
+   blade's own: enemies/blade-glint.js) */
+function drawMark(dt, th){
+  const M = GUARD_TURN.mark, dir = th && (dirOn(th.line, th) || th.line), W = dir && BLOW_WAY[dir];
+  if (!mark){ MARKED = null; if (!W) return; mark = makeMark(); }
+  const m = !W ? null : dir === 'T' ? mark.thrust : mark.cut;
+  for (const o of [mark.cut, mark.thrust]) if (o !== m && o.visible){ o.material.opacity = dampToward(o.material.opacity, 0, dt, 20); o.userData.rim.opacity = o.material.opacity * 0.6; o.visible = o.material.opacity > 0.01; }
+  if (!m){ MARKED = null; return; }
+  const pop = Math.max(0, 1 - (th.rec ? now() - th.rec.feint : 9) / 0.22);
   const near = th.eta == null ? 0.35 + 0.08 * Math.sin(now() * 14) : clamp(th.eta / M.lead, 0, 1);
-  const s = thrust ? 1 + near * 2.2 : M.rest + (M.from - M.rest) * near + M.pop * pop;
-  m.scale.setScalar(s);
-  if (!thrust) m.rotation.z = pop > 0 || m.material.opacity < 0.05 ? RING_ANG[th.line] : dampToward(m.rotation.z, m.rotation.z + wrap(RING_ANG[th.line] - m.rotation.z), dt, 30);
-  _c.setHex(pop > 0 ? M.feint : thrust ? M.thrust : covers(th.line) ? M.covered : M.open);
-  m.material.color.lerp(_c, Math.min(1, dt * 22));
-  m.material.opacity = dampToward(m.material.opacity, (M.dim + (1 - M.dim) * Math.max(1 - near, pop)) * (pvpOn() ? 1 : cues()), dt, 24);
-  m.visible = true;
+  // where it lands: that high on you, a little out in front, on the side of whoever is swinging
+  const p = playerPos(), dx = th.x - p.x, dz = th.z - p.z, d = Math.hypot(dx, dz) || 1, o = Math.min(M.fwd, d * 0.4);
+  m.position.set(p.x + dx / d * o, p.y + W.high, p.z + dz / d * o);
+  const deg = th.by ? W.ang : BLOCK_ANG[dir];   // (another player's cut is told by its true angle: net/pvp.js)
+  if (dir === 'T'){ m.quaternion.copy(camera.quaternion); m.scale.setScalar(M.ring.rest + (M.ring.from - M.ring.rest) * near); }
+  else {   // out along the way it comes, as you see it (0 your right, 90 up), and turned about its own length to face the camera
+    const a = deg * Math.PI / 180, out = M.rest + (M.from - M.rest) * near;
+    _x.set(-dz / d * Math.cos(a), Math.sin(a), dx / d * Math.cos(a)); m.position.addScaledVector(_x, out);
+    _y.crossVectors(_z.subVectors(camera.position, m.position), _x).normalize(); _z.crossVectors(_x, _y);
+    m.quaternion.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
+  }
+  _c.setHex(pop > 0 ? M.feint : dir === 'T' ? M.thrust : covers(th.line) ? M.covered : M.open);
+  if (!m.visible) m.material.color.copy(_c); else m.material.color.lerp(_c, Math.min(1, dt * 22));
+  m.material.opacity = dampToward(m.visible ? m.material.opacity : 0, (M.dim + (1 - M.dim) * Math.max(1 - near, pop)) * (pvpOn() ? 1 : cues()), dt, 24);
+  m.userData.rim.opacity = m.material.opacity * 0.6;
+  m.visible = true; MARKED = { line: th.line, dir, ang: deg, high: W.high, eta: th.eta };
 }
-// what the strike mark is showing (tests and tools): { line, eta } or null
+// what the strike mark is showing (tests and tools): { line, dir, ang: the way it comes in, high: how high it lands, eta } or null
 export const strikeMark = () => MARKED;
 let MARKED = null;
-const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /* the riposte after a clean parry of a duellist's strike from `line`: cut back in on the side it came from (its weapon
    has gone across and left that side open), or under an overhead with a thrust */

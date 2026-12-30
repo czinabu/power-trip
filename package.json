@@ -212,6 +212,7 @@
     "smoke:thane": "node tools/smoke/thane.mjs",
     "smoke:thane-hunt": "node tools/smoke/thane-hunt.mjs",
     "smoke:coop-thane": "node tools/smoke/coop-thane.mjs",
+    "smoke:coop-thane-hunt": "node tools/smoke/coop-thane-hunt.mjs",
     "smoke:kheldar-con": "node tools/smoke/kheldar-con.mjs",
     "smoke:kheldar": "node tools/smoke/kheldar.mjs",
     "smoke:coop-kheldar-con": "node tools/smoke/coop-kheldar-con.mjs",

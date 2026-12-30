@@ -235,7 +235,7 @@ document.addEventListener('keydown', (e) => {
   if (k === 'm'){ if (!e.repeat && shared.mapKey) shared.mapKey(); return; }   // M is the map, where there is one (an open zone, a big story map, a hub: ui/zone-map.js), and nothing anywhere else
   if (k === ' ' && !e.repeat) doJump();
   if (k === '4' && !e.repeat) toggleHolster();   // HOLSTER: the Jedi fights with the Force alone, the Mando with fists and gadgets (player/holster.js)
-  if (k === '5' && !e.repeat) toggleBlade();     // IGNITE / RETRACT: the blade out and the hilt clipped on the belt, at ease (any fight move lights it again)
+  if (k === '5' && !e.repeat) toggleBlade(k);     // IGNITE / RETRACT: the blade out and the hilt clipped on the belt, at ease (any fight move lights it again)
   if (k === 'n' && !e.repeat) pingHere();   // PING: mark the spot or foe under the crosshair for the other players (net/ping.js)
   if (k === 'h' && !e.repeat) wheelKeyDown();   // SQUAD ORDERS, the trooper's: tap for the smart order, hold for the command wheel (allies/wheel.js) · the Jedi's: tap for WITH ME, hold for HOLD THE LINE, to all the clones at once
   if (k === 'k' && !e.repeat) swapShoulder();   // SHOULDER SWAP, the gunners' lens to the other shoulder (engine/camera.js)
@@ -272,7 +272,7 @@ document.addEventListener('keydown', (e) => {
       player.sprintOn = !player.sprintOn;
       showBanner('', player.sprintOn ? 'RUN' : 'WALK', 0.6);
     }
-    if (k === 'z' && !e.repeat && !graspDrop()) toggleBlade();   // IGNITE / RETRACT (as 5); holding a foe in the Force, Z drops them
+    if (k === 'z' && !e.repeat && !graspDrop()) toggleBlade(k);   // IGNITE / RETRACT (as 5); holding a foe in the Force, Z drops them
     if (k === 'control' && !e.repeat) trySlide();   // the FORCE SLIDE out of a sprint (parkour.js), on Left Ctrl
     if (k === 't' && !e.repeat && !G.hub && !G.paused && !G.cutscene) padawanOrder();   // THE CALL for the Padawan (allies/padawan-duel.js)
     if (k === 'lockon' && !e.repeat) toggleLock();     // soft lock-on from a pad (R3: data/gamepad.js)

@@ -3,7 +3,7 @@
 // Ignite / retract (5): the blade goes out (player.unlit), the hilt goes to the belt (player.stowed), and the hero stands at ease and
 // walks or runs about like anyone would (anim/ease.js relaxed). Any fight move lights it again (wakeBlade).
 
-import { G, shared, player, isGunner, isMando, isTrooper } from '../state.js';
+import { G, shared, player, keys, enemies, isGunner, isMando, isTrooper } from '../state.js';
 import { sfx, S } from '../audio/sfx.js';
 import { floater } from '../fx/floaters.js';
 import { extendBlade } from '../fx/trail.js';
@@ -12,7 +12,8 @@ import { startHandoff } from './anim/handoff.js';
 import { inCombat } from './mobility.js';
 import { showBanner } from '../ui/banners.js';
 import { weaponUnlocked, MANDO_WEAPONS } from '../data/mando.js';
-import { playerPos } from './helpers.js';
+import { playerPos, heldGrip } from './helpers.js';
+import { SALUTE, SALUTES } from '../data/salutes.js';
 import { cancelSwing } from './jedi/combat.js';
 import { switchWeapon, syncWeaponMesh } from './mando/weapons.js';
 import { SABER_LIGHT, FIST } from './model/weapons.js';
@@ -84,10 +85,11 @@ export const bladeUnlit = () => !!player.unlit && (isGunner() ? isMando() && pla
    it. The reach is player.reach ({ dir, t }: -1 putting it on, +1 taking it off), posed by anim/ease.js; at its middle
    the hilt changes hands. A fight move doesn't wait for any of it: the hilt is in the hand and lit at once. */
 export const REACH = { dur: 0.42, swap: 0.5 };   // the reach (s) and where through it the hilt is on the belt or back in the hand
-function startReach(dir){ player.reach = { dir, t: 0, swapped: false }; }
+function startReach(dir, more){ player.reach = { dir, t: 0, swapped: false, ...more }; }   // (more: how a draw is to end, below)
 
 function setUnlit(on, flourish = true){   // (flourish: the hilt spin; a fight move lighting it skips it, the cut needs the hand)
   if (!!player.unlit === on) return;
+  if (player.salute && (on || !player.salute.lit)) player.salute = null;   // (put out again, or lit by something else first)
   player.unlit = on;
   if (on){
     if (player.atkT > 0) cancelSwing();
@@ -105,8 +107,49 @@ function setUnlit(on, flourish = true){   // (flourish: the hilt spin; a fight m
   }
 }
 
+/* THE SALUTE — with a moment to spare, a form lights its blade its own way (data/salutes.js, drawn by anim/salute.js)
+   instead of with the plain spin. The hand takes the hilt off the belt as ever; then, rather than lighting it there and
+   then, it plays out over about a second. It is only ever a picture: you walk, turn and look as always, and an attack, a
+   guard, a power, a step, a jump or a blow taken ends it on that frame, with the blade lit (stepSalute). It comes
+   · by itself, on the ignite key or as a fight comes to you, when nobody is on you yet, and then not again for SALUTE.again s
+   · on purpose, with the ignite key held till the hilt is in the hand
+   Settings · IGNITE FLOURISH · SHORT has none of it. The story's own scenes light the blade the plain way (toggleBlade with no key). */
+const SAL = { clock: 0, last: -1e9, was: {} };   // (clock: s of play, which a retry doesn't start over)
+const busy = () => player.atkT > 0 || player.blockHeld || player.castT > 0 || player.kickT > 0 || player.palmT > 0 || player.dashT > 0 || player.judgeT > 0 || player.mendT > 0 ||
+  player.flinchT > 0 || player.slideT > 0 || !!(player.flip || player.slamming || player.hang || player.mantle || player.wallRun || player.saberLock || player.ride || player.downed || player.holstered) ||
+  !player.grounded || !!(shared.saberProj || shared.handsFull);
+// somebody is on you already: no time for it
+function pressed(){
+  if (G.gt - (player.lastHurt ?? -9) < SALUTE.calm) return true;
+  const p = playerPos();
+  for (const e of enemies){
+    if (e.dead || e.converted || e.state === 'spawn') continue;
+    const d = Math.hypot(e.group.position.x - p.x, e.group.position.z - p.z);
+    if (d < SALUTE.near || (d < SALUTE.aimed && !e.allyTgt && (e.state === 'windup' || e.state === 'strike'))) return true;
+  }
+  return false;
+}
+const canSalute = () => G.hero === 'jedi' && !isGunner() && G.igniteShow && !!SALUTES[G.stance] && heldGrip() === 'regular' && !busy() && !pressed();
+const dueSalute = () => canSalute() && SAL.clock - SAL.last > SALUTE.again;
+function startSalute(){   // the hilt is in the hand, unlit
+  const all = SALUTES[G.stance], was = SAL.was[G.stance] ?? -1;
+  const v = SAL.was[G.stance] = was < 0 ? 0 : (was + 1 + Math.floor(Math.random() * (all.length - 1))) % all.length;   // (never the same one twice running)
+  player._reachHold = reachK(); player.reach = null; player.stowPend = false; player.manualDraw = false;
+  player.salute = { form: G.stance, S: all[v], v, t: 0, lit: false, air: 0 };
+  SAL.last = SAL.clock;
+}
+function stepSalute(dt){
+  SAL.clock += dt;
+  const L = player.salute; if (!L) return;
+  if (busy() || L.form !== G.stance){ player.salute = null; if (bladeUnlit()) setUnlit(false, false); return; }
+  L.t += dt;
+  if (!L.lit && L.t >= L.S.light){ L.lit = true; setUnlit(false, false); }
+  if (L.S.air && L.t >= L.S.air[L.air]){ L.air++; S.swing(G.stance); }
+  if (L.t >= L.S.dur) player.salute = null;   // (it ends on the guard itself: there is nothing to blend back from)
+}
+
 // the key: lit goes out, out lights, and a holstered Jedi draws and lights it
-export function toggleBlade(){
+export function toggleBlade(key){   // (key: the one you pressed; none for a story's scene)
   if (G.mode !== 'play' || isTrooper()) return;   // (the trooper carries no blade)
   if (isGunner()){
     if (player.weapon !== 'darksaber' || shared.darkProj){
@@ -121,14 +164,14 @@ export function toggleBlade(){
     return;
   }
   if (player.holstered){ toggleHolster(); return; }   // off the belt and lit in one go
-  if (player.unlit){ lightFromBelt(); return; }
+  if (player.unlit){ lightFromBelt(key); return; }
   setUnlit(true);
 }
 // 5 with the blade put out: reach down for the hilt (still on its way to the belt: it's in the hand, so light it now)
-export function lightFromBelt(){   // (also a duel's FIGHT: game/duel-mode.js)
+export function lightFromBelt(key){   // (also a duel's FIGHT: game/duel-mode.js)
   if (player.reach) return;   // (mid-reach: let it finish)
   if (!player.stowed){ setUnlit(false); return; }
-  startReach(1);
+  startReach(1, { key, due: !!key && dueSalute() });
 }
 // the reach and the belt, each frame (updateBladeAuto)
 function stepReach(dt){
@@ -146,7 +189,11 @@ function stepReach(dt){
     sfx(R.dir < 0 ? 900 : 700, 0.04, 'square', 0.025, R.dir < 0 ? 600 : 1000);   // the clip snapping shut / letting go
     // off the belt and in the hand: light it there and then, spin and all, and the arm carries it up from the hip
     // into the guard in one go (rather than dropping to the thigh first and rising after)
-    if (R.dir > 0){ setUnlit(false); return; }
+    if (R.dir > 0){
+      if (canSalute() && (R.due || (R.key && keys[R.key]))) startSalute();   // (still held: asked for)
+      else setUnlit(false);
+      return;
+    }
   }
   if (k >= 1) player.reach = null;
 }
@@ -160,6 +207,7 @@ export function wakeBlade(){
 }
 // a weapon change, a holster, a fresh run: the blade state starts over lit (no sound: whatever changed makes its own)
 export function clearUnlit(){
+  player.salute = null;
   player.reach = null; player.stowPend = false; player.manualDraw = false;
   if (!player.unlit && !player.stowed) return;
   player.unlit = false; player.stowed = false;
@@ -183,6 +231,7 @@ export function startAtEase(){
 // AT EASE at once (a training lesson's start: game/tutorial.js): the Jedi's blade out, the hilt on the belt, no sound
 export function atEase(){
   if (isGunner()) return;
+  player.salute = null;
   player.holstered = false; player.unlit = true; player.stowed = true; player.reach = null; player.stowPend = false;
   player.palmT = 0; player.palm = null; player.palmQueued = false; player.palmHold = null; player.manualDraw = false;
   extendBlade(0);
@@ -192,6 +241,7 @@ export function atEase(){
 // the hilt in the hand with the blade out, no sound, and it stays there: something to give to somebody (game/dawn.js)
 export function hiltInHand(){
   if (isGunner()) return;
+  player.salute = null;
   player.holstered = false; player.unlit = true; player.stowed = false; player.reach = null; player.stowPend = false; extendBlade(0); syncHolster();
 }
 
@@ -206,7 +256,7 @@ const canDraw = () => !isTrooper() && (isGunner() ? isMando() && player.weapon =
 export function stowForScene(){
   if (!canDraw()) return false;
   if (player.atkT > 0) cancelSwing();
-  player.unlit = true; player.stowed = true; player.reach = null; player.stowPend = false;
+  player.unlit = true; player.stowed = true; player.reach = null; player.stowPend = false; player.salute = null;
   player.manualDraw = true;
   extendBlade(0);
   syncHolster();
@@ -229,7 +279,8 @@ export function endSceneDraw(quiet){
 // returns what the blade was doing (for sceneRestore), or null if there was no blade in hand to put away
 export function sceneStow(){
   if (!canDraw()) return null;   // (the trooper, a gun in hand, a holstered Jedi, a blade in flight)
-  const was = { unlit: !!player.unlit };
+  const was = { unlit: !!player.unlit && !player.salute };   // (caught in a salute: it was being lit)
+  player.salute = null;
   if (player.atkT > 0) cancelSwing();
   player.unlit = true; player.stowed = true; player.reach = null; player.stowPend = false;
   extendBlade(0);
@@ -301,7 +352,7 @@ export function toggleHolster(){
   }
   if (player.atkT > 0) cancelSwing();
   const wasUnlit = !!player.unlit && !player.holstered;   // (the blade's already out: the hilt just clicks onto the belt)
-  player.unlit = false; player.stowed = false; player.reach = null; player.stowPend = false;
+  player.unlit = false; player.stowed = false; player.reach = null; player.stowPend = false; player.salute = null;
   player.holstered = !player.holstered;
   player.deflectAnim = null; player.palmT = 0; player.palm = null; player.palmQueued = false; player.palmHold = null; player.pullStrikeT = 0;
   syncHolster();
@@ -329,10 +380,14 @@ export function updateBladeAuto(dt){
   const arrived = fight && !AUTO.fight;   // a fight just came to you
   AUTO.fight = fight;
   if (!G.calm) AUTO.calmDone = false;
-  if (G.mode !== 'play' || G.cutscene || isTrooper() || player.downed) { AUTO.quiet = 0; return; }
-  stepReach(dt);
+  if (G.mode !== 'play' || G.cutscene || isTrooper() || player.downed) { AUTO.quiet = 0; player.salute = null; return; }
+  stepSalute(dt); stepReach(dt);
   if (shared.handsFull){ AUTO.quiet = 0; return; }   // (a moment of the story, game/held.js: it says for itself whether the blade is lit)
-  if (arrived && bladeUnlit() && !player.manualDraw){ setUnlit(false); return; }   // (not after a duel's entrance: that one's yours to light)
+  if (arrived && bladeUnlit() && !player.manualDraw){
+    if (player.salute || (player.reach && (player.reach.due || player.reach.key))) return;   // (on its way already)
+    if (player.stowed && !player.reach && dueSalute()) startReach(1, { due: true }); else setUnlit(false);
+    return;
+  }   // (not after a duel's entrance: that one's yours to light)
   AUTO.quiet = fight ? 0 : AUTO.quiet + dt;
   const lit = !player.unlit && (isGunner() ? isMando() && player.weapon === 'darksaber' && !shared.darkProj : !player.holstered && !shared.saberProj);
   if (G.calm && !AUTO.calmDone && lit && AUTO.quiet >= BLADE_AUTO.calm && player.atkT <= 0 && !player.blockHeld){

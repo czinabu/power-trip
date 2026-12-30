@@ -39,6 +39,7 @@ import { stepMandoMotion, mandoAir, mandoAirLegs, mandoAirBody, mandoArch, mando
 import { deadEyeAim } from './gunner-flow.js';
 import { saberPose, guardPose, swingPose, steerCut, railCut, deflectPose, applySaberPose, releaseSaberPose, airGuard } from './anim/saber.js';
 import { runArmsOf, runRate } from './anim/runs.js';
+import { saluteGuard, SALUTE_RATE } from './anim/salute.js';
 import { feetClearFloor, advanceGait, gaitLegs, gaitHipOffset, releaseGait } from './anim/gait.js';
 import { stepWeight, turnHips } from './anim/stride.js';
 import { stepAir, airLegs, airTip, airTurn, landDepth, landCurve, landStride } from './anim/air.js';
@@ -725,11 +726,12 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     const ag = !isGunner() ? castBlade() || jediAgilityArms(running, held, grip) : null;
     const rr = runRate(dt, running && !!ag && ag.key === 'run');
     if (ag && ag.key === 'run'){ ag.over = runArmsOf(held, grip, !running); ag.rate = rr; sway.y = sway.z = sway.off = 0; }   // each form's own run (data/form-runs.js)
-    const over = ag && (ag.over || airGuard(grip, form, ag.key, held));
+    const salute = !blocking && (!ag || ag.key === 'run') ? saluteGuard(sway.fight, running && ag ? ag.over : null) : null;   // lighting the blade the form's own way (data/salutes.js)
+    const over = salute || ag && (ag.over || airGuard(grip, form, ag.key, held));
     // a bolt (or blow) just met the blade: the catch for where it arrived, then back into the guard
     const body = player.deflectAnim && (!isGunner() || player.weapon === 'darksaber')
       ? deflectPose(dt, R, held, grip, form, player.deflectAnim)
-      : guardPose(dt, R, held, grip, form, blocking, sway, over, ag ? ag.rate : 1);
+      : guardPose(dt, R, held, grip, form, blocking, sway, over, salute ? SALUTE_RATE : ag ? ag.rate : 1);
     // A real free off fist can answer E; restore the guard's unmodified pose memory.
     const meleeHand = litMeleeOff(held);
     applySaberPose(R, held, true, dt);

@@ -118,7 +118,7 @@ export function graspThrow(){
     const rv = V3(-d.z, 0, d.x).multiplyScalar(b.slot * 0.12);
     e.state = 'ragdoll'; e.st = 0;
     e.vel.copy(d).add(rv).normalize().multiplyScalar(g.throwSpeed); if (d.y > -0.2) e.vel.y = Math.max(e.vel.y, 3);   // (hurled down from above, it's driven into the deck)
-    damageEnemy(e, g.throwDmg * (stance().powerDmg || 1) * forcePower(), null, 0);   // the wrench of the throw itself (no launch: we set it)
+    damageEnemy(e, g.throwDmg * (stance().powerDmg || 1) * forcePower(), null, 0, false, false, { power: 'grasp' });   // the wrench of the throw itself (no launch: we set it)
     if (!e.dead){ e.state = 'ragdoll'; }
     floater(e.group.position, 'HURLED', '#7fd4ff');
   }

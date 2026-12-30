@@ -209,7 +209,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
     spawnHitSpark(at, 0x6fd0ff, 1.6); spawnGroundShock(pp.clone().setY(pp.y + 0.1), 0x6fd0ff, 4, 0.3, 0.7); S.deflect(at);
     floater(pp, 'THROWN BACK', '#bfe8ff', 'key');
     G.hitstop = Math.max(G.hitstop, 0.09); G.shake = Math.max(G.shake, 0.45);
-    if (by && by !== shared.boss && !by.dead && enemies.includes(by)) damageEnemy(by, Math.max(FORCE_FOES.barrier.min, raw * FORCE_FOES.barrier.back), d, 0);
+    if (by && by !== shared.boss && !by.dead && enemies.includes(by)) damageEnemy(by, Math.max(FORCE_FOES.barrier.min, raw * FORCE_FOES.barrier.back), d, 0, false, false, { hurl: true });
     return 'parried';
   }
   // A SKILLED BLADE's blow (a guard-holding duellist's, or another player's in a duel): the duel is fought on the blades

@@ -70,6 +70,10 @@ import { woodOn } from '../game/wood.js';
    where they stood: only the Force, a blast or a jetpack behind the blow throws a body. */
 export const DROPS = { drop: true };
 const drops = (opts) => !!opts && (opts.launch === false || !!opts.drop);
+/* A blow with no knock at all (a burn, an echo, a thrown prop) drops whoever it kills too. It used to fall back on a hard
+   throw, and a body thrown hard bowls over everyone in its way (ai.js), so one such kill could end a whole group.
+   Still thrown: a blade's kill (its shove is capped), a Force power (`power`), and a blow Force Barrier throws back (`hurl`). */
+const limp = (knockPow, opts) => !knockPow && !(opts && (opts.shove || opts.power || opts.hurl));
 /* opts.shove: a blade's blow (data/config.js player.saberShove): whatever it floors or kills goes no faster than this
    across the ground, and only a little up: a heavy stagger and a short shove, not a launch. */
 /* opts.slide: a Force shove (Force Push and Pull, the saber lock's Force shove). Whatever it is too light to floor (or can
@@ -77,7 +81,7 @@ const drops = (opts) => !!opts && (opts.launch === false || !!opts.drop);
    standing put. A number is the most ground it may cover, skidding or thrown (a Pull stops short of the hero). */
 const SLIDE_THROW = 0.45;   // about the ground a floored foe covers per point of knock (its throw, bounce and settle)
 const slideCap = (v, opts) => opts && typeof opts.slide === 'number' ? Math.min(v, opts.slide / SLIDE_THROW) : v;
-/* opts.power: which Force power it is ('push' | 'pull' | 'judge' | 'repulse' | 'barrier'), so a skilled blade can dig in
+/* opts.power: which Force power it is ('push' | 'pull' | 'judge' | 'repulse' | 'barrier' | 'grasp'), so a skilled blade can dig in
    against the shoves and a brute can show it landed (enemies/brace.js, data/force-foes.js). */
 /* opts.ally: a squadmate's bolt (allies/squad.js). It lands as plain damage: no opening bonus, no hitstop or shake, and a
    kill it makes pays SQUAD.killXp of the XP and feeds no streak, Focus, lifesteal or boon (data/allies.js). */
@@ -337,7 +341,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     if (e.warbringer && !e.converted) breakLine(e.group.position, e, ORDERS.rout.champion);   // ...and the Warbringer's fall is felt further
     const d = knockDir ? knockDir.clone().setY(0) : fwd();
     if (opts && opts.fall && shotFall(e, d, opts.fall)){   // shot down: how depends on the gun (enemies/shotreact.js)
-    } else if (drops(opts)){   // folds up and drops: a step back with the blow, then onto its back
+    } else if (drops(opts) || limp(knockPow, opts)){   // folds up and drops: a step back with the blow, then onto its back
       e.crumple = true;
       e.vel.copy(d.multiplyScalar(Math.min(knockPow || 0, 8) * 0.35));
       e.vel.y = 1.5;
@@ -379,8 +383,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
       if (e.champion && coopRun.live) credit(guest ? MERC.from ?? 0 : net.slot, 'boss', e.callName || (e.warbringer ? 'THE WARBRINGER' : ''));
       gainCP(e.elite || e.t.heavy || e.champion || e.warbringer ? 'elite' : 'kill');   // the ARC trooper's COMMAND POINTS
     }   // small per-kill bounty, ×1–3 on a kill streak, elites pay more
-    if (e.elite === 'volatile' && !e.converted){ if (e.group.userData.eliteRing) e.group.userData.eliteRing.visible = false; volatileBlast(p.clone(), e); }
-    else if (mutOn('volatile') && !e.converted) volatileBlast(p.clone(), e);   // VOLATILE mutator: every corpse erupts
+    if (mutOn('volatile') && !e.converted) volatileBlast(p.clone());   // VOLATILE (a side mission's own rule): every corpse erupts
     S.kill(cp, !!e.t.heavy, e); if (!guest) S.killSting(!!e.t.heavy);
     if (!guest && cast) pathDeed('ended');   // CONSULAR: a power ended it (game/jedi-path.js)
     if (!MERC.guest) killPerks(e.suppT > G.gt, p);   // the per-kill cards: lifesteal, the paths' (game/creed.js; a co-op guest's kill pays on their screen: net/foes.js)

@@ -6,10 +6,8 @@ import * as THREE from 'three';
 import { S } from '../audio/sfx.js';
 import { clamp } from '../utils.js';
 import { burst } from '../fx/particles.js';
-import { shared, G, enemies, player } from '../state.js';
+import { G, player } from '../state.js';
 import { playerPos } from '../player/helpers.js';
-import { damageEnemy } from './damage.js';
-import { damageBoss } from '../boss/boss.js';
 import { spawnGroundShock } from '../fx/vfx.js';
 import { hurtPlayer } from '../player/damage.js';
 import { hooks } from '../net/run.js';
@@ -56,18 +54,13 @@ export function dressElite(g, id){
   ring.rotation.x = Math.PI/2; ring.position.y = 0.08;
   g.add(ring); g.userData.eliteRing = ring;
 }
-// VOLATILE death blast — a contained barrel-style detonation that hits foes, the boss, and a nearby player
-export function volatileBlast(pos, source){
+// VOLATILE death blast: a danger to the hero and the squad standing over the body. It never hurts or floors other foes,
+// or one kill would set off the next and clear the field by itself
+export function volatileBlast(pos){
   burst(pos, 0xff7722, 18, 10, 7); burst(pos, 0xffd755, 10, 7, 5);
   spawnGroundShock(pos.clone(), 0xff8a3a, 5, 0.5, 0.6);
   G.shake = Math.max(G.shake, 0.6); G.hitstop = Math.max(G.hitstop, 0.04);
   S.boom(pos, 0.9);
-  for (const o of enemies){
-    if (o === source || o.dead) continue;
-    if (o.group.position.distanceTo(pos) < 5)
-      damageEnemy(o, 45, o.group.position.clone().sub(pos).setY(0).normalize(), 18);
-  }
-  if (shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(pos) < 5) damageBoss(30);
   if (hooks.blast) hooks.blast(pos, 4.5, 16, 'v');
   const pp = playerPos();
   blastAllies(pos, 4.5, 16);   // the hero's squad is caught in it too

@@ -28,7 +28,7 @@ import { solveHolds } from '../src/enemies/holds.js';
 import { GUARD_POSE, BLOCK_POSE, WIND, FOE_CUTS } from '../src/data/duel.js';
 import { CAST_IDS, ACOLYTES } from '../src/data/saber-cast.js';
 import { STANCES } from '../src/data/stances.js';
-import { guardArm, updateStance, stanceArms } from '../src/enemies/foestance.js';
+import { guardArm, updateStance, stanceArms, stanceHold, holdOf } from '../src/enemies/foestance.js';
 import { FOE_STANCE } from '../src/data/foe-stances.js';
 
 const q = new URLSearchParams(location.search);
@@ -286,13 +286,16 @@ function formPose(f, dt){
   const p = guardArm(e, P, f.line, f.blk);
   if (u.staff){ u.staff.rotation.z = p[0]; u.staff.rotation.x = p[1]; }
   else if (u.weaponArm){ u.weaponArm.rotation.x = p[0]; u.weaponArm.rotation.z = p[1]; }
+  e.arcFlash = f.blk ? 1 : 0;
   for (let i = 0; i < 10; i++) updateStance(e, 0.1, true, f.line);
-  if (u.chest) u.chest.rotation.set((e.stanceLean || 0) + 0.04, e.stanceTwist || 0, 0);
-  if (u.head) u.head.rotation.y = -(e.stanceTwist || 0) * 0.6;
+  const own = holdOf(e) > 0, tw = own ? e.hold.twist : e.stanceTwist || 0, ln = own ? e.hold.lean : e.stanceLean || 0;
+  if (u.chest) u.chest.rotation.set(ln + 0.04, tw, 0);
+  if (u.head) u.head.rotation.y = -tw * (own ? 0.95 : 0.6);
   // the hips sink into its crouch, the knees bend so the feet stay planted (the game's gait IK does this: enemies/gait.js)
   const d = e.stanceDrop || 0, a = Math.acos(Math.max(-1, 1 - d / 0.9));
   if (u.vis) u.vis.position.y = -d;
   for (const [th, sh, ft] of [[u.thighL, u.shinL, u.footL], [u.thighR, u.shinR, u.footR]]) if (th){ th.rotation.x = -a; sh.rotation.x = 2 * a; ft.rotation.x = -a; }
+  if (u.elbowOff) stanceHold(e, u, 0.1);
   if (u.elbowOff) for (let i = 0; i < 10; i++) stanceArms(e, u, 0.1);
 }
 const stats = document.getElementById('stats');

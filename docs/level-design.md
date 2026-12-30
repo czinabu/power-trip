@@ -717,6 +717,25 @@ Nobody beats the governor in a fight. Three things are moved from one pocket to 
 GitHub). `smoke:kheldar` (`HEROES=`) goes through it as each hero in about a minute each, `smoke:coop-kheldar` as two (about five minutes, not on GitHub). After
 moving a street or a building, also run `MAPS=zoKheldar npm run smoke:collision`.
 
+
+## The high forest of Thane (`data/zone-thane.js`, `world/zones/thane-*.js`, `game/thane.js`)
+
+The fourth world after the stories, 480 m across, and the first with two floors: a road hung between the great cedars some twenty metres up, and the
+ground, which belongs to the trappers. They see anybody who walks under the trees and nobody over their heads, so the play is choosing your floor.
+
+- **The high road** is all in `data/zone-thane.js`: the great trees (`DECKS`), the rope bridges, the long ropes, the stairs and the hoists. `thane-kit.js`
+  turns each into its planks, its solids and its gaps in the rail (`bridgeLay`, `ropeLay`, `stairLay`, `hoistLay`, `gapsOf`), and the drawing, the
+  collision, the map and the tests all read those. Move a tree and its bridges follow. A stair's step must be solid for more than its own rise
+  under it, or a climber passes beneath the next one.
+- **A rope or a hoist** is a ride (`player/ride.js`) with a `line`, as the Mandalorian's cable is. Any hero hangs from one: the Jedi's pose is `onRope`
+  in `player/animation.js`.
+- **The forest** (`thane-sets.js`): every trunk in the zone is two draws and every crown a few, the bars of sun are one, and it goes on past the edge as two more.
+  To the north it does not: that is where the machine has been.
+- **Under the dark roots** the light goes down as you walk in (`gloom` in `game/thane.js`, by the mood in `world/atmosphere.js`), and it is day again up in the branches.
+- **The trappers** are Khel Dar's watch with Thane's own numbers (`startWatch(on, cfg)`): `seen` is how fast being in plain sight gives you away, and `high`
+  is how far over a man's head you are not there at all. Going up is how you lose them.
+- **Everything you can use has a height** (`y` in `FOLK` and `SIGHTS`): what is on one floor is not offered on the other.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

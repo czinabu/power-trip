@@ -108,7 +108,7 @@ export const GALAXY = [
   { id: 'vell', name: 'VELL', region: 'OUTER RIM', x: 90, y: 54, col: '#5a8ab0', size: 0.85,
     line: 'A storm sea, and the prison barge that sails it.', missions: ['gallows'], sides: [] },
   { id: 'thane', name: 'THANE', region: 'MID RIM', x: 74, y: 86, col: '#5a9a6a', size: 0.8,
-    line: 'Cedar forests and an old holdfast.', missions: ['holdfast'], sides: ['forest-shrine'] },
+    line: 'Cedar forests and an old holdfast.', missions: ['holdfast'], sides: ['forest-shrine'], zones: ['thane'] },
   { id: 'kamino', name: 'KAMINO', region: 'WILD SPACE', x: 9, y: 58, col: '#5ab0c8', home: 'kamino', size: 1.0,
     line: 'Storm and ocean, Tipoca City and the clone citadel.', missions: ['drowned', 'oldkillhouse', 'gate-order'], sides: ['drowned-holocron'] },
   { id: 'vorran', name: 'VORRAN', region: 'MID RIM', x: 33, y: 16, col: '#a0a8b0', size: 0.8,

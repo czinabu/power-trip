@@ -16,6 +16,8 @@ import { WILD_KINDS } from '../world/zones/tython-kit.js';
 import { ORVANE_KINDS, mesaFoot, mesaSeed } from '../world/zones/orvane-kit.js';
 import { KESH_KINDS } from '../world/zones/kesh-kit.js';
 import { KHELDAR_KINDS } from '../world/zones/kheldar-kit.js';
+import { THANE_KINDS, bridgeLay, ropeLay, stairLay } from '../world/zones/thane-kit.js';
+import { DECKS } from '../data/zone-thane.js';
 import { rockIn } from '../data/zone-kesh.js';
 import { ZONE_WORLDS } from '../data/worlds.js';
 
@@ -26,11 +28,12 @@ export const MAP_ART = {
   skipOver: 2,     // a solid that starts this high (an awning, a dome's drum) is overhead, not a footprint
 };
 
-const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS };
+const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS, ...THANE_KINDS };
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
 const mix = (a, b, t) => { const A = [a >> 16 & 255, a >> 8 & 255, a & 255], B = [b >> 16 & 255, b >> 8 & 255, b & 255];
   return (A.map((v, i) => Math.round(v + (B[i] - v) * t)).reduce((s, v) => (s << 8) | v, 0)) >>> 0; };
 
+const HIGH = '#c9925a';
 // the ground a kind of piece paints under itself (drawn before any footprint)
 const MAP_GROUND = {
   cistern: (c, p, C) => { rect(c, p.x0 + 3, p.z0 + 3, p.x1 - 3, p.z1 - 3, C.water, C.ink, 1.5); },
@@ -46,6 +49,12 @@ const MAP_GROUND = {
   // Kesh's rock and its sea, read off the canyons themselves: two metres to a dot, the edge inked
   canyons: (c, p, C) => { const s = 2, H = 250; for (let z = -H; z < H; z += s) for (let x = -H; x < H; x += s){ const d = rockIn(x + 1, z + 1); if (d <= 0){ if (z > -208) continue; c.fillStyle = C.water; } else c.fillStyle = d < 2.2 ? C.ink : d < 8 ? C.top : C.rock; c.fillRect(x, z, s + 0.2, s + 0.2); } },
   brine: (c, p, C) => { rect(c, p.x0, p.z0, p.x1, p.z1, p.col || C.water, C.ink, 0.8); },
+  // Thane's high road: the bridges as they hang, the long ropes dotted, a deck round each tree and the stairs up to it
+  highroad: (c, p, C) => {
+    for (const b of bridgeLay){ const l = [[b.a.x, b.a.z], [b.b.x, b.b.z]]; line(c, l, C.ink, 3.4); line(c, l, HIGH, 2.4); }
+    c.setLineDash([0.1, 4]); for (const r of ropeLay) line(c, [[r.A[0], r.A[2]], [r.B[0], r.B[2]]], C.ink, 1.5); c.setLineDash([]);
+    for (const s of stairLay) line(c, s.steps.map(q => [q[0], q[2]]), C.ink, 1.6); for (const d of DECKS) circle(c, d.x, d.z, d.R, HIGH, C.ink, 1.5);
+  },
   fountain: (c, p, C) => { circle(c, p.x, p.z, p.r * 0.7, C.water, null); },
 };
 

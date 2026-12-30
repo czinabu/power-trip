@@ -52,7 +52,7 @@ export function updateStance(e, dt, on, line){
   const read = e.blockLine && G.gt - e.blockAt < DUEL.read.hold, blocks = read || e.meet || e.arcFlash > 0.1;
   let pose = null, rate = STANCE_RATE.move;
   if (S && u.saber && !cut && !lock && !loose(e, u, dt, on && !blocks)){
-    if (on && blocks){ pose = formPose(e.ff, 'block', e.meet && e.meet.dir || blockDir(e, read ? e.blockLine : line)); rate = read && e.blockLate ? STANCE_RATE.late : STANCE_RATE.block; }
+    if (on && blocks){ pose = formPose(e.ff, 'block', e.meet && e.meet.dir || blockDir(e, read ? e.blockLine : line === 'ready' ? guardLine(e) : line)); rate = read && e.blockLate ? STANCE_RATE.late : STANCE_RATE.block; }
     else if (on) pose = formPose(e.ff, line === 'ready' ? 'ready' : 'guard', line);
     else pose = runPose(e, u);
   }
@@ -105,6 +105,8 @@ function loose(e, u, dt, guards){
   return e.armOff > 0.25;
 }
 const HOST_LINES = ['L', 'R', 'H', 'Lo'];   // (as enemies/duel.js LINES, which the snapshot counts by)
+// the line its guard was last on: squared up out of reach ('ready') it covers none, but what it has just turned still shows its block
+const guardLine = e => (e.net && e.ng ? HOST_LINES[e.ng[0]] : e.guard) || 'H';
 // which of the nine blocks: the way the cut it met was coming, while that is still its line, else the line's own
 const blockDir = (e, line) => e.blockDir && DIR_LINE[e.blockDir] === line && G.gt - e.blockDirAt < DUEL.read.hold * 2 ? e.blockDir : line || 'H';
 // on the run with nothing to guard: its form's run (a walk keeps the stance, and somebody the AI has other plans for keeps those)

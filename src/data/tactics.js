@@ -91,6 +91,22 @@ export const LUNGE = {
   slots: 1,
 };
 
+/* THE FIRING LINE — each gunner's own place to shoot from (enemies/firing.js).
+     from      × its range: this near, it starts looking for one · `reach` × its range: the furthest it stands off
+     fan       radians either side of the middle of the guns: how wide they spread round him · `turns`, `steps` the bearings
+               and distances (m) it tries, off where it is now · `room` m of open floor it wants · `apart` m from the next one's
+     share     radians of the fan each would like to itself (`crowd`: how much it minds) · `walk` what a metre's walk counts ·
+               `round`, `behind` a place round a corner, or behind another foe · `nearCover`, `coverLike` a wall close by is liked
+     stay      s before it moves on · `slack` m its sidestep may take it off the place · `again` s between looks
+     chest     m over the feet: what stands lower is shot over · `body`, `atHim` a foe this wide is in the way of a shot, except
+               this near the hero · `patience` s it waits for the line to clear before it fires all the same
+     muzzle    a wall within this share of the way is its own cover: it doesn't fire into it */
+export const FIRING = {
+  from: 1.5, reach: 0.9, fan: 1.15, turns: [0, 0.3, -0.3, 0.6, -0.6, 1, -1, 1.5, -1.5], steps: [0, 2, -2],
+  room: 1.1, apart: 2.7, share: 0.42, crowd: 12, walk: 0.5, round: 4, behind: 5, nearCover: 2.2, coverLike: 1,
+  stay: [5, 9], slack: 1.1, again: 0.5, chest: 1.35, body: 0.42, atHim: 1.2, patience: 1.2, muzzle: 0.3,
+};
+
 /* THE COVER FIGHT — the line troops against the ARC TROOPER (enemies/coverfight.js): he fights from cover, so they do.
      minTall    a solid this tall (m) hides a standing foe; `behind` how far behind it the foe tucks in
      search     how far from itself a foe looks for one · `rangeShare` of its range it would like to fight from (never

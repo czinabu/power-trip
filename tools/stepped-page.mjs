@@ -27,7 +27,7 @@ export async function steppedPage(browser, hero, errors, before){   // (before: 
     Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };
   });
   if (before) await before(page);
-  await page.goto(pathToFileURL(path.join(root, 'dist/index.html')).href, { timeout: 120000 });
+  await page.goto(pathToFileURL(path.resolve(root, process.env.GAME_DIST || 'dist/index.html')).href, { timeout: 120000 });
   await page.waitForFunction(() => window.GAME && window.GAME.G, null, { timeout: 90000, polling: 200 });
   await page.evaluate((h) => {
     const { G, gfx } = GAME;

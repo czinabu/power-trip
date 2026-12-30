@@ -37,6 +37,7 @@ import { meetWarbringer } from './codex.js';
 import { noteSurvivalWave, noteSquadWave } from './profile.js';
 import { factionOf } from '../data/factions.js';
 import { setFoeLook } from '../enemies/look.js';
+import { leanList } from './lineups.js';
 import { payoffBegin } from './payoff.js';
 
 /* ============================================================
@@ -164,6 +165,7 @@ export function startEndlessWave(){
   const milestone = (n % 5 === 0);
   let list = genEndlessWave(n);
   if (milestone) list = applyMilestone(n, list);
+  list = leanList(list, { duels: n >= 3 });   // (more guns for a gunner, more blades for a Jedi: data/lineups.js LEAN)
   partyWave(list);   // half a wave more for each extra hero
   const q0 = G.spawnQueue.length;
   dealSurges(list, Math.min(1, n / 25));   // the gaps between surges close as the run deepens: relentless late pressure

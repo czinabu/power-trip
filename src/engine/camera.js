@@ -320,6 +320,18 @@ function calmShare(pp, lens, dt){
   return w * calmRoom;
 }
 
+/* A LENS PULLED IN NEVER TURNS THE VIEW. With a wall at the hero's back the boom folds the lens in toward the hero, and the Jedi's aim
+   point is only just over the hero's head: from right beside it (or past it) the line between the two points anywhere, so every step
+   along the wall swung the view round, half a turn and more. So the more of the boom is folded (`out`: the share of it left), the less
+   the aim point may lie off to a side of the way the view faces (HEAD), and it stays at least `lookNear` m ahead. In the open: untouched */
+const HEAD = new THREE.Vector3();
+function holdHeading(look, out){
+  if (out >= 1) return look;
+  const c = camera.position, dx = look.x - c.x, dz = look.z - c.z, on = dx * HEAD.x + dz * HEAD.z, off = dx * HEAD.z - dz * HEAD.x;
+  const a = on + Math.max(0, CFG.camera.lookNear - on) * Math.min(1, (1 - out) * 4), o = off * out * out;   // (in over the first quarter of the fold, so it never steps)
+  return look.set(c.x + HEAD.x * a + HEAD.z * o, look.y, c.z + HEAD.z * a - HEAD.x * o);
+}
+
 export function updateCamera(dt){
   updateKillCam();   // a big kill's cinematic beat: its weight, lens and slow motion (engine/killcam.js)
   if (G.photo && shared.photoCam && G.paused){ if (shared.opening.on) shared.opening.stop(); shared.photoCam(camera, keepView()); return; }   // photo mode flies the lens itself, from the view the pause stopped on (engine/photo-cam.js)
@@ -488,7 +500,10 @@ export function updateCamera(dt){
     const calmLens = (w, v) => { const r = calmIn*w; v.set(TMP.x + f.x*r*cosP, TMP.y - r*sinP, TMP.z + f.z*r*cosP); v.y -= calmDown(w, v.y, pp.y); return v; };
     calmLens(calmShare(pp, calmLens, dt), CALM).sub(TMP); TMP.add(CALM);
   }
+  if (jedi) HEAD.copy(LOOK); else HEAD.copy(TMP).addScaledVector(f, d + C.lookAhead);
   if (lw > 0){ TMP.lerp(LOCK_LENS, lw); ox = pp.x; oy = pp.y + 1.3; oz = pp.z; }   // the saber lock's side shot (clipped back toward the hero's chest)
+  if (lw > 0) HEAD.lerp(LOCK_LOOK, lw);
+  HEAD.sub(TMP).setY(0).normalize();   // (the way the view faces with nothing in the lens's way)
   const kw = lw > 0 ? 0 : KC.w; inShot = kw > 0;
   if (kw > 0){ TMP.copy(KC.lens); ox = KC.look.x; oy = KC.look.y; oz = KC.look.z; }   // THE KILL CAM's shot, a clean cut (clipped back toward the pair)
   // aiming up swings the lens down behind the hero; never let it sink below `minLensY` over their feet, so the
@@ -500,7 +515,7 @@ export function updateCamera(dt){
   // never park the lens INSIDE a prop (inside one, its ink hull fills the screen black): pull in along the line from
   // the hero's head. The head, not the look-ahead point, because running at a wall puts the look-ahead inside it.
   // Props merely in the way don't move the lens: they fade (below)
-  const clear = v => { const k = roomTo(ox, oy, oz, v.x, v.y, v.z); if (k < 1) v.set(ox + (v.x - ox)*k, oy + (v.y - oy)*k, oz + (v.z - oz)*k); };
+  const clear = v => { const k = roomTo(ox, oy, oz, v.x, v.y, v.z); if (k < 1) v.set(ox + (v.x - ox)*k, oy + (v.y - oy)*k, oz + (v.z - oz)*k); return k; };
   // WALL AT YOUR BACK — pulling straight in jams the lens into the back of the hero's head. Try riding the boom up over
   // them first (as JA's and most action games' cameras do), keeping whichever height leaves the longest clear line
   let riseWant = 0;
@@ -570,7 +585,7 @@ export function updateCamera(dt){
   if (camera.position.y < 0.25) camera.position.y = 0.25;        // none of the above may push the lens under the floor
   // ...or into a prop: the lag, shake, hit kick and sway all move the lens after the check above, so check where it
   // actually ended up
-  clear(camera.position);
+  const out = boom * clear(camera.position);   // how much of the boom is left
   // SEE-THROUGH — a prop standing between the lens and the hero turns slightly see-through (world/camblock.js, ink.js)
   // (while a place opens on its first picture, that is where the lens is)
   updatePropFade(shared.opening.on ? shared.opening.at : camera.position, pp.x, pp.y, pp.z, dt);
@@ -585,7 +600,8 @@ export function updateCamera(dt){
   const ahead = C.lookAhead * (1 - td * C.topDownAhead);
   const look = jedi ? punchLook(LOOK, pw)   // JA: the view runs from the lens through its aim point, over the hero's head
     : punchLook(LOOK.set(tx + f.x*ahead + rv.x*ots, ty + C.lookUp + 0.3 + diveLook + aimRise - td * C.topDownDrop, tz + f.z*ahead + rv.z*ots).add(EASED), adsFly ? pw * 0.3 : pw);   // (and the aim leans less still)
-  camera.lookAt(lw > 0 ? look.lerp(LOCK_LOOK, lw) : kw > 0 ? KC.look : look);
+  if (lw > 0) look.lerp(LOCK_LOOK, lw);
+  camera.lookAt(kw > 0 ? KC.look : holdHeading(look, out));
   // camera ROLL into a strafe — subtle for the Jedi; a pronounced Max-Payne bank for the boosting Mando, but
   // damped right down while AIMING so the shot stays readable.
   const strafe = vx * (-f.z) + vz * f.x;

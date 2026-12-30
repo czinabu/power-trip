@@ -107,6 +107,14 @@ cover in practice; new cover should still be 1.5 m or more where it's meant to s
   after a few seconds (`SURGE`).
 - **Line-ups** (`data/lineups.js`). A trickle written as grunts and blasters is a *plain* group: each climb opens with it
   and the rest are dealt from the named line-ups, by weight (`FOE_COST`). A group with anything else in it is sent as written.
+- **Who comes for whom** (`LEAN` in `data/lineups.js`). Every group, console guard, room and wave is then leaned toward the hero it
+  is for: more guns for the Mandalorian and the trooper, more duellists (and fewer guns) for the Jedi. Write a mission once, for anybody,
+  and don't do this by hand. It is a lean: some blades still rush a gunner and some guns still fire on a Jedi. In a story it goes by
+  whose story it is, elsewhere by the heroes in the fight; a party of both kinds gets no lean. At most two duellists near a Jedi before
+  a pair of troopers stays a pair (Padawan: one). A side with a way of its own (Purge, Choir, Turned, Drill, pirates) sends a pike
+  instead, since its group moves wait for a duel to end, and nobody new to duel comes while a walker is being tied. Left as
+  written: named foes, their duel's troops, patrols on a beat, a battle's rows, the sandbox and training. Test: `npm run smoke:foe-mix`.
+  Balance: the `mix` plan of the duel, mando and trooper sims.
 - **First meetings.** On a first run through a story, each chapter lets in the foes `DEBUTS` lists for it. Anyone not met yet
   is stood in for by a grunt or a blaster. A new mission's chapter needs no work; to introduce a foe, edit `DEBUTS`.
   New Game+, Act IV and the Missions page hold nobody back.

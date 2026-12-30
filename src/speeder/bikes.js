@@ -92,7 +92,7 @@ const KINDS = {
     B.box(0.9, 0.85, 0.35, 0, 1.9, -3.05, D); B(new THREE.TorusGeometry(0.3, 0.04, 5, 14).rotateX(-0.6).translate(0, 2.38, -3.25), STEEL); B.rod(0.05, 3.4, 1.4, 3.1, -4.3, D); B.box(0.04, 0.8, 1.5, 1.4, 4.2, -5.05, R, { fine: true }); B.box(0.9, 0.6, 0.7, -1.0, 1.8, -4.1, T); B.box(0.7, 0.5, 0.6, 0.2, 1.75, -4.25, 0x6c7850); } },
   /* ON WATER (data/sea-ride.js), the waterline at nought. The pilot's own SKIFF: a long open double-ender, tarred below and blue above, a saddle over
      the engine box, a lamp on a stern post, and Skip, an old navigation droid, wedged into the bow in what was once a bait bucket */
-  seaskiff: { engine: 'speeder', seat: [0, 1.16, -0.55], peg: [0.36, 0.52, -0.25], grip: [0.34, 1.44, 0.22], burn: [], glow: HOT, make(B){
+  seaskiff: { engine: 'speeder', seat: [0, 1.16, -0.55], peg: [0.36, 0.52, -0.25], grip: [0.34, 1.44, 0.22], burn: [], glow: HOT, make(B, skip = true){
     const T = 0x34343a, P = 0x3f6f8c, W = 0xd8d0bc, O = 0xa8743c, R = 0xc8583a;
     B(loft([[-2.7, 0.3, 0.3, 0.28, 2.4], [-2.2, 0.72, 0.42, 0.18, 2.6], [-0.8, 0.95, 0.5, 0.1, 2.8], [0.8, 0.92, 0.5, 0.12, 2.8], [2.0, 0.62, 0.46, 0.24, 2.4], [2.9, 0.22, 0.38, 0.44, 2.2], [3.4, 0.04, 0.24, 0.66, 2]], 14), T);
     both(s => { for (const [y, r, c] of [[0.52, 0.09, P], [0.68, 0.055, W]]) B(tube([[s * 0.32, y + 0.08, -2.68], [s * 0.78, y, -2.1], [s * 0.98, y - 0.04, -0.7], [s * 0.95, y, 0.8], [s * 0.64, y + 0.14, 2.05], [s * 0.2, y + 0.36, 3.0], [s * 0.03, y + 0.46, 3.42]], r, 22), c);
@@ -102,6 +102,7 @@ const KINDS = {
     B.box(0.4, 0.62, 0.2, 0, 0.78, 0.36, P, { rx: -0.16 }); B(new THREE.CircleGeometry(0.1, 12).rotateX(-0.9).translate(0, 1.14, 0.28), 0xffe0a0, { glow: true, vary: 0 }); pegs(B, 0.36, 0.48, -0.25); bars(B, 1.37, 0.3, 0.33, LEATHER);
     B.rod(0.035, 1.5, 0, 1.3, -2.5, O, { rx: 0.08 }); B.box(0.16, 0.2, 0.16, 0, 2.08, -2.56, T); B(new THREE.SphereGeometry(0.075, 8, 6).translate(0, 2.08, -2.56).scale(1.1, 1, 1), 0xffc070, { glow: true, vary: 0 }); B.box(0.02, 0.24, 0.4, 0, 1.74, -2.78, R, { fine: true });
     B(new THREE.TorusGeometry(0.26, 0.07, 5, 14).rotateX(PI / 2).translate(0.42, 0.52, 1.15), W); B(new THREE.TorusGeometry(0.2, 0.06, 5, 12).rotateX(PI / 2).translate(0.42, 0.62, 1.15), W);                    // a coil of line
+    if (!skip) return B.box(0.5, 0.34, 0.5, 0, 0.66, 1.8, O);   // (there is only one of him)
     B(new THREE.CylinderGeometry(0.33, 0.27, 0.44, 12, 1, true).translate(0, 0.72, 1.85), STEEL); B.rod(0.24, 0.5, 0, 0.92, 1.85, W, { seg: 12 }); B.rod(0.25, 0.07, 0, 1.08, 1.85, R, { seg: 12 }); B(new THREE.SphereGeometry(0.245, 12, 7, 0, PI * 2, 0, PI / 2).translate(0, 1.18, 1.85), W);   // Skip
     B(new THREE.SphereGeometry(0.075, 8, 6).translate(0, 1.27, 1.66), DARK); B(new THREE.CircleGeometry(0.05, 10).rotateY(PI).translate(0, 1.27, 1.582), 0x8affe0, { glow: true, vary: 0 }); B(new THREE.CircleGeometry(0.06, 10).translate(0.07, 1.27, 2.085), 0x8affe0, { glow: true, vary: 0 }); B.rod(0.012, 0.6, -0.12, 1.62, 1.95, STEEL, { rx: -0.25, fine: true }); B(new THREE.SphereGeometry(0.03, 6, 5).translate(-0.12, 1.92, 1.87), R, { fine: true }); } },
   /* the Empire's CUTTER: one man, a grey wedge that goes through a sea rather than over it, a lamp on its nose and a gun either side of it */
@@ -120,9 +121,10 @@ const KINDS = {
     B.rod(0.08, 3.4, 0, 5.3, -4.6, D); B.box(1.3, 0.08, 0.08, 0, 6.2, -4.6, D); B.rod(0.3, 0.4, 0, 4.05, -3.4, DARK, { rx: PI / 2, seg: 12 }); B(new THREE.CircleGeometry(0.26, 12).translate(0, 4.05, -3.19), 0xfff0d0, { glow: true, vary: 0 }); B.box(0.04, 0.7, 1.2, 0, 6.6, -5.3, R, { fine: true });
     B.rod(0.6, 0.5, 0, 1.8, 4.3, D, { seg: 10 }); B.box(1.1, 0.75, 0.16, 0, 2.4, 4.3, R); both(s => { B.rod(0.1, 2.4, s * 0.22, 2.3, 5.4, DARK, { rx: PI / 2 }); B.rod(0.15, 0.3, s * 0.22, 2.3, 6.5, STEEL, { rx: PI / 2 }); }); B(new THREE.TorusGeometry(0.42, 0.1, 5, 14).rotateY(PI / 2).translate(1.62, 2.4, -4.4), 0xd87a3a); } },
 };
+KINDS.pilotskiff = { ...KINDS.seaskiff, make: B => KINDS.seaskiff.make(B, false) };   // anybody else's
 export const bikeOf = hero => (KINDS[hero] ? hero : 'jedi');
 // (a boat sits in the water, everything else floats over the ground)
-export const floats = kind => kind === 'seaskiff' || kind === 'cutter' || kind === 'patrol';
+export const floats = kind => kind === 'seaskiff' || kind === 'pilotskiff' || kind === 'cutter' || kind === 'patrol';
 export const seatOf = kind => KINDS[kind] || KINDS.scout;
 
 let lit = null; const geos = new Map(), cone = new THREE.ConeGeometry(1, 1, 12, 1, true).translate(0, -0.5, 0).rotateX(PI / 2);

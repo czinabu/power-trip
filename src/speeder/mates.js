@@ -29,7 +29,7 @@ const M = { on: new Map() }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 function mountMate(a){
   const n = allies.filter(o => o.seat).length, slot = MATE.slots[n % MATE.slots.length], sc = a.group.scale.x || 1;
-  const b = makeBike(afloat() ? 'seaskiff' : bikeOf(a.def.hero || G.hero)), k = clamp(sc, ...MATE.bike), tint = new THREE.Color(MATE.tint[G.hero] || 0xffffff);
+  const b = makeBike(afloat() ? 'pilotskiff' : bikeOf(a.def.hero || G.hero)), k = clamp(sc, ...MATE.bike), tint = new THREE.Color(MATE.tint[G.hero] || 0xffffff);
   b.g.scale.setScalar(k); b.g.name = 'mate-speeder'; b.body.children[0].material = b.paint = Object.assign(b.body.children[0].material.clone(), { color: tint }); shared.arenaGroup.add(b.g);
   a.seat = { b, slot, x: clamp(D.x + slot[0], -halfAt(ROAD.d) + 1.2, halfAt(ROAD.d) - 1.2), a: D.a + slot[1] - 6, vx: 0, va: 0, y: 0, vy: 0, roll: 0, yaw: 0, t: rand(0, 9), foe: null, rest: rand(0.5, 1.5), stay: 0, grip: 1, home: shared.arenaGroup };
   a.mv.x = a.mv.z = 0; M.on.set(a, a.seat); return a.seat;

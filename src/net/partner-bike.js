@@ -44,7 +44,7 @@ export function stepPartnerBike(P, show, dt){
 // one of their own out in open country: under them where their body is, or standing where they left it
 export const ownRidden = P => !!(P.own && P.own[0] === 'f');
 function ownBike(P, w, dt){
-  const on = w[0] === 'f', kind = w[1];
+  const on = w[0] === 'f', kind = w[1] === 'seaskiff' ? 'pilotskiff' : w[1];
   if (P.bike && (P.bike.kind !== kind || P.bike.home !== shared.arenaGroup || P.bike.on !== on)){ P.bike.drop(); P.bike = null; }
   if (!P.bike){ P.bike = makeBike(kind, { quiet: !on }); P.bike.home = shared.arenaGroup; P.bike.on = on; P.bike.g.name = 'partner-speeder'; shared.arenaGroup.add(P.bike.g); P.lean = on ? [+w[2] || 0, 0, 0] : [0, 0, 0]; P.was = null; }
   const tow = on && w[6] || null; if ((P.tow ? P.tow.kind : null) !== tow){ if (P.tow) P.tow.g.removeFromParent(); P.tow = tow === 'sled' || tow === 'brush' ? { kind: tow, g: towMesh(tow), x: P.puppet.group.position.x, z: P.puppet.group.position.z } : null; if (P.tow) shared.arenaGroup.add(P.tow.g); }

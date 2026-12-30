@@ -12,6 +12,7 @@ import { CFG } from '../data/config.js';
 import { playerPos, maxHp, maxStam } from '../player/helpers.js';
 import { spawnEnemy } from '../enemies/spawn.js';
 import { removeEnemy } from '../enemies/cleanup.js';
+import { clearFallen } from '../enemies/fallen.js';
 import { findClearSpawn } from '../world/collision.js';
 import { spawnBoss } from '../boss/boss.js';
 import { dropFinale, spawnFinale } from '../boss/finale.js';
@@ -228,7 +229,7 @@ export function sandboxClear(){
     if (!e.dead) burst(V3(e.group.position.x, 1.2, e.group.position.z), 0xffd28a, 10, 4, 3, 0.8);
     removeEnemy(e);
   }
-  enemies.length = 0;
+  enemies.length = 0; clearFallen();
   G.spawnQueue.length = 0;
   dropFinale();
   if (shared.boss){

@@ -48,6 +48,8 @@ import { updateUpper } from './upper.js';
 import { meetCut } from './meet.js';
 import { panicStep } from './burning.js';
 import { hurlFlying, hurlWall, hurlBodies, hitsWall } from './brace.js';
+import { ragTakes, ragStep, ragDown, ragPose, ragReel } from './ragdoll.js';
+import { lies, layDown } from './fallen.js';
 import { defeatMotion, defeatLife } from './defeat.js';
 import { MOVE } from '../data/movement.js';
 import { patrolStep, unaware } from './patrol.js';
@@ -166,7 +168,7 @@ const ease3 = k => k * k * (3 - 2 * k);
 const LAID = { keys: true };   // (a blow drawn by its keys: enemies/cut-lay.js)
 const windShape = k => 0.95 * ease3(Math.min(1, k / 0.7)) + 0.05 * k;
 const lead = k => ease3(Math.min(1, k * 1.3));
-const CORPSE = 1.4;   // seconds a body lies (the last 0.6 of them sinking away) before it is cleared
+const CORPSE = 1.4;   // seconds a body still counts as part of the fight, down (then enemies/fallen.js has it)
 const NO_REACT = { ragdoll: 1, knockdown: 1, getup: 1, fade: 1, spawn: 1, lock: 1, lunge: 1, grasped: 1, yield: 1, spared: 1 };   // states that own the whole body
 const NUDGE_RATE = 20;   // 1/s: a knocked step covers ~85% of its ground in 0.1 s (damage.js nudgeFoe)
 const NO_SKID = { ragdoll: 1, knockdown: 1, fade: 1, spawn: 1, lock: 1, grasped: 1, stasis: 1, yield: 1, spared: 1 };   // states a shove's skid stops in (they place the body themselves)
@@ -189,6 +191,18 @@ function floatBar(e, up){
   e.hpBarFill.scale.x = Math.max(0.001, frac);
   e.hpBarFill.position.x = -(1 - frac) * 1.13;
   e.hpBarFill.material.color.setHex(frac > 0.5 ? MARKS.foe.hi : frac > 0.22 ? MARKS.foe.mid : MARKS.foe.low);
+}
+// flying bodies hit other enemies
+function bowlOver(e){
+  if (e.vel.length() > 10){
+    for (const o of enemies){
+      if (o === e || o.dead || o.state === 'ragdoll') continue;
+      if (e.group.position.distanceTo(o.group.position) < 1.6){
+        if (o.t.beast){ if (e.bowled > G.gt || e.beast === o) continue; e.bowled = G.gt + 1; }   // (a beast isn't knocked clear of it: once a flight, and never by a man it threw itself)
+        damageEnemy(o, 25, e.vel.clone().setY(0).normalize(), 18, false, false, e.beastT > G.gt ? { ally: true, wild: true } : undefined);   // (thrown by a beast: not the hero's doing)
+      }
+    }
+  }
 }
 export function updateEnemies(dtAll){
   const pp = playerPos();
@@ -877,6 +891,13 @@ export function updateEnemies(dtAll){
           break;
         }
         // a reaction to what the killing cut took (enemies/defeat.js) owns the body until it lets go
+        if (ragReel(e, dt)) break;   // (driven back a step on his feet first: enemies/ragdoll.js)
+        if (ragTakes(e)){            // the body gone limp
+          ragStep(e, dt);
+          if (ragDown(e)){ e.state = 'fade'; e.st = CORPSE; }
+          bowlOver(e);
+          break;
+        }
         const dm = defeatMotion(e, g, dt);
         if (dm === 'down'){ e.state = 'fade'; e.st = CORPSE; break; }
         if (dm) break;
@@ -923,16 +944,7 @@ export function updateEnemies(dtAll){
             }
           }
         }
-        // flying bodies hit other enemies
-        if (e.vel.length() > 10){
-          for (const o of enemies){
-            if (o === e || o.dead || o.state === 'ragdoll') continue;
-            if (g.position.distanceTo(o.group.position) < 1.6){
-              if (o.t.beast){ if (e.bowled > G.gt || e.beast === o) continue; e.bowled = G.gt + 1; }   // (a beast isn't knocked clear of it: once a flight, and never by a man it threw itself)
-              damageEnemy(o, 25, e.vel.clone().setY(0).normalize(), 18, false, false, e.beastT > G.gt ? { ally: true, wild: true } : undefined);   // (thrown by a beast: not the hero's doing)
-            }
-          }
-        }
+        bowlOver(e);
         break;
       }
       // LIVE KNOCKDOWN — a CONTROLLED floor: the body tips onto its back (capped, never upside-down or on its
@@ -975,9 +987,12 @@ export function updateEnemies(dtAll){
         }
         break;
       case 'fade':
-        // the body lies where it fell a moment, then sinks away into the ground (it no longer shrinks to a point)
-        if (e.st < 0.6){ g.position.y -= dt * 1.1; g.scale.multiplyScalar(Math.max(0.01, 1 - dt * 0.5)); }
-        if (e.st <= 0){ removeEnemy(e); enemies.splice(i,1); }
+        // cleared off the field with no blow (a boss down, his men with him): they go limp where they stand
+        if (!e.rag && e.dead && ragTakes(e)){ e.vel.set(0, 0, 0); e.swept = true; }
+        if (e.rag) ragStep(e, dt);
+        else if (e.st < 0.6 && !lies(e)) g.position.y -= dt * 1.1;   // (what can't lie there sinks away into the ground)
+        // out of the fight, but not off the floor: the body is left where it fell (enemies/fallen.js)
+        if (e.st <= 0){ if (lies(e)) layDown(e); else removeEnemy(e); enemies.splice(i,1); }
         break;
     }
     if (e.dp && !e.dead) updateDuel(e, dt, dist);   // guard, posture, the guard arc (duel.js)
@@ -1098,7 +1113,7 @@ export function updateEnemies(dtAll){
     flowPose(e, g, dt);   // one move runs into the next (enemies/flow.js)
     meetCut(e, dt);       // ...and a duellist's weapon goes to meet your blade (enemies/meet.js)
     flungPose(e, g, dt);
-    updateLegs(e, g, dt, e.legMode || flungLegs(e) || (e.dead || NO_FEET[e.state] ? 'off' : (t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));   // (legMode: a final boss's move sets it, boss/finale.js)
+    updateLegs(e, g, dt, e.legMode || flungLegs(e) || (e.reelT > 0 && e.dead ? 'ground' : e.dead || NO_FEET[e.state] ? 'off' : (t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));   // (legMode: a final boss's move sets it, boss/finale.js)
     // UPPER BODY — aim, look, breathe, kick and flinch over the pose (enemies/upper.js)
     const off = unaware(e);   // (a guard who hasn't seen you isn't looking at you: he looks where he faces, and stands easy)
     e.atEase = off && !e.patrol.look;
@@ -1106,6 +1121,7 @@ export function updateEnemies(dtAll){
     if (e.dp && (e.state === 'strike' || e.held) && !(e.cutLay && e.cutLay.laid)) paceCut(e, cutArc(e), tgtPos);   // its blade is on you, or on yours, as its blow lands (cut-reach.js)
     flowArms(e, dt);
     if (t.kit) gearArms(e, dt);
+    if (e.rag) ragPose(e, true);   // limp: every joint where the fall has put it (enemies/ragdoll.js)
     if (e.dead) defeatLife(e, g, dt);   // the knees, a droid's throes, the dropped blaster (enemies/defeat.js)
   }
   drawWays(dtAll);   // what each side is up to, as every screen shows it (ways.js)

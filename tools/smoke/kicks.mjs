@@ -54,10 +54,11 @@ try {
       };
       // how far the blow carried it, how high, and what became of it
       const watch = (what, e, blow, throws) => {
+      // (up: a limp body is measured at its hips, since its root swings up as it goes over)
         const from = e.group.position.clone(), hp = e.hp; let far = 0, up = 0, own = false; const states = [];
         blow();
         for (let i = 0; i < 75; i++){ step(); const p = e.group.position; own = own || !e.dead && i > 5 && /chase|windup|strike/.test(e.state);   // (back on its own feet: where it walks from here is its business)
-          if (!own) far = Math.max(far, Math.hypot(p.x - from.x, p.z - from.z)); up = Math.max(up, p.y - from.y); if (states.at(-1) !== e.state) states.push(e.state); }
+          if (!own) far = Math.max(far, Math.hypot(p.x - from.x, p.z - from.z)); up = Math.max(up, e.rag ? e.rag.p[0].y - e.rag.s * 0.96 : p.y - from.y); if (states.at(-1) !== e.state) states.push(e.state); }
         out.push({ what: hero + ': ' + what, hit: e.hp < hp, dead: e.dead, far: +far.toFixed(2), up: +up.toFixed(2), states: states.join(' '), throws: !!throws });
       };
       const E = () => key('e');

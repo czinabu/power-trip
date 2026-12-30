@@ -18,6 +18,7 @@ import { SCALE, heroScale } from '../data/coop.js';
 import { heroesHere } from '../player/players.js';
 import { makeBossBar, spawnEnemy } from '../enemies/spawn.js';
 import { removeEnemy } from '../enemies/cleanup.js';
+import { clearFallen } from '../enemies/fallen.js';
 import { initWarbringer } from '../enemies/duel.js';
 import { clearGrenades } from '../enemies/grenades.js';
 import { findClearSpawn, edgeSpawn } from '../world/collision.js';
@@ -144,7 +145,7 @@ const ARENA_SIDES = ['empire', 'drill', 'choir', 'turned', 'purge', 'pirate'];
 export const arenaSide = (rot) => factionOf(ARENA_SIDES[rot % ARENA_SIDES.length]);
 // rebuild the arena in place at a milestone — clear the field, build, recentre the player (NO run reset)
 export function rotateEndlessArena(L){
-  for (const e of enemies) removeEnemy(e); enemies.length = 0;
+  for (const e of enemies) removeEnemy(e); enemies.length = 0; clearFallen();
   for (const b of bolts) scene.remove(b.mesh); bolts.length = 0;
   clearGrenades();
   G.spawnQueue.length = 0;

@@ -50,7 +50,7 @@ export function slumpDead(e, nx, nz, speed){
 }
 /* the fallen in a Force power's way are thrown with the rest (the host's bodies; a guest sees where they land) */
 export function tossFallen(e, dx, dz, mul = 1){
-  if (!e.dead || e.net || e.state !== 'fade' || !(e.st > 0.7) || e.fin) return;
+  if (!e.dead || e.net || e.state !== 'fade' || !(e.rag || e.st > 0.7) || e.fin) return;
   const C = FLUNG.corpse;
   e.slump = 0; e.defeat = e.defeat && { ...e.defeat, live: false };
   e.state = 'ragdoll'; e.crumple = false; e.fall = e.fall || { s: e.group.rotation.x >= 0 ? 1 : -1, roll: 0, flip: false, yaw: 1.5 };

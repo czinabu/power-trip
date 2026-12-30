@@ -81,8 +81,16 @@ function wheel(W, side, S, t, G, m, hang, blade, hand){
   if (W.start){ _s0.set(...W.start); _s0.x *= side; } else _s0.copy(hang || UPV);
   flat(_s0, _A0); flat(_p0.copy(G), _A0);
   let a = Math.atan2(_c.crossVectors(_s0, _p0).dot(_A0), _s0.dot(_p0)) * way;
-  if (m.a === undefined) while (a < (W.least || 0.02)) a += Math.PI * 2; else a += Math.round((m.a - a) / (Math.PI * 2)) * Math.PI * 2;   // (on the run the end of it sways)
-  m.a = a; const all = a + Math.PI * 2 * (W.turns || 0);
+  if (m.a === undefined){
+    const TAU = Math.PI * 2, up = x => { while (x < (W.least || 0.02)) x += TAU; return x; };
+    a = up(a);
+    if (W.as && !W.start){   // (a hilt that hung another way: as near as it can to as far round as one hung like `as` goes, but never most of a turn more than was drawn, and in as much more time)
+      flat(_s0.copy(W.as), _A0); const h = up(Math.atan2(_c.crossVectors(_s0, _p0).dot(_A0), _s0.dot(_p0)) * way), more = TAU * (W.turns || 0);
+      a += Math.round((h - a) / TAU) * TAU; if (W.turns && a > TAU * 0.8) a -= TAU;
+      m.rate = Math.max(0.75, Math.min(1, (h + more) / (a + more))); if (W.cross) m.W = { ...W, cross: W.cross * (a + more) / (h + more) };
+    }
+  } else a += Math.round((m.a - a) / (Math.PI * 2)) * Math.PI * 2;   // (on the run the end of it sways)
+  m.a = a; if (m.W) W = m.W; const all = a + Math.PI * 2 * (W.turns || 0);
   m.way = m.way || []; {   // how far the blade has really gone at each point of it, so that it goes at one speed, the wide low part and all
     m.way[0] = 0; spoke(W, side, way, G, all, _s0, all);
     for (let i = 1; i <= n; i++){ spoke(W, side, way, G, all * (1 - i / n), _p0, all); m.way[i] = m.way[i - 1] + _p0.angleTo(_s0); _s0.copy(_p0); }
@@ -101,12 +109,10 @@ function sample(T, t){
 }
 
 const _ax = new THREE.Vector3(), _G = new THREE.Vector3();
-const out = { hand: new THREE.Vector3(), blade: new THREE.Vector3(), pole: new THREE.Vector3(), off: { hand: new THREE.Vector3(), pole: new THREE.Vector3(), sway: 0 }, offBlade: new THREE.Vector3(0, 1, 0), two: false, twist: 0, gaze: 0, sink: 0, lean: 0, palm: 0, torso: 0 };
-export const SALUTE_RATE = 4;   // how closely the arms keep to it (a share of the guard's own rate)
-export function saluteGuard(held, grip, fight, calm, run){   // (calm: a form with another guard out of a fight ends in that one; run: the arms of his run, if he is running: it hands over to them instead of to the ready guard)
-  const L = player.salute; if (!L) return null;
-  const S = L.S, t = L.t, G0 = guardSet(held, grip, L.form); if (L.calm === undefined || fight) L.calm = calm && !fight;
-  const T = track(S, L.calm && G0.calm || G0.ready, fight), r = sample(T, T.pace ? T.pace(t) : t), k = run ? SALUTE.runTwist : 1;
+const blank = () => ({ hand: new THREE.Vector3(), blade: new THREE.Vector3(), pole: new THREE.Vector3(), off: { hand: new THREE.Vector3(), pole: new THREE.Vector3(), sway: 0 }, offBlade: new THREE.Vector3(0, 1, 0), two: false, twist: 0, gaze: 0, sink: 0, lean: 0, palm: 0, torso: 0 });
+const out = blank(), foe = blank();
+// a row of the keys as a pose, with the turns laid over them (`spins`)
+function lay(out, S, t, r, k, run){
   out.hand.set(r[0], r[1], r[2]); out.blade.set(r[3], r[4], r[5]).normalize(); out.pole.set(r[6], r[7], r[8]).normalize();
   out.off.hand.set(r[9], r[10], r[11]); out.off.pole.set(r[12], r[13], r[14]).normalize();
   out.twist = r[TWIST] * k; out.gaze = r[GAZE]; out.sink = run ? 0 : r[SINK]; out.lean = r[LEAN]; out.palm = Math.max(0, Math.min(1, r[PALM])); out.two = r[TWO] > 0.5; out.offBlade.set(r[OFFB], r[OFFB + 1], r[OFFB + 2]).normalize();
@@ -114,6 +120,28 @@ export function saluteGuard(held, grip, fight, calm, run){   // (calm: a form wi
     const u = Math.min(1, Math.max(0, (t - W.from) / (W.to - W.from))), e = u * u * (3 - 2 * u);
     if (e > 0 && e < 1) out.blade.applyAxisAngle(_ax.set(...W.axis).normalize(), Math.PI * 2 * W.turns * e);
   }
+}
+/* THE SAME ON A FOE (enemies/salute.js): `S` as it stands `t` s in, on the way into the guard `G0`, in the hero's chest space. m: this
+   one's memory ({}) · from, fromO: which way each hilt pointed as it began · up: which way is up · lit: the blade was out already, so it
+   starts from a guard: no more turns than were drawn, and one at the least */
+export function saluteShape(S, t, G0, m, from, fromO, up, lit){
+  const T = track(S, G0, true), G = T.V.at(-1);
+  lay(foe, S, t, sample(T, T.pace ? T.pace(t) : t), 1, null);
+  if (S.wheel){
+    const of = (W, x) => W.start ? W : lit ? { ...W, least: W.turns ? -1 : 2.5 } : { ...W, as: new THREE.Vector3(0.18 * x, 0.95, -0.24) };   // (as: how the hero's hilts hang at the belt)
+    if (!m.W){ m.W = of(S.wheel, 1); m.O = S.offWheel && of(S.offWheel, -1); m.on = {}; m.off = {}; }
+    _up.copy(up); _run = 0;
+    _G.set(G[3], G[4], G[5]); wheel(m.W, 1, S, t, _G, m.on, from, foe.blade, foe.hand);
+    if (m.O){ _G.set(G[OFFB], G[OFFB + 1], G[OFFB + 2]).normalize(); wheel(m.O, -1, S, t, _G, m.off, fromO, foe.offBlade, foe.off.hand); }
+  }
+  return foe;
+}
+export const SALUTE_RATE = 4;   // how closely the arms keep to it (a share of the guard's own rate)
+export function saluteGuard(held, grip, fight, calm, run){   // (calm: a form with another guard out of a fight ends in that one; run: the arms of his run, if he is running: it hands over to them instead of to the ready guard)
+  const L = player.salute; if (!L) return null;
+  const S = L.S, t = L.t, G0 = guardSet(held, grip, L.form); if (L.calm === undefined || fight) L.calm = calm && !fight;
+  const T = track(S, L.calm && G0.calm || G0.ready, fight), r = sample(T, T.pace ? T.pace(t) : t), k = run ? SALUTE.runTwist : 1;
+  lay(out, S, t, r, k, run);
   if (S.wheel){   // (on the run it ends where the run has the blade, which swings with his arms)
     const W = L.wheel || (L.wheel = { run: run ? 1 : 0, t, on: {}, off: {} }), step = Math.max(0, t - W.t) / WHEEL.turn, G = T.V.at(-1); W.t = t;
     _u.set(0, 1, 0).transformDirection(_inv.copy(player.rig.chest.matrixWorld).invert()); W.up = W.up ? W.up.lerp(_u, 0.2).normalize() : _u.clone(); _up.copy(W.up); _run = W.run;

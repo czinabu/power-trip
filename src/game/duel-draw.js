@@ -8,7 +8,8 @@
 //   · a saber wielder on set (the duel foe's stand-in, the cornered quarry): its hilt clipped at its sword-hand hip,
 //     the weapon arm hanging; then the hand goes down to the belt, takes it, the blade runs up out of the emitter (both,
 //     a Jar'Kai foe's), and it comes up into its own form's ready stance (data/foe-stances.js `ready`), body, feet and both
-//     hands, so the real foe stepping in after picks up from the same stance
+//     hands, so the real foe stepping in after picks up from the same stance. A form with a flourish of its own (data/salutes.js)
+//     goes there by that, the blade running up part way into it (enemies/salute.js)
 //   · anybody else on that body (a staff, a pike, a maul, a rifle): nothing to draw, so at the same beat it takes up its
 //     fighting stance (enemies/ready.js; a staff's is its form's)
 //   · Darth Vexis: his blade is out and his hilt in his fist while he talks; it lights at the end
@@ -20,6 +21,8 @@ import { liftHold, guardArm, updateStance } from '../enemies/foestance.js';
 import { dropRest } from '../enemies/rest.js';
 import { easeWeaponHome } from '../enemies/damage.js';
 import { GUARD_POSE } from '../data/duel.js';
+import { hasSalute, startFoeSalute } from '../enemies/salute.js';
+import { SALUTE } from '../data/salutes.js';
 import { G } from '../state.js';
 import { holdBetween } from '../player/anim/handoff.js';
 
@@ -83,7 +86,9 @@ export function stowFoe(a, form){
 // one with nothing to draw: it squares up at the last beat (t: its type; form: a staff's)
 export function standFoe(a, t, form){ if (a && a.g && !a.draw) a.draw = { kind: 'stand', u: a.g.userData, type: t, form, t: -1 }; }
 // the scene's last beat: reach for it
-export function drawFoe(a){ if (a && a.draw && a.draw.t < 0) a.draw.t = 0; }
+let drawing = null;
+export function drawFoe(a){ if (a && a.draw && a.draw.t < 0){ a.draw.t = 0; drawing = a; } }
+export const duelActor = () => { const a = drawing, D = a && a.draw; return D ? { g: a.g, t: D.t, own: !!D.own, on: !!a.salute, hold: a.hold } : null; };   // (tests and films: whoever is drawing now)
 // the lit blade's middle in world space (into out), and its colour (hex); null while it's still dark
 export function litBlade(a, out){
   const D = a && a.draw, b = D && D.lit && D.blades[0];
@@ -95,10 +100,12 @@ export function litBlade(a, out){
 }
 const at = (g) => ({ x: g.position.x, y: g.position.y + 1.2 * g.scale.y, z: g.position.z });
 
+const light = (D, a) => { D.lit = true; S.ignite(soundOf(D.form), at(a.g), true); };
+
 // every frame of the scene, before the actor's upper body is posed (game/cutscene.js updateActor)
 export function stepFoe(a, dt){
   const D = a && a.draw;
-  if (!D || D.t < 0 || D.done) return;
+  if (!D || D.t < 0 || D.done || !(dt > 0)) return;   // (no time gone by, the frame the lens cuts away: it stands as it stood)
   D.t += dt; liftHold(a);
   if (D.kind === 'boss'){
     if (!D.lit && D.t >= 0.15){ D.lit = true; D.t0 = D.t; S.ignite(soundOf(D.form), at(a.g), true); }
@@ -122,7 +129,7 @@ export function stepFoe(a, dt){
   const u = D.u, arm = u.weaponArm;
   if (!arm || !u.saber) return;   // (a cut took the arm)
   const k = Math.min(1, D.t / FOE_DRAW.reach);
-  if (!D.lit){
+  if (!D.armFrom){
     const r = Math.sin(Math.PI * k) ** 2;   // (sin²: the hand sets off from still)
     arm.rotation.x = lerp(HANG.x, REACH.x, r); arm.rotation.z = lerp(HANG.z, REACH.z, r);
     if (k >= FOE_DRAW.swap && u.saber.parent !== D.home){
@@ -130,20 +137,24 @@ export function stepFoe(a, dt){
       // and the arm carries it straight up from the hip into the guard (not back down to the thigh first)
       D.from = { pos: u.saber.position.clone(), quat: u.saber.quaternion.clone() };
       D.home.add(u.saber); u.saber.position.copy(D.pos); u.saber.quaternion.copy(D.quat);
-      D.lit = true; D.t0 = D.t; D.armFrom = [arm.rotation.x, arm.rotation.z];
+      D.t0 = D.t; D.armFrom = [arm.rotation.x, arm.rotation.z];
       a.group = a.g; a.ff = D.form;   // its form's stance from here (enemies/foestance.js reads these off the actor)
-      S.ignite(soundOf(D.form), at(a.g), true);
       if (D.from) holdBetween(u.saber, u.vis, D.from.pos, D.from.quat, D.pos, D.quat, 0);
+      if (hasSalute(D.form)) D.own = startFoeSalute(a, D.form, a.name || a.bind);
+      if (!D.own) light(D, a);
     }
     return;
   }
   // lit: the blade runs up (both, in Jar'Kai: the off hand's copy is made from the main one on its first frame,
   // enemies/foestance.js offSaber), and it comes up into its stance, easing off the belt and settling into it
-  const lt = D.t - D.t0, e = Math.min(1, lt / FOE_DRAW.ext), s = 1 - Math.pow(1 - e, 3);
+  const lt = D.t - D.t0, L = D.own && D.own.S, run = at => { const e = Math.min(1, Math.max(0, lt - at) / FOE_DRAW.ext); return 1 - Math.pow(1 - e, 3); };
+  if (!D.lit && lt >= L.light) light(D, a);
+  const s = run(L ? L.light : 0), s2 = L ? run(L.light2 || L.light) : s;
+  if (L && L.light2 && !D.lit2 && lt >= L.light2){ D.lit2 = true; S.ignite(soundOf(D.form), at(a.g), true); }   // (Jar'Kai's second blade, a beat after the first)
   fit(D.blades, s);
-  if (u.offSaber && u.offSaber.visible){ if (!D.off) D.off = bladesOf(u.offSaber).map((b, i) => ({ ...b, ...(D.blades[i] ? { y: D.blades[i].y, s: D.blades[i].s, base: D.blades[i].base } : {}) })); fit(D.off, s); }
+  if (u.offSaber && u.offSaber.visible){ if (!D.off) D.off = bladesOf(u.offSaber).map((b, i) => ({ ...b, ...(D.blades[i] ? { y: D.blades[i].y, s: D.blades[i].s, base: D.blades[i].base } : {}) })); fit(D.off, s2); }
   if (D.armFrom){ arm.rotation.x = D.armFrom[0]; arm.rotation.z = D.armFrom[1]; }   // (the stance is laid over the arm where the reach left it)
-  a.riseK = Math.min(1, lt / FOE_DRAW.rise);
+  a.riseK = Math.min(1, lt / (L ? SALUTE.settle : FOE_DRAW.rise));
   if (D.from){
     const hk = lt / FOE_DRAW.hand;
     if (hk >= 1){ u.saber.position.copy(D.pos); u.saber.quaternion.copy(D.quat); D.from = null; }
@@ -157,6 +168,7 @@ let left = null;
 export function stepIn(e){
   const L = left; left = null;
   if (!L || !e || G.gt - L.gt > 1 || e.t.fly) return;
+  e.salutedAt = G.gt;   // (it has just shown you its own)
   e.state = 'chase'; e.st = 0; e.group.position.y = L.a.g.position.y; e.group.rotation.y = L.yaw;
   const A = L.a; if (!A.hold) return;
   e.stk = A.stk; e.rdk = A.rdk; e.hold = A.hold; e.thk = A.thk;
@@ -166,7 +178,7 @@ export function stepIn(e){
 export function endFoe(a){
   const D = a && a.draw;
   if (!D) return;
-  a.draw = null; liftHold(a); a.riseK = null;
+  a.draw = null; liftHold(a); a.riseK = null; a.salute = null;
   left = D.kind !== 'boss' && D.t > 0 ? { yaw: a.g.rotation.y, a, gt: G.gt } : null;
   if (D.kind === 'stand') return;
   if (D.kind === 'boss'){ fit(D.blades, 1); for (const [l, i] of D.lights) l.intensity = i; return; }
@@ -175,5 +187,5 @@ export function endFoe(a){
   if (u.saber && u.saber.parent !== D.home){ D.home.add(u.saber); u.saber.position.copy(D.pos); u.saber.quaternion.copy(D.quat); }
   fit(D.blades, 1);
   if (D.off) fit(D.off, 1);
-  if (u.weaponArm && !D.lit) u.weaponArm.rotation.copy(D.arm);
+  if (u.weaponArm && !D.armFrom) u.weaponArm.rotation.copy(D.arm);
 }

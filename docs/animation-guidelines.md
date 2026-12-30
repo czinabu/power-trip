@@ -391,7 +391,7 @@ troopers' body: foes, the squad, civilians).
   keep the arm's own angles. The chest turns until both hands reach the hilt (`reachRound`), so check a new two-handed pose on both.
 - A saber staff, a magnaguard and anyone behind a shield keep poses of their own (`hero: false`, `STAFF_STANCE`, `SHIELD_GUARD`).
 - **Before a duel** (`game/duel-draw.js`) the foe comes up into that same stance as they draw; one with no saber squares up in
-  their ready stance (`standFoe`). `stepIn` starts the real foe exactly as the scene left them.
+  their ready stance (`standFoe`). In a form with a flourish it lights the blade that way (below). `stepIn` starts the real foe exactly as the scene left them.
 - Nothing in a ready stance may read as a blow starting: no weapon above the chest, no quick moves.
 - `carry` is where the weapon arm rests between blows, and where a wind-up starts from (`carryOf`).
 - **Blocking** (`BLOCK_BODY`, by line): the weapon's own pose is the form's (above), or `BLOCK_POSE` in `data/duel.js` with no form. The body goes in behind
@@ -435,6 +435,12 @@ centre, Juyo's snap forward, Jar'Kai's second blade a beat behind the first. The
 - **Another grip:** a form plays in the grip it is drawn for (`SALUTE_GRIP`): Shien's is the reverse one.
 - Judge how fluid it is from a gif of every frame (`HZ=50 SMOOTH=1 FRAMES=1`): one that skips frames looks jerky whatever the pose does.
 - Film it from both sides, standing and with `RUN=1`: `node tools/shots/salutes.mjs <out> soresu`. Test: `npm run smoke:salute`.
+- **Duellists have the same ones** (`src/enemies/salute.js`): Inquisitors, form masters and bosses, as they draw in their entrance, and in a fight
+  as an answer to yours. They are read from `data/salutes.js` and put on the foe's body by `onFoe` (`enemies/form-poses.js`), so redraw one for the
+  hero and they get it. Who has which, and when one answers (one duellist, the nearest, out of reach, once in a while), is `FOE_SALUTE` there.
+  A foe's hilt hangs the other way up from the hero's, so a `wheel` finds its own way round to be under way as far as his (`W.as`).
+  Whatever the foe has to do ends it (`stands`), and it never makes a scene longer: it has to fit in `DRAW_BEAT` (`game/cutscene.js`).
+  Film: `node tools/shots/foe-salutes.mjs <out> juyo` (`PLAY=1` in a fight, `SCENE=1` through the scene's lens). Test: `npm run smoke:foe-salute`.
 
 ## The people you duel, in their own body
 

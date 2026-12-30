@@ -2,7 +2,7 @@
 // Entry point: imports every module in the original load order, then runs the main loop (tick) and exposes window.GAME.
 
 import './engine/fastmath.js';     // first of all: a fast Math.hypot (engine/fastmath.js)
-import { SALUTES, SALUTE } from './data/salutes.js';
+import { SALUTES, SALUTE, FOE_SALUTE } from './data/salutes.js';
 import './ui/crash-report.js';     // the net under everything after it: an error is caught and can be reported (ui/crash-report.js)
 import './engine/save-files.js';   // before anything reads localStorage: the active save file's keys (engine/save-files.js)
 import './ui/boot.js';   // first: the loading screen hears that the game's code is in (ui/boot.js)
@@ -556,6 +556,9 @@ Object.assign(window.GAME, { snatch: snatchApi, keepsake: keepsakeApi, throne: t
 Object.assign(window.GAME, { onSet: onSetFigures, calm: { on: calmOn, target: calmTarget, cfg: CALM_CFG } });   // the story's voice on set (game/onset.js) and the calm after a chapter (game/aftermath.js), for tests
 Object.assign(window.GAME, { popups: { push: pushPopup, up: popupUp, waiting: popupsWaiting, toast: upToast, banner: showBanner, cfg: POPUPS } });   // one pop-up at a time (ui/popups.js), for tests
 Object.assign(window.GAME, { sayFaces: facesNow, clearComms, updateComms, commsBusy, storyBeat, comms, doorState, calmOn, calmTarget, goThrough, doorDark, waitingUp, voteState });   // the story's voice lines (game/story.js), for tests
+import { answerSalute } from './enemies/salute.js';
+import { duelActor } from './game/duel-draw.js';
+import { setFoeForm } from './enemies/foeform.js';
 import { playScene, playOpening, playDuelIntro, playBossIntro, skipScene, sceneOn, shotInfo, shotNow, gapsNow } from './game/cutscene.js';
 Object.assign(window.GAME, { cutscene: { playScene, playOpening, playDuelIntro, playBossIntro, skipScene, sceneOn, shotInfo, shotNow, gapsNow }, places: { holdPicture, liftFade } });   // the cutscenes (game/cutscene.js), for tests
 Object.assign(window.GAME, { objectiveInfo, holdObjectiveView });
@@ -650,7 +653,7 @@ import { clearSquad } from './allies/squad.js';
 Object.assign(window.GAME, { cover: TROOPER_COVER, coverFight: COVER_FIGHT, trooperProg: { TROOPER_STORE, TROOPER_SKILLS } });
 window.GAME.squad.clearSquad = clearSquad;
 window.GAME.duelView = { glintsUp, bladeGlint, duelPlate, cueLevel, bladeDim };
-window.GAME.salutes = SALUTES; window.GAME.saluteRules = SALUTE;   // (tests and films: data/salutes.js)
+window.GAME.salutes = SALUTES; window.GAME.saluteRules = SALUTE; window.GAME.foeSaluteRules = FOE_SALUTE; window.GAME.answerSalute = answerSalute; window.GAME.duelActor = duelActor; window.GAME.setFoeForm = setFoeForm;   // (tests and films: data/salutes.js, enemies/salute.js)
 window.GAME.guard = { guardMeets, guardState, baitGuards, pvpOn };   // the soft directional block and the feint (player/jedi/guardline.js, enemies/duel.js)
 import { standInfo } from './ui/showcase.js';
 import { homeChapter } from './ui/home-view.js';

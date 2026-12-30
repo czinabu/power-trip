@@ -16,6 +16,7 @@ import { reachPose } from './mesh.js';
 import { TRUNK } from '../data/foe-trunk.js';
 import { clearFree, leastDeep, liftSword } from './arm-clear.js';
 import { formPose, formRun } from './form-poses.js';
+import { salutePose } from './salute.js';
 
 const damp = (a, b, dt, r) => a + (b - a) * (1 - Math.exp(-r * dt));
 const stanceOf = e => (e && e.ff && FOE_STANCE[e.ff]) || null;
@@ -53,7 +54,9 @@ export function updateStance(e, dt, on, line){
   const B = u.staff ? (e.ff ? STAFF_STANCE : null) : S;
   const read = e.blockLine && G.gt - e.blockAt < DUEL.read.hold, blocks = read || e.meet || e.arcFlash > 0.1;
   let pose = null, rate = STANCE_RATE.move;
-  if (S && u.saber && !cut && !lock && !loose(e, u, dt, on && !blocks)){
+  const own = e.salute && salutePose(e, u, dt, cut || lock || !!blocks);   // (lighting its blade, or answering you, its form's own way)
+  if (own){ pose = own; rate = 1e3; }
+  else if (S && u.saber && !cut && !lock && !loose(e, u, dt, on && !blocks)){
     if (on && blocks){ pose = formPose(e.ff, 'block', e.meet && e.meet.dir || blockDir(e, read ? e.blockLine : line === 'ready' ? guardLine(e) : line)); rate = read && e.blockLate ? STANCE_RATE.late : STANCE_RATE.block; }
     else if (on) pose = formPose(e.ff, line === 'ready' ? 'ready' : 'guard', line);
     else pose = runPose(e, u);
@@ -178,7 +181,7 @@ function layHold(e, u, chest){
   HP.identity(); for (n = s.parent; n !== el; n = n.parent) HP.premultiply(n.quaternion);
   HP.premultiply(el.quaternion).premultiply(a.quaternion).invert();
   HB.copy(h.blade).normalize().applyQuaternion(HP);
-  s.quaternion.slerp(HQ.setFromUnitVectors(DOWN, HB), k);
+  s.quaternion.slerp(HQ.setFromUnitVectors(DOWN, HB), e.salute && e.salute.S ? 1 : k);   // (a flourish turns the hilt in the fingers all the way)
   a.quaternion.premultiply(HQ.identity().slerp(h.knock, k));   // (still coming home from where a blade knocked it)
   h.put.copy(a.quaternion);
 }

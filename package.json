@@ -135,6 +135,7 @@
     "smoke:duel-aim": "node tools/smoke/duel-aim.mjs",
     "smoke:deaths": "node tools/smoke/deaths.mjs",
     "smoke:salute": "node tools/smoke/salute.mjs",
+    "smoke:foe-salute": "node tools/smoke/foe-salute.mjs",
     "smoke:kicks": "node tools/smoke/kicks.mjs",
     "smoke:no-shockwaves": "node tools/smoke/no-shockwaves.mjs",
     "smoke:duel-skill": "node tools/smoke/duel-skill.mjs",

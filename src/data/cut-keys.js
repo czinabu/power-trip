@@ -60,6 +60,7 @@ export const PLAIN_CUT = { maul: 'maul', pike: 'diagR', spear: 'diagR', commande
 export const CUT_LAY = {
   back: 0.24,        // s the weapon takes to leave the follow-through for its guard
   off: 0.2,          // s at the least from one side to the other as it is drawn back
+  both: [0.14, 0.12],   // m further in and further forward a two-handed cut ends
   meet: 0.5,         // where in the three keys the weapon points straight at whoever it is for
   fore: 0.26,        // m further out the fist goes when the blade is on the forearm
   oneEnd: { disruptor: 0, warspear: 0.5 },   // two-handed arms that strike with one end only, and the share of the slide their grips allow

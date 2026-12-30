@@ -13,6 +13,8 @@ import { DIR_LINE } from '../data/blocks.js';
 import { BLOCK_BOTH, READY_RUN } from '../data/idles.js';
 import { G } from '../state.js';
 import { reachPose } from './mesh.js';
+import { TRUNK } from '../data/foe-trunk.js';
+import { clearFree, leastDeep, liftSword } from './arm-clear.js';
 import { formPose, formRun } from './form-poses.js';
 
 const damp = (a, b, dt, r) => a + (b - a) * (1 - Math.exp(-r * dt));
@@ -190,6 +192,7 @@ export function holdBlock(e){
 export function heldAt(e){ e.hold.put.copy(e.group.userData.weaponArm.quaternion); }   // where meeting it has left the arm
 const _out = { b: 0 }, XAX = new THREE.Vector3(1, 0, 0);
 export function liftHold(e){
+  liftSword(e.group && e.group.userData);   // (what was laid over it comes off first)
   const h = e.hold; if (!h || !h.laid) return;
   h.laid = false;
   const u = e.group && e.group.userData; if (!u || !u.weaponArm || !u.saber) return;
@@ -206,6 +209,7 @@ export function liftHold(e){
    the hilt while the hilt is in reach. Both are a two-bone reach (enemies/mesh.js reachPose, as the staff's hands):
    the pose onto a spot by the shoulder, the grip onto the hilt's pommel. */
 const Qp = new THREE.Quaternion(), P = new THREE.Vector3(), D = new THREE.Vector3(), Z = new THREE.Vector3(), W = new THREE.Vector3(), out = { b: 0 };
+const OUT = new THREE.Vector3(-0.6, -0.7, 0.2);
 function pommel(u, a){
   a.parent.updateWorldMatrix(true, false); u.saber.updateWorldMatrix(true, false);
   a.parent.worldToLocal(u.saber.localToWorld(P.fromArray(TWO_HAND.at)));
@@ -294,7 +298,9 @@ export function stanceArms(o, u, dt){
   }
   // two hands: the pommel within reach of the off shoulder?
   const near = pommel(u, a).distanceTo(a.position);
-  o.thk = damp(o.thk || 0, o.twoHand && near < TWO_HAND.reach ? 1 : 0, dt, TWO_HAND.rate);
+  const free = near < TWO_HAND.reach && o.twoHand && leastDeep(a.position, W.copy(P).addScaledVector(across(a), -TWO_HAND.wrist), OUT) < TRUNK.letGo[o.thOn ? 1 : 0];   // (and not through its own body)
+  o.thOn = free;
+  o.thk = damp(o.thk || 0, free ? 1 : 0, dt, TWO_HAND.rate);
   if (o.thk > 0.001){
     W.copy(P).addScaledVector(across(a), -TWO_HAND.wrist);   // (the wrist sits behind the hilt, the fingers round it)
     // On a raised hilt the elbow opens outward instead of folding toward
@@ -332,6 +338,7 @@ export function stanceArms(o, u, dt){
     }
   }
   el.rotation.x = bend;
+  clearFree(u, a, el, o.clearK || 0, o.thk > 0.5);   // (round its own body, not through it)
   gripOff(u, a, el, dual, o.thk);
 }
 /* the free hand itself: open, or the closed one round what it holds, its fingers square to the hilt (enemies/mesh.js bareArm

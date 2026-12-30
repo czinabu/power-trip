@@ -264,7 +264,7 @@ const PROFILE = { ...PROFILE_MOD, sideLock, sideLockLine };   // (a side mission
 import * as MEDALS from './game/medals.js';
 import * as MEDAL_DATA from './data/medals.js';
 import { MISSIONS as MISSION_LIST } from './data/missions.js';
-import { SIDE_QUESTS as SIDE_ALL, SIDE_PREFIX as SIDE_PFX, sideQuest } from './data/side-quests.js';
+import { SIDE_QUESTS as SIDE_ALL, SIDE_PREFIX as SIDE_PFX, sideQuest, cutLevel } from './data/side-quests.js';
 import { missionById as defById, randomArcadeId } from './data/arcade.js';
 import { weeklyRemixId, remixIdFor, REMIX_POOL } from './data/remixes.js';
 import { infiltrateInfo } from './game/infiltrate.js';
@@ -610,7 +610,7 @@ Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: (
   jungle: MISSIONS.order66.level, shipyard: { ...LEVELS[0], layout: 'shipyard', arena: 84 }, garrison: MISSIONS.killhouse.level, frigate: MISSIONS.chipfiles.level,   // (the ARC trooper's story: data/campaign-trooper.js)
   kamino: MISSIONS.drowned.level, chipworks: MISSIONS.chipworks.level, warcamp: MISSIONS.warcamp.level, canyon: MISSIONS.hunt.level, relay: MISSIONS.broadcast.level,
   barge: MISSIONS.gallows.level, holdfast: MISSIONS.holdfast.level, citadel: { ...LEVELS[2], layout: 'citadel', arena: 64 },
-  ...Object.fromEntries(Object.keys(RECUTS).map(k => [k, sideQuest(SIDE_PFX + k).level])),   // the calls for aid's own plans (data/recuts.js)
+  ...Object.fromEntries(Object.keys(RECUTS).map(k => [k, cutLevel(k)])),   // the calls for aid's own plans, and Six's (data/recuts.js)
   meltworks: MISSIONS.meltworks.level, ironroad: MISSIONS['iron-road'].level, sithGate: MISSIONS['gate-heart'].level, destroyer: MISSIONS['gate-warship'].level,
   ...Object.fromEntries(ALL_WINGS.map(({ W }) => [W.level.layout, W.level])),   // every hub's wings: the temple's, the citadel's… (data/hub.js)
   run: RUN_LEVEL,

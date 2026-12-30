@@ -33,12 +33,12 @@ jobs:
           - { name: co-op runs, suites: 'smoke:coop smoke:coop-run smoke:coop-allies smoke:coop-teamup smoke:teamup smoke:score smoke:coop-lastblow smoke:coop-warship smoke:vexis smoke:tessaril' }
           - { name: final bosses, suites: 'smoke:lastblow smoke:coop-vexis smoke:after-you smoke:battalion-grows smoke:kesh smoke:duel-step smoke:tessaril-count' }
           - { name: the valley, suites: 'smoke:valley smoke:finish-shot smoke:duel-footwork smoke:duel-skill smoke:mopup smoke:quiet smoke:runin smoke:sandbox-duel' }
-          - { name: the Marshal, suites: 'smoke:foe-lines smoke:foe-strafe smoke:marshal smoke:coop-marshal smoke:coop-keepsakes smoke:padawan smoke:tavi smoke:tavi-early' }
+          - { name: the Marshal, suites: 'smoke:foe-lines smoke:foe-strafe smoke:marshal smoke:coop-marshal smoke:coop-keepsakes smoke:padawan smoke:tavi smoke:tavi-early smoke:seven' }
           - { name: Darth Kharel and the wilds, suites: 'smoke:kharel smoke:coop-kharel smoke:bounty smoke:wilds smoke:true-cuts smoke:wood smoke:no-shockwaves smoke:kicks' }
-          - { name: the Magistrate, suites: 'smoke:magistrate smoke:coop-magistrate smoke:assignments smoke:curios smoke:apprentice-look smoke:lamp smoke:quiet-ship smoke:other-door smoke:ash-road smoke:seven' }
+          - { name: the Magistrate, suites: 'smoke:magistrate smoke:coop-magistrate smoke:assignments smoke:curios smoke:apprentice-look smoke:lamp' }
           - { name: co-op story and saves, suites: 'smoke:coop-campaign smoke:coop-mission smoke:files smoke:one-save smoke:prizes smoke:returns smoke:battalion smoke:brothers smoke:kesh-turn' }
           - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-silent smoke:coop-three smoke:coop-four smoke:coop-teachings smoke:coop-commend smoke:coop-citadel-rise smoke:coop-sith smoke:kheldar' }
-          - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:keepsakes smoke:warship smoke:jedi-path smoke:duel-aim smoke:mando-foes' }
+          - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:keepsakes smoke:warship smoke:jedi-path smoke:duel-aim smoke:mando-foes smoke:ash-road' }
           - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:moments smoke:speeder smoke:orvane-pirates' }
           - { name: the story, suites: 'smoke:closes smoke:rook smoke:kheldar-con smoke:scene-space smoke:say smoke:citadel-rise smoke:shoto' }
           - { name: the way home, suites: 'smoke:way-home smoke:camera smoke:orvane-crust smoke:block-dirs smoke:foe-swings' }
@@ -46,7 +46,7 @@ jobs:
           - { name: menus and settings, suites: 'smoke:menus smoke:cursor smoke:settings smoke:start smoke:crash smoke:hud smoke:bodies smoke:orvane' }
           - { name: home and worlds, suites: 'smoke:home-story smoke:coop-home-story smoke:tavi-home smoke:flight smoke:coop-flight' }
           - { name: valley places, suites: 'smoke:valley-places smoke:last-ferry smoke:open-door smoke:force-grand smoke:force-climb smoke:sith-powers smoke:not-yet' }
-          - { name: the temple, suites: 'smoke:temple smoke:coop-temple smoke:coop-temple-walk smoke:hitches smoke:deaths smoke:salute smoke:foe-salute' }
+          - { name: the temple, suites: 'smoke:temple smoke:coop-temple smoke:coop-temple-walk smoke:hitches smoke:deaths smoke:salute smoke:foe-salute smoke:quiet-ship smoke:other-door' }
           - { name: portraits and photos, suites: 'smoke:portrait smoke:photo smoke:routes smoke:leap smoke:brutes smoke:armor-bite smoke:runner smoke:foe-mix' }
     name: ${{ matrix.name }}
     steps:

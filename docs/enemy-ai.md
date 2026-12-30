@@ -74,6 +74,10 @@ Troopers move with the hero's ground handling and legs, so they read as people r
   seconds. One gunner a frame looks. It shoots over whatever stands lower than the chest, holds its fire for a moment while another
   foe is in the line, and never fires into a wall at its own muzzle. With no such place it hides, then flanks. The ARC trooper's
   enemies take cover first (`coverfight.js`), and a side with its own way of fighting keeps it.
+- **Strafing** (`src/enemies/strafe.js`, a row per kind in `FOE_STRAFE`, `src/data/foe-strafe.js`): nobody in attack range stands
+  still. Each kind sidesteps to its own rhythm and pace between attacks, and shooters go on doing it as they aim (or plant for the
+  shot, as a marksman does) and after it. A blade keeps still while it winds up and while it stands open after a swing: that is your
+  tell and your opening. Duellists have their form's footwork instead (`FEET`). A new kind of enemy needs a row. Test: `npm run smoke:foe-strafe`.
 - **After anybody else** (`src/enemies/route.js`): the flow field leads to this browser's hero only. A foe after a co-op partner, a
   squadmate or a mission's goal walks a route of its own, one search a frame between them all. Ask `wayTo`, never `navSteer`, for a foe.
 - **Cutting you off** (`src/enemies/intercept.js`, `ENGAGE.cutOff`): a blade after a running hero makes for where he will be, at no more speed.

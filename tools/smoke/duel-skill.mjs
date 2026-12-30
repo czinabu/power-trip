@@ -11,10 +11,12 @@ let bad = 0;
 const setup = () => {
   const { G, player } = GAME;
   G.loadout = ['niman', null, null]; GAME.switchStance('niman', true); G.stance = 'niman';
+  // always the same foe: left to chance it may be a Soresu one, whose guard two cuts don't tire
+  G.sbFoeForm = 'niman'; G.sbFoeRank = 'adept';
   T.duellist = (opts = {}) => {
     for (const o of [...GAME.enemies]) o.dead = true;
     T.step(100); T.put(0, 0); G.yaw = 0;
-    GAME.spawnEnemy('acolyte', T.P().clone().set(0, 0, 2), { form: 'niman', rank: 'knight', ...opts }); const e = GAME.enemies.at(-1);
+    GAME.spawnEnemy('acolyte', T.P().clone().set(0, 0, 2), opts); const e = GAME.enemies.at(-1); T.need(e.ff === 'niman', 'the duellist came in another form: ' + e.ff);
     e.hp = e.maxHp = 1e5; T.until(() => e.state !== 'spawn', 400); e.aiHold = true; e.home = { x: 0, z: 2 };
     return e;
   };

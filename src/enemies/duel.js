@@ -388,8 +388,9 @@ export function cleanupDuel(e){
   if (e.formTag){ e.formTag.material.map.dispose(); e.formTag.material.dispose(); e.formTag = null; }   // (it rides the body, which goes with it)
 }
 
+// (short and slim, close in to the body: it says which side, and stays out of the way of the blades)
 function makeGuardArc(e){
-  const geo = new THREE.RingGeometry(0.82, 0.95, 18, 1, -0.95, 1.9);
+  const geo = new THREE.RingGeometry(0.75, 0.805, 16, 1, -0.45, 0.9);
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.4, side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   m.position.set(0, 1.35, 0.3);

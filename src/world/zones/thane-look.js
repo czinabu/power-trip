@@ -66,15 +66,15 @@ export const THANE_LOOKS = {
   cage(p, L){
     const { m } = L, { hx, hz, h } = p; L.body(B(hx * 2, 0.34, hz * 2, 0, 0.36, 0), m.woodD, p.x, 0, p.z); const S = L.S; for (const s of [-1, 1]) S(B(hx * 2.3, 0.24, 0.26, 0, 0.12, s * hz * 0.7), m.metalD);
     S(B(hx * 2.04, 0.2, hz * 2.04, 0, h, 0), m.metalD, thin); for (const a of [-1, 1]) for (const b of [-1, 1]) S(B(0.22, h, 0.22, a * hx, h / 2 + 0.2, b * hz), m.metalD, thin); const n = Math.round(hx * 2 / 0.62), q = Math.round(hz * 2 / 0.62);
-    for (let i = 1; i < n; i++) for (const s of [-1, 1]) S(B(0.08, h - 0.4, 0.08, -hx + i * hx * 2 / n, h / 2 + 0.3, s * hz), m.metal, thin); for (let i = 1; i < q; i++) for (const s of [-1, 1]) S(B(0.08, h - 0.4, 0.08, s * hx, h / 2 + 0.3, -hz + i * hz * 2 / q), m.metal, thin); S(B(hx * 2, 0.12, 0.14, 0, h * 0.55, hz), m.metalD, thin); S(B(0.5, 0.6, 0.24, 0, h * 0.55, hz + 0.06), m.gold);
+    for (let i = 1; i < n; i++) S(B(0.08, h - 0.4, 0.08, -hx + i * hx * 2 / n, h / 2 + 0.3, -hz), m.metal, thin); for (let i = 1; i < q; i++) for (const s of [-1, 1]) S(B(0.08, h - 0.4, 0.08, s * hx, h / 2 + 0.3, -hz + i * hz * 2 / q), m.metal, thin);   // (the front is a door, and it falls: game/thane-hunt.js)
   },
   campfire(p, L){ const { m } = L, R = rng(p.s); L.body(C(0.5, 0.7, 0.2, 0, 0.08, 0, 9), m.dark, p.x, 0, p.z); const S = L.S; for (let i = 0; i < 9; i++){ const a = i / 9 * PI * 2; S(new THREE.DodecahedronGeometry(0.2 + R() * 0.08, 0).translate(Math.cos(a) * 0.78, 0.1, Math.sin(a) * 0.78), m.rockD); } for (const a of [0.3, 1.4, 2.5]) S(C(0.08, 0.1, 1.2, 0, 0, 0, 6).rotateX(PI / 2 - 0.25).rotateY(a).translate(0, 0.24, 0), m.woodD); for (const [r, h, x] of [[0.34, 1.2, 0], [0.2, 0.8, 0.2]]) S(turned([[0, 0], [r, h * 0.25], [r * 0.6, h * 0.6], [0, h]], 6).translate(x, 0.2, 0), m.fire, flat); for (let i = 0; i < 4; i++) S(C(0.3, 0.34, 2, 0, 0, 0, 8).rotateZ(PI / 2).rotateY(i * PI / 2 + 0.4).translate(Math.sin(i * PI / 2 + 0.4) * 3, 0.28, Math.cos(i * PI / 2 + 0.4) * 3), m.wood); },
   feller(p, L){
     const { m, K } = L, g = L.pal, [tl, tr, body, cab, mast] = FELLER, bx = ([x, y, z, hx, h, hz], k = 0) => block(hx + k, h, hz + k, { r: 0.4, batter: 0.12, lip: 0.1 }).translate(x, y, z);
     L.body(bx(body), m.imp, p.x, 0, p.z); const S = L.S; for (const t of [tl, tr]){ S(bx(t), m.impD); for (let z = -8; z <= 8; z += 1.3) S(B(3.7, 0.3, 0.5, t[0], 3.45, z), m.metalD, flat); for (let z = -7; z <= 7; z += 3.5) for (const s of [-1, 1]) S(C(1.2, 1.2, 0.3, 0, 0, 0, 12).rotateZ(PI / 2).translate(t[0] + s * 1.75, 1.6, z), m.metal, flat); }
-    S(bx(cab), m.impM); S(B(8.6, 1.5, 0.3, 0, 10.6, -0.7), m.lamp, flat); S(bx(mast), m.metalD); S(bar([-3.2, 15.6, -4], [0, 15, -3], 1.4), m.metalD); S(bar([0, 14.8, -2], [0, 14.6, -21], 2, 1.6), m.imp); S(bar([-3.2, 16.6, -4], [0, 15.4, -20], 0.3), m.metal, flat);
-    // the saw: a disc as tall as a house, held out in front on its edge
-    const T = q => q.translate(0, 7.4, -22); S(T(C(6.6, 6.6, 0.24, 0, 0, 0, 40).rotateX(PI / 2)), m.metal); for (let i = 0; i < 30; i++) S(T(new THREE.ConeGeometry(0.5, 1.1, 3).translate(0, 7, 0).rotateZ(i / 30 * PI * 2)), m.metal, flat); S(T(C(1.6, 1.6, 0.9, 0, 0, 0, 16).rotateX(PI / 2)), m.red); for (const s of [-1, 1]) S(bar([s * 0.9, 14.6, -21], [s * 0.9, 7.4, -22], 0.6), m.impD);
+    S(bx(cab), m.impM); S(bx(mast), m.metalD); S(bar([-3.2, 15.6, -4], [0, 15, -3], 1.4), m.metalD); S(bar([0, 14.8, -2], [0, 14.6, -21], 2, 1.6), m.imp); S(bar([-3.2, 16.6, -4], [0, 15.4, -20], 0.3), m.metal, flat);
+    // (its saw and its lamps are game/thane-hunt.js's: they can be broken)
+    for (const s of [-1, 1]) S(bar([s * 0.9, 14.6, -21], [s * 0.9, 7.4, -22], 0.6), m.impD);
     for (const s of [-1, 1]){ S(C(0.7, 0.8, 5, s * 3.4, 10.2, 6, 9), m.metalD); S(C(0.86, 0.86, 0.5, s * 3.4, 12.6, 6, 9), m.metal); for (let i = 0; i < 4; i++) S(B(0.2, 1.4, 2.4, s * 5.72, 5.2, -4.6 + i * 3), i % 2 ? m.red : m.impD, flat); } void K; void g;
   },
   rootarch(p, L){

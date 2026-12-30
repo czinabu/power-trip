@@ -25,11 +25,13 @@ import { choir, hanging } from './ways/choir.js';
 import { turned } from './ways/turned.js';
 import { drill } from './ways/drill.js';
 import { pirate } from './ways/pirate.js';
+import { trapper, freeHounds, netsAway } from './ways/trapper.js';
+import { drawNet } from '../player/netted.js';
 import { endMarks } from './ways/marks.js';
 import { squadIn } from '../allies/squad.js';
 import { inLine } from './line.js';
 
-const SIDES = { purge, choir, turned, drill, pirate }, KEYS = Object.keys(SIDES);
+const SIDES = { purge, choir, turned, drill, pirate, trapper }, KEYS = Object.keys(SIDES);
 const states = new Map();   // hero → { side: what it is up to with them }
 const ALL = Object.fromEntries(KEYS.map(k => [k, []])), L = [];   // everyone of a side who takes part · ...and is after one hero
 let clock = 0;
@@ -56,6 +58,7 @@ function stateOf(h, k){
 const haste = (h) => 1 / (1 + WITH_SQUAD.each * Math.min(squadIn(h.pos.x, h.pos.z, WITH_SQUAD.near), WITH_SQUAD.most));
 
 export function updateWays(dt){
+  freeHounds();
   let any = false;
   for (const e of enemies) if (e.way && !e.net){
     any = true;
@@ -149,6 +152,7 @@ export function drawWays(dt){
     W.pose(e, m, dt, G.gt - (e.wmAt || 0));
   }
   if (any) for (const k of KEYS) if (SIDES[k].frame) SIDES[k].frame(dt);
+  drawNet(); if (!any && drawn) netsAway();
   if (any || drawn) endMarks();   // (whatever none of them asked for this frame is put away)
   drawn = any;
 }

@@ -9,6 +9,7 @@
      THE TURNED   fight the way your own squad does: one covers, the others move, and a man down is picked up
      THE DRILL    fires by numbers: a rank, on the beat, one bolt after another down the line
      THE PIRATES  rush in as a crowd while one of them robs you and runs with it, and they all run when their captain does
+     THE TRAPPERS throw nets to take you alive, and whistle up hounds that turn on them when their leader falls
 
    How each is fought, and every number of it, is data/ways.js; enemies/ways.js and enemies/ways/ run it.
 
@@ -51,7 +52,7 @@ export const PIRATES = { way: 'pirate', any: HIDE, grunt: { ...HIDE, model: 'sco
 
 // THE TRAPPERS OF THANE (data/zone-thane.js): paid by the head. Hide, fur and green cloth over old armour, and a hat against the drip
 const PELT = { color: 0x7c5c3c, eye: 0xd8f07a, cloth: 0x44582c }, MOSS = { color: 0x586440, eye: 0xd8f07a, cloth: 0x6a4a2c };
-export const TRAPPERS = { any: PELT, grunt: { ...PELT, model: 'scout', garb: { kit: 2, v: 0, hat: 'band' } }, blaster: { ...MOSS, model: 'grenadier', garb: { kit: 2, v: 0, hat: 'goggles' } },
+export const TRAPPERS = { way: 'trapper', any: PELT, grunt: { ...PELT, model: 'scout', garb: { kit: 2, v: 0, hat: 'band' } }, blaster: { ...MOSS, model: 'grenadier', garb: { kit: 2, v: 0, hat: 'goggles' } },
   grenadier: { ...PELT, model: 'grenadier', garb: { v: 0, hat: 'band' } }, sniper: { ...MOSS, model: 'scout', garb: { kit: 2, hat: 'goggles' } }, brute: { ...PELT, model: 'heavy', garb: { kit: 1, v: 0 } },
   officer: { ...MOSS, model: 'officer', color: 0x4a3624, cloth: 0xc8b088, garb: { cap: false, kit: 1 } } };
 
@@ -71,6 +72,7 @@ export const FACTIONS = [
   { key: 'choir', name: 'THE HOLLOW CHOIR', short: 'CHOIR', look: CHOIR, how: 'never take cover, and will not fall while one of them sings' },
   { key: 'drill', name: 'THE DRILL DROIDS', short: 'DRILL', look: DRILL, how: 'form a rank and fire down the line on a count' },
   { key: 'pirate', name: 'THE PIRATES', short: 'PIRATES', look: PIRATES, how: 'rush you as a crowd, rob you and run, and lose heart when their captain does' },
+  { key: 'trapper', name: 'THE TRAPPERS', short: 'TRAPPERS', look: TRAPPERS, how: 'throw nets to take you alive, and whistle up hounds that turn on them when their leader falls' },
   { key: 'iron', name: 'THE IRON GUARD', short: 'IRON GUARD', look: IRON, how: 'fight by their officer\'s orders, and run when he falls' },
   { key: 'red', name: 'THE CRIMSON GUARD', short: 'CRIMSON GUARD', look: RED, how: 'fight by their officer\'s orders, and run when he falls' },
 ];

@@ -24,6 +24,7 @@ import { TYTHON_LIFE } from './zone-tython.js';
 import { KESH_LIFE, SIZE as KESH_SIZE } from './zone-kesh.js';
 import { KHELDAR_QUESTS, AFTER as KHELDAR_AFTER } from './kheldar-quests.js';
 import { KHELDAR_LIFE, SIZE as KHELDAR_SIZE } from './zone-kheldar.js';
+import { THANE_QUESTS, AFTER as THANE_AFTER } from './thane-quests.js';
 import { THANE_LIFE, SIZE as THANE_SIZE } from './zone-thane.js';
 import { KESH_QUESTS, AFTER as KESH_AFTER } from './kesh-quests.js';
 import { ORVANE_LIFE, SPEEDER_AT, SIZE as ORVANE_SIZE } from './zone-orvane.js';
@@ -298,7 +299,7 @@ export const ZONES = {
     name: 'THE HIGH FOREST OF THANE', place: 'THANE', short: 'THE HIGH FOREST',
     blurb: 'A road hung between the great cedars, eighty feet up. The trappers underneath have never looked.',
     opensAfter: 'exegol',
-    size: THANE_SIZE, chunk: 48, seed: 7205, far: true, life: THANE_LIFE, foeLook: TRAPPERS,
+    size: THANE_SIZE, chunk: 48, seed: 7205, far: true, life: { ...THANE_LIFE, quests: THANE_QUESTS, after: { quest: 'worth', threat: THANE_AFTER.threat } }, foeLook: TRAPPERS,
     level: { name: 'OPEN ZONE — THE HIGH FOREST OF THANE', sub: 'Stay up where you can. The shuttle takes you home.', arena: THANE_SIZE, layout: 'zoThane', waves: [], hazards: {} },
     spawn: [0, 199, Math.PI],
     districts: [

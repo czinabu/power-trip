@@ -5,7 +5,6 @@
 // WAVE MUTATORS — a single modifier rolled per wave (from wave 3) for variety. Wired into the relevant systems via G.mut.
 export const MUTATORS = [
   { id:'berserk',  name:'BERSERK',     col:'#ff6a4a', tip:'enemies move & strike faster' },
-  { id:'volatile', name:'VOLATILE',    col:'#ff9a3a', tip:'enemies erupt on death' },
   { id:'swarm',    name:'SWARM',       col:'#ffd24a', tip:'a tide of grunts' },
   { id:'marksmen', name:'MARKSMEN',    col:'#7fd4ff', tip:'more blasters · faster bolts' },
   { id:'ironhide', name:'IRONHIDE',    col:'#9cc8e8', tip:'reinforced — tougher to kill' },

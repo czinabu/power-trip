@@ -22,6 +22,14 @@ export const MIRROR_DIR = { R: 'L', HR: 'HL', LR: 'LL', L: 'R', HL: 'HR', LL: 'L
 // where each of a duellist's cuts comes from (data/duel.js FOE_CUTS)
 export const CUT_FROM = { flatR: 'R', flatL: 'L', diagR: 'HR', diagL: 'HL', overhead: 'H', riseR: 'LR', riseL: 'LL', sweepLo: 'Lo', thrust: 'T', spin: 'L', slam: 'H' };
 
+/* THE WAY A FOE'S CUT REALLY COMES IN, and how high up you it lands (m): what the strike mark is drawn from (jedi/guardline.js).
+   Measured on every foe and form by tools/shots/foe-swings.mjs ("way", "high"), so it lies on the weapon's own path: a flat
+   cut falls a little, and a sweep at the legs comes along the floor from your right. After a change to a cut, run it again. */
+export const BLOW_WAY = {
+  R: { ang: 16, high: 1.72 }, HR: { ang: 47, high: 1.72 }, H: { ang: 88, high: 2.04 }, HL: { ang: 132, high: 1.95 }, L: { ang: 165, high: 1.72 },
+  LL: { ang: 219, high: 1.77 }, LR: { ang: 323, high: 1.95 }, Lo: { ang: 355, high: 0.45 }, T: { ang: 0, high: 1.58 },
+};
+
 const OUT = [0.9, -0.1, -0.3], ACROSS = [0.7, -0.4, -0.5], UNDER = [0.6, -0.75, -0.25];
 export const COVERS = {
   // THE FENCE: the blade standing up from the fist (regular grip)

@@ -1,5 +1,5 @@
 """The clay studio: every body gets this light, this lens and this height.
-python -I studio.py <body.blend> <outdir> <name> [--views front,back,...] [--mask] [--w 620] [--h 1100] [--samples 40]
+python -I studio.py <body.blend> <outdir> <name> [--views front,back,...] [--mask] [--normal picture.png] [--wire] [--w 620] [--h 1100] [--samples 40]
 
 A body file holds meshes that stand on z = 0, face -Y and are HEIGHT tall. A mesh whose name starts with "shorts" is drawn darker.
 --mask draws plain white shapes on black, for silhouettes and measuring (a second pass "arms" is not needed: the pose keeps them clear)."""
@@ -28,6 +28,16 @@ def clay(name, grey):
     p.inputs['Specular IOR Level'].default_value = .3
     return m
 
+def carved(m, png):
+    """The fine skin written down in a picture (light.py), read back by the light mesh."""
+    n = m.node_tree; t = n.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(png); t.image.colorspace_settings.name = 'Non-Color'
+    k = n.nodes.new('ShaderNodeNormalMap'); k.uv_map = 'UVMap'; n.links.new(t.outputs[0], k.inputs['Color']); n.links.new(k.outputs[0], n.nodes['Principled BSDF'].inputs['Normal'])
+
+def wired(m):
+    """Its triangles drawn on it, as lines half a millimetre wide."""
+    n = m.node_tree; w = n.nodes.new('ShaderNodeWireframe'); w.inputs[0].default_value = .0005; x = n.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; p = n.nodes['Principled BSDF']; c = tuple(p.inputs['Base Color'].default_value)
+    x.inputs[6].default_value = c; x.inputs[7].default_value = (.012, .02, .05, 1); n.links.new(w.outputs[0], x.inputs[0]); n.links.new(x.outputs[2], p.inputs['Base Color'])
+
 def flat(v):
     m = bpy.data.materials.new('mask'); m.use_nodes = True; n = m.node_tree
     e = n.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (v, v, v, 1)
@@ -35,7 +45,7 @@ def flat(v):
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument('blend'); a.add_argument('out'); a.add_argument('name')
-    a.add_argument('--views', default=','.join(FULL)); a.add_argument('--mask', action='store_true')
+    a.add_argument('--views', default=','.join(FULL)); a.add_argument('--mask', action='store_true'); a.add_argument('--normal'); a.add_argument('--wire', action='store_true')
     a.add_argument('--w', type=int, default=620); a.add_argument('--h', type=int, default=1100); a.add_argument('--samples', type=int, default=40)
     a = a.parse_args(sys.argv[1:])
     bpy.context.preferences.filepaths.use_scripts_auto_execute = False
@@ -45,9 +55,12 @@ def main():
         if o.type in ('LIGHT', 'CAMERA'): bpy.data.objects.remove(o)
         elif o.name.startswith('rest'): o.hide_render = True
     skin, cloth, belt = (flat(1),) * 3 if a.mask else (clay('skin', .27), clay('shorts', .055), clay('band', .03))
+    light = clay('light', .27) if a.normal and not a.mask else skin
+    if a.normal and not a.mask: carved(light, a.normal)
+    if a.wire and not a.mask: [wired(m) for m in {skin, cloth, belt, light}]
     for o in bpy.data.objects:
         if o.type == 'MESH' and not o.hide_render:
-            o.data.materials.clear(); o.data.materials.append(belt if o.name.startswith('shorts band') else cloth if o.name.startswith('shorts') else skin)
+            o.data.materials.clear(); o.data.materials.append(belt if o.name.startswith('shorts band') else cloth if o.name.startswith('shorts') else light if o.name.startswith('light') else skin)
             o.data.shade_smooth()
     w = bpy.data.worlds.new('studio'); sc.world = w; w.use_nodes = True
     n = w.node_tree; bg = n.nodes['Background']

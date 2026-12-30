@@ -39,6 +39,18 @@ BONES = dict(
     neck=[(.0, 1)], head=[(.1, 1), [(0, -.06, 1.70), (0, -.08, 1.66)], [(.04, 0, 1.72), (.05, 0, 1.70)]], clavicle=[(.35, .92), [(.08, .085, 1.44), (.13, .07, 1.46)]],
     upperarm=[(.06, 1)], thigh=[(.10, 1), [(.12, 0, .93), (.15, .01, .90)]])
 
+SKULL = dict(under=1.602, rise=.36, chin=-.15, ease=.034)      # a slanting plane from under his chin to the base of his skull: all above it goes with the head alone, so a turned head never pulls his face about
+def with_head(P, W, h):
+    k = np.clip((P[:, 2] - SKULL['under'] - SKULL['rise'] * (P[:, 1] - SKULL['chin'])) / SKULL['ease'] + 1, 0, 1); k = (k * k * (3 - 2 * k))[:, None]; W = W * (1 - k); W[:, h] += k[:, 0]; return W
+
+def trim(W, floor=.05):
+    """Heat leaves long thin tails: an arm that pulls at his breastbone by a hundredth part. Every share is lowered by the same little, then by the fourth largest, so that three bones a point are left,
+    and those made whole again. Nothing is cut off anywhere, so no crease comes of it."""
+    W = np.clip(W - floor, 0, None); W = W / W.sum(1, keepdims=True); W = np.clip(W - np.sort(W, 1)[:, -4:-3], 0, None); return W / W.sum(1, keepdims=True)
+def four(W):
+    """Four joints a point is all a game reads. Simply dropping the others leaves creases where the fourth and the fifth change places, so the four are lowered by the fifth: it is gone just as it takes over."""
+    k = np.argsort(-W, 1)[:, :5]; w = np.take_along_axis(W, k, 1); w = w[:, :4] - w[:, 4:]; o = np.zeros_like(W); np.put_along_axis(o, k[:, :4], w / w.sum(1, keepdims=True), 1); return o
+
 def carried(S, segs, k=1.):
     """Heat from the bones, spread over the skin (Baran and Popovic's bone heat): every point is warmed by the bone nearest to it, the more the nearer it is."""
     D = np.stack([np.min([np.linalg.norm(S.P - (a + np.clip(((S.P - a) @ (b - a)) / max((b - a) @ (b - a), 1e-9), 0, 1)[:, None] * (b - a)), axis=1) for a, b in L], 0) for L in segs], 1)
@@ -60,7 +72,7 @@ class Rig:
         if heat: W = carried(s.S, seg, heat)
         # both sides alike
         i = cKDTree(s.P).query(s.P * [-1, 1, 1])[1]; other = [s.main.index(n[:-1] + ('R' if n[-1] == 'L' else 'L')) if n[-2:] in ('.L', '.R') else j for j, n in enumerate(s.main)]
-        s.W0 = (W + W[i][:, other]) / 2; s.names, s.of = list(s.main), {}; s.W = s.split(s.W0)
+        s.W0 = trim(with_head(s.P, (W + W[i][:, other]) / 2, s.main.index('head'))); s.names, s.of = list(s.main), {}; s.W = s.split(s.W0)
         s.dress(z, world)
     def dress(s, z, world):
         """His shorts brought back from the standing body to the modelling pose, riding on the skin under them; and the skin they cover left out, so none of it shows through when he moves."""
@@ -68,12 +80,16 @@ class Rig:
         at = np.empty_like(C)
         for j in range(len(C)):          # the patch of skin round about says how it turned on the way
             a, b = stood[i[j]], P2[i[j]]; a0, b0 = w[j] @ a, w[j] @ b; u, _, v = np.linalg.svd(((a - a0) * w[j][:, None]).T @ (b - b0)); g = np.diag([1, 1, np.sign(np.linalg.det(v.T @ u.T))]); at[j] = b0 + v.T @ g @ u.T @ (C[j] - a0)
-        s.shorts = at; s.shortsT = np.array([(f[0], f[k], f[k + 1]) for f in F for k in range(1, len(f) - 1)])
-        d, i = cKDTree(s.P).query(at, 6); w = 1 / (d + .004); s.shortsW = (s.W[i] * (w / w.sum(1, keepdims=True))[..., None]).sum(1)
+        s.shorts = at; s.shortsT = np.array([(f[0], f[k], f[k + 1]) for f in F for k in range(1, len(f) - 1)]); s.cloth = int(z['cloth']) if 'cloth' in z else None
+        d, i = cKDTree(s.P).query(at, 24); w = (1 - (d / d[:, -1:]) ** 2) ** 2 * ((s.P[i, 0] * at[:, :1] > 0) | (abs(at[:, :1]) < .006)); s.shortsW = (s.W[i] * (w / w.sum(1, keepdims=True))[..., None]).sum(1)      # a wide, soft patch, so that a hem bends as one line
         # covered: inside all three edges by a centimetre and a half, seen on the standing body
         H = 1.85; near = T.query(C)[1]; one = stood[cKDTree(P2).query(s.P)[1]]; arm = sum(s.W0[:, s.main.index(n)] for n in s.main if n[:-2].rstrip('123') in ('forearm', 'hand', *FINGERS)); hx = .1; out = lambda p, q, n: ((p - q) @ np.array(n)) / np.linalg.norm(n)
         under = (out(one, [0, 0, .5546 * H], [0, .117, 1]) < -.015) & (arm < .3)
         for k in (1, -1): under &= (one[:, 0] * k < 0) | (out(one, [hx * k, 0, .452 * H], [.20 * k, -.25, -1]) < -.015)
+        if 'skinUV' in z:      # the light body: its points are his own, so their weights are known
+            i = z['skinOne']; T3 = z['skinT']; T3 = T3[~under[i][T3].all(1)]; keep = np.unique(T3); new = np.full(len(i), -1); new[keep] = np.arange(len(keep)); s.skinW, s.skinT, s.picture = s.W[i][keep], new[T3], z['picture'].tobytes()
+            for k in ('skin', 'skinN', 'skinUV', 'skinTan'): setattr(s, k, np.array(z[k], float)[keep])
+            s.full = s.skinW, s.shortsW; s.skinW, s.shortsW = four(s.skinW), four(s.shortsW); return
         # what is drawn: the lighter skin, its shading from the finest one, its weights from the points round about
         s.skin = world(z['light']); T3 = z['lightT']; d, i = cKDTree(P2).query(s.skin, 4); w = 1 / (d + 1e-4) ** 2; s.skinN = unit((unit(z['N2'])[i] * w[..., None]).sum(1)); d, i = cKDTree(s.P).query(s.skin, 6); w = 1 / (d + .003) ** 2
         s.skinW = (s.W[i] * (w / w.sum(1, keepdims=True))[..., None]).sum(1); u = under[i[:, 0]]; T3 = T3[~u[T3].all(1)]; keep = np.unique(T3); new = np.full(len(s.skin), -1); new[keep] = np.arange(len(keep)); s.skin, s.skinN, s.skinW, s.skinT = s.skin[keep], s.skinN[keep], s.skinW[keep], new[T3]

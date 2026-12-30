@@ -52,7 +52,7 @@ function read(geo, weigh){
   const out = { cells, trunk, lo, hi }; READ.set(geo, out); return out;
 }
 
-/* R: the rig. meshes: [{ geo, weigh }] he is drawn with (body.js fitBody). group(parent, at): makes a joint to measure from.
+/* R: the rig. meshes: [{ geo, weigh, hung }] he is drawn with (body.js fitBody; hung: belt gear, which doesn't widen the trunk). group(parent, at): makes a joint to measure from.
    Returns { name: [jointA, jointB, rA, rB] } */
 export function bodyShape(R, meshes, group){
   const reads = meshes.map(m => read(m.geo, m.weigh)), shape = {};
@@ -70,9 +70,9 @@ export function bodyShape(R, meshes, group){
     shape['hand' + s] = [wr, group(wr, [0, -0.13, 0.01]), 0.045, 0.045];
     shape['foot' + s] = [group(ank, [0, -0.045, -0.03]), group(ank, [0, -0.06, 0.13]), 0.055, 0.05];
   }
-  const { lo, hi } = reads[0], names = ['hips', 'waist', 'ribs', 'chest', 'shoulders'], base = R.hips.position.y;
+  const trunks = reads.filter((_, i) => !meshes[i].hung), { lo, hi } = reads[0], names = ['hips', 'waist', 'ribs', 'chest', 'shoulders'], base = R.hips.position.y;
   names.forEach((n, s) => {
-    const T = reads.reduce((a, m) => { const b = m.trunk[s]; return { x: Math.max(a.x, b.x), front: Math.max(a.front, b.front), back: Math.max(a.back, b.back) }; }, { x: 0, front: 0, back: 0 });
+    const T = trunks.reduce((a, m) => { const b = m.trunk[s]; return { x: Math.max(a.x, b.x), front: Math.max(a.front, b.front), back: Math.max(a.back, b.back) }; }, { x: 0, front: 0, back: 0 });
     if (!T.x) return;
     const y = lo + (hi - lo) * s / (SLICES - 1) - base, chestY = R.torso.position.y + R.chest.position.y, onto = y < R.torso.position.y ? [R.hips, 0] : y < chestY ? [R.torso, R.torso.position.y] : [R.chest, chestY];
     const r = (T.front + T.back) / 2, x = Math.max(0.005, T.x - r), z = (T.front - T.back) / 2;
@@ -86,13 +86,13 @@ export function bodyShape(R, meshes, group){
 /* what a cloth is kept out of: the capsules its own piece was cut to, with his legs never thinner there than they are, then
    whatever of him those leave out (arms, hands, feet, hips). The legs stay first (cloth.js `wrap`), and the arms come
    before the trunk, so a cloth pressed between the two goes to the outside of him.
-   arms: false for a narrow strip in front of him, which two hands on a hilt would crumple */
+   A leg cut from a joint of its own says so with a fifth entry, true, and keeps the size it was cut to. arms: false for a narrow strip in front of him, which two hands on a hilt would crumple */
 const SKIN = 0.012;
 export function offBody(capsules, shape, bare = false, arms = true){
   if (!shape || bare) return capsules;
   const legs = new Map(['thighL', 'thighR', 'shinL', 'shinR'].filter(n => shape[n]).map(n => [shape[n][0], shape[n]]));
   const cut = capsules.map(c => { const S = legs.get(c[0]); return S && c[1] === S[1] ? [c[0], c[1], Math.max(c[2], S[2] + SKIN), Math.max(c[3] ?? c[2], S[3] + SKIN)] : c; });
-  let n = 0; while (n < cut.length && legs.has(cut[n][0])) n++;
+  let n = 0; while (n < cut.length && (cut[n][4] || legs.has(cut[n][0]))) n++;
   const rest = ['footL', 'footR', 'upperL', 'upperR', 'foreL', 'foreR', 'handL', 'handR', 'hips'].filter(p => shape[p] && (arms || !/^(upper|fore|hand)/.test(p))).map(p => { const [a, b, r, q] = shape[p]; return [a, b, r + SKIN, q + SKIN]; });
   return [...cut.slice(0, n), ...rest, ...cut.slice(n)];
 }

@@ -371,12 +371,13 @@ function outerRobe(R, k, hooded){
 /* the tunic below the belt: one sheet wrapped all round from a slit at the front, falling in uneven pipe folds that open
    toward the hem */
 const pipe = a => Math.cos(a * 6 + 1.1 * Math.sin(a * 2));   // its folds round him: 1 a crest, -1 a valley
+const HIP_IN = 0.05;
 function tunicSkirt(R, k, len, full = 1, flap = 0){
   // (it opens in front, one edge lapped over the other: a stepping leg parts it instead of coming through the cloth. flap: only
   // the front of that side)
   const round = u => flap ? flap * 0.42 + u * 0.46 : Math.PI + u * Math.PI * 1.02, lap = u => flap ? (flap < 0 ? 0.008 : 0) : 0.012 * u;
   return k.cloth('tunic', R.skirt, { W: flap ? 9 : 31, H: 6, passes: 2, part: 4, paint: (u, v) => 0.9 + pipe(round(u)) * (0.12 + 0.24 * v) - 0.12 * (1 - v), thick: 0.016, slack: 0.58, pull: 0.012,
-    capsules: k.bodyCapsules().map(([a, b, r], i) => [a, b, i === 0 || i === 2 ? r + 0.025 : r]),   // (the thighs as thick as his trousers, and slack enough to ride over a raised knee: they came through it)
+    capsules: k.bodyCapsules().map(([a, b, r], i) => i === 0 || i === 2 ? [k.group(a, [i ? -HIP_IN : HIP_IN, 0, 0]), b, r + 0.02, r + 0.03, true] : [a, b, r]),   // (the thighs as thick as his trousers, from a little inside the hip joint, or the skirt stands out under the belt like a shelf, and slack enough to ride over a raised knee: they came through it)
     rest: (u, v) => {
       const a = round(u), fold = lap(u) + pipe(a) * 0.036 * full * Math.min(1, v * 1.6);
       const rx = 0.172 + 0.085 * full * v + fold, rz = 0.142 + 0.085 * full * v + fold;

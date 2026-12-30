@@ -100,7 +100,9 @@ async function shared(){
       await until(guest, `C.foe(${JSON.stringify(id)}) && C.foe(${JSON.stringify(id)}).state !== 'spawn'`, 15, 'the foe on the guest\'s screen'); await guest.waitForTimeout(400);
       await guest.evaluate(id => { C.saw = C.foe(id); }, id);
       await host.evaluate(() => { const e = C.mine, V = e.group.position.constructor; e.hp = 1; GAME.damageEnemy(e, 40, new V(0, 0, -1), 4, false, false, { launch: false, drop: true }); });
-      await host.waitForTimeout(4500);
+      // (until both have him among the fallen: on a slow machine that takes longer than any fixed wait. Never there: the check below says so)
+      const lies = (e) => `GAME.fallen.list.some(F => F.e === ${e} && F.e.rag && F.e.rag.still)`;
+      await until(host, lies('C.mine'), 20, 'him lying there').catch(() => {}); await until(guest, lies('C.saw'), 20, 'him lying there on the guest\'s screen').catch(() => {});
       const look = p => p.evaluate(host => { const e = host ? C.mine : C.saw, q = e.rag && e.rag.p[0]; return { dead: e.dead, ...LIES(e), at: q ? [+q.x.toFixed(2), +q.z.toFixed(2)] : null, there: !!e.group.parent, kept: GAME.fallen.list.some(F => F.e === e) }; }, p === host);
       const [a, b] = [await look(host), await look(guest)]; console.log('co-op', type, JSON.stringify({ host: a, guest: b }));
       need(a.at && b.at && a.kept && b.kept && b.there && b.high < 0.5 && b.long > 1 && (b.hem === null || b.hem > -0.1 && b.hem < 0.6), `the guest's screen, ${type}: ${JSON.stringify({ a, b })}`);

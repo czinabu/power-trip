@@ -398,4 +398,19 @@ One night inside the academy (`data/seven.js`, `game/seven.js`, `world/arenas/re
 
 The children themselves, Bex's eyes and Dov's bandaged hands are `game/the-nine.js`, for every chapter that has them.
 
-Test: `npm run smoke:seven`, which also checks the last page there is. The next chapter's test takes that over.
+Test: `npm run smoke:seven`.
+
+### Chapter 5: The Warden's Clerk
+
+Tessaril, months before the Jedi gets there (`data/wardens-clerk.js`, `game/wardens-clerk.js`, `world/arenas/recuts/wardens-clerk.js`). Children go missing off it, and Vexis wants whoever is that good at hiding them. It is the clerk who writes everybody down as in.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The count | five cells to look in at, three of them empty, and Sera Quill in a sixth, who could leave and won't | `COUNT_KIND`, `clerkcell` |
+| The grates | three ways out of the yard to lift unseen: an ordinary `infiltrate`. They swing open as each is done | `CLERK_MISSION` |
+| The Turnkey | an ordinary `duel` with the guard who counts the bowls | `CLERK_MISSION` |
+| The desk | two children go down the nearest grate, then the clerk: a press drags him out to Vexis, F held leaves him (the choice `clerk`: `dragged` or `left`) | `DESK_KIND`, `clerkdesk` |
+
+What has to stay true for the Jedi's story: Sera is still in her cell afterwards, and the Warden is alive and never saw Six.
+
+Test: `npm run smoke:wardens-clerk`, which also checks the last page there is. The next chapter's test takes that over.

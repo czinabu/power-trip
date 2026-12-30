@@ -2,7 +2,7 @@
 // CROSSED OUT, chapter 4: SEVEN (src/game/seven.js, src/data/seven.js, src/world/arenas/recuts/seven.js), on the BUILT game stepped by
 // hand with the drawing off:
 //   night    played through in the campaign, Dov's hands burned: Toma covered, Dov sent to bed, Ilsa's count held, gone straight through and
-//            held longer, a hand up, the bench by the lamp, and the last page there is
+//            held longer, a hand up, the bench by the lamp, and on to chapter 5
 //   taught   the long room and the lamp again with Bex, who was taught to be angry
 //   past     SKIP OBJECTIVE out of each part, a retry from each, and the dojo's own count left as it was
 // ONLY=night,past runs just those.   npm run build && npm run smoke:seven
@@ -59,8 +59,8 @@ const install = () => {
   window.PLAYS = {
     night(){
       here('carried'); beds('carried'); duel(); lamp('carried');
-      need(until(() => card() && /To be continued/i.test(card().textContent), 60 * 120, () => { tidy(); shut(); if (card() && !/To be continued/i.test(card().textContent)) go(); if (GAME.calmTarget()){ const c = GAME.calmTarget(); T.walk(c.x, c.z, 6, 0.5); } }), 'no last page: ' + shared.levelPhase + ' ' + G.chapter);
-      const S = GAME.six.saved(); need(S && S.tale === 'six' && S.closed && GAME.six.over(), 'its save'); need(JSON.stringify(S).includes('"bex":"carried"'), 'the answer isn\'t kept'); go(); step(30); need(G.mode === 'menu', 'the way out goes nowhere: ' + G.mode);
+      need(until(() => card() && /WARDEN.S CLERK/i.test(card().textContent), 60 * 120, () => { tidy(); shut(); if (card() && !/WARDEN.S CLERK/i.test(card().textContent)) go(); if (GAME.calmTarget()){ const c = GAME.calmTarget(); T.walk(c.x, c.z, 6, 0.5); } }), 'it doesn\'t go on to chapter 5: ' + shared.levelPhase + ' ' + G.chapter + ' ' + (card() || {}).textContent);
+      const S = GAME.six.saved(); need(S && S.tale === 'six' && !GAME.six.over(), 'its save'); need(JSON.stringify(S).includes('"bex":"carried"'), 'the answer isn\'t kept');
     },
     taught(){ here('taught'); beds('taught'); need(kid('bex').m.userData.sith, 'Bex\'s eyes'); at(1); GAME.skipObjective(); lamp('taught'); },
     past(){

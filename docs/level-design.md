@@ -107,6 +107,14 @@ cover in practice; new cover should still be 1.5 m or more where it's meant to s
   after a few seconds (`SURGE`).
 - **Line-ups** (`data/lineups.js`). A trickle written as grunts and blasters is a *plain* group: each climb opens with it
   and the rest are dealt from the named line-ups, by weight (`FOE_COST`). A group with anything else in it is sent as written.
+- **Who comes for whom** (`LEAN` in `data/lineups.js`). Every group, console guard, room and wave is then leaned toward the hero it
+  is for: more guns for the Mandalorian and the trooper, more duellists (and fewer guns) for the Jedi. Write a mission once, for anybody,
+  and don't do this by hand. It is a lean: some blades still rush a gunner and some guns still fire on a Jedi. In a story it goes by
+  whose story it is, elsewhere by the heroes in the fight; a party of both kinds gets no lean. At most two duellists near a Jedi before
+  a pair of troopers stays a pair (Padawan: one). A side with a way of its own (Purge, Choir, Turned, Drill, pirates) sends a pike
+  instead, since its group moves wait for a duel to end, and nobody new to duel comes while a walker is being tied. Left as
+  written: named foes, their duel's troops, patrols on a beat, a battle's rows, the sandbox and training. Test: `npm run smoke:foe-mix`.
+  Balance: the `mix` plan of the duel, mando and trooper sims.
 - **First meetings.** On a first run through a story, each chapter lets in the foes `DEBUTS` lists for it. Anyone not met yet
   is stood in for by a grunt or a blaster. A new mission's chapter needs no work; to introduce a foe, edit `DEBUTS`.
   New Game+, Act IV and the Missions page hold nobody back.
@@ -708,6 +716,25 @@ Nobody beats the governor in a fight. Three things are moved from one pocket to 
 `smoke:kheldar-con` (`HEROES=`) plays all of it as each hero in about a minute and a half each, `smoke:coop-kheldar-con` as two (about seven minutes, not on
 GitHub). `smoke:kheldar` (`HEROES=`) goes through it as each hero in about a minute each, `smoke:coop-kheldar` as two (about five minutes, not on GitHub). After
 moving a street or a building, also run `MAPS=zoKheldar npm run smoke:collision`.
+
+
+## The high forest of Thane (`data/zone-thane.js`, `world/zones/thane-*.js`, `game/thane.js`)
+
+The fourth world after the stories, 480 m across, and the first with two floors: a road hung between the great cedars some twenty metres up, and the
+ground, which belongs to the trappers. They see anybody who walks under the trees and nobody over their heads, so the play is choosing your floor.
+
+- **The high road** is all in `data/zone-thane.js`: the great trees (`DECKS`), the rope bridges, the long ropes, the stairs and the hoists. `thane-kit.js`
+  turns each into its planks, its solids and its gaps in the rail (`bridgeLay`, `ropeLay`, `stairLay`, `hoistLay`, `gapsOf`), and the drawing, the
+  collision, the map and the tests all read those. Move a tree and its bridges follow. A stair's step must be solid for more than its own rise
+  under it, or a climber passes beneath the next one.
+- **A rope or a hoist** is a ride (`player/ride.js`) with a `line`, as the Mandalorian's cable is. Any hero hangs from one: the Jedi's pose is `onRope`
+  in `player/animation.js`.
+- **The forest** (`thane-sets.js`): every trunk in the zone is two draws and every crown a few, the bars of sun are one, and it goes on past the edge as two more.
+  To the north it does not: that is where the machine has been.
+- **Under the dark roots** the light goes down as you walk in (`gloom` in `game/thane.js`, by the mood in `world/atmosphere.js`), and it is day again up in the branches.
+- **The trappers** are Khel Dar's watch with Thane's own numbers (`startWatch(on, cfg)`): `seen` is how fast being in plain sight gives you away, and `high`
+  is how far over a man's head you are not there at all. Going up is how you lose them.
+- **Everything you can use has a height** (`y` in `FOLK` and `SIGHTS`): what is on one floor is not offered on the other.
 
 ## Protect missions (holds with people to get out: game/lanes.js)
 

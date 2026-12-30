@@ -255,7 +255,7 @@ function strand(i){
   g.traverse(o => { o.userData.noBake = true; });
   return H.strands[i] = { g, rope, grip };
 }
-function strands(){
+export function strands(){
   let n = 0;
   const show = (hand, at, dx, dz, grip) => {
     const s = strand(n++), len = hand.distanceTo(at);

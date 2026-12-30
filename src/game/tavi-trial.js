@@ -11,6 +11,7 @@ import { dressHeroParts } from '../player/hero.js';
 import { STANCES } from '../data/stances.js';
 import { HERO_LOOKS } from '../data/hero-allies.js';
 import { LESSON } from '../data/tavi-lessons.js';
+import { SIX } from '../data/six.js';
 import { TRIAL_ID, TRIAL_WORDS as W } from '../data/tavi-trial.js';
 import { padawanBlade } from '../allies/apprentice.js';
 import { wearLook } from '../allies/apprentice-wear.js';
@@ -23,29 +24,31 @@ import { endingState } from './endings.js';
 import { comms, commsBusy } from './story.js';
 import { player } from '../state.js';
 
-const T = { on: false, run: -1, i: -1, taken: false, left: [], next: 0, held: false, begun: false };
+const T = { as: null, on: false, run: -1, i: -1, taken: false, left: [], next: 0, held: false, begun: false };
 export const trialNow = () => T;   // (tests)
 export const playingTavi = () => T.on;
 const say = (lines) => comms(lines.map(([who, line]) => ({ who, say: line })), { next: true, brisk: true });   // (in a fight or not: a line that waits for a lull is about something else by then)
 
-/* a level starts (game/flow.js startLevel, before the hero is dressed): Tavi's own body for the trial, and yours for everything else */
+/* a level starts (game/flow.js startLevel, before the hero is dressed): Tavi's own body for the trial, Six's for theirs (data/six.js),
+   and yours for everything else */
 export function dressAs(level){
-  const on = !!(level && level.as === 'tavi') && G.hero === 'jedi';
-  if (on === T.on) return;
+  const as = G.hero === 'jedi' && level && level.as || null, on = as === 'tavi', six = as === 'six' ? SIX.twelve : null;
+  if (as === T.as) return;
+  T.as = as; shared.child = !!six; player.group.scale.setScalar(six ? six.scale : 1);
   T.on = on; T.run = -1; T.begun = false; T.left = on ? lessonsKnown().slice(0, 3) : []; if (shared.tavi === HOOK) shared.tavi = null;
   const look = wearLook('jedi', HERO_LOOKS['TAVI 2']);
-  setPlayAs(on ? { jedi: { ...look.jedi, wear: 0.4, saber: padawanBlade() } } : null);
+  setPlayAs(on ? { jedi: { ...look.jedi, wear: 0.4, saber: padawanBlade() } } : six ? six.look : null);
   rebuildPlayerModel(); applySaberGrip(player, heldGrip(), true);
   const st = STANCES[G.stance]; if (st && player.blade){ player.blade.glow.material.color.setHex(bladeColor(st)); player.blade.light.color.setHex(bladeColor(st)); }
   dressHeroParts();
-  const P = on ? PATHS[taviPath()] : PATHS[pathOf().id]; dyeThread(player, P && P.dye, on || pathOf().deep);
+  const P = on ? PATHS[taviPath()] : PATHS[pathOf().id]; dyeThread(player, six ? null : P && P.dye, on || pathOf().deep);
 }
 const HOOK = { guard: () => false, dodged(){}, fall(){ if (T.held || !knows('hold')) return false; T.held = true; rise(LESSON.hold); comms(W.hold.map(([who, line]) => ({ who, say: line })), { now: true }); return true; } };
 
 // every frame (main.js)
 export function updateTrial(){
+  if (T.as && G.mode === 'menu') return dressAs(null);
   if (!T.on) return;
-  if (G.mode === 'menu') return dressAs(null);   // (quit to the title: you again)
   if (G.mode !== 'play' || G.paused || missionId() !== TRIAL_ID) return;
   shared.tavi = HOOK;
   const M = missionState();

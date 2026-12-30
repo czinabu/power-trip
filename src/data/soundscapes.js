@@ -71,6 +71,7 @@ export const SOUNDSCAPES = {
   zoJedha:    { beds: ['street', 'low', 'grit', ['crowd', 0.35]], every: [7, 14], calls: { gust: 3, skiff: 3, pebbles: 1, raptor: 1 } },
   marrowmere: { beds: ['grass', ['wash', 0.6], ['hollow', 0.3]], every: [7, 13], calls: { gust: 3, moan: 1, drip: 1 } },
   longwater: { beds: ['grass', ['wash', 0.5], ['peak', 0.4]], every: [6, 12], calls: { gust: 4, lark: 2, moan: 1 } },
+  farmhouse: { beds: ['grass', ['hollow', 0.4]], every: [9, 17], calls: { gust: 3, creak: 2, moan: 1 } },   // (one room, and the wind round it)
   sallow: { beds: ['swell', 'wash', ['hollow', 0.35]], every: [8, 15], calls: { gust: 3, moan: 1, drip: 3 } },
   jedhaNight: { beds: ['street', 'low', ['dread', 0.5]], every: [7, 14], calls: { gust: 3, patrol: 2, stone: 2, pulse: 2 } },
   archive:      { beds: ['burning', 'room'], every: [3.5, 8], calls: { timber: 4, embers: 3, collapse: 2, stone: 1 } },

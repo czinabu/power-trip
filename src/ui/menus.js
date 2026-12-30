@@ -68,6 +68,8 @@ import { SHIP_WING, shipOf } from '../data/hero-ships.js';
 import { net } from '../net/session.js';
 import { runLabel } from '../game/hub.js';
 import { nextMission, winPays } from '../game/next-up.js';
+import { missionById } from '../data/arcade.js';
+import { showBanner } from './banners.js';
 import { ngNextTier, track } from '../game/profile.js';
 import { tierName } from '../data/ngplus.js';
 import { openPhoto, canPhoto } from './photo-mode.js';
@@ -973,6 +975,7 @@ overlay.addEventListener('click', (e) => {
 document.getElementById('nextBtn').addEventListener('click', (e) => { e.stopPropagation(); stopCount(); takeNext(); beginFromMenu(); });
 // BEGIN from the title screen: a hero who hasn't trained is offered the training grounds first
 export function beginFromMenu(){
+  if (G.modeSel === 'mission' && tale() && tale().alone && net.status === 'connected'){ showBanner('ONLY OUTSIDE A PARTY', missionTitle(G.missionId) + ' is played alone', 2.6); return; }
   if (shouldOfferTraining()){
     try { localStorage.setItem('sw_asktrain', '1'); } catch(err){}
     overlay.classList.add('asktrain');
@@ -980,11 +983,13 @@ export function beginFromMenu(){
   }
   launchFromMenu();
 }
+const tale = () => { const d = missionById(G.missionId); return d && d.tale ? d : null; };   // (data/the-lamp.js)
 // a Jedi starting a mode from the title screen sees the forms page first (ui/forms-ui.js): what each form does, and the
 // three to carry; its FIGHT launches. A Mando starting a mission sees the armory: the sidearm and primary to carry
 // (ui/armory-ui.js). RESUME, a retry and PLAY AGAIN go straight back in
 function launchFromMenu(){
   if (G.modeSel === 'temple'){ launch(); return; }   // the temple: no fight to get ready for
+  if (G.modeSel === 'mission' && tale()){ G.missionKit = null; launch(); return; }   // (nor a story with nobody to fight in it)
   if (G.mode === 'menu' && !isGunner() && !G.coopJoin) openPrefight(launch);
   else if (G.mode === 'menu' && G.hero === 'mando' && G.modeSel === 'mission' && !G.coopJoin) openArmoryPrefight(launch);
   else { if (G.mode === 'menu') G.missionKit = null; launch(); }

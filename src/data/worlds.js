@@ -349,6 +349,7 @@ export const TRAINING_WORLDS = {
 /* STORY MISSIONS — the mission arenas (data/missions.js) keep one look whatever WORLD is picked */
 import { recutOf } from './recuts.js';   // the calls for aid's own plans
 import { RUN_WORLDS } from './worlds-run.js';   // the speeder chase's road
+import { FARM_WORLDS } from './worlds-farm.js';   // the empty farmhouse of Six's prologue
 import { PATHS, HALF, smooth } from './zone-tython.js';   // (the hidden valley's paths, worn into its ground)
 import { ORVANE_TOWN } from './lands.js';   // the country past the edge
 import { grow } from './scale.js';
@@ -361,6 +362,7 @@ import { FLATS_WORLDS } from './worlds-flats.js';   // the salt flats of Orvane:
 export const MISSION_WORLDS = {
   ...FLATS_WORLDS,
   ...RUN_WORLDS,
+  ...FARM_WORLDS,
   refuge: {   // the hidden refuge: an alpine meadow under snow peaks at dusk, the transport's lights on the pad
     sky: { painted: true, top: 0x3c4a94, mid: 0xb088b0, horizon: 0xffc08c, below: 0x9a7c8c, bands: 16, stars: 50,
       sun: { el: 0.12, color: 0xffecc0, halo: 0xff9a78, size: 26 },

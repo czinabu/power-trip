@@ -312,3 +312,17 @@ guest with another story in the host's hub (`HOST=`).
   hands over. `SHOW=1` prints a whole story in order: the quickest way to read one.
 
 ![The way home, in six pictures](screenshots/way-home.jpg)
+
+## The Sith side: The Lamp
+
+The first piece of the story told from the other side. You are Six at twelve, in the farmhouse where a Jedi left them. It stands on the
+Missions page (shelf CROSSED OUT, for the Jedi, open from the start) and is not a campaign yet. Nobody in it says who either visitor is.
+
+| Part | What the player does | Files |
+| --- | --- | --- |
+| Six | the look and the size of the child; the size is put on by `dressAs` (`game/tavi-trial.js`) | `data/six.js` |
+| The nights | lights the lamp, marks the wall, goes to bed: nights 1, 3, 12, 29 and 30, with the wall counting the rest | `game/the-lamp.js`, `data/the-lamp.js` |
+| The house | one room, built from the plan `HOUSE` and scaled by `U`, because people here are about 1.4 times real size | `world/arenas/farmhouse.js`, `data/worlds-farm.js` |
+
+`tale: true` on a mission means no threat, no medals and no score, and `alone: true` keeps it out of a party. While `shared.child` is set the
+keys for fighting, jumping and powers do nothing and nobody can join. Test: `npm run smoke:lamp`.

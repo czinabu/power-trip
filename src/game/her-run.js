@@ -53,6 +53,10 @@ export function updateHerRun(dt, ctx){
     const c = R.call % 10; if (e && c && R.o && R.o.run.teach){ const p = e.group.position; floater(V3(p.x, p.y + 2.55 * e.group.scale.y, p.z), COUNT[c - 1], c === 3 ? '#8fd0ff' : '#ffe27a', 'key'); }
   }
 }
+// how long this one hangs up there (`waits`: a breath for each time she does it, in shares of the usual. 0: straight through)
+const breath = () => { const run = R.o.run, w = run.waits && run.waits[Math.min(R.n, run.waits.length) - 1]; return H.wait * (w ?? (run.teach ? 1.15 : 1)); };
+// what is said of it, when the duel has words of its own (`words`: one for each time, { before, met, early }, each [who, line])
+function told(when, now){ const W = R.o.run.words[R.n - (now ? 0 : 1)], l = W && W[when]; if (l) comms([{ who: l[0], say: l[1], rival: l[0] !== 'YOU' }], now ? { now: true, brisk: true } : { front: true, brisk: true }); }
 const go = (st) => { R.st = st; R.t = 0; if (R.foe) R.foe.ran = st !== 'idle'; };   // (ran: a remix's own turn waits until hers is done: twists/foehand.js ready)
 const hold = () => ({ hyper: true, ward: H.ward });
 function say(c){ R.call = R.n * 10 + c; if (R.foe && c !== 3) heard(R.foe.group, 'CUT', '', [0, 0.95, 1.05, 1, 1.3][c]); }
@@ -64,7 +68,7 @@ function host(e, dt){
     case 'idle': {
       const mark = run.marks[R.n];
       if (mark == null || R.seen < 0.9 || run.teach && commsShowing() && R.seen < 6 || G.gt < R.next || e.hp / e.maxHp > mark || dist > 16 || !ready(e) || e.hand && TW.s && TW.s.phase) return;   // (nor does she start in the middle of the remix's)
-      takeFoe(e, hold()); go('close'); if (!R.n && run.teach) comms([{ who: R.o.name, say: RUN_SAID.teach, rival: true }], { now: true, brisk: true });
+      takeFoe(e, hold()); go('close'); if (run.words) told('before', true); else if (!R.n && run.teach) comms([{ who: R.o.name, say: RUN_SAID.teach, rival: true }], { now: true, brisk: true });
       return;
     }
     case 'close':
@@ -79,14 +83,15 @@ function host(e, dt){
       if (e.state === 'stagger' || e.state === 'knockdown' || e.state === 'ragdoll' || e.disarm){ off(e); return; }
       takeFoe(e, hold());
       if (R.k === 0){ R.k = 1; cut(e, 1); return; }
-      if (R.k === 1){ go('wait'); say(3); return; }
+      if (R.k === 1 && breath()){ go('wait'); say(3); return; }
+      if (R.k === 1){ R.k = 2; cut(e, 2); return; }   // (told to leave the breath out of it: data/seven.js)
       go('told'); return;
     }
     case 'wait': {
       if (lost(e)) return;
       faceTo(e, hp.x, hp.z, dt, 16); if (R.t > 0.25) closeOn(e, hp.x, hp.z, reach, 7, dt);
       drawn(e, 'H', Math.min(0.76, R.t * 2.4) + Math.sin(R.t * 40) * 0.012);
-      if (R.t < H.wait * (run.teach ? 1.15 : 1)) return;
+      if (R.t < breath()) return;
       sparks(V3(p.x, p.y + 2.5 * e.group.scale.y, p.z), 0xffffff, 4, 5, { life: 0.3, size: 0.22 }); R.k = 2; cut(e, 2);
       return;
     }
@@ -96,8 +101,8 @@ function host(e, dt){
       if (R.t < (h.local ? 0.2 : 0.45)) return;   // (a partner's answer comes over the wire)
       const r = e.cutRes, met = r !== 'hit';
       R.next = G.gt + H.again; if (run.marks[R.n] == null && !run.know) R.next = Infinity;
-      if (run.teach && (R.n === 1 || !met)) comms([{ who: R.o.name, say: met ? RUN_SAID.met : RUN_SAID.early, rival: true }], { front: true, brisk: true });
-      if (run.teach && R.n === 1) showBanner(RUN_SAID.tip[0], RUN_SAID.tip[1], 4.2, { twist: 1, kicker: 'ILSA VENN' });
+      if (run.words) told(met ? 'met' : 'early', false); else if (run.teach && (R.n === 1 || !met)) comms([{ who: R.o.name, say: met ? RUN_SAID.met : RUN_SAID.early, rival: true }], { front: true, brisk: true });
+      if (run.teach && !run.words && R.n === 1) showBanner(RUN_SAID.tip[0], RUN_SAID.tip[1], 4.2, { twist: 1, kicker: 'ILSA VENN' });
       if (run.know && !R.knew && mine() && (met || R.n > 1)){ know(e); return; }
       if (met) openFoe(e, H.open * (r === 'blocked' ? H.held : 1), run.teach ? 'OPEN' : null); else giveFoe(e, 0.3);
       go('idle'); return;

@@ -11,7 +11,8 @@
 //   open     s she is wide open for once you have met the third (turned aside or slipped; a held guard is worth `held` of it)
 //   again    s before she tries it again
 // An objective's `run` (data/missions.js) says when: { marks: [share of her health…], teach: true: counted out loud,
-// know: where the Jedi of the story sees who it is, or tells her so (RUN_SAID.knows) }
+// know: where the Jedi of the story sees who it is, or tells her so (RUN_SAID.knows), waits: [share of `wait`, for each time she
+// does it], words: [{ before, met, early }, each [who, line]] said in place of the lesson (data/seven.js) }
 export const HER_RUN = {
   close: 4, reach: 0.8, wind: [0.42, 0.3, 0.26], wait: 0.85, ward: 0.3, open: 2.6, held: 0.55, again: 7,
 };

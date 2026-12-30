@@ -264,7 +264,7 @@ const PROFILE = { ...PROFILE_MOD, sideLock, sideLockLine };   // (a side mission
 import * as MEDALS from './game/medals.js';
 import * as MEDAL_DATA from './data/medals.js';
 import { MISSIONS as MISSION_LIST } from './data/missions.js';
-import { SIDE_QUESTS as SIDE_ALL, SIDE_PREFIX as SIDE_PFX, sideQuest } from './data/side-quests.js';
+import { SIDE_QUESTS as SIDE_ALL, SIDE_PREFIX as SIDE_PFX, sideQuest, cutLevel } from './data/side-quests.js';
 import { missionById as defById, randomArcadeId } from './data/arcade.js';
 import { weeklyRemixId, remixIdFor, REMIX_POOL } from './data/remixes.js';
 import { infiltrateInfo } from './game/infiltrate.js';
@@ -610,7 +610,7 @@ Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: (
   jungle: MISSIONS.order66.level, shipyard: { ...LEVELS[0], layout: 'shipyard', arena: 84 }, garrison: MISSIONS.killhouse.level, frigate: MISSIONS.chipfiles.level,   // (the ARC trooper's story: data/campaign-trooper.js)
   kamino: MISSIONS.drowned.level, chipworks: MISSIONS.chipworks.level, warcamp: MISSIONS.warcamp.level, canyon: MISSIONS.hunt.level, relay: MISSIONS.broadcast.level,
   barge: MISSIONS.gallows.level, holdfast: MISSIONS.holdfast.level, citadel: { ...LEVELS[2], layout: 'citadel', arena: 64 },
-  ...Object.fromEntries(Object.keys(RECUTS).map(k => [k, sideQuest(SIDE_PFX + k).level])),   // the calls for aid's own plans (data/recuts.js)
+  ...Object.fromEntries(Object.keys(RECUTS).map(k => [k, cutLevel(k)])),   // the calls for aid's own plans, and Six's (data/recuts.js)
   meltworks: MISSIONS.meltworks.level, ironroad: MISSIONS['iron-road'].level, sithGate: MISSIONS['gate-heart'].level, destroyer: MISSIONS['gate-warship'].level,
   ...Object.fromEntries(ALL_WINGS.map(({ W }) => [W.level.layout, W.level])),   // every hub's wings: the temple's, the citadel's… (data/hub.js)
   run: RUN_LEVEL,
@@ -750,13 +750,17 @@ import { lampApi } from './game/the-lamp.js';
 import { quietShipApi } from './game/quiet-ship.js';
 import { startSix, playSix } from './game/six-run.js';
 import { otherDoorApi } from './game/other-door.js';
+import { ashRoadApi } from './game/ash-road.js';
+import { sevenApi } from './game/seven.js';
+import * as SEVEN_DATA from './data/seven.js';
+import * as ASH_DATA from './data/ash-road.js';
 import * as OTHER_DATA from './data/other-door.js';
 import * as QUIET_DATA from './data/quiet-ship.js';
 import { CUT_SPOTS as QUIET_SPOTS } from './data/recuts.js';
 import { sixSaved, sixOver, latestRun as latestSaved } from './game/saved-runs.js';
 import { storeSet as storeNow } from './game/progression.js';
 import { runKind as kindOfRun } from './net/foes.js';
-Object.assign(window.GAME, { six: { start: startSix, play: playSix, saved: sixSaved, over: sixOver, store: storeNow, kind: kindOfRun, jediRun: () => latestSaved('jedi') }, otherDoor: { ...otherDoorApi, D: OTHER_DATA }, quietShip: { ...quietShipApi, D: QUIET_DATA, P: QUIET_SPOTS.quiet } });   // CROSSED OUT (tools/smoke/quiet-ship.mjs)
+Object.assign(window.GAME, { six: { start: startSix, play: playSix, saved: sixSaved, over: sixOver, store: storeNow, kind: kindOfRun, jediRun: () => latestSaved('jedi') }, ashRoad: { ...ashRoadApi, D: ASH_DATA }, seven: { ...sevenApi, D: SEVEN_DATA }, otherDoor: { ...otherDoorApi, D: OTHER_DATA }, quietShip: { ...quietShipApi, D: QUIET_DATA, P: QUIET_SPOTS.quiet } });   // CROSSED OUT (tools/smoke/quiet-ship.mjs)
 import { missionShelves, missionForHero } from './data/mission-groups.js';
 import { remixable } from './data/remixes.js';
 import * as OPEN_DOOR from './game/open-door.js';

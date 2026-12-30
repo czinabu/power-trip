@@ -7,7 +7,7 @@ import { sfx, S, audioInit } from '../audio/sfx.js';
 import { MUSIC } from '../audio/music.js';
 import { V3 } from '../utils.js';
 import { burst } from '../fx/particles.js';
-import { shared, G, enemies, player, keys, isGunner, heroKey } from '../state.js';
+import { shared, G, enemies, player, keys, isGunner, heroKey, sixRun } from '../state.js';
 import { strafeHeld } from '../player/strafe.js';
 import { playerPos, maxHp, maxStam, heldGrip } from '../player/helpers.js';
 import { CFG } from '../data/config.js';
@@ -571,7 +571,7 @@ function updateDrills(dt){
     const k = D.queue.shift(), d = heroKey(DRILLS)[k];
     // already in use (e.g. dual blasters equip themselves): count it as tried from the next use, not this one
     D.cur = { d, t: d.use ? 14 : 6, was: used(d.use), ok: false, okT: 0 };
-    showPanel(heroKey(TEACHER), d.say, d.key, d.use ? 'Try it now' : '', { drill: true });
+    showPanel(sixRun() ? 'DARTH VEXIS' : heroKey(TEACHER), d.say, d.key, d.use ? 'Try it now' : '', { drill: true });
   }
   if (!D.cur) return;
   const c = D.cur;

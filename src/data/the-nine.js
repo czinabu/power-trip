@@ -6,5 +6,5 @@
 export const NINE = [
   { id: 'harl', name: 'HARL', seed: 0, block: 0 }, { id: 'ona', name: 'ONA', seed: 1, block: 0 }, { id: 'bex', name: 'BEX', seed: 3, block: 0 },
   { id: 'ivo', name: 'IVO', seed: 4, block: 1 }, { id: 'rua', name: 'RUA', seed: 5, block: 1 }, { id: 'toma', name: 'TOMA', seed: 6, block: 1 },
-  { id: 'wen', name: 'WEN', seed: 2, block: 2 }, { id: 'sefa', name: 'SEFA', seed: 7, block: 2 }, { id: 'dov', name: 'DOV', seed: 8, block: 2 },
+  { id: 'wen', name: 'WEN', seed: 2, block: 2 }, { id: 'sefa', name: 'SEFA', seed: 7, block: 2 }, { id: 'dov', name: 'DOV', seed: 'dov', block: 2 },
 ];

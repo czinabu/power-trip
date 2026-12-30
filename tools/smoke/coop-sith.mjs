@@ -22,7 +22,7 @@ try {
   const bring = async (spots) => {
     const ids = await host.evaluate((L) => K.bring(L), spots.map(([x, z]) => [X + x, Z + z]));
     for (const p of [host, guest]) await p.evaluate((ids) => { K.ids = ids; }, ids);
-    await until(host, () => [...K.mine].every(e => e.state !== 'spawn'), 8, 'their feet on the ground'); await until(guest, () => K.ids.every(id => C.foe(id)), 8, 'the guest seeing them');
+    await until(host, () => [...K.mine].every(e => e.state !== 'spawn'), 8, 'their feet on the ground'); await until(guest, () => K.ids.every(id => C.foe(id) && C.foe(id).state !== 'spawn'), 8, 'the guest seeing them on their feet');
     await host.evaluate(() => { for (const e of K.mine) e.way = ''; });   // (the Purge, whose camp this is, never runs)
   };
   await bring([[0, 5]]);

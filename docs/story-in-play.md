@@ -369,3 +369,33 @@ who opens the front. Nobody in the chapter may say who hid Six, or that Vexis wa
 
 A duel with `yields: 'scene id'` hands its foe over to that scene (`game/in-hand.js`) at the last breath. A layout that draws all of itself says
 so with `shared.anchors = { done: true }`, and a wall with `userData.noWindows` is given no windows. Test: `npm run smoke:other-door`.
+
+### Chapter 3, The Ash Road
+
+The children off the quiet ship, on foot across Mustafar to the academy. On the ship the lit blade was what they ran from; out here it is the
+only light they can follow. Everybody Vexis brought home walked this road, and it never says whether that was kindness.
+
+| Part | What the player does | Files |
+| --- | --- | --- |
+| The road | leads nine children in pairs. In the ash (`ROAD.ash`) an unlit blade stops them where they are; after `ROAD.nag` seconds they come on anyway. Nothing can hurt them | `lead`, `weather` in `game/ash-road.js` |
+| The river | raises three stones out of the lava. A stone's floor is only in `solids` while it is up | `shared.ash.stones`, `world/arenas/recuts/ash-road.js` |
+| Bex | goes back for the one who stopped, and chooses (`bex`: HOLD ON teaches Bex to be angry, LET GO carries Bex while the others wait in the heat) | `BEX`, `SIX_CHOICES` |
+| The yard | holds it against a patrol that followed them | a plain `hold` |
+| The gate | Vexis counts them in, and lights the window. What is said depends on `bex` and on the `daybook` | `GATE` |
+
+Test: `npm run smoke:ash-road`.
+
+### Chapter 4: Seven
+
+One night inside the academy (`data/seven.js`, `game/seven.js`, `world/arenas/recuts/seven.js`). Ilsa goes out to the vault in the morning, and Vexis wants the wait out of her count so nobody knows her by it.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The long room | nine children in thirteen beds, Ilsa's count coming through the wall, one blanket to pull up, and one child out of bed: Bex if you taught them, Dov if you carried Bex | `BEDS_KIND` |
+| The duel | her run (`game/her-run.js`) three ways: `run.waits` is the length of the breath each time (0 is none), `run.words` what is said round it. The iron door shuts while you fight | `SEVEN_MISSION`, `door()` |
+| The hand | she yields at the last breath and you get her up | `sevenhand` |
+| The lamp | the bench under the window: whether you ever went back to look. You lie to Vexis at the end of it, which is why the Knight can know her in the vault | `sevenlamp` |
+
+The children themselves, Bex's eyes and Dov's bandaged hands are `game/the-nine.js`, for every chapter that has them.
+
+Test: `npm run smoke:seven`, which also checks the last page there is. The next chapter's test takes that over.

@@ -3,7 +3,7 @@
 // game stepped by hand with the drawing off:
 //   door     played through in the campaign: the undercroft, three seals that show once they are set, the book page by page, the lamplighter
 //            beaten and out of the fight while you talk, the book taken, and Seven at the gate, every line of it said
-//   burned   the other answer: F held gives it and doesn't run on past the rest, the save keeps it, and the last page there is comes after
+//   burned   the other answer: F held gives it and doesn't run on past the rest, the save keeps it, and it goes on to chapter 3
 //   past     SKIP OBJECTIVE out of each part, F held through a scene, the duel outside the campaign, and another mission after: nothing is left
 // ONLY=door,past runs just those.   npm run build && npm run smoke:other-door
 import { launchSimBrowser } from '../sim-browser.mjs';
@@ -55,8 +55,8 @@ const install = () => {
       here(); for (const [k, x, z] of [[0], [1, 0, 11], [2, 13, -14]]){ at(k, x, z); GAME.skipObjective(); step(5); } at(3, 0, -31); beaten();
       f(true); need(until(() => !shared.sceneAsk, 600), 'F held answers nothing'); step(150); need(sceneOn('lamplight'), 'F still down from the answer goes past the rest of it'); f(false); step(10);
       need(until(() => !sceneOn('lamplight'), 60 * 90, hear), 'it never ends'); said(Q.D.AFTER.then.burned, 'after the fire'); need(N().took === 'burned', 'not burned: ' + N().took); last('burned');
-      need(until(() => card() && /To be continued/i.test(card().textContent), 60 * 120, () => { tidy(); shut(); if (card() && !/To be continued/i.test(card().textContent)) go(); if (GAME.calmTarget()){ const c = GAME.calmTarget(); T.walk(c.x, c.z, 6, 0.5); } }), 'no last page: ' + shared.levelPhase + ' ' + G.chapter + ' ' + (card() || {}).textContent);
-      const S = GAME.six.saved(); need(S && S.tale === 'six' && S.closed && GAME.six.over(), 'its save: ' + JSON.stringify(S && { t: S.tale, c: S.closed, ch: S.chapter })); need(JSON.stringify(S).includes('"daybook":"burned"'), 'the answer isn\'t kept'); go(); step(30); need(G.mode === 'menu', 'the way out goes nowhere: ' + G.mode); note('saved, closed, burned');
+      need(until(() => card() && /THE ASH ROAD/i.test(card().textContent), 60 * 120, () => { tidy(); shut(); if (card() && !/THE ASH ROAD/i.test(card().textContent)) go(); if (GAME.calmTarget()){ const c = GAME.calmTarget(); T.walk(c.x, c.z, 6, 0.5); } }), 'it doesn\'t go on to chapter 3: ' + shared.levelPhase + ' ' + G.chapter + ' ' + (card() || {}).textContent);
+      const S = GAME.six.saved(); need(S && S.tale === 'six' && !GAME.six.over(), 'its save: ' + JSON.stringify(S && { t: S.tale, c: S.closed, ch: S.chapter })); need(JSON.stringify(S).includes('"daybook":"burned"'), 'the answer isn\'t kept'); note('left to burn');
     },
     past(){
       need(T.start('other-door', 0), 'it never begins'); for (const [k, x, z] of [[0], [1, 0, 11], [2, 13, -14], [3, 0, -31]]){ at(k, x, z); step(30); GAME.skipObjective(); step(5); }

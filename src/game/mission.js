@@ -128,6 +128,8 @@ import { ABOARD_KIND, bindFerry, updateFerry, clearFerry, skipFerry, ferrySpot, 
 import { TONE_KIND, ROLL_KIND, bindOpenDoor, updateOpenDoor, clearOpenDoor, skipOpenDoor, openDoorSpot, openDoorFrac } from './open-door.js';
 import { NINE_KIND, COUNTED_KIND, bindQuietShip, updateQuietShip, clearQuietShip, skipQuietShip, quietFrac, quietSpot } from './quiet-ship.js';
 import { UNDER_KIND, DAYBOOK_KIND, SEVEN_KIND, bindOtherDoor, updateOtherDoor, clearOtherDoor, skipOtherDoor, otherSpot } from './other-door.js';
+import { BEDS_KIND, LAMP_KIND as SEVENLAMP_KIND, bindSeven, updateSeven, clearSeven, skipSeven, sevenSpot } from './seven.js';
+import { ROAD_KIND, RIVER_KIND, GATE_KIND as ASHGATE_KIND, bindAshRoad, updateAshRoad, clearAshRoad, skipAshRoad, ashFrac, ashSpot } from './ash-road.js';
 import { LAMP_KIND, bindLamp, updateLamp, clearLamp, skipLamp, lampFrac } from './the-lamp.js';
 import { REACH_KIND, RAMPS_KIND, bindAfterYou, updateAfterYou, clearAfterYou, skipAfterYou, afterYouSpot, afterYouFrac } from './after-you.js';
 import { CRADLE_KIND, bindWarship, updateWarship, clearWarship, skipWarship, cradleSpot, cradleFrac } from './warship.js';
@@ -256,7 +258,7 @@ function clearMission(){
   clearSnatch();
   clearFinding();
   clearTrail();
-  clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting(); clearLamp(); clearQuietShip(); clearOtherDoor();
+  clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting(); clearLamp(); clearQuietShip(); clearOtherDoor(); clearAshRoad(); clearSeven();
   clearEndings(); endMop();
   clearFront(); clearHeavyDoor();
   clearRide();
@@ -1105,6 +1107,12 @@ bindQuietShip({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker
 // THE OTHER DOOR (game/other-door.js): under the temple on the night it falls
 KINDS.under = UNDER_KIND; KINDS.daybook = DAYBOOK_KIND; KINDS.seven = SEVEN_KIND;
 bindOtherDoor({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, color: () => heroKey(MISSION_COLOR), set: (k) => M.i > 1 || M.i === 1 && !!(M.s && M.s.marks && M.s.marks[k] && M.s.marks[k].done) });
+// SEVEN (game/seven.js): a night in the academy, and the bench under the lamp
+KINDS.sevenbeds = BEDS_KIND; KINDS.sevenlamp = SEVENLAMP_KIND;
+bindSeven({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, color: () => heroKey(MISSION_COLOR) });
+// THE ASH ROAD (game/ash-road.js): nine children across the lava, and the only light they can follow
+KINDS.ashroad = ROAD_KIND; KINDS.ashriver = RIVER_KIND; KINDS.ashgate = ASHGATE_KIND;
+bindAshRoad({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, color: () => heroKey(MISSION_COLOR), send: (g, at) => queueGroup(g, { at }) });
 // THE LAMP (game/the-lamp.js): the Sith story's prologue, a child in a farmhouse and thirty nights
 KINDS.lamp = LAMP_KIND; bindLamp({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, color: () => heroKey(MISSION_COLOR) });
 // AFTER YOU (game/after-you.js): the search of the landing, and what happens at the ramp when it is won
@@ -1832,6 +1840,7 @@ function objectiveFrac(o, s){
     case 'reach': case 'ramps': return afterYouFrac(o);
     case 'lamp': return lampFrac();
     case 'nine': case 'counted': return quietFrac(o);
+    case 'ashroad': return ashFrac(o);
     case 'cradle': return cradleFrac();
     case 'tone': case 'roll': return openDoorFrac(o);
     case 'aboard': return ferryFrac();
@@ -1929,6 +1938,8 @@ function nextSpot(o){
     case 'lastship': return lastShipSpot();
     case 'reach': case 'ramps': return afterYouSpot(o);
     case 'nine': case 'counted': return quietSpot(o);
+    case 'ashroad': case 'ashriver': case 'ashgate': return ashSpot();
+    case 'sevenbeds': case 'sevenlamp': return sevenSpot();
     case 'under': case 'daybook': case 'seven': return otherSpot();
     case 'cradle': return cradleSpot();
     case 'tone': case 'roll': return openDoorSpot(o);
@@ -2032,7 +2043,7 @@ function updateMissionHost(dt){
   updateFinding(dt, M.def, M.i, M.s, !!M.o, false);
   updateSnatch(dt, false);
   updateTrooperStory(dt, M.def, M.i, !!M.o, false);
-  updateLamp(dt, M.def); updateQuietShip(dt, M.def, M.i); updateOtherDoor(dt, M.def, M.i); updateAfterYou(dt, M.def, M.i); updateOpenDoor(dt, M.def, M.i); updateFerry(dt, M.def, M.i);
+  updateLamp(dt, M.def); updateQuietShip(dt, M.def, M.i); updateOtherDoor(dt, M.def, M.i); updateAshRoad(dt, M.def, M.i); updateSeven(dt, M.def, M.i); updateAfterYou(dt, M.def, M.i); updateOpenDoor(dt, M.def, M.i); updateFerry(dt, M.def, M.i);
   updateWarship(dt, M.def, M.i, M.s, !!M.o); updateKnighting(dt, M.def, M.i, false);
   updateReturns(dt, M.def, M.i, !!M.o, false);   // (a choice from an earlier chapter: game/returns.js)
   updateTrail(dt, false);   // (it goes on after the last objective: what he left there is for the quiet: game/aftermath.js)
@@ -2096,7 +2107,7 @@ export function skipObjective(){
   else if (M.o.kind === 'walker'){ walkerSkip(); completeObjective(); }   // it lies where it stood, a wreck
   else if (M.o.kind === 'lastship'){ clearInHand(); completeObjective(); }
   else if (skipTrooperStory(M.o.kind)) completeObjective();
-  else if (skipLamp(M.o.kind) || skipQuietShip(M.o.kind) || skipOtherDoor(M.o.kind) || skipAfterYou(M.o.kind) || skipOpenDoor(M.o.kind) || skipFerry(M.o.kind)) completeObjective();
+  else if (skipLamp(M.o.kind) || skipQuietShip(M.o.kind) || skipOtherDoor(M.o.kind) || skipAshRoad(M.o.kind) || skipSeven(M.o.kind) || skipAfterYou(M.o.kind) || skipOpenDoor(M.o.kind) || skipFerry(M.o.kind)) completeObjective();
   else if (skipWarship(M.o.kind) || skipTrial(M.o.kind)) completeObjective();
   else if (M.o.kind === 'snatch'){ clearSnatch(); clearFinding(); completeObjective(); }   // (it has gone, and him with it)
   else completeObjective();
@@ -2240,7 +2251,7 @@ export function coopMissionSync(ms){
     endTwist(true);
     endInfiltrate();
     clearWalker();
-    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting(); clearLamp(); clearQuietShip(); clearOtherDoor(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
+    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting(); clearLamp(); clearQuietShip(); clearOtherDoor(); clearAshRoad(); clearSeven(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
   }
   if (ms.i !== M.i){
     const handed = M.i >= 0 && ms.i === M.i + 1;

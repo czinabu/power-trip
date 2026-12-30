@@ -311,6 +311,7 @@ export function reachCost(S, target){
   }
   return lo;
 }
+const CLEAR_QUICK = 0.03;
 const BACK = -0.06, DEEP = 0.15, CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, ELBOW_QUICK = 60, ELBOW_MOST = 72, POLE_FIRM = 0.5, ELBOW_TURN = 1.9, THROUGH = 0.12;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s), the same in a cut (`arm.quick`: this frame's clock), and the most it turns round the ring (rad/s); how far off the arm's line a pole must lie to hold the elbow alone; past how much of a turn it picks the better way round (rad), and how deep in the body rules a way out
 export function solveArmClear(arm, target, pole){
   const a = DIM.upper, b = DIM.fore, S = arm.sh.position;
@@ -342,12 +343,14 @@ export function solveArmClear(arm, target, pole){
   // (nor does a pole lift it: one that points up only holds the elbow level, or the hanging rule and the pole pull it to and fro)
   // (and a hand drawn back beside or behind the hip has its elbow behind it: a pole that points down laid it out in FRONT of
   // the hand, so in a spinning cut the elbow went all the way round over the shoulder and back again)
-  const u = _su.copy(pole); u.y = Math.min(u.y, 0); u.normalize();
-  const drawn = (1 - THREE.MathUtils.smoothstep(T.z, -0.1, 0.18)) * (1 - THREE.MathUtils.smoothstep(T.y, S.y, S.y + 0.2));
+  // (in a cut the elbow has been planned, body and all: anim/arm-plan.js. It is taken as it comes)
+  const now = performance.now(), quick = arm.quick === now, clear = quick ? CLEAR_QUICK : CLEAR;
+  const u = _su.copy(pole); if (!quick) u.y = Math.min(u.y, 0); u.normalize();
+  const drawn = quick ? 0 : (1 - THREE.MathUtils.smoothstep(T.z, -0.1, 0.18)) * (1 - THREE.MathUtils.smoothstep(T.y, S.y, S.y + 0.2));
   if (drawn > 0) u.lerp(_sw.set(S.x < 0 ? -0.6 : 0.6, -0.35, -0.75), drawn).normalize();
   const pl = Math.sqrt(Math.max(0, 1 - u.dot(dn) ** 2));
   u.addScaledVector(dn, -u.dot(dn));
-  if (pl < POLE_FIRM) { _sw.set(S.x < 0 ? -0.35 : 0.35, -1, -0.45); u.addScaledVector(_sw.addScaledVector(dn, -_sw.dot(dn)), POLE_FIRM - pl); }   // (and an arm hanging straight down has its elbow back and out, never in toward the ribs)
+  if (pl < (quick ? 0.1 : POLE_FIRM)) { _sw.set(S.x < 0 ? -0.35 : 0.35, -1, -0.45); u.addScaledVector(_sw.addScaledVector(dn, -_sw.dot(dn)), POLE_FIRM - pl); }   // (and an arm hanging straight down has its elbow back and out, never in toward the ribs)
   if (u.lengthSq() < 1e-8) u.set(1, 0, 0).addScaledVector(dn, -dn.x);
   u.normalize();
   const Tw = _sP.copy(S).addScaledVector(dn, dist);
@@ -357,7 +360,7 @@ export function solveArmClear(arm, target, pole){
   const top = Math.max(S.y, Tw.y) + ELBOW_TOP;
   const cost = ang => { const c = armCost(S, elbowAt(ang, _se), Tw), y = elbowAt(ang, _se).y - top; return y > 0 ? c + y * ELBOW_UP : c; };
   let best = 0;
-  if (cost(0) > CLEAR){
+  if (cost(0) > clear){
     // round the ring each way: the first step that clears, then bisected back to the very edge of clearing (so the elbow
     // slides out as far as it must and no further, smoothly frame to frame, instead of jumping a whole step); failing
     // that, the least deep spot, likewise refined between the steps
@@ -365,9 +368,9 @@ export function solveArmClear(arm, target, pole){
       let prev = 0, lo = Infinity, at = 0;
       for (let i = 1; i <= 12; i++){
         const ang = sgn * i * STEP, c = cost(ang);
-        if (c <= CLEAR){
+        if (c <= clear){
           let x0 = prev, x1 = ang;
-          for (let k = 0; k < 6; k++){ const m = (x0 + x1) / 2; if (cost(m) <= CLEAR) x1 = m; else x0 = m; }
+          for (let k = 0; k < 6; k++){ const m = (x0 + x1) / 2; if (cost(m) <= clear) x1 = m; else x0 = m; }
           return { ang: x1 + sgn * EDGE, clear: true, c: 0, y: elbowAt(x1, _se).y };
         }
         if (c < lo){ lo = c; at = ang; }
@@ -394,7 +397,7 @@ export function solveArmClear(arm, target, pole){
   // so a guard whose answer hovers between two (the pole's own spot just clear or just not, a hand folded in close to
   // the shoulder where a centimetre of wrist swings the ring) holds still instead of shaking. Within one frame (a grip's
   // passes) it stays put, so only the wrist settles.
-  const now = performance.now(), M = arm._clr || (arm._clr = { e: new THREE.Vector3(), t: -1e9, left: 0 }), dt = (now - M.t) / 1000;
+  const M = arm._clr || (arm._clr = { e: new THREE.Vector3(), t: -1e9, left: 0 }), dt = (now - M.t) / 1000;
   if (dt > 0) M.left = ELBOW_MOST * dt;
   if (dt < 0.25){
     const v = _sq.subVectors(M.e, C), w = _sw.crossVectors(dn, u);
@@ -408,7 +411,7 @@ export function solveArmClear(arm, target, pole){
         const cb = cost(was + back / 2), yg = elbowAt(was + gap / 2, _se).y, lift = Math.max(0, yg - top);   // (over the top of the shoulder is worse the higher it goes)
         if (elbowAt(was + back / 2, _se).y < yg - 0.02 ? cb < THROUGH + lift * 1.5 : cost(was + gap / 2) > THROUGH && cb < THROUGH) gap = back;
       }
-      const goal = was + gap, eased = was + gap * (1 - Math.exp(-(arm.quick === now ? ELBOW_QUICK : ELBOW_RATE) * dt)), cg = cost(goal), ok = Math.max(CLEAR, cg * 1.05);
+      const goal = was + gap, eased = was + gap * (1 - Math.exp(-(quick ? ELBOW_QUICK : ELBOW_RATE) * dt)), cg = cost(goal), ok = Math.max(CLEAR, cg * 1.05);
       best = eased;
       // …but never INTO the body for it: an eased elbow that would sink where the goal clears is brought on just far
       // enough to clear (a fast cut carries the elbow out with it)

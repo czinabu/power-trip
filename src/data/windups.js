@@ -22,6 +22,12 @@ export const BEHIND = {
     far:  { up: 0.6,  out: 0.12, blade: [-0.28, 0.14, -0.95] },
     over: { up: 0.82, out: 0.05, blade: [0.02, -0.1, -0.99] },
   },
+  // (one hand on it: up by the ear with the elbow hanging, the blade laid over the shoulder)
+  one: {
+    near: { up: 0.5,  out: 0.4,  blade: [0.12, 0.12, -0.98] },
+    far:  { up: 0.46, out: 0.13, blade: [-0.32, 0.26, -0.91] },
+    over: { up: 0.64, out: 0.19, blade: [0.05, 0.02, -1] },
+  },
   reverse: {
     near: { up: 0.48, out: 0.42, blade: [0.1, 0.02, -0.99] },
     far:  { up: 0.5,  out: 0.24, blade: [-0.2, 0.12, -0.97] },

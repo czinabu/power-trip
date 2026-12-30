@@ -28,6 +28,7 @@ function at(g, w, ta){
   S.cost = (ta / WRIST.roll) ** 2 + (S.bx / (S.bx > 0 ? WRIST.out : WRIST.in)) ** 2 + (S.bz / WRIST.bend) ** 2;
   return S;
 }
+export const wristAt = at;
 const _t = new THREE.Quaternion(), _y = new THREE.Vector3(0, 1, 0), _a = new THREE.Vector3();
 /* the turn itself, into `out` (the wrist's own quaternion). `was`: a roll to stay near (or null), `k` how much that counts. Returns what it costs a wrist
    (about 1: as far as it goes with ease; 3 and up: it can't); wristTurn.roll is the roll it took */
@@ -40,11 +41,14 @@ export function wristTurn(g, want, was, out, k = WRIST.keep){
   ta = (x0 + x1) / 2;
   at(g, want, ta);
   const c = S.cost;
-  if (out){
-    const bx = THREE.MathUtils.clamp(S.bx, -M.in, M.out), bz = THREE.MathUtils.clamp(S.bz, -M.bend, M.bend), t = Math.hypot(bx, bz);
-    out.setFromAxisAngle(_y, ta);
-    if (t > 1e-6) out.premultiply(_t.setFromAxisAngle(_a.set(bx / t, 0, bz / t), t));
-  }
+  if (out) wristSet(ta, S.bx, S.bz, out);
   wristTurn.roll = ta; wristTurn.lean = S.bx; wristTurn.bend = S.bz;
   return c;
+}
+// the wrist rolled, leant and bent by that much, as far as it goes
+export function wristSet(ta, lean, bend, out){
+  const M = WRIST.most, bx = THREE.MathUtils.clamp(lean, -M.in, M.out), bz = THREE.MathUtils.clamp(bend, -M.bend, M.bend), t = Math.hypot(bx, bz);
+  out.setFromAxisAngle(_y, ta);
+  if (t > 1e-6) out.premultiply(_t.setFromAxisAngle(_a.set(bx / t, 0, bz / t), t));
+  return out;
 }

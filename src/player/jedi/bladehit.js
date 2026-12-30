@@ -58,6 +58,7 @@ export function sweepOffBlade(sw, live){
   if (!sw.opb){ sw.opb = OB.clone(); sw.opt = OT.clone(); }
   OPB.copy(sw.opb); OPT.copy(sw.opt);
   sw.opb.copy(OB); sw.opt.copy(OT);
+  if (sw.finBeat) finMeets(sw, sweepPoints(OPB, OB, OPT, OT, []));
   if (!live) return null;
   const cut = sw.offCut || (sw.offCut = new Set()), out = [], pts = [];
   sweepPoints(OPB, OB, OPT, OT, pts);
@@ -113,6 +114,18 @@ function sweepPoints(PB, B, PT, T, pts){
   return pts;
 }
 
+/* A FINISHER'S BLADE MEETS ITS FOE (sw.finMet): the stroke, not the wind-up, has reached the body it is for. The beat's blow falls then
+   (player/animation.js, jedi/finisher.js) */
+function finMeets(sw, pts){
+  const A = sw.anim, e = sw.fin && sw.fin.e, k = sw.t / sw.dur;
+  if (sw.finMet || !A || !e || !e.group || k < A.wind + (A.ts - A.wind) * 0.5 || k > A.tf) return;
+  for (let i = 0; i < pts.length && !sw.finMet; i += 3){
+    P.set(pts[i], pts[i + 1], pts[i + 2]);
+    if (e !== shared.boss) sw.finMet = !!pointHit(e, P, 0);
+    else { const q = e.group.position; sw.finMet = P.y > q.y && P.y < q.y + BODY.bossH && Math.hypot(P.x - q.x, P.z - q.z) < BODY.bossR; }
+  }
+}
+
 /* the blade as it stood at the moment it met something (sample k of a sweep): its base, its line to the tip, and which way the tip was
    going just then. With the cut that is the plane it sliced along, and how far along it reached (enemies/scars.js) */
 function bladeThen(pts, k, from = 0){   // (from: where this blade's samples start)
@@ -137,6 +150,8 @@ export function sweepBlade(sw, live){
     FPB.copy(sw.fpb); FPT.copy(sw.fpt);
     sw.fpb.copy(FB); sw.fpt.copy(FT);
   }
+  if (sw.finBeat) finMeets(sw, sweepPoints(PB, B, PT, T, []));
+  if (far && sw.finBeat) finMeets(sw, sweepPoints(FPB, FB, FPT, FT, []));
   if (!live) return null;   // the chamber and the follow-through only track the blade; the stroke between them cuts
   const cut = sw.cutSet || (sw.cutSet = new Set());
   const out = [];

@@ -30,6 +30,9 @@ import { padMove } from '../engine/gamepad.js';
 import { focusMove } from './lockon.js';
 import { flowPace } from './flow.js';
 import { updateThrown } from './thrown.js';
+import { finisherRail } from './jedi/finisher.js';
+import { FINISHER } from '../data/finishers.js';
+import { strikeAt } from '../data/poses.js';
 import { rideStep } from './ride.js';
 import { leapStart, leapPrice, leapSpent, leapGravity, updateLeap } from './jedi/leap.js';
 
@@ -173,7 +176,9 @@ export function updateMovement(dt, pp, st, f, r){
   // the strike, settling by the follow-through (the distance is set in jedi/combat.js stepIntoCut)
   const sw = player.atkT > 0 && player.swing, tr = sw && sw.travel;
   if (tr){
-    const k = clamp((sw.t / sw.dur - MOVE.cutTravel[0]) / (MOVE.cutTravel[1] - MOVE.cutTravel[0]), 0, 1);
+    if (tr.rail) finisherRail(sw);
+    const T0 = tr.rail ? 0 : MOVE.cutTravel[0], T1 = tr.rail ? strikeAt(sw) * FINISHER.rail.by : MOVE.cutTravel[1];   // (a finisher's step is done as its blade arrives)
+    const k = clamp((sw.t / sw.dur - T0) / (T1 - T0), 0, 1);
     const f = k * k * (3 - 2 * k), df = f - tr.done;
     tr.done = f;
     pp.x += tr.x * df; pp.z += tr.z * df;

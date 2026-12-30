@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // A BLOCK IS TWO BLADES CROSSING (src/enemies/meet.js), on the BUILT game stepped by hand: the hero cuts at duellists over and
 // over, and every cut a guard turns must have met its weapon on the way in. One that reaches the body is never turned (it
-// lands, or the foe slips clear). Most cuts are still met, so a guard is still a guard.   ONLY=staff runs just that.
+// lands, or the foe slips clear). Most cuts are still met, so a guard is still a guard.   ONLY=staff runs just that, ONLY=connects the finishers'.
 // The Darksaber meets the named Mandalorians' own weapons too (data/mando-foes.js; Skye holds no guard), and a saber
 // meets a spear in the hand of a type that carries something else (Commander Hadrak)
 //   npm run build && npm run smoke:blade-meets
@@ -157,6 +157,30 @@ const standby = () => {
 if (!ONLY || ONLY.includes('standby')){
   const page = await steppedPage(browser, 'jedi', errors);
   try { console.log('ok   standby ' + JSON.stringify(await page.evaluate(`(${standby})()`))); } catch(e){ bad++; console.log('FAIL standby: ' + e.message.split('\n').slice(0, 3).join(' ')); }
+  await page.close();
+}
+// a FINISHER'S LAST BLOW LANDS WITH THE BLADE IN HIM (player/jedi/finisher.js, on rails), wherever in front of you he reels; one that only
+// kills him by the clock, the hero's back to him, is what this is here for
+const connects = (form) => {
+  const { G, enemies, player } = GAME, out = [];
+  if (form === 'darksaber'){ player.up.darksaber = true; GAME.switchWeapon('darksaber'); T.step(90); }
+  else { GAME.setLoadout([form, null, null]); GAME.switchStance(form, true); G.stance = form; G.stanceCd = 0; }
+  for (const [type, deg, d] of [['grunt', 0, 2.2], ['grunt', 25, 2.2], ['grunt', -25, 3], ['brute', 0, 2.6]]){
+    T.clear(); T.step(60); T.put(0, 0); G.yaw = 0; G.pitch = 0.2;
+    const x = Math.sin(deg * Math.PI / 180) * d, z = Math.cos(deg * Math.PI / 180) * d;
+    GAME.spawnEnemy(type, T.P().clone().set(x, 0, z), {}); const e = enemies.at(-1); T.until(() => e.state !== 'spawn', 400);
+    T.put(0, 0); G.yaw = 0; e.group.position.set(x, 0, z); e.group.rotation.y = Math.atan2(-x, -z); e.state = 'stagger'; e.st = 4; player.stam = 100;
+    T.press(2); T.need(player.fin, 'no finisher: ' + type + ' ' + deg);
+    let met = null; T.step(200, () => { G.yaw = 0; const sw = player.swing; if (player.atkT > 0 && sw && sw.finLast && sw.finStruck && met === null) met = !!sw.finMet; return met !== null; });
+    out.push(type + ' ' + deg + (met ? '' : ' MISSED'));
+  }
+  T.need(!out.some(o => /MISSED/.test(o)), 'the last blow fell with the blade off him: ' + out.join(', '));
+  return out;
+};
+for (const [hero, forms] of [['jedi', ['shiicho', 'ataru', 'juyo', 'staff', 'niman']], ['mando', ['darksaber']]]){
+  if (ONLY && !ONLY.includes('connects')) break;
+  const page = await steppedPage(browser, hero, errors);
+  for (const f of forms) try { console.log('ok   connects ' + f + ': ' + (await page.evaluate(`(${connects})(${JSON.stringify(f)})`)).join(', ')); } catch(e){ bad++; console.log('FAIL connects ' + f + ': ' + e.message.split('\n')[0]); }
   await page.close();
 }
 for (const [hero, forms] of [['jedi', ['niman', 'shien', 'staff', 'jarkai', 'COMMANDER HADRAK']], ['mando', ['darksaber', ...Object.keys(NAMED_LOOKS).filter(k => ['hunter', 'champion', 'warden'].includes(NAMED_LOOKS[k].kit))]]]){

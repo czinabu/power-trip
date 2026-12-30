@@ -445,7 +445,7 @@ export function swingPose(R, held, grip, form, sw){
     // (a cut the body spins into takes the time the turn needs: SPUN)
     const spun = !!(sw.spin && sw.spin.turns), at = spun ? SPUN : style, short = spun ? 1 : sw.riposte ? 0.45 : sw.flowCut ? CUT_ANGLE.flow.chamber : 1;
     sw.anim = {
-      keys: scaled, fin, spin: fb ? (fb.spin || 0) : fin ? style.finisher.spin + (pf && pf.spin || 0) : 0,
+      keys: scaled, fin, spin: fb ? (sw.spin ? 0 : fb.spin || 0) : fin ? style.finisher.spin + (pf && pf.spin || 0) : 0,
       flatKey: angled && (form === 'niman' || form === 'djemso' || (!fb && sw.h === 'mid' && ['shiicho', 'makashi', 'soresu', 'ataru', 'juyo', 'vaapad'].includes(form))) && !style.set && !style.dual && (sw.finDirection ? sw.h !== 'low' && !fb.spin : (sw.cutPitch ?? G.pitch) <= 0.35) && grip === 'regular' && !sw.flick && !sw.spin && !sw.mom &&
         (sw.dir === 'left' || sw.dir === 'right') && (sw.pat.ang === 0 || sw.pat.ang === 180),
       hop: fb ? (fb.hop || 0) : fin ? style.finisher.hop + (pf && pf.hop || 0) : style.spinHop,
@@ -721,6 +721,7 @@ function levelFlat(R, A, steerWeight, w){
   saberPose.hand.sub(_flatPivot).applyQuaternion(_flatQ).add(_flatPivot);
   saberPose.blade.applyQuaternion(_flatQ).normalize();
 }
+const RAIL_MOST = 1.3;   // m: a finisher's cut is brought over as far as it takes (jedi/finisher.js)
 export function steerCut(R, grip, sw, at, turn, pitch, out){
   const A = sw.anim;
   if (!A || !at || sw.recoil) return;
@@ -734,7 +735,7 @@ export function steerCut(R, grip, sw, at, turn, pitch, out){
     _e.copy(ch.rotation); _e.y = saberPose.twist + turn;   // (not the follow: applySaberPose takes the hand back out of that)
     _sM.compose(ch.position, _sq.setFromEuler(_e), ch.scale).premultiply(ch.parent.matrixWorld).invert();
     T.rotation.x = px; T.position.z = pz; ch.parent.updateWorldMatrix(true, false);
-    A.steer = steerSolve(A, _sP.copy(at).applyMatrix4(_sM), grip === 'reverse', A.steer);
+    A.steer = steerSolve(A, _sP.copy(at).applyMatrix4(_sM), grip === 'reverse', A.steer, sw.fin && sw.fin.rail ? RAIL_MOST : undefined);
   }
   saberPose.hand.addScaledVector(A.steer.hand, w);
   saberPose.blade.applyQuaternion(_sq.slerpQuaternions(SQ0, A.steer.turn, w)).normalize();
@@ -742,6 +743,37 @@ export function steerCut(R, grip, sw, at, turn, pitch, out){
     const envelope = THREE.MathUtils.smoothstep(k, A.wind, A.wind + (A.ts - A.wind) * 0.35);
     levelFlat(R, A, w, w * envelope);
   }
+}
+
+/* A FINISHER'S BLADE IS IN HIM as it strikes (jedi/finisher.js). steerCut works the cut out ahead; what the arms' reach, the wrist and
+   the room the body needs then left of it is measured on the strike's own frame and taken up, a few tries of it, and let go again
+   through the follow-through. Call it once the pose is on (applySaberPose). `segment`: the live blade (jedi/bladehit.js) */
+const _rb = new THREE.Vector3(), _rt = new THREE.Vector3(), _re = new THREE.Vector3(), _rd = new THREE.Vector3(), _ri = new THREE.Matrix4(), _rq = new THREE.Quaternion();
+const RAIL = { tries: 4, near: 0.07, hand: 0.35, lo: 0.3, hi: 0.85 };   // near: m, close enough · hand: the hilt's share of a try · lo, hi: the part of the blade that is to meet him
+export function railCut(R, held, sw, at, segment){
+  const A = sw.anim, k = sw.t / sw.dur;
+  if (!A || !at || k < A.ts - 1e-3 || k >= A.tf) return;
+  if (!A.fix){
+    A.fix = { hand: new THREE.Vector3(), turn: new THREE.Quaternion() };
+    const h0 = _re.copy(saberPose.hand).clone(), b0 = saberPose.blade.clone();
+    for (let i = 0; i < RAIL.tries && segment(_rb, _rt); i++){
+      _rd.subVectors(_rt, _rb); const len = _rd.length(); _rd.divideScalar(len);
+      const s = THREE.MathUtils.clamp(_re.subVectors(at, _rb).dot(_rd), len * RAIL.lo, len * RAIL.hi);
+      _re.addScaledVector(_rd, -s);
+      if (_re.length() < RAIL.near) break;
+      R.chest.updateWorldMatrix(true, false); _ri.copy(R.chest.matrixWorld).invert();
+      _rt.copy(_rb).add(_re).applyMatrix4(_ri); _rb.applyMatrix4(_ri); _re.copy(_rt).sub(_rb);   // (the miss, in chest space)
+      saberPose.hand.addScaledVector(_re, RAIL.hand);
+      saberPose.blade.multiplyScalar(s).addScaledVector(_re, 1 - RAIL.hand).normalize();
+      applySaberPose(R, held, true, 0);
+    }
+    A.fix.hand.subVectors(saberPose.hand, h0); A.fix.turn.setFromUnitVectors(b0, saberPose.blade);
+    return;
+  }
+  const w = 1 - THREE.MathUtils.smoothstep(k, A.ts, A.tf);
+  saberPose.hand.addScaledVector(A.fix.hand, w);
+  saberPose.blade.applyQuaternion(_rq.slerpQuaternions(SQ0, A.fix.turn, w)).normalize();
+  applySaberPose(R, held, true, 0);
 }
 
 /* DEFLECT — the blade snaps to catch a bolt and flicks it away. Which catch is picked from where the bolt arrives

@@ -115,12 +115,15 @@ export function tryFinisher(target, input = null){
   if (!e) return false;
   if (!target && Math.random() < slipChance(e)){ slip(e); return false; }
   const form = finisherForm(), D = woodOn() ? blunt(finisherDef(form)) : finisherDef(form);
-  const total = D.beats.reduce((s, b) => s + b.dur, 0);
+  const at = e.group.position, from = playerPos();
+  const far = Math.hypot(at.x - from.x, at.z - from.z) - (e === shared.boss ? CONTACT.boss : bodyRadius(e, from)) - (D.beats[0].gap ?? FIN.rail.gap);
+  const open = D.beats[0].travel === 'past' ? 1 : 1 + Math.max(0, far - FIN.rail.near) * FIN.rail.stride;
+  const total = D.beats.reduce((s, b, i) => s + b.dur * (i ? 1 : open), 0);
   // THE FINISHER CAMERA (the push in and the slow motion on the killing blow) is kept for the big ones: a big foe or the
   // last of the fight, and never two back to back (data/finishers.js FINISHER.camCd). An ordinary one plays in the normal view
   const cam = (bigFoe(e) || lastFoe(e)) && G.gt - lastFinCam >= FIN.camCd;
   if (cam) lastFinCam = G.gt;
-  player.fin = { e, form, def: D, cut, i: 0, tough: toughFoe(e), total, at: G.gt, cam };
+  player.fin = { e, form, def: D, cut, i: 0, tough: toughFoe(e), total, open, at: G.gt, cam };
   hold(e, total + FIN.hold);
   // the string is spent: the next attack after it starts a fresh one; a riposte waiting is folded into it
   player.comboStep = 2; player.queuedAtk = false; player.riposteT = 0; player.flowRun = 0;
@@ -151,10 +154,14 @@ function startBeat(i){
   const F = player.fin, b = F.def.beats[i], last = i === F.def.beats.length - 1;
   F.i = i;
   const cut = last && F.cut, pat = cut ? cut.pat : SWING_PATTERNS[b.pat] || SWING_PATTERNS.forward;
-  player.atkT = b.dur;
-  player.swing = { t: 0, applied: false, step: last ? 2 : 1, dur: b.dur, flowCut: false, pat, dir: cut ? cut.dir : 'neutral', h: cut ? cut.h : pat.h || null,
+  const dur = b.dur * (i ? 1 : F.open || 1);
+  player.atkT = dur;
+  player.swing = { t: 0, applied: false, step: last ? 2 : 1, dur, flowCut: false, pat, dir: cut ? cut.dir : 'neutral', h: cut ? cut.h : pat.h || null,
                    flick: !!cut?.flick, back: false, riposte: false, ripLine: false, cancelRip: false, fluid: false, flow: true, mom: null,
                    finBeat: b, fin: F, finLast: last, finDirection: !!cut };
+  F.rail = !F.scripted && !!F.e;   // (a staged last blow has its marks of its own: boss/last-blow.js)
+  // a turning beat comes round BEFORE it strikes, so the cut is made facing the foe (as the string's own spins do: data/poses.js SWING_SPINS)
+  if (F.rail && b.spin) player.swing.spin = { turns: b.spin, fin: true };
   player.deflectAnim = null;
   // the beat's travel: toward the foe (root motion on the ground), or right past it and out behind
   const e = F.e, pp = playerPos();
@@ -167,7 +174,8 @@ function startBeat(i){
   const reach = e && e !== shared.boss && !e.dead ? bodyRadius(e) : 1;
   // (the first beat closes whatever gap the stagger opened, so the blade meets the body at its own length; one who is nearer than that reels back to it)
   if (!i && !(b.hop > CONTACT.over) && e && e !== shared.boss) bladeGives(e);
-  const m = b.travel === 'past' ? d + reach + 1.2 : (b.travel || 0) + (i === 0 ? Math.max(0, d - reach - CONTACT.blade) : 0);
+  const m = b.travel === 'past' ? d + reach + FIN.rail.gap : F.rail ? d - reach - gapFor(e, b, d, pp) : (b.travel || 0) + (i === 0 ? Math.max(0, d - reach - CONTACT.blade) : 0);
+  if (F.rail && b.travel !== 'past' && player.grounded){ player.swing.travel = { x: dx * m, z: dz * m, done: 0, rail: true }; S.swing(isGunner() ? 'dark' : G.stance); if (last && !i) hush(b.dur + 0.1, F.cam || F.tough ? 0.07 : 0.3); return; }
   if (m > 0.01){
     if (player.grounded) player.swing.travel = { x: dx * m, z: dz * m, done: 0 };
     else player.vel.set(dx * m * 4, player.vel.y, dz * m * 4);
@@ -176,17 +184,50 @@ function startBeat(i){
   if (last && !i) hush(b.dur + 0.1, F.cam || F.tough ? 0.07 : 0.3);   // everything but the blade falls away until it lands (one with more beats: from the blow before, below)
 }
 
+/* ON RAILS — a finisher has already beaten the guard, so nothing about it is left to chance: from its first beat to its last the
+   hero is squared to the foe whatever the view does (finisherFace), each beat's step ends with the foe at the blade's own length
+   however he has been knocked about since (finisherRail), the cut is brought onto his body (anim/saber.js steerCut) and the blow
+   falls as the blade meets it (jedi/bladehit.js finMeets). A plain cut, the third of a string too, has none of this. */
+const _at = new THREE.Vector3();
+// the middle of his body that high up: a staggered foe reels, and a big one's chest is most of a metre behind his feet
+const leaned = (e, high) => _at.set(0, high, 0).applyQuaternion(e.group.quaternion).add(e.group.position);
+// how far the hero is to stand from his edge as this beat strikes: the blade's length, less what he leans away by, never nearer than FINISHER.rail.least
+function gapFor(e, b, d, p){
+  const gap = b.gap ?? FIN.rail.gap, q = leaned(e, (e.t ? bodyHeight(e) : 2.4) * 0.55);
+  return Math.max(Math.min(gap, FIN.rail.least), gap - Math.max(0, Math.hypot(q.x - p.x, q.z - p.z) - d));
+}
+export function finisherFace(){
+  const F = player.fin;
+  if (!F || !F.rail || !(player.atkT > 0)) return null;
+  const e = F.e, p = playerPos(), q = e.group && e.group.position;
+  if (q && !e.dead && !F.spent){
+    const dx = q.x - p.x, dz = q.z - p.z;
+    if (Math.hypot(dx, dz) > FIN.rail.over) F.face = Math.atan2(dx, dz);   // (right over his head there is no way to face)
+  }
+  return F.face ?? null;
+}
+// what is left of the beat's step, measured again from where the two of them stand now (player/locomotion.js)
+export function finisherRail(sw){
+  const tr = sw.travel, F = sw.fin, e = F && F.e;
+  if (!tr || !tr.rail || tr.done >= 0.98 || !e || e.dead || F.spent) return;
+  const p = playerPos(), q = e.group.position, dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
+  if (d < 0.2) return;
+  const m = clamp(d - (e === shared.boss ? CONTACT.boss : bodyRadius(e, p)) - gapFor(e, sw.finBeat, d, p), -FIN.rail.back, FIN.reach + 1) / (1 - tr.done);
+  tr.x = dx / d * m; tr.z = dz / d * m;
+}
+
 /* the beat's swing has run out (player/animation.js): the next beat, or the end. Returns true while it goes on. */
 // Aim the selected final cut at the original staggered target, not a new
 // crosshair target. Limit the point to the same reach as a normal aimed cut.
 export function finisherCutPoint(sw){
   const e = sw.fin?.e;
   if (!e?.group || e.dead) return sw.finAim || null;
-  const p = playerPos(), q = e.group.position, d = Math.hypot(q.x - p.x, q.z - p.z);
+  const p = playerPos(), rail = sw.fin.rail, high = (e.t ? bodyHeight(e) : 2.4) * (sw.h === 'high' ? .82 : sw.h === 'low' ? .30 : .55);
+  const q = rail ? leaned(e, high) : _at.copy(e.group.position).setY(e.group.position.y + high), d = Math.hypot(q.x - p.x, q.z - p.z);
   if (d < 0.1) return null;
-  const k = clamp(d, 1.1, 2) / d, height = e.t ? bodyHeight(e) : 2.4;
+  const k = (rail ? Math.max(0.6, d - (e.t ? bodyRadius(e, p) : 1) * 0.35) : clamp(d, 1.1, 2)) / d;
   const aim = sw.finAim || (sw.finAim = new THREE.Vector3());
-  aim.set(p.x + (q.x - p.x) * k, clamp(q.y + height * (sw.h === 'high' ? .82 : sw.h === 'low' ? .30 : .55), p.y+.35, p.y+2.7), p.z + (q.z - p.z) * k);
+  aim.set(p.x + (q.x - p.x) * k, clamp(q.y, p.y+.35, p.y+2.7), p.z + (q.z - p.z) * k);
   return aim;
 }
 

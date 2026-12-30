@@ -23,6 +23,12 @@ export const FINISHER = {
   reach: 3.2, cone: 0.7, hurt: 0.5, hold: 0.35,
   survive: 0.25, minor: 0.05,
   escape: { knight: 0.08, master: 0.2, champion: 0.2 },
+  // ON RAILS (finisher.js): gap: m from the hero's middle to the edge of his body as a blow lands: the middle of the blade meets him, and
+  // the hero's chest is well off · least: the nearest he comes for a body that leans away (a staggered brute's chest is half a metre back) · over: m from his middle inside which the hero stops turning to him · back: the furthest a beat steps back from
+  // one who is too near · wait: the share of the follow-through the blow waits for the blade to meet him, before it falls anyway
+  // · by: how much of the way to the strike a beat's step takes · near, stride: a first beat that has further than `near` m to come takes
+  // `stride` × its time longer for each metre more (a stride in, not a jump)
+  rail: { gap: 1.55, least: 1.2, over: 0.45, back: 0.5, wait: 0.6, by: 0.95, near: 0.4, stride: 0.35 },
   slowmo: { k: 0.35, t: 0.22 }, cam: 5, camCd: 6,
   // the foes a finisher can be landed on: the blade foes with a posture bar, the brute, the staff and saber duellists
   types: { grunt: 1, phalanx: 1, duelist: 1, acolyte: 1, brute: 1, lancer: 1 },
@@ -32,6 +38,7 @@ export const FINISHER = {
    SWINGS: left right forward back diagL diagR riseL riseR thrust), played straight after each other.
    pat     the cut · keys: a key set of the grip's own to strike it with instead (data/poses.js: the reverse grip's stab) · dur: seconds · spin: whole turns of the body through it · hop: how high it leaves the ground (m)
    travel  metres it carries the body toward the foe; 'past' carries it right past and out behind (Ataru, Shien)
+   gap     the beat's own distance to his body as it strikes, where FINISHER.rail.gap is too far for it (a short stab)
    share   the part of the finisher's damage this beat lands on the foe (the last beat is the kill)
    edge    what the beat does besides (finisher.js EDGES): duel (tough foes take half as much again) · guard
            (a soak straight after: you are guarding again) · stam / force / fury (a refund) · parry (a wider parry
@@ -60,7 +67,7 @@ export const FINISHERS = {
     { pat: 'forward', dur: 0.5, hop: 0.15, travel: 0.5, share: 0.7, fx: 'kneel' },
   ] },
   shien: { name: 'TOGRUTA PASS', line: 'A close stab, then a reverse-grip spin past the foe, the blade drawn across it as you go: you end behind it, breath back', beats: [
-    { pat: 'thrust', keys: 'stab', dur: 0.24, share: 0.2 },
+    { pat: 'thrust', keys: 'stab', gap: 1.1, dur: 0.24, share: 0.2 },
     { pat: 'right', dur: 0.56, spin: 1, travel: 'past', share: 0.8, edge: 'stam' },
   ] },
   niman: { name: 'PALM AND BLADE', line: 'A Force palm throws it back off its feet and the cut follows it: Force back', beats: [

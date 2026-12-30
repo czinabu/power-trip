@@ -35,17 +35,17 @@ export const GUARD_TURN = {
   lead: 0.17,   // s before a cut lands that the blade sets off to meet it, once your parry is going to catch it
   clean:  { stam: 0.6, chip: 0.4 },
   beaten: { stam: 2.2, chip: 2.3 },
-  // the crescent on your own guard: how far in front of the chest it sits (m), and its colours (placed: how bright it
-  // pulses, 0 … 1, as you send it somewhere by hand)
-  ring: { faint: 0.2, placed: 0.75, fwd: 0.55, up: 1.3, colour: 0xdff4ff, turning: 0x8aa6c0, clean: 0xffe08a, beaten: 0xff6a3a },
-  /* THE STRIKE MARK — where the next blow is coming from, and when. A slim arc beside the foe on the side a
-     duellist is winding up on (whether or not your guard is up), closing in on the foe as the blow nears: the side to
-     guard, and the beat to parry on. Orange while that side is open, pale once your guard covers it. A feint makes it jump sides with a white flash and a double tick. A thrust (no guard holds it) is a
-     small white ring closing on the middle. Shown as the DUEL CUES setting has it (data/guard-rings.js).
-       thick: the arc's width (× its radius) · dim: how bright it starts · fwd / up: how far in front of the foe and how high (m)
-       from   how far out the wedge starts (× the crescent's radius) · lead: s before the blow it starts closing
-       open / covered / feint / thrust   its colours · pop: how far the feint's flash throws it out */
-  mark: { from: 1.3, lead: 0.6, rest: 1.02, thick: 0.09, dim: 0.35, fwd: 0.5, up: 1.35, open: 0xff7a2a, covered: 0xdff4ff, feint: 0xffffff, thrust: 0xffe6e0, pop: 0.3 },
+  /* THE STRIKE MARK — the one thing drawn for a blow on its way: where it is coming from, where it will land, and when. A
+     thin sliver on the path of the cut (all nine directions, as measured: data/blocks.js BLOW_WAY), its point toward the
+     spot on you it lands on, sliding in and reaching it as the blow does: the side to guard, and the beat to parry on. Up
+     whether or not your guard is. Orange while that side is open, pale once your guard covers it. A feint's switch flashes
+     it white on the new side. A thrust (no guard holds it) is a small ring closing on your chest. Shown as the DUEL CUES
+     setting has it (data/guard-rings.js). Where your own guard is: your blade, and a thin arc on the crosshair (ui/hud.js).
+       long, thick: the sliver (m) · from, rest: how far its point is from where the blow lands, at first and as it lands (m)
+       lead: s before the blow it sets off · dim: how strong it starts · fwd: how far in front of you it is drawn (m)
+       ring: the thrust's, its size at first and as it lands (m), and its line (× that) */
+  mark: { long: 0.6, thick: 0.085, from: 1.05, rest: 0.32, lead: 0.6, dim: 0.75, fwd: 0.45, ring: { from: 0.42, rest: 0.1, thick: 0.16 },
+    open: 0xff8c2e, covered: 0xdff4ff, feint: 0xffffff, thrust: 0xffffff },
 };
 
 /* THE AIMED BLOCK — against the duellists worth the name the guard no longer finds the side for you: a held block stops only
@@ -56,7 +56,7 @@ export const GUARD_TURN = {
                still holds, at the heavy cost above
      graze     × the harm of a cut that goes past a raised guard, against one that meets no guard at all
      start     where a guard goes up when you point it nowhere
-     cue       the least the strike mark and your own crescent show against one of them on GUIDED (0-1), below Master
+     cue       the least the strike mark and the arc on the crosshair show against one of them on GUIDED (0-1), below Master
      badge     the colour of the brackets round its badge and its name: aim your block at this one
    While one of them is swinging at you, a lesser foe's blow is held whatever side it comes from: only one side to read. */
 export const GUARD_AIM = {

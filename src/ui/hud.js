@@ -365,11 +365,11 @@ export function updateHud(){
       if (gl){
         gl.style.display = gd ? '' : 'none';
         if (gd){
-          gl.style.transform = cd.style.transform;
+          gl.style.transform = cd.style.transform; gl.style.opacity = gd.k.toFixed(2);
           const want = GUARD_DIAL_DEG[gd.line];
           guardDeg += ((want - guardDeg) % 360 + 540) % 360 - 180;   // (the short way round)
           gl.firstChild.style.transform = 'rotate(' + guardDeg + 'deg)';
-          gl.classList.toggle('placed', gd.placed); gl.classList.toggle('turning', gd.turning); gl.classList.toggle('hit', gd.flash > 0.35);
+          gl.classList.toggle('placed', gd.placed); gl.classList.toggle('turning', gd.turning); gl.classList.toggle('hit', gd.flash > 0.35); gl.classList.toggle('beaten', gd.beaten && gd.flash > 0);
         }
       }
     } }

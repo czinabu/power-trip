@@ -241,8 +241,9 @@ export const DUEL = {
   lock: { reach: 0.75, clear: 0.42, armDist: 0.3, chance: 0.7, time: 5, decide: 0.2, grace: 0.22, good: 0.34, perfect: 0.48, stam: 6, kickStam: 22, pushCost: 18, loseDmg: 16, heavyPress: 1.2, fastPress: 0.9,
     /* THE LOCK CAMERA (engine/camera.js): the lens swings out to a three-quarter side shot of the bind, `side` m off the
        line between you, `back` m behind your end of it, `up` m over your feet, and eases in by `push` × the balance
-       (and `surge` in a surge) as the struggle tightens. in / out: how fast it swings over and back (per second). */
-    cam: { side: 3.3, back: 0.9, up: 1.85, look: 1.35, push: 0.14, surge: 0.07, fov: 4, in: 5, out: 2.2 },
+       (and `surge` in a surge) as the struggle tightens. in / out: how fast it swings over and back (per second).
+       Only on the CINEMATIC camera style; on the others the view stays put, with the foe kept within `keep` rad of its middle. */
+    cam: { side: 3.3, back: 0.9, up: 1.85, look: 1.35, push: 0.14, surge: 0.07, fov: 4, in: 5, out: 2.2, keep: 0.6 },
     /* SURGE — the foe's push comes in waves: `first` s in, then `every` s after the last, it gathers itself for `tell` s (it
        rears back, its body flares, a whine rises, the bar's two marks close in), then drives for `dur` s. early / late: how
        far before and after the drive lands a press still MEETS it (s, × wide by difficulty); exact: within this it is PERFECT.

@@ -9,7 +9,8 @@ import { scene, camera } from '../engine/renderer.js';
 import { sfx, S } from '../audio/sfx.js';
 import { BLADE_AUDIO } from '../audio/saber.js';
 import { event } from '../audio/events.js';
-import { V3, rand, clamp, TMP, dampToward, dampAngle } from '../utils.js';
+import { V3, rand, clamp, TMP, dampToward, dampAngle, wrapAngle } from '../utils.js';
+import { camStyle } from '../data/camera-style.js';
 import { burst } from '../fx/particles.js';
 import { floater, callout, screenFlash } from '../fx/floaters.js';
 import { sparks, clashFlash, clashSparks } from '../fx/ink.js';
@@ -1526,7 +1527,9 @@ export function updateSaberLock(dt){
   drawLockBar();
   lockCamFrame(cp);
   // the view behind it turns to square up with the foe, so the lens comes back out of the side shot behind you, facing it
-  G.yaw = dampAngle(G.yaw, player.lockFace, 6, dt);
+  // (without that shot the view is yours: it only comes round to a foe on his way out of the picture, as far as `keep` off its middle)
+  const past = wrapAngle(player.lockFace - G.yaw), keep = camStyle().bind ? 0 : L.cam.keep;
+  if (Math.abs(past) > keep) G.yaw = dampAngle(G.yaw, player.lockFace - Math.sign(past) * keep, camStyle().bind ? 6 : 3, dt);
   if (LOCK.bal >= 1) winLock(K.win, undefined, false, true);
   else if (LOCK.bal <= -1) loseLock();
   else if (LOCK.t > L.time){   // out of time: whoever is ahead takes it; dead even, the blades spring apart

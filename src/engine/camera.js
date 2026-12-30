@@ -237,12 +237,15 @@ function punchLook(v, pw){
    his own body hid the bind, out to a three-quarter side shot of the pair with the crossed blades in the middle, and
    eases in as the struggle tightens. It blends in and out on real time (the bind opens in a hitstop and slow-mo) and,
    once the bind breaks, back to the follow rig from the last shot. */
-let lockW = 0, lockAt = -1;
+// (only on the CINEMATIC camera style, `bind`: swinging out for five seconds and back, it read as the view spinning by itself in the
+// middle of a string of cuts: Caleb, Dec 2026. The other styles keep the view behind the hero, and only the light comes on)
+let lockW = 0, lockLit = 0, lockAt = -1;
 const LOCK_LENS = new THREE.Vector3(), LOCK_LOOK = new THREE.Vector3();
 function lockShot(){
   const now = performance.now() / 1000, rdt = lockAt < 0 ? 0 : Math.min(0.05, now - lockAt), M = DUEL.lock.cam;
   lockAt = now;
-  const on = LOCK_CAM.on && G.mode === 'play' && !G.cutscene;
+  const lit = LOCK_CAM.on && G.mode === 'play' && !G.cutscene, on = lit && camStyle().bind;
+  lockLit = lit ? Math.min(1, lockLit + rdt * M.in) : 0;
   lockW = on ? Math.min(1, lockW + rdt * M.in) : Math.max(0, lockW - rdt * M.out);
   if (on || lockW > 0){
     const h = LOCK_CAM.hero, q = LOCK_CAM.foe;
@@ -254,7 +257,7 @@ function lockShot(){
     LOCK_LOOK.set((mx + LOCK_CAM.at.x) * 0.5, h.y + M.look + (LOCK_CAM.at.y - h.y - M.look) * 0.35, (mz + LOCK_CAM.at.z) * 0.5);
   }
   const w = lockW * lockW * (3 - 2 * lockW);
-  if (on && G.killCam !== false) mood(w * MOOD.lock, LOCK_CAM.at, heroBladeHex());   // the bound blades light the pair
+  if (lit && G.killCam !== false) mood(lockLit * lockLit * (3 - 2 * lockLit) * MOOD.lock, LOCK_CAM.at, heroBladeHex());   // the bound blades light the pair
   return w;
 }
 

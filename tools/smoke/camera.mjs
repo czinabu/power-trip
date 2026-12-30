@@ -160,6 +160,23 @@ const install = () => {
         need(n > 1000 && near < 4, 'the lens was never folded in: ' + near.toFixed(1) + ' m, ' + n + ' frames'); need(off < far, 'the view swung ' + off.toFixed(0) + ' degrees off the way you look'); note('at most ' + off.toFixed(1) + ' degrees, the lens as near as ' + near.toFixed(1) + ' m');
       } finally { for (const k of all) key(k, false); G.sandboxGod = was; T.clear(); run(60); }
     },
+    'locked blades leave the view alone'(){
+      // (a bind comes out of an ordinary string of cuts. Its side shot is the CINEMATIC style's: on the others the view stays as you had it, and only comes round to a foe out of the picture)
+      const was = G.camStyle, god = G.sandboxGod; room(); G.sandboxGod = true;
+      const gone = () => { for (const e of enemies) e.hp = 1; T.clear(); };
+      const bind = (style, round) => {
+        G.camStyle = style; gone(); run(240); T.put(0, 0); G.yaw = 0; G.pitch = 0.1; run(30);
+        GAME.spawnEnemy('acolyte', { x: Math.sin(round) * 2, y: 0, z: Math.cos(round) * 2 }, { plain: true }); const e = enemies.at(-1); e.hp = e.maxHp = 1e6; run(200, () => { e.group.position.set(Math.sin(round) * 2, e.group.position.y, Math.cos(round) * 2); G.yaw = 0; return e.state !== 'spawn'; });
+        need(GAME.duel.startLock(e, 'mid'), 'no lock'); let off = 0, n = 0, step = 0, last = null;
+        for (let i = 0; i < 420 && (i < 5 || player.saberLock); i++){ const l = frame(), a = Math.atan2(l.f.x, l.f.z), d = (v) => Math.abs(Math.atan2(Math.sin(v), Math.cos(v))) * DEG; if (player.saberLock) n++; off = Math.max(off, d(a)); if (last != null) step = Math.max(step, d(a - last)); last = a; }
+        need(n > 30, 'the lock ended at once'); return { off, step, yaw: Math.abs(G.yaw) * DEG };
+      };
+      try {
+        for (const style of ['standard', 'comfort']){ const a = bind(style, 0); need(a.yaw < 0.01 && a.off < 12, style + ': the view swung ' + a.off.toFixed(0) + ' degrees, turned ' + a.yaw.toFixed(0)); }
+        const side = bind('standard', 1.2); need(side.yaw > 20 && side.yaw < 48 && side.step < 4, 'to a foe off to one side it came round ' + side.yaw.toFixed(0) + ' degrees, ' + side.step.toFixed(1) + ' in a frame');
+        const c = bind('cinematic', 0); need(c.off > 40, 'CINEMATIC has lost its side shot: ' + c.off.toFixed(0)); note('CINEMATIC swings ' + c.off.toFixed(0) + ' degrees');
+      } finally { G.camStyle = was; G.sandboxGod = god; gone(); run(240); }
+    },
     'the distance setting'(){
       room(); foe(30); const at = (d) => { G.camDist = d; const L = run(150), l = L.at(-1); return { l, L, m: l.p.distanceTo(P()) }; };
       try {

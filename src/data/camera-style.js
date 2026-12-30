@@ -3,7 +3,7 @@
 // rig (engine/camera.js), the lock-on (player/lockon.js) and the objective glance (game/glance.js).
 //   COMFORT   the steadiest view: no banking, the smallest FOV swings, a slow, rare zoom, and a lock that never hops
 //   STANDARD  the default: no banking, FOV swings held to a few degrees, the zoom eases and only reacts to a real crowd
-//   CINEMATIC the camera as it was before the comfort pass: strafe banking, full FOV kicks, the objective glance
+//   CINEMATIC the camera as it was before the comfort pass: strafe banking, full FOV kicks, the objective glance, the saber lock's side shot
 // The player's own zoom (aiming down the sights, a scope), shake (the SHAKE slider), the kill cam and the finisher's
 // slow-mo keep their own settings.
 //   fovSwing  the most (degrees) the automatic FOV changes may move the view off its rest, all of them together:
@@ -25,13 +25,15 @@
 //   focusLook share of a mouse or stick look that still turns the view while locked on
 //   leap      share of the way a held Force jump is filmed: the lens left low on the climb, over him at the top (data/leap.js)
 //   open      a new place opens on a picture of it, and the lens comes in from there to the play view (game/first-picture.js)
+//   bind      while blades are locked, swing the lens out to a side shot of the bind. Off, the view stays where you had it: it only comes
+//             round as far as it takes to keep the foe in the picture (enemies/duel.js)
 import { G } from '../state.js';
 
 export const CAMERA_STYLES = ['comfort', 'standard', 'cinematic'];
 export const CAMERA_STYLE = {
-  comfort:   { fovSwing: 2,   fovRate: 3, roll: 0, list: 0.35, shakeRoll: 0,   zoomRate: 0.45, speedPull: 0.5,  crowdFrom: 3, calm: false, punch: 0.3, glance: false, relock: 'none', focusLook: 0.55, lead: 0.3, idleSway: 0, leap: 0.25, open: false },
-  standard:  { fovSwing: 4,   fovRate: 4, roll: 0, list: 0.7,  shakeRoll: 0.5, zoomRate: 0.6,  speedPull: 0.75, crowdFrom: 2, calm: true,  punch: 0.6, glance: false, relock: 'near', focusLook: 0.45, lead: 0.5, idleSway: 0, leap: 0.8, open: true },
-  cinematic: { fovSwing: 1e9, fovRate: 7, roll: 1, list: 1,    shakeRoll: 1,   zoomRate: 1,    speedPull: 1,    crowdFrom: 0, calm: true,  punch: 1,   glance: true,  relock: 'any',  focusLook: 0.15, lead: 1,   idleSway: 1, leap: 1, open: true },
+  comfort:   { fovSwing: 2,   fovRate: 3, roll: 0, list: 0.35, shakeRoll: 0,   zoomRate: 0.45, speedPull: 0.5,  crowdFrom: 3, calm: false, punch: 0.3, glance: false, relock: 'none', focusLook: 0.55, lead: 0.3, idleSway: 0, leap: 0.25, open: false, bind: false },
+  standard:  { fovSwing: 4,   fovRate: 4, roll: 0, list: 0.7,  shakeRoll: 0.5, zoomRate: 0.6,  speedPull: 0.75, crowdFrom: 2, calm: true,  punch: 0.6, glance: false, relock: 'near', focusLook: 0.45, lead: 0.5, idleSway: 0, leap: 0.8, open: true, bind: false },
+  cinematic: { fovSwing: 1e9, fovRate: 7, roll: 1, list: 1,    shakeRoll: 1,   zoomRate: 1,    speedPull: 1,    crowdFrom: 0, calm: true,  punch: 1,   glance: true,  relock: 'any',  focusLook: 0.15, lead: 1,   idleSway: 1, leap: 1, open: true, bind: true },
 };
 export const DEFAULT_CAMERA_STYLE = 'standard';
 // 'near' re-lock: the next foe must sit within this cone of the view's centre (cosine of the angle off it: ~22°)

@@ -402,6 +402,19 @@ troopers' body: foes, the squad, civilians).
 - Film: `AIM=1 node tools/shots/idles.mjs <out> grunt,brute` and `AIM=1 BLOCK=R,L,H,Lo node tools/shots/idles.mjs <out> acolyte:soresu`.
   For the stances above, `BLOCK=ready` or `BLOCK=guard,guardL,guardH,guardLo`; `ZOOM=2` comes closer.
 
+## The body under a stance (the Jedi)
+
+- **The hips turn with the cut** (`anim/hips-turn.js`): poses say how far the chest turns (`twist`); `HIPS` gives the hips their
+  share of it, running a little ahead in a cut. The chest keeps its turn in the world, so the blade's path, timing and hits are
+  untouched. The rig is mirrored: a chest turned +a is turned the other way from `vis.rotation.y` +a. Never add a body turn to a
+  cut with the chest's own sign.
+- **The eyes stay on the foe through a cut** (`EYES` in `player/animation.js`).
+- **Feet** (`anim/footing.js`): flat whichever way they point; `FOOTWORK.back` turns the rear one out; a planted foot the leg can't
+  reach rolls up onto its ball, then drags its toe, and never hangs in the air. `lead` below 0 (Makashi) puts the sword foot in front.
+- **Standing alive** (`data/stance-life.js`): each form's breath, weight shift and wandering point. Vaapad only breathes.
+- **Hilts stay in the fist**: a blade more than about 120 degrees back from the forearm's line is past a wrist
+  (`node tools/shots/wrist.mjs`).
+
 ## Lighting the blade
 
 Off the belt, a form with an entry in `src/data/salutes.js` can light its blade its own way before it settles into its ready guard:

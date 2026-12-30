@@ -2,6 +2,7 @@
 // The bladed-weapon pose driver: guards and keyframed swings for the Jedi saber (both grips) and the Mando's darksaber.
 // Poses come from data/poses.js as hand positions + blade directions in chest space; this solves them onto the rig.
 
+import { STANCE_LIFE } from '../../data/stance-life.js';
 import { behindHead } from './windups.js';
 import * as THREE from 'three';
 import { G } from '../../state.js';
@@ -242,7 +243,7 @@ export function guardPose(dt, R, held, grip, form, blocking, sway, over = null, 
   const k = Math.min(1, dt * (blocking ? 18 : switchT > 0 ? SWITCH_RATE : 9) * rate);
   _t.copy(g.hand); _t.y += sway.y; _t.z += sway.z;
   // two blades held out are never quite still: each hand rides its own slow round, the tips a little after it (`drift`)
-  const dw = g.drift ? g.drift * (sway.moving ? 0.3 : 1) : 0, d1 = G.gt * 1.15, d2 = d1 + 2.1;
+  const dw = (g.drift || (!blocking && !over && STANCE_LIFE[form] ? STANCE_LIFE[form].point : 0)) * (sway.moving ? 0.3 : 1), d1 = G.gt * 1.15, d2 = d1 + 2.1;
   if (dw){ _t.y += Math.sin(d1) * 0.016 * dw; _t.x += Math.cos(d1 * 0.6) * 0.012 * dw; }
   // an air guard can whirl the weapon (data/agility.js 'wheel': `wheel` turns a second about `axis`, in chest space):
   // the target spins and the pose chases it fast, the staff turning about its middle

@@ -28,7 +28,7 @@ export const FORM_RUNS = {
   // I SHII-CHO (Cal Kestis, Kit Fisto): an honest athlete's run, big and open: both arms thrown, the blade streaming out wide
   shiicho: {
     stride: { run: { bob: 0.052 }, sprint: { bob: 0.06, swing: [1.04, 1.0], chest: { yaw: 0.36 } } },
-    arms: { regular: swing({ hand: [0.36, -0.12, 0.3], blade: [0.8, 0.12, -0.58] }, { hand: [0.48, -0.28, -0.24], blade: [0.62, -0.18, -0.76] }, free(1.15)) },
+    arms: { regular: swing({ hand: [0.36, -0.12, 0.3], blade: [0.93, 0.34, 0.1], pole: [0.5, -0.8, -0.3] }, { hand: [0.48, -0.26, -0.2], blade: [0.8, 0.02, -0.58], pole: [0.5, -0.8, -0.3] }, free(1.15)) },
     drag: 0.08, beat: 0.02,
   },
   // II MAKASHI (Dooku): he doesn't hurry, he advances: upright and side-on, quick small steps under a head that stays
@@ -53,7 +53,7 @@ export const FORM_RUNS = {
   ataru: {
     stride: { run: { stride: 4.05, duty: 0.25, bob: 0.07, swing: [1.12, 1.05], chest: { yaw: 0.28 } },
               sprint: { stride: 5.5, duty: 0.19, hip: 0.93, bob: 0.088, push: 70, swing: [1.14, 1.05], chest: { yaw: 0.38, lean: 0.17 } } },
-    arms: { regular: swing({ hand: [0.3, -0.08, 0.3], blade: [0.34, -0.22, -0.92] }, { hand: [0.44, -0.24, -0.32], blade: [0.56, 0.34, -0.76] }, free(1.4)) },
+    arms: { regular: swing({ hand: [0.34, 0.08, 0.25], blade: [0.5, 0.84, -0.18], pole: [0.5, -0.8, -0.3] }, { hand: [0.46, -0.22, -0.26], blade: [0.68, 0.12, -0.72], pole: [0.5, -0.8, -0.3] }, free(1.4)) },
     drag: 0.12, beat: 0.035,
   },
   // V DJEM SO (Vader, Anakin): a charge that isn't going to stop: both hands on the hilt at the weapon shoulder, the blow
@@ -61,7 +61,7 @@ export const FORM_RUNS = {
   djemso: {
     stride: { run: { duty: 0.31, hip: 0.895, bob: 0.066, narrow: 0.02, swing: [0.92, 0.9], pelvis: { roll: 0.075, sway: 0.028 }, chest: { yaw: 0.28, roll: 0.075, lean: 0.14 } },
               sprint: { duty: 0.255, hip: 0.895, bob: 0.074, narrow: 0.02, swing: [0.94, 0.9], pelvis: { roll: 0.08, sway: 0.026 }, chest: { yaw: 0.36, roll: 0.09, lean: 0.27 } } },
-    arms: { regular: swing({ hand: [0.2, 0.16, 0.34], blade: [0.34, 0.78, -0.52], pole: [0.7, -0.6, -0.2] }, { hand: [0.3, 0.26, 0.2], blade: [0.42, 0.42, -0.8], pole: [0.8, -0.4, -0.3] }, free(0.6), { two: true, twist: 0.1 }) },
+    arms: { regular: swing({ hand: [0.2, 0.16, 0.34], blade: [0.34, 0.78, -0.52], pole: [0.7, -0.6, -0.2] }, { hand: [0.3, 0.26, 0.2], blade: [0.35, 0.72, -0.6], pole: [0.5, -0.8, -0.3] }, free(0.6), { two: true, twist: 0.1 }) },
     drag: 0.06, beat: 0.04,
   },
   // V SHIEN (Ahsoka): a hunting cat's sprint, long and low, the reversed blade laid back along the arm and cutting the air
@@ -74,7 +74,7 @@ export const FORM_RUNS = {
   // VI NIMAN: an even, floating run with the Force out in front of him: the open palm leads, the saber rides back over the shoulder
   niman: {
     stride: { run: { stride: 3.9, bob: 0.034, chest: { yaw: 0.17 } }, sprint: { stride: 5.2, bob: 0.036, swing: [0.96, 0.98], chest: { yaw: 0.2, roll: 0.02 } } },
-    arms: { regular: swing({ hand: [0.36, 0.08, 0.22], blade: [0.34, 0.66, -0.67] }, { hand: [0.42, -0.1, -0.06], blade: [0.38, 0.42, -0.82] }, PALM, { palm: 1, twist: 0.08 }),
+    arms: { regular: swing({ hand: [0.31, 0.06, 0.3], blade: [0.36, 0.91, -0.2], pole: [0.5, -0.8, -0.3] }, { hand: [0.36, -0.02, 0.16], blade: [0.34, 0.9, -0.24], pole: [0.5, -0.8, -0.3] }, PALM, { palm: 1, twist: 0.08 }),
             // Starkiller (The Force Unleashed): the blade laid back past the elbow
             reverse: swing({ hand: [0.32, 0.06, 0.32], blade: [0.3, 0.04, -0.95], pole: REV }, { hand: [0.42, -0.2, -0.2], blade: [0.3, 0.34, -0.89], pole: REV }, PALM, { palm: 1, twist: -0.02 }) },
     drag: 0.06, beat: 0.015,

@@ -26,6 +26,8 @@ import { CHILD_SHOULDERS } from './child.js';
 import { mergeHero, namedByTarget, MERGE } from './merge.js';
 import { heroFinish } from './finish.js';
 
+const HUNG = /belt|buckle|pouch|capsule|strap|holster|hipbox|^fine|film$|sash|knot/;   // what hangs from the belt is no part of how wide he is (bodyshape.js)
+
 /* THE HEROES' FRAME, under every look's build (appearance.js): the outfits were drawn with arms as thick as legs and a
    chest as wide and deep as a barrel, so the figure read as one block. arms and legs thin the limbs (the arms the more),
    chest narrows the torso and everything on it, waist takes the belt line in further under it (a V, not a column),
@@ -221,9 +223,9 @@ function dress(R, S, hero, PARTS, player){
   k.shape = () => {
     if (solids !== undefined) return solids;
     if (!BODY.on || !newGear.length) return solids = null;
-    const worn = newGear.filter(g => !(g.slot && ['hair', 'beard', 'marks', 'robe'].includes(g.slot)) && !/^(hair|eyes)/.test(g.mat)).map(g => ({ g: g.geo, W: g.W }));
+    const worn = newGear.filter(g => !(g.slot && ['hair', 'beard', 'marks', 'robe'].includes(g.slot)) && !/^(hair|eyes)/.test(g.mat)).map(g => ({ g: g.geo, W: g.W, hung: HUNG.test(g.piece) }));
     if (!k.ownBody) worn.push({ g: BODY.data.headless, W: BODY.data.W });
-    solids = bodyShape(R, worn.map(({ g, W }) => fitBody(g, W, k.bodyFit)), (parent, p) => k.group(parent, p));
+    solids = bodyShape(R, worn.map(({ g, W, hung }) => ({ ...fitBody(g, W, k.bodyFit), hung })), (parent, p) => k.group(parent, p));
     (player.solids || (player.solids = {}))[heroName] = solids;
     return solids;
   };

@@ -13,7 +13,7 @@
 // player/anim/salute.js draws them, player/holster.js says when. docs/animation-guidelines.md, "Lighting the blade".
 
 export const SALUTE = {
-  again: 120,      // s of play after one before the next comes by itself (holding the key still asks for one)
+  again: 120,      // s of play after one before the next comes by itself (your own press of the key always plays one)
   near: 4,         // m: a foe this close, and there is no time for it
   aimed: 16,       // m: ...or one this close with a blow or a shot already on its way
   calm: 2,         // s since you were last hurt
@@ -63,12 +63,12 @@ export const SALUTES = {
       { at: 0.36, hand: [0.37, 0.59, -0.04],  blade: [0.25, -0.76, -0.6],   pole: OUT, off: OPEN, twist: 0.24 },
       { at: 0.44, hand: [0.31, 0.63, -0.08],  blade: [-0.78, -0.12, -0.61], pole: OUT, off: OPEN, twist: 0.26 },
       { at: 0.52, hand: [0.33, 0.62, 0.05],   blade: [-0.5, 0.86, 0.05],    pole: OUT, off: OPEN, twist: 0.12 },
-      { at: 0.59, hand: [0.4, 0.44, 0.24],    blade: [0.05, 0.75, 0.66],    pole: OUT, off: IN, twist: -0.06, sink: 0.02 },
-      { at: 0.67, hand: [0.46, 0.13, 0.3],    blade: [0.35, -0.15, 0.92],   pole: OUT, off: IN, twist: -0.08, sink: 0.04 },
-      { at: 0.75, hand: [0.48, -0.13, 0.13],  blade: [0.36, -0.92, 0.0],    pole: OUT, off: IN, twist: 0.12, sink: 0.05 },
-      { at: 0.83, hand: [0.42, -0.26, -0.08], blade: [0.0, -0.5, -0.87],    pole: BEHIND, off: OPEN, twist: 0.36, sink: 0.04 },
-      { at: 0.91, hand: [0.38, -0.29, -0.16], blade: [-0.86, 0.0, -0.5],    pole: BEHIND, off: OPEN, twist: 0.46, gaze: 0.2, sink: 0.02 },
-      { at: 0.99, hand: [0.48, -0.24, -0.06], blade: [-0.36, 0.78, -0.5],   pole: BEHIND, off: REACH, twist: 0.5, gaze: 0.4, palm: 0.3 },
+      { at: 0.59, hand: [0.4, 0.46, 0.24],    blade: [0.08, 0.75, 0.66],    pole: OUT, off: IN, twist: -0.06 },
+      { at: 0.67, hand: [0.46, 0.2, 0.3],     blade: [0.46, 0.06, 0.88],    pole: OUT, off: IN, twist: -0.06 },
+      { at: 0.75, hand: [0.5, 0.0, 0.14],     blade: [0.9, -0.42, 0.08],    pole: OUT, off: IN, twist: 0.12 },
+      { at: 0.83, hand: [0.45, -0.14, -0.08], blade: [0.18, -0.38, -0.9],   pole: BEHIND, off: OPEN, twist: 0.34 },
+      { at: 0.91, hand: [0.4, -0.2, -0.17],   blade: [-0.86, 0.02, -0.5],   pole: BEHIND, off: OPEN, twist: 0.46, gaze: 0.2 },
+      { at: 0.99, hand: [0.48, -0.18, -0.06], blade: [-0.36, 0.78, -0.5],   pole: BEHIND, off: REACH, twist: 0.5, gaze: 0.4, palm: 0.3 },
       { at: 1.08, hand: [0.55, 0.0, 0.12],    blade: [0.24, 0.94, -0.24],   pole: OUT, off: REACH, twist: 0.58, gaze: 0.6, palm: 0.7 },
       { at: 1.18, hand: [0.45, 0.38, 0.2],    blade: [-0.3, 0.86, 0.4],     pole: [1, -0.3, -0.1], off: REACH, twist: 0.72, gaze: 0.7, palm: 1 },
     ] },

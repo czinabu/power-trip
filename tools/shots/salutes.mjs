@@ -2,8 +2,9 @@
 // front and from behind him as you see it, and says how smoothly the hilt went and how close it ended to the ready guard.
 //   npm run build && node tools/shots/salutes.mjs <out-dir> [forms] [variants]      (forms: makashi,soresu; variants: 0,1)
 //   HZ=50 steps the game at 50 frames a second and SMOOTH=1 writes every frame, for a gif as smooth as play (with FRAMES=1)
-//   EVERY=<n> keeps every nth frame of a strip · FRAMES=1 also writes every 2nd frame as a jpg (for a gif) · RUN=1 on the run · TURNS=1 also prints the hilt's turn frame by frame · DIST=<an index.html>
+//   EVERY=<n> keeps every nth frame of a strip · FRAMES=1 also writes every 2nd frame as a jpg (for a gif) · RUN=1 on the run · TURNS=1 also prints the hilt's turn, and the blade's gap to the floor and his legs, frame by frame · DIST=<an index.html>
 import { launchSimBrowser } from '../sim-browser.mjs';
+import { bladeGaps } from '../blade-gaps.mjs';
 import { mkdirSync, writeFileSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
@@ -29,6 +30,7 @@ await page.goto(pathToFileURL(path.resolve(E.DIST || path.join(root, 'dist/index
 await page.waitForFunction(() => window.GAME && GAME.G && document.getElementById('hero-jedi'), null, { timeout: 90000 });
 await page.evaluate(() => { const { G } = GAME; GAME.setHero('jedi'); GAME.setSandboxMap('grassland'); GAME.startSandbox(); G.mode = 'play'; G.paused = false; G.sbMenu = false; });
 await page.waitForTimeout(1200);
+await page.evaluate(bladeGaps);
 await page.evaluate((run) => {
   __hold();
   const { G, player: p, camera, gfx, solids } = GAME, V = p.group.position.constructor, draw = gfx.composer.render.bind(gfx.composer);
@@ -48,12 +50,12 @@ await page.evaluate((run) => {
     p.group.position.set(0, p.group.position.y, 0); p.faceYaw = 0; step(30); if (run){ key('w', true); step(50); }
     const all = GAME.salutes[form], mine = all.splice(0); all.push(mine[v]);
     const n = Math.ceil((0.21 + mine[v].dur + 0.45) * 60), cols = Math.ceil(n / every / 2); cv.width = 200 * cols; cv.height = 880;   // (two rows of time, each the front over the back)
-    const imgs = [], turn = [], hand = []; let was = null, lit = -1, on = -1, off = -1, end = null;
+    const imgs = [], turn = [], hand = [], low = [], leg = []; let was = null, lit = -1, on = -1, off = -1, end = null;
     key('5', true);
     for (let i = 0; i < n; i++){
       step(); if (i === 20) key('5', false);
       if (p.salute && on < 0) on = i; if (!p.unlit && lit < 0) lit = i; if (on >= 0 && !p.salute && off < 0) off = i;
-      p.group.updateMatrixWorld(true);
+      p.group.updateMatrixWorld(true); { const g = __gaps(); low.push(g[0] * 100); leg.push(g[1] * 100); }
       const a = p.group.worldToLocal(p.saberHand.localToWorld(new V())), b = p.group.worldToLocal(p.saberHand.localToWorld(new V(0, 1, 0))).sub(a).normalize();
       if (was){ turn.push(Math.acos(Math.max(-1, Math.min(1, b.dot(was.b)))) * 57.3); hand.push(a.distanceTo(was.a) * 100); } was = { a, b }; if (i === off) end = b.clone();
       if (i % every === 0) for (const f of [1, 0]){ view(f); const c = i / every, x = (c % cols) * 200, y = (c < cols ? 0 : 440) + (f ? 0 : 220); cx.drawImage(gfx.renderer.domElement, x, y, 200, 220); if (f){ cx.fillStyle = '#f33'; cx.font = '11px monospace'; cx.fillText((i / 60).toFixed(2), x + 4, y + 12); } }
@@ -61,7 +63,8 @@ await page.evaluate((run) => {
     }
     key('w', false); all.length = 0; all.push(...mine);
     const jolt = turn.map((t, i) => i ? Math.abs(t - turn[i - 1]) : 0), j = Math.max(...jolt);
-    return { turns: turn.map(t => t.toFixed(0)).join(' '), strip: cv.toDataURL('image/jpeg', 0.88), imgs, said: `in hand ${on}, lit ${lit}, over ${off} · hilt most ${Math.max(...turn).toFixed(0)}° a frame, jolt ${j.toFixed(0)}@${jolt.indexOf(j) + 1} · hand most ${Math.max(...hand).toFixed(0)} cm@${hand.indexOf(Math.max(...hand)) + 1} · from the guard at the end ${(end ? Math.acos(Math.min(1, end.dot(was.b))) * 57.3 : NaN).toFixed(0)}°` };
+    const least = (a) => `${Math.min(...a).toFixed(0)}@${a.indexOf(Math.min(...a))}`;
+    return { turns: turn.map(t => t.toFixed(0)).join(' ') + '\n  floor ' + low.map(t => t.toFixed(0)).join(' ') + '\n  legs ' + leg.map(t => t.toFixed(0)).join(' '), strip: cv.toDataURL('image/jpeg', 0.88), imgs, said: `in hand ${on}, lit ${lit}, over ${off} · hilt most ${Math.max(...turn).toFixed(0)}° a frame, jolt ${j.toFixed(0)}@${jolt.indexOf(j) + 1} · hand most ${Math.max(...hand).toFixed(0)} cm@${hand.indexOf(Math.max(...hand)) + 1} · off the floor ${least(low)}, off his legs ${least(leg)} cm · from the guard at the end ${(end ? Math.acos(Math.min(1, end.dot(was.b))) * 57.3 : NaN).toFixed(0)}°` };
   };
 }, !!E.RUN);
 const all = await page.evaluate(() => Object.fromEntries(Object.entries(GAME.salutes).map(([k, v]) => [k, v.length])));

@@ -41,7 +41,7 @@ export function buildOtherDoor(L){
   for (const z of [33.4, 26.6, 19.8]) for (const [x, w] of [[-8.4, 5.6], [0, 7.2], [8.4, 5.6]]) pic(archFrame(w, LOW - 0.6, 0.5, 0.9, 10), stoneD, x, 0, z - 0.45);
   for (const [x, z] of [[-1.6, 30.2], [8.4, 23.2], [-8.6, 16.6]]){   // the grates, and what comes through them
     pic(new THREE.PlaneGeometry(2.6, 2.6), embers, x, LOW - 0.02, z, PI / 2); for (let i = -2; i <= 2; i++){ pic(B(0.12, 0.16, 2.7), black, x + i * 0.52, LOW - 0.1, z); pic(B(2.7, 0.16, 0.12), black, x, LOW - 0.1, z + i * 0.52); }
-    lightShaft(new THREE.Vector3(x, LOW, z), new THREE.Vector3(x + 0.7, 0, z - 0.5), 2.4, 2.4, 0xff9a50, 0.42); spot('grate', x, LOW - 0.4, z);
+    lightShaft(new THREE.Vector3(x, LOW, z), new THREE.Vector3(x + 0.7, 0, z - 0.5), 2.4, 2.4, 0xff9a50, 0.42); spot('fire', x, LOW - 0.4, z);
   }
   for (const [x, z, a, b, h] of [[-15.6, 36.6, 1.5, 1.3, 1.3], [15.4, 30, 1.4, 1.6, 1.1], [-15.8, 22.8, 1.2, 1.9, 1.3], [15.8, 16.4, 1.3, 1.4, 1.2]]) K.box(x, z, a, b, h, old);
 
@@ -83,6 +83,6 @@ export function buildOtherDoor(L){
   // where the fire gets in, when it does: nothing of it is there until then
   for (const [x, z, y, k] of [[-14.5, -29.4, 5.3, 1.3], [-18, -34.4, 5.3, 1.1], [-9.4, -38.4, 5.7, 1.4], [16.4, -34.4, 5.3, 1.2], [11, -38.3, 5.7, 1], [-13, -24.6, 5.3, 1]]){
     const g = new THREE.Group(); for (let i = 0; i < 4; i++){ const q = new THREE.Mesh(flame(0.34 * k, 1.5 * k * (0.8 + R() * 0.5), i + 3), i % 2 ? embers : lampM); q.position.set((i - 1.5) * 0.85 * k, 0.6 * k, (R() - 0.5) * 0.5); q.userData.passThrough = q.userData.noBake = true; q.userData.ph = R() * 6; g.add(q); }
-    g.position.set(x, y, z); g.visible = false; shared.arenaGroup.add(g); shared.other.fires.push(g); spot('blaze', x, y, z);
+    g.position.set(x, y, z); g.visible = false; shared.arenaGroup.add(g); shared.other.fires.push(g); spot('blaze', x, y, z).on = g;
   }
 }

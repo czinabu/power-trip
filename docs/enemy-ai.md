@@ -365,6 +365,8 @@ duellists and bosses never take part, nor does a foe a mission has given somethi
 | **The Drill** | They step on one beat, form a rank, level together and fire down the line on a count that speeds up | Put any one of the rank down, or out of line, and the count breaks. Send the bolts back. Keep moving, and change direction as it speeds up | Every droid near the one with the antenna shuts down for three seconds |
 | **The Pirates** | They stand and jeer, then all rush in at once. The one ringed in gold makes for your pack: his grab takes some of your health, and he runs with it | Parry, block or step out of the grab. Hurt him as he runs and he drops it, which mends you. Go for the captain: badly hurt, he runs | His nerve goes before he does. When he runs, everybody near him runs |
 
+- **Duellists:** a side's group moves wait while a hero is in a duel, so a side with a way is never sent extra duellists for a Jedi, only
+  pikes (`LEAN` in `src/data/lineups.js`, docs/level-design.md "Who comes for whom").
 - **The code:** `src/enemies/ways.js` runs before the foes think, once a frame and for each hero: it gathers who can take part
   and hands them to their side (`src/enemies/ways/purge.js`, `choir.js`, `turned.js`, `drill.js`, `pirate.js`). `ai.js` asks it how a side
   carries itself between its moves (`habit`: its ring, its pace, whether it takes cover).

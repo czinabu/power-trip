@@ -448,9 +448,10 @@ export function syncOffSaber(hero, allowed = true){
     if (from && (hero.reach || hero._reachHold)) startHandoff(O.node, from, p, q);   // (the off hand took it off the belt with the reach: anim/handoff.js)
   }
   if (!O.node.visible) return;
-  O.blade.visible = B.blade.visible; O.glow.visible = B.glow.visible;
+  const out = hero.offLit ?? 1;   // (lit a beat after the first: player/holster.js stepSecond)
+  O.blade.visible = B.blade.visible && out > 0; O.glow.visible = B.glow.visible && out > 0;
   O.blade.scale.copy(B.blade.scale); O.glow.scale.copy(B.glow.scale);
-  fitOffBlade(O, B.blade.scale.y);
+  fitOffBlade(O, B.blade.scale.y * (1 - Math.pow(1 - out, 3)));
   // the off hand's own grip (data/forms.js DUAL_GRIPS); anim/saber.js turns the hilt over to it
   const to = offGrip('jarkai') === 'reverse' ? 0 : Math.PI;
   if (O.root.userData.gripTo === undefined) O.root.rotation.x = to;

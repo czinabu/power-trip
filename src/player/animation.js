@@ -39,7 +39,7 @@ import { stepMandoMotion, mandoAir, mandoAirLegs, mandoAirBody, mandoArch, mando
 import { deadEyeAim } from './gunner-flow.js';
 import { saberPose, guardPose, swingPose, steerCut, railCut, deflectPose, applySaberPose, releaseSaberPose, airGuard } from './anim/saber.js';
 import { runArmsOf, runRate } from './anim/runs.js';
-import { saluteGuard, saluteAim, SALUTE_RATE } from './anim/salute.js';
+import { saluteGuard, saluteAim, saluteHeld, SALUTE_RATE } from './anim/salute.js';
 import { feetClearFloor, advanceGait, gaitLegs, gaitHipOffset, releaseGait } from './anim/gait.js';
 import { stepWeight, turnHips } from './anim/stride.js';
 import { stepAir, airLegs, airTip, airTurn, landDepth, landCurve, landStride } from './anim/air.js';
@@ -131,7 +131,9 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   flourishApply(dt, R);   // the hilt spinning in the fingers as the blade lights or goes out (5)   // (and in play while the blade is put out: the stride swings the arms)   // in a cutscene every hero stands up straight, arms at their sides (anim/ease.js)
   stepHandoffs(dt);   // a hilt changing hands (the belt and back) slides into its new hold (anim/handoff.js)
   clearHeldBlades(R);   // last of all: no lit blade left inside the body, whatever turned it after the pose (anim/bladeclear.js)
+  saluteHeld(R);
   inertiaApply(dt);   // a change of move blends in instead of snapping (anim/inertia.js)
+  saluteHeld(R, true);   // ...but a salute's hilt still points where it did, whatever that did to the wrist
   mandoLegJoin(dt, R);   // ...and the Mandalorian's legs, handed back to the stride (anim/mando-motion.js)
   if (!isGunner()) acroSettle(dt, R, vis);
   // TURNING the eyes go first, the shoulders follow, the hips come round last: the turn's speed leads the head and the
@@ -730,7 +732,7 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     const ag = !isGunner() ? castBlade() || jediAgilityArms(running, held, grip) : null;
     const rr = runRate(dt, running && !!ag && ag.key === 'run');
     if (ag && ag.key === 'run'){ ag.over = runArmsOf(held, grip, !running); ag.rate = rr; sway.y = sway.z = sway.off = 0; }   // each form's own run (data/form-runs.js)
-    const salute = !blocking && (!ag || ag.key === 'run') ? saluteGuard(sway.fight, running && ag ? ag.over : null) : null;   // lighting the blade the form's own way (data/salutes.js)
+    const salute = !blocking && (!ag || ag.key === 'run') ? saluteGuard(held, grip, sway.fight, sway.calm, running && ag ? ag.over : null) : null;   // lighting the blade the form's own way (data/salutes.js)
     const over = salute || ag && (ag.over || airGuard(grip, form, ag.key, held));
     // a bolt (or blow) just met the blade: the catch for where it arrived, then back into the guard
     const body = player.deflectAnim && (!isGunner() || player.weapon === 'darksaber')

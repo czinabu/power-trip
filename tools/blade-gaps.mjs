@@ -6,8 +6,8 @@ export function bladeGaps(){
   const p = GAME.player, V = p.group.position.constructor, LEG = [[0.14, 0.13], [0.105, 0.085]], q = new V(), a = new V(), b = new V(), u = new V(), w = new V();
   window.__gaps = () => {
     const root = p.saberBladeRoot, out = [9, 9]; if (p.unlit || !root) return out;
-    root.updateWorldMatrix(true, true); p.group.updateMatrixWorld(true);
-    root.traverse(m => {
+    p.group.updateMatrixWorld(true); const O = p.offSaber;
+    for (const r of [root, O && O.node.visible && O.root]) if (r) r.traverse(m => {
       if (!m.isMesh || !m.visible || !/^(Cylinder|Box)Geometry$/.test(m.geometry.type) || !(m.geometry.parameters.height >= 1)) return;
       for (let s = -0.5; s <= 0.501; s += 0.04){
         q.set(0, s * m.geometry.parameters.height, 0).applyMatrix4(m.matrixWorld); out[0] = Math.min(out[0], q.y - p.group.position.y);

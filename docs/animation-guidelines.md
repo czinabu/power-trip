@@ -416,6 +416,9 @@ centre, Juyo's snap forward, Jar'Kai's second blade a beat behind the first. The
   form's ready guard is added as the last key, and on the run its last stretch goes over into the form's run (`anim/salute.js`).
 - **A spin turns one way.** Once it is going, the blade never comes back the way it went, never slows between turns, and the last turn is what
   brings it into the guard.
+- **`wheel` is the way to draw a new spin.** The blade turns about one axis from the belt into the guard and every frame of it turns the same
+  amount, so it can't wobble or hitch, which a path through keyed directions does however well they are placed. Leave `blade` out of its keys.
+  The hilt turns in the fingers for it, so the reverse grip can wheel too, and the low pass swings out by itself, further on the run.
 - **`even: true` for a spin drawn as keys:** `at` only spaces them, and the blade goes along them at one pace, easing only into the guard. Start
   the first key as the hilt leaves the belt (blade down and back), so the spin is under way as the hand comes up (`saluteAim`).
 - **Off the floor and his legs:** a blade swept low goes out to the side, not straight down. The film tool prints its least gap to both.

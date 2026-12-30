@@ -40,7 +40,8 @@ await page.evaluate((run) => {
   const cv = document.createElement('canvas'), cx = cv.getContext('2d'), one = document.createElement('canvas'), ox = one.getContext('2d'); one.width = 800; one.height = 440;
   // him alone, on a plain ground: nothing of the place in the way
   const S = gfx.scene, alone = (fn) => { const was = [], bg = S.background, fog = S.fog; S.fog = null; S.background = new (p.blade.light.color.constructor)(0x1b1f27);
-    for (const o of S.children){ let has = false; o.traverse(x => { if (x === p.group || x.isLight) has = true; }); if (!has && o.visible){ was.push(o); o.visible = false; } }
+    for (const o of S.children){ let has = false; o.traverse(x => { if (x === p.group || x.isLight) has = true; }); if (o.renderOrder === 2 && !o.frustumCulled && o.material && o.material.vertexColors) has = true;   // (the blade's streak: fx/trail.js)
+ if (!has && o.visible){ was.push(o); o.visible = false; } }
     fn(); for (const o of was) o.visible = true; S.background = bg; S.fog = fog; };
   const view = (front) => { const g = p.group.position; camera.position.set(g.x + (front ? 1.3 : -0.7), g.y + (front ? 1.5 : 1.9), g.z + (front ? 4.4 : -4.4)); camera.lookAt(g.x, g.y + 1.15, g.z); camera.fov = 38; camera.aspect = 400 / 440; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); alone(draw); };
   window.__salute = ({ form, v, every, frames, smooth }) => {
@@ -54,7 +55,7 @@ await page.evaluate((run) => {
     key('5', true);
     for (let i = 0; i < n; i++){
       step(); if (i === 20) key('5', false);
-      if (p.salute && on < 0) on = i; if (!p.unlit && lit < 0) lit = i; if (on >= 0 && !p.salute && off < 0) off = i;
+      if (p.salute && on < 0){ on = i; window.__hang = [p.salute.from, p.salute.fromO].map(v => v && v.toArray().map(n => n.toFixed(2)).join(',')).join(' | '); } if (!p.unlit && lit < 0) lit = i; if (on >= 0 && !p.salute && off < 0) off = i;
       p.group.updateMatrixWorld(true); { const g = __gaps(); low.push(g[0] * 100); leg.push(g[1] * 100); }
       const a = p.group.worldToLocal(p.saberHand.localToWorld(new V())), b = p.group.worldToLocal(p.saberHand.localToWorld(new V(0, 1, 0))).sub(a).normalize();
       // how much of the turning is the hand's own: the forearm's turn beside the hilt's, and where the fist is off the shoulder
@@ -67,7 +68,7 @@ await page.evaluate((run) => {
     key('w', false); all.length = 0; all.push(...mine);
     const jolt = turn.map((t, i) => i ? Math.abs(t - turn[i - 1]) : 0), j = Math.max(...jolt);
     const least = (a) => `${Math.min(...a).toFixed(0)}@${a.indexOf(Math.min(...a))}`;
-    return { turns: turn.map(t => t.toFixed(0)).join(' ') + '\n  floor ' + low.map(t => t.toFixed(0)).join(' ') + '\n  legs ' + leg.map(t => t.toFixed(0)).join(' ') + '\n  wrist ' + fist.join(' '), strip: cv.toDataURL('image/jpeg', 0.88), imgs, said: `in hand ${on}, lit ${lit}, over ${off} · hilt most ${Math.max(...turn).toFixed(0)}° a frame, jolt ${j.toFixed(0)}@${jolt.indexOf(j) + 1} · hand most ${Math.max(...hand).toFixed(0)} cm@${hand.indexOf(Math.max(...hand)) + 1} · off the floor ${least(low)}, off his legs ${least(leg)} cm · the hilt turns ${way.hilt.toFixed(0)}°, the forearm ${way.arm.toFixed(0)}° · from the guard at the end ${(end ? Math.acos(Math.min(1, end.dot(was.b))) * 57.3 : NaN).toFixed(0)}°` };
+    return { turns: 'hang ' + window.__hang + '\n  ' + turn.map(t => t.toFixed(0)).join(' ') + '\n  floor ' + low.map(t => t.toFixed(0)).join(' ') + '\n  legs ' + leg.map(t => t.toFixed(0)).join(' ') + '\n  wrist ' + fist.join(' '), strip: cv.toDataURL('image/jpeg', 0.88), imgs, said: `in hand ${on}, lit ${lit}, over ${off} · hilt most ${Math.max(...turn).toFixed(0)}° a frame, jolt ${j.toFixed(0)}@${jolt.indexOf(j) + 1} · hand most ${Math.max(...hand).toFixed(0)} cm@${hand.indexOf(Math.max(...hand)) + 1} · off the floor ${least(low)}, off his legs ${least(leg)} cm · the hilt turns ${way.hilt.toFixed(0)}°, the forearm ${way.arm.toFixed(0)}° · from the guard at the end ${(end ? Math.acos(Math.min(1, end.dot(was.b))) * 57.3 : NaN).toFixed(0)}°` };
   };
 }, !!E.RUN);
 const all = await page.evaluate(() => Object.fromEntries(Object.entries(GAME.salutes).map(([k, v]) => [k, v.length])));

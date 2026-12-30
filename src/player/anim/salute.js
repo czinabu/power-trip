@@ -13,7 +13,7 @@ import { turnWorld } from './bladeclear.js';
 const POLE = [0.55, -0.8, -0.25], OFF_POLE = [-0.55, -0.8, -0.25];
 const arr = v => v.isVector3 ? v.toArray() : v, unit = v => { v = arr(v); const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
 // a key as one row of numbers: hand, blade, elbow, the free hand and its elbow, then the body's own, then Jar'Kai's second blade
-const row = (k, off) => [...arr(k.hand), ...unit(k.blade), ...unit(k.pole || POLE), ...arr(off.hand), ...unit(off.pole || OFF_POLE),
+const row = (k, off) => [...arr(k.hand), ...unit(k.blade || UP), ...unit(k.pole || POLE), ...arr(off.hand), ...unit(off.pole || OFF_POLE),
   k.twist || 0, k.gaze || 0, k.sink || 0, k.lean || 0, k.palm || 0, k.two ? 1 : 0, ...unit(k.offBlade || UP)];
 const UP = [0, 1, 0], TWIST = 15, GAZE = 16, SINK = 17, LEAN = 18, PALM = 19, TWO = 20, OFFB = 21;
 
@@ -43,13 +43,50 @@ function pace(T, dur){
     if (i) way.push(way[i - 1] + Math.max(b.angleTo(was), o.angleTo(ow)) + h.distanceTo(hw) * EVEN.reach);
     was.copy(b); hw.copy(h); ow.copy(o);
   }
-  const on = Math.min(0.4, EVEN.on / dur), rest = EVEN.rest, top = 1 / (1 - on / 2 - rest / 2);
+  const on = Math.min(0.4, EVEN.on / dur), rest = EVEN.rest;
   return t => {
-    const x = Math.min(1, Math.max(0, t / dur)), left = 1 - x;
-    const u = x < on ? top * x * x / (2 * on) : left < rest ? 1 - top * left * left / (2 * rest) : top * (x - on / 2);
-    const want = u * way.at(-1); let i = 1; while (i < EVEN.n && way[i] < want) i++;
+    const want = steady(t / dur, on, rest) * way.at(-1); let i = 1; while (i < EVEN.n && way[i] < want) i++;
     return end * (i - 1 + Math.min(1, (want - way[i - 1]) / Math.max(1e-6, way[i] - way[i - 1]))) / EVEN.n;
   };
+}
+// 0 to 1 at one steady speed, but for the share of the time it takes to get going and the share it takes to come to rest
+function steady(x, on, rest){
+  x = Math.min(1, Math.max(0, x)); const left = 1 - x, top = 1 / (1 - on / 2 - rest / 2);
+  return x < on ? top * x * x / (2 * on) : left < rest ? 1 - top * left * left / (2 * rest) : top * (x - on / 2);
+}
+/* A WHEEL (data/salutes.js `wheel`, and `offWheel` for Jar'Kai's second blade): the blade turns about one axis, like a spoke, all the way
+   from how it left the belt into the guard, so nothing in it can wobble or hesitate. It is counted back from the guard: over the last
+   stretch (`tip`, rad) the axis leans over to the one that brings it exactly there. G: where it ends; m: this wheel's memory. */
+const WHEEL = { axis: [1, 0.12, 0.35], start: [0.14, -0.72, -0.68], on: 0.14, rest: 0.32, tip: 4.2, in: 1.5, sway: 0.5, run: 1.1, let: 0.3, ring: 0.03, turn: 0.16, wide: 1.1, n: 120 }, UPV = new THREE.Vector3(0, 1, 0), _up = new THREE.Vector3(0, 1, 0), _nat = new THREE.Vector3(), _u = new THREE.Vector3(), _G2 = new THREE.Vector3();
+const _A0 = new THREE.Vector3(), _A = new THREE.Vector3(), _s0 = new THREE.Vector3(), _p0 = new THREE.Vector3(), _c = new THREE.Vector3();
+const flat = (v, ax) => v.addScaledVector(ax, -v.dot(ax)).normalize();
+let _run = 0;   // (on the run: how far)
+// where the blade is with `left` rad of it still to go
+function spoke(W, side, way, G, left, blade){
+  const e = Math.max(0, 1 - left / WHEEL.tip), k = e * e * (3 - 2 * e);
+  flat(_A.copy(_A0), G).lerp(_A0, 1 - k).normalize();
+  flat(blade.copy(G), _A).applyAxisAngle(_A, -way * left);
+  const low = (1 - blade.dot(_up)) / 2, f = Math.min(1, left / WHEEL.in);
+  blade.x += side * ((W.wide ?? WHEEL.wide) + WHEEL.run * _run) * low * low * f * f * (3 - 2 * f);   // (down past the floor and his legs it swings out to the side; _up: a runner's chest leans, and the floor with it)
+  return blade.normalize();
+}
+function wheel(W, side, S, t, G, m, hang, blade, hand){
+  const way = W.way || 1, from = W.from || 0, to = W.to || S.dur, n = WHEEL.n;
+  const x = Math.min(1, Math.max(0, (t - from) / (to - from))), y = Math.max(0, (x - WHEEL.sway) / (1 - WHEEL.sway));
+  G = slerpDir(m.G || (m.G = G.clone()), G, y * y * (3 - 2 * y), _G2);   // (a runner's arms swing where it ends: it takes that up only as it comes in)
+  _A0.set(...(W.axis || WHEEL.axis)); if (side < 0){ _A0.y *= -1; _A0.z *= -1; } _A0.normalize();
+  if (W.start){ _s0.set(...W.start); _s0.x *= side; } else _s0.copy(hang || UPV);
+  flat(_s0, _A0); flat(_p0.copy(G), _A0);
+  let a = Math.atan2(_c.crossVectors(_s0, _p0).dot(_A0), _s0.dot(_p0)) * way;
+  if (m.a === undefined) while (a < (W.least || 0.02)) a += Math.PI * 2; else a += Math.round((m.a - a) / (Math.PI * 2)) * Math.PI * 2;   // (on the run the end of it sways)
+  m.a = a; const all = a + Math.PI * 2 * (W.turns || 0);
+  m.way = m.way || []; {   // how far the blade has really gone at each point of it, so that it goes at one speed, the wide low part and all
+    m.way[0] = 0; spoke(W, side, way, G, all, _s0);
+    for (let i = 1; i <= n; i++){ spoke(W, side, way, G, all * (1 - i / n), _p0); m.way[i] = m.way[i - 1] + _p0.angleTo(_s0); _s0.copy(_p0); }
+  }
+  const want = steady(x, W.on || WHEEL.on, W.rest || WHEEL.rest) * m.way[n]; let i = 1; while (i < n && m.way[i] < want) i++;
+  spoke(W, side, way, G, all * (1 - (i - 1 + Math.min(1, (want - m.way[i - 1]) / Math.max(1e-6, m.way[i] - m.way[i - 1]))) / n), blade);
+  hand.addScaledVector(blade, -WHEEL.ring).addScaledVector(G, WHEEL.ring);   // (the fist goes round the wrist, not the wrist round the fist)
 }
 const _r = [];
 function sample(T, t){
@@ -60,7 +97,7 @@ function sample(T, t){
   return _r;
 }
 
-const _ax = new THREE.Vector3();
+const _ax = new THREE.Vector3(), _G = new THREE.Vector3();
 const out = { hand: new THREE.Vector3(), blade: new THREE.Vector3(), pole: new THREE.Vector3(), off: { hand: new THREE.Vector3(), pole: new THREE.Vector3(), sway: 0 }, offBlade: new THREE.Vector3(0, 1, 0), two: false, twist: 0, gaze: 0, sink: 0, lean: 0, palm: 0, torso: 0 };
 export const SALUTE_RATE = 4;   // how closely the arms keep to it (a share of the guard's own rate)
 export function saluteGuard(held, grip, fight, calm, run){   // (calm: a form with another guard out of a fight ends in that one; run: the arms of his run, if he is running: it hands over to them instead of to the ready guard)
@@ -74,11 +111,20 @@ export function saluteGuard(held, grip, fight, calm, run){   // (calm: a form wi
     const u = Math.min(1, Math.max(0, (t - W.from) / (W.to - W.from))), e = u * u * (3 - 2 * u);
     if (e > 0 && e < 1) out.blade.applyAxisAngle(_ax.set(...W.axis).normalize(), Math.PI * 2 * W.turns * e);
   }
+  if (S.wheel){   // (on the run it ends where the run has the blade, which swings with his arms)
+    const W = L.wheel || (L.wheel = { run: run ? 1 : 0, t, on: {}, off: {} }), step = Math.max(0, t - W.t) / WHEEL.turn, G = T.V.at(-1); W.t = t;
+    _u.set(0, 1, 0).transformDirection(_inv.copy(player.rig.chest.matrixWorld).invert()); W.up = W.up ? W.up.lerp(_u, 0.2).normalize() : _u.clone(); _up.copy(W.up); _run = W.run;
+    W.run = run ? Math.min(1, W.run + step) : Math.max(0, W.run - step);
+    if (run){ (W.b || (W.b = new THREE.Vector3())).copy(run.blade); if (run.offBlade) (W.o || (W.o = new THREE.Vector3())).copy(run.offBlade); }
+    _G.set(G[3], G[4], G[5]); if (W.run && W.b) slerpDir(_G, W.b, W.run, _G);
+    wheel(S.wheel, 1, S, t, _G, W.on, L.from, out.blade, out.hand);
+    if (S.offWheel){ _G.set(G[OFFB], G[OFFB + 1], G[OFFB + 2]).normalize(); if (W.run && W.o) slerpDir(_G, W.o, W.run, _G); wheel(S.offWheel, -1, S, t, _G, W.off, L.fromO, out.offBlade, out.off.hand); }
+  }
   const last = run ? Math.min(1, Math.max(0, 1 - (S.dur - t) / (S.even ? S.dur * EVEN.rest : SALUTE.runOut))) : 0;
   if (last > 0){
     const e = last * last * (3 - 2 * last), mix = (a, b) => a + ((b || 0) - a) * e;
-    out.hand.lerp(run.hand, e); slerpDir(out.blade, run.blade, e, out.blade); out.pole.lerp(run.pole, e).normalize();
-    if (run.offBlade) slerpDir(out.offBlade, run.offBlade, e, out.offBlade);
+    out.hand.lerp(run.hand, e); if (!S.wheel) slerpDir(out.blade, run.blade, e, out.blade); out.pole.lerp(run.pole, e).normalize();
+    if (run.offBlade && !S.offWheel) slerpDir(out.offBlade, run.offBlade, e, out.offBlade);
     if (run.off){ out.off.hand.lerp(run.off.hand, e); out.off.pole.lerp(run.off.pole, e).normalize(); }
     out.twist = mix(out.twist, run.twist); out.gaze = mix(out.gaze, run.gaze); out.lean = mix(out.lean, run.lean); out.palm = mix(out.palm, run.palm); if (e > 0.5) out.two = !!run.two;
   }
@@ -94,7 +140,7 @@ export function saluteGuard(held, grip, fight, calm, run){   // (calm: a form wi
 /* OUT OF THE BELT INTO A SPIN: while the arm is still on its way up from the hip (anim/ease.js easePose), the hilt turns in the
    fingers by the shortest way from how it hung there to where the spin has got to. Left to the arm's own joints it swings
    out across him and back. After easePose, before the blade is kept clear of the body. */
-const _bw = new THREE.Vector3(), _to = new THREE.Vector3(), _inv = new THREE.Matrix4();
+const _bw = new THREE.Vector3(), _to = new THREE.Vector3(), _inv = new THREE.Matrix4(), _q = new THREE.Quaternion();
 // how each hilt hangs at the belt, as the hand closes on it (player/holster.js startSalute): the turn starts from there
 export function saluteFrom(){
   const L = player.salute, R = player.rig, O = player.offSaber; if (!L || !R) return;
@@ -105,9 +151,9 @@ export function saluteFrom(){
 }
 export function saluteAim(R){
   const L = player.salute;
-  if (!L || !(L.S.even || L.S.aim)) return;
+  if (!L || !(L.S.even || L.S.aim || L.S.wheel)) return;
   const k = player._ease || 0, s = k * k * (3 - 2 * k);
-  if (s < 0.002) return;
+  if (s < 0.002 && !L.S.wheel) return;   // (a wheel turns in the fingers all the way: a reversed wrist can't bend far enough to point it ahead of him)
   aim(R, L, 'from', player.saberHand, player.saberBladeRoot, saberPose.blade, s);
   const O = player.offSaber; if (O && O.node.visible) aim(R, L, 'fromO', O.node, O.root, saberPose.offBlade, s);   // (Jar'Kai's second hilt, off the other hip)
 }
@@ -116,7 +162,11 @@ function aim(R, L, key, m, root, dir, s){
   const blade = root || m;   // (the root stands the other way up in the hilt in the forward grip)
   R.chest.updateWorldMatrix(true, false); blade.updateWorldMatrix(true, false);
   _bw.set(0, 1, 0).transformDirection(blade.matrixWorld);
-  slerpDir(L[key], dir, 1 - s, _to).transformDirection(R.chest.matrixWorld);
+  if (L.S.wheel){   // (what is left of the way the hilt hung, laid over a blade that is already turning)
+    const q = L['q' + key] || (L['q' + key] = new THREE.Quaternion().setFromUnitVectors(dir, L[key]));
+    _to.copy(dir).applyQuaternion(_q.identity().slerp(q, s)).transformDirection(R.chest.matrixWorld);
+    const w = Math.max(0, 1 - (L.S.dur - L.t) / (L.S.dur * WHEEL.let)); if (w > 0) slerpDir(_nat.copy(_to), _bw, w * w * (3 - 2 * w), _to);   // (and the wrist has it again by the end)
+  } else slerpDir(L[key], dir, 1 - s, _to).transformDirection(R.chest.matrixWorld);
   turnTo(m);
 }
 function turnTo(m){   // `m` turned about the fist from pointing along _bw to _to (world space)
@@ -128,7 +178,7 @@ function turnTo(m){   // `m` turned about the fist from pointing along _bw to _t
 const HELD = [new THREE.Vector3(), new THREE.Vector3()];
 export function saluteHeld(R, put){
   const L = player.salute;
-  if (!L || !(L.S.even || L.S.aim) || !((player._ease || 0) > 0.002)) return;
+  if (!L || !(L.S.even || L.S.aim || L.S.wheel) || !(L.S.wheel || (player._ease || 0) > 0.002)) return;
   const O = player.offSaber;
   for (const [i, m] of [player.saberHand, O && O.node.visible && O.node].entries()){
     if (!m || !m.parent) continue;

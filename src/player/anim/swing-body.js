@@ -42,6 +42,9 @@ export function swingBody(dt, form, run){
     }
     B[q] += (v - B[q]) * rate;
   }
+  // where the lunge will be as the blade lands: the lead foot is put down there once (anim/footing.js), not chased frame by frame
+  B.hit = 0;
+  if (D && !leap){ B.hit = D.s.step; const m = C[id]; if (m && m.step !== undefined) B.hit *= m.step; if (sw.back) B.hit *= C.back.step; if (spin) B.hit *= C.spin.step; B.hit *= 1 - run; }
   B.keep = D && !leap ? D.keep * (1 - run) : 0;
   return B;
 }

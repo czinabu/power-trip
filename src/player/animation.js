@@ -48,6 +48,8 @@ import { stepAir, airLegs, airTip, airTurn, landDepth, landCurve, landStride } f
 import { STRIDE_FEEL, JUMPS } from '../data/strides.js';
 import { MOCAP_ON, mocapCut } from './anim/mocap.js';
 import { footingLegs, releaseFooting, restLocal } from './anim/footing.js';
+import { plantFeet } from './anim/jedi-feet.js';
+import { CUT_FEET } from '../data/cut-feet.js';
 import { easePose, runArms, easeAmount, atEase, relaxed, flourishReset, flourishApply } from './anim/ease.js';
 import { saddle, saddleLast } from '../speeder/drive.js';
 import { kneelPose } from './anim/kneel.js';
@@ -116,6 +118,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   if (!isGunner()) jediAgilityPost(dt, dr, vis, R, { ph, inten, planted });
   if (isGunner()){ animateMandoPose(dt, dr, vis, R, pp, f, r); mandoAgilityPost(dt, dr, vis, R, f, r); }
   strideUpper(R, player._gait, dt);
+  if (feetPlanted()) plantFeet(dt, R, vis);   // the feet once more, under the body as the cut has left it (anim/jedi-feet.js)
   driveApply(dt, R);   // a blow's lunge is carried by the hips and legs, not pulled out of the waist (anim/drive.js)
   // (no boot through the floor in a slide or a slam's landing: anim/gait.js; eased on, so a boot already under it rises instead of jumping)
   player._bootK = clamp((player._bootK || 0) + (player.grounded && (player.slamLandT > 0 || (player.flip && (player.flip.kind === 'slide' || player.flip.legs === 'kneeslide'))) ? dt * 9 : -dt * 9), 0, 1);
@@ -341,6 +344,12 @@ function mandoTurn(face, lambda, dt){
   return G.yaw + cur + (tgt - cur) * (1 - Math.exp(-lambda*dt));
 }
 
+// the feet are the stand's alone: no stride, leap, blow or landing has a share in the legs this frame
+function feetPlanted(){
+  const p = player, GS = p._gait;
+  return !isGunner() && !p.holstered && p._legIK && p._footing && p.grounded && !p.flip && !p.slamming && !(GS && GS.w > 0) && !(p._legHop > 0) && (GS ? GS.inT >= 1 : true)
+    && !(p.meleeT > 0 || p.palmT > 0 || p.kickT > 0 || p.clinch || p._driveK > 0 || p._litMelee);
+}
 // Legs (stride, air tuck, stance splay, front kick), hips/robe, breathing and head look.
 // IN COVER (the ARC trooper, trooper/cover.js): ducked behind low cover he drops onto his heels, under its top; rising
 // to shoot over it he comes back up. Behind tall cover he only sinks a little, weight off the shoulder on the face
@@ -349,6 +358,19 @@ function coverCrouch(){
   if (!v || (v.slideDur && v.blend < 1)) return 0;   // (sliding in: the skid has the body; the crouch eases in after it)
   const k = 1 - Math.min(1, v.peek * 1.25);
   return v.low ? clamp((DIM.hipY - Math.max(0.42, v.top - 0.55)) / LEG_SCALE, 0.2, 0.55) * k : 0.12 * k;
+}
+/* A CUT STRUCK FROM A STAND keeps its own footwork (anim/cut-feet.js) to its end: the key tapped with it, to pick its side, no
+   longer sets the running stride going under it. Only a key held on, that really sets him off, hands the feet to the stride. */
+function standingCut(dt, speed, GS){
+  const sw = player.atkT > 0 && player.grounded && !player.flip ? player.swing : null, O = player._ownCut || (player._ownCut = { sw: null, on: false, t: 0 });
+  if (!sw){ O.sw = null; O.on = false; return false; }
+  if (O.sw !== sw){
+    const was = O.on; O.sw = sw; O.t = 0; O.on = was || (GS.w || 0) < CUT_FEET.own.share;
+    if (O.on && !was && GS.w > 0.02) releaseFooting();   // (caught between the two: the feet go on from where they are seen)
+  }
+  O.t = speed > CUT_FEET.own.speed ? O.t + dt : 0;
+  if (O.t > CUT_FEET.own.held) O.on = false;
+  return O.on;
 }
 const LEAP_LEGS = [[-1.4, 1.75, -0.08, 0.3], [-0.8, 1.6, 0.08, 0.45]];   // a leaping cut's knees, L and R: hip, knee, roll, ankle
 const IDLE_SHIFT = { x: 0.032, roll: 0.045 };   // the standing weight shift: how far the hips drift (m) and tip (rad)
@@ -371,6 +393,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   // the stride clock runs on distance travelled (anim/gait.js); it also sets player.runPhase for the arms and twist
   landStride();   // (running on out of a jump: the first step is the landing)
   const GS = advanceGait(dt, hSpeed, gait);
+  if (!isGunner() && standingCut(dt, hSpeed, GS)) GS.w = 0;
   const ph = player.runPhase;
   const inten = clamp(hSpeed / CFG.player.speed, 0, 1.2);
 
@@ -463,6 +486,12 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
     // (Makashi's sword foot leads, so there it is that one that lunges: a lead below 0)
     const al = Math.abs(lead), front = [-al - st - land*0.5, st*0.8 + land*0.95], rear = [al + step*0.6 + SB.step*0.5 - land*0.35, step*1.1 + SB.step*0.35 + land*0.8];
     const still = POSE.lead < 0 ? [...rear, ...front] : [...front, ...rear];
+    // (a cut's feet go where the stance has them as the blade lands, not where it has them this frame: anim/cut-feet.js)
+    let shape = null;
+    if (!isGunner() && player.atkT > 0 && player.swing && player.swing.anim){
+      const s2 = (player._swingDropHit || 0) * 2.2, h2 = s2 + SB.hit, L2 = al || Math.abs(POSE.lead) * (SB.keep || hold);
+      shape = [-L2 - h2, h2 * 0.8, L2 + s2 * 0.6 + SB.hit * 0.5, s2 * 1.1 + SB.hit * 0.35];
+    }
     player._toeOut = isGunner() ? 0 : (POSE.back || 0) * hold * (POSE.lead < 0 ? -1 : 1);   // (the rear foot turned out: anim/footing.js)
     const lsp = land * (landingStyle().splay || 0);
     const splay = [-POSE.splay * hold - lsp, POSE.splay * hold + lsp];
@@ -484,8 +513,9 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
     // a cut that leaps (Ataru's vault finisher): off the ground the knees come up under him, and the feet are let go to
     // land where he does, instead of the ground's lunge carried through the air
     const hopK = player.atkT > 0 && player.swing && player.swing.anim && player.swing.anim.hop > 0.2 ? THREE.MathUtils.smoothstep(vis.position.y, 0.12, 0.6) : 0;
+    player._legHop = hopK;
     if (w > 0.5 || hopK > 0.5) releaseFooting();   // (the stride has the feet: the stand picks them up from where it leaves them)
-    if (w < 1) idleA = footingLegs(dt, R, vis, still, splay);
+    if (w < 1) idleA = footingLegs(dt, R, vis, still, splay, shape);
     else releaseFooting();
     // the solved angles are exact (no damping lag, or a planted foot would skate); coming down out of the air eases in
     GS.inT = Math.min(1, (GS.inT || 0) + dt * 10);
@@ -497,6 +527,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
       L.knee.rotation.x += (mix(1) - L.knee.rotation.x) * k;
       L.hip.rotation.z  += (mix(2) - L.hip.rotation.z) * k;
       L.ank.rotation.y  += ((f ? f[4] * (1 - w) : 0) - L.ank.rotation.y) * k;   // a locked foot keeps its heading
+      if (!isGunner()) L.hip.rotation.y += ((f ? f[6] * (1 - w) : 0) - L.hip.rotation.y) * k;   // ...and the knee goes out over the toes
       if (!isGunner()) L.ank.rotation.z += ((f && f[5] ? f[5] * (1 - w) : 0) - L.ank.rotation.z) * k;
       return mix(3);
     });
@@ -530,7 +561,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   }
   if (!player._legIK){
     releaseFooting(); releaseGait(GS); GS.inT = 0;
-    if (!isGunner()){ R.legL.ank.rotation.z = dr(R.legL.ank.rotation.z, 0, 12); R.legR.ank.rotation.z = dr(R.legR.ank.rotation.z, 0, 12); }
+    if (!isGunner()) for (const L of [R.legL, R.legR]){ L.ank.rotation.z = dr(L.ank.rotation.z, 0, 12); L.hip.rotation.y = dr(L.hip.rotation.y, 0, 12); }
     R.legL.ank.rotation.y = dr(R.legL.ank.rotation.y, 0, 12); R.legR.ank.rotation.y = dr(R.legR.ank.rotation.y, 0, 12);
     if (isGunner() && !player.airDive && !flying && !mandoAir()){
       R.legL.hip.rotation.z = dr(R.legL.hip.rotation.z, 0, 9);
@@ -624,7 +655,7 @@ function poseArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     // (no blade in hand — e.g. the weapon was swapped mid-swing — just run the swing's clock out)
     const cue = held ? swingPose(R, held, sw.regrip || grip, form, sw) : { k: Math.min(1, sw.t / sw.dur), env: 0, cut: 0, spin: 0, hop: 0, drop: 0 };
     // the body turns with the blade; a finisher spins all the way round (Ataru leaps into it)
-    const turn = Math.sign(sw.pat.yT - sw.pat.yF) || 0;
+    const turn = Math.sign(sw.pat.yT - sw.pat.yF) || 0, rises = isGunner() ? 0 : CUT_FEET.leap;
     // a cut that flows out of the last one starts from that one's body turn, hop and drop and eases out of them by
     // its chamber, so a linked string never snaps back to square between strokes
     if (!sw.body) sw.body = { ry: Math.atan2(Math.sin(vis.rotation.y), Math.cos(vis.rotation.y)), py: vis.position.y, drop: player._swingDrop || 0 };
@@ -637,7 +668,8 @@ function poseArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     if (!player.flip){
       if (cue.spin) vis.rotation.y = easeInOut(cue.cut) * Math.PI * 2 * cue.spin * -(cue.side || 1);
       else vis.rotation.y = (MC ? MC.turn * st.twist * turn * 0.75 : cue.env * st.twist * turn * 0.55) * (sw.heavy ? HL.turn : 1);   // (a heavy turns through harder)
-      if (cue.hop) vis.position.y = Math.sin(Math.PI * cue.k) * cue.hop;
+      if (cue.hop > rises) vis.position.y = Math.sin(Math.PI * cue.k) * cue.hop;
+      else if (cue.hop && cue.k < strikeAt(sw)) vis.position.y = Math.sin(Math.PI * cue.k / strikeAt(sw)) * cue.hop;   // (too low for a leap: he rises into the blow, over his feet, and comes down with it)
       vis.rotation.y += sw.body.ry * inB;
       // HEAVY (jedi/weight.js): drawn back, the body winds away from the cut and sinks onto the back leg; the wind-up
       // lets go through the stroke (data/swing-weight.js look)
@@ -657,11 +689,11 @@ function poseArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     const coil = (cue.coil || 0) + (sw.drawK || 0) * (cue.k < ((sw.anim && sw.anim.ts) || 0.4) ? 0.7 : 0), drive = (cue.drive || 0) * (sw.heavy ? 1.3 : 1);   // a drawn heavy loads deeper and drives harder
     R.torso.position.z = dr(R.torso.position.z, (drive * 0.17 - coil * 0.06) * (sw.riposte ? 1.5 : 1), 30);
     R.torso.rotation.x = dr(R.torso.rotation.x, drive * 0.1 - coil * 0.05, 24);
-    if (!player.flip && !cue.hop && player.grounded) vis.position.y = dr(vis.position.y, -0.07 * drive - HL.sink * heavyE, 26);
+    if (!player.flip && (!cue.hop || cue.hop <= rises && cue.k >= strikeAt(sw)) && player.grounded) vis.position.y = dr(vis.position.y, -0.07 * drive - HL.sink * heavyE, 26);
     R.torso.rotation.y = dr(R.torso.rotation.y, MC ? MC.chest * 0.22 * (turn || 1) : 0, MC ? 30 : 12);
     vis.rotation.x = dr(vis.rotation.x, saberPose.lean + player._swingBody.lean, 14);
     if (!isGunner()) R.torso.rotation.z = dr(R.torso.rotation.z, player._swingBody.roll, 24);
-    player._swingDrop = cue.drop * cue.env + sw.body.drop * inB;
+    player._swingDrop = cue.drop * cue.env + sw.body.drop * inB; player._swingDropHit = cue.drop * Math.sin(Math.PI * ((sw.anim && sw.anim.ts) || 0.3));
     // WEIGHT — the hips shift toward the chamber side and back as the blade loads, then across and forward through the
     // strike, and settle as it recovers (data/poses.js SWING_STYLE.weight); a hop or a flip carries its own body
     const wt = (SWING_STYLE[form] || SWING_STYLE.niman).weight || 0, shift = (cue.drive || 0) - (cue.coil || 0);

@@ -25,7 +25,7 @@ const _air = [0, 0, 0];
 const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _p = new THREE.Vector3();
 
 /* opts: anchor (rig joint the top row is pinned to), W×Hn grid, rest(u, v) → [x, y, z] in the anchor's frame
-   (u -1..1 across, v 0..1 down), thick (slab thickness), capsules [[jointA, jointB, radius]] in model units,
+   (u -1..1 across, v 0..1 down), thick (slab thickness), capsules [[jointA, jointB, radius, radius at jointB if it tapers]] in model units,
    pack: { joint, x, y, front, back } a box worn over the cloth (the jetpack), in its joint's frame: half as wide as it is,
    its underside, its near face and its far one. The cloth hangs between it and the body, and swings free below it
    sparse: pushed out of the body on every second pass only (a big cape over many capsules, for a third less)
@@ -35,12 +35,13 @@ const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _a = new THREE.Vecto
    the joint whose upright line "out" is measured from there (the anchor, for what hangs from the belt)
    wrap: how many of the first capsules are the legs a skirt goes round. Its cloth is always put back on the OUTSIDE of them
      (see wrapOut): pushed out the short way, a fast step or a spin left some of it behind the leg and the skirt tore open
+   part: the same count for a skirt that is open in front, which the legs part instead (see partLegs)
    seam: the top row runs on from a sewn piece that lies over it, so its ink line doesn't lean up out of the join
    belt: its top row stays on the joint's parent, as it stands at rest, and takes the joint's own turn and spread (a wide stance's
      flare, the tilt of a run) only on the way down (see hang): sewn to something above it, it would pull out of the seam
    mirrored: the model is turned inside out once it is dressed (rig.js MIRROR). C.outer comes back as the layer that faces
    out: 0 the front one, 1 the back one (which it is depends on the way `rest` runs round the body) */
-export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER, sparse = false, over = null, axis = anchor, mirrored = false, steady = null, wrap = 0, seam = false, belt = false }){
+export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER, sparse = false, over = null, axis = anchor, mirrored = false, steady = null, wrap = 0, part = 0, seam = false, belt = false }){
   const n = W * Hn;
   const local = [];
   for (let r = 0; r < Hn; r++) for (let c = 0; c < W; c++)
@@ -102,8 +103,8 @@ export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material
 
   const C = { mesh, anchor, axis, root, W, Hn, n, outer, local, pos, prev, links, lk, ll, lw, tether, reach, pull, passes, thick, capsules, pack, sparse, over, h: H, live: false, wound: null, scale: 1,
               pin: new Float32Array(n * 3), pin0: new Float32Array(n * 3), pin1: new Float32Array(n * 3),
-              segs: new Float32Array(capsules.length * 7), segs0: new Float32Array(capsules.length * 7), segs1: new Float32Array(capsules.length * 7) };
-  C.steady = steady; C.wrap = wrap; C.seam = seam; C.belt = belt ? new THREE.Matrix4().setPosition(anchor.position) : null;
+              segs: new Float32Array(capsules.length * 8), segs0: new Float32Array(capsules.length * 8), segs1: new Float32Array(capsules.length * 8) };
+  C.near = new Uint16Array(capsules.length); C.nears = 0; C.steady = steady; C.wrap = wrap; C.part = part; C.seam = seam; C.belt = belt ? new THREE.Matrix4().setPosition(anchor.position) : null;
   resetCloth(C);
   return C;
 }
@@ -156,34 +157,74 @@ export function resetCloth(C){
    goes straight out, the way it hangs, until it is past every leg in its way: over the heel too, when a run kicks it up behind.
    (each limb as a row of balls, on past the ankle for the boot). It takes no speed from being moved */
 const BALLS = [0, 0.2, 0.4, 0.6, 0.8, 1, 1.22];
+// how far out along (dx, dz) a point has to go to be past every leg in its way
+function pastLegs(C, segs, x, y, z, dx, dz){
+  let out = 0;
+  for (let s = 0; s < C.wrap * 8; s += 8){
+    const r0 = segs[s+6], dr = segs[s+7] - r0, r = Math.max(r0, r0 + dr), ax = segs[s] - x, ay = segs[s+1] - y, az = segs[s+2] - z, ex = segs[s+3] - segs[s], ey = segs[s+4] - segs[s+1], ez = segs[s+5] - segs[s+2];
+    if (Math.min(ay, ay + ey * 1.22) > r || Math.max(ay, ay + ey * 1.22) < -r) continue;
+    for (let b = 0; b < (s % 16 ? 7 : 6); b++){
+      const t = BALLS[b], qx = ax + ex * t, qy = ay + ey * t, qz = az + ez * t, along = qx * dx + qz * dz, rt = r0 + dr * Math.min(1, t), k = rt * rt - (qx*qx + qy*qy + qz*qz - along*along);
+      if (k > 0) out = Math.max(out, along + Math.sqrt(k));
+    }
+  }
+  return out;
+}
 function wrapOut(C, segs){
-  const P = C.pos, Q = C.prev, T = C.pin, m = C.anchor.matrixWorld.elements, most = 0.6 * C.scale;
-  for (let i = C.W; i < C.n; i++){
+  const P = C.pos, Q = C.prev, T = C.pin, W = C.W, m = C.anchor.matrixWorld.elements, most = 0.6 * C.scale;
+  for (let i = W; i < C.n; i++){
     let dx = T[i*3] - m[12], dz = T[i*3+2] - m[14]; const l = Math.sqrt(dx*dx + dz*dz); if (l < 1e-4) continue;
     dx /= l; dz /= l;
-    const x = P[i*3], y = P[i*3+1], z = P[i*3+2]; let out = 0;
-    for (let s = 0; s < C.wrap * 7; s += 7){
-      const r = segs[s+6], ax = segs[s] - x, ay = segs[s+1] - y, az = segs[s+2] - z, ex = segs[s+3] - segs[s], ey = segs[s+4] - segs[s+1], ez = segs[s+5] - segs[s+2];
-      if (Math.min(ay, ay + ey * 1.22) > r || Math.max(ay, ay + ey * 1.22) < -r) continue;
-      for (let b = 0; b < (s % 14 ? 7 : 6); b++){
-        const t = BALLS[b], qx = ax + ex * t, qy = ay + ey * t, qz = az + ez * t, along = qx * dx + qz * dz, k = r * r - (qx*qx + qy*qy + qz*qz - along*along);
-        if (k > 0) out = Math.max(out, along + Math.sqrt(k));
-      }
+    const out = Math.min(most, pastLegs(C, segs, P[i*3], P[i*3+1], P[i*3+2], dx, dz));
+    if (out > 0){ P[i*3] += dx * out; P[i*3+2] += dz * out; Q[i*3] += dx * out; Q[i*3+2] += dz * out; }
+  }
+}
+/* a skirt open in front (`part`: how many of the first capsules are the legs that part it): where the middle of a square has sunk into
+   a leg, its threads clear to either side, the square is eased out the short way, a little a pass, so it slides off round it */
+const EASE_OUT = 0.03;
+function partLegs(C, segs){
+  const P = C.pos, W = C.W, most = EASE_OUT * C.scale;
+  for (let r = 1; r < C.Hn; r++) for (let c = 0; c < W - 1; c++){
+    const a = (r * W + c) * 3, b = a + 3, u = a - W * 3, v = u + 3;
+    const x = (P[a] + P[b] + P[u] + P[v]) / 4, y = (P[a+1] + P[b+1] + P[u+1] + P[v+1]) / 4, z = (P[a+2] + P[b+2] + P[u+2] + P[v+2]) / 4;
+    for (let s = 0; s < C.part * 8; s += 8){
+      const ax = segs[s], ay = segs[s+1], az = segs[s+2], ex = segs[s+3] - ax, ey = segs[s+4] - ay, ez = segs[s+5] - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey + (z - az) * ez) / Math.max(1e-6, ex*ex + ey*ey + ez*ez)));
+      const dx = x - ax - ex * t, dy = y - ay - ey * t, dz = z - az - ez * t, d = Math.sqrt(dx*dx + dy*dy + dz*dz), rad = segs[s+6] + (segs[s+7] - segs[s+6]) * t;
+      if (d >= rad || d < 1e-6) continue;
+      const k = Math.min(most, rad - d) / d;
+      for (const i of r > 1 ? [a, b, u, v] : [a, b]){ P[i] += dx * k; P[i+1] += dy * k; P[i+2] += dz * k; }
     }
-    if (out > 0){ if (out > most) out = most; P[i*3] += dx * out; P[i*3+2] += dz * out; Q[i*3] += dx * out; Q[i*3+2] += dz * out; }
   }
 }
 
-// push each particle out of the capsules (segs: ax, ay, az, bx, by, bz, r per capsule)
+// which solids reach the cloth's own box this step, so an arm held clear of a skirt costs it nothing
+const SPARE = 0.06;
+function reaching(C, segs){
+  const P = C.pos, near = C.near; let count = 0;
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (let i = C.W * 3; i < C.n * 3; i += 3){
+    const x = P[i], y = P[i+1], z = P[i+2];
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+  }
+  for (let s = 0; s < segs.length; s += 8){
+    const r = Math.max(segs[s+6], segs[s+7]) + SPARE * C.scale;
+    if (Math.min(segs[s], segs[s+3]) - r < x1 && Math.max(segs[s], segs[s+3]) + r > x0 && Math.min(segs[s+1], segs[s+4]) - r < y1 && Math.max(segs[s+1], segs[s+4]) + r > y0
+      && Math.min(segs[s+2], segs[s+5]) - r < z1 && Math.max(segs[s+2], segs[s+5]) + r > z0) near[count++] = s;
+  }
+  C.nears = count;
+}
+// push each particle out of the capsules (segs: ax, ay, az, bx, by, bz, r at a, r at b per capsule)
 function collide(C, segs){
-  const P = C.pos;
+  const P = C.pos, near = C.near, count = C.nears;
   for (let i = C.W; i < C.n; i++){
     let px = P[i*3], py = P[i*3+1], pz = P[i*3+2];
-    for (let s = 0; s < segs.length; s += 7){
+    for (let j = 0; j < count; j++){
+      const s = near[j];
       // closest point on the capsule's bone
-      const ax = segs[s], ay = segs[s+1], az = segs[s+2], ex = segs[s+3] - ax, ey = segs[s+4] - ay, ez = segs[s+5] - az, r = segs[s+6];
+      const ax = segs[s], ay = segs[s+1], az = segs[s+2], ex = segs[s+3] - ax, ey = segs[s+4] - ay, ez = segs[s+5] - az;
       const t = Math.max(0, Math.min(1, ((px - ax) * ex + (py - ay) * ey + (pz - az) * ez) / Math.max(1e-6, ex*ex + ey*ey + ez*ez)));
-      const cx = ax + ex * t, cy = ay + ey * t, cz = az + ez * t;
+      const r = segs[s+6] + (segs[s+7] - segs[s+6]) * t, cx = ax + ex * t, cy = ay + ey * t, cz = az + ez * t;
       const dx = px - cx, dy = py - cy, dz = pz - cz, d = Math.sqrt(dx*dx + dy*dy + dz*dz);
       if (d < r && d > 1e-6){ const k = r / d; px = cx + dx * k; py = cy + dy * k; pz = cz + dz * k; }
     }
@@ -227,6 +268,7 @@ function step(C, segs, floor, iters = ITER, h = H, air = true){
     Q[i*3] = P[i*3]; Q[i*3+1] = P[i*3+1]; Q[i*3+2] = P[i*3+2];
     P[i*3] += vx; P[i*3+1] += vy + fall; P[i*3+2] += vz;
   }
+  reaching(C, segs);
   const s = C.scale, lk = C.lk, ll = C.ll, lw = C.lw, L = ll.length;
   for (let it = 0; it < iters; it++){
     for (let j = 0; j < L; j++){
@@ -248,7 +290,8 @@ function step(C, segs, floor, iters = ITER, h = H, air = true){
       const dx = P[i*3] - ax, dy = P[i*3+1] - ay, dz = P[i*3+2] - az, d = Math.sqrt(dx*dx + dy*dy + dz*dz), max = C.reach[i] * s;
       if (d > max){ const k = max / d; P[i*3] = ax + dx * k; P[i*3+1] = ay + dy * k; P[i*3+2] = az + dz * k; }
     }
-    if (it === iters - 1 || (iters === ITER && (!C.sparse || it % 2))){ collide(C, segs); if (C.wrap && it >= iters - 2) wrapOut(C, segs); }
+    if (it === iters - 1 || (iters === ITER && (!C.sparse || it % 2))){ collide(C, segs); if (C.wrap && it >= iters - 2) wrapOut(C, segs);
+      if (C.part) partLegs(C, segs); }
     if (C.pack && it >= iters - 2) packOut(C);
   }
   for (let i = W; i < C.n; i++) if (P[i*3+1] < floor) P[i*3+1] = floor;
@@ -276,7 +319,7 @@ function carryAlong(C, dt){
   if (w > 1e-6) _dq.multiply(_q.setFromAxisAngle(_spin.copy(F.w).divideScalar(-w), w * dt));
   const along = (A, i) => { _a.set(A[i], A[i+1], A[i+2]).sub(at).applyQuaternion(_dq).add(at).add(_way); A[i] = _a.x; A[i+1] = _a.y; A[i+2] = _a.z; };
   for (let i = 0; i < C.n * 3; i += 3){ along(C.pos, i); along(C.prev, i); along(C.pin0, i); }
-  for (let i = 0; i < C.segs0.length; i += 7){ along(C.segs0, i); along(C.segs0, i + 3); }
+  for (let i = 0; i < C.segs0.length; i += 8){ along(C.segs0, i); along(C.segs0, i + 3); }
   at.copy(_p);
 }
 
@@ -362,9 +405,9 @@ function shown(C){
 
 // the legs and hips this frame, in world space (into the cloth's own buffer)
 function capsules(C, S = C.segs){
-  C.capsules.forEach(([a, b, r], j) => {
+  C.capsules.forEach(([a, b, r, rb = r], j) => {
     const e = a.matrixWorld.elements, f = b.matrixWorld.elements;
-    S[j*7] = e[12]; S[j*7+1] = e[13]; S[j*7+2] = e[14]; S[j*7+3] = f[12]; S[j*7+4] = f[13]; S[j*7+5] = f[14]; S[j*7+6] = r * C.scale;
+    S[j*8] = e[12]; S[j*8+1] = e[13]; S[j*8+2] = e[14]; S[j*8+3] = f[12]; S[j*8+4] = f[13]; S[j*8+5] = f[14]; S[j*8+6] = r * C.scale; S[j*8+7] = rb * C.scale;
   });
   return S;
 }

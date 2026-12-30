@@ -364,7 +364,7 @@ function capeCloth(R, k, { neck, top, bottom, drop, dip }){
 function flag(R, k){
   if (!k.ownBody) return;
   const { wide, deep } = k.bodyFit, yard = k.group(R.chest, [-0.2585 * wide, 1.018, -0.227 * deep]);
-  const C = k.cloth('cloth', yard, { W: 9, H: 12, thick: 0.009, slack: 0.8, loose: 0.8, pull: 0.002, capsules: [[R.armL.sh, R.armL.el, 0.12], [R.chest, R.head, 0.2]],
+  const C = k.cloth('cloth', yard, { bare: true, W: 9, H: 12, thick: 0.009, slack: 0.8, loose: 0.8, pull: 0.002, capsules: [[R.armL.sh, R.armL.el, 0.12], [R.chest, R.head, 0.2]],
     paint: (u, v) => 0.86 + 0.2 * Math.cos(u * 6 + v * 1.4) + (Math.abs(u) > 0.9 || v > 0.95 ? 0.12 : 0),
     // (swallow-tailed: its foot is cut up to a point in the middle)
     rest: (u, v) => [lerpTo(-0.006, -0.254, (u + 1) / 2), -v * (0.56 - 0.1 * (1 - Math.abs(u))), -0.005 * u - 0.014 * v * Math.cos(u * 6 + v * 1.4)] });

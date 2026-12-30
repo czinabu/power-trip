@@ -11,6 +11,9 @@
 //   DIST=<an index.html> checks another build · FILM=0 only measures · EVERY=<n> keeps every nth frame of a strip ·
 //   MOTION=1 writes per-frame root speed/position, actual head world axes, gait phase and locked-ball positions in JSON.
 //   The held clock and real movement checks reject frozen audits; the room is used for repeatability.
+//   SOLID=1 also measures what sinks into his body (player.solids, model/bodyshape.js): cloth, hair, hands and weapons (cm)
+//   TIME=1 also times the game's own work a frame, for a build against another
+//   LOOK='{"outerRobe":"on"}' adds customizer picks
 //   CELL=<px> · JSON=<file> keeps the numbers · CHROMIUM=<a chromium>
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
@@ -89,7 +92,7 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
 const page = await browser.newPage({ viewport: { width: 340, height: 420 } });
 page.on('pageerror', e => console.log('page error', e.message));
-await page.addInitScript(() => {
+await page.addInitScript(look => {
   // Always queue frames, including boot: switching from the browser's RAF to
   // a queue halfway through could leave a pending callback stranded forever.
   navigator.getGamepads = () => [];   // a physical controller must not steer the audit
@@ -102,12 +105,13 @@ await page.addInitScript(() => {
   window.__hold=()=>clearInterval(pump);
   window.__step=()=>frame(1000/60);
   try {
-    const S = { jpt_quality: 'low', sw_fullscreen: '0', sw_asktrain: '1', sw_sandbox_map: 'grassland' };
+    const S = { jpt_quality: 'low', sw_fullscreen: '0', sw_asktrain: '1', sw_camp_looks_mando: '["hoth","siege"]', sw_camp_looks_trooper: '["chase"]', sw_sandbox_map: 'grassland' };
     for (const h of ['jedi', 'mando', 'trooper']){ S['sw_camp_' + h] = '1'; S['sw_trained_' + h] = '1'; }
     for (const k in S) localStorage.setItem(k, S[k]);
+    if (look) localStorage.setItem('sw_look', JSON.stringify({ jedi: look, mando: look, trooper: look }));
   } catch (e){ /* no storage: the defaults do */ }
   Element.prototype.requestPointerLock = () => Promise.reject(new DOMException('no lock here', 'NotSupportedError'));
-});
+}, process.env.LOOK ? JSON.parse(process.env.LOOK) : null);
 await page.goto(pathToFileURL(process.env.DIST || path.join(root, 'dist/index.html')).href + '?' + hero);
 await page.waitForFunction(h => window.GAME && GAME.G && document.getElementById('hero-' + h), hero, { timeout: 90000 });
 await page.evaluate(h=>{ const {G}=GAME; GAME.setHero(h); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode='play'; G.paused=false; G.skillSelect=false; GAME.shared.lockFallback=true; },hero);
@@ -184,6 +188,20 @@ await page.evaluate(() => {
     const w = q.w * cw + q.y * cy; return { twist: tw * deg, bend: 2 * Math.acos(Math.min(1, Math.abs(w))) * deg }; };
   const TOR = { rx: 0.2, rz: 0.15 };
   const sunk = (q) => { if (q.y < -0.6 || q.y > 0.26) return 0; const k = Math.hypot(q.x / TOR.rx, q.z / TOR.rz); return k < 1 ? (1 - k) * TOR.rz * 100 : 0; };
+  /* what is inside him: every point against every solid of his body (model/bodyshape.js), a centimetre let go */
+  const _a = new V(), _b = new V(), _d = new V(), _c = new V();
+  const sinkOf = (S, x, y, z, k) => { S[0].getWorldPosition(_a); S[1].getWorldPosition(_b); _d.subVectors(_b, _a); const t = Math.max(0, Math.min(1, _c.set(x, y, z).sub(_a).dot(_d) / Math.max(1e-6, _d.lengthSq()))); return (S[2] + (S[3] - S[2]) * t) * k - _c.set(x, y, z).sub(_a).addScaledVector(_d, -t).length(); };
+  const sinks = bad => {
+    const all = p.solids && p.solids[G.hero]; if (!all) throw Error('no solids');
+    const note = (n, d) => { if (d > 0.01 && d * 100 > (bad[n] || 0)) bad[n] = d * 100; }, k = 1.18, tot = window.__sunk || (window.__sunk = {});
+    const seen = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+    (p.cloth || []).forEach((C, j) => { if (!C.live || !seen(C.mesh)) return; const P = C.pos, W = C.W, name = 'cloth' + j + '(' + W + 'x' + C.Hn + ')';
+      for (const part in all){ let n = 0, m = 0; for (let i = W * 2; i < C.n; i++){ if (i % W === W - 1) continue; const a = i * 3, b = a + 3, c = a - W * 3, d = c + 3, s = sinkOf(all[part], (P[a] + P[b] + P[c] + P[d]) / 4, (P[a+1] + P[b+1] + P[c+1] + P[d+1]) / 4, (P[a+2] + P[b+2] + P[c+2] + P[d+2]) / 4, k); m++; if (s > 0.01){ n++; if (s > 0.03 && window.__where) { const h = window.__where, q = j + ' r' + (i / W | 0) + ' c' + i % W + ' ' + part; h[q] = (h[q] || 0) + 1; } } note(name + ' in ' + part.replace(/[LR]$/, ''), s); }
+        const T = tot[name + ' in ' + part.replace(/[LR]$/, '')] ||= [0, 0]; T[0] += n; T[1] += m; } });
+    (p.hair || []).forEach((H, j) => { if (!H.live) return; for (const part in all) for (let i = 0; i < H.count; i++) if (i % H.P) note('hair' + j + ' in ' + part.replace(/[LR]$/, ''), sinkOf(all[part], H.pos[i*3], H.pos[i*3+1], H.pos[i*3+2], k)); });
+    for (const s of ['L', 'R']) for (const limb of ['fore', 'hand']){ const L = all[limb + s], a = L[0].getWorldPosition(new V()), b = L[1].getWorldPosition(new V());
+      for (const part of ['head', 'chest', 'ribs', 'waist', 'hips', 'thighL', 'thighR']) for (let i = 1; i <= 6; i++){ const q = a.clone().lerp(b, i / 6), d = all[part] ? sinkOf(all[part], q.x, q.y, q.z, k) + L[3] * k * 0.6 : 0; note(limb + ' in ' + part.replace(/[LR]$/, ''), d); } }
+  };
   const measure = () => {
     p.group.updateMatrixWorld(true);
     const F = { q: J.map(([, o]) => o.quaternion.toArray()), vis: p.vis.quaternion.toArray(), bad: {} };
@@ -216,6 +234,7 @@ await page.evaluate(() => {
       if (d > 7) F.bad['off hand off the gun'] = d;
       if (window.__legs) F.off = [d, swingTwist(R.armL.wr.quaternion).twist, ...at.applyMatrix4(_m.copy(R.chest.matrixWorld).invert()).toArray().map(x => x * 100), ...inChest(R.armL.el).toArray().map(x => x * 100)].map(x => Math.round(x)).join(',');
     }
+    if (window.__solid) sinks(F.bad);
     const yaw = (R.torso.rotation.y + R.chest.rotation.y) * deg; if (Math.abs(yaw) > 62) F.bad['trunk wound'] = Math.abs(yaw);
     const hy = R.head.rotation.y * deg; if (Math.abs(hy) > 80) F.bad['neck wound'] = Math.abs(hy);
     if (Math.abs(R.head.rotation.x * deg) > 50) F.bad['neck bent'] = Math.abs(R.head.rotation.x * deg);
@@ -266,6 +285,8 @@ await page.evaluate(() => {
   };
 });
 const rows = [];
+if (process.env.SOLID) await page.evaluate(() => { window.__solid = true; });
+if (process.env.WHERE) await page.evaluate(() => { window.__where = {}; });   // WHERE=1 names the cells of cloth that sink deepest (cloth, row, column, part)
 if (process.env.CLOSE) await page.evaluate(() => { window.__zoom = true; });   // CLOSE=1 films the chest and arms
 if (process.env.LEGS) await page.evaluate(() => { window.__legs = true; });   // LEGS=1 prints each leg's hip, knee and ankle, frame by frame
 for (const w of WEAP){
@@ -304,5 +325,8 @@ for (const w of WEAP){
     console.log(`${w} ${m}: pops ${r.pops.length}${r.pops.slice(0, 4).map(o => ` [${o.j} f${o.f} ${o.near}>${o.deg}°${o.cm == null ? '' : ' ' + o.cm + 'cm'} ${o.st}]`).join('')}${Object.entries(r.bad).map(([k, b]) => ` {${k} ${b.worst} x${b.n} f${b.f}}`).join('')}`);
   }
 }
+if (process.env.TIME) console.log('ms a frame, nothing drawn (best of 6 runs of 200):', await page.evaluate(() => { GAME.keys.w = true; let best = 1e9; for (let r = 0; r < 6; r++){ const t = Date.now(); for (let i = 0; i < 200; i++) __step(); best = Math.min(best, (Date.now() - t) / 200); } GAME.keys.w = false; return +best.toFixed(3); }));
+if (process.env.WHERE) console.log('deep cells:', JSON.stringify(await page.evaluate(() => Object.entries(window.__where).sort((a, b) => b[1] - a[1]).slice(0, 40).map(e => e.join(':')))));
+if (process.env.SOLID) console.log('share of each cloth inside each part:', JSON.stringify(await page.evaluate(() => Object.fromEntries(Object.entries(window.__sunk || {}).filter(([, [n]]) => n).map(([k, [n, m]]) => [k, +(100 * n / m).toFixed(2)])))));
 if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify(rows));
 await browser.close();

@@ -10,6 +10,7 @@
 
 import { DIM } from '../model/rig.js';
 import { STRIDES, STRIDE_FEEL } from '../../data/strides.js';
+import { RUNNER } from '../../data/runner.js';
 
 const SCALE = 1.18, TAU = Math.PI * 2, DEG = Math.PI / 180;
 const LEG = DIM.thigh + DIM.shin;
@@ -61,7 +62,7 @@ function build(S){
   const ank = spline([[D, push - shin(D)], ...S.swing.map(([u, , , a]) => [D + u * air, a * DEG]), [1, strike - shin(1)]], 0, 0);
   const T = { s: new Float32Array(N + 1), h: new Float32Array(N + 1), toe: new Float32Array(N + 1), roll: new Float32Array(N + 1) };
   // (the tables run stance 0..duty over the first share of the samples and the swing over the rest, so neither blurs the other)
-  T.nD = Math.round(N * D);
+  T.nD = Math.round(N * D); T.s0 = back + off;
   for (let i = 0; i <= N; i++){
     if (i <= T.nD){ const u = i / T.nD, th = toeDown(u), [f, y] = up(th); T.s[i] = front - sweep * u; T.h[i] = y; T.roll[i] = f; T.toe[i] = th; }
     else { const p = D + (i - T.nD) / (N - T.nD) * air; T.s[i] = s(p); T.h[i] = Math.max(0, h(p)); T.toe[i] = shin(p) + ank(p); }
@@ -74,8 +75,10 @@ for (const hero in STRIDES) SETS[hero] = { walk: STRIDES[hero].walk.map(build), 
 // a table at a foot's phase p, whose stance takes `D` of the cycle just now
 function at(T, key, p, D){
   const x = p < D ? p / D * T.nD : T.nD + (p - D) / (1 - D) * (N - T.nD), i = Math.min(N - 1, Math.floor(x)), t = x - i, a = T[key];
-  // (the last sample of the stance and the first of the swing are one moment: nothing to blend across for `roll`, which ends there)
-  return a[i] + (a[i + 1] - a[i]) * t;
+  // (the last sample of the stance and the first of the swing are one moment, told two ways: on the ground the ankle is where
+  // it stood plus its `roll` over the ball of the foot, in the air it is simply where it is)
+  const from = i === T.nD && key === 's' && p >= D ? T.s0 : a[i];
+  return from + (a[i + 1] - from) * t;
 }
 
 /* The stride at a speed (m/s): which of the hero's strides, how much of each, and the length and ground time that come of it.
@@ -101,20 +104,44 @@ export function strideFoot(m, i, p, strideRig, out = {}){
   return out;
 }
 
+/* A RUNNER'S WAVES (data/runner.js) at p of the cycle, -1..1. They were recorded with the arm furthest forward at ARM and the
+   foot down for CONTACT of the cycle; a stride with its own arm timing or a shorter contact slides them to fit. */
+const ARM = 0.78, CONTACT = 0.365;
+function wave(H, p){ let v = 0; for (let i = 0; i < H.length; i += 2){ const a = TAU * (i / 2 + 1) * p; v += H[i] * Math.cos(a) + (H[i + 1] || 0) * Math.sin(a); } return v; }
+// how much of this stride is a run, and when in it the right arm is furthest forward
+const runs = m => lerp(m.a.run || 0, m.b.run || 0, m.t);
+function armsAt({ a, b, t }){ const d = b.arms.at - a.arms.at; return a.arms.at + (d > 0.5 ? d - 1 : d < -0.5 ? d + 1 : d) * t; }
+
+/* How far forward the right arm is at cycle phase p, -1..1 (the left arm's is this half a cycle later): a pendulum in a walk,
+   a runner's own rhythm in a run. The saber arm keeps time by it too (anim/runs.js). */
+export function strideArm(m, p){
+  const at = armsAt(m), r = runs(m), ph = TAU * (p - at), walk = r < 1 ? Math.cos(ph) + 0.12 * Math.cos(2 * ph) - 0.06 : 0;
+  return r > 0 ? lerp(walk, wave(RUNNER.arm.swing, p - at + ARM), r) : walk;
+}
+
 /* The body at cycle phase p (0 = the left foot coming down). Pelvis offsets in rig units, angles in rad: yaw + = left side
-   forward, roll + = left side up, pitch + = tipped forward. The chest's are its own, not on top of the pelvis'. `pump` is
-   how far forward the right arm is, -1..1 (the left arm's is the other way). */
+   forward, roll + = left side up, pitch + = tipped forward. The chest's yaw and roll are its own, not on top of the pelvis';
+   `nod` is how far the trunk folds over the hips on top of the lean. Each arm has how far forward it is (`pump`, -1..1), how
+   closed its elbow is (`fold`, -1..1) and how far the elbow is out from his side (`out`, -1..1), the left's under `...L`. */
 export function strideBody(m, p, out = {}){
-  const { a, b, t } = m, D = m.duty[0], P = k => lerp(a.pelvis[k], b.pelvis[k], t), C = k => lerp(a.chest[k], b.chest[k], t), W = k => lerp(a.arms[k], b.arms[k], t);
+  const { a, b, t } = m, D = m.duty[0], r = runs(m), P = k => lerp(a.pelvis[k], b.pelvis[k], t), C = k => lerp(a.chest[k] || 0, b.chest[k] || 0, t), W = k => lerp(a.arms[k] || 0, b.arms[k] || 0, t);
   const mid = TAU * (p - D / 2), stand = Math.cos(mid);   // +1 over the left foot, -1 over the right
   out.y = -lerp(a.bob, b.bob, t) * Math.cos(2 * mid);
-  out.sway = -P('sway') * stand; out.surge = 0.012 * Math.sin(2 * mid);
-  const lead = Math.cos(TAU * (p + 0.07));                // the left leg furthest forward, just before it lands
-  out.yaw = P('yaw') * lead; out.roll = P('roll') * stand; out.pitch = P('tip') + 0.025 * Math.cos(2 * mid);
-  const d = b.arms.at - a.arms.at, atR = a.arms.at + (d > 0.5 ? d - 1 : d < -0.5 ? d + 1 : d) * t;
-  const ph = TAU * (p - atR);
-  out.pump = Math.cos(ph) + 0.12 * Math.cos(2 * ph) - 0.06; out.swing = W('pump'); out.bend = W('bend');
-  out.cyaw = -C('yaw') * Math.cos(ph + 0.12); out.croll = -C('roll') * stand; out.lean = C('lean');
+  // the walk: the hips turn with the leading leg, plain and even
+  let yaw = 0, roll = 0, sway = 0, surge = 0, tip = 0, cyaw = 0, nod = 0;
+  if (r < 1){ yaw = Math.cos(TAU * (p + 0.07)); roll = sway = stand; surge = Math.sin(2 * mid); tip = Math.cos(2 * mid); cyaw = -Math.cos(TAU * (p - armsAt(m)) + 0.12); }
+  // the run: as real runners do it
+  if (r > 0){
+    const H = RUNNER.hips, T = RUNNER.chest, late = (CONTACT - D) / 2, arms = p - armsAt(m) + ARM, on = (was, H, q) => lerp(was, wave(H, q), r);
+    yaw = on(yaw, H.yaw, p); roll = on(roll, H.roll, p); sway = on(sway, H.sway, p); surge = on(surge, H.surge, p); tip = on(tip, H.tip, p + late); cyaw = on(cyaw, T.yaw, arms); nod = on(nod, T.nod, p + late);
+  }
+  out.sway = -P('sway') * sway; out.surge = lerp(0.012, 0.018, r) * surge;
+  out.yaw = P('yaw') * yaw; out.roll = P('roll') * roll; out.pitch = P('tip') + 0.025 * tip;
+  out.cyaw = C('yaw') * cyaw; out.croll = -C('roll') * roll; out.nod = C('nod') * nod - C('tall'); out.lean = C('lean');
+  out.run = r; out.pump = strideArm(m, p); out.pumpL = strideArm(m, p + 0.5);
+  const q = p - armsAt(m) + ARM, F = RUNNER.arm;
+  out.fold = r > 0 ? r * wave(F.fold, q) : 0; out.foldL = r > 0 ? r * wave(F.fold, q + 0.5) : 0; out.out = r > 0 ? r * wave(F.out, q) : 0; out.outL = r > 0 ? r * wave(F.out, q + 0.5) : 0;
+  out.swing = W('pump'); out.rest = W('rest'); out.bend = W('bend'); out.close = W('close');
   return out;
 }
 

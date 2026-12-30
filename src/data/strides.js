@@ -37,29 +37,30 @@ const PACE = {
   arms: { pump: 0.5, bend: 0.42, at: 0.97 },
 };
 const JOG = {
-  speed: 3.6, stride: 2.5, duty: 0.4, ahead: 0.42, hip: 0.93, bob: 0.032,
-  swing: [[0.2, -10, 66, 40], [0.4, 14, 88, 24], [0.62, 38, 70, 4], [0.82, 38, 32, -8]],
-  push: 55, heel: 0.45, strike: -10, narrow: 0.05,
-  pelvis: { yaw: 0.11, roll: 0.05, sway: 0.016, tip: 0.06 }, chest: { yaw: 0.16, roll: 0.02, lean: 0.06 },
-  arms: { pump: 0.55, bend: 1.0, at: 0.9 },
+  speed: 3.6, stride: 2.72, duty: 0.358, ahead: 0.33, hip: 0.928, bob: 0.026,
+  swing: [[0.11, -21, 36, 24], [0.21, -15, 57, 22], [0.31, -3, 78, 17], [0.41, 12, 94, 10], [0.51, 26, 98, 3], [0.61, 34, 87, -2], [0.71, 37, 68, -5], [0.81, 34, 46, -5], [0.9, 29.5, 31, -4]],
+  push: 58, heel: 0.45, strike: -8, narrow: 0.05,
+  pelvis: { yaw: 0.08, roll: 0.06, sway: 0.012, tip: 0.07 }, chest: { yaw: 0.17, roll: 0.03, nod: 0.03, tall: 0.03, lean: 0.075 },
+  arms: { pump: 0.36, rest: 0.22, bend: 1.72, close: 0.22, at: 0.78 }, run: 1,
 };
 const RUN = {
-  speed: 6.4, stride: 3.75, duty: 0.285, ahead: 0.38, hip: 0.915, bob: 0.046,
-  swing: [[0.16, -14, 66, 42], [0.36, 10, 106, 34], [0.56, 42, 100, 14], [0.72, 57, 74, 2], [0.88, 48, 34, -8]],
-  push: 60, heel: 0.4, strike: -4, narrow: 0.06,
-  pelvis: { yaw: 0.17, roll: 0.06, sway: 0.012, tip: 0.1 }, chest: { yaw: 0.24, roll: 0.03, lean: 0.09 },
-  arms: { pump: 0.85, bend: 1.45, at: 0.84 },
+  speed: 6.4, stride: 4.2, duty: 0.247, ahead: 0.342, hip: 0.937, bob: 0.03,
+  swing: [[0.1, -25, 42, 24], [0.2, -18, 70, 22], [0.3, -3, 95, 17], [0.4, 15, 110, 10], [0.5, 33, 112, 3], [0.6, 44, 99, -2], [0.7, 47, 76, -5], [0.8, 43, 51, -5], [0.9, 35, 33, -4], [0.96, 31, 28, -3]],
+  push: 62, heel: 0.4, strike: -4, narrow: 0.06,
+  pelvis: { yaw: 0.11, roll: 0.08, sway: 0.012, tip: 0.1 }, chest: { yaw: 0.2, roll: 0.035, nod: 0.032, tall: 0.05, lean: 0.12 },
+  arms: { pump: 0.5, rest: 0.25, bend: 1.78, close: 0.34, at: 0.76 }, run: 1,
 };
 const SPRINT = {
-  speed: 9.8, stride: 4.9, duty: 0.225, ahead: 0.36, hip: 0.925, bob: 0.05,
-  swing: [[0.15, -16, 74, 46], [0.34, 12, 122, 40], [0.54, 52, 116, 18], [0.7, 72, 86, 4], [0.87, 58, 38, -6]],
-  push: 64, heel: 0.34, strike: 2, narrow: 0.07,
-  pelvis: { yaw: 0.22, roll: 0.06, sway: 0.008, tip: 0.14 }, chest: { yaw: 0.3, roll: 0.035, lean: 0.15 },
-  arms: { pump: 1.1, bend: 1.55, at: 0.82 },
+  speed: 9.8, stride: 5.4, duty: 0.2024, ahead: 0.351, hip: 0.937, bob: 0.03,
+  swing: [[0.09, -26, 45, 24], [0.19, -17, 80, 22], [0.29, 0, 108, 17], [0.39, 22, 123, 10], [0.49, 43, 120, 3], [0.59, 57, 103, -2], [0.69, 61, 78, -5], [0.79, 54, 51, -5], [0.89, 41, 34, -4], [0.955, 33.5, 28, -3]],
+  push: 66, heel: 0.34, strike: 0, narrow: 0.07,
+  pelvis: { yaw: 0.15, roll: 0.085, sway: 0.01, tip: 0.13 }, chest: { yaw: 0.25, roll: 0.04, nod: 0.03, tall: 0.065, lean: 0.175 },
+  arms: { pump: 0.7, rest: 0.2, bend: 1.8, close: 0.42, at: 0.73 }, run: 1,
 };
 
-// a stride with some of it changed (`swing` bends the shared keys: [thigh ×, knee ×])
-const like = (S, o = {}) => ({ ...S, ...o, pelvis: { ...S.pelvis, ...o.pelvis }, chest: { ...S.chest, ...o.chest }, arms: { ...S.arms, ...o.arms },
+// a stride with some of it changed (`swing` bends the shared keys: [thigh ×, knee ×]). A leg only reaches so far, so one made longer
+// is longer in the air, not on the ground: unless it says otherwise the foot is down for as much floor as before
+const like = (S, o = {}) => ({ ...S, ...(o.stride && { duty: S.duty * S.stride / o.stride }), ...o, pelvis: { ...S.pelvis, ...o.pelvis }, chest: { ...S.chest, ...o.chest }, arms: { ...S.arms, ...o.arms },
   swing: Array.isArray(o.swing) && typeof o.swing[0] === 'number' ? S.swing.map(([u, t, k, a]) => [u, t > 0 ? t * o.swing[0] : t, k * o.swing[1], a]) : o.swing || S.swing });
 
 export const STRIDES = {
@@ -75,9 +76,9 @@ export const STRIDES = {
     walk: [like(WALK, { narrow: 0.0, bob: 0.02, pelvis: { roll: 0.05, sway: 0.04 }, chest: { yaw: 0.13, roll: 0.03 } }),
            like(PACE, { narrow: 0.01, bob: 0.02, pelvis: { roll: 0.05, sway: 0.034 }, chest: { yaw: 0.18, roll: 0.035 } })],
     go: [like(WALK, { narrow: 0.0, bob: 0.02, pelvis: { sway: 0.036 }, chest: { yaw: 0.13, roll: 0.03 } }),
-         like(JOG, { narrow: 0.02, bob: 0.04, pelvis: { sway: 0.026 }, chest: { yaw: 0.2, roll: 0.045 } }),
-         like(RUN, { narrow: 0.03, stride: 3.6, duty: 0.3, hip: 0.91, bob: 0.056, swing: [0.92, 0.95], pelvis: { sway: 0.022, tip: 0.1 }, chest: { yaw: 0.29, roll: 0.055, lean: 0.17 } }),
-         like(SPRINT, { narrow: 0.04, duty: 0.24, bob: 0.058, swing: [0.94, 0.96], chest: { yaw: 0.34, roll: 0.06, lean: 0.25 } })],
+         like(JOG, { narrow: 0.02, bob: 0.032, pelvis: { sway: 0.02 }, chest: { yaw: 0.2, roll: 0.045 } }),
+         like(RUN, { narrow: 0.03, stride: 4.05, hip: 0.927, bob: 0.036, swing: [0.92, 0.95], pelvis: { sway: 0.02 }, chest: { yaw: 0.24, roll: 0.055, lean: 0.17 } }),
+         like(SPRINT, { narrow: 0.04, stride: 5.25, hip: 0.927, bob: 0.036, swing: [0.94, 0.96], pelvis: { sway: 0.018 }, chest: { yaw: 0.285, roll: 0.06, lean: 0.25 } })],
   },
   // THE TROOPER is drilled: low and level with a rifle up, quick even steps and hardly any bounce, so the gun stays still.
   // Let go into a sprint he is all drive: the knees up, the arms punching, the whole line of him tipped at the next cover
@@ -85,9 +86,9 @@ export const STRIDES = {
     walk: [like(WALK, { hip: 0.94, bob: 0.01, pelvis: { roll: 0.03, sway: 0.02 }, chest: { yaw: 0.07 } }),
            like(PACE, { hip: 0.915, bob: 0.01, pelvis: { roll: 0.025, sway: 0.016 }, chest: { yaw: 0.1, lean: 0.08 } })],
     go: [like(WALK, { hip: 0.94, bob: 0.01, pelvis: { roll: 0.03 }, chest: { yaw: 0.07 } }),
-         like(JOG, { stride: 2.3, hip: 0.925, bob: 0.022, chest: { yaw: 0.11, lean: 0.09 } }),
-         like(RUN, { stride: 3.45, duty: 0.3, hip: 0.905, bob: 0.032, chest: { yaw: 0.17, lean: 0.13 } }),
-         like(SPRINT, { speed: 10.2, stride: 5.0, chest: { yaw: 0.34, roll: 0.03, lean: 0.2 } })],
+         like(JOG, { stride: 2.5, hip: 0.92, bob: 0.018, chest: { yaw: 0.11, nod: 0.015, lean: 0.09 } }),
+         like(RUN, { stride: 3.85, hip: 0.925, bob: 0.02, chest: { yaw: 0.14, nod: 0.016, lean: 0.14 } }),
+         like(SPRINT, { speed: 10.2, stride: 5.5, chest: { yaw: 0.285, roll: 0.03, lean: 0.225 } })],
   },
 };
 

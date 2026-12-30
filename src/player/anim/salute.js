@@ -57,7 +57,7 @@ function steady(x, on, rest){
 /* A WHEEL (data/salutes.js `wheel`, and `offWheel` for Jar'Kai's second blade): the blade turns about one axis, like a spoke, all the way
    from how it left the belt into the guard, so nothing in it can wobble or hesitate. It is counted back from the guard: over the last
    stretch (`tip`, rad) the axis leans over to the one that brings it exactly there. G: where it ends; m: this wheel's memory. */
-const WHEEL = { axis: [1, 0.12, 0.35], start: [0.14, -0.72, -0.68], on: 0.14, rest: 0.32, tip: 4.2, in: 1.5, sway: 0.5, run: 1.1, let: 0.3, far: [1, -0.2, -0.7], over: 0.18, ring: 0.03, turn: 0.16, wide: 1.1, n: 120 }, UPV = new THREE.Vector3(0, 1, 0), _up = new THREE.Vector3(0, 1, 0), _nat = new THREE.Vector3(), _u = new THREE.Vector3(), _G2 = new THREE.Vector3();
+const WHEEL = { axis: [1, 0.12, 0.35], start: [0.14, -0.72, -0.68], on: 0.14, rest: 0.32, tip: 4.2, in: 1.5, sway: 0.5, run: 1.5, let: 0.3, far: [1, -0.2, -0.7], over: 0.18, ring: 0.03, turn: 0.16, wide: 1.1, n: 120 }, UPV = new THREE.Vector3(0, 1, 0), _up = new THREE.Vector3(0, 1, 0), _nat = new THREE.Vector3(), _u = new THREE.Vector3(), _G2 = new THREE.Vector3();
 const _A0 = new THREE.Vector3(), _A = new THREE.Vector3(), _B = new THREE.Vector3(), _s0 = new THREE.Vector3(), _p0 = new THREE.Vector3(), _c = new THREE.Vector3();
 const flat = (v, ax) => v.addScaledVector(ax, -v.dot(ax)).normalize();
 let _run = 0;   // (on the run: how far)

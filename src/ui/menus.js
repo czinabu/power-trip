@@ -15,6 +15,8 @@ import { setHero } from '../player/hero.js';
 import { setStrafeMode } from '../player/strafe.js';
 import { setAutoStrafe } from '../player/duel-strafe.js';
 import { CAMERA_STYLES, DEFAULT_CAMERA_STYLE, CAM_SWAY } from '../data/camera-style.js';
+import { viewJumps } from '../engine/view-log.js';
+import { crashReport } from './crash-report.js';
 import './settings-tabs.js';   // Settings a tab at a time, each one explained beside the list
 import './binds-ui.js';   // ...and KEYS AND BUTTONS
 import './story-log-ui.js';   // STORY LOG on the pause screen
@@ -814,6 +816,12 @@ function setLeanGlow(on){
 }
 { let v; try { v = localStorage.getItem('sw_leanglow'); } catch(e){} setLeanGlow(v !== '0'); }
 document.getElementById('leanglowctl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setLeanGlow(!G.leanGlow); });
+// VIEW JUMPS — the note of what turned the view by itself (engine/view-log.js), copied to send on
+{ const v = document.getElementById('viewjumpval'), tell = () => { v.textContent = viewJumps() ? 'COPY ' + viewJumps() : 'NONE'; };
+  document.addEventListener('view-jump', tell);
+  document.getElementById('viewjumpctl').addEventListener('click', async (e) => { e.stopPropagation(); if (!viewJumps()) return;
+    let ok = false; try { await navigator.clipboard.writeText(crashReport()); ok = true; } catch(err){}
+    v.textContent = ok ? 'COPIED' : "CAN'T COPY"; setTimeout(tell, 1600); }); }
 // DUEL VIEW — the Jedi's view in a one on one: CENTRED behind the hero (the default) or BESIDE, off to one side (engine/camera.js)
 function setDuelView(m){
   G.duelView = m === 'beside' ? 'beside' : 'centred';

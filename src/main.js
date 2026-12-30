@@ -137,6 +137,8 @@ import { bootFrame } from './ui/boot.js';
 import './ui/customizer.js';
 import './data/difficulty.js';
 import './engine/input.js';
+import { mouseFrame } from './engine/mouse-clean.js';
+import { watchView, viewReport } from './engine/view-log.js';
 import './engine/gamepad.js';
 import { updateCamera, resetCameraRig, duelFoe, playLens } from './engine/camera.js';
 import { KC, killCam, killCamOn } from './engine/killcam.js';
@@ -320,7 +322,7 @@ function tick(ts){
   solidsChanged();   // the collision queries read the solids afresh once a frame (world/collision.js)
   const frameT = typeof ts === 'number' ? ts : performance.now();
   const rawDt = lastFrameT < 0 ? 0 : Math.max(0, Math.min((frameT - lastFrameT) / 1000, 0.05));
-  lastFrameT = frameT;
+  lastFrameT = frameT; mouseFrame(rawDt);
   // your own ship in your hands: space is drawn in the hub's place, and the hub behind it stands still (flight/flight.js)
   ashore();
   if (flightOn()){
@@ -441,7 +443,7 @@ function tick(ts){
   updateCutscene();   // a cutscene's lens, actors and words (game/cutscene.js); the play camera stands down while one is on
   stepFoeFigures(fxDt);   // the people you duel, drawn as their cutscene figures over the bodies that fight (game/foe-figure.js)
   updateLeanAura(fxDt);   // light or dark, on the hero (game/lean-aura.js)
-  updateCamera(dt); updateBladeDim(dt);   // (your own blade burns lower in a duel: player/blade-dim.js)
+  updateCamera(dt); watchView(); updateBladeDim(dt);   // (your own blade burns lower in a duel: player/blade-dim.js)
   placeStrip(rawDt);   // a scene's words beside whoever says them (game/say-place.js)
   watchRun(rawDt, heroesNow.filter(p => p.here && !p.local).map(p => p.slot), !frozen && holdingHere());   // co-op: what this hero does in the run, for the thanks at its end (game/commendations.js)
   updateWork(frozen ? 0 : dt);   // what the hero's hands are on: a console, a door, a jammed ramp (game/handwork.js)
@@ -495,7 +497,7 @@ import { arenaInfo } from './world/arena.js';
 import { ENDLESS_ARENAS } from './game/survival.js';
 import { BATTLE_MAPS } from './data/battlemaps.js';
 import { setSandboxMap } from './game/sandbox.js';
-Object.assign(window.GAME, { cutHeight, pingHere, pingInfo, coopDrop, coopNet, arena: arenaInfo, ENDLESS_ARENAS, BATTLE_MAPS, setSandboxMap, gfx: { renderer, composer, scene, resolution: resolutionInfo }, killcam: { KC, killCam, on: killCamOn, tune: KILLCAM }, mood: moodInfo });
+Object.assign(window.GAME, { cutHeight, pingHere, pingInfo, coopDrop, coopNet, arena: arenaInfo, ENDLESS_ARENAS, BATTLE_MAPS, setSandboxMap, gfx: { renderer, composer, scene, resolution: resolutionInfo }, viewReport, killcam: { KC, killCam, on: killCamOn, tune: KILLCAM }, mood: moodInfo });
 import * as APPRENTICE from './allies/apprentice.js';
 import { padawanNow } from './allies/padawan-duel.js';
 Object.assign(window.GAME, { growth: { ...GROWTH, streaming: growthStreaming } });   // the hub that grows with your group (game/hub-growth.js), for tests

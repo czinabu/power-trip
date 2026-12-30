@@ -1,0 +1,9 @@
+// A copy of what a hero wears today, for the lab: node wardrobe.mjs <address of the dev server (vite.config.mjs)> <out.json> [jedi|mando|trooper] [a partial look as JSON]
+import { writeFileSync } from 'node:fs'; import { createRequire } from 'node:module'; import path from 'node:path';
+const { chromium } = createRequire(import.meta.url)('playwright'), [url, out, hero = 'jedi', look = '{}'] = process.argv.slice(2), here = path.dirname(new URL(import.meta.url).pathname);
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-component-update'] }), p = await b.newPage({ viewport: { width: 320, height: 240 } }); p.on('pageerror', e => console.log('ERR', e.message));
+await p.goto(`${url}/tools/shots/lineup/?row=heroes&only=${hero}&nomerge`); await p.waitForFunction(() => window.__ready, null, { timeout: 120000 });
+await p.addScriptTag({ type: 'module', url: `${url}/@fs${here}/wardrobe.js?v=${Date.now()}` }); await p.waitForFunction(() => window.__wardrobeReady, null, { timeout: 60000 });
+const d = await p.evaluate(([h, l]) => window.__wardrobe(h, l), [hero, JSON.parse(look)]); writeFileSync(out, JSON.stringify(d)); await b.close();
+for (const q of d.parts) console.log(String(q.count).padStart(7), (q.piece || '-').padEnd(44), (q.mat || q.basic).toString().padEnd(9), q.on.padEnd(10), q.joints ? 'skinned' : 'rigid', q.hull ? 'ink' : '-', q.drawn ? '' : 'HIDDEN', q.own ? 'own' : '', q.transparent ? 'see-through ' + q.opacity : '', JSON.stringify(q.over));
+console.log(d.cloth.length, 'cloths', d.cloth.map(c => `${c.mat} ${c.W}x${c.H} on ${c.anchor}`).join(', ')); console.log('body', Buffer.from(d.body.pos.b, 'base64').length / 12, 'points', JSON.stringify(d.fit), JSON.stringify(d.DIM));

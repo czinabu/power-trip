@@ -22,6 +22,7 @@ in the game was changed for it. The plan, pictures, `.blend` and `.glb` files ar
 | `anatomy.py`, `strokes.py`, `recipes/` | A map of his muscles drawn over the front, back and sides, and strokes of a sculptor's tools; `recipes/` holds the numbers of each round |
 | `skin.py` | Small helpers for working on a skin of points and quads |
 | `motion/` | C with joints in him, moving: see below |
+| `dress/` | The light body in copies of the Jedi's clothes, beside today's hero: see below |
 | `before.py` | PR 1186's body in the same studio, for comparison |
 
 Run with Blender's Python (`pip install bpy pillow numpy` on Python 3.11); each script says how in its first lines.
@@ -56,6 +57,29 @@ To see how the body bends, and what a move of the game's looks like on a real bu
 `rig_c.py` puts the joints in (with helpers that keep knees and elbows full when they fold), `man.py` has the hands and the leg and arm
 solving, `play.py` carries a take over, `cycle.py` averages strides out of recordings, `gaitcheck.py` measures a stride.
 Recorded people are the Carnegie Mellon motion capture database (mocap.cs.cmu.edu), not kept here; `capture.py` says where to get it.
+
+## In the Jedi's clothes (`dress/`)
+
+Copies of everything today's Jedi wears, laid on the light body, and both heroes side by side in the game's own light, materials, ink and cloth.
+It reads the game and changes nothing in it.
+
+1. `GAME=<checkout with node_modules> <game>/node_modules/.bin/vite --config dress/vite.config.mjs --port 5182` serves the game and the lab's page.
+2. `wardrobe.mjs <address> jedi.json` (Node): every piece as the game puts it on, with its colours, ink and weights, and the loose cloths.
+3. `fit.py jedi.json body-light.npz fit.npz` (Blender's Python, as all of these): today's body laid over him point by point. Where the skin goes, the clothes go (`carry.py`).
+4. `motion/game/record.mjs` with `all` as its last word, twice: `hands` (idle, run) and `djemso` (idle, ready, cuts). It writes every joint of today's hero down, so that he can be drawn as he was.
+5. `pack.py jedi.json body-light.npz fit.npz <takes> him.json`: `dress.py` hangs the clothes on his own joints, `rounds.py` fits the solids his skirt lies on, and all of it goes into one file with the moves.
+6. `stage.mjs` takes pictures, `film.mjs` films both men from the same side, `measure.mjs` counts how often a leg comes through the skirt and how far the skirt is pushed up over the belt, `folds.mjs` how crumpled it gets, `through.mjs` counts what comes through what. Each says how in its first lines.
+
+What to know before changing it:
+
+- Only the skirt and the four tails are cloth that moves by itself, by the game's `makeCloth`. Everything else rides on his joints.
+- Cloth is pushed out of the solids point by point. So the solids must follow what he wears in every pose, not only standing: a hanging thigh stands 3 cm further out in front than a raised one,
+  and solids made for the hanging one push the skirt up over the belt when the knee comes up. His seat moves out when a leg goes back.
+- The game keeps every point of a cloth within `slack` of its own length from where it would hang if he stood. At today's 0.58 a raised thigh of his size cannot
+  lift the front of the skirt, which then bunches up beside it at a run. So here the front may go 1.2 of its length and the back still 0.58, and the front tabards 1.2 with a
+  stronger draw back, or they knot up in a cut (`front`, `tabF`, `tabPull` in `stage.js`). In the game `makeCloth` would have to take a `slack` that differs round him.
+- The skirt widens evenly from belt to hem. When it fell straight from the hips, they looked like the widest part of him.
+- Judge it moving. A skirt that is right in a stand can still tear at a run, and a still from the front hides what happens behind.
 
 ## Where the bodies come from
 

@@ -1,10 +1,10 @@
 // THE GAME'S OWN MOVES, WRITTEN DOWN so the lab's body can play them. It opens a built game, plays moves on a held clock and writes where
 // every joint of the hero and his blade is, frame by frame. It only looks: nothing in the game is changed.
-//   node tools/character-lab/motion/game/record.mjs <dist/index.html> <out.json> <hero> <form or gun, or hands> <move,move...>
+//   node tools/character-lab/motion/game/record.mjs <dist/index.html> <out.json> <hero> <form or gun, or hands> <move,move...> [all: the place, turn and size of every joint in its parent too, fingers, helpers and skirt with them, to play the move again on the hero himself]
 import { chromium } from 'playwright';
 import { existsSync, writeFileSync } from 'fs';
 import { pathToFileURL } from 'url';
-const [dist, out, hero, wear, list] = process.argv.slice(2);
+const [dist, out, hero, wear, list, all] = process.argv.slice(2);
 /* [frames kept, [[frame, what]...], frames run first, [what to do before them]] at 60 a second. '+w' holds a key, '-w' lets it go, 'tap:x' presses it */
 const MOVES = {
   idle: [240, [], 90, ['calm']], ready: [240, [], 60],
@@ -27,7 +27,7 @@ await p.addInitScript(() => {
 await p.goto(pathToFileURL(dist).href + '?' + hero); await p.waitForFunction(h => window.GAME && GAME.G && document.getElementById('hero-' + h), hero, { timeout: 90000 });
 await p.evaluate(h => { const { G } = GAME; GAME.setHero(h); GAME.setSandboxMap('grassland'); GAME.startSandbox(); G.mode = 'play'; G.paused = false; G.skillSelect = false; G.sbMenu = false; }, hero);
 await p.waitForTimeout(1200); await p.evaluate(() => __hold()); await p.waitForTimeout(300);
-await p.evaluate(([hero, wear]) => {
+await p.evaluate(([hero, wear, all]) => {
   const { G, player: p, solids, gfx } = GAME, R = p.rig, V = p.group.position.constructor; gfx.composer.render = () => {}; gfx.renderer.render = () => {};
   const key = (k, on) => { document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, bubbles: true })); if (['w', 'a', 's', 'd', 'alt', 'shift', 'control'].includes(k.toLowerCase())) GAME.keys[k.toLowerCase()] = on; }, btn = (k, on) => document.dispatchEvent(new MouseEvent(on ? 'mousedown' : 'mouseup', { button: k, bubbles: true }));
   let taps = [], calm = false; const tap = k => { key(k, true); key(k, false); };
@@ -38,6 +38,8 @@ await p.evaluate(([hero, wear]) => {
   if (hero === 'jedi'){ if (p.holstered) tap('4'); if (p.unlit) tap('5'); if (wear === 'hands') tap('4'); else { const [form, grip] = wear.split(':'); GAME.setLoadout([form, null, null]); GAME.switchStance(form, true); G.stanceCd = 0; for (let i = 0; i < 30; i++) step(); if (grip) tap('g'); } } else if (wear && wear !== '-') GAME.switchWeapon(wear);
   for (let i = 0; i < 60; i++) step();
   const J = [['hips', R.hips], ['waist', R.waist], ['torso', R.torso], ['chest', R.chest], ['head', R.head]]; for (const s of ['L', 'R']){ const a = R['arm' + s], l = R['leg' + s]; J.push(['sh' + s, a.sh], ['el' + s, a.el], ['wr' + s, a.wr], ['hip' + s, l.hip], ['knee' + s, l.knee], ['ank' + s, l.ank]); }
+  const every = new Map(); if (all){ for (const n of ['hips', 'waist', 'torso', 'chest', 'head', 'skirt']) every.set(n, R[n]); for (const s of ['L', 'R']){ for (const k of ['arm', 'leg']) for (const [n, o] of Object.entries(R[k + s])) if (o && o.isObject3D) every.set(`${k}${s}.${n}`, o); for (const [n, o] of Object.entries(R['arm' + s].wr.userData.bodyFingers || {})) every.set(n, o); }
+    for (const [n, o] of Object.entries(p.vis.userData.bodyHelpers || {})) every.set(n, o); p.vis.traverse(o => { for (const [n, g] of Object.entries(o.userData.faceJoints || {})) if (!every.has(n)) every.set(n, g); }); }
   const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   // the blades out in his hands: the long thin cylinders, from their foot to their tip
   const blades = () => { const got = []; for (const [s, a] of [['R', R.armR], ['L', R.armL]]) a.wr.traverse(o => { if (!o.isMesh || !o.geometry.parameters || !/Cylinder|Capsule/.test(o.geometry.type) || !shown(o)) return; const h = o.geometry.parameters.height, r = o.geometry.parameters.radiusTop ?? o.geometry.parameters.radius; if (!(h > 0.45) || r > 0.05) return;
@@ -45,9 +47,9 @@ await p.evaluate(([hero, wear]) => {
   window.__rec = ([n, ev, pre = 0, first = []]) => {
     taps = []; calm = false; for (const k of ['w', 'a', 's', 'd', ' ', 'Shift', 'Control', 'f', 'e']) key(k, false); GAME.keys['alt'] = false; btn(0, false); btn(2, false); GAME.sandboxClear && GAME.sandboxClear(); solids.length = 0; G.sandboxGod = true; p.faceYaw = 0; p.walking = false; p.sprintOn = true; p.vel.set(0, 0, 0); p.moveVel.set(0, 0, 0); p.vy = 0; p.flow = 0;
     for (let i = 0; i < 90; i++) step(); p.group.position.set(0, p.group.position.y, -8); for (const w of first) act(w); for (let i = 0; i < pre; i++) step();
-    const F = []; for (let i = 0; i < n; i++){ for (const [at, w] of ev) if (at === i) act(w); step(); p.group.updateMatrixWorld(true); const g = p.group.position; F.push({ m: J.map(([, o]) => o.matrixWorld.elements.filter((_, k) => k % 4 !== 3).map(v => +v.toFixed(5))), g: g.toArray(), v: Math.hypot(p.moveVel.x, p.moveVel.z), yaw: p.group.rotation.y, up: p.grounded ? 0 : 1, id: p.swing && p.atkT > 0 && p.swing.pat ? p.swing.pat.id : '', lock: p._gait?.locks ? p._gait.locks.map(l => l ? 1 : 0) : null, blades: blades() }); }
-    return { joints: J.map(o => o[0]), frames: F };
+    const F = []; for (let i = 0; i < n; i++){ for (const [at, w] of ev) if (at === i) act(w); step(); p.group.updateMatrixWorld(true); const g = p.group.position; F.push({ m: J.map(([, o]) => o.matrixWorld.elements.filter((_, k) => k % 4 !== 3).map(v => +v.toFixed(5))), g: g.toArray(), v: Math.hypot(p.moveVel.x, p.moveVel.z), yaw: p.group.rotation.y, up: p.grounded ? 0 : 1, id: p.swing && p.atkT > 0 && p.swing.pat ? p.swing.pat.id : '', lock: p._gait?.locks ? p._gait.locks.map(l => l ? 1 : 0) : null, blades: blades(), ...(all ? { l: [...every.values()].flatMap(o => [...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray()].map(v => +v.toFixed(5))) } : {}) }); }
+    return { joints: J.map(o => o[0]), ...(all ? { every: [...every.keys()] } : {}), frames: F };
   };
-}, [hero, wear]);
+}, [hero, wear, all]);
 const got = {}; for (const m of list.split(',')){ got[m] = await p.evaluate(o => __rec(o), MOVES[m]); const f = got[m].frames; console.log(wear, m, f.length, 'frames, top', Math.max(...f.map(x => x.v)).toFixed(1), 'm/s, blades', [...new Set(f.flatMap(x => x.blades.map(b => b.s + ' ' + b.n)))].join(), 'cuts', [...new Set(f.map(x => x.id))].filter(Boolean).join()); }
 writeFileSync(out, JSON.stringify(got)); await b.close();

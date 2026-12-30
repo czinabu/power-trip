@@ -63,14 +63,16 @@ def wrist(r, R, S, flex=62, side=(28, 42)):
     P1, C1 = qrot(L, np.broadcast_to(e1, d.shape)), qrot(L, np.broadcast_to(e2, d.shape)); H = qrot(L, np.broadcast_to(q0, d.shape)); fx = np.arctan2(-(P1 @ ax), (H @ ax)); sd = np.arctan2(-(C1 @ ax), (H @ ax))
     fx2, sd2 = soft(fx, D(flex)), np.where(sd > 0, soft(sd, D(side[1])), soft(sd, D(side[0]))); back = qmul(qaxis(np.broadcast_to(np.cross(e1, q0), d.shape), fx - fx2), qaxis(np.broadcast_to(np.cross(e2, q0), d.shape), sd - sd2))
     R[h] = qmul(R[h], back); return np.degrees(fx), np.degrees(sd)
-def wield(r, t, R, root, K):
-    """His right hand on the hilt, his left where the hero's was on it, and the blade: a joint of its own, `saber`, in his right fist, its z along the hilt."""
+def wield(r, t, R, root, K, true=False):
+    """His right hand on the hilt, his left where the hero's was on it, and the blade: a joint of its own, `saber`, in his right fist, its z along the hilt.
+    true: the blade goes exactly where the hero's went, and where that is past what a wrist can do the hilt turns in his fist (else the blade stops with the wrist)"""
     n = t.n; T = hanging(r); wide = lambda v: np.broadcast_to(v, (n, 3)); pick = lambda i, k: np.array([[b for b in bl if b[0] == 'R'][0][k] if any(b[0] == 'R' for b in bl) else [0, 0, k] for bl in t.blades]); a0, b0 = pick(0, 1), pick(0, 2); way = unit(b0 - a0)
     S = '.R'; a, c, p = palm(r, S)
     def held(h, S, way):
         """the least turn of the hand that lines its grip up with the hilt; a hilt may lie across the palm at a slant"""
         a, c, p = palm(r, S); d = qrot(qinv(R[h]), way); phi = np.clip(np.arctan2(d @ a, -(d @ c)), D(4), D(38)); g = -c * np.cos(phi)[:, None] + a * np.sin(phi)[:, None]; R[h] = qmul(R[h], between(g, d)); return g
     g = held('hand.R', S, way); wrist(r, R, S); r.add('saber', 'hand.R', r.head['hand.R'] + fist(r, S), r.head['hand.R'] + fist(r, S) + np.array([0, 0, .1])); R['saber'] = qmul(R['hand.R'], between(wide(np.array([0, 0, 1.])), g)); hilt = qrot(R['saber'], wide(np.array([0, 0, 1.])))
+    if true: R['saber'] = qmul(between(hilt, way), R['saber']); hilt = way
     # the left hand on it, as much as the hero's was
     q = t.turn('wrL'); f = t.at('wrL') + qrot(q, wide(np.array([-.054, 0, -.142]) * 1.18)); u = way; h = ((f - a0) * u).sum(1); off = np.linalg.norm(f - a0 - u * h[:, None], axis=1); w = np.clip((.17 - off) / .11, 0, 1) * np.clip((-.24 - h) / .06, 0, 1) * np.clip((h + .72) / .1, 0, 1); w = w * w * (3 - 2 * w)
     X = r.worlds(r.local(R) | {k: np.tile([1., 0, 0, 0], (n, 1)) for k in r.of}, root)[1]; Lh = R['hand.L'].copy(); held('hand.L', '.L', hilt); R['hand.L'] = slerp(Lh, R['hand.L'], w[:, None]); at = X['saber'] - hilt * .098 - qrot(R['hand.L'], wide(fist(r, '.L'))); at = X['hand.L'] + (at - X['hand.L']) * w[:, None]

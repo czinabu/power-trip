@@ -289,14 +289,16 @@ export const CIV_PREWARM = Object.entries(CIV_LOOKS).filter(([, P]) => !P.far).f
    whatever enemies/upper.js posed, by `c` 0 → 1 */
 export function cowerArms(g, c){
   const u = g.userData;
-  if (!(c > 0.001)) return;
+  // (nothing else moves the forearms of somebody walking, so they are put back down when it is over)
+  if (!(c > 0.001)){ if (u.foreRest){ for (const [el, x] of u.foreRest) el.rotation.x = x; u.foreRest = null; } return; }
+  if (!u.foreRest) u.foreRest = [u.offArm, u.offArmR].filter(Boolean).map(a => a.children.find(o => o.name && o.name.startsWith('fore:'))).filter(Boolean).map(el => [el, el.rotation.x]);
   [u.offArm, u.offArmR].forEach((a, i) => {
     if (!a) return;
     const s = i ? 1 : -1;
     a.rotation.x += (-1.25 - a.rotation.x) * c;   // the upper arm forward and up...
     a.rotation.z += (-0.38 * s - a.rotation.z) * c;   // ...in across the chest...
     const el = a.children.find(o => o.name && o.name.startsWith('fore:'));
-    if (el) el.rotation.x += (-2.35 - el.rotation.x) * c;   // ...and the forearm folded up over the face
+    if (el){ const r = u.foreRest.find(q => q[0] === el)[1]; el.rotation.x = r + (-2.35 - r) * c; }   // ...and the forearm folded up over the face
   });
   if (u.chest) u.chest.rotation.x += 0.4 * c;
   if (u.head) u.head.rotation.x += 0.35 * c;

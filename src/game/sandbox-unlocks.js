@@ -46,7 +46,7 @@ export function sandboxProgress(){ const done = cleared(); return { n: CHAPTERS.
 // game/campaign.js: chapter `pos` of this run is starting, so every chapter before it is cleared (onlyLast: just the one
 // before it, for a co-op guest who joined partway and only played on from there). True when this opened the sandbox.
 export function recordChapters(pos, onlyLast){
-  if (!(pos > 0)) return false;
+  if (!(pos > 0) || G.storyHero === 'six') return false;   // (Six's story opens nothing of the others')
   const was = sandboxUnlocked();
   const list = chapterOrder(G.actTwo).slice(onlyLast ? pos - 1 : 0, pos).map(c => c.id);
   const have = read(G.hero), add = list.filter(id => !have.includes(id));

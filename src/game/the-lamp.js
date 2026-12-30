@@ -9,7 +9,7 @@
 // A child has nothing to fight with: shared.child leaves the walk, the look and F, and nothing else
 // (engine/input.js), for as long as you are Six at twelve (game/tavi-trial.js dressAs).
 
-import { G, shared, player } from '../state.js';
+import { G, shared, player, sixRun } from '../state.js';
 import { clamp, V3 } from '../utils.js';
 import { playerPos } from '../player/helpers.js';
 import { syncHolster } from '../player/holster.js';
@@ -47,7 +47,7 @@ function stand(x, z, yaw){ const p = playerPos(); p.set(x, 0, z); player.vy = 0;
 const go = (st) => { N.st = st; N.t = 0; };
 function open(i){
   N.i = i; N.k = 0; N.asked = false; N.patrol = -1; N.cover = N.dying = 0; N.door = N.swing = 0; dropMark();
-  if (i >= NIGHTS.length){ go('title'); caption(LAMP_TITLE, true); return; }
+  if (i >= NIGHTS.length){ go('title'); caption(sixRun() ? LAMP_TITLE.slice(0, 1) : LAMP_TITLE, true); return; }
   const n = night(); keepDark(true); setObjectiveHud(null); caption(n.where || null);
   N.chalk = n.count ? n.count[0] : n.n - 1; N.want = N.lit = n.lit || n.count ? 1 : 0;
   const [x, z, yaw] = n.from || [FARM.bed.x - 1.5, FARM.bed.z + 1.2, 0]; stand(x, z, yaw); go('dark');

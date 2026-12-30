@@ -44,7 +44,7 @@ export const SKILLS = [
     // `stage`) — previously this only needed 2 skill points spent (often wave 2-3, well before Mend's stage:4
     // store gate even existed), so a player could lock in the free "heal per kill" path before the paid heal
     // ability was ever a real alternative. Both are now a genuine either/or choice from the same wave onward.
-    avail:()=>!G.unlocked.mend && storeStageOpen(JEDI_STORE.find(n=>n.id==='mend')),
+    avail:()=>!G.unlocked.mend && !G.unlocked.drain && storeStageOpen(JEDI_STORE.find(n=>n.id==='mend')),
     fl:'Their fall becomes your second wind.', apply(){ player.up.lifesteal += 7; } },
   { id:'bulw',  ico:'⛨', nm:'BULWARK',       tier:2, max:2, ds:'Block costs −35% stamina · +15 max vit',
     fl:'The mountain does not tire.', apply(){ player.up.blockStam *= 0.65; player.up.hpMax += 15; player.hp = Math.min(player.hp + 15, maxHp()); } },

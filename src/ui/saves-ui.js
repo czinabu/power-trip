@@ -4,7 +4,7 @@
 import { G } from '../state.js';
 import { heroName } from '../game/wardrobe.js';   // (the trooper's rank, as that slot has it)
 import { writeSlot, deleteSlot, loadSlotProgress, clearProgress, slotSummary } from '../game/saves.js';
-import { SLOTS, AUTO, readSlot, latestRun, playedAt, clearParked } from '../game/saved-runs.js';
+import { SLOTS, AUTO, readSlot, latestRun, playedAt, clearParked, sixSaved } from '../game/saved-runs.js';
 import { setHero } from '../player/hero.js';
 import { audioInit, S } from '../audio/sfx.js';
 import { sandboxUnlocked } from '../game/sandbox.js';
@@ -16,7 +16,7 @@ import { ngNextTier } from '../game/profile.js';
 import { tierName, NG_TIERS, NG_WORDS } from '../data/ngplus.js';
 
 const panel = document.getElementById('saves');
-const LOAD_MODES = ['campaign', 'gate', 'mission', 'endless', 'training', 'sandbox', 'temple'];   // (the menu's mode tiles)
+const LOAD_MODES = ['campaign', 'gate', 'six', 'mission', 'endless', 'training', 'sandbox', 'temple'];   // (the menu's mode tiles)
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let mode = 'load';    // 'save' (from pause) or 'load'
 let armed = null;     // the one button waiting on a second click to confirm: 'save1', 'load2', 'del0'…
@@ -87,7 +87,7 @@ function load(i){
   refreshMenu();   // the locks follow the loaded wins before the mode is picked again
   // back to the mode it was saved in: the campaign for a run saved mid-story, else the mission, survival, hub… it was made
   // in (its campaign run, if it carries one, waits behind it for CONTINUE CAMPAIGN)
-  let m = d.run && !d.away ? 'campaign' : (d.modeSel || 'campaign');
+  let m = d.run && !d.away ? (d.run.tale === 'six' ? 'six' : 'campaign') : (d.modeSel || 'campaign');
   if (m === 'zone') m = 'temple';   // (Jedha is reached from the hub)
   if (!LOAD_MODES.includes(m) || (m === 'endless' && !survivalUnlocked()) || (m === 'sandbox' && !sandboxUnlocked())) m = 'campaign';
   setModeSel(m);
@@ -161,7 +161,7 @@ refreshNgButton();
 // list; clicking CAMPAIGN then lands on CONTINUE CAMPAIGN. (Act IV played since: its hero is picked, with their own story
 // behind it if they have one under way, and CONTINUE goes to Act IV: ui/menus.js continueTarget)
 export function continueOnLaunch(){
-  let run = latestRun(); const gate = latestRun(null, 'gate'); if (!run && !gate) return;
+  let run = latestRun(); const gate = latestRun(null, 'gate'); if (!run && !gate){ if (sixSaved()) setHero('jedi'); return; }
   const to = gate && (!run || playedAt(gate.hero, 'gate') > playedAt(run.hero)) ? gate : run;
   setHero(to.hero === 'mando' || to.hero === 'trooper' ? to.hero : 'jedi');
   if (to === gate) run = latestRun(G.hero);

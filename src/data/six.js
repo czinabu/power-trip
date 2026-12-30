@@ -10,4 +10,11 @@ export const SIX = {
     look: { jedi: { wear: 0.35, parts: { hair: 'short', robe: 'none', waist: 'panels' }, build: { child: true, head: 1.04, bulk: 0.86, shoulders: 0.86 },
       palette: { skin: 0xb98560, hair: 0x2a1c14, eyes: 0x4a5a4a, tunic: 0xa39a86, tabard: 0x5c5f58, trim: 0x4a4238, leather: 0x3a2c20, boot: 0x2c221a } } },
   },
+  /* GROWN, eight years on: Vexis's student for all of them. Close to the Jedi they would have been, in black gone brown at the hems, no
+     hood and nothing that shines but the blade */
+  grown: {
+    scale: 1,
+    look: { jedi: { wear: 0.55, saber: 0xff2a3c, parts: { hair: 'short', robe: 'none', waist: 'panels' }, build: {},
+      palette: { skin: 0xb98560, hair: 0x1e1410, eyes: 0x4a5a4a, tunic: 0x2b2729, tabard: 0x171518, trim: 0x5a1a1c, leather: 0x241a16, boot: 0x15110f } } },
+  },
 };

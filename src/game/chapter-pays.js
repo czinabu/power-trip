@@ -7,7 +7,9 @@
 // data/store.js formChapter).
 
 import { G } from '../state.js';
-import { JEDI_AUTO, JEDI_STORE, MANDO_AUTO, MANDO_STORE } from '../data/store.js';
+import { JEDI_AUTO, JEDI_STORE, MANDO_AUTO, MANDO_STORE, SIX_STORE } from '../data/store.js';
+import { closesFor } from '../data/campaign-six.js';
+import { storyHero } from '../data/campaign.js';
 import { TROOPER_AUTO, TROOPER_STORE } from '../data/trooper-progression.js';
 import { CUSTOMIZE } from '../data/customize.js';
 import { TRIALS } from '../data/profile.js';
@@ -39,11 +41,12 @@ export function chapterPays(c, last = false, hero = G.hero){
   let xp = WORTH[first ? (TRIALS.includes(id) ? 'trial' : 'chapter') : G.ngPlus > 0 ? 'ngChapter' : 'replay'];
   if (last && !gate) xp += WORTH[!p.won ? 'won' : G.ngPlus > 0 ? 'ngWon' : 'wonAgain'];
   // (what the run already holds isn't handed out again)
-  const [auto, store] = (KIT[hero] || KIT.jedi)(), due = auto.filter(u => u.chapter === id && !u.promo && !u.has()), rows = due.filter(u => !u.fork).map(u => row([[u.key, nice(u.name)]]));
+  const six = storyHero() === 'six', at = (u) => (six ? closesFor(u.chapter) : u.chapter) === id;
+  const [auto, store] = six ? [JEDI_AUTO, SIX_STORE] : (KIT[hero] || KIT.jedi)(), due = auto.filter(u => at(u) && !u.promo && !u.has()), rows = due.filter(u => !u.fork).map(u => row([[u.key, nice(u.name)]]));
   // a pair to pick from reads as one: Saber Throw or Force Barrier, Juyo or Vaapad
   const forks = new Map(), pair = (k, key, nm) => forks.set(k, [...(forks.get(k) || []), [key, nice(nm)]]);
   for (const u of due) if (u.fork) pair('form', u.key, u.name);
-  for (const s of store) if (s.chapter === id && (!s.avail || s.avail()) && !s.owned()) pair(s.fork || s.id, s.id, s.nm);
+  for (const s of store) if (at(s) && (!s.avail || s.avail()) && !s.owned()) pair(s.fork || s.id, s.id, s.nm);
   for (const both of forks.values()) rows.push(row(both));
   const q = { ...p, xp: p.xp + xp, cleared: { ...p.cleared, [id]: 1 }, won: last && !gate ? (p.won || 0) + 1 : p.won,
     ng: last && !gate && G.ngPlus > 0 ? { ...p.ng, best: Math.max((p.ng || {}).best || 0, G.ngPlus) } : p.ng };

@@ -316,7 +316,7 @@ guest with another story in the host's hub (`HOST=`).
 ## The Sith side: The Lamp
 
 The first piece of the story told from the other side. You are Six at twelve, in the farmhouse where a Jedi left them. It stands on the
-Missions page (shelf CROSSED OUT, for the Jedi, open from the start) and is not a campaign yet. Nobody in it says who either visitor is.
+Missions page (shelf CROSSED OUT, for the Jedi, open from the start) and opens the campaign below. Nobody in it says who either visitor is.
 
 | Part | What the player does | Files |
 | --- | --- | --- |
@@ -326,3 +326,30 @@ Missions page (shelf CROSSED OUT, for the Jedi, open from the start) and is not 
 
 `tale: true` on a mission means no threat, no medals and no score, and `alone: true` keeps it out of a party. While `shared.child` is set the
 keys for fighting, jumping and powers do nothing and nobody can join. Test: `npm run smoke:lamp`.
+
+## The Sith side: Crossed Out, the campaign
+
+CROSSED OUT on the title screen. An ordinary run of chapters on the Jedi's body, telling the story `six` (`G.storyHero`), as Act IV's tells
+`gate`. For one player: `runKind` gives nothing, so nobody can join, and the tile won't open in a party.
+
+- **The chapters** are `SIX_CHAPTERS` in `data/campaign-six.js`. The last one there is closes like any other and then says "To be
+  continued" (`game/six-run.js`). The save waits at that close, so adding a chapter to the end of the list is enough for it to go on.
+- **Its save** stands beside the Jedi's own (`runKey` 'jedi:six', `sixSaved` in `game/saved-runs.js`). It never waits on the menu as the Jedi's
+  run: `canResume` says no to it.
+- **What Six learns** is Six's: while `sixRun()` is true, `recordOf()` (`state.js`) sends profile, practice and equipment to the record 'six'.
+- **The powers** are the Jedi's shop with the Sith's half of each pair (`SIX_STORE`, `data/store.js`). Whatever is handed out by a Jedi chapter
+  comes at the chapter of Six's that `CLOSES` names (`data/campaign-six.js`): give every new chapter its line there.
+- **The look** is `SIX.grown` (`data/six.js`), put on by `dressAs` for every level of the run that doesn't say `as`.
+
+### Chapter 1, The Quiet Ship
+
+| Part | What the player does | Files |
+| --- | --- | --- |
+| The locks | opens three cell blocks, and nobody comes out | `data/quiet-ship.js`, `world/arenas/recuts/quiet-ship.js` |
+| The nine | puts the blade away, holds out a hand and walks them to the ship. A lit blade or a guard sends them back; nothing can hurt them | `game/quiet-ship.js` (`nine`), names in `data/the-nine.js` |
+| The keeper | a duel | |
+| The ramp | Wen asks what you are | `game/quiet-ship.js` (`counted`), `RAMP_SCENE` |
+
+A foe closing in lights the blade by itself (`player/holster.js`), so every ambush frightens them twice. Someone who never puts it away is
+not stuck: the children come after `WALK.nag` seconds. A plan can change its world's sky, light and floor with `look` (`data/recuts.js`).
+Test: `npm run smoke:quiet-ship`.

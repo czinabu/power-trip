@@ -40,7 +40,8 @@ await page.evaluate((run) => {
   const cv = document.createElement('canvas'), cx = cv.getContext('2d'), one = document.createElement('canvas'), ox = one.getContext('2d'); one.width = 800; one.height = 440;
   // him alone, on a plain ground: nothing of the place in the way
   const S = gfx.scene, alone = (fn) => { const was = [], bg = S.background, fog = S.fog; S.fog = null; S.background = new (p.blade.light.color.constructor)(0x1b1f27);
-    for (const o of S.children){ let has = false; o.traverse(x => { if (x === p.group || x.isLight) has = true; }); if (!has && o.visible){ was.push(o); o.visible = false; } }
+    for (const o of S.children){ let has = false; o.traverse(x => { if (x === p.group || x.isLight) has = true; }); if (o.renderOrder === 2 && !o.frustumCulled && o.material && o.material.vertexColors) has = true;   // (the blade's streak: fx/trail.js)
+ if (!has && o.visible){ was.push(o); o.visible = false; } }
     fn(); for (const o of was) o.visible = true; S.background = bg; S.fog = fog; };
   const view = (front) => { const g = p.group.position; camera.position.set(g.x + (front ? 1.3 : -0.7), g.y + (front ? 1.5 : 1.9), g.z + (front ? 4.4 : -4.4)); camera.lookAt(g.x, g.y + 1.15, g.z); camera.fov = 38; camera.aspect = 400 / 440; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); alone(draw); };
   window.__salute = ({ form, v, every, frames, smooth }) => {
@@ -50,12 +51,12 @@ await page.evaluate((run) => {
     p.group.position.set(0, p.group.position.y, 0); p.faceYaw = 0; step(30); if (run){ key('w', true); step(50); }
     const all = GAME.salutes[form], mine = all.splice(0); all.push(mine[v]);
     const n = Math.ceil((0.21 + mine[v].dur + 0.45) * 60), cols = Math.ceil(n / every / 2); cv.width = 200 * cols; cv.height = 880;   // (two rows of time, each the front over the back)
-    const imgs = [], turn = [], hand = [], low = [], leg = [], way = { hilt: 0, arm: 0 }, fist = []; let was = null, lit = -1, on = -1, off = -1, end = null;
+    const imgs = [], turn = [], hand = [], low = [], leg = [], head = [], way = { hilt: 0, arm: 0 }, fist = []; let was = null, lit = -1, on = -1, off = -1, end = null;
     key('5', true);
     for (let i = 0; i < n; i++){
       step(); if (i === 20) key('5', false);
-      if (p.salute && on < 0) on = i; if (!p.unlit && lit < 0) lit = i; if (on >= 0 && !p.salute && off < 0) off = i;
-      p.group.updateMatrixWorld(true); { const g = __gaps(); low.push(g[0] * 100); leg.push(g[1] * 100); }
+      if (p.salute && on < 0){ on = i; window.__hang = [p.salute.from, p.salute.fromO].map(v => v && v.toArray().map(n => n.toFixed(2)).join(',')).join(' | '); } if (!p.unlit && lit < 0) lit = i; if (on >= 0 && !p.salute && off < 0) off = i;
+      p.group.updateMatrixWorld(true); { const g = __gaps(); low.push(g[0] * 100); leg.push(g[1] * 100); head.push(g[2] * 100); }
       const a = p.group.worldToLocal(p.saberHand.localToWorld(new V())), b = p.group.worldToLocal(p.saberHand.localToWorld(new V(0, 1, 0))).sub(a).normalize();
       // how much of the turning is the hand's own: the forearm's turn beside the hilt's, and where the fist is off the shoulder
       const J = p.rig.armR, el = p.rig.chest.worldToLocal(J.el.getWorldPosition(new V())), wr = p.rig.chest.worldToLocal(J.wr.getWorldPosition(new V())), fa = wr.clone().sub(el).normalize(), hb = p.rig.chest.worldToLocal(p.saberHand.localToWorld(new V(0, 1, 0))).sub(p.rig.chest.worldToLocal(p.saberHand.localToWorld(new V()))).normalize();
@@ -67,7 +68,7 @@ await page.evaluate((run) => {
     key('w', false); all.length = 0; all.push(...mine);
     const jolt = turn.map((t, i) => i ? Math.abs(t - turn[i - 1]) : 0), j = Math.max(...jolt);
     const least = (a) => `${Math.min(...a).toFixed(0)}@${a.indexOf(Math.min(...a))}`;
-    return { turns: turn.map(t => t.toFixed(0)).join(' ') + '\n  floor ' + low.map(t => t.toFixed(0)).join(' ') + '\n  legs ' + leg.map(t => t.toFixed(0)).join(' ') + '\n  wrist ' + fist.join(' '), strip: cv.toDataURL('image/jpeg', 0.88), imgs, said: `in hand ${on}, lit ${lit}, over ${off} · hilt most ${Math.max(...turn).toFixed(0)}° a frame, jolt ${j.toFixed(0)}@${jolt.indexOf(j) + 1} · hand most ${Math.max(...hand).toFixed(0)} cm@${hand.indexOf(Math.max(...hand)) + 1} · off the floor ${least(low)}, off his legs ${least(leg)} cm · the hilt turns ${way.hilt.toFixed(0)}°, the forearm ${way.arm.toFixed(0)}° · from the guard at the end ${(end ? Math.acos(Math.min(1, end.dot(was.b))) * 57.3 : NaN).toFixed(0)}°` };
+    return { turns: 'hang ' + window.__hang + '\n  ' + turn.map(t => t.toFixed(0)).join(' ') + '\n  floor ' + low.map(t => t.toFixed(0)).join(' ') + '\n  legs ' + leg.map(t => t.toFixed(0)).join(' ') + '\n  wrist ' + fist.join(' '), strip: cv.toDataURL('image/jpeg', 0.88), imgs, said: `in hand ${on}, lit ${lit}, over ${off} · hilt most ${Math.max(...turn).toFixed(0)}° a frame, jolt ${j.toFixed(0)}@${jolt.indexOf(j) + 1} · hand most ${Math.max(...hand).toFixed(0)} cm@${hand.indexOf(Math.max(...hand)) + 1} · off the floor ${least(low)}, off his legs ${least(leg)}, his head ${least(head)} cm · the hilt turns ${way.hilt.toFixed(0)}°, the forearm ${way.arm.toFixed(0)}° · from the guard at the end ${(end ? Math.acos(Math.min(1, end.dot(was.b))) * 57.3 : NaN).toFixed(0)}°` };
   };
 }, !!E.RUN);
 const all = await page.evaluate(() => Object.fromEntries(Object.entries(GAME.salutes).map(([k, v]) => [k, v.length])));

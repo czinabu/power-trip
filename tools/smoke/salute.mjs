@@ -45,8 +45,10 @@ try {
     // ...and so does every one of these, both of Jar'Kai's blades with them, whose second lights a beat after the first
     for (const f of ['djemso', 'shien', 'niman', 'juyo', 'jarkai']) for (const [v, S] of [...salutes[f]].entries()) for (const run of [false, true]){
       const all = salutes[f].splice(0); salutes[f].push(S); wear(f); quiet(); G.yaw = 0; if (run){ key('w', true); step(40); } tap();
-      const on = upTo(() => h.salute, 20), least = [9, 9]; let one = -1, two = -1;
-      for (let i = 0; i < 90 && h.salute; i++){ if (!h.unlit && one < 0) one = i; if (!h.unlit && h.offLit > 0.02 && two < 0) two = i; step(); const g = __gaps(); least[0] = Math.min(least[0], g[0]); least[1] = Math.min(least[1], g[1]); } key('w', false);
+      const on = upTo(() => h.salute, 20), least = [9, 9], goes = []; let one = -1, two = -1, was = null;
+      for (let i = 0; i < 90 && h.salute; i++){ if (!h.unlit && one < 0) one = i; if (!h.unlit && h.offLit > 0.02 && two < 0) two = i; step(); const g = __gaps(); least[0] = Math.min(least[0], g[0]); least[1] = Math.min(least[1], g[1]);
+        const b = h.group.worldToLocal(h.saberHand.localToWorld(new V(0, 1, 0))).sub(h.group.worldToLocal(h.saberHand.localToWorld(new V()))).normalize(); if (was && h.salute) goes.push(b.angleTo(was) * 57.3); was = b; } key('w', false);
+      if (S.wheel && !S.wheel.from && !run){ const mid = goes.slice(Math.round(goes.length * 0.25), Math.round(goes.length * 0.6)); ok(`${f} ${v + 1} spins at one speed`, mid.length > 6 && Math.min(...mid) > 8 && Math.max(...mid) - Math.min(...mid) < 6, mid.map(n => n.toFixed(0))); }
       ok(`${f} ${v + 1} clears the floor and his legs` + (run ? ' on the run' : ''), on >= 0 && least[0] > 0.05 && least[1] > 0.05 && least[0] < 9, [on, ...least]);
       if (S.light2) ok(`jarkai ${v + 1}: the second blade lights after the first`, one >= 0 && Math.abs(two - one - (S.light2 - S.light) * 60) < 5 && h.offLit === 1, [one, two, h.offLit]);
       salutes[f].length = 0; salutes[f].push(...all);

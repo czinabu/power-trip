@@ -12,6 +12,10 @@
 //   light2 (Jar'Kai) s into it the second blade lights; a key's `offBlade` is where that one points
 //   even   for a spin drawn as keys: `at` only spaces the keys, and the blade goes along them at one steady pace over `dur`, slowing
 //          only as it comes into the guard (anim/salute.js). Not with `spins` or `hold`
+//   wheel  the blade turns about one axis, like a spoke, from how it hung at the belt into the guard, at one speed: the keys then say only where
+//          the hands are (no `blade`). turns: whole turns besides the way there · way: -1 the other way about (under and up) · from: s it
+//          starts at, `cross`: that many of the turns go by on his other side first (two in the one place look wrong) · `start` where the blade waits for it · least: rad it goes at the least · on, rest: the shares of its time it
+//          takes to get going and to settle · wide: how far it swings out past the floor. `offWheel`: Jar'Kai's second blade
 // player/anim/salute.js draws them, player/holster.js says when. docs/animation-guidelines.md, "Lighting the blade".
 
 export const SALUTE = {
@@ -32,6 +36,7 @@ const LOOSE = { hand: [-0.42, -0.3, 0.12], pole: [-0.5, -0.8, -0.3] };
 const OPEN = { hand: [-0.58, 0.02, 0.3], pole: [-0.7, -0.7, -0.2] };   // ...held out ahead of him, out of a turning blade's way
 const IN = { hand: [-0.46, -0.04, 0.4], pole: [-0.6, -0.8, -0.1] };      // ...and drawn in as the blade comes down past the front
 const REACH = { hand: [-0.56, 0.12, 0.36], pole: [-0.7, -0.7, 0] };      // ...and on its way to the two fingers at the foe
+const LOW = { hand: [-0.34, -0.34, -0.12], pole: [-0.4, -0.2, -0.9] };      // ...and down behind him, for a blade that goes by on that side
 const DOWN = [0.6, -0.75, -0.2], OUT = [0.9, -0.5, -0.2], BEHIND = [0.85, 0.1, -0.5];
 
 export const SALUTES = {
@@ -107,43 +112,40 @@ export const SALUTES = {
   // V DJEM SO: weight. Lit low behind him with the shoulders wound up, a beat, and one great swing up past the front and over the shoulder,
   // the second hand closing on the hilt as it comes to rest cocked beside his ear
   djemso: [
-    { dur: 0.94, light: 0.12, air: [0.37], aim: true, keys: [
-      { at: 0,    hand: [0.44, -0.16, 0.12],  blade: [0.3, -0.6, -0.74],    pole: DOWN, off: OPEN, twist: 0.2 },
-      { at: 0.22, hand: [0.46, -0.14, -0.06], blade: [0.42, -0.36, -0.83],  pole: BEHIND, off: OPEN, twist: 0.46, sink: -0.05 },
-      { at: 0.3,  hand: [0.47, -0.15, -0.06], blade: [0.5, -0.38, -0.78],   pole: BEHIND, off: OPEN, twist: 0.5, sink: -0.06, hold: true },
-      { at: 0.42, hand: [0.48, -0.1, 0.16],   blade: [0.88, -0.38, 0.28],   pole: OUT, off: IN, twist: 0.22, sink: -0.04 },
-      { at: 0.51, hand: [0.38, 0.02, 0.34],   blade: [0.42, 0.2, 0.88],     pole: OUT, off: IN, twist: -0.02 },
-      { at: 0.6,  hand: [0.26, 0.18, 0.36],   blade: [0.12, 0.92, 0.38],    pole: [0.8, -0.55, -0.2], two: true, off: IN, twist: 0.0 },
-      { at: 0.72, hand: [0.17, 0.24, 0.27],   blade: [0.2, 0.84, -0.5],     pole: [0.8, -0.55, -0.2], two: true, off: IN, twist: 0.16 },
+    { dur: 0.86, light: 0.12, air: [0.4], wheel: { way: -1, from: 0.24, start: [0.5, -0.38, -0.78], on: 0.45, least: 3 }, keys: [
+      { at: 0,    hand: [0.44, -0.16, 0.12],  pole: DOWN, off: OPEN, twist: 0.2 },
+      { at: 0.22, hand: [0.46, -0.14, -0.06], pole: BEHIND, off: OPEN, twist: 0.46, sink: -0.05 },
+      { at: 0.3,  hand: [0.47, -0.15, -0.06], pole: BEHIND, off: OPEN, twist: 0.5, sink: -0.06, hold: true },
+      { at: 0.42, hand: [0.48, -0.1, 0.16],   pole: OUT, off: IN, twist: 0.22, sink: -0.04 },
+      { at: 0.5,  hand: [0.36, 0.04, 0.34],   pole: OUT, two: true, off: IN, twist: -0.02 },
+      { at: 0.58, hand: [0.25, 0.19, 0.34],   pole: [0.8, -0.55, -0.2], two: true, off: IN, twist: 0.0 },
+      { at: 0.68, hand: [0.17, 0.23, 0.27],   pole: [0.8, -0.55, -0.2], two: true, off: IN, twist: 0.16 },
     ] },
-    // ...or one full, heavy wheel of the blade beside him that comes up behind into the same place
-    { dur: 0.9, light: 0.11, air: [0.3, 0.52], even: true, keys: [
-      { at: 0,    hand: [0.42, -0.16, 0.24],  blade: [0.14, -0.72, -0.68],  pole: DOWN, off: OPEN },
-      { at: 0.1,  hand: [0.44, 0.02, 0.2],    blade: [0.16, 0.98, 0.0],     pole: OUT, off: OPEN, twist: 0.06 },
-      { at: 0.2,  hand: [0.42, 0.06, 0.24],   blade: [0.3, 0.3, 0.9],       pole: OUT, off: IN, twist: -0.04 },
-      { at: 0.3,  hand: [0.42, 0.0, 0.2],     blade: [0.92, -0.32, 0.12],   pole: OUT, off: IN, twist: 0.04 },
-      { at: 0.4,  hand: [0.44, 0.0, 0.12],    blade: [0.52, -0.2, -0.83],   pole: OUT, off: IN, twist: 0.26 },
-      { at: 0.5,  hand: [0.34, 0.12, 0.16],   blade: [0.3, 0.36, -0.88],    pole: [0.8, -0.55, -0.2], off: IN, two: true, twist: 0.3 },
+    // ...or one full, heavy wheel of the blade before his chest and back past the shoulder, carried up behind into the same place
+    { dur: 0.74, light: 0.11, air: [0.3], wheel: { turns: 0 }, keys: [
+      { at: 0,    hand: [0.42, -0.1, 0.24],   pole: DOWN, off: OPEN },
+      { at: 0.24, hand: [0.4, 0.06, 0.3],     pole: OUT, off: OPEN, twist: -0.04 },
+      { at: 0.42, hand: [0.38, 0.1, 0.3],     pole: OUT, off: IN, twist: 0.04 },
+      { at: 0.58, hand: [0.26, 0.17, 0.27],   pole: [0.8, -0.55, -0.2], off: IN, two: true, twist: 0.16 },
     ] },
   ],
   // V SHIEN, in its reversed grip: the same weight the other way about. Lit trailing behind him, a beat, and the blade swung up past the
   // front and over the shoulder to where it came from: raked down and back, the free hand out ahead
   shien: [
-    { dur: 0.92, light: 0.12, air: [0.38], aim: true, keys: [
-      { at: 0,    hand: [0.42, -0.2, 0.18],   blade: [0.3, -0.3, -0.9],     pole: DOWN, off: OPEN },
-      { at: 0.22, hand: [0.44, -0.2, 0.04],   blade: [0.5, -0.36, -0.79],   pole: BEHIND, off: OPEN, twist: 0.3 },
-      { at: 0.3,  hand: [0.44, -0.2, 0.04],   blade: [0.54, -0.38, -0.75],  pole: BEHIND, off: OPEN, twist: 0.32, hold: true },
-      { at: 0.41, hand: [0.46, -0.04, 0.22],  blade: [0.88, -0.38, 0.28],   pole: OUT, off: IN, twist: 0.1 },
-      { at: 0.5,  hand: [0.4, 0.14, 0.34],    blade: [0.4, 0.24, 0.88],     pole: OUT, off: IN, twist: -0.12 },
-      { at: 0.59, hand: [0.38, 0.22, 0.3],    blade: [0.2, 0.96, 0.18],     pole: OUT, off: IN, twist: -0.2 },
-      { at: 0.69, hand: [0.4, 0.08, 0.22],    blade: [0.44, 0.44, -0.78],   pole: OUT, off: { hand: [-0.52, 0.08, 0.42], pole: [-0.7, -0.5, -0.3] }, twist: -0.2 },
+    { dur: 0.86, light: 0.12, air: [0.4], wheel: { way: -1, from: 0.24, start: [0.54, -0.38, -0.75], on: 0.45, least: 3 }, keys: [
+      { at: 0,    hand: [0.42, -0.2, 0.18],   pole: DOWN, off: OPEN },
+      { at: 0.22, hand: [0.44, -0.2, 0.04],   pole: BEHIND, off: OPEN, twist: 0.3 },
+      { at: 0.3,  hand: [0.44, -0.2, 0.04],   pole: BEHIND, off: OPEN, twist: 0.32, hold: true },
+      { at: 0.41, hand: [0.46, -0.04, 0.22],  pole: OUT, off: IN, twist: 0.1 },
+      { at: 0.5,  hand: [0.4, 0.14, 0.34],    pole: OUT, off: IN, twist: -0.12 },
+      { at: 0.59, hand: [0.38, 0.22, 0.3],    pole: OUT, off: IN, twist: -0.2 },
+      { at: 0.69, hand: [0.4, 0.08, 0.22],    pole: OUT, off: { hand: [-0.52, 0.08, 0.42], pole: [-0.7, -0.5, -0.3] }, twist: -0.2 },
     ] },
-    // ...or quick: one turn off the wrist, over and down, that ends trailing
-    { dur: 0.62, light: 0.13, air: [0.2, 0.4], even: true, keys: [
-      { at: 0,    hand: [0.42, -0.16, 0.24],  blade: [0.44, -0.3, -0.85],     pole: DOWN, off: OPEN },
-      { at: 0.1,  hand: [0.44, -0.04, 0.22],  blade: [0.2, 0.9, -0.38],     pole: OUT, off: OPEN },
-      { at: 0.2,  hand: [0.44, -0.04, 0.24],  blade: [0.3, 0.3, 0.9],       pole: OUT, off: IN, twist: -0.04 },
-      { at: 0.3,  hand: [0.44, -0.12, 0.2],   blade: [0.86, -0.44, 0.2],    pole: OUT, off: { hand: [-0.52, 0.08, 0.42], pole: [-0.7, -0.5, -0.3] }, twist: -0.1 },
+    // ...or quick: a turn and a half off the wrist that ends trailing
+    { dur: 0.6, light: 0.11, air: [0.18, 0.36], wheel: { turns: 1, wide: 1.8 }, keys: [
+      { at: 0,    hand: [0.42, -0.1, 0.24],   pole: DOWN, off: OPEN },
+      { at: 0.18, hand: [0.42, 0.06, 0.28],   pole: OUT, off: OPEN, twist: -0.04 },
+      { at: 0.38, hand: [0.42, 0.24, 0.24],   pole: OUT, off: { hand: [-0.52, 0.08, 0.42], pole: [-0.7, -0.5, -0.3] }, twist: -0.1 },
     ] },
   ],
   // VI NIMAN: calm. Straight up to the centre and lit there, a still breath behind the blade, and the free hand opens
@@ -154,13 +156,10 @@ export const SALUTES = {
       { at: 0.58, hand: [0.03, 0.04, 0.42],   blade: [0, 1, 0.03],          pole: [0.7, -0.7, -0.1], off: { hand: [-0.13, -0.06, 0.38], pole: [-0.6, -0.8, 0] }, hold: true },
     ] },
     // ...or one easy turn off the wrist on the way there
-    { dur: 0.8, light: 0.11, air: [0.24], even: true, keys: [
-      { at: 0,    hand: [0.42, -0.16, 0.24],  blade: [0.14, -0.72, -0.68],  pole: DOWN, off: LOOSE },
-      { at: 0.1,  hand: [0.44, -0.06, 0.22],  blade: [0.16, 0.98, 0.0],     pole: OUT, off: LOOSE },
-      { at: 0.2,  hand: [0.4, -0.08, 0.26],   blade: [0.24, 0.1, 0.97],     pole: OUT, off: LOOSE },
-      { at: 0.3,  hand: [0.42, -0.06, 0.22],  blade: [0.86, -0.5, 0.1],     pole: OUT, off: LOOSE, twist: 0.06 },
-      { at: 0.4,  hand: [0.42, -0.04, 0.16],  blade: [0.5, -0.14, -0.86],   pole: OUT, off: IN, twist: 0.14 },
-      { at: 0.5,  hand: [0.32, -0.02, 0.28],  blade: [0.16, 0.96, -0.2],    pole: [0.8, -0.6, -0.2], off: IN, twist: 0.16, palm: 0.6 },
+    { dur: 0.68, light: 0.11, air: [0.22], wheel: { turns: 1 }, keys: [
+      { at: 0,    hand: [0.42, -0.12, 0.24],  pole: DOWN, off: LOOSE },
+      { at: 0.22, hand: [0.4, 0.02, 0.3],     pole: OUT, off: LOOSE },
+      { at: 0.44, hand: [0.34, 0.02, 0.32],   pole: OUT, off: IN, twist: 0.1, palm: 0.5 },
     ] },
   ],
   // VII JUYO: no ceremony. Wound back like a spring, and the blade is lit by the snap forward itself
@@ -171,14 +170,14 @@ export const SALUTES = {
       { at: 0.32, hand: [0.46, 0.16, 0.2],    blade: [0.5, 0.8, 0.34],      pole: [0.9, -0.3, -0.3], off: { hand: [-0.36, 0.24, 0.4], pole: [-0.6, -0.6, -0.3] }, twist: 0.1, lean: 0.06 },
       { at: 0.4,  hand: [0.28, -0.04, 0.54],  blade: [0.1, 0.08, 0.99],     pole: [0.8, -0.4, -0.4], off: { hand: [-0.46, 0.3, 0.2], pole: [-0.6, -0.6, -0.3] }, twist: -0.14, lean: 0.2, hold: true },
     ] },
-    // ...or two savage turns, one on the heels of the other, that stop dead
-    { dur: 0.62, light: 0.08, air: [0.12, 0.26, 0.4], even: true, keys: [
-      { at: 0,    hand: [0.42, -0.16, 0.24],  blade: [0.14, -0.72, -0.68],  pole: DOWN, off: OPEN },
-      { at: 0.1,  hand: [0.44, -0.02, 0.2],   blade: [0.16, 0.98, 0.0],     pole: OUT, off: OPEN },
-      { at: 0.2,  hand: [0.42, -0.02, 0.24],  blade: [0.3, 0.1, 0.95],      pole: OUT, off: OPEN, lean: 0.04 },
-      { at: 0.3,  hand: [0.44, -0.02, 0.18],  blade: [0.86, -0.5, 0.1],     pole: OUT, off: OPEN, twist: 0.1, lean: 0.06 },
-      { at: 0.4,  hand: [0.46, 0.0, 0.1],     blade: [0.4, -0.1, -0.9],     pole: OUT, off: OPEN, twist: 0.3, lean: 0.06 },
-      { at: 0.5,  hand: [0.46, 0.04, 0.16],   blade: [0.24, 0.96, -0.1],    pole: OUT, off: { hand: [-0.42, 0.24, 0.36], pole: [-0.6, -0.6, -0.3] }, twist: 0.2, lean: 0.12 },
+    // ...or two savage turns, down past his off side and then over and down past the other, that stop dead
+    { dur: 0.84, light: 0.08, air: [0.14, 0.4, 0.62], wheel: { turns: 2, cross: 1.15, rest: 0.22 }, keys: [
+      { at: 0,    hand: [0.1, -0.06, 0.36],   pole: DOWN, off: LOW, twist: 0 },
+      { at: 0.16, hand: [-0.2, 0.08, 0.42],   pole: [0.5, -0.85, 0], off: LOW, twist: -0.2, lean: 0.06 },
+      { at: 0.29, hand: [-0.17, 0.16, 0.44],  pole: [0.6, -0.75, 0], off: LOW, twist: -0.16, lean: 0.06 },
+      { at: 0.4,  hand: [0.12, 0.2, 0.46],    pole: [0.75, -0.6, -0.1], off: LOW, twist: -0.02, lean: 0.06 },
+      { at: 0.52, hand: [0.38, 0.12, 0.32],   pole: OUT, off: { hand: [-0.42, 0.1, 0.3], pole: [-0.6, -0.6, -0.3] }, twist: 0.12, lean: 0.08 },
+      { at: 0.66, hand: [0.4, 0.06, 0.32],    pole: OUT, off: { hand: [-0.42, 0.26, 0.34], pole: [-0.6, -0.6, -0.3] }, twist: 0.16, lean: 0.12 },
     ] },
   ],
   // JAR'KAI: the lead blade first, laid across him; a beat; and the second lights as it comes up to cross it. Then the two part
@@ -191,19 +190,12 @@ export const SALUTES = {
       { at: 0.78, hand: [0.2, 0.1, 0.48],     blade: [-0.62, 0.77, 0.12],   pole: [0.7, -0.75, -0.1], off: { hand: [-0.2, 0.1, 0.54], pole: [-0.7, -0.75, -0.1] }, offBlade: [0.62, 0.77, 0.18], gaze: 1, hold: true },
       { at: 0.93, hand: [0.42, 0.1, 0.44],    blade: [0.4, 0.62, 0.68],     pole: [0.7, -0.7, -0.2], off: { hand: [-0.42, 0.1, 0.46], pole: [-0.7, -0.7, -0.2] }, offBlade: [-0.46, 0.6, 0.66], gaze: 1 },
     ] },
-    // ...or a flip off each wrist, one and then the other, down into the guard
-    { dur: 1.0, light: 0.11, light2: 0.46, air: [0.24, 0.62], even: true, keys: [
-      { at: 0,    hand: [0.42, -0.16, 0.24],  blade: [0.14, -0.72, -0.68],  pole: DOWN, off: { hand: [-0.42, -0.36, 0.14], pole: [-0.5, -0.4, -0.7] }, offBlade: [-0.14, -0.72, -0.68] },
-      { at: 0.1,  hand: [0.45, -0.06, 0.22],  blade: [0.16, 0.98, 0.0],     pole: OUT, off: { hand: [-0.42, -0.34, 0.16], pole: [-0.5, -0.4, -0.7] }, offBlade: [-0.14, -0.74, -0.66] },
-      { at: 0.2,  hand: [0.42, -0.08, 0.26],  blade: [0.24, 0.12, 0.96],     pole: OUT, off: { hand: [-0.42, -0.32, 0.18], pole: [-0.5, -0.4, -0.7] }, offBlade: [-0.14, -0.76, -0.64], gaze: 0.6 },
-      { at: 0.3,  hand: [0.44, -0.06, 0.2],   blade: [0.91, -0.38, 0.0],    pole: OUT, off: { hand: [-0.42, -0.28, 0.2], pole: [-0.5, -0.5, -0.6] }, offBlade: [-0.14, -0.76, -0.64], gaze: 0.6, twist: 0.1 },
-      { at: 0.4,  hand: [0.45, -0.04, 0.16],  blade: [0.36, 0.0, -0.93],    pole: OUT, off: { hand: [-0.43, -0.2, 0.22], pole: [-0.6, -0.6, -0.4] }, offBlade: [-0.16, -0.4, -0.9], gaze: 0.6, twist: 0.16 },
-      { at: 0.5,  hand: [0.46, 0.0, 0.2],     blade: [0.26, 0.96, 0.06],    pole: OUT, off: { hand: [-0.45, -0.06, 0.22], pole: [-0.7, -0.6, -0.3] }, offBlade: [-0.16, 0.98, 0.0], gaze: 0.8, twist: 0.1 },
-      { at: 0.6,  hand: [0.45, -0.02, 0.26],  blade: [0.24, 0.72, 0.65],    pole: OUT, off: { hand: [-0.42, -0.08, 0.26], pole: [-0.7, -0.6, -0.3] }, offBlade: [-0.2, 0.0, 0.98], gaze: 1, twist: 0.0 },
-      { at: 0.7,  hand: [0.44, -0.06, 0.28],  blade: [0.26, 0.5, 0.82],     pole: OUT, off: { hand: [-0.44, -0.06, 0.2], pole: [-0.7, -0.6, -0.3] }, offBlade: [-0.9, -0.4, 0.0], gaze: 1, twist: -0.1 },
-      { at: 0.8,  hand: [0.43, -0.12, 0.28],  blade: [0.3, 0.26, 0.9],      pole: OUT, off: { hand: [-0.45, -0.04, 0.16], pole: [-0.7, -0.6, -0.3] }, offBlade: [-0.36, 0.0, -0.93], gaze: 1, twist: -0.12 },
-      { at: 0.9,  hand: [0.42, -0.2, 0.26],   blade: [0.36, 0.16, 0.92],    pole: OUT, off: { hand: [-0.46, 0.0, 0.2], pole: [-0.7, -0.6, -0.3] }, offBlade: [-0.26, 0.96, 0.06], gaze: 1, twist: -0.06 },
-      { at: 1.0,  hand: [0.4, -0.34, 0.22],   blade: [0.42, -0.08, 0.9],    pole: OUT, off: { hand: [-0.43, -0.16, 0.22], pole: [-0.6, -0.6, -0.4] }, offBlade: [-0.36, 0.4, 0.84], gaze: 0.8, twist: 0.02 },
+    // ...or a turn off each wrist, one side and then the other, down into the guard together
+    { dur: 0.86, light: 0.11, light2: 0.3, air: [0.2, 0.46], wheel: { turns: 1 }, offWheel: { turns: 1, from: 0.18 }, keys: [
+      { at: 0,    hand: [0.42, -0.1, 0.24],   pole: DOWN, off: { hand: [-0.42, -0.34, 0.14], pole: [-0.5, -0.4, -0.7] } },
+      { at: 0.2,  hand: [0.44, 0.04, 0.28],   pole: OUT, off: { hand: [-0.43, -0.16, 0.22], pole: [-0.6, -0.6, -0.4] }, gaze: 0.6, twist: 0.08 },
+      { at: 0.42, hand: [0.44, 0.04, 0.3],    pole: OUT, off: { hand: [-0.44, 0.04, 0.3], pole: [-0.7, -0.6, -0.3] }, gaze: 1, twist: -0.06 },
+      { at: 0.64, hand: [0.43, -0.08, 0.28],  pole: OUT, off: { hand: [-0.44, -0.04, 0.28], pole: [-0.7, -0.6, -0.3] }, gaze: 1, twist: 0.0 },
     ] },
   ],
 };

@@ -34,6 +34,9 @@ const katarn = (parts, o = {}) => ({ kind: 'hero', as: 'trooper', look: { troope
 export const CAST = {
   // ---------------- the Jedi's story ----------------
   'MASTER VAEL': jedi({ parts: { hair: 'long', beard: 'full' }, palette: { skin: 0xc58c64, hair: 0xd8d4cc, robe: 0x3b2a1e, tabard: 0x6b4f37, tunic: 0xd2c4a2 }, build: { bulk: 0.95 } }, { stays: true }),
+  // CROSSED OUT (data/the-lamp.js): a Jedi with his hood up, and somebody who saw a light. Nobody says who either of them is, so nothing else may
+  'A JEDI': civ({ parts: { hair: 'short', head: 'hood', beard: 'full', robe: 'outer' }, palette: { skin: 0xc58c64, hair: 0x5a4a3c, robe: 0x2e221a, tabard: 0x54402e, tunic: 0x9a8a6c } }),
+  'THE STRANGER': civ({ parts: { hair: 'bald', marks: 'scar', robe: 'outer' }, palette: { skin: 0xb9aca8, hair: 0x120e0e, eyes: 0xc8922a, robe: 0x0b0709, tabard: 0x0a090c, tunic: 0x141116, trim: 0x5a1218 }, build: { bulk: 1.04, shoulders: 1.06 } }, { scale: 1.08 }),
   'ILSA VENN': jedi({ parts: { hair: 'braid' }, palette: { skin: 0xe0ac86, hair: 0x6a2c16, eyes: 0x2f5a34, robe: 0x17161b, tabard: 0x2c2a31, tunic: 0x6e6a66 }, build: { bulk: 0.9, shoulders: 0.94 } }),
   'TARN ODO': jedi({ parts: { hair: 'bald', beard: 'stubble' }, palette: { skin: 0x3f261a, robe: 0x24331f, tabard: 0x3e5236, tunic: 0x9c7d58 }, build: { bulk: 1.12, shoulders: 1.08 } }, { scale: 1.06 }),
   'SERA QUILL': jedi({ parts: { hair: 'topknot', marks: 'mirialan' }, palette: { skin: 0x8aa66a, hair: 0x140e0a, robe: 0x8c7656, tabard: 0xb39d78, tunic: 0xe6e2d8 }, build: { bulk: 0.9, shoulders: 0.94 } }),

@@ -17,3 +17,7 @@
 /* where the last of the story is, and when (game/homecoming-forge.js), the way a scene has its place */
 #homeplace{position:fixed;left:6vw;top:8vh;z-index:4;pointer-events:none;font-size:calc(13px*var(--ui,1));line-height:1.55;letter-spacing:3px;
   color:rgba(240,240,250,.86);text-shadow:0 1px 6px #000;animation:csRise 6s ease both}
+#lamptitle{position:fixed;inset:0;z-index:4;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#f0eee8;letter-spacing:.34em;
+  font-size:calc(34px*var(--ui,1));animation:lampTitle 5.6s ease both}
+@keyframes lampTitle{0%{opacity:0}18%,82%{opacity:1}100%{opacity:0}}
+#lamptitle div:nth-child(2){font-size:calc(13px*var(--ui,1));letter-spacing:.16em;color:rgba(240,240,250,.6)}

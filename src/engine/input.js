@@ -84,7 +84,7 @@ document.addEventListener('mousemove', (e) => {
   lockMouseFlick(move.x);   // locked on: a quick flick sideways moves the lock to the next foe (player/lockon.js)
 });
 document.addEventListener('mousedown', (e) => {
-  if (!inputActive()) return;
+  if (!inputActive() || shared.child) return;
   if (player.downed) return;   // down: nothing to fight with until you're back up (game/revive.js)
   if (teamupBusy() && e.button !== 1) return;   // a team-up is carrying the hero through the air: it lands first (game/teamup.js)
   if (lastBlowBusy()) return;   // ...and to the last blow of a boss fight (boss/last-blow.js)
@@ -231,6 +231,7 @@ document.addEventListener('keydown', (e) => {
     if (!e.repeat && interactTap()){ fInteract = true; return; }
   }
   if (shared.handsFull && G.mode === 'play' && k !== 'p' && k !== 'm' && k !== 'escape' && k !== 'tab'){ if (k === 'f') keys.f = true; return; }   // both hands on something (game/held.js, game/snatch.js): F is all there is. It went to its prompt above, or it is held to move on
+  if (shared.child && G.mode === 'play' && !['w', 'a', 's', 'd', 'p', 'm', 'escape', 'tab'].includes(k)) return;   // (a child, with nothing to fight with: the walk, the look and F. game/the-lamp.js)
   if (k === 'e' && !e.repeat && lastBlowPress()) return;   // (E ends a beaten boss too)
   noteCutKey(k); keys[k] = true;
   if (k === 'alt'){

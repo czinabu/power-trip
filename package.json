@@ -49,6 +49,7 @@
     "smoke:aura": "node tools/smoke/aura.mjs",
     "smoke:coop-aura": "node tools/smoke/coop-aura.mjs",
     "smoke:battalion": "node tools/smoke/battalion.mjs",
+    "smoke:lamp": "node tools/smoke/the-lamp.mjs",
     "smoke:after-you": "node tools/smoke/after-you.mjs",
     "smoke:open-door": "node tools/smoke/open-door.mjs",
     "smoke:last-ferry": "node tools/smoke/last-ferry.mjs",

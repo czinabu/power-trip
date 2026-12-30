@@ -56,7 +56,7 @@ try {
   const rows = await page.evaluate(() => {
     const D = GAME.MEDAL_DATA, out = [];
     for (const [id, def] of Object.entries(GAME.missionDefs())){
-      if (def.raid || def.arcade) continue;
+      if (def.raid || def.arcade || def.tale) continue;   // (a tale has no medals: data/the-lamp.js)
       for (const h of ['jedi', 'mando', 'trooper']){
         if (def.heroes && !def.heroes.includes(h)) continue;
         const b = D.bonusOf(def, h);

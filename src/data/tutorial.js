@@ -25,7 +25,7 @@
 //   say    the teacher's line · keys: keycaps ('/' and '+' stay as separators, '·' splits groups) · do: the task
 //   needs  the step only runs once the story has reached this form or unlock (else the lesson skips it)
 //   ev     a training event to count (game/tutor-bus.js): doubleJump dash slide vault climb roll wallrun finisher parry
-//          deflect perfectDodge cancel pushHit kill headshot vent snapVent guardBlock beskarTurn catch charge takedown bash pointBlank rocketHit
+//          deflect perfectDodge forceDash (a duel step held into the dash) cancel pushHit kill headshot vent snapVent guardBlock beskarTurn catch charge takedown bash pointBlank rocketHit
 //          heavyHit heavyDraw kick riposte swoop shatter palmHit chargedPalm palmPush pullStrike sweep forceTakedown forceCounter grab headbutt throw
 //          cutHit (data.dir: which key picked a cut that landed) cutHeight (data.h: high / mid / low, where it was aimed)
 //          guardBreak (a duellist's guard shattered) saberFinisher (a form's finisher landed on a broken guard)
@@ -170,7 +170,9 @@ export const LESSONS = {
         { say: 'Blaster fire is only light. Turn it back on the hand that sent it.',
           keys: 'TAP RMB', do: 'Deflect 3 bolts', ev: 'deflect', need: 3, spawn: shooter() },
         { say: 'Let the strike pass through where you were. Move as it falls, not before.',
-          keys: 'SHIFT', do: 'Perfect dodge: roll just as a blow lands', ev: 'perfectDodge', need: 1, spawn: partner() },
+          keys: 'A / D + SHIFT', do: 'Perfect dodge: tap SHIFT just as a blow lands, stepping away from the side it comes from (back from one at your legs)', ev: 'perfectDodge', need: 1, spawn: partner() },
+        { say: 'A step keeps you in the duel. When you must be elsewhere, let the Force carry the step on.',
+          keys: 'HOLD SHIFT', do: 'Force dash: with a foe near, press SHIFT and keep it down', ev: 'forceDash', need: 2, spawn: partner() },
         { say: 'No cut must be finished. Break it off, and guard.',
           keys: 'LMB · RMB', do: 'Start a swing, then cancel it into your guard', ev: 'cancel', need: 1 },
         { say: 'Your feet are weapons too. A kick shoves a foe off balance, and it cracks a blade\'s guard.',
@@ -268,7 +270,7 @@ export const LESSONS = {
           keys: '2 · HOLD RMB', do: 'In Soresu, turn 4 bolts with your guard', ev: 'deflect', stance: 'soresu', need: 4, spawn: shooter() },
         { say: 'Every blow it blocks tires the one who throws it. Let your partner wear himself out on your blade.',
           keys: 'TAP RMB', do: 'In Soresu, parry 3 strikes', ev: 'parry', stance: 'soresu', need: 3, spawn: partner() },
-        { say: 'Even your step is a guard. Roll aside from the fire: the blade stays up through it, whether you hold the button or not.',
+        { say: 'Even your step is a guard. Step aside from the fire: the blade stays up through it, whether you hold the button or not.',
           keys: 'A + SHIFT', do: 'In Soresu, turn a bolt during a dodge', ev: 'guardStep', stance: 'soresu', need: 1, spawn: shooter() },
       ] },
     { id: 'ataru', group: 'more', form: 'ataru', name: 'FORM IV · ATARU', sub: 'The acrobat: cuts in the air, the Hawk-Bat Swoop and the flip over', loadout: ['shiicho', 'ataru', null],
@@ -277,7 +279,7 @@ export const LESSONS = {
         { sec: 'ATARU', say: 'Ataru is the form of the acrobat. Its cuts land harder in the air. Leap, and strike as you fall.',
           keys: '2 · SPACE · LMB', do: 'In Ataru, land 3 cuts off the ground', ev: 'cutHit', air: true, stance: 'ataru', need: 3, respawn: true,
           spawn: [...dummies(CIRCLE, { sparring: true }), { type: 'flyer', at: [0, -8], sparring: true }] },   // (a jet trooper hovers at your height: cuts in the air reach it too)
-        { say: 'Dash, and cut out of the dash. That is the Hawk-Bat Swoop: it springs you off the ground and drives you in twice as far.',
+        { say: 'Step, and cut out of the step. That is the Hawk-Bat Swoop: it springs you off the ground and drives you in twice as far.',
           keys: 'SHIFT · LMB', do: 'In Ataru, land 2 Hawk-Bat Swoops', ev: 'swoop', stance: 'ataru', need: 2, respawn: true,
           spawn: dummies([[0, -6], [-2.5, -6.5], [2.5, -6.5]], { sparring: true }) },
         { say: 'Go over them. Guard up, step in and leap, and you spring over your partner\'s head and land at its back. Cut the moment you land: no guard can turn it. It takes a lot out of you.',
@@ -299,14 +301,14 @@ export const LESSONS = {
           spawn: dummies(CIRCLE, { sparring: true }) },
         { say: 'Answer the blow with your whole body. Block it, then hold W and riposte: the Forward Stomp drives through the guard your blade meets.',
           keys: 'HOLD RMB · W + LMB', do: 'In Djem So, land a Forward Stomp riposte', ev: 'stomp', stance: 'djemso', need: 1, spawn: partner() },
-        { say: 'Even your dodge gives no ground. Go forward, and the shoulder shoves whatever stands there.',
+        { say: 'Even your step gives no ground. Go forward, and the shoulder shoves whatever stands there. Meet a blow with it, and your answer crushes.',
           keys: 'W + SHIFT', do: 'In Djem So, drive 2 foes back with your shoulder', ev: 'formDodge', stance: 'djemso', need: 2, respawn: true,
           spawn: dummies([[0, -4], [-2.5, -4.5], [2.5, -4.5]], { sparring: true }) },
         { needs: 'shien', sec: 'SHIEN', say: 'Form V has a second road: Shien. Press G and the blade turns over in your hand. Shien always holds a reverse grip.',
           keys: 'G', do: 'Swap to Shien', poll: 'stance', stance: 'shien', need: 0.4 },
         { needs: 'shien', say: 'Shien sends blaster fire straight back at the one who fired it, harder than it came.',
           keys: 'TAP RMB', do: 'In Shien, send 4 bolts home', ev: 'deflect', stance: 'shien', need: 4, spawn: shooter() },
-        { needs: 'shien', say: 'Close on the shooter. Roll in toward the fire and the blade wheels round you: every bolt that meets it goes home. That is the Spin Advance.',
+        { needs: 'shien', say: 'Close on the shooter. Step in toward the fire and the blade wheels round you: every bolt that meets it goes home. That is the Spin Advance.',
           keys: 'W + SHIFT', do: 'In Shien, send 3 bolts home with the Spin Advance', ev: 'spinSend', stance: 'shien', need: 3, spawn: shooter() },
       ] },
     { id: 'makashi', group: 'more', form: 'makashi', name: 'FORM II · MAKASHI', sub: 'The duellist\'s form: bind and disarm a blade', loadout: ['shiicho', 'makashi', null],
@@ -332,8 +334,8 @@ export const LESSONS = {
           keys: '2 · TAP RMB', do: 'In Niman, parry 2 strikes', ev: 'parry', stance: 'niman', need: 2, spawn: partner() },
         { say: 'In Niman, saber and Force are one. Throw a power in the middle of a string and the string goes on.',
           keys: 'LMB · F', do: 'In Niman, hit 3 targets with Force Push', ev: 'pushHit', stance: 'niman', need: 3, respawn: true, spawn: dummies(CIRCLE) },
-        { say: 'Do not stop to call on the Force. Roll or dash, and push as you go: the power flows out of the move, costs less, and the dash comes back to you.',
-          keys: 'SHIFT · F', do: 'In Niman, cast Force Push mid-roll or mid-dash twice', ev: 'flowCast', stance: 'niman', need: 2, respawn: true, spawn: dummies(CIRCLE) },
+        { say: 'Do not stop to call on the Force. Step or dash, and push as you go: the power flows out of the move, costs less, and the dash comes back to you.',
+          keys: 'SHIFT · F', do: 'In Niman, cast Force Push mid-step or mid-dash twice', ev: 'flowCast', stance: 'niman', need: 2, respawn: true, spawn: dummies(CIRCLE) },
         { sec: 'THE GRIP', say: 'Niman is the only form that lets you choose your grip. Press G to turn the blade over into a reverse grip.',
           keys: 'G', do: 'Switch to a reverse grip', poll: 'grip', grip: 'reverse', stance: 'niman', need: 0.4 },
         { say: 'The blade hits the same either way. Fight in the grip that feels like yours. G turns it back.',
@@ -354,7 +356,7 @@ export const LESSONS = {
           keys: '2 · TAP RMB', do: 'In Vaapad, parry 2 strikes', ev: 'parry', stance: 'vaapad', need: 2, spawn: partner() },
         { say: 'A parry in Vaapad finds the attacker\'s Shatterpoint. It glints on them: strike, and the blade drives into the flaw, lands double and floors them.',
           keys: 'TAP RMB · LMB', do: 'Parry, then strike the Shatterpoint', ev: 'shatter', stance: 'vaapad', need: 1, spawn: partner() },
-        { say: 'A blow you slip at the last instant is yours too. Dodge just as it lands, and the Shatterpoint shows.',
+        { say: 'A blow you slip at the last instant is yours too. Step away from it just as it lands, and the Shatterpoint shows.',
           keys: 'A + SHIFT', do: 'In Vaapad, store a blow with a perfect dodge', ev: 'formDodge', stance: 'vaapad', need: 1, spawn: partner() },
       ] },
 
@@ -364,7 +366,7 @@ export const LESSONS = {
         { sec: 'THE SABER STAFF', say: 'The saber staff has a blade at each end. Every cut you make in front, the far blade makes behind you.',
           keys: '2 · LMB', do: 'With the staff, cut 3 targets with the far blade', ev: 'farBlade', stance: 'staff', need: 3, respawn: true,
           spawn: dummies([[0, -2.2], [-1.5, 1.2], [1.5, 1.2]], { sparring: true }) },   // (one ahead, two behind: the far blade's)
-        { say: 'Roll in, and cut out of the roll. The far end plants, you vault over the staff, and your feet land on the foe first. That is the Pole Vault: it floors whoever it lands on.',
+        { say: 'Step in, and cut out of the step. The far end plants, you vault over the staff, and your feet land on the foe first. That is the Pole Vault: it floors whoever it lands on.',
           keys: 'SHIFT · LMB', do: 'With the staff, land 2 Pole Vaults', ev: 'polevault', stance: 'staff', need: 2, respawn: true,
           spawn: dummies([[0, -6], [-2.5, -6.5], [2.5, -6.5]], { sparring: true }) },
         { say: 'Keep it wheeling. A string of cuts flows end over end, and the last one spins you right round.',

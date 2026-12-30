@@ -822,6 +822,14 @@ function setDuelView(m){
 }
 { let v; try { v = localStorage.getItem('sw_duelview'); } catch(e){} setDuelView(v); }
 document.getElementById('duelviewctl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setDuelView(G.duelView === 'beside' ? 'centred' : 'beside'); });
+// IGNITE FLOURISH — a form's full way of lighting its blade, when there is time for it (player/holster.js); SHORT is always the quick draw
+function setIgniteShow(on){
+  G.igniteShow = !!on;
+  try { localStorage.setItem('sw_igniteshow', on ? '1' : '0'); } catch(e){}
+  const v = document.getElementById('igniteshowval'); if (v) v.textContent = on ? 'FULL' : 'SHORT';
+}
+{ let v; try { v = localStorage.getItem('sw_igniteshow'); } catch(e){} setIgniteShow(v !== '0'); }
+document.getElementById('igniteshowctl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setIgniteShow(!G.igniteShow); });
 // CAMERA DISTANCE — how far back the play camera rests, a share of the normal distance (engine/camera.js)
 function setCamDist(v){
   G.camDist = Math.round(Math.max(0.8, Math.min(1.5, isNaN(v) ? 1 : v)) * 100) / 100;
@@ -916,7 +924,7 @@ const setResetConfirm = (on) => resetBox.classList.toggle('confirming', on);
 function resetSettings(){
   setMasterVol(1); setMusicVol(0.8); setSfxVol(1);
   setMouseSens(1); setAdsSens(0.4); setPadSens(1); setPadInvert(false); setPadAssist(true); setPadRecentre(false);
-  setShakeScale(1); setRumble(1); setFlashScale(1); setCamSway(CAM_SWAY); setCamStyle(DEFAULT_CAMERA_STYLE); setFilmLook(true); setFov(CFG.camera.fov); setCamDist(1); setDuelView('centred'); setLeanGlow(true);
+  setShakeScale(1); setRumble(1); setFlashScale(1); setCamSway(CAM_SWAY); setCamStyle(DEFAULT_CAMERA_STYLE); setFilmLook(true); setFov(CFG.camera.fov); setCamDist(1); setDuelView('centred'); setLeanGlow(true); setIgniteShow(true);
   setFinToggle('finSlow', true); setFinToggle('finCam', true); setFinToggle('killCam', true); setSkywar('auto'); setCompass(true); setMinimap(true);
   setStrafeMode('toggle'); setAutoStrafe(true); setAimBlock(true); setCutMouse(false); setSaberAssist('low'); setGuardRings('fading'); setLockMode('timed');
   setAimHint(true); setSwingMirror(false); setSaberGrip('regular');

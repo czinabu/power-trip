@@ -2,6 +2,7 @@
 // Entry point: imports every module in the original load order, then runs the main loop (tick) and exposes window.GAME.
 
 import './engine/fastmath.js';     // first of all: a fast Math.hypot (engine/fastmath.js)
+import { SALUTES, SALUTE } from './data/salutes.js';
 import './ui/crash-report.js';     // the net under everything after it: an error is caught and can be reported (ui/crash-report.js)
 import './engine/save-files.js';   // before anything reads localStorage: the active save file's keys (engine/save-files.js)
 import './ui/boot.js';   // first: the loading screen hears that the game's code is in (ui/boot.js)
@@ -644,6 +645,7 @@ import { clearSquad } from './allies/squad.js';
 Object.assign(window.GAME, { cover: TROOPER_COVER, coverFight: COVER_FIGHT, trooperProg: { TROOPER_STORE, TROOPER_SKILLS } });
 window.GAME.squad.clearSquad = clearSquad;
 window.GAME.duelView = { glintsUp, bladeGlint, duelPlate, cueLevel, bladeDim };
+window.GAME.salutes = SALUTES; window.GAME.saluteRules = SALUTE;   // (tests and films: data/salutes.js)
 window.GAME.guard = { guardMeets, guardState, baitGuards, pvpOn };   // the soft directional block and the feint (player/jedi/guardline.js, enemies/duel.js)
 import { standInfo } from './ui/showcase.js';
 import { homeChapter } from './ui/home-view.js';

@@ -41,7 +41,8 @@ Troopers move with the hero's ground handling and legs, so they read as people r
   whatever is under it. `ragStep` moves the points and puts the root at the hips; anything else may go on moving
   `e.group` or `e.vel` and the points follow; `ragPose` turns the joints last of all. A cut's own beat
   (`enemies/defeat.js`: the legs left standing, the reel off a lost arm) comes first. Final bosses, beasts, riders and a
-  body left sitting against a wall don't use it. The joints may never add speed, or a folded body throws itself about.
+  body left sitting against a wall don't use it. A cape comes to rest on his legs or the ground, band by band (`RAG.cape`). Each joint turns only as far as a person's (`RAG.limits`): the points are
+  pushed back inside, and `ragPose` clamps what is left. The joints may never add speed, or a folded body throws itself about.
 - **Bodies stay** (`enemies/fallen.js`, `FALLEN`): a second and a half after it is down a foe leaves `enemies`, so nothing
   aims at it, counts it or walks round it, but its body lies there. At most 4, 8 or 12 of them by graphics quality; the
   oldest go first, out of sight if they can. A scene, the hub or a new arena clears them. In co-op the host sends where
@@ -133,7 +134,15 @@ frame per living duellist.
   the form's string by itself: it earns little strain (`TIRE.bare`), never counts as a read, and is parried in a hurry.
   A named foe goes back to cover the side before last, so a left, right, left pattern can't be learnt by heart.
 - **A miss is an opening** (`missedYou`, `DUEL.miss`): when the last blow of a skilled blade's attack hits nothing, because
-  you backed off, stepped or rolled round it, the first cut in lands. Co-op guests get it in the snapshot (`NG.miss`).
+  you backed off, walked round it or slipped it with a clean duel step, the first cut in lands. Co-op guests get it in the snapshot (`NG.miss`).
+- **The duel step** (`src/player/jedi/step.js`, `MOBILITY.step`): a tap of SHIFT in a fight. `slipBlow` judges it as the blow
+  lands. Clean means on the beat (the parry's window) and the right way: away from the side the blow comes from, either
+  side of an overhead or a thrust, back from one at the legs. Makashi may also step back, Djem So and Juyo forward. That
+  ends the foe's string and opens it. The wrong way, or a guess, is only safe while the step's own protection lasts, and
+  opens nothing. Step after step wears thin (`step.tired`).
+- **Strong foes read your step** (`noteStep`, `readStep`, `MOBILITY.step.read`): a Knight, a Master or a named duellist that has
+  seen two steps running go the same way cuts from that side next (a thrust, if you always go back) and follows you if
+  you go there again. Not on Padawan. In co-op a guest's screen judges its own step and tells the host (`net/foefire.js`).
 - **Meeting your blade** (`src/enemies/meet.js`, times in `DUEL.meet`): a block is two blades crossing, for every foe with
   a guard and in every mode. A foe that means to turn a cut waits for it on that side while your blade is chambered, then
   goes for the blade itself. `meetBlades` (`src/player/jedi/clash.js`) is the only place a saber cut is blocked. A cut that
@@ -249,7 +258,7 @@ Movement was slowed so a fight can't simply be outrun, while keeping distance is
 |---|---|---|
 | Run speed | `CFG.player.speed` | 6.4 (was 7.2); Ataru's form multiplier 1.25 (was 1.42) |
 | Sprint | `MOVE.sprintMul` | 1.3x; free, running never costs stamina |
-| Ground roll | `MOBILITY.roll.stam` | 15 stamina per roll in a fight (Ataru 0.7x, Djem So 1.2x); no roll without it |
+| Duel step | `MOBILITY.step` | a tap of SHIFT in a fight: 2.4 m (Soresu 1.5, Ataru 3.2), safe for 0.22 s, 11 stamina (Ataru 1.5x, Djem So 1.2x); no step without it. Held, it becomes the Force dash |
 | Troopers | `ENEMY_TYPES.grunt` | 44 hp, 6.2 speed, barely guards (block 0.06) |
 | Duellists | `ENEMY_TYPES.duelist/acolyte` | 6.0 / 6.6 speed: faster than your run, slower than your sprint |
 | Wave sizes | `LEVELS`, `genEndlessWave` | about 40% fewer bodies, mostly troopers; survival caps at 22 |

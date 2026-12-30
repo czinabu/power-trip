@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { G, shared, player, isGunner } from '../../state.js';
 import { gunLook } from '../../data/trooper.js';
 import { MANDO_WEAPONS } from '../../data/mando.js';
+import { SALUTE } from '../../data/salutes.js';
 
 export const AT_EASE = {
   inRate: 5, outRate: 7,   // how fast the stance lets go when a scene starts, and comes back when it ends (per second)
@@ -62,7 +63,7 @@ export const RELAXED = {
   reach: { sh: [-0.25, -0.55, -0.3], el: [-1.05, 0, 0], wr: [0.25, 0, 0] },
 };
 export function relaxed(){
-  if (G.mode !== 'play' || G.cutscene || !player.unlit) return false;
+  if (G.mode !== 'play' || G.cutscene || !player.unlit || player.salute) return false;   // (salute: the hilt in hand, on its way up to be lit: anim/salute.js)
   if (isGunner() ? player.weapon !== 'darksaber' : player.holstered) return false;
   // (a jump or a flip keeps the loose arms: only what needs the hands or a guard takes them back)
   return !(player.atkT > 0 || player.castT > 0 || player.blockHeld || player.judgeT > 0 || player.mendT > 0 || player.darkT > 0 ||
@@ -138,7 +139,7 @@ export function easePose(dt, vis, R, gait){
   // (a move out of the relaxed stand takes the arms at once; lighting it with 5 eases into the guard)
   const even = !scene && !(busy && want < cur), d = want - cur;
   const k = player._ease = even
-    ? cur + Math.sign(d) * Math.min(Math.abs(d), dt / (want > cur ? AT_EASE.relaxIn : AT_EASE.relaxBack))
+    ? cur + Math.sign(d) * Math.min(Math.abs(d), dt / (want > cur ? AT_EASE.relaxIn : player.salute ? SALUTE.settle : AT_EASE.relaxBack))
     : cur + d * Math.min(1, dt * (!scene ? AT_EASE.relaxOut : want > cur ? AT_EASE.inRate : AT_EASE.outRate));
   // a draw from the belt lights the blade with the hand still at the hip: it rises from there into the guard (held at
   // the reach as the stand lets go), and lets go of that reach if the stand comes back first (put out again)

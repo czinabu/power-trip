@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // JEDI MOVES SMOKE — how a Jedi moves, on the BUILT game with the clock held (a fixed 1/60 s a frame, so a slow machine
-// can't change the result): the flow that different moves in a row build, each form's own dodge, the cost of rolling
+// can't change the result): the flow that different moves in a row build, each form's own dodge, the cost of stepping
 // over and over, and the dash out of a fight, which gets you there but doesn't keep you safe.
 //   npm run build && node tools/smoke/jedi-moves.mjs
 
@@ -72,14 +72,14 @@ const checks = await page.evaluate(() => {
   form('niman'); at(); step(20); let c0; p.focus = 0;
   key('d', true); tap('Shift'); step(26); const n1 = p.flowN; c0 = p.dashCharges;
   tap(' '); step(6); tap(' '); step(4); const n2 = p.flowN; tap('Shift'); step(4); const n3 = p.flowN; key('d', false);
-  ok('a roll, a leap and a dash make a chain of three', n1 === 1 && n2 === 2 && n3 === 3, { n1, n2, n3 });
+  ok('a step, a leap and a dash make a chain of three', n1 === 1 && n2 === 2 && n3 === 3, { n1, n2, n3 });
   ok('the third hands the dash back', c0 != null && p.dashCharges >= c0 - 0.05, { before: c0, after: p.dashCharges });
   ok('and earns a little Focus', p.focus > 0 && p.focus <= 5, { focus: p.focus });
   const top = (n) => { at(); key('w', true); let v = 0; step(100, () => { p.flowN = n; p.flowT = G.gt; v = Math.hypot(p.moveVel.x, p.moveVel.z); }); key('w', false); return v; };
   const v1 = top(0), v3 = top(3); ok('and keeps more pace', v3 > v1 * 1.08 && v3 < v1 * 1.25, { plain: r2(v1), flow3: r2(v3) });
   at(); dodge('d', 30); dodge('d', 30); ok('the same move twice is no flow', p.flowN === 1, { n: p.flowN });
 
-  // THE COST: rolling over and over
+  // THE COST: stepping over and over
   const mash = (f) => { form(f); at(); let safe = 0; const N = 360; key('d', true); for (let i = 0; i < N; i++){ if (i % 14 === 5) key('Shift', true); if (i % 14 === 8) key('Shift', false); step(1); if (safeNow()) safe++; if (Math.abs(pos().x) > 30) pos().x = 0; } key('d', false); return safe / N; };
   const share = {}; for (const f of ['shiicho', 'soresu', 'juyo', 'djemso', 'ataru']) share[f] = r2(mash(f));
   ok('mashing the dodge leaves a Jedi open most of the time', Object.values(share).every(x => x < 0.38 && x > 0.12), share);
@@ -97,7 +97,7 @@ const checks = await page.evaluate(() => {
   clear(); form('juyo'); at(); a = foe(3); dodge('w', 0); const passing = !!p.mantle; step(34);
   const past = (pos().z - a.group.position.z) * fz, fy = { x: -Math.sin(G.yaw), z: -Math.cos(G.yaw) }, look = ((a.group.position.x - pos().x) * fy.x + (a.group.position.z - pos().z) * fy.z) / gap(a);
   ok('Juyo passes a foe and ends at its back, facing it', passing && past > 0.8 && Math.abs(look) > 0.8, { passing, past: r2(past), look: r2(look), mom: p.momentum && p.momentum.kind });
-  at(); clear(); at(); dodge('w', 0); ok('with nobody there it is a plain roll', !p.mantle, {}); step(40);
+  at(); clear(); at(); dodge('w', 0); ok('with nobody there it is a plain step', !p.mantle, {}); step(40);
   form('makashi'); at(); a = foe(3.4); dodge('s', 14); ok('Makashi: the step back loads a thrust', p.momentum && p.momentum.kind === 'thrust', p.momentum);
   clear(); form('soresu'); at(); dodge('d', 4); ok('Soresu: the guard is up through the step', p.stepGuardUntil > G.gt, {}); step(60); ok('and comes down after', !(p.stepGuardUntil > G.gt), {});
   form('vaapad'); at(); a = foe(1.6); key('d', true); step(1); tap('Shift', 2);

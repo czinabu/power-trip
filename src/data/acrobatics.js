@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-/* HOW EACH FORM LEAPS AND DASHES — the second jump (SPACE in the air), the dash (SHIFT) and the duel roll (SHIFT in a
+/* HOW EACH FORM LEAPS AND DASHES — the second jump (SPACE in the air), the dash (SHIFT) and the duel step (`roll`: SHIFT in a
    fight) of every lightsaber form, each a whole-body move of its own (drawn by player/anim/acro.js). Shown only: how far he
    goes, how long it takes and when he is safe are data/config.js and data/mobility.js, and nothing here changes them. The rest of what he does off the ground is data/leaps.js, in the same words.
 
@@ -174,11 +174,10 @@ export const ACROBATICS = {
         { u: 0.45, pitch: 0.2, foot: 1, twist: -0.6, look: 0.4, legs: [0.95, 0.1, -1.2, 1.05, 0.05], arm: 'sword' },
         { u: 0.7, pitch: 0.14, twist: -0.5, look: 0.35, legs: [0.8, 0.2, -1.05, 0.95, 0.05], arm: 'sword' },
         { u: 0.92, twist: -0.2, foot: 1, legs: 'stepR' } ] },
-      side: { keys: [   // THE VOLTE: once round on his toes, the hilt at his lips, and the point back on the line
-        { u: 0.14, spin: 0.04, foot: 1, legs: [-0.2, 0.4, -0.35, 0.55, 0.05, 0.2], arm: 'salute' },
-        { u: 0.42, spin: 0.5, bank: 0.08, lift: 0.04, lean: -0.05, legs: [-0.3, 0.9, 0.02, 0.05, -0.05], arm: 'salute' },
-        { u: 0.7, spin: 0.94, bank: 0, foot: 1, twist: -0.3, look: 0.2, legs: 'stepR', arm: 'sword' },
-        { u: 0.86, spin: 1, twist: -0.35, arm: 'sword' } ] },
+      side: { keys: [   // THE VOID: the rear foot slipped across behind, the body out of the way, and the point never off the line
+        { u: 0.2, foot: 1, bank: 0.1, twist: -0.35, look: 0.25, legs: [-0.3, 0.3, -0.5, 0.75, 0.32, 0.1], arm: 'sword' },
+        { u: 0.5, foot: 1, bank: -0.06, side: 0.14, twist: -0.62, look: 0.45, legs: [0.2, 0.25, -0.7, 0.95, 0.12, 0.2], arm: 'sword' },
+        { u: 0.88, foot: 1, bank: 0, side: 0, twist: -0.35, look: 0.25, legs: 'stepR', arm: 'sword' } ] },
       back: { keys: [   // the half step that loads the thrust
         { u: 0.2, foot: 1, pitch: -0.06, twist: 0.1, legs: 'stepR', arm: 'sword' },
         { u: 0.5, foot: 1, pitch: -0.12, lean: 0.1, twist: 0.4, look: -0.35, legs: [0.3, 1.15, -0.95, 0.25, 0.06], arm: 'loaded' },
@@ -310,12 +309,14 @@ export const ACROBATICS = {
         { u: 0.88, pitch: 0, lift: 0, foot: 1, lean: 0.18, legs: 'back', arm: 'press' } ] },
     },
     roll: {
-      fwd: { keys: [   // over the free shoulder, and up with the hand open
-        { u: 0.14, somer: 0.12, hug: 1, lean: 0.55, nod: 0.5, twist: 0.5, legs: [-0.9, 1.2, 0.2, 0.4, 0.08], arm: 'tuck' },
-        { u: 0.42, somer: 0.5, hug: 1, lean: 0.75, nod: 0.6, legs: 'tuck', arm: 'tuck' },
-        { u: 0.7, somer: 0.9, hug: 1, lean: 0.45, nod: 0.1, legs: [-1.9, 2.3, -1.2, 1.9, 0.12], arm: 'tuck' },
-        { u: 0.88, somer: 1, hug: 0, foot: 1, lean: 0.2, legs: 'plant', arm: 'press' } ] },
-      side: whirl(1, 'wings', { from: 'tuck', through: 'press', to: 'shove', bank: 0.14, out: 'wideR', in: [-0.4, 0.7, -0.7, 1.0, 0.3, 0.1] }),
+      fwd: { keys: [   // in behind the open hand, the saber kept back
+        { u: 0.18, pitch: 0.12, foot: 1, lean: 0.14, twist: 0.25, legs: [-0.85, 1.05, 0.4, 0.3, 0.08], arm: 'shove' },
+        { u: 0.5, pitch: 0.16, foot: 1, lean: 0.18, twist: 0.35, look: -0.25, legs: 'plant', arm: 'shove' },
+        { u: 0.9, pitch: 0, foot: 1, twist: 0.1, look: 0, legs: 'step', arm: 'front' } ] },
+      side: { keys: [   // off the line on a bent knee, the palm left where the blow is coming
+        { u: 0.18, bank: 0.16, foot: 1, lean: 0.16, legs: [-0.35, 0.4, -0.8, 1.15, 0.4, 0.1], arm: 'front' },
+        { u: 0.5, bank: -0.08, foot: 1, side: 0.14, lean: 0.22, twist: 0.25, look: -0.25, legs: 'wideR', arm: 'shove' },
+        { u: 0.9, bank: 0, foot: 1, side: 0, lean: 0.12, twist: 0.05, look: 0, legs: [-0.4, 0.7, -0.4, 0.8, 0.16], arm: 'front' } ] },
       back: { keys: [
         { u: 0.16, foot: 1, twist: 0.35, lean: 0.12, legs: 'sit', arm: 'shove' },
         { u: 0.48, pitch: -0.08, lift: 0.08, foot: 0.3, lean: 0.36, twist: 0.38, nod: -0.2, legs: [-0.85, 0.3, -0.35, 0.7, 0.1], arm: 'shove' },
@@ -354,12 +355,14 @@ export const ACROBATICS = {
         { u: 0.93, somer: -1, foot: 1, lean: 0.2, legs: 'sit', arm: 'maul' } ] },
     },
     roll: {
-      fwd: { keys: [   // rolled over the staff, held close
-        { u: 0.14, somer: 0.12, hug: 1, lean: 0.5, nod: 0.5, legs: [-1.0, 1.3, 0.1, 0.4, 0.1], arm: 'hug' },
-        { u: 0.42, somer: 0.5, hug: 1, lean: 0.7, nod: 0.6, legs: 'tuck', arm: 'hug' },
-        { u: 0.7, somer: 0.9, hug: 1, lean: 0.4, nod: 0.1, legs: [-1.9, 2.3, -1.3, 2.0, 0.2], arm: 'hug' },
-        { u: 0.88, somer: 1, hug: 0, foot: 1, lean: 0.2, legs: [-1.0, 1.1, 0.2, 0.9, 0.25], arm: 'maul' } ] },
-      side: whirl(1, 'maul', { from: 'bar', to: 'maul', bank: 0.16, out: 'wideR', in: [-0.4, 0.7, -0.7, 1.0, 0.3, 0.1] }),
+      fwd: { keys: [   // straight in behind the bar, one end coming over
+        { u: 0.18, pitch: 0.14, foot: 1, lean: 0.2, twist: 0.35, legs: [-0.9, 1.2, 0.4, 0.3, 0.12], arm: 'bar', wheel: 0 },
+        { u: 0.5, pitch: 0.18, foot: 1, lean: 0.24, twist: -0.3, look: 0.2, legs: 'plant', arm: 'bar', wheel: -0.5 },
+        { u: 0.9, pitch: 0, foot: 1, lean: 0.14, twist: 0, look: 0, legs: 'step', arm: 'bar', wheel: -0.5 } ] },
+      side: { keys: [   // low and wide, the staff left standing between them
+        { u: 0.18, bank: 0.2, foot: 1, lean: 0.24, legs: [-0.4, 0.35, -0.95, 1.35, 0.5, 0.15], arm: 'bar', wheel: 0 },
+        { u: 0.5, bank: -0.08, foot: 1, side: 0.16, lean: 0.3, twist: 0.25, look: -0.2, legs: [-0.45, 0.3, -1.2, 1.7, 0.62, 0.25], arm: 'prop', wheel: -0.5 },
+        { u: 0.9, bank: 0, foot: 1, side: 0, lean: 0.14, twist: 0, look: 0, legs: [-0.45, 0.75, -0.45, 0.85, 0.22], arm: 'bar', wheel: -1 } ] },
       back: { keys: [   // back behind a wall of it
         { u: 0.14, foot: 1, lean: 0.2, legs: 'sit', arm: 'fan', wheel: 0.1, axis: [0, 0, 1] },
         { u: 0.45, pitch: -0.12, lift: 0.14, foot: 0, lean: 0.18, wheel: 0.9, legs: [-0.9, 0.5, -0.35, 0.9, 0.2], arm: 'fan' },
@@ -442,17 +445,14 @@ export const ACROBATICS = {
         { u: 0.93, foot: 1, lean: 0.36, nod: -0.25, legs: 'sit', arm: 'claw' } ] },
     },
     roll: {
-      fwd: { keys: [
-        { u: 0.13, somer: 0.13, hug: 1, lean: 0.55, nod: 0.5, legs: [-1.0, 1.3, 0.3, 0.4, 0.1], arm: 'claw' },
-        { u: 0.38, somer: 0.5, hug: 1, lean: 0.75, nod: 0.6, legs: 'tuck', arm: 'tuck' },
-        { u: 0.62, somer: 0.9, hug: 1, lean: 0.5, nod: 0, legs: [-1.9, 2.3, -1.0, 1.7, 0.14], arm: 'tuck' },
-        { u: 0.78, somer: 1, hug: 0, foot: 1, lean: 0.3, legs: 'plant', arm: 'high' },
-        { u: 0.94, lean: 0.2, foot: 1, legs: 'plant', arm: 'chop' } ] },
-      side: { keys: [   // a low flat whirl, no higher than it has to be
-        { u: 0.14, bank: 0.3, spin: -0.03, foot: 1, lean: 0.4, twist: 0.4, legs: 'sit', arm: 'claw' },
-        { u: 0.4, bank: 0.42, spin: -0.42, lift: 0.1, foot: 0, lean: 0.35, legs: [-0.9, 0.25, -0.9, 1.9, 0.4], arm: 'wide' },
-        { u: 0.68, bank: 0.05, spin: -0.93, lift: 0, foot: 1, lean: 0.38, twist: -0.3, legs: 'sit', arm: 'across' },
-        { u: 0.86, bank: 0, spin: -1, foot: 1, legs: 'wideR', arm: 'front' } ] },
+      fwd: { keys: [   // one long prowling stride, the blade hauled up as he comes
+        { u: 0.16, pitch: 0.2, foot: 1, lean: 0.35, twist: 0.4, nod: -0.2, legs: [-1.1, 1.4, 0.5, 0.3, 0.12], arm: 'claw' },
+        { u: 0.48, pitch: 0.26, foot: 1, lean: 0.4, twist: 0.2, nod: -0.35, legs: [-1.35, 1.2, 0.75, 0.45, 0.12], arm: 'claw' },
+        { u: 0.9, pitch: 0.06, foot: 1, lean: 0.25, twist: 0, nod: -0.1, legs: 'plant', arm: 'high' } ] },
+      side: { keys: [   // a sideways pounce, low, eyes on the throat
+        { u: 0.16, bank: 0.24, foot: 1, lean: 0.4, twist: 0.3, nod: -0.2, legs: 'sit', arm: 'claw' },
+        { u: 0.5, bank: -0.08, foot: 1, side: 0.18, lean: 0.48, twist: -0.25, look: 0.2, nod: -0.35, legs: [-0.55, 0.25, -1.3, 1.95, 0.7, 0.25], arm: 'wide' },
+        { u: 0.9, bank: 0, foot: 1, side: 0, lean: 0.28, twist: 0, look: 0, nod: -0.1, legs: 'wideR', arm: 'front' } ] },
       back: { keys: [   // a coiled slide, blade held out at whoever follows
         { u: 0.16, pitch: -0.06, foot: 1, lean: 0.4, nod: -0.25, legs: 'sit', arm: 'across' },
         { u: 0.48, pitch: -0.08, foot: 1, lean: 0.6, nod: -0.45, twist: 0.35, legs: [-1.0, 0.4, -0.35, 1.9, 0.3], arm: 'wide' },
@@ -493,12 +493,10 @@ export const ACROBATICS = {
         { u: 0.42, pitch: 0.14, foot: 1, lean: 0.75, side: 0.05, twist: 0.35, nod: -0.5, legs: [-1.6, 1.95, -0.05, 1.45, 0.16], arm: 'drag' },
         { u: 0.7, pitch: 0.1, foot: 1, lean: 0.25, side: 0.2, twist: -0.1, nod: -0.1, legs: 'plantR', arm: 'high' },
         { u: 0.92, foot: 1, side: 0, nod: 0, legs: 'stepR', arm: 'mace' } ] },
-      side: { keys: [   // round the blow, back to it for no longer than it takes, the blade never leaving the upright
-        { u: 0.14, spin: 0.04, bank: 0.16, foot: 1, lean: 0.16, twist: -0.25, legs: [-0.4, 0.7, -0.7, 1.0, 0.3, 0.1], arm: 'mace' },
-        { u: 0.4, spin: 0.5, bank: 0.1, foot: 1, lean: 0.04, twist: 0.1, legs: [-0.7, 1.3, 0.02, 0.15, 0.04], arm: 'mace' },
-        { u: 0.66, spin: 0.95, bank: -0.04, foot: 1, lean: 0.2, twist: 0.2, legs: 'wideR', arm: 'maceL' },
-        { u: 0.8, spin: 1 },
-        { u: 0.92, foot: 1, twist: 0, legs: [-0.35, 0.6, -0.35, 0.65, 0.16], arm: 'mace' } ] },
+      side: { keys: [   // the blow let by a hand's breadth off, the blade never leaving the upright
+        { u: 0.18, bank: 0.12, foot: 1, lean: 0.14, twist: -0.2, legs: [-0.35, 0.45, -0.7, 1.0, 0.34, 0.1], arm: 'mace' },
+        { u: 0.48, bank: -0.12, foot: 1, side: 0.2, lean: 0.12, twist: 0.4, look: -0.3, legs: 'wideR', arm: 'mace' },
+        { u: 0.9, bank: 0, foot: 1, side: 0, twist: 0.05, look: 0, legs: [-0.35, 0.6, -0.35, 0.65, 0.16], arm: 'mace' } ] },
       back: { keys: [
         { u: 0.18, pitch: -0.08, foot: 1, lean: 0.12, legs: 'back', arm: 'mace' },
         { u: 0.5, pitch: -0.1, foot: 1, twist: 0.4, look: -0.35, legs: [-0.95, 0.3, 0.15, 1.15, 0.1], arm: 'loadedM' },
@@ -585,7 +583,10 @@ export const ACROBATICS = {
         { u: 0.94, foot: 1, legs: 'sit', arm: 'fold' } ] },
     },
     roll: {
-      fwd: whirl(-1, 'spread', { from: 'cross', to: 'cross', pitch: 0.12, lean: 0.25, out: 'plant' }),
+      fwd: { keys: [   // in behind an X, and it opens as he plants
+        { u: 0.18, pitch: 0.14, foot: 1, lean: 0.25, legs: [-0.9, 1.15, 0.4, 0.3, 0.1], arm: 'cross' },
+        { u: 0.5, pitch: 0.18, foot: 1, lean: 0.28, nod: -0.15, legs: 'plant', arm: 'cross' },
+        { u: 0.9, pitch: 0, foot: 1, lean: 0.14, nod: 0, legs: 'step', arm: 'spread' } ] },
       side: { keys: [   // ducked under it with both blades swept over his back
         { u: 0.16, bank: 0.2, foot: 1, lean: 0.4, legs: [-0.45, 0.5, -1.0, 1.4, 0.45, 0.12], arm: 'fold' },
         { u: 0.46, bank: 0, foot: 1, side: 0.12, lean: 0.72, nod: -0.6, legs: [-0.55, 0.25, -1.35, 2.05, 0.7, 0.25], arm: 'fold' },

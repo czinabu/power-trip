@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { clamp, rand } from '../utils.js';
 import { groundAt, collideSolids } from '../world/collision.js';
 import { SWEEP } from '../fx/particles.js';
-import { shared } from '../state.js';
+import { G, shared } from '../state.js';
 import { RAG, RAG_SIZE as R } from '../data/ragdoll.js';
 import { DEFEAT } from '../data/defeats.js';
 
@@ -23,7 +23,7 @@ const HIPS = 0, CHEST = 1, HEAD = 2, SHO = 3, ELB = 5, HAND = 7, HIP = 9, KNEE =
 const RADIUS = [R.hips, R.chest, R.head, R.shoulder, R.shoulder, R.elbow, R.elbow, R.hand, R.hand, R.hip, R.hip, R.knee, R.knee, R.foot, R.foot];
 const MASS = [3, 3, 1.4, 1.8, 1.8, 0.7, 0.7, 0.5, 0.5, 2, 2, 1.1, 1.1, 0.9, 0.9];
 const WALLED = [HIPS, HEAD, KNEE, KNEE + 1];
-const X = new THREE.Vector3(1, 0, 0);
+const X = new THREE.Vector3(1, 0, 0), LIM = RAG.limits;
 
 const armsOf = u => ['weaponArm', 'offArm', 'offArmR', 'arm:L', 'arm:R'].filter(k => u[k]);
 const elbowOf = (u, k) => u['fore:' + k] || (k === 'offArm' && u.elbowOff) || null;
@@ -37,7 +37,7 @@ export function ragFits(e){
   return e.ragFit && !e.slump && !SWEEP.v;
 }
 // a cut's own opening beat (enemies/defeat.js: the legs left standing, the reel off a lost arm) comes first
-const waits = (e) => { const d = e.defeat; if (!d || d.kind === 'legless') return false; const D = DEFEAT[d.kind]; return d.t < (D.hold || D.time || 0); };
+const waits = (e) => { const d = e.defeat; if (!d || d.kind === 'legless') return false; const D = DEFEAT[d.kind]; return d.t < (D.hold ? D.hold * RAG.hold.beat : D.time || 0); };
 export const ragAwake = e => !!e.rag && !e.rag.still;
 
 const _q = Q(), _q2 = Q(), _m = new THREE.Matrix4(), _a = V(), _b = V(), _c = V(), _d = V(), _x = V(), _y = V(), _z = V(), _w = V();
@@ -46,7 +46,8 @@ function begin(e, pinned){
   const g = e.group, u = g.userData, s = g.scale.x || 1;
   g.updateWorldMatrix(true, true);
   const S = e.rag = { p: Array.from({ length: N }, V), v: Array.from({ length: N }, V), o: Array.from({ length: N }, V), s, t: 0, quiet: 0, still: false, pinned,
-    at: V(), vel: V(), arms: [null, null], hold: rand(...RAG.hold.time), pre: new Map(), dir: V(), z: [V(), V()], kz: [V(), V()], free: [], links: [], w: MASS.map(m => 1 / m) };
+    at: V(), vel: V(), arms: [null, null], hold: rand(...RAG.hold.time) * (e.defeat || e.reeled || s > RAG.hold.big ? RAG.hold.cut : 1) * clamp(G.slowmo * 1.3, 0.35, 1),   // (never dead on his feet: a cut's own beat has had him standing already, and slow motion stretches it)
+    pre: new Map(), dir: V(), z: [V(), V()], kz: [V(), V()], free: [], floor: [], links: [], w: MASS.map(m => 1 / m) };
   const P = S.p, at = (o, out) => o.getWorldPosition(out);
   at(u.thighL, P[HIP]); at(u.thighR, P[HIP + 1]); at(u.shinL, P[KNEE]); at(u.shinR, P[KNEE + 1]); at(u.footL, P[FOOT]); at(u.footR, P[FOOT + 1]);
   P[HIPS].addVectors(P[HIP], P[HIP + 1]).multiplyScalar(0.5);
@@ -64,7 +65,10 @@ function begin(e, pinned){
     P[SHO + i].copy(P[CHEST]).addScaledVector(side, (i ? 0.33 : -0.33) * s).addScaledVector(_y.subVectors(P[HIPS], P[CHEST]).normalize(), 0.22 * s);
     P[ELB + i].copy(P[SHO + i]).addScaledVector(_y, 0.41 * s); P[HAND + i].copy(P[ELB + i]).addScaledVector(_y, 0.38 * s);
   }
-  for (const i of [0, 1]){ S.z[i].copy(fwd); S.kz[i].copy(fwd); }
+  const front = (o, z) => { if (o){ o.getWorldQuaternion(_q2); z.set(0, 0, 1).applyQuaternion(_q2); } else z.copy(fwd); };
+  for (const i of [0, 1]){ front(S.arms[i] && S.arms[i].a, S.z[i]); front(i ? u.thighR : u.thighL, S.kz[i]); }
+  u.chest.getWorldQuaternion(_q); u.head.getWorldQuaternion(_q2); _a.set(1, 0, 0).applyQuaternion(_q2).applyQuaternion(_q.invert());
+  S.look = clamp(Math.atan2(-_a.z, _a.x), -LIM.look, LIM.look);   // (he goes on looking the way he looked)
   S.dir.copy(fwd).setY(0).normalize();
   // which way each joint's parent is turned inside the joint that drives it
   const chain = (o, top) => { const q = Q(); for (let n = o.parent; n && n !== top && n !== g; n = n.parent) if (n !== u.vis) q.premultiply(n.quaternion); return q; };
@@ -114,6 +118,7 @@ function letFly(e, S, fwd){
     if (i >= ELB && i < HIP || i >= KNEE) v[i].set(v[i].x + rand(-B.loose, B.loose), v[i].y, v[i].z + rand(-B.loose, B.loose));   // (no two fall alike)
     v[i].x += turn * (p[i].z - h.z); v[i].z -= turn * (p[i].x - h.x);
   }
+  if ((e.defeat || S.s > RAG.hold.big || G.slowmo < 0.9) && e.vel.y < 1.5) for (let i = 0; i < N; i++) if (i < KNEE) v[i].y -= RAG.hold.drop;   // (cut down: his legs are gone from under him by now; a big man, whom the blow hardly moves, or anyone in slow motion, would seem to stand there)
   // no blow behind it at all: he still has to go one way
   if (sp < 0.5 && !rx && !rz){ const k = Math.random() < 0.55 ? 0.9 : -0.8; for (const i of [CHEST, HEAD, SHO, SHO + 1]) v[i].addScaledVector(fwd, k); }
   const H = e.hitAs; e.hitAs = null;
@@ -157,18 +162,20 @@ function sim(S, dt){
   const n = Math.max(1, Math.min(4, Math.ceil(dt / RAG.steps - 0.01))), h = Math.min(dt, RAG.steps * 4) / n;
   for (let k = 0; k < n; k++) substep(S, h);
 }
-const floorY = [];
 function substep(S, h){
-  const ease = clamp((S.t - RAG.open.from) / RAG.open.over, 0, 1);   // (a heap comes undone as he goes slack)
-  const { p, v, o, s, w } = S, G0 = RAG.gravity * (shared.gravMul ?? 1), tone = S.pinned ? 0 : clamp(1 - S.t / S.hold, 0, 1), drag = Math.exp(-(RAG.drag + (S.t > RAG.slack.from && !S.pinned && p[CHEST].y < 0.4 * s + floorY[CHEST] ? RAG.slack.drag * (1 + (S.t - RAG.slack.from) * RAG.slack.more) : 0)) * h);
+  const floorY = S.floor, ease = clamp((S.t - RAG.open.from) / RAG.open.over, 0, 1);   // (a heap comes undone as he goes slack)
+  const { p, v, o, s, w } = S, G0 = RAG.gravity * (shared.gravMul ?? 1), tone = S.pinned ? 0 : clamp(1 - S.t / S.hold, 0, 1), thin = Math.exp(-RAG.drag * h), thick = Math.exp(-(RAG.drag + (S.t > RAG.slack.from && !S.pinned && floorY.length && p[CHEST].y < 0.4 * s + floorY[CHEST] ? RAG.slack.drag * (1 + (S.t - RAG.slack.from) * RAG.slack.more) : 0)) * h);
+  // a hand or a foot still up in the air comes down before he lies still, a shin standing on its knee too
+  const up = S.up = !S.free[CHEST] && S.t < RAG.slack.until ? [HAND, HAND + 1, FOOT, FOOT + 1].filter(i => !S.free[i] && p[i].y > (floorY[i] ?? 0) + 0.22 * s) : [];
+  if (S.t > RAG.slack.from) for (const i of up) if (i >= FOOT && w[i]){ _a.subVectors(p[i - 4], p[CHEST]).setY(0).normalize(); v[i].addScaledVector(_a, RAG.slack.fall * h); }
   S.t += h;
-  if (S.t > S.hold) topple(S, h);
+  if (S.t > S.hold && floorY.length) topple(S, h);
   let had = 0, has = 0;   // the energy he moves with, before his joints have their say and after: they may only take it away
   for (let i = 0; i < N; i++){
     o[i].copy(p[i]);
     if (!w[i]) continue;
     const held = i < 5 || i === HIP || i === HIP + 1 ? RAG.hold.lift * tone : 0;
-    v[i].y -= G0 * (1 - held) * h; v[i].multiplyScalar(drag);
+    v[i].y -= G0 * (1 - held) * h; v[i].multiplyScalar(up.includes(i) || up.includes(i + 2) && i >= ELB ? thin : thick);
     had += v[i].lengthSq() / w[i];
     p[i].addScaledVector(v[i], h);
     floorY[i] = S.free[i] && !S.free[CHEST] ? -1e3 : groundAt(p[i].x, p[i].z, o[i].y + 0.12) + RADIUS[i] * s;
@@ -206,13 +213,13 @@ function substep(S, h){
   }
   const tame = !S.pinned && has > had ? Math.sqrt(had / has) : 1;
   for (let i = 0; i < N; i++) if (w[i]){ if (tame < 1) v[i].multiplyScalar(tame); if (!S.free[i]) most = Math.max(most, v[i].lengthSq()); }
-  const Z = RAG.sleep; S.quiet = Math.sqrt(most) < Z.under ? S.quiet + h : 0;
+  const Z = RAG.sleep; S.quiet = Math.sqrt(most) < Z.under && !S.up.length ? S.quiet + h : 0;
   if (S.pinned ? S.quiet > Z.for * 3 && p[CHEST].y < floorY[CHEST] + 0.15 * s : S.quiet > Z.for || S.t > Z.most && p[CHEST].y < floorY[CHEST] + 0.5 * s) S.still = true;
 }
 
 /* NOBODY KNEELS ON: with his hips down and his chest still up, over he goes, the way he leans or else the way he was struck */
 function topple(S, h){
-  const { p, v, s, w } = S, up = p[CHEST].y - p[HIPS].y, high = p[HIPS].y - floorY[HIPS];
+  const { p, v, s, w } = S, floorY = S.floor, up = p[CHEST].y - p[HIPS].y, high = p[HIPS].y - floorY[HIPS];
   if (S.free[CHEST] || high > 0.6 * s || up < 0.2 * s && high < 0.15 * s) return;
   _a.subVectors(p[CHEST], p[HIPS]).setY(0); const l = _a.length();
   if (l > 0.14 * s) _a.multiplyScalar(1 / l); else _a.copy(S.dir);
@@ -240,16 +247,62 @@ function joints(S){
     if (off < need && w[KNEE + i]){ const m = (need - off) * 0.5; K.addScaledVector(_c, m); F.addScaledVector(_c, -m * 0.5); if (w[HIP + i]) H.addScaledVector(_c, -m * 0.3); }
     if (S.free[CHEST]) continue;   // (no trunk to be held against)
     // the thigh behind the trunk's line, and out to the side
-    _b.subVectors(K, H); const back = _b.dot(_z), len = 0.48 * s, lim = -0.3 * len; if (back < lim) apart(S, KNEE + i, HIPS, _z, (lim - back) * 0.5);
+    _b.subVectors(K, H); const back = _b.dot(_z), len = 0.48 * s, lim = -LIM.back * len; if (back < lim) apart(S, KNEE + i, HIPS, _z, (lim - back) * 0.8);
+    { const l = _b.length(); _c.copy(_b); if (cone(_c, _e.copy(_y).negate(), LIM.lap)) apart(S, KNEE + i, HIPS, _d.copy(_c).multiplyScalar(l).sub(_b), 0.8); }   // ...nor his knees up past his chest
     const out = _b.dot(_x) * (i ? 1 : -1), wide = 0.55 * len, inn = -0.2 * len;
     if (out > wide) apart(S, KNEE + i, HIPS, _x, (wide - out) * 0.5 * (i ? 1 : -1)); else if (out < inn) apart(S, KNEE + i, HIPS, _x, (inn - out) * 0.5 * (i ? 1 : -1));
+    roll(S, HIP + i, KNEE + i, FOOT + i, -1, LIM.leg);
     // the hands and elbows keep out of the trunk
     for (const j of [ELB + i, HAND + i]){
       _b.subVectors(p[j], p[HIPS]); const up = _b.dot(_y); if (up < -0.05 * s || up > 1.05 * s) continue;
       _b.addScaledVector(_y, -up); const d = _b.length(), r = (j < HAND ? 0.24 : 0.2) * s; if (d < r && d > 1e-4) apart(S, j, up > 0.5 * s ? CHEST : HIPS, _b, (r - d) / d * 0.6);
     }
   }
-  _b.subVectors(p[HEAD], p[CHEST]); const b = _b.dot(_z), l = 0.17 * s, m = b < -0.55 * l ? -0.55 * l - b : b > 0.75 * l ? 0.75 * l - b : 0; if (m) apart(S, HEAD, CHEST, _z, m * 0.5);
+  if (S.free[CHEST]) return;
+  // the trunk: his shoulders turn only so far from his hips
+  const tw = turnOf(_b.subVectors(p[SHO + 1], p[SHO]), _x, _y), over = tw - clamp(tw, -LIM.trunk, LIM.trunk);
+  if (over){ const k = S.pinned ? 0 : 0.5; swivel(S, SHO, _y, -over * (1 - k) * 0.7, CHEST); if (k) swivel(S, HIP, _y, over * k * 0.7, HIPS); _x.subVectors(p[HIP + 1], p[HIP]).normalize(); _z.crossVectors(_x, _y).normalize(); }
+  // the head: only so far over from the trunk's own line, whichever way
+  if (!S.free[HEAD]){ _b.subVectors(p[HEAD], p[CHEST]); const l = _b.length(); _c.copy(_b); if (cone(_c, _y, LIM.neck)) apart(S, HEAD, CHEST, _d.copy(_c).multiplyScalar(l).sub(_b), 0.8); }
+  // the elbows: an upper arm turns in its shoulder only so far
+  _e.subVectors(p[SHO + 1], p[SHO]).normalize(); _z.crossVectors(_e, _y).normalize();
+  for (let i = 0; i < 2; i++){
+    _b.subVectors(p[ELB + i], p[SHO + i]); const lim = -LIM.reach * _b.length(), back = _b.dot(_z); if (back < lim) apart(S, ELB + i, CHEST, _z, (lim - back) * 0.8);   // (an arm only so far behind him)
+    roll(S, SHO + i, ELB + i, HAND + i, 1, LIM.arm);
+  }
+}
+
+/* HOW FAR A JOINT TURNS */
+const _e = V(), _n = V(), _t = V(), _s = V();
+// the angle from b round to a, about the axis n
+const turnOf = (a, b, n) => Math.atan2(_t.crossVectors(b, a).dot(n), a.dot(b) - a.dot(n) * b.dot(n));
+// a pair of points (left, right) turned by `ang` about n, round their middle
+function swivel(S, i, n, ang, mid){
+  const { p } = S; _s.addVectors(p[i], p[i + 1]).multiplyScalar(0.5);
+  for (const j of [i, i + 1]) if (S.w[j]) p[j].sub(_s).applyAxisAngle(n, ang).add(_s);
+}
+// a direction kept within `most` of the axis n: true if it had to be moved (left at length 1 then)
+function cone(d, n, most){
+  d.normalize(); const a = d.angleTo(n); if (a <= most) return false;
+  _t.crossVectors(n, d); if (_t.lengthSq() < 1e-6) _t.set(n.y, n.z, n.x).cross(n);
+  d.copy(n).applyAxisAngle(_t.normalize(), most); return true;
+}
+/* which way a limb faces when it isn't turned in its joint: the trunk's front (y up, z front), swung with the limb. up: from its far end to
+   its root. How far from there it may turn: more once it is over his head, where that front means little */
+function unturned(up, y, z, out){
+  out.copy(z); _t.crossVectors(y, up); const l = _t.length();
+  if (l > 1e-4) out.applyAxisAngle(_t.multiplyScalar(1 / l), Math.atan2(l, y.dot(up)));
+  return out.addScaledVector(up, -out.dot(up)).normalize();
+}
+const leeway = (up, y, most) => most + (Math.PI - most) * clamp((-0.75 - up.dot(y)) / 0.2, 0, 1);
+/* a bent limb turned too far in its joint: its far end comes back round (_y, _z: the trunk's axes) */
+function roll(S, a, b, c, way, most){
+  const { p, w } = S; if (!w[c] || S.free[b]) return;
+  _b.subVectors(p[a], p[b]).normalize(); _c.subVectors(p[c], p[b]); const l = _c.length(); _c.addScaledVector(_b, -_c.dot(_b));
+  if (_c.length() < 0.2 * l) return;   // (near straight: nothing to turn)
+  _c.multiplyScalar(way); unturned(_b, _y, _z, _n);
+  const t = turnOf(_c, _n, _b), m = leeway(_b, _y, most), over = t - clamp(t, -m, m);
+  if (over) p[c].sub(p[b]).applyAxisAngle(_b, -over * 0.5).add(p[b]);
 }
 
 // a turn from its x and y axes (y held, x squared to it)
@@ -279,36 +332,67 @@ export function ragPose(e, again = false){   // (again: something else has posed
   // the chest: from its joint at the waist to the neck, square to the shoulders
   _a.set(0, S.chestY, 0).applyQuaternion(_gq).add(g.position);
   _w.subVectors(p[CHEST], _a).normalize();
-  frame(_b.subVectors(p[SHO + 1], p[SHO]), _w, _cq); put(u.chest, _cq, _gq);
-  // a cape off the shoulders lies along his back (it hangs from the root, which goes with the hips)
+  _b.subVectors(p[SHO + 1], p[SHO]); _x.set(1, 0, 0).applyQuaternion(_gq);
+  const tw = turnOf(_b, _x, _w), most = LIM.trunk * 1.15; if (Math.abs(tw) > most) _b.copy(_x).applyAxisAngle(_w, clamp(tw, -most, most));
+  frame(_b, _w, _cq); put(u.chest, _cq, _gq);
+  // a cape off the shoulders (it hangs from the chest; one at the waist hangs from the hips and goes with them)
   const C = u.cape0;
-  if (C && !C.userData.cut && u.chest.position.y < (S.capeAt || (S.capeAt = C.position.clone())).y - 0.4){
-    _q2.copy(_gq).invert().multiply(_cq);
-    C.position.copy(S.capeAt).sub(u.chest.position).applyQuaternion(_q2).add(u.chest.position);
-    C.quaternion.copy(_q2); for (const b of [u.cape1, u.cape2]) if (b) b.rotation.set(0, 0, 0);
-  }
+  if (C && C.parent === u.chest && !C.userData.cut && !S.free[CHEST]) drape(S, u, C);
   // the head: up its own way, facing with the chest
-  _w.subVectors(p[HEAD], p[CHEST]).normalize(); frame(_b.set(1, 0, 0).applyQuaternion(_cq), _w, _wq); put(u.head, _wq, _cq);
+  _w.subVectors(p[HEAD], p[CHEST]); cone(_w, _a.set(0, 1, 0).applyQuaternion(_cq), LIM.neck * 1.1); frame(_b.set(Math.cos(S.look), 0, -Math.sin(S.look)).applyQuaternion(_cq), _w, _wq); put(u.head, _wq, _cq);
   for (let i = 0; i < 2; i++){
     const A = S.arms[i];
-    if (A) limb(A.a, A.el, p[SHO + i], p[ELB + i], p[HAND + i], S.z[i], 1, _cq, put);
-    limb(i ? u.thighR : u.thighL, i ? u.shinR : u.shinL, p[HIP + i], p[KNEE + i], p[FOOT + i], S.kz[i], -1, _gq, put);
+    if (A) limb(A.a, A.el, p[SHO + i], p[ELB + i], p[HAND + i], S.z[i], 1, _cq, put, LIM.arm);
+    limb(i ? u.thighR : u.thighL, i ? u.shinR : u.shinL, p[HIP + i], p[KNEE + i], p[FOOT + i], S.kz[i], -1, _gq, put, LIM.leg);
     const f = i ? u.footR : u.footL; if (!f.userData.cut) f.rotation.set(0.55, 0, 0);
   }
   if (S.still) S.posed = true;
 }
-/* two bones and the hinge between them. way: +1 the lower one bends forward (an elbow), -1 back (a knee). z: the limb's own front, kept from
-   frame to frame, since a straight limb doesn't say */
-function limb(a, el, P0, P1, P2, z, way, parent, put){
+/* two bones and the hinge between them. way: +1 the lower one bends forward (an elbow), -1 back (a knee). z: the limb's own front, eased from
+   frame to frame: the way it bends, or for a straight one (which doesn't say) the way it faces unturned; never past `most` */
+function limb(a, el, P0, P1, P2, z, way, parent, put, most){
   _w.subVectors(P0, P1).normalize(); _d.subVectors(P2, P1).normalize();
   const c = clamp(-_d.dot(_w), -1, 1), bend = Math.acos(c);
   _c.copy(_d).addScaledVector(_w, -_d.dot(_w)).multiplyScalar(way);
   const k = clamp((Math.sin(bend) - 0.08) / 0.25, 0, 1);
-  z.addScaledVector(_w, -z.dot(_w)); if (z.lengthSq() < 1e-6) z.set(_w.z, 0, -_w.x); z.normalize();
-  if (k > 0 && _c.lengthSq() > 1e-8) z.lerp(_c.normalize(), k * 0.6).addScaledVector(_w, -z.dot(_w)).normalize();
+  _y.set(0, 1, 0).applyQuaternion(parent); unturned(_w, _y, _z.set(0, 0, 1).applyQuaternion(parent), _n);
+  const m = leeway(_w, _y, most), t = k > 0 ? clamp(turnOf(_c, _n, _w), -m, m) * k : 0;
+  const was = clamp(turnOf(z, _n, _w), -m, m);
+  z.copy(_n).applyAxisAngle(_w, was + (t - was) * (k > 0 ? 0.6 : 0.25));
   frame(_b.crossVectors(_w, z), _w, _wq); put(a, _wq, parent);
   if (el && !el.userData.cut) el.quaternion.setFromAxisAngle(X, -bend * way);
 }
+
+/* A CAPE GONE LIMP WITH HIM: each of its bands hangs from the one above and comes to rest on what is under it: his legs when he lies on his face,
+   the ground when he lies on his back. They swing only off his back and toward it, never sideways (_cq: the chest's turn) */
+const _dn = V(), _bk = V(), _at = V(), _to = V();
+function drape(S, u, C){
+  const { p, s } = S, bands = [C, u.cape1, u.cape2], T = S.cape || (S.cape = [0, 0, 0]), D = RAG.cape;
+  if (u.capes) return;   // (a boss's is real cloth and falls by itself)
+  _dn.set(0, -1, 0).applyQuaternion(_cq); _bk.set(0, 0, -1).applyQuaternion(_cq);
+  u.chest.updateWorldMatrix(true, false); _at.copy(C.position).applyMatrix4(u.chest.matrixWorld);
+  const pull = clamp(Math.atan2(-_bk.y, Math.max(0.2, -_dn.y)) * Math.min(1, Math.hypot(_bk.y, _dn.y)), D.in, D.out);   // (the way its weight takes it)
+  const len = (u.cape1 ? -u.cape1.position.y : 0.4) * s, end = a => _to.copy(_at).addScaledVector(_dn, Math.cos(a) * len).addScaledVector(_bk, Math.sin(a) * len);
+  const under = () => {   // how much too low the band's end is
+    let y = groundAt(_to.x, _to.z, _to.y + 0.6 * s) + D.floor * s;
+    if (_bk.y > 0) for (const i of LAPS) if (!S.free[i] && Math.hypot(p[i].x - _to.x, p[i].z - _to.z) < 0.32 * s) y = Math.max(y, p[i].y + D.body * s);
+    if (_bk.y > 0){   // (his back, from the hips up: thicker than a leg)
+      const H = p[HIPS], K = p[CHEST], dx = K.x - H.x, dz = K.z - H.z, t = clamp(((_to.x - H.x) * dx + (_to.z - H.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+      if (Math.hypot(H.x + dx * t - _to.x, H.z + dz * t - _to.z) < 0.32 * s) y = Math.max(y, H.y + (K.y - H.y) * t + (D.body + (D.back - D.body) * t) * _bk.y * s);
+    }
+    return y - _to.y;
+  };
+  let was = 0;
+  bands.forEach((b, i) => {
+    if (!b) return;
+    let a = pull; const way = _bk.y > 0 ? 0.03 : -0.03;   // (lifted off what it would sink into)
+    for (let n = 0; n < 64; n++){ end(a); if (under() <= 0) break; a += way; }
+    a = T[i] += (a - T[i]) * D.ease;
+    b.rotation.set(a - was, 0, 0);
+    was = a; _at.copy(end(a));
+  });
+}
+const LAPS = [HIPS, HIP, HIP + 1, KNEE, KNEE + 1, FOOT, FOOT + 1];
 
 // let go of the hips (a guest's copy, once the host has no more to say of it)
 export function ragLoose(e){ const S = e.rag; if (!S || !S.pinned) return; S.pinned = S.still = S.posed = false; S.quiet = 0; for (const i of [HIPS, HIP, HIP + 1]) S.w[i] = 1 / MASS[i]; S.at.copy(e.group.position); mid(S, S.vel); e.vel.copy(S.vel); }
@@ -339,7 +423,7 @@ export function ragTakes(e){
 export function ragReel(e, dt){
   const r = e.reelT;
   if (!(r > 0) || e.rag || !ragFits(e)) return false;
-  const g = e.group, W = RAG.reel; e.reelT = r - dt;
+  const g = e.group, W = RAG.reel; e.reelT = G.slowmo < 0.9 ? 0 : r - dt;   // (not in slow motion: there it is a man who won't fall)
   const k = clamp(r / 0.25, 0.35, 1); g.position.x += e.reelX * W.speed * k * dt; g.position.z += e.reelZ * W.speed * k * dt;
   const y = g.rotation.y, f = e.reelX * Math.sin(y) + e.reelZ * Math.cos(y);
   g.rotation.x += (f * W.lean - g.rotation.x) * (1 - Math.exp(-9 * dt));

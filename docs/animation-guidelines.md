@@ -280,13 +280,14 @@ too. Speeds, durations, i-frames and hitboxes stay in `data/config.js`, `data/ma
 body move for each lives in `src/data/acrobatics.js`, `src/data/leaps.js` and `src/data/agility.js`, and is posed by
 `src/player/anim/agility.js`.
 
-**The Jedi's double jump, dash and duel roll** are keyed whole-body moves, one of each per form and direction, in
+**The Jedi's double jump, dash and duel step** (`roll` in the data) are keyed whole-body moves, one of each per form and direction, in
 `src/data/acrobatics.js` (its header explains the channels), drawn by `src/player/anim/acro.js`. Each is written from what
 the form's masters do: what the feet do, what the blade is for, and how he ends. Rules they keep:
 
 - Something changes all the way through: no pose is held from take-off to landing.
 - The blade has a job in every key (it leads, trails, shields, whirls), and both hands have a named place (`ARMS`).
-- A roll BACK never somersaults: SHIFT with no key rolls back, toward the camera. A dash back may.
+- A duel step stays on its feet and keeps facing the foe: no somersault, no back turned, over in a third of a second (Shii-Cho's
+  turn, Shien's Spin Advance and Ataru's tumbles are the exceptions, and are what those forms are). A dash may do anything.
 - Turns are whole by the end, sideways moves are written going right, and a move on the ground ends with `foot: 1`.
 - Soresu's guard is really up through its duel steps, so there the block holds the blade and only the body is keyed.
 
@@ -400,6 +401,18 @@ troopers' body: foes, the squad, civilians).
 - A co-op guest's puppet works all of this out from the snapshot, so don't read `aim` or anything only the host knows.
 - Film: `AIM=1 node tools/shots/idles.mjs <out> grunt,brute` and `AIM=1 BLOCK=R,L,H,Lo node tools/shots/idles.mjs <out> acolyte:soresu`.
   For the stances above, `BLOCK=ready` or `BLOCK=guard,guardL,guardH,guardLo`; `ZOOM=2` comes closer.
+
+## Lighting the blade
+
+Off the belt, a form with an entry in `src/data/salutes.js` can light its blade its own way before it settles into its ready guard:
+Makashi's fencer's salute, Soresu's slow circle, Ataru's whirl off the wrist. The rest have the plain spin of the hilt (`FLOURISH` in `anim/ease.js`).
+
+- **It never costs anything.** It is arms only: the legs, the speed and the view carry on. An attack, a guard, a power, a step, a jump or a
+  blow taken ends it on that frame with the blade lit (`stepSalute` in `src/player/holster.js`). A new move that needs the hands goes in `busy()` there.
+- **It is rare.** By itself it comes when nobody is on you, and not again for `SALUTE.again` seconds of play; holding the ignite key asks for it.
+- **A new one is data:** a few keys in chest space (as in `data/poses.js`), when the blade lights, and whole turns laid over them in `spins`. The
+  form's ready guard is added as the last key, and on the run its last stretch goes over into the form's run (`anim/salute.js`).
+- Film it from both sides, standing and with `RUN=1`: `node tools/shots/salutes.mjs <out> soresu`. Test: `npm run smoke:salute`.
 
 ## The people you duel, in their own body
 

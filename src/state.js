@@ -71,6 +71,7 @@ export const G = {
   filmLook: true,        // player preference: scenes wear a film's look (engine/film-look.js)
   leanGlow: true,        // player preference: the side you lean to shows on your hero (game/lean-aura.js)
   duelView: 'centred',   // player preference: the Jedi's view in a duel, 'centred' or 'beside' the hero (engine/camera.js)
+  igniteShow: true,      // player preference: a form's full way of lighting its blade, when there is time for it (player/holster.js, data/salutes.js)
   camDist: 1,            // player preference: how far back the play camera rests, a share of the normal distance (engine/camera.js)
   camSway: 0.3,          // player preference: how much the Jedi's camera trails him as he moves (1 = Jedi Academy's, 0 = none)
   skywar: 'auto',   // player preference: how much of the sky battle over a battle world plays (Settings · SKY BATTLE, world/skywar.js)

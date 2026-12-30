@@ -36,6 +36,16 @@ Troopers move with the hero's ground handling and legs, so they read as people r
   pursuit quarry) gets real footwork. The prowl round the ring is the captured walk; the charge is a run. Standing,
   feet stay put and step when the body moves or turns off them. Each foot stands on what is under it and the hips
   sink to the lower one; the body bobs with the stride and leans with acceleration.
+- **A felled foe goes limp** (`enemies/ragdoll.js`, tunables `RAG` in `data/ragdoll.js`): fifteen points held apart by its
+  own bones, let go with the blow's speed and its own. Its knees give, it goes the way it was struck, and comes to rest on
+  whatever is under it. `ragStep` moves the points and puts the root at the hips; anything else may go on moving
+  `e.group` or `e.vel` and the points follow; `ragPose` turns the joints last of all. A cut's own beat
+  (`enemies/defeat.js`: the legs left standing, the reel off a lost arm) comes first. Final bosses, beasts, riders and a
+  body left sitting against a wall don't use it. The joints may never add speed, or a folded body throws itself about.
+- **Bodies stay** (`enemies/fallen.js`, `FALLEN`): a second and a half after it is down a foe leaves `enemies`, so nothing
+  aims at it, counts it or walks round it, but its body lies there. At most 4, 8 or 12 of them by graphics quality; the
+  oldest go first, out of sight if they can. A scene, the hub or a new arena clears them. In co-op the host sends where
+  the hips go and each guest's copy falls round them. Tests: `npm run smoke:deaths`; films: `tools/shots/deaths.mjs`.
 - Jet troopers and leaps hang their legs; knockdowns, ragdolls and get-ups let them go straight.
 - Bosses (`boss/boss.js`, `BOSS_GAIT` in `data/bosses.js`) use the same legs, sized for their 1.4x body (`legScale`).
   They are heavy: slower accel and brake, a slower turn while walking up (his attacks still aim as before), a long pivot,

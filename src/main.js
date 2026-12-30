@@ -95,6 +95,9 @@ import './world/textures.js';
 import { updateAmbient } from './fx/ambient.js';
 import { stepWind, gust, setBreeze } from './fx/wind.js';
 import { updateScorch } from './fx/scorch.js';
+import { updateFallen, clearFallen, mostFallen, FALLEN_NOW } from './enemies/fallen.js';
+import { groundAt } from './world/collision.js';
+import { RAG } from './data/ragdoll.js';
 import { updateSevered, scarBody, severLimbs, applyCuts, placeAt, clearSevered } from './enemies/scars.js';
 import './world/arenas/temple.js';
 import './world/arenas/foundry.js';
@@ -427,6 +430,7 @@ function tick(ts){
   stepWind(fxDt);   // the breeze and the gusts that blow the cloth (fx/wind.js)
   updateScorch(dt);
   updateStrikeFx(dt);   // the trooper's artillery, gunship, breach and ion, yours or a partner's (fx/strikes.js)
+  updateFallen(fxDt);   // the bodies left lying where they fell (enemies/fallen.js)
   updateSevered(fxDt);
   updateParticles(fxDt);
   updateTeamupFx(fxDt);   // a team-up's tracers (game/teamup.js)
@@ -474,6 +478,7 @@ window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: cl
   hazardZones, updateHazardZones, hazardContains, setOverlayState, nav: { NAV, buildNav, updateNav, navSteer, navDist },
   duel: { DUEL, PERFECT, FOE_CUTS, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, farBladeSegment, offBladeSegment, lockPush },
   wood: { woodOn, woodWanted, setWood, woodInfo, sounds: WOOD_S },
+  fallen: { RAG, list: FALLEN_NOW, clear: clearFallen, most: mostFallen, floor: p => groundAt(p.x, p.z, p.y + 0.3) },
   scars: { scarBody, severLimbs, applyCuts, placeAt, clear: clearSevered }, aura: { AURA, state: auraState, clear: clearAura, dread, awed }, rise: riseApi,
   tactics: { RAMP, TROOP_MELEE, TROOP_FIRE, PINCER, ORDERS, GRENADE, LUNGE, tacticsRamp, grenades, pushGrenades, throwGrenade },
   squad: { allies, squadWanted, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef, heroCanGoDown },

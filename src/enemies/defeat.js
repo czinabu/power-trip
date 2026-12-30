@@ -13,6 +13,7 @@ import { G } from '../state.js';
 import { rand, clamp } from '../utils.js';
 import { DEFEAT } from '../data/defeats.js';
 import { dropRifle } from './scars.js';
+import { bladesOf, fit } from '../game/duel-draw.js';
 import { sparks } from '../fx/ink.js';
 import { burst } from '../fx/particles.js';
 import * as THREE from 'three';
@@ -113,7 +114,12 @@ export function defeatLife(e, g, dt){
       const l = Math.hypot(e.vel.x, e.vel.z);
       dropRifle(e, l > 0.3 ? { x: e.vel.x / l, z: e.vel.z / l } : null);
     }
+    e.dying = [u.saber, u.offSaber].flatMap(s => s ? bladesOf(s) : []);
     if (DROID[u.model]) e.throes = { t: 0, next: 0, jx: 0, jz: 0 };
+  }
+  if (e.dying.length){   // his saber goes out as he falls
+    const B = DEFEAT.bladeOut; e.outT = (e.outT || 0) + dt; const k = 1 - (e.outT - B.after) / B.time;
+    if (k < 1) fit(e.dying, Math.max(0, k)); if (k <= 0) e.dying = [];
   }
   const R = e.defeat;
   if (R){

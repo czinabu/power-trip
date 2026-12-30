@@ -80,6 +80,7 @@ import { buildNav } from '../enemies/nav.js';
 import { solidsChanged } from './collision.js';
 import { clearScorch } from '../fx/scorch.js';
 import { clearSevered } from '../enemies/scars.js';
+import { clearFallen } from '../enemies/fallen.js';
 import { buildAir, clearAir } from './air.js';
 import { buildWarfront, clearWarfront, warState } from './warfront.js';
 import { addGiant, clearGiants } from './giants.js';
@@ -158,6 +159,7 @@ export function buildArena(L){
   lamps(1);   // (a fight in the dark gives the last arena's lamps their light back: some of them are shared with this one)
   resetStrikeFx();
   clearScorch();   // last arena's burn marks
+  clearFallen();   // the bodies left lying (enemies/fallen.js)
   clearSevered();  // and any severed arms still lying about
   clearAir();
   clearWarfront();

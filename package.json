@@ -128,6 +128,7 @@
     "smoke:block-dirs": "node tools/smoke/block-dirs.mjs",
     "smoke:foe-swings": "node tools/smoke/foe-swings.mjs",
     "smoke:duel-aim": "node tools/smoke/duel-aim.mjs",
+    "smoke:deaths": "node tools/smoke/deaths.mjs",
     "smoke:kicks": "node tools/smoke/kicks.mjs",
     "smoke:no-shockwaves": "node tools/smoke/no-shockwaves.mjs",
     "smoke:duel-skill": "node tools/smoke/duel-skill.mjs",

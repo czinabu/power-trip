@@ -66,7 +66,7 @@ if (!ONLY || ONLY.includes('friend')){
    the string too, a guard never catches the blade in its wind-up (it is on the wrong side of the cut then), and out of a wind-up
    behind the head the blade comes round by the side that was asked for (data/windups.js) */
 const sides = (form) => {
-  const { G, enemies, player, keys, simWatch } = GAME, n = { cuts: 0, wrong: 0, met: 0, windup: 0, line: 0, round: 0, about: 0 };
+  const { G, enemies, player, keys, simWatch } = GAME, n = { cuts: 0, wrong: 0, met: 0, windup: 0, line: 0, round: 0, about: 0, over: 0 };
   const V = GAME.camera.position.constructor, A = new V(), B = new V(); let was = null;
   G.loadout = [form, null, null]; GAME.switchStance(form, true); G.stance = form;
   let e = null;
@@ -92,8 +92,12 @@ const sides = (form) => {
     const sw = player.swing, on = sw && sw.anim && !sw.riposte && !sw.recoil && !sw.spin && !sw.anim.spin && sw.t / sw.dur >= sw.anim.wind && sw.t / sw.dur <= sw.anim.ts + 0.03;
     if (on){
       GAME.duel.bladeSegment(A, B); player.group.worldToLocal(A); player.group.worldToLocal(B); B.sub(A).normalize();
-      if (was && was.sw === sw && was.z < 0 && B.z >= 0){ n.round++; const x = was.x + (B.x - was.x) * was.z / (was.z - B.z); if ((sw.dir === 'left' && x > 0.15) || (sw.dir === 'right' && x < -0.15)) n.about++; }
-      was = { sw, x: B.x, z: B.z };
+      if (was && was.sw === sw && was.z < 0 && B.z >= 0){ n.round++; const u = was.z / (was.z - B.z), x = was.x + (B.x - was.x) * u, y = was.y + (B.y - was.y) * u;
+        // (the staff now and then comes over the top, more up than sideways: it is turned up on end where its other blade would go through him,
+        // anim/bladeclear.js. One in thirty; with the way round lost, more than half of any form's cuts do)
+        const over = Math.abs(x) <= Math.abs(y); if (over) n.over++;
+        if (!(over && form === 'staff') && ((sw.dir === 'left' && x > 0.15) || (sw.dir === 'right' && x < -0.15))) n.about++; }
+      was = { sw, x: B.x, y: B.y, z: B.z };
     } else was = null;
     if (player.swing && player.swing !== cur){ cur = player.swing; if (!cur.riposte){ n.cuts++; if (cur.dir !== (last === 'a' ? 'left' : 'right')) n.wrong++; } }
   }
@@ -101,7 +105,7 @@ const sides = (form) => {
   T.need(n.cuts > 15 && n.met > 6, 'hardly a cut was made or met: ' + JSON.stringify(n));
   T.need(n.wrong <= n.cuts * 0.05, 'cuts came in from a side you had left: ' + JSON.stringify(n));   // (a press thrown out by a blade's recoil still leaves the odd one)
   T.need(!n.windup, 'a guard caught the blade in its wind-up: ' + JSON.stringify(n));
-  T.need(n.round > 5 && !n.about, 'a blade came round by the wrong side out of its wind-up: ' + JSON.stringify(n));
+  T.need(n.round > 5 && !n.about && n.over <= n.round * 0.25, 'a blade came round by the wrong side out of its wind-up: ' + JSON.stringify(n));
   T.need(!n.line, 'a guard answered a side cut on another line: ' + JSON.stringify(n));
   return n;
 };

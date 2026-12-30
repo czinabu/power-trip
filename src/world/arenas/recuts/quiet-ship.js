@@ -68,7 +68,7 @@ export function buildQuietShip(L){
   wallZ(B1, B2, -DOCK); wallZ(B1, B2, DOCK);
   wallX(-DOCK, -14.4, B2); wallX(-7.6, 7.6, B2); wallX(14.4, DOCK, B2); door(-11, B2, 2.7); door(11, B2, 2.7);
   for (const s of [-1, 1]){
-    K.box(s * 14.5, -9.5, 2.6, 0.9, 1.15, metal); picture(K.deco(new THREE.BoxGeometry(4.6, 0.08, 1.2), screen, s * 14.5, 1.2, -9.5, 0.12)); spot('desk', s * 14.5, 1.2, -9.5);
+    K.box(s * 14.5, -9.5, 2.6, 0.9, 1.15, metal); picture(K.deco(new THREE.BoxGeometry(4.6, 0.08, 1.2), screen, s * 14.5, 1.2, -9.5, 0.12)); spot('console', s * 14.5, 1.2, -9.5);
     for (let i = 0; i < 4; i++){ K.box(s * 20.6, -16.4 + i * 1.9, 0.8, 0.85, 2.7, i % 2 ? wallD : dark); strip(s * 19.78, 2.1, -16.4 + i * 1.9, 0.05, 0.1, 0.9, screen); }
   }
   // (the lift the keeper comes down in: its shaft stands out from the wall between the two doors)

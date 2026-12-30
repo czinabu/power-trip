@@ -24,9 +24,9 @@ async function load(){
     gl.scene.traverse(o => {
       if (!o.isSkinnedMesh) return;
       const [set, key, name, part] = o.name.split('__');
-      const joints = o.skeleton.bones.map(b => b.name), rest = o.skeleton.bones.map(b => b.getWorldPosition(new THREE.Vector3()));
+      const joints = o.skeleton.bones.map(b => set === 'heavy' ? (b.name.startsWith('G_') ? b.name.slice(2) : '-' + b.name) : b.name), rest = o.skeleton.bones.map(b => b.getWorldPosition(new THREE.Vector3()));
       const src = o.geometry.clone(); src.applyMatrix4(o.matrixWorld);
-      (SETS[set] || (SETS[set] = [])).push({ key, name, part, src, joints, rest, soft: ['man', 'woman', 'hand'].includes(set) });
+      (SETS[set] || (SETS[set] = [])).push({ key, name, part, src, joints, rest, soft: ['man', 'woman', 'hand'].includes(set) || key === 'skin' });
     });
   } catch (e){ console.warn('npc.glb did not load; NPCs keep the outfits built in code', e); }
 }

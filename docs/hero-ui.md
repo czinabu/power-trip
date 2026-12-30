@@ -173,6 +173,9 @@ A hub's stations, the galaxy map, the helm, a zone's waystones and the duel ring
 - **The map is the place itself** (`ui/hub-map.js`): each room photographed from straight above with its roof off
   (`src/assets/hub/`), to scale, joined at its doors, with you where you stand. After changing a room or adding one (it needs an
   entry in `data/hub.js`), run `npm run build && node tools/shots/hub-plans.mjs`. A room with no picture shows as a plain floor.
+- **M at home is one room, close up** (`ui/area-map.js` `roomPanel`): the same photograph, large, with its stations and doors
+  named on it, and a small plan of the hub beside it to look into the other rooms. Click in the room for a waypoint. In the temple
+  that works in any joined room; elsewhere only in the room you are in, because the others are not loaded.
 - `node tools/shots/hub-panels.mjs [outDir] [heroes]` takes a picture of every one (`PHONE=1` sideways, `PHONE=up` upright).
 
 ![The temple map before and after](screenshots/hub-map-before-after.jpg)

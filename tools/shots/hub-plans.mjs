@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE HUB MAP'S PICTURES (src/assets/hub/<layout>.webp): every room of every hub photographed from straight above with its roof
-// off, everything in it restored. The hub map lays them out (src/ui/hub-map.js). Run it again when a room changes or is added.
+// off, everything in it restored. The hub map lays them out (src/ui/hub-map.js), and M shows one of them close up (src/ui/area-map.js). Run it again when a room changes or is added.
 //   npm run build && node tools/shots/hub-plans.mjs [jedi,mando,trooper] [out folder]      (ONLY=tyHall,mfForge PW_CHROMIUM=…)
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'url';
@@ -20,7 +20,7 @@ for (const hero of heroes){
     for (const h of ['temple', 'kamino', 'covert']) o['sw_hubwelcome_' + h] = '1';
     for (const k in o) localStorage.setItem(k, o[k]);
   });
-  await page.goto(new URL('dist/index.html', root).href);
+  await page.goto(new URL('dist/index.html', root).href + '?legacyTemple');   // (the temple a room at a time: joined up, the sun's shadows only reach part of a room)
   await page.waitForFunction(() => window.GAME && GAME.G && GAME.gfx && GAME.gfx.composer);
   await page.evaluate((hero) => {
     GAME.gfx.composer.render = () => {};   // (only the pictures are drawn)
@@ -34,17 +34,18 @@ for (const hero of heroes){
   for (const [w, level] of await page.evaluate(() => Object.entries(GAME.hub.wings).map(([w, W]) => [w, { arena: W.level.arena, layout: W.level.layout }]))){
     if (only && !only.includes(level.layout)) continue;
     if (await page.evaluate(() => GAME.G.hubWing) !== w){ await page.evaluate((w) => GAME.hub.goWing(w), w); await home(w); }
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(1500);
     const url = await page.evaluate(({ span, cut }) => {
       const { renderer, scene, composer } = GAME.gfx, Cam = composer.passes.map(q => q.camera).find(c => c && c.isPerspectiveCamera).constructor;
-      const UP = 1000, S = 1024, cam = new Cam(2 * Math.atan(span / 2 / UP) * 180 / Math.PI, 1, UP - cut, UP + 100);   // (so far up that it sees straight down everywhere)
+      const UP = 1000, S = 2048, cam = new Cam(2 * Math.atan(span / 2 / UP) * 180 / Math.PI, 1, UP - cut, UP + 100);   // (so far up that it sees straight down everywhere)
       cam.position.set(0, UP, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
       const fog = scene.fog, pr = renderer.getPixelRatio(), size = renderer.getSize({ set(x, y){ this.x = x; this.y = y; return this; } }), me = GAME.player.group;
+      const fx = []; scene.traverse(o => { if (o.isPoints && o.visible) fx.push(o); }); for (const o of fx) o.visible = false;   // (the dust in the air is sized for an eye in the room)
       scene.fog = null; me.visible = false; renderer.setPixelRatio(1); renderer.setSize(S, S, false); renderer.setRenderTarget(null);
       renderer.render(scene, cam);
       const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = S / 2;
       g.imageSmoothingQuality = 'high'; g.filter = 'brightness(1.1) contrast(1.08) saturate(1.25)'; g.drawImage(renderer.domElement, 0, 0, S / 2, S / 2);
-      renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); scene.fog = fog; me.visible = true;
+      renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); scene.fog = fog; me.visible = true; for (const o of fx) o.visible = true;
       return c.toDataURL('image/webp', 0.8);
     }, { span: planSpan(level), cut: planCut(level) });
     const px = Buffer.from(url.split(',')[1], 'base64');

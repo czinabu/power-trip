@@ -72,6 +72,8 @@ const step = (moves) => {
     const n = { swings: 0, hit: 0, open: 0, landed: 0 };
     const e = T.duellist({ hpMul: 1 }); e.aiHold = false; e.dp.dodge = e.dp.feint = e.dp.delay = e.dp.thrust = e.dp.chain = 0; e.champion = true;
     for (let i = 0; i < 6; i++){
+      // (whole again, or the punishing kills it before its six are done; and facing him: still turning, its aim can lock on the very spot he steps to)
+      e.hp = e.maxHp; e.group.rotation.y = Math.PI;
       player.hp = 100; e.breath = e.breathMax; e.posture = 0; T.put(0, 0); e.group.position.set(0, 0, 2.2); e.token = null; e.tokenRest = 0; e.measT = 0; player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0);
       T.tough = true; const on = T.until(() => { player.hp = 100; const p = e.group.position; G.yaw = Math.atan2(p.x - T.P().x, p.z - T.P().z); return e.state === 'windup' && e.plan && e.st > 0.4; }, 900); T.tough = false;
       if (!on) continue;

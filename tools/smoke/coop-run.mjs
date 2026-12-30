@@ -159,8 +159,10 @@ try {
   await guest.waitForFunction(() => GAME.enemies.some(e => e.aimLine && e.aimLine.visible && e.lungeLine && e.lungeLine.visible), null, poll);
   await host.evaluate(() => clearInterval(window.__lines));
   // the partner's shots are drawn on the other screen
-  await host.evaluate(() => GAME.spawnBlasterBolt(new GAME.camera.position.constructor(0, 1.5, 0), new GAME.camera.position.constructor(1, 0, 0), 5, 0x66ccff, 1, {}));
+  // (shot after shot, until one is seen: a single one can have hit something before the guest's screen is looked at)
+  await host.evaluate(() => { window.__shots = setInterval(() => GAME.spawnBlasterBolt(new GAME.camera.position.constructor(0, 1.5, 0), new GAME.camera.position.constructor(1, 0, 0), 5, 0x66ccff, 1, {}), 300); });
   await guest.waitForFunction(() => GAME.bolts.some(b => b.ghost), null, poll);
+  await host.evaluate(() => clearInterval(window.__shots));
   // LIGHT AND DARK (game/alignment.js): a duellist the host beats yields on both screens, the guest spares it, and the
   // mercy moves the guest's own meter, not the host's
   {

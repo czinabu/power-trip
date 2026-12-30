@@ -164,7 +164,8 @@ const standby = () => {
   const { G, enemies, player, simWatch } = GAME, n = { finishers: 0, reached: 0, blocked: 0 };
   G.loadout = ['shien', null, null]; GAME.switchStance('shien', true); G.stance = 'shien';
   simWatch.guard = (e, res) => { if (player.swing && player.swing.finBeat){ n.reached++; if (res === 'block') n.blocked++; } };
-  for (let i = 0; i < 10; i++){
+  // (until five have swept over the one standing by: which finisher comes is chance, and not all of them reach that far)
+  for (let i = 0; i < 30 && (i < 10 || n.reached < 5); i++){
     T.clear(); T.step(40); T.put(0, 0); G.yaw = 0; G.pitch = 0;
     for (const x of [0, 1.1]) GAME.spawnEnemy('acolyte', T.P().clone().set(x, 0, 2.4), {});
     const [a, b] = enemies.slice(-2);

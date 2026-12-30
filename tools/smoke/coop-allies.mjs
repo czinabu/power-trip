@@ -25,7 +25,9 @@ try {
   await host.evaluate(() => { C.A.hp = C.A.maxHp; C.A.flameAt = 0; C.foe1(3); });
   await until(guest, () => C.saw.flame, 25, 'the flame on the guest\'s screen'); console.log('ok   the guest sees the flame');
   await host.evaluate(() => { C.keep.clear(); for (const a of GAME.squad.allies) a.jumpAt = 0; const p = C.P(); C.at0 = p.clone(); const r = GAME.navRoute ? [[14, 0], [-14, 0], [0, 14], [0, -14]].map(([x, z]) => GAME.navRoute(p.x, p.z, p.x + x, p.z + z, 0, 60000)).find(q => q && q.length) : null; const e = r ? r.at(-1) : [p.x + 12, p.z]; C.put(e[0], e[1]); });
-  await until(guest, () => C.saw.jet, 25, 'the jump on the guest\'s screen'); console.log('ok   the guest sees the jump');
+  // (there and back again until one is seen: a jump is over in under a second, and a slow machine can miss the only one)
+  await host.evaluate(() => { const far = C.P().clone(); let n = 0; C.hops = setInterval(() => { for (const a of GAME.squad.allies) a.jumpAt = 0; const to = n++ % 2 ? far : C.at0; C.put(to.x, to.z); }, 5000); });
+  await until(guest, () => C.saw.jet, 25, 'the jump on the guest\'s screen'); await host.evaluate(() => { clearInterval(C.hops); }); console.log('ok   the guest sees the jump');
   await host.evaluate(() => { const e = C.foe1(8); const a = C.A; a.hp = a.maxHp * 0.29; a.fallRest = 0; GAME.squad.hurtAlly(a, 1, e.group.position); });
   await until(guest, () => C.saw.fall, 10, 'dropping back on the guest\'s screen'); const l = await guest.evaluate(() => C.saw.fall);
   need(l === 'FALLING BACK', 'the guest\'s HUD says ' + l); console.log('ok   the guest reads FALLING BACK');

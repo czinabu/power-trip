@@ -69,6 +69,8 @@ const WINDS = { coil: 1, bite: 1, paw: 1, charge: 1, toss: 1, swipe: 1, slam: 1 
 /* ---------- who it is after ---------- */
 const packOf = (e) => enemies.filter(o => !o.dead && o.t === e.t && o.pack === e.pack);
 const fair = (o) => !o.dead && !o.converted && o.state !== 'spawn' && !o.t.beast && !o.t.fly && !o.champion && !o.fin && !o.warbringer && !o.yielding && o.ward == null && !o.dmgRule && !o.veil;
+// a trapper's own (enemies/ways/trapper.js): while he is up it goes for heroes and theirs, and leaves his people be
+const led = (e) => !!e.master && !e.master.dead;
 const alive = (T) => !!T && (T.kind === 'hero' ? huntable(T.o) : T.kind === 'ally' ? T.o.hp > 0 && T.o.state !== 'down' && allies.includes(T.o) : fair(T.o) && enemies.includes(T.o));
 const soothed = (e) => (e.sootheT || 0) > G.gt;
 const as = (kind, o) => ({ kind, o, pos: kind === 'hero' ? o.pos : o.group.position, r: 0.45 });
@@ -87,12 +89,12 @@ function pick(e, sight, from = e.group.position){
     for (const p of players) if (huntable(p)) see('hero', p, p.pos, WILD.hero);
     for (const a of allies) if (a.hp > 0 && a.state !== 'down' && !a.held && !a.up) see('ally', a, a.group.position, WILD.hero * 0.5);
   }
-  for (const o of enemies) if (fair(o)) see('foe', o, o.group.position, 0);
+  if (!led(e)) for (const o of enemies) if (fair(o)) see('foe', o, o.group.position, 0);
   return best ? as(best, who) : null;
 }
 /* somebody did this to it: remember him (beasts/hurt.js) */
 export function wrong(e, kind, o){
-  const M = mind(e);
+  const M = mind(e); if (kind !== 'foe' && e.freed) return; if (kind === 'foe' && led(e)) return;   // (one let out of a cage knows who did it)
   if (kind !== 'foe') e.sootheT = 0;
   M.grudge = o; M.grudgeT = G.gt; M.mad = G.gt; M.look = 0;
   if (e.t.body !== 'hound' && (!M.tgt || M.tgt.o !== o) && !BUSY[M.do] && o) M.tgt = as(kind, o);

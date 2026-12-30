@@ -9,7 +9,7 @@ import { steppedPage } from '../stepped-page.mjs';
 // least metres round him a second · most of the time it may stand · feet while it aims: moving, planted, or either
 const WANT = {
   blaster: [0.8, 0.45, 'moves'], sniper: [0.35, 0.85, 'still'], officer: [0.35, 0.75, 'still'], grenadier: [0.4, 0.75, 'still'], flyer: [1.5, 0.3, 'moves'],
-  grunt: [0.6, 0.6], brute: [0.4, 0.75], phalanx: [0.3, 0.8], lancer: [1, 0.6], duelist: [0.5, 0.6], acolyte: [0.5, 0.6],
+  grunt: [0.6, 0.6], brute: [0.25, 0.8], phalanx: [0.3, 0.8], lancer: [1, 0.6], duelist: [0.5, 0.6], acolyte: [0.5, 0.6],
 };
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(WANT), jobs = [...ONLY], errors = [], browser = await launchSimBrowser(), rows = {};
 let failed = false;

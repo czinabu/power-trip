@@ -44,7 +44,7 @@ const CLOTHES = ['legs', 'waist', 'torso', 'arms', 'robe', 'neck', 'guard', 'tal
 const leftOff = (hero, PARTS) => BODY.trial ? Object.keys(PARTS).filter(s => !BARE.includes(s)) : hero.headOnly ? CLOTHES : hero.bareHead ? HELMET : [];
 // (look.mando.plain, a child's: the hero's own suit is only as much cloth as shows between plates, moulded to them. With no plate it
 // is the shared body in the suit's cloth, smooth from neck to boot, and cut off inside the boots so no calf comes through them)
-const BARE = ['helmet', 'head', 'face', 'hair', 'beard', 'marks', 'eyes'], PLAIN = { skin: 0, shirt: 0x9d9484, trousers: 0x4a4a50 };   // (?body=new and ?body=plain: what each hero keeps of his own over the plain body, and its clothes)
+const BARE = ['helmet', 'head', 'face', 'hair', 'beard', 'marks', 'eyes'], PLAIN = { skin: 0, shorts: 0x2b2b30 };   // (?body=new and ?body=plain: what each hero keeps of his own over the plain body, and its shorts)
 let _plainGeo = null, _headGeo = null;
 function plainGeo(geo){
   if (_plainGeo) return _plainGeo;

@@ -1,9 +1,9 @@
 # POWER TRIP (c) 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 # THE NEW HERO BODY: a man built straight at the game's own proportions (rig.js DIM), so nothing has to be stretched as
-# it loads (body.py's is modelled on BUILT and reshaped by model/proportion.js). MakeHuman's average man, scaled to the
+# it loads (body.py's is modelled on BUILT and reshaped by model/proportion.js). MakeHuman's muscular man, scaled to the
 # hero's height, already has his joints within a few centimetres of the rig's; this moves them onto it exactly, fills
 # the ribs and back out under the broad shoulders, keeps a man's own hips, and skins him to the rig's joints and to
-# helper joints that follow them (model/body.js HELPERS). Shown by ?body=new, in plain clothes, beside ?body=plain.
+# helper joints that follow them (model/body.js HELPERS). Shown by ?body=new, in shorts, beside ?body=plain.
 #   python tools/blender/hero_body.py -- <folder> [out.glb]
 # <folder>: MakeHuman's base.npz, targets.npz and default_weights.mhw (README.md says where they come from)
 import sys, os, json
@@ -19,13 +19,15 @@ def step(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 *
 
 # ---------- 1. HIS SHAPE: every number to tune is here (metres in the rig's frame; the hero stands 2.246 tall) ----------
 HEIGHT = 2.246
-MUSCLE, WEIGHT = 0.8, 0.5                      # 0..1, 0.5 the average man
-DETAIL = {'torso/torso-vshape-incr': 0.5, 'torso/torso-muscle-pectoral-incr': 0.4, 'torso/torso-muscle-dorsi-incr': 0.55, 'stomach/stomach-pregnant-decr': 0.2}
+MUSCLE, WEIGHT = 1.0, 0.5                      # 0..1, 0.5 the average man
+DETAIL = {'torso/torso-vshape-incr': 0.6, 'torso/torso-muscle-pectoral-incr': 0.6, 'torso/torso-muscle-dorsi-incr': 0.6, 'stomach/stomach-pregnant-decr': 0.3, 'stomach/stomach-tone-incr': 1.0,
+          **{f'armslegs/{s}-{k}-muscle-incr': w for s in 'lr' for k, w in (('upperarm', 0.6), ('upperarm-shoulder', 0.7), ('lowerarm', 0.6), ('upperleg', 0.5), ('lowerleg', 0.6))}}
 WIDE = ([1.0, 1.17, 1.33, 1.5, 1.65, 1.75, 1.85], [1.03, 1.03, 0.98, 1.1, 1.2, 1.18, 1.0])   # the trunk's width by height
 BACK = ([0.9, 1.1, 1.35, 1.6, 1.8, 1.95], [0, -0.022, -0.045, -0.03, -0.012, 0])            # ...and how far it sits back over the joints
 TRAP, TIP, DRAWN = 0.0, 0.045, 0.008         # the slope from the neck, the shoulder's tip let down, and drawn in
 HAND, FOOT = 0.94, 0.95
-ARM = 1.06                                     # how thick his arms are, against MakeHuman's man
+RELIEF, GROOVE = 0.6, 0.45                     # how much further his muscles stand out than MakeHuman models them, and how dark the hollows between them are painted
+ARM = 1.13                                     # how thick his arms are, against MakeHuman's man
 # the rig's joints at rest (rig.js DIM and buildRig: keep them the same)
 DIM = dict(hipY=1.225, hipX=0.105, thigh=0.54, shin=0.505, torsoY=0.11, chestY=0.17, headY=0.505, shX=0.288, shY=0.32, upper=0.37, fore=0.325)
 CHEST = DIM['hipY'] + DIM['torsoY'] + DIM['chestY']
@@ -63,8 +65,8 @@ def bone(h, t, gh, gt, thick=1.0):             # carries a limb from its own two
 def trunk(Q):
     y = np.interp(Q[:, 1], [J['l-upper-leg'][1] - 0.3, J['l-upper-leg'][1], J['l-shoulder'][1], 3], [G['hipR'][1] - 0.3, G['hipR'][1], G['shR'][1] - 0.04, 3])
     return np.stack([Q[:, 0] * np.interp(y, *WIDE), y, Q[:, 2] + np.interp(y, *BACK)], 1)
-collar, skull = A3([0, 1.922, 0]), A3([0, 2.06, 0.045])
-MOVE = {'trunk': trunk, 'neck': bone(J['neck'], J['head'], collar, skull), 'head': lambda Q: Q - J['head'] + skull}
+collar, skull = A3([0, 1.922, -0.024]), A3([0, 2.06, 0.036])
+MOVE = {'trunk': trunk, 'neck': bone(J['neck'], J['head'], collar, skull, 1.1), 'head': lambda Q: Q - J['head'] + skull}
 # HE IS SHAPED WITH HIS ARMS HALF OUT, as MakeHuman's man stands: with them down at his sides (the rig's rest) the armpits are
 # folded shut, and open torn when an arm goes up. P holds the joints in that stance and BACK_TO how each limb turns from it to the
 # rig's rest; to_rest() below carries the finished pieces there, by just the turns the game will undo
@@ -132,6 +134,13 @@ x, y = np.abs(X[:, 0]), X[:, 1].copy()
 X[:, 1] += TRAP * step(0.05, 0.1, x) * (1 - step(0.14, 0.25, x)) * step(1.8, 1.88, y) - TIP * step(0.08, 0.32, x) * step(1.6, 1.8, y)
 X[:, 0] *= 1 - DRAWN * step(0.27, 0.345, x) * step(1.6, 1.72, y)
 
+# his muscles, drawn out: what stands proud of a smoothed him stands prouder, and what lies between them is painted darker (as every outfit's folds are)
+calm = 1 - step(0.03, 0.055, np.hypot(np.abs(X[:, 0]) - 0.125, X[:, 1] - 1.67)); calm *= X[:, 2] > 0.03; X += (smooth(X, 6) - X) * calm[:, None]   # (the points of his chest: too small to draw at this size)
+flesh = 1 - np.clip(smooth(sum(w for q, w in PART.items() if q[:4] in ('hand', 'foot', 'head', 'neck'))[:, None], 3)[:, 0] * 1.5, 0, 1)
+proud = sum(((X - smooth(X, n)) * normals(smooth(X, 4))).sum(1) for n in (6, 16)) / 2; proud -= smooth(proud[:, None], 40)[:, 0]
+X += normals(smooth(X, 2)) * (proud * RELIEF * flesh * (0.55 + 0.45 * step(0.9, 1.2, X[:, 1])))[:, None]
+SHADE = 0.5 + 0.5 * GROOVE * np.clip(smooth(proud[:, None], 1)[:, 0] / 0.006, -1, 0.35) * flesh
+
 # ---------- 4. WHAT EACH POINT FOLLOWS: the rig's joints, and the helpers between them ----------
 def joint(b):
     sd = 'R' if b.endswith('.L') else 'L' if b.endswith('.R') else ''; n = b.split('.')[0]
@@ -172,15 +181,22 @@ for _, sd, s in SIDES:
     spread(a + '.el', [a + '.el', a + '.tw1', a + '.tw2'], along(P['el' + sd], P['wr' + sd]) * 2)
     spread(a + '.sh', [a + '.up1', a + '.up2', a + '.sh'], (along(P['sh' + sd], P['el' + sd]) - 0.1) / 0.6 * 2)
 
-# ---------- 5. PLAIN CLOTHES: a close shirt and trousers, cut from him and let out, with the skin under them taken away ----------
-N = normals(X); limb = lambda p: sum(w for k, w in PART.items() if k[:len(p)] == p)
-calm = smooth(X, 9); Nc = normals(calm)
-SLEEVE, HEM, BELT, CUFF = 0.56, 1.17, 1.2, 0.17
-ROUND = 1 + 1.4 * (0.34 - smooth((PART['neck'] + PART['head'])[:, None], 5)[:, 0])   # the neckline: 1 on a ring round the root of the neck, more outside it
-sleeve = np.zeros(len(V))                      # how far down an arm each point is (0: not on one; the muscle under the armpit moves with the arm, but is no part of it)
-for _, sd, s in SIDES:
-    a, d = P['sh' + sd], (P['el' + sd] - P['sh' + sd]) / DIM['upper']; t = (X - a) @ d; off = np.linalg.norm(X - a - t[:, None] * d, axis=1); past = limb('fore' + sd) + limb('hand' + sd) > 0.5
-    on = (limb('upper' + sd) > 0.5) & (off < 0.095) | past; sleeve[on] = np.maximum(t[on] / DIM['upper'], 0); sleeve[past] = np.maximum(sleeve[past], 1)
+# ---------- 5. HIS SHORTS: cut from him and let out ----------
+N = normals(X); calm = smooth(X, 9); Nc = normals(calm); limb = lambda p: sum(w for k, w in PART.items() if k[:len(p)] == p)
+BELT, HEM = 1.235, 0.985
+
+# his belly, carved finer than MakeHuman's points can hold: the line down the middle, the three across it, the two that bound them, and the ribs' teeth at his sides
+ROWS, CARVE = (1.375, 1.46, 1.54), 0.006
+def carve(p):                                  # how deep a groove runs through this point, 0..1
+    x, y, z = abs(p[0]), p[1], p[2]
+    if z < 0.02 or not 1.2 < y < 1.72: return 0.0
+    dip = lambda d, w: np.exp(-(d / w) ** 2); side = np.interp(y, [1.22, 1.32, 1.42, 1.52, 1.62], [0.05, 0.072, 0.086, 0.094, 0.1])
+    span = step(1.22, 1.3, y) * (1 - step(1.58, 1.64, y))
+    g = dip(x, 0.009) * span * 0.9 + dip(x - side, 0.013) * span * 0.8
+    for r in ROWS: g = max(g, dip(y - r - 0.12 * max(0, x - 0.03), 0.0085) * (1 - step(side - 0.012, side + 0.006, x)) * step(0.004, 0.02, x) * 0.85)
+    for i in range(3):                         # (each tooth runs down and forward)
+        g = max(g, dip((y - 1.475 - 0.052 * i) - 0.7 * (x - 0.13), 0.009) * step(0.112, 0.128, x) * (1 - step(0.16, 0.185, x)) * 0.6)
+    return float(min(1, g))
 
 # ---------- 6. from the stance he was shaped in to the rig's rest ----------
 from mathutils import Matrix, Quaternion
@@ -236,64 +252,46 @@ bpy.ops.object.mode_set(mode='OBJECT')
 JW = [n for n, *_ in JOINTS]; assert not set(W) - set(JW), set(W) - set(JW)
 MW = np.stack([get(n) for n in JW], 1); order = np.argsort(-MW, 1)[:, :4]
 TOP = np.take_along_axis(MW, order, 1); TOP /= np.maximum(TOP.sum(1, keepdims=True), 1e-9)
-def piece(name, pts, faces, cuts=(), hem=0.0):
-    """cuts: (point, normal, which faces it may cut): what lies on the normal's side goes. hem: how far the cut edge turns in"""
+def piece(name, pts, faces, cuts=(), hem=0.0, where=lambda c: True, fine=False):
+    """cuts: (point, normal): what lies on the normal's side goes (where: only of these faces). fine: his belly is cut finer and carved. hem: how far the cut edge turns in"""
     use = np.unique(faces); to = {o: i for i, o in enumerate(use)}
     me = bpy.data.meshes.new(name); me.from_pydata([B(pts[i]) for i in use], [], [[to[i] for i in f] for f in faces]); me.update()
     ob = bpy.data.objects.new(name, me); scene.collection.objects.link(ob); vg = [ob.vertex_groups.new(name=n) for n in JW]
     for i, o in enumerate(use):
         for j, w in zip(order[o], TOP[o]):
             if w > 1e-4: vg[j].add([i], float(w), 'REPLACE')
-    bm = bmesh.new(); bm.from_mesh(me); tag = bm.faces.layers.int.new('arm')
-    for f, src in zip(bm.faces, faces): f[tag] = int(max(sleeve[src]) > 0.3)
-    for co, no, where in cuts:
-        fs = [f for f in bm.faces if where(f.calc_center_median(), f[tag])]
+    bm = bmesh.new(); bm.from_mesh(me); cl = bm.verts.layers.float_color.new('shade')
+    for v, o in zip(bm.verts, use): v[cl] = (SHADE[o], 0.5, 0.5, 1)
+    if fine:
+        front = [f for f in bm.faces if all(v.co.y < -0.01 and 1.2 < v.co.z < 1.74 and abs(v.co.x) < 0.22 for v in f.verts)]
+        bmesh.ops.subdivide_edges(bm, edges=list({e for f in front for e in f.edges}), cuts=2, use_grid_fill=True, smooth=0.6); bm.normal_update()
+        for v, n in [(v, v.normal.copy()) for v in bm.verts]:
+            g = carve((v.co.x, v.co.z, -v.co.y))
+            if g > 0.01: v.co -= n * g * CARVE; v[cl] = (max(0.18, v[cl][0] - 0.2 * g), 0.5, 0.5, 1)
+    for co, no in cuts:
+        fs = [f for f in bm.faces if where(f.calc_center_median())]
         geom = list({v for f in fs for v in f.verts}) + list({e for f in fs for e in f.edges}) + fs
         bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=B(co), plane_no=B(no), clear_outer=True)
     loops = [e for e in bm.edges if e.is_boundary]; print('  ', name, len(bm.verts), 'points,', len(loops), 'open edges')
     if hem:
         bm.normal_update(); edge = [e for e in bm.edges if e.is_boundary]; new = bmesh.ops.extrude_edge_only(bm, edges=edge)['geom']
         for v in [g for g in new if isinstance(g, bmesh.types.BMVert)]: v.co -= v.normal * hem
-    bm.normal_update(); shade = [A3([v.normal.x, v.normal.z, -v.normal.y]) for v in bm.verts]   # (lit as he stands in the stance: at rest the armpits are folded)
+    bm.normal_update(); lit = [A3([v.normal.x, v.normal.z, -v.normal.y]) for v in bm.verts]   # (lit as he stands in the stance: at rest the armpits are folded)
     nl = bm.verts.layers.float_vector.new('_NRM'); dl = bm.verts.layers.deform.active or bm.verts.layers.deform.verify()
-    for v, n in zip(bm.verts, shade):
+    for v, n in zip(bm.verts, lit):
         top = sorted(v[dl].items(), key=lambda e: -e[1])[:4]; tot = sum(w for _, w in top); v[dl].clear()
         for g, w in top: v[dl][g] = w / tot
         q, M = to_rest(A3([v.co.x, v.co.z, -v.co.y]), [(JW[g], w / tot) for g, w in top]); v.co = B(q); v[nl] = Vector(unit(np.linalg.solve(M, n)))
-    bm.to_mesh(me); bm.free()
+    bm.to_mesh(me); bm.free(); me.color_attributes.active_color_index = 0; me.color_attributes.render_color_index = 0
     ob.modifiers.new('rig', 'ARMATURE').object = rig; ob.parent = rig; return ob
-inarm = lambda sd: (lambda c, arm, s=(1 if sd == 'R' else -1): arm and c.x * s > 0)
-shirtF = SKIN[(X[SKIN][:, :, 1].min(1) > HEM - 0.13) & (sleeve[SKIN].min(1) < SLEEVE + 0.06) & (X[SKIN][:, :, 1].max(1) < 2.0) & (ROUND[SKIN].max(1) > 1)]
-slack = 0.007 + 0.006 * step(1.45, 1.2, X[:, 1])
-legP = calm + Nc * (np.maximum(0, ((X - calm) * Nc).sum(1)) + 0.005 + 0.006 * step(0.9, 0.2, X[:, 1]))[:, None]
-low = step(1.45, 1.3, X[:, 1])[:, None]; loose = smooth(X, 22) * (1 - low) + smooth(X, 30) * low; Nl = normals(loose)   # (cloth spans the hollows)
-shirtP = loose + Nl * (np.maximum(0, ((X - loose) * Nl).sum(1)) + slack)[:, None]
-shirtP = smooth(shirtP, 2)
-for under_, by in ((X, 0.004), (legP, 0.009)): shirtP += Nl * np.maximum(0, ((under_ - shirtP) * Nl).sum(1) + by)[:, None]   # (it lies over his skin and over the trousers)
-rim, to = np.zeros((len(V), 3)), np.zeros(len(V))                     # (the points just inside the ring slide out onto it)
-for a, b in np.concatenate([EDGES, EDGES[:, ::-1]]):
-    if ROUND[a] < 1 <= ROUND[b]: t = (1 - ROUND[a]) / (min(ROUND[b], 3) - ROUND[a]); rim[a] += shirtP[a] + (shirtP[b] - shirtP[a]) * t; to[a] += 1
-shirtP[to > 0] = (rim / np.maximum(to, 1)[:, None])[to > 0]
-ring = to > 0; pairs = EDGES[ring[EDGES].all(1)]                        # (and the ring is drawn smooth)
-for _ in range(6):
-    near = np.zeros((len(V), 3)); n = np.zeros(len(V))
-    for a, b in ((0, 1), (1, 0)): np.add.at(near, pairs[:, a], shirtP[pairs[:, b]]); np.add.at(n, pairs[:, a], 1)
-    k = n > 1; shirtP[k] += 0.5 * (near[k] / n[k][:, None] - shirtP[k])
-shirtF = shirtF[((ROUND >= 1) | (to > 0))[shirtF].all(1)]
-cutsS = [(A3([0, HEM, 0]), A3([0, -1, 0]), lambda c, arm: not arm)]
-for _, sd, s in SIDES:
-    d = (P['el' + sd] - P['sh' + sd]) / DIM['upper']; cutsS.append((P['sh' + sd] + d * DIM['upper'] * SLEEVE, d, inarm(sd)))
-shirt = piece('new__shirt', shirtP, shirtF, cutsS, 0.012)
-legF = SKIN[((PART['trunk'] + limb('thigh') + limb('shin') + limb('foot'))[SKIN].min(1) > 0.5) & (X[SKIN][:, :, 1].min(1) > CUFF - 0.06) & (X[SKIN][:, :, 1].max(1) < BELT + 0.06)]
-trousers = piece('new__trousers', legP, legF, [(A3([0, BELT, 0]), A3([0, 1, 0]), lambda c, arm: True), (A3([0, CUFF, 0]), A3([0, -1, 0]), lambda c, arm: True)], 0.012)
-under = np.zeros(len(V), bool)
-y, z = X[:, 1], X[:, 2]; low = limb('thigh') + limb('shin') + limb('foot')
-under |= (low > 0.5) & (y > CUFF + 0.04)
-under |= y > G['head'][1] + 0.12              # (his head is the hero's own, or a helmet: only the neck is made here)
-under |= ((PART['trunk'] + limb('clav') + limb('upper')) > 0.5) & (sleeve < SLEEVE - 0.12) & (y > 0.9) & (ROUND > 1.3)
-skin = piece('new__skin', X, SKIN[~under[SKIN].all(1)], [(A3([0, G['head'][1] - 0.055, 0]), A3([0, 1, 0.25]), lambda c, arm: c.z > 1.9)])
+shortsP = calm + Nc * (np.maximum(0, ((X - calm) * Nc).sum(1)) + 0.006 + 0.004 * step(1.1, 0.98, X[:, 1]))[:, None]
+arms = limb('upper') + limb('fore') + limb('hand') + limb('clav'); y = X[:, 1]
+shortsF = SKIN[(arms[SKIN].max(1) < 0.5) & (y[SKIN].min(1) > HEM - 0.08) & (y[SKIN].max(1) < BELT + 0.08)]
+piece('new__shorts', shortsP, shortsF, [(A3([0, BELT, 0]), A3([0, 1, 0])), (A3([0, HEM, 0]), A3([0, -1, 0]))], 0.012)
+under = (arms < 0.5) & (y > HEM + 0.05) & (y < BELT - 0.05) | (y > G['head'][1] + 0.12)     # (the skin under them; and his head is the hero's own, or a helmet: only the neck is made here)
+piece('new__skin', X, SKIN[~under[SKIN].all(1)], [(A3([0, G['head'][1] - 0.055, 0]), A3([0, 1, 0.25]))], where=lambda c: c.z > 1.9, fine=True)
 print('BODY', len(USED), 'verts; joints', len(JW)); w = PART['trunk'] + limb('thigh') > 0.5
 for y0 in (1.05, 1.15, 1.25, 1.35, 1.5, 1.65, 1.75): m = np.isin(np.arange(len(V)), USED) & (np.abs(X[:, 1] - y0) < 0.012); print(f'  at {y0}: trunk {2 * np.abs(X[m & w][:, 0]).max() / HEIGHT:.3f} of his height, with the arms {2 * np.abs(X[m][:, 0]).max() / HEIGHT:.3f}')
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_normals=False, export_texcoords=False, export_vertex_color='NONE', export_materials='NONE', export_skins=True, export_animations=False, export_yup=True, export_attributes=True)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_normals=False, export_texcoords=False, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_materials='NONE', export_skins=True, export_animations=False, export_yup=True, export_attributes=True)
 print('->', OUT, os.path.getsize(OUT))

@@ -30,9 +30,9 @@ const PRIZES = { jedi: [jediPrizesUrl, jediArmourUrl], mando: [mandoPrizesUrl], 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 export const BODY = { on: Q.get('body') !== 'old', bare: Q.get('body') === 'bare', data: null };   // bare: the body alone, no outfit (pose checks)
 
-/* ?body=new: the NEW BODY on trial (tools/blender/hero_body.py), in plain clothes under each hero's own head or helmet. It is built at the
+/* ?body=new: the NEW BODY on trial (tools/blender/hero_body.py), in shorts under each hero's own head or helmet. It is built at the
    game's own proportions, so it isn't reshaped as it loads, and has a few more helper joints than the outfits (HELPERS).
-   ?body=plain: today's body in the same plain clothes, to hold the two against each other */
+   ?body=plain: today's body in the same shorts, to hold the two against each other */
 BODY.trial = ['new', 'plain'].find(v => v === Q.get('body')) || '';
 
 const key = (x, y, z) => Math.round(x * 1e4) + ',' + Math.round(y * 1e4) + ',' + Math.round(z * 1e4);
@@ -165,7 +165,7 @@ async function load(){
       return { hero, mat, piece, slot: slot || null, variants: vars ? vars.split('+') : [], also: also ? { slot: also[0], variants: also[1].split('+') } : null, when: when || null, ...take(m, hero) };
     });
     let plain = null;
-    if (BODY.trial === 'plain') plain = dressPlain(without([...ends.filter(n => !/ank$/.test(n)), head], rest[joints.indexOf(head)].y + 0.02), B.W, joints, rest);
+    if (BODY.trial === 'plain') plain = dressPlain(without([...ends.filter(n => !/ank$/.test(n)), head], rest[joints.indexOf(head)].y + 0.02), B.W, joints);
     if (BODY.trial === 'new'){
       const f = await new GLTFLoader().loadAsync(newUrl); plain = []; f.scene.updateMatrixWorld(true);
       f.scene.traverse(o => { if (o.isSkinnedMesh) plain.push({ piece: o.name.split('__')[1], ...take(o, 'jedi', true) }); });
@@ -274,15 +274,11 @@ function newHelpers(R, group, made){
     };
   }
 }
-/* today's body cut into a shirt, trousers and bare skin, about where the new one's clothes end */
-function dressPlain(geo, W, joints, rest){
-  const at = n => rest[joints.findIndex(j => j.replace(/[.\s]/g, '') === n)], p = geo.attributes.position, ix = geo.index.array, cut = { shirt: [], trousers: [], skin: [] };
-  const sleeve = at('armLsh').y + (at('armLel').y - at('armLsh').y) * 0.56, collar = at('armLsh').y + 0.12, cuff = at('legLank').y + 0.06;
-  const of = i => {
-    const y = p.getY(i), arm = filed(W, p.getX(i), y, p.getZ(i)).reduce((a, [j, w]) => a + (/^arm/.test(joints[j]) ? w : 0), 0) > 0.5;
-    return arm ? (y > sleeve ? 'shirt' : 'skin') : y > collar || y < cuff ? 'skin' : y > 1.17 ? 'shirt' : 'trousers';
-  };
-  for (let t = 0; t < ix.length; t += 3) cut[of(ix[t])].push(ix[t], ix[t+1], ix[t+2]);
+/* today's body cut into shorts and bare skin, where the new one's are */
+function dressPlain(geo, W, joints){
+  const p = geo.attributes.position, ix = geo.index.array, cut = { shorts: [], skin: [] };
+  const arm = i => filed(W, p.getX(i), p.getY(i), p.getZ(i)).reduce((a, [j, w]) => a + (/^arm/.test(joints[j]) ? w : 0), 0) > 0.5;
+  for (let t = 0; t < ix.length; t += 3) cut[p.getY(ix[t]) < 1.235 && p.getY(ix[t]) > 0.985 && !arm(ix[t]) ? 'shorts' : 'skin'].push(ix[t], ix[t+1], ix[t+2]);
   return Object.entries(cut).map(([piece, keep]) => { const g = geo.clone(); g.setIndex(keep); return { piece, geo: g, W }; });
 }
 export function bodyHelpers(R, group){

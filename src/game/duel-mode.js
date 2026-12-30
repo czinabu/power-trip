@@ -357,7 +357,7 @@ function apply(ph){
   } else if (ph === 'count'){
     countN = -1;
   } else if (ph === 'fight'){
-    if (fighter){ if (player.holstered){ player.holstered = false; } if (G.hero === 'jedi') lightFromBelt('5'); }   // (as if you had pressed it: a form's own salute if it is due, player/holster.js)
+    if (fighter){ if (player.holstered){ player.holstered = false; } if (G.hero === 'jedi') lightFromBelt('due'); }   // (with the form's own salute if it is due: player/holster.js)
     showBanner('FIGHT', '', 0.9);
     sfx(880, 0.12, 'square', 0.05, 1320);
   } else if (ph === 'roundEnd'){

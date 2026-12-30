@@ -3,7 +3,7 @@
 // Ignite / retract (5): the blade goes out (player.unlit), the hilt goes to the belt (player.stowed), and the hero stands at ease and
 // walks or runs about like anyone would (anim/ease.js relaxed). Any fight move lights it again (wakeBlade).
 
-import { G, shared, player, keys, enemies, isGunner, isMando, isTrooper } from '../state.js';
+import { G, shared, player, enemies, isGunner, isMando, isTrooper } from '../state.js';
 import { sfx, S } from '../audio/sfx.js';
 import { floater } from '../fx/floaters.js';
 import { extendBlade } from '../fx/trail.js';
@@ -111,8 +111,8 @@ function setUnlit(on, flourish = true){   // (flourish: the hilt spin; a fight m
    instead of with the plain spin. The hand takes the hilt off the belt as ever; then, rather than lighting it there and
    then, it plays out over about a second. It is only ever a picture: you walk, turn and look as always, and an attack, a
    guard, a power, a step, a jump or a blow taken ends it on that frame, with the blade lit (stepSalute). It comes
-   · by itself, on the ignite key or as a fight comes to you, when nobody is on you yet, and then not again for SALUTE.again s
-   · on purpose, with the ignite key held till the hilt is in the hand
+   · on your own press of the ignite key, every time, as long as nobody is on you
+   · by itself, as a fight comes to you or at a duel's FIGHT, and then not again for SALUTE.again s
    Settings · IGNITE FLOURISH · SHORT has none of it. The story's own scenes light the blade the plain way (toggleBlade with no key). */
 const SAL = { clock: 0, last: -1e9, was: {} };   // (clock: s of play, which a retry doesn't start over)
 const busy = () => player.atkT > 0 || player.blockHeld || player.castT > 0 || player.kickT > 0 || player.palmT > 0 || player.dashT > 0 || player.judgeT > 0 || player.mendT > 0 ||
@@ -164,14 +164,15 @@ export function toggleBlade(key){   // (key: the one you pressed; none for a sto
     return;
   }
   if (player.holstered){ toggleHolster(); return; }   // off the belt and lit in one go
-  if (player.unlit){ lightFromBelt(key); return; }
+  if (player.unlit){ lightFromBelt(key ? 'asked' : ''); return; }
   setUnlit(true);
 }
 // 5 with the blade put out: reach down for the hilt (still on its way to the belt: it's in the hand, so light it now)
-export function lightFromBelt(key){   // (also a duel's FIGHT: game/duel-mode.js)
+// (how: 'asked' by your own key, 'due' at a duel's FIGHT (game/duel-mode.js), or the plain way)
+export function lightFromBelt(how){
   if (player.reach) return;   // (mid-reach: let it finish)
   if (!player.stowed){ setUnlit(false); return; }
-  startReach(1, { key, due: !!key && dueSalute() });
+  startReach(1, { due: how === 'asked' ? canSalute() : how === 'due' && dueSalute() });
 }
 // the reach and the belt, each frame (updateBladeAuto)
 function stepReach(dt){
@@ -190,8 +191,7 @@ function stepReach(dt){
     // off the belt and in the hand: light it there and then, spin and all, and the arm carries it up from the hip
     // into the guard in one go (rather than dropping to the thigh first and rising after)
     if (R.dir > 0){
-      if (canSalute() && (R.due || (R.key && keys[R.key]))) startSalute();   // (still held: asked for)
-      else setUnlit(false);
+      if (R.due && canSalute()) startSalute(); else setUnlit(false);
       return;
     }
   }
@@ -384,7 +384,7 @@ export function updateBladeAuto(dt){
   stepSalute(dt); stepReach(dt);
   if (shared.handsFull){ AUTO.quiet = 0; return; }   // (a moment of the story, game/held.js: it says for itself whether the blade is lit)
   if (arrived && bladeUnlit() && !player.manualDraw){
-    if (player.salute || (player.reach && (player.reach.due || player.reach.key))) return;   // (on its way already)
+    if (player.salute || (player.reach && player.reach.due)) return;   // (on its way already)
     if (player.stowed && !player.reach && dueSalute()) startReach(1, { due: true }); else setUnlit(false);
     return;
   }   // (not after a duel's entrance: that one's yours to light)

@@ -405,13 +405,24 @@ troopers' body: foes, the squad, civilians).
 ## Lighting the blade
 
 Off the belt, a form with an entry in `src/data/salutes.js` can light its blade its own way before it settles into its ready guard:
-Makashi's fencer's salute, Soresu's slow circle, Ataru's whirl off the wrist. The rest have the plain spin of the hilt (`FLOURISH` in `anim/ease.js`).
+Makashi's fencer's salute, Soresu's Obi-Ani, Ataru's whirl off the wrist. The rest have the plain spin of the hilt (`FLOURISH` in `anim/ease.js`).
 
 - **It never costs anything.** It is arms only: the legs, the speed and the view carry on. An attack, a guard, a power, a step, a jump or a
   blow taken ends it on that frame with the blade lit (`stepSalute` in `src/player/holster.js`). A new move that needs the hands goes in `busy()` there.
-- **It is rare.** By itself it comes when nobody is on you, and not again for `SALUTE.again` seconds of play; holding the ignite key asks for it.
+- **It never wears out its welcome.** Your own press of the ignite key plays it every time nobody is on you. By itself, as a fight or a duel begins,
+  it comes once in `SALUTE.again` seconds of play at most.
 - **A new one is data:** a few keys in chest space (as in `data/poses.js`), when the blade lights, and whole turns laid over them in `spins`. The
   form's ready guard is added as the last key, and on the run its last stretch goes over into the form's run (`anim/salute.js`).
+- **A spin turns one way.** Once it is going, the blade never comes back the way it went, never slows between turns, and the last turn is what
+  brings it into the guard.
+- **`even: true` for a spin drawn as keys:** `at` only spaces them, and the blade goes along them at one pace, easing only into the guard. Start
+  the first key as the hilt leaves the belt (blade down and back), so the spin is under way as the hand comes up (`saluteAim`).
+- **Off the floor and his legs:** a blade swept low goes out to the side, not straight down. The film tool prints its least gap to both.
+- **Behind the head or the back,** give the blade's way round as keys, not `spins`, and lift it steeply over the crown: a flat blade is held
+  behind the head by `keepClear` and then hops to the front. `TURNS=1` on the film tool prints the hilt's turn frame by frame, where a hop shows.
+- **The wrist is what a spin turns about.** `hand` is the fist, and a fist kept still sends the wrist and the whole forearm round it. Let the hand's
+  keys go round a small circle so the wrist stays put (within 10 cm a turn), and move the arm only between turns. `TURNS=1` prints where the wrist is.
+  Judge how fluid it is from a gif of every frame (`HZ=50 SMOOTH=1 FRAMES=1`): one that skips frames looks jerky whatever the pose does.
 - Film it from both sides, standing and with `RUN=1`: `node tools/shots/salutes.mjs <out> soresu`. Test: `npm run smoke:salute`.
 
 ## The people you duel, in their own body

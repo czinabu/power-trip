@@ -122,7 +122,7 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   const base = g.position.y;
   // where an ankle rests at (x, z): on what it stands on, a step up at most STEP_UP, at most reachDown below
   const floorAt = (x, z, i) => {
-    const d = o.deck ? 0 : clamp(groundAt(x, z, base + STEP_UP) - base, -GAIT.reachDown * sc, STEP_UP);
+    const d = o.deck || o.flat ? 0 : clamp(groundAt(x, z, base + STEP_UP) - base, -GAIT.reachDown * sc, STEP_UP);
     L.drop[i] = d;
     return base + d + LEG_E.ankY * sc;
   };

@@ -185,12 +185,12 @@ import { clearWay, standsOn, buildGround, dropGround } from './flight/ground.js'
 import { arriveAt } from './game/ship-nav.js';
 import { buildPlace } from './flight/space.js';
 import { GALAXY } from './data/hero-ships.js';
-import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow, kheldarNow, thaneNow } from './game/zone.js';
+import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow, kheldarNow, thaneNow, tessarilNow } from './game/zone.js';
 import { zoneQuest, dropQuest, zoneGivers, zoneQuestMarks } from './game/zone-quests.js';
 import { noteZone } from './game/profile.js';
 import { zonePatrols } from './game/zone-fights.js';
 import { valleyNow, groveNow } from './game/valley.js';
-import { zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream } from './world/zone-stream.js';
+import { zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zonePlan } from './world/zone-stream.js';
 import { welcomeState, welcomeStops, forgetWelcome, replayWelcome, replayTour } from './game/hub-welcome.js';
 import { newsNoted, forgetNews } from './game/hub-news.js';   // the guide's news on coming home, for tests
 import { homePlaces } from './world/arenas/tython-folk.js';   // (who is home, for the tests)
@@ -487,7 +487,7 @@ window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: cl
   squad: { allies, squadWanted, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef, heroCanGoDown },
   aim: { heroAim, aimFrom, crosshairPoint, inAim, bossInAim, lastAim },
   zoneMap: { open: openZoneMap, close: closeZoneMap, info: zoneMapInfo },
-  zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, dropQuest, zoneGivers, zonePatrols, zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, kheldarNow, thaneNow, valleyNow, groveNow },
+  zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, dropQuest, zoneGivers, zonePatrols, zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, kheldarNow, thaneNow, tessarilNow, valleyNow, groveNow },
   get boss(){ return shared.boss; }, get finale(){ return shared.finale; }, get saberProj(){ return shared.saberProj; }, get darkProj(){ return shared.darkProj; } };
 
 /* the battle maps (data/battlemaps.js): what's built and what it costs, for the console and tools/smoke/maps.mjs */
@@ -618,10 +618,14 @@ import * as kheldarData from './data/zone-kheldar.js';
 import * as kheldarCon from './data/kheldar-quests.js';
 import * as thaneData from './data/zone-thane.js';
 import * as thaneHunt from './data/thane-quests.js';
+import * as tessarilData from './data/zone-tessaril.js';
+import * as tessarilKit from './world/zones/tessaril-kit.js';
+import * as tessarilLamp from './game/tessaril-lamp.js';
 import * as thaneKit from './world/zones/thane-kit.js';
 import { ZONES as zoneData } from './data/zones.js';
 import { commsSpeaker } from './game/story.js';
 Object.assign(window.GAME, { kesh: { ...keshData, stones: zoneData.kesh.waystones }, commsNow: commsSpeaker, kheldar: { ...kheldarData, ...kheldarCon, stones: zoneData.kheldar.waystones }, thane: { ...thaneData, ...thaneHunt, ...thaneKit, stones: zoneData.thane.waystones } });   // the canyons of Kesh (data/zone-kesh.js) and whose line is up, for tests
+Object.assign(window.GAME, { tessaril: { plan: () => zonePlan(zoneData.tessaril), ...tessarilData, ...tessarilKit, ...tessarilLamp, stones: zoneData.tessaril.waystones } });
 import * as forceLevelData from './data/force-level.js';
 import { lookLevel } from './data/force-grand.js';
 import { trainForm } from './game/upgrades.js';

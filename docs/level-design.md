@@ -751,6 +751,25 @@ ending, where the forest is made to look as if it is not worth the men. What you
   rounds that are left are the far ones (`AFTER.beats`).
 - **In two-player** the host decides and says so (`th`, `thw`), and a guest's snare is asked for (`thf`).
 
+## The Well of Tessaril (`data/zone-tessaril.js`, `world/zones/tessaril-*.js`, `game/tessaril.js`, `game/tessaril-lamp.js`)
+
+The fifth world after the stories, 480 m across: a prison dug into a moon with no sun, a square pit going down in four steps to black water. The one
+light there is stands on a tower in the middle and goes round the whole of it once in twenty-one seconds. The play is that light: you can see it
+coming from the far side, so every crossing is a matter of when.
+
+- **The ground has levels** (`LEVELS`, `EDGES`, `landY`), and it is a solid with `land` on it (`world/collision.js`): standing, falling, foes and the way-finding all ask the
+  same height. A piece of the plan says which step it stands on with `gy`.
+- **Ways up and down** are ramps, the fallen corner and chain lifts, all lists in the data (`RAMPS`, `LIFTS`). `tessaril-kit.js` lays them out, and the drawing, the solids, the map
+  and the tests read that.
+- **The lamp** (`LAMP`): `inLight(p)` asks for a clear line from the lantern to your chest. The picture is cut from the same solids: `lightWell()` draws every shadow
+  once into a map of the ground, and the light sheet multiplies what is under it, so what looks dark is where you are not seen. `smoke:tessaril` compares the two at 1,500 places.
+  Anything new taller than a hero hides him and throws a shadow by itself. Nothing may be put down after the world has started, or its shadow is missing.
+- **Being lit** is Khel Dar's watch with one more eye (`glare` in `startWatch`). Once they know about you the lamp stops going round and goes to where you were last seen. The covered walks,
+  the blinds and the foot of every step lose it. By the visitors' dock (`allowed`) it does not matter.
+- **The prisoners** walk one long loop (`MARCH`). Nothing solid may stand in it.
+- **A kind of piece needs a name no other world uses**: `KINDS` and `LOOKS` of every zone are merged by name, so a second `crane` would replace Orvane's.
+- **In two-player** the host's lamp is the lamp. Its angle and where it is looking go out with the watch's news (`b`, `l`), and a guest's turns on between.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

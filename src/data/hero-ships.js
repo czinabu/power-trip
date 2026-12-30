@@ -92,7 +92,7 @@ export const GALAXY = [
   { id: 'lothal', name: 'LOTHAL', region: 'OUTER RIM', x: 26, y: 54, col: '#b8c86a', size: 0.95,
     line: 'Grass seas, an Imperial outpost and its prison.', missions: ['breakout', 'grassland', 'trial-acrobat'], sides: ['temple-droid'] },
   { id: 'tessaril', name: 'TESSARIL', region: 'OUTER RIM', x: 17, y: 34, col: '#7a8aa0', size: 0.8,
-    line: 'Rain, and the Inquisitors\' pens.', missions: ['pens', 'trial-sera'], sides: ['ledger-child'] },
+    line: 'Rain, and the Inquisitors\' pens.', missions: ['pens', 'trial-sera'], sides: ['ledger-child'], zones: ['tessaril'] },
   { id: 'hoth', name: 'HOTH', region: 'OUTER RIM', x: 20, y: 78, col: '#dfe9f2', size: 0.9,
     line: 'The ice front, and an enclave under it.', missions: ['icefront', 'trial-knight'], sides: ['long-trench', 'never-up', 'white-field'] },
   { id: 'jakku', name: 'JAKKU', region: 'INNER RIM', x: 38, y: 74, col: '#d8b880', size: 0.85,

@@ -18,6 +18,8 @@ import { KESH_KINDS } from '../world/zones/kesh-kit.js';
 import { KHELDAR_KINDS } from '../world/zones/kheldar-kit.js';
 import { THANE_KINDS, bridgeLay, ropeLay, stairLay } from '../world/zones/thane-kit.js';
 import { DECKS } from '../data/zone-thane.js';
+import { TESSARIL_KINDS, faceLay, walkLay } from '../world/zones/tessaril-kit.js';
+import { EDGES as WELL_EDGES, RAMP as WELL_RAMP, liftLay, rampLay, sideAt } from '../data/zone-tessaril.js';
 import { rockIn } from '../data/zone-kesh.js';
 import { ZONE_WORLDS } from '../data/worlds.js';
 
@@ -28,7 +30,7 @@ export const MAP_ART = {
   skipOver: 2,     // a solid that starts this high (an awning, a dome's drum) is overhead, not a footprint
 };
 
-const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS, ...THANE_KINDS };
+const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS, ...THANE_KINDS, ...TESSARIL_KINDS };
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
 const mix = (a, b, t) => { const A = [a >> 16 & 255, a >> 8 & 255, a & 255], B = [b >> 16 & 255, b >> 8 & 255, b & 255];
   return (A.map((v, i) => Math.round(v + (B[i] - v) * t)).reduce((s, v) => (s << 8) | v, 0)) >>> 0; };
@@ -54,6 +56,15 @@ const MAP_GROUND = {
     for (const b of bridgeLay){ const l = [[b.a.x, b.a.z], [b.b.x, b.b.z]]; line(c, l, C.ink, 3.4); line(c, l, HIGH, 2.4); }
     c.setLineDash([0.1, 4]); for (const r of ropeLay) line(c, [[r.A[0], r.A[2]], [r.B[0], r.B[2]]], C.ink, 1.5); c.setLineDash([]);
     for (const s of stairLay) line(c, s.steps.map(q => [q[0], q[2]]), C.ink, 1.6); for (const d of DECKS) circle(c, d.x, d.z, d.R, HIGH, C.ink, 1.5);
+  },
+  // the well of Tessaril: each step darker than the one above it, the faces inked, the ramps and the fallen corner pale, the walks dotted, a mark at each lift
+  thewell: (c, p, C) => {
+    const deep = ['#0c1226', '#2c3556', '#3e496e', '#525e86']; for (let i = 3; i >= 0; i--){ const E = WELL_EDGES[i]; rect(c, -E, -E, E, E, deep[i], null); }
+    for (let k = 0; k < 9; k++){ const u = 118 + k * 9; c.globalAlpha = 0.5; circle(c, -u, -u, 20 - k * 0.6, k % 2 ? '#7884a8' : '#6b779c', null); } c.globalAlpha = 1;
+    for (const f of faceLay) if (!f.broken) line(c, [sideAt(f.s, WELL_EDGES[f.i] + 0.6, f.a), sideAt(f.s, WELL_EDGES[f.i] + 0.6, f.b)], C.ink, 1.8);
+    for (const r of rampLay){ line(c, [r.foot, r.head], C.ink, WELL_RAMP.w * 2 + 1.6); c.lineCap = 'butt'; c.strokeStyle = '#8c98bc'; c.lineWidth = WELL_RAMP.w * 2 - 1; c.beginPath(); c.moveTo(...r.foot); c.lineTo(...r.head); c.stroke(); }
+    c.setLineDash([2.4, 2.4]); for (const w of walkLay){ c.lineCap = 'butt'; c.strokeStyle = '#aab6da'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(...sideAt(w.s, WELL_EDGES[w.i] - 3, w.a)); c.lineTo(...sideAt(w.s, WELL_EDGES[w.i] - 3, w.b)); c.stroke(); } c.setLineDash([]);
+    rect(c, -13, -13, 13, 13, deep[1], C.ink, 1.5); circle(c, 0, 0, 9, '#e8f2ff', C.ink, 2); for (const l of liftLay) circle(c, l.foot[0], l.foot[1], 1.8, '#9ae0ff', C.ink, 1);
   },
   fountain: (c, p, C) => { circle(c, p.x, p.z, p.r * 0.7, C.water, null); },
 };
@@ -99,7 +110,7 @@ export function inkFootprints(c, foot, C, ppm = MAP_ART.ppm){
   }
 }
 // (a solid that counts as a footprint: not up overhead, not a cloth awning)
-export const isFootprint = (s) => !((s.y0 || 0) >= MAP_ART.skipOver) && !s.soft;
+export const isFootprint = (s) => !s.land && !((s.y0 || 0) >= MAP_ART.skipOver) && !s.soft;
 
 const cache = new Map();
 /* the art for zone Z from its plan ({ pieces }): { canvas, ppm, x0, z0, size } (x0 / z0: the world spot at the canvas's

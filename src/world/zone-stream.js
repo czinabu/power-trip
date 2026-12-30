@@ -45,15 +45,23 @@ import { planThane } from './zones/thane-plan.js';
 import { THANE_KINDS } from './zones/thane-kit.js';
 import { THANE_LOOKS } from './zones/thane-look.js';
 import { buildThaneSets } from './zones/thane-sets.js';
+import { planTessaril } from './zones/tessaril-plan.js';
+import { TESSARIL_KINDS } from './zones/tessaril-kit.js';
+import { TESSARIL_LOOKS } from './zones/tessaril-look.js';
+import { buildTessarilSets } from './zones/tessaril-sets.js';
 import { ZONE_TUNE as T, zoneByLayout } from '../data/zones.js';
 import { qualityLevel } from '../engine/quality.js';
 
 const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';   // (as world/remodel.js)
 
-const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS, ...THANE_KINDS }, ZONE_LOOKS = { ...CITY_LOOKS, ...WILD_LOOKS, ...ORVANE_LOOKS, ...KESH_LOOKS, ...KHELDAR_LOOKS, ...THANE_LOOKS };
-const PLANS = { zoJedha: planJedha, zoRuins: planRuins, zoTython: planTython, zoOrvane: planOrvane, zoKesh: planKesh, zoKheldar: planKheldar, zoThane: planThane };
-const SETS = { zoOrvane: buildOrvaneSets, zoKesh: buildKeshSets, zoKheldar: buildKheldarSets, zoThane: buildThaneSets };   // what a zone puts down whole before its pieces
+const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS, ...THANE_KINDS, ...TESSARIL_KINDS }, ZONE_LOOKS = { ...CITY_LOOKS, ...WILD_LOOKS, ...ORVANE_LOOKS, ...KESH_LOOKS, ...KHELDAR_LOOKS, ...THANE_LOOKS, ...TESSARIL_LOOKS };
+const PLANS = { zoJedha: planJedha, zoRuins: planRuins, zoTython: planTython, zoOrvane: planOrvane, zoKesh: planKesh, zoKheldar: planKheldar, zoThane: planThane, zoTessaril: planTessaril };
+const SETS = { zoOrvane: buildOrvaneSets, zoKesh: buildKeshSets, zoKheldar: buildKheldarSets, zoThane: buildThaneSets, zoTessaril: buildTessarilSets };   // what a zone puts down whole before its pieces
 const planCache = new Map();
+/* A PIECE ON HIGH GROUND (`up`: how high its foot stands, for a zone cut in steps: zones/tessaril-plan.js): every kind builds on y = 0, and
+   what it put down, its solids, its sounds and its meshes, is raised afterwards. Everything in `list` from the n-th on is this piece's */
+const raise = (list, n, up) => { if (up) for (let i = n; i < list.length; i++){ const c = list[i]; if (c.h != null) c.h += up; else c.y += up; if (c.y0 != null) c.y0 += up; if (c.base != null) c.base += up; } };
+const lift = (g, n, up) => { if (up) for (let i = n; i < g.children.length; i++) g.children[i].position.y += up; };
 let RAW = false;   // the collision audit (tools/collision-audit.js): every chunk built at once, unbaked, so each prop is its own mesh
 const ZS = { on: false, Z: null, n: 0, size: 0, chunk: 0, chunks: [], root: null, M: null, ink: 0.045, built: 0, job: null, extra: [], stats: { builds: 0, drops: 0, ms: 0 } };
 
@@ -82,9 +90,9 @@ export function buildZoneArena(L, opts = {}){
   const KS = meshKit(sky, ZS.M);   // (always the plain meshes here: the arena's auto colliders are read off them. paintSkyline puts the painted ones in after)
   for (const p of plan.pieces){
     const K = KINDS[p.t]; if (!K) continue;
-    K.solids(p, solids); spotsOf(p);
-    if (p.t === 'column' || p.t === 'tower' || p.t === 'minaret') pillars.push({ x: p.x, z: p.z, r: p.r, h: p.h });   // (wall-kick posts)
-    if (p.sky){ K.mesh(p, KS); continue; }
+    { const n = solids.length, m = (shared.spots ||= []).length; K.solids(p, solids); spotsOf(p); raise(solids, n, p.gy); raise(shared.spots, m, p.gy); }
+    if (p.t === 'column' || p.t === 'tower' || p.t === 'minaret') pillars.push({ x: p.x, z: p.z, r: p.r, h: p.h + (p.gy || 0) });   // (wall-kick posts)
+    if (p.sky){ const n = sky.children.length; K.mesh(p, KS); lift(sky, n, p.gy); continue; }
     chunkAt(p.x, p.z).pieces.push(p);
   }
   // the auto colliders (world/autosolid.js) for the whole zone, worked out now from each chunk's meshes (built, read and
@@ -94,7 +102,7 @@ export function buildZoneArena(L, opts = {}){
     for (const c of ZS.chunks){
       if (!c.pieces.length) continue;
       const g = new THREE.Group(), K = meshKit(g, ZS.M);
-      for (const p of c.pieces) KINDS[p.t].mesh(p, K);
+      for (const p of c.pieces){ const n = g.children.length; KINDS[p.t].mesh(p, K); lift(g, n, p.gy); }
       c.auto = autoSolids(g);
       if (shared.autoSolids) shared.autoSolids.push(...c.auto);
       nameSolids(g, solids.filter(q => q.x >= c.x0 && q.x < c.x1 && q.z >= c.z0 && q.z < c.z1));
@@ -142,12 +150,13 @@ function drawer(g){
   const K = meshKit(g, ZS.M), L = ZS.look && lookKit(g, ZS.look);
   if (L){ L.group = g; L.raw = ZS.M; }
   // over(): true once this frame's time is up. False back: a great compound stopped part way, call again with the same piece
-  let part = null;
+  let part = null, from = 0;
   return (p, over) => {
-    if (!L || !ZONE_LOOKS[p.t]){ KINDS[p.t].mesh(p, K); return true; }
+    if (!part) from = g.children.length;
+    if (!L || !ZONE_LOOKS[p.t]){ KINDS[p.t].mesh(p, K); lift(g, from, p.gy); return true; }
     const it = part || ZONE_LOOKS[p.t](p, L); part = null;
     if (it) while (!it.next().done) if (over && over()){ part = it; return false; }
-    L.end(); return true;
+    L.end(); lift(g, from, p.gy); return true;
   };
 }
 // build a chunk. ms: how long this frame may spend drawing its pieces; one that runs over goes on in the next frame

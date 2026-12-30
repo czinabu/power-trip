@@ -84,8 +84,8 @@ const gp = got.gap;   // (hero levels 1, 2, 4, 6, 8, 10; an adept is 2, a knight
 for (const [k, n] of [['adept', 2], ['knight', 3], ['master', 5]]) for (const id of ['push', 'pull']){
   const a = gp[id + ' ' + k], low = a.slice(0, n);
   check(low.every(v => !v[0] && v[1] > 0.2 && v[1] < 1), `${id}, ${k}: at his level or below he braces and gives a little ground (${low.map(v => v[1])} m)`);
-  // (a fifth of give: how high a floored body is tossed is random, and so how far it rolls)
-  check(a.every((v, i) => !i || v[1] >= a[i - 1][1] * 0.8 - 0.1) && a.at(-1)[1] > a[0][1], `${id}, ${k}: the wider the gap, the further he goes`);
+  // (on his feet it is the metres that count; once it floors him, that he goes down: how a tumbling body rolls is chance)
+  check(a.every((v, i) => !i || v[0] > a[i - 1][0] || v[0] === a[i - 1][0] && (v[0] || v[1] >= a[i - 1][1])) && a.at(-1)[1] > a[0][1], `${id}, ${k}: the wider the gap, the further he goes`);
 }
 check(gp['push adept'][5][0] === 1 && !gp['push master'][5][0], 'at level 10 a Push throws an adept, and only moves a master');
 check(got.again[0] === 1 && got.again[2] < 1, 'pushing the same Force user again and again: he learns, and holds his ground');

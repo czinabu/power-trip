@@ -414,8 +414,11 @@ Makashi's fencer's salute, Soresu's Obi-Ani, Ataru's whirl off the wrist. The re
   form's ready guard is added as the last key, and on the run its last stretch goes over into the form's run (`anim/salute.js`).
 - **A spin turns one way.** Once it is going, the blade never comes back the way it went, never slows between turns, and the last turn is what
   brings it into the guard.
+- **`even: true` for a spin drawn as keys:** `at` only spaces them, and the blade goes along them at one pace, easing only into the guard. Start
+  the first key as the hilt leaves the belt (blade down and back), so the spin is under way as the hand comes up (`saluteAim`).
 - **Behind the head or the back,** give the blade's way round as keys, not `spins`, and lift it steeply over the crown: a flat blade is held
   behind the head by `keepClear` and then hops to the front. `TURNS=1` on the film tool prints the hilt's turn frame by frame, where a hop shows.
+  Judge how fluid it is from a gif of every frame (`HZ=50 SMOOTH=1 FRAMES=1`): one that skips frames looks jerky whatever the pose does.
 - Film it from both sides, standing and with `RUN=1`: `node tools/shots/salutes.mjs <out> soresu`. Test: `npm run smoke:salute`.
 
 ## The people you duel, in their own body

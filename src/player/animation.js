@@ -39,7 +39,7 @@ import { stepMandoMotion, mandoAir, mandoAirLegs, mandoAirBody, mandoArch, mando
 import { deadEyeAim } from './gunner-flow.js';
 import { saberPose, guardPose, swingPose, steerCut, railCut, deflectPose, applySaberPose, releaseSaberPose, airGuard } from './anim/saber.js';
 import { runArmsOf, runRate } from './anim/runs.js';
-import { saluteGuard, SALUTE_RATE } from './anim/salute.js';
+import { saluteGuard, saluteAim, SALUTE_RATE } from './anim/salute.js';
 import { feetClearFloor, advanceGait, gaitLegs, gaitHipOffset, releaseGait } from './anim/gait.js';
 import { stepWeight, turnHips } from './anim/stride.js';
 import { stepAir, airLegs, airTip, airTurn, landDepth, landCurve, landStride } from './anim/air.js';
@@ -117,6 +117,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   player._bootK = clamp((player._bootK || 0) + (player.grounded && (player.slamLandT > 0 || (player.flip && (player.flip.kind === 'slide' || player.flip.legs === 'kneeslide'))) ? dt * 9 : -dt * 9), 0, 1);
   if (player._bootK > 0 && player.grounded) feetClearFloor(R, vis, player._bootK);
   easePose(dt, vis, R, { ph, inten, moving });
+  saluteAim(R);   // a salute's spin starts as the arm comes up from the belt (anim/salute.js)
   if (!isGunner() && (player._lineOff || (player.ride && player.ride.line))) onRope(dt, dr, vis, R, f, r);
   kneelPose(dt, vis, R);   // down on one knee, to somebody small (anim/kneel.js)
   risePose(vis, R);        // beaten down, and up again (anim/rise.js)

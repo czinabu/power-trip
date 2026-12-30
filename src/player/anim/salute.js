@@ -9,6 +9,7 @@ import { SABER_GUARDS } from '../../data/poses.js';
 import { SALUTE } from '../../data/salutes.js';
 import { saberPose } from './saber.js';
 import { slerpDir } from './ik.js';
+import { turnWorld } from './bladeclear.js';
 
 const POLE = [0.55, -0.8, -0.25], OFF_POLE = [-0.55, -0.8, -0.25];
 const unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
@@ -22,11 +23,33 @@ const built = new Map();
 function track(form, S, fight){
   const id = fight ? 1 : 0; let B = built.get(S); if (!B) built.set(S, B = []);
   if (B[id]) return B[id];
-  const G0 = SABER_GUARDS.regular[form].ready, at = [...S.keys.map(k => k.at), S.dur];
+  const G0 = SABER_GUARDS.regular[form].ready, at = [...S.keys.map(k => k.at), S.even ? S.keys.at(-1).at + EVEN.last : S.dur];
   const V = S.keys.map(k => row(k, k.off));
   V.push(row(G0, (fight && G0.offFight) || G0.off || S.keys.at(-1).off));
   const M = V.map((v, i) => i === 0 || i === V.length - 1 || S.keys[i].hold ? v.map(() => 0) : v.map((_, j) => (V[i + 1][j] - V[i - 1][j]) / (at[i + 1] - at[i - 1])));
-  return (B[id] = { at, V, M });
+  const T = B[id] = { at, V, M };
+  if (S.even) T.pace = pace(T, S.dur);
+  return T;
+}
+/* ONE STEADY PACE (data/salutes.js `even`): how far the blade and the hand have gone at each point along the keys, so that a share
+   of the way gives a place on them. EVEN: the seconds it takes to get going (the arm is still on its way from the belt) and the
+   share of the time it takes to come to rest, turning steadily between; reach: rad of turning a metre of the hand's way counts for; body: how much of the shoulders' turn the blade is carried by; last: the ready guard's place after the last key. */
+const EVEN = { on: 0.16, rest: 0.28, reach: 1.6, body: 1.3, last: 0.13, n: 240 };
+function pace(T, dur){
+  const end = T.at.at(-1), way = [0], b = new THREE.Vector3(), was = new THREE.Vector3(), h = new THREE.Vector3(), hw = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i <= EVEN.n; i++){
+    const r = sample(T, end * i / EVEN.n);
+    h.set(r[0], r[1], r[2]); b.set(r[3], r[4], r[5]).normalize().applyAxisAngle(up, r[TWIST] * EVEN.body);
+    if (i) way.push(way[i - 1] + b.angleTo(was) + h.distanceTo(hw) * EVEN.reach);
+    was.copy(b); hw.copy(h);
+  }
+  const on = Math.min(0.4, EVEN.on / dur), rest = EVEN.rest, top = 1 / (1 - on / 2 - rest / 2);
+  return t => {
+    const x = Math.min(1, Math.max(0, t / dur)), left = 1 - x;
+    const u = x < on ? top * x * x / (2 * on) : left < rest ? 1 - top * left * left / (2 * rest) : top * (x - on / 2);
+    const want = u * way.at(-1); let i = 1; while (i < EVEN.n && way[i] < want) i++;
+    return end * (i - 1 + Math.min(1, (want - way[i - 1]) / Math.max(1e-6, way[i] - way[i - 1]))) / EVEN.n;
+  };
 }
 const _r = [];
 function sample(T, t){
@@ -42,7 +65,7 @@ const out = { hand: new THREE.Vector3(), blade: new THREE.Vector3(), pole: new T
 export const SALUTE_RATE = 4;   // how closely the arms keep to it (a share of the guard's own rate)
 export function saluteGuard(fight, run){   // (run: the arms of his run, if he is running: it hands over to them instead of to the ready guard)
   const L = player.salute; if (!L) return null;
-  const S = L.S, t = L.t, r = sample(track(L.form, S, fight), t), k = run ? SALUTE.runTwist : 1;
+  const S = L.S, t = L.t, T = track(L.form, S, fight), r = sample(T, T.pace ? T.pace(t) : t), k = run ? SALUTE.runTwist : 1;
   out.hand.set(r[0], r[1], r[2]); out.blade.set(r[3], r[4], r[5]).normalize(); out.pole.set(r[6], r[7], r[8]).normalize();
   out.off.hand.set(r[9], r[10], r[11]); out.off.pole.set(r[12], r[13], r[14]).normalize();
   out.twist = r[TWIST] * k; out.gaze = r[GAZE]; out.sink = run ? 0 : r[SINK]; out.lean = r[LEAN]; out.palm = Math.max(0, Math.min(1, r[PALM])); out.two = r[TWO] > 0.5;
@@ -50,7 +73,7 @@ export function saluteGuard(fight, run){   // (run: the arms of his run, if he i
     const u = Math.min(1, Math.max(0, (t - W.from) / (W.to - W.from))), e = u * u * (3 - 2 * u);
     if (e > 0 && e < 1) out.blade.applyAxisAngle(_ax.set(...W.axis).normalize(), Math.PI * 2 * W.turns * e);
   }
-  const last = run ? Math.min(1, Math.max(0, 1 - (S.dur - t) / SALUTE.runOut)) : 0;
+  const last = run ? Math.min(1, Math.max(0, 1 - (S.dur - t) / (S.even ? S.dur * EVEN.rest : SALUTE.runOut))) : 0;
   if (last > 0){
     const e = last * last * (3 - 2 * last), mix = (a, b) => a + ((b || 0) - a) * e;
     out.hand.lerp(run.hand, e); slerpDir(out.blade, run.blade, e, out.blade); out.pole.lerp(run.pole, e).normalize();
@@ -64,4 +87,22 @@ export function saluteGuard(fight, run){   // (run: the arms of his run, if he i
     saberPose.wasH.copy(out.hand); saberPose.wasB.copy(out.blade); saberPose.two = out.two ? 1 : 0;
   }
   return out;
+}
+
+/* OUT OF THE BELT INTO A SPIN: while the arm is still on its way up from the hip (anim/ease.js easePose), the hilt turns in the
+   fingers by the shortest way from how it hung there to where the spin has got to. Left to the arm's own joints it swings
+   out across him and back. After easePose, before the blade is kept clear of the body. */
+const _bw = new THREE.Vector3(), _to = new THREE.Vector3(), _inv = new THREE.Matrix4();
+export function saluteAim(R){
+  const L = player.salute, m = player.saberHand;
+  if (!L || !L.S.even || !m || !m.parent) return;
+  const k = player._ease || 0, s = k * k * (3 - 2 * k);
+  if (s < 0.002) return;
+  const blade = player.saberBladeRoot || m;   // (the root stands the other way up in the hilt in this grip)
+  R.chest.updateWorldMatrix(true, false); blade.updateWorldMatrix(true, false);
+  _bw.set(0, 1, 0).transformDirection(blade.matrixWorld);
+  if (!L.from) L.from = _bw.clone().transformDirection(_inv.copy(R.chest.matrixWorld).invert());
+  slerpDir(L.from, saberPose.blade, 1 - s, _to).transformDirection(R.chest.matrixWorld);
+  const ang = _bw.angleTo(_to), ax = _bw.cross(_to);
+  if (ang > 1e-3 && ax.lengthSq() > 1e-8) turnWorld(m, ax.normalize(), ang);
 }

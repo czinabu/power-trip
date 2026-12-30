@@ -1,6 +1,7 @@
 // SALUTES (testing only): films each form lighting its blade its own way (data/salutes.js), on a clock stepped by hand, from the
 // front and from behind him as you see it, and says how smoothly the hilt went and how close it ended to the ready guard.
 //   npm run build && node tools/shots/salutes.mjs <out-dir> [forms] [variants]      (forms: makashi,soresu; variants: 0,1)
+//   HZ=50 steps the game at 50 frames a second and SMOOTH=1 writes every frame, for a gif as smooth as play (with FRAMES=1)
 //   EVERY=<n> keeps every nth frame of a strip · FRAMES=1 also writes every 2nd frame as a jpg (for a gif) · RUN=1 on the run · TURNS=1 also prints the hilt's turn frame by frame · DIST=<an index.html>
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { mkdirSync, writeFileSync } from 'fs';
@@ -12,18 +13,18 @@ mkdirSync(out, { recursive: true });
 const browser = await launchSimBrowser();
 const page = await browser.newPage({ viewport: { width: 400, height: 440 } });
 page.on('pageerror', e => console.log('page error', e.message));
-await page.addInitScript(() => {
+await page.addInitScript((hz) => {
   navigator.getGamepads = () => [];
   let vt = 0, next = 0; const q = new Map();
   performance.now = () => vt;
   window.requestAnimationFrame = f => { const id = ++next; q.set(id, f); return id; };
   window.cancelAnimationFrame = id => q.delete(id);
-  window.__step = () => { vt += 1000 / 60; const run = [...q.values()]; q.clear(); for (const f of run) f(vt); };
+  window.__step = () => { vt += 1000 / hz; const run = [...q.values()]; q.clear(); for (const f of run) f(vt); };
   const pump = setInterval(window.__step, 16); window.__hold = () => clearInterval(pump);
   const S = { jpt_quality: 'low', sw_fullscreen: '0', sw_asktrain: '1', sw_camp_jedi: '1', sw_trained_jedi: '1' };
   for (const k in S) localStorage.setItem(k, S[k]);
   Element.prototype.requestPointerLock = () => Promise.reject(new DOMException('no lock here', 'NotSupportedError'));
-});
+}, +(E.HZ || 60));
 await page.goto(pathToFileURL(path.resolve(E.DIST || path.join(root, 'dist/index.html'))).href);
 await page.waitForFunction(() => window.GAME && GAME.G && document.getElementById('hero-jedi'), null, { timeout: 90000 });
 await page.evaluate(() => { const { G } = GAME; GAME.setHero('jedi'); GAME.setSandboxMap('grassland'); GAME.startSandbox(); G.mode = 'play'; G.paused = false; G.sbMenu = false; });
@@ -40,7 +41,7 @@ await page.evaluate((run) => {
     for (const o of S.children){ let has = false; o.traverse(x => { if (x === p.group || x.isLight) has = true; }); if (!has && o.visible){ was.push(o); o.visible = false; } }
     fn(); for (const o of was) o.visible = true; S.background = bg; S.fog = fog; };
   const view = (front) => { const g = p.group.position; camera.position.set(g.x + (front ? 1.3 : -0.7), g.y + (front ? 1.5 : 1.9), g.z + (front ? 4.4 : -4.4)); camera.lookAt(g.x, g.y + 1.15, g.z); camera.fov = 38; camera.aspect = 400 / 440; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); alone(draw); };
-  window.__salute = ({ form, v, every, frames }) => {
+  window.__salute = ({ form, v, every, frames, smooth }) => {
     GAME.sandboxClear && GAME.sandboxClear(); solids.length = 0;
     GAME.setLoadout([form, null, null]); GAME.switchStance(form, true); G.stanceCd = 0; key('w', false); step(60);
     if (!p.unlit){ key('5', true); key('5', false); step(100); }
@@ -56,7 +57,7 @@ await page.evaluate((run) => {
       const a = p.group.worldToLocal(p.saberHand.localToWorld(new V())), b = p.group.worldToLocal(p.saberHand.localToWorld(new V(0, 1, 0))).sub(a).normalize();
       if (was){ turn.push(Math.acos(Math.max(-1, Math.min(1, b.dot(was.b)))) * 57.3); hand.push(a.distanceTo(was.a) * 100); } was = { a, b }; if (i === off) end = b.clone();
       if (i % every === 0) for (const f of [1, 0]){ view(f); const c = i / every, x = (c % cols) * 200, y = (c < cols ? 0 : 440) + (f ? 0 : 220); cx.drawImage(gfx.renderer.domElement, x, y, 200, 220); if (f){ cx.fillStyle = '#f33'; cx.font = '11px monospace'; cx.fillText((i / 60).toFixed(2), x + 4, y + 12); } }
-      if (frames && i % 2 === 0){ for (const f of [1, 0]){ view(f); ox.drawImage(gfx.renderer.domElement, f ? 0 : 400, 0, 400, 440); } imgs.push(one.toDataURL('image/jpeg', 0.92)); }
+      if (frames && (smooth || i % 2 === 0)){ for (const f of [1, 0]){ view(f); ox.drawImage(gfx.renderer.domElement, f ? 0 : 400, 0, 400, 440); } imgs.push(one.toDataURL('image/jpeg', 0.92)); }
     }
     key('w', false); all.length = 0; all.push(...mine);
     const jolt = turn.map((t, i) => i ? Math.abs(t - turn[i - 1]) : 0), j = Math.max(...jolt);
@@ -66,7 +67,7 @@ await page.evaluate((run) => {
 const all = await page.evaluate(() => Object.fromEntries(Object.entries(GAME.salutes).map(([k, v]) => [k, v.length])));
 for (const form of (process.argv[3] || Object.keys(all).join(',')).split(',')) for (let v = 0; v < all[form]; v++){
   if (process.argv[4] && !process.argv[4].split(',').includes(String(v))) continue;
-  const r = await page.evaluate(o => __salute(o), { form, v, every: EVERY, frames: !!E.FRAMES }), name = form + '-' + v + (E.RUN ? '-run' : '');
+  const r = await page.evaluate(o => __salute(o), { form, v, every: EVERY, frames: !!E.FRAMES, smooth: !!E.SMOOTH }), name = form + '-' + v + (E.RUN ? '-run' : '');
   const jpg = (file, s) => writeFileSync(file, Buffer.from(s.split(',')[1], 'base64'));
   jpg(path.join(out, name + '.jpg'), r.strip);
   if (r.imgs.length){ const d = path.join(out, name); mkdirSync(d, { recursive: true }); r.imgs.forEach((s, i) => jpg(path.join(d, String(i).padStart(3, '0') + '.jpg'), s)); }

@@ -107,6 +107,7 @@
 // `music` (optional) picks the score's cue for it (audio/music.js CUES: defend, infiltrate, duel, chase, battle…);
 // by default each kind plays its own (hold: defend, sabotage: infiltrate, duel: duel).
 
+import { LAMP_MISSION } from './the-lamp.js';   // the Sith story's prologue
 import { REFUGE_SPOTS } from '../world/arenas/refuge.js';
 import { PURSUIT_SPOTS } from '../world/arenas/pursuit.js';
 import { COVERT_SPOTS } from '../world/arenas/covert.js';
@@ -1976,6 +1977,9 @@ Object.assign(MISSIONS, RIDE_MISSIONS);
     ],
     done: { ...S.done, mando: 'The convoy is burning on the road, at the citadel\'s own gate. The Magistrate is behind it, and so is Rook. This is the Way.' } };
 }
+
+// CROSSED OUT, the story from the Sith side (data/the-lamp.js)
+MISSIONS[LAMP_MISSION.id] = LAMP_MISSION;
 
 // THE JEDI'S STORY, where it plays a mission its own way (data/missions-jedi.js)
 Object.assign(MISSIONS, jediMissions(MISSIONS));

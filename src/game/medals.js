@@ -17,8 +17,8 @@ const T = { on: false, id: null, def: null, hero: null, t0: 0, missed: new Set()
 // is this mission one that keeps medals? story missions (from the Missions page, or played as a campaign chapter: a story's
 // own campaign-only missions count there) and side missions; an arcade contract shows its three but keeps none (each one
 // is dealt once); a raid has none at all
-export const keepsMedals = (def) => !!def && !def.raid && !def.arcade;
-export const showsMedals = (def) => !!def && !def.raid;
+export const keepsMedals = (def) => !!def && !def.raid && !def.arcade && !def.tale;
+export const showsMedals = (def) => !!def && !def.raid && !def.tale;   // (a tale: a story with nobody to fight in it)
 
 export function medalsBegin(def, retry){
   if (retry && T.on && T.id === (def && def.id)) return;   // the same mission again from a checkpoint: the count runs on

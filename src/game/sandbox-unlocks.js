@@ -61,7 +61,7 @@ export function recordChapters(pos, onlyLast){
 const playsMission = (c, id) => storyMissions(c).includes(id) || (c.opens || []).includes(id);
 export function missionUnlocked(id){
   const m = MISSIONS[id]; if (!m) return false;
-  if (sandboxFull()) return true;
+  if (sandboxFull() || m.open) return true;
   const done = cleared(), ch = CHAPTERS.find(c => playsMission(c, id));
   return (!!ch && done.has(ch.id)) || HEROES.some(h => { try { return localStorage.getItem('sw_mission_' + id + '_' + h) === '1'; } catch(e){ return false; } });
 }

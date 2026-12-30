@@ -28,6 +28,7 @@ export const OUTSKIRTS_STYLE = {
   zoRuins: 'rocks',   // the gate ruins: a basin of black rock, the dead city's edges lost in it
   relay: 'rocks',   // a spire on a bare black headland over the sea
   pens: 'rocks',    // the Inquisitors' prison moon: black wet rock, nobody lives out there
+  farmhouse: 'none',   // (its own fields, and night past them)
   sallow: 'none',   // a ferry landing on the mudflats: water and mud to the horizon
   marrowmere: 'none',   // a mere on one side, its own far bank over it, and terraces on the other
   longwater: 'none',   // a lake on one side and open grass on the other

@@ -105,6 +105,7 @@ import { buildArchiveRouteArena } from './arenas/archive-route.js';
 import { buildRoutes } from './routes.js';
 import { buildRunArena } from './arenas/run.js';
 import { buildSallowArena } from './arenas/sallow.js';
+import { buildFarmhouseArena } from './arenas/farmhouse.js';
 import { buildLongwaterArena } from './arenas/longwater.js';
 import { buildMarrowmereArena } from './arenas/marrowmere.js';
 import { RECUT_BUILDERS } from './arenas/recuts/index.js';
@@ -185,6 +186,7 @@ export function buildArena(L){
   shared.roomDoor = null;         // the sandbox room's way out on foot (the dojo's door back to the training wing: game/sandbox.js)
   shared.dojoRemotes = null;      // the sandbox room's hovering remotes (world/arenas/dojo.js)
   shared.templeBrazier = null;
+  shared.farm = shared.room = null;   // (the farmhouse's door, lamp and chalk: world/arenas/farmhouse.js)
   shared.gateWards = null;   // (the Sith gate's arena sets its guardian's ward spots: world/arenas/sith-gate.js)
   shared.throneFloor = null; shared.greatPillars = null; shared.signalMast = null;   // (the amphitheatre's, where Darth Vexis's lightning can bring them down: world/arenas/sith.js)
   shared.openGround = null;   // (floor a map keeps clear, where a raised deck would otherwise go: world/perches.js)
@@ -286,6 +288,7 @@ export function buildArena(L){
   else if (L.layout === 'ironroad'){ buildGrasslandArena(LP); } // the Mando's story: the Grass Sea's plan, on Duren's iron plain
   else if (L.layout === 'prison'){ buildPrisonArena(LP); }
   else if (L.layout === 'pens'){ buildPensArena(LP); }
+  else if (L.layout === 'farmhouse'){ buildFarmhouseArena(LP); }   // the Sith story's prologue: one room in the fields (data/the-lamp.js)
   else if (L.layout === 'sallow'){ buildSallowArena(LP); }   // the Jedi's story: Sallow Reach, where the clones are (data/after-you.js)
   else if (L.layout === 'marrowmere'){ buildMarrowmereArena(LP); }   // a side mission: one boat, and a village to get over the water (data/last-ferry.js)
   else if (L.layout === 'longwater'){ buildLongwaterArena(LP); }   // the Jedi's story: the Path's last port (data/open-door.js)
@@ -411,7 +414,7 @@ export function buildArena(L){
   if (T && T.ground){ const P = T.land && T.land.plan; PLAN.tex.value = paintGroundPlan(T, P || L.arena, P || L.arenaZ || L.arena); PLAN.size.value.set(P || L.arena, P || L.arenaZ || L.arena); }
   if (T && !shared.auditBuild) shared.arenaBake = L.templeLinked ? finishLinkedTemple(T) : bakeArena(shared.arenaGroup, T.ink ?? 0.045, false, !!T.surf);   // (the collision audit reads every prop as its own mesh: tools/collision-audit.js)
   player.grime = 0;   // a fresh field: the soot of the last fight comes off the hero (player/model/wear.js)
-  if (!L.ride) buildLoose();   // stones or canisters along the walls, for the Force to throw (world/loose.js)
+  if (!L.ride && !L.bare) buildLoose();   // stones or canisters along the walls, for the Force to throw (world/loose.js)
   for (const f of arenaBuilt) f();
 }
 

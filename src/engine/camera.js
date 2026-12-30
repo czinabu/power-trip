@@ -435,7 +435,9 @@ export function updateCamera(dt){
   const pw = player.zoom ? 0 : punchWeight() * (adsFly ? 0.35 : 1) * S.punch;
   // THE FORCE LEAP (player/jedi/leap.js): left low behind him on the climb, back and over him at the top
   const LV = leapView(dt, jedi && !lt && lw <= 0 ? S.leap : 0, settling);
-  const d = (camDist + camOwn + dk*3 + LV.back) * (1 - PUNCH_DIST * pw);
+  let d = (camDist + camOwn + dk*3 + LV.back) * (1 - PUNCH_DIST * pw);
+  // (a room of its own, with nothing to see through its walls: the lens stops short of them. world/arenas/farmhouse.js)
+  if (shared.room){ const Q = shared.room, bx = -f.x*cosP, bz = -f.z*cosP, to = (b, p, h) => Math.abs(b) < 0.01 ? 99 : ((b > 0 ? h : -h) - p) / b; d = Math.min(d, Math.max(1.5, Math.min(to(bx, pp.x, Q.hx), to(bz, pp.z, Q.hz)))); }
   // THE CALM VIEW (engine/calm-view.js): nobody to fight, so the lens comes in along the line it looks down, and straight down.
   // The aim point goes with it, so the view never turns
   updateCalm(dt, settling);
@@ -453,7 +455,7 @@ export function updateCamera(dt){
     const ov = player.mantle && player.mantle.over ? player.mantle : null;
     const camY = ov ? ov.y0 + (ov.y1 - ov.y0) * clamp(ov.t / ov.dur, 0, 1) + (pp.y - (ov.y0 + (ov.y1 - ov.y0) * clamp(ov.t / ov.dur, 0, 1))) * OVER_RISE : pp.y;
     floorY = camY;
-    const itx = pp.x, itz = pp.z, aimY = camY + J.eye + J.vertOffset + camLift + dk*3 + LV.up;
+    const itx = pp.x, itz = pp.z, aimY = camY + J.eye * (player.group.scale.y || 1) + J.vertOffset + camLift + dk*3 + LV.up;
     const calmLens = (w, v) => { const r = d - calmIn*w; return v.set(itx - fx*r + rv.x*K.side*w, aimY - fy*r - calmDown(w, aimY - fy*r, camY), itz - fz*r + rv.z*K.side*w); };
     const cw = calmShare(pp, calmLens, dt), dj = d - calmIn*cw, ity = aimY - calmDown(cw, aimY - fy*dj, camY);
     TMP.set(itx - fx*dj, ity - fy*dj, itz - fz*dj);

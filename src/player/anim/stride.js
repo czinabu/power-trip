@@ -16,6 +16,7 @@ const SCALE = 1.18, TAU = Math.PI * 2, DEG = Math.PI / 180;
 const LEG = DIM.thigh + DIM.shin;
 const N = 96;                                // samples of each table
 const BALL = 0.115, SOLE = 0.1;              // the ball of the foot ahead of the ankle, and the ankle over it (rig units): what a planted foot rolls up on
+const TIP = 0.065, OVER = 65 * DEG;          // ...and in a run on over the toes: how far they are ahead of the ball, and the heel's angle when he is right up on them
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
@@ -39,23 +40,28 @@ function spline(P, m0, m1){
 }
 
 /* one stride's tables over a foot's own cycle: s forward of the hip, h up from the floor, roll (how far the ankle has come
-   forward over the ball of the foot), toe (+ = toes down) */
+   forward over the planted foot since it touched down), toe (+ = toes down) */
 function build(S){
   const D = S.duty, sweep = S.stride * D / SCALE, front = sweep * S.ahead, back = front - sweep;
   const hipAt = p => S.hip * LEG - S.bob * Math.cos(TAU * 2 * (p - D / 2));   // the hips over the standing ankle
   const push = S.push * DEG, strike = S.strike * DEG;
-  const up = th => { const c = Math.cos(th), s = Math.sin(th); return th > 0 ? [BALL * (1 - c) + SOLE * s, BALL * s - SOLE * (1 - c)] : [0, 0]; };   // the heel coming up over the planted ball
-  const toeDown = u => u < 0.16 ? strike * (1 - ease(u / 0.16)) : u > S.heel ? push * Math.pow((u - S.heel) / (1 - S.heel), 1.7) : 0;
-  const [off, offH] = up(push), slope = 1.7 * push / (1 - S.heel) / D;   // toe speed at toe-off, per cycle
-  const offV = [BALL * Math.sin(push) + SOLE * Math.cos(push), BALL * Math.cos(push) - SOLE * Math.sin(push)].map(v => v * slope);
+  // the heel coming up: how far forward and up that takes the ankle, turning over the ball of the foot (a walk) or rolling on over the toes (a run)
+  const tip = S.run ? TIP / OVER : 0, up = th => { const c = Math.cos(th), s = Math.sin(th); return th > 0 ? [(BALL * (1 - c) + SOLE * s) + tip * (th - s), BALL * s - SOLE * (1 - c) + tip * (1 - c)] : [0, 0]; };
+  // coming down on the heel he rolls straight onto the flat of the foot; on the ball of it, the heel is let down after, which takes the jolt out of the knee
+  const give = strike > 0 ? S.heel : 0.16, land = u => u >= give ? 0 : strike > 0 ? strike * (1 - u / give) ** 2 : strike * (1 - ease(u / give));
+  const quick = S.run ? 1.4 : 1.7, toeDown = u => land(u) + (u > S.heel ? push * Math.pow((u - S.heel) / (1 - S.heel), quick) : 0);
+  const [off, offH] = up(push), [on, onH] = up(strike), slope = quick * push / (1 - S.heel) / D;   // toe speed at toe-off, per cycle
+  const offV = [BALL * Math.sin(push) + SOLE * Math.cos(push) + tip * (1 - Math.cos(push)), BALL * Math.cos(push) - SOLE * Math.sin(push) + tip * Math.sin(push)].map(v => v * slope);
   // the swing's keys: from the leg's angles to where they put the ankle
   const A = DIM.thigh, B = DIM.shin, air = 1 - D, v = -S.stride / SCALE;   // the ground's speed under him, per cycle
+  // (keys made for a runner who carries his hips higher: `keyed`. Lower down, the leg reaching for the ground stays bent by as much more as it will be on landing)
+  const bent = y => 2 * Math.acos(clamp(Math.hypot(front, y) / (A + B), 0, 0.998)), more = S.keyed ? bent(hipAt(1)) - bent(hipAt(1) + (S.keyed - S.hip) * LEG) : 0;
   const K = S.swing.map(([u, th, kn]) => {
-    const p = D + u * air, t = th * DEG, k = kn * DEG;
+    const w = more * ease((u - 0.55) / 0.4), p = D + u * air, t = th * DEG + w / 2, k = kn * DEG + w;
     return { p, s: A * Math.sin(t) + B * Math.sin(t - k), h: hipAt(p) - A * Math.cos(t) - B * Math.cos(t - k) };
   });
-  const s = spline([[D, back + off], ...K.map(k => [k.p, k.s]), [1, front]], v * 0.62 + offV[0], v);   // (the foot is already coming away as the toes leave)
-  const h = spline([[D, offH], ...K.map(k => [k.p, Math.max(0.02, k.h)]), [1, 0]], offV[1], -0.35);
+  const s = spline([[D, back + off], ...K.map(k => [k.p, k.s]), [1, front + on]], v * 0.62 + offV[0], v);   // (the foot is already coming away as the toes leave)
+  const h = spline([[D, offH], ...K.map(k => [k.p, Math.max(0.02, k.h)]), [1, onH]], offV[1], -0.35 - (strike > 0 ? 2 * BALL * strike / give / D : 0));
   // the foot hangs off the shin through the air: its angle at the ankle is what is keyed, from the push to the strike
   const shin = p => { const f = s(p), y = hipAt(p) - Math.max(0, h(p)), d = clamp(Math.hypot(f, y), 0.2, (A + B) * 0.998);
     return Math.PI - Math.acos((A*A + B*B - d*d) / (2*A*B)) - Math.atan2(f, y) - Math.acos((A*A + d*d - B*B) / (2*A*d)); };
@@ -64,7 +70,7 @@ function build(S){
   // (the tables run stance 0..duty over the first share of the samples and the swing over the rest, so neither blurs the other)
   T.nD = Math.round(N * D); T.s0 = back + off;
   for (let i = 0; i <= N; i++){
-    if (i <= T.nD){ const u = i / T.nD, th = toeDown(u), [f, y] = up(th); T.s[i] = front - sweep * u; T.h[i] = y; T.roll[i] = f; T.toe[i] = th; }
+    if (i <= T.nD){ const u = i / T.nD, th = toeDown(u), [f, y] = up(th); T.s[i] = front + on - sweep * u; T.h[i] = y; T.roll[i] = f - on; T.toe[i] = th; }
     else { const p = D + (i - T.nD) / (N - T.nD) * air; T.s[i] = s(p); T.h[i] = Math.max(0, h(p)); T.toe[i] = shin(p) + ank(p); }
   }
   return { ...S, sweep, T, off };

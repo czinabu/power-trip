@@ -59,8 +59,8 @@ export const FORM_RUNS = {
   // V DJEM SO (Vader, Anakin): a charge that isn't going to stop: both hands on the hilt at the weapon shoulder, the blow
   // already raised, the shoulders rolling over heavy, wide, driving steps
   djemso: {
-    stride: { run: { duty: 0.262, hip: 0.917, bob: 0.04, narrow: 0.02, swing: [0.94, 0.92], pelvis: { roll: 0.1, sway: 0.028 }, chest: { yaw: 0.235, roll: 0.075, lean: 0.17 } },
-              sprint: { duty: 0.215, hip: 0.907, bob: 0.042, narrow: 0.02, swing: [0.95, 0.92], pelvis: { roll: 0.105, sway: 0.026 }, chest: { yaw: 0.3, roll: 0.09, lean: 0.295 } } },
+    stride: { run: { duty: 0.283, hip: 0.917, bob: 0.04, narrow: 0.02, swing: [0.94, 0.92], pelvis: { roll: 0.1, sway: 0.028 }, chest: { yaw: 0.235, roll: 0.075, lean: 0.17 } },
+              sprint: { duty: 0.232, hip: 0.907, bob: 0.042, narrow: 0.02, swing: [0.95, 0.92], pelvis: { roll: 0.105, sway: 0.026 }, chest: { yaw: 0.3, roll: 0.09, lean: 0.295 } } },
     arms: { regular: swing({ hand: [0.2, 0.16, 0.34], blade: [0.34, 0.78, -0.52], pole: [0.7, -0.6, -0.2] }, { hand: [0.3, 0.26, 0.2], blade: [0.42, 0.42, -0.8], pole: [0.8, -0.4, -0.3] }, free(0.6), { two: true, twist: 0.1 }) },
     drag: 0.06, beat: 0.04,
   },

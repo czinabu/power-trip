@@ -45,6 +45,11 @@ export const SIX_CHAPTERS = [
     brief: ['Seven goes out in the morning, behind a mask. The Empire wants an Inquisitor it can point at, and it may have her. It may not have you.', 'She has a count in her hands that somebody out there has heard. See that nobody hears it again.'],
     talk: { lines: [[YOU, 'You want me to fight her.'], [SIX_VOICE, 'I want you to finish teaching her. You put the wait in it.'], [YOU, 'It kept her alive.'], [SIX_VOICE, 'It will get her known.']] },
     lines: { chapter: ['Go through the long room first. They sleep better when one of us has walked past.'], clear: [] } },
+  { id: 'wardens-clerk', act: 0, kind: 'mission', mission: 'wardens-clerk', world: 'TESSARIL, THE INQUISITORS\' PRISON MOON',
+    title: 'THE WARDEN\'S CLERK',
+    brief: ['The Empire keeps children on a moon called Tessaril until a ship comes for them. Some of them are gone before it does, and nobody there has noticed.', 'They are not coming to me. Find whoever is that good at it, and bring them home.'],
+    talk: { lines: [[YOU, 'Whoever it is, they are getting them out.'], [SIX_VOICE, 'Out to where? Children who are let go of do not land anywhere, Six. You know that.'], [YOU, 'And if they don\'t want to come?'], [SIX_VOICE, 'You didn\'t, at first.']] },
+    lines: { chapter: ['The Warden there reports to people who would like to know about you. It must not see you.'], clear: [] } },
 ];
 
 /* WHAT YOU ARE ASKED (game/choices.js). On the meter these read HOLD ON and LET GO, and neither is called good */
@@ -55,11 +60,14 @@ export const SIX_CHOICES = [
   { id: 'bex', after: 'ash-road', default: 'carried', title: 'BEX', stake: 'One child on the stone, and eight more standing in the heat.',
     options: [ { key: 'taught', label: 'TEACH BEX TO BE ANGRY', line: 'Bex walks across alone, and will never be only a child again.' },
                { key: 'carried', label: 'CARRY BEX', line: 'It takes longer. The others have to wait in the heat.' } ] },
+  { id: 'clerk', after: 'wardens-clerk', default: 'dragged', title: 'THE CLERK', stake: 'The children only slip out while he is at his desk. Sooner or later somebody will check his sums.',
+    options: [ { key: 'dragged', label: 'DRAG HIM OUT', line: 'He lives, and the numbers stop changing.' },
+               { key: 'left', label: 'LEAVE HIM AT HIS DESK', line: 'More children slip out. One day the Empire catches him.' } ] },
 ];
 
 /* WHAT IT TEACHES, AND WHEN: the Jedi's climb (data/store.js, data/force-level.js, data/forms.js) names the Jedi's chapters. Here is
    which of Six's stands for each, so one list of powers serves both. One with no chapter yet waits for it. */
 const CLOSES = {
-  siege: 'quiet-ship', archive: 'quiet-ship', 'trial-first': 'other-door', 'trial-acrobat': 'ash-road', 'trial-knight': 'seven',
+  siege: 'quiet-ship', archive: 'quiet-ship', 'trial-first': 'other-door', 'trial-acrobat': 'ash-road', 'trial-knight': 'seven', jakku: 'wardens-clerk',
 };
 export const closesFor = (id) => CLOSES[id] || 'later';

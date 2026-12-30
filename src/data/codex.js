@@ -355,7 +355,7 @@ export const CODEX_BY_ID = Object.fromEntries(CODEX.map(e => [e.id, e]));
 export const BOSS_ENTRY = { sith: 'vexis', mando: 'magistrate', trooper: 'marshal', gate: 'kharel' };
 
 // the elite traits (data/enemies.js ELITES) as the preview's looks name them
-export const ELITE_NOTES = { swift: 'faster', vital: 'tougher', volatile: 'explodes when it dies' };
+export const ELITE_NOTES = { swift: 'faster', vital: 'tougher' };
 
 // the ally entry for a squadmate or a story figure, by name
 export const allyEntry = (name) => (name && ALLIES.find(a => a.name === name)) || null;

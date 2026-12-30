@@ -27,10 +27,11 @@ export const NG_TIERS = [
 
 // THE MUTATORS a NG+ chapter (or a veteran side mission, data/side-quests.js `muts`) runs with. The first five are the
 // survival waves' own (data/mutators.js) and use the same hooks; VANGUARD is NG+'s own. They stack.
+// only: never dealt to a chapter, just for a side mission that is about it (THE WRECKERS' TOLL).
 export const NG_MUTATORS = [
   { id: 'ironhide', name: 'IRONHIDE', col: '#9cc8e8', tip: 'foes are 20% tougher' },
   { id: 'berserk',  name: 'BERSERK',  col: '#ff6a4a', tip: 'foes move faster' },
-  { id: 'volatile', name: 'VOLATILE', col: '#ff9a3a', tip: 'every foe erupts when it falls' },
+  { id: 'volatile', name: 'VOLATILE', col: '#ff9a3a', tip: 'every foe erupts when it falls: stand clear', only: true },
   { id: 'marksmen', name: 'MARKSMEN', col: '#7fd4ff', tip: 'their bolts fly faster' },
   { id: 'frenzy',   name: 'FRENZY',   col: '#ff5a5a', tip: 'foes hit 15% harder' },
   { id: 'vanguard', name: 'VANGUARD', col: '#d6b23a', tip: 'far more elites' },
@@ -69,7 +70,7 @@ export function ngScale(k){
 function hash(str){ let h = 2166136261; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 export function chapterMutators(chapterId, tier){
   if (!(tier > 0) || !chapterId) return [];
-  const n = NG_TIERS[Math.min(MAX_TIER, tier)].muts, pool = NG_MUTATORS.map(m => m.id), out = [];
+  const n = NG_TIERS[Math.min(MAX_TIER, tier)].muts, pool = NG_MUTATORS.filter(m => !m.only).map(m => m.id), out = [];
   let h = hash(chapterId + '#ng');   // (the same seed every tier: a tier keeps the one before's and adds to it)
   while (out.length < n && pool.length){ h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; out.push(pool.splice(h % pool.length, 1)[0]); }
   return out;

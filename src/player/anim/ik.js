@@ -121,7 +121,7 @@ export function arcLerp(a, b, t, pivot, out){
 export const WRIST_LIMITS = { twist: 2.3, bend: 1.15, side: 0.62 };
 export const SWORD_WRIST = { natural: true, roll: null }, SECOND_WRIST = { natural: true, roll: null };   // (a saber in a cut, and the second hand on it: the turn a real wrist would take, anim/wrist.js, instead of the hand kept in line with the forearm; `roll`: what the cut has planned)
 export const LOOSE_WRIST = { natural: true, roll: null, loose: 35 * Math.PI / 180 };   // (…and the second hand in a cut, which holds the end of the hilt loosely: it lies aslant in the fingers by up to about this much)
-const TWIST_BAND = 1.6;   // past this roll either way (rad) the forearm keeps the way round it already turned
+const TWIST_BAND = 1.6, TWIST_GIVE = 0.6;   // past this roll either way (rad) the forearm keeps the way round it already turned; …but not where that would leave the hilt turned further than this in the fist
 const _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3(), _e3 = new THREE.Vector3(), _f1 = new THREE.Vector3(), _f2 = new THREE.Vector3(), _f3 = new THREE.Vector3();
 const _mA = new THREE.Matrix4(), _mB = new THREE.Matrix4(), _qW = new THREE.Quaternion(), _qT = new THREE.Quaternion(), _qS = new THREE.Quaternion(), _qR = new THREE.Quaternion();
 const HAND = new THREE.Vector3(0, -1, 0), ALT = new THREE.Vector3(0, 0, 1);
@@ -168,10 +168,10 @@ export function holdAim(chest, wr, node, axis, dir, rest, upAxis = null, upHint 
   if (ta > Math.PI) ta -= Math.PI * 2; else if (ta < -Math.PI) ta += Math.PI * 2;
   // a roll asked for near the half turn (the blade laid back past the wrist's reach either way round) could be taken
   // either way: it stays the way the forearm already rolled, and the forearm turns over to the other only once the
-  // roll is well in reach that way
+  // roll is well in reach that way, or a good deal nearer it (TWIST_GIVE)
   const was = memo._holdTa;
   if (was !== undefined){
-    if (Math.abs(ta) > TWIST_BAND && Math.abs(was) > TWIST_BAND && Math.sign(ta) !== Math.sign(was)) ta -= Math.sign(ta) * Math.PI * 2;
+    if (Math.abs(ta) > TWIST_BAND && Math.abs(was) > TWIST_BAND && Math.sign(ta) !== Math.sign(was) && Math.PI * 2 - Math.abs(ta) - Math.max(Math.abs(ta), lim.twist) < TWIST_GIVE) ta -= Math.sign(ta) * Math.PI * 2;
   }
   ta = THREE.MathUtils.clamp(ta, -lim.twist, lim.twist);
   memo._holdTa = ta;

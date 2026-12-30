@@ -414,7 +414,7 @@ export const SABER_SWINGS = {
     forward: [   // hammer-fist: fist high, the blade up and back over the shoulder, then chopped over the top and down through the front
       { hand: [0.32, 0.68, 0.02], blade: [-0.2, 0.76, -0.6],    twist: 0.15, pole: [0.7, -0.5, 0.2] },
       { hand: [0.11, 0.53, 0.43], blade: [-0.5, -0.16, 0.85], twist: -0.05 },
-      { hand: [0.18, 0.21, 0.3], blade: [-0.06, -0.24, 0.97], twist: -0.2 },
+      { hand: [0.08, 0.3, 0.36], blade: [0.24, -0.14, 0.96], twist: -0.2 },
     ],
     back: [      // the Shien back-stab past the hip
       { hand: [0.3, -0.18, 0.34],  blade: [0.05, -0.32, -0.95], twist: -0.1 },

@@ -22,7 +22,7 @@ export const PLAN = {
   swerve: 7, dart: 1.5,             // m/s its speed or its way changes by in a frame with ease, and what that counts
   turn: 16, roll: 0.35,              // rad/s a forearm turns over with ease, and the same for it
   even: 4,                            // how often the way found is evened out over its neighbours
-  rest: 1.5,                          // how much the guard's own elbow counts at the very end
+  rest: 1.5, over: 0.8,               // how much the guard's own elbow counts at the very end, and which way its forearm is turned over
 };
 const NQ = 18, DQ = Math.PI * 2 / NQ, NR = 17, R0 = -WRIST.most.roll, DR = 2 * WRIST.most.roll / (NR - 1), FRAME = 1 / 60, MOST = 48;   // (elbows round the ring, turns of the forearm, moments at the most)
 const HAND = 0.138;   // m from the wrist to the middle of the fist
@@ -110,6 +110,8 @@ function elbowCost(p, rest, w){
   return c;
 }
 const wristCost = c => Math.max(0, c - PLAN.easy);
+let held = null;   // how far over the forearm is turned in the guard (null: not known)
+const heldCost = (ta, w) => held == null || !w ? 0 : w * PLAN.over * Math.min(4, ((ta - held) / WRIST.roll) ** 2);
 // what going a way `d2` (squared) in dt costs, turning over by `d`, and changing its speed by `v2` (squared)
 const moveCost = (d2, dt) => PLAN.move * d2 / (PLAN.elbow * PLAN.elbow * dt * FRAME), rollCost = (d, dt) => PLAN.roll * d * d / (PLAN.turn * PLAN.turn * dt * FRAME), dartCost = (v2, dt) => PLAN.dart * FRAME * v2 / (PLAN.swerve * PLAN.swerve * dt);
 
@@ -117,7 +119,7 @@ const moveCost = (d2, dt) => PLAN.move * d2 / (PLAN.elbow * PLAN.elbow * dt * FR
 function moment(p, q, ta, rest, w){
   _off.subVectors(p.h, p.S).setLength(HAND);
   ring(p, q); hand(ta); ring(p, q);
-  return wristCost(wristAt(g, _w, ta, slack).cost) + elbowCost(p, rest, w);
+  return wristCost(wristAt(g, _w, ta, slack).cost) + elbowCost(p, rest, w) + heldCost(ta, w);
 }
 const NEAR = new Float64Array(MOST), COST = new Float64Array(MOST * NQ), ELB = new Float64Array(MOST * NQ * 3), ROLL = new Float64Array(MOST * NQ), BACK = new Int8Array(MOST * NQ * NQ), RC = new Float64Array(MOST * NR), RB = new Int8Array(MOST * NR);
 const WAY = [0, 1].map(() => ({ c: new Float64Array(NQ * NQ), x: new Float64Array(NQ * NQ), y: new Float64Array(NQ * NQ), z: new Float64Array(NQ * NQ) }));   // (the way so far by its last two elbows, the newer first, and the speed between them)
@@ -151,8 +153,10 @@ function through(n, pts, from){
 }
 /* `s`: 1 the sword arm, -1 the other · `rev`: its blade is in the reverse grip · `pts`: [{ h, d, S, dt }] the fist, the blade, the shoulder, and the time since
    the last (s) · `from`: { e, u, v, roll } the arm as it is at the first, v how fast its elbow is going · `rest`: the guard's elbow (a direction). Returns [{ u, roll }],
-   u the way the elbow stands off the line from shoulder to wrist. `loose`: it is the second hand on the other one's hilt */
-export function planArm(s, rev, pts, from, rest, loose){
+   u the way the elbow stands off the line from shoulder to wrist. `loose`: it is the second hand on the other one's hilt · `over`: how far over the forearm is turned in
+   the guard (rad), or null: so the cut comes home turned the same way, and the hilt needn't turn round in the fist once it is there */
+export function planArm(s, rev, pts, from, rest, loose, over = null){
+  held = over;
   arm = s; g = LIES[s][rev ? 1 : 0]; fist = FIST[s]; easy = EASY[loose ? 2 : rev ? 1 : 0]; slack = loose ? LOOSE_WRIST.loose : 0;
   const n = Math.min(pts.length, MOST); let all = 0; for (let i = 1; i < n; i++) all += pts[i].dt;
   for (let i = 1, t = 0; i < n; i++){ t += pts[i].dt; NEAR[i] = Math.max(0, 1 - (all - t) / (all * 0.3)); }   // (the guard has its say over the last third)
@@ -174,7 +178,7 @@ export function planArm(s, rev, pts, from, rest, loose){
     const p = pts[i], q = out[i].q; _off.subVectors(p.h, p.S).setLength(HAND); ring(p, q); easiest(); hand(rolled); ring(p, q);
     for (let r = 0; r < NR; r++){
       let lo = Infinity, x0 = 0; if (i === 1) lo = rollCost(R0 + r * DR - from.roll, p.dt); else for (let x = 0; x < NR; x++){ const c = RC[(i - 1) * NR + x] + rollCost((r - x) * DR, p.dt); if (c < lo){ lo = c; x0 = x; } }
-      RC[i * NR + r] = lo + wristCost(wristAt(g, _w, R0 + r * DR, slack).cost); RB[i * NR + r] = x0;
+      RC[i * NR + r] = lo + wristCost(wristAt(g, _w, R0 + r * DR, slack).cost) + heldCost(R0 + r * DR, NEAR[i]); RB[i * NR + r] = x0;
     }
   }
   let best = 0; for (let r = 1; r < NR; r++) if (RC[(n - 1) * NR + r] < RC[(n - 1) * NR + best]) best = r;

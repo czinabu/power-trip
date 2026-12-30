@@ -216,6 +216,7 @@ export const saberPose = {
   roll: 0, rollWant: 0,   // in a reverse-grip cut: how far the blade rolls under the fist rather than past the knuckles (reverseWrist)
   clear: new THREE.Vector3(), offClear: new THREE.Vector3(),   // how far the body turns the blade (and Jar'Kai's off blade) off the pose's own line (clearEase)
   far: 0,   // in a cut: how far from its shoulder a wrist may go this moment (anim/cut-hold.js); 0 in a guard
+  past: 0,   // 1 in a cut, running out over the moment after it, while the blade still settles into the guard (offFloor)
   twoPole: new THREE.Vector3(-0.6, -0.8, 0), twoOwn: 0, offShown: new THREE.Vector3(-0.6, -0.8, 0), offRig: null, offNew: false, offPlan: false, cut: null,   // the second hand's elbow as the cut has it, how much of a say that gets, and the one it had last frame
   cross: 0, crossWant: 0,   // a two-handed cut carried across to the weapon side holds the hilt further out in front (SWING_STYLE.cross)
 };
@@ -240,7 +241,7 @@ function seed(R, held){
 /* GUARD — damp the live pose toward the form's ready or block guard. `sway` adds stride carriage while moving
    (sway.off swings a free off hand with the stride). `over` swaps in an agility guard (airGuard) for flips, dives,
    landings and the run; `rate` scales how fast the pose gets there. */
-const _td = new THREE.Vector3();
+const _td = new THREE.Vector3(), TURNED = new WeakMap();   // (how far over the forearms are turned in a guard once they are in it: a cut comes home turned the same way, planArms)
 const tipDrift = (b, a, w) => { _td.copy(b); _td.x += Math.cos(a * 0.6) * 0.05 * w; _td.y += Math.sin(a) * 0.06 * w; return _td.normalize(); };
 export function guardPose(dt, R, held, grip, form, blocking, sway, over = null, rate = 1){
   if (!saberPose.live) seed(R, held);
@@ -284,6 +285,7 @@ export function guardPose(dt, R, held, grip, form, blocking, sway, over = null, 
   saberPose.sink += ((g.sink || 0) - saberPose.sink) * Math.min(1, dt * 8 * rate);
   saberPose.twist += ((g.twist || 0) - saberPose.twist) * Math.min(1, dt * 9 * rate);
   saberPose.lean += ((g.lean || 0) - saberPose.lean) * Math.min(1, dt * 10 * rate);
+  if (!blocking && !over && saberPose.hand.distanceToSquared(_t) < 1e-3) TURNED.set(g, [R.armR.wr.userData._holdTa, R.armL.wr.userData._holdTa]);
   if (SPLIT.t > 0 && !blocking) splitPose(dt, held);   // the staff pulled apart into two sabers, or the two locked into one
   return { torso: g.torso || 0 };
 }
@@ -367,16 +369,17 @@ function keepClear(h, d, far = false){
 
 /* …AND OUT OF THE FLOOR: a deep lunge brings the fist down to his belt, and the staff's far end, or a blade swung low, with it. The hilt
    comes up a little and the blade is laid flatter, until its lower end clears the ground he stands on (`gap`; rig units and radians). It comes in
-   softly, from `soft` over that, and gives up past `lift` and `turn`: a blade on its way through the upright would whip round to one side */
-const FLOOR = { gap: 0.03, soft: 0.12, lift: 0.14, share: 0.45, turn: 0.3 };
+   softly, from `soft` over that, and gives up past `lift` and `turn`: a blade on its way through the upright would whip round to one side.
+   In a cut and for `after` seconds past it, by `much` (0..1) */
+const FLOOR = { gap: 0.03, soft: 0.12, lift: 0.14, share: 0.45, turn: 0.3, after: 0.7 };
 const _up = new THREE.Vector3();
-function offFloor(R, h, d, far){
+function offFloor(R, h, d, far, much = 1){
   const M = R.chest.matrixWorld.elements, s = _up.set(M[1], M[5], M[9]).length(), G = R.hips.parent && R.hips.parent.parent; if (!s || !G) return;   // (the hero himself: his feet are at its foot)
   _up.divideScalar(s);   // (the world's up, from the chest)
   const e = d.dot(_up), flat = Math.sqrt(Math.max(0, 1 - e * e)), long = e > 0 ? far ? FAR_LEN : 0 : BLADE_LEN;
   const x = FLOOR.gap - (h.dot(_up) + (M[13] - G.matrixWorld.elements[13]) / s - Math.abs(e) * long), w = FLOOR.soft;
   if (!long || x <= -w) return;
-  let need = x < w ? (x + w) * (x + w) / (4 * w) : x;
+  let need = (x < w ? (x + w) * (x + w) / (4 * w) : x) * much;
   const up = Math.min(FLOOR.lift, need * FLOOR.share); h.addScaledVector(_up, up); need -= up;
   const a = Math.min(FLOOR.turn, need / (long * Math.max(0.3, flat))) * Math.min(1, flat / 0.35), E = Math.asin(THREE.MathUtils.clamp(e, -1, 1)) - Math.sign(e) * a;
   if (flat > 1e-3) d.addScaledVector(_up, -e).multiplyScalar(Math.cos(E) / flat).addScaledVector(_up, Math.sin(E)).normalize();
@@ -540,8 +543,8 @@ function planArms(R, A, style, sw, held, k0){
     }
   }
   POSED.forEach((n, i) => saberPose[n].copy(was[i])); TOLD.forEach((n, i) => { saberPose[n] = told[i]; });
-  const G = A.rest, gO = G.off;
-  return { ks, R: planArm(1, A.grip === 'reverse', PR, armNow(R.armR), G.pole || DEF_POLE), L: PL.length ? planArm(-1, !!O && O.grip === 'reverse', PL, armNow(R.armL), two ? (G.two ? TWO_POLE : null) : gO && gO.pole, two) : null };
+  const G = A.rest, gO = G.off, over = TURNED.get(G) || [], turned = i => over[i] == null || sw.queuedCut ? null : over[i];
+  return { ks, R: planArm(1, A.grip === 'reverse', PR, armNow(R.armR), G.pole || DEF_POLE, false, turned(0)), L: PL.length ? planArm(-1, !!O && O.grip === 'reverse', PL, armNow(R.armL), two ? (G.two ? TWO_POLE : null) : gO && gO.pole, two, two && !G.two ? null : turned(1)) : null };
 }
 /* …and the arms put by it: the elbows, and how far the forearms are turned over. It is made on the cut's own first frame, from the arms as the last one left them, once
    where the cut is aimed is known (steerCut), and afresh when it is let go as a heavy one */
@@ -589,8 +592,7 @@ function cutKeys({ form, style, sw, fb, fin, pid: pid0, angled }, grip, both, of
     keys = keys.map((p, i) => {
       if (i === 0) return p;
       const hand = p.hand.clone(), blade = p.blade.clone();
-      if (i === 1){ hand.y += .07; hand.z -= .08; }
-      blade.x *= .15;
+      if (i === 1){ hand.y += .07; hand.z -= .08; blade.x *= .15; }
       return { ...p, hand, blade: blade.normalize() };
     });
   }
@@ -1055,7 +1057,8 @@ export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
   BODY_FIT.x = F ? F.x : 1; BODY_FIT.z = F ? F.z : 1;
   _ch.copy(saberPose.hand).applyAxisAngle(Y, -saberPose.follow); _cb.copy(saberPose.blade).applyAxisAngle(Y, -saberPose.follow);
   keepClear(_ch, _cd.copy(_cb), staff);
-  if (staff || saberPose.far > 0) offFloor(R, _ch, _cd, staff);
+  saberPose.past = saberPose.far > 0 ? 1 : Math.max(0, saberPose.past - dt / FLOOR.after);
+  if (staff || saberPose.past > 0) offFloor(R, _ch, _cd, staff, staff ? 1 : saberPose.past);
   clearEase(saberPose.clear, _cb, _cd, dt);
   girdle(R.armR, _w0.copy(_ch).add(saberPose.room), dt);
   { const tw = dualIn(held) ? 0 : saberPose.two * saberPose.reach; girdle(R.armL, _w1.copy(saberPose.off).lerp(_w0.addScaledVector(_cd, staff ? -STAFF.off : -0.15), tw), dt); }

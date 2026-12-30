@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE JEDI'S FORCE LEVEL, EACH FORM'S FORCE SHARE, AND FORM MASTERY.
-//  · FORCE LEVEL (1-10) — how strongly the Force answers the hero. It rises once at the close of each chapter that teaches
+//  · FORCE LEVEL (1-10) — how strongly the Force answers the hero. It rises at the close of the chapters that teach
 //    a form or a power (the same beats as data/forms.js FORM_PATH and data/store.js), and every Force power grows with it.
 //    The Force meter is untouched: it says how OFTEN you can cast, the level says how HARD.
 //  · FORCE SHARE — the form in hand sets how much of the level's growth the powers get (Niman the most). It only ever
@@ -17,6 +17,9 @@ import { CFG } from './config.js';
 import { runEarns } from '../game/run-state.js';
 
 export const FORCE_MAX = 10;
+// THE RISE (Caleb, 2026-12-30: one jump bigger than the rest, before the Citadel, inside the ten): the story brings him to 7, and beaten to
+// his knees in Spearhead's last stand he gets up at the top (game/rise.js, game/flow.js riseInForce)
+export const RISEN = FORCE_MAX;
 // each level and the chapter whose close brings it, with the same gates the unlocks it comes with use (data/store.js):
 // `chapter` for the story, `level`/`wave` for the old level-by-level run, `stage` (waveTotal) for survival and a mission's kit
 export const FORCE_LEVELS = [   // (`stage` keeps pace with the store, data/store.js: survival and a mission reach a power's level as it opens)
@@ -24,10 +27,11 @@ export const FORCE_LEVELS = [   // (`stage` keeps pace with the store, data/stor
   { lv: 3,  chapter: 'archive',       level: 0, wave: 3, stage: 2 },    // Makashi, Force Jump I
   { lv: 4,  chapter: 'trial-first',   level: 1, wave: 0, stage: 2 },    // Soresu, Saber Throw or Barrier
   { lv: 5,  chapter: 'trial-acrobat', level: 1, wave: 1, stage: 4 },    // Ataru, Jump Attack or Mend
-  { lv: 6,  chapter: 'trial-knight',  level: 1, wave: 2, stage: 5 },    // Djem So, Force Jump II
-  { lv: 7,  chapter: 'jakku',         level: 1, wave: 2, stage: 5 },    // Shien
-  { lv: 8,  chapter: 'mustafar',      level: 1, wave: 3, stage: 6 },    // Niman, Judgement or Repulse
-  { lv: 9,  chapter: 'chase',         level: 2, wave: 0, stage: 7 },    // Form VII, Dark Lord's Grip
+  { lv: 6,  chapter: 'jakku',         level: 1, wave: 2, stage: 5 },    // Djem So and Force Jump II before it, Shien
+  { lv: 7,  chapter: 'mustafar',      level: 1, wave: 3, stage: 6 },    // Niman, Judgement or Repulse
+  // THE RISE: three at once, on his knees in front of the Citadel (RISEN); the same chapter's close brings them to a Jedi who hasn't them yet
+  { lv: 8,  chapter: 'spearhead',     level: 2, wave: 0, stage: 7 },
+  { lv: 9,  chapter: 'spearhead',     level: 2, wave: 1, stage: 8 },
   { lv: 10, chapter: 'spearhead',     level: 2, wave: 1, stage: 8 },    // Storm of Judgement or Force Nova
 ];
 
@@ -54,13 +58,14 @@ export const POWER_GROWTH = {
   barrier: { nm: 'FORCE BARRIER',   arrive: 4, mul: { dur: 0.04, castKnock: 0.06, expireKnock: 0.06, knockR: 0.03 }, add: { dr: 0.01 }, cap: { dr: 0.9 }, show: ['dur', 'duration'] },
   jslam:   { nm: 'JUMP ATTACK',     arrive: 5, mul: { dmg: 0.1, strike: 0.1, radius: 0.1, knock: 0.06 }, show: ['strike', 'damage'] },
   mend:    { nm: 'FORCE MEND',      arrive: 5, add: { heal: 0.015 }, show: ['heal', 'heal'] },
-  judge:   { nm: 'FORCE JUDGEMENT', arrive: 8, mul: { dmg: 0.12, time: 0.04, range: 0.03 }, show: ['dmg', 'damage'] },
-  repulse: { nm: 'FORCE REPULSE',   arrive: 8, mul: { dmg: 0.12, radius: 0.04, knock: 0.08 }, show: ['dmg', 'damage'] },
+  judge:   { nm: 'FORCE JUDGEMENT', arrive: 7, mul: { dmg: 0.12, time: 0.04, range: 0.03 }, show: ['dmg', 'damage'] },
+  repulse: { nm: 'FORCE REPULSE',   arrive: 7, mul: { dmg: 0.12, radius: 0.04, knock: 0.08 }, show: ['dmg', 'damage'] },
 };
 // what the hero can do now that he couldn't before, said once as the level comes (ui/force-toast.js)
 export const FEATS = {
   4: 'Your Push can knock a soldier down, if he is close',
   5: 'Your Push throws a whole squad back',
+  [RISEN]: 'Every power you have hits far harder, and it stays that way',
 };
 // how far a power held from the start has come into its strength: 0 at `arrive`, 1 from `full` on (players' duels: always 1)
 export function grownUp(id, lv = forceLevel()){

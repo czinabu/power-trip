@@ -70,6 +70,8 @@ import { playDuelIntro, resetScenes, playScene, sceneOn, guestsAnswering } from 
 import { spawnFinale, dropFinale, phaseReached, guestPhase } from '../boss/finale.js';
 import { reinIn, letGo, runSpeed, caughtBy, stumble, steady, standing, breath } from './runner.js';
 import { ready } from './twists/foehand.js';
+import { forgetRise } from './twists/getup.js';
+import { inHand } from './in-hand.js';
 import { CHASE } from '../data/chases.js';
 import { beginTwist, updateTwist, endTwist, twistGate, twistTarget, twistStatus, twistNote, twistSnap, twistSync } from './twists.js';
 import { beginHerRun, updateHerRun, endHerRun, herRunSnap, herRunSync, nameNow } from './her-run.js';
@@ -149,6 +151,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   clearMission();
   if (!ch) payoffBegin('m:' + def.id, !!opts.retry);   // what this mission pays, for its results (game/payoff.js); a chapter's opens with the chapter
   if (!opts.retry) rageCk = null;   // (a fresh start fights every duel from the top: retryMission)
+  if (!opts.retry) forgetRise();
   if (!opts.retry) resetScenes();   // a fresh start plays the mission's scenes again (a retry after a death or an escape doesn't)
   if (!opts.retry) M.wayTold = false;   // (the hero's own way with a console is taught once a mission: data/slice-ways.js)
   const sub = def.level.sub && typeof def.level.sub === 'object' ? heroKey(def.level.sub) : def.level.sub;
@@ -445,6 +448,7 @@ const KINDS = {
       setLanes(s.lanes);
     },
     update(o, s, dt){
+      if (inHand()) return;   // (a scene in his hands on the hold itself, game/twists/getup.js: nothing comes, and no time goes by)
       if (s.tavi === 'on' && taviAsks(o, s)) return;
       if (o.twist && o.twist.zones) fallBack(o, s);
       if (o.twist && o.twist.zones && s.laneAt !== o.at){ s.laneAt = o.at; s.lanes = pickLanes(o, o.evacuees ? evac(o).path : null); setLanes(s.lanes); }   // (the stand moved: so do its lanes)

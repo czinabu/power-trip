@@ -10,7 +10,8 @@
 //   AFTER   the line gets up behind you. For a while you are more than you were (`power`)
 //
 // A scene in your hands (game/in-hand.js), so a party gets the same one: everybody is down, the host's hands bring everybody up.
-//   riseAt(x, z, yaw, done)   the host (or alone) plays it there
+//   riseAt(x, z, yaw, { line, done, said, stay })   the host (or alone) plays it there · said: whose words (data/rise.js) · stay: the
+//   Jedi keeps the strength of it (the Citadel road, game/twists/getup.js)
 
 import * as THREE from 'three';
 import { G, player, enemies, shared, isGunner } from '../state.js';
@@ -28,6 +29,7 @@ import { removeEnemy } from '../enemies/cleanup.js';
 import { inLine } from '../enemies/line.js';
 import { frontRally } from './front.js';
 import { dread } from './aura.js';
+import { riseInForce } from './flow.js';
 import { allies } from '../allies/squad.js';
 import { standMate } from '../allies/company.js';
 import { groundAt } from '../world/collision.js';
@@ -71,7 +73,7 @@ function lensAt(A, name, t, shake){
 const pace = (t) => t < 0.07 ? 1 : t < D.slowFor ? D.slow : D.slow + (1 - D.slow) * ss(D.slowFor, D.slowFor + 0.55, t);
 
 sceneBook('rise', (arg, S) => {
-  const A = { x: arg[0], y: groundAt(arg[0], arg[1], arg[2] ?? 6), z: arg[1], yaw: arg[3] }, hero = G.hero, jedi = hero === 'jedi', host = !S.follows;
+  const A = { x: arg[0], y: groundAt(arg[0], arg[1], arg[2] ?? 6), z: arg[1], yaw: arg[3] }, hero = G.hero, W = D.said[arg[5]] || D.words, jedi = hero === 'jedi', host = !S.follows;
   let foes = [], fx = null, st = 'fall', tOut = 0, body = 0, up = 0, shotT = 0, coughT = 0.4, breath = 0.6, shot = '', shotAt = 0; const sent = [];
   const setK = (k) => { player.rise = { t: body, k, shake: 0, puff: 0, pace: 3.4 }; };
   const ringOf = () => { const n = D.foes; for (let i = 0; i < n; i++){ const a = -2.55 + 5.1 * i / (n - 1), r = D.far + (i % 3) * 0.9 + rand(-0.2, 0.2); S.at(Math.sin(a) * r, 0, Math.cos(a) * r, _p); const c = enemies.length; spawnEnemy(i % 4 === 3 ? 'blaster' : 'grunt', _p.clone(), { keep: true });
@@ -81,10 +83,10 @@ sceneBook('rise', (arg, S) => {
     D: { gap: 0.2, you: [0, null, 0, 0], party: [[2.3, null, -1.5, 0], [-2.3, null, -1.5, 0], [0.4, null, -3, 0]], shots: { fall: {}, ring: {}, up: {}, go: {} },
       beats: [
         { shot: 'fall', act: 'fall', for: D.kneel },
-        { shot: 'ring', ...D.words.fall, for: D.ring },
+        { shot: 'ring', ...W.fall, for: D.ring },
         { shot: 'up', act: 'up', ask: 'rise', hold: true, time: D.hold, for: 12 },
         { shot: 'go', act: 'go', for: 0.9 },
-        { act: 'line', ...D.words.up, for: D.go - 0.9 },
+        { act: 'line', ...W.up, for: D.go - 0.9 },
       ] },
     begin(){
       G.calm = true; if (jedi) stowInHand(); setK(1); home.set = false;
@@ -127,7 +129,7 @@ sceneBook('rise', (arg, S) => {
       if (host) ringStep(dt, wd);
     },
     end(){ riseOff(); if (host) back(); if (S.me) playerPos().y = groundAt(playerPos().x, playerPos().z, A.y + 1); fx && fx.dispose(); fx = null; player.rise = null; G.slowmo = 1; G.slowmoT = 0; if (jedi) wakeBlade(); if (host) for (const e of foes) if (!e.dead){ e.aiHold = false; e.ward = null; sweepAway(e, _d.subVectors(e.group.position, _p.set(A.x, A.y, A.z)).setY(0).normalize().multiplyScalar(13).setY(6).clone()); } resetCameraRig(); },
-    after(){ power(); },
+    after(){ power(); if (arg[6] && jedi) riseInForce(); },
     done(){ if (DONE) DONE(); DONE = LINE = null; },
   };
 
@@ -172,8 +174,8 @@ function power(){
 }
 
 let DONE = null, LINE = null;
-export function riseAt(x, z, yaw, { line = null, done = null } = {}){
-  DONE = done; LINE = line; if (playInHand('rise', [x, z, null, yaw, line ? 1 : 0])) return true;
+export function riseAt(x, z, yaw, { line = null, done = null, said = null, stay = false } = {}){
+  DONE = done; LINE = line; if (playInHand('rise', [x, z, null, yaw, line ? 1 : 0, said, stay ? 1 : 0])) return true;
   DONE = LINE = null; return false;
 }
 export const riseApi = { at: riseAt };

@@ -165,6 +165,11 @@
       R.pad = { hits: 0, blocked: 0, took: 0, up: 0 }; const F0 = GAME.padawanNow(); F0.hits = F0.blocked = 0; F0.took = new WeakMap(); F0.callAt = -99;
     }
     const stats0 = { p: (G.stats && G.stats.parries) || 0 };
+    // the Force at a Force Level (sim.mjs plan 'climb'): cfg.force = { lv, rank, use }; step() casts it at whoever is round him
+    if (cfg.force){
+      const L = cfg.force; G.sbForceLevel = G.forceLevel = L.lv; G.mastery = { push: L.rank, judge: L.lv >= 9 ? 1 : 0, repulse: L.lv >= 9 ? 1 : 0 };
+      G.unlocked = { ...G.unlocked, push: true, judge: false, repulse: L.lv >= 7 }; for (const k in player.cds) player.cds[k] = 0;
+    }
     F = { cfg, S, foes, R, st, stats0, maxHp, maxStam, dt: 1 / 60, tmax: cfg.tmax || 90, end: null };
   }
   // (a final boss on his knees is beaten: he only waits there for the last blow, boss/last-blow.js)
@@ -387,6 +392,12 @@
           }
         }
       }
+      if (cfg.force && cfg.force.use && R.frames % 12 === 0 && player.force > 35){
+        const up = live.filter(e => e.state !== 'knockdown' && e.state !== 'ragdoll'), near = (r) => up.filter(e => Math.hypot(e.group.position.x - pp.x, e.group.position.z - pp.z) < r).length;
+        const tap = (key, code) => { for (const t of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(t, { key, code, bubbles: true })); R.casts = (R.casts || 0) + 1; };
+        if (cfg.force.lv >= 7 && near(5) >= 3 && player.cds.repulse <= 0 && player.force > 60) tap('r', 'KeyR');
+        else if (near(6) >= 2 && player.cds.push <= 0) tap('f', 'KeyF');
+      }
       // what the hero SEES of each guard: as it was `see` s ago (a human's reaction lag)
       st.hist = st.hist || []; st.hist.push([G.gt, foes.map(e => e.guard)]);
       while (st.hist.length > 1 && st.hist[1][0] <= G.gt - S.see) st.hist.shift();
@@ -436,7 +447,7 @@
     R.kills = foes.length - live.length;
     const rd = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +v.toFixed(1)]));
     startPump();
-    return { strikes: R.strikes, both: +(R.both * dt).toFixed(2), swaps: R.swaps, swapGap: +(R.swapGap / Math.max(1, R.swaps)).toFixed(2), pad: R.pad, end, t: +(R.frames * dt).toFixed(2), dmg: +R.dmg.toFixed(1), hits: R.hits, stam: Math.round(R.stam), parries: R.parries, parryTry: R.parryTry,
+    return { casts: R.casts || 0, strikes: R.strikes, both: +(R.both * dt).toFixed(2), swaps: R.swaps, swapGap: +(R.swapGap / Math.max(1, R.swaps)).toFixed(2), pad: R.pad, end, t: +(R.frames * dt).toFixed(2), dmg: +R.dmg.toFixed(1), hits: R.hits, stam: Math.round(R.stam), parries: R.parries, parryTry: R.parryTry,
              swings: R.swings, heavies: R.heavies, locks: R.locks, switches: R.switches, foeSwitch: R.foeSwitch, kills: R.kills, of: foes.length, hpLeft: +hpLeft.toFixed(3),
              firstKill: R.firstKill, foeForms: foes.map(e => e.ff), foeRank: foes.map(e => e.rank),
              dodgeTells: R.dodgeTells, dodges: R.dodges, src: rd(R.src), dealt: rd(R.dealt), states: rd(R.states), breaks: R.breaks, late: R.late, tired: +(R.tired * dt).toFixed(1), deflects: R.deflects, reflects: R.reflects, novaJumps: R.novaJumps,

@@ -27,8 +27,8 @@ export const MIRROR = -1;
    DIM follows a heroic man eight heads tall (measured against his standing height, about 2.25 here):
      · hip joint at 52% of the height, knee 27%, shoulder 82% (BUILT's hip was at 46%: a long trunk on short legs)
      · wrists level with the hip joints, hands hanging to mid-thigh (BUILT's arms ended at the belt)
-     · the shoulder joints 0.23 of the height apart and 0.82 of it up, as a man's are (they were 0.26 and higher, so the
-       shoulders stood level with the chin: a small head on a wide body), over a fuller waist, and a neck that shows
+     · the shoulder joints 0.82 of the height up, so a neck shows, and 0.26 of it apart: broader than a plain man's, as a
+       hero's are, with the ribs and waist let out to go with them (proportion.js WIDE) so he isn't a wedge on a thin middle
    The chest joint and the shoulders came down together, with the head left where it was, so the hand targets, blades and
    guns, all posed in chest space, keep their places on the arms, and the camera its own. The trunk gives up its length
    between the belt and the ribs. Everything that measures a limb (gait, foot planting, mocap, IK, the outfits)
@@ -40,7 +40,7 @@ export const BUILT = {
 export const PROPORTIONED = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('proportions') === 'old');
 export const DIM = PROPORTIONED ? {
   hipY: 1.225, hipX: 0.105, thigh: 0.54, shin: 0.505,
-  torsoY: 0.11, chestY: 0.17, headY: 0.505, shX: 0.258, shY: 0.32, upper: 0.37, fore: 0.325,
+  torsoY: 0.11, chestY: 0.17, headY: 0.505, shX: 0.288, shY: 0.32, upper: 0.37, fore: 0.325,
 } : { ...BUILT };
 
 // how much longer the legs are than those the poses' hip drops (crouches, lunges, landings) were measured on:

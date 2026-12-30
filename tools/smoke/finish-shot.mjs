@@ -23,7 +23,9 @@ const setup = () => {
       T.step(n, (i) => { const k = on(); if (k && !was) cuts++; if (!k && was) back = i; was = k; if (e.dead && died === null){ died = i; at = e.group.position.clone(); } if (died !== null && gives === null && K.giving(e, at)) gives = i - died; if (k && died === null) lead++; });
       return { lead, cuts, died, back, gives, on: was };
     },
-    giving: (e, at) => Math.max(Math.abs(e.group.rotation.x), Math.abs(e.group.rotation.z)) > 0.35 || (e.kneel || 0) > 0.4 || e.group.position.distanceTo(at) > 0.5,
+    // (a limp body, enemies/ragdoll.js, says it by its own joints: its hips a hand's breadth lower than they stood, or its trunk leaning)
+    limp: e => { const S = e.rag; if (!S) return false; const h = S.p[0], c = S.p[1]; S.stood ??= h.y; return S.stood - h.y > 0.12 * S.s || Math.hypot(c.x - h.x, c.z - h.z) > 0.34 * (c.y - h.y); },
+    giving: (e, at) => K.limp(e) || Math.max(Math.abs(e.group.rotation.x), Math.abs(e.group.rotation.z)) > 0.35 || (e.kneel || 0) > 0.4 || e.group.position.distanceTo(at) > 0.5,
     // a last kill that was no finishing move: he turns away and about, and the view never cuts to him after it
     late(name, x, z, kind = 'grunt'){ K.room(); const e = K.foe(kind, x, z, null); GAME.aura.clear(); e.hp = 1; T.hit(e, 50); T.step(1); T.need(e.dead, name + ': not killed'); const n = GAME.killcam.KC.w > 0 ? 1 : 0, at = e.group.position.clone(); let gives = null;
       let cuts = 0, was = n > 0; T.step(300, (i) => { if (gives === null && K.giving(e, at)) gives = i; G.yaw = Math.PI + Math.min(Math.max(0, i - 60) / 30, Math.PI); const on = GAME.killcam.KC.w > 0; if (on && !was) cuts++; was = on; }); T.need(cuts === 0, name + ': a cut long after the kill'); T.need(gives !== null && gives <= 40, name + ': dead on his feet for ' + gives + ' frames'); T.note(name + ' none late, gives ' + gives + 'f'); return n; },

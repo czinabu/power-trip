@@ -359,7 +359,8 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
         }
       }
       e.vel.copy(d.multiplyScalar(slideCap(shoveCap((knockPow||14) * (e.t.heavy ? 0.5 : 1), opts), opts)));
-      e.vel.y = (opts && opts.shove ? rand(...CFG.player.saberShove.lift) : rand(5, 9)) * (e.t.heavy ? 0.6 : 1);
+      // (up only as far as it is shoved along: a last cut with little behind it would have him hop on the spot, and then fall)
+      e.vel.y = Math.min((opts && opts.shove ? rand(...CFG.player.saberShove.lift) : rand(5, 9)) * (e.t.heavy ? 0.6 : 1), Math.hypot(e.vel.x, e.vel.z) * (opts && opts.shove ? 0.4 : 1));
     }
     if (opts && opts.wild){   // a beast's kill: half the bounty, and nobody's credit (data/beasts.js)
       if (!e.converted){ gainXp(e.t.score * 4 * WILD.xp); if (G.stats) G.stats.wildKills = (G.stats.wildKills || 0) + 1; }

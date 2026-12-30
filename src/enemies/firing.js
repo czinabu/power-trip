@@ -9,6 +9,7 @@
 import { G, enemies } from '../state.js';
 import { rand, clamp } from '../utils.js';
 import { FIRING as F } from '../data/tactics.js';
+import { FOE_STRAFE } from '../data/foe-strafe.js';
 import { segBlockedTall } from '../world/collision.js';
 import { heroExposedFrom, vsTrooper } from './coverfight.js';
 import { navClearance, navLineClear } from './nav.js';
@@ -33,6 +34,7 @@ export function mateInLine(e, x, z, at){
   return false;
 }
 
+const wanders = e => FOE_STRAFE[e.type] ? FOE_STRAFE[e.type].wander : 0;   // (how far its strafe takes it: strafe.js)
 let looks = 1;
 // once a frame (ai.js updateEnemies): one gunner at a time looks round for a place
 export const firingFrame = () => { looks = 1; };
@@ -91,7 +93,7 @@ export function fireSteer(e, dt, hero, dist, keep, out){
     S = e.firing = { x: at.x, z: at.z, t: rand(F.stay[0], F.stay[1]), look: F.again, there: false };
   }
   const d = Math.hypot(S.x - p.x, S.z - p.z);
-  if (S.there ? d < F.slack : d < 0.6){ S.there = true; return false; }
+  if (S.there ? d < Math.max(F.slack, wanders(e)) : d < 0.6){ S.there = true; return false; }
   S.there = false;
   out.routed = !walkTo(e, p, S.x, S.z, 0, dt, out, 0);
   out.pace = 1;

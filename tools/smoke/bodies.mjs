@@ -125,11 +125,11 @@ for (const hero of (process.env.HEROES || 'jedi,mando,trooper').split(',')){
       ok('...and they do not hold him up', pp.z - z0 > 6, { went: +(pp.z - z0).toFixed(2) });
       const e = foe('brute', A[0].group.position.x, A[0].group.position.z + 2); let foeNear = 9; key('w', true); step(120, (i) => { if (i === 60) key('w', false); all(); for (const a of A) if (a.state !== 'down') foeNear = Math.min(foeNear, flat(a.group.position, e.group.position)); });
       ok('...nor through a foe', foeNear > 0.8, { foeNear: +foeNear.toFixed(2) }); }
-    // foes and each other, on the way to him; and somebody stood in their way
+    // foes and each other, on the way to him; and somebody stood in their way (they wait their turn 5.9 m off, and strafe there: enemies/strafe.js)
     { clear(); const E = [0, 1, 2, 3, 4, 5].map(i => foe('grunt', (i % 3 - 1) * 1.3, 9 + (i > 2 ? 1.5 : 0), true)), g = put(persons.civilian('archivist', 3), 0, 4); let own = 9, civ = 9;
       step(20); step(300, () => { for (const a of E){ a.atkCd = 9; if (a.state !== 'chase') continue; civ = Math.min(civ, flat(a.group.position, g.position)); for (const b of E) if (b !== a && b.state === 'chase') own = Math.min(own, flat(a.group.position, b.group.position)); } });
       ok('foes never walk through each other', own > 0.75, { own: +own.toFixed(2) }); ok('...nor through whoever stands in the way', civ > 0.7, { civ: +civ.toFixed(2) });
-      ok('...and still get to him', E.filter(e => flat(e.group.position, pp) < 6).length >= 4, { d: E.map(e => +flat(e.group.position, pp).toFixed(1)) }); g.removeFromParent(); }
+      ok('...and still get to him', E.filter(e => flat(e.group.position, pp) < 6.6).length >= 4, { d: E.map(e => +flat(e.group.position, pp).toFixed(1)) }); g.removeFromParent(); }
     clear();
     return out;
   }, hero === 'jedi');

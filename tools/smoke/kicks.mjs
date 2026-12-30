@@ -16,7 +16,8 @@ async function shared(){
     C.bring = (type, hp) => { const p = C.P().clone(); p.set(0, 0, 9.5); GAME.spawnEnemy(type, p); const e = C.mine = GAME.enemies.at(-1); e.maxHp = 5000; e.hp = hp; C.saw = null; return e.nid; };
     C.watch = () => { const e = C.mine, p = e.group.position; e.stunT = 0; C.saw = { hp: e.hp, x: p.x, z: p.z, far: 0, up: 0, states: [] }; };
     C.look2 = () => { C.hold(); const e = C.mine, w = C.saw; if (!e) return; if (!w){ if (!e.dead && e.state !== 'spawn' && e.state !== 'lock'){ e.stunT = 9; e.group.position.set(0, 0, 9.5); } return; }
-      const p = e.group.position; w.own = w.own || !e.dead && w.states.length > 1 && /chase|windup|strike/.test(e.state); if (!w.own) w.far = Math.max(w.far, Math.hypot(p.x - w.x, p.z - w.z)); w.up = Math.max(w.up, p.y); if (w.states.at(-1) !== e.state) w.states.push(e.state); };
+      const p = e.group.position; w.own = w.own || !e.dead && w.states.length > 1 && /chase|windup|strike/.test(e.state); if (!w.own) w.far = Math.max(w.far, Math.hypot(p.x - w.x, p.z - w.z)); w.up = Math.max(w.up, e.rag ? e.rag.p[0].y - e.rag.s * 0.96 : p.y);   // (a limp body at its hips, as below)
+      if (w.states.at(-1) !== e.state) w.states.push(e.state); };
   } });
   try {
     await pair.start('refuge', 0, ['jedi', 'jedi']);

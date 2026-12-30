@@ -40,7 +40,7 @@ export const BUILT = {
 export const PROPORTIONED = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('proportions') === 'old');
 export const DIM = PROPORTIONED ? {
   hipY: 1.225, hipX: 0.105, thigh: 0.54, shin: 0.505,
-  torsoY: 0.11, chestY: 0.215, headY: 0.46, shX: 0.288, shY: 0.32, upper: 0.37, fore: 0.325,
+  torsoY: 0.11, chestY: 0.17, headY: 0.505, shX: 0.252, shY: 0.32, upper: 0.37, fore: 0.325,
 } : { ...BUILT };
 
 // how much longer the legs are than those the poses' hip drops (crouches, lunges, landings) were measured on:

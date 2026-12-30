@@ -16,6 +16,7 @@ import jediArmourUrl from './hero-armour-jedi.glb?url';
 import jediPrizesUrl from './hero-prizes-jedi.glb?url';
 import trooperPrizesUrl from './hero-prizes-trooper.glb?url';
 import { reshape, reshapeJoint } from './proportion.js';
+import { easeArmpit, EASED } from './armpit.js';
 import { childHead } from './child.js';
 import { MUSCLES, FACE_BONES, isFace, faceWeights, flush } from './face.js';
 
@@ -103,15 +104,20 @@ async function load(){
       };
       const move = reshape(joints, hero), v3 = new THREE.Vector3();   // (from the modelled figure to the game's: model/proportion.js)
       const blush = muscled && piece === 'body' && c ? geo.attributes.color.array : null, tint = [1, 1, 1];   // (the colour of his lips and cheeks)
+      const skin = Array.from({ length: p.count }, (_, i) => { const w = []; for (let j = 0; j < 4; j++){ const v = sw.getComponent(i, j); if (v > 1e-4) w.push([map[si.getComponent(i, j)], v]); } return w; });
+      const eased = hero === 'jedi' && EASED.has(piece) ? easeArmpit(p, src.index, skin) : null;
       for (let i = 0; i < p.count; i++){
-        const w = [];
-        for (let j = 0; j < 4; j++){ const v = sw.getComponent(i, j); if (v > 1e-4) w.push([map[si.getComponent(i, j)], v]); }
+        const w = skin[i];
         if (blush){ v3.fromBufferAttribute(p, i).sub(headRaw); flush(v3.x, v3.y, v3.z, tint); for (let j = 0; j < 3; j++) blush[i * 3 + j] *= tint[j]; }
         if (muscled) flex(piece, v3.fromBufferAttribute(p, i), w);
         move(v3.fromBufferAttribute(p, i), w); p.setXYZ(i, v3.x, v3.y, v3.z);
         fileAt(W, p, i, w);
       }
       if (!own) geo.computeVertexNormals();
+      else if (eased){   // (where the cloth was eased its own normals no longer lie on it)
+        const kept = geo.attributes.normal.clone(); geo.computeVertexNormals(); const now = geo.attributes.normal, a = new THREE.Vector3(), b = new THREE.Vector3();
+        for (let i = 0; i < p.count; i++){ a.fromBufferAttribute(kept, i).lerp(b.fromBufferAttribute(now, i), eased[i]).normalize(); now.setXYZ(i, a.x, a.y, a.z); }
+      }
       return { geo, W, wOf, ink };
     };
     gl.scene.updateMatrixWorld(true);

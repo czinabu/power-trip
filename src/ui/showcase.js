@@ -78,11 +78,11 @@ const POSES = {
 const v3 = (a) => new THREE.Vector3(...a);
 const JEDI_IDLE = {
   // (the blade out to the weapon side and down past the knee, clear of the legs and the floor, not across in front of them)
-  hand: v3([0.33, -0.28, 0.22]), blade: v3([0.52, -0.58, 0.62]).normalize(), pole: v3([0.6, -0.8, -0.1]).normalize(), two: false,
+  hand: v3([0.33, -0.32, 0.17]), blade: v3([0.52, -0.58, 0.62]).normalize(), pole: v3([0.35, -0.8, -0.5]).normalize(), two: false,
   twist: 0.1, torso: 0, lean: 0, gaze: 0.35,
   off: { hand: v3([-0.32, -0.4, 0.12]), pole: v3([-0.5, -0.85, -0.2]).normalize(), sway: 0 },
 };
-const IDLE_FEET = { crouch: -0.05, splay: 0.2, lead: 0.12 };
+const IDLE_FEET = { crouch: -0.015, splay: 0.07, lead: 0.08 };
 
 
 /* ---------- scene ---------- */

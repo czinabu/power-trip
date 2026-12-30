@@ -14,11 +14,12 @@ import { BUILT, DIM, PROPORTIONED } from './rig.js';
    one, but at the size modelled the helmeted heroes came out about five and a half helmets tall, which reads as a toy
    figure; nearer six and a half reads as a man in armour. hand: they were as long as the face and hair together, where a
    hand is about three quarters of that. */
-const HEAD = { jedi: 0.97, mando: 0.86, trooper: 0.86 }, HAND = 0.94;
+const HEAD = { jedi: 0.97, mando: 0.86, trooper: 0.86 }, HAND = 0.94, FOOT = 0.9;
 export const headScale = hero => PROPORTIONED ? HEAD[hero] || 1 : 1;
 export const HAND_SCALE = PROPORTIONED ? HAND : 1;
 const NECK = -0.04;   // the height heads scale about, from the head joint: the collar, so a helmet's rim stays on the neck
-export const headLift = hero => NECK * (1 - headScale(hero));   // where that puts the head's own origin
+const SEAT = { mando: 0.012, trooper: 0.028 };   // ...and how far a helmet sits down toward the collar, over less neck than a bare head shows
+export const headLift = hero => NECK * (1 - headScale(hero)) - (PROPORTIONED ? SEAT[hero] || 0 : 0);   // where that puts the head's own origin
 
 const HIP_DROP = 0.06, REST = 0.12;   // the leg joints under the hips, the arms' lean at rest (rig.js buildRig)
 const chestOf = D => D.hipY + D.torsoY + D.chestY;
@@ -39,7 +40,7 @@ function through(knots){
 // the trunk's heights: the pelvis rides up whole, the belt nearly whole, and the rest is taken up from there to the shoulders
 const trunkY = through([[B0.hip, B0.hip + RISE], [1.18, 1.18 + RISE], [1.3, 1.3 + RISE * 0.92], [B0.sh, B1.sh]]);
 // ...and its width, by the height on the model: the waist in, the shoulders out, the collar as it was
-const WIDE = PROPORTIONED ? [[1.25, 1], [1.42, 0.94], [1.72, DIM.shX / BUILT.shX], [1.88, DIM.shX / BUILT.shX], [1.99, 1]] : [[0, 1]];
+const WIDE = PROPORTIONED ? [[1.25, 1], [1.42, 1.02], [1.72, DIM.shX / BUILT.shX], [1.88, DIM.shX / BUILT.shX], [1.99, 1]] : [[0, 1]];
 function wideAt(y){
   if (y <= WIDE[0][0]) return WIDE[0][1];
   for (let i = 1; i < WIDE.length; i++) if (y <= WIDE[i][0]){
@@ -63,7 +64,7 @@ const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))
 const hill = (x, mid, half) => Math.exp(-(((x - mid) / half) ** 2)), side = x => 0.5 + 0.5 * x;
 const MUSCLE = {
   upper: (t, fwd, out) => 0.17 * hill(t, 0.2, 0.14) * side(out) + 0.13 * hill(t, 0.62, 0.17) * side(fwd) + 0.1 * hill(t, 0.52, 0.18) * side(-fwd) - 0.05 * hill(t, 0.4, 0.07) * side(out),
-  fore: (t, fwd, out) => 0.17 * hill(t, 0.24, 0.16) * (0.7 + 0.3 * out) - 0.13 * hill(t, 0.84, 0.15),
+  fore: (t, fwd, out) => 0.17 * hill(t, 0.24, 0.16) * (0.7 + 0.3 * out) - 0.13 * hill(t, 0.84, 0.15) - 0.1 * step(-0.1, 0.1, t),
   thigh: (t, fwd, out) => 0.1 * hill(t, 0.42, 0.22) * side(fwd) + 0.08 * hill(t, 0.32, 0.24) * side(out) + 0.12 * hill(t, 0.48, 0.2) * side(-fwd),
   shin: (t, fwd, out) => 0.17 * hill(t, 0.27, 0.16) * side(-fwd) + hill(t, 0.22, 0.14) * (out > 0 ? 0.07 : -0.03) * out - 0.13 * hill(t, 0.8, 0.14) * (1 - step(0.98, 1.08, t)),
 };
@@ -92,11 +93,15 @@ function fleshTrunk(v, out){
 const _t = new THREE.Vector3();
 const trunk = (v, out) => { fleshTrunk(v, _t); return out.set(_t.x * wideAt(_t.y), trunkY(_t.y), _t.z); };
 const HIP = [-1, 1].map(s => new THREE.Vector3(BUILT.hipX * s, B0.hip, 0)), DOWN = new THREE.Vector3(0, -1, 0);
-const leg = (v0, out) => {
-  const s = v0.x < 0 ? 0 : 1, v = flesh(fleshTrunk(v0, _t), HIP[s], DOWN, BUILT.thigh, BUILT.shin, s ? 1 : -1, MUSCLE.thigh, MUSCLE.shin, JOINT.leg, _t);
+const THIGH = { jedi: 0.14, mando: 0.08, trooper: 0 };   // a fuller thigh under the hips (a trooper's plates are that wide already)
+const legOf = more => (v0, out) => {
+  const s = v0.x < 0 ? 0 : 1, v = flesh(fleshTrunk(v0, _t), HIP[s], DOWN, BUILT.thigh, BUILT.shin, s ? 1 : -1, (t, fwd, out) => MUSCLE.thigh(t, fwd, out) + more * hill(t, 0.3, 0.5), MUSCLE.shin, JOINT.leg, _t);
   const down = B0.hip - v.y;
   return out.set(v.x, v.y + B1.hip - B0.hip - clamp(down, 0, BUILT.thigh) * (DIM.thigh / BUILT.thigh - 1) - clamp(down - BUILT.thigh, 0, BUILT.shin) * (DIM.shin / BUILT.shin - 1), v.z);
 };
+// a foot, boot and all, taken in about its ankle: its length and breadth, not its height, so the sole stays on the ground
+const footOf = leg => (v, out) => { const s = v.x < 0 ? -1 : 1; leg(v, out); out.x = DIM.hipX * s + (out.x - DIM.hipX * s) * FOOT; out.z *= FOOT; return out; };
+const LEG = Object.fromEntries(Object.entries(THIGH).map(([h, more]) => { const leg = legOf(more); return [h, { leg, foot: footOf(leg) }]; }));
 const arm = side => {
   const ax = new THREE.Vector3(-Math.sin(REST) * side, -Math.cos(REST), 0), S0 = new THREE.Vector3(BUILT.shX * side, B0.sh, 0);
   const wrist = S0.clone().addScaledVector(ax, BUILT.upper + BUILT.fore), d = new THREE.Vector3();
@@ -111,14 +116,14 @@ const arm = side => {
 };
 const ARM = { L: arm(-1), R: arm(1) };
 const head = hero => {
-  const s = headScale(hero), y0 = BUILT.hipY + BUILT.torsoY + BUILT.chestY + BUILT.headY + NECK, lift = chestOf(DIM) + DIM.headY - chestOf(BUILT) - BUILT.headY;
+  const s = headScale(hero), y0 = BUILT.hipY + BUILT.torsoY + BUILT.chestY + BUILT.headY + NECK, lift = chestOf(DIM) + DIM.headY - chestOf(BUILT) - BUILT.headY - (SEAT[hero] || 0);
   return (v, out) => out.set(v.x * s, y0 + (v.y - y0) * s + lift, v.z * s);
 };
 
 // which map a joint's skin follows (names with or without the dot: 'legL.hip', 'legLhip')
 function mapOf(joint, hero){
   const n = joint.replace(/[.\s]/g, ''), m = /^(arm|leg)([LR])(.*)$/.exec(n);
-  if (m && m[1] === 'leg') return leg;
+  if (m && m[1] === 'leg') { const L = LEG[hero] || LEG.jedi; return m[3] === 'ank' ? L.foot : L.leg; }
   if (m) return /^(wr|f\d)/.test(m[3]) ? ARM[m[2]].hand : ARM[m[2]].limb;
   return n === 'hips' || n === 'torso' || n === 'chest' ? trunk : head(hero);   // (the jaw, brows and lids go with the head)
 }

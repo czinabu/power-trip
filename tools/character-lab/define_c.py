@@ -2,7 +2,7 @@
 This splits his skin into relief of three sizes (about 1, 2 and 4 cm across), and brings the faint parts up toward what is already strong
 on him, area by area, without touching what is strong enough. Nothing is drawn on: where he has no relief, none appears.
 python -I define_c.py <body.blend> <recipe.json> <out.blend>
-recipe: {"level": [mm, mm, mm], "most": times, "areas": {name: share}, "strokes": [...]}"""
+recipe: {"level": [mm, mm, mm], "most": times, "areas": {name: share}, "map": [...] (anatomy.py), "strokes": [...]}"""
 import bpy, sys, os, json, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -19,7 +19,7 @@ def side_by_side(S, jobs):
 
 def fine(body, level):
     """His skin at one level of detail, in the modelling pose."""
-    det = body.modifiers['Multires']; det.levels = det.sculpt_levels = level; bpy.context.view_layer.update()
+    det = body.modifiers['Multires']; det.levels = det.sculpt_levels = level; det.render_levels = max(det.render_levels, level); bpy.context.view_layer.update()
     e = body.evaluated_get(bpy.context.evaluated_depsgraph_get()); m = e.to_mesh(); P = np.empty(len(m.vertices) * 3); m.vertices.foreach_get('co', P)
     Q = np.empty(len(m.loops), int); m.loops.foreach_get('vertex_index', Q); e.to_mesh_clear(); return P.reshape(-1, 3), Q.reshape(-1, 4)
 
@@ -34,7 +34,7 @@ def areas(P, rig):
     """Soft masks by place on the body, from his own joints."""
     h = {b.name: np.array(b.head_local) for b in rig.data.bones}; t = {b.name: np.array(b.tail_local) for b in rig.data.bones}; X = np.abs(P[:, 0]); M = P * np.c_[np.where(P[:, 0] < 0, -1, 1), np.ones(len(P)), np.ones(len(P))]; z = P[:, 2]
     along = lambda a, b: ((M - a) @ (b - a)) / ((b - a) @ (b - a)); sh, el, wr = h['upperarm.L'], h['forearm.L'], h['hand.L']; u, f = along(sh, el), along(el, wr)
-    out = (sh - [0, 0, 0])[0]; far = ramp(X, out - .035, out + .035) * (z > .7); A = {}
+    out = np.interp(z, [1.0, 1.25], [.27, sh[0]]); far = ramp(X, out - .035, out + .035) * (z > .7); A = {}      # lower down the arms hang well clear of the hips
     A['hand'] = ramp(f, .90, 1.02) * (X > .33); A['forearm'] = far * ramp(u, .90, 1.05) * (1 - A['hand']); A['upper arm'] = far * ramp(u, .22, .42) * (1 - A['forearm'] - A['hand']).clip(0, 1); A['shoulder'] = far * (1 - ramp(u, .22, .42))
     body = 1 - far; front = ramp(-P[:, 1], -.03, .05); neck = ramp(z, h['neck'][2] - .03, h['neck'][2] + .05); face = ramp(z, h['head'][2] - .09, h['head'][2] - .02)
     A['head'] = face; A['neck'] = neck * (1 - face); trunk = body * (1 - neck); lap = ramp(z, .93, 1.03); legs = 1 - lap; rib = ramp(z, 1.20, 1.27)
@@ -52,10 +52,11 @@ def relief(S, keep=None):
     if keep: np.savez(keep, P=S.P, R=R, N=N[2], E=E)
     return R, N[2], E
 
-def define(S, A, r, keep=None):
+def define(S, A, r, keep=None, gives=0):
+    """gives: how much of his own middle-sized relief makes way for the map, point by point."""
     R, N, E = relief(S, keep); want = np.array(r['level']) * .001; share = sum(A[k] * np.array(v if isinstance(v, list) else [v] * 3)[:, None] for k, v in {**{k: 0 for k in A}, **r['areas']}.items()); D = np.zeros(len(S.P))
-    for i, d in enumerate(R):
-        up = np.clip(want[i] * share[i] / np.maximum(E[i], 1e-6), 1, r['most']) - 1; up = S.blur(up, .02); top = 3 * want[i]; e = d * up; D += top * np.tanh(e / top)
+    up = side_by_side(S, [(np.clip(want[i] * share[i] / np.maximum(E[i], 1e-6), 1, r['most']) - 1, .02) for i in range(3)])
+    for i, d in enumerate(R): top = 3 * want[i]; e = d * up[i]; e = top * np.tanh(e / top); D += e * (1 - gives) - d * gives * (0, .8, .9)[i]
     return D, N
 
 TURN = dict(front=0, back=180, left=90, right=270)
@@ -90,13 +91,20 @@ def strokes(S, seen, L):
 if __name__ == '__main__':
     src, recipe, out = sys.argv[1:4]; t0 = time.time(); r = json.load(open(recipe)); bpy.context.preferences.filepaths.use_scripts_auto_execute = False
     bpy.ops.wm.open_mainfile(filepath=src, use_scripts=False); body = bpy.data.objects[BODY]; rig = bpy.data.objects['skeleton']; rig.data.pose_position = 'REST'
-    P, Q = fine(body, 2); S = Skin(P, Q); A = areas(P, rig); D, N = define(S, A, r, src.replace('.blend', '-relief.npz')); print('relief', round(time.time() - t0, 1), 's')
+    P, Q = fine(body, 3); S = Skin(P, Q); A = areas(P, rig); gives = 0; T = 0
+    rig.data.pose_position = 'POSE'; bpy.context.view_layer.update(); import pose, anatomy; stood, _ = pose.baked(body); rig.data.pose_position = 'REST'; print('ready', round(time.time() - t0, 1), 's')
+    if r.get('map'):
+        arm = (A['hand'] + A['forearm'] + A['upper arm'] + A['shoulder']).clip(0, 1); on = dict(arm=arm, trunk=1 - (A['hand'] + A['forearm'] + A['upper arm']).clip(0, 1), leg=(A['thigh'] + A['knee'] + A['calf'] + A['foot'] + A['seat']).clip(0, 1))
+        T, gives = anatomy.swell(anatomy.Views(stood, S.normals(stood), on), r['map']); T, more, flat, gives = side_by_side(S, [(T, r.get('soft', 4) * .001), (T, r.get('softer', 8) * .001), (T, r.get('wide', 28) * .001), (gives, .006)])
+        k = A['knee'] ** .5; T = T * (1 - k) + more * k - r.get('level out', .85) * flat; print('map', len(r['map']), 'muscles', round(time.time() - t0, 1), 's')
+    D, N = define(S, A, r, src.replace('.blend', '-relief.npz'), gives); D = D + T; print('relief', round(time.time() - t0, 1), 's')
     if r.get('strokes'):
-        rig.data.pose_position = 'POSE'; bpy.context.view_layer.update(); import pose; stood, _ = pose.baked(body); rig.data.pose_position = 'REST'; seen = Seen(stood, np.ptp(stood[:, 2]))
+        seen = Seen(stood, np.ptp(stood[:, 2]))
         K = strokes(S, seen, r['strokes']); D += S.blur(K, .004); print('strokes', len(r['strokes']), round(time.time() - t0, 1), 's')
     for k, a in A.items():
         m = a > .5
         if m.any(): print(f'{k:11s} moved: {np.sqrt((D[m] ** 2).mean()) * 1000:.2f} mm typical, {abs(D[m]).max() * 1000:.1f} most')
     write_back(body, P + N * D[:, None]); rig.data.pose_position = 'POSE'; bpy.context.view_layer.update()
-    import pose, shutil; was = np.load(src.replace('.blend', '.npz'), allow_pickle=True); stood, F = pose.baked(body); np.savez_compressed(out.replace('.blend', '.npz'), P=stood, F=np.array(F), J=was['J']); shutil.copy(src.replace('.blend', '-joints.json'), out.replace('.blend', '-joints.json'))
+    import shutil; was = np.load(src.replace('.blend', '.npz'), allow_pickle=True); stood, F = pose.baked(body); np.savez_compressed(out.replace('.blend', '.npz'), P=stood, F=np.array(F), J=was['J']); shutil.copy(src.replace('.blend', '-joints.json'), out.replace('.blend', '-joints.json'))
+    if '--bare' not in sys.argv: det = body.modifiers['Multires']; det.levels = 2; bpy.context.view_layer.update(); pose.dress(body, rig, float(np.ptp(stood[:, 2]))); det.levels = 3      # the shorts sit on the new muscles
     bpy.ops.wm.save_as_mainfile(filepath=out); print(round(time.time() - t0, 1), 's')

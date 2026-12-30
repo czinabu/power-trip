@@ -44,10 +44,10 @@ def main():
     for o in list(bpy.data.objects):
         if o.type in ('LIGHT', 'CAMERA'): bpy.data.objects.remove(o)
         elif o.name.startswith('rest'): o.hide_render = True
-    skin, cloth = (flat(1), flat(1)) if a.mask else (clay('skin', .27), clay('shorts', .055))
+    skin, cloth, belt = (flat(1),) * 3 if a.mask else (clay('skin', .27), clay('shorts', .055), clay('band', .03))
     for o in bpy.data.objects:
         if o.type == 'MESH' and not o.hide_render:
-            o.data.materials.clear(); o.data.materials.append(cloth if o.name.startswith('shorts') else skin)
+            o.data.materials.clear(); o.data.materials.append(belt if o.name.startswith('shorts band') else cloth if o.name.startswith('shorts') else skin)
             o.data.shade_smooth()
     w = bpy.data.worlds.new('studio'); sc.world = w; w.use_nodes = True
     n = w.node_tree; bg = n.nodes['Background']
@@ -62,9 +62,8 @@ def main():
     c = bpy.data.cameras.new('lens'); c.type = 'ORTHO'; cam = bpy.data.objects.new('lens', c)
     sc.collection.objects.link(cam); sc.camera = cam; cam.parent = piv; cam.rotation_euler = (math.pi / 2, 0, 0)
     if not a.mask:
-        lamp((-1.9, -2.5, 3.5), 215, .8, (0, 0, 1), piv)     # key, high on the left
-        lamp((2.8, -2.4, 1.6), 20, 2.4, (0, 0, .9), piv)      # fill
-        lamp((1.6, 2.8, 2.6), 80, 1.8, (0, 0, 1.1), piv)      # rim
+        # from above and in front, far away, so it falls evenly from his head to his feet and every muscle leaves a shade under it; a weak fill; a rim behind
+        for q in (((-1.55, -4.75, 8.0), 1130, 1.35, (0, 0, .98)), ((2.4, -7.6, 2.0), 125, 5.2, (0, 0, .8)), ((2.0, 5.6, 5.4), 180, 3.6, (0, 0, 1.1))): lamp(*q, piv)
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 4 if a.mask else a.samples
     sc.cycles.use_denoising = not a.mask; sc.cycles.max_bounces = 3
     sc.view_settings.view_transform = 'Standard'

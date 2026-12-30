@@ -7,6 +7,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import candidate_c as C, pose, measure
 H = C.H
+SLID = '(profile slid)'      # not a muscle: how far the whole profile sits off the reference's, % of height
 
 def bump(x, c, w): t = np.clip(1 - ((x - c) / w) ** 2, 0, 1); return t ** 2
 def ramp(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
@@ -42,18 +43,20 @@ def muscles(V, F, J, W):
     out('chest upper', turn(phi, 30, 52) * bump(z, 1.41, .10) * trunk); out('chest lower', turn(phi, 34, 50) * bump(z, 1.32, .10) * trunk)
     out('upper back', turn(phi, 160, 55) * bump(z, 1.40, .16) * trunk); out('lats', turn(phi, 118, 52) * bump(z, 1.28, .18) * trunk)
     out('lower back', (turn(phi, 160, 42)) * bump(z, 1.14, .15) * trunk); out('mid back', turn(phi, 165, 52) * bump(z, 1.23, .13) * trunk, -.5, 1.5); out('stomach', turn(phi, 0, 62) * bump(z, 1.19, .15) * trunk, -1.2, 1.2); out('lower belly', turn(phi, 0, 62) * bump(z, 1.075, .10) * trunk, -2, 1); out('waist', turn(phi, 88, 58) * bump(z, 1.115, .15) * trunk, -2, 1)
+    down = np.c_[0 * z, 0 * z, -np.ones(len(z))]; down -= N * (down * N).sum(1)[:, None]; K['stomach lower'] = (down * (bump(z, 1.125, .17) * turn(phi, 0, 95) * trunk)[:, None] * .01, {}, 0, 3)      # slides along the skin: navel and the bands across the stomach
     out('hips at the side', turn(phi, 95, 55) * bump(z, .955, .12)); out('glutes', turn(phi, 158, 52) * bump(z, .945, .12), 0, 1.2); out('groin', turn(phi, 0, 60) * bump(z, .95, .10), -.5, 1.)
     # legs
     t, a = limb('hip', 'knee'); w = thigh
     out('thigh front', turn(a, 5, 75) * bump(t, .50, .50) * w); out('thigh outside', turn(a, 88, 62) * bump(t, .48, .48) * w); out('thigh back', turn(a, 180, 70) * bump(t, .50, .48) * w); out('thigh inside', turn(a, -90, 62) * bump(t, .35, .36) * w, -1.2, 1.5)
-    out('knee front', turn(a, 0, 60) * bump(t, 1.0, .16), -.5, .8); out('knee back', turn(a, 180, 60) * bump(t, 1.04, .18), -.5, .5); out('knee sides', (turn(a, 90, 55) + turn(a, -90, 55)) * bump(t, .97, .16), -.8, .3)
+    out('thigh back high', turn(a, 180, 80) * bump(t, .16, .24) * np.clip(1.3 * w, 0, 1), 0, 2.)
+    out('knee front', turn(a, 0, 60) * bump(t, 1.0, .16), -.5, 1.2); out('knee back', turn(a, 180, 60) * bump(t, 1.04, .18), -.5, 1.2); out('knee sides', (turn(a, 90, 55) + turn(a, -90, 55)) * bump(t, .97, .16), -.8, .3)
     t, a = limb('knee', 'ankle'); w = shin
     out('calf back', turn(a, 180, 80) * bump(t, .28, .30) * w); out('calf inside', turn(a, -100, 60) * bump(t, .30, .30) * w); out('calf outside', turn(a, 100, 60) * bump(t, .26, .30) * w)
     out('calf low', turn(a, 180, 80) * bump(t, .62, .30) * w); out('shin', turn(a, 15, 70) * bump(t, .40, .42) * w)
     # arms
     t, a = limb('shoulder', 'elbow'); w = np.clip(arm * 1.4, 0, 1)
     out('deltoid', turn(a, 90, 105) * bump(t, .16, .40) * w); out('biceps', turn(a, 0, 70) * bump(t, .62, .36) * w); out('triceps', turn(a, 180, 78) * bump(t, .52, .42) * w); out('upper arm outside', turn(a, 90, 60) * bump(t, .60, .36) * w, -.5, 1.5); out('upper arm inside', turn(a, -90, 60) * bump(t, .62, .34) * w, -.5, 1.5)
-    t, a = limb('elbow', 'wrist'); [out(f'forearm {n}', turn(a, c, 75) * bump(t, .20, .36) * w, -.5, 1.6) for n, c in dict(front=0, outside=90, back=180, inside=-90).items()]; out('forearm low', bump(t, .72, .24) * w, -.8, .5); out('wrist', bump(t, 1.0, .20) * w, -.8, .5)
+    t, a = limb('elbow', 'wrist'); [out(f'forearm {n}', turn(a, c, 75) * bump(t, .20, .36) * w, -.5, 1.6) for n, c in dict(front=0, outside=90, back=180, inside=-90).items()]; out('forearm top', (turn(a, 90, 70) + turn(a, -90, 70)) * bump(t, .10, .20) * w, -.5, 1.2); out('forearm middle', (turn(a, 90, 70) + turn(a, -90, 70)) * bump(t, .46, .24) * w, -1.2, .5); out('forearm low', bump(t, .72, .24) * w, -.8, .5); out('wrist', bump(t, 1.0, .20) * w, -.8, .5)
     # the hand: measured, not solved (its outline is hidden against the thigh)
     hand = ramp(t, .93, 1.08) * w; wr, el = J['wrist'], J['elbow']; far = [f'{g}{i}' for g in pose.FINGERS + ['thumb'] for i in (1, 2, 3, 4)]; mir = np.c_[side, np.ones(len(V)), np.ones(len(V))]; up = (el - wr) / np.linalg.norm(el - wr)
     al = J['middle1'] - wr; al = al / np.linalg.norm(al); ac = J['pinky1'] - J['index1']; ac = ac - al * (ac @ al); ac = ac / np.linalg.norm(ac); grow = lambda q: ((q @ al)[..., None] * al * 1. + (q @ ac)[..., None] * ac * .7 + (q @ np.cross(al, ac))[..., None] * np.cross(al, ac) * .1) * .1
@@ -70,13 +73,13 @@ if __name__ == '__main__':
         for g in v.groups:
             p = part(names[g.group])
             if p: W[p][i] += g.weight
-    K = muscles(V, F, J, W); N = list(K); lo, hi = np.array([K[n][2] for n in N]), np.array([K[n][3] for n in N]); det = body.modifiers['Multires']
+    K = muscles(V, F, J, W); K[SLID] = (np.zeros_like(V), {}, -.6, .6); N = list(K); lo, hi = np.array([K[n][2] for n in N]), np.array([K[n][3] for n in N]); det = body.modifiers['Multires']
     R = {n: measure.Shape(measure.load(f'{masks}/{n}.png'), floor=f) for n, f in dict(front=1030, back=1030, side_l=1036, side_r=1036).items()}; A, B = measure.outline(R['front'], R['side_l']), measure.outline(R['back'], R['side_r'], 1)
     ARM = {.72: 7.5, .70: 7.1, .68: 6.6, .66: 6.2, .64: 6.3, .62: 7.35, .60: 7.05, .58: 6.2, .56: 5.25, .54: 4.45}      # the arm from the side, front to back, % of height: read by eye off both profiles, +-0.3
-    FIXED = {'hands larger': 1.0, 'wrists higher': .9}      # wrist crease to fingertip is 10.5% of his height in the reference, 9.3% on the scan; the wrist sits .5% higher
+    FIXED = {'hands larger': 1.0, 'wrists higher': .9, 'stomach lower': 2.5}      # his navel is 61.4% of the way up, the reference's 60%; wrist crease to fingertip is 10.5% of his height in the reference, 9.3% on the scan; the wrist sits .5% higher
     keys = [k for k in A if k != 'leg 0.42']; want = np.array([np.nanmean([A[k], B[k]]) for k in keys]); err = np.array([abs(A[k] - B[k]) / 2 + (.007 if k.startswith('depth 0.') and float(k[6:]) < .36 else .0035) for k in keys])
     want, err = np.r_[want, [v / 100 for v in ARM.values()]], np.r_[err, [.003] * len(ARM)]; on_arm = W['arm'] > .5
-    def stand(x, level):
+    def stand(x, level):      # the last number of x slides the whole profile over the reference's, whose middle is only known to half a centimetre
         me.vertices.foreach_set('co', (V + sum(K[n][0] * a for n, a in zip(N, x))).ravel()); me.update(); j = {k: np.array(v, float) + sum((K[n][1].get(k, np.zeros(3)) * a for n, a in zip(N, x)), np.zeros(3)) for k, v in J.items()}
         bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
         for n, h, t, _ in pose.bones(j): e = rig.data.edit_bones[n]; e.head, e.tail = h, t
@@ -84,7 +87,7 @@ if __name__ == '__main__':
         for b in rig.pose.bones: b.matrix_basis.identity()
         det.show_viewport = level > 0; det.levels = level; pose.stand(rig); P, Fs = pose.baked(body); sd = measure.silhouette(P, Fs, 'side_l', 800); m = measure.outline(measure.silhouette(P, Fs, 'front', 800), sd)
         if level not in arm_of: n = len(V); own = np.r_[on_arm & (V[:, 0] > 0), np.zeros(len(P) - n, bool)]; arm_of[level] = [f for f in Fs if any(i < n and own[i] for i in f)] if level else [f for f in Fs if all(own[i] for i in f)]
-        a = measure.silhouette(P, arm_of[level], 'side_l', 800); a.top, a.floor, a.H = sd.top, sd.floor, sd.H; return np.r_[[m[k] for k in keys], [np.ptp(np.array(r)) / a.H if (r := a.at(h)) else np.nan for h in ARM]], j
+        a = measure.silhouette(P, arm_of[level], 'side_l', 800); a.top, a.floor, a.H = sd.top, sd.floor, sd.H; return np.r_[[m[k] + (.01 * x[N.index(SLID)] if k.startswith('front') else 0) for k in keys], [np.ptp(np.array(r)) / a.H if (r := a.at(h)) else np.nan for h in ARM]], j
     arm_of = {}; fixed = np.array([n in FIXED for n in N]); x = np.array([FIXED.get(n, 0.) for n in N]); m, _ = stand(x, 1); c, _ = stand(x, 0); r = lambda m: np.nan_to_num((m - want) / err); say = lambda m: round(float(np.sqrt((r(m) ** 2).mean())), 2); print('as he comes', say(m), 'error bars off')
     G = np.nan_to_num(np.stack([(stand(x + np.eye(len(N))[i], 0)[0] - c) / err for i in range(len(N))], 1)); print('sliders tried', round(time.time() - T0), 's'); soft = .35; G[:, fixed] = 0
     for it in range(4):
@@ -94,12 +97,13 @@ if __name__ == '__main__':
             if not bad.any(): break
             free &= ~bad
         x = x + (y - x) * (1 if it == 0 else .7); m, j = stand(x, 1); print('round', it + 1, say(m))
-    print({n: round(float(a), 2) for n, a in zip(N, x)}); print('left over, % of height:', {k: round(float(q) * 100, 1) for k, q in zip(keys + [f'arm depth {h}' for h in ARM], m - want) if abs(q) > .006}); print(round(time.time() - T0), 's')
+    print({n: round(float(a), 2) for n, a in zip(N, x)}); print('left over, % of height:', {k: round(float(q) * 100, 1) for k, q in zip(keys + [f'arm depth {h}' for h in ARM], m - want) if abs(q) > .006}); print('all rows:', {k: f'{w * 100:.1f} {(q - w) * 100:+.1f}' for k, q, w in zip(keys + [f'arm depth {h}' for h in ARM], m, want)}); print(round(time.time() - T0), 's')
     json.dump({n: float(a) for n, a in zip(N, x)}, open(out.replace('.blend', '-muscles.json'), 'w'), indent=1)
     # back to the modelling pose, the muscles as sliders
     me.vertices.foreach_set('co', V.ravel()); me.update(); body.modifiers.remove(body.modifiers['Armature'] if 'Armature' in body.modifiers else [q for q in body.modifiers if q.type == 'ARMATURE'][0]); body.parent = None; body.vertex_groups.clear(); bpy.data.objects.remove(rig)
     body.shape_key_add(name='as scanned', from_mix=False)
     for n, a in zip(N, x):
+        if n == SLID: continue
         k = body.shape_key_add(name=n, from_mix=False); k.data.foreach_set('co', (V + K[n][0]).ravel()); k.slider_min, k.slider_max = -3, 4; k.value = a
     det.show_viewport = True; det.levels = det.render_levels = 2; J = j
     pose.finish(body, eyes, J, out, H, note="Blender Studio Human Base Meshes 1.4.1, 'Body Male - Realistic', Dan Ulrich, CC0, built up: each shape key is one muscle, 1 = 1 cm. Set them all to 0 for the scan as it came. Modelling pose: set the skeleton to Rest Position.")

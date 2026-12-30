@@ -93,26 +93,25 @@ def baked(o):
     P = P.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]; F = [tuple(p.vertices) for p in m.polygons]; e.to_mesh_clear()
     return P, F
 
+def dress(body, rig, H):
+    """New shorts on him as he stands now. -> his points and faces"""
+    import shorts
+    for o in [o for o in bpy.data.objects if o.name.startswith('shorts')]: bpy.data.objects.remove(o)
+    arms = {g.index for g in body.vertex_groups if g.name.split('.')[0].rstrip('123') in ('forearm', 'hand', 'thumb', *FINGERS)}      # the shorts never pick these up
+    near = np.array([sum(g.weight for g in v.groups if g.group in arms) for v in body.data.vertices]); det = next(m for m in body.modifiers if m.type in ('MULTIRES', 'SUBSURF'))
+    P, F = baked(body); cage = [near[list(f.vertices)].mean() < .3 for f in body.data.polygons]; keep = np.repeat(cage, [len(f.vertices) * 4 ** (det.levels - 1) for f in body.data.polygons]); assert len(keep) == len(F), (len(keep), len(F))      # finer faces come in blocks, one per face of the cage
+    hip = rig.matrix_world @ rig.pose.bones['thigh.L'].head
+    print('shorts', [(o.name, len(o.data.vertices)) for o in shorts.make(P, F, keep, H, hip.x)]); return P, F
+
 def finish(body, eyes, J, out, H, stance=None, note=''):
     """Joints, stance, exact height, shorts, saved. body: the cage with its detail modifier; eyes: meshes that follow the head."""
-    import shorts
-    from mathutils.kdtree import KDTree
     rig = build(J); bare = skin(body, rig); print('points with no weight:', len(bare))
     for e in eyes:
         w = e.matrix_world.copy(); e.parent = rig; e.parent_type = 'BONE'; e.parent_bone = 'head'; bpy.context.view_layer.update(); e.matrix_world = w
     stand(rig)
     P, _ = baked(body); lo, hi = P[:, 2].min(), P[:, 2].max(); k = H / (hi - lo)
     rig.scale = (k, k, k); rig.location = (0, 0, -lo * k); bpy.context.view_layer.update()
-    # which points are arms and hands, so the shorts never pick them up
-    arms = [g.index for g in body.vertex_groups if g.name.split('.')[0].rstrip('123') in ('forearm', 'hand', 'thumb', *FINGERS)]
-    near = np.array([sum(g.weight for g in v.groups if g.group in arm_set) for v in body.data.vertices]) if (arm_set := set(arms)) else None
-    det = [m for m in body.modifiers if m.type in ('MULTIRES', 'SUBSURF')]
-    for m in det: m.show_viewport = False
-    C, _ = baked(body); t = KDTree(len(C)); [t.insert(p, i) for i, p in enumerate(C)]; t.balance()
-    for m in det: m.show_viewport = True
-    P, F = baked(body); keep = np.array([near[t.find(p)[1]] < .3 for p in P])
-    hip = rig.matrix_world @ rig.pose.bones['thigh.L'].head
-    s = shorts.make(P, F, keep, .563 * H, .447 * H, hip.x); print('shorts', len(s.data.vertices), 'points')
+    P, F = dress(body, rig, H)
     where = {b.name: [round(float(c), 4) for c in rig.matrix_world @ b.head] for b in rig.pose.bones}
     where |= {b.name + '>': [round(float(c), 4) for c in rig.matrix_world @ b.tail] for b in rig.pose.bones}
     import json; json.dump(where, open(out.replace('.blend', '-joints.json'), 'w'))

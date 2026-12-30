@@ -8,6 +8,7 @@
 //   boss     the Marshal (the trooper's end boss) the same two ways, with a late run's cards
 //   duel     a mission's named gunman (the Marshal's duels) and his troopers: before the armour rule (stand), and after
 //   forks    a late-run fight (blasters, a grenadier, a brute, an officer) with each signature path fully upgraded, both bots
+//   mix      a mission's fight before the lean toward guns and after it (data/lineups.js LEAN), the same weight of foes
 //   all      every plan
 // bots: stand (plants his feet and shoots, aim held) · cover (takes cover, leans out, moves when flanked)
 // --squad: on (the default: his squad fights beside him), off (alone), both (every fight twice, tagged ':alone'). The
@@ -50,11 +51,15 @@ const FULL = (fork) => `
   const sig = S.find(s => s.id === '${fork}'); if (sig) sig.buy();
   GAME.G.unlocked.modAuto = true;`;
 
+const MIXES = { written: { grunt: 4, blaster: 3 }, leaned: { grunt: 2, blaster: 5 }, 'leaned most': { grunt: 1, blaster: 3, grenadier: 1, flyer: 1 } };
+const squadOf = (g) => Object.entries(g).map(([type, n], i) => ({ type, n, at: [[0, -6], [0, -12], [7, -12], [-7, -10]][i], hpMul: 2 }));
+
 function jobs(){
   const J = []; let s = 1;
   // (with the squad off, the same seeds: a squad-on and a squad-off fight differ only by the squad)
   const add = (tag, bot, cfg) => { const s0 = s; for (const sq of SQUADS){ s = s0; for (let r = 0; r < REPS; r++) J.push({ tag: tag + (sq === 'off' ? ':alone' : ''), bot, cfg: { bot, at: bot === 'stand' ? STAND_AT : AT, yaw: YAW, tmax: 120, seed: s++ * 7919 + r, course: COURSE, squad: 2, trace: argv.includes('--trace'), ...cfg, ...(sq === 'off' ? { squad: 0 } : {}) } }); } };
   if (PLAN === 'line' || PLAN === 'all'){ add('line', 'stand', { foes: LINE }); add('line', 'cover', { foes: LINE }); }
+  if (PLAN === 'mix') for (const [mix, g] of Object.entries(MIXES)) for (const bot of ['stand', 'cover']){ s = 1; add(mix, bot, { foes: squadOf(g) }); }
   if (PLAN === 'boss' || PLAN === 'all'){ // (he meets the Marshal at the end of a run: the cards bought, no signature yet)
     const B = { foes: [{ boss: true }], head: true, tmax: 180, setup: FULL('none') };
     add('boss', 'stand', B); add('boss', 'cover', B); }

@@ -9,7 +9,7 @@ from mathutils import Vector
 HEIGHT = 1.85
 # name: turn in degrees, centre height, picture height in metres, sideways shift
 FULL = dict(front=0, back=180, left=90, right=270, front34=45, back34=135)
-CLOSE = dict(head_front=(0, 1.60, .62, 0), head_side=(90, 1.60, .62, 0), head_back=(180, 1.60, .62, 0), head_34=(40, 1.60, .62, 0),
+CLOSE = dict(thighs=(0, .72, .60, 0), thighs_back=(180, .72, .60, 0), thighs_side=(90, .72, .60, 0), arm_up=(0, 1.27, .52, .28), arm_low=(0, 1.02, .52, .29), arm_up_back=(180, 1.27, .52, -.28), arm_low_back=(180, 1.02, .52, -.29), head_front=(0, 1.60, .62, 0), head_side=(90, 1.60, .62, 0), head_back=(180, 1.60, .62, 0), head_34=(40, 1.60, .62, 0),
              chest=(0, 1.24, .74, 0), chest_34=(40, 1.24, .74, 0), backup=(180, 1.32, .74, 0), backlow=(180, 1.06, .56, 0),
              arm_front=(0, 1.10, .92, .33), arm_side=(90, 1.10, .92, 0), hand_side=(90, .86, .32, 0), hand_front=(0, .86, .32, .36), arm_back=(180, 1.10, .92, -.33),
              pelvis=(0, .86, .62, 0), pelvis_side=(90, .86, .62, 0), pelvis_back=(180, .86, .62, 0),
@@ -44,7 +44,7 @@ def main():
     for o in list(bpy.data.objects):
         if o.type in ('LIGHT', 'CAMERA'): bpy.data.objects.remove(o)
         elif o.name.startswith('rest'): o.hide_render = True
-    skin, cloth = (flat(1), flat(1)) if a.mask else (clay('skin', .19), clay('shorts', .045))
+    skin, cloth = (flat(1), flat(1)) if a.mask else (clay('skin', .27), clay('shorts', .055))
     for o in bpy.data.objects:
         if o.type == 'MESH' and not o.hide_render:
             o.data.materials.clear(); o.data.materials.append(cloth if o.name.startswith('shorts') else skin)
@@ -53,7 +53,7 @@ def main():
     n = w.node_tree; bg = n.nodes['Background']
     if a.mask: bg.inputs[1].default_value = 0
     else:   # soft fill for the body, one plain light grey behind it
-        bg.inputs[0].default_value = (.8, .8, .82, 1); bg.inputs[1].default_value = .30
+        bg.inputs[0].default_value = (.8, .8, .82, 1); bg.inputs[1].default_value = .17
         seen = n.nodes.new('ShaderNodeBackground'); seen.inputs[0].default_value = (.78, .78, .79, 1)
         lp = n.nodes.new('ShaderNodeLightPath'); mx = n.nodes.new('ShaderNodeMixShader')
         n.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0]); n.links.new(bg.outputs[0], mx.inputs[1])
@@ -62,9 +62,9 @@ def main():
     c = bpy.data.cameras.new('lens'); c.type = 'ORTHO'; cam = bpy.data.objects.new('lens', c)
     sc.collection.objects.link(cam); sc.camera = cam; cam.parent = piv; cam.rotation_euler = (math.pi / 2, 0, 0)
     if not a.mask:
-        lamp((-2.4, -2.6, 3.0), 215, 1.5, (0, 0, 1), piv)     # key, high on the left
-        lamp((2.8, -2.4, 1.6), 34, 2.4, (0, 0, .9), piv)      # fill
-        lamp((1.6, 2.8, 2.6), 105, 1.8, (0, 0, 1.1), piv)      # rim
+        lamp((-1.9, -2.5, 3.5), 215, .8, (0, 0, 1), piv)     # key, high on the left
+        lamp((2.8, -2.4, 1.6), 20, 2.4, (0, 0, .9), piv)      # fill
+        lamp((1.6, 2.8, 2.6), 80, 1.8, (0, 0, 1.1), piv)      # rim
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 4 if a.mask else a.samples
     sc.cycles.use_denoising = not a.mask; sc.cycles.max_bounces = 3
     sc.view_settings.view_transform = 'Standard'

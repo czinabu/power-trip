@@ -8,7 +8,7 @@ from mathutils import Matrix, Vector, Quaternion
 
 D = math.radians
 # where each bone points in the stance: (outwards, backwards, up); found by laying outlines over the reference's (fit_stance.py), one stance between the best for A and the best for C
-STANCE = dict(upperarm=(.28, .06, -1), forearm=(.10, -.34, -1), hand=(-.05, -.20, -1), thigh=(.09, -.035, -1), shin=(-.01, .118, -1))
+STANCE = dict(upperarm=(.28, .06, -1), forearm=(.10, -.34, -1), hand=(-.02, -.20, -1), thigh=(.09, -.035, -1), shin=(-.01, .118, -1))
 LEAN = dict(hips=5.5, spine=5.5, chest=5.5, neck=2.5, head=0)      # degrees each part of the trunk is tipped back, in space
 CLAVICLE_DROP = 3        # degrees, shoulders let down
 THUMB_IN = 14            # degrees

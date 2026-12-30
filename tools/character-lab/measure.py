@@ -49,14 +49,16 @@ def side(s):
     o['hip depth'] = max(d(h) for h in np.arange(.48, .53, .005)); o['thigh depth'] = d(.40); o['knee depth'] = d(.285); o['calf depth'] = max(d(h) for h in np.arange(.16, .26, .005)); o['ankle depth'] = min(d(h) for h in np.arange(.06, .12, .005))
     return o
 
-FRONT = dict(shoulders=(.80, .785, .77), neck=(.87, .855, .84, .825), trunk=(.675, .65, .62, .59, .565, .54, .51, .485), arm=(.66, .64, .62, .60, .58, .56, .54), leg=(.42, .39, .36, .33, .30, .28, .25, .22, .19, .16, .13, .10, .08))
+FRONT = dict(shoulders=(.80, .785, .77, .75, .73, .71), neck=(.87, .855, .84, .825), trunk=(.675, .65, .62, .59, .565, .54, .51, .485), arm=(.68, .67, .66, .64, .62, .60, .58, .56, .54, .53, .52, .51), leg=(.42, .39, .36, .33, .30, .28, .25, .22, .19, .16, .13, .10, .08))
 SIDE = (.82, .80, .77, .74, .71, .68, .65, .62, .59, .56, .53, .50, .47, .44, .40, .36, .32, .285, .25, .22, .19, .16, .12, .09)
-def outline(f, d):
-    """The outline as many widths and depths, for solving: f a front (or back) shape, d a side one."""
+def outline(f, d, faces=-1):
+    """The outline as many widths and depths, for solving: f a front (or back) shape, d a side one that faces left (-1) or right (1)."""
     o = {}
     for k in ('shoulders', 'neck'): o |= {f'{k} {h}': f.whole(h) for h in FRONT[k]}
-    o |= {f'trunk {h}': f.trunk(h) for h in FRONT['trunk']}; o |= {f'leg {h}': f.limb(h, 'leg')[0] for h in FRONT['leg']}
+    o |= {f'trunk {h}': f.trunk(h) for h in FRONT['trunk']}; o |= {f'leg {h}': f.limb(h, 'leg')[0] for h in FRONT['leg']}; o |= {f'legs apart {h}': f.limb(h, 'leg')[1] for h in (.39, .36, .33, .30)}
     a = np.array([f.limb(h, 'arm') for h in FRONT['arm']]); t = np.cos(np.arctan(np.gradient(a[:, 1], FRONT['arm']))); o |= {f'arm {h}': w * c for h, w, c in zip(FRONT['arm'], a[:, 0], t)}
+    c = np.mean([(q[0][0] + q[-1][1]) / 2 for q in (d.at(h) for h in (.50, .52, .54))])          # how far his front stands before the middle of his hips
+    o |= {f'front {h}': (c - d.at(h)[0][0] if faces < 0 else d.at(h)[-1][1] - c) / d.H for h in (.80, .77, .74, .72, .70, .68, .66, .64, .62, .60, .58)}
     return o | {f'depth {h}': d.whole(h) for h in SIDE}
 
 def load(png): return np.asarray(Image.open(png).convert('L')) > 127

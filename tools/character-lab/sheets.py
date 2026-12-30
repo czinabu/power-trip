@@ -51,7 +51,7 @@ def share(n, v): r = refshape(v); o = slide(ownshape(n, v), r); return (r & o).s
 V = [('front', 'Front'), ('left', 'Left\nprofile')]
 grid('3-silhouettes', ref + WHO, V, lambda c, v: plain(refshape(v) if c == 'ref' else ownshape(c, v)), 'Silhouettes', 'Shape only, without surface detail.')
 for v, _ in V: print(v, {n: f'{(q := over(n, v)) and share(n, v):.1%}' for n, _ in WHO})
-grid('4-overlays', WHO, V, over, 'Laid over your reference', 'Grey: both. Blue: the reference is bigger. Orange: this body is bigger. The reference stands with one leg further out.')
+grid('4-overlays', WHO, V, over, 'Laid over your reference', 'Grey: both. Blue: only the reference. Orange: only this body. The reference has one leg further out.')
 A = [('head_front', 'Head,\nneck'), ('head_side', 'Head,\nside'), ('chest', 'Chest,\nabdomen'), ('backup', 'Upper\nback'), ('backlow', 'Lower\nback'), ('arm_side', 'Arm'), ('hand_side', 'Hand'), ('pelvis', 'Pelvis,\nthighs'), ('pelvis_side', 'Pelvis,\nside'), ('pelvis_back', 'Glutes'), ('lowleg', 'Knees,\ncalves'), ('lowleg_side', 'Lower leg,\nside'), ('lowleg_back', 'Calves,\nankles')]
 if os.path.exists(f'{R}/{WHO[0][0]}-chest.png'):
   for i, part in enumerate((A[:7], A[7:])): grid(f'5-close-ups-{"ab"[i]}', WHO, part, lambda c, v: Image.open(f'{R}/{c}-{v}.png').convert('RGB').resize((560, 560), Image.LANCZOS), 'Close-ups', 'Same lens and light for each.', 560, 560)

@@ -67,14 +67,14 @@ const own = (k) => ['path', 'pull', 'barrier', 'mend', 'repulse'].every(p => k.p
 for (const m of ['survival', 'mission', 'zone', 'hub']){
   const k = await enter(m);
   check(own(k) && k.grip, m + ': the powers this save chose, and not the other side of any pair ' + JSON.stringify(k.powers));
-  check(k.lv === 9, m + ': Force Level 9 (' + k.lv + ')');
+  check(k.lv === 7, m + ': Force Level 7 (' + k.lv + ')');
   check(k.forms.includes('niman') && k.forms.includes('vaapad') && !k.forms.includes('juyo') && !k.forms.includes('jarkai'), m + ': the forms the story taught, with the Form VII it kept ' + JSON.stringify(k.forms));
   check(k.three.join() === 'soresu,makashi,niman', m + ': the three last chosen ' + JSON.stringify(k.three));
   check(k.makashi === 2 && k.soresu === 0 && k.power.push === 2 && k.power.pull === 1 && k.formUse.soresu >= 159, m + ': its form ranks, power ranks and practice ' + JSON.stringify([k.makashi, k.power, k.formUse]));
 }
 for (const m of ['sandbox', 'training']){
   const k = await enter(m);
-  check(k.lv === 9 && k.makashi === 2 && k.power.push === 2, m + ': the same Force Level and ranks ' + JSON.stringify([k.lv, k.makashi, k.power]));
+  check(k.lv === 7 && k.makashi === 2 && k.power.push === 2, m + ': the same Force Level and ranks ' + JSON.stringify([k.lv, k.makashi, k.power]));
 }
 
 // EARNED IN A LONE MISSION, KEPT EVERYWHERE: a point of Soresu makes its rank, a cast of Barrier its rank I

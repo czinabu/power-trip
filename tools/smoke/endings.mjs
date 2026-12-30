@@ -136,7 +136,13 @@ const run = ([id, p]) => {
     if (T.P().y < 6) return fail('it is not climbing');
     if (!won(400)) return fail('it was never won');
   } else if (o.kind === 'hold'){
-    T.put(o.at[0], o.at[1], 1); s.prog = o.time * 0.46; T.step(40);
+    T.put(o.at[0], o.at[1], 1);
+    if (o.twist && o.twist.kind === 'getup'){   // (the crowd comes first, and he gets up from it: game/twists/getup.js)
+      const st = () => T.twist().s.st, F = (d) => document.dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { key: 'f', code: 'KeyF', bubbles: true })), hand = () => GAME.hand.state().id === 'rise'; s.prog = o.time * 0.21;
+      if (!T.until(hand, 1500, () => { if (!hand()) T.put(o.at[0], o.at[1], 1); })) return fail('the crowd never brought him down (' + st() + ')');
+      F(true); const up = T.until(() => st() === 'done' && !GAME.hand.state().id, 2400); F(false); if (!up) return fail('he never got up');
+    }
+    s.prog = o.time * 0.46; T.step(40);
     const w = enemies.find(e => /WARDEN/.test(e.callName || '')); if (!w) return fail('the warden did not come');
     s.prog = o.time - 0.2; let c = 0;
     if (!T.until(() => { T.put(o.at[0], o.at[1], 1); s.prog = Math.max(s.prog, o.time - 0.2); return !!E.rel; }, 400)) return fail('no gunships');

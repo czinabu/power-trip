@@ -99,6 +99,13 @@ function jobs(){
     const mixes = { written: { grunt: 4, blaster: 3 }, leaned: { duelist: 1, grunt: 3, blaster: 2 }, 'leaned most': { duelist: 1, acolyte: 1, grunt: 1, blaster: 1 } };
     for (const depth of [2, 6, 12]) for (const [mix, g] of Object.entries(mixes)) for (const form of opt('forms', 'niman,ataru,soresu').split(',')) for (let r = 0; r < REPS; r++)
       J.push({ tag: 'mix', form, foe: mix, rank: 'depth ' + depth, cfg: { form, loadout: loadoutFor(form), foes: of(g).map(f => ({ ...f, hpMul: HPM(depth) })), depth, seed: s++ * 6151 + r, tmax: 150, spread: 6 } });
+  } else if (PLAN === 'climb'){
+    // the same crowds the Jedi meets as his Force Level climbs (data/force-level.js), with the saber alone and with Push and Repulse too
+    const of = (g) => Object.entries(g).flatMap(([type, n]) => Array.from({ length: n }, () => type === 'acolyte' ? { type, rank: 'knight', form: 'djemso' } : { type }));
+    const at = { 1: [0, { grunt: 4, blaster: 1 }], 4: [4, { grunt: 4, blaster: 1, duelist: 1 }], 7: [9, { grunt: 4, blaster: 2, duelist: 1, brute: 1 }], 10: [12, { grunt: 4, blaster: 2, duelist: 1, acolyte: 1, brute: 1 }] };
+    for (const lv of opt('levels', '1,4,7,10').split(',')) for (const use of [false, true]) for (const form of opt('forms', 'niman,soresu').split(',')) for (let r = 0; r < REPS; r++){
+      const [depth, g] = at[lv]; J.push({ tag: 'climb', form, foe: use ? 'force' : 'saber', rank: 'level ' + lv, cfg: { form, loadout: loadoutFor(form), foes: of(g).map(f => ({ ...f, hpMul: HPM(depth) })), depth, force: { lv: +lv, rank: Math.min(2, lv / 4 | 0), use }, seed: r * 6151 + 77, tmax: 90, spread: 6 } });
+    }
   } else if (PLAN === 'solo'){
     // the rank and file's blades one on one (data/duel.js PERFECT.solo), against three of the hero's forms
     const foes = [['magnaguard', { type: 'duelist' }, 6], ...['shiicho', 'makashi', 'ataru', 'soresu'].map(f => ['adept ' + f, { type: 'acolyte', form: f, rank: 'adept' }, 5]),

@@ -1,0 +1,79 @@
+"""The clay studio: every body gets this light, this lens and this height.
+python -I studio.py <body.blend> <outdir> <name> [--views front,back,...] [--mask] [--w 620] [--h 1100] [--samples 40]
+
+A body file holds meshes that stand on z = 0, face -Y and are HEIGHT tall. A mesh whose name starts with "shorts" is drawn darker.
+--mask draws plain white shapes on black, for silhouettes and measuring (a second pass "arms" is not needed: the pose keeps them clear)."""
+import bpy, sys, math, argparse
+from mathutils import Vector
+
+HEIGHT = 1.85
+# name: turn in degrees, centre height, picture height in metres, sideways shift
+FULL = dict(front=0, back=180, left=90, right=270, front34=45, back34=135)
+CLOSE = dict(head_front=(0, 1.60, .62, 0), head_side=(90, 1.60, .62, 0), head_back=(180, 1.60, .62, 0), head_34=(40, 1.60, .62, 0),
+             chest=(0, 1.24, .74, 0), chest_34=(40, 1.24, .74, 0), backup=(180, 1.32, .74, 0), backlow=(180, 1.06, .56, 0),
+             arm_front=(0, 1.10, .92, .33), arm_side=(90, 1.10, .92, 0), hand_side=(90, .86, .32, 0), hand_front=(0, .86, .32, .36), arm_back=(180, 1.10, .92, -.33),
+             pelvis=(0, .86, .62, 0), pelvis_side=(90, .86, .62, 0), pelvis_back=(180, .86, .62, 0),
+             lowleg=(0, .32, .68, 0), lowleg_side=(90, .32, .68, 0), lowleg_back=(180, .32, .68, 0))
+
+def lamp(loc, energy, size, target, parent):
+    l = bpy.data.lights.new('lamp', 'AREA'); l.energy = energy; l.size = size
+    o = bpy.data.objects.new('lamp', l); o.location = loc
+    o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    bpy.context.scene.collection.objects.link(o); o.parent = parent
+
+def clay(name, grey):
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    p = m.node_tree.nodes['Principled BSDF']
+    p.inputs['Base Color'].default_value = (grey, grey, grey, 1); p.inputs['Roughness'].default_value = .62
+    p.inputs['Specular IOR Level'].default_value = .3
+    return m
+
+def flat(v):
+    m = bpy.data.materials.new('mask'); m.use_nodes = True; n = m.node_tree
+    e = n.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (v, v, v, 1)
+    n.links.new(e.outputs[0], n.nodes['Material Output'].inputs['Surface']); return m
+
+def main():
+    a = argparse.ArgumentParser(); a.add_argument('blend'); a.add_argument('out'); a.add_argument('name')
+    a.add_argument('--views', default=','.join(FULL)); a.add_argument('--mask', action='store_true')
+    a.add_argument('--w', type=int, default=620); a.add_argument('--h', type=int, default=1100); a.add_argument('--samples', type=int, default=40)
+    a = a.parse_args(sys.argv[1:])
+    bpy.context.preferences.filepaths.use_scripts_auto_execute = False
+    bpy.ops.wm.open_mainfile(filepath=a.blend, use_scripts=False)
+    sc = bpy.context.scene
+    for o in list(bpy.data.objects):
+        if o.type in ('LIGHT', 'CAMERA'): bpy.data.objects.remove(o)
+        elif o.name.startswith('rest'): o.hide_render = True
+    skin, cloth = (flat(1), flat(1)) if a.mask else (clay('skin', .19), clay('shorts', .045))
+    for o in bpy.data.objects:
+        if o.type == 'MESH' and not o.hide_render:
+            o.data.materials.clear(); o.data.materials.append(cloth if o.name.startswith('shorts') else skin)
+            o.data.shade_smooth()
+    w = bpy.data.worlds.new('studio'); sc.world = w; w.use_nodes = True
+    n = w.node_tree; bg = n.nodes['Background']
+    if a.mask: bg.inputs[1].default_value = 0
+    else:   # soft fill for the body, one plain light grey behind it
+        bg.inputs[0].default_value = (.8, .8, .82, 1); bg.inputs[1].default_value = .30
+        seen = n.nodes.new('ShaderNodeBackground'); seen.inputs[0].default_value = (.78, .78, .79, 1)
+        lp = n.nodes.new('ShaderNodeLightPath'); mx = n.nodes.new('ShaderNodeMixShader')
+        n.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0]); n.links.new(bg.outputs[0], mx.inputs[1])
+        n.links.new(seen.outputs[0], mx.inputs[2]); n.links.new(mx.outputs[0], n.nodes['World Output'].inputs[0])
+    piv = bpy.data.objects.new('turn', None); sc.collection.objects.link(piv)   # light and lens turn together
+    c = bpy.data.cameras.new('lens'); c.type = 'ORTHO'; cam = bpy.data.objects.new('lens', c)
+    sc.collection.objects.link(cam); sc.camera = cam; cam.parent = piv; cam.rotation_euler = (math.pi / 2, 0, 0)
+    if not a.mask:
+        lamp((-2.4, -2.6, 3.0), 215, 1.5, (0, 0, 1), piv)     # key, high on the left
+        lamp((2.8, -2.4, 1.6), 34, 2.4, (0, 0, .9), piv)      # fill
+        lamp((1.6, 2.8, 2.6), 105, 1.8, (0, 0, 1.1), piv)      # rim
+    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 4 if a.mask else a.samples
+    sc.cycles.use_denoising = not a.mask; sc.cycles.max_bounces = 3
+    sc.view_settings.view_transform = 'Standard'
+    sc.render.image_settings.file_format = 'PNG'
+    for v in a.views.split(','):
+        turn, z, tall, side = (FULL[v], .945, 2.0, 0) if v in FULL else CLOSE[v]
+        sc.render.resolution_x, sc.render.resolution_y = (a.w, a.h) if v in FULL else (a.h * 3 // 4, a.h * 3 // 4)
+        c.ortho_scale = tall * max(1, sc.render.resolution_x / sc.render.resolution_y)
+        piv.rotation_euler = (0, 0, math.radians(turn)); cam.location = (side, -6, z)
+        sc.render.filepath = f"{a.out}/{a.name}-{v}{'-mask' if a.mask else ''}.png"
+        bpy.ops.render.render(write_still=True)
+main()

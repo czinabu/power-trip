@@ -18,6 +18,8 @@ export const DEFEAT = {
   thrown:   { sweep: 0.55, spin: 3.2 },
   // a droid: sparks off the body and the wounds, the limbs jerking, the eyes stuttering out
   droid:    { time: 2.2, every: [0.06, 0.18], jerk: 0.32, eyesOut: 1.6 },
+  // a felled duellist's saber goes out in his hand (s: how long after the blow, and how long it takes)
+  bladeOut: { after: 0.35, time: 0.22 },
   // the felled trooper's blaster leaves its hands
   drop:     { lift: [1.5, 3], push: [1, 2.2] },
 };

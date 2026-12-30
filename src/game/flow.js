@@ -9,6 +9,7 @@ import { attune } from './saber-bench.js';
 import { autosave, saveAtClose } from './autosave.js';
 import { endLock } from '../enemies/duel.js';
 import { removeEnemy } from '../enemies/cleanup.js';
+import { clearFallen } from '../enemies/fallen.js';
 import { clearGrenades } from '../enemies/grenades.js';
 import { resetMandoMelee } from '../player/mando/melee.js';
 import { startAtEase } from '../player/holster.js';
@@ -148,7 +149,7 @@ export function startLevel(idx, opts){
   const L = (opts && opts.level) || LEVELS[idx];
   // clear battlefield
   for (const e of enemies) removeEnemy(e);
-  enemies.length = 0;
+  enemies.length = 0; clearFallen();
   clearSquad(); clearDowned();   // the squad and anyone downed don't carry into a new level (a mode calls its own squad in)
   planApprentice(opts);   // the Padawan, the foundling or the trooper's second: along for this one? (allies/apprentice.js; solo only)
   endLock();

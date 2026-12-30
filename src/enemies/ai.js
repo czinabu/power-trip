@@ -29,6 +29,8 @@ import { updateDirector, tradesWith, onDeck, usesToken, dropToken, claimToken, r
 import { updateNav, navClass, navClearance, navLineClear } from './nav.js';
 import { wayTo, routesFrame } from './route.js';
 import { watchRunning, cutOff } from './intercept.js';
+import { STRAFE_FEEL } from '../data/foe-strafe.js';
+import { strafeOf, strafeSide, strafePace, aimSteps, carrySteps, dropSteps } from './strafe.js';
 import { clearShot, seesHero, fireSteer, firingFrame, mateInLine } from './firing.js';
 import { DUEL, FOOTWORK, PERFECT } from '../data/duel.js';
 import { diffTellMul } from '../data/difficulty.js';
@@ -48,6 +50,8 @@ import { updateUpper } from './upper.js';
 import { meetCut } from './meet.js';
 import { panicStep } from './burning.js';
 import { hurlFlying, hurlWall, hurlBodies, hitsWall } from './brace.js';
+import { ragTakes, ragStep, ragDown, ragPose, ragReel } from './ragdoll.js';
+import { lies, layDown } from './fallen.js';
 import { defeatMotion, defeatLife } from './defeat.js';
 import { MOVE } from '../data/movement.js';
 import { patrolStep, unaware } from './patrol.js';
@@ -166,7 +170,7 @@ const ease3 = k => k * k * (3 - 2 * k);
 const LAID = { keys: true };   // (a blow drawn by its keys: enemies/cut-lay.js)
 const windShape = k => 0.95 * ease3(Math.min(1, k / 0.7)) + 0.05 * k;
 const lead = k => ease3(Math.min(1, k * 1.3));
-const CORPSE = 1.4;   // seconds a body lies (the last 0.6 of them sinking away) before it is cleared
+const CORPSE = 1.4;   // seconds a body still counts as part of the fight, down (then enemies/fallen.js has it)
 const NO_REACT = { ragdoll: 1, knockdown: 1, getup: 1, fade: 1, spawn: 1, lock: 1, lunge: 1, grasped: 1, yield: 1, spared: 1 };   // states that own the whole body
 const NUDGE_RATE = 20;   // 1/s: a knocked step covers ~85% of its ground in 0.1 s (damage.js nudgeFoe)
 const NO_SKID = { ragdoll: 1, knockdown: 1, fade: 1, spawn: 1, lock: 1, grasped: 1, stasis: 1, yield: 1, spared: 1 };   // states a shove's skid stops in (they place the body themselves)
@@ -189,6 +193,18 @@ function floatBar(e, up){
   e.hpBarFill.scale.x = Math.max(0.001, frac);
   e.hpBarFill.position.x = -(1 - frac) * 1.13;
   e.hpBarFill.material.color.setHex(frac > 0.5 ? MARKS.foe.hi : frac > 0.22 ? MARKS.foe.mid : MARKS.foe.low);
+}
+// flying bodies hit other enemies
+function bowlOver(e){
+  if (e.vel.length() > 10){
+    for (const o of enemies){
+      if (o === e || o.dead || o.state === 'ragdoll') continue;
+      if (e.group.position.distanceTo(o.group.position) < 1.6){
+        if (o.t.beast){ if (e.bowled > G.gt || e.beast === o) continue; e.bowled = G.gt + 1; }   // (a beast isn't knocked clear of it: once a flight, and never by a man it threw itself)
+        damageEnemy(o, 25, e.vel.clone().setY(0).normalize(), 18, false, false, e.beastT > G.gt ? { ally: true, wild: true } : undefined);   // (thrown by a beast: not the hero's doing)
+      }
+    }
+  }
 }
 export function updateEnemies(dtAll){
   const pp = playerPos();
@@ -294,6 +310,8 @@ export function updateEnemies(dtAll){
       else if (!e.fwOn && lightFeet(e)){ const v = Math.hypot(e.mv.x, e.mv.z), k = v > 2.5 ? 2.5 / v : 1; e.fw.x = e.mv.x * k; e.fw.z = e.mv.z * k; }
       e.fwOn = e.state !== 'chase';
     }
+    if (e.stunT > 0 || e.state !== 'chase' && e.state !== 'windup' && e.state !== 'recover') dropSteps(e);
+    else carrySteps(e, e.state === 'chase');   // (a shooter's feet: enemies/strafe.js)
     if (e.mv && (e.state !== 'chase' || e.stunT > 0)){ e.mv.x = e.mv.z = 0; e.pivotT = 0; }
     e.walking = false;
     const pressureAlly = (e.state==='chase'||e.state==='recover') && !tgtCiv && !held && !e.way &&
@@ -306,6 +324,8 @@ export function updateEnemies(dtAll){
       readFlankDefense(e,tgtPos,secondBlade);
     } else if (e.state !== 'chase' && e.flankDefense) clearFlankDefense(e);
     if (e.cmOn && e.state !== 'windup' && e.state !== 'strike') e.cmOn = false;   // (a committed swing's line ends with the attack)
+    // may its feet move while it aims, or once it has fired or swung? (a duellist has footwork of its own; not from behind its cover, nor one that is held, or walks in as its side does)
+    const freeSteps = (e.state === 'windup' || e.state === 'recover') && (t.ranged || e.state === 'recover' && !e.dp && !(e.openUntil > G.gt) && !(e.wideUntil > G.gt)) && !e.converted && !onAlly && !e.cv && !e.rooted && !(e.stunT > 0) && !e.dummy && !e.aiHold && !e.hyper && !e.waySpot && !e.wayBusy && !!tgtPos && dist < t.range * 1.2 && !(W && (W.walkIn || W.still)) && !(e.give || e.skid);
     switch (e.state){
       case 'spawn':
         g.position.y = (e.floorY || 0) + Math.min(0, -e.st * 6);
@@ -391,6 +411,11 @@ export function updateEnemies(dtAll){
           && navLineClear(g.position.x, g.position.z, FIRE.x, FIRE.z, navClass(er))){ const cx = FIRE.x - g.position.x, cz = FIRE.z - g.position.z, cl = Math.hypot(cx, cz) || 1; wx = cx / cl; wz = cz / cl; }
         // PINCER — a token holder sent wide comes at you from an angle off the others (tactics.js)
         if (!pathing && !onAlly && e.appr && tgtPos && approachSteer(e, dt, tgtPos, dist, appr)){ wx = appr.x; wz = appr.z; }
+        // ON ITS WAY IN with its turn, a blade swings round you as its kind does (strafe.js)
+        if (!pathing && !t.ranged && !onAlly && !e.converted && !e.appr && e.token && tgtPos && dist > t.range && dist < t.range + ENGAGE.ringPad + 1 && strafeOf(e).curve){
+          const c = strafeOf(e).curve * clamp((dist - t.range) / 1.5, 0, 1) * (e.sf ? e.sf.side : 1), l = Math.hypot(1, c), ax = (wx - tz * c) / l, az = (wz + tx * c) / l;
+          wx = ax; wz = az;
+        }
         let mx = wx, mz = wz;
         // separation from other enemies
         separation(e, g.position.x, g.position.z, SEP); mx += SEP.x; mz += SEP.z;
@@ -404,9 +429,9 @@ export function updateEnemies(dtAll){
         let paceMul = 1;
         if ((stalking || measure) && !pathing){
           const ring = measure ? t.range + footReach(e) + FOOTWORK.measure : held ? Math.max(BUBBLE.hold, t.range + ENGAGE.ringPad) : t.range + (deck ? ENGAGE.trade.ring : W ? W.ring : ENGAGE.ringPad);
-          if (e.circle === undefined) e.circle = Math.random() < 0.5 ? 1 : -1;
-          if ((e.circleT = (e.circleT || 0) - dt) <= 0){ e.circle *= -1; e.circleT = rand(1.4, 3.2); }
-          if (deck) deckSide(e, tgtPos);
+          const ST = strafeOf(e), step = strafeSide(e, dt, tx, tz, null);   // (its own way of circling: data/foe-strafe.js)
+          e.circle = step || e.sf.side;
+          if (deck){ deckSide(e, tgtPos); e.sf.side = e.circle; }
           // (a hero at WORK has a whole way round to run: they keep outside all of it, and get off it if they are on it)
           const room = held && !measure ? roomOf(hero) : null;
           if (room){
@@ -416,13 +441,13 @@ export function updateEnemies(dtAll){
           } else {
           const radial = clamp((dist - ring) / 1.5, -1, 1) * (measure && dist < ring + 1 ? FEET.measure : 1);   // >0 too far: close in · <0 too close: give ground
           const sepX = mx - tx, sepZ = mz - tz;
-          const still = !!(W && W.still) && !measure, side = still ? 0 : 0.85 * (1 - Math.abs(radial) * 0.5);
+          const still = !!(W && W.still) && !measure, side = still || !step ? 0 : 0.85 * (1 - Math.abs(radial) * 0.5);
           const support = stalking && !deck && !measure && !still && tgtPos===hp ? packSide(e,hero,ring) : null;
-          const tangent = support==null ? e.circle*side : support;
+          const tangent = support==null ? e.circle*side : support + step*ST.sway;
           mx = tx*radial - tz*tangent + sepX;
           mz = tz*radial + tx*tangent + sepZ;
-          if (dist < ring + 3) paceMul = W && !measure ? W.stalk : ENGAGE.stalkSpeed;   // a wary prowl near the fight, a run to rejoin it
-          if (still || support!=null) paceMul *= Math.min(1, Math.hypot(mx,mz));   // (it stands there and waits: the Choir)
+          if (dist < ring + 3) paceMul = W && !measure ? W.stalk : measure ? ENGAGE.stalkSpeed : Math.abs(dist - ring) < 0.9 ? strafePace(e, ST.pace) : ST.pace;   // a wary prowl near the fight, a run to rejoin it
+          if (still || !step || support!=null) paceMul *= Math.min(1, Math.hypot(mx,mz));   // (it stands there and waits: the Choir)
           }
         }
         const walker = walksIn(e, W) && !held && !onAlly && !e.converted;   // (a side whose gunners come at you instead of keeping their distance: data/ways.js walkIn)
@@ -460,10 +485,10 @@ export function updateEnemies(dtAll){
           if (dist > W.walkIn) paceMul = W.pace ? 1 : 0.6; else { mx -= wx; mz -= wz; paceMul = 0.6 * Math.min(1, Math.hypot(mx, mz)); }
         } else if (t.ranged && !t.fly && !e.converted && dist < t.range){
           // in firing range, waiting on a shot — SIDESTEP instead of standing still as a turret
-          if (e.circle === undefined) e.circle = Math.random() < 0.5 ? 1 : -1;
-          if ((e.circleT = (e.circleT || 0) - dt) <= 0){ e.circle *= -1; e.circleT = rand(1.0, 2.4); }
-          mx = (mx - wx) + tx*0.2 - tz*e.circle*ENGAGE.strafe; mz = (mz - wz) + tz*0.2 + tx*e.circle*ENGAGE.strafe;
-          paceMul = 0.6;
+          // (each kind to its own rhythm: strafe.js)
+          const step = strafeSide(e, dt, tx, tz, tgtPos === hp ? hero : null) * ENGAGE.strafe;
+          mx = (mx - wx) + tx*0.1 - tz*step; mz = (mz - wz) + tz*0.1 + tx*step;
+          paceMul = strafePace(e, strafeOf(e).pace) * Math.min(1, Math.hypot(mx, mz) / ENGAGE.strafe);
         }
         // THE COVER FIGHT (against the ARC trooper): its own cover spot, the peek for a shot, the flank round his cover
         // (first of all, out from under the trooper's grenade or barrage: enemies/danger.js)
@@ -502,8 +527,7 @@ export function updateEnemies(dtAll){
         if (!t.fly && CIV.list.length){ civSteer(e, g.position.x, g.position.z, mx, mz, er, civNudge); mx += civNudge.x; mz += civNudge.z; }
         // JET TROOPER ORBIT — strafe perpendicular to the player so it's a moving aerial threat, not a turret
         if (t.fly){
-          if (e.orbit === undefined) e.orbit = Math.random() < 0.5 ? 1 : -1;
-          if ((e.orbitT = (e.orbitT || 0) - dt) <= 0){ e.orbit *= -1; e.orbitT = rand(2.2, 4.0); }   // occasionally reverse
+          e.orbit = strafeSide(e, dt, tx, tz, null) || e.sf.side;
           const pl = Math.hypot(tx, tz) || 1;
           mx += (-tz/pl) * e.orbit * 0.85; mz += (tx/pl) * e.orbit * 0.85;
         }
@@ -529,7 +553,7 @@ export function updateEnemies(dtAll){
         if (dvl > 1e-3){ const a = Math.min(dvl, (against ? MOVE.brake : MOVE.accel) * dt) / dvl; mv.x += dvx * a; mv.z += dvz * a; }
         g.position.x += mv.x * dt;
         g.position.z += mv.z * dt;
-        e.walking = paceMul * slow < 1;   // the wary prowl is a walk; the run to rejoin, a run
+        e.walking = paceMul * slow < 1 && esp < STRAFE_FEEL.run;   // the wary prowl is a walk; the run to rejoin, or a quick strafe, a run
         // remember where this step started, to check after collision whether it went anywhere (out of the scrum only:
         // stalkers circling at the ring are meant to hold their ground)
         e.stepX = g.position.x - mv.x * dt; e.stepZ = g.position.z - mv.z * dt;
@@ -610,6 +634,7 @@ export function updateEnemies(dtAll){
           if (tgtPos && e.st > cm.lock * (e.converted || onAlly ? 1 : diffTellMul())){ turnToward(g, Math.atan2(tx, tz), cm.turn, dt); e.faceY = g.rotation.y; }
         }
         walkOn(e, W, tx, tz, dist, dt);   // (a gunner of a side that never stops coming: ways.js)
+        if (freeSteps) aimSteps(e, dt, tx, tz, tgtPos === hp ? hero : null, false, e.st, suppSlow(e));   // it keeps moving as it aims, if its kind does (strafe.js)
         const heavy = !!t.heavy;
         g.userData.bodyMat.emissive.setHex(e.converted ? 0x33cc55 : (e.plan && e.plan.side === 'T') ? 0xfff0e0 : (e.plan && e.plan.fin) ? 0xffa020 : 0xff2a18);   // a thrust white, a string's finisher amber
         // (a held strike's extra beat sits at the apex: the coil completes over the base wind-up, then waits)
@@ -798,6 +823,7 @@ export function updateEnemies(dtAll){
           if (tgtPos && !e.dead) fireAt(e, tgtPos, TROOP_FIRE.burstSpread, held);
         }
         if (!(e.openUntil > G.gt)) walkOn(e, W, tx, tz, dist, dt);
+        if (freeSteps){ aimSteps(e, dt, tx, tz, tgtPos === hp ? hero : null, true, 0, suppSlow(e)); turnToward(g, Math.atan2(tx, tz), FEET.turn, dt); }
         // squared off between strikes: it circles, presses or gives ground (duel-ground.js); standing open, it only shuffles
         if (!onAlly && !tgtCiv && tgtPos && dist < DUEL.guardRange && lightFeet(e)){
           const open = e.openUntil > G.gt || e.wideUntil > G.gt;
@@ -877,6 +903,13 @@ export function updateEnemies(dtAll){
           break;
         }
         // a reaction to what the killing cut took (enemies/defeat.js) owns the body until it lets go
+        if (ragReel(e, dt)) break;   // (driven back a step on his feet first: enemies/ragdoll.js)
+        if (ragTakes(e)){            // the body gone limp
+          ragStep(e, dt);
+          if (ragDown(e)){ e.state = 'fade'; e.st = CORPSE; }
+          bowlOver(e);
+          break;
+        }
         const dm = defeatMotion(e, g, dt);
         if (dm === 'down'){ e.state = 'fade'; e.st = CORPSE; break; }
         if (dm) break;
@@ -923,16 +956,7 @@ export function updateEnemies(dtAll){
             }
           }
         }
-        // flying bodies hit other enemies
-        if (e.vel.length() > 10){
-          for (const o of enemies){
-            if (o === e || o.dead || o.state === 'ragdoll') continue;
-            if (g.position.distanceTo(o.group.position) < 1.6){
-              if (o.t.beast){ if (e.bowled > G.gt || e.beast === o) continue; e.bowled = G.gt + 1; }   // (a beast isn't knocked clear of it: once a flight, and never by a man it threw itself)
-              damageEnemy(o, 25, e.vel.clone().setY(0).normalize(), 18, false, false, e.beastT > G.gt ? { ally: true, wild: true } : undefined);   // (thrown by a beast: not the hero's doing)
-            }
-          }
-        }
+        bowlOver(e);
         break;
       }
       // LIVE KNOCKDOWN — a CONTROLLED floor: the body tips onto its back (capped, never upside-down or on its
@@ -975,9 +999,12 @@ export function updateEnemies(dtAll){
         }
         break;
       case 'fade':
-        // the body lies where it fell a moment, then sinks away into the ground (it no longer shrinks to a point)
-        if (e.st < 0.6){ g.position.y -= dt * 1.1; g.scale.multiplyScalar(Math.max(0.01, 1 - dt * 0.5)); }
-        if (e.st <= 0){ removeEnemy(e); enemies.splice(i,1); }
+        // cleared off the field with no blow (a boss down, his men with him): they go limp where they stand
+        if (!e.rag && e.dead && ragTakes(e)){ e.vel.set(0, 0, 0); e.swept = true; }
+        if (e.rag) ragStep(e, dt);
+        else if (e.st < 0.6 && !lies(e)) g.position.y -= dt * 1.1;   // (what can't lie there sinks away into the ground)
+        // out of the fight, but not off the floor: the body is left where it fell (enemies/fallen.js)
+        if (e.st <= 0){ if (lies(e)) layDown(e); else removeEnemy(e); enemies.splice(i,1); }
         break;
     }
     if (e.dp && !e.dead) updateDuel(e, dt, dist);   // guard, posture, the guard arc (duel.js)
@@ -1098,7 +1125,7 @@ export function updateEnemies(dtAll){
     flowPose(e, g, dt);   // one move runs into the next (enemies/flow.js)
     meetCut(e, dt);       // ...and a duellist's weapon goes to meet your blade (enemies/meet.js)
     flungPose(e, g, dt);
-    updateLegs(e, g, dt, e.legMode || flungLegs(e) || (e.dead || NO_FEET[e.state] ? 'off' : (t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));   // (legMode: a final boss's move sets it, boss/finale.js)
+    updateLegs(e, g, dt, e.legMode || flungLegs(e) || (e.reelT > 0 && e.dead ? 'ground' : e.dead || NO_FEET[e.state] ? 'off' : (t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));   // (legMode: a final boss's move sets it, boss/finale.js)
     // UPPER BODY — aim, look, breathe, kick and flinch over the pose (enemies/upper.js)
     const off = unaware(e);   // (a guard who hasn't seen you isn't looking at you: he looks where he faces, and stands easy)
     e.atEase = off && !e.patrol.look;
@@ -1106,6 +1133,7 @@ export function updateEnemies(dtAll){
     if (e.dp && (e.state === 'strike' || e.held) && !(e.cutLay && e.cutLay.laid)) paceCut(e, cutArc(e), tgtPos);   // its blade is on you, or on yours, as its blow lands (cut-reach.js)
     flowArms(e, dt);
     if (t.kit) gearArms(e, dt);
+    if (e.rag) ragPose(e, true);   // limp: every joint where the fall has put it (enemies/ragdoll.js)
     if (e.dead) defeatLife(e, g, dt);   // the knees, a droid's throes, the dropped blaster (enemies/defeat.js)
   }
   drawWays(dtAll);   // what each side is up to, as every screen shows it (ways.js)

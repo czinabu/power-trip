@@ -16,6 +16,7 @@ import { puff } from '../fx/ink.js';
 import { burst } from '../fx/particles.js';
 import { shovePieces } from '../enemies/scars.js';
 import { tossFallen } from '../enemies/flung.js';
+import { tossLying } from '../enemies/fallen.js';
 import { damageEnemy, flinchEnemy } from '../enemies/damage.js';
 import { playerPos } from '../player/helpers.js';
 import { S } from '../audio/sfx.js';
@@ -122,6 +123,7 @@ export function roomShove(from, dir, range, cosLim, speed, mine = true){
   };
   shovePieces((x, z) => { const w = inWay(x, z); if (w) w[2] *= 0.7; return w; });
   if (mine) for (const e of enemies){ if (e.state !== 'fade') continue; const w = inWay(e.group.position.x, e.group.position.z); if (w) tossFallen(e, w[0], w[1], w[2] / LOOSE.push); }
+  tossLying(inWay);   // (and whoever has lain there longer: enemies/fallen.js)
   if (dir && speed > 0){   // the floor's dust goes ahead of it
     const half = Math.acos(clamp(cosLim, -1, 1)) * 0.8, y0 = Math.atan2(dir.x, dir.z);
     for (let i = 0; i < 7; i++){

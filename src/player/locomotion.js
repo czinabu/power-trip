@@ -34,6 +34,7 @@ import { finisherRail } from './jedi/finisher.js';
 import { FINISHER } from '../data/finishers.js';
 import { strikeAt } from '../data/poses.js';
 import { rideStep } from './ride.js';
+import { netPace } from './netted.js';
 import { leapStart, leapPrice, leapSpent, leapGravity, updateLeap } from './jedi/leap.js';
 
 // Horizontal movement: WASD steering on the ground (or Mando air momentum), plus lunge/dash impulse velocity.
@@ -43,6 +44,7 @@ export function updateMovement(dt, pp, st, f, r){
   const speedMul = (st.move || 1) * player.up.move * (player.blockHeld ? 0.5 : 1) * (player.zoom ? 0.4 : 1) * (player.judgeT > 0 ? 0.45 : 1) * (player.clinch ? player.clinch.move : 1)   // a foe held in the Mando's clinch drags his feet (mando/melee.js)
                    * (player.atkT > 0 && st.moveAtk ? st.moveAtk : 1)              // ATARU keeps its feet moving mid-swing
                    * (player.atkT > 0 && st.moveAtkPenalty ? st.moveAtkPenalty : 1)    // DARKSABER crawls while committed to a swing
+                   * netPace(dt)                                                       // NETTED by a trapper (player/netted.js)
                    * (player.twistMove || 1)                                         // wading (a mission twist: game/twists/tide.js)
                    * (player.stormMove ?? 1)                                         // walking into Darth Vexis's last storm (boss/vexis-storm.js)
                    * (1 + (player.momentumStacks || 0) * 0.06)                          // MOMENTUM boon — kills build speed

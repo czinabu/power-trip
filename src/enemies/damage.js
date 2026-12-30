@@ -340,6 +340,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     if (e.t.officer || e.wayLead) officerDown(e);   // an OFFICER down: the squad around it breaks (tactics.js, rout.js)
     if (e.warbringer && !e.converted) breakLine(e.group.position, e, ORDERS.rout.champion);   // ...and the Warbringer's fall is felt further
     const d = knockDir ? knockDir.clone().setY(0) : fwd();
+    if (opts && opts.at && opts.zone != null && d.lengthSq() > 1e-6){ const l = d.length(); e.hitAs = { at: opts.at.clone(), zone: opts.zone, x: d.x / l, z: d.z / l }; }   // (where the last blow struck, for the fall: enemies/ragdoll.js)
     if (opts && opts.fall && shotFall(e, d, opts.fall)){   // shot down: how depends on the gun (enemies/shotreact.js)
     } else if (drops(opts) || limp(knockPow, opts)){   // folds up and drops: a step back with the blow, then onto its back
       e.crumple = true;

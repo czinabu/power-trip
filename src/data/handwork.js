@@ -113,6 +113,9 @@ export const HAND_WORDS = {
   sealit: { jedi: 'PRESS HER SEAL ON IT', mando: 'PRESS HER SEAL ON IT', trooper: 'PRESS HER SEAL ON IT' },
   logbook: { jedi: 'WRITE HER NAME IN IT', mando: 'WRITE HER NAME IN IT', trooper: 'WRITE HER NAME IN IT' },
   slipin: { jedi: 'SLIP IT IN', mando: 'SLIP IT IN', trooper: 'SLIP IT IN' },
+  cagepin: { jedi: 'PULL THE PIN', mando: 'PULL THE PIN', trooper: 'PULL THE PIN' },   // (Thane: data/thane-quests.js)
+  bigpin: { jedi: 'PULL THE BIG PIN', mando: 'PULL THE BIG PIN', trooper: 'PULL THE BIG PIN' },
+  bonehorn: { jedi: 'SOUND THE HORN', mando: 'SOUND THE HORN', trooper: 'SOUND THE HORN' },
   muster: { jedi: 'SOUND THE MUSTER', mando: 'SOUND THE MUSTER', trooper: 'SOUND THE MUSTER' },   // (Kesh: data/kesh-quests.js)
   burnspire: { jedi: 'CUT THROUGH THE RELAY', mando: 'BURN OUT THE RELAY', trooper: 'BURN OUT THE RELAY' },
   herhand: { jedi: 'TAKE HER HAND', mando: 'TAKE HER HAND', trooper: 'TAKE HER HAND' },

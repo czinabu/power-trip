@@ -141,4 +141,17 @@ export const WAYS = {
     loot: { pace: 1.2, time: 6.5, stop: 0.12, open: 1.8, heal: 0.16, within: 26 },   // × his pace, running with it · s till he is away with it · the share of his health that makes him drop it · s he reels · the share of yours you get back · m from it you can be
     nerve: { at: 0.45, radius: 24, time: [3, 4.2] },   // the captain's share of health left when it goes, once · m round him · s he runs
   },
+
+  /* THE TRAPPERS want you whole. One swings a net round his head and the ring on the ground is where it comes down; the one in charge
+     whistles up two hounds. Answers: walk out of the ring, hit him while he swings, or stand by his friends and let it have them ·
+     caught, fight: every blow tears it · hit the one in charge while he whistles, or drop him after, and his hounds turn on the rest */
+  trapper: {
+    col: 0xc8e05a, css: '#d8f07a',
+    tip: ['THEY WANT YOU ALIVE', 'Leave the ring before the net lands, or let it fall on them. Drop the one who whistles and his hounds turn on the rest.'],
+    habit: { ring: 3, stalk: 1.35, walkIn: 0, walkFire: 0 },
+    first: 2.5, every: by([8, 11], [6, 9], [4.5, 7]), most: by(1, 1, 2),   // s · s between nets · how many are in the air at once
+    net: { least: 3.5, reach: 15, tell: 1.05, lock: 0.3, fly: 0.55, apart: 0.5, r: 2, open: 1, caught: 2.2,   // m from you he throws from · s he swings it · s before he lets go that the ring stops following you · s in the air · s between two of them · m across half the ring · s he stands open after · s one of his own is stuck
+      hold: 2.6, tear: 0.75, pace: 0.06 },   // s you are in it · s each blow takes off that · the share of your pace you keep
+    whistle: { first: 4, tell: 1.2, reach: 24, n: 2, most: 4, from: 13 },   // s before he thinks of it · s his fingers are in his mouth · m · hounds, and the most there are at once · m behind him they come out
+  },
 };

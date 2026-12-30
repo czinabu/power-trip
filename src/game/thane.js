@@ -22,7 +22,9 @@ import { BEATS, DECK, FOLK, HOIST, ROOTS, ROPE, SIGHTS, VILLAGE, WATCH } from '.
 import { DRESS } from '../data/thane-dress.js';
 import { castFigure, stepFigure } from './cast.js';
 import { strands } from './routes/highline.js';
-import { EXTRAS } from './zone-quests.js';
+import { BODY, EXTRAS } from './zone-quests.js';
+import { THANE_QUESTS, AFTER } from '../data/thane-quests.js';
+import { dusk, huntNow, startHunt, theyLeft, updateHunt } from './thane-hunt.js';
 import { MOOD, setMood } from '../world/atmosphere.js';
 import { startWatch, watchNow } from './kheldar-watch.js';
 import { noteZone, zoneMemo } from './profile.js';
@@ -31,7 +33,7 @@ import { comms, commsSpeaker } from './story.js';
 const KEY = 'thane', NEAR = 46, REACH = 2.8, TURN = 7, HANG = 2.9, FINE = [0.034, 0.028], LOOKS = 4;
 const K = { on: false, root: null, level: null, t: 0, men: [], rows: [] };
 const P = new THREE.Vector3(), Q = new THREE.Vector3(), smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
-export const thaneNow = () => ({ on: K.on, men: K.men.map(m => ({ id: m.id, x: m.at[0], z: m.at[1], y: m.y || 0, up: !!(m.F && m.F.g.visible) })), folk: K.rows.reduce((n, r) => n + r.at.length, 0), ride: player.ride ? player.ride.kind : null, dark: K.dark || 0, found: Object.keys(zoneMemo(KEY).looks || {}), watch: watchNow() });   // (tests)
+export const thaneNow = () => ({ on: K.on, men: K.men.map(m => ({ id: m.id, x: m.at[0], z: m.at[1], y: m.y || 0, up: !!(m.F && m.F.g.visible) })), folk: K.rows.reduce((n, r) => n + r.at.length, 0), ride: player.ride ? player.ride.kind : null, dark: K.dark || 0, found: Object.keys(zoneMemo(KEY).looks || {}), hunt: huntNow(), watch: watchNow() });   // (tests)
 
 const TEACH = (t) => () => ['STAY OFF THE GROUND', t];
 const TRAP = { BEATS, WATCH, kicker: 'THANE', cry: 'horn', lost: 'They are looking at your tracks. Nobody has looked up.', found: 'Fight, or get above them.', teach: {
@@ -72,7 +74,9 @@ function offRope(m, why){
 }
 
 /* ---------------- what F would do from here ---------------- */
-const nextLine = (m) => { const own = m[G.hero], L = own ? [own, ...m.say] : m.say, i = m.n++; return L[i % L.length]; };
+for (const k in DRESS) BODY.dress['thane:' + k] = DRESS[k];
+const ASK = new Set(THANE_QUESTS.map(q => q.giver.body));   // (those are game/zone-quests.js's)
+const nextLine = (m) => { const own = m[G.hero], L = theyLeft() && AFTER.say[m.id] ? AFTER.say[m.id] : own ? [own, ...m.say] : m.say, i = m.n++; return L[i % L.length]; };
 EXTRAS.push({
   pick(){
     if (!K.on || G.zone !== KEY || player.ride) return null; const me = playerPos(), level = (y) => Math.abs(me.y - (y || 0)) < 2.4; let out = null, bd = REACH;
@@ -89,7 +93,7 @@ const way = (x, z) => ['SOUTH', 'SOUTH-EAST', 'EAST', 'NORTH-EAST', 'NORTH', 'NO
 function look(s){
   const first = noteZone(KEY, 'looks', s.id), own = s.byHero && s.byHero[G.hero];
   if (first){ SFX.reward && SFX.reward(1); motes(V3(s.at[0], (s.y || 0) + 1, s.at[1]), 0xffd070, 18, 1.2); }
-  showBanner(s.title, s.line + (own ? ' ' + own : ''), 7.5, { kicker: first ? 'FOUND · ' + Object.keys(zoneMemo(KEY).looks).length + ' OF ' + SIGHTS.length : 'THANE' });
+  const now = theyLeft() && AFTER.sights[s.id]; showBanner(s.title, now || s.line + (own ? ' ' + own : ''), 7.5, { kicker: first ? 'FOUND · ' + Object.keys(zoneMemo(KEY).looks).length + ' OF ' + SIGHTS.length : 'THANE' });
 }
 
 /* ---------------- the people up there ---------------- */
@@ -109,23 +113,23 @@ function places(){
 const man = (m) => { const F = castFigure(m.who, DRESS[m.id], { scene: true, empty: true }); F.g.position.set(m.at[0], m.y || 0, m.at[1]); F.g.rotation.y = m.face; K.root.add(F.g); return F; };
 
 export function startThane(key){
-  K.on = false; K.root = null; K.men = []; K.rows = []; if (key !== KEY) return; startWatch(true, TRAP);
+  K.on = false; K.root = null; K.men = []; K.rows = []; startHunt(false); if (key !== KEY) return; startWatch(true, TRAP);
   Object.assign(K, { on: true, t: 0, dark: 0, dim: false, level: shared.arenaLevel }); K.root = new THREE.Group(); K.root.name = 'thane-people'; K.root.userData.noBake = true; shared.arenaGroup.add(K.root);
   const all = places(); K.rows = Array.from({ length: LOOKS }, (_, i) => { const at = all.filter(p => p.look === i), C = crowdOf(null, Math.max(1, at.length), { body: () => buildCivilian('townsfolk', i), id: 'thane' + i, clips: FOLK_CLIPS, cell: FINE }); at.forEach((p, j) => C.tone(j, p.tone)); K.root.add(C.group); return { C, at }; });   // (taken here, behind the loading screen)
-  K.men = FOLK.map(m => ({ ...m, F: null, n: 0, talkT: 0 }));
+  K.men = FOLK.filter(m => !ASK.has('thane:' + m.id)).map(m => ({ ...m, F: null, n: 0, talkT: 0 })); startHunt(true);
 }
 
 /* UNDER THE DARK ROOTS the light stops: it goes down with you as you walk in, and it is day again up in the branches */
 const DARK = { fill: 0.4, sun: 0.1, sky: 0.3, rim: 0.7, fog: 0x173a38, nearTo: 10, farTo: 190 };
 function gloom(me, dt){
-  const want = smooth((86 - Math.hypot(me.x - ROOTS[0], me.z - ROOTS[1])) / 46) * (1 - smooth((me.y - 7) / 9)); K.dark += (want - K.dark) * Math.min(1, dt * 1.6); if (K.dark < 0.004) K.dark = want ? K.dark : 0;
+  const want = Math.max(dusk(me), smooth((86 - Math.hypot(me.x - ROOTS[0], me.z - ROOTS[1])) / 46) * (1 - smooth((me.y - 7) / 9))); K.dark += (want - K.dark) * Math.min(1, dt * 1.6); if (K.dark < 0.004) K.dark = want ? K.dark : 0;
   if (K.dark > 0 && !K.dim){ K.dim = true; setMood(DARK); } if (K.dim) MOOD.k = K.dark; if (K.dim && !K.dark){ K.dim = false; setMood(null); }
 }
 
 /* once a frame (game/zone.js) */
 export function updateThane(dt){
   if (!K.on || shared.arenaLevel !== K.level) return; strands(); if (!(dt > 0)) return;
-  const me = playerPos(); K.t += dt; let built = false; gloom(me, dt);
+  const me = playerPos(); K.t += dt; let built = false; updateHunt(dt); gloom(me, dt);
   if (Math.hypot(me.x, me.z) < 170) for (const r of K.rows){ r.C.group.visible = true; r.C.step(dt); r.at.forEach((p, i) => { const c = (K.t * 0.07 + p.k) % 1, d = Math.hypot(me.x - p.x, me.z - p.z), up = d < 5 && Math.abs(me.y - p.y) < 3; let yaw = p.yaw; if (up && !p.talk) yaw = Math.atan2(me.x - p.x, me.z - p.z); p.now ??= yaw; p.now += Math.atan2(Math.sin(yaw - p.now), Math.cos(yaw - p.now)) * Math.min(1, dt * 4); r.C.set(i, p.x, p.y, p.z, p.now, p.talk ? (c < 0.5 ? 'talk' : 'stand') : c < 0.6 ? 'stand' : 'look', K.t * 0.7 + p.k, p.size); }); r.C.flush(); }
   else for (const r of K.rows) r.C.group.visible = false;
   for (const m of K.men){

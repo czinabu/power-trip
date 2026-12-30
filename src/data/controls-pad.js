@@ -57,7 +57,7 @@ export const PAD_CONTROLS = {
     ]},
     { title: 'FORCE POWERS', rows: [
       ['{f}', 'Push', 'From the start · holding a foe in a Grasp, throws them · with a prompt up (TALK, a temple station), interacts instead'],
-      ['{c}', 'Pull · hold to Grasp', 'Unlocks after wave 2 · hold to Grasp once Pull is rank I · grasped: {f} throws, {c} yanks in, {z} drops'],
+      ['{c}', 'Pull · hold to Grasp', 'Unlocks after wave 2 · hold to Grasp from Force Level 5, once Pull is rank I · grasped: {f} throws, {c} yanks in, {z} drops'],
       ['{v}', 'Barrier', 'Stops bolts · again to throw them back · or Saber Throw (hold {rmb} and pull {lmb})'],
       ['{rmb} + HOLD {lmb}', 'Circling Blade', 'A tap still throws the saber at your crosshair · keep {lmb} held and it circles you, cutting whoever is close; let go to call it back · switch it off on PROFILE, under MASTERS'],
       ['{x}', 'Jump attack', 'Leaps if you\'re on the ground, winds up, then drives the blade down · Earned with XP · or Mend, a self-heal'],

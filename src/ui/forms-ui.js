@@ -307,7 +307,7 @@ function powerOf(id){
     cut: Math.round((1 - costMulFor(steps)) * 100), r: m ? v.powerRank(id) : 0, m };
 }
 // a rank's line as the page shows it (data/mastery.js keeps a little HTML in them), the Grasp kept unnamed until it opens
-const rankDs = (id, ds) => { const t = ds.replace(/&amp;/g, '&'); return id === 'pull' && !ctx.view.grasp ? t.replace(/Unlocks FORCE GRASP \(hold C\)/, 'Unlocks a new power').replace(/wider grasp/, 'wider cone') : t; };
+const rankDs = (id, ds) => { const t = ds.replace(/&amp;/g, '&'); return id === 'pull' && !powerKnown('grasp') ? t.replace(/FORCE GRASP \(hold C\)/, 'A new power').replace(/wider grasp/, 'wider cone') : t; };
 const powerState = (P) => !P.open ? 'Opens at Force Level ' + P.arrive : !P.held ? 'Not in your kit' : 'Ready';
 function powerTile(id){
   const P = powerOf(id);

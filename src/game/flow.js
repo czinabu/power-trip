@@ -41,7 +41,7 @@ import { applyJetTier, payWaveClear, carryPowers } from './progression.js';
 import { MANDO_AUTO, JEDI_AUTO } from '../data/store.js';
 import { TROOPER_AUTO } from '../data/trooper-progression.js';
 import { FORMS, DEFAULT_LOADOUT, RUN_LOADOUT, STARTING_FORMS, FORM_PATH } from '../data/forms.js';
-import { FORCE_LEVELS, FORCE_MAX, growthLine, forceShare, forceReady, FORM_MASTERY, bestRanks } from '../data/force-level.js';
+import { FORCE_LEVELS, FORCE_MAX, growthLine, FEATS, powerArrives, forceShare, forceReady, FORM_MASTERY, bestRanks } from '../data/force-level.js';
 import { storyForceLevel } from './sandbox-unlocks.js';
 import { zoneReached, storyCarries, loneMission, zoneFork, zoneDepth } from './zone-gate.js';
 import { STANCES, stanceUnlocked } from '../data/stances.js';
@@ -56,7 +56,7 @@ import { inCombat } from '../player/mobility.js';
 import { showBanner } from '../ui/banners.js';
 import { diffBossCheckpoint } from '../data/difficulty.js';
 import { catchDarksaber } from '../player/mando/darksaber.js';
-import { resetGrasp } from '../player/jedi/grasp.js';
+import { resetGrasp, graspOpen } from '../player/jedi/grasp.js';
 import { resetAirCut } from '../player/jedi/aerial.js';
 import { resetLeap } from '../player/jedi/leap.js';
 import { hideThrownSaber, stowHandSaber } from '../player/jedi/force.js';
@@ -388,6 +388,7 @@ export function checkUnlocks(bannerDelay, closing){
     const was = Math.max(G.forceLevel || 1, carry ? 1 + FORCE_LEVELS.filter(story).length : 1);
     G.forceLevel = storyOnly ? 1 + FORCE_LEVELS.filter(jediReached).length : (G.sandbox || G.training) ? storyForceLevel() : G.hub ? was : Math.max(was, 1 + FORCE_LEVELS.filter(jediReached).length);
     if (G.forceLevel > was && !G.sandbox && !G.training && !G.hub){ forceUp = G.forceLevel; forceWas = was; }
+    if (forceUp && forceWas < powerArrives('grasp') && graspOpen()) announce.push({ key: 'grasp' });   // (Force Pull was mastered before he was strong enough to lift anybody: now he is)
     // FORM VII comes along too: the one this Jedi kept, or, with none on record, the one just picked for this mission
     if (carry && !G.formFork){
       const f = zoneFork() || (loneMission() && (pickList(CARRY_KEY) || []).find(id => id && FORMS[id].fork && zoneReached({ form: true, key: id })));
@@ -468,7 +469,7 @@ function forceRise(lv, was){
   if (growthLine('jump', lv)) grew.push('Jump & Dash');
   if (lv > 1) grew.push('Guard');   // the blade's front and reach against fire (data/force-level.js GUARD_GROWTH)
   const form = STANCES[G.stance];
-  return { lv, max: lv >= FORCE_MAX, first: was <= 1, grew,
+  return { lv, max: lv >= FORCE_MAX, first: was <= 1, grew, feat: FEATS[lv],
            form: form ? form.name.split(' —')[0] : '', blade: form ? form.blade : 0x5cc0ff, share: Math.round(forceShare() * 100) };
 }
 // a chapter of this run (by id) is behind the hero: the run is on a later chapter, or it has just closed (G.chapterClosed):

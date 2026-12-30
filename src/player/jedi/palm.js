@@ -27,7 +27,7 @@ import { handList } from '../../fx/palms.js';
 import { softGlow, drawGather } from '../../fx/gather-fx.js';
 import { hooks } from '../../net/run.js';
 import { tutEvent } from '../../game/tutor-bus.js';
-import { growPower } from '../../data/force-level.js';
+import { growPower, grownUp } from '../../data/force-level.js';
 import { PALMS } from '../../data/palms.js';
 import { haulFoe, haulDown } from '../../enemies/haul.js';
 import { landKick } from './combat.js';
@@ -333,7 +333,8 @@ function landStrike(P){
     let dir = d > 0.01 ? TMP.clone().normalize() : f.clone();
     if (B.sweep) dir.addScaledVector(rightV(), P.side * 0.9).normalize();   // the backhand throws them across, the way it swept
     if (isGuarding(e)) guardImpact(e, B.posture || (big ? POSTURE.burst : POSTURE.palm));   // the Force goes round a blade: it batters the guard instead
-    const launch = B.launch && !e.t.heavy && !e.t.fly && !unfloorable(e);
+    const launch = B.launch && grownUp('palm') >= 0.5 && !e.t.heavy && !e.t.fly && !unfloorable(e);
+    // (a young Force only rocks them: THE CLIMB, data/force-level.js)
     // a guest's foe belongs to the host (co-op): the launch travels as a hard knock that floors it there
     const knock = launch && e.net ? 18 : B.knock * forcePower() * (1 - d / B.range * 0.4) * (player.up.knock || 1);
     damageEnemy(e, B.dmg * blowMul(), dir, knock);

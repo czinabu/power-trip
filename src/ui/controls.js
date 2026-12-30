@@ -54,7 +54,7 @@ const CONTROLS = {
     ]},
     { title: 'FORCE POWERS', rows: [
       ['F', 'Push', 'From the start · with a prompt up (TALK, a temple station), F interacts instead'],
-      ['C', 'Pull · hold to Grasp', 'Unlocks after wave 2 · hold to Grasp once Pull is rank I · grasped: F throws, C yanks in, Z drops'],
+      ['C', 'Pull · hold to Grasp', 'Unlocks after wave 2 · hold to Grasp from Force Level 5, once Pull is rank I · grasped: F throws, C yanks in, Z drops'],
       ['V', 'Barrier', 'Stops bolts · again to throw them back · or Saber Throw (RMB + LMB)'],
       ['RMB + HOLD LMB', 'Circling Blade', 'A tap still throws the saber at your crosshair · keep LMB held and it circles you, cutting whoever is close; let go to call it back · switch it off on PROFILE, under MASTERS'],
       ['X', 'Jump attack', 'Leaps if you\'re on the ground, winds up, then drives the blade down · Earned with XP · or Mend, a self-heal'],

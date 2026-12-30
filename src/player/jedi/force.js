@@ -37,7 +37,7 @@ import { pushGrenade } from '../lock-yield.js';
 import { flowReady, queuePullStrike } from './palm.js';
 import { trainAbility } from '../../game/upgrades.js';
 import { pathCost } from '../../game/jedi-path.js';
-import { floorCost, baseCost } from '../../data/force-level.js';
+import { floorCost, baseCost, grownUp } from '../../data/force-level.js';
 import { flowCastMul, noteFlowCast } from './flowcast.js';
 import { offLen } from '../model/weapons.js';
 import { roomShove } from '../../world/loose.js';
@@ -143,7 +143,7 @@ export function forcePush(){
     if (d < 0.05) TMP.copy(f);
     TMP.normalize();
     const close = flow && d < FL.near;
-    damageEnemy(e, ((through ? spear.dmg : A.dmg) + (close ? FL.dmg : 0)) * forcePower(), TMP.clone(), pushKnock(d, through ? thrust : A) * (close ? FL.knockMul : 1), false, false, { slide: true, power: 'push' });   // (too light to floor it: it skids back, damage.js shoveSlide)
+    damageEnemy(e, ((through ? spear.dmg : A.dmg) + (close ? FL.dmg : 0)) * forcePower(), TMP.clone(), pushKnock(d, through ? thrust : A) * (close ? 1 + (FL.knockMul - 1) * grownUp('push') : 1), false, false, { slide: true, power: 'push' });   // (too light to floor it: it skids back, damage.js shoveSlide)
     pushed++; if (through) run++;
     tutEvent('pushHit', e);
   }

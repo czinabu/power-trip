@@ -370,13 +370,13 @@ function keepClear(h, d, far = false){
 /* …AND OUT OF THE FLOOR: a deep lunge brings the fist down to his belt, and the staff's far end, or a blade swung low, with it. The hilt
    comes up a little and the blade is laid flatter, until its lower end clears the ground he stands on (`gap`; rig units and radians). It comes in
    softly, from `soft` over that, and gives up past `lift` and `turn`: a blade on its way through the upright would whip round to one side.
-   In a cut and for `after` seconds past it, by `much` (0..1) */
-const FLOOR = { gap: 0.03, soft: 0.12, lift: 0.14, share: 0.45, turn: 0.3, after: 0.7 };
+   In a cut and for `after` seconds past it, by `much` (0..1). `tip`: from the fist to the end of the blade, of the staff's near blade and of a reversed one */
+const FLOOR = { gap: 0.03, soft: 0.12, lift: 0.2, share: 0.45, turn: 0.5, after: 0.7, tip: 1.72, near: 1.4, rev: 1.5 };
 const _up = new THREE.Vector3();
-function offFloor(R, h, d, far, much = 1){
+function offFloor(R, h, d, far, rev, much = 1){
   const M = R.chest.matrixWorld.elements, s = _up.set(M[1], M[5], M[9]).length(), G = R.hips.parent && R.hips.parent.parent; if (!s || !G) return;   // (the hero himself: his feet are at its foot)
   _up.divideScalar(s);   // (the world's up, from the chest)
-  const e = d.dot(_up), flat = Math.sqrt(Math.max(0, 1 - e * e)), long = e > 0 ? far ? FAR_LEN : 0 : BLADE_LEN;
+  const e = d.dot(_up), flat = Math.sqrt(Math.max(0, 1 - e * e)), long = e > 0 ? far ? FAR_LEN : 0 : far ? FLOOR.near : rev ? FLOOR.rev : FLOOR.tip;
   const x = FLOOR.gap - (h.dot(_up) + (M[13] - G.matrixWorld.elements[13]) / s - Math.abs(e) * long), w = FLOOR.soft;
   if (!long || x <= -w) return;
   let need = (x < w ? (x + w) * (x + w) / (4 * w) : x) * much;
@@ -525,14 +525,14 @@ function planArms(R, A, style, sw, held, k0){
   const ks = [k0], step = PLAN_STEP * Math.max(1, sw.dur / PLAN_LONG) / sw.dur, PR = [], PL = [];
   for (let k = k0; k < 1;){ const d = step * (k < A.ts ? 1 : k < A.tf ? 1.5 : 2.5); k += d; if (k > 1 - d * 0.6) k = 1; ks.push(k); }
   const fist = (h, S, out) => out.subVectors(h, S).setLength(FIST_LONG);
-  let f = saberPose.follow;
+  let f = saberPose.follow; R.chest.updateWorldMatrix(true, false);
   for (let i = 0; i < ks.length; i++){
     const k = ks[i], dt = i ? (k - ks[i - 1]) * sw.dur : 0, at = cutAt(A, A, style, sw, held, k, saberPose.hand, saberPose.blade), far = farAt(A, at, k);
     if (A.steer) steerBy(A, steerAt(A, k));
     if (O) dualSwing(A, k, style, sw, held);
     else { const want = followWant(saberPose.hand, saberPose.blade, two ? 1 : 0, staff); f += (want - f) * (i ? 1 - Math.exp(-FOLLOW.rate * dt) : 0); }
     const h = saberPose.hand.clone().applyAxisAngle(Y, -f), d = saberPose.blade.clone().applyAxisAngle(Y, -f);
-    keepClear(h, d, staff); offFloor(R, h, d, staff);
+    keepClear(h, d, staff); offFloor(R, h, d, staff, A.grip === 'reverse');
     shoulderFor(1, h, _pr); if (two) shoulderFor(-1, _pg.copy(h).addScaledVector(d, -down), _pl);
     holdIn(h, d, two ? 1 : 0, _pr, _pl, fist(h, _pr, _px), fist(_pg, _pl, _pg), far, down);
     PR.push({ h, d, S: _pr.clone(), dt });
@@ -1058,7 +1058,7 @@ export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
   _ch.copy(saberPose.hand).applyAxisAngle(Y, -saberPose.follow); _cb.copy(saberPose.blade).applyAxisAngle(Y, -saberPose.follow);
   keepClear(_ch, _cd.copy(_cb), staff);
   saberPose.past = saberPose.far > 0 ? 1 : Math.max(0, saberPose.past - dt / FLOOR.after);
-  if (staff || saberPose.past > 0) offFloor(R, _ch, _cd, staff, staff ? 1 : saberPose.past);
+  if (staff || saberPose.past > 0){ R.chest.updateWorldMatrix(true, false); offFloor(R, _ch, _cd, staff, !!r && Math.abs(r.rotation.x) < Math.PI / 2, staff ? 1 : saberPose.past); }
   clearEase(saberPose.clear, _cb, _cd, dt);
   girdle(R.armR, _w0.copy(_ch).add(saberPose.room), dt);
   { const tw = dualIn(held) ? 0 : saberPose.two * saberPose.reach; girdle(R.armL, _w1.copy(saberPose.off).lerp(_w0.addScaledVector(_cd, staff ? -STAFF.off : -0.15), tw), dt); }

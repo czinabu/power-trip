@@ -119,6 +119,11 @@ export const CFG = {
     // `cd` starts when it DROPS (see forceBarrier), so a cast comes back every cd + dur = 11s, as before.
     barrier:{ cost: 35, cd: 8.0, dur: 3.0, dr: 0.7, sendDmg: 24, radius: 2.4, knockR: 6.5, castKnock: 20, expireKnock: 11 },
     // FORCE MEND — pour the Force into your own wounds: a big restorative pulse. Steep cost + long cd (no spamming).
+    // THE SITH'S HALVES of the pairs (data/force-sides.js, player/jedi/sith.js), each priced against its Jedi one
+    dread:  { cost: 35, cd: 8.0, dur: 3.0, radius: 9, run: 2.6 },   // like the Barrier, `cd` starts when it ends. run: s they run for (up to 1 more)
+    drain:  { cost: 50, cd: 16.0, range: 11, angle: 0.5, time: 1.5, tick: 0.15, dmg: 30, heal: 0.30 },   // dmg and heal: over the whole of it (heal: a fraction of MAX vitality)
+    lightning: { cost: 72, cd: 12.0, range: 13, angle: 0.7, targets: 3, tick: 0.12, dmg: 7.6, min: 0.4, safe: 1.0, time: 2.2, burn: 0.09, leave: 0.1 },   // held: free for `safe` s, then `burn` of MAX vitality a second (never below `leave`), `time` at most
+    choke:  { dps: 13, tick: 0.25, lift: 0.75, awe: 8 },   // the Grasp's cost, hold and reach (above), with one body held where it was taken. awe: m round it that the rest back out of
     mend:   { cost: 55, cd: 16.0, heal: 0.30 },   // heal = fraction of MAX vitality (a strong relief, not a full reset — pressure persists). shared by Bacta Stim
   },
   convertDmgMult: 3,   // damage dealt by Force-converted allies (legacy enemy-state machinery)

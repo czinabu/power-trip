@@ -224,7 +224,7 @@ export function startLevel(idx, opts){
   startAtEase();   // every start: the blade out, the hilt on the belt, lit when foes close in (player/holster.js)
   player.judgeTargets = [];
   player.barrierT = 0;
-  player.mendT = 0;
+  player.mendT = 0; player.dreadT = 0; player.drainT = 0; player.drainOn = null;
   player.cancelDR = 0; player.swingLock = 0; player.dashCharges = null; player.dashRecharge = 0; player.cancelRiposte = false;
   player.step = null; player.dashOpen = null; player.dodgeRunAt = -99;
   player.cds.mend = 0;
@@ -308,7 +308,8 @@ export function retryIsBoss(){ return !!(G.checkpoint && G.checkpoint.boss && G.
 const MANDO_GATED = [['grapple','ab-grapple'],['flame','ab-flame'],['rocket','ab-rocket'],['birds','ab-birds'],
                      ['deto','ab-deto'],['slam','ab-mslam'],['dark','ab-dark'],['dark','ab-dthrow'],['jetmissile','ab-missile'],['bacta','ab-bacta']];
 const JEDI_GATED  = [['slam','ab-slam'],['throw','ab-throw'],['pull','ab-pull'],['judge','ab-judge'],
-                     ['repulse','ab-repulse'],['barrier','ab-barrier'],['mend','ab-mend']];
+                     ['repulse','ab-repulse'],['barrier','ab-barrier'],['mend','ab-mend'],
+                     ['dread','ab-dread'],['drain','ab-drain'],['lightning','ab-lightning']];
 // the ARC trooper's chips (player/trooper/abilities.js): only what it owns; the Mando's stay hidden (styles/hud.css)
 const TROOPER_GATED = [['scan','ab-scan'],['bshield','ab-bshield'],['ion','ab-ion'],['breach','ab-breach'],['artillery','ab-artillery'],['strafe','ab-strafe']];
 export function syncTrooperChips(){

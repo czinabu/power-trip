@@ -11,6 +11,7 @@ import { flashLight } from '../../fx/lights.js';
 import { groundAt } from '../../world/collision.js';
 import { heroAim } from '../aim.js';
 import { grandOf, lookLevel } from '../../data/force-grand.js';
+import { SITH_RED } from '../../data/force-sides.js';
 
 /* ---------- Force Judgement lightning visuals (pooled ribbons) ----------
    Each arc is a camera-facing ribbon: a white-hot core falling away into green, with a
@@ -18,9 +19,10 @@ import { grandOf, lookLevel } from '../../data/force-grand.js';
    hand-drawn lightning instead of fizzing. */
 const SEG = 10, FORK = 5;
 const MAIN_W = 0.17, FORK_W = 0.1;
-const COLOR = 0x38f070;   // Electric Judgement burns GREEN
+const GREEN = 0x38f070, HOT = new THREE.Color(0xd8ffe2).multiplyScalar(1.5), RED_HOT = new THREE.Color(0xffe0d8).multiplyScalar(1.5);   // Electric Judgement burns GREEN; a Sith's lightning red (jedi/sith.js)
+let COLOR = GREEN, dark = false;
 const mat = new THREE.ShaderMaterial({
-  uniforms: { uColor: { value: new THREE.Color(COLOR) }, uCore: { value: new THREE.Color(0xd8ffe2).multiplyScalar(1.5) }, uOpacity: { value: 1 } },
+  uniforms: { uColor: { value: new THREE.Color(COLOR) }, uCore: { value: HOT.clone() }, uOpacity: { value: 1 } },
   vertexShader: /* glsl */`
     attribute float across; varying float vA;
     void main(){ vA = across; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -34,7 +36,7 @@ const mat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, side: THREE.DoubleSide,
 });
 const judgeLines = [], WILD = 4, wild = [];   // wild: the bolts a stronger Force can't keep in hand, stabbing at the floor ahead (data/force-grand.js). Looks only
-function makeRibbon(){
+function makeRibbon(m0 = mat){
   const nv = (SEG + 1 + FORK + 1) * 2;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
@@ -45,7 +47,7 @@ function makeRibbon(){
   const strip = (start, n) => { for (let i = 0; i < n; i++){ const a = (start + i) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } };
   strip(0, SEG); strip(SEG + 1, FORK);
   geo.setIndex(idx);
-  const m = new THREE.Mesh(geo, mat);
+  const m = new THREE.Mesh(geo, m0);
   m.frustumCulled = false; m.visible = false; m.renderOrder = 2;
   m.userData = { pts: Array.from({ length: SEG + 1 + FORK + 1 }, () => new THREE.Vector3()), beat: -1 };
   scene.add(m);
@@ -59,6 +61,7 @@ export function ensureJudgeLines(){
 // build the ribbons and compile their shader before the first cast (called once from the menu's warm-up)
 export function prewarmJudgeFX(){
   ensureJudgeLines();
+  drawLife(new THREE.Vector3(), new THREE.Vector3(), 0); drawLife(null);   // (the drain's threads, on the same program)
   const ln = judgeLines[0];
   ln.visible = true;   // all-zero positions: nothing is drawn, but the program is built
   compileLive();
@@ -85,6 +88,23 @@ function drawBolt(ln, w){
   ribbon(pos, P, 0, SEG, MAIN_W * w);
   ribbon(pos, P, SEG + 1, FORK, FORK_W * w);
   pos.needsUpdate = true;
+}
+/* A LIFE ON ITS WAY OUT (a Sith's Drain: jedi/sith.js): red threads that leave `from` in a slow curl and close on the hand. from: null puts them away */
+const lifeMat = mat.clone(), life = [], LIFE = 3, _lv = new THREE.Vector3();
+lifeMat.uniforms.uColor.value.setHex(0xc4101f); lifeMat.uniforms.uCore.value.setRGB(1.5, 0.5, 0.42);
+export function drawLife(from, hand, t){
+  if (!from){ for (const l of life) l.visible = false; return; }
+  while (life.length < LIFE) life.push(makeRibbon(lifeMat));
+  _lv.set(from.z - hand.z, 0, hand.x - from.x).normalize();   // (sideways)
+  life.forEach((l, i) => {
+    const P = l.userData.pts, turn = i / LIFE * Math.PI * 2 + t * 5;
+    for (let s = 0; s <= SEG; s++){
+      const k = s / SEG, w = Math.sin(k * Math.PI) * (0.5 + 0.12 * Math.sin(t * 9 + i)), a = turn + k * 5;
+      P[s].lerpVectors(from, hand, k).addScaledVector(_lv, Math.cos(a) * w); P[s].y += Math.sin(a) * w * 0.7;
+    }
+    for (let s = SEG + 1; s < P.length; s++) P[s].copy(P[SEG]);   // (no fork)
+    l.visible = true; drawBolt(l, 0.75);
+  });
 }
 /* THE STORM GETS AWAY FROM HIM: from Force Level 7 on, loose bolts stab at the floor ahead, one more of them each level.
    They hit nobody, and go wide of the foes he is burning, who stay readable. */
@@ -123,6 +143,7 @@ function ribbon(pos, pts, from, n, width){
 }
 export function updateJudgeFX(){
   const active = player.judgeT > 0 && G.mode === 'play';
+  if (active){ dark = player.judgeKind === 'lightning'; const c = dark ? SITH_RED : GREEN; if (c !== COLOR){ COLOR = c; mat.uniforms.uColor.value.setHex(c); mat.uniforms.uCore.value.copy(dark ? RED_HOT : HOT); } }
   const beat = Math.floor(G.gt / 0.055);   // the stepped re-roll
   const lv = active ? lookLevel() : 1, big = grandOf(lv);   // (thicker the stronger he is)
   for (let i = 0; i < judgeLines.length; i++){
@@ -139,12 +160,12 @@ export function updateJudgeFX(){
     const u = ln.userData, P = u.pts;
     if (u.beat !== beat){
       u.beat = beat;
-      jagged(P, tgt, 1);
+      jagged(P, tgt, dark ? 0.85 : 1);
       // a cel crackle where it bites
       if (!right) inkSprite({ pos: tgt, shape: 'star', points: 5, sharp: 0.12, color: COLOR, size: [0.7, 1.1 + 0.7 * big], life: 0.07, steps: 1, coreW: 0.4 });
       if (i < 2) inkSprite({ pos: JHAND, shape: 'star', points: 6, sharp: 0.15, color: COLOR, size: [0.5, 0.7], life: 0.06, steps: 1, coreW: 0.45 });
     } else P[0].copy(JHAND);   // keep the root in the palm between re-rolls
-    drawBolt(ln, 1 + 0.25 * big);
+    drawBolt(ln, (dark ? 1.05 : 1) + 0.25 * big);
   }
   updateWild(active, beat, lv);
 }

@@ -89,6 +89,15 @@ export const CASTS = {
       { u: 0.6,  h: [-0.62, -0.2, 0.7], yaw: 0.72, lean: 0.24, sink: 0.13, z: 0.14 } ] },
     // JUDGEMENT: braced behind it like a man on a fire hose, the arm locked out and shaking
     storm: { grip: 0.5, hold: true, aim: true, t: 0.12, shake: 0.03, kick: 0.05, to: { h: [-0.12, 0.02, 0.97], e: OUT, wr: -0.55, yaw: 0.5, lean: 0.2, sink: 0.2, z: 0.05, step: 0.32 } },
+    // A SITH'S. DREAD: nothing thrown. He lets his head go down, and the hand comes up slowly in front of him, open, as if to show them
+    dread: { grip: [0.7, 0.5, 0.35], blade: [['run', 0, 1.01]], keys: [
+      { u: 0.3,  h: [0.1, -0.62, 0.3], e: [0.6, -0.4, -0.7], wr: 0.3, yaw: 0.1, lean: 0.2, head: 0.34, sink: 0.12, z: 0, step: 0.1, go: 'snap' },
+      { u: 0.62, h: [0.16, 0.12, 0.78], e: [0.75, -0.6, -0.2], wr: 0.35, yaw: 0.2, lean: 0.02, head: 0.2, sink: 0.06, z: 0.04, step: 0.24, go: 'drive' },
+      { u: 1,    h: [0.18, 0.18, 0.8], yaw: 0.22, lean: 0, head: 0.18, sink: 0.07, z: 0.05, step: 0.25 } ] },
+    // DRAIN: the arm out crooked, palm up and clawed, his weight dropped back as it comes
+    drain: { grip: 0.6, hold: true, aim: true, t: 0.2, shake: 0.018, blade: 'run', to: { h: [0.02, -0.02, 0.82], e: [0.7, -0.7, -0.1], wr: 0.35, yaw: 0.42, lean: -0.12, head: -0.08, sink: 0.14, z: -0.1, step: 0.24 } },
+    // CHOKE: upright and in no hurry, one hand out at throat height, closing
+    choke: { grip: 0.8, hold: true, aim: true, t: 0.25, shake: 0.008, blade: 'run', to: { h: [-0.02, 0.16, 0.94], e: OUT, wr: -0.1, yaw: 0.5, lean: 0, head: 0.06, sink: 0.03, z: 0.02, step: 0.1 } },
     // MEND: down on a knee with the hand pressed over the heart, then up and open as it closes
     mend: { grip: 0.2, hold: true, t: 0.28, blade: 'run', to: { h: [-0.36, -0.34, 0.34], e: [0.5, -0.8, -0.1], wr: 0.1, yaw: 0, lean: 0.26, head: 0.34, sink: 0.4, step: 0.16, z: 0 } },
     mended: { grip: 0.1, keys: [

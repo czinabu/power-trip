@@ -39,4 +39,4 @@ export const FORCE_FOES = {
   barrier: { reel: 0.7, catch: 0.25, back: 1.5, min: 24, bolt: 38, jar: 12, reach: 3.6, give: 0.6, near: 1.5, most: 12, speed: 62, far: 40, cone: 0.5 },
 };
 // the powers as the co-op link names them (net/run.js queueHit): a guest's cast is judged on the host's foes the same way
-export const POWER_IDS = ['', 'push', 'pull', 'judge', 'repulse', 'barrier', 'grasp'];
+export const POWER_IDS = ['', 'push', 'pull', 'judge', 'repulse', 'barrier', 'grasp', 'drain'];

@@ -82,7 +82,7 @@ export function svgIcon(name, cls){
 // HUD slot id → icon
 export const SLOT_ICON = {
   'ab-dash':'dash', 'ab-push':'push', 'ab-pull':'pull', 'ab-slam':'slam', 'ab-mend':'cross', 'ab-barrier':'shield',
-  'ab-throw':'cycle', 'ab-judge':'bolt', 'ab-repulse':'nova', 'ab-flame':'flame', 'ab-rocket':'rocket',
+  'ab-throw':'cycle', 'ab-judge':'bolt', 'ab-repulse':'nova', 'ab-dread':'skull', 'ab-drain':'heart', 'ab-lightning':'bolt', 'ab-flame':'flame', 'ab-rocket':'rocket',
   'ab-grapple':'hook', 'ab-mslam':'slam', 'ab-deto':'deto', 'ab-birds':'burst', 'ab-missile':'comet', 'ab-bacta':'cross',
   'ab-dthrow':'cycle',
   'ab-frag':'deto', 'ab-scan':'nova', 'ab-bshield':'shield', 'ab-ion':'bolt', 'ab-breach':'burst', 'ab-artillery':'comet', 'ab-strafe':'rocket',   // (the ARC trooper's)

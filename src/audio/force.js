@@ -245,6 +245,31 @@ export function repulse(pos, big){
   if (self) duck(0.4, 0.2);
 }
 
+// A SITH'S (player/jedi/sith.js). Dread: the room's floor drops out, a low beating pair of tones and a breath sucked in under them
+export function dread(pos){
+  if (!ensureBus()) return;
+  const self = !pos;
+  VN({ pos, color: 'pink', g: 0.1, a: 0.34, d: 0.1, filt: { type: 'bandpass', f: 2200, f2: 300, q: 1.2, t: 0.36 }, verb: 0.5 }, 'force', self);
+  for (const f of [41, 43.6]) V({ pos, at: 0.2, type: 'sawtooth', f, f2: f * 0.8, g: 0.12, a: 0.08, hold: 0.7, d: 1.6, filt: { type: 'lowpass', f: 420, f2: 90 }, drive: 0.4, verb: 0.4 }, 'force', self);
+  V({ pos, at: 0.3, type: 'sine', f: 52, f2: 26, g: 0.32, a: 0.01, d: 1.2, pri: 2 }, 'force', self);
+  if (self) duck(0.45, 0.5);
+}
+// Drain: a long breath in that isn't his, and a heartbeat under it getting quicker
+export function drain(pos){
+  if (!ensureBus()) return;
+  const self = !pos;
+  VN({ pos, color: 'pink', g: 0.09, a: 0.5, hold: 0.6, d: 0.5, filt: { type: 'bandpass', f: 300, f2: 1500, q: 2.4, t: 1.4 }, verb: 0.4 }, 'force', self);
+  V({ pos, type: 'sawtooth', f: 58, f2: 87, g: 0.06, a: 0.3, hold: 0.8, d: 0.5, filt: { type: 'lowpass', f: 500 }, vib: { r: 6, d: 14 }, drive: 0.3 }, 'force', self);
+  for (const [at, g] of [[0.05, 0.2], [0.21, 0.13], [0.68, 0.2], [0.81, 0.13], [1.14, 0.2], [1.25, 0.13]]) V({ pos, at, type: 'sine', f: 58, f2: 36, g, a: 0.006, d: 0.12, jit: 0 }, 'force', self);
+}
+// the Choke closing: a creak of leather and armour, tightening
+export function choke(pos){
+  if (!ensureBus()) return;
+  const self = !pos;
+  hum(pos, self, { at: 0, g: 0.16, a: 0.08, hold: 0.5, d: 0.9, f: 70, f2: 52 });
+  for (let i = 0; i < 6; i++) VN({ pos, at: 0.05 + i * rand(0.05, 0.09), g: 0.07, a: 0.002, d: 0.05, filt: { type: 'bandpass', f: rand(500, 1100), q: 7 }, drive: 0.4, jit: 0.2 }, 'force', self);
+}
+
 // the barrier going up: the air clenches, a low strained drone with a rough edge under it
 export function barrier(pos){
   if (!ensureBus()) return;

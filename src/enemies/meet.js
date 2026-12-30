@@ -11,10 +11,11 @@
 
 import * as THREE from 'three';
 import { DUEL } from '../data/duel.js';
-import { player } from '../state.js';
+import { G, player } from '../state.js';
 import { foeBlade } from '../player/jedi/clash.js';
 import { bladeSegment, farBladeSegment, offBladeSegment } from '../player/jedi/bladehit.js';
-import { meets, blockArm } from './duel.js';
+import { meets, blockArm, cutDir } from './duel.js';
+import { holdBlock, heldAt } from './foestance.js';
 
 const v = () => new THREE.Vector3();
 const HB = v(), HT = v(), FB = v(), FT = v(), PV = v(), C = v(), A = v(), B = v(), BEST = v(), D = v();
@@ -45,19 +46,23 @@ export function meetCut(e, dt){
   if (!want && !M) return;
   if (!M) M = e.meet = { sw: null, t: 0, k: 0, h: 0, on: new THREE.Quaternion(), q: new THREE.Quaternion() };
   if (want){
-    if (M.sw !== sw){ M.sw = sw; M.t = 0; M.h = 0; }
+    if (M.sw !== sw){ M.sw = sw; M.t = 0; M.h = 0; M.dir = e.blockDir = cutDir(sw); }   // (the block for the way it is coming)
+    e.blockDirAt = G.gt;
     M.t += dt;
     if (M.t > want.wait) M.k = Math.min(1, M.k + dt / want.time);
     if (sw.t / sw.dur >= ((sw.anim && sw.anim.tc) || 0.25) * 0.9) M.h = Math.min(1, M.h + dt / DUEL.meet.home);   // loose
   } else if ((M.k -= dt / DUEL.meet.back) <= 0){ e.meet = null; return; }
   const F = e.flow, t = F && F.arm, u = e.group.userData, node = u.staff || u.weaponArm;
   if (!(M.k > 0) || !t || !t.has || t.node !== node || node.userData.cut) return;
-  if (want){
+  // a form's own block is on already, in the hero's shape (enemies/foestance.js): only the last of the way to your blade is left
+  const own = holdBlock(e);
+  if (want && own) M.on.identity();
+  else if (want){
     const p = blockArm(e, want.line);
     if (u.staff) E1.set(p[1], node.rotation.y, p[0]); else E1.set(p[0], 0, p[1]);
     M.on.setFromEuler(E1).multiply(I.copy(node.quaternion).invert());
-    if (!(M.h > 0)) M.q.copy(M.on);
   }
+  if (want && !(M.h > 0)) M.q.copy(M.on);
   if (want && M.h > 0 && foeBlade(e, FB, FT)){
     const g = e.group.position, s = e.group.scale.x || 1;
     node.getWorldPosition(PV); C.set(g.x, g.y + 1.35 * s, g.z);
@@ -83,7 +88,7 @@ export function meetCut(e, dt){
   }
   const k = M.k * M.k * (3 - 2 * M.k);
   node.quaternion.premultiply(Q.identity().slerp(M.q, k));
-  t.out.copy(node.quaternion);
+  if (own) heldAt(e); else t.out.copy(node.quaternion);
   node.updateWorldMatrix(false, true);
 }
 /* a clash has moved the weapon by hand (clash.js): it stays where it was put and the AI eases it home from there. Its angles

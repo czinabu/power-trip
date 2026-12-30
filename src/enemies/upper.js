@@ -25,7 +25,7 @@ import { solveHolds } from './holds.js';
 import { stepCapes } from './realcape.js';
 import { stepLooseHair } from './loosehair.js';
 import { layCut } from './cut-lay.js';
-import { stanceArms, stanceHold, fistFollow } from './foestance.js';
+import { stanceArms, stanceHold, fistFollow, holdOf } from './foestance.js';
 import { wayPose } from './ways/pose.js';
 import { stepIdle, idleArms, chestBack } from './idle.js';
 import { readyArm, blockBody } from './ready.js';
@@ -85,7 +85,7 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
     if (o.cutTwist != null && (o.state === 'windup' || o.state === 'strike')) twist = o.cutTwist;
     else if (o.t && !o.t.ranged && o.state === 'windup') twist = 0.32 * Math.sqrt(clamp(1 - Math.max(o.st, 0) / (o.wu || 1), 0, 1));
     else if (o.t && !o.t.ranged && o.state === 'strike') twist = -0.26;
-    else if (o.stanceTwist) twist = o.stanceTwist;   // a duellist's form turns its guard its own way (enemies/foestance.js)
+    else if (o.stanceTwist) twist = o.stanceTwist * (1 - holdOf(o));   // a duellist's form turns its guard its own way (enemies/foestance.js)
   }
   // BRACED against a Force shove: the chest driven down into it behind the blade · a brute rocked by one sags off its weapon
   // arm (enemies/brace.js)
@@ -131,7 +131,13 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
     if (hd){ hd.rotation.x -= I.R.lean * I.rk * 0.85; hd.rotation.y -= I.R.twist * I.rk * 0.9; }
   }
   restBody(I, ch, hd);
-  blockBody(I, ch, hd);   // ...and in behind its weapon or its shield as it blocks
+  // a form's held pose: the hero's own turn and lean in it, the eyes kept on whoever it faces (enemies/form-poses.js)
+  const hk = on ? holdOf(o) : 0;
+  if (hk > 0){
+    const h = o.hold; ch.rotation.y += h.twist * hk; ch.rotation.x += (h.lean - (o.stanceLean || 0)) * hk;
+    if (hd){ hd.rotation.y -= h.twist * hk * 0.95; hd.rotation.x -= h.lean * hk * 0.8; }
+  }
+  blockBody(I, ch, hd, 1 - hk * 0.75);   // ...and in behind its weapon or its shield as it blocks
   // The shoulder and neck take the struck direction, not the planted legs.
   // Age even if a pose owns the body, so a reaction cannot spill into a later attack.
   const cr = o.cutReel;

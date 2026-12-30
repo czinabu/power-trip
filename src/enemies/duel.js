@@ -34,6 +34,7 @@ import { foeBlade, knockWeapon } from '../player/jedi/clash.js';
 import { holdCut, knockAfter, knockDue } from './cut-reach.js';
 import { strokeOn } from './cut-lay.js';
 import { guardArm, windAdd, gripKey, updateStance } from './foestance.js';
+import { BLOCK_ANG, DIR_LINE } from '../data/blocks.js';
 import { READY_FAR } from '../data/foe-stances.js';
 import { READY_RUN } from '../data/idles.js';
 import { ringOpacity, bladeCue, minimalCues } from './guardcue.js';
@@ -116,6 +117,15 @@ export function cutLine(sw){
   if (!sw || !sw.pat) return 'H';
   if (sw.riposte && !sw.ripLine) return 'H';
   return patLine(sw.pat);   // (the third cut too, when you aimed it: it was answered as an overhead whatever side it came from)
+}
+/* the nearest of the nine directions it comes from (data/blocks.js), always on that line: only which block is shown for it
+   goes by this (enemies/meet.js) */
+const PAT_DIR = { diagL: 'HR', diagR: 'HL', riseL: 'LR', riseR: 'LL', thrust: 'T' };
+export function cutDir(sw){
+  const line = cutLine(sw), pat = sw && sw.pat, a = arrival(sw);
+  if (!pat || sw.riposte) return line;
+  const d = a == null ? PAT_DIR[pat.id] : Object.keys(BLOCK_ANG).find(k => BLOCK_ANG[k] === Math.round(a / 45) % 8 * 45);
+  return d === 'T' || DIR_LINE[d] === line ? d : line;
 }
 // the line a cut pattern comes in on, whatever the swing
 function patLine(pat){
@@ -331,7 +341,9 @@ export function updateDuel(e, dt, dist){
   // it squares up to you in the form's own ready stance, and takes up a guard on a line as you close
   if (e.ff){
     const up = guarding && !(e.dodgeT > 0) && !e.winded, sq = !up && squaredUp(e, dist);
-    updateStance(e, dt, up || sq, sq ? 'ready' : e.blockLine && G.gt - e.blockAt < DUEL.read.hold ? e.blockLine : e.guard);
+    const easy = !up && !sq && !!e.atEase && standsEasy(e);   // (nobody to fight: it waits in its form's stance)
+    e.holdSag = up ? tiredOf(e) : 0;
+    updateStance(e, dt, up || sq || easy, sq || easy ? 'ready' : e.blockLine && G.gt - e.blockAt < DUEL.read.hold ? e.blockLine : e.guard);
   }
   // the guard arc: a crescent on the covered side in its form family's colour, brighter as you close in. The blade is
   // the real tell (data/foe-stances.js), so the crescent fades as you learn to read it (GUARD RINGS: enemies/guardcue.js)
@@ -422,6 +434,7 @@ function barLook(b, lean){
 }
 
 /* ---------------- weapon poses ---------------- */
+const standsEasy = e => { const L = e.legs; return !!GUARDING[e.state] && !e.dead && !e.way && !e.converted && !e.disarm && !(L && Math.hypot(L.vx, L.vz) > 0.6); };
 // squared up to you, but too far off to trade blows: it stands in its form (at a walk: running at you it lets go of it)
 function squaredUp(e, dist){
   const u = e.group.userData, L = e.legs;
@@ -1873,7 +1886,7 @@ export function updatePuppetDuel(e, dt){
     arc.visible = up && arc.material.opacity > 0.01;
     bladeCue(e, read, e.arcFlash / 0.6, dt);
   }
-  if (e.ff){ const up = !!n[NG.up] && !e.dead && !n[NG.winded], sq = !up && !n[NG.winded] && squaredUp(e, dist); updateStance(e, dt, up || sq, sq ? 'ready' : LINES[n[NG.line]] || 'H'); }   // its form's stance, as the host's (enemies/foestance.js)
+  if (e.ff){ const up = !!n[NG.up] && !e.dead && !n[NG.winded], sq = !up && !n[NG.winded] && squaredUp(e, dist); e.holdSag = up ? tiredOf(e) : 0; updateStance(e, dt, up || sq, sq ? 'ready' : LINES[n[NG.line]] || 'H'); }   // its form's stance, as the host's (enemies/foestance.js)
   const brace = !!n[NG.brace], hasBreath = n[NG.breath] >= 0, spent = hasBreath && n[NG.breath] < 99;
   const watched = (player.lockTarget === e && !unguarded(e)) || (n[NG.block] >= 40 && dist < DUEL.guardRange);   // (as the host's: updateDuel)
   const lean = minimalCues() && !brace;   // (as updateDuel: MINIMAL's one thin line)

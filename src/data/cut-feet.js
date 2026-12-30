@@ -38,6 +38,11 @@ export const CUT_FEET = {
   // a cut struck from a stand keeps this footwork: begun with the stride below `share` of the legs, until a key has carried him
   // faster than `speed` (m/s) for `held` s
   own: { share: 0.5, speed: 2.6, held: 0.13 },
+  // a cut thrown on the run (player/anim/cut-stride.js): he runs on under it, one foot coming down as the blade lands and the
+  // other as the follow-through ends (`second`, a share of the swing), if his legs can go that fast: `quick`, cycles a second. A
+  // planted foot leaves the floor once it is `behind` m from under him; `low`: how much of a run's heel kick there is in it, taken
+  // on over `ease` s; `twist` and `toe` (rad) are how far the hips turn over a planted foot, and a foot off them toward the way he goes
+  run: { quick: 3.4, second: 0.94, next: 2.3, behind: 0.86, low: 0.55, ease: 0.12, twist: 0.7, toe: 0.5 },
   // the forms that never pass: the fencer's sword foot leads every time
   lunges: { makashi: true },
 };

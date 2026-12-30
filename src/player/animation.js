@@ -50,6 +50,7 @@ import { MOCAP_ON, mocapCut } from './anim/mocap.js';
 import { footingLegs, releaseFooting, restLocal } from './anim/footing.js';
 import { plantFeet } from './anim/jedi-feet.js';
 import { CUT_FEET, leapSpan } from '../data/cut-feet.js';
+import { runningCut } from './anim/cut-stride.js';
 import { easePose, runArms, easeAmount, atEase, relaxed, flourishReset, flourishApply } from './anim/ease.js';
 import { saddle, saddleLast } from '../speeder/drive.js';
 import { kneelPose } from './anim/kneel.js';
@@ -347,7 +348,7 @@ function mandoTurn(face, lambda, dt){
 // the feet are the stand's alone: no stride, leap, blow or landing has a share in the legs this frame
 function feetPlanted(){
   const p = player, GS = p._gait;
-  return !isGunner() && !p.holstered && p._legIK && p._footing && p.grounded && !p.flip && !p.slamming && !(GS && GS.w > 0) && !(p._legHop > 0) && (GS ? GS.inT >= 1 : true)
+  return !isGunner() && !p.holstered && p._legIK && p._footing && p.grounded && !p.flip && !p.slamming && !(GS && GS.w > 0 && !p._feetRun) && !(p._legHop > 0) && (GS ? GS.inT >= 1 : true)
     && !(p.meleeT > 0 || p.palmT > 0 || p.kickT > 0 || p.clinch || p._driveK > 0 || p._litMelee);
 }
 // Legs (stride, air tuck, stance splay, front kick), hips/robe, breathing and head look.
@@ -392,8 +393,8 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   const gait = WK && gw > 1e-3 ? { ...gait0, amp: (gait0.amp || 1) * lerp(1, WK.amp ?? 1, gw), lift: (gait0.lift || 1) * lerp(1, WK.lift ?? 1, gw), mcLift: lerp(1, WK.lift ?? 1, gw) } : gait0;
   // the stride clock runs on distance travelled (anim/gait.js); it also sets player.runPhase for the arms and twist
   landStride();   // (running on out of a jump: the first step is the landing)
-  const GS = advanceGait(dt, hSpeed, gait);
-  if (!isGunner() && standingCut(dt, hSpeed, GS)) GS.w = 0;
+  const RC = isGunner() ? null : runningCut(dt), GS = advanceGait(dt, hSpeed, gait, RC && !(player._ownCut && player._ownCut.on) ? RC : null);
+  const cutRun = !isGunner() && standingCut(dt, hSpeed, GS) ? (GS.w = 0, null) : RC && GS.w > 0 ? RC : null;   // (a cut on the run: its feet are anim/cut-stride.js's)
   const ph = player.runPhase;
   const inten = clamp(hSpeed / CFG.player.speed, 0, 1.2);
 
@@ -496,7 +497,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
     const lsp = land * (landingStyle().splay || 0);
     const splay = [-POSE.splay * hold - lsp, POSE.splay * hold + lsp];
     // moving: the planted-foot gait (anim/gait.js); the two blend by speed
-    const w = GS.w;
+    const w = cutRun ? 0 : GS.w; player._feetRun = !!cutRun;
     let gaitA = null;
     if (w > 0){
       // a guard walk's feet keep to the stance's tracks: where the footing would stand them, less the plain hip line
@@ -515,7 +516,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
     const hopK = isGunner() && player.atkT > 0 && player.swing && player.swing.anim && player.swing.anim.hop > 0.2 ? THREE.MathUtils.smoothstep(vis.position.y, 0.12, 0.6) : 0;
     player._legHop = hopK;
     if (w > 0.5 || hopK > 0.5) releaseFooting();   // (the stride has the feet: the stand picks them up from where it leaves them)
-    if (w < 1) idleA = footingLegs(dt, R, vis, still, splay, shape);
+    if (w < 1) idleA = footingLegs(dt, R, vis, still, splay, shape, cutRun);
     else releaseFooting();
     // the solved angles are exact (no damping lag, or a planted foot would skate); coming down out of the air eases in
     GS.inT = Math.min(1, (GS.inT || 0) + dt * 10);

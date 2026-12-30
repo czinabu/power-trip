@@ -17,6 +17,7 @@ import { hipsCarry } from './hips-turn.js';
 import { softReach, floorAt } from './gait.js';
 import { restLocal } from './footing.js';
 import { cutSteps, postYaw } from './cut-feet.js';
+import { cutStride, turnUnder } from './cut-stride.js';
 import { CUT_FEET as C, driveSpan, leaps, leapSpan } from '../../data/cut-feet.js';
 
 const S = 1.18, BALL = 0.13, L = (DIM.thigh + DIM.shin) * 0.975;   // the model's scale; the ankle to the ball of the foot and what a leg reaches short of locking (rig units)
@@ -40,11 +41,14 @@ export function lift(f, o){
 
 /* This frame's feet. `still` = the stance's [Lhip, Lknee, Rhip, Rknee], `splay` = [Lroll, Rroll], `shape` = the same four for
    the front and the back leg as a cut lands. Returns [hip pitch, knee, hip roll, ankle pitch, yaw, roll, hip turn] a leg. */
-export function jediFeet(dt, R, vis, still, splay, shape){
+export function jediFeet(dt, R, vis, still, splay, shape, run){
   const g = player.group.position, m = vis.scale.x < 0 ? -1 : 1;
   let F = player._footing;
   if (F && F.feet.some(f => Math.hypot(f.at.x - g.x, f.at.z - g.z) > 2.2)) F = null;   // (set down somewhere else altogether: his feet are where he is)
   if (!F) F = player._footing = { feet: pickUp(R, m), last: 0, sink: 0, idle: 9, spun: 0 };
+  // (cutting on the run: anim/cut-stride.js. Out of it with a foot in the air, that one comes down in the stance)
+  if (run){ turned(F, vis); F.idle = F.spun = 0; cutStride(F, R, dt, vis, run); F.sinkOn = F.sink; R.hips.position.y -= F.sinkOn; return solve(R, vis, F); }
+  if (F.run){ F.run = null; for (const f of F.feet) if (f.air){ f.air = false; lift(f, { dur: 0.14, lift: 0.02 }); } }
   const sw = player.atkT > 0 ? player.swing : null, cut = sw && sw.anim && shape ? sw : null;
   F.idle = sw ? 0 : F.idle + dt;
   // the way his guard has the hips turned, and his feet with them: learnt while he stands in it, kept through cuts and blocks
@@ -208,12 +212,12 @@ function reach(R, vis, F, on){
   F.feet.forEach((f, i) => {
     const s = f.step, k = s && !on ? ease((s.u - (s.tuck ? 0.75 : 0.3)) / (s.tuck ? 0.25 : 0.7)) : 1, q = on && F.plan ? F.plan.steps.find(q => q.i === i) : null, coming = on ? q && (s || !q.on) : s;
     if (!on) f.need = 0;
-    if (!(k > 0) || !F.want || q && q.late) return;
+    if (!(k > 0) || !F.want || q && q.late || F.run && f.air) return;
     const at = coming ? s && s.to || F.want[i] : f.at; _p.set(at.x - (on ? on[0] : 0), at.y, at.z - (on ? on[1] : 0)).applyMatrix4(_inv);
     const dx = _p.x - DIM.hipX * (i ? 1 : -1), dy = -(_p.y + 0.06), dz = _p.z, d = Math.hypot(dx, dz), behind = !coming && dz < 0.1;
     const short = r => { const h = d - BALL * (1 - Math.cos(r)); return dy - BALL * Math.sin(r) - Math.sqrt(Math.max(0.02, L * L - h * h)); };   // how far the hips are too high for it
-    let n = short(0);
-    if (n > 0 && behind){ let a = 0, b = C.heel; if (short(b) > 0) a = b; else for (let j = 0; j < 7; j++){ const r = (a + b) / 2; if (short(r) > 0) a = r; else b = r; } if (!on) f.need = a; n = short(a); }
+    const up = F.run ? Math.max(0, f.q) : 0; let n = short(up);
+    if (n > 0 && behind){ let a = up, b = Math.max(up, F.run ? C.heel * 1.4 : C.heel); if (short(b) > 0) a = b; else for (let j = 0; j < 7; j++){ const r = (a + b) / 2; if (short(r) > 0) a = r; else b = r; } if (!on) f.need = a; n = short(a); }
     need = Math.max(need, k < 1 ? n * k - (1 - k) : n);
   });
   return need;
@@ -250,6 +254,7 @@ export function replant(R, vis, shown = G.cutscene || G.mode !== 'play'){
       else if (!f.step && F.plan.turns && !F.plan.leap && i === F.plan.post) turnOnBall(f, wrap(postYaw(F, i, F.yaws) - f.yaw));
     });
   }
+  if (shown && F.run) turnUnder(F, R);
   const legs = solve(R, vis, F);
   [R.legL, R.legR].forEach((leg, i) => {
     const o = legs[i]; leg.hip.rotation.set(o[0], o[6], o[2]); leg.knee.rotation.x = o[1]; leg.ank.rotation.set(o[3], o[4], o[5]);

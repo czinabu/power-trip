@@ -12,7 +12,7 @@ import { clamp } from '../../utils.js';
 import { G, player } from '../../state.js';
 import { FOOTING } from '../../data/movement.js';
 import { STRIDE_FEEL } from '../../data/strides.js';
-import { DIM } from '../model/rig.js';
+import { DIM, LEG_SCALE } from '../model/rig.js';
 import { hipsCarry } from './hips-turn.js';
 import { softReach, floorAt } from './gait.js';
 import { restLocal } from './footing.js';
@@ -24,7 +24,7 @@ const S = 1.18, BALL = 0.13, L = (DIM.thigh + DIM.shin) * 0.975;   // the model'
 const KNEE = 0.6, KNEE_MOST = 0.55;   // how far a knee turns out over the toes when the foot points another way than the hips (share, rad)
 const UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 const _M = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _hq = new THREE.Quaternion();
-const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _to = new THREE.Vector3();
+const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _to = new THREE.Vector3(), _was = new THREE.Vector3();
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 
@@ -103,12 +103,13 @@ export function jediFeet(dt, R, vis, still, splay, shape, run){
       const k = BALL * S; f.yaw = postYaw(F, i, yaws);
       to.x += (Math.sin(yaws[i]) - Math.sin(f.yaw)) * k; to.z += (Math.cos(yaws[i]) - Math.cos(f.yaw)) * k;
     } else if (!s.to) f.yaw = s.yaw0 + wrap(yaws[i] - s.yaw0) * ease(u * 1.25);
-    f.at.lerpVectors(s.from, to, e);
+    const was = _was.copy(f.at); f.at.lerpVectors(s.from, to, e);
     f.at.y = Math.max(s.from.y + (to.y - s.from.y) * e, Math.min(s.from.y, to.y)) + Math.sin(Math.PI * Math.pow(u, 0.85)) * s.lift * (1 - 0.85 * s.still);
-    // off the floor heel first, and down again on the heel (going backwards, on the toes)
-    const dx = to.x - s.from.x, dz = to.z - s.from.z, on = dx * Math.sin(f.yaw) + dz * Math.cos(f.yaw), toes = clamp(on / 0.6, -1, 1) * C.toes;
+    // off the floor heel first, and down again on the heel (going backwards, or up behind him after a lunge, on the ball)
+    const dx = to.x - s.from.x, dz = to.z - s.from.z, on = dx * Math.sin(f.yaw) + dz * Math.cos(f.yaw), rear = (to.x - g.x) * Math.sin(face) + (to.z - g.z) * Math.cos(face) < 0;
+    const toes = rear && on > 0 ? -Math.max(0.12, f.need || 0) : clamp(on / 0.6, -1, 1) * C.toes;
     f.q = (s.q0 + (0.5 * Math.min(1, Math.hypot(dx, dz) / 0.6) - s.q0) * ease(u / 0.2)) * (1 - ease((u - 0.15) / 0.45)) - toes * ease((u - 0.45) / 0.4);
-    if (u >= 1){ f.at.copy(to); if (!s.post && !s.to) f.yaw = yaws[i]; f.step = null; }
+    if (u >= 1){ if (s.short) f.at.set(was.x, to.y, was.z); else f.at.copy(to); if (!s.post && !s.to) f.yaw = yaws[i]; f.step = null; }
   });
   // the hips as low as they stood for the feet last frame, so the arms are posed on the body as it will be shown
   F.sinkOn = F.sink; R.hips.position.y -= F.sinkOn;
@@ -212,9 +213,14 @@ function reach(R, vis, F, on){
   F.feet.forEach((f, i) => {
     const s = f.step, k = s && !on ? ease((s.u - (s.tuck ? 0.75 : 0.3)) / (s.tuck ? 0.25 : 0.7)) : 1, q = on && F.plan ? F.plan.steps.find(q => q.i === i) : null, coming = on ? q && (s || !q.on) : s;
     if (!on) f.need = 0;
-    if (!(k > 0) || !F.want || q && q.late || F.run && f.air) return;
-    const at = coming ? s && s.to || F.want[i] : f.at; _p.set(at.x - (on ? on[0] : 0), at.y, at.z - (on ? on[1] : 0)).applyMatrix4(_inv);
-    const dx = _p.x - DIM.hipX * (i ? 1 : -1), dy = -(_p.y + 0.06), dz = _p.z, d = Math.hypot(dx, dz), behind = !coming && dz < 0.1;
+    if (!(k > 0) || !F.want || q && q.late || F.run && f.air || !on && s && s.clock && !s.round) return;   // (a foot on its way in a cut comes no further out than he reaches: pullIn)
+    const at = on && coming ? s && s.to || F.want[i] : f.at, side = i ? 1 : -1; let dx, dy, dz;
+    if (on){   // (his hips square to the blow by then, whichever way the wind-up has them now, and thrown into it as far as the cut throws them: anim/swing-body.js)
+      const c = Math.cos(F.face), n = Math.sin(F.face), e = R.hips.matrixWorld.elements, B = player._swingBody, x = at.x - e[12] - on[0], z = at.z - e[14] - on[1];
+      dx = ((x * c - z * n) / S - (B.at.x - B.x)) * Math.sign(vis.scale.x) - DIM.hipX * side; dz = (x * n + z * c) / S - (B.at.z - B.z);
+      dy = (e[13] - at.y) / S - 0.06 - (B.at.sink - B.sink + (player._swingDropHit || 0) - (player._swingDrop || 0)) * LEG_SCALE;
+    } else { _p.set(at.x, at.y, at.z).applyMatrix4(_inv); dx = _p.x - DIM.hipX * side; dy = -(_p.y + 0.06); dz = _p.z; }
+    const d = Math.hypot(dx, dz), behind = !(on && coming) && dz < 0.1;
     const short = r => { const h = d - BALL * (1 - Math.cos(r)); return dy - BALL * Math.sin(r) - Math.sqrt(Math.max(0.02, L * L - h * h)); };   // how far the hips are too high for it
     const up = F.run ? Math.max(0, f.q) : 0; let n = short(up);
     if (n > 0 && behind){ let a = up, b = Math.max(up, F.run ? C.heel * 1.4 : C.heel); if (short(b) > 0) a = b; else for (let j = 0; j < 7; j++){ const r = (a + b) / 2; if (short(r) > 0) a = r; else b = r; } if (!on) f.need = a; n = short(a); }
@@ -223,11 +229,50 @@ function reach(R, vis, F, on){
   return need;
 }
 
+/* A step in a cut is drawn to where he will stand as the blade lands; the body is still on its way there. The foot goes no further ahead of
+   it than the leg reaches with the hips where they are, and if they never come as far as was reckoned it is put down there, short */
+function pullIn(R, F){
+  if (!F.feet.some(f => f.step && f.step.clock && !f.step.round)) return;
+  R.hips.updateWorldMatrix(true, false); _inv.copy(R.hips.matrixWorld).invert();
+  F.feet.forEach((f, i) => {
+    const s = f.step; if (!s || !s.clock || s.round) return;
+    const j = DIM.hipX * (i ? 1 : -1); ankle(f, f.q, _p).applyMatrix4(_inv); _p.x -= j;
+    const h = _p.y + 0.06, d = Math.hypot(_p.x, _p.z), most = Math.sqrt(Math.max(0.09, L * L - h * h));
+    s.short = d > most && _p.z > 0; if (!s.short) return;
+    _d.set(_p.x * (1 - most / d), 0, _p.z * (1 - most / d)).transformDirection(R.hips.matrixWorld).multiplyScalar((d - most) * S);   // (back toward the hip, in the world)
+    f.at.x -= _d.x; f.at.z -= _d.z;
+  });
+}
+
+/* The lowest the hips may go in a cut before a knee he stands on comes down to the floor, as `F.sink` counts it (below 0: they have to
+   come up out of the cut's own crouch): a foot he has passed over lets him no lower than its shin stands */
+const LOW = { knee: 0.27, up: 0.32, ankle: 0.07, rate: 60 };   // rig units: a knee's least height, the most the hips come up for it, how high an ankle stands; and how quickly (per second)
+function kneeRoom(R, vis, F, on){
+  const a = DIM.thigh, b = DIM.shin; let room = C.sink / S;
+  R.hips.updateWorldMatrix(true, false); _inv.copy(R.hips.matrixWorld).invert(); R.hips.matrixWorld.decompose(_d, _hq, _s); _hq.invert();
+  F.feet.forEach((f, i) => {
+    if (f.step && f.step.round || f.air) return;
+    const up = ankle(f, f.q, _p).y - f.at.y; _p.applyMatrix4(_inv);
+    const dx = _p.x - DIM.hipX * (i ? 1 : -1), dy = -(_p.y + 0.06), dz = _p.z;
+    _q.copy(_hq).multiply(_q2.setFromAxisAngle(UP, f.yaw)); if (vis.scale.x < 0){ _q.y = -_q.y; _q.z = -_q.z; }
+    _v.set(0, 0, 1).applyQuaternion(_q); const way = clamp(Math.atan2(_v.x, _v.z) * KNEE, -KNEE_MOST, KNEE_MOST), wx = Math.sin(way), wz = Math.cos(way);
+    const knee = s => {   // how high it stands with the hips that far down
+      const h = dy + on - s, D = Math.min(Math.hypot(dx, h, dz), (a + b) * 0.995), c = clamp((a * a + D * D - b * b) / (2 * a * D), -1, 1), ex = dx / D, ey = -h / D, ez = dz / D;
+      const t = wx * ex + 0.12 * ey + wz * ez, px = wx - t * ex, py = 0.12 - t * ey, pz = wz - t * ez;
+      return h + up / S + LOW.ankle + a * (c * ey + Math.sqrt(1 - c * c) * py / Math.hypot(px, py, pz));
+    };
+    if (knee(room) >= LOW.knee) return;
+    let lo = -LOW.up, hi = room; for (let j = 0; j < 8; j++){ const m = (lo + hi) / 2; if (knee(m) < LOW.knee) hi = m; else lo = m; }
+    room = lo;
+  });
+  return room;
+}
+
 /* LAST, once the arms and the cut have moved the body: the hips the rest of the way down, and the legs under it as it stands */
 export function plantFeet(dt, R, vis){
   const F = player._footing; if (!F || !F.want) return;
   const on = F.sinkOn || 0, cut = F.cut && player.atkT > 0 && player.swing === F.cut ? F.cut : null;
-  let need = reach(R, vis, F) + on;
+  const must = clamp(reach(R, vis, F) + on, -LOW.up, C.sink / S); let need = must;
   // HE SETTLES INTO THE BLOW: the hips go down with the step to where they have to be as it lands, not all at once in its last frame
   const at = cut ? cut.anim.ts : 0, k = cut ? cut.t / cut.dur : 1;
   if (k < at && !cut.recoil){
@@ -236,8 +281,14 @@ export function plantFeet(dt, R, vis){
   }
   if (cut && leaps(cut.anim) && !cut.finBeat){ const [a] = leapSpan(cut); if (k < a) need = Math.max(need, Math.sin(Math.PI * k / a) * C.leap.dip); }   // (down to spring)
   need = clamp(need, 0, C.sink / S);
-  F.sink = need > F.sink ? need : F.sink + (need - F.sink) * (1 - Math.exp(-C.rise * dt));
+  // …but no lower than his knees let him
+  const room = cut && !F.run ? kneeRoom(R, vis, F, on) : need;
+  if (room < need || F.sink < 0){
+    const to = Math.max(must, Math.min(need, room));
+    F.sink += (to - F.sink) * (1 - Math.exp(-(cut ? LOW.rate : C.rise) * dt)); if (F.sink < must) F.sink = must;
+  } else F.sink = need > F.sink ? need : F.sink + (need - F.sink) * (1 - Math.exp(-C.rise * dt));
   R.hips.position.y -= F.sink - on; F.sinkOn = F.sink;
+  if (cut && !F.run) pullIn(R, F);
   replant(R, vis);
 }
 /* how far the body has been turned since it was last asked, less what his guard's own turn of the hips is of it */

@@ -604,7 +604,7 @@ Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: (
   temple: LEVELS[0], foundry: LEVELS[1], plains: LEVELS[2],
   archive: { ...LEVELS[0], layout: 'archive', arena: 60 }, archiveRoute: MISSIONS.vault.level, sith: { ...LEVELS[2], layout: 'sith', arena: 64 },
   hall: TRAINING_LEVELS.jedi, forge: TRAINING_LEVELS.mando, dojo: SANDBOX_LEVELS.jedi, throne: SANDBOX_LEVELS.mando,
-  refuge: MISSIONS.refuge.level, pursuit: MISSIONS.pursuit.level, prison: byLayout('prison'), pens: MISSIONS.pens.level, jedhaNight: MISSIONS['jedha-night'].level, sallow: MISSIONS['after-you'].level, longwater: MISSIONS['open-door'].level, marrowmere: MISSIONS.marrowmere.level,
+  refuge: MISSIONS.refuge.level, pursuit: MISSIONS.pursuit.level, prison: byLayout('prison'), pens: MISSIONS.pens.level, jedhaNight: MISSIONS['jedha-night'].level, sallow: MISSIONS['after-you'].level, farmhouse: MISSIONS['the-lamp'].level, longwater: MISSIONS['open-door'].level, marrowmere: MISSIONS.marrowmere.level,
   hangar: byLayout('hangar'), approach: MISSIONS['strike-exegol'].level,
   outpost: { ...LEVELS[0], layout: 'outpost', arena: 60 }, covert: MISSIONS.covert.level, crashnight: MISSIONS.finding.level, saltflats: MISSIONS['finding-day'].level,   // (the Mando's story: data/campaign-mando.js)
   jungle: MISSIONS.order66.level, shipyard: { ...LEVELS[0], layout: 'shipyard', arena: 84 }, garrison: MISSIONS.killhouse.level, frigate: MISSIONS.chipfiles.level,   // (the ARC trooper's story: data/campaign-trooper.js)
@@ -746,6 +746,9 @@ import * as BATTALION from './allies/battalion.js';
 import { BATTALION as BATTALION_DATA } from './data/battalion.js';
 Object.assign(window.GAME, { battalion: { ...BATTALION, D: BATTALION_DATA } });   // the Jedi's calls to the clones as a whole, for tests (tools/smoke/battalion.mjs)
 import { afterYouState } from './game/after-you.js';
+import { lampApi } from './game/the-lamp.js';
+import { missionShelves, missionForHero } from './data/mission-groups.js';
+import { remixable } from './data/remixes.js';
 import * as OPEN_DOOR from './game/open-door.js';
 import * as OPEN_DOOR_DATA from './data/open-door.js';
 import { PORT } from './world/arenas/longwater.js';
@@ -755,4 +758,4 @@ import * as LAST_FERRY_DATA from './data/last-ferry.js';
 import { FERRY } from './world/arenas/marrowmere.js';
 Object.assign(window.GAME, { lastFerry: { ...LAST_FERRY, D: LAST_FERRY_DATA, boat: FERRY } });   // THE LAST FERRY (tools/smoke/last-ferry.mjs)
 import * as AFTER_YOU from './data/after-you.js';
-Object.assign(window.GAME, { battalionGrows: { profile: profileOf, state: growsState, line: missionLine, B: BLOCK, C: CRATE, camp: CAMP, kit: kitNow, roll: rollOf, choose: chooseKit }, afterYou: { state: afterYouState, D: AFTER_YOU } });   // the Jedi's chapter with the clones, for tests (tools/smoke/after-you.mjs)
+Object.assign(window.GAME, { battalionGrows: { profile: profileOf, state: growsState, line: missionLine, B: BLOCK, C: CRATE, camp: CAMP, kit: kitNow, roll: rollOf, choose: chooseKit }, lamp: lampApi, lampPage: { open: () => mpOpen('the-lamp'), shelf: (h) => missionShelves(h).some(s => s.id === 'crossed' && s.groups[0].missions.some(m => m.id === 'the-lamp')), elsewhere: (h) => missionForHero(MISSIONS['the-lamp'], h) || remixable(MISSIONS['the-lamp']) }, afterYou: { state: afterYouState, D: AFTER_YOU } });   // the Jedi's chapter with the clones, for tests (tools/smoke/after-you.mjs)

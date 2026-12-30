@@ -52,11 +52,13 @@ try {
   check(await guest.evaluate(() => !GAME.ceremony.on() && GAME.keepsakes.guestShelf('mando').length === 1), 'the Mandalorian has it from a friend\'s story, and no saber to build');
   check(await host.evaluate(() => GAME.G.mode === 'play') && await guest.evaluate(() => GAME.G.mode === 'play' && GAME.G.coopGuest), 'the guest is still in the run beside them');
   check(await build(host), 'the host builds it and the scene ends');
-  const road = async (p, what) => { let on = false; for (let i = 0; i < 200 && !on; i++){ await next(p); await tidy(p); on = await p.evaluate(() => document.getElementById('skilltree').style.display === 'flex' || !!GAME.calmTarget() || GAME.shared.levelPhase === 'chapterdone'); await p.waitForTimeout(100); } check(on, what); };
+  // (or already past all that, at the next chapter's card: `tidy` clicks quickly)
+  const road = async (p, what) => { let on = false; for (let i = 0; i < 200 && !on; i++){ await next(p); await tidy(p); on = await p.evaluate(() => document.getElementById('skilltree').style.display === 'flex' || !!GAME.calmTarget() || GAME.shared.levelPhase === 'chapterdone' || GAME.G.chapter > 0); await p.waitForTimeout(100); } check(on, what); };
   await road(host, 'the story goes on after it');
 
   }
   if (!ONLY || ONLY === 'jedi'){
+  await pair.part();   // (two fresh games: the first two may be on their way into the next chapter by now, and no guest is brought into a mission from there)
   await lesson('jedi');
   await pair.until(pair.guest, () => GAME.ceremony.on(), 20, 'the guest\'s ceremony');
   check(await build(pair.host), 'two Jedi: the host is done first');

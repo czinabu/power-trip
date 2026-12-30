@@ -173,9 +173,12 @@ export function mandoArms(dt, R, free, guns, go = 1){
   for (const [n, arm, side, i] of [['R', R.armR, 1, 0], ['L', R.armL, -1, 1]]){
     const want = free[n] ? Math.max(run, air) : 0, k = clamp(spring(M, 'w' + n, want, dt, want ? C.on : C.off), 0, 1);
     const S = guns[n] ? C.gun : C.free, kind = guns[n] ? 'gun' : 'free';
-    // the stride's share: `a` 1 swung right forward … -1 right back
-    const a = B ? side * B.pump * busy : 0, fw = Math.max(0, a), bk = Math.max(0, -a), swing = B ? B.swing * S.swing : 0, bend = B ? B.bend * S.bend : 0.4, open = Math.min(1, bend);
-    const gx = C.base + (a > 0 ? -a : -a * C.back) * swing, gy = side * C.inward * fw * open, gz = S.out + C.outBack * bk, ge = bend + (C.close * fw - C.open * bk) * open, gw = S.wrist + (guns[n] ? 0.8 * fw : 0);
+    // the stride's share: `a` 1 swung right forward … -1 right back; in a run (`r` of it) the elbow keeps its own time (`e`: data/runner.js),
+    // the upper arm is carried further back, and the fist comes in toward the middle of the plate
+    const r = B ? B.run : 0, a = B ? (side > 0 ? B.pump : B.pumpL) * busy : 0, e = B ? (side > 0 ? B.fold : B.foldL) * busy : 0;
+    const fw = Math.max(0, a), bk = Math.max(0, -a), swing = B ? B.swing * S.swing : 0, bend = B ? B.bend * S.bend : 0.4, open = Math.min(1, bend);
+    const gx = lerp(C.base, B ? B.rest : 0, r) + (a > 0 ? -a : -a * C.back) * swing, gy = side * C.inward * fw * open * (1 - 2 * r), gz = S.out + C.outBack * bk;
+    const ge = bend + lerp((C.close * fw - C.open * bk) * open, B ? B.close * e : 0, r), gw = S.wrist + (guns[n] ? 0.8 * fw : 0);
     // ...and the air's
     let P = mix(D.hover[kind], D.cruise[kind], fast);
     if (p.jetActive) P = mix(P, D.climb[kind], 0.8);

@@ -25,6 +25,7 @@ body.cutscene #handp{opacity:0 !important}
 /* both hands full (game/held.js, game/snatch.js): the picture, the voice and what is being asked of you, and nothing else.
    ANYTHING A SCENE WAITS FOR MUST STAY ON THE SCREEN: #handp is outside the HUD, #lastblowp (ui/two-ways.js) is in it */
 body.handsfull #hud > :not(#comms,#flash,#lastblowp),body.handsfull :is(#boonstrip,#threats,#minimap){opacity:0 !important;transition:opacity .35s}
+body.child:not(.handsfull) #hud > :not(#comms,#flash,#objective,#waveinfo,#waypoint),body.child :is(#boonstrip,#threats,#minimap){opacity:0 !important}   /* a child, with nothing to fight with: game/the-lamp.js */
 body.handsfull :is(#handp,#lastblowp){top:auto;bottom:4vh}
 body.handsfull #cxnote{visibility:hidden}
 /* and how to move on from one that can be (ui/moveon.js): a scene's own words for it, in a scene's own place */

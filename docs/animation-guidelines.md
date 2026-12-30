@@ -510,6 +510,14 @@ toes through the swing, how long the foot is down, where it lands, the hips' hei
 turn, the arms). `src/player/anim/stride.js` builds the foot paths from them and blends by speed; `gait.js` puts the feet
 on them. The arm swings opposite the leg on its own side, and only while the hand is free.
 
+**The run is measured on real runners** (`run: 1` on a stride). `src/data/runner.js` holds how recorded ones turn, drop and tip
+their hips, turn and fold the chest, and swing, bend and lift each arm, as the first waves of each motion over a stride; the
+stride says how much of each. What makes it read as a run: the back leg opens out behind him and the foot rolls off over its
+toes, he lands on the ball of the foot close under him with the knee already giving, the hips turn with the leg that is
+pushing, the elbows stay bent and close to his sides, and the fists are loose. One arm is not the mirror of the other at the
+same moment: it does the same half a stride later (`pump`/`pumpL`, `strideArm`). After changing a stride check that the leg
+still reaches (`stride-film.mjs … loop` prints knees that snap).
+
 `STRIDE_FEEL` is the weight (`stepWeight`): a stop throws the leading foot out ahead and sits the hips back over it, a
 start pitches him low over the driving leg, a turn banks him. Going sideways the hips turn to the way he is going while
 the `waist` joint (between the hips and the torso) undoes it, so the chest and the gun stay on target; going backwards

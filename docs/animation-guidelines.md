@@ -412,6 +412,8 @@ Makashi's fencer's salute, Soresu's Obi-Ani, Ataru's whirl off the wrist. The re
 - **It is rare.** By itself it comes when nobody is on you, and not again for `SALUTE.again` seconds of play; holding the ignite key asks for it.
 - **A new one is data:** a few keys in chest space (as in `data/poses.js`), when the blade lights, and whole turns laid over them in `spins`. The
   form's ready guard is added as the last key, and on the run its last stretch goes over into the form's run (`anim/salute.js`).
+- **A spin turns one way.** Once it is going, the blade never comes back the way it went, never slows between turns, and the last turn is what
+  brings it into the guard.
 - **Behind the head or the back,** give the blade's way round as keys, not `spins`, and lift it steeply over the crown: a flat blade is held
   behind the head by `keepClear` and then hops to the front. `TURNS=1` on the film tool prints the hilt's turn frame by frame, where a hop shows.
 - Film it from both sides, standing and with `RUN=1`: `node tools/shots/salutes.mjs <out> soresu`. Test: `npm run smoke:salute`.

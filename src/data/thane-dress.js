@@ -4,7 +4,7 @@
 const plain = (hair, robe, tabard, tunic, skin, tone, o = {}) => ({ kind: 'hero', as: 'jedi', look: { jedi: { parts: { hair, robe: o.coat ? 'outer' : 'none', ...(o.beard ? { beard: o.beard } : {}) }, palette: { skin, hair: tone, robe, tabard, tunic }, build: { bulk: o.bulk || 0.92, shoulders: o.bulk || 0.94 } } }, scale: o.scale || 0.95 });
 import { ENEMY_TYPES } from './enemies.js';
 import { TRAPPERS } from './factions.js';
-export const trapperDress = (type) => ({ kind: 'foe', t: ENEMY_TYPES[type] || ENEMY_TYPES.blaster, look: TRAPPERS[type] || TRAPPERS.any, foe: true, scale: 1 });
+export const trapperDress = (type) => ({ kind: 'foe', t: { ...(ENEMY_TYPES[type] || ENEMY_TYPES.blaster), ...(TRAPPERS[type] || TRAPPERS.any), sided: true }, foe: true, scale: 1 });
 export const DRESS = {
   tille: plain('short', 0x3a3e44, 0x24282e, 0x6a6e74, 0xd8b498, 0x5a5248, { coat: true, scale: 0.96 }),
   warden: plain('bun', 0x4a5a34, 0x9a7440, 0xc8b890, 0x7a4a32, 0x9a948c, { coat: true }), rope: plain('buzz', 0x7a4a30, 0xc8b088, 0xa89470, 0xb87e58, 0x3a2418, { bulk: 1.08, beard: 'goatee' }),

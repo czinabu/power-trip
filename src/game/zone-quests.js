@@ -416,7 +416,7 @@ function stepQuest(dt){
   }
   if (s.kind === 'clear' || s.kind === 'sway'){
     const at = a.at || s.at;
-    if (!a.foes){ if (near(at, s.wake || QUEST_TUNE.wake)) a.foes = sendQuestFoes(a.id, s.foes, at); return; }
+    if (!a.foes){ if (near(at, s.wake || QUEST_TUNE.wake)) a.foes = sendQuestFoes(a.id, s.foes, at, s.kind === 'sway'); return; }
     if (s.kind === 'sway' && a.foes.some(e => e.dead && !e.spared)) a.how = 'lost';
     if (!left(a.id).length){ if (s.kind === 'sway') a.how ||= 'home'; return next(); }
     for (const e of a.foes) if (isBeast(e) && !e.dead && !e.riled){ const h = nearestHero(e.group.position, QUEST_TUNE.rile); if (h) wrong(e, 'hero', h); }   // (it's their den: they don't wait to be hit)

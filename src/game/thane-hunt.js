@@ -253,7 +253,8 @@ function stage(dt){
   for (const [i, a] of A.wild.entries()){
     const w = a.w; if (!a.g){ if (built || t < QUIT.out[0] - 8 + i) continue; built = true; a.g = buildBeast(wear(w.b)); C.root.add(a.g); }
     const g = a.g, k = smooth((t - QUIT.out[0] - i * 0.8) / (QUIT.out[1] - QUIT.out[0])) * (1 - smooth((t - QUIT.turn - i * 0.6) / 9)), x = w.from[0] + (w.to[0] - w.from[0]) * k, z = w.from[1] + (w.to[1] - w.from[1]) * k, back = t > QUIT.turn + i * 0.6; g.visible = k > 0.01 && d < 110; if (!g.visible) continue;
-    const face = back ? Math.atan2(w.from[0] - w.to[0], w.from[1] - w.to[1]) : Math.atan2(CX - x, CZ - z), go = Math.hypot(x - g.position.x, z - g.position.z) > dt * 0.4; g.rotation.y = g.userData.set ? g.rotation.y + clamp(wrap(face - g.rotation.y), -dt * 2.4, dt * 2.4) : face; g.userData.set = true; g.position.set(x, floor(x, z, 1), z); posture(g, dt, go ? POSES.easy : POSES.look, 5, floor);
+    const face = back ? Math.atan2(w.from[0] - w.to[0], w.from[1] - w.to[1]) : Math.atan2(CX - x, CZ - z), go = Math.hypot(x - g.position.x, z - g.position.z) > dt * 0.4; g.rotation.y = g.userData.set ? g.rotation.y + clamp(wrap(face - g.rotation.y), -dt * 2.4, dt * 2.4) : face; g.userData.set = true; g.position.set(x, floor(x, z, 1), z); if (d < 60 && !player.downed && me.y < 4){ const r = w.b === 'greathorn' ? 2.6 : 1.3, dx = me.x - x, dz = me.z - z, l = Math.hypot(dx, dz); if (l < r){ const k = Math.min(r - l, dt * 6) / (l || 1); me.x += (l ? dx : 1) * k; me.z += dz * k; } }   // (it walks its own way, and moves you out of it)
+    posture(g, dt, go ? POSES.easy : POSES.look, 5, floor);
   }
   if (y != null){
     if (!A.ship) A.ship = carrier(); A.ship.visible = true; A.ship.position.set(LX, y, LZ + (t > QUIT.up[0] ? 90 * ((t - QUIT.up[0]) / (QUIT.up[1] - QUIT.up[0])) ** 2 : 0)); A.ship.userData.ramp.visible = t > QUIT.down[1] - 1 && t < QUIT.up[0]; A.ship.rotation.x = t > QUIT.up[0] ? -0.25 * smooth((t - QUIT.up[0]) / 4) : 0;

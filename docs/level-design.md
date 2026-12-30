@@ -736,6 +736,21 @@ ground, which belongs to the trappers. They see anybody who walks under the tree
   is how far over a man's head you are not there at all. Going up is how you lose them.
 - **Everything you can use has a height** (`y` in `FOLK` and `SIGHTS`): what is on one floor is not offered on the other.
 
+### The hunt (`data/thane-quests.js`, `game/thane-hunt.js`)
+
+Three things hold Thane: the rounds under the village, the camp that takes the beasts and the machine that takes the trees. Any two done open the
+ending, where the forest is made to look as if it is not worth the men. What you took away first is gone from what is left.
+
+- **Snares from the bridges.** A round passes under a bridge at the places in `SNARE.at`. F drops a snare on the man below, and he hangs there. The others look for
+  him along the ground, and never up. Take enough of them and one comes with a lamp who does look up: be still while it is on you.
+- **The cages.** Work done with nobody after you. The beasts go for the men who shut them in and leave the heroes alone (`wrong` in `beasts/brain.js`).
+  A beast a quest lets out is `called`, never `came`: `game/wilds.js` sends one that `came` home as soon as things are quiet.
+- **The machine.** Nothing you carry stops it. The greathorn runs at you, you step aside, and what is behind you takes it (`CRASH.on` in `beasts/brain.js`). After every run, hit or miss, it
+  goes back to where it began, because from beside the machine it would only ever run past it. It is `solo`: it has no quarrel with other beasts.
+- **The ending** is a horn at three places, eyes round the camp, more with each one, the light going, and two people talking themselves into leaving. Afterwards the
+  rounds that are left are the far ones (`AFTER.beats`).
+- **In two-player** the host decides and says so (`th`, `thw`), and a guest's snare is asked for (`thf`).
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

@@ -150,10 +150,11 @@ function sendPatrol(id, th, at, n = th.n){
   G.waveTotal = was;
 }
 // a quest's foes (game/zone-quests.js), at the tier of where they stand: tagged with the quest, never let go
-export function sendQuestFoes(qid, list, at){
+// (written: these are particular people, four of the cook's own, so nobody is traded for somebody who suits the hero better)
+export function sendQuestFoes(qid, list, at, written = false){
   const was = G.waveTotal, out = [];
   G.waveTotal = zoneTier(at[0], at[1]);
-  list = leanList(list, { duels: G.waveTotal >= 2 });
+  if (!written) list = leanList(list, { duels: G.waveTotal >= 2 });
   list.forEach((type, i) => {
     const a = i / list.length * Math.PI * 2, s = findClearSpawn(at[0] + Math.sin(a) * 2.2, at[1] + Math.cos(a) * 2.2, 1.0);
     const r = /^ride:(\w+)/.exec(type);   // ('ride:gun': one on a speeder, already going round: data/raiders.js)

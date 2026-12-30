@@ -145,6 +145,7 @@ export const SOUNDSCAPES = {
   shTrooper:  { beds: ['cabinTrooper', ['vents', 0.6]], every: [5, 11], calls: { blips: 3, pipe: 1, squelch: 2, puff: 1 } },
 
   /* ---- the wild ---- */
+  zoTessaril: { beds: ['rain', 'swell', ['low', 0.6], ['howl', 0.3]], every: [5, 12], calls: { chain: 4, wave: 3, moan: 2, groan: 1, drip: 1, patrol: 1 } },
   zoThane:    { beds: ['leaves', 'low', ['peak', 0.4]], every: [3, 8], calls: { songbird: 6, creak: 4, twig: 1, gust: 1, whoop: 1 } },
   zoKheldar:  { beds: ['rain', ['city', 0.8], ['crowd', 0.6]], every: [4, 9], calls: { skiff: 5, hauler: 3, patrol: 1, squelch: 1 } },
   zoKesh:     { beds: [['howl', 0.55], ['street', 0.35]], every: [7, 15], calls: { gust: 5, pebbles: 3, creak: 1, raptor: 1 } },

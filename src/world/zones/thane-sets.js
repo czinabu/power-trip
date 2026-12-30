@@ -18,16 +18,16 @@ import { BRIDGE, CUT, DECKS, FALL, HOLLOW, ROPE, SIZE } from '../../data/zone-th
 import { bridgeLay, gapsOf, highSolids, hoistLay, hutLay, ropeLay, stairLay } from './thane-kit.js';
 
 const PI = Math.PI, HALF = SIZE / 2;
-const picture = m => { Object.assign(m.userData, { noBake: true, passThrough: true, noOutline: true, noDetail: true, noSolid: true, noLens: true }); return m; };
+export const picture = m => { Object.assign(m.userData, { noBake: true, passThrough: true, noOutline: true, noDetail: true, noSolid: true, noLens: true }); return m; };
 const uT = { value: 0 }, tick = m => { m.onBeforeRender = () => { uT.value = performance.now() / 1000 % 3600; }; return m; };
-const plain = g => { const q = g.index ? g.toNonIndexed() : g; for (const n of Object.keys(q.attributes)) if (n !== 'position' && n !== 'normal') q.deleteAttribute(n); return q; };
+export const plain = g => { const q = g.index ? g.toNonIndexed() : g; for (const n of Object.keys(q.attributes)) if (n !== 'position' && n !== 'normal') q.deleteAttribute(n); return q; };
 /* everything of one colour as one mesh, painted and inked with the arena (world/ink.js bakeArena) */
 const mats = new Map();
-function mass(G, list, hex, o = {}){
+export function mass(G, list, hex, o = {}){
   if (!list.length) return null; const id = hex + (o.two ? 'd' : ''); if (!mats.has(id)) mats.set(id, new THREE.MeshStandardMaterial({ color: hex, side: o.two ? THREE.DoubleSide : THREE.FrontSide }));
   const m = new THREE.Mesh(mergeGeometries(list.map(plain)), mats.get(id)); m.castShadow = !o.flat; m.receiveShadow = true; Object.assign(m.userData, { noLens: true, noSolid: true, dressed: true, noDetail: true, passThrough: true, noOutline: !!o.flat }); G.add(m); return m;
 }
-const lens = (x, y, z, hx, hy, hz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(hx * 2, hy * 2, hz * 2), new THREE.MeshBasicMaterial()); b.position.set(x, y, z); b.userData.lensWall = true; b.updateMatrixWorld(true); registerProp(b); };
+export const lens = (x, y, z, hx, hy, hz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(hx * 2, hy * 2, hz * 2), new THREE.MeshBasicMaterial()); b.position.set(x, y, z); b.userData.lensWall = true; b.updateMatrixWorld(true); registerProp(b); };
 
 /* ---------------- the cedars ---------------- */
 /* a TRUNK r wide and h tall, its foot in folds like a skirt */
@@ -84,7 +84,7 @@ function highRoad(G, pal){
   const lit = picture(new THREE.Mesh(mergeGeometries(glow.map(plain)), farHaze(new THREE.MeshBasicMaterial({ color: 0xffcf80, toneMapped: false })))); lit.name = 'thane-lamps'; G.add(lit); halos(G, lamps, 0xffb050, 1.5, 0.5);
 }
 /* soft rounds of light that always face you: [x, y, z, size] */
-function halos(G, list, hex, size, amt){
+export function halos(G, list, hex, size, amt){
   const at = new Float32Array(list.length * 4); list.forEach((l, i) => at.set(l, i * 4)); const q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); q.setIndex([0, 1, 2, 0, 2, 3]); q.setAttribute('aAt', new THREE.InstancedBufferAttribute(at, 4)); q.instanceCount = list.length;
   const m = picture(new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uC: { value: new THREE.Color(hex) }, uS: { value: size }, uA: { value: amt } }, vertexShader: 'uniform float uS; attribute vec4 aAt; varying vec2 vP; varying float vK; void main(){ vP = position.xy; vec4 c = viewMatrix * vec4(aAt.xyz, 1.0); vK = smoothstep(1.5, 7.0, -c.z) * (1.0 - smoothstep(160.0, 300.0, -c.z)); c.xy += position.xy * uS * aAt.w * (1.0 - c.z * 0.006); gl_Position = projectionMatrix * c; }',
     fragmentShader: 'uniform vec3 uC; uniform float uA; varying vec2 vP; varying float vK; void main(){ float r = 1.0 - min(1.0, length(vP)); gl_FragColor = vec4(uC * (r * r * uA + pow(r, 8.0) * uA) * vK, 1.0); }' }))); m.frustumCulled = false; m.renderOrder = 4; G.add(m); return m;

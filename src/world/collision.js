@@ -20,6 +20,7 @@ import { landY as tythonLandY } from '../data/zone-tython.js';
 export const BODY_H = 1.8;   // a standing body's height: an overhead slab whose underside clears it is walked under
 export function moundY(c, x, z){
   if(c.terrain==='tython')return tythonLandY(x,z);
+  if (c.land) return c.land(x, z);   // (a whole country's ground as one hill: data/zone-tessaril.js landY)
   const dx = x - c.x, dz = z - c.z, u = (dx*c.cos + dz*c.sin) / c.a, v = (dz*c.cos - dx*c.sin) / c.b, q = u*u + v*v;
   return q >= 1 ? -1 : c.bell ? c.h * (1 - q) * (1 - q) : Math.max(0, c.base + (c.h - c.base) * Math.sqrt(1 - q));
 }
@@ -58,7 +59,7 @@ function packed(){
     P.HX[i] = c.box ? c.hx : c.r || 0; P.HZ[i] = c.box ? c.hz : c.r || 0;
     P.CL[i] = c.climbable ? 1 : 0; P.SOFT[i] = c.soft ? 1 : 0; P.THIN[i] = c.thin ? 1 : 0;
   }
-  P.n = n; P.v = solidsV;
+  P.land = solids.find(c => c.land) || null; P.n = n; P.v = solidsV;
   return P;
 }
 
@@ -217,9 +218,11 @@ export function collideSolids(pos, radius, climb, step = STEP_UP){
 
 // GROUND UNDER A POINT — the highest solid top directly under (x, z) that is no higher than maxY (0 = the arena
 // floor). The body's support (collideSolids) is measured over its whole radius; feet ask this for their own spot.
+// (Where a whole country's ground is one hill, `land`, nothing is ever under it: asked from lower down, the question is about that much above the land)
 export function groundAt(x, z, maxY){
   let g = 0;
   const S = packed();
+  if (S.land){ const y = S.land.land(x, z); if (maxY < y) maxY += y; }
   for (let i = 0; i < S.n; i++){
     if (S.K[i] === HILL){ const y = moundY(S.obj[i], x, z); if (y > g && y <= maxY) g = y; continue; }
     const h = S.H[i];
@@ -263,9 +266,9 @@ export function spotBlocked(x, z, margin, rubble){
   }
   return false;
 }
-/* the ground a body put down here starts on: a terrace or a causeway (a step too tall to mount from the floor under it) */
+/* the ground a body put down here starts on: the land, a terrace or a causeway (a step too tall to mount from the floor under it) */
 export function standY(x, z){
-  let y = 0;
+  let y = packed().land ? P.land.land(x, z) : 0;
   for (const c of solids) if (c.step && c.h > STEP_UP && c.h > y && Math.abs(x - c.x) <= c.hx && Math.abs(z - c.z) <= c.hz) y = c.h;
   return y;
 }

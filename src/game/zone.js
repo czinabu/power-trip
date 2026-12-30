@@ -24,7 +24,7 @@ import { CFG } from '../data/config.js';
 import { ZONES, ZONE_PREFIX, ZONE_TUNE as T, districtAt } from '../data/zones.js';
 import { startLevel, checkUnlocks, missionFormRanks } from './flow.js';
 import { playerPos, maxHp, maxStam } from '../player/helpers.js';
-import { findClearSpawn } from '../world/collision.js';
+import { findClearSpawn, standY } from '../world/collision.js';
 import { updateZoneStream, zoneStreamExtra, zonePlan } from '../world/zone-stream.js';
 import { showBanner } from '../ui/banners.js';
 import { onInteract, INTERACT_KEY } from './interact.js';
@@ -53,6 +53,7 @@ import { startValley, updateValley } from './valley.js';
 import { startKheldar, updateKheldar, kheldarNow } from './kheldar.js';
 import { updateWatch } from './kheldar-watch.js';
 import { startThane, updateThane, thaneNow } from './thane.js';
+import { startTessaril, updateTessaril, tessarilNow } from './tessaril.js';
 import { startKesh, updateKesh, keshNow } from './kesh.js';
 import { hubIdFor } from './hub.js';
 import { payoffBegin } from './payoff.js';
@@ -123,6 +124,7 @@ export function startZone(key = 'jedha', opts = {}){
   startKesh(key, zonePlan(Z).pieces);   // the garrison at its fires (game/kesh.js)
   startKheldar(key);   // the city out for the night, and the soldiers on their beats (game/kheldar.js)
   startThane(key);   // the high forest: its people, the ropes, and the trappers under them (game/thane.js)
+  startTessaril(key);   // the prison moon: its people, the lifts, the lamp and the guards under it (game/tessaril.js)
   startHunts(key, Z);   // ...and the board of people somebody is looking for (game/bounty.js)
   MUSIC.setCue && MUSIC.setCue(null);
   return true;
@@ -135,7 +137,7 @@ function land([x, z, yaw], y = 0){
   const s = y ? { x, z } : findClearSpawn(x, z, CFG.player.radius + 0.8);
   updateZoneStream(true, s.x, s.z);   // the streets round the new spot, before the next frame
   const [px, pz] = y ? [x, z] : roomToLook([s.x, s.z, yaw]);   // (and room for the camera behind them: the shuttle is parked right at their back, game/blocking.js)
-  playerPos().set(px, y, pz); G.yaw = player.faceYaw = yaw; G.pitch = 0.08;
+  playerPos().set(px, y || standY(px, pz), pz); G.yaw = player.faceYaw = yaw; G.pitch = 0.08;
   player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0;
   if (ZN.arrived && y === 0 && ZN.landed === ZN.Z) bringFree(px, pz, yaw); ZN.landed = ZN.Z;   // (landed again: it is beside you)
   regroupSquad();   // (the trooper's clones come along: allies/squad.js)
@@ -201,7 +203,7 @@ export function updateZone(dt){
   updateZoneStream(false);
   if (G.zoneFallT > 0 && (G.zoneFallT -= dt) <= 0){ G.zoneFallT = 0; wake(); }
   const held = G.paused || G.skillSelect || G.cutscene;
-  updateValley(held ? 0 : dt); updateKesh(held ? 0 : dt); updateKheldar(held ? 0 : dt); updateThane(held ? 0 : dt);
+  updateValley(held ? 0 : dt); updateKesh(held ? 0 : dt); updateKheldar(held ? 0 : dt); updateThane(held ? 0 : dt); updateTessaril(held ? 0 : dt);
   updateHunts(held ? 0 : dt); updateCrust(held ? 0 : dt);
   updateZoneQuests(held ? 0 : dt);
   if (held && coopLive() && !G.cutscene){ updateZoneFights(dt); updateWatch(dt); }   // (a shared zone runs on behind this screen's card or pause: the party is still out there)
@@ -251,4 +253,4 @@ export function zoneMarks(){
     ...[freeMark()].filter(Boolean), ...(ZN.pin ? [{ x: ZN.pin.x, z: ZN.pin.z, kind: 'pin' }] : [])];
 }
 export const zoneLabel = (key) => (ZONES[key] || ZONES.jedha).name;
-export { ZONE_PREFIX, keshNow, kheldarNow, thaneNow };
+export { ZONE_PREFIX, keshNow, kheldarNow, thaneNow, tessarilNow };

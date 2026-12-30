@@ -26,9 +26,10 @@ import { KHELDAR_QUESTS, AFTER as KHELDAR_AFTER } from './kheldar-quests.js';
 import { KHELDAR_LIFE, SIZE as KHELDAR_SIZE } from './zone-kheldar.js';
 import { THANE_QUESTS, AFTER as THANE_AFTER } from './thane-quests.js';
 import { THANE_LIFE, SIZE as THANE_SIZE } from './zone-thane.js';
+import { TESSARIL_LIFE, SIZE as TESSARIL_SIZE } from './zone-tessaril.js';
 import { KESH_QUESTS, AFTER as KESH_AFTER } from './kesh-quests.js';
 import { ORVANE_LIFE, SPEEDER_AT, SIZE as ORVANE_SIZE } from './zone-orvane.js';
-import { CHOIR, PIRATES, TRAPPERS, TURNED } from './factions.js';
+import { CHOIR, PIRATES, PURGE, TRAPPERS, TURNED } from './factions.js';
 
 export const ZONE_PREFIX = 'zone:';
 export const ZONE_TUNE = {
@@ -334,6 +335,55 @@ export const ZONES = {
       { id: 'fall', name: 'THE POOL', x: 160, z: 26, district: 'fall' },
       { id: 'glade', name: 'THE SALT GLADE', x: 122, z: 128, district: 'glade' },
       { id: 'roots', name: 'WHERE THE LIGHT STOPS', x: -112, z: 118, district: 'roots' },
+    ],
+  },
+  // THE WELL OF TESSARIL (world/zones/tessaril-plan.js): the prison moon. A pit in four steps, two thousand cells, and one lamp on a tower that looks at all
+  // of it once in twenty-one seconds. It opens once a hero's own story is over, as the others do (data/zone-tessaril.js has where everything stands).
+  tessaril: {
+    name: 'THE WELL OF TESSARIL', place: 'TESSARIL', short: 'THE WELL',
+    blurb: 'Two thousand cells, one lamp, and no sun. The lamp looks at everything once in twenty-one seconds.',
+    opensAfter: 'exegol',
+    size: TESSARIL_SIZE, chunk: 48, seed: 7306, far: true, life: TESSARIL_LIFE, foeLook: PURGE,
+    level: { name: 'OPEN ZONE — THE WELL OF TESSARIL', sub: 'Stay out of the light. The shuttle takes you home.', arena: TESSARIL_SIZE, layout: 'zoTessaril', waves: [], hazards: {} },
+    spawn: [0, 201, Math.PI],
+    // (the first that fits is where you are: the fallen corner lies across the steps, and the steps lie one inside the other)
+    districts: [
+      { id: 'fallen', name: 'THE FALLEN CORNER', kicker: 'NORTH-WEST', x0: -240, z0: -240, x1: -88, z1: -88,
+        line: 'The rock came down two winters ago and took forty cells with it. Nobody has put it in a report.' },
+      { id: 'water', name: 'THE BLACK WATER', kicker: 'THE BOTTOM', x0: -42, z0: -42, x1: 42, z1: 42,
+        line: 'It is lower than the sea. You can hear the sea thinking about it.' },
+      { id: 'deep', name: 'THE DEEP CELLS', kicker: 'THE FIRST STEP', x0: -80, z0: -80, x1: 80, z1: 80,
+        line: 'The ones they are most afraid of. A schoolteacher, mostly, and people like her.' },
+      { id: 'yard', name: 'THE YARD', kicker: 'THE SECOND STEP', x0: -122, z0: -122, x1: 122, z1: 122,
+        line: 'An hour a day, in a square, and nobody has ever been told which way to walk.' },
+      { id: 'upper', name: 'THE UPPER CELLS', kicker: 'THE THIRD STEP', x0: -166, z0: -166, x1: 166, z1: 166,
+        line: 'White lamp, grey door. White lamp, grey door. It is a while before you hear them breathing.' },
+      { id: 'dock', name: 'THE VISITORS\' DOCK', kicker: 'SOUTH', x0: -50, z0: 166, x1: 58, z1: 240,
+        line: 'Every tenth day a boat. This far, and no further.' },
+      { id: 'waiting', name: 'THE WAITING', kicker: 'SOUTH-WEST', x0: -240, z0: 166, x1: -50, z1: 240,
+        line: 'They were told a week. Some of them have put in shelves.' },
+      { id: 'landing', name: 'THE LANDING DECK', kicker: 'NORTH-EAST', x0: 110, z0: -240, x1: 240, z1: -60,
+        line: 'The pods come in full. You could learn a lot from how high they sit when they leave.' },
+      { id: 'pens', name: 'THE OLD PENS', kicker: 'NORTH', x0: -60, z0: -240, x1: 110, z1: -166,
+        line: 'Every door is open. Somebody opened them, and nobody here has had the heart to shut them.' },
+      { id: 'pumps', name: 'THE SEA PUMPS', kicker: 'EAST', x0: 166, z0: -60, x1: 240, z1: 100,
+        line: 'If they stop, the sea comes in at the bottom and works its way up. So they do not stop.' },
+      { id: 'stones', name: 'THE NUMBERED STONES', kicker: 'WEST', x0: -240, z0: -88, x1: -166, z1: 100,
+        line: 'They kept the numbers going. It saved thinking up anything else.' },
+      { id: 'rim', name: 'THE RIM', kicker: 'TESSARIL', x0: -240, z0: -240, x1: 240, z1: 240,
+        line: 'Wind, rain, rock and the edge of it. The light comes by and does not stop.' },
+    ],
+    waystones: [
+      { id: 'dock', name: 'THE VISITORS\' DOCK', x: -13, z: 214, district: 'dock', gate: true },
+      { id: 'waiting', name: 'THE WAITING', x: -96, z: 190, district: 'waiting' },
+      { id: 'upper', name: 'THE UPPER CELLS', x: -26, z: 142, district: 'upper' },
+      { id: 'yard', name: 'THE YARD', x: 104, z: 26, district: 'yard' },
+      { id: 'water', name: 'THE BLACK WATER', x: 24, z: 14, district: 'water' },
+      { id: 'pumps', name: 'THE SEA PUMPS', x: 178, z: -12, district: 'pumps' },
+      { id: 'landing', name: 'THE LANDING DECK', x: 150, z: -178, district: 'landing' },
+      { id: 'pens', name: 'THE OLD PENS', x: 0, z: -180, district: 'pens' },
+      { id: 'fallen', name: 'THE TOP OF THE SLIDE', x: -196, z: -168, district: 'fallen' },
+      { id: 'stones', name: 'THE NUMBERED STONES', x: -178, z: 40, district: 'stones' },
     ],
   },
 };

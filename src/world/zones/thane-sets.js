@@ -84,9 +84,10 @@ function highRoad(G, pal){
   const lit = picture(new THREE.Mesh(mergeGeometries(glow.map(plain)), farHaze(new THREE.MeshBasicMaterial({ color: 0xffcf80, toneMapped: false })))); lit.name = 'thane-lamps'; G.add(lit); halos(G, lamps, 0xffb050, 1.5, 0.5);
 }
 /* soft rounds of light that always face you: [x, y, z, size] */
-export function halos(G, list, hex, size, amt){
+/* more: { uniforms, head, k }: something else each one's brightness hangs on, by where it is (aAt) */
+export function halos(G, list, hex, size, amt, more = {}){
   const at = new Float32Array(list.length * 4); list.forEach((l, i) => at.set(l, i * 4)); const q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); q.setIndex([0, 1, 2, 0, 2, 3]); q.setAttribute('aAt', new THREE.InstancedBufferAttribute(at, 4)); q.instanceCount = list.length;
-  const m = picture(new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uC: { value: new THREE.Color(hex) }, uS: { value: size }, uA: { value: amt } }, vertexShader: 'uniform float uS; attribute vec4 aAt; varying vec2 vP; varying float vK; void main(){ vP = position.xy; vec4 c = viewMatrix * vec4(aAt.xyz, 1.0); vK = smoothstep(1.5, 7.0, -c.z) * (1.0 - smoothstep(160.0, 300.0, -c.z)); c.xy += position.xy * uS * aAt.w * (1.0 - c.z * 0.006); gl_Position = projectionMatrix * c; }',
+  const m = picture(new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uC: { value: new THREE.Color(hex) }, uS: { value: size }, uA: { value: amt }, ...more.uniforms }, vertexShader: (more.head || '') + 'uniform float uS; attribute vec4 aAt; varying vec2 vP; varying float vK; void main(){ vP = position.xy; vec4 c = viewMatrix * vec4(aAt.xyz, 1.0); vK = smoothstep(1.5, 7.0, -c.z) * (1.0 - smoothstep(160.0, 300.0, -c.z))' + (more.k ? ' * ' + more.k : '') + '; c.xy += position.xy * uS * aAt.w * (1.0 - c.z * 0.006); gl_Position = projectionMatrix * c; }',
     fragmentShader: 'uniform vec3 uC; uniform float uA; varying vec2 vP; varying float vK; void main(){ float r = 1.0 - min(1.0, length(vP)); gl_FragColor = vec4(uC * (r * r * uA + pow(r, 8.0) * uA) * vK, 1.0); }' }))); m.frustumCulled = false; m.renderOrder = 4; G.add(m); return m;
 }
 

@@ -21,16 +21,18 @@ import { inputKeys } from '../engine/gamepad.js';
 import { BEATS, FAMILIES, FOLK, LIFT, MARCH, SHELTERS, SIGHTS, WAITING, WATCH, landY, liftLay } from '../data/zone-tessaril.js';
 import { DRESS } from '../data/tessaril-dress.js';
 import { castFigure, stepFigure } from './cast.js';
-import { EXTRAS } from './zone-quests.js';
+import { BODY, EXTRAS } from './zone-quests.js';
 import { startWatch, watchHot, watchNow } from './kheldar-watch.js';
 import { beam, inLight, lampNow, setBeam, startLamp, updateLamp } from './tessaril-lamp.js';
+import { countNow, startCount, theyLeft, updateCount } from './tessaril-count.js';
+import { AFTER, TESSARIL_QUESTS } from '../data/tessaril-quests.js';
 import { noteZone, zoneMemo } from './profile.js';
 import { comms, commsSpeaker } from './story.js';
 
 const KEY = 'tessaril', NEAR = 46, REACH = 2.8, TURN = 7, LOOKS = 4, FINE = [0.034, 0.028];
 const K = { on: false, root: null, level: null, t: 0, men: [], rows: [], march: [] };
 const smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
-export const tessarilNow = () => ({ on: K.on, men: K.men.map(m => ({ id: m.id, x: m.at[0], y: m.y, z: m.at[1], up: !!(m.F && m.F.g.visible) })), folk: K.rows.reduce((n, r) => n + r.at.length, 0), march: K.march.length, ride: player.ride ? player.ride.kind : null, found: Object.keys(zoneMemo(KEY).looks || {}), lamp: lampNow(), watch: watchNow() });   // (tests)
+export const tessarilNow = () => ({ on: K.on, men: K.men.map(m => ({ id: m.id, x: m.at[0], y: m.y, z: m.at[1], up: !!(m.F && m.F.g.visible) })), folk: K.rows.reduce((n, r) => n + r.at.length, 0), march: K.march.length, ride: player.ride ? player.ride.kind : null, found: Object.keys(zoneMemo(KEY).looks || {}), lamp: lampNow(), watch: watchNow(), count: countNow() });   // (tests)
 
 const WELL = { BEATS, WATCH, kicker: 'TESSARIL', cry: 'klaxon', glare: inLight, beam, setBeam, lost: 'The lamp has gone back to its round. So have they.', found: 'Get under something. The lamp is looking for you.', teach: {
   jedi: () => ['WAIT FOR THE LIGHT TO PASS', 'It goes round once in twenty-one seconds, and it cannot see through stone. Under the walks it is only the guards.'],
@@ -49,26 +51,29 @@ function ride(l, up){
 }
 
 /* ---------------- what F would do from here ---------------- */
-const nextLine = (m) => { const own = m[G.hero], L = own ? [own, ...m.say] : m.say, i = m.n++; return L[i % L.length]; };
+for (const k in DRESS) BODY.dress['tessaril:' + k] = DRESS[k];
+const ASK = new Set(TESSARIL_QUESTS.map(q => q.giver.body));   // (those are game/zone-quests.js's)
+const nextLine = (m) => { const own = m[G.hero], L = theyLeft() && AFTER.say[m.id] ? AFTER.say[m.id] : own ? [own, ...m.say] : m.say, i = m.n++; return L[i % L.length]; };
 EXTRAS.push({
   pick(){
     if (!K.on || G.zone !== KEY || player.ride) return null; const me = playerPos(); let out = null, bd = REACH;
     const near = (x, z, y, r, f) => { if (Math.abs(me.y - y) > 2.4) return; const d = Math.hypot(x - me.x, z - me.z) + REACH - r; if (d < bd){ bd = d; out = f(); } };
     for (const l of liftLay){ const n = l.tower ? 'THE TOWER' : 'THE CHAIN'; near(...l.foot, l.y0, LIFT.reach, () => ({ words: l.tower ? 'TAKE THE CHAIN TO THE LAMP' : 'TAKE ' + n + ' UP', tap: () => ride(l, true) })); near(...l.top, l.y1, LIFT.reach, () => ({ words: 'TAKE THE CHAIN DOWN', tap: () => ride(l, false) })); }
-    for (const m of K.men) near(m.at[0], m.at[1], m.y, REACH, () => ({ words: (m.voice ? 'LISTEN · ' : 'TALK · ') + m.who, tap(){ const say = nextLine(m); m.talkT = 2 + say.length * 0.05; comms({ who: m.who, say }, { now: true, talk: true, remote: true }); } }));
+    for (const m of K.men) if (here(m)) near(m.at[0], m.at[1], m.y, REACH, () => ({ words: (m.voice ? 'LISTEN · ' : 'TALK · ') + (theyLeft() && AFTER.names[m.id] || m.who), tap(){ const say = nextLine(m); m.talkT = 2 + say.length * 0.05; comms({ who: theyLeft() && AFTER.names[m.id] || m.who, say }, { now: true, talk: true, remote: true }); } }));
     for (const s of SIGHTS) near(s.at[0], s.at[1], s.y ?? landY(...s.at), REACH + 0.6, () => ({ words: s.label, tap: () => look(s) }));
     return out;
   },
   marks: () => K.on && G.zone === KEY ? SIGHTS.filter(s => (zoneMemo(KEY).looks || {})[s.id]).map(s => ({ x: s.at[0], z: s.at[1], kind: 'spot', label: s.title })) : [],
 });
+const here = (m) => !theyLeft() || AFTER.stay.includes(m.id);   // (the rest have gone home)
 function look(s){
   const first = noteZone(KEY, 'looks', s.id), own = s.byHero && s.byHero[G.hero];
   if (first){ SFX.reward && SFX.reward(1); motes(V3(s.at[0], (s.y ?? landY(...s.at)) + 1, s.at[1]), 0xd8e6ff, 18, 1.2); }
-  showBanner(s.title, s.line + (own ? ' ' + own : ''), 7.5, { kicker: first ? 'FOUND' : 'TESSARIL' });
+  showBanner(s.title, theyLeft() && AFTER.sights[s.id] || s.line + (own ? ' ' + own : ''), 7.5, { kicker: first ? 'FOUND' : 'TESSARIL' });
 }
 
 /* ---------------- the ones who wait, and the ones who walk ---------------- */
-const COATS = [0xa08878, 0x7c8c9c, 0x9c7c5c, 0x6c7c78, 0xa89878], GREYS = [0x9094a4, 0x84889a, 0x9a9cac];
+const COATS = [0xa08878, 0x7c8c9c, 0x9c7c5c, 0x6c7c78, 0xa89878], GREYS = [0xffffff, 0xe4e6f0, 0xd0d4e4];
 /* the families: in twos and threes about the shelters and the two fires, nobody in anybody's way */
 function waiting(){
   const R = rng(4100), out = [], fires = [[WAITING[0], WAITING[1] - 1], [WAITING[0] + 26, WAITING[1] + 6]];
@@ -83,20 +88,21 @@ const LOOP = (() => { const p = MARCH.pts, seg = p.map((a, i) => { const b = p[(
 const man = (m) => { const F = castFigure(m.who, DRESS[m.id], { scene: true, empty: true }); F.g.position.set(m.at[0], m.y, m.at[1]); F.g.rotation.y = m.face; K.root.add(F.g); return F; };
 
 export function startTessaril(key){
-  K.on = false; K.root = null; K.men = []; K.rows = []; K.march = []; startLamp(false); if (key !== KEY) return; startWatch(true, WELL);
+  K.on = false; K.root = null; K.men = []; K.rows = []; K.march = []; startLamp(false); startCount(false); if (key !== KEY) return; startWatch(true, WELL);
   Object.assign(K, { on: true, t: 0, gone: 0, level: shared.arenaLevel }); K.root = new THREE.Group(); K.root.name = 'tessaril-people'; K.root.userData.noBake = true; shared.arenaGroup.add(K.root);
-  K.march = Array.from({ length: MARCH.n }, (_, i) => ({ march: true, d: -i * MARCH.gap, look: i % LOOKS, k: (i * 0.37) % 1, size: 0.9 + (i * 7 % 5) * 0.03, tone: GREYS[i % 3] }));
-  const all = [...waiting(), ...K.march]; K.rows = Array.from({ length: LOOKS }, (_, i) => { const at = all.filter(p => p.look === i), C = crowdOf(null, Math.max(1, at.length), { body: () => buildCivilian('townsfolk', i), id: 'thane' + i, clips: FOLK_CLIPS, cell: FINE }); at.forEach((p, j) => C.tone(j, p.tone)); K.root.add(C.group); return { C, at }; });
-  K.men = FOLK.map(m => ({ ...m, y: m.y ?? landY(...m.at), F: null, n: 0, talkT: 0 })); startLamp(true);
+  K.march = Array.from({ length: MARCH.n }, (_, i) => ({ march: true, d: -i * MARCH.gap, look: i % 2, k: (i * 0.37) % 1, size: 0.9 + (i * 7 % 5) * 0.03, tone: GREYS[i % 3] }));
+  const row = (all, n, body, id) => { for (let i = 0; i < n; i++){ const at = all.filter(p => p.look === i), C = crowdOf(null, Math.max(1, at.length), { body: () => body(i), id: id + i, clips: FOLK_CLIPS, cell: FINE }); at.forEach((p, j) => C.tone(j, p.tone)); K.root.add(C.group); K.rows.push({ C, at, march: !!at[0].march }); } };
+  row(waiting(), LOOKS, i => buildCivilian('townsfolk', i), 'thane'); row(K.march, 2, i => buildCivilian('prisoner', 'grey' + i), 'tessaril');
+  K.men = FOLK.filter(m => !ASK.has('tessaril:' + m.id)).map(m => ({ ...m, y: m.y ?? landY(...m.at), F: null, n: 0, talkT: 0 })); startLamp(true); startCount(true);
 }
 
 /* once a frame (game/zone.js) */
 export function updateTessaril(dt){
-  if (!K.on || shared.arenaLevel !== K.level || !(dt > 0)) return; updateLamp(dt);
-  const me = playerPos(); K.t += dt; let built = false; const stop = watchHot(); K.gone += stop ? 0 : MARCH.speed * dt;   // (they stop where they are, as they have been taught to)
+  if (!K.on || shared.arenaLevel !== K.level || !(dt > 0)) return; updateLamp(dt); updateCount(dt);
+  const me = playerPos(); K.t += dt; let built = false; const empty = theyLeft() || (countNow().night && countNow().night.t > 0), stop = watchHot() || countNow().c < 11; K.gone += stop ? 0 : MARCH.speed * dt;   // (they stop where they are, as they have been taught to)
   const yard = Math.hypot(me.x + 14, me.z - 98) < 130, rim = Math.hypot(me.x - WAITING[0], me.z - WAITING[1]) < 130;
   for (const r of K.rows){
-    r.C.group.visible = yard || rim; if (!r.C.group.visible) continue; r.C.step(dt);
+    r.C.group.visible = (r.march ? yard : rim) && !empty; if (!r.C.group.visible) continue; r.C.step(dt);
     r.at.forEach((p, i) => {
       if (p.march){ if (!yard){ r.C.hide(i); return; } const d = p.d + K.gone, [x, z] = LOOP.at(d), [u, v] = LOOP.at(d + 0.9); r.C.set(i, x, 14, z, Math.atan2(u - x, v - z), stop ? 'cower' : 'walk', stop ? 0 : K.gone / r.C.look.strides.walk + p.k, p.size); return; }
       if (!rim){ r.C.hide(i); return; } const c = (K.t * 0.07 + p.k) % 1, d = Math.hypot(me.x - p.x, me.z - p.z); let yaw = p.yaw; if (d < 4.5 && !p.sit) yaw = Math.atan2(me.x - p.x, me.z - p.z); p.now ??= yaw; p.now += Math.atan2(Math.sin(yaw - p.now), Math.cos(yaw - p.now)) * Math.min(1, dt * 4);
@@ -104,7 +110,7 @@ export function updateTessaril(dt){
     }); r.C.flush();
   }
   for (const m of K.men){
-    if (m.voice) continue; const d = Math.hypot(m.at[0] - me.x, m.at[1] - me.z) + Math.max(0, Math.abs(m.y - me.y) - 20);
+    if (m.voice) continue; if (!here(m)){ if (m.F) m.F.g.visible = false; continue; } const d = Math.hypot(m.at[0] - me.x, m.at[1] - me.z) + Math.max(0, Math.abs(m.y - me.y) - 20);
     if (!m.F){ if (d > NEAR || built) continue; built = true; m.F = man(m); }
     m.F.g.visible = d < NEAR + 8; if (!m.F.g.visible) continue;
     m.talkT = Math.max(0, m.talkT - dt); m.F.talk = m.talkT > 0 || commsSpeaker() === m.who;

@@ -60,6 +60,9 @@ export const WALKS = [
   [1, 's', -66, -14], [1, 's', 46, 68], [1, 'e', -60, 6], [1, 'e', 30, 68], [1, 'n', -8, 60], [1, 'w', -66, -20], [1, 'w', 4, 60],
 ];
 
+/* THE CELLS SOMEBODY OPENS (data/tessaril-quests.js): [which face, side, how far along it, its number]. The last one is a schoolteacher's */
+export const CELLS = [[3, 'e', -92, 1204], [3, 'e', -34, 1219], [3, 'e', 24, 1233], [2, 'e', -84, 718], [2, 'e', 2, 740], [2, 'e', 50, 752], [1, 's', -15, 40]];
+
 /* CHAIN LIFTS up a face: [which face, side, how far along]; and the one that goes up the tower */
 export const LIFTS = [[3, 'w', 72], [3, 'e', -80], [3, 's', 74], [2, 's', -40], [2, 'n', 43], [1, 'e', 18], [1, 'w', -8], [0, 's', 20], [0, 'n', -20]];
 export const LIFT = { rate: 7.5, reach: 2.3 };

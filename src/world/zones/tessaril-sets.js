@@ -19,11 +19,16 @@ import { waterM } from '../arenas/hub-kit.js';
 import { spot } from '../spots.js';
 import { halos, lens, mass, picture, plain } from './thane-sets.js';
 import { EDGES, FACE, LAMP, LEVELS, SEA, SIDES, SIZE, TOWER, WALK, landY, levelAt, liftLay, sideAt } from '../../data/zone-tessaril.js';
-import { faceLay, panelLay, rampWalls, walkLay, wellSolids } from './tessaril-kit.js';
+import { doorLay, faceLay, panelLay, rampWalls, walkLay, wellSolids } from './tessaril-kit.js';
 
 const PI = Math.PI, HALF = SIZE / 2;
 /* the lamp, as every shader here reads it: which way it points (0 is south, a quarter turn is east), how bright, and how much it has turned from white to red */
-export const WELL = { a: { value: 0 }, on: { value: 1 }, hot: { value: 0 }, t: { value: 0 }, eye: null };
+export const WELL = { a: { value: 0 }, on: { value: 1 }, hot: { value: 0 }, t: { value: 0 }, count: { value: 99 }, eye: null };
+/* THE COUNT (game/tessaril-count.js): `count` is how long ago the horn went. Every lamp goes out, and then answers in its turn, once round the well */
+export const COUNT = { out: 0.35, first: 1.2, round: 9, from: 1 };   // (from: which way round it starts, by the kitchen: the men who eat first are counted first)
+export const answersAt = (x, z) => { const o = (Math.atan2(x, z) - COUNT.from) / (PI * 2); return COUNT.first + (o - Math.floor(o)) * COUNT.round; };
+const ANSWER = `uniform float uCt; float answer(vec3 p){ if (uCt < ${COUNT.out.toFixed(2)}) return 1.0 - uCt / ${COUNT.out.toFixed(2)}; float u = uCt - ${COUNT.first.toFixed(2)} - fract((atan(p.x, p.z) - ${COUNT.from.toFixed(2)}) / 6.2831853) * ${COUNT.round.toFixed(1)}; return u < 0.0 ? 0.0 : 1.0 + 1.6 * exp(-u * 2.6); }\n`;
+const answering = (m) => { m.onBeforeCompile = (sh) => { sh.uniforms.uCt = WELL.count; sh.vertexShader = ANSWER + 'varying float vCt;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCt = answer(instanceMatrix[3].xyz);'); sh.fragmentShader = 'varying float vCt;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= max(0.05, vCt);'); }; m.customProgramCacheKey = () => 'tessaril-answer'; return m; };
 const B = (hx, h, hz, x, y, z) => new THREE.BoxGeometry(hx * 2, h, hz * 2).translate(x, y + h / 2, z);
 const yawOf = (s) => ({ s: PI, n: 0, e: -PI / 2, w: PI / 2 })[s];   // (a face looks in at the middle)
 const geo = (P, extra = {}) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); for (const k in extra) g.setAttribute(k, new THREE.Float32BufferAttribute(extra[k], 2)); g.computeVertexNormals(); return g; };
@@ -57,12 +62,10 @@ function faces(G, pal){
     const E = EDGES[f.i], c = (a, b, u, d, y, h) => { const [x, z] = sideAt(f.s, u + d / 2, (a + b) / 2), l = (b - a) / 2; return SIDES[f.s][0] ? B(d / 2, h, l, x, y, z) : B(l, h, d / 2, x, y, z); }, T = (g, t, y, out = 0) => { const [x, z] = sideAt(f.s, E - out, t); return g.rotateY(yawOf(f.s)).translate(x, y, z); };
     wall.push(c(f.a, f.b, E, FACE, f.low - 0.6, f.top - f.low + 0.6)); if (f.broken) continue;
     trim.push(c(f.a, f.b, E - 0.16, FACE + 0.2, f.top - 0.42, 0.44), c(f.a, f.b, E - 0.1, 0.12, f.low + WALK.y + 0.1, 0.24)); dark.push(c(f.a, f.b, E - 0.12, 0.14, f.low, 0.5));
-    const n = Math.floor((f.b - f.a - 1.2) / 4), t0 = (f.a + f.b) / 2 - (n - 1) * 2;
-    for (let i = 0; i < n; i++){ const t = t0 + i * 4, dead = (i * 7 + f.i * 3 + n) % 23 === 0;
-      if (liftLay.some(l => l.i === f.i && l.s === f.s && Math.abs(l.t - t) < 2.6)) continue;
+    for (const D of doorLay) if (D.f === f){ const { t, k: i, dead } = D;
       door.push(T(B(0.62, 2.2, 0.05, 0, 0, 0), t, f.low + 0.06, 0.02), T(B(0.52, 1.9, 0.05, 0, 0, 0), t, f.low + WALK.y + WALK.t, 0.02)); metal.push(T(B(0.12, 2.5, 0.12, -0.78, 0, 0), t, f.low, 0.04), T(B(0.12, 2.5, 0.12, 0.78, 0, 0), t, f.low, 0.04), T(B(0.9, 0.16, 0.16, 0, 0, 0), t, f.low + 2.42, 0.06), T(B(0.26, 0.09, 0.05, 0, 0, 0), t, f.low + 1.62, 0.08));
       if (i % 2) trim.push(T(B(0.24, f.top - f.low - 0.4, 0.22, 2, 0, 0), t, f.low, 0.1));
-      for (const [y, k] of [[f.low + 2.76, 1], [f.low + WALK.y + 2.5, 0.8]]){ const [x, z] = sideAt(f.s, E - 0.16, t); (dead && k === 1 ? small : lamps).push([x, y, z, k, yawOf(f.s)]); } }
+      for (const [y, k] of [[f.low + 2.76, 1], [f.low + WALK.y + 2.5, 0.8]]){ if (D.cell && k === 1) continue; const [x, z] = sideAt(f.s, E - 0.16, t); (dead && k === 1 ? small : lamps).push([x, y, z, k, yawOf(f.s)]); } }
   }
   for (const w of rampWalls){ wall.push(B(w.hx, w.top - w.low + 0.5, w.hz, w.x, w.low - 0.5, w.z)); trim.push(B(w.hx + 0.1, 0.36, w.hz + 0.1, w.x, w.top - 0.35, w.z)); }
   for (const w of walkLay){ roof.push(B(w.hx, WALK.t, w.hz, w.x, w.y, w.z)); const n = Math.round((w.b - w.a) / 4.6); for (let i = 0; i <= n; i++){ const t = w.a + 0.2 + (w.b - w.a - 0.4) * i / n, [x, z] = sideAt(w.s, EDGES[w.i] - WALK.deep + 0.16, t); metal.push(B(0.1, WALK.y, 0.1, x, LEVELS[w.i], z), B(0.05, 1, 0.05, x, w.y + WALK.t, z)); if (i % 2 === 0){ const [q, r] = sideAt(w.s, EDGES[w.i] - WALK.deep * 0.5, t); trim.push(SIDES[w.s][0] ? B(WALK.deep / 2, 0.16, 0.09, q, w.y - 0.16, r) : B(0.09, 0.16, WALK.deep / 2, q, w.y - 0.16, r)); } }
@@ -72,8 +75,8 @@ function faces(G, pal){
   if (shared.auditBuild) return;
   // the lens stops at the rock, never at a panel or a post
   for (const f of faceLay) if (!f.broken){ const [x, z] = sideAt(f.s, EDGES[f.i] + FACE / 2 + 0.1, (f.a + f.b) / 2), l = (f.b - f.a) / 2; lens(x, (f.low + f.top) / 2 - 0.1, z, SIDES[f.s][0] ? FACE / 2 : l, (f.top - f.low) / 2 - 0.1, SIDES[f.s][0] ? l : FACE / 2); }
-  const I = picture(new THREE.InstancedMesh(new THREE.BoxGeometry(0.86, 0.17, 0.16), farHaze(new THREE.MeshBasicMaterial({ color: pal.cell, toneMapped: false })), lamps.length)), D = new THREE.Object3D(); lamps.forEach(([x, y, z, k, a], i) => { D.position.set(x, y, z); D.rotation.set(0, a, 0); D.scale.setScalar(k); D.updateMatrix(); I.setMatrixAt(i, D.matrix); }); I.frustumCulled = false; I.name = 'tessaril-lamps'; G.add(I);
-  halos(G, lamps.map(([x, y, z, k, a]) => [x + Math.sin(a) * 0.3, y - 0.1, z + Math.cos(a) * 0.3, k]), pal.cell, 1.25, 0.34);
+  const I = picture(new THREE.InstancedMesh(new THREE.BoxGeometry(0.86, 0.17, 0.16), farHaze(answering(new THREE.MeshBasicMaterial({ color: pal.cell, toneMapped: false }))), lamps.length)), D = new THREE.Object3D(); lamps.forEach(([x, y, z, k, a], i) => { D.position.set(x, y, z); D.rotation.set(0, a, 0); D.scale.setScalar(k); D.updateMatrix(); I.setMatrixAt(i, D.matrix); }); I.frustumCulled = false; I.name = 'tessaril-lamps'; G.add(I);
+  halos(G, lamps.map(([x, y, z, k, a]) => [x + Math.sin(a) * 0.3, y - 0.1, z + Math.cos(a) * 0.3, k]), pal.cell, 1.25, 0.34, { uniforms: { uCt: WELL.count }, head: ANSWER, k: 'answer(aAt.xyz)' });
 }
 
 /* ---------------- the lifts ---------------- */

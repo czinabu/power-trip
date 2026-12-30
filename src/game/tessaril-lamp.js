@@ -16,9 +16,10 @@ import { alsoEye, lastSeen, watchHot, watchNow } from './kheldar-watch.js';
 
 const TAU = Math.PI * 2, wrap = (a) => a - TAU * Math.floor(a / TAU + 0.5);
 const L = { on: false, a: 0, w: TAU / LAMP.turn, hot: 0, t: 0, out: false, lit: false };
-export const lampNow = () => ({ a: L.a, hot: L.hot, lit: L.lit, left: ((ang) => ang < 0 ? ang + TAU : ang)(wrap(Math.atan2(playerPos().x, playerPos().z) - L.a)) / (TAU / LAMP.turn) });   // (tests. left: how long until it is round to you)
+export const lampNow = () => ({ a: L.a, w: L.w, hot: L.hot, lit: L.lit, left: ((ang) => ang < 0 ? ang + TAU : ang)(wrap(Math.atan2(playerPos().x, playerPos().z) - L.a)) / (TAU / LAMP.turn) });   // (tests. left: how long until it is round to you)
 export const setLamp = (a) => { L.a = a; };   // (tests)
 export const lampOut = (v) => { L.out = v; };
+export const handLamp = (a, rate = 1) => { L.hand = a; L.rate = rate; };   // (somebody has the crank: game/tessaril-count.js)
 
 export function startLamp(on){ Object.assign(L, { on, hot: 0, t: 0, out: false, lit: false, w: TAU / LAMP.turn, a: 2.4 }); if (on){ lightWell(); put(); } }
 const put = () => { WELL.a.value = L.a; WELL.hot.value = L.hot; WELL.on.value = L.out ? 0 : 1; stepWell(L.t); };
@@ -39,6 +40,7 @@ alsoEye(() => L.on && L.lit && !watchHot() ? { v: Math.max(0.05, watchNow().mete
 export function updateLamp(dt){
   if (!L.on) return; L.t += dt; const at = lastSeen(), calm = TAU / LAMP.turn;
   // after somebody: it swings to where they were last seen, and then goes over the ground round there
-  if (at){ const d = wrap(Math.atan2(at.x, at.z) + Math.sin(L.t * 0.9) * 0.05 - L.a); L.w += (clamp(d * 3, -LAMP.chase, LAMP.chase) - L.w) * Math.min(1, dt * 5); } else L.w += (calm - L.w) * Math.min(1, dt * 1.2);
+  if (L.hand != null && !at) L.w += (clamp(wrap(L.hand - L.a) * 4, -L.rate, L.rate) - L.w) * Math.min(1, dt * 7);
+  else if (at){ const d = wrap(Math.atan2(at.x, at.z) + Math.sin(L.t * 0.9) * 0.05 - L.a); L.w += (clamp(d * 3, -LAMP.chase, LAMP.chase) - L.w) * Math.min(1, dt * 5); } else L.w += (calm - L.w) * Math.min(1, dt * 1.2);
   L.a = wrap(L.a + L.w * dt); L.hot += ((at ? 1 : 0) - L.hot) * Math.min(1, dt * 2.5); L.lit = player.hp > 0 && !G.cutscene && !!inLight(playerPos()); put();
 }

@@ -621,11 +621,13 @@ import * as thaneHunt from './data/thane-quests.js';
 import * as tessarilData from './data/zone-tessaril.js';
 import * as tessarilKit from './world/zones/tessaril-kit.js';
 import * as tessarilLamp from './game/tessaril-lamp.js';
+import * as tessarilQuests from './data/tessaril-quests.js';
+import { setCount } from './game/tessaril-count.js';
 import * as thaneKit from './world/zones/thane-kit.js';
 import { ZONES as zoneData } from './data/zones.js';
 import { commsSpeaker } from './game/story.js';
 Object.assign(window.GAME, { kesh: { ...keshData, stones: zoneData.kesh.waystones }, commsNow: commsSpeaker, kheldar: { ...kheldarData, ...kheldarCon, stones: zoneData.kheldar.waystones }, thane: { ...thaneData, ...thaneHunt, ...thaneKit, stones: zoneData.thane.waystones } });   // the canyons of Kesh (data/zone-kesh.js) and whose line is up, for tests
-Object.assign(window.GAME, { tessaril: { plan: () => zonePlan(zoneData.tessaril), ...tessarilData, ...tessarilKit, ...tessarilLamp, stones: zoneData.tessaril.waystones } });
+Object.assign(window.GAME, { tessaril: { plan: () => zonePlan(zoneData.tessaril), ...tessarilData, ...tessarilKit, ...tessarilLamp, ...tessarilQuests, setCount, stones: zoneData.tessaril.waystones } });
 import * as forceLevelData from './data/force-level.js';
 import { lookLevel } from './data/force-grand.js';
 import { trainForm } from './game/upgrades.js';

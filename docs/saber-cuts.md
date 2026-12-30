@@ -17,8 +17,13 @@ A cut is three holds of the hilt, `[chamber, strike, follow-through]`, each a ha
 
 - A cut that needs two hands is not the one-handed cut with a second hand added. With both fists on it the hilt stays in the
   space in front of the chest, and the hips and chest carry it round.
-- Two hands have no comfortable hold with the blade straight out to the side, so nothing starts or ends there.
-- A reversed blade is loaded and finished on the off side with the fist high by the off shoulder and the blade hanging.
+- Two hands have no comfortable hold with the blade straight out to the side or trailing low behind a hip, so nothing starts or ends there. A
+  two-handed cut swings through and up, and finishes with the blade rising back over the far shoulder.
+- One hand, low on the weapon side: the blade stays out beside him, palm up. Trailed behind, the forearm would have to turn right over to get it there.
+- A reversed blade on the off side can only hang: it is loaded and finished with the fist high by the off shoulder and the blade down behind it. On the
+  weapon side it can point nearly anywhere.
+- The saber staff has both thumbs toward the blade that strikes. It is loaded and finished with the hands up by a shoulder and that blade laid back over it, the
+  far one slanting down in front of him: any flatter and it is in him, any steeper and it is in the floor.
 - Jar'Kai's off hand has a cut of its own, the mirror of the sword arm's, a beat later (`dualSwing`).
 - Each form bends the keys toward its own chamber and stops short or carries past (`SWING_SHAPE`), and loads behind the head
   as far as `src/data/windups.js` says, per hold (`BEHIND`).
@@ -26,7 +31,9 @@ A cut is three holds of the hilt, `[chamber, strike, follow-through]`, each a ha
 ## The wrist: what a hand can hold
 
 `src/player/anim/wrist.js` gives every hold a cost: the forearm's roll, the lean toward the little finger or the thumb, and the
-bend. About 1 is as far as goes with ease, past 3 no wrist does it. The blade lies easily at 40 to 100 degrees to the forearm.
+bend. About 1 is as far as goes with ease, past 3 no wrist does it. The blade lies easily at 40 to 100 degrees to the forearm, on the thumb's side of it, and
+a forearm only turns over so far: held forward the blade can't come round to the side the elbow points to, held in reverse it can't leave that side by much.
+The second hand holds the end of the hilt loosely, up to 35 degrees aslant (`LOOSE_WRIST`).
 Give a new key to a wrist that costs under 3 at the strike, and look at it from the side and from above.
 
 ## The arms: planned once, as the cut starts
@@ -35,16 +42,20 @@ Solved a frame at a time, elbows arrive late, flare and drop, and the forearm tu
 goes over the whole cut on its first frame (`planArm`): at a couple of dozen moments it tries every elbow that reaches the hilt, and takes the
 one way through that costs a body least (`PLAN`: elbows hanging, clear of the chest and neck, wrists at ease, little swinging about). An elbow has
 weight: what changes its speed is counted, and the way is evened out over the frames about it (`even`), so it never pops across while the hand
-hardly moves. It starts from the arm as it is and ends in the guard's own hold. The frame-by-frame solver follows the plan.
+hardly moves. It starts from the arm as it is and ends in the guard's own hold, elbow and turn of the forearm both (`TURNED`), so the hilt needn't turn round in
+the fist once he stands there. The frame-by-frame solver follows the plan.
 
 - The plan needs to know where the cut is aimed, so `steerCut` works that out from the first frame on, with whatever is left of a turn the body
   spins into the cut. Anything new that moves the hilt during a cut has to be known then too, or the elbows are planned for another cut.
 - It costs a millisecond or two an arm, on the frame the cut starts. Fewer moments (`MOST`, `PLAN_STEP`) before anything else if that must come down.
 - A wind-up goes only as far as there is time for (`WIND_REACH` in `anim/saber.js`): from a saber trailing on the run the hilt comes up by the ear, not right over the crown.
-- The second hand closes on the hilt last (`secondHand`), after the blade has been turned clear of him and the blend from the last move is in.
+- The second hand closes on the hilt last (`secondHand`), after the blade has been turned clear of him and the blend from the last move is in. When the guard is a
+  one-handed one it lets go on the way home (`LET_GO`), unless the next cut is already asked for.
 
 - `src/player/anim/cut-hold.js` keeps the hilt where both hands on it reach it with bent elbows. A hold taken for a cut is kept for all of it.
-- `src/player/anim/way-round.js` picks the way the blade goes between two cuts and home to the guard: the shortest one that stays off him.
+- `src/player/anim/way-round.js` picks the way the blade goes between two cuts and home to the guard: the shortest one that stays off him, off the floor and in
+  his hands (`HAND` there is a rough version of the wrist). The staff's flourish is a wheel in front of him (`wheelBy`).
+- `offFloor` in `src/player/anim/saber.js` brings the hilt up and lays the blade flatter where a deep lunge would put a blade in the ground.
 - The free hand of a one-handed cut (`SWING_OFF`): out at the foe on the wind-up, back behind the hip before the blade comes past.
 
 ## The feet

@@ -63,6 +63,8 @@ import { stepDropIn } from '../game/drop-in.js';
 import { fallOf } from '../enemies/shotreact.js';
 import { haulFoe, stepHaul } from '../enemies/haul.js';
 import { flungPose, flungLegs } from '../enemies/flung.js';
+import { ragGuest } from '../enemies/ragdoll.js';
+import { lies, layDown } from '../enemies/fallen.js';
 import { FLUNG } from '../data/room-react.js';
 import { routSeen } from '../enemies/rout.js';
 import { raidSaid, raidHeard, raidPuppet } from '../speeder/raiders.js';
@@ -73,7 +75,7 @@ import { beastSaid, beastHeard, beastPuppet } from '../beasts/net.js';
 import { cutWord, cutHeard } from '../enemies/cut-lay.js';
 import { foeGives, bladeGives } from '../enemies/duel-ground.js';
 
-const DEAD = 1, WALKING = 2, WARBRINGER = 4, NAMED = 8, ALIGHT = 16, SLUMP = 32, SAG = 64, ROUT = 128, KNEEL = 256, SWORD = 512;   // (NAMED: a champion or boss, so a guest judges its blade by the named rule: data/duel.js PERFECT)
+const DEAD = 1, WALKING = 2, WARBRINGER = 4, NAMED = 8, ALIGHT = 16, SLUMP = 32, SAG = 64, ROUT = 128, KNEEL = 256, SWORD = 512, REEL = 1024;   // (NAMED: a champion or boss, so a guest judges its blade by the named rule: data/duel.js PERFECT)
 let sentAt = 0, hitsAt = 0, hostSent = false, runListeners = [];
 const byNid = new Map();   // the guest's puppets, by the host's number for each foe
 
@@ -93,7 +95,7 @@ function snapshot(){
     const g = e.group, u = g.userData;
     list.push([e.nid, e.type, r2(g.position.x), r2(g.position.y), r2(g.position.z), r2(g.rotation.x), r2(g.rotation.y), r2(g.rotation.z),
       r2(g.scale.x), Math.round(e.hp), Math.round(e.maxHp), e.state,
-      (e.dead ? DEAD : 0) | (e.arm === 'sword' ? SWORD : 0) | (e.walking ? WALKING : 0) | (e.warbringer ? WARBRINGER : 0) | (e.champion || e.boss ? NAMED : 0) | (e.fireT > G.gt ? ALIGHT : 0) | (e.slump ? (e.slump < 1 ? SAG : SLUMP) : 0) | (e.routT > G.gt ? ROUT : 0) | (e.line && e.kneelOne > 0.5 ? KNEEL : 0), e.elite || '',
+      (e.dead ? DEAD : 0) | (e.arm === 'sword' ? SWORD : 0) | (e.walking ? WALKING : 0) | (e.warbringer ? WARBRINGER : 0) | (e.champion || e.boss ? NAMED : 0) | (e.fireT > G.gt ? ALIGHT : 0) | (e.slump ? (e.slump < 1 ? SAG : SLUMP) : 0) | (e.routT > G.gt ? ROUT : 0) | (e.line && e.kneelOne > 0.5 ? KNEEL : 0) | (e.dead && e.reelT > 0 ? REEL : 0), e.elite || '',
       u.weaponArm ? r2(u.weaponArm.rotation.x) : 0, u.staff ? r2(u.staff.rotation.z) : 0,
       u.bodyMat ? u.bodyMat.emissive.getHex() : 0, u.bodyMat ? r2(u.bodyMat.emissiveIntensity) : 0,
       u.weaponArm ? r2(u.weaponArm.rotation.z) : 0, u.staff ? r2(u.staff.rotation.x) : 0,   // (the weapon's other axis: which line a guard or block covers)
@@ -223,7 +225,7 @@ function applyRec(e, rec){
   }
   const falls = dying(flags);
   if (falls && !e.dead){ burst(e.group.position, 0x888888, 6, 4, 3); duelWon(e); if (e.warbringer && !e.look){ bossDown(); noteTrophy('warbringer'); } }   // (the host's Warbringer down: this guest saves too, game/autosave.js; a finale boss's own 'down' does: boss/finale.js)   // (a duellist down: enemies/guardcue.js)
-  e.dead = falls;
+  e.dead = falls; e.reelT = falls && flags & REEL ? 1 : 0;   // (driven back on his feet before he goes: enemies/ragdoll.js)
   e.slump = flags & SLUMP ? 1 : flags & SAG ? FLUNG.slump.skilled : 0;   // down a wall (enemies/flung.js)
   const u = e.group.userData;
   // the weapon's pose is eased to between snapshots, as the body is (updatePuppets)
@@ -410,7 +412,8 @@ on('e', (m) => {
   for (const [nid, e] of byNid){
     if (seen.has(nid)) continue;
     const i = enemies.indexOf(e); if (i >= 0) enemies.splice(i, 1);
-    removeEnemy(e); byNid.delete(nid);
+    if (lies(e)) layDown(e); else removeEnemy(e);   // (a body is left where it fell, here too: enemies/fallen.js)
+    byNid.delete(nid);
   }
 });
 
@@ -466,9 +469,12 @@ export function updatePuppets(dt){
     stepHaul(e, dt);
     g.position.y = damp(g.position.y, e.haul ? Math.max(w.pos.y, (e.haul.floor ??= w.pos.y) + e.haul.y) : w.pos.y, 20, dt);   // (this hero's own takedown lifts it here at once, ahead of the host's word)
     g.position.z = damp(g.position.z, w.pos.z, 20, dt);
-    g.rotation.x += angDiff(g.rotation.x, w.rx) * (1 - Math.exp(-20 * dt));   // the short way round (an Ataru master's backflip wraps)
-    g.rotation.z = damp(g.rotation.z, w.rz, 20, dt);
-    g.rotation.y += angDiff(g.rotation.y, w.ry) * (1 - Math.exp(-20 * dt));
+    if (e.dead) g.quaternion.slerp(ARM_Q.setFromEuler(ARM_E.set(w.rx, w.ry, w.rz, g.rotation.order)), 1 - Math.exp(-20 * dt));   // (a limp body turns any way at all: the shortest turn, whole)
+    else {
+      g.rotation.x += angDiff(g.rotation.x, w.rx) * (1 - Math.exp(-20 * dt));   // the short way round (an Ataru master's backflip wraps)
+      g.rotation.z = damp(g.rotation.z, w.rz, 20, dt);
+      g.rotation.y += angDiff(g.rotation.y, w.ry) * (1 - Math.exp(-20 * dt));
+    }
     poseArm(e, g, dt);
     if (g.userData.eliteRing) g.userData.eliteRing.rotation.z += dt * 2.5;
     if (e.hpBar){
@@ -490,10 +496,11 @@ export function updatePuppets(dt){
     meetCut(e, dt);   // (this player's own cut, met on this screen: enemies/meet.js)
     flungPose(e, g, dt);
     if (e.kneels) e.kneelOne = clamp((e.kneelOne || 0) + clamp(e.knee - (e.kneelOne || 0), -dt * 6, dt * 5), 0, 1);
-    updateLegs(e, g, dt, e.legMode || (e.kneels && e.kneelOne > 0.02 ? 'off' : '') || flungLegs(e) || (e.dead || NO_FEET[e.state] ? 'off' : (e.t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));
+    updateLegs(e, g, dt, e.legMode || (e.kneels && e.kneelOne > 0.02 ? 'off' : '') || flungLegs(e) || (e.reelT > 0 ? 'ground' : e.dead || NO_FEET[e.state] ? 'off' : (e.t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));
     updateUpper(e, g, dt, null, e.upperMode || (e.dead || NO_FEET[e.state] ? 'off' : 'on'));   // breath, glances, the wind-up twist (enemies/upper.js)
     flowArms(e, dt);
     if (e.t.kit) gearArms(e, dt);
+    if (e.dead) ragGuest(e, dt, (e.state === 'ragdoll' || e.state === 'fade') && !(e.reelT > 0));   // gone limp, from the hips the host sends (enemies/ragdoll.js)
     defeatLife(e, g, dt);   // a felled foe: its knees, a droid's throes, the dropped blaster (enemies/defeat.js)
     updatePuppetDuel(e, dt);
     reactSpring(e, g, dt);   // ...and this frame's on again, over the pose
@@ -507,7 +514,7 @@ function poseArm(e, g, dt){
   const n = g.userData.staff || g.userData.weaponArm, w = e.want.arm;
   if (!n || !w || n.userData.cut) return;
   const k = e.armSet ? 1 - Math.exp(-32 * dt) : 1; e.armSet = true;
-  n.quaternion.slerp(ARM_Q.setFromEuler(ARM_E.set(w[0], w[1], w[2])), k);
+  n.quaternion.slerp(ARM_Q.setFromEuler(ARM_E.set(w[0], w[1], w[2], 'XYZ')), k);
 }
 /* A blow this player lands on a puppet plays here at once (enemies/damage.js netBlow): the body flashes, as the host's
    own foes do (ai.js), and rocks with the blow on the same spring, laid over the pose the host sends */

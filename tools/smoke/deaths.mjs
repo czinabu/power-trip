@@ -1,0 +1,95 @@
+#!/usr/bin/env node
+// HOW THEY FALL, on the BUILT game stepped by hand: whoever is felled goes limp and ends up lying flat on the floor, never curled on
+// his knees or propped off it; the body stays where it fell, out of the fight, up to a few at a time; and a co-op guest sees
+// the same, in the same place.
+// PART=solo or PART=shared runs one half · TYPES=grunt,brute narrows the first
+//   npm run build && npm run smoke:deaths
+import { launchSimBrowser } from '../sim-browser.mjs';
+import { steppedPage } from '../stepped-page.mjs';
+import { coopPair } from '../coop-pair.mjs';
+
+const errors = [], bad = [], PART = process.env.PART, N = 6;
+const need = (ok, why) => { if (!ok) bad.push(why); };
+// how a body lies: the highest of its hips and chest, and how far head and feet are apart (both for a man of ordinary size)
+const LIES = `window.LIES = e => { const S = e.rag; if (!S) return null; const p = S.p, y = GAME.fallen.floor(p[0]), far = i => S.free[i] ? 9 : p[2].distanceTo(p[i]) / S.s;
+  return { high: +((Math.max(p[0].y, S.free[1] ? -9 : p[1].y) - y) / S.s).toFixed(2), long: +(S.free[2] ? 9 : Math.max(far(13), far(14))).toFixed(2), still: S.still }; }`;
+
+async function solo(browser, types){
+  const page = await steppedPage(browser, 'jedi', errors);
+  await page.evaluate(LIES);
+  for (const type of types) for (const blow of ['shot', 'kick', 'cut', 'push']){
+    const R = await page.evaluate(([type, blow, N]) => {
+      const { G, player: h, enemies, fallen } = GAME, V = h.group.position.constructor;
+      G.sandboxGod = true; GAME.sandboxClear(); fallen.clear(); G.spawnQueue.length = 0;
+      const foes = [], step = () => { G.hitstop = 0; G.slowmo = 1; G.slowmoT = 0; T.step(1); };
+      for (let i = 0; i < N; i++){ GAME.spawnEnemy(type, new V((i % 3 - 1) * 6, 0, (i / 3 | 0) * 6 - 4)); const e = enemies.at(-1), p = e.group.position; e.aiHold = true; e.home = { x: p.x, z: p.z }; foes.push(e); }
+      h.group.position.set(0, 0, 22);
+      for (let i = 0; i < 300 && foes.some(e => e.state === 'spawn'); i++) step();
+      for (const e of foes){ e.state = 'chase'; e.group.rotation.set(0, Math.random() * 6.28, 0); }
+      for (let i = 0; i < 10; i++) step();
+      for (const e of foes){
+        const p = e.group.position, dir = new V(0, 0, -1), at = new V(p.x + 0.1, 1.45, p.z + 0.2); e.hp = 1; e.from = p.clone(); e.reach = 0;
+        if (blow === 'shot') GAME.damageEnemy(e, 40, dir, 4, false, false, { shot: true, at, zone: 1, cut: new V(0.4, 0, -1), fall: 'drop' });
+        else if (blow === 'kick') GAME.damageEnemy(e, 40, dir, 6, false, false, { launch: false, drop: true });
+        else if (blow === 'cut') GAME.damageEnemy(e, 40, dir, 6, false, false, { blade: true, shove: 4, at, zone: 1, cut: new V(1, -0.5, 0) });
+        else GAME.damageEnemy(e, 40, dir, 20, false, false, { power: 'push' });
+      }
+      for (let f = 0; f < 170; f++){ step(); for (const e of foes) e.reach = Math.max(e.reach, Math.hypot(e.group.position.x - e.from.x, e.group.position.z - e.from.z)); }
+      return foes.map(e => ({ ...LIES(e), reach: +e.reach.toFixed(1), left: !enemies.includes(e), there: !!e.group.parent }));
+    }, [type, blow, N]);
+    const what = `${type}, ${blow}: ${JSON.stringify(R)}`;
+    console.log(`${type} ${blow}: highest ${Math.max(...R.map(r => r.high))} m, shortest ${Math.min(...R.map(r => r.long))} m, furthest ${Math.max(...R.map(r => r.reach))} m`);
+    need(R.every(r => r.high != null && r.left) && R.filter(r => r.there).length >= 4, 'not left lying, out of the fight: ' + what);
+    need(R.filter(r => r.high > 0.45 || r.long < 1.1).length <= 1, 'not flat: ' + what);   // (one in six may come to rest over another)
+    need(blow === 'push' || R.every(r => r.reach < 4), 'thrown by a blow that throws nobody: ' + what);
+  }
+  if (types[0] === 'grunt'){
+    const C = await page.evaluate(() => {   // twenty more, a few at a time: no more than the most stay, none counts, the field is cleared
+      const { G, player: h, enemies, fallen } = GAME, V = h.group.position.constructor; GAME.sandboxClear(); fallen.clear();
+      const step = () => { G.hitstop = 0; G.slowmo = 1; G.slowmoT = 0; T.step(1); }; let most = 0;
+      for (let k = 0; k < 4; k++){
+        const foes = []; for (let i = 0; i < 5; i++){ GAME.spawnEnemy('grunt', new V(i * 2 - 4, 0, k * 2 - 4)); foes.push(enemies.at(-1)); }
+        for (let i = 0; i < 300 && foes.some(e => e.state === 'spawn'); i++) step();
+        for (const e of foes) GAME.damageEnemy(e, 9999, new V(0, 0, -1), 4, false, false, { launch: false, drop: true });
+        for (let i = 0; i < 170; i++) step();
+        most = Math.max(most, fallen.list.length);
+      }
+      for (let i = 0; i < 200; i++) step();
+      const cap = fallen.most(), kept = fallen.list.length; let t = 0; for (const F of fallen.list){ const S = F.e.rag; if (S && !S.still) t++; }
+      fallen.clear(); return { most, cap, kept, awake: t, after: fallen.list.length, foes: enemies.length };
+    });
+    console.log('twenty felled:', JSON.stringify(C));
+    need(C.kept > 0 && C.kept <= C.cap && C.awake === 0 && C.after === 0 && C.foes === 0, 'the fallen kept: ' + JSON.stringify(C));
+  }
+  await page.close();
+}
+async function shared(){
+  const pair = await coopPair({ port: +(process.env.PEER_PORT || 9118), errors, install: () => {
+    C.hold = () => { GAME.G.spawnQueue.length = 0; for (const e of GAME.enemies) if (!e.dead && e.state !== 'spawn' && e !== C.mine) GAME.damageEnemy(e, 99999, null, 0, false, false, { launch: false }); };
+    C.bring = (type) => { const p = C.P().clone(); p.set(0, 0, 9.5); GAME.spawnEnemy(type, p); const e = C.mine = GAME.enemies.at(-1); e.maxHp = e.hp = 5000; return e.nid; };
+  } });
+  try {
+    await pair.start('refuge', 0, ['jedi', 'jedi']);
+    const { host, guest, until, each } = pair;
+    await each(host, '() => { C.hold(); C.put(9, 8); }'); await each(guest, '() => { C.put(-6, 8); }');
+    for (const p of [host, guest]) await p.evaluate(LIES);
+    for (const type of ['grunt', 'blaster']){
+      const id = await host.evaluate(t => C.bring(t), type);
+      await until(guest, `C.foe(${JSON.stringify(id)}) && C.foe(${JSON.stringify(id)}).state !== 'spawn'`, 15, 'the foe on the guest\'s screen'); await guest.waitForTimeout(400);
+      await guest.evaluate(id => { C.saw = C.foe(id); }, id);
+      await host.evaluate(() => { const e = C.mine, V = e.group.position.constructor; e.hp = 1; GAME.damageEnemy(e, 40, new V(0, 0, -1), 4, false, false, { launch: false, drop: true }); });
+      await host.waitForTimeout(4500);
+      const look = p => p.evaluate(host => { const e = host ? C.mine : C.saw, q = e.rag && e.rag.p[0]; return { dead: e.dead, ...LIES(e), at: q ? [+q.x.toFixed(2), +q.z.toFixed(2)] : null, there: !!e.group.parent, kept: GAME.fallen.list.some(F => F.e === e) }; }, p === host);
+      const [a, b] = [await look(host), await look(guest)]; console.log('co-op', type, JSON.stringify({ host: a, guest: b }));
+      need(a.at && b.at && a.kept && b.kept && b.there && b.high < 0.5 && b.long > 1, `the guest's screen, ${type}: ${JSON.stringify({ a, b })}`);
+      need(a.at && b.at && Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) < 0.6, `not in the same place, ${type}: ${JSON.stringify({ a, b })}`);
+    }
+  } finally { await pair.close(); }
+}
+const T = (process.env.TYPES || 'grunt,blaster,brute,duelist').split(','), half = Math.ceil(T.length / 2);
+const browser = PART === 'shared' ? null : await launchSimBrowser();
+try { await Promise.all([PART !== 'solo' && shared(), ...(browser ? [T.slice(0, half), T.slice(half)].filter(t => t.length).map(t => solo(browser, t)) : [])]); }
+catch (e){ bad.push(e.message); } finally { if (browser) await browser.close(); }
+if (errors.length) bad.push('page errors: ' + errors.slice(0, 3).join('\n'));
+if (bad.length){ console.error('FAILED\n' + bad.join('\n')); process.exit(1); }
+console.log('deaths: ok'); process.exit(0);

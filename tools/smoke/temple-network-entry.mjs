@@ -28,12 +28,13 @@ try{
   await page.evaluate(()=>{GAME.gfx.composer.render=()=>{};GAME.gfx.renderer.render=()=>{};});
   await click('#hero-jedi'); await click('#mode-temple'); await click('#goText'); await inHub(); await frames(.5);
   const initial=await pose(); check(initial.linked && initial.wing==='hall' && await page.evaluate(()=>GAME.G.templeStream==='full'),'real menu enters linked Hall');
-  // Full area map is the real joint scene: active and adjacent authored stations
+  // The full map shows one room close up; picked in turn on its plan, every room's authored stations
   // must be clickable at their scene positions, not at each room-local origin.
   await page.keyboard.press('m'); await page.waitForSelector('#zonemap.open');
-  const marks=await page.evaluate(()=>{const expect=Object.entries(GAME.hub.wings).filter(([w])=>GAME.shared.templeRooms.rooms[w]).flatMap(([w,W])=>W.stations.map(s=>({name:s.name,...GAME.hub.point(w,s.x,s.z)})));const actual=[...document.querySelectorAll('#zonemap .zm-spot')].map(e=>({name:e.querySelector('b').textContent,x:+e.dataset.px,z:+e.dataset.pz}));return {expect,actual};});
+  const marks=await page.evaluate(()=>{const expect=Object.entries(GAME.hub.wings).filter(([w])=>GAME.shared.templeRooms.rooms[w]).flatMap(([w,W])=>W.stations.map(s=>({name:s.name,...GAME.hub.point(w,s.x,s.z)})));const same=t=>t.replace(/^THE /i,'').toUpperCase(),actual=[];for(const w of Object.keys(GAME.shared.templeRooms.rooms)){document.querySelector('#zonemap .hm-wing[data-w="'+w+'"]').click();for(const e of document.querySelectorAll('#zonemap .zm-spot'))actual.push({name:same(e.querySelector('b').textContent),x:+e.dataset.px,z:+e.dataset.pz});}for(const m of expect)m.name=same(m.name);return {expect,actual};});
   check(marks.expect.length>=20 && marks.expect.every(a=>marks.actual.some(b=>a.name===b.name && near(a,b,.001))), 'full area map marks all seven rooms in world coordinates');
   const target=marks.expect.find(m=>m.name==='ARCHIVE TERMINAL');
+  await click('#zonemap .hm-wing[data-w="archives"]');
   await page.locator('#zonemap .zm-spot').filter({hasText:target.name}).first().evaluate(el=>el.click());
   const pin=await page.evaluate(()=>{const p=GAME.zoneMap.info().areaPin;return p?{x:p.x,z:p.z}:null;});
   check(pin && near(pin,target,.001),'clicking cold Archives station pins its actual world spot');

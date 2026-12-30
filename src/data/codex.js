@@ -102,7 +102,7 @@ const TROOPS = [
     beat: ['Read its guard and aim your cuts at the open side', 'Sidestep its overheads and thrusts, or back out of its last cut: when it misses, your next cut lands', 'Switch to the form that counters its own: the tag shows ▲ when you have it'] },
 ].map(e => ({ ...e, tab: 'troops', kind: 'type' }));
 
-// THE SIDES: the same troops in six uniforms, and six ways of fighting
+// THE SIDES: the same troops in other uniforms, each with a way of fighting
 const SIDES = [
   { side: 'empire', kicker: 'ORDERS AND NUMBERS',
     lore: 'Drilled troops with an officer behind them. Without him they are only men with rifles.',
@@ -128,6 +128,10 @@ const SIDES = [
     lore: 'Raiders off the salt flats of Orvane. Somebody pays them well, and in new coin.',
     watch: ['A shout, and the whole crowd comes at you together', 'The one ringed in gold is after your pack: he grabs it and runs', 'Hurt badly enough, their captain bolts, and they all go with him'],
     beat: ['Hit the one in gold on his way in, or PARRY his hand', 'Run him down or shoot him: he drops what he took, and it mends you', 'Go for the captain. His nerve goes long before his health does'] },
+  { side: 'trapper', kicker: 'THEY WANT YOU ALIVE',
+    lore: 'Hunters from the high forest of Thane, paid by the head and not particular whose.',
+    watch: ['One swings a net round his head: the ring on the ground is where it lands', 'Caught, your feet are stuck and your hands are not', 'Their leader whistles, and two hounds come out of the trees'],
+    beat: ['Step out of the ring, or stand among them and let the net have one of his own', 'Netted, keep swinging or shooting: every blow tears it', 'Hit the leader while he whistles, or drop him after: his hounds turn on the rest'] },
 ].map(e => { const f = FACTIONS.find(o => o.key === e.side); return { id: 'side-' + e.side, name: f.name, look: f.look, ...e, tab: 'sides', kind: 'side' }; });
 
 /* the form counter (data/foe-forms.js): which family of forms beats a duellist's form, as a codex line */

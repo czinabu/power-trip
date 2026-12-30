@@ -36,6 +36,16 @@ Troopers move with the hero's ground handling and legs, so they read as people r
   pursuit quarry) gets real footwork. The prowl round the ring is the captured walk; the charge is a run. Standing,
   feet stay put and step when the body moves or turns off them. Each foot stands on what is under it and the hips
   sink to the lower one; the body bobs with the stride and leans with acceleration.
+- **A felled foe goes limp** (`enemies/ragdoll.js`, tunables `RAG` in `data/ragdoll.js`): fifteen points held apart by its
+  own bones, let go with the blow's speed and its own. Its knees give, it goes the way it was struck, and comes to rest on
+  whatever is under it. `ragStep` moves the points and puts the root at the hips; anything else may go on moving
+  `e.group` or `e.vel` and the points follow; `ragPose` turns the joints last of all. A cut's own beat
+  (`enemies/defeat.js`: the legs left standing, the reel off a lost arm) comes first. Final bosses, beasts, riders and a
+  body left sitting against a wall don't use it. The joints may never add speed, or a folded body throws itself about.
+- **Bodies stay** (`enemies/fallen.js`, `FALLEN`): a second and a half after it is down a foe leaves `enemies`, so nothing
+  aims at it, counts it or walks round it, but its body lies there. At most 4, 8 or 12 of them by graphics quality; the
+  oldest go first, out of sight if they can. A scene, the hub or a new arena clears them. In co-op the host sends where
+  the hips go and each guest's copy falls round them. Tests: `npm run smoke:deaths`; films: `tools/shots/deaths.mjs`.
 - Jet troopers and leaps hang their legs; knockdowns, ragdolls and get-ups let them go straight.
 - Bosses (`boss/boss.js`, `BOSS_GAIT` in `data/bosses.js`) use the same legs, sized for their 1.4x body (`legScale`).
   They are heavy: slower accel and brake, a slower turn while walking up (his attacks still aim as before), a long pivot,
@@ -372,11 +382,12 @@ duellists and bosses never take part, nor does a foe a mission has given somethi
 | **The Turned** | One goes down on a knee and covers while others run to a new place round you. A man down is picked up by a brother | Rush the one kneeling, and the runners are caught in the open. Finish the man down, or hit the brother over him | The nearest takes command. When that one falls too, the line breaks |
 | **The Drill** | They step on one beat, form a rank, level together and fire down the line on a count that speeds up | Put any one of the rank down, or out of line, and the count breaks. Send the bolts back. Keep moving, and change direction as it speeds up | Every droid near the one with the antenna shuts down for three seconds |
 | **The Pirates** | They stand and jeer, then all rush in at once. The one ringed in gold makes for your pack: his grab takes some of your health, and he runs with it | Parry, block or step out of the grab. Hurt him as he runs and he drops it, which mends you. Go for the captain: badly hurt, he runs | His nerve goes before he does. When he runs, everybody near him runs |
+| **The Trappers** | They mean to take you alive. One swings a net round his head and throws it at the ring on the ground: whoever stands there is caught. The one in charge whistles two hounds out of the trees | Step out of the ring, or leave one of them standing in it: their nets hold their own men too. Caught, strike to cut yourself loose. Hit the one whistling and no hounds come | His hounds turn on everybody he worked with |
 
 - **Duellists:** a side's group moves wait while a hero is in a duel, so a side with a way is never sent extra duellists for a Jedi, only
   pikes (`LEAN` in `src/data/lineups.js`, docs/level-design.md "Who comes for whom").
 - **The code:** `src/enemies/ways.js` runs before the foes think, once a frame and for each hero: it gathers who can take part
-  and hands them to their side (`src/enemies/ways/purge.js`, `choir.js`, `turned.js`, `drill.js`, `pirate.js`). `ai.js` asks it how a side
+  and hands them to their side (`src/enemies/ways/purge.js`, `choir.js`, `turned.js`, `drill.js`, `pirate.js`, `trapper.js`). `ai.js` asks it how a side
   carries itself between its moves (`habit`: its ring, its pace, whether it takes cover).
 - **Modes:** a foe's part in it is one letter and a number (`e.wm`, `e.wa`, listed at the top of each side's file). The host sets
   them, a co-op guest is sent them with the foe (`net/foes.js`), and every screen draws the pose, the lights, the shouts and
@@ -388,7 +399,7 @@ duellists and bosses never take part, nor does a foe a mission has given somethi
   stand at the goal with them close by.
 - **With a squad beside you:** foes busy with a squadmate can be called into it (picked last), and the pause between one move
   and the next is longer for each squadmate standing near you (`WITH_SQUAD`).
-- **How hard they are:** in scripted fights against the same ten foes, no side costs a Jedi more health than the Empire does (the Pirates came later and are not measured yet).
+- **How hard they are:** in scripted fights against the same ten foes, no side costs a Jedi more health than the Empire does (the Pirates and the Trappers came later and are not measured yet).
   A trooper with a squad who answers what a side does loses about what the Empire takes from him; one who ignores the
   Turned or the Choir loses about a third more. Measure again after changing a number.
 - **Trying one:** the sandbox's SIDE pick, or `GAME.sides.set('choir')` in the console before anything comes in.

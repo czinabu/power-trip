@@ -37,6 +37,7 @@ import { groundRing } from '../fx/ink.js';
 import { spawnGroundShock } from '../fx/vfx.js';
 import { hooks } from '../net/run.js';
 
+export const CRASH = { on: null };   // (e, x, z): a greathorn has just run into something solid, there (game/thane-hunt.js)
 const P = {   // the poses (beasts/pose.js): only what differs from standing easy
   easy: {}, eat: { neck: 0.95, head: 0.45, wag: 1.4 }, look: { neck: -0.18, wag: 0.4 }, prowl: { low: 0.22, neck: 0.25, head: -0.2, jaw: 0.12, wag: 0.3 },
   run: { neck: 0.1, tail: 0.3 }, flee: { neck: 0.15, low: 0.1, tail: -0.7 },
@@ -69,6 +70,8 @@ const WINDS = { coil: 1, bite: 1, paw: 1, charge: 1, toss: 1, swipe: 1, slam: 1 
 /* ---------- who it is after ---------- */
 const packOf = (e) => enemies.filter(o => !o.dead && o.t === e.t && o.pack === e.pack);
 const fair = (o) => !o.dead && !o.converted && o.state !== 'spawn' && !o.t.beast && !o.t.fly && !o.champion && !o.fin && !o.warbringer && !o.yielding && o.ward == null && !o.dmgRule && !o.veil;
+// a trapper's own (enemies/ways/trapper.js): while he is up it goes for heroes and theirs, and leaves his people be
+const led = (e) => !!e.solo || (!!e.master && !e.master.dead);   // (solo: it has eyes for a hero and nobody else, game/thane-hunt.js)
 const alive = (T) => !!T && (T.kind === 'hero' ? huntable(T.o) : T.kind === 'ally' ? T.o.hp > 0 && T.o.state !== 'down' && allies.includes(T.o) : fair(T.o) && enemies.includes(T.o));
 const soothed = (e) => (e.sootheT || 0) > G.gt;
 const as = (kind, o) => ({ kind, o, pos: kind === 'hero' ? o.pos : o.group.position, r: 0.45 });
@@ -87,12 +90,12 @@ function pick(e, sight, from = e.group.position){
     for (const p of players) if (huntable(p)) see('hero', p, p.pos, WILD.hero);
     for (const a of allies) if (a.hp > 0 && a.state !== 'down' && !a.held && !a.up) see('ally', a, a.group.position, WILD.hero * 0.5);
   }
-  for (const o of enemies) if (fair(o)) see('foe', o, o.group.position, 0);
+  if (!led(e)) for (const o of enemies) if (fair(o)) see('foe', o, o.group.position, 0);
   return best ? as(best, who) : null;
 }
 /* somebody did this to it: remember him (beasts/hurt.js) */
 export function wrong(e, kind, o){
-  const M = mind(e);
+  const M = mind(e); if (kind !== 'foe' && e.freed) return; if (kind === 'foe' && led(e)) return;   // (one let out of a cage knows who did it)
   if (kind !== 'foe') e.sootheT = 0;
   M.grudge = o; M.grudgeT = G.gt; M.mad = G.gt; M.look = 0;
   if (e.t.body !== 'hound' && (!M.tgt || M.tgt.o !== o) && !BUSY[M.do] && o) M.tgt = as(kind, o);
@@ -282,7 +285,7 @@ const DO = {
     if (wall && wall.h - p.y > 1.1){
       M.v.x = -M.dir.x * 4; M.v.z = -M.dir.z * 4; set(M, 'daze', e.t.k.daze); e.openUntil = G.gt + e.t.k.daze; G.shake = Math.max(G.shake, 0.55);
       burst(V3(nx, p.y + 1.3, nz), 0xb8ac98, 22, 10, 6); groundRing(V3(nx, p.y + 0.05, nz), 0xcbb894, 5, 0.4, 0.8); S.beast(e, 'crash');
-      damageEnemy(e, C.wall, null, 0, false, false, { ally: true, wild: true, self: true });
+      damageEnemy(e, C.wall, null, 0, false, false, { ally: true, wild: true, self: true }); if (CRASH.on) CRASH.on(e, nx, nz);
       return;
     }
     if (M.t <= 0 || M.run > C.len || Math.abs(nx) > h || Math.abs(nz) > hz) set(M, 'skid', 0.7);

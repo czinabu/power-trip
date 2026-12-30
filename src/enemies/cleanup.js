@@ -24,6 +24,10 @@ export function hideIndicators(e){
 // take a foe off the field: its body and every overlay it owns (the caller drops it from `enemies`)
 export function removeEnemy(e){
   scene.remove(e.group);
+  stripEnemy(e);
+}
+// everything of its own but the body, which may be left lying (enemies/fallen.js)
+export function stripEnemy(e){
   if (e.saddle && e.saddle.bike) e.saddle.bike.drop();   // (and the speeder under him: speeder/riders.js)
   if (e.raid && e.raid.deck){ manGone(e); e.raid = null; }   // (one of a war skiff's crew: speeder/war-skiff.js)
   if (e.raid){ e.raid.b.drop(); breakTrail(e.raid.who); e.raid = null; }   // (or in open country: speeder/raiders.js)

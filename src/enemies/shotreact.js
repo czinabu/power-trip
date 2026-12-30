@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { partsOf } from './bodyshape.js';
 import { SHOT_HIT, SHOT_FALLS, THROW } from '../data/gun-weight.js';
 import { rand } from '../utils.js';
+import { reelMaybe } from './ragdoll.js';
 
 const _l = new THREE.Vector3();
 export function shotOpts(e, b, hit){
@@ -35,6 +36,7 @@ export function shotFall(e, d, fall){
     return true;
   }
   e.crumple = back ? 'front' : 'back';
+  if (fall === 'drop') reelMaybe(e, x, z);   // (now and then a step or two back first: enemies/ragdoll.js)
   const s = fall === 'jerk' ? 2.4 : 1.5;
   e.vel.set(x * s, 1, z * s);
   e.crumpleYaw = fall === 'jerk' ? rand(1.4, 2.4) * (Math.random() < 0.5 ? -1 : 1) : rand(-0.4, 0.4);

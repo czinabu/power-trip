@@ -116,7 +116,7 @@ try{
   req(visited.size===7,'all seven wings accessible and actual station interactions verified');
   // Whole area map, every primary station's authored point, not a duplicate local marker.
   await page.keyboard.press('m');req(await wait(()=>document.getElementById('zonemap').classList.contains('open'),null,4000),'real world map opens');
-  const marks=await page.evaluate(ids=>{const expected=Object.entries(ids).map(([w,id])=>{const s=GAME.hub.wings[w].stations.find(s=>s.id===id);return {name:s.name,...GAME.hub.point(w,s.x,s.z)};});const actual=[...document.querySelectorAll('#zonemap .zm-spot')].map(e=>({name:e.querySelector('b')?.textContent,x:+e.dataset.px,z:+e.dataset.pz}));return {expected,actual};},ids);
+  const marks=await page.evaluate(ids=>{const same=t=>t.replace(/^THE /i,'').toUpperCase(),expected=Object.entries(ids).map(([w,id])=>{const s=GAME.hub.wings[w].stations.find(s=>s.id===id);return {name:same(s.name),...GAME.hub.point(w,s.x,s.z)};});const actual=[];for(const w of Object.keys(ids)){document.querySelector('#zonemap .hm-wing[data-w="'+w+'"]').click();for(const e of document.querySelectorAll('#zonemap .zm-spot'))actual.push({name:same(e.querySelector('b').textContent),x:+e.dataset.px,z:+e.dataset.pz});}return {expected,actual};},ids);
   req(marks.expected.every(a=>marks.actual.some(b=>a.name===b.name&&Math.hypot(a.x-b.x,a.z-b.z)<.001)),'all seven map station marks are actual world coordinates',marks);
   await page.locator('#zonemap [data-x]').click();
  }

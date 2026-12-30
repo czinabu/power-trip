@@ -14,7 +14,7 @@ import { svgIcon } from './icons.js';
 import { nice } from './hub-cards.js';
 
 const PICS = import.meta.glob('../assets/hub/*.webp', { eager: true, query: '?inline', import: 'default' });
-const pic = (level) => PICS['../assets/hub/' + level.layout + '.webp'];
+export const roomPic = (level) => PICS['../assets/hub/' + level.layout + '.webp'];
 
 const GAP = 9;      // metres of passage between two rooms (their walls are in their pictures)
 const DOOR = 9;     // ...and how wide it is
@@ -83,8 +83,9 @@ const pc = (v) => (+v.toFixed(3)) + '%';
 const put = (x, y, w, h) => 'left:' + pc(x) + ';top:' + pc(y) + (w == null ? '' : ';width:' + pc(w) + ';height:' + pc(h));
 
 /* the map's markup: `here` the room you're in, `me` { x, z, yaw } where you stand and the way you face, `who(id)` the party
-   members in a room, `idx(id)` the panel's option index for a room's button */
-export function mapHTML(Hb, here, me, who, idx){
+   members in a room, `idx(id)` the panel's option index for a room's button; `short` the rooms' short names, for the small
+   plan beside a room on M (ui/area-map.js) */
+export function mapHTML(Hb, here, me, who, idx, short = false){
   const L = mapLayout(Hb);
   let out = '';
   for (const { a, b, ramp } of L.links){   // the passages, from wall to wall
@@ -101,13 +102,13 @@ export function mapHTML(Hb, here, me, who, idx){
       '<span class="hm-way" style="' + put((x + (ox ? 0 : DOOR * 0.8) - L.x0) / L.w * 100, (z - L.z0) / L.h * 100) + '">' + esc(nice(o.short)) + '</span>';
   }
   for (const id of Hb.order){
-    const Wg = Hb.wings[id], b = L.box(id), isHere = id === here, names = who(id), src = pic(Wg.level);
+    const Wg = Hb.wings[id], b = L.box(id), isHere = id === here, names = who(id), src = roomPic(Wg.level);
     const inRoom = (x, z) => { const s = L.spot(id, x, z); return put((s.x - b.x) / b.w * 100, (s.y - b.y) / b.h * 100); };
     out += '<div class="hm-wing' + (isHere ? ' here' : '') + '" data-w="' + id + '"' + (isHere ? '' : ' data-i="' + idx(id) + '"') + ' style="' + put(b.x, b.y, b.w, b.h) + '">' +
       (src ? '<img class="hm-pic" alt="" draggable="false" src="' + src + '">' : '') +
       mapStations(Wg).map(s => '<i class="hm-st" style="' + inRoom(s.x, s.z) + '">' + stationIcon(s) + '</i>').join('') +
       (isHere ? '<i class="hm-you" style="' + inRoom(me.x, me.z) + ';transform:rotate(' + Math.round((Math.PI - me.yaw) * 180 / Math.PI) + 'deg)"></i>' : '') +
-      '<span class="hm-plate"><b class="hm-n">' + esc(nice(Wg.name.replace(/^THE /, ''))) + '</b>' + (names.length ? '<span class="hm-who">' + names.map(esc).join(', ') + '</span>' : '') + '</span></div>';
+      '<span class="hm-plate"><b class="hm-n">' + esc(nice((short && Wg.short || Wg.name).replace(/^THE /, ''))) + '</b>' + (names.length ? '<span class="hm-who">' + names.map(esc).join(', ') + '</span>' : '') + '</span></div>';
   }
   const floor = FLOOR[Hb.wings[Hb.start].level.layout.slice(0, 2)] || '#888';
   return '<div class="hm-map" style="aspect-ratio:' + L.w.toFixed(1) + '/' + L.h.toFixed(1) + ';--hm-r:' + (L.w / L.h).toFixed(3) + ';--hm-floor:' + floor + '">' + out + '</div>';

@@ -55,7 +55,8 @@ async function run(hero){
     talk('chains'); ok(quest() && quest().id === 'chains', 'chains: begun'); ok(V().tow && V().tow.kind === 'brush', 'a brush behind the speeder');
     const L = raid.trail().line; mount(L[0][0], L[0][1], 3.4); let hunters = false; for (let i = 2; i < L.length && step() === 0; i += 3){ rideTo(L[i][0], L[i][1], 3, 4); hunters ||= enemies.some(e => e.raid); } clear(); for (let n = 0; n < 40 && step() === 0; n++) rideTo(marks()[0].x, marks()[0].z, 5, 4);
     ok(step() === 1 && hunters, 'the trail is brushed out, and somebody came looking'); ok(!V().tow, 'the brush is gone'); clear(); free.off(); go(0.4);
-    put(-336, -222); go(1.5); ok(standing('chains').length === 6, 'the yard is held'); kill(standing('chains')); go(1); for (let n = 0; n < 8 && step() === 2; n++){ const m = marks()[0]; put(m.x + 0.8, m.z); press('f'); } ok(step() === 3, 'the coils are out'); talk('chains'); go(3); ok(at('chains').done, 'chains: finished');
+    put(-336, -222); go(1.5); { const n = enemies.filter(e => e.zq === 'chains').length; ok(n === 6, `the yard is held (${n} of 6)`); }   // (all who came: the trooper's squad may have shot one by now)
+     kill(standing('chains')); go(1); for (let n = 0; n < 8 && step() === 2; n++){ const m = marks()[0]; put(m.x + 0.8, m.z); press('f'); } ok(step() === 3, 'the coils are out'); talk('chains'); go(3); ok(at('chains').done, 'chains: finished');
     // ---- the last trail ----
     ok(at('crust').waits, 'one of the three is not enough'); GAME.zone.note('quests', 'widow'); go(0.2); ok(!at('crust').waits, 'two are');
     talk('crust'); ok(quest() && quest().id === 'crust' && V().tow && V().tow.kind === 'sled', 'crust: begun, with a loaded sled');

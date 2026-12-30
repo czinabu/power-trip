@@ -9,22 +9,22 @@ import { steppedPage } from '../stepped-page.mjs';
 import { coopPair } from '../coop-pair.mjs';
 
 const errors = [], rows = [], PART = process.env.PART;
-// a guest kicks the host's foes: what the host sees become of them
+// a guest kicks the host's foes: what the host sees become of them (on level floor: from z 11 on there are steps, and a foe backing up them isn't thrown)
 async function shared(){
   const pair = await coopPair({ port: +(process.env.PEER_PORT || 9094), errors, install: () => {
     C.hold = () => { GAME.G.spawnQueue.length = 0; for (const e of GAME.enemies) if (!e.dead && e.state !== 'spawn' && e !== C.mine) GAME.damageEnemy(e, 99999, null, 0, false, false, { launch: false }); };
-    C.bring = (type, hp) => { const p = C.P().clone(); p.set(0, 0, 9.5); GAME.spawnEnemy(type, p); const e = C.mine = GAME.enemies.at(-1); e.maxHp = 5000; e.hp = hp; C.saw = null; return e.nid; };
+    C.bring = (type, hp) => { const p = C.P().clone(); p.set(0, 0, 2.5); GAME.spawnEnemy(type, p); const e = C.mine = GAME.enemies.at(-1); e.maxHp = 5000; e.hp = hp; C.saw = null; return e.nid; };
     C.watch = () => { const e = C.mine, p = e.group.position; e.stunT = 0; C.saw = { hp: e.hp, x: p.x, z: p.z, far: 0, up: 0, states: [] }; };
-    C.look2 = () => { C.hold(); const e = C.mine, w = C.saw; if (!e) return; if (!w){ if (!e.dead && e.state !== 'spawn' && e.state !== 'lock'){ e.stunT = 9; e.group.position.set(0, 0, 9.5); } return; }
+    C.look2 = () => { C.hold(); const e = C.mine, w = C.saw; if (!e) return; if (!w){ if (!e.dead && e.state !== 'spawn' && e.state !== 'lock'){ e.stunT = 9; e.group.position.set(0, 0, 2.5); } return; }
       const p = e.group.position; w.own = w.own || !e.dead && w.states.length > 1 && /chase|windup|strike/.test(e.state); if (!w.own) w.far = Math.max(w.far, Math.hypot(p.x - w.x, p.z - w.z)); w.up = Math.max(w.up, e.rag ? e.rag.p[0].y - e.rag.s * 0.96 : p.y);   // (a limp body at its hips, as below)
       if (w.states.at(-1) !== e.state) w.states.push(e.state); };
   } });
   try {
     await pair.start('refuge', 0, ['jedi', 'jedi']);
     const { host, guest, until, each } = pair;
-    await each(host, '() => { C.look2(); C.put(9, 8); }');
+    await each(host, '() => { C.look2(); C.put(9, 1); }');
     for (const [what, type, hp, lock] of [['a guest\'s killing kick', 'grunt', 1], ['a guest\'s kick out of a lock', 'acolyte', 4000, true]]){
-      await each(guest, '() => { C.put(0, 8); C.look({ x: 0, z: 20 }); GAME.player.stam = 999; }');
+      await each(guest, '() => { C.put(0, 1); C.look({ x: 0, z: 20 }); GAME.player.stam = 999; }');
       const id = await host.evaluate(([t, h]) => C.bring(t, h), [type, hp]);
       await until(guest, `C.foe(${JSON.stringify(id)}) && C.foe(${JSON.stringify(id)}).state !== 'spawn'`, 15, 'the foe on the guest\'s screen'); await guest.waitForTimeout(400);
       if (lock){ await guest.evaluate((id) => { C.each = null; if (!GAME.duel.startLock(C.foe(id), 'mid')) throw new Error('no lock'); }, id); await until(host, `C.foe(${JSON.stringify(id)}).state === 'lock'`, 5, 'the lock on the host'); }

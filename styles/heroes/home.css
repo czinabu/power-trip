@@ -116,6 +116,7 @@ body.pad-ps .mb-k[data-k="prev"]::before{content:'L1'} body.pad-ps .mb-k[data-k=
 /* the ready step: what you picked, how hard, and BEGIN */
 #overlay.st-menu .hero-lab{display:none}
 #heroslot:empty{display:none}
+#overlay.st-menu.six-pick #heroslot{display:none}   /* CROSSED OUT: you play Six, whoever is in hand */
 #overlay.st-menu.step-hero #setup{margin-top:0}
 .step-head{gap:16px;margin-bottom:8px}
 #overlay:is(.st-menu,.vpicking) .step-head .step-back{padding:10px 14px;font-size:14px}
@@ -359,7 +360,7 @@ body:not(.pad-ps) .cz-parts .pg-ps,body.pad-ps .cz-parts .pg-xb{display:none}
   #overlay.st-menu .build-ver{display:none!important}
   #overlay:is(.st-menu,.vpicking) #modeselect .modeopt .mt{font-size:16px}
   #overlay:is(.st-menu,.vpicking) #modeselect .modeopt{padding:11px 10px}
-  #modeselect>.m3{grid-column:span 3} #modeselect>#mode-gate{grid-column:1 / -1}
+  #modeselect>.m3{grid-column:span 3}
   /* the customizer: the hero over the top half, the rows under them */
   [data-hero] #overlay.st-menu.customizing::before{top:46vh;background:var(--hx-paper-solid);opacity:1}
   #overlay.st-menu.customizing .ov-inner{padding-top:calc(46vh + 10px);padding-bottom:26px}

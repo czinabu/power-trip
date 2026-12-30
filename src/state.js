@@ -131,6 +131,10 @@ export const G = {
    ({ jedi, mando, trooper }), falling back to the Mando's for a trooper entry not written yet. */
 export const isMando = (h = G.hero) => h === 'mando';
 export const isTrooper = (h = G.hero) => h === 'trooper';
+// CROSSED OUT, the story from the Sith side, is being played: Six, on the Jedi's body (data/campaign-six.js). What Six earns is kept
+// apart from the Jedi's own (game/profile.js, practice.js, equipped.js: `recordOf`), so neither changes the other
+export const sixRun = () => G.storyHero === 'six' && G.chapter >= 0 && G.mode !== 'menu';
+export const recordOf = (h = G.hero) => h === 'jedi' && sixRun() ? 'six' : h;
 export const isGunner = (h = G.hero) => h === 'mando' || h === 'trooper';
 // THE JETPACK is earned: the Armorer forges it at the close of Act I (data/store.js MANDO_AUTO 'jet1'). Until then the
 // Mando fights on his feet (jet tier 0: no pack on his back, no fuel, no flight). ownsPack: this run holds it, whatever

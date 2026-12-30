@@ -12,9 +12,10 @@ import { JEDI_CHOICES } from '../data/campaign-jedi.js';
 import { TROOPER_CHOICES } from '../data/campaign-trooper.js';
 import { GATE_CHOICES } from '../data/campaign-gate.js';
 import { MANDO_CHOICES } from '../data/campaign-mando.js';
+import { SIX_CHOICES } from '../data/campaign-six.js';
 import { CHOICE_WEIGHT } from '../data/alignment.js';
 
-const CHOICES = { jedi: JEDI_CHOICES, mando: MANDO_CHOICES, trooper: TROOPER_CHOICES, gate: GATE_CHOICES };
+const CHOICES = { jedi: JEDI_CHOICES, mando: MANDO_CHOICES, trooper: TROOPER_CHOICES, gate: GATE_CHOICES, six: SIX_CHOICES };
 
 // the answer to a choice so far: before it's made (or on a save from before it was asked), the choice's `default`
 const CHOICE = {};

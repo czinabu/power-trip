@@ -3,7 +3,7 @@
 // puts Tavi on the field instead of you, says what they say to themselves, and is the one thing you can still do for them: if
 // you taught them to hold on, they do, once.
 
-import { G, shared } from '../state.js';
+import { G, shared, sixRun } from '../state.js';
 import { rebuildPlayerModel, setPlayAs } from '../player/mesh.js';
 import { applySaberGrip } from '../player/model/weapons.js';
 import { heldGrip, bladeColor } from '../player/helpers.js';
@@ -32,9 +32,9 @@ const say = (lines) => comms(lines.map(([who, line]) => ({ who, say: line })), {
 /* a level starts (game/flow.js startLevel, before the hero is dressed): Tavi's own body for the trial, Six's for theirs (data/six.js),
    and yours for everything else */
 export function dressAs(level){
-  const as = G.hero === 'jedi' && level && level.as || null, on = as === 'tavi', six = as === 'six' ? SIX.twelve : null;
+  const as = G.hero === 'jedi' && level && (level.as || (sixRun() ? 'grown' : null)) || null, on = as === 'tavi', six = as === 'six' ? SIX.twelve : as === 'grown' ? SIX.grown : null;   // (all of CROSSED OUT is Six: at twelve where a level says so, grown everywhere else)
   if (as === T.as) return;
-  T.as = as; shared.child = !!six; player.group.scale.setScalar(six ? six.scale : 1);
+  T.as = as; shared.child = as === 'six'; player.group.scale.setScalar(six ? six.scale : 1);
   T.on = on; T.run = -1; T.begun = false; T.left = on ? lessonsKnown().slice(0, 3) : []; if (shared.tavi === HOOK) shared.tavi = null;
   const look = wearLook('jedi', HERO_LOOKS['TAVI 2']);
   setPlayAs(on ? { jedi: { ...look.jedi, wear: 0.4, saber: padawanBlade() } } : six ? six.look : null);

@@ -56,6 +56,7 @@ export const HAND_WORDS = {
   hold: { jedi: 'PULL', mando: 'PULL', trooper: 'PULL' },
   bucket: { jedi: 'PICK IT UP', mando: 'PICK IT UP', trooper: 'PICK IT UP' },
   lightlamp: { jedi: 'LIGHT THE LAMP' }, markwall: { jedi: 'MARK THE WALL' }, gosleep: { jedi: 'GO TO SLEEP' }, coverlamp: { jedi: 'COVER THE LAMP' }, lookout: { jedi: 'LOOK OUTSIDE' }, tellname: { jedi: 'TELL HIM' },   // (Six: data/the-lamp.js)
+  openbook: { jedi: 'OPEN THE BOOK' },   // (Six: data/other-door.js)
   look: { jedi: 'LOOK', mando: 'LOOK', trooper: 'LOOK' },   // (what he left behind him, from here on: data/trail.js)
   listen: { jedi: 'LISTEN', mando: 'LISTEN', trooper: 'LISTEN' },
   tapback: { jedi: 'KNOCK BACK', mando: 'KNOCK BACK', trooper: 'KNOCK BACK' },
@@ -77,6 +78,7 @@ export const HAND_WORDS = {
   walkon: { jedi: 'KEEP WALKING', mando: 'KEEP WALKING', trooper: 'KEEP WALKING' },   // (Wick, and the tone: data/open-door.js)
   takerifle: { jedi: 'TAKE THE RIFLE', mando: 'TAKE THE RIFLE', trooper: 'TAKE THE RIFLE' },
   thecall: { jedi: 'GIVE THE CALL', mando: 'GIVE THE CALL', trooper: 'GIVE THE CALL' },
+  holdhand: { jedi: 'HOLD OUT A HAND' },   // (CROSSED OUT: data/quiet-ship.js)
   hername: { jedi: 'CALL HER NAME', mando: 'CALL HER NAME', trooper: 'CALL HER NAME' },   // (the names in the Ledger: data/roll-call.js)
   hisname: { jedi: 'CALL HIS NAME', mando: 'CALL HIS NAME', trooper: 'CALL HIS NAME' },
   shoulder: { jedi: 'HAND ON HIS SHOULDER', mando: 'HAND ON HIS SHOULDER', trooper: 'HAND ON HIS SHOULDER' },   // (the trooper's story, by its own hands: data/midnight.js, data/ramp.js, data/lift-door.js, data/docks.js)

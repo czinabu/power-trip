@@ -21,6 +21,7 @@ import { heroWear } from './wear.js';
 import { refined, CAPTURE } from './refine.js';
 import { BODY, bodyBones, bodyHands, bodyHelpers, fitBody } from './body.js';
 import { headScale, headLift, thighGrow } from './proportion.js';
+import { bodyShape, offBody } from './bodyshape.js';
 import { CHILD_SHOULDERS } from './child.js';
 import { mergeHero, namedByTarget, MERGE } from './merge.js';
 import { heroFinish } from './finish.js';
@@ -160,10 +161,11 @@ function dress(R, S, hero, PARTS, player){
       return m;
     },
     /* a hanging piece of real cloth (see cloth.js): top row pinned to `anchor`, rest(u, v) → [x, y, z] in its frame,
-       pushed out of the capsules [[jointA, jointB, radius]] */
-    cloth(mat, anchor, { W, H, rest, thick = 0.02, capsules = [], outline = true, slack, loose, pull, pack, paint, passes, over, axis, wrap, seam }){
+       pushed out of the capsules [[jointA, jointB, radius]] and out of the rest of his body too (bodyshape.js offBody), unless `bare` */
+    cloth(mat, anchor, { W, H, rest, thick = 0.02, capsules = [], outline = true, slack, loose, pull, pack, paint, passes, over, axis, wrap, part, seam, bare = false, arms }){
       if (anchor === R.skirt || anchor === R.hips){ const at = rest; rest = (u, v) => { const p = at(u, v); return [p[0], p[1] < 0 ? p[1] * LEG_SCALE : p[1], p[2]]; }; }   // (what hangs from the belt was cut for shorter legs)
-      const C = makeCloth({ anchor, W, Hn: H, rest, thick, capsules, root: R.vis, slack, loose, pull, pack, paint, passes, over, axis, wrap, seam, belt: anchor === R.skirt, mirrored: !player.unmirrored && MIRROR < 0,
+      capsules = offBody(capsules, k.shape(), bare, arms);
+      const C = makeCloth({ anchor, W, Hn: H, rest, thick, capsules, root: R.vis, slack, loose, pull, pack, paint, passes, over, axis, wrap, part, seam, belt: anchor === R.skirt, mirrored: !player.unmirrored && MIRROR < 0,
         material: typeof mat !== 'string' ? mat : paint ? S.mat(mat, { paint: 1 }) : S.mat(mat), outlineMaterial: outline ? S.outline() : null });
       player.cloth.push(C); parts.push(C.mesh);
       return C;
@@ -214,6 +216,17 @@ function dress(R, S, hero, PARTS, player){
   if (heroName === 'jedi' && worn.neck === 'veil' && worn.beard !== 'stubble') worn.beard = 'none';
   const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(worn[g.slot])) && (!g.also || g.also.variants.includes(hero.parts[g.also.slot])) && meets(g.when) && !off.has(named(g)) && !off.has(g.piece)) : [];
   const oldGear = newGear.some(g => !g.slot);
+  /* his shape in solids (bodyshape.js), read off the body and the outfit he is about to be dressed in; made the first time it is asked for */
+  let solids;
+  k.shape = () => {
+    if (solids !== undefined) return solids;
+    if (!BODY.on || !newGear.length) return solids = null;
+    const worn = newGear.filter(g => !(g.slot && ['hair', 'beard', 'marks', 'robe'].includes(g.slot)) && !/^(hair|eyes)/.test(g.mat)).map(g => ({ g: g.geo, W: g.W }));
+    if (!k.ownBody) worn.push({ g: BODY.data.headless, W: BODY.data.W });
+    solids = bodyShape(R, worn.map(({ g, W }) => fitBody(g, W, k.bodyFit)), (parent, p) => k.group(parent, p));
+    (player.solids || (player.solids = {}))[heroName] = solids;
+    return solids;
+  };
   k.ownBody = !hero.plain && newGear.some(g => g.piece === 'body');   // (a whole outfit of its own, gloves and boots too: hero-<name>.glb)
   k.armoured = newGear.length > 0;   // (untagged armour stands in for every body slot)
   // (the new body is slimmer front to back than the old: the back mount, for the pack and what hangs there, sits closer)
@@ -264,6 +277,7 @@ function dress(R, S, hero, PARTS, player){
     if (CAPTURE.on) CAPTURE.slot = (PARTS === JEDI_PARTS ? 'jedi' : PARTS === MANDO_PARTS ? 'mando' : 'trooper') + '/' + slot + '/' + pick;
     fn(HR, k, player);
   }
+  k.shape();
   if (needsBody || newGear.length) if (BODY.data.fingers) bodyHands(R, (parent, p) => k.group(parent, p));
   if (needsBody || newGear.length) bodyHelpers(R, (parent, p) => k.group(parent, p));
   // (a hero whose own outfit has a piece named 'body', its suit in one skin, wears that in place of the shared one)

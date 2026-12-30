@@ -17,6 +17,7 @@ import { G, enemies, player } from '../state.js';
 import { heroPosOf } from './targets.js';
 import { hooks } from '../net/run.js';
 import { segBlockedBySolids } from '../world/collision.js';
+import { clearShot } from './firing.js';
 import { hurtPlayer } from '../player/damage.js';
 import { enemyDmgScale } from '../game/survival.js';
 import { staggerEnemy, onMe } from './damage.js';
@@ -135,7 +136,7 @@ const pickBark = (order) => { const l = ORDER_BARKS[order] || ['MOVE!']; return 
 // in chase: maybe call an order (returns true when it starts one: the state is 'order')
 export function tryOrder(e, dt, dist, pp){
   if (e.converted || !(e.orderCd <= 0)) return false;
-  if (dist > ORDERS.sight || (G.orderBusy || 0) > G.gt || segBlockedBySolids(e.group.position.x, e.group.position.z, pp.x, pp.z)) return false;
+  if (dist > ORDERS.sight || (G.orderBusy || 0) > G.gt || !clearShot(e.group.position.x, e.group.position.z, e.group.position.y, pp)) return false;
   // pick an order that has the troops to carry it out
   const shooters = volleyTroops(e, pp).length, melee = enemies.filter(o => !o.dead && !o.t.beast && !o.converted && !o.t.ranged && !o.t.bomber && o !== e).length;
   const canVolley = shooters >= ORDERS.volley.min, canFlank = melee >= ORDERS.flank.min && !flanking();
@@ -158,7 +159,7 @@ function volleyTroops(e, pp){
     if (o.group.position.distanceTo(e.group.position) > ORDERS.volley.radius) continue;
     const d = Math.hypot(o.group.position.x - pp.x, o.group.position.z - pp.z);
     if (d > o.t.range) continue;
-    if (!o.t.fly && segBlockedBySolids(o.group.position.x, o.group.position.z, pp.x, pp.z)) continue;
+    if (!o.t.fly && !clearShot(o.group.position.x, o.group.position.z, o.group.position.y, pp)) continue;
     out.push(o);
     if (out.length >= ORDERS.volley.max) break;
   }

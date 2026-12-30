@@ -90,7 +90,7 @@ import { setPhase, homePhase } from './run-state.js';
 import { fadeTo, liftFade, fadedOut, doorDark, holdPicture } from '../world/doorway.js';
 import { resetMomentum } from '../player/mando/momentum.js';
 import { gateOpen } from './pacing.js';
-import { arrange } from './lineups.js';
+import { arrange, leanList } from './lineups.js';
 import { SURGE } from '../data/pacing.js';
 import { payoffBegin } from './payoff.js';
 import { noteKeepsakes } from './keepsakes.js';
@@ -537,8 +537,9 @@ export function startWave(){
   const L = LEVELS[G.levelIdx];
   const w = L.waves[G.wave];
   // flatten the wave into a list; dealSurges puts it in line-ups, so each surge is a mix that works together
-  const list = [];
+  let list = [];
   for (const tn in w) for (let i = 0; i < w[tn]; i++) list.push(tn);
+  list = leanList(list, { objective: G.wave - (G.waveFrom || 0) });   // (more guns for a gunner, more blades for a Jedi: data/lineups.js LEAN)
   partyWave(list);
   const q0 = G.spawnQueue.length;
   dealSurges(list);

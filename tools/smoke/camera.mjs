@@ -144,6 +144,22 @@ const install = () => {
         need([...was].every(([o, w]) => !o.parent || (o.material === w[0] && o.renderOrder === w[1])), 'he was not put back as he was');
       } finally { G.duelView = 'centred'; T.clear(); run(60); }
     },
+    'a wall at your back never turns the view'(){
+      // (dodging along each side of the floor with the lens folded in against it, the mouse left alone. The gunners' lens trails them a little in the open too)
+      room(); const H = GAME.shared.arenaHalf - 1, far = G.hero === 'jedi' ? 5 : 16, KEYS = ['a', 'd', 's', 'a', 's', 'd', 'w'], was = G.sandboxGod; let off = 0, near = 9, n = 0; G.sandboxGod = true;
+      const key = (k, on) => document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, code: k === 'Shift' ? 'ShiftLeft' : k === ' ' ? 'Space' : 'Key' + k.toUpperCase(), bubbles: true })), all = [...new Set(KEYS), 'Shift', ' '];
+      try {
+        for (const along of [-0.8, 0, 0.8]) for (const [x, z, yaw] of [[H, along * H, -Math.PI / 2], [-H, along * H, Math.PI / 2], [along * H, H, Math.PI], [along * H, -H, 0]]){
+          T.clear(); T.put(x, z); G.yaw = yaw; G.pitch = 0.1; foe(5); run(20);
+          for (let i = 0; i < 160; i++){
+            if (i % 16 === 0){ for (const k of all) key(k, false); key(KEYS[(i / 16) % 7], true); key(i % 48 === 16 ? ' ' : 'Shift', i % 32 === 16); }
+            const l = frame(), a = Math.atan2(l.f.x, l.f.z) - G.yaw; if (player.saberLock || G.slowmo < 0.95) continue;
+            n++; near = Math.min(near, l.p.distanceTo(P())); off = Math.max(off, Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * DEG);
+          }
+        }
+        need(n > 1000 && near < 4, 'the lens was never folded in: ' + near.toFixed(1) + ' m, ' + n + ' frames'); need(off < far, 'the view swung ' + off.toFixed(0) + ' degrees off the way you look'); note('at most ' + off.toFixed(1) + ' degrees, the lens as near as ' + near.toFixed(1) + ' m');
+      } finally { for (const k of all) key(k, false); G.sandboxGod = was; T.clear(); run(60); }
+    },
     'the distance setting'(){
       room(); foe(30); const at = (d) => { G.camDist = d; const L = run(150), l = L.at(-1); return { l, L, m: l.p.distanceTo(P()) }; };
       try {

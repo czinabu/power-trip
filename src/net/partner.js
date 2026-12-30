@@ -151,7 +151,7 @@ on('s', (m) => {
   mate.vel.set(m.vx || 0, 0, m.vz || 0);
   mate.knocked = Array.isArray(m.kb) ? { x: +m.kb[0] || 0, z: +m.kb[1] || 0 } : null;
   mate.down = !!m.down;
-  mate.trooper = m.hero === 'trooper';   // the ARC trooper: foes fight them the cover fight (enemies/coverfight.js)
+  mate.mando = m.hero === 'mando'; mate.trooper = m.hero === 'trooper';   // the ARC trooper: foes fight them the cover fight (enemies/coverfight.js)
   mate.cover = Array.isArray(m.cv) ? { nx: m.cv[0], nz: m.cv[1], low: !!m.cv[2], top: m.cv[3], hidden: !!m.cv[4] } : null;
   mate.line = Array.isArray(m.ln) ? m.ln : null; mate.puppet = puppet;   // hung from the high line, or on its winch: where the line goes (game/routes/highline.js)
   mate.bounding = !!m.bn;   // running from cover to cover: the host's squad covers them too (allies/squad.js)

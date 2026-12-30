@@ -134,6 +134,31 @@ if (!ONLY || ONLY.includes('stances')){
   try { console.log('ok   stances ' + JSON.stringify(await page.evaluate(`(${stances})()`))); } catch(e){ bad++; console.log('FAIL stances: ' + e.message.split('\n').slice(0, 3).join(' ')); }
   await page.close();
 }
+/* A BLOCK SEEN OUT OF REACH: it turned something (a cut, a volley, a thrown saber) and is already squared up to you when the frame is
+   drawn. It has no guarded line then, and still needs a block to show: every form, on every line, on the host's screen and a guest's */
+const outOfReach = () => {
+  const { G, enemies, duel } = GAME, V = T.P().constructor; let n = 0;
+  G.sandboxGod = true; G.sbFoeRank = 'knight';
+  for (const form of ['shiicho', 'makashi', 'soresu', 'ataru', 'djemso', 'shien', 'niman', 'juyo', 'vaapad', 'jarkai', 'staff']) for (const net of [false, true]){
+    T.clear(); T.step(20); T.put(0, 0); G.sbFoeForm = form;
+    GAME.spawnEnemy('acolyte', new V(0, 0, 9), { plain: true }); const e = enemies.at(-1); e.hp = e.maxHp = 1e6; T.until(() => e.state !== 'spawn', 400);
+    const still = () => { e.group.position.set(0, e.group.position.y, 9); e.group.rotation.y = Math.PI; e.posture = 0; e.breath = 1e3; e.state = 'chase'; e.atkCd = e.gearCd = 1e9; e.token = false; };
+    T.step(30, still);
+    if (net){ e.home = e.group.position.clone(); e.aiHold = true; e.ng = duel.duelRec(e); e.net = true; }
+    for (const line of ['L', 'R', 'H', 'Lo']){
+      e.guard = line; if (net) e.ng[0] = ['L', 'R', 'H', 'Lo'].indexOf(line);
+      e.arcFlash = 0.6; T.step(30, () => { still(); e.ngAt = G.gt; if (e.arcFlash > 0.1) n++; });
+      T.need(e.arcFlash < 0.1, form + (net ? ' guest' : '') + ' ' + line + ': the block never ended, its frames are failing');
+    }
+    e.net = false;
+  }
+  T.need(n > 300, 'hardly a block was seen out of reach: ' + n); return { frames: n };
+};
+if (!ONLY || ONLY.includes('reach')){
+  const page = await steppedPage(browser, 'jedi', errors);
+  try { console.log('ok   reach ' + JSON.stringify(await page.evaluate(`(${outOfReach})()`))); } catch(e){ bad++; console.log('FAIL reach: ' + e.message.split('\n').slice(0, 3).join(' ')); }
+  await page.close();
+}
 // a FINISHER sweeps over a second duellist standing by: its beats ride through blades, so that one can't block them either
 const standby = () => {
   const { G, enemies, player, simWatch } = GAME, n = { finishers: 0, reached: 0, blocked: 0 };

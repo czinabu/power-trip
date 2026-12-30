@@ -407,7 +407,7 @@ export const SABER_SWINGS = {
       { hand: [-0.18, 0.48, 0.31], blade: [-0.75, -0.65, 0.12], twist: -0.7 },
     ],
     right: [
-      { hand: [-0.2, 0.4, 0.34],  blade: [-0.9, 0, -0.4],       twist: -0.65, pole: [0.6, -0.6, -0.2] },
+      { hand: [-0.22, 0.44, 0.42], blade: [-0.82, -0.3, -0.48],  twist: -0.65, pole: [0.6, -0.6, -0.2] },
       { hand: [0.04, 0.36, 0.36], blade: [0.08, -0.12, 1],      twist: 0.05, pole: [0.6, -0.7, -0.1] },
       { hand: [0.57, 0.14, 0.14], blade: [0.72, -0.37, -0.59], twist: 0.65 },
     ],
@@ -427,12 +427,12 @@ export const SABER_SWINGS = {
       { hand: [0, 0.22, 0.47], blade: [-0.58, -0.63, -0.52], twist: -0.55 },
     ],
     diagR: [
-      { hand: [-0.18, 0.52, 0.32], blade: [-0.78, 0.4, -0.45],   twist: -0.55 },
+      { hand: [-0.26, 0.54, 0.44], blade: [-0.74, -0.24, -0.62],   twist: -0.55 },
       { hand: [0.04, 0.4, 0.36],  blade: [0.12, -0.28, 0.95],   twist: 0 },
       { hand: [0.43, -0.04, 0.24], blade: [0.75, -0.5, -0.42], twist: 0.55 },
     ],
     // AIMED CUTS: the flat cuts lifted to the head or dropped to the knees on the same round path; the rising cuts come
-    // up off the hip with the blade laid back and finish it laid back over the far shoulder; the thrust drives the fist
+    // up off the hip with the blade laid back and finish by the far shoulder, the blade hanging off it; the thrust drives the fist
     // out at collarbone height over a hanging elbow, so the blade stands straight out in front of it
     leftHigh:  [
       { hand: [0.42, 0.56, 0.08], blade: [0.4, 0.05, -0.91],    twist: 0.55 },
@@ -440,30 +440,31 @@ export const SABER_SWINGS = {
       { hand: [-0.16, 0.62, 0.32], blade: [-0.84, -0.53, 0.08], twist: -0.7 },
     ],
     rightHigh: [
-      { hand: [-0.2, 0.54, 0.32], blade: [-0.88, 0.05, -0.45],  twist: -0.6 },
+      { hand: [-0.24, 0.56, 0.44], blade: [-0.77, -0.36, -0.52], twist: -0.6 },
       { hand: [0.04, 0.5, 0.36],  blade: [0.08, -0.08, 1],      twist: 0.05 },
       { hand: [0.48, 0.4, 0.14],  blade: [0.65, 0.05, -0.75],   twist: 0.65 },
     ],
     // LOW SWEEPS (Ahsoka's leg cut): the hero drops into a crouch (SWING_KEY_LOOK), the crouch and
     // the lean carry the blade down, so it is kept near level in the chest and rakes round at knee height, over the floor;
-    // the cut to the left pulls up and away across the far shoulder, the one to the right comes down from there
+    // the cut to the left pulls up and away to the far shoulder, the blade hanging off it (up there no wrist holds it any
+    // higher), the one to the right comes down from there
     leftLow:   [
       { hand: [0.46, 0.06, 0.16], blade: [0.6, 0.05, -0.8],     twist: 0.6 },
       { hand: [-0.06, 0.1, 0.36], blade: [-0.16, -0.1, 1],      twist: 0 },
-      { hand: [-0.2, 0.5, 0.28], blade: [-0.5, 0.35, -0.79], twist: -0.65 },
+      { hand: [-0.28, 0.46, 0.48], blade: [-0.81, -0.5, -0.3], twist: -0.65 },
     ],
     rightLow:  [
-      { hand: [-0.22, 0.55, 0.25], blade: [-0.5, 0.25, -0.83], twist: -0.6 },
+      { hand: [-0.28, 0.44, 0.46], blade: [-0.78, -0.47, -0.41], twist: -0.6 },
       { hand: [-0.02, 0.1, 0.36], blade: [0.06, -0.1, 1],       twist: 0.05 },
       { hand: [0.46, 0.02, 0.2],  blade: [0.85, 0, -0.5],       twist: 0.7 },
     ],
     riseL:     [
       { hand: [0.47, -0.19, 0.15], blade: [0.61, -0.34, -0.72], twist: 0.45 },
       { hand: [-0.02, 0.24, 0.36], blade: [-0.12, 0.1, 0.98],    twist: 0 },
-      { hand: [-0.31, 0.58, 0.28], blade: [-0.51, 0.3, -0.81], twist: -0.5 },
+      { hand: [-0.28, 0.58, 0.46], blade: [-0.81, -0.54, -0.22], via: [-0.79, -0.26, 0.55], twist: -0.5 },
     ],
     riseR:     [
-      { hand: [0.1, -0.06, 0.46], blade: [-0.62, -0.48, -0.62], twist: -0.45 },
+      { hand: [0.13, -0.03, 0.5], blade: [-0.68, -0.62, -0.39], twist: -0.45 },
       { hand: [0.02, 0.24, 0.36], blade: [0.12, 0.1, 0.98],     twist: 0 },
       { hand: [0.46, 0.49, 0.14], blade: [0.79, 0.43, -0.43], twist: 0.5 },
     ],
@@ -477,7 +478,7 @@ export const SABER_SWINGS = {
     // BACKHAND: tight and close, the arm kept bent, so the hard body turn carries the blade across like a scythe and it
     // stops square out to the weapon side (the plain cut swings the arm wide and carries the blade on round behind)
     backhand: [
-      { hand: [-0.18, 0.53, 0.32], blade: [-0.94, -0.29, -0.17], twist: -0.9 },
+      { hand: [-0.22, 0.54, 0.42], blade: [-0.86, -0.42, -0.3], twist: -0.9 },
       { hand: [0.04, 0.34, 0.36], blade: [0.08, -0.12, 0.99],   twist: 0 },
       { hand: [0.4, 0.22, 0.26], blade: [0.97, -0.2, 0.1], twist: 0.9 },
     ],

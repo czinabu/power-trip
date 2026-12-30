@@ -36,7 +36,7 @@ export const BEHIND = {
   },
   reverse: {
     near: { up: 0.51, out: 0.47, blade: [0.32, 0.02, -0.95] },
-    far:  { up: 0.54, out: 0.28, blade: [-0.6, -0.2, -0.77] },
+    far:  { up: 0.62, out: 0.29, blade: [-0.59, -0.5, -0.63] },   // (held in reverse it can only hang there, down behind that shoulder)
     over: { up: 0.71, out: 0.38, blade: [0.1, 0.15, -0.98] },
   },
 };

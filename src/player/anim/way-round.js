@@ -15,23 +15,29 @@ const STAFF_LINES = [...LINES, V(0, 0.5, -0.87), V(0, 0.77, -0.64)];   // (…an
 const WAY = { body: 45, floor: 8, low: -1.25, staff: -1.05, steps: 9, blade: [0.2, 0.5, 0.8, 1.1, 1.4], far: 2.4, long: 0.8 };   // what it costs: a metre of blade in him, on average; under the floor; and each radian past `far`, on top of its own length
 const OVER = new THREE.Vector3(0, 0.24, -0.1), UNDER = new THREE.Vector3(0, -0.1, 0);   // how the fist rises on the way when the blade goes over the crown, and stays low when it goes past the shin
 const turn = (a, b) => Math.acos(THREE.MathUtils.clamp(a.dot(b), -1, 1));
-/* THE HAND: a blade held forward stands 40 to 100 degrees off the forearm (0: it runs on along it), one held in reverse 70 to 180. What each
-   step costs past that: the square of how many times `over` it is, for the best of three elbows hanging as they do. A second hand,
-   `down` the hilt, holds it more loosely (`slack`) */
-const D = Math.PI / 180, HAND = { near: 40 * D, most: 95 * D, least: 60 * D, over: 20 * D, top: 12, cost: 2, fist: 0.138, down: 0.15, slack: 25 * D, elbows: [V(0.1, -1, 0), V(0.55, -0.8, -0.25), V(0.9, -0.5, -0.1)] };
-const FORE = Array.from({ length: (WAY.steps - 1) * 3 }, () => HAND.elbows.map(() => new THREE.Vector3())), _F2 = HAND.elbows.map(() => new THREE.Vector3()), _S = new THREE.Vector3(), _u = new THREE.Vector3(), _q = new THREE.Vector3(), _e = new THREE.Vector3();
+/* THE HAND: a blade held forward stands 40 to 100 degrees off the forearm (0: it runs on along it), one held in reverse 70 to 180; and the forearm
+   turns over so far and no further (`turn`), so held forward the blade can't come round to the side the elbow points to, nor held in reverse
+   to the side away from it. What each step costs past that: the square of how many times `over` it is, for the best of three elbows hanging as
+   they do. A second hand, `down` the hilt, holds it more loosely (`slack`) */
+const D = Math.PI / 180, HAND = { near: 40 * D, most: 95 * D, least: 60 * D, turn: 100 * D, over: 20 * D, top: 12, cost: 2, fist: 0.138, down: 0.15, slack: 25 * D, elbows: [V(0.1, -1, 0), V(0.55, -0.8, -0.25), V(0.9, -0.5, -0.1)] };
+const arms = () => HAND.elbows.map(() => Object.assign(new THREE.Vector3(), { side: new THREE.Vector3() }));   // (each forearm, and the side of it its elbow points to)
+const FORE = Array.from({ length: (WAY.steps - 1) * 3 }, arms), _F2 = arms(), _S = new THREE.Vector3(), _u = new THREE.Vector3(), _q = new THREE.Vector3(), _e = new THREE.Vector3();
 // the forearm of a hand at `h`, elbow hanging each of the ways it does
 function forearm(h, side, F){
   const { upper: U, fore: L } = DIM; _u.copy(h).sub(_S.set(DIM.shX * side, DIM.shY, 0));
   const r = THREE.MathUtils.clamp(_u.length() - HAND.fist, 0.25, U + L - 0.004), x = (U * U - L * L + r * r) / (2 * r), y = Math.sqrt(Math.max(0, U * U - x * x)); _u.normalize();
-  HAND.elbows.forEach((p, i) => { _q.set(p.x * side, p.y, p.z).addScaledVector(_u, -(p.x * side * _u.x + p.y * _u.y + p.z * _u.z)).normalize(); _e.copy(_u).multiplyScalar(x).addScaledVector(_q, y); F[i].copy(_u).multiplyScalar(r).sub(_e).normalize(); });
+  HAND.elbows.forEach((p, i) => { _q.set(p.x * side, p.y, p.z).addScaledVector(_u, -(p.x * side * _u.x + p.y * _u.y + p.z * _u.z)).normalize(); _e.copy(_u).multiplyScalar(x).addScaledVector(_q, y); F[i].copy(_u).multiplyScalar(r).sub(_e).normalize(); F[i].side.copy(_q).addScaledVector(F[i], -_q.dot(F[i])).normalize(); });
   return F;
 }
 function forearms(ha, hb, side){
   FORE.forEach((F, n) => { const t = ((n / 3 | 0) + 1) / WAY.steps, l = [null, OVER, UNDER][n % 3]; _p.lerpVectors(ha, hb, t); if (l) _p.addScaledVector(l, Math.sin(Math.PI * t)); forearm(_p, side, F); });
 }
 function inHand(F, d, rev, slack = 0){
-  let o = 9; for (const f of F){ const a = Math.acos(THREE.MathUtils.clamp(f.dot(d), -1, 1)); o = Math.min(o, rev ? HAND.least - a : Math.max(a - HAND.most, HAND.near - a)); }
+  let o = 9;
+  for (const f of F){
+    const a = Math.acos(THREE.MathUtils.clamp(f.dot(d), -1, 1)), s = Math.sin(a), round = Math.acos(THREE.MathUtils.clamp(d.dot(f.side) / Math.max(s, 0.1), -1, 1));
+    o = Math.min(o, Math.max(rev ? HAND.least - a : Math.max(a - HAND.most, HAND.near - a), (rev ? round - HAND.turn : Math.PI - HAND.turn - round) * s));
+  }
   o = (o - slack) / HAND.over;
   return o > 0 ? Math.min(HAND.top, o * o) * HAND.cost : 0;
 }

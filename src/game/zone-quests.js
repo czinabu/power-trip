@@ -275,6 +275,7 @@ function tap(n){
     if (host()) next(); else send({ t: 'zqf', id: q.id, i: Q.act.i, k: -1 });
     return;
   }
+  const later = done(q.id) && q.giver.later; if (later && done(later.quest)) return chat(n.p, later.say[(n.p.n = (n.p.n || 0) + 1) % later.say.length]);   // (once the last of them is done, they have something else to say)
   const small = q.giver.small, aside = () => small[(n.p.n = (n.p.n || 0) + 1) % small.length];   // (what they say with nothing to ask)
   if (waits(q)) return chat(n.p, small && n.p.n % 2 === 0 ? aside() : (n.p.n = (n.p.n || 0) + 1, q.needs.until));
   if (small && (Q.act || HUNT.on())) return chat(n.p, aside());

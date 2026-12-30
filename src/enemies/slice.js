@@ -121,7 +121,9 @@ export function slice(root, plane, o){
   }
   // (every joint below the cut is asked for once, so all that went is known)
   root.traverse(x => { if (!x.isMesh) side(x); });
-  return { piece, undo, went, pts: pts.map(p => p.sub(mid)), ...caps(hits, plane, o.outline) };
+  const C = caps(hits, plane, o.outline), rim = C.cap && C.cap.attributes.position;
+  if (rim) for (let i = rim.count - BINS; i < rim.count; i++) pts.push(new THREE.Vector3().fromBufferAttribute(rim, i));   // (the wound's own face can be wider than the limb: it lies on the ground too)
+  return { piece, undo, went, pts: pts.map(p => p.sub(mid)), ...C };
 }
 // free what a sliced geometry has of its own. The unit's buffers it shares are unhooked first, or they would be deleted for everybody
 export function letGo(g){
@@ -129,6 +131,8 @@ export function letGo(g){
   g.dispose();
 }
 
+// every way out from the middle, some 15 degrees apart
+const OUT = Array.from({ length: 90 }, (_, i) => { const y = 1 - (i + 0.5) / 45, r = Math.sqrt(1 - y * y), a = i * 2.39996; return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r); });
 /* one mesh's triangles, sorted by the plane: index buffers for the two sides, and the crossed ones cut in two */
 function split(m, plane, side, collar, hits){
   const g = m.geometry, A = g.attributes, pos = A.position, n = pos.count, skinned = m.isSkinnedMesh;
@@ -185,7 +189,16 @@ function split(m, plane, side, collar, hits){
   if (!b && !cross.length) return { far: null };
   // a handful of its vertices, for its middle and for how it lies on the ground (an ink hull's are its body's again)
   const pts = [];
-  if (!back) for (let i = 0, step = Math.max(1, b / 48 | 0); i < b; i += step) pts.push(world(far[i], new THREE.Vector3()));
+  if (!back && (b || cross.length)){   // (the ones furthest out each way, picked evenly, a robe's hem was missed and sank into the ground)
+    const top = OUT.map(() => -Infinity), who = OUT.map(() => null);
+    const see = p => { let mine = null; for (let k = 0; k < OUT.length; k++){ const d = p.dot(OUT[k]); if (d > top[k]){ top[k] = d; who[k] = mine || (mine = p.clone()); } } };
+    const met = new Uint8Array(n); for (let i = 0; i < b; i++) if (!met[far[i]]){ met[far[i]] = 1; see(world(far[i], _w)); }
+    for (let i = 0; i < cross.length; i++){   // the triangles cut through: their corners on this side, and where the blade parted them
+      const v = cross[i], n = cross[i % 3 === 2 ? i - 2 : i + 1], f = at(v), h = at(n); if (f > 0) see(world(v, _w));
+      if (f > 0 !== h > 0) see(world(v, _w).lerp(world(n, _u), f / (f - h)));
+    }
+    pts.push(...new Set(who.filter(Boolean)));
+  }
   const part = (arr, c) => {
     const q = new THREE.BufferGeometry();
     for (const key of Object.keys(A)) q.setAttribute(key, A[key]);

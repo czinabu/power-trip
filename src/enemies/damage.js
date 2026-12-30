@@ -63,6 +63,7 @@ import { credit } from '../game/commendations.js';
 import { hurtBeast } from '../beasts/hurt.js';
 import { WILD } from '../data/beasts.js';
 import { woodOn } from '../game/wood.js';
+import { wears } from './armor.js';
 
 /* opts.launch === false: a blow with no rocket behind it (the Mandalorian's fists, knee and blade). It never floors or
    throws a live foe (the caller staggers or shoves it), and a foe it kills crumples where it stands instead of flying. */
@@ -184,7 +185,7 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (knockDir){
     const kd = knockDir.clone().setY(0); if (kd.lengthSq() > 1e-6) kd.normalize();
     if (!kill) hitReact(e, kd, 0.18 + power * 0.22, opts && opts.fold, opts);
-    if (blade) saberCut(cp, opts.cut, kd, col, power, { kill, metal: isMetal(e) });
+    if (blade) saberCut(cp, opts.cut, kd, col, power, { kill, metal: isMetal(e), wear: wears(e), took: opts.took });
     else {
       sparks(cp, 0xffffff, Math.round(2 + power * 1.5), 7 + power * 3, { dir: kd, cone: 0.8, life: 0.18, size: 0.36 });
       sparks(cp, col, Math.round(2 + power * 1.5), 6 + power * 3, { dir: kd, cone: 1, life: 0.2, size: 0.36 });
@@ -299,7 +300,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
       // a spray of sparks off the hit + a bright impact flash & ring — every connect reads as a real hit
       const kd = knockDir.clone().setY(0).normalize();
       if (e.hp > 0) hitReact(e, kd, 0.18 + power * 0.22, opts && opts.fold, opts);   // the body rocks with the blow
-      if (blade) saberCut(cp, opts.cut, kd, col, power, { kill: e.hp <= 0, metal: isMetal(e) });   // (fx/ink.js)
+      if (blade) saberCut(cp, opts.cut, kd, col, power, { kill: e.hp <= 0, metal: isMetal(e), wear: wears(e), took: opts.took });   // (fx/ink.js)
       else {
         sparks(cp, 0xffffff, Math.round(2 + power*1.5), 7 + power*3, { dir: kd, cone: 0.8, life: 0.18, size: 0.36 });
         sparks(cp, col, Math.round(2 + power*1.5), 6 + power*3, { dir: kd, cone: 1, life: 0.2, size: 0.36 });

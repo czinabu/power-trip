@@ -12,6 +12,8 @@ export const HIT = {
     sparks: 5, sparksPerPower: 5, speed: 7, cone: 0.45, sparkLife: 0.38,
     embers: 7,                     // drops that fall from a killing cut
     light: 1.3,
+    // by what it goes through (enemies/armor.js): × the sparks, and s the cut's edges glow after the blade
+    wear: { soft: { sparks: 0.6, edge: 0 }, plate: { sparks: 1.5, edge: 0.4 }, heavy: { sparks: 2, edge: 0.55 }, beskar: { sparks: 1.6, edge: 0 } },
   },
   // blade on blade (and blade on bolt: small)
   clash: {

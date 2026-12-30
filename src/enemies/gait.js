@@ -49,9 +49,9 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   const L = o.legs || (o.legs = { cyc: 0, step: 0.5, vx: 0, vz: 0, ax: 0, az: 0, px: g.position.x, pz: g.position.z,
                                   locks: [null, null], offs: [[0, 0], [0, 0]], foot: null, ank: [null, null], drop: [0, 0], carry: [0, 1].map(() => ({ off: new THREE.Vector3(), v: new THREE.Vector3() })),
                                   lean: 0, bank: 0, bob: 0, sway: 0 });
-  // gs: the group's world scale; ls: how much bigger this rig's legs are inside it (the bosses' 1.4x body, mesh.js legScale);
+  // gs: the group's world scale; ls: how much bigger this rig's legs are inside it (the bosses' 1.4x body, mesh.js legScale; a brute's longer legs on an ordinary body, legLong);
   // sc: both, for lengths in metres. A heavy unit (u.gait, the bosses) softens the stride's bob and lean and thuds.
-  const gs = g.scale.x, ls = u.legScale || 1, sc = gs * ls, T = u.gait || null, Kl = K * ls;
+  const gs = g.scale.x, ls = (u.legScale || 1) * (u.legLong || 1), sc = gs * ls, T = u.gait || null, Kl = K * ls;
   // stood on something that moves (o.deck: a truck's bed, game/twists/convoy.js): the feet ride with it, and it isn't walking
   if (o.deck){
     const cx = g.position.x - L.px, cy = g.position.y - (L.py ?? g.position.y), cz = g.position.z - L.pz;
@@ -122,7 +122,7 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   const base = g.position.y;
   // where an ankle rests at (x, z): on what it stands on, a step up at most STEP_UP, at most reachDown below
   const floorAt = (x, z, i) => {
-    const d = o.deck ? 0 : clamp(groundAt(x, z, base + STEP_UP) - base, -GAIT.reachDown * sc, STEP_UP);
+    const d = o.deck || o.flat ? 0 : clamp(groundAt(x, z, base + STEP_UP) - base, -GAIT.reachDown * sc, STEP_UP);
     L.drop[i] = d;
     return base + d + LEG_E.ankY * sc;
   };

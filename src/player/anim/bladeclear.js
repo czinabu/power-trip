@@ -27,7 +27,7 @@ const inHand = n => n && n.parent && n.userData.hand ? n.parent === n.userData.h
 
 // turn `node` about its own origin (the fist) by `ang` about the world-space axis `axW`. The rig is mirrored (a negative
 // scale up the chain), so this goes by matrices, and a mirrored frame turns the other way
-function turnWorld(node, axW, ang){
+export function turnWorld(node, axW, ang){
   const P = node.parent.matrixWorld;
   _ax.copy(axW).transformDirection(_inv.copy(P).invert());
   node.quaternion.premultiply(_rq.setFromAxisAngle(_ax, Math.sign(P.determinant()) * ang));

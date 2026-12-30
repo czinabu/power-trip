@@ -53,6 +53,9 @@ export const CIV_LOOKS = {
     { suit: true, c: { armor: 0x8a8a84, armor2: 0x5a5a56, suit: 0x8a8a84, trim: 0xe6e2d8, leather: 0x2a2018, boot: 0x1a1612 }, face: { skin: SKIN[1], hair: HAIR[4], style: 'ponytail', fem: true } },
     { suit: true, c: { armor: 0xb05a24, armor2: 0x7a3a14, suit: 0xb05a24, trim: 0xe6e2d8, leather: 0x2a2018, boot: 0x1a1612 }, face: { skin: SKIN[5], hair: HAIR[0], style: 'crop' } },
     { suit: true, c: { armor: 0xc86a2a, armor2: 0x8a4418, suit: 0xc86a2a, trim: 0xe6e2d8, leather: 0x2a2018, boot: 0x1a1612 }, face: { skin: SKIN[0], hair: HAIR[5], style: 'bun', fem: true } },
+    // the ones on Tessaril, in the grey they are counted in (game/tessaril-count.js)
+    { own: 'grey0', late: true, suit: true, c: { armor: 0x9ea2b2, armor2: 0x5c6070, suit: 0x8e92a4, trim: 0xe6e2d8, leather: 0x2a2a34, boot: 0x1c1c24 }, face: { skin: SKIN[2], hair: HAIR[0], style: 'buzz', beard: 'stubble' } },
+    { own: 'grey1', late: true, suit: true, c: { armor: 0x8a8ea0, armor2: 0x505464, suit: 0x7c8094, trim: 0xe6e2d8, leather: 0x2a2a34, boot: 0x1c1c24 }, face: { skin: SKIN[5], hair: HAIR[1], style: 'bun', fem: true } },
   ] },
   youngling: { scale: 0.6, head: 1.42, child: true, looks: [
     { c: { armor: 0xe6e2d8, armor2: 0x8c7656, suit: 0xb39d78, trim: 0x6a5238, leather: 0x4a3626, boot: 0x3a2a1e }, face: { skin: SKIN[2], hair: HAIR[3], style: 'buzz' }, braid: true },
@@ -280,7 +283,7 @@ export function buildCivilian(kind, seed = 0){
 }
 
 // every look of every kind, for engine/prewarm.js to bake ahead
-export const CIV_PREWARM = Object.entries(CIV_LOOKS).filter(([, P]) => !P.far).flatMap(([kind, P]) => P.looks.map((l, i) => [kind, l.own || i]));
+export const CIV_PREWARM = Object.entries(CIV_LOOKS).filter(([, P]) => !P.far).flatMap(([kind, P]) => P.looks.flatMap((l, i) => l.late ? [] : [[kind, l.own || i]]));
 
 /* THE COWER: arms up over the head, hunched (a line overrun, a foe shoving past, a child frozen where it hid), laid over
    whatever enemies/upper.js posed, by `c` 0 → 1 */

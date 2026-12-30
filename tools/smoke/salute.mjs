@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 // LIGHTING THE BLADE, on the BUILT game stepped by hand (player/holster.js, data/salutes.js): a form's own way of it plays when there is
-// time, not again too soon unless the key is held, never with somebody on you, and anything you do ends it at once with the blade lit.
+// time: on your own press every time, by itself not again too soon, never with somebody on you, and anything you do ends it at once with the blade lit.
 //   npm run build && npm run smoke:salute
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { steppedPage } from '../stepped-page.mjs';
+import { bladeGaps } from '../blade-gaps.mjs';
 
 const errors = [], browser = await launchSimBrowser();
 let rows = [];
 try {
   const page = await steppedPage(browser, 'jedi', errors);
+  await page.evaluate(bladeGaps);
   rows = await page.evaluate(() => {
     const { G, player: h, enemies, keys, saluteRules: R, salutes } = GAME, V = h.group.position.constructor, out = [], again = R.again;
     G.sandboxGod = true;
@@ -31,16 +33,21 @@ try {
       const x = h.group.position.x; tap(); const at = upTo(() => h.salute, 20), dur = h.salute && h.salute.S.dur, t = upTo(() => !h.salute, 120);
       ok(f + ': its own way of lighting plays, and ends lit', at >= 0 && Math.abs(t / 60 - dur) < 0.05 && !h.unlit && !h.stowed, [at, t, dur]);
     }
-    quiet(); soon(); tap(); step(12);
-    ok('not again so soon', !h.salute && !h.unlit);
-    quiet(); key('5', true); const held = upTo(() => h.salute, 20); key('5', false);
-    ok('the key held asks for it', held >= 0);
-    quiet(); G.igniteShow = false; fresh(); key('5', true); step(20); ok('SHORT never plays it', !h.salute && !h.unlit); key('5', false); G.igniteShow = true;
-    wear('niman'); quiet(); tap(); step(12); ok('a form without one lights as before', !h.salute && !h.unlit);
+    quiet(); soon(); tap(); ok('your own press plays it again, however soon', upTo(() => h.salute, 20) >= 0);
+    // the Obi-Ani goes low behind him: clear of the floor and of his legs all the way, stood still and on the run
+    wear('soresu'); const both = salutes.soresu.splice(0); salutes.soresu.push(both[0]);
+    for (const run of [false, true]){
+      quiet(); G.yaw = 0; if (run){ key('w', true); step(40); } tap(); const on = upTo(() => h.salute, 20), least = [9, 9];
+      for (let i = 0; i < 90 && h.salute; i++){ step(); const g = __gaps(); least[0] = Math.min(least[0], g[0]); least[1] = Math.min(least[1], g[1]); } key('w', false);
+      ok('the Obi-Ani clears the floor and his legs' + (run ? ' on the run' : ''), on >= 0 && least[0] > 0.2 && least[1] > 0.1 && least[0] < 9, [on, ...least]);
+    }
+    salutes.soresu.length = 0; salutes.soresu.push(...both);
+    quiet(); G.igniteShow = false; key('5', true); step(20); ok('SHORT never plays it', !h.salute && !h.unlit); key('5', false); G.igniteShow = true;
+    fresh(); wear('niman'); quiet(); tap(); step(12); ok('a form without one lights as before', !h.salute && !h.unlit);
 
     // walking through it costs nothing: as far as with the quick draw
     wear('makashi');
-    const walked = (full) => { quiet(); G.yaw = 0; R.again = full ? -1 : 1e9; key('w', true); step(40); const a = h.group.position.clone(); tap(); let was = false; for (let i = 0; i < 65; i++){ step(); was = was || !!h.salute; } key('w', false); return [was, h.group.position.distanceTo(a)]; };
+    const walked = (full) => { quiet(); G.yaw = 0; G.igniteShow = full; key('w', true); step(40); const a = h.group.position.clone(); tap(); let was = false; for (let i = 0; i < 65; i++){ step(); was = was || !!h.salute; } key('w', false); G.igniteShow = true; return [was, h.group.position.distanceTo(a)]; };
     const A = walked(true), B = walked(false);
     ok('you keep your pace', A[0] && !B[0] && Math.abs(A[1] - B[1]) < 0.05 && A[1] > 3, [A, B]);
 

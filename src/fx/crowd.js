@@ -101,6 +101,7 @@ function take(t, opts){
   });
   const V = [...verts.values()], n = V.length;
   const data = new Float32Array(n * FRAMES * 4);
+  // (`flat`: on a floor of its own, whatever the world has standing at the middle of its map: enemies/gait.js)
   /* POSE: the body is run through the game's own legs and chest (enemies/gait.js, upper.js) and every kept corner read off it */
   const shot = (f) => {
     g.updateMatrixWorld(true);
@@ -113,7 +114,7 @@ function take(t, opts){
       data[at+3] = a * 4096 + e;
     }
   };
-  const o = { state: 'chase', idle: false, t: { ranged: !opts.body } }, ahead = new THREE.Vector3();
+  const o = { flat: true, state: 'chase', idle: false, t: { ranged: !opts.body } }, ahead = new THREE.Vector3();
   const hold = (secs, legs, upper, set) => { for (let i = 0; i < secs * 60; i++){ if (set) set(i * DT); ahead.set(g.position.x, g.position.y, g.position.z + 20); updateLegs(o, g, DT, legs); updateUpper(o, g, DT, upper === 'aim' ? ahead : null, upper === 'off' ? 'off' : 'on'); } };
   // a couple of strides to settle in, then so many shots at even places round one; how far it carries is measured
   function paces(clip, speed){
@@ -130,7 +131,7 @@ function take(t, opts){
   return len; }
   // the townsfolk's day, off the same legs and arms (enemies/civilian.js)
   function folk(){
-    const F = opts.clips, st = { state: 'chase', idle: false, t: {} }, still = (s, c = 0) => { for (let i = 0; i < s * 60; i++) animateCivilian(g, st, DT, false, c); };
+    const F = opts.clips, st = { flat: true, state: 'chase', idle: false, t: {} }, still = (s, c = 0) => { for (let i = 0; i < s * 60; i++) animateCivilian(g, st, DT, false, c); };
     still(1); shot(F.stand[0]); if (u.head) u.head.rotation.y += 0.7; if (u.chest) u.chest.rotation.y += 0.25; shot(F.look[0]); if (u.chest) u.chest.rotation.y -= 0.25;
     still(1); const arm = u.offArmR || u.offArm, ax = arm ? arm.rotation.x : 0;
     [-0.5, -1.05, -0.8].forEach((a, i) => { if (arm) arm.rotation.x = a; shot(F.talk[0] + i); }); if (arm) arm.rotation.x = ax;

@@ -39,7 +39,7 @@ import { stepMandoMotion, mandoAir, mandoAirLegs, mandoAirBody, mandoArch, mando
 import { deadEyeAim } from './gunner-flow.js';
 import { saberPose, guardPose, swingPose, steerCut, railCut, deflectPose, applySaberPose, releaseSaberPose, airGuard } from './anim/saber.js';
 import { runArmsOf, runRate } from './anim/runs.js';
-import { saluteGuard, SALUTE_RATE } from './anim/salute.js';
+import { saluteGuard, saluteAim, SALUTE_RATE } from './anim/salute.js';
 import { feetClearFloor, advanceGait, gaitLegs, gaitHipOffset, releaseGait } from './anim/gait.js';
 import { stepWeight, turnHips } from './anim/stride.js';
 import { stepAir, airLegs, airTip, airTurn, landDepth, landCurve, landStride } from './anim/air.js';
@@ -58,6 +58,7 @@ import { inertiaReset, inertiaApply } from './anim/inertia.js';
 import { driveReset, driveApply } from './anim/drive.js';
 import { isBlow, poseBlow } from './anim/blows.js';
 import { clearHeldBlades } from './anim/bladeclear.js';
+import { armClear, armClearOff } from './anim/armclear.js';
 import { stepCloth } from './model/cloth.js';
 import { blink, gripHands, express } from './model/life.js';
 import { MANDO_AGILITY } from '../data/agility.js';
@@ -85,6 +86,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   const POSE = footwork();
 
   const vis = player.vis, R = player.rig;
+  armClearOff(R);   // a free arm's swing out of the body, the last thing put on (anim/armclear.js)
   headTravelOff(R);   // last frame's visual gaze correction, before the pose layers reset
   gunWeightOff();   // the last shot's kick, for the same reason as the turn lead (anim/gun-weight.js)
   actOff(R);   // the line he was acting out, off first like the rest (anim/acting.js)
@@ -117,6 +119,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   player._bootK = clamp((player._bootK || 0) + (player.grounded && (player.slamLandT > 0 || (player.flip && (player.flip.kind === 'slide' || player.flip.legs === 'kneeslide'))) ? dt * 9 : -dt * 9), 0, 1);
   if (player._bootK > 0 && player.grounded) feetClearFloor(R, vis, player._bootK);
   easePose(dt, vis, R, { ph, inten, moving });
+  saluteAim(R);   // a salute's spin starts as the arm comes up from the belt (anim/salute.js)
   if (!isGunner() && (player._lineOff || (player.ride && player.ride.line))) onRope(dt, dr, vis, R, f, r);
   kneelPose(dt, vis, R);   // down on one knee, to somebody small (anim/kneel.js)
   risePose(vis, R);        // beaten down, and up again (anim/rise.js)
@@ -142,6 +145,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   if (player.acting){ stepActing(player, dt); actOn(R, player, { helmet: isGunner(), hands: freeHands(), held: Math.max(player._haul || 0, player._touch || 0, player._touchL || 0, player._kneelTo || 0) }); }
   headTravelOn(R, player, G, dt);   // only relaxed movement: turn the eyes against the actual trunk tilt
   secondaryMotion(dt, vis, R);
+  armClear(R, dt);   // a free arm out of the thighs and the chest (anim/armclear.js)
   stepCloth(player, dt, player.group.position.y + 0.02);   // the robe panels and cape hem (model/cloth.js), after the pose
   blink(player, dt); gripHands(player, dt, handGrip());   // the eyes blink, the fingers close on what they hold (model/life.js)
   // the face works with the fight: brows knit through a swing or a cast, jump on a hit; the jaw talks in a cutscene line
@@ -655,11 +659,11 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
       const spun = sw.spin && sw.spin.turns && cue.k < ((sw.anim && sw.anim.ts) || 0.4) * 0.8 && !sw.finBeat;
       // (a stand-in, a hero the game plays itself: player/stand-in.js, lands its cuts its own way, at the strike below)
       const touched = player.npc ? null : sweepBlade(sw, !sw.recoil && !spun && cue.k >= ((sw.anim && sw.anim.tc) || 0.25) * 0.6 && cue.k <= 0.92 && !sw.drawing);
-      if (touched && touched.length && !sw.noHit){ applySwingDamage(sw.step, touched); sw.bite = biteOf(form); }
+      if (touched && touched.length && !sw.noHit){ sw.drag = null; applySwingDamage(sw.step, touched); sw.bite = Math.max(sw.bite || 0, biteOf(form) * (sw.drag ?? 1)); }   // (drag: by what they wear, data/armor-bite.js)
       // JAR'KAI: the off hand's follow-up cuts on its own beat (anim/saber.js saberPose.offLive)
       if (held.off && !player.npc){
         const offT = sweepOffBlade(sw, saberPose.offLive && !spun && !sw.noHit);
-        if (offT && offT.length){ applyOffBladeHit(offT); sw.bite = Math.max(sw.bite || 0, biteOf(form) * 0.6); }
+        if (offT && offT.length){ sw.drag = null; applyOffBladeHit(offT); sw.bite = Math.max(sw.bite || 0, biteOf(form) * 0.6 * (sw.drag ?? 1)); }
       }
     }
     // (a finisher's blow is struck by its beat, not by the blade's sweep, and holds the whole fight on that frame: never before the blade is there)

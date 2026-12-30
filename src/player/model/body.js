@@ -15,6 +15,7 @@ import mandoPrizesUrl from './hero-prizes-mando.glb?url';
 import jediArmourUrl from './hero-armour-jedi.glb?url';
 import jediPrizesUrl from './hero-prizes-jedi.glb?url';
 import trooperPrizesUrl from './hero-prizes-trooper.glb?url';
+import newUrl from './hero-body-new.glb?url';
 import { reshape, reshapeJoint } from './proportion.js';
 import { easeArmpit, EASED } from './armpit.js';
 import { childHead } from './child.js';
@@ -28,6 +29,10 @@ const PRIZES = { jedi: [jediPrizesUrl, jediArmourUrl], mando: [mandoPrizesUrl], 
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 export const BODY = { on: Q.get('body') !== 'old', bare: Q.get('body') === 'bare', data: null };   // bare: the body alone, no outfit (pose checks)
+
+/* ?body=new: the NEW BODY on trial (tools/blender/hero_body.py), in plain clothes under each hero's own head or helmet. It is built at the
+   game's own proportions, so it isn't reshaped as it loads, and has a few more helper joints than the outfits (HELPERS) */
+BODY.trial = Q.get('body') === 'new';
 
 const key = (x, y, z) => Math.round(x * 1e4) + ',' + Math.round(y * 1e4) + ',' + Math.round(z * 1e4);
 /* the weights filed under a position. The crease pass (styles.js prep) scales a shape up and back, so a point comes back a
@@ -62,7 +67,7 @@ async function load(){
     if (!body) throw new Error('no skinned mesh');
     const joints = BODY_JOINTS = body.skeleton.bones.map(b => b.name);
     // a skinned mesh's vertices in the rig's frame, its skin weights filed by position (see bodyWeigh)
-    const take = (mesh, hero = 'jedi') => {   // (the shared body's bare head is the Jedi's)
+    const take = (mesh, hero = 'jedi', native = false) => {   // (the shared body's bare head is the Jedi's)
       mesh.updateWorldMatrix(true, false);
       const src = mesh.geometry, geo = new THREE.BufferGeometry();
       geo.setAttribute('position', src.attributes.position.clone().applyMatrix4(mesh.matrixWorld));
@@ -89,12 +94,12 @@ async function load(){
       // (each mesh's skin indices are into its own joint list: mapped onto the body's)
       // (a hero's own file can bring joints of its own, his face's: they join the end of the list, see bodyBones)
       const map = mesh.skeleton.bones.map(b => {
-        if (!joints.includes(b.name)){ joints.push(b.name); rest.push(reshapeJoint(b.name, b.getWorldPosition(new THREE.Vector3()), 'jedi')); }
+        if (!joints.includes(b.name)){ joints.push(b.name); { const at = b.getWorldPosition(new THREE.Vector3()); rest.push(native ? at : reshapeJoint(b.name, at, 'jedi')); } }
         return joints.indexOf(b.name);
       });
       const wOf = (i, jn) => { for (let j = 0; j < 4; j++) if (map[si.getComponent(i, j)] === jn) return sw.getComponent(i, j); return 0; };
       // (his face gets the rest of its muscles: model/face.js)
-      const muscled = hero === 'jedi' && joints.includes('jaw'), piece = mesh.name.split('__')[2] || '';
+      const muscled = !native && hero === 'jedi' && joints.includes('jaw'), piece = mesh.name.split('__')[2] || '';
       if (muscled) for (const [n, [, q]] of Object.entries(MUSCLES)) if (!joints.includes(n)){ joints.push(n); rest.push(reshapeJoint(n, new THREE.Vector3(...q).add(headRaw), 'jedi')); }
       const flex = (piece, v, w) => {
         const by = new Map(w.map(([j, k]) => [joints[j], k]));
@@ -102,10 +107,10 @@ async function load(){
         const top = [...by].filter(e => e[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4), all = top.reduce((s, e) => s + e[1], 0);   // (four joints a point is all a skin carries)
         w.length = 0; for (const [n, k] of top) w.push([joints.indexOf(n), k / all]);
       };
-      const move = reshape(joints, hero), v3 = new THREE.Vector3();   // (from the modelled figure to the game's: model/proportion.js)
+      const move = native ? v => v : reshape(joints, hero), v3 = new THREE.Vector3();   // (from the modelled figure to the game's: model/proportion.js)
       const blush = muscled && piece === 'body' && c ? geo.attributes.color.array : null, tint = [1, 1, 1];   // (the colour of his lips and cheeks)
       const skin = Array.from({ length: p.count }, (_, i) => { const w = []; for (let j = 0; j < 4; j++){ const v = sw.getComponent(i, j); if (v > 1e-4) w.push([map[si.getComponent(i, j)], v]); } return w; });
-      const eased = hero === 'jedi' && EASED.has(piece) ? easeArmpit(p, src.index, skin) : null;
+      const eased = !native && hero === 'jedi' && EASED.has(piece) ? easeArmpit(p, src.index, skin) : null;
       for (let i = 0; i < p.count; i++){
         const w = skin[i];
         if (blush){ v3.fromBufferAttribute(p, i).sub(headRaw); flush(v3.x, v3.y, v3.z, tint); for (let j = 0; j < 3; j++) blush[i * 3 + j] *= tint[j]; }
@@ -158,7 +163,12 @@ async function load(){
       const [hero, mat, piece, tag, when] = m.name.split('__'), [[slot, vars], also] = (tag || '').split('&').map(t => t.split('-'));
       return { hero, mat, piece, slot: slot || null, variants: vars ? vars.split('+') : [], also: also ? { slot: also[0], variants: also[1].split('+') } : null, when: when || null, ...take(m, hero) };
     });
-    BODY.data = { geo: without(ends), headless: without([...ends, head], rest[joints.indexOf(head)].y - 0.04)   /* (the lips and nose lean on other joints: they'd show through a slim visor) */, joints, rest, W: B.W, gear, fingers: hands ? fingers : null };
+    let plain = null;
+    if (BODY.trial){
+      const f = await new GLTFLoader().loadAsync(newUrl); plain = []; f.scene.updateMatrixWorld(true);
+      f.scene.traverse(o => { if (o.isSkinnedMesh) plain.push({ piece: o.name.split('__')[1], ...take(o, 'jedi', true) }); });
+    }
+    BODY.data = { plain, geo: without(ends), headless: without([...ends, head], rest[joints.indexOf(head)].y - 0.04)   /* (the lips and nose lean on other joints: they'd show through a slim visor) */, joints, rest, W: B.W, gear, fingers: hands ? fingers : null };
   } catch (e){
     console.warn('hero-body.glb did not load; heroes keep their code-built bodies', e);
     BODY.on = false;
@@ -241,16 +251,38 @@ const HELPERS = s => ({
   [`leg${s}knm`]: [`leg${s}.hip`, `leg${s}.knee`, 1, (q, o) => o.slerpQuaternions(_I, q, 0.5)],
   [`leg${s}hpm`]: ['hips', `leg${s}.hip`, 1, (q, o) => o.slerpQuaternions(_I, q, 0.5)],
 });
+/* ...and those only the new body has: half of each bend of the back (the hips under the trunk, the belly, the ribs) and of the neck; the
+   collarbone, which swings to wherever the shoulder has gone (anim/girdle.js); and the toes, which stay on the ground as the heel comes up */
+const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _m4 = new THREE.Matrix4();
+const HALF = (q, o) => o.slerpQuaternions(_I, q, 0.5);
+const NEW_HELPERS = { wsm: ['hips', 'waist', 1, HALF], spm: ['waist', 'torso', 1, HALF], chm: ['torso', 'chest', 1, HALF], nkm: ['chest', 'head', 1, HALF] };
+const TOE = { bend: 0.95, near: 0.05, off: 0.16 };   // the most they bend, and how high over the ground the ball of the foot is when they let go of it
+function newHelpers(R, group, made){
+  const at = n => BODY.data.rest[BODY.data.joints.findIndex(j => j.replace(/[.\s]/g, '') === n)], own = g => g.matrix.compose(g.position, g.quaternion, g.scale);
+  for (const s of ['L', 'R']){
+    const A = R['arm' + s], L = R['leg' + s], root = at(`arm${s}clv`).clone().sub(at('chest')), was = at(`arm${s}sh`).clone().sub(at('chest')).sub(root).normalize();
+    const clv = made[`arm${s}clv`] = group(R.chest, root.toArray());
+    clv.updateMatrix = function(){ this.quaternion.setFromUnitVectors(was, _v.copy(A.sh.position).sub(root).normalize()); own(this); this.matrixWorldNeedsUpdate = true; };
+    const toe = made[`leg${s}toe`] = group(L.ank, at(`leg${s}toe`).clone().sub(at(`leg${s}ank`)).toArray());
+    toe.updateMatrix = function(){
+      _m4.copy(R.vis.matrixWorld).invert().multiply(L.ank.matrixWorld);   // (the foot, over the ground he stands on)
+      const high = _v.copy(this.position).applyMatrix4(_m4).y, down = Math.asin(Math.max(-1, Math.min(1, -_n.set(0, 0, 1).transformDirection(_m4).y)));
+      this.quaternion.setFromAxisAngle(_n.set(1, 0, 0), -Math.max(0, Math.min(TOE.bend, down)) * (1 - THREE.MathUtils.smoothstep(high, TOE.near, TOE.off)));
+      own(this); this.matrixWorldNeedsUpdate = true;
+    };
+  }
+}
 export function bodyHelpers(R, group){
   if (R.vis.userData.bodyHelpers || !BODY.data.joints.some(n => /tw1$/.test(n))) return;
   const J = n => { const [a, b] = n.split('.'); return b ? R[a][b] : R[a]; }, made = {};
-  for (const s of ['L', 'R']) for (const [name, [parent, joint, pivot, turn]] of Object.entries(HELPERS(s))){
+  for (const s of ['L', 'R']) for (const [name, [parent, joint, pivot, turn]] of Object.entries(BODY.trial && s === 'L' ? { ...HELPERS(s), ...NEW_HELPERS } : HELPERS(s))){
     const P = J(parent), D = J(joint);
     const g = group(P, pivot ? D.position.toArray() : [0, 0, 0]);
     // (at a pivot it goes where the joint goes: a shoulder rides forward with a reaching arm, anim/girdle.js)
     g.updateMatrix = function(){ turn(D.quaternion, this.quaternion); if (pivot) this.position.copy(D.position); this.matrix.compose(this.position, this.quaternion, this.scale); this.matrixWorldNeedsUpdate = true; };
     made[name] = g;
   }
+  if (BODY.trial) newHelpers(R, group, made);
   R.vis.userData.bodyHelpers = made;
 }
 export const bodyWeigh = (x, y, z) => filed(BODY.data.W, x, y, z);
@@ -267,7 +299,7 @@ export function fitBody(geo, W, fit){
   if (FITTED.has(id)) return FITTED.get(id);
   // (from the joints where Blender stood them, the rig at rest: never the live rig, which may be mid-stride)
   const { joints, rest } = BODY.data, at = n => rest[joints.findIndex(j => j.replace(/[.\s]/g, '') === n)];
-  const trunk = new Set(['hips', 'torso', 'chest'].map(n => joints.indexOf(n))), limbs = new Map();
+  const trunk = new Set(['hips', 'torso', 'chest', 'wsm', 'spm', 'chm', 'armLclv', 'armRclv'].map(n => joints.indexOf(n)).filter(i => i >= 0)), limbs = new Map();
   for (const s of ['L', 'R']) for (const [a, b] of [['arm' + s + 'sh', 'arm' + s + 'el'], ['arm' + s + 'el', 'arm' + s + 'wr'], ['leg' + s + 'hip', 'leg' + s + 'knee'], ['leg' + s + 'knee', 'leg' + s + 'ank']]){
     const p = at(a), q = at(b);
     if (p && q) limbs.set(joints.findIndex(j => j.replace(/[.\s]/g, '') === a), { p, ax: q.clone().sub(p).normalize() });

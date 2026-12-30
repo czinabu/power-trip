@@ -619,6 +619,8 @@ import { trainForm } from './game/upgrades.js';
 Object.assign(window.GAME, { force: { ...forceLevelData, trainForm, lookLevel } });   // the Jedi's Force Level, form shares and form mastery (data/force-level.js), for tests
 import { duelOf as bubbleDuelOf } from './enemies/bubble.js';
 import { BUBBLE as BUBBLE_CFG } from './data/duel-bubble.js';
+import { dealGroup, castGroup, leanList, leanSide } from './game/lineups.js';
+Object.assign(window.GAME, { lineups: { dealGroup, castGroup, leanList, leanSide } });   // who comes for whom (data/lineups.js LEAN): tools/smoke/foe-mix.mjs
 import { localPlayer as bubbleHero, players as heroesNow } from './player/players.js';
 import { sightClear } from './world/camblock.js';
 Object.assign(window.GAME, { bubble: { cfg: BUBBLE_CFG, duelOf: bubbleDuelOf, get on(){ return !!bubbleDuelOf(bubbleHero); } } });   // the duel bubble (enemies/bubble.js), for tests

@@ -7,6 +7,7 @@
 // plans:
 //   line     a firing line (blaster troopers, a grenadier, an officer) across the floor
 //   rush     a melee rush (grunts, a brute, lancers) coming straight at him
+//   mix      a mission's fight before the lean toward guns and after it (data/lineups.js LEAN), the same weight of foes
 //   boss     the Iron Magistrate (the Mando's end boss)
 // Every fight is a late run's: the foes at a late wave's health, the hero with about the cards a run has by then.
 //   all      every plan
@@ -36,12 +37,16 @@ const RUSH = [{ type: 'grunt', n: 5, at: [0, -4] }, { type: 'brute', n: 1, at: [
 // a late run's guns hit harder and his bar is deeper (about what the run's cards add by the last act: data/skills.js)
 const LATE = `GAME.player.up.dmg = (GAME.player.up.dmg || 1) * 1.6; GAME.player.up.hpMax = (GAME.player.up.hpMax || 0) + 60; GAME.player.hp += 60;`;
 
+const MIXES = { written: { grunt: 4, blaster: 3 }, leaned: { grunt: 2, blaster: 5 }, 'leaned most': { grunt: 1, blaster: 3, grenadier: 1, flyer: 1 } };
+const squadOf = (g) => Object.entries(g).map(([type, n], i) => ({ type, n, at: [[0, -6], [0, -12], [7, -12], [-7, -10]][i], hpMul: 2 }));
+
 function jobs(){
   const J = []; let s = 1;
   // (every gun and bot meets the same seeds, so a row differs from the next only by the gun or the bot)
   const add = (tag, cfg) => { for (const weapon of GUNS) for (const bot of BOTS){ for (let r = 0; r < REPS; r++) J.push({ tag, bot, weapon, cfg: { bot, weapon, at: AT, yaw: YAW, tmax: 120, seed: (s + r) * 7919, squad: 0, head: true, setup: LATE, ...cfg } }); } s += REPS; };
   if (PLAN === 'line' || PLAN === 'all') add('line', { foes: LINE });
   if (PLAN === 'rush' || PLAN === 'all') add('rush', { foes: RUSH });
+  if (PLAN === 'mix') for (const [mix, g] of Object.entries(MIXES)){ s = 1; add(mix, { foes: squadOf(g) }); }
   if (PLAN === 'boss' || PLAN === 'all') add('boss', { foes: [{ boss: true }], tmax: 240 });
   return J;
 }

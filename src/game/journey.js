@@ -38,7 +38,7 @@ import { ROUTE, DIM, FALL, ADVANCE } from '../data/journey.js';
 
 const words = (v) => v && typeof v === 'object' && !Array.isArray(v) ? heroKey(v) : v;
 // what the mission lends it (game/mission.js)
-let API = { mark: (m) => m, spawn(){}, alive: () => false, sweep(){}, kick: () => '', voice: () => '', color: () => 0xffffff, breach: null };
+let API = { mark: (m) => m, spawn(){}, cast: (g) => g, alive: () => false, sweep(){}, kick: () => '', voice: () => '', color: () => 0xffffff, breach: null };
 export function bindJourney(api){ API = { ...API, ...api }; }
 
 const J = { fall: null, fell: false, taken: false, region: null, k: 0, top: -1, bits: [], pit: null, tw: false, place: false };
@@ -63,7 +63,7 @@ export const ADVANCE_KIND = {
       if (g){
         s.rest = s.left <= (s.k ? ADVANCE.near : 0) ? s.rest + dt : 0;
         if (!s.k || s.rest > ADVANCE.rest || (g.z != null && z < g.z)){
-          const list = []; for (const t in g.group) for (let n = 0; n < g.group[t]; n++) list.push(t);
+          const list = [], cast = API.cast(g.group); for (const t in cast) for (let n = 0; n < cast[t]; n++) list.push(t);
           partyWave(list).forEach((t, n) => { const [x, zz] = g.spots[n % g.spots.length], e = API.spawn(t, x + rand(-0.7, 0.7), zz + rand(-0.7, 0.7)); if (e) s.foes.push(e); });
           s.k++; s.rest = 0; s.left = s.foes.length;
           if (g.line) showBanner('', words(g.line), 1.8);

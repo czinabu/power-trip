@@ -14,6 +14,7 @@ in the game was changed for it. The plan, pictures, `.blend` and `.glb` files ar
 | `fit_stance.py` | Finds the stance the reference stands in, by its outline |
 | `fit_a.py`, `candidate_a.py` | Candidate A: MakeHuman's man, with only MakeHuman's own sliders, solved against the measurements |
 | `extract_c.py`, `candidate_c.py` | Candidate C: Blender Studio's realistic male |
+| `build_c.py` | C built up: size added muscle by muscle as shape keys, amounts solved from the outline |
 | `before.py` | PR 1186's body in the same studio, for comparison |
 
 Run with Blender's Python (`pip install bpy pillow numpy` on Python 3.11); each script says how in its first lines.

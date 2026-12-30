@@ -93,7 +93,7 @@ function fleshTrunk(v, out){
 const _t = new THREE.Vector3();
 const trunk = (v, out) => { fleshTrunk(v, _t); return out.set(_t.x * wideAt(_t.y), trunkY(_t.y), _t.z); };
 const HIP = [-1, 1].map(s => new THREE.Vector3(BUILT.hipX * s, B0.hip, 0)), DOWN = new THREE.Vector3(0, -1, 0);
-const THIGH = { jedi: 0.14, mando: 0.08, trooper: 0 };   // a fuller thigh under the hips (a trooper's plates are that wide already)
+const THIGH = { jedi: 0.14, mando: 0.08, trooper: -0.1 };   // a fuller thigh under the hips (a trooper's plates stand out past it already, and came through his kama)
 const legOf = more => (v0, out) => {
   const s = v0.x < 0 ? 0 : 1, v = flesh(fleshTrunk(v0, _t), HIP[s], DOWN, BUILT.thigh, BUILT.shin, s ? 1 : -1, (t, fwd, out) => MUSCLE.thigh(t, fwd, out) + more * hill(t, 0.3, 0.5), MUSCLE.shin, JOINT.leg, _t);
   const down = B0.hip - v.y;

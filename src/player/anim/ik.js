@@ -304,13 +304,13 @@ const _sw = new THREE.Vector3(), _st = new THREE.Vector3(), _sd = new THREE.Vect
 export function bodyCost(q, pad){
   let c = 0;
   if (q.y > TORSO.lo && q.y < TORSO.top){
-    const B = trunkAt(q.y, pad), k = outAt(q.x, q.z, B);
-    if (k < 1) c += (1 - k) * B.rz;
+    const B = trunkAt(q.y, pad);
+    if (Math.abs(q.x) < B.rx && Math.abs(q.z) < B.rz){ const k = outAt(q.x, q.z, B); if (k < 1) c += (1 - k) * B.rz; }   // (most points lie well clear of him: no need to work out by how much)
   }
   const back = TORSO.back * BODY_FIT.z;
   if (q.z < back && q.y < TORSO.top + 0.3){ const by = TORSO.rx * BODY_FIT.x + 0.12 - Math.abs(q.x); if (by > 0) c += (back - q.z) * 0.6 * Math.min(1, by / 0.06); }   // (faded in at its edge: an elbow drawn back beside the ribs is a natural one)
   if (q.y > HEAD.y - HEAD.ry - pad){
-    const k = Math.hypot(q.x / (HEAD.rx + pad), (q.y - HEAD.y) / (HEAD.ry + pad), (q.z - HEAD.z) / (HEAD.rz + pad));
+    const x = q.x / (HEAD.rx + pad), y = (q.y - HEAD.y) / (HEAD.ry + pad), z = (q.z - HEAD.z) / (HEAD.rz + pad), k = Math.sqrt(x * x + y * y + z * z);
     if (k < 1) c += (1 - k) * HEAD.rx;
   }
   return c;
@@ -345,7 +345,7 @@ export function reachCost(S, target){
   return lo;
 }
 const CLEAR_QUICK = 0.03;
-const BACK = -0.06, DEEP = 0.15, CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, ELBOW_QUICK = 60, ELBOW_MOST = 72, POLE_FIRM = 0.5, ELBOW_TURN = 1.9, THROUGH = 0.12;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s), the same in a cut (`arm.quick`: this frame's clock), and the most it turns round the ring (rad/s); how far off the arm's line a pole must lie to hold the elbow alone; past how much of a turn it picks the better way round (rad), and how deep in the body rules a way out
+const BACK = -0.06, DEEP = 0.15, CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, ELBOW_MOST = 72, POLE_FIRM = 0.5, ELBOW_TURN = 1.9, THROUGH = 0.12;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s), the same in a cut (`arm.quick`: this frame's clock), and the most it turns round the ring (rad/s); how far off the arm's line a pole must lie to hold the elbow alone; past how much of a turn it picks the better way round (rad), and how deep in the body rules a way out
 export function solveArmClear(arm, target, pole){
   const a = DIM.upper, b = DIM.fore, S = arm.sh.position;
   const T = _st.copy(target);
@@ -462,7 +462,7 @@ export function solveArmClear(arm, target, pole){
         const cb = cost(was + back / 2), yg = elbowAt(was + gap / 2, _se).y, lift = Math.max(0, yg - top);   // (over the top of the shoulder is worse the higher it goes)
         if (elbowAt(was + back / 2, _se).y < yg - 0.02 ? cb < THROUGH + lift * 1.5 : cost(was + gap / 2) > THROUGH && cb < THROUGH) gap = back;
       }
-      const goal = was + gap, eased = was + gap * (1 - Math.exp(-(quick ? ELBOW_QUICK : ELBOW_RATE) * dt)), cg = cost(goal), ok = Math.max(CLEAR, cg * 1.05);
+      const goal = was + gap, eased = was + gap * (1 - Math.exp(-ELBOW_RATE * dt)), cg = cost(goal), ok = Math.max(CLEAR, cg * 1.05);
       best = eased;
       // …but never INTO the body for it: an eased elbow that would sink where the goal clears is brought on just far
       // enough to clear (a fast cut carries the elbow out with it)

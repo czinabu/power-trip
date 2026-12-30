@@ -709,8 +709,9 @@ function poseArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     if (held){
       if (!player.npc && !sw.back && (!sw.finBeat || sw.finDirection || sw.fin.rail) && !cue.spin && !player.flip && sw.anim){
         const M = MC ? mocapCut(sw.anim.ts, sw.anim.tc, sw.anim.ts, sw.anim.tf) : null, FM = SWING_STYLE[form] || SWING_STYLE.niman;
-        // (how far the hips, and the shoulders on them, still have to turn; the rig is mirrored inside `vis`, so there the hips' turn counts the other way)
-        const hips = (M ? M.turn * st.twist * turn * 0.75 * (sw.heavy ? HL.turn : 1) : 0) - (vis.rotation.y - (sw.spin && sw.spin.turns ? sw.spinOff || 0 : 0));
+        // (how far the hips, and the shoulders on them, still have to turn, what is left of a spin-in with it; the rig is mirrored inside `vis`,
+        // so there the hips' turn counts the other way)
+        const hips = (M ? M.turn * st.twist * turn * 0.75 * (sw.heavy ? HL.turn : 1) : 0) - vis.rotation.y;
         const chest = (M ? M.chest * 0.22 * (turn || 1) : 0) + sw.anim.keys[1].twist * FM.twist - R.torso.rotation.y - saberPose.twist;
         steerCut(R, sw.regrip || grip, sw, sw.finBeat ? finisherCutPoint(sw) : cutPoint(sw), chest - Math.atan2(Math.sin(hips), Math.cos(hips)), 0.075, 0.13 * (sw.riposte ? 1.5 : 1));
       }

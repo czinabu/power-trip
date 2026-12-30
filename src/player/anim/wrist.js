@@ -19,7 +19,7 @@ const S = { cost: 0, bx: 0, bz: 0 };
 // the hand rolled by `ta`, leant and bent so that `g` (the blade in the hand) lies along `w`: what that costs
 function at(g, w, ta){
   const c = Math.cos(ta), s = Math.sin(ta), x = g.x * c + g.z * s, y = g.y, z = -g.x * s + g.z * c;
-  let ax = w.z - z, az = x - w.x; const n = Math.hypot(ax, az);
+  let ax = w.z - z, az = x - w.x; const n = Math.sqrt(ax * ax + az * az);
   if (n < 1e-6){ S.bx = S.bz = 0; S.cost = (ta / WRIST.roll) ** 2; return S; }
   ax /= n; az /= n;
   const m = ax * x + az * z, px = x - m * ax, pz = z - m * az, k = ax * w.x + az * w.z, qx = w.x - k * ax, qz = w.z - k * az;

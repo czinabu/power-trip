@@ -315,6 +315,7 @@ export function jediAirLegs(dt, dr, R){
     poseLegs(R, dr, L.side > 0 ? b : [b[2], b[3], b[0], b[1], b[4]], 1, 18);
     return true;
   }
+  if (player.ride && player.ride.line){ poseLegs(R, dr, LEGS.float, 1, 10); return true; }   // (hung from a rope: game/thane.js)
   poseLegs(R, dr, airLegs(A.jump.tuck), 1, 22);   // a plain jump or fall (anim/air.js)
   return true;
 }

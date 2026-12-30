@@ -115,6 +115,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   player._bootK = clamp((player._bootK || 0) + (player.grounded && (player.slamLandT > 0 || (player.flip && (player.flip.kind === 'slide' || player.flip.legs === 'kneeslide'))) ? dt * 9 : -dt * 9), 0, 1);
   if (player._bootK > 0 && player.grounded) feetClearFloor(R, vis, player._bootK);
   easePose(dt, vis, R, { ph, inten, moving });
+  if (!isGunner() && (player._lineOff || (player.ride && player.ride.line))) onRope(dt, dr, vis, R, f, r);
   kneelPose(dt, vis, R);   // down on one knee, to somebody small (anim/kneel.js)
   risePose(vis, R);        // beaten down, and up again (anim/rise.js)
   sitPose(dt, vis, R);     // ...or sat down (anim/sit.js)
@@ -868,6 +869,15 @@ function hangFromLine(dr, vis, R, f, r){
   vis.position.x = dr(vis.position.x, HANG_X - _hg.x, 14); vis.position.y = dr(vis.position.y, HANG_H - _hg.y, 14); vis.position.z = dr(vis.position.z, -_hg.z, 14);
   R.head.rotation.x = dr(R.head.rotation.x, -pitch * 0.8, 10); R.head.rotation.z = dr(R.head.rotation.z, -roll * 0.8 * MIRROR, 10);
   player._lineOff = true;
+}
+
+/* the Jedi on one (the long ropes of Thane: game/thane.js), who has no gadget arm of his own: hung by the left hand, and the body back over
+   his feet once he lets go */
+function onRope(dt, dr, vis, R, f, r){
+  const on = !!(player.ride && player.ride.line);
+  if (on) hangFromLine(dr, vis, R, f, r);
+  else { vis.position.x = dr(vis.position.x, 0, 12); vis.position.z = dr(vis.position.z, 0, 12); if (Math.abs(vis.position.x) + Math.abs(vis.position.z) < 0.002){ vis.position.x = vis.position.z = 0; player._lineOff = false; } }
+  poseGadget(dt, R, vis, on ? player.ride.line : null, on);
 }
 
 function animateMandoPose(dt, dr, vis, R, pp, f, r){

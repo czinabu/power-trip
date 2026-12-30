@@ -60,6 +60,8 @@ import { TEAMUP } from '../data/teamups.js';
 import { lastBlowBusy, lastBlowPress } from '../boss/last-blow.js';
 import { reachOn, reachPress } from '../boss/order-reach.js';
 import { stagedOn, finishShotOn } from './killcam.js';
+import { cleanMouse } from './mouse-clean.js';
+import { noteMouse } from './view-log.js';
 
 // is a cut primed that should leave from behind a held guard (the mousedown below)?
 const answerReady = () => player.riposteT > 0 || G.gt < (player.feintUntil || 0)
@@ -67,15 +69,18 @@ const answerReady = () => player.riposteT > 0 || G.gt < (player.feintUntil || 0)
 const inputActive = () => !G.cutscene && !G.cardUp && !G.sbPlan && !shared.handsFull && (document.pointerLockElement === renderer.domElement || (shared.lockFallback && G.mode === 'play'));   // (a cutscene takes no fight input)
 document.addEventListener('mousemove', (e) => {
   if (!inputActive()) return;
-  if (wheelLook(e.movementX, e.movementY)) return;   // the squad's command wheel is up: the mouse points at an order (allies/wheel.js)
+  const move = cleanMouse(e.movementX, e.movementY);   // (one huge movement no hand made is left out: engine/mouse-clean.js)
+  if (!move) return;
+  if (wheelLook(move.x, move.y)) return;   // the squad's command wheel is up: the mouse points at an order (allies/wheel.js)
   // down the sights the look slows with the zoom, and in a scope to the SCOPE SENS setting too (engine/camera.js aimLookScale)
+  noteMouse(move.x);
   const sens = G.mouseSens * aimLookScale();
-  G.yaw -= e.movementX * 0.0023 * sens * focusLook(e.movementX);   // (a focused duel holds the view on the foe: the flick still aims, the view barely turns: player/lockon.js)
+  G.yaw -= move.x * 0.0023 * sens * focusLook(move.x);   // (a focused duel holds the view on the foe: the flick still aims, the view barely turns: player/lockon.js)
   // allow looking well UP (was capped at -0.15, so you couldn't aim high on the ground) as well as down
-  G.pitch = clamp(G.pitch + e.movementY * 0.0021 * sens * focusPitch(), -0.62, 1.2);
-  noteFlick(e.movementX, e.movementY);   // a flick just before a cut aims it (player/jedi/cutaim.js)
-  noteGuardFlick(e.movementX, e.movementY);   // ...and with the guard up, a flick steers it to that side (player/jedi/guardline.js)
-  lockMouseFlick(e.movementX);   // locked on: a quick flick sideways moves the lock to the next foe (player/lockon.js)
+  G.pitch = clamp(G.pitch + move.y * 0.0021 * sens * focusPitch(), -0.62, 1.2);
+  noteFlick(move.x, move.y);   // a flick just before a cut aims it (player/jedi/cutaim.js)
+  noteGuardFlick(move.x, move.y);   // ...and with the guard up, a flick steers it to that side (player/jedi/guardline.js)
+  lockMouseFlick(move.x);   // locked on: a quick flick sideways moves the lock to the next foe (player/lockon.js)
 });
 document.addEventListener('mousedown', (e) => {
   if (!inputActive()) return;

@@ -168,6 +168,20 @@ const install = () => {
       need(most > 0.08, 'no kick at all: ' + most.toFixed(2) + ' m'); need(step < 0.2, 'the lens hops ' + step.toFixed(2) + ' m in one frame'); need(p0.distanceTo(rest) < 0.03, 'it never settles');
       note(most.toFixed(2) + ' m, at most ' + step.toFixed(2) + ' m a frame');
     },
+    'a false mouse jump never turns the view, a real flick always does'(){
+      // (src/engine/mouse-clean.js, and the note of it: engine/view-log.js. Walking, with the mouse creeping along; then flicks, one event a frame)
+      room(); foe(20); run(60); const move = (x, y = 0) => document.dispatchEvent(new MouseEvent('mousemove', { movementX: x, movementY: y, bubbles: true })), D = (a) => Math.atan2(Math.sin(a), Math.cos(a)) * DEG;
+      const go = (xs) => { run(20); const y0 = G.yaw; for (const x of xs){ if (x) move(x); frame(); } run(12); return D(G.yaw - y0); }, per = go([10]) / 10, sum = (xs) => xs.reduce((a, b) => a + b, 0) * per, got = [];
+      hold('w', true);
+      try {
+        for (const [xs, real] of [[[4, 4, 683, 4, 4], 16], [[0, -683, 0], 0], [[6, 700, -700, 6], 12], [[-8, 900, -8, -8], -24], [[5, 683, 5, 5, -683, 5], 20]]){
+          const d = go(xs); need(Math.abs(d - real * per) < 1.5, 'the jump ' + xs + ' turned it ' + d.toFixed(0) + ' degrees'); }
+        for (const xs of [[60, 220, 380, 300, 120, 20], [0, 400, 300, 90], [-180, -420, -160], [90, 130, 160, 170, 140, 60]]){
+          const d = go(xs); need(Math.abs(d - sum(xs)) < 1.5, 'the flick ' + xs + ' turned it ' + d.toFixed(0) + ', not ' + sum(xs).toFixed(0)); got.push(d.toFixed(0)); }
+      } finally { hold('w', false); }
+      G.yaw += 1.5; frame(); run(5);   // (something of the game's own turning it: noted as not the mouse)
+      const r = GAME.viewReport(); need(/false mouse jump of -?683 px/.test(r), 'no note of it: ' + r); need(/aim 86° · mouse 0 px/.test(r), 'no note of a turn that was not the mouse: ' + r); note('flicks of ' + got.join(', ') + ' degrees whole');
+    },
     'the distance setting'(){
       room(); foe(30); const at = (d) => { G.camDist = d; const L = run(150), l = L.at(-1); return { l, L, m: l.p.distanceTo(P()) }; };
       try {

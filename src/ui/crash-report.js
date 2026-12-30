@@ -56,6 +56,7 @@ export function crashReport(){
     const kind = G.hub ? 'hub ' + G.hubId : ch ? 'chapter ' + ch.id + (G.chapterClosed === G.chapter ? ', won' : '') : G.mission ? 'mission ' + ((window.GAME.missionState().def || {}).id || G.missionId) : G.endless ? 'survival wave ' + G.endlessWave : G.training ? 'training' : G.sandbox ? 'sandbox' : 'chapter ' + G.chapter;
     L.push('Where: ' + G.mode + ' · ' + G.hero + ' · ' + kind + ' · ' + Math.round(G.gt || 0) + ' s in · at ' + [p.x, p.y, p.z].map(v => v.toFixed(1)).join(', ') + ' · co-op ' + window.GAME.coopNet.status);
   } catch(e){ L.push('Where: before the title screen'); }
+  try { const v = window.GAME.viewReport(); if (v) L.push('', 'View jumps:', v); } catch(e){}
   for (const e of errors) L.push('', (e.n > 1 ? e.n + ' times, first ' : '') + e.at, e.text);
   return L.join('\n');
 }

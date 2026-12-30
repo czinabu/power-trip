@@ -20,11 +20,12 @@ for o in bpy.data.objects:
     if o.type=='MESH' and 'eye' in o.name.lower():
         m=o.data; p=np.empty(len(m.vertices)*3); m.vertices.foreach_get('co',p); p=p.reshape(-1,3); q=[list(f.vertices) for f in m.polygons]; w=np.array(o.matrix_world); E.append((o.name,(p@w[:3,:3].T+w[:3,3]).tolist(),q))
 np.savez_compressed(out,P=P1,N=N1,Q=Q1.reshape(-1,4) if set(c1.tolist())=={4} else Q1,P2=P2,N2=N2,W=W,names=np.array([g.name for g in b.vertex_groups]),bones=json.dumps(B),rigworld=M,eyes=json.dumps(E)); print([e[0] for e in E])
-# the shorts as they are on the standing body, their inside left out, and that standing body to carry them back by
-s=bpy.data.objects['shorts']; rig.data.pose_position='POSE'; bpy.context.view_layer.update()
-for m in s.modifiers: print('shorts modifier',m.type,m.thickness if m.type=='SOLIDIFY' else '')
-e=s.evaluated_get(bpy.context.evaluated_depsgraph_get()); m=e.to_mesh(); n=len(m.vertices); P=np.empty(n*3); m.vertices.foreach_get('co',P); w=np.array(s.matrix_world); P=P.reshape(-1,3)@w[:3,:3].T+w[:3,3]; F=[list(f.vertices) for f in m.polygons]; print('shorts',n,len(F),P.min(0),P.max(0)); e.to_mesh_clear()
-z=dict(np.load(out,allow_pickle=True)); z['shorts']=P; z['shortsF']=np.array(json.dumps(F)); z['stood2']=np.load(src.replace('.blend','.npz'),allow_pickle=True)['P']; np.savez_compressed(out,**z)
+# the shorts as they are on the standing body, band and hems with them, and that standing body to carry them back by
+rig.data.pose_position='POSE'; bpy.context.view_layer.update(); S,F=[],[]; at=0
+for s in sorted((o for o in bpy.data.objects if o.type=='MESH' and o.name.startswith('shorts')),key=lambda o:o.name):
+    e=s.evaluated_get(bpy.context.evaluated_depsgraph_get()); m=e.to_mesh(); n=len(m.vertices); P=np.empty(n*3); m.vertices.foreach_get('co',P); w=np.array(s.matrix_world); S.append(P.reshape(-1,3)@w[:3,:3].T+w[:3,3]); F+=[[v+at for v in f.vertices] for f in m.polygons]; at+=n; print(s.name,n,len(m.polygons)); e.to_mesh_clear()
+P=np.concatenate(S); stood=ev(2)[0]@bw[:3,:3].T+bw[:3,3]
+z=dict(np.load(out,allow_pickle=True)); z['shorts']=P; z['shortsF']=np.array(json.dumps(F)); z['stood2']=stood; np.savez_compressed(out,**z)
 # a lighter skin for moving pictures: the fine one with its points thinned out where it is flat, looking the same
 rig.data.pose_position='REST'; me=bpy.data.meshes.new('light'); me.from_pydata(P2.tolist(),[],Q2.reshape(-1,4).tolist()); o=bpy.data.objects.new('light',me); bpy.context.scene.collection.objects.link(o)
 d=o.modifiers.new('d','DECIMATE'); d.ratio=.40; d.use_collapse_triangulate=True; bpy.context.view_layer.update(); e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()); m=e.to_mesh(); n=len(m.vertices); P=np.empty(n*3); m.vertices.foreach_get('co',P); T=np.array([list(f.vertices) for f in m.polygons if len(f.vertices)==3]); print('light',n,len(T),len(m.polygons)); e.to_mesh_clear()

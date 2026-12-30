@@ -68,12 +68,12 @@ class Rig:
         at = np.empty_like(C)
         for j in range(len(C)):          # the patch of skin round about says how it turned on the way
             a, b = stood[i[j]], P2[i[j]]; a0, b0 = w[j] @ a, w[j] @ b; u, _, v = np.linalg.svd(((a - a0) * w[j][:, None]).T @ (b - b0)); g = np.diag([1, 1, np.sign(np.linalg.det(v.T @ u.T))]); at[j] = b0 + v.T @ g @ u.T @ (C[j] - a0)
-        s.shorts = at; s.shortsT = np.array([t for f in F for t in ([[f[0], f[1], f[2]], [f[0], f[2], f[3]]] if len(f) == 4 else [f])])
+        s.shorts = at; s.shortsT = np.array([(f[0], f[k], f[k + 1]) for f in F for k in range(1, len(f) - 1)])
         d, i = cKDTree(s.P).query(at, 6); w = 1 / (d + .004); s.shortsW = (s.W[i] * (w / w.sum(1, keepdims=True))[..., None]).sum(1)
         # covered: inside all three edges by a centimetre and a half, seen on the standing body
         H = 1.85; near = T.query(C)[1]; one = stood[cKDTree(P2).query(s.P)[1]]; arm = sum(s.W0[:, s.main.index(n)] for n in s.main if n[:-2].rstrip('123') in ('forearm', 'hand', *FINGERS)); hx = .1; out = lambda p, q, n: ((p - q) @ np.array(n)) / np.linalg.norm(n)
-        under = (out(one, [0, 0, .563 * H], [0, .06, 1]) < -.015) & (arm < .3)
-        for k in (1, -1): under &= (one[:, 0] * k < 0) | (out(one, [hx * k, 0, .447 * H], [.28 * k, -.08, -1]) < -.015)
+        under = (out(one, [0, 0, .5546 * H], [0, .117, 1]) < -.015) & (arm < .3)
+        for k in (1, -1): under &= (one[:, 0] * k < 0) | (out(one, [hx * k, 0, .452 * H], [.20 * k, -.25, -1]) < -.015)
         # what is drawn: the lighter skin, its shading from the finest one, its weights from the points round about
         s.skin = world(z['light']); T3 = z['lightT']; d, i = cKDTree(P2).query(s.skin, 4); w = 1 / (d + 1e-4) ** 2; s.skinN = unit((unit(z['N2'])[i] * w[..., None]).sum(1)); d, i = cKDTree(s.P).query(s.skin, 6); w = 1 / (d + .003) ** 2
         s.skinW = (s.W[i] * (w / w.sum(1, keepdims=True))[..., None]).sum(1); u = under[i[:, 0]]; T3 = T3[~u[T3].all(1)]; keep = np.unique(T3); new = np.full(len(s.skin), -1); new[keep] = np.arange(len(keep)); s.skin, s.skinN, s.skinW, s.skinT = s.skin[keep], s.skinN[keep], s.skinW[keep], new[T3]

@@ -28,14 +28,15 @@ def inside(poly, X):
     return r
 
 class Views:
-    """What each studio view sees of one part of him, standing, as if the other parts were not there (his hand hides his thigh)."""
+    """What each studio view sees of one part of him, standing, as if the other parts were not there: his hand does not hide his thigh, nor
+    one leg the inside of the other. A part by itself hides nothing of itself, so whatever faces the lens is seen."""
     def __init__(s, P, N, part): s.P, s.N, s.H, s.z0, s.part, s.k = P, N, np.ptp(P[:, 2]), P[:, 2].min(), part, {}
     def __call__(s, v, on):
         if (v, on) not in s.k:
-            own = np.ones(len(s.P), bool) if not on else s.part[on] > .02
-            a = np.radians(TURN[v]); U = np.c_[s.P @ [np.cos(a), np.sin(a), 0], s.P[:, 2] - s.z0]; d = s.P @ [-np.sin(a), np.cos(a), 0]; f = -(s.N @ [-np.sin(a), np.cos(a), 0])
-            c = np.floor(U / .004).astype(int); c -= c.min(0) - 1; w = c.max(0) + 2; Z = np.full(w, 9.); np.minimum.at(Z, (c[own, 0], c[own, 1]), d[own]); Z = np.minimum.reduce([np.roll(Z, (i, j), (0, 1)) for i in (-1, 0, 1) for j in (-1, 0, 1)])
-            seen = own & (d < Z[c[:, 0], c[:, 1]] + .022) & (f > -.35); i = np.flatnonzero(seen); s.k[v, on] = U * 100 / s.H, i, f, cKDTree(U[i] * 100 / s.H)
+            own = s.part[on] > .02 if on else s.part['leg'] < .5
+            if on in ('arm', 'leg') and v in ('left', 'right'): own = own & ((s.P[:, 0] > 0) == (v == 'left'))
+            a = np.radians(TURN[v]); U = np.c_[s.P @ [np.cos(a), np.sin(a), 0], s.P[:, 2] - s.z0]; f = -(s.N @ [-np.sin(a), np.cos(a), 0])
+            i = np.flatnonzero(own & (f > -.35)); s.k[v, on] = U * 100 / s.H, i, f, cKDTree(U[i] * 100 / s.H)
         return s.k[v, on]
 
 def full(t):

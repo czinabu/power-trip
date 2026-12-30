@@ -43,15 +43,25 @@ def refshape(v): a, b, floor, m = FIG[v]; s = measure.Shape(measure.load(f'{mask
 def middle(s, v): return s.mid if v in ('front', 'back') else float(np.mean([[q[0][0], q[-1][1]] for q in (s.at(h) for h in (.50, .52, .54))]))
 def ownshape(n, v):
     z = np.load(f'{R}/{n}.npz', allow_pickle=True); s = measure.silhouette(z['P'], z['F'], dict(left='side_l', right='side_r').get(v, v)); return shape(s.m, s.floor, s.top, middle(s, v), v, '')
-def slide(o, r):         # one outline over another where they agree best, sideways only
-    return max((np.roll(o, d, 1) for d in range(-60, 61)), key=lambda q: (q & r).sum())
+def slide(o, r, v):      # one outline over another where they agree best, sideways only; from the front by the trunk and head, as the reference has one leg further out
+    rows = slice(0, round(TALL - 45 - STAND * .56)) if v == 'front' else slice(None); return max((np.roll(o, d, 1) for d in range(-60, 61)), key=lambda q: (q & r)[rows].sum())
 def plain(m): a = np.full((TALL, CELL, 3), BG, 'uint8'); a[m] = (48, 50, 56); return Image.fromarray(a)
-def over(n, v): r = refshape(v); o = slide(ownshape(n, v), r); a = np.full((TALL, CELL, 3), BG, 'uint8'); a[r & o] = BOTH; a[r & ~o] = BLUE; a[o & ~r] = RED; return Image.fromarray(a)
-def share(n, v): r = refshape(v); o = slide(ownshape(n, v), r); return (r & o).sum() / (r | o).sum()
+def over(n, v): r = refshape(v); o = slide(ownshape(n, v), r, v); a = np.full((TALL, CELL, 3), BG, 'uint8'); a[r & o] = BOTH; a[r & ~o] = BLUE; a[o & ~r] = RED; return Image.fromarray(a)
+def share(n, v): r = refshape(v); o = slide(ownshape(n, v), r, v); return (r & o).sum() / (r | o).sum()
 V = [('front', 'Front'), ('left', 'Left\nprofile')]
 grid('3-silhouettes', ref + WHO, V, lambda c, v: plain(refshape(v) if c == 'ref' else ownshape(c, v)), 'Silhouettes', 'Shape only, without surface detail.')
 for v, _ in V: print(v, {n: f'{(q := over(n, v)) and share(n, v):.1%}' for n, _ in WHO})
 grid('4-overlays', WHO, V, over, 'Laid over your reference', 'Grey: both. Blue: only the reference. Orange: only this body. The reference has one leg further out.')
-A = [('head_front', 'Head,\nneck'), ('head_side', 'Head,\nside'), ('chest', 'Chest,\nabdomen'), ('backup', 'Upper\nback'), ('backlow', 'Lower\nback'), ('arm_side', 'Arm'), ('hand_side', 'Hand'), ('pelvis', 'Pelvis,\nthighs'), ('pelvis_side', 'Pelvis,\nside'), ('pelvis_back', 'Glutes'), ('lowleg', 'Knees,\ncalves'), ('lowleg_side', 'Lower leg,\nside'), ('lowleg_back', 'Calves,\nankles')]
-if os.path.exists(f'{R}/{WHO[0][0]}-chest.png'):
-  for i, part in enumerate((A[:7], A[7:])): grid(f'5-close-ups-{"ab"[i]}', WHO, part, lambda c, v: Image.open(f'{R}/{c}-{v}.png').convert('RGB').resize((560, 560), Image.LANCZOS), 'Close-ups', 'Same lens and light for each.', 560, 560)
+CLOSE_UPS = (('a-head-neck-shoulders', 'Head, neck and shoulders', [('head_front', 'Front'), ('head_side', 'Side'), ('head_back', 'Back')]),
+             ('b-chest-abdomen-back', 'Chest, abdomen and back', [('chest', 'Chest,\nabdomen'), ('backup', 'Upper\nback'), ('backlow', 'Lower\nback')]),
+             ('c-arms-hands', 'Arms and hands', [('arm_front', 'Arm,\nfront'), ('arm_side', 'Arm,\nside'), ('arm_back', 'Arm,\nback'), ('hand_side', 'Hand,\nside'), ('hand_front', 'Hand,\nfront')]),
+             ('d-pelvis-upper-legs', 'Pelvis and upper legs', [('pelvis', 'Pelvis'), ('pelvis_side', 'Pelvis,\nside'), ('pelvis_back', 'Seat'), ('thighs', 'Thighs'), ('thighs_back', 'Thighs,\nback')]),
+             ('e-knees-calves-ankles', 'Knees, calves and ankles', [('lowleg', 'Front'), ('lowleg_side', 'Side'), ('lowleg_back', 'Back')]))
+def refclose(v, size=560):      # the same window on the reference; in grey, so that form is compared with form
+    import studio
+    t, z, tall, side = studio.CLOSE[v]; w = {0: 'front', 180: 'back', 90: 'left'}[t]; a, b, floor, m = FIG[w]; s = measure.Shape(measure.load(f'{masks}/{m}.png'), floor=floor); p = s.H / 1.85; x = a + middle(s, w) + side * p; y = floor - z * p; r = tall / 2 * p
+    g = np.asarray(picture).astype(float).max(2) / 255; own = np.zeros(g.shape, bool); own[:, a:b] = s.m; g = np.where(own, np.clip(g * 1.2, 0, 1) ** .65, BG[0] / 255)
+    g = np.pad(g, 400, constant_values=BG[0] / 255); x += 400; y += 400
+    return Image.fromarray((g * 255).astype('uint8')).crop((round(x - r), round(y - r), round(x + r), round(y + r))).resize((size, size), Image.LANCZOS).convert('RGB')
+for k, title, part in CLOSE_UPS:
+    if all(os.path.exists(f'{R}/{n}-{part[0][0]}.png') for n, _ in WHO): grid(f'5{k}', ref + WHO, part, lambda c, v: refclose(v) if c == 'ref' else Image.open(f'{R}/{c}-{v}.png').convert('RGB').resize((560, 560), Image.LANCZOS), title, 'Same window and size for each. The reference is small in the picture, so its close-ups are blurred; shown in grey to compare form with form.', 560, 560)

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Hero body round 3</title>
+<meta name="claude:search" content="A 3D viewer for a grey clay sculpture of a muscular athletic man in shorts, the third round of a game hero's body. Drag to turn him, pinch or scroll to come closer, jump to front, back and side views, move the light round him, and switch between round 3 and round 2.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;650&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#e2e2e2;color:#17191d;font:500 16px/1.4 Archivo,system-ui,sans-serif;color-scheme:light;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:12px 16px}
+h1{margin:0;font-size:22px;line-height:1.1;font-weight:650}
+#stage{position:relative;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#wait{pointer-events:none;position:absolute;inset:auto 16px 16px;margin:0;text-align:center}
+footer{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:center;padding:12px 16px;background:#17191d;color:#f1f1f0}
+.set{display:flex;flex-wrap:wrap;gap:4px}
+button{font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:6px;min-height:44px;padding:0 13px;cursor:pointer}
+button:hover{border-color:currentColor}
+button[aria-pressed=true]{background:#f1f1f0;color:#17191d}
+header button[aria-pressed=true]{background:#17191d;color:#f1f1f0}
+:focus-visible{outline:3px solid #e4572e;outline-offset:2px}
+label{display:flex;gap:12px;align-items:center;min-height:44px}
+input{accent-color:#e4572e;width:min(46vw,220px);height:44px}
+#hint{margin:0;font-size:15px}
+@media(max-width:700px){header{padding:8px 12px;gap:2px 12px}#hint{order:3;width:100%}h1{font-size:19px}footer{padding:8px;gap:2px 16px}button{padding:0 9px;font-size:15px}.set{gap:0}}
+</style></head><body>
+<header><h1>Hero body</h1><p id="hint">Drag to turn him, scroll or pinch to come closer</p><div class="set" id="which" role="group" aria-label="Which body"></div></header>
+<div id="stage" role="img" aria-label="A grey clay body you can turn by dragging"><p id="wait">Loading the body…</p></div>
+<footer><div class="set" id="views" role="group" aria-label="Views"></div><label for="sun">Light <input id="sun" type="range" min="-180" max="180" value="0" aria-label="Turn the light round him"></label></footer>
+<script src="three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),T=THREE,stage=$('stage'),wait=$('wait'),D=Math.PI/180;
+const VIEWS=[['Front',0],['3/4',45],['Left',90],['Rear 3/4',135],['Back',180],['Right',270]],BODIES=[['Round 3',matchMedia('(max-width:700px)').matches?'round-3-light.json':'round-3.json'],['Round 2','round-2.json']];
+let r;try{r=new T.WebGLRenderer({antialias:true})}catch(e){wait.textContent='This browser has no 3D graphics, so the body cannot be shown here.';throw e}r.setPixelRatio(Math.min(devicePixelRatio,2));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.NoToneMapping;stage.prepend(r.domElement);
+const s=new T.Scene();s.background=new T.Color('#e2e2e2');const cam=new T.OrthographicCamera(-1,1,1,-1,.1,30);
+// Blender's axes are kept: z up, he faces -y. Lights as in the studio pictures; they turn with the lens, plus whatever the slider adds.
+cam.up.set(0,0,1);const rig=new T.Group();s.add(rig);
+const L=[334,39,47,.46];
+// the main light is small and near enough to fall off towards his feet; the other two are wide, so they throw no shadow of their own
+const key=new T.SpotLight(0xffffff,L[0],0,.155,.15,2);key.position.set(-1.55,-4.75,8);key.target.position.set(0,0,.95);key.castShadow=true;key.shadow.mapSize.set(4096,4096);key.shadow.camera.near=5;key.shadow.camera.far=12;key.shadow.normalBias=.004;key.shadow.bias=-.00002;key.shadow.radius=4;
+const fill1=new T.PointLight(0xffffff,L[1],0,2);fill1.position.set(2.4,-7.6,2);const rim=new T.PointLight(0xffffff,L[2],0,2);rim.position.set(2,5.6,5.4);rig.add(key,key.target,fill1,rim);s.add(new T.HemisphereLight(0xffffff,0xb8b8b8,L[3]));
+const mat={skin:new T.MeshStandardMaterial({color:new T.Color(.27,.27,.27),roughness:.62}),cloth:new T.MeshStandardMaterial({color:new T.Color(.055,.055,.055),roughness:.7}),band:new T.MeshStandardMaterial({color:new T.Color(.03,.03,.03),roughness:.7})};
+let turn=30,tilt=3,zoom=1,aim=.945,goal=null,body={},on=0;
+const raw=b=>{const t=atob(b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+const points=(g,d,p,u)=>{const q=new Uint16Array(raw(p)),o=new Int8Array(raw(u)),n=q.length/3,P=new Float32Array(n*3),N=new Int8Array(n*4),k=d.size/65535;
+ for(let i=0;i<n;i++){for(let c=0;c<3;c++)P[i*3+c]=q[i*3+c]*k+d.lo[c];let x=o[i*2]/127,y=o[i*2+1]/127;const z=1-Math.abs(x)-Math.abs(y);if(z<0){const a=x;x=(1-Math.abs(y))*(a<0?-1:1);y=(1-Math.abs(a))*(y<0?-1:1)}const l=127/Math.hypot(x,y,z);N[i*4]=x*l;N[i*4+1]=y*l;N[i*4+2]=z*l}
+ g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,4,true));return n};
+const add=(o,g,m)=>{const a=new T.Mesh(g,m);a.castShadow=a.receiveShadow=true;a.frustumCulled=false;o.add(a)};
+const build=d=>{const o=new T.Group(),g=new T.BufferGeometry(),n=d.n,k=n-1;points(g,d,d.p,d.u);const I=new Uint32Array(d.faces*k*k*6);let e=0;
+ for(let f=0;f<d.faces;f++)for(let y=0;y<k;y++)for(let x=0;x<k;x++){const a=f*n*n+y*n+x;I[e++]=a;I[e++]=a+1;I[e++]=a+n+1;I[e++]=a;I[e++]=a+n+1;I[e++]=a+n}
+ g.setIndex(new T.BufferAttribute(I,1));add(o,g,mat.skin);
+ for(const p of d.parts){const h=new T.BufferGeometry();points(h,d,p.p,p.u);h.setIndex(new T.BufferAttribute(new Uint32Array(raw(p.i)),1));add(o,h,mat[p.kind]||mat.skin)}return o};
+async function get(i){if(body[i])return body[i];const a=await fetch(BODIES[i][1]);if(!a.ok)throw 0;const R=a.body.getReader(),c=[];let n=0;for(;;){const{done,value}=await R.read();if(done)break;c.push(value);n+=value.length;wait.textContent=`Loading the body, ${(n/1e6).toFixed(1)} MB`}
+ return body[i]=build(JSON.parse(await new Blob(c).text()))}
+async function show(i){on=i;press();wait.hidden=false;try{const o=await get(i);if(on!==i)return;for(const b of Object.values(body))s.remove(b);s.add(o);wait.hidden=true;draw()}catch{wait.textContent='The body could not be loaded. Reload the page to try again.'}}
+const flat=(b)=>new T.ShaderMaterial({uniforms:{t:{value:null},k:{value:1}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;uniform float k;varying vec2 v;void main(){gl_FragColor=vec4(texture2D(t,v).rgb*k,1.);\n#include <colorspace_fragment>\n}',depthTest:false,depthWrite:false,transparent:b,blending:b?T.CustomBlending:T.NoBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor});
+const add1=flat(true),put=flat(false),sheet=new T.Mesh(new T.PlaneGeometry(2,2),add1),table=new T.Scene();sheet.frustumCulled=false;table.add(sheet);
+const home=key.position.clone(),to=key.target.position.clone().sub(home).normalize(),across=to.clone().cross(new T.Vector3(0,0,1)).normalize(),over=across.clone().cross(to),FRAMES=40,LAMP=1.35;
+let one,sum,n=0,later=0;const pass=(m,t,k,o)=>{sheet.material=m;m.uniforms.t.value=t;m.uniforms.k.value=k;r.setRenderTarget(o);r.render(table,cam)};
+const settle=()=>{n=0;clearTimeout(later);later=setTimeout(()=>requestAnimationFrame(refine),160)};
+function refine(){if(due||n>=FRAMES)return;const S=r.getDrawingBufferSize(new T.Vector2);if(!one||one.width!==S.x||one.height!==S.y){for(const x of[one,sum])x&&x.dispose();one=new T.WebGLRenderTarget(S.x,S.y,{type:T.HalfFloatType});sum=new T.WebGLRenderTarget(S.x,S.y,{type:T.HalfFloatType,depthBuffer:false})}
+ const a=(n*.7548776662+.5)%1-.5,b=(n*.5698402909+.5)%1-.5,c=(n*.4142135624)%1-.5,d=(n*.7320508076)%1-.5;key.position.copy(home).addScaledVector(across,a*LAMP).addScaledVector(over,b*LAMP);cam.setViewOffset(S.x,S.y,c,d,S.x,S.y);
+ r.setRenderTarget(one);r.render(s,cam);r.autoClear=n===0;pass(add1,one.texture,1,sum);r.autoClear=true;n++;key.position.copy(home);cam.clearViewOffset();if(n>=10)pass(put,sum.texture,1/n,null);r.setRenderTarget(null);if(n<FRAMES)requestAnimationFrame(refine)}
+let due=0;const draw=()=>{if(!due)due=requestAnimationFrame(paint)};
+function paint(){due=0;if(goal){let d=((goal.turn-turn+540)%360)-180;const k=matchMedia('(prefers-reduced-motion:reduce)').matches?1:.2;turn+=d*k;tilt+=(goal.tilt-tilt)*k;zoom+=(goal.zoom-zoom)*k;aim+=(goal.aim-aim)*k;if(Math.abs(d)<.05&&Math.abs(zoom-goal.zoom)<.002)goal=null;else draw()}
+ const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;const S=r.getSize(new T.Vector2);if(S.x!==w||S.y!==h)r.setSize(w,h,false);
+ const half=Math.max(1.0,.5*h/w)/zoom;cam.top=half;cam.bottom=-half;cam.right=half*w/h;cam.left=-cam.right;cam.updateProjectionMatrix();
+ const a=turn*D,b=tilt*D;cam.position.set(Math.sin(a)*Math.cos(b)*8,-Math.cos(a)*Math.cos(b)*8,aim+Math.sin(b)*8);cam.lookAt(0,0,aim);rig.rotation.z=a+$('sun').value*D;r.setRenderTarget(null);r.render(s,cam);press();settle()}
+const press=()=>{[...$('which').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===on));[...$('views').children].forEach((b,i)=>b.setAttribute('aria-pressed',!goal&&Math.abs(((VIEWS[i][1]-turn+540)%360)-180)<1&&Math.abs(tilt)<4))};
+const fill=(id,L,f)=>L.forEach((l,i)=>{const b=document.createElement('button');b.type='button';b.id=id+i;b.textContent=l[0];b.onclick=()=>f(i);$(id).append(b)});
+fill('which',BODIES,show);fill('views',VIEWS,i=>{goal={turn:VIEWS[i][1],tilt:0,zoom:1,aim:.945};draw()});
+const P=new Map;let gap=0;const near=z=>{zoom=Math.min(7,Math.max(.8,z))};
+stage.onpointerdown=e=>{P.set(e.pointerId,[e.clientX,e.clientY]);stage.setPointerCapture(e.pointerId);goal=null;gap=0};
+stage.onpointerup=stage.onpointercancel=e=>{P.delete(e.pointerId);gap=0};
+stage.onpointermove=e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];P.set(e.pointerId,[e.clientX,e.clientY]);const u=2/stage.clientHeight/zoom;
+ if(P.size===2){const[a,b]=[...P.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)near(zoom*g/gap);gap=g;aim=Math.min(1.85,Math.max(0,aim+dy*u/2))}
+ else if(e.shiftKey||e.buttons&2)aim=Math.min(1.85,Math.max(0,aim+dy*u));else{turn=(turn-dx*.4+360)%360;if(zoom>1.3)aim=Math.min(1.85,Math.max(0,aim+dy*u));else tilt=Math.min(60,Math.max(-40,tilt+dy*.25))}draw()};
+stage.oncontextmenu=e=>e.preventDefault();
+stage.addEventListener('wheel',e=>{e.preventDefault();goal=null;const b=stage.getBoundingClientRect(),y=(b.top+b.height/2-e.clientY)/b.height*2,z=zoom;near(zoom*Math.exp(-e.deltaY*.0015));aim=Math.min(1.85,Math.max(0,aim+y*(1/z-1/zoom)));draw()},{passive:false});
+$('sun').oninput=draw;const ro=new ResizeObserver(draw);ro.observe(stage);show(0);
+}
+</script></body></html>

@@ -69,10 +69,11 @@ def main():
     sc.view_settings.view_transform = 'Standard'
     sc.render.image_settings.file_format = 'PNG'
     for v in a.views.split(','):
-        turn, z, tall, side = (FULL[v], .945, 2.0, 0) if v in FULL else CLOSE[v]
-        sc.render.resolution_x, sc.render.resolution_y = (a.w, a.h) if v in FULL else (a.h * 3 // 4, a.h * 3 // 4)
+        whole = v in FULL or v.startswith('turn')       # turn40: from 40 degrees round
+        turn, z, tall, side = (FULL[v] if v in FULL else float(v[4:]), .945, 2.0, 0) if whole else CLOSE[v]
+        sc.render.resolution_x, sc.render.resolution_y = (a.w, a.h) if whole else (a.h * 3 // 4, a.h * 3 // 4)
         c.ortho_scale = tall * max(1, sc.render.resolution_x / sc.render.resolution_y)
         piv.rotation_euler = (0, 0, math.radians(turn)); cam.location = (side, -6, z)
         sc.render.filepath = f"{a.out}/{a.name}-{v}{'-mask' if a.mask else ''}.png"
         bpy.ops.render.render(write_still=True)
-main()
+if __name__ == '__main__': main()

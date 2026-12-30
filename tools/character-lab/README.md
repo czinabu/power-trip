@@ -11,12 +11,13 @@ in the game was changed for it. The plan, pictures, `.blend` and `.glb` files ar
 | `shorts.py` | Fitted shorts made from the body's own surface |
 | `studio.py` | The clay studio: same light, lens, height and views for every body, no perspective |
 | `sheets.py`, `export_glb.py` | Labelled comparison sheets, plain GLB previews |
+| `viewer/` | A page where he can be turned round by hand, in the studio's light. `pack.py <body.blend> round-3.json 3` packs a body for it; put `three.min.js` (three 0.160) beside `index.html` |
 | `fit_stance.py` | Finds the stance the reference stands in, by its outline |
 | `fit_a.py`, `candidate_a.py` | Candidate A: MakeHuman's man, with only MakeHuman's own sliders, solved against the measurements |
 | `extract_c.py`, `candidate_c.py` | Candidate C: Blender Studio's realistic male |
 | `build_c.py` | C built up: size added muscle by muscle as shape keys, amounts solved from the outline |
 | `define_c.py` | C's muscle definition: his own faint relief brought up area by area, then a sculptor's strokes, on the fine skin |
-| `strokes.py`, `recipes/` | Those strokes, with their places read off the reference |
+| `anatomy.py`, `strokes.py`, `recipes/` | A map of his muscles drawn over the front, back and sides, and strokes of a sculptor's tools; `recipes/` holds the numbers of each round |
 | `skin.py` | Small helpers for working on a skin of points and quads |
 | `motion/` | C with joints in him, moving: see below |
 | `before.py` | PR 1186's body in the same studio, for comparison |

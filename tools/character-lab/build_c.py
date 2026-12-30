@@ -44,7 +44,7 @@ def muscles(V, F, J, W):
     out('upper back', turn(phi, 160, 55) * bump(z, 1.40, .16) * trunk); out('lats', turn(phi, 118, 52) * bump(z, 1.28, .18) * trunk)
     out('lower back', (turn(phi, 160, 42)) * bump(z, 1.14, .15) * trunk); out('mid back', turn(phi, 165, 52) * bump(z, 1.23, .13) * trunk, -.5, 1.5); out('stomach', turn(phi, 0, 62) * bump(z, 1.19, .15) * trunk, -1.2, 1.2); out('lower belly', turn(phi, 0, 62) * bump(z, 1.075, .10) * trunk, -2, 1); out('waist', turn(phi, 88, 58) * bump(z, 1.115, .15) * trunk, -2, 1)
     down = np.c_[0 * z, 0 * z, -np.ones(len(z))]; down -= N * (down * N).sum(1)[:, None]; K['stomach lower'] = (down * (bump(z, 1.125, .17) * turn(phi, 0, 95) * trunk)[:, None] * .01, {}, 0, 3)      # slides along the skin: navel and the bands across the stomach
-    out('hips at the side', turn(phi, 95, 55) * bump(z, .955, .12)); out('glutes', turn(phi, 158, 52) * bump(z, .945, .12), 0, 1.2); out('groin', turn(phi, 0, 60) * bump(z, .95, .10), -.5, 1.)
+    out('hips at the side', turn(phi, 95, 55) * bump(z, .955, .12)); out('glutes', turn(phi, 158, 52) * bump(z, .945, .12), 0, 1.2); out('glutes high', turn(phi, 158, 60) * bump(z, 1.0, .085), 0, 2.); out('glutes low', turn(phi, 165, 60) * bump(z, .868, .085) * (1 - .3 * thigh), -2.2, .3); out('groin', turn(phi, 0, 60) * bump(z, .95, .10), -.5, 1.6)
     # legs
     t, a = limb('hip', 'knee'); w = thigh
     out('thigh front', turn(a, 5, 75) * bump(t, .50, .50) * w); out('thigh outside', turn(a, 88, 62) * bump(t, .48, .48) * w); out('thigh back', turn(a, 180, 70) * bump(t, .50, .48) * w); out('thigh inside', turn(a, -90, 62) * bump(t, .35, .36) * w, -1.2, 1.5)
@@ -76,7 +76,7 @@ if __name__ == '__main__':
     K = muscles(V, F, J, W); K[SLID] = (np.zeros_like(V), {}, -.6, .6); N = list(K); lo, hi = np.array([K[n][2] for n in N]), np.array([K[n][3] for n in N]); det = body.modifiers['Multires']
     R = {n: measure.Shape(measure.load(f'{masks}/{n}.png'), floor=f) for n, f in dict(front=1030, back=1030, side_l=1036, side_r=1036).items()}; A, B = measure.outline(R['front'], R['side_l']), measure.outline(R['back'], R['side_r'], 1)
     ARM = {.72: 7.5, .70: 7.1, .68: 6.6, .66: 6.2, .64: 6.3, .62: 7.35, .60: 7.05, .58: 6.2, .56: 5.25, .54: 4.45}      # the arm from the side, front to back, % of height: read by eye off both profiles, +-0.3
-    FIXED = {'hands larger': 1.0, 'wrists higher': .9, 'stomach lower': 2.5}      # his navel is 61.4% of the way up, the reference's 60%; wrist crease to fingertip is 10.5% of his height in the reference, 9.3% on the scan; the wrist sits .5% higher
+    FIXED = {'hands larger': 1.0, 'wrists higher': .9, 'stomach lower': 2.5, 'glutes low': -1.1, 'thigh back high': 2.0}      # his navel is 61.4% of the way up, the reference's 60%; wrist crease to fingertip is 10.5% of his height in the reference, 9.3% on the scan; the wrist sits .5% higher; his seat meets the thigh without a step, as under the reference's shorts
     keys = [k for k in A if k != 'leg 0.42']; want = np.array([np.nanmean([A[k], B[k]]) for k in keys]); err = np.array([abs(A[k] - B[k]) / 2 + (.007 if k.startswith('depth 0.') and float(k[6:]) < .36 else .0035) for k in keys])
     want, err = np.r_[want, [v / 100 for v in ARM.values()]], np.r_[err, [.003] * len(ARM)]; on_arm = W['arm'] > .5
     def stand(x, level):      # the last number of x slides the whole profile over the reference's, whose middle is only known to half a centimetre

@@ -147,7 +147,7 @@ function end(S){
 function broken(S, h, who, words = 'THEIR PLAN BREAKS'){
   const P = S.P, p = P.key[0] ? at0(P.key[0]) : who[0] && at0(who[0]);
   if (p) floater(V3(p.x, (p.y || 0) + 2.6, p.z), words, '#ffe27a');
-  end(S);
+  end(S); S.broke = (S.broke || 0) + 1;
   for (const e of who) stop(e, PLANS.open);
   if (!S.fell) fallBack(S, h, PLANS.open);
 }
@@ -421,7 +421,7 @@ export const planSent = (e) => e.way ? '' : e.pl || '';
 export function planHeard(e, s){ if (!e.way) e.pl = /^[a-z]$/.test(s || '') ? s : ''; }
 
 export function resetPlans(){ groups.clear(); }
-export const planNow = (h = players[0]) => { const S = groups.get(h); return S ? { id: S.P ? S.P.id : '', st: S.P ? S.P.st : '', by: S.P && S.P.by, key: S.P ? S.P.key : [], push: S.push, back: S.back, fell: S.fell, cd: S.cd, S } : null; };   // tests
+export const planNow = (h = players[0]) => { const S = groups.get(h); return S ? { id: S.P ? S.P.id : '', st: S.P ? S.P.st : '', by: S.P && S.P.by, key: S.P ? S.P.key : [], push: S.push, back: S.back, fell: S.fell, broke: S.broke || 0, cd: S.cd, S } : null; };   // tests
 // the foe to go for, for a scripted player who knows how each plan is beaten (tools/group-sim): the caller with his arm up, the one it hangs on, one of those falling back
 export function planTarget(live, h = players[0]){
   const S = groups.get(h), P = S && S.P, near = (L) => L.filter(e => live.includes(e)).sort((a, b) => flat(at0(a), h.pos) - flat(at0(b), h.pos))[0] || null;

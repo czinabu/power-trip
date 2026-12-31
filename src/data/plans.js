@@ -21,14 +21,14 @@ const by = (padawan, knight, master) => ({ padawan, knight, master });
 export const PLANS = {
   near: 20,                 // m from a hero that counts as in his fight
   least: 3,                 // this many of them, or nobody plans anything
-  first: [2.5, 4.5],        // s together near a hero before the first
+  first: [1.5, 3],          // s together near a hero before the first
   most: 12,                 // s one lasts
-  rest: [5, 8],             // s of ordinary fighting after it...
+  rest: [3, 5],             // s of ordinary fighting after it...
   ramp: [0.3, 1],           // ...divided by how deep in the run it is (data/tactics.js RAMP), kept between these: rare at first
   again: 1.5,               // s before they look again, when nothing fitted
   cutOff: 4,                // s before the next, when the caller was hit
   tell: 0.7,                // s the arm is up
-  open: 1.2,                // s the others stand open when it breaks
+  open: 1.6,                // s the others stand open when it breaks
   gap: 0.75,                // × the pause between one's turn and the next while a plan is on: breaking it is worth something
 
   pin: {

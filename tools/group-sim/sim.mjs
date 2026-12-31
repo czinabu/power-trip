@@ -47,7 +47,7 @@ async function open(browser, hero){
   await page.evaluate(() => {
     if (window.TSIM){ const { G, camera } = GAME; G.pitch = 0; TSIM.frame(3); const a = camera.getWorldDirection(camera.position.clone()).y; G.pitch = 0.2; TSIM.frame(3); const b = camera.getWorldDirection(camera.position.clone()).y; TSIM.AIM.sign = b < a ? 1 : -1; G.pitch = 0.05; }
     // what they planned, and how it ended
-    window.__pl = null; const raf = window.requestAnimationFrame; const tick = () => { const n = GAME.plans && GAME.plans.now(), P = window.__pl; if (n && P){ const k = n.id + n.st; if (k !== P.was){ if (n.st === 'on' && !P.was.endsWith('on')) P.on[n.id] = (P.on[n.id] || 0) + 1; if (n.st === 'call') P.calls++; P.was = k; } if (n.back > 0 && !P.fb){ P.fb = 1; } } raf(tick); }; raf(tick);
+    window.__pl = null; const raf = window.requestAnimationFrame; const tick = () => { const n = GAME.plans && GAME.plans.now(), P = window.__pl; if (n && P && window.__pl === P){ const hp = GAME.player.hp, T = n.st === 'on' ? 0 : n.back > 0 ? 1 : 2; P.secs[T] += 1; P.loss[T] += Math.max(0, (P.hp ?? hp) - hp); P.hp = hp; if (n.broke !== (P.b0 ??= n.broke)){ P.broke += Math.max(0, n.broke - P.b0); P.b0 = n.broke; } const k = n.id + n.st; if (k !== P.was){ if (n.st === 'on' && !P.was.endsWith('on')) P.on[n.id] = (P.on[n.id] || 0) + 1; if (n.st === 'call') P.calls++; P.was = k; } if (n.back > 0 && !P.fb){ P.fb = 1; } } raf(tick); }; raf(tick);
   });
   return page;
 }
@@ -59,7 +59,7 @@ await Promise.all(Array.from({ length: +opt('workers', 3) }, async () => {
     let i = jobs.findIndex(j => j.hero === on); if (i < 0) i = 0;
     const j = jobs.splice(i, 1)[0];
     if (on !== j.hero || !(await page.evaluate(() => GAME.G.mode === 'play').catch(() => false))){ if (page) await page.close(); page = await open(browser, on = j.hero); }
-    const R = await page.evaluate(async ([cfg, diff, jedi]) => { GAME.G.diff = diff; window.__pl = { was: '', on: {}, calls: 0, fb: 0 }; const r = jedi ? await window.__duelSim.fight(cfg) : await window.TSIM.run(cfg); return { win: jedi ? r.end === 'win' : r.win, end: r.end || (r.downs ? 'loss' : r.win ? 'win' : 'timeout'), lost: jedi ? r.dmg : r.hpLost, t: r.t, kills: r.kills, shots: r.shots, dmg: r.dmgHero, sq: r.dmgSquad, pl: window.__pl }; }, [cfgOf(j.hero, j.g, j.bot, j.r), j.diff, j.hero === 'jedi']).catch(e => ({ err: e.message.slice(0, 300) }));
+    const R = await page.evaluate(async ([cfg, diff, jedi]) => { GAME.G.diff = diff; window.__pl = { was: '', on: {}, calls: 0, fb: 0, broke: 0, secs: [0, 0, 0], loss: [0, 0, 0] }; const r = jedi ? await window.__duelSim.fight(cfg) : await window.TSIM.run(cfg); return { win: jedi ? r.end === 'win' : r.win, end: r.end || (r.downs ? 'loss' : r.win ? 'win' : 'timeout'), lost: jedi ? r.dmg : r.hpLost, t: r.t, kills: r.kills, shots: r.shots, dmg: r.dmgHero, sq: r.dmgSquad, pl: window.__pl }; }, [cfgOf(j.hero, j.g, j.bot, j.r), j.diff, j.hero === 'jedi']).catch(e => ({ err: e.message.slice(0, 300) }));
     if (!R.err) R.win = R.win && R.lost < BAR[j.hero]; out.push({ ...j, ...R });
   }
   if (page) await page.close();

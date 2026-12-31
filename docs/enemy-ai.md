@@ -408,7 +408,7 @@ holds what each is and every number, `src/enemies/plans.js` runs it, once a fram
 
 - **The rules every plan keeps:** one of them calls it with his arm up for 0.7 s, and a hit in that time stops it. Nobody attacks
   who couldn't have without it: the attack tokens and firing slots stay the director's (Attack turns, above). A plan lasts 12 s
-  at most, with 5 to 8 s of ordinary fighting after it, longer early in a run (`ramp`).
+  at most, with 3 to 5 s of ordinary fighting after it, longer early in a run (`ramp`).
 - **How bold they are:** each foe's weight (`FOE_COST`) against the heroes' and the squad's. Well over it, or a hero badly hurt on
   Knight and Master, and they *push*: the waiting ring is tighter, the gunners nearer, the next turn sooner. The foe a plan
   hung on beaten, or a third of a group of five or more left, and they *fall back* once, then plan again. Only a beaten key foe leaves the others open; one side worn down to a third does not.

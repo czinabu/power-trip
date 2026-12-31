@@ -508,7 +508,7 @@ function buildWorld(L, T){
   back.traverse(o => { if (o.isMesh || o.isPoints) o.material = farHaze(o.material); });
   // the HORIZON: the sky dome and the ground run out past the furthest landmark
   const reach = new THREE.Box3().setFromObject(back);
-  const far = reach.isEmpty() ? 0 : Math.max(-reach.min.x, reach.max.x, -reach.min.z, reach.max.z) * 1.15;
+  const far = Math.max(T.horizon || 0, reach.isEmpty() ? 0 : Math.max(-reach.min.x, reach.max.x, -reach.min.z, reach.max.z) * 1.15);   // (horizon: how far off a world's own sets stand, m)
   if (far > skyR){ sky.scale.setScalar(far / skyR); }
   camera.far = Math.max(4000, far * 1.3); camera.updateProjectionMatrix();
   if (far > outerR){

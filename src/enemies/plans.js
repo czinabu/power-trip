@@ -211,7 +211,7 @@ const RUN = {
     const K = PLANS.pin;
     // one of the two down, or his own bolt sent home: the blades on their way are caught in the open
     if (P.key.some(e => down(e) || P.hurt.get(e) - e.hp > e.maxHp * K.hurt)) return broken(S, h, L.filter(e => e.groupPart && e.groupPart.role === 'round'));
-    if (P.key.some(e => !e.groupPart)) return end(S);   // (one of them scared out of it, or called away)
+    if (P.key.some(e => !e.groupPart)) return end(S);   // (one of them has other business now: frightened, or gone after another hero)
     for (const e of P.key){
       const p = at0(e);
       if (!e.waySpot) send(e, p.x, p.z, { pace: 0, near: 0.5, round: false, face: false });

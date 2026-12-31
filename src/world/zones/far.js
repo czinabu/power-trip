@@ -44,6 +44,10 @@ const FAR = {
   heap: (p, C) => [[cyl(p.r * 0.2, p.r, 1.5, 8), C.parcelD]],
   shelter: (p, C) => [[new THREE.BoxGeometry(p.hx * 2, 0.1, p.hz * 2).translate(0, 2.3, 0), [C.cloth1, C.cloth2, C.cloth3, C.cloth4][p.s % 4]]],
   pylon: (p, C) => [[cyl(0.62, 0.78, p.h, 6), C.impD]],
+  // (Jakku: the plates standing in the sand, and the town, are seen from her engines)
+  hullfin: (p, C) => [[new THREE.CylinderGeometry(p.w * 0.6, p.w * 1.3, p.h * 0.9, 4, 1).rotateY(PI / 4).scale(1, 1, 0.12).rotateZ(p.lean || 0).rotateY(p.yaw).translate(0, p.h * 0.45, 0), [C.skin, C.skinD, C.skin2, C.hull, C.skin][p.tone % 5]]],
+  sledhouse: (p, C) => [[new THREE.BoxGeometry(p.hx * 2 + 0.4, 0.14, p.hz * 2 + 1).translate(0, p.h, 0), [C.cloth1, C.cloth2, C.cloth3, C.cloth4][p.tone % 4]], [new THREE.BoxGeometry(p.hx * 1.9, p.h - 0.3, p.hz * 1.8).translate(0, p.h / 2 + 0.1, 0), C.woodD]],
+  beehive: (p, C) => [[new THREE.SphereGeometry(p.r, 12, 7, 0, PI * 2, 0, PI / 2).scale(1, 1.5, 1), C.clay2]],
   // (Vorran: the yard is looked down on from her decks, so its rows of boxes and plates are there to the edge of it)
   tin: (p, C) => Array.from({ length: p.n }, (_, i) => [new THREE.BoxGeometry(p.al ? 6 : 2.4, 2.56, p.al ? 2.4 : 6).translate(0, 1.28 + 2.6 * i, 0), C['tin' + ((p.tone + i * 2) % 5 + 1)]]),
   tinhouse: (p, C) => Array.from({ length: p.n }, (_, i) => [new THREE.BoxGeometry(6, 2.56, 2.4).translate(p.o[i], 1.28 + 2.6 * i, 0), C['tin' + ((p.tone + i * 3) % 5 + 1)]]),

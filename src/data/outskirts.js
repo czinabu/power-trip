@@ -22,6 +22,7 @@ export const OUTSKIRTS_STYLE = {
   zoKesh: 'none',     // the canyons' rock runs on past the edge by itself (world/zones/kesh-walls.js)
   zoTessaril: 'none',  // a rock in the sea: nothing past the edge but water (world/zones/tessaril-sets.js)
   zoVorran: 'none',    // the sea all round, and the ships standing in it (world/zones/vorran-sets.js)
+  zoJakku: 'none',     // the desert goes on by itself: dunes, buttes and more dead ships (data/worlds-jakku.js backdrop)
   zoVell: 'none',      // open water to the horizon (world/zones/vell-sea.js)
   zoThane: 'none',  // the high forest goes on past the edge by itself (world/zones/thane-sets.js)
   zoKheldar: 'none',  // the port by night: its towers run on past the edge by themselves (world/zones/kheldar-sets.js)

@@ -13,7 +13,8 @@ export const BELT = {
   thick: [0.042, 0.06], end: 0.3,   // half its thickness and a little air: the grip, and the end from so far down
   most: 0.85, out: 0.025, back: 0.11,   // leaning out by so much more at most; how quickly it is pushed out, and falls back (seconds)
   long: 0.47, aside: 0.055, swells: 0.2,   // how far down it reaches; under a robe: how far beside it the cloth comes back down to him, and how long it takes to lift and settle as a hilt comes and goes (seconds)
-  under: 0.012, least: -0.5,        // under a robe that lies closer than that (a stride, the wind): how far beneath it a hilt stays, and leaning in by so much at most
+  under: 0.012, least: -0.5,        // under a robe that lies closer than that (a stride, the wind): how far beneath it a hilt stays, and leaning in by so much at most,
+  deep: 0.2,                        // and after that how far it may be pressed in to him
 };
 
 /* a robe lies over the hilts on his belt: for each side, which places of his outside it feels them at and by how much further out it lies there. kit: the robe's (clothes.js); metres, z up, facing -y */
@@ -42,7 +43,7 @@ export function underHilt(kit){
 /* skins: [points (rig units, as he was modelled), joints, weights, how much a weight counts] of what may lie under a hilt; the points may be a function, for cloth that moves. robe: the same of a robe worn over it, or none */
 export function makeBelt(rig, R, skins, robe){
   const at = R.sockets.belt, home = at.position.clone(), rest = []; rig.joints.forEach((j, i) => { rest[i] = new THREE.Vector3(...j.t); if (j.p >= 0) rest[i].add(rest[j.p]); });
-  const H = rest[0], [cx, cy, cz] = BELT.clip, sides = ['L', 'R'].map(s => ({ s, m: s === 'L' ? 1 : -1, lean: 0, on: 0, under: [], place: new THREE.Matrix4() }));
+  const H = rest[0], [cx, cy, cz] = BELT.clip, sides = ['L', 'R'].map(s => ({ s, m: s === 'L' ? 1 : -1, lean: 0, deep: 0, on: 0, under: [], place: new THREE.Matrix4() }));
   // what could come under a hilt, a point every couple of centimetres
   for (const S of sides) for (const [P, J, W, one] of skins){
     const p = typeof P === 'function' ? P() : P, seen = new Set(), list = [];
@@ -62,7 +63,7 @@ export function makeBelt(rig, R, skins, robe){
     const p = typeof P === 'function' ? P() : P; _q.copy(turns[0]).invert();
     for (const i of list){
       _b.set(0, 0, 0); for (let k = i * 4; k < i * 4 + 4; k++){ const w = W[k] / one; if (w > 0){ const j = J[k]; _b.addScaledVector(_a.set(p[i*3] - rest[j].x, p[i*3+1] - rest[j].y, p[i*3+2] - rest[j].z).applyQuaternion(turns[j]).add(places[j]), w); } }
-      _b.sub(places[0]).applyQuaternion(_q).add(off); const down = cy - _b.y; if (down < 0.07 || down > BELT.long) continue;
+      _b.sub(places[0]).applyQuaternion(_q).add(off); const down = cy - _b.y; if (down < 0.07 || down > BELT.long + 0.04) continue;
       const thick = BELT.thick[down > BELT.end ? 1 : 0]; if (Math.abs(_b.z - cz - down * BELT.ahead) <= thick) tell(down, _b.x * S.m - cx, thick);
     }
   }
@@ -71,13 +72,15 @@ export function makeBelt(rig, R, skins, robe){
     let most = 0; for (const of of S.under) beside(S, of, ...now, (down, out, thick) => { most = Math.max(most, Math.atan2(out, down) + Math.asin(Math.min(thick / Math.hypot(out, down), 1)) - BELT.leans); }); return Math.min(most, BELT.most);
   }
   function covered(S, ...now){
-    let most = BELT.most; if (S.over) beside(S, S.over, ...now, (down, out, thick) => { most = Math.min(most, Math.atan2(out, down) - Math.asin(Math.min((thick + BELT.under) / Math.hypot(out, down), 1)) - BELT.leans); }); return Math.max(most, BELT.least);
+    let most = BELT.most, deep = 0; const in_ = BELT.leans + BELT.least;
+    if (S.over) beside(S, S.over, ...now, (down, out, thick) => { most = Math.min(most, Math.atan2(out, down) - Math.asin(Math.min((thick + BELT.under) / Math.hypot(out, down), 1)) - BELT.leans); deep = Math.max(deep, down * Math.tan(in_) + (thick + BELT.under) / Math.cos(in_) - out); });
+    S.deep = most < BELT.least ? Math.min(deep, BELT.deep) : 0; return Math.max(most, BELT.least);
   }
 
   /* where a socket at that side goes: out to his new clip, then turned about it (the hero's hips are mirrored: his left is at -x) */
   function put(S, position, quaternion){
     const x = -S.m; quaternion.setFromAxisAngle(_z, x * S.lean); _a.set(cx * x, cy, cz);
-    position.copy(home); position.x += (cx - BELT.was[S.s]) * x; position.sub(_a).applyQuaternion(quaternion).add(_a);
+    position.copy(home); position.x += (cx - BELT.was[S.s] - S.deep) * x; position.sub(_a).applyQuaternion(quaternion).add(_a);
   }
   const _p = new THREE.Vector3(), _t = new THREE.Quaternion();
   /* dt on. turns, places: his joints in his own frame (man.js) */

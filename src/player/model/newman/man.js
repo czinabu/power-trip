@@ -14,6 +14,7 @@ import { openFile } from './file.js';
 import { makePose } from './pose.js';
 import { makeClothes, readyClothes, outfitOf } from './clothes.js';
 import { makeBelt } from './belt.js';
+import { ROAD } from '../../../speeder/road.js';
 import { makeHead } from './head.js';
 
 export const NEW = { man: null };
@@ -21,6 +22,9 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).get(
   try { const [man, robe] = await Promise.all(['jedi', 'robe'].map(name => openFile(`newman/${name}.bin`))); await readyClothes(man.clothes, robe); NEW.man = man; }
   catch (e){ console.warn('the new man did not load; the hero stays as he is', e); }
 }
+
+/* in the saddle of a speeder his clothes lie on it, so far below his hips (world units), and take so long to get there (seconds) */
+const SADDLE = { below: 0.35, takes: 0.35 };
 
 /* a piece's shape, made once, and what each of its points hangs on: found again by its place, since the ink's shape has points of its own */
 const CELL = 2e4, spot = (x, y, z) => x * 73856093 + y * 19349663 * 4096 + z * 83492791 * 65536;
@@ -58,7 +62,7 @@ export function newMan(target, R, S, jedi){
   root.updateWorldMatrix = function(up, down){ if (up || !down) THREE.Object3D.prototype.updateWorldMatrix.call(this, up, false); };      // (nobody asks for his joints but the draw)
 
   /* his joints: in his own frame, then for the cloth program: in the world, metres, z up, facing -y, counted from `from` */
-  const nj = bones.length, Wq = bones.map(() => new THREE.Quaternion()), Wp = bones.map(() => new THREE.Vector3()), q0 = new THREE.Quaternion(), p0 = new THREE.Vector3(), s0 = new THREE.Vector3(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(); let scale = 1;
+  const nj = bones.length, Wq = bones.map(() => new THREE.Quaternion()), Wp = bones.map(() => new THREE.Vector3()), q0 = new THREE.Quaternion(), p0 = new THREE.Vector3(), s0 = new THREE.Vector3(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(); let scale = 1, seat = 0;
   const stand = () => { for (let i = 0; i < nj; i++){ const p = rig.joints[i].p, b = bones[i]; if (p < 0){ Wq[i].copy(b.quaternion); Wp[i].copy(b.position); } else { Wq[i].multiplyQuaternions(Wq[p], b.quaternion); Wp[i].copy(b.position).applyQuaternion(Wq[p]).add(Wp[p]); } } };
   const where = (turns, places, from) => {
     for (let i = 0; i < nj; i++){
@@ -73,7 +77,10 @@ export function newMan(target, R, S, jedi){
     /* time goes on for his clothes (cloth.js stepCloth) */
     tick(dt, floor){
       if (!root.visible) return; target.vis.updateWorldMatrix(true, false); root.updateWorldMatrix(false, false); root.matrixWorld.decompose(p0, q0, s0); scale = unit / s0.y;
-      pose.pass(dt); pose.solve(); stand(); belt.hang(dt, Wq, Wp); clothes.tick(dt, floor, scale, where, belt.worn); this.placed();
+      pose.pass(dt); pose.solve(); stand(); belt.hang(dt, Wq, Wp);
+      const rides = target.astride || !!target.ride && target.ride.kind === 'bike'; seat = Math.min(1, Math.max(0, seat + (rides ? dt : -dt) / SADDLE.takes));
+      if (seat){ const hips = _p.copy(Wp[0]).applyQuaternion(q0).y * s0.y + p0.y, from = Math.max(floor, hips - 1.6); floor = from + (Math.max(from, hips - SADDLE.below) - from) * seat; }
+      clothes.tick(dt, floor, scale, where, belt.worn, ROAD.on ? ROAD.v : 0); this.placed();      // (on the road of the chase he stays where he is and the world runs back under him: its air blows all the same)
     },
     /* his joints in the world, for his loose hair, which is stepped with the hero's cloth (cloth.js) */
     placed(){ if (head.hair.length) root.updateMatrixWorld(true); },

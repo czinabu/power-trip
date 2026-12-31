@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { inkMergedMaterial } from '../styles.js';
-import { windAt } from '../../../fx/wind.js';
+import { windAt, breath } from '../../../fx/wind.js';
 import { wear, moment } from './run.js';
 import { underHilt } from './belt.js';
 import Thread from './worker.js?worker&inline';
@@ -17,6 +17,7 @@ export const CLOTH = {
   leap: [1.1, 40], round: 1.9,      // he was put somewhere else: further than so many metres (or that fast), or turned by more than that (radians), between two moments
   far: 40,                          // the cloth is counted from a spot no further off than this, in metres: there numbers are fine
   rest: 40,                         // moments to come to rest in when he is dressed
+  gale: 28,                         // on a speeder the air comes at him no faster than this (world units a second)
   spare: 8,                         // a thread nobody has asked for so long (seconds) is given back
   wool: { edge: 0.2, rim: 0.1, fill: 0.13, light: 1.15 },      // a robe is heavy wool, which has no shine: how much it takes of the light the game draws along edges (the world's, the hero's and what fills his darks), and how much lighter it is for that
   inside: 0.62,                     // how light the inside of a robe is, beside its outside
@@ -35,7 +36,7 @@ export async function readyClothes(suit, robe){
 }
 async function ready(kit){
   const W = await wear([kit], program), turns = new Float32Array(W.nj * 4); for (let i = 0; i < W.nj; i++) turns[i * 4] = 1;
-  const first = moment(W, { turns, places: W.rest.slice(), wind: [0, 0, 0], ground: [0, 0], how: 'fresh', still: CLOTH.rest }, new ArrayBuffer(W.room));
+  const first = moment(W, { turns, places: W.rest.slice(), wind: [0, 0, 0], ground: [0, 0], how: 'fresh', still: 2 }, new ArrayBuffer(W.room));
   const vs = kit.at.Lvs, dj = kit.at.Ldj, dw = kit.at.Ldw, nv = kit.nums.L.nv, still = new Float32Array(nv * 3), joint = new Uint8Array(nv * 4), part = new Uint16Array(nv * 4);
   for (let i = 0; i < nv; i++) for (let k = 0, a = vs[i]; k < 4; k++){ if (k < 3) still[i * 3 + k] = kit.still[a * 3 + k]; joint[i * 4 + k] = dj[a * 4 + k]; part[i * 4 + k] = Math.round(dw[a * 4 + k] * 65535); }
   kit.drawn = { nv, first, still, joint, part, ...corners(kit) };
@@ -110,8 +111,8 @@ export function makeClothes(outfit, S, bones, root){
   const clothes = { mesh: drapes[0].mesh, meshes, outer: drapes.map(d => d.mesh), first: outfit.draws, drawn: outfit.draws[0], over: outfit.draws[1], robed: kits.length > 1, wornOver: () => { for (const m of meshes) folds(m.material); }, giveBack, get used(){ return asked; }, get ms(){ return ms; }, get busy(){ return busy; }, get ready(){ return ready; },
     /* he stands still for a picture, or was put somewhere by hand: dressed anew */
     again(moments = CLOTH.rest){ how = 'fresh'; still_ = moments; },
-    /* dt on. where(turns, places, base): fills in his joints in the program's axes, metres from base (man.js); scale: metres to a world unit; floor: a height in the world; hilts: how far one hangs on his belt, left and right (belt.js) */
-    tick(dt, floor, scale, where, hilts){
+    /* dt on. where(turns, places, base): fills in his joints in the program's axes, metres from base (man.js); scale: metres to a world unit; floor: a height in the world; hilts: how far one hangs on his belt, left and right (belt.js); rush: how fast the world runs back past him (along -z) while he stays where he is */
+    tick(dt, floor, scale, where, hilts, rush = 0){
       if (over || !(dt > 0)) return; asked = performance.now(); owed += dt;
       for (const c of threads) if (c !== clothes && asked - c.used > CLOTH.spare * 1000) c.giveBack();
       if (!thread && !own && !ready){ if (!threads.has(clothes)) start(); return; }
@@ -121,6 +122,7 @@ export function makeClothes(outfit, S, bones, root){
       let shift = null; if (how || Math.hypot(_v.x, _v.y) > CLOTH.far || Math.abs(_v.z) > CLOTH.far){ const x = Math.round(_v.x), y = Math.round(_v.y), z = Math.round(_v.z); base.x += x; base.y += y; base.z += z; for (let i = 0; i < nj; i++){ places[i*3] -= x; places[i*3+1] -= y; places[i*3+2] -= z; } _v.fromArray(places); if (!how) shift = [-x, -y, -z]; }
       hips.copy(_v); turn.copy(_q);
       windAt((base.x + _v.x) / scale, (base.z + _v.z) / scale, -(base.y + _v.y) / scale, wind);
+      if (rush) wind[2] -= Math.min(rush, CLOTH.gale) * (0.6 + 0.4 * breath(base.x, base.y));
       const m = { turns, places, dt: long, steps: Math.max(2, Math.round(long * 60 * steps)), wind: [wind[0] * scale, -wind[2] * scale, wind[1] * scale], ground: floor > -1e4 ? [1, floor * scale - base.z] : [0, 0], hilts: [...hilts], shift, how, still: still_, room: room || new ArrayBuffer(size) }; room = null; how = null;
       if (own){ const t = performance.now(); moment(own, m, m.room); ms = performance.now() - t; hang(m.room); } else { busy = true; thread.postMessage(m, [m.room, turns.buffer, places.buffer]); }
     },

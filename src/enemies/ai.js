@@ -47,6 +47,7 @@ import { TROOP_MELEE, TROOP_FIRE, GRENADE, FIRING } from '../data/tactics.js';
 import { tickTactics, planTroopMelee, troopFeint, holdTremble, planShot, approachSteer, tryOrder, updateOrder, tryLunge, updateLungeWind,
   updateLunge, dropLungeLine } from './tactics.js';
 import { tryGear, updateGear, gearFrame, gearArms } from './beskar.js';
+import { tryCast, updateCast, castFrame, castArms } from './foe-cast.js';
 import { bindBlade, BIND } from './disarm.js';
 import { removeEnemy } from './cleanup.js';
 import { throwGrenade, lobClear, grenadeTell } from './grenades.js';
@@ -183,7 +184,7 @@ const NO_REACT = { ragdoll: 1, knockdown: 1, getup: 1, fade: 1, spawn: 1, lock: 
 const NUDGE_RATE = 20;   // 1/s: a knocked step covers ~85% of its ground in 0.1 s (damage.js nudgeFoe)
 const NO_SKID = { ragdoll: 1, knockdown: 1, fade: 1, spawn: 1, lock: 1, grasped: 1, stasis: 1, yield: 1, spared: 1 };   // states a shove's skid stops in (they place the body themselves)
 const LUNGING = { lungewind: 1, lunge: 1 };
-const HOLD_DROP = { windup: 1, strike: 1, lungewind: 1, leapwind: 1, order: 1 };   // what a held foe (e.aiHold) lets go of
+const HOLD_DROP = { windup: 1, strike: 1, lungewind: 1, leapwind: 1, order: 1, cast: 1 };   // what a held foe (e.aiHold) lets go of
 const NO_FEET = { ragdoll: 1, knockdown: 1, getup: 1, fade: 1, spawn: 1, grasped: 1, yield: 1, spared: 1 };   // (yield, spared: on its knees, game/alignment.js)   // states the legs don't stand in (enemies/gait.js)
 // turn toward a heading at a capped rate (the hero's turning weight, data/movement.js MOVE.turnRate)
 function turnToward(g, want, rate, dt){
@@ -390,6 +391,8 @@ export function updateEnemies(dtAll){
         if (t.lancer && tgtPos && !held && !e.wayBusy && !e.wayHold && !(e.supHold > G.gt) && (e.token || dist > t.range + ENGAGE.ringPad + 1) && tryLunge(e, dt, dist, tgtPos)) break;
         // A NAMED MANDALORIAN — a gun or a gadget between exchanges (enemies/beskar.js)
         if (t.kit && tgtPos === hp && !onAlly && tryGear(e, dt, dist, hp, hero)) break;
+        // THE FORCE — a duellist's push when you crowd him, a pull when you stand off (enemies/foe-cast.js)
+        if (e.ff && tgtPos === hp && !onAlly && tryCast(e, dist, hero, tx, tz)) break;
         // WARBRINGER mid-boss — periodically LEAPS and quakes the ground where you stand (dash/jump it)
         if (e.warbringer && !e.converted && !e.winded && dist > 4.5 && dist < 17 && (e.leapCd = (e.leapCd || 3) - dt) <= 0){
           e.state = 'leapwind'; e.st = 0.55;
@@ -902,6 +905,9 @@ export function updateEnemies(dtAll){
       case 'gear':       // A NAMED MANDALORIAN — one of its guns or gadgets (beskar.js)
         updateGear(e, dt, hero, tx, tz);
         break;
+      case 'cast':       // A DUELLIST'S PUSH OR PULL (foe-cast.js)
+        updateCast(e, dt, dist, hero, tx, tz);
+        break;
       case 'lungewind':  // LANCER — planted, marking the line (tactics.js)
         if (tgtPos) updateLungeWind(e, dt, tgtPos); else e.state = 'chase';
         break;
@@ -1145,6 +1151,7 @@ export function updateEnemies(dtAll){
     }
     // LEGS — the hero's planted-foot gait on what the unit actually did this frame (enemies/gait.js)
     if (t.kit) gearFrame(e, dt);
+    if (e.ff) castFrame(e, dt, tgtPos === hp ? hero : null, dist);
     flowPose(e, g, dt);   // one move runs into the next (enemies/flow.js)
     meetCut(e, dt);       // ...and a duellist's weapon goes to meet your blade (enemies/meet.js)
     flungPose(e, g, dt);
@@ -1156,6 +1163,7 @@ export function updateEnemies(dtAll){
     if (e.dp && (e.state === 'strike' || e.held) && !(e.cutLay && e.cutLay.laid)) paceCut(e, cutArc(e), tgtPos);   // its blade is on you, or on yours, as its blow lands (cut-reach.js)
     flowArms(e, dt);
     if (t.kit) gearArms(e, dt);
+    if (e.ff) castArms(e, dt);
     if (e.rag) ragPose(e, true);   // limp: every joint where the fall has put it (enemies/ragdoll.js)
     if (e.dead) defeatLife(e, g, dt);   // the knees, a droid's throes, the dropped blaster (enemies/defeat.js)
   }

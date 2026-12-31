@@ -2,7 +2,7 @@
 // A group of ordinary hostile melee fighters should divide a nearby group of
 // Jedi, not all crowd the same one. Runtime supplies real reach/visibility,
 // eligibility and explicit targets; this policy never changes damage/timing.
-export const committedJediAttack = state => ['windup','strike','gear','lungewind','lunge','leapwind','leap','fuse','lock','order','sig'].includes(state);
+export const committedJediAttack = state => ['windup','strike','gear','cast','lungewind','lunge','leapwind','leap','fuse','lock','order','sig'].includes(state);
 export function ordinaryJediThreat(e, fodder, boss, finale){
   return !!e?.group && !e.dead && !e.converted && e.hp > 0 && e.state !== 'spawn'
     && e.state !== 'yield' && e.state !== 'spared' && e.state !== 'lock' && e.state !== 'stasis' && e.state !== 'grasped' && !e.clinched && !e.yielding && !e.dummy

@@ -219,6 +219,14 @@ frame per living duellist.
   circles in a press. One foe presses a hero at a time; a crowd of three or more, final bosses, training partners and
   initiates do none of it. In co-op the host decides, and a guest's opening travels with the snapshot. Test: `smoke:duel-intent`; balance:
   `node tools/duel-sim/sim.mjs intent`.
+- **The Force in its hand** (`src/enemies/foe-cast.js`, numbers in `FOE_POWERS`, `src/data/foe-powers.js`): an acolyte of Adept rank or
+  over, or a named one, shoves you off when you have stood on it too long; from Knight rank up it also drags you in from range and
+  cuts as you arrive. Its state is `cast`: the off hand up and open, the red DODGE tell, no guard. A dash or a step out of
+  the hand's way beats it, any Force shove of yours breaks it (and leaves it open, `DUEL.miss.side`), so does a cut (a `CUT THROUGH` wound, not the duel) or enough shots, and Force Barrier holds it
+  off. It is spent as an attack turn, one caster a hero at a time with `gap` s between casts, never while another blade is
+  swinging at you, from behind the camera or over a drop. Final bosses and a lesson's sparring partners don't; the acolytes a lesson sends for real do, and
+  the practice ring's mirror has both, where they move you and score nothing. How far it moves you goes by the gap between its Force
+  Level and yours. In co-op each screen judges its own hero. Test: `smoke:foe-force`; balance: `node tools/duel-sim/sim.mjs intent`.
 - **Giving ground:** a blow drives whoever took or blocked it back a step (`GIVE`): less for a clean block, more for a
   wrong side or a guard knocked wide. A parry holds the hero where he stands and drives the foe back.
 - **Counter:** a foe that turns a blow may answer at once, but only if it holds or can take a free attack turn.

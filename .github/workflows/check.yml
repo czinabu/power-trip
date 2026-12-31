@@ -44,7 +44,7 @@ jobs:
           - { name: the way home, suites: 'smoke:way-home smoke:camera smoke:orvane-crust smoke:block-dirs smoke:foe-swings smoke:wardens-clerk' }
           - { name: collision and Ilsa, suites: 'smoke:collision smoke:ilsa smoke:hoth smoke:front smoke:thane-hunt' }
           - { name: menus and settings, suites: 'smoke:menus smoke:cursor smoke:settings smoke:start smoke:crash smoke:hud smoke:bodies smoke:orvane smoke:vorran' }
-          - { name: home and worlds, suites: 'smoke:home-story smoke:coop-home-story smoke:tavi-home smoke:flight smoke:coop-flight smoke:quiet-house' }
+          - { name: home and worlds, suites: 'smoke:home-story smoke:coop-home-story smoke:tavi-home smoke:flight smoke:coop-flight smoke:foe-force smoke:quiet-house' }
           - { name: valley places, suites: 'smoke:valley-places smoke:last-ferry smoke:open-door smoke:force-grand smoke:force-climb smoke:sith-powers smoke:six-hero smoke:not-yet' }
           - { name: the temple, suites: 'smoke:temple smoke:coop-temple smoke:coop-temple-walk smoke:hitches smoke:deaths smoke:salute smoke:foe-salute smoke:quiet-ship smoke:other-door' }
           - { name: portraits and photos, suites: 'smoke:portrait smoke:photo smoke:routes smoke:leap smoke:brutes smoke:armor-bite smoke:runner smoke:foe-mix smoke:vell smoke:tove' }

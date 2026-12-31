@@ -8,6 +8,7 @@ from dress import Under, short, tie, turned
 from sizes import Hz, her
 from fit import finer
 from sew import Out
+from shell import smoothstep
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates, maximum_filter
 from scipy.interpolate import RBFInterpolator
 from scipy.spatial import ConvexHull
@@ -31,7 +32,9 @@ THIN = dict(chest=her(.66, .58), belly=her(.62, .54), back=her(.66, .58))       
 DOME = (np.array([.241 - .044 * .8379, 0, 1.529 - .004 * .8379]) * her(1, 1.0111), np.array(her([.197, .007, 1.474], [.136, .004, 1.389])))          # the middle of the dome a shoulder's plates are drawn on, today's hero's left and his (fitted over his shoulder, 24 mm clear of the skin)
 ROUND, LONG, BAND, DEEP = her(1, .72), her(1, .80), her(1, .80), her(1, .75)          # and how large hers are beside his: a shoulder's plates about that middle, those down her upper arm along it, straps with their buckles and stitches, and how thick those are
 NECK = her(None, (np.array([0, .029, 1.537]), np.array([0, .016, 1.446]), np.array([.72, .72, .86])))          # the guard round his neck: the middle of its lower edge on him, on her, and how large hers is
+OPEN = her(None, (.012, 11))          # so much further out stand its two front ends (m), and over how many of its 36 columns that fades: her collar came through them
 HUG = her(0, .012)                 # so much nearer than the form her shirt was cut on do her side straps go round her, where it hangs closer (m)
+PROUD = her(0, .009)               # and so much further out just behind her arm, where the shirt goes with the arm and lay over them in ragged bits (m)
 KIND = dict(pec='chest', ribs='belly', ribsin='belly', blade='back', spine='back', clonechest='chest', cloneaba='belly', cloneabb='belly', cloneabina='belly', cloneabinb='belly', cloneback='back', siegechesta='chest', siegechestb='chest', siegechestc='chest',
             siegebacka='back', siegebackb='back', halfchest='chest', halfback='back', siegethroat='throat', harnessbuckle='buckle', halfbucklea='buckle', halfbuckleb='buckle', harness='yoke', girth='girth', halfstrapa='girth', halfstrapb='girth', guard='fore')
 def kind(n):
@@ -111,7 +114,7 @@ class Smith:
         r = np.arange(.36, .02, -.001) if kind(n) == 'yoke' else np.arange(.04, .30, .001); L = []
         for o, d in zip(O, D): v = s.o.d(o + r[:, None] * d); i = int(np.argmax(v < 0)) if kind(n) == 'yoke' else int(np.argmax(v > 0)); L.append(o + r[i] * d)
         L = np.array(L); L = np.stack([gaussian_filter1d(L[:, k], 5, mode='nearest') for k in range(3)], 1); L = s.o.onto(L); return L if kind(n) == 'yoke' or not HUG else L - s.o.n(L) * s.hug(L)[:, None]
-    def hug(s, P): return HUG * np.exp(-((np.degrees(np.arctan2(np.abs(P[:, 0]), -P[:, 1])) - 80) / 34) ** 2)
+    def hug(s, P): f = np.degrees(np.arctan2(np.abs(P[:, 0]), -P[:, 1])); return HUG * np.exp(-((f - 80) / 34) ** 2) - PROUD * np.exp(-((f - 118) / 15) ** 2)
     def strap(s, p, thin=.8, cols=4):
         """a leather strap, laid anew along its way: rows of so many points across the top and one down each side (tools/blender/jedi.py strap), three more at each end"""
         P = p['P']; w = cols + 3; R = (len(P) - 6) // w; G = P[:R * w].reshape(R, w, 3); mid = G[:, cols // 2]; back = mid[0, 1] > mid[-1, 1]; half = np.linalg.norm(G[:, cols] - G[:, 0], axis=1).mean() / 2 * BAND; high = np.linalg.norm(G[:, 0] - G[:, cols + 1], axis=1).mean() * thin * DEEP
@@ -128,7 +131,9 @@ class Smith:
     def throat(s, p, n=36, m=7):
         """the guard round his neck: today's ring, its dents smoothed out, standing on his shoulders and the straps over them"""
         G = p['P'][:(n + 1) * m].reshape(n + 1, m, 3); G = (G + G[::-1] * [-1, 1, 1]) / 2; G = G if G[0, 0, 0] > 0 else G * 1; pad = np.concatenate([2 * G[:1] - G[6:0:-1], G, 2 * G[-1:] - G[-2:-8:-1]]); G = gaussian_filter1d(pad, 2.2, axis=0)[6:-6]
-        Q = (G - [0, .015, 0]) * [.93, .95, .96] + [0, .030, .036]; Q = Q if NECK is None else (Q - NECK[0]) * NECK[2] + NECK[1]; F = p['T'][(p['T'] < (n + 1) * m).all(1)]; N = look.normals(Q.reshape(-1, 3), F); return np.r_[Q.reshape(-1, 3), Q.reshape(-1, 3) - N * .0075]
+        Q = (G - [0, .015, 0]) * [.93, .95, .96] + [0, .030, .036]; Q = Q if NECK is None else (Q - NECK[0]) * NECK[2] + NECK[1]; F = p['T'][(p['T'] < (n + 1) * m).all(1)]
+        if OPEN: o = look.normals(Q.reshape(-1, 3), F).reshape(Q.shape).mean(1) * [1, 1, 0]; far = np.minimum(np.arange(n + 1), n - np.arange(n + 1)); o = np.stack([gaussian_filter1d(unit(o)[:, k], 1.5, mode='nearest') for k in range(3)], 1); Q = Q + (o * (OPEN[0] * (1 - smoothstep(far, 0, OPEN[1])))[:, None])[:, None]
+        N = look.normals(Q.reshape(-1, 3), F); return np.r_[Q.reshape(-1, 3), Q.reshape(-1, 3) - N * .0075]
     def set(s, p, c):
         """one piece: where it is in the modelling pose, and which joints carry it"""
         n = short(p); q = kind(n); P = p['P']; S = side(n); x = 1 if S == 'L' else -1; o = s.one

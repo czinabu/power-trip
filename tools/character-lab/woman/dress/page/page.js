@@ -59,7 +59,7 @@ function lay(dt, loose){
 }
 
 /* other clothes or another hairstyle: made ready first, then they take the old ones' place. Under a raised hood her hair is swept back and pressed flat, and what hangs down is tucked in */
-const want = { suit: 'tunic', over: 'none', colour: 'earth', hair: 'tied' }, TUCKED = ['tail', 'band']; let busy = null, worn = null;
+const want = { suit: 'tunic', over: 'robe', colour: 'sand', hair: 'tied' }, TUCKED = ['tail', 'band']; let busy = null, worn = null;
 const gone = o => { scene.remove(o); o.traverse(q => { if (q.isMesh && q.geometry) q.geometry.dispose(); }); };
 async function change(){
   if (busy) return busy.again = true; busy = {}; do {

@@ -1,5 +1,5 @@
 #!/bin/bash
-# HER JEDI CLOTHES, FROM THE START: the tunic, what goes over it (outer robe, hoods) and the four armours, fitted, cut, sewn, and moving on her live page. Five minutes on 4 cores.
+# HER JEDI CLOTHES, FROM THE START: the tunic, what goes over it (outer robe, hoods) and the four armours, fitted, cut, sewn, and moving on her live page. Four minutes on 4 cores.
 # make.sh <folder> <body-light.npz> <jedi.json> <armours> <takes> <figure.json> <game>          all of it, into <folder>; the page is in page/
 # make.sh <folder> <body-light.npz> <jedi.json> <armours> <takes> <figure.json> <game> page     only the page again, after a change to pack.py or page/
 # body-light.npz: her light body (../make.sh light). jedi.json: today's clothes; armours: a folder with today's four armours, alone and with the robe on (both ../../dress/wardrobe.mjs).

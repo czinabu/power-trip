@@ -173,11 +173,11 @@
   ],
   "film2": [
     {"film": true, "suit": "tunic", "over": "robe", "colour": "sand", "hair": "tied", "move": "stand", "wind": 0.12, "lead": 60, "frames": 240, "yaw": [0.5, 6.783], "far": 6.1, "high": 1.2},
-    {"film": true, "suit": "tunic", "over": "robe", "colour": "temple", "move": "run", "wind": 0.05, "lead": 50, "frames": 170, "yaw": [2.4, 0.6], "far": 6.3, "high": 1.15},
+    {"film": true, "suit": "tunic", "over": "robe", "colour": "earth", "move": "run", "wind": 0.05, "lead": 50, "frames": 170, "yaw": [2.4, 0.6], "far": 6.3, "high": 1.15},
     {"film": true, "suit": "tunic", "over": "up", "colour": "earth", "move": "walk", "lead": 40, "frames": 130, "yaw": [-0.9, -0.3], "far": 5.8, "high": 1.2},
     {"film": true, "suit": "tunic", "over": "up", "colour": "sand", "move": "fight", "lead": 12, "frames": 200, "yaw": [0.5, 0.2], "far": 7.3, "high": 1.36},
     {"film": true, "suit": "tunic", "over": "hood", "colour": "ash", "move": "fight", "lead": 12, "frames": 200, "yaw": [-0.5, -1.0], "far": 7.3, "high": 1.36},
-    {"film": true, "suit": "general", "over": "none", "colour": "earth", "move": "stand", "lead": 30, "frames": 110, "yaw": [0.8, -0.7], "far": 5.6, "high": 1.2},
+    {"film": true, "suit": "general", "over": "none", "colour": "earth", "move": "stand", "lead": 30, "frames": 110, "yaw": [0.8, -0.7], "far": 6.2, "high": 1.2},
     {"film": true, "suit": "clone", "over": "none", "colour": "earth", "move": "run", "lead": 50, "frames": 110, "yaw": [-1.9, -0.5], "far": 6.2, "high": 1.15},
     {"film": true, "suit": "siege", "over": "none", "colour": "earth", "move": "fight", "lead": 12, "frames": 150, "yaw": [0.6, 0.1], "far": 7.3, "high": 1.36},
     {"film": true, "suit": "half", "over": "none", "colour": "earth", "move": "walk", "lead": 40, "frames": 100, "yaw": [0.9, 0.2], "far": 5.8, "high": 1.2},

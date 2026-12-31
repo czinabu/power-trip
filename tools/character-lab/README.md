@@ -264,7 +264,7 @@ What to know before changing her head:
 
 The man's Jedi clothes, cut to her by the same scripts, on her own head, hair and hands: the tunic, the outer robe with its hood down or raised, the hood by itself, and the four armours. They come out as files
 in the game's own format (`robe.bin`, `tunic.bin`, `armour.bin`), and her page moves them with the game's own cloth code. Nothing of it is in the game.
-`woman/dress/make.sh <folder> <body-light.npz> <jedi.json> <armours> <takes> <figure.json> <game>` makes them from the start in about five minutes; its first lines say what each of those is.
+`woman/dress/make.sh <folder> <body-light.npz> <jedi.json> <armours> <takes> <figure.json> <game>` makes them from the start in about four minutes; its first lines say what each of those is.
 `page` as its last word makes only the page again.
 
 | File | What |
@@ -283,14 +283,15 @@ What to know before changing them:
 - Her body is a step ahead of the cloth that was asked for. A picture taken without waiting for that cloth shows bare forearms beside empty sleeves (`shots.mjs` waits).
 - Her clothes are her body's shape, as his are his: neither is kept here.
 - A hood worn by itself lies on her shoulders where a wide cut takes her arm: held as near to her body as his is, the arm went through it in 109 of 740 pictures. Its mantle may go three times as far from where the
-  body would carry it, and is drawn home harder (`SHORT` in `cloth/robe.py`): 1 of 740. The hood on her head keeps its place, or it slides over her face. His arm goes through his in 36 of 740; two and a half times as far would make that 2.
+  body would carry it, and is drawn home more gently (`SHORT` in `cloth/robe.py`): 1 of 740. The hood on her head keeps its place, or it slides over her face. Try such a change at many speeds of the cuts and on more than one
+  cut of the hood: one number that looked cured at three speeds let the arm hang in it for 40 pictures at the next. His arm goes through his in about 45 of 1,000. Her numbers would mend that, but his mantle then flies up by as much as 45 cm (hers 30).
 - The inside of a robe or a hood is drawn further off than it is, and its ink is not, so in the game the ink covers it and one looks into plain black. Her page draws that ink further off as well (`LINED` in `page.js`), and one sees
   the cloth in shadow. The game's `clothes.js` needs the same, for him too.
 - The side straps of the armours must end beneath a plate, in front and behind. Her plates are narrower than his, so hers run on further round her (`FAR`, `RISE` in `dress/armour.py`). Look from close by, from a standing woman's side:
-  from further off a strap that stops a finger short is easily missed.
+  from further off a strap that stops a finger short is easily missed. Just behind her arm they stand off her a little more (`PROUD`): the shirt there goes with the arm and lay over them in ragged bits.
+- The throat guard of the siege armour stands round her collar, not in it: its two front ends are bent out by 12 mm (`OPEN` in `dress/armour.py`).
 - Tiny bright dots, one pixel large, show on a dark robe seen from the side. The robe's net has no gaps; they come with the smoothing of edges (without it 3 of 12 are left), where its triangles are smaller than two pixels.
   Seen on a rented machine that draws without a graphics card; whether a real one shows them is not known.
-
 
 ## Where the bodies come from
 

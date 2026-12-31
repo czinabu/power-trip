@@ -10,6 +10,7 @@ await page.evaluate(() => {
   const from = eye => { Object.assign(p.eye, { yaw: 0, up: .05, far: 6.9, high: 1.22, side: 0 }, eye); Object.assign(p.to, p.eye); };          // (she looks at whoever stands before her, so that is said first)
   window.__on = async (n, dt, eye) => { from(eye); for (let i = 0; i < n; i++){ await ready(); p.step(dt); p.ask(dt); asked = true; } }; window.__pic = async (eye, q) => { await ready(); from(eye); return p.shot(q); };
 });
+await page.evaluate(() => window.__page.wearing?.({ suit: 'tunic', over: 'none', colour: 'earth', hair: 'tied' }));          // (what a list starts from, whatever the page opens with)
 if (process.env.FIRST) await page.evaluate(process.env.FIRST);
 const save = (name, u) => writeFileSync(`${out}/${name}`, Buffer.from(u.split(',')[1], 'base64')), VIEW = ['yaw', 'up', 'far', 'high', 'side'], look = (q, t) => Object.fromEntries(VIEW.filter(v => q[v] !== undefined).map(v => [v, Array.isArray(q[v]) ? q[v][0] + (q[v][1] - q[v][0]) * t : q[v]])); let last = '', n = 0;
 for (const q of shots){

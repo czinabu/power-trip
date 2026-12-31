@@ -160,7 +160,7 @@ export function updateWatch(dt){
 }
 /* CO-OP: in every snapshot (net/foes.js) */
 const r2 = (n) => Math.round(n * 100) / 100;
-export const watchSnap = () => W.on && !G.coopGuest ? { h: W.hot > 0 ? 1 : 0, v: Object.fromEntries([...W.seen].filter(([, v]) => v > 0.01).map(([k, v]) => [k, r2(v)])), c: enemies.filter(e => (e.beat != null || e.hired) && unaware(e)).map(e => e.nid), at: W.at && W.hot > 0 ? [r2(W.at.x), r2(W.at.z)] : undefined, l: CFG.beam && W.last && W.hot > 0 ? [r2(W.last.x), r2(W.last.z)] : undefined, b: CFG.beam ? CFG.beam() : undefined } : undefined;
+export const watchSnap = () => W.on && !G.coopGuest ? { h: W.hot > 0 ? 1 : 0, v: Object.fromEntries([...W.seen].filter(([, v]) => v > 0.01).map(([k, v]) => [k, r2(v)])), c: enemies.filter(e => (e.beat != null || e.hired || e.post) && unaware(e)).map(e => e.nid), at: W.at && W.hot > 0 ? [r2(W.at.x), r2(W.at.z)] : undefined, l: CFG.beam && W.last && W.hot > 0 ? [r2(W.last.x), r2(W.last.z)] : undefined, b: CFG.beam ? CFG.beam() : undefined } : undefined;
 export function watchHeard(w){
   if (!W.on || !w) return; W.net = w; if (w.b != null && CFG.setBeam) CFG.setBeam(w.b); W.at = w.at ? { x: w.at[0], z: w.at[1] } : null; W.last = w.l ? { x: w.l[0], z: w.l[1] } : null; const calm = new Set(w.c); for (const e of enemies){ const c = calm.has(e.nid); if (c || e.calm){ e.calm = c; e.atEase = c; } }
   if (!!w.h !== W.was){ const first = !W.heard; W.was = !!w.h; if (!first || w.h) (w.h ? up : down)(); } W.heard = true;

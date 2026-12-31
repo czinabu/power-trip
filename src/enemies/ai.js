@@ -20,6 +20,7 @@ import { spawnGroundShock } from '../fx/vfx.js';
 import { tellFx } from '../fx/tells.js';
 import { floater } from '../fx/floaters.js';
 import { segBlockedTall, clampToArena, collideSolids } from '../world/collision.js';
+import { underfoot } from './footing.js';
 import { hurtPlayer } from '../player/damage.js';
 import { slipBlow, openSlipped, slipOpens } from '../player/jedi/step.js';
 import { MOBILITY } from '../data/mobility.js';
@@ -864,11 +865,11 @@ export function updateEnemies(dtAll){
         const k = clamp(1 - Math.max(e.st, 0)/0.5, 0, 1);
         g.position.x = e.leapFrom.x + (e.leapTarget.x - e.leapFrom.x) * k;
         g.position.z = e.leapFrom.z + (e.leapTarget.z - e.leapFrom.z) * k;
-        g.position.y = Math.sin(k * Math.PI) * 4.8;
+        g.position.y = underfoot(e) + Math.sin(k * Math.PI) * 4.8;
         g.rotation.x = 0.25 * Math.sin(k * Math.PI);
         if (g.userData.weaponArm) g.userData.weaponArm.rotation.x = -2.9 + k*3.4;   // chop the maul down through the arc
         if (k >= 1 && e.state === 'leap'){
-          g.position.y = 0; g.rotation.x = 0;
+          g.position.y = underfoot(e); g.rotation.x = 0;
           warbringerSlam(e, g.position.clone());
           e.state = 'recover'; e.st = 0.6; e.leapCd = rand(4.5, 7);
           easeWeaponHome(g, 0.5);
@@ -907,14 +908,14 @@ export function updateEnemies(dtAll){
         if (e.st <= 0){
           e.state = 'chase';
           g.rotation.x = 0; g.rotation.z = 0;
-          if (!e.dead) g.position.y = 0;
+          if (!e.dead) g.position.y = underfoot(e);
           g.userData.bodyMat.emissiveIntensity = 0;
         }
         break;
       case 'ragdoll': {
         if (e.slump){   // thrown dead into a wall: down it slides, and it is left sitting there (enemies/flung.js)
-          e.vel.y -= 14 * dt; g.position.y = Math.max(0, g.position.y + e.vel.y * dt);
-          if (g.position.y <= 0){ e.vel.set(0, 0, 0); e.state = 'fade'; e.st = CORPSE; }
+          e.vel.y -= 14 * dt; const fl = underfoot(e); g.position.y = Math.max(fl, g.position.y + e.vel.y * dt);
+          if (g.position.y <= fl){ e.vel.set(0, 0, 0); e.state = 'fade'; e.st = CORPSE; }
           break;
         }
         // a reaction to what the killing cut took (enemies/defeat.js) owns the body until it lets go
@@ -928,15 +929,15 @@ export function updateEnemies(dtAll){
         const dm = defeatMotion(e, g, dt);
         if (dm === 'down'){ e.state = 'fade'; e.st = CORPSE; break; }
         if (dm) break;
-        e.vel.y -= 22 * (shared.gravMul ?? 1) * dt;
-        g.position.addScaledVector(e.vel, dt);
+        const wasY = g.position.y; e.vel.y -= 22 * (shared.gravMul ?? 1) * dt;
+        g.position.addScaledVector(e.vel, dt); const fl = underfoot(e, wasY);
         if (e.crumple){
           // CRUMPLE — a foe dropped by a fist or a knee buckles and falls onto its back where it stood
           const to = e.crumple === 'front' ? 1.5 : -1.5;   // (shot from behind: down on its face)
           g.rotation.x = dampToward(g.rotation.x, to, dt, 5); g.rotation.z = dampToward(g.rotation.z, 0, dt, 8);
           if (e.crumpleYaw) g.rotation.y += e.crumpleYaw * dt * Math.max(0, 1 - Math.abs(g.rotation.x) / 1.4);   // (spun by a string of hits)
-          if (g.position.y <= 0){
-            g.position.y = 0; e.vel.y = 0; e.vel.x *= Math.max(0, 1 - dt * 8); e.vel.z *= Math.max(0, 1 - dt * 8);
+          if (g.position.y <= fl){
+            g.position.y = fl; e.vel.y = 0; e.vel.x *= Math.max(0, 1 - dt * 8); e.vel.z *= Math.max(0, 1 - dt * 8);
             if (Math.abs(g.rotation.x) > 1.4){ e.vel.set(0,0,0); e.state = 'fade'; e.st = CORPSE; }
           }
           break;
@@ -951,7 +952,7 @@ export function updateEnemies(dtAll){
           e.fall = { s: fw > 0.3 * sp ? 1 : -1, roll: clamp(-sd / Math.max(sp, 1), -1, 1) * 0.35 + (Math.random() - 0.5) * 0.2,
                      flip: sp > 11 && e.vel.y > 4, yaw: e.fallYaw ?? (Math.random() - 0.5) * (sp > 8 ? 2.4 : 0.8) };   // (fallYaw: a sideways sweep spins it, enemies/damage.js)
         }
-        const F = e.fall, up = g.position.y > 0.05;
+        const F = e.fall, up = g.position.y > fl + 0.05;
         if (F.flip && up){ g.rotation.x += F.s * dt * 7.5; g.rotation.y += F.yaw * dt; }
         else {
           if (F.flip){ g.rotation.x = Math.atan2(Math.sin(g.rotation.x), Math.cos(g.rotation.x)); F.s = g.rotation.x >= 0 ? 1 : -1; F.flip = false; }   // landed: onto whichever side it came down on
@@ -959,8 +960,8 @@ export function updateEnemies(dtAll){
           if (up) g.rotation.y += F.yaw * dt * 0.6;
         }
         g.rotation.z = dampToward(g.rotation.z, F.roll, dt, 5);
-        if (g.position.y < 0){
-          g.position.y = 0;
+        if (g.position.y < fl){
+          g.position.y = fl;
           if (Math.abs(e.vel.y) > 3){ e.vel.y *= -0.35; e.vel.x *= 0.6; e.vel.z *= 0.6; burst(g.position, 0x888888, 3, 3, 2); }
           else {
             e.vel.x *= Math.max(0, 1 - dt * 10); e.vel.z *= Math.max(0, 1 - dt * 10); e.vel.y = 0;   // a short skid, not a dead stop
@@ -978,21 +979,21 @@ export function updateEnemies(dtAll){
       // side), arcs to the ground, lies stunned (no moving/attacking), then GETS UP. Y is clamped so it can't
       // sink through the floor.
       case 'knockdown': {
-        e.vel.y -= 22 * (shared.gravMul ?? 1) * dt;
-        g.position.addScaledVector(e.vel, dt);
+        const wasY = g.position.y; e.vel.y -= 22 * (shared.gravMul ?? 1) * dt;
+        g.position.addScaledVector(e.vel, dt); const fl = underfoot(e, wasY);
         g.rotation.x = dampToward(g.rotation.x, -1.15, dt, 7);   // tip onto the back, capped
         g.rotation.z = dampToward(g.rotation.z, 0, dt, 9);       // never roll onto the side
-        if (g.position.y <= 0){
-          g.position.y = 0;
+        if (g.position.y <= fl){
+          g.position.y = fl;
           if (e.t.fly) breakJetpack(e);   // a jet trooper slammed into the floor: on foot from here
           if (e.vel.y < -4){ e.vel.y *= -0.3; e.vel.x *= 0.55; e.vel.z *= 0.55; burst(g.position, 0x888888, 3, 3, 2); }   // one small bounce
           else { e.vel.set(0,0,0); if (e.st <= 0){ e.state = 'getup'; e.st = 0.5; } }
         }
-        if (g.position.y < 0) g.position.y = 0;
+        if (g.position.y < fl) g.position.y = fl;
         break;
       }
       case 'getup': {   // rise back to a clean upright stance, then resume the fight
-        e.vel.set(0,0,0); g.position.y = 0;
+        e.vel.set(0,0,0); g.position.y = underfoot(e);
         g.rotation.x = dampToward(g.rotation.x, 0, dt, 9);
         g.rotation.z = dampToward(g.rotation.z, 0, dt, 9);
         if (g.userData.bodyMat) g.userData.bodyMat.emissiveIntensity = 0;

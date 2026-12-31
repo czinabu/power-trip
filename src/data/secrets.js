@@ -28,6 +28,7 @@ import { KHELDAR_LIFE } from './zone-kheldar.js';
 import { THANE_LIFE } from './zone-thane.js';
 import { TESSARIL_LIFE } from './zone-tessaril.js';
 import { VELL_LIFE } from './zone-vell.js';
+import { VORRAN_LIFE } from './zone-vorran.js';
 
 export const SECRET_KINDS = {
   holocron: { name: 'HOLOCRON', verb: 'TAKE THE HOLOCRON', col: 0x7fd8ff, found: 'HOLOCRON FOUND' },
@@ -84,6 +85,7 @@ export const SECRET_MAPS = {
   zoKesh:     { spots: KESH_LIFE.secrets },
   zoTessaril: { spots: TESSARIL_LIFE.secrets },
   zoVell: { spots: VELL_LIFE.secrets },
+  zoVorran: { spots: VORRAN_LIFE.secrets },
   zoThane:    { spots: THANE_LIFE.secrets },
   zoKheldar:  { spots: KHELDAR_LIFE.secrets },
   zoOrvane:   { spots: ORVANE_LIFE.secrets },   // (none yet)

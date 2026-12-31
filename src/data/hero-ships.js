@@ -121,7 +121,7 @@ export const GALAXY = [
   { id: 'kamino', name: 'KAMINO', region: 'WILD SPACE', x: 9, y: 58, col: '#5ab0c8', home: 'kamino', size: 1.0,
     line: 'Storm and ocean, Tipoca City and the clone citadel.', missions: ['drowned', 'oldkillhouse', 'gate-order'], sides: ['drowned-holocron'] },
   { id: 'vorran', name: 'VORRAN', region: 'MID RIM', x: 33, y: 16, col: '#a0a8b0', size: 0.8,
-    line: 'The shipyards, and the garrison block behind them.', missions: ['killhouse', 'gate-yard'], sides: [] },
+    line: 'The shipyards, and the garrison block behind them.', missions: ['killhouse', 'gate-yard'], sides: [], zones: ['vorran'] },
   { id: 'halcyon', name: 'THE HALCYON', region: 'ADRIFT', x: 47, y: 10, col: '#c0c8d0', size: 0.5, wreck: true,
     line: 'A dead frigate, tumbling. Its chip files are still aboard.', missions: ['chipfiles', 'drill'], sides: [] },
   { id: 'kesh', name: 'KESH', region: 'WILD SPACE', x: 66, y: 12, col: '#c86a4a', size: 0.9,

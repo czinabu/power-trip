@@ -94,7 +94,8 @@ const AHEAD = 0.2, still = (keys, fl) => fl.p0 ? keys.filter(k => k.u > fl.p0 + 
 /* A TURN CUT SHORT BY ANOTHER MOVE (a step whirling round, held on into a dash; a flip broken off for one) goes on the way it was going:
    a body half way round never stops and comes back. What is left of it to the whole turn runs out under the new move, which starts
    square again, or, taking the turn on, at its own pace: for each of the three ways round { e: how far there is to go, v: how much
-   faster than the new move he is turning, w } */
+   faster than the new move he is turning, w: how quickly the two come together }, or with e0, v0, t and T the same two as they were
+   at the start, the seconds since, and those until it has run out (turnOn) */
 const LEFT = { least: 0.12, w: 12, by: 0.88 };
 export function turnsLeft(old, fl){
   const M = moveOf(old), N = moveOf(fl), p = clamp(old.p || 0, 0, 1), d = Math.min(0.04, p); let out = null;

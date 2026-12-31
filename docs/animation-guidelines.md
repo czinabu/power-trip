@@ -339,6 +339,20 @@ If a boot jumps, look at who has the feet at that moment: the stride (`gait.js`)
 ahead comes down out there and he brakes on it, one coming down slows for the floor. Of two boots in the air the one under him
 comes down first; one far behind would drag his hips down after it in a frame.
 
+**His height is handed over too**, and nearly every bob in these moves was that going wrong. Who has it: `acroBody` turns him
+about his weight and holds him on the floor by the keys' `foot` and `hug`; the boots' layer lowers him by what a leg is short
+(`settle`: no faster than his legs could, `DASH_FEET.rise` and `fall`); `inertia.js` blends what is left, except in a turn,
+where his pivot is not his weight.
+
+- Coming down, the hips are on their way before the boot lands (`need` in `step`), never in the frame it does.
+- One move taking over from another (a step held on into a dash) starts at the height he had and eases into its own (`TAKE`).
+- Jumped out of, he rises from as low as the floor had him (`_held`, let go of over `rise`), and the leg that drove him follows
+  at half its pace (`loose`).
+- A cut out of a step takes the boots where they are: the stride's clock is set by the one nearest its landing, and that one
+  comes down there (`late`, `CUT_FEET.run.put`).
+- A dash begun in the air (`flies`) has its boots reach for the floor in time for where the fall ends; both stay over it while
+  the legs are blended (`bootsUp`, `_bootK`).
+
 **Everything else he does off the ground** is keyed the same way, one of each per form, in `src/data/leaps.js`: the flip
 out of a raised guard (forward, side, back), the kick off a wall (back off one he faces, forward off one he runs along),
 the jump attack, the flight of the aerial cut, the Force leap and the arms of a plain jump. The last four last as long as

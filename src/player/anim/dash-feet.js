@@ -261,6 +261,7 @@ function step(D, i, dt, ctx){
         const a0 = s.keyed ? A.q0c || 0 : A.q0, w = s.keyed ? ease((u - (A.u0 || 0)) / Math.max(0.05, 1 - (A.u0 || 0))) : 0;
         f.q = s.keyed ? a0 + (q1 - a0) * w : (a0 + (0.5 - a0) * ease(u / 0.25)) * (1 - ease((u - 0.2) / 0.5)) + q1 * ease((u - 0.5) / 0.45);
       }
+      f.at.y = Math.max(f.at.y, floorAt(f.at.x, f.at.z, i));   // (down a hill the ground between here and there stands higher than the spot)
       if (left <= dt * 0.5){ touchDown(D, i, s, _to, go); return; }
       // (how far the hips will have to be down for it as it lands: they are on their way there while it swings, below)
       A.need = 0; if (!s.first || !D.P.low && !D.flight){ ahead(D, left, _d); _spot.at = _to; _spot.yaw = f.yaw; A.need = clamp(short(_hip.set(J.x + _d.x - D.x, J.y, J.z + _d.z - D.z), _spot, q1 * 0.7), 0, C.sink) * ease(1 - left / C.leap.come); }

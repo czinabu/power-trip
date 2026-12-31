@@ -26,12 +26,12 @@ def plate(Q, a, b, c, e, front, deep, rad, top):
     return out
 def form(r, P, T, g, J, up, cell=.010):
     """the shape it is cut on, his arms held out. P: the outside of what he wears, posed; g: whose each point is (shares: trunk, arms, legs)"""
-    top = (1.56, 1.60) if up else (1.60, 1.64); F = Field((-.92, -.46, HEM - .05), (.92, .50, 1.96 if up else 1.74), cell); Q = F.grid(); x, y, z = Q.T; at = {n: J[1][i] for i, n in enumerate(r.names)}; arm = g[:, 1:3].max(1); S = soften(P, T, 24); near = off_skin(S, T, Q) + 9 * smoothstep(z, *top)          # (over his neck it is the hood's business)
+    top = (1.56, 1.60) if up else (1.60, 1.64); room = {**EASE, **(MANTLE['ease'] if up == 'alone' else {})}; F = Field((-.92, -.46, HEM - .05), (.92, .50, 1.96 if up else 1.74), cell); Q = F.grid(); x, y, z = Q.T; at = {n: J[1][i] for i, n in enumerate(r.names)}; arm = g[:, 1:3].max(1); S = soften(P, T, 24); near = off_skin(S, T, Q) + 9 * smoothstep(z, *top)          # (over his neck it is the hood's business)
     A = np.radians(np.arange(0, 360, 5.)); zs = F.ax[2]; body_ = (arm < .5) & (P[:, 2] < 1.70); H = support(P[body_], zs, A, half=.016); H = np.array([np.interp(zs, zs[~np.isnan(h)], h[~np.isnan(h)]) for h in H.T]).T; H = gaussian_filter1d(gaussian_filter1d(H, 1.5, axis=0, mode='nearest'), 1.2, axis=1, mode='wrap')
     fr = np.array([FLARE['side'] * np.sin(a) ** 2 + (FLARE['front'] if np.cos(a) > 0 else FLARE['back']) * np.cos(a) ** 2 for a in A]); H2 = np.maximum.accumulate(H[::-1], 0)[::-1]; k = smoothstep(zs, 1.46, 1.38)[:, None]; H2 = H * (1 - k) + H2 * k          # (from the breast and the shoulder blades it falls straight, and never comes in again)
-    H2 = H2 + EASE['chest'] + np.maximum(FALL - zs, 0)[:, None] * fr[None]; H2 = gaussian_filter1d(H2, 2.5, axis=0, mode='nearest'); i = np.clip(((z - zs[0]) / cell).round().astype(int), 0, len(zs) - 1); bar = np.full(len(Q), -9.)
+    H2 = H2 + room['chest'] + np.maximum(FALL - zs, 0)[:, None] * fr[None]; H2 = gaussian_filter1d(H2, 2.5, axis=0, mode='nearest'); i = np.clip(((z - zs[0]) / cell).round().astype(int), 0, len(zs) - 1); bar = np.full(len(Q), -9.)
     for j, a in enumerate(A): bar = np.maximum(bar, x * np.sin(a) - y * np.cos(a) - H2[i, j])
-    bar = np.maximum(bar + .02 * (np.maximum(z - 1.44, 0) / .05) ** 2, z - 1.60); d = blend(np.maximum(near - EASE['yoke'], HEM - .08 - z), bar, .05)
+    bar = np.maximum(bar + .02 * (np.maximum(z - 1.44, 0) / .05) ** 2, z - 1.60); d = blend(np.maximum(near - room['yoke'], HEM - .08 - z), bar, .05)
     F.of = dict(trunk=bar.reshape(F.n).astype('f4'))
     for S_ in ('.L', '.R'):
         a, b, c = at['upperarm' + S_], at['forearm' + S_], at['hand' + S_]; u = unit(b - a); c2 = c + unit(c - b) * .05; sl = MANTLE['arm'] if up == 'alone' else SLEEVE; q = plate(Q, a - u * .03, b, c2, np.array([0, 0, -1.]), None, sl['deep'], sl['round'], sl['top'] + .055); F.of[S_] = q.reshape(F.n).astype('f4'); d = blend(d, q, .045)
@@ -48,8 +48,8 @@ def hood(Q):
 # where the edge of a hood that is up runs: how far ahead it reaches, by height; and how wide the opening is there (half), which comes in under his jaw and goes on as the front of the robe
 BRIM = ([1.44, 1.48, 1.53, 1.58, 1.64, 1.72, 1.80, 1.90], [-.005, -.040, -.080, -.108, -.136, -.166, -.184, -.190])
 WIDE = ([.10, .90, 1.10, 1.35, 1.48, 1.54, 1.60, 1.66, 1.72], [.200, .150, .135, .112, .098, .104, .122, .160, .300])
-# a hood worn without the robe: the same, but it ends as a short mantle that lies over his shoulders and closes to a V on his breast. How far out over his shoulders it reaches from the middle, how far down in front and at his back, from what height that is counted, and how the cloth goes over his arms (as SLEEVE); and how wide it stands open
-MANTLE = dict(out=.34, front=1.345, back=1.325, top=1.50, arm=dict(top=.012, deep=[.105, .120, .140], round=[.076, .070, .062])); CLOSED = ([1.30, 1.36, 1.42, 1.48, 1.54, 1.60, 1.66, 1.72], [.008, .016, .044, .076, .102, .122, .160, .300])
+# a hood worn without the robe: the same, but it ends as a short mantle that lies over his shoulders and closes to a V on his breast. How far out over his shoulders it reaches from the middle, how far down in front and at his back, from what height that is counted, how far his arms are raised for the cutting (hanging, nearly: cut on raised ones its hem stands off his shoulders like wings once they come down), its room, and how the cloth goes over his arms (as SLEEVE); and how wide it stands open
+MANTLE = dict(out=.365, front=1.32, back=1.31, top=1.50, arms=(8., 1.), ease=dict(yoke=.008, chest=.012), arm=dict(top=-.004, deep=[.100, .110, .120], round=[.064, .058, .052])); CLOSED = ([1.30, 1.36, 1.42, 1.48, 1.54, 1.60, 1.66, 1.72], [.008, .016, .044, .076, .102, .122, .160, .300])
 def opening(P, up, ring=None):
     """above nothing: the opening, where there is no cloth (ring: the uppermost round of a hood that is down, cowl.py)"""
     x, y, z = P.T

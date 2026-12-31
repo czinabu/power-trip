@@ -624,7 +624,8 @@ Object.assign(window.GAME, { sides: { set: (key) => setFoeLook(factionOf(key).lo
 Object.assign(window.GAME, { navRoute, navClearance, spotBlocked, foeType });   // (tests: can a spot be walked to, and how a foe type is dressed here: tools/smoke/zone-ruins.mjs)
 import { PLANS, CALLS } from './data/plans.js';
 import { planNow, planOn, planTarget } from './enemies/plans.js';
-Object.assign(window.GAME, { plans: { PLANS, CALLS, now: planNow, on: planOn, target: planTarget } });   // what a group is up to (enemies/plans.js), for tests
+import { wayTarget } from './enemies/ways.js';
+Object.assign(window.GAME, { plans: { PLANS, CALLS, now: planNow, on: planOn, target: (live, h) => planTarget(live, h) || wayTarget(live, h) } });   // what a group is up to (enemies/plans.js), for tests
 import * as keshData from './data/zone-kesh.js';
 import * as kheldarData from './data/zone-kheldar.js';
 import * as kheldarCon from './data/kheldar-quests.js';

@@ -5,7 +5,8 @@
              enemies/tactics.js, with its own numbers: e.lungeK), and everybody else holds their blows
      RUN     they come down the lines at once. Nobody there, and they meet in the middle
    Knock one out of it before it goes and the other loses its nerve. Their officer falls: they go wild instead of running.
-   Modes: c closing · p planted (then running) · n lost its nerve · x they have run into each other · w wild */
+   A brute or a shield trooper of theirs goes for the hero's front as they set out (front.js), and his fall unnerves them both.
+   Modes: v in front · c closing · p planted (then running) · n lost its nerve · x they have run into each other · w wild */
 
 import { G } from '../../state.js';
 import { V3 } from '../../utils.js';
@@ -23,6 +24,7 @@ import { damageEnemy } from '../damage.js';
 import { endLunge } from '../tactics.js';
 import { span, flat, wrap, bearing, lost, able, aside, going, mode, busy, send, release, open, leaveOpen, clearSpot, teach } from './kit.js';
 import { ringMark } from './marks.js';
+import { pickFront, putFront, letFront, beaten, enterFront, poseFront, bulk, shielded } from './front.js';
 
 const P = WAYS.purge;
 // who goes, and how gladly: metres of a longer way round a sword is worth over a rifle
@@ -32,10 +34,10 @@ const sideAt = (hp, a) => P.side.find(r => clearSpot(hp.x + Math.sin(a) * r, hp.
 const axisOk = (hp, a) => !!sideAt(hp, a) && !!sideAt(hp, a + Math.PI);
 const TRY = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35];
 
-function pickPair(hp, list){
+function pickPair(hp, list, f){
   const C = [];
   for (const e of list){
-    if (GOES[e.type] == null || !able(e)) continue;
+    if (GOES[e.type] == null || !able(e) || e === f) continue;
     const d = flat(e.group.position, hp);
     if (d < P.reach) C.push({ e, d, b: bearing(e.group.position, hp), w: d + GOES[e.type] + aside(e, 6) });
   }
@@ -48,13 +50,24 @@ function pickPair(hp, list){
     pairs.push({ a: a.e, b: b.e, s, axis: a.b - s * half, cost: half * 2 * P.side[0] + Math.abs(a.d - P.side[0]) + Math.abs(b.d - P.side[0]) + a.w - a.d + b.w - b.d });
   }
   pairs.sort((a, b) => a.cost - b.cost);
+  // (somebody holds the hero's front: from him, the two sides, each of them the nearer one)
+  if (f) for (const o of pairs.slice(0, 3)) for (const off of TRY){
+    let axis = bearing(f.group.position, hp) + Math.PI / 2 + off;
+    if (!axisOk(hp, axis)) continue;
+    const ba = bearing(o.a.group.position, hp), bb = bearing(o.b.group.position, hp);
+    if (Math.abs(wrap(axis - ba)) + Math.abs(wrap(axis + Math.PI - bb)) > Math.abs(wrap(axis + Math.PI - ba)) + Math.abs(wrap(axis - bb))) axis += Math.PI;
+    return { a: o.a, b: o.b, s: Math.sign(wrap(ba - axis)) || 1, axis };
+  }
   for (const o of pairs.slice(0, 3)) for (const off of TRY) if (axisOk(hp, o.axis + off)) return { a: o.a, b: o.b, s: o.s, axis: o.axis + off };
   return null;
 }
+// one of the big ones who is at your front already, with a blow of his own on the way: he goes on with it, and is the one they go by
+const inFace = (list, hp) => list.find(e => bulk(e) && !e.wayBusy && (e.state === 'windup' || e.state === 'strike') && flat(e.group.position, hp) < P.front.fight + 1);
 const twoOf = (H, fn) => { fn(H.a, H.b); fn(H.b, H.a); };
 // the pause before the next pair. (Their officer fell with one still out: hardly any, or those gone wild would never hunt)
 function pause(S, cd){ S.H = null; S.cd = G.gt < (S.wild || 0) ? P.wild.next : cd; S.wild = 0; }
 function letGo(S, cd){
+  letFront(S.H.f);
   twoOf(S.H, (e) => { if (lost(e)) return; if (e.wayBusy) release(e); if (e.wm === 'c' || e.wm === 'p') mode(e, ''); e.lungeK = null; });
   pause(S, cd);
 }
@@ -67,7 +80,17 @@ const start = (S, H) => {
 // for it. Knocked down, thrown or taken hold of, and it is off
 const rocked = (e) => !lost(e) && !e.converted && !e.flee && e.state === 'stagger';
 function closing(dt, hp, S){
-  const H = S.H, { a, b } = H, ra = rocked(a), rb = rocked(b);
+  const H = S.H, { a, b, f } = H, ra = rocked(a), rb = rocked(b);
+  if (f){
+    if (beaten(f, H.held)){   // the one they were counting on: neither will go
+      twoOf(H, (e) => { if (!lost(e) && going(e)){ open(e, P.nerve); mode(e, 'n', 0, P.nerve); } });
+      return letGo(S, span(P.every));
+    }
+    // (there, he fights: the next turn is his, and until the two of them plant that is one blow like any other)
+    const d = flat(f.group.position, hp), k = P.front.at / (d || 1);
+    if (d < P.front.fight || !f.fronts){ if (f.fronts){ letFront(f); mode(f, 'v', 0, 1.6); } f.wayNext = G.gt + 0.5; }
+    else send(f, hp.x + (f.group.position.x - hp.x) * k, hp.z + (f.group.position.z - hp.z) * k, { pace: P.front.pace, near: 0.35, round: false, face: false });
+  }
   if ((!going(a) && !ra) || (!going(b) && !rb)) return letGo(S, P.again);
   if (ra || rb){ if ((H.rocked = (H.rocked || 0) + dt) > P.rocked) letGo(S, P.again); return; }
   H.t += dt;
@@ -86,7 +109,7 @@ function closing(dt, hp, S){
 }
 function plant(S){
   const H = S.H, K = { ...P.charge, tell: P.charge.tell * diffTellMul() };
-  H.st = 'run'; H.t = 0;
+  H.st = 'run'; H.t = 0; letFront(H.f);
   twoOf(H, (e, o) => {
     e.waySpot = null; e.mv && (e.mv.x = e.mv.z = 0);
     e.lungeK = K; e.lungeDir = { x: 0, z: 1 }; e.lungeHit = false; e.lungeLocked = false; e.lungeLen = 0;
@@ -158,8 +181,8 @@ export const purge = {
     for (const e of list) if (GOES[e.type] != null && flat(e.group.position, hp) < P.reach) n++;
     if (n < 2 || !may || duelOf(hero)){ S.cd = Math.max(S.cd, 1); return; }
     if ((S.cd -= dt) > 0) return;
-    const H = pickPair(hp, list);
-    if (H) start(S, H); else S.cd = 0.6;
+    const f = inFace(list, hp) || pickFront(list, hp, P.front.reach)[0], H = pickPair(hp, list, f);
+    if (H){ H.f = f; if (f){ H.held = shielded(f); if (able(f)) putFront(f); else mode(f, 'v', 0, 1.6); } start(S, H); } else S.cd = 0.6;
   },
   // NO RETREAT: they come on wide open, and hunt at once
   leader(e, near, all){
@@ -169,7 +192,8 @@ export const purge = {
   },
   enter(e, m, was){
     const g = e.group, p = g.position;
-    if (m === 'c'){
+    if (m === 'v') enterFront(e, P);
+    else if (m === 'c'){
       teach('purge');
       if (!(e.wa > e.nid)){ bark(g, SPLIT[line++ % SPLIT.length], { color: P.css }); event('radio', p); }   // (one of the two calls it)
     } else if (m === 'p'){ groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 2.2, 0.4, 0.9); event('whirl', p); }
@@ -183,6 +207,7 @@ export const purge = {
   },
   pose(e, m, dt, t){
     if (!m) return;
+    if (m === 'v') return poseFront(e, P);
     const u = e.group.userData, p = e.group.position;
     // eyes and plates lit red: hunting (a slow beat), wild (a fast one)
     if ((m === 'c' || m === 'w') && u.bodyMat && !(e.flash > 0)){ u.bodyMat.emissive.setHex(P.col); u.bodyMat.emissiveIntensity = Math.max(u.bodyMat.emissiveIntensity, 0.22 + 0.2 * Math.sin(t * (m === 'w' ? 16 : 9))); }

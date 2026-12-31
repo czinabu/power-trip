@@ -13,6 +13,7 @@
 
 import { G, recordOf } from '../state.js';
 import { WAR, WAR_BY, HABITS, LIKELY, COUNT, HANDS } from '../data/marrow.js';
+import { NEED } from '../data/remainder.js';
 import { warRecord, saveWar, isAgain, visitOrders } from './profile.js';
 import { zoneOpen } from './zone-gate.js';
 import { playerPos } from '../player/helpers.js';
@@ -33,6 +34,10 @@ export const isFree = (zid) => { const W = WAR_BY[zid], z = W && warRecord().zon
 const begun = (zid) => { const z = warRecord().zones[zid]; return !!z && Object.keys(z.quests).length > 0; };
 export const freeWorlds = () => WAR.filter(w => isFree(w.id)).map(w => w.id);
 export const warOpen = (hero = G.hero) => freeWorlds().length > 0 || WAR.some(w => zoneOpen(w.id, hero));
+/* how it ended: 'burn' or 'carry', or null while it goes on (game/remainder.js). Whoever saw it end has it end in their own war too, if theirs had come that far */
+export const warEnd = () => (warRecord().end || {}).how || null;
+export function warEnds(how, hero = G.hero){ if (freeWorlds().length < NEED) return false; warRecord().end = { how, by: recordOf(hero) }; saveWar(); return true; }
+export const herShip = () => !!warEnd() || freeWorlds().length >= NEED;   // (there is a way aboard)
 export const warFile = () => warRecord().file;
 export const pageOf = (zid) => warFile().find(p => p.w === zid) || null;
 /* where she was last seen: the last world she wrote about */
@@ -70,7 +75,7 @@ Object.assign(WATCHED, { freed, kill: warBlow, first: warFirst });
 
 /* ---------- her change ---------- */
 /* what is in force on a world: a key of HABITS, or null. On a world being played again there is none: that is how it was */
-export function ordersOn(zid, hero = G.hero){ const v = visitOrders(zid); if (v) return HABITS[v.h] ? v.h : null; if (!inWar(zid) || isFree(zid) || isAgain(zid, hero)) return null; const h = warRecord().orders[zid]; return HABITS[h] ? h : null; }
+export function ordersOn(zid, hero = G.hero){ const v = visitOrders(zid); if (v) return HABITS[v.h] ? v.h : null; if (!inWar(zid) || isFree(zid) || isAgain(zid, hero) || warEnd()) return null; const h = warRecord().orders[zid]; return HABITS[h] ? h : null; }
 const CLOSE = { grunt: 1, phalanx: 1, lancer: 1, duelist: 1, brute: 1, acolyte: 1, bomber: 1 };
 const men = (f) => (l) => l.some(t => (ENEMY_TYPES[t] || {}).beast) ? l : f(l);   // (nobody gives a hound a rifle)
 /* what each does to a patrol. list: who walks in it · more: men, over what it had · apart: m between them · first, rest: how long till they come, and
@@ -103,7 +108,7 @@ export function underRiders(band, h = ordersOn(G.zone)){
 }
 
 /* ---------- her visit, still to come ---------- */
-export const visitDue = (zid) => { const p = pageOf(zid); return !!(p && !p.seen && isFree(zid) && !isAgain(zid)); };
+export const visitDue = (zid) => { const p = pageOf(zid); return !!(p && !p.seen && isFree(zid) && !isAgain(zid) && !warEnd()); };
 export function visited(zid){ const p = pageOf(zid); if (p && !p.seen){ p.seen = 1; saveWar(); } }
 /* what she says at the end of it: { note, order } if she could tell how, and how many that makes. n: counted as it was then */
 export function herWords(zid){

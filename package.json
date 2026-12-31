@@ -239,6 +239,8 @@
     "smoke:desktop": "node tools/smoke/desktop.mjs",
     "smoke:score": "node tools/smoke/score.mjs",
     "smoke:war": "node tools/smoke/war.mjs",
+    "smoke:remainder": "node tools/smoke/remainder.mjs",
+    "smoke:coop-remainder": "node tools/smoke/coop-remainder.mjs",
     "smoke:coop-war": "node tools/smoke/coop-war.mjs",
     "smoke:zone": "node tools/smoke/zone.mjs",
     "smoke:zone-life": "node tools/smoke/zone-life.mjs",

@@ -360,6 +360,7 @@ import { kheldarNight } from './worlds-kheldar.js';
 import { thaneForest } from './worlds-thane.js';
 import { tessarilWell } from './worlds-tessaril.js';
 import { vellSea } from './worlds-vell.js';
+import { remainderHall } from './worlds-remainder.js';
 import { vorranYard } from './worlds-vorran.js';
 import { jakkuGraves } from './worlds-jakku.js';
 import { FLATS_WORLDS } from './worlds-flats.js';   // the salt flats of Orvane: the Mandalorian's prologue
@@ -1741,6 +1742,7 @@ ZONE_WORLDS.zoKesh = keshCanyons(MISSION_WORLDS.canyon, MISSION_WORLDS.outpost);
 ZONE_WORLDS.zoKheldar = kheldarNight(MISSION_WORLDS.pursuit, MISSION_WORLDS.outpost);   // (the port at two in the morning, all of it)
 ZONE_WORLDS.zoThane = thaneForest(MISSION_WORLDS.holdfast, MISSION_WORLDS.outpost);   // (the holdfast's cedars, all the way up)
 ZONE_WORLDS.zoTessaril = tessarilWell(MISSION_WORLDS.pens, MISSION_WORLDS.outpost);   // (the prison moon, all of it)
+ZONE_WORLDS.zoRemainder = remainderHall(MISSION_WORLDS.destroyer);   // (Auditor Marrow's own ship: green enamel, brass, and a glass roof)
 ZONE_WORLDS.zoVorran = vorranYard(MISSION_WORLDS.shipyard, MISSION_WORLDS.outpost);   // (the yard of the ARC trooper's story, at the end of the day)
 ZONE_WORLDS.zoJakku = jakkuGraves(BATTLE_WORLDS.graveyard, MISSION_WORLDS.outpost);   // (the starship graveyard of the stories, all of it)
 ZONE_WORLDS.zoVell = vellSea(MISSION_WORLDS.barge, MISSION_WORLDS.outpost);   // (the storm sea round the prison barge, by day)

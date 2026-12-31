@@ -127,7 +127,7 @@ export const GALAXY = [
   { id: 'kesh', name: 'KESH', region: 'WILD SPACE', x: 66, y: 12, col: '#c86a4a', size: 0.9,
     line: 'Red canyons, the Marshal\'s garrison and his relay spire.', zones: ['kesh'], missions: ['chipworks', 'warcamp', 'hunt', 'lastassault', 'broadcast'], sides: [] },
   { id: 'deep', name: 'DEEP SPACE', region: 'UNCHARTED', x: 6, y: 12, col: '#6a7488', size: 0.55, deep: true,
-    line: 'Every other place the story has taken you.', missions: [], sides: [] },
+    line: 'Every other place the story has taken you.', missions: [], sides: [], zones: ['remainder'] },
 ];
 // hyperspace lanes drawn between worlds (just a picture: every world is one jump from wherever the ship is: game/ship-nav.js)
 export const LANES = [

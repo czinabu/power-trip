@@ -48,6 +48,7 @@ import { SHIFT } from '../data/zone-jakku.js';
 import { areaMapHere, areaRange, areaMarks, areaPanel, areaLive, areaPinRow, hubView } from './area-map.js';
 import { areaMapArt } from './area-map-art.js';
 import { areaPin, setAreaPin, clearAreaPin, checkAreaPin } from '../game/area-pin.js';
+import { zoneCalled } from '../game/zone-gate.js';
 
 export const ZONE_MAP = {
   range: 46,        // m from the hero to the minimap's edge (straight up, down, left or right)
@@ -268,7 +269,7 @@ function render(){
   // beside it: where you are, what you've found, and the waystones to travel to
   const travel = touched.map(w => '<div class="zm-go' + (fight ? ' off' : '') + '" data-w="' + esc(w.id) + '"><b>' + esc(w.name) + '</b><span>' + esc(w.gate ? 'THE WAY HOME · ' + dist(w.district) : dist(w.district)) + ' · ' + Math.round(Math.hypot(w.x - p.x, w.z - p.z)) + ' m</span></div>').join('');
   panel.innerHTML = '<div class="zm-box">' +
-    '<div class="zm-head"><div class="zm-k">OPEN ZONE · ' + esc(Z.place) + '</div><div class="zm-t">' + esc(Z.name) + '</div></div>' +
+    '<div class="zm-head"><div class="zm-k">' + zoneCalled(Z) + esc(Z.place) + '</div><div class="zm-t">' + esc(Z.name) + '</div></div>' +
     '<div class="zm-body"><div class="zm-map"><canvas></canvas>' + marks + '<b class="zm-north">N</b></div>' +
     '<div class="zm-side">' +
       '<div class="zm-here"><span>YOU ARE IN</span><b>' + esc(here ? here.name : Z.name) + '</b></div>' +

@@ -13,6 +13,8 @@
 // the older record of the chapters a run moved past (game/wardrobe.js chapterEarned, which saves from before the profile
 // still have), so an existing save opens what it has already reached.
 
+import { KEY as SHIP } from '../data/remainder.js';
+import { herShip } from './war.js';
 import { G, recordOf } from '../state.js';
 import { closesFor } from '../data/campaign-six.js';
 import { ZONES } from '../data/zones.js';
@@ -49,7 +51,8 @@ function gateCleared(id, hero){ try { const p = profileOf(hero); return !!((p.cl
 const opener = (Z, hero) => Z.opensAfter && typeof Z.opensAfter === 'object' ? Z.opensAfter[heroOf(hero)] : Z.opensAfter;
 // a zone that has no part in this hero's story, so none of their tables list it (data/zones.js `without`: the Sith's have neither Act
 // IV's city nor the valley the Jedi hide in). A guest still goes along with a host who has it
-export const zoneAway = (key, hero) => !!(ZONES[key] && ZONES[key].without || []).includes(recordOf(heroOf(hero)));
+export const zoneAway = (key, hero) => key === SHIP && !herShip() || !!(ZONES[key] && ZONES[key].without || []).includes(recordOf(heroOf(hero)));   // (Marrow's ship: nobody can get you aboard until enough worlds are free)
+export const zoneCalled = (Z) => (Z.called || 'OPEN ZONE') + ' · ';   // (what a list puts in front of its name: data/zones.js `called`)
 export function zoneOpen(key, hero){
   const Z = ZONES[key]; if (!Z || zoneAway(key, hero)) return false;
   const id = opener(Z, hero);

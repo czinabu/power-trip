@@ -34,7 +34,7 @@ import { RAIDS, raidsOpen } from '../data/raids.js';
 import { missionOpen } from './missions-ui.js';
 import { missionDone, missionTitle } from '../game/mission.js';
 import { sideWon } from '../game/profile.js';
-import { zoneLock, zoneAway, sideLockLine } from '../game/zone-gate.js';
+import { zoneLock, zoneAway, zoneCalled, sideLockLine } from '../game/zone-gate.js';
 import { missionChapterNo } from '../game/sandbox-unlocks.js';
 import { optHTML, headHTML, footHTML, nice } from './hub-cards.js';
 import { savedName } from '../net/names.js';
@@ -76,7 +76,7 @@ function worldEntries(w, ctx, play){
   const go = (label, run) => guest ? null : play(label, run);
   for (const k of zonesOf(w)){
     const Z = ZONES[k];
-    out.push({ kind: 'zone', b: { ...ctx.B('OPEN ZONE · ' + Z.place, warLine(k, Z.blurb), go(Z.name, () => ctx.zone(k)), zoneLock(k)), pre: 'OPEN ZONE · ' } });
+    out.push({ kind: Z.called ? 'last' : 'zone', b: { ...ctx.B(zoneCalled(Z) + Z.place, warLine(k, Z.blurb), go(Z.name, () => ctx.zone(k)), zoneLock(k)), pre: zoneCalled(Z) } });
     // (a world of the war that is free: its story again, as it was, and out of it again. game/profile.js playAgain)
     if (inWar(k) && isFree(k) && !guest && !zoneLock(k)) out.push({ kind: 'zone', b: isAgain(k)
       ? { ...ctx.B('LEAVE IT AS IT IS NOW', 'Free again, with everything you did there. What you have done of it this time is forgotten.', () => { playAgain(k, false); S.uiHover(); ctx.rerender(); }), stay: true }
@@ -97,7 +97,7 @@ function worldEntries(w, ctx, play){
   return out;
 }
 // the rows under a heading for each kind (worldEntries keeps them in this order)
-const KIND = { zone: 'Open zone', raid: 'Raid', mission: 'Story missions', side: 'Side missions' };
+const KIND = { last: 'The last mission of the war', zone: 'Open zone', raid: 'Raid', mission: 'Story missions', side: 'Side missions' };
 function rowsHTML(entries, first, main = -1){
   return Object.keys(KIND).filter(k => entries.some(e => e.kind === k)).map(k => '<h4>' + KIND[k] + '</h4>' +
     entries.map((e, i) => e.kind === k ? optHTML(e.b, first + i, { main: i === main, ic: '', cls: 'gx-' + k }) : '').join('')).join('');

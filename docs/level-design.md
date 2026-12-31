@@ -901,6 +901,22 @@ is counted for the player, there is no bar to fill, and nothing she does touches
 
 To add a world: a row in `WAR` with its ending quest, somebody who lives there and what is said. `npm run smoke:war` (`HEROES=`, `ONLY=save,count,change,visit,map`) and `npm run smoke:coop-war`.
 
+## The last page (`data/remainder.js`, `game/remainder.js`, `world/zones/remainder-*.js`)
+
+The end of the war: Auditor Marrow's own ship, the Remainder, out in deep space on the galaxy map once `NEED` (four) worlds are free. It is built as an open zone with one quest in it that is a `mission`
+(`game/zone-quests.js`): nobody asks for it, it begins as you land, and it can be played again. She is never fought.
+
+- **Whoever you set free is there** (`GIFTS`), two worlds to each of four doors: the dock, the shutter, the hall, the guard. What each of them has done is a real change to how that door is played, and **every door can be done
+  with nobody**. The map's card says who is waiting where, before you go. To change a gift, change its line on the card with it.
+- **The hall of files** is eight stacks on rails, a world each. `gapOf(i)` is the only truth about where a way through is: what you walk on (`carriageSolids`), what is drawn, the droids who push and the marker all ask it. The clock (`CLOCK`)
+  goes with the watch's, so both screens of a party agree. Nothing here can crush you: a gap takes whoever is in it along, a stack carries whoever is on top, and none closes past `OUT.prop` with somebody inside.
+- **Two ways out.** Burn the file, and the fire comes up behind the *last* of you (never nearer than `OUT.near`), putting the stacks over one by one. Carry it, and the stacks shut from her room toward the dock; one is held open for you
+  if anybody came, and a wheel winds a shut one open, so being slow costs time and never the mission.
+- **It ends** (`warEnds`). No more changes, no more visits; what you freed stays free. The choice is kept in the war (`end: { how, by }`), and playing it again can change it.
+- **Co-op**: the host's war says who is there, the host is asked at the desk, and `lpg`, `lpgw` and `lpgf` carry the rest. A guest keeps the ending if four worlds are free in their own save.
+
+`npm run smoke:remainder` (`HEROES=`; each hero has other people to help and another way out) and `npm run smoke:coop-remainder` (`HOW=burn|carry`).
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

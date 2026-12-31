@@ -4,7 +4,7 @@
 // what you see. One-shot powers (push, pull, repulse, slam) arrive as events (net/foefire.js) and are drawn by
 // partnerPower. Their Force leaves their palms and their flame their gauntlet, as yours do (fx/palms.js).
 
-import { launchFx } from '../fx/leap-fx.js';
+import { launchFx, diveFx } from '../fx/leap-fx.js';
 import { groundAt } from '../world/collision.js';
 import * as THREE from 'three';
 import { scene } from '../engine/renderer.js';
@@ -77,7 +77,7 @@ export function partnerPower(mate, k, color, r, hands, x, z, lv = 1){
   if (k === 'push' || k === 'spear') S.push(at); else if (k === 'pull') S.pull(at); else if (k === 'repulse') S.repulse(at); else if (k === 'slam') S.slam(at); else if (k === 'ward') S.barrier(at); else if (k === 'sendback') S.sendBack(3, at);
   if (k === 'leap'){ S.leap(at); const y = mate ? mate.group.position.y : 0; launchFx(V3(x, groundAt(x, z, y + 0.5), z), V3(x, y, z), color, lv); return; }   // the held Force jump (fx/leap-fx.js)
   if (k === 'dread'){ S.dread(at); dreadFx(feet, r, lv); return; }   // (a Sith's: player/jedi/sith.js)
-  if (k === 'dive') S.heavy(at);
+  if (k === 'dive'){ S.heavy(at); feet.y = groundAt(x, z, feet.y + 0.5); diveFx(feet, color, lv, r); return; }
   if (seen && k === 'spear'){   // (GENERAL KAST's teaching: data/teachings.js)
     const y = mate.group.rotation.y; const dir = V3(Math.sin(y), 0, Math.cos(y)); spearFx(dir, r * 2 * TEACHING.spear.set.lance.range, color, hs, mate, lv);
     grandPush(feet, dir, color, r * 2 * TEACHING.spear.set.lance.range, CFG.abilities.push.angle, lv, true);
@@ -102,7 +102,7 @@ export function partnerPower(mate, k, color, r, hands, x, z, lv = 1){
     return;
   }
   if (k === 'repulse') roomShove(V3(x, mate ? mate.group.position.y : 0, z), null, r, -1, LOOSE.push, false);
-  if (k === 'repulse' || k === 'slamhit' || k === 'dive'){ if (k !== 'repulse') feet.y = groundAt(x, z, feet.y + 0.5); grandBlast(feet, color, r, lv); }   // (landed there, whatever their puppet is still doing)
+  if (k === 'repulse' || k === 'slamhit'){ if (k !== 'repulse') feet.y = groundAt(x, z, feet.y + 0.5); grandBlast(feet, color, r, lv); }   // (landed there, whatever their puppet is still doing)
   spawnGroundShock(V3(x, 0.1, z), color, r, 0.45, 0.7);
   if (seen && k === 'repulse') for (const at of palmPoints(hs, mate)) inkSprite({ pos: at, shape: 'star', points: 8, sharp: 0.18, color, size: [0.2, 0.9], life: 0.14, steps: 2, coreW: 0.4 });
 }

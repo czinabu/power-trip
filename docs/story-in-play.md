@@ -500,4 +500,21 @@ The next evening on the same ground (`data/keeper.js`, `game/keeper.js`; the pla
 Nobody says who the Jedi was, or which child, and Vexis does not answer when he is told. There is no choice in it. The House has to leave, so nobody is left who could hide the nine: chapter 9 starts there.
 A chapter's `guests` belong to the chapter, not only the mission: in a campaign the mission's own list is not read. `mum` on one keeps the squad's callouts out of their mouth.
 
-Test: `npm run smoke:keeper`, which also checks the last page there is. The next chapter's test takes that over.
+Test: `npm run smoke:keeper`.
+
+### Chapter 9: The Empire's Count
+
+The Empire comes to count what is in the academy, and nine children have to be nobody for an hour (`data/empires-count.js`, `game/empires-count.js`; the rooms are chapter 4's by day, with a few things more in them, `RECUTS['empires-count']`).
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The house put away | the nine in threes (`THREES`): each three has something that gives it away, and one of the three places hides that (`best`). Any place is allowed | `HIDE_KIND` |
+| The round | the party walks `ROUND` with a red light in front of it. Stay out of the light and ahead of them: nine cups, nine pairs of shoes, and whoever was put in the wrong place (`TROUBLE`). Then her mask, off its peg | `ROUND_KIND` |
+| Fighting as Seven | the Examiner has read how she fights: one, two, wait, three. Any other cut he turns | `countcalled`, `game/twists/hercount.js`, `counttold` (`yields`) |
+| Nine names | they come out when they hear their names, and one of them is not where you put them | `CALL_KIND`, `countafter` |
+
+Nothing in it fails. Seen, or late, and Vexis covers for you (`COVERS`); the second time one of the guards dies of it, and he tells you so by the lamp.
+The hiding works too well: the Empire does not keep beds empty, so thirty children are on their way in cells, and Vexis says that he wants them. That is what the Jedi finds there. Nobody excuses it, and nobody says who hid Six.
+There is no choice in it. It teaches the saber staff (`CLOSES` in `data/campaign-six.js`). `finds: false` on a level keeps the hidden finds and their caves out of it.
+
+Test: `npm run smoke:empires-count`, which also checks the last page there is. The next chapter's test takes that over.

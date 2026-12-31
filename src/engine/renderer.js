@@ -179,18 +179,27 @@ composer.addPass(new OutputPass());
 /* COLOUR GRADE — after tone mapping, on the display image: a little more colour and contrast, and a split tone (the
    shadows lean toward the arena's sky fill, the highlights toward its sun) so each world has its own cast. Brightness
    is kept: the tint is normalised to its own luminance. world/atmosphere.js sets it per arena (setGrade); the menu
-   stand switches it off for its frame (ui/showcase.js). */
+   stand switches it off for its frame (ui/showcase.js).
+   It also bends the picture where a front of pressed air crosses it (AIR_BEND, set by fx/airflow.js pressAir). Each: a, the
+   middle and the radius on the picture (heights of it) and how far it pushes, 0 none · b, the picture's shape and how flat the front lies */
+export const AIR_BEND = [0, 1].map(() => ({ a: new THREE.Vector4(), b: new THREE.Vector2(1, 1) }));
 export const gradePass = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, amount: { value: 1 }, sat: { value: 1.1 }, contrast: { value: 1.08 },
     shadow: { value: new THREE.Color(0.93, 0.97, 1.06) }, high: { value: new THREE.Color(1.05, 1.0, 0.93) }, uLook: LOOK_U,
-    cool: { value: new THREE.Vector3(...PICTURE.cool) }, warm: { value: new THREE.Vector3(...PICTURE.warm) } },
+    cool: { value: new THREE.Vector3(...PICTURE.cool) }, warm: { value: new THREE.Vector3(...PICTURE.warm) },
+    uAir: { value: AIR_BEND.map(q => q.a) }, uAirB: { value: AIR_BEND.map(q => q.b) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float amount, sat, contrast; uniform vec3 shadow, high, cool, warm; uniform float uLook[24];
+    uniform sampler2D tDiffuse; uniform float amount, sat, contrast; uniform vec3 shadow, high, cool, warm; uniform float uLook[24]; uniform vec4 uAir[2]; uniform vec2 uAirB[2];
     varying vec2 vUv;
+    vec2 pressed(vec2 uv, vec4 a, vec2 b){   // pushed outward on the front, most just inside its edge
+      if (a.w <= 0.0) return uv;
+      vec2 q = (vUv - a.xy) * vec2(b.x, b.y); float r = length(q), t = (r - a.z) / (0.06 + a.z * 0.24);
+      return uv - q / max(r, 1e-4) / vec2(b.x, b.y) * exp(-t * t * (t > 0.0 ? 5.0 : 1.4)) * a.w * a.z;
+    }
     const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
     void main(){
-      vec4 src = texture2D(tDiffuse, vUv);
+      vec4 src = texture2D(tDiffuse, amount > 0.5 ? pressed(pressed(vUv, uAir[0], uAirB[0]), uAir[1], uAirB[1]) : vUv);
       vec3 c = src.rgb;
       float l = dot(c, LUM);
       c = mix(vec3(l), c, sat);

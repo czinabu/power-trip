@@ -82,6 +82,7 @@ export const CAST = {
                    armour: 'warden', colors: { cloak: 0x2e2824 } },                                     // the pens' jailer: one great pauldron, a half-cape, a chain
   'THE COLLECTOR': { side: 'inq', build: 'm', w: 0.96, height: 1.05, face: { skin: 0xd8c0a8, hair: 0x8a8680, style: 'short', beard: 'goatee', sith: true },
                    armour: 'inq', cloak: true, colors: { cloak: 0x3a2c3e, trim: 0x9a7ab0 } },            // who came for Tavi: thin, neat and grey, no mask (data/tavi-home.js)
+  'THE EXAMINER': { figure: 'THE EXAMINER', side: 'jedi', build: 'm', w: 0.94, blade: 0xff3a2a, face: { skin: 0xd6c4b4, hair: 0x2a2624, style: 'buzz', eyes: 0xc8922a }, colors: { tunic: 0x4a4d56, tabard: 0x24262c, under: 0x3a3c44, cloak: 0x24262c, belt: 0x16171b, trim: 0xb8bcc4 } },   // who checks the Empire's own blades against their files (data/empires-count.js)
   'THE GRAND INQUISITOR': { side: 'inq', build: 'm', w: 1.04, height: 1.04, face: { skin: 0xa8a49e, hair: 0x101010, style: 'bald', sith: true },
                    mask: 'helm', armour: 'inq', cloak: true, colors: { trim: 0xc01c24 } },
   // DARTH VEXIS, the Jedi's final boss (data/bosses.js VEXIS): a Sith lord, taller and broader than any blade he sends.

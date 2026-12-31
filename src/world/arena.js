@@ -85,6 +85,7 @@ import { clearFallen } from '../enemies/fallen.js';
 import { buildAir, clearAir } from './air.js';
 import { buildWarfront, clearWarfront, warState } from './warfront.js';
 import { addGiant, clearGiants } from './giants.js';
+import { setSoil } from '../fx/billows.js';
 import { LAND_GROUND, layLand } from './beyond.js';
 import { buildFolk, clearFolk, noteTall } from './folk.js';
 import { setTracks } from '../fx/tracks.js';
@@ -187,7 +188,7 @@ export function buildArena(L){
   shared.roomDoor = null;         // the sandbox room's way out on foot (the dojo's door back to the training wing: game/sandbox.js)
   shared.dojoRemotes = null;      // the sandbox room's hovering remotes (world/arenas/dojo.js)
   shared.templeBrazier = null;
-  shared.farm = shared.room = shared.quiet = shared.other = shared.ash = shared.seven = shared.clerk = shared.tove = shared.house = null;   // (the farmhouse's door, lamp and chalk: world/arenas/farmhouse.js, and the prison ship's fields: recuts/quiet-ship.js)
+  shared.farm = shared.room = shared.quiet = shared.other = shared.ash = shared.seven = shared.clerk = shared.tove = shared.house = shared.count = null;   // (the farmhouse's door, lamp and chalk: world/arenas/farmhouse.js, and the prison ship's fields: recuts/quiet-ship.js)
   shared.gateWards = null;   // (the Sith gate's arena sets its guardian's ward spots: world/arenas/sith-gate.js)
   shared.throneFloor = null; shared.greatPillars = null; shared.signalMast = null;   // (the amphitheatre's, where Darth Vexis's lightning can bring them down: world/arenas/sith.js)
   shared.openGround = null;   // (floor a map keeps clear, where a raised deck would otherwise go: world/perches.js)
@@ -207,6 +208,7 @@ export function buildArena(L){
   setSurfaces(T);   // (which colours take a painted surface: world/surface.js)
   setMatter(T, L);   // (...and what each is made of, for the ear: world/matter.js)
   setBreeze(T && T.ground ? T.ground.wind : 0.6, T && T.mist !== false ? 1.8 : 0);   // a light breeze outdoors, for every cape and robe (fx/wind.js)
+  setSoil(T, shared.arenaLayout);   // (...and what its floor gives up when something stirs it: fx/billows.js)
   shared.floorLook = null;
   setTracks(T && T.land && T.land.tracks); setTrails(/^zo/.test(L.layout || '') && T && T.land && T.land.tracks);   // (ground that takes a footprint: fx/tracks.js)
   if (T) buildWorld(L, T);

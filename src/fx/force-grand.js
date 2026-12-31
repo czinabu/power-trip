@@ -23,11 +23,14 @@ const stoneMesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), 
 stoneMesh.frustumCulled = false; stoneMesh.visible = false; stoneMesh.name = 'grandStones';
 const stones = Array.from({ length: STONES }, () => ({ on: false, p: new THREE.Vector3(), v: new THREE.Vector3(), rx: 0, rz: 0, wx: 0, wz: 0, s: 0, t: 0, life: 1, wait: 0, floor: 0, grav: GRAV }));
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
-for (let i = 0; i < STONES; i++) stoneMesh.setMatrixAt(i, ZERO);
+const _c = new THREE.Color(1, 1, 1), GREY = stoneMesh.material.color;
+for (let i = 0; i < STONES; i++){ stoneMesh.setMatrixAt(i, ZERO); stoneMesh.setColorAt(i, _c); }
 scene.add(stoneMesh);
 let stoneHead = 0;
-function stone(x, floor, z, vx, vy, vz, size, life, wait = 0, grav = GRAV){
-  const b = stones[stoneHead]; stoneHead = (stoneHead + 1) % STONES;
+// (soil: the colour of the floor it came off, {r, g, b}; plain grey without)
+export function stone(x, floor, z, vx, vy, vz, size, life, wait = 0, grav = GRAV, soil = null){
+  const b = stones[stoneHead]; stoneMesh.setColorAt(stoneHead, soil ? _c.setRGB(soil.r / GREY.r, soil.g / GREY.g, soil.b / GREY.b) : _c.setRGB(1, 1, 1)); stoneMesh.instanceColor.needsUpdate = true;
+  stoneHead = (stoneHead + 1) % STONES;
   b.on = true; b.p.set(x, floor + 0.05, z); b.v.set(vx, vy, vz); b.floor = floor; b.s = size; b.life = life; b.t = 0; b.wait = wait; b.grav = grav;
   b.rx = rand(0, 6); b.rz = rand(0, 6); b.wx = rand(-9, 9); b.wz = rand(-9, 9);
 }
@@ -251,6 +254,11 @@ export function grandBlast(at, color, r, lv, big){
   }
   if (cr != null && low) split('star', low, color, r * (0.7 + 0.25 * cr), mix(GRAND.cracks.life, cr) * (big ? 1.25 : 1), rand(0, TAU));
   flashLight(color, 2 + 5 * g, r * (0.9 + 0.7 * g), V3(at.x, at.y + 1.2, at.z), 0.3 + 0.15 * g);
+}
+/* only its cracks, for a blow that draws the rest itself (fx/leap-fx.js diveFx) */
+export function grandSplit(at, color, r, lv){
+  const cr = pieceAt('cracks', lv), low = cr != null && floorUnder(at);
+  if (low) split('star', low, color, r * (0.7 + 0.25 * cr), mix(GRAND.cracks.life, cr), rand(0, TAU));
 }
 /* A GATHERING, before a blast or while he mends: what is loose round him lifts off the floor. `r` how far out · t how long */
 export function grandGather(at, lv, r, t, share = 0.5){

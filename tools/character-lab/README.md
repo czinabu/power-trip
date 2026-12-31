@@ -262,14 +262,16 @@ What to know before changing her head:
 
 ## Her Jedi clothes (`woman/dress/`)
 
-The man's Jedi clothes, cut to her by the same scripts, worked out live as his are, on her own head, hair and hands. Nothing of it is in the game.
-`woman/dress/make.sh <folder> <body-light.npz> <jedi.json> <takes> <figure.json> <game>` makes them from the start in about a minute; its first lines say what each of those is.
+The man's Jedi clothes, cut to her by the same scripts, on her own head, hair and hands: the tunic, the outer robe with its hood down or raised, the hood by itself, and the four armours. They come out as files
+in the game's own format (`robe.bin`, `tunic.bin`, `armour.bin`), and her page moves them with the game's own cloth code. Nothing of it is in the game.
+`woman/dress/make.sh <folder> <body-light.npz> <jedi.json> <armours> <takes> <figure.json> <game>` makes them from the start in about five minutes; its first lines say what each of those is.
 `page` as its last word makes only the page again.
 
 | File | What |
 |---|---|
 | `../dress/sizes.py` | Whom the scripts of `dress/` and `cloth/` dress. `WEARER=her` turns every height and width written for him into the same place on her (`Hz`, `Wx`), and picks her number where she needs another (`her(his, hers)`). Without it nothing changes for him |
-| `woman/dress/pack.py` | All her page needs: what is hers, what stays still on her, how she moves, and the clothes with the program that moves them |
+| `woman/dress/pack.py` | What her page needs besides the cloth: what is hers, what stays still on her, and how she moves |
+| `woman/dress/page/hair.js` | Her hair with a hood: under a raised one it is swept back and pressed flat, the tail tucked in; on a lowered one the tail lies on the cloth |
 | `woman/dress/page/` | The live page. `shots.mjs` takes pictures and films of it frame by frame, by the lists in `shots.json`; `sheets.py` lays them out |
 
 What to know before changing them:
@@ -280,6 +282,15 @@ What to know before changing them:
 - Her tail hangs on what she wears, not on her back: `back` in `dress.json` is how far her clothes stand off it. In a cut it wants to stand on end or coil up, so it has limits (`TAIL` in `head/stage.js`).
 - Her body is a step ahead of the cloth that was asked for. A picture taken without waiting for that cloth shows bare forearms beside empty sleeves (`shots.mjs` waits).
 - Her clothes are her body's shape, as his are his: neither is kept here.
+- A hood worn by itself lies on her shoulders where a wide cut takes her arm: held as near to her body as his is, the arm went through it in 109 of 740 pictures. Its mantle may go three times as far from where the
+  body would carry it, and is drawn home harder (`SHORT` in `cloth/robe.py`): 1 of 740. The hood on her head keeps its place, or it slides over her face. His arm goes through his in 36 of 740; two and a half times as far would make that 2.
+- The inside of a robe or a hood is drawn further off than it is, and its ink is not, so in the game the ink covers it and one looks into plain black. Her page draws that ink further off as well (`LINED` in `page.js`), and one sees
+  the cloth in shadow. The game's `clothes.js` needs the same, for him too.
+- The side straps of the armours must end beneath a plate, in front and behind. Her plates are narrower than his, so hers run on further round her (`FAR`, `RISE` in `dress/armour.py`). Look from close by, from a standing woman's side:
+  from further off a strap that stops a finger short is easily missed.
+- Tiny bright dots, one pixel large, show on a dark robe seen from the side. The robe's net has no gaps; they come with the smoothing of edges (without it 3 of 12 are left), where its triangles are smaller than two pixels.
+  Seen on a rented machine that draws without a graphics card; whether a real one shows them is not known.
+
 
 ## Where the bodies come from
 

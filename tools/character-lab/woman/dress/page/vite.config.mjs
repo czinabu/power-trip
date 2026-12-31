@@ -1,5 +1,5 @@
 // Builds the live page of her clothes: GAME=<a checkout of the game with node_modules> OUT=<folder> <game>/node_modules/.bin/vite build --config <this file>
-// As the page of the man's clothes (../../../cloth/page/), whose second thread it shares. first.js is a script of its own: the game's modules are in several files here, and all of them have to come after it.
+// As the page of the man's clothes (../../../cloth/page/). Her clothes run on the game's own thread, which is a file of its own here (in the game it is part of the code). first.js is a script of its own: the game's modules are in several files here, and all of them have to come after it.
 import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url'; import base from '../../../cloth/page/vite.config.mjs';
-const here = dirname(fileURLToPath(import.meta.url)), { build } = base;
-export default { ...base, build: { ...build, rollupOptions: { ...build.rollupOptions, input: { first: join(here, '../../../cloth/page/first.js'), page: join(here, 'page.js'), worker: build.rollupOptions.input.worker } } } };
+const here = dirname(fileURLToPath(import.meta.url)), { build } = base, own = { name: 'thread', enforce: 'pre', resolveId: id => /^\.\/worker\.js\?worker/.test(id) ? '\0thread' : null, load: id => id === '\0thread' ? `export default class extends Worker { constructor(){ super(new URL('./worker.js', location.href), { type: 'module' }); } }` : null };
+export default { ...base, plugins: [own, ...base.plugins], build: { ...build, rollupOptions: { ...build.rollupOptions, input: { first: join(here, '../../../cloth/page/first.js'), page: join(here, 'page.js'), worker: join(base.root, 'src/player/model/newman/worker.js') } } } };

@@ -1,10 +1,10 @@
 """HER IN THE JEDI'S CLOTHES, FOR HER LIVE PAGE (page/): what is hers (head, hair, neck and hands, as her head round made them), what stays still on her (belt, sash, boots, bracers, trousers, the edge of the shirt
-underneath), how she moves, and the clothes with the program that moves them. No cloth is worked out beforehand.
-pack.py <cut.npz> <body-light.npz> <dressed.npz.pkl> <takes> <folder with live.json, live.bin and live.wasm> <figure.json> <out folder>
+underneath) and how she moves. The cloth itself comes in files as the game reads them (../../game/pack_over.py) and is moved by the game's own code: nothing of it is worked out beforehand.
+pack.py <cut.npz> <body-light.npz> <dressed.npz.pkl> <takes> <figure.json> <out folder>
 Two rests: her own arms hang as she was modelled, her clothes were cut with the arms held further out (closet.py lifted). `lift` in dress.json is the turn from the one to the other; the page lays both on the same pose."""
-import os, sys; os.environ['WEARER'] = 'her'; cut, body, dressed, takes, kit, figure, out = sys.argv[1:8]; sys.argv = sys.argv[:1]; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../../cloth'))
+import os, sys; os.environ['WEARER'] = 'her'; cut, body, dressed, takes, figure, out = sys.argv[1:7]; sys.argv = sys.argv[:1]; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../../cloth'))
 from live import *; from pack import Yq; import pickle, subprocess, tempfile
-w = made(cut, body, dressed); r = w.r; K = .71; k = K * 1.18; os.makedirs(out, exist_ok=True); b64 = lambda f: base64.b64encode(open(os.path.join(kit, f), 'rb').read()).decode()
+w = made(cut, body, dressed); r = w.r; K = .71; k = K * 1.18; os.makedirs(out, exist_ok=True);
 # the moves: every joint's own turn at every 60th of a second, where her hips are and how far she has come (metres, the clothes' rest)
 moves, names = {}, None
 for key, name in (('stand', 'idle'), ('run', 'run'), ('fight', 'cuts')):
@@ -45,10 +45,6 @@ Y = np.concatenate([w.sewn[i]['P'] for i in (0, 1)] + [w.tunic['P'], *[p['P'] fo
 for z_, bare, wide in ((1.50, .037, 0), (1.47, .053, .044), (1.44, .068, .075), (1.40, .079, .085), (1.36, .082, .085), (1.32, .078, .08), (1.27, .062, .075), (1.23, .052, .06)): m = (np.abs(Y[:, 2] - z_) < .012) & (np.abs(Y[:, 0]) < .03); behind.append([z_, round(float(Y[m, 1].max()), 4) if m.any() else bare, wide])
 print('her back, dressed', behind)
 xyzw = lambda q: np.roll(Yq(np.asarray(q)), -1).round(7).tolist(); json.dump(dict(unit=k, joints=[dict(j, own=theirs(n_), rest=xyzw(turn(n_))) for j, n_ in zip(joints, names)], pieces=pieces, solids={f'{q}{s}': [['hips', None], ['hips', None], 0, 0] for q in ('front thigh', 'back thigh', 'front shin') for s in 'LR'}, skirt=[0, 0, 0], cloth=[], moves=said, back=behind), open(f'{out}/dress.json', 'w'))
-# the clothes, without the moves they are timed with (cloth/live.mjs)
-L = json.load(open(f'{kit}/live.json')); all_ = open(f'{kit}/live.bin', 'rb').read(); lean = bytearray()
-def put(at): o = len(lean); lean.extend(all_[at[0]:at[0] + at[1] * 4]); lean.extend(bytes(-len(lean) % 16)); return [o, at[1]]
-L['at'] = {q: put(at) for q, at in L['at'].items()}; L['rest'] = put(L['rest']); L['moves'] = {}; [m.update(idx=put(m['idx']), ink=put(m['ink'])) for m in L['mesh'].values()]; json.dump(dict(kit=L, bin=base64.b64encode(lean).decode(), code=b64('live.wasm')), open(f'{out}/clothes.json', 'w'))
 # her own skin where it shows: head, neck and chest inside the neckline, hands from inside the bracers on
 def cut_to(p, keep):
     kinds = dict(f4='<f4', u2='<u2', u4='<u4', u1='u1'); T_ = np.frombuffer(base64.b64decode(p['T']['b']), kinds[p['T']['k']]).reshape(-1, 3).astype(int); T_ = T_[keep[T_].all(1)]; use, t = np.unique(T_, return_inverse=True); n = len(keep)
@@ -57,4 +53,4 @@ def cut_to(p, keep):
     p['T'] = dict(p['T'], b=base64.b64encode(t.astype(kinds[p['T']['k']]).tobytes()).decode()); return len(T_)
 parts = [p for p in D['parts'] if not p['name'].startswith('shorts')]; b = next(p for p in parts if p['name'] == 'body'); P = lab(raw_(b['P']).reshape(-1, 3)); keep = (neckline(P) > -.045) & (P[:, 2] > Hz(1.30)) & (np.abs(P[:, 0]) < Wx(.2))
 for S_, m in (('L', 1), ('R', -1)): a, c = own[f'forearm.{S_}'], own[f'hand.{S_}']; u = unit(c - a); keep |= ((P - a) @ u > .88 * np.linalg.norm(c - a)) & (P[:, 0] * m > .2)
-print('of her body', cut_to(b, keep), 'triangles show'); D['parts'] = parts; D['moves'] = {}; json.dump(D, open(f'{tmp}/figure.json', 'w')); subprocess.run([sys.executable, os.path.join(HERE, '../head/page/pack.py'), f'{tmp}/figure.json', out], check=True); print({f: os.path.getsize(f'{out}/{f}') // 1024 for f in ('dress.json', 'clothes.json', 'her.bin')}, 'KB')
+print('of her body', cut_to(b, keep), 'triangles show'); D['parts'] = parts; D['moves'] = {}; json.dump(D, open(f'{tmp}/figure.json', 'w')); subprocess.run([sys.executable, os.path.join(HERE, '../head/page/pack.py'), f'{tmp}/figure.json', out], check=True); print({f: os.path.getsize(f'{out}/{f}') // 1024 for f in ('dress.json', 'her.bin')}, 'KB')

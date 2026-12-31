@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { makeStyle } from '/src/player/model/styles.js'; import { resolveLook } from '/src/player/model/appearance.js'; import { MOUTH } from '/src/player/model/jedi.js';
 import { mergeHero, namedByTarget } from '/src/player/model/merge.js'; import { heroWear } from '/src/player/model/wear.js'; import { makeCloth } from '/src/player/model/cloth.js'; import { wearTrim } from '/src/player/model/trim.js';
-export const raw = q => { const s = atob(q.b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return q.t === 'f4' ? new Float32Array(u.buffer) : q.t === 'i2' ? new Int16Array(u.buffer) : q.t === 'u1' ? u : new Uint32Array(u.buffer); };
+export const raw = q => { if (ArrayBuffer.isView(q)) return q; const s = atob(q.b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return q.t === 'f4' ? new Float32Array(u.buffer) : q.t === 'i2' ? new Int16Array(u.buffer) : q.t === 'u1' ? u : new Uint32Array(u.buffer); };
 const S8 = [0, 1, 2, 3, 4, 5, 6, 7];
 
 /* the new man: his own joints, all of them unturned at rest, his clothes hung on them with the game's kit (model/index.js dress does the same) */
@@ -34,7 +34,7 @@ export function build(him, lookIn, { tune = {}, saber: saberOf, worn } = {}){
     wearTrim({ parts: { robetrim: 'plain' }, mat: S.mat }, C, 'robetrim', q.mat, 'trim', i ? { scale: 0.8, sides: false } : { sides: false, under: true });      // (the stitched hem)
     T.cloth.push(C); parts.push(C.mesh);
   });
-  T.worn = worn ? worn(S, vis) : []; parts.push(...T.worn.map(w => w.mesh));
+  T.worn = worn ? worn(S, vis, bones) : []; parts.push(...T.worn.map(w => w.mesh));
   const saber = saberOf(lookIn), hold = new THREE.Group(); hold.add(saber.bladeRoot); saber.bladeRoot.rotation.set(0, 0, 0); saber.bladeRoot.position.set(0, -0.044, 0); (J.saber || J['hand.R']).add(hold); T.saberHand = hold;
   if (look.jedi.saber != null) for (const o of [saber.glow.material, saber.light]) o.color.setHex(look.jedi.saber);
   vis.scale.setScalar(1.18); vis.updateMatrixWorld(true); mergeHero(T, vis, parts, namedByTarget({ ...T, rig: {} })); T.wearU = [heroWear(parts, look.jedi.wear ?? 0.4)];

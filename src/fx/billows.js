@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-/* DUST, raised off the floor by something heavy or by the Force. Each billow is lit by the world's own sun and sky and wears the
-   colour of the ground it came off, so it belongs to any world without a colour being picked for it: red on Orvane, white on ice.
+/* DUST, raised off the floor by something heavy or by the Force. Each billow is lit by the world's own sun and sky (by the
+   sky alone in the shadow of something) and wears the colour of the ground it came off, so it belongs to any world without a colour
+   being picked for it: red on Orvane, white on ice, blue in the shade of a wall there.
    It rolls out low, swells as it slows and goes in rags. One instanced mesh, one draw call however much of it there is.
 
      billow(pos, vel, o)     one of them. o: size [from, to] m, life s, op, drag, lift (m/s² up), delay, soil (floorSoil), low (0-1: how flat it
@@ -13,6 +14,7 @@
 
 import * as THREE from 'three';
 import { scene, sun, hemi } from '../engine/renderer.js';
+import { LOOK_U, LOOK_BAND } from '../engine/render-look.js';
 import { rand } from '../utils.js';
 import { qualityLevel } from '../engine/quality.js';
 import { groundAt } from '../world/collision.js';
@@ -30,13 +32,17 @@ const attr = (name) => { const a = new THREE.InstancedBufferAttribute(new Float3
 const aPos = attr('aPos'), aLook = attr('aLook'), aCol = attr('aCol'), aTilt = attr('aTilt');   // where + half its width · turned, seed, age 0-1, how solid · its colour + how high the floor is under it · how that floor climbs, to x and to z, how flat it lies
 const ALL = [aPos, aLook, aCol, aTilt];
 geo.instanceCount = 0;
-const U = { uSunV: { value: new THREE.Vector3(0, 1, 0) }, uSun: { value: new THREE.Color() }, uSky: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uGlow: { value: new THREE.Vector4(0, 0, 0, 1) }, uGlowCol: { value: new THREE.Color(0, 0, 0) }, uBody: { value: new THREE.Vector3(0, -99, 0) } };
+const U = { uSunV: { value: new THREE.Vector3(0, 1, 0) }, uSun: { value: new THREE.Color() }, uSky: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uGlow: { value: new THREE.Vector4(0, 0, 0, 1) }, uGlowCol: { value: new THREE.Color(0, 0, 0) }, uBody: { value: new THREE.Vector3(0, -99, 0) },
+  uShade: { value: null }, uShadeM: { value: sun.shadow.matrix }, uShaded: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uLook: LOOK_U };   // (the sun's own shadow map, and what this world's shade leans to)
 const mat = new THREE.ShaderMaterial({
   uniforms: U, transparent: true, depthWrite: false,
   vertexShader: /* glsl */`
     attribute vec4 aPos, aLook, aCol, aTilt;
-    uniform vec4 uGlow; uniform vec3 uGlowCol, uBody;
-    varying vec2 vP; varying vec4 vLook; varying vec3 vCol, vGlow, vTo, vBody; varying float vH, vD;
+    uniform vec4 uGlow; uniform vec3 uGlowCol, uBody; uniform sampler2D uShade; uniform mat4 uShadeM; uniform float uShaded;
+    varying vec2 vP; varying vec4 vLook; varying vec3 vCol, vGlow, vTo, vBody; varying float vH, vD, vSun;
+    #include <packing>
+    ${LOOK_BAND}
+    float sunAt(vec3 w){ vec3 q = (uShadeM * vec4(w, 1.0)).xyz; return max(q.x, max(q.y, q.z)) > 1.0 || min(q.x, q.y) < 0.0 ? 1.0 : step(q.z - 0.003, unpackRGBAToDepth(texture2D(uShade, q.xy))); }
     void main(){
       vP = position.xy; vLook = aLook; vCol = aCol.rgb;
       vec3 to = uGlow.xyz - aPos.xyz; vGlow = uGlowCol / (1.0 + dot(to, to) * uGlow.w); vTo = normalize((viewMatrix * vec4(to, 0.0)).xyz + vec3(0.0, 0.0, 1e-4));
@@ -44,14 +50,21 @@ const mat = new THREE.ShaderMaterial({
       vec4 mv = viewMatrix * vec4(aPos.xyz, 1.0);
       vD = -mv.z; mv.xyz += off;
       vH = (aPos.y - aCol.a + dot(off, viewMatrix[1].xyz - viewMatrix[0].xyz * aTilt.x - viewMatrix[2].xyz * aTilt.y)) / max(aPos.w, 0.2);   // how far over the floor, against its size
+      vSun = 1.0;
+      if (uShaded > 0.0){   // how much of the sun gets to this side of it: looked for all over it, so a shadow comes over it softly
+        vec3 R = vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x) * aPos.w, F = vec3(-R.z, 0.0, R.x); vSun = 0.0;
+        for (int i = 0; i < 9; i++){ float a = float(i) * 2.4, r = sqrt((float(i) + 0.5) / 9.0) * 0.75; vec3 d = R * (position.x * 0.4 + r * cos(a)) + F * (position.y * 0.4 + r * sin(a)); d.y = 0.3 + dot(aTilt.xy, d.xz); vSun += sunAt(aPos.xyz + d); }
+        vSun /= 9.0;
+      }
+      if (uLook[27] > 0.0){ vec2 c = (aPos.xz - aPos.y * vec2(uLook[8], uLook[10]) / max(uLook[9], 0.2) + vec2(uLook[24], uLook[25])) * uLook[26]; vSun *= 1.0 - uLook[27] * smoothstep(0.55, 0.66, lookNoise(c) * 0.72 + lookNoise(c * 3.1 + 7.0) * 0.28); }   // (nor under a cloud: engine/render-look.js)
       gl_Position = projectionMatrix * mv;
       /* judged a little nearer than it is, so uneven ground doesn't cut it (it fades out into the floor by itself). Not close round the hero: there it would lie over his legs from behind */
       vec4 near = projectionMatrix * vec4(mv.xyz * (1.0 - min(0.4, min(0.7, aPos.w * 0.8) * smoothstep(0.5, 1.7, distance(aPos.xz, uBody.xz)) / vD)), 1.0); gl_Position.z = near.z / near.w * gl_Position.w;
       vBody = mv.xyz - (viewMatrix * vec4(uBody, 1.0)).xyz;
     }`,
   fragmentShader: /* glsl */`
-    uniform vec3 uSunV, uSun, uSky, uLow;
-    varying vec2 vP; varying vec4 vLook; varying vec3 vCol, vGlow, vTo, vBody; varying float vH, vD;
+    uniform vec3 uSunV, uSun, uSky, uLow, uTint;
+    varying vec2 vP; varying vec4 vLook; varying vec3 vCol, vGlow, vTo, vBody; varying float vH, vD, vSun;
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }
     void main(){
@@ -69,7 +82,7 @@ const mat = new THREE.ShaderMaterial({
       vec2 g = vec2(dFdx(f) / max(dFdx(vP.x), 1e-5), dFdy(f) / max(dFdy(vP.y), 1e-5));
       vec3 N = normalize(vec3(vP * 0.85 - g * 0.3, 0.3 + 0.7 * sqrt(max(0.0, 1.0 - r * r))));
       float on = 0.5 + 0.5 * dot(N, uSunV), back = max(0.0, -uSunV.z);
-      vec3 light = uSun * (0.4 + 0.95 * on * on + (0.2 + 0.85 * back) * (1.0 - body * vLook.w)) + mix(uLow, uSky, 0.5 + 0.5 * dot(N, viewMatrix[1].xyz)) * 1.15;
+      vec3 light = uSun * vSun * (0.4 + 0.95 * on * on + (0.2 + 0.85 * back) * (1.0 - body * vLook.w)) + mix(uLow, uSky, 0.5 + 0.5 * dot(N, viewMatrix[1].xyz)) * mix(uTint * 2.0, vec3(1.15), vSun);
       gl_FragColor = vec4(vCol * light + mix(vCol, vec3(0.5), 0.7) * vGlow * (0.3 + 0.7 * max(0.0, dot(N, vTo))), al);
     }`,
 });
@@ -87,6 +100,7 @@ export function setSoil(T, sound){
   if (T && T.surf && T.surf.dust != null) _a.lerp(_b.setHex(T.surf.dust), 0.5);
   _a.lerp(PALE, k < 0.5 ? 0.6 : 0.24);   // (finer than the ground it lay on, so a little lighter)
   SOIL.r = _a.r; SOIL.g = _a.g; SOIL.b = _a.b; SOIL.k = k;
+  U.uTint.value.setHex(T && T.surf && T.surf.shade != null ? T.surf.shade : 0xffffff).lerp(_b.setHex(0xffffff), 0.4);
 }
 export const floorSoil = () => SOIL;
 
@@ -147,6 +161,7 @@ export function updateBillows(dt){
 billowMesh.onBeforeRender = (r, s, cam) => {   // the light it stands in, as this lens sees it
   U.uSunV.value.copy(_q.copy(sun.position).sub(sun.target.position).normalize().transformDirection(cam.matrixWorldInverse));
   U.uSun.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI); U.uSky.value.copy(hemi.color).multiplyScalar(hemi.intensity / Math.PI); U.uLow.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity / Math.PI);
+  U.uShade.value = sun.shadow.map ? sun.shadow.map.texture : null; U.uShaded.value = U.uShade.value ? 1 : 0;
   if (player.group) U.uBody.value.copy(player.group.position).y += 0.9;
   mat.uniformsNeedUpdate = true;
 };

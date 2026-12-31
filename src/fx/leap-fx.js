@@ -39,15 +39,15 @@ function plume(at, o, big, v, floor, keep = 0.85){
     billow(_p, _v, { size: [o.size[0] * w, o.size[1] * w], life: o.life * rand(0.8, 1.1), op: o.op * (1 - 0.35 * k), drag: 2.2, lift: -1, floor });
   }
 }
-// loose stones off the floor round `at`, its colour a shade down. up: with him (as fast as he goes, under the same pull), or thrown out by a landing
+// loose stones off the floor round `at`, its colour a shade down: one in three of a size to see, the rest grit that is soon gone, or the air would be full of specks. up: with him (as fast as he goes, under the same pull), or thrown out by a landing
 const GRIT = { r: 1, g: 1, b: 1 };
 function stones(at, n, v, up){
   const g = CFG.player.gravity * JEDI_FORCE.riseGravity, S = floorSoil(), k = S.k < 0.4 ? 0.5 : 1;   // (a clean deck has few)
   GRIT.r = S.r * 0.55; GRIT.g = S.g * 0.52; GRIT.b = S.b * 0.52;
   for (let i = Math.round(n * k); i > 0; i--){
-    const a = rand(0, TAU), r = up ? rand(0.6, 2) : rand(0.4, 1.2), x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r, size = rand(0.03, 0.08);
-    if (up){ const q = rand(0.88, 1.12), s = rand(0.95, 1.2); stone(x, at.y, z, v.x * s + Math.cos(a) * 0.3, v.y * q, v.z * s + Math.sin(a) * 0.3, size, 2 * v.y * q / g + 0.5, 0, g, GRIT); }
-    else { const s = rand(3.5, 8); stone(x, at.y, z, Math.cos(a) * s + v.x * 0.3, rand(2.5, 6), Math.sin(a) * s + v.z * 0.3, size, rand(0.6, 1), 0, undefined, GRIT); }
+    const a = rand(0, TAU), r = up ? rand(0.6, 2) : rand(0.4, 1.2), x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r, big = i % 3 === 1, size = big ? rand(0.06, 0.1) : rand(0.025, 0.05);
+    if (up){ const q = rand(0.88, 1.12), s = rand(0.95, 1.2); stone(x, at.y, z, v.x * s + Math.cos(a) * 0.3, v.y * q, v.z * s + Math.sin(a) * 0.3, size, big ? 2 * v.y * q / g + 0.3 : rand(0.3, 0.65), 0, g, GRIT); }
+    else { const s = rand(3.5, 8); stone(x, at.y, z, Math.cos(a) * s + v.x * 0.3, rand(2.5, 6), Math.sin(a) * s + v.z * 0.3, size, big ? rand(0.7, 1) : rand(0.35, 0.6), 0, undefined, GRIT); }
   }
 }
 
@@ -109,10 +109,10 @@ export function driftFx(dt, pp, v, blade, t, L){
   const S = LOOK.glide, c = air(blade), thin = Math.max(S.worn, 1 - Math.max(0, t - LEAP.glide.hold) * 0.55);
   trailHands(S.trail * thin, c);
   rush(dt, pp, _v.set(v.x * 0.35, v.y, v.z * 0.35), c, S.lines / thin, { wide: [0.6, 1.4], back: 2.2, lead: 0.9, life: 0.42, op: 0.34, w: 0.018, keep: 1 });
-  const floor = below(pp), near = 1 - (pp.y - floor.y) / S.from;
+  const floor = below(pp), near = 1 - (pp.y - floor.y) / S.from, bare = 1 - floorSoil().k;   // (a clean deck gives only breath: wider and fainter)
   if (near > 0) for (dust += dt * S.dust * (0.4 + 0.6 * near); dust >= 1; dust--){   // pressed out of the floor under him, harder the lower he is
     const a = rand(0, TAU), x = Math.cos(a), z = Math.sin(a), r = rand(0.5, 1.5), s = rand(2.6, 5) * (0.5 + 0.7 * near), w = rand(0.8, 1.3), X = x * r + v.x * 0.24, Z = z * r + v.z * 0.24;   // (ahead of him, so he comes down into it and doesn't leave it behind)
-    billow(_a.set(pp.x + X, floor.y + floor.gx * X + floor.gz * Z + 0.12, pp.z + Z), _b.set(x * s + v.x * 0.3, rand(0.2, 0.8), z * s + v.z * 0.3), { size: [0.8 * w, 2.8 * w], life: rand(0.7, 1.05), op: S.op * Math.sqrt(near) * thin, drag: 3, lift: 0.3, floor, low: 0.55 });
+    billow(_a.set(pp.x + X, floor.y + floor.gx * X + floor.gz * Z + 0.12, pp.z + Z), _b.set(x * s + v.x * 0.3, rand(0.2, 0.8), z * s + v.z * 0.3), { size: [0.8 * w, 2.8 * w * (1 + 0.5 * bare)], life: rand(0.7, 1.05), op: S.op * Math.sqrt(near) * thin * (1 - 0.55 * bare), drag: 3, lift: 0.3, floor, low: 0.55 });
   }
   if ((L.fx -= dt) <= 0){ L.fx = 0.34; gust(V3(pp.x, pp.y - 0.4, pp.z), 2, 5, 0.3, UP); }
 }

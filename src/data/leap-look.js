@@ -8,7 +8,7 @@ export const LEAP_LOOK = {
   launch: { roll: { n: 18, speed: 10, size: [0.6, 2.4], life: 1.1, op: 0.95 }, plume: { n: 14, up: [2, 14], size: [0.9, 2.1], life: 0.8, op: 0.8 },
             stones: 6, stonesGrand: 5, lines: 6, light: 1.7, glow: 1.1, bend: { r: [0.5, 6.5], life: 0.42, push: 0.13 } },
   // on the way up: a streak of air so many times a second, and what the hands leave behind
-  climb: { lines: 13, trail: 0.45 },
+  climb: { lines: 13, trail: 0.28 },
   // the glide takes his weight. k: how fast he was falling (0-1)
   catch: { lines: 14, mist: 14, light: 1.5, bend: { r: [0.3, 3.8], life: 0.32, push: 0.1 }, wash: { n: 14, speed: 6.5, size: [0.6, 2], life: 0.95, op: 0.85 } },
   // carried: the air pressed out of the floor under him from `from` m up, streaks up past him, trails off both hands. worn: how thin they get as the glide wears out

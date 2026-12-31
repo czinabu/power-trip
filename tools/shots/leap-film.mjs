@@ -3,8 +3,8 @@
 // (1/60 s a frame), and prints what it did: how high, how long in the air, what it cost, what the lens did, who was hit.
 //   npm run build && node tools/shots/leap-film.mjs <out-dir> [scenes]
 //   DIST=<an index.html> films another build · EVERY=<n> keeps every nth frame of the strip · FRAMES=1 also writes every
-//   2nd frame as a jpg (for a gif) · FILM=0 only measures · VY=1 prints his speeds · FORM=<a stance> · STYLE=<a CAMERA style> · QUALITY=high
-//   MAP=<a sandbox map> and AT=<x,z> choose the spot (he goes toward +z from it) · KEEP=1 leaves the map's solids (hills) in
+//   2nd frame as a jpg (for a gif) · FILM=0 only measures · VY=1 prints his speeds · HERO=six · FORM=<a stance> · STYLE=<a CAMERA style> · QUALITY=high
+//   MAP=<a sandbox map> or LEVEL=<any map: GAME.mapLevels()> and AT=<x,z> choose the spot (he goes toward +z from it) · KEEP=1 leaves the map's solids (hills) in
 //   SHOTS=<frames> writes those frames as pictures of their own, to look at an effect up close · SIZE=<w>x<h> how big everything is filmed
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
@@ -49,12 +49,13 @@ await page.addInitScript(({ style, map, quality }) => {
 }, { style: E.STYLE || '', map: E.MAP || 'grassland', quality: E.QUALITY || 'low' });
 await page.goto(pathToFileURL(path.resolve(E.DIST || path.join(root, 'dist/index.html'))).href + '?jedi');
 await page.waitForFunction(() => window.GAME && GAME.G && document.getElementById('hero-jedi'), null, { timeout: 90000 });
-await page.evaluate(() => { document.getElementById('hero-jedi').click(); document.getElementById('mode-sandbox').click(); });
+await page.evaluate(h => { document.getElementById('hero-' + h).click(); document.getElementById('mode-sandbox').click(); }, E.HERO || 'jedi');
 for (let i = 0; i < 80 && !(await page.evaluate(() => GAME.G.mode === 'play')); i++){
   await page.evaluate(() => { for (const s of ['#goText', '#trainNo', '#forms [data-go]']){ const x = document.querySelector(s); if (x && x.offsetParent) x.click(); } });
   await page.waitForTimeout(250);
 }
 await page.waitForTimeout(1200);
+if (E.LEVEL){ await page.evaluate(id => { GAME.sandboxClear(); GAME.buildArena(GAME.mapLevels()[id]); }, E.LEVEL); await page.waitForTimeout(1500); }
 await page.evaluate(() => __hold());
 await page.waitForTimeout(300);
 await page.evaluate(({ form, style, W, H, X0, Z0, keep }) => {

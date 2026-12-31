@@ -5,7 +5,7 @@
 //   · you and it circle: Tavi waits out on its side · you trade blows or hold its swings: round behind it, and a cut in
 //     its back · you parry it, break its guard, or it misses: straight in · blades bound: Tavi tips the bind your way
 //   · it turns on them: they give ground behind their guard, and its back is yours · you're badly hurt or fall back from
-//     it: they stand in front of it for a moment · nothing can stop what it's doing: they stand well clear
+//     it: they come in at its side and draw its eyes for a moment · nothing can stop what it's doing: they stand well clear
 //   · THE CALL (T): in now, whatever they were doing, and a named foe turns on them. Away from a duel it sends them at the
 //     foe under your crosshair, or brings them back to you.
 //
@@ -101,7 +101,7 @@ export function updatePadawanDuel(dt, duelFoe, standing, other = null){
   const eyes = eyesOn(e, a), work = yourWork(e, hd);
   if (untouchable(e)){ F.mode = 'clear'; F.why = ''; return; }
   if (F.coverT > G.gt){ F.mode = 'cover'; return; }
-  // you're in trouble, or you've fallen back from it: they go in front of it
+  // you're in trouble, or you've fallen back from it: they take its eyes off you
   const C = D.cover, hurt = player.hp > 0 && player.hp < maxHp() * C.hp;
   if (!called && G.gt > F.coverAt && !e.dummy && e.state !== 'lock' && hd < D.near && ((hurt && hd < C.away) || (F.fought && hd > C.away))){
     F.coverT = G.gt + C.time; F.coverAt = G.gt + C.every; F.fought = false; F.mode = 'cover'; say('cover', true);
@@ -125,12 +125,15 @@ export function flankSpot(a){
   const e = F.foe, q = e.group.position, body = bodyRadius(e), p = a.group.position, pp = playerPos();
   const now = bearing(e, p), you = bearing(e, pp), at = (an, off) => ({ x: q.x + Math.sin(an) * (body + off), z: q.z + Math.cos(an) * (body + off) });
   const out = (s, run, r = 0.35) => ({ x: s.x, z: s.z, r, chase: true, run, flank: true });
-  if (F.mode === 'cover') return out(at(you + F.side * 0.3, D.cover.off), D.dash);
+  if (F.mode === 'cover') return out(at(now + clamp(wrap(you + F.side * D.cover.at - now), -D.step, D.step), D.cover.off), D.dash);
   const want = F.mode === 'wait' ? D.wait : F.mode === 'round' || F.mode === 'strike' ? D.round : null;
   if (!want){ const off = F.mode === 'clear' ? D.clear.off : D.back.off; return out(at(now + stepTo(now, you + F.side * D.wait.at) * 0.5, off), D.pace); }
   // there is a wall on this side of it: the other way round
   const goal = at(you + F.side * want.at, want.off);
-  if (!navOpenAt(goal.x, goal.z, 0) && G.gt > (F.flipT || 0)){ F.flipT = G.gt + 2; F.side = -F.side; }
+  // (the side they are on is their side, as the fight turns: no crossing over for the other)
+  const on = wrap(now - you), mine = Math.sign(on);
+  if (navOpenAt(goal.x, goal.z, 0) && mine !== F.side && Math.abs(on) > 0.25 && Math.abs(on) < 2.6 && G.gt > (F.flipT || 0)){ const o = at(you + mine * want.at, want.off); if (navOpenAt(o.x, o.z, 0)) F.side = mine; }
+  else if (!navOpenAt(goal.x, goal.z, 0) && G.gt > (F.flipT || 0)){ F.flipT = G.gt + 2; F.side = -F.side; }
   let left = wrap(you + F.side * want.at - now);
   // (never across your front: the long way is round its back)
   if (Math.abs(wrap(now - you)) > 0.6 && Math.sign(left) !== Math.sign(wrap(now - you)) && Math.abs(left) > 1.9) left -= Math.sign(left) * Math.PI * 2;

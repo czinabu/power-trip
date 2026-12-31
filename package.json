@@ -69,6 +69,7 @@
     "smoke:coop-open-door": "node tools/smoke/coop-open-door.mjs",
     "smoke:coop-battalion": "node tools/smoke/coop-battalion.mjs",
     "smoke:padawan": "node tools/smoke/padawan-duel.mjs",
+    "smoke:padawan-way": "node tools/smoke/padawan-way.mjs",
     "smoke:tavi": "node tools/smoke/tavi.mjs",
     "smoke:tavi-early": "node tools/smoke/tavi-early.mjs",
     "smoke:tavi-home": "node tools/smoke/tavi-home.mjs",

@@ -353,8 +353,13 @@
         } else if (st.rmb && !S.turtle && !(player.blockHeld && G.gt < (st.holdUntil || 0))){
           mouse('mouseup', 2); st.rmb = false; st.plan = null;
         }
+        // JAR'KAI'S SPLIT GUARD (data/two-blades.js; `split` 1: a cut from behind the guard whenever it is up among several, 2: nothing but that)
+        const packed = S.split && G.stance === 'jarkai' && GAME.enemies.filter(e => !e.dead && e.state !== 'spawn' && !e.t.ranged && Math.hypot(e.group.position.x - pp.x, e.group.position.z - pp.z) < 4.4).length > 1;
+        if (packed && S.split > 1 && (!st.rmb || !player.blockHeld && !(player.atkT > 0))){ if (st.rmb) mouse('mouseup', 2); mouse('mousedown', 2); st.rmb = true; }
+        if (packed && st.rmb && player.blockHeld && !(player.atkT > 0) && !(player.parryT > 0) && player.stam > 14 && G.gt >= (st.splitAt || 0)){ mouse('mousedown', 0); mouse('mouseup', 0); if (player.atkT > 0){ R.swings++; R.splits = (R.splits || 0) + 1; } st.splitAt = G.gt + 0.25; }
         // OFFENCE — nothing about to land on us
-        if (st.away && G.gt < st.away.until && (thr == null || thr > 0.35)){ if (st.rmb){ mouse('mouseup', 2); st.rmb = false; } for (const k of st.away.k) keys[k] = true; }   // (off the amber ring)
+        if (packed && S.split > 1){ if (td > 3) keys['w'] = true; }
+        else if (st.away && G.gt < st.away.until && (thr == null || thr > 0.35)){ if (st.rmb){ mouse('mouseup', 2); st.rmb = false; } for (const k of st.away.k) keys[k] = true; }   // (off the amber ring)
         else if (thr == null || thr > 0.7){
           const e = tgt;
           const wide = !!e && isOpen(e); if (!wide) st.wideAt = null; else if (st.wideAt == null) st.wideAt = G.gt;
@@ -454,7 +459,7 @@
     const rd = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +v.toFixed(1)]));
     startPump();
     return { casts: R.casts || 0, strikes: R.strikes, both: +(R.both * dt).toFixed(2), swaps: R.swaps, swapGap: +(R.swapGap / Math.max(1, R.swaps)).toFixed(2), pad: R.pad, end, t: +(R.frames * dt).toFixed(2), dmg: +R.dmg.toFixed(1), hits: R.hits, stam: Math.round(R.stam), parries: R.parries, parryTry: R.parryTry,
-             swings: R.swings, heavies: R.heavies, locks: R.locks, switches: R.switches, foeSwitch: R.foeSwitch, kills: R.kills, of: foes.length, hpLeft: +hpLeft.toFixed(3),
+             swings: R.swings, splits: R.splits || 0, heavies: R.heavies, locks: R.locks, switches: R.switches, foeSwitch: R.foeSwitch, kills: R.kills, of: foes.length, hpLeft: +hpLeft.toFixed(3),
              firstKill: R.firstKill, foeForms: foes.map(e => e.ff), foeRank: foes.map(e => e.rank),
              dodgeTells: R.dodgeTells, dodges: R.dodges, src: rd(R.src), dealt: rd(R.dealt), states: rd(R.states), breaks: R.breaks, late: R.late, tired: +(R.tired * dt).toFixed(1), deflects: R.deflects, reflects: R.reflects, novaJumps: R.novaJumps,
              phaseAt: R.phaseAt, maxIdle: +R.maxIdle.toFixed(1) };

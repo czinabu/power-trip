@@ -21,6 +21,8 @@ export const SPLIT_GUARD = {
   arc: -0.25,      // how far round to the side the saber on guard holds (dot with your facing)
   stam: 1.3,       // × what a blow costs on both blades
   heavy: 1.7,      // × again for a heavy one: one arm behind it
+  cost: 0.6,       // × the stamina of the cut: one saber's
+  dmg: 1.3,        // × its damage: the second beat it goes without, in part
   cuts: [45, 315], // the cuts it answers with when no way is asked for, on the clock as data/stances.js CUT_ANGLE has them: down across, then up
   lunge: 0.55,     // × the form's step into the cut: you don't leave the one you are holding
   turn: 0.5,       // × the body's turn behind the cut

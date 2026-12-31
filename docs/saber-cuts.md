@@ -94,7 +94,7 @@ What a second blade is for while you guard. Numbers in `data/two-blades.js`; the
   One hand holds it, the other goes out open, the head looks round (`lookBehind`), and in the last moment the far blade leans onto the weapon (`leanTo`). Bolts, thrusts and blasts from behind land. It never parries.
 - **Jar'Kai's split guard** (`SPLIT_GUARD`). With two or more in reach, LMB while RMB is held cuts with one saber (`swing.split`) and the other is held out against whoever strikes next, the one on their side.
   The cut opens away from it, so the arms never cross. It is an ordinary cut whose other hand has its keys replaced (`anim/split-guard.js`), so that arm goes by a guard's elbow and wrist, not the cut's plan (`armsByPlan`).
-  No second beat, no heavy, no finisher, a shorter step. A blow from the one you cut at still clashes. With fewer than two about, RMB + LMB is the saber throw.
+  No second beat (it cuts harder and costs less to make up for some of that: `dmg`, `cost`), no heavy, no finisher, a shorter step. A blow from the one you cut at still clashes. With fewer than two about, RMB + LMB is the saber throw.
 - **Coming home**: both leave the guard slowly (`saberPose.homeT`) or the hand crosses 30 cm in a frame.
 - `guardBlade` says which blade a foe's weapon is brought onto (`contactPoint`, `crossBlades`, `reachBlade`).
 - Film and measure: `node tools/shots/two-blades.mjs <out> splitR:diagL,backL` (`+g` turns the grip, `TRACE=1` prints every frame). Test: `smoke:two-blades`.

@@ -128,6 +128,7 @@ export function tryAttack(flow = false, input = null){
     // ATARU'S EXHAUSTION (lore): each cut in an unbroken run costs more than the last, so it wins in bursts or not at all
     const SR = !isGunner() && st.strain, run = SR && G.gt - (player.lastAtkEnd ?? -9) < SR.gap ? (player.strainRun || 0) + 1 : 0;
     if (SR) cost *= 1 + SR.per * Math.min(run, SR.max);
+    if (split) cost *= SPLIT_GUARD.cost;
     const fs = !isGunner() && st.forceSwing && cost > 0 ? st.forceSwing : 0;
     if (fs && player.force < fs) cost *= 2;
     if (player.stam < cost){
@@ -409,7 +410,7 @@ export function applySwingDamage(step, only){
   // a FINISHER beat strikes the foe it is finishing itself, once, at the strike point (jedi/finisher.js)
   const finFoe = sw0 && sw0.fin ? sw0.fin.e : null;
   if (sw0 && sw0.finBeat && fxPass) finisherStrike(sw0);
-  let dmg = CFG.player.comboDamage[step] * st.dmg * player.up.dmg * focusDmgMul() * furyMul() * pathCut(sw0);   // FORCE FOCUS ramps saber damage; Form VII's FURY too
+  let dmg = CFG.player.comboDamage[step] * st.dmg * player.up.dmg * focusDmgMul() * furyMul() * pathCut(sw0) * (sw0 && sw0.split ? SPLIT_GUARD.dmg : 1);   // FORCE FOCUS ramps saber damage; Form VII's FURY too
   const finisher = step === 2;
   let knock = (finisher ? 15 : 6) * st.knock * player.up.knock;
   dmg *= cutMul(sw0, 'dmg'); knock *= cutMul(sw0, 'knock');   // a light or a heavy cut (jedi/weight.js)
@@ -639,7 +640,7 @@ export function applyOffBladeHit(only){
   const st = stance(), sw0 = player.swing;
   if (!sw0 || !only || !only.length || !st.offDmg) return;
   const step = sw0.step || 0, finisher = step === 2;
-  const dmg = CFG.player.comboDamage[step] * st.dmg * player.up.dmg * focusDmgMul() * furyMul() * (sw0.split ? 1 : st.offDmg) * (player.offSaber ? player.offSaber.kind.dmg : 1) * cutMul(sw0, 'dmg');
+  const dmg = CFG.player.comboDamage[step] * st.dmg * player.up.dmg * focusDmgMul() * furyMul() * (sw0.split ? SPLIT_GUARD.dmg : st.offDmg) * (player.offSaber ? player.offSaber.kind.dmg : 1) * cutMul(sw0, 'dmg');
   const knock = (finisher ? 10 : 4) * st.knock * player.up.knock * cutMul(sw0, 'knock');
   const f = fwd(), line = cutLine(sw0) || 'H';
   const finFoe = sw0.fin ? sw0.fin.e : null;

@@ -22,9 +22,10 @@ const setup = () => {
   T.hands = () => [P.rig.armR.wr, P.rig.armL.wr].map(j => { j.updateWorldMatrix(true, false); return new V().setFromMatrixPosition(j.matrixWorld).sub(P.group.position); });
 };
 /* blows from every side of the back, and which were taken */
-const back = () => {
+const BACK = [[140, 'diagR'], [-140, 'flatL'], [180, 'overhead'], [160, 'sweepLo'], [-165, 'riseL']], SPLIT = [[80, 'diagR'], [-80, 'flatL'], [60, 'overhead'], [-70, 'riseL']];
+const back = (cases) => {
   const { player: P, G } = GAME, out = {};
-  for (const [deg, cut] of [[140, 'diagR'], [-140, 'flatL'], [180, 'overhead'], [160, 'sweepLo'], [-165, 'riseL']]){
+  for (const [deg, cut] of cases){
     T.form('staff'); const e = T.foe('duelist', deg, 2, cut); let hitAt = -9, held = 0, landed = 0, last = null, jump = 0, n = 0; T.mouse(2, true);
     T.step(60 * 14, () => {
       const d = P.deflectAnim, now = d && d.rear ? d.hitAt : -9, took = now > 0 && now !== hitAt; if (took){ held++; hitAt = now; }
@@ -41,9 +42,9 @@ const back = () => {
   return out;
 };
 /* one ahead to cut at, one to a side who strikes as the cut is made */
-const split = () => {
+const split = (cases) => {
   const { player: P, G } = GAME, out = {};
-  for (const [deg, cut] of [[80, 'diagR'], [-80, 'flatL'], [60, 'overhead'], [-70, 'riseL']]){
+  for (const [deg, cut] of cases){
     T.form('jarkai'); const t = T.foe('grunt', 0, 2.1), e = T.foe('grunt', deg, 2.1, cut); t.aiHold = true; let hitAt = -9, held = 0, landed = 0, cuts = 0, thrown = 0, hand = '', wait = 0; const hp = t.hp; T.mouse(2, true);
     T.step(60 * 16, () => {
       const s = P.atkT > 0 && P.swing && P.swing.split, took = s && s.hitAt > 0 && s.hitAt !== hitAt; if (took){ held++; hitAt = s.hitAt; }
@@ -79,14 +80,18 @@ const rules = () => {
   T.fresh(); GAME.hurtPlayer(12, e.group.position, false, true, false, { by: e, line: F.line }); out.guest = [Math.round(100 - P.hp), !!(P.deflectAnim && P.deflectAnim.rear)]; T.need(out.guest[0] < 6 && out.guest[1], 'a guest\'s staff did not take it: ' + JSON.stringify(out));
   return out;
 };
-const RUN = { back, split, rules };
-await Promise.all(ONLY.map(async k => {
+// a fresh page for each few cases, two at a time: a page stepped for minutes on end grows by gigabytes
+const RUN = { back, split, rules }, JOBS = [['back', BACK.slice(0, 2)], ['back', BACK.slice(2, 4)], ['back', BACK.slice(4)], ['split', SPLIT.slice(0, 2)], ['split', SPLIT.slice(2)], ['rules']].filter(([k]) => ONLY.includes(k));
+const work = async () => { for (let job; (job = JOBS.shift());){
+  const [k, cases] = job; let page;
   try {
-    const page = await steppedPage(browser, 'jedi', errors); await page.evaluate(setup);
-    console.log('ok   ' + k + ' ' + JSON.stringify(await page.evaluate(RUN[k])));
-    await page.close();
+    page = await steppedPage(browser, 'jedi', errors); await page.evaluate(setup);
+    const died = new Promise((_, no) => page.on('crash', () => no(new Error('the page ran out of memory'))));
+    console.log('ok   ' + k + ' ' + JSON.stringify(await Promise.race([page.evaluate(RUN[k], cases), died])));
   } catch(e){ bad++; console.log('FAIL ' + k + ': ' + (e.message || e).split('\n')[0]); }
-}));
+  if (page) await page.close().catch(() => {});
+} };
+await Promise.all([work(), work()]);
 await browser.close();
 for (const e of errors.slice(0, 5)) console.log('page error: ' + e.slice(0, 600));
 console.log('\nTWO BLADES SMOKE: ' + (bad || errors.length ? 'FAILED' : 'PASSED'));

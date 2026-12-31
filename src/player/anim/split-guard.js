@@ -51,4 +51,3 @@ export function splitNear(sw, dt, late, local){
   s.near = (s.near || 0) + ((s.contact ? 1 : 0) - (s.near || 0)) * (s.contact ? k : k * 0.5);
 }
 const _ax = new THREE.Vector3(), _b = new THREE.Vector3(), _w = new THREE.Vector3();
-export const splitCuts = sw => !!(sw && sw.split) && (sw.split.hand === 'off' ? 'main' : 'off');   // which saber the cut is made with

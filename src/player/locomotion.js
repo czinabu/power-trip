@@ -287,7 +287,7 @@ function fallAndLand(dt, pp){
       // a dive, a long fall (well past a normal jump) — lands with weight: a camera DIP that springs back, and a quake. So the flight loop finally has impact without jarring the view on every little jump.
       const dustAmt = clamp((impact - 5) / 18, 0, 1);
       const lp = pp.clone().setY(support + 0.15);
-      burst(lp, 0xb9c2cc, Math.round(4 + dustAmt*16), 4 + dustAmt*8, 2, 0.85);
+      if (!player.leap) burst(lp, 0xb9c2cc, Math.round(4 + dustAmt*16), 4 + dustAmt*8, 2, 0.85);   // (off a Force leap the floor's own dust: fx/leap-fx.js touchFx)
       if (isGunner()) burst(lp, 0x9ad8ff, Math.round(2 + dustAmt*5), 3 + dustAmt*4, -2, 0.7);   // jetpack exhaust wash
       S.land(player.leap ? Math.max(dustAmt, 0.35) : dustAmt);   // a low thud, deeper the harder you land (off a Force leap, always one you hear)
       if (impact > 13){

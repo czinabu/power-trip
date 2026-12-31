@@ -139,4 +139,10 @@ export const RECUTS = {
     ground: { wear: 0x76706a, drift: 0x565254, foot: 0x34322e, wind: 0.5, streets: [path([[0, 9], [0, 22], [0, 47]], 48, 4.4), path([[0, 23], [8.6, 27.4]], 48, 2.4), path([[0, 31], [-13, 32]], 48, 2.2)] } },
   'wreckers-toll': { arena: 96, perches: false, ground: { streets: [path([...S.toll.walk[0], ...S.toll.walk[1].slice(1)], 48, 5)] } },
 };
+// (the next day, near dark: a low red sun through the trees, and the mist coming up out of the valley. Chapter 8: data/keeper.js)
+RECUTS.keeper = { ...RECUTS['quiet-house'], look: { ...RECUTS['quiet-house'].look, pal: { moss: 0x545a44 },
+  sky: { painted: true, top: 0x3e4c74, mid: 0x9a7c8c, horizon: 0xf0a878, below: 0x7c7480, bands: 16, sun: { el: 0.1, color: 0xffc890, halo: 0xe88a5c, size: 26 }, streaks: { color: 0xe8b098, count: 16 } },
+  fog: 0xa48c90, fogStart: 0.55, fogEnd: 2.6, haze: { len: 100, max: 0.8 },
+  light: { sun: 0xffb884, sunI: 1.7, dir: [-34, 16, 26], hemiSky: 0xa4a8d0, hemiGround: 0x74685c, fill: 0.98, rim: 0xffd0a8, rimI: 0.5 },
+  grade: { sat: 0.94, contrast: 1.05, shadow: 0xd4d8f4, high: 0xffeedc }, beats: { fog: 0x9a8488, fill: 0.9, tint: 0xf0c8b0 } } };
 export const recutOf = L => (L && L.cut && RECUTS[L.cut]) || {};

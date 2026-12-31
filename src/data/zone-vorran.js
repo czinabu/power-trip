@@ -26,6 +26,8 @@ export const DECKS = [
   { id: 't', y: 57, w: 24, z0: -188, z1: 27, holes: [[-19.3, -15, -14.7, -4]] },
 ];
 export const DECK = Object.fromEntries(DECKS.map(d => [d.id, d]));
+/* WHERE SHE WOULD BREAK, if she did: just behind the well. `at`: 'whole', 'going' (down the slip, by herself) or 'gone' (standing in the sea): game/vorran-launch.js */
+export const CUT = -40, HER = { at: 'whole' };
 export const FULL = 4, THICK = 0.6;   // north of FULL she has her plates on, south of it there is nothing but ribs
 /* is (x, z) on that deck, at least m from its edges and from anything cut in it? */
 export const onDeck = (d, x, z, m = 0) => z > d.z0 + m && z < d.z1 - m && Math.abs(x) < d.w * taper(z) - m && !d.holes.some(([x0, z0, x1, z1]) => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m);
@@ -64,15 +66,20 @@ export const CLOCK = { t: 0 };   // (the yard's: game/vorran.js runs it, and a g
 /* where a lift is at t: { x, y (its top), z, k (0 on the ground … 1 set down), left (s until it moves; 0 while it does), up } */
 export function liftAt(c, t, out = {}){
   const w = c === WINCH, [dn, up, st, bk] = w ? LIFT.winch : [LIFT.down, LIFT.up, LIFT.set, LIFT.back], T = dn + up + st + bk; let u = ((t + c.off) % T + T) % T, k = 0, left = 0;
-  if (u < dn) left = dn - u; else if ((u -= dn) < up) k = u / up; else if ((u -= up) < st){ k = 1; left = st - u; } else k = 1 - (u - st) / bk;
+  if (c.stop != null && t >= c.stop){ u = 0; left = 99; } else if (u < dn) left = dn - u; else if ((u -= dn) < up) k = u / up; else if ((u -= up) < st){ k = 1; left = st - u; } else k = 1 - (u - st) / bk;
   out.k = k; out.left = left; out.up = k > 0; out.y = LIFT.floor + (c.y - LIFT.floor) * ease(w ? k : k / 0.66);
   if (w){ out.x = c.x; out.z = c.z; out.a = 0; } else { const a = out.a = c.a0 + (c.a1 - c.a0) * ease((k - 0.08) / 0.92); out.x = c.x + Math.sin(a) * c.r; out.z = c.z + Math.cos(a) * c.r; }
   return out;
 }
 export const pickOf = (c) => c === WINCH ? [c.x, c.z] : [c.x + Math.sin(c.a0) * c.r, c.z + Math.cos(c.a0) * c.r];
 export const LIFTS = [...CRANES, WINCH];
+/* when the load that is up now is next on the ground; `stop` on a lift: from then on it stays there */
+export const downAt = (c, t) => { const T = c === WINCH ? LIFT.winch.reduce((a, b) => a + b) : LIFT.down + LIFT.up + LIFT.set + LIFT.back; return t + T - ((t + c.off) % T + T) % T; };
 /* CAGES, for anybody in a hurry: [foot x, foot z, foot y, top x, top z, top y, what it says going up] */
 export const CAGES = [[43, 21, 0, 35, 21, 37, 'THE GUN DECK'], [43, -70, 0, 21, -70, 57, 'HER BACK'], [16, -47.4, 57, 16, -52, 92, 'THE CRANE DRIVER']].map(([fx, fz, y0, tx, tz, y1, to]) => ({ foot: [fx, fz], top: [tx, tz], y0, y1, to }));
+/* …with her front gone, the one to her back goes nowhere, and the crane driver's comes all the way down to the ground */
+const LONG = { foot: [16, -47.4], top: CAGES[2].top, y0: 0, y1: CAGES[2].y1, to: CAGES[2].to };
+export const cages = () => HER.at === 'whole' ? CAGES : [CAGES[0], LONG];
 
 /* ---------------- ROUND HER ---------------- */
 /* THE OLD ONE: a Republic cruiser of the last war, down to a third of herself */

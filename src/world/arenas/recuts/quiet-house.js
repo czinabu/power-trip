@@ -16,6 +16,7 @@ import { recutKit, mat, glow, picture, toLine } from './kit.js';
      · the VILLAGE (z 9…47), down six stairs through a hurdle in the hedge: seven houses, burned last winter. Chimneys, and one cellar.
    What the mission moves is handed over as shared.house: { gate, hurdle, shutters, hatch: { open(k) }, bowl, hilt, shelf: at, bar(on) }. */
 export function buildQuietHouse(L){
+  const took = L.cut === 'keeper';   // (chapter 8: the first hilt is off the shelf, and the ring's stones are moved for a duel)
   const pal = L.pal || {}, S = CUT_SPOTS.house, Y = S.top, E = S.edge, [, GZ] = S.gate;
   const stone = mat(0xb8b4a4, 0.95, 0, { flatShading: true }), stoneD = mat(0x8c8a7e, 0.97, 0, { flatShading: true }), lime = mat(0xdcd6c6, 0.96), wood = mat(0x8a6a4a), woodD = mat(0x5c4634), shingle = mat(0x6c6a5e, 1, 0, { flatShading: true });
   const bark = mat(pal.bark ?? 0x8e705c, 1), leaf = mat(0x3e6c50, 1, 0, { flatShading: true }), leafL = mat(0x4e6e4c, 1, 0, { flatShading: true }), hedge = mat(0x46663e, 1, 0, { flatShading: true }), hedgeL = mat(0x5e7e4c, 1, 0, { flatShading: true });
@@ -53,7 +54,7 @@ export function buildQuietHouse(L){
   function gateLeaf(i){ return shared.arenaGroup.children.filter(o => o.isGroup && Math.abs(o.position.z - (GZ - 0.05)) < 0.01 && Math.abs(Math.abs(o.position.x) - 1.76) < 0.01)[i]; }
   // the shelf: eleven hilts nobody came back for, and room for one more
   const [sx, sz] = S.shelf; pic(box(3.4, 0.12, 0.5), wood, sx, Y + 1.62, sz - 0.5); for (const s of [-1.5, 0, 1.5]) pic(box(0.1, 0.4, 0.4), woodD, sx + s, Y + 1.42, sz - 0.55); pic(box(3.8, 0.12, 1.1), shingle, sx, Y + 3.0, sz - 0.55, 0.2);
-  for (let i = 0; i < 11; i++){ const x = sx - 1.5 + i * 0.26, h = 0.26 + (i * 7 % 5) * 0.025; pic(cyl(0.035, 0.045, h, 8), i % 3 ? steel : brass, x, Y + 1.68 + h / 2, sz - 0.48, 0.03, 0, (R() - 0.5) * 0.1); pic(cyl(0.052, 0.052, 0.05, 8), i % 2 ? woodD : brass, x, Y + 1.72, sz - 0.48); }
+  for (let i = took ? 1 : 0; i < 11; i++){ const x = sx - 1.5 + i * 0.26, h = 0.26 + (i * 7 % 5) * 0.025; pic(cyl(0.035, 0.045, h, 8), i % 3 ? steel : brass, x, Y + 1.68 + h / 2, sz - 0.48, 0.03, 0, (R() - 0.5) * 0.1); pic(cyl(0.052, 0.052, 0.05, 8), i % 2 ? woodD : brass, x, Y + 1.72, sz - 0.48); }
   const hilt = pic(cyl(0.05, 0.06, 0.42, 10), steel, sx + 1.42, Y + 1.89, sz - 0.44); hilt.userData.noBake = true; hilt.visible = false;
 
   // ---- the GALLERY over the wall: a floor to stand on, a roof, and three shutters ----
@@ -68,7 +69,7 @@ export function buildQuietHouse(L){
 
   // ---- the GARDEN: a spring, a ring, rows of something green, and nobody hurrying ----
   const [px, pz] = S.spring; K.column(px, pz, 1.25, Y + 0.95, stone, { seg: 12, taper: 1, wallKick: false }); pic(cyl(1.02, 1.02, 0.05, 14), water, px, Y + 0.97, pz); pic(box(0.5, 1.9, 0.5), stoneD, px + 1.5, Y + 0.95, pz); pic(box(1.1, 0.1, 0.24), woodD, px + 1.0, Y + 1.66, pz, 0, 0, 0.12); spot('drip', px, Y + 1, pz);
-  const [rx, rz] = S.ring; pic(cyl(5.3, 5.3, 0.05, 40), gravel, rx, Y + 0.05, rz).receiveShadow = true; for (let i = 1; i < 6; i++) pic(new THREE.TorusGeometry(i * 0.92, 0.035, 4, 48).rotateX(Math.PI / 2), stoneD, rx, Y + 0.085, rz); pic(new THREE.IcosahedronGeometry(0.62, 1), stoneD, rx, Y + 0.3, rz); pic(new THREE.IcosahedronGeometry(0.34, 1), stone, rx + 0.7, Y + 0.18, rz + 0.3);
+  const [rx, rz] = S.ring; pic(cyl(5.3, 5.3, 0.05, 40), gravel, rx, Y + 0.05, rz).receiveShadow = true; for (let i = 1; i < 6; i++) pic(new THREE.TorusGeometry(i * 0.92, 0.035, 4, 48).rotateX(Math.PI / 2), stoneD, rx, Y + 0.085, rz); const [ox, oz] = took ? [-6.6, 2.6] : [0, 0]; pic(new THREE.IcosahedronGeometry(0.62, 1), stoneD, rx + ox, Y + 0.3, rz + oz); pic(new THREE.IcosahedronGeometry(0.34, 1), stone, rx + ox + 0.7, Y + 0.18, rz + oz + 0.3);
   pic(cyl(0.5, 0.56, 0.5, 9), stoneD, S.seat[0], Y + 0.25, S.seat[1]);   // (the seat that is always left empty)
   for (let r = 0; r < 5; r++) for (let i = 0; i < 9; i++){ const x = 5.4 + i * 1.35, z = -18 - r * 1.7; if (Math.hypot(x - 10, z + 29) < 3.4 || x > 18) continue; pic(new THREE.IcosahedronGeometry(0.3 + R() * 0.14, 0), R() < 0.6 ? leafL : leaf, x, Y + 0.18, z, R() * 3, R() * 3, 0); }
   for (let r = 0; r < 5; r++) lay(4.8, 17.4, -18.4 - r * 1.7, -17.6 - r * 1.7, earth, 0.03);

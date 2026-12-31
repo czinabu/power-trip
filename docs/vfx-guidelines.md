@@ -26,6 +26,12 @@ smoke have no outline. The kit lives in `src/fx/ink.js`.
   `src/data/force-grand.js`, the drawing in `src/fx/force-grand.js` (`grandPush`, `grandPull`, `grandBlast`...), called with
   the caster's `lookLevel()`; co-op sends it along. Level 1 is the plain effect, a new power gets its own `grand…` call, and
   a master's way keeps its own extra on top. Looks only. Test: `smoke:force-grand`. Film: `LV=10 tools/shots/force-film.mjs`.
+- **Air and dust, not hoops.** What something heavy or the Force does to the world is the effect: dust in the floor's own colour
+  and light, loose stones, wind that splits round a body, trails off the hands, and the picture bent where air is pressed. The
+  Force leap is made of these alone (`src/fx/leap-fx.js`, amounts in `src/data/leap-look.js`): no rings but the mark on a dive's
+  target, no twinkles. A cloud is never a ring of equal puffs, dust in front of the hero is thinned so he isn't lost in it, and
+  what belongs to a blow that stops the game starts a moment old (`age`), or the freeze holds an empty frame. Film it:
+  `SHOTS=13,72,114 MAP=graveyard AT=62,46 KEEP=1 tools/shots/leap-film.mjs <out> run,drop,guard,dive`.
 - **Contact stays small.** A lightsaber through a body (`saberCut`) is one line of light along the blade's own way, white-hot in
   its colour, burning away to molten orange with the melt thrown along it. The line
   always lies along the swing: pass `cut` when the blow knows it, or `swingWay` (`src/fx/trail.js`) reads it off the blade. Blades meeting (`clashFlash`) are a white point in a
@@ -54,6 +60,16 @@ smoke have no outline. The kit lives in `src/fx/ink.js`.
 | `explosion(pos, radius, big)` | Rockets, missile, detonator, whistling birds |
 | `dustRing`, `motes`, `thrust`, `jetIgnite` | Landings, healing, jetpack exhaust and ignition |
 | `barrierMaterial` / `bindBarrier` | A force field's shell (the throne's). The Force Barrier has none: grit hanging in the air, ripples off the palm and the stopped bolts themselves (`src/fx/ward-fx.js`) |
+
+Air and dust (`src/fx/billows.js`, `src/fx/airflow.js`), each kind one draw call however much of it there is:
+
+| Call | Use |
+|---|---|
+| `dustRoll(at, opts)` / `billow(pos, vel, opts)` | A cloud rolling out along the floor; one billow of it. In the colour of the ground it came off (`floorSoil`, set as a world is built), lit by that world's sun and sky and dim in whatever shadow it is raised in, fading out into the floor (`floorUnder`) |
+| `lightDust(at, { color, k, r, life })` | A light inside the cloud for a moment |
+| `airRound(at, dir, opts)` / `airLine(a, b, c, d, opts)` | Wind that splits round a body and closes behind it; one streak along a curve |
+| `trailHands(k, color)` | Trails off the hero's palms, for as long as it is called each frame |
+| `pressAir(at, { r, life, push })` | The picture bent by a front of pressed air. Follows the CAMERA style's `leap`, and off for reduced motion |
 
 `spawnHitSpark`, `spawnParryFlash`, `spawnGroundShock` and `spawnPushWave` in `src/fx/vfx.js` keep their old
 signatures and now draw with the kit, so the boss, enemies and hazards pick up the new look for free.

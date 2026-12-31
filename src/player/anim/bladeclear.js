@@ -9,7 +9,7 @@
 
 import * as THREE from 'three';
 import { player, isGunner } from '../../state.js';
-import { bodyDepth, secondHand } from './saber.js';
+import { bodyDepth, cutWay, secondHand } from './saber.js';
 import { inertiaNote } from './inertia.js';
 import { inPose, poseNow } from './ik.js';
 
@@ -146,21 +146,34 @@ function clearAll(node, R, limbs, staff){ clear(node, R.chest, staff); for (let 
    three or four frames and eased in at the end, and a real stroke, which gathers speed, goes through untouched. The wind-up
    and the first of the stroke (DRAW) are held to less than the cut itself (CUT): its whip into contact is what makes a strike flow. */
 const DRAW = { gain: 1.6, step: 20 }, CUT = { gain: 3, step: 62 }, EASE = 0.65;   // all per 60th of a second. step: rad/s. EASE: how much of what's left is made up, once behind
-const _dir = new THREE.Vector3(), _to = new THREE.Vector3();
-function seen(node, root, out){
+const _dir = new THREE.Vector3(), _to = new THREE.Vector3(), _wa = new THREE.Vector3(), _wz = new THREE.Vector3();
+// the way a stroke went between two frames (anim/saber.js cutWay), from `a` to `z`: how far round it is; or with `most`, the direction (in _wa) that far along it
+function along(a, way, z, most = Infinity){
+  let sum = 0; _wa.copy(a);
+  for (let i = 0; i <= way.length; i++){
+    if (i < way.length) _wz.copy(way[i].d).normalize(); else _wz.copy(z);
+    const g = _wa.angleTo(_wz);
+    if (sum + g > most){ _to.crossVectors(_wa, _wz); if (_to.lengthSq() > 1e-10) _wa.applyAxisAngle(_to.normalize(), most - sum); return most; }
+    sum += g; _wa.copy(_wz);
+  }
+  return sum;
+}
+function seen(node, root, out, way = null){
   const now = poseNow(), M = node.userData._seen || (node.userData._seen = { from: new THREE.Vector3(), at: new THREE.Vector3(), step: 0, last: 0, t: -1e9, dt: 0, late: false, was: false });
   if (M.t !== now){ M.dt = (now - M.t) / 1000; M.from.copy(M.at); M.last = M.step; M.was = M.late; M.t = now; }   // (a new frame: where the blade was at the end of the last)
   node.updateWorldMatrix(true, true);
   _dir.set(0, 1, 0).transformDirection(root.matrixWorld);
-  const gap = M.dt > 0 && M.dt < 0.1 ? _dir.angleTo(M.from) : 0;
+  const round = way && way.length > 0;   // (a stroke that went by between the two frames: it is held back along the way it went, not over the top)
+  const gap = M.dt > 0 && M.dt < 0.1 ? round ? along(M.from, way, _dir) : _dir.angleTo(M.from) : 0;
   M.step = gap > 0 ? gap / M.dt : 0; M.late = false;
   if (player.atkT > 0 && player.swing){
-    const sw = player.swing, { gain, step } = sw.anim && sw.t < (sw.anim.wind * 0.9 + sw.anim.ts * 0.1) * sw.dur ? DRAW : CUT;
+    const sw = player.swing, { gain, step } = !round && sw.anim && sw.t < (sw.anim.wind * 0.9 + sw.anim.ts * 0.1) * sw.dur ? DRAW : CUT;
     const n = M.dt * 60;   // (the same at any frame rate)
     let most = (M.last * Math.pow(gain, n) + step * n) * M.dt;
     if (M.was) most = Math.min(most, Math.max(gap * (1 - Math.pow(1 - EASE, n)), step * M.dt));
-    const back = gap - most;
-    _to.crossVectors(_dir, M.from);
+    let back = gap - most;
+    if (round && back > 1e-3){ along(M.from, way, _dir, most); back = _dir.angleTo(_wa); _to.crossVectors(_dir, _wa); }
+    else _to.crossVectors(_dir, M.from);
     if (back > 1e-3 && _to.lengthSq() > 1e-8){ turnWorld(node, _to.normalize(), back); M.late = true;   // (back toward where it was, by as much as it went too far)
       // …which can be back INTO him, when the turn it was held from was the one out of his body. It is turned out again from
       // there: close to where it was a frame ago, so by the same side as then, and it goes round him instead of through
@@ -192,5 +205,5 @@ function clearBlades(R){
     out(); seen(player.saberHand, player.saberBladeRoot || player.saberHand, out);
   }
   const O = player.offSaber;
-  if (O && O.node.visible && !player.offAway && O.node.parent === R.sockets.handL){ const out = () => clearAll(O.node, R, LEFT); out(); seen(O.node, O.root || O.node, out); }   // (Jar'Kai's second, in the off hand)
+  if (O && O.node.visible && !player.offAway && O.node.parent === R.sockets.handL){ const out = () => clearAll(O.node, R, LEFT); out(); seen(O.node, O.root || O.node, out, cutWay.sw === player.swing ? cutWay.off : null); }   // (Jar'Kai's second, in the off hand)
 }

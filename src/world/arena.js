@@ -85,6 +85,7 @@ import { clearFallen } from '../enemies/fallen.js';
 import { buildAir, clearAir } from './air.js';
 import { buildWarfront, clearWarfront, warState } from './warfront.js';
 import { addGiant, clearGiants } from './giants.js';
+import { setSoil } from '../fx/billows.js';
 import { LAND_GROUND, layLand } from './beyond.js';
 import { buildFolk, clearFolk, noteTall } from './folk.js';
 import { setTracks } from '../fx/tracks.js';
@@ -207,6 +208,7 @@ export function buildArena(L){
   setSurfaces(T);   // (which colours take a painted surface: world/surface.js)
   setMatter(T, L);   // (...and what each is made of, for the ear: world/matter.js)
   setBreeze(T && T.ground ? T.ground.wind : 0.6, T && T.mist !== false ? 1.8 : 0);   // a light breeze outdoors, for every cape and robe (fx/wind.js)
+  setSoil(T, shared.arenaLayout);   // (...and what its floor gives up when something stirs it: fx/billows.js)
   shared.floorLook = null;
   setTracks(T && T.land && T.land.tracks); setTrails(/^zo/.test(L.layout || '') && T && T.land && T.land.tracks);   // (ground that takes a footprint: fx/tracks.js)
   if (T) buildWorld(L, T);

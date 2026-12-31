@@ -31,7 +31,7 @@ if (ONLY !== 'coop'){
     await page.close();
     for (const k of ['held', 'split']){ need(r[k].shows, 'no second saber ' + k); need(near(r[k].share, share), `${k}: ${r[k].share.toFixed(2)} of the first, not ${share}`); need(near(r[k].tip, r[k].cuts, 0.08), `${k}: it shows ${r[k].tip.toFixed(2)} m and cuts ${r[k].cuts.toFixed(2)}`); need(near(r[k].base, 0.17), k + ': it has left its emitter'); }
     need(near(r.joining.share, 1), 'the two halves of the staff are not one length: ' + r.joining.share.toFixed(2));
-    need(r.off >= 3, 'its follow-up landed in ' + r.off + ' of 8 cuts');
+    need(r.off >= 5, 'its follow-up landed in ' + r.off + ' of 8 cuts');
     return { share: +r.held.share.toFixed(2), landed: r.off + '/8' };
   });
   await browser.close();

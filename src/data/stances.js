@@ -170,6 +170,7 @@ export const STANCES = {
             blockStamMul: 1.1,    // COST: a long hilt is slow to bring square: every block and caught bolt costs 10% more
             castMul: 1.2,         // …and with both hands on it, a Force cast comes 20% slower
             vaultStrike: 1,       // POLE VAULT: a cut out of a step or a Force dash plants the staff and vaults in, feet first (jedi/combat.js)
+            backGuard: 1,         // THE GUARD BEHIND YOU: RMB held, the far blade takes a blow from behind (data/two-blades.js)
             deflectScatter: 0.08,
             gait: { amp: 1.04, lift: 1.1, bob: 0.4, lean: 1.1 },   // MOVEMENT: light and turning, the staff carried across the body
             syn: 'SWEEPS · two blades: every cut covers front and back · step or dash into a cut: Pole Vault · spinning finisher · COSTLY guard · slower Force casts' },
@@ -186,6 +187,7 @@ export const STANCES = {
             radiusMult: 0.9, comboGap: 1.3, fovKick: 3, postureMul: 0.85, parryBonus: -0.02,
             offDmg: 0.7,          // ROLE: the off hand's follow-up lands 70% of the lead cut (one cut's budget across both)
             scissor: 1.3,         // THE SCISSOR SLIDE: a cut out of a slide crosses both blades low, as wide as a finisher, 25% further and 30% harder (jedi/combat.js)
+            splitGuard: 1,        // THE SPLIT GUARD: among two or more, LMB with RMB held cuts with one saber and guards with the other (data/two-blades.js)
             blockStamMul: 0.85,   // the crossed-blade block: a blow on the guard costs 15% less…
             deflectStamMul: 1.4,  // …but a bolt caught on two blades costs more (×0.85 ×1.4: ~20% more than a plain saber)
             deflectScatter: 0.14, // two blades, less exact: deflects scatter (rad)

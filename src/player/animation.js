@@ -24,6 +24,8 @@ import { SWING_WEIGHT } from '../data/swing-weight.js';
 const HL = SWING_WEIGHT.look;
 import { finisherNext, finisherCutPoint, finisherFace } from './jedi/finisher.js';
 import { FINISHER } from '../data/finishers.js';
+import { BACK_GUARD, SPLIT_GUARD } from '../data/two-blades.js';
+import { lookBehind } from './jedi/two-blades.js';
 import { assistFace } from './jedi/saberassist.js';
 import { inCombat } from './mobility.js';
 import { mandoAimPoint, mandoWeapon, mandoGuarding } from './mando/weapons.js';
@@ -607,7 +609,9 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   const cutting = !isGunner() && saberPose.live && player.atkT > 0 && player.swing, eyes = cutting && !player.flip && !(player.swing.anim && player.swing.anim.spin) && !player.swing.back;
   const gaze = eyes ? clamp(-chestTurn(vis, R, player.swing.spin && player.swing.spin.turns ? player.swing.spinOff || 0 : 0) * EYES.cut, -EYES.neck, EYES.neck)
     : !isGunner() && saberPose.live && !cutting ? saberPose.gaze * (R.chest.rotation.y - hipsCarry() + R.torso.rotation.y) : 0;
-  if (!player.backRun) R.head.rotation.y = dr(R.head.rotation.y, clamp(lookDiff, -0.7, 0.7) * MIRROR - gaze, eyes ? EYES.rate : 10);   // (running away: anim/guns.js turns it to the target)
+  const round = isGunner() || eyes ? 0 : lookBehind();   // (over his shoulder, at what the staff is laid back against: jedi/two-blades.js)
+  if (round) R.head.rotation.y = dr(R.head.rotation.y, clamp(round - R.chest.rotation.y, -BACK_GUARD.look, BACK_GUARD.look), 13);
+  else if (!player.backRun) R.head.rotation.y = dr(R.head.rotation.y, clamp(lookDiff, -0.7, 0.7) * MIRROR - gaze, eyes ? EYES.rate : 10);   // (running away: anim/guns.js turns it to the target)
   if (!isGunner()){ R.head.rotation.x = dr(R.head.rotation.x, 0, 9); R.head.rotation.z = dr(R.head.rotation.z, 0, 9); }   // JEDI level head, tipped to neither side; the Mando pose drives its own head pitch and roll (don't fight it)
   return { ph, inten, gait };
 }
@@ -674,7 +678,7 @@ function poseArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     const MC = MOCAP_ON && sw.anim && !cue.spin ? mocapCut(cue.k, sw.anim.tc, sw.anim.ts, sw.anim.tf) : null;
     if (!player.flip){
       if (cue.spin) vis.rotation.y = easeInOut(cue.cut) * Math.PI * 2 * cue.spin * -(cue.side || 1);
-      else vis.rotation.y = (MC ? MC.turn * st.twist * turn * 0.75 : cue.env * st.twist * turn * 0.55) * (sw.heavy ? HL.turn : 1);   // (a heavy turns through harder)
+      else vis.rotation.y = (MC ? MC.turn * st.twist * turn * 0.75 : cue.env * st.twist * turn * 0.55) * (sw.heavy ? HL.turn : 1) * (sw.split ? SPLIT_GUARD.turn : 1);   // (a heavy turns through harder, and he stays squarer with the other saber on guard)
       if (cue.hop > rises){
         const [a, b] = isGunner() || !sw.anim ? [0, 1] : leapSpan(sw), u = clamp((cue.k - a) / (b - a), 0, 1);
         vis.position.y = isGunner() || sw.finBeat ? Math.sin(Math.PI * cue.k) * cue.hop : 4 * u * (1 - u) * cue.hop;
@@ -728,7 +732,7 @@ function poseArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
       // (a spin-in doesn't cut until the body has come round to face the strike)
       const spun = sw.spin && sw.spin.turns && cue.k < ((sw.anim && sw.anim.ts) || 0.4) * 0.8 && !sw.finBeat;
       // (a stand-in, a hero the game plays itself: player/stand-in.js, lands its cuts its own way, at the strike below)
-      const touched = player.npc ? null : sweepBlade(sw, !sw.recoil && !spun && cue.k >= ((sw.anim && sw.anim.tc) || 0.25) * 0.6 && cue.k <= 0.92 && !sw.drawing);
+      const touched = player.npc ? null : sweepBlade(sw, !sw.recoil && !(sw.split && sw.split.hand === 'main') && !spun && cue.k >= ((sw.anim && sw.anim.tc) || 0.25) * 0.6 && cue.k <= 0.92 && !sw.drawing);
       if (touched && touched.length && !sw.noHit){ sw.drag = null; applySwingDamage(sw.step, touched); sw.bite = Math.max(sw.bite || 0, biteOf(form) * (sw.drag ?? 1)); }   // (drag: by what they wear, data/armor-bite.js)
       // JAR'KAI: the off hand's follow-up cuts on its own beat (anim/saber.js saberPose.offLive)
       if (held.off && !player.npc){

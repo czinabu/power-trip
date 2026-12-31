@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { G, player } from '../state.js';
 import { crossBlades, foeBlade, knockWeapon } from '../player/jedi/clash.js';
 import { hitReact } from './damage.js';
-import { bladeSegment } from '../player/jedi/bladehit.js';
+import { guardBlade, splitHolds } from '../player/jedi/two-blades.js';
 import { playerPos } from '../player/helpers.js';
 import { clamp } from '../utils.js';
 import { putCut } from './cut-lay.js';
@@ -54,7 +54,7 @@ function nearBody(e, at){
    data/blocks.js), null if it never does */
 const HB = new THREE.Vector3(), HT = new THREE.Vector3(), seg = new THREE.Line3(), S = new THREE.Vector3();
 function reachBlade(e, arc){
-  const R = CUT_REACH; if (!bladeSegment(HB, HT)) return null;
+  const R = CUT_REACH; if (!guardBlade(e, HB, HT)) return null;
   seg.set(HB, HT); let best = R.near, bx = null;
   for (let i = 1; i <= R.steps * 2; i++){
     const x = i / R.steps / 2 * R.most;
@@ -100,7 +100,7 @@ export function paceCut(e, arc, at){
     const g = e.group.position, d = Math.hypot(g.x - at.x, g.z - at.z) || 1;
     AT.set(at.x + (g.x - at.x) / d * left, at.y, at.z + (g.z - at.z) / d * left);
     const up = !mine || player.blockHeld || player.parryT > 0;
-    pl.meet = (mine && up && player.deflectAnim ? reachBlade(e, arc) : null) ?? reachOf(e, arc, AT, up ? R.guard : R.body);
+    pl.meet = (mine && up && (player.deflectAnim || splitHolds(e)) ? reachBlade(e, arc) : null) ?? reachOf(e, arc, AT, up ? R.guard : R.body);
     putArm(e, arc, pl.meet * Math.pow(Math.min(1, k / hitK), R.accel));
   } else if (pl.meet != null){
     const u = clamp((k - hitK) / (1 - hitK), 0, 1);

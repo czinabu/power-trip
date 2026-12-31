@@ -45,7 +45,8 @@ export function* sendPicture(c){
 }
 /* THE PICTURES THAT THINGS WEAR (signs, tiles), one at a time, before they are seen. A generator. */
 export function* sendPictures(root){
-  const worn = new Set();
-  root.traverse(o => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v && v.isTexture && v.version && v.image && v.image.complete !== false && !v.isRenderTargetTexture) worn.add(v); });
+  const looks = new Set(), worn = new Set();
+  root.traverse(o => { if (Array.isArray(o.material)) o.material.forEach(m => looks.add(m)); else if (o.material) looks.add(o.material); });
+  for (const m of looks) for (const v of Object.values(m)) if (v && v.isTexture && v.version && v.image && v.image.complete !== false && !v.isRenderTargetTexture) worn.add(v);
   for (const t of worn) if (renderer.properties.get(t).__version !== t.version){ renderer.initTexture(t); yield; }
 }

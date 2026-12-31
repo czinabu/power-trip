@@ -141,6 +141,8 @@ for (const hero of HEROES){
     // the TEMPLE: the landing platform leads in through the council, and the rooms go all the way round the hall
     if (hubId === 'temple'){
       await travel('landing');
+      // (the first frames here, in full: a player gets them behind the loading screen, but the tests draw only a tenth of all frames)
+      await page.evaluate(() => new Promise(ok => { let n = 4; window.__drawAll = 1; const f = () => { if (n--) return requestAnimationFrame(f); window.__drawAll = 0; window.__fromCard.length = 0; ok(); }; f(); }));
       for (const [from, to] of [['landing', 'council'], ['council', 'hall'], ['hall', 'archives'], ['archives', 'trophies'], ['trophies', 'council'], ['council', 'forge'], ['forge', 'training'], ['training', 'hall']]) await walk(from, to);
       // the rooms are built while you walk: their floors and signs are painted in main memory (engine/paper.js), or Windows holds the picture up for each
       const slow = await page.evaluate(() => window.__fromCard);

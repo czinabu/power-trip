@@ -2,7 +2,7 @@
 // GROUP SIM: scripted, headless fights against groups of the Empire's, the kinds that call a plan (data/plans.js), for each
 // hero, on a BUILT game. The Jedi is the duel sim's bot, the other two the trooper sim's. Prints a table: the win rate, the
 // health lost, the plans called and broken.
-//   npm run build && node tools/group-sim/sim.mjs [--dist /other/dist/index.html] [--heroes jedi,mando,trooper] [--groups pin,wedge]
+//   npm run build && node tools/group-sim/sim.mjs [--dist /other/dist/index.html] [--heroes jedi,mando,trooper] [--groups pin,wedge|purge,choir,turned,drill,pirate,trapper]
 //        [--diff padawan,knight,master] [--reps 8] [--from 0] [--bots near,key] [--workers 3] [--out file.jsonl]
 // The foes are tough, so that a group lives to carry out a plan or two. Every hero has a far deeper bar than his own, so a fight goes on to its end and what it cost can be compared: `won` is the
 // share that cost less than his real bar.
@@ -23,11 +23,13 @@ const BOTS = {
 const GROUPS = {
   pin: { blaster: 3, grunt: 3 }, wedge: { brute: 1, grunt: 3, blaster: 2 }, cordon: { acolyte: 1, grunt: 3, blaster: 2 }, hold: { blaster: 5 }, officer: { officer: 1, blaster: 2, grunt: 3 },
 };
+// (the other sides, each with who it needs for its own way: data/ways.js. Not played unless asked for by name)
+const SIDES = { purge: { phalanx: 1, grunt: 3, blaster: 1 }, choir: { brute: 1, grunt: 2, blaster: 2 }, turned: { phalanx: 1, blaster: 2, grunt: 2 }, drill: { phalanx: 1, blaster: 4 }, pirate: { grunt: 4, blaster: 1 }, trapper: { grunt: 3, blaster: 2 } };
 const BAR = { jedi: 100, mando: 160, trooper: 160 }, HP = { jedi: 3, mando: 5, trooper: 3.5 }, AVERAGE = { parry: 0.35, sigma: 0.1, read: 0.5, mash: 0.5, gap: 0.65, bite: 0.5, see: 0.3 }, FORMS = ['niman', 'ataru', 'soresu', 'djemso'];
 const SPOT = [[0, -4], [0, -9], [6, -8], [-6, -8]];
 
 function cfgOf(hero, g, bot, r){
-  const seed = r * 7919 + 13, key = bot === 'key', kinds = Object.entries(GROUPS[g]);
+  const seed = r * 7919 + 13, key = bot === 'key', kinds = Object.entries(GROUPS[g] || SIDES[g]);
   if (hero === 'jedi') return { form: FORMS[r % 4], loadout: [FORMS[r % 4]], foes: kinds.flatMap(([type, n]) => Array.from({ length: n }, () => ({ type, hpMul: HP.jedi, ...(type === 'acolyte' ? { rank: 'adept', form: 'shiicho' } : {}) }))), depth: DEPTH, seed, tmax: 90, spread: 9, fx: [['hpMax', '+', 900]], skill: AVERAGE, key };
   return { bot: 'move', weapon: hero === 'mando' ? ['single', 'carbine'][r % 2] : null, at: [0, 14], yaw: Math.PI, tmax: 90, seed, squad: hero === 'trooper' ? 2 : 0, head: false, aimErr: 0.05, dodge: 0.6, key,
     setup: `GAME.G.waveTotal = ${DEPTH}; GAME.player.up.dmg = 1; GAME.player.up.hpMax = 900; GAME.player.hp = 1000;`, foes: kinds.map(([type, n], i) => ({ type, n, at: SPOT[i], hpMul: HP[hero] })) };
@@ -59,8 +61,8 @@ await Promise.all(Array.from({ length: +opt('workers', 3) }, async () => {
     let i = jobs.findIndex(j => j.hero === on); if (i < 0) i = 0;
     const j = jobs.splice(i, 1)[0];
     if (on !== j.hero || !(await page.evaluate(() => GAME.G.mode === 'play').catch(() => false))){ if (page) await page.close(); page = await open(browser, on = j.hero); }
-    const R = await page.evaluate(async ([cfg, diff, jedi]) => { GAME.G.diff = diff; window.__pl = { was: '', on: {}, calls: 0, fb: 0, broke: 0, secs: [0, 0, 0], loss: [0, 0, 0] }; const r = jedi ? await window.__duelSim.fight(cfg) : await window.TSIM.run(cfg); return { win: jedi ? r.end === 'win' : r.win, end: r.end || (r.downs ? 'loss' : r.win ? 'win' : 'timeout'), lost: jedi ? r.dmg : r.hpLost, t: r.t, kills: r.kills, shots: r.shots, dmg: r.dmgHero, sq: r.dmgSquad, pl: window.__pl }; }, [cfgOf(j.hero, j.g, j.bot, j.r), j.diff, j.hero === 'jedi']).catch(e => ({ err: e.message.slice(0, 300) }));
-    if (!R.err) R.win = R.win && R.lost < BAR[j.hero]; out.push({ ...j, ...R });
+    const R = await page.evaluate(async ([cfg, diff, jedi, side]) => { GAME.G.diff = diff; GAME.sides.set(side); window.__pl = { was: '', on: {}, calls: 0, fb: 0, broke: 0, secs: [0, 0, 0], loss: [0, 0, 0] }; const r = jedi ? await window.__duelSim.fight(cfg) : await window.TSIM.run(cfg); return { win: jedi ? r.end === 'win' : r.win, end: r.end || (r.downs ? 'loss' : r.win ? 'win' : 'timeout'), lost: jedi ? r.dmg : r.hpLost, t: r.t, kills: r.kills, shots: r.shots, dmg: r.dmgHero, sq: r.dmgSquad, pl: window.__pl }; }, [cfgOf(j.hero, j.g, j.bot, j.r), j.diff, j.hero === 'jedi', SIDES[j.g] ? j.g : 'empire']).catch(e => ({ err: e.message.slice(0, 300) }));
+    if (!R.err) R.win = R.win && R.lost < BAR[j.hero]; out.push({ ...j, ...R }); if (process.env.SAY) console.error(((Date.now() - t0) / 1000).toFixed(0) + ' s: ' + [j.hero, j.g, j.r, R.end, (R.time || 0).toFixed(0)].join(' '));
   }
   if (page) await page.close();
 }));

@@ -15,6 +15,8 @@
 //     an amber ring under the hero is walked out of, and the band a great pillar comes down along (`area`: how often). His last
 //     storm (boss/vexis-storm.js) is walked into behind the guard, and its surges parried as often as anything else is. The
 //     gate Kharel opens (boss/kharel-gate.js): from one of his chains to the next, cutting them.
+//   · TWO BLADES (data/two-blades.js) — a Jar'Kai hero cuts from behind his guard among several: skill `split` 1 when it is up anyway, 2 all the time
+//     (sim.mjs --skill '{"split":2}'). The staff's back guard needs nothing: it is there whenever he blocks.
 //   · UPGRADES — cfg.kit is a run's skill cards (data/skills.js ids), laid on before the fight (sim.mjs --upgrades).
 // No Force powers or kicks, so the numbers are the forms' (and the cards') own.
 (() => {

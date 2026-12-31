@@ -1,4 +1,3 @@
-/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE. */
 /* CLOTH. Every garment is a net of points with the weight of the cloth between them. In each small step a point falls, meets the air, and is
    then put back where the threads allow it: threads hardly stretch, squares shear easily, a bend costs a little, and nothing goes into the body
    or into the layer underneath. (Extended position based dynamics with many small steps: Macklin and others, 2016 and 2019.)
@@ -37,6 +36,8 @@ typedef struct {
   f hip[3], by[3], turn[9];                  /* his hips: where they are, how far they go in the frame, and the share of their turn (one small step's) the cloth is carried round by.
                                                 Speeds are as seen from his hips; how hard those push is in g (the game's moves are many times quicker than a man's, so the caller limits it) */
   f ground[2];                               /* the floor: whether there is one, and how high (for when he kneels or lies) */
+  f wide;                                    /* above 0: a wide garment, which he swings his arms and legs about in. A point that has got into him comes out where it went in, never on his far side; and it is watched from as far off as he and it may draw nearer in a frame: (times this) */
+  f fast[8];                                 /* the furthest any place of each patch goes in this frame, as seen from his hips (only for a wide garment) */
 } Cloth;
 #define MIX(a, b, ...) __builtin_shufflevector(a, b, __VA_ARGS__)
 static inline v4 at(const f *a){ return (v4){ a[0], a[1], a[2], 0 }; }
@@ -48,6 +49,10 @@ static inline v4 unit(v4 a){ return a * (1 / SQRT(dot(a, a) + 1e-20f)); }
 /* from one place to whichever neighbour is nearer, until none is */
 static inline i walk(v4 x, const v4 *Q, i b, const i *from, const i *list, i most, f *best){
   f d = far2(x, Q[b]); for (i go = 0; go < most; go++){ i to = b; for (i j = from[b]; j < from[b + 1]; j++){ const f e = far2(x, Q[list[j]]); if (e < d){ d = e; to = list[j]; } } if (to == b) break; b = to; } *best = d; return b;
+}
+/* the same for a point that has got into him: only to places that face much as the one it went in at (M) */
+static inline i along(v4 x, const v4 *Q, i b, const i *from, const i *list, i most, f *best, const v4 *N, v4 M){
+  f d = far2(x, Q[b]); for (i go = 0; go < most; go++){ i to = b; for (i j = from[b]; j < from[b + 1]; j++){ const i c = list[j]; const f e = far2(x, Q[c]); if (e < d && dot(N[c], M) > .45f){ d = e; to = c; } } if (to == b) break; b = to; } *best = d; return b;
 }
 /* where a point lies over a triangle: its shares of the three corners, the way the triangle faces; returns the least share (below 0: beside it) */
 static inline f over(v4 x, v4 A, v4 B, v4 D, f *g, v4 *N){
@@ -65,8 +70,9 @@ void step(Cloth *C, f dt, i subs){
   for (i k = 0; k < n; k++){
     if (W[k] == 0) continue; const v4 E = X[k] + by + V[k] * dt;
     for (i r = 0; r < nr; r++){
-      i b = C->near[k * nr + r]; if (b < 0) continue; const f best = far2(X[k], q0[b]); if (best > .05f) continue;
-      const f t = C->thick[k * nr + r], z = t + C->qr[b] + .015f, d = dot(X[k] - q0[b], m0[b]), a = best - d * d; if ((d > z && dot(E - q0[b] - qd[b], m0[b] + md[b]) > z) || (C->qe[b] && a > 4e-4f)) continue;      /* (well off his skin, or past the edge of the patch) */
+      i b = C->near[k * nr + r]; if (b < 0) continue; const f best = far2(X[k], q0[b]), t = C->thick[k * nr + r], z = t + C->qr[b] + .015f, d = dot(X[k] - q0[b], m0[b]), a = best - d * d;
+      if (C->wide > 0){ const f l = z + C->wide * (C->fast[r] + SQRT(dot(V[k], V[k])) * dt); if (best > l * l && d > 0) continue; }
+      else if (best > .05f || (d > z && dot(E - q0[b] - qd[b], m0[b] + md[b]) > z) || (C->qe[b] && a > 4e-4f)) continue;      /* (well off his skin, or past the edge of the patch) */
       slot[touch] = k * nr + r; who[touch] = k; on[touch] = b; aside[touch] = a; th[touch++] = t;
     }
   }
@@ -121,9 +127,10 @@ void step(Cloth *C, f dt, i subs){
     for (i b = 0; b < nq; b++) Q[b] = q0[b] + qd[b] * t;
     for (i j = 0; j < touch; j++){
       const i k = who[j]; i b = on[j]; v4 D = X[k] - Q[b], N = m0[b] + md[b] * t; f l2 = dot(D, D), d = dot(D, N);
-      if (l2 - d * d > aside[j] * 1.2f + 2e-5f){ const i c = walk(X[k], Q, b, C->qa, C->qn, 12, &l2); if (c != b){ b = on[j] = c; D = X[k] - Q[b]; N = m0[b] + md[b] * t; d = dot(D, N); } aside[j] = l2 - d * d; }      /* (it has slid off that place) */
+      if (l2 - d * d > aside[j] * 1.2f + 2e-5f){ i c = walk(X[k], Q, b, C->qa, C->qn, 12, &l2); if (C->wide > 0 && d < 0 && c != b && dot(m0[c], m0[b]) < .45f && dot(X[k] - Q[c], m0[c] + md[c] * t) < 0) c = along(X[k], Q, b, C->qa, C->qn, 12, &l2, m0, m0[b]); if (c != b){ b = on[j] = c; D = X[k] - Q[b]; N = m0[b] + md[b] * t; d = dot(D, N); } aside[j] = l2 - d * d; }      /* (it has slid off that place) */
       if (d >= th[j] + C->qr[b]) continue; const f n1 = 1 / SQRT(dot(N, N) + 1e-20f); N *= n1; d *= n1;      /* (between two facings N is a little short, and d with it: what is clear so is clear) */
-      const f deep = th[j] + C->qr[b] - d; if (deep <= 0 || deep > .10f || C->qe[b] || l2 > .03f) continue;
+      f deep = th[j] + C->qr[b] - d; if (deep <= 0 || deep > .10f || C->qe[b] || l2 > .03f) continue;
+      if (C->wide > 0){ f a = (l2 - d * d - 4e-4f) / 1.2e-3f; if (a >= 1) continue; if (a > 0) deep *= 1 - a; }      /* (beside the end of a patch it lets go little by little, or a point there is thrown out one moment and forgotten the next) */
       const v4 o = P[k] - hp - sh, G = P[k] - (hp + (v4){ dot(R0, o), dot(R1, o), dot(R2, o), 0 }); v4 S = (X[k] - P[k]) - (qd[b] * (t - tp) - G);      /* (G: how far it was carried in this step) */
       const f sn = dot(S, N), in = sn < 0 ? -sn : 0, old = deep > in ? deep - in : 0; X[k] += N * deep; P[k] += N * old; S -= N * sn; const f sl = SQRT(dot(S, S)), lim = C->mu * deep; if (sl > 1e-9f) X[k] -= S * (sl < lim ? 1 : lim / sl);
     }

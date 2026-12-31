@@ -69,12 +69,13 @@ const install = () => {
       const t0 = G.gt; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', bubbles: true })); need(until(() => s().k === 1, 150, tick()), 'F held, and it went on all the same'); document.dispatchEvent(new KeyboardEvent('keyup', { key: 'f', code: 'KeyF', bubbles: true })); need(F().cut && !shared.handsFull, 'held past, and it is not how it should be'); note('and held past in ' + (G.gt - t0).toFixed(1) + ' s');
     },
     // HIS CALLS: up on the wing, an arrow on one of them, worth more than any other
+    // (the one that is to get away is kept on his feet: their own grenades kill some of them round a hero who stands still)
     calls(){
       T.start('finding-day', 1); need(until(() => R() && R().pose === 'sit' && R().y > 3.6, 60 * 12, tick()), 'he never got up on the wing');
       const all = tick(() => { put(-6.4, 11.5); }); need(until(() => S().n > 0 && S().e, 60 * 30, all), 'he called nobody'); need(until(() => S().arrow && S().arrow.visible, 60, all), 'no arrow');
       const e = S().e, other = live().find(q => q !== e && q.type === e.type && q.state !== 'spawn'); const drop = (q) => { q.hp = q.maxHp = 900; q.openUntil = 0; const h = q.hp; hit(q, 20, 0); return h - q.hp; };
       const a = drop(e), b = other ? drop(other) : 20; need(a > b * 1.4, 'a blow on the one he called does ' + a.toFixed(0) + ', on another ' + b.toFixed(0)); note('x' + (a / b).toFixed(1)); hit(e, 9999, 0); need(until(() => S().got === 1, 120, all), 'it was not counted');
-      const n0 = S().n; need(until(() => S().n > n0 && S().e, 60 * 20, all), 'he called one, and no more'); const late = S().late; need(until(() => S().late > late || !S().e, 60 * 14, all), 'the arrow never goes'); need(S().got === 1, 'the one that got away was counted');
+      const n0 = S().n; need(until(() => S().n > n0 && S().e, 60 * 20, all), 'he called one, and no more'); const late = S().late; need(until(() => S().late > late || !S().e, 60 * 14, () => { all(); if (S().e) S().e.hp = S().e.maxHp; }), 'the arrow never goes'); need(S().got === 1, 'the one that got away was counted');
       over(1, 'the ship never started', () => { put(-6.4, 11.5); for (const q of live()) if (q.state !== 'spawn' && (q.spotT > G.gt || Math.random() < 0.02)) hit(q, 9999, 0); }); note(S() && M().i === 2 ? '' : ''); step(200, tick()); said(/\d+ of|All of|every|ALL|of \d+/i, 'he did not keep score');
     },
     // THE BREAKER: shut it can't be hurt, his three knocks come before every slam, and open it can

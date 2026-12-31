@@ -61,7 +61,7 @@ try {
   // the records: a swing, a leap, a Push and a hit taken give them no field they didn't have
   const had = await page.evaluate(() => (window.__had = Object.fromEntries(['player', 'G', 'shared'].map(n => [n, new Set(Object.keys(GAME[n]))])), __had.player.size));
   must(had > 400, `the hero's record has all its fields from the start (${had})`);
-  for (const k of ['w', ' ', 'q']) await page.keyboard.press(k, { delay: 300 });
+  for (const k of ['w', ' ', 'f']) await page.keyboard.press(k, { delay: 300 });
   for (let i = 0; i < 3; i++){ await page.mouse.click(240, 135); await page.waitForTimeout(400); }
   await page.evaluate(() => { const e = GAME.enemies[0]; GAME.hurtPlayer(5, e ? e.group.position : null); }); await page.waitForTimeout(3000);
   const more = await page.evaluate(() => Object.entries(__had).flatMap(([n, s]) => Object.keys(GAME[n]).filter(k => !s.has(k)).map(k => n + '.' + k)));

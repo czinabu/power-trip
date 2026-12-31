@@ -132,7 +132,7 @@ const BUCKET = 8, BUCKET_CAP = 12, BUCKET_FROM = 400;
 let buckets = null;
 function bucketSolids(){
   const hx = nav.half, hz = nav.halfZ, bn = Math.ceil(hx * 2 / BUCKET), bz = Math.ceil(hz * 2 / BUCKET);
-  const b = { n: bn, nz: bz, cells: Array.from({ length: bn * bz }, () => []) };
+  const b = { n: bn, nz: bz, cells: Array.from({ length: bn * bz }, () => []), sea: solids.find(c => c.water) };   // (sea: a country that is mostly water, and nobody walks out onto it: data/zone-vell.js)
   for (const c of solids){
     if (c.y0) continue;   // (climbable steps too: the ground's height, nav.top, is read through the buckets)
     const ex = (c.box ? c.hx : c.r) + BUCKET_CAP, ez = (c.box ? c.hz : c.r) + BUCKET_CAP;
@@ -148,7 +148,7 @@ const bucketAt = (x, z) => {
 };
 function clearanceBucketed(x, z){
   const cell = bucketAt(x, z);
-  if (!cell) return 0;
+  if (!cell || buckets.sea && buckets.sea.water(x, z)) return 0;
   let best = BUCKET_CAP;
   for (const c of cell){
     if (c.climbable) continue;

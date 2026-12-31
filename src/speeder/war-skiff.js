@@ -8,7 +8,9 @@
 
 import * as THREE from 'three';
 import { G, player, shared, enemies } from '../state.js';
-import { WARSKIFF as K, RAIDER } from '../data/raiders.js';
+import { WARSKIFF, RAIDER as LAND } from '../data/raiders.js';
+import { SEA_RAIDER, SEA_RIDE, SEA_SKIFF } from '../data/sea-ride.js';
+import { afloat, rideSolids, rideY } from './water.js';
 import { FREE } from '../data/free-ride.js';
 import { DRIVE } from '../data/speeder.js';
 import { D, riding } from './state.js';
@@ -23,6 +25,7 @@ import { playerPos } from '../player/helpers.js';
 import { heroesHere } from '../player/players.js';
 import { collideSolids, groundAt, segBlockedBySolids } from '../world/collision.js';
 import { layTrail, breakTrail } from '../fx/trails.js';
+import { layWake } from '../fx/wake.js';
 import { clamp, rand, V3, wrapAngle } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { explosion, groundRing } from '../fx/ink.js';
@@ -31,9 +34,10 @@ import { S } from '../audio/sfx.js';
 
 const decks = new Map(), _b = { x: 0, y: 0, z: 0 }, _v = new THREE.Vector3(), r2 = n => Math.round(n * 100) / 100;
 const OFF = { ragdoll: 1, knockdown: 1, grasped: 1, fade: 1, getup: 1, yield: 1, spared: 1 };
-let ids = 0;
+let ids = 0, K = WARSKIFF, RAIDER = LAND; const tune = () => { const w = afloat(); K = w ? SEA_SKIFF : WARSKIFF; RAIDER = w ? SEA_RAIDER : LAND; };   // (on Vell it is a patrol boat)
 function newDeck(id, x, z, yaw, net = false){
-  const W = { id, net, b: makeBike('skiff'), home: shared.arenaGroup, x, y: groundAt(x, z, 6), z, yaw, vx: Math.sin(yaw) * 15, vz: Math.cos(yaw) * 15, vy: 0, roll: 0, rock: 0, side: Math.random() < 0.5 ? -1 : 1, t: rand(0, 9),
+  tune();
+  const W = { id, net, b: makeBike(K.bike || 'skiff'), home: shared.arenaGroup, x, y: rideY(x, z, 6), z, yaw, vx: Math.sin(yaw) * 15, vz: Math.cos(yaw) * 15, vy: 0, roll: 0, rock: 0, side: Math.random() < 0.5 ? -1 : 1, t: rand(0, 9),
     crew: [], gunT: rand(3, 5), shot: null, shots: 0, route: null, at: 0, gone: false, sunk: false, fall: 0, boom: 0, k: 0, who: 'skiff' + id, away: false, bored: 0, bumped: 0 };
   shared.arenaGroup.add(W.b.g); decks.set(id, W); show(W, 0); return W;
 }
@@ -42,7 +46,7 @@ function aboard(e, W, i){
   e.group.rotation.order = 'YXZ'; e.home = null; e.wayBusy = false; e.state = 'chase'; e.st = 0; W.crew.push(e); stand(e, W, 0, null); return e;
 }
 /* one of them, at (x, z). Gives back its men. route: a trail to run down, as one of a fleet */
-export function sendSkiff(x, z, yaw, { route = null, men = K.crew.length } = {}){
+export function sendSkiff(x, z, yaw, { route = null, men = WARSKIFF.crew.length } = {}){
   const W = newDeck(++ids, x, z, yaw), out = []; W.route = route;
   for (let i = 0; i < men; i++){
     spawnEnemy(i ? 'blaster' : 'officer', V3(x, 0, z), { plain: true, quiet: true, foot: true }); const e = enemies[enemies.length - 1];
@@ -100,7 +104,7 @@ function fly(W, men, dt){
   const k = 1 - Math.exp(-ease * dt); W.vx += (wx - W.vx) * k; W.vz += (wz - W.vz) * k;
   const n = Math.max(1, Math.ceil(Math.hypot(W.vx, W.vz) * dt / 1)), h = dt / n, H = shared.arenaHalf - 7, HZ = shared.arenaHalfZ - 7;
   for (let i = 0; i < n; i++){
-    _b.x = clamp(W.x + W.vx * h, -H, H); _b.y = W.y; _b.z = clamp(W.z + W.vz * h, -HZ, HZ); const x = _b.x, z = _b.z, g = collideSolids(_b, K.r, true, FREE.step), px = _b.x - x, pz = _b.z - z, d = Math.hypot(px, pz);
+    _b.x = clamp(W.x + W.vx * h, -H, H); _b.y = W.y; _b.z = clamp(W.z + W.vz * h, -HZ, HZ); const x = _b.x, z = _b.z, g = rideSolids(_b, K.r, FREE.step, W.x, W.z), px = _b.x - x, pz = _b.z - z, d = Math.hypot(px, pz);
     if (d > 1e-4){ const nx = px / d, nz = pz / d, into = -(W.vx * nx + W.vz * nz); if (into > 0){ W.vx += nx * into; W.vz += nz * into; } }
     W.x = _b.x; W.z = _b.z; W.vy -= FREE.g * h; W.y += W.vy * h; if (W.y <= g){ W.vy = 0; W.y = g; }
   }
@@ -108,7 +112,7 @@ function fly(W, men, dt){
   const G0 = K.gun, d = Math.hypot(hp.x - W.x, hp.z - W.z);
   if (!W.away && !inTown && !men[0].aiHold && (W.gunT -= dt) <= 0 && d < G0.from && d > 9){ W.gunT = rand(...G0.every); W.shots++; W.aim = [hp.x + hv.x * G0.tell * G0.lead, hp.z + hv.z * G0.tell * G0.lead]; lob(W); }
 }
-function lob(W){ const [x, z] = W.aim, y = groundAt(x, z, 6); W.shot = { x, y, z, t: K.gun.tell }; groundRing(V3(x, y, z), 0xff5a3a, K.gun.r, K.gun.tell, 1, { r0: K.gun.r * 2 }); S.pin(W.b.g.position); }
+function lob(W){ const [x, z] = W.aim, y = rideY(x, z, 6); W.shot = { x, y, z, t: K.gun.tell }; groundRing(V3(x, y, z), 0xff5a3a, K.gun.r, K.gun.tell, 1, { r0: K.gun.r * 2 }); S.pin(W.b.g.position); }
 function shell(W, dt){
   const s = W.shot; if (!s) return; if (s.t > 0.35 && s.t - dt <= 0.35) S.boom(W.b.g.position, 0.6);
   if ((s.t -= dt) > 0){ if (Math.random() < dt * 40) burst(_v.set(s.x + rand(-1, 1) * K.gun.r, s.y + 0.2, s.z + rand(-1, 1) * K.gun.r), 0xff7a4a, 1, 1, 2, 0.5); return; }
@@ -117,8 +121,8 @@ function shell(W, dt){
 }
 // hull to hull: it is the heavier, and it rocks (on the screen whose hero it is)
 function hull(W){
-  const V = D.free; if (!V || !riding() || Math.abs(V.y - W.y) > 1.6) return;
-  const s = Math.sin(W.yaw), c = Math.cos(W.yaw), dx = V.x - W.x, dz = V.z - W.z, a = dx * s + dz * c, x = dx * c - dz * s, need = K.half + FREE.r; if (Math.abs(a) > K.long || Math.abs(x) > need) return;
+  const V = D.free; if (!V || !riding() || Math.abs(V.y - W.y) > (afloat() ? 3 : 1.6)) return;
+  const s = Math.sin(W.yaw), c = Math.cos(W.yaw), dx = V.x - W.x, dz = V.z - W.z, a = dx * s + dz * c, x = dx * c - dz * s, need = K.half + (afloat() ? SEA_RIDE.r : FREE.r); if (Math.abs(a) > K.long || Math.abs(x) > need) return;
   const side = Math.sign(x) || 1, into = -((V.vx - W.vx) * c - (V.vz - W.vz) * s) * side; V.x += c * side * (need - Math.abs(x)); V.z -= s * side * (need - Math.abs(x));
   if (into > 0){ V.vx += c * side * (into + 3); V.vz -= s * side * (into + 3); }
   if (into < 7 || G.gt - W.bumped < 0.8) return;
@@ -128,7 +132,8 @@ function hull(W){
 function show(W, dt){
   const v = Math.hypot(W.vx, W.vz), to = v > 2 ? Math.atan2(W.vx, W.vz) : W.yaw, turn = W.net ? 0 : wrapAngle(to - W.yaw) * (1 - Math.exp(-K.yaw * dt)); W.yaw = wrapAngle(W.yaw + turn);
   if (!W.net && dt > 0) W.roll += (clamp(-turn / dt * 0.22, -0.24, 0.24) + W.rock - W.roll) * (1 - Math.exp(-4 * dt)); W.rock *= Math.exp(-2.4 * dt);
-  const g = W.b.g; g.position.set(W.x, W.y + DRIVE.hover + 0.35 + Math.sin(W.t * 1.7) * 0.12 - W.fall, W.z); g.rotation.set(W.tip || 0, W.yaw, W.roll); W.b.step(W.t, W.gone ? 0.1 : 0.35 + v / 60);
+  const g = W.b.g; const sea = afloat(); if (sea){ const s = Math.sin(W.yaw) * 5, c = Math.cos(W.yaw) * 5; W.pit = (W.pit || 0) + (Math.atan2(rideY(W.x - s, W.z - c) - rideY(W.x + s, W.z + c), 10) - (W.pit || 0)) * (1 - Math.exp(-6 * dt)); }
+  g.position.set(W.x, W.y + (sea ? 0 : DRIVE.hover + 0.35) + Math.sin(W.t * 1.7) * 0.12 - W.fall, W.z); g.rotation.set((W.tip || 0) + (sea ? W.pit : 0), W.yaw, W.roll); W.b.step(W.t, W.gone ? 0.1 : 0.35 + v / 60);
 }
 /* it goes down: into the red under the salt (`sunk`: game/salt-crust.js holds the hole), or with nobody at the wheel */
 export function loseSkiff(W, sunk = false){ if (W.gone) return; W.gone = true; W.sunk = sunk; W.boom = sunk ? 1.1 : 0.2; W.k = 0; W.t0 = 0; W.shot = null; breakTrail(W.who); S.boom(W.b.g.position, 1); }
@@ -140,13 +145,14 @@ function lost(W, dt){
 }
 /* once a frame (speeder/raiders.js updateRaids) */
 export function updateSkiffs(dt){
+  tune();
   for (const W of [...decks.values()]){
     if (W.home !== shared.arenaGroup){ W.b.drop(); decks.delete(W.id); continue; }
     if (!(dt > 0)) continue; W.t += dt;
     if (W.gone){ lost(W, dt); if (decks.has(W.id)) show(W, dt); continue; }
     const men = manned(W); if (!men.length){ W.none = (W.none || 0) + dt; if (W.none > (W.net ? 0.4 : 0)){ if (W.crew.length && W.crew.every(e => e.let)) { W.b.drop(); breakTrail(W.who); decks.delete(W.id); } else loseSkiff(W); } else if (W.net) show(W, dt); continue; } W.none = 0;
     if (W.net) follow(W, dt); else fly(W, men, dt);
-    shell(W, dt); hull(W); show(W, dt); layTrail(W.who, W.x, W.y, W.z, 1);
+    shell(W, dt); hull(W); show(W, dt); if (afloat()) layWake(W.who, W.x, W.z, W.yaw, Math.hypot(W.vx, W.vz), 3); else layTrail(W.who, W.x, W.y, W.z, 1);
   }
 }
 // let go, a long way off (enemies/cleanup.js): not a wreck

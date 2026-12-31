@@ -358,6 +358,7 @@ import { keshCanyons } from './worlds-kesh.js';
 import { kheldarNight } from './worlds-kheldar.js';
 import { thaneForest } from './worlds-thane.js';
 import { tessarilWell } from './worlds-tessaril.js';
+import { vellSea } from './worlds-vell.js';
 import { FLATS_WORLDS } from './worlds-flats.js';   // the salt flats of Orvane: the Mandalorian's prologue
 export const MISSION_WORLDS = {
   ...FLATS_WORLDS,
@@ -1733,5 +1734,6 @@ ZONE_WORLDS.zoKesh = keshCanyons(MISSION_WORLDS.canyon, MISSION_WORLDS.outpost);
 ZONE_WORLDS.zoKheldar = kheldarNight(MISSION_WORLDS.pursuit, MISSION_WORLDS.outpost);   // (the port at two in the morning, all of it)
 ZONE_WORLDS.zoThane = thaneForest(MISSION_WORLDS.holdfast, MISSION_WORLDS.outpost);   // (the holdfast's cedars, all the way up)
 ZONE_WORLDS.zoTessaril = tessarilWell(MISSION_WORLDS.pens, MISSION_WORLDS.outpost);   // (the prison moon, all of it)
+ZONE_WORLDS.zoVell = vellSea(MISSION_WORLDS.barge, MISSION_WORLDS.outpost);   // (the storm sea round the prison barge, by day)
 // how big each world is: the land past its edge, in metres (data/scale.js)
 for (const W of [WORLD_DIRECTIONS.worlds, TRAINING_WORLDS, MISSION_WORLDS, BATTLE_WORLDS, HUB_WORLDS, COVERT_WORLDS, ZONE_WORLDS]) grow(W);

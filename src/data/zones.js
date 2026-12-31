@@ -28,6 +28,7 @@ import { THANE_QUESTS, AFTER as THANE_AFTER } from './thane-quests.js';
 import { THANE_LIFE, SIZE as THANE_SIZE } from './zone-thane.js';
 import { TESSARIL_LIFE, SIZE as TESSARIL_SIZE } from './zone-tessaril.js';
 import { TESSARIL_QUESTS, AFTER as TESSARIL_AFTER } from './tessaril-quests.js';
+import { VELL_LIFE, SIZE as VELL_SIZE } from './zone-vell.js';
 import { KESH_QUESTS, AFTER as KESH_AFTER } from './kesh-quests.js';
 import { ORVANE_LIFE, SPEEDER_AT, SIZE as ORVANE_SIZE } from './zone-orvane.js';
 import { CHOIR, PIRATES, PURGE, TRAPPERS, TURNED } from './factions.js';
@@ -385,6 +386,51 @@ export const ZONES = {
       { id: 'pens', name: 'THE OLD PENS', x: 0, z: -180, district: 'pens' },
       { id: 'fallen', name: 'THE TOP OF THE SLIDE', x: -196, z: -168, district: 'fallen' },
       { id: 'stones', name: 'THE NUMBERED STONES', x: -178, z: 40, district: 'stones' },
+    ],
+  },
+  // VELL, THE STORM SEA (world/zones/vell-plan.js): open water with real waves on it, crossed in a boat of your own; a prison ship at anchor in the
+  // middle of it; and one wave far bigger than the rest that crosses the whole of it every few minutes. Every place has a height, and the sea has one
+  // too, which moves (data/zone-vell.js).
+  vell: {
+    name: 'THE STORM SEA OF VELL', place: 'VELL', short: 'THE STORM SEA',
+    blurb: 'Real waves, your own boat, and a prison ship at anchor in the middle. Every few minutes one wave goes by that is taller than the ship.',
+    opensAfter: 'exegol',
+    size: VELL_SIZE, chunk: 48, seed: 7307, far: true, life: VELL_LIFE,
+    level: { name: 'OPEN ZONE — THE STORM SEA OF VELL', sub: 'Take a boat. Point your nose at the big one. The shuttle takes you home.', arena: VELL_SIZE, layout: 'zoVell', waves: [], hazards: {} },
+    spawn: [-60, 343.6, Math.PI], speeder: [-33.2, 416, Math.PI],
+    // (the first that fits is where you are: the places first, then the water between them)
+    districts: [
+      { id: 'landing', name: 'TULL\'S LANDING', kicker: 'SOUTH', x0: -124, z0: 316, x1: 4, z1: 436,
+        line: 'Thirteen roofs with stones on them, and a bell. Everybody here can sail, and nobody is allowed to.' },
+      { id: 'gallows', name: 'THE GALLOWS', kicker: 'AT ANCHOR', x0: -46, z0: -118, x1: 46, z1: 40,
+        line: 'Eleven hundred people, and one rail to hold on to.' },
+      { id: 'breakwater', name: 'THE BREAKWATER', kicker: 'NORTH', x0: -112, z0: -206, x1: 112, z1: -140,
+        line: 'They built a wall in the sea so that one ship could lie still. The sea has been thinking about it ever since.' },
+      { id: 'glass', name: 'THE GLASS', kicker: 'NORTH-EAST', x0: 270, z0: -312, x1: 350, z1: -226,
+        line: 'Where the Empire asks what the weather is going to do, and then tells it.' },
+      { id: 'darklight', name: 'THE DARK LIGHT', kicker: 'WEST', x0: -378, z0: 44, x1: -302, z1: 138,
+        line: 'Four hundred years it burned. The glass is still clean.' },
+      { id: 'teeth', name: 'THE TEETH', kicker: 'NORTH-WEST', x0: -384, z0: -340, x1: -196, z1: -226,
+        line: 'One hundred and six passengers, two hundred lamps, and nobody to light one.' },
+      { id: 'crown', name: 'THE CROWN', kicker: 'EAST', x0: 98, z0: 48, x1: 382, z1: 332,
+        line: 'Not on any chart of theirs. The wind goes over the top of it and does not look down.' },
+      { id: 'deep', name: 'THE OPEN SEA', kicker: 'NORTH', x0: -480, z0: -480, x1: 480, z1: -206,
+        line: 'This is where he comes from.' },
+      { id: 'west', name: 'THE WEST WATER', kicker: 'VELL', x0: -480, z0: -206, x1: -112, z1: 480,
+        line: 'Hills of it, one behind another, all of them going the other way.' },
+      { id: 'east', name: 'THE EAST WATER', kicker: 'VELL', x0: 112, z0: -206, x1: 480, z1: 480,
+        line: 'There is a road out here. It is only that nobody can see it but the pilots.' },
+      { id: 'roads', name: 'GALLOWS ROADS', kicker: 'VELL', x0: -480, z0: -480, x1: 480, z1: 480,
+        line: 'You can see her lights from here. She was put where everybody could.' },
+    ],
+    waystones: [
+      { id: 'landing', name: 'TULL\'S LANDING', x: -62, z: 351.4, district: 'landing', gate: true },
+      { id: 'quay', name: 'THE QUAY', x: -20, z: 393, district: 'landing' },
+      { id: 'breakwater', name: 'THE BREAKWATER', x: -56, z: -174, district: 'breakwater' },
+      { id: 'glass', name: 'THE GLASS', x: 291, z: -259, district: 'glass' },
+      { id: 'darklight', name: 'THE DARK LIGHT', x: -360, z: 98, district: 'darklight' },
+      { id: 'teeth', name: 'THE MERIDIAN HONOUR', x: -290, z: -279, district: 'teeth' },
+      { id: 'crown', name: 'THE CROWN', x: 233, z: 263, district: 'crown' },
     ],
   },
 };

@@ -7,7 +7,9 @@
 
 import * as THREE from 'three';
 import { G, player, shared, enemies } from '../state.js';
-import { RAIDER } from '../data/raiders.js';
+import { RAIDER as LAND } from '../data/raiders.js';
+import { SEA_RAIDER } from '../data/sea-ride.js';
+import { afloat, rideSolids, rideY } from './water.js';
 import { FREE } from '../data/free-ride.js';
 import { DRIVE } from '../data/speeder.js';
 import { D } from './state.js';
@@ -21,7 +23,8 @@ import { heroFor } from '../enemies/targets.js';
 import { hurtPlayer } from '../player/damage.js';
 import { playerPos } from '../player/helpers.js';
 import { collideSolids, groundAt, segBlockedBySolids } from '../world/collision.js';
-import { layTrail, breakTrail } from '../fx/trails.js';
+import { layTrail as cut, breakTrail } from '../fx/trails.js';
+import { layWake } from '../fx/wake.js';
 import { clamp, rand, V3, wrapAngle } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { explosion } from '../fx/ink.js';
@@ -32,18 +35,21 @@ import { sendSkiff, handStep, updateSkiffs, handSaid, handHeard, handPuppet } fr
 
 const ROLES = ['gun', 'ram', 'boss'], wrecks = [], _b = { x: 0, y: 0, z: 0 }, _v = new THREE.Vector3(), r2 = n => Math.round(n * 100) / 100;
 const OFF = { ragdoll: 1, knockdown: 1, grasped: 1, fade: 1, getup: 1, yield: 1, spared: 1 };
+let RAIDER = LAND; const tune = () => { RAIDER = afloat() ? SEA_RAIDER : LAND; }, lift = () => afloat() ? 0 : DRIVE.hover;
+const layTrail = (who, x, y, z, k, R) => { if (!RAIDER.sea) cut(who, x, y, z, k); else if (y - rideY(x, z) < 0.3) layWake(who, x, z, R.yaw, Math.hypot(R.vx, R.vz), 1.4); };
 export const raiding = e => !!(e && e.raid && !e.dead);
 
 /* ---------- getting on ---------- */
 function mount(e, role, x, z, yaw){
-  const K = RAIDER[role], R = e.raid = { role, b: makeBike(K.bike), who: 'raid' + e.nid, x, y: groundAt(x, z, 6), z, yaw, vx: Math.sin(yaw) * 20, vz: Math.cos(yaw) * 20, vy: 0, roll: 0, t: rand(0, 9), cd: rand(1, 2.4), side: Math.random() < 0.5 ? -1 : 1,
+  tune();
+  const K = RAIDER[role], R = e.raid = { role, b: makeBike(K.bike), who: 'raid' + e.nid, x, y: rideY(x, z, 6), z, yaw, vx: Math.sin(yaw) * 20, vz: Math.cos(yaw) * 20, vy: 0, roll: 0, t: rand(0, 9), cd: rand(1, 2.4), side: Math.random() < 0.5 ? -1 : 1,
     tell: 0, striking: false, hit: 0, touched: 0, left: 0, gapT: 0, bored: 0, away: false };
   shared.arenaGroup.add(R.b.g); e.group.rotation.order = 'YXZ'; e.home = null; e.wayBusy = false;
   e.state = 'chase'; e.st = 0; place(e, R, 0, null); return e;
 }
 /* one of them, at (x, z), as whichever troops this arena sends. role: gun, ram or boss */
 export function sendRaider(role, x, z, yaw){
-  spawnEnemy(RAIDER[role].type, V3(x, 0, z), { plain: true, quiet: true });
+  tune(); spawnEnemy(RAIDER[role].type, V3(x, 0, z), { plain: true, quiet: true });
   return mount(enemies[enemies.length - 1], role, x, z, yaw);
 }
 /* a band of them, from [x, z], riding toward (tx, tz) */
@@ -102,7 +108,7 @@ export function raiderStep(e, dt){
     R.tell = 1; R.wait = K.tell; S.pin(e.group.position); tellFx('dodge', hp, 3, K.tell); } }
   else shoot(e, R, K, p, d, dt);
   place(e, R, dt, R.away ? null : hp, R.tell && R.role === 'ram' ? Math.atan2(ux, uz) : null);
-  layTrail(R.who, R.x, R.y, R.z, clamp(Math.hypot(R.vx, R.vz) / 14, 0.25, 0.8));
+  layTrail(R.who, R.x, R.y, R.z, clamp(Math.hypot(R.vx, R.vz) / 14, 0.25, 0.8), R);
   return true;
 }
 function shoot(e, R, K, hp, d, dt){
@@ -115,7 +121,7 @@ function shoot(e, R, K, hp, d, dt){
 function move(e, R, dt){
   const n = Math.max(1, Math.ceil(Math.hypot(R.vx, R.vz) * dt / 0.8)), h = dt / n, H = shared.arenaHalf - 4, HZ = shared.arenaHalfZ - 4;
   for (let i = 0; i < n; i++){
-    _b.x = clamp(R.x + R.vx * h, -H, H); _b.y = R.y; _b.z = clamp(R.z + R.vz * h, -HZ, HZ); const x = _b.x, z = _b.z, g = collideSolids(_b, FREE.r, true, FREE.step), px = _b.x - x, pz = _b.z - z, d = Math.hypot(px, pz);
+    _b.x = clamp(R.x + R.vx * h, -H, H); _b.y = R.y; _b.z = clamp(R.z + R.vz * h, -HZ, HZ); const x = _b.x, z = _b.z, g = rideSolids(_b, RAIDER.sea ? 1.3 : FREE.r, RAIDER.sea ? 0.3 : FREE.step, R.x, R.z), px = _b.x - x, pz = _b.z - z, d = Math.hypot(px, pz);
     if (d > 1e-4){
       const nx = px / d, nz = pz / d, into = -(R.vx * nx + R.vz * nz), s = Math.sign(R.vx * -nz + R.vz * nx) || 1;
       if (into > RAIDER.wreck && R.striking) return false;   // (only one who has thrown himself at you: the rest see it coming)
@@ -143,8 +149,10 @@ function place(e, R, dt, tgt, face = null){
   R.yaw = wrapAngle(R.yaw + turn); if (dt > 0) R.roll += (clamp(-turn / dt * 0.4, -0.7, 0.7) * clamp(v / 16, 0, 1) - R.roll) * (1 - Math.exp(-7 * dt));
   sit(e, R, dt, tgt, v);
 }
+// (a boat noses up a sea and down the back of it)
+function pitchOf(R, dt){ const s = Math.sin(R.yaw) * 2.4, c = Math.cos(R.yaw) * 2.4; R.pit = (R.pit || 0) + (Math.atan2(rideY(R.x - s, R.z - c) - rideY(R.x + s, R.z + c), 4.8) - (R.pit || 0)) * (1 - Math.exp(-9 * dt)); return R.pit; }
 function sit(e, R, dt, tgt, v){
-  const b = R.b; b.g.position.set(R.x, R.y + DRIVE.hover + Math.sin(R.t * 5.1) * DRIVE.bob, R.z); b.g.rotation.set(-R.vy * 0.02, R.yaw, R.roll); b.step(R.t, R.tell || R.striking ? 1.2 : clamp(0.25 + v / 50, 0.25, 0.9));
+  const b = R.b; b.g.position.set(R.x, R.y + lift() + Math.sin(R.t * 5.1) * DRIVE.bob, R.z); b.g.rotation.set(RAIDER.sea ? pitchOf(R, dt) : -R.vy * 0.02, R.yaw, R.roll); b.step(R.t, R.tell || R.striking ? 1.2 : clamp(0.25 + v / 50, 0.25, 0.9));
   if (R.tell && Math.random() < dt * 20) burst(_v.set(R.x + Math.sin(R.yaw) * 1.6, R.y + 1, R.z + Math.cos(R.yaw) * 1.6), 0xff6a3a, 1, 1, 1, 0.5);
   seatFoe(e, R, b, R.yaw, dt, tgt);
 }
@@ -156,12 +164,12 @@ function thrown(e, now = false){
 }
 /* once a frame (main.js): the speeders with nobody on them */
 export function updateRaids(dt){
-  updateSkiffs(dt);
+  tune(); updateSkiffs(dt);
   for (let i = wrecks.length - 1; i >= 0; i--){
     const w = wrecks[i]; if (w.home !== shared.arenaGroup){ w.b.drop(); wrecks.splice(i, 1); continue; }
-    w.t += dt; const f = Math.exp(-0.9 * dt); w.vx *= f; w.vz *= f; w.x += w.vx * dt; w.z += w.vz * dt; w.vy -= 20 * dt; w.y += w.vy * dt; const g = groundAt(w.x, w.z, w.y + 1);
-    if (w.y < g){ w.y = g; w.vy = Math.abs(w.vy) * 0.42; burst(w.b.g.position, 0xffb060, 3, 5, 3, 0.6); }
-    w.roll += w.spin * dt; w.b.g.position.set(w.x, w.y + 0.45, w.z); w.b.g.rotation.set(-w.t * 1.6, w.yaw, w.roll); if (Math.random() < dt * 30) burst(w.b.g.position, 0x3a3436, 1, 1, 2, 1.4);
+    w.t += dt; const f = Math.exp(-0.9 * dt); w.vx *= f; w.vz *= f; w.x += w.vx * dt; w.z += w.vz * dt; w.vy -= 20 * dt; w.y += w.vy * dt; const g = rideY(w.x, w.z, w.y + 1);
+    if (w.y < g){ w.y = g; w.vy = Math.abs(w.vy) * (RAIDER.sea ? 0.2 : 0.42); burst(w.b.g.position, RAIDER.sea ? 0xe6eeee : 0xffb060, 3, 5, 3, 0.6); }
+    w.roll += w.spin * dt; w.b.g.position.set(w.x, w.y + (RAIDER.sea ? 0 : 0.45), w.z); w.b.g.rotation.set(-w.t * 1.6, w.yaw, w.roll); if (Math.random() < dt * 30) burst(w.b.g.position, 0x3a3436, 1, 1, 2, 1.4);
     if (w.t < w.boom) continue;
     const p = V3(w.x, w.y + 0.6, w.z), q = playerPos(); explosion(p, 3, false); S.boom(p, 0.75); burst(p, 0xff9a40, 12, 9, 6, 1.1); G.shake = Math.max(G.shake, clamp(0.5 - Math.hypot(q.x - p.x, q.z - p.z) * 0.015, 0, 0.45));
     w.b.drop(); wrecks.splice(i, 1);
@@ -182,5 +190,5 @@ export function raidPuppet(e, dt){
   R.t += dt; const k = 1 - Math.exp(-14 * dt), x = R.x, z = R.z; R.x += (w[1] - R.x) * k; R.y += (w[2] - R.y) * k; R.z += (w[3] - R.z) * k; R.yaw = wrapAngle(R.yaw + wrapAngle(w[4] - R.yaw) * k); R.roll += (w[5] - R.roll) * k;
   if (dt > 0){ R.vx += ((R.x - x) / dt - R.vx) * k; R.vz += ((R.z - z) / dt - R.vz) * k; }
   if (R.striking) touch(e);
-  const h = heroFor(e); sit(e, R, dt, h && h.pos, Math.hypot(R.vx, R.vz)); layTrail(R.who, R.x, R.y, R.z, clamp(Math.hypot(R.vx, R.vz) / 14, 0.25, 0.8)); return true;
+  const h = heroFor(e); sit(e, R, dt, h && h.pos, Math.hypot(R.vx, R.vz)); layTrail(R.who, R.x, R.y, R.z, clamp(Math.hypot(R.vx, R.vz) / 14, 0.25, 0.8), R); return true;
 }

@@ -2,7 +2,7 @@
 // CROSSED OUT, chapter 12: WHOEVER STAYS (src/game/whoever-stays.js, src/data/whoever-stays.js), on the BUILT game stepped by hand with the
 // drawing off:
 //   stays   played through in the campaign, after GO BACK: what One asks of three of them, the list, One beaten, the ship gone, the lamp, and
-//           the last page there is
+//           on to The Black Ships
 //   duel    the duel by itself: One goes to whoever is farthest, stood by and not
 //   other   again with Tove gone, the clerk at his desk and Bex taught
 //   past    each part by itself, SKIP OBJECTIVE out of each, and nothing of it left in another mission (nor in Seven, the same rooms)
@@ -66,8 +66,7 @@ const install = () => {
     stays(){
       here(); at(0, 0, 30); GAME.skipObjective(); at(1, 0, -11); GAME.skipObjective(); at(2, 0, -20.5); GAME.skipObjective(); onward(7, 'quiet-house'); for (let k = 0; k < 5; k++){ at(k); step(20); GAME.skipObjective(); step(5); } onward(8, 'keeper'); for (let k = 0; k < 3; k++){ at(k); step(20); GAME.skipObjective(); step(5); } onward(9, 'empires-count'); for (let k = 0; k < 4; k++){ at(k); step(20); GAME.skipObjective(); step(5); } onward(10, 'night-vael-came'); for (let k = 0; k < 4; k++){ at(k); step(20); GAME.skipObjective(); step(5); } onward(11, 'thirtieth-night'); for (let k = 0; k < 4; k++){ at(k); step(20); GAME.skipObjective(); step(5); } onward(12, 'whoever-stays');
       trials(); beaten(); night();
-      need(until(() => card() && /To be continued/i.test(card().textContent), 60 * 120, () => { tidy(); shut(); if (card() && !/To be continued/i.test(card().textContent)) go(); if (GAME.calmTarget()){ const c = GAME.calmTarget(); T.walk(c.x, c.z, 6, 0.5); } }), 'no last page: ' + shared.levelPhase + ' ' + G.chapter);
-      const S = GAME.six.saved(); need(S && S.tale === 'six' && S.closed && GAME.six.over(), 'its save'); go(); step(30); need(G.mode === 'menu', 'the way out goes nowhere: ' + G.mode);
+      onward(13, 'black-ships');
     },
     // the duel by itself: whoever One goes to, stood by and not; and One's own blade is red
     duel(){

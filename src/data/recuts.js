@@ -150,6 +150,12 @@ RECUTS['empires-count'] = { ...RECUTS.seven, look: { ...RECUTS.seven.look, fog: 
   grade: { sat: 0.96, contrast: 1.08, shadow: 0xdcdcec, high: 0xfff4ea } } };
 // (late in the same kind of day, with the sun coming in low at the gate. Chapter 12: data/whoever-stays.js)
 RECUTS['whoever-stays'] = { ...RECUTS['empires-count'], look: { ...RECUTS['empires-count'].look, light: { ...RECUTS['empires-count'].look.light, sun: 0xffd8b4, sunI: 1.9, dir: [-34, 22, -6], fill: 1.5 }, grade: { sat: 1.0, contrast: 1.08, shadow: 0xd8d4ec, high: 0xffeed8 } } };
+// (the ash road by night, lit by the river and by whatever is over it. Chapter 13: data/black-ships.js)
+RECUTS['black-ships'] = { ...RECUTS['ash-road'], look: { ...RECUTS['ash-road'].look,
+  sky: { painted: true, top: 0x0c0a20, mid: 0x2a1a3c, horizon: 0x7a3440, below: 0x3a1c28, bands: 16, stars: 260, streaks: { color: 0x5a3048, count: 14 } },
+  fog: 0x2e1e34, fogStart: 0.6, fogEnd: 2.8, haze: { len: 150, max: 0.6 },
+  light: { sun: 0x9aa4e8, sunI: 1.25, dir: [-26, 40, 18], hemiSky: 0x7c78c0, hemiGround: 0xa0503c, fill: 1.25, rim: 0xff7a48, rimI: 0.9 },
+  grade: { sat: 1.02, contrast: 1.06, shadow: 0xd0ccf0, high: 0xffe8d4 } } };
 // (the next day, near dark: a low red sun through the trees, and the mist coming up out of the valley. Chapter 8: data/keeper.js)
 RECUTS.keeper = { ...RECUTS['quiet-house'], look: { ...RECUTS['quiet-house'].look, pal: { moss: 0x545a44 },
   sky: { painted: true, top: 0x3e4c74, mid: 0x9a7c8c, horizon: 0xf0a878, below: 0x7c7480, bands: 16, sun: { el: 0.1, color: 0xffc890, halo: 0xe88a5c, size: 26 }, streaks: { color: 0xe8b098, count: 16 } },

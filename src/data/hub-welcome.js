@@ -7,7 +7,8 @@
 // A hub's welcome:
 //   guide   the speaker's name (as the story writes it), over every line
 //   standIn someone else for it while the guide is away in this hero's own campaign: `next` lists the chapters it is so
-//           before (the one CONTINUE CAMPAIGN would play), and the rest replaces the fields here
+//           before (the one CONTINUE CAMPAIGN would play), and the rest replaces the fields here · then: for when that one is
+//           gone as well (`place`: theirs, data/home-folk.js)
 //   hello   what they say on arriving (and on the card) · away: instead, to a hero visiting another's hub (a co-op guest) · guest: added for a
 //           co-op guest (the host picks the missions)
 //   places  the card's rows: [label, wing, station id, what it's for, (a guest's line instead)]. The station's own name and
@@ -24,7 +25,9 @@ export const WELCOME = {
     guide: 'DARTH VEXIS',
     // (he has gone to Exegol, and left you with the nine: chapter 12 of CROSSED OUT, data/whoever-stays.js)
     standIn: { next: [], place: 'vexis', guide: 'HARL',
-      hello: 'You\'re back! Everybody\'s in, I counted. I\'m doing the door until he comes home. Nobody\'s knocked.' },
+      hello: 'You\'re back! Everybody\'s in, I counted. I\'m doing the door until he comes home. Nobody\'s knocked.',
+      // (and then nobody is: chapter 13, data/black-ships.js)
+      then: { place: 'harl', guide: 'YOU', hello: 'There\'s nobody in. They\'re all on Exegol, and I\'ve come back to do the lamp.' } },
     hello: 'You are home. The fires are lit, and so is the lamp. Walk the house before you go out again. It likes to know who is in it.',
     away: 'You came with one of mine, so you may come in. Touch nothing that is chained, and do not wake the children.',
     guest: 'Whoever leads you chooses where you go. You go together, or not at all.',

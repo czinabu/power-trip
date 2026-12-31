@@ -21,5 +21,5 @@ import { buildQuietHouse } from './quiet-house.js';
 export const RECUT_BUILDERS = {
   'forest-shrine': buildShrine, 'ledger-child': buildLedgerYards, 'temple-droid': buildSunkenRoad,
   'relic-thief': buildSpiralMarket, 'drowned-holocron': buildDrownedDecks, 'grave-knight': buildKnightsGraves,
-  'long-trench': buildIceGorge, 'forge-rekindled': buildLavaIslands, 'wreckers-toll': buildBrokenHull, 'tavi-home': buildHillFarm, 'quiet-ship': buildQuietShip, 'other-door': buildOtherDoor, 'ash-road': buildAshRoad, 'seven': buildSeven, 'wardens-clerk': buildWardensClerk, 'tove': buildToveWreck, 'quiet-house': buildQuietHouse, 'keeper': buildQuietHouse, 'empires-count': buildSeven, 'whoever-stays': buildSeven,
+  'long-trench': buildIceGorge, 'forge-rekindled': buildLavaIslands, 'wreckers-toll': buildBrokenHull, 'tavi-home': buildHillFarm, 'quiet-ship': buildQuietShip, 'other-door': buildOtherDoor, 'ash-road': buildAshRoad, 'seven': buildSeven, 'wardens-clerk': buildWardensClerk, 'tove': buildToveWreck, 'quiet-house': buildQuietHouse, 'keeper': buildQuietHouse, 'empires-count': buildSeven, 'whoever-stays': buildSeven, 'black-ships': buildAshRoad,
 };

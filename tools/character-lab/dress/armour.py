@@ -17,6 +17,8 @@ FAR = dict(girthL=(27, 13), girthR=(27, 13), halfstrapa=(13, 8), halfstrapb=(13,
 SINK = (.115, .165, .045)         # under the robe a breastplate sinks into his shirt between so far and so far from his middle, by that much in the end
 BEHIND = (.085, .150), (1.345, 1.385), (1.385, 1.430), .045, (.105, .135, .030)          # and so a back plate does beneath a hood worn by itself: from so far out and from so high up (from there down it may show beneath the cloth), and all of it from that height; and its corners, that far out, from so much further down
 GONE = .028                        # what has sunk so far is well beneath his shirt, and left out: moving, he could still push it out through the cloth over it
+GUARDED = '!guard-battle', ('siegethroat', 'halfstrapa', 'halfstrapb', 'halfbucklea', 'halfbuckleb')          # what gives way to the battlemaster's shoulder guard (guard.py), as today: whatever is on his left shoulder and upper arm, and these
+SCARFED = '!neck-scarf'            # what a scarf wound round his neck has no room for: a siege armour's throat guard, with what is on that
 HOODED = '!head-hood'              # what a raised hood would lie on: left off under one, as today (and the fins on a siege shoulder, which its cloth would hang on like a tent)
 WIDE_DIP = dict(girth=38, clonegirth=52, siegegirth=52)          # how far round (degrees) such a strap takes to dip beneath his arm
 CLEAR = .0075                     # a plate's inside, off the form of his tunic
@@ -154,7 +156,7 @@ class Smith:
         for p in sorted(mine, key=lambda p: (kind(short(p)) == 'on', kind(short(p)) == 'buckle')):
             n = short(p); q = kind(n); p['T0'] = p['T']
             if q == 'on' and p['mat'] == 'tunic': p['Q2'], p['W2'] = s.stitches(p, [m for m in by.values() if kind(short(m)) in ('yoke', 'girth') and short(m) not in BARE])
-            elif q == 'on': p['Q2'] = u.find(p['P'], p['T']).place(.0006); p['W2'] = four(u.share('W2')); i = np.searchsorted(np.cumsum([len(h['P']) for h in hard]), u.t[:, 0], 'right'); m = np.bincount(i, minlength=len(hard)); p['on'] = short(hard[m.argmax()]) if m.max() > .9 * len(i) else None          # (which one it lies on, if it is one)
+            elif q == 'on': p['Q2'] = u.find(p['P'], p['T']).place(.0006); p['W2'] = four(u.share('W2')); i = np.searchsorted(np.cumsum([len(h['P']) for h in hard]), u.t[:, 0], 'right'); m = np.bincount(i, minlength=len(hard)); p['on'] = short(hard[m.argmax()]) if m.max() > .9 * len(i) else None; p['host'] = [short(hard[k]) for k in i]          # (which one it lies on, if it is one)
             elif q == 'buckle':
                 m = by[min(by, key=lambda m: cKDTree(by[m]['P']).query(p['P'].mean(0))[0] if kind(m) in ('yoke', 'girth') else 9)]; i = cKDTree(m['P']).query(p['P'].mean(0), 24)[1]; p['Q2'] = s.on_strap(p, m); p['W2'] = np.tile(four(m['W2'][i].mean(0)[None]), (len(p['P']), 1))
                 if n == 'harnessbuckleR': twin = next(v for v in out if short(v) == 'harnessbuckleL'); p['Q2'], p['T'] = twin['Q2'] * [-1, 1, 1], twin['T'][:, ::-1].copy(); p['T0'] = p['T']          # (today's right one stands on edge)
@@ -168,10 +170,18 @@ if __name__ == '__main__':
     def less(p, when, Q, gone):
         """the same without what has sunk out of sight. None: nothing of it is left"""
         q = out(p | dict(Q2=Q), when); T = q['T'][~gone[q['T']].all(1)]; use, i = np.unique(T, return_inverse=True); return q | dict(T=i.reshape(-1, 3), **{k: q[k][use] for k in ('P', 'N', 'W', 'color', 'inkWide', 'inkBias') if q[k] is not None}) if len(T) else None
+    def guarded(p):
+        """which of a piece's points give way to the shoulder guard"""
+        gives = lambda n: kind(n) in ('shoulder', 'upper') and side(n) == 'L' or n in GUARDED[1]; n = short(p); return np.array([gives(h) for h in p['host']]) if 'host' in p else np.full(len(p['Q2']), n == 'half5film' or gives(n))          # (the half plate's stitches are those of its side straps)
+    def add(to, p, q, tags):
+        """a piece as it is worn, and what of it is left beside the shoulder guard"""
+        if q is None: return
+        g = guarded(p) if len(q['P']) == len(p['Q2']) else np.zeros(len(q['P']), bool); to.append(q | dict(when=tags(GUARDED[0]) if g.any() else tags()))
+        if g.any() and not g.all(): to.append(less(p, tags(GUARDED[0][1:]), p['Q2'], g))
     for w in (only[0].split(',') if only else WHICH):
         a, b = (s.suit(Closet(f'{folder}/{w}{t}.json', s.k)) for t in ('', '-robed')); A, B = ({short(p) for p in q} for q in (a, b)); hood = lambda p: HOODED if (lambda n: n.startswith(('harnessbuckle', 'siegefin')) or n == 'siegethroat' or kind(n) == 'on' and p['mat'] != 'tunic' and p['on'] == 'siegethroat')(short(p)) else ''; got[w] = []
         for p in a:
-            tags = lambda *t: '&'.join(x for x in (f'plate-{w}', *t) if x); both = short(p) in B; Q = s.under_robe(p) if both else None; H = None if both else s.under_hood(p); got[w].append(out(p, tags('' if both and Q is None else '!robe-outer', HOODED if H is not None else hood(p))))
+            tags = lambda *t: '&'.join(x for x in (f'plate-{w}', *t) if x); both = short(p) in B; Q = s.under_robe(p) if both else None; H = None if both else s.under_hood(p); add(got[w], p, out(p, ''), lambda *g: tags('' if both and Q is None else '!robe-outer', HOODED if H is not None else hood(p), SCARFED if 'siegethroat' in (short(p), p.get('on')) else '', *g))
             if H is not None: got[w].append(less(p, tags('!robe-outer', 'head-hood'), *H))
             if Q is not None: got[w].append(less(p, tags('robe-outer'), *Q))
         for p in b:

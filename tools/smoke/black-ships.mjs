@@ -82,11 +82,12 @@ const install = () => {
 };
 
 const only = (process.env.ONLY || '').split(',').filter(Boolean), errors = [], browser = await launchSimBrowser(); let failed = 0;
-for (const name of ['ships', 'left', 'other', 'past']){
-  if (only.length && !only.includes(name)) continue;
+const jobs = ['ships', 'left', 'other', 'past'].filter(n => !only.length || only.includes(n));   // (two pages at a time, the long one first)
+await Promise.all([0, 1].map(async () => { while (jobs.length){
+  const name = jobs.shift();
   const mine = [], page = await steppedPage(browser, 'jedi', mine), t = Date.now(); let r;
   try { await page.evaluate(install); r = await page.evaluate((n) => { T.notes.length = 0; try { PLAYS[n](); return { ok: true, note: T.notes.join(' · ') }; } catch (e){ return { ok: false, note: e.stack.split('\n').slice(0, 3).join(' | ') }; } }, name); } catch (e){ r = { ok: false, note: String(e.message).slice(0, 400) }; }
   if (mine.length){ r.ok = false; r.note += ' · page errors: ' + mine.slice(0, 2).join(' | ').slice(0, 600); }
   console.log((r.ok ? 'ok   ' : 'FAIL ') + name + ' (' + Math.round((Date.now() - t) / 1000) + ' s) ' + r.note); if (!r.ok) failed++; await page.close();
-}
+} }));
 await browser.close(); if (failed){ console.error(failed + ' failed'); process.exit(1); } console.log('THE BLACK SHIPS: all good');

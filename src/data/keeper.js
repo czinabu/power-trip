@@ -157,7 +157,7 @@ export const KEEPER_MISSION = {
       enter: 'She puts her foot where the raked lines meet, and waits.',
       foe: 'acolyte', name: KEEPER, form: 'soresu', kicker: 'OF THE HOUSE THAT TAKES NO SIDE', line: 'Whenever you like. I have nowhere to be.', hp: 3.2, dmg: 0.95, scale: 1.06, tint: 0xcfc8b6, at: [P.ring[0], P.ring[1] - 2.4],
       duel: { block: 0.86, posture: 170, feint: 0.05, chain: 2, counter: 0.6 }, rage: 0.35, rageDuel: { chain: 3, counter: 0.65 }, yields: 'keeperknees',
-      twist: { kind: 'stillness', need: [3.2, 4.2, 3.4], stir: 0.2, ward: 0.16, rageWard: 0.4, tell: 1.2, open: 3.6, gate: P.gate, named: 'SHE WILL NOT STRIKE FIRST', kicker: 'THE KEEPER', line: { jedi: 'Stand still, and she has to listen. When it knocks, she is open.' } } },
+      twist: { kind: 'stillness', need: [3.2, 4.2, 3.4], stir: 0.2, ward: 0.16, rageWard: 0.4, tell: 1.2, open: 3.6, gate: P.gate, named: 'SHE WILL NOT STRIKE FIRST', kicker: 'THE KEEPER', line: { jedi: 'Stand still and she listens. When it knocks, she is open.' } } },
     { kind: 'keeperstand', start: [1.6, -7.4, 0], title: 'STAND IN THE GATE', music: 'battle', task: 'Hold the gate with the Keeper' },
   ],
   done: 'She slept for two days. Nobody knocked.',

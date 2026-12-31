@@ -37,7 +37,7 @@ function openSide(hero){
 
 /* ---------------- what it makes of it ---------------- */
 const rankOf = e => INTENT.rank[e.rank] || INTENT.rank.adept;
-const mixes = e => Math.random() < (e.champion ? INTENT.rank.master : rankOf(e)).both;   // (a named foe mixes the two as a master does)
+const mixes = e => !(INTENT.form[e.ff] || INTENT.form.niman).wait && Math.random() < (e.champion ? INTENT.rank.master : rankOf(e)).both;   // (a named foe mixes the two as a master does; Soresu never comes on unasked)
 const may = (e, hero) => !!e.ff && !e.fin && !e.packCadence && !e.sparring && !e.dummy && !e.converted && !e.wayBusy && !e.goal && !G.training && !hero.down;
 export const pressing = e => !!(e.press && e.press.until > G.gt || e.plan && e.plan.press);
 const alone = (e, hero) => !enemies.some(o => o !== e && !o.dead && o.hero === hero && pressing(o));

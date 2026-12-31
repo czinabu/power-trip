@@ -201,6 +201,8 @@
       // the target: the boss / champion first (cfg.foes[0]), else the nearest
       let tgt = null, td = 1e9;
       for (const e of live){ const d = Math.hypot(e.group.position.x - pp.x, e.group.position.z - pp.z); if (d < td){ td = d; tgt = e; } }
+      // (cfg.key: goes for the foe their plan hangs on, enemies/plans.js; tools/group-sim)
+      if (cfg.key && GAME.plans){ const k = GAME.plans.target(live); if (k){ tgt = k; td = Math.hypot(k.group.position.x - pp.x, k.group.position.z - pp.z); } }
       const boss = live.find(e => e.isBoss) || null;
       // the soonest blow coming (any foe)
       let thr = null, tE = null;

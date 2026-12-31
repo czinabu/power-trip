@@ -162,6 +162,7 @@
       // the target: the boss, else the nearest one he can see
       const p = player.group.position;
       target = bossFoe() || foes.slice().sort((a, b) => a.group.position.distanceTo(p) - b.group.position.distanceTo(p))[0] || null;
+      if (cfg.key && GAME.plans) target = GAME.plans.target(foes) || target;   // (the foe their plan hangs on: tools/group-sim)
       if ((wobT -= 0.05) <= 0){ wobT = 0.4 + rnd() * 0.5; const s = cfg.aimErr ?? 0.02; wob = { x: (rnd() - 0.5) * s, y: (rnd() - 0.5) * s * 0.6 }; }
       if (target) aimAt(G, cam, cfg.head && rnd() < 0.85 ? headOf(target) : chestOf(target), wob);
       // the gun: vent when it cooks off

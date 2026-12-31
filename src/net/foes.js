@@ -71,6 +71,7 @@ import { FLUNG } from '../data/room-react.js';
 import { routSeen } from '../enemies/rout.js';
 import { raidSaid, raidHeard, raidPuppet } from '../speeder/raiders.js';
 import { drawWays, waySent, wayHeard } from '../enemies/ways.js';
+import { drawPlans, planSent, planHeard } from '../enemies/plans.js';
 import { riderPuppet } from '../speeder/riders.js';
 import { BEAST_KIT } from '../data/beasts.js';
 import { beastSaid, beastHeard, beastPuppet } from '../beasts/net.js';
@@ -103,7 +104,7 @@ function snapshot(){
       u.weaponArm ? r2(u.weaponArm.rotation.z) : 0, u.staff ? r2(u.staff.rotation.x) : 0,   // (the weapon's other axis: which line a guard or block covers)
       e.form || '',   // a form master's form: its blade colour (game/mission.js)
       u.weaponArm ? r2(u.weaponArm.rotation.y) : 0, r2(e.cutDrop || 0), e.cutTwist != null ? r2(e.cutTwist) : null, e.cut || 0,
-      duelRec(e), e.look || '', e.ff ? e.ff + '|' + e.rank : '', e.callName || '', waySent(e), beastSaid(e), raidSaid(e), e.cutAt ? packCuts(e.cutAt) : 0, cutWord(e), e.state === 'lock' && e.bindSaid || 0]);   // (34: the bind of two blades it is in: enemies/bind.js)   // (33: the cut it is making and how far along: enemies/cut-lay.js)   // (32: where on each limb a saber went through: enemies/scars.js packCuts)   // (31: on a speeder in open country: speeder/raiders.js)   // (30: a wild animal, what it is up to: beasts/net.js)   // (29: its part in its side's way of fighting, enemies/ways.js)   // (28: a named foe's name, for the duel plate: ui/duel-plate.js)   // (27: a duellist's form and rank, enemies/foeform.js)   // (26: a saber wielder's look, data/saber-cast.js: the host's duel foe in its own face)   // a duellist's cut: a low sweep's yaw, the hips' drop, the chest's turn (enemies/duel.js); the limbs a saber has taken off (enemies/scars.js); a duellist's guard, posture and breath (duel.js duelRec)
+      duelRec(e), e.look || '', e.ff ? e.ff + '|' + e.rank : '', e.callName || '', waySent(e) || planSent(e), beastSaid(e), raidSaid(e), e.cutAt ? packCuts(e.cutAt) : 0, cutWord(e), e.state === 'lock' && e.bindSaid || 0]);   // (34: the bind of two blades it is in: enemies/bind.js)   // (33: the cut it is making and how far along: enemies/cut-lay.js)   // (32: where on each limb a saber went through: enemies/scars.js packCuts)   // (31: on a speeder in open country: speeder/raiders.js)   // (30: a wild animal, what it is up to: beasts/net.js)   // (29: its part in its side's way of fighting, enemies/ways.js)   // (28: a named foe's name, for the duel plate: ui/duel-plate.js)   // (27: a duellist's form and rank, enemies/foeform.js)   // (26: a saber wielder's look, data/saber-cast.js: the host's duel foe in its own face)   // a duellist's cut: a low sweep's yaw, the hips' drop, the chest's turn (enemies/duel.js); the limbs a saber has taken off (enemies/scars.js); a duellist's guard, posture and breath (duel.js duelRec)
   }
   const bs = shared.boss, bu = bs && bs.group.userData;
   const boss = bs && !bs.net ? [r2(bs.group.position.x), r2(bs.group.position.y), r2(bs.group.position.z), r2(bs.group.rotation.y), r2(bs.group.rotation.x),
@@ -244,6 +245,7 @@ function applyRec(e, rec){
   if (e.t.beast){ beastHeard(e, rec[30]); if (e.t.tall && !e.hpBar && !falls && hp < maxHp) makeBossBar(e); }
   raidHeard(e, rec[31]);
   if (rec[33] !== undefined) cutHeard(e, rec[33]);
+  planHeard(e, rec[29]);  // the shout of whoever calls a group's plan, or an officer's order; a gunner on one knee (enemies/plans.js)
   if (LOCK.foe !== e) e.bindSaid = rec[34] || 0;
   wayHeard(e, rec[29]);   // what it is up to with the rest of its side: its pose, its light, its shout (enemies/ways.js)
   if (rec[27]){ const [f, r] = rec[27].split('|'); e.ff = f; e.rank = r; }   // its form and rank: the counter edge and the tag (enemies/foeform.js)
@@ -514,6 +516,7 @@ export function updatePuppets(dt){
     updatePuppetDuel(e, dt);
     reactSpring(e, g, dt);   // ...and this frame's on again, over the pose
   }
+  drawPlans(dtAll);
   drawWays(dtAll);   // each side's way of fighting, drawn here from the host's word (enemies/ways.js)
 }
 

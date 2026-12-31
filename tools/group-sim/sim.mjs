@@ -1,0 +1,72 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// GROUP SIM: scripted, headless fights against groups of the Empire's, the kinds that call a plan (data/plans.js), for each
+// hero, on a BUILT game. The Jedi is the duel sim's bot, the other two the trooper sim's. Prints a table: the win rate, the
+// health lost, the plans called and broken.
+//   npm run build && node tools/group-sim/sim.mjs [--dist /other/dist/index.html] [--heroes jedi,mando,trooper] [--groups pin,wedge]
+//        [--diff padawan,knight,master] [--reps 8] [--bots near,key] [--workers 3] [--out file.jsonl]
+// bots: near (whoever is nearest) · key (goes for the foe the plan hangs on)
+import { readFileSync, writeFileSync } from 'fs';
+import { fileURLToPath, pathToFileURL } from 'url';
+import path from 'path';
+import { FORM_FAMILY as FAMILY, FAMILIES } from '../../src/data/foe-forms.js';
+import { launchSimBrowser } from '../sim-browser.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : d; }, list = (k, d) => opt(k, d).split(',');
+const DIST = pathToFileURL(path.resolve(opt('dist', path.join(root, 'dist/index.html')))).href, REPS = +opt('reps', 8), DEPTH = +opt('depth', 9);
+const BOTS = {
+  jedi: readFileSync(path.join(root, 'tools/duel-sim/bot.js'), 'utf8').replace('__FORM_FAMILY__', JSON.stringify(FAMILY)).replace('__BEATS__', JSON.stringify(Object.fromEntries(Object.entries(FAMILIES).map(([k, f]) => [k, f.beats])))),
+  gun: readFileSync(path.join(root, 'tools/trooper-sim/bot.js'), 'utf8'),
+};
+const GROUPS = {
+  pin: { blaster: 3, grunt: 3 }, wedge: { brute: 1, grunt: 3, blaster: 2 }, cordon: { acolyte: 1, grunt: 3, blaster: 2 }, hold: { blaster: 5 }, officer: { officer: 1, blaster: 2, grunt: 3 },
+};
+const HP = 1 + DEPTH * 0.05, AVERAGE = { parry: 0.35, sigma: 0.1, read: 0.5, mash: 0.5, gap: 0.65, bite: 0.5, see: 0.3 }, FORMS = ['niman', 'ataru', 'soresu', 'djemso'];
+const SPOT = [[0, -4], [0, -9], [6, -8], [-6, -8]];
+
+function cfgOf(hero, g, bot, r){
+  const seed = r * 7919 + 13, key = bot === 'key', kinds = Object.entries(GROUPS[g]);
+  if (hero === 'jedi') return { form: FORMS[r % 4], loadout: [FORMS[r % 4]], foes: kinds.flatMap(([type, n]) => Array.from({ length: n }, () => ({ type, hpMul: HP, ...(type === 'acolyte' ? { rank: 'adept', form: 'shiicho' } : {}) }))), depth: DEPTH, seed, tmax: 90, spread: 9, skill: AVERAGE, key };
+  return { bot: 'move', weapon: hero === 'mando' ? ['single', 'carbine'][r % 2] : null, at: [0, 14], yaw: Math.PI, tmax: 90, seed, squad: hero === 'trooper' ? 2 : 0, head: false, aimErr: 0.05, dodge: 0.6, key,
+    setup: `GAME.G.waveTotal = ${DEPTH}; GAME.player.up.dmg = 1.6; GAME.player.up.hpMax = 60; GAME.player.hp = 160;`, foes: kinds.map(([type, n], i) => ({ type, n, at: SPOT[i], hpMul: HP })) };
+}
+async function open(browser, hero){
+  const page = await browser.newPage({ viewport: { width: 480, height: 270 } });
+  page.on('pageerror', e => console.error('page error: ' + (e.stack || e.message).slice(0, 400)));
+  await page.addInitScript(BOTS[hero] || BOTS.gun);
+  await page.addInitScript(() => {
+    try { localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); for (const h of ['jedi', 'mando', 'trooper']){ localStorage.setItem('sw_camp_' + h, '1'); localStorage.setItem('sw_trained_' + h, '1'); } localStorage.setItem('sw_asktrain', '1'); localStorage.setItem('sw_sandbox_map', 'room'); } catch(e){}
+    Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('sim', 'NotSupportedError')); };
+  });
+  await page.goto(DIST, { timeout: 120000 });
+  await page.waitForFunction(() => window.GAME && window.GAME.G, null, { timeout: 60000 });
+  await page.evaluate((hero) => { const { G } = GAME; G.hero = hero; GAME.setHero(hero); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; G.paused = false; GAME.gfx.composer.render = () => {}; GAME.gfx.renderer.render = () => {}; }, hero);
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => {
+    if (window.TSIM){ const { G, camera } = GAME; G.pitch = 0; TSIM.frame(3); const a = camera.getWorldDirection(camera.position.clone()).y; G.pitch = 0.2; TSIM.frame(3); const b = camera.getWorldDirection(camera.position.clone()).y; TSIM.AIM.sign = b < a ? 1 : -1; G.pitch = 0.05; }
+    // what they planned, and how it ended
+    window.__pl = null; const raf = window.requestAnimationFrame; const tick = () => { const n = GAME.plans && GAME.plans.now(), P = window.__pl; if (n && P){ const k = n.id + n.st; if (k !== P.was){ if (n.st === 'on' && !P.was.endsWith('on')) P.on[n.id] = (P.on[n.id] || 0) + 1; if (n.st === 'call') P.calls++; P.was = k; } if (n.back > 0 && !P.fb){ P.fb = 1; } } raf(tick); }; raf(tick);
+  });
+  return page;
+}
+const jobs = []; for (let r = 0; r < REPS; r++) for (const hero of list('heroes', 'jedi,mando,trooper')) for (const diff of list('diff', 'knight')) for (const g of list('groups', Object.keys(GROUPS).join())) for (const bot of list('bots', 'near')) jobs.push({ hero, diff, g, bot, r });
+const out = [], browser = await launchSimBrowser(), t0 = Date.now();
+await Promise.all(Array.from({ length: +opt('workers', 3) }, async () => {
+  let page = null, on = '';
+  while (jobs.length){
+    let i = jobs.findIndex(j => j.hero === on); if (i < 0) i = 0;
+    const j = jobs.splice(i, 1)[0];
+    if (on !== j.hero || !(await page.evaluate(() => GAME.G.mode === 'play').catch(() => false))){ if (page) await page.close(); page = await open(browser, on = j.hero); }
+    const R = await page.evaluate(async ([cfg, diff, jedi]) => { GAME.G.diff = diff; window.__pl = { was: '', on: {}, calls: 0, fb: 0 }; const r = jedi ? await window.__duelSim.fight(cfg) : await window.TSIM.run(cfg); return { win: jedi ? r.end === 'win' : r.win, end: r.end || (r.downs ? 'loss' : r.win ? 'win' : 'timeout'), lost: jedi ? r.dmg : r.hpLost, t: jedi ? r.t : r.t, pl: window.__pl }; }, [cfgOf(j.hero, j.g, j.bot, j.r), j.diff, j.hero === 'jedi']).catch(e => ({ err: e.message.slice(0, 300) }));
+    out.push({ ...j, ...R });
+  }
+  if (page) await page.close();
+}));
+await browser.close();
+if (opt('out')) writeFileSync(opt('out'), out.map(o => JSON.stringify(o)).join('\n'));
+const bad = out.filter(o => o.err); if (bad.length) console.log(bad.length + ' broke: ' + bad[0].err);
+const cells = {}; for (const o of out) if (!o.err) for (const g of [o.g, 'all']) (cells[[o.hero, o.diff, o.bot, g].join(' ')] ||= []).push(o);
+const avg = (a, f) => a.reduce((s, o) => s + (f(o) || 0), 0) / a.length;
+console.log('hero diff bot group'.padEnd(32) + 'fights  won  lost  time  calls  plans');
+for (const k of Object.keys(cells).sort()){ const a = cells[k], on = {}; for (const o of a) for (const [p, n] of Object.entries(o.pl.on)) on[p] = (on[p] || 0) + n; console.log(k.padEnd(32) + String(a.length).padStart(5) + (avg(a, o => o.win ? 100 : 0).toFixed(0) + '%').padStart(6) + avg(a, o => o.lost).toFixed(0).padStart(6) + avg(a, o => o.t).toFixed(0).padStart(6) + avg(a, o => o.pl.calls).toFixed(1).padStart(7) + '  ' + Object.entries(on).map(([p, n]) => p + ' ' + (n / a.length).toFixed(1)).join(' ')); }
+console.error(((Date.now() - t0) / 1000).toFixed(0) + ' s');

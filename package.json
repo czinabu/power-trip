@@ -110,6 +110,8 @@
     "smoke:foe-mix": "node tools/smoke/foe-mix.mjs",
     "smoke:factions": "node tools/smoke/factions.mjs",
     "smoke:plans": "node tools/smoke/plans.mjs",
+    "smoke:coop-plans": "node tools/smoke/coop-plans.mjs",
+    "sim:groups": "node tools/group-sim/sim.mjs",
     "smoke:brutes": "node tools/smoke/brutes.mjs",
     "smoke:routes": "node tools/smoke/routes.mjs",
     "smoke:coop-routes": "node tools/smoke/coop-routes.mjs",

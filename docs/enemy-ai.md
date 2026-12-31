@@ -363,7 +363,7 @@ into it at the same points it calls `duel.js`. `window.GAME.tactics` exposes the
 - **Officer:** hangs back with a sidearm and calls an order every 6 to 9 seconds with you in sight (one order on the
   field at a time). The arm goes up and the call shows over its head for 0.7s; a hit in that window cuts it off.
   *Volley*: every line trooper near it and in range aims on the same beat and fires together. *Flank*: for 7 seconds
-  every token holder swings wide around you. An officer's death breaks the line. (The Empire's officers: five sides have a
+  every token holder swings wide around you. It is a volley with more guns near it, a flank with more blades. An officer's death breaks the line. (The Empire's officers: five sides have a
   way of their own instead, see "How each side fights".)
 - **The line breaks:** when an officer falls, the rank and file within 17 units run for 3.6 to 5 seconds, open to a harder
   blow (30 units for the Warbringer), and out of three or more, one or two kneel and leave the fight (`enemies/rout.js`,
@@ -382,6 +382,33 @@ into it at the same points it calls `duel.js`. `window.GAME.tactics` exposes the
   and marks a line on the ground at you (`LUNGE`). The line tracks you, turns white and locks at 70% of the tell, then
   it dashes down it. A held block can't stop the point: step off the line, dash, or parry (it staggers). A miss
   overshoots into a long recovery. One lancer lunges at a time, and one waiting its turn in the ring doesn't.
+
+## Group plans
+
+What a group of the Empire's, the Iron Guard's or the Crimson Guard's does together, picked from who is there. `src/data/plans.js`
+holds what each is and every number, `src/enemies/plans.js` runs it, once a frame before the foes think, for each hero's group.
+
+| Plan | Who it takes | What they do | What beats it |
+| --- | --- | --- | --- |
+| **Cordon** "CUT OFF THE WAY OUT!" | A duellist on you, and troopers | They stand round the duel, across your way out, and leave one gap | Beat the duellist and they run for two seconds. Or leave through the gap |
+| **Wedge** "STAY BEHIND HIM!" | A brute or a shield, and others | He leads and swings first, the rest walk close behind him | Stagger him, drop him, break the shield or get behind him, and they stand open |
+| **Pin** "PIN THEM DOWN!" | Gunners and blades | Two gunners kneel and keep firing, the blades come round your side | Drop a kneeling gunner or send his bolts home, and the blades stand open |
+| **Hold** "KEEP YOUR DISTANCE!" | Only gunners | Half fire while half fall back, then they swap | The ones moving can't shoot: rush them |
+
+- **The rules every plan keeps:** one of them calls it with his arm up for 0.7 s, and a hit in that time stops it. Nobody attacks
+  who couldn't have without it: the attack tokens and firing slots stay the director's (Attack turns, above). A plan lasts 12 s
+  at most, with 5 to 8 s of ordinary fighting after it, longer early in a run (`ramp`).
+- **How bold they are:** each foe's weight (`FOE_COST`) against the heroes' and the squad's. Well over it, or a hero badly hurt on
+  Knight and Master, and they *push*: the waiting ring is tighter, the gunners nearer, the next turn sooner. The foe a plan
+  hung on beaten, or a third of a group of five or more left, and they *fall back* once, then plan again.
+- **Who never takes part:** a side with a way of its own (below), bosses, named foes, creatures, foes with a mission's errand
+  too far from you, guards who have seen nobody. An officer's own orders wait while a plan is on.
+- **How a foe is moved:** `e.part` says what it is doing, and it is sent about by the same fields as the sides' (`e.waySpot`,
+  `e.wayBusy`, `e.wayHold`). Whatever ends a plan goes through `let_`, so nobody is left with half an order.
+- **Co-op:** each player has a group and a plan of their own. The host decides, and a guest is sent one letter with the foe (`e.pl`),
+  from which every screen makes the shout, the whistle, the tip and the kneeling itself (`drawPlans`). The officer's orders go the same way.
+- **Tests:** `npm run smoke:plans`, `npm run smoke:coop-plans`. `npm run sim:groups` plays each kind of group against each hero, with a player
+  who hits whoever is nearest (`near`) and one who goes for the foe the plan hangs on (`key`).
 
 ## Creatures
 

@@ -366,8 +366,7 @@ function few(S, h, L){
   const B = PLANS.back;
   if (S.fell || S.top < B.from || !L.length || L.length > S.top * B.left || G.spawnQueue && G.spawnQueue.length || duelOf(h)) return false;
   if (S.P) end(S);
-  for (const e of L) stop(e, PLANS.open);
-  fallBack(S, h, PLANS.open);
+  fallBack(S, h, 0.3);   // (nobody stands open for this: that is only for beating the one a plan hangs on)
   return true;
 }
 function bold(h, L){
@@ -383,7 +382,7 @@ function bold(h, L){
 /* ---------- what the rest of the AI asks ---------- */
 const pushing = (h) => { const S = groups.get(h); return !!(S && S.push); };
 export const ringMul = (e, h) => !e.way && pushing(h) ? PLANS.push.ring : 1;
-export const gapMul = (h) => pushing(h) ? PLANS.push.gap : 1;
+export const gapMul = (h) => { const S = groups.get(h), P = S && S.P; return pushing(h) ? PLANS.push.gap : P && P.st === 'on' ? PLANS.gap : 1; };
 export const steppingIn = (e) => { const S = groups.get(heroOf(e)); return !!(S && S.first === e); };   // (the one whose way out he took: its turn is next)
 export function planBear(e){ const p = e.groupPart; return p && p.role === 'round' && p.S.P ? wrap(p.S.P.b + p.side * PLANS.pin.side) : null; }
 export function planSide(e, h){

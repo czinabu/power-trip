@@ -411,7 +411,8 @@ holds what each is and every number, `src/enemies/plans.js` runs it, once a fram
   at most, with 5 to 8 s of ordinary fighting after it, longer early in a run (`ramp`).
 - **How bold they are:** each foe's weight (`FOE_COST`) against the heroes' and the squad's. Well over it, or a hero badly hurt on
   Knight and Master, and they *push*: the waiting ring is tighter, the gunners nearer, the next turn sooner. The foe a plan
-  hung on beaten, or a third of a group of five or more left, and they *fall back* once, then plan again.
+  hung on beaten, or a third of a group of five or more left, and they *fall back* once, then plan again. Only a beaten key foe leaves the others open; one side worn down to a third does not.
+  While a plan is on, the pause between turns is `PLANS.gap` of its length, so breaking it is worth something.
 - **Who never takes part:** a side with a way of its own (below), bosses, named foes, creatures, foes with a mission's errand
   too far from you, guards who have seen nobody. An officer's own orders wait while a plan is on.
 - **How a foe is moved:** `e.groupPart` says what it is doing, and it is sent about by the same fields as the sides' (`e.waySpot`,

@@ -3,7 +3,7 @@
 // hero, on a BUILT game. The Jedi is the duel sim's bot, the other two the trooper sim's. Prints a table: the win rate, the
 // health lost, the plans called and broken.
 //   npm run build && node tools/group-sim/sim.mjs [--dist /other/dist/index.html] [--heroes jedi,mando,trooper] [--groups pin,wedge]
-//        [--diff padawan,knight,master] [--reps 8] [--bots near,key] [--workers 3] [--out file.jsonl]
+//        [--diff padawan,knight,master] [--reps 8] [--from 0] [--bots near,key] [--workers 3] [--out file.jsonl]
 // The foes are tough, so that a group lives to carry out a plan or two. Every hero has a far deeper bar than his own, so a fight goes on to its end and what it cost can be compared: `won` is the
 // share that cost less than his real bar.
 // bots: near (whoever is nearest) · key (goes for the foe the plan hangs on)
@@ -51,7 +51,7 @@ async function open(browser, hero){
   });
   return page;
 }
-const jobs = []; for (let r = 0; r < REPS; r++) for (const hero of list('heroes', 'jedi,mando,trooper')) for (const diff of list('diff', 'knight')) for (const g of list('groups', Object.keys(GROUPS).join())) for (const bot of list('bots', 'near')) jobs.push({ hero, diff, g, bot, r });
+const jobs = []; for (let r = +opt('from', 0), end = r + REPS; r < end; r++) for (const hero of list('heroes', 'jedi,mando,trooper')) for (const diff of list('diff', 'knight')) for (const g of list('groups', Object.keys(GROUPS).join())) for (const bot of list('bots', 'near')) jobs.push({ hero, diff, g, bot, r });
 const out = [], browser = await launchSimBrowser(), t0 = Date.now();
 await Promise.all(Array.from({ length: +opt('workers', 3) }, async () => {
   let page = null, on = '';

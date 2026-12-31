@@ -29,6 +29,7 @@ export const PLANS = {
   cutOff: 4,                // s before the next, when the caller was hit
   tell: 0.7,                // s the arm is up
   open: 1.2,                // s the others stand open when it breaks
+  gap: 0.75,                // × the pause between one's turn and the next while a plan is on: breaking it is worth something
 
   pin: {
     guns: 2, side: 1.75,    // how many of them kneel · rad round you from the guns that the blades come in at

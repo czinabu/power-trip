@@ -91,7 +91,7 @@ const install = () => {
     mood(){
       const N9 = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [(i - 3.5) * 2, 9 + (i % 2) * 2]); let L = bring(['brute', 'grunt', 'grunt', 'blaster', 'blaster', 'grunt', 'grunt', 'grunt'], N9); step(30); if (G.hero !== 'trooper') need(now().push, 'eight against one, and they are shy');   // (his squad evens it)
       L = bring(['grunt', 'grunt', 'blaster'], N9); step(30); need(!now().push, 'three, and they push'); G.hero && (T.tough = false); player.hp = 20; step(2); need(now().push, 'nearly beaten, and they do not press'); G.diff = 'padawan'; player.hp = 20; step(2); need(!now().push, 'a Padawan nearly beaten is pressed'); T.tough = true; G.diff = 'knight';
-      L = bring(['grunt', 'grunt', 'grunt', 'grunt', 'blaster', 'blaster'], N9); step(60); for (const e of L.slice(0, 4)) { hit(e, 9999, 0); step(1); } step(5); need(now().back > 0, 'a third left, and they fight on'); need(L.slice(4).some(open), 'and stand closed'); const d = flat(at(L[4]), P()); wait(() => now().back <= 0, 6, 'they never stopped'); need(now().fell, 'it was not counted'); note('fell back');
+      L = bring(['grunt', 'grunt', 'grunt', 'grunt', 'blaster', 'blaster'], N9); step(60); for (const e of L.slice(0, 4)) { hit(e, 9999, 0); step(1); } step(5); need(now().back > 0, 'a third left, and they fight on'); need(!L.slice(4).some(open), 'they stand open, and nobody beat a key one'); const d = flat(at(L[4]), P()); wait(() => now().back <= 0, 6, 'they never stopped'); need(now().fell, 'it was not counted'); note('fell back');
     },
     /* every mode: the story, survival, the sandbox's own spawns */
     modes(){

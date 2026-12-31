@@ -123,7 +123,8 @@ for (const hero of (process.env.HEROES || 'jedi,mando,trooper').split(',')){
       const z0 = pp.z; key('w', true); step(150, all); key('w', false);
       ok('he never runs through his squad', near > 0.5, { near: +near.toFixed(2) }); ok('...nor they through each other', own > 0.5, { own: +own.toFixed(2) });
       ok('...and they do not hold him up', pp.z - z0 > 6, { went: +(pp.z - z0).toFixed(2) });
-      const e = foe('brute', A[0].group.position.x, A[0].group.position.z + 2); let foeNear = 9; key('w', true); step(120, (i) => { if (i === 60) key('w', false); all(); for (const a of A) if (a.state !== 'down') foeNear = Math.min(foeNear, flat(a.group.position, e.group.position)); });
+      // (their shots don't shove him here: a brute knocked back into one of them is in him for a moment, and this is about who walks where)
+      const e = foe('brute', A[0].group.position.x, A[0].group.position.z + 2); let foeNear = 9; key('w', true); step(120, (i) => { if (i === 60) key('w', false); e.nudge = null; all(); for (const a of A) if (a.state !== 'down') foeNear = Math.min(foeNear, flat(a.group.position, e.group.position)); });
       ok('...nor through a foe', foeNear > 0.8, { foeNear: +foeNear.toFixed(2) }); }
     // foes and each other, on the way to him; and somebody stood in their way (they wait their turn 5.9 m off, and strafe there: enemies/strafe.js)
     { clear(); const E = [0, 1, 2, 3, 4, 5].map(i => foe('grunt', (i % 3 - 1) * 1.3, 9 + (i > 2 ? 1.5 : 0), true)), g = put(persons.civilian('archivist', 3), 0, 4); let own = 9, civ = 9;

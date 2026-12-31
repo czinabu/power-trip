@@ -29,8 +29,9 @@ typedef struct {
   i nt; i *tw, *tb, *rm; f tuck_[3];         /* worn over other clothes (tuck): which of their drawn points may lie beneath this one, eight times the point and whose it is (0: anyone's, 1, 2 the arms', 3 the trunk's); the drawn point of this one
                                                 each of theirs was last by (one to each of their drawn points); of this one's drawn points: twice whose it is, and 1 for its edge; how far beneath, how steeply cloth rises beside the edge, how near counts */
   i apart;                                   /* 1: a sleeve and the rest only ever meet with their outsides (a wide robe) */
-  i npl; f *pl, bent[2], lift;                              /* the folds it is drawn in: how far each of the net's points stands out (as many as there are, or none); how much lighter the back of a fold is */
+  i npl; f *pl, *pd, bent[2], lift;                         /* the folds it is drawn in: how far each of the net's points stands out (as many as there are, or none), and how much lighter or darker the cloth is there; how much lighter the back of any fold is */
   f back[2];                                 /* a wide garment falls back to how it is worn: how hard every point that is no sleeve's is drawn to where he would carry it (per second squared), and from how far no harder (metres) */
+  f flow[4];                                 /* and how that is while he moves: carried off by the air he meets, further the lower it hangs. How far at the hem for each (metre per second) squared, never further than (metres); between which heights (modelling pose): nothing at the first, all of it at the second */
   i no; f *ox, *om;                          /* worn beneath another cloth: that one's points and facings (its x and m), and how many. They are the last so many of the solver's places, as patches of their own that face in: what lies beneath does not come out through it. (That one goes first in every frame) */
 } Live;
 typedef struct { v4 a, b, c, t; } Turn;
@@ -132,13 +133,14 @@ void frame(Cloth *C, Live *L, f dt, i subs){
   if (!begun){ for (i b = 0; b < C->nq * 3; b++){ C->q0[b] = C->q1[b]; C->m0[b] = C->m1[b]; } for (i k = 0; k < C->n * 3; k++) C->h0[k] = C->h1[k]; }
   { v4 *p = (v4 *)(((intptr_t)(grid + 32769) + 15) & ~(intptr_t)15); const i turn = (i)now[11] & 7; now[11] = turn + 1; touches(L, C, grid, p, turn); meets(L, C, grid, p, turn); }
   /* the cloth is worked out as seen from his hips, and feels their pushes: all of them while he moves as a man does, and never more than so much of the game's wildest moves */
-  const f *hx = L->jx + L->leg[0] * 3, *hw = L->jw + L->leg[0] * 4, g = 9.81f; if (!begun){ now[0] = 1; for (i a = 0; a < 3; a++){ now[1 + a] = hx[a]; now[8 + a] = 0; } for (i a = 0; a < 4; a++) now[4 + a] = hw[a]; }
+  const f *hx = L->jx + L->leg[0] * 3, *hw = L->jw + L->leg[0] * 4, g = 9.81f; if (!begun){ now[0] = 1; for (i a = 0; a < 3; a++){ now[1 + a] = hx[a]; now[8 + a] = 0; if (L->back[0] > 0) now[12 + a] = 0; } for (i a = 0; a < 4; a++) now[4 + a] = hw[a]; }
   f push[3]; for (i a = 0; a < 3; a++){ C->hip[a] = now[1 + a]; C->by[a] = hx[a] - now[1 + a]; const f go = C->by[a] / dt; push[a] = (go - now[8 + a]) / dt; now[8 + a] = go; now[1 + a] = hx[a]; }
   const f flat = most(SQRT(push[0] * push[0] + push[1] * push[1]), L->feel[0] * g); C->g[0] = -push[0] * flat; C->g[1] = -push[1] * flat; C->g[2] = -g - push[2] * most(push[2], (push[2] < 0 ? L->feel[1] : L->feel[2]) * g);
   const f *o = now + 4; f w[4] = { hw[0] * o[0] + hw[1] * o[1] + hw[2] * o[2] + hw[3] * o[3], -hw[0] * o[1] + hw[1] * o[0] - hw[2] * o[3] + hw[3] * o[2], -hw[0] * o[2] + hw[2] * o[0] - hw[3] * o[1] + hw[1] * o[3], -hw[0] * o[3] + hw[3] * o[0] - hw[1] * o[2] + hw[2] * o[1] }; for (i a = 0; a < 4; a++) now[4 + a] = hw[a];
   f t = w[0] < 0 ? -2 : 2; const f l = 2 * SQRT(w[1] * w[1] + w[2] * w[2] + w[3] * w[3]); t *= (1 - most(l / dt, L->feel[3])) / subs * .5f; f x = w[1] * t, y = w[2] * t, z = w[3] * t; const f u = 1 / SQRT(1 + x * x + y * y + z * z); x *= u; y *= u; z *= u;
   f *R = C->turn; R[0] = 1 - 2 * (y * y + z * z); R[1] = 2 * (x * y - u * z); R[2] = 2 * (x * z + u * y); R[3] = 2 * (x * y + u * z); R[4] = 1 - 2 * (x * x + z * z); R[5] = 2 * (y * z - u * x); R[6] = 2 * (x * z - u * y); R[7] = 2 * (y * z + u * x); R[8] = 1 - 2 * (x * x + y * y);
-  if (L->back[0] > 0) for (i k = 0; k < C->n; k++){ if (C->leash[k] <= 0 || L->own[k] == 1 || L->own[k] == 2) continue; const v4 d = at(C->h0 + k * 3) - at(C->x + k * 3); const f l = SQRT(dot(d, d)); put(C->v + k * 3, at(C->v + k * 3) + d * (L->back[0] * dt * (l > L->back[1] ? L->back[1] / l : 1))); }
+  if (L->back[0] > 0){ const f to = 1 / (1 + .16f / dt); f a[3], l2 = 0; for (i j = 0; j < 3; j++){ now[12 + j] += ((j < 2 ? C->wind[j] - now[8 + j] : 0) - now[12 + j]) * to; l2 += now[12 + j] * now[12 + j]; } const f one = SQRT(l2), far = L->flow[0] * l2, out = one > 1e-3f ? (far < L->flow[1] ? far : L->flow[1]) / one : 0; for (i j = 0; j < 3; j++) a[j] = now[12 + j] * out; const v4 A = { a[0], a[1], .5f * one * one * out * out, 0 };
+    for (i k = 0; k < C->n; k++){ if (C->leash[k] <= 0 || L->own[k] == 1 || L->own[k] == 2) continue; const f low = ease(L->flow[2] - L->hp[k * 3 + 2], 0, L->flow[2] - L->flow[3]); const v4 d = at(C->h0 + k * 3) + A * low - at(C->x + k * 3); const f l = SQRT(dot(d, d)); put(C->v + k * 3, at(C->v + k * 3) + d * (L->back[0] * dt * (l > L->back[1] ? L->back[1] / l : 1))); } }
   step(C, dt, subs);
 }
 /* his joints' turns taken off a point again */
@@ -166,13 +168,14 @@ static inline void face(const v4 *X, v4 *N, const i *q, i nq){ for (i k = 0; k <
 void shape(const Cloth *C, const Live *L){
   const i nd = L->nd, all = nd + L->nw; v4 *F = (v4 *)L->space, *N = F + all, *q = N + all, *r = q + all; f *s = (f *)(r + all); const v4 *Z = (v4 *)C->room; v4 *X = r + all + (all + 3) / 4;
   for (i k = 0; k < C->n; k++){ const v4 x = Z[k], m = at(C->m + k * 3); v4 o = x; const i a = C->va[k], b = C->va[k + 1]; for (i j = a; j < b; j++) o += Z[C->vn[j]]; const f d = dot(o * (1.f / (b - a + 1)) - x, m); X[k] = x + m * (d * ease(ABS(d), L->spike[0], L->spike[1])); X[k][3] = ABS(d); }      /* (a point that stands out alone, further than a fold of this cloth can, goes back to its neighbours) */
-  for (i k = 0; k < L->npl; k++){ const i a = C->va[k], b = C->va[k + 1]; f c = X[k][3]; for (i j = a; j < b; j++) c += X[C->vn[j]][3]; const v4 o = at(C->m + k * 3) * (L->pl[k] * (1 - ease(c / (b - a + 1), L->bent[0], L->bent[1]))); X[k][0] += o[0]; X[k][1] += o[1]; X[k][2] += o[2]; }      /* (where the net itself is bent or crumpled the folds go) */
+  for (i k = 0; k < L->npl; k++){ const i a = C->va[k], b = C->va[k + 1]; f c = X[k][3]; for (i j = a; j < b; j++) c += X[C->vn[j]][3]; const f on = 1 - ease(c / (b - a + 1), L->bent[0], L->bent[1]); const v4 o = at(C->m + k * 3) * (L->pl[k] * on); X[k][0] += o[0]; X[k][1] += o[1]; X[k][2] += o[2]; s[k] = L->pd[k] * on; }      /* (where the net itself is bent or crumpled the folds go) */
+  for (i k = 0; k < L->npl; k++) X[k][3] = s[k];
   for (i k = 0; k < nd; k++){ v4 o = { 0, 0, 0, 0 }; for (i j = L->mf[k]; j < L->mf[k + 1]; j++) o += X[L->mi[j]] * L->mw[j]; F[k] = o; N[k] = (v4){ 0, 0, 0, 0 }; }
   face(F, N, L->dq + L->nq1 * 4, L->ndq - L->nq1); for (i k = L->nd1; k < nd; k++) N[k] = unit(N[k]); press(L, F, N, 0, L->nu1); face(F, N, L->dq, L->nq1); for (i k = 0; k < L->nd1; k++) N[k] = unit(N[k]); for (i k = 0; k < nd; k++) q[k] = F[k];
   for (i go = 1; go <= L->r1; go++){
     for (i k = 0; k < nd; k++){ v4 o = q[k]; const i a = L->da[k], b = L->da[k + 1]; for (i j = a; j < b; j++) o += q[L->dn[j]]; r[k] = o * (1.f / (b - a + 1)); } v4 *t = q; q = r; r = t;
     if (go == L->r0) for (i k = 0; k < nd; k++){ const f d = dot(q[k] - F[k], N[k]); s[k] = 1 - L->fold[2] * ease(d, L->fold[0], L->fold[1]) + .05f * ease(-d, .0004f, .003f); }
-    if (go == L->r1) for (i k = 0; k < nd; k++){ const f d = dot(q[k] - F[k], N[k]), v = s[k] - L->fold[5] * ease(d, L->fold[3], L->fold[4]) + L->lift * ease(-d, L->fold[3], L->fold[4]), most = 1.1f + L->lift; s[k] = v < .3f ? .3f : v > most ? most : v; }
+    if (go == L->r1) for (i k = 0; k < nd; k++){ const f d = dot(q[k] - F[k], N[k]), v = s[k] - L->fold[5] * ease(d, L->fold[3], L->fold[4]) + L->lift * ease(-d, L->fold[3], L->fold[4]) + (L->npl ? F[k][3] : 0), most = 1.1f + L->lift; s[k] = v < .3f ? .3f : v > most ? most : v; }
   }
   for (i k = 0; k < L->nw1; k++) sew(L, F, N, s, k); press(L, F, N, L->nu1, L->nu);
   for (i k = nd; k < nd + L->nw1; k++) N[k] = (v4){ 0, 0, 0, 0 }; for (i k = 0; k < L->nwq; k++){ const i *c = L->wq + k * 4; const v4 m = cross(F[c[2]] - F[c[0]], F[c[3]] - F[c[1]]); N[c[0]] += m; N[c[1]] += m; N[c[2]] += m; N[c[3]] += m; } for (i k = nd; k < nd + L->nw1; k++) N[k] = unit(N[k]);

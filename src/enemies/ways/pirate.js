@@ -61,7 +61,7 @@ function hanging(dt, hero, S){
     const j = S.J[i], e = j.e, off = () => S.J.splice(i, 1);
     j.t -= dt;
     if (!j.up){
-      if (!going(e)){ letGo(e); off(); continue; }
+      if (!going(e) || !e.waySpot){ letGo(e); off(); continue; }   // (nowhere to go any more: on fire, or he has run)
       if (j.t > 0 && flat(e.group.position, e.waySpot) > 0.8) continue;
       take(e); mode(e, 'h'); leaveOpen(e, 0.1); j.up = true; j.t = H.jeer; continue;
     }

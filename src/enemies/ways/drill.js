@@ -91,7 +91,7 @@ function forming(dt, hero, S, list){
   if (!K.w) K.w = shieldIn(hp, list);
   shield(K, hp);
   K.t += dt;
-  for (let i = K.m.length - 1; i >= 0; i--) if (!going(K.m[i])) stand(K.m.splice(i, 1)[0]);
+  for (let i = K.m.length - 1; i >= 0; i--) if (!going(K.m[i]) || !K.m[i].waySpot) stand(K.m.splice(i, 1)[0]);   // (no place any more: set alight, or taken for something else)
   if (K.m.length < R.min) return disband(S, 1.5);
   if ((K.again -= dt) <= 0){   // (the hero has moved: another place for it)
     K.again = 0.5;

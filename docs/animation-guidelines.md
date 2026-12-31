@@ -310,7 +310,7 @@ Film and measure them with `node tools/shots/acro-film.mjs <out> [forms] [moves]
 elbows that jump; also cuts and slams pressed mid-move, the saber holstered, and the other grips). On the new body, from
 several sides and with the floor's dust: `node tools/shots/dash-film.mjs`.
 
-**What the keys don't have to say.** The keys give the shape; five layers give it a body, on every form alike. All of them are
+**What the keys don't have to say.** The keys give the shape; six layers give it a body, on every form alike. All of them are
 the pose and nothing else, kept on `player`, so an ally or a partner has his own.
 
 - **The boots** (`src/player/anim/dash-feet.js`, numbers `src/data/dash-feet.js`). The game slides him over the floor as fast
@@ -326,10 +326,18 @@ the pose and nothing else, kept on `player`, so an ally or a partner has his own
   move goes on round (`left`, `p0` on the flip), it doesn't unwind.
 - **Boots on the wall** (`wall-push.js`) as he kicks off it.
 - **The blade kept out of him** (`bladeclear.js`): a move that whips it past his legs is held off them.
+- **The arms** (`HANDS` in `saber.js`). In a move of this kind each hand, each blade and the second hand's hold on the hilt go after
+  their keys on a spring, so changing from one move to the next is never a blend of joints (that one swings an elbow through
+  him). The second hand is asked whether it can reach before it sets off, an elbow gives way softly to a sleeve that only
+  brushes the tunic (`arm.soft` in `ik.js`), and a weapon whirled in the fingers (`pose.whirl`) leaves the wrist at rest.
+  Between two holds whose straight way runs through his shoulder the hand goes round in front of it (`roundIn` in `acro.js`),
+  so a key only has to say where a hand is, not how it gets there.
 
 If a boot jumps, look at who has the feet at that moment: the stride (`gait.js`), the stand (`jedi-feet.js`), the move
 (`dash-feet.js`), or `inertia.js` blending two of them. A hand-over must start from where the boot was last seen (`noteFeet`,
-`refoot`, `takeFeet`), never from where the next owner would have had it.
+`refoot`, `takeFeet`), never from where the next owner would have had it, and at the speed it was going (`v`): one swinging out
+ahead comes down out there and he brakes on it, one coming down slows for the floor. Of two boots in the air the one under him
+comes down first; one far behind would drag his hips down after it in a frame.
 
 **Everything else he does off the ground** is keyed the same way, one of each per form, in `src/data/leaps.js`: the flip
 out of a raised guard (forward, side, back), the kick off a wall (back off one he faces, forward off one he runs along),

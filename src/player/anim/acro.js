@@ -184,6 +184,22 @@ function arcs(u, v){
   return ['x', 'y', 'z'].map(q => curve(U, W.map(d => d[q])));
 }
 // a curve for every number of the arms' keys, from where the hands and the blades are now
+/* ROUND IN FRONT OF THE SHOULDER — from low beside him to over his head the straight way runs through his own shoulder, and kept off it a hand went round
+   behind, through the nape of his neck. Between two holds whose way runs nearer than this to it a point is put in front of it and a little outside */
+const ROUND = 0.36, _sh = new THREE.Vector3(), _to = new THREE.Vector3();
+function roundIn(u, rows, side){
+  const U = [u[0]], R = [rows[0]];
+  for (let i = 1; i < rows.length; i++){
+    const a = rows[i - 1], b = rows[i], len = _to.subVectors(b, a).lengthSq(); _sh.set(DIM.shX * side, DIM.shY, 0);
+    const t = len > 0.01 ? _to.dot(_sh.clone().sub(a)) / len : 0;
+    if (i > 1 && t > 0.15 && t < 0.85 && u[i] - u[i - 1] > 0.08){   // (not on the way out of the pose he was in: there is no time for it)
+      const m = a.clone().addScaledVector(_to, t), least = Math.min(ROUND, a.distanceTo(_sh), b.distanceTo(_sh));
+      if (m.distanceTo(_sh) < least - 0.04){ m.sub(_sh); m.x += side * 0.08; m.z += 0.25; U.push(u[i - 1] + (u[i] - u[i - 1]) * t); R.push(m.setLength(least).add(_sh)); }
+    }
+    U.push(u[i]); R.push(b);
+  }
+  return [U, R];
+}
 function armCurves(M, fl){
   const S = saberPose, K = still(M.arms, fl), u = [fl.p0 || 0, ...K.map(k => Math.min(k.u + LATE.hand, 0.985))], C = {};
   if (u[1] < FIRST && (u[2] ?? 1) > FIRST + 0.08) u[1] = FIRST;
@@ -193,7 +209,11 @@ function armCurves(M, fl){
   const first = K.find(k => k.a.o); if (S.two > 0.5 && first) o = first.a.o;   // (off the hilt: straight to where it is wanted)
   rows.o.push(o); rows.op.push(op);
   for (const { a } of K){ if (a.o){ o = a.o; op = a.op; } rows.h.push(a.h); rows.b.push(a.b); rows.rb.push(a.rb); rows.p.push(a.p); rows.o.push(o); rows.op.push(op); }
-  for (const f of F) C[f] = f === 'b' || f === 'rb' ? arcs(ub, rows[f]) : ['x', 'y', 'z'].map(q => curve(u, rows[f].map(v => v[q])));
+  for (const f of F){
+    if (f === 'b' || f === 'rb'){ C[f] = arcs(ub, rows[f]); continue; }
+    const [w, r] = f === 'h' ? roundIn(u, rows.h, 1) : f === 'o' ? roundIn(u, rows.o, -1) : [u, rows[f]];
+    C[f] = ['x', 'y', 'z'].map(q => curve(w, r.map(v => v[q])));
+  }
   C.two = curve(u, [S.two, ...K.map(k => k.a.two)]); C.palm = curve(u, [S.palm, ...K.map(k => k.a.palm)]);
   return C;
 }

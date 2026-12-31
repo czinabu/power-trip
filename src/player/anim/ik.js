@@ -345,8 +345,8 @@ export function reachCost(S, target){
   }
   return lo;
 }
-const CLEAR_QUICK = 0.03;
-const BACK = -0.06, DEEP = 0.15, CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, ELBOW_MOST = 42, ELBOW_SOFT = 12, POLE_FIRM = 0.5, ELBOW_TURN = 1.9, THROUGH = 0.12;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s), the same in a cut (`arm.quick`: this frame's clock), and the most it turns round the ring (rad/s); how far off the arm's line a pole must lie to hold the elbow alone; past how much of a turn it picks the better way round (rad), and how deep in the body rules a way out
+const CLEAR_QUICK = 0.03, CLEAR_SOFT = 0.004;   // (in a cut that was planned; in a jump, a step or a flip, where a sleeve may brush the tunic: held to less, an elbow that touched by a hair was sent right round the other side)
+const BACK = -0.06, DEEP = 0.15, CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, ELBOW_MOST = 42, ELBOW_SOFT = 12, ELBOW_GROW = 800, POLE_FIRM = 0.5, ELBOW_TURN = 1.9, THROUGH = 0.12;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s), the same in a cut (`arm.quick`: this frame's clock), and the most it turns round the ring (rad/s); how far off the arm's line a pole must lie to hold the elbow alone; past how much of a turn it picks the better way round (rad), and how deep in the body rules a way out
 /* AN ELBOW COMES SOFTLY TO STRAIGHT (`arm.soft`: from how far short of it, 0 for a cut). A hand going out past the arm's reach, or coming back from there, had the
    elbow snap straight or fold by 50 degrees in the one frame it crossed that line: near straight a centimetre of hand is a great deal of elbow */
 const REACH = DIM.upper + DIM.fore - 0.002;
@@ -382,7 +382,7 @@ export function solveArmClear(arm, target, pole){
   // (and a hand drawn back beside or behind the hip has its elbow behind it: a pole that points down laid it out in FRONT of
   // the hand, so in a spinning cut the elbow went all the way round over the shoulder and back again)
   // (in a cut the elbow has been planned, body and all: anim/arm-plan.js. It is taken as it comes)
-  const now = poseNow(), quick = arm.quick === now, clear = quick ? CLEAR_QUICK : CLEAR;
+  const now = poseNow(), quick = arm.quick === now, clear = quick ? CLEAR_QUICK : arm.soft > 1e-4 ? CLEAR_SOFT : CLEAR;
   const u = _su.copy(pole); if (!quick) u.y = Math.min(u.y, 0); u.normalize();
   const drawn = quick ? 0 : (1 - THREE.MathUtils.smoothstep(T.z, -0.1, 0.18)) * (1 - THREE.MathUtils.smoothstep(T.y, S.y, S.y + 0.2));
   if (drawn > 0) u.lerp(_sw.set(S.x < 0 ? -0.6 : 0.6, -0.35, -0.75), drawn).normalize();
@@ -459,7 +459,7 @@ export function solveArmClear(arm, target, pole){
   // the shoulder where a centimetre of wrist swings the ring) holds still instead of shaking. Within one frame (a grip's
   // passes) it stays put, so only the wrist settles.
   const dt = (now - M.t) / 1000;
-  if (dt > 0) M.left = ELBOW_MOST * dt;
+  if (dt > 0){ M.left = ELBOW_MOST * dt; M.gone = (M.went || 0) / (M.dt || dt); M.went = 0; M.dt = dt; }
   if (dt < 0.25){
     const v = _sq.subVectors(M.e, C), w = _sw.crossVectors(dn, u);
     v.addScaledVector(dn, -v.dot(dn));
@@ -472,9 +472,9 @@ export function solveArmClear(arm, target, pole){
         const cb = cost(was + back / 2), yg = elbowAt(was + gap / 2, _se).y, lift = Math.max(0, yg - top);   // (over the top of the shoulder is worse the higher it goes)
         if (elbowAt(was + back / 2, _se).y < yg - 0.02 ? cb < THROUGH + lift * 1.5 : cost(was + gap / 2) > THROUGH && cb < THROUGH) gap = back;
       }
-      // (in a jump, a step or a flip a sleeve that only brushes the tunic doesn't throw the elbow round: the less it is in, the slower it goes)
-      if (dt > 0 && arm.soft > 1e-4) M.left = dt * THREE.MathUtils.lerp(ELBOW_SOFT, ELBOW_MOST, THREE.MathUtils.smoothstep(cost(was), 0.03, 0.15));
-      const goal = was + gap, eased = was + gap * (1 - Math.exp(-ELBOW_RATE * dt)), cg = cost(goal), ok = Math.max(CLEAR, cg * 1.05);
+      // (in a jump, a step or a flip a sleeve that only brushes the tunic doesn't throw the elbow round: the less it is in, the slower it goes, and it gathers speed over a few frames)
+      if (dt > 0 && arm.soft > 1e-4) M.left = dt * Math.min(THREE.MathUtils.lerp(ELBOW_SOFT, ELBOW_MOST, THREE.MathUtils.smoothstep(cost(was), 0.03, 0.15)), Math.abs(M.gone) + ELBOW_GROW * dt);
+      const goal = was + gap, eased = was + gap * (1 - Math.exp(-ELBOW_RATE * dt)), cg = cost(goal), ok = Math.max(clear, cg * 1.05);
       best = eased;
       // …but never INTO the body for it: an eased elbow that would sink where the goal clears is brought on just far
       // enough to clear (a fast cut carries the elbow out with it)
@@ -488,7 +488,7 @@ export function solveArmClear(arm, target, pole){
       // (a little faster while the spot it would stop at is deep in the chest)
       let turn = THREE.MathUtils.clamp(best - was, -M.left, M.left);
       if (turn !== best - was && cost(was + turn) > DEEP) turn = THREE.MathUtils.clamp(best - was, -M.left - ELBOW_MOST * 0.3 * dt, M.left + ELBOW_MOST * 0.3 * dt);
-      best = was + turn; M.left = Math.max(0, M.left - Math.abs(turn));
+      best = was + turn; M.left = Math.max(0, M.left - Math.abs(turn)); M.went += turn;
     }
   }
   M.t = now;

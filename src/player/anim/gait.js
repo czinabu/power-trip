@@ -182,6 +182,29 @@ export function feetClearFloor(R, vis, k01 = 1){
   }
 }
 
+/* THE STRIDE UNDER A BODY STILL MOVING OVER IT (anim/inertia.js, out of a dash): the ankles where the stride put them, in the world, and
+   the legs solved again to reach them once the body has been shifted. The boots keep the way they are held as they are shown */
+export function anklesOf(R, out){ [R.legL, R.legR].forEach((L, i) => { L.ank.updateWorldMatrix(true, false); out[i].setFromMatrixPosition(L.ank.matrixWorld); }); return out; }
+const _fq = new THREE.Quaternion(), _fk = new THREE.Quaternion();
+export function anklesTo(R, at){
+  R.hips.updateWorldMatrix(true, false); _hinv.copy(R.hips.matrixWorld).invert();
+  [R.legL, R.legR].forEach((L, i) => {
+    _p.copy(at[i]).applyMatrix4(_hinv);
+    const [h, k, r] = solveLeg(_p.z, _p.y + 0.06, _p.x - DIM.hipX * (i ? 1 : -1), 0);
+    _fq.copy(L.hip.quaternion).multiply(L.knee.quaternion).multiply(L.ank.quaternion);   // (the boot, by the hips)
+    L.hip.rotation.set(h, 0, r); L.knee.rotation.set(k, 0, 0);
+    L.ank.quaternion.copy(_fk.copy(L.hip.quaternion).multiply(L.knee.quaternion).invert().multiply(_fq));
+  });
+}
+
+/* A MOVE RUNS ON INTO THE STRIDE (a dash with the key held: anim/dash-feet.js): the clock is set by its feet. Foot `i` came down `t`
+   seconds ago, or comes down in `t` if it is still in the air */
+export function gaitPhase(i, t, air){
+  const g = player._gait; if (!g) return;
+  const T = 2 * g.step / Math.max(1, Math.hypot(player.moveVel.x, player.moveVel.z)), p = clamp(t / T, 0, 0.45);
+  g.cyc = Math.floor(g.cyc) + 1 + (air ? -p : p) - (i ? 0.5 : 0);
+}
+
 /* Drop the stance locks (the gait isn't driving the legs). */
 export function releaseGait(g){ if (g) g.locks = g.paths = g.carry = g.offs = null; }
 

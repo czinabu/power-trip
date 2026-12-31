@@ -448,21 +448,22 @@ const GETUP_LEGS = [-1.2, 1.9, 0.15, 1.5, 0.18];      // one knee planted, pushi
 const BASE_LEGS = [-0.55, 2.4, -0.95, 0.02, 0.6];      // the right leg out, the left folded under (the body leans back on top)
 const ROLL_BALL = [-2.3, 2.5, -2.15, 2.5, 0.1];   // knees to the chest
 const _q = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0), _jp = new THREE.Vector3();
-// how far the lowest part of the body is over (or under) his boots' level: each joint and how thick he is round it (m)
-function lowest(R, vis){
+// how far the lowest part of the body is over (or under) his boots' level: each joint and how thick he is round it (m). `give`: how much
+// lower the legs may be, bent up to the floor afterwards (anim/dash-feet.js)
+function lowest(R, vis, give = 0){
   vis.updateWorldMatrix(true, true);
   const y0 = player.group.position.y;
   let low = Infinity;
   const at = (o, r) => { if (o){ low = Math.min(low, o.getWorldPosition(_jp).y - y0 - r); } };
   at(R.head, 0.12); at(R.chest, 0.2); at(R.hips, 0.17);
   for (const A of [R.armL, R.armR]){ at(A.sh, 0.13); at(A.el, 0.08); }
-  for (const L of [R.legL, R.legR]){ at(L.knee, 0.09); at(L.ank, 0.09); }
+  for (const L of [R.legL, R.legR]){ at(L.knee, 0.09 - give); at(L.ank, 0.09 - give); }
   return low;
 }
 // no part of a turning body goes under the floor: whatever would is carried over it
 function offFloor(R, vis){
   const over = Math.max(0, player.group.position.y - (player.groundY || 0));
-  if (over < 1.2) vis.position.y += Math.max(0, -over - lowest(R, vis));
+  if (over < 1.2) vis.position.y += Math.max(0, -over - lowest(R, vis, (player._hipGive || 0) * 1.18));
 }
 /* THE ARC TROOPER'S COMBAT ROLL (player/trooper/roll.js): down off his feet, over the shoulders and the back in a ball,
    his boots planted under him while he is still leaning back, and up out of the squat (backward when he rolls back, his

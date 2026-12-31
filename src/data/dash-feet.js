@@ -1,0 +1,27 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+/* THE BOOTS AND THE WEIGHT of a step, a dash or a flip along the ground (player/anim/dash-feet.js, player/anim/dash-weight.js).
+   Shown only: how far he goes, how long it takes and when he is safe are data/config.js and data/mobility.js. Times are
+   seconds, lengths metres of the game, angles radians. */
+
+export const DASH_FEET = {
+  // A STEP (SHIFT in a fight): the foot on that side reaches out, the other drives, and is drawn in after him
+  step: { lead: [0.12, 0.6], trail: 0.09, lift: 0.1, liftTrail: 0.07 },   // when the leading foot lands: no sooner than (s), no later than (share of the step) · how much later the other one · how high each is carried
+  // RIGHT ROUND ON HIS FEET: he turns on the ball of one, the other is carried round with him
+  spin: { post: 0.3, ahead: 0.34, land: 0.74, twist: 0.75, gather: 0.12 },     // when the post lands, how far ahead of him, when the free foot is down (shares of the move) · how far the hips turn over the post before it turns with them · the last small step
+  // A DASH, A LEAP OR A FLIP: off the floor in the shape the move gives his legs, and down where he will be
+  leap: { leave: 0.09, come: 0.105, hop: 0.13, clear: 0.07, lead: 0.72, trail: 0.05, run: 0.135, ahead: 0.5 },   // s from the floor into that shape · s before he lands that the foot starts for its spot · the least the boots clear the floor by, and how near it a boot must come to be lifted over it by itself · when he lands (share), for a move whose keys never leave the floor · how much later the other foot · s to the next stride if he runs on, and how far ahead that foot lands
+  skid: { ahead: 0.24, grip: 3.2 },             // coming to a stop his boots slide with him, braced this far ahead, and bite below this speed (m/s)
+  // the push: the heel rolls up over the toes, the leg goes long behind him, and only then does the foot leave
+  heel: 1.05, long: 1.17, give: 0.05,           // how far the heel comes up · the longest a leg goes from the hip joint (its bones: 1.23) · how far the hips come down to keep the push a moment longer
+  sink: 0.36, down: 7, up: 2.6,                 // the most the hips come down for a boot, and how quickly down and up again (m/s)
+  land: { give: 0.07, per: 0.0035, time: 0.055 },    // his knees taking the weight: how far, how much more for every m/s, and when it is deepest (s)
+  toes: [0.26, 0.42],                           // toes up going down on the heel, heel up going down on the ball
+  go: 2.6,                                      // m/s of the stick's own speed: he is running on, not stopping
+  settle: 0.35,                                 // ...and s in which his body may still be coming up out of the move over the boots of his stride
+};
+
+export const DASH_WEIGHT = {
+  hang: 0.62, step: 0.062, dash: 0.05, most: 0.6,   // how much of the way he has gone he is shown behind at the start, how quickly that is made up (s, a step and a dash), and never more than this (m)
+  // the trunk against the push: how far it swings for it, the spring that brings it home, the most it leans (rad), and how much of that the neck takes out again
+  swing: 0.2, stiff: 460, damp: 26, smooth: 60, lean: 0.17, level: 0.7,
+};

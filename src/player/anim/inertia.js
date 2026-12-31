@@ -18,6 +18,7 @@ import { armCost } from './ik.js';
 import { girdleRest } from './girdle.js';
 import { STAFF, saberFistAt } from '../model/weapons.js';
 import { planted, replant, noteFeet } from './jedi-feet.js';
+import { anklesOf, anklesTo } from './gait.js';
 
 export const INERTIA = {
   time: 0.16,        // s for a joint to close on its new pose after a change of move
@@ -59,6 +60,7 @@ function build(R, vis){
     rawQ: new THREE.Quaternion(), rawStep: 0,                                // the pose last frame, and how far it moved to get there
     axis: new THREE.Vector3(1, 0, 0), ang: 0, vel: 0, w: 0,                  // the offset still to close: a turn about `axis`
     off: new THREE.Vector3(), offV: new THREE.Vector3(), wp: 0,              // ...and a shift
+    lag: node === vis ? [0, 0, 0, 0, 0, 0] : null,                           // (how far a dash shows him behind where he is, this frame and the two before: anim/dash-weight.js. That is its own, and no jump)
   })) };
 }
 const stateOf = () => { const R = player.rig; let S = player._inertia; if (!S || S.rig !== R) S = player._inertia = build(R, player.vis); return S; };
@@ -88,6 +90,7 @@ function blendTime(was, now){
 export function inertiaReset(){
   const S = player._inertia;
   if (!S || S.rig !== player.rig) return;
+  S.flip = player.flip;
   for (const t of S.tracks){
     if (!t.has) continue;
     t.has = false;
@@ -118,6 +121,24 @@ export function inertiaClear(){
   S.key = '';
 }
 
+const ankles = [new THREE.Vector3(), new THREE.Vector3()];
+/* OUT OF A DASH INTO THE STRIDE the boots go from where they were last seen onto the stride's own, the gap closing over a beat: a boot
+   still in the air as the move ended would otherwise be across the body one frame later */
+const _gap = [new THREE.Vector3(), new THREE.Vector3()], GAP = { w: 30, most: 1.1 };
+function intoStride(S, at, dt){
+  const B = S.boots; if (!B) return at;
+  if (!B.on){ B.on = true; B.t = 0; for (const i of [0, 1]) if (B.gap[i].copy(B.at[i]).add(B.go[i]).sub(at[i]).length() > GAP.most) B.gap[i].setLength(GAP.most); }
+  B.t += dt; const k = (1 + GAP.w * B.t) * Math.exp(-GAP.w * B.t);
+  if (k < 0.01){ S.boots = null; return at; }
+  for (const i of [0, 1]) at[i].add(_gap[i].copy(B.gap[i]).multiplyScalar(k));
+  return at;
+}
+function noteBoots(S){
+  const V = () => [new THREE.Vector3(), new THREE.Vector3()], first = !S.boots, B = S.boots || (S.boots = { at: V(), go: V(), gap: V(), on: false, t: 0 });
+  B.on = false; for (const i of [0, 1]) B.go[i].copy(B.at[i]); anklesOf(S.rig, B.at);
+  for (const i of [0, 1]) if (first || B.go[i].sub(B.at[i]).negate().length() > 1.1) B.go[i].set(0, 0, 0);   // (how far it went this frame: it goes on at that)
+}
+
 // a critically damped close on zero: x and its speed after dt, at rate w
 function closeOn(x, v, w, dt){
   const e = Math.exp(-w * dt), j = (v + w * x) * dt;
@@ -141,7 +162,8 @@ export function inertiaApply(dt){
     }
     return;
   }
-  const key = moveKey(), changed = S.key !== '' && key !== S.key;
+  const key = moveKey(), changed = S.key !== '' && (key !== S.key || S.late);
+  S.late = !!S.flip && !player.flip;   // (a flip that ran out in this pose: the hips and the legs are only the stand's or the stride's from the next one on, and that is a change of move too)
   const T = changed ? blendTime(S.key, key) : INERTIA.time, wNew = 4.75 / T;   // (the close is within 5% by T)
   const ratio = S.dt > 0 ? Math.min(2, dt / S.dt) : 0;
   /* ARMS ON A LIGHTSABER: the saber pose (anim/saber.js) solved them this frame by IK, clear of the body. A blend laid
@@ -159,9 +181,11 @@ export function inertiaApply(dt){
   saberPose.armsRig = null;
   // A JEDI'S FEET ON THE FLOOR are moved step by step already (anim/jedi-feet.js): nothing of the legs is blended, they are
   // solved again under the body once it has been
-  const own = planted(S.rig);
+  const own = planted(S.rig), stride = !own && player._runOn > 0 && player.grounded && !player.flip && !isGunner() ? intoStride(S, anklesOf(S.rig, ankles), dt) : null;
+  if (player._runOn > 0) player._runOn -= dt;
   for (const t of S.tracks){
     const n = t.node;
+    if (t.lag){ const L = t.lag, W = player._dashW; L[4] = L[2]; L[5] = L[3]; L[2] = L[0]; L[3] = L[1]; L[0] = W && W.on ? W.px : 0; L[1] = W && W.on ? W.pz : 0; }
     if (met && t.arm) t.ang = t.vel = 0;
     if (own && t.leg){ t.raw.copy(n.rotation); t.rawQ.copy(n.quaternion); t.rawStep = t.ang = t.vel = 0; continue; }
     t.raw.copy(n.rotation); _q.copy(n.quaternion);   // the pose's own
@@ -181,8 +205,9 @@ export function inertiaApply(dt){
         const s = Math.sqrt(Math.max(1e-12, 1 - _q2.w * _q2.w));
         t.axis.set(_q2.x / s, _q2.y / s, _q2.z / s); t.ang = ang; t.vel = 0; t.w = changed ? wNew : fine ? 4.75 / INERTIA.jerkTime : wNew;
       } else if (ang >= t.most){ t.ang = t.vel = 0; }
-      if (t.pos){
+      if (t.pos && !(t.lag && changed && player.flip && player.flip._fall && player.flip._fall.on && !(player.flip._fall.t > dt))){   // (a flip coming down on its boots: his body's fall is taken up there, anim/acro.js touch)
         _v.copy(t.outP).sub(t.prevP).multiplyScalar(ratio).add(t.outP).sub(t.rawP);
+        if (t.lag){ const L = t.lag; _v.x += L[0] - L[2] - (L[2] - L[4]) * ratio; _v.z += L[1] - L[3] - (L[3] - L[5]) * ratio; }
         const d = _v.length();
         if (d > INERTIA.minPos && d < INERTIA.mostPos){ t.off.copy(_v); t.offV.set(0, 0, 0); t.wp = wNew; }
         else if (d >= INERTIA.mostPos){ t.off.set(0, 0, 0); t.offV.set(0, 0, 0); }
@@ -212,8 +237,10 @@ export function inertiaApply(dt){
   if (ownArms) keepArmsClear(S);
   if (own){
     replant(S.rig, S.tracks[0].node, true);
+    if (player._dash) noteBoots(S); else S.boots = null;
     for (const t of S.tracks) if (t.leg){ t.prev.copy(t.out); t.out.copy(t.node.quaternion); t.has = true; t.seen = Math.min(2, t.seen + 1); }
   } else {
+    if (stride){ anklesTo(S.rig, stride); for (const t of S.tracks) if (t.leg) t.out.copy(t.node.quaternion); }   // (out of a dash and running: the stride's own feet, under the body as it is shown)
     keepFeetPlanted(S);
     if (!isGunner() && player.grounded) noteFeet(S.rig);   // (where a stand takes them over from)
   }

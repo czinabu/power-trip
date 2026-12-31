@@ -5,7 +5,7 @@ import { vaultOver, someoneAhead } from './trooper/vault-over.js';
 import { CFG } from '../data/config.js';
 import { sfx, S } from '../audio/sfx.js';
 import { V3 } from '../utils.js';
-import { burst } from '../fx/particles.js';
+import { airDashFx, springFx, wallFx } from '../fx/dash-fx.js';
 import { G, keys, player, isGunner, isTrooper } from '../state.js';
 import { TROOPER } from '../data/trooper.js';
 import { rolling } from './trooper/roll.js';
@@ -118,8 +118,8 @@ function dash(fight, st){
   const df = dir.dot(fwd()), drr = dir.dot(rightV());
   const sideDash = Math.abs(drr) >= Math.abs(df);
   const dd = sideDash ? 'side' : (df >= 0 ? 'fwd' : 'back');
-  launchFlip({ ...flipStyle('dash', dd), t: 0, dur: 0.44, side: sideDash ? (drr >= 0 ? 1 : -1) : 1 }, dd);
-  burst(playerPos().clone().setY(1), 0x88ddff, 8, 5, 2);
+  launchFlip({ ...flipStyle('dash', dd), t: 0, dur: 0.44, far: true, side: sideDash ? (drr >= 0 ? 1 : -1) : 1 }, dd);
+  if (!player.grounded) airDashFx(playerPos(), dir.x, dir.z, player.vel);   // (off a floor, its dust as the boots leave it: fx/dash-fx.js floorFx)
   S.dash();
 }
 
@@ -172,7 +172,6 @@ export function doJump(){
     const pl = push.length(); commitTo(push.x / pl, push.z / pl);
     player.vel.add(push);
     launchFlip({ ...flipStyle('evade', dir), t: 0, dur, side, evade: true }, dir);                           // the form's flip (data/agility.js)
-    burst(playerPos().clone().setY(0.8), stance().blade, 10, 6, 2);
     sfx(360, 0.12, 'sine', 0.05, 600); S.dash();
     return;
   }
@@ -207,7 +206,7 @@ export function doJump(){
     const wd = facingWall > 0 ? 'back' : 'fwd';
     launchFlip({ ...flipStyle('wall', wd), t: 0, dur: 0.66, side: spin }, wd);
     const pp = playerPos();
-    burst(V3(pp.x - wn.x*0.6, pp.y + 0.6, pp.z - wn.z*0.6), stance().blade, 9, 6, 3);
+    wallFx(V3(pp.x - wn.x*0.6, pp.y + 0.6, pp.z - wn.z*0.6), wn.x, wn.z);
     sfx(420, 0.12, 'square', 0.06, 900); S.dash();
     return;
   }
@@ -231,7 +230,7 @@ export function doJump(){
     if (sd && (!airborneInCombat() || formMob().airTurn)) turnTo(sd.x, sd.z);   // in a fight the leap keeps its line (Ataru can still turn it)
     player.vel.addScaledVector(sd || fwd(), 5);
     launchFlip({ ...flipStyle('double'), t: 0, dur: 0.82 }, 'fwd');
-    burst(playerPos().clone().setY(playerPos().y + 0.4), 0x88ddff, 6, 4, 2);
+    springFx(playerPos(), V3(player.vel.x + player.moveVel.x, 0, player.vel.z + player.moveVel.z));
     S.dash();
   }
 }

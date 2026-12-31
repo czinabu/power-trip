@@ -181,25 +181,41 @@ composer.addPass(new OutputPass());
    is kept: the tint is normalised to its own luminance. world/atmosphere.js sets it per arena (setGrade); the menu
    stand switches it off for its frame (ui/showcase.js).
    It also bends the picture where a front of pressed air crosses it (AIR_BEND, set by fx/airflow.js pressAir). Each: a, the
-   middle and the radius on the picture (heights of it) and how far it pushes, 0 none · b, the picture's shape and how flat the front lies */
+   middle and the radius on the picture (heights of it) and how far it pushes, 0 none · b, the picture's shape and how flat the front lies.
+   And it smears it, as film is when the lens is carried fast past things (SMEAR, set by fx/airflow.js smearPast). v: how far the lens goes, as
+   it sees it, while the shutter is open (m), and how much of that shows, 0 none · up: the world's up as it sees it, and one over how high it is ·
+   at: whoever it goes along with, who stays sharp, and one over his half size (on the picture) · eye: the tangent of half the view */
 export const AIR_BEND = [0, 1].map(() => ({ a: new THREE.Vector4(), b: new THREE.Vector2(1, 1) }));
+export const SMEAR = { v: new THREE.Vector4(), up: new THREE.Vector4(0, 1, 0, 1), at: new THREE.Vector4(0.5, 0.5, 5, 3), eye: new THREE.Vector2(1, 1) };
 export const gradePass = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, amount: { value: 1 }, sat: { value: 1.1 }, contrast: { value: 1.08 },
     shadow: { value: new THREE.Color(0.93, 0.97, 1.06) }, high: { value: new THREE.Color(1.05, 1.0, 0.93) }, uLook: LOOK_U,
     cool: { value: new THREE.Vector3(...PICTURE.cool) }, warm: { value: new THREE.Vector3(...PICTURE.warm) },
-    uAir: { value: AIR_BEND.map(q => q.a) }, uAirB: { value: AIR_BEND.map(q => q.b) } },
+    uAir: { value: AIR_BEND.map(q => q.a) }, uAirB: { value: AIR_BEND.map(q => q.b) },
+    uGo: { value: SMEAR.v }, uGoUp: { value: SMEAR.up }, uGoAt: { value: SMEAR.at }, uGoEye: { value: SMEAR.eye } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float amount, sat, contrast; uniform vec3 shadow, high, cool, warm; uniform float uLook[24]; uniform vec4 uAir[2]; uniform vec2 uAirB[2];
+    uniform sampler2D tDiffuse; uniform float amount, sat, contrast; uniform vec3 shadow, high, cool, warm; uniform float uLook[24]; uniform vec4 uAir[2], uGo, uGoUp, uGoAt; uniform vec2 uAirB[2], uGoEye;
     varying vec2 vUv;
     vec2 pressed(vec2 uv, vec4 a, vec2 b){   // pushed outward on the front, most just inside its edge
       if (a.w <= 0.0) return uv;
       vec2 q = (vUv - a.xy) * vec2(b.x, b.y); float r = length(q), t = (r - a.z) / (0.06 + a.z * 0.24);
       return uv - q / max(r, 1e-4) / vec2(b.x, b.y) * exp(-t * t * (t > 0.0 ? 5.0 : 1.4)) * a.w * a.z;
     }
+    vec2 run(vec2 uv){   // how far this bit of the picture runs while the shutter is open: the floor by how near it is, the rest as if walls stood six metres off to either side
+      vec3 ray = vec3((uv * 2.0 - 1.0) * uGoEye, -1.0);
+      vec2 s = -(uGo.xy + ray.xy * uGo.z) * max(max(-dot(ray, uGoUp.xyz) * uGoUp.w, abs(ray.x) * 0.16), 0.01);
+      return s / (1.0 + length(s) * 11.0) * uGo.w * smoothstep(0.8, 2.2, length((uv - uGoAt.xy) * uGoAt.zw)) / (2.0 * uGoEye);
+    }
     const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
     void main(){
-      vec4 src = texture2D(tDiffuse, amount > 0.5 ? pressed(pressed(vUv, uAir[0], uAirB[0]), uAir[1], uAirB[1]) : vUv);
+      vec2 at = amount > 0.5 ? pressed(pressed(vUv, uAir[0], uAirB[0]), uAir[1], uAirB[1]) : vUv;
+      vec4 src = texture2D(tDiffuse, at);
+      if (uGo.w > 0.0 && amount > 0.5){
+        vec2 s = run(vUv); float j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))); vec3 all = vec3(0.0);
+        for (int i = 0; i < 8; i++) all += texture2D(tDiffuse, at + s * ((float(i) + j) / 8.0 - 0.5)).rgb;
+        src.rgb = all / 8.0;
+      }
       vec3 c = src.rgb;
       float l = dot(c, LUM);
       c = mix(vec3(l), c, sat);

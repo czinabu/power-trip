@@ -9,7 +9,7 @@ import { G, enemies, player } from '../../state.js';
 import { playerPos, fwd } from '../helpers.js';
 import { stamDelay } from '../stamina.js';
 import { groundAt, solidAt } from '../../world/collision.js';
-import { burst } from '../../fx/particles.js';
+import { throwFx } from '../../fx/dash-fx.js';
 import { floater } from '../../fx/floaters.js';
 import { S } from '../../audio/sfx.js';
 import { tutEvent } from '../../game/tutor-bus.js';
@@ -68,7 +68,7 @@ export function tryOverflip(){
   player.flip = { t: 0, dur: O.dur, somer: 1, lift: 0.2, legs: 'tuck', arms: 'tuck', side: 1, ease: 'twirl', face: G.yaw };
   player.momentum = { kind: 'overflip', until: G.gt + O.dur + O.window };
   floater(pp, 'FLIP OVER', '#7fe0ff');
-  burst(V3(pp.x, pp.y + 0.2, pp.z), 0x88ddff, 8, 4, 3);
+  throwFx(pp, ux, uz);
   S.dash();
   tutEvent('overflip');
   return true;

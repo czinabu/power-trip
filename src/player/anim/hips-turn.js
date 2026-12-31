@@ -8,6 +8,7 @@
 // itself counts the plain way. So the chest's turn in the world is vis.rotation.y - torso - chest.)
 
 import { clamp } from '../../utils.js';
+import { player } from '../../state.js';
 
 export const HIPS = {
   guard: 0.5,      // the hips' share of a guard's turn, standing
@@ -19,19 +20,20 @@ export const HIPS = {
   settle: 9,       // ...and in and out of a guard
   most: 1.0,       // rad: the furthest they are ever carried round
 };
-const S = { c: 0, shown: 0, was: null, v: 0, done: true };
+// (every figure's own: a Jedi the game plays beside you is posed by this same code, player/stand-in.js)
+const own = () => player._hipsTurn || (player._hipsTurn = { c: 0, shown: 0, was: null, v: 0, done: true });
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /* Take last frame's share off (before the poses that ease from their own values). A move that has set the body's turn
    itself since (a flip, a roll) has already dropped it. */
 export function hipsTurnOff(vis, R){
-  S.done = false;
+  const S = own(); S.done = false;
   if (Math.abs(vis.rotation.y - S.shown) > 1e-6){ S.c = 0; S.was = null; return; }
   vis.rotation.y -= S.c; R.chest.rotation.y -= S.c;
 }
 /* Lay this frame's on. `share` = the hips' part of the turn (0: let go); `spin` = whole turns laid over it, left alone. */
 export function hipsTurnOn(dt, vis, R, share, cut = false, spin = 0, add = 0){
-  S.done = true;
+  const S = own(); S.done = true;
   // (wrapped: a spin-in's turn is kept within half a turn, so the plain difference can be a whole turn out)
   const raw = wrap(vis.rotation.y - spin), C = wrap(raw - R.torso.rotation.y - R.chest.rotation.y);
   let want = 0;
@@ -50,10 +52,10 @@ export function hipsTurnOn(dt, vis, R, share, cut = false, spin = 0, add = 0){
   S.shown = vis.rotation.y;
 }
 /* anything that posed the arms without it lets it go */
-export function hipsTurnEnd(dt, vis, R){ if (!S.done) hipsTurnOn(dt, vis, R, 0); }
+export function hipsTurnEnd(dt, vis, R){ if (!own().done) hipsTurnOn(dt, vis, R, 0); }
 /* the body square again under it (a cut's end) */
-export function hipsSquare(vis){ vis.rotation.y = S.done ? S.c : 0; S.shown = vis.rotation.y; }
+export function hipsSquare(vis){ const S = own(); vis.rotation.y = S.done ? S.c : 0; S.shown = vis.rotation.y; }
 /* how much of vis.rotation.y is this layer's (the feet stay planted under it: anim/footing.js) */
-export const hipsCarry = () => S.c;
+export const hipsCarry = () => own().c;
 /* where the chest faces in the world, the hips' share off (rad), for the eyes */
 export const chestTurn = (vis, R, spin = 0) => wrap(vis.rotation.y - spin - R.torso.rotation.y - R.chest.rotation.y);

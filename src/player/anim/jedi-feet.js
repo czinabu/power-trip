@@ -44,8 +44,9 @@ export function lift(f, o){
 export function jediFeet(dt, R, vis, still, splay, shape, run){
   const g = player.group.position, m = vis.scale.x < 0 ? -1 : 1;
   let F = player._footing;
+  if (F && !F.jedi) F = null;   // (another hero stood here a moment ago, on feet that keep other things: anim/footing.js)
   if (F && F.feet.some(f => Math.hypot(f.at.x - g.x, f.at.z - g.z) > 2.2)) F = null;   // (set down somewhere else altogether: his feet are where he is)
-  if (!F) F = player._footing = { feet: pickUp(R, m), last: 0, sink: 0, idle: 9, spun: 0 };
+  if (!F) F = player._footing = { jedi: true, feet: pickUp(R, m), last: 0, sink: 0, idle: 9, spun: 0 };
   // (cutting on the run: anim/cut-stride.js. Out of it with a foot in the air, that one comes down in the stance)
   if (run){ turned(F, vis); F.idle = F.spun = 0; cutStride(F, R, dt, vis, run); F.sinkOn = F.sink; R.hips.position.y -= F.sinkOn; return solve(R, vis, F); }
   if (F.run){ F.run = null; for (const f of F.feet) if (f.air){ f.air = false; lift(f, { dur: 0.14, lift: 0.02 }); } }
@@ -129,18 +130,18 @@ function carry(F, f, i, up){
 const round = (x, z, a) => [x * Math.cos(a) + z * Math.sin(a), z * Math.cos(a) - x * Math.sin(a)];   // (a turn seen from above, the way rotation.y goes)
 /* THE FEET TAKEN OVER from a stride or a landing, where they were last SEEN: on its ball, one stays there with its heel up;
    in the air, one finishes its step; both in the air, the lower one is put straight down */
-const seen = [0, 1].map(() => ({ at: new THREE.Vector3(), yaw: 0, q: 0 }));
-let seenAt = -1;
+// (every figure's own: a Jedi the game plays beside you stands on this same code, player/stand-in.js)
+const seen = () => player._feetSeen || (player._feetSeen = { t: -1, feet: [0, 1].map(() => ({ at: new THREE.Vector3(), yaw: 0, q: 0 })) });
 export function noteFeet(R){
+  const N = seen(); N.t = G.gt;
   [R.legL, R.legR].forEach((leg, i) => {
-    leg.ank.updateWorldMatrix(true, false); const o = seen[i], e = leg.ank.matrixWorld;
+    leg.ank.updateWorldMatrix(true, false); const o = N.feet[i], e = leg.ank.matrixWorld;
     o.at.setFromMatrixPosition(e); _v.setFromMatrixColumn(e, 2).normalize(); o.yaw = Math.atan2(_v.x, _v.z); o.q = -Math.asin(clamp(_v.y, -1, 1));
   });
-  seenAt = G.gt;
 }
 function pickUp(R){
-  if (Math.abs(G.gt - seenAt) > 0.06 || seen.some(o => Math.hypot(o.at.x - player.group.position.x, o.at.z - player.group.position.z) > 2.2)) noteFeet(R);
-  const feet = seen.map((o, i) => {
+  const N = seen(); if (Math.abs(G.gt - N.t) > 0.06 || N.feet.some(o => Math.hypot(o.at.x - player.group.position.x, o.at.z - player.group.position.z) > 2.2)) noteFeet(R);
+  const feet = N.feet.map((o, i) => {
     const q = clamp(o.q, -0.6, 0.9), f = { at: o.at.clone(), yaw: o.yaw, q, step: null }, up = q > 0 ? BALL * S * Math.sin(q) : 0, floor = floorAt(o.at.x, o.at.z, i);
     if (o.at.y - up > floor + 0.05 * S) lift(f, { dur: player._weight && player._weight.bw > 0.4 ? STRIDE_FEEL.brake.step : FOOTING.stepTime });
     else { const k = q > 0 ? BALL * S * (1 - Math.cos(q)) : 0; f.at.set(o.at.x - Math.sin(f.yaw) * k, floor, o.at.z - Math.cos(f.yaw) * k); }

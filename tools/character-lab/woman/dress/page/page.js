@@ -25,7 +25,9 @@ function worn(S, vis){
     vis.add(mesh); cloths.push({ mesh, geo, ...m });
   } return cloths.map(c => ({ mesh: c.mesh }));
 }
-const M = build(dress, {}, { saber, worn }); scene.add(M.group); setSceneGlow(.8); scene.background = new THREE.Color(0x8f969e); scene.fog = new THREE.Fog(0x8f969e, 13, 42);
+const M = build(dress, {}, { saber, worn });
+for (const { mesh: { material: m } } of cloths){ const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (sh, r) => { was.call(m, sh, r); sh.vertexShader = sh.vertexShader.replace('vHRest = position;', 'vHRest = still;'); }; m.customProgramCacheKey = () => key + ' kept'; }          // (his wear is put on last, in build)
+scene.add(M.group); setSceneGlow(.8); scene.background = new THREE.Color(0x8f969e); scene.fog = new THREE.Fog(0x8f969e, 13, 42);
 const grid = document.createElement('canvas'); grid.width = grid.height = 256; { const c = grid.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 256, 256); c.strokeStyle = '#d3d6da'; c.lineWidth = 3; c.strokeRect(0, 0, 256, 256); }
 const tex = new THREE.CanvasTexture(grid); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(80, 80); tex.anisotropy = 8; tex.colorSpace = THREE.SRGBColorSpace;
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0xb0a8a0, roughness: .95, map: tex })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);

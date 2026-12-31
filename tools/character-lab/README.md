@@ -260,6 +260,27 @@ What to know before changing her head:
 - The hull of ink must be 0 wide only where nothing is drawn twice: on a sheet of hair, seen from both sides, a hull without width leaves black specks (`hairInk`).
 - Hair in motion: only the tail swings, as one weight on a string whose links take its swing one after the other. A chain of springs crumpled and then whipped itself up.
 
+## Her Jedi clothes (`woman/dress/`)
+
+The man's Jedi clothes, cut to her by the same scripts, worked out live as his are, on her own head, hair and hands. Nothing of it is in the game.
+`woman/dress/make.sh <folder> <body-light.npz> <jedi.json> <takes> <figure.json> <game>` makes them from the start in about a minute; its first lines say what each of those is.
+`page` as its last word makes only the page again.
+
+| File | What |
+|---|---|
+| `../dress/sizes.py` | Whom the scripts of `dress/` and `cloth/` dress. `WEARER=her` turns every height and width written for him into the same place on her (`Hz`, `Wx`), and picks her number where she needs another (`her(his, hers)`). Without it nothing changes for him |
+| `woman/dress/pack.py` | All her page needs: what is hers, what stays still on her, how she moves, and the clothes with the program that moves them |
+| `woman/dress/page/` | The live page. `shots.mjs` takes pictures and films of it frame by frame, by the lists in `shots.json`; `sheets.py` lays them out |
+
+What to know before changing them:
+
+- Her arms hang closer to her sides than his, and her sleeves came out crushed between arm and breast. So her clothes are cut with the arms held 14 degrees further out (`LIFT` in `dress/closet.py`). There are two figures in the page: one wears the clothes, one is her own skin, and `rest` in `dress.json` turns a pose from the one to the other.
+- An arm that reaches across the chest takes its shoulder forward (`forward` in `dress/pack.py`, only for her). The game's hero does not do that. Without it her upper arm went 5 to 6 cm into her breast in every such cut, and the shirt between the two creased as if torn. In the game `pose.js` would have to do the same.
+- Weave, stains and wear are drawn by where a spot lies on the cloth as it was cut (`still` in `page.js`). By where it is now, the stains wander over the cloth as she moves.
+- Her tail hangs on what she wears, not on her back: `back` in `dress.json` is how far her clothes stand off it. In a cut it wants to stand on end or coil up, so it has limits (`TAIL` in `head/stage.js`).
+- Her body is a step ahead of the cloth that was asked for. A picture taken without waiting for that cloth shows bare forearms beside empty sleeves (`shots.mjs` waits).
+- Her clothes are her body's shape, as his are his: neither is kept here.
+
 ## Where the bodies come from
 
 - **MakeHuman** base mesh and morph targets: CC0 since 2020. `targets.npz` from the PyPI package `makehuman` 1.3.2, `base.npz` from

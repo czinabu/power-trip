@@ -44,7 +44,11 @@ for q in w.on:
 Y = np.concatenate([w.sewn[i]['P'] for i in (0, 1)] + [w.tunic['P'], *[p['P'] for p in w.strips]]); behind = []
 for z_, bare, wide in ((1.50, .037, 0), (1.47, .053, .044), (1.44, .068, .075), (1.40, .079, .085), (1.36, .082, .085), (1.32, .078, .08), (1.27, .062, .075), (1.23, .052, .06)): m = (np.abs(Y[:, 2] - z_) < .012) & (np.abs(Y[:, 0]) < .03); behind.append([z_, round(float(Y[m, 1].max()), 4) if m.any() else bare, wide])
 print('her back, dressed', behind)
-xyzw = lambda q: np.roll(Yq(np.asarray(q)), -1).round(7).tolist(); json.dump(dict(unit=k, joints=[dict(j, own=theirs(n_), rest=xyzw(turn(n_))) for j, n_ in zip(joints, names)], pieces=pieces, solids={f'{q}{s}': [['hips', None], ['hips', None], 0, 0] for q in ('front thigh', 'back thigh', 'front shin') for s in 'LR'}, skirt=[0, 0, 0], cloth=[], moves=said, back=behind), open(f'{out}/dress.json', 'w')); json.dump(dict(kit=json.load(open(f'{kit}/live.json')), bin=b64('live.bin'), code=b64('live.wasm')), open(f'{out}/clothes.json', 'w'))
+xyzw = lambda q: np.roll(Yq(np.asarray(q)), -1).round(7).tolist(); json.dump(dict(unit=k, joints=[dict(j, own=theirs(n_), rest=xyzw(turn(n_))) for j, n_ in zip(joints, names)], pieces=pieces, solids={f'{q}{s}': [['hips', None], ['hips', None], 0, 0] for q in ('front thigh', 'back thigh', 'front shin') for s in 'LR'}, skirt=[0, 0, 0], cloth=[], moves=said, back=behind), open(f'{out}/dress.json', 'w'))
+# the clothes, without the moves they are timed with (cloth/live.mjs)
+L = json.load(open(f'{kit}/live.json')); all_ = open(f'{kit}/live.bin', 'rb').read(); lean = bytearray()
+def put(at): o = len(lean); lean.extend(all_[at[0]:at[0] + at[1] * 4]); lean.extend(bytes(-len(lean) % 16)); return [o, at[1]]
+L['at'] = {q: put(at) for q, at in L['at'].items()}; L['rest'] = put(L['rest']); L['moves'] = {}; [m.update(idx=put(m['idx']), ink=put(m['ink'])) for m in L['mesh'].values()]; json.dump(dict(kit=L, bin=base64.b64encode(lean).decode(), code=b64('live.wasm')), open(f'{out}/clothes.json', 'w'))
 # her own skin where it shows: head, neck and chest inside the neckline, hands from inside the bracers on
 def cut_to(p, keep):
     kinds = dict(f4='<f4', u2='<u2', u4='<u4', u1='u1'); T_ = np.frombuffer(base64.b64decode(p['T']['b']), kinds[p['T']['k']]).reshape(-1, 3).astype(int); T_ = T_[keep[T_].all(1)]; use, t = np.unique(T_, return_inverse=True); n = len(keep)

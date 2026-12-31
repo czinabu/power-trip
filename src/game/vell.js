@@ -21,7 +21,8 @@ import { BEATS, CLOCK, COTTAGES, FOLK, LADDERS, SIGHTS, VILLAGERS, WATCH, dryY, 
 import { AFTER, VELL_QUESTS } from '../data/vell-quests.js';
 import { DRESS } from '../data/vell-dress.js';
 import { stepVell } from '../world/zones/vell-sets.js';
-import { castFigure, stepFigure } from './cast.js';
+import { stepFigure } from './cast.js';
+import { soon, placed } from './soon.js';
 import { BODY, EXTRAS } from './zone-quests.js';
 import { startWatch, watchHot, watchNow } from './kheldar-watch.js';
 import { noteZone, zoneMemo } from './profile.js';
@@ -88,7 +89,7 @@ function village(){
 const WAYS = [-94.5, -26.5];   // (the two ramps up from it: x)
 function wayUp(p, i){ const x = WAYS.reduce((a, b) => Math.abs(b - p.x) < Math.abs(a - p.x) ? b : a), o = (i % 3 - 1) * 1.6, pts = [[p.x, p.z], [x + o, 390], [x + o, 372.5], [x + o * 2 + (i % 2 ? 3 : -3), 369.5 + (i % 4) * 0.9]]; let l = 0; return pts.map((q, k) => { if (k) l += Math.hypot(q[0] - pts[k - 1][0], q[1] - pts[k - 1][1]); return [...q, l]; }); }
 function along(P, s){ let k = 1; while (k < P.length - 1 && P[k][2] < s) k++; const a = P[k - 1], b = P[k], u = clamp((s - a[2]) / Math.max(0.01, b[2] - a[2]), 0, 1); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, Math.atan2(b[0] - a[0], b[1] - a[1])]; }
-const man = (m) => { const F = castFigure(m.who, DRESS[m.id], { scene: true, empty: true }); F.g.position.set(m.at[0], m.y, m.at[1]); F.g.rotation.y = m.face; K.root.add(F.g); return F; };
+const man = (m) => placed(m.who, DRESS[m.id], K.root, m.at[0], m.y, m.at[1], m.face);
 
 export function startVell(key){
   K.on = false; K.root = null; K.men = []; K.rows = []; startShip(false); if (key !== KEY) return; startWatch(true, SHIPS);
@@ -100,7 +101,7 @@ export function startVell(key){
 /* once a frame (game/zone.js) */
 export function updateVell(dt){
   if (!K.on || shared.arenaLevel !== K.level || !(dt > 0)) return; K.t += dt; CLOCK.t += dt; stepVell(CLOCK.t); updateTide(dt); updateShip(dt); stepWakes(dt);
-  const wet = quayWet(), me = playerPos(), rim = Math.hypot(me.x - CALM[0], me.z - CALM[1]) < 130, hush = watchHot() || tollDue(330); let built = false;
+  const wet = quayWet(), me = playerPos(), rim = Math.hypot(me.x - CALM[0], me.z - CALM[1]) < 130, hush = watchHot() || tollDue(330);
   for (const r of K.rows){
     r.C.group.visible = rim; if (!rim) continue; r.C.step(dt);
     r.at.forEach((p, i) => { if (p.y < 13){   // (one of the quay's)
@@ -111,7 +112,7 @@ export function updateVell(dt){
   }
   for (const m of K.men){
     if (m.voice) continue; const d = Math.hypot(m.at[0] - me.x, m.at[1] - me.z) + Math.max(0, Math.abs(m.y - me.y) - 20);
-    if (!m.F){ if (d > NEAR || built) continue; built = true; m.F = man(m); }
+    if (!soon(m, man, d, NEAR)) continue;
     m.F.g.visible = d < NEAR + 8; if (!m.F.g.visible) continue;
     m.talkT = Math.max(0, m.talkT - dt); m.F.talk = m.talkT > 0 || commsSpeaker() === m.who;
     m.F.look = (d < TURN && Math.abs(me.y - m.y) < 4) || m.talkT > 0 ? { x: me.x, z: me.z } : { x: m.at[0] + Math.sin(m.face) * 4, z: m.at[1] + Math.cos(m.face) * 4 }; if (d < 30) stepFigure(m.F, dt);

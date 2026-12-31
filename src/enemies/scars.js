@@ -263,6 +263,11 @@ function cutPart(e, L, at, dir){
   embers(Q.centre, 0xff8a2a, L.kind === 'waist' ? 9 : 5, 2.4);
   return true;
 }
+/* the same on a body nobody sees, and put right again: behind the loader, so that the first real one isn't slow (engine/rehearse.js) */
+export function practiseCuts(e){
+  try { for (const kind of ['waist', 'head', 'leg']) cutPart(e, LIMBS.find(L => L.kind === kind), null, { x: 0, z: 1 }); }
+  finally { clearSevered(); }
+}
 const sliced = [];   // { g: a body that was cut, undo }: what its cuts made is freed when it leaves the field
 const mend = undo => { while (undo.length) undo.pop()(); };
 const _ax = new THREE.Vector3(), _nw = new THREE.Vector3();

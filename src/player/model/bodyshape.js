@@ -27,7 +27,7 @@ const span = part => { const [k, a, b] = SPAN[part.slice(0, -1)], s = part.slice
 
 // what one mesh says of each part: the furthest it stands out in each cell, once per fitted mesh (body.js keeps those)
 const READ = new WeakMap();
-function read(geo, weigh){
+export function read(geo, weigh){
   if (READ.has(geo)) return READ.get(geo);
   const { joints, rest } = BODY.data, parts = joints.map(partOf), at = n => rest[joints.findIndex(j => plain(j) === n)];
   const lines = Object.fromEntries(LIMBS.map(p => { const [k, a, b] = span(p), A = at(k + a), B = at(k + b), d = B.clone().sub(A), len = d.length(); return [p, { A, d: d.divideScalar(len), len }]; }));

@@ -41,7 +41,7 @@ jobs:
           - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:keepsakes smoke:warship smoke:jedi-path smoke:duel-aim smoke:mando-foes smoke:ash-road smoke:empires-count' }
           - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:moments smoke:speeder smoke:orvane-pirates smoke:vell-ship' }
           - { name: the story, suites: 'smoke:closes smoke:rook smoke:kheldar-con smoke:scene-space smoke:say smoke:citadel-rise smoke:shoto smoke:vaels-night' }
-          - { name: the way home, suites: 'smoke:way-home smoke:camera smoke:orvane-crust smoke:block-dirs smoke:foe-swings smoke:wardens-clerk smoke:twenty-seven' }
+          - { name: the way home, suites: 'smoke:way-home smoke:camera smoke:orvane-crust smoke:block-dirs smoke:foe-swings smoke:wardens-clerk smoke:twenty-seven smoke:links' }
           - { name: collision and Ilsa, suites: 'smoke:collision smoke:ilsa smoke:hoth smoke:front smoke:thane-hunt' }
           - { name: menus and settings, suites: 'smoke:menus smoke:cursor smoke:settings smoke:start smoke:crash smoke:hud smoke:bodies smoke:orvane smoke:vorran smoke:whoever-stays' }
           - { name: home and worlds, suites: 'smoke:home-story smoke:coop-home-story smoke:tavi-home smoke:flight smoke:coop-flight smoke:foe-force smoke:quiet-house' }

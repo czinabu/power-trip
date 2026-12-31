@@ -58,6 +58,8 @@ const install = () => {
       let R = rank(); until(() => false, 40); const f = L[0]; need(f.fronts, 'no shield before the rank'); const mid = R.reduce((m, e) => m + flat(at(e), P()) / R.length, 0); need(flat(at(f), P()) < mid - 0.6, 'he stands in it, not before it'); note((mid - flat(at(f), P())).toFixed(1) + ' m before it');
       f.state = 'stagger'; f.st = 1; step(3); const rest = R.filter(e => !e.dead); need(rest.every(e => e.wm === 'j' && open(e)), 'the shield knocked back, and the count goes on: ' + say(rest)); note('count broken');
       R = rank(); wait(() => !L.some(e => e.wm === 'a' || e.wm === 'g' || e.wm === 'f'), 20, 'the count never ends'); step(3); need(!L.some(e => e.fronts), 'rifles down, and he stands there still');
+      // one of them on fire on his way to his place: he is out of it, and nothing stops (the picture stood still for a frame twice a second)
+      L = go(); wait(() => wm(L, 'f').length >= 3, 24, () => 'no second rank: ' + say(L)); wm(L, 'f')[0].panicT = G.gt + 2.5; step(120); note('one on fire');
     },
     pirate(){
       let L = bring('pirate', ['grunt', 'grunt', 'blaster'], SPOTS.slice(1)); let robbed = false; const j = () => wm(L, 'h')[0];
@@ -65,6 +67,8 @@ const install = () => {
       const e = j(), p = at(e); put(p.x, p.z - 2.4); step(3); need(e.wm === 'j' && open(e), 'you are on him, and he jeers on (' + e.wm + ')'); note('caught at it');
       put(0, 0); wait(() => !L.some(x => x.wm), 6, 'they never went back to it: ' + say(L));
       L = bring('pirate', ['grunt', 'grunt', 'grunt', 'blaster', 'blaster', 'officer'], [...SPOTS, [0, 13]]); wait(() => wm(L, 't').length, 24, () => 'six of them, and nobody goes for the pack: ' + say(L)); note('six rush');
+      // one who is backing off is set alight: he forgets about it (the picture stood still until he should have been there)
+      L = bring('pirate', ['grunt', 'grunt', 'blaster'], SPOTS.slice(1)); wait(() => wm(L, 'b').length, 24, () => 'nobody backs off: ' + say(L)); const lit = wm(L, 'b')[0]; lit.panicT = G.gt + 2.5; step(2); need(lit.wm !== 'b', 'on fire, and he still means to hang back'); step(120); note('one on fire');
     },
     trapper(){
       let L = bring('trapper', ['grunt', 'grunt', 'grunt', 'blaster'], SPOTS.slice(1)), busy = 0, n = 0, side = 0;

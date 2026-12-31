@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { shared, solids } from '../../state.js';
 import { arenaKit, seeded } from './kit.js';
+import { paper } from '../../engine/paper.js';
 import { buildVaelCell } from './vael-cell.js';
 
 const PI = Math.PI;
@@ -116,7 +117,7 @@ export function buildFarmhouseArena(L){
 
 /* ---------- the chalk: a row of strokes, every fifth across the four before it ---------- */
 export function chalkWall(){
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 452; const x = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const x = paper(1024, 452), c = x.canvas, tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(HOUSE.chalk.w, HOUSE.chalk.h), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 1, depthWrite: false })); mesh.receiveShadow = true;
   let shown = -1;
   const stroke = (R, x0, y0, x1, y1, k) => { for (let p = 0; p < 3; p++){ x.beginPath(); x.lineWidth = 6 + R() * 5; x.strokeStyle = 'rgba(244,240,228,' + (0.6 + R() * 0.3) + ')'; const j = () => (R() - 0.5) * 5; x.moveTo(x0 + j(), y0 + j()); x.quadraticCurveTo((x0 + x1) / 2 + j() * 1.6, (y0 + y1) / 2 + j(), x0 + (x1 - x0) * k + j(), y0 + (y1 - y0) * k + j()); x.stroke(); } };

@@ -8,11 +8,12 @@
 import { fadeTo, liftFade } from '../world/doorway.js';
 import { wipe, stopWipe } from './wipe.js';
 import { fullscreenSettled } from './fullscreen.js';
+import { compileRest } from '../engine/renderer.js';
 import { G } from '../state.js';
 import { bladeColor } from '../player/helpers.js';
 
 const el = () => document.getElementById('boot');
-let loading = false, lift = 0;
+let loading = false, lift = 0, over3d = false;
 
 // the blade's progress (0..1), how long it takes to get there (s), and the line under it, as the boot loader shows them
 function stage(b, p, over, label){
@@ -22,6 +23,9 @@ function stage(b, p, over, label){
 const frame = () => new Promise(r => requestAnimationFrame(() => r()));
 
 export const loadingNow = () => loading;
+/* the screen covers the whole view and what is behind it is about to go: the main loop draws none of it (main.js). From the menu there is no
+   place to draw yet, and three.js built the hero's programs over again for it, without a fog: up to a second with the menu still on the glass */
+export const nothingToSee = () => over3d;
 // ui/portrait.js fills this in: a hero whose look has changed since their picture was taken has a new one taken, behind the screen
 export const portraitHooks = { fresh: null };
 
@@ -51,13 +55,15 @@ export async function loadInto(build, stillWanted, quick = false){
   // two frames: the first rAF runs before that frame's paint, the second after it, so the screen is on the glass
   // before the build holds the page
   if (over) await new Promise(r => wipe(b, { on: true, done: r }));
+  over3d = true;
   await frame();
   await fullscreenSettled();   // (the click that starts a run also takes the game fullscreen)
   if (portraitHooks.fresh) await portraitHooks.fresh(G.hero);
   stage(b, 0.8, 3);   // (the blade goes on growing while the build holds the page: transforms and fades run without it)
   await frame(); await frame();
   if (stillWanted && !stillWanted()){ finish(b); return; }
-  try { build(); }
+  over3d = false;   // (the new place's first frames are drawn behind it)
+  try { build(); compileRest(); }
   catch (err){ finish(b); throw err; }
   stage(b, 0.86, 0.3, 'Almost there');
   // three frames of the new level (its first picture, any program still linking), then the screen goes
@@ -66,7 +72,7 @@ export async function loadInto(build, stillWanted, quick = false){
 }
 function finish(b){
   stage(b, 1, 0.2, 'Ready'); b.classList.add('full');
-  loading = false;
+  loading = over3d = false;
   lift = setTimeout(() => {
     b.classList.add('out', 'wiping');   // (out: lifted, nothing on it takes a click; wiping: still drawn while the edge crosses it)
     wipe(b, { done: () => { if (!loading){ b.hidden = true; b.classList.remove('wiping'); } } });
@@ -85,6 +91,6 @@ export async function dipInto(build, stillWanted){
   await new Promise(r => setTimeout(r, DIP * 1000 + 40));
   await fullscreenSettled(); await frame();
   if (stillWanted && !stillWanted()){ loading = false; liftFade(); goWaiting(); return; }
-  try { build(); }
+  try { build(); compileRest(); }
   finally { loading = false; liftFade(); goWaiting(); }
 }

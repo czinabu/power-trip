@@ -16,7 +16,7 @@ import { G, player, shared } from '../state.js';
 import { clamp } from '../utils.js';
 import { scene } from '../engine/renderer.js';
 import { groundAt } from '../world/collision.js';
-import { buildNav } from '../enemies/nav.js';
+import { patchSolids } from '../enemies/nav.js';
 import { PORT } from '../world/arenas/longwater.js';
 import { makeEvacuee } from '../world/arenas/refuge.js';
 import { loneHelmet } from '../world/find-props.js';
@@ -86,7 +86,7 @@ function watch(dt, phase){
 const low = (n) => n[0] + n.slice(1).toLowerCase();
 
 /* ---------- the ships ---------- */
-function lift(j, quiet){ if (!PORT.lift(j, quiet)) return; buildNav(); if (!quiet){ const s = PORT.ships[j]; if (s){ sfx(44, 3.4, 'sawtooth', 0.05, 82); sfx(88, 3, 'sine', 0.05, 150); } } }
+function lift(j, quiet){ if (!PORT.lift(j, quiet)) return; patchSolids(PORT.ships[j].solids); if (!quiet){ const s = PORT.ships[j]; if (s){ sfx(44, 3.4, 'sawtooth', 0.05, 82); sfx(88, 3, 'sine', 0.05, 150); } } }
 function away(j){   // (every screen: its men go to the next ones)
   if (N.gone[j]) return; N.gone[j] = true; lift(j, false);
   if (N.i === HOLD) for (let k = 0; k < 3; k++) if (!N.gone[k]) frontMore(k, SHIPS.more / 2);

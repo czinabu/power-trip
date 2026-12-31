@@ -11,9 +11,9 @@ import { DRESS,dressKind } from './dress.js';
 import { setSurfaces } from './surface.js';
 import { themeFor } from '../data/worlds.js';
 import { compileFor } from '../engine/renderer.js';
-import { sendSlowly,sendPictures } from '../engine/send.js';
+import { sendSlowly,sendPictures,cardFull } from '../engine/send.js';
 
-const jobs=new Map(), BAKE_CORNERS=12000;
+const jobs=new Map(), BAKE_CORNERS=12000, SENDS={send:1,finishRaw:1};   // (SENDS: the phases that give the graphics card something)
 const swap=(a,b)=>{a.length=0;a.push(...b);};
 function scope(owner,ctx,f){
   const old={arenaGroup:shared.arenaGroup,arenaHalf:shared.arenaHalf,arenaHalfZ:shared.arenaHalfZ,arenaLevel:shared.arenaLevel,
@@ -173,7 +173,7 @@ export function step(owner,deadline=performance.now()+3){
         do{next();}while(jobs.has(owner)&&j.phase==='bake'&&performance.now()<deadline);
       });
       else next();
-    }while(jobs.has(owner)&&performance.now()<deadline);
+    }while(jobs.has(owner)&&performance.now()<deadline&&!(SENDS[j.phase]&&cardFull()));
   }catch(e){cancel(owner);throw e;}
   // Camera props registered while the detached bake yields must never block
   // the live player. Hide them once per scheduler slice, not per mesh.

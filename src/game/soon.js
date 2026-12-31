@@ -11,7 +11,7 @@
 import { shared } from '../state.js';
 import { loadingNow } from '../ui/loading.js';
 import { through } from '../engine/slowly.js';
-import { sendSlowly } from '../engine/send.js';
+import { sendSlowly, cardFull } from '../engine/send.js';
 import { castSlowly, heroSlowly, stepFigure } from './cast.js';
 import { settleSlowly } from '../player/model/cloth.js';
 import { slim } from '../player/model/slim.js';
@@ -44,7 +44,7 @@ export function stepSoon(dt){
   if (!jobs.length) return;
   let j = jobs[0]; for (const o of jobs) if (o.d < j.d) j = o;
   const until = performance.now() + Math.max(SOON.least, dt * 1000 * (j.d < j.near ? SOON.hurry : SOON.share));
-  do { const r = j.it.next(); if (r.done){ j.m.F = r.value; jobs.splice(jobs.indexOf(j), 1); return; } } while (performance.now() < until);
+  do { const r = j.it.next(); if (r.done){ j.m.F = r.value; jobs.splice(jobs.indexOf(j), 1); return; } } while (performance.now() < until && !cardFull());
 }
 export const makingSoon = () => jobs.length;   // (tests)
 export function forget(m){ const i = jobs.findIndex(j => j.m === m); if (i >= 0) jobs.splice(i, 1)[0].it.return(); }   // (they are not coming after all)

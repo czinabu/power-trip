@@ -44,6 +44,15 @@ const FAR = {
   heap: (p, C) => [[cyl(p.r * 0.2, p.r, 1.5, 8), C.parcelD]],
   shelter: (p, C) => [[new THREE.BoxGeometry(p.hx * 2, 0.1, p.hz * 2).translate(0, 2.3, 0), [C.cloth1, C.cloth2, C.cloth3, C.cloth4][p.s % 4]]],
   pylon: (p, C) => [[cyl(0.62, 0.78, p.h, 6), C.impD]],
+  // (Vorran: the yard is looked down on from her decks, so its rows of boxes and plates are there to the edge of it)
+  tin: (p, C) => Array.from({ length: p.n }, (_, i) => [new THREE.BoxGeometry(p.al ? 6 : 2.4, 2.56, p.al ? 2.4 : 6).translate(0, 1.28 + 2.6 * i, 0), C['tin' + ((p.tone + i * 2) % 5 + 1)]]),
+  tinhouse: (p, C) => Array.from({ length: p.n }, (_, i) => [new THREE.BoxGeometry(6, 2.56, 2.4).translate(p.o[i], 1.28 + 2.6 * i, 0), C['tin' + ((p.tone + i * 3) % 5 + 1)]]),
+  platerack: (p, C) => [[new THREE.CylinderGeometry(0.2, 1.5, 3.5, 4, 1).rotateY(PI / 4).scale(3.8, 1, 1).translate(0, 1.75, 0), [C.newplate, C.old1, C.old2, C.old3][p.tone % 4]]],
+  plateheap: (p, C) => p.deck ? [] : [[new THREE.BoxGeometry(p.hx * 1.9, p.h, p.hz * 1.9).translate(0, p.h / 2, 0), [C.newplate, C.old1, C.old2, C.old3][p.tone % 4]]],
+  bigtank: (p, C) => [[cyl(p.r, p.r, p.h, 16), C.pale], [new THREE.SphereGeometry(p.r, 14, 4, 0, PI * 2, 0, PI / 2).scale(1, 0.22, 1).translate(0, p.h, 0), C.metal]],
+  sodium: (p, C) => [[cyl(0.16, 0.2, p.h, 5), C.metalD], [new THREE.BoxGeometry(1.8, 0.3, 0.6).translate(0, p.h, 0), C.metalD]],
+  enginebell: (p, C) => [[cyl(p.r * 0.42, p.r, 9.4, 16), C.scorch || C.metalD]],
+  steelhouse: (p, C) => !C.tin1 ? [] : [[new THREE.BoxGeometry(p.hx * 2, p.h, p.hz * 2).translate(0, p.h / 2, 0), C.impM], ...(p.top ? [[new THREE.BoxGeometry(p.top[2] * 2, p.top[4], p.top[3] * 2).translate(p.top[0], p.h + p.top[4] / 2, p.top[1]), C.metal]] : [])],
   namestone: (p, C) => [[new THREE.BoxGeometry(0.24, p.h, 0.8).translate(0, p.h / 2, 0), C.stone]],
 };
 let mat = null;

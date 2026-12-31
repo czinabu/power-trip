@@ -29,6 +29,7 @@ import { THANE_LIFE, SIZE as THANE_SIZE } from './zone-thane.js';
 import { TESSARIL_LIFE, SIZE as TESSARIL_SIZE } from './zone-tessaril.js';
 import { TESSARIL_QUESTS, AFTER as TESSARIL_AFTER } from './tessaril-quests.js';
 import { VELL_LIFE, SIZE as VELL_SIZE } from './zone-vell.js';
+import { VORRAN_LIFE, SIZE as VORRAN_SIZE } from './zone-vorran.js';
 import { VELL_QUESTS, AFTER as VELL_AFTER } from './vell-quests.js';
 import { KESH_QUESTS, AFTER as KESH_AFTER } from './kesh-quests.js';
 import { ORVANE_LIFE, SPEEDER_AT, SIZE as ORVANE_SIZE } from './zone-orvane.js';
@@ -387,6 +388,46 @@ export const ZONES = {
       { id: 'pens', name: 'THE OLD PENS', x: 0, z: -180, district: 'pens' },
       { id: 'fallen', name: 'THE TOP OF THE SLIDE', x: -196, z: -168, district: 'fallen' },
       { id: 'stones', name: 'THE NUMBERED STONES', x: -178, z: 40, district: 'stones' },
+    ],
+  },
+  // VORRAN, THE SHIPYARD (world/zones/vorran-plan.js): half a cruiser hung in her slip with her open end over the road, five decks one over another;
+  // you climb her by stepping on what the cranes are lifting. The ground is flat and everything else is up (data/zone-vorran.js).
+  vorran: {
+    name: 'THE SHIPYARD OF VORRAN', place: 'VORRAN', short: 'THE SHIPYARD',
+    blurb: 'Half a cruiser hangs open over your head, every deck of her lit. Step on a hull plate and the crane takes you up.',
+    opensAfter: 'exegol',
+    size: VORRAN_SIZE, chunk: 48, seed: 8111, far: true, life: VORRAN_LIFE,
+    level: { name: 'OPEN ZONE — THE SHIPYARD OF VORRAN', sub: 'Stand on what is being lifted. The shuttle takes you home.', arena: VORRAN_SIZE, layout: 'zoVorran', waves: [], hazards: {} },
+    spawn: [0, 130, Math.PI],
+    // (the first that fits is where you are)
+    districts: [
+      { id: 'slip', name: 'THE SLIP', kicker: 'UNDER HER', x0: -72, z0: -196, x1: 72, z1: 66,
+        line: 'Half of her, hung up like washing. The other half goes on in the spring.' },
+      { id: 'landing', name: 'THE FREIGHT APRON', kicker: 'SOUTH', x0: -72, z0: 66, x1: 72, z1: 240,
+        line: 'Everything she is made of comes through here, and so does everybody who makes her.' },
+      { id: 'row', name: 'THE ROW', kicker: 'SOUTH-WEST', x0: -240, z0: 122, x1: -84, z1: 240,
+        line: 'Freight boxes, four high, with curtains.' },
+      { id: 'plates', name: 'THE PLATE YARD', kicker: 'WEST', x0: -240, z0: -96, x1: -72, z1: 122,
+        line: 'Her skin, in squares, with the old colours still on some of them.' },
+      { id: 'breaking', name: 'THE BREAKING GROUND', kicker: 'SOUTH-EAST', x0: 72, z0: 22, x1: 240, z1: 240,
+        line: 'The last war comes in here by sea, and leaves in pieces two metres by three.' },
+      { id: 'forge', name: 'THE MELT SHOP', kicker: 'EAST', x0: 72, z0: -124, x1: 240, z1: 22,
+        line: 'It has not been let go out in thirty years.' },
+      { id: 'block', name: 'THE GARRISON BLOCK', kicker: 'NORTH-WEST', x0: -240, z0: -240, x1: -84, z1: -96,
+        line: 'Four buildings with numbers on, and one without.' },
+      { id: 'quay', name: 'THE SEA QUAY', kicker: 'NORTH', x0: -240, z0: -240, x1: 240, z1: -124,
+        line: 'She goes out this way, if she ever goes. The old ones are standing in the water, watching.' },
+      { id: 'yard', name: 'THE YARD', kicker: 'VORRAN', x0: -240, z0: -240, x1: 240, z1: 240,
+        line: 'You can see her from here. You can see her from everywhere.' },
+    ],
+    waystones: [
+      { id: 'landing', name: 'THE FREIGHT APRON', x: -8, z: 124, district: 'landing', gate: true },
+      { id: 'row', name: 'THE ROW', x: -136, z: 168, district: 'row' },
+      { id: 'plates', name: 'THE PLATE YARD', x: -96, z: 44, district: 'plates' },
+      { id: 'breaking', name: 'THE BREAKING GROUND', x: 118, z: 150, district: 'breaking' },
+      { id: 'forge', name: 'THE MELT SHOP', x: 118, z: -44, district: 'forge' },
+      { id: 'block', name: 'THE GARRISON BLOCK', x: -120, z: -156, district: 'block' },
+      { id: 'quay', name: 'THE SEA QUAY', x: 7, z: -200, district: 'quay' },
     ],
   },
   // VELL, THE STORM SEA (world/zones/vell-plan.js): open water with real waves on it, crossed in a boat of your own; a prison ship at anchor in the

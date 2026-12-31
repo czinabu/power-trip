@@ -128,7 +128,7 @@ export function rushFlip(w){
 export function flipBody(dt, vis, fl){
   fl.t += dt;
   const p = flipP(fl);
-  if (p >= 1){ endFlip(); return; }
+  if (p >= 1 || fl.free && fl.t > fl.free && player.grounded && (player.wishX || player.wishZ)){ endFlip(); return; }   // (`free`: down, and the rest is only his legs taking it: he walks off out of that when he is told to)
   if (fl.acro){ acroBody(dt, vis, player.rig, fl, p, lowest); return; }
   // the captured flip's turn (anim/mocap.js): a real flip turns slowly off the ground, whips round and eases into the
   // landing; otherwise a symmetric ease

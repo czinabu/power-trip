@@ -4,6 +4,7 @@
    Shown only: speeds, timings and hits are the moves' own.
 
      evade  the flip out of a raised guard (guard up and SPACE): fwd / side / back, 0.72 s, down again at about 0.76
+     over   Ataru's, over a foe's head to its back (jedi/overflip.js): down again at 0.73. He turns to face it on the way, which is not a key
      wall   the kick off a wall: back off one he faces, fwd off one he runs along, 0.66 s, still in the air at the end
      slam   the jump attack (X): `wind` to 0.4, the drop to 0.53, touchdown at 0.55 and up again by 1.
             `up` is the wind-up off the ground, which has nearly twice as long
@@ -181,6 +182,13 @@ export const LEAPS = {
         { u: 0.71, somer: -1.96, lift: 0.16, lean: 0.1, nod: 0, legs: [-1.2, 1.0, -0.6, 1.2, 0.16], arm: 'wide' },
         { u: 0.81, somer: -2 }, { u: 0.94, foot: 1, lean: 0.25, legs: 'sit', arm: 'low' } ] },
     },
+    over: { keys: [   // sprung long off his toes with his arms thrown up, over it in a ball, and opened to come down low at its back
+      { u: 0.05, somer: 0.01, lean: 0.3, nod: -0.2, legs: 'coil' },
+      { u: 0.17, somer: 0.1, lean: -0.12, nod: -0.25, legs: [0.3, 0.2, 0.45, 0.3, 0.05], arm: 'spike' },
+      { u: 0.34, somer: 0.46, lean: 0.5, nod: 0.3, legs: 'tuck', arm: 'tuck' },
+      { u: 0.5, somer: 0.82, lean: 0.35, nod: 0.1, legs: [-1.7, 1.9, -1.3, 1.9, 0.12], arm: 'tuck' },
+      { u: 0.68, somer: 0.99, lean: 0.05, nod: 0.1, legs: [-0.75, 0.55, -0.1, 0.45, 0.2], arm: 'wide' },
+      { u: 0.76, foot: 1, somer: 1 }, { u: 0.94, foot: 1, lean: 0.3, legs: 'sit', arm: 'low' } ] },
     wall: {
       back: { keys: [   // a long arched layout off his toes, once round inside it
         { u: 0.1, somer: -0.02, lean: 0.3, legs: [-1.7, 1.9, -1.5, 1.9, 0.08], arm: 'low' },

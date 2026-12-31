@@ -60,7 +60,7 @@ function build(R, vis){
     rawQ: new THREE.Quaternion(), rawStep: 0,                                // the pose last frame, and how far it moved to get there
     axis: new THREE.Vector3(1, 0, 0), ang: 0, vel: 0, w: 0,                  // the offset still to close: a turn about `axis`
     off: new THREE.Vector3(), offV: new THREE.Vector3(), wp: 0,              // ...and a shift
-    lag: node === vis ? [0, 0, 0, 0, 0, 0] : null,                           // (how far a dash shows him behind where he is, this frame and the two before: anim/dash-weight.js. That is its own, and no jump)
+    lag: node === vis ? [0, 0, 0, 0, 0, 0, 0, 0, 0] : null,                           // (how far a dash shows him behind where he is, this frame and the two before: anim/dash-weight.js. That is its own, and no jump)
   })) };
 }
 const stateOf = () => { const R = player.rig; let S = player._inertia; if (!S || S.rig !== R) S = player._inertia = build(R, player.vis); return S; };
@@ -185,7 +185,7 @@ export function inertiaApply(dt){
   if (player._runOn > 0) player._runOn -= dt;
   for (const t of S.tracks){
     const n = t.node;
-    if (t.lag){ const L = t.lag, W = player._dashW; L[4] = L[2]; L[5] = L[3]; L[2] = L[0]; L[3] = L[1]; L[0] = W && W.on ? W.px : 0; L[1] = W && W.on ? W.pz : 0; }
+    if (t.lag){ const L = t.lag, W = player._dashW; for (let i = 8; i > 2; i--) L[i] = L[i - 3]; L[0] = W && W.on ? W.px : 0; L[1] = W && W.on ? W.py : 0; L[2] = W && W.on ? W.pz : 0; }
     if (met && t.arm) t.ang = t.vel = 0;
     if (own && t.leg){ t.raw.copy(n.rotation); t.rawQ.copy(n.quaternion); t.rawStep = t.ang = t.vel = 0; continue; }
     t.raw.copy(n.rotation); _q.copy(n.quaternion);   // the pose's own
@@ -207,7 +207,7 @@ export function inertiaApply(dt){
       } else if (ang >= t.most){ t.ang = t.vel = 0; }
       if (t.pos && !(t.lag && changed && player.flip && player.flip._fall && player.flip._fall.on && !(player.flip._fall.t > dt))){   // (a flip coming down on its boots: his body's fall is taken up there, anim/acro.js touch)
         _v.copy(t.outP).sub(t.prevP).multiplyScalar(ratio).add(t.outP).sub(t.rawP);
-        if (t.lag){ const L = t.lag; _v.x += L[0] - L[2] - (L[2] - L[4]) * ratio; _v.z += L[1] - L[3] - (L[3] - L[5]) * ratio; }
+        if (t.lag){ const L = t.lag; _v.x += L[0] - L[3] - (L[3] - L[6]) * ratio; _v.y += L[1] - L[4] - (L[4] - L[7]) * ratio; _v.z += L[2] - L[5] - (L[5] - L[8]) * ratio; }
         const d = _v.length();
         if (d > INERTIA.minPos && d < INERTIA.mostPos){ t.off.copy(_v); t.offV.set(0, 0, 0); t.wp = wNew; }
         else if (d >= INERTIA.mostPos){ t.off.set(0, 0, 0); t.offV.set(0, 0, 0); }

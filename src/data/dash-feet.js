@@ -22,6 +22,7 @@ export const DASH_FEET = {
 
 export const DASH_WEIGHT = {
   hang: 0.62, step: 0.062, dash: 0.05, most: 0.6,   // how much of the way he has gone he is shown behind at the start, how quickly that is made up (s, a step and a dash), and never more than this (m)
+  spring: { hang: 0.8, time: 0.07, dip: [0.06, 0.08] },   // sprung off the floor (a flip): the same for how high he has gone, and how far his knees give first (m) and for how long (s)
   // the trunk against the push: how far it swings for it, the spring that brings it home, the most it leans (rad), and how much of that the neck takes out again
   swing: 0.2, stiff: 460, damp: 26, smooth: 60, lean: 0.17, level: 0.7,
 };

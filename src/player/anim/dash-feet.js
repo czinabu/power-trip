@@ -86,6 +86,7 @@ const toeOut = (i, POSE, vis) => { const o = (POSE.back || 0) * (POSE.lead < 0 ?
 
 // where the body will be `s` seconds from now, and where it comes to rest: the speed of a step and of a dash dies away as player/locomotion.js velDrag has it
 function ahead(D, s, out){
+  const o = player.mantle; if (o && D.flight){ const u = Math.min(1, (o.t + s) / o.dur); return out.set(o.x0 + (o.x1 - o.x0) * u, player.group.position.y, o.z0 + (o.z1 - o.z0) * u); }   // (over a foe's head: the way is worked out)
   const left = D.far ? Math.max(0, D.fl.dur - D.fl.t) : 0, k = D.far ? 2.6 : 9, a = Math.min(s, left);
   let m = left > 0 ? (1 - Math.exp(-k * a)) / k : 0; if (s > a) m += Math.exp(-k * a) * (1 - Math.exp(-9 * (s - a))) / 9;
   return out.set(D.x + D.vx * m, player.group.position.y, D.z + D.vz * m);
@@ -118,6 +119,7 @@ function plan(D, POSE, vis, face){
 
 /* how long until he is down, off the ground: up with the game's gravity and down with its quicker one (player/locomotion.js) */
 function fallTime(){
+  if (player.mantle) return Math.max(0, player.mantle.dur - player.mantle.t);
   const g = player.group.position, up = CFG.player.gravity * (shared.gravMul ?? 1), dn = up * MOVE.fallGravity, v = player.vy, h = Math.max(0, g.y - (player.groundY || 0));
   if (player.grounded || !(up > 0)) return 0;
   return v > 0 ? v / up + Math.sqrt(2 * (h + v * v / (2 * up)) / dn) : (v + Math.sqrt(v * v + 2 * dn * h)) / dn;
@@ -226,7 +228,8 @@ export function dashFeet(dt, R, vis, POSE, moving){
     if (sp > 45 || D.t <= dt * 1.5 && sp < 1){ /* (moved by something else, or not moved yet: the speed it set off with stands) */ } else { D.vx = vx; D.vz = vz; if (sp > 3){ D.dx = vx / sp; D.dz = vz / sp; } }
   }
   D.x = g.x; D.z = g.z;
-  const go = !!moving && Math.hypot(player.moveVel.x, player.moveVel.z) > C.go, face = (D.fl.face !== undefined && !ended ? D.fl.face : player.faceYaw) + (player._standTurn || 0);
+  if (player.mantle) D.rest = true;   // (over a foe's head he comes down dead: no stride out of it before both boots have the floor)
+  const go = !!moving && Math.hypot(player.moveVel.x, player.moveVel.z) > C.go && !(D.rest && !(D.a[0].n && D.a[1].n)), face = (ended ? player.faceYaw : D.fl.faceTo ?? D.fl.face ?? player.faceYaw) + (player._standTurn || 0);
   if (!D.F.want){ plan(D, POSE, vis, face); D.F.want = []; }
   // the legs as the keys have them
   [R.legL, R.legR].forEach((leg, i) => { const k = D.fk[i]; k.hip.copy(leg.hip.rotation); k.knee = leg.knee.rotation.x; k.ank.copy(leg.ank.rotation); });

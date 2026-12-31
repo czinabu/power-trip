@@ -16,6 +16,7 @@ export function weightStart(fl){
   const g = player.group.position, o = player._dashW, f0 = C.hang, P = player._stood, near = P && Math.hypot(g.x - P.x, g.z - P.z) < 1.2, x = near ? P.x : g.x, z = near ? P.z : g.z;
   const sx = o ? o.ox : 0, sz = o ? o.oz : 0;
   player._dashW = { t: 0, tau: fl.far ? C.dash : C.step, x: x + sx / f0, z: z + sz / f0, ox: sx, oz: sz, px: 0, pz: 0, vx: o ? o.vx : near ? P.vx : 0, vz: o ? o.vz : near ? P.vz : 0, lx: x + sx, lz: z + sz,
+    y: near ? P.y : g.y, up: fl.evade ? C.spring : null, py: 0,   // (thrown up all at once by the game: his legs are seen to give and drive him off the floor)
     n: fl.wall || null,   // (kicked off a wall it is only the way out from it that is new: along it he goes on as he ran)
     a: o ? o.a : 0, av: o ? o.av : 0, b: o ? o.b : 0, bv: o ? o.bv : 0, on: false, x1: 0, z1: 0, h1: 0, h2: 0, still: 0 };
 }
@@ -23,13 +24,13 @@ export function weightStart(fl){
 export function weightOff(R, vis){
   const W = player._dashW; if (!W || !W.on) return;
   W.on = false;
-  vis.position.x -= W.px; vis.position.z -= W.pz;
+  vis.position.x -= W.px; vis.position.z -= W.pz; vis.position.y -= W.py;
   R.torso.rotation.x -= W.x1; R.torso.rotation.z -= W.z1; R.head.rotation.x -= W.h1; R.head.rotation.z -= W.h2;
 }
 
 export function dashWeight(dt, R, vis){
-  const W = player._dashW, g = player.group.position, P = player._stood || (player._stood = { x: g.x, z: g.z, vx: 0, vz: 0 });
-  if (dt > 0){ P.vx = (g.x - P.x) / dt; P.vz = (g.z - P.z) / dt; P.x = g.x; P.z = g.z; }
+  const W = player._dashW, g = player.group.position, P = player._stood || (player._stood = { x: g.x, y: g.y, z: g.z, vx: 0, vz: 0 });
+  if (dt > 0){ P.vx = (g.x - P.x) / dt; P.vz = (g.z - P.z) / dt; P.x = g.x; P.y = g.y; P.z = g.z; }
   if (!W) return;
   const a = player.group.rotation.y, c = Math.cos(a), s = Math.sin(a);
   W.t += dt;
@@ -52,7 +53,8 @@ export function dashWeight(dt, R, vis){
     W.lx = x; W.lz = z;
   }
   W.px = W.ox * c - W.oz * s; W.pz = W.ox * s + W.oz * c;
-  vis.position.x += W.px; vis.position.z += W.pz;
+  if (W.up){ const U = W.up; W.py = -Math.max(0, g.y - W.y) * U.hang * Math.exp(-((W.t / U.time) ** 2)) - (W.t < U.dip[1] ? U.dip[0] * Math.sin(Math.PI * W.t / U.dip[1]) : 0); }
+  vis.position.x += W.px; vis.position.z += W.pz; vis.position.y += W.py;
   const x1 = clamp(W.a, -C.lean, C.lean), z1 = clamp(W.b, -C.lean, C.lean);
   W.x1 = x1; W.z1 = z1; W.h1 = -x1 * C.level; W.h2 = -z1 * C.level;
   R.torso.rotation.x += W.x1; R.torso.rotation.z += W.z1; R.head.rotation.x += W.h1; R.head.rotation.z += W.h2;

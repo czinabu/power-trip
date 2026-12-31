@@ -193,7 +193,7 @@ export function acroArms(fl, p, rev, offRev, staff){
 
 /* ---------------- the body ---------------- */
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _j = new THREE.Vector3();
-const X = V([1, 0, 0]), Y = V([0, 1, 0]), Z = V([0, 0, 1]);
+const X = V([1, 0, 0]), Y = V([0, 1, 0]), Z = V([0, 0, 1]), _ax = new THREE.Vector3();
 const turn = (axis, a) => { if (a) _q.multiply(_q2.setFromAxisAngle(axis, a)); };
 
 /* takes the trunk's share off again, first thing in the next frame, before the poses that damp from it (as anim/cast.js castOff) */
@@ -246,7 +246,9 @@ function twistLeft(T, dt){
 export function acroBody(dt, vis, R, fl, p, lowest){
   const M = moveOf(fl), g = c => val(M, c, p);
   const pitch = g('pitch'), somer = g('somer') * TAU;
-  _q.identity(); turn(X, pitch); turn(Z, g('bank')); turn(X, somer); turn(Z, g('roll') * TAU); turn(Y, -g('spin') * TAU + (fl.twist ? twistLeft(fl.twist, dt) : 0));
+  // (`axis`: he goes over about one line whichever way he turns meanwhile, as anything thrown does)
+  if (fl.axis !== undefined){ const d = player.group.rotation.y - fl.axis; _ax.set(Math.cos(d), 0, Math.sin(d)); }
+  _q.identity(); turn(X, pitch); turn(Z, g('bank')); turn(fl.axis === undefined ? X : _ax, somer); turn(Z, g('roll') * TAU); turn(Y, -g('spin') * TAU + (fl.twist ? twistLeft(fl.twist, dt) : 0));
   vis.quaternion.copy(_q);
   _v.set(0, 1, 0).applyQuaternion(_q); const up = _v.y;
   _v.set(0, 0, 1).applyQuaternion(_q); fl.ry = up > 0.3 ? Math.atan2(_v.x, _v.z) : 0;   // (the way he faces if it is cut short: settleYaw)
@@ -262,7 +264,7 @@ export function acroBody(dt, vis, R, fl, p, lowest){
   const over = player.grounded ? 0 : Math.max(0, player.group.position.y - (player.groundY || 0)), near = 1 - smooth((over - 0.05) / 0.35);
   const fell = fl.evade && player.flip === fl, foot = g('foot') * (fell ? 1 : near), hug = g('hug') * near;
   if (fell && !player.grounded){   // (in the air: the last of the way his legs reach for the floor)
-    const F = fl._fall || (fl._fall = { h: 0, v: 0, t: 0, e: 0, v0: 0, on: false, low: 0 }); F.h = over; F.v = player.vy; F.on = false;
+    const F = fl._fall || (fl._fall = { h: 0, v: 0, t: 0, e: 0, v0: 0, on: false, low: 0 }); F.v = player.mantle && dt > 0 ? (over - F.h) / dt : player.vy; F.h = over; F.on = false;
     F.low = F.v < 0 ? Math.max(F.low, TOUCH.reach * smooth(1 - over / 1.1)) : 0; vis.position.y -= F.low;
   }
   else if (foot > 0.001){

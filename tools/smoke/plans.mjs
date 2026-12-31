@@ -45,17 +45,23 @@ const install = () => {
       // one of them dropped: the blades stand open, and then they all give ground
       L = bring(...PIN); N = called('pin'); step(20); hit(N.key[0], 9999, 0); step(3); need(now().id !== 'pin', 'dropped a gunner, and it goes on'); const B = L.filter(e => e.type === 'grunt'); need(B.some(open), 'and no blade stands open: ' + B.map(e => e.state)); 
       const d0 = Math.max(...B.map(e => flat(at(e), P()))); wait(() => now().back <= 0, 6, 'they never came back'); note('broken, and back');
+      // one of them called away while he fires (frightened, or gone after the other hero in co-op): it ends, and nothing breaks
+      L = bring(...PIN); N = called('pin'); step(10); N.key[0].panicT = G.gt + 2; step(3); need(now().id !== 'pin', 'one of them called away, and it goes on'); note('ends with one called away');
       // his own bolt, sent home
       L = bring(...PIN); N = called('pin'); step(10); hit(N.key[1], N.key[1].maxHp * 0.4, 0); step(3); need(now().id !== 'pin', 'hurt badly, and he holds you there still');
     },
     wedge(){
-      let L, N;   // (not one with a blow of his own on its way as it was called: that one is his first, and the rest are free after it)
-      again(4, () => { L = bring(...WEDGE); N = called('wedge'); return !['windup', 'strike'].includes(L[0].state); }, 'four times, and he was swinging every time'); const e = L[0]; need(N.key[0] === e, 'somebody else leads');
+      let L, N, e, first, behind = 0, n = 0, walks = 0;
+      // (two walks, counted together, and one is played again if he hasn't got to you when the walk runs out, PLANS.wedge.walk: from there on the others may strike as well)
+      again(6, () => {   // (not one with a blow of his own on its way as it was called: that one is his first, and the rest are free after it)
+      again(4, () => { L = bring(...WEDGE); N = called('wedge'); return !['windup', 'strike'].includes(L[0].state); }, 'four times, and he was swinging every time'); e = L[0]; need(N.key[0] === e, 'somebody else leads');
       // from 8 m off and side by side, so that there is a way to walk and somebody to fall in behind
       { const spot = (b, x, z) => [x * Math.cos(b) + z * Math.sin(b), z * Math.cos(b) - x * Math.sin(b)], lane = (b) => [-3, 0, 3].every(x => [3, 5, 7, 8, 9].every(z => GAME.navClearance(...spot(b, x, z)) > 1)), b = Array.from({ length: 24 }, (_, i) => i * Math.PI / 12).find(lane);
         need(b != null, 'no clear way 8 m long in this room'); [[0, 8], [-3, 8], [3, 8]].forEach((q, i) => { const o = L[i], [x, z] = spot(b, ...q); o.group.position.x = x; o.group.position.z = z; }); }
-       const t0 = now().S.P.t; let first = null, behind = 0, n = 0; const midway = new Set(L.filter(o => o.state === 'windup' || o.state === 'strike'));   // (a blow already on its way as it was called)
-      until(() => first, 600, () => { for (const o of midway) if (o.state === 'chase') midway.delete(o); const s = L.find(o => o.state === 'strike' && !o.t.ranged && !midway.has(o)); if (s) first = s; if (now().S.P && now().S.P.t > t0 + 1.5) for (const o of [L[1], L[2]]){ n++; if (flat(at(o), P()) > flat(at(e), P())) behind++; } });
+      // (at his shoulder is with him: when he slows down for the blow, one of them is often half a metre past him for a moment)
+      const t0 = now().S.P.t; let late = false; first = null; const midway = new Set(L.filter(o => o.state === 'windup' || o.state === 'strike'));   // (a blow already on its way as it was called)
+      until(() => first || late, 600, () => { for (const o of midway) if (o.state === 'chase') midway.delete(o); const s = L.find(o => o.state === 'strike' && !o.t.ranged && !midway.has(o)); if (s) first = s; else if (now().S.P && now().S.P.free > 0) late = true; if (now().S.P && now().S.P.t > t0 + 1.5) for (const o of [L[1], L[2]]){ n++; if (flat(at(o), P()) > flat(at(e), P()) - 1) behind++; } });
+      return !late && (first !== e || ++walks === 2); }, 'six times, and he never got to you twice in time');
       need(first === e, 'the first blow was the ' + (first ? first.type + ' at ' + (now().S.P ? now().S.P.t.toFixed(1) : '-') + ' s, part ' + (first.groupPart && first.groupPart.role) + ', the leader ' + e.state + ' ' + flat(at(e), P()).toFixed(1) + ' m off' : 'nobody, ' + L.map(o => o.type + ' ' + o.state + ' ' + (o.groupPart && o.groupPart.role) + ' ' + flat(at(o), P()).toFixed(1)).join(', ')) + '\'s'); need(n, "he struck before anybody could be seen walking behind him"); need(behind / n > 0.7, 'they were behind him only ' + (behind / n * 100).toFixed(0) + '% of the way'); note('behind him ' + (behind / n * 100).toFixed(0) + '%');
       // staggered: the ones following stand open
       L = bring(...WEDGE); N = called('wedge'); step(40); { let two; again(3, () => { two = [L[1], L[2]].filter(o => o.state !== 'strike'); if (two.length) return true; step(10); return false; }, 'both of them striking, on and on'); L[0].state = 'stagger'; L[0].st = 1; step(2); need(now().id !== 'wedge', 'staggered, and they follow him still'); need(two.every(open), 'and they are not open: ' + [L[1], L[2]].map(o => o.state)); note('staggered'); }

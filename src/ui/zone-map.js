@@ -44,6 +44,7 @@ import { padLayout } from '../data/gamepad.js';
 import { districtAt } from '../data/zones.js';
 import { HARBOUR } from '../data/zone-vell.js';
 import { HER } from '../data/zone-vorran.js';
+import { SHIFT } from '../data/zone-jakku.js';
 import { areaMapHere, areaRange, areaMarks, areaPanel, areaLive, areaPinRow, hubView } from './area-map.js';
 import { areaMapArt } from './area-map-art.js';
 import { areaPin, setAreaPin, clearAreaPin, checkAreaPin } from '../game/area-pin.js';
@@ -73,7 +74,7 @@ const miniCss = () => mcvCss || mcv.clientWidth || 160;
 
 let art = null, fullArt = null, artZ = null, artAt = null;
 function artFor(Z){
-  const now = HARBOUR.at + HER.at; if (artZ !== Z || artAt !== now){ artZ = Z; artAt = now; const plan = zonePlan(Z); art = zoneMapArt(Z, plan); fullArt = zoneMapArt(Z, plan, { districts: true }); }
+  const now = HARBOUR.at + HER.at + (SHIFT.k > 0.5 ? 1 : 0); if (artZ !== Z || artAt !== now){ artZ = Z; artAt = now; const plan = zonePlan(Z); art = zoneMapArt(Z, plan); fullArt = zoneMapArt(Z, plan, { districts: true }); }
   return art;
 }
 

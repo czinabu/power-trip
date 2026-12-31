@@ -189,7 +189,7 @@ import { clearWay, standsOn, buildGround, dropGround } from './flight/ground.js'
 import { arriveAt } from './game/ship-nav.js';
 import { buildPlace } from './flight/space.js';
 import { GALAXY } from './data/hero-ships.js';
-import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow } from './game/zone.js';
+import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow, jakkuNow } from './game/zone.js';
 import { zoneQuest, dropQuest, zoneGivers, zoneQuestMarks } from './game/zone-quests.js';
 import { noteZone } from './game/profile.js';
 import { zonePatrols } from './game/zone-fights.js';
@@ -491,7 +491,7 @@ window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: cl
   squad: { allies, squadWanted, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef, heroCanGoDown },
   aim: { heroAim, aimFrom, crosshairPoint, inAim, bossInAim, lastAim },
   zoneMap: { open: openZoneMap, close: closeZoneMap, info: zoneMapInfo },
-  zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, dropQuest, zoneGivers, zonePatrols, zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow, valleyNow, groveNow },
+  zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, dropQuest, zoneGivers, zonePatrols, zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow, jakkuNow, valleyNow, groveNow },
   get boss(){ return shared.boss; }, get finale(){ return shared.finale; }, get saberProj(){ return shared.saberProj; }, get darkProj(){ return shared.darkProj; } };
 
 /* the battle maps (data/battlemaps.js): what's built and what it costs, for the console and tools/smoke/maps.mjs */
@@ -645,6 +645,9 @@ import * as vorranData from './data/zone-vorran.js';
 import * as vorranKit from './world/zones/vorran-kit.js';
 import * as vorranQuests from './data/vorran-quests.js';
 Object.assign(window.GAME, { vorran: { plan: () => zonePlan(zoneData.vorran), ...vorranData, ...vorranKit, ...vorranQuests, stones: zoneData.vorran.waystones } });
+import * as jakkuData from './data/zone-jakku.js';
+import * as jakkuKit from './world/zones/jakku-kit.js';
+Object.assign(window.GAME, { jakku: { plan: () => zonePlan(zoneData.jakku), ...jakkuData, ...jakkuKit, stones: zoneData.jakku.waystones } });
 import * as forceLevelData from './data/force-level.js';
 import { lookLevel } from './data/force-grand.js';
 import { trainForm } from './game/upgrades.js';

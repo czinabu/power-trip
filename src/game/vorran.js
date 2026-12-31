@@ -12,19 +12,13 @@ import * as THREE from 'three';
 import { G, asSix, enemies, player, shared } from '../state.js';
 import { V3, clamp } from '../utils.js';
 import { playerPos } from '../player/helpers.js';
-import { players, targetable } from '../player/players.js';
 import { startRide } from '../player/ride.js';
 import { allies } from '../allies/squad.js';
 import { crowdOf, FOLK_CLIPS } from '../fx/crowd.js';
 import { buildCivilian } from '../enemies/civilian.js';
-import { spawnEnemy } from '../enemies/spawn.js';
-import { removeEnemy } from '../enemies/cleanup.js';
-import { damageEnemy } from '../enemies/damage.js';
 import { unaware } from '../enemies/patrol.js';
 import { groundAt, segBlockedTall } from '../world/collision.js';
-import { qualityLevel } from '../engine/quality.js';
 import { motes, puff } from '../fx/ink.js';
-import { floater } from '../fx/floaters.js';
 import { S as SFX, sfx } from '../audio/sfx.js';
 import { showBanner } from '../ui/banners.js';
 import { rng } from '../world/shapes.js';
@@ -36,15 +30,16 @@ import { castFigure, stepFigure } from './cast.js';
 import { launchNow, ridingIs, shiftOver, startLaunch, updateLaunch } from './vorran-launch.js';
 import { BODY, EXTRAS } from './zone-quests.js';
 import { startWatch } from './kheldar-watch.js';
-import { leanList } from './lineups.js';
+import { makePosts } from './posts.js';
+import { makeStrays } from './strays.js';
 import { noteZone, zoneMemo } from './profile.js';
 import { comms, commsSpeaker } from './story.js';
 
 const KEY = 'vorran', NEAR = 46, REACH = 2.8, TURN = 7, LOOKS = 4, FINE = [0.034, 0.028];
-const K = { on: false, root: null, level: null, t: 0, men: [], rows: [], lift: null, was: [], posts: [], look: 0, stray: 0 }, O = {};
+const K = { on: false, root: null, level: null, t: 0, men: [], rows: [], lift: null, was: [] }, O = {};
 const smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 export const vorranNow = () => ({ on: K.on, t: CLOCK.t, lift: K.lift, lifts: LIFTS.map(c => { const o = liftAt(c, CLOCK.t); return { id: c.id, x: o.x, y: o.y, z: o.z, left: o.left, k: o.k, up: o.up }; }), men: K.men.map(m => ({ id: m.id, x: m.at[0], y: m.y, z: m.at[1], up: !!(m.F && m.F.g.visible) })), folk: K.rows.reduce((n, r) => n + r.at.length, 0),
-  posts: K.posts.map(p => ({ id: p.id, out: p.foes.length, calm: p.foes.filter(unaware).length, rest: p.rest })), ride: player.ride ? player.ride.kind : null, launch: launchNow(), sights: sights().map(s => ({ id: s.id, at: s.at, y: s.y })), found: Object.keys(zoneMemo(KEY).looks || {}) });   // (tests)
+  posts: WARDENS.now(), ride: player.ride ? player.ride.kind : null, launch: launchNow(), sights: sights().map(s => ({ id: s.id, at: s.at, y: s.y })), found: Object.keys(zoneMemo(KEY).looks || {}) });   // (tests)
 
 const YARD = { BEATS: [], WATCH: { rest: 60, cap: {}, cool: 1, word: 0, drain: 1, reach: 0, range: 0, clear: 0, drop: 0 }, kicker: 'VORRAN', beam: () => CLOCK.t, setBeam: (v) => { if (Math.abs(v - CLOCK.t) > 0.12) CLOCK.t = v; }, teach: {
   jedi: () => ['STAND ON WHAT IS BEING LIFTED', 'The cranes never stop. Step onto a plate when it touches the ground, and it takes you up to her.'],
@@ -67,12 +62,8 @@ function lifts(){
     w.x = o.x; w.y = o.y; w.z = o.z; w.still = still;
   });
 }
-/* a squad left behind took the stairs: once you have been standing up there for a moment they come up behind you */
-function strays(dt){
-  const me = playerPos(); if (K.lift || player.ride || !player.grounded || me.y < 6 || G.coopGuest){ K.stray = 0; return; }
-  const lost = allies.filter(a => !a.net && a.state !== 'down' && Math.abs(a.group.position.y - me.y) > 3.5 && (!a.ord || a.ord.kind === 'follow') && !(a.group.position.y > me.y && LIFTS.length && Math.hypot(a.group.position.x - me.x, a.group.position.z - me.z) < 6)); if (!lost.length){ K.stray = 0; return; } if ((K.stray += dt) < 2.2) return; K.stray = 0;
-  lost.forEach((a, i) => { for (let k = 0; k < 14; k++){ const t = G.yaw + Math.PI + (k % 2 ? 1 : -1) * ((k >> 1) * 0.42 + i * 0.3), r = 2.6 + (k % 3) * 0.9, x = me.x + Math.sin(t) * r, z = me.z + Math.cos(t) * r; if (Math.abs(groundAt(x, z, me.y + 0.4) - me.y) > 0.3 || segBlockedTall(me.x, me.z, x, z, me.y + 1.2) || allies.some(b => b !== a && Math.hypot(b.group.position.x - x, b.group.position.z - z) < 1.1 && Math.abs(b.group.position.y - me.y) < 2)) continue; a.group.position.set(x, me.y, z); a.mv.x = a.mv.z = 0; a.legs = null; a.rt = null; break; } });
-}
+/* a squad left behind took the stairs (game/strays.js), but not one waiting under you on a plate that is coming up */
+const strays = makeStrays({ skip: (a, me) => a.group.position.y > me.y && LIFTS.length && Math.hypot(a.group.position.x - me.x, a.group.position.z - me.z) < 6 });
 
 /* ---------------- the cages ---------------- */
 function cage(c, up){
@@ -109,57 +100,12 @@ function look(s){
 
 ridingIs(() => K.lift);
 
-/* ---------------- the wardens ---------------- */
-const ON = (p, h) => h.y > DECK[p.deck].y - 2 && h.y < DECK[p.deck].y + 8;   // (up on that deck with them, or in the air over it)
-const mid = (p) => [(p.in[0] + p.in[2]) / 2, (p.in[1] + p.in[3]) / 2];
-const away = (p, h) => Math.hypot(h.x - mid(p)[0], (h.y - DECK[p.deck].y) * 2, h.z - mid(p)[1]);
-const drop = (e) => { const i = enemies.indexOf(e); if (i >= 0){ removeEnemy(e); enemies.splice(i, 1); } };
-const free = (e) => ['ragdoll', 'knockdown', 'getup', 'grasped', 'leap', 'fade', 'stasis'].includes(e.state);
-function send(p){
-  const d = DECK[p.deck], was = G.waveTotal, list = leanList(p.foesOf, { duels: p.tier >= 2 }); G.waveTotal = p.tier; p.calmT = 0;
-  p.foes = list.map((type, i) => {
-    const [x, z] = p.at[i % p.at.length], end = [[0, 7], [0, -7], [6, 0], [-6, 0]].map(([a, b]) => [x + a, z + b]).filter(q => onDeck(d, q[0], q[1], 1.4) && q[0] > p.in[0] && q[0] < p.in[2] && q[1] > p.in[1] && q[1] < p.in[3] && !segBlockedTall(x, z, q[0], q[1], d.y + 1.2)), to = end[i % Math.max(1, end.length)];
-    spawnEnemy(type, V3(x, d.y, z), { pack: 'd' + p.id, packN: list.length, quiet: true }); const e = enemies[enemies.length - 1];
-    Object.assign(e, { state: 'chase', st: 0, post: p.id, high: true, okX: x, okZ: z }); e.group.position.set(x, d.y, z); e.group.rotation.y = to ? Math.atan2(to[0] - x, to[1] - z) : 0;
-    e.patrol = { pts: to ? [[x, z], to] : [[x, z]], k: to ? 1 : 0, dir: 1, wait: i * 0.8, pause: 4, spd: 1.4, face: null, sweep: 0.7, period: 7, look: null, alert: false }; return e;
-  });
-  G.waveTotal = was;
-}
-/* that deck has heard something it was not meant to: whoever is on it comes for you, and if there is nobody, somebody is sent (`more`: whoever is there) */
-export function deckHears(deck, more){
-  const H = players.filter(P => P.local || P.here).map(P => P.pos), p = K.posts.filter(p => p.deck === deck).sort((a, b) => Math.min(...H.map(h => away(a, h))) - Math.min(...H.map(h => away(b, h))))[0]; if (!p || HER.at !== 'whole') return false;
-  if (!p.foes.length){ if (p.rest > 0 && !more) return false; send(p); p.rest = 0; } rouse(p); return true;
-}
+/* ---------------- the wardens (game/posts.js) ---------------- */
+const WARDENS = makePosts({ list: POSTS, tune: POST, y: (p) => DECK[p.deck].y, on: (p, x, z, m) => onDeck(DECK[p.deck], x, z, m), live: () => HER.at === 'whole' });
+/* that deck has heard something it was not meant to */
+export const deckHears = (deck, more) => WARDENS.hears(p => p.deck === deck, more);
 /* nobody of theirs is up there any more */
-export function emptyDecks(){ for (const p of K.posts){ p.foes.forEach(drop); p.foes = []; } }
-const rouse = (p) => { const e = p.foes.find(unaware); if (!e) return; for (const o of p.foes) if (o.patrol){ o.patrol.alert = true; o.patrol.look = null; if (!o.dead && !free(o)) o.state = 'chase'; } const g = e.group.position; floater(V3(g.x, g.y + 2.4, g.z), '!', '#ff5a40'); };
-function sees(e, h){
-  const g = e.group.position, dx = h.x - g.x, dz = h.z - g.z, d = Math.hypot(dx, dz); if (d > POST.see) return false; if (d > 6){ const a = Math.atan2(dx, dz) - e.group.rotation.y; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > 1.25) return false; }
-  return !segBlockedTall(g.x, g.z, h.x, h.z, g.y + 1.6);
-}
-function wardens(dt){
-  const H = players.filter(P => P.local ? player.hp > 0 && !player.downed && !(G.zoneFallT > 0) : targetable(P)).map(P => P.pos); let tick = false; if ((K.look -= dt) <= 0){ K.look = 0.4; tick = true; }
-  if (tick && H.length && HER.at === 'whole'){   // who is out: the nearest posts, as many of them as this computer carries
-    const cap = { low: 7, medium: 10, high: 14 }[qualityLevel()] || 10, near = K.posts.map(p => [Math.min(...H.map(h => away(p, h))), p]).sort((a, b) => a[0] - b[0]); let n = 0;
-    for (const [d, p] of near){ const fits = n + p.foesOf.length <= cap; if (p.foes.length){ if (d > POST.drop || !fits && p.foes.every(unaware) && !H.some(h => ON(p, h))){ p.foes.forEach(drop); p.foes = []; continue; } n += p.foesOf.length; } else if (p.rest > 0) p.rest -= 0.4; else if (fits && d < POST.near){ send(p); n += p.foesOf.length; } }
-  }
-  for (const p of K.posts){
-    if (!p.foes.length) continue; const d = DECK[p.deck], live = p.foes.filter(e => !e.dead && enemies.includes(e));
-    if (live.length < p.foes.length || live.some(e => e.hp < e.maxHp - 0.01 || free(e) && !e.over)) rouse(p); p.foes = live; if (!live.length){ p.rest = POST.rest; continue; }
-    const here = H.filter(h => ON(p, h)), calm = live.some(unaware);
-    if (tick && calm && live.some(e => unaware(e) && here.some(h => sees(e, h)))) rouse(p);
-    if (!calm && !here.length){ if ((p.calmT += dt) > 7){ p.calmT = 0; for (const e of live) if (e.patrol && !free(e)){ e.patrol.alert = false; e.patrol.wait = 1; e.maxHp = Math.min(e.maxHp, Math.max(1, e.hp)); } } } else p.calmT = 0;   // (they have lost you, and they did not hear where you went)
-    for (const e of live){
-      const g = e.group.position, low = g.y < d.y - 1.2;
-      if (!e.over && low){   // over the edge
-        e.over = true; if (!free(e)){ const vx = e.skid ? e.skid.x : g.x - e.okX, vz = e.skid ? e.skid.z : g.z - e.okZ, l = Math.hypot(vx, vz) || 1, v = clamp(l, 3, 9); g.y = d.y - 0.3; e.skid = null; e.state = 'knockdown'; e.st = 3; e.vel.set(vx / l * v, 0.5, vz / l * v); }
-      }
-      if (e.over){ if (g.y < d.y - POST.fall || g.y < 0.1){ floater(V3(g.x, d.y + 1, g.z), 'OVER THE SIDE', '#ffd27a'); damageEnemy(e, 9999, V3(e.vel.x, 0, e.vel.z), 2); } continue; }
-      if (free(e) || e.skid) continue;
-      if (onDeck(d, g.x, g.z, 0.7)){ e.okX = g.x; e.okZ = g.z; } else { if (onDeck(d, g.x, e.okZ, 0.7)) g.z = e.okZ; else if (onDeck(d, e.okX, g.z, 0.7)) g.x = e.okX; else { g.x = e.okX; g.z = e.okZ; } e.okX = g.x; e.okZ = g.z; g.y = d.y; }
-    }
-  }
-}
+export const emptyDecks = () => WARDENS.empty();
 
 /* ---------------- everybody who works here ---------------- */
 const COATS = [0xffffff, 0xd8d0c4, 0xe8c8a8, 0xb8c0c8, 0xc8b8a4]   /* (overalls, more or less washed) */;
@@ -178,16 +124,16 @@ function yardmen(){ const KNOTS = gone() ? MOVED : WORK;
 const man = (m) => { const F = castFigure(m.who, DRESS[m.id], { scene: true, empty: true }); F.g.position.set(m.at[0], m.y, m.at[1]); F.g.rotation.y = m.face; K.root.add(F.g); return F; };
 
 export function startVorran(key){
-  K.on = false; K.root = null; K.men = []; K.rows = []; K.posts = []; startLaunch(false); if (key !== KEY) return; startWatch(true, YARD);
-  Object.assign(K, { on: true, t: 0, level: shared.arenaLevel, lift: null, was: [], look: 0, stray: 0 }); K.root = new THREE.Group(); K.root.name = 'vorran-people'; K.root.userData.noBake = true; shared.arenaGroup.add(K.root);
-  CLOCK.t = 0; stepVorran(0); K.posts = POSTS.map(p => ({ ...p, foesOf: p.foes, foes: [], rest: 0, calmT: 0 }));
+  K.on = false; K.root = null; K.men = []; K.rows = []; WARDENS.stop(); startLaunch(false); if (key !== KEY) return; startWatch(true, YARD);
+  Object.assign(K, { on: true, t: 0, level: shared.arenaLevel, lift: null, was: [] }); K.root = new THREE.Group(); K.root.name = 'vorran-people'; K.root.userData.noBake = true; shared.arenaGroup.add(K.root);
+  CLOCK.t = 0; stepVorran(0); WARDENS.start();
   const all = yardmen(); for (let i = 0; i < LOOKS; i++){ const at = all.filter(p => p.look === i), C = crowdOf(null, Math.max(1, at.length), { body: () => buildCivilian('prisoner', i), id: 'vorran' + i, clips: FOLK_CLIPS, cell: FINE }); at.forEach((p, j) => C.tone(j, p.tone)); K.root.add(C.group); K.rows.push({ C, at }); }
   K.men = FOLK.filter(m => !ASK.has('vorran:' + m.id)).map(m => ({ ...m, y: m.y || 0, F: null, n: 0, talkT: 0 })); startLaunch(true);
 }
 
 /* once a frame (game/zone.js) */
 export function updateVorran(dt){
-  if (!K.on || shared.arenaLevel !== K.level || !(dt > 0)) return; K.t += dt; CLOCK.t += dt; stepVorran(CLOCK.t); lifts(); strays(dt); if (!G.coopGuest) wardens(dt); updateLaunch(dt);
+  if (!K.on || shared.arenaLevel !== K.level || !(dt > 0)) return; K.t += dt; CLOCK.t += dt; stepVorran(CLOCK.t); lifts(); strays(dt, !!K.lift); if (!G.coopGuest) WARDENS.update(dt); updateLaunch(dt);
   const me = playerPos(); let built = false; if ((K.fear = (K.fear || 0) - dt) <= 0){ K.fear = 0.5; const loud = enemies.filter(e => !e.dead && !unaware(e)).map(e => e.group.position); for (const r of K.rows) for (const p of r.at) p.scared = loud.some(g => Math.hypot(g.x - p.x, g.z - p.z) < 13 && Math.abs(g.y - p.y) < 5); }
   for (const r of K.rows){ r.C.step(dt); r.at.forEach((p, i) => { if (idle(p)){ r.C.set(i, p.x, -90, p.z, 0, 'stand', 0, p.size); return; }
     if (p.w){ const T = p.l / 1.35, u = ((K.t / T + p.s * 2) % 2 + 2) % 2, back = u > 1, q = back ? 2 - u : u, [a, b] = p.w; p.x = a[0] + (b[0] - a[0]) * q; p.z = a[1] + (b[1] - a[1]) * q; const yaw = Math.atan2(b[0] - a[0], b[1] - a[1]) + (back ? Math.PI : 0); r.C.set(i, p.x, 0, p.z, yaw, 'walk', K.t * 1.35 / r.C.look.strides.walk + p.k, p.size); return; }

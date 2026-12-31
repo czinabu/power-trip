@@ -78,7 +78,7 @@ const step = (moves) => {
       T.tough = true; const on = T.until(() => { player.hp = 100; const p = e.group.position; G.yaw = Math.atan2(p.x - T.P().x, p.z - T.P().z); return e.state === 'windup' && e.plan && e.st > 0.4; }, 900); T.tough = false;
       if (!on) continue;
       // its next blow is this one
-      const c = GAME.duel.FOE_CUTS[cut]; Object.assign(e.plan, { cut, c, side: c.line, hitK: c.hitK || 0.5, swingMul: c.swing || 1, fin: !!c.fin, chain: 0, feint: false, thrust: false });
+      const c = GAME.duel.FOE_CUTS[cut]; Object.assign(e.plan, { cut, c, side: c.line, hitK: c.hitK || 0.5, swingMul: c.swing || 1, fin: !!c.fin, chain: 0, feint: false, thrust: false, press: false });   // (a plain cut: one that presses you strides after you, smoke:duel-intent)
       const hp = player.hp; let done = false; n.swings++;
       T.until(() => {
         const p = e.group.position; G.yaw = Math.atan2(p.x - T.P().x, p.z - T.P().z);

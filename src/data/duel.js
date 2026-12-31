@@ -177,8 +177,11 @@ export const DUEL = {
   aim: { repeat: { padawan: 2, knight: 1, master: 1 }, mash: { padawan: 5, knight: 3, master: 3 } },
   /* A MISS IS AN OPENING — make a skilled blade miss with the last blow of its attack and its weapon runs on past you: for
      this many seconds the first cut in lands (worth press.wound). side: stepped or rolled round it, close by · back: out of its
-     reach, so the time has the step back in in it. */
-  miss: { side: { padawan: 1.2, knight: 1, master: 0.85 }, back: { padawan: 1.05, knight: 0.85, master: 0.7 } },
+     reach, so the time has the step back in in it · pressed: you parried a cut of its press, which ends it there ·
+     spent: you held your ground until it ran out (data/duel-intent.js). One cut lands in either, worth `less` × as much, since it presses
+     you often. Nothing for running from it, or for a guard held too long (siege) */
+  miss: { side: { padawan: 1.2, knight: 1, master: 0.85 }, back: { padawan: 1.05, knight: 0.85, master: 0.7 }, 
+          pressed: { padawan: 1.1, knight: 0.75, master: 0.6 }, spent: { padawan: 1, knight: 0.6, master: 0.5 }, less: 0.5 },
   bounce: { stam: 8, lock: 0.22 },   // a cut turned by a guard bounces off: this much stamina and a short re-swing lockout
   /* BLADE ON BLADE (player/jedi/clash.js) — your cut meets a weapon that is READY for it (a guard, or a strike in
      flight) where the two actually cross. reach: how close the blades must pass (m, glow included: generous on

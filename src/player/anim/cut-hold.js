@@ -13,21 +13,23 @@ export const HOLD = {
   near: 0.33,         // m: the least (folded further, the arm is shut)
   passes: 5,
 };
-const _w = new THREE.Vector3();
+const _w = new THREE.Vector3(), _one = new THREE.Vector3();
+// `h` brought to no more than `far` from the shoulder to the wrist; how much it was out
+function reachIn(h, S, o, far){
+  const r = _w.copy(h).sub(o).sub(S).length();
+  if (r > far) h.addScaledVector(_w, (far - r) / r);
+  return Math.max(0, r - far);
+}
 /* the hilt `h` (blade `d`) brought to where the arms hold it. SR, SL: the shoulders · oR, oL: each fist from its wrist (chest
-   space) · far: the most of HOLD.far this moment · two: how much of the second hand is on it (0..1), `down` the hilt from the first (m) */
+   space) · far: the most of HOLD.far this moment · two: how much of the second hand is on it (0..1), `down` the hilt from the first (m).
+   While the second hand is on its way onto it the hilt is as far on its way to where both hold it (asked to be there at once, it leapt) */
 export function holdIn(h, d, two, SR, SL, oR, oL, far, down){
+  if (two < 1) reachIn(_one.copy(h), SR, oR, far);
+  if (two <= 0.01) return h.copy(_one);
   for (let i = 0; i < HOLD.passes; i++){
-    let moved = 0;
-    _w.copy(h).sub(oR).sub(SR);
-    const r = _w.length(), m = far;
-    if (r > m){ h.addScaledVector(_w, (m - r) / r); moved = r - m; }
-    if (two > 0.01){
-      _w.copy(h).addScaledVector(d, -down).sub(oL).sub(SL);
-      const l = _w.length(), n = far + HOLD.off;
-      if (l > n){ h.addScaledVector(_w, (n - l) / l * two); moved = Math.max(moved, l - n); }
-    }
-    if (moved < 1e-3) break;
+    const r = reachIn(h, SR, oR, far);
+    h.addScaledVector(d, -down); const l = reachIn(h, SL, oL, far + HOLD.off); h.addScaledVector(d, down);
+    if (Math.max(r, l) < 1e-3) break;
   }
-  return h;
+  return two < 1 ? h.lerp(_one, 1 - two) : h;
 }

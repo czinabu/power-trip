@@ -171,8 +171,8 @@ const REV_ROUND = -0.2;   // a reverse stroke whose blade turns further than thi
 const HEAVY_LOOK = SWING_WEIGHT.look;
 const WRIST_SNAP = 32;   // rad/s: how fast the wrists turn over in a cut
 const NEAT = 0.35;   // how much of a form's own stretch of the chamber and the follow-through a cut in the forward grip takes (its keys are drawn where the arms carry them)
-const ARM_MOST = 32;   // the fastest a swinging arm goes round its shoulder on the way to the strike (rad/s)
-const WIND = 2;   // how early the wind-up gets to its chamber (higher: sooner, and it stands there waiting)
+const ARM_MOST = 46;   // the fastest a swinging arm goes round its shoulder on the way to the strike (rad/s)
+const WIND = 3;   // how early the wind-up gets to its chamber (higher: sooner, and it stands there waiting)
 const SPUN = { tc: 0.22, ts: 0.4, tf: 0.68 }, WHEELED = { tc: 0.22, ts: 0.33, tf: 0.68 };   // (a cut the body turns into; one the saber staff is wheeled into)
 const COIL_HOLD = 0.22;   // the share of the stroke's time the blade hangs at the top of the chamber before it goes
 /* A CUT IS ONE MOTION, not a bat swung at a ball (data/poses.js SWING_STYLE: load, accel, lag, recover):
@@ -557,16 +557,23 @@ function planArms(R, A, style, sw, held, k0){
   const G = A.rest, gO = G.off, over = TURNED.get(G) || [], turned = i => over[i] == null || sw.queuedCut ? null : over[i];
   return { ks, R: planArm(1, A.grip === 'reverse', PR, armNow(R.armR), G.pole || DEF_POLE, false, turned(0)), L: PL.length ? planArm(-1, !!O && O.grip === 'reverse', PL, armNow(R.armL), two ? (G.two ? TWO_POLE : null) : gO && gO.pole, two, two && !G.two ? null : turned(1)) : null };
 }
+// how far a hilt that turns over in the hand is on its way (0..1; 1: it isn't turning)
+const regripAt = sw => { const u = sw.regripDur > 0 && sw.regripT > 0 ? 1 - sw.regripT / sw.regripDur : 1; return u * u * (3 - 2 * u); };
 /* …and the arms put by it: the elbows, and how far the forearms are turned over. It is made on the cut's own first frame, from the arms as the last one left them, once
    where the cut is aimed is known (steerCut), and afresh when it is let go as a heavy one */
 function armsByPlan(R, held, sw){
   const A = sw.anim, k = Math.min(1, sw.t / sw.dur), second = A.two ? saberPose.twoPole : A.off ? saberPose.offPole : null;
-  const waits = sw.weigh === 'pending';
+  const waits = sw.weigh === 'pending', turning = regripAt(sw);
+  if (!A.plan && turning < 1) A.was = { pole: saberPose.pole.clone(), roll: SWORD_WRIST.roll };
   if (!A.plan || A.plan.heavy !== !!sw.heavy || !waits && A.plan.go !== A.go){ A.plan = planArms(R, A, A.style, sw, held, Math.min(A.last, k)); A.plan.heavy = !!sw.heavy; A.plan.go = A.go; }
   A.last = k;
   const P = A.plan, ks = P.ks, at = waits ? Math.min(k, A.wind) : k; let i = 0; while (i < ks.length - 2 && at > ks[i + 1]) i++;
   const u = THREE.MathUtils.clamp((at - ks[i]) / (ks[i + 1] - ks[i]), 0, 1), roll = L => L[i].roll + (L[i + 1].roll - L[i].roll) * u;
   saberPose.pole.lerpVectors(P.R[i].u, P.R[i + 1].u, u); SWORD_WRIST.roll = roll(P.R);
+  if (A.was && turning < 1){   // (the arm goes over to the new hold as the hilt does)
+    saberPose.pole.lerpVectors(A.was.pole, saberPose.pole, turning).normalize();
+    if (A.was.roll != null) SWORD_WRIST.roll = THREE.MathUtils.lerp(A.was.roll, SWORD_WRIST.roll, turning);
+  }
   if (second){ second.lerpVectors(P.L[i].u, P.L[i + 1].u, u); SECOND_WRIST.roll = LOOSE_WRIST.roll = roll(P.L); }
 }
 // how far out the arms may go: long at the strike, folded before it and after (anim/cut-hold.js)
@@ -722,8 +729,8 @@ export function swingPose(R, held, grip, form, sw){
   // (the saber staff keeps both hands on: it's passed round between them, hand over hand, about the hilt's middle)
   // A REGRIP (jedi/weight.js: Shien's heavy turning over into the forward grip): the cut was built afresh in the new
   // grip, so its chamber is somewhere else; while the hilt turns over the blade travels there from where it waited
-  if (sw.regripDur > 0 && sw.regripT > 0){
-    const u = 1 - sw.regripT / sw.regripDur, e = u * u * (3 - 2 * u);
+  const e = regripAt(sw);
+  if (e < 1){
     saberPose.hand.lerpVectors(A.start.hand, saberPose.hand, e);
     _wf.copy(saberPose.blade); slerpDir(A.start.blade, _wf, e, saberPose.blade);
   }

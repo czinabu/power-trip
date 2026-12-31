@@ -1,6 +1,7 @@
 #!/bin/bash
 # HER, FROM THE START.
 # make.sh <work folder>                       the body: from the two pictures to the Blender file with her joints and her size table (7 minutes on 4 cores)
+# make.sh <work folder> again                 the same without the fit: after a change of the recipe or of a script that comes later (5 minutes)
 # make.sh <work folder> pictures              every studio picture of her, two at a time (25 minutes)
 # make.sh <work folder> film                  72 pictures all the way round and the film of them (15 minutes; needs ffmpeg)
 # make.sh <work folder> out <folder>          the sheets, the table, the model, two GLB files and the page's files
@@ -10,8 +11,9 @@ set -e; W=$(realpath "$1"); do=${2:-body}; [ -n "$3" ] && out=$(realpath "$3"); 
 shoot() { OMP_NUM_THREADS=2 $PY -I ../studio.py $W/$1.blend $P $2 --views $3 "${@:4}" > /dev/null; }
 case $do in
 body)
-  $PY -I dump_base.py $W/w_source.blend female 1.75 $W/her_base.npz; $PY -I dump_base.py $W/c_source.blend male 1.85 $W/man_base.npz; $PY -I him.py; $PY pictures.py
-  $PY fit.py; $PY shape.py; $PY muscles.py; $PY volume.py; rm -f $W/own.npy $W/bare.npy
+  $PY -I dump_base.py $W/w_source.blend female 1.75 $W/her_base.npz; $PY -I dump_base.py $W/c_source.blend male 1.85 $W/man_base.npz; $PY -I him.py; $PY pictures.py; $PY fit.py;&
+again)
+  $PY shape.py; $PY muscles.py; $PY volume.py; rm -f $W/own.npy $W/bare.npy
   for _ in 1 2; do $PY settle.py; $PY drawing.py; done          # twice: with the fine form on her the cameras settle a little differently
   $PY finish.py; $PY sizes.py $W/measurements.md; $PY -I model.py;;
 pictures)

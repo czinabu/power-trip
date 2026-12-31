@@ -403,7 +403,7 @@ holds what each is and every number, `src/enemies/plans.js` runs it, once a fram
   hung on beaten, or a third of a group of five or more left, and they *fall back* once, then plan again.
 - **Who never takes part:** a side with a way of its own (below), bosses, named foes, creatures, foes with a mission's errand
   too far from you, guards who have seen nobody. An officer's own orders wait while a plan is on.
-- **How a foe is moved:** `e.part` says what it is doing, and it is sent about by the same fields as the sides' (`e.waySpot`,
+- **How a foe is moved:** `e.groupPart` says what it is doing, and it is sent about by the same fields as the sides' (`e.waySpot`,
   `e.wayBusy`, `e.wayHold`). Whatever ends a plan goes through `let_`, so nobody is left with half an order.
 - **Co-op:** each player has a group and a plan of their own. The host decides, and a guest is sent one letter with the foe (`e.pl`),
   from which every screen makes the shout, the whistle, the tip and the kneeling itself (`drawPlans`). The officer's orders go the same way.

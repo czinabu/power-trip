@@ -32,7 +32,7 @@ const install = () => {
     caller(){
       const L = bring(...PIN); wait(() => now().st === 'call', 22, 'nobody called anything'); const e = now().by;
       need(e.state === 'order', 'the caller is not calling: ' + e.state); step(3); need([...document.querySelectorAll('.bark .bk-say')].some(b => b.textContent === 'PIN THEM DOWN!'), 'no shout over his head');
-      step(8); hit(e, 12); step(3); need(!now().id, 'hit, and the plan went on'); need(now().cd > 2, 'and another straight after'); need(L.every(o => !o.part), 'somebody still has a part in it'); note('cut off');
+      step(8); hit(e, 12); step(3); need(!now().id, 'hit, and the plan went on'); need(now().cd > 2, 'and another straight after'); need(L.every(o => !o.groupPart), 'somebody still has a part in it'); note('cut off');
       // with an officer there it is his to call
       const M = bring([...PIN[0], 'officer'], [...PIN[1], [0, 14]]); let by = null; again(4, () => { wait(() => now().st === 'call', 25, 'nobody called with an officer there'); by = now().by; if (by === M[4]) return true; hit(by, 12); return false; }, 'the officer never called it: ' + (by && by.type)); note('officer calls');
     },
@@ -50,7 +50,7 @@ const install = () => {
     wedge(){
       let L = bring(...WEDGE), N = called('wedge'); const e = L[0]; need(N.key[0] === e, 'somebody else leads'); let first = null, behind = 0, n = 0; const midway = new Set(L.filter(o => o.state === 'windup' || o.state === 'strike'));   // (a blow already on its way as it was called)
       until(() => first, 480, () => { for (const o of midway) if (o.state === 'chase') midway.delete(o); const s = L.find(o => o.state === 'strike' && !o.t.ranged && !midway.has(o)); if (s) first = s; if (now().S.P && now().S.P.t > 1.5) for (const o of [L[1], L[2]]){ n++; if (flat(at(o), P()) > flat(at(e), P())) behind++; } });
-      need(first === e, 'the first blow was the ' + (first ? first.type + ' at ' + (now().S.P ? now().S.P.t.toFixed(1) : '-') + ' s, part ' + (first.part && first.part.role) : 'nobody') + '\'s'); need(!n || behind / n > 0.7, 'they were behind him only ' + (behind / n * 100).toFixed(0) + '% of the way'); note('behind him ' + (behind / n * 100).toFixed(0) + '%');
+      need(first === e, 'the first blow was the ' + (first ? first.type + ' at ' + (now().S.P ? now().S.P.t.toFixed(1) : '-') + ' s, part ' + (first.groupPart && first.groupPart.role) : 'nobody') + '\'s'); need(!n || behind / n > 0.7, 'they were behind him only ' + (behind / n * 100).toFixed(0) + '% of the way'); note('behind him ' + (behind / n * 100).toFixed(0) + '%');
       // staggered: the ones following stand open
       L = bring(...WEDGE); N = called('wedge'); step(40); L[0].state = 'stagger'; L[0].st = 1; step(2); need(now().id !== 'wedge', 'staggered, and they follow him still'); need([L[1], L[2]].every(open), 'and they are not open: ' + [L[1], L[2]].map(o => o.state)); note('staggered');
       const d = [L[1], L[2]].map(o => flat(at(o), P())); step(200); need([L[1], L[2]].some((o, i) => flat(at(o), P()) > d[i] + 1), 'and nobody dropped back');
@@ -59,16 +59,16 @@ const install = () => {
     },
     cordon(){
       let L = bring(...CORDON), N = called('cordon'); need(N.key[0] === L[0], 'the duel is somebody else\'s'); step(260);
-      let S = now(); if (S.id === 'cordon'){ const m = S.S.P.m, T3 = L.slice(1); need(T3.every(e => flat(at(e), m) > 6.5), 'they are in the duel: ' + T3.map(e => flat(at(e), m).toFixed(1))); need(T3.filter(e => e.part && Math.abs(wrap(e.part.a - S.S.P.gap)) < 0.35).length === 0, 'nobody left a gap'); need(!T3.some(e => e.token), 'one of them has a turn'); note('ring at ' + T3.map(e => flat(at(e), m).toFixed(0)) + ' m'); }
+      let S = now(); if (S.id === 'cordon'){ const m = S.S.P.m, T3 = L.slice(1); need(T3.every(e => flat(at(e), m) > 6.5), 'they are in the duel: ' + T3.map(e => flat(at(e), m).toFixed(1))); need(T3.filter(e => e.groupPart && Math.abs(wrap(e.groupPart.a - S.S.P.gap)) < 0.35).length === 0, 'nobody left a gap'); need(!T3.some(e => e.token), 'one of them has a turn'); note('ring at ' + T3.map(e => flat(at(e), m).toFixed(0)) + ' m'); }
       L = bring(...CORDON); N = called('cordon'); step(60); hit(L[0], 9999, 0); step(4); need(now().id !== 'cordon', 'the duellist beaten, and they stand there'); need(L.slice(1).some(running), 'and nobody lost his nerve'); note('nerve gone');
       // out through the gap
       L = bring(...CORDON); N = called('cordon'); step(90); const Q = now().S.P; if (Q){ const g = Q.gap; put(Q.m.x + Math.sin(g) * 10.6, Q.m.z + Math.cos(g) * 10.6); step(3); need(now().id !== 'cordon', 'through the gap, and the ring still stands'); note('through the gap'); }
     },
     hold(){
-      let L = bring(...HOLD), N = called('hold'); const d0 = L.map(e => flat(at(e), P())); step(150); const moved = L.filter((e, i) => e.part && e.part.half === 0); need(moved.length === 2, 'half of four is ' + moved.length); need(moved.some(e => flat(at(e), P()) > d0[L.indexOf(e)] + 1.5), 'nobody fell back'); let bad = 0, turns = new Set();
-      until(() => now().id !== 'hold', 700, () => { const Q = now().S.P; if (!Q || Q.id !== 'hold') return; turns.add(Q.n); for (const e of L) if (e.part && e.part.half === Q.n % 2 && Q.turn > 0.1 && e.state === 'windup') bad++; });
+      let L = bring(...HOLD), N = called('hold'); const d0 = L.map(e => flat(at(e), P())); step(150); const moved = L.filter((e, i) => e.groupPart && e.groupPart.half === 0); need(moved.length === 2, 'half of four is ' + moved.length); need(moved.some(e => flat(at(e), P()) > d0[L.indexOf(e)] + 1.5), 'nobody fell back'); let bad = 0, turns = new Set();
+      until(() => now().id !== 'hold', 700, () => { const Q = now().S.P; if (!Q || Q.id !== 'hold') return; turns.add(Q.n); for (const e of L) if (e.groupPart && e.groupPart.half === Q.n % 2 && Q.turn > 0.1 && e.state === 'windup') bad++; });
       need(!bad, 'one on the move took aim'); need(turns.size >= 2 && turns.size <= 3, 'they swapped ' + turns.size + ' times'); note(turns.size - 1 + ' swaps');
-      L = bring(...HOLD); N = called('hold'); step(30); const m = L.find(e => e.part && e.part.half === now().S.P.n % 2); put(at(m).x, at(m).z - 2); step(3); need(now().id !== 'hold', 'rushed, and it goes on'); need(open(m), 'and he is not open'); note('rushed');
+      L = bring(...HOLD); N = called('hold'); step(30); const m = L.find(e => e.groupPart && e.groupPart.half === now().S.P.n % 2); put(at(m).x, at(m).z - 2); step(3); need(now().id !== 'hold', 'rushed, and it goes on'); need(open(m), 'and he is not open'); note('rushed');
     },
     /* nobody attacks who couldn't have without it */
     turns(){

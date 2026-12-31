@@ -20,11 +20,11 @@ try {
   const go = async (kinds, spots, id, words, part) => {
     await host.evaluate(([k, s, x, z]) => { C.ids = []; C.only(); C.bring(k, s, x, z); C.ids = C.mine.map(e => e.nid); }, [kinds, spots, spot.x, spot.z]);
     await until(host, () => C.mine.every(e => e.nid != null && e.state !== 'spawn'), 6, 'them on their feet'); const ids = await host.evaluate(() => C.ids = C.mine.map(e => e.nid)); await guest.evaluate((ids) => { C.ids = ids; C.said.clear(); GAME.G.seenTypes = {}; }, ids);
-    await until(guest, `C.said.has('${words}')`, 45, 'the guest reading "' + words + '"'); await until(host, `C.mine.some(e => e.part && e.part.role === '${part}')`, 4, 'it being carried out, for ' + id); say.push(id + ' read by the guest');
+    await until(guest, `C.said.has('${words}')`, 45, 'the guest reading "' + words + '"'); await until(host, `C.mine.some(e => e.groupPart && e.groupPart.role === '${part}')`, 4, 'it being carried out, for ' + id); say.push(id + ' read by the guest');
   };
   await go(['blaster', 'blaster', 'grunt', 'grunt'], [[-3, 9], [3, 9], [-2, 6], [2, 6]], 'pin', 'PIN THEM DOWN!', 'gun');
   const g = await until(guest, () => { const e = C.all().find(e => e.pl === 'k' && e.kneelOne > 0.8); return e && e.nid; }, 6, 'a gunner kneeling on the guest\'s screen');
-  await guest.evaluate((id) => C.hit(C.foe(id), 9999), g); await until(host, () => !C.mine.some(e => e.part && e.part.role === 'gun'), 4, 'the guest breaking it'); need(await host.evaluate(() => C.mine.some(e => !e.dead && e.openUntil > GAME.G.gt - 1)), 'nobody stands open for the guest'); say.push('broken by the guest');
+  await guest.evaluate((id) => C.hit(C.foe(id), 9999), g); await until(host, () => !C.mine.some(e => e.groupPart && e.groupPart.role === 'gun'), 4, 'the guest breaking it'); need(await host.evaluate(() => C.mine.some(e => !e.dead && e.openUntil > GAME.G.gt - 1)), 'nobody stands open for the guest'); say.push('broken by the guest');
   await until(guest, () => C.said.has('BACK! REGROUP!'), 6, 'the guest reading the order to fall back');
   await go(['brute', 'grunt', 'grunt', 'blaster'], [[0, 9], [-3, 11], [3, 11], [0, 12]], 'wedge', 'STAY BEHIND HIM!', 'behind');
 } catch(e){ ok = false; say.push((e.message || String(e)).slice(0, 900)); }

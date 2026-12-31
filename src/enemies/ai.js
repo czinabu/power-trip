@@ -282,9 +282,9 @@ export function updateEnemies(dtAll){
     // (one of a row of the moving front keeps to it, and to the men across from him, until a hero is on him: enemies/line.js)
     if (e.line) lineTick(e, dt);
     const inRow = inLine(e);
-    if (e.wayBusy || (e.part && e.state !== 'windup' && e.state !== 'strike')) e.onAlly = false;   // (a part in its group's plan, too, once a blow at somebody else is done: enemies/plans.js)
+    if (e.wayBusy || (e.groupPart && e.state !== 'windup' && e.state !== 'strike')) e.onAlly = false;   // (a part in its group's plan, too, once a blow at somebody else is done: enemies/plans.js)
     const wild = e.dead || inDuel ? null : beastFor(e);   // a beast has had a go at it, or is about to (beasts/wilds.js)
-    const tgtAlly = e.wayBusy || (e.part && !e.onAlly) ? null : inRow ? lineTarget(e) : wild || (engagement ? applyJediEngagement(e, engagement) : foeAllyTarget(e, hp, inDuel)), onAlly = !!tgtAlly;
+    const tgtAlly = e.wayBusy || (e.groupPart && !e.onAlly) ? null : inRow ? lineTarget(e) : wild || (engagement ? applyJediEngagement(e, engagement) : foeAllyTarget(e, hp, inDuel)), onAlly = !!tgtAlly;
     if (wild && tgtAlly === wild){ e.onAlly = true; e.jediEngagement = null; }   // a real beast engagement takes precedence
     const W = habitOf(e);   // how its side carries itself (data/ways.js habit), or null: as the Empire does
     if (onAlly) tgtPos = tgtAlly === wild ? beastAim(wild) : tgtAlly.group.position;

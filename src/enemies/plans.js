@@ -53,11 +53,11 @@ const blade = (e) => !e.t.ranged && !duellist(e) && !big(e);
 const at0 = (e) => e.group.position;
 
 /* ---------- a part in it ---------- */
-function part(e, role, o){ e.part = Object.assign({ role }, o); }
+function part(e, role, o){ e.groupPart = Object.assign({ role }, o); }
 // back to its own business
 function let_(e){
-  if (!e.part) return;
-  e.part = null; e.closeIn = 0;
+  if (!e.groupPart) return;
+  e.groupPart = null; e.closeIn = 0;
   if (e.pl === 'k') e.pl = '';
   if (e.wayBusy || e.waySpot) release(e);
   e.wayHold = false;
@@ -137,7 +137,7 @@ export function planCalled(e){
 }
 
 /* ---------- ending it ---------- */
-const allGo = (S) => { for (const e of enemies) if (e.part && e.part.S === S) let_(e); };   // (also one who has gone too far off to count)
+const allGo = (S) => { for (const e of enemies) if (e.groupPart && e.groupPart.S === S) let_(e); };   // (also one who has gone too far off to count)
 function end(S){
   allGo(S);
   if (S.P){ S.last = S.P.id; S.P = null; }
@@ -167,7 +167,7 @@ function fallingBack(S, dt, h, L){
   S.back -= dt;
   for (const e of L){
     if (duellist(e) || e.t.fly || e.t.sniper) continue;
-    if (!e.part && able(e, true) && S.back > 0.6){
+    if (!e.groupPart && able(e, true) && S.back > 0.6){
       const to = awaySpot(e, h.pos, PLANS.back.dist);
       if (!to) continue;
       busy(e); part(e, 'back', { S }); send(e, to.x, to.z, { pace: PLANS.back.pace, near: 0.6, round: false, face: false });
@@ -201,7 +201,7 @@ const START = {
     const spots = places(d, hp, L.filter(e => e !== P.key[0] && !duellist(e) && !e.t.fly).length), gap = Math.max(1, Math.min(spots.length - 2, 1 + Math.floor(Math.random() * (spots.length - 2))));
     P.gap = spots.splice(gap, 1)[0]; P.posts = spots;
     // each to the free place nearest to him, so that nobody has to cross anybody
-    for (const a of spots){ const q = ringSpot(m, a, K.ring), e = L.filter(o => o !== P.key[0] && !o.part && !duellist(o) && !o.t.fly).sort((x, y) => flat(at0(x), q) - flat(at0(y), q))[0]; if (e) part(e, 'post', { S, a }); }
+    for (const a of spots){ const q = ringSpot(m, a, K.ring), e = L.filter(o => o !== P.key[0] && !o.groupPart && !duellist(o) && !o.t.fly).sort((x, y) => flat(at0(x), q) - flat(at0(y), q))[0]; if (e) part(e, 'post', { S, a }); }
   },
   hold(S, P){ P.n = 0; P.turn = 0; const g = S.L.filter(gun).sort((a, b) => at0(a).x - at0(b).x); g.forEach((e, i) => part(e, 'half', { S, half: i % 2 })); },
 };
@@ -209,21 +209,21 @@ const RUN = {
   pin(S, P, h, dt, L){
     const K = PLANS.pin;
     // one of the two down, or his own bolt sent home: the blades on their way are caught in the open
-    if (P.key.some(e => down(e) || P.hurt.get(e) - e.hp > e.maxHp * K.hurt)) return broken(S, h, L.filter(e => e.part && e.part.role === 'round'));
+    if (P.key.some(e => down(e) || P.hurt.get(e) - e.hp > e.maxHp * K.hurt)) return broken(S, h, L.filter(e => e.groupPart && e.groupPart.role === 'round'));
     for (const e of P.key){
       const p = at0(e);
       if (!e.waySpot) send(e, p.x, p.z, { pace: 0, near: 0.5, round: false, face: false });
       e.pl = 'k'; e.plT = 0;
-      if (flat(p, h.pos) < K.keep[0] * 0.7 || flat(p, h.pos) > K.keep[1] * 1.25 || segBlockedTall(p.x, p.z, h.pos.x, h.pos.z, h.pos.y + 1.35)) e.part.lost = (e.part.lost || 0) + dt; else e.part.lost = 0;
+      if (flat(p, h.pos) < K.keep[0] * 0.7 || flat(p, h.pos) > K.keep[1] * 1.25 || segBlockedTall(p.x, p.z, h.pos.x, h.pos.z, h.pos.y + 1.35)) e.groupPart.lost = (e.groupPart.lost || 0) + dt; else e.groupPart.lost = 0;
     }
-    if (P.key.some(e => e.part && e.part.lost > 1.2)) return end(S);   // (he has gone where they can't see him: nothing broken, nothing left of it)
-    if (!L.some(e => e.part && e.part.role === 'round')) return end(S);
+    if (P.key.some(e => e.groupPart && e.groupPart.lost > 1.2)) return end(S);   // (he has gone where they can't see him: nothing broken, nothing left of it)
+    if (!L.some(e => e.groupPart && e.groupPart.role === 'round')) return end(S);
     // the other guns leave the firing to those two
-    for (const e of L) if (gun(e) && !e.part) e.wayHold = true;
+    for (const e of L) if (gun(e) && !e.groupPart) e.wayHold = true;
   },
   wedge(S, P, h, dt, L){
     const K = PLANS.wedge, e = P.key[0], g = e.group, p = at0(e), hp = h.pos, d = flat(p, hp);
-    const follow = L.filter(o => o !== e && o.part && o.part.role === 'behind');
+    const follow = L.filter(o => o !== e && o.groupPart && o.groupPart.role === 'behind');
     const behind = !lost(e) && d < K.reach && Math.abs(wrap(bearing(hp, p) - g.rotation.y)) > K.round;
     if (lost(e) || e.state === 'stagger' || (DOWN[e.state] && e.state !== 'getup') || (e.t.shield && e.shieldBroken) || behind && P.t > 0.8)
       return broken(S, h, L.filter(o => o !== e && !duellist(o)), behind && !lost(e) ? 'BEHIND HIM' : undefined);
@@ -238,8 +238,8 @@ const RUN = {
     const b = bearing(p, hp), ux = Math.sin(b), uz = Math.cos(b), row = { b: 0, g: 0 };
     for (const o of L){
       if (o === e || duellist(o) || o.t.fly || o.t.sniper || o.t.officer) continue;
-      if (!o.part && !fallIn(S, o)) continue;
-      if (o.part.role !== 'behind') continue;
+      if (!o.groupPart && !fallIn(S, o)) continue;
+      if (o.groupPart.role !== 'behind') continue;
       const guns = o.t.ranged, i = guns ? row.g++ : row.b++, side = i % 2 ? -1 : 1, back = (guns ? K.guns : K.back) + Math.floor(i / 2) * K.row, wide = guns ? K.wide : K.apart;
       const x = p.x + ux * back + uz * side * wide, z = p.z + uz * back - ux * side * wide;
       if (!stand(o, x, z, hp, { pace: flat(at0(o), { x, z }) > 2.5 ? 1.15 : 0.8, near: 0.45, round: false, face: false }) && !guns) send(o, p.x + ux * 1.7, p.z + uz * 1.7, { pace: 1, near: 0.5, round: false, face: false });   // (no room: right at his back)
@@ -254,16 +254,16 @@ const RUN = {
     }
     // the ring's middle goes slowly after the duel
     { const q = at0(e), dx = (q.x + hp.x) / 2 - P.m.x, dz = (q.z + hp.z) / 2 - P.m.z, l = Math.hypot(dx, dz); if (l > 0.05){ const s = Math.min(l, K.drift * dt) / l; P.m.x += dx * s; P.m.z += dz * s; } }
-    let n = 0, near = null, nd = Infinity, held = L.filter(o => o.part && o.part.role === 'post').length;
+    let n = 0, near = null, nd = Infinity, held = L.filter(o => o.groupPart && o.groupPart.role === 'post').length;
     for (const o of L){
       // (one knocked off his feet, or late to it, takes a place nobody has)
-      if (!o.part && o !== e && !duellist(o) && !o.t.fly && P.posts.length > held && able(o, true)){ const a = P.posts.find(a => !L.some(q => q.part && q.part.a === a)); if (a != null){ part(o, 'post', { S, a }); held++; } }
-      if (!o.part || o.part.role !== 'post') continue;
+      if (!o.groupPart && o !== e && !duellist(o) && !o.t.fly && P.posts.length > held && able(o, true)){ const a = P.posts.find(a => !L.some(q => q.groupPart && q.groupPart.a === a)); if (a != null){ part(o, 'post', { S, a }); held++; } }
+      if (!o.groupPart || o.groupPart.role !== 'post') continue;
       n++;
-      const R = o.t.ranged ? K.guns : K.ring, x = P.m.x + Math.sin(o.part.a) * R, z = P.m.z + Math.cos(o.part.a) * R;
+      const R = o.t.ranged ? K.guns : K.ring, x = P.m.x + Math.sin(o.groupPart.a) * R, z = P.m.z + Math.cos(o.groupPart.a) * R;
       if (!o.t.ranged && !o.wayBusy && able(o, true)) busy(o);
       // (nowhere to stand there any more: one place fewer, and he is one of the others again)
-      if (!stand(o, x, z, hp, { pace: flat(at0(o), { x, z }) > 3 ? 1 : 0.6, near: 0.6, round: flat(at0(o), { x, z }) > 6, face: false })){ P.posts = P.posts.filter(a => a !== o.part.a); let_(o); continue; }
+      if (!stand(o, x, z, hp, { pace: flat(at0(o), { x, z }) > 3 ? 1 : 0.6, near: 0.6, round: flat(at0(o), { x, z }) > 6, face: false })){ P.posts = P.posts.filter(a => a !== o.groupPart.a); let_(o); continue; }
       if (down(o)) continue;
       const d = flat(at0(o), hp); if (d < nd){ nd = d; near = o; }
     }
@@ -275,17 +275,17 @@ const RUN = {
     }
   },
   hold(S, P, h, dt, L){
-    const K = PLANS.hold, hp = h.pos, half = L.filter(e => e.part && e.part.role === 'half');
+    const K = PLANS.hold, hp = h.pos, half = L.filter(e => e.groupPart && e.groupPart.role === 'half');
     if (half.length < 2) return end(S);
     if (L.some(e => blade(e) || big(e) || duellist(e))) return end(S);   // (company: they have better to do)
-    const move = half.filter(e => e.part.half === P.n % 2);
+    const move = half.filter(e => e.groupPart.half === P.n % 2);
     const caught = P.turn > 0.3 && move.some(e => flat(at0(e), hp) < K.rush || down(e));
     if (caught) return broken(S, h, move.filter(e => !lost(e)), 'CAUGHT MOVING');
     P.turn += dt;
     for (const e of half){
-      if (e.part.half !== P.n % 2){ if (e.part.to){ e.part.to = null; e.waySpot = null; } continue; }
+      if (e.groupPart.half !== P.n % 2){ if (e.groupPart.to){ e.groupPart.to = null; e.waySpot = null; } continue; }
       e.wayHold = true;   // (on the move, he can't shoot)
-      if (!e.part.to && able(e, true)){ const to = awaySpot(e, hp, Math.min(K.back, Math.max(0, e.t.range * 0.92 - flat(at0(e), hp)))); e.part.to = to || at0(e).clone(); send(e, e.part.to.x, e.part.to.z, { pace: K.pace, near: 0.6, round: false, face: false }); if (e.state === 'windup'){ if (e.aimLine) e.aimLine.visible = false; e.state = 'chase'; e.st = 0; e.group.rotation.x = 0; e.group.userData.bodyMat.emissiveIntensity = 0; } }
+      if (!e.groupPart.to && able(e, true)){ const to = awaySpot(e, hp, Math.min(K.back, Math.max(0, e.t.range * 0.92 - flat(at0(e), hp)))); e.groupPart.to = to || at0(e).clone(); send(e, e.groupPart.to.x, e.groupPart.to.z, { pace: K.pace, near: 0.6, round: false, face: false }); if (e.state === 'windup'){ if (e.aimLine) e.aimLine.visible = false; e.state = 'chase'; e.st = 0; e.group.rotation.x = 0; e.group.userData.bodyMat.emissiveIntensity = 0; } }
     }
     if (P.turn > K.turn){ P.turn = 0; if (++P.n > K.swaps) end(S); }
   },
@@ -301,7 +301,7 @@ export function updatePlans(dt){
     if (e.way || e.net) continue;
     any = true;
     if (e.wayHold) e.wayHold = false; if (e.wayPace) e.wayPace = 1; e.closeIn = 0;
-    if (e.part && (!plays(e) || groups.get(heroOf(e)) !== e.part.S)) let_(e);
+    if (e.groupPart && (!plays(e) || groups.get(heroOf(e)) !== e.groupPart.S)) let_(e);
   }
   if (!any){ groups.clear(); return; }
   if (!(dt > 0)) return;
@@ -377,7 +377,7 @@ const pushing = (h) => { const S = groups.get(h); return !!(S && S.push); };
 export const ringMul = (e, h) => !e.way && pushing(h) ? PLANS.push.ring : 1;
 export const gapMul = (h) => pushing(h) ? PLANS.push.gap : 1;
 export const steppingIn = (e) => { const S = groups.get(heroOf(e)); return !!(S && S.first === e); };   // (the one whose way out he took: its turn is next)
-export function planBear(e){ const p = e.part; return p && p.role === 'round' && p.S.P ? wrap(p.S.P.b + p.side * PLANS.pin.side) : null; }
+export function planBear(e){ const p = e.groupPart; return p && p.role === 'round' && p.S.P ? wrap(p.S.P.b + p.side * PLANS.pin.side) : null; }
 export function planSide(e, h){
   const b = planBear(e);
   return b == null || !h.pos ? null : supportHeading({ angle: b, current: bearing(at0(e), h.pos), time: G.gt, phase: e.nid || 0 });
@@ -419,5 +419,5 @@ export const planNow = (h = players[0]) => { const S = groups.get(h); return S ?
 export function planTarget(live, h = players[0]){
   const S = groups.get(h), P = S && S.P, near = (L) => L.filter(e => live.includes(e)).sort((a, b) => flat(at0(a), h.pos) - flat(at0(b), h.pos))[0] || null;
   if (!P) return null;
-  return P.st === 'call' ? P.by : P.id === 'hold' ? near(S.L.filter(e => e.part && e.part.half === P.n % 2)) : near(P.key);
+  return P.st === 'call' ? P.by : P.id === 'hold' ? near(S.L.filter(e => e.groupPart && e.groupPart.half === P.n % 2)) : near(P.key);
 }

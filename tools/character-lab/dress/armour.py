@@ -1,7 +1,7 @@
 """THE CLONE WARS ARMOURS on him: today's plates, set on him as they are, so that each stays the clean curve it was drawn as. A breast, back or belly plate goes from the front of today's trunk to the front of the form his
 tunic was cut on; a shoulder's plates move with his shoulder; what is on his arms and shins goes as the bracers and boots beneath it went. The leather lies on his tunic, and rivets, grooves and paint keep their
 place on what they are on.
-armour.py <folder of wardrobe.mjs's <which>.json> <body-light.npz> <fit.npz> <dressed.npz.pkl> <cut.npz> <out.pkl> [which,...]: {which: pieces as dress.py makes them, in the modelling pose}"""
+armour.py <folder of wardrobe.mjs's <which>.json, and <which>-robed.json with the outer robe on> <body-light.npz> <fit.npz> <dressed.npz.pkl> <cut.npz> <out.pkl> [which,...]: {which: pieces as dress.py makes them, in the modelling pose, each with `when` it is worn}"""
 import sys, os, re, pickle; H = os.path.dirname(os.path.abspath(__file__)); [sys.path.insert(0, os.path.join(H, '..', d)) for d in ('motion', 'cloth')]
 from carry import *
 from dress import Under, short, tie, turned
@@ -13,6 +13,10 @@ from scipy.spatial import ConvexHull
 from scipy.sparse.csgraph import connected_components; import scipy.sparse as sp
 WHICH = ('general', 'clone', 'siege', 'half'); FLAT = .3        # how much a plate faces straight ahead, whatever lies beneath it (kitlib.py face_map)
 BARE = tuple(w + g + S for w in ('clone', 'siege') for g in ('girth',) for S in 'LR')          # straps with no stitching
+FAR = dict(girthL=(27, 13), girthR=(27, 13), halfstrapa=(13, 8), halfstrapb=(13, 8))          # how much further round him (degrees) a side strap's two ends run than today's did, so that both stay out of sight beneath a plate
+SINK = (.115, .165, .045)         # under the robe a breastplate sinks into his shirt between so far and so far from his middle, by that much in the end
+HOODED = '!head-hood'              # what a raised hood would lie on: left off under one, as today (and the fins on a siege shoulder, which its cloth would hang on like a tent)
+WIDE_DIP = dict(girth=38, clonegirth=52, siegegirth=52)          # how far round (degrees) such a strap takes to dip beneath his arm
 CLEAR = .0075                     # a plate's inside, off the form of his tunic
 OLD, NEW = (1.199, 1.610), (1.198, 1.585)          # the sash's upper edge and the top of his shoulders, today's hero's and his: heights between go over evenly
 WIDE = .97                        # his chest between the arms is narrower than today's
@@ -86,7 +90,7 @@ class Smith:
                 k_ = mine[side]; order = k_[np.argsort([np.linalg.norm(mid - at[k], axis=1).argmin() + 1e-3 * i for i, k in enumerate(k_)])]
                 for i, k in enumerate(order):
                     if size[k] != usual: W[ids[k]] = m['W2'][0]; Q[ids[k]] = C[0]; continue
-                    f = np.interp((i + .5) / len(order) * a[-1], a, np.arange(len(C))); r = min(int(f), len(C) - 2); f -= r; row = top[r] * (1 - f) + top[r + 1] * f; t = unit(top[r + 1].mean(0) - top[r].mean(0)); w = unit(row[4] - row[0]); up = unit(np.cross(w, t)); up = up if up @ (row[2] - (C[r] * (1 - f) + C[r + 1] * f)) > 0 else -up; w = np.cross(up, t); x = u * 4; c = int(x); c = row[c] * (1 - (x - c)) + row[c + 1] * (x - c); Q[ids[k]] = c + up * .0009 + X @ np.stack([t, w, up]); W[ids[k]] = m['W2'][r * 7 + int(round(u * 4))]
+                    f = np.interp((i + .5) / len(order) * a[-1], a, np.arange(len(C))); r = min(int(f), len(C) - 2); f -= r; row = top[r] * (1 - f) + top[r + 1] * f; t = unit(top[r + 1].mean(0) - top[r].mean(0)); w = unit(row[4] - row[0]); up = unit(np.cross(w, t)); up = up if up @ (row[2] - (C[r] * (1 - f) + C[r + 1] * f)) > 0 else -up; w = np.cross(up, t); x = u * 4; c = int(x); c = row[c] * (1 - (x - c)) + row[c + 1] * (x - c); Q[ids[k]] = c + up * .0015 + X @ np.stack([t, w, up]); W[ids[k]] = m['W2'][r * 7 + int(round(u * 4))]
         T = p['T']; nrm = np.cross(Q[T[:, 1]] - Q[T[:, 0]], Q[T[:, 2]] - Q[T[:, 0]]); j = cKDTree(np.concatenate([m['frame'][3].reshape(-1, 3) for m in straps])).query(Q[T].mean(1))[1]; mids = np.concatenate([np.repeat(m['frame'][1], 5, 0) for m in straps])[j]; tops = np.concatenate([m['frame'][3].reshape(-1, 3) for m in straps])[j]; bad = (nrm * s.o.n(tops)).sum(1) < 0; p['T'] = np.where(bad[:, None], T[:, ::-1], T); return Q, four(W)
     def way(s, n, C):
         """the line a strap takes on him, from where it went on today's hero (its middle, from ahead to behind): over his shoulder, or round his ribs just above the sash, beneath the cloth that hangs from his sleeves"""
@@ -94,7 +98,7 @@ class Smith:
         if kind(n) == 'yoke':
             a = np.radians(np.interp(t, [0, 1], [-78, 62])); X = np.interp(t, [0, .25, .5, .75, 1], [.108, .120, .1275, .118, .096]); O = np.stack([X * x, np.full(160, .010), np.full(160, 1.47)], 1); D = np.stack([0 * a, np.sin(a), np.cos(a)], 1)
         else:
-            f = np.arctan2(at(0) * x, -at(1)); g = lambda q: np.radians(q); f = np.interp(t, np.r_[0, .12, .88, 1], [f[0] - g(13), f[19], f[-20], f[-1] + g(13)]) if n[-1] in 'LR' else f; z = up(at(2)); low = dict(halfstrapb=1.19).get(n, 1.236); dip = np.exp(-((np.degrees(f) - 95) / 33) ** 2); z = z - np.maximum(z[np.abs(np.degrees(f) - 95).argmin()] - low, 0) * dip; O = np.stack([0 * z, 0 * z, z], 1); D = np.stack([np.sin(f) * x, -np.cos(f), 0 * z], 1)
+            f = np.unwrap(np.arctan2(at(0) * x, -at(1))); g = lambda q: np.radians(q); e = FAR.get(n, (13, 13)); f = np.interp(t, np.r_[0, .12, .88, 1], [f[0] - g(e[0]), f[19], f[-20], f[-1] + g(e[1])]); z = up(at(2)); low = dict(halfstrapb=1.19).get(n, 1.236); dip = np.exp(-((np.degrees(f) - 95) / WIDE_DIP.get(n[:-1], 33)) ** 2); z = z - np.maximum(z[np.abs(np.degrees(f) - 95).argmin()] - low, 0) * dip; O = np.stack([0 * z, 0 * z, z], 1); D = np.stack([np.sin(f) * x, -np.cos(f), 0 * z], 1)
         r = np.arange(.36, .02, -.001) if kind(n) == 'yoke' else np.arange(.04, .30, .001); L = []
         for o, d in zip(O, D): v = s.o.d(o + r[:, None] * d); i = int(np.argmax(v < 0)) if kind(n) == 'yoke' else int(np.argmax(v > 0)); L.append(o + r[i] * d)
         L = np.array(L); L = np.stack([gaussian_filter1d(L[:, k], 5, mode='nearest') for k in range(3)], 1); return s.o.onto(L)
@@ -105,6 +109,9 @@ class Smith:
         t = unit(np.gradient(C, axis=0)); N = s.o.n(C); N = unit(np.stack([gaussian_filter1d(N[:, k], 1.2, mode='nearest') for k in range(3)], 1)); N = unit(N - t * (N * t).sum(1, keepdims=True)); W = np.cross(N, t); W = W if ((G[:, cols] - G[:, 0]) * W).sum() > 0 else -W; u = np.linspace(-1, 1, cols + 1)
         lay = lambda i, u_, h: (lambda q: q + N[i] * np.asarray(h)[..., None])(C[i] + W[i] * (u_ * half)[:, None]); base = C[:, None] + W[:, None] * (u * half)[None, :, None]; d = s.o.d(base.reshape(-1, 3)).reshape(R, cols + 1); lift = gaussian_filter1d(np.maximum((-d).max(1), 0), 1.5, mode='nearest') + .0012          # (it lies on him with its whole width, and no edge of it digs in)
         prof = high * np.array([.72] + [1.] * (cols - 1) + [.72]); top = base + N[:, None] * (lift[:, None] + prof)[..., None]; rim = np.stack([base[:, 0] - N * .003, base[:, -1] - N * .003], 1); body = np.concatenate([top, rim], 1).reshape(-1, 3); ends = np.concatenate([base[0, 1:-1] - N[0] * .003, base[-1, 1:-1] - N[-1] * .003]); p['frame'] = (mid, C, G, top); return np.r_[body, ends]
+    def outward(s, p):
+        """its triangles so that a strap's top faces away from him, whichever way round it was laid"""
+        Q, T = p['Q2'], p['T']; n = np.cross(Q[T[:, 1]] - Q[T[:, 0]], Q[T[:, 2]] - Q[T[:, 0]]); return T if (n * s.o.n(Q[T].mean(1))).sum() > 0 else T[:, ::-1].copy()
     def on_strap(s, p, m):
         """a buckle: as it lay on the strap"""
         mid, C, G, top = m['frame']; i = int(np.linalg.norm(mid - p['P'].mean(0), axis=1).argmin()); i = min(max(i, 1), len(mid) - 2); f = lambda G: (lambda t, w: np.stack([unit(t), unit(np.cross(unit(w), unit(t))), unit(np.cross(unit(np.cross(unit(w), unit(t))), unit(t)))]))(G[i + 1, 2] - G[i - 1, 2], G[i, 4] - G[i, 0]); A, B = f(G), f(top); return top[i, 2] + (p['P'] - G[i, 2]) @ A.T @ B
@@ -124,21 +131,34 @@ class Smith:
             m = ('bracer' if q == 'fore' else 'shaft') + S; Q = s.with_(m, c, -9 if q == 'fore' else .16)(P); i = cKDTree(s.has[m]['rest']).query(Q.mean(0), 24)[1]; W = np.tile(s.has[m]['W'][i].mean(0), (len(P), 1)) if 'buckled' not in n else s.has[m]['W'][cKDTree(s.has[m]['rest']).query(Q, 4)[1]].mean(1); W = four(W); return s.home(Q, W), W
         if q == 'throat': return s.throat(p), np.tile(o['chest'], (len(P), 1))
         Q = s.strap(p); g = np.zeros((len(P), 6)); g[:, 0] = 1; return Q, four(tie(Q, s.z, s.SW, g))
+    def under_robe(s, p):
+        """a breastplate, and what is on it, as it is worn under the outer robe: its outer rounds sink into his shirt, where nobody sees them. When an arm comes across his chest the robe lies against that arm, and they would stand through it. None: nothing on it is there"""
+        P, W = p['Q2'], p['W2']; names = s.r.names; m = (W[:, [n.split('.')[0].split('~')[0].split('^')[0] in ('chest', 'spine') for n in names]].sum(1) > .5) & (P[:, 1] < 0) & (P[:, 2] > 1.15)
+        if not (m & (np.abs(P[:, 0]) > SINK[0])).any(): return None
+        u, v, h, off = s.new[-1].find(P[m]); assert off.max() < 1e-3, (short(p), off.max()); t = np.clip((np.abs(u) - SINK[0]) / (SINK[1] - SINK[0]), 0, 1); Q = P.copy(); Q[m] = s.new[-1].at(u, v, h - SINK[2] * t * t * (3 - 2 * t)); return Q
     def suit(s, c):
         mine = [p for p in c.parts if p['name'] and (p['mat'] in ('clonewar', 'cwmark') or re.match(r'(plate|legion|harness|girth|clone|siege|half)', short(p)))]; by = {}; out = []; s.drawn = {}
         for q, e in (('chest', -1), ('belly', -1), ('back', 1)): ps = [p for p in mine if kind(short(p)) == q]; s.drawn.update(s.plain(ps, e) if ps else {})
         for p in sorted(mine, key=lambda p: (kind(short(p)) == 'on', kind(short(p)) == 'buckle')):
             n = short(p); q = kind(n); p['T0'] = p['T']
             if q == 'on' and p['mat'] == 'tunic': p['Q2'], p['W2'] = s.stitches(p, [m for m in by.values() if kind(short(m)) in ('yoke', 'girth') and short(m) not in BARE])
-            elif q == 'on': p['Q2'] = u.find(p['P'], p['T']).place(.0006); p['W2'] = four(u.share('W2'))
-            elif q == 'buckle': m = by[min(by, key=lambda m: cKDTree(by[m]['P']).query(p['P'].mean(0))[0] if kind(m) in ('yoke', 'girth') else 9)]; i = cKDTree(m['P']).query(p['P'].mean(0), 24)[1]; p['Q2'] = s.on_strap(p, m); p['W2'] = np.tile(four(m['W2'][i].mean(0)[None]), (len(p['P']), 1))
-            else: p['Q2'], p['W2'] = s.set(p, c); by[n] = p; p['T0'] = p['T'] if q not in ('yoke', 'girth') else p['T'][(p['T'] % 7 < 5).all(1) & (p['T'] < len(p['P']) - 6).all(1)]
+            elif q == 'on': p['Q2'] = u.find(p['P'], p['T']).place(.0006); p['W2'] = four(u.share('W2')); i = np.searchsorted(np.cumsum([len(h['P']) for h in hard]), u.t[:, 0], 'right'); m = np.bincount(i, minlength=len(hard)); p['on'] = short(hard[m.argmax()]) if m.max() > .9 * len(i) else None          # (which one it lies on, if it is one)
+            elif q == 'buckle':
+                m = by[min(by, key=lambda m: cKDTree(by[m]['P']).query(p['P'].mean(0))[0] if kind(m) in ('yoke', 'girth') else 9)]; i = cKDTree(m['P']).query(p['P'].mean(0), 24)[1]; p['Q2'] = s.on_strap(p, m); p['W2'] = np.tile(four(m['W2'][i].mean(0)[None]), (len(p['P']), 1))
+                if n == 'harnessbuckleR': twin = next(v for v in out if short(v) == 'harnessbuckleL'); p['Q2'], p['T'] = twin['Q2'] * [-1, 1, 1], twin['T'][:, ::-1].copy(); p['T0'] = p['T']          # (today's right one stands on edge)
+            else: p['Q2'], p['W2'] = s.set(p, c); by[n] = p; p['T'] = s.outward(p) if q in ('yoke', 'girth') else p['T']; p['T0'] = p['T'] if q not in ('yoke', 'girth') else p['T'][(p['T'] % 7 < 5).all(1) & (p['T'] < len(p['P']) - 6).all(1)]
             if q != 'on': hard = [v for v in by.values()] + [v for v in out if kind(short(v)) == 'buckle'] + ([p] if q == 'buckle' else []); u = Under(hard)
             out.append(p)
         return out
 if __name__ == '__main__':
     folder, body, fitf, dressed, cut, to, *only = sys.argv[1:]; s = Smith(body, fitf, dressed, cut); got = {}
+    out = lambda p, when: dict(name=p['name'], mat=p['mat'], over=p['over'], hull=bool(p['hull']), basic=p['basic'], P=p['Q2'], T=p['T'], N=turned(p['N'], p['P'], p['Q2'], p['T']) if p['own'] else None, W=p['W2'], color=p['color'], inkWide=p['inkWide'], inkBias=p['inkBias'], when=when)
     for w in (only[0].split(',') if only else WHICH):
-        c = Closet(f'{folder}/{w}.json', s.k); got[w] = [dict(name=p['name'], mat=p['mat'], over=p['over'], hull=bool(p['hull']), basic=p['basic'], P=p['Q2'], T=p['T'], N=turned(p['N'], p['P'], p['Q2'], p['T']) if p['own'] else None, W=p['W2'], color=p['color'], inkWide=p['inkWide'], inkBias=p['inkBias']) for p in s.suit(c)]
-        print(w, len(got[w]), 'pieces', sum(len(p['T']) for p in got[w]), 'triangles', flush=True)
+        a, b = (s.suit(Closet(f'{folder}/{w}{t}.json', s.k)) for t in ('', '-robed')); A, B = ({short(p) for p in q} for q in (a, b)); hood = lambda p: HOODED if (lambda n: n.startswith(('harnessbuckle', 'siegefin')) or n == 'siegethroat' or kind(n) == 'on' and p['mat'] != 'tunic' and p['on'] == 'siegethroat')(short(p)) else ''; got[w] = []
+        for p in a:
+            tags = lambda *t: '&'.join(x for x in (f'plate-{w}', *t) if x); both = short(p) in B; Q = s.under_robe(p) if both else None; got[w].append(out(p, tags('' if both and Q is None else '!robe-outer', hood(p))))
+            if Q is not None: got[w].append(out(p | dict(Q2=Q), tags('robe-outer')))
+        for p in b:
+            if short(p) not in A: Q = s.under_robe(p); got[w].append(out(p if Q is None else p | dict(Q2=Q), tags('robe-outer')))
+        print(w, len(got[w]), 'pieces', sum(len(p['T']) for p in got[w]), 'triangles', {t: [short(p) for p in got[w] if p['when'].replace(f'plate-{w}', '') == t] for t in dict.fromkeys(p['when'].replace(f'plate-{w}', '') for p in got[w])}, flush=True)
     pickle.dump(got, open(to, 'wb'))

@@ -89,7 +89,7 @@
     const { G, player, enemies, keys, shared, CFG, STANCES } = GAME;
     seed = cfg.seed || 1;
     const S = Object.assign({ see: 0.25, parry: 0.6, sigma: 0.07, react: 0.32, read: 0.8, mash: 0.15, gap: 0.9, bite: 0.3, lockRate: 0.13, lockTime: 0.09, lockMash: false,
-                              catch: 0.85, area: 0.85, jump: 0.75, heavy: 0, turtle: false, aim: 0, aimReact: 0.28, dodge: 0.85, dodgeLead: 0.15, dodgeReact: 0.25 }, cfg.skill || {});
+                              catch: 0.85, area: 0.85, jump: 0.75, heavy: 0, turtle: false, kite: 0, lag: 0, aim: 0, aimReact: 0.28, dodge: 0.85, dodgeLead: 0.15, dodgeReact: 0.25 }, cfg.skill || {});
     GAME.sandboxClear();
     G.seenTypes = Object.assign(G.seenTypes || {}, { __forms: true });
     for (const k in keys) keys[k] = false;
@@ -357,12 +357,16 @@
         if (st.away && G.gt < st.away.until && (thr == null || thr > 0.35)){ if (st.rmb){ mouse('mouseup', 2); st.rmb = false; } for (const k of st.away.k) keys[k] = true; }   // (off the amber ring)
         else if (thr == null || thr > 0.7){
           const e = tgt;
-          const open = e && (player.riposteT > 0 || isOpen(e) || (!e.isBoss && !e.dp));
+          const wide = !!e && isOpen(e); if (!wide) st.wideAt = null; else if (st.wideAt == null) st.wideAt = G.gt;
+          const open = e && (player.riposteT > 0 || wide && G.gt - st.wideAt >= S.lag || (!e.isBoss && !e.dp));
           if (S.turtle && !open){ if (!st.rmb){ mouse('mousedown', 2); st.rmb = true; } if (td > 3.0) keys['w'] = true; }
           else if (e){
             if (st.rmb){ mouse('mouseup', 2); st.rmb = false; }
             const cost = sto.stamina * 1.4 + 14;
-            if (td > 3.0) keys['w'] = true;   // close in
+            // (kite: how much of the time between its cuts it spends walking backwards)
+            if (st.kiteT !== st.nextAtk){ st.kiteT = st.nextAtk; st.kiteGo = rnd() < S.kite; }
+            if (st.kiteGo && !open && td < 6 && G.gt < st.nextAtk + 0.6) keys['s'] = true;
+            else if (td > 3.0) keys['w'] = true;   // close in
             else if (!st.lmbUp && player.stam > cost && (open || G.gt >= st.nextAtk || rnd() < S.mash * dt * 4)){
               // pick the cut: off the guarded line if we read it
               clearKeys(keys);

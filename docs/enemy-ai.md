@@ -208,6 +208,17 @@ frame per living duellist.
   (`side`) are sidesteps round you instead of a backstep. The attack-turn limit is unchanged: measuring holds the turn.
   Between strikes they keep moving (`FEET` in `src/data/duel-ground.js`, `src/enemies/duel-ground.js`): every beat they
   circle, press in, give ground or hold, by their form and by who is tiring, and the feet are planted before the blade comes.
+- **What it does with its turn** (`src/enemies/duel-intent.js`, numbers in `INTENT`, `src/data/duel-intent.js`): in the beat it measures
+  you a duellist may do one of three things, by its form and rank. It **presses** when you give ground, sit behind your guard or
+  cut at nothing: it strides in with two or three honest cuts (no feint, no held strike) and ends overreached (`DUEL.miss.spent`), so
+  the first cut in lands, though it is worth less than off a plain miss, and backing away from it or sitting behind your guard
+  the whole time earns nothing (`pressEnd`); parry any blow of it and it is open there and then
+  (`pressed`). A guard held too long is still answered with the thrust (`DUEL.siege`). It **circles**: one short arc toward the side
+  your guard isn't on, then a cut from that same side; strike first and it breaks off. Or it **waits** (Soresu) for your
+  mistake. Ataru, Juyo and Djem So press, Makashi circles. Adepts do a little of it, masters and named duellists end some
+  circles in a press. One foe presses a hero at a time; a crowd of three or more, final bosses, training partners and
+  initiates do none of it. In co-op the host decides, and a guest's opening travels with the snapshot. Test: `smoke:duel-intent`; balance:
+  `node tools/duel-sim/sim.mjs intent`.
 - **Giving ground:** a blow drives whoever took or blocked it back a step (`GIVE`): less for a clean block, more for a
   wrong side or a guard knocked wide. A parry holds the hero where he stands and drives the foe back.
 - **Counter:** a foe that turns a blow may answer at once, but only if it holds or can take a free attack turn.

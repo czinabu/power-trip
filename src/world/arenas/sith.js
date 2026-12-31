@@ -51,7 +51,7 @@ export function buildSithArena(L){
       named.tiers.push({ k, h, d, ns, sz, parts: since(n0) });
       // the cult, standing on the tiers
       for (let a = -H + 2; a < H - 2; a += 3.4 + R()*2.4){
-        if (R() < 0.45 || (side === 'n' && Math.abs(a) < 11)) continue;
+        if (R() < 0.45 || (side === 'n' && Math.abs(a) < 11) || L.night) continue;   // (night: nobody is watching, and nothing is loose on the floor. world/arenas/recuts/citadel-night.js)
         const c0 = count();
         put(new THREE.ConeGeometry(0.42, 1.9, 7), robe, a, h + 0.95, d);
         put(new THREE.SphereGeometry(0.2, 7, 6), robe, a, h + 1.95, d);
@@ -128,7 +128,7 @@ export function buildSithArena(L){
   }
 
   // ---- BROKEN PIECES across the lane from the south gate to the dais (1.4, vault them): no straight shot down it ----
-  for (const [x, z, hx, ry] of [[-3.2, 0.5, 1.8, 0.0], [3.4, -12.5, 1.6, 0.0]]){
+  if (!L.night) for (const [x, z, hx, ry] of [[-3.2, 0.5, 1.8, 0.0], [3.4, -12.5, 1.6, 0.0]]){
     named.walls.push(K.box(x, z, hx, 0.5, 1.4, stoneD));
     K.deco(new THREE.BoxGeometry(hx*1.1, 0.4, 0.7), stone, x + 0.4, 1.55, z, 0.2, 0.3 + ry, 0.12);   // a chunk fallen on it
   }
@@ -142,9 +142,9 @@ export function buildSithArena(L){
     K.column(x, z, 0.22, 6.5, metal, { wallKick: false, seg: 6, taper: 0.4 });
     K.deco(new THREE.SphereGeometry(0.32, 8, 6), glow, x, 6.7, z).userData.noBake = true;
     K.deco(new THREE.RingGeometry(2.4, 2.7, 24), inlay, x, 0.03, z, -Math.PI/2);
-    hazardZones.push({ kind: 'point', snd: 'shock', cx: x, cz: z, r: 2.6, period: 9, warnDur: 1.5, activeDur: 0.9, dmg: 20, color: glowC, flash: true, t: i * 3 });
+    if (!L.night) hazardZones.push({ kind: 'point', snd: 'shock', cx: x, cz: z, r: 2.6, period: 9, warnDur: 1.5, activeDur: 0.9, dmg: 20, color: glowC, flash: true, t: i * 3 });
   });
 
   // ---- fuel drums the army brought up ----
-  for (const [x, z] of [[-9, -22], [10, 17], [-26, -18], [27, 16]]) spawnBarrel(V3(x, 0, z));
+  if (!L.night) for (const [x, z] of [[-9, -22], [10, 17], [-26, -18], [27, 16]]) spawnBarrel(V3(x, 0, z));
 }

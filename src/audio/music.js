@@ -3,7 +3,8 @@
 
 import { shared, G, player, enemies, isGunner, bossUp } from '../state.js';
 import { unaware } from '../enemies/patrol.js';
-import { AE, hush, makeIR } from './engine.js';
+import { AE, bufferOf, hush } from './engine.js';
+import { write } from './writer.js';
 import { S } from './sfx.js';
 import { ORCH } from './orchestra.js';
 import { BLADE_AUDIO } from './saber.js';
@@ -621,7 +622,7 @@ export const MUSIC = (function(){
       bus.connect(shelf); shelf.connect(comp); comp.connect(post); post.connect(into); into.connect(ceil); ceil.connect(AE.bus.music);
       // the score's own concert hall: it used to borrow the world's reverb room, which sits past the MUSIC slider, so
       // music turned down kept ringing at full. This one feeds the score's bus and goes wherever its level goes
-      hall = AC().createConvolver(); hall.buffer = makeIR(2.6, 0.6, 0.02);
+      hall = AC().createConvolver(); write('room', [AC().sampleRate, 2.6, 0.6, 0.02], ch => { hall.buffer = bufferOf(ch, AC().sampleRate); }, true);
       const back = AC().createGain(); back.gain.value = HALL; hall.connect(back); back.connect(bus);
       ORCH.init(AC(), bus, hall);
       delay = AC().createDelay(); delay.delayTime.value = 0.27; const fb = AC().createGain(); fb.gain.value = 0.33; const wet = AC().createGain(); wet.gain.value = 0.25;

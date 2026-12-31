@@ -8,6 +8,7 @@
      · seeingLight, spirit        the light that comes up out of the seeing stone, and whoever stands in it */
 import * as THREE from 'three';
 import { remodelKit } from '../remodel-kit.js';
+import { paper } from '../../engine/paper.js';
 import { block, gem, rubble } from './zone-look.js';
 import { turned, rng } from '../shapes.js';
 import { LAKE } from '../../data/zone-tython.js';
@@ -166,7 +167,7 @@ export function nameStone(pal, { h = 3, name, line, words = null, seed = 1 }){
   S(block(w + 0.22 * k, 0.26 * k, 0.42 * k, { r: 0.08 }), K.M(pal.stoneD), {}); S(hoop(0.2 * k, 0.26 * k, 0, 24).rotateX(PI / 2).translate(0, h * 0.86, 0.225 * k), K.M(pal.goldD), flat); S(gem(0.11 * k).translate(0, h * 0.86, 0.23 * k), K.M(pal.kyberD), flat);
   for (let i = 0; i < 4; i++) S(new THREE.IcosahedronGeometry((0.1 + R() * 0.12) * k, 0).scale(1.4, 0.7, 0.8).translate((R() * 2 - 1) * w, 0.24 * k + R() * 0.1, 0.32 * k), K.M(pal.leaf), flat);
   S.done(0, 0, 0);
-  const c = document.createElement('canvas'); c.width = 512; c.height = 640; const x = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const x = paper(512, 640), c = x.canvas, tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const cut = (t, y, col) => { x.fillStyle = 'rgba(255,250,236,0.75)'; x.fillText(t, 256, y + 2.5); x.fillStyle = col; x.fillText(t, 256, y); };
   const draw = (said) => {
     x.clearRect(0, 0, 512, 640); x.textAlign = 'center'; x.textBaseline = 'middle'; let size = 88, l; do { x.font = '700 ' + size + 'px ' + FONT; l = wrap(x, name, 476); size -= 4; } while ((l.length > 2 || l.some(t => x.measureText(t).width > 476)) && size > 34);

@@ -20,6 +20,7 @@ import {patchNav,patchNavSteps} from '../../enemies/nav.js';
 import {hubGrowth} from '../../game/hub-growth.js';
 import {queueLinkedGrowth} from './growth-kit.js';
 import {buildTempleHomeStatic,templeFolk,prewarmTempleFolkModels,templeFolkReady,stepTempleFolkPreparation} from './tython-folk.js';
+import {through} from '../../engine/slowly.js';
 import {createTempleSession} from '../temple-session.js';
 import * as detail from '../temple-room-stream.js';
 
@@ -40,7 +41,7 @@ export function buildFullTemple(L,roomFloor){
      const LP={...W.level,pal:T.pal,linkedRoom:true,linkedDoors:Object.keys(roomDoors(wing,passages)),linkOrigin:{x:R.x,z:R.z},linkAppend:false,linkStage:stage};
      buildTythonArena(LP);
      if(!shared.auditBuild){stage('remodel',()=>remodel(LP,T));stage('raiseRoom',()=>raiseRoom(local,LP.layout));}
-     stage('roomFloor',()=>roomFloor(wing,R,T,local));
+     stage('roomFloor',()=>through(roomFloor(wing,R,T,local)));
    });
    installRoomRecords(owner,records,R);
    local.position.set(R.x,0,R.z);local.updateMatrixWorld(true);
@@ -57,7 +58,7 @@ function roomRecipe(S,wing,R){
    yield* buildTythonStaticSteps(LP,(key,st)=>{ctx.homeData=buildTempleHomeStatic(key,st);});
    if(!shared.auditBuild&&!LOOK_OLD)yield* remodelTythonSteps(ctx.local,shared.anchors||{},R.theme);
    if(!shared.auditBuild)raiseRoom(ctx.local,LP.layout);yield;
-   if(R.initialBuild)S.roomFloor(wing,R.origin,R.theme,ctx.local);
+   if(R.initialBuild)yield* S.roomFloor(wing,R.origin,R.theme,ctx.local);
  };
  R.finishRawSteps=function*(ctx){
    // Local copies stand in for permanent walls during the coverage pass.

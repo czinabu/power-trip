@@ -22,9 +22,8 @@
 import * as THREE from 'three';
 import { G, shared, enemies, player } from '../state.js';
 import { playerPos } from '../player/helpers.js';
-import { castFigure, heroFigure, stepFigure } from './cast.js';
-import { slim } from '../world/arenas/tython-folk.js';
-import { settleCloth } from '../player/model/cloth.js';
+import { stepFigure } from './cast.js';
+import { soon, placed, local } from './soon.js';
 import { groundAt } from '../world/collision.js';
 import { navNearestOpen } from '../enemies/nav.js';
 import { onInteract, INTERACT_KEY } from './interact.js';
@@ -53,6 +52,7 @@ import { isBeast } from '../data/beasts.js';
 import { wrong } from '../beasts/brain.js';
 import { players } from '../player/players.js';
 import { offerWork, takeCall } from './handwork.js';
+import { inWar } from './war.js';
 
 export const QUEST_TUNE = {
   talk: 2.8,      // m: close enough to a giver to talk
@@ -75,14 +75,16 @@ export const WORK_STEP = { quiet: () => true, site: (id, i, k, s) => s };
 // guest(dt, step, act), words(step, act) for the HUD, marks(step, act), end() }
 export const STEPS = {};
 export const HUNT = { on: () => false, pick: () => null, marks: () => [], hud: () => null };
-// SOMEBODY WHO IS NOT TOWNSFOLK asks (giver.clone): a zone can bring its own bodies (game/kesh.js fills this in): (giver) -> a figure for stepFigure
+// SOMEBODY WHO IS NOT TOWNSFOLK asks (giver.clone): a zone can bring its own bodies (game/kesh.js fills this in): (giver) -> what they wear, as a data/cast.js entry
 export const BODY = { clone: null, dress: {} };   // (dress: giver.body, somebody the zone knows, by what they wear: game/kheldar.js, game/thane.js)
 const Q = { quests: [], key: null, Z: null, life: null, level: null, people: [], things: [], act: null, near: null, shownKey: '', syncT: 0 };
 let el = null;
 const prompt = () => el || (el = document.getElementById('zoneqp'));
 const sideId = (id) => 'zone:' + Q.key + ':' + id;
 const questOf = (id) => Q.life && Q.quests.find(q => q.id === id);
-const done = (id) => !!(Q.key && (zoneMemo(Q.key).quests || {})[id]);
+// (a moment on a world of the war is each hero's own: the rest of what is done there is done for all of them, game/war.js)
+const own = (q) => !!(q && q.moment && inWar(Q.key));
+const done = (id) => { const q = questOf(id); return own(q) ? !sideChoiceDue(sideId(id), q.choice) : !!(Q.key && (zoneMemo(Q.key).quests || {})[id]); };
 // a quest that waits till others are done: any `n` of `of`
 const waits = (q) => !!q.needs && !done(q.id) && !(Q.act && Q.act.id === q.id) && q.needs.of.filter(done).length < q.needs.n;
 const host = () => net.role !== 'guest' || !connected();   // (solo, or the host: this screen keeps the quest)
@@ -114,16 +116,12 @@ function dropAll(){
 export function stopZoneQuests(){ dropAll(); shared.questNear = false; Q.Z = null; Q.life = null; const e = prompt(); if (e) e.classList.remove('on'); Q.shownKey = ''; }
 
 /* ---------------- the people ---------------- */
-function build(p){
-  const own = p.q.giver.clone ? BODY.clone : p.q.giver.body ? (g) => castFigure(g.name, BODY.dress[g.body], { scene: true, empty: true }) : null;
-  if (own){ const F = p.F = own(p.q.giver); F.g.position.set(p.x, p.y || groundAt(p.x, p.z, 3), p.z); F.g.rotation.y = p.q.giver.face || 0; shared.arenaGroup.add(F.g); return; }
-  const target = heroFigure({ kind: 'hero', as: 'jedi', look: { jedi: p.q.giver.look } });
-  slim(target);
-  const F = { g: target.group, target, kind: 'hero', own: true, scale: 1, walk: null, talk: false, look: null, t: Math.random() * 10, gest: 0, turn: 0, sort: 'town', seed: Math.round(Math.abs(p.x * 3 + p.z)) };
-  F.g.position.set(p.x, groundAt(p.x, p.z, 3), p.z); F.g.rotation.y = p.q.giver.face || 0;
-  shared.arenaGroup.add(F.g);
-  stepFigure(F, 0); target.vis.updateWorldMatrix(true, true); settleCloth(target, 1);
-  p.F = F;
+function* build(p){
+  const g = p.q.giver, own = g.clone ? BODY.clone(g) : g.body ? BODY.dress[g.body] : null, root = shared.arenaGroup;
+  const F = own ? yield* placed(g.name, own, root, p.x, p.y || groundAt(p.x, p.z, 3), p.z, g.face || 0)
+    : yield* local({ kind: 'hero', as: 'jedi', look: { jedi: g.look } }, root, { x: p.x, y: groundAt(p.x, p.z, 3), z: p.z, face: g.face }, { seed: Math.round(Math.abs(p.x * 3 + p.z)) });
+  if (F.g.position.x !== p.x || F.g.position.z !== p.z){ F.g.position.set(p.x, p.y, p.z); F.g.rotation.y = g.face || 0; }   // (gone elsewhere meanwhile: giver.where)
+  return F;
 }
 
 /* ---------------- the things a step asks for: a lamp to light, a box to carry ---------------- */
@@ -235,7 +233,7 @@ function moment(q){
   const p = Q.people.find(p => p.q === q); if (p) p.talkT = 3;
   askChoice({ kicker: q.kicker, title: q.choice.title, lines: [q.ask, ...q.choice.lines], who: q.giver.name, options: q.choice.options, hint: 'It is asked once.', sided: true },
     (k) => {
-      sideChoice(sideId(q.id), q.choice, k); noteZone(Q.key, 'quests', q.id);
+      sideChoice(sideId(q.id), q.choice, k); noteZone(Q.key, own(q) ? 'moments' : 'quests', q.id);
       const o = q.choice.options.find(o => o.key === k); if (o) showBanner('', o.line, 3.2);
     }, true);
 }
@@ -334,14 +332,13 @@ export function updateZoneQuests(dt){
   const e = prompt();
   if (!G.zone || G.mode !== 'play' || !Q.life || shared.arenaLevel !== Q.level){ if (e && Q.shownKey){ e.classList.remove('on'); Q.shownKey = ''; } return; }
   const me = playerPos();
-  // the people: built as a hero first comes near (one a frame), drawn only near, and turned to the hero who's close
+  // the people: built as a hero first comes near (a little each frame: game/soon.js), drawn only near, and turned to the hero who's close
   for (const p of Q.people) if (p.q.giver.where){ const w = p.q.giver.where(); if (w && (w.x !== p.x || w.y !== p.y || w.z !== p.z)){ Object.assign(p, { x: w.x, y: w.y, z: w.z }); if (p.F){ p.F.g.position.set(w.x, w.y, w.z); p.F.g.rotation.y = w.face; } else p.q.giver.face = w.face; } }   // (somebody who does not stay where they were met)
-  let built = false;
   const q = qualityLevel(), far = QUEST_TUNE.show[q] || QUEST_TUNE.show.medium, live = QUEST_TUNE.live[q] || QUEST_TUNE.live.medium;
   for (const p of Q.people){
     if (p.q.giver.voice) continue;   // (you only ever hear them)
     const d = Math.hypot(p.x - me.x, p.z - me.z);
-    if (!p.F){ if (!built && d < far + 8){ build(p); built = true; } else continue; }
+    if (!soon(p, build, d, far)) continue;
     const F = p.F, show = d < far;
     F.g.visible = show;
     if (!show || dt <= 0) continue;

@@ -54,15 +54,19 @@ export function lineNear(x, z, r){
 /* ---------- whole bodies, a few of them, lent to whoever is nearest ---------- */
 const pool = [];   // { g, o (what the pose code keeps), key, m }
 let made = 0;
-// a body for this man, if there is one to lend (one is built a frame at most: it is several milliseconds' work)
+function makeBody(look){
+  const g = buildEnemyMesh(look.t, { seed: 11 + pool.length * 7 }), b = { g, o: { state: 'chase', t: { ranged: true }, group: g, kneelOne: 0 }, key: look.key, m: null };
+  g.userData.noBake = true; pool.push(b);
+  return b;
+}
+// n of them made ahead of time, behind the loading screen (game/front.js)
+export function readyBodies(look, n){ for (let i = pool.filter(b => b.key === look.key).length; i < n; i++) makeBody(look); }
+// a body for this man, if there is one to lend (one is built a frame at most: it is several milliseconds' work, and 40 if nobody has worn its face yet)
 export function lendBody(m, look, most){
   let b = pool.find(p => !p.m && p.key === look.key);
   if (!b){
     if (made > 0 || pool.length >= most) return null;
-    made = 1;
-    const g = buildEnemyMesh(look.t, { seed: 11 + pool.length * 7 });
-    g.userData.noBake = true;
-    pool.push(b = { g, o: { state: 'chase', t: { ranged: true }, group: g, kneelOne: 0 }, key: look.key, m: null });
+    made = 1; b = makeBody(look);
   }
   b.m = m; m.body = b; m.seenAs = 0;
   b.g.position.set(m.x, m.y, m.z); b.g.rotation.set(0, m.yaw, 0); b.g.visible = true;

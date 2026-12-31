@@ -9,6 +9,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { paper } from '../engine/paper.js';
 
 const std = (color, m = 0.1, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: m, ...o });
 const glow = (color, o = {}) => new THREE.MeshBasicMaterial({ color, ...o });
@@ -34,9 +35,8 @@ export function curioKit(){
     tube: (pts, r, mat, seg = 12) => put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), seg, r, 6), mat, 0, 0, 0),
     plate(key, w, h, px, draw, x, y, z, rx = 0, ry = 0, rz = 0, o = {}){   // (o.lit: how much of its own light it has, so it can be read in the shade)
       if (!plates.has(key)){
-        const cv = document.createElement('canvas'); cv.width = px; cv.height = Math.round(px * h / w);
-        draw(cv.getContext('2d'), cv.width, cv.height);
-        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; plates.set(key, t);
+        const c = paper(px, Math.round(px * h / w)); draw(c, c.canvas.width, c.canvas.height);
+        const t = new THREE.CanvasTexture(c.canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; plates.set(key, t);
       }
       const m = put(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: plates.get(key), emissive: 0xffffff, emissiveMap: plates.get(key), emissiveIntensity: o.lit ?? 0.42, transparent: true, roughness: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), x, y, z, rx, ry, rz);
       m.castShadow = false; m.userData.noBake = true; return m;

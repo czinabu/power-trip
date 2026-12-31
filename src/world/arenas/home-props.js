@@ -13,6 +13,7 @@ import { looseThing, kitCrate, loneHelmet } from '../find-props.js';
 import { practiceHilt, keepsakeModel } from '../keepsake-props.js';
 import { smallHelm } from '../small-helm.js';
 import { ARROW_LINE } from '../../game/rook.js';
+import { paper } from '../../engine/paper.js';
 
 const PI = Math.PI, WOOD = 0x6b4a30, DARKWOOD = 0x47311f, IRON = 0x4a5058, STEEL = 0x8d97a2;
 const HELMS = { marshal: [{ plate: 0xe4e2da, mark: 0xc9a040, visor: 0x07090c }, 'phase2', 'crownstripefilm'], brisk: [{ plate: 0xe4e2da, mark: 0x2f7fd6, visor: 0x07090c }, 'phase2', 'crownstripefilm'], moss: [{ plate: 0x8f9a96, mark: 0x2f8a80, visor: 0x07090c }, 'commando', null] };
@@ -32,8 +33,8 @@ export function footShade(x, y, z, r, parent=shared.arenaGroup){
 }
 // a page, a slate or a plate: something drawn on a canvas, w × h m
 function drawn(w, h, px, draw, o = {}){
-  const cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = px; cv.height = Math.round(px * h / w); draw(c, cv.width, cv.height);
-  const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  const c = paper(px, Math.round(px * h / w)); draw(c, c.canvas.width, c.canvas.height);
+  const map = new THREE.CanvasTexture(c.canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   return live(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, color: o.tint ?? 0xffffff, transparent: !!o.clear, toneMapped: !o.lit })));
 }
 const FONT = '"Barlow Condensed","Arial Narrow",Arial,sans-serif', HAND = '"Segoe Print","Bradley Hand","Comic Sans MS",cursive';

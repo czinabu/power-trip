@@ -27,6 +27,7 @@ import { bladeGlowMat } from '../fx/blade-glow.js';
 import { makeStyle, inkMergedMaterial, inkAttrs, backFaces } from '../player/model/styles.js';
 import { chainGeo, chainWeights } from '../player/model/skin.js';
 import { DETAIL } from '../player/model/shapes.js';
+import { weld } from '../engine/weld.js';
 
 let _S = null;
 const style = () => _S || (_S = makeStyle('ink'));
@@ -247,7 +248,7 @@ function bake(root){
     geo.computeVertexNormals();   // smooth: it is a body, not a plate
     geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(idx, 4));
     geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(wt, 4));
-    return geo.toNonIndexed();
+    return geo;
   };
   root.traverse(o => {
     if (!o.userData.chain) return;
@@ -285,7 +286,7 @@ function bake(root){
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(X, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(idx, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(wt, 4));
-    return g;
+    return g.setIndex(src.index);
   };
   root.traverse(o => {
     const Q = o.userData.piece;
@@ -344,12 +345,17 @@ function bake(root){
   slots.armor = src.armor; slots.plate = src.armor2;
   return slots;
 }
-// position + normal only, non-indexed, so every part merges with every other
+// position + normal only, its triangles sharing their corners (engine/weld.js), so every part merges with every other. A shape is on many designs: welded once
+const WELDED = new WeakMap();
 function strip(g){
-  const c = (g.index ? g.toNonIndexed() : g.clone());
-  for (const k of Object.keys(c.attributes)) if (k !== 'position' && k !== 'normal') c.deleteAttribute(k);
-  if (!c.attributes.normal) c.computeVertexNormals();
-  return c;
+  let w = WELDED.get(g);
+  if (!w){
+    w = g.clone();
+    for (const k of Object.keys(w.attributes)) if (k !== 'position' && k !== 'normal') w.deleteAttribute(k);
+    if (!w.attributes.normal) w.computeVertexNormals();
+    WELDED.set(g, w = w.index ? w : weld(w));
+  }
+  return w.clone();
 }
 
 /* build (once) and cache a design. design(k, colors) dresses k.root; returns the bake */

@@ -843,7 +843,7 @@ export function animMemo(o){
 }
 
 // the bladed weapon in hand right now (or null): the Jedi saber, or the Mando's darksaber when it's equipped
-function heldBlade(){
+export function heldBlade(){
   if (!isGunner()) return player.saberHand && !player.holstered ? { node: player.saberHand, root: player.saberBladeRoot, off: saberIsDual(player) && !player.offAway ? player.offSaber : null } : null;   // (off: Jar'Kai's second saber)
   if (player.weapon === 'darksaber' && player.darksaberMesh) return { node: player.darksaberMesh, root: null };
   return null;

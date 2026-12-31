@@ -1,18 +1,18 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // HITS: plays the takes (audio/takes.js). hit(blow, stuff, …) is one voice: a bolt, a fist, a boot or a blade on the stuff
-// it met, a different take each time. What a place is made of is written ahead in idle time as it loads (warmHits); a
-// take nobody saw coming is written on the spot.
+// it met, a different take each time. What a place is made of is written ahead as it loads (warmHits); a take nobody saw
+// coming is written as it is asked for, and a few hundredths of a second late (audio/bank.js).
 
-import { AE, play } from './engine.js';
+import { AE } from './engine.js';
 import { bank } from './bank.js';
 import { shared, enemies } from '../state.js';
 import { clamp } from '../utils.js';
-import { BLOWS, TAKE_SR, writeTake } from './takes.js';
+import { BLOWS, TAKE_SR } from './takes.js';
 import { MATTER, BODY, HERO_BODY } from '../data/matter.js';
 import { matterHere } from '../world/matter.js';
 import { woodWanted } from '../game/wood.js';
 
-const B = bank((matter, blow) => writeTake(matter, blow), TAKE_SR, (matter, blow) => BLOWS[blow].n);
+const B = bank('take', TAKE_SR, (matter, blow) => BLOWS[blow].n);
 const list = (blows, stuffs) => [...stuffs].flatMap(m => blows.map(b => [b + ' ' + m, [m, b]]));
 /* how loud each blow is at full strength and arm's length. Every take is written to the same loudness, so this is the mix */
 const LEVEL = { bolt: 0.18, blunt: 0.16, step: 0.062, fall: 0.15, clatter: 0.12, rubble: 0.22, scrape: 0.06, burn: 0.17 };
@@ -20,8 +20,7 @@ const LEVEL = { bolt: 0.18, blunt: 0.16, step: 0.062, fall: 0.15, clatter: 0.12,
 /* o: { pos, k (strength, 1), rate (pitch: a heavy thing's lower), at, pri, verb, bus, filt, reach, pan } */
 export function hit(blow, matter, o = {}){
   if (!AE.ready || !Object.hasOwn(MATTER, matter)) return;
-  const buf = B.take(blow + ' ' + matter, [matter, blow]);
-  play({ jit: 0.05, ...o, buf, g: LEVEL[blow] * (o.k ?? 1) });
+  B.play(blow + ' ' + matter, [matter, blow], { jit: 0.05, ...o, g: LEVEL[blow] * (o.k ?? 1) });
 }
 
 /* write what the place just built is made of (audio/director.js) */

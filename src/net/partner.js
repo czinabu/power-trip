@@ -62,7 +62,7 @@ function partnerOf(slot){
 function build(P, picks, heroName){
   const { puppet } = P;
   if (puppet.vis){ puppet.group.remove(puppet.vis); disposeTree(puppet.vis); }
-  puppet.group.add(buildHeroModel(puppet, lookOf(picks), null, { own: true }));
+  puppet.group.add(buildHeroModel(puppet, lookOf(picks), heroOf(heroName), { own: true }));   // (their own hero's outfit alone: a new one is built when they switch)
   P.picksKey = keyOf(picks); P.picks = picks; P.farShadow = false;   // (fresh meshes cast again: farShadow below)
   P.track.to = P.track.from = null;   // a fresh rig: the next pose snaps on
   dress(P, heroName);

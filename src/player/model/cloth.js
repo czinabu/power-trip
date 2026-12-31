@@ -472,19 +472,18 @@ export function stepCloth(target, dt, floor = -Infinity, view = null, lean = fal
 
 /* drape every visible cloth over the current (still) pose: the model lab's posed figures */
 export function settleCloth(target, seconds = 1.5){ const it = settleSlowly(target, seconds); while (!it.next().done); }
-/* the same, a few steps at a time: a robe takes tens of milliseconds to hang, a freeze if it is done in the middle of play.
+/* the same, a step at a time: a robe takes tens of milliseconds to hang, a freeze if it is done in the middle of play.
    The pose must hold still until it is through */
 export function* settleSlowly(target, seconds = 1.5){
   if (!target.cloth) return;
   target.vis.updateWorldMatrix(true, true);
-  if (target.hair){ if (target.man) target.man.placed(); settleHair(target, seconds); }
+  if (target.hair){ if (target.man) target.man.placed(); yield* settleHair(target, seconds); }
   for (const C of target.cloth){
     if (!shown(C)) continue;
     resetCloth(C);
     const segs = capsules(C);
     pinAll(C);
-    let k = 0;
-    for (let t = 0; t < seconds; t += H){ step(C, segs, -Infinity, ITER, H, false); if (!(++k & 3)) yield; }
+    for (let t = 0; t < seconds; t += H){ step(C, segs, -Infinity, ITER, H, false); yield; }
     if (C.over && shown(C.over)) layOver(C);
     if (C.lies) C.lies(0);
     writeMesh(C);

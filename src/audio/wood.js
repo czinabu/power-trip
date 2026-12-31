@@ -5,7 +5,7 @@
 
 import { AE, play, tooSoon, duck } from './engine.js';
 import { bank } from './bank.js';
-import { WOOD_CLASH_SR, writeWoodClash, woodEchoProfile } from './wood-clash-take.js';
+import { WOOD_CLASH_SR, woodEchoProfile } from './wood-clash-take.js';
 import { spaceInfo } from './space.js';
 import { hit } from './hits.js';
 import { rand } from '../utils.js';
@@ -26,7 +26,11 @@ function knock(pos, k, p = 1, at = 0){
 }
 // Blade-on-blade only. A banked take is one voice per contact, with six natural variations per strength.
 // The old knock stays for hand, body and wall sounds, so sparring contacts are distinct from those.
-const CLASH_TAKES = bank(writeWoodClash, WOOD_CLASH_SR, () => 6);
+const CLASH_TAKES = bank('wood', WOOD_CLASH_SR, () => 6);
+const knockOf = (hard, spec) => CLASH_TAKES.play(hard ? 'hard' : 'tap', [hard], { bus: 'clash', jit: 0.025, ...spec });
+/* have them ready (audio/director.js, while there is wood in anybody's hand) */
+let warmed = false;
+export function warmWood(){ if (warmed) return; warmed = true; CLASH_TAKES.want([['tap', [false]], ['hard', [true]]]); }
 export function clash(pos, big, v, ring = 1){
   if (!AE.ready) return;
   const k = (big ? 1.32 : 1) * rand(0.92, 1.07);
@@ -34,10 +38,10 @@ export function clash(pos, big, v, ring = 1){
   const p = (big ? 0.95 : 1) * (0.8 + 0.2 * v.ring) * Math.max(0.92, Math.min(1.12, ring)) * rand(0.97, 1.04);
   if (!tooSoon('clashduck', 0.12)) duck(big ? 0.25 : 0.14, big ? 0.07 : 0.03);
   const woodEcho = woodEchoProfile(spaceInfo(), AE.wet);
-  C({ pos, buf: CLASH_TAKES.take(big ? 'hard' : 'tap', [!!big]), g: 0.53 * k, rate: p, jit: 0.025, pri: 2, woodEcho });
+  knockOf(!!big, { pos, g: 0.53 * k, rate: p, pri: 2, woodEcho });
   // A hard bind sometimes rebounds. A restrained, quieter second tap, not a compulsory double strike on every hit.
   if (big && !tooSoon('woodbody', 0.04) && Math.random() < 0.45)
-    C({ pos, at: rand(0.028, 0.042), buf: CLASH_TAKES.take('tap', [false]), g: 0.095 * k, rate: p * 1.07, jit: 0.025, pri: 1, woodEcho });
+    knockOf(false, { pos, at: rand(0.028, 0.042), g: 0.095 * k, rate: p * 1.07, pri: 1, woodEcho });
 }
 // it lands on a body: a thwack
 export function cut(pos, big, stuff){

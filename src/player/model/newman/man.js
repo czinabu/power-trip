@@ -1,9 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE NEW MAN, ON TRIAL (?body=new in the address; players never see him, and nothing of him is loaded): Blender Studio's anatomical body (CC0) made a
 // hero by tools/newman, with joints of his own, in clothes cut to his size that hang on him as cloth does. He takes the place of the player's Jedi and
-// of co-op partners', in whatever they wear: so far the tabards or the plain tunic, bracers or wraps and, if picked, the outer robe with its hood up or down, or the hood alone, in the colours
-// picked for theirs,
-// with the face, hair, beard and marks picked for them (head.js).
+// of co-op partners', in what they picked and in its colours: so far the tabards or the plain tunic, bracers or wraps, the outer robe with its hood up
+// or down, and the hood alone (whatever isn't made yet shows as the tabards), with the face, hair, beard and marks picked for them (head.js).
 //
 // The game keeps moving its own hero underneath, unseen: every pose, blend and hold is still worked out on him (rig.js), and as a picture is drawn the
 // new man is laid into that pose (pose.js). So nothing in the game needs to know about him but model/index.js, which puts him on, and cloth.js, which

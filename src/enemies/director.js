@@ -21,7 +21,7 @@ import { PACK, bearing, wrapBearing, waitScore, assignSupportAngles, supportHead
 // (a trooper busy with one of the hero's squadmates, allies/squad.js, is out of the queue until it turns back)
 // (nor one with a part to play in its side's way of fighting: enemies/ways.js)
 export const usesToken = e => !e.t.beast && !e.converted && !e.onAlly && !e.wayBusy && !e.dead && !e.t.ranged && !e.t.bomber && !e.warbringer;
-const ACTIVE = { windup: 1, strike: 1 };
+const ACTIVE = { windup: 1, strike: 1, cast: 1 };
 const LEFT = { ragdoll: 1, fade: 1, yield: 1, spared: 1 };   // out of the fight for good
 const LOST = { stagger: 1, knockdown: 1, getup: 1, ragdoll: 1, stasis: 1, fade: 1, yield: 1, spared: 1 };
 

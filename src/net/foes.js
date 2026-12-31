@@ -30,6 +30,7 @@ import { defeatLife } from '../enemies/defeat.js';
 import { makeBossBar } from '../enemies/spawn.js';
 import { updateLegs } from '../enemies/gait.js';
 import { gearFrame, gearArms } from '../enemies/beskar.js';
+import { castFrame, castArms } from '../enemies/foe-cast.js';
 import { kitted, kitOfFoe } from '../data/mando-foes.js';
 import { flowReset, flowPose, flowArms, flowDrop } from '../enemies/flow.js';
 import { updateUpper } from '../enemies/upper.js';
@@ -502,6 +503,7 @@ export function updatePuppets(dt){
     if (e.saddle && riderPuppet(e, dt)) continue;   // (on a speeder: speeder/riders.js)
     if (e.t.beast){ beastPuppet(e, dt); continue; }   // (its legs and its body are its own: beasts/net.js)
     if (e.t.kit) gearFrame(e, dt);
+    if (e.ff) castFrame(e, dt);
     puppetStance(e, dt);
     flowPose(e, g, dt);
     meetCut(e, dt);   // (this player's own cut, met on this screen: enemies/meet.js)
@@ -511,6 +513,7 @@ export function updatePuppets(dt){
     updateUpper(e, g, dt, null, e.upperMode || (e.dead || NO_FEET[e.state] && !e.bind ? 'off' : 'on'));   // breath, glances, the wind-up twist (enemies/upper.js)
     flowArms(e, dt);
     if (e.t.kit) gearArms(e, dt);
+    if (e.ff) castArms(e, dt);
     if (e.dead) ragGuest(e, dt, (e.state === 'ragdoll' || e.state === 'fade') && !(e.reelT > 0));   // gone limp, from the hips the host sends (enemies/ragdoll.js)
     defeatLife(e, g, dt);   // a felled foe: its knees, a droid's throes, the dropped blaster (enemies/defeat.js)
     updatePuppetDuel(e, dt);

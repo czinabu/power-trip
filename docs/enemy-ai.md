@@ -219,6 +219,14 @@ frame per living duellist.
   circles in a press. One foe presses a hero at a time; a crowd of three or more, final bosses, training partners and
   initiates do none of it. In co-op the host decides, and a guest's opening travels with the snapshot. Test: `smoke:duel-intent`; balance:
   `node tools/duel-sim/sim.mjs intent`.
+- **The Force in its hand** (`src/enemies/foe-cast.js`, numbers in `FOE_POWERS`, `src/data/foe-powers.js`): an acolyte of Adept rank or
+  over, or a named one, shoves you off when you have stood on it too long; from Knight rank up it also drags you in from range and
+  cuts as you arrive. Its state is `cast`: the off hand up and open, the red DODGE tell, no guard. A dash or a step out of
+  the hand's way beats it, any Force shove of yours breaks it (and leaves it open, `DUEL.miss.side`), so does a cut (a `CUT THROUGH` wound, not the duel) or enough shots, and Force Barrier holds it
+  off. It is spent as an attack turn, one caster a hero at a time with `gap` s between casts, never while another blade is
+  swinging at you, from behind the camera or over a drop. Final bosses and a lesson's sparring partners don't; the acolytes a lesson sends for real do, and
+  the practice ring's mirror has both, where they move you and score nothing. How far it moves you goes by the gap between its Force
+  Level and yours. In co-op each screen judges its own hero. Test: `smoke:foe-force`; balance: `node tools/duel-sim/sim.mjs intent`.
 - **Giving ground:** a blow drives whoever took or blocked it back a step (`GIVE`): less for a clean block, more for a
   wrong side or a guard knocked wide. A parry holds the hero where he stands and drives the foe back.
 - **Counter:** a foe that turns a blow may answer at once, but only if it holds or can take a free attack turn.
@@ -455,12 +463,25 @@ duellists and bosses never take part, nor does a foe a mission has given somethi
 | **The Pirates** | They stand and jeer, then all rush in at once. The one ringed in gold makes for your pack: his grab takes some of your health, and he runs with it | Parry, block or step out of the grab. Hurt him as he runs and he drops it, which mends you. Go for the captain: badly hurt, he runs | His nerve goes before he does. When he runs, everybody near him runs |
 | **The Trappers** | They mean to take you alive. One swings a net round his head and throws it at the ring on the ground: whoever stands there is caught. The one in charge whistles two hounds out of the trees | Step out of the ring, or leave one of them standing in it: their nets hold their own men too. Caught, strike to cut yourself loose. Hit the one whistling and no hounds come | His hounds turn on everybody he worked with |
 
+What each of them makes of who it has, on top of its own way (`front`, `hang` and `eyes` in `src/data/ways.js`):
+
+| Side | Who it takes | What they do with it | What beats it |
+| --- | --- | --- | --- |
+| **The Purge** | A brute or a shield trooper | He holds your front and swings next while the pair takes your two sides, measured from him | Knock him out of it before the pair plants and neither will go |
+| **The Hollow Choir** | Up to two of the biggest | They stand between you and the singer until you are right on them | Go round them, or finish the singer from afar |
+| **The Turned** | A shield trooper | The one covering runs up behind the shield and kneels there | Get round the shield. Break the one kneeling and both stand open |
+| **The Drill** | A shield trooper | He stands before the middle of the rank | He counts as one of the rank: put him down and the count breaks |
+| **The Pirates** | Nobody, when they are weaker than you | They count first (`FOE_COST` against the heroes and the squad near). Weaker, they back off and jeer instead of rushing | Go at one while he jeers: his arms are up and he is wide open |
+| **The Trappers** | Whoever has you busy | The net waits until another of them is on you, and comes from behind if it can | Finish the one on you, then look round for the net |
+
+- **The one in front:** `src/enemies/ways/front.js` picks him, walks him there, and lets him go to fight once you are within `fight` metres.
+  His mode is `v` on every side. Nobody gets a turn he would not have had, except the Purge's, who is put first in line for the next one (`e.wayNext`).
 - **Duellists:** a side's group moves wait while a hero is in a duel, so a side with a way is never sent extra duellists for a Jedi, only
   pikes (`LEAN` in `src/data/lineups.js`, docs/level-design.md "Who comes for whom").
 - **The code:** `src/enemies/ways.js` runs before the foes think, once a frame and for each hero: it gathers who can take part
   and hands them to their side (`src/enemies/ways/purge.js`, `choir.js`, `turned.js`, `drill.js`, `pirate.js`, `trapper.js`). `ai.js` asks it how a side
   carries itself between its moves (`habit`: its ring, its pace, whether it takes cover).
-- **Modes:** a foe's part in it is one letter and a number (`e.wm`, `e.wa`, listed at the top of each side's file). The host sets
+- **Modes:** a foe's part in it is one letter and a number (`e.wm`, `e.wa`, listed at the top of each side's file). `v` is the same on all of them. The host sets
   them, a co-op guest is sent them with the foe (`net/foes.js`), and every screen draws the pose, the lights, the shouts and
   the sound from them alone (`drawWays`). Code that decides anything never plays a sound or prints a word itself.
 - **Marks:** the rings, lines and threads are `src/enemies/ways/marks.js`: a strong colour over a near-black edge, like a
@@ -470,7 +491,7 @@ duellists and bosses never take part, nor does a foe a mission has given somethi
   stand at the goal with them close by.
 - **With a squad beside you:** foes busy with a squadmate can be called into it (picked last), and the pause between one move
   and the next is longer for each squadmate standing near you (`WITH_SQUAD`).
-- **How hard they are:** in scripted fights against the same ten foes, no side costs a Jedi more health than the Empire does (the Pirates and the Trappers came later and are not measured yet).
+- **How hard they are:** in scripted fights against the same ten foes, no side costs a Jedi more health than the Empire does (the Pirates and the Trappers came later). `npm run sim:groups -- --groups purge,choir,turned,drill,pirate,trapper` plays each side with who it needs for its own way.
   A trooper with a squad who answers what a side does loses about what the Empire takes from him; one who ignores the
   Turned or the Choir loses about a third more. Measure again after changing a number.
 - **Trying one:** the sandbox's SIDE pick, or `GAME.sides.set('choir')` in the console before anything comes in.

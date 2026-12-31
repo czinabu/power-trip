@@ -98,8 +98,8 @@ const TROOPS = [
   { id: 'acolyte', name: 'SITH ACOLYTE', kicker: 'SABER DUELIST', threat: 4,
     lore: 'Trained in the dark side\'s blade. No two wear the same face.',
     weapons: ['Lightsaber'],
-    watch: ['Feints, strings cuts and binds blades in a lock', 'Bats blaster fire back at you', 'Fights in one of the forms (the tag over its head): Shii-Cho early, any form later'],
-    beat: ['Read its guard and aim your cuts at the open side', 'Sidestep its overheads and thrusts, or back out of its last cut: when it misses, your next cut lands', 'Switch to the form that counters its own: the tag shows ▲ when you have it'] },
+    watch: ['Feints, strings cuts and binds blades in a lock', 'Shoves you off with the Force if you crowd it; from Knight rank up it also drags you in for a cut', 'Bats blaster fire back at you', 'Fights in one of the forms (the tag over its head): Shii-Cho early, any form later'],
+    beat: ['Read its guard and aim your cuts at the open side', 'Sidestep its overheads and thrusts, or back out of its last cut: when it misses, your next cut lands', 'When its open hand comes up, dash as it goes, cut it first, or push back', 'Switch to the form that counters its own: the tag shows ▲ when you have it'] },
 ].map(e => ({ ...e, tab: 'troops', kind: 'type' }));
 
 // THE SIDES: the same troops in other uniforms, each with a way of fighting

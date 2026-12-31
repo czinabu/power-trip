@@ -34,6 +34,7 @@ export const PLANS = {
   pin: {
     guns: 2, side: 1.75,    // how many of them kneel · rad round you from the guns that the blades come in at
     keep: [5, 15],          // m from you a gunner can be to plant himself: nearer or further, somebody else is asked
+    near: 3.6,              // ...unless there is nobody else: then one this close will do. (He stays there, and they would never plan anything)
     hurt: 0.35,             // a gunner who has lost this share of his health to you since the call counts as dropped (his own bolt, sent home)
   },
   wedge: {
@@ -49,6 +50,7 @@ export const PLANS = {
     duel: 9,                // m: a duellist this close to you has you in a duel
     ring: 10.5, guns: 12.5, // m from the middle of the duel the blades stand · and the gunners
     step: 0.62,             // rad between one and the next: the gap is one place left empty
+    shut: 1.5,              // s a place with a wall in its way is kept for him, before he looks for another
     drift: 0.6,             // m/s the ring's middle follows the duellist
     out: 0.8,               // m inside the ring you are on your way out
     guard: 4.2,             // m: one this close to you steps in. Nobody that close: you are through the gap

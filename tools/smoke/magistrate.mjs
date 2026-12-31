@@ -40,7 +40,7 @@ function more(){
         else { if (o.cord == null && n % 12 === 0) T.throwCord(); const on = o.cord != null && o.cord >= 0; if (on !== was) T.back(was = on); }
         T.step(1); n++;
       }
-      T.back(false); T.up(); T.need(T.sky() && T.sky().n > n0, 'he was still up after ' + (n / 60).toFixed(0) + ' s: ' + JSON.stringify([T.sky() && T.sky().at, T.sky() && T.sky().p])); return n / 60;
+      T.back(false); T.up(); T.need(T.sky() && T.sky().n > n0, 'he was still up after ' + (n / 60).toFixed(0) + ' s: ' + JSON.stringify([T.sky() && T.sky().at, T.sky() && T.sky().p, player.hp, player.downed, player.weapon, player.heat, player.overheat, G.pitch, T.P(), GAME.camera.position, e.group.position])); return n / 60;
     },
     knees(e){ T.need(T.until(() => T.stage() === 'wait', 600), 'he never went to his knees: ' + JSON.stringify([e.state, e.hp, T.sky() && T.sky().at, e.fin.sig && e.fin.sig.id])); T.need(e.beaten && !e.dead && !(e.flipY > 0.05), 'he is not beaten'); },
     both(e){ const a = T.bring(e); T.need(T.until(() => T.flying(), 500), 'he never went up again'); const b = T.bring(e); T.knees(e); return a.toFixed(1) + ' s, then ' + b.toFixed(1) + ' s'; },

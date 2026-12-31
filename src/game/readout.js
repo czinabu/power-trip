@@ -53,7 +53,7 @@ function sourceOf(fromPos, opts){
 }
 function findSource(fromPos, opts){
   if (opts && opts.by && opts.by === shared.finale) return 'boss';   // (a final boss's own blows and powers: boss/finale.js)
-  if (opts && opts.blast) return 'grenade';
+  if (opts && opts.blast && !opts.power) return 'grenade';   // (power: a duellist's push or pull, his own doing: enemies/foe-cast.js)
   const s = opts && opts.src;
   if (s) named = shownName(s.callName) || '';
   if (s) return s === shared.boss ? 'boss' : (s.type || 'hazard');

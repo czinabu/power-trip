@@ -5,6 +5,7 @@ import os, sys; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = 
 import numpy as np
 from scipy.spatial import cKDTree
 from closet import full, skin_to
+from sizes import Hz
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12); smooth = lambda x: x * x * (3 - 2 * x)
 EASE = (.004, .040)               # how far past an edge the shirt is still held whole, and how far off it hangs as ever (m)
 ROOM = dict(plate=.0035, strap=.0012); OFF = .0025          # at least so far beneath; and at least so far from his skin
@@ -47,7 +48,7 @@ class Held:
         g = cKDTree(np.r_[(X[rim[:, 0]] + X[rim[:, 1]]) / 2, X[rim[:, 0]]]).query(P)[0] if len(rim) else np.zeros(len(P)); return np.maximum(side[r, k] - .0045, 0), g, h[r, k], m[j], W[T[of[j]]].mean(1)
     def under(s, trunk, straps=(), limbs=()):
         """trunk: plates that go with his chest or his belly, straps: leather on his trunk; the shirt beneath those goes with them. limbs: plates over his shoulders and arms: the sleeve beneath those lies close on his skin and goes with that"""
-        n = s.n; k, near, W, tot, push = np.zeros(n), np.zeros(n), np.zeros_like(s.W), np.zeros(n), np.zeros((n, 3)); seen = np.ones(len(s.P), bool); out = s.clear(s.x)[0]; skirt = s.home[:, 2] < 1.04
+        n = s.n; k, near, W, tot, push = np.zeros(n), np.zeros(n), np.zeros_like(s.W), np.zeros(n), np.zeros((n, 3)); seen = np.ones(len(s.P), bool); out = s.clear(s.x)[0]; skirt = s.home[:, 2] < Hz(1.04)
         for p, kind in [(p, 'plate') for p in trunk] + [(p, 'strap') for p in straps] + [(p, 'limb') for p in limbs]:
             strap = kind == 'strap'; Wp = p['W'][:, s.to]; X = s.go(p['P'], Wp); room = ROOM['strap' if strap else 'plate']; far, g, deep, way, w = s.beneath(s.x, s.N, X, p['T'], Wp, strap); q = 1 - smooth(np.clip((far - s.ease[0]) / (s.ease[1] - s.ease[0]), 0, 1)); a, b = ARM[kind]; q[(far > 8) | skirt] = 0; q = q * (1 - smooth(np.clip((s.arm - a) / b, 0, 1)))
             need = np.maximum(room - deep, 0)

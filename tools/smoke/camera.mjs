@@ -178,6 +178,10 @@ const install = () => {
           const d = go(xs); need(Math.abs(d - real * per) < 1.5, 'the jump ' + xs + ' turned it ' + d.toFixed(0) + ' degrees'); }
         for (const xs of [[60, 220, 380, 300, 120, 20], [0, 400, 300, 90], [-180, -420, -160], [90, 130, 160, 170, 140, 60]]){
           const d = go(xs); need(Math.abs(d - sum(xs)) < 1.5, 'the flick ' + xs + ' turned it ' + d.toFixed(0) + ', not ' + sum(xs).toFixed(0)); got.push(d.toFixed(0)); }
+        // Chrome's own move of the hidden cursor, in with the hand's in one frame, as a real one looked (tools/shots/real-mouse.mjs): only it goes
+        const both = (ps) => { document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, coalescedEvents: ps.map(([x, y]) => new PointerEvent('pointermove', { movementX: x, movementY: y })) })); move(ps.reduce((s, p) => s + p[0], 0)); }, W = innerWidth * 0.36;
+        for (const [name, ps, real] of [['going right', [[60, 0], [60, 0], [60 - W * 4, 0], [60, 0], [60, 0]], 240], ['going left', [[-9, 0], [-9, 0], [W - 9, 0], [-9, 0]], -27], ['first of its frame', [[-W * 2, 0], [20, 0], [20, 0]], 40], ['a flick from rest', [[30, 0], [90, 0], [160, 0], [120, 0]], 400], ['turning about', [[60, 0], [20, 0], [-30, 0], [-70, 0]], -20]]){
+          run(20); const y0 = G.yaw; both(ps); frame(); run(12); const d = D(G.yaw - y0); need(Math.abs(d - real * per) < 1.5, name + ', it turned ' + d.toFixed(0) + ' degrees, not ' + (real * per).toFixed(0)); }
       } finally { hold('w', false); }
       G.yaw += 1.5; frame(); run(5);   // (something of the game's own turning it: noted as not the mouse)
       const r = GAME.viewReport(); need(/false mouse jump of -?683 px/.test(r), 'no note of it: ' + r); need(/aim 86° · mouse 0 px/.test(r), 'no note of a turn that was not the mouse: ' + r); note('flicks of ' + got.join(', ') + ' degrees whole');

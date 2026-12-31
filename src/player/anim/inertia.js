@@ -18,7 +18,7 @@ import { armCost } from './ik.js';
 import { girdleRest } from './girdle.js';
 import { STAFF, saberFistAt } from '../model/weapons.js';
 import { planted, replant, noteFeet } from './jedi-feet.js';
-import { anklesOf, anklesTo } from './gait.js';
+import { ANK, anklesOf, anklesTo, toesUp } from './gait.js';
 
 export const INERTIA = {
   time: 0.16,        // s for a joint to close on its new pose after a change of move
@@ -130,7 +130,8 @@ function intoStride(S, at, dt){
   if (!B.on){ B.on = true; B.t = 0; for (const i of [0, 1]) if (B.gap[i].copy(B.at[i]).add(B.go[i]).sub(at[i]).length() > GAP.most) B.gap[i].setLength(GAP.most); }
   B.t += dt; const k = (1 + GAP.w * B.t) * Math.exp(-GAP.w * B.t);
   if (k < 0.01){ S.boots = null; return at; }
-  for (const i of [0, 1]) at[i].add(_gap[i].copy(B.gap[i]).multiplyScalar(k));
+  const floor = player.group.position.y + ANK * 1.18;
+  for (const i of [0, 1]){ const low = Math.min(at[i].y, floor + (player._footDrop ? player._footDrop[i] : 0)); at[i].add(_gap[i].copy(B.gap[i]).multiplyScalar(k)); at[i].y = Math.max(at[i].y, low); }   // (coming down fast as the move ended, it stops at the floor)
   return at;
 }
 function noteBoots(S){
@@ -242,7 +243,9 @@ export function inertiaApply(dt){
     if (player._dash) noteBoots(S); else S.boots = null;
     for (const t of S.tracks) if (t.leg){ t.prev.copy(t.out); t.out.copy(t.node.quaternion); t.has = true; t.seen = Math.min(2, t.seen + 1); }
   } else {
-    if (stride){ anklesTo(S.rig, stride); for (const t of S.tracks) if (t.leg) t.out.copy(t.node.quaternion); }   // (out of a dash and running: the stride's own feet, under the body as it is shown)
+    const p = player, runs = !isGunner() && p.grounded && !p.flip && !p._stage && !p.slamming && !p.mantle;
+    if (stride) anklesTo(S.rig, stride);   // (out of a dash and running: the stride's own feet, under the body as it is shown)
+    if (runs && toesUp(S.rig) || stride) for (const t of S.tracks) if (t.leg) t.out.copy(t.node.quaternion);
     keepFeetPlanted(S);
     if (!isGunner() && player.grounded) noteFeet(S.rig);   // (where a stand takes them over from)
   }

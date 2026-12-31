@@ -197,6 +197,17 @@ export function anklesTo(R, at){
   });
 }
 
+/* ...and no boot points its toes through the floor on its way there: the foot is held up as far as the ankle's height asks. True if one was */
+const TOES = 0.13 * SCALE, SLACK = 0.03;
+export function toesUp(R){
+  const y0 = player.group.position.y + ANK * SCALE - SLACK, d = player._footDrop; let any = false;
+  [R.legL, R.legR].forEach((L, i) => {
+    L.ank.updateWorldMatrix(true, false); const e = L.ank.matrixWorld.elements, q = Math.asin(clamp(-e[9] / Math.hypot(e[8], e[9], e[10]), -1, 1));
+    const most = Math.asin(clamp((e[13] - y0 - (d ? d[i] : 0)) / TOES, 0, 1)); if (q > most){ L.ank.rotateX(most - q); any = true; }
+  });
+  return any;
+}
+
 /* A MOVE RUNS ON INTO THE STRIDE (a dash with the key held: anim/dash-feet.js): the clock is set by its feet. Foot `i` came down `t`
    seconds ago, or comes down in `t` if it is still in the air */
 export function gaitPhase(i, t, air){

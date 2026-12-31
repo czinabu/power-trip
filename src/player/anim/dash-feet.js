@@ -38,11 +38,11 @@ export function dashStart(R, fl, P){
   const g = player.group.position, vx = player.vel.x + player.moveVel.x, vz = player.vel.z + player.moveVel.z, sp = Math.hypot(vx, vz);
   const D = { fl, R, P, t: 0, far: !!(fl.far || fl.evade), flight: !!fl.evade, x: g.x, z: g.z, vx, vz, dx: sp > 1 ? vx / sp : Math.sin(player.faceYaw), dz: sp > 1 ? vz / sp : Math.cos(player.faceYaw),
     kind: kindOf(fl, P),
-    sink: 0, give: 0, giveT: 9, giveA: 0, over: false, hit: null, on: false, raise: 0,
-    fk: [0, 1].map(() => ({ hip: new THREE.Euler(), knee: 0, ank: new THREE.Euler(), hq: new THREE.Quaternion(), aq: new THREE.Quaternion(), at: new THREE.Vector3(), yaw: 0, q: 0, y: 0 })) };
+    sink: 0, low: 0, giveT: 9, giveA: 0, over: false, hit: null, on: false, raise: 0,
+    fk: [0, 1].map(() => ({ hip: new THREE.Euler(), knee: 0, ank: new THREE.Euler(), hq: new THREE.Quaternion(), aq: new THREE.Quaternion(), at: new THREE.Vector3(), yaw: 0, q: 0 })) };
   const feet = takeFeet(R);
   D.F = { jedi: true, feet, last: 0, sink: 0, idle: 0, spun: 0, want: null, dash: (r, vis) => legs(D, r, vis) };
-  D.a = feet.map(f => ({ air: !!f.air, n: 0, steps: [], from: f.at.clone(), yaw0: f.yaw, q0: f.q, t0: 0, v: new THREE.Vector3(), prev: f.at.clone(), w: 1, land: 0, slide: false, down: -9 }));
+  D.a = feet.map(f => ({ air: !!f.air, n: 0, steps: [], from: f.at.clone(), yaw0: f.yaw, q0: f.q, t0: 0, v: new THREE.Vector3(), spot: new THREE.Vector3(), k: 0, out: false, w: 1, land: 0, slide: false, down: -9 }));
   D.step = feet.map(() => ({ from: new THREE.Vector3(), yaw0: 0, q0: 0, t: 0, u: 0, lift: 0.02, dur: 0.1 }));
   player._dash = D;
   weightStart(fl);
@@ -69,7 +69,7 @@ const pushing = (F, vx, vz) => F[0].air !== F[1].air ? (F[0].air ? 1 : 0) : F[0]
 export function dashOff(R, vis){
   const D = player._dash; if (!D || !D.on || D.R !== R) return;
   D.on = false;
-  R.hips.position.y += D.sunk; vis.position.y -= D.raise; D.raise = 0;
+  vis.position.y -= D.raise; D.raise = 0;
   if (player.flip !== D.fl){ if (!D.over) D.over = true; return; }
   [R.legL, R.legR].forEach((leg, i) => { const k = D.fk[i]; leg.hip.rotation.copy(k.hip); leg.knee.rotation.x = k.knee; leg.ank.rotation.copy(k.ank); });
 }
@@ -136,6 +136,8 @@ function drawIn(J, f){
   const k = (from + 0.1 * (1 - Math.exp(-(l - from) / 0.1))) / l - 1; f.at.addScaledVector(_d, k);
 }
 
+// a boot that brakes him: no further along the floor from the hip joint at (x, z) than he can stand on it
+function within(v, x, z){ const a = v.x - x, b = v.z - z, k = C.skid.most / Math.hypot(a, b); if (k < 1){ v.x = x + a * k; v.z = z + b * k; } }
 /* where this step of his comes down, and the way the foot points then */
 function target(D, i, s, POSE, vis, face, go, out){
   const left = Math.max(0, s.land - D.t);
@@ -148,6 +150,7 @@ function target(D, i, s, POSE, vis, face, go, out){
     const on = (out.x - _d.x) * D.dx + (out.z - _d.z) * D.dz, k = C.leap.ahead - on; out.x += D.dx * k; out.z += D.dz * k; s.yaw = face;
   } else if (s.to === 'land'){   // coming to a stop: braced ahead of him, to skid with him from there
     ahead(D, left, _d); stanceAt(i, _d.x + D.dx * C.skid.ahead, _d.z + D.dz * C.skid.ahead, face, POSE, vis, out); s.yaw = face + toeOut(i, POSE, vis);
+    within(out, _j[i].x + _d.x - D.x, _j[i].z + _d.z - D.z);   // (a wide stance, and the brace on top of it)
   } else { ahead(D, 9, _d); stanceAt(i, _d.x, _d.z, face, POSE, vis, out); s.yaw = face + toeOut(i, POSE, vis); }
   out.y = floorAt(out.x, out.z, i);
   return out;
@@ -159,7 +162,7 @@ const cubic = (p, v, p1, v1, T, s, k) => { const s2 = s * s, s3 = s2 * s;   // f
 function takeOff(D, i, s, dt){
   const f = D.F.feet[i], A = D.a[i];
   A.air = true; A.slide = false; A.cur = s; A.t0 = D.t - dt; A.from.copy(f.at); A.yaw0 = f.yaw; A.q0 = f.q; A.w = 1;
-  A.v.set(0, 4 * (s.lift || 0.1) / Math.max(0.06, s.land - A.t0), 0); A.need = 0;
+  A.v.set(0, 4 * (s.lift || 0.1) / Math.max(0.06, s.land - A.t0), 0); A.need = 0; A.out = false;
   (D.hit || (D.hit = [])).push({ i, kind: 'push' });
 }
 function touchDown(D, i, s, at, go){
@@ -171,40 +174,54 @@ function touchDown(D, i, s, at, go){
   (D.hit || (D.hit = [])).push({ i, kind: A.slide ? 'skid' : 'land', v });
 }
 
+// a boot in the shape the move gives it that would be through the floor: it skims over
+function skim(f, A, i){
+  const fy = floorAt(f.at.x, f.at.z, i) + 0.02; if (!player.grounded || f.at.y >= fy + C.leap.clear) return;
+  A.w = Math.max(A.w, 1 - ease((f.at.y - fy) / C.leap.clear)); f.at.y = Math.max(f.at.y, fy);
+}
 function step(D, i, dt, ctx){
   const f = D.F.feet[i], A = D.a[i], J = _j[i], { go, POSE, vis, face } = ctx, K = D.fk[i];
   let s = A.steps[A.n];
   if (!A.air){
-    if (A.slide){ f.at.x += D.mx; f.at.z += D.mz; f.at.y = floorAt(f.at.x, f.at.z, i); if (Math.hypot(D.vx, D.vz) < C.skid.grip) A.slide = false; }
+    if (A.slide){ f.at.x += D.mx; f.at.z += D.mz; within(f.at, J.x, J.z); f.at.y = floorAt(f.at.x, f.at.z, i); if (Math.hypot(D.vx, D.vz) < C.skid.grip) A.slide = false; }
     const far = short(J, f, C.heel) > C.give;
     if (!s && far && !A.slide) A.steps.push(s = { off: D.t, land: D.t + 0.12, to: 'stance', lift: 0.05 });
     if (s && (far || !s.reach && D.t >= s.off)) takeOff(D, i, s, dt);
   }
   if (A.air){
     s = A.cur || (A.cur = s);
-    const left = s.land - D.t, whole = Math.max(0.02, s.land - A.t0), u = clamp((D.t - A.t0) / whole, 0, 1), come = s.first && D.P.low ? C.leap.rollCome : C.leap.come;
-    if (s.keyed && left > come){   // in the shape the move gives the leg
+    const left = s.land - D.t, whole = Math.max(0.02, s.land - A.t0), u = clamp((D.t - A.t0) / whole, 0, 1), over = s.keyed && D.P.tumble && !D.P.low, come = s.come || (s.first && D.P.low ? C.leap.rollCome : over ? C.leap.turnCome : C.leap.come);
+    A.wa = -1;
+    if (s.keyed && !A.out && left > come){   // in the shape the move gives the leg
       const e = ease((D.t - A.t0) / C.leap.leave);
-      _to.lerpVectors(A.from, K.at, e); A.v.copy(_to).sub(f.at).multiplyScalar(dt > 0 ? 1 / dt : 0); f.at.copy(_to);
+      _to.lerpVectors(A.from, K.at, e); _to.y -= D.low * e; A.v.copy(_to).sub(f.at).multiplyScalar(dt > 0 ? 1 / dt : 0); f.at.copy(_to);
       f.yaw = A.yaw0 + wrap(K.yaw - A.yaw0) * e; f.q = A.q0 + (K.q - A.q0) * e; A.w = 1 - ease(((D.t - A.t0) / C.leap.leave - 0.35) / 0.65);
-      const fy = floorAt(f.at.x, f.at.z, i) + 0.02; if (player.grounded && f.at.y < fy + C.leap.clear){ A.w = Math.max(A.w, 1 - ease((f.at.y - fy) / C.leap.clear)); f.at.y = Math.max(f.at.y, fy); }   // (the shape would have it through the floor: it skims over)
+      skim(f, A, i);
       A.q0c = f.q; A.u0 = u;
     } else {
       target(D, i, s, POSE, vis, face, go, _to);
       const T = Math.max(left + dt, dt, 1e-3), k = Math.min(1, dt / T), vy = -1.2 * (s.lift || 0.12) / whole;
-      for (const c of ['x', 'z']){ const p = f.at[c], v = A.v[c]; f.at[c] = cubic(p, v, _to[c], 0, T, k); A.v[c] = cubic(p, v, _to[c], 0, T, k, 1); }
-      const p = f.at.y, v = A.v.y; f.at.y = Math.max(cubic(p, v, _to.y, vy, T, k), Math.min(_to.y, p)); A.v.y = cubic(p, v, _to.y, vy, T, k, 1);
-      if (s.keyed) A.w = Math.min(1, A.w + dt / (come * 0.45));
+      if (over && !A.out){ A.k = 0; A.spot.copy(_to); f.yaw = s.yaw; }
+      A.out = true;
       if (s.yaw != null) f.yaw += wrap(s.yaw - f.yaw) * k; else f.yaw += wrap(hipsYaw(D.R) - f.yaw) * k;
       // heel first going forward, on the ball going back, flat to the side
-      const on = D.dx * Math.sin(f.yaw) + D.dz * Math.cos(f.yaw), q1 = A.q1 = on > 0 ? -C.toes[0] * on : -C.toes[1] * on, a0 = s.keyed ? A.q0c || 0 : A.q0, w = s.keyed ? ease((u - (A.u0 || 0)) / Math.max(0.05, 1 - (A.u0 || 0))) : 0;
-      f.q = s.keyed ? a0 + (q1 - a0) * w : (a0 + (0.5 - a0) * ease(u / 0.25)) * (1 - ease((u - 0.2) / 0.5)) + q1 * ease((u - 0.5) / 0.45);
+      const on = D.dx * Math.sin(f.yaw) + D.dz * Math.cos(f.yaw), q1 = A.q1 = on > 0 ? -C.toes[0] * on : -C.toes[1] * on;
+      if (over){   // turning over in the air: the leg comes round with him, and out of that it reaches for the spot
+        A.k += (1 - A.k) * k; A.spot.lerp(_to, k); f.at.copy(K.at); f.at.y -= D.low; A.w = ease(A.k * 2); skim(f, A, i);
+        f.at.lerp(A.spot, ease(A.k)); f.q = q1; A.wa = Math.min(A.w, ease((A.k - 0.35) / 0.65));   // (`wa`: the boot itself is the last to turn level)
+      } else {
+        for (const c of ['x', 'z']){ const p = f.at[c], v = A.v[c]; f.at[c] = cubic(p, v, _to[c], 0, T, k); A.v[c] = cubic(p, v, _to[c], 0, T, k, 1); }
+        const p = f.at.y, v = A.v.y; f.at.y = Math.max(cubic(p, v, _to.y, vy, T, k), Math.min(_to.y, p)); A.v.y = cubic(p, v, _to.y, vy, T, k, 1);
+        if (s.keyed) A.w = Math.min(1, A.w + dt / (come * 0.45));
+        const a0 = s.keyed ? A.q0c || 0 : A.q0, w = s.keyed ? ease((u - (A.u0 || 0)) / Math.max(0.05, 1 - (A.u0 || 0))) : 0;
+        f.q = s.keyed ? a0 + (q1 - a0) * w : (a0 + (0.5 - a0) * ease(u / 0.25)) * (1 - ease((u - 0.2) / 0.5)) + q1 * ease((u - 0.5) / 0.45);
+      }
       if (left <= dt * 0.5){ touchDown(D, i, s, _to, go); return; }
       // (how far the hips will have to be down for it as it lands: they are on their way there while it swings, below)
       A.need = 0; if (!s.first){ ahead(D, left, _d); _spot.at = _to; _spot.yaw = f.yaw; A.need = clamp(short(_hip.set(J.x + _d.x - D.x, J.y, J.z + _d.z - D.z), _spot, q1 * 0.7), 0, C.sink) * ease(1 - left / C.leap.come); }
     }
-    if (A.w > 0) drawIn(J, f);
-    const o = D.step[i]; o.from.copy(f.at); o.yaw0 = f.yaw; o.q0 = f.q; o.t = o.u = 0; o.dur = clamp(left, 0.06, 0.14); f.step = o; if (o.goal) o.goal = null;   // (the move cut short here, the foot finishes its step to where the stance wants it: anim/jedi-feet.js)
+    if (A.w > 0){ J.y -= D.low; drawIn(J, f); J.y += D.low; }   // (from the hips as low as they are for the other boot)
+    const o = D.step[i]; if (s.keyed) o.from.copy(K.at).lerp(f.at, A.w); else o.from.copy(f.at); o.yaw0 = f.yaw; o.q0 = f.q; o.t = o.u = 0; o.dur = clamp(left, 0.06, 0.14); f.step = o; if (o.goal) o.goal = null;   // (the move cut short here, the foot finishes its step to where the stance wants it: anim/jedi-feet.js)
     return;
   }
   // on the floor: the hips turned past it, it turns on its ball; behind him the heel comes up
@@ -217,6 +234,16 @@ function step(D, i, dt, ctx){
   f.q += (q - f.q) * (1 - Math.exp(-(q > f.q ? 45 : 26) * dt));
 }
 const hipsYaw = R => { const e = R.hips.matrixWorld.elements; return Math.atan2(e[8], e[10]); };
+
+/* COMING TO A STOP with the wrong leg in front: the other one is brought through for it, no quicker than a leg swings */
+function brake(D, i, s, go, first, POSE, vis, face){
+  if (go){ if (!s.coming) s.come = 0; return; }
+  if (s.coming || D.flight || D.P.tumble) return;
+  target(D, i, s, POSE, vis, face, false, _to); ahead(D, Math.max(0, s.land - D.t), _d);
+  const f = D.F.feet[i].at, T = Math.min(0.2, Math.abs((_to.x - _d.x - f.x + D.x) * D.dx + (_to.z - _d.z - f.z + D.z) * D.dz) / C.leap.swing);
+  if (T <= C.leap.come) return;
+  s.come = T; if (D.t + T >= Math.max(s.keys, first + C.leap.trail)){ s.coming = true; s.least = D.t + T; }
+}
 
 /* ---------------- each frame ---------------- */
 /* the boots under the body as the move has just posed it (`POSE`: the stance's footwork). True while they are this layer's */
@@ -247,15 +274,15 @@ export function dashFeet(dt, R, vis, POSE, moving){
   if (D.kind === 'step'){ const s = D.a[D.lead].steps[0], st = C.step; if (D.a[D.lead].air || !D.a[D.lead].n) s.land = landAt(D, s, POSE, vis, face); const s2 = D.a[1 - D.lead].steps[0]; if (s2 && !D.a[1 - D.lead].n) s2.land = go ? Math.max(s.land + 0.15, D.fl.dur + 0.06) : Math.min(s.land + st.trail, D.fl.dur * 0.94); }
   // out of a leap the other foot comes down beside the first, or goes through under him into the stride
   if (aloft && !D.a[D.lead].n) D.a[D.lead].steps[0].land = D.t + Math.max(dt, fallTime());
-  if (D.kind === 'leap'){ const A = D.a[1 - D.lead], s = A.steps[0], s1 = D.a[D.lead].steps[0]; if (D.flight) s.keys = 0; if (s && !A.n){ if (D.went !== undefined && D.went !== go) s.least = D.t + 0.06; s.land = Math.max(go ? s1.land + C.leap.run : Math.max(s.keys, s1.land + C.leap.trail), s.least || 0); } }
+  if (D.kind === 'leap'){ const A = D.a[1 - D.lead], s = A.steps[0], s1 = D.a[D.lead].steps[0]; if (D.flight) s.keys = 0; if (s && !A.n){ if (D.went !== undefined && D.went !== go) s.least = D.t + 0.06; brake(D, 1 - D.lead, s, go, s1.land, POSE, vis, face); s.land = Math.max(go ? s1.land + C.leap.run : Math.max(s.keys, s1.land + C.leap.trail), s.least || 0); } }
   D.runK = clamp((D.runK ?? +go) + (go ? dt : -dt) * 7, 0, 1); D.went = go;
   for (let i = 0; i < 2; i++) step(D, i, dt, { go, POSE, vis, face });
-  settle(D, R, dt);
+  settle(D, R, vis, dt);
   D.on = true;
   // the move is over: whoever has the feet next takes them as they stand
   const F = D.F; F.last = D.lead === undefined ? 0 : 1 - D.lead;
   if (ended){
-    D.over = true; F.sink = D.sunk * S; F.idle = 0;
+    D.over = true; F.sink = D.low; F.idle = 0;
     player._runOn = go ? C.settle : 0;   // (running on: anim/inertia.js keeps his boots where the stride has them while his body comes up)
     F.slide = go ? null : { on: D.a.map(A => A.slide), x: g.x, z: g.z };   // (coming to rest: no stride under him, whatever speed is left of the dash)
     if (go && GS){ const A = D.a, i = A[0].air && A[1].air ? (A[0].cur.land < A[1].cur.land ? 0 : 1) : A[0].air ? 1 : 0; gaitPhase(i, A[i].air ? Math.max(0.01, A[i].cur.land - D.t) : D.t - A[i].down, A[i].air); }
@@ -300,21 +327,23 @@ function landAt(D, s, POSE, vis, face){
   return Math.max(D.t, most * T);
 }
 /* the hips come down to the boots on the floor, and a little further as he lands on one */
-function settle(D, R, dt){
+function settle(D, R, vis, dt){
   let need = 0;
   D.F.feet.forEach((f, i) => { const A = D.a[i], J = _j[i], k = A.air ? A.cur.keyed || A.cur.first ? 0 : ease((((D.t - A.t0) / Math.max(0.02, A.cur.land - A.t0)) - 0.55) / 0.45) : 1; if (k > 0) need = Math.max(need, Math.min(short(J, f, f.q), C.sink) * k); if (A.air) need = Math.max(need, A.need || 0); });
   D.giveT += dt; const x = D.giveT / C.land.time, give = D.giveA * x * Math.exp(1 - x);
   D.sink += clamp(need - D.sink, -C.up * dt, C.down * dt);
-  D.sunk = (Math.max(0, D.sink) + give) / S; R.hips.position.y -= D.sunk;
+  // (straight down, however far he is bent over; and with them, a boot the move still has)
+  const low = Math.max(0, D.sink) + give, more = low - D.low; D.low = low; D.raise -= low; vis.position.y -= low;
+  D.F.feet.forEach((f, i) => { const A = D.a[i]; if (A.air && A.cur.keyed && !A.out && A.w < 1){ f.at.y -= more * (1 - A.w); skim(f, A, i); } });
   R.hips.updateWorldMatrix(true, false);
 }
 /* both legs: to the boots, and as much of the keys' own shape as each still has */
 function legs(D, R, vis){
   const L = solve(R, vis, D.F);
   [R.legL, R.legR].forEach((leg, i) => {
-    const o = L[i], k = D.fk[i], w = D.a[i].w;
-    if (w > 0.999){ leg.hip.rotation.set(o[0], o[6], o[2]); leg.knee.rotation.x = o[1]; leg.ank.rotation.set(o[3], o[4], o[5]); return; }
+    const o = L[i], k = D.fk[i], A = D.a[i], w = A.w, wa = A.air && A.wa >= 0 ? A.wa : w;
+    if (w > 0.999 && wa > 0.999){ leg.hip.rotation.set(o[0], o[6], o[2]); leg.knee.rotation.x = o[1]; leg.ank.rotation.set(o[3], o[4], o[5]); return; }
     leg.hip.quaternion.slerpQuaternions(k.hq, _q2.setFromEuler(_e.set(o[0], o[6], o[2])), w); leg.knee.rotation.x = k.knee + (o[1] - k.knee) * w;
-    leg.ank.quaternion.slerpQuaternions(k.aq, _q2.setFromEuler(_e.set(o[3], o[4], o[5])), w);
+    leg.ank.quaternion.slerpQuaternions(k.aq, _q2.setFromEuler(_e.set(o[3], o[4], o[5])), wa);
   });
 }

@@ -258,7 +258,7 @@ export const ACROBATICS = {
         { u: 0.12, somer: -0.03, foot: 0.6, lean: -0.1, nod: -0.3, legs: 'sit', arm: 'front' },
         { u: 0.36, somer: -0.3, lift: 0.55, foot: 0, lean: -0.5, nod: -0.4, legs: 'arch', arm: 'wide' },
         { u: 0.58, somer: -0.68, lift: 0.55, lean: -0.1, nod: 0, legs: [-0.8, 0.3, -0.6, 0.35, 0.05], arm: 'wide' },
-        { u: 0.8, somer: -0.97, lift: 0.1, lean: 0.35, legs: [-0.9, 0.9, -0.4, 1.0, 0.1], arm: 'low' },
+        { u: 0.8, somer: -1, lift: 0.28, lean: 0.35, legs: [-0.9, 0.9, -0.4, 1.0, 0.1], arm: 'low' },
         { u: 0.93, somer: -1, foot: 1, legs: 'sit', arm: 'low' } ] },
     },
     roll: {
@@ -350,8 +350,8 @@ export const ACROBATICS = {
       back: { keys: [   // a back handspring, whipped
         { u: 0.12, somer: -0.05, foot: 0.7, lean: -0.05, nod: -0.4, legs: 'sit', arm: 'bar' },
         { u: 0.36, somer: -0.36, lift: 0.28, foot: 0, lean: -0.55, nod: -0.5, legs: 'arch', arm: 'vault' },
-        { u: 0.58, somer: -0.68, lift: 0.3, lean: -0.15, legs: [-0.5, 0.1, -0.35, 0.15, 0.08], arm: 'vault' },
-        { u: 0.8, somer: -0.97, lift: 0.06, lean: 0.4, nod: 0, legs: [-0.9, 0.8, -0.6, 0.8, 0.2], arm: 'vault' },
+        { u: 0.58, somer: -0.68, lift: 0.38, lean: -0.15, legs: [-0.5, 0.1, -0.35, 0.15, 0.08], arm: 'vault' },
+        { u: 0.8, somer: -1, lift: 0.24, lean: 0.4, nod: 0, legs: [-0.9, 0.8, -0.6, 0.8, 0.2], arm: 'vault' },
         { u: 0.93, somer: -1, foot: 1, lean: 0.2, legs: 'sit', arm: 'maul' } ] },
     },
     roll: {

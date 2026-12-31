@@ -95,7 +95,7 @@ const AHEAD = 0.2, still = (keys, fl) => fl.p0 ? keys.filter(k => k.u > fl.p0 + 
    a body half way round never stops and comes back. What is left of it to the whole turn runs out under the new move, which starts
    square again, or, taking the turn on, at its own pace: for each of the three ways round { e: how far there is to go, v: how much
    faster than the new move he is turning, w } */
-const LEFT = { least: 0.12, w: 12, k: 2 };
+const LEFT = { least: 0.12, w: 12, by: 0.88 };
 export function turnsLeft(old, fl){
   const M = moveOf(old), N = moveOf(fl), p = clamp(old.p || 0, 0, 1), d = Math.min(0.04, p); let out = null;
   for (const c in TURNS){
@@ -103,7 +103,9 @@ export function turnsLeft(old, fl){
     if (Math.abs(a) < LEFT.least && !was || whole(M) * whole(N) < 0) continue;
     const e = ((a - (on ? val(N, c, on) : whole(M))) * sg + (was ? was.e : 0)) % TAU, p1 = fl.p0 || 0;
     const v = ((d > 0 ? (a - val(M, c, p - d)) / (d * old.dur) : 0) - (val(N, c, p1 + 0.04) - val(N, c, p1)) / (0.04 * fl.dur)) * sg + (was ? was.v : 0);
-    if (on || Math.abs(e) > 0.02) (out || (out = {}))[c] = { e, v, w: on ? LEFT.w : Math.max(LEFT.w, LEFT.k * Math.abs(v / e)) };
+    if (on) (out || (out = {}))[c] = { e, v, w: LEFT.w };
+    // (cut in the middle of it he goes on round at the pace he had, and has slowed to nothing by the end of the new move)
+    else if (Math.abs(e) > 0.02) (out || (out = {}))[c] = { e, v, e0: e, v0: v, t: 0, T: Math.min(Math.max(0.12, (LEFT.by - p1) * fl.dur), v * e < 0 ? 3 * Math.abs(e / v) : 9) };
   }
   return out;
 }
@@ -284,6 +286,7 @@ function touch(dt, F, low, hips){
 /* STILL TURNING FROM THE MOVE BEFORE (turnsLeft above; Ataru's and Juyo's jumps take a whole turn in the air: anim/agility.js): what is left
    of it goes on under this one, at the speed it had, and runs out. `e`: how far it has still to go */
 function turnOn(T, dt){
+  if (T.T){ T.t += dt; const s = Math.min(1, T.t / T.T), q = 1 - s; T.v = s < 1 ? q * (T.v0 * (1 - 3 * s) - 6 * T.e0 / T.T * s) : 0; return (T.e = q * q * (T.e0 * (1 + 2 * s) + T.v0 * T.T * s)); }
   if (!T.w) T.w = Math.max(8, Math.abs(T.v) / Math.max(0.05, Math.abs(T.e)));
   const k = Math.exp(-T.w * dt), j = (T.v + T.w * T.e) * dt;
   T.v = (T.v - j * T.w) * k; return (T.e = (T.e + j) * k);
@@ -312,7 +315,7 @@ export function acroBody(dt, vis, R, fl, p, lowest){
   else { _v.set(0, PIV, 0).applyQuaternion(_q); vis.position.set(-_v.x, PIV - _v.y + g('lift'), -_v.z); }
   // onto the floor: his lower boot, or whatever is lowest, held on it
   const over = player.grounded ? 0 : Math.max(0, player.group.position.y - (player.groundY || 0)), near = 1 - smooth((over - 0.05) / 0.35);
-  const fell = fl.evade && player.flip === fl, foot = g('foot') * (fell ? 1 : near), hug = g('hug') * near;
+  const fell = (fl.evade || fl.flies) && player.flip === fl, foot = g('foot') * (fell ? 1 : near), hug = g('hug') * near;
   if (fell && !player.grounded){   // (in the air: the last of the way his legs reach for the floor)
     const F = fl._fall || (fl._fall = { h: 0, v: 0, t: 0, e: 0, v0: 0, on: false, low: 0 }); F.v = player.mantle && dt > 0 ? (over - F.h) / dt : player.vy; F.h = over; F.on = false;
     F.low = F.v < 0 ? Math.max(F.low, TOUCH.reach * smooth(1 - over / 1.1)) : 0; vis.position.y -= F.low;

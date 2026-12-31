@@ -33,11 +33,12 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 /* ---------------- a move begins ---------------- */
 /* `P` = what its keys say of the boots (anim/acro.js bootPlan) */
 export function dashStart(R, fl, P){
-  const feet = !player.grounded && !fl.evade || isGunner() || !P ? null : takeFeet(R);
+  fl.flies = !player.grounded && !!fl.far;   // (a dash begun off the floor: it may come down in it)
+  const feet = !player.grounded && !fl.evade && !fl.flies || isGunner() || !P ? null : takeFeet(R);
   player._dash = null; if (!feet) return;   // (`evade`: the flip out of a raised guard, which the game lifts off the floor itself)
   const g = player.group.position, vx = player.vel.x + player.moveVel.x, vz = player.vel.z + player.moveVel.z, sp = Math.hypot(vx, vz);
   const t0 = (fl.p0 || 0) * fl.dur;   // (one move taking the last one's turn on starts that far into it: anim/acro.js acroJoin)
-  const D = { fl, R, P, t: t0, t0, far: !!(fl.far || fl.evade), flight: !!fl.evade, x: g.x, z: g.z, vx, vz, dx: sp > 1 ? vx / sp : Math.sin(player.faceYaw), dz: sp > 1 ? vz / sp : Math.cos(player.faceYaw),
+  const D = { fl, R, P, t: t0, t0, far: !!(fl.far || fl.evade), flight: !!(fl.evade || fl.flies), x: g.x, z: g.z, vx, vz, dx: sp > 1 ? vx / sp : Math.sin(player.faceYaw), dz: sp > 1 ? vz / sp : Math.cos(player.faceYaw),
     kind: kindOf(fl, P),
     sink: 0, low: 0, giveT: 9, giveA: 0, over: false, hit: null, on: false, raise: 0,
     fk: [0, 1].map(() => ({ hip: new THREE.Euler(), knee: 0, ank: new THREE.Euler(), hq: new THREE.Quaternion(), aq: new THREE.Quaternion(), at: new THREE.Vector3(), yaw: 0, q: 0 })) };
@@ -231,6 +232,7 @@ function step(D, i, dt, ctx){
       if (!A.leave) A.fresh = true;
       if (!A.leave && dt > 0){   // (it stood still, or was swinging at a speed of its own, and he was off already: it trails him for a moment, and is drawn in after him no faster than a leg swings)
         A.o.copy(A.from).sub(K.at); A.o.x += D.sx; A.o.z += D.sz; A.ov.set(A.v.x - D.sx / dt, A.with ? A.v.y : 0, A.v.z - D.sz / dt);
+        if (D.fl.flies){ A.o.set(0, 0, 0); A.ov.set(0, 0, 0); }   // (off no floor: his legs go with him, from the shape they were in)
         A.leave = clamp(A.o.length() / C.leap.pull, C.leap.leave, Math.max(C.leap.leave, Math.min(0.2, s.land - come - A.t0)));
       }
       const v = clamp((D.t - A.t0) / A.leave, 0, 1), e = ease(v);
@@ -318,7 +320,7 @@ export function dashFeet(dt, R, vis, POSE, moving){
   if (D.kind === 'step'){ const s = D.a[D.lead].steps[0], st = C.step; if (D.a[D.lead].air || !D.a[D.lead].n) s.land = landAt(D, D.lead, st.lead[0], st.last, POSE, vis, face);
     const s2 = D.a[1 - D.lead].steps[0]; if (s2 && !D.a[1 - D.lead].n) s2.land = go ? Math.max(s.land + 0.15, D.fl.dur + 0.06) : landAt(D, 1 - D.lead, s.land + st.trail, 0.94, POSE, vis, face, st.swing); }
   // out of a leap the other foot comes down beside the first, or goes through under him into the stride
-  if (aloft && !D.a[D.lead].n) D.a[D.lead].steps[0].land = D.t + Math.max(dt, fallTime());
+  if (aloft && !D.a[D.lead].n){ const s = D.a[D.lead].steps[0]; s.land = Math.max(D.t + Math.max(dt, fallTime()), D.fl.flies ? s.keyLand ?? (s.keyLand = s.land) : 0); }   // (a dash begun in the air comes down in the middle of it, maybe head over heels: the boots are down when its keys say)
   if (D.kind === 'leap'){ const A = D.a[1 - D.lead], s = A.steps[0], s1 = D.a[D.lead].steps[0]; if (D.flight) s.keys = 0; if (s && !A.n){ if (D.went !== undefined && D.went !== go) s.least = go || !A.out ? D.t + 0.06 : Math.max(D.t + 0.06, s.land); brake(D, 1 - D.lead, s, go, s1.land, POSE, vis, face); s.land = Math.max(go ? s1.land + C.leap.run : Math.max(s.keys, s1.land + C.leap.trail), s.least || 0); } }
   D.runK = clamp((D.runK ?? +go) + (go ? dt : -dt) * 7, 0, 1); D.went = go;
   for (let i = 0; i < 2; i++) step(D, i, dt, { go, POSE, vis, face });

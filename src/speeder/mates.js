@@ -14,6 +14,10 @@ import { freeOn } from './free.js';
 import { FREE, FREE_MATE } from '../data/free-ride.js';
 import { collideSolids, groundAt, findClearSpawn } from '../world/collision.js';
 import { layTrail, breakTrail } from '../fx/trails.js';
+import { layWake } from '../fx/wake.js';
+import { SEA_RIDE } from '../data/sea-ride.js';
+import { dryY } from '../data/zone-vell.js';
+import { afloat, clearSea, rideSolids, rideY } from './water.js';
 import { makeBike, bikeOf } from './bikes.js';
 import { seatBody, gripHand, seatLegs } from './seat.js';
 import { LEG_E } from '../enemies/mesh.js';
@@ -25,7 +29,7 @@ const M = { on: new Map() }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 function mountMate(a){
   const n = allies.filter(o => o.seat).length, slot = MATE.slots[n % MATE.slots.length], sc = a.group.scale.x || 1;
-  const b = makeBike(bikeOf(a.def.hero || G.hero)), k = clamp(sc, ...MATE.bike), tint = new THREE.Color(MATE.tint[G.hero] || 0xffffff);
+  const b = makeBike(afloat() ? 'pilotskiff' : bikeOf(a.def.hero || G.hero)), k = clamp(sc, ...MATE.bike), tint = new THREE.Color(MATE.tint[G.hero] || 0xffffff);
   b.g.scale.setScalar(k); b.g.name = 'mate-speeder'; b.body.children[0].material = b.paint = Object.assign(b.body.children[0].material.clone(), { color: tint }); shared.arenaGroup.add(b.g);
   a.seat = { b, slot, x: clamp(D.x + slot[0], -halfAt(ROAD.d) + 1.2, halfAt(ROAD.d) - 1.2), a: D.a + slot[1] - 6, vx: 0, va: 0, y: 0, vy: 0, roll: 0, yaw: 0, t: rand(0, 9), foe: null, rest: rand(0.5, 1.5), stay: 0, grip: 1, home: shared.arenaGroup };
   a.mv.x = a.mv.z = 0; M.on.set(a, a.seat); return a.seat;
@@ -36,32 +40,39 @@ function dismount(a, stay){ const q = M.on.get(a); if (q && stay && q.free){ lea
    speeders stand where they left them till you ride again. Numbers in data/free-ride.js FREE_MATE */
 const left = new Map();
 const clearLeft = (a) => { const b = left.get(a); if (b){ b.drop(); b.paint.dispose(); } left.delete(a); };
-function leaveBike(a, q){ clearLeft(a); q.b.g.position.y = q.y + DRIVE.hover * 0.62; q.b.g.rotation.set(0, q.yaw, -0.05); q.b.step(0, 0.04); q.b.home = q.home; left.set(a, q.b); _at.x = q.x + Math.cos(q.yaw) * 1.4; _at.y = q.y; _at.z = q.z - Math.sin(q.yaw) * 1.4; collideSolids(_at, 0.5, true); a.group.position.set(_at.x, groundAt(_at.x, _at.z, q.y + 0.6), _at.z); a.group.rotation.set(0, q.yaw, 0); }
+function leaveBike(a, q){ clearLeft(a); if (afloat()) return ashore(a, q); q.b.g.position.y = q.y + DRIVE.hover * 0.62; q.b.g.rotation.set(0, q.yaw, -0.05); q.b.step(0, 0.04); q.b.home = q.home; left.set(a, q.b); _at.x = q.x + Math.cos(q.yaw) * 1.4; _at.y = q.y; _at.z = q.z - Math.sin(q.yaw) * 1.4; collideSolids(_at, 0.5, true); a.group.position.set(_at.x, groundAt(_at.x, _at.z, q.y + 0.6), _at.z); a.group.rotation.set(0, q.yaw, 0); }
 const _at = { x: 0, y: 0, z: 0 };
+// at sea they tie up astern of you, and stand on the quay by you
+function ashore(a, q){
+  const V = D.free, n = [...M.on.keys()].indexOf(a) + 1; let x = V.x - Math.sin(V.yaw) * 6.4 * n, z = V.z - Math.cos(V.yaw) * 6.4 * n; if (!clearSea(x, z, 1.6)){ x = V.x + Math.sin(V.yaw) * 6.4 * n; z = V.z + Math.cos(V.yaw) * 6.4 * n; }
+  if (clearSea(x, z, 1.6)){ q.b.g.rotation.set(0, V.yaw, 0); q.b.home = q.home; q.b.sea = [x, z]; q.b.g.position.set(x, rideY(x, z), z); left.set(a, q.b); } else { q.b.drop(); q.b.paint.dispose(); }
+  const p = player.group.position; for (let i = 0; i < 24; i++){ const t = i * 2.4 + n, r = 1.7 + i * 0.12, sx = p.x + Math.sin(t) * r, sz = p.z + Math.cos(t) * r, y = dryY(sx, sz); if (y < 0 || Math.abs(y - p.y) > 0.8) continue; a.group.position.set(sx, y, sz); break; }
+  a.group.rotation.set(0, q.yaw, 0);
+}
 function mountFree(a){
   clearLeft(a); mountMate(a); const q = a.seat, V = D.free, p = a.group.position; q.free = true; q.x = p.x; q.z = p.z; q.y = p.y; q.yaw = V.yaw; q.vx = q.vz = q.vy = 0; q.slot = FREE_MATE.slots[(M.on.size - 1) % FREE_MATE.slots.length]; q.was = V.yaw;
   if (Math.hypot(q.x - V.x, q.z - V.z) > 25) behind(q, V); return q;
 }
-function behind(q, V){ const s = findClearSpawn(V.x - Math.sin(V.yaw) * 14 + Math.cos(V.yaw) * q.slot[0], V.z - Math.cos(V.yaw) * 14 - Math.sin(V.yaw) * q.slot[0], 1.1); q.x = s.x; q.z = s.z; q.y = groundAt(s.x, s.z, 6); q.vx = V.vx; q.vz = V.vz; q.vy = 0; breakTrail(q); }
+function behind(q, V){ const s = findClearSpawn(V.x - Math.sin(V.yaw) * 14 + Math.cos(V.yaw) * q.slot[0], V.z - Math.cos(V.yaw) * 14 - Math.sin(V.yaw) * q.slot[0], 1.1); q.x = s.x; q.z = s.z; if (afloat() && !clearSea(q.x, q.z, 1.6)){ q.x = V.x; q.z = V.z; } q.y = rideY(q.x, q.z, 6); q.vx = V.vx; q.vz = V.vz; q.vy = 0; breakTrail(q); }
 function roam(a, q, up, dt){
   const V = D.free, T = FREE_MATE, e = 1 - Math.exp(-9 * dt); q.t += dt;
   if (dt > 0){
     if (Math.hypot(V.x - q.x, V.z - q.z) > T.lost) behind(q, V);
     const fx = Math.sin(V.yaw), fz = Math.cos(V.yaw), dx = V.x + fz * q.slot[0] + fx * q.slot[1] - q.x, dz = V.z - fx * q.slot[0] + fz * q.slot[1] - q.z;
-    let wx = V.vx + dx * T.pull, wz = V.vz + dz * T.pull; const v = Math.hypot(wx, wz), top = Math.max(10, FREE.cruise * T.most, Math.hypot(V.vx, V.vz) * T.most); if (v > top){ wx *= top / v; wz *= top / v; }
+    let wx = V.vx + dx * T.pull, wz = V.vz + dz * T.pull; const v = Math.hypot(wx, wz), sea = afloat(), top = Math.max(10, (sea ? SEA_RIDE : FREE).cruise * T.most, Math.hypot(V.vx, V.vz) * T.most); if (v > top){ wx *= top / v; wz *= top / v; }
     for (const o of [V, ...allies.filter(b => b !== a && b.seat).map(b => b.seat)]){ const ox = q.x - o.x, oz = q.z - o.z, d = Math.hypot(ox, oz); if (d < 3.2 && d > 0.01){ wx += ox / d * (3.2 - d) * 6; wz += oz / d * (3.2 - d) * 6; } }
     const k = 1 - Math.exp(-T.ease * dt); q.vx += (wx - q.vx) * k; q.vz += (wz - q.vz) * k;
     const n = Math.max(1, Math.ceil(Math.hypot(q.vx, q.vz) * dt / 0.9)), h = dt / n;
     for (let i = 0; i < n; i++){
-      _at.x = q.x + q.vx * h; _at.y = q.y; _at.z = q.z + q.vz * h; const x = _at.x, z = _at.z, g = collideSolids(_at, FREE.r, true, FREE.step), px = _at.x - x, pz = _at.z - z, d = Math.hypot(px, pz);
+      _at.x = q.x + q.vx * h; _at.y = q.y; _at.z = q.z + q.vz * h; const x = _at.x, z = _at.z, g = rideSolids(_at, sea ? SEA_RIDE.r : FREE.r, FREE.step, q.x, q.z), px = _at.x - x, pz = _at.z - z, d = Math.hypot(px, pz);
       if (d > 1e-4){ const nx = px / d, nz = pz / d, into = -(q.vx * nx + q.vz * nz), sv = Math.sign(q.vx * -nz + q.vz * nx) || 1; if (into > 0){ q.vx += nx * into - nz * sv * into * 0.8; q.vz += nz * into + nx * sv * into * 0.8; } }   // (round it, not against it)
       q.x = _at.x; q.z = _at.z; q.vy -= FREE.g * h; q.y += q.vy * h; if (q.y <= g){ q.vy = 0; q.y = g; }
     }
     const v2 = Math.hypot(q.vx, q.vz), to = v2 > 3 ? Math.atan2(q.vx, q.vz) : V.yaw, off = wrap(to - q.yaw), turn = off * (1 - Math.exp(-5 * dt)); q.yaw = wrap(q.yaw + turn);
-    q.roll += (clamp(-turn / dt * 0.5, -0.7, 0.7) * clamp(v2 / 16, 0, 1) + (up ? 0 : Math.sin(q.t * 3) * 0.1) - q.roll) * e; layTrail(q, q.x, q.y, q.z, clamp(v2 / 14, 0.25, 1));
+    q.roll += (clamp(-turn / dt * 0.5, -0.7, 0.7) * clamp(v2 / 16, 0, 1) + (up ? 0 : Math.sin(q.t * 3) * 0.1) - q.roll) * e; if (sea) layWake(q, q.x, q.z, q.yaw, v2, 1.4); else layTrail(q, q.x, q.y, q.z, clamp(v2 / 14, 0.25, 1));
     q.pow = clamp(0.3 + v2 / FREE.boost.v * 0.5, 0.3, 1.2);
   }
-  a.group.position.set(q.x, q.y, q.z); const b = q.b; b.g.position.set(q.x, DRIVE.hover + q.y + Math.sin(q.t * 5.3) * DRIVE.bob, q.z); b.g.rotation.set(-q.vy * 0.02, q.yaw, q.roll); b.step(q.t, q.pow || 0.4); return q.yaw;
+  a.group.position.set(q.x, q.y, q.z); const b = q.b; b.g.position.set(q.x, (afloat() ? 0 : DRIVE.hover) + q.y + Math.sin(q.t * 5.3) * DRIVE.bob, q.z); b.g.rotation.set(-q.vy * 0.02, q.yaw, q.roll); b.step(q.t, q.pow || 0.4); return q.yaw;
 }
 // a gun turns on whoever is near; a blade waits for you to step off
 function foeBy(a){ if (a.role.melee) return null; const p = a.group.position; let best = null, bd = MATE.guns; for (const e of enemies){ if (e.dead || e.converted || e.dummy || e.state === 'spawn') continue; const d = Math.hypot(e.group.position.x - p.x, e.group.position.z - p.z); if (d < bd){ bd = d; best = e; } } return best; }
@@ -138,6 +149,6 @@ squadRide.step = (a, dt, T) => {
 };
 const clean = (all) => { for (const a of [...left.keys()]) if (all || !allies.includes(a)) clearLeft(a); for (const a of [...M.on.keys()]) if (all || !allies.includes(a)) dismount(a); };
 FIELD.steps.push(() => clean(false));
-FIELD.sweep = () => clean(false);   // (off the road: speeder/free.js)
+FIELD.sweep = () => { clean(false); for (const b of left.values()) if (b.sea) b.g.position.y = rideY(...b.sea); };   // (off the road: speeder/free.js)
 FIELD.leave = () => clean(true);   // (another place: speeder/drive.js roadBuilt)
 export const mateSeats = () => [...M.on.values()];

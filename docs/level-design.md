@@ -788,6 +788,25 @@ man. Three jobs, any two open the ending, and nothing about it is told by a numb
 - **Afterwards** (`AFTER`): empty cells with the lamps still lit, doors ajar, a full bowl on each plate, and a third of the guards.
 - **A crowd is posed on a floor of its own** (`flat` in `fx/crowd.js`). Without it the feet reach for whatever stands in the middle of the world's map.
 
+## The storm sea of Vell (`data/zone-vell.js`, `data/sea-ride.js`, `world/zones/vell-*.js`, `game/vell.js`, `game/vell-tide.js`)
+
+The sixth world after the stories, 960 m across, and nearly all of it is water that moves. You cross it in a boat of your own, seven places stand in it, and a prison ship
+lies at anchor in the middle. The play is the sea: hills of it going south all the time, and every two and three quarter minutes one that is taller than the ship.
+
+- **One sea, worked out twice.** `seaY(x, z)` in the data and `SEA_GLSL` in `vell-sea.js` are the same sum (four `SWELLS`, the great wave, and the lee), so what lifts a boat is what you see.
+  Change one and change the other. `CLOCK.t` is the only thing that moves it, and in a party the host's clock is everybody's (it goes out with the watch's news, `b`).
+- **The lee** (`leeMaps`): still water behind anything that stands in the sea, worked out once from the land. Every mooring is in one. `SHELTER` is how much of the great wave it keeps off.
+- **The great wave** (`TOLL`) is called the Tollman. The horn goes nine seconds after he sets out, the village bell a little later, and the village walks up off its quay. In a boat you
+  meet him with your nose, run before him faster than 15 m/s, or sit in a lee; anything else and he rolls you (`SEA_RIDE.roll`). It hurts and never kills.
+- **The boat is the speeder** (`speeder/free.js`) with another set of numbers and words (`SEA_RIDE`, `SEA_SAY`). `speeder/water.js` is the one place that asks whether it is on water: whatever
+  rides by the speeder's rules (raiders, the war skiff, the squad, a partner) gets its height and the shore from there. Slopes hold it back and help it along (`hill`).
+- **You only get off at a mooring** (`MOORINGS`), and only get on at one, with one exception: over the side of anything, and Skip, the droid in the bow, has the boat under you before you
+  have gone under (`catchHero`). So a jump off the prison ship is a way out for every hero. Anybody of the Empire's who goes over the side is gone. They do not step off by themselves.
+- **The Empire's boats** are Orvane's raiders and war skiff on water (`SEA_RAIDER`, `SEA_SKIFF`), sent by the open-water districts (`VELL_LIFE.threat` with `ride`). None put out while the great wave is on its way.
+- **Water is not ground to foes**: the land solid says where it is (`water`), and `enemies/nav.js` closes those cells. The way-finding is only laid 210 m round a hero here, so a test that asks for a route
+  has to stand there, with somebody about.
+- **Wakes** (`fx/wake.js`) lie on the swells and are one mesh for everybody's.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

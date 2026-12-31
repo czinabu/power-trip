@@ -20,6 +20,7 @@ export const OUTSKIRTS_STYLE = {
   jungle: 'forest', holdfast: 'forest',
   zoKesh: 'none',     // the canyons' rock runs on past the edge by itself (world/zones/kesh-walls.js)
   zoTessaril: 'none',  // a rock in the sea: nothing past the edge but water (world/zones/tessaril-sets.js)
+  zoVell: 'none',      // open water to the horizon (world/zones/vell-sea.js)
   zoThane: 'none',  // the high forest goes on past the edge by itself (world/zones/thane-sets.js)
   zoKheldar: 'none',  // the port by night: its towers run on past the edge by themselves (world/zones/kheldar-sets.js)
   zoOrvane: 'none',   // the open flats bring their own land (data/worlds-orvane.js)

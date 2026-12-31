@@ -60,6 +60,10 @@ export const EVENTS = {
   klaxon: [0.45, (A, { n = 3, hz = 330, gap = 0.62 }) => times(Math.min(n, 6), i => {
     for (const [m, g] of [[1, 0.12], [1.335, 0.08]]) A({ at: i * gap, type: 'sawtooth', f: hz * m * 0.93, f2: hz * m, ft: 0.08, g, a: 0.02, hold: gap * 0.5, d: gap * 0.25, drive: 0.5, filt: bp(900, 0.8), verb: 0.25, reach: 45, far: 140, jit: 0 });
   }), 0.3],
+  // the storm horn on Vell's breakwater: two long low notes, a long way off
+  stormhorn: [0.9, (A) => { for (const [at, f] of [[0, 77.8], [2.3, 73.4]]) for (const [m, g] of [[1, 0.2], [1.5, 0.09], [2.01, 0.07]]) A({ at, type: 'sawtooth', f: f * m * 0.96, f2: f * m, ft: 0.3, g, a: 0.22, hold: 1.2, d: 0.7, drive: 0.4, filt: lo(620), verb: 0.4, reach: 500, far: 1400, jit: 0 }); }, 4],
+  // the pilots' bell at Tull's Landing
+  stormbell: [0.8, (A) => { for (const [f, g, d] of [[392, 0.16, 1.5], [784, 0.07, 0.9], [1049, 0.05, 0.6], [196, 0.08, 1.8]]) A({ type: 'sine', f, g, a: 0.003, d, verb: 0.3, reach: 90, far: 420, jit: 0 }); tap(A, 0, 1800, 0.12, 0.02); }, 1],
   // a walker's head guns
   cannon: [1, (A, o) => gunShot('cannon', { pos: o.at, k: (o.k ?? 1) * 1.2 })],
   // a grenade lobbed, from your own side

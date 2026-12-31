@@ -151,7 +151,7 @@ export const raiseIt = (e, p) => shout(e, p);
 /* once a frame while the zone runs (game/zone.js) */
 export function updateWatch(dt){
   if (!W.on || !(dt > 0)) return; W.t += dt;
-  if (!W.taught && W.t > 5.5){ W.taught = true; const [a, b] = (CFG.teach[G.hero] || CFG.teach.jedi)(); showBanner(a, b, 5, { kicker: CFG.kicker }); }
+  if (!W.taught && W.t > 5.5 && (!CFG.teachWhen || CFG.teachWhen())){ W.taught = true; const [a, b] = (CFG.teach[G.hero] || CFG.teach.jedi)(); showBanner(a, b, 5, { kicker: CFG.kicker }); }
   if (G.coopGuest){ if ((W.sent -= dt) <= 0 && connected()){ W.sent = 0.12; send({ t: 'wd', ...doing() }); } show(); return; }
   const me = doing(), H = players.filter(P => P.local ? player.hp > 0 && !player.downed && !(G.zoneFallT > 0) : targetable(P)).map(P => { const slot = slotOf(P); return { x: P.pos.x, y: P.pos.y, z: P.pos.z, slot, f: P.local ? me : W.did.get(slot) || { r: 0, b: 0, a: 0, l: 0 } }; });
   if (H.length){ const s = Math.floor(W.t * 2); if (s !== W.tick){ W.tick = s; keep(H); } if (W.hot > 0) hunted(H, dt); else notice(H, dt); }

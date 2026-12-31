@@ -238,6 +238,7 @@ export const SNEAK = {
    INSTR). A district with no line here keeps the zone's own */
 export const DISTRICTS = {
   tessaril: { dock: 'cello', waiting: 'reed', water: 'monks', deep: 'lowhorn', yard: 'cello', upper: 'cello', fallen: 'flute', pens: 'choir', landing: 'lowhorn', pumps: 'rec', stones: 'monks', rim: 'cello' },
+  vell: { landing: 'reed', gallows: 'lowhorn', breakwater: 'rec', glass: 'cello', darklight: 'flute', teeth: 'monks', crown: 'choir', deep: 'lowhorn', west: 'cello', east: 'cello', roads: 'cello' },
   thane: { landing: 'flute', village: 'reed', fort: 'lowhorn', farm: 'pluck', cutting: 'cello', camp: 'rec', fall: 'choir', glade: 'flute', roots: 'cello', forest: 'reed' },
   kheldar: { landing: 'cello', market: 'pluck', sinks: 'cello', docks: 'rec', old: 'flute', odds: 'pluck', stacks: 'reed', guild: 'rec', seat: 'lowhorn', avenue: 'pluck' },
   jedha: { gate: 'pluck', silent: 'flute', cistern: 'cello', square: 'reed', bazaar: 'pluck', garrison: 'lowhorn', workings: 'rec', temple: 'choir', shrines: 'flute' },
@@ -279,7 +280,7 @@ export const PLACES = {
   kamino: 'sea', sallow: 'sea', longwater: 'wild', marrowmere: 'wild', barge: 'sea', pens: 'sea', relay: 'sea', jungle: 'sea',
   frigate: 'ship', destroyer: 'ship', shipyard: 'ship', garrison: 'ship', prison: 'ship',
   crashnight: 'covert', saltflats: 'wild', outpost: 'wild', canyon: 'wild', graveyard: 'wild', grassland: 'wild', run: 'wild', holdfast: 'wild',
-  tyHall: 'tython', tyCouncil: 'tython', tyLanding: 'tython', zoTython: 'tython', zoOrvane: 'wild', zoKesh: 'wild', zoKheldar: 'covert', zoThane: 'wild', zoTessaril: 'sea', tyTraining: 'tython', tyArchive: 'tython', tyTrophy: 'tython', tyForge: 'tython', shJedi: 'tython',
+  tyHall: 'tython', tyCouncil: 'tython', tyLanding: 'tython', zoTython: 'tython', zoOrvane: 'wild', zoKesh: 'wild', zoKheldar: 'covert', zoThane: 'wild', zoTessaril: 'sea', zoVell: 'sea', tyTraining: 'tython', tyArchive: 'tython', tyTrophy: 'tython', tyForge: 'tython', shJedi: 'tython',
   mfForge: 'covert', mfClan: 'covert', mfPit: 'covert', mfVault: 'covert', mfHangar: 'covert', shMando: 'covert',
   kmDeck: 'citadel', kmWar: 'citadel', kmRange: 'citadel', kmHalls: 'citadel', kmArmory: 'citadel', shTrooper: 'citadel',
 };

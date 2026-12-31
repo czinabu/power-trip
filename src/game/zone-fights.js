@@ -24,7 +24,10 @@ import { partnerStand } from '../net/partner.js';
 import { net, connected } from '../net/session.js';
 import { V3 } from '../utils.js';
 import { zoneMemo } from './profile.js';
-import { RAIDER } from '../data/raiders.js';
+import { RAIDER as LAND } from '../data/raiders.js';
+import { SEA_RAIDER } from '../data/sea-ride.js';
+import { TOLL, tollZ } from '../data/zone-vell.js';
+import { clearSea } from '../speeder/water.js';
 import { sendRaid, sendRaider } from '../speeder/raiders.js';
 import { segBlockedBySolids } from '../world/collision.js';
 import { showBanner } from '../ui/banners.js';
@@ -40,9 +43,10 @@ export const FIGHT_TUNE = {
 };
 /* a district that is `calm` sends nobody until somebody in the party has given themselves away (game/kheldar-watch.js says when) */
 export const ALARM = { on: false };
+let RAIDER = LAND;   // (boats, where the zone is `sea`)
 const F = { key: null, Z: null, life: null, rest: {}, inT: {}, sent: {}, t: 0 };
 
-export function startZoneFights(Z, key = null){ F.key = key; F.Z = Z; F.life = Z.life || null; F.rest = {}; F.inT = {}; F.sent = {}; F.t = 0; ALARM.on = false; }
+export function startZoneFights(Z, key = null){ F.key = key; F.Z = Z; F.life = Z.life || null; RAIDER = F.life && F.life.sea ? SEA_RAIDER : LAND; F.rest = {}; F.inT = {}; F.sent = {}; F.t = 0; ALARM.on = false; }
 export function stopZoneFights(){ F.Z = null; F.life = null; }
 
 // every hero in the party, where they stand (the host's own and every guest's)
@@ -118,9 +122,10 @@ function pickSpot(id, hs, H){
 }
 // out on the salt, a long way off, with nothing between
 function pickFar(hs, H){
-  for (let k = 0; k < 14; k++){
+  const sea = RAIDER.sea, zt = sea ? tollZ() : 0; if (sea && zt > -640 && zt < TOLL.to - 200) return null;   // (the glass tells them when the great wave is coming, and nobody puts out)
+  for (let k = 0; k < (sea ? 30 : 14); k++){
     const h = hs[k % hs.length], a = Math.random() * Math.PI * 2, r = RAIDER.come[0] + Math.random() * (RAIDER.come[1] - RAIDER.come[0]), x = h.x + Math.sin(a) * r, z = h.z + Math.cos(a) * r;
-    if (Math.max(Math.abs(x), Math.abs(z)) > F.Z.size / 2 - 20 || Math.max(Math.abs(x), Math.abs(z)) < RAIDER.town + 20 || segBlockedBySolids(x, z, h.x, h.z) || H.some(o => Math.hypot(o.x - x, o.z - z) < RAIDER.come[0] - 25)) continue;
+    if (Math.max(Math.abs(x), Math.abs(z)) > F.Z.size / 2 - 20 || (sea ? !clearSea(x, z, 6) : Math.max(Math.abs(x), Math.abs(z)) < RAIDER.town + 20) || segBlockedBySolids(x, z, h.x, h.z) || H.some(o => Math.hypot(o.x - x, o.z - z) < RAIDER.come[0] - 25)) continue;
     return { x, z, h };
   }
   return null;

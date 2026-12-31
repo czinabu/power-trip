@@ -106,7 +106,7 @@ export const GALAXY = [
   { id: 'orvane', name: 'ORVANE', region: 'OUTER RIM', x: 80, y: 74, col: '#c88a5a', home: 'covert', size: 0.9,
     line: 'Salt flats, Salt Hollow, and the clan\'s covert under the ruins.', zones: ['orvane'], missions: ['finding', 'finding-day', 'salthollow', 'covert'], sides: [] },
   { id: 'vell', name: 'VELL', region: 'OUTER RIM', x: 90, y: 54, col: '#5a8ab0', size: 0.85,
-    line: 'A storm sea, and the prison barge that sails it.', missions: ['gallows'], sides: [] },
+    line: 'A storm sea, and the prison barge that sails it.', missions: ['gallows'], sides: [], zones: ['vell'] },
   { id: 'thane', name: 'THANE', region: 'MID RIM', x: 74, y: 86, col: '#5a9a6a', size: 0.8,
     line: 'Cedar forests and an old holdfast.', missions: ['holdfast'], sides: ['forest-shrine'], zones: ['thane'] },
   { id: 'kamino', name: 'KAMINO', region: 'WILD SPACE', x: 9, y: 58, col: '#5ab0c8', home: 'kamino', size: 1.0,

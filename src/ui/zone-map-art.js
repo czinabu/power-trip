@@ -19,6 +19,8 @@ import { KHELDAR_KINDS } from '../world/zones/kheldar-kit.js';
 import { THANE_KINDS, bridgeLay, ropeLay, stairLay } from '../world/zones/thane-kit.js';
 import { DECKS } from '../data/zone-thane.js';
 import { TESSARIL_KINDS, faceLay, walkLay } from '../world/zones/tessaril-kit.js';
+import { VELL_KINDS } from '../world/zones/vell-kit.js';
+import { FLOORS as SEA_FLOORS, LIGHT as SEA_LIGHT, MOORINGS, RAMPS as SEA_RAMPS, STACKS, TEETH, crownY } from '../data/zone-vell.js';
 import { EDGES as WELL_EDGES, RAMP as WELL_RAMP, liftLay, rampLay, sideAt } from '../data/zone-tessaril.js';
 import { rockIn } from '../data/zone-kesh.js';
 import { ZONE_WORLDS } from '../data/worlds.js';
@@ -30,7 +32,7 @@ export const MAP_ART = {
   skipOver: 2,     // a solid that starts this high (an awning, a dome's drum) is overhead, not a footprint
 };
 
-const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS, ...THANE_KINDS, ...TESSARIL_KINDS };
+const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS, ...THANE_KINDS, ...TESSARIL_KINDS, ...VELL_KINDS };
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
 const mix = (a, b, t) => { const A = [a >> 16 & 255, a >> 8 & 255, a & 255], B = [b >> 16 & 255, b >> 8 & 255, b & 255];
   return (A.map((v, i) => Math.round(v + (B[i] - v) * t)).reduce((s, v) => (s << 8) | v, 0)) >>> 0; };
@@ -65,6 +67,14 @@ const MAP_GROUND = {
     for (const r of rampLay){ line(c, [r.foot, r.head], C.ink, WELL_RAMP.w * 2 + 1.6); c.lineCap = 'butt'; c.strokeStyle = '#8c98bc'; c.lineWidth = WELL_RAMP.w * 2 - 1; c.beginPath(); c.moveTo(...r.foot); c.lineTo(...r.head); c.stroke(); }
     c.setLineDash([2.4, 2.4]); for (const w of walkLay){ c.lineCap = 'butt'; c.strokeStyle = '#aab6da'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(...sideAt(w.s, WELL_EDGES[w.i] - 3, w.a)); c.lineTo(...sideAt(w.s, WELL_EDGES[w.i] - 3, w.b)); c.stroke(); } c.setLineDash([]);
     rect(c, -13, -13, 13, 13, deep[1], C.ink, 1.5); circle(c, 0, 0, 9, '#e8f2ff', C.ink, 2); for (const l of liftLay) circle(c, l.foot[0], l.foot[1], 1.8, '#9ae0ff', C.ink, 1);
+  },
+  // the storm sea of Vell: rows of water, the rocks, the ring, each place as its floors are cut, a small mark at every mooring
+  stormsea: (c, p, C) => {
+    rect(c, -490, -490, 490, 490, '#1c4650', null); c.globalAlpha = 0.5; for (let z = -480; z < 490; z += 17){ const l = []; for (let x = -486; x <= 486; x += 6) l.push([x, z + Math.sin(x * 0.03 + z) * 2.4 + Math.sin(x * 0.011) * 5]); c.setLineDash([26 + z % 7 * 3, 18]); line(c, l, '#2f6a70', 1.3); } c.setLineDash([]); c.globalAlpha = 1;
+    for (let z = 40; z < 340; z += 2) for (let x = 90; x < 390; x += 2){ const h = crownY(x + 1, z + 1); if (h > 0){ c.fillStyle = h < 14 ? C.ink : h > 30 ? C.top : C.rock; c.fillRect(x, z, 2.2, 2.2); } }
+    for (const [x, z, r] of [...TEETH, ...STACKS]) circle(c, x, z, r, C.rock, C.ink, 1.6); c.beginPath(); c.moveTo(-17, 18); c.lineTo(-17, -78); c.quadraticCurveTo(-14, -104, 0, -112); c.quadraticCurveTo(14, -104, 17, -78); c.lineTo(17, 18); c.closePath(); paint(c, '#59666c', C.ink, 2);
+    for (const f of [...SEA_FLOORS].sort((a, b) => a.y - b.y)) rect(c, f.x0, f.z0, f.x1, f.z1, { stone: C.ground, wood: '#8a7258', hull: '#7b898d', deck: '#66747a', imp: '#a4adad', wreck: '#94563a', rock: '#a39c84' }[f.face], C.ink, 1.4); for (const r of SEA_RAMPS) rect(c, r.x0, r.z0, r.x1, r.z1, '#d8d2bc', C.ink, 0.8);
+    circle(c, SEA_LIGHT.x, SEA_LIGHT.z, SEA_LIGHT.r, '#e8e4d4', C.ink, 2); for (const m of MOORINGS) circle(c, m.x, m.z, 2, '#ffdf9c', C.ink, 1);
   },
   fountain: (c, p, C) => { circle(c, p.x, p.z, p.r * 0.7, C.water, null); },
 };

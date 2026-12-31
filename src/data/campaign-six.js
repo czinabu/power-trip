@@ -77,6 +77,11 @@ export const SIX_CHAPTERS = [
     brief: ['The Empire pays for this mountain, and today it is sending somebody to see what it gets for the money.', 'It knows about me, and it knows about Seven. It is going to go away not knowing about anybody else.'],
     talk: { lines: [[YOU, 'We could go up the road until they have gone.'], [SIX_VOICE, 'Nine children, in the ash, with a ship overhead?'], [YOU, 'Then where?'], [SIX_VOICE, 'Here. People seldom see what they have been told is not there.']] },
     lines: { chapter: ['If they find one of you, they find all of you. So be nobody, Six. You used to be very good at it.'], clear: [] } },
+  { id: 'night-vael-came', act: 1, kind: 'mission', mission: 'night-vael-came', world: 'THE FORGE, MUSTAFAR',
+    title: 'THE NIGHT VAEL CAME',
+    brief: ['The thirty have been under this mountain for nine days. You have not asked me about them, and I have noticed.', 'Somebody is coming for them. I have known him for longer than you have been alive.'],
+    talk: { lines: [[YOU, 'Do we stop them?'], [SIX_VOICE, 'No.'], [YOU, 'Then we let them go.'], [SIX_VOICE, 'I am letting them go. You are going to make sure that nobody finds out it was easy.']] },
+    lines: { chapter: ['The nine are in the long room, and the door is shut. If you hear Bex counting, you are too close to the house.'], clear: [] } },
 ];
 
 /* WHAT YOU ARE ASKED (game/choices.js). On the meter these read HOLD ON and LET GO, and neither is called good */

@@ -29,7 +29,7 @@ export const WILD_MISSIONS = {
   icefront: { stays: null },      // (…and here)
   whitefield: false,              // (an army's width of open snow, and people crossing it)
   'keeper': false,
-  'empires-count': false,
+  'empires-count': false, 'night-vael-came': false,
   'quiet-house': false,           // (nothing has come back to that village yet)
 };
 /* THE OPEN ZONES: by zone, then by district. `den` sits somewhere in the district; `comes` hears a fight there */

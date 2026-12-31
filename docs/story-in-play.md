@@ -517,4 +517,20 @@ Nothing in it fails. Seen, or late, and Vexis covers for you (`COVERS`); the sec
 The hiding works too well: the Empire does not keep beds empty, so thirty children are on their way in cells, and Vexis says that he wants them. That is what the Jedi finds there. Nobody excuses it, and nobody says who hid Six.
 There is no choice in it. It teaches the saber staff (`CLOSES` in `data/campaign-six.js`). `finds: false` on a level keeps the hidden finds and their caves out of it.
 
-Test: `npm run smoke:empires-count`, which also checks the last page there is. The next chapter's test takes that over.
+Test: `npm run smoke:empires-count`.
+
+### Chapter 10: The Night Vael Came
+
+The Jedi's Ember Academy from the other side of the door (`data/vaels-night.js`, `game/vaels-night.js`), on the same forge floor with the same hangar (`lastShip`). You go a few minutes ahead of the Jedi and make it easy, and nobody is to know.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The locks | three cells, each with guards, a child at the bars and a lock to weaken | `CELLS`, `CELLS_KIND` |
+| The crane | the one the children lift in the Jedi's story (`game/twists/lift.js`). You hold most of it, from the smoke; it settles while you fight. The children go under, then the Jedi, and Vael stops and asks if somebody is there | `CRANE`, `CRANE_KIND` |
+| The door | Vael beaten, the last hand's breadth of the door, and Vexis leaves him with you | `DOOR_KIND`, `vaelfell` |
+| The duel | he only wants the wheel that lifts the door. He turns every cut until he turns his back on you | `game/twists/thedoor.js`, `vaelknees` (`yields`) |
+
+What must agree with the Jedi's story: all thirty get out, the children think that they lifted the crane, the door only shuts from Vael's side, and he is taken alive. Vexis lets the thirty go because he wants Vael more, and says so.
+Vael knows who this is at the very end ("The farmhouse"), and what he did there is chapter 11's. The scene asks what became of the page (`daybook`). There is no choice in it, and it teaches nothing.
+
+Test: `npm run smoke:vaels-night`, which also checks the last page there is. The next chapter's test takes that over.

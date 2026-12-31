@@ -2,7 +2,7 @@
 // CROSSED OUT, chapter 9: THE EMPIRE'S COUNT (src/game/empires-count.js, src/data/empires-count.js, src/game/twists/hercount.js), on the BUILT
 // game stepped by hand with the drawing off:
 //   day    played through in the campaign, after the Keeper: every three where they are safe, the round walked on foot and nobody seen, her
-//          mask, the duel won, nine names, and the last page there is
+//          mask, the duel won, nine names, and on to the next chapter
 //   wrong  every three where they are not: they give themselves away and are hushed or found, Vexis covers, a guard dies of it, and he says so
 //   duel   one, two, wait, three; too soon is nothing, and his guard comes back
 //   past   each part by itself, SKIP OBJECTIVE out of each, and nothing of it left in another mission
@@ -74,8 +74,7 @@ const install = () => {
     day(){
       here(); at(0, 0, 30); GAME.skipObjective(); at(1, 0, -11); GAME.skipObjective(); at(2, 0, -20.5); GAME.skipObjective(); onward(7, 'quiet-house'); for (let k = 0; k < 5; k++){ at(k); step(20); GAME.skipObjective(); step(5); } onward(8, 'keeper'); for (let k = 0; k < 3; k++){ at(k); step(20); GAME.skipObjective(); step(5); } onward(9, 'empires-count');
       hideAll(['irons', 'cloth', 'beds']); at(1); masked(); need(N().covers === 0, 'seen ' + N().covers + ' times, going straight to it'); need(N().slip.cups === 'done' && N().slip.shoes === 'done', 'cups and shoes: ' + JSON.stringify(N().slip)); note('masked at stop ' + N().k); called(); beaten(); names(false);
-      need(until(() => card() && /To be continued/i.test(card().textContent), 60 * 120, () => { tidy(); shut(); if (card() && !/To be continued/i.test(card().textContent)) go(); if (GAME.calmTarget()){ const c = GAME.calmTarget(); T.walk(c.x, c.z, 6, 0.5); } }), 'no last page: ' + shared.levelPhase + ' ' + G.chapter);
-      const S = GAME.six.saved(); need(S && S.tale === 'six' && S.closed && GAME.six.over(), 'its save'); go(); step(30); need(G.mode === 'menu', 'the way out goes nowhere: ' + G.mode);
+      onward(10, 'night-vael-came');
     },
     wrong(){
       need(T.start('empires-count', 0), 'it never begins'); hideAll(['beds', 'irons', 'cloth']); at(1); const K = N();

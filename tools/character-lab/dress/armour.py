@@ -15,6 +15,7 @@ WHICH = ('general', 'clone', 'siege', 'half'); FLAT = .3        # how much a pla
 BARE = tuple(w + g + S for w in ('clone', 'siege') for g in ('girth',) for S in 'LR')          # straps with no stitching
 FAR = dict(girthL=(27, 13), girthR=(27, 13), halfstrapa=(13, 8), halfstrapb=(13, 8))          # how much further round him (degrees) a side strap's two ends run than today's did, so that both stay out of sight beneath a plate
 SINK = (.115, .165, .045)         # under the robe a breastplate sinks into his shirt between so far and so far from his middle, by that much in the end
+BEHIND = (.085, .150), (1.345, 1.385), .045          # and so a back plate does beneath a hood worn by itself, from so far out and from so high up (from there down it may show beneath the cloth)
 HOODED = '!head-hood'              # what a raised hood would lie on: left off under one, as today (and the fins on a siege shoulder, which its cloth would hang on like a tent)
 WIDE_DIP = dict(girth=38, clonegirth=52, siegegirth=52)          # how far round (degrees) such a strap takes to dip beneath his arm
 CLEAR = .0075                     # a plate's inside, off the form of his tunic
@@ -136,6 +137,13 @@ class Smith:
         P, W = p['Q2'], p['W2']; names = s.r.names; m = (W[:, [n.split('.')[0].split('~')[0].split('^')[0] in ('chest', 'spine') for n in names]].sum(1) > .5) & (P[:, 1] < 0) & (P[:, 2] > 1.15)
         if not (m & (np.abs(P[:, 0]) > SINK[0])).any(): return None
         u, v, h, off = s.new[-1].find(P[m]); assert off.max() < 1e-3, (short(p), off.max()); t = np.clip((np.abs(u) - SINK[0]) / (SINK[1] - SINK[0]), 0, 1); Q = P.copy(); Q[m] = s.new[-1].at(u, v, h - SINK[2] * t * t * (3 - 2 * t)); return Q
+    def under_hood(s, p):
+        """a back plate, and what is on it, as it is worn under a hood by itself: when he turns in a lunge his arm takes the cloth away over its outer edge"""
+        n = short(p); P, W = p['Q2'], p['W2']; (x0, x1), (z0, z1), by = BEHIND
+        if kind(n) != 'back' and (kind(n) != 'on' or p['mat'] == 'tunic'): return None
+        m = (W[:, [q.split('.')[0].split('~')[0].split('^')[0] in ('chest', 'spine') for q in s.r.names]].sum(1) > .5) & (P[:, 1] > .05) & (P[:, 2] > 1.28)
+        if not (m & (np.abs(P[:, 0]) > x0) & (P[:, 2] > z0)).any(): return None
+        u, v, h, off = s.new[1].find(P[m]); assert off.max() < 1e-3, (n, off.max()); f = lambda t: (lambda t: t * t * (3 - 2 * t))(np.clip(t, 0, 1)); Q = P.copy(); Q[m] = s.new[1].at(u, v, h - by * f((np.abs(u) - x0) / (x1 - x0)) * f((v - z0) / (z1 - z0))); return Q
     def suit(s, c):
         mine = [p for p in c.parts if p['name'] and (p['mat'] in ('clonewar', 'cwmark') or re.match(r'(plate|legion|harness|girth|clone|siege|half)', short(p)))]; by = {}; out = []; s.drawn = {}
         for q, e in (('chest', -1), ('belly', -1), ('back', 1)): ps = [p for p in mine if kind(short(p)) == q]; s.drawn.update(s.plain(ps, e) if ps else {})
@@ -156,7 +164,8 @@ if __name__ == '__main__':
     for w in (only[0].split(',') if only else WHICH):
         a, b = (s.suit(Closet(f'{folder}/{w}{t}.json', s.k)) for t in ('', '-robed')); A, B = ({short(p) for p in q} for q in (a, b)); hood = lambda p: HOODED if (lambda n: n.startswith(('harnessbuckle', 'siegefin')) or n == 'siegethroat' or kind(n) == 'on' and p['mat'] != 'tunic' and p['on'] == 'siegethroat')(short(p)) else ''; got[w] = []
         for p in a:
-            tags = lambda *t: '&'.join(x for x in (f'plate-{w}', *t) if x); both = short(p) in B; Q = s.under_robe(p) if both else None; got[w].append(out(p, tags('' if both and Q is None else '!robe-outer', hood(p))))
+            tags = lambda *t: '&'.join(x for x in (f'plate-{w}', *t) if x); both = short(p) in B; Q = s.under_robe(p) if both else None; H = None if both else s.under_hood(p); got[w].append(out(p, tags('' if both and Q is None else '!robe-outer', HOODED if H is not None else hood(p))))
+            if H is not None: got[w].append(out(p | dict(Q2=H), tags('!robe-outer', 'head-hood')))
             if Q is not None: got[w].append(out(p | dict(Q2=Q), tags('robe-outer')))
         for p in b:
             if short(p) not in A: Q = s.under_robe(p); got[w].append(out(p if Q is None else p | dict(Q2=Q), tags('robe-outer')))

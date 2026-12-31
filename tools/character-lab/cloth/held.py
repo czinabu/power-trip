@@ -8,7 +8,7 @@ from closet import full, skin_to
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12); smooth = lambda x: x * x * (3 - 2 * x)
 EASE = (.004, .040)               # how far past an edge the shirt is still held whole, and how far off it hangs as ever (m)
 ROOM = dict(plate=.0035, strap=.0012); OFF = .0025          # at least so far beneath; and at least so far from his skin
-WELL = (.010, 1.6)                # how far in from an edge the shirt is left out of the drawing: that, and so many times as far as it lies beneath the plate, or one could look in at it
+WELL = dict(plate=.010, limb=.040), 1.6                # how far in from an edge the shirt is left out of the drawing: that (a sleeve slips about beneath the plates on it), and so many times as far as it lies beneath the plate, or one could look in at it
 ARM = dict(plate=(.15, .35), strap=(.35, .45), limb=(9., 1.))          # whose cloth it is: from what share of his arms' joints on a point of the shirt is his sleeve's, which nothing on his trunk holds
 CLOSE = .004                      # how far the sleeve under a shoulder's plates may move about on his skin
 LOOSE = .09                       # how far cloth that is free elsewhere may be from its place where the hold begins
@@ -25,12 +25,16 @@ class Held:
         r, S, ST, SW = full(body); z = np.load(fitf, allow_pickle=True); a = s.a = K.a; s.K, s.n = K, K.J['nums']['C']['n']; s.names = r.names; ix = [r.names.index(n) for n in K.joints]; s.to = ix; s.Q, s.X, s.B = (np.asarray(z[k], float)[ix] for k in 'QXH')
         W0, X0, _ = K.moves['idle']; K.begin()
         for i in range(sum(still)): t = smooth(min((i + 1) / still[0], 1.)); K.frame(slerp1(W0[0].astype(float), s.Q, t), X0[0] * (1 - t) + s.X * t)
-        K.lib.shape(*K.refs); K.lib.give(*K.refs); s.x = a['Cx'].reshape(-1, 3)[:s.n].astype(float).copy(); s.T = a['Ct'].reshape(-1, 3); s.N = normals(s.x, s.T); L = K.J['nums']['L']; s.P = np.zeros((L['nd'] + L['nw'], 3)); s.P[a['Lvs']] = a['Lvp'].reshape(-1, 3); near = cKDTree(s.x).query(s.P)[1]; s.PN = s.N[near]
+        K.lib.shape(*K.refs); K.lib.give(*K.refs); s.x = a['Cx'].reshape(-1, 3)[:s.n].astype(float).copy(); s.T = a['Ct'].reshape(-1, 3); s.N = normals(s.x, s.T); L = K.J['nums']['L']; s.P = np.zeros((L['nd'] + L['nw'], 3)); s.P[a['Lvs']] = a['Lvp'].reshape(-1, 3); near = s.at = cKDTree(s.x).query(s.P)[1]; s.PN = s.N[near]; s.nd = L['nd']
         j, w = a['Lhj'].reshape(-1, 4), a['Lhw'].reshape(-1, 4); s.W = np.zeros((s.n, len(K.joints))); [np.add.at(s.W, (np.arange(s.n), j[:, k]), w[:, k]) for k in range(4)]; s.arm = s.W[:, [n.split('.')[0] in ('upperarm', 'forearm', 'hand') for n in K.joints]].sum(1); s.Parm = s.arm[near]; s.leash = a['Cleash'].copy(); s.home = a['Lhp'].reshape(-1, 3).astype(float).copy(); s.there = s.go(s.home, s.W); s.skin = skin_to(S, SW, z['Q'], z['X'], z['H']); s.skinN = normals(s.skin, ST); s.tree = cKDTree(s.skin)
     def go(s, P, W, back=False): return skin_to(P, W, s.Q, s.X, s.B, back=back)
     def clear(s, P):
         """how far these are out from his skin, and which way is out"""
         d, i = s.tree.query(P, 6); n = unit(s.skinN[i].mean(1)); return ((P - s.skin[i].mean(1)) * n).sum(1), n
+    def about(s, k):
+        """and as much, nearly, at the points next to those"""
+        for _ in range(2): m = np.maximum(k[s.T].max(1) - .001, 0); [np.maximum.at(k, s.T[:, c], m) for c in range(3)]
+        return k
     def beneath(s, P, N, X, T, W, strap):
         """for each point, seen from the piece's inner side (X, T: where it is at rest): how far past its edge it is (0: beneath it), how far in from that edge, how deep beneath, which way is in, and whose joints that place has"""
         n = unit(np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]])); of, at = spread(X, T); m = n[of] * (-1 if strap else 1); near = cKDTree(P).query(at)[1]; inner = (m * N[near]).sum(1) < -.35          # (a strap has no underside of its own: its face, from below)
@@ -43,10 +47,12 @@ class Held:
         n = s.n; k, near, W, tot, push = np.zeros(n), np.zeros(n), np.zeros_like(s.W), np.zeros(n), np.zeros((n, 3)); seen = np.ones(len(s.P), bool); out = s.clear(s.x)[0]; skirt = s.home[:, 2] < 1.04
         for p, kind in [(p, 'plate') for p in trunk] + [(p, 'strap') for p in straps] + [(p, 'limb') for p in limbs]:
             strap = kind == 'strap'; Wp = p['W'][:, s.to]; X = s.go(p['P'], Wp); room = ROOM['strap' if strap else 'plate']; far, g, deep, way, w = s.beneath(s.x, s.N, X, p['T'], Wp, strap); q = 1 - smooth(np.clip((far - EASE[0]) / (EASE[1] - EASE[0]), 0, 1)); a, b = ARM[kind]; q[(far > 8) | skirt] = 0; q = q * (1 - smooth(np.clip((s.arm - a) / b, 0, 1)))
-            need = np.maximum(room - deep, 0) * q; m = need > np.linalg.norm(push, axis=1); push[m] = (way * need[:, None])[m]
+            need = np.maximum(room - deep, 0)
+            if not strap: at, g, down, _, _ = s.beneath(s.P, s.PN, X, p['T'], Wp, strap); seen &= ~((at <= .001) & (g > WELL[0][kind] + WELL[1] * np.maximum(down, room)) & (s.Parm < a + b / 2))
+            if kind == 'plate': m = (at <= .001) & (np.arange(len(at)) >= s.nd); sewn = np.zeros(n); np.maximum.at(sewn, s.at[m], np.maximum(room - down[m], 0)); need = np.maximum(need, s.about(sewn))          # (a collar lies on the shirt, and has to be beneath as well)
+            need = need * q; m = need > np.linalg.norm(push, axis=1); push[m] = (way * need[:, None])[m]
             if kind == 'limb': near = np.maximum(near, q)
             else: c = q ** 3 + 1e-9 * (q > 0); W += w * c[:, None]; tot += c; k = np.maximum(k, q)
-            if not strap: far, g, deep, _, _ = s.beneath(s.P, s.PN, X, p['T'], Wp, strap); seen &= ~((far <= .001) & (g > WELL[0] + WELL[1] * np.maximum(deep, room)) & (s.Parm < a + b / 2))
         m = tot > 0; W[m] /= tot[m][:, None]; W = s.W * (1 - k)[:, None] + W * k[:, None]; j = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, j, 1); w /= w.sum(1, keepdims=True); W4 = np.zeros_like(W); np.put_along_axis(W4, j, w, 1); on = np.maximum(k, near)
         x = s.x + push; d, o = s.clear(x); fix = np.maximum(np.minimum(OFF, out) - d, 0) * (on > 0); x = x + o * fix[:, None]; s.k, s.near, s.push, s.fix = k, near, push, fix          # (never pressed into him)
         to = s.there + (x - s.there) * smooth(np.clip(on / .6, 0, 1))[:, None]; m = on > 0; H = s.home.copy(); H[m] = s.go(to[m], W4[m], True); free = np.where(s.leash < 0, LOOSE, s.leash); leash = np.minimum(free * (1 - k) ** 1.3, CLOSE + np.maximum(free - CLOSE, 0) * (1 - near) ** 1.3); leash = np.where(k > .995, 0, np.where(m, np.minimum(leash, free), s.leash))

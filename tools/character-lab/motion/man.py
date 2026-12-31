@@ -8,7 +8,7 @@ def normals(P, T):
 def tris(F): return np.array([t for f in F for t in ([[f[0], f[1], f[2]], [f[0], f[2], f[3]]] if len(f) == 4 else [f])])
 def own(P, N, T, W): i, t = np.unique(T, return_inverse=True); return P[i], N[i], t.reshape(-1, 3), W[i]      # only the points these triangles use
 def meshes(r):
-    out = [('skin', r.skin, r.skinN, r.skinT, r.skinW, CLAY, *([dict(uv=r.skinUV, tan=r.skinTan, png=r.picture)] if hasattr(r, 'picture') else [])), *[(n, *own(r.shorts, normals(r.shorts, r.shortsT), t, r.shortsW), c) for n, t, c in (('shorts', r.shortsT[:r.cloth], CLOTH), ('shorts band', r.shortsT[r.cloth or len(r.shortsT):], BAND)) if len(t)]]; h = np.zeros(len(r.names)); h[r.names.index('head')] = 1
+    out = [('skin', r.skin, r.skinN, r.skinT, r.skinW, CLAY, *([dict(uv=r.skinUV, tan=r.skinTan, png=r.picture)] if hasattr(r, 'picture') else [])), *[(n, *own(r.shorts, normals(r.shorts, r.shortsT) if r.shortsN is None else r.shortsN, t, r.shortsW), c) for n, t, c in (('shorts', r.shortsT[:r.cloth], CLOTH), ('shorts band', r.shortsT[r.cloth or len(r.shortsT):], BAND)) if len(t)]]; h = np.zeros(len(r.names)); h[r.names.index('head')] = 1
     for n, P, F in r.eyes: P = np.asarray(P); T = tris(F); out.append(('eye' + n, P, normals(P, T), T, np.tile(h, (len(P), 1)), CLAY))
     return out
 

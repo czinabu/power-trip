@@ -27,20 +27,20 @@ class Source:
     def hinge(s, n): return qrot(s.Q0[s.i[n]], np.array([1., 0, 0]))
 
 frame = lambda d, h: (lambda d, h: np.stack([d, h, np.cross(d, h)], 1))(unit(d), unit(h - unit(d) * (h @ unit(d))))
-KNEE_OUT = 9      # degrees his kneecaps look outward in the modelling pose
+tilted = lambda a, b: qmat(unit(np.r_[1 + a @ b, np.cross(a, b)]))      # the shortest turn from one direction to another
 
 def stance(r, s):
     """How each of his bones must turn from the modelling pose to stand like the capture skeleton at zero."""
     T = {}
     for S, m, l in (('.L', 1, 'l'), ('.R', -1, 'r')):
-        k = np.array([np.cos(np.radians(KNEE_OUT)), np.sin(np.radians(KNEE_OUT)) * m, 0]); hk = s.hinge(l + 'tibia')
+        k = r.knee(S); hk = s.hinge(l + 'tibia')
         T['thigh' + S] = frame(s.dir(l + 'femur', l + 'tibia'), hk) @ frame(r.axis('thigh' + S), k).T; T['shin' + S] = frame(s.dir(l + 'tibia', l + 'foot'), hk) @ frame(r.axis('shin' + S), k).T
         f = r.tail['foot' + S] - r.head['foot' + S]; f = np.array([f[0], f[1], 0]); T['foot' + S] = T['toes' + S] = frame(np.array([0, -1., 0]), np.array([0, 0, 1.])) @ frame(f, np.array([0, 0, 1.])).T
-        e = np.cross(r.axis('upperarm' + S), r.axis('forearm' + S)); he = s.hinge(l + 'radius'); a, b = s.dir(l + 'humerus', l + 'radius'), s.dir(l + 'radius', l + 'wrist')
+        e, f0 = r.elbow(S); he = s.hinge(l + 'radius'); a, b = s.dir(l + 'humerus', l + 'radius'), s.dir(l + 'radius', l + 'wrist')
         if (np.cross(he, a) @ [0, -1, 0]) < 0: he = -he                 # both folding the forearm forward
-        T['upperarm' + S] = frame(a, he) @ frame(r.axis('upperarm' + S), e).T; T['forearm' + S] = frame(b, he) @ frame(r.axis('forearm' + S), e).T
-        T['hand' + S] = frame(np.array([m, 0., 0]), np.array([0, 1., 0])) @ frame(r.axis('hand' + S), r.head['pinky1' + S] - r.head['index1' + S]).T       # palm down, thumb ahead
-    return {n: qfrom(M) for n, M in T.items()}
+        T['upperarm' + S] = frame(a, he) @ frame(r.axis('upperarm' + S), e).T; T['forearm' + S] = frame(b, he) @ frame(f0, e).T
+        T['hand' + S] = tilted(b, T['forearm' + S] @ r.axis('forearm' + S)) @ frame(np.array([m, 0., 0]), np.array([0, 1., 0])) @ frame(r.axis('hand' + S), r.head['pinky1' + S] - r.head['index1' + S]).T       # palm down, thumb ahead
+    return r.apart({n: qfrom(M) for n, M in T.items()}, [0, -1., 0])
 
 PART = {'hips': 'root', 'spine': 'upperback', 'chest': 'thorax', 'neck': 'lowerneck', 'head': 'head'}
 for S, l in (('.L', 'l'), ('.R', 'r')): PART |= {'clavicle' + S: l + 'clavicle', 'upperarm' + S: l + 'humerus', 'forearm' + S: l + 'radius', 'hand' + S: l + 'hand', 'thigh' + S: l + 'femur', 'shin' + S: l + 'tibia', 'foot' + S: l + 'foot', 'toes' + S: l + 'toes'}

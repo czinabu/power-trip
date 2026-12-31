@@ -2,7 +2,7 @@
 import bpy, os, sys, json, numpy as np
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 src,out=sys.argv[1:3]; bpy.ops.wm.open_mainfile(filepath=src,use_scripts=False)
-b=bpy.data.objects['GEO-body_male_realistic']; rig=bpy.data.objects['skeleton']; print([ (o.name,o.type,len(getattr(o.data,'vertices',[]))) for o in bpy.data.objects])
+b=next(o for o in bpy.data.objects if o.name in ('GEO-body_male_realistic','GEO-body_female_realistic')); rig=bpy.data.objects['skeleton']; print([ (o.name,o.type,len(getattr(o.data,'vertices',[]))) for o in bpy.data.objects])
 print([(m.name,m.type) for m in b.modifiers], len(b.vertex_groups)); rig.data.pose_position='REST'; det=b.modifiers['Multires']
 def ev(l):
     det.levels=det.sculpt_levels=l; bpy.context.view_layer.update(); e=b.evaluated_get(bpy.context.evaluated_depsgraph_get()); m=e.to_mesh(); n=len(m.vertices)

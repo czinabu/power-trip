@@ -199,6 +199,7 @@ lists what has to lie in the work folder before, and what every file that comes 
 | `body.py` | Her, put together. By itself it shows any part of her beside the sculpt, in the sculpt's own light: the thing to look at after every change |
 | `settle.py`, `finish.py`, `sizes.py`, `sheets.py` | Laid into the pictures once more; dressed for the studio; the man's 27 sizes; the sheets |
 | `sportswear.py`, `model.py`, `show.py`, `page.py` | Her shorts and top; the Blender file with her joints; a file for the studio; the page to turn her round |
+| `thin.py`, `jointed.py`, `light_sheets.py` | For her light version: her clothes in a tenth of the triangles, what `motion/` has to know of her, the sheets beside the full body |
 
 What to know before changing her:
 
@@ -207,6 +208,19 @@ What to know before changing her:
 - Where the legs part has to be held as a point of its own. The outline alone left it 2 cm too low.
 - Her depths come from the coloured picture, which is another figure than the sculpt. Chest and waist stay about 1 cm shallower than there, the thigh 1 cm deeper.
 - In the Blender file her clothes go with her joints. A strongly raised leg still shows specks of skin at the crease of the hip.
+
+`woman/make.sh <work folder> light <folder>` makes her light version with the scripts that made his (`light.py`, `motion/`), her studio pictures and three sheets, in
+seven minutes. The `body-light.npz` it writes goes wherever his goes, and `motion/moves.py <body-light.npz> <cmu.h5> <xml> <takes> <out.glb> stand idle walk run combo`
+puts the moves on her (`<takes>`: `run.json` and `djemso.json` from `record.mjs`, and the `stance.json` that lies beside her light body). What to know:
+
+- Clothes go with the very spot of skin they lie on (`beneath` in `rig_c.py`). Shares averaged over the points near by gave ragged edges and specks of skin.
+- The skin beneath them is left out of the drawing, but for a strip along each border. Beneath the straps it stays: they stand off, and one could look right through her.
+- The balls of her shoulders are put where a woman's are, 4.5 cm beneath the skin. Where the net has them, 2 cm deeper, her forearms went through her hips at every step.
+  Her Blender file still has them there.
+- Five bones meet at the throat. Trimmed to three a point, as he is, the head took most of it, and a nod drew her slender throat in by 1 cm. `neck` in `rig_c.py`
+  shares it out for her. It only showed in pictures of her on her moving joints, so judge her on those (`light/stood.blend`), not on Blender's.
+- What a move was recorded from has wide shoulders. On hers the upper arms hang 6 degrees further out and the forearms 3 further in (`apart` in `rig_c.py`), or they brush her hips.
+- His lines, planes and axes set by hand (`rig_c.py`) are carried over to her by the net, so a change of his has to be followed by `jointed.py` again.
 
 ## Where the bodies come from
 

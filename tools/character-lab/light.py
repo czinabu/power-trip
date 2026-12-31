@@ -1,5 +1,5 @@
 """THE LIGHT BODY: the approved body in a weight a game can carry, his fine muscle written down in one picture. Still only the lab.
-python light.py <body.blend> <out folder> [--texels 2048] [--only read,mesh,sheet,bake,save]
+python light.py <body.blend> <out folder> [--texels 2048] [--sleeves] [--only read,mesh,sheet,bake,save]
 
 read   his finest skin (1.35 million triangles) out of the file, in the modelling pose
 mesh   points of his own cage, squares cut in four on the trunk, arms, legs and skull; then every point moved so that the light skin lies as close to
@@ -13,7 +13,7 @@ import numpy as np
 from scipy import sparse as sp
 from scipy.sparse import linalg as la
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-BODY = 'GEO-body_male_realistic'
+BODY = lambda: next(o for o in bpy.data.objects if o.name in ('GEO-body_male_realistic', 'GEO-body_female_realistic'))
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 
 # the pieces of the model's own sheet: column and row of the tile it lies on, biggest piece of that tile first
@@ -27,7 +27,7 @@ SIZE = dict(head=1.12, ear=.9, inside=.45, foot=.8)      # room on the sheet for
 # ---- read
 def read(src):
     bpy.context.preferences.filepaths.use_scripts_auto_execute = False; bpy.ops.wm.open_mainfile(filepath=src, use_scripts=False)
-    b, rig = bpy.data.objects[BODY], bpy.data.objects['skeleton']; det = b.modifiers['Multires']; D = {}; w = np.array(b.matrix_world); R = w[:3, :3]
+    b, rig = BODY(), bpy.data.objects['skeleton']; det = b.modifiers['Multires']; D = {}; w = np.array(b.matrix_world); R = w[:3, :3]
     def skin(level, pose):
         rig.data.pose_position = pose; det.levels = det.sculpt_levels = level; bpy.context.view_layer.update(); e = b.evaluated_get(bpy.context.evaluated_depsgraph_get()); m = e.to_mesh()
         P, N, Q = np.empty(len(m.vertices) * 3), np.empty(len(m.vertices) * 3), np.empty(len(m.loops), int); m.vertices.foreach_get('co', P); m.vertex_normals.foreach_get('vector', N); m.loops.foreach_get('vertex_index', Q); W = None
@@ -148,7 +148,8 @@ def mesh(z, finer=FINER):
     return dict(X=X[use], F=new[np.concatenate([np.array(f) for f in F])], k=k, cage=cage, one=one[use], piece=name[cage].astype(str), side=side[cage], use=use)
 
 # ---- sheet
-def sheet(z, m, gap=.004):
+def sheet(z, m, gap=.004, sleeves=False):
+    """sleeves: the arms are opened along the model's own seam, like the legs. His lie on his sheet as rings, a third as fine along the arm as the rest of him; hers are opened."""
     F, k, X = m['F'], m['k'], m['X']; st = np.r_[0, np.cumsum(k)[:-1]]; name, side = m['piece'], m['side']; bpy.ops.wm.read_factory_settings(use_empty=True)
     me = bpy.data.meshes.new('light'); me.from_pydata(X.tolist(), [], [F[s:s + n].tolist() for s, n in zip(st, k)]); o = bpy.data.objects.new('light', me); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.objects.active = o; o.select_set(True); me.uv_layers.new(name='UVMap'); at = {}
     for f, (s, n) in enumerate(zip(st, k)):
@@ -157,7 +158,9 @@ def sheet(z, m, gap=.004):
     L, c, U = z['loops'], z['count'], z['uv']; cs = np.r_[0, np.cumsum(c)[:-1]]; two = {}
     for f, (s, n) in enumerate(zip(cs, c)):
         for a in range(n): x, y = s + a, s + (a + 1) % n; x, y = (x, y) if L[x] < L[y] else (y, x); two.setdefault((L[x], L[y]), []).append(np.r_[U[x], U[y]])
-    own = {e for e, q in two.items() if len(q) == 2 and abs(q[0] - q[1]).max() > 1e-4}; use = m['use']; seam = np.zeros(len(me.edges), bool)
+    own = {e for e, q in two.items() if len(q) == 2 and abs(q[0] - q[1]).max() > 1e-4}
+    if sleeves: G = sheets_of(z)[2]; own |= {tuple(sorted((int(a), int(m_)))) for i, j, h in (((0, 0), (0, 8), (0, 4)), ((0, 8), (8, 8), (4, 8)), ((8, 8), (8, 0), (8, 4)), ((8, 0), (0, 0), (4, 0))) for p, q, m_ in zip(G[:, i[0], i[1]].tolist(), G[:, j[0], j[1]].tolist(), G[:, h[0], h[1]].tolist()) if (min(p, q), max(p, q)) in own for a in (p, q)}      # an edge that was cut in two
+    use = m['use']; seam = np.zeros(len(me.edges), bool)
     for e in me.edges:
         i, j = e.vertices; fs = at[min(i, j), max(i, j)]
         if len(fs) < 2: continue
@@ -260,7 +263,7 @@ def thin_eyes():
 
 def save(src, z, m, s, png, out):
     """In the approved body's own file: same joints, same stance, same light and height, the light skin in place of the fine one."""
-    bpy.context.preferences.filepaths.use_scripts_auto_execute = False; bpy.ops.wm.open_mainfile(filepath=src, use_scripts=False); b, rig = bpy.data.objects[BODY], bpy.data.objects['skeleton']; rig.data.pose_position = 'REST'; bpy.context.view_layer.update()
+    bpy.context.preferences.filepaths.use_scripts_auto_execute = False; bpy.ops.wm.open_mainfile(filepath=src, use_scripts=False); b, rig = BODY(), bpy.data.objects['skeleton']; rig.data.pose_position = 'REST'; bpy.context.view_layer.update()
     w = np.array(b.matrix_world); X = (m['X'] - w[:3, 3]) @ np.linalg.inv(w[:3, :3]).T; F, k = m['F'], m['k']; st = np.r_[0, np.cumsum(k)[:-1]]
     me = bpy.data.meshes.new('light body'); me.from_pydata(X.tolist(), [], [F[i:i + n].tolist() for i, n in zip(st, k)]); me.shade_smooth(); u = me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv', s['uv'].ravel().astype('f4')); me.edges.foreach_set('use_seam', s['seam'])
     o = bpy.data.objects.new('light body', me); bpy.context.scene.collection.objects.link(o); o.parent = b.parent; o.matrix_parent_inverse = b.matrix_parent_inverse; o.matrix_basis = b.matrix_basis; W = z['W'][m['one']]
@@ -270,13 +273,17 @@ def save(src, z, m, s, png, out):
     a = o.modifiers.new('Armature', 'ARMATURE'); a.object = rig; t = o.modifiers.new('cut', 'TRIANGULATE'); t.quad_method = 'FIXED'      # the same triangles the picture was made for
     q = bpy.data.materials.new('light body'); q.use_nodes = True; n = q.node_tree; p = n.nodes['Principled BSDF']; p.inputs['Base Color'].default_value = (.27, .27, .27, 1); p.inputs['Roughness'].default_value = .62
     i = n.nodes.new('ShaderNodeTexImage'); i.image = bpy.data.images.load(png); i.image.colorspace_settings.name = 'Non-Color'; i.image.pack(); d = n.nodes.new('ShaderNodeNormalMap'); d.uv_map = 'UVMap'; n.links.new(i.outputs[0], d.inputs['Color']); n.links.new(d.outputs[0], p.inputs['Normal']); me.materials.append(q)
-    bpy.data.objects.remove(b); rig.data.pose_position = 'POSE'; thin_shorts(); thin_eyes(); bpy.context.view_layer.update(); bpy.ops.wm.save_as_mainfile(filepath=out)
+    if 'under clothes' in o.vertex_groups:      # her skin under the clothes stays in the file and is never shown: every point with nothing but covered faces round it
+        g = o.vertex_groups['under clothes']; deep = W[:, g.index] > .5; whole = np.minimum.reduceat(deep[F], st); shown = np.zeros(len(X), bool); shown[F[np.repeat(~whole, k)]] = True; g.remove(list(range(len(X)))); g.add(np.flatnonzero(~shown).tolist(), 1, 'REPLACE')
+        h = o.modifiers.new('under clothes', 'MASK'); h.vertex_group = g.name; h.invert_vertex_group = True; h.threshold = .5; o.modifiers.move(2, 0); sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'woman')); import thin; bpy.context.view_layer.update(); thin.clothes()
+    else: thin_shorts()
+    bpy.data.objects.remove(b); thin_eyes(); rig.data.pose_position = 'POSE'; bpy.context.view_layer.update(); bpy.ops.wm.save_as_mainfile(filepath=out)
 
 if __name__ == '__main__':
-    a = argparse.ArgumentParser(); a.add_argument('src'); a.add_argument('out'); a.add_argument('--texels', type=int, default=2048); a.add_argument('--only', default='read,mesh,sheet,bake,save'); a.add_argument('--finer', default=','.join(FINER)); a = a.parse_args(); do = a.only.split(','); t0 = time.time(); at = lambda n: os.path.join(a.out, n); os.makedirs(a.out, exist_ok=True)
+    a = argparse.ArgumentParser(); a.add_argument('src'); a.add_argument('out'); a.add_argument('--texels', type=int, default=2048); a.add_argument('--only', default='read,mesh,sheet,bake,save'); a.add_argument('--finer', default=','.join(FINER)); a.add_argument('--sleeves', action='store_true'); a = a.parse_args(); do = a.only.split(','); t0 = time.time(); at = lambda n: os.path.join(a.out, n); os.makedirs(a.out, exist_ok=True)
     def step(n, f):
         if n in do: r = f(); np.savez(at(n + '.npz'), **r); print(n, round(time.time() - t0, 1), 's'); return r
         return dict(np.load(at(n + '.npz'))) if os.path.exists(at(n + '.npz')) else None
-    z = step('read', lambda: read(a.src)); m = step('mesh', lambda: mesh(z, a.finer.split(','))); s = step('sheet', lambda: sheet(z, m))
+    z = step('read', lambda: read(a.src)); m = step('mesh', lambda: mesh(z, a.finer.split(','))); s = step('sheet', lambda: sheet(z, m, sleeves=a.sleeves))
     if 'bake' in do: n, on = bake(z, m, s, a.texels); np.savez_compressed(at('bake.npz'), n=np.round(n * 32767).astype('i2'), on=on); print('picture', picture(n, at('light-normal.png')) // 1024, 'KB', round(time.time() - t0, 1), 's')
     if 'save' in do: save(a.src, z, m, s, at('light-normal.png'), at('light.blend')); print('saved', round(time.time() - t0, 1), 's')

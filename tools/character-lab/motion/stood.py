@@ -17,6 +17,6 @@ old = bpy.data.objects['light body']; mat = old.data.materials[0]; z = np.load(b
 # points on a seam are there twice: one point again, so that he is smooth across it; the sheet stays split
 _, a, b = np.unique(np.round(r.skin * 1e6).astype(int), axis=0, return_index=True, return_inverse=True); b = b.ravel(); F = b[r.skinT]; me = bpy.data.meshes.new('light body'); me.from_pydata(P[a].tolist(), [], F.tolist()); me.shade_smooth(); u = me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv', r.skinUV[r.skinT.ravel()].ravel().astype('f4')); me.materials.append(mat); bpy.data.objects.remove(old); o = bpy.data.objects.new('light body', me); bpy.context.scene.collection.objects.link(o)
 at = 0; S = posed(r.shorts, r.shortsW); W0 = np.array(json.loads(str(z['shortsF'])), dtype=object)
-for q in sorted((o for o in bpy.data.objects if o.name.startswith('shorts')), key=lambda o: o.name):
-    n = len(q.data.vertices); w = np.linalg.inv(np.array(q.matrix_world)); q.data.vertices.foreach_set('co', (S[at:at + n] @ w[:3, :3].T + w[:3, 3]).ravel()); q.data.update(); at += n
+for q in sorted((o for o in bpy.data.objects if o.name.startswith('shorts')), key=lambda o: (any(k in o.name for k in ('band', 'hem', 'edge')), o.name)):
+    q.modifiers.clear(); n = len(q.data.vertices); w = np.linalg.inv(np.array(q.matrix_world)); q.data.vertices.foreach_set('co', (S[at:at + n] @ w[:3, :3].T + w[:3, 3]).ravel()); q.data.update(); at += n
 bpy.ops.wm.save_as_mainfile(filepath=out); print(out, len(a), 'points of skin,', len(F), 'triangles; what the shorts cover is left out')

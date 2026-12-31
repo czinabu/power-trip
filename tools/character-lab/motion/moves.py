@@ -35,7 +35,7 @@ def back(L, root, m):
     return L, root
 def stand(name='stand'):
     """the stance he was approved in (stood.py wrote it down)"""
-    st = json.load(open(f'{takes}/stance.json')); save(name, r.local({n: np.array([st[n][0]] * 2) for n in r.main if n in st}), np.array([st['hips'][1]] * 2), 1)
+    st = json.load(open(f'{takes}/stance.json')); save(name, r.local(r.apart({n: np.array([st[n][0]] * 2) for n in r.main if n in st}, [0, -1., 0], True)), np.array([st['hips'][1]] * 2), 1)
 def stride(name, file, move, a=60, least=20):
     """one stride of the game's, from landing to landing, as a loop: the number of frames after which every joint is back where it was"""
     t = play.Take(f'{takes}/{file}.json', move); q = np.concatenate(list(np.moveaxis(t.R, 1, 0)), 1); off = [np.median(np.abs(q[k:] - q[:-k]).max(1)) for k in range(least, 90)]; k = least + int(np.argmax(np.array(off) < 1.6 * min(off))); R, root, K = play.onto(r, t); R = play.solve(r, t, R, root, K); L = fingers(r, r.local(R), {'.L': 'run', '.R': 'run'}, t.n)

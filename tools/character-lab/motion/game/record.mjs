@@ -28,7 +28,7 @@ await p.goto(pathToFileURL(dist).href + '?' + hero); await p.waitForFunction(h =
 await p.evaluate(h => { const { G } = GAME; GAME.setHero(h); GAME.setSandboxMap('grassland'); GAME.startSandbox(); G.mode = 'play'; G.paused = false; G.skillSelect = false; G.sbMenu = false; }, hero);
 await p.waitForTimeout(1200); await p.evaluate(() => __hold()); await p.waitForTimeout(300);
 await p.evaluate(([hero, wear, all]) => {
-  const { G, player: p, solids, gfx } = GAME, R = p.rig, V = p.group.position.constructor; gfx.composer.render = () => {}; gfx.renderer.render = () => {};
+  const { G, player: p, solids, gfx } = GAME, V = p.group.position.constructor; gfx.composer.render = () => {}; gfx.renderer.render = () => {};
   const key = (k, on) => { document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, bubbles: true })); if (['w', 'a', 's', 'd', 'alt', 'shift', 'control'].includes(k.toLowerCase())) GAME.keys[k.toLowerCase()] = on; }, btn = (k, on) => document.dispatchEvent(new MouseEvent(on ? 'mousedown' : 'mouseup', { button: k, bubbles: true }));
   let taps = [], calm = false; const tap = k => { key(k, true); key(k, false); };
   const act = w => { if (w === 'calm') calm = true; else if (w === 'walk'){ p.walking = true; p.sprintOn = false; calm = true; key('w', true); } else if (w === 'hit'){ if (hero === 'jedi') GAME.tryAttack(); else { btn(0, true); taps.push([2, () => btn(0, false)]); } }
@@ -37,7 +37,7 @@ await p.evaluate(([hero, wear, all]) => {
   G.unlocked = new Proxy(G.unlocked || {}, { get: (t, k) => t[k] ?? true });
   if (hero === 'jedi'){ if (p.holstered) tap('4'); if (p.unlit) tap('5'); if (wear === 'hands') tap('4'); else { const [form, grip] = wear.split(':'); GAME.setLoadout([form, null, null]); GAME.switchStance(form, true); G.stanceCd = 0; for (let i = 0; i < 30; i++) step(); if (grip) tap('g'); } } else if (wear && wear !== '-') GAME.switchWeapon(wear);
   for (let i = 0; i < 60; i++) step();
-  const J = [['hips', R.hips], ['waist', R.waist], ['torso', R.torso], ['chest', R.chest], ['head', R.head]]; for (const s of ['L', 'R']){ const a = R['arm' + s], l = R['leg' + s]; J.push(['sh' + s, a.sh], ['el' + s, a.el], ['wr' + s, a.wr], ['hip' + s, l.hip], ['knee' + s, l.knee], ['ank' + s, l.ank]); }
+  const R = p.rig, J = [['hips', R.hips], ['waist', R.waist], ['torso', R.torso], ['chest', R.chest], ['head', R.head]]; for (const s of ['L', 'R']){ const a = R['arm' + s], l = R['leg' + s]; J.push(['sh' + s, a.sh], ['el' + s, a.el], ['wr' + s, a.wr], ['hip' + s, l.hip], ['knee' + s, l.knee], ['ank' + s, l.ank]); }
   const every = new Map(); if (all){ for (const n of ['hips', 'waist', 'torso', 'chest', 'head', 'skirt']) every.set(n, R[n]); for (const s of ['L', 'R']){ for (const k of ['arm', 'leg']) for (const [n, o] of Object.entries(R[k + s])) if (o && o.isObject3D) every.set(`${k}${s}.${n}`, o); for (const [n, o] of Object.entries(R['arm' + s].wr.userData.bodyFingers || {})) every.set(n, o); }
     for (const [n, o] of Object.entries(p.vis.userData.bodyHelpers || {})) every.set(n, o); p.vis.traverse(o => { for (const [n, g] of Object.entries(o.userData.faceJoints || {})) if (!every.has(n)) every.set(n, g); }); }
   const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };

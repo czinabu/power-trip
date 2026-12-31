@@ -47,6 +47,20 @@ def mirror(P):
     """The point across from each point."""
     return cKDTree(P).query(P * [-1, 1, 1])[1]
 
+def lines(B, Vm, Vw):
+    """The lines that carry his skin (BONES in rig_c.py), where they lie in her: for every bone a list of pairs of points. Vm, Vw: his cage and hers"""
+    import rig_c; out = []
+    for n, h, t, _ in B:
+        b, side = (n[:-2], [1 if n[-1] == 'L' else -1, 1, 1]) if n[-2:] in ('.L', '.R') else (n, None); L = []; h, t = np.array(h, float), np.array(t, float)
+        for q in rig_c.BONES.get(b, [(0, 1)]):
+            if np.ndim(q) == 1: L.append((h + (t - h) * q[0], h + (t - h) * q[1]))
+            else: a = carry({0: q[0], 1: q[1]}, Vm, Vw); L += [(a[0] * e, a[1] * e) for e in ([side] if side else [[1, 1, 1], [-1, 1, 1]])]
+        out.append(L)
+    return out
+def skull(Vm, Vw):
+    """The slanting plane from under her chin to the base of her skull: above it all goes with the head alone, so a turned head never pulls her face about (SKULL in rig_c.py)."""
+    a = carry({'under': [0, -.15, 1.602], 'nape': [0, .02, 1.602 + .36 * .17]}, Vm, Vw); u, n = a['under'], a['nape']; return dict(under=u[2], rise=(n[2] - u[2]) / (n[1] - u[1]), chin=u[1], ease=.034)
+
 class Woman:
     """Her at the first finer level (42 thousand points), jointed."""
     def __init__(s, base, man, joints, heat=1., own=None):
@@ -54,16 +68,7 @@ class Woman:
         import pose, rig_c
         z, m = np.load(base), np.load(man); s.z = z; s.V, s.F, s.P, s.Q = z['V'], z['F'], z['P1'], z['Q1']; s.Jm = {k: np.array(v) for k, v in (json.load(open(joints)) if isinstance(joints, str) else joints).items()}
         s.J = carry(s.Jm, m['V'], z['V']) if own is None else {k: np.array(v) for k, v in json.load(open(own)).items()}; s.B = pose.bones(s.J); s.names = [b[0] for b in s.B]; s.up = {b[0]: b[3] for b in s.B}; s.i = {n: i for i, n in enumerate(s.names)}
-        s.S = Skin(s.P, s.Q); seg = []; k = m['H'] / 1.85
-        for n, h, t, _ in s.B:
-            b, side = (n[:-2], [1 if n[-1] == 'L' else -1, 1, 1]) if n[-2:] in ('.L', '.R') else (n, None); L = []; h, t = np.array(h, float), np.array(t, float)
-            for q in rig_c.BONES.get(b, [(0, 1)]):
-                if np.ndim(q) == 1: L.append((h + (t - h) * q[0], h + (t - h) * q[1]))
-                else: a = carry({0: q[0], 1: q[1]}, m['V'], z['V']); L += [(a[0] * e, a[1] * e) for e in ([side] if side else [[1, 1, 1], [-1, 1, 1]])]
-            seg.append(L)
-        W = rig_c.carried(s.S, seg, heat); i = mirror(s.P); other = [s.i[n[:-1] + ('R' if n[-1] == 'L' else 'L')] if n[-2:] in ('.L', '.R') else j for j, n in enumerate(s.names)]; W = (W + W[i][:, other]) / 2
-        # above a slanting plane from under her chin to the base of her skull all goes with the head alone, so a turned head never pulls her face about
-        a = carry({'under': [0, -.15, 1.602], 'nape': [0, .02, 1.602 + .36 * .17]}, m['V'], z['V']); k = np.clip((s.P[:, 2] - a['under'][2] - (a['nape'][2] - a['under'][2]) / (a['nape'][1] - a['under'][1]) * (s.P[:, 1] - a['under'][1])) / .034 + 1, 0, 1); k = (k * k * (3 - 2 * k))[:, None]; W = W * (1 - k); W[:, s.i['head']] += k[:, 0]
+        s.S = Skin(s.P, s.Q); W = rig_c.carried(s.S, lines(s.B, m['V'], z['V']), heat); i = mirror(s.P); other = [s.i[n[:-1] + ('R' if n[-1] == 'L' else 'L')] if n[-2:] in ('.L', '.R') else j for j, n in enumerate(s.names)]; W = rig_c.with_head(s.P, (W + W[i][:, other]) / 2, s.i['head'], skull(m['V'], z['V']))
         W = np.clip(W - .02, 0, None); s.W = W / W.sum(1, keepdims=True)
     def weights(s, l):
         return s.W if l == 1 else finer(s.F, s.Q, 1, s.z[f'Q{l}'], l, s.W, s.z[f'P{l}'], s.P)

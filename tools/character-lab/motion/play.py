@@ -2,7 +2,7 @@
 all at this man's size. The hero is drawn in world units and is 2.65 of them tall, so K is about .7: his 8.3 units a second is 5.9 metres a second for a man of 1.85 m."""
 import json
 from man import *
-from capture import frame, KNEE_OUT
+from capture import frame, tilted
 C = np.array([[1., 0, 0], [0, 0, -1], [0, 1, 0]])        # y up, facing +z  ->  z up, facing -y
 
 class Take:
@@ -19,13 +19,14 @@ def hanging(r):
     """How each of his bones must turn from the modelling pose to stand as the hero does with every joint at zero: straight up, limbs hanging, toes ahead."""
     T, down = {}, np.array([0., 0, -1])
     for S, m in (('.L', 1), ('.R', -1)):
-        k = np.array([np.cos(D(KNEE_OUT)), np.sin(D(KNEE_OUT)) * m, 0]); x = np.array([1., 0, 0]); e = np.cross(r.axis('upperarm' + S), r.axis('forearm' + S)); f = r.tail['foot' + S] - r.head['foot' + S]; f = np.array([f[0], f[1], 0]); up = np.array([0, 0, 1.])
+        k = r.knee(S); x = np.array([1., 0, 0]); e, f0 = r.elbow(S); f = r.tail['foot' + S] - r.head['foot' + S]; f = np.array([f[0], f[1], 0]); up = np.array([0, 0, 1.])
         for n in ('thigh', 'shin'): T[n + S] = frame(down, x) @ frame(r.axis(n + S), k).T
-        for n in ('upperarm', 'forearm'): T[n + S] = frame(down, -x) @ frame(r.axis(n + S), e).T
-        T['foot' + S] = T['toes' + S] = frame(np.array([0, -1., 0]), up) @ frame(f, up).T; T['hand' + S] = frame(down, np.array([0, 1., 0])) @ frame(r.axis('hand' + S), r.head['pinky1' + S] - r.head['index1' + S]).T
-    return {n: qfrom(M) for n, M in T.items()}
+        for n, a in (('upperarm', r.axis('upperarm' + S)), ('forearm', f0)): T[n + S] = frame(down, -x) @ frame(a, e).T
+        T['foot' + S] = T['toes' + S] = frame(np.array([0, -1., 0]), up) @ frame(f, up).T; T['hand' + S] = tilted(down, T['forearm' + S] @ r.axis('forearm' + S)) @ frame(down, np.array([0, 1., 0])) @ frame(r.axis('hand' + S), r.head['pinky1' + S] - r.head['index1' + S]).T
+    return r.apart({n: qfrom(M) for n, M in T.items()}, [0, -1., 0])
 
 SIDE = {'.L': 'L', '.R': 'R'}
+GIRDLE = .26743                                         # the hero's collarbone in the game's units: a shorter one turns as far as his, and does not swing her shoulders about
 def slerp(a, b, k): return qmul(a, qpow(qmul(qinv(a), b), k))
 def onto(r, t, hold_l='easy', hold_r='grip'):
     """A take on him: joint turns, hips' path (his body stays over the origin), K, and where the blades are."""
@@ -38,7 +39,7 @@ def onto(r, t, hold_l='easy', hold_r='grip'):
     leg = lambda a, b, c: np.linalg.norm(a - b, axis=-1) + np.linalg.norm(b - c, axis=-1); K = leg(r.head['thigh.L'], r.head['shin.L'], r.head['foot.L']) / leg(t.at('hipL'), t.at('kneeL'), t.at('ankL')).mean()
     # shoulders: the girdle moves the hero's shoulder joints about on his chest; his collarbones turn to follow
     for S, s in SIDE.items():
-        at = qrot(qinv(t.turn('chest')), t.at('sh' + s) - t.at('chest')); rest = np.array([.288 * 1.18 * (1 if S == '.L' else -1), 0, .32 * 1.18]); d = r.head['upperarm' + S] - r.head['clavicle' + S]; to = d + (at - rest) * K; R['clavicle' + S] = qmul(R['chest'], between(np.broadcast_to(unit(d), to.shape), unit(to)))
+        at = qrot(qinv(t.turn('chest')), t.at('sh' + s) - t.at('chest')); rest = np.array([.288 * 1.18 * (1 if S == '.L' else -1), 0, .32 * 1.18]); d = r.head['upperarm' + S] - r.head['clavicle' + S]; to = d + (at - rest) * np.linalg.norm(d) / GIRDLE; R['clavicle' + S] = qmul(R['chest'], between(np.broadcast_to(unit(d), to.shape), unit(to)))
     # the hips as high as the hero's for legs of this length, then the feet put exactly where his were
     mid = (t.at('hipL') + t.at('hipR')) / 2 * K; foot = r.head['foot.L'][2] - r.P[:, 2].min(); mid = mid + np.array([0, 0, foot - .1 * 1.18 * K]); root = mid + qrot(R['hips'], r.head['hips'] - (r.head['thigh.L'] + r.head['thigh.R']) / 2)
     return R, root, K
@@ -51,9 +52,9 @@ def solve(r, t, R, root, K):
 
 # THE SABER. In the game the hilt turns freely in the hero's fist; a real hand goes with it, so his hand is turned to hold the hilt, as far as a
 # wrist can go, and the blade follows the hand
-FIST = dict(along=.092, palm=.037)                      # the middle of a closed hand, from the wrist (metres)
+FIST = dict(along=.092, palm=.037, hand=.1085)          # the middle of a closed hand, from the wrist (metres), in a hand this long to its middle knuckle
 HILT, BLADE = (-.19, .11), 1.08                         # the hilt's two ends from the middle of his right fist, and the blade's length
-def fist(r, S): a, c, p = palm(r, S); return a * FIST['along'] + p * FIST['palm']
+def fist(r, S): a, c, p = palm(r, S); return (a * FIST['along'] + p * FIST['palm']) * np.linalg.norm(r.head['middle1' + S] - r.head['hand' + S]) / FIST['hand']
 def soft(x, most): return np.sign(x) * np.where(np.abs(x) < most * .6, np.abs(x), most * (.6 + .4 * np.tanh((np.abs(x) - most * .6) / (most * .4))))
 def wrist(r, R, S, flex=62, side=(28, 42)):
     """The hand brought back to where a wrist can hold it: bent to the palm or back, to the thumb or to the little finger; its roll goes into the forearm."""

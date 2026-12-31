@@ -28,6 +28,7 @@ export const HAND_WORDS = {
   cable: { jedi: 'HOOK THE CABLE', mando: 'HOOK THE CABLE', trooper: 'HOOK THE CABLE' },
   heave: { jedi: 'HEAVE', mando: 'HEAVE', trooper: 'HEAVE' },   // (the walker's cable, as its foot comes up: CABLE)
   cinch: { jedi: 'PULL IT TIGHT', mando: 'PULL IT TIGHT', trooper: 'PULL IT TIGHT' },
+  fuelfeed: { jedi: 'OPEN THE FEED', mando: 'OPEN THE FEED', trooper: 'OPEN THE FEED' },   // (her engines: data/jakku-quests.js)
   charge: { jedi: 'SET THE CHARGE', mando: 'SET THE CHARGE', trooper: 'SET THE CHARGE' },
   fix: { jedi: 'FREE IT', mando: 'FIX IT', trooper: 'FIX IT' },
   up: { jedi: 'GET HIM UP', mando: 'GET HIM UP', trooper: 'GET HIM UP' },

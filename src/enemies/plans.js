@@ -106,8 +106,9 @@ function fits(S, h, L){
   if (L.some(duellist)) return null;   // (a duellist on his way: the duel comes first)
   const out = [], lead = L.filter(big).filter(e => able(e)).sort((a, b) => cost(b) - cost(a) || flat(at0(a), hp) - flat(at0(b), hp))[0];
   if (lead && others.length >= 3) out.push({ id: 'wedge', key: [lead], w: 'w' });
-  const K = PLANS.pin, guns = L.filter(gun), post = guns.filter(e => able(e, true) && flat(at0(e), hp) > K.keep[0] && flat(at0(e), hp) < K.keep[1] && !segBlockedTall(at0(e).x, at0(e).z, hp.x, hp.z, hp.y + 1.35));
-  if (post.length >= K.guns && L.some(blade)) out.push({ id: 'pin', key: post.sort((a, b) => flat(at0(a), hp) - flat(at0(b), hp)).slice(0, K.guns), w: 'p' });
+  const K = PLANS.pin, guns = L.filter(gun), post = guns.filter(e => able(e, true) && flat(at0(e), hp) > K.near && flat(at0(e), hp) < K.keep[1] && !segBlockedTall(at0(e).x, at0(e).z, hp.x, hp.z, hp.y + 1.35));
+  const close = (e) => flat(at0(e), hp) < K.keep[0] ? 1 : 0;
+  if (post.length >= K.guns && L.some(blade)) out.push({ id: 'pin', key: post.sort((a, b) => close(a) - close(b) || flat(at0(a), hp) - flat(at0(b), hp)).slice(0, K.guns), w: 'p' });
   if (guns.length >= PLANS.hold.least && L.every(e => gun(e) || e.t.officer || e.t.fly || e.t.sniper || e.t.grenade)) out.push({ id: 'hold', key: [], w: 'h' });
   return out.find(p => p.id !== S.last) || out[0] || null;   // (in that order, but not the same one twice running if another would do)
 }

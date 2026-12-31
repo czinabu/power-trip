@@ -34,6 +34,7 @@ export const PLANS = {
   pin: {
     guns: 2, side: 1.75,    // how many of them kneel · rad round you from the guns that the blades come in at
     keep: [5, 15],          // m from you a gunner can be to plant himself: nearer or further, somebody else is asked
+    near: 3.6,              // ...unless there is nobody else: then one this close will do. (He stays there, and they would never plan anything)
     hurt: 0.35,             // a gunner who has lost this share of his health to you since the call counts as dropped (his own bolt, sent home)
   },
   wedge: {

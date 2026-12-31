@@ -48,7 +48,7 @@ import { stepAir, airLegs, airTip, airTurn, landDepth, landCurve, landStride } f
 import { STRIDE_FEEL, JUMPS } from '../data/strides.js';
 import { MOCAP_ON, mocapCut } from './anim/mocap.js';
 import { footingLegs, releaseFooting, restLocal } from './anim/footing.js';
-import { plantFeet, restingOut } from './anim/jedi-feet.js';
+import { plantFeet, restingOut, refoot } from './anim/jedi-feet.js';
 import { CUT_FEET, leapSpan } from '../data/cut-feet.js';
 import { runningCut } from './anim/cut-stride.js';
 import { easePose, runArms, easeAmount, atEase, relaxed, flourishReset, flourishApply } from './anim/ease.js';
@@ -514,7 +514,10 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
     const lsp = land * (landingStyle().splay || 0);
     const splay = [-POSE.splay * hold - lsp, POSE.splay * hold + lsp];
     // moving: the planted-foot gait (anim/gait.js); the two blend by speed
-    const w = cutRun ? 0 : GS.w; player._feetRun = !!cutRun;
+    // (stopping hard, a Jedi's stand has them at once: it goes on from just where they are, and the fading stride would only drag them back)
+    const hard = !isGunner() && W.b > 0.3 && (!player._steered || GS.w < 0.9), w = cutRun || hard ? 0 : GS.w; player._feetRun = GS.w > 0 && !(w > 0);
+    if (hard && player._feetMix > 0) refoot(R);   // (from where both of them together had them)
+    player._feetMix = w;
     let gaitA = null;
     if (w > 0){
       // a guard walk's feet keep to the stance's tracks: where the footing would stand them, less the plain hip line

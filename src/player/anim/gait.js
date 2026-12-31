@@ -70,6 +70,8 @@ export function advanceGait(dt, speed, style, cut = null){
   // (a hard start is at full speed in two frames and a hard stop at none in four: the legs take a beat to fall into the
   // stride, and to come out of it)
   g.w = clamp(smooth(GAIT.blendFrom, GAIT.blendTo, speed), (g.w || 0) - dt * (GAIT.blendOut + (W ? W.b * GAIT.brakeOut : 0)), (g.w || 0) + dt * GAIT.blendIn);
+  // (stopping, a foot kicked up behind him stays up there for the stand to take over: it isn't let down as the stride fades)
+  g.up = Math.max(g.w, (g.up || 0) - dt * GAIT.liftOut);
   player.runPhase = g.cyc * TAU - Math.PI / 2;
   return g;
 }
@@ -108,6 +110,7 @@ export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0
   // that comes down stays where it came down and the other eases onto the stride
   const fresh = !g.carry && g.w > 0.5; if (fresh) g.inT = 1;
   const carry = g.carry || (g.carry = [new THREE.Vector3(), new THREE.Vector3()]), paths = g.paths || (g.paths = [null, null]), ck = Math.exp(-(g.dt || 0) * GAIT.carryRate);
+  const last = g.last || (g.last = [0, 1].map(() => ({ p: -1, at: new THREE.Vector3() })));   // where in its cycle each foot was a frame ago, and in the world
   [0, 0.5].forEach((off, i) => {                // left foot, then right half a cycle later
     const side = i === 0 ? -1 : 1;
     const p = (g.cyc + off) % 1, d = g.dutyF[i], swing = p >= d, u = swing ? (p - d) / (1 - d) : p / d, SR = 2 * g.step / SCALE;
@@ -117,7 +120,7 @@ export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0
     let s = f.s, lift = f.h, toe = f.toe, roll = f.roll;
     if (rev > 0.001){ const b = strideFoot(g.mc, i, (d - p + 1) % 1, SR, _r); s = lerp(s, -b.s, rev); lift = lerp(lift, b.h, rev); toe = lerp(toe, b.toe, rev); roll = lerp(roll, b.roll, rev); }
     if (swing) lift *= 1 + (g.lift - 1) * 0.6 * Math.sin(Math.PI * u);   // (a form's own knee lift)
-    lift *= g.w * g.mcLift; toe *= 0.4 + 0.6 * g.mcLift; roll *= g.w * g.mcLift;
+    lift *= g.up * g.mcLift; toe *= 0.4 + 0.6 * g.mcLift; roll *= g.up * g.mcLift;
     // the path point in the hero group's frame, then into the (leaning) body's frame. The feet run on their own tracks either
     // side of the hips, which turn with them
     const lat = DIM.hipX * side + f.x * (1 - (g.side || 0) * 0.6);
@@ -134,6 +137,8 @@ export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0
     _p.add(c);
     if (!swing){
       // touch down: lock this spot in the world and hold it for the whole stance
+      // (slowing down a foot has more of each stride on the floor: one only just off it is put back where it was)
+      if (!locks[i] && last[i].p >= 0 && p >= last[i].p){ locks[i] = last[i].at.clone(); locks[i].y = floorAt(locks[i].x, locks[i].z, i); }
       if (!locks[i]){ locks[i] = _p.clone().applyMatrix4(vis.matrixWorld); locks[i].y = floorAt(locks[i].x, locks[i].z, i); const sp = Math.hypot(player.moveVel.x, player.moveVel.z); footDust(locks[i], G.gt - (player.leapDown ?? -9) < 0.8 ? Math.min(sp, 2) : sp, 1, Math.atan2(player.moveVel.x, player.moveVel.z)); }   // a puff of the floor's dust (fx/footdust.js); in the cloud of a Force landing (fx/leap-fx.js) only the print
       else floorAt(locks[i].x, locks[i].z, i);
       // (the body whipped round over a planted foot: past what the leg can reach the foot gives, rather than the hip turning out)
@@ -159,6 +164,7 @@ export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0
       _q.copy(_p).applyMatrix4(vis.matrixWorld);
       _p.y += (floorAt(_q.x, _q.z, i) - floor) / SCALE;
     }
+    last[i].p = p; last[i].at.copy(_p).applyMatrix4(vis.matrixWorld);
     _h.copy(_p).applyMatrix4(_hinv);   // into the pelvis' frame, from its hip joint
     out.push(solveLeg(_h.z, _h.y + 0.06, _h.x - DIM.hipX * side, toe - lean - R.hips.rotation.x));
   });
@@ -217,7 +223,7 @@ export function gaitPhase(i, t, air){
 }
 
 /* Drop the stance locks (the gait isn't driving the legs). */
-export function releaseGait(g){ if (g) g.locks = g.paths = g.carry = g.offs = null; }
+export function releaseGait(g){ if (!g) return; g.locks = g.paths = g.carry = g.offs = null; if (g.last) g.last[0].p = g.last[1].p = -1; }
 
 /* SOFT KNEES — a two-bone leg's knee turns infinitely fast as the leg comes straight, so a foot reaching the end of its
    stride snapped the knee locked in one frame and unlocked in the next. The last LEG_SOFT of the reach is eased onto

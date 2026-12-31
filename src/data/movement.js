@@ -100,6 +100,7 @@ export const GAIT = {
   step: [0.5, 0.145, 2.0],  // the step he starts from (m); the strides themselves are data/strides.js
   blendFrom: 0.15, blendTo: 1.1,   // below `blendFrom` m/s the stance footwork owns the legs; above `blendTo` the gait does
   blendIn: 9, blendOut: 9,  // ...and at most this much of it is taken up, or let go, a second
+  liftOut: 2.5,             // ...how high the feet are carried goes more slowly (per second)
   unstick: 30, unstickLift: 0.1,   // a planted foot pulled past lockSlip lifts this far (rig units), this quickly (/s)
   brakeOut: 26,             // (let go this much quicker in a hard stop: the braking step wants the feet at once)
   pathJump: 0.3,            // the stride's path moving further than this in a frame (rig units: thrown the other way mid-stride)...

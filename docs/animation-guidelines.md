@@ -288,6 +288,8 @@ the form's masters do: what the feet do, what the blade is for, and how he ends.
 - A duel step stays on its feet and keeps facing the foe: no somersault, no back turned, over in a third of a second (Shii-Cho's
   turn, Shien's Spin Advance and Ataru's tumbles are the exceptions, and are what those forms are). A dash may do anything.
 - Turns are whole by the end, sideways moves are written going right, and a move on the ground ends with `foot: 1`.
+- Along the floor one turn is enough: a second one has a sixth of a second to itself and reads as a blur. Two are for the second
+  jumps and the flips out of the guard, where he is off the ground for longer.
 - Soresu's guard is really up through its duel steps, so there the block holds the blade and only the body is keyed.
 
 | Form | Double jump | Dash forward / side / back |
@@ -305,7 +307,29 @@ the form's masters do: what the feet do, what the blade is for, and how he ends.
 | Jar'Kai | the Wings: a ball behind crossed blades, burst open | dart, arms folded / two-bladed whirl / back flip, blades spread |
 
 Film and measure them with `node tools/shots/acro-film.mjs <out> [forms] [moves]` (boots under the floor, joints and
-elbows that jump; also cuts and slams pressed mid-move, the saber holstered, and the other grips).
+elbows that jump; also cuts and slams pressed mid-move, the saber holstered, and the other grips). On the new body, from
+several sides and with the floor's dust: `node tools/shots/dash-film.mjs`.
+
+**What the keys don't have to say.** The keys give the shape; five layers give it a body, on every form alike. All of them are
+the pose and nothing else, kept on `player`, so an ally or a partner has his own.
+
+- **The boots** (`src/player/anim/dash-feet.js`, numbers `src/data/dash-feet.js`). The game slides him over the floor as fast
+  as it likes, so each boot has a life of its own in the world: it pushes (stays put while the heel rolls up and the leg goes
+  long), is carried (in the keys' shape, or low over the floor in a step) and lands where he will be. A boot starts from where
+  it was and at the speed it was swinging, never flies backwards over the floor, and is put where the leg can reach it, or the
+  hips come down. Out of a run the lower boot pushes, and a move whose keys start on the other foot is mirrored (`wrongFoot`).
+  Held on, he runs out of it on the foot that is down; let go, he skids, and the stand takes both boots from where they are.
+- **The weight** (`dash-weight.js`). He is shown leaving the mark a moment behind where the game has him, and his trunk swings
+  against the push and the landing. A flip out of the guard has his knees give and drive him off the floor the same way.
+- **The turn** (`turning.js`). Off the floor he turns about his real centre of weight and faster curled up than laid out. So a
+  key says how far round he is by the end and what shape he is in, and never the speed in between. A turn cut short by the next
+  move goes on round (`left`, `p0` on the flip), it doesn't unwind.
+- **Boots on the wall** (`wall-push.js`) as he kicks off it.
+- **The blade kept out of him** (`bladeclear.js`): a move that whips it past his legs is held off them.
+
+If a boot jumps, look at who has the feet at that moment: the stride (`gait.js`), the stand (`jedi-feet.js`), the move
+(`dash-feet.js`), or `inertia.js` blending two of them. A hand-over must start from where the boot was last seen (`noteFeet`,
+`refoot`, `takeFeet`), never from where the next owner would have had it.
 
 **Everything else he does off the ground** is keyed the same way, one of each per form, in `src/data/leaps.js`: the flip
 out of a raised guard (forward, side, back), the kick off a wall (back off one he faces, forward off one he runs along),
@@ -314,6 +338,7 @@ he is in the air, so `src/player/anim/stages.js` reads how far through them he i
 his climb, his height over the floor). Rules they keep:
 
 - The flip out of the guard is down at about 0.76 of its length, so its turns are done and `foot: 1` is set by then.
+- Ataru's flip over a foe (`over`) has the whole way worked out beforehand, so it is one laid somersault, eyes on the foe.
 - The jump attack touches down at 0.55, whatever the height; `up` is its longer wind-up off the ground, the only one with
   time for a somersault. Its landing gives way as soon as he walks, cuts or blocks.
 - A cut, a block or a power in the air takes the body back from the Force leap and the plain jump.

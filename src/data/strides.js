@@ -110,8 +110,8 @@ export const STRIDE_FEEL = {
   // STOPPING: he is stood still in a few hundredths of a second, so the body does the braking after it: sat back against the
   // way he was going, hips down over the leading foot, then up into the stance
   // m/s shed for any of it and for all of it; how fast it comes on and goes (/s) and how long it holds (s); the hips down (rig
-  // units), the lean back (rad); the leading foot thrown out ahead to catch him and the other left behind (m), and how quick that step is (s)
-  brake: { from: 3.2, full: 7, hit: 30, ease: 5, hold: 0.1, sit: 0.15, back: 0.27, ahead: 0.36, behind: 0.2, step: 0.1 },
+  // units), the lean back (rad); the leading foot thrown out ahead to catch him and the other left behind (m), and how quick that step is (s, or as long as a foot far behind needs at `swing` m/s)
+  brake: { from: 3.2, full: 7, hit: 30, ease: 5, hold: 0.1, sit: 0.15, back: 0.27, ahead: 0.36, behind: 0.2, step: 0.1, swing: 8 },
   // SETTING OFF: pitched out over the driving leg, low, and up into the stride as he reaches his speed
   start: { from: 3, full: 7, hit: 18, ease: 4.2, sit: 0.07, lean: 0.17 },
   // TURNING: leant into the curve by the pull of it (m/s² across him)

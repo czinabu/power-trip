@@ -133,32 +133,46 @@ const round = (x, z, a) => [x * Math.cos(a) + z * Math.sin(a), z * Math.cos(a) -
 /* THE FEET TAKEN OVER from a stride or a landing, where they were last SEEN: on its ball, one stays there with its heel up;
    in the air, one finishes its step; both in the air, the lower one is put straight down */
 // (every figure's own: a Jedi the game plays beside you stands on this same code, player/stand-in.js)
-const seen = () => player._feetSeen || (player._feetSeen = { t: -1, feet: [0, 1].map(() => ({ at: new THREE.Vector3(), yaw: 0, q: 0 })) });
+const seen = () => player._feetSeen || (player._feetSeen = { t: -1, feet: [0, 1].map(() => ({ at: new THREE.Vector3(), v: new THREE.Vector3(), goes: false, yaw: 0, q: 0 })) });
 export function noteFeet(R){
-  const N = seen(); N.t = G.gt;
+  const N = seen(), dt = G.gt - N.t; N.t = G.gt;
   [R.legL, R.legR].forEach((leg, i) => {
     leg.ank.updateWorldMatrix(true, false); const o = N.feet[i], e = leg.ank.matrixWorld;
-    o.at.setFromMatrixPosition(e); _v.setFromMatrixColumn(e, 2).normalize(); o.yaw = Math.atan2(_v.x, _v.z); o.q = -Math.asin(clamp(_v.y, -1, 1));
+    if (dt > 1e-4){ _v.setFromMatrixPosition(e); o.goes = dt < 0.06 && o.v.subVectors(_v, o.at).divideScalar(dt).lengthSq() < 1600; }   // (and how fast it was going)
+    o.at.setFromMatrixPosition(e); footLies(e, o);
   });
+}
+/* the way a boot points along the floor and how far its toes are down, read off its matrix: also past the upright, the sole up
+   behind him in a run, where the toes themselves point back */
+export function footLies(m, out){
+  const e = m.elements, up = 1 / Math.hypot(e[4], e[5], e[6]), on = 1 / Math.hypot(e[8], e[9], e[10]), c = e[5] * up, s = -e[9] * on;
+  out.yaw = Math.atan2(e[8] * on * c + e[4] * up * s, e[10] * on * c + e[6] * up * s); out.q = Math.atan2(s, c);
+  return out;
 }
 function pickUp(R){
   const N = seen(); if (Math.abs(G.gt - N.t) > 0.06 || N.feet.some(o => Math.hypot(o.at.x - player.group.position.x, o.at.z - player.group.position.z) > 2.2)) noteFeet(R);
   const feet = N.feet.map((o, i) => {
     const q = clamp(o.q, -0.6, 0.9), f = { at: o.at.clone(), yaw: o.yaw, q, step: null }, up = q > 0 ? BALL * S * Math.sin(q) : 0, floor = floorAt(o.at.x, o.at.z, i);
-    if (o.at.y - up > floor + 0.05 * S) lift(f, { dur: player._weight && player._weight.bw > 0.4 ? STRIDE_FEEL.brake.step : FOOTING.stepTime });
+    if (o.at.y - up > floor + 0.05 * S){   // (from just how it hangs, the heel kicked up or not)
+      f.q = clamp(o.q, -0.6, 2.2); ankle(f, f.q, _v).sub(f.at); f.at.sub(_v);
+      const B = STRIDE_FEEL.brake, far = Math.hypot(o.at.x - player.group.position.x, o.at.z - player.group.position.z) + B.ahead;
+      lift(f, { dur: player._weight && player._weight.bw > 0.4 ? clamp(far / B.swing, B.step, 0.2) : FOOTING.stepTime });
+    }
     else { const k = q > 0 ? BALL * S * (1 - Math.cos(q)) : 0; f.at.set(o.at.x - Math.sin(f.yaw) * k, floor, o.at.z - Math.cos(f.yaw) * k); }
     return f;
   });
   if (feet[0].step && feet[1].step){ const i = feet[0].at.y < feet[1].at.y ? 0 : 1; drop(feet[i], i); }
   return feet;
 }
-/* the feet as they stand or hang right now, for a move that takes them on (anim/dash-feet.js): `air` = not on the floor */
+/* ...taken over again by a stand that shared them with the stride until now: it goes on from where they were seen, not from where it had them itself */
+export function refoot(R){ const F = player._footing; if (F && F.jedi && !F.dash) F.feet = pickUp(R); }
+/* the feet as they stand or hang right now, for a move that takes them on (anim/dash-feet.js): `air` = not on the floor, `v` = how fast one is swinging, if that is known, and `aq` how it is held on the leg, out of another such move */
 export function takeFeet(R){
   const F = player._footing;
-  if (F && F.jedi) return F.feet.map(f => ({ at: f.at.clone(), yaw: f.yaw, q: f.q, step: null, air: !!(f.step || f.air) }));
+  if (F && F.jedi){ const D = player._dash, on = D && !D.over && D.F === F; return F.feet.map((f, i) => { const air = !!(f.step || f.air); return { at: f.at.clone(), yaw: f.yaw, q: f.q, step: null, air, v: on && air ? D.a[i].v.clone() : null, aq: on && air ? D.a[i].aq.clone() : null }; }); }
   const N = seen(); if (Math.abs(G.gt - N.t) > 0.06) noteFeet(R);
   return N.feet.map((o, i) => {
-    const f = { at: o.at.clone(), yaw: o.yaw, q: clamp(o.q, -0.6, 1.2), step: null, air: false };
+    const f = { at: o.at.clone(), yaw: o.yaw, q: clamp(o.q, -0.6, 2.2), step: null, air: false, v: o.goes ? o.v.clone() : null };
     ankle(f, f.q, _v).sub(f.at); f.at.sub(_v);
     const floor = floorAt(f.at.x, f.at.z, i); if (f.at.y > floor + 0.06 * S) f.air = true; else f.at.y = floor;
     return f;

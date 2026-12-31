@@ -17,6 +17,7 @@ import { stepCloth } from '../player/model/cloth.js';
 import { blink, holdHands, express } from '../player/model/life.js';
 import { wearFace } from '../player/anim/acting.js';
 import { footDust } from '../fx/footdust.js';
+import { billowsLive } from '../fx/billows.js';
 import { lookOf, loadPicks, disposeTree } from '../player/mesh.js';
 import { wornPicks } from '../data/customize.js';
 import { packPicks } from '../game/pack.js';
@@ -229,7 +230,7 @@ function stepPartner(P, dt){
   puppet.group.visible = show;
   mate.here = show && G.mode === 'play' && P.world === here;
   if (P.tag) P.tag.style.display = show && tagHere ? 'block' : 'none';
-  updatePartnerFx(P.fx, dt, puppet.group, show, puppet);
+  updatePartnerFx(P.fx, dt, puppet.group, show, puppet, mate.vel);
   downMarks(P, show && tagHere);
   if (!show){ stepPartnerBike(P, false, dt); return; }
   const g = puppet.group;
@@ -297,7 +298,8 @@ const infoOf = (P) => ({ slot: P.slot, shown: P.puppet.group.visible, here: P.ma
   dn: P.dn, ring: !!(P.ring && P.ring.visible), chip: !!(P.chip && P.chip.style.display !== 'none'),
   armR: P.puppet.rig ? P.puppet.rig.armR.sh.quaternion.toArray().map(n => +n.toFixed(3)) : null,
   hunters: enemies.filter(e => !e.dead && e.hero === P.mate).length,
-  lit: P.puppet._litBits ?? null });   // their saber (1) and Darksaber (2) lit, as their pose says (net/pose.js)
+  lit: P.puppet._litBits ?? null,   // their saber (1) and Darksaber (2) lit, as their pose says (net/pose.js)
+  moved: P.fx.moves ? P.fx.moves.seen : 0, dust: billowsLive() });   // the last push or landing of theirs drawn here (net/partner-moves.js), and the puffs of dust in the air
 export const partnerRide = () => { const P = first(); return P && P.rb || P.own || null; };   // their word of their speeder (net/partner-bike.js)
 export const partnerInfo = () => {
   const P = first();

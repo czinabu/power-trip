@@ -592,4 +592,18 @@ The Citadel at night, with the nine asleep behind a door in the stands (`data/tw
 
 Nobody forgives anybody, there is no choice, and it teaches nothing. What later chapters must agree with: he goes down to meet the Jedi and has Vael chained before the throne, so that they come to him and not to the children (the Jedi's VAEL'S CHAINS); a road behind the Citadel goes down to an old landing field, and Six is to take all nine down it; "Don't wait for me. Not for one night." And he knocks on their door, which he has never done.
 
-Test: `npm run smoke:twenty-seven`, which also checks the last page there is; the next chapter's test takes that over. The later chapters' tests go on from a saved run (`tools/six-page.mjs`, `K.resume`) and don't play everything before them.
+Test: `npm run smoke:twenty-seven`. The later chapters' tests go on from a saved run (`tools/six-page.mjs`, `K.resume`) and don't play everything before them.
+
+### Chapter 15: The Middle of the Road (`wall: back`)
+
+The road behind the Citadel, with One's people in the ditch on one side and General Kast's on the other, and orders on both that nobody leaves (`data/middle-road.js`, `game/middle-road.js`, `world/arenas/recuts/middle-road.js`). Each takes the children for the other's.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The wrecks | say when, and the nine walk to the next one two by two. A ditch lights up, then fires: be on that side of them. Nobody there and they go down in the road; three times on one stretch and they run back. From the third stretch it is both sides at once, and F tears up a plate that stands on the side you don't. One's guards come after them at the second wreck and the fourth | `FIRE`, `GUARDS`, `ROADFIRE_KIND` |
+| The last of it | no more wrecks. They can only see your blade: put it out, light the lamp, and walk with all nine round you. The shooting goes wide, and stops. Light the blade again and it comes back | `LAMP`, `ROADLAMP_KIND`, `roadkast` |
+| The old field | ten names on the seats. The storm stops (`shared.stormStill`) | `ROADFIELD_KIND`, `roadend` |
+
+The soldiers are `fx/crowd.js`, and nobody in the ditches can be hurt. There is no choice in it. What later chapters must agree with: Kast let them by and was asked to write it down; One could have given the word and didn't; the nine (with Tove and the clerk) are aboard on the old field with the lamp in the window; nobody there knows if Vexis is dead; One means to sit in the chair and send for the nine; Six said "before the oil goes".
+
+Test: `npm run smoke:middle-road`, which also checks the last page there is; the next chapter's test takes that over.

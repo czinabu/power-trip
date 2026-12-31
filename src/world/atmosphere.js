@@ -181,7 +181,7 @@ export function updateAtmosphere(dt){
   let fill = A.base.fill * (1 + ((b.fill ?? 1) - 1) * A.p);
   let skyK = 1 + ((b.sky ?? 1) - 1) * A.p, bolt = 0;
   // lightning: a double flicker that lights the whole field, more often as the fight climbs
-  if (T.storm){
+  if (T.storm && !shared.stormStill){   // (stormStill: it has stopped, game/middle-road.js)
     A.nextBolt -= dt * (1 + A.p * (T.storm.ramp ?? 1.5));
     if (A.nextBolt <= 0){
       A.bolt = 0.38; A.nextBolt = rand(T.storm.every[0], T.storm.every[1]);

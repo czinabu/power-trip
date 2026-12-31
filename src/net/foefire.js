@@ -19,6 +19,7 @@ import { throwGrenade, grenades, grenadeHurt, grenadeKnock, grenadeCatches } fro
 import { staggerEnemy } from '../enemies/damage.js';
 import { endLunge, paintLungeLine } from '../enemies/tactics.js';
 import { gearSeen } from '../enemies/beskar.js';
+import { castSeen, castLands } from '../enemies/foe-cast.js';
 import { updateAimLine } from '../enemies/specials.js';
 import { catchCut } from '../enemies/cut-reach.js';
 import { addPosture, drainBreath, netGuardHit, skilled, parriedBlade } from '../enemies/duel.js';
@@ -325,6 +326,12 @@ on('aim', (m) => {
 // a named Mandalorian's gun or gadget comes up, goes off and is put away (enemies/beskar.js): its picture here, its bolts and blows as any foe's
 hooks.gear = (e, id, on, x) => { if (asHost()) send({ t: 'gear', n: e.nid, i: id, o: on, x: x || 0 }); };
 on('gear', (m) => { const e = asGuest() && puppetOf(m.n); if (e) gearSeen(e, m.i, m.o, m.x || null); });
+// a duellist's push or pull (enemies/foe-cast.js): the picture for everybody, and what it does for the hero it is on
+hooks.cast = (e, id, on) => { if (asHost()) send({ t: 'fcast', n: e.nid, i: id, o: on }); };
+on('fcast', (m) => { const e = asGuest() && puppetOf(m.n); if (e) castSeen(e, m.i, m.o); });
+hooks.castOn = (e, id, dmg, lv, most, x, z, to) => { if (asHost()) sendTo(to.slot || guestSlots()[0], { t: 'fcaston', n: e.nid, i: id, d: r2(dmg), l: lv, m: r2(most), x: r2(x), z: r2(z) }); };
+on('fcaston', (m) => { const e = asGuest() && puppetOf(m.n); if (e && castLands(e, m.i, m.d, m.l, m.m, m.x, m.z) === 'hit') send({ t: 'fcastgot', n: m.n }); });
+on('fcastgot', (m) => { const e = net.role === 'host' && enemies.find(o => o.nid === m.n); if (e && e.cst) e.cst.hit = true; });
 hooks.lunge = (e, pos, ry, len, locked, k) => {
   if (!asHost() || !due(e, 'netLwAt')) return;
   send({ t: 'lw', n: e.nid, x: r2(pos.x), z: r2(pos.z), y: r2(ry), l: r2(len), k: locked ? 1 : 0, p: r2(k) });

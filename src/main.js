@@ -66,6 +66,7 @@ import { updateLoose } from './world/loose.js';
 import { spawnBoss, damageBoss, bossStagger, updateBoss, updateRings } from './boss/boss.js';
 import { updateFinale, finaleMove, spawnFinale } from './boss/finale.js';
 import { startGear } from './enemies/beskar.js';
+import { startCast } from './enemies/foe-cast.js';
 import { lastBlowNow, lastBlowState } from './boss/last-blow.js';
 import * as VEXIS_ROOM from './boss/vexis-room.js';
 import * as VEXIS_STORM from './boss/vexis-storm.js';
@@ -482,7 +483,7 @@ window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: cl
   startLevel, startWave, spawnEnemy, startTutorial, startMission, skipObjective, startSandbox, sandboxSpawn, sandboxClear, setSandboxKit, sandboxKitAll, missionState, twistState, skipStep, trainingProgress, lessonList, openLessonBoard, spawnBoss, queueSpawn, checkUnlocks, switchStance, setHero,
   strikes: strikesLive, openSkillTree, damageEnemy, damageBoss, updateHud, nextStoreGoal, enemyHpScale, eliteChance, ELITES, cycleQuality, forceBarrier, forceMend, updatePlayer, updateEnemies, updateBolts, fireBolt, endRun, updateFlow, startEndless, startEndlessWave, genEndlessWave, MUTATORS, ENDLESS_POWERS, buyPower, keys, camera, SEE, charFadeState, CHAR_SEE,
   tryAttack, castGesture, saberThrow, forcePush, forceSlam, forceRepulse, stance, applySwingDamage, spawnChampion, startWave, bomberExplode, MUSIC, audioInit,
-  spawnBoss, updateBoss, bossStagger, BOSS_CFG, BOSS_MANDO, rings, finaleMove, spawnFinale, foeGear: startGear, lastBlow: lastBlowNow, lastBlowState,
+  spawnBoss, updateBoss, bossStagger, BOSS_CFG, BOSS_MANDO, rings, finaleMove, spawnFinale, foeGear: startGear, foeCast: startCast, lastBlow: lastBlowNow, lastBlowState,
   BOONS, BOON_BY_ID, rollBoons, pickBoon, hurtPlayer, abil, MASTERY_JEDI, MASTERY_MANDO, trainAbility, masteryNext, earnWavePoint,
   FOCUS, focusTier, focusDmgMul, focusRegenMul, addFocus, updateFocus, enemyDmgScale, applySwingDamage,
   hitMarker, spawnBlasterBolt, mandoWeapon, updateBolts, updateHud,
@@ -627,7 +628,8 @@ Object.assign(window.GAME, { sides: { set: (key) => setFoeLook(factionOf(key).lo
 Object.assign(window.GAME, { navRoute, navClearance, spotBlocked, foeType });   // (tests: can a spot be walked to, and how a foe type is dressed here: tools/smoke/zone-ruins.mjs)
 import { PLANS, CALLS } from './data/plans.js';
 import { planNow, planOn, planTarget } from './enemies/plans.js';
-Object.assign(window.GAME, { plans: { PLANS, CALLS, now: planNow, on: planOn, target: planTarget } });   // what a group is up to (enemies/plans.js), for tests
+import { wayTarget } from './enemies/ways.js';
+Object.assign(window.GAME, { plans: { PLANS, CALLS, now: planNow, on: planOn, target: (live, h) => planTarget(live, h) || wayTarget(live, h) } });   // what a group is up to (enemies/plans.js), for tests
 import * as keshData from './data/zone-kesh.js';
 import * as kheldarData from './data/zone-kheldar.js';
 import * as kheldarCon from './data/kheldar-quests.js';
@@ -654,7 +656,8 @@ import * as vorranQuests from './data/vorran-quests.js';
 Object.assign(window.GAME, { vorran: { plan: () => zonePlan(zoneData.vorran), ...vorranData, ...vorranKit, ...vorranQuests, stones: zoneData.vorran.waystones } });
 import * as jakkuData from './data/zone-jakku.js';
 import * as jakkuKit from './world/zones/jakku-kit.js';
-Object.assign(window.GAME, { jakku: { plan: () => zonePlan(zoneData.jakku), ...jakkuData, ...jakkuKit, stones: zoneData.jakku.waystones } });
+import * as jakkuQuests from './data/jakku-quests.js';
+Object.assign(window.GAME, { jakku: { plan: () => zonePlan(zoneData.jakku), ...jakkuData, ...jakkuKit, ...jakkuQuests, stones: zoneData.jakku.waystones } });
 import * as forceLevelData from './data/force-level.js';
 import { lookLevel } from './data/force-grand.js';
 import { trainForm } from './game/upgrades.js';

@@ -21,7 +21,7 @@ export const RAG = {
   // how far a joint turns, radians: the shoulders from the hips, the head over any way and round as he looked, an upper arm and a thigh about their own length
   limits: { trunk: 0.6, neck: 0.75, look: 0.9, arm: 1.4, leg: 0.6, lap: 2.0,
     back: 0.35, reach: 0.7 },   // lap: a thigh up from hanging straight · back, reach: a thigh and an upper arm behind him (share of its length)
-  slack: { from: 0.9, drag: 5, more: 6, fall: 5, until: 2.2 },   // down and this long gone: the limbs settle heavily, no squirming (until: the longest he waits for a foot to come down)
+  slack: { from: 0.9, drag: 5, more: 6, fall: 15, until: 3.2 },   // down and this long gone: the limbs settle heavily, no squirming (fall: m/s² that straightens a leg whose foot is still up · until: the longest he waits for it to come down)
   // a cape on a limp body: how far (radians) a band swings in toward his legs and out from his back, how high (m) it lies over the ground and over
   // the middle of his limbs and his trunk, and how much of the way there it goes each frame
   cape: { in: -0.7, out: 1.2, floor: 0.05, body: 0.12, back: 0.22, ease: 0.18 },

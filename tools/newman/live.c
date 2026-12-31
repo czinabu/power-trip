@@ -181,15 +181,28 @@ void shape(const Cloth *C, const Live *L){
   for (i k = nd; k < nd + L->nw1; k++) N[k] = (v4){ 0, 0, 0, 0 }; for (i k = 0; k < L->nwq; k++){ const i *c = L->wq + k * 4; const v4 m = cross(F[c[2]] - F[c[0]], F[c[3]] - F[c[1]]); N[c[0]] += m; N[c[1]] += m; N[c[2]] += m; N[c[3]] += m; } for (i k = nd; k < nd + L->nw1; k++) N[k] = unit(N[k]);
   for (i k = L->nw1; k < L->nw; k++) sew(L, F, N, s, k);
 }
-/* another cloth is worn over this one (both shaped): what lies beneath that is pressed in under it, and beside its edge it is no higher than cloth can rise from there */
+/* another cloth is worn over this one (both shaped): what lies beneath that is pressed in under it, and beside its edge it is no higher than cloth can rise from there. Each point is held by the nearest point of the other cloth that
+   faces as it does itself (where that lies doubled, the layer turned over is not what holds it) and is no other limb's (a sleeve has nothing to do with his skirt, though it may hang before it); one that lies off to a side of it is let go */
+static inline i holds(const Live *O, const v4 *N, i b, i whose, v4 m){ const i his = O->rm[b] >> 1; return (!his || !whose || his == whose) && dot(N[b], m) > .2f; }
 void tuck(const Live *L, const Live *O){
-  v4 *F = (v4 *)L->space; const v4 *G = (v4 *)O->space, *N = G + O->nd + O->nw; const f gap = O->tuck_[0], far = O->tuck_[2] * O->tuck_[2];
+  const i all = L->nd + L->nw; v4 *F = (v4 *)L->space, *by = F + 2 * all, *to = by + all; const v4 *M = F + all, *G = (v4 *)O->space, *N = G + O->nd + O->nw; const f gap = O->tuck_[0], far = O->tuck_[2]; const i turn = (i)L->now[11];
+  for (i k = 0; k < all; k++) by[k] = to[k] = (v4){ 0, 0, 0, 0 };          /* (how far each is pressed in) */
   for (i k = 0; k < O->nt; k++){
-    const i c = O->tw[k] >> 3, whose = O->tw[k] & 3; f l2; i b = O->tb[c]; if (c < L->nd){ const i a = L->da[c], e = L->da[c + 1]; if (e > a){ const i q = O->tb[L->dn[a + (k + (i)L->now[11]) % (e - a)]]; if (q >= 0 && far2(F[c], G[q]) < far2(F[c], G[b])) b = q; } }      /* (or by where a neighbour is, if that is nearer) */
-    b = O->tb[c] = walk(F[c], G, b, O->da, O->dn, 24, &l2); if (l2 > far) continue; const i m = O->rm[b], his = m >> 1; if (his && whose && his != whose) continue; const v4 D = F[c] - G[b], n = N[b]; f top = -gap - (O->tw[k] & 4 ? O->tuck_[3] : 0);
-    if (m & 1){ v4 q = { 0, 0, 0, 0 }; for (i j = O->da[b]; j < O->da[b + 1]; j++) q += G[O->dn[j]] - G[b]; const f out = -dot(D, unit(q - n * dot(q, n))); if (out > 0) top += O->tuck_[1] * out; }
-    const f h = dot(D, n); if (h > top) F[c] -= n * (h - top);
+    const i c = O->tw[k] >> 3, whose = O->tw[k] & 3; const v4 x = F[c], m = M[c]; i b = O->tb[c]; f l2 = holds(O, N, b, whose, m) ? far2(x, G[b]) : 1e9f;          /* from where it was last, */
+    if (c < L->nd) for (i j = L->da[c]; j < L->da[c + 1]; j++){ const i q = O->tb[L->dn[j]]; if (q < 0) continue; const f e = far2(x, G[q]); if (e < l2 && holds(O, N, q, whose, m)){ l2 = e; b = q; } }          /* from where its neighbours are, */
+    if (!((k + turn) & 31)) for (i q = (k + turn) % 61; q < O->nd; q += 61){ const f e = far2(x, G[q]); if (e < l2 && holds(O, N, q, whose, m)){ l2 = e; b = q; } }          /* and now and then from anywhere, */
+    for (i go = 0; go < 24; go++){ i on = b; for (i j = O->da[b]; j < O->da[b + 1]; j++){ const i q = O->dn[j]; const f e = far2(x, G[q]); if (e < l2 && holds(O, N, q, whose, m)){ l2 = e; on = q; } } if (on == b) break; b = on; }          /* on to whichever neighbour is nearer */
+    O->tb[c] = b; if (l2 > far * far) continue; const v4 D = x - G[b], n = N[b]; const f h = dot(D, n); f top = -gap - (O->tw[k] & 4 ? O->tuck_[3] : 0), much = 1;
+    if (O->rm[b] & 1){ v4 q = { 0, 0, 0, 0 }; for (i j = O->da[b]; j < O->da[b + 1]; j++) q += G[O->dn[j]] - G[b]; const f out = -dot(D, unit(q - n * dot(q, n))); if (out > 0){ top += O->tuck_[1] * out; much = 1 - ease(out, 0, .5f * far); } }
+    else much = 1 - ease(l2 - h * h, 1e-4f, 6e-4f);
+    if (h > top) by[c] = n * ((h - top) * much);
   }
+  for (i go = 0; go < 2; go++){          /* (no sharp step beside what is pressed in: its neighbours go along part of the way) */
+    for (i k = 0; k < O->nt; k++){ const i c = O->tw[k] >> 3; if (c >= L->nd){ to[c] = by[c]; continue; } v4 o = { 0, 0, 0, 0 }; const i a = L->da[c], b = L->da[c + 1]; for (i j = a; j < b; j++) o += by[L->dn[j]]; o *= 1.f / (b - a); to[c] = dot(o, o) > dot(by[c], by[c]) ? o : by[c]; }
+    v4 *t = by; by = to; to = t;
+  }
+  for (i k = 0; k < O->nt; k++){ const i c = O->tw[k] >> 3; F[c] -= by[c]; }
+  press(L, F, M, 0, L->nu);          /* (a strip that is pressed in takes the skirt beneath it along) */
 }
 /* what was shaped goes to who draws it */
 void give(const Cloth *C, const Live *L){

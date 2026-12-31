@@ -8,7 +8,7 @@
 import { coopPair, need } from '../coop-pair.mjs';
 
 const PORT = +(process.env.PEER_PORT || 9057), ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, errors = [];
-const FIVE = ['grunt', 'grunt', 'blaster', 'blaster', 'officer'], LINE = [[-3, 9], [3, 9], [-6, 11], [6, 11], [0, 13]];
+const FIVE = ['grunt', 'grunt', 'blaster', 'blaster', 'officer'], LINE = [[-3, 9], [3, 9], [-6, 11], [6, 11], [0, 13]], BIG = [[0, 9], [-4, 11], [4, 11], [-2, 13], [2, 13]];
 const pair = await coopPair({ port: PORT, errors, missions: ['warcamp', 'gate-yard', 'order66', 'drill'], install: () => {
   const { G, enemies } = GAME;
   // the host: these come at the guest, and nobody else does. (One taken off the field is no officer: his fall would send the rest running)
@@ -79,6 +79,19 @@ const PLAYS = {
     need(await guest.evaluate(() => { const e = C.ids.map(C.foe).find(e => e && !e.dead && e.type === 'officer'); if (e) C.hit(e, 9999); return !!e; }), 'the one with the antenna is gone already'); await until(guest, at('o', 2), 4, 'the guest shutting them down by the one with the antenna'); need(await guest.evaluate(() => C.of('o').every(e => !e.group.userData.eye || !e.group.userData.eye.visible)), 'their eyes are lit on the guest\'s screen'); await until(guest, () => !C.of('o').length, 6, 'them coming back up');
     return 'the guest broke the count, and shut them down';
   }],
+  // the ones they put in front (enemies/ways/front.js, tools/smoke/sides-front.mjs): seen by the guest, and beaten by the guest
+  'choir-front': ['gate-yard', 0, ['mando', 'jedi'], async (spot) => {
+    const { host, guest } = pair; await bring(spot, ['brute', 'grunt', 'grunt', 'blaster', 'blaster'], BIG); await until(guest, () => C.of('v').some(e => e.type === 'brute') && C.of('s').length, 40, 'the brute before the singer on the guest\'s screen');
+    await guest.evaluate(() => { const e = C.of('s')[0]; C.hit(e, e.maxHp * 0.24); }); await until(host, () => ![...C.mine].some(e => e.fronts), 4, 'the guest ending the song, and the brute let go'); return 'the brute before the singer, let go when the guest silences it';
+  }],
+  'turned-front': ['order66', 3, ['trooper', 'mando'], async (spot) => {
+    const { host, guest } = pair; await bring(spot, ['phalanx', 'blaster', 'blaster', 'grunt', 'grunt'], BIG); await until(guest, () => C.of('v').some(e => e.type === 'phalanx') && C.of('k').length, 60, 'one covering behind the shield on the guest\'s screen');
+    await guest.evaluate(() => { const e = C.of('k')[0]; if (e) C.hit(e, e.maxHp * 0.36); }); await until(host, () => ![...C.mine].some(e => e.fronts), 8, 'the shield let go'); return 'behind the shield, on the guest\'s screen';
+  }],
+  'drill-front': ['drill', 1, ['jedi', 'mando'], async (spot) => {
+    const { host, guest } = pair; await bring(spot, ['phalanx', 'blaster', 'blaster', 'blaster', 'grunt'], BIG); await until(guest, () => C.of('v').some(e => e.type === 'phalanx') && C.of('a').length, 40, 'the shield before the rank on the guest\'s screen');
+    await guest.evaluate(() => { const e = C.of('a')[0]; if (e) C.hit(e, 400); }); await until(guest, at('j'), 4, 'the count breaking for the guest'); await until(host, () => ![...C.mine].some(e => e.fronts), 4, 'the shield let go'); return 'the shield before the rank, open when the guest breaks the count';
+  }],
 };
 
 let failed = 0; const names = Object.keys(PLAYS).filter(k => !ONLY || ONLY.includes(k));
@@ -86,12 +99,12 @@ for (const k of names){
   const [id, i, heroes, play] = PLAYS[k], t0 = Date.now(), e0 = errors.length; let say = '', ok = true;
   try {
     await pair.start(id, i, heroes); const { host, guest } = pair, spot = await host.evaluate(() => C.ground());
-    await until(guest, `(() => { const e = C.live().find(e => e.type === 'grunt' || e.type === 'blaster'); return e && e.way === '${k}'; })()`, 25, 'the mission\'s own troops being theirs on the guest\'s screen');
+    await until(guest, `(() => { const e = C.live().find(e => e.type === 'grunt' || e.type === 'blaster'); return e && e.way === '${k.split('-')[0]}'; })()`, 25, 'the mission\'s own troops being theirs on the guest\'s screen');
     say = await play(spot);
   } catch(e){ ok = false; say = (e.message || String(e)).slice(0, 900); }
   if (!ok) await pair.part();
   if (errors.length > e0){ ok = false; say += '\n     ' + [...new Set(errors.slice(e0))].slice(0, 2).join('\n     ').slice(0, 900); }
-  if (!ok) failed++; console.log((ok ? 'ok   ' : 'FAIL ') + k.padEnd(8) + say + '  [' + ((Date.now() - t0) / 1000).toFixed(0) + ' s]');
+  if (!ok) failed++; console.log((ok ? 'ok   ' : 'FAIL ') + k.padEnd(14) + say + '  [' + ((Date.now() - t0) / 1000).toFixed(0) + ' s]');
 }
 await pair.close();
 console.log(failed ? '\nCO-OP SIDES FAILED: ' + failed + ' of ' + names.length : '\nthe four sides fight two of you as they fight one');

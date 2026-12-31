@@ -31,6 +31,7 @@ import { TESSARIL_QUESTS, AFTER as TESSARIL_AFTER } from './tessaril-quests.js';
 import { VELL_LIFE, SIZE as VELL_SIZE } from './zone-vell.js';
 import { VORRAN_LIFE, SIZE as VORRAN_SIZE } from './zone-vorran.js';
 import { JAKKU_LIFE, SIZE as JAKKU_SIZE } from './zone-jakku.js';
+import { JAKKU_QUESTS, AFTER as JAKKU_AFTER } from './jakku-quests.js';
 import { VELL_QUESTS, AFTER as VELL_AFTER } from './vell-quests.js';
 import { VORRAN_QUESTS, AFTER as VORRAN_AFTER } from './vorran-quests.js';
 import { KESH_QUESTS, AFTER as KESH_AFTER } from './kesh-quests.js';
@@ -398,7 +399,7 @@ export const ZONES = {
     name: 'THE GRAVEYARD OF SHIPS', place: 'JAKKU', short: 'THE GRAVEYARD',
     blurb: 'A dead cruiser stands on her nose in the sand, and you climb her from the inside. When the horn goes, get under something: the desert is about to move.',
     opensAfter: 'exegol',
-    size: JAKKU_SIZE, chunk: 60, seed: 9040, far: true, life: JAKKU_LIFE, speeder: [6, 262, Math.PI], foeLook: CREWS,
+    size: JAKKU_SIZE, chunk: 60, seed: 9040, far: true, life: Object.assign(JAKKU_LIFE, { quests: JAKKU_QUESTS, after: { quest: 'light', threat: JAKKU_AFTER.threat, lines: JAKKU_AFTER.lines } }), speeder: [6, 262, Math.PI], foeLook: CREWS,
     level: { name: 'OPEN ZONE — THE GRAVEYARD OF SHIPS', sub: 'Go inside. The ship on the pad takes you home.', arena: JAKKU_SIZE, layout: 'zoJakku', waves: [], hazards: {} },
     spawn: [0, 296, Math.PI],
     // (the first that fits is where you are)

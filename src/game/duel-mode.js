@@ -576,8 +576,8 @@ export function updateDuel(){
   if (G.duel){ G.duel.widen = M.lk > D.lag.poor ? D.lag.parryWiden : 0; }
   // on the marks and through the count, the fighters hold still; in the fight, the ring holds them in
   if (M.ph === 'enter' || M.ph === 'count'){ holdMark(); countBeat(); }
+  else if (M.ph === 'fight') keepInRing();   // (its push may not put you out of it either)
   if (mirror) mirror.aiHold = M.ph !== 'fight';   // the mirror waits for the FIGHT too, and stands down once a round is called
-  else if (M.ph === 'fight') keepInRing();
   if (M.rule !== 'health' && M.ph === 'fight' && player.hp < maxHp()) player.hp = maxHp();   // (clean hits: the bar is not the score)
   if (!M.ref) return;
   // THE REFEREE's clock
@@ -622,7 +622,7 @@ duelHooks.taken = (dmg, opts, chip) => {
   } else player.hp = maxHp();
   // the mirror's clean hit on you (in a match with a friend, the verdict does it: net/pvp.js); a gunman's bolt is a part of one
   const by = opts && (opts.by || opts.src);
-  if (!M.pvp && !chip && by && by.duelMirror){
+  if (!M.pvp && !chip && by && by.duelMirror && !opts.power){   // (its push or pull is no hit: enemies/foe-cast.js)
     const pts = opts.by ? D.points.cut : D.points.bolt;
     if (M.rule === 'health') M.hits[1] += pts; else scorePoint(1, pts);
   }

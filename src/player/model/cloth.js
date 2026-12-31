@@ -39,9 +39,10 @@ const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _a = new THREE.Vecto
    seam: the top row runs on from a sewn piece that lies over it, so its ink line doesn't lean up out of the join
    belt: its top row stays on the joint's parent, as it stands at rest, and takes the joint's own turn and spread (a wide stance's
      flare, the tilt of a run) only on the way down (see hang): sewn to something above it, it would pull out of the seam
+   firm: how much a narrow piece of heavy wool holds its width (0 to 1): without it a scarf's end rolls up into a rope in the wind
    mirrored: the model is turned inside out once it is dressed (rig.js MIRROR). C.outer comes back as the layer that faces
    out: 0 the front one, 1 the back one (which it is depends on the way `rest` runs round the body) */
-export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER, sparse = false, over = null, axis = anchor, mirrored = false, steady = null, wrap = 0, part = 0, seam = false, belt = false }){
+export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER, sparse = false, over = null, axis = anchor, mirrored = false, steady = null, wrap = 0, part = 0, seam = false, belt = false, firm = 0 }){
   const n = W * Hn;
   const local = [];
   for (let r = 0; r < Hn; r++) for (let c = 0; c < W; c++)
@@ -58,6 +59,7 @@ export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material
     if (r < Hn - 1) link(i, i + W, 1);
     if (c < W - 1 && r < Hn - 1){ link(i, i + W + 1, 0.5); link(i + 1, i + W, 0.5); }
     if (r < Hn - 2) link(i, i + 2 * W, 0.3);   // bend: a little body, so it folds rather than crumples
+    if (firm){ for (const d of [2, 4, W - 1]) if (c + d < W) link(i, i + d, firm); if (r < Hn - 4) link(i, i + 4 * W, firm * 0.4); }
   }
   // flat copies for the solver (step runs a few thousand times a second: no arrays unpacked, nothing allocated)
   const lk = new Int32Array(links.length * 2), ll = new Float32Array(links.length), lw = new Float32Array(links.length);
@@ -104,7 +106,7 @@ export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material
   const C = { mesh, anchor, axis, root, W, Hn, n, outer, local, pos, prev, links, lk, ll, lw, tether, reach, pull, passes, thick, capsules, pack, sparse, over, h: H, live: false, wound: null, scale: 1,
               pin: new Float32Array(n * 3), pin0: new Float32Array(n * 3), pin1: new Float32Array(n * 3),
               segs: new Float32Array(capsules.length * 8), segs0: new Float32Array(capsules.length * 8), segs1: new Float32Array(capsules.length * 8) };
-  C.near = new Uint16Array(capsules.length); C.nears = 0; C.steady = steady; C.wrap = wrap; C.part = part; C.seam = seam; C.belt = belt ? new THREE.Matrix4().setPosition(anchor.position) : null;
+  C.near = new Uint16Array(capsules.length); C.nears = 0; C.road = 0; C.steady = steady; C.wrap = wrap; C.part = part; C.seam = seam; C.belt = belt ? new THREE.Matrix4().setPosition(anchor.position) : null;
   resetCloth(C);
   return C;
 }
@@ -148,7 +150,7 @@ export function resetCloth(C){
     C.pos[i*3] = C.prev[i*3] = _p.x; C.pos[i*3+1] = C.prev[i*3+1] = _p.y; C.pos[i*3+2] = C.prev[i*3+2] = _p.z;
   }
   C.h = H;
-  C.feel = null;   // (its wearer's motion is read afresh)
+  C.feel = C.lain = null;   // (its wearer's motion is read afresh)
   pinAll(C, C.pin1); capsules(C, C.segs1);
   writeMesh(C);
 }
@@ -259,7 +261,7 @@ function step(C, segs, floor, iters = ITER, h = H, air = true){
       const ax = P[r] - P[l], ay = P[r+1] - P[l+1], az = P[r+2] - P[l+2], bx = P[d] - P[u], by = P[d+1] - P[u+1], bz = P[d+2] - P[u+2];
       let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
       const nl = Math.sqrt(nx*nx + ny*ny + nz*nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-      windAt(P[i*3], P[i*3+1], P[i*3+2], _air);
+      windAt(P[i*3], P[i*3+1], P[i*3+2], _air); if (C.road) _air[2] -= C.road;   // (the world running back under its wearer, on the road of the speeder chase: newman/man.js)
       const rx = _air[0] - vx / h, ry = _air[1] - vy / h, rz = _air[2] - vz / h, sp = Math.sqrt(rx*rx + ry*ry + rz*rz);
       const row = (i - c) / W, wave = Math.sin(t * 17 - row * 1.1 + c * 0.7) * Math.sin(t * 6.3 + c * 0.9 + row * 0.4);
       const f = (rx * nx + ry * ny + rz * nz + sp * RIPPLE * wave) * push * h;
@@ -320,6 +322,7 @@ function carryAlong(C, dt){
   const along = (A, i) => { _a.set(A[i], A[i+1], A[i+2]).sub(at).applyQuaternion(_dq).add(at).add(_way); A[i] = _a.x; A[i+1] = _a.y; A[i+2] = _a.z; };
   for (let i = 0; i < C.n * 3; i += 3){ along(C.pos, i); along(C.prev, i); along(C.pin0, i); }
   for (let i = 0; i < C.segs0.length; i += 8){ along(C.segs0, i); along(C.segs0, i + 3); }
+  if (C.lain) for (let i = 0; i < C.lain.length; i += 3) along(C.lain, i);
   at.copy(_p);
 }
 
@@ -462,6 +465,7 @@ export function stepCloth(target, dt, floor = -Infinity, view = null, lean = fal
       step(C, C.segs, floor, Math.min(iters, C.passes), h);
     }
     if (C.over && shown(C.over)) layOver(C);
+    if (C.lies) C.lies(dt);   // (on what the new man wears, which is cloth of its own, and lay where C.lain has it: newman/ends.js)
     writeMesh(C);
   }
 }
@@ -481,6 +485,7 @@ export function* settleSlowly(target, seconds = 1.5){
     pinAll(C);
     for (let t = 0; t < seconds; t += H){ step(C, segs, -Infinity, ITER, H, false); yield; }
     if (C.over && shown(C.over)) layOver(C);
+    if (C.lies) C.lies(0);
     writeMesh(C);
     C.live = true;
   }

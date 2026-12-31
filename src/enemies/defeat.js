@@ -9,6 +9,7 @@
 // defeatMotion owns the body while a reaction plays (the host: enemies/ai.js ragdoll); defeatLife runs on every felled
 // foe on both screens (the knees, the sparks, the dropped blaster), so a co-op guest sees it too.
 
+import { underfoot } from './footing.js';
 import { G } from '../state.js';
 import { rand, clamp } from '../utils.js';
 import { DEFEAT } from '../data/defeats.js';
@@ -53,7 +54,7 @@ export function defeatMotion(e, g, dt){
   switch (R.kind){
     case 'halved': case 'headless': {
       if (t < D.hold){
-        g.position.y = Math.max(0, g.position.y - dt * 3);
+        g.position.y = Math.max(underfoot(e), g.position.y - dt * 3);
         e.vel.set(0, 0, 0);
         if (R.kind === 'halved') g.rotation.z = D.wobble * Math.sin(t * 17) * (1 - t / D.hold);
         else g.rotation.x = ease(g.rotation.x, D.lean, dt, 9);
@@ -69,7 +70,7 @@ export function defeatMotion(e, g, dt){
     }
     case 'reel': {
       if (t < D.time){
-        e.vel.y = 0; g.position.y = Math.max(0, g.position.y - dt * 3);
+        e.vel.y = 0; g.position.y = Math.max(underfoot(e), g.position.y - dt * 3);
         e.vel.x *= Math.max(0, 1 - dt * 2.5); e.vel.z *= Math.max(0, 1 - dt * 2.5);
         g.position.x += e.vel.x * dt; g.position.z += e.vel.z * dt;
         g.rotation.x = ease(g.rotation.x, D.hunch, dt, 11);
@@ -88,8 +89,9 @@ export function defeatMotion(e, g, dt){
       g.position.addScaledVector(e.vel, dt);
       g.rotation.z = ease(g.rotation.z, -R.side * D.roll, dt, D.rate);
       g.rotation.x = ease(g.rotation.x, 0.12, dt, 6);
-      if (g.position.y <= 0){
-        g.position.y = 0;
+      const fl = underfoot(e, g.position.y - e.vel.y * dt);
+      if (g.position.y <= fl){
+        g.position.y = fl;
         if (e.vel.y < -3){ e.vel.y *= -0.3; e.vel.x *= 0.5; e.vel.z *= 0.5; burst(g.position, 0x888888, 3, 3, 2); }
         else {
           e.vel.y = 0; e.vel.x *= Math.max(0, 1 - dt * 10); e.vel.z *= Math.max(0, 1 - dt * 10);

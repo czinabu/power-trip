@@ -67,7 +67,7 @@ export function updatePlayer(dt){
     else updateTrooperKit(dt);   // the trooper's frag charges and bash cooldown   // (the trooper fights on foot: no jetpack)    // the jetpack slam's wind-up and plunge (mando/gadgets.js)
   } else updateForceStrike(dt);   // the holstered Force strike string (jedi/palm.js)
   contactAfter(dt, pp);   // a blow stops at the body it lands on, not on the far side of it (player/contact.js)
-  updateForceJump(dt, pp, f, r);
+  updateForceJump(dt, pp);
   updateGravityAndLanding(dt, pp);
   updateGuardLine(dt);   // a held guard turns to a duellist's line, a beat late (jedi/guardline.js)
   updateFinisherCue();   // the hilt over a foe the next attack would finish (jedi/finisher.js)

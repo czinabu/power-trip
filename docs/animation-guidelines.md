@@ -317,6 +317,8 @@ his climb, his height over the floor). Rules they keep:
 - The jump attack touches down at 0.55, whatever the height; `up` is its longer wind-up off the ground, the only one with
   time for a somersault. Its landing gives way as soon as he walks, cuts or blocks.
 - A cut, a block or a power in the air takes the body back from the Force leap and the plain jump.
+- The moment the Force catches him in a glide shows on every form alike: his knees give over boots that stay where they
+  were and he is lifted out of it again, laid over the pose once it is done (`src/player/anim/glide-catch.js`).
 
 | Form | Flip out of the guard, forward / side / back | Jump attack |
 |---|---|---|

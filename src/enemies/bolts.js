@@ -44,6 +44,7 @@ import { bladePointNear } from '../player/jedi/clash.js';
 import { sweepHit, headPos } from './bodyshape.js';
 import { tutEvent } from '../game/tutor-bus.js';
 import { airGuardLost, airParryOk } from '../player/mobility.js';
+import { glideGuard } from '../player/jedi/leap.js';
 import { masteryXp } from '../game/progression.js';
 import { noteDefense } from '../game/readout.js';
 import { pathParry } from '../game/jedi-path.js';
@@ -248,11 +249,12 @@ export function updateBolts(dt){
       const facing = TMP.subVectors(b.mesh.position, pp).setY(0).lengthSq() > 0.001 && TMP.normalize().dot(fwd()) > BG.arc;
       // DEFLECT requires either an active swing (the blade is moving) or a freshly-timed parry click.
       // Holding block only ABSORBS the bolt — it does not send it back.
-      // MID-AIR in a fight the guard can't hold a bolt (Ataru keeps its timed parry): player/mobility.js
+      // MID-AIR in a fight the guard can't hold a bolt (Ataru keeps its timed parry), but for a guard held up in a
+      // glide (jedi/leap.js glideGuard): player/mobility.js
       const airOk = airParryOk();
       // SORESU's held guard sends bolts home too, over a wider front, walking or standing (STANCES.soresu guardDeflect)
       const gd = !isGunner() ? stance().guardDeflect : 0;
-      const guardSend = !!gd && near && guardUp() && !airGuardLost() && player.stam > 0
+      const guardSend = !!gd && near && guardUp() && (!airGuardLost() || glideGuard()) && player.stam > 0
         && TMP.subVectors(b.mesh.position, pp).setY(0).lengthSq() > 0.001 && TMP.normalize().dot(fwd()) > -gd;
       // SHIEN's SPIN ADVANCE: the wheeling blade catches a bolt from any side and sends it home (player/mobility.js)
       const spinSend = near && !isGunner() && player.spinGuardUntil > G.gt;
@@ -267,7 +269,7 @@ export function updateBolts(dt){
       const beskar = near && facing && G.hero === 'mando' && player.beskarT > 0;
       // bolt-ABSORB (no reflect) is the other defensive guard — Jedi (any stance) or the Mando DARKSABER. DUAL/DISRUPTOR
       // bracing is offensive-only and lets bolts straight through.
-      const blocking = near && facing && guardUp() && !airGuardLost() && player.stam > 0 && (!isGunner() || player.weapon === 'darksaber');
+      const blocking = near && facing && guardUp() && (!airGuardLost() || glideGuard()) && player.stam > 0 && (!isGunner() || player.weapon === 'darksaber');
       // a certain catch is about to land: let the blade start its flourish early (jedi/combat.js anticipateDeflect)
       if (!b.anticip && near && facing && d > RD && d < RD + b.speed * 0.14){ b.anticip = true; anticipateDeflect(b.mesh.position, (d - RD + 0.1) / b.speed); }
       // a perfect parry is about to land (the window will still be open when it arrives): the reward's implosion rises

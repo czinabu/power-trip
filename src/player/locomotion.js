@@ -12,7 +12,7 @@ import { flightTop, runningOn } from './mando/momentum.js';
 import { trooperSprint } from './trooper/sprint.js';
 import { boundSpeed } from './trooper/bound.js';
 import { strafing } from './strafe.js';
-import { MANDO, JUMP_COST, JEDI_FORCE, JUMP_HOLD_THRESH, forceJumpPow } from '../data/mando.js';
+import { MANDO, JUMP_COST, JUMP_HOLD_THRESH, forceJumpPow } from '../data/mando.js';
 import { stance, maxHp } from './helpers.js';
 import { HUB } from '../data/hub.js';
 import { focusMoveMul } from './jedi/focus.js';
@@ -35,8 +35,9 @@ import { FINISHER } from '../data/finishers.js';
 import { strikeAt } from '../data/poses.js';
 import { driveSpan } from '../data/cut-feet.js';
 import { rideStep } from './ride.js';
+import { LEAP } from '../data/leap.js';
 import { netPace } from './netted.js';
-import { leapStart, leapPrice, leapSpent, leapGravity, updateLeap } from './jedi/leap.js';
+import { leapStart, leapPrice, leapSpent, leapGravity, updateLeap, stepGlide, glideSteer, glideFall, dropping } from './jedi/leap.js';
 
 // Horizontal movement: WASD steering on the ground (or Mando air momentum), plus lunge/dash impulse velocity.
 // Returns whether there is movement input this frame (the pose code reads it).
@@ -149,7 +150,7 @@ export function updateMovement(dt, pp, st, f, r){
     const topSpeed = CFG.player.speed * speedMul * (player.sprinting ? (isTrooper() ? TROOPER.sprint.mul * boundSpeed() : MOVE.sprintMul) : player.walking ? MOVE.walkMul : 1) * (G.hub && !G.duel ? HUB.stride : 1) * stepWalk();   // (the temple's long halls: a longer stride there, data/hub.js)
     if (moving && !(player.pivotT > 0)) want.normalize().multiplyScalar(topSpeed);
     else if (player.pivotT > 0) want.set(0, 0, 0);   // planted: kill the old momentum first
-    if (!(airborne && !moving)){
+    if (!(airborne && (!moving || player.gliding))){   // (gliding: jedi/leap.js glideSteer)
       TMP.subVectors(want, player.moveVel);
       const dl = TMP.length();
       const against = !moving || want.dot(player.moveVel) < 0 || player.pivotT > 0;
@@ -168,7 +169,7 @@ export function updateMovement(dt, pp, st, f, r){
         else if (moving && !against && sp > E.from && along > 0.95) accel *= 1 - (1 - E.accel) * Math.min(1, (sp - E.from) / (1 - E.from));
         else if (!moving && !(player.pivotT > 0) && sp < E.stopBelow) accel *= E.brake;
       }
-      if (airborne) accel = MOVE.accel * (st.accel || 1) * (player.gliding ? 0.5 : isTrooper() ? TROOPER.jump.airControl : MOVE.airControl) * airControlMul();   // a leap in a fight steers less
+      if (airborne) accel = MOVE.accel * (st.accel || 1) * (isTrooper() ? TROOPER.jump.airControl : isGunner() ? MOVE.airControl : MOVE.airControlJedi) * airControlMul();   // a leap in a fight steers less
       if (dl > 0.001) player.moveVel.addScaledVector(TMP.normalize(), Math.min(dl, accel * dt));
     }
     pp.addScaledVector(player.moveVel, dt);
@@ -200,7 +201,7 @@ export function updateMovement(dt, pp, st, f, r){
   return moving;
 }
 
-export function updateForceJump(dt, pp, f, r){
+export function updateForceJump(dt, pp){
   // --- JEDI Force jump: only when you HOLD space (a tap is just a normal jump). The TAKEOFF eats the bulk of
   //     the Force up front, then it sips slowly while held; arcs up then glides down. Power auto-levels (fjTier).
   // (not on a wall-run: the wall-run is its own move, and a Force leap off its low gravity would float you up the wall.
@@ -212,19 +213,12 @@ export function updateForceJump(dt, pp, f, r){
   // ASCENDING needs a held space (past the tap threshold) to trigger the TAKEOFF leap; once DESCENDING, holding
   // space simply FLOATS you down — engages instantly (no takeoff), and always costs Force.
   const descending = player.vy <= 0.3;
-  const forceJumpHeld = G.hero === 'jedi' && !!keys[' '] && !player.grounded && !player.slamming && !player.wallRun && !player.ride && G.mode === 'play' && player.force > 1
+  const forceJumpHeld = G.hero === 'jedi' && !!keys[' '] && !player.grounded && !player.slamming && !player.wallRun && !player.ride && G.mode === 'play' && player.force > (player.glideDry ? LEAP.glide.again : 1)
                         && (player.jumpHoldT > JUMP_HOLD_THRESH || (descending && wasGliding));
   if (forceJumpHeld){
     const pow = forceJumpPow();
     player.gliding = true;
-    // drift in the input direction (or straight ahead) — gentle, not a thrust
-    const sdir = V3(0,0,0);
-    if (keys['w']) sdir.add(f); if (keys['s']) sdir.sub(f);
-    if (keys['d']) sdir.add(r); if (keys['a']) sdir.sub(r);
-    if (sdir.lengthSq() < 0.01) sdir.copy(f);
-    sdir.normalize();
-    if (Math.hypot(player.moveVel.x, player.moveVel.z) < JEDI_FORCE.soarMax)
-      player.moveVel.addScaledVector(sdir, JEDI_FORCE.soarAccel * dt);
+    glideSteer(dt);
     if (!wasGliding && !descending && !player.fjUsed){
       // TAKEOFF — ONCE per airborne stint (fjUsed), on the way up. Use MAX (never ADD) so it can't stack on a
       // double-jump's velocity and rocket away — it lifts you TO the leap speed, no higher.
@@ -238,6 +232,9 @@ export function updateForceJump(dt, pp, f, r){
       player.force = Math.max(0, player.force - (player.vy > 0 ? pow.holdCost : pow.glideCost) * jumpCostMul() * dt);
     }
   }
+  if (player.gliding || player.grounded) player.glideDry = false;
+  else if (wasGliding && player.force <= 1) player.glideDry = true;   // (run dry: it takes a little of it back to be caught again, not a flicker)
+  stepGlide(player.gliding, wasGliding);
 }
 
 export function updateGravityAndLanding(dt, pp){
@@ -257,9 +254,10 @@ function fallAndLand(dt, pp){
   // A plain Jedi jump falls HARDER than it rose (no hang at the apex) and a wall-run barely loses height.
   const jediFall = (!isGunner() || isTrooper()) && !player.gliding && player.vy < 0;   // (the trooper falls like a man with a pack of gear: data/trooper.js jump)
   const gMul = player.hovering || (player.airCut && player.airCut.phase !== 'fall') ? 0 :   // (the aerial cut flies its own line: jedi/aerial.js)
-               player.wallRun ? MOVE.wallRunGravity : player.gliding ? leapGravity() : jediFall ? (isTrooper() ? TROOPER.jump.fall : MOVE.fallGravity) : 1;
+               player.wallRun ? MOVE.wallRunGravity : player.gliding ? leapGravity() : dropping() ? LEAP.glide.drop.grav : jediFall ? (isTrooper() ? TROOPER.jump.fall : MOVE.fallGravity) : 1;
+  const fell = player.vy;
   player.vy -= CFG.player.gravity * gMul * (shared.gravMul ?? 1) * dt;   // (gravMul: a ship losing its gravity, game/twists/nograv.js)
-  if (player.gliding && player.vy < -JEDI_FORCE.glideFall) player.vy = -JEDI_FORCE.glideFall;   // the glide: slower than a fall, but he has weight
+  if (!isGunner()) glideFall(dt, pp, fell);   // the Force catches him, or lets him go (jedi/leap.js)
   if (player.vy < -MOVE.maxFall) player.vy = -MOVE.maxFall;
   pp.y += player.vy * dt;
   // resolve solid obstacles horizontally + find the surface underfoot (floor or a platform top)

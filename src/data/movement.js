@@ -16,7 +16,8 @@ export const MOVE = {
   swingMove: 0.55,      // footwork while a saber swing is in flight (Ataru's moveAtk multiplies on top)
   cutTravel: [0.08, 0.5],   // the gunners: span of a grounded blow (0–1) its forward drive is laid over; the strike lands at ~0.37 (the Jedi: data/cut-feet.js driveSpan)
   // air: a jump keeps its takeoff momentum; WASD only nudges it
-  airControl: 0.4,     // fraction of ground accel available while airborne (not gliding)
+  airControl: 0.4,     // fraction of ground accel available while airborne
+  airControlJedi: 0.33, // ...and the Jedi's: a jump is thrown, not steered (a held Force leap has its own: data/leap.js glide)
   fallGravity: 1.6,     // gravity multiplier once falling — a sharper arc, no hang at the top
   maxFall: 30,          // terminal fall speed
   coyote: 0.1,          // seconds after running off a ledge that a jump still counts as a ground jump

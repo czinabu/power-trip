@@ -9,7 +9,9 @@
 
 import * as THREE from 'three';
 import { player, isGunner } from '../../state.js';
-import { bodyDepth } from './saber.js';
+import { bodyDepth, secondHand } from './saber.js';
+import { inertiaNote } from './inertia.js';
+import { inPose, poseNow } from './ik.js';
 
 const NEAR = 0.14;   // the part of the blade this close to the fist is left alone (the hand itself can sit by the body)
 const _inv = new THREE.Matrix4(), _pc = new THREE.Vector3(), _q = new THREE.Vector3(), _n = new THREE.Vector3();
@@ -97,7 +99,7 @@ const RIGHT = [...LEGS, ARM_L, FORE_L, ARM_R], LEFT = [...LEGS, ARM_R, FORE_R, A
 // or on the run the blade moves with them, and there it would only hop from one side of an arm to the other
 const ARMS = { in: 14, out: 5 }; let armK = 0, armAt = 0;
 function armsIn(){
-  const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - armAt) / 1000)), on = player.atkT > 0 && player.swing; armAt = now;
+  const now = poseNow(), dt = Math.min(0.1, Math.max(0, (now - armAt) / 1000)), on = player.atkT > 0 && player.swing; armAt = now;
   armK = Math.max(0, Math.min(1, armK + dt * (on ? ARMS.in : -ARMS.out)));
 }
 const HANDS = 0.17;   // the blade this close to either wrist is the hilt's business: a second hand closes on it there
@@ -146,7 +148,7 @@ function clearAll(node, R, limbs, staff){ clear(node, R.chest, staff); for (let 
 const DRAW = { gain: 1.6, step: 20 }, CUT = { gain: 3, step: 62 }, EASE = 0.65;   // all per 60th of a second. step: rad/s. EASE: how much of what's left is made up, once behind
 const _dir = new THREE.Vector3(), _to = new THREE.Vector3();
 function seen(node, root, out){
-  const now = performance.now(), M = node.userData._seen || (node.userData._seen = { from: new THREE.Vector3(), at: new THREE.Vector3(), step: 0, last: 0, t: -1e9, dt: 0, late: false, was: false });
+  const now = poseNow(), M = node.userData._seen || (node.userData._seen = { from: new THREE.Vector3(), at: new THREE.Vector3(), step: 0, last: 0, t: -1e9, dt: 0, late: false, was: false });
   if (M.t !== now){ M.dt = (now - M.t) / 1000; M.from.copy(M.at); M.last = M.step; M.was = M.late; M.t = now; }   // (a new frame: where the blade was at the end of the last)
   node.updateWorldMatrix(true, true);
   _dir.set(0, 1, 0).transformDirection(root.matrixWorld);
@@ -169,9 +171,16 @@ function seen(node, root, out){
   M.at.set(0, 1, 0).transformDirection(root.matrixWorld);
 }
 
-// after the whole pose (animatePlayer), every lit blade in a hand of the hero you play
+// after the whole pose (animatePlayer), every lit blade in a hand of the hero you play; and the second hand back on the hilt it turned
 export function clearHeldBlades(R){
   if (!R || !R.chest) return;
+  inPose(() => { clearBlades(R); holdOn(R); }, false);   // (the same moment as the pose it follows)
+}
+export function holdOn(R){
+  const held = isGunner() ? player.weapon === 'darksaber' && player.darksaberMesh && { node: player.darksaberMesh, root: null } : player.saberHand && !player.holstered && { node: player.saberHand, root: player.saberBladeRoot };
+  if (held && secondHand(R, held)){ inertiaNote(R.armL); inertiaNote(R.armR); }
+}
+function clearBlades(R){
   armsIn();
   if (isGunner()){
     if (player.weapon === 'darksaber' && inHand(player.darksaberMesh)){ const out = () => clearAll(player.darksaberMesh, R, RIGHT); out(); seen(player.darksaberMesh, player.darksaberMesh, out); }

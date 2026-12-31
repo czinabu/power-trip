@@ -31,7 +31,7 @@ export const SWING_BODY = {
   // Djem So already steps deep (its own drop): it only keeps its wide base
   djemso:  { keep: 0.8, c: { sink: 0, step: 0, lean: -0.05, roll: -0.05, x: -0.03, z: -0.04 },
              s: { sink: 0.03, step: 0.05, lean: 0.03, roll: 0.05, x: 0, z: 0.03 },
-             f: { sink: 0.06, step: 0.12, lean: 0.06, roll: 0.07, x: 0, z: 0.03 } },
+             f: { sink: 0.04, step: 0.02, lean: 0.06, roll: 0.07, x: 0, z: 0 } },   // (the front leg out of the blade's way as it comes down)
   // Shien: wound up low, then a hard turn of the whole body
   shien:   { keep: 0.8, c: { sink: 0.07, step: 0.04, lean: 0.03, roll: -0.1, x: -0.06, z: -0.05 },
              s: { sink: 0.08, step: 0.26, lean: 0.07, roll: 0.1, x: 0.04, z: 0.07 },

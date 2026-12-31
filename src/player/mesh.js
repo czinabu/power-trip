@@ -31,7 +31,7 @@ export function setPlayAs(look){ playAs = look; }
 
 function buildPlayer(){
   const g = player.group;
-  g.add(buildHeroModel(player, playerLook()));   // everything visual lives in player.vis so flips/leans don't move the root
+  g.add(buildHeroModel(player, playerLook(), null, { own: !playAs }));   // everything visual lives in player.vis so flips/leans don't move the root
 
   scene.add(g);
 }
@@ -45,7 +45,7 @@ export function rebuildPlayerModel(picks){
   disposeTree(old);
   for (const k of ['wristBlade']){ if (player[k]){ player[k].removeFromParent(); disposeTree(player[k]); } player[k] = null; }
   player._footing = null; player._legIK = null;
-  g.add(buildHeroModel(player, playerLook(picks)));
+  g.add(buildHeroModel(player, playerLook(picks), null, { own: !playAs }));
 }
 
 export function disposeTree(root){

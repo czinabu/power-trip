@@ -161,7 +161,7 @@ export function updateDirector(dt){
     }else for(const e of members)e.packWaitAt=null;
     const free = meleeSlots() - l.held;
     if (free <= 0 || !l.waiting || G.gt < l.gap){setPack(l,members);continue;}
-    const score=x=>pack&&members.includes(x.e)&&!l.pair?.includes(x.e)?waitScore(x.d,G.gt-(x.e.packWaitAt??G.gt),x.e.t.range):x.d-(steppingIn(x.e)?99:0);
+    const score=x=>steppingIn(x.e)?x.d-999:pack&&members.includes(x.e)&&!l.pair?.includes(x.e)?waitScore(x.d,G.gt-(x.e.packWaitAt??G.gt),x.e.t.range):x.d;
     l.waiting.sort((a, b) => score(a) - score(b));
     // one foe steps in per beat, so two free slots still fill one after the other; the closest that may step in goes
     const w = l.waiting.find(x => mayStep(x.e, l));

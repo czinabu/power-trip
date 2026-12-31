@@ -233,7 +233,7 @@ const RUN = {
       return;
     }
     P.go += dt; e.wayPace = K.push;
-    if (e.state === 'strike' || P.go > K.walk){ P.free = K.after; return; }
+    if (e.state === 'strike' || P.go > K.walk && e.state !== 'windup'){ P.free = K.after; return; }
     // the rest in his lee, two and two, and the guns wider and further back
     const b = bearing(p, hp), ux = Math.sin(b), uz = Math.cos(b), row = { b: 0, g: 0 };
     for (const o of L){
@@ -383,7 +383,7 @@ function bold(h, L){
 const pushing = (h) => { const S = groups.get(h); return !!(S && S.push); };
 export const ringMul = (e, h) => !e.way && pushing(h) ? PLANS.push.ring : 1;
 export const gapMul = (h) => { const S = groups.get(h), P = S && S.P; return pushing(h) ? PLANS.push.gap : P && P.st === 'on' ? PLANS.gap : 1; };
-export const steppingIn = (e) => { const S = groups.get(heroOf(e)); return !!(S && S.first === e); };   // (the one whose way out he took: its turn is next)
+export const steppingIn = (e) => { const S = groups.get(heroOf(e)), P = S && S.P; return !!(S && (S.first === e || P && P.id === 'wedge' && P.st === 'on' && !(P.free > 0) && P.key[0] === e)); };   // (whoever leads the others in has the next turn; the one whose way out he took: its turn is next)
 export function planBear(e){ const p = e.groupPart; return p && p.role === 'round' && p.S.P ? wrap(p.S.P.b + p.side * PLANS.pin.side) : null; }
 export function planSide(e, h){
   const b = planBear(e);

@@ -55,10 +55,13 @@ function onHim(L, g){
   q.loose = loose; L.pieces.set(g, q); return q;
 }
 
-/* R: the hero's rig; jedi: what index.js dress made of him; root, bones: the new man at rest; skin: his file's; shirt: his clothes' mesh.
+/* his picks as they tell on his head: under a raised hood long hair is swept back and tucked in (as index.js dress does it). The hood itself, and a scarf, are not of the head */
+const tucked = parts => { const hooded = parts.robe === 'outer' && parts.head === 'hood'; return { ...parts, neck: 'none', head: hooded ? 'hood' : 'bald', hair: hooded && ['long', 'waves', 'locs'].includes(parts.hair) ? 'swept' : parts.hair }; };
+
+/* R: the hero's rig; jedi: what index.js dress made of him; root, bones: the new man at rest; skin: his file's; worn: the meshes his hair lies on, his clothes and the robe over them.
    Returns { parts, hair, skin: what carries his skin, follow() } */
-export function makeHead(rig, R, S, jedi, root, bones, skin, shirt){
-  const L = laid(rig, skin), parts = [], hair = [], look = jedi.look, J = BODY.data.joints, group = (parent, p = [0, 0, 0], r = [0, 0, 0]) => { const g = new THREE.Group(); g.position.set(...p); g.rotation.set(...r); parent.add(g); return g; };
+export function makeHead(rig, R, S, jedi, root, bones, skin, worn){
+  const L = laid(rig, skin), parts = [], hair = [], look = jedi.look, J = BODY.data.joints, picks = tucked(look.parts), group = (parent, p = [0, 0, 0], r = [0, 0, 0]) => { const g = new THREE.Group(); g.position.set(...p); g.rotation.set(...r); parent.add(g); return g; };
   const n = N => rig.joints.findIndex(j => j.n === N), b = N => bones[n(N)], place = N => b(N).getWorldPosition(new THREE.Vector3()).applyMatrix4(_inv.copy(root.matrixWorld).invert());
 
   /* today's head joint on him, and on it what index.js hangs on the hero's: the root his face's joints, his knot and his braid are built on */
@@ -70,19 +73,19 @@ export function makeHead(rig, R, S, jedi, root, bones, skin, shirt){
     [group(b('chest'), [-sh.x * 0.85, sh.y - 0.03, sh.z]), group(b('chest'), [sh.x * 0.85, sh.y - 0.03, sh.z]), 0.115 * by], [group(b('chest'), [0, sh.y - 0.08, sh.z]), group(b('chest'), [0, 0, sh.z]), 0.17 * by]] });
   /* the little kit jedi.js builds with (index.js dress), for the few things of a head that are built in code: the joints of the face, teeth and tongue, a knot, a braid */
   let on = true;
-  const kit = { bodyHead: true, headBy: look.build.head, bodyFit: {}, style: S, parts: { ...look.parts, head: 'bald' }, group, mat: (key, over) => S.mat(key, over),
+  const kit = { bodyHead: true, headBy: look.build.head, bodyFit: {}, style: S, parts: picks, group, mat: (key, over) => S.mat(key, over),
     add(geo, mat, parent, p, r, o){ if (!on) return new THREE.Group(); const m = S.add(refined(geo, mat), mat, parent, p, r, o); parts.push(m); return m; }, keep(f){ on = true; f(); on = false; },
     strands(kind, lines){ const A = makeStrands({ ...hangsOn(headRoot), kind, strands: lines.map(l => l.map(p => new THREE.Vector3(...p))) }); hair.push(A); return A.bones; } };
-  JEDI_PARTS.head.bald({ ...R, head: headRoot }, kit); on = false; (JEDI_PARTS.hair[look.parts.hair] || JEDI_PARTS.hair.bald)({ ...R, head: headRoot }, kit);
+  JEDI_PARTS.head.bald({ ...R, head: headRoot }, kit); on = false; (JEDI_PARTS.hair[picks.hair] || JEDI_PARTS.hair.bald)({ ...R, head: headRoot }, kit);
   const U = headRoot.userData, face = U.faceJoints, carry = [...J.map(name => face[name] || H), ...bones];
 
-  /* the pieces from Blender. He has no hood yet, so his hair is never tucked under one */
-  for (const g of jedi.choose({ ...look.parts, head: 'bald', neck: 'none' })) if (g.slot ? ON_FACE.includes(g.slot) : /^(iris|eye|glint|lid|brow)[LR]$|^maw$/.test(g.piece)){
+  /* the pieces from Blender */
+  for (const g of jedi.choose(picks)) if (g.slot ? ON_FACE.includes(g.slot) : /^(iris|eye|glint|lid|brow)[LR]$|^maw$/.test(g.piece)){
     const q = onHim(L, g), film = /film$/.test(g.piece);
     if (q.loose){ const A = makeStrands({ ...hangsOn(H), strands: q.loose.strands, kind: g.piece }); A.gap.set(q.loose.gaps); hair.push(A); parts.push(A.mesh = S.addSkinned(q.geo, jedi.matOf(g), root, root, [H, ...A.bones], q.weigh, { outline: g.ink })); }
     else parts.push(S.addSkinned(q.geo, jedi.matOf(g), root, root, carry, q.weigh, { outline: g.ink && !film }));
   }
-  if (hair.length){ const shell = makeShell([shirt], b('head')); for (const A of hair){ A.shell = shell; A.over = [shirt]; } }
+  if (hair.length){ const shell = makeShell(worn, b('head')); for (const A of hair){ A.shell = shell; A.over = worn; } }
 
   /* as the hero's face is now. His own root is found by its joints; without one (a head built in code) his face rests */
   const src = R.head.children.map(o => o.userData).find(u => u.faceJoints && u !== U), same = (a, b) => { a.position.copy(b.position); a.quaternion.copy(b.quaternion); a.scale.copy(b.scale); };

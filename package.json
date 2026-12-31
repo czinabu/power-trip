@@ -57,6 +57,7 @@
     "smoke:wardens-clerk": "node tools/smoke/wardens-clerk.mjs",
     "smoke:tove": "node tools/smoke/tove.mjs",
     "smoke:keeper": "node tools/smoke/keeper.mjs",
+    "smoke:vaels-night": "node tools/smoke/vaels-night.mjs",
     "smoke:empires-count": "node tools/smoke/empires-count.mjs",
     "smoke:quiet-house": "node tools/smoke/quiet-house.mjs",
     "smoke:after-you": "node tools/smoke/after-you.mjs",

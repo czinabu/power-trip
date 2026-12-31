@@ -107,7 +107,7 @@ export const GALAXY = [
   { id: 'jakku', name: 'JAKKU', region: 'INNER RIM', x: 38, y: 74, col: '#d8b880', size: 0.85,
     line: 'A desert of starships that fell in the Clone Wars.', missions: ['graveyard', 'tove'], sides: ['wreckers-toll'] },
   { id: 'mustafar', name: 'MUSTAFAR', region: 'OUTER RIM', x: 54, y: 82, col: '#e0623a', home: 'academy', size: 0.8,
-    line: 'Fire, a forge, and the academy built over it.', missions: ['forge', 'academy', 'ash-road', 'seven', 'empires-count'], sides: ['forge-rekindled'] },
+    line: 'Fire, a forge, and the academy built over it.', missions: ['forge', 'academy', 'ash-road', 'seven', 'empires-count', 'night-vael-came'], sides: ['forge-rekindled'] },
   { id: 'kheldar', name: 'KHEL DAR', region: 'MID RIM', x: 70, y: 58, col: '#c8a0d8', size: 0.75,
     line: 'A spaceport where nobody asks questions.', missions: ['pursuit'], sides: ['relic-thief'], zones: ['kheldar'] },
   { id: 'exegol', name: 'EXEGOL', region: 'UNKNOWN REGIONS', x: 88, y: 18, col: '#8a6ac8', size: 1.0, ring: true,

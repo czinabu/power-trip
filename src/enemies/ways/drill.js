@@ -5,9 +5,10 @@
      COUNT    they fire one after another down the line, then back up it, then down again, each time quicker. A droid's eyes
               flare, with its number, a beat before its shot
      RELOAD   rifles down, all of them, and they stand open
+   A shield trooper of theirs stands before the middle of it (front.js), and counts as one of the rank: put him down and it breaks.
    Put one of the rank down, or out of line, and the count breaks: the rest jitter where they stand, then close ranks and
    start over from one. The one with the antenna falls: every droid near it shuts down, and boots again a moment later.
-   Modes: f forming · a levelled (a: its place in the line) · g its eyes flaring (a: the number called) · r reloading ·
+   Modes: v the shield in front · f forming · a levelled (a: its place in the line) · g its eyes flaring (a: the number called) · r reloading ·
    j the count broken · o shut down · q booting */
 
 import { G, enemies } from '../../state.js';
@@ -26,6 +27,7 @@ import { duelOf } from '../bubble.js';
 import { fireAt } from '../fire.js';
 import { at, span, flat, bearing, lost, able, aside, going, mode, busy, take, ours, send, release, open, leaveOpen, clearSpot, posture, face, facing, teach } from './kit.js';
 import { ringMark, discMark, stripMark, threadMark } from './marks.js';
+import { pickFront, putFront, letFront, openFront, beaten, keepFront, enterFront, poseFront, shielded } from './front.js';
 import { onMe } from '../damage.js';
 
 const P = WAYS.drill, R = P.rank, O = P.off, CYC = P.beat.step + P.beat.halt;
@@ -60,6 +62,7 @@ function assign(K, pl, hp){
   K.m.sort((a, b) => (a.group.position.x * pl.px + a.group.position.z * pl.pz) - (b.group.position.x * pl.px + b.group.position.z * pl.pz));
   K.m.forEach((e, i) => send(e, pl.spots[i].x, pl.spots[i].z, { pace: 1.4, near: 0.3, round: false, face: true }));
 }
+function shieldIn(hp, list){ const w = pickFront(list, hp, P.front.reach, 1, shielded)[0]; if (w) putFront(w); return w || null; }
 function form(S, hp, list){
   const C = list.filter(e => line(e) && able(e, true) && flat(e.group.position, hp) < R.reach).sort((a, b) => flat(a.group.position, hp) + aside(a, 6) - flat(b.group.position, hp) - aside(b, 6)).slice(0, R.most);
   if (C.length < R.min) return false;
@@ -67,14 +70,26 @@ function form(S, hp, list){
   if (!pl) return false;
   C.length = pl.spots.length;
   S.K = { st: 'form', t: 0, again: 0.5, m: C };
+  S.K.w = shieldIn(hp, list);
   for (const e of C){ busy(e); mode(e, 'f'); }
   assign(S.K, pl, hp);
   return true;
 }
 const there = (e, r) => e.waySpot && flat(e.group.position, e.waySpot) < r;
-function disband(S, cd){ for (const e of S.K.m) if (!lost(e)){ if (e.wayBusy) release(e); if (e.wm === 'f' || e.wm === 'a' || e.wm === 'g') mode(e, ''); } S.K = null; S.cd = cd; }
-function forming(dt, hero, S){
+function disband(S, cd){ letFront(S.K.w); for (const e of S.K.m) if (!lost(e)){ if (e.wayBusy) release(e); if (e.wm === 'f' || e.wm === 'a' || e.wm === 'g') mode(e, ''); } S.K = null; S.cd = cd; }
+// the shield before the middle of them. False: he has been put out of it
+function shield(K, hp){
+  const w = K.w;
+  if (!w || !w.fronts) return true;
+  if (beaten(w, true)){ letFront(w); return false; }
+  let x = 0, z = 0; for (const e of K.m){ const q = e.waySpot || e.group.position; x += q.x / K.m.length; z += q.z / K.m.length; }
+  keepFront(w, { x, z }, hp, P.front.at, P.front);
+  return true;
+}
+function forming(dt, hero, S, list){
   const K = S.K, hp = hero.pos;
+  if (!K.w) K.w = shieldIn(hp, list);
+  shield(K, hp);
   K.t += dt;
   for (let i = K.m.length - 1; i >= 0; i--) if (!going(K.m[i])) stand(K.m.splice(i, 1)[0]);
   if (K.m.length < R.min) return disband(S, 1.5);
@@ -95,7 +110,7 @@ function forming(dt, hero, S){
 function counting(dt, hero, S){
   const K = S.K, n = K.m.length;
   const bad = K.m.findIndex((e, i) => !ours(e) || K.hp[i] - e.hp >= e.maxHp * R.breakAt);
-  if (bad >= 0) return broken(S, bad);
+  if (bad >= 0 || !shield(K, hero.pos)) return broken(S, bad);
   for (const e of K.m) face(e, hero.pos, dt, 3);
   const e = K.m[K.pass % 2 ? n - 1 - K.i : K.i];
   K.wait -= dt;
@@ -110,6 +125,7 @@ function counting(dt, hero, S){
   if (++K.i >= n){ K.i = 0; K.pass++; }
   const passes = at(R.passes);
   if (K.pass >= passes.length || (K.i === 0 && K.n + n > R.shots)){   // the last of them: they reload together
+    letFront(K.w);
     for (const o of K.m){ open(o, R.reload); mode(o, 'r', 0, R.reload); }
     S.K = null; S.cd = R.reload + span(R.every);
     return;
@@ -118,6 +134,7 @@ function counting(dt, hero, S){
 }
 function broken(S, bad){
   const K = S.K, J = at(R.jitter);
+  openFront(K.w, J);
   K.m.forEach((e, i) => {
     if (lost(e)) return;
     if (i === bad && e.state !== 'sig'){ release(e); mode(e, ''); return; }
@@ -158,7 +175,7 @@ export const drill = {
       if (e.offT > 0) shut(e, dt); else if (e.offT < 0) boot(e, dt);
       if (!e.t.fly) e.wayPace = step ? P.beat.pace : 0;
     }
-    if (S.K){ if (S.K.st === 'form') forming(dt, hero, S); else counting(dt, hero, S); return; }
+    if (S.K){ if (S.K.st === 'form') forming(dt, hero, S, list); else counting(dt, hero, S); return; }
     if (!may || duelOf(hero) || list.length < R.min) return;
     if ((S.cd -= dt) > 0) return;
     if (!form(S, hero.pos, list)) S.cd = 0.8;
@@ -171,7 +188,8 @@ export const drill = {
   drop(e){ e.offT = 0; },
   enter(e, m, was){
     const g = e.group, p = g.position;
-    if (m === 'f'){ if (once('f', 2)){ teach('drill'); bark(caller(e).group, CALL[calls++ % CALL.length], { color: P.css }); event('muster', caller(e).group.position); } }
+    if (m === 'v') enterFront(e, P);
+    else if (m === 'f'){ if (once('f', 2)){ teach('drill'); bark(caller(e).group, CALL[calls++ % CALL.length], { color: P.css }); event('muster', caller(e).group.position); } }
     else if (m === 'a' && was !== 'g'){ if (once('a')){ bark(caller(e).group, LEVEL[calls % LEVEL.length], { color: P.css }); SFX.rankUp(V3(p.x, p.y + 1.5, p.z), onMe(e)); } groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 1.2, 0.35, 0.7); }
     else if (m === 'g'){ floater(V3(p.x, p.y + 2.35, p.z), 'NO. ' + e.wa, '#eafaff', 'minor'); SFX.count(V3(p.x, p.y + 1.5, p.z), e.wa, onMe(e)); burst(V3(p.x + Math.sin(g.rotation.y) * 0.25, p.y + 1.9 * g.scale.y, p.z + Math.cos(g.rotation.y) * 0.25), 0xffffff, 3, 2, 1, 0.5); }
     else if (m === 'r'){ if (once('r')){ bark(caller(e).group, 'RELOAD.', { color: P.css }); event('rifles', p); } }
@@ -185,6 +203,7 @@ export const drill = {
   },
   pose(e, m, dt, t){
     const u = e.group.userData, p = e.group.position, lit = u.bodyMat && !(e.flash > 0);
+    if (m === 'v') poseFront(e, P);
     posture(e, { stoop: m === 'f' ? 0.45 : m === 'r' ? 0.6 : m === 'o' ? 1 : m === 'q' ? Math.max(0, 1 - t / O.boot) : 0, slack: m === 'o' ? 1 : 0 });
     if (u.eye) u.eye.visible = !(m === 'o' || (m === 'q' && Math.sin(t * 60) < 0));   // (its eyes are out)
     if (!lit) return;

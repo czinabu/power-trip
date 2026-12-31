@@ -1,13 +1,14 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 /* THE TURNED FIGHT LIKE YOUR SQUAD (data/ways.js turned). Two things, for each hero:
      THE BOUND  one goes down on a knee and pours fire at the hero while up to two others sprint to a new place round them.
+                With a shield trooper among them, he runs up behind the shield first and kneels there (front.js): get round it.
                 Break the one kneeling and the runners are caught in the open. Left alone, he stands open when it is over
      THE LIFT   one that would have died is on a knee instead, at the end of his strength. The nearest brother runs over,
                 kneels by him and gets him up. Any blow finishes the man down; a solid one stops the brother; nobody left on
                 their feet, and there is no one to come
    Their officer falls: the nearest trooper takes command (e.wayLead), and the line holds. When he falls too it breaks, as
    anybody's does (enemies/rout.js).
-   Modes: k covering · m moving · x his cover broken · d down · r running to lift one (a: him) · u kneeling over him (a) */
+   Modes: v the shield he kneels behind · k covering · m moving · x his cover broken · d down · r running to lift one (a: him) · u kneeling over him (a) */
 
 import { G, enemies } from '../../state.js';
 import { V3, rand, clamp } from '../../utils.js';
@@ -24,6 +25,7 @@ import { fireAt } from '../fire.js';
 import { tacticsRamp } from '../tactics.js';
 import { at, span, flat, wrap, bearing, heroOf, lost, able, aside, going, mode, busy, take, ours, send, release, open, leaveOpen, fell, clearSpot, posture, face, facing, teach } from './kit.js';
 import { ringMark, discMark, stripMark } from './marks.js';
+import { pickFront, putFront, letFront, openFront, beaten, keepFront, enterFront, poseFront, shielded } from './front.js';
 
 const P = WAYS.turned, B = P.bound, D = P.down;
 const gun = (e) => e.t.ranged && !e.t.fly && !e.t.sniper && !e.t.grenade && !e.t.heavy;   // a rifle (or their officer's pistol)
@@ -53,7 +55,34 @@ function placeFor(o, b, s, hp){
   }
   return best;
 }
-function begin(S, e){ take(e); mode(e, 'k'); S.B = { e, t: 0, left: at(B.shots), next: 0, hp: e.hp, go: false }; }
+function begin(S, e, w = null){ take(e); mode(e, 'k'); S.B = { e, w, t: 0, left: at(B.shots), next: 0, hp: e.hp, go: false }; }
+// behind the shield: where he kneels, seen from the hero
+const lee = (w, hp) => { const p = w.group.position, d = flat(p, hp) || 1; return { x: p.x + (p.x - hp.x) / d * P.front.at, z: p.z + (p.z - hp.z) / d * P.front.at }; };
+// a shield near enough to the one who is to cover, with room behind it, as far off as he may be
+function shieldFor(e, hp, list){
+  const w = pickFront(list, e.group.position, P.front.reach, 1, shielded)[0];
+  if (!w) return null;
+  // where the shield stands: as far out as the gun wants to be, on the line to whichever of them has the room
+  const d = clamp(flat(w.group.position, hp), B.gun[0] - P.front.at + 1.2, B.gun[1] - P.front.at - 1);
+  for (const b of [bearing(w.group.position, hp), bearing(e.group.position, hp)]) for (const o of [0, 0.35, -0.35]){
+    const x = Math.sin(b + o), z = Math.cos(b + o);
+    if (clearSpot(hp.x + x * d, hp.z + z * d, hp, 0.6) && clearSpot(hp.x + x * (d + P.front.at), hp.z + z * (d + P.front.at), hp, 0.6)) return { w, x: hp.x + x * d, z: hp.z + z * d };
+  }
+  return null;
+}
+function behind(dt, hero, S){
+  const A = S.A, { e, w } = A, hp = hero.pos;
+  A.t += dt;
+  if (!going(e)){ S.A = null; S.cd = span(B.every); letFront(w); if (!lost(e) && e.wm === 'm') mode(e, ''); return; }
+  const ok = w.fronts && !beaten(w, true), q = lee({ group: { position: A } }, hp);
+  if (ok && A.t < P.front.time && (flat(e.group.position, q) > 0.5 || flat(w.group.position, A) > 0.6)){
+    send(w, A.x, A.z, { pace: P.front.run, near: 0.35, round: false, face: false });
+    send(e, q.x, q.z, { pace: P.front.run, near: 0.35, round: false, face: true }); return;
+  }
+  S.A = null;
+  if (ok && flat(e.group.position, lee(w, hp)) < 1.4) return begin(S, e, w);
+  letFront(w); release(e); begin(S, e);   // (no shield to be had: where he is, as they always do)
+}
 function setOff(S, hero, list){
   const hp = hero.pos, e = S.B.e, b = bearing(e.group.position, hp);
   const C = list.filter(o => o !== e && runs(o) && able(o, true) && flat(o.group.position, hp) < B.reach)
@@ -71,9 +100,10 @@ function setOff(S, hero, list){
   }
 }
 function covering(dt, hero, list, S){
-  const C = S.B, e = C.e;
+  const C = S.B, e = C.e, w = C.w;
+  if (w && w.fronts){ if (beaten(w, true) || flat(w.group.position, hero.pos) < P.front.fight) letFront(w); else { const p = w.group.position; send(w, p.x, p.z, { pace: 0, near: 0.5, round: false, face: false }); } }
   if (!ours(e) || e.wm !== 'k' || C.hp - e.hp >= e.maxHp * B.breakAt){   // he has been got at: his brothers are caught out in the open
-    S.B = null; S.cd = span(B.every);
+    S.B = null; S.cd = span(B.every); openFront(w, B.caught);
     if (!lost(e) && e.wm === 'k'){ if (e.state === 'sig') open(e, B.broken, true); else release(e); mode(e, 'x', 0, B.broken); }   // (not one who is down on a knee for good: see the lift)
     for (const m of S.M) if (!lost(m.e) && m.e.wm === 'm'){ open(m.e, B.caught); mode(m.e, ''); }
     S.M.length = 0;
@@ -85,7 +115,7 @@ function covering(dt, hero, list, S){
   if (!C.go){ C.go = true; setOff(S, hero, list); }
   if ((C.next -= dt) > 0) return;
   if (C.left-- > 0){ C.next = B.gap; e.shotAt = G.gt; fireAt(e, hero.pos, B.spread, !!duelOf(hero), B.dmg); return; }
-  S.B = null; S.cd = span(B.every);
+  S.B = null; S.cd = span(B.every); letFront(w);
   open(e, B.open); mode(e, '');
 }
 function moving(dt, S){
@@ -155,15 +185,19 @@ const say = (e, k, L) => bark(e.group, L[line[k]++ % L.length], { color: P.css }
 export const SWAY = { fall: () => false };   // (on Kesh one who is beaten may be done with it: game/kesh-turn.js)
 export const turned = {
   radius: P.command.radius,
-  fresh: () => ({ cd: B.first, B: null, M: [] }),
+  fresh: () => ({ cd: B.first, B: null, M: [], A: null }),
   update(dt, hero, list, S, may, all){
     downed(dt, hero, list, all);
     if (S.M.length) moving(dt, S);
+    if (S.A) return behind(dt, hero, S);
     if (S.B) return covering(dt, hero, list, S);
     if (!may || duelOf(hero) || S.M.length || list.length < 2) return;
     if ((S.cd -= dt) > 0) return;
     const e = pickCover(hero.pos, list);
-    if (e && list.some(o => o !== e && runs(o) && able(o, true) && flat(o.group.position, hero.pos) < B.reach)) begin(S, e); else S.cd = 0.5;
+    if (e && list.some(o => o !== e && runs(o) && able(o, true) && flat(o.group.position, hero.pos) < B.reach)){
+      const w = shieldFor(e, hero.pos, list);
+      if (w){ putFront(w.w); busy(e); mode(e, 'm'); S.A = { e, t: 0, ...w }; } else begin(S, e);
+    } else S.cd = 0.5;
   },
   leader(e, near, all){
     if (e.wayLead) return false;
@@ -190,7 +224,8 @@ export const turned = {
   drop(e){ if (e.wm === 'd') fell(e, heroOf(e).pos, 0); },
   enter(e, m, was){
     const g = e.group, p = g.position;
-    if (m === 'k'){ teach('turned'); say(e, 'k', COVER); groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 2.4, 0.45, 0.9); event('brace', p, { k: 0.5 }); }
+    if (m === 'v') enterFront(e, P);
+    else if (m === 'k'){ teach('turned'); say(e, 'k', COVER); groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 2.4, 0.45, 0.9); event('brace', p, { k: 0.5 }); }
     else if (m === 'm'){ if (G.gt - movedAt > 1 || G.gt < movedAt){ movedAt = G.gt; say(e, 'm', MOVE); } puff(V3(p.x, p.y + 0.15, p.z), 0xc9b79a, 0.6, 0.45, V3(0, 0.8, 0)); }
     else if (m === 'x'){ floater(V3(p.x, p.y + 2.4, p.z), 'COVER BROKEN', '#ffe27a', 'key'); SFX.reward(0); event('brace', p, { k: 0.8 }); }
     else if (m === 'd'){ floater(V3(p.x, p.y + 2.1, p.z), 'DOWN. FINISH HIM', P.css); burst(V3(p.x, p.y + 1.2, p.z), 0xffaa44, 8, 5, 3); event('fallen', p); }
@@ -200,6 +235,7 @@ export const turned = {
   },
   pose(e, m, dt, t){
     const u = e.group.userData, p = e.group.position, lit = u.bodyMat && !(e.flash > 0);
+    if (m === 'v') poseFront(e, P);
     const knee = m === 'k' || m === 'd' || m === 'u';
     posture(e, { kneel: knee ? 1 : 0, slack: m === 'd' ? 1 : 0, stoop: m === 'd' ? 0.9 : m === 'u' ? 0.7 : 0 });
     if (!lit || !m) return;

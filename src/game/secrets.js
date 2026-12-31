@@ -64,7 +64,7 @@ export const secretsHere = () => G.mission && !G.training && !G.sandbox && !G.hu
 /* a new arena was just built (game/flow.js startLevel): drop the last map's, and place this one's once the hero stands in it */
 export function queueSecrets(){
   St.list = []; St.near = null; St.sit = null; St.restored = false; St.shownKey = ''; St.level = shared.arenaLevel;
-  St.want = !!(shared.arenaLevel && SECRET_MAPS[shared.arenaLevel.layout]);
+  St.want = !!(shared.arenaLevel && shared.arenaLevel.finds !== false && SECRET_MAPS[shared.arenaLevel.layout]);   // (finds: false, a mission with no room for a cave in it: data/empires-count.js)
   const e = prompt(); if (e) e.classList.remove('on');
 }
 export const secretsPlaced = () => St.list.map(s => ({ id: s.id, kind: s.kind, x: s.x, z: s.z, face: s.face, found: s.found }));   // (tests)

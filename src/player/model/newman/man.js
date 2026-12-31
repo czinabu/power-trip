@@ -1,7 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE NEW MAN, ON TRIAL (?body=new in the address; players never see him, and nothing of him is loaded): Blender Studio's anatomical body (CC0) made a
 // hero by tools/newman, with joints of his own, in clothes cut to his size that hang on him as cloth does. He takes the place of the player's Jedi and
-// of co-op partners', in whatever they wear: one outfit so far, in the colours picked for theirs, with the face, hair, beard and marks picked for them (head.js).
+// of co-op partners', in what they picked and in its colours: so far the tabards or the plain tunic, bracers or wraps, the outer robe with its hood up
+// or down, and the hood alone (whatever isn't made yet shows as the tabards), with the face, hair, beard and marks picked for them (head.js).
 //
 // The game keeps moving its own hero underneath, unseen: every pose, blend and hold is still worked out on him (rig.js), and as a picture is drawn the
 // new man is laid into that pose (pose.js). So nothing in the game needs to know about him but model/index.js, which puts him on, and cloth.js, which
@@ -11,15 +12,19 @@ import * as THREE from 'three';
 import { mergeHero, HIDDEN_LAYER, MERGE } from '../merge.js';
 import { openFile } from './file.js';
 import { makePose } from './pose.js';
-import { makeClothes, readyClothes } from './clothes.js';
+import { makeClothes, readyClothes, outfitOf } from './clothes.js';
 import { makeBelt } from './belt.js';
+import { ROAD } from '../../../speeder/road.js';
 import { makeHead } from './head.js';
 
 export const NEW = { man: null };
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('body') === 'new'){
-  try { const f = await openFile('newman/jedi.bin'); await readyClothes(f.clothes); NEW.man = f; }
+  try { const [man, robe, plain] = await Promise.all(['jedi', 'robe', 'plain'].map(name => openFile(`newman/${name}.bin`))); await readyClothes(man.clothes, robe, { plain }); NEW.man = man; }
   catch (e){ console.warn('the new man did not load; the hero stays as he is', e); }
 }
+
+/* in the saddle of a speeder his clothes lie on it, so far below his hips (world units), and take so long to get there (seconds) */
+const SADDLE = { below: 0.35, takes: 0.35 };
 
 /* a piece's shape, made once, and what each of its points hangs on: found again by its place, since the ink's shape has points of its own */
 const CELL = 2e4, spot = (x, y, z) => x * 73856093 + y * 19349663 * 4096 + z * 83492791 * 65536;
@@ -33,6 +38,9 @@ function shape(q){
   q.geo = geo; return q;
 }
 
+/* some pieces go with one pick of his look only (wraps or bracers), tagged as today's are (index.js): slot-pick, or !slot-pick for all others, joined by & */
+const worn = (when, parts) => !when || when.split('&').every(t => { const no = t[0] === '!', [slot, picks] = t.slice(no).split('-'); return picks.split('+').includes(parts[slot]) !== no; });
+
 /* the wear (model/wear.js) paints pale patches and stains: on his cloth and leather, never on his face and hands */
 function unworn(m){
   const base = m.onBeforeCompile, key = m.customProgramCacheKey(), all = 'float clean = step(dust, 0.05);';
@@ -41,12 +49,12 @@ function unworn(m){
 
 /* put him on in place of the Jedi just built. jedi: his parts (index.js dress), S: the look's style. Before the wear and the auras are handed out; dressed() after the wear */
 export function newMan(target, R, S, jedi){
-  const { rig, pieces, clothes: kit, unit } = NEW.man, root = new THREE.Group(), bones = rig.joints.map(() => new THREE.Group()), parts = [];
+  const { rig, pieces, unit } = NEW.man, root = new THREE.Group(), bones = rig.joints.map(() => new THREE.Group()), parts = [];
   rig.joints.forEach((j, i) => { bones[i].name = j.n; bones[i].position.fromArray(j.t); (j.p < 0 ? root : bones[j.p]).add(bones[i]); }); root.updateMatrixWorld(true);
-  const clothes = makeClothes(kit, S, bones, root, unit), skin = pieces.find(q => q.name === 'body'), head = makeHead(rig, R, S, jedi, root, bones, skin, clothes.mesh);
-  for (const q of pieces.map(shape)) parts.push(S.addSkinned(q.geo, q.mat, root, root, q === skin ? head.skin : bones, q.weigh, { outline: q.ink && !/film$/.test(q.name) }));
-  parts.push(...head.parts, clothes.mesh);
-  if (MERGE.on){ mergeHero(target, root, parts, new Set([clothes.mesh])); for (const p of parts) if (p.isSkinnedMesh && p.layers.mask === 1 << HIDDEN_LAYER) p.removeFromParent(); }      // (a merged piece that is one of the joints, a knot, stays)
+  const clothes = makeClothes(outfitOf(jedi.look.parts), S, bones, root), skin = pieces.find(q => q.name === 'body'), head = makeHead(rig, R, S, jedi, root, bones, skin, clothes.outer, clothes.first);
+  for (const q of pieces.filter(q => worn(q.when, jedi.look.parts)).map(shape)) parts.push(S.addSkinned(q.geo, q.mat, root, root, q === skin ? head.skin : bones, q.weigh, { outline: q.ink && !/film$/.test(q.name) }));
+  parts.push(...head.parts, ...clothes.meshes);
+  if (MERGE.on){ mergeHero(target, root, parts, new Set(clothes.meshes)); for (const p of parts) if (p.isSkinnedMesh && p.layers.mask === 1 << HIDDEN_LAYER) p.removeFromParent(); }      // (a merged piece that is one of the joints, a knot, stays)
 
   // today's Jedi goes on moving, undrawn; his cloth and hair rest
   const unseen = o => { if (o.isMesh) o.layers.set(HIDDEN_LAYER); }; for (const p of jedi.parts) p.traverse(unseen); R.skirt.traverse(unseen);
@@ -57,7 +65,7 @@ export function newMan(target, R, S, jedi){
   root.updateWorldMatrix = function(up, down){ if (up || !down) THREE.Object3D.prototype.updateWorldMatrix.call(this, up, false); };      // (nobody asks for his joints but the draw)
 
   /* his joints: in his own frame, then for the cloth program: in the world, metres, z up, facing -y, counted from `from` */
-  const nj = bones.length, Wq = bones.map(() => new THREE.Quaternion()), Wp = bones.map(() => new THREE.Vector3()), q0 = new THREE.Quaternion(), p0 = new THREE.Vector3(), s0 = new THREE.Vector3(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(); let scale = 1;
+  const nj = bones.length, Wq = bones.map(() => new THREE.Quaternion()), Wp = bones.map(() => new THREE.Vector3()), q0 = new THREE.Quaternion(), p0 = new THREE.Vector3(), s0 = new THREE.Vector3(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(); let scale = 1, seat = 0;
   const stand = () => { for (let i = 0; i < nj; i++){ const p = rig.joints[i].p, b = bones[i]; if (p < 0){ Wq[i].copy(b.quaternion); Wp[i].copy(b.position); } else { Wq[i].multiplyQuaternions(Wq[p], b.quaternion); Wp[i].copy(b.position).applyQuaternion(Wq[p]).add(Wp[p]); } } };
   const where = (turns, places, from) => {
     for (let i = 0; i < nj; i++){
@@ -65,14 +73,17 @@ export function newMan(target, R, S, jedi){
       turns[i*4] = _q.w; turns[i*4+1] = _q.x; turns[i*4+2] = -_q.z; turns[i*4+3] = _q.y; places[i*3] = _p.x + p0.x * scale - from.x; places[i*3+1] = -(_p.z + p0.z * scale) - from.y; places[i*3+2] = _p.y + p0.y * scale - from.z;
     }
   };
-  const legs = pieces.find(q => q.name === 'trousers'), cloth = clothes.mesh.geometry, belt = makeBelt(rig, R, [[() => cloth.attributes.position.array, kit.drawn.joint, kit.drawn.part, 65535], [legs.P, legs.i, legs.w, 1]]);
+  const legs = pieces.find(q => q.name === 'trousers'), cloth = clothes.mesh.geometry, belt = makeBelt(rig, R, [[() => cloth.attributes.position.array, clothes.drawn.joint, clothes.drawn.part, 65535], [legs.P, legs.i, legs.w, 1]], clothes.robed && [() => clothes.outer[1].geometry.attributes.position.array, clothes.over.joint, clothes.over.part, 65535]);
   return {
     root, rig, parts, bones, pose, clothes, belt, head, again(k){ pose.again(); clothes.again(k); },
     dressed(){ clothes.wornOver(); for (const p of parts) if (p.userData.mergedHero && p.material.userData.heroWear) unworn(p.material); },
     /* time goes on for his clothes (cloth.js stepCloth) */
     tick(dt, floor){
       if (!root.visible) return; target.vis.updateWorldMatrix(true, false); root.updateWorldMatrix(false, false); root.matrixWorld.decompose(p0, q0, s0); scale = unit / s0.y;
-      pose.pass(dt); pose.solve(); stand(); belt.hang(dt, Wq, Wp); clothes.tick(dt, floor, scale, where); this.placed();
+      pose.pass(dt); pose.solve(); stand(); belt.hang(dt, Wq, Wp);
+      const rides = target.astride || !!target.ride && target.ride.kind === 'bike'; seat = Math.min(1, Math.max(0, seat + (rides ? dt : -dt) / SADDLE.takes));
+      if (seat){ const hips = _p.copy(Wp[0]).applyQuaternion(q0).y * s0.y + p0.y, from = Math.max(floor, hips - 1.6); floor = from + (Math.max(from, hips - SADDLE.below) - from) * seat; }
+      clothes.tick(dt, floor, scale, where, belt.worn, ROAD.on ? ROAD.v : 0); this.placed();      // (on the road of the chase he stays where he is and the world runs back under him: its air blows all the same)
     },
     /* his joints in the world, for his loose hair, which is stepped with the hero's cloth (cloth.js) */
     placed(){ if (head.hair.length) root.updateMatrixWorld(true); },

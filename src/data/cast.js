@@ -50,6 +50,10 @@ export const CAST = {
   'OLLA': civ({ parts: { hair: 'topknot', robe: 'none' }, palette: { skin: 0xa87a5a, hair: 0xb8b4ac, eyes: 0x4a3a2a, tabard: 0x5a4a44, tunic: 0x8a7a6a, trim: 0x6a3a30 }, build: { bulk: 0.96, shoulders: 0.9 } }, { scale: 0.94 }),
   'BRANT': civ({ parts: { hair: 'short', beard: 'full', robe: 'none' }, palette: { skin: 0xb07e5c, hair: 0x3a2a20, eyes: 0x4a4a3a, tabard: 0x44464a, tunic: 0x7a6a58, trim: 0x5a4a3a }, build: { bulk: 1.08, shoulders: 1.08 } }, { scale: 1.02 }),
   'PIP': civ({ parts: { robe: 'none', hair: 'buzz' }, palette: { skin: 0xb07e5c, hair: 0x5a4030, eyes: 0x4a4a3a, tabard: 0x6a5a4a, tunic: 0x9a8a78 }, build: { child: true, head: 1.06, bulk: 0.88, shoulders: 0.88 } }, { scale: 0.7 }),
+  // (chapter 9: data/empires-count.js) who comes to count the academy, and the two who carry her boxes. Her Examiner also fights: data/saber-cast.js
+  'THE AUDITOR': civ({ parts: { hair: 'topknot', robe: 'none' }, palette: { skin: 0xc49a80, hair: 0x5c5a5c, eyes: 0x6a7480, tabard: 0x54584e, tunic: 0x9a9c90, trim: 0xd8dcd4 }, build: { bulk: 0.86, shoulders: 0.94 } }, { scale: 1.02, foe: true }),
+  'A GUARD OF THE COUNT': { kind: 'foe', t: { model: 'storm', color: 0xdfe2e6, eye: 0x101216, cloth: 0x2a2d33 }, scale: 1.0, foe: true },
+  'THE EXAMINER': jedi({ parts: { hair: 'buzz', robe: 'none' }, palette: { skin: 0xd6c4b4, hair: 0x2a2624, eyes: 0xc8922a, robe: 0x24262c, tabard: 0x24262c, tunic: 0x4a4d56, trim: 0xb8bcc4 }, build: { bulk: 0.92, shoulders: 0.98 } }, { scale: 1.04, foe: true }),
   'ILSA VENN': jedi({ parts: { hair: 'braid' }, palette: { skin: 0xe0ac86, hair: 0x6a2c16, eyes: 0x2f5a34, robe: 0x17161b, tabard: 0x2c2a31, tunic: 0x6e6a66 }, build: { bulk: 0.9, shoulders: 0.94 } }),
   'TARN ODO': jedi({ parts: { hair: 'bald', beard: 'stubble' }, palette: { skin: 0x3f261a, robe: 0x24331f, tabard: 0x3e5236, tunic: 0x9c7d58 }, build: { bulk: 1.12, shoulders: 1.08 } }, { scale: 1.06 }),
   'SERA QUILL': jedi({ parts: { hair: 'topknot', marks: 'mirialan' }, palette: { skin: 0x8aa66a, hair: 0x140e0a, robe: 0x8c7656, tabard: 0xb39d78, tunic: 0xe6e2d8 }, build: { bulk: 0.9, shoulders: 0.94 } }),

@@ -25,8 +25,13 @@ export const PADAWAN_DUEL = {
   most: 0.08, keep: 0.12,     // the share of its health Tavi may take in all, and the last share they never touch
   // ITS EYES: a named foe (never a final boss) may turn on whoever cut it, and its back opens to you
   draw: { chance: 0.25, time: 1.6, every: 12, call: 2.2, wakes: 0.01 },   // wakes: cut in the back by you for this share of its health, it comes round again
-  // STEPPING IN: you're badly hurt, or backing off from it: Tavi goes in front of it for a moment
-  cover: { hp: 0.35, away: 6.5, time: 3, every: 16, off: 1.5 },
+  // STEPPING IN: you're badly hurt, or backing off from it: Tavi goes in at its side and takes its eyes off you for a moment
+  // (at: the bearing round it from you, as above: never between the two of you)
+  cover: { hp: 0.35, away: 6.5, time: 3, every: 16, off: 1.5, at: 1.35 },
+  // OUT OF YOUR WAY (allies/padawan-way.js), whatever they are doing: m to each side of the line from you to your foe that
+  // is kept clear, `near` of it within `sweep` m of you; for a foe within `reach`; push: m/s they get off it at;
+  // brake: m/s² they pull up at before it; round: m past either end of it they go round by
+  way: { reach: 11, half: 1.25, near: 1.6, sweep: 2.4, behind: 0.1, back: 2.2, edge: 0.15, push: 5.5, brake: 32, round: 1.7 },
   // THE CALL
   call: { cd: 14, first: 7, for: 5, reach: 26 },   // cd: s between · first: s into a duel before the first
 };
@@ -39,6 +44,6 @@ export const PADAWAN_LINES = {
   hold: ['BEHIND YOU!', 'KEEP HOLDING!'],
   call: ['GOING IN!', 'ON IT, MASTER!'],
   draw: ['IT\'S LOOKING AT ME! HIT IT!', 'ITS BACK IS OPEN!'],
-  cover: ['GET YOUR BREATH! I\'VE GOT IT!', 'STAY BEHIND ME!'],
+  cover: ['GET YOUR BREATH! I\'VE GOT IT!', 'OVER HERE! LOOK AT ME!'],
   me: ['WITH YOU, MASTER!', 'COMING!'],
 };

@@ -344,6 +344,12 @@ mode: wait, round, strike, back, clear, cover. T is the one call. Limits: `most`
 the blow that breaks its guard, and a cut from the front meets the blade. Test: `npm run smoke:padawan`. Balance:
 `node tools/duel-sim/sim.mjs bosses --padawan 2` against the same run without the flag.
 
+**The Padawan keeps out of your way** (`src/allies/padawan-way.js`, numbers `way` in `src/data/padawan-duel.js`): the ground
+between you and the foe you're on, and the sweep of your blade, is yours, in every kind of fight. Every spot the Padawan is
+given goes through `waySpot` (moved to the side they are on; the other side is reached round the foe's back or behind you),
+and every step through `wayStep` (off that ground at once, and short of it otherwise). Badly hurt, you are helped from the
+foe's side: they draw its eyes, they don't stand in front of you. Test: `npm run smoke:padawan-way`.
+
 **The Padawan's form** (`src/allies/padawan-forms.js`, numbers in `src/data/padawan-forms.js`): Tavi knows three, the ones in
 the hero's slots with Shii-Cho, Makashi and Soresu filling any empty one, and picks by the fight: a crowd, one blade, guns,
 something big, being badly hurt, plus a little plain liking. Never by the form in the hero's hand. At most one change in `hold`

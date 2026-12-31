@@ -500,4 +500,53 @@ The next evening on the same ground (`data/keeper.js`, `game/keeper.js`; the pla
 Nobody says who the Jedi was, or which child, and Vexis does not answer when he is told. There is no choice in it. The House has to leave, so nobody is left who could hide the nine: chapter 9 starts there.
 A chapter's `guests` belong to the chapter, not only the mission: in a campaign the mission's own list is not read. `mum` on one keeps the squad's callouts out of their mouth.
 
-Test: `npm run smoke:keeper`, which also checks the last page there is. The next chapter's test takes that over.
+Test: `npm run smoke:keeper`.
+
+### Chapter 9: The Empire's Count
+
+The Empire comes to count what is in the academy, and nine children have to be nobody for an hour (`data/empires-count.js`, `game/empires-count.js`; the rooms are chapter 4's by day, with a few things more in them, `RECUTS['empires-count']`).
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The house put away | the nine in threes (`THREES`): each three has something that gives it away, and one of the three places hides that (`best`). Any place is allowed | `HIDE_KIND` |
+| The round | the party walks `ROUND` with a red light in front of it. Stay out of the light and ahead of them: nine cups, nine pairs of shoes, and whoever was put in the wrong place (`TROUBLE`). Then her mask, off its peg | `ROUND_KIND` |
+| Fighting as Seven | the Examiner has read how she fights: one, two, wait, three. Any other cut he turns | `countcalled`, `game/twists/hercount.js`, `counttold` (`yields`) |
+| Nine names | they come out when they hear their names, and one of them is not where you put them | `CALL_KIND`, `countafter` |
+
+Nothing in it fails. Seen, or late, and Vexis covers for you (`COVERS`); the second time one of the guards dies of it, and he tells you so by the lamp.
+The hiding works too well: the Empire does not keep beds empty, so thirty children are on their way in cells, and Vexis says that he wants them. That is what the Jedi finds there. Nobody excuses it, and nobody says who hid Six.
+There is no choice in it. It teaches the saber staff (`CLOSES` in `data/campaign-six.js`). `finds: false` on a level keeps the hidden finds and their caves out of it.
+
+Test: `npm run smoke:empires-count`.
+
+### Chapter 10: The Night Vael Came
+
+The Jedi's Ember Academy from the other side of the door (`data/vaels-night.js`, `game/vaels-night.js`), on the same forge floor with the same hangar (`lastShip`). You go a few minutes ahead of the Jedi and make it easy, and nobody is to know.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The locks | three cells, each with guards, a child at the bars and a lock to weaken | `CELLS`, `CELLS_KIND` |
+| The crane | the one the children lift in the Jedi's story (`game/twists/lift.js`). You hold most of it, from the smoke; it settles while you fight. The children go under, then the Jedi, and Vael stops and asks if somebody is there | `CRANE`, `CRANE_KIND` |
+| The door | Vael beaten, the last hand's breadth of the door, and Vexis leaves him with you | `DOOR_KIND`, `vaelfell` |
+| The duel | he only wants the wheel that lifts the door. He turns every cut until he turns his back on you | `game/twists/thedoor.js`, `vaelknees` (`yields`) |
+
+What must agree with the Jedi's story: all thirty get out, the children think that they lifted the crane, the door only shuts from Vael's side, and he is taken alive. Vexis lets the thirty go because he wants Vael more, and says so.
+Vael knows who this is at the very end ("The farmhouse"), and what he did there is chapter 11's. The scene asks what became of the page (`daybook`). There is no choice in it, and it teaches nothing.
+
+Test: `npm run smoke:vaels-night`.
+
+### Chapter 11: The Thirtieth Night
+
+The middle of the story (`data/thirtieth-night.js`, `game/thirtieth-night.js`). Two places on one ground: the farmhouse of The Lamp with `later` on the level (`world/arenas/farmhouse.js`: the door opens, you can walk round it, and there is chalk on the outside of the back wall), and behind it a closed set for the cell (`world/arenas/vael-cell.js`), which `show()` puts up and takes away.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| Sit up with him | light the lamp, bring him water, sit down. He says what he did and why, and asks for nothing | `WATCH`, `vaeltells` |
+| Nobody comes in | the lights go out and the Empire comes for him without asking Vexis. He says which door before it opens | `GUARD` |
+| The farmhouse | black, then the road, the door, the lamp where Vexis put it and the thirty marks inside | `STEPS`, `WHERE` |
+| The outside of the wall | twenty-seven marks, higher than a child can reach, and then the choice | `WALL`, `farmask` |
+
+The choice is `wall`: `back` (hold on: for the nine, not for him) or `away` (let go). Both end at the last page for now. `away` is where the switch into the Jedi's second half will start, and `back` is where chapter 12 does. Vael never says what the marks mean, and nobody says that one man makes up for the other.
+What later chapters must agree with: ten of Vael's fifteen lived; he went back once, three years late, and got as far as the yard; the soldiers who came down the passage never reported back, so the Empire will ask.
+
+Test: `npm run smoke:thirtieth-night`, which also checks the last page there is. The next chapter's test takes that over.

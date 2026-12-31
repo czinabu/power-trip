@@ -9,6 +9,7 @@
 
 import { G, shared } from '../state.js';
 import { FLY } from '../data/flight.js';
+import { handMove } from '../engine/mouse-clean.js';
 
 export const flown = { on: false, stick: null, canvas: null, live: () => false, act: () => {} };
 const held = new Set();
@@ -41,7 +42,7 @@ window.addEventListener('mousemove', (e) => {
   if (!flown.on || !flown.live()) return;
   e.stopImmediatePropagation();
   if (document.pointerLockElement !== flown.canvas && !shared.lockFallback) return;
-  const S = flown.stick, k = G.mouseSens / FLY.mouse; S.x += e.movementX * k; S.y += e.movementY * k;
+  const S = flown.stick, k = G.mouseSens / FLY.mouse, m = handMove(e); S.x += m.x * k; S.y += m.y * k;
   const r = Math.hypot(S.x, S.y); if (r > 1){ S.x /= r; S.y /= r; }
 }, true);
 window.addEventListener('mousedown', (e) => {

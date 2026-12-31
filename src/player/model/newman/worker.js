@@ -4,7 +4,7 @@ import { wear, moment } from './run.js';
 let W = null;
 onmessage = async ({ data: d }) => {
   try {
-    if (d.kit){ W = await wear(d.kit, await WebAssembly.compile(d.kit.code)); postMessage({ ready: true }); return; }
+    if (d.kits){ W = await wear(d.kits, await WebAssembly.compile(d.code)); postMessage({ ready: true }); return; }
     const t = performance.now(); moment(W, d, d.room); postMessage({ room: d.room, ms: performance.now() - t }, [d.room]);
   } catch (e){ postMessage({ failed: String(e && e.message || e) }); }
 };

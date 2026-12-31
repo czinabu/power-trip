@@ -854,6 +854,21 @@ with her seams whole there are three cuts to make on her back instead of one, wi
 - **Whoever is on the wrong side** when she goes jumps back over the line, or out from under her (`wayOut`), and everybody then stands and watches (`shared.seatView`). A ride that is `safe` cannot be hurt,
   and `body.wide-shot` takes the screen down to what is said.
 
+## Jakku, the graveyard of ships (`data/zone-jakku.js`, `world/zones/jakku-*.js`, `game/jakku.js`)
+
+The eighth world after the stories, 720 m of sand with the ships of the last war in it, and the only one whose places are inside things. The Steadfast, a Republic cruiser, stands on her nose
+in the middle of it: her bulkheads are floors, her hangar is a well with the gunships still hanging in it, and every table in her sticks out of a wall.
+
+- **Inside her** is `FLOORS`, `FLIGHTS` (planks, one storey each, never one over another), `WELL` (the hangar, cut through five floors), `INNER` (walls with doors) and `OPEN` (where she has no side).
+  `jakku-kit.js` makes the solids out of these and `jakku-sets.js` draws the same lists, so what you walk on and what you see can't differ. She leans: `midX(y)` is her middle at that height.
+- **The sand is two maps of heights** (`sandGrids`), and `SHIFT.k` says how far it is from the first to the second. Walking, drawing, the map on M and the townsfolk all read `sandAt`. `FLATS` keep still;
+  `HEAPS` are what buries a door, in one lie or in both. A way in is open in one of them or in neither, and the red courier's only in the second. After changing either, run `GEO=1 npm run smoke:jakku`, which tries every door in both.
+- **The breath of R'iia** (`BREATH`, `breathAt(t)`) hangs on the clock alone, so a party has one storm. A horn, a wall of sand you can see for half a minute, then half a minute of it. Out in it, it hurts,
+  and never takes you under `BREATH.floor` of your health; inside a wreck (`within`) it does nothing, and behind a wall to the west of you (`BREATH.lee`) a third of it. The sand moves while you can't see it.
+- **A rope** (`ROPES`) hangs at the top until somebody lets it down, and then it stays down, in the save.
+- **The crews** (`POSTS`) keep to one floor each, as Vorran's wardens do: both use `game/posts.js`. A squad left behind comes up behind you (`game/strays.js`, both again).
+- **Light inside** is a lamp that goes with the hero (`holdPoolLight`), faded in by `K.dark`. The shafts of sun are drawn, not lit, and go out in the storm.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

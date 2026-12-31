@@ -50,6 +50,9 @@ export const CUT_SPOTS = {
   // `beds`: the nine first, from the lamp up both sides, then the four nobody sleeps in · `window`: half the width of the hall's
   seven: { start: [0, 26.5, Math.PI], duel: [0, -6], window: 4.2, sill: 1.25, bench: 0.5, posts: [[-7.6, 5.4], [7.6, 5.4], [-8.6, -15.6]],
            beds: [[-7.5, 28.6], [7.5, 28.6], [-7.5, 26], [7.5, 26], [-7.5, 23.4], [7.5, 23.4], [-7.5, 20.8], [7.5, 20.8], [-7.5, 18.2], [7.5, 18.2], [-7.5, 15.6], [7.5, 15.6], [-4.4, 14.1]] },
+  // CROSSED OUT, chapter 9 (data/empires-count.js): the same two rooms by day, with what nine children leave lying about. `gate`: the way in
+  // from the road · `hides`: where three can hide, and where you stand to put them there · `table`: nine cups · `shoes` · `mask`: Ilsa's, on its peg
+  count: { start: [0, 25.4, Math.PI], gate: [-13.6, -4.5], ring: [0, -6], hides: { irons: [13.4, 4.4], cloth: [-14.2, 8.6], beds: [4.9, 16.9] }, table: [6.6, -17.6], shoes: [3.7, 13.9], mask: [8, 10.2], under: [0, 30.2] },
   // CROSSED OUT, chapter 5 (data/wardens-clerk.js): a corner of the pens on Tessaril. A row of cells, a yard over a drain, and an office.
   // `row`: half its width · `cells`: how far down it each barred door is, both sides · `doors`: the five you look in at, [side, z]
   clerk: { start: [0, 33.6, Math.PI], row: 6, cells: [32, 27.5, 23, 18.5, 14], doors: [[1, 32], [-1, 27.5], [1, 23], [-1, 18.5], [-1, 14]], shoes: 7, sera: [1, 14],
@@ -139,6 +142,10 @@ export const RECUTS = {
     ground: { wear: 0x76706a, drift: 0x565254, foot: 0x34322e, wind: 0.5, streets: [path([[0, 9], [0, 22], [0, 47]], 48, 4.4), path([[0, 23], [8.6, 27.4]], 48, 2.4), path([[0, 31], [-13, 32]], 48, 2.2)] } },
   'wreckers-toll': { arena: 96, perches: false, ground: { streets: [path([...S.toll.walk[0], ...S.toll.walk[1].slice(1)], 48, 5)] } },
 };
+// (the academy by day, with somebody from outside in it: harder, greyer light. Chapter 9: data/empires-count.js)
+RECUTS['empires-count'] = { ...RECUTS.seven, look: { ...RECUTS.seven.look, fog: 0x4a3c48, haze: { len: 110, max: 0.4 },
+  light: { sun: 0xf0e4e0, sunI: 2.0, dir: [-22, 40, -18], hemiSky: 0xc4c4e0, hemiGround: 0x7c6470, fill: 1.42, rim: 0xff8a50, rimI: 0.6 },
+  grade: { sat: 0.96, contrast: 1.08, shadow: 0xdcdcec, high: 0xfff4ea } } };
 // (the next day, near dark: a low red sun through the trees, and the mist coming up out of the valley. Chapter 8: data/keeper.js)
 RECUTS.keeper = { ...RECUTS['quiet-house'], look: { ...RECUTS['quiet-house'].look, pal: { moss: 0x545a44 },
   sky: { painted: true, top: 0x3e4c74, mid: 0x9a7c8c, horizon: 0xf0a878, below: 0x7c7480, bands: 16, sun: { el: 0.1, color: 0xffc890, halo: 0xe88a5c, size: 26 }, streaks: { color: 0xe8b098, count: 16 } },

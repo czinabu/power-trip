@@ -339,6 +339,8 @@ const GOING = {
   field:  { spec: { filt: bp(900, 0.7), trem: chop(120, 0.35), lfo: { r: 0.9, d: 220 }, base: 60, layers: [{ type: 'sawtooth', f: 60, g: 1 }, { type: 'sawtooth', f: 120.4, g: 0.6 }, { noise: 'white', g: 0.16 }] }, at: u => [0.038 + 0.133 * u * u, 600 + u * 1300, 60] },
   // the edge of a sea coming in over the floor, and of a floor going molten
   sea:    { spec: { filt: bp(520, 0.5), lfo: { r: 0.6, d: 170 }, base: 1, layers: [{ noise: 'pink', g: 1 }, { noise: 'brown', g: 1.1 }] }, at: u => [0.09 + 0.3 * u * u, 380 + u * 700, 1] },
+  // a wall of sand coming over the country, and being inside it (Jakku: game/jakku.js)
+  gale:   { spec: { filt: bp(460, 0.9), lfo: { r: 0.45, d: 240 }, base: 1, layers: [{ noise: 'pink', g: 1.1 }, { noise: 'brown', g: 1 }, { noise: 'white', g: 0.1 }] }, at: u => [0.05 + 0.26 * u * u, 300 + u * 620, 1] },
   molten: { spec: { filt: lo(420), trem: { r: 5.3, d: 0.4, type: 'sine' }, lfo: { r: 1.7, d: 130 }, base: 1, layers: [{ noise: 'brown', g: 1.6 }, { noise: 'pink', g: 0.45 }] }, at: u => [0.06 + 0.2 * u * u, 300 + u * 800, 1] },
   // the edge of a ring racing across the floor at you
   front:  { spec: { filt: bp(420, 0.6), lfo: { r: 7, d: 120 }, base: 54, layers: [{ noise: 'pink', g: 1 }, { type: 'sawtooth', f: 54, g: 0.35 }, { type: 'sine', f: 81, g: 0.4 }] }, at: u => [0.11 + 0.44 * u * u, 320 + u * 1100, 54 + u * 14] },

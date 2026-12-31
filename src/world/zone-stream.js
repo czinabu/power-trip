@@ -57,14 +57,18 @@ import { planVorran } from './zones/vorran-plan.js';
 import { VORRAN_KINDS } from './zones/vorran-kit.js';
 import { VORRAN_LOOKS } from './zones/vorran-look.js';
 import { buildVorranSets, settleBow } from './zones/vorran-sets.js';
+import { planJakku } from './zones/jakku-plan.js';
+import { JAKKU_KINDS } from './zones/jakku-kit.js';
+import { JAKKU_LOOKS } from './zones/jakku-look.js';
+import { buildJakkuSets } from './zones/jakku-sets.js';
 import { ZONE_TUNE as T, zoneByLayout } from '../data/zones.js';
 import { qualityLevel } from '../engine/quality.js';
 
 const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';   // (as world/remodel.js)
 
-const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS, ...THANE_KINDS, ...TESSARIL_KINDS, ...VELL_KINDS, ...VORRAN_KINDS }, ZONE_LOOKS = { ...CITY_LOOKS, ...WILD_LOOKS, ...ORVANE_LOOKS, ...KESH_LOOKS, ...KHELDAR_LOOKS, ...THANE_LOOKS, ...TESSARIL_LOOKS, ...VELL_LOOKS, ...VORRAN_LOOKS };
-const PLANS = { zoJedha: planJedha, zoRuins: planRuins, zoTython: planTython, zoOrvane: planOrvane, zoKesh: planKesh, zoKheldar: planKheldar, zoThane: planThane, zoTessaril: planTessaril, zoVell: planVell, zoVorran: planVorran };
-const SETS = { zoOrvane: buildOrvaneSets, zoKesh: buildKeshSets, zoKheldar: buildKheldarSets, zoThane: buildThaneSets, zoTessaril: buildTessarilSets, zoVell: buildVellSets, zoVorran: buildVorranSets };   // what a zone puts down whole before its pieces
+const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS, ...THANE_KINDS, ...TESSARIL_KINDS, ...VELL_KINDS, ...VORRAN_KINDS, ...JAKKU_KINDS }, ZONE_LOOKS = { ...CITY_LOOKS, ...WILD_LOOKS, ...ORVANE_LOOKS, ...KESH_LOOKS, ...KHELDAR_LOOKS, ...THANE_LOOKS, ...TESSARIL_LOOKS, ...VELL_LOOKS, ...VORRAN_LOOKS, ...JAKKU_LOOKS };
+const PLANS = { zoJedha: planJedha, zoRuins: planRuins, zoTython: planTython, zoOrvane: planOrvane, zoKesh: planKesh, zoKheldar: planKheldar, zoThane: planThane, zoTessaril: planTessaril, zoVell: planVell, zoVorran: planVorran, zoJakku: planJakku };
+const SETS = { zoOrvane: buildOrvaneSets, zoKesh: buildKeshSets, zoKheldar: buildKheldarSets, zoThane: buildThaneSets, zoTessaril: buildTessarilSets, zoVell: buildVellSets, zoVorran: buildVorranSets, zoJakku: buildJakkuSets };   // what a zone puts down whole before its pieces
 const SETTLE = { zoVell: settleShip, zoVorran: settleBow };   // …and what may have to be moved once all of it is there
 const planCache = new Map();
 /* A PIECE ON HIGH GROUND (`up`: how high its foot stands, for a zone cut in steps: zones/tessaril-plan.js): every kind builds on y = 0, and

@@ -30,11 +30,12 @@ import { TESSARIL_LIFE, SIZE as TESSARIL_SIZE } from './zone-tessaril.js';
 import { TESSARIL_QUESTS, AFTER as TESSARIL_AFTER } from './tessaril-quests.js';
 import { VELL_LIFE, SIZE as VELL_SIZE } from './zone-vell.js';
 import { VORRAN_LIFE, SIZE as VORRAN_SIZE } from './zone-vorran.js';
+import { JAKKU_LIFE, SIZE as JAKKU_SIZE } from './zone-jakku.js';
 import { VELL_QUESTS, AFTER as VELL_AFTER } from './vell-quests.js';
 import { VORRAN_QUESTS, AFTER as VORRAN_AFTER } from './vorran-quests.js';
 import { KESH_QUESTS, AFTER as KESH_AFTER } from './kesh-quests.js';
 import { ORVANE_LIFE, SPEEDER_AT, SIZE as ORVANE_SIZE } from './zone-orvane.js';
-import { CHOIR, PIRATES, PURGE, TRAPPERS, TURNED } from './factions.js';
+import { CHOIR, CREWS, PIRATES, PURGE, TRAPPERS, TURNED } from './factions.js';
 
 export const ZONE_PREFIX = 'zone:';
 export const ZONE_TUNE = {
@@ -389,6 +390,49 @@ export const ZONES = {
       { id: 'pens', name: 'THE OLD PENS', x: 0, z: -180, district: 'pens' },
       { id: 'fallen', name: 'THE TOP OF THE SLIDE', x: -196, z: -168, district: 'fallen' },
       { id: 'stones', name: 'THE NUMBERED STONES', x: -178, z: 40, district: 'stones' },
+    ],
+  },
+  // JAKKU, THE GRAVEYARD OF SHIPS (world/zones/jakku-plan.js): moving sand with the ships of the last war in it, and you go inside them. A cruiser stands
+  // on her nose in the middle, floors all the way up; a storm crosses every few minutes and moves the dunes, and what they bury (data/zone-jakku.js).
+  jakku: {
+    name: 'THE GRAVEYARD OF SHIPS', place: 'JAKKU', short: 'THE GRAVEYARD',
+    blurb: 'A dead cruiser stands on her nose in the sand, and you climb her from the inside. When the horn goes, get under something: the desert is about to move.',
+    opensAfter: 'exegol',
+    size: JAKKU_SIZE, chunk: 60, seed: 9040, far: true, life: JAKKU_LIFE, speeder: [6, 262, Math.PI], foeLook: CREWS,
+    level: { name: 'OPEN ZONE — THE GRAVEYARD OF SHIPS', sub: 'Go inside. The ship on the pad takes you home.', arena: JAKKU_SIZE, layout: 'zoJakku', waves: [], hazards: {} },
+    spawn: [0, 296, Math.PI],
+    // (the first that fits is where you are)
+    districts: [
+      { id: 'stead', name: 'THE STEADFAST', kicker: 'IN THE MIDDLE', x0: -34, z0: -66, x1: 60, z1: 30,
+        line: 'A hundred and seventy metres of Republic cruiser, standing on her nose. Somebody put her there on purpose.' },
+      { id: 'shade', name: 'THE SHADE', kicker: 'NORTH-WEST', x0: -138, z0: -178, x1: -32, z1: -72,
+        line: 'A town that lives in her shadow, and gets up and follows it four times a day.' },
+      { id: 'red', name: 'THE RED ONE', kicker: 'SOUTH-EAST', x0: 90, z0: 196, x1: 136, z1: 262,
+        line: 'You have to be here on the right day.' },
+      { id: 'landing', name: 'THE PILGRIMS\' END', kicker: 'SOUTH', x0: -100, z0: 222, x1: 60, z1: 360,
+        line: 'The road stops here. So do most people.' },
+      { id: 'hold', name: 'THE LONG HOLD', kicker: 'WEST', x0: -276, z0: 90, x1: -140, z1: 150,
+        line: 'Six hundred soldiers came down in this. They sat in it for forty-one days.' },
+      { id: 'core', name: 'THE CORE', kicker: 'EAST', x0: 166, z0: 10, x1: 262, z1: 112,
+        line: 'The middle of a droid ship. Everybody whispers.' },
+      { id: 'ribs', name: 'THE RIBS', kicker: 'NORTH-WEST', x0: -256, z0: -310, x1: -176, z1: -74,
+        line: 'They started on this one at the front, and they are nearly done. Then they go on to the next.' },
+      { id: 'cells', name: 'THE CELLS', kicker: 'WEST', x0: -332, z0: -62, x1: -252, z1: 22,
+        line: 'Seven people who came here to be left alone, and soup.' },
+      { id: 'plateau', name: 'THE PLATEAU', kicker: 'NORTH-EAST', x0: 200, z0: -360, x1: 350, z1: -224,
+        line: 'No wrecks up here. Nothing fell here. You start to wonder why.' },
+      { id: 'sands', name: 'THE MOVING SANDS', kicker: 'JAKKU', x0: -360, z0: -360, x1: 360, z1: 360,
+        line: 'Do not learn it. It will not be here tomorrow.' },
+    ],
+    waystones: [
+      { id: 'landing', name: 'THE PILGRIMS\' END', x: -9, z: 292, district: 'landing', gate: true },
+      { id: 'stead', name: 'THE STEADFAST', x: -14, z: 22, district: 'stead' },
+      { id: 'shade', name: 'THE SHADE', x: -58, z: -110, district: 'shade' },
+      { id: 'hold', name: 'THE LONG HOLD', x: -146, z: 102, district: 'hold' },
+      { id: 'core', name: 'THE CORE', x: 180, z: 92, district: 'core' },
+      { id: 'ribs', name: 'THE RIBS', x: -196, z: -100, district: 'ribs' },
+      { id: 'cells', name: 'THE CELLS', x: -272, z: 3, district: 'cells' },
+      { id: 'plateau', name: 'THE PLATEAU', x: 240, z: -248, district: 'plateau' },
     ],
   },
   // VORRAN, THE SHIPYARD (world/zones/vorran-plan.js): half a cruiser hung in her slip with her open end over the road, five decks one over another;

@@ -2,12 +2,16 @@
 // Story mission arena: AN EMPTY FARMHOUSE (data/the-lamp.js, played by game/the-lamp.js). One room, 13 by 10 m under a pitched roof
 // high enough for the lens, in the middle of fields; the door and the window look down the track (+z) to a gate.
 //
-// Nobody goes out of it: the doorway is shut to you, open or not. What the story moves in here is handed over as
+// With `later` on the level it is eight years on (chapter 11, game/thirtieth-night.js): the door opens, you can walk round the house, and
+// there is a second row of chalk on the outside of the back wall. The cell of that chapter stands behind it, and is never there with it.
+//
+// Otherwise nobody goes out of it: the doorway is shut to you, open or not. What the story moves in here is handed over as
 // shared.farm: the door on its hinge, the lamp, the chalk on the wall, and whoever may be standing at the gate.
 
 import * as THREE from 'three';
 import { shared, solids } from '../../state.js';
 import { arenaKit, seeded } from './kit.js';
+import { buildVaelCell } from './vael-cell.js';
 
 const PI = Math.PI;
 // (drawn up in real metres, and built U times that: everybody in this game stands head and shoulders over a real man)
@@ -17,6 +21,7 @@ export const HOUSE = {
   door: { x: -3.4, w: 1.3, h: 2.35 }, window: { x: 2.4, w: 1.7, y0: 1.12, y1: 2.35 },
   lamp: [2.4, 0.86, 4.42],                // on the table under the window
   chalk: { x: -3.2, y: 1.5, w: 3.4, h: 1.5 },   // on the back wall (z = -hz)
+  marks: { x: -1.6, y: 1.98 },              // (eight years on: the chalk outside, higher than a child can reach)
   bed: { x: 5.15, z: -3.1 },
   table: { x: -0.2, z: 0.1, h: 0.78 }, chairs: [[-0.2, -1.05, 0], [-0.2, 1.25, PI]], seat: 0.46,
   gate: 17.5,
@@ -39,7 +44,9 @@ export function buildFarmhouseArena(L){
   for (const s of [-1, 1]) K.box(s * (F.hx + T), 0, T, F.hz, W, plaster);
   const z = F.hz + T, seg = (x0, x1, y0 = 0, y1 = W) => { const m = B(x1 - x0, y1 - y0, T * 2, plaster, (x0 + x1) / 2, (y0 + y1) / 2, z); return m; };
   seg(-F.hx - T * 2, D.x - D.w / 2); seg(D.x - D.w / 2, D.x + D.w / 2, D.h); seg(D.x + D.w / 2, N.x - N.w / 2); seg(N.x - N.w / 2, N.x + N.w / 2, 0, N.y0); seg(N.x - N.w / 2, N.x + N.w / 2, N.y1); seg(N.x + N.w / 2, F.hx + T * 2);
-  solids.push({ x: 0, z: z * U, hx: (F.hx + T * 2) * U, hz: T * U, h: W * U, box: true });   // (the doorway too: nobody goes out of it)
+  const front = (x0, x1) => { const q = { x: (x0 + x1) / 2 * U, z: z * U, hx: (x1 - x0) / 2 * U, hz: T * U, h: W * U, box: true }; solids.push(q); return q; };
+  let shut = null; if (!L.later) front(-F.hx - T * 2, F.hx + T * 2);   // (the doorway too: nobody goes out of it)
+  else { front(-F.hx - T * 2, D.x - D.w / 2); front(D.x + D.w / 2, F.hx + T * 2); shut = front(D.x - D.w / 2, D.x + D.w / 2); }
   for (const s of [-1, 1]){   // the gables
     const q = new THREE.Shape(); q.moveTo(-F.hz - T * 2, 0); q.lineTo(0, F.ridge - W); q.lineTo(F.hz + T * 2, 0); q.closePath();
     K.deco(new THREE.ExtrudeGeometry(q, { depth: T * 2, bevelEnabled: false }), plaster, s > 0 ? F.hx : -F.hx - T * 2, W, 0, 0, PI / 2, 0);
@@ -98,7 +105,12 @@ export function buildFarmhouseArena(L){
   // somebody at the gate, a long way off: a shape against the sky, no more
   const who = new THREE.Group(), dark = new THREE.MeshBasicMaterial({ color: 0x0c131f }), body = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.42, 1.62, 9), dark), hood = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), dark);
   body.position.y = 0.81; hood.position.y = 1.76; hood.scale.set(0.9, 1.15, 1); who.add(body, hood); who.position.set(4.6, 0, F.gate + 1.2); who.visible = false; live(who);
-  shared.farm = { door, chalk, lamp, who };
+  shared.farm = { door, chalk, lamp, who, shut };
+  if (L.later){   // whoever stood out here was taller than you, and counted from the third night
+    const marks = chalkWall(); marks.mesh.position.set(F.marks.x, F.marks.y, -F.hz - T * 2 - 0.02); marks.mesh.rotation.y = PI; live(marks.mesh); shared.farm.marks = marks; shared.farm.cell = buildVaelCell(g);
+    const p = [], q = seeded(9); for (let i = 0; i < 700; i++){ const x = (q() - 0.5) * 40, zz = -7.4 - q() * 13, h = 0.35 + q() * 0.6, a = q() * PI, w = 0.05, lx = (q() - 0.5) * 0.3; p.push(...[x - Math.cos(a) * w, 0, zz - Math.sin(a) * w, x + Math.cos(a) * w, 0, zz + Math.sin(a) * w, x + lx, h, zz + lx].map(v => v * U)); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x5c6040, roughness: 1, side: THREE.DoubleSide })); m.userData.noBake = m.userData.passThrough = true; m.frustumCulled = false; g.add(m); shared.farm.cell.over.push(m); return;
+  }
   shared.room = { hx: FARM.hx - 0.3, hz: FARM.hz - 0.3 };   // (the lens stays in here with you: engine/camera.js)
 }
 

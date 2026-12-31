@@ -72,6 +72,21 @@ export const SIX_CHAPTERS = [
     talk: { lines: [[YOU, 'You could have told me what I would see from up there.'], [SIX_VOICE, 'I told you to look.'], [YOU, 'She\'s old. I don\'t want to fight her.'], [SIX_VOICE, 'She wants to be fought, Six. It is a kindness. Be careful how much of one.']] },
     lines: { chapter: ['She will not come to you. Think about why.'], clear: [] },
     guests: [KEEPER_FIGHTS] },   // (from the duel on: `joins`, data/keeper.js)
+  { id: 'empires-count', act: 1, kind: 'mission', mission: 'empires-count', world: 'THE ACADEMY, MUSTAFAR',
+    title: 'THE EMPIRE\'S COUNT',
+    brief: ['The Empire pays for this mountain, and today it is sending somebody to see what it gets for the money.', 'It knows about me, and it knows about Seven. It is going to go away not knowing about anybody else.'],
+    talk: { lines: [[YOU, 'We could go up the road until they have gone.'], [SIX_VOICE, 'Nine children, in the ash, with a ship overhead?'], [YOU, 'Then where?'], [SIX_VOICE, 'Here. People seldom see what they have been told is not there.']] },
+    lines: { chapter: ['If they find one of you, they find all of you. So be nobody, Six. You used to be very good at it.'], clear: [] } },
+  { id: 'night-vael-came', act: 1, kind: 'mission', mission: 'night-vael-came', world: 'THE FORGE, MUSTAFAR',
+    title: 'THE NIGHT VAEL CAME',
+    brief: ['The thirty have been under this mountain for nine days. You have not asked me about them, and I have noticed.', 'Somebody is coming for them. I have known him for longer than you have been alive.'],
+    talk: { lines: [[YOU, 'Do we stop them?'], [SIX_VOICE, 'No.'], [YOU, 'Then we let them go.'], [SIX_VOICE, 'I am letting them go. You are going to make sure that nobody finds out it was easy.']] },
+    lines: { chapter: ['The nine are in the long room, and the door is shut. If you hear Bex counting, you are too close to the house.'], clear: [] } },
+  { id: 'thirtieth-night', act: 1, kind: 'mission', mission: 'thirtieth-night', world: 'BELOW THE ACADEMY, MUSTAFAR',
+    title: 'THE THIRTIETH NIGHT',
+    brief: ['He has asked for nothing. He has only asked whether you had eaten.', 'Sit up with him tonight, Six. He will want to tell you something, and I would rather that you heard it from him than wondered.'],
+    talk: { lines: [[YOU, 'You know what he\'s going to say.'], [SIX_VOICE, 'I know what I would say.'], [YOU, 'Will it be true?'], [SIX_VOICE, 'Oren does not lie. It has cost other people a great deal.']] },
+    lines: { chapter: ['There is oil in the lamp. I filled it myself.'], clear: [] } },
 ];
 
 /* WHAT YOU ARE ASKED (game/choices.js). On the meter these read HOLD ON and LET GO, and neither is called good */
@@ -88,11 +103,14 @@ export const SIX_CHOICES = [
   { id: 'tove', after: 'tove', default: 'back', title: 'TOVE', stake: 'She will not come home. The Empire has found the wreck she sleeps in, and there will be more of them.',
     options: [ { key: 'back', label: 'BRING HER BACK', line: 'She is safe, and she is not free.' },
                { key: 'run', label: 'LET HER RUN', line: 'She is free, and the Empire is hunting her.' } ] },
+  { id: 'wall', after: 'thirtieth-night', default: 'back', title: 'THE WALL', stake: 'Twenty-seven marks. He stood out here from the third night, and he let you think that nobody was coming.',
+    options: [ { key: 'back', label: 'GO BACK', line: 'Nine children are asleep in his house. You stay for them.' },
+               { key: 'away', label: 'WALK AWAY', line: 'Not one more night in his house. The nine wake up without you.' } ] },
 ];
 
 /* WHAT IT TEACHES, AND WHEN: the Jedi's climb (data/store.js, data/force-level.js, data/forms.js) names the Jedi's chapters. Here is
    which of Six's stands for each, so one list of powers serves both. One with no chapter yet waits for it. */
 const CLOSES = {
-  siege: 'quiet-ship', archive: 'quiet-ship', 'trial-first': 'other-door', 'trial-acrobat': 'ash-road', 'trial-knight': 'seven', jakku: 'wardens-clerk', mustafar: 'quiet-house', chase: 'keeper',
+  siege: 'quiet-ship', archive: 'quiet-ship', 'trial-first': 'other-door', 'trial-acrobat': 'ash-road', 'trial-knight': 'seven', jakku: 'wardens-clerk', mustafar: 'quiet-house', chase: 'keeper', 'return': 'empires-count',
 };
 export const closesFor = (id) => CLOSES[id] || 'later';

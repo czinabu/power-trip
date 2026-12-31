@@ -240,6 +240,7 @@ function stepPartner(P, dt){
   stepPose(track, puppet, performance.now());
   stepPartnerBike(P, true, dt);
   farShadow(P, P.puppet.group);   // far off, no shadow (each one is some eighty more draws in the shadow pass: engine/far-shadow.js)
+  puppet.astride = !!P.rb || ownRidden(P);   // (in the saddle his robe lies on it: player/model/newman/man.js)
   stepCloth(puppet, dt, g.position.y + 0.02, camera, qualityLevel() === 'low');   // their robe and cape swing here too, after the pose (less of it far off, and on LOW, the tier weak machines end up on)
   wearFace(puppet, puppet.mug, dt); express(puppet, dt, NO_EFFORT);   // their face in a cutscene
   blink(puppet, dt); holdHands(puppet, dt);   // and they blink, and their hands close on what they hold (model/life.js)

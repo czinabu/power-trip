@@ -36,7 +36,7 @@ export function footingLegs(dt, R, vis, still, splay, shape, run){
   _inv.copy(M).invert();
   const yaw = player.faceYaw + vis.rotation.y;
   let F = player._footing;
-  if (!F){
+  if (!F || F.jedi){   // (a Jedi's, the hero only just changed: his feet keep other things)
     // plant where the feet are now; a foot still in the air finishes its step down to the stance
     F = player._footing = { feet: [R.legL, R.legR].map((L, i) => {
       L.ank.updateWorldMatrix(true, false);

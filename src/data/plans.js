@@ -28,7 +28,7 @@ export const PLANS = {
   again: 1.5,               // s before they look again, when nothing fitted
   cutOff: 4,                // s before the next, when the caller was hit
   tell: 0.7,                // s the arm is up
-  open: 1,                  // s the others stand open when it breaks
+  open: 1.2,                // s the others stand open when it breaks
 
   pin: {
     guns: 2, side: 1.75,    // how many of them kneel · rad round you from the guns that the blades come in at
@@ -67,7 +67,7 @@ export const PLANS = {
   push: { ring: 0.62, guns: 0.78, gap: 0.7 },
   /* FALLING BACK, once a group: the foe the plan hung on is beaten, or a third of them is left. fresh: this many new ones
      make it another group */
-  back: { left: 1 / 3, from: 5, dist: 6, time: 3, pace: 1.05, fresh: 3 },
+  back: { left: 1 / 3, from: 5, dist: 6, time: 3.5, pace: 1.05, fresh: 3 },
 };
 
 /* WHAT IS SHOUTED, by the letter the caller carries (a co-op guest is sent the letter, and says it on their own screen).

@@ -419,5 +419,5 @@ export const planNow = (h = players[0]) => { const S = groups.get(h); return S ?
 export function planTarget(live, h = players[0]){
   const S = groups.get(h), P = S && S.P, near = (L) => L.filter(e => live.includes(e)).sort((a, b) => flat(at0(a), h.pos) - flat(at0(b), h.pos))[0] || null;
   if (!P) return null;
-  return P.st === 'call' ? P.by : P.id === 'hold' ? near(S.L.filter(e => e.groupPart && e.groupPart.half === P.n % 2)) : near(P.key);
+  return P.st === 'call' ? (h.local && G.hero === 'jedi' && flat(at0(P.by), h.pos) > 5 ? null : P.by) : P.id === 'hold' ? near(S.L.filter(e => e.groupPart && e.groupPart.half === P.n % 2)) : near(P.key);
 }

@@ -4,6 +4,8 @@
 // health lost, the plans called and broken.
 //   npm run build && node tools/group-sim/sim.mjs [--dist /other/dist/index.html] [--heroes jedi,mando,trooper] [--groups pin,wedge]
 //        [--diff padawan,knight,master] [--reps 8] [--bots near,key] [--workers 3] [--out file.jsonl]
+// The foes are tough, so that a group lives to carry out a plan or two. Every hero has a far deeper bar than his own, so a fight goes on to its end and what it cost can be compared: `won` is the
+// share that cost less than his real bar.
 // bots: near (whoever is nearest) · key (goes for the foe the plan hangs on)
 import { readFileSync, writeFileSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -21,14 +23,14 @@ const BOTS = {
 const GROUPS = {
   pin: { blaster: 3, grunt: 3 }, wedge: { brute: 1, grunt: 3, blaster: 2 }, cordon: { acolyte: 1, grunt: 3, blaster: 2 }, hold: { blaster: 5 }, officer: { officer: 1, blaster: 2, grunt: 3 },
 };
-const HP = 1 + DEPTH * 0.05, AVERAGE = { parry: 0.35, sigma: 0.1, read: 0.5, mash: 0.5, gap: 0.65, bite: 0.5, see: 0.3 }, FORMS = ['niman', 'ataru', 'soresu', 'djemso'];
+const BAR = { jedi: 100, mando: 160, trooper: 160 }, HP = { jedi: 3, mando: 5, trooper: 3.5 }, AVERAGE = { parry: 0.35, sigma: 0.1, read: 0.5, mash: 0.5, gap: 0.65, bite: 0.5, see: 0.3 }, FORMS = ['niman', 'ataru', 'soresu', 'djemso'];
 const SPOT = [[0, -4], [0, -9], [6, -8], [-6, -8]];
 
 function cfgOf(hero, g, bot, r){
   const seed = r * 7919 + 13, key = bot === 'key', kinds = Object.entries(GROUPS[g]);
-  if (hero === 'jedi') return { form: FORMS[r % 4], loadout: [FORMS[r % 4]], foes: kinds.flatMap(([type, n]) => Array.from({ length: n }, () => ({ type, hpMul: HP, ...(type === 'acolyte' ? { rank: 'adept', form: 'shiicho' } : {}) }))), depth: DEPTH, seed, tmax: 90, spread: 9, skill: AVERAGE, key };
+  if (hero === 'jedi') return { form: FORMS[r % 4], loadout: [FORMS[r % 4]], foes: kinds.flatMap(([type, n]) => Array.from({ length: n }, () => ({ type, hpMul: HP.jedi, ...(type === 'acolyte' ? { rank: 'adept', form: 'shiicho' } : {}) }))), depth: DEPTH, seed, tmax: 90, spread: 9, fx: [['hpMax', '+', 900]], skill: AVERAGE, key };
   return { bot: 'move', weapon: hero === 'mando' ? ['single', 'carbine'][r % 2] : null, at: [0, 14], yaw: Math.PI, tmax: 90, seed, squad: hero === 'trooper' ? 2 : 0, head: false, aimErr: 0.05, dodge: 0.6, key,
-    setup: `GAME.G.waveTotal = ${DEPTH}; GAME.player.up.dmg = 1.6; GAME.player.up.hpMax = 60; GAME.player.hp = 160;`, foes: kinds.map(([type, n], i) => ({ type, n, at: SPOT[i], hpMul: HP })) };
+    setup: `GAME.G.waveTotal = ${DEPTH}; GAME.player.up.dmg = 1; GAME.player.up.hpMax = 900; GAME.player.hp = 1000;`, foes: kinds.map(([type, n], i) => ({ type, n, at: SPOT[i], hpMul: HP[hero] })) };
 }
 async function open(browser, hero){
   const page = await browser.newPage({ viewport: { width: 480, height: 270 } });
@@ -40,7 +42,7 @@ async function open(browser, hero){
   });
   await page.goto(DIST, { timeout: 120000 });
   await page.waitForFunction(() => window.GAME && window.GAME.G, null, { timeout: 60000 });
-  await page.evaluate((hero) => { const { G } = GAME; G.hero = hero; GAME.setHero(hero); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; G.paused = false; GAME.gfx.composer.render = () => {}; GAME.gfx.renderer.render = () => {}; }, hero);
+  await page.evaluate((hero) => { const { G } = GAME; G.hero = hero; GAME.setHero(hero); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; G.paused = false; GAME.shared.lockFallback = true; GAME.gfx.composer.render = () => {}; GAME.gfx.renderer.render = () => {}; }, hero);
   await page.waitForTimeout(1500);
   await page.evaluate(() => {
     if (window.TSIM){ const { G, camera } = GAME; G.pitch = 0; TSIM.frame(3); const a = camera.getWorldDirection(camera.position.clone()).y; G.pitch = 0.2; TSIM.frame(3); const b = camera.getWorldDirection(camera.position.clone()).y; TSIM.AIM.sign = b < a ? 1 : -1; G.pitch = 0.05; }
@@ -57,8 +59,8 @@ await Promise.all(Array.from({ length: +opt('workers', 3) }, async () => {
     let i = jobs.findIndex(j => j.hero === on); if (i < 0) i = 0;
     const j = jobs.splice(i, 1)[0];
     if (on !== j.hero || !(await page.evaluate(() => GAME.G.mode === 'play').catch(() => false))){ if (page) await page.close(); page = await open(browser, on = j.hero); }
-    const R = await page.evaluate(async ([cfg, diff, jedi]) => { GAME.G.diff = diff; window.__pl = { was: '', on: {}, calls: 0, fb: 0 }; const r = jedi ? await window.__duelSim.fight(cfg) : await window.TSIM.run(cfg); return { win: jedi ? r.end === 'win' : r.win, end: r.end || (r.downs ? 'loss' : r.win ? 'win' : 'timeout'), lost: jedi ? r.dmg : r.hpLost, t: jedi ? r.t : r.t, pl: window.__pl }; }, [cfgOf(j.hero, j.g, j.bot, j.r), j.diff, j.hero === 'jedi']).catch(e => ({ err: e.message.slice(0, 300) }));
-    out.push({ ...j, ...R });
+    const R = await page.evaluate(async ([cfg, diff, jedi]) => { GAME.G.diff = diff; window.__pl = { was: '', on: {}, calls: 0, fb: 0 }; const r = jedi ? await window.__duelSim.fight(cfg) : await window.TSIM.run(cfg); return { win: jedi ? r.end === 'win' : r.win, end: r.end || (r.downs ? 'loss' : r.win ? 'win' : 'timeout'), lost: jedi ? r.dmg : r.hpLost, t: r.t, kills: r.kills, shots: r.shots, dmg: r.dmgHero, sq: r.dmgSquad, pl: window.__pl }; }, [cfgOf(j.hero, j.g, j.bot, j.r), j.diff, j.hero === 'jedi']).catch(e => ({ err: e.message.slice(0, 300) }));
+    if (!R.err) R.win = R.win && R.lost < BAR[j.hero]; out.push({ ...j, ...R });
   }
   if (page) await page.close();
 }));

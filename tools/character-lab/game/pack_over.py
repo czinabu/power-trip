@@ -1,5 +1,5 @@
-"""WHAT HE WEARS OVER HIS CLOTHES, as a file for the game (its public/newman/robe.bin): the outer robe with its hood up and with it down, and for each set of clothes beneath what keeps those in under it. With them the program
-that moves all of his clothes (live.c): it takes the place of the one in jedi.bin, which knows nothing of robes.
+"""WHAT HE WEARS OVER HIS CLOTHES, as a file for the game (its public/newman/robe.bin): the outer robe with its hood up and with it down, and for each set of clothes beneath what keeps those in under it. Beside it `cloth.bin`:
+the program that moves all of his clothes (live.c) and how its two records lie, small, for the game opens it with whatever he wears.
 pack_over.py <the robe with its hood down, as it was cut.pkl> <with its hood up.pkl> <a hood without the robe.pkl> <man.json> <live.wasm> <out.bin> <name of the clothes beneath>=<folder of live.py>[:<file of its own>[:<armour.pkl>:<body-light.npz>:<fit.npz>]] ...
 Clothes with a file of their own (all but the first, which are in jedi.bin) are packed whole into that, with what keeps them in under each robe. With armour over them (dress/armour.py) its plates go in too, and for each kind of them, with nothing over
 it and with each robe (`open`, `down`, `up`, `hood`): what of the shirt they hold and how, how much of it may still be seen (cloth/held.py), and how much further out the robe or the hood lies. Of an array only what is new is written: {which: points, their numbers}.
@@ -77,5 +77,6 @@ def armour(G, folder, name, pkl, skin, fitf):
     return dict(plates=out, pieces=[hard(G, p, k, HIS, f'torso-{name}&' + p['when']) for pieces in A.values() for p in pieces])
 for name, folder, f in BENEATH:
     if f: G = own[name]; c = suit(G, folder, k, HIS); c.pop('fields'); size = G.write(f, dict(clothes=c, beneath=under.pop(name)) | (armour(G, folder, name, *ARMOUR[name]) if name in ARMOUR else {})); print(f'{f}: {size[0] // 1024} KB (opened {size[1] // 1024} KB, header {size[2] // 1024} KB); {c["nums"]["C"]["n"]} points, drawn {c["nums"]["L"]["nv"]}')
-size = F.write(OUT, dict(fields=fields, code=F.put(np.frombuffer(open(WASM, 'rb').read(), 'u1'), 'u1'), robe=kits, beneath=under)); print(f'{OUT}: {size[0] // 1024} KB (opened {size[1] // 1024} KB, header {size[2] // 1024} KB); robe', {t: (q['nums']['C']['n'], q['nums']['L']['nd'], q['nums']['L']['nv']) for t, q in kits.items()})
+G = File(); size = G.write(os.path.join(os.path.dirname(OUT), 'cloth.bin'), dict(fields=fields, code=G.put(np.frombuffer(open(WASM, 'rb').read(), 'u1'), 'u1'))); print('cloth.bin:', size[0] // 1024, 'KB, the program')
+size = F.write(OUT, dict(robe=kits, beneath=under)); print(f'{OUT}: {size[0] // 1024} KB (opened {size[1] // 1024} KB, header {size[2] // 1024} KB); robe', {t: (q['nums']['C']['n'], q['nums']['L']['nd'], q['nums']['L']['nv']) for t, q in kits.items()})
 if PRIZES: prizes(*PRIZES)

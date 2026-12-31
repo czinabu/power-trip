@@ -150,7 +150,7 @@ The robe, the hoods, the plain tunic, the wraps, the armours, the patterns along
 6. **The traveller's scarf.** `python dress/scarf.py <body-light.npz> <fit.npz> <dressed.npz.pkl> <cut.npz> <head-pts.json> set.pkl <the three kits> scarf.pkl`: its two turns, its knot, and where its two ends hang from.
    The ends themselves, and the veil's ties, are the game's own small cloths (`newman/ends.js`). A quarter of a minute.
 7. **Packing.** `python game/pack_over.py <hood down.pkl> <hood up.pkl> <hood alone.pkl> <man.json> <live.wasm> robe.bin tunic=<kit> plain=<kit>:plain.bin armour=<kit>:armour.bin:set.pkl:<body-light.npz>:<fit.npz>
-   prizes=guard.pkl,scarf.pkl:prizes.bin` writes the robe's file and one for each set of clothes that has its own. `game/hems.py` measures on each cloth how every point lies to its hem, for the game's woven patterns. The first is in `jedi.bin` (`pack_game.py`). All of them have to be packed again when `live.c`, a robe or a kit changes. Under a minute.
+   prizes=guard.pkl,scarf.pkl:prizes.bin` writes the robe's file, one for each set of clothes that has its own, and `cloth.bin` beside the robe's: the cloth program with how its records lie, which the game needs whatever he wears. `game/hems.py` measures on each cloth how every point lies to its hem, for the game's woven patterns. The first is in `jedi.bin` (`pack_game.py`). All of them have to be packed again when `live.c`, a robe or a kit changes. Under a minute.
 
 What to know before changing it:
 
@@ -173,8 +173,8 @@ What to know before changing it:
 Since 2026-12-30 he stands in the game behind a hidden link, `?body=new`. The game's side of it is on the game's own branches: `src/player/model/newman/`, his file in
 `public/newman/jedi.bin`, and the cloth program's source in `tools/newman/` (a copy of `cloth/live.c` and `cloth/solver.c`: change them here first, then copy them).
 
-`python game/pack_game.py <man.json> <folder with live.json, live.bin, live.wasm> <body-light.npz> <jedi.json> <dressed.npz.pkl> <out.bin>` packs it in a few seconds. `man.json` comes from
-`cloth/page/pack_page.py`, the folder from `cloth/live.py`, its `live.wasm` from `cloth/live.mjs`, `jedi.json` and `dressed.npz.pkl` from `dress/`. The cut cloth, the body, `man.json` and what `dress/` makes stay out
+`python game/pack_game.py <man.json> <folder with live.json, live.bin> <body-light.npz> <jedi.json> <dressed.npz.pkl> <out.bin>` packs it in a few seconds. `man.json` comes from
+`cloth/page/pack_page.py`, the folder from `cloth/live.py`, `jedi.json` and `dressed.npz.pkl` from `dress/`. The cut cloth, the body, `man.json` and what `dress/` makes stay out
 of this repository.
 
 His head is today's, laid on him whole down to the jaw by `dress/fit.py`, 3.6 percent larger and tipped up 3.75 degrees. So the packer leaves his eyes, brows and lids out and writes down instead where a spot of today's

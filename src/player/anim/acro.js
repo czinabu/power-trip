@@ -88,6 +88,25 @@ export function acroJoin(old, fl){
   for (let p = 0; p < 0.9; p += 0.02) if (val(M, 'somer', p) * Math.sign(a) >= Math.abs(a)) return p;
   return 0;
 }
+// ...and of its keys only those are left that his arms and legs still have the time for, from where they are
+const AHEAD = 0.2, still = (keys, fl) => fl.p0 ? keys.filter(k => k.u > fl.p0 + AHEAD) : keys;
+
+/* A TURN CUT SHORT BY ANOTHER MOVE (a step whirling round, held on into a dash; a flip broken off for one) goes on the way it was going:
+   a body half way round never stops and comes back. What is left of it to the whole turn runs out under the new move, which starts
+   square again, or, taking the turn on, at its own pace: for each of the three ways round { e: how far there is to go, v: how much
+   faster than the new move he is turning, w } */
+const LEFT = { least: 0.12, w: 12, k: 2 };
+export function turnsLeft(old, fl){
+  const M = moveOf(old), N = moveOf(fl), p = clamp(old.p || 0, 0, 1), d = Math.min(0.04, p); let out = null;
+  for (const c in TURNS){
+    const whole = Q => Q.ch[c] ? Math.round(Q.ch[c].y[Q.ch[c].y.length - 1]) : 0, sg = c === 'spin' ? -TAU : TAU, was = old.left && old.left[c], a = val(M, c, p), on = c === 'somer' && fl.p0;
+    if (Math.abs(a) < LEFT.least && !was || whole(M) * whole(N) < 0) continue;
+    const e = ((a - (on ? val(N, c, on) : whole(M))) * sg + (was ? was.e : 0)) % TAU, p1 = fl.p0 || 0;
+    const v = ((d > 0 ? (a - val(M, c, p - d)) / (d * old.dur) : 0) - (val(N, c, p1 + 0.04) - val(N, c, p1)) / (0.04 * fl.dur)) * sg + (was ? was.v : 0);
+    if (on || Math.abs(e) > 0.02) (out || (out = {}))[c] = { e, v, w: on ? LEFT.w : Math.max(LEFT.w, LEFT.k * Math.abs(v / e)) };
+  }
+  return out;
+}
 
 /* ---------------- the legs ---------------- */
 /* WHAT THE KEYS SAY OF THE BOOTS, for the layer that keeps them on the floor (anim/dash-feet.js), worked out once: `up` and `down`, when each
@@ -136,7 +155,7 @@ export function acroLegs(R, fl, p){
       if (fl.wall) weightStart(fl);   // (off a wall: anim/wall-push.js)
     }
     const l = R.legL, r = R.legR, from = [l.hip.rotation.x, l.knee.rotation.x, r.hip.rotation.x, r.knee.rotation.x, -l.hip.rotation.z, r.hip.rotation.z];
-    fl._legs = from.map((v, i) => curve([0, ...M.legs.map(k => k.u)], [v, ...M.legs.map(k => k.l[i])]));
+    const K = still(M.legs, fl); fl._legs = from.map((v, i) => curve([fl.p0 || 0, ...K.map(k => k.u)], [v, ...K.map(k => k.l[i])]));
   }
   for (let i = 0; i < 6; i++) _L[i] = at(fl._legs[i], p);
   R.legL.hip.rotation.x = _L[0]; R.legL.knee.rotation.x = _L[1]; R.legL.hip.rotation.z = -_L[4];
@@ -164,24 +183,24 @@ function arcs(u, v){
   return ['x', 'y', 'z'].map(q => curve(U, W.map(d => d[q])));
 }
 // a curve for every number of the arms' keys, from where the hands and the blades are now
-function armCurves(M){
-  const S = saberPose, u = [0, ...M.arms.map(k => Math.min(k.u + LATE.hand, 0.985))], C = {};
+function armCurves(M, fl){
+  const S = saberPose, K = still(M.arms, fl), u = [fl.p0 || 0, ...K.map(k => Math.min(k.u + LATE.hand, 0.985))], C = {};
   if (u[1] < FIRST && (u[2] ?? 1) > FIRST + 0.08) u[1] = FIRST;
   const ub = u.map((v, i) => i && Math.min(v + LATE.blade - LATE.hand, 0.99));
   let o = S.off, op = S.offPole;
   const rows = { h: [S.hand], b: [S.blade], rb: [S.blade], p: [S.pole], o: [], op: [] };
-  const first = M.arms.find(k => k.a.o); if (S.two > 0.5 && first) o = first.a.o;   // (off the hilt: straight to where it is wanted)
+  const first = K.find(k => k.a.o); if (S.two > 0.5 && first) o = first.a.o;   // (off the hilt: straight to where it is wanted)
   rows.o.push(o); rows.op.push(op);
-  for (const { a } of M.arms){ if (a.o){ o = a.o; op = a.op; } rows.h.push(a.h); rows.b.push(a.b); rows.rb.push(a.rb); rows.p.push(a.p); rows.o.push(o); rows.op.push(op); }
+  for (const { a } of K){ if (a.o){ o = a.o; op = a.op; } rows.h.push(a.h); rows.b.push(a.b); rows.rb.push(a.rb); rows.p.push(a.p); rows.o.push(o); rows.op.push(op); }
   for (const f of F) C[f] = f === 'b' || f === 'rb' ? arcs(ub, rows[f]) : ['x', 'y', 'z'].map(q => curve(u, rows[f].map(v => v[q])));
-  C.two = curve(u, [S.two, ...M.arms.map(k => k.a.two)]); C.palm = curve(u, [S.palm, ...M.arms.map(k => k.a.palm)]);
+  C.two = curve(u, [S.two, ...K.map(k => k.a.two)]); C.palm = curve(u, [S.palm, ...K.map(k => k.a.palm)]);
   return C;
 }
 const vec = (C, p, out) => out.set(at(C[0], p), at(C[1], p), at(C[2], p));
 /* the guard the saber pose takes this frame (anim/saber.js guardPose `over`). `rev`/`offRev`: which grip each hand is in */
 export function acroArms(fl, p, rev, offRev, staff){
   const M = moveOf(fl); if (!M.arms.length) return null;
-  const C = fl._arms || (fl._arms = armCurves(M)), P = pose;
+  const C = fl._arms || (fl._arms = armCurves(M, fl)), P = pose;
   vec(C.h, p, P.hand); vec(rev ? C.rb : C.b, p, P.blade); vec(C.p, p, P.pole).normalize();
   if (P.blade.lengthSq() < 0.02) P.blade.copy(saberPose.blade);
   P.blade.normalize();
@@ -219,9 +238,15 @@ export function acroTrunk(R, fl, p){
 const REST = 1.5, _w = new THREE.Vector3(), _m4 = new THREE.Matrix4();
 const give = () => (player._hipGive || 0) * 1.18;   // (what his knees take of a landing, and the height he runs at: that is seen, and not made up for)
 function aboutWeight(vis, R, fl, p, lift){
-  const g = player.group; vis.position.set(0, 0, 0); vis.updateWorldMatrix(true, true);
+  const g = player.group, o = !fl._w && fl.from;
+  if (o){   // (out of another flip: where that one had it)
+    vis.position.set(o.px, o.py, o.pz); vis.quaternion.copy(o.q); vis.updateWorldMatrix(true, true);
+    weightAt(R, fl._w = new THREE.Vector3()).applyMatrix4(_m4.copy(g.matrixWorld).invert()); fl._w.y += give(); vis.quaternion.copy(_q);
+  }
+  vis.position.set(0, 0, 0); vis.updateWorldMatrix(true, true);
   weightAt(R, _w).applyMatrix4(_m4.copy(g.matrixWorld).invert()); _w.y += give();
   const f = fl._w || (fl._w = _w.clone()), a = 1 - smooth((p - (fl.p0 || 0)) / 0.5), b = 1 - smooth((p - 0.84) / 0.16);
+  if (fl.p0) lift *= 1 - a;   // (part way into it already: up to its height from where he is)
   vis.position.set((f.x * a - _w.x) * b, (REST + (f.y - REST) * a - _w.y) * b + lift, (f.z * a - _w.z) * b);
 }
 
@@ -235,33 +260,35 @@ function touch(dt, F, low, hips){
   return low - (F.e + (F.v0 + TOUCH.w * F.e) * F.t) * Math.exp(-TOUCH.w * F.t);
 }
 
-/* STILL TURNING FROM THE JUMP BEFORE (Ataru's and Juyo's take a whole turn in the air): a body in the air can't stop that or go back. What
-   is left of it goes on about his own length under the next move, at the speed it had, and runs out. `e`: how far it has still to go */
-function twistLeft(T, dt){
+/* STILL TURNING FROM THE MOVE BEFORE (turnsLeft above; Ataru's and Juyo's jumps take a whole turn in the air: anim/agility.js): what is left
+   of it goes on under this one, at the speed it had, and runs out. `e`: how far it has still to go */
+function turnOn(T, dt){
   if (!T.w) T.w = Math.max(8, Math.abs(T.v) / Math.max(0.05, Math.abs(T.e)));
   const k = Math.exp(-T.w * dt), j = (T.v + T.w * T.e) * dt;
   T.v = (T.v - j * T.w) * k; return (T.e = (T.e + j) * k);
 }
 
+// the way he lies at p of a move, into _q
+function lay(M, fl, p, dt){
+  const L = fl.left, g = (c, k) => val(M, c, p) * k + (L && L[c] ? turnOn(L[c], dt) : 0);
+  _q.identity(); turn(X, g('pitch', 1)); turn(Z, g('bank', 1)); turn(fl.axis === undefined ? X : _ax, g('somer', TAU)); turn(Z, g('roll', TAU)); turn(Y, g('spin', -TAU));
+}
+
 /* The body at p of its move, turned about its middle and set down where the floor lets it. `lowest(R, vis)` is how far the
    lowest part of him is over his boots' level (anim/agility.js). */
 export function acroBody(dt, vis, R, fl, p, lowest){
-  const M = moveOf(fl), g = c => val(M, c, p);
-  const pitch = g('pitch'), somer = g('somer') * TAU;
+  const M = moveOf(fl), g = c => val(M, c, p), pitch = g('pitch'), f = fl.from, p0 = fl.p0 || 0;
   // (`axis`: he goes over about one line whichever way he turns meanwhile, as anything thrown does)
   if (fl.axis !== undefined){ const d = player.group.rotation.y - fl.axis; _ax.set(Math.cos(d), 0, Math.sin(d)); }
-  _q.identity(); turn(X, pitch); turn(Z, g('bank')); turn(fl.axis === undefined ? X : _ax, somer); turn(Z, g('roll') * TAU); turn(Y, -g('spin') * TAU + (fl.twist ? twistLeft(fl.twist, dt) : 0));
+  // (a flip that cut another short: as far as he lay otherwise then, that eases out over its first fifth, and he goes on turning meanwhile)
+  if (f && !f.q){ lay(M, fl, p0, 0); f.q = new THREE.Quaternion().setFromEuler(_e.set(f.x, f.y, f.z)); f.by = f.q.clone().multiply(_q.invert()); }
+  lay(M, fl, p, dt); if (f && p < p0 + 0.2) _q.premultiply(_q2.identity().slerp(f.by, 1 - smooth((p - p0) / 0.2)));
   vis.quaternion.copy(_q);
   _v.set(0, 1, 0).applyQuaternion(_q); const up = _v.y;
   _v.set(0, 0, 1).applyQuaternion(_q); fl.ry = up > 0.3 ? Math.atan2(_v.x, _v.z) : 0;   // (the way he faces if it is cut short: settleYaw)
   acroTrunk(R, fl, p);
   if (player.flip === fl) aboutWeight(vis, R, fl, p, g('lift'));
   else { _v.set(0, PIV, 0).applyQuaternion(_q); vis.position.set(-_v.x, PIV - _v.y + g('lift'), -_v.z); }
-  if (fl.from){   // the flip this one cut short, easing out over its first fifth
-    const f = fl.from, o = 1 - smooth((p - (fl.p0 || 0)) / 0.2);
-    if (!f.q) f.q = new THREE.Quaternion().setFromEuler(_e.set(f.x, f.y, f.z));
-    if (o > 0){ vis.quaternion.slerp(f.q, o); vis.position.x += (f.px - vis.position.x) * o; vis.position.y += (f.py - vis.position.y) * o; vis.position.z += (f.pz - vis.position.z) * o; }
-  }
   // onto the floor: his lower boot, or whatever is lowest, held on it
   const over = player.grounded ? 0 : Math.max(0, player.group.position.y - (player.groundY || 0)), near = 1 - smooth((over - 0.05) / 0.35);
   const fell = fl.evade && player.flip === fl, foot = g('foot') * (fell ? 1 : near), hug = g('hug') * near;

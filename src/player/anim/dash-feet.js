@@ -36,13 +36,14 @@ export function dashStart(R, fl, P){
   player._dash = null;
   if (!player.grounded && !fl.evade || isGunner() || !P) return;   // (`evade`: the flip out of a raised guard, which the game lifts off the floor itself)
   const g = player.group.position, vx = player.vel.x + player.moveVel.x, vz = player.vel.z + player.moveVel.z, sp = Math.hypot(vx, vz);
-  const D = { fl, R, P, t: 0, far: !!(fl.far || fl.evade), flight: !!fl.evade, x: g.x, z: g.z, vx, vz, dx: sp > 1 ? vx / sp : Math.sin(player.faceYaw), dz: sp > 1 ? vz / sp : Math.cos(player.faceYaw),
+  const t0 = (fl.p0 || 0) * fl.dur;   // (one move taking the last one's turn on starts that far into it: anim/acro.js acroJoin)
+  const D = { fl, R, P, t: t0, t0, far: !!(fl.far || fl.evade), flight: !!fl.evade, x: g.x, z: g.z, vx, vz, dx: sp > 1 ? vx / sp : Math.sin(player.faceYaw), dz: sp > 1 ? vz / sp : Math.cos(player.faceYaw),
     kind: kindOf(fl, P),
     sink: 0, low: 0, giveT: 9, giveA: 0, over: false, hit: null, on: false, raise: 0,
     fk: [0, 1].map(() => ({ hip: new THREE.Euler(), knee: 0, ank: new THREE.Euler(), hq: new THREE.Quaternion(), aq: new THREE.Quaternion(), at: new THREE.Vector3(), yaw: 0, q: 0 })) };
   const feet = takeFeet(R);
   D.F = { jedi: true, feet, last: 0, sink: 0, idle: 0, spun: 0, want: null, dash: (r, vis) => legs(D, r, vis) };
-  D.a = feet.map(f => ({ air: !!f.air, n: 0, steps: [], from: f.at.clone(), yaw0: f.yaw, q0: f.q, t0: 0, v: new THREE.Vector3(), spot: new THREE.Vector3(), k: 0, out: false, w: 1, land: 0, slide: false, down: -9 }));
+  D.a = feet.map(f => ({ air: !!f.air, n: 0, steps: [], from: f.at.clone(), yaw0: f.yaw, q0: f.q, t0, with: !!f.air, v: new THREE.Vector3(), spot: new THREE.Vector3(), k: 0, out: false, w: 1, land: 0, slide: false, down: -9 }));
   D.step = feet.map(() => ({ from: new THREE.Vector3(), yaw0: 0, q0: 0, t: 0, u: 0, lift: 0.02, dur: 0.1 }));
   player._dash = D;
   weightStart(fl);
@@ -114,7 +115,7 @@ function plan(D, POSE, vis, face){
     a[L].steps = [{ off: off(L), land: t1, to: 'land', keyed: true, first: true }];
     a[1 - L].steps = [{ off: off(1 - L), land: t2, keys: t2, to: 'land', keyed: true }];
   }
-  for (const [i, f] of D.F.feet.entries()) if (f.air){ D.a[i].t0 = -0.03; D.a[i].cur = D.a[i].steps[0]; }
+  for (const [i, f] of D.F.feet.entries()) if (f.air){ D.a[i].t0 = D.t0 - 0.03; D.a[i].cur = D.a[i].steps[0]; }
 }
 
 /* how long until he is down, off the ground: up with the game's gravity and down with its quicker one (player/locomotion.js) */
@@ -190,6 +191,7 @@ function step(D, i, dt, ctx){
   }
   if (A.air){
     s = A.cur || (A.cur = s);
+    if (A.with && !A.n){ A.from.x += D.mx; A.from.z += D.mz; }   // (off the floor already as the move began: it comes along with him)
     const left = s.land - D.t, whole = Math.max(0.02, s.land - A.t0), u = clamp((D.t - A.t0) / whole, 0, 1), over = s.keyed && D.P.tumble && !D.P.low, come = s.come || (s.first && D.P.low ? C.leap.rollCome : over ? C.leap.turnCome : C.leap.come);
     A.wa = -1;
     if (s.keyed && !A.out && left > come){   // in the shape the move gives the leg
@@ -257,7 +259,7 @@ export function dashFeet(dt, R, vis, POSE, moving){
   D.mx = g.x - D.x; D.mz = g.z - D.z;
   if (dt > 0){
     const vx = D.mx / dt, vz = D.mz / dt, sp = Math.hypot(vx, vz);
-    if (sp > 45 || D.t <= dt * 1.5 && sp < 1){ /* (moved by something else, or not moved yet: the speed it set off with stands) */ } else { D.vx = vx; D.vz = vz; if (sp > 3){ D.dx = vx / sp; D.dz = vz / sp; } }
+    if (sp > 45 || D.t - D.t0 <= dt * 1.5 && sp < 1){ /* (moved by something else, or not moved yet: the speed it set off with stands) */ } else { D.vx = vx; D.vz = vz; if (sp > 3){ D.dx = vx / sp; D.dz = vz / sp; } }
   }
   D.x = g.x; D.z = g.z;
   if (player.mantle) D.rest = true;   // (over a foe's head he comes down dead: no stride out of it before both boots have the floor)

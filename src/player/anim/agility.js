@@ -13,7 +13,7 @@ import { mocapFlip, flipTurn, flipLegs } from './mocap.js';
 import { airLegs } from './air.js';
 import { ACROBATICS } from '../../data/acrobatics.js';
 import { LEAPS } from '../../data/leaps.js';
-import { acroLegs, acroArms, acroBody, acroTrunk, acroBareArms, acroJoin } from './acro.js';
+import { acroLegs, acroArms, acroBody, acroTrunk, acroBareArms, acroJoin, turnsLeft } from './acro.js';
 import { stepStage } from './stages.js';
 import { offGripIn } from './saber.js';
 import { MOCAP_MOVES } from '../../data/mocap.js';
@@ -77,7 +77,7 @@ export function launchFlip(fl, dir){
   if (old && vis && (old.p || 0) < 1){
     const w = a => Math.atan2(Math.sin(a), Math.cos(a));
     fl.from = { x: w(vis.rotation.x), y: w(vis.rotation.y), z: w(vis.rotation.z), px: vis.position.x, py: vis.position.y, pz: vis.position.z };
-    if (fl.acro && old.acro){ fl.p0 = acroJoin(old, fl); fl.t = (fl.t || 0) + fl.p0 * fl.dur; }
+    if (fl.acro && old.acro){ fl.p0 = acroJoin(old, fl); fl.t = (fl.t || 0) + fl.p0 * fl.dur; fl.left = turnsLeft(old, fl); }
   }
   player.flip = fl;
   return fl;
@@ -352,7 +352,7 @@ export function jediAgilityPost(dt, dr, vis, R, ctx){
   player._agiGrounded = player.grounded;
   if (player._airSpin && (player.flip || player.slamming || player.grounded)){   // (cut short: no snap back. A second jump or a kick off a wall takes the turn along and finishes it: anim/acro.js)
     const sp = player._airSpin, all = TAU * A.jump.spin * sp.side, p = clamp(sp.t / sp.dur, 0, 1);
-    if (player.flip && player.flip.acro && !player.slamming) player.flip.twist = { e: (sp.ry || 0) - all, v: Math.PI / 2 * Math.sin(Math.PI * p) * all / sp.dur, w: 0 };
+    if (player.flip && player.flip.acro && !player.slamming) (player.flip.left || (player.flip.left = {})).spin = { e: (sp.ry || 0) - all, v: Math.PI / 2 * Math.sin(Math.PI * p) * all / sp.dur, w: 0 };
     else settleYaw(vis, sp.ry);
     player._airSpin = null;
   }

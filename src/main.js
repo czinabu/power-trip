@@ -44,7 +44,7 @@ import './engine/prewarm.js';
 import './player/mesh.js';
 import { refreshWorn } from './game/wardrobe.js';
 import { portraitNow } from './ui/portrait.js';   // your own hero on the loading screen
-import { loadInto } from './ui/loading.js';
+import { loadInto, nothingToSee } from './ui/loading.js';
 import { setHero } from './player/hero.js';
 import { updateTrail, trailInfo, TRAIL_TUNE } from './fx/trail.js';
 import { stance } from './player/helpers.js';
@@ -467,7 +467,7 @@ function tick(ts){
   setOnStand(showcaseActive());   // (the stand is drawn at full resolution whatever the last fight settled on)
   updatePhoto();   // photo mode: its panel, its filters, its lamp (ui/photo-mode.js), and below its draw, without the bars and markers
   links.film = !!G.cutscene;   // (a scene's people are there from its first frame: engine/links.js)
-  if (showcaseActive()) renderShowcase(rawDt); else { leaveShowcase(); updateMood(rawDt); updateFilm(rawDt); photoDraw(filmed); playLens(); }
+  if (showcaseActive()) renderShowcase(rawDt); else if (!nothingToSee()){ leaveShowcase(); updateMood(rawDt); updateFilm(rawDt); photoDraw(filmed); playLens(); }
   bootFrame();   // the loading screen lifts once the first frames are drawn (ui/boot.js)
   qualityGovernor(!showcaseActive() && !G.paused && !G.skillSelect && !G.cutscene && G.mode === 'play');
 }

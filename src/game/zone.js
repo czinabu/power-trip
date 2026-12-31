@@ -29,7 +29,10 @@ import { updateZoneStream, zoneStreamExtra, zonePlan } from '../world/zone-strea
 import { showBanner } from '../ui/banners.js';
 import { onInteract, INTERACT_KEY } from './interact.js';
 import { pad, inputKeys } from '../engine/gamepad.js';
-import { noteZone, zoneMemo } from './profile.js';
+import { noteZone, zoneMemo, visitZone } from './profile.js';
+import { coopRun } from '../net/run.js';
+import { ordersOn } from './war.js';
+import { HABITS, WORDS } from '../data/marrow.js';
 import { zoneDepth, zoneFork } from './zone-gate.js';
 import { net, connected } from '../net/session.js';
 import { partnerStand } from '../net/partner.js';
@@ -104,8 +107,9 @@ export function startZone(key = 'jedha', opts = {}){
   const Z = ZONES[key]; if (!Z) return false;
   hookUp();
   endMission();   // (left for a zone from the menu, a mission would go on giving its orders and its music out here)
+  visitZone(opts.guest ? key : null, coopRun.zw);   // (a guest walks the host's war, not their own: game/profile.js)
   payoffBegin('z:' + key);   // what this visit pays (game/payoff.js)
-  shared.atStone = false; ZN.key = key; ZN.Z = Z; ZN.district = null; ZN.named = null; ZN.distT = 0; ZN.near = null; ZN.shownKey = ''; ZN.pin = null;
+  shared.atStone = false; ZN.key = key; ZN.Z = Z; ZN.district = null; ZN.named = null; ZN.distT = 0; ZN.near = null; ZN.shownKey = ''; ZN.pin = null; ZN.told = false;
   G.missionKit = null;   // (not the guns last picked on the Missions page: the zone's kit is your story's)
   startLevel(0, { level: Z.level, mission: true, zone: key, foeLook: Z.foeLook });   // (a zone may dress its foes: the gate ruins' Hollow Choir)
   storyKit();
@@ -224,6 +228,8 @@ export function updateZone(dt){
   const d = districtAt(ZN.Z, p.x, p.z);
   ZN.distT = Math.max(0, ZN.distT - dt);
   if (d){ ZN.district = d; MUSIC.setDistrict(d.id); }
+  // what Auditor Marrow has done about you here (game/war.js), once a landing
+  if (!ZN.told && performance.now() - ZN.arrived > 7500 && !G.cutscene){ ZN.told = true; const h = HABITS[ordersOn(ZN.key)]; if (h) showBanner(WORDS.arrive, h.shut + ' ' + h.open, 6, { kicker: h.name }); }
   if (d && !(player.ride && player.ride.still) && d.id !== ZN.named && ZN.distT <= 0 && performance.now() - ZN.arrived > 2600){
     ZN.named = d.id; ZN.distT = T.districtHold;
     const first = noteZone(ZN.key, 'seen', d.id);

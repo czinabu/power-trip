@@ -193,9 +193,14 @@ import { buildPlace } from './flight/space.js';
 import { GALAXY } from './data/hero-ships.js';
 import { stepSoon, makingSoon } from './game/soon.js';
 import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow, jakkuNow } from './game/zone.js';
+import * as WARS from './game/war.js';
+import { openGalaxy } from './ui/hub-ui.js';
+import { zoneDef } from './game/zone.js';
+import * as MARROWS from './game/marrow.js';
+import { warRecord, playAgain, isAgain } from './game/profile.js';
 import { zoneQuest, dropQuest, zoneGivers, zoneQuestMarks } from './game/zone-quests.js';
 import { noteZone } from './game/profile.js';
-import { zonePatrols } from './game/zone-fights.js';
+import { zonePatrols, patrolNow } from './game/zone-fights.js';
 import { valleyNow, groveNow } from './game/valley.js';
 import { zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zonePlan } from './world/zone-stream.js';
 import { welcomeState, welcomeStops, forgetWelcome, replayWelcome, replayTour } from './game/hub-welcome.js';
@@ -496,7 +501,8 @@ window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: cl
   squad: { allies, squadWanted, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef, heroCanGoDown },
   aim: { heroAim, aimFrom, crosshairPoint, inAim, bossInAim, lastAim },
   zoneMap: { open: openZoneMap, close: closeZoneMap, info: zoneMapInfo },
-  zone: { makingSoon, startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, dropQuest, zoneGivers, zonePatrols, zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow, jakkuNow, valleyNow, groveNow },
+  war: { ...WARS, ...MARROWS, record: warRecord, playAgain, isAgain },
+  zone: { makingSoon, startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, dropQuest, zoneGivers, zonePatrols, patrolNow, gate: () => zoneDef().waystones.find(w => w.gate), zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow, jakkuNow, valleyNow, groveNow },
   get boss(){ return shared.boss; }, get finale(){ return shared.finale; }, get saberProj(){ return shared.saberProj; }, get darkProj(){ return shared.darkProj; } };
 
 /* the battle maps (data/battlemaps.js): what's built and what it costs, for the console and tools/smoke/maps.mjs */
@@ -682,7 +688,7 @@ window.GAME.guard = { guardMeets, guardState, baitGuards, pvpOn };   // the soft
 import { standInfo } from './ui/showcase.js';
 import { homeChapter } from './ui/home-view.js';
 Object.assign(window.GAME, { homeStage: { info: standInfo, chapter: homeChapter, menu: () => setOverlayState('menu') } });   // the hero and the place on the home screen, for tests
-Object.assign(window.GAME, { hub: { startHub, goWing, hubs: HUBS, point:(wing,x,z)=>hubPoint(G,wing,x,z), local:(x,z)=>hubLocal(G,x,z), get half(){return hubHalf(G,shared.arenaHalf);}, get linked(){return linkedHub(G);}, get wings(){ return curHub().wings; }, get id(){ return GAME.G.hubId; }, welcome: { get state(){ return welcomeState(); }, get stops(){ return welcomeStops(); }, get target(){ return welcomeState().target; }, forget: forgetWelcome, open: replayWelcome, tour: replayTour }, news: { get noted(){ return newsNoted(); }, forget: forgetNews }, launch: hubLaunch, home: homePlaces, homeCard: () => homeCard(GAME.G.hero), quests: () => newsSteps(GAME.G.hubId), forgetHome: forgetGrowthNews } });   // the hubs (game/hub.js), for tests and shots: wings are the current hub's
+Object.assign(window.GAME, { hub: { startHub, goWing, galaxy: openGalaxy, hubs: HUBS, point:(wing,x,z)=>hubPoint(G,wing,x,z), local:(x,z)=>hubLocal(G,x,z), get half(){return hubHalf(G,shared.arenaHalf);}, get linked(){return linkedHub(G);}, get wings(){ return curHub().wings; }, get id(){ return GAME.G.hubId; }, welcome: { get state(){ return welcomeState(); }, get stops(){ return welcomeStops(); }, get target(){ return welcomeState().target; }, forget: forgetWelcome, open: replayWelcome, tour: replayTour }, news: { get noted(){ return newsNoted(); }, forget: forgetNews }, launch: hubLaunch, home: homePlaces, homeCard: () => homeCard(GAME.G.hero), quests: () => newsSteps(GAME.G.hubId), forgetHome: forgetGrowthNews } });   // the hubs (game/hub.js), for tests and shots: wings are the current hub's
 // the post-game (data/ngplus.js, game/profile.js): what the NEW GAME+ smoke suite (tools/smoke/ngplus.mjs) reads
 import { CUSTOMIZE as CUSTOMIZE_ROWS } from './data/customize.js';
 import { optionOpen as lookOpen } from './game/wardrobe.js';

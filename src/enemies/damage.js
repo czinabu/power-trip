@@ -65,6 +65,8 @@ import { hurtBeast } from '../beasts/hurt.js';
 import { WILD } from '../data/beasts.js';
 import { woodOn } from '../game/wood.js';
 import { wears } from './armor.js';
+import { unaware } from './patrol.js';
+import { WATCHED } from '../game/war-watch.js';   // (somebody is writing down how it was done)
 
 /* opts.launch === false: a blow with no rocket behind it (the Mandalorian's fists, knee and blade). It never floors or
    throws a live foe (the caller staggers or shoves it), and a foe it kills crumples where it stands instead of flying. */
@@ -226,6 +228,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   const guest = MERC.guest;   // a co-op guest's blow, applied here for them (net/foes.js): its feel and this hero's boons are theirs, not this hero's
   if (dmg > 0 && !byAlly && !guest){
     player.lastStrikeT = G.gt;   // a blow landed keeps you in the fight (player/mobility.js)
+    if (WATCHED.first && e.hushT === undefined && unaware(e)) WATCHED.first(e);
     if (!tick){ G.squadFocus = e; G.squadFocusT = G.gt; }   // the squad prefers the trooper you're fighting
   }
   if (e.fromDark && !tick && dmg > 0 && e.patrol && !e.patrol.alert){   // hit out of the dark by somebody he never saw (game/twists/lightsout.js)
@@ -387,6 +390,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
       const xp = e.t.score * 4 * killBonus() * (e.elite ? 1.6 : 1);
       gainXp(xp); if (hooks.xp) hooks.xp(xp);   // co-op: the partner earns the kill too
       if (G.stats && !guest) G.stats.kills++;   // (a guest's is counted on their own screen: game/creed.js)
+      if (!guest && WATCHED.kill) WATCHED.kill(e, { power: !!cast });
       if (e.champion && coopRun.live) credit(guest ? MERC.from ?? 0 : net.slot, 'boss', e.callName || (e.warbringer ? 'THE WARBRINGER' : ''));
       gainCP(e.elite || e.t.heavy || e.champion || e.warbringer ? 'elite' : 'kill');   // the ARC trooper's COMMAND POINTS
     }   // small per-kill bounty, ×1–3 on a kill streak, elites pay more

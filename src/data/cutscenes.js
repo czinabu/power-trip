@@ -139,6 +139,8 @@ export const SCENES = {
   // the ARC trooper's prologue (data/missions.js order66): the Marshal breaks off into the jungle
   'marshal-escape': { shots: 'mark', actor: { jedi: { ...MARSHAL, dress: TAKEN }, mando: { ...MARSHAL, dress: TAKEN } },   // (that night he is still in your colours)
     jedi: MARSHAL_LEAVES, mando: MARSHAL_LEAVES },
+  // Auditor Marrow comes to look at a world you set free (its words: data/marrow.js; its pictures: game/marrow.js)
+  marrow: { shots: 'film', empty: true },
   // the Mando's prologue: the locker opens (data/missions-finding.js; its pictures: game/film-found.js)
   found: { shots: 'film', empty: true,   // (empty: nobody holds a gun on a child)
     trooper: [['THE BOY', 'None of you have a face.'], ['YOU', 'They\'re helmets.'], ['THE BOY', 'Can I have one?'], ['YOU', 'Can you run?']],

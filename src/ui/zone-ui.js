@@ -11,6 +11,7 @@ import { audioInit, S } from '../audio/sfx.js';
 import { zoneDef, travelTo, setZonePanel, setZoneFade, setZoneHome } from '../game/zone.js';
 import { zoneMemo } from '../game/profile.js';
 import { goTemple } from './menus.js';
+import { leaving } from '../game/marrow.js';
 import { loadInto } from './loading.js';
 import { HUBS } from '../data/hub.js';
 import { hubIdFor } from '../game/hub.js';
@@ -32,7 +33,7 @@ function render(){
     const home = (HUBS[G.hubId] || HUBS[hubIdFor()] || HUBS.temple).home;
     const guest = net.role === 'guest' && net.status === 'connected';
     const H = Z.home || {};   // (a zone can say its own way home: the gate ruins' is back through the gate)
-    list.push(B('RETURN TO ' + home, guest ? (H.guest || 'Take the shuttle home. The rest of the party stays in the city.') : (H.line || 'Take the shuttle on the pad home. You can come back any time.'), () => { if (Z.door && Z.door.hub === hubIdFor()){ G.hubWing = Z.door.wing; G.hubArrive = G.zone; } goTemple(); }));
+    list.push(B('RETURN TO ' + home, guest ? (H.guest || 'Take the shuttle home. The rest of the party stays in the city.') : (H.line || 'Take the shuttle on the pad home. You can come back any time.'), () => { if (Z.door && Z.door.hub === hubIdFor()){ G.hubWing = Z.door.wing; G.hubArrive = G.zone; } leaving(goTemple, loadInto); }));
   }
   for (const w of Z.waystones){
     if (w.id === at.id) continue;

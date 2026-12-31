@@ -136,7 +136,7 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
   const hk = on ? holdOf(o) : 0;
   if (hk > 0){
     const h = o.hold; ch.rotation.y += h.twist * hk; ch.rotation.x += (h.lean - (o.stanceLean || 0)) * hk;
-    if (hd){ hd.rotation.y -= h.twist * hk * 0.95; hd.rotation.x -= h.lean * hk * 0.8; }
+    if (hd){ hd.rotation.y -= h.twist * hk * 0.95; hd.rotation.x -= (h.lean + (o.bind ? g.rotation.x : 0)) * hk * 0.8; }   // (bound with you, the whole body leans in: its head stays up)
   }
   blockBody(I, ch, hd, 1 - hk * 0.75);   // ...and in behind its weapon or its shield as it blocks
   // The shoulder and neck take the struck direction, not the planted legs.
@@ -189,7 +189,7 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
   if (o.way) wayPose(o, u, dt);   // a side's own way of fighting: arms up to sing, hanging limp, stooped over a man down (enemies/ways/pose.js)
   if (mode !== 'off') layRest(o, u, I);   // nobody to fight: the weapon held at rest (enemies/rest.js)
   if (u.fist) fistFollow(u);   // a saber foe's fingers stay closed round its hilt as the wrist tips it (enemies/foestance.js)
-  if (u.holds && mode !== 'off') solveHolds(u);   // hands that stay on a staff or a pike haft as it moves (enemies/holds.js)
+  if (u.holds && (mode !== 'off' || o.state === 'lock')) solveHolds(u);   // hands that stay on a staff or a pike haft as it moves, in a saber lock too (enemies/holds.js)
   // FALLING (dead, floored): the chest curls and the head lolls with the body's tip, so a fall isn't a rigid plank
   if (mode === 'off'){
     const f = fallOf(g);

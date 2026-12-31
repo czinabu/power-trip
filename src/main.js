@@ -643,7 +643,8 @@ Object.assign(window.GAME, { tessaril: { plan: () => zonePlan(zoneData.tessaril)
 Object.assign(window.GAME, { vell: { plan: () => zonePlan(zoneData.vell), ...vellData, ...vellKit, ...vellQuests, shipNow, takeWheel, stones: zoneData.vell.waystones } });
 import * as vorranData from './data/zone-vorran.js';
 import * as vorranKit from './world/zones/vorran-kit.js';
-Object.assign(window.GAME, { vorran: { plan: () => zonePlan(zoneData.vorran), ...vorranData, ...vorranKit, stones: zoneData.vorran.waystones } });
+import * as vorranQuests from './data/vorran-quests.js';
+Object.assign(window.GAME, { vorran: { plan: () => zonePlan(zoneData.vorran), ...vorranData, ...vorranKit, ...vorranQuests, stones: zoneData.vorran.waystones } });
 import * as forceLevelData from './data/force-level.js';
 import { lookLevel } from './data/force-grand.js';
 import { trainForm } from './game/upgrades.js';

@@ -5,13 +5,13 @@
 // one of her decks has `deck: true` and `gy`, how high that is.
 
 import { planContext } from './plan-kit.js';
-import { BELL, CAGES, CRANES, DECK, FOLK, FORGE, LIFTS, OLD, ROADS, SIGHTS, TOWER, pickOf } from '../../data/zone-vorran.js';
+import { BELL, CAGES, CRANES, CUT, DECK, FOLK, FORGE, LIFTS, OLD, ROADS, SIGHTS, TOWER, pickOf } from '../../data/zone-vorran.js';
 
 const distSeg = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
 export function planVorran(Z){
   const ctx = planContext(Z.seed), { R, rr, put } = ctx, held = [], hold = (x, z, r) => held.push([x, z, r]);
   const off = (x, z, r) => held.every(([a, b, c]) => Math.hypot(a - x, b - z) > r + c) && Math.max(Math.abs(x), Math.abs(z)) + r < 236 && ROADS.every(([l, w]) => l.every((p, i) => !i || distSeg(x, z, l[i - 1], p) > w + r)) && !(Math.abs(x) < 72 + r && z > -192 - r && z < 62 + r);
-  const set = (p, r) => { put(p); hold(p.x, p.z, r); return p; }, tryset = (p, r) => off(p.x, p.z, r) && set(p, r), deck = (id, p) => put({ gy: DECK[id].y, deck: true, ...p });
+  const set = (p, r) => { put(p); hold(p.x, p.z, r); return p; }, tryset = (p, r) => off(p.x, p.z, r) && set(p, r), deck = (id, p) => put({ gy: DECK[id].y, deck: true, ...p, ...(p.z < CUT ? { own: 'bow' } : null) });   // (own: drawn with the front of her, and it goes where she goes)
   for (const s of [...FOLK, ...SIGHTS]) if (!s.y) hold(s.at[0], s.at[1], 2); for (const c of LIFTS) hold(...pickOf(c), 6.4); for (const c of CRANES) hold(c.x, c.z, 5.6); for (const c of CAGES) if (!c.y0) hold(...c.foot, 3);
   for (const w of Z.waystones){ hold(w.x, w.z, 4); put({ t: 'waystone', x: w.x, z: w.z, gate: !!w.gate }); } for (const s of Z.life.secrets) hold(s.at[0], s.at[1], 3.4); hold(Z.spawn[0], Z.spawn[1], 7);
   const box = (x0, z0, x1, z1) => { for (let x = x0; x <= x1; x += 4) for (let z = z0; z <= z1; z += 4) hold(x, z, 2.6); }; box(OLD.x - 15, OLD.z - 32, OLD.x + 15, OLD.z + 48); box(TOWER.x0, TOWER.z0, TOWER.x1, TOWER.z1);
@@ -50,8 +50,8 @@ export function planVorran(Z){
   for (const [x, z, n] of [[-172, -140, 3], [-140, -140, 2], [-176, -176, 3], [-212, -160, 3], [-130, -176, 2]]) tryset({ t: 'crates', x, z, n, yaw: 0 }, 1.9); for (let i = 0; i < 7; i++) tin(-224, -110 + i * 9 - 20, false, 2);
 
   /* ---------------- THE SEA QUAY ---------------- */
-  for (const [x, z, y] of [[-60, -212, 2.6], [70, -214, -2.6], [190, -206, 2.9]]) tryset({ t: 'jib', x, z, h: 19, yaw: y }, 2); H(150, -168, 9, 9, 24, 's', { top: [0, 0, 7, 7, 5] }); for (const x of [-90, -30, 34, 96, 130, 210]) lamp(x, -226, 11);
-  for (let i = 0; i < 12; i++) for (let j = 0; j < 3; j++) if (R() < 0.8) tin(-78 + i * 11 + (i > 5 ? 34 : 0), -224 + j * 6, true); for (let i = 0; i < 5; i++) tryset({ t: 'drumreel', x: 80 + i * 9, z: -190, al: true }, 2.2);
+  for (const [x, z, y] of [[-60, -212, 2.6], [70, -214, -2.6], [190, -206, 2.9]]) tryset({ t: 'jib', x, z, h: 19, yaw: y }, 2); H(150, -168, 9, 9, 24, 's', { top: [0, 0, 7, 7, 5] }); for (const x of [-90, -48, 48, 96, 130, 210]) lamp(x, -226, 11);
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 3; j++) { const x = -100 + i * 11 + (i > 4 ? 95 : 0); if (R() < 0.8) tin(x, -224 + j * 6, true); } for (let i = 0; i < 5; i++) tryset({ t: 'drumreel', x: 80 + i * 9, z: -190, al: true }, 2.2);
 
   /* ---------------- UNDER HER ---------------- */
   for (const z of [44, 14, -22, -78, -100, -134]) for (const s of [-1, 1]) put({ t: 'sodium', x: s * 56, z, h: 12, yaw: -s * Math.PI / 2 }); for (const [x, z] of [[-52, -84], [52, -26], [-54, -116], [54, -120], [50, 34]]) put({ t: 'plateheap', x, z, hx: 3, hz: 3.6, h: rr(0.6, 1.4), tone: 0 }); for (const [x, z] of [[-56, -2], [54, -52], [-54, -60], [53, -96]]) put({ t: 'drumreel', x, z, al: false });
@@ -61,8 +61,14 @@ export function planVorran(Z){
   for (const [x, z, h] of [[-30, -8, 3], [30, 4, 3], [-28, -32, 2.4], [-26, -88, 3.4], [26, -62, 3.4], [10, -96, 3], [-8, -88, 3]]) deck('b', { t: 'shellrack', x, z, hx: h }); for (const [x, z, n] of [[30, 28, 3], [-24, 34, 2]]) deck('b', { t: 'crates', x, z, n, yaw: 0 });
   for (const x of [-29, -20, -11, 11, 20, 29]) deck('c', { t: 'bunkrow', x: x * 0.95, z: -90, hz: 8.6 }); for (const [x, z] of [[-26, -8], [-26, -26], [28, -20], [27, -30]]) deck('c', { t: 'bunkrow', x, z, hz: 4 }); for (const [x, z, n] of [[8, 22, 3], [-14, 8, 2], [-28, -62, 2], [28, -44, 3]]) deck('c', { t: 'crates', x, z, n, yaw: 0 });
   for (const z of [-34, -78]) deck('t', { t: 'gunhead', x: 0, z, yaw: Math.PI }); deck('t', { t: 'gunhead', x: 0, z: -146, yaw: Math.PI }); for (const [x, z, n] of [[14, 8, 3], [-6, 14, 2], [18, -30, 2], [-19, -58, 3], [14, -90, 2]]) deck('t', { t: 'crates', x, z, n, yaw: 0 });
-  put({ t: 'wrapchair', x: 0, z: -116, gy: 67, deck: true }); for (const [x, z, along] of [[-5, -121.6, 1], [0, -121.6, 1], [5, -121.6, 1], [-8.4, -115, 0], [8.4, -115, 0]]) put({ t: 'consoles', x, z, al: !!along, gy: 67, deck: true }); put({ t: 'drivercab', x: 19.8, z: -54, gy: 92, deck: true });
+  put({ t: 'wrapchair', x: 0, z: -116, gy: 67, deck: true, own: 'bow' }); for (const [x, z, along] of [[-5, -121.6, 1], [0, -121.6, 1], [5, -121.6, 1], [-8.4, -115, 0], [8.4, -115, 0]]) put({ t: 'consoles', x, z, al: !!along, gy: 67, deck: true, own: 'bow' }); put({ t: 'drivercab', x: 19.8, z: -54, gy: 92, deck: true });
   for (const [x, z] of [[142, 128], [159, 140]]) put({ t: 'crates', x, z, n: 2, yaw: 0, gy: 11, deck: true });
+
+  /* ---------------- AFTERWARDS: who has moved in (own: 'home': not there until she has broken) ---------------- */
+  const home = (id, p) => put({ gy: DECK[id].y, deck: true, own: 'home', ...p }), house = (id, x, z, n, f = 1) => home(id, { t: 'tinhouse', x, z, al: true, n, o: Array.from({ length: n }, (_, k) => k ? rr(-0.9, 0.9) : 0), f, tone: R() * 5 | 0, wash: true });
+  for (const [x, z, n, f] of [[-31, 14, 2, 1], [-31, 5, 3, 1], [31, -8, 2, 1], [20, -33, 2, 1], [-15, -33, 3, 1], [9, 33, 2, -1]]) house('b', x, z, n, f); for (const [x, z] of [[2, 22], [6, 26]]) home('b', { t: 'galley', x, z, al: true, bench: true });
+  for (const [x, z, n, f] of [[-29, 14, 2, 1], [28, 24, 3, -1], [11, -33, 2, 1], [6, 14, 2, 1]]) house('c', x, z, n, f); for (const [x, z] of [[-4, -31], [-8, 24]]) home('c', { t: 'galley', x, z, al: true, bench: true });
+  for (const [x, z, n, f] of [[15, 20, 2, 1], [14, -16, 2, 1], [-15, 20, 1, 1]]) house('t', x, z, n, f); home('t', { t: 'campfire', x: 0, z: -14 }); home('t', { t: 'galley', x: 3, z: 6, al: true, bench: true });
 
   return { pieces: ctx.pieces, roads: [], marks: [{ t: 'shipyard' }], water: [] };
 }

@@ -56,7 +56,7 @@ import { buildVellSets, settleShip } from './zones/vell-sets.js';
 import { planVorran } from './zones/vorran-plan.js';
 import { VORRAN_KINDS } from './zones/vorran-kit.js';
 import { VORRAN_LOOKS } from './zones/vorran-look.js';
-import { buildVorranSets } from './zones/vorran-sets.js';
+import { buildVorranSets, settleBow } from './zones/vorran-sets.js';
 import { ZONE_TUNE as T, zoneByLayout } from '../data/zones.js';
 import { qualityLevel } from '../engine/quality.js';
 
@@ -65,7 +65,7 @@ const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location
 const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS, ...THANE_KINDS, ...TESSARIL_KINDS, ...VELL_KINDS, ...VORRAN_KINDS }, ZONE_LOOKS = { ...CITY_LOOKS, ...WILD_LOOKS, ...ORVANE_LOOKS, ...KESH_LOOKS, ...KHELDAR_LOOKS, ...THANE_LOOKS, ...TESSARIL_LOOKS, ...VELL_LOOKS, ...VORRAN_LOOKS };
 const PLANS = { zoJedha: planJedha, zoRuins: planRuins, zoTython: planTython, zoOrvane: planOrvane, zoKesh: planKesh, zoKheldar: planKheldar, zoThane: planThane, zoTessaril: planTessaril, zoVell: planVell, zoVorran: planVorran };
 const SETS = { zoOrvane: buildOrvaneSets, zoKesh: buildKeshSets, zoKheldar: buildKheldarSets, zoThane: buildThaneSets, zoTessaril: buildTessarilSets, zoVell: buildVellSets, zoVorran: buildVorranSets };   // what a zone puts down whole before its pieces
-const SETTLE = { zoVell: settleShip };   // …and what may have to be moved once all of it is there
+const SETTLE = { zoVell: settleShip, zoVorran: settleBow };   // …and what may have to be moved once all of it is there
 const planCache = new Map();
 /* A PIECE ON HIGH GROUND (`up`: how high its foot stands, for a zone cut in steps: zones/tessaril-plan.js): every kind builds on y = 0, and
    what it put down, its solids, its sounds and its meshes, is raised afterwards. Everything in `list` from the n-th on is this piece's */
@@ -103,7 +103,7 @@ export function buildZoneArena(L, opts = {}){
     const K = KINDS[p.t], from = solids.length; if (!K) continue;
     { const n = solids.length, m = (shared.spots ||= []).length; K.solids(p, solids); spotsOf(p); raise(solids, n, p.gy); if (p.deck) footed(n, p.gy); raise(shared.spots, m, p.gy); }
     if (p.t === 'column' || p.t === 'tower' || p.t === 'minaret') pillars.push({ x: p.x, z: p.z, r: p.r, h: p.h + (p.gy || 0) });   // (wall-kick posts)
-    if (p.own) for (const c of solids.slice(from)) c.ship = true;   // (drawn by the zone's own SETS, on something that moves: zones/vell-sets.js)
+    if (p.own) for (const c of solids.slice(from)) c.ship = p.own;   // (drawn by the zone's own SETS, on something that moves: zones/vell-sets.js)
     if (p.own) continue;
     if (p.sky){ const n = sky.children.length; K.mesh(p, KS); lift(sky, n, p.gy); continue; }
     chunkAt(p.x, p.z).pieces.push(p);

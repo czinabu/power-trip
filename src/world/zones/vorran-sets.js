@@ -12,14 +12,21 @@ import { farHaze, toonUnique } from '../ink.js';
 import { lattice, rng, turned } from '../shapes.js';
 import { bar, loft } from '../craft/kit.js';
 import { halos, lens, mass, picture, plain } from './thane-sets.js';
-import { BRIDGE, CAGES, CRANES, DECK, DECKS, FLATS, FULL, GANTRY, HOUSE, JIB, LIFT, LIFTS, OLD, SIZE, STAIRS, THICK, TOWER, WINCH, liftAt, pickOf, taper } from '../../data/zone-vorran.js';
+import { BRIDGE, CAGES, CRANES, CUT, DECK, DECKS, FLATS, FULL, GANTRY, HER, HOUSE, JIB, LIFT, LIFTS, OLD, SIZE, STAIRS, THICK, TOWER, WINCH, liftAt, pickOf, taper } from '../../data/zone-vorran.js';
 import { ZONE_WORLDS } from '../../data/worlds.js';
+import { BOWS, REST } from '../../data/vorran-quests.js';
+import { zoneMemo } from '../../game/profile.js';
+import { solidsChanged } from '../collision.js';
+import { moveProps, propOwner } from '../camblock.js';
+import { drawPieces } from '../zone-stream.js';
 import { bulkLay, deckStrips, liftSolid, stepsOf, vorranSolids } from './vorran-kit.js';
 
 const PI = Math.PI, HALF = SIZE / 2, B = (hx, h, hz, x, y, z) => new THREE.BoxGeometry(hx * 2, h, hz * 2).translate(x, y + h / 2, z);
 const geo = (P) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; };
-const uT = { value: 0 };
+const uT = { value: 0 }, BOW = 'vorran-bow-half', hersLens = (x, y, z, ...h) => { if (z < CUT) propOwner(BOW); lens(x, y, z, ...h); propOwner(null); };
 const glowing = (G, list, hex, name) => { if (!list.length) return null; const g = picture(new THREE.Mesh(mergeGeometries(list.map(plain)), farHaze(new THREE.MeshBasicMaterial({ color: hex, toneMapped: false })))); g.name = name; G.add(g); return g; };
+
+const paint = (list, hex, two) => { const m = new THREE.Mesh(mergeGeometries(list.map(plain)), farHaze(toonUnique(hex))); if (two) m.material.side = THREE.DoubleSide; Object.assign(m.userData, { noBake: true, passThrough: true, noOutline: true, noDetail: true, noSolid: true, noLens: true }); m.castShadow = true; m.receiveShadow = true; return m; };
 
 /* ---------------- her outside ---------------- */
 /* half of a slice through her at z, from the keel round to the edge of her back. Her keel comes up to meet the bow */
@@ -37,7 +44,7 @@ function skin(G, pal){
   // gun ports in the trench, a row of them, with somebody's lamp on in a few
   const port = [], lit = [], at = []; for (let z = -44; z > -160; z -= 9) for (const s of [-1, 1]){ const x = s * (38.4 * taper(z) + 0.05); port.push(B(0.3, 2.2, 1.5, x, 40, z)); seam.push(new THREE.CylinderGeometry(0.26, 0.34, 3.4, 8).rotateZ(PI / 2).translate(x + s * 1.2, 41, z)); if (R() < 0.6){ lit.push(B(0.34, 0.4, 0.4, x, 44.6, z + 3)); at.push([x + s * 0.6, 44.8, z + 3, 1.2]); } }
   mass(G, seam, pal.rib); mass(G, port, pal.recess, { flat: true }); glowing(G, lit, pal.lamp, 'vorran-ports'); if (!shared.auditBuild) halos(G, at, pal.lamp, 1.3, 0.4);
-  if (shared.auditBuild) return; for (let z = 0; z > -190; z -= 12){ const k = taper(z - 6); for (const s of [-1, 1]) lens(s * 37.4 * k, 42, z - 6, 0.8, 6, 6); lens(0, 34, Math.min(z - 6, -110), 30 * k, z < -104 ? 7 : 0.01, 6); }
+  if (shared.auditBuild) return; for (let z = 0; z > -190; z -= 12){ const k = taper(z - 6); for (const s of [-1, 1]) hersLens(s * 37.4 * k, 42, z - 6, 0.8, 6, 6); hersLens(0, 34, Math.min(z - 6, -110), 30 * k, z < -104 ? 7 : 0.01, 6); }
 }
 /* the frames she hangs on, bare from FULL to the open end, and wherever a plate is not on yet */
 function ribs(G, pal){
@@ -82,16 +89,16 @@ function house(G, pal){
   D.push(B(W.x + 0.6, 0.7, hz + 0.6, 0, W.y + W.h, mz)); S.push(B(W.x, 1.1, 0.35, 0, W.y, W.z0 + 0.35), B(W.x, 0.7, 0.35, 0, W.y + W.h - 0.7, W.z0 + 0.35)); for (const s of [-1, 1]){ S.push(B(0.35, 1.1, hz, s * (W.x - 0.35), W.y, mz), B(0.35, 0.7, hz, s * (W.x - 0.35), W.y + W.h - 0.7, mz), B((W.x - W.door) / 2, W.h, 0.35, s * (W.x + W.door) / 2, W.y, W.z1 - 0.35)); for (let z = W.z0; z <= W.z1; z += 3.2) M.push(B(0.2, W.h, 0.2, s * (W.x - 0.35), W.y, z)); glow.push(B(0.3, 0.1, 2.4, s * 5, W.y + W.h - 0.14, mz)); } for (let x = -W.x + 2; x < W.x; x += 2.7) M.push(B(0.2, W.h, 0.2, x, W.y, W.z0 + 0.35));
   for (const s of [-1, 1]){ D.push(new THREE.SphereGeometry(2.6, 16, 10).translate(s * 7, W.y + W.h + 3.4, mz - 2)); M.push(turned([[1.3, 0], [0.9, 1.4]], 10).translate(s * 7, W.y + W.h + 0.6, mz - 2)); } M.push(lattice(14, 1.3, 1.3, 0.12).rotateZ(PI / 2).translate(0, W.y + W.h + 7.6, mz + 3)); for (const k of [0.4, 0.7, 0.95]) M.push(B(3.4 - k * 2, 0.12, 0.12, 0, W.y + W.h + 14 * k, mz + 3)); at.push([0, W.y + W.h - 0.6, mz, 5]);
   mass(G, S, pal.skin); mass(G, D, pal.skinD); mass(G, M, pal.rib); mass(G, K, pal.recess, { flat: true }); glowing(G, glow, pal.lamp, 'vorran-house-lamps'); if (shared.auditBuild) return; halos(G, at, pal.lamp, 1.6, 0.24);
-  const glass = picture(new THREE.Mesh(mergeGeometries([B(W.x - 0.3, W.h - 1.8, 0.04, 0, W.y + 1.1, W.z0 + 0.35), ...[-1, 1].map(s => B(0.04, W.h - 1.8, hz, s * (W.x - 0.35), W.y + 1.1, mz))].map(plain)), new THREE.MeshBasicMaterial({ color: 0xffc890, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }))); glass.name = 'vorran-glass'; G.add(glass); lens(0, 62, cz, H.x, 4.6, l); lens(0, W.y + W.h + 0.4, mz, W.x + 0.4, 0.4, hz + 0.4);
+  const glass = picture(new THREE.Mesh(mergeGeometries([B(W.x - 0.3, W.h - 1.8, 0.04, 0, W.y + 1.1, W.z0 + 0.35), ...[-1, 1].map(s => B(0.04, W.h - 1.8, hz, s * (W.x - 0.35), W.y + 1.1, mz))].map(plain)), new THREE.MeshBasicMaterial({ color: 0xffc890, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }))); glass.name = 'vorran-glass'; G.add(glass); hersLens(0, 62, cz, H.x, 4.6, l); hersLens(0, W.y + W.h + 0.4, mz, W.x + 0.4, 0.4, hz + 0.4);
 }
 
 /* ---------------- what holds her ---------------- */
 function gantries(G, pal){
-  const L = [], D = [], Y = [], C = [], red = [], at = [], N = GANTRY, top = N.y + N.h;
+  const L = [], D = [], Y = [], C = [], red = [], at = [], N = GANTRY, top = N.y + N.h, cut = !shared.auditBuild; BP.wires = [];
   N.at.forEach((z, i) => {
     for (const s of [-1, 1]){ const x = s * N.x; for (const a of [-1, 1]) for (const b of [-1, 1]) L.push(B(0.55, N.y, 0.55, x + a * 1.9, 0, z + b * 1.9)); for (let y = 2, k = 0; y < N.y - 3; y += 7.4, k++){ for (const b of [-1, 1]) D.push(bar([x - 1.9, y, z + b * 1.9], [x + 1.9, y + 7.4, z + b * 1.9], 0.3)); for (const a of [-1, 1]) D.push(bar([x + a * 1.9, y + (k % 2 ? 7.4 : 0), z - 1.9], [x + a * 1.9, y + (k % 2 ? 0 : 7.4), z + 1.9], 0.3)); D.push(B(2.3, 0.4, 2.3, x, y + 7.2, z)); } Y.push(B(2.6, 5, 2.6, x, 0, z)); L.push(bar([x, N.y - 16, z], [x - s * 17, N.y + 0.6, z], 1, 1.4)); }
     for (const b of [-1, 1]) L.push(B(N.x + 2.6, 1, 0.45, 0, N.y, z + b * 1.8), B(N.x + 2.6, 0.8, 0.45, 0, top - 0.8, z + b * 1.8)); for (let x = -N.x, k = 0; x < N.x - 1; x += 6.4, k++) for (const b of [-1, 1]) D.push(bar([x, N.y + (k % 2 ? 0.6 : N.h - 0.4), z + b * 1.8], [x + 6.4, N.y + (k % 2 ? N.h - 0.4 : 0.6), z + b * 1.8], 0.34));
-    for (const x of [-30, -14, 14, 30]){ const k = taper(z), q = Math.abs(x) * k, y = z > FULL ? 0 : q < 24 * k + 0.1 ? 57 : 57 - (q - 24 * k) / (14 * k) * 9.4; Y.push(B(1.3, 1.5, 2.1, x, N.y - 1.4, z)); if (!y) continue; for (const o of [-0.5, 0.5]) C.push(bar([x + o, N.y - 1, z], [Math.sign(x) * q + o, y, z], 0.16)); D.push(B(0.9, 0.8, 0.9, Math.sign(x) * q, y, z)); }
+    for (const x of [-30, -14, 14, 30]){ const k = taper(z), q = Math.abs(x) * k, y = z > FULL ? 0 : q < 24 * k + 0.1 ? 57 : 57 - (q - 24 * k) / (14 * k) * 9.4; Y.push(B(1.3, 1.5, 2.1, x, N.y - 1.4, z)); if (!y) continue; const slack = cut && z < CUT, W = slack ? BP.wires[i] ||= [] : C; if (slack) BP.feet.push(B(0.9, 0.8, 0.9, Math.sign(x) * q, y, z)); for (const o of [-0.5, 0.5]) W.push(bar([x + o, N.y - 1, z], [Math.sign(x) * q + o, y, z], 0.16)); if (!slack) D.push(B(0.9, 0.8, 0.9, Math.sign(x) * q, y, z)); }
     for (const s of [-1, 1]){ red.push(B(0.4, 0.5, 0.4, s * N.x, top, z)); at.push([s * N.x, top + 0.4, z, 3]); } for (const x of [-40, -20, 20, 40]) red.push(B(1.1, 0.2, 0.5, x, N.y - 0.2, z + 1.8));
   });
   for (const s of [-1, 1]) for (const y of [N.y + 1.4, N.y - 26]) L.push(B(0.6, 1, 116, s * N.x, y, -58));   // (tied to one another, end to end)
@@ -119,15 +126,17 @@ function cranes(G, pal){
   CR.arms = []; CR.loads = []; CR.solids = []; const L = [], D = [], Y = [], red = [], at = [];
   for (const c of CRANES){ L.push(B(3.4, 3.2, 3.4, c.x, 0, c.z)); for (const a of [-1, 1]) for (const b of [-1, 1]) Y.push(B(0.34, JIB - 5, 0.34, c.x + a * 1.5, 3, c.z + b * 1.5)); for (let y = 3, k = 0; y < JIB - 5; y += 3.6, k++) for (const b of [-1, 1]){ D.push(bar([c.x + (k % 2 ? -1.5 : 1.5), y, c.z + b * 1.5], [c.x + (k % 2 ? 1.5 : -1.5), y + 3.6, c.z + b * 1.5], 0.17), bar([c.x + b * 1.5, y, c.z + (k % 2 ? 1.5 : -1.5)], [c.x + b * 1.5, y + 3.6, c.z + (k % 2 ? -1.5 : 1.5)], 0.17)); } }
   mass(G, L, pal.stoneD); mass(G, Y, pal.crane); mass(G, D, pal.crane); for (const c of LIFTS){ const s = liftSolid(c), o = liftAt(c, 0); s.x = o.x; s.z = o.z; s.h = o.y; s.y0 = o.y - 0.3; solids.push(s); CR.solids.push(s); }
-  if (shared.auditBuild) return; const paint = (list, hex, two) => { const m = new THREE.Mesh(mergeGeometries(list.map(plain)), farHaze(toonUnique(hex))); if (two) m.material.side = THREE.DoubleSide; Object.assign(m.userData, { noBake: true, passThrough: true, noOutline: true, noDetail: true, noSolid: true, noLens: true }); m.castShadow = true; m.receiveShadow = true; return m; };
+  if (shared.auditBuild) return; 
   for (const c of CRANES){ const g = new THREE.Group(), r = c.r + 5; g.userData.noBake = true; g.name = 'vorran-jib'; g.position.set(c.x, JIB, c.z); g.add(paint([lattice(r + 14, 2.4, 2, 0.24).rotateY(-PI / 2).translate(0, 0, (r - 14) / 2), bar([0, 9, 0], [0, 1, r * 0.72], 0.16), bar([0, 9, 0], [0, 1, -13], 0.16), B(0.4, 9, 0.4, 0, 0, 0), B(1.4, 1, 1.4, 0, -1.8, 0)], pal.crane)); g.add(paint([B(2, 3.2, 2.2, 0, -2.6, -11), B(1.5, 2.6, 1.6, 2.4, -3.4, 2.6), B(1.1, 0.8, 1.4, 0, -2, c.r)], pal.metalD)); const b = glowing(g, [B(0.3, 0.4, 0.3, 0, 9.2, 0), B(0.3, 0.4, 0.3, 0, 1.4, r)], pal.beacon, 'vorran-jib-lamps'); void b; G.add(g); CR.arms.push(g); }
   for (const c of LIFTS){ const w = c === WINCH, hx = c.hx || LIFT.hx, hz = c.hz || LIFT.hz, g = new THREE.Group(), y1 = w ? 9 : 6; g.userData.noBake = true; g.name = 'vorran-load'; g.add(paint([B(hx, 0.3, hz, 0, -0.3, 0), ...[-0.62, 0, 0.62].map(k => B(0.14, 0.12, hz * 0.96, hx * k, -0.42, 0))], w ? pal.metal : pal.newplate));
     g.add(paint([...[-1, 1].flatMap(a => [-1, 1].map(b => bar([a * hx * 0.9, 0, b * hz * 0.9], [0, y1, 0], 0.09))), B(0.5, 1.1, 0.5, 0, y1, 0)], pal.metalD)); g.add(paint([...[-1, 1].flatMap(a => [B(0.16, 0.05, hz, a * (hx - 0.16), 0, 0), B(hx, 0.05, 0.16, 0, 0, a * (hz - 0.16))]), B(0.62, 0.3, 0.62, 0, y1 + 1.1, 0)], pal.stripe)); const cable = paint([B(0.09, 1, 0.09, -0.24, 0, 0), B(0.09, 1, 0.09, 0.24, 0, 0)], pal.recess); cable.position.y = y1 + 1.3; g.add(cable); g.traverse(o => { o.frustumCulled = false; if (o.isMesh && o !== g.children[0]) o.castShadow = false; }); G.add(g); CR.loads.push({ g, cable, y1, top: w ? 56.4 : JIB - 2 }); }
 }
 export const liftSolids = () => CR.solids;
+/* the plate off that hook, for somebody to drop (game/vorran-launch.js): a copy, at the middle of itself */
+export function plateOf(id){ const l = CR.loads[LIFTS.findIndex(c => c.id === id)], g = new THREE.Group(); g.userData.noBake = true; if (l) for (const i of [0, 2]) g.add(l.g.children[i].clone()); return g; }
 /* once a frame (game/vorran.js), after the clock has moved: every load where it is, the solid under it as well */
 export function stepVorran(t){
-  LIFTS.forEach((c, i) => { const o = liftAt(c, t, CR.out), s = CR.solids[i]; if (s){ s.x = o.x; s.z = o.z; s.h = o.y; s.y0 = Math.max(0.05, o.y - 0.3); } const l = CR.loads[i]; if (!l || !l.g.parent) return; l.g.position.set(o.x, o.y, o.z); l.cable.scale.y = Math.max(0.1, l.top - o.y - l.y1 - 1.3); if (CR.arms[i]) CR.arms[i].rotation.y = o.a; });
+  LIFTS.forEach((c, i) => { const o = liftAt(c, t, CR.out), s = CR.solids[i], bare = t < c.bare || c === WINCH && HER.at !== 'whole'; if (s){ s.x = o.x; s.z = o.z; s.h = bare ? 901 : o.y; s.y0 = bare ? 900 : Math.max(0.05, o.y - 0.3); } const l = CR.loads[i]; if (!l || !l.g.parent) return; l.g.children[0].visible = l.g.children[2].visible = !bare; l.g.position.set(o.x, o.y, o.z); l.cable.scale.y = Math.max(0.1, l.top - o.y - l.y1 - 1.3); if (CR.arms[i]) CR.arms[i].rotation.y = o.a; });
 }
 
 /* ---------------- the welders ---------------- */
@@ -162,7 +171,63 @@ function sea(G, L){
   const far = picture(new THREE.Mesh(mergeGeometries(F.map(plain)), farHaze(toonUnique(pal.far)))); far.name = 'vorran-far'; G.add(far);
 }
 
-export function buildVorranSets(L){
-  const G = shared.arenaGroup, pal = L.pal; for (const s of vorranSolids()) solids.push(s);
-  skin(G, pal); ribs(G, pal); decks(G, pal); heart(G, pal); house(G, pal); gantries(G, pal); staging(G, pal); marks(G, pal); cranes(G, pal); welders(G); oldShip(G, pal); sea(G, L); stepVorran(0);
+/* ---------------- she comes in two ---------------- */
+/* Everything of HER is built in one piece and then parted at CUT: what is north of it goes in a group of its own, which is drawn where it hangs
+   until the day it does not (poseBow). A long piece is cut through; a short one goes whole, to whichever side has more of it, so the edge is torn */
+const BP = { g: null, wires: [], feet: [], lines: [], torn: null, scar: null, home: null, pieces: [] };
+function part(geom){
+  const g = geom.index ? geom.toNonIndexed() : geom, names = Object.keys(g.attributes), out = [0, 1].map(() => Object.fromEntries(names.map(n => [n, []]))), A = names.map(n => [n, g.attributes[n].array, g.attributes[n].itemSize]), P = g.attributes.position.array;
+  const put = (o, vs) => { for (let k = 1; k + 1 < vs.length; k++) for (const v of [vs[0], vs[k], vs[k + 1]]) for (const [n] of A) out[o][n].push(...v[n]); }, vert = (i) => Object.fromEntries(A.map(([n, a, w]) => [n, Array.from(a.subarray(i * w, i * w + w))])), mix = (a, b, t) => Object.fromEntries(A.map(([n]) => [n, a[n].map((x, i) => x + (b[n][i] - x) * t)]));
+  for (let i = 0; i < P.length / 3; i += 3){
+    const z = [P[i * 3 + 2], P[i * 3 + 5], P[i * 3 + 8]], lo = Math.min(...z), hi = Math.max(...z); if (hi <= CUT || lo >= CUT || hi - lo < 5){ const o = hi <= CUT || (lo < CUT && (z[0] + z[1] + z[2]) / 3 < CUT) ? 1 : 0; for (const [n, a, w] of A) for (let k = i * w; k < (i + 3) * w; k++) out[o][n].push(a[k]); continue; }
+    const V = [vert(i), vert(i + 1), vert(i + 2)], S = [[], []]; for (let k = 0; k < 3; k++){ const a = V[k], b = V[(k + 1) % 3], za = z[k], zb = z[(k + 1) % 3]; S[za < CUT ? 1 : 0].push(a); if ((za < CUT) !== (zb < CUT)){ const m = mix(a, b, (CUT - za) / (zb - za)); S[0].push(m); S[1].push(m); } } put(0, S[0]); put(1, S[1]);
+  }
+  return out.map(o => { if (!o.position.length) return null; const q = new THREE.BufferGeometry(); for (const [n, , w] of A) q.setAttribute(n, new THREE.Float32BufferAttribute(o[n], w)); return q; });
+}
+function parted(T, G, S){
+  for (const m of [...T.children]){ T.remove(m); const at = m.geometry.attributes.aAt;
+    if (at){ for (const [side, to] of [[0, G], [1, S]]){ const idx = []; for (let i = 0; i < at.count; i++) if ((at.getZ(i) < CUT ? 1 : 0) === side) idx.push(i); if (!idx.length) continue; const q = m.geometry.clone(), a = new Float32Array(idx.length * 4); idx.forEach((k, i) => { for (let c = 0; c < 4; c++) a[i * 4 + c] = at.array[k * 4 + c]; }); q.setAttribute('aAt', new THREE.InstancedBufferAttribute(a, 4)); q.instanceCount = idx.length; const o = new THREE.Mesh(q, m.material); o.userData = { ...m.userData }; o.frustumCulled = false; o.renderOrder = m.renderOrder; o.name = m.name; to.add(o); if (side) BP.lamps.push(o); } continue; }
+    part(m.geometry).forEach((q, side) => { if (!q) return; const o = new THREE.Mesh(q, m.material); o.userData = { ...m.userData }; o.castShadow = m.castShadow; o.receiveShadow = m.receiveShadow; o.name = m.name; o.onBeforeRender = m.onBeforeRender; o.renderOrder = m.renderOrder; (side ? S : G).add(o); if (side && m.material.isMeshBasicMaterial) BP.lamps.push(o); });
+  }
+}
+/* the bow, t seconds after she parts: how far north, up, nose up, heeled and slewed round */
+const _p = [0, 0, 0, 0, 0, 0];
+export function bowPose(t){
+  const L = BOWS; let i = 0; while (i < L.length - 2 && t > L[i + 1][0]) i++; const a = L[i], b = L[i + 1], u = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))), h = b[0] - a[0], s = (k, j) => { const p = L[Math.max(0, k - 1)], q = L[Math.min(L.length - 1, k + 1)]; return q === p ? 0 : (q[j] - p[j]) / (q[0] - p[0]); };
+  for (let j = 1; j < 6; j++){ const m0 = i === 0 ? 0 : s(i, j), m1 = i + 1 === L.length - 1 ? 0 : s(i + 1, j), u2 = u * u, u3 = u2 * u; _p[j] = (2 * u3 - 3 * u2 + 1) * a[j] + (u3 - 2 * u2 + u) * h * m0 + (-2 * u3 + 3 * u2) * b[j] + (u3 - u2) * h * m1; } return _p;
+}
+const MID = [0, 42, -116], _m = new THREE.Matrix4(), _q = new THREE.Matrix4();
+export const bowMatrix = (p) => _m.makeTranslation(MID[0], MID[1] + p[2], MID[2] - p[1]).multiply(_q.makeRotationY(p[5])).multiply(_q.makeRotationX(p[3])).multiply(_q.makeRotationZ(p[4])).multiply(_q.makeTranslation(-MID[0], -MID[1], -MID[2]));
+export function poseBow(p){ if (!BP.g) return; BP.g.matrix.copy(bowMatrix(p)); BP.g.matrixWorldNeedsUpdate = true; moveProps(BOW, BP.g.matrix); }
+export const bowGroup = () => BP.g;
+/* the wires that held her up: `n` of the three gantries have let go of theirs */
+export function snapWires(n){ BP.lines.forEach((m, i) => { m.scale.y = i < n ? 0.24 + i * 0.05 : 1; }); }
+/* the lamps in the front of her: on, off, or not sure */
+export const bowLamps = (on) => { for (const m of BP.lamps) m.visible = on; };
+/* where she is ('whole', 'going', 'gone'), her walls and all that is on her with her; and with her front gone, what is there instead */
+export function berthBow(at){
+  HER.at = at; const whole = at === 'whole', home = at === 'gone'; for (const c of solids) if (c.ship === 'bow' || c.ship === 'home'){ const H = c.at0 ||= { y0: c.y0, h: c.h }, here = c.ship === 'bow' ? whole : home; c.y0 = here ? H.y0 : 900; c.h = here ? H.h : 901; } solidsChanged();
+  if (at !== 'going'){ poseBow(whole ? BOWS[0] : REST); snapWires(whole ? 0 : 3); bowLamps(whole); }
+  const north = CRANES[2]; if (whole) north.stop = WINCH.stop = undefined; else { north.stop ??= -1; WINCH.stop ??= -1; } const w = CR.loads[LIFTS.indexOf(WINCH)]; if (w) w.g.visible = whole;
+  if (!BP.g) return; if (!whole) torn(); if (BP.torn) BP.torn.visible = !whole; if (home) moveIn(); if (BP.home) BP.home.visible = home; if (BP.scar) BP.scar.visible = home;
+}
+/* what the break left: pipe and cable out of both ends, and the ribs bent after her */
+function torn(){
+  if (BP.torn || shared.auditBuild) return; const G = BP.torn = new THREE.Group(), pal = BP.pal, R = rng(505); G.name = 'vorran-torn'; G.userData.noBake = true;
+  for (const [to, s] of [[G, -1], [BP.g, 1]]){ const P = [], M = []; for (const d of DECKS){ const w = d.w - 1; for (let i = 0; i < 15; i++){ const x = (R() * 2 - 1) * w, l = 1 + R() * 3.4; P.push(bar([x, d.y - 0.9 - R() * 0.4, CUT - s * 2], [x + (R() - 0.5) * 1.4, d.y - 1.4 - R() * 2.4, CUT + s * l], 0.14 + R() * 0.22)); if (i % 3 === 0) P.push(bar([x + 0.8, d.y - 0.5, CUT], [x + 0.8 + (R() - 0.5), d.y - 4 - R() * 4, CUT + s * 0.7], 0.08)); if (i % 2) M.push(B(1 + R() * 1.6, 0.16, 0.8 + R() * 1.6, 0, 0, 0).rotateX(s * (0.3 + R() * 0.9)).translate(x, d.y - 0.6, CUT + s * 0.7)); } } for (const x of [-37.4, -30, 30, 37.4]) for (const y of [33, 41, 49]) P.push(bar([x, y, CUT - s * 3], [x * (0.97 + R() * 0.08), y - 1 + R() * 2, CUT + s * (2 + R() * 4)], 0.4, 0.6)); to.add(paint(P, pal.ribD), paint(M, pal.skinD, true)); }
+  // …and down in the slip, what she did on her way out
+  const D = [], S = [], g = BP.scar = new THREE.Group(); g.userData.noBake = true; for (const s of [-1, 1]) for (let z = CUT - 8; z > -HALF + 2; z -= 6){ const w = 1.2 + R() * 1.6; D.push(new THREE.PlaneGeometry(w, 6.2).rotateX(-PI / 2).translate(s * (13 + R() * 0.8), 0.035, z)); if (R() < 0.7) D.push(new THREE.PlaneGeometry(0.5 + R(), 6.4).rotateX(-PI / 2).translate(s * (4 + R() * 6), 0.035, z)); if (R() < 0.6) S.push(new THREE.BoxGeometry(1 + R() * 2.4, 0.1, 0.8 + R() * 1.8).rotateY(R() * 6).translate(s * (17 + R() * 17), 0.06, z)); } const a = paint(D, pal.recess), b = paint(S, pal.skinD); a.castShadow = b.castShadow = false; g.add(a, b); BP.root.add(g); BP.root.add(G);
+  // the driver's cage, let down as far as the ground
+  const C = [], [x, z] = [16, -47.4], Y = []; for (const i of [-1, 1]) for (const j of [-1, 1]) C.push(B(0.07, 2.7, 0.07, x + i * 1.1, 0, z + j * 1.1)); C.push(B(1.2, 0.1, 1.2, x, 0.02, z), B(1.2, 0.1, 1.2, x, 2.7, z)); for (const i of [-0.4, 0.4]) C.push(bar([x + i, 2.7, z], [x + i, 95, z], 0.05)); for (const i of [-1, 1]) Y.push(B(1.12, 0.08, 0.05, x, 1.1, z + i * 1.1)); G.add(paint(C, pal.metal), paint(Y, pal.stripe));
+}
+function moveIn(){ if (BP.home || shared.auditBuild) return; const g = BP.home = new THREE.Group(); g.name = 'vorran-home'; g.userData.noBake = true; BP.root.add(g); drawPieces(BP.pieces.filter(p => p.own === 'home'), g, null); halos(g, BP.pieces.filter(p => p.own === 'home' && p.t !== 'campfire').map(p => [p.x, p.gy + 2, p.z + 1.6 * (p.f || 1), 2.4]), BP.pal.lamp, 1.6, 0.3); }
+/* the last thing of the build (world/zone-stream.js): is she still in one piece? */
+export function settleBow(){ berthBow(!shared.auditBuild && (zoneMemo('vorran').quests || {}).weigh ? 'gone' : 'whole'); }
+
+export function buildVorranSets(L, plan){
+  const G = shared.arenaGroup, pal = L.pal, whole = shared.auditBuild; for (const s of vorranSolids()) solids.push(s);
+  Object.assign(BP, { g: null, wires: [], feet: [], lines: [], lamps: [], torn: null, scar: null, home: null, pieces: plan.pieces.filter(p => p.own), pal, root: G }); CRANES[2].stop = WINCH.stop = undefined; for (const c of LIFTS) c.bare = undefined;
+  const T = whole ? G : new THREE.Group(); skin(T, pal); ribs(T, pal); decks(T, pal); heart(T, pal); house(T, pal); gantries(G, pal); staging(G, pal); marks(G, pal); cranes(G, pal); welders(G); oldShip(G, pal); sea(G, L); stepVorran(0); if (whole) return;
+  mass(T, BP.feet, pal.gantryD); const S = new THREE.Group(); S.name = 'vorran-bow'; S.userData.noBake = true; S.matrixAutoUpdate = false; parted(T, G, S); G.add(S); drawPieces(BP.pieces.filter(p => p.own === 'bow'), S, BOW); BP.g = S;
+  const y0 = GANTRY.y - 1; BP.lines = BP.wires.filter(Boolean).map(w => { const m = paint(w.map(q => q.translate(0, -y0, 0)), pal.recess); m.position.y = y0; m.name = 'vorran-wires'; G.add(m); return m; });
 }

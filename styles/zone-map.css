@@ -201,3 +201,5 @@ body.minimap-area #minimap.mm-hold{opacity:0;pointer-events:none}
   .zm-rooms .hm-map{--rooms-h:max(150px,21vh)} .zm-rooms .hm-plate{font-size:10px}
   .zm-roombox .zm-x{padding-block:7px}
 }
+/* a shot of something a great deal bigger than you (game/vorran-launch.js): what is said, and what it is called, and nothing else */
+body.wide-shot #hud>:not(#banner,#comms),body.wide-shot :is(#minimap,#zoneqp,#hubp,#zonep){opacity:0!important;transition:opacity .25s!important}

@@ -1,5 +1,5 @@
 // THE LIVE PAGE OF HER HEAD: her in the game's own materials, ink and light, her face moved by the game's own moods, speech and blinks (../stage.js), her tail by what she does. Turned, looked at close and recoloured by whoever watches
-import '../../../cloth/page/first.js'; import './puppet.js'; import '../stage.js';
+import './text.js'; import '../../../cloth/page/first.js'; import './puppet.js'; import '../stage.js';
 import * as THREE from 'three'; import { her } from './her.js'; import { renderer, camera, composer, scene, sun, setSceneGlow, drawFrame } from '/src/engine/renderer.js';
 const $ = id => document.getElementById(id), H = window.__head, U = 1 / 0.71, LIGHT = [-9, 14, 16];
 const fail = e => { $('wait').hidden = false; $('wait').textContent = 'She could not be drawn here: ' + (e.message || e); throw e; };

@@ -1,6 +1,7 @@
 """HER FIGURE FOR THE LIVE PAGE: figure.json with its numbers in as few bytes as they need, all in one file. pack.py <figure.json> <out folder>
-her.bin: the length of the list (4 bytes), the list (json: every number block as [kind, where, how many, least, span]), then the blocks. Places (a 30th of a millimetre), directions and moves in 16 bits, shares and shades in 8"""
+her.json: as text (as_text.py) what text.js hands on as her.bin: the length of the list (4 bytes), the list (json: every number block as [kind, where, how many, least, span]), then the blocks. Places (a 30th of a millimetre), directions and moves in 16 bits, shares and shades in 8"""
 import sys,json,base64,struct,os,numpy as np
+from as_text import text
 D=json.load(open(sys.argv[1])); K=dict(f4='<f4',u2='<u2',u4='<u4',u1='u1'); blocks=[]; at=0
 def put(a,lo=0.,span=0.):
     global at
@@ -15,4 +16,4 @@ for p in D['parts']:
         if p.get(n): p[n]=whole(p[n])
 for L in D['moves'].values():
     for c in L: c['t'],c['v']=small(c['t'],16),small(c['v'],16)
-J=json.dumps(D,separators=(',',':')).encode(); J+=b' '*(-len(J)%4); os.makedirs(sys.argv[2],exist_ok=True); open(sys.argv[2]+'/her.bin','wb').write(struct.pack('<I',len(J))+J+b''.join(blocks)); print('her.bin',round((4+len(J)+at)/1e6,1),'MB')
+J=json.dumps(D,separators=(',',':')).encode(); J+=b' '*(-len(J)%4); os.makedirs(sys.argv[2],exist_ok=True); text(sys.argv[2],'her',struct.pack('<I',len(J))+J+b''.join(blocks))

@@ -290,6 +290,8 @@ What to know before changing them:
 - The side straps of the armours must end beneath a plate, in front and behind. Her plates are narrower than his, so hers run on further round her (`FAR`, `RISE` in `dress/armour.py`). Look from close by, from a standing woman's side:
   from further off a strap that stops a finger short is easily missed. Just behind her arm they stand off her a little more (`PROUD`): the shirt there goes with the arm and lay over them in ragged bits.
 - The throat guard of the siege armour stands round her collar, not in it: its two front ends are bent out by 12 mm (`OPEN` in `dress/armour.py`).
+- claude.ai, where the live pages are shown, serves no `.bin`, `.glb` or `.dat` file (it answers 415), and a page that works at home stands empty there. So a page's files of numbers lie beside it as text
+  (`woman/head/page/as_text.py`) and are bytes again when it starts (`text.js` there). Look at a new page in that viewer before showing it.
 - Tiny bright dots, one pixel large, show on a dark robe seen from the side. The robe's net has no gaps; they come with the smoothing of edges (without it 3 of 12 are left), where its triangles are smaller than two pixels.
   Seen on a rented machine that draws without a graphics card; whether a real one shows them is not known.
 

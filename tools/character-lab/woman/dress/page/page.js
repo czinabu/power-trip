@@ -1,7 +1,7 @@
 // THE LIVE PAGE OF HER CLOTHES: she as her head round left her (../../head/stage.js: face, hair, neck, hands), in all that is cut to her: the Jedi's tunic or one of the four armours, and over it the outer robe, its hood up or down, or the hood by itself.
 // They move by the game's own code and files (src/player/model/newman/clothes.js; ../../../game/pack_over.py writes hers), worked out on a second thread while you watch, and hang on her joints as in the game: what is seen here is what the game would show.
 // Two figures stand in one place. `M` wears the clothes and was cut with her arms held out (dress/closet.py LIFT); `H.figs[0]` has her own skin and hangs her arms. Every pose is laid on M and turned over to her, joint by joint.
-import '../../head/page/puppet.js'; import '../../head/stage.js';
+import '../../head/page/text.js'; import '../../head/page/puppet.js'; import '../../head/stage.js';
 import * as THREE from 'three'; import { her as herFigure } from '../../head/page/her.js'; import { raw, build } from '../../../dress/man.js'; import { press as pressHair, behind } from './hair.js';
 import { renderer, camera, composer, scene, sun, hemi, setSceneGlow, drawFrame } from '/src/engine/renderer.js';
 import { WEAPON_MODELS } from '/src/player/model/weapons.js'; import { makeStyle } from '/src/player/model/styles.js'; import { resolveLook } from '/src/player/model/appearance.js';

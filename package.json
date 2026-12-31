@@ -197,6 +197,8 @@
     "smoke:teachings": "node tools/smoke/teachings.mjs",
     "smoke:coop-teachings": "node tools/smoke/coop-teachings.mjs",
     "smoke:force-grand": "node tools/smoke/force-grand.mjs",
+    "smoke:coop-foe-force": "node tools/smoke/coop-foe-force.mjs",
+    "smoke:foe-force": "node tools/smoke/foe-force.mjs",
     "smoke:force-climb": "node tools/smoke/force-climb.mjs",
     "smoke:coop-sith": "node tools/smoke/coop-sith.mjs",
     "smoke:six-hero": "node tools/smoke/six-hero.mjs",

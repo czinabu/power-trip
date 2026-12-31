@@ -42,7 +42,7 @@ function fewer(list){
 }
 const ARRIVAL_SHOW = 2.6;
 // the wind-ups that count as an attack coming in (enemies/ai.js states), and how near a melee foe must be for its to
-const ATK_WIND = { windup: 1, gear: 1, lungewind: 1, leapwind: 1 }, ATK_NEAR = 9;   // seconds a new arrival's direction stays marked
+const ATK_WIND = { windup: 1, gear: 1, cast: 1, lungewind: 1, leapwind: 1 }, ATK_NEAR = 9;   // seconds a new arrival's direction stays marked
 export function renderThreats(){
   const wrap = document.getElementById('threats'), dind = document.getElementById('dmgind');
   if (G.mode !== 'play'){ wrap.style.display = 'none'; return; }

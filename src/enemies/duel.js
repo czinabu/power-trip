@@ -261,7 +261,7 @@ function slipIn(e, line, unmet = false){
   e.lateNext = G.gt + (named(e) ? TIRE.restNamed : TIRE.rest); e.lateHit = G.gt;
   e.blockLine = line; e.blockAt = G.gt; e.blockLate = true; e.lineStreak = 0;
   // struck, but not beaten: it comes back at you as often as it does off a block (duelDefend)
-  if (unmet && !e.net && GUARDING[e.state] && e.breath != null && !e.winded && G.gt - e.counterAt > DUEL.counterCd && Math.random() < e.dp.counter * diffMul() * skill(e) * left(e, 'counter')) e.counterQueued = true;
+  if (unmet && !e.net && (GUARDING[e.state] || e.state === 'cast') && e.breath != null && !e.winded && G.gt - e.counterAt > DUEL.counterCd && Math.random() < e.dp.counter * diffMul() * skill(e) * left(e, 'counter')) e.counterQueued = true;
   return null;
 }
 const strainOf = e => e.net ? (e.ng ? e.ng[NG.posture] / 100 : 0) : clamp((e.posture || 0) / ((e.dp && e.dp.posture) || 1), 0, 1);
@@ -849,6 +849,7 @@ export function duelDefend(e, line, kind, heavy, at, unmet = false){
     if (e.dodgeT > 0) return 'dodge';
     if (e.state === 'windup' || (e.state === 'strike' && !e.struck)) return unmet ? slipIn(e, line, true) : beatAside(e, at, dx / dl, dz / dl, kind, heavy);
   }
+  if (sk && front && e.state === 'cast' && !e.disarm) return slipIn(e, line, true);   // his hand is out and his blade isn't on guard: cut through, not the whole duel (enemies/foe-cast.js)
   if (!GUARDING[e.state] || e.stunT > 0 || e.dodgeT > 0 || e.disarm) return null;
   // RHYTHM — how quickly this blow follows your last one at it (DUEL.rhythm): a mash builds a streak it can read
   const R = DUEL.rhythm;
@@ -1850,7 +1851,7 @@ function netDefend(e, line, kind, heavy, at, unmet){
     if (pressed) return throwWide(e, cp);
     return 'block';
   };
-  if (sk && unmet && !n[NG.winded] && (GUARDING[e.state] || e.state === 'windup' || e.state === 'strike')) return slipIn(e, line, true);
+  if (sk && unmet && !n[NG.winded] && (GUARDING[e.state] || e.state === 'windup' || e.state === 'strike') || sk && e.state === 'cast') return slipIn(e, line, true);
   if (unmet) return null;
   if (sk && (e.state === 'windup' || e.state === 'strike')) return beatAside(e, at, dx / dl, dz / dl, kind, heavy);
   if (sk && !n[NG.winded] && GUARDING[e.state] && (kind === 'riposte' || !n[NG.up]) && tooSlow(e, line, 'open')) return slipIn(e, line);

@@ -55,6 +55,8 @@ export function makePose(rig, bones, R, target){
       sh: { q: Q(), p: V() }, el: { q: Q(), p: V() }, wr: { q: Q(), p: V() }, hip: { q: Q(), p: V() }, knee: { q: Q(), p: V() }, ank: { q: Q(), p: V() }, l1: T[i.forearm].length(), l2: T[i.hand].length(), long: 1, short: 0, after: V(), pull: V(), grip: { p: V(), d: V() }, kept: { p: V(), d: V() }, k: 0, want: 0, touch: 0, free: Q(), was: Q(), now: Q(),
       finger: FINGERS.map(n => J(n + '.' + s)), hold: Object.fromEntries(Object.entries(rig.hold).map(([k, h]) => [k, FINGERS.map(n => quat(h[n + '.' + s]))])) };
   });
+  // (he was modelled with his chin up a little: he looks where the hero looks)
+  const level = Q(), m = rig.face.laid; new THREE.Matrix4().set(m[0], m[1], m[2], 0, m[4], m[5], m[6], 0, m[8], m[9], m[10], 0, 0, 0, 0, 1).decompose(V(), level, V()); level.invert();
   const [Lt, Rt] = sides, G = { hips: { q: Q(), p: V() }, waist: { q: Q(), p: V() }, torso: { q: Q(), p: V() }, chest: { q: Q(), p: V() }, head: { q: Q(), p: V() } };
   const START = { q: Q(), p: V() }, down = (o, from, to) => { to.q.multiplyQuaternions(from.q, o.quaternion); to.p.copy(o.position).applyQuaternion(from.q).add(from.p); };
   const straight = o => { const { q, p } = o; q.set(q.x, -q.y, -q.z, q.w); p.x = -p.x; };       // (out of the mirror)
@@ -188,7 +190,7 @@ export function makePose(rig, bones, R, target){
     for (const o of all) straight(o);
 
     // the trunk: his hips, ribs and head as the hero's; the belly and the neck halfway
-    W[hips].copy(G.hips.q); W[head].copy(G.head.q); for (const S of sides){ const { i, hang } = S; limb(i.thigh, S.hip, hang.thigh); limb(i.shin, S.knee, hang.shin); limb(i.foot, S.ank, hang.foot); }
+    W[hips].copy(G.hips.q); W[head].copy(G.head.q).multiply(level); for (const S of sides){ const { i, hang } = S; limb(i.thigh, S.hip, hang.thigh); limb(i.shin, S.knee, hang.shin); limb(i.foot, S.ank, hang.foot); }
     // his hip joints where the hero's are, higher by as much as his ankles are (his legs are just as long)
     X[hips].addVectors(Lt.hip.p, Rt.hip.p).multiplyScalar(0.5); X[hips].y += rig.sole.ankle - 0.1; X[hips].sub(_v.copy(mid).applyQuaternion(W[hips]));
     for (const S of sides){

@@ -319,6 +319,15 @@ export function fitBody(geo, W, fit){
   FITTED.set(id, res);
   return res;
 }
+/* a piece with its points put elsewhere, for a figure of another build to wear, the other way round left and right (newman/head.js): change(v, ws) moves
+   a point and answers what carries it there; turn: the same for its normals. Its faces are wound the other way, so they still face out */
+export function refit(geo, W, change, turn){
+  const out = geo.clone(), pos = out.attributes.position, ix = out.index.array, W2 = new Map(), v = new THREE.Vector3(); out.userData = {};
+  for (let i = 0; i < pos.count; i++){ v.fromBufferAttribute(pos, i); const ws = change(v, filed(W, v.x, v.y, v.z)); pos.setXYZ(i, v.x, v.y, v.z); fileAt(W2, pos, i, ws); }
+  for (let t = 0; t < ix.length; t += 3){ const i = ix[t+1]; ix[t+1] = ix[t+2]; ix[t+2] = i; }
+  if (geo.userData.ownNormals){ out.attributes.normal.applyNormalMatrix(turn); out.userData.ownNormals = true; } else out.computeVertexNormals();
+  return { geo: out, weigh: weighOf(W2) };
+}
 // (the same one every time for the same weights: styles.js keeps what it answers for a piece)
 const WEIGH = new WeakMap();
 export const weighOf = W => { if (!WEIGH.has(W)) WEIGH.set(W, (x, y, z) => filed(W, x, y, z)); return WEIGH.get(W); };

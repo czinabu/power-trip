@@ -473,7 +473,7 @@ export function settleCloth(target, seconds = 1.5){ const it = settleSlowly(targ
 export function* settleSlowly(target, seconds = 1.5){
   if (!target.cloth) return;
   target.vis.updateWorldMatrix(true, true);
-  if (target.hair) settleHair(target, seconds);
+  if (target.hair){ if (target.man) target.man.placed(); settleHair(target, seconds); }
   for (const C of target.cloth){
     if (!shown(C)) continue;
     resetCloth(C);

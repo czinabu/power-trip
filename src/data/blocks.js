@@ -31,6 +31,7 @@ export const BLOW_WAY = {
 };
 
 const OUT = [0.9, -0.1, -0.3], ACROSS = [0.7, -0.4, -0.5], UNDER = [0.6, -0.75, -0.25];
+const BACK_HAND = { hand: [-0.26, 0.2, 0.56], pole: [-0.8, -0.6, 0] }, BACK_LOW = { hand: [-0.42, -0.12, 0.38], pole: [-0.9, -0.4, -0.2] };
 export const COVERS = {
   // THE FENCE: the blade standing up from the fist (regular grip)
   up: {
@@ -74,6 +75,11 @@ export const COVERS = {
     Lo: { hand: [0.02, -0.46, 0.44], blade: [0.9, -0.34, 0.26],  twist: 0.05, pole: UNDER },
     LR: { hand: [0.36, -0.12, 0.46], blade: [0.7, 0.66, 0.28],   twist: 0.28, pole: UNDER },
     T:  { hand: [0.2, 0.2, 0.46],    blade: [0.5, 0.82, 0.28],   twist: 0.1, pole: UNDER },
+    // behind him (data/two-blades.js BACK_GUARD): laid back over the shoulder on that side, the near blade ahead and the far one across
+    // his back; low, back past the hip. One hand holds it there, the other goes out open to whoever is in front. `ang`: where the blow comes from
+    BR: { hand: [0.42, 0.26, 0.24],  blade: [0.12, -0.3, 0.95],  twist: 0.5, pole: [0.95, -0.35, 0.1], ang: 0, off: BACK_HAND },
+    BL: { hand: [-0.12, 0.34, 0.42], blade: [0.2, -0.36, 0.91],  twist: -0.55, pole: [0.8, 0.1, 0.5], ang: 180, off: BACK_LOW },
+    BLo: { hand: [0.44, -0.2, 0.2],  blade: [-0.06, 0.4, 0.91],  twist: 0.45, pole: OUT, ang: 270, off: BACK_HAND },
   },
 };
 

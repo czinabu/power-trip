@@ -150,6 +150,7 @@
     "smoke:training": "node tools/smoke/training.mjs",
     "smoke:duel-strafe": "node tools/smoke/duel-strafe.mjs",
     "smoke:duel-footwork": "node tools/smoke/duel-footwork.mjs",
+    "smoke:two-blades": "node tools/smoke/two-blades.mjs",
     "smoke:block-dirs": "node tools/smoke/block-dirs.mjs",
     "smoke:foe-swings": "node tools/smoke/foe-swings.mjs",
     "smoke:duel-aim": "node tools/smoke/duel-aim.mjs",

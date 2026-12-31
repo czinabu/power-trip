@@ -136,8 +136,12 @@ What to know before changing it:
 Since 2026-12-30 he stands in the game behind a hidden link, `?body=new`. The game's side of it is on the game's own branches: `src/player/model/newman/`, his file in
 `public/newman/jedi.bin`, and the cloth program's source in `tools/newman/` (a copy of `cloth/live.c` and `cloth/solver.c`: change them here first, then copy them).
 
-`python game/pack_game.py <man.json> <folder with live.json, live.bin, live.wasm> <body-light.npz> <out.bin>` packs it in a few seconds. `man.json` comes from `cloth/page/pack_page.py`, the folder from
-`cloth/live.py`, its `live.wasm` from `cloth/live.mjs`. The cut cloth, the body and `man.json` stay out of this repository.
+`python game/pack_game.py <man.json> <folder with live.json, live.bin, live.wasm> <body-light.npz> <jedi.json> <dressed.npz.pkl> <out.bin>` packs it in a few seconds. `man.json` comes from
+`cloth/page/pack_page.py`, the folder from `cloth/live.py`, its `live.wasm` from `cloth/live.mjs`, `jedi.json` and `dressed.npz.pkl` from `dress/`. The cut cloth, the body, `man.json` and what `dress/` makes stay out
+of this repository.
+
+His head is today's, laid on him whole down to the jaw by `dress/fit.py`, 3.6 percent larger and tipped up 3.75 degrees. So the packer leaves his eyes, brows and lids out and writes down instead where a spot of today's
+head lies on him (`rig.face.laid`), how far his own throat and nape are from there (`shift`), and which of the face's joints carry his skin. The game (`newman/head.js`) then hangs today's faces, hair and beards on him.
 
 What the game asked of the cloth program (`cloth/live.c`):
 

@@ -35,7 +35,7 @@ import { savedName } from '../net/names.js';
 import { SIDE_QUESTS, SIDE_PREFIX, SIDE_BY_ID } from '../data/side-quests.js';
 import { ZONES } from '../data/zones.js';
 import { HUNT_SPOTS } from '../data/bounty-spots.js';
-import { zoneLock, zoneLate, sideLockLine } from '../game/zone-gate.js';
+import { zoneLock, zoneLate, zoneAway, sideLockLine } from '../game/zone-gate.js';
 import { sideWon, ngNextTier } from '../game/profile.js';
 import { tierName, NG_TIERS } from '../data/ngplus.js';
 import { mapHTML, mapLayout, mapStations, stationIcon } from './hub-map.js';
@@ -111,7 +111,7 @@ const survivalButton = () => ({ ...B('SURVIVAL', 'Endless waves, one high score'
 const boardButton = () => { const sh = shipOf(G.hubId); return B(sh.board, sh.boardLine + (party() ? ' · your party can board too' : ''), () => goWing(SHIP_WING)); };
 // a hunt in an open zone (game/bounty.js): the names come up as you land
 const huntButtons = () => Object.entries(ZONES).filter(([k]) => HUNT_SPOTS[k]).map(([k, Z]) => B('HUNT SOMEBODY · ' + Z.place, 'Take a name off the board there, track them down, and bring them in', () => askParty(Z.name, () => { shared.huntAsk = true; hubLaunchZone(k); }), zoneLock(k)));
-const zoneButtons = (which = () => true) => Object.entries(ZONES).filter(which).map(([k, Z]) => ({ ...B('OPEN ZONE · ' + Z.place, Z.blurb, () => askParty(Z.name, () => hubLaunchZone(k)), zoneLock(k)), pre: 'OPEN ZONE · ',
+const zoneButtons = (which = () => true) => Object.entries(ZONES).filter(([k]) => !zoneAway(k)).filter(which).map(([k, Z]) => ({ ...B('OPEN ZONE · ' + Z.place, Z.blurb, () => askParty(Z.name, () => hubLaunchZone(k)), zoneLock(k)), pre: 'OPEN ZONE · ',
   later: zoneLate(k) ? 'the ' + Z.short.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) + ' zone' : null }));   // (a zone past Act IV folds away until then: foldLater)
 // (nobody flies to the valley at the foot of their own stair)
 const flyButtons = () => zoneButtons(([, Z]) => !(Z.door && Z.door.hub === G.hubId)).map(b => ({ ...b, t: b.t.replace('OPEN ZONE · ', 'FLY TO '), pre: 'FLY TO ' }));

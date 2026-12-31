@@ -95,7 +95,7 @@ export const ZONES = {
   ruins: {
     name: 'THE RUINS OF THE SITH GATE', place: 'THE SITH GATE', short: 'GATE RUINS',
     blurb: 'Kharel\'s dead city, through the gate under Jedha. Kast holds the threshold. The Hollow Choir holds the rest.',
-    opensAfter: 'gate-wake',
+    opensAfter: 'gate-wake', without: ['six'],
     size: 240, chunk: 48, seed: 4113, life: RUINS_LIFE, foeLook: CHOIR,
     home: { line: 'Walk back through the gate to Jedha, and home. You can come back any time.', guest: 'Walk back through the gate and home. The rest of the party stays in the ruins.' },
     level: { name: 'OPEN ZONE — THE RUINS OF THE SITH GATE', sub: 'Roam the dead city. The gate behind you leads home.', arena: 240, layout: 'zoRuins', waves: [], hazards: {} },
@@ -137,7 +137,7 @@ export const ZONES = {
   tython: {
     name: 'THE HIDDEN VALLEY OF TYTHON', place: 'TYTHON', short: 'HIDDEN VALLEY',
     blurb: 'The green valley outside the hidden temple. No patrols, no Empire. Something has the beasts frightened.',
-    opensAfter: { mando: 'gate-wake', trooper: 'gate-wake' },
+    opensAfter: { mando: 'gate-wake', trooper: 'gate-wake' }, without: ['six'],   // (a Sith hasn't found it: game/zone-gate.js zoneAway)
     size: 384, chunk: 48, seed: 7741, far: true, life: TYTHON_LIFE,
     home: { line: 'Back up the stair and into the temple. The valley will be here.', guest: 'Back up the stair and home. The rest of the party stays in the valley.' },
     door: { hub: 'temple', wing: 'hall', x0: -14, z0: 181, x1: 14, z1: 188, y: 18 },

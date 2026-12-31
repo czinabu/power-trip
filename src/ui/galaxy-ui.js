@@ -34,7 +34,7 @@ import { RAIDS, raidsOpen } from '../data/raids.js';
 import { missionOpen } from './missions-ui.js';
 import { missionDone, missionTitle } from '../game/mission.js';
 import { sideWon } from '../game/profile.js';
-import { zoneLock, sideLockLine } from '../game/zone-gate.js';
+import { zoneLock, zoneAway, sideLockLine } from '../game/zone-gate.js';
 import { missionChapterNo } from '../game/sandbox-unlocks.js';
 import { optHTML, headHTML, footHTML, nice } from './hub-cards.js';
 import { savedName } from '../net/names.js';
@@ -62,7 +62,7 @@ const missionsOn = (w, hero) => [...worldOfMission()].filter(([id, wid]) => wid 
 const sidesOn = (w) => asSix() ? [] : SIDE_QUESTS.filter(q => (w.sides || []).includes(q.slug));
 
 // a world's open zones (data/hero-ships.js `zones`, or an older single `zone`)
-const zonesOf = (w) => (w.zones || (w.zone ? [w.zone] : [])).filter(k => ZONES[k]);
+const zonesOf = (w) => (w.zones || (w.zone ? [w.zone] : [])).filter(k => ZONES[k] && !zoneAway(k));
 
 /* what can be played on a world, for the hero in hand: [{ kind, b }] (b a panel option). `play(label, run)` makes each
    one's click: the helm launches it (the jump first, if it's another world), the map plots a course to the world */
@@ -73,7 +73,7 @@ function worldEntries(w, ctx, play){
     const Z = ZONES[k];
     out.push({ kind: 'zone', b: { ...ctx.B('OPEN ZONE · ' + Z.place, Z.blurb, go(Z.name, () => ctx.zone(k)), zoneLock(k)), pre: 'OPEN ZONE · ' } });
   }
-  if (w.raid && RAIDS[w.raid]){ const r = ctx.raidButton(); out.push({ kind: 'raid', b: play.plots && !guest ? { ...r, go: play() } : r }); }   // (the helm opens the raid table)
+  if (w.raid && RAIDS[w.raid] && !asSix()){ const r = ctx.raidButton(); out.push({ kind: 'raid', b: play.plots && !guest ? { ...r, go: play() } : r }); }   // (the helm opens the raid table)
   for (const id of missionsOn(w, hero)){
     const m = MISSIONS[id], open = missionOpen(id), won = missionDone(id, hero), title = missionTitle(id, hero);
     const ch = !open && missionChapterNo ? missionChapterNo(id) : null;
@@ -120,7 +120,7 @@ export function galaxyPanel(ctx){
   const W = GALAXY.find(w => w.id === picked) || at;
   const list = [];
   const add = (b) => { list.push(b); return list.length - 1; };
-  const counts = (w) => ({ ms: missionsOn(w, G.hero).length, ss: sidesOn(w).length, z: zonesOf(w).length > 0, r: !!(w.raid && RAIDS[w.raid]) });
+  const counts = (w) => ({ ms: missionsOn(w, G.hero).length, ss: sidesOn(w).length, z: zonesOf(w).length > 0, r: !!(w.raid && RAIDS[w.raid]) && !asSix() });
   let lanes = '';
   const byId = Object.fromEntries(GALAXY.map(w => [w.id, w]));
   for (const [a, b] of LANES) if (byId[a] && byId[b]) lanes += '<line x1="' + byId[a].x + '" y1="' + byId[a].y + '" x2="' + byId[b].x + '" y2="' + byId[b].y + '"/>';

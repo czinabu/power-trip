@@ -76,7 +76,7 @@ async function solo(browser, hero){
     check(!!(await hubBtn()), hero + ': a story\'s briefing still offers the way home'); await page.waitForTimeout(500);
     await click('#chapcard .cc-hub'); step(await home(), hero + ': and goes there');
     if (hero === 'six'){
-      const t = await table(), at = t.findIndex(x => /CONTINUE/i.test(x)); check(at >= 0 && /Chapter 2/i.test(t[at]) && !t.some(x => /ACT IV/i.test(x)), hero + ': the black table has the story on it, and no Act IV: ' + t.slice(0, 4).join(' | ')); await shot('table');
+      const t = await table(), at = t.findIndex(x => /CONTINUE/i.test(x)); check(at >= 0 && /Chapter 2/i.test(t[at]) && !t.some(x => /ACT IV/i.test(x)), hero + ': the black table has the story on it, and no Act IV: ' + t.join(' | ')); await shot('table');
       await pick('CONTINUE'); step(await card('story', 2), hero + ': and it picks up where it was');
       await click('#chapcard [data-go="1"]'); await come(() => { const G = GAME.G; if (G.cutscene) GAME.cutscene.skipScene(); return !G.cardUp && !G.skillSelect && !G.cutscene && GAME.missionState().o; }); await page.waitForTimeout(600);
       await page.keyboard.press('Tab'); check(await wait(() => document.getElementById('overlay').classList.contains('st-pause') && document.getElementById('templeBtn').offsetParent), hero + ': the pause screen goes home: ' + await page.textContent('#templeBtn'));

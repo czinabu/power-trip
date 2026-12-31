@@ -26,6 +26,7 @@ import { applySaberGrip, setSaberStaff, setSaberDual, syncOffSaber, setPistolLoo
 import { settleCloth, stepCloth } from '../player/model/cloth.js';
 import { blink, holdHands } from '../player/model/life.js';
 import { wornLook, loadPicks } from '../player/mesh.js';
+import { isHere, onItsWay } from '../player/model/newman/files.js';
 import { STANCES, SWING_PATTERNS, stanceUnlocked } from '../data/stances.js';
 import { FORM_OF, FOOTWORK, FOOTWORK_GRIP } from '../data/poses.js';
 import { FORMS, formGrip, forkClosed, isStaff, isDual } from '../data/forms.js';
@@ -296,8 +297,13 @@ function warmStand(){
   flushRetired();   // the new figure holds its programs now: the old one's materials can go
 }
 build(loadPicks());
+// (the new man, on trial: picks the figure on the stand is not in yet, for a file of his is still to come. Until then it stays as it is)
+let due = null;
+export const standWaits = () => !!due;
+document.addEventListener('new-man', () => { if (due) restyleShowcase(due); else if (fig.lacks && isHere(wornLook())) restyleShowcase(loadPicks()); });
 // the customizer restyles the figure on the stand as each option is picked
 export function restyleShowcase(picks){
+  due = onItsWay(wornLook(picks)) ? picks : null; if (due) return;
   idle.on = false; saberPose.live = false;   // the new figure settles into its idle afresh
   build(picks);
   if (shown) dress(shown);

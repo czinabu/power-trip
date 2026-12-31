@@ -22,6 +22,8 @@ export const HANDS = {
   lean: 0.08, turn: 12, stretch: 1.07,  // reaching for it he puts his shoulder forward by up to so much, then turns his chest after it (degrees), and only then is his arm drawn up to this much longer
   thigh: { from: [0.3, 1], front: [0.05, -0.005], thick: [0.15, 0.1], over: 0.034, wrist: 0.06 },      // his thigh is thicker than the hero's: from here to there along it (0 hip, 1 knee) its middle lies so far to the front, and it is so thick; and with the skirt between, a hand on it is so much further out, and a wrist
   rest: [0.03, 0.12],                   // a free hand that would be this deep in it lies on it instead, palm down: not at all, wholly
+  clear: 0.03,                          // (seconds) how soon he is out of his thigh the way it goes now: in a tuck the nearest way out changes sides in one frame
+  past: [1.5, 4],                       // a hand going by the hilt this fast (along it and away from it, per second) doesn't take it: may, never
 };
 const D = Math.PI / 180, V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), vec = a => new THREE.Vector3(a[0], a[1], a[2]), quat = a => new THREE.Quaternion(a[1], a[2], a[3], a[0]);
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, ease = (x, a, b) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -39,8 +41,8 @@ function share(q, k, out){
 function twist(q, ax, out){ const d = q.x * ax.x + q.y * ax.y + q.z * ax.z; out.set(d * ax.x, d * ax.y, d * ax.z, q.w); return out.lengthSq() < 1e-12 ? out.identity() : out.normalize(); }
 const soft = (x, most) => { const a = Math.abs(x); return a < most * 0.6 ? x : Math.sign(x) * most * (0.6 + 0.4 * Math.tanh((a - most * 0.6) / (most * 0.4))); };
 
-export function makePose(rig, bones, R, target){
-  const at = Object.fromEntries(rig.joints.map((j, i) => [j.n, i])), up = rig.joints.map(j => j.p), T = rig.joints.map(j => vec(j.t)), W = rig.joints.map(Q), X = rig.joints.map(V);
+export function makePose(rig, bones, R, target, thick = 1){
+  const at = Object.fromEntries(rig.joints.map((j, i) => [j.n, i])), up = rig.joints.map(j => j.p), T = bones.map(b => b.position.clone()), W = rig.joints.map(Q), X = rig.joints.map(V);
   const helps = rig.helpers.map(h => ({ ...h, base: rig.joints[h.of].n.split('.')[0], side: rig.joints[h.of].n.split('.')[1] })), own = rig.joints.map((j, i) => i).filter(i => !rig.helpers.some(h => h.n === i));
   const mid = T[at['thigh.L']].clone().add(T[at['thigh.R']]).multiplyScalar(0.5), J = n => at[n];
   const hips = J('hips'), spine = J('spine'), chest = J('chest'), neck = J('neck'), head = J('head');
@@ -116,16 +118,18 @@ export function makePose(rig, bones, R, target){
   const _out = V(), _m = V(), _spot2 = V();
   function deepIn(O, p, over){       // how deep a point is in that thigh with so much on it; _out: the way out
     const K = HANDS.thigh, a = X[O.i.thigh], d = _u.copy(X[O.i.shin]).sub(a), l2 = d.lengthSq(), m = _m.copy(p).sub(a), k = clamp((m.dot(d) / l2 - K.from[0]) / (K.from[1] - K.from[0])), front = _w2.set(0, 0, 1).applyQuaternion(W[O.i.thigh]); front.addScaledVector(d, -front.dot(d) / l2).normalize();
-    m.addScaledVector(d, -(K.from[0] + (K.from[1] - K.from[0]) * k)).addScaledVector(front, -(K.front[0] + (K.front[1] - K.front[0]) * k)); const far = K.thick[0] + (K.thick[1] - K.thick[0]) * k + over, deep = far - m.length(); if (deep <= 0) return 0;
+    m.addScaledVector(d, -(K.from[0] + (K.from[1] - K.from[0]) * k)).addScaledVector(front, -(K.front[0] + (K.front[1] - K.front[0]) * k)); const far = (K.thick[0] + (K.thick[1] - K.thick[0]) * k) * thick + over, deep = far - m.length(); if (deep <= 0) return 0;
     _out.copy(m).addScaledVector(front, 0.08 * ease(deep, 0, 0.06)).normalize().multiplyScalar(far - m.dot(_out)); return deep;
   }
   function off(S){
-    const hand = W[S.i.hand], K = HANDS.thigh, at = _spot2.copy(X[S.i.hand]), mid = () => _p.copy(S.mid).applyQuaternion(hand).add(at); let any = false;
+    const hand = W[S.i.hand], K = HANDS.thigh, at = _spot2.copy(X[S.i.hand]), mid = () => _p.copy(S.mid).applyQuaternion(hand).add(at);
     for (const O of S === Lt ? [Lt, Rt] : [Rt, Lt]){
       const deep = deepIn(O, mid(), K.over), k = ease(deep, ...HANDS.rest); if (k > 0) hand.premultiply(share(between(_v.copy(S.palm.p).applyQuaternion(hand), _out.normalize().negate(), _q), k, _t));
-      if (deepIn(O, at, K.wrist)){ at.add(_out); any = true; } if (deepIn(O, mid(), K.over)){ at.add(_out); any = true; }
+      if (deepIn(O, at, K.wrist)){ at.add(_out); } if (deepIn(O, mid(), K.over)){ at.add(_out); }
     }
-    if (any) bring(S, at, null, 1); return any;
+    S.goal.copy(at).sub(X[S.i.hand]).applyQuaternion(_r.copy(W[chest]).invert()); S.push.lerpVectors(S.pushWas, S.goal, easedOff); if (S.push.distanceToSquared(S.goal) > 1e-6) still = false;
+    if (S.push.lengthSq() < 1e-6) return false;
+    at.copy(S.push).applyQuaternion(W[chest]).add(X[S.i.hand]); bring(S, at, null, 1); return true;
   }
 
   /* what the hero has in a hand: where it runs through his fist, and which way (toward the thumb) */
@@ -146,7 +150,7 @@ export function makePose(rig, bones, R, target){
       place(i.clavicle); place(i.upperarm); place(i.forearm); place(i.hand); S.long = 1; S.short = 0; S.free.copy(W[i.hand]);
     }
     // his hands, the right one first: on what they hold, put to something, or as free as the hero's
-    still = true;
+    still = true; for (const S of sides) S.push.set(0, 0, 0);
     for (const S of [Rt, Lt]) if (S.k > 0) bring(S, S.grip.p, toThumb(S, S.grip.d), S.k); else if (S.touch > 0) bring(S, S.wr.p, null, S.touch); else if (!off(S)){ wrist(S); settle(S); }
   }
   /* what each hand should hold, and how firmly by now. The off hand is on the same hilt as much as the hero's is; a hand that has let go still follows what it held for a moment */
@@ -154,7 +158,8 @@ export function makePose(rig, bones, R, target){
     Rt.want = inR ? 1 : 0; Lt.want = inL ? 1 : 0;
     if (inR && !inL){
       const d = Rt.grip.d, f = _spot.copy(Lt.fist).applyQuaternion(Lt.wr.q).add(Lt.wr.p).sub(Rt.grip.p), h = f.dot(d), away = Math.sqrt(Math.max(f.lengthSq() - h * h, 0)), l = Math.abs(h);
-      Lt.want = (1 - ease(away, ...HANDS.near)) * ease(l, 0.03, 0.09) * (1 - ease(l, 0.62, 0.75)); if (Lt.want > 0){ Lt.grip.p.copy(Rt.grip.p).addScaledVector(d, Math.sign(h) * Math.max(l, HANDS.apart)); Lt.grip.d.copy(d); }
+      const past = Math.hypot(h - (Lt.h ?? h), away - (Lt.away ?? away)) * HANDS.on / Math.max(step, 1e-4); Lt.h = h; Lt.away = away;
+      Lt.want = (1 - ease(away, ...HANDS.near)) * ease(l, 0.03, 0.09) * (1 - ease(l, 0.62, 0.75)) * (1 - ease(past, ...HANDS.past)); if (Lt.want > 0){ Lt.grip.p.copy(Rt.grip.p).addScaledVector(d, Math.sign(h) * Math.max(l, HANDS.apart)); Lt.grip.d.copy(d); }
     }
     let done = true;
     for (const S of sides){
@@ -175,6 +180,7 @@ export function makePose(rig, bones, R, target){
     const w = L_.multiplyScalar(x).addScaledVector(R_, y), much = w.length(); if (much < 1e-6) return null; return _turn.setFromAxisAngle(w.divideScalar(much), soft(much, HANDS.turn * D));
   }
 
+  let easedOff = 1; for (const S of sides){ S.push = V(); S.pushWas = V(); S.goal = V(); }
   let last = NaN, fresh = true, passed = 0, calls = 99, calm = true;
   /* time goes on. (Whoever is only posed by hand, with no time passing, is always where he should be) */
   const pass = dt => { passed = Math.min(passed + dt, 0.3); calls = 0; };
@@ -201,8 +207,8 @@ export function makePose(rig, bones, R, target){
       // the toes along the floor as long as the ball of the foot is on it and the heel is up
       _v.copy(S.toeWay).applyQuaternion(W[i.foot]); const a = clamp(Math.atan2(-_v.y, Math.hypot(_v.x, _v.z)), 0, 60 * D) * (1 - ease(high, 0.018, 0.09)); W[i.toes].copy(W[i.foot]).multiply(_q.setFromAxisAngle(S.toeAx, -a));
     }
-    eased = fresh ? 1 : 1 - Math.exp(-dt / HANDS.turns); const done = holds(inL, inR, fresh ? 1 : dt * HANDS.on); fresh = false;
-    upper(null); if (Lt.short > 0.004 || Rt.short > 0.004) upper(follow()); for (const S of sides) S.was.copy(S.now); calm = done && still; state.both = inL ? 0 : Lt.k;
+    eased = fresh ? 1 : 1 - Math.exp(-dt / HANDS.turns); easedOff = fresh ? 1 : 1 - Math.exp(-dt / HANDS.clear); const done = holds(inL, inR, fresh ? 1 : dt * HANDS.on); fresh = false;
+    upper(null); if (Lt.short > 0.004 || Rt.short > 0.004) upper(follow()); for (const S of sides){ S.was.copy(S.now); S.pushWas.copy(S.push); } calm = done && still; state.both = inL ? 0 : Lt.k;
 
     // onto his joints: each one's turn against the one it hangs on
     for (const i of own) if (up[i] >= 0 && !isFinger[i]) L[i].copy(W[up[i]]).invert().multiply(W[i]); else if (up[i] < 0) L[i].copy(W[i]);

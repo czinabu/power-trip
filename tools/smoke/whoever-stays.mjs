@@ -42,7 +42,7 @@ const install = () => {
   const seen = (id, l, max = 200) => { let n = 0; need(until(() => !sceneOn(id), 60 * max, () => { hear(); if (W().at) f(++n % 170 < 160); else { f(false); n = 0; } }), id + ' never ends'); f(false); if (l) said(l, id); need(!player.touch && !player.sit, 'still in ' + id); };
   const work = (what, ok, max = 900) => { let n = 0; need(until(ok, max, () => { hear(); if (W().at) f(++n % 170 < 160); else f(false); }), what); f(false); step(3); };
   const put = (x, z) => T.put(x, z, 0);
-  const well = () => { player.hp = player.maxHp; player.stam = player.maxStam || 100; hear(); };
+  const well = () => { player.hp = 100; player.stam = 100; hear(); };
 
   const D = Q.D, P0 = Q.P, C = P0.ring;
   const trials = () => {

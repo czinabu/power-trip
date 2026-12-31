@@ -327,9 +327,9 @@ export function boltImpact(pos, color, dir){
 
 /* BLOCK / PARRY / DEFLECT — the clash: two blades grinding on each other. A white-hot point in a soft glow of the blade's colour,
    thin flares thrown off it, a second flicker as they bite, and a fall of hot metal. big: a parry, a bind or a guard break */
-export function clashFlash(pos, color, big = true){
-  if (woodOn()) return woodKnock(pos, color, big);
-  const C = big ? HIT.clash.big : HIT.clash.small, a = rand(0, Math.PI);
+export function clashFlash(pos, color, big = true){   // ('air': met in a glide, where the lens is further off)
+  if (woodOn()) return woodKnock(pos, color, big === true);
+  const C = big === 'air' ? HIT.clash.air : big ? HIT.clash.big : HIT.clash.small, a = rand(0, Math.PI);
   color = hue(color);
   halo(pos, color, C.halo, C.life, C.haloOp);
   glow(pos, 0xffffff, C.core, C.life * 0.7, 1, 0.75);

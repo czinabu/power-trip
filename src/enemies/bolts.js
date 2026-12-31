@@ -44,7 +44,7 @@ import { bladePointNear } from '../player/jedi/clash.js';
 import { sweepHit, headPos } from './bodyshape.js';
 import { tutEvent } from '../game/tutor-bus.js';
 import { airGuardLost, airParryOk } from '../player/mobility.js';
-import { glideGuard } from '../player/jedi/leap.js';
+import { glideGuard, glideBlock } from '../player/jedi/leap.js';
 import { masteryXp } from '../game/progression.js';
 import { noteDefense } from '../game/readout.js';
 import { pathParry } from '../game/jedi-path.js';
@@ -303,7 +303,7 @@ export function updateBolts(dt){
           spawnParryFlash(V3(b.mesh.position.x, b.mesh.position.y, b.mesh.position.z), 0xffd24a);
           screenFlash('radial-gradient(ellipse at center, rgba(255,230,150,.1), transparent 40%)', 0.3, 0.12);
           S.boltParry(b.mesh.position); floater(pp, 'PARRY!', '#ffe27a'); if (G.stats) G.stats.parries++; noteDefense('parries', null, { src: b.src }); masteryXp('boltParry');
-        } else { clashFlash(b.mesh.position.clone(), stance().blade, false); S.deflect(b.mesh.position); floater(pp, 'DEFLECT', '#7fd4ff'); if (G.stats) G.stats.deflects++; noteDefense('deflects', null, { src: b.src }); }
+        } else { if (!glideBlock(b.mesh.position)) clashFlash(b.mesh.position.clone(), stance().blade, false); S.deflect(b.mesh.position); floater(pp, 'DEFLECT', '#7fd4ff'); if (G.stats) G.stats.deflects++; noteDefense('deflects', null, { src: b.src }); }
         tutEvent('deflect');
         addFocus(parried ? FOCUS.gainParry : FOCUS.gainDeflect);   // deflecting fire feeds the flow
       } else if (d < 2.5 && beskar){
@@ -329,7 +329,7 @@ export function updateBolts(dt){
         deflectAnim(b.mesh.position);
         player.stam = Math.max(0, player.stam - 7 * player.up.blockStam * (stance().blockStamMul || 1) * (stance().deflectStamMul || 1));
         player.stamDelay = stamDelay();
-        spawnHitSpark(b.mesh.position.clone(), stance().blade, 0.8);
+        if (!glideBlock(b.mesh.position)) spawnHitSpark(b.mesh.position.clone(), stance().blade, 0.8);
         G.shake = Math.max(G.shake, 0.12);
         S.block(b.mesh.position); floater(pp, 'BLOCK', '#9cc8e8'); noteDefense('blocks', null, { src: b.src }); b.pvpRes = 'blocked';
         kill = true;

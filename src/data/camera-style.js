@@ -41,6 +41,7 @@ export const camStyle = () => CAMERA_STYLE[G.camStyle] || CAMERA_STYLE[DEFAULT_C
 // the two the camera does all by itself, `calm` and `open`: not for whoever has told their whole system to move less, either
 const LESS = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 export const camItself = (what) => camStyle()[what] && !(LESS && LESS.matches);
+export const stillEye = () => !!(LESS && LESS.matches);   // (nor is the picture bent for them: fx/airflow.js)
 // CAMERA SWAY's default (Settings): how much of the Jedi rig's follow lag shows. 1 is Jedi Academy's; 0.8 was the old
 // default, and the hero and crosshair drifted well off centre on every run and strafe (Caleb, Dec 2026: "too strong")
 export const CAM_SWAY = 0.3;

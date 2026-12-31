@@ -409,7 +409,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
     const LS = landingStyle();   // Djem So sinks deep and rises slow; Ataru lands soft and springs straight back up
     player.landDur = JUMPS.land.time / (LS.spring || 1);
     player.landT = player.landDur; player.landAmt = clamp(landDepth(hSpeed) + (player.landDip || 0) * 0.8, 0, 1) * (LS.depth || 1);
-    if ((player.landDip || 0) > 0.1 && !player.slamming){   // a real drop kicks up a ring of dust at the feet
+    if ((player.landDip || 0) > 0.1 && !player.slamming && player.leapDown !== G.gt){   // a real drop kicks up a ring of dust at the feet (off a Force leap, its own: fx/leap-fx.js)
       const pp = player.group.position;
       for (let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2;
         burst(V3(pp.x + Math.cos(a)*0.45, pp.y + 0.08, pp.z + Math.sin(a)*0.45), 0x8f8578, 1, 2.5 * player.landAmt, 0.6, 0.9); }

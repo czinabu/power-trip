@@ -3,8 +3,9 @@
 // (1/60 s a frame), and prints what it did: how high, how long in the air, what it cost, what the lens did, who was hit.
 //   npm run build && node tools/shots/leap-film.mjs <out-dir> [scenes]
 //   DIST=<an index.html> films another build · EVERY=<n> keeps every nth frame of the strip · FRAMES=1 also writes every
-//   2nd frame as a jpg (for a gif) · FILM=0 only measures · VY=1 prints his speeds · FORM=<a stance> · STYLE=<a CAMERA style> · QUALITY=high
-//   MAP=<a sandbox map> and AT=<x,z> choose the spot (he goes toward +z from it) · KEEP=1 leaves the map's solids (hills) in
+//   2nd frame as a jpg (for a gif) · FILM=0 only measures · VY=1 prints his speeds · HERO=six · FORM=<a stance> · STYLE=<a CAMERA style> · QUALITY=high
+//   MAP=<a sandbox map> or LEVEL=<any map: GAME.mapLevels()> and AT=<x,z> choose the spot (he goes toward +z from it) · KEEP=1 leaves the map's solids (hills) in
+//   SHOTS=<frames> writes those frames as pictures of their own, to look at an effect up close · SIZE=<w>x<h> how big everything is filmed
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -28,7 +29,7 @@ const SCENES = {
   tap:   { n: 70,  ev: [[2, '+ '], [6, '- ']], run: 40 },                                     // a plain jump: must not change
 };
 const DO = (process.argv[3] || Object.keys(SCENES).join(',')).split(',');
-const EVERY = +(E.EVERY || 8), FILM = E.FILM !== '0', W = 640, H = 360;
+const EVERY = +(E.EVERY || 8), FILM = E.FILM !== '0', [W, H] = (E.SIZE || '640x360').split('x').map(Number), SHOTS = (E.SHOTS || '').split(',').filter(Boolean).map(Number);
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: E.CHROMIUM || undefined, args: ['--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: W, height: H } });
@@ -48,12 +49,13 @@ await page.addInitScript(({ style, map, quality }) => {
 }, { style: E.STYLE || '', map: E.MAP || 'grassland', quality: E.QUALITY || 'low' });
 await page.goto(pathToFileURL(path.resolve(E.DIST || path.join(root, 'dist/index.html'))).href + '?jedi');
 await page.waitForFunction(() => window.GAME && GAME.G && document.getElementById('hero-jedi'), null, { timeout: 90000 });
-await page.evaluate(() => { document.getElementById('hero-jedi').click(); document.getElementById('mode-sandbox').click(); });
+await page.evaluate(h => { document.getElementById('hero-' + h).click(); document.getElementById('mode-sandbox').click(); }, E.HERO || 'jedi');
 for (let i = 0; i < 80 && !(await page.evaluate(() => GAME.G.mode === 'play')); i++){
   await page.evaluate(() => { for (const s of ['#goText', '#trainNo', '#forms [data-go]']){ const x = document.querySelector(s); if (x && x.offsetParent) x.click(); } });
   await page.waitForTimeout(250);
 }
 await page.waitForTimeout(1200);
+if (E.LEVEL){ await page.evaluate(id => { GAME.sandboxClear(); GAME.buildArena(GAME.mapLevels()[id]); }, E.LEVEL); await page.waitForTimeout(1500); }
 await page.evaluate(() => __hold());
 await page.waitForTimeout(300);
 await page.evaluate(({ form, style, W, H, X0, Z0, keep }) => {
@@ -79,8 +81,8 @@ await page.evaluate(({ form, style, W, H, X0, Z0, keep }) => {
     const cols = 5; cv.width = W / 2 * cols; cv.height = H / 2 * Math.ceil(Math.ceil(s.n / every) / cols);
     S = { s, every, i: 0, y0: p.group.position.y, z0: p.group.position.z, x0: p.group.position.x, top: 0, air: 0, cost: 0, fov: [999, 0], off: 0, dy: 0, vy: [], sp: [], foes, cols };
   };
-  window.__go = (count, film, frames) => {
-    const imgs = [], { s } = S;
+  window.__go = (count, film, frames, shots) => {
+    const imgs = [], big = [], { s } = S;
     for (let c = 0; c < count && S.i < s.n; c++, S.i++){
       for (const [t, w] of s.ev) if (t === S.i){ if (w === 'lmb'){ btn(0, true); taps.push([3, () => btn(0, false)]); } else if (w.slice(1) === 'rmb') btn(2, w[0] === '+'); else key(w.slice(1), w[0] === '+'); }
       if (s.bolts && s.bolts.includes(S.i)){ const q = p.group.position, V = q.constructor, m = new V(q.x + (S.i % 4 - 1), q.y + 1.3, q.z + 13), d = new V(q.x, q.y + 0.3, q.z + 2).sub(m).normalize(); GAME.fireBolt(m, d, 30, 6); }
@@ -88,12 +90,13 @@ await page.evaluate(({ form, style, W, H, X0, Z0, keep }) => {
       const g = p.group.position, h = g.y - S.y0; S.top = Math.max(S.top, h); S.vy.push(+p.vy.toFixed(1)); S.sp.push(+Math.hypot(p.moveVel.x + p.vel.x, p.moveVel.z + p.vel.z).toFixed(1)); if (!p.grounded) S.air++;
       S.fov = [Math.min(S.fov[0], camera.fov), Math.max(S.fov[1], camera.fov)];
       const v = g.clone(); v.y += 1; v.project(camera); S.off = Math.max(S.off, Math.abs(v.y));
-      const strip = film && S.i % S.every === 0, shot = frames && S.i % 2 === 0;
-      if (strip || shot) draw();
+      const strip = film && S.i % S.every === 0, shot = frames && S.i % 2 === 0, own = shots.includes(S.i);
+      if (strip || shot || own) draw();
+      if (own) big.push([S.i, gfx.renderer.domElement.toDataURL('image/jpeg', 0.93)]);
       if (strip){ const n = S.i / S.every, x = (n % S.cols) * W / 2, y = Math.floor(n / S.cols) * H / 2; cx.drawImage(gfx.renderer.domElement, x, y, W / 2, H / 2); cx.fillStyle = '#fff'; cx.font = 'bold 12px monospace'; cx.fillText(S.i + ' ' + h.toFixed(1) + 'm vy' + p.vy.toFixed(0), x + 4, y + 13); }
       if (shot) imgs.push(gfx.renderer.domElement.toDataURL('image/jpeg', 0.9));
     }
-    return { imgs, done: S.i >= s.n };
+    return { imgs, big, done: S.i >= s.n };
   };
   window.__end = () => ({ strip: cv.toDataURL('image/jpeg', 0.88), vy: S.vy, sp: S.sp, top: S.top, air: S.air / 60, cost: S.cost, fov: S.fov, off: S.off, far: p.group.position.z - S.z0, side: p.group.position.x - S.x0,
     foes: S.foes.map(({ e, at }) => Math.round(e.maxHp - e.hp) + '/' + e.group.position.distanceTo(at).toFixed(1) + 'm').join(' ') });
@@ -103,7 +106,8 @@ for (const name of DO){
   await page.evaluate(([a, b]) => __scene(a, b), [s, EVERY]);
   if (E.FRAMES) mkdirSync(d, { recursive: true });
   for (;;){
-    const r = await page.evaluate(([f, g]) => __go(f || g ? 10 : 200, f, g), [FILM, !!E.FRAMES]);
+    const r = await page.evaluate(([f, g, a]) => __go(f || g || a.length ? 10 : 200, f, g, a), [FILM, !!E.FRAMES, SHOTS]);
+    for (const [n, u] of r.big) writeFileSync(path.join(out, name + '-' + String(n).padStart(3, '0') + '.jpg'), Buffer.from(u.split(',')[1], 'base64'));
     for (const u of r.imgs) writeFileSync(path.join(d, String(k++).padStart(3, '0') + '.jpg'), Buffer.from(u.split(',')[1], 'base64'));
     if (r.done) break;
   }

@@ -16,24 +16,24 @@ import { sweepSolids } from '../../world/collision.js';
 import { inReach } from '../../enemies/bodyshape.js';
 import { damageEnemy, flinchEnemy } from '../../enemies/damage.js';
 import { floorCost, forceCostMul } from '../../data/force-level.js';
-import { spawnGroundShock } from '../../fx/vfx.js';
-import { dustRing } from '../../fx/ink.js';
 import { SLAM_LAND_T } from '../anim/agility.js';
 import { AIR_CUT } from './aircut-numbers.js';
 import { heroBladeHex } from '../../fx/mood-light.js';
 import { lookLevel } from '../../data/force-grand.js';
-import { grandBlast } from '../../fx/force-grand.js';
-import { launchFx, climbFx, topFx, catchFx, driftFx, markFx, touchFx } from '../../fx/leap-fx.js';
+import { LEAP_LOOK } from '../../data/leap-look.js';
+import { launchFx, climbFx, topFx, catchFx, driftFx, dropFx, diveFx, guardFx, markFx, touchFx } from '../../fx/leap-fx.js';
 
+// how he goes through the air (m/s)
+const _go = V3(), going = () => _go.set(player.vel.x + player.moveVel.x, player.vy, player.vel.z + player.moveVel.z);
 const live = e => e && !e.dead && !e.converted && e.state !== 'spawn';
 
 /* the take-off: he is lifted off by the Force (called once a leap) */
 export function leapStart(pp){
-  player.leap = { t: 0, topped: false, mark: null, look: 0, fx: 0, next: pp.y + 0.7, rings: 0 };
+  player.leap = { t: 0, topped: false, mark: null, look: 0, fx: 0, down: 0 };
   player.slamLandT = 0;   // (a rebound: straight up off the knee)
   const col = heroBladeHex();
   S.leap();
-  launchFx(V3(pp.x, player.groundY || 0, pp.z), pp, col, lookLevel());
+  launchFx(V3(pp.x, player.groundY || 0, pp.z), pp, col, lookLevel(), going());
   G.shake = Math.max(G.shake, 0.32);
   if (hooks.power) hooks.power('leap', col, 5);   // co-op: the partner sees the ground go
 }
@@ -63,7 +63,7 @@ export function glideFall(dt, pp, was){
     if (player.vy > -D.grab) return;
     L.on = true; L.t = 0;
     const k = L.k = clamp(-player.vy / 20, 0.4, 1);
-    catchFx(pp, k); S.leapCatch(k);
+    catchFx(pp, k, going(), heroBladeHex()); S.leapCatch(k);
     if (player.leap) player.leap.fx = 0.3;
   }
   L.t += dt;
@@ -86,6 +86,8 @@ export function glideSteer(dt){
 }
 // with the guard up in the glide the blade is between him and their fire: bolts only, a blow still goes through (enemies/bolts.js)
 export const glideGuard = () => !!player.gliding && !!player.blockHeld && !player.holstered && !isGunner();
+// a bolt met by the blade at `at`: drawn here, and true, if he meets it like that
+export function glideBlock(at){ if (!glideGuard()) return false; guardFx(at, heroBladeHex()); return true; }
 
 /* the foe a dive would fall on: under the crosshair's way or close beneath him, near and centred, with nothing solid between */
 export function diveTarget(pp){
@@ -120,9 +122,7 @@ export const diveMul = h => { const D = LEAP.dive; return D.dmg[0] + (D.dmg[1] -
 /* the dive has landed on `tgt`: a short wave round it, and the way back up (reboundT) */
 export function diveLanded(pp, tgt, dmg){
   const W = LEAP.dive.wave, at = V3(pp.x, player.groundY || 0, pp.z), col = heroBladeHex();
-  spawnGroundShock(at, col, W.r + 1.5, 0.4, 0.6);
-  dustRing(at, W.r);
-  grandBlast(at, col, W.r + 1, lookLevel());   // (data/force-grand.js)
+  diveFx(at, col, lookLevel(), W.r + 1.5);
   for (const e of enemies){
     if (e === tgt || !live(e) || Math.abs(e.group.position.y - at.y) > 2 || !inReach(e, at, W.r)) continue;
     const away = V3(e.group.position.x - at.x, 0, e.group.position.z - at.z); if (away.lengthSq() < 0.01) away.copy(fwd()); away.normalize();
@@ -146,7 +146,7 @@ export function updateLeap(dt, pp, impact){
     player.leap = null;
     if (L.dived || L.slammed) return;   // (those land their own way)
     const drop = impact > 13;
-    touchFx(V3(pp.x, pp.y, pp.z), heroBladeHex(), drop);
+    touchFx(V3(pp.x, pp.y, pp.z), drop, going()); player.leapDown = G.gt;
     if (!drop && impact <= 5) S.land(0.3);   // (any harder and locomotion.js sounds it)
     // let go from the top and standing still under it: down on one knee
     if (drop && !(player.landStagT > 0) && !(player.wishX || player.wishZ) && !player.holstered && !player.flip) player.slamLandT = SLAM_LAND_T;
@@ -155,13 +155,13 @@ export function updateLeap(dt, pp, impact){
   L.t += dt;
   if (player.airCut && player.airCut.dive) L.dived = true;
   if (player.slamming || player.stomp) L.slammed = true;
-  const v = V3(player.vel.x + player.moveVel.x, player.vy, player.vel.z + player.moveVel.z);
+  const v = going(), col = heroBladeHex();
   if (!L.dived && !L.slammed){
-    if (player.vy > 1.5) climbFx(dt, pp, v, L);
+    if (player.vy > 1.5) climbFx(dt, pp, v, col);
     else if (!L.topped){ L.topped = true; if (player.gliding){ topFx(pp); S.leapTop(); } }
-    else if (player.glide && player.glide.on) driftFx(dt, pp, v, L);   // (the fall before the catch is his own weight: nothing under him)
-    else if (player.cutLoose && player.vy < -8) climbFx(dt, pp, v, null);
-  } else if (player.vy < -8) climbFx(dt, pp, v, null);   // (coming down hard: the air tears past)
+    else if (player.glide && player.glide.on) driftFx(dt, pp, v, col, player.glide.t, L);   // (the fall before the catch is his own weight: nothing under him)
+    else if (player.cutLoose && player.vy < -LEAP_LOOK.drop.from) dropFx(dt, pp, v, col, L.down += dt);
+  } else if (player.vy < -LEAP_LOOK.drop.from) dropFx(dt, pp, v, col, L.down += dt);
   markDive(dt, pp, L);
 }
 // THE MARK on whoever a dive would fall on, looked for a few times a second. L: the leap it's kept on

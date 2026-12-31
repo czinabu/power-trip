@@ -317,7 +317,7 @@ export function dashFeet(dt, R, vis, POSE, moving){
   hop(D, vis, dt);
   joints(R);
   // a step's leading foot comes down as soon as the place he will stop at is in reach
-  if (D.kind === 'step'){ const s = D.a[D.lead].steps[0], st = C.step; if (D.a[D.lead].air || !D.a[D.lead].n) s.land = landAt(D, D.lead, st.lead[0], st.last, POSE, vis, face);
+  if (D.kind === 'step'){ const s = D.a[D.lead].steps[0], st = C.step; if (!D.a[D.lead].n) s.land = landAt(D, D.lead, st.lead[0], st.last, POSE, vis, face);
     const s2 = D.a[1 - D.lead].steps[0]; if (s2 && !D.a[1 - D.lead].n) s2.land = go ? Math.max(s.land + 0.15, D.fl.dur + 0.06) : landAt(D, 1 - D.lead, s.land + st.trail, 0.94, POSE, vis, face, st.swing); }
   // out of a leap the other foot comes down beside the first, or goes through under him into the stride
   if (aloft && !D.a[D.lead].n){ const s = D.a[D.lead].steps[0]; s.land = Math.max(D.t + Math.max(dt, fallTime()), D.fl.flies ? s.keyLand ?? (s.keyLand = s.land) : 0); }   // (a dash begun in the air comes down in the middle of it, maybe head over heels: the boots are down when its keys say)
@@ -333,7 +333,7 @@ export function dashFeet(dt, R, vis, POSE, moving){
     D.next = go ? D.a.map((A, i) => onward(D, i, dt)) : null;
     player._runOn = go ? C.settle : 0;   // (running on: anim/inertia.js keeps his boots where the stride has them while his body comes up)
     F.slide = go ? null : { on: D.a.map(A => A.slide), x: g.x, z: g.z };   // (coming to rest: no stride under him, whatever speed is left of the dash)
-    if (go && GS){ const A = D.a, i = A[0].air && A[1].air ? (A[0].cur.land < A[1].cur.land ? 0 : 1) : A[0].air ? 1 : 0; gaitPhase(i, A[i].air ? Math.max(0.01, A[i].cur.land - D.t) : D.t - A[i].down, A[i].air); }
+    if (go && GS){ const A = D.a, off = A.map(a => a.air ? Math.max(0.01, a.cur.land - D.t) : D.t - a.down), i = off[0] < off[1] ? 0 : 1; gaitPhase(i, off[i], A[i].air); }   // (by the one that comes down soonest, or did so last)
   }
   player._footing = F; if (GS) GS.inT = 1;
   replant(R, vis);

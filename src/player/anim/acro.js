@@ -314,8 +314,9 @@ export function acroBody(dt, vis, R, fl, p, lowest){
   if (player.flip === fl) aboutWeight(vis, R, fl, p, g('lift'));
   else { _v.set(0, PIV, 0).applyQuaternion(_q); vis.position.set(-_v.x, PIV - _v.y + g('lift'), -_v.z); }
   // onto the floor: his lower boot, or whatever is lowest, held on it
-  const over = player.grounded ? 0 : Math.max(0, player.group.position.y - (player.groundY || 0)), near = 1 - smooth((over - 0.05) / 0.35);
-  const fell = (fl.evade || fl.flies) && player.flip === fl, foot = g('foot') * (fell ? 1 : near), hug = g('hug') * near;
+  // (jumped out of, he goes up from as low as the floor had him, and is let go of over a beat: gone with the first handbreadth he shot up out of his crouch in two frames)
+  const over = player.grounded ? 0 : Math.max(0, player.group.position.y - (player.groundY || 0)), fell = (fl.evade || fl.flies) && player.flip === fl; fl.up = player.grounded ? 0 : (fl.up ?? 9) + dt; fl.rise = player.grounded ? 0 : fl.rise || clamp(player.vy / 32, 0.12, 0.3);   // (a small hop, a leaping cut's, has less time for it)
+  const up0 = !fell && !player.grounded && fl._held !== undefined ? smooth(fl.up / fl.rise) : 1, near = (1 - smooth((over - 0.05) / 0.35)) * up0, free = vis.position.y, foot = g('foot') * (fell ? 1 : near), hug = g('hug') * near;
   if (fell && !player.grounded){   // (in the air: the last of the way his legs reach for the floor)
     const F = fl._fall || (fl._fall = { h: 0, v: 0, t: 0, e: 0, v0: 0, on: false, low: 0 }); F.v = player.mantle && dt > 0 ? (over - F.h) / dt : player.vy; F.h = over; F.on = false;
     F.low = F.v < 0 ? Math.max(F.low, TOUCH.reach * smooth(1 - over / 1.1)) : 0; vis.position.y -= F.low;
@@ -329,6 +330,7 @@ export function acroBody(dt, vis, R, fl, p, lowest){
     vis.position.y -= low * foot;
   }
   if (hug > 0.001) vis.position.y -= lowest(R, vis) * hug;
+  if (player.grounded) fl._held = free - vis.position.y + give(); else if (up0 < 1){ const D = player._dash; if (D && D.fl === fl) fl._held += D.low - (D.rose || 0); vis.position.y -= fl._held * (1 - up0); }   // (and what his boots took of it: anim/dash-feet.js)
   // the boots: flat where they stand, the toes pointed where they don't
   vis.updateWorldMatrix(true, true);
   const y0 = player.group.position.y, flat = [];

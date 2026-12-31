@@ -189,6 +189,7 @@ export function inertiaApply(dt){
   // solved again under the body once it has been
   const own = planted(S.rig), stride = !own && player._runOn > 0 && player.grounded && !player.flip && !isGunner() ? intoStride(S, anklesOf(S.rig, ankles), dt) : null;
   if (player._runOn > 0) player._runOn -= dt;
+  const loose = S.own && !own && curve; S.own = own;   // (taken off the floor in the middle of a step, by a leaping cut or a jump: his legs go from where his boots had them into the move's own shape)
   for (const t of S.tracks){
     const n = t.node;
     if (t.lag){ const L = t.lag, W = player._dashW; for (let i = 8; i > 2; i--) L[i] = L[i - 3]; L[0] = W && W.on ? W.px : 0; L[1] = W && W.on ? W.py : 0; L[2] = W && W.on ? W.pz : 0; }
@@ -200,10 +201,11 @@ export function inertiaApply(dt){
     const step = t.seen ? 2 * Math.acos(Math.min(1, Math.abs(_q.dot(t.rawQ)))) : 0;
     const over = step - t.rawStep * (ratio || 1), fine = t.arm ? !ownArms : t.trunk;
     const snap = t.seen >= 2 && !(stroke && t.arm) && over > (fine ? INERTIA.jerk : INERTIA.teleport);
-    if ((changed && !(curve && !t.arm) && !(sprung && t.arm) || snap) && t.seen >= 2 && !(blow && (t.arm || t.trunk))){
+    const jumps = changed && !(curve && !t.arm) && !(sprung && t.arm) || snap;
+    if ((jumps || loose && t.leg) && t.seen >= 2 && !(blow && (t.arm || t.trunk))){
       // where the joint would have been had it carried on: last frame's shown pose, moved on by its own last step
       _q2.copy(t.out).multiply(_q3.copy(t.prev).invert());                 // last frame's step (in the parent's frame)
-      _q2.slerp(ID, 1 - ratio).multiply(t.out);                            // ...scaled to this frame, laid on
+      _q2.slerp(ID, 1 - (jumps ? ratio : ratio * 0.5)).multiply(t.out);     // ...scaled to this frame, laid on (a leg that was driving him off the floor slows as it leaves it, or it is flung on past the hip)
       _q3.copy(_q).invert(); _q2.multiply(_q3);                             // the offset: carried-on pose × pose⁻¹
       if (_q2.w < 0){ _q2.x = -_q2.x; _q2.y = -_q2.y; _q2.z = -_q2.z; _q2.w = -_q2.w; }
       const ang = 2 * Math.acos(Math.min(1, _q2.w));

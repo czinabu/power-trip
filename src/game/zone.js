@@ -55,6 +55,7 @@ import { updateWatch } from './kheldar-watch.js';
 import { startThane, updateThane, thaneNow } from './thane.js';
 import { startTessaril, updateTessaril, tessarilNow } from './tessaril.js';
 import { startVell, updateVell, vellNow } from './vell.js';
+import { startVorran, updateVorran, vorranNow } from './vorran.js';
 import { startKesh, updateKesh, keshNow } from './kesh.js';
 import { hubIdFor } from './hub.js';
 import { payoffBegin } from './payoff.js';
@@ -126,6 +127,7 @@ export function startZone(key = 'jedha', opts = {}){
   startKheldar(key);   // the city out for the night, and the soldiers on their beats (game/kheldar.js)
   startThane(key);   // the high forest: its people, the ropes, and the trappers under them (game/thane.js)
   startTessaril(key);   // the prison moon: its people, the lifts, the lamp and the guards under it (game/tessaril.js)
+  startVorran(key);   // the shipyard: its people, the lifts, and the wardens on her decks (game/vorran.js)
   startVell(key);   // the storm sea: its people, the moorings, and the great wave (game/vell.js)
   startHunts(key, Z);   // ...and the board of people somebody is looking for (game/bounty.js)
   MUSIC.setCue && MUSIC.setCue(null);
@@ -197,6 +199,8 @@ function wake(){
 }
 
 /* once a frame (main.js) */
+/* what a district says of itself, the first time: another thing once the planet's ending is done (`life.after.lines`, data/zones.js) */
+const lineOf = (d) => { const A = ZONES[G.zone] && ZONES[G.zone].life && ZONES[G.zone].life.after; return A && A.lines && A.lines[d.id] && (zoneMemo(G.zone).quests || {})[A.quest] ? A.lines[d.id] : d.line; };
 export function updateZone(dt){
   const e = prompt();
   if (!G.zone || G.mode !== 'play' || !ZN.Z){ if (e && ZN.shownKey){ e.classList.remove('on'); ZN.shownKey = ''; } return; }
@@ -205,7 +209,7 @@ export function updateZone(dt){
   updateZoneStream(false);
   if (G.zoneFallT > 0 && (G.zoneFallT -= dt) <= 0){ G.zoneFallT = 0; wake(); }
   const held = G.paused || G.skillSelect || G.cutscene;
-  updateValley(held ? 0 : dt); updateKesh(held ? 0 : dt); updateKheldar(held ? 0 : dt); updateThane(held ? 0 : dt); updateTessaril(held ? 0 : dt); updateVell(held ? 0 : dt);
+  updateValley(held ? 0 : dt); updateKesh(held ? 0 : dt); updateKheldar(held ? 0 : dt); updateThane(held ? 0 : dt); updateTessaril(held ? 0 : dt); updateVell(held ? 0 : dt); updateVorran(held ? 0 : dt);
   updateHunts(held ? 0 : dt); updateCrust(held ? 0 : dt);
   updateZoneQuests(held ? 0 : dt);
   if (held && coopLive() && !G.cutscene){ updateZoneFights(dt); updateWatch(dt); }   // (a shared zone runs on behind this screen's card or pause: the party is still out there)
@@ -221,7 +225,7 @@ export function updateZone(dt){
   if (d && !(player.ride && player.ride.still) && d.id !== ZN.named && ZN.distT <= 0 && performance.now() - ZN.arrived > 2600){
     ZN.named = d.id; ZN.distT = T.districtHold;
     const first = noteZone(ZN.key, 'seen', d.id);
-    showBanner(d.name, first ? d.line : '', first ? 3.4 : 1.8, { kicker: d.kicker });
+    showBanner(d.name, first ? lineOf(d) : '', first ? 3.4 : 1.8, { kicker: d.kicker });
   }
   if (ZN.pin && Math.hypot(ZN.pin.x - p.x, ZN.pin.z - p.z) < PIN_REACH){ ZN.pin = null; floater(V3(p.x, 2.6, p.z), 'WAYPOINT REACHED', '#f3e7c4'); }
   atDoor(p, dt);
@@ -255,4 +259,4 @@ export function zoneMarks(){
     ...[freeMark()].filter(Boolean), ...(ZN.pin ? [{ x: ZN.pin.x, z: ZN.pin.z, kind: 'pin' }] : [])];
 }
 export const zoneLabel = (key) => (ZONES[key] || ZONES.jedha).name;
-export { ZONE_PREFIX, keshNow, kheldarNow, thaneNow, tessarilNow, vellNow };
+export { ZONE_PREFIX, keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow };

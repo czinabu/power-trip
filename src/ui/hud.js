@@ -383,6 +383,7 @@ export function updateHud(){
     setText($('ab-block').querySelector('.an'), player.holstered ? 'WARD' : 'BLOCK');
     setText($('ab-lit').querySelector('.an'), player.holstered ? 'DRAW + IGNITE' : player.unlit ? 'IGNITE' : 'RETRACT');   // Z or 5 (player/holster.js toggleBlade)
     $('ab-lit').classList.toggle('off', !!player.unlit || !!player.holstered);
+    { const d = shared.noBlade ? 'none' : ''; if ($('ab-lit').style.display !== d) $('ab-lit').style.display = d; }   // (nothing on the belt to draw)
   } else {   // the Mando's 5 works on the Darksaber in hand
     const dl = $('ab-dlit'), on = isMando() && player.weapon === 'darksaber';
     if (dl.style.display !== (on ? '' : 'none')) dl.style.display = on ? '' : 'none';

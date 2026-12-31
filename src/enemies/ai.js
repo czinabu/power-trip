@@ -20,6 +20,7 @@ import { spawnGroundShock } from '../fx/vfx.js';
 import { tellFx } from '../fx/tells.js';
 import { floater } from '../fx/floaters.js';
 import { segBlockedTall, clampToArena, collideSolids } from '../world/collision.js';
+import { underfoot } from './footing.js';
 import { hurtPlayer } from '../player/damage.js';
 import { slipBlow, openSlipped, slipOpens } from '../player/jedi/step.js';
 import { MOBILITY } from '../data/mobility.js';
@@ -36,9 +37,12 @@ import { STRAFE_FEEL } from '../data/foe-strafe.js';
 import { strafeOf, strafeSide, strafePace, aimSteps, carrySteps, dropSteps } from './strafe.js';
 import { clearShot, seesHero, fireSteer, firingFrame, mateInLine } from './firing.js';
 import { DUEL, FOOTWORK, PERFECT } from '../data/duel.js';
+import { INTENT } from '../data/duel-intent.js';
+import { plotTurn, watchSwings } from './duel-intent.js';
 import { diffTellMul } from '../data/difficulty.js';
 import { unguarded, updateDuel, planAttack, quickStrike, windupPose, strikePose, maybeFeint, chainNext, updateSaberLock, tiredDrag, drainBreath, addPosture, rallyOnParry,
-  startCut, closest, cutArc, cutStep, cutLands, measuring, footReach, stringDone, skilled, parriedBlade, missedYou } from './duel.js';
+  startCut, closest, cutArc, cutStep, cutLands, measuring, footReach, stringDone, skilled, parriedBlade, missedYou, pressEnd, LOCK } from './duel.js';
+import { seenBind } from './bind.js';
 import { TROOP_MELEE, TROOP_FIRE, GRENADE, FIRING } from '../data/tactics.js';
 import { tickTactics, planTroopMelee, troopFeint, holdTremble, planShot, approachSteer, tryOrder, updateOrder, tryLunge, updateLungeWind,
   updateLunge, dropLungeLine } from './tactics.js';
@@ -212,6 +216,7 @@ function bowlOver(e){
 export function updateEnemies(dtAll){
   const pp = playerPos();
   routesFrame(); firingFrame();   // one route and one look for a place to shoot from, a frame (route.js, firing.js)
+  watchSwings();           // whether your last cut hit anything (duel-intent.js)
   watchRunning(dtAll);     // which way each hero is running (intercept.js)
   updateNav(dtAll, pp);    // refresh the flow field toward the player (nav.js)
   updateBubble();       // who is in a 1v1 duel, so the troops round it give it room (bubble.js)
@@ -429,12 +434,14 @@ export function updateEnemies(dtAll){
         const stalking = !!tgtPos && !onAlly && !e.wayBusy && ((usesToken(e) && !e.token) || (held && !t.ranged));
         // FOOTWORK — a duellist with its turn measures you from just outside its reach for a beat first (duel.js)
         const measure = !stalking && !!tgtPos && !onAlly && !e.converted && measuring(e, dt, dist);
+        const round = measure ? plotTurn(e, dt, dist, hero, tx, tz) : 0;   // ...and may swing round to your open side in it, or press you (duel-intent.js)
         const deck = stalking && !held && tgtPos === hp && onDeck(e);   // two against one: it waits its turn close by, off to the side (director.js)
         let paceMul = 1;
         if ((stalking || measure) && !pathing){
           const ring = measure ? t.range + footReach(e) + FOOTWORK.measure : held ? Math.max(BUBBLE.hold, t.range + ENGAGE.ringPad) : t.range + (deck ? ENGAGE.trade.ring : W ? W.ring : ENGAGE.ringPad);
-          const ST = strafeOf(e), step = strafeSide(e, dt, tx, tz, null);   // (its own way of circling: data/foe-strafe.js)
+          const ST = strafeOf(e), step = round || strafeSide(e, dt, tx, tz, null);   // (its own way of circling: data/foe-strafe.js)
           e.circle = step || e.sf.side;
+          if (round && e.sf) e.sf.side = round;
           if (deck){ deckSide(e, tgtPos); e.sf.side = e.circle; }
           // (a hero at WORK has a whole way round to run: they keep outside all of it, and get off it if they are on it)
           const room = held && !measure ? roomOf(hero) : null;
@@ -450,7 +457,7 @@ export function updateEnemies(dtAll){
           const tangent = support==null ? e.circle*side : support + step*ST.sway;
           mx = tx*radial - tz*tangent + sepX;
           mz = tz*radial + tx*tangent + sepZ;
-          if (dist < ring + 3) paceMul = W && !measure ? W.stalk : measure ? ENGAGE.stalkSpeed : Math.abs(dist - ring) < 0.9 ? strafePace(e, ST.pace) : ST.pace;   // a wary prowl near the fight, a run to rejoin it
+          if (dist < ring + 3) paceMul = W && !measure ? W.stalk : round ? INTENT.circle.pace : measure ? ENGAGE.stalkSpeed : Math.abs(dist - ring) < 0.9 ? strafePace(e, ST.pace) : ST.pace;   // a wary prowl near the fight, a run to rejoin it
           if (still || !step || support!=null) paceMul *= Math.min(1, Math.hypot(mx,mz));   // (it stands there and waits: the Choir)
           }
         }
@@ -662,7 +669,7 @@ export function updateEnemies(dtAll){
           // ...and one already in reach keeps its feet moving until the blade is about to come (duel-ground.js)
           if (!onAlly && !tgtCiv && tgtPos && dist <= t.range * 0.9 && dist < DUEL.guardRange && lightFeet(e)) footwork(e, dt, dist, tx, tz, e.st > Math.max(FEET.still, cm ? cm.lock * diffTellMul() : 0) ? FEET.windup * suppSlow(e) : 0, !remote);
           else if (e.fw) e.fw.x = e.fw.z = 0;   // (stepping straight in: no old sideways step left over for when it gets there)
-          if (footReach(e) && dist > t.range * 0.9 && !e.converted){ const v = FOOTWORK.inSpeed * dt; g.position.x += tx * v; g.position.z += tz * v; }
+          if (footReach(e) && dist > t.range * 0.9 && !e.converted){ const v = (e.plan.press ? INTENT.press.inSpeed : FOOTWORK.inSpeed) * dt; g.position.x += tx * v; g.position.z += tz * v; }
         } else if (g.userData.staff){
           g.userData.staff.rotation.z = 0.5 - coil * 2.9;
           g.userData.staff.rotation.x = 0.3 + coil * 0.9;
@@ -745,6 +752,7 @@ export function updateEnemies(dtAll){
           e.struck = true; e.missK = null;   // (missK: how this blow missed, if it did: duel.js missedYou)
           const thrust = !!(e.plan && e.plan.side === 'T');
           if (e.plan) cutLands(e);
+          const pressed = e.plan && e.plan.press ? 'gone' : null;   // (a press got away from leaves no opening: duel.js pressEnd)
           const unblockable = thrust || !!(e.dp && e.dp.brace);   // a thrust, or the Warbringer's overhead
           // REACH — the blow lands only if the weapon really gets there: the lunge closes in (never into the body), then
           // the target has to be inside the weapon's reach. Step back out of a slow wind-up and it whiffs.
@@ -813,13 +821,13 @@ export function updateEnemies(dtAll){
             }
           }
           if (slip === 'clean') openSlipped(e, slipOpens());   // slipped: it is open, and its string ends there
-          else if (slip === 'safe') e.missK = null;            // got away with it: nothing won
-          else if (remote && e.missK && hooks.past && hooks.past(e, line, read)) e.missK = null;   // (a guest's own screen says how it slipped it: net/foefire.js)
+          else if (slip === 'safe') e.missK = pressed;         // got away with it: nothing won
+          else if (remote && e.missK && hooks.past && hooks.past(e, line, read)) e.missK = pressed;   // (a guest's own screen says how it slipped it: net/foefire.js)
         }
         if (e.st <= 0 && e.state === 'strike'){
           if (chainNext(e)) break;   // a duellist's STRING: the next cut winds up straight out of this one
-          const miss = e.missK && !e.dead && !e.converted && !onAlly ? missedYou(e, e.missK) : 0; e.missK = null;   // its last blow found nobody: open (duel.js)
-          if (miss){ e.state = 'recover'; e.st = miss; e.openUntil = G.gt + miss; e.whiffT = 0; if (e.token) dropToken(e, true); g.userData.bodyMat.emissiveIntensity = 0; break; }
+          const how = e.plan && e.plan.press ? pressEnd(e) : e.missK, miss = how && !e.dead && !e.converted && !onAlly ? missedYou(e, how) : 0; e.missK = null;   // its last blow found nobody, or it pressed you to the end: open (duel.js)
+          if (miss){ e.state = 'recover'; e.st = miss; e.openUntil = how === 'spent' ? 0 : G.gt + miss; e.whiffT = 0; if (e.token) dropToken(e, true); g.userData.bodyMat.emissiveIntensity = 0; break; }
           if (e.plan && !e.dead) stringDone(e);   // the string is over: a duellist skips back out of reach (duel.js)
           const whiff = e.whiffT || 0; e.whiffT = 0;   // (a sidestepped swing: longer getting its weapon back)
           if (!e.dead){ e.state = 'recover'; e.st = t.recover + whiff; }
@@ -861,11 +869,11 @@ export function updateEnemies(dtAll){
         const k = clamp(1 - Math.max(e.st, 0)/0.5, 0, 1);
         g.position.x = e.leapFrom.x + (e.leapTarget.x - e.leapFrom.x) * k;
         g.position.z = e.leapFrom.z + (e.leapTarget.z - e.leapFrom.z) * k;
-        g.position.y = Math.sin(k * Math.PI) * 4.8;
+        g.position.y = underfoot(e) + Math.sin(k * Math.PI) * 4.8;
         g.rotation.x = 0.25 * Math.sin(k * Math.PI);
         if (g.userData.weaponArm) g.userData.weaponArm.rotation.x = -2.9 + k*3.4;   // chop the maul down through the arc
         if (k >= 1 && e.state === 'leap'){
-          g.position.y = 0; g.rotation.x = 0;
+          g.position.y = underfoot(e); g.rotation.x = 0;
           warbringerSlam(e, g.position.clone());
           e.state = 'recover'; e.st = 0.6; e.leapCd = rand(4.5, 7);
           easeWeaponHome(g, 0.5);
@@ -904,14 +912,14 @@ export function updateEnemies(dtAll){
         if (e.st <= 0){
           e.state = 'chase';
           g.rotation.x = 0; g.rotation.z = 0;
-          if (!e.dead) g.position.y = 0;
+          if (!e.dead) g.position.y = underfoot(e);
           g.userData.bodyMat.emissiveIntensity = 0;
         }
         break;
       case 'ragdoll': {
         if (e.slump){   // thrown dead into a wall: down it slides, and it is left sitting there (enemies/flung.js)
-          e.vel.y -= 14 * dt; g.position.y = Math.max(0, g.position.y + e.vel.y * dt);
-          if (g.position.y <= 0){ e.vel.set(0, 0, 0); e.state = 'fade'; e.st = CORPSE; }
+          e.vel.y -= 14 * dt; const fl = underfoot(e); g.position.y = Math.max(fl, g.position.y + e.vel.y * dt);
+          if (g.position.y <= fl){ e.vel.set(0, 0, 0); e.state = 'fade'; e.st = CORPSE; }
           break;
         }
         // a reaction to what the killing cut took (enemies/defeat.js) owns the body until it lets go
@@ -925,15 +933,15 @@ export function updateEnemies(dtAll){
         const dm = defeatMotion(e, g, dt);
         if (dm === 'down'){ e.state = 'fade'; e.st = CORPSE; break; }
         if (dm) break;
-        e.vel.y -= 22 * (shared.gravMul ?? 1) * dt;
-        g.position.addScaledVector(e.vel, dt);
+        const wasY = g.position.y; e.vel.y -= 22 * (shared.gravMul ?? 1) * dt;
+        g.position.addScaledVector(e.vel, dt); const fl = underfoot(e, wasY);
         if (e.crumple){
           // CRUMPLE — a foe dropped by a fist or a knee buckles and falls onto its back where it stood
           const to = e.crumple === 'front' ? 1.5 : -1.5;   // (shot from behind: down on its face)
           g.rotation.x = dampToward(g.rotation.x, to, dt, 5); g.rotation.z = dampToward(g.rotation.z, 0, dt, 8);
           if (e.crumpleYaw) g.rotation.y += e.crumpleYaw * dt * Math.max(0, 1 - Math.abs(g.rotation.x) / 1.4);   // (spun by a string of hits)
-          if (g.position.y <= 0){
-            g.position.y = 0; e.vel.y = 0; e.vel.x *= Math.max(0, 1 - dt * 8); e.vel.z *= Math.max(0, 1 - dt * 8);
+          if (g.position.y <= fl){
+            g.position.y = fl; e.vel.y = 0; e.vel.x *= Math.max(0, 1 - dt * 8); e.vel.z *= Math.max(0, 1 - dt * 8);
             if (Math.abs(g.rotation.x) > 1.4){ e.vel.set(0,0,0); e.state = 'fade'; e.st = CORPSE; }
           }
           break;
@@ -948,7 +956,7 @@ export function updateEnemies(dtAll){
           e.fall = { s: fw > 0.3 * sp ? 1 : -1, roll: clamp(-sd / Math.max(sp, 1), -1, 1) * 0.35 + (Math.random() - 0.5) * 0.2,
                      flip: sp > 11 && e.vel.y > 4, yaw: e.fallYaw ?? (Math.random() - 0.5) * (sp > 8 ? 2.4 : 0.8) };   // (fallYaw: a sideways sweep spins it, enemies/damage.js)
         }
-        const F = e.fall, up = g.position.y > 0.05;
+        const F = e.fall, up = g.position.y > fl + 0.05;
         if (F.flip && up){ g.rotation.x += F.s * dt * 7.5; g.rotation.y += F.yaw * dt; }
         else {
           if (F.flip){ g.rotation.x = Math.atan2(Math.sin(g.rotation.x), Math.cos(g.rotation.x)); F.s = g.rotation.x >= 0 ? 1 : -1; F.flip = false; }   // landed: onto whichever side it came down on
@@ -956,8 +964,8 @@ export function updateEnemies(dtAll){
           if (up) g.rotation.y += F.yaw * dt * 0.6;
         }
         g.rotation.z = dampToward(g.rotation.z, F.roll, dt, 5);
-        if (g.position.y < 0){
-          g.position.y = 0;
+        if (g.position.y < fl){
+          g.position.y = fl;
           if (Math.abs(e.vel.y) > 3){ e.vel.y *= -0.35; e.vel.x *= 0.6; e.vel.z *= 0.6; burst(g.position, 0x888888, 3, 3, 2); }
           else {
             e.vel.x *= Math.max(0, 1 - dt * 10); e.vel.z *= Math.max(0, 1 - dt * 10); e.vel.y = 0;   // a short skid, not a dead stop
@@ -975,21 +983,21 @@ export function updateEnemies(dtAll){
       // side), arcs to the ground, lies stunned (no moving/attacking), then GETS UP. Y is clamped so it can't
       // sink through the floor.
       case 'knockdown': {
-        e.vel.y -= 22 * (shared.gravMul ?? 1) * dt;
-        g.position.addScaledVector(e.vel, dt);
+        const wasY = g.position.y; e.vel.y -= 22 * (shared.gravMul ?? 1) * dt;
+        g.position.addScaledVector(e.vel, dt); const fl = underfoot(e, wasY);
         g.rotation.x = dampToward(g.rotation.x, -1.15, dt, 7);   // tip onto the back, capped
         g.rotation.z = dampToward(g.rotation.z, 0, dt, 9);       // never roll onto the side
-        if (g.position.y <= 0){
-          g.position.y = 0;
+        if (g.position.y <= fl){
+          g.position.y = fl;
           if (e.t.fly) breakJetpack(e);   // a jet trooper slammed into the floor: on foot from here
           if (e.vel.y < -4){ e.vel.y *= -0.3; e.vel.x *= 0.55; e.vel.z *= 0.55; burst(g.position, 0x888888, 3, 3, 2); }   // one small bounce
           else { e.vel.set(0,0,0); if (e.st <= 0){ e.state = 'getup'; e.st = 0.5; } }
         }
-        if (g.position.y < 0) g.position.y = 0;
+        if (g.position.y < fl) g.position.y = fl;
         break;
       }
       case 'getup': {   // rise back to a clean upright stance, then resume the fight
-        e.vel.set(0,0,0); g.position.y = 0;
+        e.vel.set(0,0,0); g.position.y = underfoot(e);
         g.rotation.x = dampToward(g.rotation.x, 0, dt, 9);
         g.rotation.z = dampToward(g.rotation.z, 0, dt, 9);
         if (g.userData.bodyMat) g.userData.bodyMat.emissiveIntensity = 0;
@@ -1019,6 +1027,7 @@ export function updateEnemies(dtAll){
         if (e.st <= 0){ if (lies(e)) layDown(e); else removeEnemy(e); enemies.splice(i,1); }
         break;
     }
+    if ((e.bindSaid || e.bindSeen) && LOCK.foe !== e) seenBind(e, dt);   // (co-op: bound with another player's blades, enemies/bind.js)
     if (e.dp && !e.dead) updateDuel(e, dt, dist);   // guard, posture, the guard arc (duel.js)
     else { if (e.postBar) e.postBar.visible = false; if (e.formTag) e.formTag.visible = false; if (g.userData.guardArc) g.userData.guardArc.visible = false; }  // the dead don't keep a posture bar (or a form tag) up through the ragdoll
     // VAAPAD's mark: the Shatterpoint it found glints violet on the foe until the strike comes (player/jedi/combat.js)
@@ -1141,7 +1150,7 @@ export function updateEnemies(dtAll){
     // UPPER BODY — aim, look, breathe, kick and flinch over the pose (enemies/upper.js)
     const off = unaware(e);   // (a guard who hasn't seen you isn't looking at you: he looks where he faces, and stands easy)
     e.atEase = off && !e.patrol.look;
-    updateUpper(e, g, dt, off ? null : tgtPos, e.upperMode || (e.state === 'stasis' ? 'hold' : e.dead || NO_REACT[e.state] ? 'off' : 'on'));
+    updateUpper(e, g, dt, off ? null : tgtPos, e.upperMode || (e.state === 'stasis' ? 'hold' : e.dead || NO_REACT[e.state] && !e.bind ? 'off' : 'on'));   // (e.bind: a saber lock held in both its hands, data/binds.js)
     if (e.dp && (e.state === 'strike' || e.held) && !(e.cutLay && e.cutLay.laid)) paceCut(e, cutArc(e), tgtPos);   // its blade is on you, or on yours, as its blow lands (cut-reach.js)
     flowArms(e, dt);
     if (t.kit) gearArms(e, dt);

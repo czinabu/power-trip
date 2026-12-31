@@ -224,6 +224,13 @@ export function leap(pos){
   windBass(pos, self, { g: 0.34, a: 0.03, d: 0.5, f: 66, f2: 38 });
   VN({ pos, color: 'pink', g: 0.2, a: 0.05, d: 0.6, filt: { type: 'bandpass', f: 420, f2: 2100, q: 0.8 }, verb: 0.4, jit: 0.08 }, 'force', self);
   VN({ pos, color: 'brown', g: 0.14, a: 0.002, d: 0.16, filt: { type: 'lowpass', f: 900, f2: 200 } }, 'force', self);   // the ground giving
+  V({ pos, type: 'sine', f: 84, f2: 34, g: 0.3, a: 0.003, d: 0.2 }, 'force', self);   // the push itself, short and low
+}
+// the glide taking his weight: a soft low press of air, k how fast he was falling (0-1)
+export function leapCatch(k){
+  if (!ensureBus()) return;
+  V({ type: 'sine', f: 62, f2: 44, g: 0.12 + 0.14 * k, a: 0.02, d: 0.34 }, 'force', true);
+  VN({ color: 'brown', g: 0.1 + 0.1 * k, a: 0.015, d: 0.26, filt: { type: 'lowpass', f: 700, f2: 180 } }, 'force', true);
 }
 // ...and the top of it: everything falls away for a beat
 export function leapTop(){

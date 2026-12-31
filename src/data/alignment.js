@@ -37,6 +37,7 @@ export const CHOICE_WEIGHT = {
   halcyon: { warned: 12, left: -12 },     // (the trooper's: warn the rest of the batch off the Halcyon's list, or save only your own)
   vorn: { took: 15, left: -15 },          // (the trooper's: the chipped captain at the foundry)
   daybook: { burned: 8, took: -8 },       // (CROSSED OUT: four more names with a line through them. Let go is +, hold on is -)
+  tove: { run: 8, back: -8 },            // (CROSSED OUT: the student who ran)
   clerk: { left: 8, dragged: -8 },        // (CROSSED OUT: the clerk who asked to be left at his desk)
   bex: { carried: 8, taught: -8 },        // (CROSSED OUT: the child who stopped on the stone)
   gate: { sealed: 20, kept: -20 },        // (Act IV's: seal the Sith gate, or keep it open)

@@ -187,7 +187,7 @@ export function buildArena(L){
   shared.roomDoor = null;         // the sandbox room's way out on foot (the dojo's door back to the training wing: game/sandbox.js)
   shared.dojoRemotes = null;      // the sandbox room's hovering remotes (world/arenas/dojo.js)
   shared.templeBrazier = null;
-  shared.farm = shared.room = shared.quiet = shared.other = shared.ash = shared.seven = shared.clerk = null;   // (the farmhouse's door, lamp and chalk: world/arenas/farmhouse.js, and the prison ship's fields: recuts/quiet-ship.js)
+  shared.farm = shared.room = shared.quiet = shared.other = shared.ash = shared.seven = shared.clerk = shared.tove = shared.house = null;   // (the farmhouse's door, lamp and chalk: world/arenas/farmhouse.js, and the prison ship's fields: recuts/quiet-ship.js)
   shared.gateWards = null;   // (the Sith gate's arena sets its guardian's ward spots: world/arenas/sith-gate.js)
   shared.throneFloor = null; shared.greatPillars = null; shared.signalMast = null;   // (the amphitheatre's, where Darth Vexis's lightning can bring them down: world/arenas/sith.js)
   shared.openGround = null;   // (floor a map keeps clear, where a raised deck would otherwise go: world/perches.js)
@@ -506,7 +506,7 @@ function buildWorld(L, T){
   back.traverse(o => { if (o.isMesh || o.isPoints) o.material = farHaze(o.material); });
   // the HORIZON: the sky dome and the ground run out past the furthest landmark
   const reach = new THREE.Box3().setFromObject(back);
-  const far = reach.isEmpty() ? 0 : Math.max(-reach.min.x, reach.max.x, -reach.min.z, reach.max.z) * 1.15;
+  const far = Math.max(T.horizon || 0, reach.isEmpty() ? 0 : Math.max(-reach.min.x, reach.max.x, -reach.min.z, reach.max.z) * 1.15);   // (horizon: how far off a world's own sets stand, m)
   if (far > skyR){ sky.scale.setScalar(far / skyR); }
   camera.far = Math.max(4000, far * 1.3); camera.updateProjectionMatrix();
   if (far > outerR){

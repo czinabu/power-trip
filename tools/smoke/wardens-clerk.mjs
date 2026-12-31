@@ -2,7 +2,7 @@
 // CROSSED OUT, chapter 5: THE WARDEN'S CLERK (src/game/wardens-clerk.js, src/data/wardens-clerk.js, src/world/arenas/recuts/wardens-clerk.js),
 // on the BUILT game stepped by hand with the drawing off:
 //   count    played through in the campaign: five cells looked in at, Sera in the last, the three grates, the Turnkey, the two who go down
-//            the drain, the clerk dragged from his desk, and the last page there is
+//            the drain, the clerk dragged from his desk, and on to the next chapter
 //   left     the desk again, and F held leaves him at it
 //   past     SKIP OBJECTIVE out of each part, a retry from each, and nothing of it left in another mission
 // ONLY=count,past runs just those.   npm run build && npm run smoke:wardens-clerk
@@ -58,8 +58,7 @@ const install = () => {
   window.PLAYS = {
     count(){
       here(); cells(); grates(); turnkey(); desk('dragged');
-      need(until(() => card() && /To be continued/i.test(card().textContent), 60 * 120, () => { tidy(); shut(); if (card() && !/To be continued/i.test(card().textContent)) go(); if (GAME.calmTarget()){ const c = GAME.calmTarget(); T.walk(c.x, c.z, 6, 0.5); } }), 'no last page: ' + shared.levelPhase + ' ' + G.chapter);
-      const S = GAME.six.saved(); need(S && S.tale === 'six' && S.closed && GAME.six.over(), 'its save'); need(JSON.stringify(S).includes('"clerk":"dragged"'), 'the answer isn\'t kept'); go(); step(30); need(G.mode === 'menu', 'the way out goes nowhere: ' + G.mode);
+      onward(6, 'tove'); need(JSON.stringify(GAME.six.saved()).includes('"clerk":"dragged"'), 'the answer isn\'t kept');
     },
     left(){ here(); for (const [k, x, z] of [[0], [1, 0, 12], [2, 0, 5]]){ at(k, x, z); GAME.skipObjective(); step(5); } desk('left'); need(JSON.stringify(GAME.six.saved()).includes('"clerk":"left"') || until(() => JSON.stringify(GAME.six.saved()).includes('"clerk":"left"'), 60 * 60, () => { tidy(); shut(); go(); }), 'the answer isn\'t kept'); },
     past(){

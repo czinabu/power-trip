@@ -54,6 +54,18 @@ export const CUT_SPOTS = {
   // `row`: half its width · `cells`: how far down it each barred door is, both sides · `doors`: the five you look in at, [side, z]
   clerk: { start: [0, 33.6, Math.PI], row: 6, cells: [32, 27.5, 23, 18.5, 14], doors: [[1, 32], [-1, 27.5], [1, 23], [-1, 18.5], [-1, 14]], shoes: 7, sera: [1, 14],
            grates: [[-19, 3], [19, -1], [-6.5, -11.5]], duel: [0, -5], desk: [0, -25] },
+  // CROSSED OUT, chapter 6 (data/tove.js): a corner of the wreck field on Jakku. Three forks of tracks, a yard, and the hull she lives in.
+  // `forks`: where they part, and each way out of it as the tracks run, hers first: which foot drags (or `even`, `neat` or `swept`)
+  tove: { start: [0, 43, Math.PI], mouth: [0, -17], duel: [0, -30], window: [0, -42.6], hall: 11,
+          forks: [ { at: [0, 33], ways: [['left', [0, 33], [-6, 29], [-14, 24], [-20, 16]], ['even', [0, 33], [7, 30], [16, 26], [25, 20]]] },
+                   { at: [-20, 16], ways: [['left', [-20, 16], [-14, 11], [-5, 6], [6, 3]], ['right', [-20, 16], [-26, 10], [-31, 2], [-34, -7]]] },
+                   { at: [6, 3], ways: [['swept', [6, 3], [7, -3], [4, -8], [0, -12.5]], ['neat', [6, 3], [14, 2], [24, -2], [33, -9]], ['right', [6, 3], [-1, 0], [-10, -4], [-18, -10]]] } ] },
+  // CROSSED OUT, chapter 7 (data/quiet-house.js): a house on a hill step in the cedars of Thane, and the village below its hedge. `top`: the
+  // step, `edge`: where it falls away · `shelf`: outside the gate, where blades are left · `gallery`: the shutters, and how high you stand
+  // at them · `signs`: a door, a line of buckets, a notice · `hatch`: the mill's cellar · `up`: the way from it back to the gate
+  house: { start: [-42, -4.4, Math.PI / 2], top: 2.7, edge: 4, gate: [0, -10], shelf: [-4.6, -8.9], spring: [10, -29], ring: [-9, -22], seat: [-9, -18.6], porch: [0, -32.4],
+           gallery: { x: [7, 17], z: [-13.4, -10.4], up: 4.4, at: [12, -11.9] }, hurdle: [0, 2.2],
+           signs: [[-7.6, 14.6], [-9.6, 31.4], [4.8, 38.4]], mill: [15, 28], hatch: [8.6, 27.4], up: [[8.6, 27.4], [2, 23], [0, 14], [0, 2], [0, -5.4]] },
   // down the inside of a broken warship: a spine under its ribs, holds torn open either side
   toll: { start: [0, 42, Math.PI], cores: [[-32, 23], [32, 4], [-32, -13], [31, -31]], walk: [[[0, -42], [0, -30], [-4, -20], [4, -8], [2, 2]], [[2, 2], [-4, 12], [0, 24], [0, 38]]] },
 };
@@ -110,6 +122,27 @@ export const RECUTS = {
   // (the prison moon's own sky and rain, with this corner of it cut out of the rock)
   'wardens-clerk': { arena: 84, perches: false, cover: false, look: { fogStart: 0.7, fogEnd: 3.2 },
     ground: { puddles: 0.5, streets: [path([[0, 38], [0, 11], [0, -14]], 42, 4), path([[-19, 3], [0, -4], [19, -1]], 42, 3)] } },
+  // (Jakku with the sun nearly down: every footprint has a shadow in it)
+  'tove': { arena: 104, perches: false, cover: false, look: {
+      sky: { painted: true, top: 0x28305e, mid: 0x8a5a86, horizon: 0xffb074, below: 0xb07858, bands: 16, stars: 160, sun: { el: 0.09, color: 0xffd49a, halo: 0xff8a50, size: 40 },
+        streaks: { color: 0xffc8a0, count: 18 } },
+      fog: 0xc89484, fogStart: 0.6, fogEnd: 2.8, haze: { len: 260, max: 0.66 },
+      light: { sun: 0xffd4a8, sunI: 1.75, dir: [-34, 20, 20], hemiSky: 0xb8b4ec, hemiGround: 0x9a7868, fill: 1.0, rim: 0xff9a60, rimI: 0.6 },
+      grade: { sat: 0.94, contrast: 1.05, shadow: 0xd8d4ff, high: 0xfff0e0 }, beats: { fog: 0xb87860, fill: 1.0, tint: 0xffb080 } },
+    ground: { streets: [] } },
+  // (Thane at the end of a cold spring: a pale sun, mist in the trees, and the ground below the hedge still grey)
+  'quiet-house': { arena: 96, perches: false, cover: false, look: { pal: { moss: 0x5e6440 },
+      sky: { painted: true, top: 0x7ea0b8, mid: 0xb8ccd0, horizon: 0xf2ead4, below: 0xb0b8a4, bands: 16, sun: { el: 0.3, color: 0xfff8e4, halo: 0xf4e6c4, size: 22 }, streaks: { color: 0xf4f6f0, count: 16 } },
+      fog: 0xbccac6, fogStart: 0.6, fogEnd: 2.9, haze: { len: 110, max: 0.8 }, warfront: undefined,
+      light: { sun: 0xfff0d2, sunI: 1.9, dir: [-26, 34, 22], hemiSky: 0xd0def0, hemiGround: 0x84886c, fill: 1.12, rim: 0xe4ecff, rimI: 0.4 },
+      grade: { sat: 0.9, contrast: 1.04, shadow: 0xe2e8f6, high: 0xfffaf0 }, floor: { kind: 'grass', base: 0x6a6c56, hi: 0x86886a, line: 0x50503f, seed: 47 }, beats: { fog: 0xa8a89c, fill: 1.0, tint: 0xf4ecd8 } },
+    ground: { wear: 0x76706a, drift: 0x565254, foot: 0x34322e, wind: 0.5, streets: [path([[0, 9], [0, 22], [0, 47]], 48, 4.4), path([[0, 23], [8.6, 27.4]], 48, 2.4), path([[0, 31], [-13, 32]], 48, 2.2)] } },
   'wreckers-toll': { arena: 96, perches: false, ground: { streets: [path([...S.toll.walk[0], ...S.toll.walk[1].slice(1)], 48, 5)] } },
 };
+// (the next day, near dark: a low red sun through the trees, and the mist coming up out of the valley. Chapter 8: data/keeper.js)
+RECUTS.keeper = { ...RECUTS['quiet-house'], look: { ...RECUTS['quiet-house'].look, pal: { moss: 0x545a44 },
+  sky: { painted: true, top: 0x3e4c74, mid: 0x9a7c8c, horizon: 0xf0a878, below: 0x7c7480, bands: 16, sun: { el: 0.1, color: 0xffc890, halo: 0xe88a5c, size: 26 }, streaks: { color: 0xe8b098, count: 16 } },
+  fog: 0xa48c90, fogStart: 0.55, fogEnd: 2.6, haze: { len: 100, max: 0.8 },
+  light: { sun: 0xffb884, sunI: 1.7, dir: [-34, 16, 26], hemiSky: 0xa4a8d0, hemiGround: 0x74685c, fill: 0.98, rim: 0xffd0a8, rimI: 0.5 },
+  grade: { sat: 0.94, contrast: 1.05, shadow: 0xd4d8f4, high: 0xffeedc }, beats: { fog: 0x9a8488, fill: 0.9, tint: 0xf0c8b0 } } };
 export const recutOf = L => (L && L.cut && RECUTS[L.cut]) || {};

@@ -370,7 +370,7 @@ There is no part in Act IV for Six, and no Padawan or path. Test: `npm run smoke
 | The rooms, doors, stations and beds | `data/hub-academy.js` |
 | How they are built | `world/arenas/academy-hub.js`, the `ac*` layouts. Colours: `data/worlds-academy.js` |
 | The ship, the Wick | `data/hero-ships.js`, layout `shSith`. It has no calls for aid: nobody calls this house |
-| Who lives there, and what they say | `data/home-academy.js`: Vexis, Ilsa until she leaves, the nine, the daybook, the clerk |
+| Who lives there, and what they say | `data/home-academy.js`: Vexis, Ilsa until she leaves, the nine, the daybook, the clerk, and Tove or her empty bed. A stage may ask `if: { actTwo }`, which of a pair came first |
 | How it grows | `GROWTH.academy` (`data/hub-growth.js`). Its steps wait on chapters (`tale`), not on rank |
 | Its pictures on the map | `node tools/shots/hub-plans.mjs six` after a room changes |
 
@@ -449,4 +449,55 @@ Tessaril, months before the Jedi gets there (`data/wardens-clerk.js`, `game/ward
 
 What has to stay true for the Jedi's story: Sera is still in her cell afterwards, and the Warden is alive and never saw Six.
 
-Test: `npm run smoke:wardens-clerk`, which also checks the last page there is. The next chapter's test takes that over.
+Test: `npm run smoke:wardens-clerk`.
+
+### Chapter 6: Tove
+
+Jakku at sundown, before the Jedi gets there (`data/tove.js`, `game/tove.js`, `world/arenas/recuts/tove.js`). Vexis's third student walked out a year ago, and Six is sent to bring her home.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The hunt | three forks of tracks (`CUT_SPOTS.tove.forks`, hers first). Hers drag the left foot, and at the last fork she has swept them. Stoop to each, or just follow one: a false set ends in a flash, a word from her and whoever heard it. The pointer never says which are hers; Six does, after `HUNT.nag` seconds | `HUNT_KIND` |
+| The Empire | they followed Six. Two groups (`HUNTERS`), and none may leave | `HUNTERS_KIND` |
+| The duel | Shien, and she goes behind the sand: the `stalker` twist with its own `dust`, `named` and `quiet` | `TOVE_MISSION` |
+| Under the window | a press brings her back, F held lets her run (the choice `tove`: `back` or `run`). If she runs, you light her lamp so that the Empire looks there | `tovetalk` |
+
+Chapters 5 and 6 are a pair, played in either order: the first of them opens Act II with the pick, as in the other stories. Every story's two pairs go by the same two names,
+`lothal` and `hoth` (`pair` on the chapter, `SIX_ACT_TWO` for the words), so saves and co-op need nothing of their own. A run saved past chapter 5 before there was a pick counts as clerk first.
+"One", the First Blade, is only spoken of here.
+
+Test: `npm run smoke:tove`.
+
+### Chapter 7: The Quiet House
+
+The high cedars of Thane, at the end of a cold spring (`data/quiet-house.js`, `game/quiet-house.js`, `world/arenas/recuts/quiet-house.js`). A house of people who use the Force and take no
+side, and the village under its hedge, burned last winter because nobody in it would tell the Empire where the House was. They came up the hill and knocked, and the House sat still.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The gate | you leave your blade on their shelf. `shared.noBlade` is up until you call it: no drawing (`player/holster.js`), no hint for it (`ui/hud.js`) | `quietgate` |
+| Their day | a bowl of water that spills if you hurry (`WATER`), sitting still for `SIT.still` seconds (any key starts it again), a knocking that is louder nearer the gallery, and the shutters | `DAY_KIND`, `quietsit`, `quietview` |
+| The village | three things to look at in any order, and who lives in the cellar | `VALLEY_KIND` |
+| The stand | two waves by hand (`FIGHT`), then hold F and the blade comes down the hill. The House watches from the gallery | `STAND_KIND` |
+| The knock | three people up to a shut gate with the winter's hands on it, and you tear it open | `quietknock` |
+
+There is no choice in it, and it is not paired: chapter 8 starts where it stops, with the Keeper reaching for the first hilt on the shelf. Everybody in the House is kind and none of them lies.
+It teaches what the Jedi learns on Mustafar (`CLOSES` in `data/campaign-six.js`).
+
+Test: `npm run smoke:quiet-house`.
+
+### Chapter 8: The Keeper
+
+The next evening on the same ground (`data/keeper.js`, `game/keeper.js`; the plan is the Quiet House's, near dark, `RECUTS.keeper`). Who stands where is shared by both chapters: `game/house-folk.js`.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The gate | whose hands are on it: three to look at, in any order, and then the ring | `HANDS_KIND`, `keeperterms` |
+| The duel | she never strikes first. Stand still within 7 m and she stands too, and listens; when it knocks she loses her breath and is wide open. Stir, and she answers, and nearly every cut is turned | `game/twists/stillness.js` |
+| After it | what she once refused a Jedi with fifteen children, and your blade lowered | `keeperknees` (`yields`) |
+| The stand | three waves at a gate that does not shut, with the Keeper beside you (`KEEPER_FIGHTS`). With the last of them the House puts its hands up: hold F and push with them | `GATE_STAND_KIND`, `keeperafter` |
+
+Nobody says who the Jedi was, or which child, and Vexis does not answer when he is told. There is no choice in it. The House has to leave, so nobody is left who could hide the nine: chapter 9 starts there.
+A chapter's `guests` belong to the chapter, not only the mission: in a campaign the mission's own list is not read. `mum` on one keeps the squad's callouts out of their mouth.
+
+Test: `npm run smoke:keeper`, which also checks the last page there is. The next chapter's test takes that over.

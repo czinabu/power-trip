@@ -113,6 +113,9 @@ import { OTHER_MISSION } from './other-door.js';
 import { ASH_MISSION } from './ash-road.js';
 import { SEVEN_MISSION } from './seven.js';
 import { CLERK_MISSION } from './wardens-clerk.js';
+import { TOVE_MISSION } from './tove.js';
+import { KEEPER_MISSION } from './keeper.js';
+import { HOUSE_MISSION } from './quiet-house.js';
 import { LAMP_MISSION } from './the-lamp.js';   // the Sith story's prologue
 import { REFUGE_SPOTS } from '../world/arenas/refuge.js';
 import { PURSUIT_SPOTS } from '../world/arenas/pursuit.js';
@@ -1991,6 +1994,8 @@ MISSIONS[OTHER_MISSION.id] = OTHER_MISSION;
 MISSIONS[ASH_MISSION.id] = ASH_MISSION;
 MISSIONS[SEVEN_MISSION.id] = SEVEN_MISSION;
 MISSIONS[CLERK_MISSION.id] = CLERK_MISSION;
+MISSIONS[TOVE_MISSION.id] = TOVE_MISSION;
+MISSIONS[HOUSE_MISSION.id] = HOUSE_MISSION; MISSIONS[KEEPER_MISSION.id] = KEEPER_MISSION;
 
 // THE JEDI'S STORY, where it plays a mission its own way (data/missions-jedi.js)
 Object.assign(MISSIONS, jediMissions(MISSIONS));

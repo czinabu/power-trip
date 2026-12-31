@@ -154,6 +154,7 @@ import { trapInfo } from './enemies/ways/trapper.js';
 import { netted } from './player/netted.js';
 import { WAYS } from './data/ways.js';
 import { DUEL, PERFECT, FOE_CUTS, FOE_STRINGS, DUEL_PROFILES, MANDO_MELEE } from './data/duel.js';
+import * as BINDS from './data/binds.js';
 import { LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, lockPush, baitGuards } from './enemies/duel.js';
 import { guardMeets, guardState } from './player/jedi/guardline.js';
 import { pvpOn } from './game/pvp-rules.js';
@@ -188,7 +189,7 @@ import { clearWay, standsOn, buildGround, dropGround } from './flight/ground.js'
 import { arriveAt } from './game/ship-nav.js';
 import { buildPlace } from './flight/space.js';
 import { GALAXY } from './data/hero-ships.js';
-import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow, kheldarNow, thaneNow, tessarilNow, vellNow } from './game/zone.js';
+import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow } from './game/zone.js';
 import { zoneQuest, dropQuest, zoneGivers, zoneQuestMarks } from './game/zone-quests.js';
 import { noteZone } from './game/profile.js';
 import { zonePatrols } from './game/zone-fights.js';
@@ -482,7 +483,7 @@ window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: cl
   FOCUS, focusTier, focusDmgMul, focusRegenMul, addFocus, updateFocus, enemyDmgScale, applySwingDamage,
   hitMarker, spawnBlasterBolt, mandoWeapon, updateBolts, updateHud,
   hazardZones, updateHazardZones, hazardContains, setOverlayState, nav: { NAV, buildNav, updateNav, navSteer, navDist },
-  duel: { DUEL, PERFECT, FOE_CUTS, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, farBladeSegment, offBladeSegment, lockPush },
+  duel: { DUEL, BINDS, PERFECT, FOE_CUTS, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, farBladeSegment, offBladeSegment, lockPush },
   wood: { woodOn, woodWanted, setWood, woodInfo, sounds: WOOD_S },
   fallen: { RAG, list: FALLEN_NOW, clear: clearFallen, most: mostFallen, floor: p => groundAt(p.x, p.z, p.y + 0.3) },
   scars: { scarBody, severLimbs, applyCuts, placeAt, clear: clearSevered }, aura: { AURA, state: auraState, clear: clearAura, dread, awed }, rise: riseApi,
@@ -490,7 +491,7 @@ window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: cl
   squad: { allies, squadWanted, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef, heroCanGoDown },
   aim: { heroAim, aimFrom, crosshairPoint, inAim, bossInAim, lastAim },
   zoneMap: { open: openZoneMap, close: closeZoneMap, info: zoneMapInfo },
-  zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, dropQuest, zoneGivers, zonePatrols, zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, valleyNow, groveNow },
+  zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, dropQuest, zoneGivers, zonePatrols, zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow, valleyNow, groveNow },
   get boss(){ return shared.boss; }, get finale(){ return shared.finale; }, get saberProj(){ return shared.saberProj; }, get darkProj(){ return shared.darkProj; } };
 
 /* the battle maps (data/battlemaps.js): what's built and what it costs, for the console and tools/smoke/maps.mjs */
@@ -640,6 +641,10 @@ import * as vellQuests from './data/vell-quests.js';
 import { shipNow, takeWheel } from './game/vell-ship.js';
 Object.assign(window.GAME, { tessaril: { plan: () => zonePlan(zoneData.tessaril), ...tessarilData, ...tessarilKit, ...tessarilLamp, ...tessarilQuests, setCount, stones: zoneData.tessaril.waystones } });
 Object.assign(window.GAME, { vell: { plan: () => zonePlan(zoneData.vell), ...vellData, ...vellKit, ...vellQuests, shipNow, takeWheel, stones: zoneData.vell.waystones } });
+import * as vorranData from './data/zone-vorran.js';
+import * as vorranKit from './world/zones/vorran-kit.js';
+import * as vorranQuests from './data/vorran-quests.js';
+Object.assign(window.GAME, { vorran: { plan: () => zonePlan(zoneData.vorran), ...vorranData, ...vorranKit, ...vorranQuests, stones: zoneData.vorran.waystones } });
 import * as forceLevelData from './data/force-level.js';
 import { lookLevel } from './data/force-grand.js';
 import { trainForm } from './game/upgrades.js';
@@ -758,6 +763,12 @@ import { otherDoorApi } from './game/other-door.js';
 import { ashRoadApi } from './game/ash-road.js';
 import { wardensClerkApi } from './game/wardens-clerk.js';
 import * as CLERK_DATA from './data/wardens-clerk.js';
+import { toveApi } from './game/tove.js';
+import * as TOVE_DATA from './data/tove.js';
+import { keeperApi } from './game/keeper.js';
+import * as KEEPER_DATA from './data/keeper.js';
+import { houseApi } from './game/quiet-house.js';
+import * as HOUSE_DATA from './data/quiet-house.js';
 import { sevenApi } from './game/seven.js';
 import * as SEVEN_DATA from './data/seven.js';
 import * as ASH_DATA from './data/ash-road.js';
@@ -767,7 +778,7 @@ import { CUT_SPOTS as QUIET_SPOTS } from './data/recuts.js';
 import { sixSaved, sixOver, latestRun as latestSaved } from './game/saved-runs.js';
 import { storeSet as storeNow } from './game/progression.js';
 import { runKind as kindOfRun } from './net/foes.js';
-Object.assign(window.GAME, { six: { start: startSix, play: playSix, saved: sixSaved, over: sixOver, store: storeNow, kind: kindOfRun, jediRun: () => latestSaved('jedi', null) }, ashRoad: { ...ashRoadApi, D: ASH_DATA }, seven: { ...sevenApi, D: SEVEN_DATA }, wardensClerk: { ...wardensClerkApi, D: CLERK_DATA }, otherDoor: { ...otherDoorApi, D: OTHER_DATA }, quietShip: { ...quietShipApi, D: QUIET_DATA, P: QUIET_SPOTS.quiet } });   // CROSSED OUT (tools/smoke/quiet-ship.mjs)
+Object.assign(window.GAME, { six: { start: startSix, play: playSix, saved: sixSaved, over: sixOver, store: storeNow, kind: kindOfRun, jediRun: () => latestSaved('jedi', null) }, ashRoad: { ...ashRoadApi, D: ASH_DATA }, seven: { ...sevenApi, D: SEVEN_DATA }, wardensClerk: { ...wardensClerkApi, D: CLERK_DATA }, tove: { ...toveApi, D: TOVE_DATA }, quietHouse: { ...houseApi, D: HOUSE_DATA }, keeper: { ...keeperApi, D: KEEPER_DATA }, otherDoor: { ...otherDoorApi, D: OTHER_DATA }, quietShip: { ...quietShipApi, D: QUIET_DATA, P: QUIET_SPOTS.quiet } });   // CROSSED OUT (tools/smoke/quiet-ship.mjs)
 import { missionShelves, missionForHero } from './data/mission-groups.js';
 import { remixable } from './data/remixes.js';
 import * as OPEN_DOOR from './game/open-door.js';

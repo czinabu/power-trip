@@ -20,6 +20,8 @@ import { THANE_KINDS, bridgeLay, ropeLay, stairLay } from '../world/zones/thane-
 import { DECKS } from '../data/zone-thane.js';
 import { TESSARIL_KINDS, faceLay, walkLay } from '../world/zones/tessaril-kit.js';
 import { VELL_KINDS } from '../world/zones/vell-kit.js';
+import { VORRAN_KINDS } from '../world/zones/vorran-kit.js';
+import { CUT, DECKS as HER_DECKS, CRANES, GANTRY, HER, HOUSE, LIFTS as LOADS, OLD, ROADS as YARD_ROADS, STAIRS as HER_STAIRS, TOWER, pickOf, taper } from '../data/zone-vorran.js';
 import { FLOORS as SEA_FLOORS, HARBOUR, LIGHT as SEA_LIGHT, MOORINGS, RAMPS as SEA_RAMPS, STACKS, TEETH, crownY, homeward } from '../data/zone-vell.js';
 import { EDGES as WELL_EDGES, RAMP as WELL_RAMP, liftLay, rampLay, sideAt } from '../data/zone-tessaril.js';
 import { rockIn } from '../data/zone-kesh.js';
@@ -32,7 +34,7 @@ export const MAP_ART = {
   skipOver: 2,     // a solid that starts this high (an awning, a dome's drum) is overhead, not a footprint
 };
 
-const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS, ...THANE_KINDS, ...TESSARIL_KINDS, ...VELL_KINDS };
+const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS, ...THANE_KINDS, ...TESSARIL_KINDS, ...VELL_KINDS, ...VORRAN_KINDS };
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
 const mix = (a, b, t) => { const A = [a >> 16 & 255, a >> 8 & 255, a & 255], B = [b >> 16 & 255, b >> 8 & 255, b & 255];
   return (A.map((v, i) => Math.round(v + (B[i] - v) * t)).reduce((s, v) => (s << 8) | v, 0)) >>> 0; };
@@ -76,6 +78,13 @@ const MAP_GROUND = {
     const hers = (f) => f.place !== 'gallows' || HARBOUR.at === 'anchor' ? f : HARBOUR.at === 'home' ? { ...f, x0: 240 - f.x1, z0: 124 - f.z1, x1: 240 - f.x0, z1: 124 - f.z0 } : null;   // (she may have gone home: game/vell-ship.js)
     for (const f of [...SEA_FLOORS].sort((a, b) => a.y - b.y).map(hers)) if (f) rect(c, f.x0, f.z0, f.x1, f.z1, { stone: C.ground, wood: '#8a7258', hull: '#7b898d', deck: '#66747a', imp: '#a4adad', wreck: '#94563a', rock: '#a39c84' }[f.face], C.ink, 1.4); for (const r of SEA_RAMPS.map(hers)) if (r) rect(c, r.x0, r.z0, r.x1, r.z1, '#d8d2bc', C.ink, 0.8);
     circle(c, SEA_LIGHT.x, SEA_LIGHT.z, SEA_LIGHT.r, '#e8e4d4', C.ink, 2); for (const m of MOORINGS) circle(c, m.x, m.z, 2, '#ffdf9c', C.ink, 1);
+  },
+  // Vorran: the ship from above, floor under floor at her open end, the gantries across her, the way each crane goes round, a mark where you step on
+  shipyard: (c, p, C) => {
+    for (const [l, w] of YARD_ROADS) line(c, l, C.road, w * 2); rect(c, OLD.x - OLD.hx, OLD.z - OLD.hz, OLD.x + OLD.hx, OLD.z + OLD.hz, '#8a7a6c', C.ink, 1.8); rect(c, TOWER.x0, TOWER.z0, TOWER.x1, TOWER.z1, '#a07c50', C.ink, 1.2);
+    const tone = { a: '#8c9498', b: '#a4acb0', c: '#b8bec0', t: '#ccd0d0' }; const north = HER.at === 'whole' ? -190 : CUT; for (const d of HER_DECKS){ const l = []; for (let z = d.z1; z > Math.max(d.z0, north); z -= 4) l.push([d.w * taper(z), z]); c.beginPath(); l.forEach(([x, z], i) => c[i ? 'lineTo' : 'moveTo'](x, z)); l.reverse().forEach(([x, z]) => c.lineTo(-x, z)); c.closePath(); paint(c, tone[d.id], C.ink, 1.6); }
+    for (const s of HER_STAIRS.slice(0, north < CUT ? 4 : 3)) rect(c, s.x - s.w, Math.min(s.za, s.zb), s.x + s.w, Math.max(s.za, s.zb), '#e8dcb8', C.ink, 0.8); if (north < CUT) rect(c, -HOUSE.x, HOUSE.z0, HOUSE.x, HOUSE.z1, '#7c868c', C.ink, 1.8); c.globalAlpha = 0.75; for (const z of GANTRY.at) line(c, [[-GANTRY.x, z], [GANTRY.x, z]], '#44525e', 1.6); c.globalAlpha = 1;
+    for (const k of CRANES){ c.setLineDash([3, 3]); c.strokeStyle = '#b87418'; c.lineWidth = 1.1; c.beginPath(); for (let i = 0; i <= 24; i++){ const a = k.a0 + (k.a1 - k.a0) * i / 24; c[i ? 'lineTo' : 'moveTo'](k.x + Math.sin(a) * k.r, k.z + Math.cos(a) * k.r); } c.stroke(); c.setLineDash([]); circle(c, k.x, k.z, 3, '#d89a34', C.ink, 1.6); } for (const k of LOADS) if (north < CUT || k.z !== -49) circle(c, ...pickOf(k), 2.6, '#ffdf9c', C.ink, 1.2);
   },
   fountain: (c, p, C) => { circle(c, p.x, p.z, p.r * 0.7, C.water, null); },
 };
@@ -127,7 +136,7 @@ const cache = new Map();
 /* the art for zone Z from its plan ({ pieces }): { canvas, ppm, x0, z0, size } (x0 / z0: the world spot at the canvas's
    top-left corner, in metres). opts.districts: draw their borders (the full map) */
 export function zoneMapArt(Z, plan, opts = {}){
-  const key = Z.level.layout + (opts.districts ? ':d' : '') + (Z.level.layout === 'zoVell' ? HARBOUR.at : '');
+  const key = Z.level.layout + (opts.districts ? ':d' : '') + (Z.level.layout === 'zoVell' ? HARBOUR.at : Z.level.layout === 'zoVorran' ? HER.at : '');
   if (cache.has(key)) return cache.get(key);
   const { margin } = MAP_ART, half = Z.size / 2 + margin, size = half * 2, ppm = Math.min(MAP_ART.ppm, MAP_ART.most / size);
   const cv = document.createElement('canvas');
@@ -143,9 +152,9 @@ export function zoneMapArt(Z, plan, opts = {}){
   // every footprint, lowest first, so a tower stands over the step at its foot
   const foot = (pieces.length && plan.marks && plan.marks.some(m => m.t === 'canyons') ? [] : (plan && plan.set) || []).filter(isFootprint);   // (what the zone put down whole: world/zone-stream.js SETS)
   for (const p of pieces){
-    const K = KINDS[p.t]; if (!K || p.t === 'waystone' || p.t === 'mesa' || p.t === 'hill') continue;   // (the waystones are marks, drawn live)
+    const K = KINDS[p.t]; if (!K || p.t === 'waystone' || p.t === 'mesa' || p.t === 'hill' || p.deck) continue;   // (the waystones are marks, drawn live)
     const out = []; K.solids(p, out);
-    if (p.own && HARBOUR.at !== 'anchor'){ if (HARBOUR.at === 'sea') continue; for (const s of out) [s.x, s.z] = homeward(s.x, s.z); }   // (on something that has moved: game/vell-ship.js)
+    if (p.own && p.own === true && HARBOUR.at !== 'anchor'){ if (HARBOUR.at === 'sea') continue; for (const s of out) [s.x, s.z] = homeward(s.x, s.z); }   // (on something that has moved: game/vell-ship.js)
     for (const s of out) if (isFootprint(s)) foot.push(s);
   }
   inkFootprints(c, foot, C, ppm);

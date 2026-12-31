@@ -12,6 +12,7 @@ import { hooks } from '../../net/run.js';
 import { damageEnemy, staggerEnemy } from '../../enemies/damage.js';
 import { burning, setAlight } from '../../enemies/burning.js';
 import { collideSolids, clampToArena } from '../../world/collision.js';
+import { underfoot } from '../../enemies/footing.js';
 import { floater } from '../../fx/floaters.js';
 import { inkSprite, dustRing } from '../../fx/ink.js';
 import { sfx, S } from '../../audio/sfx.js';
@@ -84,7 +85,7 @@ export function updatePairings(){
     damageEnemy(e, P.wallDmg * (player.up.dmg || 1) * (player.up.rocketDmg || 1), V3(-w.x, 0, -w.z), 0, false, false, { launch: false });
     S.heavy(at); dustRing(at, 1.4); G.shake = Math.max(G.shake, 0.45);
     if (!e.dead){
-      e.vel.set(0, 0, 0); e.group.position.y = 0; e.group.rotation.x = e.group.rotation.z = 0;
+      e.vel.set(0, 0, 0); e.group.position.y = underfoot(e); e.group.rotation.x = e.group.rotation.z = 0;
       staggerEnemy(e, w.x, w.z, 'WALL SLAM');
       e.st = P.wall; e.stumble = 0;
       e.group.rotation.y = Math.atan2(-w.x, -w.z);   // his back to it

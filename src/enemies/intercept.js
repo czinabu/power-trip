@@ -20,6 +20,8 @@ export function watchRunning(dt){
     R.x += (vx - R.x) * k; R.z += (vz - R.z) * k; R.px = p.x; R.pz = p.z;
   }
 }
+// how he has really been going over the last moments ({ x, z } m/s), or undefined
+export const runOf = (hero) => runs.get(hero);
 // the spot a foe `dist` m off, going at `spd`, should make for: in `out`, or false when he isn't running, or runs at it
 export function cutOff(p, hero, dist, spd, out){
   const C = ENGAGE.cutOff, R = runs.get(hero), h = hero.pos;

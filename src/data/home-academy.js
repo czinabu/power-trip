@@ -6,7 +6,7 @@
 // outside the farmhouse. Taking children is never excused, and the ones who were taken may say so. Ilsa is there from the night
 // Jedha burned (chapter 2) until the morning she goes out behind a mask (chapter 4), and nobody calls her Ilsa but Six and herself.
 
-const YOU = 'YOU', VEXIS = 'DARTH VEXIS', ILSA = 'ILSA VENN', CLERK = 'THE CLERK';
+const YOU = 'YOU', VEXIS = 'DARTH VEXIS', ILSA = 'ILSA VENN', CLERK = 'THE CLERK', TOVE = 'TOVE';
 const child = (nine, name, at, face, stages, more = {}) => ({ id: nine, kind: 'nine', nine, name, wing: 'longroom', at, face, ...more, stages });
 const HOME = 'ash-road';   // (the chapter that brings them up the road)
 
@@ -23,6 +23,27 @@ export const ACADEMY_PLACES = [
         news: { task: 'Hear what Vexis makes of the clerk', say: 'Our new hand is settling in. Come and tell me what you make of him.' } },
       { after: 'wardens-clerk', if: { clerk: 'left' }, say: ['You left him there. I have been trying to be angry about it since you came home.', [[VEXIS, 'He wrote you down as in.'], [YOU, 'Yes.'], [VEXIS, 'Then somebody in the galaxy thinks you are safely where you should be. That is worth something.']]],
         news: { task: 'Hear what Vexis has to say', say: 'You came home without him. Come and say why to my face.' } },
+      { after: 'tove', if: { tove: 'back' }, say: ['She ate standing up. She used to do that when she first came. I had forgotten.', [[YOU, 'She sits where she can see the gate.'], [VEXIS, 'It isn\'t locked.'], [YOU, 'She knows.']]],
+        news: { task: 'Speak with Vexis about Tove', say: 'She is home. I find that I don\'t know what to say to her. Come and tell me what you said.' } },
+      { after: 'tove', if: { tove: 'run' }, say: ['There was a light in that wreck for three nights, my people say. The Empire had forty men round it.', [[VEXIS, 'You left it lit for her.'], [YOU, 'Yes, Master.'], [VEXIS, 'I would have done the same. I would also have brought her home.']]],
+        news: { task: 'Speak with Vexis about Tove', say: 'You have not told me everything about Jakku. I would like you to want to.' } },
+      // (Tove first, and then the clerk: he is the news)
+      { after: ['tove', 'wardens-clerk'], if: { actTwo: 'hoth', clerk: 'dragged' }, say: ['He writes a beautiful hand. He does not look up when I come in. Give it time.', [[YOU, 'The children on that moon have nobody at the desk now.'], [VEXIS, 'No. They have us.']]],
+        news: { task: 'Hear what Vexis makes of the clerk', say: 'Our new hand is settling in. Come and tell me what you make of him.' } },
+      { after: ['tove', 'wardens-clerk'], if: { actTwo: 'hoth', clerk: 'left' }, say: ['You left him there. I have been trying to be angry about it since you came home.', [[VEXIS, 'He wrote you down as in.'], [YOU, 'Yes.'], [VEXIS, 'Then somebody in the galaxy thinks you are safely where you should be. That is worth something.']]],
+        news: { task: 'Hear what Vexis has to say', say: 'You came home without him. Come and say why to my face.' } },
+      { after: 'quiet-house', say: ['They will not take the nine. I never thought that they would. I wanted you to have asked.', [[YOU, 'You could have told me about the village.'], [VEXIS, 'Would you have believed that it was done by kind people?'], [YOU, 'No.']], 'She is still standing in that gate. She has sent word that she will wait for you.'],
+        news: { task: 'Speak with Vexis about the House', say: 'You broke a very old gate. Come and tell me how it felt, before you decide how it ought to have.' } },
+      { after: 'keeper', say: ['Thirty people, walking over a mountain with their pots on their backs. You made them choose. I never could.', [[YOU, 'They would have had the nine.'], [VEXIS, 'So she writes. I was quite sure that they wouldn\'t. That is twice that I have been wrong about them.'], [YOU, 'And now there is nowhere.'], [VEXIS, 'No. Now there is here.']]],
+        news: { task: 'Speak with Vexis about the Keeper', say: 'Miren has written to us. She has a very careful hand. Come and read it with me.' } },
+    ] },
+
+  // the one who ran (data/tove.js): standing by the way in, facing the gate, or a bed at the end of the row
+  { id: 'tove', who: TOVE, wing: 'hall', at: [10.6, 8.8], face: [0, 15], empty: true,
+    stages: [
+      { after: 'tove', if: { tove: 'back' }, say: ['He has given me my old bed. The blanket is the same one. He kept it.', [[TOVE, 'Rua counted me this morning. I said I was only visiting.'], [YOU, 'What did Rua say?'], [TOVE, 'Rua said that everybody says that.']], 'I walked as far as the gate last night. I stood there for an hour. It still isn\'t locked.'],
+        news: { task: 'Find Tove in the hall', say: 'Three is in the hall, where she can see the way out. Sit with her. She will not have me near.' } },
+      { after: 'tove', if: { tove: 'run' }, gone: true, wing: 'longroom', at: [9.8, -12.5], face: [12.6, -12.5], look: 'THE LAST BED', say: ['This one was hers. He still makes it up himself, every morning.', 'Harl asked who it was for. I said she was out.'] },
     ] },
 
   { id: 'ilsa', who: ILSA, wing: 'floor', at: [8.6, -4.2], face: [12, 0], empty: true,
@@ -57,13 +78,17 @@ export const ACADEMY_PLACES = [
     ] },
 
   /* ---- the nine ---- */
-  child('harl', 'HARL', [-3.2, -5.2], [0, -4], [{ after: HOME, say: ['I\'m the oldest. I counted. So I go last on the soup.', 'The ones at the end are still made up. I straightened them.'] }]),
+  child('harl', 'HARL', [-3.2, -5.2], [0, -4], [{ after: HOME, say: ['I\'m the oldest. I counted. So I go last on the soup.', 'The ones at the end are still made up. I straightened them.'] },
+    { after: 'quiet-house', say: ['You smell of smoke. Old smoke.', 'If somebody knocks here, do we open it? I told the others we do.'] },
+    { after: 'keeper', say: ['We\'re practising being nobody. I\'m the best at it.', 'You go flat, and you don\'t breathe, and you don\'t count out loud. Bex always counts out loud.'] }]),
   child('ona', 'ONA', [3.1, -3.6], [0, -3], [{ after: HOME, say: ['Do you live here as well? In the bed by the door?', 'It\'s warm. The ship was never warm.'] }]),
   child('bex', 'BEX', [4.6, 9.4], [2, 16], [
     { after: HOME, if: { bex: 'taught' }, mark: 'eyes', say: ['It doesn\'t hurt any more. I just think about it, and it doesn\'t hurt.', 'I went back and looked at the river. It isn\'t even that wide.'] },
     { after: HOME, if: { bex: 'carried' }, say: ['I would have got across. In a bit.', 'Dov let me do the bandages. I did them too tight.'] } ]),
   child('ivo', 'IVO', [-9.0, 5.0], [-12.6, 5], [{ after: HOME, say: ['My mother\'s a pilot. She\'ll see the lamp from up there. That\'s right, isn\'t it?', 'You can see it from the road. I checked.'] }]),
-  child('rua', 'RUA', [-2.7, 0.2], [0, -1], [{ after: HOME, say: ['There were nine cups. Now there are nine cups and one with a chip.', 'I count them. Somebody should.'] }]),
+  child('rua', 'RUA', [-2.7, 0.2], [0, -1], [{ after: HOME, say: ['There were nine cups. Now there are nine cups and one with a chip.', 'I count them. Somebody should.'] },
+    { after: 'quiet-house', say: ['He says there\'s people with a garden who won\'t have us. Is it because there\'s nine?', 'I could tell them there\'s eight. I\'d go last.'] },
+    { after: 'keeper', say: ['So we\'re staying. Good. I\'d only just got the cups right.', 'What happens if somebody counts us?'] }]),
   child('toma', 'TOMA', [9.2, 13.0], [6, 12], [{ after: HOME, say: ['Is it morning? It\'s always the same colour here.', 'I kick my blanket off. I don\'t know I\'m doing it.'] }]),
   child('wen', 'WEN', [-4.8, 12.6], [0, 19], [{ after: HOME, say: ['He came and stood at the door last night. He didn\'t say anything. He was counting us.', 'Were you ever small?'] }]),
   child('sefa', 'SEFA', [2.4, 17.2], [0, 20.8], [{ after: HOME, say: ['It\'s still on. I looked.', 'Harl says somebody has to be coming, or why would you leave it on?'],

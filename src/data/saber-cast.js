@@ -53,6 +53,8 @@ const TAVI_FACE = (style) => ({ skin: 0x8a5536, hair: 0x140e0a, style, lip: 0x7a
 export const CAST = {
   // ---- the Jedi ----
   'THE LAMPLIGHTER': { figure: 'THE LAMPLIGHTER', side: 'jedi', build: 'm', w: 0.98, blade: 0xffd86a, face: { skin: 0x7a5238, hair: 0xd4d0c8, style: 'bald', beard: 'full', eyes: 0x5a4a36 }, colors: { tunic: 0xb8ac92, tabard: 0x6a6252, trim: 0xc89a4a } },   // (CROSSED OUT: data/other-door.js)
+  'TOVE':        { figure: 'TOVE', side: 'sith', build: 'f', w: 0.94, blade: 0xff3a2a, face: { skin: 0xc08e6c, hair: 0x9a7a4c, style: 'topknot', scar: true, lip: 0x8a5a48, eyes: 0xc8922a }, colors: { tunic: 0xa88860, tabard: 0x6a5040, under: 0x4a3a30, cloak: 0x5a4438, belt: 0x3a2a22, trim: 0x7a3a2c } },   // (CROSSED OUT: data/tove.js)
+  'THE KEEPER':  { figure: 'THE KEEPER', side: 'jedi', build: 'f', w: 0.94, blade: 0x8fe8b0, face: { skin: 0xb88c6c, hair: 0xc4c0b6, style: 'long', lip: 0x8a5e4c, eyes: 0x6a7a84 }, colors: { tunic: 0xcfc8b6, tabard: 0xa89f8c, under: 0x857c6c, cloak: 0x857c6c, belt: 0x5c5446, trim: 0x5c5446 } },   // (CROSSED OUT: data/keeper.js)
   'ILSA VENN':   { figure: 'ILSA VENN', side: 'jedi', build: 'f', w: 0.96, face: ILSA_FACE, colors: { tunic: 0x6e6a66, tabard: 0x1e1d23, under: 0x1c1b20, cloak: 0x17161b, belt: 0x18141a, trim: 0x3a5a8a } },
   'THE WALL':    { figure: 'TARN ODO', side: 'jedi', build: 'm', w: 1.1, face: { skin: 0x3f261a, hair: 0x140e0a, style: 'bald', beard: 'stubble', lip: 0x5a3428 },
                    cloak: true, colors: { tunic: 0x9c7d58, tabard: 0x3e5236, under: 0x2e2a1e, cloak: 0x24331f, trim: 0x55683e } },                      // Tarn Odo

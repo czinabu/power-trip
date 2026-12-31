@@ -25,6 +25,8 @@ A cut is three holds of the hilt, `[chamber, strike, follow-through]`, each a ha
 - The saber staff has both thumbs toward the blade that strikes. It is loaded and finished with the hands up by a shoulder and that blade laid back over it, the
   far one slanting down in front of him: any flatter and it is in him, any steeper and it is in the floor.
 - Jar'Kai's off hand has a cut of its own, the mirror of the sword arm's, a beat later (`dualSwing`).
+  Its whole stroke can fall between two frames: where the blade went meanwhile is laid out from the cut itself (`layWay`), for the hit test and for
+  the blade you see. In the finisher's spin it strikes as he comes round again (`OFF_SPUN`), not with his back to the foe.
 - Each form bends the keys toward its own chamber and stops short or carries past (`SWING_SHAPE`), and loads behind the head
   as far as `src/data/windups.js` says, per hold (`BEHIND`).
 
@@ -76,6 +78,15 @@ the fist once he stands there. The frame-by-frame solver follows the plan.
 - The travel of a cut (`driveSpan`) is laid around the strike, so the weight is on the front foot as it lands.
 - After a cut on the run the arms go into the stride over a few steps, not in one frame (`_runK`).
 - The legs are solved last (`plantFeet`), once the cut has turned and tipped the body, and again if anything eases the body over (`replant`).
+
+## A saber lock with two blades in it
+Whoever fights with two sabers uses both in a lock, hero or foe. `data/binds.js` has the holds, in metres from the fighter's own feet; `enemies/bind.js` picks them and works out, every frame of the struggle, the point where the blades meet.
+- **Two on one:** the pair closes on the one blade like scissors, the lead from above and the other from below. A staff or a pike binds its own way, and the hero's two close on it there.
+- **Two on two:** weapon hand against weapon hand high, off hand against off hand low, each pair on a point of its own.
+- **A hold says where the fists and elbows are, never where the blades point.** Each blade runs from its fist through the meeting point, so it stays crossed wherever the arms can get to.
+- The foe's arms are laid in `foestance.js` (`toBind`), the hero's in `player/anim/bind.js`. One blade on one is `lockKinds` (`data/duel.js`) as before.
+- Co-op: the player in the lock says which hold it is and who is winning (`e.bindSaid`), and every other screen lays the foe from that (`seenBind`). A puppet's stance runs before its upper body, as on the host, or its sword arm is never laid.
+- `smoke:kicks` checks that every blade in each kind of lock is on its point, on both screens in co-op.
 
 ## Checking a change
 

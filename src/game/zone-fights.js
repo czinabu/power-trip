@@ -51,8 +51,8 @@ export function stopZoneFights(){ F.Z = null; F.life = null; }
 
 // every hero in the party, where they stand (the host's own and every guest's)
 function heroes(){
-  const p = playerPos(), out = [{ x: p.x, z: p.z }];
-  if (net.role === 'host' && connected()) for (const P of partnerStand()) out.push({ x: P.pos.x, z: P.pos.z });
+  const p = playerPos(), out = [{ x: p.x, y: p.y, z: p.z }];
+  if (net.role === 'host' && connected()) for (const P of partnerStand()) out.push({ x: P.pos.x, y: P.pos.y || 0, z: P.pos.z });
   return out;
 }
 const roaming = () => enemies.filter(e => e.zr && !e.dead);
@@ -84,7 +84,7 @@ export function updateZoneFights(dt){
   }
   // which districts a hero is in now, and for how long
   const here = {};
-  for (const h of H){ const d = districtAt(F.Z, h.x, h.z); if (d) (here[d.id] ||= []).push(h); }
+  for (const h of H){ const d = F.life.high && h.y > F.life.high ? null : districtAt(F.Z, h.x, h.z); if (d) (here[d.id] ||= []).push(h); }
   for (const id in F.inT) if (!here[id]) delete F.inT[id];
   // a party draws more: each hero past the first lifts the cap, and each one walking a district swells its patrol
   const live = roaming(), cap = (F.life.cap[qualityLevel()] || F.life.cap.medium) + FIGHT_TUNE.capPer * (H.length - 1);

@@ -129,7 +129,7 @@ function build(){
 
 /* ---------- who is there ---------- */
 const _box = new THREE.Box3();
-function figure(look){ const f = { group: new THREE.Group() }; f.group.add(buildHeroModel(f, look, 'jedi')); set.add(f.group);
+function figure(look){ const f = { group: new THREE.Group() }; f.group.add(buildHeroModel(f, look, 'jedi', { own: true })); set.add(f.group);
   for (const m of [...f.mandoParts, ...(f.trooperParts || []), f.pistols && f.pistols.L, f.pistols && f.pistols.R, f.rifleMesh, f.darksaberMesh]) if (m) m.visible = false;   // (everything a gunner carries is on the one rig)
   return f; }
 const gone = (root) => { root.removeFromParent(); root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) for (const m of [].concat(o.material)) m.dispose(); }); };

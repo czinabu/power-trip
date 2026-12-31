@@ -8,6 +8,7 @@
 import { fadeTo, liftFade } from '../world/doorway.js';
 import { wipe, stopWipe } from './wipe.js';
 import { fullscreenSettled } from './fullscreen.js';
+import { compileRest } from '../engine/renderer.js';
 import { G } from '../state.js';
 import { bladeColor } from '../player/helpers.js';
 
@@ -57,7 +58,7 @@ export async function loadInto(build, stillWanted, quick = false){
   stage(b, 0.8, 3);   // (the blade goes on growing while the build holds the page: transforms and fades run without it)
   await frame(); await frame();
   if (stillWanted && !stillWanted()){ finish(b); return; }
-  try { build(); }
+  try { build(); compileRest(); }
   catch (err){ finish(b); throw err; }
   stage(b, 0.86, 0.3, 'Almost there');
   // three frames of the new level (its first picture, any program still linking), then the screen goes
@@ -85,6 +86,6 @@ export async function dipInto(build, stillWanted){
   await new Promise(r => setTimeout(r, DIP * 1000 + 40));
   await fullscreenSettled(); await frame();
   if (stillWanted && !stillWanted()){ loading = false; liftFade(); goWaiting(); return; }
-  try { build(); }
+  try { build(); compileRest(); }
   finally { loading = false; liftFade(); goWaiting(); }
 }

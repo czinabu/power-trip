@@ -201,7 +201,7 @@ function* snapshot(F){
     geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     if (B.col) geo.setAttribute('color', new THREE.BufferAttribute(B.col.a.slice(0, m * 3), 3));
     if (B.ink) for (const k in B.ink) geo.setAttribute(k, new THREE.BufferAttribute(B.ink[k].a.slice(0, m * INK_AT[k]), INK_AT[k]));
-    geo.setIndex(new THREE.BufferAttribute(m > 65535 ? B.idx.a.slice(0, B.idx.n) : Uint16Array.from(B.idx.a.subarray(0, B.idx.n)), 1));
+    geo.setIndex(new THREE.BufferAttribute(m > 65535 ? B.idx.a.slice(0, B.idx.n) : new Uint16Array(B.idx.a.subarray(0, B.idx.n)), 1));
     if (!B.col) geo.setAttribute('inkWide', new THREE.BufferAttribute(new Float32Array(m).fill(1), 1));   // (the ink's own width: player/model/styles.js. Without it the outline lies on the body and shows through as black patches)
     geo.computeBoundingSphere();
     const Me = new THREE.Mesh(geo, mat); Me.castShadow = Me.receiveShadow = false; Me.matrixAutoUpdate = false;

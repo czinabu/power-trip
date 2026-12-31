@@ -370,6 +370,13 @@ export function compileFor(o, wait = true){
   renderer.setRenderTarget(composer.readBuffer);
   try { renderer.compile(o, camera, scene); if (wait) _links.ask(); } catch(e){} finally { renderer.setRenderTarget(prev); }
 }
+/* What the start of a run puts in after its arena was warmed up (a mission's front line, its ships), behind the loader still (ui/loading.js): all
+   of it asked for together. One at a time at the first draw the load took longer, and left out of that draw (engine/links.js) it came in late */
+export function compileRest(){
+  if (!parallelCompile) return;
+  try { scene.onBeforeRender(renderer, scene, camera, composer.readBuffer); } catch(e){}
+  compileFor(scene);
+}
 export function compileLive(){
   const prev = renderer.getRenderTarget(), fog = scene.fog;
   renderer.setRenderTarget(composer.readBuffer);

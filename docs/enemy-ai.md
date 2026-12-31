@@ -393,7 +393,7 @@ holds what each is and every number, `src/enemies/plans.js` runs it, once a fram
 | **Cordon** "CUT OFF THE WAY OUT!" | A duellist on you, and troopers | They stand round the duel, across your way out, and leave one gap | Beat the duellist and they run for two seconds. Or leave through the gap |
 | **Wedge** "STAY BEHIND HIM!" | A brute or a shield, and others | He leads and swings first, the rest walk close behind him | Stagger him, drop him, break the shield or get behind him, and they stand open |
 | **Pin** "PIN THEM DOWN!" | Gunners and blades | Two gunners kneel and keep firing, the blades come round your side | Drop a kneeling gunner or send his bolts home, and the blades stand open |
-| **Hold** "KEEP YOUR DISTANCE!" | Only gunners | Half fire while half fall back, then they swap | The ones moving can't shoot: rush them |
+| **Hold** "KEEP YOUR DISTANCE!" | Only gunners | Half fire while half fall back, then they swap | The ones moving can't shoot: rush them, or bring one down on the way |
 
 - **The rules every plan keeps:** one of them calls it with his arm up for 0.7 s, and a hit in that time stops it. Nobody attacks
   who couldn't have without it: the attack tokens and firing slots stay the director's (Attack turns, above). A plan lasts 12 s

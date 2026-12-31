@@ -38,7 +38,7 @@ export const PLANS = {
   wedge: {
     back: 2.3, apart: 1.35, row: 1.7,   // m behind him the first two walk · m to either side · m between one pair and the next
     guns: 4.5, wide: 2.6,   // the gunners: m behind him · m to either side, to fire past his shoulders
-    walk: 6,                // s he has to get to you before the others stop waiting
+    walk: 5,                // s he has to get to you before the others stop waiting
     after: 4,               // s of ordinary turns once he has swung, before they form up on him again
     round: 1.95,            // rad off his front you have to be to have got behind him...
     reach: 4.5,             // ...within this many metres of him
@@ -57,17 +57,18 @@ export const PLANS = {
   hold: {
     least: 3, swaps: 2, turn: 2.8,      // gunners it takes · times they swap · s between
     back: 6, pace: 1.1,     // m they fall back · × their pace doing it
-    rush: 4.2,              // m from you, one falling back is caught in the open
+    rush: 4.2,              // m from you, one falling back is caught in the open...
+    hurt: 0.35,             // ...and so is one who loses this share of his health on the way
   },
 
   /* HOW BOLD THEY ARE. weight: each of theirs as data/lineups.js FOE_COST has it, against `hero` for each hero and `mate`
      for each squadmate near. Over by `over`, or a hero under `hurt` of his health, and they PUSH: waiting ring, the
      gunners' distance and the pause between turns, each × this. How many may attack never changes */
-  weight: { hero: 4, mate: 1.5, over: by(2.1, 1.6, 1.4), hurt: by(0, 1 / 3, 1 / 3) },
-  push: { ring: 0.62, guns: 0.78, gap: 0.7 },
+  weight: { hero: 4, mate: 1.5, over: by(2, 1.4, 1.25), hurt: by(0, 1 / 3, 1 / 3) },
+  push: { ring: 0.62, guns: 0.78, gap: 0.6 },
   /* FALLING BACK, once a group: the foe the plan hung on is beaten, or a third of them is left. fresh: this many new ones
      make it another group */
-  back: { left: 1 / 3, from: 5, dist: 6, time: 3.5, pace: 1.05, fresh: 3 },
+  back: { left: 1 / 3, from: 5, dist: 6, time: 3, pace: 1.05, fresh: 3 },
 };
 
 /* WHAT IS SHOUTED, by the letter the caller carries (a co-op guest is sent the letter, and says it on their own screen).
@@ -77,7 +78,7 @@ export const CALLS = {
   p: { say: ['PIN THEM DOWN!'], tip: ['THEY PIN YOU DOWN', 'Two kneel and fire while the blades come round your side. Drop a kneeling gunner, or send his bolts home, and the blades stand open.'] },
   w: { say: ['STAY BEHIND HIM!'], tip: ['THEY FOLLOW THE BIG ONE', 'He swings first and the rest walk in behind him. Stagger him, drop him or get behind him, and they all stand open.'] },
   c: { say: ['CUT OFF THE WAY OUT!'], tip: ['THEY CUT YOU OFF', 'The troopers stand round your duel and leave one gap. Beat the duellist and they lose their nerve, or break out through the gap.'] },
-  h: { say: ['KEEP YOUR DISTANCE!'], tip: ['THEY KEEP THEIR DISTANCE', 'Half of them fire while the other half fall back. The ones moving can\'t shoot: rush them.'] },
+  h: { say: ['KEEP YOUR DISTANCE!'], tip: ['THEY KEEP THEIR DISTANCE', 'Half of them fire while the other half fall back. The ones moving can\'t shoot: rush them, or bring one down.'] },
   v: { say: ['VOLLEY! ON MY MARK!', 'VOLLEY! ALL GUNS ON THEM!', 'VOLLEY, TOGETHER! FIRE!'], tip: ORDERS_TIP, key: 'orders' },
   f: { say: ['FLANK THEM! GO WIDE!', 'FLANK! CUT THEM OFF!', 'FLANK LEFT AND RIGHT!'], tip: ORDERS_TIP, key: 'orders' },
   b: { say: ['BACK! REGROUP!'], arm: false },

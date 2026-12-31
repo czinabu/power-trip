@@ -279,7 +279,9 @@ const RUN = {
     if (half.length < 2) return end(S);
     if (L.some(e => blade(e) || big(e) || duellist(e))) return end(S);   // (company: they have better to do)
     const move = half.filter(e => e.groupPart.half === P.n % 2);
-    const caught = P.turn > 0.3 && move.some(e => flat(at0(e), hp) < K.rush || down(e));
+    if (P.turn === 0) P.on = new Map(move.map(e => [e, e.hp]));
+    const hit = [...P.on].some(([e, was]) => e.dead || !lost(e) && was - e.hp > e.maxHp * K.hurt);   // (brought down as he ran, or as good as)
+    const caught = hit || P.turn > 0.3 && move.some(e => flat(at0(e), hp) < K.rush || down(e));
     if (caught) return broken(S, h, move.filter(e => !lost(e)), 'CAUGHT MOVING');
     P.turn += dt;
     for (const e of half){

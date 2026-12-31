@@ -69,6 +69,7 @@ const install = () => {
       until(() => now().id !== 'hold', 700, () => { const Q = now().S.P; if (!Q || Q.id !== 'hold') return; turns.add(Q.n); for (const e of L) if (e.groupPart && e.groupPart.half === Q.n % 2 && Q.turn > 0.1 && e.state === 'windup') bad++; });
       need(!bad, 'one on the move took aim'); need(turns.size >= 2 && turns.size <= 3, 'they swapped ' + turns.size + ' times'); note(turns.size - 1 + ' swaps');
       L = bring(...HOLD); N = called('hold'); step(30); const m = L.find(e => e.groupPart && e.groupPart.half === now().S.P.n % 2); put(at(m).x, at(m).z - 2); step(3); need(now().id !== 'hold', 'rushed, and it goes on'); need(open(m), 'and he is not open'); note('rushed');
+      L = bring(...HOLD); N = called('hold'); step(12); const q = L.find(e => e.groupPart && e.groupPart.half === now().S.P.n % 2); hit(q, 9999, 0); step(3); need(now().id !== 'hold', 'one brought down on the way, and it goes on'); note('shot on the way');
     },
     /* nobody attacks who couldn't have without it */
     turns(){

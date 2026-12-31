@@ -193,23 +193,30 @@ export function feetClearFloor(R, vis, k01 = 1){
    the legs solved again to reach them once the body has been shifted. The boots keep the way they are held as they are shown */
 export function anklesOf(R, out){ [R.legL, R.legR].forEach((L, i) => { L.ank.updateWorldMatrix(true, false); out[i].setFromMatrixPosition(L.ank.matrixWorld); }); return out; }
 const _fq = new THREE.Quaternion(), _fk = new THREE.Quaternion();
-export function anklesTo(R, at){
-  R.hips.updateWorldMatrix(true, false); _hinv.copy(R.hips.matrixWorld).invert();
-  [R.legL, R.legR].forEach((L, i) => {
-    _p.copy(at[i]).applyMatrix4(_hinv);
-    const [h, k, r] = solveLeg(_p.z, _p.y + 0.06, _p.x - DIM.hipX * (i ? 1 : -1), 0);
-    _fq.copy(L.hip.quaternion).multiply(L.knee.quaternion).multiply(L.ank.quaternion);   // (the boot, by the hips)
-    L.hip.rotation.set(h, 0, r); L.knee.rotation.set(k, 0, 0);
-    L.ank.quaternion.copy(_fk.copy(L.hip.quaternion).multiply(L.knee.quaternion).invert().multiply(_fq));
-  });
+export function anklesTo(R, at){ legTo(R, 0, at[0]); legTo(R, 1, at[1]); }
+/* ...one leg of them */
+export function legTo(R, i, at){
+  const L = i ? R.legR : R.legL;
+  R.hips.updateWorldMatrix(true, false); _p.copy(at).applyMatrix4(_hinv.copy(R.hips.matrixWorld).invert());
+  const [h, k, r] = solveLeg(_p.z, _p.y + 0.06, _p.x - DIM.hipX * (i ? 1 : -1), 0);
+  _fq.copy(L.hip.quaternion).multiply(L.knee.quaternion).multiply(L.ank.quaternion);   // (the boot, by the hips)
+  L.hip.rotation.set(h, 0, r); L.knee.rotation.set(k, 0, 0);
+  L.ank.quaternion.copy(_fk.copy(L.hip.quaternion).multiply(L.knee.quaternion).invert().multiply(_fq));
 }
 
-/* ...and no boot points its toes through the floor on its way there: the foot is held up as far as the ankle's height asks. True if one was */
-const TOES = 0.13 * SCALE, SLACK = 0.03;
-export function toesUp(R){
+/* ...and no boot goes through the floor on its way there. Coming down into a run his knees give faster than the legs are blended into the
+   stride, so an ankle lower than the floor lets it be is brought up; and the toes are held up as far as the ankle's height asks. True if one was */
+const TOES = 0.13 * SCALE, SLACK = 0.03, _up = [new THREE.Vector3(), new THREE.Vector3()];
+export function bootsUp(R){
   const y0 = player.group.position.y + ANK * SCALE - SLACK, d = player._footDrop; let any = false;
   [R.legL, R.legR].forEach((L, i) => {
-    L.ank.updateWorldMatrix(true, false); const e = L.ank.matrixWorld.elements, q = Math.asin(clamp(-e[9] / Math.hypot(e[8], e[9], e[10]), -1, 1));
+    L.ank.updateWorldMatrix(true, false); _up[i].setFromMatrixPosition(L.ank.matrixWorld);
+    const low = y0 + (d ? d[i] : 0); if (_up[i].y < low){ _up[i].y = low; any = true; }
+  });
+  if (any) anklesTo(R, _up);
+  [R.legL, R.legR].forEach((L, i) => {
+    if (any) L.ank.updateWorldMatrix(true, false);
+    const e = L.ank.matrixWorld.elements, q = Math.asin(clamp(-e[9] / Math.hypot(e[8], e[9], e[10]), -1, 1));
     const most = Math.asin(clamp((e[13] - y0 - (d ? d[i] : 0)) / TOES, 0, 1)); if (q > most){ L.ank.rotateX(most - q); any = true; }
   });
   return any;

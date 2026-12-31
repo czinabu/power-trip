@@ -20,7 +20,7 @@ import { MOVE } from '../../data/movement.js';
 import { DIM } from '../model/rig.js';
 import { DASH_FEET as C } from '../../data/dash-feet.js';
 import { takeFeet, solve, replant, turnOnBall, ankle, ease, footLies } from './jedi-feet.js';
-import { floorAt, gaitPhase, ANK } from './gait.js';
+import { floorAt, gaitPhase, legTo, ANK } from './gait.js';
 import { restLocal } from './footing.js';
 import { weightStart } from './dash-weight.js';
 import { floorFx } from '../../fx/dash-fx.js';
@@ -392,6 +392,11 @@ function legs(D, R, vis){
     if (A.air && A.la >= 0){ if (A.fresh) A.aq0.copy(A.had ? A.aq : _q2.setFromEuler(_e.set(o[3], o[4], o[5]))); A.fresh = false; ank.slerpQuaternions(A.aq0, k.aq, A.la); }
     else if (wa > 0.999) leg.ank.rotation.set(o[3], o[4], o[5]);
     else ank.slerpQuaternions(k.aq, _q2.setFromEuler(_e.set(o[3], o[4], o[5])), wa);
+    // (half the keys' and half the floor's, a leg swung through can hang lower than either: its boot is kept out of the floor)
+    if (A.air && w <= 0.999 && player.grounded){
+      leg.ank.updateWorldMatrix(true, false); _v.setFromMatrixPosition(leg.ank.matrixWorld); const low = floorAt(_v.x, _v.z, i) - 0.03;
+      if (_v.y < low){ _v.y = low; legTo(R, i, _v); }
+    }
     A.aq.copy(ank); A.shown = true;
   });
 }

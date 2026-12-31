@@ -18,7 +18,7 @@ import { armCost } from './ik.js';
 import { girdleRest } from './girdle.js';
 import { STAFF, saberFistAt } from '../model/weapons.js';
 import { planted, replant, noteFeet } from './jedi-feet.js';
-import { ANK, anklesOf, anklesTo, toesUp } from './gait.js';
+import { ANK, anklesOf, anklesTo, bootsUp } from './gait.js';
 
 export const INERTIA = {
   time: 0.16,        // s for a joint to close on its new pose after a change of move
@@ -248,7 +248,7 @@ export function inertiaApply(dt){
   } else {
     const p = player, runs = !isGunner() && p.grounded && !p.flip && !p._stage && !p.slamming && !p.mantle;
     if (stride) anklesTo(S.rig, stride);   // (out of a dash and running: the stride's own feet, under the body as it is shown)
-    if (runs && toesUp(S.rig) || stride) for (const t of S.tracks) if (t.leg) t.out.copy(t.node.quaternion);
+    if (runs && bootsUp(S.rig) || stride) for (const t of S.tracks) if (t.leg) t.out.copy(t.node.quaternion);
     keepFeetPlanted(S);
     if (!isGunner() && player.grounded) noteFeet(S.rig);   // (where a stand takes them over from)
   }

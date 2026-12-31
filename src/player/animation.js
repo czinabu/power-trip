@@ -137,8 +137,10 @@ function wholePose(dt, pp, st, f, r, moving){
   else if (!isGunner() && dashFeet(dt, R, vis, POSE, moving)) player._feetOwn = true;   // ...and a step's, a dash's or a flip's: pushed off, carried, and down to stay (anim/dash-feet.js)
   if (player.flip && !isGunner()) windFx(dt, player.flip, pp, _going.set(player.vel.x + player.moveVel.x, player.vy || 0, player.vel.z + player.moveVel.z));   // the air past him (fx/dash-fx.js)
   driveApply(dt, R);   // a blow's lunge is carried by the hips and legs, not pulled out of the waist (anim/drive.js)
-  // (no boot through the floor in a slide or a slam's landing: anim/gait.js; eased on, so a boot already under it rises instead of jumping)
-  player._bootK = clamp((player._bootK || 0) + (player.grounded && (player.slamLandT > 0 || (player.flip && (player.flip.kind === 'slide' || player.flip.legs === 'kneeslide'))) ? dt * 9 : -dt * 9), 0, 1);
+  // (no boot through the floor in a slide or a slam's landing: anim/gait.js; eased on, so a boot already under it rises instead of jumping.
+  // Coming down out of the air it is on at once: his knees give faster than the legs are eased into the stride he lands in)
+  const down = player.grounded && player.landT > player.landDur - 0.12;
+  player._bootK = down ? 1 : clamp((player._bootK || 0) + (player.grounded && (player.slamLandT > 0 || (player.flip && (player.flip.kind === 'slide' || player.flip.legs === 'kneeslide'))) ? dt * 9 : -dt * 9), 0, 1);
   if (player._bootK > 0 && player.grounded) feetClearFloor(R, vis, player._bootK);
   easePose(dt, vis, R, { ph, inten, moving });
   saluteAim(R);   // a salute's spin starts as the arm comes up from the belt (anim/salute.js)
@@ -539,7 +541,8 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
     if (w < 1) idleA = footingLegs(dt, R, vis, still, splay, shape, cutRun);
     else releaseFooting();
     // the solved angles are exact (no damping lag, or a planted foot would skate); coming down out of the air eases in
-    GS.inT = Math.min(1, (GS.inT || 0) + dt * 10);
+    // (not a Jedi's stand, which takes his boots from where they come down: eased in they went a hand's width through the floor as his knees gave)
+    GS.inT = !isGunner() && w < 0.5 ? 1 : Math.min(1, (GS.inT || 0) + dt * 10);
     const k = Math.max(GS.inT, Math.min(1, dt * 14));
     player._legIK = [R.legL, R.legR].map((L, i) => {
       const g = gaitA && gaitA[i], f = idleA && idleA[i];

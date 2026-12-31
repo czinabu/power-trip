@@ -51,7 +51,7 @@ function stageOf(P, S){
 
 /* ---------- the card ---------- */
 export function homeCard(hero){ const S = storyOf(hero); return (PLACES[hubOfHero(hero)] || []).map(P => stageOf(P, S)); }
-export const cleanHome = (c) => Array.isArray(c) ? c.slice(0, 16).map(n => Math.max(-1, Math.min(15, n | 0))) : [];
+export const cleanHome = (c) => Array.isArray(c) ? c.slice(0, 16).map(n => Math.max(-1, Math.min(63, n | 0))) : [];
 // (a card from another version of the game may name a stage this one hasn't got: nobody is there, then)
 const placeAt = (hub, i, card) => { const P = PLACES[hub][i], n = card && card[i] != null ? card[i] : -1, s = P.stages[n]; return s ? { ...P, ...s, id: P.id, stage: s.id || '', i, n } : null; };
 const placesOf = (hub, card) => (PLACES[hub] || []).map((_, i) => placeAt(hub, i, card)).filter(Boolean);

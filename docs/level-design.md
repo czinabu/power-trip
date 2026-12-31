@@ -869,6 +869,19 @@ in the middle of it: her bulkheads are floors, her hangar is a well with the gun
 - **The crews** (`POSTS`) keep to one floor each, as Vorran's wardens do: both use `game/posts.js`. A squad left behind comes up behind you (`game/strays.js`, both again).
 - **Light inside** is a lamp that goes with the hero (`holdPoolLight`), faded in by `K.dark`. The shafts of sun are drawn, not lit, and go out in the storm.
 
+### One more time (`data/jakku-quests.js`, `game/jakku-torch.js`, `game/jakku-sled.js`)
+
+Three jobs, any two of which open the ending, and the third changes it. The host decides, the guests hear it (`HEAR`), and `yj` tells them where everything is.
+
+- **The bombs** (`BOMBS`, `FUSE`): off the wall, twenty seconds, out of the hole on that floor. Too late and there is another behind it. Left on her walls, the ending has two engines to light by hand and people on the planks.
+- **The sled** (`SLED`) goes when the storm does. Raising the sail sets the clock to just before a storm, and `holdStorm` keeps it from passing you. The lane's poles, ramps and deflecting sides are one list; keep `jakku-plan.js`
+  clear of it. Not done, all four engines have to be lit and the fire is thin.
+- **The eyes** (`EYES`, `eyesAt`) hang on the zone's clock. Only your own feet count, and only while they are lit. Not done, nobody comes out to clear the road, and you blow the storm horn.
+- **The burn** is `burning(dt)` and `view()`: four shots while the hero stands where they are, on a `safe` ride. `glare()` darkens the sun, sky and fog behind it (`MOOD` in `jakku.js`), which is what lets the fire read as blue.
+- **Afterwards** `life.after` has the words, `open` on a post shuts the crews out, and `HOMES` is where the town lives inside her.
+
+`npm run smoke:jakku-light` plays all of it (`ONLY=sail`, `ONLY=no-bombs`), and `npm run smoke:coop-jakku-light` with two.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

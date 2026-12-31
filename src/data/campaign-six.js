@@ -20,6 +20,7 @@ const YOU = 'YOU';
 export const SIX_ACTS = [
   { title: 'WRITTEN OFF', open: 'Eight years after the lamp, there are nine more who were put down as lost.' },
   { title: 'WHOEVER RAN', open: 'Two people are out there who are better at hiding than I would like. One of them used to live here.' },
+  { title: 'SOMEBODY IS COMING', open: 'The Empire has worked out that it is missing something, Six. We can\'t all be here when it comes to look.' },
 ];
 // Act II's pick (data/campaign.js ACT_TWO: every story's two pairs go by the same two names)
 export const SIX_ACT_TWO = { lothal: 'Find out who is losing the Empire\'s prisoners on Tessaril', hoth: 'Go after the student who ran, among the wrecks on Jakku' };
@@ -87,6 +88,12 @@ export const SIX_CHAPTERS = [
     brief: ['He has asked for nothing. He has only asked whether you had eaten.', 'Sit up with him tonight, Six. He will want to tell you something, and I would rather that you heard it from him than wondered.'],
     talk: { lines: [[YOU, 'You know what he\'s going to say.'], [SIX_VOICE, 'I know what I would say.'], [YOU, 'Will it be true?'], [SIX_VOICE, 'Oren does not lie. It has cost other people a great deal.']] },
     lines: { chapter: ['There is oil in the lamp. I filled it myself.'], clear: [] } },
+  // (from here on, for a Six who went back: `when`, an answer the chapter needs. data/campaign.js chapterOrder)
+  { id: 'whoever-stays', act: 2, when: { wall: 'back' }, kind: 'mission', mission: 'whoever-stays', world: 'THE ACADEMY, MUSTAFAR',
+    title: 'WHOEVER STAYS',
+    brief: ['The Empire sent men down my stairs, and they have not reported back. It will send more, and then it will send ships.', 'We are going to Exegol. I can\'t carry everybody, so I have asked One to come home.'],
+    talk: { lines: [[YOU, 'You said that I would never have to meet One.'], [SIX_VOICE, 'I said that I hoped you wouldn\'t.'], [YOU, 'What does One do?'], [SIX_VOICE, 'What I can\'t.']] },
+    lines: { chapter: ['Whatever One says to you today, Six, it will not be a lie. I would like you to remember that I warned you.'], clear: [] } },
 ];
 
 /* WHAT YOU ARE ASKED (game/choices.js). On the meter these read HOLD ON and LET GO, and neither is called good */

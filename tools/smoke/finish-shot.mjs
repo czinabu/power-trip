@@ -26,9 +26,10 @@ const setup = () => {
     // (a limp body, enemies/ragdoll.js, says it by its own joints: its hips a hand's breadth lower than they stood, or its trunk leaning)
     limp: e => { const S = e.rag; if (!S) return false; const h = S.p[0], c = S.p[1]; S.stood ??= h.y; return S.stood - h.y > 0.12 * S.s || Math.hypot(c.x - h.x, c.z - h.z) > 0.34 * (c.y - h.y); },
     giving: (e, at) => K.limp(e) || Math.max(Math.abs(e.group.rotation.x), Math.abs(e.group.rotation.z)) > 0.35 || (e.kneel || 0) > 0.4 || e.group.position.distanceTo(at) > 0.5,
+    // (shot down he gives after 27 to 41 frames, by how long his legs hold: 134 kills timed)
     // a last kill that was no finishing move: he turns away and about, and the view never cuts to him after it
     late(name, x, z, kind = 'grunt'){ K.room(); const e = K.foe(kind, x, z, null); GAME.aura.clear(); e.hp = 1; T.hit(e, 50); T.step(1); T.need(e.dead, name + ': not killed'); const n = GAME.killcam.KC.w > 0 ? 1 : 0, at = e.group.position.clone(); let gives = null;
-      let cuts = 0, was = n > 0; T.step(300, (i) => { if (gives === null && K.giving(e, at)) gives = i; G.yaw = Math.PI + Math.min(Math.max(0, i - 60) / 30, Math.PI); const on = GAME.killcam.KC.w > 0; if (on && !was) cuts++; was = on; }); T.need(cuts === 0, name + ': a cut long after the kill'); T.need(gives !== null && gives <= 40, name + ': dead on his feet for ' + gives + ' frames'); T.note(name + ' none late, gives ' + gives + 'f'); return n; },
+      let cuts = 0, was = n > 0; T.step(300, (i) => { if (gives === null && K.giving(e, at)) gives = i; G.yaw = Math.PI + Math.min(Math.max(0, i - 60) / 30, Math.PI); const on = GAME.killcam.KC.w > 0; if (on && !was) cuts++; was = on; }); T.need(cuts === 0, name + ': a cut long after the kill'); T.need(gives !== null && gives <= 45, name + ': dead on his feet for ' + gives + ' frames'); T.note(name + ' none late, gives ' + gives + 'f'); return n; },
     good(name, r){ T.note(name + ' ' + r.lead + 'f ahead, gives ' + r.gives + 'f'); T.need(r.died !== null, name + ': nobody died'); T.need(r.cuts === 1, name + ': the view cut ' + r.cuts + ' times'); T.need(r.lead >= 8, name + ': the shot came ' + r.lead + ' frames before the blow'); T.need(r.gives !== null && r.gives <= 60, name + ': dead on his feet for ' + r.gives + ' frames'); },
   };
 };

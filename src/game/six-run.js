@@ -8,7 +8,7 @@
 
 import { G } from '../state.js';
 import { pickWho } from '../player/hero.js';
-import { resetStory } from './choices.js';
+import { resetStory, answer } from './choices.js';
 import { startChapter } from './campaign.js';
 import { sixSaved, letSixGo } from './saved-runs.js';
 import { resumeRun } from './saves.js';
@@ -25,5 +25,5 @@ export function playSix(){
   pickWho('six'); letSixGo(); G.resumeRun = { ...run, hero: 'jedi' }; resumeRun();
 }
 export const toBeContinuedCard = () => '<div class="cc-inner hero-jedi"><div class="cc-act">CROSSED OUT</div><h1 class="cc-title">To be continued</h1>' +
-  '<div class="cc-scene"><p class="nar">That is as far as Six\'s story goes for now. Your place is saved, and it goes on from here when the next chapter comes.</p></div>' +
+  '<div class="cc-scene"><p class="nar">' + (answer('wall') === 'away' ? 'You walked away, and that is as far as this road goes for now. Your place is saved, and it goes on from here when the next chapter comes. If you had gone back, there would be more to play.' : 'That is as far as Six\'s story goes for now. Your place is saved, and it goes on from here when the next chapter comes.') + '</p></div>' +
   '<div class="cc-btns"><div class="btn primary go" data-go="home">BACK TO THE ACADEMY</div><div class="btn" data-go="1">MAIN MENU</div><div class="btn" data-go="again">PLAY IT AGAIN FROM THE START</div></div></div>';

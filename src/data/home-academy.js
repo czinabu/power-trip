@@ -43,6 +43,9 @@ export const ACADEMY_PLACES = [
       { after: 'thirtieth-night', if: { wall: 'back' }, say: ['You have chalk on your sleeve.', [[YOU, 'It was on the wall.'], [VEXIS, 'Yes. It brushes off, once it is dry.'], [VEXIS, 'You were gone all night, Six. I counted.']]],
         news: { task: 'Tell Vexis that you are home', say: 'The lamp can come out of the window now. Come and find me, when you have slept.' } },
       { after: 'thirtieth-night', if: { wall: 'away' }, say: ['You have come as far as the hall. You need not come any further.', [[YOU, 'I came to see that they were asleep.'], [VEXIS, 'They are. I have not told them anything.'], [YOU, 'No. You\'d let them count.']]] },
+      // (on Exegol, with One and the old man: data/whoever-stays.js. HARL has the house, data/hub-welcome.js standIn, and gives this news)
+      { after: 'whoever-stays', if: { wall: 'back' }, gone: true, look: 'HIS FIRE', say: ['He banked it before he went. He does it the same way every night.', 'Three nights, he said. He said it to them this time, and not only to me.'],
+        news: { task: 'See to the fire in the hall', say: 'He left his fire going. We didn\'t like to touch it. Will you look?' } },
     ] },
 
   // the one who ran (data/tove.js): standing by the way in, facing the gate, or a bed at the end of the row
@@ -51,6 +54,7 @@ export const ACADEMY_PLACES = [
       { after: 'tove', if: { tove: 'back' }, say: ['He has given me my old bed. The blanket is the same one. He kept it.', [[TOVE, 'Rua counted me this morning. I said I was only visiting.'], [YOU, 'What did Rua say?'], [TOVE, 'Rua said that everybody says that.']], 'I walked as far as the gate last night. I stood there for an hour. It still isn\'t locked.'],
         news: { task: 'Find Tove in the hall', say: 'Three is in the hall, where she can see the way out. Sit with her. She will not have me near.' } },
       { after: 'empires-count', if: { tove: 'back' }, say: ['I was on the roof for the whole of it. I could have been over the ridge before she got to the beds.', [[YOU, 'Why weren\'t you?'], [TOVE, 'I had nine cups down my shirt. They\'d have rattled.']]] },
+      { after: 'whoever-stays', if: { wall: 'back', tove: 'back' }, say: ['I swept the road this morning. Then I thought, they know where we are. I felt a bit silly.', [[YOU, 'You could still go.'], [TOVE, 'I could. Rua has put me down for the washing-up.']]] },
       { after: 'tove', if: { tove: 'run' }, gone: true, wing: 'longroom', at: [9.8, -12.5], face: [12.6, -12.5], look: 'THE LAST BED', say: ['This one was hers. He still makes it up himself, every morning.', 'Harl asked who it was for. I said she was out.'] },
     ] },
 
@@ -67,6 +71,7 @@ export const ACADEMY_PLACES = [
       { gone: true, look: 'THE LAMP', say: ['It isn\'t the one from the farmhouse. He finds a new one every time.', 'If somebody is coming up the road, they ought to be able to see the house.'] },
       { after: HOME, gone: true, look: 'THE LAMP', say: ['Sefa asks if it is still on. Every night. So it is still on.', 'I used to fill one just like this. I was the only one who did.'] },
       { after: 'seven', gone: true, look: 'THE LAMP', say: ['You can see the whole road from here. She didn\'t look back.', 'I left it lit the morning she went. I don\'t know who for.'] },
+      { after: 'whoever-stays', if: { wall: 'back' }, gone: true, look: 'THE LAMP', say: ['It says that somebody\'s in. So somebody has to be.', 'I filled it to the top. I didn\'t count how many nights that is.'] },
     ] },
 
   // the daybook out of the fire under Jedha: every child the Order lost, in Vael's own hand (data/other-door.js)
@@ -85,6 +90,7 @@ export const ACADEMY_PLACES = [
         news: { task: 'See the clerk in the study', say: 'He is in the study, with better light than he had. Go and see that he has ink.' } },
       { after: 'empires-count', if: { clerk: 'dragged' }, say: ['I had to write the thirty down. He asked for their names. The Empire had only sent the numbers.', [[CLERK, 'I left the column empty. I ruled it wide enough.'], [YOU, 'We\'ll ask them.'], [CLERK, 'Yes. I thought that somebody would.']]] },
       { after: 'night-vael-came', if: { clerk: 'dragged' }, say: ['Thirty, all out. I have written it in the good ink.', [[YOU, 'One of them is called Kit.'], [CLERK, 'Is that so? Then I shall start with Kit.']]] },
+      { after: 'whoever-stays', if: { wall: 'back', clerk: 'dragged' }, say: ['I was asked to write down who stays. I said no. And then I thought about it, and I have written it after all.', [[YOU, 'Let me see.'], [CLERK, 'You are at the top. I am at the bottom. I was very neat about it.']]] },
     ] },
 
   /* ---- the nine ---- */
@@ -92,8 +98,10 @@ export const ACADEMY_PLACES = [
     { after: 'quiet-house', say: ['You smell of smoke. Old smoke.', 'If somebody knocks here, do we open it? I told the others we do.'] },
     { after: 'keeper', say: ['We\'re practising being nobody. I\'m the best at it.', 'You go flat, and you don\'t breathe, and you don\'t count out loud. Bex always counts out loud.'] },
     { after: 'empires-count', say: ['There were thirteen beds and nobody in them, and that\'s why there\'s thirty coming. So it\'s because of us.', 'I was the best at it. I wish I hadn\'t been.'] },
-    { after: 'night-vael-came', say: ['Somebody did come, then. For the thirty.', 'I\'m not cross. I only wondered if they knew that we were up here.'] }]),
-  child('ona', 'ONA', [3.1, -3.6], [0, -3], [{ after: HOME, say: ['Do you live here as well? In the bed by the door?', 'It\'s warm. The ship was never warm.'] }]),
+    { after: 'night-vael-came', say: ['Somebody did come, then. For the thirty.', 'I\'m not cross. I only wondered if they knew that we were up here.'] },
+    { after: 'whoever-stays', if: { wall: 'back' }, say: ['I had a seat. I keep thinking about how it would be, sitting in it.', 'Then I think about who\'d be doing the soup.'] }]),
+  child('ona', 'ONA', [3.1, -3.6], [0, -3], [{ after: HOME, say: ['Do you live here as well? In the bed by the door?', 'It\'s warm. The ship was never warm.'] },
+    { after: 'whoever-stays', if: { wall: 'back' }, say: ['One said that I had a seat. I never had one before.', 'I didn\'t want to go. I only wanted to see which one it was.'] }]),
   child('bex', 'BEX', [4.6, 9.4], [2, 16], [
     { after: HOME, if: { bex: 'taught' }, mark: 'eyes', say: ['It doesn\'t hurt any more. I just think about it, and it doesn\'t hurt.', 'I went back and looked at the river. It isn\'t even that wide.'] },
     { after: HOME, if: { bex: 'carried' }, say: ['I would have got across. In a bit.', 'Dov let me do the bandages. I did them too tight.'] } ]),
@@ -104,14 +112,19 @@ export const ACADEMY_PLACES = [
     { after: 'empires-count', say: ['Thirty and nine is thirty-nine. We haven\'t got thirty-nine cups. I\'ve told him.', 'He wrote it down. He didn\'t say it was silly.'] },
     { after: 'night-vael-came', say: ['We\'re nine again. And one downstairs. That\'s ten cups, so I took him the one with the chip.', 'He said thank you. He asked what my name was, and I told him, and he said it back.'] },
     { after: 'thirtieth-night', if: { wall: 'back' }, say: ['Bex did the count last night, because you weren\'t here.', 'We got to nine. Then Bex said ten, and we left the door open.'] },
-    { after: 'thirtieth-night', if: { wall: 'away' }, say: ['Are you coming in? Bex left the door open for you.', 'It\'s all right. I can say that I didn\'t see you.'] }]),
-  child('toma', 'TOMA', [9.2, 13.0], [6, 12], [{ after: HOME, say: ['Is it morning? It\'s always the same colour here.', 'I kick my blanket off. I don\'t know I\'m doing it.'] }]),
+    { after: 'thirtieth-night', if: { wall: 'away' }, say: ['Are you coming in? Bex left the door open for you.', 'It\'s all right. I can say that I didn\'t see you.'] },
+    { after: 'whoever-stays', if: { wall: 'back' }, say: ['No marks. So I ask you instead. How many nights is it?', 'It doesn\'t matter if you get it wrong. You only have to be here.'] }]),
+  child('toma', 'TOMA', [9.2, 13.0], [6, 12], [{ after: HOME, say: ['Is it morning? It\'s always the same colour here.', 'I kick my blanket off. I don\'t know I\'m doing it.'] },
+    { after: 'whoever-stays', if: { wall: 'back' }, say: ['It wasn\'t all you, with the stone. Some of it was me.', 'One said four. I can do six now. I\'ve been practising with a loaf.'] }]),
   child('wen', 'WEN', [-4.8, 12.6], [0, 19], [{ after: HOME, say: ['He came and stood at the door last night. He didn\'t say anything. He was counting us.', 'Were you ever small?'] }]),
   child('sefa', 'SEFA', [2.4, 17.2], [0, 20.8], [{ after: HOME, say: ['It\'s still on. I looked.', 'Harl says somebody has to be coming, or why would you leave it on?'],
     news: { task: 'Look in on the long room', say: 'They are in the long room, all nine. One of them has asked me twice whether the lamp is still on. Go and tell them that it is.' } },
     { after: 'empires-count', say: ['Will the thirty be able to see it? From where they\'re putting them?', 'I went down and looked. You can\'t. There aren\'t any windows.'] },
-    { after: 'night-vael-came', say: ['I waved. They were all in the ship and I waved from the window.', 'I don\'t think they saw. But the lamp was on.'] }]),
+    { after: 'night-vael-came', say: ['I waved. They were all in the ship and I waved from the window.', 'I don\'t think they saw. But the lamp was on.'] },
+    { after: 'whoever-stays', if: { wall: 'back' }, say: ['I can reach it by myself now, if I stand on the bench.', 'I don\'t want to. You do it.'] }]),
   child('dov', 'DOV', [9.6, -4.4], [6, -6], [
     { after: HOME, if: { bex: 'carried' }, mark: 'hands', say: ['They\'re only hot at night now.', 'I held the others back. You said to. So I did.'] },
-    { after: HOME, if: { bex: 'taught' }, say: ['Bex won\'t play any more. Bex says it\'s for little ones.', 'When can we go home? You said to finish the soup. I finished it.'] } ]),
+    { after: HOME, if: { bex: 'taught' }, say: ['Bex won\'t play any more. Bex says it\'s for little ones.', 'When can we go home? You said to finish the soup. I finished it.'] },
+    { after: 'whoever-stays', if: { wall: 'back', bex: 'carried' }, mark: 'hands', say: ['It never touched me! Did you see? I was somewhere else.', 'Can we do it again? You can be One.'] },
+    { after: 'whoever-stays', if: { wall: 'back', bex: 'taught' }, say: ['It never touched me! Did you see? I was somewhere else.', 'Bex says I only went when you nodded. I say that still counts.'] } ]),
 ];

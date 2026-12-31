@@ -533,4 +533,20 @@ The Jedi's Ember Academy from the other side of the door (`data/vaels-night.js`,
 What must agree with the Jedi's story: all thirty get out, the children think that they lifted the crane, the door only shuts from Vael's side, and he is taken alive. Vexis lets the thirty go because he wants Vael more, and says so.
 Vael knows who this is at the very end ("The farmhouse"), and what he did there is chapter 11's. The scene asks what became of the page (`daybook`). There is no choice in it, and it teaches nothing.
 
-Test: `npm run smoke:vaels-night`, which also checks the last page there is. The next chapter's test takes that over.
+Test: `npm run smoke:vaels-night`.
+
+### Chapter 11: The Thirtieth Night
+
+The middle of the story (`data/thirtieth-night.js`, `game/thirtieth-night.js`). Two places on one ground: the farmhouse of The Lamp with `later` on the level (`world/arenas/farmhouse.js`: the door opens, you can walk round it, and there is chalk on the outside of the back wall), and behind it a closed set for the cell (`world/arenas/vael-cell.js`), which `show()` puts up and takes away.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| Sit up with him | light the lamp, bring him water, sit down. He says what he did and why, and asks for nothing | `WATCH`, `vaeltells` |
+| Nobody comes in | the lights go out and the Empire comes for him without asking Vexis. He says which door before it opens | `GUARD` |
+| The farmhouse | black, then the road, the door, the lamp where Vexis put it and the thirty marks inside | `STEPS`, `WHERE` |
+| The outside of the wall | twenty-seven marks, higher than a child can reach, and then the choice | `WALL`, `farmask` |
+
+The choice is `wall`: `back` (hold on: for the nine, not for him) or `away` (let go). Both end at the last page for now. `away` is where the switch into the Jedi's second half will start, and `back` is where chapter 12 does. Vael never says what the marks mean, and nobody says that one man makes up for the other.
+What later chapters must agree with: ten of Vael's fifteen lived; he went back once, three years late, and got as far as the yard; the soldiers who came down the passage never reported back, so the Empire will ask.
+
+Test: `npm run smoke:thirtieth-night`, which also checks the last page there is. The next chapter's test takes that over.

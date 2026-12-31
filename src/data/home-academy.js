@@ -40,6 +40,9 @@ export const ACADEMY_PLACES = [
         news: { task: 'Speak with Vexis about the thirty', say: 'There are men in the house with hammers. Keep the nine in the long room, and come and find me.' } },
       { after: 'night-vael-came', say: ['He has asked for nothing. Not water, not a blanket. He asked whether you had eaten.', [[YOU, 'You let the thirty go.'], [VEXIS, 'I did.'], [YOU, 'You wanted them.'], [VEXIS, 'I wanted him more. I am telling you so that you never have to find it out.']]],
         news: { task: 'Speak with Vexis about the old man', say: 'He is downstairs, in one of the rooms that they built for the thirty. Come and see me before you go to him.' } },
+      { after: 'thirtieth-night', if: { wall: 'back' }, say: ['You have chalk on your sleeve.', [[YOU, 'It was on the wall.'], [VEXIS, 'Yes. It brushes off, once it is dry.'], [VEXIS, 'You were gone all night, Six. I counted.']]],
+        news: { task: 'Tell Vexis that you are home', say: 'The lamp can come out of the window now. Come and find me, when you have slept.' } },
+      { after: 'thirtieth-night', if: { wall: 'away' }, say: ['You have come as far as the hall. You need not come any further.', [[YOU, 'I came to see that they were asleep.'], [VEXIS, 'They are. I have not told them anything.'], [YOU, 'No. You\'d let them count.']]] },
     ] },
 
   // the one who ran (data/tove.js): standing by the way in, facing the gate, or a bed at the end of the row
@@ -99,7 +102,9 @@ export const ACADEMY_PLACES = [
     { after: 'quiet-house', say: ['He says there\'s people with a garden who won\'t have us. Is it because there\'s nine?', 'I could tell them there\'s eight. I\'d go last.'] },
     { after: 'keeper', say: ['So we\'re staying. Good. I\'d only just got the cups right.', 'What happens if somebody counts us?'] },
     { after: 'empires-count', say: ['Thirty and nine is thirty-nine. We haven\'t got thirty-nine cups. I\'ve told him.', 'He wrote it down. He didn\'t say it was silly.'] },
-    { after: 'night-vael-came', say: ['We\'re nine again. And one downstairs. That\'s ten cups, so I took him the one with the chip.', 'He said thank you. He asked what my name was, and I told him, and he said it back.'] }]),
+    { after: 'night-vael-came', say: ['We\'re nine again. And one downstairs. That\'s ten cups, so I took him the one with the chip.', 'He said thank you. He asked what my name was, and I told him, and he said it back.'] },
+    { after: 'thirtieth-night', if: { wall: 'back' }, say: ['Bex did the count last night, because you weren\'t here.', 'We got to nine. Then Bex said ten, and we left the door open.'] },
+    { after: 'thirtieth-night', if: { wall: 'away' }, say: ['Are you coming in? Bex left the door open for you.', 'It\'s all right. I can say that I didn\'t see you.'] }]),
   child('toma', 'TOMA', [9.2, 13.0], [6, 12], [{ after: HOME, say: ['Is it morning? It\'s always the same colour here.', 'I kick my blanket off. I don\'t know I\'m doing it.'] }]),
   child('wen', 'WEN', [-4.8, 12.6], [0, 19], [{ after: HOME, say: ['He came and stood at the door last night. He didn\'t say anything. He was counting us.', 'Were you ever small?'] }]),
   child('sefa', 'SEFA', [2.4, 17.2], [0, 20.8], [{ after: HOME, say: ['It\'s still on. I looked.', 'Harl says somebody has to be coming, or why would you leave it on?'],

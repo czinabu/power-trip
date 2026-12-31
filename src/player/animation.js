@@ -641,6 +641,7 @@ function poseArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
   if (player.atkT > 0){
     // saber swing: the keyframed cut for this form, grip and direction
     const sw = player.swing;
+    player._runK = 0;   // (out of a cut the arms go into the run loosely, as they do setting off: anim/runs.js)
     // BITE — when the blade meets a body it drags for an instant (the cut has to go THROUGH something), then carries on
     const sdt = sw.bite > 0 ? dt * BITE.slow : dt;   // (how long: the form's own, data/poses.js SWING_STYLE bite)
     if (sw.bite > 0) sw.bite -= dt;
@@ -664,7 +665,7 @@ function poseArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     // its chamber, so a linked string never snaps back to square between strokes
     if (!sw.body) sw.body = { ry: Math.atan2(Math.sin(vis.rotation.y), Math.cos(vis.rotation.y)), py: vis.position.y, drop: player._swingDrop || 0 };
     const hk = sw.heavy ? 1 : sw.weigh === 'pending' ? (sw.drawK || 0) : 0, HA = sw.anim;
-    const hw = !hk || !HA ? 0 : cue.k < HA.wind ? cue.k / HA.wind : cue.k < HA.ts ? 1 - (cue.k - HA.wind) / (HA.ts - HA.wind) : 0;
+    const hw = !hk || !HA ? 0 : cue.k < HA.go ? cue.k / HA.go : cue.k < HA.ts ? 1 - (cue.k - HA.go) / (HA.ts - HA.go) : 0;
     const heavyE = hk * easeInOut(clamp(hw, 0, 1));   // how wound up a heavy is right now (0 once it strikes)
     const tc = (sw.anim && sw.anim.tc) || 0.25, inB = cue.k < tc ? 1 - easeInOut(cue.k / tc) : 0;
     // captured (anim/mocap.js): the hips lead the cut and the shoulders whip through after them

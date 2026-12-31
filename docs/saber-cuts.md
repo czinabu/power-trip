@@ -51,6 +51,9 @@ the fist once he stands there. The frame-by-frame solver follows the plan.
 - A wind-up goes only as far as there is time for (`WIND_REACH` in `anim/saber.js`): from a saber trailing on the run the hilt comes up by the ear, not right over the crown.
 - The second hand closes on the hilt last (`secondHand`), after the blade has been turned clear of him and the blend from the last move is in. When the guard is a
   one-handed one it lets go on the way home (`LET_GO`), unless the next cut is already asked for.
+- A hand still on its way onto the hilt is not a hand that can't reach it (`offShort`). Only the second kind brings the hilt to it, or the hilt runs away after it.
+- **A held cut waits in its chamber.** Its clock stands a little way into the stroke (`drawAt`), but the blade only sets off when it is let go: at `A.go`, not `A.wind`.
+  Anything that runs with the stroke goes by `A.go`.
 
 - `src/player/anim/cut-hold.js` keeps the hilt where both hands on it reach it with bent elbows. A hold taken for a cut is kept for all of it.
 - `src/player/anim/way-round.js` picks the way the blade goes between two cuts and home to the guard: the shortest one that stays off him, off the floor and in
@@ -69,6 +72,7 @@ the fist once he stands there. The frame-by-frame solver follows the plan.
 - **A cut he turns right round in** has a post, the foot he turns on; the other is carried round. **A leap** has both feet off the floor.
 - **On the run** (`cut-stride.js`) he runs on under the cut, the stride's clock fitted so that a foot comes down with the blade.
 - The travel of a cut (`driveSpan`) is laid around the strike, so the weight is on the front foot as it lands.
+- After a cut on the run the arms go into the stride over a few steps, not in one frame (`_runK`).
 - The legs are solved last (`plantFeet`), once the cut has turned and tipped the body, and again if anything eases the body over (`replant`).
 
 ## Checking a change
@@ -76,3 +80,4 @@ the fist once he stands there. The frame-by-frame solver follows the plan.
 - `npm run smoke:blade-meets` (with `ONLY=sides`, then `ONLY=stances`), `smoke:block-dirs`, `smoke:animation-contract`.
 - Watch it at full and at half speed, from the front, the side and behind: every form, the first three cuts of the string, A, D and W cuts, a heavy, and a cut on the run.
 - Things that looked fine in stills and wrong in motion: a hand that jumps in one frame, a foot that skates while the hips turn, a cut that starts by going the wrong way.
+- The clock is cut up so that one frame ends exactly on the strike (`strikeFrame` in `jedi/weight.js`), every step before it a little shorter. One short step alone reads as the blade stopping.

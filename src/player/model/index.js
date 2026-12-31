@@ -213,15 +213,21 @@ function dress(R, S, hero, PARTS, player){
   /* the new body's own outfit (model/body.js): when Blender has armour for this hero, the code-built armour of the
      body slots is left out (all but what hangs off the hands and feet: gloves and boots) and Blender's goes on */
   // (a piece made for one slot goes on only with the variants it names; a variant with none stays code-built. Two tests are joined by &)
-  const meets = w => !w || w.split('&').every(w => { const no = w[0] === '!', [slot, v] = w.replace('!', '').split('-'); return v.split('+').includes(hero.parts[slot]) !== no; });
+  const meets = (w, parts) => !w || w.split('&').every(w => { const no = w[0] === '!', [slot, v] = w.replace('!', '').split('-'); return v.split('+').includes(parts[slot]) !== no; });
   // (under a raised hood long hair is swept back out of the way: its fall would come through the cloth. And a beard is
   // tucked away under the shadow's veil)
   const worn = { ...hero.parts }, without = leftOff(hero), off = new Set(hero.off || []), soft = hero.soft || {}, named = g => g.piece.replace(/[LR]?\d*$/, '');
   for (const slot of without) worn[slot] = null;
   if (heroName === 'jedi' && worn.head === 'hood' && ['long', 'waves', 'locs'].includes(worn.hair)) worn.hair = 'swept';
   if (heroName === 'jedi' && worn.neck === 'veil' && worn.beard !== 'stubble') worn.beard = 'none';
-  const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(worn[g.slot])) && (!g.also || g.also.variants.includes(hero.parts[g.also.slot])) && meets(g.when) && !off.has(named(g)) && !off.has(g.piece)) : [];
+  const choose = (worn, parts = worn) => BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(worn[g.slot])) && (!g.also || g.also.variants.includes(parts[g.also.slot])) && meets(g.when, parts) && !off.has(named(g)) && !off.has(g.piece)) : [];
+  const newGear = choose(worn, hero.parts);
   const oldGear = newGear.some(g => !g.slot);
+  // (a piece named ...film, the buzz cut and the stubble, lies on the skin with no ink line round it)
+  // (a material named ...-matte drops the rim light, which would trace a beard's edge in white, and is lifted just
+  // out of the black-cloth fill (styles.js), which greys a black beard at the grazing angles it is all made of)
+  // (the Clone Wars armour's paint, when he has picked none: the plate's own colour)
+  const matOf = g => g.piece === 'maw' ? MOUTH : g.mat === 'cwmark' && hero.palette.cwmark == null ? 'clonewar' : soft[g.piece] || soft[named(g)] ? soft[g.piece] || soft[named(g)] : g.mat.endsWith('-matte') ? S.mat(g.mat.slice(0, -6), { noRim: 1, shade: 1.25 }) : g.mat;
   /* his shape in solids (bodyshape.js), read off the body and the outfit he is about to be dressed in; made the first time it is asked for */
   let solids;
   k.shape = () => {
@@ -296,11 +302,6 @@ function dress(R, S, hero, PARTS, player){
   skipSlot = false;
   if (newGear.length){
     const bones = bodyBones(R, headRoot);
-    // (a piece named ...film, the buzz cut and the stubble, lies on the skin with no ink line round it)
-    // (a material named ...-matte drops the rim light, which would trace a beard's edge in white, and is lifted just
-    // out of the black-cloth fill (styles.js), which greys a black beard at the grazing angles it is all made of)
-    // (the Clone Wars armour's paint, when he has picked none: the plate's own colour)
-    const matOf = g => g.piece === 'maw' ? MOUTH : g.mat === 'cwmark' && hero.palette.cwmark == null ? 'clonewar' : soft[g.piece] || soft[named(g)] ? soft[g.piece] || soft[named(g)] : g.mat.endsWith('-matte') ? S.mat(g.mat.slice(0, -6), { noRim: 1, shade: 1.25 }) : g.mat;
     const garb = [];
     for (const g of newGear){
       const fitted = fitBody(hero.headOnly && g.piece === 'body' ? headGeo(g.geo) : g.geo, g.W, k.bodyFit);
@@ -320,7 +321,7 @@ function dress(R, S, hero, PARTS, player){
     const loose = heroName === 'jedi' ? player.hair : [];
     if (loose.length && garb.length){ const shell = makeShell(garb, R.head); for (const H of loose){ H.shell = shell; H.over = garb; } }
   }
-  return { parts };
+  return { parts, look: hero, choose, matOf };   // (what he is made of, for newman/man.js)
 }
 
 // THE SABER ALONE, as the saber builder built it (ui/showcase.js puts it on the bench, lit and turning): the same model the hero

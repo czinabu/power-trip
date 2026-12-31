@@ -430,7 +430,8 @@ holds what each is and every number, `src/enemies/plans.js` runs it, once a fram
 - **Who never takes part:** a side with a way of its own (below), bosses, named foes, creatures, foes with a mission's errand
   too far from you, guards who have seen nobody. An officer's own orders wait while a plan is on.
 - **How a foe is moved:** `e.groupPart` says what it is doing, and it is sent about by the same fields as the sides' (`e.waySpot`,
-  `e.wayBusy`, `e.wayHold`). Whatever ends a plan goes through `let_`, so nobody is left with half an order.
+  `e.wayBusy`, `e.wayHold`). Whatever ends a plan goes through `let_`, so nobody is left with half an order. A foe who panics,
+  runs or is awed loses his part that same frame, so a plan checks that the ones it hangs on still have theirs before it reads it.
 - **Co-op:** each player has a group and a plan of their own. The host decides, and a guest is sent one letter with the foe (`e.pl`),
   from which every screen makes the shout, the whistle, the tip and the kneeling itself (`drawPlans`). The officer's orders go the same way.
 - **Tests:** `npm run smoke:plans`, `npm run smoke:coop-plans`. `npm run sim:groups` plays each kind of group against each hero, with a player
@@ -481,6 +482,8 @@ What each of them makes of who it has, on top of its own way (`front`, `hang` an
 - **The code:** `src/enemies/ways.js` runs before the foes think, once a frame and for each hero: it gathers who can take part
   and hands them to their side (`src/enemies/ways/purge.js`, `choir.js`, `turned.js`, `drill.js`, `pirate.js`, `trapper.js`). `ai.js` asks it how a side
   carries itself between its moves (`habit`: its ring, its pace, whether it takes cover).
+  One who is set alight, scared off or taken for something else is let go that same frame: his mode and his place (`e.waySpot`) are gone
+  while his side may still have him on its list, so a side checks for them before it reads them. An error there stops the picture.
 - **Modes:** a foe's part in it is one letter and a number (`e.wm`, `e.wa`, listed at the top of each side's file). `v` is the same on all of them. The host sets
   them, a co-op guest is sent them with the foe (`net/foes.js`), and every screen draws the pose, the lights, the shouts and
   the sound from them alone (`drawWays`). Code that decides anything never plays a sound or prints a word itself.

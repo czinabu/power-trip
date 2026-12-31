@@ -7,12 +7,13 @@
 
 import * as THREE from 'three';
 import { PAGES } from '../data/pages.js';
+import { paper as blank } from '../engine/paper.js';
 
 const W = 0.36, H = 0.5, PX = [576, 800], SEG = 14;   // a page, m · its picture, px · how many strips a leaf bends in
 const INK = '#2b1d14', FAINT = 'rgba(70,46,28,.62)', HAND = '"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif';
 
 function draw(key, side, book){
-  const c = document.createElement('canvas'); [c.width, c.height] = PX; const g = c.getContext('2d'), [w, h] = PX, P = book[key];
+  const g = blank(...PX), c = g.canvas, [w, h] = PX, P = book[key];
   g.fillStyle = '#d9c8a0'; g.fillRect(0, 0, w, h);
   let r = key.length * 7919 + side; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < 260; i++){ g.fillStyle = `rgba(${rnd() < 0.5 ? '120,86,48' : '255,240,205'},${0.02 + rnd() * 0.05})`; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 4 + rnd() * 60, 3 + rnd() * 26, rnd() * 3, 0, 7); g.fill(); }

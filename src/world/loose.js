@@ -95,8 +95,8 @@ function place(o, i){
   mesh.setMatrixAt(i, o.on ? _m.compose(o.p, _q.setFromEuler(_e.set(o.rot.x, o.rot.y, o.rot.z, 'YXZ')), _s.set(r, r, r)) : OFF);
   mesh.instanceMatrix.needsUpdate = true;
 }
-function send(o, dx, dz, sp, up, hot){
-  o.v.set(dx * sp, up, dz * sp); o.spin.set(rand(-9, 9), rand(-6, 6), rand(-9, 9));
+function send(o, vx, vz, up, hot){
+  o.v.set(vx, up, vz); o.spin.set(rand(-9, 9), rand(-6, 6), rand(-9, 9));
   o.awake = true; o.hot = hot;
 }
 /* a Force shove (or, mul < 0, a haul) out of `from` along `dir`, to every loose thing in the cone. dir null: all round.

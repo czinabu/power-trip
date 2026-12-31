@@ -20,7 +20,8 @@ import { rng } from '../world/shapes.js';
 import { inputKeys } from '../engine/gamepad.js';
 import { BEATS, FAMILIES, FOLK, LIFT, MARCH, SHELTERS, SIGHTS, WAITING, WATCH, landY, liftLay } from '../data/zone-tessaril.js';
 import { DRESS } from '../data/tessaril-dress.js';
-import { castFigure, stepFigure } from './cast.js';
+import { stepFigure } from './cast.js';
+import { soon, placed } from './soon.js';
 import { BODY, EXTRAS } from './zone-quests.js';
 import { startWatch, watchHot, watchNow } from './kheldar-watch.js';
 import { beam, inLight, lampNow, setBeam, startLamp, updateLamp } from './tessaril-lamp.js';
@@ -85,7 +86,7 @@ function waiting(){
   return out;
 }
 const LOOP = (() => { const p = MARCH.pts, seg = p.map((a, i) => { const b = p[(i + 1) % p.length]; return { a, b, l: Math.hypot(b[0] - a[0], b[1] - a[1]) }; }), len = seg.reduce((n, s) => n + s.l, 0); return { len, at(d){ d = ((d % len) + len) % len; for (const s of seg){ if (d <= s.l){ const k = d / s.l; return [s.a[0] + (s.b[0] - s.a[0]) * k, s.a[1] + (s.b[1] - s.a[1]) * k]; } d -= s.l; } return p[0]; } }; })();
-const man = (m) => { const F = castFigure(m.who, DRESS[m.id], { scene: true, empty: true }); F.g.position.set(m.at[0], m.y, m.at[1]); F.g.rotation.y = m.face; K.root.add(F.g); return F; };
+const man = (m) => placed(m.who, DRESS[m.id], K.root, m.at[0], m.y, m.at[1], m.face);
 
 export function startTessaril(key){
   K.on = false; K.root = null; K.men = []; K.rows = []; K.march = []; startLamp(false); startCount(false); if (key !== KEY) return; startWatch(true, WELL);
@@ -99,7 +100,7 @@ export function startTessaril(key){
 /* once a frame (game/zone.js) */
 export function updateTessaril(dt){
   if (!K.on || shared.arenaLevel !== K.level || !(dt > 0)) return; updateLamp(dt); updateCount(dt);
-  const me = playerPos(); K.t += dt; let built = false; const empty = theyLeft() || (countNow().night && countNow().night.t > 0), stop = watchHot() || countNow().c < 11; K.gone += stop ? 0 : MARCH.speed * dt;   // (they stop where they are, as they have been taught to)
+  const me = playerPos(); K.t += dt; const empty = theyLeft() || (countNow().night && countNow().night.t > 0), stop = watchHot() || countNow().c < 11; K.gone += stop ? 0 : MARCH.speed * dt;   // (they stop where they are, as they have been taught to)
   const yard = Math.hypot(me.x + 14, me.z - 98) < 130, rim = Math.hypot(me.x - WAITING[0], me.z - WAITING[1]) < 130;
   for (const r of K.rows){
     r.C.group.visible = (r.march ? yard : rim) && !empty; if (!r.C.group.visible) continue; r.C.step(dt);
@@ -111,7 +112,7 @@ export function updateTessaril(dt){
   }
   for (const m of K.men){
     if (m.voice) continue; if (!here(m)){ if (m.F) m.F.g.visible = false; continue; } const d = Math.hypot(m.at[0] - me.x, m.at[1] - me.z) + Math.max(0, Math.abs(m.y - me.y) - 20);
-    if (!m.F){ if (d > NEAR || built) continue; built = true; m.F = man(m); }
+    if (!soon(m, man, d, NEAR)) continue;
     m.F.g.visible = d < NEAR + 8; if (!m.F.g.visible) continue;
     m.talkT = Math.max(0, m.talkT - dt); m.F.talk = m.talkT > 0 || commsSpeaker() === m.who;
     m.F.look = (d < TURN && Math.abs(me.y - m.y) < 4) || m.talkT > 0 ? { x: me.x, z: me.z } : { x: m.at[0] + Math.sin(m.face) * 4, z: m.at[1] + Math.cos(m.face) * 4 }; if (d < 30) stepFigure(m.F, dt);

@@ -41,7 +41,8 @@ import { bark } from '../fx/barks.js';
 import { inKit, kitFlag } from '../allies/kit.js';
 import { storyHero } from '../data/campaign.js';
 import { answer as chose } from './choices.js';
-import { lineMen, lendBody, takeBody, poseBody, lineFrame, dropBodies } from '../allies/line.js';
+import { lineMen, lendBody, readyBodies, takeBody, poseBody, lineFrame, dropBodies } from '../allies/line.js';
+import { unseen } from './soon.js';
 import { squadIn, squadWanted } from '../allies/squad.js';
 import { answer, batNow, batOn, batReward } from '../allies/battalion.js';
 import { BATTALION } from '../data/battalion.js';
@@ -816,6 +817,7 @@ export function setupFront(map, stage = 'front', host = true, post = 0, more = 0
   if (D.short && G.chapter >= 0 && chose('chips') === 'keep') D = { ...D, ...D.short };   // (fewer of yours: the Jedi's own choice the night before, data/open-door.js)
   Object.assign(W, { on: true, host, D, map, stage, wait: null, running: false, gt: 0, pushT: D.hold ? D.hold.first : F.push.first, fin: null, told: false, post, more, pushes: 0, aimed: null, sec: [], men: [], anchors: [] });
   beginLook(); battleOnField(true);
+  if (unseen()){ const two = W.looks.find(l => l !== W.look); readyBodies(W.look, Math.round(F.mates * (few() < 1 ? 0.5 : 1))); if (two) readyBodies(two, 5); }   // (the ones he stands beside)
   const f = few(), dz = D.ahead, men = most(), behind = N_().behind, cap = [Math.round((men[0] + (D.more || 0) + 5) * 3 * f) + 12, Math.round((men[1] + behind + 4 + more * 2) * 3 * f) + 12];
   W.places = [YOURS, THEIRS].map(side => D.stretches.map(s => (side ? D.theirs : D.ours).map((z, k) => placesOn(z, s.x[0], s.x[1], k === D.ours.length - 1 && !side ? (D.men ? D.men.charge : F.charge.men) : men[side] + (side ? more : D.more || 0), side ? -dz : dz))));
   W.crowd = [[W.look.t, cap[0], { variant: 0, cell: CELL.near }], [foeType('blaster'), cap[1], { variant: 1, cell: CELL.far }], ...(W.looks.some(l => l !== W.look) ? [[W.looks.find(l => l !== W.look).t, Math.ceil(cap[0] / 2) + 6, { variant: 0, cell: CELL.near }]] : [])].map(([t, n, o]) => { const crowd = crowdOf(t, n, o); scene.add(crowd.group); return { crowd, free: Array.from({ length: n }, (_, i) => n - 1 - i) }; });

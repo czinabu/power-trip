@@ -125,7 +125,9 @@ function walk(o, skip, f){
 }
 function swapIn(group, skip){
   let cache = kept.get(group);
-  if (!cache){ cache = { see: { value: 0, glare: { value: 1e3 } }, clones: new Map() }; kept.set(group, cache); }
+  // (glare first, on purpose: the browser shapes every record of two fields that begins with `value` like the step of a loop, { value, done },
+  // and the first change to such a value threw away all quick code with a loop over a list in it, some 160 functions in the middle of a fight)
+  if (!cache){ cache = { see: { glare: { value: 1e3 }, value: 0 }, clones: new Map() }; kept.set(group, cache); }
   const see = cache.see, pairs = [];
   see.value = 0;
   walk(group, skip, o => {

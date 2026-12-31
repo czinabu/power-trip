@@ -3,7 +3,7 @@
 // stands them among the hub's own people, and steps them.
 //
 //   homePeople(P)       a place as entries for tython-folk.js: who lives there, and whoever is with them
-//   homeFigure(p, n)    the body of one
+//   homeSlowly(p, n)    the body of one, a piece at a time (engine/slowly.js)
 //   homePose(f, dt)     what they are doing, over the figure's own step. f: { F, p, seed, near }. Hands follow what they hold,
 //                       and their eyes come to you when you are near enough to talk to (f.eyes: a point, f.notice 0..1)
 
@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { G } from '../../state.js';
 import { CAST } from '../../data/cast.js';
 import { KINDS } from '../../data/home-folk.js';
-import { castFigure, drawBlade } from '../../game/cast.js';
+import { castSlowly, drawBlade } from '../../game/cast.js';
 import { sitTrooper } from '../../game/seated.js';
 import { reachFor } from '../../game/shoulder.js';
 import { bind } from '../../game/bodies.js';
@@ -56,10 +56,10 @@ function nineFigure(p, n){
   };
   return F;
 }
-export function homeFigure(p, n){
+export function* homeSlowly(p, n){
   if (p.nine) return nineFigure(p, n);
   const def = p.who ? CAST[p.who] : KINDS[p.kind] && KINDS[p.kind][(p.seed || 0) % KINDS[p.kind].length]; if (!def) return null;
-  const F = castFigure(p.who || '', def, { empty: true, unslung: true }); if (!F) return null;
+  const F = yield* castSlowly(p.who || '', def, { empty: true, unslung: true }); if (!F) return null;
   F.t = n * 2.3 + 1; F.atEase = true; F.seed = n; F.g.scale.setScalar(F.scale);
   if (F.kind === 'hero'){
     const R = F.target.rig; F.sort = p.kind || p.who; F.film = false;

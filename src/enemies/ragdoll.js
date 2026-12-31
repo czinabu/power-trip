@@ -100,6 +100,7 @@ function begin(e, pinned){
   cut(u.thighL, KNEE, FOOT); cut(u.thighR, KNEE + 1, FOOT + 1); cut(u.shinL, FOOT); cut(u.shinR, FOOT + 1); cut(u.head, HEAD);
   cut(u.chest, CHEST, HEAD, SHO, SHO + 1, ELB, ELB + 1, HAND, HAND + 1);
   S.arms.forEach((A, i) => { if (A){ cut(A.a, ELB + i, HAND + i); cut(A.el, HAND + i); } });
+  S.links = Float64Array.from(S.links.flat());   // (six numbers a link, gone through hundreds of times a frame)
   for (let i = 0; i < N; i++) if (S.free[i]) S.w[i] *= 3;
   if (pinned){ for (const i of [HIPS, HIP, HIP + 1]) S.w[i] = 0; S.vel.set(0, 0, 0); S.at.copy(g.position); return S; }
   letFly(e, S, fwd);
@@ -165,7 +166,7 @@ function sim(S, dt){
   for (let k = 0; k < n; k++) substep(S, h);
 }
 function substep(S, h){
-  const floorY = S.floor, ease = clamp((S.t - RAG.open.from) / RAG.open.over, 0, 1);   // (a heap comes undone as he goes slack)
+  const floorY = S.floor, L = S.links, ease = clamp((S.t - RAG.open.from) / RAG.open.over, 0, 1);   // (a heap comes undone as he goes slack)
   const { p, v, o, s, w } = S, slack = S.t > RAG.slack.from && !S.pinned && floorY.length && p[CHEST].y < 0.4 * s + floorY[CHEST];   // (down, and going still)
   const G0 = RAG.gravity * (shared.gravMul ?? 1), tone = S.pinned ? 0 : clamp(1 - S.t / S.hold, 0, 1), thin = Math.exp(-RAG.drag * h), thick = Math.exp(-(RAG.drag + (slack ? RAG.slack.drag * (1 + (S.t - RAG.slack.from) * RAG.slack.more) : 0)) * h);
   // a hand or a foot still up in the air comes down before he lies still, a shin standing on its knee too: its leg is drawn straight along
@@ -185,8 +186,8 @@ function substep(S, h){
     floorY[i] = S.free[i] && !S.free[CHEST] ? -1e3 : groundAt(p[i].x, p[i].z, o[i].y + 0.12) + RADIUS[i] * s;
   }
   for (let it = 0; it < RAG.solve; it++){
-    for (const [a, b, shut, hi, k, more] of S.links){
-      const lo = shut + more * ease;
+    for (let j = 0; j < L.length; j += 6){
+      const a = L[j], b = L[j + 1], shut = L[j + 2], hi = L[j + 3], k = L[j + 4], lo = shut + L[j + 5] * ease;
       const A = p[a], B = p[b], dx = B.x - A.x, dy0 = B.y - A.y, dz = B.z - A.z, d = Math.sqrt(dx * dx + dy0 * dy0 + dz * dz) || 1e-5;
       const want = d < lo ? lo : d > hi ? hi : d; if (want === d) continue;
       if (d >= shut && d < lo){   // coming undone: he slides open along the floor, it never props him up

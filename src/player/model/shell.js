@@ -18,49 +18,78 @@ const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _m = new THREE.Matrix4
 export function makeShell(meshes, head, { low = -0.36, high = 0.06, wide = 0.34, skip = null } = {}){
   const { bones, boneInverses } = meshes[0].skeleton, bind = meshes[0].bindMatrix;
   const inv = boneInverses.map(m => m.clone().multiply(bind));   // the pieces' frame → each joint's
-  const at = new THREE.Vector3().applyMatrix4(_m.copy(inv[bones.indexOf(head)]).invert()), cells = new Map(), off = bones.map(b => !!skip && skip(b));
+  const at = new THREE.Vector3().applyMatrix4(_m.copy(inv[bones.indexOf(head)]).invert()), off = bones.map(b => !!skip && skip(b));
+  // the points kept, in plain numbers (a body has thousands of faces near its neck, most of them smaller than a cell, so
+  // nearly every point asked about is in a cell already taken: that is found out first, the joints read only for a new one)
+  const cells = new Set(), at3 = [], out3 = [], by = [], w3 = wide * wide, ax = at.x, ay = at.y, az = at.z;
+  const pt = new Float64Array(9), nm = new Float64Array(9), sb = new Int32Array(12), sw = new Float64Array(12);
+  let t0 = 0, t1 = 0, t2 = 0, J = null, W = null;   // the face at hand, and its mesh's joints
+  const add = (a, b, c) => {   // a point of a face: its corners' blend
+    const x = pt[0] * a + pt[3] * b + pt[6] * c, y = pt[1] * a + pt[4] * b + pt[7] * c, z = pt[2] * a + pt[5] * b + pt[8] * c;
+    const h = y - ay, zz = z - az, rr = x * x + zz * zz;
+    if (h < low || h > high || rr > w3 || zz > 0.28) return;
+    let nx = nm[0] * a + nm[3] * b + nm[6] * c, ny = nm[1] * a + nm[4] * b + nm[7] * c, nz = nm[2] * a + nm[5] * b + nm[8] * c;
+    const ll = nx * nx + ny * ny + nz * nz;
+    if (!(ll > 0.05)) return;
+    const l = Math.sqrt(ll); ny /= l;
+    const id = (((Math.round(x / CELL) + 512) * 1024 + Math.round(y / CELL) + 512) * 1024 + Math.round(z / CELL) + 512) * 2 + (ny > 0.7 ? 1 : 0);
+    if (cells.has(id)) return;
+    nx /= l; nz /= l;
+    if ((nx * x + nz * zz) / Math.max(Math.sqrt(rr), 1e-4) < -0.25 || ny < -0.6) return;   // (a collar's inside, the underside of a fold)
+    let n = 0, away = 0;
+    for (let k = 0; k < 12; k++){
+      const i = k < 4 ? t0 : k < 8 ? t1 : t2, s = W.getComponent(i, k & 3) * (k < 4 ? a : k < 8 ? b : c); if (!(s > 0.02)) continue;
+      const bone = J.getComponent(i, k & 3);
+      let q = 0; while (q < n && sb[q] !== bone) q++;
+      if (q === n){ sb[n] = bone; sw[n++] = s; } else sw[q] += s;
+    }
+    for (let q = 0; q < n; q++) if (off[sb[q]]) away += sw[q];
+    if (away > 0.5) return;
+    cells.add(id);
+    const m = Math.min(3, n), w = []; let sum = 0;   // (its three strongest joints, the first met first among equals)
+    for (let t = 0; t < m; t++){ let best = -1; for (let q = 0; q < n; q++) if (sw[q] >= 0 && (best < 0 || sw[q] > sw[best])) best = q; w.push([sb[best], sw[best]]); sum += sw[best]; sw[best] = -1; }
+    for (const e of w) e[1] /= sum;
+    at3.push(x, y, z); out3.push(nx, ny, nz); by.push(w);
+  };
   for (const mesh of meshes){
-    const g = mesh.geometry, P = g.attributes.position, N = g.attributes.normal, I = g.attributes.skinIndex, W = g.attributes.skinWeight;
-    const add = (ids, ws) => {   // a point of a face: the corners' blend
-      _v.set(0, 0, 0); _n.set(0, 0, 0);
-      ids.forEach((i, k) => { _v.x += P.getX(i) * ws[k]; _v.y += P.getY(i) * ws[k]; _v.z += P.getZ(i) * ws[k]; _n.x += N.getX(i) * ws[k]; _n.y += N.getY(i) * ws[k]; _n.z += N.getZ(i) * ws[k]; });
-      const y = _v.y - at.y, r = Math.hypot(_v.x, _v.z - at.z);
-      if (y < low || y > high || r > wide || _v.z - at.z > 0.28 || !(_n.lengthSq() > 0.05)) return;
-      _n.normalize();
-      const out = (_n.x * _v.x + _n.z * (_v.z - at.z)) / Math.max(r, 1e-4);
-      if (out < -0.25 || _n.y < -0.6) return;   // (a collar's inside, the underside of a fold)
-      const id = Math.round(_v.x / CELL) + ',' + Math.round(_v.y / CELL) + ',' + Math.round(_v.z / CELL) + (_n.y > 0.7 ? 't' : '');
-      if (cells.has(id)) return;
-      const w = new Map();
-      ids.forEach((i, k) => { for (let j = 0; j < 4; j++){ const s = W.getComponent(i, j) * ws[k]; if (s > 0.02){ const b = I.getComponent(i, j); w.set(b, (w.get(b) || 0) + s); } } });
-      let away = 0; for (const [b, s] of w) if (off[b]) away += s;
-      if (away > 0.5) return;
-      const top = [...w].sort((a, b) => b[1] - a[1]).slice(0, 3), sum = top.reduce((s, e) => s + e[1], 0);
-      cells.set(id, { p: _v.clone(), n: _n.clone(), w: top.map(([b, s]) => [b, s / sum]) });
-    };
-    const ix = g.index, tris = (ix ? ix.count : P.count) / 3;
+    const g = mesh.geometry, P = g.attributes.position, N = g.attributes.normal;
+    J = g.attributes.skinIndex; W = g.attributes.skinWeight;
+    const ix = g.index && g.index.array, tris = (ix ? g.index.count : P.count) / 3, rim = (wide + 0.1) ** 2, seen = new Uint8Array(P.count);
     for (let t = 0; t < tris; t++){
-      const T = [0, 1, 2].map(k => ix ? ix.getX(t * 3 + k) : t * 3 + k), y = P.getY(T[0]) - at.y;
-      if (y < low - 0.1 || y > high + 0.1 || Math.hypot(P.getX(T[0]) - at.x, P.getZ(T[0]) - at.z) > wide + 0.1) continue;
-      if (skip && off[I.getX(T[0])] && W.getX(T[0]) > 0.9 && off[I.getX(T[1])] && W.getX(T[1]) > 0.9) continue;   // (the face, the hair)
+      const o = t * 3; t0 = ix ? ix[o] : o; t1 = ix ? ix[o + 1] : o + 1; t2 = ix ? ix[o + 2] : o + 2;
+      const y = P.getY(t0) - ay; if (y < low - 0.1 || y > high + 0.1) continue;
+      const dx = P.getX(t0) - ax, dz = P.getZ(t0) - az; if (dx * dx + dz * dz > rim) continue;
+      if (skip && off[J.getX(t0)] && W.getX(t0) > 0.9 && off[J.getX(t1)] && W.getX(t1) > 0.9) continue;   // (the face, the hair)
+      for (let k = 0; k < 9; k += 3){
+        const i = k ? k === 3 ? t1 : t2 : t0;
+        pt[k] = P.getX(i); pt[k+1] = P.getY(i); pt[k+2] = P.getZ(i); nm[k] = N.getX(i); nm[k+1] = N.getY(i); nm[k+2] = N.getZ(i);
+      }
       let long = 0;
-      for (let k = 0; k < 3; k++){ const a = T[k], b = T[(k + 1) % 3]; long = Math.max(long, Math.hypot(P.getX(a) - P.getX(b), P.getY(a) - P.getY(b), P.getZ(a) - P.getZ(b))); }
-      const n = Math.min(8, Math.max(1, Math.ceil(long / CELL)));   // (a big face gets points across it)
-      for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) add(T, [i / n, j / n, (n - i - j) / n]);
+      for (let k = 0; k < 9; k += 3){ const b = (k + 3) % 9, x = pt[k] - pt[b], v = pt[k+1] - pt[b+1], z = pt[k+2] - pt[b+2]; long = Math.max(long, x * x + v * v + z * z); }
+      const n = Math.min(8, Math.max(1, Math.ceil(Math.sqrt(long) / CELL)));   // (a big face gets points across it)
+      for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++){
+        const corner = i === n ? t0 : i ? -1 : j === n ? t1 : j ? -1 : t2;
+        if (corner >= 0){ if (seen[corner]) continue; seen[corner] = 1; }   // (the faces beside it share it: once is enough)
+        add(i / n, j / n, (n - i - j) / n);
+      }
     }
   }
   // what another layer covers is left out: only the outside counts
-  const all = [...cells.values()], S = all.filter(({ p, n }) => {
-    for (let i = 0; i < all.length; i++){
-      const q = all[i].p, dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, up = dx * n.x + dy * n.y + dz * n.z;
-      if (up > 0.006 && up < 0.12 && dx*dx + dy*dy + dz*dz - up*up < 0.0003 && all[i].n.dot(n) > 0.2) return false;
+  const many = by.length, X = Float64Array.from(at3), Y = Float64Array.from(out3), S = [];
+  for (let i = 0; i < many; i++){
+    const a = i * 3, x = X[a], y = X[a+1], z = X[a+2], nx = Y[a], ny = Y[a+1], nz = Y[a+2]; let under = false;
+    for (let j = 0, b = 0; j < many; j++, b += 3){
+      const dx = X[b] - x, dy = X[b+1] - y, dz = X[b+2] - z, up = dx * nx + dy * ny + dz * nz;
+      if (up > 0.006 && up < 0.12 && dx*dx + dy*dy + dz*dz - up*up < 0.0003 && Y[b] * nx + Y[b+1] * ny + Y[b+2] * nz > 0.2){ under = true; break; }
     }
-    return true;
+    if (!under) S.push(i);
+  }
+  const n = S.length, loc = [], from = new Uint16Array(n + 1);
+  S.forEach((i, k) => {
+    from[k+1] = from[k] + by[i].length;
+    for (const [b, w] of by[i]) loc.push(b, w, ..._v.fromArray(at3, i * 3).applyMatrix4(inv[b]).toArray(), ..._n.fromArray(out3, i * 3).transformDirection(inv[b]).toArray());
   });
-  const n = S.length, loc = [];
-  for (const s of S) for (const [b, w] of s.w) loc.push([b, w, ...s.p.clone().applyMatrix4(inv[b]).toArray(), ...s.n.clone().transformDirection(inv[b]).toArray()]);
-  const from = new Uint16Array(n + 1); S.forEach((s, i) => { from[i+1] = from[i] + s.w.length; });
-  return { bones, from, loc: new Float32Array(loc.flat()), n, pos: new Float32Array(n * 3), nrm: new Float32Array(n * 3) };
+  return { bones, from, loc: new Float32Array(loc), n, pos: new Float32Array(n * 3), nrm: new Float32Array(n * 3) };
 }
 // the same outfit on another figure
 export const sameShell = (S, bones) => ({ ...S, bones, pos: new Float32Array(S.n * 3), nrm: new Float32Array(S.n * 3) });

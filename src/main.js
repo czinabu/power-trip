@@ -20,6 +20,7 @@ import { ENEMY_TYPES } from './data/enemies.js';
 import { LEVELS } from './data/levels.js';
 import { BOSS_CFG, BOSS_MANDO } from './data/bosses.js';
 import { camera, composer, renderer, scene, drawFrame } from './engine/renderer.js';
+import { links } from './engine/links.js';
 import { cycleQuality, qualityGovernor, frameStart, resolutionInfo, setOnStand } from './engine/quality.js';
 import './engine/hitches.js';   // ?hitches: a recorder of late frames (nothing at all without it)
 import { audioInit } from './audio/sfx.js';
@@ -43,7 +44,7 @@ import './engine/prewarm.js';
 import './player/mesh.js';
 import { refreshWorn } from './game/wardrobe.js';
 import { portraitNow } from './ui/portrait.js';   // your own hero on the loading screen
-import { loadInto } from './ui/loading.js';
+import { loadInto, nothingToSee } from './ui/loading.js';
 import { setHero } from './player/hero.js';
 import { updateTrail, trailInfo, TRAIL_TUNE } from './fx/trail.js';
 import { stance } from './player/helpers.js';
@@ -190,6 +191,7 @@ import { clearWay, standsOn, buildGround, dropGround } from './flight/ground.js'
 import { arriveAt } from './game/ship-nav.js';
 import { buildPlace } from './flight/space.js';
 import { GALAXY } from './data/hero-ships.js';
+import { stepSoon, makingSoon } from './game/soon.js';
 import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow, jakkuNow } from './game/zone.js';
 import { zoneQuest, dropQuest, zoneGivers, zoneQuestMarks } from './game/zone-quests.js';
 import { noteZone } from './game/profile.js';
@@ -401,6 +403,7 @@ function tick(ts){
   updateCurios(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // the odd things left lying at the edges of the maps (game/curios.js)
   updateHub(G.paused || G.skillSelect ? 0 : rawDt);   // the hidden temple: its stations, its doors, its turning holograms (game/hub.js)
   updateZone(G.paused || G.skillSelect ? (coopLive() ? rawDt : 0) : rawDt);   // an open zone: its streets streamed in and out, its waystones and districts (game/zone.js) (in a shared zone the host's patrols run on behind a card)
+  stepSoon(G.paused || G.skillSelect ? 0 : rawDt);   // whoever you are walking toward there, put together a little each frame (game/soon.js)
   updateZoneMap(rawDt);   // ...and its minimap and full map (ui/zone-map.js)
   updateRollCall(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // the names in the Ledger, called (game/roll-call.js)
   updateKit(rawDt);   // what the Doorkeepers wear, told to the party (allies/kit.js)
@@ -464,7 +467,8 @@ function tick(ts){
   if (!showcaseActive() && G.mode !== 'menu'){ farShadows(enemies, bossLike); farShadows(allies); }
   setOnStand(showcaseActive());   // (the stand is drawn at full resolution whatever the last fight settled on)
   updatePhoto();   // photo mode: its panel, its filters, its lamp (ui/photo-mode.js), and below its draw, without the bars and markers
-  if (showcaseActive()) renderShowcase(rawDt); else { leaveShowcase(); updateMood(rawDt); updateFilm(rawDt); photoDraw(filmed); playLens(); }
+  links.film = !!G.cutscene;   // (a scene's people are there from its first frame: engine/links.js)
+  if (showcaseActive()) renderShowcase(rawDt); else if (!nothingToSee()){ leaveShowcase(); updateMood(rawDt); updateFilm(rawDt); photoDraw(filmed); playLens(); }
   bootFrame();   // the loading screen lifts once the first frames are drawn (ui/boot.js)
   qualityGovernor(!showcaseActive() && !G.paused && !G.skillSelect && !G.cutscene && G.mode === 'play');
 }
@@ -492,7 +496,7 @@ window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: cl
   squad: { allies, squadWanted, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef, heroCanGoDown },
   aim: { heroAim, aimFrom, crosshairPoint, inAim, bossInAim, lastAim },
   zoneMap: { open: openZoneMap, close: closeZoneMap, info: zoneMapInfo },
-  zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, dropQuest, zoneGivers, zonePatrols, zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow, jakkuNow, valleyNow, groveNow },
+  zone: { makingSoon, startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, dropQuest, zoneGivers, zonePatrols, zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow, jakkuNow, valleyNow, groveNow },
   get boss(){ return shared.boss; }, get finale(){ return shared.finale; }, get saberProj(){ return shared.saberProj; }, get darkProj(){ return shared.darkProj; } };
 
 /* the battle maps (data/battlemaps.js): what's built and what it costs, for the console and tools/smoke/maps.mjs */
@@ -500,7 +504,7 @@ import { arenaInfo } from './world/arena.js';
 import { ENDLESS_ARENAS } from './game/survival.js';
 import { BATTLE_MAPS } from './data/battlemaps.js';
 import { setSandboxMap } from './game/sandbox.js';
-Object.assign(window.GAME, { cutHeight, pingHere, pingInfo, coopDrop, coopNet, arena: arenaInfo, ENDLESS_ARENAS, BATTLE_MAPS, setSandboxMap, gfx: { renderer, composer, scene, resolution: resolutionInfo }, viewReport, killcam: { KC, killCam, on: killCamOn, tune: KILLCAM }, mood: moodInfo });
+Object.assign(window.GAME, { cutHeight, pingHere, pingInfo, coopDrop, coopNet, arena: arenaInfo, ENDLESS_ARENAS, BATTLE_MAPS, setSandboxMap, gfx: { links, renderer, composer, scene, resolution: resolutionInfo }, viewReport, killcam: { KC, killCam, on: killCamOn, tune: KILLCAM }, mood: moodInfo });
 import * as APPRENTICE from './allies/apprentice.js';
 import { padawanNow } from './allies/padawan-duel.js';
 Object.assign(window.GAME, { growth: { ...GROWTH, streaming: growthStreaming } });   // the hub that grows with your group (game/hub-growth.js), for tests

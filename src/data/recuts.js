@@ -50,6 +50,10 @@ export const CUT_SPOTS = {
   // `beds`: the nine first, from the lamp up both sides, then the four nobody sleeps in · `window`: half the width of the hall's
   seven: { start: [0, 26.5, Math.PI], duel: [0, -6], window: 4.2, sill: 1.25, bench: 0.5, posts: [[-7.6, 5.4], [7.6, 5.4], [-8.6, -15.6]],
            beds: [[-7.5, 28.6], [7.5, 28.6], [-7.5, 26], [7.5, 26], [-7.5, 23.4], [7.5, 23.4], [-7.5, 20.8], [7.5, 20.8], [-7.5, 18.2], [7.5, 18.2], [-7.5, 15.6], [7.5, 15.6], [-4.4, 14.1]] },
+  // CROSSED OUT, chapter 5 (data/wardens-clerk.js): a corner of the pens on Tessaril. A row of cells, a yard over a drain, and an office.
+  // `row`: half its width · `cells`: how far down it each barred door is, both sides · `doors`: the five you look in at, [side, z]
+  clerk: { start: [0, 33.6, Math.PI], row: 6, cells: [32, 27.5, 23, 18.5, 14], doors: [[1, 32], [-1, 27.5], [1, 23], [-1, 18.5], [-1, 14]], shoes: 7, sera: [1, 14],
+           grates: [[-19, 3], [19, -1], [-6.5, -11.5]], duel: [0, -5], desk: [0, -25] },
   // down the inside of a broken warship: a spine under its ribs, holds torn open either side
   toll: { start: [0, 42, Math.PI], cores: [[-32, 23], [32, 4], [-32, -13], [31, -31]], walk: [[[0, -42], [0, -30], [-4, -20], [4, -8], [2, 2]], [[2, 2], [-4, 12], [0, 24], [0, 38]]] },
 };
@@ -103,6 +107,9 @@ export const RECUTS = {
       grade: { sat: 1.05, contrast: 1.08, shadow: 0xe8dcee, high: 0xfff0e0 },
       floor: { kind: 'flagstone', base: 0x5c5064, seed: 19 }, outer: 0x140e18, ambient: { kind: 'embers', color: 0xff9a50, count: 24 } },
     ground: { streets: [path([[0, 30], [0, 13]], 36, 3)] } },
+  // (the prison moon's own sky and rain, with this corner of it cut out of the rock)
+  'wardens-clerk': { arena: 84, perches: false, cover: false, look: { fogStart: 0.7, fogEnd: 3.2 },
+    ground: { puddles: 0.5, streets: [path([[0, 38], [0, 11], [0, -14]], 42, 4), path([[-19, 3], [0, -4], [19, -1]], 42, 3)] } },
   'wreckers-toll': { arena: 96, perches: false, ground: { streets: [path([...S.toll.walk[0], ...S.toll.walk[1].slice(1)], 48, 5)] } },
 };
 export const recutOf = L => (L && L.cut && RECUTS[L.cut]) || {};

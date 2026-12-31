@@ -16,27 +16,44 @@
 import * as THREE from 'three';
 import { shared, solids } from '../state.js';
 import { qualityLevel } from '../engine/quality.js';
+import { paper } from '../engine/paper.js';
+import { sendPicture } from '../engine/send.js';
+import { through } from '../engine/slowly.js';
 
 const css = (h, a = 1) => `rgba(${h >> 16 & 255},${h >> 8 & 255},${h & 255},${a})`;
 function rng(seed){ let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 >>> 0) % 100000) / 100000; }
 
-const arenas = { cv: null, tex: null };
-/* the sheet, painted for the arena as it stands. Its alpha is how much of the ground it covers. `sheet`: one of somebody's own to paint
-   on (the temple's rooms have one each: world/arenas/temple-link.js) instead of the arena's */
-export function paintGroundPlan(T, W, D, sheet = arenas){
-  const P = T.ground, full = qualityLevel() === 'high' ? 2048 : 1024, long = D > W * 2, N = long ? full / 2 : full, NZ = long ? full * 2 : full;   // (a long chase gets a long sheet)
-  if (!sheet.cv || sheet.cv.width !== N || sheet.cv.height !== NZ){
-    sheet.cv = document.createElement('canvas'); sheet.cv.width = N; sheet.cv.height = NZ;
-    if (sheet.tex) sheet.tex.dispose();
-    sheet.tex = new THREE.CanvasTexture(sheet.cv); sheet.tex.colorSpace = THREE.SRGBColorSpace; sheet.tex.anisotropy = 4;
+const sizeOf = (W, D) => { const full = qualityLevel() === 'high' ? 2048 : 1024; return D > W * 2 ? [full / 2, full * 2] : [full, full]; };   // (a long chase gets a long sheet)
+let cv = null, tex = null;
+/* the sheet, painted for the arena as it stands. Its alpha is how much of the ground it covers */
+export function paintGroundPlan(T, W, D){
+  const [N, NZ] = sizeOf(W, D);
+  if (!cv || cv.width !== N || cv.height !== NZ){
+    cv = document.createElement('canvas'); cv.width = N; cv.height = NZ;
+    if (tex) tex.dispose();
+    tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   }
-  const c = sheet.cv.getContext('2d'), R = rng(T.seed || 41), k = N / W, kz = D === W ? NZ / D : k;
+  shared.puddles = through(paint(cv.getContext('2d'), T, W, D));
+  tex.needsUpdate = true;
+  return tex;
+}
+/* a sheet of its own for a room that is built while you play (the temple's: world/arenas/temple-link.js), painted and sent to the card a piece
+   at a time: a generator (engine/slowly.js) that returns { tex, puddles } */
+export function* groundPlanSlowly(T, W, D){
+  const c = paper(...sizeOf(W, D)), it = paint(c, T, W, D); let r;
+  while (!(r = it.next()).done){ c.getImageData(0, 0, 1, 1); yield; }   // (asked for a dot, the browser paints what it was told so far, instead of all of it at the end)
+  return { tex: yield* sendPicture(c), puddles: r.value };
+}
+
+function* paint(c, T, W, D){
+  const P = T.ground, N = c.canvas.width, NZ = c.canvas.height, R = rng(T.seed || 41), k = N / W, kz = D === W ? NZ / D : k;
   const X = x => (x + W / 2) * k, Y = z => (z + D / 2) * kz;
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, N, NZ); c.fillStyle = css(P.drift, 0.02); c.fillRect(0, 0, N, NZ); if (kz === k) c.setTransform(1, 0, 0, NZ / D / k, 0, 0);   // (drawn square to the ground, squashed onto the sheet)
   c.lineCap = c.lineJoin = 'round';
   // a ragged blob: a circle whose edge wanders
   const blob = (x, y, rx, ry, rot = 0) => { const n = 14, ph = R() * 6; c.beginPath(); for (let i = 0; i <= n; i++){ const a = i / n * Math.PI * 2, f = 1 + 0.16 * Math.sin(a * 3 + ph) + 0.09 * Math.sin(a * 5 + ph * 2), u = Math.cos(a) * rx * f, v = Math.sin(a) * ry * f; c.lineTo(x + u * Math.cos(rot) - v * Math.sin(rot), y + u * Math.sin(rot) + v * Math.cos(rot)); } c.fill(); };
 
+  yield;
   // ---- the streets: overlapping worn patches along each line, then ruts ----
   for (const st of P.streets || []){
     const w = st[st.length - 1], pts = st.slice(0, -1).map(([x, z]) => [x * W / 2, z * D / 2]);
@@ -54,6 +71,7 @@ export function paintGroundPlan(T, W, D, sheet = arenas){
     }
   }
 
+  yield;
   // Tython's principal pilgrimage route is the worn remnant of a laid
   // processional road. Paint lost, irregular stone courses into the same
   // ground-plan texture; no hard geometry, path/collision or extra map.
@@ -83,6 +101,7 @@ export function paintGroundPlan(T, W, D, sheet = arenas){
     }
   }
 
+  yield;
   // ---- the plaza ----
   if (P.plaza){
     const p = P.plaza, x = X(p.at[0]), y = Y(p.at[1]);
@@ -105,6 +124,7 @@ export function paintGroundPlan(T, W, D, sheet = arenas){
     c.fillStyle = css(P.drift, 0.5); for (let i = 0; i < 16; i++){ const a = R() * 6.28, q = r * (0.5 + R() * 0.6) * k, s = (0.4 + R() * 1.1) * k; blob(x + Math.cos(a) * q, y + Math.sin(a) * q, s * 1.7, s * 0.6, P.wind ?? 0.4); }   // sand blown over it
   }
 
+  yield;
   // ---- a laid way, straight up the map: big slabs between two courses of tile ----
   if (P.way){
     const w = P.way, half = w.w / 2, z0 = w.z0 * D / 2, z1 = w.z1 * D / 2, n = Math.round((z1 - z0) / 2.4), d = (z1 - z0) / n;
@@ -116,14 +136,15 @@ export function paintGroundPlan(T, W, D, sheet = arenas){
     }
   }
   // ---- standing water: dark round the rim, the sky lying in it in flat streaks ----
-  shared.puddles = [];
+  const puddles = [];
   if (P.puddles) for (let i = 0; i < P.puddles.n; i++){
     const x = (R() - 0.5) * W * 0.94, z = (R() - 0.5) * D * 0.94, s = 0.7 + R() * 2.2;
-    shared.puddles.push({ x, z, rx: s * 1.5, rz: s * 0.8 });   // (a boot in one splashes: world/matter.js)
+    puddles.push({ x, z, rx: s * 1.5, rz: s * 0.8 });   // (a boot in one splashes: world/matter.js)
     c.fillStyle = css(P.foot, 0.4); blob(X(x), Y(z), s * 1.7 * k, s * 0.95 * kz); c.fillStyle = css(P.puddles.color, 0.72); blob(X(x), Y(z), s * 1.5 * k, s * 0.8 * kz);
     c.fillStyle = css(P.puddles.lit, 0.5); for (let q = 0; q < 3; q++) blob(X(x + (R() - 0.5) * s), Y(z + (q - 1) * s * 0.35), s * (0.4 + R() * 0.4) * k, 0.07 * kz * (1 + R()));
   }
 
+  yield;
   // ---- the footings: a dark skirt round everything on the floor, sand banked on the windward side ----
   const wx = Math.cos(P.wind ?? 0.4), wz = Math.sin(P.wind ?? 0.4);
   const on = solids.filter(s => !s.mound && !((s.y0 || 0) > 0.4) && s.h > 0.5);
@@ -134,6 +155,7 @@ export function paintGroundPlan(T, W, D, sheet = arenas){
       else { c.beginPath(); c.arc(X(s.x), Y(s.z), (s.r + grow) * k, 0, 7); c.fill(); }
     }
   }
+  yield;
   for (const s of on){
     const hx = s.box ? s.hx : s.r, hz = s.box ? s.hz : s.r;
     if (Math.max(hx, hz) < 0.4 || Math.max(hx, hz) > 12) continue;
@@ -145,8 +167,8 @@ export function paintGroundPlan(T, W, D, sheet = arenas){
       blob(X(px), Y(pz), (side ? q : q * 1.8) * k, (side ? q * 1.8 : q) * k);
     }
   }
+  yield;
   // ---- pools of light, in flat steps ----
   for (const p of shared.groundPools || []) for (const f of [1, 0.72, 0.44]){ c.fillStyle = css(p.color, p.a * 0.42); blob(X(p.x), Y(p.z), p.r * f * k, p.r * f * kz); }
-  sheet.tex.needsUpdate = true;
-  return sheet.tex;
+  return puddles;
 }

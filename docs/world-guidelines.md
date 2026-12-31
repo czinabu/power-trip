@@ -283,6 +283,9 @@ A single frame that takes 60 ms is felt more than a whole fight that runs a litt
   shape, not normalized). Windows then builds that program again the first time it draws, ready or not. Bone numbers are taken care of
   (engine/bone-numbers.js), and `npm run smoke:links` checks this and the rule above.
 - **A big shape goes to the card in slices** (`sendSlowly`, engine/send.js), and bodies share their corners (engine/weld.js), so there is less to send.
+- **A picture painted for something that turns up during play is drawn on `paper()`** (engine/paper.js), not on an ordinary canvas. The card paints that
+  one itself, and Windows has to read it back before it can go on anything: 55 ms for 2048 x 2048. A big one goes over in strips (`sendPicture`,
+  engine/send.js).
 - **Sounds are written by a thread of their own** (audio/writers.js, audio/writer-thread.js).
 - **What is slow the first time is practised.** Code runs several times slower until it has run a few times: the first swing and the first cut of a
   fight are rehearsed behind the loading screen (engine/rehearse.js).

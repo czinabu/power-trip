@@ -11,7 +11,7 @@ import { DRESS,dressKind } from './dress.js';
 import { setSurfaces } from './surface.js';
 import { themeFor } from '../data/worlds.js';
 import { compileFor } from '../engine/renderer.js';
-import { sendSlowly } from '../engine/send.js';
+import { sendSlowly,sendPictures } from '../engine/send.js';
 
 const jobs=new Map(), BAKE_CORNERS=12000;
 const swap=(a,b)=>{a.length=0;a.push(...b);};
@@ -71,10 +71,10 @@ function lotsFor(raw,root,origin){
   return lots;
 }
 /* All of a room goes to the graphics card before its gate opens: its programs are asked for, then its shapes sent a few
-   at a time. Left to the room's first sight, that was 20 to 30 MB in one frame. */
+   at a time and its signs one by one. Left to the room's first sight, that was 20 to 30 MB in one frame. */
 function* toCard(roots){
   for(const o of roots){compileFor(o,false);yield;}
-  for(const o of roots)yield* sendSlowly(o);
+  for(const o of roots){yield* sendSlowly(o);yield* sendPictures(o);}
 }
 export const ready=owner=>!owner.detailReleased&&!jobs.has(owner);
 export function acquire(owner,makeRaw=owner.makeRaw){

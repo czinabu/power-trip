@@ -46,6 +46,11 @@ for (const hero of HEROES){
       for (const h of ['jedi', 'mando', 'trooper']){ localStorage.setItem('sw_camp_' + h, '1'); localStorage.setItem('sw_trained_' + h, '1'); }
     } catch(e){}
     Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };
+    // (pictures sent in play from a canvas that the graphics card painted itself: checked after the walk round the rooms)
+    const P = WebGL2RenderingContext.prototype, slow = window.__fromCard = [];
+    for (const k of ['texImage2D', 'texSubImage2D']){ const o = P[k]; P[k] = function(...a){
+      const s = a[a.length - 1]; if (s instanceof HTMLCanvasElement && s.width * s.height >= 65536 && window.GAME && GAME.G.mode === 'play' && document.getElementById('boot').hidden && s.getContext('2d')?.getContextAttributes().willReadFrequently === false) slow.push(s.width + ' x ' + s.height);
+      return o.apply(this, a); }; }
   });
   page.on('pageerror', e => errors.push('page error: ' + (e.stack || e.message)));
   page.on('console', m => { if (m.type() === 'error') errors.push('console error: ' + m.text()); });
@@ -137,6 +142,9 @@ for (const hero of HEROES){
     if (hubId === 'temple'){
       await travel('landing');
       for (const [from, to] of [['landing', 'council'], ['council', 'hall'], ['hall', 'archives'], ['archives', 'trophies'], ['trophies', 'council'], ['council', 'forge'], ['forge', 'training'], ['training', 'hall']]) await walk(from, to);
+      // the rooms are built while you walk: their floors and signs are painted in main memory (engine/paper.js), or Windows holds the picture up for each
+      const slow = await page.evaluate(() => window.__fromCard);
+      check(!slow.length, `${hero}: nothing painted for a room on the way has to be read back from the graphics card${slow.length ? ': ' + slow.join(', ') : ''}`);
     }
 
     // the COUNCIL TABLE: an arcade mission, and back

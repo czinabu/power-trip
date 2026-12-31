@@ -12,8 +12,9 @@ import { raiseRoom } from '../headroom.js';
 import { arenaKit } from './kit.js';
 import { solidsChanged } from '../collision.js';
 import { paintFloor } from '../paint.js';
-import { paintGroundPlan } from '../groundplan.js';
+import { groundPlanSlowly } from '../groundplan.js';
 import { qualityLevel } from '../../engine/quality.js';
+import { through } from '../../engine/slowly.js';
 import { toonGround, bakeArena } from '../ink.js';
 import { buildTempleHomeStatic, templeFolkReady, stepTempleFolkPreparation, setFolkRoomResident, cancelTempleFolkPreparation, templeFolkStats } from './tython-folk.js';
 import { remodelTythonSteps } from './tython-look.js';
@@ -28,23 +29,27 @@ import { withRoomBuild, installRoomRecords, detachRoomAutoSources, bakeForRoom, 
 const OPEN={hall:'e',training:'w'}, HEIGHT={hall:44,training:28}, APERTURE={hall:9.6,training:6.6}, DOOR_HEIGHT={hall:14,training:10};
 const FLOOR_ART=new Map();
 const stone=c=>new THREE.MeshStandardMaterial({color:c,roughness:.91,metalness:.04});
-function roomFloor(wing,R,T,group){
+function* roomFloor(wing,R,T,group){
   // Keep the original room's tile, authored ground plan and warm lamplight,
   // not a stretched 344m hall texture over the Training parquet.
   // Its picture is painted from where things stand, so the one from the last
-  // visit still holds while nothing has moved. Returns it when it is new.
+  // visit still holds while nothing has moved. A new one is painted and sent
+  // to the graphics card a piece at a time (a generator: engine/slowly.js).
   let A=FLOOR_ART.get(wing);
   const W=R.half*2, extent=W+6;
   if(!A){
-    A={map:paintFloor(T.floor),sheet:{cv:null,tex:null},plan:{key:'temple-link:'+wing,tex:{value:null},size:{value:new THREE.Vector2(W,W)},origin:{value:new THREE.Vector2(R.x,R.z)}}};
-    FLOOR_ART.set(wing,A);
+    A={map:paintFloor(T.floor),plan:{key:'temple-link:'+wing,tex:{value:null},size:{value:new THREE.Vector2(W,W)},origin:{value:new THREE.Vector2(R.x,R.z)}}};
+    FLOOR_ART.set(wing,A);yield;
   }
-  const stands=[qualityLevel(),...solids.map(s=>[s.x,s.z,s.r,s.hx,s.hz,s.h,s.y0,s.box,s.mound]),...(shared.groundPools||[]).map(p=>[p.x,p.z,p.r,p.a,p.color])].join(), fresh=A.T!==T||A.stands!==stands;
-  if(fresh){A.plan.tex.value=paintGroundPlan(T,W,W,A.sheet);A.T=T;A.stands=stands;A.puddles=shared.puddles;}else shared.puddles=A.puddles;
+  const stands=[qualityLevel(),...solids.map(s=>[s.x,s.z,s.r,s.hx,s.hz,s.h,s.y0,s.box,s.mound]),...(shared.groundPools||[]).map(p=>[p.x,p.z,p.r,p.a,p.color])].join();
+  if(A.T!==T||A.stands!==stands){
+    const {tex,puddles}=yield* groundPlanSlowly(T,W,W);
+    A.plan.tex.value?.dispose();A.plan.tex.value=tex;A.T=T;A.stands=stands;A.puddles=puddles;
+  }
+  shared.puddles=A.puddles;
   A.map.repeat.set(extent/9,extent/9);
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(extent,extent,8,8),toonGround(0xffffff,{map:A.map,surf:T.surf,plan:A.plan}));
   floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;floor.userData.noBake=true;floor.userData.passThrough=true;group.add(floor);
-  return fresh?A.plan.tex.value:null;
 }
 function roomBoundary(wing,R,T){
   const H=R.half+3, h=HEIGHT[wing], K=arenaKit(), p=T.pal;
@@ -114,7 +119,7 @@ export function buildLinkedTemple(L){
       const LP={...W.level,pal:T.pal,linkedRoom:true,linkedDoors:[OPEN[wing]],linkOrigin:{x:R.x,z:R.z},linkAppend:append,linkStage:stage};
       buildTythonArena(LP);stage('boundary',()=>roomBoundary(wing,R,T));
       if(!shared.auditBuild){stage('remodel',()=>remodel(LP,T));stage('raiseRoom',()=>raiseRoom(local,LP.layout));}
-      stage('roomFloor',()=>roomFloor(wing,R,T,local));
+      stage('roomFloor',()=>through(roomFloor(wing,R,T,local)));
     });
     installRoomRecords(room,records,R);
     local.position.set(R.x,0,R.z);local.updateMatrixWorld(true);append=true;

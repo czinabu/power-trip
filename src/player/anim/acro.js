@@ -11,10 +11,11 @@ import { player } from '../../state.js';
 import { DIM } from '../model/rig.js';
 import { ARMS, LEGS } from '../../data/acrobatics.js';
 import { saberPose, shiftToMid } from './saber.js';
-import { solveArmClear } from './ik.js';
+import { solveArmClear, slerpDir } from './ik.js';
 import { curve, at } from './curves.js';
 import { weightAt, turnClock } from './turning.js';
 import { dashStart, wrongFoot } from './dash-feet.js';
+import { weightStart } from './dash-weight.js';
 
 const TAU = Math.PI * 2, PIV = 1.17;   // the middle of him, over his feet in the body's own space: what he turns about
 const BOOT = 0.09, TOES = 0.5;         // his ankle over the floor in a planted boot · the toes' point off the ground
@@ -130,6 +131,7 @@ export function acroLegs(R, fl, p){
     if (player.flip === fl){
       if (fl.swap === undefined && wrongFoot(R, fl, bootPlan(M))){ fl.swap = true; M = moveOf(fl); }   // (out of a run, off whichever foot is on the floor)
       dashStart(R, fl, bootPlan(M));
+      if (fl.wall) weightStart(fl);   // (off a wall: anim/wall-push.js)
     }
     const l = R.legL, r = R.legR, from = [l.hip.rotation.x, l.knee.rotation.x, r.hip.rotation.x, r.knee.rotation.x, -l.hip.rotation.z, r.hip.rotation.z];
     fl._legs = from.map((v, i) => curve([0, ...M.legs.map(k => k.u)], [v, ...M.legs.map(k => k.l[i])]));
@@ -142,6 +144,23 @@ export function acroLegs(R, fl, p){
 /* ---------------- the arms ---------------- */
 const F = ['h', 'b', 'rb', 'p', 'o', 'op'], _hb = new THREE.Vector3();
 const pose = { hand: new THREE.Vector3(), blade: new THREE.Vector3(), pole: new THREE.Vector3(), off: { hand: new THREE.Vector3(), pole: new THREE.Vector3(), sway: 0 }, offBlade: new THREE.Vector3(), two: false, palm: 0, twist: 0, lean: 0, mixed: true };
+/* A BLADE GOES ROUND, NOT THROUGH: a straight line from one way it points to a way nearly opposite does all of its turning in the middle
+   frame (Juyo's came out of the guard and lay behind him one frame later). Two keys further apart than WIDE are given the arc between
+   them, setting off softly out of the first hold and coming softly into the last; one turned right about goes round by his weapon side */
+const WIDE = 0.6;
+function arcs(u, v){
+  const U = [u[0]], W = [v[0]], n = v.length;
+  for (let i = 1; i < n; i++){
+    const a = v[i - 1].clone().normalize(), b = v[i].clone().normalize(), ang = a.angleTo(b), N = Math.ceil(ang / WIDE), far = smooth((ang - 1.9) / 0.9) * 0.9;
+    for (let j = 1; j < N; j++){
+      const t = j / N, k = i === 1 ? Math.pow(t, 1.5) : i === n - 1 ? 1 - Math.pow(1 - t, 1.5) : t, d = slerpDir(a, b, k, new THREE.Vector3());
+      if (far) d.x += far * Math.sin(Math.PI * k);
+      U.push(u[i - 1] + (u[i] - u[i - 1]) * t); W.push(d.normalize());
+    }
+    U.push(u[i]); W.push(b);
+  }
+  return ['x', 'y', 'z'].map(q => curve(U, W.map(d => d[q])));
+}
 // a curve for every number of the arms' keys, from where the hands and the blades are now
 function armCurves(M){
   const S = saberPose, u = [0, ...M.arms.map(k => Math.min(k.u + LATE.hand, 0.985))], C = {};
@@ -152,7 +171,7 @@ function armCurves(M){
   const first = M.arms.find(k => k.a.o); if (S.two > 0.5 && first) o = first.a.o;   // (off the hilt: straight to where it is wanted)
   rows.o.push(o); rows.op.push(op);
   for (const { a } of M.arms){ if (a.o){ o = a.o; op = a.op; } rows.h.push(a.h); rows.b.push(a.b); rows.rb.push(a.rb); rows.p.push(a.p); rows.o.push(o); rows.op.push(op); }
-  for (const f of F) C[f] = ['x', 'y', 'z'].map(q => curve(f === 'b' || f === 'rb' ? ub : u, rows[f].map(v => v[q])));
+  for (const f of F) C[f] = f === 'b' || f === 'rb' ? arcs(ub, rows[f]) : ['x', 'y', 'z'].map(q => curve(u, rows[f].map(v => v[q])));
   C.two = curve(u, [S.two, ...M.arms.map(k => k.a.two)]); C.palm = curve(u, [S.palm, ...M.arms.map(k => k.a.palm)]);
   return C;
 }
@@ -214,12 +233,20 @@ function touch(dt, F, low, hips){
   return low - (F.e + (F.v0 + TOUCH.w * F.e) * F.t) * Math.exp(-TOUCH.w * F.t);
 }
 
+/* STILL TURNING FROM THE JUMP BEFORE (Ataru's and Juyo's take a whole turn in the air): a body in the air can't stop that or go back. What
+   is left of it goes on about his own length under the next move, at the speed it had, and runs out. `e`: how far it has still to go */
+function twistLeft(T, dt){
+  if (!T.w) T.w = Math.max(8, Math.abs(T.v) / Math.max(0.05, Math.abs(T.e)));
+  const k = Math.exp(-T.w * dt), j = (T.v + T.w * T.e) * dt;
+  T.v = (T.v - j * T.w) * k; return (T.e = (T.e + j) * k);
+}
+
 /* The body at p of its move, turned about its middle and set down where the floor lets it. `lowest(R, vis)` is how far the
    lowest part of him is over his boots' level (anim/agility.js). */
 export function acroBody(dt, vis, R, fl, p, lowest){
   const M = moveOf(fl), g = c => val(M, c, p);
   const pitch = g('pitch'), somer = g('somer') * TAU;
-  _q.identity(); turn(X, pitch); turn(Z, g('bank')); turn(X, somer); turn(Z, g('roll') * TAU); turn(Y, -g('spin') * TAU);
+  _q.identity(); turn(X, pitch); turn(Z, g('bank')); turn(X, somer); turn(Z, g('roll') * TAU); turn(Y, -g('spin') * TAU + (fl.twist ? twistLeft(fl.twist, dt) : 0));
   vis.quaternion.copy(_q);
   _v.set(0, 1, 0).applyQuaternion(_q); const up = _v.y;
   _v.set(0, 0, 1).applyQuaternion(_q); fl.ry = up > 0.3 ? Math.atan2(_v.x, _v.z) : 0;   // (the way he faces if it is cut short: settleYaw)

@@ -201,7 +201,7 @@ export function ankle(f, q, out){
 /* thigh and shin from the hip joint to `v` (hip space, rig units), the knee pointing as near as it can to `way` (a turn about
    up from straight ahead). Fills the hip's turn, returns the knee's bend */
 const _a1 = new THREE.Vector3(), _a2 = new THREE.Vector3(), _a3 = new THREE.Vector3(), _b1 = new THREE.Matrix4(), _b2 = new THREE.Matrix4();
-function legTo(v, way, hip, foot){
+export function legTo(v, way, hip, foot){
   const a = DIM.thigh, b = DIM.shin, D = softReach(clamp(v.length(), 0.2, 9), a + b), bend = Math.PI - Math.acos(clamp((a * a + b * b - D * D) / (2 * a * b), -1, 1));
   // the leg bent so, hanging: its line from hip to ankle and the knee's axis, and the same two where they have to be
   _a1.set(0, -a - b * Math.cos(bend), -b * Math.sin(bend)).normalize(); _a3.copy(X); _b1.makeBasis(_a1, _a2.crossVectors(_a3, _a1), _a3).transpose();

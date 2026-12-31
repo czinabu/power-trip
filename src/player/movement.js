@@ -47,7 +47,7 @@ function turnTo(dx, dz){
 // the face of a tall wall close in front of the body, looked at squarely (the backflip off it), or null
 function facedWall(pp){
   const n = wallBeside(pp, MOVE.wallKickReach), f = fwd();
-  return n && -(n.x * f.x + n.z * f.z) > MOVE.wallKickFacing ? V3(n.x, 0, n.z) : null;
+  return n && -(n.x * f.x + n.z * f.z) > MOVE.wallKickFacing ? n : null;
 }
 // drop the part of the momentum that drives into a surface with outward normal (nx, nz): a wall kick leaves the wall
 function offWall(nx, nz){
@@ -198,13 +198,14 @@ export function doJump(){
     player.vel.addScaledVector(wn, 13);          // launch away from the surface
     player.airLeft = CFG.player.airJumps;        // refresh air options so you can chain kicks
     player.doubleJumped = false;
+    const face = pp0.x*wn.x + pp0.z*wn.z - (player.wallRun ? player.wallRun.d ?? MOVE.wallRunHug : wn.d), both = !player.wallRun;   // (where the wall is, for his boots: anim/wall-push.js)
     player.wallRun = null; player.wallRunUsed = false;   // a kick can carry onto the opposite wall for another run
     // FLIP off the wall — kick into a backward somersault facing the way you're looking (push-off direction)
     const spin = (wn.x * fwd().z - wn.z * fwd().x) >= 0 ? 1 : -1;
     const facingWall = (-wn.x) * fwd().x + (-wn.z) * fwd().z;   // >0 = looking INTO the wall → backflip away
     // looking at the wall → flip backward off it; looking away → forward handspring off it
     const wd = facingWall > 0 ? 'back' : 'fwd';
-    launchFlip({ ...flipStyle('wall', wd), t: 0, dur: 0.66, side: spin }, wd);
+    launchFlip({ ...flipStyle('wall', wd), t: 0, dur: 0.66, side: spin, wall: { x: wn.x, z: wn.z, at: face, both } }, wd);
     const pp = playerPos();
     wallFx(V3(pp.x - wn.x*0.6, pp.y + 0.6, pp.z - wn.z*0.6), wn.x, wn.z);
     sfx(420, 0.12, 'square', 0.06, 900); S.dash();

@@ -16,6 +16,7 @@ export function weightStart(fl){
   const g = player.group.position, o = player._dashW, f0 = C.hang, P = player._stood, near = P && Math.hypot(g.x - P.x, g.z - P.z) < 1.2, x = near ? P.x : g.x, z = near ? P.z : g.z;
   const sx = o ? o.ox : 0, sz = o ? o.oz : 0;
   player._dashW = { t: 0, tau: fl.far ? C.dash : C.step, x: x + sx / f0, z: z + sz / f0, ox: sx, oz: sz, px: 0, pz: 0, vx: o ? o.vx : near ? P.vx : 0, vz: o ? o.vz : near ? P.vz : 0, lx: x + sx, lz: z + sz,
+    n: fl.wall || null,   // (kicked off a wall it is only the way out from it that is new: along it he goes on as he ran)
     a: o ? o.a : 0, av: o ? o.av : 0, b: o ? o.b : 0, bv: o ? o.bv : 0, on: false, x1: 0, z1: 0, h1: 0, h2: 0, still: 0 };
 }
 
@@ -34,6 +35,7 @@ export function dashWeight(dt, R, vis){
   W.t += dt;
   const f = C.hang * Math.exp(-((W.t / W.tau) ** 2));
   W.ox = -(g.x - W.x) * f; W.oz = -(g.z - W.z) * f;
+  if (W.n){ const o = W.ox * W.n.x + W.oz * W.n.z; W.ox = W.n.x * o; W.oz = W.n.z * o; }
   const far = Math.hypot(W.ox, W.oz); if (far > C.most){ W.ox *= C.most / far; W.oz *= C.most / far; }
   // how he is seen to move, and the push that takes: his trunk is left behind by it and comes after
   if (dt > 0){

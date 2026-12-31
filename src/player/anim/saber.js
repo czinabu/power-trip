@@ -1354,6 +1354,7 @@ function dualSwing(A, k, style, sw, held){
 }
 
 const REV_ALONG = 0.12;   // the most the reverse blade may point on along the forearm (dot of blade and elbow → wrist)
+const REV_KEEP = 0.35;    // out of a cut: how much the side of the arm it stood out on a frame ago counts
 const _dn = new THREE.Vector3(), _el = new THREE.Vector3(), _wr = new THREE.Vector3(), _fa = new THREE.Vector3(), _mi = new THREE.Matrix4();
 function reverseWrist(R, d, rev, arm = R.armR, side = 1){
   R.chest.updateWorldMatrix(true, false);
@@ -1363,8 +1364,9 @@ function reverseWrist(R, d, rev, arm = R.armR, side = 1){
   const f = _fa.subVectors(_wr, _el);
   if (f.lengthSq() < 1e-6) return false;
   f.normalize();
-  const along = d.dot(f);
-  if (along <= REV_ALONG) return false;
+  const along = d.dot(f), was = arm.wr.userData._revOut || (arm.wr.userData._revOut = { t: -1e9, now: new THREE.Vector3(), last: new THREE.Vector3() }), t = poseNow();
+  if (was.t !== t){ if (t - was.t < 100) was.last.copy(was.now); else was.last.set(0, 0, 0); was.t = t; was.now.set(0, 0, 0); }   // (the side it stood out on a frame ago)
+  if (along <= REV_ALONG){ was.now.copy(d).addScaledVector(f, -along); return false; }
   d.addScaledVector(f, -(along - REV_ALONG) * rev);
   /* IN A CUT the blade goes from trailing the fist to leading it, and by the short way it would pass dead along the
      forearm: with that taken off it flicked from one side of the arm to the other in a frame. What is taken off is
@@ -1373,9 +1375,12 @@ function reverseWrist(R, d, rev, arm = R.armR, side = 1){
     _dn.set(side * 0.35, -1.07, 0.1); _dn.addScaledVector(f, -_dn.dot(f)).normalize();
     d.addScaledVector(_dn, (along - REV_ALONG) * rev * saberPose.roll);
   }
+  /* OUT OF A CUT too (a blade let down off the shoulder as he lands and runs on): with next to nothing left to stand out by, it keeps to
+     the side of the arm it was on, and goes round to the other as that one grows, not from the one to the other in a frame */
+  else if (was.last.lengthSq() > 1e-4){ _dn.copy(was.last).addScaledVector(f, -was.last.dot(f)); if (_dn.lengthSq() > 1e-4) d.addScaledVector(_dn.normalize(), REV_KEEP * rev); }
   // a blade asked to point dead along the forearm has no side left to stand out on: hook it out to the weapon side
   if (d.lengthSq() < 0.04){ d.set(side, -0.2, 0.3); d.addScaledVector(f, -d.dot(f)); }
-  d.normalize();
+  d.normalize(); was.now.copy(d).addScaledVector(f, -d.dot(f));
   return true;
 }
 

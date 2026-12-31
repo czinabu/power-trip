@@ -24,7 +24,7 @@ import { animatePlayer, animMemo } from './animation.js';
 import { saberPose, saberMemo } from './anim/saber.js';
 import { gunMemo } from './anim/guns.js';
 import { easeMemo } from './anim/ease.js';
-import { clearHeldBlades } from './anim/bladeclear.js';
+import { lastBlades } from './anim/bladeclear.js';
 import { syncOffSaber, applySaberGrip, setSaberStaff, setSaberDual } from './model/weapons.js';
 import { STANCES } from '../data/stances.js';
 import { isStaff, isDual } from '../data/forms.js';
@@ -128,7 +128,7 @@ export function poseStandIn(S, dt, moving){
     const st = stance(), pp = player.group.position;
     animatePlayer(dt, pp, st, fwd(), rightV(), moving);
     syncOffSaber(player, G.hero === 'jedi');   // Jar'Kai's second saber keeps in step with the first
-    clearHeldBlades(player.rig);
+    lastBlades(player.rig, dt);
   });
 }
 

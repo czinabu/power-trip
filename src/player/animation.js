@@ -62,7 +62,7 @@ import { stepHandoffs, handoffReset } from './anim/handoff.js';
 import { inertiaReset, inertiaApply } from './anim/inertia.js';
 import { driveReset, driveApply } from './anim/drive.js';
 import { isBlow, poseBlow } from './anim/blows.js';
-import { clearHeldBlades, holdOn } from './anim/bladeclear.js';
+import { clearHeldBlades, holdOn, carryOff } from './anim/bladeclear.js';
 import { armClear, armClearOff } from './anim/armclear.js';
 import { stepCloth } from './model/cloth.js';
 import { blink, gripHands, express } from './model/life.js';
@@ -76,6 +76,7 @@ import { stepPalms, palmHips, palmLegs, posePalms, palmGrip, unarmedCalm, gather
 import { acroOff, acroSettle, acroSettleOff } from './anim/acro.js';
 import { dashFeet, dashOff, runningOn } from './anim/dash-feet.js';
 import { dashWeight, weightOff } from './anim/dash-weight.js';
+import { wallPush, wallPushOff } from './anim/wall-push.js';
 import { glideCatch, glideCatchOff } from './anim/glide-catch.js';
 import { stepActing, actOff, actOn } from './anim/acting.js';
 import { headTravelOff, headTravelOn } from './anim/head-travel.js';
@@ -101,9 +102,11 @@ function wholePose(dt, pp, st, f, r, moving){
   gunWeightOff();   // the last shot's kick, for the same reason as the turn lead (anim/gun-weight.js)
   actOff(R);   // the line he was acting out, off first like the rest (anim/acting.js)
   turnLead(R, 0, 0);   // last frame's turn lead off first: it went on after the blend, and with it still on, the blend can't tell the torso is its own and would leave itself baked in
+  wallPushOff(R);   // the boots from the wall he kicked off (anim/wall-push.js)
   glideCatchOff(R, vis);   // the give of a glide's catch (anim/glide-catch.js)
   acroSettleOff(vis);   // his height back from the first steps out of a leap or a dash (anim/acro.js)
   inertiaReset();   // every joint back as the pose left it, before the pose damps from it (anim/inertia.js)
+  carryOff();   // ...the hilt as the pose laid it in the hand (anim/bladeclear.js)
   dashOff(R, vis);   // ...the boots of a step or a dash, the legs back to its keys (anim/dash-feet.js)
   weightOff(R, vis);   // ...and his body to where he is (anim/dash-weight.js)
   castOff(R);   // the trunk's share of a Force power (anim/cast.js): it went on before the blend, so it comes off after it (the other way round the blend no longer knows the joint as its own, and what it had turned it by stays in the pose for good)
@@ -154,7 +157,7 @@ function wholePose(dt, pp, st, f, r, moving){
   saluteHeld(R, true);   // ...but a salute's hilt still points where it did, whatever that did to the wrist
   holdOn(R);   // ...and the second hand on the hilt again, where the blend has left it (anim/saber.js secondHand)
   mandoLegJoin(dt, R);   // ...and the Mandalorian's legs, handed back to the stride (anim/mando-motion.js)
-  if (!isGunner()){ acroSettle(dt, R, vis); glideCatch(dt, R, vis); }   // (...and his weight coming down on the glide as it catches him: anim/glide-catch.js)
+  if (!isGunner()){ acroSettle(dt, R, vis); wallPush(dt, R, vis); glideCatch(dt, R, vis); }   // (...and his weight coming down on the glide as it catches him: anim/glide-catch.js)
   // TURNING the eyes go first, the shoulders follow, the hips come round last: the turn's speed leads the head and the
   // chest round ahead of the body (less with a gun up, so the sights stay near the reticle)
   const tw = wrapAngle(player.faceYaw - (player._lastFace ?? player.faceYaw)); player._lastFace = player.faceYaw;

@@ -350,7 +350,12 @@ export function jediAgilityPost(dt, dr, vis, R, ctx){
   if (!player.grounded && player._agiGrounded && player.vy > 5 && !player.flip && !player.gliding && !player.slamming && A.jump.spin)
     player._airSpin = { t: 0, dur: 0.56, side: player.moveVel.x * Math.cos(G.yaw) - player.moveVel.z * Math.sin(G.yaw) > 0 ? -1 : 1 };
   player._agiGrounded = player.grounded;
-  if (player._airSpin && (player.flip || player.slamming || player.grounded)){ settleYaw(vis, player._airSpin.ry); player._airSpin = null; }   // (cut short: no snap back)
+  if (player._airSpin && (player.flip || player.slamming || player.grounded)){   // (cut short: no snap back. A second jump or a kick off a wall takes the turn along and finishes it: anim/acro.js)
+    const sp = player._airSpin, all = TAU * A.jump.spin * sp.side, p = clamp(sp.t / sp.dur, 0, 1);
+    if (player.flip && player.flip.acro && !player.slamming) player.flip.twist = { e: (sp.ry || 0) - all, v: Math.PI / 2 * Math.sin(Math.PI * p) * all / sp.dur, w: 0 };
+    else settleYaw(vis, sp.ry);
+    player._airSpin = null;
+  }
   if (player.flip && (!player.slamming || player.flip.rush)){ flipBody(dt, vis, player.flip); if (player.flip && player.flip.legs !== 'kneeslide') offFloor(R, vis); }
   else if (player._stage) (player._stage.light ? acroTrunk(R, player._stage, player._stage.p) : acroBody(dt, vis, R, player._stage, player._stage.p, lowest));
   else if (player._airSpin){

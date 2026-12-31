@@ -100,3 +100,10 @@ def strip(body, cut, rnd, side, size=SIZE, cols=COLS, off=.011):
     E1 = np.unique(np.sort(edges(Q), 1), axis=0); E2 = np.r_[Q[:, [0, 2]], Q[:, [1, 3]]]; B = np.r_[np.stack([idx[:-2], idx[1:-1], idx[2:]], -1).reshape(-1, 3), np.stack([idx[:, :-2], idx[:, 1:-1], idx[:, 2:]], -1).reshape(-1, 3)]; ln = lambda E: np.linalg.norm(P0[E[:, 1]] - P0[E[:, 0]], axis=1)
     th = np.full((len(P), 5), -1.); th[:, 0] = off; th[:, 1 if side > 0 else 2] = .013; th[z < 1.08, 3:] = .016
     return dict(name='strip' + ('L' if side > 0 else 'R'), P=P, Q=Q, area=a_, rho=WOOL['rho'], stiff=WOOL['stiff'], E=np.r_[E1, E2], L=np.r_[ln(E1), ln(E2)], EA=np.r_[np.full(len(E1), WOOL['thread']), np.full(len(E2), WOOL['shear'])], B=B, BL=np.c_[ln(B[:, :2]), ln(B[:, 1:])], home=home, leash=leash, W=W, thick=th, shape=(R_, C), close=close(z), own=np.zeros(len(P), int))
+def ends(p, half, top=1.15):
+    """a strip from the belt down, as it is worn under armour: what hangs before him and what hangs behind, each a piece by itself whose upper end is under the sash"""
+    R, C = p['shape']; G = p['P'].reshape(R, C, 3); out = []
+    for name, on in (('Before', G[..., 1].mean(1) < 0), ('Behind', G[..., 1].mean(1) >= 0)):
+        rows = np.flatnonzero(on & (G[..., 2].max(1) < top)); assert (np.diff(rows) == 1).all(); keep = (rows[:, None] * C + np.arange(C)).ravel(); new = np.full(R * C, -1); new[keep] = np.arange(len(keep)); E, B, Q = ((new[p[k]] >= 0).all(1) for k in 'EBQ')
+        out.append(dict(p, name=p['name'] + name, low=True, half=half, shape=(len(rows), C), Q=new[p['Q'][Q]], E=new[p['E'][E]], L=p['L'][E], EA=p['EA'][E], B=new[p['B'][B]], BL=p['BL'][B], **{k: p[k][keep] for k in ('P', 'area', 'home', 'leash', 'W', 'thick', 'close', 'own')}))
+    return out

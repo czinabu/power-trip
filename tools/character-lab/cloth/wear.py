@@ -13,9 +13,9 @@ LEE = .3             # with nothing to hold it down, his shirt would stand off h
 CALM = 1.            # how soon a swing dies away (a share a second), as his hips see it
 class Wardrobe:
     def __init__(s, cut, body, dressed, style='strips'):
-        """style: what goes over the tunic: the two `strips`, or for the `plain` one a leather strap over one shoulder; `bare`: nothing (the armours go on it)"""
+        """style: what goes over the tunic: the two `strips`, or for the `plain` one a leather strap over one shoulder; `ends`: the strips from the belt down (armour goes on above it); `bare`: nothing"""
         s.style = style; s.body = Body(body, dressed); s.cut = np.load(cut); r = s.r = s.body.r; trunk = s.body.G[:, 1:3].sum(1) < .3; s.rnd = Round(s.body.P[trunk], .96, 1.30)
-        s.tunic = tunic(s.body, s.cut, s.rnd); e = edges(s.cut['Q']); s.mesh = float(np.linalg.norm(s.cut['P'][e[:, 1]] - s.cut['P'][e[:, 0]], axis=1).mean()); fine = s.mesh < .021; s.strips = [strip(s.body, s.cut, s.rnd, k, size=SIZE if fine else s.mesh, cols=COLS if fine else 5) for k in (1, -1)] if style == 'strips' else [strap(s.body, s.cut, s.rnd)] if style == 'plain' else [];          # (mesh: how wide its squares are)
+        s.tunic = tunic(s.body, s.cut, s.rnd); e = edges(s.cut['Q']); s.mesh = float(np.linalg.norm(s.cut['P'][e[:, 1]] - s.cut['P'][e[:, 0]], axis=1).mean()); fine = s.mesh < .021; s.strips = [strip(s.body, s.cut, s.rnd, k, size=SIZE if fine else s.mesh, cols=COLS if fine else 5) for k in (1, -1)] if style in ('strips', 'ends') else [strap(s.body, s.cut, s.rnd)] if style == 'plain' else []; s.strips = [q for h, p in enumerate(s.strips) for q in ends(p, h)] if style == 'ends' else s.strips;          # (mesh: how wide its squares are)
         if style != 'strips': s.tunic['air'] = np.where(~s.tunic['sleeve'] & (s.tunic['P'][:, 2] > OBI[0]), LEE, 1.)
         s.pieces = [s.tunic, *s.strips]; s.layers = [(i + 1, 0, .0075) for i in range(len(s.strips))]; s.lay()
         home = np.concatenate([p['home'][np.abs(p['home'][:, 2] - 1.12) < .10] for p in s.pieces]); home = home[np.hypot(home[:, 0], home[:, 1]) < .22]; P, Q, R = sash(s.body, s.rnd, home, room=SNUG[2] - SNUG[1]); s.sash = dict(name='sash', P=P, Q=Q, W=tied(P, s.body.skin, soft=.05), R=R)
@@ -31,7 +31,7 @@ class Wardrobe:
         t = s.tunic; half, share = halves(t['P'], t['Q']); part = np.where(share > .5, half, 2); H, S_ = [half], [share]; E, L = struts(t['P'], t['P'][:, 2] < OBI[0] - .004, part); s.brace(t, E, L)
         for p in s.strips:
             if p.get('hangs') is False: H.append(np.zeros(len(p['P']), int)); S_.append(np.zeros(len(p['P'])))          # (a strap ends at the belt)
-        for p, h in zip([p for p in s.strips if p.get('hangs', True)], (0, 1)):          # (the strips are lined: they neither fold up nor roll in from their edges)
+        for h, p in ((p.get('half', i), p) for i, p in enumerate(p for p in s.strips if p.get('hangs', True))):          # (the strips are lined: they neither fold up nor roll in from their edges)
             R, C = p['shape']; P = p['P']; H.append(np.full(len(P), h)); S_.append((P[:, 1] < 0) * (P[:, 2] < OBI[0]) * 1.); i = np.arange(R * C).reshape(R, C); m = C // 2; u = max(int(round(.10 / np.linalg.norm(np.diff(P.reshape(R, C, 3)[:, m], axis=0), axis=1).mean())), 2)
             for a, b, k in ((i[:-u], i[u:], .86), (i[:, 0], i[:, -1], .95), (i[:, 0], i[:, m], .95), (i[:, m], i[:, -1], .95), (i[:-u, 0], i[u:, -1], .93), (i[:-u, -1], i[u:, 0], .93)): E = np.stack([a, b], -1).reshape(-1, 2); q = P[E]; E = E[(q[..., 2] < OBI[0] + .02).all(1) & (np.sign(q[..., 1]).sum(1) != 0)]; s.brace(p, E, -k * np.linalg.norm(P[E[:, 1]] - P[E[:, 0]], axis=1))
         for p, g in zip(s.pieces, S_): p['leash'] = np.where(p['P'][:, 2] < OBI[0] - .01, nearness(p['P'], g, p is not t), p['leash'])

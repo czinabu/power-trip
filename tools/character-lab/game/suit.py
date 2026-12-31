@@ -1,8 +1,10 @@
 """A SET OF CLOTHES (a folder of cloth/live.py) as the game's files hold it: what live.c needs, where its points are drawn, and how they hang on him in the modelling pose, so that he can put them on in
-whatever pose he is (live.c begin). F: the file it goes into (arrays.py); k: how long a unit of the game is (m); J: his joints, as the file has them."""
+whatever pose he is (live.c begin). F: the file it goes into (arrays.py); k: how long a unit of the game is (m); J: his joints, as the file has them.
+And what does not hang on him but goes with his joints whole, plates and leather: hard()."""
 import os, sys, json, numpy as np; H = os.path.dirname(os.path.abspath(__file__)); [sys.path.insert(0, os.path.join(H, '..', d)) for d in ('motion', 'dress', 'cloth')]
 from arrays import shares
 from pack import Yv
+from rig_c import four
 SOFT = dict(Cx=4e-5, Lsp=4e-5, Lhp=4e-5, Lp0=4e-5, Llg=4e-5, Lll=4e-5, Lwd=1e-6, Ln0=2e-5, Lsw=2e-5, Lhw=2e-5, Llw=2e-5, Lwb=2e-5, Llu=2e-5, Llf=2e-5, Lcleash=4e-6)
 def turned(q): w, x, y, z = np.moveaxis(np.asarray(q, float), -1, 0); return np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), 2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x), 2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)], -1).reshape(*np.shape(q)[:-1], 3, 3)
 def suit(F, folder, k, J):
@@ -17,3 +19,7 @@ def suit(F, folder, k, J):
     assert all((part(q['idx'], 'i4')[:q['ink'][1]] == part(q['ink'], 'i4')).all() for q in L['mesh'].values()), 'the ink goes round the first so many of a cloth\'s corners: all but its stitches'
     return dict(fields=L['fields'], nums=nums, blank={n: v for n, v in L['blank'].items() if n not in ('Lvn', 'Lvc')} | dict(Lvn=4, Lvc=4), at=at, joints=L['joints'], steps=L['steps'], still=F.real(Yv(spots) / k, 4e-5),
                 mesh=[dict(mat=m, first=q['first'], count=q['count'], idx=F.whole(part(q['idx'], 'i4') + q['first']), ink=q['ink'][1]) for m, q in L['mesh'].items()])
+def hard(F, p, k, J, when):
+    """one such piece (P: in the modelling pose, T, W, color, inkWide, inkBias). when: with which picks of his look it is worn (the game's own tags: slot-pick, !slot-pick, joined by &)"""
+    W = four(p['W']); i = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, i, 1); s = float(p['color'].max()) / 255; assert p['W'].shape[1] == len(J)
+    return dict(name=p['name'].split('__')[2], mat=p['mat'], ink=bool(p['ink'] if 'ink' in p else p['hull']), P=F.real(Yv(p['P']) / k, 4e-5), T=F.whole(p['T']), i=F.whole(np.where(w > 0, i, 0)), w=F.put(shares(w), 'u2', 1 / 65535), color=F.put(np.round(p['color'] / s), 'u1', s), inkWide=F.real(p['inkWide']), inkBias=F.real(p['inkBias'], 1e-4), when=when)

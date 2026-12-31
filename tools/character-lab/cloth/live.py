@@ -1,6 +1,6 @@
 """THE CLOTHES AS HE MOVES: everything live.c needs, in one bundle: the net and what holds it together, his outside, his lap, and what is drawn and sewn on.
 Live(wardrobe).frame(joints) plays it here; .keep(folder) writes the bundle for a browser (live.mjs times it there, page/ shows it).
-python live.py <cut.npz> <body-light.npz> <dressed.npz.pkl> <takes> <out folder> [small steps] [what goes over the tunic: strips, plain, bare]"""
+python live.py <cut.npz> <body-light.npz> <dressed.npz.pkl> <takes> <out folder> [small steps] [what goes over the tunic: strips, plain, ends, bare]"""
 from wear import *
 from garment import _Cloth
 sys.path.insert(0, os.path.join(H_, '..', 'motion')); from rig_c import four
@@ -18,7 +18,7 @@ def joints4(W): W = four(np.asarray(W)); j = np.argsort(-W, 1)[:, :4]; w = np.ta
 def unseen(w):
     """the shirt under the strips and the sash: which points are not worked out but laid on his skin and go with that, which of them lie under a strip, and which are not drawn either. A strip slides about by 2 to 3 cm, so near its edges the shirt under it is drawn"""
     t = w.tunic; P = t['P']; z = P[:, 2]; m = (z > OBI[0] + .012) & (z < OBI[1] - .012) & ~t['sleeve']; sash_ = m.copy(); gone = m.copy()
-    for p in (p for p in w.strips if p.get('hangs', True)): R, C = p['shape']; d, i = cKDTree(p['P']).query(P); c = i % C; on = (d < .03) & (z > OBI[0]); m |= on & (c > 0) & (c < C - 1); gone |= on & (c > 1) & (c < C - 2)
+    for p in (p for p in w.strips if p.get('hangs', True) and not p.get('low')): R, C = p['shape']; d, i = cKDTree(p['P']).query(P); c = i % C; on = (d < .03) & (z > OBI[0]); m |= on & (c > 0) & (c < C - 1); gone |= on & (c > 1) & (c < C - 2)
     m &= cKDTree(np.concatenate([c['P'] for c in w.sewn[:2]])).query(P)[0] > .03          # (the collar is sewn to it)
     return m, m & ~sash_, m & gone
 class Live:
@@ -55,7 +55,7 @@ class Live:
             T1.append(on.T + a); B1.append(on.b); D1.append(on.d)
         l['wt'], l['wb'], l['wd'] = map(np.concatenate, (T1, B1, D1)); l['wq'] = np.concatenate([c['Q'] + at[c['name']] for c in collars])
         # what lies beneath the strips: the shirt there above the sash, and the collar
-        m1 = full[0][0].shape[0]; S_ = np.arange(m1, nd); um = np.zeros(nd, 'i4'); um[np.unique(np.concatenate(rims4(Q[len(full[0][1]):]) or [[]])).astype(int)] = 1; t = w.tunic; k_ = np.zeros(len(t['P'])); k_[under_strips(w)] = 1; part = np.abs(np.asarray(full[0][0] @ k_)); u1 = np.flatnonzero(part > .5); u2 = nd + np.arange(s.nw1); rest = np.concatenate([F, *[q['P'] for q in collars]]); uw = np.r_[u1, u2] if len(S_) else np.zeros(0, int); u1 = u1 if len(S_) else uw; l['uw'], l['ub'], l['um'] = (uw, S_[cKDTree(F[S_]).query(rest[uw])[1]], um) if len(S_) else (np.zeros(1), np.zeros(1), um)
+        m1 = full[0][0].shape[0]; S_ = np.arange(m1, nd if any(not p.get('low') for p in w.strips) else m1); um = np.zeros(nd, 'i4'); um[np.unique(np.concatenate(rims4(Q[len(full[0][1]):]) or [[]])).astype(int)] = 1; t = w.tunic; k_ = np.zeros(len(t['P'])); k_[under_strips(w)] = 1; part = np.abs(np.asarray(full[0][0] @ k_)); u1 = np.flatnonzero(part > .5); u2 = nd + np.arange(s.nw1); rest = np.concatenate([F, *[q['P'] for q in collars]]); uw = np.r_[u1, u2] if len(S_) else np.zeros(0, int); u1 = u1 if len(S_) else uw; l['uw'], l['ub'], l['um'] = (uw, S_[cKDTree(F[S_]).query(rest[uw])[1]], um) if len(S_) else (np.zeros(1), np.zeros(1), um)
         s.cover = dict(nd1=m1, nq1=len(full[0][1]), nu=len(uw), nu1=len(u1), under_=(.0015, .8, .035), spike=(.35 * w.mesh, .75 * w.mesh))
         # for the graphics card: one mesh to a cloth: outsides, insides, closed edges, what is sewn on; the ink goes round all but the stitches
         vs, vt, vk, s.mesh = [], [], [], {}; n = 0; rest = np.concatenate([F, *[q['P'] for q in collars + seams]])

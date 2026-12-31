@@ -152,7 +152,7 @@ class Smith:
         return out
 if __name__ == '__main__':
     folder, body, fitf, dressed, cut, to, *only = sys.argv[1:]; s = Smith(body, fitf, dressed, cut); got = {}
-    out = lambda p, when: dict(name=p['name'], mat=p['mat'], over=p['over'], hull=bool(p['hull']), basic=p['basic'], P=p['Q2'], T=p['T'], N=turned(p['N'], p['P'], p['Q2'], p['T']) if p['own'] else None, W=p['W2'], color=p['color'], inkWide=p['inkWide'], inkBias=p['inkBias'], when=when)
+    out = lambda p, when: dict(name=p['name'], mat=p['name'].split('__')[1], over=p['over'], hull=bool(p['hull']), basic=p['basic'], P=p['Q2'], T=p['T'], N=turned(p['N'], p['P'], p['Q2'], p['T']) if p['own'] else None, W=p['W2'], color=p['color'], inkWide=p['inkWide'], inkBias=p['inkBias'], when=when)
     for w in (only[0].split(',') if only else WHICH):
         a, b = (s.suit(Closet(f'{folder}/{w}{t}.json', s.k)) for t in ('', '-robed')); A, B = ({short(p) for p in q} for q in (a, b)); hood = lambda p: HOODED if (lambda n: n.startswith(('harnessbuckle', 'siegefin')) or n == 'siegethroat' or kind(n) == 'on' and p['mat'] != 'tunic' and p['on'] == 'siegethroat')(short(p)) else ''; got[w] = []
         for p in a:

@@ -39,11 +39,9 @@ for p in d['pieces']:
     if p.get('inkBias'): q['inkBias'] = real(raw(p['inkBias']), 1e-4)
     if p['name'].endswith('__arms') and p['name'].split('__')[1] != 'skin': q['when'] = '!arms-wraps'
     pieces.append(q)
-for p in (p for f in sys.argv[7:] for p in pickle.load(open(f, 'rb'))):
-    W = four(p['W']); i = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, i, 1); s = float(p['color'].max()) / 255; assert p['W'].shape[1] == len(J)
-    pieces.append(dict(name=p['name'].split('__')[2], mat=p['mat'], ink=p['ink'], P=real(Yv(p['P']) / k, 4e-5), T=whole(p['T']), i=whole(np.where(w > 0, i, 0)), w=put(shares(w), 'u2', 1 / 65535), color=put(np.round(p['color'] / s), 'u1', s), inkWide=real(p['inkWide']), inkBias=real(p['inkBias'], 1e-4), when=p['name'].split('__')[3]))
+from suit import suit, hard
+for p in (p for f in sys.argv[7:] for p in pickle.load(open(f, 'rb'))): pieces.append(hard(F, p, k, J, p['name'].split('__')[3]))
 # his clothes: what live.c needs, and the program itself (suit.py)
-from suit import suit
 clothes = suit(F, kit, k, J); clothes['code'] = put(np.frombuffer(open(f'{kit}/live.wasm', 'rb').read(), 'u1'), 'u1')
 size = F.write(out, dict(unit=k, rig=rig, pieces=pieces, clothes=clothes))
 arm = lambda S: [float(np.linalg.norm(r.head[b + S] - r.head[a + S]) / k) for a, b in (('upperarm', 'forearm'), ('forearm', 'hand'), ('thigh', 'shin'), ('shin', 'foot'))]

@@ -140,7 +140,7 @@ function wholePose(dt, pp, st, f, r, moving){
   // (no boot through the floor in a slide or a slam's landing: anim/gait.js; eased on, so a boot already under it rises instead of jumping.
   // Coming down out of the air it is on at once: his knees give faster than the legs are eased into the stride he lands in)
   const down = player.grounded && player.landT > player.landDur - 0.12;
-  player._bootK = down ? 1 : clamp((player._bootK || 0) + (player.grounded && (player.slamLandT > 0 || (player.flip && (player.flip.kind === 'slide' || player.flip.legs === 'kneeslide'))) ? dt * 9 : -dt * 9), 0, 1);
+  player._bootK = down ? 1 : clamp((player._bootK || 0) + (player.grounded && (player.slamLandT > 0 || (player.flip && (player.flip.kind === 'slide' || player.flip.legs === 'kneeslide'))) ? dt * 9 : -dt * 3.5), 0, 1);   // (and it lasts until he is up again)
   if (player._bootK > 0 && player.grounded) feetClearFloor(R, vis, player._bootK);
   easePose(dt, vis, R, { ph, inten, moving });
   saluteAim(R);   // a salute's spin starts as the arm comes up from the belt (anim/salute.js)

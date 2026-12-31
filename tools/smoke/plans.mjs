@@ -47,6 +47,8 @@ const install = () => {
       const d0 = Math.max(...B.map(e => flat(at(e), P()))); wait(() => now().back <= 0, 6, 'they never came back'); note('broken, and back');
       // his own bolt, sent home
       L = bring(...PIN); N = called('pin'); step(10); hit(N.key[1], N.key[1].maxHp * 0.4, 0); step(3); need(now().id !== 'pin', 'hurt badly, and he holds you there still');
+      // one of them scared out of it: that is the end of the plan, and no more than that
+      L = bring(...PIN); N = called('pin'); step(10); N.key[0].panicT = G.gt + 3; step(3); need(now().id !== 'pin', 'scared off, and it goes on'); need(L.every(o => !o.groupPart), 'scared off, and somebody still has a part in it'); note('scared off');
     },
     wedge(){
       let L = bring(...WEDGE), N = called('wedge'); const e = L[0]; need(N.key[0] === e, 'somebody else leads');

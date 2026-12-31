@@ -12,6 +12,8 @@
    It comes a few chapters at a time. The last one there is closes like any other, and the run waits there (game/six-run.js), so a
    save goes on by itself when the next chapter is added to the end of the list. One hero, alone: no squad, no apprentice, no co-op yet. */
 
+import { KEEPER_FIGHTS } from './keeper.js';
+
 export const SIX_VOICE = 'DARTH VEXIS';
 const YOU = 'YOU';
 
@@ -64,6 +66,12 @@ export const SIX_CHAPTERS = [
     brief: ['There is a house on Thane full of people like us. They take no side, and nobody has ever come for them.', 'The Empire is going to count what is in this mountain. Ask them if they would have nine children for a day.'],
     talk: { lines: [[YOU, 'Why would they?'], [SIX_VOICE, 'Because they are kind. Everybody says so.'], [YOU, 'You don\'t.'], [SIX_VOICE, 'I would like you to see it for yourself.']] },
     lines: { chapter: ['Ask nicely, Six. Then look at what they do.'], clear: [] } },
+  { id: 'keeper', act: 1, kind: 'mission', mission: 'keeper', world: 'THE HIGH CEDARS, THANE',
+    title: 'THE KEEPER',
+    brief: ['There are three people by their fire who were followed, and a gate that does not shut.', 'She has taken her blade down off the shelf. She will want to know who you are when somebody hits you back.'],
+    talk: { lines: [[YOU, 'You could have told me what I would see from up there.'], [SIX_VOICE, 'I told you to look.'], [YOU, 'She\'s old. I don\'t want to fight her.'], [SIX_VOICE, 'She wants to be fought, Six. It is a kindness. Be careful how much of one.']] },
+    lines: { chapter: ['She will not come to you. Think about why.'], clear: [] },
+    guests: [KEEPER_FIGHTS] },   // (from the duel on: `joins`, data/keeper.js)
 ];
 
 /* WHAT YOU ARE ASKED (game/choices.js). On the meter these read HOLD ON and LET GO, and neither is called good */
@@ -85,6 +93,6 @@ export const SIX_CHOICES = [
 /* WHAT IT TEACHES, AND WHEN: the Jedi's climb (data/store.js, data/force-level.js, data/forms.js) names the Jedi's chapters. Here is
    which of Six's stands for each, so one list of powers serves both. One with no chapter yet waits for it. */
 const CLOSES = {
-  siege: 'quiet-ship', archive: 'quiet-ship', 'trial-first': 'other-door', 'trial-acrobat': 'ash-road', 'trial-knight': 'seven', jakku: 'wardens-clerk', mustafar: 'quiet-house',
+  siege: 'quiet-ship', archive: 'quiet-ship', 'trial-first': 'other-door', 'trial-acrobat': 'ash-road', 'trial-knight': 'seven', jakku: 'wardens-clerk', mustafar: 'quiet-house', chase: 'keeper',
 };
 export const closesFor = (id) => CLOSES[id] || 'later';

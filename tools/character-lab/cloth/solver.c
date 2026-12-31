@@ -129,7 +129,8 @@ void step(Cloth *C, f dt, i subs){
       const i k = who[j]; i b = on[j]; v4 D = X[k] - Q[b], N = m0[b] + md[b] * t; f l2 = dot(D, D), d = dot(D, N);
       if (l2 - d * d > aside[j] * 1.2f + 2e-5f){ i c = walk(X[k], Q, b, C->qa, C->qn, 12, &l2); if (C->wide > 0 && d < 0 && c != b && dot(m0[c], m0[b]) < .45f && dot(X[k] - Q[c], m0[c] + md[c] * t) < 0) c = along(X[k], Q, b, C->qa, C->qn, 12, &l2, m0, m0[b]); if (c != b){ b = on[j] = c; D = X[k] - Q[b]; N = m0[b] + md[b] * t; d = dot(D, N); } aside[j] = l2 - d * d; }      /* (it has slid off that place) */
       if (d >= th[j] + C->qr[b]) continue; const f n1 = 1 / SQRT(dot(N, N) + 1e-20f); N *= n1; d *= n1;      /* (between two facings N is a little short, and d with it: what is clear so is clear) */
-      const f deep = th[j] + C->qr[b] - d; if (deep <= 0 || deep > .10f || C->qe[b] || l2 > .03f) continue;
+      f deep = th[j] + C->qr[b] - d; if (deep <= 0 || deep > .10f || C->qe[b] || l2 > .03f) continue;
+      if (C->wide > 0){ f a = (l2 - d * d - 4e-4f) / 1.2e-3f; if (a >= 1) continue; if (a > 0) deep *= 1 - a; }      /* (beside the end of a patch it lets go little by little, or a point there is thrown out one moment and forgotten the next) */
       const v4 o = P[k] - hp - sh, G = P[k] - (hp + (v4){ dot(R0, o), dot(R1, o), dot(R2, o), 0 }); v4 S = (X[k] - P[k]) - (qd[b] * (t - tp) - G);      /* (G: how far it was carried in this step) */
       const f sn = dot(S, N), in = sn < 0 ? -sn : 0, old = deep > in ? deep - in : 0; X[k] += N * deep; P[k] += N * old; S -= N * sn; const f sl = SQRT(dot(S, S)), lim = C->mu * deep; if (sl > 1e-9f) X[k] -= S * (sl < lim ? 1 : lim / sl);
     }

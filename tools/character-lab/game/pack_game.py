@@ -1,30 +1,13 @@
 """THE NEW MAN AS ONE FILE FOR THE GAME (its public/newman/): his joints and how they answer the hero's, his pieces, and his clothes with the program that moves them.
 pack_game.py <man.json from cloth/page/pack_page.py> <folder with live.json, live.bin, live.wasm> <body-light.npz> <jedi.json> <dressed.npz.pkl> <out.bin>
-The file is gzip: 'NMAN', the header's length (u32), the header (JSON), the arrays. An array in the header is {"a": [type, where, how many, step, table, by]}: with a step each number is that many steps, with a table it is the place of a number in it; `by`: see put()."""
-import sys, os, json, gzip, zlib, base64, struct; H = os.path.dirname(os.path.abspath(__file__)); [sys.path.insert(0, os.path.join(H, '..', d)) for d in ('motion', 'dress', 'cloth')]
+What the file looks like: arrays.py."""
+import sys, os, json, base64; H = os.path.dirname(os.path.abspath(__file__)); [sys.path.insert(0, os.path.join(H, '..', d)) for d in ('motion', 'dress', 'cloth')]
 from man import *; from play import hanging, fist
 from pack import Yq, Yv
 from closet import Closet; from fit import above_jaw, JAW; from scipy.spatial import cKDTree; import pickle
 man, kit, body, jedi, dressed, out = sys.argv[1:7]; d = json.load(open(man)); r = Rig(body); k = d['unit']; J = [j['n'] for j in d['joints'] if j['n'] != 'saber']; assert J == r.names, 'his joints'
-TYPES = dict(u1='u1', u2='<u2', u4='<u4', i1='i1', i2='<i2', i4='<i4', f4='<f4'); blob = bytearray(); small = lambda b: len(zlib.compress(bytes(b), 6))
-def put(a, t, step=None, table=None):
-    """the bytes as they are, or (whichever is smaller once packed) laid out in planes, first bytes first, with each number the difference from the one so many places before it (0: itself)"""
-    a = np.ascontiguousarray(a, TYPES[t]).ravel(); w = a.itemsize; ways = {None: a.tobytes()}; planes = lambda x: x.view('u1').reshape(-1, w).T.tobytes()
-    if w > 1: ways[0] = planes(a)
-    if t != 'f4':
-        for by in (1, 3, 4): d = a.astype('i8'); d[by:] -= a[:-by].astype('i8'); m = 1 << 8 * w; d = (d + m // 2) % m - m // 2; ways[by] = planes(np.where(d < 0, -2 * d - 1, 2 * d).astype(f'<u{w}'))
-    how = min(ways, key=lambda k: small(ways[k])); blob.extend(bytes(-len(blob) % 4)); o = len(blob); blob.extend(ways[how]); q = [t, o, int(a.size), step, table and [float(x) for x in table] if not isinstance(table, np.ndarray) else [float(x) for x in table], how]
-    while q[-1] is None: q.pop()
-    return dict(a=q)
-def whole(a): a = np.asarray(a); lo, hi = int(a.min()), int(a.max()); return put(a, 'u1' if lo >= 0 and hi < 256 else 'u2' if lo >= 0 and hi < 65536 else 'i2' if lo >= -32768 and hi < 32768 else 'i4')
-def real(a, near=None):
-    """near: how far off a number may be (None: not at all, unless there are few enough different ones)"""
-    a = np.asarray(a, 'f4').ravel(); u = np.unique(a)
-    if len(u) <= 256: return put(np.searchsorted(u, a), 'u1', table=u)
-    if near: s = float(np.abs(a).max()) / 32767; assert s / 2 <= near, (s, near); return put(np.round(a / s), 'i2', s)
-    return put(a, 'f4')
+from arrays import File, shares; F = File(once=False); put, whole, real = F.put, F.whole, F.real
 raw = lambda q: np.frombuffer(base64.b64decode(q['b']), {'f4': '<f4', 'u4': '<u4', 'i2': '<i2', 'u1': 'u1'}[q['t']]).reshape(q['n'])
-def shares(w): w = np.asarray(w, float); w = np.round(w / w.sum(1, keepdims=True) * 65535); w[np.arange(len(w)), w.argmax(1)] += 65535 - w.sum(1); return w          # (sixteen bits each, and they add up)
 
 # his joints, and what laying the hero's pose on him takes (the game's src/player/model/newman/pose.js reads it): rig units, y up, facing +z, his left at +x; turns are w, x, y, z
 one = lambda v: [round(float(x), 7) for x in np.ravel(v)]; turn = lambda q: one(Yq(np.asarray(q))); way = lambda v: one(Yv(np.asarray(v))); put_ = lambda v: one(Yv(np.asarray(v)) / k); T = hanging(r); floor = r.P[:, 2].min()
@@ -66,6 +49,6 @@ for n in L['at']:
 nums = L['nums']; nums['L'].update(skin=1, to=[1 / k, 0, 0, 0]); nums['C'].update(ground=[0, 0]); vs = f4_('Lvs', 'i4'); rest = part(L['rest'], 'f4').reshape(-1, 3); spots = np.zeros((nums['L']['nd'] + nums['L']['nw'], 3)); spots[vs] = rest
 clothes = dict(fields=L['fields'], nums=nums, blank={n: v for n, v in L['blank'].items() if n not in ('Lvn', 'Lvc')} | dict(Lvn=4, Lvc=4), at=at, joints=L['joints'], steps=L['steps'], still=real(Yv(spots) / k, 4e-5), code=put(np.frombuffer(open(f'{kit}/live.wasm', 'rb').read(), 'u1'), 'u1'),
                mesh=[dict(mat=m, first=q['first'], count=q['count'], idx=whole(part(q['idx'], 'i4') + q['first']), ink=q['ink'][1]) for m, q in L['mesh'].items()]); assert L['joints'] == J and all((part(q['idx'], 'i4')[:q['ink'][1]] == part(q['ink'], 'i4')).all() for q in L['mesh'].values())      # (the ink goes round the first so many of a cloth's corners: all but its stitches)
-head = json.dumps(dict(unit=k, rig=rig, pieces=pieces, clothes=clothes), separators=(',', ':')).encode(); head += b' ' * (-(8 + len(head)) % 4); all_ = b'NMAN' + struct.pack('<I', len(head)) + head + bytes(blob); os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True); z = gzip.compress(all_, 9, mtime=0); open(out, 'wb').write(z)
+size = F.write(out, dict(unit=k, rig=rig, pieces=pieces, clothes=clothes))
 arm = lambda S: [float(np.linalg.norm(r.head[b + S] - r.head[a + S]) / k) for a, b in (('upperarm', 'forearm'), ('forearm', 'hand'), ('thigh', 'shin'), ('shin', 'foot'))]
-print(f'{out}: {len(z) // 1024} KB (opened {len(all_) // 1024} KB, header {len(head) // 1024} KB); arm and leg in rig units', np.round(arm('.L'), 3), 'shoulders', np.round(Yv(r.head['upperarm.L'] - r.head['chest']) / k, 3), 'fist', rig['palm']['R']['fist'], 'sole', rig['sole'])
+print(f'{out}: {size[0] // 1024} KB (opened {size[1] // 1024} KB, header {size[2] // 1024} KB); arm and leg in rig units', np.round(arm('.L'), 3), 'shoulders', np.round(Yv(r.head['upperarm.L'] - r.head['chest']) / k, 3), 'fist', rig['palm']['R']['fist'], 'sole', rig['sole'])

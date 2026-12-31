@@ -43,9 +43,12 @@ def tunic(r, F, V):
     for S_ in ('.L', '.R'): b, c = r.head['forearm' + S_], r.head['hand' + S_]; u = unit(c - b); m = A[:, 0] * (1 if S_ == '.L' else -1); f = (A - b) @ u - LONG * np.linalg.norm(c - b); A, B = clip(A, B, np.where(m > .285, f, -1.))
     return largest(A, B)
 def edges(Q): return np.concatenate([Q[:, [k, (k + 1) % 4]] for k in range(4)])
+def joined(P, T, near=.0007):
+    """without slivers: points that all but touch made one (QuadriFlow takes no cloth with an edge shorter than a tenth of a millimetre)"""
+    to = np.arange(len(P)); [to.__setitem__(to == to[b], to[a]) for a, b in cKDTree(P).query_pairs(near)]; T = to[T]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; use, T = np.unique(T, return_inverse=True); return P[use], T.reshape(-1, 3)
 def weave(P, T, squares, seed=0):
     """the same surface in squares that run up and down and round about (quads.py), the sleeves cut to length and the slit opened along a thread"""
-    import subprocess, tempfile, pathlib; d = pathlib.Path(tempfile.mkdtemp()); A, B = even(P, T, .009, 6); np.savez(d / 'a.npz', P=A, T=B); print(subprocess.run([sys.executable, os.path.join(H_, 'quads.py'), str(d / 'a.npz'), str(d / 'b.npz'), str(squares), str(seed)], capture_output=True, text=True, check=True).stdout.strip().splitlines()[-1]); z = np.load(d / 'b.npz'); return z['P'], z['Q']
+    import subprocess, tempfile, pathlib; d = pathlib.Path(tempfile.mkdtemp()); A, B = joined(*even(P, T, .009, 6)); np.savez(d / 'a.npz', P=A, T=B); print(subprocess.run([sys.executable, os.path.join(H_, 'quads.py'), str(d / 'a.npz'), str(d / 'b.npz'), str(squares), str(seed)], capture_output=True, text=True, check=True).stdout.strip().splitlines()[-1]); z = np.load(d / 'b.npz'); assert len(z['Q']) < len(B) / 3, 'it could not be woven'; return z['P'], z['Q']
 def trim(P, Q, r):
     P = P.copy()
     for S_ in ('.L', '.R'):

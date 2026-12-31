@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { windAt, windClock } from '../../fx/wind.js';
 import { poseShell, offShell } from './shell.js';
+import { through } from '../../engine/slowly.js';
 
 const H = 1 / 120, ITER = 3, GRAVITY = 4;   // (light: it leans with a tipped head, it doesn't drop off it)
 const SETTLE = 1.7;    // how soon a swing dies: 2 would stop it with no swing back at all
@@ -258,18 +259,20 @@ export function stepHair(target, dt, floor, near = true){
   }
 }
 // at rest from nothing, over a still pose
-function lay(A, seconds){
+function* laySlowly(A, seconds){
   reset(A); layOut(A, 0);
   for (let t = 0; t < seconds; t += 4 * H){
     pinAll(A, A.pin1); A.pin.set(A.pin1); A.was.set(A.pin1);
     for (let j = 0; j < 4; j++) step(A, -Infinity, H, false);
     layOut(A, 4 * H);
+    yield;
   }
 }
-// let it hang over a still pose
-export function settleHair(target, seconds){
+const lay = (A, seconds) => through(laySlowly(A, seconds));
+// let it hang over a still pose, a few steps at a time (cloth.js settleSlowly)
+export function* settleHair(target, seconds){
   for (const A of target.hair){
     if (!A.shown.visible) continue;
-    lay(A, seconds); pose(A); A.live = true;
+    yield* laySlowly(A, seconds); pose(A); A.live = true;
   }
 }

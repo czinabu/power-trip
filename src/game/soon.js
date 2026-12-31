@@ -23,6 +23,9 @@ const jobs = [];
 let atOnce = 0, place = null;   // (frames since somebody was made in one go: one at a time · the arena they are being made for)
 function here(){ if (place === shared.arenaGroup) return; place = shared.arenaGroup; for (const j of jobs.splice(0)) j.it.return(); }   // (a new place: whoever was on the way belonged to the last)
 
+// nobody is looking: the loading screen is up, or this place hasn't been drawn once yet. Whatever takes long is best done now
+export const unseen = () => loadingNow() || place !== shared.arenaGroup;
+
 export function soon(m, make, d, near){
   if (m.F) return true;
   here(); let j = jobs.find(j => j.m === m);

@@ -20,16 +20,17 @@ import { qualityLevel } from '../engine/quality.js';
 const css = (h, a = 1) => `rgba(${h >> 16 & 255},${h >> 8 & 255},${h & 255},${a})`;
 function rng(seed){ let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 >>> 0) % 100000) / 100000; }
 
-let cv = null, tex = null;
-/* the sheet, painted for the arena as it stands. Its alpha is how much of the ground it covers */
-export function paintGroundPlan(T, W, D){
+const arenas = { cv: null, tex: null };
+/* the sheet, painted for the arena as it stands. Its alpha is how much of the ground it covers. `sheet`: one of somebody's own to paint
+   on (the temple's rooms have one each: world/arenas/temple-link.js) instead of the arena's */
+export function paintGroundPlan(T, W, D, sheet = arenas){
   const P = T.ground, full = qualityLevel() === 'high' ? 2048 : 1024, long = D > W * 2, N = long ? full / 2 : full, NZ = long ? full * 2 : full;   // (a long chase gets a long sheet)
-  if (!cv || cv.width !== N || cv.height !== NZ){
-    cv = document.createElement('canvas'); cv.width = N; cv.height = NZ;
-    if (tex) tex.dispose();
-    tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  if (!sheet.cv || sheet.cv.width !== N || sheet.cv.height !== NZ){
+    sheet.cv = document.createElement('canvas'); sheet.cv.width = N; sheet.cv.height = NZ;
+    if (sheet.tex) sheet.tex.dispose();
+    sheet.tex = new THREE.CanvasTexture(sheet.cv); sheet.tex.colorSpace = THREE.SRGBColorSpace; sheet.tex.anisotropy = 4;
   }
-  const c = cv.getContext('2d'), R = rng(T.seed || 41), k = N / W, kz = D === W ? NZ / D : k;
+  const c = sheet.cv.getContext('2d'), R = rng(T.seed || 41), k = N / W, kz = D === W ? NZ / D : k;
   const X = x => (x + W / 2) * k, Y = z => (z + D / 2) * kz;
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, N, NZ); c.fillStyle = css(P.drift, 0.02); c.fillRect(0, 0, N, NZ); if (kz === k) c.setTransform(1, 0, 0, NZ / D / k, 0, 0);   // (drawn square to the ground, squashed onto the sheet)
   c.lineCap = c.lineJoin = 'round';
@@ -146,6 +147,6 @@ export function paintGroundPlan(T, W, D){
   }
   // ---- pools of light, in flat steps ----
   for (const p of shared.groundPools || []) for (const f of [1, 0.72, 0.44]){ c.fillStyle = css(p.color, p.a * 0.42); blob(X(p.x), Y(p.z), p.r * f * k, p.r * f * kz); }
-  tex.needsUpdate = true;
-  return tex;
+  sheet.tex.needsUpdate = true;
+  return sheet.tex;
 }

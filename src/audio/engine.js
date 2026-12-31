@@ -83,16 +83,26 @@ export const ROOMS = {
 let _room = '';
 // each room's impulse response is ~300k random samples: they are all written once, as the audio starts (audio/writer.js), and
 // a room whose own isn't there yet keeps the last one's until it is
-const IRS = {};
+const IRS = {}, ANSWERS = {};
 function writeRooms(){
   const sr = ac().sampleRate;
-  for (const [kind, R] of Object.entries(ROOMS)) write('room', [sr, R.secs, R.damp, 0.012], ch => { IRS[kind] = bufferOf(ch, sr); if (_room === kind) AE.room.buffer = IRS[kind]; });
+  for (const [kind, R] of Object.entries(ROOMS)) write('room', [sr, R.secs, R.damp, 0.012], ch => { IRS[kind] = bufferOf(ch, sr); if (_room === kind) answerWith(kind); });
+}
+/* A convolver works out a whole echo anew each time it is handed one, with the game standing still for it: a dropped frame or more every
+   time a menu opened or shut. So each room has one of its own, made the first time you stand in it, and only the one you are in is fed
+   (the others ring out and then cost nothing) */
+function answerWith(kind){
+  let c = ANSWERS[kind];
+  if (!c){ c = ANSWERS[kind] = ac().createConvolver(); c.normalize = false; c.buffer = IRS[kind]; c.connect(AE.roomOut); }   // (its loudness: audio/echoes.js)
+  if (AE.room === c) return;
+  if (AE.room) AE.roomIn.disconnect(AE.room);
+  AE.room = c; AE.roomIn.connect(c);
 }
 export function setRoom(kind){
   if (!AE.ready || kind === _room || !ROOMS[kind]) return;
   _room = kind;
   const R = ROOMS[kind];
-  if (IRS[kind]) AE.room.buffer = IRS[kind];
+  if (IRS[kind]) answerWith(kind);
   AE.wet = R.wet;
   AE.roomOut.gain.setTargetAtTime(R.wet, now(), 0.3);   // (and by where in it you stand: audio/space.js)
 }
@@ -141,10 +151,8 @@ export function initEngine(){
   AE.bus.clash = A.createGain(); AE.bus.clash.gain.value = 1;
   AE.bus.clash.connect(AE.clashComp); AE.clashComp.connect(mk(AE.bus.saber, 0.9));
 
-  AE.room = A.createConvolver(); AE.room.normalize = false;   // (audio/echoes.js has)
   AE.roomOut = mk(AE.hush, 0.3);
-  AE.room.connect(AE.roomOut);
-  AE.roomIn = A.createGain(); AE.roomIn.connect(AE.room);
+  AE.roomIn = A.createGain();   // (what answers it: answerWith)
   // a blade's reverb send is pulled down with it, so its tail doesn't stay loud after the dry sound was quieted
   AE.send = AE.send || {};
   AE.send.saber = AE.send.clash = mk(AE.roomIn, SABER_MIX.level * 0.28);
@@ -283,9 +291,10 @@ const coarse = p => { try { p.automationRate = 'k-rate'; } catch(e){} return p; 
 
 // Wooden contact has a dedicated shared wet route, because the general room returns via ambience/music hush.
 // Its tail must instead obey the same saber/effects volume and pause filter as the dry hit. Reuse the arena's
-// existing IR buffer and a pair of dark, non-feedback early reflections. Lazily allocated, never per contact.
+// existing IR buffer and a pair of dark, non-feedback early reflections. Never allocated per contact: readied while
+// there is wood in anybody's hand (audio/director.js), or at the first of them.
 let woodRoom = null;
-function sendWoodRoom(out, spec, distance){
+export function readyWoodRoom(){
   const A = ac();
   if (!woodRoom || woodRoom.context !== A){
     const mix = A.createGain(); mix.gain.value = 0.9; mix.connect(AE.bus.saber);
@@ -298,10 +307,14 @@ function sendWoodRoom(out, spec, distance){
     };
     woodRoom = { context: A, room, near: tap(0.019, 3200), far: tap(0.052, 1900) };
   }
-  if (woodRoom.room.buffer !== AE.room.buffer) woodRoom.room.buffer = AE.room.buffer;
+  if (AE.room && woodRoom.room.buffer !== AE.room.buffer) woodRoom.room.buffer = AE.room.buffer;
+  return woodRoom;
+}
+function sendWoodRoom(out, spec, distance){
+  const W = readyWoodRoom();
   for (const key of ['room', 'near', 'far']){
-    const gain = A.createGain(); gain.gain.value = spec[key] * Math.min(1.3, distance);
-    out.connect(gain); gain.connect(woodRoom[key]);
+    const gain = ac().createGain(); gain.gain.value = spec[key] * Math.min(1.3, distance);
+    out.connect(gain); gain.connect(W[key]);
   }
 }
 export function play(s){

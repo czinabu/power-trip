@@ -29,7 +29,7 @@ import { updateUpper } from '../enemies/upper.js';
 import { spawnEnemy, makeBossBar } from '../enemies/spawn.js';
 import { removeEnemy } from '../enemies/cleanup.js';
 import { findClearSpawn, standY } from '../world/collision.js';
-import { buildNav } from '../enemies/nav.js';
+import { patchSolids } from '../enemies/nav.js';
 import { setDoorsOpen, doorsOpen, doorAt } from '../world/doors.js';
 import { makeEvacuee } from '../world/arenas/refuge.js';
 import { animateCivilian, reachArms } from '../enemies/civilian.js';
@@ -73,7 +73,7 @@ import { ready } from './twists/foehand.js';
 import { forgetRise } from './twists/getup.js';
 import { inHand, playInHand } from './in-hand.js';
 import { CHASE } from '../data/chases.js';
-import { beginTwist, updateTwist, endTwist, twistGate, twistTarget, twistStatus, twistNote, twistSnap, twistSync } from './twists.js';
+import { beginTwist, twistCast, updateTwist, endTwist, twistGate, twistTarget, twistStatus, twistNote, twistSnap, twistSync } from './twists.js';
 import { beginHerRun, updateHerRun, endHerRun, herRunSnap, herRunSync, nameNow } from './her-run.js';
 import { TAUNTS, SCARRED, SCARS, scarOf, pickLine } from '../data/duel-taunts.js';
 import { punchIn } from '../engine/camera.js';
@@ -122,6 +122,7 @@ import { FRONT_KIND, bindFront, setupFront, updateFront, clearFront, postFront, 
 import { routePlan } from '../world/routes.js';
 import { chapterCharge } from '../ui/assignments-ui.js';
 import { makeGuardian, stepGuardian, dropGuardian, guardianWire } from '../allies/guardian.js';
+import { readyAllies } from '../allies/hero-ally.js';
 import { dockDue, playDock, dockOn } from './dock.js';
 import { TRIAL_KIND, bindKnighting, updateKnighting, clearKnighting, skipTrial, trialFrac } from './knighting.js';
 import { ABOARD_KIND, bindFerry, updateFerry, clearFerry, skipFerry, ferrySpot, ferryFrac, ferryPull } from './last-ferry.js';
@@ -194,6 +195,8 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   if (ch && ch.shipGone) shipGone();   // (the refuge after its last transport left: the Jedi's first trial)
   readyFigures(def.objectives.map(o => forHero(o)), id);   // (whoever its duels are with, as their cutscene figure: game/foe-figure.js)
   noteGuests((ch && ch.guests) || def.guests);   // (both screens: a co-op guest draws them by name, allies/squad.js syncNetSquad)
+  // whoever joins you part-way as a hero (a co-op guest hears of every one of them part-way)
+  readyAllies([...((ch && ch.guests) || def.guests || []).filter(d => guest || (d.joins && d.joins.at >= fromObjective)), ...def.objectives.slice(fromObjective).flatMap(o => twistCast(forHero(o)))]);
   if (guest){   // co-op guest: the host runs the objectives; this browser shows them (coopMissionSync)
     const fresh = G.coopJoin;   // (joining from the menu, not back in after a dropped link)
     G.coopGuest = true; G.coopWasGuest = true; G.coopJoin = false;
@@ -276,7 +279,7 @@ function clearMission(){
   MUSIC.setCue(null);
   setObjectiveHud(null);
 }
-export function endMission(){ medalsEnd(); if (M.on || M.markers.length) clearMission(); }
+export function endMission(){ medalsEnd(); readyAllies([]); if (M.on || M.markers.length) clearMission(); }
 // co-op HOST HANDOFF (net/foes.js takeOver): this guest now runs the mission, from the objective the old host was on
 // (beaten: its final boss was on his knees by then)
 export function takeOverMission(beaten = false){
@@ -1325,9 +1328,9 @@ function liftOff(){
 function dropShipSolid(){
   const sh = shared.refugeShip;
   if (!sh) return;
-  let gone = false;
-  for (const s of sh.solids){ const i = solids.indexOf(s); if (i >= 0){ solids.splice(i, 1); gone = true; } }
-  if (gone) buildNav();
+  const gone = sh.solids.filter(s => solids.includes(s));
+  for (const s of gone) solids.splice(solids.indexOf(s), 1);
+  patchSolids(gone);
 }
 function shipGone(){ if (shared.refugeShip){ dropShipSolid(); shared.refugeShip.group.visible = false; } }
 
@@ -2044,7 +2047,7 @@ function missionComplete(){
 /* called every frame from the main loop while playing (dt is 0 while paused) */
 export function updateMission(dt){
   if (!M.on) return;
-  if (!G.mission){ clearMission(); return; }   // left the mission (main menu, another mode)
+  if (!G.mission){ readyAllies([]); clearMission(); return; }   // left the mission (main menu, another mode)
   if (M.guest){ updateMissionGuest(dt); return; }
   bannerTap.fn = hooks.mbanner;   // co-op: what this banner says, the guest's screen says too
   try { updateMissionHost(dt); } finally { bannerTap.fn = null; }

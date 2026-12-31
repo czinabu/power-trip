@@ -20,6 +20,7 @@ import {patchNav,patchNavSteps} from '../../enemies/nav.js';
 import {hubGrowth} from '../../game/hub-growth.js';
 import {queueLinkedGrowth} from './growth-kit.js';
 import {buildTempleHomeStatic,templeFolk,prewarmTempleFolkModels,templeFolkReady,stepTempleFolkPreparation} from './tython-folk.js';
+import {renderer} from '../../engine/renderer.js';
 import {createTempleSession} from '../temple-session.js';
 import * as detail from '../temple-room-stream.js';
 
@@ -57,7 +58,8 @@ function roomRecipe(S,wing,R){
    yield* buildTythonStaticSteps(LP,(key,st)=>{ctx.homeData=buildTempleHomeStatic(key,st);});
    if(!shared.auditBuild&&!LOOK_OLD)yield* remodelTythonSteps(ctx.local,shared.anchors||{},R.theme);
    if(!shared.auditBuild)raiseRoom(ctx.local,LP.layout);yield;
-   if(R.initialBuild)S.roomFloor(wing,R.origin,R.theme,ctx.local);
+   // The floor's picture goes to the graphics card in a step of its own, not in the frame the room is first seen.
+   if(R.initialBuild){const sheet=S.roomFloor(wing,R.origin,R.theme,ctx.local);if(sheet){yield;renderer.initTexture(sheet);}}
  };
  R.finishRawSteps=function*(ctx){
    // Local copies stand in for permanent walls during the coverage pass.

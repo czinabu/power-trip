@@ -363,6 +363,13 @@ export function compileLiveAhead(){
   try { scene.onBeforeRender(renderer, scene, camera, composer.readBuffer); return compileAhead(scene, camera, composer.readBuffer); }
   finally { scene.fog = fog; }
 }
+// one thing's, for what joins the scene later on (allies/hero-ally.js). `wait`: have them ready now, for behind the loader;
+// without it they are only asked for, and built beside the game (world/temple-room-stream.js)
+export function compileFor(o, wait = true){
+  const prev = renderer.getRenderTarget();
+  renderer.setRenderTarget(composer.readBuffer);
+  try { renderer.compile(o, camera, scene); if (wait) _links.ask(); } catch(e){} finally { renderer.setRenderTarget(prev); }
+}
 export function compileLive(){
   const prev = renderer.getRenderTarget(), fog = scene.fog;
   renderer.setRenderTarget(composer.readBuffer);
@@ -378,5 +385,6 @@ export function compileLive(){
     // the AO pass's own programs (its depth/normal override, the AO, denoise and blend shaders) would otherwise
     // compile on the first frame it runs: run it once here into the composer's spare buffer
     if (aoPass.enabled){ aoPass.render(renderer, composer.writeBuffer, composer.readBuffer); reflectPass.render(renderer, composer.writeBuffer, composer.readBuffer); }   // (and the floors' reflections, which read it)
+    _links.ask();
   } finally { renderer.setRenderTarget(prev); scene.fog = fog; }
 }

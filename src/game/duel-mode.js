@@ -23,7 +23,7 @@ import { scene } from '../engine/renderer.js';
 import { DUEL_MODE, DUEL_POWERS } from '../data/duel-mode.js';
 import { solids } from '../state.js';
 import { abil } from '../data/mastery.js';
-import { buildNav } from '../enemies/nav.js';
+import { patchSolids } from '../enemies/nav.js';
 import { liveProp, dropLive } from '../world/camblock.js';
 import { weaponUnlocked } from '../data/mando.js';
 import { switchWeapon } from '../player/mando/weapons.js';
@@ -403,8 +403,8 @@ function showCover(on){
   if (cover && (!on || !M || cover.key !== coverKey())){
     for (const m of cover.meshes){ scene.remove(m); dropLive(m); m.geometry.dispose(); }
     for (const c of cover.solids){ const i = solids.indexOf(c); if (i >= 0) solids.splice(i, 1); }
+    if (!M || !M.pvp) patchSolids(cover.solids);   // (the mirror finds its way round it)
     cover = null;
-    if (!M || !M.pvp) buildNav();   // (the mirror finds its way round it)
   }
   if (!on || !M || cover) return;
   cover = { key: coverKey(), meshes: [], solids: [] };
@@ -421,7 +421,7 @@ function showCover(on){
     const sol = { x, z, hx: c.hx, hz: c.hz, h: c.h, box: true, live: true };
     solids.push(sol); cover.solids.push(sol); liveProp(m, [sol]);
   }
-  if (!M.pvp) buildNav();
+  if (!M.pvp) patchSolids(cover.solids);
 }
 export const duelCover = () => cover ? cover.solids.length : 0;
 

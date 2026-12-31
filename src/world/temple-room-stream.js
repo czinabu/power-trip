@@ -10,6 +10,8 @@ import { propOwner,dropProps,moveProps } from './camblock.js';
 import { DRESS,dressKind } from './dress.js';
 import { setSurfaces } from './surface.js';
 import { themeFor } from '../data/worlds.js';
+import { compileFor } from '../engine/renderer.js';
+import { sendSlowly } from '../engine/send.js';
 
 const jobs=new Map(), BAKE_CORNERS=12000;
 const swap=(a,b)=>{a.length=0;a.push(...b);};
@@ -67,6 +69,12 @@ function lotsFor(raw,root,origin){
     for(const o of group)local.add(o);n+=cost;
   }
   return lots;
+}
+/* All of a room goes to the graphics card before its gate opens: its programs are asked for, then its shapes sent a few
+   at a time. Left to the room's first sight, that was 20 to 30 MB in one frame. */
+function* toCard(roots){
+  for(const o of roots){compileFor(o,false);yield;}
+  for(const o of roots)yield* sendSlowly(o);
 }
 export const ready=owner=>!owner.detailReleased&&!jobs.has(owner);
 export function acquire(owner,makeRaw=owner.makeRaw){
@@ -133,7 +141,9 @@ function one(owner,j){
       j.bounds=[];j.stage.traverse(o=>{if(o.isMesh&&!o.geometry.boundingSphere)j.bounds.push(o.geometry);});j.phase='bounds';
     }
   }else if(j.phase==='bounds'){
-    if(j.bounds.length)j.bounds.pop().computeBoundingSphere();else j.phase='publish';
+    if(j.bounds.length)j.bounds.pop().computeBoundingSphere();else{j.send=toCard(j.cold?[j.stage,j.ctx.local]:[j.stage]);j.phase='send';}
+  }else if(j.phase==='send'){
+    if(j.send.next().done)j.phase='publish';
   }else if(j.phase==='publish'){
     if(!staticMeshes(owner,j.stage).length)throw Error('No static geometry rebuilt');
     if(j.cold){

@@ -619,6 +619,12 @@ export function makeStyle(name = 'ink', colors = {}){
      geo is built in `frame`'s space (a rig joint, in the rest pose), `bones` are rig joints and
      weigh(x, y, z) → [[boneIndex, weight], …] (up to 4, summing to 1) says how much each joint carries a vertex.
      The mesh hangs off `root` (the model root, vis); its ink hull is a skinned child so hiding the mesh hides both. */
+  // (readySkinned: all that takes long in it, a step at a time, for somebody dressed in the middle of play: it is kept, so addSkinned finds it done)
+  function* readySkinned(geo, weigh, o = {}){
+    const g = prep(geo); yield;
+    if (weigh){ skinOf(g, weigh); yield; }
+    if (cfg.outline && o.outline !== false){ const h = outlineGeo(geo); yield; if (weigh){ skinOf(h, weigh); yield; } }
+  }
   function addSkinned(geo, key, root, frame, bones, weigh, o = {}){
     root.updateWorldMatrix(true, true);   // the rest pose: bind against it
     const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(frame.matrixWorld);
@@ -658,5 +664,5 @@ export function makeStyle(name = 'ink', colors = {}){
   }
 
   const outline = () => cfg.outline ? inkMaterial() : null;
-  return { name, cfg, mat, add, addSkinned, outline, seam, seamMats };
+  return { name, cfg, mat, add, addSkinned, readySkinned, outline, seam, seamMats };
 }

@@ -21,7 +21,7 @@ import { heroWear } from './wear.js';
 import { refined, CAPTURE } from './refine.js';
 import { BODY, bodyBones, bodyHands, bodyHelpers, fitBody } from './body.js';
 import { headScale, headLift, thighGrow } from './proportion.js';
-import { bodyShape, offBody } from './bodyshape.js';
+import { bodyShape, read as readShape, offBody } from './bodyshape.js';
 import { CHILD_SHOULDERS } from './child.js';
 import { mergeSlowly, namedByTarget, MERGE } from './merge.js';
 import { through } from '../../engine/slowly.js';
@@ -232,11 +232,11 @@ function* dress(R, S, hero, PARTS, player){
   // (the Clone Wars armour's paint, when he has picked none: the plate's own colour)
   const matOf = g => g.piece === 'maw' ? MOUTH : g.mat === 'cwmark' && hero.palette.cwmark == null ? 'clonewar' : soft[g.piece] || soft[named(g)] ? soft[g.piece] || soft[named(g)] : g.mat.endsWith('-matte') ? S.mat(g.mat.slice(0, -6), { noRim: 1, shade: 1.25 }) : g.mat;
   /* his shape in solids (bodyshape.js), read off the body and the outfit he is about to be dressed in; made the first time it is asked for */
-  let solids;
+  let solids; const shapes = g => !(g.slot && ['hair', 'beard', 'marks', 'robe'].includes(g.slot)) && !/^(hair|eyes)/.test(g.mat);
   k.shape = () => {
     if (solids !== undefined) return solids;
     if (!BODY.on || !newGear.length) return solids = null;
-    const worn = newGear.filter(g => !(g.slot && ['hair', 'beard', 'marks', 'robe'].includes(g.slot)) && !/^(hair|eyes)/.test(g.mat)).map(g => ({ g: g.geo, W: g.W, hung: HUNG.test(g.piece) }));
+    const worn = newGear.filter(shapes).map(g => ({ g: g.geo, W: g.W, hung: HUNG.test(g.piece) }));
     if (!k.ownBody) worn.push({ g: BODY.data.headless, W: BODY.data.W });
     solids = bodyShape(R, worn.map(({ g, W, hung }) => ({ ...fitBody(g, W, k.bodyFit), hung })), (parent, p) => k.group(parent, p));
     (player.solids || (player.solids = {}))[heroName] = solids;
@@ -282,6 +282,19 @@ function* dress(R, S, hero, PARTS, player){
     const edge = { join, open, out: a => { const f = (turn(a) - 0.5 + N) % N, j = Math.floor(f), t = f - j; return R[j % N] * (1 - t) + R[(j + 1) % N] * t; } };
     EDGES.set(geo, edge); return edge;
   };
+  /* IN CLOTHES NOBODY HAS WORN YET this is nearly all the work there is: every piece fitted to his build, read for his shape, and given its creases,
+     its ink and what each of its points hangs from. It is all kept (body.js, bodyshape.js, styles.js), so it is done ahead of whatever asks for it,
+     a step at a time: somebody dressed in the middle of play may cost no frame much */
+  const fit = g => fitBody(hero.headOnly && g.piece === 'body' ? headGeo(g.geo) : g.geo, g.W, k.bodyFit), inked = g => !/film$/.test(g.piece) && g.ink;
+  if (BODY.on && newGear.length){
+    for (const g of newGear){
+      const f = fit(g); yield;
+      yield* S.readySkinned(f.geo, g.slot === 'hair' && HAIR[g.piece] ? null : f.weigh, { outline: inked(g) });
+      if (shapes(g)){ const w = fitBody(g.geo, g.W, k.bodyFit); yield; readShape(w.geo, w.weigh); yield; }
+    }
+    if (!k.ownBody){ const w = fitBody(BODY.data.headless, BODY.data.W, k.bodyFit); yield; readShape(w.geo, w.weigh); yield; }
+    if (k.bodyHead){ k.edgeOf('robe'); yield; }
+  }
   for (const [slot, variants] of Object.entries(PARTS)){
     if (without.includes(slot)) continue;
     skipSlot = BODY.bare || (oldGear && ['legs', 'torso', 'arms', 'chest', 'vambrace'].includes(slot)) || newGear.some(g => g.slot === slot);
@@ -300,7 +313,7 @@ function* dress(R, S, hero, PARTS, player){
   if (needsBody && (!k.ownBody || BODY.bare)){
     const bones = bodyBones(R, headRoot);
     const fitted = fitBody(PARTS === JEDI_PARTS || BODY.bare ? BODY.data.geo : hero.plain ? plainGeo(BODY.data.headless) : BODY.data.headless, BODY.data.W, k.bodyFit);
-    yield;
+    yield; yield* S.readySkinned(fitted.geo, fitted.weigh);
     const m = S.addSkinned(fitted.geo, BODY.bare ? 'plate' : PARTS === JEDI_PARTS && newGear.length ? 'skin' : 'suit', R.vis, R.vis, bones, fitted.weigh);   // (under the Jedi's own clothes, his skin)
     parts.push(m);
   }
@@ -310,14 +323,14 @@ function* dress(R, S, hero, PARTS, player){
     const garb = [];
     for (const g of newGear){
       yield;
-      const fitted = fitBody(hero.headOnly && g.piece === 'body' ? headGeo(g.geo) : g.geo, g.W, k.bodyFit);
+      const fitted = fit(g);
       if (g.slot === 'hair' && HAIR[g.piece]){   // (long hair: skinned to strands of its own)
         const { H, weigh } = hangStrands(fitted.geo, g.piece, hairOn(R.head));
         player.hair.push(H);
         parts.push(H.mesh = S.addSkinned(fitted.geo, matOf(g), R.vis, R.vis, [R.head, ...H.bones], weigh, { outline: g.ink }));
         continue;
       }
-      const m = S.addSkinned(fitted.geo, matOf(g), R.vis, R.vis, bones, fitted.weigh, { outline: !/film$/.test(g.piece) && g.ink });
+      const m = S.addSkinned(fitted.geo, matOf(g), R.vis, R.vis, bones, fitted.weigh, { outline: inked(g) });
       parts.push(m);
       if (!g.slot || !['hair', 'beard', 'marks'].includes(g.slot)) if (!/^(skin|hair|eyes)/.test(g.mat)) garb.push(m);
     }

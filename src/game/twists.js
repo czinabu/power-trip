@@ -179,6 +179,8 @@ Object.assign(KINDS, MORE);   // the rest, one file each (game/twists/)
 
 /* ---------- the life of one ---------- */
 // an objective with a twist begins (host and guest alike). ctx: what it can see of the mission (see updateTwist)
+// the heroes a twist will bring along (squad defs), for whoever makes them ahead of it
+export const twistCast = (o) => { const tw = o && o.twist, K = tw && KINDS[tw.kind]; return K && K.cast ? K.cast(tw) : []; };
 export function beginTwist(o, guest = false, ctx = {}){
   endTwist(true);
   const tw = o && o.twist, K = tw && KINDS[tw.kind];

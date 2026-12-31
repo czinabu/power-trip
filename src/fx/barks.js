@@ -14,7 +14,10 @@ import { heard } from '../audio/voices.js';
 export const BARK = { max: 3, base: 1.5, perChar: 0.035, fade: 0.3, lift: 0.55, edge: 18 };
 const pool = [];   // { el, who, say, obj, t, hold, at }
 const P = new THREE.Vector3(), placed = [];
-let layer = null;
+let layer = null, sizes = null;
+/* A tag's size is told by the browser once it has laid the page out for the frame. Asked for (offsetWidth), it had the
+   whole page laid out there and then, in the middle of the frame: up to 27 ms for one shouted line. Until it is known the tag isn't shown: a frame, at most */
+const told = L => { for (const e of L){ const b = pool.find(p => p.el === e.target), s = e.borderBoxSize[0]; if (b){ b.w = s.inlineSize; b.h = s.blockSize; } } };
 
 function make(){
   if (!layer){
@@ -24,8 +27,8 @@ function make(){
   const el = document.createElement('div');
   el.className = 'bark';
   el.innerHTML = '<span class="bk-who"></span><span class="bk-say"></span>';
-  layer.appendChild(el);
-  return { el, who: el.firstChild, say: el.lastChild, obj: null, t: 0, hold: 0, at: 0 };
+  layer.appendChild(el); (sizes || (sizes = new ResizeObserver(told))).observe(el);
+  return { el, who: el.firstChild, say: el.lastChild, obj: null, t: 0, hold: 0, at: 0, w: 0, h: 0 };
 }
 // obj: the speaker's THREE.Object3D (its group: the tag follows it) · text: the line · opts.color: the speaker's colour
 // (the tag's edge and name) · opts.who: a name to show over the line · opts.y: the head's height above the group's origin
@@ -39,11 +42,9 @@ export function bark(obj, text, opts = {}){
   b.hold = BARK.base + String(text).length * BARK.perChar;
   b.who.textContent = opts.who || ''; b.who.style.display = opts.who ? '' : 'none';
   b.say.textContent = text;
-  b.w = 0;   // (its size on screen is read again, once, when it is next placed)
   b.el.style.setProperty('--bk', opts.color || '#bfe8ff');
   heard(obj, String(text), opts.who);
 }
-addEventListener('resize', () => { for (const b of pool) b.w = 0; });
 export const barksUp = () => pool.filter(p => p.obj && p.t < p.hold + BARK.fade).map(p => p.say.textContent);
 export function clearBarks(){ for (const b of pool){ b.obj = null; b.el.style.opacity = '0'; } }
 // dt: 0 holds every tag where it is (a pause) · show: false hides them (a cutscene, a menu) without losing their time
@@ -61,8 +62,7 @@ export function updateBarks(dt, show){
     if (left <= 0 || !b.obj.parent){ b.obj = null; b.el.style.opacity = '0'; continue; }   // (said, or the speaker is gone)
     b.obj.getWorldPosition(P); P.y += b.y + BARK.lift;
     P.project(camera);
-    if (P.z > 1){ b.el.style.opacity = '0'; continue; }   // (behind the lens)
-    if (!b.w){ b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; }   // (asked every frame, it made the browser lay the page out twice a frame)
+    if (P.z > 1 || !b.w){ b.el.style.opacity = '0'; continue; }   // (behind the lens)
     const w = b.w, h = b.h;
     const x = Math.min(W - E - w / 2, Math.max(E + w / 2, (P.x * 0.5 + 0.5) * W)) - w / 2;
     let y = Math.min(H - E, Math.max(E + h, (-P.y * 0.5 + 0.5) * H)) - h;

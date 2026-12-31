@@ -13,6 +13,7 @@ import { arenaKit } from './kit.js';
 import { solidsChanged } from '../collision.js';
 import { paintFloor } from '../paint.js';
 import { paintGroundPlan } from '../groundplan.js';
+import { qualityLevel } from '../../engine/quality.js';
 import { toonGround, bakeArena } from '../ink.js';
 import { buildTempleHomeStatic, templeFolkReady, stepTempleFolkPreparation, setFolkRoomResident, cancelTempleFolkPreparation, templeFolkStats } from './tython-folk.js';
 import { remodelTythonSteps } from './tython-look.js';
@@ -30,19 +31,20 @@ const stone=c=>new THREE.MeshStandardMaterial({color:c,roughness:.91,metalness:.
 function roomFloor(wing,R,T,group){
   // Keep the original room's tile, authored ground plan and warm lamplight,
   // not a stretched 344m hall texture over the Training parquet.
+  // Its picture is painted from where things stand, so the one from the last
+  // visit still holds while nothing has moved. Returns it when it is new.
   let A=FLOOR_ART.get(wing);
   const W=R.half*2, extent=W+6;
   if(!A){
-    const map=paintFloor(T.floor), canvas=document.createElement('canvas');
-    const tex=new THREE.CanvasTexture(canvas); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=4;
-    A={map,canvas,plan:{key:'temple-link:'+wing,tex:{value:tex},size:{value:new THREE.Vector2(W,W)},origin:{value:new THREE.Vector2(R.x,R.z)}}};
+    A={map:paintFloor(T.floor),sheet:{cv:null,tex:null},plan:{key:'temple-link:'+wing,tex:{value:null},size:{value:new THREE.Vector2(W,W)},origin:{value:new THREE.Vector2(R.x,R.z)}}};
     FLOOR_ART.set(wing,A);
   }
-  const source=paintGroundPlan(T,W,W).image;
-  A.canvas.width=source.width; A.canvas.height=source.height; A.canvas.getContext('2d').drawImage(source,0,0); A.plan.tex.value.needsUpdate=true;
+  const stands=[qualityLevel(),...solids.map(s=>[s.x,s.z,s.r,s.hx,s.hz,s.h,s.y0,s.box,s.mound]),...(shared.groundPools||[]).map(p=>[p.x,p.z,p.r,p.a,p.color])].join(), fresh=A.T!==T||A.stands!==stands;
+  if(fresh){A.plan.tex.value=paintGroundPlan(T,W,W,A.sheet);A.T=T;A.stands=stands;A.puddles=shared.puddles;}else shared.puddles=A.puddles;
   A.map.repeat.set(extent/9,extent/9);
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(extent,extent,8,8),toonGround(0xffffff,{map:A.map,surf:T.surf,plan:A.plan}));
   floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;floor.userData.noBake=true;floor.userData.passThrough=true;group.add(floor);
+  return fresh?A.plan.tex.value:null;
 }
 function roomBoundary(wing,R,T){
   const H=R.half+3, h=HEIGHT[wing], K=arenaKit(), p=T.pal;

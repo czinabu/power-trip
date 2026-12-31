@@ -88,7 +88,8 @@ export function makeStandIn(hero, look = {}, opts = {}){
   const P = freshPlayerState();
   // (look.bare: a Mandalorian with the helmet off, the face from look.jedi, as game/cast.js heroFigure's)
   const { bare, ...own } = look || {}, both = mergeLook(lookOf(BASE), own);
-  P.group.add(buildHeroModel(P, bare ? mergeLook(both, { jedi: { headOnly: true }, mando: { bareHead: true } }) : both));
+  // (his own outfit alone: he never changes heroes, and the other two were two thirds of the work, made and thrown away)
+  P.group.add(buildHeroModel(P, bare ? mergeLook(both, { jedi: { headOnly: true }, mando: { bareHead: true } }) : both, bare || hero === 'mando' && both.mando && both.mando.bareHead ? ['jedi', 'mando'] : hero));
   // no figure brings a light of its own (the saber's, the Darksaber's): one more light in the scene recompiles every material
   const lights = []; P.group.traverse(o => { if (o.isLight) lights.push(o); });
   for (const l of lights) l.removeFromParent();

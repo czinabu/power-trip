@@ -226,6 +226,7 @@ function* bakeFrame(f, i){
   yield* poseFrame(f, i);
   yield;
   const fr = yield* snapshot(f.F);
+  yield* sendSlowly(fr);   // (to the graphics card now, not all of a room's people at the first sight of them)
   fr.visible = false;
   if (f.frames[i]){ f.cheap.remove(f.frames[i]); for (const M of f.frames[i].children) M.geometry.dispose(); }
   f.frames[i] = fr; f.cheap.add(fr); f.shown = -1;

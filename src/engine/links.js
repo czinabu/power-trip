@@ -29,6 +29,14 @@ function lastOf(m){
   F.set(m.fragmentShader, m); return true;
 }
 
+/* ONLY NUMBERS. three.js keeps the last value sent for each input of a program in a list, and one of those is a yes or a no: so the browser took
+   every such list for one of anything at all, and wrapped each number put in it, afresh. That was a tenth of the memory a frame throws away */
+const YES_NO = 0x8b56;
+function plain(U){
+  for (const u of U.seq){ if (u.seq) plain(u); else if (u.cache && !u.cache.length && u.type !== YES_NO){ u.cache = [0.5]; u.cache.length = 0; } }
+  return U;
+}
+
 export function watchLinks(renderer, parallel){
   let list = null, may = false, mat = null, frame = 0;
   const { dispose } = THREE.Material.prototype;
@@ -37,16 +45,16 @@ export function watchLinks(renderer, parallel){
   const fresh = (m, p) => { for (const q of renderer.properties.get(m).programs.values()) if (q !== p && q.drawn) return false; return true; };
   function met(p){
     if (links.kept < KEEP){ links.kept++; p.usedTimes++; }
-    if (!parallel) return;
     const uniforms = p.getUniforms, born = performance.now(), left = new Set();   // left: the materials left out for it
     let asked = -1, ready = false;
+    p.ask = () => { p.ask = null; plain(uniforms.call(p)); };
     p.getUniforms = () => {
-      if (may){
+      if (may && parallel){
         if (asked !== frame){ asked = frame; ready = p.isReady(); }
         if (!ready && performance.now() - born < LONGEST && (left.has(mat) || fresh(mat, p))){ if (!left.size) links.late++; left.add(mat); throw LATER; }
       }
-      p.drawn = true; p.getUniforms = uniforms; left.clear();
-      return uniforms.call(p);
+      p.drawn = true; p.getUniforms = uniforms; p.ask = null; left.clear();
+      return plain(uniforms.call(p));
     };
   }
   // three.js keeps its programs in one array: every new one is met as it goes in. (A new array after the card was lost)
@@ -60,6 +68,9 @@ export function watchLinks(renderer, parallel){
 
   return {
     begin(){ frame++; look(); },   // once a frame, before the main loop's draw
+    // what each program takes is asked of the card the first time something is drawn with it, and waited for: 3 to 6 ms, though it was built long ago.
+    // Behind the loader every one is asked at once
+    ask(){ look(); for (const p of list) if (p.ask) p.ask(); },
     // one draw. `can`: it may be left out for now
     draw(call, cam, sc, geo, m, obj, group, can){
       if (!can || (links.film && !m.transparent)){ call(cam, sc, geo, m, obj, group); return; }

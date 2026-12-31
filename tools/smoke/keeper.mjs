@@ -2,7 +2,7 @@
 // CROSSED OUT, chapter 8: THE KEEPER (src/game/keeper.js, src/data/keeper.js, src/game/twists/stillness.js), on the BUILT game stepped by
 // hand with the drawing off:
 //   evening  played through in the campaign, after the Quiet House: the hands on the gate, the ring, the duel (still, and she is open; not,
-//            and nothing gets through), the blade lowered, the gate held, their hands up with yours, and the last page there is
+//            and nothing gets through), the blade lowered, the gate held, their hands up with yours, and on to the next chapter
 //   past     each part by itself, SKIP OBJECTIVE out of each, and nothing of it left in another mission
 // ONLY=past runs just that.   npm run build && npm run smoke:keeper
 import { launchSimBrowser } from '../sim-browser.mjs';
@@ -58,8 +58,7 @@ const install = () => {
   window.PLAYS = {
     evening(){
       here(); at(0, 0, 30); GAME.skipObjective(); at(1, 0, -11); GAME.skipObjective(); at(2, 0, -20.5); GAME.skipObjective(); onward(7, 'quiet-house'); for (let k = 0; k < 5; k++){ at(k); step(20); GAME.skipObjective(); step(5); } onward(8, 'keeper'); hands(); duel(); stand();
-      need(until(() => card() && /To be continued/i.test(card().textContent), 60 * 120, () => { tidy(); shut(); if (card() && !/To be continued/i.test(card().textContent)) go(); if (GAME.calmTarget()){ const c = GAME.calmTarget(); T.walk(c.x, c.z, 6, 0.5); } }), 'no last page: ' + shared.levelPhase + ' ' + G.chapter);
-      const S = GAME.six.saved(); need(S && S.tale === 'six' && S.closed && GAME.six.over(), 'its save'); go(); step(30); need(G.mode === 'menu', 'the way out goes nowhere: ' + G.mode);
+      onward(9, 'empires-count');
     },
     past(){
       for (const k of [1, 2]){ need(T.start('keeper', k), 'part ' + k + ', by itself'); step(60); } need(Q.mine(), 'the gate, and no Keeper');

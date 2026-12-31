@@ -76,5 +76,38 @@ export function buildSeven(L){
   const leaves = [-1, 1].map(s => { const q = new THREE.Group(); q.userData.noBake = true; q.add(new THREE.Mesh(B(2.3, 4.7, 0.24), black)); for (const y of [-1.7, -0.5, 0.7]) { const r = new THREE.Mesh(B(2.3, 0.16, 0.34), iron); r.position.y = y; q.add(r); } { const r = new THREE.Mesh(B(0.14, 4.7, 0.36), iron); r.position.x = -s * 1.08; q.add(r); }
     q.traverse(o => { o.userData.noBake = o.userData.passThrough = true; }); q.position.set(s * 3.5, 2.35, Z1 + T); q.userData.s = s; q.visible = false; shared.arenaGroup.add(q); return q; });
   const n = solids.length, bar = K.box(0, Z1 + T, 2.3, 0.3, 4.7, black); bar.visible = false; bar.userData.noBake = true;
+  shared.count = L.cut === 'empires-count' ? counted({ K, B, pic, blind, archFrame, stone, stoneD, rib, black, iron, wood, woodD, brass, wool, glow }) : null;
   shared.seven = { lamp: { at: lampAt }, blankets, door: { leaves, solids: solids.splice(n), k: 0, shut: false } }; solidsChanged();
+}
+
+/* BY DAY, for THE EMPIRE'S COUNT (data/empires-count.js; CUT_SPOTS.count): the way in from the road, and everything nine children leave
+   about. → { lid, cloth, cups, shoes, mask }: what the chapter moves or puts away */
+function counted({ K, B, pic, blind, archFrame, stoneD, rib, black, iron, wood, woodD, brass, glow }){
+  const C = CUT_SPOTS.count, PI = Math.PI, loose = (at, ry = 0) => { const g = new THREE.Group(); g.position.set(...at); g.rotation.y = ry; shared.arenaGroup.add(g); return g; };
+  const put = (g, geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.rotation.set(rx, ry, rz); q.userData.noBake = q.userData.passThrough = true; q.castShadow = true; g.add(q); return q; };
+  // the gate in the west wall, standing open on the road
+  { const x = -W1 + 0.05, z = C.gate[1]; blind(pic(new THREE.PlaneGeometry(5, 6.4), glow(0xd8a088, { fog: false }), x, 3.2, z, 0, PI / 2)); pic(archFrame(5, 6.6, 0.7, 0.5, 14), rib, x, 0, z, 0, PI / 2);
+    for (const s of [-1, 1]){ pic(B(0.24, 6, 2.5), black, x + 1.1, 3, z + s * 3.2, 0, s * -1.0); for (const y of [1.4, 3, 4.6]) pic(B(0.34, 0.18, 2.5), iron, x + 1.1, y, z + s * 3.2, 0, s * -1.0); }
+    pic(B(3.2, 0.12, 5), stoneD, -W1 + 1.8, 0.05, z); }
+  // the gutter's irons lift out here: a dry step down beside the fire
+  const lid = loose([14.8, 0.12, C.hides.irons[1]]); for (let k = 0; k < 5; k++) put(lid, B(1.7, 0.1, 0.22), iron, 0, 0, -0.9 + k * 0.45); for (const s of [-0.8, 0.8]) put(lid, B(0.14, 0.14, 2.2), iron, s, 0.03, 0); pic(B(1.8, 0.02, 2.3), glow(0x120a0a), 14.8, 0.045, C.hides.irons[1]);
+  // long red cloth down the west wall, and a niche behind it
+  const cloth = loose([-W1 + 0.75, 0, C.hides.cloth[1]]); for (let k = 0; k < 7; k++) put(cloth, new THREE.CylinderGeometry(0.24, 0.3, 5.6, 8), mat(k % 2 ? 0x6a2024 : 0x7c282c, 0.97), 0, 2.85, -1.45 + k * 0.48); pic(new THREE.CylinderGeometry(0.06, 0.06, 4, 8), brass, -W1 + 0.75, 5.7, C.hides.cloth[1], PI / 2);
+  // the table, with nine cups on it
+  const [tx, tz] = C.table; K.box(tx, tz, 1.7, 0.6, 0.86, woodD); pic(B(3.6, 0.12, 1.4), wood, tx, 0.88, tz); for (const s of [-1, 1]) pic(B(3.2, 0.42, 0.36), woodD, tx, 0.21, tz + s * 1.3);
+  const cups = loose([tx, 0.94, tz]); for (let k = 0; k < 9; k++) put(cups, new THREE.CylinderGeometry(0.075, 0.06, 0.15, 10), k === 4 ? brass : mat(0xb8a898, 0.7), -1.4 + k * 0.35, 0.075, (k % 2 ? 0.14 : -0.14));
+  // nine pairs of small shoes, in a row, by the door
+  const shoes = loose([C.shoes[0], 0, C.shoes[1] - 0.55]); for (let k = 0; k < 9; k++) for (const s of [-1, 1]) put(shoes, B(0.1, 0.1, 0.26), mat([0x5a4030, 0x44362e, 0x6a5648][k % 3], 0.95), -1.45 + k * 0.36 + s * 0.075, 0.05, (k % 3) * 0.02);
+  // Ilsa's mask, on a peg over the rack
+  const mask = loose([C.mask[0], 1.85, Z1 - 0.12], PI); pic(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 8), iron, C.mask[0], 1.98, Z1 - 0.12, PI / 2); mask.add(herMask()); mask.children[0].scale.setScalar(1.35);
+  return { lid, cloth, cups, shoes, mask };
+}
+/* her half-mask: black, over the nose and the mouth, with two filters and a red line. Its frame: a head's, the face toward +z */
+export function herMask(){
+  const g = new THREE.Group(), black = mat(0x24232b, 0.36, 0.6), steel = mat(0x6e7078, 0.4, 0.7), red = glow(0xff3a2a), add = (geo, m, x, y, z, rx = 0, rz = 0, ry = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.rotation.set(rx, ry, rz); q.userData.noBake = q.userData.passThrough = true; g.add(q); return q; };
+  add(new THREE.SphereGeometry(0.108, 20, 12, 0, Math.PI, Math.PI * 0.42, Math.PI * 0.46), black, 0, 0.03, 0.012).scale.set(1.02, 1.12, 1.48);
+  add(new THREE.TorusGeometry(0.109, 0.006, 6, 24, Math.PI), steel, 0, 0.062, 0.012, Math.PI / 2).scale.set(1.01, 1.47, 1);   // (a rim along the top of it)
+  for (const s of [-1, 1]){ add(new THREE.CylinderGeometry(0.021, 0.026, 0.045, 12), steel, s * 0.054, -0.035, 0.134, Math.PI / 2 - 0.25, 0); add(new THREE.CylinderGeometry(0.014, 0.014, 0.047, 10), black, s * 0.054, -0.035, 0.136, Math.PI / 2 - 0.25, 0); add(new THREE.BoxGeometry(0.005, 0.012, 0.05), red, s * 0.096, 0.022, 0.082, 0, 0, -s * 0.7); }
+  for (let k = 0; k < 3; k++) add(new THREE.BoxGeometry(0.034 - k * 0.006, 0.005, 0.01), steel, 0, 0.022 - k * 0.018, 0.172 - k * 0.004);
+  return g;
 }

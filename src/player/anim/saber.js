@@ -577,6 +577,32 @@ function armsByPlan(R, held, sw){
   }
   if (second){ second.lerpVectors(P.L[i].u, P.L[i + 1].u, u); SECOND_WRIST.roll = LOOSE_WRIST.roll = roll(P.L); }
 }
+/* BETWEEN TWO FRAMES a quick cut's whole stroke can go by: Jar'Kai's off blade is laid back behind his shoulder on one and out past the far
+   side on the next, and the shortest way from the one to the other is over the top of everybody. The way it really went is the cut's own, so
+   it is laid out here, a few moments of it, for whoever has to know where the blade has been: what it cut (jedi/bladehit.js) and where it is
+   seen (anim/bladeclear.js). In the world: `h` at the fist, `d` along the blade, one of the rig's own metres long. `off` is empty when the
+   blade hardly turned; `sw`: whose cut it was */
+const WAY = { n: 5, turn: 1 };   // turn (rad): a blade that turned less than this between the two frames went straight there
+const OFF_WAY = Array.from({ length: WAY.n - 1 }, () => ({ h: new THREE.Vector3(), d: new THREE.Vector3() })), NO_WAY = [];
+const _wh = new THREE.Vector3(), _wb = new THREE.Vector3(), _wp0 = new THREE.Vector3(), _wp = new THREE.Vector3(), _ws = new THREE.Vector3(), _wq0 = new THREE.Quaternion(), _wq = new THREE.Quaternion(), _wm = new THREE.Matrix4();
+export const cutWay = { sw: null, off: NO_WAY };
+function layWay(R, held, sw){
+  cutWay.off = NO_WAY; cutWay.sw = sw;
+  const A = sw && sw.anim; if (!A || !A.off) return;
+  // (his chest turns under the cut, a whole spin of him in some: it is taken along from where it stood the frame before)
+  const k = Math.min(1, sw.t / sw.dur), W = A.wayWas || (A.wayWas = { k, p: new THREE.Vector3(), q: new THREE.Quaternion() }), k0 = W.k;
+  _wp0.copy(W.p); _wq0.copy(W.q); R.chest.matrixWorld.decompose(W.p, W.q, _ws); W.k = k;
+  if (sw.weigh === 'pending' || sw.recoil || k - k0 < 1e-3 || k0 >= A.tf || k <= A.wind) return;
+  const at = q => cutAt(A, A.off, A.style, sw, held, offAt(A, q), _wh, _wb);
+  at(k0); _w1.copy(_wb); at(k);
+  if (_w1.angleTo(_wb) < WAY.turn) return;
+  for (let i = 1; i < WAY.n; i++){
+    at(k0 + (k - k0) * i / WAY.n); keepClear(_wh, _wb);
+    _wm.compose(_wp.lerpVectors(_wp0, W.p, i / WAY.n), _wq.slerpQuaternions(_wq0, W.q, i / WAY.n), _ws);
+    const o = OFF_WAY[i - 1]; o.h.copy(_wh).applyMatrix4(_wm); o.d.copy(_wh).add(_wb).applyMatrix4(_wm).sub(o.h);
+  }
+  cutWay.off = OFF_WAY;
+}
 // how far out the arms may go: long at the strike, folded before it and after (anim/cut-hold.js)
 const farAt = (A, { ph, t }, k) => ph === 0 ? HOLD.far.load : ph === 1 ? THREE.MathUtils.lerp(HOLD.far.load, HOLD.far.strike, t) : THREE.MathUtils.lerp(HOLD.far.strike, HOLD.far.out, ss(k, A.ts, A.ts + (A.tf - A.ts) * 0.4));
 const ss = THREE.MathUtils.smoothstep, FIST_LONG = 0.138, OFF_HOME = 9;   // (OFF_HOME: the most of its way home a free hand goes in a second)
@@ -1074,6 +1100,11 @@ const _cb = new THREE.Vector3(), _w0 = new THREE.Vector3(), _w1 = new THREE.Vect
 
 /* Solve the live pose onto the rig: weapon arm by IK, blade aimed, off hand on the hilt (two-handed) or free. */
 export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
+  const cutting = saberPose.cut;
+  poseArms(R, held, offFree, dt);
+  layWay(R, held, cutting);
+}
+function poseArms(R, held, offFree, dt){
   if (saberPose.cut){ armsByPlan(R, held, saberPose.cut); saberPose.cut = null; }
   // a grip change turns the hilt over in the hand; the wrist follows it round, so the blade itself stays on course
   // (the Darksaber has no flippable root: it's always held regular)
@@ -1305,8 +1336,12 @@ const OFF_REST_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...hiltTu
    SWING_STYLE.jarkai.dual): both forward, a parallel two-beat; forward with the off saber reversed, the reversed blade raking
    through well after; both reversed, the twin blades almost as one. A cut straight down or up the middle (no side to travel to)
    brings both blades down or up together (`sync`). While its stroke runs, saberPose.offLive is up (jedi/bladehit.js cuts). */
+// (its own clock, that beat behind. In a cut he spins right round in, its blow waits for him to come round again: a beat behind the first it fell
+// with his back to the foe)
+const OFF_SPUN = 0.32;
+const offAt = (A, k) => { const D = A.dual, lag = A.spin ? OFF_SPUN : (A.lateral ? D.lag : D.sync ?? D.lag) ?? 0.2; return lag > 0 ? Math.max(0, (k - lag) / (1 - lag)) : k; };
 function dualSwing(A, k, style, sw, held){
-  const D = A.dual, lagT = (A.lateral ? D.lag : D.sync ?? D.lag) ?? 0.2, k2 = lagT > 0 ? Math.max(0, (k - lagT) / (1 - lagT)) : k;
+  const D = A.dual, k2 = offAt(A, k);
   cutAt(A, A.off, style, sw, held, k2, saberPose.off, saberPose.offBlade);
   // (a shoto: the shoulders and the whole body go in behind the short blade as it strikes; the hips are anim/swing-body.js.
   // An overhead hardly turns: the hand is beside the head, and the shoulders would carry it through the face)

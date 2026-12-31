@@ -22,6 +22,9 @@
 export const WELCOME = {
   academy: {
     guide: 'DARTH VEXIS',
+    // (he has gone to Exegol, and left you with the nine: chapter 12 of CROSSED OUT, data/whoever-stays.js)
+    standIn: { next: [], place: 'vexis', guide: 'HARL',
+      hello: 'You\'re back! Everybody\'s in, I counted. I\'m doing the door until he comes home. Nobody\'s knocked.' },
     hello: 'You are home. The fires are lit, and so is the lamp. Walk the house before you go out again. It likes to know who is in it.',
     away: 'You came with one of mine, so you may come in. Touch nothing that is chained, and do not wake the children.',
     guest: 'Whoever leads you chooses where you go. You go together, or not at all.',

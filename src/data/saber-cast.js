@@ -83,6 +83,7 @@ export const CAST = {
   'THE COLLECTOR': { side: 'inq', build: 'm', w: 0.96, height: 1.05, face: { skin: 0xd8c0a8, hair: 0x8a8680, style: 'short', beard: 'goatee', sith: true },
                    armour: 'inq', cloak: true, colors: { cloak: 0x3a2c3e, trim: 0x9a7ab0 } },            // who came for Tavi: thin, neat and grey, no mask (data/tavi-home.js)
   'THE EXAMINER': { figure: 'THE EXAMINER', side: 'jedi', build: 'm', w: 0.94, blade: 0xff3a2a, face: { skin: 0xd6c4b4, hair: 0x2a2624, style: 'buzz', eyes: 0xc8922a }, colors: { tunic: 0x4a4d56, tabard: 0x24262c, under: 0x3a3c44, cloak: 0x24262c, belt: 0x16171b, trim: 0xb8bcc4 } },   // who checks the Empire's own blades against their files (data/empires-count.js)
+  'THE FIRST BLADE': { figure: 'THE FIRST BLADE', side: 'jedi', build: 'm', w: 1.0, height: 1.04, blade: 0xff3a2a, cloak: true, hood: true, face: { skin: 0xd8cfc0, hair: 0x120e0e, style: 'bald', void: true }, colors: { tunic: 0x6e6468, tabard: 0x4a4246, under: 0x2c2629, cloak: 0x2c2629, belt: 0x16171b, trim: 0xd8cfc0 } },   // One, the oldest of Vexis's students (data/whoever-stays.js)
   'THE GRAND INQUISITOR': { side: 'inq', build: 'm', w: 1.04, height: 1.04, face: { skin: 0xa8a49e, hair: 0x101010, style: 'bald', sith: true },
                    mask: 'helm', armour: 'inq', cloak: true, colors: { trim: 0xc01c24 } },
   // DARTH VEXIS, the Jedi's final boss (data/bosses.js VEXIS): a Sith lord, taller and broader than any blade he sends.
@@ -152,5 +153,5 @@ export function lookColors(L){ return { ...SIDES[L.side] || SIDES.sith, ...L.col
 // the blade it burns: its own, else its side's (red for the Empire), else the Order's blue
 export const lookBlade = L => L.blade ?? (SIDES[L.side] || {}).blade ?? 0x4a86ff;
 // a form master's blade (game/mission.js, a cutscene figure, a co-op puppet): a Jedi keeps the form's colour, an enemy
-// burns its own (an enemy master's blade still reads as an enemy's)
-export const masterBlade = (L, formBlade) => L ? (L.side === 'jedi' && formBlade != null ? formBlade : lookBlade(L)) : formBlade;
+// burns its own (an enemy master's blade still reads as an enemy's), and so does anybody whose look names a colour
+export const masterBlade = (L, formBlade) => L ? (L.side === 'jedi' && L.blade == null && formBlade != null ? formBlade : lookBlade(L)) : formBlade;

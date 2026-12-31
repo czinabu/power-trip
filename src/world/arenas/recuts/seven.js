@@ -54,14 +54,15 @@ export function buildSeven(L){
 
   // ---- the LONG ROOM ----
   wallZ(Z1 + T * 2, Z2, -W2 - T, LOW, 5); wallZ(Z1 + T * 2, Z2, W2 + T, LOW, 5); lid(-W2, W2, Z1 + T * 2, Z2, LOW, 5);
-  const lampAt = [0, S.sill, Z2 + 0.25];
+  const lampAt = [0, S.sill, Z2 + 0.25]; let flame = null;
   { const hw = 0.85, y0 = S.sill - 0.05, y1 = 3.3, z = Z2 + T; wallX(-W2, -hw, z, LOW); wallX(hw, W2, z, LOW); pic(B(hw * 2, y0, T * 2), stone, 0, y0 / 2, z); pic(B(hw * 2, LOW - y1, T * 2), stone, 0, (LOW + y1) / 2, z); solids.push({ x: 0, z, hx: hw, hz: T, h: LOW, box: true });
     pic(B(hw * 2 + 0.5, 0.12, 1.4), slab, 0, y0, z); for (const s of [-1, 1]) pic(B(0.2, y1 - y0, 0.3), rib, s * (hw + 0.05), (y0 + y1) / 2, Z2 - 0.05); pic(B(hw * 2 + 0.7, 0.24, 0.3), rib, 0, y1 + 0.05, Z2 - 0.05);
     pic(B(0.07, y1 - y0, 0.07), black, 0, (y0 + y1) / 2, z + 0.35); pic(B(hw * 2, 0.07, 0.07), black, 0, 2.3, z + 0.35);
     pic(B(4.0, S.bench, 0.8), wood, 0, S.bench / 2, Z2 - 0.42);   // (no wall to walk into: somebody sits down on it)
     pic(B(4.2, 0.08, 0.95), woodD, 0, S.bench, Z2 - 0.44);
-    const g = new THREE.Group(); for (const [geo, m, y, tall] of [[[0.15, 0.18, 0.07, 10], brass, 0.035], [[0.03, 0.03, 0.26, 6], brass, 0.17], [[0.09, 0.12, 0.09, 10], brass, 0.33], [null, lampM, 0.46, 1.35], [[0.04, 0.1, 0.07, 10], brass, 0.62]]){
-      const q = new THREE.Mesh(geo ? new THREE.CylinderGeometry(...geo) : new THREE.SphereGeometry(0.1, 10, 8), m); q.position.y = y; if (tall) q.scale.y = tall; q.userData.passThrough = q.userData.noBake = true; g.add(q); }
+    flame = new THREE.Group(); flame.userData.noBake = true;
+    const g = new THREE.Group(); g.add(flame); for (const [geo, m, y, tall] of [[[0.15, 0.18, 0.07, 10], brass, 0.035], [[0.03, 0.03, 0.26, 6], brass, 0.17], [[0.09, 0.12, 0.09, 10], brass, 0.33], [null, lampM, 0.46, 1.35], [[0.04, 0.1, 0.07, 10], brass, 0.62]]){
+      const q = new THREE.Mesh(geo ? new THREE.CylinderGeometry(...geo) : new THREE.SphereGeometry(0.1, 10, 8), m); q.position.y = y; if (tall) q.scale.y = tall; q.userData.passThrough = q.userData.noBake = true; (geo ? g : flame).add(q); }
     g.position.set(...lampAt); shared.arenaGroup.add(g); }
   // thirteen beds. The blanket is a mesh of its own: one of them has been kicked off
   const blankets = S.beds.map(([x, z], i) => {
@@ -76,8 +77,8 @@ export function buildSeven(L){
   const leaves = [-1, 1].map(s => { const q = new THREE.Group(); q.userData.noBake = true; q.add(new THREE.Mesh(B(2.3, 4.7, 0.24), black)); for (const y of [-1.7, -0.5, 0.7]) { const r = new THREE.Mesh(B(2.3, 0.16, 0.34), iron); r.position.y = y; q.add(r); } { const r = new THREE.Mesh(B(0.14, 4.7, 0.36), iron); r.position.x = -s * 1.08; q.add(r); }
     q.traverse(o => { o.userData.noBake = o.userData.passThrough = true; }); q.position.set(s * 3.5, 2.35, Z1 + T); q.userData.s = s; q.visible = false; shared.arenaGroup.add(q); return q; });
   const n = solids.length, bar = K.box(0, Z1 + T, 2.3, 0.3, 4.7, black); bar.visible = false; bar.userData.noBake = true;
-  shared.count = L.cut === 'empires-count' ? counted({ K, B, pic, blind, archFrame, stone, stoneD, rib, black, iron, wood, woodD, brass, wool, glow }) : null;
-  shared.seven = { lamp: { at: lampAt }, blankets, door: { leaves, solids: solids.splice(n), k: 0, shut: false } }; solidsChanged();
+  shared.count = L.cut === 'empires-count' || L.cut === 'whoever-stays' ? counted({ K, B, pic, blind, archFrame, stone, stoneD, rib, black, iron, wood, woodD, brass, wool, glow }) : null;
+  shared.seven = { lamp: { at: lampAt, flame }, blankets, door: { leaves, solids: solids.splice(n), k: 0, shut: false } }; solidsChanged();
 }
 
 /* BY DAY, for THE EMPIRE'S COUNT (data/empires-count.js; CUT_SPOTS.count): the way in from the road, and everything nine children leave

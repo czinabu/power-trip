@@ -54,6 +54,8 @@ export const CAST = {
   'THE AUDITOR': civ({ parts: { hair: 'topknot', robe: 'none' }, palette: { skin: 0xc49a80, hair: 0x5c5a5c, eyes: 0x6a7480, tabard: 0x54584e, tunic: 0x9a9c90, trim: 0xd8dcd4 }, build: { bulk: 0.86, shoulders: 0.94 } }, { scale: 1.02, foe: true }),
   'A GUARD OF THE COUNT': { kind: 'foe', t: { model: 'storm', color: 0xdfe2e6, eye: 0x101216, cloth: 0x2a2d33 }, scale: 1.0, foe: true },
   'THE EXAMINER': jedi({ parts: { hair: 'buzz', robe: 'none' }, palette: { skin: 0xd6c4b4, hair: 0x2a2624, eyes: 0xc8922a, robe: 0x24262c, tabard: 0x24262c, tunic: 0x4a4d56, trim: 0xb8bcc4 }, build: { bulk: 0.92, shoulders: 0.98 } }, { scale: 1.04, foe: true }),
+  // (chapter 12: data/whoever-stays.js) the oldest of Vexis's students. Nobody has seen the face under the mask, and nobody says he or she. Also fights: data/saber-cast.js
+  'THE FIRST BLADE': jedi({ parts: { hair: 'bald', head: 'hood', robe: 'outer' }, palette: { skin: 0x9a8f8a, hair: 0x120e0e, eyes: 0x2a2624, robe: 0x2c2629, tabard: 0x4a4246, tunic: 0x6e6468, trim: 0xd8cfc0 }, build: { bulk: 1.0, shoulders: 1.04 } }, { scale: 1.08, foe: true, mask: 'pale' }),
   'ILSA VENN': jedi({ parts: { hair: 'braid' }, palette: { skin: 0xe0ac86, hair: 0x6a2c16, eyes: 0x2f5a34, robe: 0x17161b, tabard: 0x2c2a31, tunic: 0x6e6a66 }, build: { bulk: 0.9, shoulders: 0.94 } }),
   'TARN ODO': jedi({ parts: { hair: 'bald', beard: 'stubble' }, palette: { skin: 0x3f261a, robe: 0x24331f, tabard: 0x3e5236, tunic: 0x9c7d58 }, build: { bulk: 1.12, shoulders: 1.08 } }, { scale: 1.06 }),
   'SERA QUILL': jedi({ parts: { hair: 'topknot', marks: 'mirialan' }, palette: { skin: 0x8aa66a, hair: 0x140e0a, robe: 0x8c7656, tabard: 0xb39d78, tunic: 0xe6e2d8 }, build: { bulk: 0.9, shoulders: 0.94 } }),

@@ -30,6 +30,7 @@ import { groundAt } from '../world/collision.js';
 import { allies } from '../allies/squad.js';
 import { inKit } from '../allies/kit.js';
 import { meetAlly } from './codex.js';
+import { wearMask } from './cast-mask.js';
 import { HOLO, holoMaterial } from '../fx/holo.js';
 
 export const castOf = (name) => CAST[name] || null;
@@ -100,6 +101,7 @@ export function heroFigure(def, own = {}){   // (also the temple's people: world
     if (def.saber) drawBlade(target, false);
     else hilt.visible = false;
   }
+  if (def.mask) wearMask(target, def.mask);
   stripLights(target.group);
   target.group.rotation.order = 'YXZ'; target.group.userData.person = true;   // (tests: who is a person)
   return target;

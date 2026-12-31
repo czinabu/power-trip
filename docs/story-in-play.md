@@ -549,4 +549,18 @@ The middle of the story (`data/thirtieth-night.js`, `game/thirtieth-night.js`). 
 The choice is `wall`: `back` (hold on: for the nine, not for him) or `away` (let go). Both end at the last page for now. `away` is where the switch into the Jedi's second half will start, and `back` is where chapter 12 does. Vael never says what the marks mean, and nobody says that one man makes up for the other.
 What later chapters must agree with: ten of Vael's fifteen lived; he went back once, three years late, and got as far as the yard; the soldiers who came down the passage never reported back, so the Empire will ask.
 
-Test: `npm run smoke:thirtieth-night`, which also checks the last page there is. The next chapter's test takes that over.
+Test: `npm run smoke:thirtieth-night`, which also checks the last page of `away`, until the switch is built.
+
+### Chapter 12: Whoever Stays (`wall: back`)
+
+From here on a chapter can have `when` (`data/campaign-six.js`), the answers it needs; `chapterOrder` leaves out the ones that don't fit. The academy by day, in the rooms of chapter 4 (`data/whoever-stays.js`, `game/whoever-stays.js`; places: `CUT_SPOTS.stays`). One ship can make the road to Exegol. It has nine seats and four are taken, so there are five for nine children, and Vexis has asked his oldest student to choose.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| What One asks | lift Toma's stone while One's back is turned, stay where Sefa can see you, nod to Dov in the breath before the third swing. Nothing fails | `TRIAL`, `TRIALS_KIND`, `staylist` |
+| The duel | four of them stand round it. One leaves you for whoever is farthest: be in the way and One is wide open, or that child sits down | `game/twists/whostays.js`, `staytold` (`yields`) |
+| The lamp | Rua's chalk, the lamp lit, and all of you by it | `STAY_KIND`, `staynight` |
+
+One is THE FIRST BLADE, never he or she, in a mask nobody has seen under (`game/cast-mask.js`). There is no choice in it, and it teaches nothing. What later chapters must agree with: Vexis, One and Vael are on Exegol and six seats went empty; he said three nights, to the nine; Six stays with all nine (and Tove, and the clerk, if they are there) and will have no marks on the wall; "Two" was slow at the river. At home Vexis is gone from the hall and Harl is the guide (`standIn`, `data/hub-welcome.js`).
+
+Test: `npm run smoke:whoever-stays`, which also checks the last page there is. The next chapter's test takes that over.

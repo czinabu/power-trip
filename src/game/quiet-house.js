@@ -127,7 +127,7 @@ export const DAY_KIND = spotKind({
       if (N.full < WATER.back){ dropBowl(); N.st = 'fill'; N.t = 0; N.said.spilled = false; once('spilled', WORDS.spilled); return false; }
       if (far(P.seat) < WATER.near){ offerWork({ id: 'setbowl', x: P.seat[0], z: P.seat[1], y: Y, r: WATER.near, kind: 'call', what: 'setbowl' }); if (takeCall('setbowl')){ const b = N.bowl; player.touch = null; b.position.set(P.seat[0] - 1.3, Y + 0.08, P.seat[1] - 0.7); b.rotation.set(0, 0, 0); N.st = 'sit'; N.t = 0; say(WORDS.set); } }
     } else if (N.st === 'sit'){
-      setMark(P.seat); hud(HUD.sit); offerWork({ id: 'sitwith', x: P.seat[0], z: P.seat[1], y: Y, r: 2.4, kind: 'call', what: 'sitwith' }); if (N.t > 0.6 && takeCall('sitwith')) staged('quietsit', 'knock');
+      setMark(P.seat); hud(HUD.sit); offerWork({ id: 'sitwith', x: P.seat[0], z: P.seat[1], y: Y, r: 2.4, kind: 'call', what: 'sitwithus' }); if (N.t > 0.6 && takeCall('sitwith')) staged('quietsit', 'knock');
     } else if (N.st === 'knock'){
       knocking(dt); if (N.t > KNOCK.tell) once('knock', WORDS.knock); setMark(AT); hud(far(AT) < 6 ? HUD.shutter : HUD.knock); if (N.who.miren && !N.who.miren.to && N.t < 0.2) goTo(N.who.miren, 3.6, -15.8);
       offerWork({ id: 'openshutter', x: AT[0], z: AT[1], y: GY, r: 3.2, kind: 'hold', what: 'openshutter', time: 1.4 }); if (takeCall('openshutter')) staged('quietview', 'over');

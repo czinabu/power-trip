@@ -2,9 +2,9 @@
 Garments(cut, body, dressed): .pose(...) puts him somewhere, .run(...) lets the clothes follow. Metres, z up, facing -y."""
 from shell import *
 import ctypes as C_, pickle
-from tailor import CUFF, SLIT, edges
-WAIST = (1.080, 1.166)              # the belt holds the cloth between these heights (metres, modelling pose)
-OBI = (1.036, 1.198)                # and the sash keeps it close between these
+from tailor import CUFF, SLIT, edges, Hz, Wx, her, HER
+WAIST = (Hz(1.080), Hz(1.166))              # the belt holds the cloth between these heights (metres, modelling pose)
+OBI = (Hz(1.036), Hz(1.198))                # and the sash keeps it close between these
 FEEL = (2., .5, 1.5, 5.)            # the most the cloth feels of what his hips do: pushed along the ground, dropped, thrown up (in g), and turned (a second). The game's cuts go at ten g: worn as they are, every skirt would fly up to the belt
 REGIONS = ('trunk', 'arm.L', 'arm.R', 'leg.L', 'leg.R')
 class Net:
@@ -28,11 +28,11 @@ def lists(pairs, n):
     p = np.unique(np.r_[pairs, pairs[:, ::-1]], axis=0); s = np.zeros(n + 1, 'i4'); np.add.at(s, p[:, 0] + 1, 1); return np.cumsum(s).astype('i4'), p[:, 1].astype('i4')
 class Body:
     """his outside as the cloth feels it: skin above the belt, trousers below, in points about 2 cm apart, carried by his joints"""
-    def __init__(s, body, dressed, size=.021):
+    def __init__(s, body, dressed, size=her(.021, .018)):
         s.r, P, T, W = full(body); s.skin = (P, T, W); g = shares(W, s.r.names, group_new); pk = pickle.load(open(dressed, 'rb')); tr = next(p for p in pk if '__trousers__' in p['name']); s.bracers = {'.' + k: next(p['P'] for p in pk if f'__bracer{k}__' in p['name']) for k in 'LR'}; F, FT = finer(tr['P'], tr['T']); S = soften(P, T, 8); N = look.normals(S, T)
-        low = P[:, 2] < 1.06; t = cKDTree(F); d, i = t.query(S, 6); h = np.einsum('nkc,nc->nk', F[i] - S[:, None], N); lat = np.linalg.norm((F[i] - S[:, None]) - h[..., None] * N[:, None], axis=2); h = np.where((lat < .02) & (h > -.01) & (h < .05), h, np.nan); out = np.nan_to_num(np.nanmedian(np.where(np.isnan(h).all(1, keepdims=True), 0, h), axis=1)).clip(0, .03) * low * smoothstep(P[:, 2], .44, .50); _, M = ring(T, len(P)); D_ = sp.diags(1 / np.asarray(M.sum(1)).ravel()) @ M
+        low = P[:, 2] < Hz(1.06); t = cKDTree(F); d, i = t.query(S, 6); h = np.einsum('nkc,nc->nk', F[i] - S[:, None], N); lat = np.linalg.norm((F[i] - S[:, None]) - h[..., None] * N[:, None], axis=2); h = np.where((lat < .02) & (h > -.01) & (h < .05), h, np.nan); out = np.nan_to_num(np.nanmedian(np.where(np.isnan(h).all(1, keepdims=True), 0, h), axis=1)).clip(0, .03) * low * smoothstep(P[:, 2], Hz(.44), Hz(.50)); _, M = ring(T, len(P)); D_ = sp.diags(1 / np.asarray(M.sum(1)).ravel()) @ M
         for _ in range(12): out = .5 * out + .5 * (D_ @ out)
-        keep = (P[:, 2] > .40) & (P[:, 2] < 1.62); use, T2 = np.unique(T[keep[T].all(1)], return_inverse=True); A, B = even((S + N * out[:, None])[use], T2.reshape(-1, 3), size, 8); s.P, s.T = A, B; j = cKDTree(S + N * out[:, None]).query(A, 6); w = 1 / (j[0] + .004); w /= w.sum(1, keepdims=True); s.W = np.einsum('nk,nkj->nj', w, W[j[1]]); G = np.einsum('nk,nkj->nj', w, g[j[1]]); s.G = G
+        keep = (P[:, 2] > Hz(.40)) & (P[:, 2] < Hz(1.62)); use, T2 = np.unique(T[keep[T].all(1)], return_inverse=True); A, B = even((S + N * out[:, None])[use], T2.reshape(-1, 3), size, 8); s.P, s.T = A, B; j = cKDTree(S + N * out[:, None]).query(A, 6); w = 1 / (j[0] + .004); w /= w.sum(1, keepdims=True); s.W = np.einsum('nk,nkj->nj', w, W[j[1]]); G = np.einsum('nk,nkj->nj', w, g[j[1]]); s.G = G
         # patches: his trunk, each arm, each leg, each running a little way onto the next
         s.at, s.pT, s.edge, s.reg = [], [], [], []; n = 0
         for k, name in enumerate(REGIONS):

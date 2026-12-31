@@ -4,6 +4,7 @@ from closet import *
 import scipy.sparse as sp, scipy.sparse.linalg as la
 from scipy.spatial import cKDTree
 import look
+from sizes import her
 GROUPS = ('trunk', 'arm.L', 'arm.R', 'leg.L', 'leg.R', 'head')
 def group_new(n):
     b = n.split('~')[0].split('^')[0]; s = b[-2:] if b[-2:] in ('.L', '.R') else ''; b = b[:-2] if s else b
@@ -26,7 +27,7 @@ def finer(P, T, *also):
 # the middle of the front, measured on both (metres over the floor of each): the crotch, the navel, the fold under the breast, the pit of the neck
 JAW = dict(under=1.628, rise=.36, chin=-.11, ease=.05)      # today's body: a slanting plane from under the chin to the base of the skull; above it his face and skull are laid on whole
 def above_jaw(P): k = np.clip((P[:, 2] - JAW['under'] - JAW['rise'] * (P[:, 1] - JAW['chin'])) / JAW['ease'] + 1, 0, 1); return k * k * (3 - 2 * k)
-MARKS = [(.935, .846, 0), (1.128, 1.15, 1), (1.31, 1.316, 1), (1.50, 1.502, 1)]
+MARKS = her([(.935, .846, 0), (1.128, 1.15, 1), (1.31, 1.316, 1), (1.50, 1.502, 1)], [(.935, .876, 0), (1.128, 1.118, 1), (1.31, 1.215, 1), (1.50, 1.432, 1)])
 def fit(c, body, show=None):
     r, P, T, W = full(body); R = rest_pose(r); Q, X, H = stand(r, R, r.head['hips']); N = skin_to(P, W, Q, X, H); at = lambda n: X[r.names.index(n)]; B, BT = c.B, c.BT
     # feet on the same floor
@@ -54,6 +55,7 @@ def fit(c, body, show=None):
         back = cKDTree(a)
         for _ in range(40):
             d, j = tr.query(a); y = F[tgt][j]; lim = np.quantile(d, .8); m = d < lim; f, s, _ = similar(B[i][m], y[m]) if g == 'head' else upright(B[i][m], y[m], B[i, 2].min(), N[:, 2].min()); a = f(B[i])
+        if her(0, 1) and g == 'leg.R': left, s = one['leg.L']; f = lambda p, left=left: left(p * [-1, 1, 1]) * [-1, 1, 1]          # (hers alike: found one by one, one boot came out a centimetre longer)
         one[g] = f, s; w = above_jaw(B) if g == 'head' else np.clip((c.BW[:, [k for k, n in enumerate(c.names) if n.replace('.', '') == key.replace('.', '')]].sum(1) - .5) / .45, 0, 1); to = to * (1 - w[:, None]) + f(B) * w[:, None]; hold = np.maximum(hold, w); print(g, 'size', round(float(s), 4), 'lies', round(float(np.median(d) * 1000), 1), 'mm off in the middle')
     V = to
     # 3. the rest of the skin drawn onto his, stiff at first and then softer

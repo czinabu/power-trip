@@ -2,6 +2,7 @@
 python dress.py <jedi.json> <body-light.npz> <fit.npz> <dressed.npz> [picture.jpg]"""
 from carry import *
 from fit import finer, upright
+from sizes import Hz, her
 import scipy.sparse as sp, scipy.sparse.linalg as la, scipy.sparse.csgraph
 short = lambda p: p['name'].split('__')[2]
 def lap(T, n):
@@ -64,19 +65,22 @@ class Under:
     def place(s, least=.0008): n = unit(np.cross(s.B[s.t[:, 1]] - s.B[s.t[:, 0]], s.B[s.t[:, 2]] - s.B[s.t[:, 0]])); return (s.B[s.t] * s.b[..., None]).sum(1) + n * np.maximum(s.h, least)[:, None]
     def share(s, key): return (s.W(key)[s.t] * s.b[..., None]).sum(1)
 def turned(own, P, Q, T): a, b = look.normals(P, T), look.normals(Q, T); q = np.concatenate([1 + (a * b).sum(-1, keepdims=True), np.cross(a, b)], -1); return unit(qrot(unit(q), own))
+def fitted(A, B, size=her(1, .86)):
+    """where a hard piece goes: turned and set down whole; hers are smaller, about the middle of them"""
+    f = similar(A, B, scale=False)[0]; b = f(A).mean(0); return f if size == 1 else lambda p: (f(p) - b) * size + b
 BELT = ('belt', 'strap', 'obi', 'buckle', 'buckle2', 'capsule0', 'capsule1', 'capsule2', 'pouchB', 'pouchB2', 'pouchL', 'fine5film', 'fine6', 'fine7film')      # all that goes round his waist
 def dress(src, body, fitf, snug=.5, hang=.6, level=.8, heavy=.95):
-    c, z, out = carry(src, body, fitf); r, S, ST, SW = full(body); ch = Chart(z['his'], z['hisT'], z['gn']); D = ch.hang(1.14, 1.50); A, AT = z['old'], z['tri']; pieces = []; told = cKDTree(A); An = look.normals(A, AT)
+    c, z, out = carry(src, body, fitf); r, S, ST, SW = full(body); ch = Chart(z['his'], z['hisT'], z['gn']); D = ch.hang(Hz(1.14), Hz(1.50)); A, AT = z['old'], z['tri']; pieces = []; told = cKDTree(A); An = look.normals(A, AT)
     for p in out:
         Q = p['Q'].copy(); n = short(p); G = p['G']; trunk = np.clip((G[:, 0] - .35) / .5, 0, 1)
-        if n == 'trousers': j = told.query(p['P'])[1]; far = np.abs(((p['P'] - A[j]) * An[j]).sum(1)); Q = onto_skin(Q, p['T'], np.clip(far, .004, .03) * (1 - .7 * smooth(Q[:, 2], .94, 1.0)), z['his'], z['hisT'], z['gn'], G)
+        if n == 'trousers': j = told.query(p['P'])[1]; far = np.abs(((p['P'] - A[j]) * An[j]).sum(1)); Q = onto_skin(Q, p['T'], np.clip(far, .004, .03) * (1 - .7 * smooth(Q[:, 2], Hz(.94), Hz(1.0))), z['his'], z['hisT'], z['gn'], G)
         if p['mat'] != 'skin' and '__legs' not in p['name'] and '__arms' not in p['name']:
-            u = out_from(Q); R = np.hypot(Q[:, 0], Q[:, 1]); skin = ch.read(ch.R, Q); k = 1 - (1 - snug) * smooth(Q[:, 2], 1.0, 1.05) * smooth(Q[:, 2], 1.47, 1.34) * trunk; R2 = skin + (R - skin) * k + ch.read(D, Q) * (heavy if p['mat'] == 'tabard' else hang) * trunk; Q = Q + u * (R2 - R)[:, None]
+            u = out_from(Q); R = np.hypot(Q[:, 0], Q[:, 1]); skin = ch.read(ch.R, Q); k = 1 - (1 - snug) * smooth(Q[:, 2], Hz(1.0), Hz(1.05)) * smooth(Q[:, 2], Hz(1.47), Hz(1.34)) * trunk; R2 = skin + (R - skin) * k + ch.read(D, Q) * (heavy if p['mat'] == 'tabard' else hang) * trunk; Q = Q + u * (R2 - R)[:, None]
         p['Q2'] = Q; p['T0'] = p['T']
     # his belt runs level, as today's does: the small of his back would lift it behind
     by = {short(p): p for p in out}; b = by['belt']['Q2']; tilt = np.linalg.lstsq(np.c_[b[:, 1], np.ones(len(b))], b[:, 2], rcond=None)[0][0]; [p['Q2'].__setitem__((slice(None), 2), p['Q2'][:, 2] - level * tilt * p['Q2'][:, 1]) for n, p in by.items() if n in BELT and p['mat'] != 'skin']
     # and is no taller than today's: the stretch of his longer trunk would make a cummerbund of the sash. Each height keeps its distance from him
-    was = lambda n: (by[n]['P'][:, 2].min(), by[n]['P'][:, 2].max()); now = lambda n: (by[n]['Q2'][:, 2].min(), by[n]['Q2'][:, 2].max()); (b0, b1), (s0, s1), (a0, a1) = was('belt'), was('obi'), now('belt'); mid = (a0 + a1) / 2; h = (b1 - b0) / 2; src_, to = [now('obi')[0], a0, a1, now('obi')[1]], [mid - h - (b0 - s0), mid - h, mid + h, mid + h + (s1 - b1)]
+    was = lambda n: (by[n]['P'][:, 2].min(), by[n]['P'][:, 2].max()); now = lambda n: (by[n]['Q2'][:, 2].min(), by[n]['Q2'][:, 2].max()); (b0, b1), (s0, s1), (a0, a1) = was('belt'), was('obi'), now('belt'); low_ = her(1, .84); mid = her((a0 + a1) / 2, Hz(1.127)); h = (b1 - b0) / 2 * low_; src_, to = [now('obi')[0], a0, a1, now('obi')[1]], [mid - h - (b0 - s0) * low_, mid - h, mid + h, mid + h + (s1 - b1) * low_]
     for n, p in by.items():
         if n not in BELT or p['mat'] == 'skin': continue
         Q = p['Q2']; Q1 = Q.copy(); Q1[:, 2] = np.interp(Q[:, 2], src_, to) + np.minimum(Q[:, 2] - src_[0], 0) + np.maximum(Q[:, 2] - src_[-1], 0); R = np.hypot(Q[:, 0], Q[:, 1]) + ch.read(ch.R, Q1) - ch.read(ch.R, Q)
@@ -88,7 +92,7 @@ def dress(src, body, fitf, snug=.5, hang=.6, level=.8, heavy=.95):
     print('belt', np.round([by['belt']['Q2'][:, 2].min(), by['belt']['Q2'][:, 2].max()], 3), 'sash', np.round([low, high], 3), 'cuff', round(float(cuff), 3), 'tilt', round(float(np.degrees(np.arctan(tilt))), 1))
     # a hard piece keeps its shape, and hangs whole from the joints under its middle; stitches and studs go with what they lie on
     HARD = ('buckle', 'capsule0', 'capsule1', 'capsule2', 'pouchB', 'pouchB2', 'pouchL', 'lbuckleL', 'lbuckleR', 'bbuckleL0', 'bbuckleL1', 'bbuckleR0', 'bbuckleR1'); WITH = dict(buckle2='buckle', pouchB2='pouchB')
-    for n in HARD: p = by[n]; p['go'] = similar(p['P'], p['Q2'], scale=False)[0]; p['Q2'] = p['go'](p['P'])
+    for n in HARD: p = by[n]; p['go'] = fitted(p['P'], p['Q2']); p['Q2'] = p['go'](p['P'])
     for n, m in WITH.items(): by[n]['Q2'] = by[m]['go'](by[n]['P'])
     film = [p for p in out if short(p).endswith('film')]; under = Under([p for p in out if p not in film and p['mat'] not in ('skin', None)])
     for p in film: u = under.find(p['P'], p['T0']); p['Q2'] = u.place(); print(short(p), 'lies', round(float(u.off.max() * 1000), 1), 'mm off what it is on at most')

@@ -14,21 +14,21 @@ CALM = 1.            # how soon a swing dies away (a share a second), as his hip
 class Wardrobe:
     def __init__(s, cut, body, dressed, style='strips'):
         """style: what goes over the tunic: the two `strips`, or for the `plain` one a leather strap over one shoulder; `ends`: the strips from the belt down (armour goes on above it); `bare`: nothing"""
-        s.style = style; s.body = Body(body, dressed); s.cut = np.load(cut); r = s.r = s.body.r; trunk = s.body.G[:, 1:3].sum(1) < .3; s.rnd = Round(s.body.P[trunk], .96, 1.30)
-        s.tunic = tunic(s.body, s.cut, s.rnd); e = edges(s.cut['Q']); s.mesh = float(np.linalg.norm(s.cut['P'][e[:, 1]] - s.cut['P'][e[:, 0]], axis=1).mean()); fine = s.mesh < .021; s.strips = [strip(s.body, s.cut, s.rnd, k, size=SIZE if fine else s.mesh, cols=COLS if fine else 5) for k in (1, -1)] if style in ('strips', 'ends') else [strap(s.body, s.cut, s.rnd)] if style == 'plain' else []; s.strips = [q for h, p in enumerate(s.strips) for q in ends(p, h)] if style == 'ends' else s.strips;          # (mesh: how wide its squares are)
+        s.style = style; s.body = Body(body, dressed); s.cut = np.load(cut); r = s.r = s.body.r; trunk = s.body.G[:, 1:3].sum(1) < .3; s.rnd = Round(s.body.P[trunk], Hz(.96), Hz(1.30))
+        s.tunic = tunic(s.body, s.cut, s.rnd); e = edges(s.cut['Q']); s.mesh = float(np.linalg.norm(s.cut['P'][e[:, 1]] - s.cut['P'][e[:, 0]], axis=1).mean()); fine = len(s.cut['Q']) > 5000; s.strips = [strip(s.body, s.cut, s.rnd, k, size=SIZE if fine else s.mesh, cols=COLS if fine else 5) for k in (1, -1)] if style in ('strips', 'ends') else [strap(s.body, s.cut, s.rnd)] if style == 'plain' else []; s.strips = [q for h, p in enumerate(s.strips) for q in ends(p, h)] if style == 'ends' else s.strips;          # (mesh: how wide its squares are)
         if style != 'strips': s.tunic['air'] = np.where(~s.tunic['sleeve'] & (s.tunic['P'][:, 2] > OBI[0]), LEE, 1.)
         s.pieces = [s.tunic, *s.strips]; s.layers = [(i + 1, 0, .0075) for i in range(len(s.strips))]; s.lay()
-        home = np.concatenate([p['home'][np.abs(p['home'][:, 2] - 1.12) < .10] for p in s.pieces]); home = home[np.hypot(home[:, 0], home[:, 1]) < .22]; P, Q, R = sash(s.body, s.rnd, home, room=SNUG[2] - SNUG[1]); s.sash = dict(name='sash', P=P, Q=Q, W=tied(P, s.body.skin, soft=.05), R=R)
+        home = np.concatenate([p['home'][(np.abs(p['home'][:, 2] - Hz(1.12)) < .10) & ~p.get('sleeve', np.zeros(len(p['P']), bool))] for p in s.pieces]); home = home[np.hypot(home[:, 0], home[:, 1]) < .22]; P, Q, R = sash(s.body, s.rnd, home, room=SNUG[2] - SNUG[1]); s.sash = dict(name='sash', P=P, Q=Q, W=tied(P, s.body.skin, soft=.05), R=R)
         s.on = [s.sash]
         for k in (1, -1): P, Q, _ = undershirt(s.cut, s.body, k); s.on.append(dict(name='under' + ('L' if k > 0 else 'R'), P=P, Q=Q, W=tied(P, s.body.skin, soft=.02), mat='tunic'))
         s.M, s.F = {}, {}
         for p in s.pieces: M = rounder(p['P'], p['Q'])[0]; s.M[p['name']] = M[:len(p['P'])]; s.F[p['name']] = p['Q']
         ft = s.M['tunic'] @ s.tunic['P']; T = tris(s.F['tunic']); s.sewn = []
         for k in (1, -1): P, Q, _ = collar(s.cut, k, bare=style != 'strips'); s.sewn.append(dict(name='collar' + ('L' if k > 0 else 'R'), P=P, T=tris(Q), Q=Q, mat='tunic', to='tunic', on=Sewn(P, ft, T)))
-        d = cKDTree(np.concatenate([c['P'] for c in s.sewn])).query(s.tunic['P'])[0]; rim = np.unique(np.concatenate(rims4(s.tunic['Q']))); rim = rim[s.tunic['P'][rim, 2] < 1.02]; h = cKDTree(s.tunic['P'][rim]).query(s.tunic['P'])[0]; s.tunic['firm'] = 1 + 24 * (1 - smoothstep(d, .008, .020)) + 14 * (1 - smoothstep(h, .008, .024)); s.seams()          # (under the collar and along its hems it is sewn double)
+        d = cKDTree(np.concatenate([c['P'] for c in s.sewn])).query(s.tunic['P'])[0]; rim = np.unique(np.concatenate(rims4(s.tunic['Q']))); rim = rim[s.tunic['P'][rim, 2] < Hz(1.02)]; h = cKDTree(s.tunic['P'][rim]).query(s.tunic['P'])[0]; s.tunic['firm'] = 1 + 24 * (1 - smoothstep(d, .008, .020)) + 14 * (1 - smoothstep(h, .008, .024)); s.seams()          # (under the collar and along its hems it is sewn double)
     def lay(s):
         """the front of the skirt goes with his thighs, and cloth of some weight does not crumple (lap.py)"""
-        t = s.tunic; half, share = halves(t['P'], t['Q']); part = np.where(share > .5, half, 2); H, S_ = [half], [share]; E, L = struts(t['P'], t['P'][:, 2] < OBI[0] - .004, part); s.brace(t, E, L)
+        t = s.tunic; half, share = halves(t['P'], t['Q']); s.apart(half, share); part = np.where(share > .5, half, 2); H, S_ = [half], [share]; E, L = struts(t['P'], t['P'][:, 2] < OBI[0] - .004, part); s.brace(t, E, L)
         for p in s.strips:
             if p.get('hangs') is False: H.append(np.zeros(len(p['P']), int)); S_.append(np.zeros(len(p['P'])))          # (a strap ends at the belt)
         for h, p in ((p.get('half', i), p) for i, p in enumerate(p for p in s.strips if p.get('hangs', True))):          # (the strips are lined: they neither fold up nor roll in from their edges)
@@ -36,12 +36,15 @@ class Wardrobe:
             for a, b, k in ((i[:-u], i[u:], .86), (i[:, 0], i[:, -1], .95), (i[:, 0], i[:, m], .95), (i[:, m], i[:, -1], .95), (i[:-u, 0], i[u:, -1], .93), (i[:-u, -1], i[u:, 0], .93)): E = np.stack([a, b], -1).reshape(-1, 2); q = P[E]; E = E[(q[..., 2] < OBI[0] + .02).all(1) & (np.sign(q[..., 1]).sum(1) != 0)]; s.brace(p, E, -k * np.linalg.norm(P[E[:, 1]] - P[E[:, 0]], axis=1))
         for p, g in zip(s.pieces, S_): p['leash'] = np.where(p['P'][:, 2] < OBI[0] - .01, nearness(p['P'], g, p is not t), p['leash'])
         s.lap = Lap(s.body, Out(s.cut)); s.lap.take(np.concatenate([p['P'] for p in s.pieces]), np.concatenate(H), np.concatenate(S_), np.concatenate([np.maximum(OBI[0] - p['P'][:, 2], 0) * (LEAN if p is not t else 0) for p in s.pieces]))
+    def apart(s, half, share):
+        """Each half of the skirt's front feels its own thigh and not the other. (Hers are close together: at every step the one that rose caught the other half by its edge and turned it back)"""
+        if HER: t = s.tunic['thick']; [t.__setitem__((np.flatnonzero((share > .5) & (half == h)), 4 - h), -1.) for h in (0, 1)]
     def brace(s, p, E, L): p['E'], p['L'], p['EA'] = np.r_[p['E'], E], np.r_[p['L'], L], np.r_[p['EA'], np.full(len(E), 1e-4)]
     def seams(s):
         """stitches: along the collar, the hem, the slit and the edges of the strips"""
         todo = []; add = lambda name, to, mat, parts: s.sewn.append(dict(name=name, to=to, mat=mat, stitch=True, P=np.concatenate([p for p, _ in parts]), T=np.concatenate([t + sum(len(q) for q, _ in parts[:i]) for i, (_, t) in enumerate(parts)])))
         for c in s.sewn[:2]:          # (on the collar's outer edge none where the band turns under the strip)
-            G = c['P'].reshape(-1, len(BAND), 3); N = look.normals(c['P'], c['T']).reshape(G.shape); e = G[:, 5]; nape = np.flatnonzero((e[:, 1] > .03) & (np.abs(e[:, 0]) < .085)); chest = np.flatnonzero((e[:, 1] < 0) & (e[:, 2] < 1.525))[:-1]; nape, chest = (nape, chest) if s.style == 'strips' else (np.arange(len(e) - 1), [])
+            G = c['P'].reshape(-1, len(BAND), 3); N = look.normals(c['P'], c['T']).reshape(G.shape); e = G[:, 5]; nape = np.flatnonzero((e[:, 1] > .03) & (np.abs(e[:, 0]) < Wx(.085))); chest = np.flatnonzero((e[:, 1] < 0) & (e[:, 2] < Hz(1.525)))[:-1]; nape, chest = (nape, chest) if s.style == 'strips' else (np.arange(len(e) - 1), [])
             todo.append((c['name'], [dashes(G[:-1, 3], N[:-1, 3]), *[dashes(G[i, 5], N[i, 5]) for i in (nape, chest) if len(i) > 2]]))
         for n, o in todo: add('stitch ' + n, n, 'tunic', o)
         F = s.M['tunic'] @ s.tunic['P']; T = tris(s.F['tunic']); N = look.normals(F, T); par = []
@@ -122,7 +125,7 @@ def loops_of(Q):
     return [np.array(l) for l in rims4(Q)]
 def him(ward, src, runs, out):
     """the man for the stage: what he wore, less what the new clothes take the place of, the belt let out or taken in to the new sash"""
-    d = json.load(open(src)); k = d['unit']; by = {p['name'].split('__')[2]: p for p in d['pieces']}; lab = lambda q: np.stack([q[:, 0], -q[:, 2], q[:, 1]], 1) * k; ob = lab(raw(by['obi']['P'])); a = np.radians(np.arange(ward.sash['R'].shape[1]) * 360. / ward.sash['R'].shape[1] - 180); th = np.arctan2(ob[:, 0], -ob[:, 1]); R = np.hypot(ob[:, 0], ob[:, 1]); near = np.abs(ob[:, 2] - 1.12) < .045
+    d = json.load(open(src)); k = d['unit']; by = {p['name'].split('__')[2]: p for p in d['pieces']}; lab = lambda q: np.stack([q[:, 0], -q[:, 2], q[:, 1]], 1) * k; ob = lab(raw(by['obi']['P'])); a = np.radians(np.arange(ward.sash['R'].shape[1]) * 360. / ward.sash['R'].shape[1] - 180); th = np.arctan2(ob[:, 0], -ob[:, 1]); R = np.hypot(ob[:, 0], ob[:, 1]); near = np.abs(ob[:, 2] - Hz(1.12)) < her(.045, .035)
     old = np.array([np.quantile(R[near & (np.abs((th - t + np.pi) % (2 * np.pi) - np.pi) < .12)], .9) for t in a]); new = ward.sash['R'][len(ward.sash['R']) // 4:-len(ward.sash['R']) // 4].max(0); by_ = gaussian_filter1d(new - old, 2, mode='wrap'); print('belt let out by (mm)', (by_ * 1000).round(1)[::9])
     for n in ('belt', 'strap', 'buckle', 'buckle2', 'capsule0', 'capsule1', 'capsule2', 'pouchB', 'pouchB2', 'pouchL', 'fine5film', 'fine6', 'fine7film'):
         P = lab(raw(by[n]['P'])); t = np.arctan2(P[:, 0], -P[:, 1]); whole = n not in ('belt', 'strap', 'fine5film', 'fine7film'); m = np.interp(np.arctan2(P[:, 0].mean(), -P[:, 1].mean()) if whole else t, a, by_, period=2 * np.pi); u = unit(P[:, :2].mean(0)) if whole else unit(P[:, :2]); P[:, :2] += u * (m if whole else m[:, None]); by[n]['P'] = f4(Yv(P) / k)

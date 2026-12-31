@@ -16,9 +16,9 @@ def build(name, *more):
     return C_.CDLL(so)
 def joints4(W): W = four(np.asarray(W)); j = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, j, 1); return j, w / w.sum(1, keepdims=True)
 def unseen(w):
-    """the shirt under the strips and the sash: which points are not worked out but laid on his skin and go with that, which of them lie under a strip, and which are not drawn either. A strip slides about by 2 to 3 cm, so near its edges the shirt under it is drawn"""
+    """the shirt under the strips and the sash: which points are not worked out but laid on his skin and go with that, which of them lie under a strip, and which are not drawn either. A strip slides about by 2 to 3 cm, so near its edges the shirt under it is drawn (all of it for her, whose strips are narrower: there was a slit beside one)"""
     t = w.tunic; P = t['P']; z = P[:, 2]; m = (z > OBI[0] + .012) & (z < OBI[1] - .012) & ~t['sleeve']; sash_ = m.copy(); gone = m.copy()
-    for p in (p for p in w.strips if p.get('hangs', True) and not p.get('low')): R, C = p['shape']; d, i = cKDTree(p['P']).query(P); c = i % C; on = (d < .03) & (z > OBI[0]); m |= on & (c > 0) & (c < C - 1); gone |= on & (c > 1) & (c < C - 2)
+    for p in (p for p in w.strips if p.get('hangs', True) and not p.get('low')): R, C = p['shape']; d, i = cKDTree(p['P']).query(P); c = i % C; on = (d < .03) & (z > OBI[0]); m |= on & (c > 0) & (c < C - 1); gone |= on & (c > 1) & (c < C - 2) & (not HER)
     m &= cKDTree(np.concatenate([c['P'] for c in w.sewn[:2]])).query(P)[0] > .03          # (the collar is sewn to it)
     return m, m & ~sash_, m & gone
 class Live:

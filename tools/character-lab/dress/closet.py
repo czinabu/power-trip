@@ -4,6 +4,7 @@ import base64, json, os, sys
 import numpy as np
 sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'motion')]
 from play import *
+from sizes import her
 arr = lambda q: np.frombuffer(base64.b64decode(q['b']), q['t'])
 turnv = lambda v: np.stack([-v[..., 0], -v[..., 2], v[..., 1]], -1)       # the rig's frame, mirrored as it is drawn -> his
 class Closet:
@@ -31,7 +32,18 @@ class Closet:
         return W / np.maximum(W.sum(1, keepdims=True), 1e-9)
 def full(body):
     """him with all his skin, what the shorts cover too: rig, points, triangles, weights"""
-    r = Rig(body); z = np.load(body, allow_pickle=True); return r, z['skin'].astype(float), z['skinT'].astype(int), four(r.W[z['skinOne']])
+    r = Rig(body); z = np.load(body, allow_pickle=True); P, W = z['skin'].astype(float), four(r.W[z['skinOne']]); return r, lifted(r)[0](P, W) if LIFT else P, z['skinT'].astype(int), W
+LIFT = her(0, 14.)                 # degrees
+def lifted(r, out=LIFT):
+    """Her arms held further out, as a tailor has one stand: they hang nearer her than his, and sleeves cut on them grew together with the shirt down to her waist. The rig is changed in place: this is her modelling pose now.
+    What comes back takes points and ways, with their shares, there; lowered again, her skin lies as it did."""
+    L = {n: np.array([[1., 0, 0, 0]]) for n in r.main}
+    for S, m in (('.L', 1), ('.R', -1)):
+        a, at = qaxis(np.array([0, 1., 0]), -np.radians(out) * m), r.head['upperarm' + S].copy(); L['upperarm' + S] = qinv(a)[None]; r.own['hinge']['elbow' + S] = qrot(a, np.array(r.own['hinge']['elbow' + S])).tolist()
+        for n in r.main:
+            if n.endswith(S) and n[:-2].rstrip('123') in ('upperarm', 'forearm', 'hand', *FINGERS): r.head[n], r.tail[n] = (at + qrot(a, np.asarray(q) - at) for q in (r.head[n], r.tail[n]))
+    r.helpers(L); R, X = r.worlds(L, r.head['hips'][None]); J = np.stack([R[n][0] for n in r.names]), np.stack([X[n][0] for n in r.names]), np.stack([r.at(n) for n in r.names]); place = lambda P, W: skin_to(P, W, *J, back=True)
+    r.P = place(r.P, r.W); return place, lambda N, W: unit(np.linalg.solve(np.einsum('nj,jab->nab', W, qmat(J[0])), N[..., None])[..., 0])
 def rest_pose(r, tilt=.12):
     """Every joint's turn and place when he stands as the hero does at rest: limbs hanging, the arms leaning in by the rig's own .12"""
     T = hanging(r); one = np.array([[1., 0, 0, 0]]); R = {n: one for n in ('hips', 'spine', 'chest', 'neck', 'head')}

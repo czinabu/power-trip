@@ -24,6 +24,7 @@ in the game was changed for it. The plan, pictures, `.blend` and `.glb` files ar
 | `motion/` | C with joints in him, moving: see below |
 | `dress/` | The light body in copies of the Jedi's clothes, beside today's hero: see below |
 | `cloth/` | New clothes cut to his size, which fall by themselves: see below. These replaced the copies |
+| `game/` | Him and his clothes as the one file the game's hidden link (`?body=new`) loads: see below |
 | `before.py` | PR 1186's body in the same studio, for comparison |
 
 Run with Blender's Python (`pip install bpy pillow numpy` on Python 3.11); each script says how in its first lines.
@@ -129,6 +130,21 @@ What to know before changing it:
 - Judge it moving, with a contact sheet of the whole move. The numbers looked right when the pictures did not.
 - Compare the browser's points with the native program's, one by one, after a change to what is packed. A list left out by mistake gave cloth with sound numbers that was torn apart.
 - The cut and everything worn is his body's shape, so it is not kept here: this repository is public.
+
+## Into the game (`game/`)
+
+Since 2026-12-30 he stands in the game behind a hidden link, `?body=new`. The game's side of it is on the game's own branches: `src/player/model/newman/`, his file in
+`public/newman/jedi.bin`, and the cloth program's source in `tools/newman/` (a copy of `cloth/live.c` and `cloth/solver.c`: change them here first, then copy them).
+
+`python game/pack_game.py <man.json> <folder with live.json, live.bin, live.wasm> <body-light.npz> <out.bin>` packs it in a few seconds. `man.json` comes from `cloth/page/pack_page.py`, the folder from
+`cloth/live.py`, its `live.wasm` from `cloth/live.mjs`. The cut cloth, the body and `man.json` stay out of this repository.
+
+What the game asked of the cloth program (`cloth/live.c`):
+
+- `skin`: the points come back as the cloth would lie on him in the modelling pose, each with four joints and shares. The graphics card puts them on his joints as they are when the picture is drawn,
+  so cloth that is a picture late still sits on him (`shares` in `live.py` evens the shares out, or two spots side by side would part).
+- `begin` and `off`: he puts the clothes on, and takes them off, in any pose and place.
+- `ground`: the floor, for when he kneels or falls.
 
 ## Where the bodies come from
 

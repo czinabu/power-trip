@@ -35,6 +35,7 @@ typedef struct {
   f g[3], wind[3], drag, damp, mu, muc, relax, vmax;      /* g: the pull downwards, less what his hips push */
   f hip[3], by[3], turn[9];                  /* his hips: where they are, how far they go in the frame, and the share of their turn (one small step's) the cloth is carried round by.
                                                 Speeds are as seen from his hips; how hard those push is in g (the game's moves are many times quicker than a man's, so the caller limits it) */
+  f ground[2];                               /* the floor: whether there is one, and how high (for when he kneels or lies) */
 } Cloth;
 #define MIX(a, b, ...) __builtin_shufflevector(a, b, __VA_ARGS__)
 static inline v4 at(const f *a){ return (v4){ a[0], a[1], a[2], 0 }; }
@@ -126,6 +127,7 @@ void step(Cloth *C, f dt, i subs){
       const f sn = dot(S, N), in = sn < 0 ? -sn : 0, old = deep > in ? deep - in : 0; X[k] += N * deep; P[k] += N * old; S -= N * sn; const f sl = SQRT(dot(S, S)), lim = C->mu * deep; if (sl > 1e-9f) X[k] -= S * (sl < lim ? 1 : lim / sl);
     }
     for (i j = 0; j < ties; j++){ const i k = tied[j]; const v4 a = at(C->h0 + k * 3), H = a + (at(C->h1 + k * 3) - a) * t, d = X[k] - H; const f l = dot(d, d), L = C->leash[k]; if (l > L * L) X[k] = H + d * (L / SQRT(l)); }
+    if (C->ground[0] > 0) for (i k = 0; k < n; k++){ const f up = C->ground[1] - X[k][2]; if (up <= 0 || W[k] == 0) continue; const f fell = P[k][2] - X[k][2], old = up > fell ? (fell > 0 ? up - fell : up) : 0; X[k][2] += up; P[k][2] += old; }
     for (i k = 0; k < n; k++) V[k] = (X[k] - P[k]) * ih;
   }
   for (i j = 0; j < touch; j++) C->near[slot[j]] = on[j];

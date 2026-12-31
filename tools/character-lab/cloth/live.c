@@ -25,6 +25,7 @@ typedef struct {
   f to[4];                                   /* for a page: how many of its units a metre is, and the spot they are counted from; there y is up and z ahead. (0: in metres and these axes) */
   f *now;                                    /* what is kept from frame to frame: begun, his hips' place, turn and speed, and whose turn it is to look all round (12 numbers) */
   f *space;                                  /* room to work in, on a multiple of 16 bytes: 16 nj + 8 ns + 24 lr lc + 32769 + 4 (n or nq, whichever is more) + 17 (nd + nw) + 4 n + 4 numbers */
+  i skin; i *dj; f *dw; short *vq;           /* 1: for a game, which draws the cloth hung on his joints, that have moved on by the time it is there: every drawn point's four joints and shares, by which it is given as it would lie on him in the modelling pose; vq takes its facing and the shade there, four short numbers to a point */
 } Live;
 typedef struct { v4 a, b, c, t; } Turn;
 static inline v4 carried(const Turn *J, const f *p, const i *j, const f *w){ v4 o = { 0, 0, 0, 0 }; for (i k = 0; k < 4; k++) if (w[k] > 0){ const Turn *T = J + j[k]; o += (T->a * p[0] + T->b * p[1] + T->c * p[2] + T->t) * w[k]; } return o; }
@@ -105,9 +106,13 @@ static void meets(const Live *L, Cloth *C, i *from, v4 *p, i turn){
   }
   C->ns = m;
 }
+/* where his joints have gone since the modelling pose */
+static void turns(const Live *L, Turn *J){
+  for (i k = 0; k < L->nj; k++){ const f *q = L->jw + k * 4, w = q[0], x = q[1], y = q[2], z = q[3], *b = L->jb + k * 3; Turn *T = J + k; T->a = (v4){ 1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y), 0 }; T->b = (v4){ 2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x), 0 }; T->c = (v4){ 2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y), 0 }; T->t = at(L->jx + k * 3) - (T->a * b[0] + T->b * b[1] + T->c * b[2]); }
+}
 void frame(Cloth *C, Live *L, f dt, i subs){
   Turn *J = (Turn *)L->space; v4 *S = (v4 *)(J + L->nj), *N = S + L->ns, *G = N + L->ns; const i m = 2 * L->lr * L->lc; i *grid = (i *)(G + 3 * m); f *now = L->now; const i begun = now[0] > 0;
-  for (i k = 0; k < L->nj; k++){ const f *q = L->jw + k * 4, w = q[0], x = q[1], y = q[2], z = q[3], *b = L->jb + k * 3; Turn *T = J + k; T->a = (v4){ 1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y), 0 }; T->b = (v4){ 2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x), 0 }; T->c = (v4){ 2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y), 0 }; T->t = at(L->jx + k * 3) - (T->a * b[0] + T->b * b[1] + T->c * b[2]); }
+  turns(L, J);
   if (begun){ f *t = C->q0; C->q0 = C->q1; C->q1 = t; t = C->m0; C->m0 = C->m1; C->m1 = t; t = C->h0; C->h0 = C->h1; C->h1 = t; }
   /* his outside */
   for (i k = 0; k < L->ns; k++){ S[k] = carried(J, L->sp + k * 3, L->sj + k * 4, L->sw + k * 4); N[k] = (v4){ 0, 0, 0, 0 }; }
@@ -126,6 +131,12 @@ void frame(Cloth *C, Live *L, f dt, i subs){
   f *R = C->turn; R[0] = 1 - 2 * (y * y + z * z); R[1] = 2 * (x * y - u * z); R[2] = 2 * (x * z + u * y); R[3] = 2 * (x * y + u * z); R[4] = 1 - 2 * (x * x + z * z); R[5] = 2 * (y * z - u * x); R[6] = 2 * (x * z - u * y); R[7] = 2 * (y * z + u * x); R[8] = 1 - 2 * (x * x + y * y);
   step(C, dt, subs);
 }
+/* his joints' turns taken off a point again */
+static inline v4 undone(const Turn *J, v4 p, const i *j, const f *w){ v4 A = { 0, 0, 0, 0 }, B = A, D = A; for (i k = 0; k < 4; k++) if (w[k] > 0){ const Turn *T = J + j[k]; A += T->a * w[k]; B += T->b * w[k]; D += T->c * w[k]; p -= T->t * w[k]; } const v4 bd = cross(B, D), da = cross(D, A), ab = cross(A, B); return (v4){ dot(bd, p), dot(da, p), dot(ab, p), 0 } * (1 / dot(A, bd)); }
+/* he takes them off: x is left as the clothes would hang on him in the modelling pose. With begin(), once his joints are told anew, he wears them on in another place or pose (a cut, a leap from one end of a hall to the other) */
+void off(Cloth *C, Live *L){ Turn *J = (Turn *)L->space; turns(L, J); for (i k = 0; k < C->n; k++) put(C->x + k * 3, undone(J, at(C->x + k * 3), L->hj + k * 4, L->hw + k * 4)); }
+/* he puts them on: x holds the clothes as they hang on him in the modelling pose, and his joints take each point to where they are now */
+void begin(Cloth *C, Live *L){ Turn *J = (Turn *)L->space; turns(L, J); for (i k = 0; k < C->n; k++) put(C->x + k * 3, carried(J, C->x + k * 3, L->hj + k * 4, L->hw + k * 4)); for (i k = 0; k < C->n * 3; k++){ C->p[k] = C->x[k]; C->v[k] = 0; } L->now[0] = 0; }
 /* he starts again from another spot: everything moved by so much */
 void shift(Cloth *C, Live *L, f x, f y, f z){ const f d[3] = { x, y, z }; for (i k = 0; k < C->n * 3; k++){ C->x[k] += d[k % 3]; C->p[k] += d[k % 3]; C->h1[k] += d[k % 3]; } for (i k = 0; k < C->nq * 3; k++) C->q1[k] += d[k % 3]; for (i a = 0; a < 3; a++) L->now[1 + a] += d[a]; }
 /* one point that is sewn on: it goes wherever the cloth under it goes, and faces as that does */
@@ -155,5 +166,14 @@ void draw(const Cloth *C, const Live *L){
   for (i k = 0; k < L->nw1; k++) sew(L, F, N, s, k); press(L, F, N, L->nu1, L->nu);
   for (i k = nd; k < nd + L->nw1; k++) N[k] = (v4){ 0, 0, 0, 0 }; for (i k = 0; k < L->nwq; k++){ const i *c = L->wq + k * 4; const v4 m = cross(F[c[2]] - F[c[0]], F[c[3]] - F[c[1]]); N[c[0]] += m; N[c[1]] += m; N[c[2]] += m; N[c[3]] += m; } for (i k = nd; k < nd + L->nw1; k++) N[k] = unit(N[k]);
   for (i k = L->nw1; k < L->nw; k++) sew(L, F, N, s, k);
+  if (L->skin){      /* (his joints' turns taken off again: whoever draws it puts on those he has by then) */
+    Turn *J = (Turn *)q; turns(L, J); const f to = L->to[0];
+    for (i a = 0; a < all; a++){
+      const i *j = L->dj + a * 4; const f *w = L->dw + a * 4; const Turn *T = J + j[0]; v4 A = T->a * w[0], B = T->b * w[0], D = T->c * w[0], t = T->t * w[0]; for (i k = 1; k < 4; k++) if (w[k] > 0){ T = J + j[k]; A += T->a * w[k]; B += T->b * w[k]; D += T->c * w[k]; t += T->t * w[k]; }
+      const v4 p = F[a] - t, n = N[a], bd = cross(B, D), da = cross(D, A), ab = cross(A, B); const f u = 1 / dot(A, bd); F[a] = (v4){ dot(bd, p), dot(da, p), dot(ab, p), 0 } * u; N[a] = (v4){ dot(bd, n), dot(da, n), dot(ab, n), 0 } * u;
+    }
+    for (i k = 0; k < L->nv; k++){ const i a = L->vs[k]; const f in = L->vt[k]; const v4 p = (F[a] - N[a] * in) * to, m = unit(N[a]) * (in > 0 ? -32767.f : 32767.f); f *P = L->vp + k * 3; short *M = L->vq + k * 4; P[0] = p[0]; P[1] = p[2]; P[2] = -p[1]; M[0] = (short)m[0]; M[1] = (short)m[2]; M[2] = (short)-m[1]; M[3] = (short)(s[a] * 16383.f); }
+    return;
+  }
   for (i k = 0; k < L->nv; k++){ const i a = L->vs[k]; const f in = L->vt[k], c = s[a] * L->vk[k], w = s[a] < 1 ? s[a] : 1; const v4 n = N[a], p = F[a] - n * in, m = in > 0 ? -n : n; f *P = L->vp + k * 3, *M = L->vn + k * 3; if (L->to[0] > 0){ P[0] = (p[0] - L->to[1]) * L->to[0]; P[1] = (p[2] - L->to[3]) * L->to[0]; P[2] = (L->to[2] - p[1]) * L->to[0]; M[0] = m[0]; M[1] = m[2]; M[2] = -m[1]; } else { put(P, p); put(M, m); } f *o = L->vc + k * 3; o[0] = c; o[1] = c * (1 - .35f * (1 - w)); o[2] = c * (1 - .9f * (1 - w)); }      /* (the shade in a fold is a little warmer than the cloth) */
 }

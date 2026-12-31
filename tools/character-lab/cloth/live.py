@@ -8,7 +8,7 @@ F_, I_ = C_.POINTER(C_.c_float), C_.POINTER(C_.c_int32)
 class _Live(C_.Structure):
     f, i = C_.c_float, C_.c_int32
     _fields_ = [('nj', i), ('jw', F_), ('jx', F_), ('jb', F_), ('ns', i), ('sp', F_), ('sj', I_), ('sw', F_), ('nst', i), ('st', I_), ('at', I_), ('hp', F_), ('hj', I_), ('hw', F_), ('lr', i), ('lc', i), ('lg', F_), ('lj', I_), ('lw', F_), ('ll', F_), ('lk', F_), ('way', f), ('nl', i), ('li', I_), ('lh', I_), ('ls', I_), ('lu', F_), ('lf', F_), ('ld', F_), ('leg', I_), ('own', I_), ('p0', F_), ('n0', F_), ('beside', f), ('most', i), ('reg', I_), ('under', i), ('tops', i), ('top', I_), ('feel', f * 4),
-                ('nd', i), ('mf', I_), ('mi', I_), ('mw', F_), ('ndq', i), ('dq', I_), ('da', I_), ('dn', I_), ('r0', i), ('r1', i), ('fold', f * 6), ('nw', i), ('nw1', i), ('wt', I_), ('wb', F_), ('wd', F_), ('nwq', i), ('wq', I_), ('nd1', i), ('nq1', i), ('nu', i), ('nu1', i), ('uw', I_), ('ub', I_), ('um', I_), ('under_', f * 3), ('spike', f * 2), ('nv', i), ('vs', I_), ('vt', F_), ('vk', F_), ('vp', F_), ('vn', F_), ('vc', F_), ('to', f * 4), ('now', F_), ('space', F_)]
+                ('nd', i), ('mf', I_), ('mi', I_), ('mw', F_), ('ndq', i), ('dq', I_), ('da', I_), ('dn', I_), ('r0', i), ('r1', i), ('fold', f * 6), ('nw', i), ('nw1', i), ('wt', I_), ('wb', F_), ('wd', F_), ('nwq', i), ('wq', I_), ('nd1', i), ('nq1', i), ('nu', i), ('nu1', i), ('uw', I_), ('ub', I_), ('um', I_), ('under_', f * 3), ('spike', f * 2), ('nv', i), ('vs', I_), ('vt', F_), ('vk', F_), ('vp', F_), ('vn', F_), ('vc', F_), ('to', f * 4), ('now', F_), ('space', F_), ('skin', i), ('dj', I_), ('dw', F_), ('vq', I_)]
 def build(name, *more):
     """a C file here, built for this machine the first time it is needed (-Bsymbolic: the C library has a `step` of its own)"""
     import subprocess, tempfile; src = [os.path.join(H_, f) for f in (name, *more)]; so = os.path.join(tempfile.gettempdir(), f'cloth-{name[:-2]}-{int(max(map(os.path.getmtime, src)))}.so')
@@ -69,7 +69,15 @@ class Live:
                 if q['mat'] != mat: continue
                 c = len(q['P']); vs.append(np.arange(c) + at[q['name']]); vt.append(np.zeros(c)); vk.append(np.full(c, .42 if q.get('stitch') else 1.)); i = [q['T'] + n]; idx += i; ink += [] if q.get('stitch') else i; n += c
             s.mesh[mat] = dict(first=first, count=n - first, idx=np.concatenate(idx) - first, ink=np.concatenate(ink) - first)
-        l['vs'], l['vt'], l['vk'] = map(np.concatenate, (vs, vt, vk)); s.rest = rest[l['vs']]; nv = len(l['vs']); l['vp'], l['vn'], l['vc'] = [np.zeros((nv, 3)) for _ in range(3)]
+        l['dj'], l['dw'] = joints4(s.shares(M, l))
+        l['vs'], l['vt'], l['vk'] = map(np.concatenate, (vs, vt, vk)); s.rest = rest[l['vs']]; nv = len(l['vs']); l['vp'], l['vn'], l['vc'] = [np.zeros((nv, 3)) for _ in range(3)]; l['vq'] = np.zeros((nv, 2), 'i4')
+    def shares(s, M, l, rounds=40):
+        """for a game (live.c, skin): how much each of his joints has of every drawn point, so that the cloth of one frame can go along with his next pose: as he would carry it, evened out over the cloth, or two spots side by side would part"""
+        n = s.n; e = np.concatenate([edges(p['Q']) + o for p, o in zip(s.w.pieces, s.sim.off)]); e = np.r_[e, e[:, ::-1]]; A = sp.coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)).tocsr(); A = sp.diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A; W = np.asarray(s.sim.W, float)
+        for _ in range(rounds): W = (W + A @ W) / 2
+        W = np.asarray(M @ W); f, b = l['wt'], l['wb']
+        for i in (slice(0, s.nw1), slice(s.nw1, len(f))): W = np.r_[W, (W[f[i]] * b[i][..., None]).sum(1)]
+        return W
     def begin(s, x=None, v=None, J=None):
         """start again, from cloth that lies as in (x, v), or as it was cut"""
         s.l['now'][:] = 0; s.c['x'][:] = s.sim.P0 if x is None else x; s.c['p'][:] = s.c['x']; s.c['v'][:] = 0 if v is None else v; s.c['near'][:] = s.near0; s.c['c'][:, 1] = s.c0
@@ -77,7 +85,7 @@ class Live:
     def draw(s): s.lib.draw(C_.byref(s.C), C_.byref(s.L)); return s.l['vp'], s.l['vn'], s.l['vc']
     def keep(s, out, moves, start):
         """the bundle for a browser: live.json says what is where in live.bin. moves: name -> [(joint turns, joint places) at every frame]; start: the cloth as it hangs at the first frame of the first of them"""
-        os.makedirs(out, exist_ok=True); blob, at, blank = bytearray(), {}, {}; empty = 'Cp Cv Ch0 Ch1 Cq0 Cq1 Cm0 Cm1 Cs Cm Croom Lspace Lvp Lvn Lvc Lnow Ljw Ljx'.split()
+        os.makedirs(out, exist_ok=True); blob, at, blank = bytearray(), {}, {}; empty = 'Cp Cv Ch0 Ch1 Cq0 Cq1 Cm0 Cm1 Cs Cm Croom Lspace Lvp Lvn Lvc Lvq Lnow Ljw Ljx'.split()
         def put(a, kind): a = np.ascontiguousarray(a, kind); o = len(blob); blob.extend(a.tobytes()); blob.extend(bytes(-len(blob) % 16)); return [o, int(a.size)]
         kind = lambda t: 'p' if t in (F_, I_) else 'i' if t is C_.c_int32 else 'f' if t is C_.c_float else f'f{t._length_}'; fields = {}
         for g, S_, D_ in (('C', _Cloth, s.c), ('L', _Live, s.l)):

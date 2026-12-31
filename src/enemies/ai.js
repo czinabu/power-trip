@@ -40,7 +40,8 @@ import { INTENT } from '../data/duel-intent.js';
 import { plotTurn, watchSwings } from './duel-intent.js';
 import { diffTellMul } from '../data/difficulty.js';
 import { unguarded, updateDuel, planAttack, quickStrike, windupPose, strikePose, maybeFeint, chainNext, updateSaberLock, tiredDrag, drainBreath, addPosture, rallyOnParry,
-  startCut, closest, cutArc, cutStep, cutLands, measuring, footReach, stringDone, skilled, parriedBlade, missedYou, pressEnd } from './duel.js';
+  startCut, closest, cutArc, cutStep, cutLands, measuring, footReach, stringDone, skilled, parriedBlade, missedYou, pressEnd, LOCK } from './duel.js';
+import { seenBind } from './bind.js';
 import { TROOP_MELEE, TROOP_FIRE, GRENADE, FIRING } from '../data/tactics.js';
 import { tickTactics, planTroopMelee, troopFeint, holdTremble, planShot, approachSteer, tryOrder, updateOrder, tryLunge, updateLungeWind,
   updateLunge, dropLungeLine } from './tactics.js';
@@ -1025,6 +1026,7 @@ export function updateEnemies(dtAll){
         if (e.st <= 0){ if (lies(e)) layDown(e); else removeEnemy(e); enemies.splice(i,1); }
         break;
     }
+    if ((e.bindSaid || e.bindSeen) && LOCK.foe !== e) seenBind(e, dt);   // (co-op: bound with another player's blades, enemies/bind.js)
     if (e.dp && !e.dead) updateDuel(e, dt, dist);   // guard, posture, the guard arc (duel.js)
     else { if (e.postBar) e.postBar.visible = false; if (e.formTag) e.formTag.visible = false; if (g.userData.guardArc) g.userData.guardArc.visible = false; }  // the dead don't keep a posture bar (or a form tag) up through the ragdoll
     // VAAPAD's mark: the Shatterpoint it found glints violet on the foe until the strike comes (player/jedi/combat.js)
@@ -1147,7 +1149,7 @@ export function updateEnemies(dtAll){
     // UPPER BODY — aim, look, breathe, kick and flinch over the pose (enemies/upper.js)
     const off = unaware(e);   // (a guard who hasn't seen you isn't looking at you: he looks where he faces, and stands easy)
     e.atEase = off && !e.patrol.look;
-    updateUpper(e, g, dt, off ? null : tgtPos, e.upperMode || (e.state === 'stasis' ? 'hold' : e.dead || NO_REACT[e.state] ? 'off' : 'on'));
+    updateUpper(e, g, dt, off ? null : tgtPos, e.upperMode || (e.state === 'stasis' ? 'hold' : e.dead || NO_REACT[e.state] && !e.bind ? 'off' : 'on'));   // (e.bind: a saber lock held in both its hands, data/binds.js)
     if (e.dp && (e.state === 'strike' || e.held) && !(e.cutLay && e.cutLay.laid)) paceCut(e, cutArc(e), tgtPos);   // its blade is on you, or on yours, as its blow lands (cut-reach.js)
     flowArms(e, dt);
     if (t.kit) gearArms(e, dt);

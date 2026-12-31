@@ -154,6 +154,7 @@ import { trapInfo } from './enemies/ways/trapper.js';
 import { netted } from './player/netted.js';
 import { WAYS } from './data/ways.js';
 import { DUEL, PERFECT, FOE_CUTS, FOE_STRINGS, DUEL_PROFILES, MANDO_MELEE } from './data/duel.js';
+import * as BINDS from './data/binds.js';
 import { LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, lockPush, baitGuards } from './enemies/duel.js';
 import { guardMeets, guardState } from './player/jedi/guardline.js';
 import { pvpOn } from './game/pvp-rules.js';
@@ -482,7 +483,7 @@ window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: cl
   FOCUS, focusTier, focusDmgMul, focusRegenMul, addFocus, updateFocus, enemyDmgScale, applySwingDamage,
   hitMarker, spawnBlasterBolt, mandoWeapon, updateBolts, updateHud,
   hazardZones, updateHazardZones, hazardContains, setOverlayState, nav: { NAV, buildNav, updateNav, navSteer, navDist },
-  duel: { DUEL, PERFECT, FOE_CUTS, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, farBladeSegment, offBladeSegment, lockPush },
+  duel: { DUEL, BINDS, PERFECT, FOE_CUTS, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, farBladeSegment, offBladeSegment, lockPush },
   wood: { woodOn, woodWanted, setWood, woodInfo, sounds: WOOD_S },
   fallen: { RAG, list: FALLEN_NOW, clear: clearFallen, most: mostFallen, floor: p => groundAt(p.x, p.z, p.y + 0.3) },
   scars: { scarBody, severLimbs, applyCuts, placeAt, clear: clearSevered }, aura: { AURA, state: auraState, clear: clearAura, dread, awed }, rise: riseApi,
@@ -760,6 +761,8 @@ import { wardensClerkApi } from './game/wardens-clerk.js';
 import * as CLERK_DATA from './data/wardens-clerk.js';
 import { toveApi } from './game/tove.js';
 import * as TOVE_DATA from './data/tove.js';
+import { houseApi } from './game/quiet-house.js';
+import * as HOUSE_DATA from './data/quiet-house.js';
 import { sevenApi } from './game/seven.js';
 import * as SEVEN_DATA from './data/seven.js';
 import * as ASH_DATA from './data/ash-road.js';
@@ -769,7 +772,7 @@ import { CUT_SPOTS as QUIET_SPOTS } from './data/recuts.js';
 import { sixSaved, sixOver, latestRun as latestSaved } from './game/saved-runs.js';
 import { storeSet as storeNow } from './game/progression.js';
 import { runKind as kindOfRun } from './net/foes.js';
-Object.assign(window.GAME, { six: { start: startSix, play: playSix, saved: sixSaved, over: sixOver, store: storeNow, kind: kindOfRun, jediRun: () => latestSaved('jedi', null) }, ashRoad: { ...ashRoadApi, D: ASH_DATA }, seven: { ...sevenApi, D: SEVEN_DATA }, wardensClerk: { ...wardensClerkApi, D: CLERK_DATA }, tove: { ...toveApi, D: TOVE_DATA }, otherDoor: { ...otherDoorApi, D: OTHER_DATA }, quietShip: { ...quietShipApi, D: QUIET_DATA, P: QUIET_SPOTS.quiet } });   // CROSSED OUT (tools/smoke/quiet-ship.mjs)
+Object.assign(window.GAME, { six: { start: startSix, play: playSix, saved: sixSaved, over: sixOver, store: storeNow, kind: kindOfRun, jediRun: () => latestSaved('jedi', null) }, ashRoad: { ...ashRoadApi, D: ASH_DATA }, seven: { ...sevenApi, D: SEVEN_DATA }, wardensClerk: { ...wardensClerkApi, D: CLERK_DATA }, tove: { ...toveApi, D: TOVE_DATA }, quietHouse: { ...houseApi, D: HOUSE_DATA }, otherDoor: { ...otherDoorApi, D: OTHER_DATA }, quietShip: { ...quietShipApi, D: QUIET_DATA, P: QUIET_SPOTS.quiet } });   // CROSSED OUT (tools/smoke/quiet-ship.mjs)
 import { missionShelves, missionForHero } from './data/mission-groups.js';
 import { remixable } from './data/remixes.js';
 import * as OPEN_DOOR from './game/open-door.js';

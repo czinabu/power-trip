@@ -822,6 +822,23 @@ have to part, without the lamps nobody has marked the gap, and with the glass st
 - **The lens** (`shared.seatView`) is over her stern while you steer, and three pictures of its own once the great wave is behind her. The sea in the gap is let in while she is at sea (`leeMaps`).
 - **In a party** the host has the ship and whoever took the wheel steers her; everybody else rides. Where she lies is the host's, so a guest who has already done it finds her as the host has her.
 
+## The shipyard of Vorran (`data/zone-vorran.js`, `world/zones/vorran-*.js`, `game/vorran.js`)
+
+The seventh world after the stories, 480 m of flat steel with the front half of a cruiser hung over the middle of it, her open end over the road where you land. The ground is one floor;
+she is five more (`DECKS`, 27 to 57 m up, the house on top of that). The play is the yard itself: it never stops moving, and what moves carries you.
+
+- **A lift is a floor that moves.** Three cranes and a winch (`LIFTS`) are always going round. Where each is hangs on the clock alone (`liftAt(c, t)`), so both screens of a party have it in the same
+  place; the host's clock is everybody's, sent with the watch's news as Vell's is. `stepVorran` moves the load and its solid, and `lifts()` in the game file moves whoever is standing on it by as much.
+  No button: step on, step off, jump whenever. Cages (`CAGES`) are for anybody in a hurry, the staging up her west side for anybody who would rather walk.
+- **What stands on a deck** is a plan's piece with `gy` (how high) and `deck: true`: its solids start at its own foot instead of at the ground (`footed` in `world/zone-stream.js`), so you can walk under it.
+- **The wardens** (`POSTS`) keep to their own deck, inside a rectangle of it. It is too loud to hear anything: a post knows of you when one of them sees you or is hit, and the next deck never does.
+  Only the posts nearest a hero are out. Foes have no way-finding up there (`enemies/nav.js` maps the ground), so they are held on their deck by `onDeck`; keep the floor of a deck open.
+- **Up high there is an edge.** A foe with `high` lies where it falls on whatever deck is under it (`enemies/footing.js`), and pushed, thrown or cut off the edge it goes all the way down and is dead.
+- **Nobody on the ground is sent after a hero over `high`** (`VORRAN_LIFE.high`, m), whatever the district under them says.
+- **A squad left behind** comes up behind the hero a moment after they have been standing on a deck (`strays`).
+- **`horizon`** in a world's data (m) sets the sky out past what its own sets put on the skyline; without it the dome hides the dead ships in the sea.
+- **From her decks the whole yard shows**, so every kind of thing in its rows has a far shape (`FAR` in `world/zones/far.js`).
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

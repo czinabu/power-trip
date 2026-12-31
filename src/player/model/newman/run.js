@@ -7,7 +7,7 @@
 
 const START = ['Cx', 'Cnear', 'Cc'];      // what the clothes are put on again from: their places as they hang, and what of him and of each other they lie on
 const LOW = 1 << 18, up = x => x + 15 & ~15;
-const PACE = 0.03, LONG = 30;      // brought from one pose into another before he is seen, he goes so far a moment (metres), in so many moments at most
+const PACE = 0.015, LONG = 45;      // brought from one pose into another before he is seen, he goes so far a moment (metres), in so many moments at most. (Twice as fast, and one time in six a corner of his skirt stayed folded up, or a strip twisted, until he next ran)
 
 /* kits: his clothes and what is worn over them, if anything (clothes.js): { at, blank, nums, fields, steps, thick }; program: their code, compiled */
 export async function wear(kits, program){

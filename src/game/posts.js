@@ -6,7 +6,8 @@
 //   · Only the nearest few are out at a time, as many as this computer carries.
 //
 // makePosts({ list, tune, y(p), on(p, x, z, m), live() }): `list` is the zone's posts { id, in: [x0, z0, x1, z1], foes, tier, at: [[x, z]…] }, `tune` is
-// { see, near, drop, rest, fall }, `y` how high a post's floor is, `on` whether a place is on it, m from its edges, `live` whether anybody is up there at all.
+// { see, near, drop, rest, fall }, `y` how high a post's floor is, `on` whether a place is on it, m from its edges, `live` whether anybody is up there at all,
+// `open(p)` whether there is anybody at that one.
 
 import { G, enemies, player } from '../state.js';
 import { V3, clamp } from '../utils.js';
@@ -24,7 +25,7 @@ const drop = (e) => { const i = enemies.indexOf(e); if (i >= 0){ removeEnemy(e);
 const free = (e) => ['ragdoll', 'knockdown', 'getup', 'grasped', 'leap', 'fade', 'stasis'].includes(e.state);
 const mid = (p) => [(p.in[0] + p.in[2]) / 2, (p.in[1] + p.in[3]) / 2];
 
-export function makePosts({ list, tune: T, y: Y, on, live = () => true }){
+export function makePosts({ list, tune: T, y: Y, on, live = () => true, open = () => true }){
   const S = { posts: [], look: 0 };
   const beside = (p, h) => h.y > Y(p) - 2 && h.y < Y(p) + 8;   // (up on that floor with them, or in the air over it)
   const away = (p, h) => Math.hypot(h.x - mid(p)[0], (h.y - Y(p)) * 2, h.z - mid(p)[1]);
@@ -49,7 +50,7 @@ export function makePosts({ list, tune: T, y: Y, on, live = () => true }){
     now: () => S.posts.map(p => ({ id: p.id, out: p.foes.length, calm: p.foes.filter(unaware).length, rest: p.rest })),
     /* the floor these are on (`which`: a test of a post) has heard something it was not meant to: whoever is on it comes for you, and if there is nobody, somebody is sent (`more`: whoever is there) */
     hears(which, more){
-      const H = players.filter(P => P.local || P.here).map(P => P.pos), p = S.posts.filter(which).sort((a, b) => Math.min(...H.map(h => away(a, h))) - Math.min(...H.map(h => away(b, h))))[0]; if (!p || !live()) return false;
+      const H = players.filter(P => P.local || P.here).map(P => P.pos), p = S.posts.filter(p => which(p) && open(p)).sort((a, b) => Math.min(...H.map(h => away(a, h))) - Math.min(...H.map(h => away(b, h))))[0]; if (!p || !live()) return false;
       if (!p.foes.length){ if (p.rest > 0 && !more) return false; send(p); p.rest = 0; } rouse(p); return true;
     },
     /* nobody of theirs is up there any more */
@@ -58,7 +59,7 @@ export function makePosts({ list, tune: T, y: Y, on, live = () => true }){
       const H = players.filter(P => P.local ? player.hp > 0 && !player.downed && !(G.zoneFallT > 0) : targetable(P)).map(P => P.pos); let tick = false; if ((S.look -= dt) <= 0){ S.look = 0.4; tick = true; }
       if (tick && H.length && live()){   // who is out: the nearest posts, as many of them as this computer carries
         const cap = { low: 7, medium: 10, high: 14 }[qualityLevel()] || 10, near = S.posts.map(p => [Math.min(...H.map(h => away(p, h))), p]).sort((a, b) => a[0] - b[0]); let n = 0;
-        for (const [d, p] of near){ const fits = n + p.foesOf.length <= cap; if (p.foes.length){ if (d > T.drop || !fits && p.foes.every(unaware) && !H.some(h => beside(p, h))){ p.foes.forEach(drop); p.foes = []; continue; } n += p.foesOf.length; } else if (p.rest > 0) p.rest -= 0.4; else if (fits && d < (p.near || T.near)){ send(p); n += p.foesOf.length; } }
+        for (const [d, p] of near){ if (!open(p)){ p.foes.forEach(drop); p.foes = []; continue; } const fits = n + p.foesOf.length <= cap; if (p.foes.length){ if (d > T.drop || !fits && p.foes.every(unaware) && !H.some(h => beside(p, h))){ p.foes.forEach(drop); p.foes = []; continue; } n += p.foesOf.length; } else if (p.rest > 0) p.rest -= 0.4; else if (fits && d < (p.near || T.near)){ send(p); n += p.foesOf.length; } }
       }
       for (const p of S.posts){
         if (!p.foes.length) continue; const y = Y(p), up = p.foes.filter(e => !e.dead && enemies.includes(e));

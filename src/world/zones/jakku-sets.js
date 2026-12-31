@@ -61,6 +61,8 @@ function shadow(G, pal){
 
 /* ---------------- her outside ---------------- */
 const poly = (y) => { const w = wide(y) + 1.05, d = deep(y) + 0.42, e = w + edge(y), x = midX(y), z = HER.z; return [[x + w, z + d], [x + e, z + 3.2], [x + e, z - 3.2], [x + w, z - d], [x - w, z - d], [x - e, z - 3.2], [x - e, z + 3.2], [x - w, z + d]]; };
+/* a point on her side: how high, which of her eight faces, how far along it (0 … 1) */
+export const herAt = (y, i, t) => { const p = poly(y), a = p[i], b = p[(i + 1) % 8]; return [a[0] + (b[0] - a[0]) * t, y, a[1] + (b[1] - a[1]) * t]; };
 const faceSide = ['e', 'e', 'e', 'n', 'w', 'w', 'w', 's'];
 function skin(G, pal){
   const R = rng(1138), P = { skin: [], skinD: [], mark: [], scorch: [], recess: [] }, seam = [], glowAt = [];

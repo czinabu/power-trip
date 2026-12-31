@@ -5,6 +5,7 @@
 // thing's foot is at 0 and the sand goes up and down it. What stands on one of her floors has `deck: true` and `gy`, how high that is.
 
 import { planContext } from './plan-kit.js';
+import { FINS, HORN_AT, SLED } from '../../data/jakku-quests.js';
 import { CELLS, CORE, DOOR, FLOOR, FOLK, HER, HOLD, RED, RIBS, ROADS, ROPES, SIGHTS, TOWN, WALKER, midX, sandLeast, sandMost } from '../../data/zone-jakku.js';
 
 const distSeg = (x, z, [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
@@ -15,6 +16,9 @@ export function planJakku(Z){
   const box = (x0, z0, x1, z1) => { for (let x = x0; x <= x1; x += 6) for (let z = z0; z <= z1; z += 6) hold(x, z, 4.4); };
   for (const s of [...FOLK, ...SIGHTS]) if (!s.y) hold(s.at[0], s.at[1], 2.2); for (const w of Z.waystones){ hold(w.x, w.z, 4); put({ t: 'waystone', x: w.x, z: w.z, gate: !!w.gate }); } for (const s of Z.life.secrets) hold(s.at[0], s.at[1], 3.4); for (const r of ROPES) hold(...r.foot, 3); hold(Z.spawn[0], Z.spawn[1], 7); hold(Z.speeder[0], Z.speeder[1], 5);
   box(-40, -68, 44, 4); box(HOLD.x - 54, HOLD.z - 20, HOLD.x + 66, HOLD.z + 20); hold(CORE.x, CORE.z, 46); box(RIBS.x - 24, RIBS.z0 - 6, RIBS.x + 24, RIBS.z1 + 38); box(RED.x - 12, RED.z - 26, RED.x + 12, RED.z + 36); box(WALKER[0] - 12, WALKER[1] - 14, WALKER[0] + 12, WALKER[1] + 10); box(-5, 0, 5, 40);
+
+  // the way that the sled goes, kept clear but for a few plates to go round (data/jakku-quests.js)
+  SLED.lane.forEach(([x, z], i) => { if (!i) return; const [a, b] = SLED.lane[i - 1], n = Math.ceil(Math.hypot(x - a, z - b) / 6); for (let k = 0; k <= n; k++) hold(a + (x - a) * k / n, b + (z - b) * k / n, SLED.half + 1); }); hold(HORN_AT.x, HORN_AT.z, 2.6); for (const [x, z, yaw] of FINS) put({ t: 'hullfin', x, z, w: 2.6, h: 11, yaw, lean: 0.06, tone: 3 });
 
   /* ---------------- THE PILGRIMS' END: where you come in ---------------- */
   put({ t: 'pad', x: 22, z: 306, r: 9 }); put({ t: 'shuttle', x: 22, z: 306, yaw: -Math.PI / 2 }); hold(22, 306, 12);

@@ -245,6 +245,8 @@
     "smoke:vorran": "node tools/smoke/vorran.mjs",
     "smoke:coop-vorran": "node tools/smoke/coop-vorran.mjs",
     "smoke:jakku": "node tools/smoke/jakku.mjs",
+    "smoke:jakku-light": "node tools/smoke/jakku-light.mjs",
+    "smoke:coop-jakku-light": "node tools/smoke/coop-jakku-light.mjs",
     "smoke:coop-jakku": "node tools/smoke/coop-jakku.mjs",
     "smoke:vorran-ship": "node tools/smoke/vorran-ship.mjs",
     "smoke:coop-vorran-ship": "node tools/smoke/coop-vorran-ship.mjs",

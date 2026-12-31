@@ -17,6 +17,7 @@ import { MUSIC } from './music.js';
 import { S } from './sfx.js';
 import { updateFoley } from './foley.js';
 import { warmHits } from './hits.js';
+import { warmWood } from './wood.js';
 import { updateVoices } from './voices.js';
 import { updateGoing } from './events.js';
 import { updateSpace } from './space.js';
@@ -139,7 +140,7 @@ export function updateAudio(dt){
   // ── saber hums ── each follows its blade's real tip speed (fx/trail.js BLADE_AUDIO): it bends up in pitch, swells,
   // brightens and fizzes through a cut, and settles back to a low idle hum when the blade is held still
   const BA = BLADE_AUDIO;
-  const wood = woodOn();   // (practice blades don't hum: game/wood.js)
+  const wood = woodOn(); if (wood) warmWood();   // (practice blades don't hum: game/wood.js)
   const jedi = !wood && G.hero === 'jedi' && ((!player.holstered && !player.unlit) || shared.saberProj), darkOn = isGunner() && player.weapon === 'darksaber' && !player.unlit;   // (unlit: the blade put out with 5)
   const swinging = player.atkT > 0 || player.darkT > 0;
   const walk = clamp(Math.hypot(player.moveVel.x, player.moveVel.z) / 12, 0, 1);

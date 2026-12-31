@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeStyle, inkMergedMaterial, inkAttrs, backFaces } from '../player/model/styles.js';
+import { weld } from '../player/model/weld.js';
 import { addGear, hasGear } from '../player/model/gear.js';
 import { BODY } from '../player/model/body.js';
 import { WEAPON_MODELS } from '../player/model/weapons.js';
@@ -50,7 +51,7 @@ export function still(root, out = new THREE.Group()){   // (the keepsakes too: w
       for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
       g.applyMatrix4(M); g.userData = c ? { shade: Float32Array.from({ length: c.count }, (_, i) => c.getX(i)) } : {};
       inkAttrs(g, m); if (bias) g.setAttribute('inkBias', bias);
-      body.push(g); if (m.side === THREE.DoubleSide) body.push(backFaces(g));
+      const w = weld(g); body.push(w); if (m.side === THREE.DoubleSide) body.push(backFaces(w));
     } else {   // (a lamp, a crystal, a visor's glow)
       const c = o.clone(false); M.decompose(c.position, c.quaternion, c.scale); c.userData = { keepGeo: true }; out.add(c);
     }

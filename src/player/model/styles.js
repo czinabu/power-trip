@@ -424,16 +424,10 @@ export function inkAttrs(g, mat, sel = 0){
   return g;
 }
 /* a two-sided part (cloth) inside a merged one-sided draw: the part again, every triangle wound the other way with its
-   normals flipped, so its back shows as it did with side: DoubleSide. Non-indexed geometry; returns the copy */
+   normals flipped, so its back shows as it did with side: DoubleSide. Indexed geometry; returns the copy */
 export function backFaces(g){
-  const c = g.clone();
-  for (const name of Object.keys(c.attributes)){
-    const at = c.attributes[name], a = at.array, k = at.itemSize;
-    for (let t = 0; t + 2 < at.count; t += 3) for (let j = 0; j < k; j++){
-      const i1 = (t + 1) * k + j, i2 = (t + 2) * k + j, x = a[i1]; a[i1] = a[i2]; a[i2] = x;
-    }
-  }
-  const nrm = c.attributes.normal;
+  const c = g.clone(), I = c.index.array, nrm = c.attributes.normal;
+  for (let t = 0; t + 2 < I.length; t += 3){ const x = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = x; }
   if (nrm) for (let i = 0; i < nrm.array.length; i++) nrm.array[i] = -nrm.array[i];
   return c;
 }

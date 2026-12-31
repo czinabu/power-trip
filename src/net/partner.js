@@ -18,6 +18,7 @@ import { blink, holdHands, express } from '../player/model/life.js';
 import { wearFace } from '../player/anim/acting.js';
 import { footDust } from '../fx/footdust.js';
 import { lookOf, loadPicks, disposeTree } from '../player/mesh.js';
+import { isHere, bringRest } from '../player/model/newman/files.js';
 import { wornPicks } from '../data/customize.js';
 import { packPicks } from '../game/pack.js';
 import { playerPos } from '../player/helpers.js';
@@ -55,9 +56,11 @@ function partnerOf(slot){
   P.mate = { id: 'partner' + slot, slot, local: false, name: nameOf(slot), pos: puppet.group.position, vel: new THREE.Vector3(), down: false, here: false, away: false };
   addHeroReviver(() => standing(P));
   addReviverSource(() => standing(P) ? { kind: 'partner', pos: puppet.group.position, hitAt: null, trooper: P.hero === 'trooper', slot: P.slot } : null);
-  partners.set(slot, P);
+  partners.set(slot, P); bringRest();   // (all the new man could put on: they may come in any of it)
   return P;
 }
+// (the new man, on trial: a partner whose clothes were still on their way is built anew once they are here)
+document.addEventListener('new-man', () => { for (const P of partners.values()) if (P.puppet.lacks && isHere(lookOf(P.picks))) build(P, P.picks, P.hero); });
 
 function build(P, picks, heroName){
   const { puppet } = P;

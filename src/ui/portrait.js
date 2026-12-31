@@ -16,6 +16,7 @@ import { G, asSix } from '../state.js';
 import { CUSTOMIZE, wornPicks } from '../data/customize.js';
 import { packKnown } from '../game/not-yet.js';
 import { loadPicks, wornLook } from '../player/mesh.js';
+import { onItsWay, hisFirst } from '../player/model/newman/files.js';
 import { activeFile, onFileSwitch } from '../engine/save-files.js';
 import { qualityLevel } from '../engine/quality.js';
 import { loadingNow, portraitHooks } from './loading.js';
@@ -55,6 +56,10 @@ async function take(hero){
   const sig = wanted(hero), of = file;
   try {
     if (!sig){ have[hero] = null; store(hero, null); await boot.figure(hero, null); return; }
+    if (hero === 'jedi' && onItsWay(wornLook())){   // (the new man, on trial: once he is here, and never in the middle of play)
+      await hisFirst(wornLook());
+      if (of !== file || !have || wanted(hero) !== sig || onItsWay(wornLook()) || (G.mode !== 'menu' && !loadingNow())) return;
+    }
     failed[hero] = sig;   // (until it is done)
     const p = portrait(hero, wornLook(), qualityLevel() === 'low');
     if (!p) return;

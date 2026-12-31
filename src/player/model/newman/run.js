@@ -8,6 +8,7 @@
 const START = ['Cx', 'Cnear', 'Cc'];      // what the clothes are put on again from: their places as they hang, and what of him and of each other they lie on
 const LOW = 1 << 18, up = x => x + 15 & ~15;
 const PACE = 0.015, LONG = 45;      // brought from one pose into another before he is seen, he goes so far a moment (metres), in so many moments at most. (Twice as fast, and one time in six a corner of his skirt stayed folded up, or a strip twisted, until he next ran)
+const QUICK = 0.06, SHORT = 14, PLAY = 14;      // with the clothes on him already, as they hang: so far, and so many. If no joint of his went faster than the last number (metres a second), he is only on his way, and a moment like any other will do
 
 /* kits: his clothes and what is worn over them, if anything (clothes.js): { at, blank, nums, fields, steps, thick }; program: their code, compiled */
 export async function wear(kits, program){
@@ -47,9 +48,9 @@ export async function wear(kits, program){
   };
 }
 
-/* from how he stood (was: when his clothes were cut, or a moment ago) to how he stands now (m), a step at a time: at first he only stands where he is now and faces the same way.
+/* from how he stood (was: when his clothes were cut, or a moment ago) to how he stands now (m). turned: how he stood, but where he is now and facing the same way; far: how far a joint still has to go from there; on(i, all): a step of that way.
    Put straight on a man whose knees are far apart, a robe would begin with them through it */
-function* towards(was, m){
+function towards(was, m){
   const n = m.turns.length / 4, about = q => { const l = Math.hypot(q[0], q[3]); return l > 1e-3 ? [q[0] / l, q[3] / l] : [1, 0]; }, low = p => { let z = Infinity; for (let i = 2; i < p.length; i += 3) z = Math.min(z, p[i]); return z; };
   const [a, b] = about(was.turns), [d, e] = about(m.turns), c = d * a + e * b, s = e * a - d * b, cos = c * c - s * s, sin = 2 * c * s, rise = low(m.places) - low(was.places), T = new Float32Array(n * 4), P = new Float32Array(n * 3); let far = 0;      // (c, s: the turn about the upright from the one to the other)
   for (let i = 0, k = 0, j = 0; i < n; i++, k += 4, j += 3){
@@ -57,23 +58,22 @@ function* towards(was, m){
     const dx = was.places[j] - was.places[0], dy = was.places[j+1] - was.places[1]; P[j] = m.places[0] + cos * dx - sin * dy; P[j+1] = m.places[1] + sin * dx + cos * dy; P[j+2] = was.places[j+2] + rise;
     far = Math.max(far, Math.hypot(P[j] - m.places[j], P[j+1] - m.places[j+1], P[j+2] - m.places[j+2]));
   }
-  const all = Math.min(LONG, Math.ceil(far / PACE)); yield { turns: T, places: P };
-  for (let i = 1; i <= all; i++){
-    const t = i / all, turns = T.map((v, k) => v + (m.turns[k] - v) * t), places = P.map((v, k) => v + (m.places[k] - v) * t); for (let k = 0; k < turns.length; k += 4){ const l = Math.hypot(turns[k], turns[k+1], turns[k+2], turns[k+3]) || 1; for (let o = 0; o < 4; o++) turns[k + o] /= l; }
-    yield i < all ? { turns, places } : m;
-  }
+  const on = (i, all) => { if (i >= all) return m; const t = i / all, turns = T.map((v, k) => v + (m.turns[k] - v) * t), places = P.map((v, k) => v + (m.places[k] - v) * t); for (let k = 0; k < turns.length; k += 4){ const l = Math.hypot(turns[k], turns[k+1], turns[k+2], turns[k+3]) || 1; for (let o = 0; o < 4; o++) turns[k + o] /= l; } return { turns, places }; };
+  return { turned: { turns: T, places: P }, far, on };
 }
 
 /* one moment. m: { turns, places: his joints now; dt, steps; wind, ground; hilts: how far a hilt is on his belt, left and right (0 to 1); shift: everything is counted
-   from another spot; how: 'fresh' put on anew, 'carry' the clothes as they hang go with him, wherever he is all of a sudden; still: so many moments to come to rest in }. Into `room`: every
-   point of his clothes and then of the robe: its place (three numbers) and its facing (three short ones, and the shade in the fold) */
+   from another spot; how: 'fresh' put on anew, 'carry' the clothes as they hang go with him, wherever he is all of a sudden (since: how long he has had for it, in seconds); still: so many moments to come to rest in }.
+   Into `room`: every point of his clothes and then of the robe: its place (three numbers) and its facing (three short ones, and the shade in the fold) */
 export function moment(W, m, room){
   if (m.shift) W.shift(m.shift);
   const was = m.how === 'carry' ? W.stood() : null; if (was) W.off();
-  W.now(m); const go = () => W.frame(1 / 60, W.steps), cut = { turns: new Float32Array(W.nj * 4).map((_, i) => i % 4 ? 0 : 1), places: W.rest };
-  const rest = how => { let first = true; for (const pose of towards(how === 'fresh' ? cut : was, m)){ W.stand(pose); if (!first) go(); else if (how === 'fresh') W.fresh(); else W.on(); first = false; } W.stand(m); for (let k = 0; k < (m.still || 8); k++) go(); };
-  if (m.how) rest(m.how); else { W.stand(m); W.frame(m.dt, m.steps); }
-  W.draw(); if (!W.sound()){ rest('fresh'); W.draw(); }
+  W.now(m); const go = () => W.frame(1 / 60, W.steps), goOn = () => { W.stand(m); W.frame(m.dt, m.steps); };
+  const by = (way, pace, long) => { const all = Math.min(long, Math.ceil(way.far / pace)); for (let i = 1; i <= all; i++){ W.stand(way.on(i, all)); go(); } W.stand(m); for (let k = 0; k < (m.still || 8); k++) go(); };
+  const fresh = () => { const way = towards({ turns: new Float32Array(W.nj * 4).map((_, i) => i % 4 ? 0 : 1), places: W.rest }, m); W.stand(way.turned); W.fresh(); by(way, PACE, LONG); };
+  const carry = () => { const way = towards(was, m); W.stand(way.turned); W.on(); W.frame(1 / 240, 1); if (way.far < PLAY * m.since) goOn(); else by(way, QUICK, SHORT); };
+  if (m.how === 'fresh') fresh(); else if (was) carry(); else goOn();
+  W.draw(); if (!W.sound()){ fresh(); W.draw(); }
   let at = 0; for (const { nv, points, facings } of W.garments){ new Float32Array(room, at, nv * 3).set(points); new Int16Array(room, at + nv * 12, nv * 4).set(facings); at += nv * 20; }
   return room;
 }

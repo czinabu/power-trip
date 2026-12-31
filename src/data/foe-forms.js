@@ -182,6 +182,7 @@ export const NAMED_FORMS = {
   'THE LAMPLIGHTER':      { form: 'soresu', rank: 'knight' },   // a guard that waits (data/other-door.js)
   'THE TURNKEY':          { form: 'staff',  rank: 'adept' },    // washes the bowls, and counts them (data/wardens-clerk.js)
   'TOVE':                 { form: 'shien',  rank: 'knight' },   // the third of Vexis's students (data/tove.js)
+  'THE KEEPER':           { form: 'soresu', rank: 'master' },   // eight years without a blade, and still nothing gets past it (data/keeper.js)
   'ILSA VENN':            { rank: 'adept' },                    // a sparring partner, not a master
   'VX-7':                 { form: 'staff',  rank: 'knight' },
   'THE SALVAGE MASTER':   { form: 'staff',  rank: 'knight' },

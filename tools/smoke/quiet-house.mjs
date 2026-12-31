@@ -2,7 +2,7 @@
 // CROSSED OUT, chapter 7: THE QUIET HOUSE (src/game/quiet-house.js, src/data/quiet-house.js, src/world/arenas/recuts/quiet-house.js), on the
 // BUILT game stepped by hand with the drawing off:
 //   day      played through in the campaign, after Tove: the blade left on the shelf, the bowl run with (it spills) and walked with (it
-//            doesn't), sitting still, the shutters, the village, two waves by hand, the blade called, the gate, and the last page there is
+//            doesn't), sitting still, the shutters, the village, two waves by hand, the blade called, the gate, and on to chapter 8
 //   past     each part by itself, SKIP OBJECTIVE out of each, and nothing of it left in another mission: the blade is back
 // ONLY=past runs just that.   npm run build && npm run smoke:quiet-house
 import { launchSimBrowser } from '../sim-browser.mjs';
@@ -60,8 +60,7 @@ const install = () => {
   window.PLAYS = {
     day(){
       here(); at(0, 0, 30); GAME.skipObjective(); at(1, 0, -11); GAME.skipObjective(); at(2, 0, -20.5); GAME.skipObjective(); onward(7, 'quiet-house'); arrive(); day(); valley(); fight(); knock();
-      need(until(() => card() && /To be continued/i.test(card().textContent), 60 * 120, () => { tidy(); shut(); if (card() && !/To be continued/i.test(card().textContent)) go(); if (GAME.calmTarget()){ const c = GAME.calmTarget(); T.walk(c.x, c.z, 6, 0.5); } }), 'no last page: ' + shared.levelPhase + ' ' + G.chapter);
-      const S = GAME.six.saved(); need(S && S.tale === 'six' && S.closed && GAME.six.over(), 'its save'); go(); step(30); need(G.mode === 'menu', 'the way out goes nowhere: ' + G.mode);
+      onward(8, 'keeper');
     },
     past(){
       for (const k of [1, 2, 3, 4]){ need(T.start('quiet-house', k), 'part ' + k + ', by itself'); step(60); need(!!shared.noBlade === (k < 4) && player.holstered === (k < 4), 'the blade, in part ' + k); }

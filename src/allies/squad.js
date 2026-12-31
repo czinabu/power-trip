@@ -279,7 +279,7 @@ function aimedFoe(){
   return best;
 }
 // a squadmate's line: a bark over their head that follows them (fx/barks.js), with their name
-const say = (a, jedi, mando) => { if (a && a.group && !a.story) bark(a.group, isMando() ? mando : jedi, { who: a.name, color: '#bfe8ff' }); };   // (the trooper's clones talk like the Jedi's) (story: somebody the story has in its hands, allies/company.js, who says only what is written for them)
+const say = (a, jedi, mando) => { if (a && a.group && !a.story && !a.def.mum) bark(a.group, isMando() ? mando : jedi, { who: a.name, color: '#bfe8ff' }); };   // (the trooper's clones talk like the Jedi's) (story: somebody the story has in its hands, allies/company.js, who says only what is written for them)
 const who = (i) => i == null ? allies : allies[i] ? [allies[i]] : [];
 const lead = (list) => list.find(standing) || null;
 const LABEL = { follow: 'ON ME', hold: 'HOLD', move: 'MOVING', cover: 'COVER', revive: 'REVIVING', attack: 'ATTACK' };

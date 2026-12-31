@@ -484,4 +484,20 @@ side, and the village under its hedge, burned last winter because nobody in it w
 There is no choice in it, and it is not paired: chapter 8 starts where it stops, with the Keeper reaching for the first hilt on the shelf. Everybody in the House is kind and none of them lies.
 It teaches what the Jedi learns on Mustafar (`CLOSES` in `data/campaign-six.js`).
 
-Test: `npm run smoke:quiet-house`, which also checks the last page there is. The next chapter's test takes that over.
+Test: `npm run smoke:quiet-house`.
+
+### Chapter 8: The Keeper
+
+The next evening on the same ground (`data/keeper.js`, `game/keeper.js`; the plan is the Quiet House's, near dark, `RECUTS.keeper`). Who stands where is shared by both chapters: `game/house-folk.js`.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The gate | whose hands are on it: three to look at, in any order, and then the ring | `HANDS_KIND`, `keeperterms` |
+| The duel | she never strikes first. Stand still within 7 m and she stands too, and listens; when it knocks she loses her breath and is wide open. Stir, and she answers, and nearly every cut is turned | `game/twists/stillness.js` |
+| After it | what she once refused a Jedi with fifteen children, and your blade lowered | `keeperknees` (`yields`) |
+| The stand | three waves at a gate that does not shut, with the Keeper beside you (`KEEPER_FIGHTS`). With the last of them the House puts its hands up: hold F and push with them | `GATE_STAND_KIND`, `keeperafter` |
+
+Nobody says who the Jedi was, or which child, and Vexis does not answer when he is told. There is no choice in it. The House has to leave, so nobody is left who could hide the nine: chapter 9 starts there.
+A chapter's `guests` belong to the chapter, not only the mission: in a campaign the mission's own list is not read. `mum` on one keeps the squad's callouts out of their mouth.
+
+Test: `npm run smoke:keeper`, which also checks the last page there is. The next chapter's test takes that over.

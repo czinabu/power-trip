@@ -15,17 +15,14 @@ import { padMove } from '../engine/gamepad.js';
 import { scene } from '../engine/renderer.js';
 import { playerPos } from '../player/helpers.js';
 import { syncHolster, toggleHolster, atEase } from '../player/holster.js';
-import { groundAt } from '../world/collision.js';
 import { burst } from '../fx/particles.js';
 import { sparks } from '../fx/ink.js';
 import { S as SFX, sfx } from '../audio/sfx.js';
 import { makeBeacon, pulseMarker, setObjectiveHud, hostilesAlive } from './objectives.js';
 import { offerWork, takeCall } from './handwork.js';
-import { comms, dropComms, commsBusy, commsSpeaker } from './story.js';
+import { comms, dropComms, commsBusy } from './story.js';
 import { sceneBook, playInHand, inHand, clearInHand } from './in-hand.js';
-import { makeFigure, stepFigure, dropFigure } from './cast.js';
-import { kneel } from './kneeling.js';
-import { castOf } from './cast.js';
+import { folkOf, floorAt, thumps, HOUSE_LOOKS, THREE_OF } from './house-folk.js';
 import { CUT_SPOTS } from '../data/recuts.js';
 import { HOUSE_ID, WATER, SIT, KNOCK, FIGHT, HUD, WORDS, ARRIVE, RING, VIEW, KNOCKING } from '../data/quiet-house.js';
 
@@ -38,28 +35,11 @@ export const houseState = () => N;
 const _p = new THREE.Vector3(), _a = new THREE.Vector3();
 const say = (lines, o) => comms(lines, { now: true, brisk: true, tag: TAG, ...o });
 const once = (k, lines, o) => { if (N.said[k]) return false; N.said[k] = true; if (lines) say(lines, o); return true; };
-const far = (at) => { const h = playerPos(); return Math.hypot(h.x - at[0], h.z - at[1]); }, floorAt = (x, z) => groundAt(x, z, z < P.edge ? Y + (x > P.gallery.x[0] && x < P.gallery.x[1] && z > P.gallery.z[0] && z < P.gallery.z[1] ? P.gallery.up + 1 : 2.4) : 1);
+const far = (at) => { const h = playerPos(); return Math.hypot(h.x - at[0], h.z - at[1]); };
 function setMark(at){ if (N.markAt === at) return; N.markAt = at; if (N.mark) API.unmark(N.mark); N.mark = at ? API.mark(makeBeacon(at[0], at[1], floorAt(at[0], at[1]), API.color(), 1.3)) : null; }
 
 /* ---------- whoever is there ---------- */
-const HOUSE_LOOKS = [['short', 0x7a5238, 0x1e1712], ['bald', 0xc69a78, 0x6a5a4a], ['long', 0x5a3a28, 0x2a2018], ['topknot', 0xe0b48e, 0x9a7a4c], ['buzz', 0x9a6a4a, 0x8a8680]];
-function person(id, name, x, z, yaw, look){
-  if (N.who[id]) return N.who[id]; let opts = { scene: true, empty: true };
-  if (look){ const D = castOf(name).look.jedi; opts.look = { jedi: { ...D, parts: { ...D.parts, hair: look[0] }, palette: { ...D.palette, skin: look[1], hair: look[2] } } }; }
-  const F = makeFigure(name, x, z, yaw, opts); if (!F) return null; F.id = id; F.sits = false; F.eyes = null; F.g.position.y = floorAt(x, z); return N.who[id] = F;
-}
-const stand = (F, x, z, yaw) => { if (!F) return; F.to = null; F.walking = false; F.sits = false; F.busy = false; F.target.vis.position.y = 0; F.g.position.set(x, floorAt(x, z), z); if (yaw != null) F.g.rotation.y = yaw; F.g.visible = true; };
-const leave = (id) => { if (N.who[id]){ dropFigure(N.who[id]); delete N.who[id]; } };
-const goTo = (F, x, z, v = 1.7) => { if (F){ F.sits = F.busy = false; F.target.vis.position.y = 0; F.to = { x, z, v }; } };
-function stepFolk(dt){
-  const h = playerPos(), sp = commsSpeaker(), scened = !!inHand();
-  for (const F of Object.values(N.who)){
-    const g = F.g.position, d = Math.hypot(g.x - h.x, g.z - h.z); F.talk = sp === F.name && F.name !== 'SOMEBODY OF THE HOUSE'; if (!F.g.visible) continue;
-    if (F.to){ const dx = F.to.x - g.x, dz = F.to.z - g.z, l = Math.hypot(dx, dz), v = F.to.v * dt; if (l <= v + 0.02){ F.to = null; F.walking = false; } else { g.x += dx / l * v; g.z += dz / l * v; F.walking = true; const a = Math.atan2(dx, dz); F.g.rotation.y += Math.atan2(Math.sin(a - F.g.rotation.y), Math.cos(a - F.g.rotation.y)) * Math.min(1, dt * 7); } }
-    F.look = F.sits || F.to ? null : F.eyes || (scened || d < 9 ? _a.set(h.x, h.y + 1.9, h.z).clone() : null); F.busy = F.sits;
-    if (d < 40 || scened || !F.posed){ F.posed = true; stepFigure(F, dt); if (F.sits) kneel(F); }
-  }
-}
+const { person, stand, leave, goTo, step: stepFolk } = folkOf(() => N.who);
 // the ones who sit, round the ring with the empty seat left empty, one in the rows, and the Keeper at the house door all day
 const ringSpot = (k) => { const a = Math.PI / 2 - [0.95, 1.75, 2.7, 3.65][k] * 1.0 - 0.0, r = 3.9; return [P.ring[0] + Math.cos(a) * r, P.ring[1] + Math.sin(a) * r]; };
 function houseFolk(){
@@ -68,7 +48,7 @@ function houseFolk(){
   const k = person('keeper', 'THE KEEPER', ...P.porch, 0); if (k) k.eyes = { x: P.gate[0], y: Y + 1.9, z: P.gate[1] + 6 };
 }
 function atWindow(){ const { x: [x0, x1], z: [, z1] } = P.gallery, b = (x1 - x0) / 3; [0.22, 0.75, 1.45, 2.2, 2.75].forEach((u, i) => { const id = i < 4 ? 'sit' + i : 'rows', x = x0 + u * b, F = person(id, 'SOMEBODY OF THE HOUSE', x, z1 - 1.0, 0, HOUSE_LOOKS[i]); stand(F, x, z1 - 1.0, 0); if (F){ F.g.position.y = Y + P.gallery.up; F.eyes = { x: P.hatch[0], y: 1.5, z: P.hatch[1] }; } }); leave('keeper'); leave('miren'); }
-const THREE_OF = [['olla', 'OLLA'], ['brant', 'BRANT'], ['pip', 'PIP']], HATCH = [[-1.2, 0.2], [0.1, -1.3], [0.3, 1.2]];
+const HATCH = [[-1.2, 0.2], [0.1, -1.3], [0.3, 1.2]];
 const below = (up) => THREE_OF.forEach(([id, name], k) => { const [x, z] = [P.hatch[0] + HATCH[k][0], P.hatch[1] + HATCH[k][1]], F = person(id, name, x, z, -Math.PI / 2); if (F) F.g.visible = up; });
 
 /* ---------- the blade, on their shelf ---------- */
@@ -133,7 +113,6 @@ function carry(dt){
 function knocking(dt){
   if ((N.knockT -= dt) > 0) return; N.knockT = KNOCK.every[0] + Math.random() * (KNOCK.every[1] - KNOCK.every[0]); const d = far(P.gallery.at), v = 0.12 * Math.max(0.12, 1 - d / KNOCK.far) ** 1.4; thumps(v, 3 + (Math.random() * 5 | 0));
 }
-function thumps(v, n){ let t = 0; for (let i = 0; i < n; i++){ const p = 62 + Math.random() * 46; setTimeout(() => { if (G.mode === 'play') sfx(p, 0.16, 'sine', v * (0.6 + Math.random() * 0.4), p * 0.6); }, t); t += 90 + Math.random() * 190; } }
 const AT = P.gallery.at, GY = Y + P.gallery.up;
 export const DAY_KIND = spotKind({
   begin: begins('fill'),

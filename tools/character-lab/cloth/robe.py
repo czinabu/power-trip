@@ -34,7 +34,7 @@ def form(r, P, T, g, J, up, cell=.010):
     bar = np.maximum(bar + .02 * (np.maximum(z - 1.44, 0) / .05) ** 2, z - 1.60); d = blend(np.maximum(near - EASE['yoke'], HEM - .08 - z), bar, .05)
     F.of = dict(trunk=bar.reshape(F.n).astype('f4'))
     for S_ in ('.L', '.R'):
-        a, b, c = at['upperarm' + S_], at['forearm' + S_], at['hand' + S_]; u = unit(b - a); c2 = c + unit(c - b) * .05; q = plate(Q, a - u * .03, b, c2, np.array([0, 0, -1.]), None, SLEEVE['deep'], SLEEVE['round'], SLEEVE['top'] + .055); F.of[S_] = q.reshape(F.n).astype('f4'); d = blend(d, q, .045)
+        a, b, c = at['upperarm' + S_], at['forearm' + S_], at['hand' + S_]; u = unit(b - a); c2 = c + unit(c - b) * .05; sl = MANTLE['arm'] if up == 'alone' else SLEEVE; q = plate(Q, a - u * .03, b, c2, np.array([0, 0, -1.]), None, sl['deep'], sl['round'], sl['top'] + .055); F.of[S_] = q.reshape(F.n).astype('f4'); d = blend(d, q, .045)
     if up: q = hood(Q); d = blend(d, q, .05 + .05 * smoothstep(z, 1.46, 1.56))
     else: V = d.reshape(F.n); F.of['yoke'] = V.astype('f4'); q, F.ring = cowl.lying(Q, lambda P: F.read(V, P), blend); d = blend(d, q, .008)
     F.of['hood'] = q.reshape(F.n).astype('f4')
@@ -48,13 +48,19 @@ def hood(Q):
 # where the edge of a hood that is up runs: how far ahead it reaches, by height; and how wide the opening is there (half), which comes in under his jaw and goes on as the front of the robe
 BRIM = ([1.44, 1.48, 1.53, 1.58, 1.64, 1.72, 1.80, 1.90], [-.005, -.040, -.080, -.108, -.136, -.166, -.184, -.190])
 WIDE = ([.10, .90, 1.10, 1.35, 1.48, 1.54, 1.60, 1.66, 1.72], [.200, .150, .135, .112, .098, .104, .122, .160, .300])
+# a hood worn without the robe: the same, but it ends as a short mantle that lies over his shoulders and closes to a V on his breast. How far out over his shoulders it reaches from the middle, how far down in front and at his back, from what height that is counted, and how the cloth goes over his arms (as SLEEVE); and how wide it stands open
+MANTLE = dict(out=.34, front=1.345, back=1.325, top=1.50, arm=dict(top=.012, deep=[.105, .120, .140], round=[.076, .070, .062])); CLOSED = ([1.30, 1.36, 1.42, 1.48, 1.54, 1.60, 1.66, 1.72], [.008, .016, .044, .076, .102, .122, .160, .300])
 def opening(P, up, ring=None):
     """above nothing: the opening, where there is no cloth (ring: the uppermost round of a hood that is down, cowl.py)"""
     x, y, z = P.T
-    if up: return blend(np.interp(z, *BRIM) - y, np.interp(z, *WIDE) - np.abs(x), .05)
+    if up: return blend(np.interp(z, *BRIM) - y, np.interp(z, *(CLOSED if up == 'alone' else WIDE)) - np.abs(x), .05)
     f = np.where(y < .0, np.interp(z, *GAP) - np.abs(x), -1.); return -blend(-f - .022 * smoothstep(-y, .005, .055) * smoothstep(z, 1.47, 1.56), -cowl.inside(P, ring), .03)
+def mantle(P):
+    """above nothing: past the hem of a hood that is worn without the robe"""
+    x, y, z = P.T; m = MANTLE; low = m['back'] + (m['front'] - m['back']) * smoothstep(-y, -.04, .08); return (np.hypot(x / m['out'], np.maximum(m['top'] - z, 0) / (m['top'] - low)) - 1) * .2
 def cut(r, P, T, g, J, up):
     F, V = form(r, P, T, g, J, up, .010 if up else .008); A, B = F.surface(V); at = {n: J[1][i] for i, n in enumerate(r.names)}; A, B = clip(A, B, HEM - A[:, 2]); A, B = clip(A, B, opening(A, up, getattr(F, 'ring', None)))
+    if up == 'alone': A, B = clip(A, B, mantle(A)); A, B = largest(A, B); return F, V, A, B
     for S_ in ('.L', '.R'): b, c = at['forearm' + S_], at['hand' + S_]; u = unit(c - b); m = A[:, 0] * (1 if S_ == '.L' else -1); A, B = clip(A, B, np.where((m > .40) & (A[:, 2] > .72), (A - b) @ u - SLEEVE['end'] * np.linalg.norm(c - b), -1.))
     A, B = largest(A, B); return F, V, A, B
 def woven(P, T, squares, up, mid=(0, .11, 1.47), more=2.1, r=.14):
@@ -113,10 +119,11 @@ CROWN = np.array([0, -.055, 1.865])          # where a hood rests on his head
 REST = np.array([(-.21, .02), (-.185, .02), (-.16, .02), (-.13, .022), (-.105, .03), (-.085, .048), (-.05, .066), (0, .072), (.05, .066), (.085, .048), (.105, .03), (.13, .022), (.16, .02), (.185, .02), (.21, .02)])          # where it rests on him: over his shoulders and round the back of his neck (x, y)
 # the long folds it hangs in: how many round him, how deep at the hem (metres), where they begin and where they are deepest (heights)
 FOLDS = dict(count=10, deep=.062, top=1.42, full=.55, dark=.40, light=.30)
+SHORT = dict(count=9, deep=.026, top=1.52, full=1.30, dark=.60, light=.58, arms=1)          # (those of a hood worn alone, which run out over his shoulders too)
 def folded(F, P, f):
     """how far each point stands out of the plain cut in the folds a heavy robe falls into from the shoulders (at the back from the crown, when its hood is up): never inward. They are drawn, not worked out: the net itself hangs plain (shape() in live.c), which leaves it calm in a fight"""
     l, rr, hd = sides(F, P); x, y, z = P.T; a = np.arctan2(x, -(y - .02)); turn = f['count'] * a + .55 * np.sin(2 * a + .9) + .45 * np.sin(3 * a + 2.1) + 1.1 * (z - 1.) * np.sin(a * 2 + .4)          # (no two alike, and they lean apart)
-    edge = np.where(y < .1, np.maximum(np.abs(x) - np.interp(z, *GAP), 0), 9.); top = f['top'] + (0 if 'yoke' in F.of else .28) * smoothstep(y, -.02, .08); A = f['deep'] * smoothstep(z, top, f['full']) * (1 - smoothstep(l + rr, .15, .5)) * (1 - hd * (1 if 'yoke' in F.of else smoothstep(z, 1.60, 1.70))) * (.25 + .75 * smoothstep(edge, .02, .14)) * (.78 + .22 * np.sin(a * 3 + .5))
+    edge = np.where(y < .1, np.maximum(np.abs(x) - np.interp(z, *GAP), 0), 9.); top = f['top'] + (0 if 'yoke' in F.of else .28) * smoothstep(y, -.02, .08); A = f['deep'] * smoothstep(z, top, f['full']) * (1 if f.get('arms') else 1 - smoothstep(l + rr, .15, .5)) * (1 - hd * (1 if 'yoke' in F.of else smoothstep(z, 1.60, 1.70))) * (.25 + .75 * smoothstep(edge, .02, .14)) * (.78 + .22 * np.sin(a * 3 + .5))
     c = .39 + .5 * np.cos(turn) + .11 * np.cos(2 * turn); return A * c, smoothstep(A, .002, .024) * np.where(c > .39, (c - .39) / .61 * f['light'], (c - .39) / .39 * f['dark'])          # (and how much lighter or darker the cloth is there: in flat light a wide soft fold hardly shows by which way it faces)
 def piece(r, F, P, Q, body, J, cloth=FELT, brace=(.10, .88, .78), tie=(.06, 1.2, .08), hang=.6, folds=FOLDS):
     """the robe as a net for solver.c. P: as it was cut (pose J)"""

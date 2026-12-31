@@ -28,7 +28,7 @@ def seen(K, G, edge, robes):
     """which of the drawn points may still be seen under a robe whose own are G (modelling pose; edge: those on an edge; robes: whose they are): sleeves up to above the elbow, the front of the skirt whole to its side slits, of the back nothing"""
     P, his = K.spots(), whose(K); x, y, z = P.T; vs = K.a['Lvs']; n = len(P); t = np.concatenate([vs[T + K.first[k][0]] for k, T in K.T.items()]); dc = np.min([cKDTree(G[edge & (robes == k)]).query(P)[0] for k in (1, 2)], axis=0)
     low = t[(z[t] < .90).all(1)]; e = np.r_[low[:, :2], low[:, 1:]]; lab = connected_components(sp.coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)), False)[1]; use = np.unique(low); mid = {c: y[use[lab[use] == c]].mean() for c in np.unique(lab[use])}; front = np.array([mid[c] < 0 for c in lab[use]])[cKDTree(P[use]).query(P)[1]]
-    open_ = (np.abs(x) < np.interp(z, GAP[0], GAP[1]) + .06) & (y < .02); neck = (z > 1.47) & (np.hypot(x, y - .02) < .13); sleeve = np.isin(his, (1, 2)) | ((his == 0) & (np.abs(x) > .25)); return dict(P=P, whose=his, may=np.where(sleeve, dc < .40, np.where(z > 1.035, open_ | neck, front)))
+    open_ = (np.abs(x) < np.interp(z, GAP[0], GAP[1]) + .06) & (y < .02); neck = (z > 1.43) & (np.hypot(x, y - .02) < .172); sleeve = np.isin(his, (1, 2)) | ((his == 0) & (np.abs(x) > .25)); low = np.zeros(n, 'i4'); a, b = K.first['tunic']; low[vs[a:a + b]] = 1; [low.__setitem__(vs[a:a + b], 0) for k, (a, b) in K.first.items() if k != 'tunic']; return dict(P=P, whose=his, low=low, may=np.where(sleeve, dc < .40, np.where(z > 1.035, open_ | neck, front)))
 def robes(q):
     """a robe's own drawn points in the modelling pose, which of them lie on an edge, and whose they are"""
     G, Q = rounder(q['P'], q['Q']); g = G @ q['home']; edge = np.zeros(len(g), bool); edge[np.unique(np.concatenate([np.asarray(L) for L in rims4(Q)]))] = True; arm = G @ q['arm']; return g, edge, np.where(arm > .9, np.where(g[:, 0] < 0, 2, 1), np.where(arm < .1, 3, 0))
@@ -44,8 +44,8 @@ def kept_in(K, R, q, may, thick=.004, skirt=1.0):
     K.kept['Cnear'] = a['Cnear'].copy(); K.C.nq, K.C.nr, K.L.no = N, nr, m; K.L.ox, K.L.om = R.c['x'].ctypes.data_as(F_), R.c['m'].ctypes.data_as(F_); K.over = R; return dict(at={k: a[k] for k in new}, blank=blank, nums=dict(C=dict(nq=N, nr=nr), L=dict(no=m)), kept=int(on.sum()))
 class Two:
     """what he has on (Kit), and a robe over it (body, q: robe.py piece)"""
-    def __init__(s, K, body, q, **k):
-        s.K, s.q = K, q; s.seen = seen(K, *robes(q)); s.R = R = Lone(body, q, 'robe', beneath=s.seen, **k); s.new = kept_in(K, R, q, s.seen['may']); [setattr(getattr(R.lib, f), 'restype', None) for f in ('frame', 'draw', 'shape', 'tuck', 'give', 'off', 'begin')]; s.refs = C_.byref(R.C), C_.byref(R.L); vs = K.a['Lvs']; s.T = {n: t[s.seen['may'][vs[t + K.first[n][0]]].any(1)] for n, t in K.T.items()}
+    def __init__(s, K, body, q, alone=False, **k):          # (alone: only a hood: nothing he wears is hidden under it, and nothing has to be kept in)
+        s.K, s.q = K, q; s.seen = seen(K, *robes(q)); s.seen['may'] = s.seen['may'] | alone; s.R = R = Lone(body, q, 'robe', beneath=s.seen, **k); s.new = dict(at={}, blank={}, nums={}, kept=0) if alone else kept_in(K, R, q, s.seen['may']); [setattr(getattr(R.lib, f), 'restype', None) for f in ('frame', 'draw', 'shape', 'tuck', 'give', 'off', 'begin')]; s.refs = C_.byref(R.C), C_.byref(R.L); vs = K.a['Lvs']; s.T = {n: t[s.seen['may'][vs[t + K.first[n][0]]].any(1)] for n, t in K.T.items()}
     def begin(s, x=None): s.K.begin(); s.R.begin(x)
     def frame(s, W, X, subs=None): s.R.frame((W, X), subs=subs); s.K.frame(W, X, subs=subs)
     def shape(s): """everything drawn as it is now, ready in both (Kit.a, Lone.l: vp, vn)"""; K, R = s.K, s.R; K.lib.shape(*K.refs); R.lib.shape(*s.refs); R.lib.tuck(K.refs[1], s.refs[1]); K.lib.give(*K.refs); R.lib.give(*s.refs)

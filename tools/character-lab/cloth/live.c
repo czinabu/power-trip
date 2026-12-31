@@ -26,8 +26,8 @@ typedef struct {
   f *now;                                    /* what is kept from frame to frame: begun, his hips' place, turn and speed, and whose turn it is to look all round (12 numbers) */
   f *space;                                  /* room to work in, on a multiple of 16 bytes: 16 nj + 8 ns + 24 lr lc + 32769 + 4 (n or nq, whichever is more) + 17 (nd + nw) + 4 n + 4 numbers */
   i skin; i *dj; f *dw; short *vq;           /* 1: for a game, which draws the cloth hung on his joints, that have moved on by the time it is there: every drawn point's four joints and shares, by which it is given as it would lie on him in the modelling pose; vq takes its facing and the shade there, four short numbers to a point */
-  i nt; i *tw, *tb, *rm; f tuck_[3];         /* worn over other clothes (tuck): which of their drawn points may lie beneath this one, eight times the point and whose it is (0: anyone's, 1, 2 the arms', 3 the trunk's); the drawn point of this one
-                                                each of theirs was last by (one to each of their drawn points); of this one's drawn points: twice whose it is, and 1 for its edge; how far beneath, how steeply cloth rises beside the edge, how near counts */
+  i nt; i *tw, *tb, *rm; f tuck_[4];         /* worn over other clothes (tuck): which of their drawn points may lie beneath this one, eight times the point and whose it is (0: anyone's, 1, 2 the arms', 3 the trunk's; 4 more: something else he wears lies on it); the drawn point of this one
+                                                each of theirs was last by (one to each of their drawn points); of this one's drawn points: twice whose it is, and 1 for its edge; how far beneath, how steeply cloth rises beside the edge, how near counts, how much further beneath is what something else lies on */
   i apart;                                   /* 1: a sleeve and the rest only ever meet with their outsides (a wide robe) */
   i npl; f *pl, *pd, bent[2], lift;                         /* the folds it is drawn in: how far each of the net's points stands out (as many as there are, or none), and how much lighter or darker the cloth is there; how much lighter the back of any fold is */
   f back[2];                                 /* a wide garment falls back to how it is worn: how hard every point that is no sleeve's is drawn to where he would carry it (per second squared), and from how far no harder (metres) */
@@ -185,8 +185,8 @@ void shape(const Cloth *C, const Live *L){
 void tuck(const Live *L, const Live *O){
   v4 *F = (v4 *)L->space; const v4 *G = (v4 *)O->space, *N = G + O->nd + O->nw; const f gap = O->tuck_[0], far = O->tuck_[2] * O->tuck_[2];
   for (i k = 0; k < O->nt; k++){
-    const i c = O->tw[k] >> 3, whose = O->tw[k] & 7; f l2; i b = O->tb[c]; if (c < L->nd){ const i a = L->da[c], e = L->da[c + 1]; if (e > a){ const i q = O->tb[L->dn[a + (k + (i)L->now[11]) % (e - a)]]; if (q >= 0 && far2(F[c], G[q]) < far2(F[c], G[b])) b = q; } }      /* (or by where a neighbour is, if that is nearer) */
-    b = O->tb[c] = walk(F[c], G, b, O->da, O->dn, 24, &l2); if (l2 > far) continue; const i m = O->rm[b], his = m >> 1; if (his && whose && his != whose) continue; const v4 D = F[c] - G[b], n = N[b]; f top = -gap;
+    const i c = O->tw[k] >> 3, whose = O->tw[k] & 3; f l2; i b = O->tb[c]; if (c < L->nd){ const i a = L->da[c], e = L->da[c + 1]; if (e > a){ const i q = O->tb[L->dn[a + (k + (i)L->now[11]) % (e - a)]]; if (q >= 0 && far2(F[c], G[q]) < far2(F[c], G[b])) b = q; } }      /* (or by where a neighbour is, if that is nearer) */
+    b = O->tb[c] = walk(F[c], G, b, O->da, O->dn, 24, &l2); if (l2 > far) continue; const i m = O->rm[b], his = m >> 1; if (his && whose && his != whose) continue; const v4 D = F[c] - G[b], n = N[b]; f top = -gap - (O->tw[k] & 4 ? O->tuck_[3] : 0);
     if (m & 1){ v4 q = { 0, 0, 0, 0 }; for (i j = O->da[b]; j < O->da[b + 1]; j++) q += G[O->dn[j]] - G[b]; const f out = -dot(D, unit(q - n * dot(q, n))); if (out > 0) top += O->tuck_[1] * out; }
     const f h = dot(D, n); if (h > top) F[c] -= n * (h - top);
   }

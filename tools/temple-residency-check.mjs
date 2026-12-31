@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { HUBS } from '../src/data/hub.js';
 import { TEMPLE_LAYOUT as L,TEMPLE_PASSAGES as P,linkedRoomAtPosition } from '../src/data/temple-layout.js';
 import {planTempleResidency as plan,stepResidenceJobs} from '../src/world/temple-residency.js';
+globalThis.localStorage ??= { getItem: () => null, setItem(){}, removeItem(){} };   // (hub.js reads the profile, and state.js the device's settings)
+const { HUBS } = await import('../src/data/hub.js');
 let n=0;const check=(v,m)=>{assert.ok(v,m);n++;};
 const eq=(a,b,m)=>{assert.deepEqual(a,b,m);n++;};
 const point=(c,t,v=c.along,y=0)=>c.axis==='x'?{x:t,z:v,y}:{x:v,z:t,y};

@@ -111,6 +111,8 @@ beforehand and played back on the stage of `dress/`. The game is not touched.
 | `live.c` (with `solver.c`), `live.py` | the light version: everything from his joints to the points that are drawn, in one C file, once a frame |
 | `runtime.js`, `live.mjs`, `live_film.py` | wearing it in a page, timing it in a browser, filming it on the stage |
 | `page/` | the page where he stands, runs and fights while his clothes are worked out (`../dress/man.js` builds him, for the stage too) |
+| `over.py`, `robe.py`, `cowl.py`, `robe_live.py`, `worn.py` | the outer robe, its hood raised, down or by itself, and one thing worn over another |
+| `strap.py`, `held.py` | the plain tunic's leather strap; the shirt held beneath armour |
 | `seen.py`, `seen.c` | counts from eight sides how much of the inside of sleeves and shirt shows, with pictures of the worst moments |
 
 What to know before changing it:
@@ -130,6 +132,33 @@ What to know before changing it:
 - Judge it moving, with a contact sheet of the whole move. The numbers looked right when the pictures did not.
 - Compare the browser's points with the native program's, one by one, after a change to what is packed. A list left out by mistake gave cloth with sound numbers that was torn apart.
 - The cut and everything worn is his body's shape, so it is not kept here: this repository is public.
+
+## Everything else he can wear (`cloth/`, `dress/`)
+
+The robe, the hoods, the plain tunic, the wraps and the armours, since 2026-12-31 all in the game behind the link.
+
+1. **The robe and the hoods.** `python cloth/over.py <body-light.npz> <kit of his clothes> <man.json> <over.npz>` finds how much further out than his skin he reaches when he is dressed, at rest. `python cloth/robe.py
+   <body-light.npz> <over.npz> <out.pkl> [squares] [up | alone]` cuts the outer robe over that, with the hood down (`cowl.py`: a shape of its own), raised (`up`), or the hood by itself (`alone`: a short mantle, cut with
+   his arms nearly hanging, or it stands off his shoulders). The packer takes those three `.pkl`; it hangs each on him first (`robe_live.py`, `worn.py`) and writes down what `live.c` needs of it.
+2. **Clothes of their own.** `live.py ... 8 <style>` makes a kit (a folder) of his clothes in another way of wearing them: `strips` (the tabards), `plain` (with the leather strap of `strap.py`), `ends` (strips from
+   the belt down only: beneath armour) and `bare`.
+3. **The wraps.** `python dress/wraps.py <body-light.npz> <dressed.npz.pkl> <out.pkl>`, handed to `pack_game.py` as more pieces.
+4. **The armours.** `dress/wardrobe.mjs` takes each of the four out of the game, alone and with the robe on (`general.json`, `general-robed.json`, `clone...`, `siege...`, `half...`), then
+   `python dress/armour.py <that folder> <body-light.npz> <fit.npz> <dressed.npz.pkl> <cut.npz> set.pkl` lays them on him. Ten seconds.
+5. **Packing.** `python game/pack_over.py <hood down.pkl> <hood up.pkl> <hood alone.pkl> <man.json> <live.wasm> robe.bin tunic=<kit> plain=<kit>:plain.bin armour=<kit>:armour.bin:set.pkl:<body-light.npz>:<fit.npz>`
+   writes the robe's file and one for each set of clothes that has its own. The first is in `jedi.bin` (`pack_game.py`). All of them have to be packed again when `live.c`, a robe or a kit changes. Under a minute.
+
+What to know before changing it:
+
+- One thing over another is two nets side by side (`worn.py`). The robe goes first in every frame, what lies beneath stays within it, and whatever of it would still stand out is pressed in as the two are drawn (`tuck`).
+- The robe's long folds are drawn and not worked out, which keeps it calm in a fight. Wool has no shine: the game's light along edges made satin of it (`CLOTH.wool` in the game's `clothes.js`).
+- A plate goes with one joint and never bends. The shirt gives way: `held.py` finds, as he stands at rest, which of its points lie beneath a plate or a strap, presses them in just enough and hands them that plate's
+  joint, easing over a few centimetres into cloth that hangs freely. What lies well in from a plate's edge isn't drawn. The collar and the seams are sewn on the shirt and have to be counted too, or they come out in specks.
+- Beside a shoulder's plate the sleeve is left whole for 4 cm: it slides that far when an arm goes up, and there was a hole.
+- Under a robe or a hood a plate's outer edge sinks into him, and what has sunk well beneath the shirt is left out (`SINK`, `BEHIND`, `GONE` in `armour.py`). When he twists, his arm takes the cloth off it, and the plate
+  comes through. Those are second pieces, picked by `when` (`robe-outer`, `head-hood`).
+- How much further out a robe lies over plates is found as he stands at rest as well (`Over` in `held.py`).
+- Look from behind and at a sprint, not only from the front: that is where a robe goes wrong.
 
 ## Into the game (`game/`)
 

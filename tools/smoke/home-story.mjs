@@ -25,11 +25,11 @@ const ORDER = {
   jedi: 'last-lesson siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase return spearhead chains exegol',
   mando: 'finding finding-day siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase spearhead exegol',
   trooper: 'order siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase spearhead exegol',
-  six: 'quiet-ship other-door ash-road seven wardens-clerk tove quiet-house keeper empires-count night-vael-came thirtieth-night whoever-stays' };
-const END = (hero) => ORDER[hero].split(' ').at(-1);
+  six: 'quiet-ship other-door ash-road seven wardens-clerk tove quiet-house keeper empires-count night-vael-came thirtieth-night whoever-stays black-ships' };
+const END = (hero) => ORDER[hero].split(' ').at(-1), SOMEBODY = { six: 'empires-count' };   // (…: when there is still somebody at home to talk to)
 // [the last chapter played (- for none), the answers given, which of the first pair was played first]: between them they pass through every stage there is
 const VISITS = {
-  six: [['-', {}], ['quiet-ship', {}], ['other-door', { daybook: 'took' }], ['other-door', { daybook: 'burned' }], ['ash-road', { bex: 'taught' }], ['ash-road', { bex: 'carried' }], ['seven', {}], ['wardens-clerk', { clerk: 'dragged' }], ['wardens-clerk', { clerk: 'left' }], ['tove', { tove: 'back' }], ['tove', { tove: 'run' }], ['tove', { clerk: 'dragged' }, 'hoth'], ['tove', { clerk: 'left' }, 'hoth'], ['quiet-house', {}], ['keeper', {}], ['empires-count', { tove: 'back', clerk: 'dragged' }], ['empires-count', { tove: 'run', clerk: 'left' }], ['night-vael-came', { clerk: 'dragged' }], ['thirtieth-night', { wall: 'back' }], ['thirtieth-night', { wall: 'away' }], ['whoever-stays', { wall: 'back', tove: 'back', clerk: 'dragged', bex: 'carried' }], ['whoever-stays', { wall: 'back', tove: 'run', clerk: 'left', bex: 'taught' }]],
+  six: [['-', {}], ['quiet-ship', {}], ['other-door', { daybook: 'took' }], ['other-door', { daybook: 'burned' }], ['ash-road', { bex: 'taught' }], ['ash-road', { bex: 'carried' }], ['seven', {}], ['wardens-clerk', { clerk: 'dragged' }], ['wardens-clerk', { clerk: 'left' }], ['tove', { tove: 'back' }], ['tove', { tove: 'run' }], ['tove', { clerk: 'dragged' }, 'hoth'], ['tove', { clerk: 'left' }, 'hoth'], ['quiet-house', {}], ['keeper', {}], ['empires-count', { tove: 'back', clerk: 'dragged' }], ['empires-count', { tove: 'run', clerk: 'left' }], ['night-vael-came', { clerk: 'dragged' }], ['thirtieth-night', { wall: 'back' }], ['thirtieth-night', { wall: 'away' }], ['whoever-stays', { wall: 'back', tove: 'back', clerk: 'dragged', bex: 'carried' }], ['whoever-stays', { wall: 'back', tove: 'run', clerk: 'left', bex: 'taught' }], ['black-ships', { wall: 'back', tove: 'back', clerk: 'dragged' }]],
   jedi: [['-', {}], ['last-lesson', {}], ['siege', {}], ['trial-first', {}], ['trial-first', { ledger: 'burned' }], ['trial-acrobat', {}], ['trial-knight', { ledger: 'burned' }], ['mustafar', { ledger: 'saved' }], ['chase', { ilsa: 'spared' }], ['chains', { ilsa: 'struck' }],
     ['exegol', { ledger: 'saved', ilsa: 'spared', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'spared', vexis: 'ended' }], ['exegol', { ledger: 'saved', ilsa: 'struck', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'struck', vexis: 'ended' }]],
   mando: [['-', {}], ['finding', {}], ['refuge', {}], ['trial-first', {}], ['trial-acrobat', {}], ['trial-knight', {}], ['mustafar', { ossik: 'trusted', smiths: 'buried' }], ['mustafar', { ossik: 'marked', smiths: 'freed' }],
@@ -129,7 +129,7 @@ async function stages(hero){
 
 /* ---------- the first word, and the talk after it ---------- */
 async function talk(hero){
-  const T = await open(hero); await T.story(upTo(hero, END(hero)), {}); await T.enter();
+  const T = await open(hero); await T.story(upTo(hero, SOMEBODY[hero] || END(hero)), {}); await T.enter();
   const wing = { jedi: 'council', mando: 'pit', trooper: 'warroom', six: 'hall' }[hero]; await T.go(wing);
   const P = (await T.places()).find(P => !P.gone && !P.quiet), line = () => T.page.evaluate(() => { const c = document.getElementById('comms'); return c && c.classList.contains('on') ? c.innerText.replace(/\s+/g, ' ').trim() : ''; });
   const said = PLACES[HUB[hero]].find(q => q.id === P.id).stages[P.n].say.map(l => typeof l === 'string' ? l : l[0][1] || l[0]);

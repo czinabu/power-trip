@@ -40,7 +40,7 @@ const SIDE_NAME = { n: 'NORTH', s: 'SOUTH', e: 'EAST', w: 'WEST' };
 const W = { standIn: false, home: false, hub: null, wait: 0, Q: null, now: null, there: false, greetT: 0, lineT: 0, doneT: 0, beacon: null, at: '' };
 const guest = () => net.role === 'guest' && connected();
 const hubNow = () => HUBS[G.hubId] || HUBS.temple;
-const dataNow = () => { const D = WELCOME[G.hubId] || null; return D && D.standIn && W.standIn ? { ...D, ...D.standIn } : D; };
+const dataNow = () => { const D = WELCOME[G.hubId] || null; if (!D || !D.standIn || !W.standIn) return D; const T = D.standIn.then; return { ...D, ...D.standIn, ...(T && homeGone(G.hubId, T.place) ? T : null) }; };
 // is this hub's guide away, by the campaign this hero would continue (data/hub-welcome.js standIn)
 function guideAway(){
   const I = (WELCOME[G.hubId] || {}).standIn, n = I && hubOf(G.hero) === G.hubId && nextChapter();

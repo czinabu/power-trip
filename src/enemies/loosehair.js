@@ -9,15 +9,20 @@ import { makeShell, sameShell } from '../player/model/shell.js';
 
 const SHELLS = new WeakMap();   // a design's baked mesh → its outfit's surface, read once and shared by every unit of it
 
-function grow(u, g){
-  const { head, chest, bodySkin: skin } = u;
-  if (!head || !chest || !skin) return [];
+function surface({ head, bodySkin: skin }){
   let shell = SHELLS.get(skin.geometry);
   if (!shell){
     const own = new Set(); head.traverse(o => own.add(o));
     SHELLS.set(skin.geometry, shell = makeShell([skin], head, { skip: b => own.has(b) }));
   }
-  shell = sameShell(shell, skin.skeleton.bones);
+  return shell;
+}
+// a design's, ahead of its first fight (engine/prewarm.js, behind the loader)
+export const readyHair = u => { if (u.loose && u.head && u.chest && u.bodySkin) surface(u); };
+function grow(u, g){
+  const { head, chest, bodySkin: skin } = u;
+  if (!head || !chest || !skin) return [];
+  const shell = sameShell(surface(u), skin.skeleton.bones);
   const mark = (parent, y, z) => { const o = new THREE.Object3D(); o.position.set(0, y, z); parent.add(o); return o; };
   const skull = mark(head, 0.16, -0.01), capsules = [[mark(head, 0.1, 0.01), skull, 0.115], [head, chest, 0.085]];
   return u.loose.map(({ kind, bones, ends, gaps }) => {

@@ -563,4 +563,18 @@ From here on a chapter can have `when` (`data/campaign-six.js`), the answers it 
 
 One is THE FIRST BLADE, never he or she, in a mask nobody has seen under (`game/cast-mask.js`). There is no choice in it, and it teaches nothing. What later chapters must agree with: Vexis, One and Vael are on Exegol and six seats went empty; he said three nights, to the nine; Six stays with all nine (and Tove, and the clerk, if they are there) and will have no marks on the wall; "Two" was slow at the river. At home Vexis is gone from the hall and Harl is the guide (`standIn`, `data/hub-welcome.js`).
 
-Test: `npm run smoke:whoever-stays`, which also checks the last page there is. The next chapter's test takes that over.
+Test: `npm run smoke:whoever-stays`.
+
+### Chapter 13: The Black Ships (`wall: back`)
+
+The second night of three, on the ground of The Ash Road by night (`data/black-ships.js`, `game/black-ships.js`; the night is `RECUTS['black-ships']`). The Empire has worked out what thirteen beds and two people means.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The road | the ship talks to you across the river, you sink the three stones you once raised, and the lamp stays on | `shipsmeet`, `ROADSIDE_KIND` |
+| The gate | two at a time leave you and cut at it, and the nine hold it from inside. One of them calls where the next lot come from. Cut through, the nine shut it again and throw everybody off the steps, so it is never lost | `HOLD`, `GATEHOLD_KIND` |
+| The ship | hold F to pull it down while its light is off you. Three more children come out at each quarter, though you told them to stay in. With all nine there you don't let go | `FALL`, `FALL_KIND`, `shipsafter` |
+
+There were people in it, and the scene says so. Nobody says that it was all right or that it was wrong. There is no choice in it, and it teaches nothing. What later chapters must agree with: Vexis came back a night early; the small ones sit two to a seat, which nobody had asked them, so nobody ever had to be left; everybody (Tove and the clerk too) is on Exegol, and the lamp was left on. At home nobody is in, and what is left of each of them is a thing (`data/home-academy.js`).
+
+Test: `npm run smoke:black-ships`, which also checks the last page there is. The next chapter's test takes that over.

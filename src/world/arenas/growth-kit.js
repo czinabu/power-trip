@@ -19,6 +19,7 @@ import { DRESS,dressKind } from '../dress.js';
 import { setSurfaces } from '../surface.js';
 import { themeFor } from '../../data/worlds.js';
 import { qualityLevel } from '../../engine/quality.js';
+import { paper } from '../../engine/paper.js';
 import { TROPHIES, TROPHY_IDS, DEEDS_HALL, GROWTH_STREAM } from '../../data/hub-growth.js';
 import { MODS, raidMods } from '../../data/raids.js';
 import { wingWaiting } from '../../game/hub-growth.js';
@@ -243,8 +244,7 @@ function raidBanner(K, B, i, b, o){
 /* THE WALL OF FRIENDS: a carved panel, its title, and the names of whoever stood with this hero, most deeds first */
 function friendsWall(D, st, o){
   const [x, y, z, ry, w] = D.wall, h = w * 0.62, list = (st && st.friends) || [];
-  const W = 1024, H = Math.round(W * 0.62), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const c = cv.getContext('2d'), ink = o.ink || '#ffe2a0', edge = o.edge || 'rgba(255,214,130,.85)';
+  const W = 1024, H = Math.round(W * 0.62), c = paper(W, H), ink = o.ink || '#ffe2a0', edge = o.edge || 'rgba(255,214,130,.85)';
   c.fillStyle = o.plate || 'rgba(14,20,30,.9)'; c.fillRect(0, 0, W, H);
   c.strokeStyle = edge; c.lineWidth = 8; c.strokeRect(14, 14, W - 28, H - 28); c.lineWidth = 2; c.strokeRect(30, 30, W - 60, H - 60);
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = ink;
@@ -269,7 +269,7 @@ function friendsWall(D, st, o){
       c.fillText('× ' + f.n, cx + (cols === 1 ? 220 : 170), cy + 2); c.globalAlpha = 1;
     });
   }
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const tex = new THREE.CanvasTexture(c.canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
   m.position.set(x, y, z); m.rotation.y = ry; live(m);
   const back = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, h + 0.6, 0.3), std(o.stoneD ?? 0x8a8270, 0.9));

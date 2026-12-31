@@ -5,11 +5,12 @@
 
 import * as THREE from 'three';
 import { LOOK_INK, LOOK_INK_COLOR, LOOK_PARS } from '../engine/render-look.js';
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { registerProp, fadeTex, FADE_W } from './camblock.js';
 import { DETAIL } from '../data/depth.js';
 import { dressArenaSteps } from './dress.js';
 import { staticHullSteps } from './ink-hull.js';
+import { weldNear, smoothNormals } from '../engine/weld.js';
 import { surfaceFor, surfaceUniforms, SURF_PARS, surfGlsl, surfLite, SHADE_GLSL, shadeOf } from './surface.js';
 
 export const INK = 0x07060a;   // the model outline colour
@@ -318,9 +319,7 @@ export function hullGeo(geo){
   c.setAttribute('position', geo.attributes.position);
   if (geo.attributes.aProp) c.setAttribute('aProp', geo.attributes.aProp);   // baked: each prop's outline fades with it
   if (geo.index) c.setIndex(geo.index);
-  const m = mergeVertices(c, 1e-3);
-  m.computeVertexNormals();
-  return m;
+  return smoothNormals(weldNear(c, 1e-3));
 }
 
 /* give one live (not baked) mesh the Ink look: hazards, barrels, anything the game moves or recolours */

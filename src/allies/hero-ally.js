@@ -21,6 +21,9 @@ import { G, enemies } from '../state.js';
 import { rand, clamp, V3 } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { S } from '../audio/sfx.js';
+import { compileFor } from '../engine/renderer.js';
+import { sendSlowly } from '../engine/send.js';
+import { through } from '../engine/slowly.js';
 import { event } from '../audio/events.js';
 import { makeStandIn, poseStandIn, asStandIn, dropStandIn, setStandInKit } from '../player/stand-in.js';
 import { launchFlip, flipStyle } from '../player/anim/agility.js';
@@ -34,8 +37,17 @@ import { noteHeroShot, stepHeroGunVisual, replayHeroGunVisual, replayHeroGuard, 
 const PATS = Object.keys(SWING_PATTERNS);
 const ACT = { cut: 1, deflect: 2, flip: 3, push: 4, hop: 5, roll: 6, hurt: 7 };
 
+/* WHOEVER COMES IN PART-WAY (a Jedi out of his chains, a guest let out of a cell) is made with the map, behind the loading screen, and kept until
+   then out of the world: a whole hero is a tenth to half a second's work, and the game used to stop for it as they walked in */
+const early = [];   // { def, S }
+export function readyAllies(defs){
+  defs = defs.filter(d => d && d.hero);
+  for (let i = early.length; i--;) if (!defs.includes(early[i].def)) dropStandIn(early.splice(i, 1)[0].S);
+  for (const def of defs) if (!early.some(q => q.def === def)){ const S = make(def); early.push({ def, S }); compileFor(S.group); through(sendSlowly(S.group)); }
+}
 /* the body: a stand-in dressed as the def says (its cutscene figure's look, if it has one) */
-export function buildHeroAlly(def){
+export function buildHeroAlly(def){ const i = early.findIndex(q => q.def === def); return i < 0 ? make(def) : early.splice(i, 1)[0].S; }
+function make(def){
   const look = def.cast && CAST[def.cast] ? CAST[def.cast].look : def.heroLook || (typeof def.look === 'string' ? HERO_LOOKS[def.look] : HERO_LOOKS[def.name]);
   const S = makeStandIn(def.hero, look || {}, { stance: def.stance, weapon: def.weapon, blade: def.blade, scale: def.heroScale });
   if (def.path && PATHS[def.path]) dyeThread(S.state, PATHS[def.path].dye, true);   // (the path they walk, on the hem: Tavi, allies/tavi-lessons.js)

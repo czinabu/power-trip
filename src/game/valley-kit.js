@@ -4,9 +4,9 @@
 import * as THREE from 'three';
 import { G, shared } from '../state.js';
 import { FOLK_LOOKS, folkFigure } from '../data/temple-folk.js';
-import { heroFigure, stepFigure } from './cast.js';
-import { slim } from '../player/model/slim.js';
-import { settleCloth } from '../player/model/cloth.js';
+import { stepFigure } from './cast.js';
+import { soon, local } from './soon.js';
+import { through } from '../engine/slowly.js';
 import { groundAt } from '../world/collision.js';
 import { qualityLevel } from '../engine/quality.js';
 import { QUEST_TUNE } from './zone-quests.js';
@@ -35,19 +35,17 @@ export function valleyGround(x, z, cap = 3, clearance = 0.85){
 }
 
 /* ---------------- people ---------------- */
-export function person(kind, seed, x, z, face = 0){
-  const L = FOLK_LOOKS[kind], target = heroFigure(folkFigure(kind, seed)); slim(target, { wears: L.as === 'mando' ? 'mando' : null });
-  const F = { g: target.group, target, kind: 'hero', own: true, scale: L.scale || 1, child: (L.scale || 1) < 0.8, walk: null, talk: false, look: null, t: seed * 3.7, gest: 0, turn: 0, sort: 'town', seed };
-  F.g.scale.setScalar(F.scale); F.g.position.set(x, valleyGround(x, z), z); F.g.rotation.y = face; K.root.add(F.g);
-  stepFigure(F, 0); target.vis.updateWorldMatrix(true, true); settleCloth(target, 1);
-  return F;
+function make({ kind, seed = 0, x, z, face = 0 }){
+  const L = FOLK_LOOKS[kind], scale = L.scale || 1;
+  return local(folkFigure(kind, seed), K.root, { x, y: valleyGround(x, z), z, face }, { scale, child: scale < 0.8, t: seed * 3.7, seed }, { wears: L.as === 'mando' ? 'mando' : null });
 }
+export function person(kind, seed, x, z, face = 0){ const F = through(make({ kind, seed, x, z, face })); F.g.visible = true; return F; }   // (at once: a scene's own)
 export const far = () => QUEST_TUNE.show[qualityLevel()] || QUEST_TUNE.show.medium;
 export const off = (o, p) => Math.hypot(o.x - p.x, o.z - p.z);
-// p: { x, z, kind, seed, face, F }: there and moving only while a hero is near. True while it is shown
+// p: { x, z, kind, seed, face, F }: there and moving only while a hero is near. True while it is shown (put together a little at a time as one comes: game/soon.js)
 export function shown(p, me, dt, step = true){
   const d = off(p, me), show = d < far();
-  if (!p.F){ if (!show || K.built) return false; K.built = true; p.F = person(p.kind, p.seed || 0, p.x, p.z, p.face || 0); }
+  if (!soon(p, make, d, far())) return false;
   p.F.g.visible = show;
   if (show && step && dt > 0 && d < (QUEST_TUNE.live[qualityLevel()] || 26)) stepFigure(p.F, dt);
   return show;

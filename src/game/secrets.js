@@ -29,7 +29,7 @@ import { scene } from '../engine/renderer.js';
 import { CFG } from '../data/config.js';
 import { SECRET_MAPS, SECRET_KINDS, SECRET_TUNE as T, HOLOCRONS } from '../data/secrets.js';
 import { meditateProp } from '../world/secret-props.js';
-import { navClearance, navNearestOpen, buildNav } from '../enemies/nav.js';
+import { navClearance, navNearestOpen, patchSolids } from '../enemies/nav.js';
 import { moundY } from '../world/collision.js';
 import { hazardContains } from '../world/hazards.js';
 import { playerPos, maxHp } from '../player/helpers.js';
@@ -148,7 +148,7 @@ function place(){
     taken.push(best);
     build(kind, map, best);
   }
-  if (St.list.some(s => s.solids && s.solids.length)) buildNav();   // (the cave's boulders: foes path round them)
+  for (const s of St.list) if (s.solids) patchSolids(s.solids);   // (the cave's boulders: foes path round them)
 }
 // a map's hand-set spots (an open zone's), each on the nearest open ground to where it is set. A zone's map is too big to
 // re-path for a cave's boulders, so its foes walk round them the plain way (they collide)
@@ -235,7 +235,7 @@ function take(s){
   St.list.splice(St.list.indexOf(s), 1);   // (the plain shapes, where the modelled ones didn't load: the whole of it goes)
   s.P.g.parent && s.P.g.parent.remove(s.P.g);
   for (const sol of s.solids){ const i = solids.indexOf(sol); if (i >= 0) solids.splice(i, 1); }
-  if (s.solids.length && !s.spot) buildNav();
+  if (!s.spot) patchSolids(s.solids);
 }
 // a meditation: sit in the circle, still, with no foe near, for a few seconds
 function beginSit(s){

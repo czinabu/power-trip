@@ -18,7 +18,7 @@ export const CLOTH = {
   slow: 1 / 24, quick: 1 / 240,     // a moment is this long at most and at least (seconds)
   often: 1 / 75, rare: 1 / 32,      // and there is one so often at most, however quick the screen, and at least, however slow his thread (seconds),
   share: 0.9, few: 4,               // for that takes so much of a processor's time and no more. On a computer with so few of them, or on the LOW setting,
-  light: { share: 0.4, steps: 0.6 },      // it takes this much, in so many of its small steps, and leaves the rest to the game
+  light: { share: 0.4, steps: 0.6, full: 26 },      // it takes this much, in so many of its small steps, and leaves the rest to the game. (In a robe it takes them all, unless a moment then has the thread for longer than this, in milliseconds: with fewer a boot came through it in one picture in eleven of a run in a curve, and they save little there)
   leap: [1.1, 40, 0.1], round: 1.9,      // he was put somewhere else: further than so many metres (or that fast, over so many seconds at most), or turned by more than that (radians), between two moments
   far: 40,                          // the cloth is counted from a spot no further off than this, in metres: there numbers are fine
   rest: 30,                         // moments to come to rest in when he is dressed
@@ -89,6 +89,23 @@ function folds(m){
   m.customProgramCacheKey = () => key + '-folds' + robe;
 }
 
+/* a robe is one sheet of cloth, so its ink lies right behind it for whoever looks at its inside. That is drawn further off than it is, which left the ink in front of it and every inside black:
+   there the ink goes back past it. Along an edge, where it is a line, it stays where it is */
+function lined(m){
+  const was = m.onBeforeCompile, key = m.customProgramCacheKey(), out = m.clone();
+  out.onBeforeCompile = function(sh, r){
+    was.call(m, sh, r);
+    sh.vertexShader = `float inkBack(vec3 out_, vec3 at){ float far = length(out_); return far < 1e-6 ? 0.0 : -max(0.0, ${(CLOTH.over + 0.004).toFixed(4)} - far / max(dot(out_ / far, normalize(at)), 0.01)); }\n`
+      + sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  vec3 inkAt = transformed;').replace('#include <project_vertex>', near('inkBack(mat3(modelViewMatrix) * (transformed - inkAt), mvPosition.xyz)'));
+  };
+  out.customProgramCacheKey = () => key + '-lined'; return out;
+}
+/* and the depth and normals the game draws once more on HIGH, for the shade in corners and the shine on floors, are of front faces only: seen through a robe's inside was the floor, and its shine lay on the cloth */
+function twoSided(mesh){
+  const to = side => (r, scene, lens, g, m) => { if (m.isMeshNormalMaterial){ m.side = side; m.needsUpdate = true; } };
+  mesh.onBeforeRender = to(THREE.DoubleSide); mesh.onAfterRender = to(THREE.FrontSide);
+}
+
 /* one of them to look at: a skinned mesh with its ink, and for a robe its inside. S: the look's style (styles.js); hung(geometry, material, on): on his joints; beneath: something goes over it; parts: his look's picks; pressed: how much nearer than most a robe is drawn (CLOTH.pressed) */
 function drape(kit, drawn, S, hung, root, beneath, parts, pressed){
   const { nv, first, still, joint, part, index, ink } = drawn, vk = kit.at.Lvk, vt = kit.at.Lvt, col = new Float32Array(nv * 3), surf = new Float32Array(nv * 4), sheet = drawn.sheet;
@@ -101,8 +118,8 @@ function drape(kit, drawn, S, hung, root, beneath, parts, pressed){
   const surface = robe => { const m = inkMergedMaterial({ hero: true }); if (robe) m.userData.robe = robe; if (robe < 0) m.side = THREE.BackSide; return m; };
   const mesh = hung(shape(cloth, index.length), surface(sheet ? 1 + pressed / CLOTH.over : 0), root), line = S.outline(), meshes = [mesh]; mesh.castShadow = true;
   if (kit.hems) weaveHems(mesh, mesh.material, kit.hems, kit.mesh, kit.at.Lvs, vt, beneath && parts.robe === 'outer' ? { ...CLOTH.woven, tunic: 0 } : CLOTH.woven, parts, 'robetrim', S.mat('trim').color);      // (under the robe the skirt has none, as the hero's)
-  if (sheet){ mesh.material.shadowSide = THREE.DoubleSide; meshes.push(hung(shape(cloth, sheet), surface(-1), root)); }
-  if (line) hung(shape({}, ink), line, mesh);
+  if (sheet){ mesh.material.shadowSide = THREE.DoubleSide; meshes.push(hung(shape(cloth, sheet), surface(-1), root)); twoSided(mesh); }
+  if (line) hung(shape({}, ink), sheet ? lined(line) : line, mesh);
   return { mesh, meshes, nv, hang(d, o){ at.array = new Float32Array(d, o, nv * 3); faces.array = new Int16Array(d, o + nv * 12, nv * 4); at.needsUpdate = true; faces.needsUpdate = true; } };
 }
 
@@ -145,7 +162,7 @@ export function makeClothes(outfit, S, bones, root){
       hips.copy(_v); turn.copy(_q);
       windAt((base.x + _v.x) / scale, (base.z + _v.z) / scale, -(base.y + _v.y) / scale, wind);
       if (rush) wind[2] -= rush * (0.6 + 0.4 * breath(base.x, base.y));
-      const m = { turns, places, dt: long, steps: Math.max(2, Math.round(long * 60 * steps * (easy ? CLOTH.light.steps : 1))), wind: [wind[0] * scale, -wind[2] * scale, wind[1] * scale], ground: floor > -1e4 ? [1, floor * scale - base.z] : [0, 0], hilts: [...hilts], shift, how, since, still: still_, room: room || new ArrayBuffer(size) }; room = null; how = null;
+      const m = { turns, places, dt: long, steps: Math.max(2, Math.round(long * 60 * steps * (own || easy && (kits.length < 2 || takes > CLOTH.light.full) ? CLOTH.light.steps : 1))), wind: [wind[0] * scale, -wind[2] * scale, wind[1] * scale], ground: floor > -1e4 ? [1, floor * scale - base.z] : [0, 0], hilts: [...hilts], shift, how, since, still: still_, room: room || new ArrayBuffer(size) }; room = null; how = null;
       if (own){ const t = performance.now(); moment(own, m, m.room); took(performance.now() - t); hang(m.room); } else { busy = true; thread.postMessage(m, [m.room, turns.buffer, places.buffer]); }
     },
   };

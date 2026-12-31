@@ -45,9 +45,12 @@ thread, `belt.js` and `hilt.js` hang the saber outside his skirt.
 - **The patterns along his hems** are the robe trims of `src/player/model/trim.js`, and so is the thread in his path's colour. Each cloth in his files carries `hems`: for every point, how far
   it is along the hem and up from it, and on a robe also how far in from its open front and up along that.
 - **A robe** is a net of its own over the tunic's. Both feel his body and the air; the robe's long folds are drawn on it and not worked out, which keeps it calm in a
-  fight. Whatever of the tunic would stand out through it is pressed in beneath it as the two are drawn (`tuck` in `live.c`).
+  fight. Whatever of the tunic would stand out through it is pressed in beneath it as the two are drawn (`tuck` in `live.c`). It is one sheet, seen from inside too: at a lifted hem, in the
+  hood, at the sleeves. Its inside is a mesh of its own, darker, drawn a little further off than it is (`drape` in `clothes.js`). There its ink has to go back past it (`lined`), or the inside is
+  black, and what HIGH draws once more for corners and shining floors has to hold both its faces (`twoSided`), or the shine of the floor behind it lies on the cloth. So look at a change on HIGH too.
 - **How often his cloth moves** (`CLOTH` in `clothes.js`): up to 75 times a second, less often where that would take more than 0.9 of a processor core. On the LOW setting, or with four
-  processors or fewer, it takes at most 0.4 of one, in fewer small steps. If he is moved faster than legs go (a leap, a slow computer's long picture) his clothes go with him and are led there in
+  processors or fewer, it takes at most 0.4 of one, in fewer small steps (`light`). In a robe it still takes all of them, unless a moment then has the thread for too long (`full`): with fewer a
+  boot comes through it on a run in a curve. If he is moved faster than legs go (a leap, a slow computer's long picture) his clothes go with him and are led there in
   a few moments (`carry` in `run.js`); only when he is dressed do they start anew, slowly, or a corner of the skirt stays folded up.
 - **When he is dressed in the middle of play** his programs for the graphics card are asked for at once (`dressPlayer` in `src/ui/customizer.js`): `src/engine/links.js` leaves out of the picture
   whatever still waits for one, and he would stand there without clothes for a moment.

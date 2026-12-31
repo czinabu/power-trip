@@ -1,6 +1,6 @@
 """THE CLOTHES AS HE MOVES: everything live.c needs, in one bundle: the net and what holds it together, his outside, his lap, and what is drawn and sewn on.
 Live(wardrobe).frame(joints) plays it here; .keep(folder) writes the bundle for a browser (live.mjs times it there, page/ shows it).
-python live.py <cut.npz> <body-light.npz> <dressed.npz.pkl> <takes> <out folder> [small steps]"""
+python live.py <cut.npz> <body-light.npz> <dressed.npz.pkl> <takes> <out folder> [small steps] [what goes over the tunic: strips, plain, bare]"""
 from wear import *
 from garment import _Cloth
 sys.path.insert(0, os.path.join(H_, '..', 'motion')); from rig_c import four
@@ -18,7 +18,7 @@ def joints4(W): W = four(np.asarray(W)); j = np.argsort(-W, 1)[:, :4]; w = np.ta
 def unseen(w):
     """the shirt under the strips and the sash: which points are not worked out but laid on his skin and go with that, which of them lie under a strip, and which are not drawn either. A strip slides about by 2 to 3 cm, so near its edges the shirt under it is drawn"""
     t = w.tunic; P = t['P']; z = P[:, 2]; m = (z > OBI[0] + .012) & (z < OBI[1] - .012) & ~t['sleeve']; sash_ = m.copy(); gone = m.copy()
-    for p in w.strips: R, C = p['shape']; d, i = cKDTree(p['P']).query(P); c = i % C; on = (d < .03) & (z > OBI[0]); m |= on & (c > 0) & (c < C - 1); gone |= on & (c > 1) & (c < C - 2)
+    for p in (p for p in w.strips if p.get('hangs', True)): R, C = p['shape']; d, i = cKDTree(p['P']).query(P); c = i % C; on = (d < .03) & (z > OBI[0]); m |= on & (c > 0) & (c < C - 1); gone |= on & (c > 1) & (c < C - 2)
     m &= cKDTree(np.concatenate([c['P'] for c in w.sewn[:2]])).query(P)[0] > .03          # (the collar is sewn to it)
     return m, m & ~sash_, m & gone
 class Live:
@@ -46,23 +46,24 @@ class Live:
         full = [rounder(p['P'], p['Q']) for p in w.pieces]
         M = sp.block_diag([m for m, _ in full]).tocsr(); l['mf'], l['mi'], l['mw'] = M.indptr, M.indices, M.data; at, Q, k = {}, [], 0
         for p, (m, q) in zip(w.pieces, full): at[p['name']] = k; Q.append(q + k); k += m.shape[0]
-        nd = k; Q = np.concatenate(Q); l['dq'] = Q; l['da'], l['dn'] = lists(edges(Q), nd); F = M @ np.concatenate([p['P'] for p in w.pieces]); mesh = np.linalg.norm(F[Q[:, 0]] - F[Q[:, 1]], axis=1).mean(); g = (.0075 / mesh) ** 2; s.fold = dict(r0=max(int(round(2 * g)), 1), r1=max(int(round(9 * g)), 2), fold=(.0005, .0035, .20, .0015, .0100, .20)); collars = [q for q in w.sewn if not q.get('stitch')]; seams = [q for q in w.sewn if q.get('stitch')]
+        nd = k; Q = np.concatenate(Q); l['dq'] = Q; l['da'], l['dn'] = lists(edges(Q), nd); F = M @ np.concatenate([p['P'] for p in w.pieces]); mesh = np.linalg.norm(F[Q[:, 0]] - F[Q[:, 1]], axis=1).mean(); g = (.0075 / mesh) ** 2; s.fold = dict(r0=max(int(round(2 * g)), 1), r1=max(int(round(9 * g)), 2), fold=(.0005, .0035, .20, .0015, .0100, .20)); collars = [q for q in w.sewn if not q.get('stitch') and q['to'] == 'tunic']; seams = [q for q in w.sewn if q.get('stitch') or q['to'] != 'tunic']
         for q in collars + seams: at[q['name']] = k; k += len(q['P'])
         s.nw1 = sum(len(q['P']) for q in collars); T = []; names = {p['name']: i for i, p in enumerate(w.pieces)}; T1, B1, D1 = [], [], []; N = look.normals(F, tris(Q))
         for q in collars + seams:          # (each sewn point: the triangle under it, found on what is really drawn now)
-            if q['to'] in names: i = names[q['to']]; m, qq = full[i]; a = at[q['to']]; f_ = F[a:a + m.shape[0]]; on = Sewn(q['P'], f_, tris(qq), K=24)
+            if q['to'] in names: i = names[q['to']]; m, qq = full[i]; a = at[q['to']]; f_ = F[a:a + m.shape[0]]; on = Sewn(q['P'], f_, tris(qq), K=24, hard=q.get('hard', False))
             else: c = next(c for c in collars if c['name'] == q['to']); a = at[c['name']]; on = Sewn(q['P'], c['P'], c['T'], K=12)
             T1.append(on.T + a); B1.append(on.b); D1.append(on.d)
         l['wt'], l['wb'], l['wd'] = map(np.concatenate, (T1, B1, D1)); l['wq'] = np.concatenate([c['Q'] + at[c['name']] for c in collars])
         # what lies beneath the strips: the shirt there above the sash, and the collar
-        m1 = full[0][0].shape[0]; S_ = np.arange(m1, nd); um = np.zeros(nd, 'i4'); um[np.unique(np.concatenate(rims4(Q[len(full[0][1]):])))] = 1; t = w.tunic; k_ = np.zeros(len(t['P'])); k_[under_strips(w)] = 1; part = np.abs(np.asarray(full[0][0] @ k_)); u1 = np.flatnonzero(part > .5); u2 = nd + np.arange(s.nw1); rest = np.concatenate([F, *[q['P'] for q in collars]]); uw = np.r_[u1, u2]; l['uw'], l['ub'], l['um'] = uw, S_[cKDTree(F[S_]).query(rest[uw])[1]], um
+        m1 = full[0][0].shape[0]; S_ = np.arange(m1, nd); um = np.zeros(nd, 'i4'); um[np.unique(np.concatenate(rims4(Q[len(full[0][1]):]) or [[]])).astype(int)] = 1; t = w.tunic; k_ = np.zeros(len(t['P'])); k_[under_strips(w)] = 1; part = np.abs(np.asarray(full[0][0] @ k_)); u1 = np.flatnonzero(part > .5); u2 = nd + np.arange(s.nw1); rest = np.concatenate([F, *[q['P'] for q in collars]]); uw = np.r_[u1, u2] if len(S_) else np.zeros(0, int); u1 = u1 if len(S_) else uw; l['uw'], l['ub'], l['um'] = (uw, S_[cKDTree(F[S_]).query(rest[uw])[1]], um) if len(S_) else (np.zeros(1), np.zeros(1), um)
         s.cover = dict(nd1=m1, nq1=len(full[0][1]), nu=len(uw), nu1=len(u1), under_=(.0015, .8, .035), spike=(.35 * w.mesh, .75 * w.mesh))
         # for the graphics card: one mesh to a cloth: outsides, insides, closed edges, what is sewn on; the ink goes round all but the stitches
         vs, vt, vk, s.mesh = [], [], [], {}; n = 0; rest = np.concatenate([F, *[q['P'] for q in collars + seams]])
-        for mat in ('tunic', 'tabard'):
-            idx, ink, first = [], [], n; mine = [(p, q) for p, q in zip(w.pieces, full) if (p['name'] == 'tunic') == (mat == 'tunic')]
+        of = lambda p: 'tunic' if p['name'] == 'tunic' else p.get('mat', 'tabard')
+        for mat in dict.fromkeys([of(p) for p in w.pieces] + [q['mat'] for q in collars + seams]):
+            idx, ink, first = [], [], n; mine = [(p, q) for p, q in zip(w.pieces, full) if of(p) == mat]
             for p, (m, q) in mine:
-                c, a, thick = m.shape[0], at[p['name']], .0022 if mat == 'tunic' else .0030; t = tris(q if 'unseen' not in p else q[~p['unseen'][p['Q']].all(1).repeat(4)]); vs += [np.arange(c) + a] * 2; vt += [np.zeros(c), np.full(c, thick)]; vk += [np.ones(c), np.full(c, .6)]; i = [t + n, t[:, [0, 2, 1]] + n + c]
+                c, a, thick = m.shape[0], at[p['name']], .0022 if mat == 'tunic' else p.get('solid', .0030); t = tris(q if 'unseen' not in p else q[~p['unseen'][p['Q']].all(1).repeat(4)]); vs += [np.arange(c) + a] * 2; vt += [np.zeros(c), np.full(c, thick)]; vk += [np.ones(c), np.full(c, .6)]; i = [t + n, t[:, [0, 2, 1]] + n + c]
                 for L in rims4(q): L = np.array(L); L2 = np.roll(L, -1); i += [np.stack([L2, L, L + c], 1) + n, np.stack([L2, L + c, L2 + c], 1) + n]
                 idx += i; ink += i; n += 2 * c
             for q in collars + seams:
@@ -103,5 +104,5 @@ def played(w, takes, key, loops=1):
     f, name, armed, how, _ = MOVES[key]; t, L, root, r2 = pack.move(w.r, f'{takes}/{f}.json', name, armed, how); L = {n: L[n] for n in w.r.names if n in L}; K = pack.onto(w.r, t)[2]; g = (t.g - t.g[0]) * K * [1, 1, 0]; step = g[-1] - g[-2] if t.n > 1 else 0 * g[0]; out = []
     W, X = w.r.worlds(L, root[:t.n]); W, X = (np.stack([q[n] for n in w.r.names], 1) for q in (W, X)); return [(W[i], X[i] + g[i]) for i in range(t.n)], g[-1] + step
 if __name__ == '__main__':
-    cut, body, dressed, takes, out = sys.argv[1:6]; subs = int(sys.argv[6]) if len(sys.argv) > 6 else 8; w = made(cut, body, dressed); X, Js, t = w.fall(takes, 'idle', subs=subs, settle=(30, 70, 50), plan=[0]); L = Live(w, subs); moves = {k: played(w, takes, k) for k in ('idle', 'run', 'cuts')}; L.keep(out, moves, X[-1])
+    cut, body, dressed, takes, out = sys.argv[1:6]; subs = int(sys.argv[6]) if len(sys.argv) > 6 else 8; w = made(cut, body, dressed, sys.argv[7] if len(sys.argv) > 7 else 'strips'); X, Js, t = w.fall(takes, 'idle', subs=subs, settle=(30, 70, 50), plan=[0]); L = Live(w, subs); moves = {k: played(w, takes, k) for k in ('idle', 'run', 'cuts')}; L.keep(out, moves, X[-1])
     print('points', L.n, 'threads', len(L.c['e']), 'his outside', len(w.body.P), 'drawn', L.nums['L']['nd'], 'sewn', L.nums['L']['nw'], 'to the card', L.nums['L']['nv'], {k: len(m['idx']) for k, m in L.mesh.items()}, {k: (len(m[0]), np.round(m[1], 2).tolist()) for k, m in moves.items()})

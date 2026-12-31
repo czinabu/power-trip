@@ -1,5 +1,6 @@
 """THE NEW MAN AS ONE FILE FOR THE GAME (its public/newman/): his joints and how they answer the hero's, his pieces, and his clothes with the program that moves them.
-pack_game.py <man.json from cloth/page/pack_page.py> <folder with live.json, live.bin, live.wasm> <body-light.npz> <jedi.json> <dressed.npz.pkl> <out.bin>
+pack_game.py <man.json from cloth/page/pack_page.py> <folder with live.json, live.bin, live.wasm> <body-light.npz> <jedi.json> <dressed.npz.pkl> <out.bin> [<more pieces.pkl> ...]
+A piece whose name ends in a part of his look and one of its picks (`arms-wraps`; the game's own tags) is worn with that pick only (`when`), and what else there is for his arms without it. More pieces: dress/wraps.py.
 What the file looks like: arrays.py."""
 import sys, os, json, base64; H = os.path.dirname(os.path.abspath(__file__)); [sys.path.insert(0, os.path.join(H, '..', d)) for d in ('motion', 'dress', 'cloth')]
 from man import *; from play import hanging, fist
@@ -36,19 +37,14 @@ for p in d['pieces']:
     if p.get('color'): c = raw(p['color']); s = float(c.max()) / 255; q['color'] = put(np.round(c / s), 'u1', s)
     if p.get('inkWide'): q['inkWide'] = real(raw(p['inkWide']))
     if p.get('inkBias'): q['inkBias'] = real(raw(p['inkBias']), 1e-4)
+    if p['name'].endswith('__arms') and p['name'].split('__')[1] != 'skin': q['when'] = '!arms-wraps'
     pieces.append(q)
-# his clothes: what live.c needs. They start as they hang on him in the modelling pose, so that he can put them on in whatever pose he is (begin)
-L = json.load(open(f'{kit}/live.json')); B = open(f'{kit}/live.bin', 'rb').read(); kind = {g + n: t for g in 'CL' for n, t in L['fields'][g]}; f4_ = lambda n, t='f4': np.frombuffer(B, '<' + t, L['at'][n][1], L['at'][n][0]); part = lambda q, t: np.frombuffer(B, '<' + t, q[1], q[0])
-x, W, X, b = f4_('Cx').reshape(-1, 3), part(L['moves']['idle']['turns'], 'f4').reshape(-1, len(J), 4)[0], part(L['moves']['idle']['places'], 'f4').reshape(-1, len(J), 3)[0], f4_('Ljb').reshape(-1, 3); j, w = f4_('Lhj', 'i4').reshape(-1, 4), f4_('Lhw').reshape(-1, 4); M = qmat(W); A = np.einsum('nk,nkab->nab', w, M[j]); t = (w[..., None] * (X[j] - np.einsum('nkab,nkb->nka', M[j], b[j]))).sum(1); start = np.linalg.solve(A, (x - t)[..., None])[..., 0]
-import ctypes; from garment import _Cloth; from live import _Live, F_, I_
-real_ = {g + n for g, S in (('C', _Cloth), ('L', _Live)) for n, t in S._fields_ if t is F_}; SOFT = dict(Cx=4e-5, Lsp=4e-5, Lhp=4e-5, Lp0=4e-5, Llg=4e-5, Lll=4e-5, Lwd=1e-6, Ln0=2e-5, Lsw=2e-5, Lhw=2e-5, Llw=2e-5, Lwb=2e-5, Llu=2e-5, Llf=2e-5, Lcleash=4e-6)
-at = {}
-for n in L['at']:
-    if n == 'Ldw': at[n] = put(shares(f4_(n).reshape(-1, 4)), 'u2', 1 / 65535); continue          # (the very shares his skin is drawn with: what the one takes off the other puts on)
-    at[n] = real(start if n == 'Cx' else f4_(n), SOFT.get(n)) if n in real_ else whole(f4_(n, 'i4'))
-nums = L['nums']; nums['L'].update(skin=1, to=[1 / k, 0, 0, 0]); nums['C'].update(ground=[0, 0]); vs = f4_('Lvs', 'i4'); rest = part(L['rest'], 'f4').reshape(-1, 3); spots = np.zeros((nums['L']['nd'] + nums['L']['nw'], 3)); spots[vs] = rest
-clothes = dict(fields=L['fields'], nums=nums, blank={n: v for n, v in L['blank'].items() if n not in ('Lvn', 'Lvc')} | dict(Lvn=4, Lvc=4), at=at, joints=L['joints'], steps=L['steps'], still=real(Yv(spots) / k, 4e-5), code=put(np.frombuffer(open(f'{kit}/live.wasm', 'rb').read(), 'u1'), 'u1'),
-               mesh=[dict(mat=m, first=q['first'], count=q['count'], idx=whole(part(q['idx'], 'i4') + q['first']), ink=q['ink'][1]) for m, q in L['mesh'].items()]); assert L['joints'] == J and all((part(q['idx'], 'i4')[:q['ink'][1]] == part(q['ink'], 'i4')).all() for q in L['mesh'].values())      # (the ink goes round the first so many of a cloth's corners: all but its stitches)
+for p in (p for f in sys.argv[7:] for p in pickle.load(open(f, 'rb'))):
+    W = four(p['W']); i = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, i, 1); s = float(p['color'].max()) / 255; assert p['W'].shape[1] == len(J)
+    pieces.append(dict(name=p['name'].split('__')[2], mat=p['mat'], ink=p['ink'], P=real(Yv(p['P']) / k, 4e-5), T=whole(p['T']), i=whole(np.where(w > 0, i, 0)), w=put(shares(w), 'u2', 1 / 65535), color=put(np.round(p['color'] / s), 'u1', s), inkWide=real(p['inkWide']), inkBias=real(p['inkBias'], 1e-4), when=p['name'].split('__')[3]))
+# his clothes: what live.c needs, and the program itself (suit.py)
+from suit import suit
+clothes = suit(F, kit, k, J); clothes['code'] = put(np.frombuffer(open(f'{kit}/live.wasm', 'rb').read(), 'u1'), 'u1')
 size = F.write(out, dict(unit=k, rig=rig, pieces=pieces, clothes=clothes))
 arm = lambda S: [float(np.linalg.norm(r.head[b + S] - r.head[a + S]) / k) for a, b in (('upperarm', 'forearm'), ('forearm', 'hand'), ('thigh', 'shin'), ('shin', 'foot'))]
 print(f'{out}: {size[0] // 1024} KB (opened {size[1] // 1024} KB, header {size[2] // 1024} KB); arm and leg in rig units', np.round(arm('.L'), 3), 'shoulders', np.round(Yv(r.head['upperarm.L'] - r.head['chest']) / k, 3), 'fist', rig['palm']['R']['fist'], 'sole', rig['sole'])

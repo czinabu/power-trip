@@ -34,11 +34,11 @@ def band(o, side, end, section, cross=CROSS, nape=NAPE, slope=SLOPE, step=.010, 
         for j in range(C): k = np.flatnonzero((s_[:, j] > under) & (P[:, j, 2] < cross + .06)); k = k[0] if len(k) else R - 1; f = (under - s_[k - 1, j]) / max(s_[k, j] - s_[k - 1, j], 1e-9); stop = (k - 1 + np.clip(f, 0, 1)) * step; g = smoothstep(m, m[-1] - .16, m[-1]); at = m * (1 - g) + (m * stop / m[-1]) * g; at = np.maximum.accumulate(np.minimum(at, stop)); G[:, j] = np.stack([np.interp(at, m, P[:, j, i]) for i in range(3)], 1)
         P = o.onto(G.reshape(-1, 3)).reshape(R, C, 3)
     P = P.reshape(-1, 3); return P, o.n(P), np.broadcast_to(up, (R, C)).ravel().copy(), facing(P, grid_quads(R, C), o.n(P)), (R, C)
-def collar(cut, side):
-    """one half of the collar: the left one laps over the right and runs down under the belt, the right one ends beneath it"""
+def collar(cut, side, bare=False):
+    """one half of the collar: the left one laps over the right and runs down under the belt, the right one ends beneath it (bare: no strips lie over it)"""
     o = Out(cut); P, N, up, Q, shape = band(o, side, 1.186 if side > 0 else CROSS - .13, BAND, under=None if side > 0 else .018); s_ = (P[:, 0] - (P[:, 2] - CROSS) / SLOPE) * SLOPE / np.hypot(1, SLOPE); f = P[:, 1] < 0
     if side < 0: up *= np.where(f, 1 - .80 * smoothstep(s_, -.004, .003), 1)
-    inner = np.where(P[:, 1] < .02, np.interp(P[:, 2], FRONT['z'], FRONT['inner']), np.interp(P[:, 2], BACK['z'], BACK['inner'])); up *= (1 - .82 * smoothstep(np.abs(P[:, 0]) - inner, -.016, .000)) * (1 - .8 * smoothstep(P[:, 2], 1.215, 1.200)); return P + N * (up + .0010)[:, None], Q, shape          # (flat where the strips or the sash lie over it)
+    inner = np.where(P[:, 1] < .02, np.interp(P[:, 2], FRONT['z'], FRONT['inner']), np.interp(P[:, 2], BACK['z'], BACK['inner'])); up *= (1 - (0 if bare else .82) * smoothstep(np.abs(P[:, 0]) - inner, -.016, .000)) * (1 - .8 * smoothstep(P[:, 2], 1.215, 1.200)); return P + N * (up + .0010)[:, None], Q, shape          # (flat where the strips or the sash lie over it)
 def skin_form(body, cell=.006):
     """his own neck and chest as a form, for what lies right on them"""
     P, T, _ = body.skin; S = soften(P, T, 6); F = Field((-.15, -.25, 1.24), (.15, .17, 1.69), cell); m = (S[:, 2] > 1.18) & (S[:, 2] < 1.75) & (np.abs(S[:, 0]) < .26); k = m[T].all(1); use, t = np.unique(T[k], return_inverse=True); return Out(dict(V=gaussian_filter(off_skin(S[use], t.reshape(-1, 3), F.grid()).reshape(F.n), .8), lo=F.lo, cell=cell))
@@ -77,10 +77,11 @@ def rounder(P, Q):
 def tris(Q): return np.r_[Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]
 class Sewn:
     """points that go wherever the cloth under them goes"""
-    def __init__(s, P, F, T, K=24):
+    def __init__(s, P, F, T, K=24, hard=False):          # (hard: one stiff thing, which goes with the spot under its middle)
         c = F[T].mean(1); _, near = cKDTree(c).query(P, K); best = np.full(len(P), 9.); s.t = np.zeros(len(P), int); s.b = np.zeros((len(P), 3))
         for j in range(K):
             A, B, D = [F[T[near[:, j], i]] for i in range(3)]; u, v, w = B - A, D - A, P - A; uu, uv, vv, wu, wv = [(x * y).sum(1) for x, y in ((u, u), (u, v), (v, v), (w, u), (w, v))]; k = np.maximum(uu * vv - uv * uv, 1e-18); g, h = (vv * wu - uv * wv) / k, (uu * wv - uv * wu) / k; b = np.clip(np.stack([1 - g - h, g, h], 1), 0, 1); b /= b.sum(1, keepdims=True); d = np.linalg.norm(P - (b[..., None] * F[T[near[:, j]]]).sum(1), axis=1); m = d < best; best[m] = d[m]; s.t[m] = near[m, j]; s.b[m] = b[m]
+        if hard: k = int(np.linalg.norm(P - P.mean(0), axis=1).argmin()); s.t[:], s.b[:] = s.t[k], s.b[k]
         s.T = T[s.t]; s.d = None; o, R = s.frame(F, look.normals(F, T)); s.d = np.einsum('nji,nj->ni', R, P - o)
     def frame(s, F, N): o = (s.b[..., None] * F[s.T]).sum(1); n = unit((s.b[..., None] * N[s.T]).sum(1)); e = F[s.T[:, 1]] - F[s.T[:, 0]]; e = unit(e - n * (e * n).sum(1, keepdims=True)); return o, np.stack([e, np.cross(n, e), n], -1)
     def at(s, F, N): o, R = s.frame(F, N); return o + np.einsum('nij,nj->ni', R, s.d)

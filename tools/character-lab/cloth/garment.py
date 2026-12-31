@@ -73,7 +73,7 @@ class Sim:
     """arrays for the solver; pieces: [dict(P, Q, E (pairs), L, EA, B (triples), BL (lengths), stiff, rho, home, leash, W, thick (n x regions, below 0: never))]"""
     def __init__(s, body, pieces, layers=(), mu=.15, muc=.2, drag=1., damp=1.2, relax=.02, vmax=25., seed=1, lap=None):
         s.body, s.pieces, s.lap = body, pieces, lap; s.d = solver(); s.off = np.cumsum([0] + [len(p['P']) for p in pieces]); n = s.off[-1]; f4 = lambda a: held16(a, 'f4'); i4 = lambda a: held16(a, 'i4'); rg = np.random.default_rng(seed); a = s.a = {}
-        m = np.concatenate([p['area'] * p['rho'] for p in pieces]); a['w'] = f4(1 / m); a['air'] = f4(np.concatenate([np.full(len(p['P']), .78 / p['rho']) for p in pieces])); a['x'] = f4(np.concatenate([p['P'] for p in pieces])); a['p'] = a['x'].copy(); a['v'] = np.zeros_like(a['x'])
+        m = np.concatenate([p['area'] * p['rho'] for p in pieces]); a['w'] = f4(1 / m); a['air'] = f4(np.concatenate([np.full(len(p['P']), .78 / p['rho']) * p.get('air', 1.) for p in pieces])); a['x'] = f4(np.concatenate([p['P'] for p in pieces])); a['p'] = a['x'].copy(); a['v'] = np.zeros_like(a['x'])
         E = np.concatenate([p['E'] + o for p, o in zip(pieces, s.off)]); L = np.concatenate([p['L'] for p in pieces]); EA = np.concatenate([p['EA'] for p in pieces]); still = np.resize(np.flatnonzero(np.concatenate([p['leash'] for p in pieces]) == 0), 8); o = fours(E, still, n, seed); no = o < 0; e_ = E[o]; e_[no] = still.reshape(4, 2)[np.flatnonzero(no) % 4]; L, EA = L[o], EA[o]; L[no], EA[no] = 1., 1.; a['e'], a['el'], a['ea'] = i4(e_), f4(L), f4(EA)          # (what is left over in the last fours: threads between points that are held)
         B, K, BA = [], [], []
         for p, o in zip(pieces, s.off):

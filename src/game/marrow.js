@@ -14,6 +14,7 @@ import { MARROW, WAR_BY, WORDS } from '../data/marrow.js';
 import { visitDue, visited, herWords, pageOf, warFile } from './war.js';
 import { bindFilm, playScene } from './cutscene.js';
 import { castFigure, makeFigure } from './cast.js';
+import { ZONES } from '../data/zones.js';
 import { BODY } from './zone-quests.js';
 import { zoneDef } from './zone.js';
 import { allies } from '../allies/squad.js';
@@ -35,7 +36,7 @@ function book(F){
 }
 function local(W, Z){
   const q = W.giver && Z.life.quests.find(q => q.id === W.giver);
-  const F = W.clone ? BODY.clone({ name: W.by, hair: 0x2a2420 }) : castFigure(W.by, q ? { kind: 'hero', as: 'jedi', look: { jedi: q.giver.look } } : BODY.dress[W.dress], { scene: true, empty: true });
+  const F = castFigure(W.by, W.clone ? BODY.clone({ hair: 0x2a2420 }) : q ? { kind: 'hero', as: 'jedi', look: { jedi: q.giver.look } } : BODY.dress[W.dress], { scene: true, empty: true });
   scene.add(F.g); return F;
 }
 /* the ground it is played on: a point f ahead of the middle, r to the right of it and h up */
@@ -52,6 +53,8 @@ function people(zid, Z, T){
   book(her);
   return { her, by, guard, all: [her, by, ...guard] };
 }
+/* (tests: everybody can be dressed, on every world of the war) */
+export const visitPeople = (zid) => { const L = people(zid, ZONES[zid], ground(zid, ZONES[zid])).all, up = L.filter(F => F.g.parent).length; for (const F of L) F.g.removeFromParent(); return up; };
 
 bindFilm('marrow', (lines, pic) => {
   const S = SCENE.on, { T, P: { her, by, guard } } = S, n = S.talk, title = { k: S.place, h: S.when, p: '' };

@@ -72,7 +72,7 @@ async function run(hero){
         rec().orders.thane = 'near'; GAME.zone.startZone('thane'); await nap(300); let told = ''; go(12, () => { const b = document.getElementById('banner'); if (/EXPECTING/.test(b.textContent)) told = b.textContent; return !told; }); ok(/STAND BACK/i.test(told) && /rifle/.test(told), 'you are told as you land: ' + told.trim().slice(0, 90));
       }
       if (only.includes('visit')){
-        GAME.zone.startZone('orvane'); await nap(300); go(1); ok(war.visitDue('orvane'), 'she has not been to Orvane yet');
+        GAME.zone.startZone('orvane'); await nap(300); go(1); ok(war.visitDue('orvane'), 'she has not been to Orvane yet'); { const n = []; for (const w of ['orvane', 'kesh', 'kheldar', 'thane', 'tessaril', 'vell', 'vorran', 'jakku']) try { n.push(war.visitPeople(w)); } catch (e){ n.push(w + ' ' + e.message); } ok(n.every(v => v === 4), 'on any of the eight there would be somebody to answer her ' + n); }
       }
     } catch (e){ ok(false, 'stopped: ' + e.stack); }
     window.__free(); return out; }, [hero, only]);

@@ -77,6 +77,15 @@ the fist once he stands there. The frame-by-frame solver follows the plan.
 - After a cut on the run the arms go into the stride over a few steps, not in one frame (`_runK`).
 - The legs are solved last (`plantFeet`), once the cut has turned and tipped the body, and again if anything eases the body over (`replant`).
 
+## A saber lock with two blades in it
+Whoever fights with two sabers uses both in a lock, hero or foe. `data/binds.js` has the holds, in metres from the fighter's own feet; `enemies/bind.js` picks them and works out, every frame of the struggle, the point where the blades meet.
+- **Two on one:** the pair closes on the one blade like scissors, the lead from above and the other from below. A staff or a pike binds its own way, and the hero's two close on it there.
+- **Two on two:** weapon hand against weapon hand high, off hand against off hand low, each pair on a point of its own.
+- **A hold says where the fists and elbows are, never where the blades point.** Each blade runs from its fist through the meeting point, so it stays crossed wherever the arms can get to.
+- The foe's arms are laid in `foestance.js` (`toBind`), the hero's in `player/anim/bind.js`. One blade on one is `lockKinds` (`data/duel.js`) as before.
+- Co-op: the player in the lock says which hold it is and who is winning (`e.bindSaid`), and every other screen lays the foe from that (`seenBind`). A puppet's stance runs before its upper body, as on the host, or its sword arm is never laid.
+- `smoke:kicks` checks that every blade in each kind of lock is on its point, on both screens in co-op.
+
 ## Checking a change
 
 - `npm run smoke:blade-meets` (with `ONLY=sides`, then `ONLY=stances`), `smoke:block-dirs`, `smoke:animation-contract`.

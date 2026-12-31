@@ -17,7 +17,11 @@ const YOU = 'YOU';
 
 export const SIX_ACTS = [
   { title: 'WRITTEN OFF', open: 'Eight years after the lamp, there are nine more who were put down as lost.' },
+  { title: 'WHOEVER RAN', open: 'Two people are out there who are better at hiding than I would like. One of them used to live here.' },
 ];
+// Act II's pick (data/campaign.js ACT_TWO: every story's two pairs go by the same two names)
+export const SIX_ACT_TWO = { lothal: 'Find out who is losing the Empire\'s prisoners on Tessaril', hoth: 'Go after the student who ran, among the wrecks on Jakku' };
+export const SIX_ACT_TWO_LABEL = { lothal: 'THE CLERK FIRST', hoth: 'TOVE FIRST' };
 
 export const SIX_CHAPTERS = [
   { id: 'the-lamp', act: 0, kind: 'mission', mission: 'the-lamp', world: 'A FARMHOUSE, EIGHT YEARS AGO', prologue: true, steps: 0, silent: true,
@@ -45,11 +49,16 @@ export const SIX_CHAPTERS = [
     brief: ['Seven goes out in the morning, behind a mask. The Empire wants an Inquisitor it can point at, and it may have her. It may not have you.', 'She has a count in her hands that somebody out there has heard. See that nobody hears it again.'],
     talk: { lines: [[YOU, 'You want me to fight her.'], [SIX_VOICE, 'I want you to finish teaching her. You put the wait in it.'], [YOU, 'It kept her alive.'], [SIX_VOICE, 'It will get her known.']] },
     lines: { chapter: ['Go through the long room first. They sleep better when one of us has walked past.'], clear: [] } },
-  { id: 'wardens-clerk', act: 0, kind: 'mission', mission: 'wardens-clerk', world: 'TESSARIL, THE INQUISITORS\' PRISON MOON',
+  { id: 'wardens-clerk', act: 1, pair: 'lothal', kind: 'mission', mission: 'wardens-clerk', world: 'TESSARIL, THE INQUISITORS\' PRISON MOON',
     title: 'THE WARDEN\'S CLERK',
     brief: ['The Empire keeps children on a moon called Tessaril until a ship comes for them. Some of them are gone before it does, and nobody there has noticed.', 'They are not coming to me. Find whoever is that good at it, and bring them home.'],
     talk: { lines: [[YOU, 'Whoever it is, they are getting them out.'], [SIX_VOICE, 'Out to where? Children who are let go of do not land anywhere, Six. You know that.'], [YOU, 'And if they don\'t want to come?'], [SIX_VOICE, 'You didn\'t, at first.']] },
     lines: { chapter: ['The Warden there reports to people who would like to know about you. It must not see you.'], clear: [] } },
+  { id: 'tove', act: 1, pair: 'hoth', kind: 'mission', mission: 'tove', world: 'JAKKU, THE STARSHIP GRAVEYARD',
+    title: 'TOVE',
+    brief: ['Three left us a year ago. She walked out through the gate, at night, and swept the road behind her.', 'The Empire has people looking for her on Jakku. Get there before they do, and bring her home.'],
+    talk: { lines: [[YOU, 'You said she was dead.'], [SIX_VOICE, 'I said that she was gone. You were very upset.'], [YOU, 'She used to sit on the end of my bed.'], [SIX_VOICE, 'Then she will be glad that it is you.']] },
+    lines: { chapter: ['The Empire doesn\'t know what she is. If it asks her nicely, it will know what we all are.'], clear: [] } },
 ];
 
 /* WHAT YOU ARE ASKED (game/choices.js). On the meter these read HOLD ON and LET GO, and neither is called good */
@@ -63,6 +72,9 @@ export const SIX_CHOICES = [
   { id: 'clerk', after: 'wardens-clerk', default: 'dragged', title: 'THE CLERK', stake: 'The children only slip out while he is at his desk. Sooner or later somebody will check his sums.',
     options: [ { key: 'dragged', label: 'DRAG HIM OUT', line: 'He lives, and the numbers stop changing.' },
                { key: 'left', label: 'LEAVE HIM AT HIS DESK', line: 'More children slip out. One day the Empire catches him.' } ] },
+  { id: 'tove', after: 'tove', default: 'back', title: 'TOVE', stake: 'She will not come home. The Empire has found the wreck she sleeps in, and there will be more of them.',
+    options: [ { key: 'back', label: 'BRING HER BACK', line: 'She is safe, and she is not free.' },
+               { key: 'run', label: 'LET HER RUN', line: 'She is free, and the Empire is hunting her.' } ] },
 ];
 
 /* WHAT IT TEACHES, AND WHEN: the Jedi's climb (data/store.js, data/force-level.js, data/forms.js) names the Jedi's chapters. Here is

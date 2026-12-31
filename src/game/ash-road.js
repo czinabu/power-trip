@@ -159,9 +159,10 @@ export const ROAD_KIND = {
     if (N.lost && N.lostT > 1.2 && once('tell')) showBanner(HUD.tell[0], HUD.tell[1], 3.6, { kicker: 'THE ASH', key: 'Z' });
     if (N.ash > 0.5 && N.lit && !N.lost && N.said.in0) once('seen', WORDS.seen);
     if (N.foes) once('down', WORDS.down);
-    if (N.d > 58 && N.d < 78 && !foes && !commsBusy()) once('walked', WORDS.walked);
+    if (N.d > 53 && N.d < 78 && !foes && !commsBusy()) once('walked', WORDS.walked);
     if (N.d > BANK - 9 && !foes) once('bank', WORDS.bank, { now: false });
-    const A = W.ambush[N.sent]; if (A && N.d > A.d){ N.sent++; const at = N.d + 19; API.send(A.group, () => { const q = alongRoad(at + (Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7, {}); return { x: q.x, z: q.z }; }); }
+    // (the first lot let the children finish asking: a blaster would cut off what Six says about being walked)
+    const A = W.ambush[N.sent], heard = N.sent || (!commsBusy() && (N.said.walked || N.d > 78)); if (A && N.d > A.d && heard){ N.sent++; const at = N.d + 19; API.send(A.group, () => { const q = alongRoad(at + (Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7, {}); return { x: q.x, z: q.z }; }); }
     // the next turn of the road, a little way on
     const next = P.road.findIndex((p, k) => k > 0 && at_[k] > hd + 5 && at_[k] < BANK), at = next > 0 ? P.road[next] : BANKAT; setMark(at); if (N.mark) pulseMarker(N.mark, dt, G.gt);
     setObjectiveHud({ kicker: 'NINE BEHIND YOU', title: HUD.road, status: foes ? HUD.foes : N.lost ? HUD.lost : N.away > W.leash ? HUD.far : N.ash > 0.5 ? HUD.lit : Math.max(0, Math.round(BANK - N.d)) + ' M', frac: N.d / BANK });

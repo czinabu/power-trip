@@ -14,8 +14,9 @@ import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { event, eventAll, going } from '../../audio/events.js';
 
-const LEAF = 0x3a5a2a;
-function leaves(x, z, n = 14){ burst(V3(x, 1.0, z), LEAF, n, 6, 4, 0.9); burst(V3(x, 0.5, z), 0x6a5a3a, Math.ceil(n / 2), 3, 2, 0.7); }
+// (`dust`: the two colours of what it goes behind, when it isn't leaves · `quiet`: somebody who doesn't growl · `named`, `kicker`: what it is called)
+const LEAF = [0x3a5a2a, 0x6a5a3a], dust = () => TW.tw && TW.tw.dust || LEAF;
+function leaves(x, z, n = 14){ const [a, b] = dust(); burst(V3(x, 1.0, z), a, n, 6, 4, 0.9); burst(V3(x, 0.5, z), b, Math.ceil(n / 2), 3, 2, 0.7); }
 export default {
   mood: { fill: 0.9, sun: 0.8, fog: 0x4a5a40, near: 0.8, far: 0.85 },
   begin(){ TW.s = { phase: 0, next: -1, t: 0, x: 0, z: 0, n: 0, ring: null }; },
@@ -47,7 +48,7 @@ export default {
       S.x = c.x; S.z = c.z; S.hx = hp.x; S.hz = hp.z;
       p.set(c.x, 0, c.z);
       e.group.rotation.y = Math.atan2(hp.x - c.x, hp.z - c.z);
-      if (!S.n) showBanner('IT GOES TO GROUND', line(tw), 3.4, { twist: 1, kicker: 'THE HUNT' });
+      if (!S.n) showBanner(tw.named || 'IT GOES TO GROUND', line(tw), 3.4, { twist: 1, kicker: tw.kicker || 'THE HUNT' });
     } else if (S.phase === 1){
       if (S.t >= (tw.hide ?? 1.4)){ S.phase = 2; S.t = 0; S.tell = S.n ? (tw.tell ? tw.tell[1] : 1.0) : (tw.tell ? tw.tell[0] : 2.0); if (!S.n) floater(V3(S.hx, 2.4, S.hz), 'LISTEN · BEHIND YOU', '#ffb050'); }
     } else if (S.phase === 2){
@@ -58,7 +59,7 @@ export default {
         S.next = raged ? (tw.rageEvery ?? 9) : (tw.every ?? 13);
         e.group.visible = true; e.ward = null; e.stunT = 0; e.state = 'chase';
         e.openUntil = G.gt + 0.9;
-        leaves(S.x, S.z, 22); eventAll('pounce', V3(S.x, 1.2, S.z));
+        leaves(S.x, S.z, 22); if (!tw.quiet) eventAll('pounce', V3(S.x, 1.2, S.z));
         S.ring.visible = false;
       }
     }
@@ -73,7 +74,7 @@ function tellFx(S, dt){
   const k = Math.min(1, S.t / Math.max(0.1, S.tell));
   S.ring.visible = true; S.ring.position.set(S.x, 0.1, S.z); S.ring.scale.setScalar(3.2 - k * 2);
   S.ring.material.opacity = 0.5 + 0.4 * Math.abs(Math.sin(G.gt * 12));
-  if (Math.random() < dt * 12) burst(V3(S.x + rand(-1, 1), rand(0.4, 1.8), S.z + rand(-1, 1)), LEAF, 2, 3, 3, 0.8);
-  going('growl', V3(S.x, 1, S.z), k);
+  if (Math.random() < dt * 12) burst(V3(S.x + rand(-1, 1), rand(0.4, 1.8), S.z + rand(-1, 1)), dust()[0], 2, 3, 3, 0.8);
+  if (!(TW.tw && TW.tw.quiet)) going('growl', V3(S.x, 1, S.z), k);
   if ((S.shake = (S.shake || 0) - dt) <= 0){ S.shake = rand(0.3, 0.6); event('brush', V3(S.x, 1, S.z), { k: 0.5 }); }
 }

@@ -41,6 +41,8 @@ export const CAST = {
   'THE LAMPLIGHTER': jedi({ parts: { hair: 'bald', beard: 'full', robe: 'none' }, palette: { skin: 0x7a5238, hair: 0xd4d0c8, eyes: 0x5a4a36, robe: 0x4a4238, tabard: 0x6a6252, tunic: 0xb8ac92, trim: 0xc89a4a } , build: { bulk: 0.98 } }),
   // (chapter 5: data/wardens-clerk.js) the clerk on Tessaril who writes down that everybody is in
   'THE CLERK': civ({ parts: { hair: 'short', robe: 'none', beard: 'none' }, palette: { skin: 0xd2a688, hair: 0x9a9690, eyes: 0x4a5a6a, tabard: 0x4a5068, tunic: 0x7c8094, trim: 0xb08a48 }, build: { bulk: 0.88, shoulders: 0.9 } }, { scale: 0.96 }),
+  // (chapter 6: data/tove.js) Vexis's third student, a year after she walked out of the gate
+  'TOVE': jedi({ parts: { hair: 'topknot', robe: 'none', marks: 'scar' }, palette: { skin: 0xc08e6c, hair: 0x9a7a4c, eyes: 0xc8922a, robe: 0x5a4438, tabard: 0x6a5040, tunic: 0xa88860, trim: 0x7a3a2c }, build: { bulk: 0.88, shoulders: 0.92 } }),
   'ILSA VENN': jedi({ parts: { hair: 'braid' }, palette: { skin: 0xe0ac86, hair: 0x6a2c16, eyes: 0x2f5a34, robe: 0x17161b, tabard: 0x2c2a31, tunic: 0x6e6a66 }, build: { bulk: 0.9, shoulders: 0.94 } }),
   'TARN ODO': jedi({ parts: { hair: 'bald', beard: 'stubble' }, palette: { skin: 0x3f261a, robe: 0x24331f, tabard: 0x3e5236, tunic: 0x9c7d58 }, build: { bulk: 1.12, shoulders: 1.08 } }, { scale: 1.06 }),
   'SERA QUILL': jedi({ parts: { hair: 'topknot', marks: 'mirialan' }, palette: { skin: 0x8aa66a, hair: 0x140e0a, robe: 0x8c7656, tabard: 0xb39d78, tunic: 0xe6e2d8 }, build: { bulk: 0.9, shoulders: 0.94 } }),

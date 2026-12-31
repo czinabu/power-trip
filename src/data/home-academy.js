@@ -6,7 +6,7 @@
 // outside the farmhouse. Taking children is never excused, and the ones who were taken may say so. Ilsa is there from the night
 // Jedha burned (chapter 2) until the morning she goes out behind a mask (chapter 4), and nobody calls her Ilsa but Six and herself.
 
-const YOU = 'YOU', VEXIS = 'DARTH VEXIS', ILSA = 'ILSA VENN', CLERK = 'THE CLERK';
+const YOU = 'YOU', VEXIS = 'DARTH VEXIS', ILSA = 'ILSA VENN', CLERK = 'THE CLERK', TOVE = 'TOVE';
 const child = (nine, name, at, face, stages, more = {}) => ({ id: nine, kind: 'nine', nine, name, wing: 'longroom', at, face, ...more, stages });
 const HOME = 'ash-road';   // (the chapter that brings them up the road)
 
@@ -23,6 +23,23 @@ export const ACADEMY_PLACES = [
         news: { task: 'Hear what Vexis makes of the clerk', say: 'Our new hand is settling in. Come and tell me what you make of him.' } },
       { after: 'wardens-clerk', if: { clerk: 'left' }, say: ['You left him there. I have been trying to be angry about it since you came home.', [[VEXIS, 'He wrote you down as in.'], [YOU, 'Yes.'], [VEXIS, 'Then somebody in the galaxy thinks you are safely where you should be. That is worth something.']]],
         news: { task: 'Hear what Vexis has to say', say: 'You came home without him. Come and say why to my face.' } },
+      { after: 'tove', if: { tove: 'back' }, say: ['She ate standing up. She used to do that when she first came. I had forgotten.', [[YOU, 'She sits where she can see the gate.'], [VEXIS, 'It isn\'t locked.'], [YOU, 'She knows.']]],
+        news: { task: 'Speak with Vexis about Tove', say: 'She is home. I find that I don\'t know what to say to her. Come and tell me what you said.' } },
+      { after: 'tove', if: { tove: 'run' }, say: ['There was a light in that wreck for three nights, my people say. The Empire had forty men round it.', [[VEXIS, 'You left it lit for her.'], [YOU, 'Yes, Master.'], [VEXIS, 'I would have done the same. I would also have brought her home.']]],
+        news: { task: 'Speak with Vexis about Tove', say: 'You have not told me everything about Jakku. I would like you to want to.' } },
+      // (Tove first, and then the clerk: he is the news)
+      { after: ['tove', 'wardens-clerk'], if: { actTwo: 'hoth', clerk: 'dragged' }, say: ['He writes a beautiful hand. He does not look up when I come in. Give it time.', [[YOU, 'The children on that moon have nobody at the desk now.'], [VEXIS, 'No. They have us.']]],
+        news: { task: 'Hear what Vexis makes of the clerk', say: 'Our new hand is settling in. Come and tell me what you make of him.' } },
+      { after: ['tove', 'wardens-clerk'], if: { actTwo: 'hoth', clerk: 'left' }, say: ['You left him there. I have been trying to be angry about it since you came home.', [[VEXIS, 'He wrote you down as in.'], [YOU, 'Yes.'], [VEXIS, 'Then somebody in the galaxy thinks you are safely where you should be. That is worth something.']]],
+        news: { task: 'Hear what Vexis has to say', say: 'You came home without him. Come and say why to my face.' } },
+    ] },
+
+  // the one who ran (data/tove.js): standing by the way in, facing the gate, or a bed at the end of the row
+  { id: 'tove', who: TOVE, wing: 'hall', at: [10.6, 8.8], face: [0, 15], empty: true,
+    stages: [
+      { after: 'tove', if: { tove: 'back' }, say: ['He has given me my old bed. The blanket is the same one. He kept it.', [[TOVE, 'Rua counted me this morning. I said I was only visiting.'], [YOU, 'What did Rua say?'], [TOVE, 'Rua said that everybody says that.']], 'I walked as far as the gate last night. I stood there for an hour. It still isn\'t locked.'],
+        news: { task: 'Find Tove in the hall', say: 'Three is in the hall, where she can see the way out. Sit with her. She will not have me near.' } },
+      { after: 'tove', if: { tove: 'run' }, gone: true, wing: 'longroom', at: [9.8, -12.5], face: [12.6, -12.5], look: 'THE LAST BED', say: ['This one was hers. He still makes it up himself, every morning.', 'Harl asked who it was for. I said she was out.'] },
     ] },
 
   { id: 'ilsa', who: ILSA, wing: 'floor', at: [8.6, -4.2], face: [12, 0], empty: true,

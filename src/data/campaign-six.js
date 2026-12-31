@@ -82,6 +82,11 @@ export const SIX_CHAPTERS = [
     brief: ['The thirty have been under this mountain for nine days. You have not asked me about them, and I have noticed.', 'Somebody is coming for them. I have known him for longer than you have been alive.'],
     talk: { lines: [[YOU, 'Do we stop them?'], [SIX_VOICE, 'No.'], [YOU, 'Then we let them go.'], [SIX_VOICE, 'I am letting them go. You are going to make sure that nobody finds out it was easy.']] },
     lines: { chapter: ['The nine are in the long room, and the door is shut. If you hear Bex counting, you are too close to the house.'], clear: [] } },
+  { id: 'thirtieth-night', act: 1, kind: 'mission', mission: 'thirtieth-night', world: 'BELOW THE ACADEMY, MUSTAFAR',
+    title: 'THE THIRTIETH NIGHT',
+    brief: ['He has asked for nothing. He has only asked whether you had eaten.', 'Sit up with him tonight, Six. He will want to tell you something, and I would rather that you heard it from him than wondered.'],
+    talk: { lines: [[YOU, 'You know what he\'s going to say.'], [SIX_VOICE, 'I know what I would say.'], [YOU, 'Will it be true?'], [SIX_VOICE, 'Oren does not lie. It has cost other people a great deal.']] },
+    lines: { chapter: ['There is oil in the lamp. I filled it myself.'], clear: [] } },
 ];
 
 /* WHAT YOU ARE ASKED (game/choices.js). On the meter these read HOLD ON and LET GO, and neither is called good */
@@ -98,6 +103,9 @@ export const SIX_CHOICES = [
   { id: 'tove', after: 'tove', default: 'back', title: 'TOVE', stake: 'She will not come home. The Empire has found the wreck she sleeps in, and there will be more of them.',
     options: [ { key: 'back', label: 'BRING HER BACK', line: 'She is safe, and she is not free.' },
                { key: 'run', label: 'LET HER RUN', line: 'She is free, and the Empire is hunting her.' } ] },
+  { id: 'wall', after: 'thirtieth-night', default: 'back', title: 'THE WALL', stake: 'Twenty-seven marks. He stood out here from the third night, and he let you think that nobody was coming.',
+    options: [ { key: 'back', label: 'GO BACK', line: 'Nine children are asleep in his house. You stay for them.' },
+               { key: 'away', label: 'WALK AWAY', line: 'Not one more night in his house. The nine wake up without you.' } ] },
 ];
 
 /* WHAT IT TEACHES, AND WHEN: the Jedi's climb (data/store.js, data/force-level.js, data/forms.js) names the Jedi's chapters. Here is

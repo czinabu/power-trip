@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // CROSSED OUT, chapter 10: THE NIGHT VAEL CAME (src/game/vaels-night.js, src/data/vaels-night.js, src/game/twists/thedoor.js), on the BUILT
 // game stepped by hand with the drawing off:
-//   night  played through in the campaign, after the Empire's Count: three cells, the crane, the scene at the door, Vael won, and the last page
+//   night  played through in the campaign, after the Empire's Count: three cells, the crane, the scene at the door, Vael won, and on to the next chapter
 //   duel   his guard, his back, the wheel: stopped on the way he reels, left alone the door moves and he gets some of it back
 //   past   each part by itself, SKIP OBJECTIVE out of each, and nothing of it left in another mission
 // ONLY=duel runs just that.   npm run build && npm run smoke:vaels-night
@@ -59,8 +59,7 @@ const install = () => {
     night(){
       here(); at(0, 0, 30); GAME.skipObjective(); at(1, 0, -11); GAME.skipObjective(); at(2, 0, -20.5); GAME.skipObjective(); onward(7, 'quiet-house'); for (let k = 0; k < 5; k++){ at(k); step(20); GAME.skipObjective(); step(5); } onward(8, 'keeper'); for (let k = 0; k < 3; k++){ at(k); step(20); GAME.skipObjective(); step(5); } onward(9, 'empires-count'); for (let k = 0; k < 4; k++){ at(k); step(20); GAME.skipObjective(); step(5); } onward(10, 'night-vael-came');
       cells(); crane(); fell(); beaten();
-      need(until(() => card() && /To be continued/i.test(card().textContent), 60 * 120, () => { tidy(); shut(); if (card() && !/To be continued/i.test(card().textContent)) go(); if (GAME.calmTarget()){ const c = GAME.calmTarget(); T.walk(c.x, c.z, 6, 0.5); } }), 'no last page: ' + shared.levelPhase + ' ' + G.chapter);
-      const S = GAME.six.saved(); need(S && S.tale === 'six' && S.closed && GAME.six.over(), 'its save'); go(); step(30); need(G.mode === 'menu', 'the way out goes nowhere: ' + G.mode);
+      onward(11, 'thirtieth-night');
     },
     duel(){
       need(T.start('night-vael-came', 3), 'it never begins'); at(3); need(until(() => T.foe() && T.foe().state !== 'spawn', 900), 'no Vael'); const e = T.foe(); step(30, well); const S = GAME.twistState().s; need(e.ward < 0.3, 'nothing guards him: ' + e.ward);

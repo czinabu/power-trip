@@ -437,7 +437,7 @@ export function updateCamera(dt){
   const LV = leapView(dt, jedi && !lt && lw <= 0 ? S.leap : 0, settling);
   let d = (camDist + camOwn + dk*3 + LV.back) * (1 - PUNCH_DIST * pw);
   // (a room of its own, with nothing to see through its walls: the lens stops short of them. world/arenas/farmhouse.js)
-  if (shared.room){ const Q = shared.room, bx = -f.x*cosP, bz = -f.z*cosP, to = (b, p, h) => Math.abs(b) < 0.01 ? 99 : ((b > 0 ? h : -h) - p) / b; d = Math.min(d, Math.max(1.5, Math.min(to(bx, pp.x, Q.hx), to(bz, pp.z, Q.hz)))); }
+  if (shared.room){ const Q = shared.room, bx = -f.x*cosP, bz = -f.z*cosP, to = (b, p, h) => Math.abs(b) < 0.01 ? 99 : ((b > 0 ? h : -h) - p) / b; d = Math.min(d, Math.max(1.5, Math.min(to(bx, pp.x - (Q.x || 0), Q.hx), to(bz, pp.z - (Q.z || 0), Q.hz)))); }
   // THE CALM VIEW (engine/calm-view.js): nobody to fight, so the lens comes in along the line it looks down, and straight down.
   // The aim point goes with it, so the view never turns
   updateCalm(dt, settling);

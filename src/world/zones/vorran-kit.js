@@ -4,7 +4,7 @@
 // see are one list. The painted look of the pieces is zones/vorran-look.js; the ship and what holds her are zones/vorran-sets.js.
 
 import { box, col } from './zone-kit.js';
-import { BRIDGE, BULKHEADS, CRANES, DECK, DECKS, FLATS, FULL, GANTRY, HOUSE, LIFT, OLD, STAIRS, THICK, taper } from '../../data/zone-vorran.js';
+import { BRIDGE, BULKHEADS, CRANES, CUT, DECK, DECKS, FLATS, FULL, GANTRY, HOUSE, LIFT, OLD, STAIRS, THICK, taper } from '../../data/zone-vorran.js';
 
 const BAY = 8;
 /* one deck as strips: { x, z, hx, hz }: a bay at a time, as wide as she is there, less whatever is cut in it */
@@ -40,6 +40,7 @@ export function vorranSolids(){
   // the house, and the bridge on it
   const H = HOUSE, W = BRIDGE, hz = (W.z1 - W.z0) / 2, mz = (W.z0 + W.z1) / 2, t = 0.35; B(0, (H.z0 + H.z1) / 2, H.x, (H.z1 - H.z0) / 2, 57, H.y);
   for (const s of [-1, 1]){ B(s * (W.x - t), mz, t, hz, W.y, W.y + W.h); B(s * (W.x + W.door) / 2, W.z1 - t, (W.x - W.door) / 2, t, W.y, W.y + W.h); } B(0, W.z0 + t, W.x, t, W.y, W.y + W.h); B(0, mz, W.x + 0.6, hz + 0.6, W.y + W.h, W.y + W.h + 0.7);
+  for (const c of out) if (c.z < CUT && !(c.y0 > 80)) c.ship = 'bow';   // (all of this goes when she does: zones/vorran-sets.js berthBow)
   // what holds her
   const G = GANTRY; for (const z of G.at){ for (const s of [-1, 1]) B(s * G.x, z, G.leg, G.leg, undefined, G.y); B(0, z, G.x + G.leg, 2.2, G.y, G.y + G.h); }
   for (const c of CRANES) B(c.x, c.z, 3.4, 3.4, undefined, 3.2), B(c.x, c.z, 1.7, 1.7, undefined, 90);

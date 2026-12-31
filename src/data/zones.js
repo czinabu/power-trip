@@ -31,6 +31,7 @@ import { TESSARIL_QUESTS, AFTER as TESSARIL_AFTER } from './tessaril-quests.js';
 import { VELL_LIFE, SIZE as VELL_SIZE } from './zone-vell.js';
 import { VORRAN_LIFE, SIZE as VORRAN_SIZE } from './zone-vorran.js';
 import { VELL_QUESTS, AFTER as VELL_AFTER } from './vell-quests.js';
+import { VORRAN_QUESTS, AFTER as VORRAN_AFTER } from './vorran-quests.js';
 import { KESH_QUESTS, AFTER as KESH_AFTER } from './kesh-quests.js';
 import { ORVANE_LIFE, SPEEDER_AT, SIZE as ORVANE_SIZE } from './zone-orvane.js';
 import { CHOIR, PIRATES, PURGE, TRAPPERS, TURNED } from './factions.js';
@@ -396,7 +397,7 @@ export const ZONES = {
     name: 'THE SHIPYARD OF VORRAN', place: 'VORRAN', short: 'THE SHIPYARD',
     blurb: 'Half a cruiser hangs open over your head, every deck of her lit. Step on a hull plate and the crane takes you up.',
     opensAfter: 'exegol',
-    size: VORRAN_SIZE, chunk: 48, seed: 8111, far: true, life: VORRAN_LIFE,
+    size: VORRAN_SIZE, chunk: 48, seed: 8111, far: true, life: Object.assign(VORRAN_LIFE, { quests: VORRAN_QUESTS, after: { quest: 'weigh', threat: VORRAN_AFTER.threat, lines: VORRAN_AFTER.lines } }),
     level: { name: 'OPEN ZONE — THE SHIPYARD OF VORRAN', sub: 'Stand on what is being lifted. The shuttle takes you home.', arena: VORRAN_SIZE, layout: 'zoVorran', waves: [], hazards: {} },
     spawn: [0, 130, Math.PI],
     // (the first that fits is where you are)

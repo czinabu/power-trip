@@ -28,10 +28,12 @@ import { floater } from '../fx/floaters.js';
 import { S as SFX, sfx } from '../audio/sfx.js';
 import { showBanner } from '../ui/banners.js';
 import { rng } from '../world/shapes.js';
-import { CAGES, CLOCK, DECK, FOLK, LIFT, LIFTS, POST, POSTS, SIGHTS, YARDMEN, liftAt, onDeck } from '../data/zone-vorran.js';
+import { CLOCK, CUT, DECK, FOLK, HER, LIFT, LIFTS, POST, POSTS, SIGHTS, YARDMEN, cages, liftAt, onDeck } from '../data/zone-vorran.js';
 import { DRESS } from '../data/vorran-dress.js';
+import { AFTER, VORRAN_QUESTS } from '../data/vorran-quests.js';
 import { stepVorran } from '../world/zones/vorran-sets.js';
 import { castFigure, stepFigure } from './cast.js';
+import { launchNow, ridingIs, shiftOver, startLaunch, updateLaunch } from './vorran-launch.js';
 import { BODY, EXTRAS } from './zone-quests.js';
 import { startWatch } from './kheldar-watch.js';
 import { leanList } from './lineups.js';
@@ -42,7 +44,7 @@ const KEY = 'vorran', NEAR = 46, REACH = 2.8, TURN = 7, LOOKS = 4, FINE = [0.034
 const K = { on: false, root: null, level: null, t: 0, men: [], rows: [], lift: null, was: [], posts: [], look: 0, stray: 0 }, O = {};
 const smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 export const vorranNow = () => ({ on: K.on, t: CLOCK.t, lift: K.lift, lifts: LIFTS.map(c => { const o = liftAt(c, CLOCK.t); return { id: c.id, x: o.x, y: o.y, z: o.z, left: o.left, k: o.k, up: o.up }; }), men: K.men.map(m => ({ id: m.id, x: m.at[0], y: m.y, z: m.at[1], up: !!(m.F && m.F.g.visible) })), folk: K.rows.reduce((n, r) => n + r.at.length, 0),
-  posts: K.posts.map(p => ({ id: p.id, out: p.foes.length, calm: p.foes.filter(unaware).length, rest: p.rest })), ride: player.ride ? player.ride.kind : null, found: Object.keys(zoneMemo(KEY).looks || {}) });   // (tests)
+  posts: K.posts.map(p => ({ id: p.id, out: p.foes.length, calm: p.foes.filter(unaware).length, rest: p.rest })), ride: player.ride ? player.ride.kind : null, launch: launchNow(), sights: sights().map(s => ({ id: s.id, at: s.at, y: s.y })), found: Object.keys(zoneMemo(KEY).looks || {}) });   // (tests)
 
 const YARD = { BEATS: [], WATCH: { rest: 60, cap: {}, cool: 1, word: 0, drain: 1, reach: 0, range: 0, clear: 0, drop: 0 }, kicker: 'VORRAN', beam: () => CLOCK.t, setBeam: (v) => { if (Math.abs(v - CLOCK.t) > 0.12) CLOCK.t = v; }, teach: {
   jedi: () => ['STAND ON WHAT IS BEING LIFTED', 'The cranes never stop. Step onto a plate when it touches the ground, and it takes you up to her.'],
@@ -55,7 +57,7 @@ const aboard = (p, o, c, vy = 0) => vy < 0.5 && Math.abs(p.x - o.x) < (c.hx || L
 function lifts(){
   const me = playerPos(), was = K.was; K.lift = null;
   LIFTS.forEach((c, i) => {
-    const o = liftAt(c, CLOCK.t, O), w = was[i]; if (!w){ was[i] = { x: o.x, y: o.y, z: o.z, still: o.left > 0 }; return; }
+    const o = liftAt(c, CLOCK.t, O), w = was[i]; if (CLOCK.t < c.bare || c.stop != null && CLOCK.t > c.stop + 0.2){ was[i] = null; return; } if (!w){ was[i] = { x: o.x, y: o.y, z: o.z, still: o.left > 0 }; return; }
     const dx = o.x - w.x, dy = o.y - w.y, dz = o.z - w.z, far = Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 6;   // (a guest's clock put right: nobody is thrown across the yard for it)
     if (!far){
       if (!player.ride && player.hp > 0 && aboard(me, w, c, player.vy)){ me.x += dx; me.z += dz; me.y = Math.max(me.y + dy, o.y); player.groundY = o.y; player.grounded = true; player.vy = Math.min(0, player.vy); K.lift = c.id; }
@@ -85,23 +87,27 @@ function cage(c, up){
 
 /* ---------------- what F would do from here ---------------- */
 for (const k in DRESS) BODY.dress['vorran:' + k] = DRESS[k];
-const nextLine = (m) => { const own = m[asSix() && m.six ? 'six' : G.hero], L = own ? [own, ...m.say] : m.say; return L[m.n++ % L.length]; };
+const ASK = new Set(VORRAN_QUESTS.map(q => q.giver.body)), gone = () => HER.at === 'gone';   // (those who ask for something are game/zone-quests.js's)
+const sights = () => gone() ? SIGHTS.map(s => { const n = AFTER.sights[s.id]; return !n ? s : typeof n === 'string' ? { ...s, line: n, byHero: null } : { ...s, ...n, byHero: null }; }) : SIGHTS;
+const nextLine = (m) => { const own = m[asSix() && m.six ? 'six' : G.hero], L = gone() && AFTER.say[m.id] ? AFTER.say[m.id] : own ? [own, ...m.say] : m.say; return L[m.n++ % L.length]; };
 EXTRAS.push({
   pick(){
     if (!K.on || G.zone !== KEY || player.ride) return null; const me = playerPos(); let out = null, bd = REACH;
     const near = (x, z, y, r, f) => { if (Math.abs(me.y - y) > 2.4) return; const d = Math.hypot(x - me.x, z - me.z) + REACH - r; if (d < bd){ bd = d; out = f(); } };
-    for (const c of CAGES){ near(...c.foot, c.y0, 2.6, () => ({ words: 'TAKE THE CAGE UP · ' + c.to, tap: () => cage(c, true) })); near(...c.top, c.y1, 2.6, () => ({ words: 'TAKE THE CAGE DOWN', tap: () => cage(c, false) })); }
+    for (const c of cages()){ near(...c.foot, c.y0, 2.6, () => ({ words: 'TAKE THE CAGE UP · ' + c.to, tap: () => cage(c, true) })); near(...c.top, c.y1, 2.6, () => ({ words: 'TAKE THE CAGE DOWN', tap: () => cage(c, false) })); }
     for (const m of K.men) near(m.at[0], m.at[1], m.y, REACH, () => ({ words: 'TALK · ' + m.who, tap(){ const say = nextLine(m); m.talkT = 2 + say.length * 0.05; comms({ who: m.who, say }, { now: true, talk: true, remote: true }); } }));
-    for (const s of SIGHTS) near(s.at[0], s.at[1], s.y || 0, REACH + 0.6, () => ({ words: s.label, tap: () => look(s) }));
+    for (const s of sights()) near(s.at[0], s.at[1], s.y || 0, REACH + 0.6, () => ({ words: s.label, tap: () => look(s) }));
     return out;
   },
-  marks: () => K.on && G.zone === KEY ? SIGHTS.filter(s => (zoneMemo(KEY).looks || {})[s.id]).map(s => ({ x: s.at[0], z: s.at[1], kind: 'spot', label: s.title })) : [],
+  marks: () => K.on && G.zone === KEY ? sights().filter(s => (zoneMemo(KEY).looks || {})[s.id]).map(s => ({ x: s.at[0], z: s.at[1], kind: 'spot', label: s.title })) : [],
 });
 function look(s){
   const first = noteZone(KEY, 'looks', s.id), own = s.byHero && s.byHero[asSix() && s.byHero.six ? 'six' : G.hero];
   if (first){ SFX.reward && SFX.reward(1); motes(V3(s.at[0], (s.y || 0) + 1, s.at[1]), 0xffd8a0, 18, 1.2); }
   showBanner(s.title, s.line + (own ? ' ' + own : ''), 7.5, { kicker: first ? 'FOUND' : 'VORRAN' });
 }
+
+ridingIs(() => K.lift);
 
 /* ---------------- the wardens ---------------- */
 const ON = (p, h) => h.y > DECK[p.deck].y - 2 && h.y < DECK[p.deck].y + 8;   // (up on that deck with them, or in the air over it)
@@ -119,6 +125,13 @@ function send(p){
   });
   G.waveTotal = was;
 }
+/* that deck has heard something it was not meant to: whoever is on it comes for you, and if there is nobody, somebody is sent (`more`: whoever is there) */
+export function deckHears(deck, more){
+  const H = players.filter(P => P.local || P.here).map(P => P.pos), p = K.posts.filter(p => p.deck === deck).sort((a, b) => Math.min(...H.map(h => away(a, h))) - Math.min(...H.map(h => away(b, h))))[0]; if (!p || HER.at !== 'whole') return false;
+  if (!p.foes.length){ if (p.rest > 0 && !more) return false; send(p); p.rest = 0; } rouse(p); return true;
+}
+/* nobody of theirs is up there any more */
+export function emptyDecks(){ for (const p of K.posts){ p.foes.forEach(drop); p.foes = []; } }
 const rouse = (p) => { const e = p.foes.find(unaware); if (!e) return; for (const o of p.foes) if (o.patrol){ o.patrol.alert = true; o.patrol.look = null; if (!o.dead && !free(o)) o.state = 'chase'; } const g = e.group.position; floater(V3(g.x, g.y + 2.4, g.z), '!', '#ff5a40'); };
 function sees(e, h){
   const g = e.group.position, dx = h.x - g.x, dz = h.z - g.z, d = Math.hypot(dx, dz); if (d > POST.see) return false; if (d > 6){ const a = Math.atan2(dx, dz) - e.group.rotation.y; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > 1.25) return false; }
@@ -126,7 +139,7 @@ function sees(e, h){
 }
 function wardens(dt){
   const H = players.filter(P => P.local ? player.hp > 0 && !player.downed && !(G.zoneFallT > 0) : targetable(P)).map(P => P.pos); let tick = false; if ((K.look -= dt) <= 0){ K.look = 0.4; tick = true; }
-  if (tick && H.length){   // who is out: the nearest posts, as many of them as this computer carries
+  if (tick && H.length && HER.at === 'whole'){   // who is out: the nearest posts, as many of them as this computer carries
     const cap = { low: 7, medium: 10, high: 14 }[qualityLevel()] || 10, near = K.posts.map(p => [Math.min(...H.map(h => away(p, h))), p]).sort((a, b) => a[0] - b[0]); let n = 0;
     for (const [d, p] of near){ const fits = n + p.foesOf.length <= cap; if (p.foes.length){ if (d > POST.drop || !fits && p.foes.every(unaware) && !H.some(h => ON(p, h))){ p.foes.forEach(drop); p.foes = []; continue; } n += p.foesOf.length; } else if (p.rest > 0) p.rest -= 0.4; else if (fits && d < POST.near){ send(p); n += p.foesOf.length; } }
   }
@@ -150,28 +163,33 @@ function wardens(dt){
 
 /* ---------------- everybody who works here ---------------- */
 const COATS = [0xffffff, 0xd8d0c4, 0xe8c8a8, 0xb8c0c8, 0xc8b8a4]   /* (overalls, more or less washed) */;
-const KNOTS = [[-9, 180, 0], [-24, 112, 0], [13, 104, 0], [-149.6, 201, 0], [-150, 184, 0], [-130, 160, 0], [-112, 170, 0], [-72, 112, 0], [-84, 34, 0], [122, 142, 0], [128, 106, 0], [-10, 30, 0], [9, 4, 0], [-9, -66, 0], [10, -108, 0], [106, -60, 0], [-13, 41, 27], [12, 40, 27], [-27, 26, 37], [22, 34, 37], [-20, 24, 47], [8, 27, 47], [-10, 20, 57]];
+const WORK = [[-9, 180, 0], [-24, 112, 0], [13, 104, 0], [-149.6, 201, 0], [-150, 184, 0], [-130, 160, 0], [-112, 170, 0], [-72, 112, 0], [-84, 34, 0], [122, 142, 0], [128, 106, 0], [-10, 30, 0], [9, 4, 0], [-9, -66, 0], [10, -108, 0], [106, -60, 0], [-13, 41, 27], [12, 40, 27], [-27, 26, 37], [22, 34, 37], [-20, 24, 47], [8, 27, 47], [-10, 20, 57]];
 const WALKS = [[[4, 196], [4.4, 74]], [[-4.4, 60], [-4, 190]], [[-20, 147], [-120, 151]], [[8, 151], [92, 131]], [[-87, 74], [-91, -30]], [[110, 84], [110, 24]], [[-60, -38], [60, -38]], [[3.4, 40], [3.4, -130]]];
-function yardmen(){
+/* …and once she is somebody's house */
+const MOVED = [[-24, 9, 37], [25, -4, 37], [5, 24, 37], [14, -29, 37], [6, 29, 37], [-23, 12, 47], [20, 22, 47], [-1, -29, 47], [-6, 21, 47], [2, -12, 57], [9, 19, 57], [5, 8, 57], [-149.6, 201, 0], [-150, 184, 0], [-130, 160, 0], [13, 104, 0], [-14, -80, 0], [12, -130, 0], [128, 106, 0]];
+const idle = (p) => shiftOver() && (p.y > 0 || Math.abs(p.x) < 48 && p.z < CUT + 34);   // (the bell has gone: off her, and out from under her)
+/* where everybody is now (game/vorran-launch.js, when she has gone) */
+export function moveFolk(){ if (!K.on) return; const all = yardmen(); for (const r of K.rows) for (const p of r.at){ const q = all.shift(); if (!q) break; Object.assign(p, { w: null, now: undefined }, q, { look: p.look, tone: p.tone }); } }
+function yardmen(){ const KNOTS = gone() ? MOVED : WORK;
   const R = rng(8112), out = []; for (let i = 0; i < YARDMEN; i++){ const base = { look: R() * LOOKS | 0, k: R() * 10, size: 0.94 + R() * 0.1, tone: COATS[R() * COATS.length | 0] }; if (i % 4 === 3){ const w = WALKS[(i >> 2) % WALKS.length]; out.push({ ...base, w, l: Math.hypot(w[1][0] - w[0][0], w[1][1] - w[0][1]), s: R(), x: w[0][0], z: w[0][1], y: 0 }); continue; }
-    for (let q = 0; q < 40; q++){ const [cx, cz, y] = KNOTS[(i + (q >> 2)) % KNOTS.length], a = R() * 6.283, r = 1 + R() * 1.6, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r; if (Math.abs(groundAt(x, z, y + 0.6) - y) > 0.1 || segBlockedTall(cx, cz, x, z, y + 1) || out.some(p => Math.hypot(p.x - x, p.z - z) < 1.2 && Math.abs(p.y - y) < 3) || [...FOLK, ...SIGHTS].some(m => Math.abs((m.y || 0) - y) < 3 && Math.hypot(m.at[0] - x, m.at[1] - z) < 2.4)) continue; out.push({ ...base, x, y, z, yaw: Math.atan2(cx - x, cz - z) }); break; } }
+    for (let q = 0; q < 40; q++){ const [cx, cz, y] = KNOTS[(i + (q >> 2)) % KNOTS.length], a = R() * 6.283, r = 1 + R() * 1.6, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r; if (Math.abs(groundAt(x, z, y + 0.6) - y) > 0.1 || segBlockedTall(cx, cz, x, z, y + 1) || out.some(p => Math.hypot(p.x - x, p.z - z) < 1.2 && Math.abs(p.y - y) < 3) || [...FOLK, ...sights()].some(m => Math.abs((m.y || 0) - y) < 3 && Math.hypot(m.at[0] - x, m.at[1] - z) < 2.4)) continue; out.push({ ...base, x, y, z, yaw: Math.atan2(cx - x, cz - z) }); break; } }
   return out;
 }
 const man = (m) => { const F = castFigure(m.who, DRESS[m.id], { scene: true, empty: true }); F.g.position.set(m.at[0], m.y, m.at[1]); F.g.rotation.y = m.face; K.root.add(F.g); return F; };
 
 export function startVorran(key){
-  K.on = false; K.root = null; K.men = []; K.rows = []; K.posts = []; if (key !== KEY) return; startWatch(true, YARD);
+  K.on = false; K.root = null; K.men = []; K.rows = []; K.posts = []; startLaunch(false); if (key !== KEY) return; startWatch(true, YARD);
   Object.assign(K, { on: true, t: 0, level: shared.arenaLevel, lift: null, was: [], look: 0, stray: 0 }); K.root = new THREE.Group(); K.root.name = 'vorran-people'; K.root.userData.noBake = true; shared.arenaGroup.add(K.root);
   CLOCK.t = 0; stepVorran(0); K.posts = POSTS.map(p => ({ ...p, foesOf: p.foes, foes: [], rest: 0, calmT: 0 }));
   const all = yardmen(); for (let i = 0; i < LOOKS; i++){ const at = all.filter(p => p.look === i), C = crowdOf(null, Math.max(1, at.length), { body: () => buildCivilian('prisoner', i), id: 'vorran' + i, clips: FOLK_CLIPS, cell: FINE }); at.forEach((p, j) => C.tone(j, p.tone)); K.root.add(C.group); K.rows.push({ C, at }); }
-  K.men = FOLK.map(m => ({ ...m, y: m.y || 0, F: null, n: 0, talkT: 0 }));
+  K.men = FOLK.filter(m => !ASK.has('vorran:' + m.id)).map(m => ({ ...m, y: m.y || 0, F: null, n: 0, talkT: 0 })); startLaunch(true);
 }
 
 /* once a frame (game/zone.js) */
 export function updateVorran(dt){
-  if (!K.on || shared.arenaLevel !== K.level || !(dt > 0)) return; K.t += dt; CLOCK.t += dt; stepVorran(CLOCK.t); lifts(); strays(dt); if (!G.coopGuest) wardens(dt);
+  if (!K.on || shared.arenaLevel !== K.level || !(dt > 0)) return; K.t += dt; CLOCK.t += dt; stepVorran(CLOCK.t); lifts(); strays(dt); if (!G.coopGuest) wardens(dt); updateLaunch(dt);
   const me = playerPos(); let built = false; if ((K.fear = (K.fear || 0) - dt) <= 0){ K.fear = 0.5; const loud = enemies.filter(e => !e.dead && !unaware(e)).map(e => e.group.position); for (const r of K.rows) for (const p of r.at) p.scared = loud.some(g => Math.hypot(g.x - p.x, g.z - p.z) < 13 && Math.abs(g.y - p.y) < 5); }
-  for (const r of K.rows){ r.C.step(dt); r.at.forEach((p, i) => {
+  for (const r of K.rows){ r.C.step(dt); r.at.forEach((p, i) => { if (idle(p)){ r.C.set(i, p.x, -90, p.z, 0, 'stand', 0, p.size); return; }
     if (p.w){ const T = p.l / 1.35, u = ((K.t / T + p.s * 2) % 2 + 2) % 2, back = u > 1, q = back ? 2 - u : u, [a, b] = p.w; p.x = a[0] + (b[0] - a[0]) * q; p.z = a[1] + (b[1] - a[1]) * q; const yaw = Math.atan2(b[0] - a[0], b[1] - a[1]) + (back ? Math.PI : 0); r.C.set(i, p.x, 0, p.z, yaw, 'walk', K.t * 1.35 / r.C.look.strides.walk + p.k, p.size); return; }
     const c = (K.t * 0.06 + p.k) % 1, d = Math.hypot(me.x - p.x, me.z - p.z); let yaw = p.yaw; if (d < 4 && Math.abs(me.y - p.y) < 3) yaw = Math.atan2(me.x - p.x, me.z - p.z); p.now ??= yaw; p.now += Math.atan2(Math.sin(yaw - p.now), Math.cos(yaw - p.now)) * Math.min(1, dt * 4);
     r.C.set(i, p.x, p.y, p.z, p.now, p.scared ? 'cower' : c < 0.35 ? 'talk' : c < 0.7 ? 'stand' : 'look', K.t * 0.7 + p.k, p.size); }); r.C.flush(); }

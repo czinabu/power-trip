@@ -232,6 +232,8 @@
     "smoke:tessaril": "node tools/smoke/tessaril.mjs",
     "smoke:vorran": "node tools/smoke/vorran.mjs",
     "smoke:coop-vorran": "node tools/smoke/coop-vorran.mjs",
+    "smoke:vorran-ship": "node tools/smoke/vorran-ship.mjs",
+    "smoke:coop-vorran-ship": "node tools/smoke/coop-vorran-ship.mjs",
     "smoke:vell": "node tools/smoke/vell.mjs",
     "smoke:coop-vell": "node tools/smoke/coop-vell.mjs",
     "smoke:coop-tessaril": "node tools/smoke/coop-tessaril.mjs",

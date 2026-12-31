@@ -126,6 +126,7 @@ export const HAND_WORDS = {
   wardenstamp: { jedi: 'TAKE THE STAMP', mando: 'TAKE THE STAMP', trooper: 'TAKE THE STAMP' },
   pinorder: { jedi: 'PIN UP THE ORDER', mando: 'PIN UP THE ORDER', trooper: 'PIN UP THE ORDER' },
   cellbar: { jedi: 'TAKE THE BAR OFF', mando: 'TAKE THE BAR OFF', trooper: 'TAKE THE BAR OFF' },
+  shiftbell: { jedi: 'RING THE SHIFT BELL', mando: 'RING THE SHIFT BELL', trooper: 'RING THE SHIFT BELL' },
   longbar: { jedi: 'PULL THE LONG BAR', mando: 'PULL THE LONG BAR', trooper: 'PULL THE LONG BAR' },
   leaveblade: { jedi: 'LEAVE YOUR BLADE' }, fillbowl: { jedi: 'FILL THE BOWL' }, setbowl: { jedi: 'SET IT DOWN' }, sitwith: { jedi: 'SIT WITH THEM' }, openshutter: { jedi: 'OPEN THE SHUTTERS' },   // (the Quiet House: data/quiet-house.js)
   callblade: { jedi: 'CALL YOUR BLADE' }, knockhouse: { jedi: 'KNOCK' }, teargate: { jedi: 'TEAR IT OPEN' },

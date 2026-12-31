@@ -44,11 +44,12 @@ const install = () => {
   window.rules = () => {
     go('temple'); const c = GAME.curios.placed()[0], [x0, x1, z0, z1] = c.box, at = [(x0 + x1) / 2 + Math.sin(c.face) * ((x1 - x0) / 2 + 1), (z0 + z1) / 2 + Math.cos(c.face) * ((z1 - z0) / 2 + 1)];
     put(...at); step(6); need(bar().classList.contains('on'), 'not offered'); GAME.spawnEnemy('grunt', P().clone().set(at[0] + 5, 0, at[1] + 5), { plain: true }); step(90, () => put(...at)); need(!bar().classList.contains('on'), 'offered in the middle of a fight'); GAME.sandboxClear(); step(3);
+    const menu = document.getElementById('overlay'); menu.style.display = 'flex';   // (the codex is a page of the menu: up while it is read)
     localStorage.setItem('sw_codex', '{}'); document.getElementById('cxtoggle').click(); const tab = () => { document.querySelector('#cxtabs [data-tab="holocrons"]').click(); return document.getElementById('codex').innerText; };
     const none = tab(), n0 = document.getElementById('cxcount').textContent; need(!/CURIOSIT/i.test(none), 'the codex says there are curiosities before one is found');
     document.getElementById('cxclose').click(); step(3); G.mode = 'play'; G.paused = false; put(...at); step(6); T.key('f', 'KeyF'); step(2); document.getElementById('cxtoggle').click(); const one = tab(), n1 = document.getElementById('cxcount').textContent;
     need(/CURIOSITIES\s*\n(?!\s*\d)/i.test(one), 'no heading, or a count on it'); need(document.querySelectorAll('#cxlist [data-id^="curio-"]').length === 1, 'more than the one seen is listed'); need(n0.replace(/^\d+/, '') === n1.replace(/^\d+/, ''), 'the count gives it away: ' + n0 + ' / ' + n1);
-    document.querySelector('#cxlist [data-id^="curio-"]').click(); need(document.getElementById('cxinfo').innerText.length > 80, 'an empty page'); document.getElementById('cxclose').click(); step(2);
+    document.querySelector('#cxlist [data-id^="curio-"]').click(); need(document.getElementById('cxinfo').innerText.length > 80, 'an empty page'); document.getElementById('cxclose').click(); step(2); menu.style.display = 'none';
   };
 };
 const errors = [], browser = await launchSimBrowser(); let failed = 0;

@@ -58,7 +58,7 @@ const PLAYS = {
   // one code poses you, whoever you change into and the heroes the game plays beside you (player/stand-in.js): what it remembers of one is no use to the next
   body: ['jedi', {
     'whole after every change of hero': () => {
-      const { G, player } = GAME, N = { jedi: '1', mando: '2', trooper: '3' }, turn = h => { T.key(N[h], 'Digit' + N[h]); T.step(2); T.need(G.hero === h, 'still the ' + G.hero); };
+      const { G, player } = GAME, turn = h => { document.getElementById('hero-' + h).click(); T.step(2); T.need(G.hero === h, 'still the ' + G.hero); };
       A.ready(0); for (const [a, b] of [['mando', 'jedi'], ['jedi', 'trooper'], ['trooper', 'jedi'], ['jedi', 'mando'], ['mando', 'trooper'], ['trooper', 'mando'], ['mando', 'jedi']]) for (const busy of [false, true]){
         turn(a); T.step(20); if (busy){ T.press(3); T.step(6); } turn(b); T.step(30); let bad = 0; player.rig.hips.traverse(o => { if (!Number.isFinite(o.position.y + o.quaternion.w)) bad++; }); T.need(!bad, a + ' to ' + b + (busy ? ' in a blow' : '') + ': ' + bad + ' of his joints are nowhere');
       }

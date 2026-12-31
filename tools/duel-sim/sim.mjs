@@ -9,6 +9,7 @@
 //   pairs    two duellists at once
 //   mix      a mission's fight before the lean toward blades and after it (data/lineups.js LEAN), the same weight of foes
 //   solo     magnaguards and acolytes met one on one
+//   intent   the forms that press, circle and wait, by rank, one on one
 //   early    the first waves' acolytes (Shii-Cho adepts) against the forms a run has then
 //   one      a single fight: --form ataru --foe djemso --rank knight
 //   crystals every kyber crystal's attunement (data/saber-parts.js fx) in a few forms against the Jedi story's champions, so no crystal turns out a must-have (narrow with --crystals white,red and --forms)
@@ -112,6 +113,10 @@ function jobs(){
                   ...['djemso', 'juyo', 'makashi'].map(f => ['knight ' + f, { type: 'acolyte', form: f, rank: 'knight' }, 9])];
     for (const [foe, f, depth] of foes) for (const form of opt('forms', 'niman,ataru,soresu').split(',')) for (let r = 0; r < REPS; r++)
       J.push({ tag: 'solo', form, foe, rank: f.rank || '-', cfg: { form, loadout: loadoutFor(form), foes: [{ ...f, hpMul: HPM(depth) }], depth, seed: s++ * 5231 + r, tmax: 90 } });
+  } else if (PLAN === 'intent'){
+    // what the forms do with their turns (data/duel-intent.js): each rank one on one, then two against one
+    for (const rank of opt('ranks', 'adept,knight,master').split(',')) for (const foe of opt('foes', 'ataru,djemso,juyo,makashi,soresu,shiicho').split(',')) for (const form of opt('forms', 'niman,soresu,ataru').split(',')) for (let r = 0; r < REPS; r++)
+      J.push({ tag: 'intent', form, foe, rank, cfg: { form, loadout: loadoutFor(form), foes: [{ type: 'acolyte', form: foe, rank, hpMul: HPM(DEPTH[rank]) }], depth: DEPTH[rank], seed: s++ * 4801 + r, tmax: 90 } });
   } else if (PLAN === 'early'){
     for (const depth of [1, 2, 3, 4, 5, 6, 7, 8]) for (const form of ['shiicho', 'soresu', 'ataru']) for (let r = 0; r < REPS; r++)
       J.push({ tag: 'early', form, foe: 'wave' + depth, rank: depth >= 8 ? 'knight' : 'adept', cfg: { form, loadout: [form], foes: [{ type: 'acolyte', form: 'shiicho', rank: depth >= 8 ? 'knight' : 'adept', hpMul: HPM(depth) }], depth, seed: s++ * 4099 + r, tmax: 90 } });
@@ -165,6 +170,7 @@ async function worker(browser, queue, onDone){
     G.mode = 'play'; G.paused = false;
     GAME.gfx.composer.render = () => {};   // no drawing: the fight is all that's needed
     GAME.gfx.renderer.render = () => {};
+    document.head.appendChild(Object.assign(document.createElement('style'), { textContent: 'html{visibility:hidden}*{animation:none!important;transition:none!important}' }));   // (nor the page round it: it is painted by the same processors)
   });
   await page.waitForTimeout(1500);
   while (queue.length){

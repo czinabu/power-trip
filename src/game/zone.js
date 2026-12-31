@@ -199,6 +199,8 @@ function wake(){
 }
 
 /* once a frame (main.js) */
+/* what a district says of itself, the first time: another thing once the planet's ending is done (`life.after.lines`, data/zones.js) */
+const lineOf = (d) => { const A = ZONES[G.zone] && ZONES[G.zone].life && ZONES[G.zone].life.after; return A && A.lines && A.lines[d.id] && (zoneMemo(G.zone).quests || {})[A.quest] ? A.lines[d.id] : d.line; };
 export function updateZone(dt){
   const e = prompt();
   if (!G.zone || G.mode !== 'play' || !ZN.Z){ if (e && ZN.shownKey){ e.classList.remove('on'); ZN.shownKey = ''; } return; }
@@ -223,7 +225,7 @@ export function updateZone(dt){
   if (d && !(player.ride && player.ride.still) && d.id !== ZN.named && ZN.distT <= 0 && performance.now() - ZN.arrived > 2600){
     ZN.named = d.id; ZN.distT = T.districtHold;
     const first = noteZone(ZN.key, 'seen', d.id);
-    showBanner(d.name, first ? d.line : '', first ? 3.4 : 1.8, { kicker: d.kicker });
+    showBanner(d.name, first ? lineOf(d) : '', first ? 3.4 : 1.8, { kicker: d.kicker });
   }
   if (ZN.pin && Math.hypot(ZN.pin.x - p.x, ZN.pin.z - p.z) < PIN_REACH){ ZN.pin = null; floater(V3(p.x, 2.6, p.z), 'WAYPOINT REACHED', '#f3e7c4'); }
   atDoor(p, dt);

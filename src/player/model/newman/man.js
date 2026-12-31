@@ -1,8 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE NEW MAN, ON TRIAL (?body=new in the address; players never see him, and nothing of him is loaded): Blender Studio's anatomical body (CC0) made a
 // hero by tools/newman, with joints of his own, in clothes cut to his size that hang on him as cloth does. He takes the place of the player's Jedi and
-// of co-op partners', in what they picked and in its colours: so far the tabards or the plain tunic, bracers or wraps, the outer robe with its hood up
-// or down, and the hood alone (whatever isn't made yet shows as the tabards), with the face, hair, beard and marks picked for them (head.js).
+// of co-op partners', in what they picked and in its colours: the tabards, the plain tunic or one of the four armours, bracers or wraps, the outer robe
+// with its hood up or down, and the hood alone (a scarf, a veil and a shoulder guard aren't made yet), with the face, hair, beard and marks picked for them (head.js).
 //
 // The game keeps moving its own hero underneath, unseen: every pose, blend and hold is still worked out on him (rig.js), and as a picture is drawn the
 // new man is laid into that pose (pose.js). So nothing in the game needs to know about him but model/index.js, which puts him on, and cloth.js, which
@@ -19,7 +19,10 @@ import { makeHead } from './head.js';
 
 export const NEW = { man: null };
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('body') === 'new'){
-  try { const [man, robe, plain] = await Promise.all(['jedi', 'robe', 'plain'].map(name => openFile(`newman/${name}.bin`))); await readyClothes(man.clothes, robe, { plain }); NEW.man = man; }
+  try {
+    const [man, robe, plain, armour] = await Promise.all(['jedi', 'robe', 'plain', 'armour'].map(name => openFile(`newman/${name}.bin`)));
+    await readyClothes(man.clothes, robe, { plain, armour }); man.pieces.push(...armour.pieces); NEW.man = man;
+  }
   catch (e){ console.warn('the new man did not load; the hero stays as he is', e); }
 }
 
@@ -51,9 +54,10 @@ function unworn(m){
 export function newMan(target, R, S, jedi){
   const { rig, pieces, unit } = NEW.man, root = new THREE.Group(), bones = rig.joints.map(() => new THREE.Group()), parts = [];
   rig.joints.forEach((j, i) => { bones[i].name = j.n; bones[i].position.fromArray(j.t); (j.p < 0 ? root : bones[j.p]).add(bones[i]); }); root.updateMatrixWorld(true);
-  const clothes = makeClothes(outfitOf(jedi.look.parts), S, bones, root), skin = pieces.find(q => q.name === 'body'), head = makeHead(rig, R, S, jedi, root, bones, skin, clothes.outer, clothes.first);
-  for (const q of pieces.filter(q => worn(q.when, jedi.look.parts)).map(shape)) parts.push(S.addSkinned(q.geo, q.mat, root, root, q === skin ? head.skin : bones, q.weigh, { outline: q.ink && !/film$/.test(q.name) }));
-  parts.push(...head.parts, ...clothes.meshes);
+  const clothes = makeClothes(outfitOf(jedi.look.parts), S, bones, root), skin = pieces.find(q => q.name === 'body'), plates = [], solid = []; let guard = null;      // (guard: what stands round his neck. His hair lies on the other plates, and goes inside it)
+  const put = (q, on) => { const m = S.addSkinned(q.geo, jedi.matOf({ piece: q.name, mat: q.mat }), root, root, on, q.weigh, { outline: q.ink && !/film$/.test(q.name) }); parts.push(m); const p = { first: q.P, nv: q.P.length / 3 }; if (/throat/.test(q.name)) guard = p; else if (/^torso-armour/.test(q.when)){ plates.push(m); solid.push(p); } };
+  for (const q of pieces) if (q !== skin && worn(q.when, jedi.look.parts)) put(shape(q), bones);
+  const head = makeHead(rig, R, S, jedi, root, bones, skin, { worn: [...clothes.outer, ...plates], first: clothes.first, plates: solid, guard }); put(shape(skin), head.skin); parts.push(...head.parts, ...clothes.meshes);
   if (MERGE.on){ mergeHero(target, root, parts, new Set(clothes.meshes)); for (const p of parts) if (p.isSkinnedMesh && p.layers.mask === 1 << HIDDEN_LAYER) p.removeFromParent(); }      // (a merged piece that is one of the joints, a knot, stays)
 
   // today's Jedi goes on moving, undrawn; his cloth and hair rest

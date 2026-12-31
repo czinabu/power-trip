@@ -22,24 +22,33 @@ export const CLOTH = {
   wool: { edge: 0.2, rim: 0.1, fill: 0.13, light: 1.15 },      // a robe is heavy wool, which has no shine: how much it takes of the light the game draws along edges (the world's, the hero's and what fills his darks), and how much lighter it is for that
   inside: 0.62,                     // how light the inside of a robe is, beside its outside
   over: 0.021,                      // a robe is drawn as if it were so much nearer (its inside: further off; world units), so that a crease beneath it never shows through
-  skirt: [0.02, 0.008, 1.22, 1.15],      // and so is his tunic's skirt before his legs: so much, or this much beneath a robe; from its waist down (none of it at the first height as it was cut, all of it at the second; his own units)
+  skirt: [0.02, 0.008, 1.225, 1.195],    // and so is his tunic's skirt before his legs: so much, or this much beneath a robe; from its waist down (none of it at the first height as it was cut, all of it at the second; his own units)
+  strips: [0.012, 0.005],           // and the strips that hang on the skirt before the skirt: so much more than it, or this much beneath a robe
 };
 
-/* the cloth he can put on: what he wears (`tunic` with its strips, or `plain`), what goes over it (a robe with its hood `up` or `down`, or a `hood` by itself), and for each thing worn beneath one of those what keeps it in (tools/newman) */
-const SUITS = {}, ROBE = {}, BENEATH = {};
+/* the cloth he can put on: what he wears (`tunic` with its strips, `plain`, or `armour`, the shirt beneath plates), what goes over it (a robe with its hood `up` or `down`, or a `hood` by itself), and for each thing worn beneath one of those what keeps it in (tools/newman).
+   PLATES: for each kind of armour (`parts.plate`), with nothing over it (`open`) and with each of those: how the plates and straps hold the shirt, what of it may still be seen, and how much further out a robe or a hood lies over them */
+const SUITS = {}, ROBE = {}, BENEATH = {}, PLATES = {};
 let program = null, code = null;
 
-/* once, as his files are opened: the program made ready, and each thing as it hangs on him in the modelling pose, for the first pictures of any man. suit: jedi.bin's clothes; robe: robe.bin; more: the files of his other clothes by name (plain.bin) */
+/* once, as his files are opened: the program made ready, and each thing as it hangs on him in the modelling pose, for the first pictures of any man. suit: jedi.bin's clothes; robe: robe.bin; more: the files of his other clothes by name (plain.bin, armour.bin) */
 export async function readyClothes(suit, robe, more){
   code = robe.code; program = await WebAssembly.compile(code); SUITS.tunic = suit; Object.assign(ROBE, robe.robe); Object.assign(BENEATH, robe.beneath);
-  for (const [name, f] of Object.entries(more)){ SUITS[name] = f.clothes; BENEATH[name] = f.beneath; }
+  for (const [name, f] of Object.entries(more)){ SUITS[name] = f.clothes; BENEATH[name] = f.beneath; if (f.plates) PLATES[name] = f.plates; }
   for (const kit of Object.values(ROBE)) kit.thick = underHilt(kit);
   await Promise.all([...Object.values(SUITS), ...Object.values(ROBE)].map(kit => ready(Object.assign(kit, { fields: robe.fields }))));
+  for (const [name, kinds] of Object.entries(PLATES)) for (const kind of Object.values(kinds)) kind.first = await atRest(anew(SUITS[name], kind.open.held));
+  overPlates().catch(e => console.warn('no first drawings of a robe over plates: ' + e.message));
+}
+/* and a robe or a hood over each kind of armour, one after another while the game goes on: until then it is first seen as it hangs without the plates */
+async function overPlates(){ for (const [name, kinds] of Object.entries(PLATES)) for (const kind of Object.values(kinds)) for (const over in ROBE){ await new Promise(r => setTimeout(r, 50)); kind[over].first = await atRest(laidOver(ROBE[over], BENEATH[name][over], kind[over])); } }
+/* as it hangs on him in the modelling pose */
+async function atRest(kit){
+  const W = await wear([kit], program), turns = new Float32Array(W.nj * 4); for (let i = 0; i < W.nj; i++) turns[i * 4] = 1;
+  return moment(W, { turns, places: W.rest.slice(), wind: [0, 0, 0], ground: [0, 0], how: 'fresh', still: 2 }, new ArrayBuffer(W.room));
 }
 async function ready(kit){
-  const W = await wear([kit], program), turns = new Float32Array(W.nj * 4); for (let i = 0; i < W.nj; i++) turns[i * 4] = 1;
-  const first = moment(W, { turns, places: W.rest.slice(), wind: [0, 0, 0], ground: [0, 0], how: 'fresh', still: 2 }, new ArrayBuffer(W.room));
-  const vs = kit.at.Lvs, dj = kit.at.Ldj, dw = kit.at.Ldw, nv = kit.nums.L.nv, still = new Float32Array(nv * 3), joint = new Uint8Array(nv * 4), part = new Uint16Array(nv * 4);
+  const first = await atRest(kit), vs = kit.at.Lvs, dj = kit.at.Ldj, dw = kit.at.Ldw, nv = kit.nums.L.nv, still = new Float32Array(nv * 3), joint = new Uint8Array(nv * 4), part = new Uint16Array(nv * 4);
   for (let i = 0; i < nv; i++) for (let k = 0, a = vs[i]; k < 4; k++){ if (k < 3) still[i * 3 + k] = kit.still[a * 3 + k]; joint[i * 4 + k] = dj[a * 4 + k]; part[i * 4 + k] = Math.round(dw[a * 4 + k] * 65535); }
   kit.drawn = { nv, first, still, joint, part, ...corners(kit) };
 }
@@ -49,15 +58,25 @@ function corners(kit, seen = null){
   const inked = kit.mesh.map(q => shows(q.idx.subarray(0, q.ink))), all = [...inked, ...kit.mesh.map(q => shows(q.idx.subarray(q.ink)))], index = new Uint16Array(all.reduce((s, a) => s + a.length, 0)); let o = 0; for (const a of all){ index.set(a, o); o += a.length; }
   return { index, ink: inked.reduce((s, a) => s + a.length, 0) };
 }
+/* a few numbers of its arrays written anew. news: [{ which: points, at: { an array's name: their numbers } }] */
+function anew(kit, news){
+  const at = { ...kit.at };
+  for (const { which, at: more } of news) for (const [name, v] of Object.entries(more)){ const a = at[name] = at[name].slice(), by = v.length / which.length; for (let k = 0; k < which.length; k++) for (let c = 0; c < by; c++) a[which[k] * by + c] = v[k * by + c]; }
+  return { ...kit, at };
+}
+const both = (a, b) => a && b ? a.map((v, i) => v & b[i]) : a || b;
 /* one thing beneath another: what is different for the two of them (tools/newman) */
 const with_ = (kit, more) => ({ ...kit, at: { ...kit.at, ...more.at }, blank: { ...kit.blank, ...more.blank }, nums: { C: { ...kit.nums.C, ...more.nums?.C }, L: { ...kit.nums.L, ...more.nums?.L } } });
+
+const laidOver = (robe, b, plates) => with_(plates ? anew(robe, plates.over) : robe, { at: b.over.at, nums: { L: b.over.nums } });
 
 /* what the picks of his look (data/customize.js) put on him: his clothes, and what goes over them, if anything. over: which that is, as robe.bin names it */
 export const overOf = parts => parts.head === 'hood' ? parts.robe === 'outer' ? 'up' : 'hood' : parts.robe === 'outer' ? 'down' : null;
 export function outfitOf(parts){
-  const name = SUITS[parts.torso] ? parts.torso : 'tunic', suit = SUITS[name], over = overOf(parts), robe = ROBE[over]; if (!robe) return { kits: [suit], draws: [suit.drawn] };
-  const b = BENEATH[name][over]; b.drawn ??= { ...suit.drawn, ...corners(suit, b.seen) };
-  return { kits: [with_(suit, b), with_(robe, { at: b.over.at, nums: { L: b.over.nums } })], draws: [b.drawn, robe.drawn] };
+  const name = SUITS[parts.torso] ? parts.torso : 'tunic', over = overOf(parts), robe = ROBE[over], kinds = PLATES[name], kind = kinds && (kinds[parts.plate] || kinds.general), plates = kind && kind[over || 'open'];
+  const suit = plates ? anew(SUITS[name], plates.held) : SUITS[name], b = robe && BENEATH[name][over], now = plates || b || suit; now.drawn ??= { ...suit.drawn, ...kind && { first: kind.first }, ...corners(suit, both(b && b.seen, plates && plates.seen)) };
+  if (!robe) return { kits: [suit], draws: [now.drawn] };
+  return { kits: [with_(suit, b), laidOver(robe, b, plates)], draws: [now.drawn, plates && plates.first ? { ...robe.drawn, first: plates.first } : robe.drawn] };
 }
 
 /* the hero's own merged material, told that the cloth moves: weave, stains and wear are drawn by where a spot lies on the cloth as it was cut, and folds are
@@ -81,7 +100,7 @@ function drape(kit, drawn, S, hung, root, beneath){
   const at = new THREE.BufferAttribute(new Float32Array(first.slice(0, nv * 12)), 3).setUsage(THREE.DynamicDrawUsage), faces = new THREE.InterleavedBuffer(new Int16Array(first.slice(nv * 12)), 4).setUsage(THREE.DynamicDrawUsage), all = new THREE.BufferAttribute(index, 1);
   const same = { position: at, normal: new THREE.InterleavedBufferAttribute(faces, 3, 0, true), skinIndex: new THREE.BufferAttribute(joint, 4), skinWeight: new THREE.BufferAttribute(part, 4, true) };
   const cloth = { fold: new THREE.InterleavedBufferAttribute(faces, 1, 3, true), still: new THREE.BufferAttribute(still, 3), inkCol: new THREE.BufferAttribute(col, 3), inkSurf: new THREE.BufferAttribute(surf, 4), inkSel: new THREE.BufferAttribute(new Float32Array(nv), 1), inkBias: new THREE.BufferAttribute(new Float32Array(nv).fill(0.5), 1) };
-  if (!sheet){ const [open, robed, y0, y1] = CLOTH.skirt, by = beneath ? robed : open, a = new Float32Array(nv); for (let i = 0; i < nv; i++) a[i] = Math.min(1, Math.max(0, (y0 - still[i * 3 + 1]) / (y0 - y1))) * (vt[i] > 0 ? 0 : by); cloth.nearer = new THREE.BufferAttribute(a, 1); }
+  if (!sheet){ const [open, robed, y0, y1] = CLOTH.skirt, a = new Float32Array(nv); for (const q of kit.mesh){ const by = (beneath ? robed : open) + (q.mat === 'tabard' ? CLOTH.strips[beneath ? 1 : 0] : 0); for (let i = q.first; i < q.first + q.count; i++) a[i] = Math.min(1, Math.max(0, (y0 - still[i * 3 + 1]) / (y0 - y1))) * (vt[i] > 0 ? 0 : by); } cloth.nearer = new THREE.BufferAttribute(a, 1); }
   const shape = (more, k) => { const g = new THREE.BufferGeometry(); for (const [n, a] of Object.entries({ ...same, ...more })) g.setAttribute(n, a); g.setIndex(all); g.setDrawRange(0, k); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 1.6); return g; };
   const surface = robe => { const m = inkMergedMaterial({ hero: true }); if (robe) m.userData.robe = robe; if (robe < 0) m.side = THREE.BackSide; return m; };
   const mesh = hung(shape(cloth, index.length), surface(sheet ? 1 : 0), root), line = S.outline(), meshes = [mesh]; mesh.castShadow = true;

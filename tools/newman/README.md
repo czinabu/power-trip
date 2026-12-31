@@ -9,13 +9,17 @@ Without it nothing of him is loaded and nothing changes.
   `public/newman/robe.bin` (2.9 MB): the program that moves his clothes, and what goes over the tunic: the outer robe with its hood `down` or `up`, and a `hood`
   worn without it. `beneath` says for each of the three what of the tunic is still seen under it, and what keeps the two apart.
   `public/newman/plain.bin` (1.3 MB): the plain tunic, with a leather strap over one shoulder instead of the strips, and the same `beneath` for it.
+  `public/newman/armour.bin` (1.8 MB): the four armours: the shirt beneath them, with strips from the belt down only, and every plate, strap and buckle as a piece of its own.
+  `plates` says for each armour, alone and under each robe or hood, how it holds the shirt, what of the shirt is still seen, and how much further out a robe lies over it.
 - **In the game** he is `src/player/model/newman/`: `man.js` puts him on, `pose.js` lays the hero's pose on his joints, `clothes.js` with `run.js` and
   `worker.js` keep his clothes moving on a second thread, `belt.js` hangs the saber outside his skirt.
 - **His head** is today's hero's, a little larger, so he wears today's faces, hair, beards and marks, whichever are picked, and nothing of them is in his file:
   `head.js` takes them from the hero's own (`src/player/model/hero-jedi.glb`), hangs them on him and moves them as the hero's move. A new hairstyle, beard or mark in the
-  customizer reaches him by itself. Under a raised hood his hair is pressed flat, and long hair ends inside the collar of a robe whose hood is down.
+  customizer reaches him by itself. Under a raised hood his hair is pressed flat. Long hair ends on his shoulders, or inside the collar of a robe whose hood is down, or inside the siege armour's throat guard.
 - **What he wears** is picked in `outfitOf` (`clothes.js`): any of the tunics, and over it any of the robes or none. The skirt is drawn a little nearer than it is, so that a leg
-  that is quicker than the cloth never shows through it.
+  that is quicker than the cloth never shows through it, and the strips on it a little nearer still.
+- **Armour** is today's plates laid on him. Each goes with one joint and stays the shape it was drawn as; the shirt beneath is held to it and goes with it, easing over a few centimetres
+  into cloth that hangs freely. Under a robe or a hood the outer edge of the plate there sinks into him (a second piece, picked by `when`), or it comes through the cloth when he twists.
 - **A robe** is a net of its own over the tunic's. Both feel his body and the air; the robe's long folds are drawn on it and not worked out, which keeps it calm in a
   fight. Whatever of the tunic would stand out through it is pressed in beneath it as the two are drawn (`tuck` in `live.c`).
 - **Here** is the source of the cloth program in his files: `live.c`, which includes `solver.c`. To build it:
@@ -23,7 +27,7 @@ Without it nothing of him is loaded and nothing changes.
       clang --target=wasm32 -O3 -ffast-math -msimd128 -mbulk-memory -nostdlib -Wl,--no-entry $(for f in off begin frame draw shift shape tuck give \
         __heap_base; do echo -Wl,--export=$f; done) -Wl,--import-memory -Wl,-z,stack-size=131072 -w -o live.wasm live.c
 
-- **Where he is made**: the body, the cut of the clothes and the packing (`game/pack_game.py`, `game/pack_over.py` for the robes and the plain tunic) are in `tools/character-lab/` on the branch
+- **Where he is made**: the body, the cut of the clothes and the packing (`game/pack_game.py`, `game/pack_over.py` for the robes, the plain tunic and the armours) are in `tools/character-lab/` on the branch
   `claude/character-lab-1798617708`; its README says how to go on. Change the cloth program there first, then copy it here.
 
 The body is Blender Studio's Human Base Meshes 1.4.1, "Body Male - Realistic" by Dan Ulrich (CC0), made into a hero.

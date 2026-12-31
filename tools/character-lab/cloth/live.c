@@ -26,6 +26,9 @@ typedef struct {
   f *now;                                    /* what is kept from frame to frame: begun, his hips' place, turn and speed, and whose turn it is to look all round (12 numbers) */
   f *space;                                  /* room to work in, on a multiple of 16 bytes: 16 nj + 8 ns + 24 lr lc + 32769 + 4 (n or nq, whichever is more) + 17 (nd + nw) + 4 n + 4 numbers */
   i skin; i *dj; f *dw; short *vq;           /* 1: for a game, which draws the cloth hung on his joints, that have moved on by the time it is there: every drawn point's four joints and shares, by which it is given as it would lie on him in the modelling pose; vq takes its facing and the shade there, four short numbers to a point */
+  i nt; i *tw, *tb, *rm; f tuck_[3];         /* worn over other clothes (tuck): which of their drawn points may lie beneath this one, eight times the point and whose it is (0: anyone's, 1, 2 the arms', 3 the trunk's); the drawn point of this one
+                                                each of theirs was last by (one to each of their drawn points); of this one's drawn points: twice whose it is, and 1 for its edge; how far beneath, how steeply cloth rises beside the edge, how near counts */
+  i apart;                                   /* 1: a sleeve and the rest only ever meet with their outsides (a wide robe) */
 } Live;
 typedef struct { v4 a, b, c, t; } Turn;
 static inline v4 carried(const Turn *J, const f *p, const i *j, const f *w){ v4 o = { 0, 0, 0, 0 }; for (i k = 0; k < 4; k++) if (w[k] > 0){ const Turn *T = J + j[k]; o += (T->a * p[0] + T->b * p[1] + T->c * p[2] + T->t) * w[k]; } return o; }
@@ -91,8 +94,8 @@ static i between(const Live *L, const Cloth *C, i a, i b){
   if (q < 0) return 1; const f h = dot(x - (at(C->x + a * 3) + at(C->x + b * 3)) * .5f, at(C->m0 + q * 3)); return h > .003f ? -1 : h < -.003f ? 1 : 0;
 }
 static void meets(const Live *L, Cloth *C, i *from, v4 *p, i turn){
-  const f near2 = L->beside * L->beside, *X = C->x; i m = 0; Boxes B = boxes(X, C->n, L->top, .045f, from, p);
-  for (i a = turn; a < L->under; a += 8){ if (C->leash[a] == 0) continue; const v4 x = at(X + a * 3); f best[8]; i on[8]; for (i r = 0; r < L->tops; r++){ best[r] = .002f; on[r] = -1; } ROUND(B, x, { const f d = far2(x, y); if (d < .002f){ const i b = (i)y[3], r = b & 7; if (d < best[r]){ best[r] = d; on[r] = b >> 3; } } }) for (i r = 0; r < L->tops; r++) if (on[r] >= 0) C->c[(r * L->under + a) * 3 + 1] = on[r]; }
+  const f near2 = L->beside * L->beside, *X = C->x; i m = 0; Boxes B; if (L->tops) B = boxes(X, C->n, L->top, .045f, from, p);
+  if (L->tops) for (i a = turn; a < L->under; a += 8){ if (C->leash[a] == 0) continue; const v4 x = at(X + a * 3); f best[8]; i on[8]; for (i r = 0; r < L->tops; r++){ best[r] = .002f; on[r] = -1; } ROUND(B, x, { const f d = far2(x, y); if (d < .002f){ const i b = (i)y[3], r = b & 7; if (d < best[r]){ best[r] = d; on[r] = b >> 3; } } }) for (i r = 0; r < L->tops; r++) if (on[r] >= 0) C->c[(r * L->under + a) * 3 + 1] = on[r]; }
   for (i r = 0; r < L->tops; r++){ i *c = C->c + r * L->under * 3; for (i a = 0; a < L->under; a++){
     if ((a & 7) == turn || C->leash[a] == 0) continue; const v4 x = at(X + a * 3); i b = c[a * 3 + 1], seen = b; f d = far2(x, at(X + b * 3));
     for (i j = C->va[a]; j < C->va[a + 1]; j++){ const i q = c[C->vn[j] * 3 + 1]; if (q == seen) continue; seen = q; const f e = far2(x, at(X + q * 3)); if (e < d){ d = e; b = q; } }
@@ -102,7 +105,7 @@ static void meets(const Live *L, Cloth *C, i *from, v4 *p, i turn){
   for (i a = 0; a < C->n; a++){
     const i mine = L->own[a]; if (mine <= 0) continue; const v4 x = at(C->x + a * 3), P = at(L->p0 + a * 3), M = at(L->n0 + a * 3);
     ROUND(B, x, { const i q = (i)y[3], b = q >> 3, his = q & 7; if (m >= L->most || (his > 0 && b <= a) || far2(x, y) >= near2) continue; const v4 D = P - at(L->p0 + b * 3); const f d2 = dot(D, D); if (d2 <= .0025f || dot(at(C->m + a * 3), at(C->m + b * 3)) > .2f) continue; i way = 0;
-      if (his == mine){ const v4 N = at(L->n0 + b * 3); const f s = dot(M, N); if (s < -.2f && dot(D, unit(N - M)) < -.3f * SQRT(d2)) way = -1; else if (s <= .2f) continue; } if (!way && !(way = between(L, C, a, b))) continue; i *o = C->s + m * 3; o[0] = a; o[1] = b; o[2] = way; m++; })
+      if (his == mine){ const v4 N = at(L->n0 + b * 3); const f s = dot(M, N); if (s < -.2f && dot(D, unit(N - M)) < -.3f * SQRT(d2)) way = -1; else if (s <= .2f) continue; } if (!way && his != mine && L->apart) way = 1; if (!way && !(way = between(L, C, a, b))) continue; i *o = C->s + m * 3; o[0] = a; o[1] = b; o[2] = way; m++; })
   }
   C->ns = m;
 }
@@ -119,7 +122,7 @@ void frame(Cloth *C, Live *L, f dt, i subs){
   for (i k = 0; k < L->nst; k++){ const i *q = L->st + k * 3; const v4 A = S[q[0]], c = cross(S[q[1]] - A, S[q[2]] - A); N[q[0]] += c; N[q[1]] += c; N[q[2]] += c; } for (i k = 0; k < L->ns; k++) N[k] = unit(N[k]);
   for (i b = 0; b < C->nq; b++){ put(C->q1 + b * 3, S[L->at[b]]); put(C->m1 + b * 3, N[L->at[b]]); }
   /* where he would carry the cloth */
-  for (i k = 0; k < C->n; k++) if (C->leash[k] >= 0) put(C->h1 + k * 3, carried(J, L->hp + k * 3, L->hj + k * 4, L->hw + k * 4)); lap(L, J, C->h1, G, G + m, G + 2 * m);
+  for (i k = 0; k < C->n; k++) if (C->leash[k] >= 0) put(C->h1 + k * 3, carried(J, L->hp + k * 3, L->hj + k * 4, L->hw + k * 4)); if (L->nl) lap(L, J, C->h1, G, G + m, G + 2 * m);
   if (!begun){ for (i b = 0; b < C->nq * 3; b++){ C->q0[b] = C->q1[b]; C->m0[b] = C->m1[b]; } for (i k = 0; k < C->n * 3; k++) C->h0[k] = C->h1[k]; }
   { v4 *p = (v4 *)(((intptr_t)(grid + 32769) + 15) & ~(intptr_t)15); const i turn = (i)now[11] & 7; now[11] = turn + 1; touches(L, C, grid, p, turn); meets(L, C, grid, p, turn); }
   /* the cloth is worked out as seen from his hips, and feels their pushes: all of them while he moves as a man does, and never more than so much of the game's wildest moves */
@@ -152,8 +155,8 @@ static void press(const Live *L, v4 *F, const v4 *N, i a, i b){
   }
 }
 static inline void face(const v4 *X, v4 *N, const i *q, i nq){ for (i k = 0; k < nq; k++, q += 4){ const v4 m = cross(X[q[2]] - X[q[0]], X[q[3]] - X[q[1]]); N[q[0]] += m; N[q[1]] += m; N[q[2]] += m; N[q[3]] += m; } }
-/* what is drawn: the net rounded, the shade in its folds, the collar and the stitches on it, and the inside of the cloth */
-void draw(const Cloth *C, const Live *L){
+/* what is drawn: the net rounded, the shade in its folds, the collar and the stitches on it; give(): and the inside of the cloth */
+void shape(const Cloth *C, const Live *L){
   const i nd = L->nd, all = nd + L->nw; v4 *F = (v4 *)L->space, *N = F + all, *q = N + all, *r = q + all; f *s = (f *)(r + all); const v4 *Z = (v4 *)C->room; v4 *X = r + all + (all + 3) / 4;
   for (i k = 0; k < C->n; k++){ const v4 x = Z[k], m = at(C->m + k * 3); v4 o = x; const i a = C->va[k], b = C->va[k + 1]; for (i j = a; j < b; j++) o += Z[C->vn[j]]; const f d = dot(o * (1.f / (b - a + 1)) - x, m); X[k] = x + m * (d * ease(ABS(d), L->spike[0], L->spike[1])); }      /* (a point that stands out alone, further than a fold of this cloth can, goes back to its neighbours) */
   for (i k = 0; k < nd; k++){ v4 o = { 0, 0, 0, 0 }; for (i j = L->mf[k]; j < L->mf[k + 1]; j++) o += X[L->mi[j]] * L->mw[j]; F[k] = o; N[k] = (v4){ 0, 0, 0, 0 }; }
@@ -166,6 +169,20 @@ void draw(const Cloth *C, const Live *L){
   for (i k = 0; k < L->nw1; k++) sew(L, F, N, s, k); press(L, F, N, L->nu1, L->nu);
   for (i k = nd; k < nd + L->nw1; k++) N[k] = (v4){ 0, 0, 0, 0 }; for (i k = 0; k < L->nwq; k++){ const i *c = L->wq + k * 4; const v4 m = cross(F[c[2]] - F[c[0]], F[c[3]] - F[c[1]]); N[c[0]] += m; N[c[1]] += m; N[c[2]] += m; N[c[3]] += m; } for (i k = nd; k < nd + L->nw1; k++) N[k] = unit(N[k]);
   for (i k = L->nw1; k < L->nw; k++) sew(L, F, N, s, k);
+}
+/* another cloth is worn over this one (both shaped): what lies beneath that is pressed in under it, and beside its edge it is no higher than cloth can rise from there */
+void tuck(const Live *L, const Live *O){
+  v4 *F = (v4 *)L->space; const v4 *G = (v4 *)O->space, *N = G + O->nd + O->nw; const f gap = O->tuck_[0], far = O->tuck_[2] * O->tuck_[2];
+  for (i k = 0; k < O->nt; k++){
+    const i c = O->tw[k] >> 3, whose = O->tw[k] & 7; f l2; i b = O->tb[c]; if (c < L->nd){ const i a = L->da[c], e = L->da[c + 1]; if (e > a){ const i q = O->tb[L->dn[a + (k + (i)L->now[11]) % (e - a)]]; if (q >= 0 && far2(F[c], G[q]) < far2(F[c], G[b])) b = q; } }      /* (or by where a neighbour is, if that is nearer) */
+    b = O->tb[c] = walk(F[c], G, b, O->da, O->dn, 24, &l2); if (l2 > far) continue; const i m = O->rm[b], his = m >> 1; if (his && whose && his != whose) continue; const v4 D = F[c] - G[b], n = N[b]; f top = -gap;
+    if (m & 1){ v4 q = { 0, 0, 0, 0 }; for (i j = O->da[b]; j < O->da[b + 1]; j++) q += G[O->dn[j]] - G[b]; const f out = -dot(D, unit(q - n * dot(q, n))); if (out > 0) top += O->tuck_[1] * out; }
+    const f h = dot(D, n); if (h > top) F[c] -= n * (h - top);
+  }
+}
+/* what was shaped goes to who draws it */
+void give(const Cloth *C, const Live *L){
+  const i nd = L->nd, all = nd + L->nw; v4 *F = (v4 *)L->space, *N = F + all, *q = N + all; const f *s = (f *)(q + 2 * all);
   if (L->skin){      /* (his joints' turns taken off again: whoever draws it puts on those he has by then) */
     Turn *J = (Turn *)q; turns(L, J); const f to = L->to[0];
     for (i a = 0; a < all; a++){
@@ -177,3 +194,4 @@ void draw(const Cloth *C, const Live *L){
   }
   for (i k = 0; k < L->nv; k++){ const i a = L->vs[k]; const f in = L->vt[k], c = s[a] * L->vk[k], w = s[a] < 1 ? s[a] : 1; const v4 n = N[a], p = F[a] - n * in, m = in > 0 ? -n : n; f *P = L->vp + k * 3, *M = L->vn + k * 3; if (L->to[0] > 0){ P[0] = (p[0] - L->to[1]) * L->to[0]; P[1] = (p[2] - L->to[3]) * L->to[0]; P[2] = (L->to[2] - p[1]) * L->to[0]; M[0] = m[0]; M[1] = m[2]; M[2] = -m[1]; } else { put(P, p); put(M, m); } f *o = L->vc + k * 3; o[0] = c; o[1] = c * (1 - .35f * (1 - w)); o[2] = c * (1 - .9f * (1 - w)); }      /* (the shade in a fold is a little warmer than the cloth) */
 }
+void draw(const Cloth *C, const Live *L){ shape(C, L); give(C, L); }

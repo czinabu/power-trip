@@ -37,11 +37,11 @@ def form(r, P, T, g, J, up, cell=.010):
     if up: q = hood(Q); F.of['hood'] = q.reshape(F.n).astype('f4'); d = blend(d, q, .06)
     V = d.reshape(F.n); return F, gaussian_filter(V, 1.2)
 # the hood when it is up: rounds one above the other, from his shoulders to over his crown: height, half its width, how far ahead of and behind the upright through his ears (y = 0)
-HOOD = np.array([(1.46, .170, .150, .170), (1.52, .150, .130, .160), (1.58, .128, .125, .150), (1.64, .118, .130, .140), (1.70, .114, .145, .134), (1.76, .110, .158, .128), (1.81, .100, .160, .116), (1.845, .080, .152, .092), (1.868, .050, .130, .055), (1.880, .020, .100, .020)])
+HOOD = np.array([(1.46, .185, .150, .185), (1.52, .174, .132, .182), (1.58, .154, .128, .176), (1.64, .140, .134, .166), (1.70, .131, .150, .156), (1.76, .122, .164, .143), (1.81, .107, .167, .124), (1.845, .084, .158, .096), (1.868, .052, .134, .056), (1.880, .020, .100, .020)])
 def hood(Q):
     x, y, z = Q.T; w, f, b = [np.interp(z, HOOD[:, 0], HOOD[:, k]) for k in (1, 2, 3)]; m = (b - f) / 2; h = (b + f) / 2; q = np.sqrt((x / w) ** 2 + ((y - m) / h) ** 2); return np.maximum((q - 1) * np.minimum(w, h), np.maximum(z - HOOD[-1, 0], HOOD[0, 0] - z))
 # where the hood's edge runs beside his face: how far ahead it reaches, by height
-BRIM = ([1.50, 1.56, 1.62, 1.68, 1.75, 1.82, 1.90], [-.060, -.070, -.075, -.085, -.110, -.140, -.150])
+BRIM = ([1.50, 1.56, 1.62, 1.68, 1.75, 1.82, 1.90], [-.066, -.078, -.086, -.097, -.122, -.150, -.160])
 def opening(P, up):
     """above nothing: the opening, where there is no cloth"""
     x, y, z = P.T; f = np.where(y < .0, np.interp(z, *GAP) - np.abs(x), -1.)
@@ -72,7 +72,7 @@ class Dressed(Body):
         s.at, s.pT, s.edge, s.reg = map(np.concatenate, (s.at, s.pT, s.edge, s.reg)); s.start, s.list = lists(np.r_[s.pT[:, [0, 1]], s.pT[:, [1, 2]], s.pT[:, [2, 0]]], n); s.n = n
 def sides(F, P):
     """how far each point is of a sleeve (his left, his right), and of the hood"""
-    d = {k: F.read(v, P) for k, v in F.of.items()}; l, r_ = [smoothstep(d['trunk'] - d[S_], -.015, .055) * (P[:, 0] * m > .08) for S_, m in (('.L', 1), ('.R', -1))]; return l, r_, (smoothstep(d['trunk'] - d['hood'], -.01, .05) * (P[:, 2] > 1.5) if 'hood' in d else 0 * l)
+    d = {k: F.read(v, P) for k, v in F.of.items()}; x, _, z = P.T; hd = smoothstep(z - np.interp(np.abs(x), [0, .08, .13], [1.525, 1.545, 1.582]), 0, .05) * (np.abs(x) < .2) if 'hood' in d else 0 * z; l, r_ = [smoothstep(d['trunk'] - d[S_], -.015, .055) * smoothstep(x * m, .12, .21) * (1 - hd) for S_, m in (('.L', 1), ('.R', -1))]; return l, r_, hd
 def carried(r, P, body, J, l, rr):
     """whose joints carry each point of the robe (as it was cut, pose J): above the belt his skin's round about it, a sleeve its arm's and never the hand's, and below it his hips"""
     W, g = body.skin[2], body.g; Q = skin_to(body.O, W, *J); names = r.names; V = W.copy()
@@ -82,14 +82,18 @@ def carried(r, P, body, J, l, rr):
     out = np.zeros((len(P), W.shape[1]))
     for m, w in (((g[:, 0] + g[:, 5]) > .5, 1 - l - rr), (g[:, 1] > .4, l), (g[:, 2] > .4, rr)): i = np.flatnonzero(m); k = np.flatnonzero(w > 0); out[k] += tied(P[k], (Q[i], None, V[i]), soft=.035) * w[k][:, None]
     k = (smoothstep(P[:, 2], 1.16, 1.0) * (1 - l - rr))[:, None]; hips = np.zeros(W.shape[1]); hips[names.index('hips')] = 1; out = out * (1 - k) + hips * k; return out / out.sum(1, keepdims=True)
-REST = np.array([(-.185, .02), (-.16, .02), (-.13, .022), (-.105, .03), (-.085, .048), (-.05, .066), (0, .072), (.05, .066), (.085, .048), (.105, .03), (.13, .022), (.16, .02), (.185, .02)])          # where it rests on him: over his shoulders and round the back of his neck (x, y)
-def piece(r, F, P, Q, body, J, cloth=FELT, brace=(.10, .88, .78)):
-    """the robe as a net for solver.c. P: as it was cut (pose J)"""
+CROWN = np.array([0, -.055, 1.865])          # where a hood rests on his head
+REST = np.array([(-.21, .02), (-.185, .02), (-.16, .02), (-.13, .022), (-.105, .03), (-.085, .048), (-.05, .066), (0, .072), (.05, .066), (.085, .048), (.105, .03), (.13, .022), (.16, .02), (.185, .02), (.21, .02)])          # where it rests on him: over his shoulders and round the back of his neck (x, y)
+def piece(r, F, P, Q, body, J, cloth=FELT, brace=(.10, .88, .78), fallen=None):
+    """the robe as a net for solver.c. P: as it was cut (pose J); fallen: how it lies with the hood let down (modelling pose, let_down())"""
     n = len(P); l, rr, hd = sides(F, P); W = carried(r, P, body, J, l, rr); home = skin_to(P, W, *J, back=True); a = area(P, Q); arm = l + rr; z = P[:, 2]; ln = lambda E: np.linalg.norm(P[E[:, 1]] - P[E[:, 0]], axis=1); E1 = np.unique(np.sort(edges(Q), 1), axis=0); E2 = np.r_[Q[:, [0, 2]], Q[:, [1, 3]]]; B = bends(P, Q, None)
-    line = along2(REST, .01); m = np.flatnonzero((z > 1.40) & (z < 1.60) & (np.abs(P[:, 0]) < .23) & (np.abs(P[:, 1]) < .14)); near = [m[np.hypot(*(P[m, :2] - q).T) < .025] for q in line]; ridge = np.array([[*q, P[i, 2].max()] for q, i in zip(line, near) if len(i)]); d = cKDTree(ridge).query(P)[0]
-    leash = np.where(d < .014, 0, .002 + np.minimum(d, .10) * .10 + np.maximum(d - .10, 0) * .55); leash = np.minimum(leash, .10 + .06 * arm + np.maximum(1.08 - z, 0) * .9 * (1 - arm)); th = np.full((n, len(PARTS)), -1.); low = z < 1.14
+    line = along2(REST, .01); m = np.flatnonzero((z > 1.40) & (z < 1.60) & (np.abs(P[:, 0]) < .23) & (np.abs(P[:, 1]) < .14) & (hd < .5)); near = [m[np.hypot(*(P[m, :2] - q).T) < .025] for q in line]; ridge = np.array([[*q, P[i, 2].max()] for q, i in zip(line, near) if len(i)]); d = cKDTree(ridge).query(P)[0]; still = np.unique(cKDTree(np.where(hd[:, None] < .4, P, 9)).query(ridge)[1]); d[still] = 0          # (the points nearest that line are held)
+    leash = np.where(d < .010, 0, .002 + np.minimum(d, .10) * .10 + np.maximum(d - .10, 0) * .55); leash = np.minimum(leash, .10 + .06 * arm + np.maximum(1.08 - z, 0) * .9 * (1 - arm)); over = np.linalg.norm(P - CROWN, axis=1); leash = np.where(hd > 0, np.minimum(leash, leash * (1 - hd) + hd * np.clip(.008 + (over - .05) * .16, .008, .040)), leash)          # (a hood that is up lies on his crown and stays there: its sides fall as they like)
+    th = np.full((n, len(PARTS)), -1.); low = z < 1.14
     th[:, 0] = np.where(arm < .85, .006, -1); th[:, 5] = np.where(z > 1.45, .006, -1); th[:, 1] = np.where(l > .15, .006, -1); th[:, 2] = np.where(rr > .15, .006, -1); th[:, 3] = th[:, 4] = np.where(low & (arm < .5), .007, -1)
     from lap import struts; half = np.where(arm > .5, 3, 0); E3, L3 = struts(P, z < 9, half, far=brace[0], least=1.); m3 = arm[E3].mean(1); L3 = L3 * (brace[1] + (brace[2] - brace[1]) * m3)          # (heavy wool bends in wide rounds and does not crumple: two spots a hand's breadth apart never come nearer than so much of it)
+    if fallen is not None:          # (the hood lies on his back: it goes with his shoulders, not with his head, and keeps the folds it fell into)
+        m = hd > 0; g = body.g; t = (g[:, 0] > .5) & (g[:, 5] < .3); V = body.skin[2].copy(); names = r.names; up = names.index('head'); V[:, names.index('chest')] += V[:, up]; V[:, up] = 0; W2 = tied(fallen[m], (body.O[t], None, V[t]), soft=.06); W[m] = W[m] * (1 - hd[m, None]) + W2 * hd[m, None]; home[m] = fallen[m]; leash = np.where(m, np.clip(.004 + cKDTree(home[~m]).query(home)[0] * .10, .004, .016), leash); th[m, 5] = -1; th[m, 0] = -1; k = ~((hd[E3] > 0).any(1)); E3, L3 = E3[k], L3[k]
     own = np.where(l > .5, 1, np.where(rr > .5, 2, np.where(z < 1.36, 0, -1)))
-    return dict(name='robe', P=P, Q=Q, area=a, rho=cloth['rho'], stiff=cloth['stiff'], E=np.r_[E1, E2, E3], L=np.r_[ln(E1), ln(E2), L3], EA=np.r_[np.full(len(E1), cloth['thread']), np.full(len(E2), cloth['shear']), np.full(len(E3), 1e-4)], B=B, BL=np.c_[ln(B[:, :2]), ln(B[:, 1:])], home=home, leash=leash, W=W, thick=th, own=own, sleeve=arm > .5, arm=arm, hood=hd)
+    return dict(name='robe', P=P, Q=Q, area=a, rho=cloth['rho'], stiff=cloth['stiff'], E=np.r_[E1, E2, E3], L=np.r_[ln(E1), ln(E2), L3], EA=np.r_[np.full(len(E1), cloth['thread']), np.full(len(E2), cloth['shear']), np.full(len(E3), 1e-4)], B=B, BL=np.c_[ln(B[:, :2]), ln(B[:, 1:])], home=home, leash=leash, W=W, thick=th, own=own, sleeve=arm > .5, arm=arm, hood=hd, firm=np.where((hd > 0) & (fallen is not None), .5, 1.))
 def along2(C, step): a = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; t = np.arange(0, a[-1], step); return np.stack([np.interp(t, a, C[:, k]) for k in range(2)], 1)

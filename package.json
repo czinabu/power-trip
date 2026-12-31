@@ -59,6 +59,7 @@
     "smoke:keeper": "node tools/smoke/keeper.mjs",
     "smoke:thirtieth-night": "node tools/smoke/thirtieth-night.mjs",
     "smoke:whoever-stays": "node tools/smoke/whoever-stays.mjs",
+    "smoke:black-ships": "node tools/smoke/black-ships.mjs",
     "smoke:vaels-night": "node tools/smoke/vaels-night.mjs",
     "smoke:empires-count": "node tools/smoke/empires-count.mjs",
     "smoke:quiet-house": "node tools/smoke/quiet-house.mjs",

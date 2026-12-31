@@ -16,9 +16,27 @@ export const BEHIND = {
     far:  { up: 0.46, out: 0.32, blade: [-0.14, 0.05, -0.99] },
     over: { up: 0.62, out: 0.1,  blade: [-0.05, -0.12, -0.99] },
   },
+  // (both hands on the hilt: by the shoulder with the elbows down, as a batter holds it, where the second arm reaches it under the chin)
+  two: {
+    near: { up: 0.58, out: 0.2,  blade: [0.03, 0.02, -1] },
+    far:  { up: 0.66, out: 0.17, blade: [-0.1, 0.15, -0.98] },
+    over: { up: 0.87, out: 0.05, blade: [0.02, -0.1, -0.99] },
+  },
+  // (one hand on it: up by the ear with the elbow hanging, the blade laid over the shoulder)
+  one: {
+    near: { up: 0.5,  out: 0.4,  blade: [0.12, 0.12, -0.98] },
+    far:  { up: 0.46, out: 0.13, blade: [-0.32, 0.26, -0.91] },
+    over: { up: 0.64, out: 0.19, blade: [0.05, 0.02, -1] },
+  },
+  // (the saber staff, laid back over the shoulder with the far blade slanting down in front of him: any flatter and it is in him, any steeper and it is in the floor)
+  staff: {
+    near: { up: 0.5, out: 0.22, blade: [0.44, 0.59, -0.68] },
+    far:  { up: 0.5, out: 0.3, blade: [-0.39, 0.62, -0.68] },
+    over: { up: 0.62, out: 0.1,  blade: [-0.05, -0.12, -0.99] },
+  },
   reverse: {
-    near: { up: 0.48, out: 0.42, blade: [0.1, 0.02, -0.99] },
-    far:  { up: 0.5,  out: 0.24, blade: [-0.2, 0.12, -0.97] },
-    over: { up: 0.68, out: 0.28, blade: [-0.2, 0.3, -0.93] },
+    near: { up: 0.51, out: 0.47, blade: [0.32, 0.02, -0.95] },
+    far:  { up: 0.62, out: 0.29, blade: [-0.59, -0.5, -0.63] },   // (held in reverse it can only hang there, down behind that shoulder)
+    over: { up: 0.71, out: 0.38, blade: [0.1, 0.15, -0.98] },
   },
 };

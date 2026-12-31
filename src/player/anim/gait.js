@@ -14,6 +14,7 @@ import { groundAt, STEP_UP } from '../../world/collision.js';
 import { strideAt, strideFoot, strideBody } from './stride.js';
 import { strideName } from './runs.js';
 import { footDust } from '../../fx/footdust.js';
+import { strideOn } from './cut-stride.js';
 
 const TAU = Math.PI * 2, LEG = DIM.thigh + DIM.shin;
 const _inv = new THREE.Matrix4(), _hinv = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Vector3(), _h = new THREE.Vector3();
@@ -33,8 +34,9 @@ export function floorAt(x, z, i){
 }
 
 /* Advance the stride clock and acceleration estimate. `speed` is ground speed (m/s). Returns the gait state the
-   pose needs this frame; player.runPhase follows the clock so the arm pump and run twist stay in step. */
-export function advanceGait(dt, speed, style){
+   pose needs this frame; player.runPhase follows the clock so the arm pump and run twist stay in step. `cut` = a Jedi's cut
+   thrown on the run (anim/cut-stride.js runningCut): then a foot comes down as the blade lands. */
+export function advanceGait(dt, speed, style, cut = null){
   const g = player._gait || (player._gait = { cyc: 0, step: GAIT.step[0], ax: 0, az: 0, pvx: 0, pvz: 0, inT: 0 });
   // acceleration of the steering velocity (impulses like dashes are excluded: the flips own those)
   if (dt > 0){
@@ -55,9 +57,9 @@ export function advanceGait(dt, speed, style){
   const mc = strideAt(strideName(), g.shape, player.walking), W = player._weight, rev = W ? W.rev : 0;
   // (going backwards or crossing over sideways the steps are shorter and quicker)
   const stepWant = mc.stride / 2 * (style.amp || 1) * (1 - GAIT.backStep * rev) * (1 - GAIT.sideStep * (g.side || 0));
-  g.step += (stepWant - g.step) * Math.min(1, dt * 6);   // eased, so a speed change doesn't jolt the foot targets, and the first steps off the mark are short
+  g.step += (stepWant - g.step) * Math.min(1, dt * (cut ? 20 : 6));   // eased, so a speed change doesn't jolt the foot targets, and the first steps off the mark are short
   g.step = Math.max(g.step, speed / GAIT.cadence);       // ...but never a blur of feet
-  g.cyc += speed * dt / (2 * g.step);                   // one cycle = two steps
+  g.cyc += cut ? strideOn(g, cut, speed, dt) : speed * dt / (2 * g.step);                   // one cycle = two steps
   g.dt = dt;
   g.mc = mc;
   g.dutyF = mc.duty;
@@ -187,7 +189,7 @@ export function releaseGait(g){ if (g) g.locks = g.paths = g.carry = g.offs = nu
    stride snapped the knee locked in one frame and unlocked in the next. The last LEG_SOFT of the reach is eased onto
    instead: the leg nears straight and never locks (the heel gives the centimetre back). */
 const LEG_SOFT = 0.045;
-function softReach(d, L){
+export function softReach(d, L){
   const from = L - LEG_SOFT;
   return d <= from ? d : L - LEG_SOFT * Math.exp(-(d - from) / LEG_SOFT);
 }

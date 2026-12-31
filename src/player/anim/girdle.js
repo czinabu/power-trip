@@ -16,11 +16,13 @@ export const GIRDLE = { fwd: 0.085, in: 0.05, up: 0.05, rate: 26 };   // how far
 const _g = new THREE.Vector3();
 const sideOf = A => A.sh.position.x < 0 ? -1 : 1;
 
+// where the shoulder of side s (1 the weapon arm's) stands once it has gone with the hand
+export function shoulderFor(s, hand, out){
+  const x = hand.x * s, over = 1 - ss(x, -0.3, 0.2), lift = ss(hand.y, 0.3, 0.75);
+  return out.set((DIM.shX - GIRDLE.in * over - 0.02 * lift) * s, DIM.shY + GIRDLE.up * lift, GIRDLE.fwd * over);
+}
 export function girdle(A, hand, dt){
-  const s = sideOf(A), x = hand.x * s;
-  const over = 1 - ss(x, -0.3, 0.2), lift = ss(hand.y, 0.3, 0.75);
-  _g.set((DIM.shX - GIRDLE.in * over - 0.02 * lift) * s, DIM.shY + GIRDLE.up * lift, GIRDLE.fwd * over);
-  A.sh.position.lerp(_g, 1 - Math.exp(-GIRDLE.rate * dt));
+  A.sh.position.lerp(shoulderFor(sideOf(A), hand, _g), 1 - Math.exp(-GIRDLE.rate * dt));
 }
 export function girdleRest(R, dt){
   for (const A of [R.armL, R.armR]){

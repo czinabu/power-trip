@@ -33,6 +33,7 @@ import { updateThrown } from './thrown.js';
 import { finisherRail } from './jedi/finisher.js';
 import { FINISHER } from '../data/finishers.js';
 import { strikeAt } from '../data/poses.js';
+import { driveSpan } from '../data/cut-feet.js';
 import { rideStep } from './ride.js';
 import { netPace } from './netted.js';
 import { leapStart, leapPrice, leapSpent, leapGravity, updateLeap } from './jedi/leap.js';
@@ -179,7 +180,8 @@ export function updateMovement(dt, pp, st, f, r){
   const sw = player.atkT > 0 && player.swing, tr = sw && sw.travel;
   if (tr){
     if (tr.rail) finisherRail(sw);
-    const T0 = tr.rail ? 0 : MOVE.cutTravel[0], T1 = tr.rail ? strikeAt(sw) * FINISHER.rail.by : MOVE.cutTravel[1];   // (a finisher's step is done as its blade arrives)
+    // (a Jedi's goes by his strike, and most of it is done as the blade lands, for the front foot to come down under him: data/cut-feet.js. A finisher's is done as its blade arrives)
+    const at = strikeAt(sw), D = !isGunner() && sw.anim ? driveSpan(sw, at) : MOVE.cutTravel, T0 = tr.rail ? 0 : D[0], T1 = tr.rail ? at * FINISHER.rail.by : D[1];
     const k = clamp((sw.t / sw.dur - T0) / (T1 - T0), 0, 1);
     const f = k * k * (3 - 2 * k), df = f - tr.done;
     tr.done = f;

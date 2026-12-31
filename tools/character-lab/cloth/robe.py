@@ -142,7 +142,7 @@ def piece(r, F, P, Q, body, J, cloth=FELT, brace=(.10, .88, .78), tie=(.06, 1.2,
 def along3(C, step): a = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; t = np.arange(0, a[-1], step); return np.stack([np.interp(t, a, C[:, k]) for k in range(3)], 1)
 def along2(C, step): a = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; t = np.arange(0, a[-1], step); return np.stack([np.interp(t, a, C[:, k]) for k in range(2)], 1)
 def made(BODY, OVER, to, *more):
-    import pickle; garment.REGIONS = PARTS; up = 'alone' if 'alone' in more else 'up' in more; squares = next((int(q) for q in more if q.isdigit()), 1250 if up == 'alone' else 3900 if up else 4200)
+    import pickle; garment.REGIONS = PARTS; up = 'alone' if 'alone' in more else 'up' in more; squares = next((int(q) for q in more if q.isdigit()), 1250 if up == 'alone' else 3900 if up else 3000)
     body = Dressed(BODY, OVER); J = armsout(body.r, *(MANTLE['arms'] if up == 'alone' else ())); F, V, A, B = cut(body.r, skin_to(body.O, body.skin[2], *J), body.skin[1], body.g, J, up); X, Q = woven(A, B, squares, up)
     pickle.dump(dict(F=F, V=V, A=A, B=B, X=X, Q=Q, body=body, J=J), open(to, 'wb')); print(len(X), 'points', len(Q), 'squares')
 if __name__ == '__main__': import robe; robe.made(*sys.argv[1:])          # (by its own name, or nobody else can read what it wrote)

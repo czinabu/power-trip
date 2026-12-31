@@ -29,6 +29,7 @@ typedef struct {
   i nt; i *tw, *tb, *rm; f tuck_[3];         /* worn over other clothes (tuck): which of their drawn points may lie beneath this one, eight times the point and whose it is (0: anyone's, 1, 2 the arms', 3 the trunk's); the drawn point of this one
                                                 each of theirs was last by (one to each of their drawn points); of this one's drawn points: twice whose it is, and 1 for its edge; how far beneath, how steeply cloth rises beside the edge, how near counts */
   i apart;                                   /* 1: a sleeve and the rest only ever meet with their outsides (a wide robe) */
+  i no; f *ox, *om;                          /* worn beneath another cloth: that one's points and facings (its x and m), and how many. They are the last so many of the solver's places, as patches of their own that face in: what lies beneath does not come out through it. (That one goes first in every frame) */
 } Live;
 typedef struct { v4 a, b, c, t; } Turn;
 static inline v4 carried(const Turn *J, const f *p, const i *j, const f *w){ v4 o = { 0, 0, 0, 0 }; for (i k = 0; k < 4; k++) if (w[k] > 0){ const Turn *T = J + j[k]; o += (T->a * p[0] + T->b * p[1] + T->c * p[2] + T->t) * w[k]; } return o; }
@@ -68,19 +69,21 @@ static Boxes boxes(const f *x, i n, const i *kind, f wide, i *from, v4 *p){     
 /* the nearest place on each part of him for every point of the cloth, as the frame begins. One point in eight looks all round it; the rest go on from where they were, or from
    where a neighbour is if that is nearer: so what one has found is soon known to all. (Each going on from its own last place alone, a sleeve loses his arm in a fast swing, and sinks into it) */
 static inline v4 at4(const f *a){ v4 o; __builtin_memcpy(&o, a, 16); return o; }
+/* a wide garment's point that has got into him at one place: another place, from which it would come out on his far side */
+static inline i beyond(const Cloth *C, v4 x, i b, i c){ if (!(C->wide > 0)) return 0; const v4 M = at(C->m0 + b * 3), D = x - at(C->q0 + b * 3); const f h = dot(D, M); return h < 0 && dot(D, D) - h * h < .0016f && dot(M, at(C->m0 + c * 3)) < .3f && dot(x - at(C->q0 + c * 3), at(C->m0 + c * 3)) < 0; }
 static void touches(const Live *L, Cloth *C, i *from, v4 *p, i turn){
   const i nr = C->nr; const Boxes B = boxes(C->q0, C->nq, L->reg, .04f, from, p); const f *Q = C->q0;
   for (i k = turn; k < C->n; k += 8){
     if (C->leash[k] == 0 || C->w[k] == 0) continue; const v4 x = at(C->x + k * 3); f best[8]; i on[8]; for (i r = 0; r < nr; r++){ best[r] = .0016f; on[r] = -1; }
     ROUND(B, x, { const f d = far2(x, y); if (d < .0016f){ const i b = (i)y[3], r = b & 7; if (d < best[r]){ best[r] = d; on[r] = b >> 3; } } })
-    for (i r = 0; r < nr; r++){ i *o = C->near + k * nr + r; if (*o >= 0 && on[r] >= 0) *o = on[r]; }      /* (further off than that, or deep inside him: the last one still says which way is out) */
+    for (i r = 0; r < nr; r++){ i *o = C->near + k * nr + r; if (*o >= 0 && on[r] >= 0 && !beyond(C, x, *o, on[r])) *o = on[r]; }      /* (further off than that, or deep inside him: the last one still says which way is out) */
   }
   for (i k = 0; k < C->n; k++){
     if ((k & 7) == turn || C->leash[k] == 0 || C->w[k] == 0) continue; const v4 x = at(C->x + k * 3);
     for (i r = 0; r < nr; r++){
       i *o = C->near + k * nr + r, b = *o; if (b < 0) continue; f d = far2(x, at4(Q + b * 3)); i seen = b;
-      for (i j = C->va[k]; j < C->va[k + 1]; j++){ const i c = C->near[C->vn[j] * nr + r]; if (c < 0 || c == seen) continue; seen = c; const f e = far2(x, at4(Q + c * 3)); if (e < d){ d = e; b = c; } }
-      if (d < .0225f) for (i go = 0; go < 6; go++){ i to = b; for (i j = C->qa[b]; j < C->qa[b + 1]; j++){ const i c = C->qn[j]; const f e = far2(x, at4(Q + c * 3)); if (e < d){ d = e; to = c; } } if (to == b) break; b = to; } *o = b;
+      for (i j = C->va[k]; j < C->va[k + 1]; j++){ const i c = C->near[C->vn[j] * nr + r]; if (c < 0 || c == seen) continue; seen = c; const f e = far2(x, at4(Q + c * 3)); if (e < d && !beyond(C, x, b, c)){ d = e; b = c; } }
+      if (d < (C->wide > 0 ? .16f : .0225f)) for (i go = 0; go < (C->wide > 0 ? 16 : 6); go++){ i to = b; for (i j = C->qa[b]; j < C->qa[b + 1]; j++){ const i c = C->qn[j]; const f e = far2(x, at4(Q + c * 3)); if (e < d && !beyond(C, x, b, c)){ d = e; to = c; } } if (to == b) break; b = to; } *o = b;
     }
   }
 }
@@ -120,7 +123,8 @@ void frame(Cloth *C, Live *L, f dt, i subs){
   /* his outside */
   for (i k = 0; k < L->ns; k++){ S[k] = carried(J, L->sp + k * 3, L->sj + k * 4, L->sw + k * 4); N[k] = (v4){ 0, 0, 0, 0 }; }
   for (i k = 0; k < L->nst; k++){ const i *q = L->st + k * 3; const v4 A = S[q[0]], c = cross(S[q[1]] - A, S[q[2]] - A); N[q[0]] += c; N[q[1]] += c; N[q[2]] += c; } for (i k = 0; k < L->ns; k++) N[k] = unit(N[k]);
-  for (i b = 0; b < C->nq; b++){ put(C->q1 + b * 3, S[L->at[b]]); put(C->m1 + b * 3, N[L->at[b]]); }
+  const i his = C->nq - L->no; for (i b = 0; b < his; b++){ put(C->q1 + b * 3, S[L->at[b]]); put(C->m1 + b * 3, N[L->at[b]]); } for (i k = 0; k < L->no; k++){ put(C->q1 + (his + k) * 3, at(L->ox + k * 3)); put(C->m1 + (his + k) * 3, -at(L->om + k * 3)); }
+  if (C->wide > 0){ const f *hx = L->jx + L->leg[0] * 3; const v4 go = begun ? at(hx) - at(now + 1) : at(hx) * 0; f most_[8] = { 0 }; if (begun) for (i b = 0; b < C->nq; b++){ const f q = far2(at(C->q1 + b * 3), at(C->q0 + b * 3) + go); const i r = L->reg[b]; if (q > most_[r]) most_[r] = q; } for (i r = 0; r < 8; r++) C->fast[r] = SQRT(most_[r]); }
   /* where he would carry the cloth */
   for (i k = 0; k < C->n; k++) if (C->leash[k] >= 0) put(C->h1 + k * 3, carried(J, L->hp + k * 3, L->hj + k * 4, L->hw + k * 4)); if (L->nl) lap(L, J, C->h1, G, G + m, G + 2 * m);
   if (!begun){ for (i b = 0; b < C->nq * 3; b++){ C->q0[b] = C->q1[b]; C->m0[b] = C->m1[b]; } for (i k = 0; k < C->n * 3; k++) C->h0[k] = C->h1[k]; }

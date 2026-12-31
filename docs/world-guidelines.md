@@ -286,6 +286,13 @@ A single frame that takes 60 ms is felt more than a whole fight that runs a litt
 - **Sounds are written by a thread of their own** (audio/writers.js, audio/writer-thread.js).
 - **What is slow the first time is practised.** Code runs several times slower until it has run a few times: the first swing and the first cut of a
   fight are rehearsed behind the loading screen (engine/rehearse.js).
+- **The game's records keep their shape.** The browser writes quick code for `player`, `G`, `shared` and `keys` as they stand, and throws it away, up
+  to a hundred functions at once, when one gets a field it never had. The build names every field from the start (tools/whole-state.mjs), so
+  `player.something = ` needs nothing from you. If you write one through another name (`T.leanFlare` in a function that is handed the player), name it
+  in src/state.js. Never `delete` a field of theirs: set it to `undefined` or `false`.
+- **Only numbers go in a vector**, never `undefined`, `true` or `null`: one slip slows every function that works with vectors for the rest of the game.
+- **No record of two fields that begins with `value`** and changes it later (`{ value: 0, more }`): the browser takes it for the step of a loop, and
+  its first change throws away all quick code with a loop over a list in it. Put another field first.
 
 To find a late frame, play with `?hitches` in the address: every one is written down with what it was doing, and F9 copies the list (engine/hitches.js).
 

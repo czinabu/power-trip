@@ -217,13 +217,3 @@ export function planArm(s, rev, pts, from, rest, loose, over = null){
   return out;
 }
 const STEPS = [0.5, 0.25, 0.12], TRY = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-
-/* a cut or two planned for nobody, behind the loader, so that the first real one isn't slow (engine/rehearse.js): a hilt round in front of the chest,
-   the blade over from the one side to the other, in either hand and either grip */
-export function practisePlans(times){
-  for (let n = 0; n < times; n++){
-    const s = n & 1 ? -1 : 1, S = V().set(0.288 * s, 0.32, 0), pts = Array.from({ length: 20 }, (_, i) => { const a = i / 19 * 3 + n * 0.3;
-      return { S, h: V().set(s * (0.08 + 0.26 * Math.cos(a)), 0.2 + 0.3 * Math.sin(a), 0.3), d: V().set(s * Math.cos(a) * 0.7, Math.sin(a), 0.45).normalize(), dt: i ? 0.019 : 0 }; });
-    planArm(s, (n & 3) === 2, pts, { e: V().set(0.1 * s, -0.29, 0.02), v: V(), u: V().set(0.3 * s, -0.9, -0.3).normalize(), roll: 0 }, V().set(0.8 * s, -0.55, -0.25), n & 1);
-  }
-}

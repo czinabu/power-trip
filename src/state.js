@@ -5,9 +5,18 @@ import * as THREE from 'three';
 import { CFG } from './data/config.js';
 import { V3 } from './utils.js';
 
+/* THE WHOLE SHAPE FROM THE START. The three records below (shared, G, the player's) are read all over the game, and the browser keeps
+   quick code for each function that reads one. It throws that code away, up to a hundred functions at once, whenever the record is given
+   a field it never had: the first jump, the first swing, the first hit taken, about once a second through a fight. Past a few hundred
+   such additions it also keeps the whole record in a slower form. So the build finds every field the source ever gives them and makes
+   them with all of them from the start, undefined until used (tools/whole-state.mjs writes it in place of the next line). A new field
+   needs nothing done: `player.name = ` is found by itself. One only ever written through another function's own name for the record
+   (T.leanFlare) can't be found, and is named in the record here. */
+const whole = (name, o) => o;
+
 /* Values that get REASSIGNED during play live here (ES module imports are read-only),
    so every file reads and writes them as shared.<name>. */
-export const shared = {
+export const shared = whole('shared', {
   AC: null,
   masterGain: null,
   // MASTER VOLUME — a single gain node every sound (sfx/hum/music) routes through, so one slider controls all of it.
@@ -37,12 +46,12 @@ export const shared = {
   askFirst: null,        // a chapter just won ends on a story choice, not asked yet: its id. Whatever else its close has to show waits for it (game/campaign.js askAtClose)
   lockFallback: false,   // pointer lock unavailable (e.g. embedded preview) — play with plain mouse-move look
   lockWorked: false,     // pointer lock has succeeded at least once, so a refusal is transient (Esc cooldown), not unsupported
-};
+});
 
 /* ============================================================
    GAME STATE
    ============================================================ */
-export const G = {
+export const G = whole('G', {
   mode: 'menu',          // the screen: menu | play | dead | victory, written only through setScreen (game/run-state.js SCREENS)
   paused: false,         // true while the pause/ESC overlay is up — freezes the whole sim
   photo: false,          // photo mode is up over the pause screen (ui/photo-mode.js)
@@ -125,7 +134,7 @@ export const G = {
   ngMuts: [],            // the NG+ chapter's (or a veteran side mission's) mutators, stacked on top of G.mut
   arenaRot: 0,           // which authored arena the survival run is currently on
   resumeRun: null,       // a loaded save's campaign run, waiting on the menu's CONTINUE CAMPAIGN (game/saves.js)
-};
+});
 /* THE HEROES. The Jedi fights with a blade; the Mandalorian and the clone trooper are GUNNERS: a floating reticle,
    blaster bolts, heat, aimed fire. Code that is about guns asks isGunner(); code that is the Mando's own kit (the
    jetpack, the darksaber, the flamethrower, the E boxing kit) asks isMando(). heroKey() picks a hero's entry from per-hero data
@@ -151,14 +160,21 @@ export const heroKey = (obj, h = G.hero) => obj ? (h === 'jedi' && obj.six !== u
 export let rockets = [], birds = [], detos = [], grapples = [];   // mando projectiles / hooks
 export const enemies = [], bolts = [], orbs = [], barrels = [], vents = [], rings = [], vfx = [], pillars = [], solids = [], hazardZones = [];
 
-export const keys = {};
+/* the keys held down, by name. Every key a hand rests on is here from the start, for the reason `whole` gives above */
+export const keys = {
+  a: false, b: false, c: false, d: false, e: false, f: false, g: false, h: false, i: false, j: false, k: false, l: false, m: false,
+  n: false, o: false, p: false, q: false, r: false, s: false, t: false, u: false, v: false, w: false, x: false, y: false, z: false,
+  0: false, 1: false, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false, 8: false, 9: false,
+  ' ': false, shift: false, control: false, alt: false, tab: false, escape: false, enter: false, backspace: false,
+  arrowup: false, arrowdown: false, arrowleft: false, arrowright: false,
+};
 
 /* ============================================================
    PLAYER
    ============================================================ */
 /* the player's state, fresh. One is `player`, the hero you play; player/stand-in.js makes more for the heroes the game
    plays itself (a hero-class squadmate), and runs the hero's own animation on them by swapping one in for a moment */
-const makePlayer = () => ({
+const makePlayer = () => whole('player', {
   group: new THREE.Group(),
   vis: null,                     // visual rig — flips/leans without moving the logic root
   hp: CFG.player.maxHp, force: CFG.player.maxForce,
@@ -193,9 +209,23 @@ const makePlayer = () => ({
   zoom: false, aiming: 0, recoilKick: 0,
   jet: 100, jetMax: 100, stabT: 0,   // dedicated jetpack FUEL (separate from ability Force); disruptor stab timer
   aimOff: { x: 0, y: 0 },            // screen-space crosshair drift (free-aim like BF2 / Helldivers)
+  // only ever written through another name for the record, so the build can't find them (see `whole`): the figure's parts and look, the
+  // glow of the side leaned to, the fists' glow, the blink and the face, and what a hero the game plays is told
+  cloth: undefined, hair: undefined, trooperParts: undefined, headBare: undefined, look: undefined, man: undefined, wearU: undefined,
+  auraU: undefined, auraVisor: undefined, leanFlare: undefined, leanSoot: undefined, leanClean: undefined, fistGlow: undefined,
+  _weight: undefined, blink: undefined, face: undefined, npc: undefined, lead: undefined, acting: undefined,
 });
 export const player = makePlayer();
 export const freshPlayerState = makePlayer;
+/* two heroes' records changed over, every field of both: how a hero the game plays itself is posed by the code that poses yours
+   (player/stand-in.js, four times a frame for each of them). The build writes the change-over out field by field, which is some thirty
+   times quicker than going by key; without a build, or once a record has a field the build never saw, it goes by key */
+export function tradeRecords(a, b){
+  const K = a.constructor;
+  if (K.trade){ let n = 0, m = 0; for (const k in a) n++; for (const k in b) m++; if (n === K.fields && m === K.fields) return K.trade(a, b); }
+  for (const k in a){ const v = a[k]; a[k] = b[k]; b[k] = v; }
+  for (const k in b) if (!(k in a)){ a[k] = b[k]; b[k] = undefined; }
+}
 
 /* THE BOSS ON THE FIELD, whichever kind he is: the old state-machine boss (shared.boss: the Iron Magistrate) or a final
    boss fought on a duellist's body (shared.finale: Darth Vexis, boss/finale.js). Anything that asks "is the boss fight

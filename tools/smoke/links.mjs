@@ -3,6 +3,7 @@
 // such a driver says every program takes 600 ms, and notes whoever would have had to wait for one. In a fight, something that was never drawn before must
 // be left out until its program is ready and then be drawn, with nobody held up; and when it comes back later its program must still be there.
 // And every body's bone numbers go to the card in the form Windows takes as it is (engine/bone-numbers.js), or each program is built twice there.
+// And the game's three big records have every field from the start (tools/whole-state.mjs), or the browser throws quick code away in mid-fight.
 //   npm run build && npm run smoke:links
 import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -57,6 +58,14 @@ try {
   // engine/bone-numbers.js: the hero and somebody of every build, in play
   await page.evaluate(() => { for (const k of ['grunt', 'brute', 'acolyte', 'duelist']) GAME.sandboxSpawn(k); }); await page.waitForFunction(() => GAME.enemies.length >= 4, null, poll); await page.waitForTimeout(3000);
   must(await page.evaluate(() => GAME.gfx.scene.getObjectByProperty('isSkinnedMesh', true) && !__driver.whole.size), 'no body gives the card whole numbers where a program asks for decimals');
+  // the records: a swing, a leap, a Push and a hit taken give them no field they didn't have
+  const had = await page.evaluate(() => (window.__had = Object.fromEntries(['player', 'G', 'shared'].map(n => [n, new Set(Object.keys(GAME[n]))])), __had.player.size));
+  must(had > 400, `the hero's record has all its fields from the start (${had})`);
+  for (const k of ['w', ' ', 'q']) await page.keyboard.press(k, { delay: 300 });
+  for (let i = 0; i < 3; i++){ await page.mouse.click(240, 135); await page.waitForTimeout(400); }
+  await page.evaluate(() => { const e = GAME.enemies[0]; GAME.hurtPlayer(5, e ? e.group.position : null); }); await page.waitForTimeout(3000);
+  const more = await page.evaluate(() => Object.entries(__had).flatMap(([n, s]) => Object.keys(GAME[n]).filter(k => !s.has(k)).map(k => n + '.' + k)));
+  must(more.length < 4, 'and play adds none' + (more.length ? ` but ${more.join(', ')}: name what only ever gets written through another name for the record in src/state.js` : ''));
   if (errors.length) throw new Error('page errors: ' + errors.join(' / '));
   ok = true;
 } catch (e){ console.log('FAIL links\n' + (e.stack || e)); }

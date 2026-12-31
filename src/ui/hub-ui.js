@@ -5,13 +5,13 @@
 // the training grounds, the sandbox and survival, the Archives the codex, your profile and the mission records, the Saber
 // Forge the saber builder and the customizer.
 
-import { G, shared, isGunner } from '../state.js';
+import { G, shared, isGunner, asSix } from '../state.js';
 import { renderer } from '../engine/renderer.js';
 import { audioInit, S } from '../audio/sfx.js';
 import { setStationOpener, setWayOut, goWing, hubWing, curHub, runLabel } from '../game/hub.js';
 import { hubLaunch, hubLaunchZone, hubToMenu, hubOpenPanel, survivalUnlocked, joinHostRun, goTemple, setHubPanelCloser, overlay } from './menus.js';
 import { sandboxUnlocked } from '../game/sandbox.js';
-import { canResume, gateRun, gateNext, savedChapter } from '../game/saved-runs.js';
+import { canResume, gateRun, gateNext, savedChapter, sixSaved, sixOver } from '../game/saved-runs.js';
 import { titled } from '../game/campaign.js';
 import { gateOpen } from '../game/gate.js';
 import { RAIDS, MODS, raidMods, raidIdFor, today, nextRotationIn, raidsOpen } from '../data/raids.js';
@@ -29,7 +29,7 @@ import { openCodex as openForms, formsOpen } from './forms-ui.js';
 import { net, on, send } from '../net/session.js';
 import { showBanner } from './banners.js';
 import { coopRun } from '../net/run.js';
-import { partnerWorlds } from '../net/partner.js';
+import { partnerWorlds, partnerSix } from '../net/partner.js';
 import { hubLocal } from '../data/temple-link.js';
 import { savedName } from '../net/names.js';
 import { SIDE_QUESTS, SIDE_PREFIX, SIDE_BY_ID } from '../data/side-quests.js';
@@ -122,6 +122,11 @@ const campaignFresh = () => { if (canResume()) return false; const p = profileOf
 const campaignButton = (title = 'THE CAMPAIGN', cont = 'CONTINUE THE CAMPAIGN') => B(canResume() ? cont : title,
   canResume() ? 'Pick your story up where you left it' : campaignFresh() ? 'Start here' : '13 chapters, three acts',
   () => askParty('THE CAMPAIGN', () => hubLaunch('campaign')));
+// ...and the Sith's: CROSSED OUT (game/six-run.js), for one player
+const sixButton = () => { const run = sixSaved(), on = run && !sixOver(run);
+  return B(on ? 'CONTINUE CROSSED OUT' : 'CROSSED OUT', on ? savedChapter(run, 'jedi').split(' · ').map(titled).join(' · ') : run ? 'As far as it goes for now. Play it again from the start' : 'Your story. Start here',
+    () => hubLaunch('six'), party() ? 'Only outside a party' : null); };
+const sandboxLock = () => sandboxUnlocked() ? null : asSix() ? 'Clear Seven, chapter 4' : 'Clear Act I of the campaign';
 // THE FAR-OFF LOCKS: a new hero's table would be half padlocks (Act IV, the raid, survival, the gate's zone), each a whole
 // campaign away. A button with `later` (its short name) folds, with any others, into one MORE TO COME line; a lock that is
 // near (Jedha, a chapter or two off) stays its own button, so the next thing to reach for is always named
@@ -153,6 +158,13 @@ function options(s){
         list.push(B('THE HOST CHOOSES', 'In a party the host picks the mission at this table, and everyone in ' + curHub().home.toLowerCase() + ' goes with them.', null));
         return list;
       }
+      if (asSix()) return foldLater([   // (no part in Act IV or its raid yet)
+        sixButton(),
+        ...under(STORY, [B('STORY MISSIONS', 'Choose one from the mission list', () => { hubToMenu('mode'); hubToMissions(); })]),
+        ...under(FIGHTS, [B('CHALLENGE', 'A random mission, dealt fresh', () => askParty('A CHALLENGE', () => hubLaunch('mission', randomArcadeId()))), survivalButton()]),
+        ...under(OPEN, zoneButtons()),
+        B('EVERY MODE', 'The full list on the title screen', () => hubToMenu('mode')),
+      ]);
       return foldLater([
         gateOn() ? gateButton() : campaignButton(),
         ...under(STORY, [
@@ -198,18 +210,18 @@ function options(s){
     case 'apprentice': return apprenticeOptions();
     case 'training': { const w = mastersWaiting(G.hero);   // (a master of this hero's waiting there: data/teachings.js)
       return [B('TRAINING GROUNDS', w.length ? w[0].by + ' is waiting to teach you ' + w[0].name : 'Learn the controls and powers, lesson by lesson', () => hubLaunch('training'))]; }
-    case 'sparring': return [B('THE SANDBOX', 'Call in any foe you have met, switch any power on or off', () => hubLaunch('sandbox'), sandboxUnlocked() ? null : 'Clear Act I of the campaign')];
+    case 'sparring': return [B('THE SANDBOX', 'Call in any foe you have met, switch any power on or off', () => hubLaunch('sandbox'), sandboxLock())];
     // DUEL MODE (game/duel-mode.js): challenge a friend in this wing, watch the duel on from the balcony, or practise
     case 'duel': {
       // any hero may step in: a Jedi against Jedi under SABERS ONLY, or anyone under ANY HERO (the challenge card picks)
       const out = [], here = duelState() && !duelOnHere() ? [] : challengeable();
       const heroWord = { jedi: 'Jedi', mando: 'Mandalorian', trooper: 'ARC trooper' };
       if (duelState() && !duelOnHere()) out.push(B('IN A DUEL', 'Finish the one you are in first', null));
-      else for (const c of here) out.push(B('CHALLENGE ' + c.name, (heroWord[c.hero] || 'Hero') + ' · best of 3, both of you levelled · link about ' + Math.round(pvpLinkMs() * 2) + ' ms', () => openChallenge(c.slot, c.name)));
+      else for (const c of here) out.push(B('CHALLENGE ' + c.name, (partnerSix(c.slot) ? 'Sith' : heroWord[c.hero] || 'Hero') + ' · best of 3, both of you levelled · link about ' + Math.round(pvpLinkMs() * 2) + ' ms', () => openChallenge(c.slot, c.name)));
       if (here.length > 1) out.push(B('FREE-FOR-ALL', 'Everyone here at once: ' + here.map(c => c.name).join(', '), () => openChallenge(here[0].slot, here[0].name, true)));
-      if (!out.length) out.push(B('NO ONE TO CHALLENGE', net.status === 'connected' ? 'Bring a friend into the training wing' : 'Host or join a co-op room, then meet a friend here', null));
+      if (!out.length) out.push(B('NO ONE TO CHALLENGE', net.status === 'connected' ? 'Bring a friend into ' + (G.hubId === 'temple' ? 'the training wing' : 'this room') : 'Host or join a co-op room, then meet a friend here', null));
       if (duelOnHere()) out.push(B('WATCH FROM THE BALCONY', 'A duel is on in the ring', () => toBalcony()));
-      out.push(B('PRACTICE RING', 'Duel a mirror of yourself in the sandbox', () => { practiceOnArrive(); hubLaunch('sandbox'); }, sandboxUnlocked() ? null : 'Clear Act I of the campaign'));
+      out.push(B('PRACTICE RING', 'Duel a mirror of yourself in the sandbox', () => { practiceOnArrive(); hubLaunch('sandbox'); }, sandboxLock()));
       out.push(B('DUEL HONOURS', 'Your record against every friend', () => openHonours()));
       return out;
     }
@@ -221,10 +233,11 @@ function options(s){
     case 'records': return [B('MISSION RECORDS', 'Every story mission, and what you have cleared', () => { hubToMenu('mode'); hubToMissions(); })];
     case 'forge': {
       const list = [];
-      if (!isGunner()) list.push(B('BUILD YOUR LIGHTSABER', 'Its crystal, grip, emitter and pommel, piece by piece', () => { hubToMenu('hero'); forging = true; openBuilder(); }));
+      if (asSix());   // (Six's blade is the one it is)
+      else if (!isGunner()) list.push(B('BUILD YOUR LIGHTSABER', 'Its crystal, grip, emitter and pommel, piece by piece', () => { hubToMenu('hero'); forging = true; openBuilder(); }));
       else if (G.hero === 'trooper') list.push(B('ARMORY LOCKER', 'Your gear: the DC-15, the power pack, paint, markings, helmet gear and your squad\'s specialist', () => { hubToMenu('hero'); forging = true; openKitBench('trooper'); }));
       else list.push(B('BESKAR FORGE', 'Your armour: the forged sidegrade, your signet, vambraces and chest kit', () => { hubToMenu('hero'); forging = true; openKitBench('mando'); }));
-      list.push(B('CUSTOMIZE YOUR HERO', 'Your look: face, robes and armour', () => { hubToMenu('hero'); forging = true; openCustomizer(); }));
+      list.push(B('CUSTOMIZE YOUR HERO', asSix() ? 'How you look' : 'Your look: face, robes and armour', () => { hubToMenu('hero'); forging = true; openCustomizer(); }));
       if (!isGunner()) list.push(B('FORMS & MASTERY', 'What every lightsaber form does, and how far you have mastered each', () => hubOpenPanel(openForms, formsOpen)));
       return list;
     }

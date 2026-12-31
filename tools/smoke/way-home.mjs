@@ -8,7 +8,8 @@
 //   launch  the game closed and opened again: CONTINUE is Act IV, on that chapter, and then the story once that was played last
 //   won     Act IV won: its run is done with, and the story's is still there
 // co-op (the Jedi hosting, a trooper along): the guest is offered no way home on the card, and when the host goes home the guest comes too, and both go back in.
-// HEROES=jedi,mando,trooper · ONLY=solo,coop · SHOTS=dir saves the briefing, the table and the pause screen · PEER_PORT=…
+//   the Sith, who has no part in Act IV: home from a briefing and from partway through, the table picks it up, and so does CONTINUE
+// HEROES=jedi,mando,trooper,six · ONLY=solo,coop · SHOTS=dir saves the briefing, the table and the pause screen · PEER_PORT=…
 //   npm run build && npm run smoke:way-home
 import { chromium } from 'playwright';
 import { mkdirSync } from 'fs';
@@ -18,7 +19,7 @@ import { serveGame } from '../serve-game.mjs';
 
 const url = await serveGame();   // (over http: a page opened as a file forgets its saves when it is reloaded)
 const SHOTS = process.env.SHOTS || '', ONLY = (process.env.ONLY || 'solo,coop').split(','); if (SHOTS) mkdirSync(SHOTS, { recursive: true });
-const HUB = { jedi: 'temple', mando: 'covert', trooper: 'kamino' };
+const HUB = { jedi: 'temple', mando: 'covert', trooper: 'kamino', six: 'academy' };
 let failed = false;
 const check = (ok, what) => { console.log((ok ? 'ok: ' : 'FAIL: ') + what); if (!ok) failed = true; return ok; };
 const step = (ok, what) => { if (!check(ok, what)) throw new Error('stopped there'); };   // (one the rest needs)
@@ -30,7 +31,7 @@ async function solo(browser, hero){
     try {
       if (!localStorage.getItem('sw_seeded')){
         localStorage.setItem('sw_seeded', '1'); localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_asktrain', '1');
-        for (const h of ['temple', 'kamino', 'covert']) localStorage.setItem('sw_hubwelcome_' + h, '1');
+        for (const h of ['temple', 'kamino', 'covert', 'academy']) localStorage.setItem('sw_hubwelcome_' + h, '1');
         for (const h of ['jedi', 'mando', 'trooper']){ localStorage.setItem('sw_camp_' + h, '1'); localStorage.setItem('sw_trained_' + h, '1'); }
       }
     } catch(e){}
@@ -74,6 +75,16 @@ async function solo(browser, hero){
     await click('#mode-campaign'); await click('#goText'); step(await card('story', 0), hero + ': their own story begins'); await chapter('story', 2);
     check(!!(await hubBtn()), hero + ': a story\'s briefing still offers the way home'); await page.waitForTimeout(500);
     await click('#chapcard .cc-hub'); step(await home(), hero + ': and goes there');
+    if (hero === 'six'){
+      const t = await table(), at = t.findIndex(x => /CONTINUE/i.test(x)); check(at >= 0 && /Chapter 2/i.test(t[at]) && !t.some(x => /ACT IV/i.test(x)), hero + ': the black table has the story on it, and no Act IV: ' + t.slice(0, 4).join(' | ')); await shot('table');
+      await pick('CONTINUE'); step(await card('story', 2), hero + ': and it picks up where it was');
+      await click('#chapcard [data-go="1"]'); await come(() => { const G = GAME.G; if (G.cutscene) GAME.cutscene.skipScene(); return !G.cardUp && !G.skillSelect && !G.cutscene && GAME.missionState().o; }); await page.waitForTimeout(600);
+      await page.keyboard.press('Tab'); check(await wait(() => document.getElementById('overlay').classList.contains('st-pause') && document.getElementById('templeBtn').offsetParent), hero + ': the pause screen goes home: ' + await page.textContent('#templeBtn'));
+      await click('#templeBtn'); await click('#homeYes'); step(await home(), hero + ': home from partway through');
+      await open(); await wait(() => !document.getElementById('mode-continue').hidden, null, 15000); check(!(await page.evaluate(() => document.getElementById('mode-continue').hidden)), hero + ': opened again, there is a CONTINUE: ' + await page.textContent('#contMd'));
+      await click('#mode-continue'); step(await card('story', 2), hero + ': and it goes there');
+      check(!errors.length, hero + ': no errors' + (errors.length ? ': ' + [...new Set(errors)].slice(0, 3).join('\n') : '')); await ctx.close(); return;
+    }
     // Act IV, from the hub
     await page.evaluate(() => GAME.hub.launch('gate')); step(await card('gate', 0), hero + ': Act IV begins beside it');
     const names = []; for (let c = 0; c < 6; c++){ if (c) await chapter('gate', c); names.push(await hubBtn()); }
@@ -135,7 +146,7 @@ async function coop(){
 // the heroes side by side, each in a browser of its own (nothing is drawn, so most of it is waiting); one at a time for pictures
 if (ONLY.includes('solo')){
   const one = async (h) => { const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }); await solo(browser, h); await browser.close(); };
-  const heroes = (process.env.HEROES || 'jedi,mando,trooper').split(',');
+  const heroes = (process.env.HEROES || 'jedi,mando,trooper,six').split(',');
   // (two at a time: GitHub's machines have four cores, and three games at once crawl on the slow ones)
   await Promise.all((SHOTS ? [0] : [0, 1]).map(async () => { while (heroes.length) await one(heroes.shift()); }));
 }

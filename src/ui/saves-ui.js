@@ -91,7 +91,7 @@ function load(i){
   // in (its campaign run, if it carries one, waits behind it for CONTINUE CAMPAIGN)
   let m = d.run && !d.away ? (d.run.tale === 'six' ? 'six' : 'campaign') : (d.modeSel || 'campaign');
   if (m === 'zone') m = 'temple';   // (Jedha is reached from the hub)
-  if (!LOAD_MODES.includes(m) || (m === 'temple' && asSix()) || (m === 'gate' && asSix()) || (m === 'endless' && !survivalUnlocked()) || (m === 'sandbox' && !sandboxUnlocked())) m = 'campaign';
+  if (!LOAD_MODES.includes(m) || (m === 'gate' && asSix()) || (m === 'endless' && !survivalUnlocked()) || (m === 'sandbox' && !sandboxUnlocked())) m = 'campaign';
   setModeSel(m);
   if (m === 'temple' && d.hubSpot) restoreHubSpot(d.hubSpot);
   if (m === 'mission') openMissionPage(); else showMenuStep('hero');   // straight to where the save's BEGIN / CONTINUE is

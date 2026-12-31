@@ -109,6 +109,11 @@ export const SOUNDSCAPES = {
   mfClan:     { beds: ['cave', ['crowd', 0.5]], every: [6, 13], calls: { embers: 3, hammer: 1, creak: 1 } },
   mfPit:      { beds: ['cave', ['crowd', 0.8]], every: [6, 13], calls: { embers: 2, chain: 2, hammer: 1 } },
   mfVault:    { beds: ['cave', 'room'], every: [7, 15], calls: { plates: 2, drip: 3, hammer: 1 } },
+  acHall:     { beds: ['lava', 'heat', ['room', 0.7]], every: [6, 13], calls: { embers: 4, stone: 2, chain: 1 } },
+  acFloor:    { beds: ['cave', ['heat', 0.7]], every: [7, 14], calls: { embers: 3, chain: 2, stone: 1 } },
+  acLong:     { beds: [['burning', 0.5], ['howl', 0.25]], every: [7, 15], calls: { embers: 4, creak: 2, timber: 1 } },
+  acStudy:    { beds: ['room', ['heat', 0.5]], every: [8, 16], calls: { embers: 2, stone: 2, creak: 1 } },
+  acGate:     { beds: ['lava', 'waste', ['low', 0.5]], every: [5, 11], calls: { gust: 4, rumble: 2, embers: 2, stone: 1 } },
   mfHangar:   { beds: ['cave', ['hollow', 0.5]], every: [4, 10], calls: { ratchet: 4, drip: 2, chain: 2, steam: 1 } },
 
   /* ---- ice and high cold ground ---- */
@@ -143,6 +148,7 @@ export const SOUNDSCAPES = {
   prison:     { beds: ['grass', 'low'], every: [5, 11], calls: { patrol: 3, spit: 3, boots: 2, squelch: 2 } },
   shJedi:     { beds: ['cabinJedi', ['vents', 0.8]], every: [6, 13], calls: { blips: 3, puff: 2, plates: 1 } },
   shMando:    { beds: ['cabinMando', ['vents', 0.6]], every: [5, 11], calls: { pipe: 3, plates: 3, blips: 1, puff: 1 } },
+  shSith:     { beds: ['cabinMando', ['vents', 0.6]], every: [6, 13], calls: { pipe: 2, plates: 2, blips: 2, puff: 1 } },
   shTrooper:  { beds: ['cabinTrooper', ['vents', 0.6]], every: [5, 11], calls: { blips: 3, pipe: 1, squelch: 2, puff: 1 } },
 
   /* ---- the wild ---- */

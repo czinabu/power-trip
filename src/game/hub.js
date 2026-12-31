@@ -12,7 +12,7 @@
 import { shared, G, player } from '../state.js';
 import { CFG } from '../data/config.js';
 import { ZONES, ZONE_PREFIX } from '../data/zones.js';
-import { HUB, HUBS, hubOf, doorSide, SIDE_OUT } from '../data/hub.js';
+import { HUB, HUBS, hubOf, homeOf, doorSide, SIDE_OUT } from '../data/hub.js';
 import { LINK_ARENA, FULL_LINK_ARENA, linkedWing, linkedHub, hubPoint, hubLocal, hubHalf, linkedRoomAt } from '../data/temple-link.js';
 import { setLinkedRoom, updateLinkedRooms, linkedStreamReady, requestLinkedStream, cancelLinkedStream } from '../world/arenas/temple-link.js';
 import { normalizeHubSpot } from './hub-save.js';
@@ -29,7 +29,7 @@ import { coopRun } from '../net/run.js';
 import { onRunChange } from '../net/foes.js';
 import { missionTitle } from './mission.js';
 import { S } from '../audio/sfx.js';
-import { hostHero } from '../net/partner.js';
+import { hostHero, partnerSix } from '../net/partner.js';
 import { setHubInteract, INTERACT_KEY } from './interact.js';
 import { stepTempleFolk } from '../world/arenas/tython-folk.js';
 import { inHand } from './in-hand.js';
@@ -44,7 +44,8 @@ import { stepGrowthStream } from '../world/arenas/growth-kit.js';
 let arrivedAt = 0, near = null, shownKey = '', moving = false, followT = 0, staleT = 2, pendingTravel=null;
 const prompt = () => document.getElementById('hubp');
 // the hub to be in: your own hero's, or in a party the host's (a guest who hasn't heard the host's hero yet uses their own)
-export const hubIdFor = () => hubOf(net.role === 'guest' && connected() ? hostHero() || G.hero : G.hero);
+// (the host's by name, homeOf: which side a guest is on says nothing about the host's)
+export const hubIdFor = () => { const h = net.role === 'guest' && connected() ? hostHero() : null; return h ? homeOf(partnerSix(0) ? 'six' : h) : hubOf(G.hero); };
 export const curHub = () => HUBS[G.hubId] || HUBS.temple;
 export const hubWing = () => { const H = curHub(); return H.wings[G.hubWing] || H.wings[H.start]; };
 

@@ -68,7 +68,7 @@ const LOOKS = { crashnight: remodelSaltFlats, saltflats: remodelSaltFlats, outpo
   tyHall: remodelTython, tyCouncil: remodelTython, tyLanding: remodelTython, tyTraining: remodelTython, tyArchive: remodelTython, tyTrophy: remodelTython, tyForge: remodelTython,
   mfForge: remodelCovertHub, mfClan: remodelCovertHub, mfPit: remodelCovertHub, mfVault: remodelCovertHub, mfHangar: remodelCovertHub,
   kmDeck: remodelCloneCitadel, kmWar: remodelCloneCitadel, kmRange: remodelCloneCitadel, kmHalls: remodelCloneCitadel, kmArmory: remodelCloneCitadel,
-  shJedi: remodelHeroShip, shTrooper: remodelHeroShip, shMando: remodelHeroShip,
+  shJedi: remodelHeroShip, shTrooper: remodelHeroShip, shMando: remodelHeroShip, shSith: remodelHeroShip,
   sallow: remodelSallow, longwater: remodelLongwater, marrowmere: remodelMarrowmere,
   zoJedha: paintZone, zoRuins: paintZone, zoTython: paintZone, zoOrvane: paintOrvane, zoKesh: paintZone, zoKheldar: paintZone, zoThane: paintZone, zoTessaril: paintZone, zoVell: paintZone };
 export const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';

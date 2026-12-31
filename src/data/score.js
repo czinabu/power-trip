@@ -282,6 +282,7 @@ export const PLACES = {
   crashnight: 'covert', saltflats: 'wild', outpost: 'wild', canyon: 'wild', graveyard: 'wild', grassland: 'wild', run: 'wild', holdfast: 'wild',
   tyHall: 'tython', tyCouncil: 'tython', tyLanding: 'tython', zoTython: 'tython', zoOrvane: 'wild', zoKesh: 'wild', zoKheldar: 'covert', zoThane: 'wild', zoTessaril: 'sea', zoVell: 'sea', tyTraining: 'tython', tyArchive: 'tython', tyTrophy: 'tython', tyForge: 'tython', shJedi: 'tython',
   mfForge: 'covert', mfClan: 'covert', mfPit: 'covert', mfVault: 'covert', mfHangar: 'covert', shMando: 'covert',
+  acHall: 'foundry', acFloor: 'foundry', acLong: 'refuge', acStudy: 'foundry', acGate: 'foundry', shSith: 'covert',
   kmDeck: 'citadel', kmWar: 'citadel', kmRange: 'citadel', kmHalls: 'citadel', kmArmory: 'citadel', shTrooper: 'citadel',
 };
 

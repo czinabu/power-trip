@@ -17,6 +17,7 @@ export const OUTSKIRTS_STYLE = {
   tyHall: 'none', tyCouncil: 'none', tyTraining: 'none', tyArchive: 'none', tyTrophy: 'none', tyForge: 'none',
   kmDeck: 'none', kmWar: 'none', kmRange: 'none', kmHalls: 'none', kmArmory: 'none',
   mfForge: 'none', mfClan: 'none', mfPit: 'none', mfVault: 'none', mfHangar: 'none',
+  acHall: 'none', acFloor: 'none', acLong: 'none', acStudy: 'none', acGate: 'none',
   jungle: 'forest', holdfast: 'forest',
   zoKesh: 'none',     // the canyons' rock runs on past the edge by itself (world/zones/kesh-walls.js)
   zoTessaril: 'none',  // a rock in the sea: nothing past the edge but water (world/zones/tessaril-sets.js)

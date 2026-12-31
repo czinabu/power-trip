@@ -6,7 +6,7 @@
 //   · the first word is theirs, once; F after that goes through what they have to say;
 //   · coming home, the questline sends you to at most two of the new faces, and the step is done when you get there;
 //   · a hero with no story yet, a save from before any of this (one step for all of them), and a story being played again.
-//   npm run build && npm run smoke:home-story   (HEROES=jedi,mando,trooper · ONLY=stages,talk,news,saves)
+//   npm run build && npm run smoke:home-story   (HEROES=jedi,mando,trooper,six · ONLY=stages,talk,news,saves)
 
 import { chromium } from 'playwright';
 import { existsSync } from 'fs';
@@ -16,17 +16,20 @@ import { PLACES } from '../../src/data/home-folk.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), dist = path.join(root, 'dist/index.html');
 if (!existsSync(dist)){ console.error('dist/index.html missing: run `npm run build` first'); process.exit(1); }
-const HEROES = (process.env.HEROES || 'jedi,mando,trooper').split(','), ONLY = (process.env.ONLY || 'stages,talk,news,saves').split(',');
+const HEROES = (process.env.HEROES || 'jedi,mando,trooper,six').split(','), ONLY = (process.env.ONLY || 'stages,talk,news,saves').split(',');
 let failed = false;
 const check = (ok, what) => { console.log((ok ? 'ok: ' : 'FAIL: ') + what); if (!ok) failed = true; };
 
-const HUB = { jedi: 'temple', mando: 'covert', trooper: 'kamino' };
+const HUB = { jedi: 'temple', mando: 'covert', trooper: 'kamino', six: 'academy' };
 const ORDER = {
   jedi: 'last-lesson siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase return spearhead chains exegol',
   mando: 'finding finding-day siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase spearhead exegol',
-  trooper: 'order siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase spearhead exegol' };
+  trooper: 'order siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase spearhead exegol',
+  six: 'quiet-ship other-door ash-road seven wardens-clerk' };
+const END = (hero) => ORDER[hero].split(' ').at(-1);
 // [the last chapter played (- for none), the answers given]: between them they pass through every stage there is
 const VISITS = {
+  six: [['-', {}], ['quiet-ship', {}], ['other-door', { daybook: 'took' }], ['other-door', { daybook: 'burned' }], ['ash-road', { bex: 'taught' }], ['ash-road', { bex: 'carried' }], ['seven', {}], ['wardens-clerk', { clerk: 'dragged' }], ['wardens-clerk', { clerk: 'left' }]],
   jedi: [['-', {}], ['last-lesson', {}], ['siege', {}], ['trial-first', {}], ['trial-first', { ledger: 'burned' }], ['trial-acrobat', {}], ['trial-knight', { ledger: 'burned' }], ['mustafar', { ledger: 'saved' }], ['chase', { ilsa: 'spared' }], ['chains', { ilsa: 'struck' }],
     ['exegol', { ledger: 'saved', ilsa: 'spared', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'spared', vexis: 'ended' }], ['exegol', { ledger: 'saved', ilsa: 'struck', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'struck', vexis: 'ended' }]],
   mando: [['-', {}], ['finding', {}], ['refuge', {}], ['trial-first', {}], ['trial-acrobat', {}], ['trial-knight', {}], ['mustafar', { ossik: 'trusted', smiths: 'buried' }], ['mustafar', { ossik: 'marked', smiths: 'freed' }],
@@ -124,8 +127,8 @@ async function stages(hero){
 
 /* ---------- the first word, and the talk after it ---------- */
 async function talk(hero){
-  const T = await open(hero); await T.story(upTo(hero, 'exegol'), {}); await T.enter();
-  const wing = { jedi: 'council', mando: 'pit', trooper: 'warroom' }[hero]; await T.go(wing);
+  const T = await open(hero); await T.story(upTo(hero, END(hero)), {}); await T.enter();
+  const wing = { jedi: 'council', mando: 'pit', trooper: 'warroom', six: 'hall' }[hero]; await T.go(wing);
   const P = (await T.places()).find(P => !P.gone && !P.quiet), line = () => T.page.evaluate(() => { const c = document.getElementById('comms'); return c && c.classList.contains('on') ? c.innerText.replace(/\s+/g, ' ').trim() : ''; });
   const said = PLACES[HUB[hero]].find(q => q.id === P.id).stages[P.n].say.map(l => typeof l === 'string' ? l : l[0][1] || l[0]);
   const heard = async (s) => T.within(9, (s) => (document.getElementById('comms') || document.body).innerText.replace(/\s+/g, ' ').toUpperCase().includes(s.slice(0, 24).toUpperCase()), s);
@@ -150,7 +153,7 @@ const told = (T) => T.within(12, () => GAME.hub.quests().some(s => /^home:/.test
 const QS = (T) => T.page.evaluate(() => GAME.hub.quests());
 async function news(hero){
   const T = await open(hero); await T.story({ [ORDER[hero].split(' ')[0]]: 1 }, {}); await T.enter();
-  await T.story(upTo(hero, 'exegol'), {});   // (a whole story later)
+  await T.story(upTo(hero, END(hero)), {});   // (a whole story later)
   await T.page.evaluate(() => GAME.hub.startHub()); await T.inHub(); await told(T);
   const q = await QS(T), people = q.filter(s => /^home:/.test(s.station));
   check(people.length > 0 && people.length <= 2, `${hero}: home from the story, the questline points at who is new, two at most (${people.map(s => s.task).join(' · ') || JSON.stringify(q)})`);
@@ -169,14 +172,15 @@ async function saves(hero){
   const own = PLACES[HUB[hero]].flatMap((P, i) => card[i] >= 0 ? [P.id] : []);
   check(own.length <= 3, `${hero}: a new hero comes home to the people it starts with (${own.join(', ') || 'none'})`);
   // a save from before: chapters cleared, and nothing written down of who came home
-  await T.page.evaluate(([hero, did]) => { const p = GAME.PROFILE.profileOf(hero); delete p.tales; p.cleared = did; p.keepNews = []; delete p.grown; GAME.hub.forgetHome(); GAME.hub.startHub(); }, [hero, upTo(hero, 'exegol')]);
+  await T.page.evaluate(([hero, did]) => { const p = GAME.PROFILE.profileOf(hero); delete p.tales; p.cleared = did; p.keepNews = []; delete p.grown; GAME.hub.forgetHome(); GAME.hub.startHub(); }, [hero, upTo(hero, END(hero))]);
   await T.inHub(); await told(T);
   const steps = (await QS(T)).filter(s => /^home:/.test(s.station));
   check(steps.length === 1, `${hero}: an old save is told once, for all of them (${steps.map(s => s.task).join(' · ') || 'nothing'})`);
+  if (hero === 'six') return done(T, `${hero}, the saves`);   // (nobody of the Sith's is taken and brought home again)
   // NEW GAME, up to the chapter where somebody is taken: they are missing again, and home again once the run has them back
   const away = { jedi: ['vael', 'mustafar', 'chains'], mando: ['rook', 'refuge', 'exegol'], trooper: ['brisk', 'siege', 'archive'] }[hero];
   const gone = async (chapterId, closed) => T.page.evaluate(([hero, chapterId, closed]) => { GAME.G.resumeRun = { hero, chapter: 1, chapterId, closed, actTwo: true }; return GAME.hub.homeCard(); }, [hero, chapterId, closed]).then(c => { const i = PLACES[HUB[hero]].findIndex(P => P.id === away[0]), s = PLACES[HUB[hero]][i].stages[c[i]]; return !!(s && s.gone); });
-  await T.story(Object.fromEntries(Object.entries(upTo(hero, 'exegol')).map(([k]) => [k, k === away[1] ? 2 : 1])), {});
+  await T.story(Object.fromEntries(Object.entries(upTo(hero, END(hero))).map(([k]) => [k, k === away[1] ? 2 : 1])), {});
   check(await gone(away[1], true), `${hero}: played again, ${away[0]} is missing once ${away[1]} is behind you`);
   check(!(await gone(away[2], true)), `${hero}: and home when ${away[2]} is`);
   await done(T, `${hero}, the saves`);

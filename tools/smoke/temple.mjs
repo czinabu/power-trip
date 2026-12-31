@@ -23,7 +23,7 @@ if (!existsSync(path.join(root, 'dist/index.html'))){ console.error('dist/index.
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 let failed = false;
 const check = (ok, what) => { console.log((ok ? 'ok: ' : 'FAIL: ') + what); if (!ok) failed = true; };
-const HEROES = (process.env.HEROES || 'jedi,mando,trooper').split(',');
+const HEROES = (process.env.HEROES || 'jedi,mando,trooper,six').split(',');
 // each hub's wings by their part in the plan, and the names the checks look for (a hub missing here walks as the temple)
 const PLANS = {
   temple: { hall: 'hall', council: 'council', training: 'training', archives: 'archives', forge: 'forge', map: 'TEMPLE MAP', councilName: 'THE COUNCIL CHAMBER' },
@@ -31,6 +31,9 @@ const PLANS = {
   // (the covert's stations stand at spots of their own: where to stand, [x, z, yaw], for each one that moved)
   covert: { hall: 'forge', council: 'clan', training: 'pit', archives: 'vault', forge: 'forge', map: 'COVERT MAP', councilName: 'THE CLAN HALL',
     at: { map: [14, 25.5, Math.PI], proving: [-4, 24.6, Math.PI], grounds: [-4, -19.4, Math.PI], bench: [-8, 23.5, Math.PI] } },
+  // (the Sith's: the black table stands in the fire hall itself, and the study has the books)
+  academy: { hall: 'hall', council: 'study', training: 'floor', archives: 'study', forge: 'longroom', table: 'hall', map: 'ACADEMY MAP', councilName: 'VEXIS\'S STUDY',
+    at: { map: [9, 20, Math.PI], table: [0, -2.6, Math.PI], proving: [-14, 18.6, 0], grounds: [-14, -18.4, Math.PI], bench: [-7.4, -14.8, Math.PI] } },
 };
 const AT = { map: [0, 5, Math.PI], proving: [-6, 16, 0], grounds: [-6, -16, Math.PI], bench: [0, 3, 0] };
 
@@ -39,7 +42,7 @@ for (const hero of HEROES){
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   await page.addInitScript(() => {
     try {
-      localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_asktrain', '1'); for (const h of ['temple', 'kamino', 'covert']) localStorage.setItem('sw_hubwelcome_' + h, '1');   // (the hubs' first-visit welcome: game/hub-welcome.js has its own suite)
+      localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_asktrain', '1'); for (const h of ['temple', 'kamino', 'covert', 'academy']) localStorage.setItem('sw_hubwelcome_' + h, '1');   // (the hubs' first-visit welcome: game/hub-welcome.js has its own suite)
       for (const h of ['jedi', 'mando', 'trooper']){ localStorage.setItem('sw_camp_' + h, '1'); localStorage.setItem('sw_trained_' + h, '1'); }
     } catch(e){}
     Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };
@@ -92,6 +95,7 @@ for (const hero of HEROES){
   try {
     await page.goto(page_url);
     await page.waitForFunction(() => window.GAME && window.GAME.G, null, { timeout: 30000 });
+    if (hero === 'six') await page.evaluate(() => { const p = GAME.PROFILE.profileOf('six'); for (const id of ['quiet-ship', 'other-door', 'ash-road', 'seven']) p.cleared[id] = 1; });   // (their sandbox opens after Seven)
     await page.$eval('#hero-' + hero, el => el.click());
     await page.$eval('#mode-temple', el => el.click());
     await page.click('#goText');
@@ -136,8 +140,8 @@ for (const hero of HEROES){
     }
 
     // the COUNCIL TABLE: an arcade mission, and back
-    check(await travel(P.council), `${hero}: travel back to the council`);
-    check(await station(0, 7, Math.PI, 'CHALLENGE'), `${hero}: the council table lists the modes`);
+    check(await travel(P.table || P.council), `${hero}: travel back to the council`);
+    check(await station(...((P.at && P.at.table) || [0, 7, Math.PI]), 'CHALLENGE'), `${hero}: the council table lists the modes`);
     await fight();
     check(await runs(() => GAME.G.mode === 'play' && !GAME.G.hub && GAME.G.mission), `${hero}: the council table launches an arcade mission`);
     await backToTemple('a mission');
@@ -195,7 +199,7 @@ for (const hero of HEROES){
     check(await page.evaluate(() => document.getElementById('overlay').classList.contains('customizing')), `${hero}: the customizer opens`);
     // APPEARANCE | LOCKER / FORGE: the tab turns to the hero's bench and back, still at the forge (ui/page-tabs.js). The Jedi's
     // customizer has no tabs, on purpose: the saber is built only in the saber builder, checked below
-    if (hero === 'jedi') check(await page.locator('#czpage [data-pg]').count() === 0, `${hero}: the customizer has no bench tab`);
+    if (hero === 'jedi' || hero === 'six') check(await page.locator('#czpage [data-pg]').count() === 0, `${hero}: the customizer has no bench tab`);
     else {
       await page.click('#czpage [data-pg="bench"]');
       await page.waitForTimeout(300);
@@ -214,6 +218,8 @@ for (const hero of HEROES){
       check(await page.evaluate(() => !document.getElementById('overlay').classList.contains('customizing')), `${hero}: the builder is not the customizer`);
       await page.click('#ceremony [data-done]');
       check(await inHub(P.forge), `${hero}: the builder's DONE goes back to the forge`);
+    }
+    if (hero === 'jedi' || hero === 'six'){
       // FORMS & MASTERY over the temple, with no pause screen behind it
       check(await station(...at('bench'), 'FORMS & MASTERY'), `${hero}: the forge bench offers forms & mastery`);
       await page.waitForTimeout(500);

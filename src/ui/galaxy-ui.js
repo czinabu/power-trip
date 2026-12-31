@@ -59,7 +59,7 @@ function worldOfMission(){
   return placed;
 }
 const missionsOn = (w, hero) => [...worldOfMission()].filter(([id, wid]) => wid === w.id && MISSIONS[id] && missionForHero(MISSIONS[id], hero) && (!MISSIONS[id].trial || missionDone(id, hero) || missionOpen(id))).map(([id]) => id);
-const sidesOn = (w) => SIDE_QUESTS.filter(q => (w.sides || []).includes(q.slug));
+const sidesOn = (w) => asSix() ? [] : SIDE_QUESTS.filter(q => (w.sides || []).includes(q.slug));
 
 // a world's open zones (data/hero-ships.js `zones`, or an older single `zone`)
 const zonesOf = (w) => (w.zones || (w.zone ? [w.zone] : [])).filter(k => ZONES[k]);

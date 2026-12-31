@@ -356,7 +356,26 @@ The fourth card on the hero select. The body, the saber forms and the movement a
 | Training | the Jedi's lessons in Vexis's words, `data/six-lessons.js` |
 | Colours | `body.six`, `styles/heroes/six.css` |
 
-There is no home for Six yet, no part in Act IV, and no Padawan or path. Test: `npm run smoke:six-hero`.
+| Home | the academy on Mustafar, below |
+
+There is no part in Act IV for Six, and no Padawan or path. Test: `npm run smoke:six-hero`.
+
+### The academy, the Sith's home
+
+`HERO_HUB.six` (`data/hub.js`): five rooms and a ship, on the same plan as the other homes. `hubOf` goes by whose record is in hand
+(`homeOf(recordOf())`), so a Jedi and a Sith on the same body go to different homes, and a party goes to the host's.
+
+| What | Where |
+| --- | --- |
+| The rooms, doors, stations and beds | `data/hub-academy.js` |
+| How they are built | `world/arenas/academy-hub.js`, the `ac*` layouts. Colours: `data/worlds-academy.js` |
+| The ship, the Wick | `data/hero-ships.js`, layout `shSith`. It has no calls for aid: nobody calls this house |
+| Who lives there, and what they say | `data/home-academy.js`: Vexis, Ilsa until she leaves, the nine, the daybook, the clerk |
+| How it grows | `GROWTH.academy` (`data/hub-growth.js`). Its steps wait on chapters (`tale`), not on rank |
+| Its pictures on the map | `node tools/shots/hub-plans.mjs six` after a room changes |
+
+A new chapter of Six's adds its stages to `data/home-academy.js` and its visits to `VISITS.six` in `tools/smoke/home-story.mjs`. Tests: `HEROES=six` with
+`smoke:temple`, `smoke:home-story` and `smoke:way-home`, and `HOST=six` with `smoke:coop-home-story`.
 
 ### Chapter 1, The Quiet Ship
 

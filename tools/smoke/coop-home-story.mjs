@@ -6,7 +6,7 @@
 //   · what the hero himself says at an empty place comes under the host's hero, on both screens;
 //   · the host's story moves on, and the room changes for the guest too;
 //   · nothing of it is written in the guest's own save, and their questline says nothing of it.
-//   npm run build && npm run smoke:coop-home-story   (HOST=jedi|mando|trooper)
+//   npm run build && npm run smoke:coop-home-story   (HOST=jedi|mando|trooper|six)
 
 import { chromium } from 'playwright';
 import { PeerServer } from 'peer';
@@ -21,17 +21,18 @@ const errors = [];
 const poll = { timeout: 90000, polling: 250 };   // on a timer: only one of the two pages is in the foreground
 const step = (what) => console.log('ok   ' + what);
 const HOST = process.env.HOST || 'trooper', GUEST = HOST === 'jedi' ? 'mando' : 'jedi';
-const HUB = { jedi: 'temple', mando: 'covert', trooper: 'kamino' };
+const HUB = { jedi: 'temple', mando: 'covert', trooper: 'kamino', six: 'academy' };
 // the host's story while somebody is missing, and after they are home: the wing it shows in, who, and the chapters
-const TALE = { jedi: ['hall', 'vael', 'mustafar', 'chains', 'THE JEDI'], mando: ['clan', 'rook', 'refuge', 'exegol', 'THE MANDALORIAN'], trooper: ['deck', 'captain', 'mustafar', 'chase', 'THE TROOPER'] }[HOST];
-const W = { hub: HUB[HOST], hall: { jedi: 'hall', mando: 'forge', trooper: 'deck' }[HOST] };
+const TALE = { jedi: ['hall', 'vael', 'mustafar', 'chains', 'THE JEDI'], mando: ['clan', 'rook', 'refuge', 'exegol', 'THE MANDALORIAN'], trooper: ['deck', 'captain', 'mustafar', 'chase', 'THE TROOPER'],
+  six: ['longroom', 'lamp', 'other-door', 'ash-road', 'SITH', 'sefa'] }[HOST];   // (nobody is missing from the Sith's long room: it fills up. The last is who to look for then)
+const W = { hub: HUB[HOST], hall: { jedi: 'hall', mando: 'forge', trooper: 'deck', six: 'hall' }[HOST] };
 
 async function open(name){
   const page = await browser.newPage({ viewport: { width: 480, height: 270 } });
   page.on('pageerror', e => errors.push(name + ': ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(name + ': ' + m.text()); });
   await page.addInitScript(() => {
-    try { localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_asktrain', '1'); for (const h of ['temple', 'kamino', 'covert']) localStorage.setItem('sw_hubwelcome_' + h, '1');   // (the hubs' first-visit welcome: game/hub-welcome.js has its own suite)
+    try { localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_asktrain', '1'); for (const h of ['temple', 'kamino', 'covert', 'academy']) localStorage.setItem('sw_hubwelcome_' + h, '1');   // (the hubs' first-visit welcome: game/hub-welcome.js has its own suite)
           localStorage.setItem('sw_camp_jedi', '1'); localStorage.setItem('sw_camp_mando', '1'); localStorage.setItem('sw_camp_trooper', '1'); } catch(e){}   // Survival unlocked
     Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };
   });
@@ -70,7 +71,7 @@ try {
   await host.waitForFunction(() => GAME.partnerShown(), null, poll);
   step('each sees the other in the grand hall');
 
-  const [wing, id, , back, name] = TALE;
+  const [wing, id, , back, name, then = id] = TALE;
   await go(host, wing); await go(guest, wing);
   await guest.waitForFunction((id) => GAME.hub.home().some(q => q.P.id === id && q.P.gone && !q.F), id, poll);
   const a = await who(host), b = await who(guest); if (a !== b) throw new Error(`the guest meets ${b}, the host ${a}`);
@@ -84,7 +85,7 @@ try {
 
   // the host plays on, and whoever was missing is home
   await tale(host, HOST, [TALE[2], back]); await host.evaluate(() => GAME.hub.startHub()); await inHub(host);
-  await guest.waitForFunction((id) => GAME.hub.home().some(q => q.P.id === id && !q.P.gone && q.F), id, poll);
+  await guest.waitForFunction((id) => GAME.hub.home().some(q => q.P.id === id && !q.P.gone && q.F), then, poll);
   step(`the host's story moves on, and the room changes round the guest: ${await who(guest)}`);
 
   const own = await guest.evaluate(([hub]) => ({ quests: JSON.stringify(localStorage.getItem('sw_hubquest_' + hub) || ''), said: Object.keys(localStorage).filter(k => /"h:/.test(localStorage.getItem(k))) }), [W.hub]);

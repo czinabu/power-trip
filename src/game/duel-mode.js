@@ -59,7 +59,7 @@ const syncChips = () => G.hero === 'jedi' ? syncJediChips() : syncMandoChips();
 /* ---------------- where a duel can be fought ---------------- */
 // the training room of the hub you are in (the temple's, the covert's or the citadel's ring: data/duel-mode.js ring), or
 // the sandbox (its floor), as any hero (a gunner fights under ANY HERO)
-const HUB_RINGS = ['temple', 'covert', 'kamino'];
+const HUB_RINGS = ['temple', 'covert', 'kamino', 'academy'];
 export const duelPlace = () => {
   if (G.mode !== 'play' || G.cutscene) return null;
   if (G.hub){ const k = HUB_RINGS.find(h => D.ring[h].hub === G.hubId && D.ring[h].wing === G.hubWing); if (k) return k; }

@@ -13,10 +13,11 @@
 
 export const NEWS = [
   { id: 'zone', act: ['shuttle', 'ship'],
-    task: { temple: 'See where your ship can take you', kamino: 'See where your ship can take you', covert: 'See where your ship can take you' },
+    task: { temple: 'See where your ship can take you', kamino: 'See where your ship can take you', academy: 'See where the Wick can take you', covert: 'See where your ship can take you' },
     say: {
       temple: 'The old city of Jedha is open to you now. Your ship on the landing platform flies there, and its galaxy map is where your party gathers.',
       kamino: 'Jedha\'s open, brother. The Kestrel on the hangar deck will take you, and its galaxy map is where the squad gathers.',
+      academy: 'Jedha is open again, to anybody who does not say where they came from. The Wick will take you.',
       covert: 'The old city of Jedha is open to you. The Cinderwake will take you there, with whoever hunts beside you.',
     } },
   { id: 'apprentice', act: ['apprentice'],
@@ -37,17 +38,19 @@ export const NEWS = [
       covert: 'There is a job on the war table like no other: the Sith gate. Act IV, for any who will hunt it.',
     } },
   { id: 'sandbox', act: ['sparring'],
-    task: { temple: 'Look in on the sparring hall', kamino: 'Look in on the combat sim', covert: 'Look in on the sparring pit' },
+    task: { temple: 'Look in on the sparring hall', kamino: 'Look in on the combat sim', academy: 'Look in on the worn ring', covert: 'Look in on the sparring pit' },
     say: {
       temple: 'The sparring hall is open to you now: call in any foe you have faced and practise against it.',
       kamino: 'The combat sim on the firing range is cleared for you. Load any fight you\'ve been in and run it again.',
+      academy: 'The ring is yours. Call up anything you have fought, and find out what you did wrong.',
       covert: 'The sparring pit is yours now. Call up anything you have fought and learn it.',
     } },
   { id: 'survival', act: ['proving'],
-    task: { temple: 'See the proving ground', kamino: 'See the killhouse', covert: 'See the gauntlet' },
+    task: { temple: 'See the proving ground', kamino: 'See the killhouse', academy: 'See the long night', covert: 'See the gauntlet' },
     say: {
       temple: 'The proving ground is open. See how long you can hold it.',
       kamino: 'The killhouse is open. Endless waves, one score. Let\'s see how long you last.',
+      academy: 'There is a gate on the practice floor with nothing behind it. Stand in front of it, and see how long you can hold on.',
       covert: 'The gauntlet is open to you. Endless waves: see how long you stand.',
     } },
   { id: 'master', act: ['training'],
@@ -58,10 +61,11 @@ export const NEWS = [
       covert: 'One of the clan is at the target range, asking for you. They would show you another way to use your gear.',
     } },
   { id: 'rank', act: ['profile'],
-    task: { temple: 'Read your holocron', kamino: 'Read your service record', covert: 'Look over your signet' },
+    task: { temple: 'Read your holocron', kamino: 'Read your service record', academy: 'Look in the black glass', covert: 'Look over your signet' },
     say: {
       temple: 'You have grown. Your holocron in the archives keeps your rank, and what each new one opens for you.',
       kamino: 'Promotion came through, brother. Your service record in the cloning halls shows what the new rank gets you.',
+      academy: 'You have grown. Look in the black glass in my study, and tell me who is in it.',
       covert: 'Your name grows. Your signet in the trophy vault shows what it has earned you.',
     } },
   { id: 'part', act: ['forge'],

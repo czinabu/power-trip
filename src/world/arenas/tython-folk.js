@@ -472,7 +472,8 @@ function heed(F, p, me, dt){
   if (p.does === 'stand' || F.kind !== 'hero') F.look = on ? F.eyes : p.toward ? { x: p.toward[0], z: p.toward[1] } : null;
 }
 function stepBody(f, dt){
-  const { F, p } = f; stepFigure(F, dt); F.g.position.y = F.floor;
+  const { F, p } = f; if (F.step){ F.step(dt, f.yaw); F.g.position.y = F.floor; return; }
+  stepFigure(F, dt); F.g.position.y = F.floor;
   const off = Math.atan2(Math.sin(F.g.rotation.y - f.yaw), Math.cos(F.g.rotation.y - f.yaw)), most = p.does === 'stand' ? 0.9 : 0;   // (turned to you, but no further than somebody standing there would)
   F.g.rotation.y = f.yaw + Math.max(-most, Math.min(most, off)); homeTrooper(F, p, dt);
 }

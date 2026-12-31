@@ -350,7 +350,7 @@ function continueTarget(){
 }
 function lastStop(){
   const last = lastPlay();
-  if (last && !(last.m === 'temple' && asSix())){
+  if (last){
     if (last.m === 'temple') return last;
     if (last.m === 'endless' && survivalUnlocked()) return last;
     if (last.m === 'sandbox' && sandboxUnlocked()) return last;
@@ -457,7 +457,7 @@ for (const h of ['jedi', 'mando', 'trooper', 'six']) document.getElementById('he
 // tile and CONTINUE CAMPAIGN follow the pick
 export function heroPicked(){
   if (G.modeSel === (asSix() ? 'campaign' : 'six')) setModeSel(asSix() ? 'six' : 'campaign');   // (CAMPAIGN is whoever's in hand: Six's is CROSSED OUT)
-  refreshHomes(); refreshTrainingMark();
+  refreshTrainingMark();
   if (G.mode === 'menu' && !G.coopJoin){ followHero(); refreshCampaignMark(); refreshPicks(); }
   refreshMissionMark(); refreshNextRun();
 }
@@ -500,9 +500,7 @@ export function refreshSixTile(md = asSix() && document.querySelector('#mode-cam
   md.textContent = run && !sixOver(run) ? 'Crossed Out · ' + resumeProgressOf(run) : 'Crossed Out · ' + n + ' chapters so far';
   refreshTiles(); document.dispatchEvent(new Event('campaignmark'));
 }
-// Six has no home of their own yet, so the tile to one stands aside while they are in hand (in a party the host's is still open to them)
-export function refreshHomes(){ document.getElementById('mode-temple').classList.toggle('nohome', asSix()); }
-window.addEventListener('six-menu', (e) => { goHome(); refreshCampaignMark(); if (e.detail === 'again' && setModeSel('six')) launch(); });
+window.addEventListener('six-menu', (e) => { if (e.detail === 'home') return void goTemple(); goHome(); refreshCampaignMark(); if (e.detail === 'again' && setModeSel('six')) launch(); });
 // ACT IV · THE SITH GATE is LOCKED until any one hero's campaign is beaten (game/gate.js)
 export function refreshGateLock(){
   const el = document.getElementById('mode-gate'); if (!el) return;
@@ -514,9 +512,8 @@ export function refreshGateLock(){
 const resumeProgressOf = (run) => { const was = G.resumeRun; G.resumeRun = run; try { return resumeProgress() + ' · ' + resumeLabel().replace(/^CHAPTER \d+ · /, ''); } finally { G.resumeRun = was; } };
 export function setModeSel(m){
   if (m === 'campaign' && asSix()) m = 'six';
-  else if (m === 'six' && !asSix()){ pickWho('six'); document.dispatchEvent(new Event('who-picked')); refreshHomes(); }
+  else if (m === 'six' && !asSix()){ pickWho('six'); document.dispatchEvent(new Event('who-picked')); }
   if (m === 'gate' && asSix()){ S.uiDeny(); showBanner('NOT YET', 'The Sith has no part in Act IV so far', 2.6); return false; }
-  if (m === 'temple' && asSix()) m = 'six';   // (no home yet)
   if (m === 'six' && partied()){ S.uiDeny(); showBanner('ONLY OUTSIDE A PARTY', 'Crossed Out is played alone', 2.6); return false; }
   if ((m === 'endless' && !survivalUnlocked()) || (m === 'sandbox' && !sandboxUnlocked()) || (m === 'gate' && !gateOpen())){   // can't pick a locked mode
     S.uiDeny();
@@ -560,7 +557,7 @@ window.addEventListener('keydown', (e) => {
 // CO-OP is a tile but not a mode: it opens the room panel (ui/coop-ui.js)
 // MISSIONS: the mode tile opens the Missions page (ui/missions-ui.js); the picked mission is remembered
 { let id; try { id = localStorage.getItem('sw_mission'); } catch(e){} setMission(id || G.missionId); }
-refreshSurvivalLock(); refreshSandboxLock(); refreshGateLock(); refreshHomes(); refreshCampaignMark();
+refreshSurvivalLock(); refreshSandboxLock(); refreshGateLock(); refreshCampaignMark();
 // CAMPAIGN shows how far this hero's saved run is, else the shape of the story
 function refreshCampaignMark(){
   const md = document.querySelector('#mode-campaign .md'); if (!md) return;
@@ -1223,7 +1220,7 @@ export function goHome(){
 }
 // the title screen's locks, ticks and headline, after anything that changes progress (a run ending, a loaded save, NEW GAME)
 export function refreshMenu(){
-  refreshSurvivalLock(); refreshSandboxLock(); refreshGateLock(); refreshHomes(); refreshCampaignMark(); refreshTrainingMark(); refreshMissionMark();
+  refreshSurvivalLock(); refreshSandboxLock(); refreshGateLock(); refreshCampaignMark(); refreshTrainingMark(); refreshMissionMark();
   setOverlayState('menu');
 }
 // finishing the training grounds hands you back to the menu, with the campaign picked

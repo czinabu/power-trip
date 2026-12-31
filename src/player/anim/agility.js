@@ -452,6 +452,7 @@ const DIVE_LEGS_BACK = [-0.55, 0.85, -0.3, 0.55, 0.16];   // on his back: knees 
 const GETUP_LEGS = [-1.2, 1.9, 0.15, 1.5, 0.18];      // one knee planted, pushing up
 const BASE_LEGS = [-0.55, 2.4, -0.95, 0.02, 0.6];      // the right leg out, the left folded under (the body leans back on top)
 const ROLL_BALL = [-2.3, 2.5, -2.15, 2.5, 0.1];   // knees to the chest
+const ROLL_STRIDE = [-0.72, 0.6, 0.5, 0.75, 0.05];   // up and running: one boot down in front, the other driving off behind
 const _q = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0), _jp = new THREE.Vector3();
 // how far the lowest part of the body is over (or under) his boots' level: each joint and how thick he is round it (m). `give`: how much
 // lower the legs may be, bent up to the floor afterwards (anim/dash-feet.js)
@@ -478,7 +479,9 @@ function rollBody(dt, dr, vis, R, fl){
   const D = TROOPER.roll;
   fl.t += dt;
   const p = fl.t / fl.dur;
-  if (p >= 1){ vis.rotation.set(0, 0, 0); vis.position.set(0, 0, 0); R.chest.rotation.x = 0; player.flip = null; return; }
+  // running on out of it he doesn't stand up first: the squat drives straight into a stride, left boot down in front (and the stride goes on from there)
+  const sp = Math.hypot(player.moveVel.x, player.moveVel.z), on = sp > 3 && (player.moveVel.x * Math.sin(player.faceYaw) + player.moveVel.z * Math.cos(player.faceYaw)) / sp > 0.6;
+  if (p >= 1){ vis.rotation.set(0, 0, 0); vis.position.set(0, 0, 0); R.chest.rotation.x = 0; player.flip = null; if (on && player._gait) player._gait.cyc = Math.floor(player._gait.cyc) + 0.02; return; }
   const q = clamp(p / D.spin, 0, 1), turn = q * q * (3 - 2 * q) * 0.45 + q * 0.55;
   const way = fl.back ? -1 : 1, left = Math.PI * 2 * (1 - turn);   // what's left of the turn: his lean as the boots come down
   const plant = smooth((turn - 0.62) / 0.16), up = smooth((p - 0.7) / 0.3);
@@ -488,7 +491,8 @@ function rollBody(dt, dr, vis, R, fl){
   vis.quaternion.copy(_q);
   // the legs: balled up, then the shins stood upright under him whatever his lean, then straightening
   const hip = -1.8 + 1.65 * up, knee = clamp(-hip + way * Math.min(left, 0.9), 0.3, 2.5);
-  poseLegs(R, dr, mixLegs(ROLL_BALL, [hip, knee, hip + 0.25, knee - 0.1, 0.12], plant), Math.max(ball, plant * (1 - up * 0.6)), 48);
+  const go = on ? smooth((p - 0.72) / 0.24) : 0;
+  poseLegs(R, dr, mixLegs(mixLegs(ROLL_BALL, [hip, knee, hip + 0.25, knee - 0.1, 0.12], plant), ROLL_STRIDE, go), Math.max(ball, plant * (1 - up * 0.6), go), 48);
   const curl = ball * (1 - 0.45 * plant);   // the back rounded, the chin on the chest
   R.torso.rotation.x = 1.05 * curl; R.chest.rotation.x = 0.4 * curl;
   R.head.rotation.x = 0.65 * ball * (1 - plant) - 0.5 * plant * ball;   // (his eyes up as the boots come down)

@@ -4,7 +4,7 @@
 // Vell's own rounds; the boats are speeder/free.js, on water.
 //
 // Every place here has a height, so whatever you can use is measured in height as well. Nothing here fights and nothing is shared but the clock: in a
-// party every screen has its own people, and the host's sea and guards.
+// party every screen has its own people, and the host's sea and guards. Taking the prison ship is game/vell-ship.js.
 
 import * as THREE from 'three';
 import { G, player, shared } from '../state.js';
@@ -18,6 +18,7 @@ import { S as SFX } from '../audio/sfx.js';
 import { showBanner } from '../ui/banners.js';
 import { rng } from '../world/shapes.js';
 import { BEATS, CLOCK, COTTAGES, FOLK, LADDERS, SIGHTS, VILLAGERS, WATCH, dryY, tollZ } from '../data/zone-vell.js';
+import { AFTER, VELL_QUESTS } from '../data/vell-quests.js';
 import { DRESS } from '../data/vell-dress.js';
 import { stepVell } from '../world/zones/vell-sets.js';
 import { castFigure, stepFigure } from './cast.js';
@@ -27,6 +28,7 @@ import { noteZone, zoneMemo } from './profile.js';
 import { comms, commsSpeaker } from './story.js';
 import { clearWakes, stepWakes } from '../fx/wake.js';
 import { quayWet, startTide, tideNow, tollDue, updateTide } from './vell-tide.js';
+import { sheIsHome, startShip, updateShip } from './vell-ship.js';
 
 const KEY = 'vell', NEAR = 46, REACH = 2.8, TURN = 7, LOOKS = 4, FINE = [0.034, 0.028], CLIMB = 5.4;
 const K = { on: false, root: null, level: null, t: 0, men: [], rows: [] };
@@ -51,7 +53,8 @@ function climb(l, up){
 
 /* ---------------- what F would do from here ---------------- */
 for (const k in DRESS) BODY.dress['vell:' + k] = DRESS[k];
-const nextLine = (m) => { const own = m[G.hero], L = own ? [own, ...m.say] : m.say; return L[m.n++ % L.length]; };
+const ASK = new Set(VELL_QUESTS.map(q => q.giver.body));   // (those are game/zone-quests.js's)
+const nextLine = (m) => { const own = m[G.hero], L = sheIsHome() && AFTER.say[m.id] ? AFTER.say[m.id] : own ? [own, ...m.say] : m.say; return L[m.n++ % L.length]; };
 EXTRAS.push({
   pick(){
     if (!K.on || G.zone !== KEY || player.ride) return null; const me = playerPos(); let out = null, bd = REACH;
@@ -66,7 +69,7 @@ EXTRAS.push({
 function look(s){
   const first = noteZone(KEY, 'looks', s.id), own = s.byHero && s.byHero[G.hero];
   if (first){ SFX.reward && SFX.reward(1); motes(V3(s.at[0], (s.y ?? dryY(...s.at)) + 1, s.at[1]), 0xffe6b8, 18, 1.2); }
-  showBanner(s.title, s.line + (own ? ' ' + own : ''), 7.5, { kicker: first ? 'FOUND' : 'VELL' });
+  showBanner(s.title, sheIsHome() && AFTER.sights[s.id] || s.line + (own ? ' ' + own : ''), 7.5, { kicker: first ? 'FOUND' : 'VELL' });
 }
 
 /* ---------------- the village ---------------- */
@@ -88,15 +91,15 @@ function along(P, s){ let k = 1; while (k < P.length - 1 && P[k][2] < s) k++; co
 const man = (m) => { const F = castFigure(m.who, DRESS[m.id], { scene: true, empty: true }); F.g.position.set(m.at[0], m.y, m.at[1]); F.g.rotation.y = m.face; K.root.add(F.g); return F; };
 
 export function startVell(key){
-  K.on = false; K.root = null; K.men = []; K.rows = []; if (key !== KEY) return; startWatch(true, SHIPS);
+  K.on = false; K.root = null; K.men = []; K.rows = []; startShip(false); if (key !== KEY) return; startWatch(true, SHIPS);
   Object.assign(K, { on: true, t: 0, level: shared.arenaLevel }); K.root = new THREE.Group(); K.root.name = 'vell-people'; K.root.userData.noBake = true; shared.arenaGroup.add(K.root);
   const all = village(); for (let i = 0; i < LOOKS; i++){ const at = all.filter(p => p.look === i), C = crowdOf(null, Math.max(1, at.length), { body: () => buildCivilian('townsfolk', i), id: 'thane' + i, clips: FOLK_CLIPS, cell: FINE }); at.forEach((p, j) => C.tone(j, p.tone)); K.root.add(C.group); K.rows.push({ C, at }); }
-  K.men = FOLK.map(m => ({ ...m, y: m.y ?? dryY(...m.at), F: null, n: 0, talkT: 0 })); CLOCK.t = 0; stepVell(0); startTide(); clearWakes(shared.arenaGroup);
+  K.men = FOLK.filter(m => !ASK.has('vell:' + m.id)).map(m => ({ ...m, y: m.y ?? dryY(...m.at), F: null, n: 0, talkT: 0 })); CLOCK.t = 0; stepVell(0); clearWakes(shared.arenaGroup); startShip(true); startTide();
 }
 
 /* once a frame (game/zone.js) */
 export function updateVell(dt){
-  if (!K.on || shared.arenaLevel !== K.level || !(dt > 0)) return; K.t += dt; CLOCK.t += dt; stepVell(CLOCK.t); updateTide(dt); stepWakes(dt);
+  if (!K.on || shared.arenaLevel !== K.level || !(dt > 0)) return; K.t += dt; CLOCK.t += dt; stepVell(CLOCK.t); updateTide(dt); updateShip(dt); stepWakes(dt);
   const wet = quayWet(), me = playerPos(), rim = Math.hypot(me.x - CALM[0], me.z - CALM[1]) < 130, hush = watchHot() || tollDue(330); let built = false;
   for (const r of K.rows){
     r.C.group.visible = rim; if (!rim) continue; r.C.step(dt);

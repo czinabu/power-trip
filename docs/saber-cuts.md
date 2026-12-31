@@ -80,6 +80,9 @@ the fist once he stands there. The frame-by-frame solver follows the plan.
 ## Checking a change
 
 - `npm run smoke:blade-meets` (with `ONLY=sides`, then `ONLY=stances`), `smoke:block-dirs`, `smoke:animation-contract`.
+- **One code poses many people**: you, whoever you change into (1, 2, 3 in the sandbox) and every hero the game plays beside you (`src/player/stand-in.js`).
+  What a pose remembers from one frame to the next goes on `player`, which is swapped with the figure, never in a variable of the file. The Jedi's feet and the
+  gunners' keep different things under `player._footing`, so each starts afresh from the other's. `smoke:allies` (`ONLY=body`) and `smoke:speeder` catch both.
 - Watch it at full and at half speed, from the front, the side and behind: every form, the first three cuts of the string, A, D and W cuts, a heavy, and a cut on the run.
 - Things that looked fine in stills and wrong in motion: a hand that jumps in one frame, a foot that skates while the hips turn, a cut that starts by going the wrong way.
 - The clock is cut up so that one frame ends exactly on the strike (`strikeFrame` in `jedi/weight.js`), every step before it a little shorter. One short step alone reads as the blade stopping.

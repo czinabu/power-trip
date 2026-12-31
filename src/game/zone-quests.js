@@ -335,9 +335,11 @@ export function updateZoneQuests(dt){
   if (!G.zone || G.mode !== 'play' || !Q.life || shared.arenaLevel !== Q.level){ if (e && Q.shownKey){ e.classList.remove('on'); Q.shownKey = ''; } return; }
   const me = playerPos();
   // the people: built as a hero first comes near (one a frame), drawn only near, and turned to the hero who's close
+  for (const p of Q.people) if (p.q.giver.where){ const w = p.q.giver.where(); if (w && (w.x !== p.x || w.y !== p.y || w.z !== p.z)){ Object.assign(p, { x: w.x, y: w.y, z: w.z }); if (p.F){ p.F.g.position.set(w.x, w.y, w.z); p.F.g.rotation.y = w.face; } else p.q.giver.face = w.face; } }   // (somebody who does not stay where they were met)
   let built = false;
   const q = qualityLevel(), far = QUEST_TUNE.show[q] || QUEST_TUNE.show.medium, live = QUEST_TUNE.live[q] || QUEST_TUNE.live.medium;
   for (const p of Q.people){
+    if (p.q.giver.voice) continue;   // (you only ever hear them)
     const d = Math.hypot(p.x - me.x, p.z - me.z);
     if (!p.F){ if (!built && d < far + 8){ build(p); built = true; } else continue; }
     const F = p.F, show = d < far;

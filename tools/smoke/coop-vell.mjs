@@ -42,20 +42,20 @@ const builtAt = (page, x, z) => page.evaluate(([x, z]) => { const S = GAME.zone.
 let ok = false;
 try {
   const host = await open('host', { [HOST]: ['siege', 'archive', 'refuge', 'trial-first', 'exegol'] }), guest = await open('guest');
-  await host.click('#mode-coop'); await host.click('#coophost');
+  await host.$eval('#mode-coop', el => el.click()); await host.$eval('#coophost', el => el.click());
   await host.waitForFunction(() => document.querySelector('#coopstatus .code'), null, poll);
   const code = await host.evaluate(() => document.querySelector('#coopstatus .code').textContent);
-  await guest.click('#mode-coop'); await guest.fill('#coopcode', code); await guest.click('#coopjoin');
+  await guest.$eval('#mode-coop', el => el.click()); await guest.fill('#coopcode', code); await guest.$eval('#coopjoin', el => el.click());
   await Promise.all([connected(host), connected(guest)]);
-  await host.click('#coopclose');
+  await host.$eval('#coopclose', el => el.click());
   step('connected');
 
   // both into the host's hub
-  await host.$eval('#hero-' + HOST, el => el.click()); await host.click('#mode-temple'); await host.click('#goText');
+  await host.$eval('#hero-' + HOST, el => el.click()); await host.$eval('#mode-temple', el => el.click()); await host.$eval('#goText', el => el.click());
   await inHub(host);
   await guest.waitForFunction(() => getComputedStyle(document.getElementById('coopjointemple')).display !== 'none', null, poll);
   await guest.$eval('#hero-' + GUEST, el => el.click());
-  await guest.click('#coopjointemple');
+  await guest.$eval('#coopjointemple', el => el.click());
   await inHub(guest);
   step(`the guest (${GUEST}) joins the host (${HOST}) in the hub`);
 

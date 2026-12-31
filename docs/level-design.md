@@ -807,6 +807,21 @@ lies at anchor in the middle. The play is the sea: hills of it going south all t
   has to stand there, with somebody about.
 - **Wakes** (`fx/wake.js`) lie on the swells and are one mesh for everybody's.
 
+### Taking the Gallows (`data/vell-quests.js`, `game/vell-ship.js`)
+
+Nobody can be let out of a prison with sea all round it, so the prison itself leaves. Three jobs, any two open the ending, and whichever is left undone changes the voyage: chains still on her
+have to part, without the lamps nobody has marked the gap, and with the glass still true three cutters come after her.
+
+- **The chains** (`SLIP`): `pullAt(t)` is how hard they pull, and it is also how they hang in `vell-sets.js`. A pin moves only in the slack; ring it twice in the tight and the guards come.
+- **The lamp buoys** (`BUOYS`): sail close to one and it is on your rope. `V.drag` is what it costs the boat.
+- **The glass** (`HUSH`): held long enough, `callToll(z)` sets the great wave out from where he is wanted, and `HORN.held` keeps the horn, the bell and the village quiet.
+- **Where the ship is** (`HARBOUR.at`: `anchor`, `sea`, `home`) is asked by everything: `dryY`, the lee, the map, her ladders and moorings, her walls. `berthShip(at)` is the one way to change it. All of
+  her is one group (`vell-ship`) baked by itself: her pieces in the plan have `own: true` and her solids `ship: true`. Places on her are written as she lies at anchor; `homeward` turns them round for the Crown.
+- **The voyage** (`VOYAGE`) can be slow or clumsy and cannot be lost. Touch something and she is brought off it by herself, whichever way is clear. In the last straight Tull has a hand on the wheel as well.
+  To try a change to the steering without a browser, run `helm` in node with random hands: it needs nothing but the data.
+- **The lens** (`shared.seatView`) is over her stern while you steer, and three pictures of its own once the great wave is behind her. The sea in the gap is let in while she is at sea (`leeMaps`).
+- **In a party** the host has the ship and whoever took the wheel steers her; everybody else rides. Where she lies is the host's, so a guest who has already done it finds her as the host has her.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

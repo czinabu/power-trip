@@ -29,6 +29,7 @@ import { THANE_LIFE, SIZE as THANE_SIZE } from './zone-thane.js';
 import { TESSARIL_LIFE, SIZE as TESSARIL_SIZE } from './zone-tessaril.js';
 import { TESSARIL_QUESTS, AFTER as TESSARIL_AFTER } from './tessaril-quests.js';
 import { VELL_LIFE, SIZE as VELL_SIZE } from './zone-vell.js';
+import { VELL_QUESTS, AFTER as VELL_AFTER } from './vell-quests.js';
 import { KESH_QUESTS, AFTER as KESH_AFTER } from './kesh-quests.js';
 import { ORVANE_LIFE, SPEEDER_AT, SIZE as ORVANE_SIZE } from './zone-orvane.js';
 import { CHOIR, PIRATES, PURGE, TRAPPERS, TURNED } from './factions.js';
@@ -395,7 +396,7 @@ export const ZONES = {
     name: 'THE STORM SEA OF VELL', place: 'VELL', short: 'THE STORM SEA',
     blurb: 'Real waves, your own boat, and a prison ship at anchor in the middle. Every few minutes one wave goes by that is taller than the ship.',
     opensAfter: 'exegol',
-    size: VELL_SIZE, chunk: 48, seed: 7307, far: true, life: VELL_LIFE,
+    size: VELL_SIZE, chunk: 48, seed: 7307, far: true, life: { ...VELL_LIFE, quests: VELL_QUESTS, after: { quest: 'over', threat: VELL_AFTER.threat } },
     level: { name: 'OPEN ZONE — THE STORM SEA OF VELL', sub: 'Take a boat. Point your nose at the big one. The shuttle takes you home.', arena: VELL_SIZE, layout: 'zoVell', waves: [], hazards: {} },
     spawn: [-60, 343.6, Math.PI], speeder: [-33.2, 416, Math.PI],
     // (the first that fits is where you are: the places first, then the water between them)

@@ -42,8 +42,11 @@ function ripples(){
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) out.set([128 + 420 * (H[at(i + 1, j)] - H[at(i - 1, j)]), 128 + 420 * (H[at(i, j + 1)] - H[at(i, j - 1)]), H[j * n + i] / 2.01 * 255, L[j * n + i] * 255].map(v => Math.max(0, Math.min(255, v))), (j * n + i) * 4);
   const t = new THREE.DataTexture(out, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
+const leeBytes = (d) => { const { on, shore, n } = leeMaps(); for (let i = 0; i < n * n; i++){ d[i * 4] = on[i] * 255; d[i * 4 + 1] = Math.min(255, shore[i] * 255 / 64); } return d; };
+/* the ship has gone from where she was, and the water knows it */
+export function freshLee(){ const t = SEA_U.uLee.value; if (t){ leeBytes(t.image.data); t.needsUpdate = true; } }
 function leeTex(){
-  const { on, shore, n } = leeMaps(), d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++){ d[i * 4] = on[i] * 255; d[i * 4 + 1] = Math.min(255, shore[i] * 255 / 64); }
+  const { n } = LEE, d = leeBytes(new Uint8Array(n * n * 4));
   const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 

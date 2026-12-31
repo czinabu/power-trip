@@ -636,8 +636,10 @@ import { commsSpeaker } from './game/story.js';
 Object.assign(window.GAME, { kesh: { ...keshData, stones: zoneData.kesh.waystones }, commsNow: commsSpeaker, kheldar: { ...kheldarData, ...kheldarCon, stones: zoneData.kheldar.waystones }, thane: { ...thaneData, ...thaneHunt, ...thaneKit, stones: zoneData.thane.waystones } });   // the canyons of Kesh (data/zone-kesh.js) and whose line is up, for tests
 import * as vellData from './data/zone-vell.js';
 import * as vellKit from './world/zones/vell-kit.js';
+import * as vellQuests from './data/vell-quests.js';
+import { shipNow, takeWheel } from './game/vell-ship.js';
 Object.assign(window.GAME, { tessaril: { plan: () => zonePlan(zoneData.tessaril), ...tessarilData, ...tessarilKit, ...tessarilLamp, ...tessarilQuests, setCount, stones: zoneData.tessaril.waystones } });
-Object.assign(window.GAME, { vell: { plan: () => zonePlan(zoneData.vell), ...vellData, ...vellKit, stones: zoneData.vell.waystones } });
+Object.assign(window.GAME, { vell: { plan: () => zonePlan(zoneData.vell), ...vellData, ...vellKit, ...vellQuests, shipNow, takeWheel, stones: zoneData.vell.waystones } });
 import * as forceLevelData from './data/force-level.js';
 import { lookLevel } from './data/force-grand.js';
 import { trainForm } from './game/upgrades.js';

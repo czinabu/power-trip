@@ -52,7 +52,7 @@ import { buildTessarilSets } from './zones/tessaril-sets.js';
 import { planVell } from './zones/vell-plan.js';
 import { VELL_KINDS } from './zones/vell-kit.js';
 import { VELL_LOOKS } from './zones/vell-look.js';
-import { buildVellSets } from './zones/vell-sets.js';
+import { buildVellSets, settleShip } from './zones/vell-sets.js';
 import { ZONE_TUNE as T, zoneByLayout } from '../data/zones.js';
 import { qualityLevel } from '../engine/quality.js';
 
@@ -61,6 +61,7 @@ const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location
 const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS, ...THANE_KINDS, ...TESSARIL_KINDS, ...VELL_KINDS }, ZONE_LOOKS = { ...CITY_LOOKS, ...WILD_LOOKS, ...ORVANE_LOOKS, ...KESH_LOOKS, ...KHELDAR_LOOKS, ...THANE_LOOKS, ...TESSARIL_LOOKS, ...VELL_LOOKS };
 const PLANS = { zoJedha: planJedha, zoRuins: planRuins, zoTython: planTython, zoOrvane: planOrvane, zoKesh: planKesh, zoKheldar: planKheldar, zoThane: planThane, zoTessaril: planTessaril, zoVell: planVell };
 const SETS = { zoOrvane: buildOrvaneSets, zoKesh: buildKeshSets, zoKheldar: buildKheldarSets, zoThane: buildThaneSets, zoTessaril: buildTessarilSets, zoVell: buildVellSets };   // what a zone puts down whole before its pieces
+const SETTLE = { zoVell: settleShip };   // …and what may have to be moved once all of it is there
 const planCache = new Map();
 /* A PIECE ON HIGH GROUND (`up`: how high its foot stands, for a zone cut in steps: zones/tessaril-plan.js): every kind builds on y = 0, and
    what it put down, its solids, its sounds and its meshes, is raised afterwards. Everything in `list` from the n-th on is this piece's */
@@ -93,12 +94,15 @@ export function buildZoneArena(L, opts = {}){
   sky.name = 'zone-skyline';
   const KS = meshKit(sky, ZS.M);   // (always the plain meshes here: the arena's auto colliders are read off them. paintSkyline puts the painted ones in after)
   for (const p of plan.pieces){
-    const K = KINDS[p.t]; if (!K) continue;
+    const K = KINDS[p.t], from = solids.length; if (!K) continue;
     { const n = solids.length, m = (shared.spots ||= []).length; K.solids(p, solids); spotsOf(p); raise(solids, n, p.gy); raise(shared.spots, m, p.gy); }
     if (p.t === 'column' || p.t === 'tower' || p.t === 'minaret') pillars.push({ x: p.x, z: p.z, r: p.r, h: p.h + (p.gy || 0) });   // (wall-kick posts)
+    if (p.own) for (const c of solids.slice(from)) c.ship = true;   // (drawn by the zone's own SETS, on something that moves: zones/vell-sets.js)
+    if (p.own) continue;
     if (p.sky){ const n = sky.children.length; K.mesh(p, KS); lift(sky, n, p.gy); continue; }
     chunkAt(p.x, p.z).pieces.push(p);
   }
+  if (SETTLE[L.layout]) SETTLE[L.layout]();
   // the auto colliders (world/autosolid.js) for the whole zone, worked out now from each chunk's meshes (built, read and
   // thrown away), so the city collides and paths everywhere from the first frame, like its own solids
   if (!shared.noAutoSolids){
@@ -162,6 +166,10 @@ function drawer(g){
     if (it) while (!it.next().done) if (over && over()){ part = it; return false; }
     L.end(); lift(g, from, p.gy); return true;
   };
+}
+/* pieces drawn all at once into `g`, which bakes by itself and may then be moved (`owner`: whose they are to the lens: world/camblock.js moveProps) */
+export function drawPieces(list, g, owner){
+  const draw = drawer(g); for (const p of list) draw(p); if (RAW) return; propOwner(owner); try { bakeArena(g, ZS.ink); } finally { propOwner(null); } for (const j of joinBaked(g)) j();
 }
 // build a chunk. ms: how long this frame may spend drawing its pieces; one that runs over goes on in the next frame
 // (ZS.job) and only appears once it's baked. Left out, the chunk is finished here and now

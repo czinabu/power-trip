@@ -53,13 +53,22 @@ export const TEETH = [[-346, -318, 8, 34], [-352, -284, 6, 25], [-338, -264, 5, 
 /* …and rock standing alone out in the open: something to steer by, and to be behind */
 export const STACKS = [[-190, 250, 9, 30], [-206, 262, 5, 20], [92, 300, 10, 36], [104, 312, 6, 21], [-180, 40, 7, 26], [170, -40, 9, 33], [182, -50, 5, 19], [120, -330, 11, 40], [-120, -340, 9, 34], [-132, -330, 5, 22], [400, -60, 9, 31], [-420, -120, 10, 37], [400, 380, 8, 27], [-300, 300, 8, 28], [-420, 250, 6, 23], [60, 130, 6, 22], [420, -400, 9, 32], [-60, -430, 7, 27]];
 
+/* WHERE THE GALLOWS IS: at anchor, gone from there (somebody has the wheel), or home, lying in the Crown the other way about (game/vell-ship.js).
+   Everything of hers above is written as it lies at anchor; HOMEWARD takes a place on her to the same place on her once she is home */
+export const HARBOUR = { at: 'anchor' };
+export const homeward = (x, z) => [240 - x, 124 - z];
 /* HOW HIGH THE DRY GROUND IS, or -1 where there is only sea */
 const AREA = {}; for (const f of [...FLOORS, ...RAMPS]){ const a = AREA[f.place] ||= { x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9, floors: [], ramps: [] }; a.x0 = Math.min(a.x0, f.x0); a.z0 = Math.min(a.z0, f.z0); a.x1 = Math.max(a.x1, f.x1); a.z1 = Math.max(a.z1, f.z1); (f.d ? a.ramps : a.floors).push(f); }
 const AREAS = Object.values(AREA); export const areaOf = (id) => AREA[id];
 export function dryY(x, z){
   let y = -1; const cx = x - CROWN.x, cz = z - CROWN.z; if (cx * cx + cz * cz < 22500) y = crownY(x, z);
-  for (const a of AREAS){ if (x < a.x0 || x > a.x1 || z < a.z0 || z > a.z1) continue; for (const r of a.ramps) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return rampY(r, x, z); for (const f of a.floors) if (f.y > y && x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) y = f.y; }
+  for (const a of AREAS){ if (a === AREA.gallows && HARBOUR.at !== 'anchor'){ if (HARBOUR.at === 'home'){ const h = onDeck(a, 240 - x, 124 - z); if (h > y) y = h; } continue; } if (x < a.x0 || x > a.x1 || z < a.z0 || z > a.z1) continue; for (const r of a.ramps) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return rampY(r, x, z); for (const f of a.floors) if (f.y > y && x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) y = f.y; }
   return y;
+}
+
+function onDeck(a, x, z){
+  if (x < a.x0 || x > a.x1 || z < a.z0 || z > a.z1) return -1; for (const r of a.ramps) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return rampY(r, x, z);
+  let y = -1; for (const f of a.floors) if (f.y > y && x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) y = f.y; return y;
 }
 
 /* ---------------- the lee: how still the water lies, and how far off the land is ---------------- */
@@ -72,6 +81,8 @@ export function leeMaps(){
   const run = new Float32Array(n); for (let j = 0; j < n; j++){ const row = run.slice(); for (let i = 0; i < n; i++){ const near = Math.max(row[i], (row[i - 1] || 0) * 0.94, (row[i + 1] || 0) * 0.94); run[i] = dry[j * n + i] ? 1 : near * 0.962; on[j * n + i] = run[i]; } }
   // the ring keeps its own water still, and the whole of it shoals toward the bar
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++){ const r = Math.hypot(i * cell - half - CROWN.x, j * cell - half - CROWN.z); if (r < CROWN.out) on[j * n + i] = Math.max(on[j * n + i], 0.94 * ease((CROWN.out - r) / 30)); }
+  // …except on the one night when he is let in at the gap, with a ship on his back (game/vell-ship.js)
+  if (HARBOUR.at === 'sea') for (let j = 0; j < n; j++) for (let i = 0; i < n; i++){ const x = Math.abs(i * cell - half - CROWN.x), z = j * cell - half; if (x < 44 && z > -140) on[j * n + i] *= Math.max(ease((x - 30) / 14), ease((z - 96) / 80)); }
   for (let k = 0; k < 3; k++){ const q = on.slice(); for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++){ const c = j * n + i; q[c] = (on[c] * 4 + (on[c - 1] + on[c + 1] + on[c - n] + on[c + n]) * 2 + on[c - n - 1] + on[c - n + 1] + on[c + n - 1] + on[c + n + 1]) / 16; } on = q; }
   // how far to the nearest land, two sweeps
   for (let c = 0; c < n * n; c++) if (dry[c]) shore[c] = 0; const D = 1.414 * cell;
@@ -89,9 +100,12 @@ export const MID = 0.466;   // (the middle of exp(sin - 1): what keeps the sea a
 /* THE TOLLMAN: how often, how fast, how tall, where he starts and stops, how steep his face and how long his back, and the hollow that goes before him */
 export const TOLL = { every: 168, v: 22, tall: 21, from: -1180, to: 780, face: 22, back: 46, bow: 16, ahead: 58, hollow: 3.4, horn: 9, first: 62 };
 export const SHELTER = 0.9;   // (how much of him a lee keeps off you: in the best of them he still comes up over a low quay)
-export const CLOCK = { t: 0 };   // (seconds of sea: the host's, in a party: game/vell.js)
+export const CLOCK = { t: 0, shift: 0 };   // (seconds of sea: the host's, in a party: game/vell.js)
 /* where his crest is now, and whether he is out there at all */
-export function tollZ(t = CLOCK.t){ const u = ((t + TOLL.every - TOLL.first) % TOLL.every + TOLL.every) % TOLL.every, z = TOLL.from + u * TOLL.v; return z > TOLL.to ? 1e5 : z; }
+export const tollPhase = (t = CLOCK.t) => ((t + CLOCK.shift + TOLL.every - TOLL.first) % TOLL.every + TOLL.every) % TOLL.every;   // (s since he set out)
+export function tollZ(t = CLOCK.t){ const z = TOLL.from + tollPhase(t) * TOLL.v; return z > TOLL.to ? 1e5 : z; }
+/* …and put where he is wanted, with the rest of the sea left as it is */
+export function callToll(z){ CLOCK.shift = 0; CLOCK.shift = (((z - TOLL.from) / TOLL.v - tollPhase()) % TOLL.every + TOLL.every) % TOLL.every; }
 export const tollLine = (x) => Math.sin(x * 0.0085 + 0.6) * TOLL.bow;
 export function tollAt(x, z, zt = tollZ()){
   const d = z - zt - tollLine(x); if (d > 140 || d < -190) return 0; const q = d / (d > 0 ? TOLL.face : TOLL.back), h = (d - TOLL.ahead) / 24; return TOLL.tall * Math.exp(-q * q) - TOLL.hollow * Math.exp(-h * h);
@@ -187,3 +201,11 @@ export const BEATS = [
   { foes: [T, G, T], path: [[296, -261], [325, -261]] }, { foes: [T, T], path: [[296, -247], [326, -247]] }, { foes: [T, S], path: [[297, -286.6], [319, -286.6]] },
 ];
 export const WATCH = { range: 17, fov: 0.95, seen: 0.42, run: 0.4, blade: 0.8, hands: 0.6, air: 0.3, loud: 1.7, near: 0.35, close: 3.2, drain: 0.18, call: 44, cool: 11, word: 5, hunt: 34, reach: 70, clear: 26, drop: 100, rest: 80, high: 6.5, cap: { low: 7, medium: 9, high: 11 } };
+
+/* HER THINGS, wherever she is: the ladders up her sides and the moorings under them, the voice in her, and what there is to see on her */
+const HERS = [...LADDERS.slice(0, 2).flatMap(l => [l.foot, l.top]), ...MOORINGS.filter(m => m.place === 'gallows').map(m => m.stand), ...FOLK.filter(m => m.id === 'block').map(m => m.at), ...SIGHTS.filter(s => s.id === 'helm' || s.id === 'tally').map(s => s.at)].map(a => ({ a, x: a[0], z: a[1] }));
+const BESIDE = MOORINGS.filter(m => m.place === 'gallows').map(m => ({ m, x: m.x, z: m.z, yaw: m.yaw }));
+export function harbour(at){
+  HARBOUR.at = at; LEE.on = null; const go = (x, z) => at === 'anchor' ? [x, z] : at === 'home' ? homeward(x, z) : [1e5, 1e5];
+  for (const h of HERS) [h.a[0], h.a[1]] = go(h.x, h.z); for (const b of BESIDE){ [b.m.x, b.m.z] = go(b.x, b.z); b.m.yaw = at === 'home' ? b.yaw + Math.PI : b.yaw; b.m.name = at === 'home' ? 'THE SHIP IN THE CROWN' : BERTHS.gallows; }
+}

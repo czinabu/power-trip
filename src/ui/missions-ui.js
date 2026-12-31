@@ -41,7 +41,7 @@ import { assignShelf, assignPress, leavePage, stepTag, goalRows, tileLine } from
 
 const listEl = document.getElementById('mplist'), infoEl = document.getElementById('mpinfo');
 const HEROES = () => ['jedi', 'mando', 'trooper'];
-const HERO_NAME = { jedi: 'Jedi', mando: 'Mando', trooper: 'ARC' }, nameOf = (h) => recordOf(h) === 'six' ? 'Six' : HERO_NAME[h];
+const HERO_NAME = { jedi: 'Jedi', mando: 'Mando', trooper: 'ARC' }, nameOf = (h) => recordOf(h) === 'six' ? 'Sith' : HERO_NAME[h];
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 
 export const placeOf = (m) => m.level.name.replace(/^(MISSION|TRIAL)\s*—\s*/, '');

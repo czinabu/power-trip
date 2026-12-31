@@ -86,10 +86,10 @@ export const TRACKS = {
   six: {
     name: 'THE ACADEMY', unit: 'RANK XP',
     ranks: [
-      { id: 'padawan', nm: 'SIX', line: 'The sixth child Vexis brought home. He never asked for another name.' },
+      { id: 'padawan', nm: 'SITH INITIATE', line: 'The sixth child Vexis brought home. He never asked for another name.' },
       { id: 'knight', nm: 'HIS STUDENT', xp: 100, line: 'Clear your first chapter.' },
       { id: 'master', nm: 'HIS SHADOW', xp: 1500, chapter: 'seven', line: 'Sent where he can\'t be seen to go. Clear the chapter SEVEN.' },
-      { id: 'grandmaster', nm: 'SITH', xp: 5000, won: true, line: 'Finish the story, once there is an end to it.' },
+      { id: 'grandmaster', nm: 'SITH LORD', xp: 5000, won: true, line: 'Finish the story, once there is an end to it.' },
     ],
     steps: [
       { id: 'six-lamp', nm: 'KEEPER OF THE LAMP', after: 'knight', xp: 600, line: 'Somebody has to walk through the long room last.' },

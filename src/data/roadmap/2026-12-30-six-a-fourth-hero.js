@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 export default {
-  title: 'Six, a fourth hero',
+  title: 'The Sith, a fourth hero',
   status: 'done',
   date: '2026-12-30',
   items: [

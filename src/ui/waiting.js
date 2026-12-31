@@ -21,7 +21,7 @@ import { seatCss } from './coop-marks.js';
 import { svgIcon } from './icons.js';
 
 const SHOW_AFTER = 0.35;   // s of dark before the card comes up (the upgrade page usually opens in that beat: no flash between)
-const HERO_TAG = { jedi: 'JEDI', mando: 'MANDALORIAN', trooper: 'ARC TROOPER', six: 'SIX' };
+const HERO_TAG = { jedi: 'JEDI', mando: 'MANDALORIAN', trooper: 'ARC TROOPER', six: 'SITH' };
 const HERO_IC = { six: 'lantern', jedi: 'blade', mando: 'helm', trooper: 'scope' };
 const STATE_WORDS = { u: 'CHOOSING UPGRADES', p: 'NEW POWERS', c: 'FINISHING UP' };   // (net/waits.js)
 

@@ -23,7 +23,7 @@ import { svgIcon } from '../ui/icons.js';
 
 const SKIP_AFTER = 30;   // s after the host's own pick before it may go on without a guest that hasn't answered
 const AUTO_GO = 12;      // s the result stays up before the card moves on by itself (CONTINUE skips it)
-const HERO_TAG = { jedi: 'JEDI', mando: 'MANDALORIAN', trooper: 'ARC TROOPER', six: 'SIX' };
+const HERO_TAG = { jedi: 'JEDI', mando: 'MANDALORIAN', trooper: 'ARC TROOPER', six: 'SITH' };
 const HERO_IC = { jedi: 'blade', mando: 'helm', trooper: 'scope' };
 const BUSY_WORDS = { u: 'ON UPGRADES', p: 'NEW POWERS', c: 'FINISHING UP' };   // (net/waits.js)
 

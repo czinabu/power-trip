@@ -36,7 +36,7 @@ function render(){
     const d = readSlot(i);
     if (i === AUTO && !d) continue;
     if (i === AUTO && mode === 'save') continue;   // the autosave is written by the game, not by hand
-    const title = (i === AUTO ? 'AUTOSAVE · ' : '') + (d ? (sixes(d) ? 'SIX' : heroName(d.hero, d.progress || {})) + ' · ' + esc(d.where || 'MAIN MENU') : 'EMPTY SLOT');
+    const title = (i === AUTO ? 'AUTOSAVE · ' : '') + (d ? (sixes(d) ? 'SITH' : heroName(d.hero, d.progress || {})) + ' · ' + esc(d.where || 'MAIN MENU') : 'EMPTY SLOT');
     const desc = d ? esc(slotSummary(d)) + ' · ' + when(d.at) : mode === 'save' ? 'Save here' : 'Nothing saved yet';
     let btn = '';
     if (mode === 'save'){

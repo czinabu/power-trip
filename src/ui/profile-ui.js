@@ -35,7 +35,7 @@ import { lookOfRank } from '../data/rank-looks.js';
 const panel = document.getElementById('profile');
 const btn = document.getElementById('pfBtn');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const HERO_NAME = { get jedi(){ return asSix() ? 'SIX' : 'JEDI'; }, mando: 'MANDALORIAN', trooper: 'ARC TROOPER' };
+const HERO_NAME = { get jedi(){ return asSix() ? 'SITH' : 'JEDI'; }, mando: 'MANDALORIAN', trooper: 'ARC TROOPER' };
 let hero = 'jedi', armed = false, view = 'home';   // view: the OVERVIEW, the TREE, or one of MORE
 // a page that is a module of its own: { id, label, col(hero) → its HTML, shown(hero, panel), dot(hero) → something new on it,
 // click(event, hero, panel) → true if it was its own, left(hero) }

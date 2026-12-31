@@ -56,7 +56,7 @@ function refreshLine(){
   if (!line) return;
   const hero = HEROES.includes(G.hero) ? G.hero : 'jedi';
   const p = profileOf(hero), R = ladder(hero), r = rungOf(hero, p);
-  const name = recordOf(hero) === 'six' ? 'SIX' : heroName(hero), rank = R[r].nm, nx = nextRank(hero, p, R, r), key = [activeFile(), name, rank, r, nx.k, nx.f, nx.v].join('|');
+  const name = recordOf(hero) === 'six' ? 'SITH' : heroName(hero), rank = R[r].nm, nx = nextRank(hero, p, R, r), key = [activeFile(), name, rank, r, nx.k, nx.f, nx.v].join('|');
   if (key === shown) return;
   shown = key;
   const q = (c) => line.querySelector(c);

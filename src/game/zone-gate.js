@@ -173,7 +173,7 @@ export function sideLock(q, hero = G.hero){
 export function sideLockLine(q, hero = G.hero){
   const need = sideLock(q, hero);
   if (!need) return null;
-  if (need.startsWith('NOT ')) return 'Not Six\'s work';
+  if (need.startsWith('NOT ')) return 'Not a Sith\'s work';
   if (need.startsWith('WIN ')) return 'Win the side mission ' + need.slice(4);
   if (need.startsWith('TEACH ')) return 'Teach Tavi three lessons at the temple';
   if (need.startsWith('REACH ')) return 'Reach ' + need.slice(6);

@@ -515,7 +515,7 @@ const resumeProgressOf = (run) => { const was = G.resumeRun; G.resumeRun = run; 
 export function setModeSel(m){
   if (m === 'campaign' && asSix()) m = 'six';
   else if (m === 'six' && !asSix()){ pickWho('six'); document.dispatchEvent(new Event('who-picked')); refreshHomes(); }
-  if (m === 'gate' && asSix()){ S.uiDeny(); showBanner('NOT YET', 'Six has no part in Act IV so far', 2.6); return false; }
+  if (m === 'gate' && asSix()){ S.uiDeny(); showBanner('NOT YET', 'The Sith has no part in Act IV so far', 2.6); return false; }
   if (m === 'temple' && asSix()) m = 'six';   // (no home yet)
   if (m === 'six' && partied()){ S.uiDeny(); showBanner('ONLY OUTSIDE A PARTY', 'Crossed Out is played alone', 2.6); return false; }
   if ((m === 'endless' && !survivalUnlocked()) || (m === 'sandbox' && !sandboxUnlocked()) || (m === 'gate' && !gateOpen())){   // can't pick a locked mode
@@ -574,7 +574,7 @@ function refreshCampaignMark(){
 // TRAINING marks which heroes have finished it
 function refreshTrainingMark(){
   const md = document.querySelector('#mode-training .md'); if (!md) return;
-  const who = asSix() ? 'Six ' : 'Jedi ', j = trainingDone('jedi'), m = trainingDone('mando');
+  const who = asSix() ? 'Sith ' : 'Jedi ', j = trainingDone('jedi'), m = trainingDone('mando');
   md.innerHTML = (j || m) ? who + (j ? '<span class="ok">✓</span>' : '–') + ' · Mando ' + (m ? '<span class="ok">✓</span>' : '–')
                           : 'Learn the controls and powers';
 }

@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // CROSSED OUT, chapter 15: THE MIDDLE OF THE ROAD (src/game/middle-road.js, src/data/middle-road.js), on the BUILT game stepped by hand with
 // the drawing off:
-//   road   gone on with from a save of it: the wrecks, the last of it with the lamp, General Kast, the ship, and the last page there is
+//   road   gone on with from a save of it: the wrecks, the last of it with the lamp, General Kast, the ship, and on to The Empty Chair
 //   alone  nobody between them and the shooting: they go down, and then they run back · a plate holds a side by itself
 //   blade  the blade lit again on the open ground: it is shot at, and putting it out ends that
 //   past   each part by itself (Tove gone, the clerk at his desk), SKIP OBJECTIVE out of each, and nothing of it left in another mission
@@ -9,7 +9,7 @@
 import { runPlays } from '../six-page.mjs';
 
 runPlays('THE MIDDLE OF THE ROAD', ['road', 'alone', 'blade', 'past'], () => {
-  const { G, player, shared } = GAME, { step, until, need, note } = T, { f, W, heard, hear, at, seen, work, well, said, sceneOn, resume, lastPage, ends } = K, Q = GAME.road, D = Q.D, N = () => Q.state(), P = GAME.road.D.MEET.at;
+  const { G, player, shared } = GAME, { step, until, need, note } = T, { f, W, heard, hear, at, seen, work, well, said, sceneOn, resume, onward, ends } = K, Q = GAME.road, D = Q.D, N = () => Q.state(), P = GAME.road.D.MEET.at;
   const side = () => { const n = N(), s = n.V.side || (player.group.position.x > 0 ? 1 : -1); T.put(s * 1.9, n.lead - 1.2, 0); };
   const across = () => {
     at(0); let n = 0, last = -1; const legs = D.FIRE.legs.length;
@@ -24,7 +24,7 @@ runPlays('THE MIDDLE OF THE ROAD', ['road', 'alone', 'blade', 'past'], () => {
   };
   const field = () => { at(2); need(until(() => sceneOn('roadend'), 60 * 60, () => { well(); if (heard.some(h => /could have given/.test(h))) T.put(D.END.at.x, D.END.at.z, 0); }), 'nothing by the ship'); need(!shared.stormStill, 'the storm has stopped already'); seen('roadend', D.END.beats, 260); };
   window.PLAYS = {
-    road(){ resume('middle-road', 15); across(); lamp(); field(); lastPage(); },
+    road(){ resume('middle-road', 15); across(); lamp(); field(); onward(16, 'empty-chair'); },
     alone(){
       need(T.start('middle-road', 0), 'it never begins'); at(0); need(until(() => N().st === 'wait', 60 * 40, well), 'never ready'); let n = 0; need(until(() => N().st === 'walk', 600, () => { well(); T.put(N().spot[0], N().spot[1], 0); f(++n % 40 < 20); }), 'they never go'); f(false);
       const away = () => { well(); const s = N(); T.put(-(s.V.side || 1) * 2, s.lead - 1, 0); }; need(until(() => N().lie > 0, 60 * 30, away), 'they never go down'); need(until(() => N().st === 'back', 60 * 60, () => { away(); if (N().st === 'walk') N().lead = Math.min(N().lead, -36); }), 'they never run back'); need(until(() => N().st === 'wait' && N().leg === 0, 60 * 20, well), 'nor get there');

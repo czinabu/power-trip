@@ -65,7 +65,7 @@ function headGeo(geo){   // the bare body from the collar up (the suit has the r
 
 // only: one hero's outfit alone (or a list of them), a third of the work: for a picture of them (ui/showcase.js photograph), or a figure that will
 // never be anybody else (a scene's cast: game/cast.js). The heroes themselves switch, so they carry all three
-// own: he is a player's own hero, here, in the menus or as a co-op partner, not one of a scene's cast: so he may be the new man (newman/man.js, on trial)
+// own: he is a player's own hero, here, in the menus or as a co-op partner, not one of a scene's cast: so he is the new man (newman/man.js)
 // (modelSlowly: the same as a generator that stops between his pieces, for somebody built in the middle of play: engine/slowly.js)
 export const buildHeroModel = (...a) => through(modelSlowly(...a));
 export function* modelSlowly(target, lookIn = {}, only = null, { own = false } = {}){
@@ -104,7 +104,7 @@ export function* modelSlowly(target, lookIn = {}, only = null, { own = false } =
   }
   if (look.jedi.build.child) for (const A of [R.armL, R.armR]) A.sh.position.x *= CHILD_SHOULDERS;   // (after the skin is bound: the arms, sleeves and all, come in to him)
   if (look.mando.build.small){ R.head.scale.setScalar(SMALL_HEAD); for (const A of [R.armL, R.armR]) A.sh.position.x *= CHILD_SHOULDERS; }
-  // (the new man, on trial. target.lacks: he can't be built in this look yet, for a file of his is still to come: whoever has this hero builds him anew at 'new-man')
+  // (the new man. target.lacks: he can't be built in this look yet, for a file of his is still to come: whoever has this hero builds him anew at 'new-man')
   const his = own && HIS.on && jedi.parts.length > 0; target.lacks = his && !isHere(look); if (target.lacks) onItsWay(look);
   target.man = his && !target.lacks ? newMan(target, R, S, jedi) : null;
   // dust, scuffs and the fight's soot (model/wear.js): each hero worn as much as its look says

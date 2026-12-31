@@ -297,7 +297,7 @@ function warmStand(){
   flushRetired();   // the new figure holds its programs now: the old one's materials can go
 }
 build(loadPicks());
-// (the new man, on trial: picks the figure on the stand is not in yet, for a file of his is still to come. Until then it stays as it is)
+// (picks the figure on the stand is not in yet, for a file of the new man's is still to come. Until then it stays as it is)
 let due = null;
 export const standWaits = () => !!due;
 document.addEventListener('new-man', () => { if (due) restyleShowcase(due); else if (fig.lacks && isHere(wornLook())) restyleShowcase(loadPicks()); });

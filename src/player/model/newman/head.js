@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// HIS FACE, HAIR, BEARD AND MARKS (man.js): today's Jedi's own, whichever are picked. His head is today's head laid on him whole down to the jaw, a little
-// larger (tools/newman), so what sits on the one sits on the other: each of today's pieces goes on where it lies on today's hero, on joints that move
+// HIS FACE, HAIR, BEARD AND MARKS (man.js): the old hero's own, whichever are picked. His head is that one's laid on him whole down to the jaw, a little
+// larger (tools/newman), so what sits on the one sits on the other: each of its pieces goes on where it lies on the old hero, on joints that move
 // as his do. He blinks, talks, frowns and looks about as the hero under him does, with nothing new to keep in step.
 //
 // Two things are his own. Below the jaw he has his own neck, so the underside of a beard, a nape's hairline and a tattoo down the throat go where that
@@ -21,12 +21,12 @@ const ON_FACE = ['hair', 'beard', 'marks', 'neck'], NEAR = 4;       // the slots
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const headAt = () => BODY.data.rest[BODY.data.joints.indexOf('head')];
 
-/* how the file lays today's head on him, and the skin round his jaw and below: where each point of it was on today's hero, how far from there it lies, what carries it */
+/* how the file lays the old hero's head on him, and the skin round his jaw and below: where each point of it was on that one, how far from there it lies, what carries it */
 let HIS = null;
 function laid(rig, skin){
   if (HIS) return HIS;
   const m = rig.face.laid, M = new THREE.Matrix4().set(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11], 0, 0, 0, 1), back = M.clone().invert(), turn = new THREE.Matrix3().getNormalMatrix(M);
-  const [under, rise, chin, ease] = rig.face.jaw, over = (x, y, z) => (y - under + rise * (z + chin)) / ease + 1;      // (today's frame: y up, z ahead. 1 and more: over the jaw)
+  const [under, rise, chin, ease] = rig.face.jaw, over = (x, y, z) => (y - under + rise * (z + chin)) / ease + 1;      // (the old hero's frame: y up, z ahead. 1 and more: over the jaw)
   const at = [], shift = [], of = [], { P, shift: D, i, w } = skin, nj = rig.joints.length, J = BODY.data.joints, joint = k => k < nj ? J.length + k : J.indexOf(rig.face.joints[k - nj]);
   for (let v = 0; v < P.length / 3; v++){
     _v.set(P[v*3] - D[v*3], P[v*3+1] - D[v*3+1], P[v*3+2] - D[v*3+2]).applyMatrix4(back); const k = over(_v.x, _v.y, _v.z); if (k > 1.8 || k < -4) continue;
@@ -52,7 +52,7 @@ function nearest(at, x, y, z){
   let all = 0; for (const b of best) all += b[1] = 1 / (b[1] + 1e-7); for (const b of best) b[1] /= all; return best;
 }
 /* his loose hair ends on his shoulders, where it would lie on them with its ends turned up; and over a robe with its hood down, or in a guard round his neck, it is tucked in at the collar.
-   worn: what it ends on, as it was drawn first (clothes.js), or the guard; ends: how far in. Returns what becomes of a spot of the hair (today's frame) */
+   worn: what it ends on, as it was drawn first (clothes.js), or the guard; ends: how far in. Returns what becomes of a spot of the hair (the old hero's frame) */
 const TUCK = { from: 0.05, in: 0.014, on: 0.006, cell: 0.03, round: 24, least: 0.3, slack: 0.03 };      // from how high over his head joint it is shortened, how far its ends go in, and into what they only lie on, how finely his collar is looked at, how short it may get, and how much further in it may go inside a guard, where nobody sees it
 function tucking(L, pos, { worn, ends = TUCK.in }){
   const at = headAt(), y0 = at.y + TUCK.from, N = TUCK.round, top = new Map(), key = (x, z) => Math.round(x / TUCK.cell) * 1000 + Math.round(z / TUCK.cell), back = L.M.clone().invert(), turn = v => (Math.atan2(v.x, v.z - at.z) / Math.PI + 1) / 2 * N + N;
@@ -63,7 +63,7 @@ function tucking(L, pos, { worn, ends = TUCK.in }){
   for (let k = 0; k < N; k++) by = by.map((b, a) => { const c = by[(a + 1) % N], d = by[(a + N - 1) % N], m = (c > 0) + (d > 0); return b && k > 1 ? b : m ? (b * 2 + c + d) / ((b > 0) * 2 + m) : b; });      // (evened out round him, and carried on to where he has none)
   return v => { if (v.y < y0){ const t = turn(v) - 0.5, a = Math.floor(t), f = t - a; v.y = y0 - (y0 - v.y) * (by[a % N] * (1 - f) + by[(a + 1) % N] * f); } return v; };
 }
-/* one of today's pieces on him, once for every man: { geo, weigh } for styles.js addSkinned, in his frame; for loose hair also the strands it hangs on. robe: what his robe or his guard does to his hair, or none.
+/* one of the old hero's pieces on him, once for every man: { geo, weigh } for styles.js addSkinned, in his frame; for loose hair also the strands it hangs on. robe: what his robe or his guard does to his hair, or none.
    Joints count as BODY.data.joints does, and his own after those */
 function onHim(L, g, robe){
   const kept = L.pieces[robe ? robe.is : 'bare'] ??= new WeakMap(); let q = kept.get(g); if (q) return q;
@@ -86,7 +86,7 @@ function onHim(L, g, robe){
 /* his picks as they tell on his head: under a raised hood long hair is swept back and tucked in, and a beard under a veil (as index.js dress does it). The hood itself, and a scarf, are not of the head */
 const tucked = parts => { const hooded = parts.head === 'hood', veiled = parts.neck === 'veil'; return { ...parts, neck: veiled ? 'veil' : 'none', beard: veiled && parts.beard !== 'stubble' ? 'none' : parts.beard, head: hooded ? 'hood' : 'bald', hair: hooded && ['long', 'waves', 'locs'].includes(parts.hair) ? 'swept' : parts.hair }; };
 
-/* the veil's knot behind his head, as ends.js takes it: its two ties hang from inside it (they are cloth, and today's stay off) */
+/* the veil's knot behind his head, as ends.js takes it: its two ties hang from inside it (they are cloth, and the old hero's stay off) */
 function tied(geo){ geo.computeBoundingBox(); const c = geo.boundingBox.getCenter(new THREE.Vector3()), low = geo.boundingBox.min.y; return { under: [[c.x, c.y, c.z], [c.x, low, c.z]], side: [1, 0, 0], out: [0, 0, -1], on: 'head' }; }
 
 /* R: the hero's rig; jedi: what index.js dress made of him; root, bones: the new man at rest; skin: his file's. What he wears: `worn`, the meshes his hair lies on (clothes, robe, plates); `first`, his clothes, and the robe, as they were drawn first; and as those his `plates`, his `scarf`, and the `guard` that stands round his neck.
@@ -95,7 +95,7 @@ export function makeHead(rig, R, S, jedi, root, bones, skin, { worn, first, plat
   const L = laid(rig, skin), parts = [], hair = [], look = jedi.look, J = BODY.data.joints, picks = tucked(look.parts), group = (parent, p = [0, 0, 0], r = [0, 0, 0]) => { const g = new THREE.Group(); g.position.set(...p); g.rotation.set(...r); parent.add(g); return g; };
   const n = N => rig.joints.findIndex(j => j.n === N), b = N => bones[n(N)], place = N => b(N).getWorldPosition(new THREE.Vector3()).applyMatrix4(_inv.copy(root.matrixWorld).invert());
 
-  /* today's head joint on him, and on it what index.js hangs on the hero's: the root his face's joints, his knot and his braid are built on */
+  /* the old hero's head joint on him, and on it what index.js hangs on that: the root his face's joints, his knot and his braid are built on */
   const H = new THREE.Group(), from = place('head'); L.M.decompose(H.position, H.quaternion, H.scale); H.position.copy(headAt()).applyMatrix4(L.M).sub(from); b('head').add(H);
   const headRoot = group(H, [0, headLift('jedi'), 0]); headRoot.scale.setScalar(look.build.head * headScale('jedi'));
   /* what loose hair hangs from and keeps off: his skull, his neck, and the shoulders and back between them (index.js hairOn), but for what a guard round his neck hides */

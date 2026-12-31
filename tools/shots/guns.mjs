@@ -2,8 +2,8 @@
 // GUN STANCE STILLS (testing only): a gunner per weapon, whole body, front and side, one still per phase:
 //   npm run build && node tools/shots/guns.mjs <out-dir> <mando|trooper> [weapons] [phases]
 //   weapons: comma list ('-' keeps what he holds: the Jedi's lit saber) (mando: single,dual,carbine,repeater,disruptor,fists; trooper: rifle,pistols,launcher)
-//   phases: turn (FILM only: the view swung round and back, from a fixed camera), idle (the rest), aim (the sights up), fire (aimed and firing), guard (RMB held). QS=body=new films the
-//   new body, POS=x,y,z where he stands (the trooper's hub wants 0,0,4), VIEWS=front,side,back, DIST=<an index.html>
+//   phases: turn (FILM only: the view swung round and back, from a fixed camera), idle (the rest), aim (the sights up), fire (aimed and firing), guard (RMB held). QS=<text> adds to
+//   the page's address, POS=x,y,z where he stands (the trooper's hub wants 0,0,4), VIEWS=front,side,back, DIST=<an index.html>
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';

@@ -10,7 +10,7 @@ typedef struct {
   f *hp; i *hj; f *hw;                       /* the cloth's points as he would carry them: in the modelling pose, joints, shares */
   i lr, lc; f *lg; i *lj; f *lw, *ll, *lk;   /* his lap: two halves of rows x columns: places, joints, shares; how long the cloth is from the top; a smoothing across rows */
   f way; i nl; i *li, *lh, *ls; f *lu, *lf, *ld;      /* the points it carries: which, on whose half, two places on the grid (thigh hanging, thigh raised) and how far into those squares, how far each goes by it, how far off it stays */
-  i *leg;                                    /* the joints of his hips, left thigh and shin, right thigh and shin */
+  i *leg;                                    /* the joints of his hips, left thigh and shin, right thigh and shin (his upper arms and forearms for a hood worn by itself) */
   i *own; f *p0, *n0; f beside;              /* the cloth on itself: 1, 2 the sleeves, 0 the rest, -1 never; places and facings as cut; from how near two points are kept an eye on */
   i most;                                    /* room for so many pairs in the solver's s */
   i *reg;                                    /* which patch each place on his outside belongs to */
@@ -90,7 +90,7 @@ static void touches(const Live *L, Cloth *C, i *from, v4 *p, i turn){
     }
   }
   /* and near a leg every point goes by the side of it that it is on itself. (A kick or two may have carried the leg so far that what a point last went by is a forearm's length off: his skin would not hold it, and the leg's side comes out through the cloth) */
-  if (!C->legs || !(L->now[0] > 0)) return; static const f thick[LINES] = { .085f, .065f, .05f, .045f }; const i first = (i)C->kick[3]; Leg G[2]; for (i l = 0; l < 2; l++) leg(C, l, 1, G + l);
+  if (!C->legs || !(L->now[0] > 0)) return; static const f slim[2][LINES] = { { .060f, .050f, .045f, .045f }, { .085f, .065f, .05f, .045f } }; const i first = (i)C->kick[3]; const f *thick = slim[first > 2]; Leg G[2]; for (i l = 0; l < 2; l++) leg(C, l, 1, G + l);
   for (i k = 0; k < C->n; k++){
     const i *b = C->near + k * nr + first; if ((b[0] < 0 && b[1] < 0) || C->leash[k] == 0 || C->w[k] == 0) continue; const v4 x = at(C->x + k * 3);
     for (i l = 0; l < 2; l++){
@@ -130,12 +130,14 @@ static void turns(const Live *L, Turn *J){
 }
 /* whether a leg is in a point's way from here to there */
 static inline i behind(const Leg *L, v4 x, v4 d, f far){ v4 u; f s; for (i l = 0; l < 2; l++){ const v4 g = gaps(x, L + l, &u); for (i j = 0; j < LINES; j++) if (g[j] < (far + .04f) * (far + .04f)){ const v4 G = across(x, d, L[l].a[j], L[l].d[j], &s); if (dot(G, G) < .0016f) return 1; } } return 0; }
+/* An arm in the place of a leg: the cape of a hood that is worn by itself hangs about those (leg: his arms' joints then). Its last two stretches are his fist: its middle and its end, as he was modelled */
+static inline v4 fist(const Live *L, i hand, f by){ const v4 A = at(L->jb + hand * 3); return A + unit(A - at(L->jb + hand * 3 - 3)) * by; }
 /* how thick his legs are, all round and all along: from the modelling pose, once for all */
 static void limbs(Cloth *C, const Live *L, i his){
   static f sum[LINES][ROWS + 1][WAYS + 1]; f keep[60]; for (i a = 0; a < 60; a++) keep[a] = C->leg[a];
   for (i l = 0; l < 2; l++){
     Limb *B = limb + l; for (i w = 0; w < LINES; w++){ B->cap[w][0] = B->cap[w][1] = .03f; for (i r = 0; r <= ROWS; r++) for (i a = 0; a <= WAYS; a++) B->far[w][r][a] = sum[w][r][a] = 0; }
-    const i foot = L->leg[2 + l * 2] + 1; const v4 A = at(L->jb + foot * 3), T = at(L->jb + foot * 3 + 3), x[5] = { at(L->jb + L->leg[1 + l * 2] * 3), at(L->jb + foot * 3 - 3), A, { A[0], A[1] + .045f, .035f, 0 }, T + (T - A) * .5f }; for (i j = 0; j < 5; j++) put(C->leg + l * 30 + 15 + j * 3, x[j]); for (i j = 0; j < 3; j++) for (i a = 0; a < 3; a++) lefts[l][1][j][a] = a == 0; Leg G; leg(C, l, 1, &G);
+    const i foot = L->leg[2 + l * 2] + 1, arm = C->kick[3] < 3; const v4 A = at(L->jb + foot * 3), T = at(L->jb + foot * 3 + 3), x[5] = { at(L->jb + L->leg[1 + l * 2] * 3), at(L->jb + foot * 3 - 3), A, arm ? fist(L, foot, .05f) : (v4){ A[0], A[1] + .045f, .035f, 0 }, arm ? fist(L, foot, .10f) : T + (T - A) * .5f }; for (i j = 0; j < 5; j++) put(C->leg + l * 30 + 15 + j * 3, x[j]); for (i j = 0; j < 3; j++) for (i a = 0; a < 3; a++) lefts[l][1][j][a] = a == arm; Leg G; leg(C, l, 1, &G);
     for (i b = 0; b < his; b++){
       if (L->reg[b] != (i)C->kick[3] + l) continue; const v4 p = at(L->sp + L->at[b] * 3); v4 u; const v4 d = gaps(p, &G, &u); const f near = SQRT(d[least(d)]);
       for (i w = 0; w < LINES; w++){
@@ -171,9 +173,11 @@ void frame(Cloth *C, Live *L, f dt, i subs){
   f t = w[0] < 0 ? -2 : 2; const f l = 2 * SQRT(w[1] * w[1] + w[2] * w[2] + w[3] * w[3]); t *= (1 - most(l / dt, L->feel[3])) / subs * .5f; f x = w[1] * t, y = w[2] * t, z = w[3] * t; const f u = 1 / SQRT(1 + x * x + y * y + z * z); x *= u; y *= u; z *= u;
   f *R = C->turn; R[0] = 1 - 2 * (y * y + z * z); R[1] = 2 * (x * y - u * z); R[2] = 2 * (x * z + u * y); R[3] = 2 * (x * y + u * z); R[4] = 1 - 2 * (x * x + z * z); R[5] = 2 * (y * z - u * x); R[6] = 2 * (x * z - u * y); R[7] = 2 * (y * z + u * x); R[8] = 1 - 2 * (x * x + y * y);
   if (C->wide > 0){      /* (his legs. The heel is as far behind the ankle and above the floor as it was when he was modelled, the tip of the boot half as far again as his toes) */
-    C->legs = 2; legroom = (i *)L->space; worn = L->hp; C->kick[0] = .055f; C->kick[1] = .10f; C->kick[2] = .8f; C->kick[3] = 3; C->kick[4] = 20; C->kick[5] = .04f; if (!begun) caught[0] = caught[1] = held[0] = held[1] = 0; static i known; if (!known){ limbs(C, L, his); known = 1; } J = (Turn *)L->space; turns(L, J);
-    for (i k = 0; k < 2; k++){ const i thigh = L->leg[1 + k * 2], shin = L->leg[2 + k * 2], foot = shin + 1; f *G = C->leg + k * 30; const f *b = L->jb + foot * 3; const Turn *T = J + foot; const v4 A = at(L->jx + foot * 3), B = at(L->jx + foot * 3 + 3), x[5] = { at(L->jx + thigh * 3), at(L->jx + shin * 3), A, T->a * b[0] + T->b * (b[1] + .045f) + T->c * .035f + T->t, B + (B - A) * .5f };
-      if (begun) for (i a = 0; a < 15; a++) G[a] = G[a + 15]; for (i j = 0; j < 5; j++) put(G + 15 + j * 3, x[j]); for (i j = 0; j < 3; j++){ const v4 a = J[j < 2 ? L->leg[1 + k * 2 + j] : foot].a; for (i c = 0; c < 3; c++){ lefts[k][0][j][c] = begun ? lefts[k][1][j][c] : a[c]; lefts[k][1][j][c] = a[c]; } } if (!begun) for (i a = 0; a < 15; a++) G[a] = G[a + 15]; }
+    C->legs = 2; legroom = (i *)L->space; worn = L->hp; C->kick[1] = .10f; C->kick[2] = .8f; C->kick[4] = 20; C->kick[5] = .04f; if (!begun) caught[0] = caught[1] = held[0] = held[1] = 0;
+    if (!begun){ const v4 x = at(L->jb + L->leg[2] * 3); f best = 9; for (i b = 0; b < his; b++){ const f d = far2(x, at(L->sp + L->at[b] * 3)); if (d < best){ best = d; C->kick[3] = L->reg[b]; } } }      /* (whose knee, or elbow, the first of those joints is) */
+    const i arm = C->kick[3] < 3; C->kick[0] = arm ? .045f : .055f; static i known; if (known != 1 + arm){ limbs(C, L, his); known = 1 + arm; } J = (Turn *)L->space; turns(L, J);
+    for (i k = 0; k < 2; k++){ const i thigh = L->leg[1 + k * 2], shin = L->leg[2 + k * 2], foot = shin + 1; f *G = C->leg + k * 30; const f *b = L->jb + foot * 3; const Turn *T = J + foot; const v4 A = at(L->jx + foot * 3), B = at(L->jx + foot * 3 + 3), h = arm ? fist(L, foot, .05f) : (v4){ b[0], b[1] + .045f, .035f, 0 }, e = fist(L, foot, .10f), x[5] = { at(L->jx + thigh * 3), at(L->jx + shin * 3), A, T->a * h[0] + T->b * h[1] + T->c * h[2] + T->t, arm ? T->a * e[0] + T->b * e[1] + T->c * e[2] + T->t : B + (B - A) * .5f };
+      if (begun) for (i a = 0; a < 15; a++) G[a] = G[a + 15]; for (i j = 0; j < 5; j++) put(G + 15 + j * 3, x[j]); for (i j = 0; j < 3; j++){ const Turn *U = J + (j < 2 ? L->leg[1 + k * 2 + j] : foot); const v4 a = arm ? U->b : U->a; for (i c = 0; c < 3; c++){ lefts[k][0][j][c] = begun ? lefts[k][1][j][c] : a[c]; lefts[k][1][j][c] = a[c]; } } if (!begun) for (i a = 0; a < 15; a++) G[a] = G[a + 15]; }
   }
   if (L->back[0] > 0){ const f to = 1 / (1 + .16f / dt); f a[3], l2 = 0; for (i j = 0; j < 3; j++){ now[12 + j] += ((j < 2 ? C->wind[j] - now[8 + j] : 0) - now[12 + j]) * to; l2 += now[12 + j] * now[12 + j]; } const f one = SQRT(l2), far = L->flow[0] * l2, out = one > 1e-3f ? (far < L->flow[1] ? far : L->flow[1]) / one : 0; for (i j = 0; j < 3; j++) a[j] = now[12 + j] * out; const v4 A = { a[0], a[1], .5f * one * one * out * out, 0 };
     Leg G2[2]; if (C->legs) for (i l = 0; l < 2; l++) leg(C, l, 0, G2 + l);

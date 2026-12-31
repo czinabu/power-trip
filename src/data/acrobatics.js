@@ -338,8 +338,8 @@ export const ACROBATICS = {
       fwd: { keys: [   // a front handspring: hands, back, feet, the staff a bar over his head
         { u: 0.12, somer: 0.07, foot: 0.7, lean: 0.4, legs: [-0.8, 0.9, 0.5, 0.15, 0.05], arm: 'bar' },
         { u: 0.38, somer: 0.42, lift: 0.16, foot: 0, lean: -0.12, nod: -0.4, legs: 'split', arm: 'vault' },
-        { u: 0.6, somer: 0.74, lift: 0.34, lean: -0.5, nod: -0.4, legs: 'arch', arm: 'vault' },
-        { u: 0.82, somer: 0.98, lift: 0.06, lean: -0.1, nod: 0, legs: [-0.55, 0.7, -0.2, 0.6, 0.18], arm: 'vault' },
+        { u: 0.6, somer: 0.74, lift: 0.34, lean: -0.5, nod: -0.4, legs: [-0.75, 0.22, 0.32, 0.72, 0.07], arm: 'vault' },   // (over in the split still: the leg he sprang from follows the other one round, it isn't whipped after it)
+        { u: 0.82, somer: 0.98, lift: 0.06, lean: -0.1, nod: 0, legs: [-0.72, 0.6, -0.2, 0.6, 0.16], arm: 'vault' },
         { u: 0.93, somer: 1, foot: 1, lean: 0.12, legs: [-0.7, 0.9, 0.1, 0.8, 0.2], arm: 'maul' } ] },
       side: { keys: [   // the aerial: a cartwheel on nothing at all, legs wide, staff whirling
         { u: 0.12, roll: 0.05, foot: 0.6, side: 0.3, legs: [-0.3, 0.3, -0.7, 1.1, 0.45, 0.1], arm: 'bar', wheel: 0 },

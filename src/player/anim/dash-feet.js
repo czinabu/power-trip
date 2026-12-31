@@ -62,8 +62,12 @@ export function wrongFoot(R, fl, P){
   const on = P.mid.map(([x, z]) => x * right + z * fwd); if (Math.abs(on[0] - on[1]) < 0.15) return false;
   return (on[0] > on[1] ? 0 : 1) === pushing(takeFeet(R), vx, vz);
 }
-// the foot that has the floor; with neither on it the lower one, with both the one behind
-const pushing = (F, vx, vz) => F[0].air !== F[1].air ? (F[0].air ? 1 : 0) : F[0].air && Math.abs(F[0].at.y - F[1].at.y) > 0.1 ? (F[0].at.y < F[1].at.y ? 0 : 1) : F[0].at.x * vx + F[0].at.z * vz < F[1].at.x * vx + F[1].at.z * vz ? 0 : 1;
+// the foot that has the floor; with both on it the one behind, with neither the lower one, or the one ahead: that is the next to come down
+const pushing = (F, vx, vz) => {
+  if (F[0].air !== F[1].air) return F[0].air ? 1 : 0;
+  const up = !!F[0].air; if (up && Math.abs(F[0].at.y - F[1].at.y) > 0.1) return F[0].at.y < F[1].at.y ? 0 : 1;
+  return F[0].at.x * vx + F[0].at.z * vz < F[1].at.x * vx + F[1].at.z * vz === up ? 1 : 0;
+};
 
 /* first thing in the next frame: the legs, the hips and the body as the pose left them (while the move goes on; after it, they stay as they were shown) */
 export function dashOff(R, vis){

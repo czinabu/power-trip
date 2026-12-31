@@ -57,6 +57,9 @@ export const CUT_SPOTS = {
   stays: { start: [0, 16, Math.PI], ring: [0, -6], four: [[-4.9, -4.0], [4.9, -4.0], [4.3, -10.6], [-4.3, -10.6]], night: [[3.4, 24.6], [4.6, 25.8], [-3.6, 24], [2.6, 27], [0, 30], [-4.9, 26.2], [4.4, 28.4], [-3.4, 28.2], [-1.2, 26.4]] },
   // CROSSED OUT, chapter 14 (data/twenty-seven.js): the Citadel's floor at night. `wall`: x, z, half its width and depth, height · `stand`: in front of it
   nights: { start: [0, 25.6, Math.PI], lamp: [0, 9], wall: [-8, 18.4, 3.1, 0.45, 3.6], stand: [-8, 16.2], door: [0, 31.2] },
+  // CROSSED OUT, chapter 15 (data/middle-road.js): the road behind the Citadel. `wrecks`: where on it each lies · `wreck`: half its width and length ·
+  // `lip`: how far out the ditches begin, `top`: how high they stand in them, `ditch`: from where to where, `men` in each · `meet`: where you are stopped
+  middle: { start: [1.6, -47, 0], wrecks: [-44, -28, -12, 4, 20], wreck: [2.9, 2.7], lip: 15.5, top: 0.25, ditch: [-40, 46], men: 30, meet: 40, meetAt: [0, 40], ramp: [0, 51] },
   // CROSSED OUT, chapter 5 (data/wardens-clerk.js): a corner of the pens on Tessaril. A row of cells, a yard over a drain, and an office.
   // `row`: half its width · `cells`: how far down it each barred door is, both sides · `doors`: the five you look in at, [side, z]
   clerk: { start: [0, 33.6, Math.PI], row: 6, cells: [32, 27.5, 23, 18.5, 14], doors: [[1, 32], [-1, 27.5], [1, 23], [-1, 18.5], [-1, 14]], shoes: 7, sera: [1, 14],
@@ -164,6 +167,14 @@ RECUTS['twenty-seven-nights'] = { arena: 64, perches: false, cover: false, look:
   fog: 0x1c2638, fogStart: 0.3, fogEnd: 1.9, haze: { len: 80, max: 0.7 }, warfront: undefined, storm: undefined,
   light: { sun: 0xa8bcec, sunI: 1.15, dir: [20, 40, -14], hemiSky: 0x6c84b8, hemiGround: 0x3c4054, fill: 0.95, rim: 0xa8c4ff, rimI: 0.75 },
   grade: { sat: 0.92, contrast: 1.06, shadow: 0xd4dcf8, high: 0xffeeda }, beats: { fog: 0x141c2c, fill: 0.95, tint: 0x8fa0e0 } } };
+// (the road behind the Citadel before morning, with the storm over it, which can stop: shared.stormStill. Chapter 15: data/middle-road.js)
+RECUTS['middle-road'] = { arena: 128, perches: false, cover: false, look: {
+  sky: { painted: true, top: 0x0a1020, mid: 0x22304a, horizon: 0x5a6c88, below: 0x2c384c, bands: 16, streaks: { color: 0x4a5e7a, count: 26 } },
+  fog: 0x38465c, fogStart: 0.35, fogEnd: 2.2, haze: { len: 120, max: 0.75 }, warfront: undefined,
+  light: { sun: 0xd8e0f0, sunI: 1.75, dir: [-18, 40, 26], hemiSky: 0x9aa8c4, hemiGround: 0x5c5a62, fill: 1.2, rim: 0xc0d0f8, rimI: 0.75 },
+  grade: { sat: 0.82, contrast: 1.07, shadow: 0xd8e0fa, high: 0xfff2e2 }, beats: { fog: 0x2a364a, fill: 0.95, tint: 0x8fa0e0 },
+  backdrop: [ { kind: 'pyramid', az: -Math.PI / 2, r: 1.5, scale: 1.0, size: 1500, color: 0x343c54, color2: 0x404a62, glow: 0xa8f0f0 }, { kind: 'buttes', count: 12, r: [2.0, 2.8], h: [30, 70], w: [12, 20], slim: [0.85, 1], spur: 0.4, colors: [0x4a586c, 0x3c4a5e], seed: 23, skip: [[-Math.PI / 2, 0.5]] } ] },
+  ground: { streets: [path([[0, -56], [0, 46]], 64, 5)] } };
 // (the next day, near dark: a low red sun through the trees, and the mist coming up out of the valley. Chapter 8: data/keeper.js)
 RECUTS.keeper = { ...RECUTS['quiet-house'], look: { ...RECUTS['quiet-house'].look, pal: { moss: 0x545a44 },
   sky: { painted: true, top: 0x3e4c74, mid: 0x9a7c8c, horizon: 0xf0a878, below: 0x7c7480, bands: 16, sun: { el: 0.1, color: 0xffc890, halo: 0xe88a5c, size: 26 }, streaks: { color: 0xe8b098, count: 16 } },

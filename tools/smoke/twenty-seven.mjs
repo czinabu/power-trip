@@ -1,15 +1,15 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // CROSSED OUT, chapter 14: TWENTY-SEVEN NIGHTS (src/game/twenty-seven.js, src/data/twenty-seven.js, the duel's twist in
 // src/game/twists/nights.js), on the BUILT game stepped by hand with the drawing off:
-//   nights  gone on with from a save of it: the lamp, the chalk, the asking, the duel with him found three times over, what comes after,
-//           and the last page there is
+//   nights  gone on with from a save of it: the lamp, the chalk, the asking, the duel with him found three times over, what comes after, and
+//           the next chapter
 //   stays   stood by the lamp in the dark: he comes in by himself on the thirtieth night, and it hurts
 //   past    each part by itself, SKIP OBJECTIVE out of each, and nothing of it left in another mission
 // ONLY=stays runs just that.   npm run build && npm run smoke:twenty-seven
 import { runPlays } from '../six-page.mjs';
 
 runPlays('TWENTY-SEVEN NIGHTS', ['nights', 'stays', 'past'], () => {
-  const { G, player, shared, enemies } = GAME, { M, step, until, need } = T, { f, W, heard, hear, at, seen, work, well, said, sceneOn, resume, lastPage, ends } = K, Q = GAME.nights, D = Q.D, N = () => Q.state(), foe = () => enemies.find(e => !e.dead), dark = () => !!foe() && !foe().group.visible;
+  const { G, player, shared, enemies } = GAME, { M, step, until, need } = T, { f, W, heard, hear, at, seen, work, well, said, sceneOn, resume, onward, ends } = K, Q = GAME.nights, D = Q.D, N = () => Q.state(), foe = () => enemies.find(e => !e.dead), dark = () => !!foe() && !foe().group.visible;
   const night = () => {
     at(0); const L = shared.nights.at.lamp; work('the lamp never lights', () => N().st === 'chalk', 900, () => T.put(L[0], L[1] - 1.4, 0)); need(N().want === 1, 'it is out');
     work('the wall is never full', () => sceneOn('nightsask'), 60 * 90, () => T.put(D.CHALK.at[0], D.CHALK.at[1], 0)); need(N().n === 27, 'marks: ' + N().n); for (const l of D.WORDS.marks) said(l, 'the marks'); seen('nightsask', D.ASK.beats);
@@ -23,7 +23,7 @@ runPlays('TWENTY-SEVEN NIGHTS', ['nights', 'stays', 'past'], () => {
     need(until(() => sceneOn('nightsend'), 60 * 60, () => { well(); if (foe()) foe().hp = 1; }), 'he never yields'); step(60); const [x0, z0] = [player.group.position.x, player.group.position.z]; need(until(() => N().who.one, 60 * 120, hear), 'One never comes in'); need(Math.hypot(player.group.position.x - x0, player.group.position.z - z0) < 0.1, 'something of the duel goes on into the scene'); seen('nightsend', D.AFTER.beats, 260);
   };
   window.PLAYS = {
-    nights(){ resume('twenty-seven-nights', 14); night(); duel(); lastPage(); },
+    nights(){ resume('twenty-seven-nights', 14); night(); duel(); onward(15, 'middle-road'); },
     stays(){
       need(T.start('twenty-seven-nights', 1), 'it never begins'); at(1); need(until(() => foe() && foe().state === 'chase', 900, well), 'he never begins'); foe().hp = foe().maxHp * 0.7; need(until(dark, 60 * 40, well), 'he never leaves the light'); const L = shared.nights.at.lamp; T.tough = false; let hp = 100;
       need(until(() => !dark(), 60 * 60, () => { K.hear(); if (!dark()) return; T.put(L[0], L[1] + 1, 0); hp = player.hp = 100; }), 'he never comes in'); step(4); need(player.hp < hp, 'and it doesn\'t hurt'); T.tough = true; need(until(() => { K.hear(); return heard.some(h => h.startsWith(D.ASKED.missed[0].say.slice(0, 12))); }, 900, well), 'he says nothing');

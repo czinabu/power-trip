@@ -104,6 +104,11 @@ export const SIX_CHAPTERS = [
     brief: ['Everybody has a bed, and it is quiet. The nine went to sleep holding on to each other\'s sleeves.', 'You have been saving a piece of chalk since the farmhouse.'],
     talk: { lines: [[SIX_VOICE, 'You haven\'t asked me what I did here for two nights.'], [YOU, 'No.'], [SIX_VOICE, 'You have been wanting to ask me something, Six. Since the road.'], [YOU, 'Go to bed.']] },
     lines: { chapter: [], clear: [] } },
+  { id: 'middle-road', act: 2, when: { wall: 'back' }, kind: 'mission', mission: 'middle-road', world: 'BEHIND THE CITADEL, EXEGOL',
+    title: 'THE MIDDLE OF THE ROAD',
+    brief: ['The Jedi are on the front stairs, and he has gone down to them. You are to take all nine out by the back.', 'It is one road. Everybody who has ever wanted these children has an army on one side of it or the other.'],
+    talk: { lines: [['WEN', 'He knocked. Did you hear him? He\'s never done that.'], [YOU, 'I heard.'], ['WEN', 'What did he want?'], [YOU, 'He wanted to be let in.']] },
+    lines: { chapter: [], clear: [] } },
 ];
 
 /* WHAT YOU ARE ASKED (game/choices.js). On the meter these read HOLD ON and LET GO, and neither is called good */

@@ -18,9 +18,10 @@ import { buildWardensClerk } from './wardens-clerk.js';
 import { buildToveWreck } from './tove.js';
 import { buildQuietHouse } from './quiet-house.js';
 import { buildCitadelNight } from './citadel-night.js';
+import { buildMiddleRoad } from './middle-road.js';
 
 export const RECUT_BUILDERS = {
   'forest-shrine': buildShrine, 'ledger-child': buildLedgerYards, 'temple-droid': buildSunkenRoad,
   'relic-thief': buildSpiralMarket, 'drowned-holocron': buildDrownedDecks, 'grave-knight': buildKnightsGraves,
-  'long-trench': buildIceGorge, 'forge-rekindled': buildLavaIslands, 'wreckers-toll': buildBrokenHull, 'tavi-home': buildHillFarm, 'quiet-ship': buildQuietShip, 'other-door': buildOtherDoor, 'ash-road': buildAshRoad, 'seven': buildSeven, 'wardens-clerk': buildWardensClerk, 'tove': buildToveWreck, 'quiet-house': buildQuietHouse, 'keeper': buildQuietHouse, 'empires-count': buildSeven, 'whoever-stays': buildSeven, 'black-ships': buildAshRoad, 'twenty-seven-nights': buildCitadelNight,
+  'long-trench': buildIceGorge, 'forge-rekindled': buildLavaIslands, 'wreckers-toll': buildBrokenHull, 'tavi-home': buildHillFarm, 'quiet-ship': buildQuietShip, 'other-door': buildOtherDoor, 'ash-road': buildAshRoad, 'seven': buildSeven, 'wardens-clerk': buildWardensClerk, 'tove': buildToveWreck, 'quiet-house': buildQuietHouse, 'keeper': buildQuietHouse, 'empires-count': buildSeven, 'whoever-stays': buildSeven, 'black-ships': buildAshRoad, 'middle-road': buildMiddleRoad, 'twenty-seven-nights': buildCitadelNight,
 };

@@ -25,7 +25,7 @@ const ORDER = {
   jedi: 'last-lesson siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase return spearhead chains exegol',
   mando: 'finding finding-day siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase spearhead exegol',
   trooper: 'order siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase spearhead exegol',
-  six: 'quiet-ship other-door ash-road seven wardens-clerk tove quiet-house keeper empires-count night-vael-came thirtieth-night whoever-stays black-ships twenty-seven-nights' };
+  six: 'quiet-ship other-door ash-road seven wardens-clerk tove quiet-house keeper empires-count night-vael-came thirtieth-night whoever-stays black-ships twenty-seven-nights middle-road' };
 const END = (hero) => ORDER[hero].split(' ').at(-1), SOMEBODY = { six: 'empires-count' };   // (…: when there is still somebody at home to talk to)
 // [the last chapter played (- for none), the answers given, which of the first pair was played first]: between them they pass through every stage there is
 const VISITS = {

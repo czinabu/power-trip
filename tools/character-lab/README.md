@@ -136,7 +136,7 @@ What to know before changing it:
 
 ## Everything else he can wear (`cloth/`, `dress/`)
 
-The robe, the hoods, the plain tunic, the wraps and the armours, since 2026-12-31 all in the game behind the link.
+The robe, the hoods, the plain tunic, the wraps, the armours, the patterns along his hems, the shoulder guard and the scarf, since 2026-12-31 all in the game behind the link.
 
 1. **The robe and the hoods.** `python cloth/over.py <body-light.npz> <kit of his clothes> <man.json> <over.npz>` finds how much further out than his skin he reaches when he is dressed, at rest. `python cloth/robe.py
    <body-light.npz> <over.npz> <out.pkl> [squares] [up | alone]` cuts the outer robe over that, with the hood down (`cowl.py`: a shape of its own), raised (`up`), or the hood by itself (`alone`: a short mantle, cut with
@@ -146,8 +146,12 @@ The robe, the hoods, the plain tunic, the wraps and the armours, since 2026-12-3
 3. **The wraps.** `python dress/wraps.py <body-light.npz> <dressed.npz.pkl> <out.pkl>`, handed to `pack_game.py` as more pieces.
 4. **The armours.** `dress/wardrobe.mjs` takes each of the four out of the game, alone and with the robe on (`general.json`, `general-robed.json`, `clone...`, `siege...`, `half...`), then
    `python dress/armour.py <that folder> <body-light.npz> <fit.npz> <dressed.npz.pkl> <cut.npz> set.pkl` lays them on him. Ten seconds.
-5. **Packing.** `python game/pack_over.py <hood down.pkl> <hood up.pkl> <hood alone.pkl> <man.json> <live.wasm> robe.bin tunic=<kit> plain=<kit>:plain.bin armour=<kit>:armour.bin:set.pkl:<body-light.npz>:<fit.npz>`
-   writes the robe's file and one for each set of clothes that has its own. The first is in `jedi.bin` (`pack_game.py`). All of them have to be packed again when `live.c`, a robe or a kit changes. Under a minute.
+5. **The battlemaster's shoulder guard.** `python dress/guard.py <today's hero with it on, .json> <body-light.npz> <fit.npz> <dressed.npz.pkl> <cut.npz> set.pkl <the three robe .pkl> <the three kits> guard.pkl`, after the
+   armours. A minute and a half: it finds how everything he can wear gives way beneath it.
+6. **The traveller's scarf.** `python dress/scarf.py <body-light.npz> <fit.npz> <dressed.npz.pkl> <cut.npz> <head-pts.json> set.pkl <the three kits> scarf.pkl`: its two turns, its knot, and where its two ends hang from.
+   The ends themselves, and the veil's ties, are the game's own small cloths (`newman/ends.js`). A quarter of a minute.
+7. **Packing.** `python game/pack_over.py <hood down.pkl> <hood up.pkl> <hood alone.pkl> <man.json> <live.wasm> robe.bin tunic=<kit> plain=<kit>:plain.bin armour=<kit>:armour.bin:set.pkl:<body-light.npz>:<fit.npz>
+   prizes=guard.pkl,scarf.pkl:prizes.bin` writes the robe's file and one for each set of clothes that has its own. `game/hems.py` measures on each cloth how every point lies to its hem, for the game's woven patterns. The first is in `jedi.bin` (`pack_game.py`). All of them have to be packed again when `live.c`, a robe or a kit changes. Under a minute.
 
 What to know before changing it:
 
@@ -160,6 +164,10 @@ What to know before changing it:
   comes through. Those are second pieces, picked by `when` (`robe-outer`, `head-hood`).
 - How much further out a robe lies over plates is found as he stands at rest as well (`Over` in `held.py`).
 - Look from behind and at a sprint, not only from the front: that is where a robe goes wrong.
+- A hem's corners are found where its edge turns sharply. A pattern has to turn there too, and to close behind him: count a whole number of repeats from his front edge to the middle of his back.
+- The guard's strap goes on over the robe. Beside it the corners of a plate stand up through wool that is held down, so the game draws robe and strap a little nearer there (`CLOTH.pressed`).
+- The scarf is laid in half planes round his neck, over whatever lies there, so it can't sink in. The slopes of his shoulders are the hard part: a turn has to rise over them, not cut through.
+- A scarf's end on a plate's edge crumples when it is pushed off the edge sideways. Bring cloth straight back, over the outermost of what is near it, as wool bridges a step.
 
 ## Into the game (`game/`)
 

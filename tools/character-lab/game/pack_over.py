@@ -2,12 +2,14 @@
 that moves all of his clothes (live.c): it takes the place of the one in jedi.bin, which knows nothing of robes.
 pack_over.py <the robe with its hood down, as it was cut.pkl> <with its hood up.pkl> <a hood without the robe.pkl> <man.json> <live.wasm> <out.bin> <name of the clothes beneath>=<folder of live.py>[:<file of its own>[:<armour.pkl>:<body-light.npz>:<fit.npz>]] ...
 Clothes with a file of their own (all but the first, which are in jedi.bin) are packed whole into that, with what keeps them in under each robe. With armour over them (dress/armour.py) its plates go in too, and for each kind of them, with nothing over
-it and with each robe (`open`, `down`, `up`, `hood`): what of the shirt they hold and how, how much of it may still be seen (cloth/held.py), and how much further out the robe or the hood lies. Of an array only what is new is written: {which: points, their numbers}."""
+it and with each robe (`open`, `down`, `up`, `hood`): what of the shirt they hold and how, how much of it may still be seen (cloth/held.py), and how much further out the robe or the hood lies. Of an array only what is new is written: {which: points, their numbers}.
+prizes=<guard.py's .pkl>,<scarf.py's>:<their own file>: what his ranks bring him, the battlemaster's shoulder guard, over all of these, and the traveller's scarf."""
 import sys, os, json, pickle; H = os.path.dirname(os.path.abspath(__file__)); [sys.path.insert(0, os.path.join(H, '..', d)) for d in ('motion', 'dress', 'cloth')]
 DOWN, UP, HOOD_, MAN, WASM, OUT, *BENEATH = sys_ = sys.argv[1:]; sys.argv = sys.argv[:1]
 import robe as RB, garment; garment.REGIONS = RB.PARTS
 from robe import *; from worn import *; from garment import _Cloth; from live import _Live; from pack import Yv; from arrays import File, shares as in16
 from suit import suit, hard
+from hems import packed
 from held import Held, Over
 F = File(); k = json.load(open(MAN))['unit']; CUT = {t: pickle.load(open(f, 'rb')) for t, f in (('down', DOWN), ('up', UP), ('hood', HOOD_))}; body = CUT['up']['body']; HIS = [j['n'] for j in json.load(open(MAN))['joints'] if j['n'] != 'saber']
 EMPTY = 'Cp Cv Ch0 Ch1 Cq0 Cq1 Cm0 Cm1 Cs Cm Croom Lspace Lvp Lvn Lvc Lvq Lnow Ljw Ljx'.split(); SOFT = dict(Cx=4e-5, Cel=4e-6, Cbk=2e-5, Cleash=2e-5, Lsp=4e-5, Lhp=4e-5, Lp0=4e-5, Ln0=2e-5, Lsw=2e-5, Lhw=2e-5, Cqr=2e-6)
@@ -25,16 +27,39 @@ def kit(two, x):
             if g + n in EMPTY: blank[g + n] = int(d[n].size) if n not in ('vn', 'vc') else 4
             elif n not in ('tw', 'tb'): at[g + n] = a
     nums = numbers(R.nums); nums['L'].update(skin=1, to=[1 / k, 0, 0, 0]); nums['C'].update(ground=[0, 0], g=[0, 0, -9.81]); m = R.mesh[R.mat]; still = (R.M @ q['P'])
-    return dict(nums=nums, blank=blank, at=arrays(F, at), joints=body.r.names, steps=R.subs, still=F.real(Yv(still) / k, 4e-5), mesh=[dict(mat=R.mat, first=m['first'], count=m['count'], idx=F.whole(m['idx']), ink=int(m['ink'].size), sheet=m['sheet'] * 3)])
-BENEATH = [(name, *(rest.split(':') + [None])[:2]) for name, rest in (b.split('=') for b in BENEATH)]; ARMOUR = {b.split('=')[0]: b.split(':')[2:] for b in sys_ if b.count(':') > 1}; kits, under, robed = {}, {}, {}; own = {name: File() for name, _, f in BENEATH if f}
+    hems = {} if still[:, 2].min() > 0.5 else dict(hems=packed(F, still, k, {R.mat: (np.asarray(m['idx']).reshape(-1, 3)[:m['sheet']], 'robe')}))          # (a hood by itself has none)
+    return hems | dict(nums=nums, blank=blank, at=arrays(F, at), joints=body.r.names, steps=R.subs, still=F.real(Yv(still) / k, 4e-5), mesh=[dict(mat=R.mat, first=m['first'], count=m['count'], idx=F.whole(m['idx']), ink=int(m['ink'].size), sheet=m['sheet'] * 3)])
+PRIZES = next((b.split('=')[1].split(':') for b in BENEATH if b.startswith('prizes=')), None); BENEATH = [b for b in BENEATH if not b.startswith('prizes=')]
+BENEATH = [(name, *(rest.split(':') + [None])[:2]) for name, rest in (b.split('=') for b in BENEATH)]; ARMOUR = {b.split('=')[0]: b.split(':')[2:] for b in sys_ if b.count(':') > 1 and not b.startswith('prizes=')}; kits, under, robed, nets = {}, {}, {}, {}; own = {name: File() for name, _, f in BENEATH if f}
 for tag, D in CUT.items():
     q = piece(body.r, D['F'], D['X'], D['Q'], body, D['J'], folds=RB.SHORT if tag == 'hood' else RB.FOLDS)
     robed[tag] = q
     for name, folder, _ in BENEATH:
         two = Two(Kit(folder), body, q, alone=tag == 'hood'); go = settled(two, body); X, x = two.off(); print(tag, 'over', name + ': kept in', two.new['kept'], 'points, may still be seen', int(two.seen['may'].sum()), 'of', len(two.seen['may']), '; hangs, moving', round(go, 3), 'm/s', flush=True)
-        if tag not in kits: kits[tag] = kit(two, x)
+        if tag not in kits: kits[tag] = kit(two, x); nets[tag] = {n: np.array(getattr(two.R, n[0].lower())[n[1:]]).copy() for n in ('Cleash', 'Lhp', 'Lhj', 'Lhw', 'Lpl', 'Lpd', 'Cqr')}
         l = two.R.l; new = two.new; G = own.get(name, F); under.setdefault(name, {})[tag] = dict(at=arrays(G, {**new['at'], 'Cx': X}), blank=new['blank'], nums=numbers(new['nums']), seen=G.put(two.seen['may'].astype('u1'), 'u1'), over=dict(at=arrays(G, dict(Ltw=l['tw'], Ltb=l['tb'])), nums=dict(nt=int(two.R.nums['L']['nt']))))
 def worn(when, tags): return all((t[1:] not in tags) if t[0] == '!' else t in tags or t.startswith('plate-') for t in when.split('&'))
+def news(G, q, was, n):
+    """of these arrays only the points that are not as they were"""
+    q = {x: np.reshape(np.asarray(a).astype(np.asarray(was[x]).dtype), (n, -1)) for x, a in q.items()}; differ = np.flatnonzero(np.any([np.any(a != np.reshape(was[x], (n, -1)), 1) for x, a in q.items()], 0)); return dict(which=G.whole(differ), at=arrays(G, {x: a[differ] for x, a in q.items()})), len(differ)
+def prizes(pkls, f):
+    """the battlemaster's shoulder guard (dress/guard.py) and the traveller's scarf (dress/scarf.py), a file of their own: their pieces; for each set of clothes (a kind of armour by its own name) what the guard holds of those and of what goes over them, laid out
+    as the armour's; and for his tunics and for armour, where the scarf's two loose ends come out from beneath its knot (`under`: down along that), which way is his left there and which way is out"""
+    A, B = (pickle.load(open(p, 'rb')) for p in pkls.split(',')); G = File(); out = {}; base = {}
+    for suit, tags in A['holds'].items():
+        name = suit if suit in ('tunic', 'plain') else 'armour'
+        if name not in base: base[name] = Kit(next(b[1] for b in BENEATH if b[0] == name))
+        K = base[name]; n = K.J['nums']['C']['n']; out[suit] = {}
+        for tag, h in tags.items():
+            held, m = news(G, h['held'], K.a, n); o = out[suit][tag] = dict(held=[held]) | ({} if h['seen'].all() else dict(seen=G.put(h['seen'].astype('u1'), 'u1'))); say = f'{m} points held of {n}'
+            if 'robe' in h:
+                R = h['robe']; o['over'] = []
+                for names in (('Cleash', 'Lhp', 'Lhj', 'Lhw', 'Lpl', 'Lpd'), ('Cqr',)):
+                    if names[0] in R: v, m = news(G, {x: R[x] for x in names}, nets[tag], len(np.ravel(R[names[0]]))); o['over'].append(v); say += f', {names[0]} of what is over them {m}'
+                if not h['robe_seen'].all(): o['robe_seen'] = G.put(h['robe_seen'].astype('u1'), 'u1')
+            print('guard over', suit, tag + ':', say, flush=True)
+    to = lambda v, by=1: np.round(Yv(v) / by, 5).tolist(); knot = {when.split('-')[1].split('+')[0]: dict(under=to(q['under'], k), side=to(q['side']), out=to(q['out'])) for when, q in B['knot'].items()}
+    size = G.write(f, dict(holds=out, knot=knot, pieces=[hard(G, p, k, HIS, p['when']) for p in A['pieces'] + B['pieces']])); print(f'{f}: {size[0] // 1024} KB (opened {size[1] // 1024} KB, header {size[2] // 1024} KB)')
 def armour(G, folder, name, pkl, skin, fitf):
     """the plates over a set of clothes, and what each kind of them does to those and to what goes over it"""
     from armour import kind
@@ -53,3 +78,4 @@ def armour(G, folder, name, pkl, skin, fitf):
 for name, folder, f in BENEATH:
     if f: G = own[name]; c = suit(G, folder, k, HIS); c.pop('fields'); size = G.write(f, dict(clothes=c, beneath=under.pop(name)) | (armour(G, folder, name, *ARMOUR[name]) if name in ARMOUR else {})); print(f'{f}: {size[0] // 1024} KB (opened {size[1] // 1024} KB, header {size[2] // 1024} KB); {c["nums"]["C"]["n"]} points, drawn {c["nums"]["L"]["nv"]}')
 size = F.write(OUT, dict(fields=fields, code=F.put(np.frombuffer(open(WASM, 'rb').read(), 'u1'), 'u1'), robe=kits, beneath=under)); print(f'{OUT}: {size[0] // 1024} KB (opened {size[1] // 1024} KB, header {size[2] // 1024} KB); robe', {t: (q['nums']['C']['n'], q['nums']['L']['nd'], q['nums']['L']['nv']) for t, q in kits.items()})
+if PRIZES: prizes(*PRIZES)

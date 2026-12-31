@@ -27,7 +27,7 @@ import { bladeGlowMat } from '../fx/blade-glow.js';
 import { makeStyle, inkMergedMaterial, inkAttrs, backFaces } from '../player/model/styles.js';
 import { chainGeo, chainWeights } from '../player/model/skin.js';
 import { DETAIL } from '../player/model/shapes.js';
-import { weld } from '../player/model/weld.js';
+import { weld } from '../engine/weld.js';
 
 let _S = null;
 const style = () => _S || (_S = makeStyle('ink'));
@@ -345,7 +345,7 @@ function bake(root){
   slots.armor = src.armor; slots.plate = src.armor2;
   return slots;
 }
-// position + normal only, its triangles sharing their corners (weld.js), so every part merges with every other. A shape is on many designs: welded once
+// position + normal only, its triangles sharing their corners (engine/weld.js), so every part merges with every other. A shape is on many designs: welded once
 const WELDED = new WeakMap();
 function strip(g){
   let w = WELDED.get(g);

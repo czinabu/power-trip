@@ -9,7 +9,9 @@
 import { person } from '../persons.js';
 import { kneel } from '../../game/kneeling.js';
 import { shared, G } from '../../state.js';
-import { heroFigure, stepFigure, forgetCastFigure, joinCast } from '../../game/cast.js';
+import { heroSlowly, stepFigure, forgetCastFigure, joinCast } from '../../game/cast.js';
+import { through } from '../../engine/slowly.js';
+import { sendSlowly } from '../../engine/send.js';
 import { settleSlowly, carryCloth } from '../../player/model/cloth.js';
 import { playerPos } from '../../player/helpers.js';
 import { groundAt } from '../collision.js';
@@ -18,7 +20,7 @@ import { LINK_CORRIDOR } from '../../data/temple-link.js';
 import { HUB_FOLK, FOLK_LOOKS, folkFigure } from '../../data/temple-folk.js';
 import { homeIn, homeHas } from '../../game/home-folk.js';
 import { HOME_TUNE } from '../../data/home-folk.js';
-import { homePeople, homeFigure, homeTrooper } from './home-figures.js';
+import { homePeople, homeSlowly, homeTrooper } from './home-figures.js';
 import { homeProp, footShade } from './home-props.js';
 import { commsSpeaker } from '../../game/story.js';
 import { hear } from '../../game/hear.js';
@@ -31,8 +33,8 @@ let folk = [];   // this wing's people: { F (the live hero figure), cheap (its f
 // up close a person is the live hero figure; further off, a frozen copy of it takes its place (the far figure, below) and
 // the live one's cloth and face stop being worked. Only the nearest few are live at once (NEAR)
 
-function figure(kind, seed){
-  const L = FOLK_LOOKS[kind], target = heroFigure(folkFigure(kind, seed));
+function* figure(kind, seed){
+  const L = FOLK_LOOKS[kind], target = yield* heroSlowly(folkFigure(kind, seed));
   const F = { g: target.group, target, kind: 'hero', own: true, scale: L.scale || 1, walk: null, talk: false, look: null, t: seed * 1.7, gest: 0, turn: 0,
     sort: kind, seed, child: (L.scale || 1) < 0.8, helmet: L.as === 'mando' && kind !== 'foundling' };
   target.group.scale.setScalar(F.scale);
@@ -262,7 +264,8 @@ const warmModels = new Map();
 const actorKey=(room,p,n)=>[room||'local',p.home?.id||p.beside||p.kind,n].join(':');
 // Same authored appearance/pose data, excluding floor sampled from geometry.
 const actorSignature=({p,n,seed})=>JSON.stringify([n,seed,{...p,home:p.home?{...p.home,floor:undefined}:null}]);
-const makeBody=({p,n,seed})=>p.does?homeFigure(p,n):figure(p.kind,seed);
+const bodySlowly=({p,n,seed})=>p.does?homeSlowly(p,n):figure(p.kind,seed);
+const makeBody=spec=>through(bodySlowly(spec));
 function releaseActor(f, other = null){
   forgetCastFigure(f.F);
   const objects=[f.F.g,f.cheap,f.shade].filter(Boolean);
@@ -283,7 +286,7 @@ export function clearTempleFolk(){
     if(plan.current) forgetCastFigure(plan.current.f.F);
   }
   for(const {F} of warmModels.values())forgetCastFigure(F);
-  warmModels.clear();folk=[]; bakeQueue=[]; baking=null; places=[];roomPlans.clear();
+  warmModels.clear();folk=[]; bakeQueue=[]; baking=sending=null; places=[];roomPlans.clear();
 }
 // Called from the synchronous local static transaction, both on first build
 // and subsequent detail acquisition. No actor creation or registry changes.
@@ -335,12 +338,13 @@ export function templeFolkMemory(){
   for(const t of textures){const i=t.image;if(i?.width&&i?.height)textureImageBytes+=i.data?.byteLength||i.width*i.height*4;}
   return {prewarmed:warmModels.size,resident:folk.length,meshes,geometries:geos.size,geometryBytes,materials:mats.size,textures:textures.size,textureImageBytes};
 }
-function makeFolk(spec,plan,localBuild=false){
+const warmed=(spec,room)=>warmModels.get(actorKey(room,spec.p,spec.n))?.signature===actorSignature(spec);
+function makeFolk(spec,plan,localBuild=false,made=null){
   const {p,n,seed}=spec,{here,origin,room,parent}=plan;
   const key=actorKey(room,p,n),warm=warmModels.get(key);
   let F;
   if(warm?.signature===actorSignature(spec)){F=warm.F;warmModels.delete(key);if(p.does)joinCast(F);plan.metrics.cacheHits=(plan.metrics.cacheHits||0)+1;}
-  else{if(warm)warmModels.delete(key);F=makeBody(spec);plan.metrics.cacheMisses=(plan.metrics.cacheMisses||0)+1;}
+  else{if(warm)warmModels.delete(key);F=made||makeBody(spec);plan.metrics.cacheMisses=(plan.metrics.cacheMisses||0)+1;}
   if(!F)return null;
   if(room)trimTempleDrivers(F);
   const at=p.loop?onLoop(p.loop,p.speed,p.lead||0,G.gt||0):[p.x,p.z,p.face||0];
@@ -404,7 +408,8 @@ export function templeFolkStats(wing){
   const stat=p=>({resident:p.resident,ready:p.ready,roster:p.people.length,live:folk.filter(f=>f.room===p.room).length,staged:p.staged.length+(p.current?1:0),places:p.here.map(q=>({id:q.P.id,stage:q.P.n,hasBody:!!q.F})),...p.metrics});
   return wing?roomPlans.has(wing)?stat(roomPlans.get(wing)):null:Object.fromEntries([...roomPlans].map(([k,p])=>[k,stat(p)]));
 }
-// Only a single indivisible hero model build may exceed the supplied slice.
+// A body that wasn't warmed is put together a piece at a time (plan.body), like
+// everything else here: no single step is long.
 // Frame zero (the expensive fold/cloth work) resumes on later frames;
 // construction, publication and coordinates never leak across room contexts.
 export function stepTempleFolkPreparation(wing,deadline=performance.now()+3){
@@ -425,8 +430,16 @@ export function stepTempleFolkPreparation(wing,deadline=performance.now()+3){
         for(const f of plan.staged)publishActor(f);
         plan.staged=[];plan.ready=true;break;
       }
+      if(plan.body){
+        const t=performance.now(),r=plan.body.next();
+        m.modelMaxMs=Math.max(m.modelMaxMs,performance.now()-t);
+        if(r.done){plan.body=null;plan.made=r.value;plan.madeFor=plan.next;}
+        continue;
+      }
       if(built)break;
-      const t=performance.now(),f=makeFolk(plan.people[plan.next++],plan);built=true;
+      const spec=plan.people[plan.next];
+      if(plan.madeFor!==plan.next&&!warmed(spec,plan.room)){plan.body=bodySlowly(spec);continue;}
+      const t=performance.now(),f=makeFolk(spec,plan,false,plan.made);plan.made=null;plan.next++;built=true;
       m.modelMaxMs=Math.max(m.modelMaxMs,performance.now()-t);
       if(!f)continue;
       f.F.g.visible=false;if(f.cheap)f.cheap.visible=false;if(f.shade)f.shade.visible=false;
@@ -440,7 +453,7 @@ export function stepTempleFolkPreparation(wing,deadline=performance.now()+3){
 }
 export function cancelTempleFolkPreparation(wing){
   const plan=roomPlans.get(wing);if(!plan||plan.ready)return false;
-  plan.current?.it.return?.();
+  plan.current?.it.return?.();plan.body?.return?.();plan.body=plan.made=null;plan.madeFor=-1;
   const pending=[...plan.staged,...(plan.current?[plan.current.f]:[])];
   for(const f of pending)releaseActor(f);
   plan.current=null;plan.staged=[];plan.next=0;return true;
@@ -460,7 +473,7 @@ export function setFolkRoomResident(wing,resident){
   for(const f of retiring)releaseActor(f);
   plan.next=0;plan.ready=false;plan.resident=false;return true;
 }
-let bakeQueue = [], baking = null, places = [];
+let bakeQueue = [], baking = null, sending = null, places = [];
 // the places of the wing in memory, and who is in each: { P (data/home-folk.js, as it is now), F (null: nobody), host, story } (game/home-talk.js)
 export const homePlaces = () => places.filter(q=>!q.room||q.room===G.hubWing&&templeFolkReady(q.room));
 // somebody at home: they look round at whoever comes near, and talk when their line is up
@@ -521,6 +534,10 @@ export function stepTempleFolk(dt, mat = false){
   // frame is never baked for someone who is the live figure: baking poses them, so whoever comes near goes to the back
   const until = performance.now() + (BAKE_MS[qualityLevel()] ?? 2);
   while (performance.now() < until){
+    // (and before those, everybody's live body goes to the graphics card while they are still their far figure: engine/send.js.
+    // All of it at the first sight of them up close stopped the picture)
+    if (!sending){ const f = folk.find(f => !f.sent); if (f){ f.sent = true; sending = sendSlowly(f.F.g); } }
+    if (sending){ if (sending.next().done) sending = null; continue; }
     if (!baking){
       const k = bakeQueue.findIndex(([f]) => !f.near && !f.bakeDormant);
       if (k < 0) break;

@@ -108,7 +108,7 @@ function grove(me, dt){
     const e = 1 - (1 - t.k) ** 3; t.size = (t.size || want) + (want - (t.size || want)) * Math.min(1, dt * 0.8);
     t.g.userData.top.scale.setScalar(Math.max(0.02, e * t.size)); t.g.rotation.z = Math.sin(V.t * 0.9 + t.x) * 0.012;
   }
-  for (const P of V.plants) if (P.kind){ const q = P.F || {}; const s = { ...P, x: P.px, z: P.pz, face: Math.PI, F: P.F }; shown(s, me, 0, false); P.F = s.F; if (P.F && P.F.g.visible){ P.F.look = off({ x: P.px, z: P.pz }, me) < 9 ? { x: me.x, z: me.z } : { x: P.x, z: P.z }; P.talkT = Math.max(0, (P.talkT || 0) - dt); P.F.talk = P.talkT > 0; if (dt > 0 && q) stepFigure(P.F, dt); } }
+  for (const P of V.plants) if (P.kind){ const s = P.who ||= { ...P, x: P.px, z: P.pz, face: Math.PI }, q = P.F || {}; shown(s, me, 0, false); P.F = s.F; if (P.F && P.F.g.visible){ P.F.look = off({ x: P.px, z: P.pz }, me) < 9 ? { x: me.x, z: me.z } : { x: P.x, z: P.z }; P.talkT = Math.max(0, (P.talkT || 0) - dt); P.F.talk = P.talkT > 0; if (dt > 0 && q) stepFigure(P.F, dt); } }
 }
 
 /* ---------------- THE HERD ---------------- */

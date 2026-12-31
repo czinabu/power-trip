@@ -4,7 +4,8 @@
 
 import * as THREE from 'three';
 import { LOOK_BAND, LOOK_INK, LOOK_INK_COLOR, LOOK_PARS } from '../../engine/render-look.js';
-import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { weld, weldNear, smoothNormals } from '../../engine/weld.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { renderer, hemi, darkFill } from '../../engine/renderer.js';
 
@@ -537,6 +538,7 @@ export function makeStyle(name = 'ink', colors = {}){
       // NaN, which the bloom blur smears into a black box on GPUs that don't clamp it (seen on Firefox)
       const n = out.attributes.normal;
       for (let i = 0; i < n.count; i++) if (!(n.getX(i) ** 2 + n.getY(i) ** 2 + n.getZ(i) ** 2 > 1e-6)) n.setXYZ(i, 0, 1, 0);
+      out = weld(out);   // (the crease pass gives every triangle corners of its own; most come out the same again)
     }
     g.userData.styled = out;
     if (key) STYLED.set(key, out);
@@ -550,8 +552,7 @@ export function makeStyle(name = 'ink', colors = {}){
     if (HULLS.has(key)) return (g.userData.hull = HULLS.get(key));
     const c = g.clone();
     for (const k of Object.keys(c.attributes)) if (k !== 'position' && k !== 'inkWide') c.deleteAttribute(k);
-    const m = mergeVertices(c, 1e-4);
-    m.computeVertexNormals();
+    const m = smoothNormals(weldNear(c, 1e-4));
     // (where a piece has no ink there is no hull either: in a crease that folds through itself it would show as a black shard)
     const w = m.attributes.inkWide;
     if (w && m.index){ const ix = m.index.array, keep = []; for (let t = 0; t < ix.length; t += 3) if (w.getX(ix[t]) + w.getX(ix[t+1]) + w.getX(ix[t+2]) > 0) keep.push(ix[t], ix[t+1], ix[t+2]); if (keep.length < ix.length) m.setIndex(keep); }

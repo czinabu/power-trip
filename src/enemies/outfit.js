@@ -10,7 +10,7 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import npcUrl from './npc.glb?url';
 import { readStrands } from '../player/model/hair.js';
 import { childFace } from '../player/model/child.js';
-import { weld } from '../player/model/weld.js';
+import { weld } from '../engine/weld.js';
 
 // how wide the dressed body stands (tools/blender/npc.py SHX, HIPX): the shoulder joints and the hips, out from the spine
 export const FIT = { shx: 0.29, hipx: 0.125 };

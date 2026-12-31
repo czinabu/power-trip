@@ -29,7 +29,8 @@ import { S as SFX, sfx } from '../audio/sfx.js';
 import { namedDress } from '../data/named-looks.js';
 import { DRESS } from '../data/kheldar-dress.js';
 import { AFTER, GOVERNOR, HUNTER, HUNTERS, INSPECTOR, LIFT, PURSE, SHOW, TAIL } from '../data/kheldar-quests.js';
-import { castFigure, stepFigure } from './cast.js';
+import { stepFigure } from './cast.js';
+import { soon, forget, placed } from './soon.js';
 import { EXTRAS, STEPS, WORK_STEP, questStep } from './zone-quests.js';
 import { zoneTier } from './zone-fights.js';
 import { alsoEye, fewerBeats, onLost, watchHot } from './kheldar-watch.js';
@@ -103,10 +104,10 @@ STEPS.pocket = {
   guest(){}, words: (s) => C.mark && C.mark.mode === 'sour' ? 'He is watching you. Give him a moment' : s.task,
   marks: (s) => [{ x: s.at[0], z: s.at[1], kind: 'obj' }],
 };
-function dropMark(){ C.mark = null; C.step = null; if (C.F){ C.root && C.root.remove(C.F.g); C.F = null; } }
+function dropMark(){ C.mark = null; C.step = null; forget(C); if (C.F){ C.root && C.root.remove(C.F.g); C.F = null; } }
 function drawMark(dt){
   const m = C.mark; if (!m) return; const me = playerPos(), d = Math.hypot(m.x - me.x, m.z - me.z);
-  if (!C.F){ if (d > 60) return; const F = C.F = castFigure(m.who, DRESS[m.body], { scene: true, empty: true }); F.g.position.set(m.x, groundAt(m.x, m.z, 3), m.z); C.root.add(F.g); }
+  if (!soon(C, () => placed(m.who, DRESS[m.body], C.root, m.x, groundAt(m.x, m.z, 3), m.z), d, 60)) return;
   const g = C.F.g; g.visible = d < 70; if (!g.visible) return;
   const k = host() ? 1 : Math.min(1, dt * 9); g.position.x += (m.x - g.position.x) * k; g.position.z += (m.z - g.position.z) * k; g.rotation.y += wrap(m.yaw - g.rotation.y) * k;
   C.F.walking = m.mode === 'go' || m.mode === 'warn' || m.mode === 'bolt'; C.F.look = null; if (d < 45) stepFigure(C.F, C.F.walking && m.mode === 'bolt' ? dt * 1.8 : dt);
@@ -217,10 +218,9 @@ function stage(dt){
   if (t > SHOW.end && !S.run) S.t += dt;   // (her going carries on once the quest has moved on)
   if (!C.cast){ if (far > 90) return; C.cast = PLAN.map(P => ({ P, F: null })); C.disc = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.85, 0.3, 24), new THREE.MeshStandardMaterial({ color: 0x4a555c })); C.disc.castShadow = true; const rim = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.05, 6, 32).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: 0x9fe8ff, toneMapped: false })); rim.position.y = 0.1; C.disc.add(rim); C.root.add(C.disc); }
   const lead = SHOW.lead, stood = t < lead ? 0.95 : 0.95 * Math.max(0, 1 - (t - lead) / 0.8); C.disc.position.set(DX, groundAt(DX, DZ, 2) + Math.max(0.16, stood - 0.15 + (t < lead ? Math.sin(C.t * 1.4) * 0.03 : 0)), DZ);
-  let built = false;
   for (const A of C.cast){
     const P = A.P, on_ = (!P.lift || y != null) && !(P.up && t > SHOW.up[1]) && t < SHOW.gone;
-    if (!A.F){ if (built || (P.lift && t < SHOW.down[0] - 12)) continue; built = true; A.F = castFigure(P.who, DRESS[P.body], { scene: true, empty: P.body !== 'trooper' }); const q = spot(P, t); A.F.g.position.set(q.x, 0, q.z); C.root.add(A.F.g); }
+    if (!A.F && ((P.lift && t < SHOW.down[0] - 12) || !soon(A, () => { const q = spot(P, t); return placed(P.who, DRESS[P.body], C.root, q.x, 0, q.z, 0, { scene: true, empty: P.body !== 'trooper' }); }, far, 90))) continue;
     const F = A.F, g = F.g; g.visible = on_ && far < 110; if (!g.visible) continue; const q = spot(P, t); g.position.x = q.x; g.position.z = q.z; F.walking = q.go;
     const line = SHOW.lines.findLast(l => t >= l[0]), talk = !!line && line[1] === P.who && t - line[0] < 1.5 + line[2].length * 0.055; F.talk = talk;
     const see = q.go ? null : t > SHOW.up[0] && !P.up ? [LX, LZ, 30] : P.body === 'governor' ? t < 9 ? [DX - UX * 9, DZ - UZ * 9] : [LX, LZ] : P.body === 'trooper' && !P.lift ? t < 33 ? [q.x - UX * 9, q.z - UZ * 9] : [DX, DZ] : t > lead ? [LX, LZ + 12] : [DX, DZ];

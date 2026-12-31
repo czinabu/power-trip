@@ -28,7 +28,8 @@ import { rng } from '../world/shapes.js';
 import { BREATH, BRIDGE, CLOCK, CORE, FLOOR, FOLK, HER, HOLD, POST, POSTS, RED, ROPES, SHIFT, SIGHTS, TOWN, TOWNSFOLK, WALKER, breathAt, deep, inRoom, landY, midX, onFloor, wide } from '../data/zone-jakku.js';
 import { DRESS } from '../data/jakku-dress.js';
 import { hangRope, stepSand, stepStorm } from '../world/zones/jakku-sets.js';
-import { castFigure, stepFigure } from './cast.js';
+import { stepFigure } from './cast.js';
+import { soon, placed } from './soon.js';
 import { BODY, EXTRAS } from './zone-quests.js';
 import { startWatch } from './kheldar-watch.js';
 import { makePosts } from './posts.js';
@@ -126,7 +127,7 @@ function townsfolk(){
     for (let q = 0; q < 40; q++){ const [cx, cz] = KNOTS[(i + (q >> 2)) % KNOTS.length], a = R() * 6.283, r = 1.7 + R() * 1.8, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r; if (groundAt(x, z, 0.6) > 0.4 || segBlockedTall(cx, cz, x, z, 1) || out.some(p => Math.hypot(p.x - x, p.z - z) < 1.2) || [...FOLK, ...SIGHTS].some(m => !m.y && Math.hypot(m.at[0] - x, m.at[1] - z) < 2.4)) continue; out.push({ ...base, x, y: 0, z, yaw: Math.atan2(cx - x, cz - z) }); break; } }
   return out;
 }
-const man = (m) => { const F = castFigure(m.who, DRESS[m.id], { scene: true, empty: true }); F.g.position.set(m.at[0], m.y, m.at[1]); F.g.rotation.y = m.face; K.root.add(F.g); return F; };
+const man = (m) => placed(m.who, DRESS[m.id], K.root, m.at[0], m.y, m.at[1], m.face);
 
 export function startJakku(key){
   if (K.mood){ K.mood = false; setMood(null); } douse(); K.on = false; K.root = null; K.men = []; K.rows = []; CREWS.stop(); if (key !== KEY) return; startWatch(true, SANDS);
@@ -139,7 +140,7 @@ export function startJakku(key){
 /* once a frame (game/zone.js) */
 export function updateJakku(dt){
   if (!K.on || shared.arenaLevel !== K.level || !(dt > 0)) return; K.t += dt; CLOCK.t += dt; breath(dt); strays(dt); if (!G.coopGuest) CREWS.update(dt);
-  const me = playerPos(), away = K.B.u > BREATH.horn + 6 && K.B.u < BREATH.end - 1; let built = false; if ((K.fear = (K.fear || 0) - dt) <= 0){ K.fear = 0.5; const loud = enemies.filter(e => !e.dead && !unaware(e)).map(e => e.group.position); for (const r of K.rows) for (const p of r.at) p.scared = loud.some(g => Math.hypot(g.x - p.x, g.z - p.z) < 13 && g.y < 5); }
+  const me = playerPos(), away = K.B.u > BREATH.horn + 6 && K.B.u < BREATH.end - 1; if ((K.fear = (K.fear || 0) - dt) <= 0){ K.fear = 0.5; const loud = enemies.filter(e => !e.dead && !unaware(e)).map(e => e.group.position); for (const r of K.rows) for (const p of r.at) p.scared = loud.some(g => Math.hypot(g.x - p.x, g.z - p.z) < 13 && g.y < 5); }
   if (!K.droids || !K.droids.parent) K.droids = shared.arenaGroup.getObjectByName('jakku-droids'); if (K.droids) K.droids.visible = Math.hypot(me.x - CORE.x, me.z - CORE.z) < 95;   // (four thousand of them, and you only see them from inside)
   for (const r of K.rows){ r.C.step(dt); r.at.forEach((p, i) => { if (away){ r.C.set(i, p.x, -90, p.z, 0, 'stand', 0, p.size); return; }   // (indoors, till it has gone by)
     if (p.w){ const T = p.l / 1.35, u = ((K.t / T + p.s * 2) % 2 + 2) % 2, back = u > 1, q = back ? 2 - u : u, [a, b] = p.w; p.x = a[0] + (b[0] - a[0]) * q; p.z = a[1] + (b[1] - a[1]) * q; const yaw = Math.atan2(b[0] - a[0], b[1] - a[1]) + (back ? Math.PI : 0); r.C.set(i, p.x, landY(p.x, p.z), p.z, yaw, 'walk', K.t * 1.35 / r.C.look.strides.walk + p.k, p.size); return; }
@@ -147,7 +148,7 @@ export function updateJakku(dt){
     r.C.set(i, p.x, landY(p.x, p.z), p.z, p.now, p.scared ? 'cower' : c < 0.35 ? 'talk' : c < 0.7 ? 'stand' : 'look', K.t * 0.7 + p.k, p.size); }); r.C.flush(); }
   for (const m of K.men){
     const d = Math.hypot(m.at[0] - me.x, m.at[1] - me.z) + Math.max(0, Math.abs(m.y - me.y) - 14);
-    if (!m.F){ if (d > NEAR || built) continue; built = true; m.F = man(m); }
+    if (!soon(m, man, d, NEAR)) continue;
     m.F.g.visible = d < NEAR + 8; if (!m.F.g.visible) continue;
     m.talkT = Math.max(0, m.talkT - dt); m.F.talk = m.talkT > 0 || commsSpeaker() === m.who;
     m.F.look = (d < TURN && Math.abs(me.y - m.y) < 4) || m.talkT > 0 ? { x: me.x, z: me.z } : { x: m.at[0] + Math.sin(m.face) * 4, z: m.at[1] + Math.cos(m.face) * 4 }; if (d < 30) stepFigure(m.F, dt);

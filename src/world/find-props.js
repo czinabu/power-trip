@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeStyle, inkMergedMaterial, inkAttrs, backFaces } from '../player/model/styles.js';
-import { weld } from '../player/model/weld.js';
+import { weld } from '../engine/weld.js';
 import { addGear, hasGear } from '../player/model/gear.js';
 import { BODY } from '../player/model/body.js';
 import { WEAPON_MODELS } from '../player/model/weapons.js';

@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// WHAT THE NEW MAN WEARS (man.js): tunic, sleeves, strips and skirt, and over them the outer robe if he has it on, its hood up or down. Each is a skinned
+// WHAT THE NEW MAN WEARS (man.js): tunic, sleeves, strips and skirt, and over them the outer robe, its hood up or down, or only a hood. Each is a skinned
 // mesh whose points are real cloth, worked out while the game runs on a thread of its own (worker.js), so the game never waits for them. Each picture
 // shows the newest cloth there is, on his joints as they are now: when the cloth is a picture late, it is late in how it swings, not in where he is.
 //
@@ -23,7 +23,7 @@ export const CLOTH = {
   over: 0.021,                      // a robe is drawn as if it were so much nearer (its inside: further off; world units), so that a crease beneath it never shows through
 };
 
-/* the cloth he can put on: what he wears (`tunic`), a robe over it with its hood `up` or `down`, and for each thing worn beneath either what keeps it in (tools/newman) */
+/* the cloth he can put on: what he wears (`tunic`), what goes over it (a robe with its hood `up` or `down`, or a `hood` by itself), and for each thing worn beneath one of those what keeps it in (tools/newman) */
 const SUITS = {}, ROBE = {}, BENEATH = {};
 let program = null, code = null;
 
@@ -49,10 +49,11 @@ function corners(kit, seen = null){
 /* one thing beneath another: what is different for the two of them (tools/newman) */
 const with_ = (kit, more) => ({ ...kit, at: { ...kit.at, ...more.at }, blank: { ...kit.blank, ...more.blank }, nums: { C: { ...kit.nums.C, ...more.nums?.C }, L: { ...kit.nums.L, ...more.nums?.L } } });
 
-/* what the picks of his look (data/customize.js) put on him: his clothes, and the robe over them if there is one */
+/* what the picks of his look (data/customize.js) put on him: his clothes, and what goes over them, if anything. over: which that is, as robe.bin names it */
+export const overOf = parts => parts.head === 'hood' ? parts.robe === 'outer' ? 'up' : 'hood' : parts.robe === 'outer' ? 'down' : null;
 export function outfitOf(parts){
-  const suit = SUITS.tunic, hood = parts.head === 'hood' ? 'up' : 'down', robe = parts.robe === 'outer' ? ROBE[hood] : null; if (!robe) return { kits: [suit], draws: [suit.drawn] };
-  const b = BENEATH.tunic[hood]; b.drawn ??= { ...suit.drawn, ...corners(suit, b.seen) };
+  const suit = SUITS.tunic, over = overOf(parts), robe = ROBE[over]; if (!robe) return { kits: [suit], draws: [suit.drawn] };
+  const b = BENEATH.tunic[over]; b.drawn ??= { ...suit.drawn, ...corners(suit, b.seen) };
   return { kits: [with_(suit, b), with_(robe, { at: b.over.at, nums: { L: b.over.nums } })], draws: [b.drawn, robe.drawn] };
 }
 
@@ -106,7 +107,7 @@ export function makeClothes(outfit, S, bones, root){
     thread.postMessage({ code, kits: kits.map(({ at, blank, nums, fields, steps, thick }) => ({ at, blank, nums, fields, steps, thick })) });
   }
 
-  const clothes = { mesh: drapes[0].mesh, meshes, outer: drapes.map(d => d.mesh), drawn: outfit.draws[0], over: outfit.draws[1], robed: kits.length > 1, wornOver: () => { for (const m of meshes) folds(m.material); }, giveBack, get used(){ return asked; }, get ms(){ return ms; }, get busy(){ return busy; }, get ready(){ return ready; },
+  const clothes = { mesh: drapes[0].mesh, meshes, outer: drapes.map(d => d.mesh), first: outfit.draws, drawn: outfit.draws[0], over: outfit.draws[1], robed: kits.length > 1, wornOver: () => { for (const m of meshes) folds(m.material); }, giveBack, get used(){ return asked; }, get ms(){ return ms; }, get busy(){ return busy; }, get ready(){ return ready; },
     /* he stands still for a picture, or was put somewhere by hand: dressed anew */
     again(moments = CLOTH.rest){ how = 'fresh'; still_ = moments; },
     /* dt on. where(turns, places, base): fills in his joints in the program's axes, metres from base (man.js); scale: metres to a world unit; floor: a height in the world; hilts: how far one hangs on his belt, left and right (belt.js) */

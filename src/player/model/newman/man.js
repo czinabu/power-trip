@@ -44,7 +44,7 @@ function unworn(m){
 export function newMan(target, R, S, jedi){
   const { rig, pieces, unit } = NEW.man, root = new THREE.Group(), bones = rig.joints.map(() => new THREE.Group()), parts = [];
   rig.joints.forEach((j, i) => { bones[i].name = j.n; bones[i].position.fromArray(j.t); (j.p < 0 ? root : bones[j.p]).add(bones[i]); }); root.updateMatrixWorld(true);
-  const clothes = makeClothes(outfitOf(jedi.look.parts), S, bones, root), skin = pieces.find(q => q.name === 'body'), head = makeHead(rig, R, S, jedi, root, bones, skin, clothes.outer);
+  const clothes = makeClothes(outfitOf(jedi.look.parts), S, bones, root), skin = pieces.find(q => q.name === 'body'), head = makeHead(rig, R, S, jedi, root, bones, skin, clothes.outer, clothes.first);
   for (const q of pieces.map(shape)) parts.push(S.addSkinned(q.geo, q.mat, root, root, q === skin ? head.skin : bones, q.weigh, { outline: q.ink && !/film$/.test(q.name) }));
   parts.push(...head.parts, ...clothes.meshes);
   if (MERGE.on){ mergeHero(target, root, parts, new Set(clothes.meshes)); for (const p of parts) if (p.isSkinnedMesh && p.layers.mask === 1 << HIDDEN_LAYER) p.removeFromParent(); }      // (a merged piece that is one of the joints, a knot, stays)

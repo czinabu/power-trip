@@ -12,6 +12,7 @@
 //   id     what it is remembered by (the same five ids in every hub, so a co-op card can carry them as letters)
 //   wing   the wing it restores (data/hub.js, hub-kamino.js, hub-covert.js)
 //   need   what restores it: { sides: n } side missions won (the temple's calls for aid and the zones' errands alike),
+//          { tale: id } a chapter of this hero's own story cleared (the Sith's home: it has no calls for aid),
 //          { gate: n } Act IV chapters cleared, { gateWon: true } Act IV beaten, { raids: n } raids won
 //   name   the banner as you come home to it, and its row in the hall's ledger · line: what changed, in one sentence
 //   task   the step it adds to the hub's questline (game/hub-quests.js) · say: what the hub's guide says of it
@@ -21,7 +22,7 @@
 // Who lives in a restored wing is in the hub's people (data/temple-folk.js): an entry with grow: '<id>' is only there once
 // it is restored, one with ruin: '<id>' only until then.
 
-export const NEEDS_TEXT = (n) => n.sides ? (n.sides === 1 ? 'Win a side mission' : 'Win ' + n.sides + ' side missions')
+export const NEEDS_TEXT = (n) => n.tale ? n.text : n.sides ? (n.sides === 1 ? 'Win a side mission' : 'Win ' + n.sides + ' side missions')
   : n.gate ? (n.gate === 1 ? 'Clear an Act IV chapter' : 'Clear ' + n.gate + ' Act IV chapters')
   : n.gateWon ? 'Beat Act IV' : n.raids ? (n.raids === 1 ? 'Win a raid' : 'Win ' + n.raids + ' raids') : '';
 
@@ -29,6 +30,33 @@ export const NEEDS_TEXT = (n) => n.sides ? (n.sides === 1 ? 'Win a side mission'
 const STEP = { home: { sides: 1 }, light: { sides: 3 }, yard: { gate: 1 }, hall: { gate: 3 }, heart: { gateWon: true } };
 
 export const GROWTH = {
+  /* THE ACADEMY ON MUSTAFAR (world/arenas/academy-hub.js): the Sith's. It comes back a chapter at a time, by who the story brings to it
+     (the fifth step, the hall itself, waits for the chapters after THE WARDEN'S CLERK) */
+  academy: [
+    { id: 'home', wing: 'longroom', need: { tale: 'ash-road', text: 'Clear chapter 3, The Ash Road' }, name: 'NINE BEDS ARE TAKEN',
+      task: 'Look in on the nine',
+      line: 'The nine sleep in the long room now. Somebody leaves the lamp lit for them.',
+      say: 'Nine of the beds are slept in. Go and look in on them. They sleep better when one of us has walked past.',
+      dark: 0.35,
+      ruins: [{ k: 'crates', x: 5, z: 3.4, s: 0.7 }] },
+    { id: 'light', wing: 'study', need: { tale: 'other-door', text: 'Clear chapter 2, The Other Door' }, name: 'THE STUDY IS OPEN TO YOU',
+      task: 'See the study',
+      line: 'The door of the study is not locked any more, and the lamps in it are lit.',
+      say: 'I have left the study open. Read what you like. Put it back where it was.',
+      dark: 0.3,
+      ruins: [{ k: 'crates', x: 17, z: 18, s: 0.8 }, { k: 'rubble', x: -19, z: -12, s: 0.8 }] },
+    { id: 'yard', wing: 'floor', need: { tale: 'seven', text: 'Clear chapter 4, Seven' }, name: 'THE FLOOR IS YOURS',
+      task: 'Stand on the practice floor',
+      line: 'Seven is gone from it, and the practice floor belongs to whoever is left.',
+      say: 'Nobody will ask for the floor now. It is yours. Do not let it get dusty.',
+      dark: 0.45,
+      ruins: [{ k: 'rubble', x: -26, z: 20, s: 1.0 }, { k: 'drum', x: 28, z: 26, ry: 0.5 }] },
+    { id: 'hall', wing: 'gate', need: { tale: 'wardens-clerk', text: 'Clear chapter 5, The Warden\'s Clerk' }, name: 'THE ROAD IS LIT',
+      task: 'See the road from the ash gate',
+      line: 'There is a light on every post of the ash road, for whoever comes up it next.',
+      say: 'I have had the road lit. Whoever comes up it next should be able to see where they are going.',
+      ruins: [{ k: 'rubble', x: -22, z: 4, s: 1.1 }, { k: 'rubble', x: 26, z: -6, s: 0.9 }] },
+  ],
   /* THE HIDDEN TEMPLE ON TYTHON (world/arenas/tython.js) */
   temple: [
     { id: 'home', wing: 'hall', need: STEP.home, name: 'THE YOUNGLINGS COME HOME',
@@ -140,6 +168,10 @@ export const TROPHY_IDS = Object.keys(TROPHIES);
    plinth for every trophy [x, z, facing], the keepsake shelf [x, z, facing] (world/arenas/keepsake-shelf.js), the raid banners' wall (from, to, height, facing) and the friends' wall
    [x, y, z, facing, width] */
 export const DEEDS_HALL = {
+  academy: { wing: 'study', kicker: 'WHAT YOU HAVE WON', friendsTitle: 'THOSE WHO STOOD WITH YOU',   // (no keepsake shelf: what Six keeps is in the long room)
+    plinths: [[-14, 20, Math.PI], [-9, 20, Math.PI], [9, 20, Math.PI], [14, 20, Math.PI], [19, 16, -Math.PI / 2]],
+    banners: { a: [24, 27.9], b: [-24, 27.9], y: 9.4, ry: Math.PI, max: 6 },
+    wall: [28.2, 5.2, -14, -Math.PI / 2, 10] },
   temple: { wing: 'trophies', kicker: 'THE TROPHY HALL', friendsTitle: 'THOSE WHO STOOD WITH US',
     shelf: [0, 17.6, Math.PI],
     plinths: [[-12, -14, 0], [-17, 0, Math.PI / 2], [12, -14, 0], [-12, 14, Math.PI], [12, 14, Math.PI]],

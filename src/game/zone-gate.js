@@ -47,8 +47,11 @@ const gateChapter = (id) => GATE_CHAPTERS.some(c => c.id === id);
 function gateCleared(id, hero){ try { const p = profileOf(hero); return !!((p.cleared && p.cleared[id]) || (p.missions && p.missions[id])); } catch(e){ return false; } }   // (closed in Act IV, or won from the Missions page)
 // the chapter that opens it for this hero (a zone may name one for each, or none: open from the start)
 const opener = (Z, hero) => Z.opensAfter && typeof Z.opensAfter === 'object' ? Z.opensAfter[heroOf(hero)] : Z.opensAfter;
+// a zone that has no part in this hero's story, so none of their tables list it (data/zones.js `without`: the Sith's have neither Act
+// IV's city nor the valley the Jedi hide in). A guest still goes along with a host who has it
+export const zoneAway = (key, hero) => !!(ZONES[key] && ZONES[key].without || []).includes(recordOf(heroOf(hero)));
 export function zoneOpen(key, hero){
-  const Z = ZONES[key]; if (!Z) return false;
+  const Z = ZONES[key]; if (!Z || zoneAway(key, hero)) return false;
   const id = opener(Z, hero);
   if (!id) return true;
   return gateChapter(id) ? gateCleared(id, heroOf(hero)) : heroCleared(id, heroOf(hero));
@@ -60,6 +63,7 @@ export function zoneLate(key, hero){ const Z = ZONES[key]; return !!Z && !zoneOp
 export function zoneLock(key, hero){
   hero = heroOf(hero);
   if (zoneOpen(key, hero)) return null;
+  if (zoneAway(key, hero)) return 'No road leads there from here';
   const id = opener(ZONES[key], hero);
   if (gateChapter(id)){   // 'Clear chapter 1 of Act IV, THE GATE WAKES'
     const at = GATE_CHAPTERS.findIndex(c => c.id === id), c = GATE_CHAPTERS[at];

@@ -10,6 +10,7 @@
 //   id       its own name: never change one, and never reorder a list (a co-op card carries them by number)
 //   who      the figure (data/cast.js), or `kind` with `seed` (data/temple-folk.js FOLK_LOOKS) and a `name` to talk to it by
 //   wing, at [x, z], face [x, z] (a point they look at)     m from the wing's middle
+//   nine     one of the nine off the quiet ship, by id (data/the-nine.js), with `mark`: 'eyes' or 'hands', what the ash road left on them
 //   does     stand (if nothing is said) · sit: with `high` m of seat · kneel · hammer · write · work (hands busy, at `hand` m) · drill · knock
 //   props    what is theirs, there in every stage: [kind, x, z, turn, options] (home-props.js PROPS)
 //   stages   who is there and when. The LAST one that is true holds, but one with `win` beats them all. A stage can change any
@@ -24,6 +25,7 @@
 //     id       a name for others to go by: data/temple-folk.js `yields` (away once it holds) and `or` (there once it holds)
 
 import { NELL_LOOK } from './quiet.js';
+import { ACADEMY_PLACES } from './home-academy.js';
 
 export const YOU = 'YOU';
 const VAEL = 'MASTER VAEL', ILSA = 'ILSA VENN', TARN = 'TARN ODO', SERA = 'SERA QUILL', KAST = 'GENERAL KAST', VEXIS = 'DARTH VEXIS';
@@ -44,6 +46,7 @@ export const KINDS = {
 };
 
 export const PLACES = {
+  academy: ACADEMY_PLACES,   // the Sith's (data/home-academy.js)
   /* ================= THE HIDDEN TEMPLE: the Ledger of Names ================= */
   temple: [
     { id: 'vael', who: VAEL, wing: 'hall', at: [-6.6, 14.6], face: [0, 20], props: [['mat', -8.2, 13.2, 0.6]],

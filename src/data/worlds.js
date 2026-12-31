@@ -354,6 +354,7 @@ import { PATHS, HALF, smooth } from './zone-tython.js';   // (the hidden valley'
 import { ORVANE_TOWN } from './lands.js';   // the country past the edge
 import { grow } from './scale.js';
 import { orvaneFlats } from './worlds-orvane.js';
+import { academyWorlds, wickWorld } from './worlds-academy.js';
 import { keshCanyons } from './worlds-kesh.js';
 import { kheldarNight } from './worlds-kheldar.js';
 import { thaneForest } from './worlds-thane.js';
@@ -1713,6 +1714,7 @@ function placeTheme(L){
   if (SHIP_WORLDS[L.layout]) return SHIP_WORLDS[L.layout];
   if (HUB_WORLDS[L.layout]) return HUB_WORLDS[L.layout];
   if (COVERT_WORLDS[L.layout]) return COVERT_WORLDS[L.layout];
+  if (ACADEMY_WORLDS[L.layout]) return ACADEMY_WORLDS[L.layout];
   if (TRAINING_WORLDS[L.layout]) return TRAINING_WORLDS[L.layout];
   if (MISSION_WORLDS[L.layout]) return MISSION_WORLDS[L.layout];
   if (BATTLE_WORLDS[L.layout]) return BATTLE_WORLDS[L.layout];
@@ -1729,6 +1731,9 @@ function placeTheme(L){
     ground: { ...H.ground, streets: [[[0, 0.95], [0, 0.4], [0, 0], [0, -0.4], [0, -0.8], 4]] },
     pal: { ...I.pal, ...H.pal }, surf: H.surf, backdrop: [], ambient: { kind: 'snow', color: 0xd4e4ff, count: 60, size: 0.14, opacity: 0.5 } };
 }
+// THE ACADEMY ON MUSTAFAR, the Sith's home, and the Wick on its pad (data/worlds-academy.js)
+const ACADEMY_WORLDS = academyWorlds(WORLD_DIRECTIONS.worlds.foundry, recutOf({ cut: 'seven' }).look, recutOf({ cut: 'ash-road' }).look);
+SHIP_WORLDS.shSith = wickWorld(SH, SH_LIGHT, SH_GROUND);
 ZONE_WORLDS.zoOrvane = orvaneFlats(MISSION_WORLDS.outpost, MISSION_WORLDS.saltflats);   // (the open flats: the town's own afternoon, over all of it)
 ZONE_WORLDS.zoKesh = keshCanyons(MISSION_WORLDS.canyon, MISSION_WORLDS.outpost);   // (the trooper's canyon at dusk, all of it)
 ZONE_WORLDS.zoKheldar = kheldarNight(MISSION_WORLDS.pursuit, MISSION_WORLDS.outpost);   // (the port at two in the morning, all of it)
@@ -1736,4 +1741,4 @@ ZONE_WORLDS.zoThane = thaneForest(MISSION_WORLDS.holdfast, MISSION_WORLDS.outpos
 ZONE_WORLDS.zoTessaril = tessarilWell(MISSION_WORLDS.pens, MISSION_WORLDS.outpost);   // (the prison moon, all of it)
 ZONE_WORLDS.zoVell = vellSea(MISSION_WORLDS.barge, MISSION_WORLDS.outpost);   // (the storm sea round the prison barge, by day)
 // how big each world is: the land past its edge, in metres (data/scale.js)
-for (const W of [WORLD_DIRECTIONS.worlds, TRAINING_WORLDS, MISSION_WORLDS, BATTLE_WORLDS, HUB_WORLDS, COVERT_WORLDS, ZONE_WORLDS]) grow(W);
+for (const W of [WORLD_DIRECTIONS.worlds, TRAINING_WORLDS, MISSION_WORLDS, BATTLE_WORLDS, HUB_WORLDS, COVERT_WORLDS, ACADEMY_WORLDS, ZONE_WORLDS]) grow(W);

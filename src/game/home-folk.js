@@ -10,7 +10,7 @@
 //   homeHas(hub, st, 'ilsa:teach')   is somebody there (and that stage of theirs, if it is named): for data/temple-folk.js
 //   homeNews · homeSpot     the questline's step to a place, and the place as a station of its own to walk to (game/hub-quests.js)
 
-import { G } from '../state.js';
+import { G, recordOf } from '../state.js';
 import { PLACES } from '../data/home-folk.js';
 import { chapterOrder } from '../data/campaign.js';
 import { storyChoices } from './choices.js';
@@ -18,13 +18,16 @@ import { taleOf } from './keepsakes.js';
 import { profileOf } from './profile.js';
 import { runPos } from './saved-runs.js';
 
-export const HOMES = { temple: 'jedi', covert: 'mando', kamino: 'trooper' };
-const hubOfHero = (hero) => Object.keys(HOMES).find(h => HOMES[h] === hero);
+export const HOMES = { temple: 'jedi', covert: 'mando', kamino: 'trooper', academy: 'six' };   // (by whose record it is: state.js recordOf)
+const hubOfHero = (hero) => Object.keys(HOMES).find(h => HOMES[h] === recordOf(hero));
 
 /* ---------- the story so far ---------- */
+// (the Sith's chapters are also on the profile: one cleared before the tales were kept apart from the Jedi's is only there)
+function sixTale(){ const T = taleOf('six'); return { ...T, did: { ...profileOf('six').cleared, ...T.did } }; }
 // { did: { chapter: times }, picks: { choice: answer }, behind: the chapters behind the run in progress, or null }
 function storyOf(hero){
-  const T = taleOf(hero), picks = { ...T.picks }, R = G.resumeRun, run = R && R.hero === hero && (!R.tale || R.tale === hero) ? R : null;
+  hero = recordOf(hero);
+  const T = hero === 'six' ? sixTale() : taleOf(hero), picks = { ...T.picks }, R = G.resumeRun, run = R && (hero === 'six' ? R.tale === 'six' : R.hero === hero && (!R.tale || R.tale === hero)) ? R : null;
   for (const c of storyChoices(hero)) picks[c.id] = T.picks[c.id] || c.default;
   // (an ARC or a commando from before the story asked: the pair of powers they took says which)
   if (hero === 'trooper' && !picks.corps){ const took = Object.values(profileOf(hero).forks || {}); picks.corps = took.includes('commando') ? 'commando' : 'arc'; }
@@ -57,7 +60,7 @@ export function homeHas(hub, st, what){
   return !!P && !P.gone && (!stage || P.stage === stage);
 }
 // is this hero's own guide the one who is missing (game/hub-welcome.js)
-export const homeGone = (hub, id) => HOMES[hub] === G.hero && placesOf(hub, homeCard(G.hero)).some(P => P.id === id && P.gone);
+export const homeGone = (hub, id) => HOMES[hub] === recordOf() && placesOf(hub, homeCard(G.hero)).some(P => P.id === id && P.gone);
 
 /* ---------- the questline: a step for what has changed ---------- */
 const nkey = (P) => 'p:' + P.id + ':' + P.n;
@@ -70,6 +73,7 @@ export function primeHome(told, hub){
   return true;
 }
 const MANY = {
+  academy: ['See who is here', 'There are more of us than there were. Walk through the house, and let them see you.'],
   temple: ['See who has come home', 'The temple is fuller than it was. The people you brought back have found places of their own. Walk round, and say hello.'],
   covert: ['See who has come home', 'The covert is louder than it was. Those you brought back have places here now. Walk among them.'],
   kamino: ['See who has come home', 'Place is filling up, brother. Everyone you brought back has found a corner. Go and say hello.'],
@@ -92,7 +96,7 @@ export function homeNewsStands(id){
 }
 // a place as a station: somewhere for the beacon to stand (hub-quests.js, hub-welcome.js)
 export function homeSpot(hub, wing, id){
-  if (!/^home:/.test(id) || HOMES[hub] !== G.hero) return null;
+  if (!/^home:/.test(id) || HOMES[hub] !== recordOf()) return null;
   const P = placesOf(hub, homeCard(G.hero)).find(P => 'home:' + P.id === id && P.wing === wing); if (!P) return null;
   const dx = P.face[0] - P.at[0], dz = P.face[1] - P.at[1], d = Math.hypot(dx, dz) || 1, r = P.r || 3.2, out = r > 4 ? 2.8 : 1.5;   // (out past a cell's own ring)
   return { id, act: 'home', name: P.look || P.name || P.who || '', x: P.at[0] + dx / d * out, z: P.at[1] + dz / d * out, r };

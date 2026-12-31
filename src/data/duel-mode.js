@@ -58,6 +58,7 @@ export const DUEL_MODE = {
     temple: { hub: 'temple', wing: 'training', x: 14, z: 0, r: 10, big: 15.5 },
     covert: { hub: 'covert', wing: 'pit', x: 12, z: 0, r: 10, big: 15.5 },
     kamino: { hub: 'kamino', wing: 'range', x: 14, z: 0, r: 10, big: 15.5, lowCover: true },
+    academy: { hub: 'academy', wing: 'floor', x: 12, z: 0, r: 10, big: 15.5 },   // (the worn ring: data/hub-academy.js)
     sandbox: { x: 0, z: 0, r: 9 },
     marks: 3.6,          // m from the middle each fighter starts
     edge: 0.5,           // m inside the ring's edge a fighter is held at
@@ -67,6 +68,7 @@ export const DUEL_MODE = {
   balcony: {
     temple: { x: 34.9, z: 0, y: 2.4, yaw: -Math.PI / 2 },
     covert: { x: 35, z: 0, y: 1.35, yaw: -Math.PI / 2 },
+    academy: { x: 36, z: 0, y: 0.9, yaw: -Math.PI / 2 },
     kamino: { x: 5.5, z: 24.6, y: 5.5, yaw: Math.atan2(14 - 5.5, 0 - 24.6) },
   },
   // the challenge: how near (m) you must be to someone to challenge them by walking up, and how long a card waits

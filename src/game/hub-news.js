@@ -5,7 +5,7 @@
 // file's own key: engine/save-files.js). A save that already had things open before this existed starts with them all
 // remembered (nobody is walked to a forge they've used for weeks); a brand new hero starts with nothing.
 
-import { G } from '../state.js';
+import { G, recordOf } from '../state.js';
 import { NEWS } from '../data/hub-news.js';
 import { HUBS, hubOf } from '../data/hub.js';
 import { zoneOpen } from './zone-gate.js';
@@ -35,7 +35,7 @@ export const NEW = {
 };
 const truth = (id, h) => { try { return !!(NEW[id] && NEW[id](h)); } catch(e){ return false; } };
 
-const key = (h) => 'sw_hubnews_' + h;
+const key = (h) => 'sw_hubnews_' + recordOf(h);
 function noted(h, fresh){
   let n = null; try { n = JSON.parse(get(key(h))); } catch(e){}
   if (n && typeof n === 'object') return n;
@@ -80,4 +80,4 @@ export function takeNews(people = true){
 export const newsStands = (id, h = G.hero) => !NEWS.some(N => N.id === id) ? homeNewsStands(id) : truth(id, h);
 // for tests (window.GAME.hub.news)
 export const newsNoted = (h = G.hero) => { try { return JSON.parse(get(key(h))) || {}; } catch(e){ return {}; } };
-export function forgetNews(){ for (const h of ['jedi', 'mando', 'trooper']) try { localStorage.removeItem(key(h)); } catch(e){} }
+export function forgetNews(){ for (const h of ['jedi', 'mando', 'trooper', 'six']) try { localStorage.removeItem(key(h)); } catch(e){} }

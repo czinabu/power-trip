@@ -26,4 +26,4 @@ export function playSix(){
 }
 export const toBeContinuedCard = () => '<div class="cc-inner hero-jedi"><div class="cc-act">CROSSED OUT</div><h1 class="cc-title">To be continued</h1>' +
   '<div class="cc-scene"><p class="nar">That is as far as Six\'s story goes for now. Your place is saved, and it goes on from here when the next chapter comes.</p></div>' +
-  '<div class="cc-btns"><div class="btn primary go" data-go="1">BACK TO THE MENU</div><div class="btn" data-go="again">PLAY IT AGAIN FROM THE START</div></div></div>';
+  '<div class="cc-btns"><div class="btn primary go" data-go="home">BACK TO THE ACADEMY</div><div class="btn" data-go="1">MAIN MENU</div><div class="btn" data-go="again">PLAY IT AGAIN FROM THE START</div></div></div>';

@@ -12,9 +12,7 @@ body.six,body.six :is(.hero-jedi,.hero-six,[data-hero="jedi"],[data-hero="six"])
   --hx-face:var(--font-display); --hx-display:var(--font-display); --hx-display-w:700; --hx-display-case:uppercase; --hx-display-ls:.12em;
   --hx-night:42,14,12; --hx-void:9,4,4; --hx-gold:222,92,62; --hx-glow:255,91,56; --hx-top:#2c1614; --hx-lit:#ffe9de; --hx-lit2:#ff9a72;
 }
-/* no home of their own yet, so no tile to one */
-#modeselect #mode-temple.nohome{display:none!important}
-/* and no saber builder: the hilt and the red blade are Six's own (data/customize-six.js) */
+/* no saber builder: the hilt and the red blade are Six's own (data/customize-six.js) */
 body.six #wbBtn{display:none!important}
 body.six #overlay.st-menu::before{
   background:radial-gradient(circle at 8% 52%,transparent 0 236px,rgba(222,92,62,.24) 237px 238px,transparent 239px 262px,rgba(222,92,62,.12) 263px 264px,transparent 265px 400px,rgba(255,91,56,.12) 401px 402px,transparent 403px),

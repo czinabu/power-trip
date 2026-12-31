@@ -370,7 +370,7 @@ There is no part in Act IV for Six, and no Padawan or path. Test: `npm run smoke
 | The rooms, doors, stations and beds | `data/hub-academy.js` |
 | How they are built | `world/arenas/academy-hub.js`, the `ac*` layouts. Colours: `data/worlds-academy.js` |
 | The ship, the Wick | `data/hero-ships.js`, layout `shSith`. It has no calls for aid: nobody calls this house |
-| Who lives there, and what they say | `data/home-academy.js`: Vexis, Ilsa until she leaves, the nine, the daybook, the clerk |
+| Who lives there, and what they say | `data/home-academy.js`: Vexis, Ilsa until she leaves, the nine, the daybook, the clerk, and Tove or her empty bed. A stage may ask `if: { actTwo }`, which of a pair came first |
 | How it grows | `GROWTH.academy` (`data/hub-growth.js`). Its steps wait on chapters (`tale`), not on rank |
 | Its pictures on the map | `node tools/shots/hub-plans.mjs six` after a room changes |
 
@@ -449,4 +449,21 @@ Tessaril, months before the Jedi gets there (`data/wardens-clerk.js`, `game/ward
 
 What has to stay true for the Jedi's story: Sera is still in her cell afterwards, and the Warden is alive and never saw Six.
 
-Test: `npm run smoke:wardens-clerk`, which also checks the last page there is. The next chapter's test takes that over.
+Test: `npm run smoke:wardens-clerk`.
+
+### Chapter 6: Tove
+
+Jakku at sundown, before the Jedi gets there (`data/tove.js`, `game/tove.js`, `world/arenas/recuts/tove.js`). Vexis's third student walked out a year ago, and Six is sent to bring her home.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The hunt | three forks of tracks (`CUT_SPOTS.tove.forks`, hers first). Hers drag the left foot, and at the last fork she has swept them. Stoop to each, or just follow one: a false set ends in a flash, a word from her and whoever heard it. The pointer never says which are hers; Six does, after `HUNT.nag` seconds | `HUNT_KIND` |
+| The Empire | they followed Six. Two groups (`HUNTERS`), and none may leave | `HUNTERS_KIND` |
+| The duel | Shien, and she goes behind the sand: the `stalker` twist with its own `dust`, `named` and `quiet` | `TOVE_MISSION` |
+| Under the window | a press brings her back, F held lets her run (the choice `tove`: `back` or `run`). If she runs, you light her lamp so that the Empire looks there | `tovetalk` |
+
+Chapters 5 and 6 are a pair, played in either order: the first of them opens Act II with the pick, as in the other stories. Every story's two pairs go by the same two names,
+`lothal` and `hoth` (`pair` on the chapter, `SIX_ACT_TWO` for the words), so saves and co-op need nothing of their own. A run saved past chapter 5 before there was a pick counts as clerk first.
+"One", the First Blade, is only spoken of here.
+
+Test: `npm run smoke:tove`, which also checks the last page there is. The next chapter's test takes that over.

@@ -387,7 +387,8 @@ function showChoice(ch, then, own = false, back = own){
   if (!own){ askGuests(ch.id); openVote(ch.id); }
   const hint = group ? 'Everyone picks at once. If you differ, a roll decides the story. Your own pick moves your own ' + alignWords()
     : 'This choice stays with you for the rest of the story';
-  askChoice({ kicker: 'ACT ' + ROMAN[c ? c.act : 2] + ' · ' + (group ? 'A GROUP CHOICE' : 'A CHOICE'), title: ch.title, lines: storyWords(ch.lines), who: ch.who || storyVoice(undefined, chapterAt(G.chapter)),
+  // (one that is asked in play has only what is at stake to say for itself, when the objective it is asked in was skipped)
+  askChoice({ kicker: 'ACT ' + ROMAN[c ? c.act : 2] + ' · ' + (group ? 'A GROUP CHOICE' : 'A CHOICE'), title: ch.title, lines: storyWords(ch.lines || [ch.stake]), who: ch.who || storyVoice(undefined, chapterAt(G.chapter)),
     options: ch.options, hint, keep: group, sided: true },
     (k) => {
       alignChoice(ch.id, k);   // (this player's own pick, whatever the group's comes to)

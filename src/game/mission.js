@@ -129,6 +129,7 @@ import { TONE_KIND, ROLL_KIND, bindOpenDoor, updateOpenDoor, clearOpenDoor, skip
 import { NINE_KIND, COUNTED_KIND, bindQuietShip, updateQuietShip, clearQuietShip, skipQuietShip, quietFrac, quietSpot } from './quiet-ship.js';
 import { UNDER_KIND, DAYBOOK_KIND, SEVEN_KIND, bindOtherDoor, updateOtherDoor, clearOtherDoor, skipOtherDoor, otherSpot } from './other-door.js';
 import { BEDS_KIND, LAMP_KIND as SEVENLAMP_KIND, bindSeven, updateSeven, clearSeven, skipSeven, sevenSpot } from './seven.js';
+import { HUNT_KIND, HUNTERS_KIND, bindTove, updateTove, clearTove, skipTove, toveSpot } from './tove.js';
 import { COUNT_KIND as CLERKCOUNT_KIND, DESK_KIND, bindWardensClerk, updateWardensClerk, clearWardensClerk, skipWardensClerk, clerkSpot } from './wardens-clerk.js';
 import { ROAD_KIND, RIVER_KIND, GATE_KIND as ASHGATE_KIND, bindAshRoad, updateAshRoad, clearAshRoad, skipAshRoad, ashFrac, ashSpot } from './ash-road.js';
 import { LAMP_KIND, bindLamp, updateLamp, clearLamp, skipLamp, lampFrac } from './the-lamp.js';
@@ -259,7 +260,7 @@ function clearMission(){
   clearSnatch();
   clearFinding();
   clearTrail();
-  clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting(); clearLamp(); clearQuietShip(); clearOtherDoor(); clearAshRoad(); clearSeven(); clearWardensClerk();
+  clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting(); clearLamp(); clearQuietShip(); clearOtherDoor(); clearAshRoad(); clearSeven(); clearWardensClerk(); clearTove();
   clearEndings(); endMop();
   clearFront(); clearHeavyDoor();
   clearRide();
@@ -1113,6 +1114,9 @@ KINDS.sevenbeds = BEDS_KIND; KINDS.sevenlamp = SEVENLAMP_KIND;
 // THE WARDEN'S CLERK (game/wardens-clerk.js): the count done again, and the desk it is written at
 KINDS.clerkcount = CLERKCOUNT_KIND; KINDS.clerkdesk = DESK_KIND;
 bindWardensClerk({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, color: () => heroKey(MISSION_COLOR), set: (k) => M.i === 1 && !!(M.s && M.s.marks && M.s.marks[k] && M.s.marks[k].done) });
+// TOVE (game/tove.js): tracks laid for whoever comes after her, and the Empire, who followed yours
+KINDS.tovehunt = HUNT_KIND; KINDS.tovehunters = HUNTERS_KIND;
+bindTove({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, color: () => heroKey(MISSION_COLOR), send: (g, at) => queueGroup(g, { at }) });
 bindSeven({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, color: () => heroKey(MISSION_COLOR) });
 // THE ASH ROAD (game/ash-road.js): nine children across the lava, and the only light they can follow
 KINDS.ashroad = ROAD_KIND; KINDS.ashriver = RIVER_KIND; KINDS.ashgate = ASHGATE_KIND;
@@ -1944,6 +1948,7 @@ function nextSpot(o){
     case 'nine': case 'counted': return quietSpot(o);
     case 'ashroad': case 'ashriver': case 'ashgate': return ashSpot();
     case 'clerkcount': case 'clerkdesk': return clerkSpot();
+    case 'tovehunt': return toveSpot();
     case 'sevenbeds': case 'sevenlamp': return sevenSpot();
     case 'under': case 'daybook': case 'seven': return otherSpot();
     case 'cradle': return cradleSpot();
@@ -2048,7 +2053,7 @@ function updateMissionHost(dt){
   updateFinding(dt, M.def, M.i, M.s, !!M.o, false);
   updateSnatch(dt, false);
   updateTrooperStory(dt, M.def, M.i, !!M.o, false);
-  updateLamp(dt, M.def); updateQuietShip(dt, M.def, M.i); updateOtherDoor(dt, M.def, M.i); updateAshRoad(dt, M.def, M.i); updateSeven(dt, M.def, M.i); updateWardensClerk(dt, M.def, M.i); updateAfterYou(dt, M.def, M.i); updateOpenDoor(dt, M.def, M.i); updateFerry(dt, M.def, M.i);
+  updateLamp(dt, M.def); updateQuietShip(dt, M.def, M.i); updateOtherDoor(dt, M.def, M.i); updateAshRoad(dt, M.def, M.i); updateSeven(dt, M.def, M.i); updateWardensClerk(dt, M.def, M.i); updateTove(dt, M.def, M.i); updateAfterYou(dt, M.def, M.i); updateOpenDoor(dt, M.def, M.i); updateFerry(dt, M.def, M.i);
   updateWarship(dt, M.def, M.i, M.s, !!M.o); updateKnighting(dt, M.def, M.i, false);
   updateReturns(dt, M.def, M.i, !!M.o, false);   // (a choice from an earlier chapter: game/returns.js)
   updateTrail(dt, false);   // (it goes on after the last objective: what he left there is for the quiet: game/aftermath.js)
@@ -2112,7 +2117,7 @@ export function skipObjective(){
   else if (M.o.kind === 'walker'){ walkerSkip(); completeObjective(); }   // it lies where it stood, a wreck
   else if (M.o.kind === 'lastship'){ clearInHand(); completeObjective(); }
   else if (skipTrooperStory(M.o.kind)) completeObjective();
-  else if (skipLamp(M.o.kind) || skipQuietShip(M.o.kind) || skipOtherDoor(M.o.kind) || skipAshRoad(M.o.kind) || skipSeven(M.o.kind) || skipWardensClerk(M.o.kind) || skipAfterYou(M.o.kind) || skipOpenDoor(M.o.kind) || skipFerry(M.o.kind)) completeObjective();
+  else if (skipLamp(M.o.kind) || skipQuietShip(M.o.kind) || skipOtherDoor(M.o.kind) || skipAshRoad(M.o.kind) || skipSeven(M.o.kind) || skipWardensClerk(M.o.kind) || skipTove(M.o.kind) || skipAfterYou(M.o.kind) || skipOpenDoor(M.o.kind) || skipFerry(M.o.kind)) completeObjective();
   else if (skipWarship(M.o.kind) || skipTrial(M.o.kind)) completeObjective();
   else if (M.o.kind === 'snatch'){ clearSnatch(); clearFinding(); completeObjective(); }   // (it has gone, and him with it)
   else completeObjective();
@@ -2256,7 +2261,7 @@ export function coopMissionSync(ms){
     endTwist(true);
     endInfiltrate();
     clearWalker();
-    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting(); clearLamp(); clearQuietShip(); clearOtherDoor(); clearAshRoad(); clearSeven(); clearWardensClerk(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
+    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting(); clearLamp(); clearQuietShip(); clearOtherDoor(); clearAshRoad(); clearSeven(); clearWardensClerk(); clearTove(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
   }
   if (ms.i !== M.i){
     const handed = M.i >= 0 && ms.i === M.i + 1;

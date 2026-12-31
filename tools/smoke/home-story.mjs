@@ -25,11 +25,11 @@ const ORDER = {
   jedi: 'last-lesson siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase return spearhead chains exegol',
   mando: 'finding finding-day siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase spearhead exegol',
   trooper: 'order siege archive refuge trial-first lothal trial-acrobat hoth trial-knight jakku mustafar chase spearhead exegol',
-  six: 'quiet-ship other-door ash-road seven wardens-clerk' };
+  six: 'quiet-ship other-door ash-road seven wardens-clerk tove' };
 const END = (hero) => ORDER[hero].split(' ').at(-1);
-// [the last chapter played (- for none), the answers given]: between them they pass through every stage there is
+// [the last chapter played (- for none), the answers given, which of the first pair was played first]: between them they pass through every stage there is
 const VISITS = {
-  six: [['-', {}], ['quiet-ship', {}], ['other-door', { daybook: 'took' }], ['other-door', { daybook: 'burned' }], ['ash-road', { bex: 'taught' }], ['ash-road', { bex: 'carried' }], ['seven', {}], ['wardens-clerk', { clerk: 'dragged' }], ['wardens-clerk', { clerk: 'left' }]],
+  six: [['-', {}], ['quiet-ship', {}], ['other-door', { daybook: 'took' }], ['other-door', { daybook: 'burned' }], ['ash-road', { bex: 'taught' }], ['ash-road', { bex: 'carried' }], ['seven', {}], ['wardens-clerk', { clerk: 'dragged' }], ['wardens-clerk', { clerk: 'left' }], ['tove', { tove: 'back' }], ['tove', { tove: 'run' }], ['tove', { clerk: 'dragged' }, 'hoth'], ['tove', { clerk: 'left' }, 'hoth']],
   jedi: [['-', {}], ['last-lesson', {}], ['siege', {}], ['trial-first', {}], ['trial-first', { ledger: 'burned' }], ['trial-acrobat', {}], ['trial-knight', { ledger: 'burned' }], ['mustafar', { ledger: 'saved' }], ['chase', { ilsa: 'spared' }], ['chains', { ilsa: 'struck' }],
     ['exegol', { ledger: 'saved', ilsa: 'spared', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'spared', vexis: 'ended' }], ['exegol', { ledger: 'saved', ilsa: 'struck', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'struck', vexis: 'ended' }]],
   mando: [['-', {}], ['finding', {}], ['refuge', {}], ['trial-first', {}], ['trial-acrobat', {}], ['trial-knight', {}], ['mustafar', { ossik: 'trusted', smiths: 'buried' }], ['mustafar', { ossik: 'marked', smiths: 'freed' }],
@@ -86,8 +86,10 @@ async function stages(hero){
   const T = await open(hero), all = PLACES[HUB[hero]], seen = new Set();
   await T.enter();
   const stations = await T.page.evaluate(() => Object.fromEntries(Object.entries(GAME.hub.wings).map(([k, W]) => [k, W.stations.map(s => ({ id: s.id, x: s.x, z: s.z }))])));
-  for (const [last, picks] of VISITS[hero]){
+  for (const [last, picks, first] of VISITS[hero]){
     await T.story(upTo(hero, last), picks);
+    // (the order is on the run, not in the tale: one that has just closed the later of the pair)
+    if (hero === 'six') await T.page.evaluate((first) => { GAME.G.resumeRun = first ? { hero: 'jedi', tale: 'six', actTwo: first, chapter: 5, chapterId: 'wardens-clerk', closed: true } : null; }, first);
     // The fixture advances a whole story by directly replacing profile data.
     // Simulate the real return home after that run. Walking between rooms no
     // longer rebuilds a solo temple; the growth poll is for remote host cards.

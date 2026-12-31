@@ -54,6 +54,12 @@ export const CUT_SPOTS = {
   // `row`: half its width · `cells`: how far down it each barred door is, both sides · `doors`: the five you look in at, [side, z]
   clerk: { start: [0, 33.6, Math.PI], row: 6, cells: [32, 27.5, 23, 18.5, 14], doors: [[1, 32], [-1, 27.5], [1, 23], [-1, 18.5], [-1, 14]], shoes: 7, sera: [1, 14],
            grates: [[-19, 3], [19, -1], [-6.5, -11.5]], duel: [0, -5], desk: [0, -25] },
+  // CROSSED OUT, chapter 6 (data/tove.js): a corner of the wreck field on Jakku. Three forks of tracks, a yard, and the hull she lives in.
+  // `forks`: where they part, and each way out of it as the tracks run, hers first: which foot drags (or `even`, `neat` or `swept`)
+  tove: { start: [0, 43, Math.PI], mouth: [0, -17], duel: [0, -30], window: [0, -42.6], hall: 11,
+          forks: [ { at: [0, 33], ways: [['left', [0, 33], [-6, 29], [-14, 24], [-20, 16]], ['even', [0, 33], [7, 30], [16, 26], [25, 20]]] },
+                   { at: [-20, 16], ways: [['left', [-20, 16], [-14, 11], [-5, 6], [6, 3]], ['right', [-20, 16], [-26, 10], [-31, 2], [-34, -7]]] },
+                   { at: [6, 3], ways: [['swept', [6, 3], [7, -3], [4, -8], [0, -12.5]], ['neat', [6, 3], [14, 2], [24, -2], [33, -9]], ['right', [6, 3], [-1, 0], [-10, -4], [-18, -10]]] } ] },
   // down the inside of a broken warship: a spine under its ribs, holds torn open either side
   toll: { start: [0, 42, Math.PI], cores: [[-32, 23], [32, 4], [-32, -13], [31, -31]], walk: [[[0, -42], [0, -30], [-4, -20], [4, -8], [2, 2]], [[2, 2], [-4, 12], [0, 24], [0, 38]]] },
 };
@@ -110,6 +116,14 @@ export const RECUTS = {
   // (the prison moon's own sky and rain, with this corner of it cut out of the rock)
   'wardens-clerk': { arena: 84, perches: false, cover: false, look: { fogStart: 0.7, fogEnd: 3.2 },
     ground: { puddles: 0.5, streets: [path([[0, 38], [0, 11], [0, -14]], 42, 4), path([[-19, 3], [0, -4], [19, -1]], 42, 3)] } },
+  // (Jakku with the sun nearly down: every footprint has a shadow in it)
+  'tove': { arena: 104, perches: false, cover: false, look: {
+      sky: { painted: true, top: 0x28305e, mid: 0x8a5a86, horizon: 0xffb074, below: 0xb07858, bands: 16, stars: 160, sun: { el: 0.09, color: 0xffd49a, halo: 0xff8a50, size: 40 },
+        streaks: { color: 0xffc8a0, count: 18 } },
+      fog: 0xc89484, fogStart: 0.6, fogEnd: 2.8, haze: { len: 260, max: 0.66 },
+      light: { sun: 0xffd4a8, sunI: 1.75, dir: [-34, 20, 20], hemiSky: 0xb8b4ec, hemiGround: 0x9a7868, fill: 1.0, rim: 0xff9a60, rimI: 0.6 },
+      grade: { sat: 0.94, contrast: 1.05, shadow: 0xd8d4ff, high: 0xfff0e0 }, beats: { fog: 0xb87860, fill: 1.0, tint: 0xffb080 } },
+    ground: { streets: [] } },
   'wreckers-toll': { arena: 96, perches: false, ground: { streets: [path([...S.toll.walk[0], ...S.toll.walk[1].slice(1)], 48, 5)] } },
 };
 export const recutOf = L => (L && L.cut && RECUTS[L.cut]) || {};

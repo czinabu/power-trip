@@ -31,6 +31,7 @@ function storyOf(hero){
   for (const c of storyChoices(hero)) picks[c.id] = T.picks[c.id] || c.default;
   // (an ARC or a commando from before the story asked: the pair of powers they took says which)
   if (hero === 'trooper' && !picks.corps){ const took = Object.values(profileOf(hero).forks || {}); picks.corps = took.includes('commando') ? 'commando' : 'arc'; }
+  picks.actTwo = (run && run.actTwo) || 'lothal';   // (which of a pair came first, for whoever talks about the second)
   if (!run) return { did: T.did, picks, behind: null };
   const list = chapterOrder(run.actTwo, hero), pos = runPos(run, hero) + (run.closed ? 1 : 0);
   return { did: T.did, picks, behind: new Set(list.slice(0, pos).map(c => c.id)) };

@@ -1,15 +1,8 @@
 // THE LIVE PAGE OF HER HEAD: her in the game's own materials, ink and light, her face moved by the game's own moods, speech and blinks (../stage.js), her tail by what she does. Turned, looked at close and recoloured by whoever watches
 import '../../../cloth/page/first.js'; import './puppet.js'; import '../stage.js';
-import * as THREE from 'three'; import { renderer, camera, composer, scene, sun, setSceneGlow, drawFrame } from '/src/engine/renderer.js';
-const $ = id => document.getElementById(id), H = window.__head, U = 1 / 0.71, LIGHT = [-9, 14, 16], KIND = { u1: Uint8Array, u2: Uint16Array, u4: Uint32Array, f4: Float32Array };
+import * as THREE from 'three'; import { her } from './her.js'; import { renderer, camera, composer, scene, sun, setSceneGlow, drawFrame } from '/src/engine/renderer.js';
+const $ = id => document.getElementById(id), H = window.__head, U = 1 / 0.71, LIGHT = [-9, 14, 16];
 const fail = e => { $('wait').hidden = false; $('wait').textContent = 'She could not be drawn here: ' + (e.message || e); throw e; };
-/* her figure: a list and its blocks of numbers (pack.py) */
-async function her(){
-  const b = await (await fetch('./her.bin')).arrayBuffer(), n = new DataView(b).getUint32(0, true), D = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)));
-  const back = ([k, at, size, lo, span], real) => { const a = new KIND[k](b, 4 + n + at, size); if (!real) return a; const f = new Float32Array(size); for (let i = 0; i < size; i++) f[i] = lo + a[i] * span; return f; };
-  for (const p of D.parts){ for (const k of ['P', 'N', 'C', 'uv', 'uv1', 'ink', 'w']) if (p[k]) p[k] = back(p[k], true); if (p.w) for (let i = 0; i < p.w.length; i += 4){ const s = p.w[i] + p.w[i + 1] + p.w[i + 2] + p.w[i + 3] || 1; for (let j = 0; j < 4; j++) p.w[i + j] /= s; } p.T = back(p.T); if (p.wi) p.wi = Uint16Array.from(back(p.wi)); }
-  for (const L of Object.values(D.moves)) for (const c of L){ c.t = back(c.t, true); c.v = back(c.v, true); } return D;
-}
 const D = await her().catch(fail), look = { hair: 'tied', skin: 0xe0ac86, tone: 0x3a2414, eyes: 0x5a4220 }, now = { move: 'idle', t: 0, mood: 'calm', slow: false };
 setSceneGlow(.8); scene.background = new THREE.Color(0x6d737c); scene.fog = null;
 const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 64), new THREE.MeshStandardMaterial({ color: 0x868b92, roughness: .95 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor); sun.position.set(...LIGHT); if (sun.target.parent !== scene) scene.add(sun.target);

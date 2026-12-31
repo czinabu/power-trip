@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Her Jedi clothes, live</title><meta name="claude:search" content="The woman player character in the Jedi's clothes cut to her size, the cloth worked out live in the browser: stand, walk, run, fight, three hairstyles, wind"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light}html,body{margin:0;height:100%;overflow:hidden;background:#8f969e;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#16191d}canvas{position:fixed;inset:0;display:block;cursor:grab}canvas:active{cursor:grabbing}
+header,#cost,#bar,#say,#wait{z-index:1;position:fixed}
+header{left:24px;top:20px;max-width:21rem;pointer-events:none}h1{font-size:19px;line-height:1.25;margin:0 0 6px;font-weight:650}header p{margin:0}
+#cost{right:24px;top:20px;text-align:right;pointer-events:none;font-variant-numeric:tabular-nums}
+#bar{left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:8px 18px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 24px)}#bar>div{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+button,label{font:inherit;font-weight:600;padding:8px 13px;border-radius:8px;border:1px solid #16191d55;background:#e9ebeeee;color:#16191d}button{cursor:pointer}button:hover{background:#fff}button[aria-pressed=true]{background:#16191d;color:#fff;border-color:#16191d}button:focus-visible,input:focus-visible{outline:3px solid #1c5fd6;outline-offset:2px}
+label{display:flex;gap:8px;align-items:center}input{width:100px;accent-color:#16191d}
+#say,#wait{left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;padding:14px 18px;border-radius:8px;max-width:26rem}#say[hidden]{display:none}
+@media (max-width:700px){header{left:14px;top:12px;right:14px}header p,#cost{display:none}#bar{bottom:10px;gap:6px}button,label{padding:7px 10px;font-size:14px}input{width:80px}}
+</style></head><body>
+<header><h1>Her Jedi clothes, live</h1><p>The cloth is not an animation: your computer works it out from how she moves. Drag to turn her, scroll to come closer to what you point at.</p></header>
+<div id="cost">clothes <span id="ms">–</span> ms a frame<br><span id="fps">–</span> frames a second</div>
+<div id="bar"><div><button data-move="stand" aria-pressed="true">Stand</button><button data-move="walk" aria-pressed="false">Walk</button><button data-move="run" aria-pressed="false">Run</button><button data-move="fight" aria-pressed="false">Fight</button></div>
+<div><button data-hair="tied" aria-pressed="true">Tied back</button><button data-hair="bob" aria-pressed="false">Bob</button><button data-hair="curls" aria-pressed="false">Curls</button></div>
+<div><button id="face">Face</button><button id="whole">Whole</button></div><div><label>Wind <input id="wind" type="range" min="0" max="100" value="5"></label><button id="slow" aria-pressed="false">Slow motion</button></div></div>
+<div id="wait">Dressing her…</div><div id="say" role="alert" hidden></div>
+<script type="module" src="./first.js"></script><script type="module" src="./page.js"></script></body></html>

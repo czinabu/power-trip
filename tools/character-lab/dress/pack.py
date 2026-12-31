@@ -66,9 +66,15 @@ def loose(r, z, pieces, c, k, ch):
 def shade(q):
     """the light and shadow painted on today's cloth, for a weave of any number of rows"""
     c = np.array(q['q']['color']).reshape(2, q['q']['H'], q['q']['W'], 3)[..., 0].max(0); v = (WEAVE if q['P'].shape[1] > 9 else np.linspace(0, 1, q['P'].shape[0])) * (len(c) - 1); i = np.minimum(v.astype(int), len(c) - 2); return (c[i] * (1 - (v - i))[:, None] + c[i + 1] * (v - i)[:, None]).round(4).ravel().tolist()
+def forward(r, R, most=float(os.environ.get('FORWARD', 28))):
+    """A shoulder goes forward with an arm that reaches across the chest (the blade slides round the ribs). The game's hero does not do it, and an upper arm is driven into the chest there, with the shirt between the two. Only on her: his clothes were made without it."""
+    n = len(R['chest']); ease = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+    for S, m in (('.L', 1), ('.R', -1)):
+        u = qrot(qmul(qinv(R['chest']), R['upperarm' + S]), np.broadcast_to(r.axis('upperarm' + S), (n, 3))); far = ease(-u[:, 0] * m, -.05, .55) * ease(-u[:, 1], -.1, .3)          # (how far across, and only in front of the chest)
+        R['clavicle' + S] = qmul(qmul(R['chest'], qaxis(np.broadcast_to(np.array([0., 0, 1]), (n, 3)), -m * np.radians(most) * far)), qmul(qinv(R['chest']), R['clavicle' + S]))
 def move(r0, take, name, armed, how):
     """one of the game's moves on him: every joint's own turn, his hips' path; and his joints with the one he holds the saber by"""
-    r = copy.deepcopy(r0); t = Take(take, name); R, root, K = onto(r, t); R = solve(r, t, R, root, K); H = {'.L': how, '.R': how}
+    r = copy.deepcopy(r0); t = Take(take, name); R, root, K = onto(r, t); her(lambda *_: 0, forward)(r, R); R = solve(r, t, R, root, K); H = {'.L': how, '.R': how}
     arms = {S: clear(r, t, R, root, S, 1) for S in (('.L',) if armed else ('.L', '.R'))}; print('  arms out by', {S: [round(float(v.min()), 1), round(float(v.max()), 1)] for S, v in arms.items()})
     if armed: w = wield(r, t, R, root, K, true=True); H = {'.R': 'grip', '.L': [('easy', 1 - w), ('grip', w)]}
     elif 'saber' not in r.names: r.add('saber', 'hand.R', r.head['hand.R'] + fist(r, '.R'), r.head['hand.R'] + fist(r, '.R') + np.array([0, 0, .1]))

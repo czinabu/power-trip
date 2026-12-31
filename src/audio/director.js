@@ -233,7 +233,9 @@ export function updateAudio(dt){
   // ── jetpack + flamethrower ──
   if (L.air){
     const v = playing && player.leap ? Math.min(1, Math.hypot(player.vy, player.moveVel.x * 0.5, player.moveVel.z * 0.5) / 20) : 0;
-    L.air.set(v * v * 0.16, 320 + v * 1500, 0, v > 0 ? 0.07 : 0.12);
+    const held = playing && player.gliding && player.glide && player.glide.on;   // (the glide has him: the wind goes low and close, as if from under water)
+    if (held) L.air.set(0.045 + v * 0.05, 170 + v * 160, 0, 0.06);
+    else L.air.set(v * v * 0.16, 320 + v * 1500, 0, v > 0 ? 0.07 : 0.12);
   }
   if (L.jet){
     const k = !playing || !isGunner() ? 0 : player.boosting ? 1.25 : player.jetActive ? 1 : player.hovering ? 0.45 : 0;

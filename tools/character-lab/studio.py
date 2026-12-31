@@ -60,7 +60,7 @@ def main():
     if a.wire and not a.mask: [wired(m) for m in {skin, cloth, belt, light}]
     for o in bpy.data.objects:
         if o.type == 'MESH' and not o.hide_render:
-            o.data.materials.clear(); o.data.materials.append(belt if o.name.startswith('shorts band') else cloth if o.name.startswith('shorts') else light if o.name.startswith('light') else skin)
+            o.data.materials.clear(); o.data.materials.append(belt if o.name.startswith('shorts') and ' band' in o.name else cloth if o.name.startswith('shorts') else light if o.name.startswith('light') else skin)
             o.data.shade_smooth()
     w = bpy.data.worlds.new('studio'); sc.world = w; w.use_nodes = True
     n = w.node_tree; bg = n.nodes['Background']
@@ -82,8 +82,8 @@ def main():
     sc.view_settings.view_transform = 'Standard'
     sc.render.image_settings.file_format = 'PNG'
     for v in a.views.split(','):
-        whole = v in FULL or v.startswith('turn')       # turn40: from 40 degrees round
-        turn, z, tall, side = (FULL[v] if v in FULL else float(v[4:]), .945, 2.0, 0) if whole else CLOSE[v]
+        whole = v in FULL or v.startswith('turn')       # turn40: from 40 degrees round; at40_1.2_.6_0: close up, from 40 degrees round, 1.2 m up, .6 m tall, no sideways shift
+        turn, z, tall, side = (FULL[v] if v in FULL else float(v[4:]), .945, 2.0, 0) if whole else CLOSE[v] if v in CLOSE else map(float, v[2:].split('_'))
         sc.render.resolution_x, sc.render.resolution_y = (a.w, a.h) if whole else (a.h * 3 // 4, a.h * 3 // 4)
         c.ortho_scale = tall * max(1, sc.render.resolution_x / sc.render.resolution_y)
         piv.rotation_euler = (0, 0, math.radians(turn)); cam.location = (side, -6, z)

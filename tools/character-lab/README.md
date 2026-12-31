@@ -25,6 +25,7 @@ in the game was changed for it. The plan, pictures, `.blend` and `.glb` files ar
 | `dress/` | The light body in copies of the Jedi's clothes, beside today's hero: see below |
 | `cloth/` | New clothes cut to his size, which fall by themselves: see below. These replaced the copies |
 | `game/` | Him and his clothes as the one file the game's hidden link (`?body=new`) loads: see below |
+| `woman/` | The woman's body, made the way his was, on the same net and the same joints: see below |
 | `before.py` | PR 1186's body in the same studio, for comparison |
 
 Run with Blender's Python (`pip install bpy pillow numpy` on Python 3.11); each script says how in its first lines.
@@ -179,11 +180,40 @@ What the game asked of the cloth program (`cloth/live.c`):
 - `begin` and `off`: he puts the clothes on, and takes them off, in any pose and place.
 - `ground`: the floor, for when he kneels or falls.
 
+## Her (`woman/`)
+
+The woman's body in grey clay, made the way his was. Nothing of it is in the game. She is an adult and never stands in a picture or a file without
+shorts and a sports top; what they cover is made plain on the model itself.
+
+`woman/make.sh <work folder>` makes her from the start: about seven minutes for the body, and `pictures`, `film` and `out` for the rest. `woman/work.py`
+lists what has to lie in the work folder before, and what every file that comes out of it is.
+
+| File | What |
+|---|---|
+| `dump_base.py`, `him.py`, `same_net.py` | What she takes over from him. Her base and his are one net point for point, so his joints, their shares and the map of his muscles lie on her |
+| `pictures.py` | The outlines of the figures in the two pictures, and the spots read off them |
+| `fit.py`, `shape.py`, `her.py` | Cameras, stance, lengths and a smooth change of shape solved together until her outline lies on the picture's; then laid on every level of the net |
+| `plain.py`, `muscles.py` | What her clothes cover made plain; her own faint relief and his map, ready to be used at a share |
+| `clay.py`, `volume.py` | The picture's light, and what it says about how full each part is between the outlines |
+| `drawing.py`, `recipes/` | Collarbones, spine, elbows, knees and the like, drawn on her. The recipe holds the 59 shapes and every share |
+| `body.py` | Her, put together. By itself it shows any part of her beside the sculpt, in the sculpt's own light: the thing to look at after every change |
+| `settle.py`, `finish.py`, `sizes.py`, `sheets.py` | Laid into the pictures once more; dressed for the studio; the man's 27 sizes; the sheets |
+| `sportswear.py`, `model.py`, `show.py`, `page.py` | Her shorts and top; the Blender file with her joints; a file for the studio; the page to turn her round |
+
+What to know before changing her:
+
+- For a new round, copy the recipe under a new name and give it as `WOMAN_RECIPE`. More muscle is `share` (his map, by area); how fine or smooth her own skin is, `own`.
+- Look at her in the sculpt's light and in the studio's. The studio's is harder and comes from above: knees that matched in the first looked lumpy in the second.
+- Where the legs part has to be held as a point of its own. The outline alone left it 2 cm too low.
+- Her depths come from the coloured picture, which is another figure than the sculpt. Chest and waist stay about 1 cm shallower than there, the thigh 1 cm deeper.
+- In the Blender file her clothes go with her joints. A strongly raised leg still shows specks of skin at the crease of the hip.
+
 ## Where the bodies come from
 
 - **MakeHuman** base mesh and morph targets: CC0 since 2020. `targets.npz` from the PyPI package `makehuman` 1.3.2, `base.npz` from
   Ubuntu's `makehuman-data` package.
 - **Blender Studio Human Base Meshes 1.4.1**, "Body Male - Realistic" by Dan Ulrich: CC0, as marked inside the file.
   https://download.blender.org/demo/asset-bundles/human-base-meshes/
-- **The reference picture** is another artist's work. It guides the build of the body only, never the face, and neither it nor anything
-  cut from it may be committed here.
+- **Hers** is "Body Female - Realistic" from the same file, CC0 as well.
+- **The reference pictures**, his and her two, are other artists' work. They guide the build of the body only, never the face, and neither they nor
+  anything cut from them may be committed here.

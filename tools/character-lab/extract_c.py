@@ -1,10 +1,10 @@
-"""Take the realistic male out of Blender Studio's Human Base Meshes (CC0) into a file of its own.
-python -I extract_c.py <bundle.blend> <out.blend>"""
+"""Take the realistic male out of Blender Studio's Human Base Meshes (CC0) into a file of its own, or the realistic female.
+python -I extract_c.py <bundle.blend> <out.blend> [male]"""
 import bpy, sys
-src, out = sys.argv[-2:]
+src, out = sys.argv[1:3]; who = sys.argv[3] if len(sys.argv) > 3 else 'male'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.use_scripts_auto_execute = False
-want = ['GEO-body_male_realistic', 'GEO-body_male_realistic.eye.L', 'GEO-body_male_realistic.eye.R']
+want = [f'GEO-body_{who}_realistic' + e for e in ('', '.eye.L', '.eye.R')]
 with bpy.data.libraries.load(src, link=False) as (a, b):
     b.objects = [n for n in a.objects if n in want]
 for o in b.objects:

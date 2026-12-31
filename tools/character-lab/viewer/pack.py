@@ -1,10 +1,11 @@
 # pack.py <blend> <out.json> [level]: the standing body as squares of points, one per face of the cage, 16 bits a coordinate, with the finest surface's own normals
+# Skin that lies under her clothes (vertex group 'under clothes', her model has it) is left out.
 # pack.py <light-body.glb> <out.json>: the jointed light body with its moves, wrapped up as it is (the page's host does not serve .glb files)
 import sys, json, base64
 src,out=sys.argv[1:3]; L=int(sys.argv[3]) if len(sys.argv)>3 else 2
 if src.endswith('.glb'): open(out,'w').write(json.dumps({'glb':base64.b64encode(open(src,'rb').read()).decode()})); sys.exit()
 import bpy; import numpy as np
-bpy.context.preferences.filepaths.use_scripts_auto_execute=False; bpy.ops.wm.open_mainfile(filepath=src,use_scripts=False); b=bpy.data.objects['GEO-body_male_realistic']; m=b.modifiers['Multires']
+bpy.context.preferences.filepaths.use_scripts_auto_execute=False; bpy.ops.wm.open_mainfile(filepath=src,use_scripts=False); b=next(o for o in bpy.data.objects if o.name in ('GEO-body_male_realistic','GEO-body_female_realistic')); m=b.modifiers['Multires']; g_=b.vertex_groups.get('under clothes'); under={v.index for v in b.data.vertices if g_ and any(q.group==g_.index and q.weight>.5 for q in v.groups)}
 def baked(o):
     dg=bpy.context.evaluated_depsgraph_get(); e=o.evaluated_get(dg); me=e.to_mesh(); P=np.empty(len(me.vertices)*3); me.vertices.foreach_get('co',P); N=np.empty(len(me.vertices)*3); me.vertex_normals.foreach_get('vector',N); W=np.array(o.matrix_world); P=P.reshape(-1,3)@W[:3,:3].T+W[:3,3]; N=N.reshape(-1,3)@np.linalg.inv(W[:3,:3]); N/=np.linalg.norm(N,axis=1)[:,None]
     F=[tuple(p.vertices) for p in me.polygons]; me.calc_loop_triangles(); T=np.empty(len(me.loop_triangles)*3,int); me.loop_triangles.foreach_get('vertices',T); e.to_mesh_clear(); baked.T=T.reshape(-1,3); return P,N,F
@@ -13,6 +14,7 @@ def grids(l):
     way=None; first=[]
     for f in b.data.polygons:
         n=len(f.vertices); c=n*4**(l-1)
+        if all(v in under for v in f.vertices): at+=c; continue
         if n==4:
             if way is None:      # each finer face runs (x,y) (x+1,y) (x+1,y+1) (x,y+1): walk from the first corner once, and every other square is laid out the same
                 q=Q[at:at+c]; R={}; U={}; [(R.__setitem__(e[0],e[1]),R.__setitem__(e[3],e[2]),U.__setitem__(e[0],e[3]),U.__setitem__(e[1],e[2])) for e in q.tolist()]; w=np.zeros((k+1,k+1),int); w[0,0]=f.vertices[0]

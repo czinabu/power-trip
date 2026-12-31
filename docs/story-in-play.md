@@ -577,4 +577,19 @@ The second night of three, on the ground of The Ash Road by night (`data/black-s
 
 There were people in it, and the scene says so. Nobody says that it was all right or that it was wrong. There is no choice in it, and it teaches nothing. What later chapters must agree with: Vexis came back a night early; the small ones sit two to a seat, which nobody had asked them, so nobody ever had to be left; everybody (Tove and the clerk too) is on Exegol, and the lamp was left on. At home nobody is in, and what is left of each of them is a thing (`data/home-academy.js`).
 
-Test: `npm run smoke:black-ships`, which also checks the last page there is. The next chapter's test takes that over.
+Test: `npm run smoke:black-ships`.
+
+### Chapter 14: Twenty-Seven Nights (`wall: back`)
+
+The Citadel at night, with the nine asleep behind a door in the stands (`data/twenty-seven.js`, `game/twenty-seven.js`; the wall, the door and the lamp are `world/arenas/recuts/citadel-night.js`). Six draws on a wall what was on the outside of the farmhouse, and asks Vexis why.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The marks | light the lamp, and hold F to put the twenty-seven back: your hand goes along the wall as you do | `CHALK`, `NIGHTMARKS_KIND` |
+| The asking | he doesn't deny it. He waited until there was room for him | `nightsask` |
+| The duel | three times he leaves the light and stands out in the dark. Chalk goes down round the lamp, a stroke a night, and he will wait for longer than you can. Walk out to his eyes and he is wide open, and answers what he is asked. Stay by the lamp until the thirtieth and he comes in when you have stopped looking | `game/twists/nights.js`, `ASKED` |
+| After | he would do it again, and he is sorry. The Jedi have found the road | `nightsend` |
+
+Nobody forgives anybody, there is no choice, and it teaches nothing. What later chapters must agree with: he goes down to meet the Jedi and has Vael chained before the throne, so that they come to him and not to the children (the Jedi's VAEL'S CHAINS); a road behind the Citadel goes down to an old landing field, and Six is to take all nine down it; "Don't wait for me. Not for one night." And he knocks on their door, which he has never done.
+
+Test: `npm run smoke:twenty-seven`, which also checks the last page there is; the next chapter's test takes that over. The later chapters' tests go on from a saved run (`tools/six-page.mjs`, `K.resume`) and don't play everything before them.

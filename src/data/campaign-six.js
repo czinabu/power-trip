@@ -99,6 +99,11 @@ export const SIX_CHAPTERS = [
     brief: ['It is the second night. Rua has asked you how many times you have looked at the road.', 'Harl has the window. Sefa has the lamp. Bex has counted, and there are nine.'],
     talk: { lines: [['HARL', 'What do we do if it\'s not him?'], [YOU, 'You stay inside.'], ['HARL', 'And what do you do?'], [YOU, 'I stay outside.']] },
     lines: { chapter: [], clear: [] } },
+  { id: 'twenty-seven-nights', act: 2, when: { wall: 'back' }, kind: 'mission', mission: 'twenty-seven-nights', world: 'THE CITADEL, EXEGOL',
+    title: 'TWENTY-SEVEN NIGHTS',
+    brief: ['Everybody has a bed, and it is quiet. The nine went to sleep holding on to each other\'s sleeves.', 'You have been saving a piece of chalk since the farmhouse.'],
+    talk: { lines: [[SIX_VOICE, 'You haven\'t asked me what I did here for two nights.'], [YOU, 'No.'], [SIX_VOICE, 'You have been wanting to ask me something, Six. Since the road.'], [YOU, 'Go to bed.']] },
+    lines: { chapter: [], clear: [] } },
 ];
 
 /* WHAT YOU ARE ASKED (game/choices.js). On the meter these read HOLD ON and LET GO, and neither is called good */

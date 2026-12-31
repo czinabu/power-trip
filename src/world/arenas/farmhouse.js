@@ -116,7 +116,7 @@ export function buildFarmhouseArena(L){
 }
 
 /* ---------- the chalk: a row of strokes, every fifth across the four before it ---------- */
-function chalkWall(){
+export function chalkWall(){
   const x = paper(1024, 452), c = x.canvas, tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(HOUSE.chalk.w, HOUSE.chalk.h), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 1, depthWrite: false })); mesh.receiveShadow = true;
   let shown = -1;
@@ -131,7 +131,7 @@ function chalkWall(){
 }
 
 /* ---------- the lamp ---------- */
-function oilLamp(tin, dark){
+export function oilLamp(tin, dark){
   const g = new THREE.Group(), put = (geo, m, y) => { const q = new THREE.Mesh(geo, m); q.position.y = y; q.castShadow = !m.transparent; g.add(q); return q; };
   put(new THREE.CylinderGeometry(0.1, 0.12, 0.05, 16), dark, 0.025); put(new THREE.CylinderGeometry(0.075, 0.1, 0.12, 16), tin, 0.11); put(new THREE.CylinderGeometry(0.045, 0.06, 0.05, 12), dark, 0.19);
   put(new THREE.CylinderGeometry(0.05, 0.07, 0.2, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0xcfe0e8, roughness: 0.1, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }), 0.31); put(new THREE.CylinderGeometry(0.03, 0.052, 0.05, 12), tin, 0.43);

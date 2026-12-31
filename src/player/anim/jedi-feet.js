@@ -90,7 +90,7 @@ export function jediFeet(dt, R, vis, still, splay, shape, run){
     const s = f.step;
     if (!s){ f.q += (Math.max(f.ball || 0, f.need || 0) - f.q) * Math.min(1, dt * 34); floorAt(f.at.x, f.at.z, i); return; }
     if (!s.to && !s.clock && s.goal && s.goal.distanceToSquared(want[i]) > 0.0144){   // (its place has jumped, he has started off another way: it goes on to the new one from where it is)
-      s.from.copy(f.at); s.yaw0 = f.yaw; s.q0 = f.q; s.lift *= 0.5;
+      s.from.copy(f.at); s.yaw0 = f.yaw; s.q0 = f.q; s.lift *= 0.5; if (s.goes) s.v = (s.v || new THREE.Vector3()).copy(s.goes);
       s.dur = Math.max(0.12, s.dur - s.t); s.t = 0; s.u = 0;
     }
     (s.goal || (s.goal = new THREE.Vector3())).copy(want[i]);
@@ -108,6 +108,12 @@ export function jediFeet(dt, R, vis, still, splay, shape, run){
     } else if (!s.to) f.yaw = s.yaw0 + wrap(yaws[i] - s.yaw0) * ease(u * 1.25);
     const was = _was.copy(f.at); f.at.lerpVectors(s.from, to, e);
     f.at.y = Math.max(s.from.y + (to.y - s.from.y) * e, Math.min(s.from.y, to.y)) + Math.sin(Math.PI * Math.pow(u, 0.85)) * s.lift * (1 - 0.85 * s.still);
+    // (one that was swinging already goes on at the speed it had, and slows down into its place: `v`, no faster than stops there)
+    if (s.v && !s.clock){
+      const h = s.dur * u * (1 - u) * (1 - u) * Math.min(1, (3 * s.from.distanceTo(to) + 1) / Math.max(0.01, s.v.length() * s.dur));
+      f.at.x += s.v.x * h; f.at.z += s.v.z * h; f.at.y = Math.max(f.at.y + s.v.y * h, Math.min(s.from.y, to.y));
+    }
+    if (dt > 0) (s.goes || (s.goes = new THREE.Vector3())).subVectors(f.at, was).divideScalar(dt);
     // off the floor heel first, and down again on the heel (going backwards, or up behind him after a lunge, on the ball)
     const dx = to.x - s.from.x, dz = to.z - s.from.z, on = dx * Math.sin(f.yaw) + dz * Math.cos(f.yaw), rear = (to.x - g.x) * Math.sin(face) + (to.z - g.z) * Math.cos(face) < 0;
     const toes = rear && on > 0 ? -Math.max(0.12, f.need || 0) : clamp(on / 0.6, -1, 1) * C.toes;
@@ -149,19 +155,24 @@ export function footLies(m, out){
   out.yaw = Math.atan2(e[8] * on * c + e[4] * up * s, e[10] * on * c + e[6] * up * s); out.q = Math.atan2(s, c);
   return out;
 }
+const SWINGS = 6;   // m/s
 function pickUp(R){
   const N = seen(); if (Math.abs(G.gt - N.t) > 0.06 || N.feet.some(o => Math.hypot(o.at.x - player.group.position.x, o.at.z - player.group.position.z) > 2.2)) noteFeet(R);
   const feet = N.feet.map((o, i) => {
     const q = clamp(o.q, -0.6, 0.9), f = { at: o.at.clone(), yaw: o.yaw, q, step: null }, up = q > 0 ? BALL * S * Math.sin(q) : 0, floor = floorAt(o.at.x, o.at.z, i);
-    if (o.at.y - up > floor + 0.05 * S){   // (from just how it hangs, the heel kicked up or not)
+    if (o.at.y - up > floor + (o.goes && Math.hypot(o.v.x, o.v.z) > SWINGS ? 0.01 : 0.05) * S){   // (from just how it hangs, the heel kicked up or not; one that swings has not come down yet, however low it is)
       f.q = clamp(o.q, -0.6, 2.2); ankle(f, f.q, _v).sub(f.at); f.at.sub(_v);
       const B = STRIDE_FEEL.brake, far = Math.hypot(o.at.x - player.group.position.x, o.at.z - player.group.position.z) + B.ahead;
-      lift(f, { dur: player._weight && player._weight.bw > 0.4 ? clamp(far / B.swing, B.step, 0.2) : FOOTING.stepTime });
+      lift(f, { dur: player._weight && player._weight.bw > 0.4 ? clamp(far / B.swing, B.step, 0.2) : FOOTING.stepTime, v: o.goes ? o.v.clone() : null });
     }
     else { const k = q > 0 ? BALL * S * (1 - Math.cos(q)) : 0; f.at.set(o.at.x - Math.sin(f.yaw) * k, floor, o.at.z - Math.cos(f.yaw) * k); }
     return f;
   });
-  if (feet[0].step && feet[1].step){ const i = feet[0].at.y < feet[1].at.y ? 0 : 1; drop(feet[i], i); }
+  if (feet[0].step && feet[1].step){   // (the lower one; but far behind him it would drag him down after it)
+    const g = player.group.position, late = f => f.at.y + Math.max(0, Math.hypot(f.at.x - g.x, f.at.z - g.z) - 0.45), i = late(feet[0]) < late(feet[1]) ? 0 : 1, f = feet[i], o = N.feet[i];
+    drop(f, i);
+    if (o.goes){ const s = f.step; s.dur = Math.max(s.dur, 0.07); s.v = o.v.clone(); s.to.x += o.v.x * s.dur * 0.35; s.to.z += o.v.z * s.dur * 0.35; s.to.y = floorAt(s.to.x, s.to.z, i); }
+  }
   return feet;
 }
 /* ...taken over again by a stand that shared them with the stride until now: it goes on from where they were seen, not from where it had them itself */
@@ -185,9 +196,10 @@ function slideOn(F){
   s.on.forEach((on, i) => { if (on && !F.feet[i].step){ F.feet[i].at.x += dx; F.feet[i].at.z += dz; } });
   s.x = g.x; s.z = g.z; F.idle = 0;
   if (sp < DASH_FEET.skid.grip) s.on = [false, false];
-  if (player.atkT > 0 || sp < 0.8 || player._steered && Math.hypot(player.moveVel.x, player.moveVel.z) > DASH_FEET.go) F.slide = null;
+  if (player.atkT > 0 || sp < 0.8 || player._steered && Math.hypot(player.moveVel.x, player.moveVel.z) > DASH_FEET.go){ F.slide = null; F.rest = !(player.atkT > 0) && !player._steered; }
 }
-export const restingOut = () => !!(player._footing && player._footing.slide && player.grounded && !player.flip);
+// (`rest`: the last of his speed, with his feet free to step again)
+export const restingOut = () => { const F = player._footing; if (F && F.rest && (player._steered || Math.hypot(player.vel.x + player.moveVel.x, player.vel.z + player.moveVel.z) < 0.1)) F.rest = false; return !!(F && (F.slide || F.rest) && player.grounded && !player.flip); };
 /* a foot in the air put straight down, where it is */
 export function drop(f, i){
   if (!f.step) return;
@@ -337,7 +349,7 @@ export function plantFeet(dt, R, vis){
   if (room < need || F.sink < 0){
     const to = Math.max(must, Math.min(need, room));
     F.sink += (to - F.sink) * (1 - Math.exp(-(cut ? LOW.rate : C.rise) * dt)); if (F.sink < must) F.sink = must;
-  } else F.sink = need > F.sink ? need : F.sink + (need - F.sink) * (1 - Math.exp(-C.rise * dt));
+  } else F.sink = need > F.sink ? cut ? need : Math.min(need, F.sink + DASH_FEET.down / S * dt) : F.sink + (need - F.sink) * (1 - Math.exp(-C.rise * dt));
   R.hips.position.y -= F.sink - on; F.sinkOn = F.sink;
   if (cut && !F.run) pullIn(R, F);
   replant(R, vis);

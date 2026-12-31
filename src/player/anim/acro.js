@@ -164,7 +164,8 @@ export function acroLegs(R, fl, p){
 
 /* ---------------- the arms ---------------- */
 const F = ['h', 'b', 'rb', 'p', 'o', 'op'], _hb = new THREE.Vector3();
-const pose = { hand: new THREE.Vector3(), blade: new THREE.Vector3(), pole: new THREE.Vector3(), off: { hand: new THREE.Vector3(), pole: new THREE.Vector3(), sway: 0 }, offBlade: new THREE.Vector3(), two: false, palm: 0, twist: 0, lean: 0, mixed: true };
+const pose = { hand: new THREE.Vector3(), blade: new THREE.Vector3(), pole: new THREE.Vector3(), off: { hand: new THREE.Vector3(), pole: new THREE.Vector3(), sway: 0 }, offBlade: new THREE.Vector3(), two: false, palm: 0, twist: 0, lean: 0, whirl: 0, mixed: true };
+const WHIRL = 2.5;   // turns a second from which a whirled weapon goes round in his fingers and the wrist rests (anim/saber.js, `whirl`)
 /* A BLADE GOES ROUND, NOT THROUGH: a straight line from one way it points to a way nearly opposite does all of its turning in the middle
    frame (Juyo's came out of the guard and lay behind him one frame later). Two keys further apart than WIDE are given the arc between
    them, setting off softly out of the first hold and coming softly into the last; one turned right about goes round by his weapon side */
@@ -207,7 +208,7 @@ export function acroArms(fl, p, rev, offRev, staff){
   vec(offRev ? C.rb : C.b, p, P.offBlade).normalize(); P.offBlade.x *= -1;
   vec(C.o, p, P.off.hand); vec(C.op, p, P.off.pole).normalize();
   P.two = at(C.two, p) > 0.5; P.palm = at(C.palm, p);
-  const w = val(M, 'wheel', p) * TAU;
+  const w = val(M, 'wheel', p) * TAU; P.whirl = Math.min(1, Math.abs(val(M, 'wheel', p + 0.02) - val(M, 'wheel', p)) / (0.02 * fl.dur) / WHIRL);
   if (w){ _hb.copy(P.blade); P.blade.applyAxisAngle(M.axis, w); if (staff) shiftToMid(P.hand, _hb, P.blade); }
   return P;
 }

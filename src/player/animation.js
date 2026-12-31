@@ -515,7 +515,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
     const splay = [-POSE.splay * hold - lsp, POSE.splay * hold + lsp];
     // moving: the planted-foot gait (anim/gait.js); the two blend by speed
     // (stopping hard, a Jedi's stand has them at once: it goes on from just where they are, and the fading stride would only drag them back)
-    const hard = !isGunner() && W.b > 0.3 && (!player._steered || GS.w < 0.9), w = cutRun || hard ? 0 : GS.w; player._feetRun = GS.w > 0 && !(w > 0);
+    const hard = player._stopHard = !isGunner() && (W.b > 0.3 && (!player._steered || GS.w < 0.9) || !!player._stopHard && !player._steered && GS.w > 0), w = cutRun || hard ? 0 : GS.w; player._feetRun = GS.w > 0 && !(w > 0);
     if (hard && player._feetMix > 0) refoot(R);   // (from where both of them together had them)
     player._feetMix = w;
     let gaitA = null;
@@ -820,7 +820,7 @@ function poseArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     // a bolt (or blow) just met the blade: the catch for where it arrived, then back into the guard
     const body = player.deflectAnim && (!isGunner() || player.weapon === 'darksaber')
       ? deflectPose(dt, R, held, grip, form, player.deflectAnim)
-      : guardPose(dt, R, held, grip, form, blocking, sway, over, salute ? SALUTE_RATE : ag ? ag.rate : 1);
+      : guardPose(dt, R, held, grip, form, blocking, sway, over, salute ? SALUTE_RATE : ag ? ag.rate : 1, !salute && !!ag && !!ag.spring);
     // A real free off fist can answer E; restore the guard's unmodified pose memory.
     const meleeHand = litMeleeOff(held);
     applySaberPose(R, held, true, dt);

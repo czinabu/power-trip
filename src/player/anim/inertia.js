@@ -138,6 +138,8 @@ function noteBoots(S){
   const V = () => [new THREE.Vector3(), new THREE.Vector3()], first = !S.boots, B = S.boots || (S.boots = { at: V(), go: V(), gap: V(), on: false, t: 0 });
   B.on = false; for (const i of [0, 1]) B.go[i].copy(B.at[i]); anklesOf(S.rig, B.at);
   for (const i of [0, 1]) if (first || B.go[i].sub(B.at[i]).negate().length() > 1.1) B.go[i].set(0, 0, 0);   // (how far it went this frame: it goes on at that)
+  const D = player._dash; if (D.next) for (const i of [0, 1]) if (D.next[i]) B.go[i].copy(D.next[i]);   // (...but one coming down slows for the floor)
+  D.next = null;
 }
 
 // a critically damped close on zero: x and its speed after dt, at rate w
@@ -180,6 +182,7 @@ export function inertiaApply(dt){
   saberPose.met = false;
   const stroke = ownArms && saberPose.stroke && player.atkT > 0 || met;
   if (!ownArms) girdleRest(S.rig, dt);   // (the shoulders ride with a saber arm's reach, and go home for any other pose)
+  const sprung = ownArms && saberPose.sprung; saberPose.sprung = false;   // (in a jump, a step or a flip the hands go from one pose into the next on a spring of their own: anim/saber.js HANDS)
   const blow = player._blowPose; player._blowPose = false;   // a thrown blow starts from where the hands are and must be straight as it lands (anim/blows.js)
   saberPose.armsRig = null;
   // A JEDI'S FEET ON THE FLOOR are moved step by step already (anim/jedi-feet.js): nothing of the legs is blended, they are
@@ -197,7 +200,7 @@ export function inertiaApply(dt){
     const step = t.seen ? 2 * Math.acos(Math.min(1, Math.abs(_q.dot(t.rawQ)))) : 0;
     const over = step - t.rawStep * (ratio || 1), fine = t.arm ? !ownArms : t.trunk;
     const snap = t.seen >= 2 && !(stroke && t.arm) && over > (fine ? INERTIA.jerk : INERTIA.teleport);
-    if ((changed && !(curve && !t.arm) || snap) && t.seen >= 2 && !(blow && (t.arm || t.trunk))){
+    if ((changed && !(curve && !t.arm) && !(sprung && t.arm) || snap) && t.seen >= 2 && !(blow && (t.arm || t.trunk))){
       // where the joint would have been had it carried on: last frame's shown pose, moved on by its own last step
       _q2.copy(t.out).multiply(_q3.copy(t.prev).invert());                 // last frame's step (in the parent's frame)
       _q2.slerp(ID, 1 - ratio).multiply(t.out);                            // ...scaled to this frame, laid on
@@ -240,7 +243,7 @@ export function inertiaApply(dt){
   if (ownArms) keepArmsClear(S);
   if (own){
     replant(S.rig, S.tracks[0].node, true);
-    if (player._dash) noteBoots(S); else S.boots = null;
+    if (player._dash){ noteBoots(S); noteFeet(S.rig); } else S.boots = null;
     for (const t of S.tracks) if (t.leg){ t.prev.copy(t.out); t.out.copy(t.node.quaternion); t.has = true; t.seen = Math.min(2, t.seen + 1); }
   } else {
     const p = player, runs = !isGunner() && p.grounded && !p.flip && !p._stage && !p.slamming && !p.mantle;

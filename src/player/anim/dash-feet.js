@@ -43,7 +43,7 @@ export function dashStart(R, fl, P){
     fk: [0, 1].map(() => ({ hip: new THREE.Euler(), knee: 0, ank: new THREE.Euler(), hq: new THREE.Quaternion(), aq: new THREE.Quaternion(), at: new THREE.Vector3(), yaw: 0, q: 0 })) };
   D.F = { jedi: true, feet, last: 0, sink: 0, idle: 0, spun: 0, want: null, dash: (r, vis) => legs(D, r, vis) };
   D.a = feet.map(f => ({ air: !!f.air, n: 0, steps: [], from: f.at.clone(), yaw0: f.yaw, q0: f.q, t0, with: !!f.air, v: f.v || new THREE.Vector3(f.air ? vx : 0, 0, f.air ? vz : 0), drop: 0, o: new THREE.Vector3(), ov: new THREE.Vector3(), leave: 0, la: -1, aq: f.aq || new THREE.Quaternion(), aq0: new THREE.Quaternion(), had: !!f.aq, shown: false, spot: new THREE.Vector3(), k: 0, out: false, w: 1, land: 0, slide: false, down: -9 }));
-  D.step = feet.map(() => ({ from: new THREE.Vector3(), yaw0: 0, q0: 0, t: 0, u: 0, lift: 0.02, dur: 0.1 }));
+  D.step = feet.map(() => ({ from: new THREE.Vector3(), v: new THREE.Vector3(), yaw0: 0, q0: 0, t: 0, u: 0, lift: 0.02, dur: 0.1 }));
   player._dash = D;
   weightStart(fl); D.bx = player._dashW.lx; D.bz = player._dashW.lz; D.sx = D.sz = 0;
 }
@@ -187,6 +187,23 @@ function touchDown(D, i, s, at, go){
   (D.hit || (D.hit = [])).push({ i, kind: A.slide ? 'skid' : 'land', v });
 }
 
+// the key let go with a boot on its way out ahead of him: it isn't taken back, it comes down out there and he brakes on it
+function comeDown(D, i, left, turning){
+  const A = D.a[i], f = turning ? A.spot : D.F.feet[i].at, v = A.v, k = (turning ? 0 : Math.max(0, v.x * D.dx + v.z * D.dz) * left * 0.35) - (_to.x - f.x) * D.dx - (_to.z - f.z) * D.dz; if (k <= 0) return;
+  _to.x += D.dx * k; _to.z += D.dz * k; ahead(D, left, _d); within(_to, _j[i].x + _d.x - D.x, _j[i].z + _d.z - D.z); _to.y = floorAt(_to.x, _to.z, i);
+}
+// ...and so it does when the move ends before it is down
+function brakeOn(D, i){
+  const A = D.a[i], f = D.F.feet[i], J = _j[i], o = f.step; if (!A.air || !o || Math.hypot(D.vx, D.vz) < C.skid.grip || (f.at.x - J.x) * D.dx + (f.at.z - J.z) * D.dz < C.skid.ahead) return;
+  o.to = new THREE.Vector3().copy(f.at).addScaledVector(A.v, o.dur * 0.35); within(o.to, J.x + D.vx * o.dur, J.z + D.vz * o.dur); o.to.y = floorAt(o.to.x, o.to.z, i); A.slide = true;
+}
+// the move over and he runs on, with a boot still on its way down: how far it would have gone in the next frame, slowing for the floor (the stride takes it up from there: anim/inertia.js)
+function onward(D, i, dt){
+  const A = D.a[i], f = D.F.feet[i].at, o = new THREE.Vector3(); if (!A.air || !A.out || !(dt > 0)) return null;
+  const T = Math.max(A.cur.land - D.t, dt), k = Math.min(1, dt / T);
+  if (A.k > 0){ if (k < 1) return null; const e = ease(A.k), n = 1; return o.copy(A.spot).sub(D.fk[i].at).multiplyScalar(n - e).add(_v.set(D.mx * (1 - n), 0, D.mz * (1 - n))); }
+  return o.set(cubic(f.x, A.v.x, A.spot.x, 0, T, k) - f.x, Math.max(cubic(f.y, A.v.y, A.spot.y, 0, T, k), Math.min(A.spot.y, f.y)) - f.y, cubic(f.z, A.v.z, A.spot.z, 0, T, k) - f.z);
+}
 // a boot in the shape the move gives it that would be through the floor: it skims over
 function skim(f, A, i){
   const fy = floorAt(f.at.x, f.at.z, i) + 0.02; if (!player.grounded || f.at.y >= fy + C.leap.clear) return;
@@ -221,7 +238,7 @@ function step(D, i, dt, ctx){
       skim(f, A, i);
       A.q0c = f.q; A.u0 = u;
     } else {
-      target(D, i, s, POSE, vis, face, go, _to);
+      target(D, i, s, POSE, vis, face, go, _to); if (!go && D.kind === 'leap' && !D.flight && !(D.P.low && s.first)) comeDown(D, i, left, over && A.out);
       const T = Math.max(left + dt, dt, 1e-3), k = Math.min(1, dt / T), vy = -1.2 * (s.lift || 0.12) / whole;
       if (over && !A.out){ A.k = 0; A.spot.copy(_to); f.yaw = s.yaw; }
       A.out = true;
@@ -229,10 +246,10 @@ function step(D, i, dt, ctx){
       // heel first going forward, on the ball going back, flat to the side
       const on = D.dx * Math.sin(f.yaw) + D.dz * Math.cos(f.yaw), q1 = A.q1 = on > 0 ? -C.toes[0] * on : -C.toes[1] * on;
       if (over){   // turning over in the air: the leg comes round with him, and out of that it reaches for the spot
-        A.k += (1 - A.k) * k; A.spot.lerp(_to, k); f.at.copy(K.at); f.at.y -= D.low; A.w = ease(A.k * 2); skim(f, A, i);
-        f.at.lerp(A.spot, ease(A.k)); f.q = q1; A.wa = Math.min(A.w, ease((A.k - 0.35) / 0.65));   // (`wa`: the boot itself is the last to turn level)
+        A.k += (1 - A.k) * k; A.spot.lerp(_to, k); _a.copy(f.at); f.at.copy(K.at); f.at.y -= D.low; A.w = ease(A.k * 2); skim(f, A, i);
+        f.at.lerp(A.spot, ease(A.k)); f.q = q1; if (dt > 0) A.v.copy(f.at).sub(_a).divideScalar(dt); A.wa = Math.min(A.w, ease((A.k - 0.35) / 0.65));   // (`wa`: the boot itself is the last to turn level)
       } else {
-        for (const c of ['x', 'z']){ const p = f.at[c], v = A.v[c]; f.at[c] = cubic(p, v, _to[c], 0, T, k); A.v[c] = cubic(p, v, _to[c], 0, T, k, 1); }
+        A.spot.copy(_to); for (const c of ['x', 'z']){ const p = f.at[c], v = A.v[c]; f.at[c] = cubic(p, v, _to[c], 0, T, k); A.v[c] = cubic(p, v, _to[c], 0, T, k, 1); }
         const p = f.at.y, v = A.v.y; f.at.y = Math.max(cubic(p, v, _to.y, vy, T, k), Math.min(_to.y, p)); A.v.y = cubic(p, v, _to.y, vy, T, k, 1);
         if (s.keyed) A.w = Math.min(1, A.w + dt / (come * 0.45));
         const a0 = s.keyed ? A.q0c || 0 : A.q0, w = s.keyed ? ease((u - (A.u0 || 0)) / Math.max(0.05, 1 - (A.u0 || 0))) : 0;
@@ -243,7 +260,7 @@ function step(D, i, dt, ctx){
       A.need = 0; if (!s.first){ ahead(D, left, _d); _spot.at = _to; _spot.yaw = f.yaw; A.need = clamp(short(_hip.set(J.x + _d.x - D.x, J.y, J.z + _d.z - D.z), _spot, q1 * 0.7), 0, C.sink) * ease(1 - left / C.leap.come); }
     }
     if (A.w > 0){ J.y -= D.low; drawIn(J, f); J.y += D.low; }   // (from the hips as low as they are for the other boot)
-    const o = D.step[i]; if (s.keyed) o.from.copy(K.at).lerp(f.at, A.w); else o.from.copy(f.at); o.yaw0 = f.yaw; o.q0 = f.q; o.t = o.u = 0; o.dur = clamp(left, 0.06, 0.14); f.step = o; if (o.goal) o.goal = null;   // (the move cut short here, the foot finishes its step to where the stance wants it: anim/jedi-feet.js)
+    const o = D.step[i]; if (s.keyed) o.from.copy(K.at).lerp(f.at, A.w); else o.from.copy(f.at); o.yaw0 = f.yaw; o.q0 = f.q; o.t = o.u = 0; o.dur = clamp(left, 0.06, 0.14); o.v.copy(A.v); f.step = o; if (o.goal) o.goal = null;   // (the move cut short here, the foot finishes its step to where the stance wants it: anim/jedi-feet.js)
     return;
   }
   // on the floor: the hips turned past it, it turns on its ball; behind him the heel comes up
@@ -298,7 +315,7 @@ export function dashFeet(dt, R, vis, POSE, moving){
     const s2 = D.a[1 - D.lead].steps[0]; if (s2 && !D.a[1 - D.lead].n) s2.land = go ? Math.max(s.land + 0.15, D.fl.dur + 0.06) : landAt(D, 1 - D.lead, s.land + st.trail, 0.94, POSE, vis, face, st.swing); }
   // out of a leap the other foot comes down beside the first, or goes through under him into the stride
   if (aloft && !D.a[D.lead].n) D.a[D.lead].steps[0].land = D.t + Math.max(dt, fallTime());
-  if (D.kind === 'leap'){ const A = D.a[1 - D.lead], s = A.steps[0], s1 = D.a[D.lead].steps[0]; if (D.flight) s.keys = 0; if (s && !A.n){ if (D.went !== undefined && D.went !== go) s.least = D.t + 0.06; brake(D, 1 - D.lead, s, go, s1.land, POSE, vis, face); s.land = Math.max(go ? s1.land + C.leap.run : Math.max(s.keys, s1.land + C.leap.trail), s.least || 0); } }
+  if (D.kind === 'leap'){ const A = D.a[1 - D.lead], s = A.steps[0], s1 = D.a[D.lead].steps[0]; if (D.flight) s.keys = 0; if (s && !A.n){ if (D.went !== undefined && D.went !== go) s.least = go || !A.out ? D.t + 0.06 : Math.max(D.t + 0.06, s.land); brake(D, 1 - D.lead, s, go, s1.land, POSE, vis, face); s.land = Math.max(go ? s1.land + C.leap.run : Math.max(s.keys, s1.land + C.leap.trail), s.least || 0); } }
   D.runK = clamp((D.runK ?? +go) + (go ? dt : -dt) * 7, 0, 1); D.went = go;
   for (let i = 0; i < 2; i++) step(D, i, dt, { go, POSE, vis, face });
   settle(D, R, vis, dt);
@@ -306,7 +323,8 @@ export function dashFeet(dt, R, vis, POSE, moving){
   // the move is over: whoever has the feet next takes them as they stand
   const F = D.F; F.last = D.lead === undefined ? 0 : 1 - D.lead;
   if (ended){
-    D.over = true; F.sink = D.low; F.idle = 0;
+    D.over = true; F.sink = D.low; F.idle = 0; if (!go && D.kind === 'leap' && !D.flight) for (let i = 0; i < 2; i++) brakeOn(D, i);
+    D.next = go ? D.a.map((A, i) => onward(D, i, dt)) : null;
     player._runOn = go ? C.settle : 0;   // (running on: anim/inertia.js keeps his boots where the stride has them while his body comes up)
     F.slide = go ? null : { on: D.a.map(A => A.slide), x: g.x, z: g.z };   // (coming to rest: no stride under him, whatever speed is left of the dash)
     if (go && GS){ const A = D.a, i = A[0].air && A[1].air ? (A[0].cur.land < A[1].cur.land ? 0 : 1) : A[0].air ? 1 : 0; gaitPhase(i, A[i].air ? Math.max(0.01, A[i].cur.land - D.t) : D.t - A[i].down, A[i].air); }

@@ -346,7 +346,11 @@ export function reachCost(S, target){
   return lo;
 }
 const CLEAR_QUICK = 0.03;
-const BACK = -0.06, DEEP = 0.15, CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, ELBOW_MOST = 42, POLE_FIRM = 0.5, ELBOW_TURN = 1.9, THROUGH = 0.12;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s), the same in a cut (`arm.quick`: this frame's clock), and the most it turns round the ring (rad/s); how far off the arm's line a pole must lie to hold the elbow alone; past how much of a turn it picks the better way round (rad), and how deep in the body rules a way out
+const BACK = -0.06, DEEP = 0.15, CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, ELBOW_MOST = 42, ELBOW_SOFT = 12, POLE_FIRM = 0.5, ELBOW_TURN = 1.9, THROUGH = 0.12;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s), the same in a cut (`arm.quick`: this frame's clock), and the most it turns round the ring (rad/s); how far off the arm's line a pole must lie to hold the elbow alone; past how much of a turn it picks the better way round (rad), and how deep in the body rules a way out
+/* AN ELBOW COMES SOFTLY TO STRAIGHT (`arm.soft`: from how far short of it, 0 for a cut). A hand going out past the arm's reach, or coming back from there, had the
+   elbow snap straight or fold by 50 degrees in the one frame it crossed that line: near straight a centimetre of hand is a great deal of elbow */
+const REACH = DIM.upper + DIM.fore - 0.002;
+const softReach = (d, s) => { d = Math.max(d, 0.08); return s > 1e-4 && d > REACH - s ? REACH - s * Math.exp(-(d - REACH + s) / s) : Math.min(d, REACH); };
 export function solveArmClear(arm, target, pole){
   const a = DIM.upper, b = DIM.fore, S = arm.sh.position;
   const T = _st.copy(target);
@@ -367,8 +371,8 @@ export function solveArmClear(arm, target, pole){
   // that held it there shook. It is eased out in front instead.
   const shut = FOLD - _sd.subVectors(T, S).length();
   if (shut > 0) T.z += shut * FOLD_OUT;
-  const d = _sd.subVectors(T, S), dist = THREE.MathUtils.clamp(d.length(), 0.08, a + b - 0.002);
-  const dn = d.normalize();
+  const d = _sd.subVectors(T, S), dist = softReach(d.length(), arm.soft || 0);
+  const dn = d.normalize(); if (arm.soft > 1e-4) T.copy(S).addScaledVector(dn, dist);
   // the ring of elbows: centre and radius from the triangle's sides, the pole's own spot on it first
   const ca = THREE.MathUtils.clamp((a * a + dist * dist - b * b) / (2 * a * dist), -1, 1), r = a * Math.sqrt(1 - ca * ca);
   const C = _sv.copy(S).addScaledVector(dn, a * ca);
@@ -430,7 +434,12 @@ export function solveArmClear(arm, target, pole){
       }
       let x0 = at - STEP, x1 = at + STEP;
       for (let k = 0; k < 8; k++){ const m1 = x0 + (x1 - x0) / 3, m2 = x1 - (x1 - x0) / 3; if (cost(m1) < cost(m2)) x1 = m2; else x0 = m1; }
-      return { ang: (x0 + x1) / 2, clear: false, c: cost((x0 + x1) / 2), y: 0 };
+      const ang = (x0 + x1) / 2, c = cost(ang);
+      if (c <= clear && arm.soft > 1e-4){   // (a gap narrower than a step: clear all the same. Passed over, the elbow was sent round the other side, and back in the next frame)
+        x0 = at - sgn * STEP; x1 = ang; for (let k = 0; k < 6; k++){ const m = (x0 + x1) / 2; if (cost(m) <= clear) x1 = m; else x0 = m; }
+        return { ang: x1, clear: true, c: 0, y: elbowAt(x1, _se).y };
+      }
+      return { ang, clear: false, c, y: 0 };
     };
     const P = way(1), N = way(-1), was = arm._clrWay || 0;
     // which way: the one that clears (the nearer, or if both are about as near the lower elbow, so the arm drops and
@@ -463,6 +472,8 @@ export function solveArmClear(arm, target, pole){
         const cb = cost(was + back / 2), yg = elbowAt(was + gap / 2, _se).y, lift = Math.max(0, yg - top);   // (over the top of the shoulder is worse the higher it goes)
         if (elbowAt(was + back / 2, _se).y < yg - 0.02 ? cb < THROUGH + lift * 1.5 : cost(was + gap / 2) > THROUGH && cb < THROUGH) gap = back;
       }
+      // (in a jump, a step or a flip a sleeve that only brushes the tunic doesn't throw the elbow round: the less it is in, the slower it goes)
+      if (dt > 0 && arm.soft > 1e-4) M.left = dt * THREE.MathUtils.lerp(ELBOW_SOFT, ELBOW_MOST, THREE.MathUtils.smoothstep(cost(was), 0.03, 0.15));
       const goal = was + gap, eased = was + gap * (1 - Math.exp(-ELBOW_RATE * dt)), cg = cost(goal), ok = Math.max(CLEAR, cg * 1.05);
       best = eased;
       // …but never INTO the body for it: an eased elbow that would sink where the goal clears is brought on just far

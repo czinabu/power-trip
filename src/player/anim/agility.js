@@ -326,18 +326,18 @@ export function jediAgilityArms(running, held, grip){
   // WIND-UP — the blade raised high overhead in both hands before the jump attack comes down; drawn back low and level
   // for the aerial cut's dash
   const St = player._stage;
-  if (St) return { over: acroArms(St, St.p, grip === 'reverse', offGripIn(held, grip) === 'reverse', !!(held && held.root && held.root.userData.staff)), rate: St.light ? 1.6 : 60 };
+  if (St) return { over: acroArms(St, St.p, grip === 'reverse', offGripIn(held, grip) === 'reverse', !!(held && held.root && held.root.userData.staff)), rate: St.light ? 1.6 : 60, spring: true };
   if (player.slamWind > 0) return { key: 'windup', rate: 3.2 };
   if (player.airCut && player.airCut.phase !== 'fall') return { key: 'cock', rate: 3.2 };
   if (player.slamLandT > 0) return { key: A.slam.land, rate: 2.4 };
   if (player.slamming) return { key: A.slam.arms, rate: 2.4 };
   if (player.hang) return { key: 'hang', rate: 3 };   // both hands up on the lip
-  if (player.flip && player.flip.acro) return { over: acroArms(player.flip, flipP(player.flip), grip === 'reverse', offGripIn(held, grip) === 'reverse', !!(held && held.root && held.root.userData.staff)), rate: 60 };
-  if (player.flip) return { key: player.flip.arms, rate: player.flip.arms === 'slide' ? 5 : 2.2 };
-  if (player._wall && player._wall.w > 0.05) return { key: player._wall.wx > 0 ? 'wallO' : 'wallW', rate: 5 };
+  if (player.flip && player.flip.acro) return { over: acroArms(player.flip, flipP(player.flip), grip === 'reverse', offGripIn(held, grip) === 'reverse', !!(held && held.root && held.root.userData.staff)), rate: 60, spring: true };
+  if (player.flip) return { key: player.flip.arms, rate: player.flip.arms === 'slide' ? 5 : 2.2, spring: true };
+  if (player._wall && player._wall.w > 0.05) return { key: player._wall.wx > 0 ? 'wallO' : 'wallW', rate: 5, spring: true };
   if (!player.grounded){
-    if (player.gliding) return { key: player.vy > 1 ? A.rise.arms : A.glide.arms, rate: 1.2 };
-    return { key: A.jump.arms, rate: 1.6 };
+    if (player.gliding) return { key: player.vy > 1 ? A.rise.arms : A.glide.arms, rate: 1.2, spring: true };
+    return { key: A.jump.arms, rate: 1.6, spring: true };
   }
   if (running) return { key: 'run', rate: 1 };   // (anim/runs.js)
   return null;

@@ -75,7 +75,7 @@ await page.evaluate(AT => {
     if (M.guard) guard(true); if (M.hold) key(M.hold, true); for (let i = 0; i < M.run; i++) await step();
     const start = g.clone(), across = M.hold === 'd' || M.hold === 'a', strip = document.createElement('canvas'), cx = strip.getContext('2d'), shots = [], log = [];
     strip.width = cell * Math.ceil(M.n / every); strip.height = cell * views.length;
-    const look = v => { if (v === 'game') return; const y = (p.groundY || 0) + (M.air ? 1.7 : 1.25), a = v === 'side' ? (across ? -14 : -76) : v === 'back' ? 168 : v === 'front' ? 10 : +v, t = a * Math.PI / 180;
+    const look = (v, own) => { if (v === 'game') return own(); const y = (p.groundY || 0) + (M.air ? 1.7 : 1.25), a = v === 'side' ? (across ? -14 : -76) : v === 'back' ? 168 : v === 'front' ? 10 : +v, t = a * Math.PI / 180;
       camera.position.set(g.x + Math.sin(t) * 5.2, y + 0.3, g.z + Math.cos(t) * 5.2); camera.lookAt(g.x, y, g.z); camera.fov = M.air ? 52 : 40; camera.aspect = 1; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); };
     for (let i = 0; i < M.n; i++){
       if (i === 0 && !M.fight) calm = 3;
@@ -84,9 +84,9 @@ await page.evaluate(AT => {
       await step(); p.group.updateMatrixWorld(true);
       const at = o => o.getWorldPosition(new V()); log.push({ floor: p.groundY || 0, up: !p.grounded, hips: at(R.hips).toArray(), feet: [at(R.legL.ank).toArray(), at(R.legR.ank).toArray()] });
       if (!film) continue;
-      const cam = [camera.position.clone(), camera.quaternion.clone(), camera.fov, camera.aspect];
-      if (i % every === 0 || frames && i % 2 === 0) views.forEach((v, k) => { look(v); draw(); if (i % every === 0) cx.drawImage(canvas, i / every * cell, k * cell, cell, cell); if (frames && i % 2 === 0) shots.push([v, i, canvas.toDataURL('image/jpeg', 0.92)]); });
-      camera.position.copy(cam[0]); camera.quaternion.copy(cam[1]); camera.fov = cam[2]; camera.aspect = cam[3]; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+      const cam = [camera.position.clone(), camera.quaternion.clone(), camera.fov, camera.aspect], own = () => { camera.position.copy(cam[0]); camera.quaternion.copy(cam[1]); camera.fov = cam[2]; camera.aspect = cam[3]; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
+      if (i % every === 0 || frames && i % 2 === 0) views.forEach((v, k) => { look(v, own); draw(); if (i % every === 0) cx.drawImage(canvas, i / every * cell, k * cell, cell, cell); if (frames && i % 2 === 0) shots.push([v, i, canvas.toDataURL('image/jpeg', 0.92)]); });
+      own();
     }
     return { strip: film ? strip.toDataURL('image/jpeg', 0.88) : null, shots, log, far: Math.hypot(g.x - start.x, g.z - start.z) };
   };

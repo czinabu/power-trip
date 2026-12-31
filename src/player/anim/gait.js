@@ -109,7 +109,8 @@ export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0
   // back onto his feet at a run (out of a jump, a slide, a flip): each foot goes on from where the move left it, so the one
   // that comes down stays where it came down and the other eases onto the stride
   const fresh = !g.carry && g.w > 0.5; if (fresh) g.inT = 1;
-  const carry = g.carry || (g.carry = [new THREE.Vector3(), new THREE.Vector3()]), paths = g.paths || (g.paths = [null, null]), ck = Math.exp(-(g.dt || 0) * GAIT.carryRate);
+  const carry = g.carry || (g.carry = [new THREE.Vector3(), new THREE.Vector3()]), paths = g.paths || (g.paths = [null, null]);
+  const goes = g.goes || (g.goes = [new THREE.Vector3(), new THREE.Vector3()]), dt = g.dt || 0, ce = Math.exp(-GAIT.carryRate * dt);   // (the carry is let go softly, not at its quickest in the first frame)
   const last = g.last || (g.last = [0, 1].map(() => ({ p: -1, at: new THREE.Vector3() })));   // where in its cycle each foot was a frame ago, and in the world
   [0, 0.5].forEach((off, i) => {                // left foot, then right half a cycle later
     const side = i === 0 ? -1 : 1;
@@ -130,8 +131,8 @@ export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0
     // thrown the other way in a frame (a heavy gun's kick on the run, a knockback), the path jumps: the foot carries over
     // from where it was and eases onto the new stride (setting off, the blend from standing does that already)
     const c = carry[i], was = paths[i];
-    c.multiplyScalar(ck);
-    if (fresh){ const A = (i ? R.legR : R.legL).ank; A.updateWorldMatrix(true, false); c.setFromMatrixPosition(A.matrixWorld).applyMatrix4(_inv).sub(_p); }
+    _q.copy(goes[i]).addScaledVector(c, GAIT.carryRate).multiplyScalar(dt); c.add(_q).multiplyScalar(ce); goes[i].addScaledVector(_q, -GAIT.carryRate).multiplyScalar(ce);
+    if (fresh){ goes[i].set(0, 0, 0); const A = (i ? R.legR : R.legL).ank; A.updateWorldMatrix(true, false); c.setFromMatrixPosition(A.matrixWorld).applyMatrix4(_inv).sub(_p); }
     else if (was && g.w > 0.6 && was.distanceTo(_p) > GAIT.pathJump) c.add(was).sub(_p);
     (was || (paths[i] = new THREE.Vector3())).copy(_p);
     _p.add(c);
@@ -223,7 +224,7 @@ export function gaitPhase(i, t, air){
 }
 
 /* Drop the stance locks (the gait isn't driving the legs). */
-export function releaseGait(g){ if (!g) return; g.locks = g.paths = g.carry = g.offs = null; if (g.last) g.last[0].p = g.last[1].p = -1; }
+export function releaseGait(g){ if (!g) return; g.locks = g.paths = g.carry = g.goes = g.offs = null; if (g.last) g.last[0].p = g.last[1].p = -1; }
 
 /* SOFT KNEES — a two-bone leg's knee turns infinitely fast as the leg comes straight, so a foot reaching the end of its
    stride snapped the knee locked in one frame and unlocked in the next. The last LEG_SOFT of the reach is eased onto

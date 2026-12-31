@@ -104,7 +104,7 @@ export const GAIT = {
   unstick: 30, unstickLift: 0.1,   // a planted foot pulled past lockSlip lifts this far (rig units), this quickly (/s)
   brakeOut: 26,             // (let go this much quicker in a hard stop: the braking step wants the feet at once)
   pathJump: 0.3,            // the stride's path moving further than this in a frame (rig units: thrown the other way mid-stride)...
-  carryRate: 12,            // ...is a jump: the foot eases from where it was onto the new stride at this rate
+  carryRate: 19,            // ...is a jump: the foot eases from where it was onto the new stride at this rate (a spring's: within 5 percent of it in a quarter of a second)
   // weight: the body leans with ACCELERATION (a push to start, a sit-back to stop, a bank into a turn), on top of the
   // small speed lean animation.js already gives
   shapeRate: 10,            // how fast (per second) the stride's shape follows him slowing down

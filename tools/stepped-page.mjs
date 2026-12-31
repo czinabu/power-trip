@@ -35,6 +35,7 @@ export async function steppedPage(browser, hero, errors, before){   // (before: 
     const off = () => { comp.render = () => {}; r.render = () => {}; };
     window.__drawn = (fn) => { [comp.render, r.render] = real; window.__drawAll = 1; try { return fn(); } finally { window.__drawAll = 0; off(); } };   // (a frame or two really drawn, for what has to be seen. __drawAll: every one of them, tools/smoke/draw-less.mjs)
     off();
+    document.getElementById('overlay').style.display = 'none'; document.body.classList.remove('in-menu');   // the home menu closed, as BEGIN does it: left open, its 1 2 3 4 pick another hero (ui/menubar.js)
     G.hero = h; GAME.setHero(h); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; G.paused = false;
   }, hero);
   await page.waitForTimeout(600);

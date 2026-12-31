@@ -466,4 +466,22 @@ Chapters 5 and 6 are a pair, played in either order: the first of them opens Act
 `lothal` and `hoth` (`pair` on the chapter, `SIX_ACT_TWO` for the words), so saves and co-op need nothing of their own. A run saved past chapter 5 before there was a pick counts as clerk first.
 "One", the First Blade, is only spoken of here.
 
-Test: `npm run smoke:tove`, which also checks the last page there is. The next chapter's test takes that over.
+Test: `npm run smoke:tove`.
+
+### Chapter 7: The Quiet House
+
+The high cedars of Thane, at the end of a cold spring (`data/quiet-house.js`, `game/quiet-house.js`, `world/arenas/recuts/quiet-house.js`). A house of people who use the Force and take no
+side, and the village under its hedge, burned last winter because nobody in it would tell the Empire where the House was. They came up the hill and knocked, and the House sat still.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The gate | you leave your blade on their shelf. `shared.noBlade` is up until you call it: no drawing (`player/holster.js`), no hint for it (`ui/hud.js`) | `quietgate` |
+| Their day | a bowl of water that spills if you hurry (`WATER`), sitting still for `SIT.still` seconds (any key starts it again), a knocking that is louder nearer the gallery, and the shutters | `DAY_KIND`, `quietsit`, `quietview` |
+| The village | three things to look at in any order, and who lives in the cellar | `VALLEY_KIND` |
+| The stand | two waves by hand (`FIGHT`), then hold F and the blade comes down the hill. The House watches from the gallery | `STAND_KIND` |
+| The knock | three people up to a shut gate with the winter's hands on it, and you tear it open | `quietknock` |
+
+There is no choice in it, and it is not paired: chapter 8 starts where it stops, with the Keeper reaching for the first hilt on the shelf. Everybody in the House is kind and none of them lies.
+It teaches what the Jedi learns on Mustafar (`CLOSES` in `data/campaign-six.js`).
+
+Test: `npm run smoke:quiet-house`, which also checks the last page there is. The next chapter's test takes that over.

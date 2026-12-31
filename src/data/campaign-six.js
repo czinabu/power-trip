@@ -59,6 +59,11 @@ export const SIX_CHAPTERS = [
     brief: ['Three left us a year ago. She walked out through the gate, at night, and swept the road behind her.', 'The Empire has people looking for her on Jakku. Get there before they do, and bring her home.'],
     talk: { lines: [[YOU, 'You said she was dead.'], [SIX_VOICE, 'I said that she was gone. You were very upset.'], [YOU, 'She used to sit on the end of my bed.'], [SIX_VOICE, 'Then she will be glad that it is you.']] },
     lines: { chapter: ['The Empire doesn\'t know what she is. If it asks her nicely, it will know what we all are.'], clear: [] } },
+  { id: 'quiet-house', act: 1, kind: 'mission', mission: 'quiet-house', world: 'THE HIGH CEDARS, THANE',
+    title: 'THE QUIET HOUSE',
+    brief: ['There is a house on Thane full of people like us. They take no side, and nobody has ever come for them.', 'The Empire is going to count what is in this mountain. Ask them if they would have nine children for a day.'],
+    talk: { lines: [[YOU, 'Why would they?'], [SIX_VOICE, 'Because they are kind. Everybody says so.'], [YOU, 'You don\'t.'], [SIX_VOICE, 'I would like you to see it for yourself.']] },
+    lines: { chapter: ['Ask nicely, Six. Then look at what they do.'], clear: [] } },
 ];
 
 /* WHAT YOU ARE ASKED (game/choices.js). On the meter these read HOLD ON and LET GO, and neither is called good */
@@ -80,6 +85,6 @@ export const SIX_CHOICES = [
 /* WHAT IT TEACHES, AND WHEN: the Jedi's climb (data/store.js, data/force-level.js, data/forms.js) names the Jedi's chapters. Here is
    which of Six's stands for each, so one list of powers serves both. One with no chapter yet waits for it. */
 const CLOSES = {
-  siege: 'quiet-ship', archive: 'quiet-ship', 'trial-first': 'other-door', 'trial-acrobat': 'ash-road', 'trial-knight': 'seven', jakku: 'wardens-clerk',
+  siege: 'quiet-ship', archive: 'quiet-ship', 'trial-first': 'other-door', 'trial-acrobat': 'ash-road', 'trial-knight': 'seven', jakku: 'wardens-clerk', mustafar: 'quiet-house',
 };
 export const closesFor = (id) => CLOSES[id] || 'later';

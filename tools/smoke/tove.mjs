@@ -2,7 +2,7 @@
 // CROSSED OUT, chapter 6: TOVE (src/game/tove.js, src/data/tove.js, src/world/arenas/recuts/tove.js), on the BUILT game stepped by hand with
 // the drawing off:
 //   hunt     played through in the campaign, after the clerk: every set of tracks looked at, a false one followed at each fork, the Empire,
-//            the duel and the sand in it, Tove let go, the lamp lit, and the last page there is
+//            the duel and the sand in it, Tove let go, the lamp lit, and on to chapter 7
 //   first    Tove picked before the clerk (Act II's card): she is brought home, and Tessaril comes after her
 //   past     SKIP OBJECTIVE out of each part, a retry from each, and nothing of it left in another mission
 // ONLY=hunt,past runs just those.   npm run build && npm run smoke:tove
@@ -68,14 +68,13 @@ const install = () => {
   window.PLAYS = {
     hunt(){
       here(); need(G.actTwo === 'lothal', 'which came first: ' + G.actTwo); hunt(); hunters(); duel(true); talk('run');
-      need(until(() => card() && /To be continued/i.test(card().textContent), 60 * 120, () => { tidy(); shut(); if (card() && !/To be continued/i.test(card().textContent)) go(); if (GAME.calmTarget()){ const c = GAME.calmTarget(); T.walk(c.x, c.z, 6, 0.5); } }), 'no last page: ' + shared.levelPhase + ' ' + G.chapter);
-      const S = GAME.six.saved(); need(S && S.tale === 'six' && S.closed && GAME.six.over(), 'its save'); need(kept('"tove":"run"'), 'the answer isn\'t kept'); go(); step(30); need(G.mode === 'menu', 'the way out goes nowhere: ' + G.mode);
+      onward(7, 'quiet-house'); need(kept('"tove":"run"'), 'the answer isn\'t kept');
     },
     first(){
       here('hoth'); need(G.actTwo === 'hoth', 'the pick isn\'t kept'); for (const [k, x, z] of [[0], [1, 0, -11]]){ at(k, x, z); GAME.skipObjective(); step(5); } duel(); talk('back');
       PICK = 'none'; onward(6, 'wardens-clerk'); need(kept('"tove":"back"') && GAME.six.saved().actTwo === 'hoth', 'what is kept: ' + JSON.stringify(GAME.six.saved()).slice(0, 300));
       for (const [k, x, z] of [[0], [1, 0, 12], [2, 0, 5], [3, 0, -4]]){ at(k, x, z); GAME.skipObjective(); step(5); }
-      need(until(() => card() && /To be continued/i.test(card().textContent), 60 * 120, () => { tidy(); shut(); if (card() && !/To be continued/i.test(card().textContent)) go(); if (GAME.calmTarget()){ const c = GAME.calmTarget(); T.walk(c.x, c.z, 6, 0.5); } }), 'no last page after the clerk: ' + shared.levelPhase + ' ' + G.chapter);
+      onward(7, 'quiet-house');
     },
     past(){
       for (const k of [1, 2]){ need(T.start('tove', k), 'part ' + k + ', by itself'); step(60); need(!N().marks.length && !N().lit && shared.tove, 'something of the hunt is left: ' + k); }

@@ -1,7 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE NEW MAN, ON TRIAL (?body=new in the address; players never see him, and nothing of him is loaded): Blender Studio's anatomical body (CC0) made a
 // hero by tools/newman, with joints of his own, in clothes cut to his size that hang on him as cloth does. He takes the place of the player's Jedi and
-// of co-op partners', in whatever they wear: so far the tabards and, if picked, the outer robe with its hood up or down, or the hood alone, in the colours picked for theirs,
+// of co-op partners', in whatever they wear: so far the tabards or the plain tunic, bracers or wraps and, if picked, the outer robe with its hood up or down, or the hood alone, in the colours
+// picked for theirs,
 // with the face, hair, beard and marks picked for them (head.js).
 //
 // The game keeps moving its own hero underneath, unseen: every pose, blend and hold is still worked out on him (rig.js), and as a picture is drawn the
@@ -19,7 +20,7 @@ import { makeHead } from './head.js';
 
 export const NEW = { man: null };
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('body') === 'new'){
-  try { const [man, robe] = await Promise.all(['jedi', 'robe'].map(name => openFile(`newman/${name}.bin`))); await readyClothes(man.clothes, robe); NEW.man = man; }
+  try { const [man, robe, plain] = await Promise.all(['jedi', 'robe', 'plain'].map(name => openFile(`newman/${name}.bin`))); await readyClothes(man.clothes, robe, { plain }); NEW.man = man; }
   catch (e){ console.warn('the new man did not load; the hero stays as he is', e); }
 }
 
@@ -38,6 +39,9 @@ function shape(q){
   q.geo = geo; return q;
 }
 
+/* some pieces go with one pick of his look only (wraps or bracers), tagged as today's are (index.js): slot-pick, or !slot-pick for all others, joined by & */
+const worn = (when, parts) => !when || when.split('&').every(t => { const no = t[0] === '!', [slot, picks] = t.slice(no).split('-'); return picks.split('+').includes(parts[slot]) !== no; });
+
 /* the wear (model/wear.js) paints pale patches and stains: on his cloth and leather, never on his face and hands */
 function unworn(m){
   const base = m.onBeforeCompile, key = m.customProgramCacheKey(), all = 'float clean = step(dust, 0.05);';
@@ -49,7 +53,7 @@ export function newMan(target, R, S, jedi){
   const { rig, pieces, unit } = NEW.man, root = new THREE.Group(), bones = rig.joints.map(() => new THREE.Group()), parts = [];
   rig.joints.forEach((j, i) => { bones[i].name = j.n; bones[i].position.fromArray(j.t); (j.p < 0 ? root : bones[j.p]).add(bones[i]); }); root.updateMatrixWorld(true);
   const clothes = makeClothes(outfitOf(jedi.look.parts), S, bones, root), skin = pieces.find(q => q.name === 'body'), head = makeHead(rig, R, S, jedi, root, bones, skin, clothes.outer, clothes.first);
-  for (const q of pieces.map(shape)) parts.push(S.addSkinned(q.geo, q.mat, root, root, q === skin ? head.skin : bones, q.weigh, { outline: q.ink && !/film$/.test(q.name) }));
+  for (const q of pieces.filter(q => worn(q.when, jedi.look.parts)).map(shape)) parts.push(S.addSkinned(q.geo, q.mat, root, root, q === skin ? head.skin : bones, q.weigh, { outline: q.ink && !/film$/.test(q.name) }));
   parts.push(...head.parts, ...clothes.meshes);
   if (MERGE.on){ mergeHero(target, root, parts, new Set(clothes.meshes)); for (const p of parts) if (p.isSkinnedMesh && p.layers.mask === 1 << HIDDEN_LAYER) p.removeFromParent(); }      // (a merged piece that is one of the joints, a knot, stays)
 

@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// WHAT THE NEW MAN WEARS (man.js): tunic, sleeves, strips and skirt, and over them the outer robe, its hood up or down, or only a hood. Each is a skinned
+// WHAT THE NEW MAN WEARS (man.js): tunic, sleeves, skirt and the strips or the plain tunic's strap, and over them the outer robe, its hood up or down, or only a hood. Each is a skinned
 // mesh whose points are real cloth, worked out while the game runs on a thread of its own (worker.js), so the game never waits for them. Each picture
 // shows the newest cloth there is, on his joints as they are now: when the cloth is a picture late, it is late in how it swings, not in where he is.
 //
@@ -22,17 +22,19 @@ export const CLOTH = {
   wool: { edge: 0.2, rim: 0.1, fill: 0.13, light: 1.15 },      // a robe is heavy wool, which has no shine: how much it takes of the light the game draws along edges (the world's, the hero's and what fills his darks), and how much lighter it is for that
   inside: 0.62,                     // how light the inside of a robe is, beside its outside
   over: 0.021,                      // a robe is drawn as if it were so much nearer (its inside: further off; world units), so that a crease beneath it never shows through
+  skirt: [0.02, 0.008, 1.22, 1.15],      // and so is his tunic's skirt before his legs: so much, or this much beneath a robe; from its waist down (none of it at the first height as it was cut, all of it at the second; his own units)
 };
 
-/* the cloth he can put on: what he wears (`tunic`), what goes over it (a robe with its hood `up` or `down`, or a `hood` by itself), and for each thing worn beneath one of those what keeps it in (tools/newman) */
+/* the cloth he can put on: what he wears (`tunic` with its strips, or `plain`), what goes over it (a robe with its hood `up` or `down`, or a `hood` by itself), and for each thing worn beneath one of those what keeps it in (tools/newman) */
 const SUITS = {}, ROBE = {}, BENEATH = {};
 let program = null, code = null;
 
-/* once, as his files are opened: the program made ready, and each thing as it hangs on him in the modelling pose, for the first pictures of any man. suit: jedi.bin's clothes; robe: robe.bin */
-export async function readyClothes(suit, robe){
+/* once, as his files are opened: the program made ready, and each thing as it hangs on him in the modelling pose, for the first pictures of any man. suit: jedi.bin's clothes; robe: robe.bin; more: the files of his other clothes by name (plain.bin) */
+export async function readyClothes(suit, robe, more){
   code = robe.code; program = await WebAssembly.compile(code); SUITS.tunic = suit; Object.assign(ROBE, robe.robe); Object.assign(BENEATH, robe.beneath);
+  for (const [name, f] of Object.entries(more)){ SUITS[name] = f.clothes; BENEATH[name] = f.beneath; }
   for (const kit of Object.values(ROBE)) kit.thick = underHilt(kit);
-  await Promise.all([SUITS.tunic, ...Object.values(ROBE)].map(kit => ready(Object.assign(kit, { fields: robe.fields }))));
+  await Promise.all([...Object.values(SUITS), ...Object.values(ROBE)].map(kit => ready(Object.assign(kit, { fields: robe.fields }))));
 }
 async function ready(kit){
   const W = await wear([kit], program), turns = new Float32Array(W.nj * 4); for (let i = 0; i < W.nj; i++) turns[i * 4] = 1;
@@ -53,8 +55,8 @@ const with_ = (kit, more) => ({ ...kit, at: { ...kit.at, ...more.at }, blank: { 
 /* what the picks of his look (data/customize.js) put on him: his clothes, and what goes over them, if anything. over: which that is, as robe.bin names it */
 export const overOf = parts => parts.head === 'hood' ? parts.robe === 'outer' ? 'up' : 'hood' : parts.robe === 'outer' ? 'down' : null;
 export function outfitOf(parts){
-  const suit = SUITS.tunic, over = overOf(parts), robe = ROBE[over]; if (!robe) return { kits: [suit], draws: [suit.drawn] };
-  const b = BENEATH.tunic[over]; b.drawn ??= { ...suit.drawn, ...corners(suit, b.seen) };
+  const name = SUITS[parts.torso] ? parts.torso : 'tunic', suit = SUITS[name], over = overOf(parts), robe = ROBE[over]; if (!robe) return { kits: [suit], draws: [suit.drawn] };
+  const b = BENEATH[name][over]; b.drawn ??= { ...suit.drawn, ...corners(suit, b.seen) };
   return { kits: [with_(suit, b), with_(robe, { at: b.over.at, nums: { L: b.over.nums } })], draws: [b.drawn, robe.drawn] };
 }
 
@@ -64,21 +66,22 @@ function folds(m){
   const was = m.onBeforeCompile, key = m.customProgramCacheKey(), robe = m.userData.robe || 0, light = robe < 0 ? CLOTH.inside.toFixed(2) + ' * ' : '';
   m.onBeforeCompile = (sh, r) => {
     was.call(m, sh, r);
-    sh.vertexShader = 'attribute vec3 still;\nattribute float fold;\n' + sh.vertexShader.replace('vDetP = position;', 'vDetP = still;').replace('vHRest = position;', 'vHRest = still;')
+    sh.vertexShader = 'attribute vec3 still;\nattribute float fold;\n' + (robe ? '' : 'attribute float nearer;\n') + sh.vertexShader.replace('vDetP = position;', 'vDetP = still;').replace('vHRest = position;', 'vHRest = still;')
       .replace('vInkCol = inkCol;', `float foldS = fold * 2.0, foldD = 1.0 - min(foldS, 1.0); vInkCol = ${light}inkCol * foldS * vec3(1.0, 1.0 - ${robe ? '0.10' : '0.35'} * foldD, 1.0 - ${robe ? '0.25' : '0.9'} * foldD);`);
     if (robe) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', THREE.ShaderChunk.lights_fragment_end.replace('pow(lkE, 2.6)', CLOTH.wool.edge.toFixed(2) + ' * pow(lkE, 2.6)')).replace('0.3 * rim) * dark', (0.3 * CLOTH.wool.fill).toFixed(3) + ' * rim) * dark');
-    if (robe) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n  { vec4 nearer = projectionMatrix * (mvPosition + vec4(0.0, 0.0, ${(robe * CLOTH.over).toFixed(4)}, 0.0)); if (nearer.w > 0.0) gl_Position.z = nearer.z / nearer.w * gl_Position.w; }`);
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n  { vec4 near4 = projectionMatrix * (mvPosition + vec4(0.0, 0.0, ${robe ? (robe * CLOTH.over).toFixed(4) : 'nearer'}, 0.0)); if (near4.w > 0.0) gl_Position.z = near4.z / near4.w * gl_Position.w; }`);
   };
   m.customProgramCacheKey = () => key + '-folds' + robe;
 }
 
-/* one of them to look at: a skinned mesh with its ink, and for a robe its inside. S: the look's style (styles.js); hung(geometry, material, on): on his joints */
-function drape(kit, drawn, S, hung, root){
-  const { nv, first, still, joint, part, index, ink } = drawn, vk = kit.at.Lvk, col = new Float32Array(nv * 3), surf = new Float32Array(nv * 4), sheet = kit.mesh[0].sheet;
+/* one of them to look at: a skinned mesh with its ink, and for a robe its inside. S: the look's style (styles.js); hung(geometry, material, on): on his joints; beneath: something goes over it */
+function drape(kit, drawn, S, hung, root, beneath){
+  const { nv, first, still, joint, part, index, ink } = drawn, vk = kit.at.Lvk, vt = kit.at.Lvt, col = new Float32Array(nv * 3), surf = new Float32Array(nv * 4), sheet = kit.mesh[0].sheet;
   for (const q of kit.mesh){ const m = S.mat(q.mat), s = m.userData.inkSurf, c = m.color.clone().multiplyScalar(sheet ? CLOTH.wool.light : 1); for (let i = q.first; i < q.first + q.count; i++){ col[i*3] = c.r * vk[i]; col[i*3+1] = c.g * vk[i]; col[i*3+2] = c.b * vk[i]; surf[i*4] = s.metal; surf[i*4+1] = s.rough; surf[i*4+2] = s.rimK * (sheet ? CLOTH.wool.rim : 1); surf[i*4+3] = s.kind; } }
   const at = new THREE.BufferAttribute(new Float32Array(first.slice(0, nv * 12)), 3).setUsage(THREE.DynamicDrawUsage), faces = new THREE.InterleavedBuffer(new Int16Array(first.slice(nv * 12)), 4).setUsage(THREE.DynamicDrawUsage), all = new THREE.BufferAttribute(index, 1);
   const same = { position: at, normal: new THREE.InterleavedBufferAttribute(faces, 3, 0, true), skinIndex: new THREE.BufferAttribute(joint, 4), skinWeight: new THREE.BufferAttribute(part, 4, true) };
   const cloth = { fold: new THREE.InterleavedBufferAttribute(faces, 1, 3, true), still: new THREE.BufferAttribute(still, 3), inkCol: new THREE.BufferAttribute(col, 3), inkSurf: new THREE.BufferAttribute(surf, 4), inkSel: new THREE.BufferAttribute(new Float32Array(nv), 1), inkBias: new THREE.BufferAttribute(new Float32Array(nv).fill(0.5), 1) };
+  if (!sheet){ const [open, robed, y0, y1] = CLOTH.skirt, by = beneath ? robed : open, a = new Float32Array(nv); for (let i = 0; i < nv; i++) a[i] = Math.min(1, Math.max(0, (y0 - still[i * 3 + 1]) / (y0 - y1))) * (vt[i] > 0 ? 0 : by); cloth.nearer = new THREE.BufferAttribute(a, 1); }
   const shape = (more, k) => { const g = new THREE.BufferGeometry(); for (const [n, a] of Object.entries({ ...same, ...more })) g.setAttribute(n, a); g.setIndex(all); g.setDrawRange(0, k); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 1.6); return g; };
   const surface = robe => { const m = inkMergedMaterial({ hero: true }); if (robe) m.userData.robe = robe; if (robe < 0) m.side = THREE.BackSide; return m; };
   const mesh = hung(shape(cloth, index.length), surface(sheet ? 1 : 0), root), line = S.outline(), meshes = [mesh]; mesh.castShadow = true;
@@ -91,7 +94,7 @@ const threads = new Set();
 /* outfit: outfitOf(his look's parts); S: the look's style (styles.js); bones: his joints, unturned, on `root` */
 export function makeClothes(outfit, S, bones, root){
   const skeleton = new THREE.Skeleton(bones), hung = (g, m, on) => { const o = new THREE.SkinnedMesh(g, m); o.frustumCulled = false; o.boundingSphere = g.boundingSphere.clone(); on.add(o); o.updateMatrixWorld(true); o.bind(skeleton, o.matrixWorld); return o; };
-  const { kits } = outfit, drapes = kits.map((kit, i) => drape(kit, outfit.draws[i], S, hung, root)), meshes = drapes.flatMap(d => d.meshes), size = drapes.reduce((s, d) => s + d.nv * 20, 0);
+  const { kits } = outfit, drapes = kits.map((kit, i) => drape(kit, outfit.draws[i], S, hung, root, i < kits.length - 1)), meshes = drapes.flatMap(d => d.meshes), size = drapes.reduce((s, d) => s + d.nv * 20, 0);
   drapes[0].mesh.geometry.addEventListener('dispose', () => { over = true; giveBack(); });
 
   /* the thread */

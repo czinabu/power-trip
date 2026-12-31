@@ -27,6 +27,8 @@ export function answer(id){
   if (id === 'actTwo') return G.actTwo || 'lothal';   // (Lothal first until the pick is made, as the chapters run)
   return (G.story && G.story[id]) || (CHOICE[id] && CHOICE[id].default) || null;
 }
+// (the same, by the answers of a saved run instead of this one's)
+export const answerOf = (id, said) => said ? said[id] || (CHOICE[id] && CHOICE[id].default) || null : answer(id);
 let chosen = null;
 export const onChoose = (fn) => { chosen = fn; };   // (game/keepsakes.js: what it leaves behind is told by it)
 export function choose(id, key){ G.story = { ...(G.story || {}), [id]: key }; if (chosen) chosen(id, key); }

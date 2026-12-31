@@ -21,11 +21,13 @@ export function readSlot(i){
 
 // a level's place, in its name
 export const placeOf = (L) => (L && L.name.split('—').map(t => t.trim())[1]) || '';
+// the chapters of a saved run, by its own answers (some are only there after one: data/campaign-six.js `when`)
+const orderOf = (run, hero = run.hero) => chapterOrder(run.actTwo, run.tale || hero, run.story || {});
 // where a saved run's chapter is now: by its id (chapters a story adds later shift the positions), else by its place.
 // A save from before the Jedi's own chapters (the prologue, Return to Jedha) counted only the shared ones.
 export function runPos(run, hero = run.hero){
   if (!(run.chapter != null && run.chapter >= 0)) return CHAPTER_OF_LEVEL[run.idx] || 0;
-  const list = chapterOrder(run.actTwo, run.tale || hero);
+  const list = orderOf(run, hero);
   let i = -1;
   if (run.chapterId) i = list.findIndex(c => c.id === run.chapterId);
   else if (hero === 'jedi'){ const old = list.filter(c => !c.story)[run.chapter]; i = old ? list.indexOf(old) : -1; }
@@ -34,10 +36,10 @@ export function runPos(run, hero = run.hero){
 // the chapter a saved run plays next: its own, or the one after it when it was saved at its close
 function nextPos(run, hero = run.hero){
   const pos = runPos(run, hero);
-  return run.closed && chapterOrder(run.actTwo, run.tale || hero)[pos + 1] ? pos + 1 : pos;
+  return run.closed && orderOf(run, hero)[pos + 1] ? pos + 1 : pos;
 }
 // …as its id in the story ('hoth')
-export function nextId(run){ const c = run && chapterOrder(run.actTwo, run.tale || run.hero)[nextPos(run)]; return c ? c.id : null; }
+export function nextId(run){ const c = run && orderOf(run)[nextPos(run)]; return c ? c.id : null; }
 // a loaded save's run waits on the menu (G.resumeRun) until BEGIN picks it up, as long as the same hero is picked
 // (Six and the Jedi share a body, so a run's hero is 'jedi' for both: CROSSED OUT's is Six's alone, every other one the Jedi's)
 const mineRun = (run) => run.hero === G.hero && (run.tale === 'six') === asSix();
@@ -48,13 +50,13 @@ export const resumeLabel = () => savedChapter(G.resumeRun, G.hero);
 // (the ship's helm puts it up as NEXT IN YOUR STORY and jumps to its world: ui/galaxy-ui.js)
 export function nextChapter(){
   const run = canResume() ? G.resumeRun : null;
-  const list = run ? chapterOrder(run.actTwo, run.tale || run.hero) : chapterOrder(null, recordOf()), pos = run ? nextPos(run) : 0;
+  const list = run ? orderOf(run) : chapterOrder(null, recordOf()), pos = run ? nextPos(run) : 0;
   return list[pos] ? { c: list[pos], no: chapterNo(pos, list), resume: !!run } : null;
 }
 // 'ACT II · CH 6' for the saved run the menu would continue (the campaign tile)
 export function resumeProgress(){
   const run = G.resumeRun; if (!run) return '';
-  const pos = nextPos(run), list = chapterOrder(run.actTwo, run.tale || run.hero), c = list[pos];
+  const pos = nextPos(run), list = orderOf(run), c = list[pos];
   return c ? (run.ng > 0 ? 'NG+ ' + ['', 'I', 'II', 'III'][run.ng] + ' · ' : '') + 'ACT ' + ['I', 'II', 'III', 'IV'][c.act] + ' · ' + chapterNo(pos, list).replace('CHAPTER', 'CH') : '';
 }
 // THE RUN WAITING ON THE MENU, per hero: on launch the newest saved campaign run (any slot, the autosave included) is put
@@ -101,7 +103,7 @@ export const gateRun = () => asSix() ? null : canResume() && G.resumeRun.tale ==
 export const sixSaved = () => G.resumeRun && G.resumeRun.tale === 'six' ? G.resumeRun : parked.six || latestRun('jedi', 'six');
 export const letSixGo = () => { delete parked.six; if (G.resumeRun && G.resumeRun.tale === 'six') G.resumeRun = null; };
 // is there no more of it to play?
-export const sixOver = (run = sixSaved()) => !!run && !!run.closed && !chapterOrder(null, 'six')[nextPos(run) + 1] && nextPos(run) === run.chapter;
+export const sixOver = (run = sixSaved()) => !!run && !!run.closed && !orderOf(run)[nextPos(run) + 1] && nextPos(run) === run.chapter;
 // …and is it what this hero was last playing? (then it is what CONTINUE and the hub's tables offer first, ahead of a story under way)
 export const gateNext = () => !!gateRun() && (!latestRun(G.hero) || playedAt(G.hero, 'gate') > playedAt(G.hero));
 // THE FURTHEST STORY RUN for a hero (the title screen's CONTINUE): of the runs saved since the last NEW GAME, and the one
@@ -130,6 +132,6 @@ export function clearParked(){ for (const k in parked) delete parked[k]; }
 export const hasSaves = () => { for (const i of [0, 1, 2, AUTO]) if (readSlot(i)) return true; return false; };
 // 'CHAPTER 3 · THE LAST EVACUATION' for a saved run, without starting it
 export function savedChapter(run, hero){
-  const pos = nextPos(run, hero), list = chapterOrder(run.actTwo, run.tale || hero), c = list[pos];
+  const pos = nextPos(run, hero), list = orderOf(run, hero), c = list[pos];
   return c ? chapterNo(pos, list) + ' · ' + forHero(c.title, hero) : 'LEVEL ' + (run.idx + 1) + ' · ' + placeOf(LEVELS[run.idx]);
 }

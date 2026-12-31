@@ -4,8 +4,7 @@
 
 import * as THREE from 'three';
 import { LOOK_BAND, LOOK_INK, LOOK_INK_COLOR, LOOK_PARS } from '../../engine/render-look.js';
-import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { weld, weldNear, smoothNormals } from '../../engine/weld.js';
+import { weld, weldNear, smoothNormals, creased } from '../../engine/weld.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { renderer, hemi, darkFill } from '../../engine/renderer.js';
 
@@ -533,7 +532,7 @@ export function makeStyle(name = 'ink', colors = {}){
     }
     if (cfg.crease){
       // the crease pass hashes positions to 1cm; work at 100x so small parts (visor slits, finials) keep their edges
-      out = toCreasedNormals(out.clone().scale(100, 100, 100), cfg.crease).scale(0.01, 0.01, 0.01);
+      out = creased(out.clone().scale(100, 100, 100), cfg.crease).scale(0.01, 0.01, 0.01);
       // a sliver triangle (the fingers' ridges have a few) comes out with a zero normal; the shader's normalize() of it is
       // NaN, which the bloom blur smears into a black box on GPUs that don't clamp it (seen on Firefox)
       const n = out.attributes.normal;

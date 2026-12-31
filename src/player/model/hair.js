@@ -66,10 +66,13 @@ export function makeStrands({ joint, strands, kind, group, shown, capsules, root
    points from the head joint, `gaps` (how far off the outfit each has to stay) and weigh(x, y, z), a vertex's weights:
    0 the head, then every strand's stretches in turn */
 export function readStrands(geo, kind, at, { n, levels, from = LOOSE_FROM } = HAIR[kind]){
-  const pos = geo.attributes.position;
+  const pos = geo.attributes.position, N = pos.count;
   const top = at.y + from, round = (x, z) => Math.atan2(x, -(z - at.z));   // 0 straight behind him
   let low = Infinity, wide = 0;
-  for (let i = 0; i < pos.count; i++) if (pos.getY(i) < top - 0.02){ low = Math.min(low, pos.getY(i)); wide = Math.max(wide, Math.abs(round(pos.getX(i), pos.getZ(i)))); }
+  // (each corner's height, how far round and how far out it is, once: every strand asks all of them)
+  const Y = new Float64Array(N), A = new Float64Array(N), D = new Float64Array(N);
+  for (let i = 0; i < N; i++){ const x = pos.getX(i), z = pos.getZ(i); Y[i] = pos.getY(i); A[i] = round(x, z); D[i] = Math.hypot(x, z - at.z); }
+  for (let i = 0; i < N; i++) if (Y[i] < top - 0.02){ low = Math.min(low, Y[i]); wide = Math.max(wide, Math.abs(A[i])); }
   wide = Math.min(wide, 2);
   const step = (top - low) / levels, strands = [];
   for (let s = 0; s < n; s++){
@@ -77,9 +80,10 @@ export function readStrands(geo, kind, at, { n, levels, from = LOOSE_FROM } = HA
     for (let l = 0; l <= levels; l++){
       const y = top - step * l;
       let r = 0, k = 0;
-      for (let i = 0; i < pos.count; i++){
-        const x = pos.getX(i), z = pos.getZ(i) - at.z, w = Math.max(0, 1 - Math.abs(pos.getY(i) - y) / step) * Math.max(0, 1 - Math.abs(round(x, z + at.z) - a) / (wide / n * 2.5));
-        r += Math.hypot(x, z) * w; k += w;
+      for (let i = 0; i < N; i++){
+        const h = 1 - Math.abs(Y[i] - y) / step; if (!(h > 0)) continue;
+        const w = h * Math.max(0, 1 - Math.abs(A[i] - a) / (wide / n * 2.5));
+        r += D[i] * w; k += w;
       }
       r = k > 0 ? r / k : line.length ? Math.hypot(line[l - 1].x, line[l - 1].z) : 0.1;
       line.push(new THREE.Vector3(Math.sin(a) * r, y - at.y, -Math.cos(a) * r));
@@ -89,10 +93,7 @@ export function readStrands(geo, kind, at, { n, levels, from = LOOSE_FROM } = HA
   // how thick the hair is on a strand's inner side: how far off the outfit its middle has to stay
   const gaps = strands.flatMap((line, s) => line.map(p => {
     let thick = 0.008;
-    for (let i = 0; i < pos.count; i++){
-      const x = pos.getX(i), z = pos.getZ(i), y = pos.getY(i);
-      if (Math.abs(y - at.y - p.y) < step * 0.5 && Math.abs(round(x, z) - (s / (n - 1) * 2 - 1) * wide) < wide / (n - 1)) thick = Math.max(thick, Math.hypot(p.x, p.z) - Math.hypot(x, z - at.z));
-    }
+    for (let i = 0; i < N; i++) if (Math.abs(Y[i] - at.y - p.y) < step * 0.5 && Math.abs(A[i] - (s / (n - 1) * 2 - 1) * wide) < wide / (n - 1)) thick = Math.max(thick, Math.hypot(p.x, p.z) - D[i]);
     return Math.min(0.03, thick + 0.004);
   }));
   // a vertex goes with the two strands either side of it, and the two stretches it lies between (the head's, at the top)

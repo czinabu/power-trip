@@ -6,11 +6,10 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import npcUrl from './npc.glb?url';
 import { readStrands } from '../player/model/hair.js';
 import { childFace } from '../player/model/child.js';
-import { weld } from '../engine/weld.js';
+import { weld, creased } from '../engine/weld.js';
 
 // how wide the dressed body stands (tools/blender/npc.py SHX, HIPX): the shoulder joints and the hips, out from the spine
 export const FIT = { shx: 0.29, hipx: 0.125 };
@@ -47,7 +46,7 @@ export function ready(P){
   // (a face brings its own normals, calmer than its few triangles: tools/blender/npc.py calm. The rest: the crease pass works to a centimetre: at 100x small parts keep their edges, as player/model/styles.js prep)
   let geo;
   if (calm){ const g = base.clone(); g.setAttribute('normal', calm.clone()); geo = g.toNonIndexed(); P.calm = true; }
-  else geo = toCreasedNormals(base.clone().scale(100, 100, 100), P.soft ? SOFT : CREASE).scale(0.01, 0.01, 0.01);
+  else geo = creased(base.clone().scale(100, 100, 100), P.soft ? SOFT : CREASE).scale(0.01, 0.01, 0.01);
   const N = geo.attributes.normal;
   for (let i = 0; i < N.count; i++) if (!(N.getX(i) ** 2 + N.getY(i) ** 2 + N.getZ(i) ** 2 > 1e-6)) N.setXYZ(i, 0, 1, 0);
   P.geo = weld(geo);
@@ -78,7 +77,7 @@ function young(P){
   if (P.young) return P.young;
   const head = P.rest[P.joints.indexOf('head')], v = new THREE.Vector3();
   const again = src => { const g = src.clone(), p = g.attributes.position; for (let i = 0; i < p.count; i++){ childFace(v.fromBufferAttribute(p, i).sub(head)).add(head); p.setXYZ(i, v.x, v.y, v.z); } return g; };
-  const geo = P.calm ? again(P.geo) : weld(toCreasedNormals(again(P.geo).scale(100, 100, 100), 2.6).scale(0.01, 0.01, 0.01));   // (no hard line on it but the ink; a calm face keeps the light it had, rounder than a child's cheeks would take it)
+  const geo = P.calm ? again(P.geo) : weld(creased(again(P.geo).scale(100, 100, 100), 2.6).scale(0.01, 0.01, 0.01));   // (no hard line on it but the ink; a calm face keeps the light it had, rounder than a child's cheeks would take it)
   return (P.young = { ...P, geo, hull: P.hull && again(P.hull), rest: P.rest.map((r, i) => /^(jaw|lids)$/.test(P.joints[i]) ? new THREE.Vector3(...facePoint(r.clone().sub(head).toArray())).add(head) : r) });
 }
 // where a face's own joint stands on a child's head (the lids go with the eyes, out to either side of their joint)

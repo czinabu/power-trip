@@ -7,10 +7,11 @@
 //   weldNear(g, tol)   corners within `tol` of each other: three.js's mergeVertices, with the same result, in a small part of the
 //                      time (it names every corner by a text; an outline was most of what a street streamed in cost)
 //   smoothNormals(g)   three.js's computeVertexNormals for a shape with an index, the same way
+//   creased(g, angle)  three.js's toCreasedNormals: an edge sharper than that shades hard. The same numbers, without a text for every corner
 //   nearSteps, smoothSteps(…, every)   those two as generators that stop after every so many corners (engine/slowly.js)
 
 import * as THREE from 'three';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { through } from './slowly.js';
 
 export function weld(g){
@@ -103,4 +104,40 @@ export function* smoothSteps(g, every = Infinity){
   for (let i = 0; i < n.length; i += 3){ const k = 1 / (Math.sqrt(n[i] * n[i] + n[i + 1] * n[i + 1] + n[i + 2] * n[i + 2]) || 1); n[i] *= k; n[i + 1] *= k; n[i + 2] *= k; }
   g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
   return g;
+}
+export function creased(g, angle = Math.PI / 3){
+  if (!plainList(g.attributes.position)) return toCreasedNormals(g, angle);
+  const out = g.index ? g.toNonIndexed() : g, P = out.attributes.position.array, n = out.attributes.position.count, faces = Math.floor(n / 3), limit = Math.cos(angle), mul = (1 + 1e-10) * 1e2;
+  // each corner's place in whole hundredths, and which of those places it is (numbered as they come)
+  const size = 1 << (33 - Math.clz32(n || 1)), slots = new Int32Array(size).fill(-1), at = new Int32Array(n), X = new Int32Array(n), Y = new Int32Array(n), Z = new Int32Array(n), many = new Uint32Array(n + 1);
+  let m = 0;
+  for (let i = 0; i < faces * 3; i++){
+    const x = ~~(P[i * 3] * mul), y = ~~(P[i * 3 + 1] * mul), z = ~~(P[i * 3 + 2] * mul);
+    let h = Math.imul(Math.imul(Math.imul(0x811c9dc5 ^ x, 0x01000193) ^ y, 0x01000193) ^ z, 0x01000193); h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d); h ^= h >>> 12;
+    for (h &= size - 1; ; h = h + 1 & size - 1){
+      const s = slots[h];
+      if (s < 0){ slots[h] = m; X[m] = x; Y[m] = y; Z[m] = z; at[i] = m++; break; }
+      if (X[s] === x && Y[s] === y && Z[s] === z){ at[i] = s; break; }
+    }
+    many[at[i] + 1]++;
+  }
+  // every face's own normal, and the faces that meet at each place, in order
+  const F = new Float64Array(faces * 3), start = many, fill = new Uint32Array(m), meet = new Uint32Array(faces * 3);
+  for (let i = 0; i < m; i++) start[i + 1] += start[i];
+  for (let f = 0; f < faces; f++){
+    const a = f * 9, bx = P[a + 3], by = P[a + 4], bz = P[a + 5], ex = P[a + 6] - bx, ey = P[a + 7] - by, ez = P[a + 8] - bz, fx = P[a] - bx, fy = P[a + 1] - by, fz = P[a + 2] - bz;
+    const x = ey * fz - ez * fy, y = ez * fx - ex * fz, z = ex * fy - ey * fx, k = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
+    F[f * 3] = x * k; F[f * 3 + 1] = y * k; F[f * 3 + 2] = z * k;
+    for (let c = f * 3; c < f * 3 + 3; c++){ const p = at[c]; meet[start[p] + fill[p]++] = f * 3; }
+  }
+  // a corner's normal: the sum of those at its place that lie within the angle of its own face
+  const N = new Float32Array(n * 3);
+  for (let i = 0; i < faces * 3; i++){
+    const f = Math.floor(i / 3) * 3, nx = F[f], ny = F[f + 1], nz = F[f + 2]; let x = 0, y = 0, z = 0;
+    for (let q = start[at[i]], end = start[at[i] + 1]; q < end; q++){ const o = meet[q], ox = F[o], oy = F[o + 1], oz = F[o + 2]; if (nx * ox + ny * oy + nz * oz > limit){ x += ox; y += oy; z += oz; } }
+    const k = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
+    N[i * 3] = x * k; N[i * 3 + 1] = y * k; N[i * 3 + 2] = z * k;
+  }
+  out.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  return out;
 }

@@ -1,6 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // Duelling foes: guards and posture, feints, delayed strikes, strings, counters, bolt deflection, and the saber lock.
 
+import { takePlot } from './duel-intent.js';
+import { INTENT } from '../data/duel-intent.js';
 import * as THREE from 'three';
 import { CFG } from '../data/config.js';
 import { stamDelay } from '../player/stamina.js';
@@ -670,22 +672,28 @@ export function planAttack(e, quick){
   const sides = SIDES.filter(l => l !== e.lastSide);
   const plan = { side: sides[(Math.random() * sides.length) | 0], cut: null, c: null, feint: false, hold: 0, chain: 0, thrust: false, n: 1, w0: armNow(e) };
   spend(e, quick ? DUEL.breath.counter : DUEL.breath.swing);   // (it swings on an empty tank too, but the tank shows it)
+  let plot = null;
   if (!quick){
     e.measT = null;   // its next turn measures the distance afresh (FOOTWORK)
     // ONE TRICK AT A TIME (data/duel.js DUEL.tricks): after a tricked swing the next one is honest, and tricks never stack
-    const honest = !!e.tricked && DUEL.tricks.honestAfter[G.diff] !== false;
+    // (nor does one that presses you, or has swung round you: what it shows is what comes, enemies/duel-intent.js. A guard held
+    // too long is still answered with the thrust: siege)
+    plot = takePlot(e);
+    const honest = !!plot || !!e.tricked && DUEL.tricks.honestAfter[G.diff] !== false;
     plan.thrust = !honest && Math.random() < p.thrust * m;
     const r = p.ramp ? tacticsRamp() : 1;   // the rank and file pick up their tricks as the run deepens (tactics.js)
     const rd = (!isGunner() ? stance().readMul || 1 : 1) * matchup(e).tricks;   // Makashi reads intent: fewer feints and held strikes get through; so does a form that counters its own (enemies/foeform.js)
     plan.feint = !honest && !plan.thrust && Math.random() < p.feint * m * r * rd;
     plan.hold = !honest && !plan.feint && !plan.thrust && Math.random() < p.delay * m * r * rd
       ? DUEL.delayHold[0] + (DUEL.delayHold[1] - DUEL.delayHold[0]) * cadenceDraw(G.training ? null : cadenceOf(e), 'hold', Math.random()) : 0;
-    if (!plan.thrust && Math.abs(G.gt - (G.siegeAt ?? -99)) > DUEL.siege.every && besieging(e)){ plan.thrust = true; plan.feint = false; plan.hold = 0; G.siegeAt = G.gt; }
+    if (!(plot && plot.line) && !plan.thrust && Math.abs(G.gt - (G.siegeAt ?? -99)) > DUEL.siege.every && besieging(e)){ plan.thrust = true; plan.feint = false; plan.hold = 0; G.siegeAt = G.gt; }
     e.tricked = plan.feint || plan.hold > 0 || plan.thrust;
     plan.chain = stringLen(e);
+    if (plot && plot.cuts && !e.winded && !plan.thrust){ plan.press = plot.w; plan.chain = plot.cuts - 1; }
     if (e.winded) plan.chain = 0;
   }
   setCut(plan, plan.thrust ? 'thrust' : nextCut(e, null));
+  if (plot && plot.line && plan.side !== plot.line) cutFromSide(e, plan, plot.line);
   if (!quick) cutTheStep(e, plan);
   if (plan.thrust){ plan.side = 'T'; plan.chain = 0; thrustTell(e); }
   e.plan = plan;
@@ -720,6 +728,7 @@ function setCut(plan, id){
   plan.hitK = c && c.hitK || 0.5; plan.swingMul = c && c.swing || 1; plan.dmg = c && c.dmg || 1;
   plan.fin = !!(c && c.fin);
   if (c) plan.side = c.line;
+  if (plan.press) plan.dmg *= INTENT.press.dmg;
 }
 /* IT HAS READ YOUR STEP (player/jedi/step.js readStep): this cut comes from the side you keep going to, and no trick with it. Always
    going back, it thrusts after you. plan.read: the way it follows you if you go there again. */
@@ -728,10 +737,14 @@ function cutTheStep(e, plan){
   if (!way) return;
   plan.feint = false; plan.read = way;
   if (way === 'B'){ plan.thrust = true; plan.hold = 0; setCut(plan, 'thrust'); plan.side = 'T'; return; }
-  const S = e.dp && FOE_STRINGS[e.dp.moves];
   plan.thrust = false;
-  setCut(plan, (S && S.cuts.find(c => FOE_CUTS[c].line === way)) || (S ? way === 'L' ? 'flatL' : 'flatR' : null));
-  plan.side = way;
+  cutFromSide(e, plan, way);
+}
+// one of its own string's cuts that comes in from `side` (L or R), or a plain flat one
+function cutFromSide(e, plan, side){
+  const S = e.dp && FOE_STRINGS[e.dp.moves];
+  setCut(plan, (S && S.cuts.find(c => FOE_CUTS[c].line === side)) || (S ? side === 'L' ? 'flatL' : 'flatR' : null));
+  plan.side = side;
 }
 // a THRUST can't be stopped by a held guard: the shared parry-or-dodge tell (fx/tells.js)
 function thrustTell(e){ tellFx('parry', e.group.position, 2.6); }
@@ -998,15 +1011,18 @@ export function missedYou(e, how){
   if (!X || !skilled(e) || e.fin && e.fin.sig) return 0;
   const T = (X[G.diff] ?? X.knight) * (e.slipMul || 1), g = e.group;   // (slipMul: slipped by a clean step, player/jedi/step.js)
   e.slipMul = 0;
-  e.wideUntil = e.missUntil = G.gt + T; e.blockLine = null; e.counterQueued = false;
+  e.wideUntil = e.missUntil = G.gt + T; e.wideLess = how === 'spent' || how === 'pressed'; e.blockLine = null; e.counterQueued = false;
   floater(V3(g.position.x, g.position.y + 1.4, g.position.z), 'OPENING', '#ffd24a');
   return T;
 }
+// how a press that ran its course leaves it: open, if you stood up to it. Backing away (it came for that, or you were out of its reach)
+// or sitting behind a guard too long earns nothing: step round it, or parry it
+export const pressEnd = e => e.missK === 'side' ? 'side' : e.missK || e.plan.press === 'back' || besieging(e) ? null : 'spent';
 // the guard is knocked wide: it can't answer for a moment. (On a co-op guest's screen the puppet carries it, as a feint's bait)
 function throwWide(e, cp){
   const X = DUEL.press, g = e.group;
   foeGives(e, 'wide', g.position.x - playerPos().x, g.position.z - playerPos().z);
-  e.prN = 0; e.wideUntil = G.gt + X.open; e.wideNext = G.gt + (named(e) ? X.restNamed : X.rest);
+  e.prN = 0; e.wideUntil = G.gt + X.open; e.wideLess = false; e.wideNext = G.gt + (named(e) ? X.restNamed : X.rest);
   e.lineStreak = 0; e.blockLine = null; e.counterQueued = false; e.riposteNext = false;
   if (!e.net){ e.state = 'recover'; e.st = Math.max(e.st || 0, X.open); e.plan = null; g.userData.bodyMat.emissiveIntensity = 0; }
   clashSparks(cp, 0xffd24a, 7); clashFlash(cp, 0xffd24a, true);
@@ -1048,6 +1064,14 @@ export function parriedBlade(e, ax, az){
   drainBreath(e, DUEL.breath.parried);
   if (addPosture(e, DUEL.posture.parry * perfectFor(e, 'parry') * matchup(e).posture, ax, az)) return true;
   if (e.winded){ staggerEnemy(e, ax, az); return true; }   // nothing left: the parry lays it open
+  const spent = e.plan && e.plan.press ? missedYou(e, 'pressed') : 0;   // it was pressing you: it had put everything into it
+  if (spent){
+    foeGives(e, 'rally', ax, az);
+    e.state = 'recover'; e.st = spent; e.openUntil = 0; e.plan = null; e.group.userData.bodyMat.emissiveIntensity = 0;
+    if (e.token) dropToken(e, true);
+    knockAfter(e, 0.6);
+    return true;
+  }
   if (rallyOnParry(e)){ foeGives(e, 'rally', ax, az); return true; }
   foeGives(e, 'parried', ax, az);
   e.state = 'recover'; e.st = PERFECT.reset; e.plan = null; e.counterQueued = false; e.openUntil = 0;
@@ -1067,7 +1091,7 @@ export function perfectStrike(e, dmg, ax, az){
   // (the second blade of the same swing, Jar'Kai's, adds its own cut and no more)
   if (e.lateSw && e.lateSw === player.swing && G.gt - e.lateHit >= 0.05 && e.state !== 'stagger') return dmg;
   if (G.gt - (e.lateHit ?? -9) < 0.05 && e.state !== 'stagger'){ const L = e.lateUnmet ? DUEL.meet.wound : TIRE.wound; foeGives(e, e.lateUnmet ? 'past' : 'cut', ax, az); return lateCut(e, dmg, max * (big ? L.named : L.rank)); }
-  const part = G.gt - (e.wideHit ?? -9) < 0.05 ? DUEL.press.wound : 1;
+  const part = G.gt - (e.wideHit ?? -9) < 0.05 ? DUEL.press.wound * (e.wideLess ? DUEL.miss.less : 1) : 1;
   const need = max * (big ? W.named : W.rank) * part / (e.state === 'stagger' || e.state === 'stasis' ? 1.5 : 1);
   const g = e.group, cp = V3(g.position.x, g.position.y + 1.5, g.position.z);
   floater(V3(g.position.x, g.position.y + 1.9, g.position.z), 'PERFECT STRIKE', '#fff2b0', big ? 'decisive' : 'routine');   // (a named blade's is the news; on the rank and file the flash and the freeze say it)
@@ -1724,9 +1748,9 @@ export function duelRec(e){
     Math.round((p.parry || 0) * 100), Math.round((p.flip || 0) * 100), Math.round((p.side || 0) * 100), p.posture || 0, p.elite ? 1 : 0,
     (e.state === 'windup' || e.state === 'strike') && e.plan ? STRIKE_LINES.indexOf(e.plan.side) : -1,
     e.t.shield && !e.shieldBroken ? (G.gt - (e.shieldAt ?? -9) < 0.25 ? 2 : 1) : 0, e.digT > 0 ? 1 : 0,
-    // (20: ms until its strike lands · 21: the seat of the hero it is for · 22, 23: a named duel's part and plan · 24: met one on one · 25: ms it is still open for having missed)
+    // (20: ms until its strike lands · 21: the seat of the hero it is for · 22, 23: a named duel's part and plan · 24: met one on one · 25: ms it is still open for having missed, below 0 if that cut is worth less)
     e.plan && (e.state === 'windup' || e.state === 'strike') ? Math.round(strikeEta(e) * 1000) : -1, (e.hero && e.hero.slot) || 0,
-    e.part || 0, e.partPlan ?? -1, solo(e) ? 1 : 0, Math.max(0, Math.round(((e.wideUntil && e.missUntil || 0) - G.gt) * 1000)), justTurned(e) ? 1 : 0, e.state === 'stagger' ? Math.round((e.guardReel || 0) * 1000) : 0,
+    e.part || 0, e.partPlan ?? -1, solo(e) ? 1 : 0, Math.max(0, Math.round(((e.wideUntil && e.missUntil || 0) - G.gt) * 1000)) * (e.wideLess ? -1 : 1), justTurned(e) ? 1 : 0, e.state === 'stagger' ? Math.round((e.guardReel || 0) * 1000) : 0,
     (e.state === 'windup' || e.state === 'strike') && e.plan ? CUT_IDS.indexOf(e.plan.cut) + 1 : 0];   // (28: which cut it is, 1 on, for the direction their block takes: player/jedi/blockdir.js)
      // (27: visual guard-break reel, ms; 26: of two on one hero, its turn has just come)
 }
@@ -1755,9 +1779,9 @@ export function duelMeters(e){
 export function netProfile(e){
   const n = e.ng;
   if (n && n[NG.dig]) e.digT = Math.max(e.digT || 0, 0.2);   // (bracing against a shove: enemies/brace.js)
-  const ms = n && n[NG.miss] || 0;   // (it has just swung and missed: open on this screen too, once: missedYou)
-  if (ms > 0 && !e.msSeen){ const p = e.group.position; e.wideUntil = G.gt + ms / 1000; floater(V3(p.x, p.y + 1.4, p.z), 'OPENING', '#ffd24a'); }
-  e.msSeen = ms > 0;
+  const ms = n && n[NG.miss] || 0;   // (it has just swung and missed: open on this screen too, once: missedYou; below 0 it is one worth less)
+  if (ms && !e.msSeen){ const p = e.group.position; e.wideUntil = G.gt + Math.abs(ms) / 1000; e.wideLess = ms < 0; floater(V3(p.x, p.y + 1.4, p.z), 'OPENING', '#ffd24a'); }
+  e.msSeen = !!ms;
   if (n && n[NG.shield] === 2) e.shieldAt = G.gt;   // (just struck)
   const up = !!(n && n[NG.shield]);
   if (e.shieldUp && !up && n) dropShield(e, true);   // (it has come apart on the host's screen: here too)

@@ -29,7 +29,8 @@
 // A foe's Force (the boss's lightning, his blink, a co-op partner's push) is placed in the world on the ordinary sfx
 // bus instead, so it muffles and fades with distance like any other sound out there.
 
-import { AE, play, place, duck } from './engine.js';
+import { AE, bufferOf, play, place, duck } from './engine.js';
+import { write } from './writer.js';
 import { shared, G, player, isGunner } from '../state.js';
 import { clamp, rand } from '../utils.js';
 
@@ -40,21 +41,6 @@ const F = { ready: false, vol: -1, innerUntil: 0, hero: null, foe: null, mate: n
 /* Niman's boost: +3 dB (×1.41) and a longer, wetter tail. Only the hero's own powers, only in Form VI. */
 export const NIMAN_FORCE = { g: 1.41, verb: 1.6 };
 const niman = () => G.hero === 'jedi' && G.stance === 'niman';
-
-/* a bright, smooth room for the Force: slow to bloom, losing little of its top as it dies (a shimmer, not a cave) */
-function makeIR(secs, damp){
-  const sr = ac().sampleRate, n = Math.floor(sr * secs), ir = ac().createBuffer(2, n, sr), pre = Math.floor(sr * 0.018);
-  for (let c = 0; c < 2; c++){
-    const d = ir.getChannelData(c); let lp = 0;
-    for (let i = 0; i < n; i++){
-      if (i < pre){ d[i] = 0; continue; }
-      const t = (i - pre) / (n - pre), k = 1 - t * damp, swell = Math.min(1, t * 22);
-      lp = lp * (1 - k) + (Math.random() * 2 - 1) * k;
-      d[i] = lp * swell * Math.pow(1 - t, 2.6);
-    }
-  }
-  return ir;
-}
 
 /* real electricity, as a sound: not hiss but a dense, uneven rain of discharges. Thousands of tiny clicks (each a
    few samples of noise dying in under 2 ms), bunched into stuttering clusters, with bigger snaps among them. Played
@@ -97,8 +83,9 @@ function ensureBus(){
   const mk = (to, v) => { const n = A.createGain(); n.gain.value = v; n.connect(to); return n; };
   F.out = mk(shared.masterGain, AE.vol.sfx); F.vol = AE.vol.sfx;
   F.roomOut = mk(F.out, 0.55);
-  F.room = A.createConvolver(); F.room.buffer = makeIR(2.6, 0.45); F.room.connect(F.roomOut);
-  F.roomN = A.createConvolver(); F.roomN.buffer = makeIR(4.2, 0.4); F.roomN.connect(F.roomOut);
+  // the Force's own room, and Niman's longer one: bright and slow to bloom (audio/echoes.js writeBloom)
+  const room = (secs, damp) => { const c = A.createConvolver(); write('bloom', [A.sampleRate, secs, damp], ch => { c.buffer = bufferOf(ch, A.sampleRate); }); c.connect(F.roomOut); return c; };
+  F.room = room(2.6, 0.45); F.roomN = room(4.2, 0.4);
   AE.send = AE.send || {};
   AE.bus.force = AE.bus.forceN = mk(F.out, 1);
   AE.send.force = mk(F.room, 1); AE.send.forceN = mk(F.roomN, 1);

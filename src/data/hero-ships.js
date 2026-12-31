@@ -107,7 +107,7 @@ export const GALAXY = [
   { id: 'jakku', name: 'JAKKU', region: 'INNER RIM', x: 38, y: 74, col: '#d8b880', size: 0.85,
     line: 'A desert of starships that fell in the Clone Wars.', missions: ['graveyard', 'tove'], sides: ['wreckers-toll'], zones: ['jakku'] },
   { id: 'mustafar', name: 'MUSTAFAR', region: 'OUTER RIM', x: 54, y: 82, col: '#e0623a', home: 'academy', size: 0.8,
-    line: 'Fire, a forge, and the academy built over it.', missions: ['forge', 'academy', 'ash-road', 'seven', 'empires-count', 'night-vael-came', 'whoever-stays'], sides: ['forge-rekindled'] },
+    line: 'Fire, a forge, and the academy built over it.', missions: ['forge', 'academy', 'ash-road', 'seven', 'empires-count', 'night-vael-came', 'whoever-stays', 'black-ships', 'twenty-seven-nights', 'middle-road'], sides: ['forge-rekindled'] },
   { id: 'kheldar', name: 'KHEL DAR', region: 'MID RIM', x: 70, y: 58, col: '#c8a0d8', size: 0.75,
     line: 'A spaceport where nobody asks questions.', missions: ['pursuit'], sides: ['relic-thief'], zones: ['kheldar'] },
   { id: 'exegol', name: 'EXEGOL', region: 'UNKNOWN REGIONS', x: 88, y: 18, col: '#8a6ac8', size: 1.0, ring: true,
@@ -127,7 +127,7 @@ export const GALAXY = [
   { id: 'kesh', name: 'KESH', region: 'WILD SPACE', x: 66, y: 12, col: '#c86a4a', size: 0.9,
     line: 'Red canyons, the Marshal\'s garrison and his relay spire.', zones: ['kesh'], missions: ['chipworks', 'warcamp', 'hunt', 'lastassault', 'broadcast'], sides: [] },
   { id: 'deep', name: 'DEEP SPACE', region: 'UNCHARTED', x: 6, y: 12, col: '#6a7488', size: 0.55, deep: true,
-    line: 'Every other place the story has taken you.', missions: [], sides: [] },
+    line: 'Every other place the story has taken you.', missions: [], sides: [], zones: ['remainder'] },
 ];
 // hyperspace lanes drawn between worlds (just a picture: every world is one jump from wherever the ship is: game/ship-nav.js)
 export const LANES = [

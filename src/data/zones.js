@@ -18,6 +18,7 @@
 // A WAYSTONE: { id, name, x, z, district }: fast travel between the ones you have touched, and where you wake after a fall.
 //   `gate` is the way out (back to the hub): the shuttle on the landing pad stands beside it.
 
+import { LIFE as SHIP_LIFE, SIZE as SHIP_SIZE } from './remainder.js';
 import { JEDHA_LIFE } from './zone-jedha.js';
 import { RUINS_LIFE } from './zone-ruins.js';
 import { TYTHON_LIFE } from './zone-tython.js';
@@ -475,6 +476,29 @@ export const ZONES = {
       { id: 'block', name: 'THE GARRISON BLOCK', x: -120, z: -156, district: 'block' },
       { id: 'quay', name: 'THE SEA QUAY', x: 7, z: -200, district: 'quay' },
     ],
+  },
+  // THE REMAINDER, Auditor Marrow's own ship (data/remainder.js, world/zones/remainder-kit.js): the last mission of the war. Only there once four worlds are
+  // free (game/zone-gate.js), out in deep space on the galaxy map. Four rooms one after another, and a hall whose walls move.
+  remainder: {
+    name: 'THE REMAINDER', place: 'THE REMAINDER', short: 'HER SHIP', called: 'THE LAST MISSION',
+    blurb: 'The ship of the one who counts. Eight moving stacks of files, sixty metres long, and one thin book at the far end of them.',
+    opensAfter: 'exegol',
+    size: SHIP_SIZE, chunk: 48, seed: 1919, far: true, life: SHIP_LIFE, foeLook: PURGE,
+    level: { name: 'THE REMAINDER — THE LAST PAGE', sub: 'Get to her desk, before she sends it.', arena: SHIP_SIZE, layout: 'zoRemainder', waves: [], hazards: {} },
+    spawn: [0, 176, Math.PI],
+    districts: [
+      { id: 'dock', name: 'HER DOCK', kicker: 'THE REMAINDER', x0: -44, z0: 128, x1: 44, z1: 192,
+        line: 'Somebody has polished the floor of a hangar.' },
+      { id: 'desks', name: 'THE COUNTING ROOM', kicker: 'THE REMAINDER', x0: -44, z0: 97, x1: 44, z1: 128,
+        line: 'Fifty-six people, and the only sound is pens.' },
+      { id: 'hall', name: 'THE HALL OF FILES', kicker: 'THE REMAINDER', x0: -44, z0: -104, x1: 44, z1: 97,
+        line: 'Eight worlds, sixty metres each. They move when somebody asks for one.' },
+      { id: 'reading', name: 'THE READING ROOM', kicker: 'THE REMAINDER', x0: -44, z0: -150, x1: 44, z1: -104,
+        line: 'It says QUIET, PLEASE. The Purge are being very quiet.' },
+      { id: 'office', name: 'HER ROOM', kicker: 'THE REMAINDER', x0: -18, z0: -188, x1: 18, z1: -150,
+        line: 'One desk, one lamp, one book.' },
+    ],
+    waystones: [{ id: 'dock', name: 'HER DOCK', x: -8, z: 181, district: 'dock', gate: true }],
   },
   // VELL, THE STORM SEA (world/zones/vell-plan.js): open water with real waves on it, crossed in a boat of your own; a prison ship at anchor in the
   // middle of it; and one wave far bigger than the rest that crosses the whole of it every few minutes. Every place has a height, and the sea has one

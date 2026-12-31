@@ -10,9 +10,10 @@ const DUAL_SETS = { regular: 'up', reverse: 'reverse' };
 
 function cover(F, dir){
   const p = F.own && F.own[dir] || F.hang && F.hang.includes(dir) && COVERS.hang[dir] || COVERS[F.set][dir];
-  const hand = V(p.hand), blade = V(p.blade), a = BLOCK_ANG[dir] * Math.PI / 180;
+  const hand = V(p.hand), blade = V(p.blade), a = (p.ang ?? BLOCK_ANG[dir]) * Math.PI / 180;
   hand.z *= F.far || 1; hand.y += F.lift || 0; blade.z += F.tip || 0;
   return { hand, blade: blade.normalize(), pole: V(p.pole || DEF_POLE).normalize(), twist: (p.twist || 0) * (F.turn || 1), lean: F.lean || 0,
+    ...(p.off ? { one: true, off: { hand: V(p.off.hand), pole: V(p.off.pole).normalize() } } : null),   // (a staff held in one hand: where the free one goes)
     flick: dir === 'T' ? V([0.06, 0.02, 0.04]) : V([Math.cos(a) * CARRY, Math.sin(a) * CARRY * 0.7, 0.04]) };
 }
 // Jar'Kai's off hand for that cut

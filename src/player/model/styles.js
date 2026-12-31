@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { LOOK_BAND, LOOK_INK, LOOK_INK_COLOR, LOOK_PARS } from '../../engine/render-look.js';
-import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { weld, weldNear, smoothNormals, creased } from '../../engine/weld.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { renderer, hemi, darkFill } from '../../engine/renderer.js';
 
@@ -424,16 +424,10 @@ export function inkAttrs(g, mat, sel = 0){
   return g;
 }
 /* a two-sided part (cloth) inside a merged one-sided draw: the part again, every triangle wound the other way with its
-   normals flipped, so its back shows as it did with side: DoubleSide. Non-indexed geometry; returns the copy */
+   normals flipped, so its back shows as it did with side: DoubleSide. Indexed geometry; returns the copy */
 export function backFaces(g){
-  const c = g.clone();
-  for (const name of Object.keys(c.attributes)){
-    const at = c.attributes[name], a = at.array, k = at.itemSize;
-    for (let t = 0; t + 2 < at.count; t += 3) for (let j = 0; j < k; j++){
-      const i1 = (t + 1) * k + j, i2 = (t + 2) * k + j, x = a[i1]; a[i1] = a[i2]; a[i2] = x;
-    }
-  }
-  const nrm = c.attributes.normal;
+  const c = g.clone(), I = c.index.array, nrm = c.attributes.normal;
+  for (let t = 0; t + 2 < I.length; t += 3){ const x = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = x; }
   if (nrm) for (let i = 0; i < nrm.array.length; i++) nrm.array[i] = -nrm.array[i];
   return c;
 }
@@ -538,11 +532,12 @@ export function makeStyle(name = 'ink', colors = {}){
     }
     if (cfg.crease){
       // the crease pass hashes positions to 1cm; work at 100x so small parts (visor slits, finials) keep their edges
-      out = toCreasedNormals(out.clone().scale(100, 100, 100), cfg.crease).scale(0.01, 0.01, 0.01);
+      out = creased(out.clone().scale(100, 100, 100), cfg.crease).scale(0.01, 0.01, 0.01);
       // a sliver triangle (the fingers' ridges have a few) comes out with a zero normal; the shader's normalize() of it is
       // NaN, which the bloom blur smears into a black box on GPUs that don't clamp it (seen on Firefox)
       const n = out.attributes.normal;
       for (let i = 0; i < n.count; i++) if (!(n.getX(i) ** 2 + n.getY(i) ** 2 + n.getZ(i) ** 2 > 1e-6)) n.setXYZ(i, 0, 1, 0);
+      out = weld(out);   // (the crease pass gives every triangle corners of its own; most come out the same again)
     }
     g.userData.styled = out;
     if (key) STYLED.set(key, out);
@@ -556,8 +551,7 @@ export function makeStyle(name = 'ink', colors = {}){
     if (HULLS.has(key)) return (g.userData.hull = HULLS.get(key));
     const c = g.clone();
     for (const k of Object.keys(c.attributes)) if (k !== 'position' && k !== 'inkWide') c.deleteAttribute(k);
-    const m = mergeVertices(c, 1e-4);
-    m.computeVertexNormals();
+    const m = smoothNormals(weldNear(c, 1e-4));
     // (where a piece has no ink there is no hull either: in a crease that folds through itself it would show as a black shard)
     const w = m.attributes.inkWide;
     if (w && m.index){ const ix = m.index.array, keep = []; for (let t = 0; t < ix.length; t += 3) if (w.getX(ix[t]) + w.getX(ix[t+1]) + w.getX(ix[t+2]) > 0) keep.push(ix[t], ix[t+1], ix[t+2]); if (keep.length < ix.length) m.setIndex(keep); }
@@ -625,6 +619,12 @@ export function makeStyle(name = 'ink', colors = {}){
      geo is built in `frame`'s space (a rig joint, in the rest pose), `bones` are rig joints and
      weigh(x, y, z) → [[boneIndex, weight], …] (up to 4, summing to 1) says how much each joint carries a vertex.
      The mesh hangs off `root` (the model root, vis); its ink hull is a skinned child so hiding the mesh hides both. */
+  // (readySkinned: all that takes long in it, a step at a time, for somebody dressed in the middle of play: it is kept, so addSkinned finds it done)
+  function* readySkinned(geo, weigh, o = {}){
+    const g = prep(geo); yield;
+    if (weigh){ skinOf(g, weigh); yield; }
+    if (cfg.outline && o.outline !== false){ const h = outlineGeo(geo); yield; if (weigh){ skinOf(h, weigh); yield; } }
+  }
   function addSkinned(geo, key, root, frame, bones, weigh, o = {}){
     root.updateWorldMatrix(true, true);   // the rest pose: bind against it
     const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(frame.matrixWorld);
@@ -664,5 +664,5 @@ export function makeStyle(name = 'ink', colors = {}){
   }
 
   const outline = () => cfg.outline ? inkMaterial() : null;
-  return { name, cfg, mat, add, addSkinned, outline, seam, seamMats };
+  return { name, cfg, mat, add, addSkinned, readySkinned, outline, seam, seamMats };
 }

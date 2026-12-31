@@ -94,6 +94,21 @@ export const SIX_CHAPTERS = [
     brief: ['The Empire sent men down my stairs, and they have not reported back. It will send more, and then it will send ships.', 'We are going to Exegol. I can\'t carry everybody, so I have asked One to come home.'],
     talk: { lines: [[YOU, 'You said that I would never have to meet One.'], [SIX_VOICE, 'I said that I hoped you wouldn\'t.'], [YOU, 'What does One do?'], [SIX_VOICE, 'What I can\'t.']] },
     lines: { chapter: ['Whatever One says to you today, Six, it will not be a lie. I would like you to remember that I warned you.'], clear: [] } },
+  { id: 'black-ships', act: 2, when: { wall: 'back' }, kind: 'mission', mission: 'black-ships', world: 'THE ACADEMY GATE, MUSTAFAR',
+    title: 'THE BLACK SHIPS',
+    brief: ['It is the second night. Rua has asked you how many times you have looked at the road.', 'Harl has the window. Sefa has the lamp. Bex has counted, and there are nine.'],
+    talk: { lines: [['HARL', 'What do we do if it\'s not him?'], [YOU, 'You stay inside.'], ['HARL', 'And what do you do?'], [YOU, 'I stay outside.']] },
+    lines: { chapter: [], clear: [] } },
+  { id: 'twenty-seven-nights', act: 2, when: { wall: 'back' }, kind: 'mission', mission: 'twenty-seven-nights', world: 'THE CITADEL, EXEGOL',
+    title: 'TWENTY-SEVEN NIGHTS',
+    brief: ['Everybody has a bed, and it is quiet. The nine went to sleep holding on to each other\'s sleeves.', 'You have been saving a piece of chalk since the farmhouse.'],
+    talk: { lines: [[SIX_VOICE, 'You haven\'t asked me what I did here for two nights.'], [YOU, 'No.'], [SIX_VOICE, 'You have been wanting to ask me something, Six. Since the road.'], [YOU, 'Go to bed.']] },
+    lines: { chapter: [], clear: [] } },
+  { id: 'middle-road', act: 2, when: { wall: 'back' }, kind: 'mission', mission: 'middle-road', world: 'BEHIND THE CITADEL, EXEGOL',
+    title: 'THE MIDDLE OF THE ROAD',
+    brief: ['The Jedi are on the front stairs, and he has gone down to them. You are to take all nine out by the back.', 'It is one road. Everybody who has ever wanted these children has an army on one side of it or the other.'],
+    talk: { lines: [['WEN', 'He knocked. Did you hear him? He\'s never done that.'], [YOU, 'I heard.'], ['WEN', 'What did he want?'], [YOU, 'He wanted to be let in.']] },
+    lines: { chapter: [], clear: [] } },
 ];
 
 /* WHAT YOU ARE ASKED (game/choices.js). On the meter these read HOLD ON and LET GO, and neither is called good */

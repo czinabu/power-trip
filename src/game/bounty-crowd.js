@@ -5,9 +5,8 @@
 
 import * as THREE from 'three';
 import { shared } from '../state.js';
-import { heroFigure, stepFigure } from './cast.js';
-import { slim } from '../world/arenas/tython-folk.js';
-import { settleCloth } from '../player/model/cloth.js';
+import { stepFigure } from './cast.js';
+import { soon, forget, local } from './soon.js';
 import { disposeTree } from '../player/mesh.js';
 import { groundAt } from '../world/collision.js';
 import { qualityLevel } from '../engine/quality.js';
@@ -24,25 +23,17 @@ const drop = (g) => { if (!g) return; if (g.parent) g.parent.remove(g); disposeT
 // one: { x, z, yaw, look, size: [height, width] }. Built when it is first needed (stepPeople)
 export const person = (o) => ({ ...o, F: null, talkT: 0, glance: 0, t: Math.random() * 6 });
 function build(p){
-  const target = heroFigure({ kind: 'hero', as: 'jedi', look: { jedi: p.look } });
-  slim(target);
-  const F = { g: target.group, target, kind: 'hero', own: true, scale: 1, walk: null, talk: false, look: null, t: Math.random() * 10, gest: 0, turn: 0, sort: 'town', seed: p.i ?? Math.round(Math.abs(p.x * 3 + p.z)) };
   const [h, w] = p.size || [1, 1];
-  F.g.scale.set(w, h, w);
-  F.g.position.set(p.x, groundAt(p.x, p.z, 3), p.z); F.g.rotation.y = p.yaw || 0;
-  shared.arenaGroup.add(F.g);
-  stepFigure(F, 0); target.vis.updateWorldMatrix(true, true); settleCloth(target, 1);
-  p.F = F;
+  return local({ kind: 'hero', as: 'jedi', look: { jedi: p.look } }, shared.arenaGroup, { x: p.x, y: groundAt(p.x, p.z, 3), z: p.z, face: p.yaw }, { seed: p.i ?? Math.round(Math.abs(p.x * 3 + p.z)) }, { size: [w, h, w] });
 }
-export function dropPerson(p){ if (p && p.F){ drop(p.F.g); p.F = null; } }
+export function dropPerson(p){ if (p) forget(p); if (p && p.F){ drop(p.F.g); p.F = null; } }
 // everyone in `list`, once a frame. me: the hero on this screen
 export function stepPeople(list, me, dt){
   const q = qualityLevel(), far = SHOW[q] || SHOW.medium, live = LIVE[q] || LIVE.medium;
-  let built = false;
   for (const p of list){
     if (p.gone) continue;
     const at = p.F ? p.F.g.position : p, d = Math.hypot(at.x - me.x, at.z - me.z);
-    if (!p.F){ if (!built && d < far + 8){ build(p); built = true; } else continue; }
+    if (!soon(p, build, d, far)) continue;
     const F = p.F;
     F.g.visible = d < far;
     if (dt <= 0) continue;

@@ -52,6 +52,8 @@ export const CAST = {
   'PIP': civ({ parts: { robe: 'none', hair: 'buzz' }, palette: { skin: 0xb07e5c, hair: 0x5a4030, eyes: 0x4a4a3a, tabard: 0x6a5a4a, tunic: 0x9a8a78 }, build: { child: true, head: 1.06, bulk: 0.88, shoulders: 0.88 } }, { scale: 0.7 }),
   // (chapter 9: data/empires-count.js) who comes to count the academy, and the two who carry her boxes. Her Examiner also fights: data/saber-cast.js
   'THE AUDITOR': civ({ parts: { hair: 'topknot', robe: 'none' }, palette: { skin: 0xc49a80, hair: 0x5c5a5c, eyes: 0x6a7480, tabard: 0x54584e, tunic: 0x9a9c90, trim: 0xd8dcd4 }, build: { bulk: 0.86, shoulders: 0.94 } }, { scale: 1.02, foe: true }),
+  // (and after the stories, with her name and her travelling coat: the war over the open worlds, data/marrow.js)
+  'AUDITOR MARROW': civ({ parts: { hair: 'topknot', robe: 'outer' }, palette: { skin: 0xc49a80, hair: 0x5c5a5c, eyes: 0x6a7480, robe: 0x6a6e68, tabard: 0x3c4046, tunic: 0x9a9c90, trim: 0xd8dcd4 }, build: { bulk: 0.82, shoulders: 0.85 } }, { scale: 1.02, foe: true }),
   'A GUARD OF THE COUNT': { kind: 'foe', t: { model: 'storm', color: 0xdfe2e6, eye: 0x101216, cloth: 0x2a2d33 }, scale: 1.0, foe: true },
   'THE EXAMINER': jedi({ parts: { hair: 'buzz', robe: 'none' }, palette: { skin: 0xd6c4b4, hair: 0x2a2624, eyes: 0xc8922a, robe: 0x24262c, tabard: 0x24262c, tunic: 0x4a4d56, trim: 0xb8bcc4 }, build: { bulk: 0.92, shoulders: 0.98 } }, { scale: 1.04, foe: true }),
   // (chapter 12: data/whoever-stays.js) the oldest of Vexis's students. Nobody has seen the face under the mask, and nobody says he or she. Also fights: data/saber-cast.js

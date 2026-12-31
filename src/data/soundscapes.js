@@ -153,6 +153,7 @@ export const SOUNDSCAPES = {
 
   /* ---- the wild ---- */
   zoTessaril: { beds: ['rain', 'swell', ['low', 0.6], ['howl', 0.3]], every: [5, 12], calls: { chain: 4, wave: 3, moan: 2, groan: 1, drip: 1, patrol: 1 } },
+  zoRemainder: { beds: [['low', 0.8], ['works', 0.25]], every: [5, 14], calls: { ratchet: 3, chain: 2, groan: 2 } },
   zoVorran: { beds: [['works', 0.9], ['city', 0.6], ['swell', 0.4], ['low', 0.4]], every: [2, 6], calls: { weld: 5, hammer: 4, ratchet: 3, chain: 3, hauler: 3, groan: 1 } },
   zoJakku: { beds: [['howl', 0.6], 'grit', ['hollow', 0.7], ['street', 0.4]], every: [4, 10], calls: { groan: 5, gust: 4, plates: 3, moan: 2, raptor: 1, creak: 1 } },
   zoVell: { beds: ['swell', 'wash', ['howl', 0.7], ['low', 0.4]], every: [4, 10], calls: { wave: 5, chain: 3, groan: 2, moan: 1, patrol: 1 } },

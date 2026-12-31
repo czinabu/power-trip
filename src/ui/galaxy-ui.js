@@ -34,7 +34,7 @@ import { RAIDS, raidsOpen } from '../data/raids.js';
 import { missionOpen } from './missions-ui.js';
 import { missionDone, missionTitle } from '../game/mission.js';
 import { sideWon } from '../game/profile.js';
-import { zoneLock, zoneAway, sideLockLine } from '../game/zone-gate.js';
+import { zoneLock, zoneAway, zoneCalled, sideLockLine } from '../game/zone-gate.js';
 import { missionChapterNo } from '../game/sandbox-unlocks.js';
 import { optHTML, headHTML, footHTML, nice } from './hub-cards.js';
 import { savedName } from '../net/names.js';
@@ -43,7 +43,12 @@ import { shipAboard, callAboard } from '../game/hub.js';
 import { svgIcon } from './icons.js';
 import { S } from '../audio/sfx.js';
 import { payLine } from '../game/next-up.js';
+import { warMark, herMark, warCard, warLine, hasFile, lastSeen, fileHTML } from './war-file.js';
+import { isFree, inWar } from '../game/war.js';
+import { isAgain, playAgain } from '../game/profile.js';
+import { WORDS } from '../data/marrow.js';
 
+let reading = false;   // (Marrow's file is up, in place of the map)
 let picked = null;   // the world picked on the map (by default the course, or the one the ship is at)
 const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -71,7 +76,11 @@ function worldEntries(w, ctx, play){
   const go = (label, run) => guest ? null : play(label, run);
   for (const k of zonesOf(w)){
     const Z = ZONES[k];
-    out.push({ kind: 'zone', b: { ...ctx.B('OPEN ZONE · ' + Z.place, Z.blurb, go(Z.name, () => ctx.zone(k)), zoneLock(k)), pre: 'OPEN ZONE · ' } });
+    out.push({ kind: Z.called ? 'last' : 'zone', b: { ...ctx.B(zoneCalled(Z) + Z.place, warLine(k, Z.blurb), go(Z.name, () => ctx.zone(k)), zoneLock(k)), pre: zoneCalled(Z) } });
+    // (a world of the war that is free: its story again, as it was, and out of it again. game/profile.js playAgain)
+    if (inWar(k) && isFree(k) && !guest && !zoneLock(k)) out.push({ kind: 'zone', b: isAgain(k)
+      ? { ...ctx.B('LEAVE IT AS IT IS NOW', 'Free again, with everything you did there. What you have done of it this time is forgotten.', () => { playAgain(k, false); S.uiHover(); ctx.rerender(); }), stay: true }
+      : { ...ctx.B(WORDS.again[0], 'Play its story again, with any hero. In the war it stays free.', () => { playAgain(k); S.uiHover(); ctx.rerender(); }), stay: true } });
   }
   if (w.raid && RAIDS[w.raid] && !asSix()){ const r = ctx.raidButton(); out.push({ kind: 'raid', b: play.plots && !guest ? { ...r, go: play() } : r }); }   // (the helm opens the raid table)
   for (const id of missionsOn(w, hero)){
@@ -88,7 +97,7 @@ function worldEntries(w, ctx, play){
   return out;
 }
 // the rows under a heading for each kind (worldEntries keeps them in this order)
-const KIND = { zone: 'Open zone', raid: 'Raid', mission: 'Story missions', side: 'Side missions' };
+const KIND = { last: 'The last mission of the war', zone: 'Open zone', raid: 'Raid', mission: 'Story missions', side: 'Side missions' };
 function rowsHTML(entries, first, main = -1){
   return Object.keys(KIND).filter(k => entries.some(e => e.kind === k)).map(k => '<h4>' + KIND[k] + '</h4>' +
     entries.map((e, i) => e.kind === k ? optHTML(e.b, first + i, { main: i === main, ic: '', cls: 'gx-' + k }) : '').join('')).join('');
@@ -114,6 +123,8 @@ function crewHTML(ctx, list, add){
 
 /* THE GALAXY MAP: { html, list } (ui/hub-ui.js puts it up and runs the clicks; an option with `stay` keeps the panel up) */
 export function galaxyPanel(ctx){
+  if (!ctx.again) reading = false;
+  if (reading) return filePage(ctx);
   const hubId = G.hubId, ship = shipOf(hubId), at = shipAt(hubId), course = shipCourse(hubId);
   if (!ctx.again) shareNav();   // (a guest aboard sees the host's course)
   if (!picked || !GALAXY.some(w => w.id === picked)) picked = (course || at).id;
@@ -132,7 +143,7 @@ export function galaxyPanel(ctx){
     const i = add({ t: w.name, d: w.line, go: () => { picked = w.id; S.uiHover(); ctx.rerender(); }, stay: true });
     const pips = (c.ms ? '<i class="gx-p m" title="Story missions">' + svgIcon('saga') + '</i>' : '') + (c.ss ? '<i class="gx-p s" title="Side missions">' + svgIcon('call') + '</i>' : '') +
       (c.z ? '<i class="gx-p z" title="Open zone">' + svgIcon('city') + '</i>' : '') + (c.r ? '<i class="gx-p r" title="Raid">' + svgIcon('skull') + '</i>' : '');
-    nodes += '<div class="gx-w' + (sel ? ' sel' : '') + (here ? ' here' : '') + (aim ? ' aim' : '') + (empty ? ' empty' : '') + (w.wreck ? ' wreck' : '') + (w.ring ? ' ring' : '') + (w.deep ? ' deep' : '') +
+    nodes += '<div class="gx-w' + (sel ? ' sel' : '') + (here ? ' here' : '') + (aim ? ' aim' : '') + (empty ? ' empty' : '') + (w.wreck ? ' wreck' : '') + (w.ring ? ' ring' : '') + (w.deep ? ' deep' : '') + (warMark(w) ? ' w-' + warMark(w) : '') +
       (w.x > 74 ? ' lt' : '') + '" data-i="' + i + '" data-w="' + w.id + '" style="left:' + w.x + '%;top:' + w.y + '%;--gc:' + w.col + ';--gs:' + (w.size || 1) + '">' +
       '<i class="gx-orb"></i><b>' + esc(w.name) + '</b>' + (pips ? '<span class="gx-ps">' + pips + '</span>' : '') + '</div>';
   }
@@ -163,14 +174,23 @@ export function galaxyPanel(ctx){
   for (const w of GALAXY){ const [d, n] = storyOn(w); done += d; all += n; if (n && d === n) worlds++; }
   const story = done + ' of ' + all + ' story missions done' + (worlds ? ', ' + worlds + ' world' + (worlds === 1 ? '' : 's') + ' cleared' : '');
   const crew = crewHTML(ctx, list, add);
+  let file = '';
+  if (hasFile()){ const i = add({ t: 'READ HER FILE', d: 'What she has written about the worlds you freed', go: () => { reading = true; S.uiHover(); ctx.rerender(); }, stay: true });
+    file = '<div class="gx-crew gx-file"><span>' + esc(lastSeen()) + '</span>' + optHTML(list[i], i, { cls: 'gx-call', ic: 'book' }) + '</div>'; }
   const html = '<div class="hb-box gx-box hero-' + G.hero + '">' +
     headHTML('GALAXY MAP', ctx.guest ? 'The host plots the course and flies the ship.' : '') +
     '<div class="gx-body">' +
-      '<div class="gx-map"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g class="gx-lanes">' + lanes + '</g>' + line + '</svg>' + nodes + shipMark + '</div>' +
-      '<div class="gx-side">' + worldCard(W, tags) + '<div class="hb-list gx-plot">' + optHTML(plotB, pi, { main: !!plotB.go, ic: plotB.stay ? 'compass' : 'ship', cls: isAim ? 'gx-set' : '' }) + '</div>' +
+      '<div class="gx-map"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g class="gx-lanes">' + lanes + '</g>' + line + '</svg>' + nodes + herMark() + shipMark + '</div>' +
+      '<div class="gx-side">' + worldCard(W, tags) + warCard(W) + '<div class="hb-list gx-plot">' + optHTML(plotB, pi, { main: !!plotB.go, ic: plotB.stay ? 'compass' : 'ship', cls: isAim ? 'gx-set' : '' }) + '</div>' +
         '<div class="hb-list gx-list">' + listHtml + '</div></div>' +
-    '</div>' + crew + footHTML('CLOSE', story) + '</div>';
+    '</div>' + file + crew + footHTML('CLOSE', story) + '</div>';
   return { html, list };
+}
+
+/* HER FILE, in the same panel (ui/war-file.js) */
+function filePage(ctx){
+  const list = [{ t: 'BACK TO THE MAP', d: '', go: () => { reading = false; S.uiHover(); ctx.rerender(); }, stay: true }];
+  return { list, html: '<div class="hb-box gx-box wf-box hero-' + G.hero + '">' + headHTML('MARROW\'S FILE', lastSeen()) + fileHTML() + '<div class="hb-list">' + optHTML(list[0], 0, { ic: 'map' }) + '</div>' + footHTML('CLOSE') + '</div>' };
 }
 
 /* NEXT IN YOUR STORY, first of the helm's voyages: the chapter the campaign plays next (the saved run's, or the story's
@@ -219,7 +239,7 @@ export function helmPanel(ctx){
   const html = '<div class="hb-box gx-box hl-box hero-' + G.hero + '">' +
     headHTML(ctx.flying ? 'LAND ON ' + esc(at.name) : esc(helmName(hubId)), ctx.guest ? 'The host flies the ship.' : '') + route +
     '<div class="hl-body">' +
-      '<div class="gx-side">' + worldCard(T, [storyTag(T)]) + '<div class="hb-list gx-list">' + listHtml + '</div><div class="hb-list">' + (fi < 0 ? '' : optHTML(list[fi], fi, { ic: 'ship', cls: 'hl-fly' })) + optHTML(list[mi], mi, { ic: 'map' }) + '</div></div>' +
+      '<div class="gx-side">' + worldCard(T, [storyTag(T)]) + warCard(T) + '<div class="hb-list gx-list">' + listHtml + '</div><div class="hb-list">' + (fi < 0 ? '' : optHTML(list[fi], fi, { ic: 'ship', cls: 'hl-fly' })) + optHTML(list[mi], mi, { ic: 'map' }) + '</div></div>' +
       '<div class="gx-side"><h4>Anywhere</h4><div class="hb-list gx-voy">' + voy.map((b, k) => optHTML(b, v0 + k, { main: !ctx.guest && k === 0, cls: b.story ? 'hl-story' : '', ic: b.story ? 'saga' : undefined })).join('') + '</div></div>' +
     '</div>' +
     footHTML() + '</div>';

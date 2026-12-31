@@ -20,6 +20,7 @@ import { segBlockedTall } from '../world/collision.js';
 import { qualityLevel } from '../engine/quality.js';
 import { floater } from '../fx/floaters.js';
 import { leanList } from './lineups.js';
+import { ordersFor, under } from './war.js';
 
 const drop = (e) => { const i = enemies.indexOf(e); if (i >= 0){ removeEnemy(e); enemies.splice(i, 1); } };
 const free = (e) => ['ragdoll', 'knockdown', 'getup', 'grasped', 'leap', 'fade', 'stasis'].includes(e.state);
@@ -45,7 +46,7 @@ export function makePosts({ list, tune: T, y: Y, on, live = () => true, open = (
     return !segBlockedTall(g.x, g.z, h.x, h.z, g.y + 1.6);
   }
   return {
-    start(){ S.posts = list.map(p => ({ ...p, foesOf: p.foes, foes: [], rest: 0, calmT: 0 })); S.look = 0; },
+    start(){ S.posts = list.map(p => ({ ...p, foesOf: under(p.foes, { list: ordersFor().list }), foes: [], rest: 0, calmT: 0 })); S.look = 0; },
     stop(){ S.posts = []; },
     now: () => S.posts.map(p => ({ id: p.id, out: p.foes.length, calm: p.foes.filter(unaware).length, rest: p.rest })),
     /* the floor these are on (`which`: a test of a post) has heard something it was not meant to: whoever is on it comes for you, and if there is nobody, somebody is sent (`more`: whoever is there) */

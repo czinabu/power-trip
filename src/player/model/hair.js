@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { windAt, windClock } from '../../fx/wind.js';
 import { poseShell, offShell } from './shell.js';
+import { through } from '../../engine/slowly.js';
 
 const H = 1 / 120, ITER = 3, GRAVITY = 4;   // (light: it leans with a tipped head, it doesn't drop off it)
 const SETTLE = 1.7;    // how soon a swing dies: 2 would stop it with no swing back at all
@@ -66,10 +67,13 @@ export function makeStrands({ joint, strands, kind, group, shown, capsules, root
    points from the head joint, `gaps` (how far off the outfit each has to stay) and weigh(x, y, z), a vertex's weights:
    0 the head, then every strand's stretches in turn */
 export function readStrands(geo, kind, at, { n, levels, from = LOOSE_FROM } = HAIR[kind]){
-  const pos = geo.attributes.position;
+  const pos = geo.attributes.position, N = pos.count;
   const top = at.y + from, round = (x, z) => Math.atan2(x, -(z - at.z));   // 0 straight behind him
   let low = Infinity, wide = 0;
-  for (let i = 0; i < pos.count; i++) if (pos.getY(i) < top - 0.02){ low = Math.min(low, pos.getY(i)); wide = Math.max(wide, Math.abs(round(pos.getX(i), pos.getZ(i)))); }
+  // (each corner's height, how far round and how far out it is, once: every strand asks all of them)
+  const Y = new Float64Array(N), A = new Float64Array(N), D = new Float64Array(N);
+  for (let i = 0; i < N; i++){ const x = pos.getX(i), z = pos.getZ(i); Y[i] = pos.getY(i); A[i] = round(x, z); D[i] = Math.hypot(x, z - at.z); }
+  for (let i = 0; i < N; i++) if (Y[i] < top - 0.02){ low = Math.min(low, Y[i]); wide = Math.max(wide, Math.abs(A[i])); }
   wide = Math.min(wide, 2);
   const step = (top - low) / levels, strands = [];
   for (let s = 0; s < n; s++){
@@ -77,9 +81,10 @@ export function readStrands(geo, kind, at, { n, levels, from = LOOSE_FROM } = HA
     for (let l = 0; l <= levels; l++){
       const y = top - step * l;
       let r = 0, k = 0;
-      for (let i = 0; i < pos.count; i++){
-        const x = pos.getX(i), z = pos.getZ(i) - at.z, w = Math.max(0, 1 - Math.abs(pos.getY(i) - y) / step) * Math.max(0, 1 - Math.abs(round(x, z + at.z) - a) / (wide / n * 2.5));
-        r += Math.hypot(x, z) * w; k += w;
+      for (let i = 0; i < N; i++){
+        const h = 1 - Math.abs(Y[i] - y) / step; if (!(h > 0)) continue;
+        const w = h * Math.max(0, 1 - Math.abs(A[i] - a) / (wide / n * 2.5));
+        r += D[i] * w; k += w;
       }
       r = k > 0 ? r / k : line.length ? Math.hypot(line[l - 1].x, line[l - 1].z) : 0.1;
       line.push(new THREE.Vector3(Math.sin(a) * r, y - at.y, -Math.cos(a) * r));
@@ -89,10 +94,7 @@ export function readStrands(geo, kind, at, { n, levels, from = LOOSE_FROM } = HA
   // how thick the hair is on a strand's inner side: how far off the outfit its middle has to stay
   const gaps = strands.flatMap((line, s) => line.map(p => {
     let thick = 0.008;
-    for (let i = 0; i < pos.count; i++){
-      const x = pos.getX(i), z = pos.getZ(i), y = pos.getY(i);
-      if (Math.abs(y - at.y - p.y) < step * 0.5 && Math.abs(round(x, z) - (s / (n - 1) * 2 - 1) * wide) < wide / (n - 1)) thick = Math.max(thick, Math.hypot(p.x, p.z) - Math.hypot(x, z - at.z));
-    }
+    for (let i = 0; i < N; i++) if (Math.abs(Y[i] - at.y - p.y) < step * 0.5 && Math.abs(A[i] - (s / (n - 1) * 2 - 1) * wide) < wide / (n - 1)) thick = Math.max(thick, Math.hypot(p.x, p.z) - D[i]);
     return Math.min(0.03, thick + 0.004);
   }));
   // a vertex goes with the two strands either side of it, and the two stretches it lies between (the head's, at the top)
@@ -257,18 +259,20 @@ export function stepHair(target, dt, floor, near = true){
   }
 }
 // at rest from nothing, over a still pose
-function lay(A, seconds){
+function* laySlowly(A, seconds){
   reset(A); layOut(A, 0);
   for (let t = 0; t < seconds; t += 4 * H){
     pinAll(A, A.pin1); A.pin.set(A.pin1); A.was.set(A.pin1);
     for (let j = 0; j < 4; j++) step(A, -Infinity, H, false);
     layOut(A, 4 * H);
+    yield;
   }
 }
-// let it hang over a still pose
-export function settleHair(target, seconds){
+const lay = (A, seconds) => through(laySlowly(A, seconds));
+// let it hang over a still pose, a few steps at a time (cloth.js settleSlowly)
+export function* settleHair(target, seconds){
   for (const A of target.hair){
     if (!A.shown.visible) continue;
-    lay(A, seconds); pose(A); A.live = true;
+    yield* laySlowly(A, seconds); pose(A); A.live = true;
   }
 }

@@ -563,4 +563,47 @@ From here on a chapter can have `when` (`data/campaign-six.js`), the answers it 
 
 One is THE FIRST BLADE, never he or she, in a mask nobody has seen under (`game/cast-mask.js`). There is no choice in it, and it teaches nothing. What later chapters must agree with: Vexis, One and Vael are on Exegol and six seats went empty; he said three nights, to the nine; Six stays with all nine (and Tove, and the clerk, if they are there) and will have no marks on the wall; "Two" was slow at the river. At home Vexis is gone from the hall and Harl is the guide (`standIn`, `data/hub-welcome.js`).
 
-Test: `npm run smoke:whoever-stays`, which also checks the last page there is. The next chapter's test takes that over.
+Test: `npm run smoke:whoever-stays`.
+
+### Chapter 13: The Black Ships (`wall: back`)
+
+The second night of three, on the ground of The Ash Road by night (`data/black-ships.js`, `game/black-ships.js`; the night is `RECUTS['black-ships']`). The Empire has worked out what thirteen beds and two people means.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The road | the ship talks to you across the river, you sink the three stones you once raised, and the lamp stays on | `shipsmeet`, `ROADSIDE_KIND` |
+| The gate | two at a time leave you and cut at it, and the nine hold it from inside. One of them calls where the next lot come from. Cut through, the nine shut it again and throw everybody off the steps, so it is never lost | `HOLD`, `GATEHOLD_KIND` |
+| The ship | hold F to pull it down while its light is off you. Three more children come out at each quarter, though you told them to stay in. With all nine there you don't let go | `FALL`, `FALL_KIND`, `shipsafter` |
+
+There were people in it, and the scene says so. Nobody says that it was all right or that it was wrong. There is no choice in it, and it teaches nothing. What later chapters must agree with: Vexis came back a night early; the small ones sit two to a seat, which nobody had asked them, so nobody ever had to be left; everybody (Tove and the clerk too) is on Exegol, and the lamp was left on. At home nobody is in, and what is left of each of them is a thing (`data/home-academy.js`).
+
+Test: `npm run smoke:black-ships`.
+
+### Chapter 14: Twenty-Seven Nights (`wall: back`)
+
+The Citadel at night, with the nine asleep behind a door in the stands (`data/twenty-seven.js`, `game/twenty-seven.js`; the wall, the door and the lamp are `world/arenas/recuts/citadel-night.js`). Six draws on a wall what was on the outside of the farmhouse, and asks Vexis why.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The marks | light the lamp, and hold F to put the twenty-seven back: your hand goes along the wall as you do | `CHALK`, `NIGHTMARKS_KIND` |
+| The asking | he doesn't deny it. He waited until there was room for him | `nightsask` |
+| The duel | three times he leaves the light and stands out in the dark. Chalk goes down round the lamp, a stroke a night, and he will wait for longer than you can. Walk out to his eyes and he is wide open, and answers what he is asked. Stay by the lamp until the thirtieth and he comes in when you have stopped looking | `game/twists/nights.js`, `ASKED` |
+| After | he would do it again, and he is sorry. The Jedi have found the road | `nightsend` |
+
+Nobody forgives anybody, there is no choice, and it teaches nothing. What later chapters must agree with: he goes down to meet the Jedi and has Vael chained before the throne, so that they come to him and not to the children (the Jedi's VAEL'S CHAINS); a road behind the Citadel goes down to an old landing field, and Six is to take all nine down it; "Don't wait for me. Not for one night." And he knocks on their door, which he has never done.
+
+Test: `npm run smoke:twenty-seven`. The later chapters' tests go on from a saved run (`tools/six-page.mjs`, `K.resume`) and don't play everything before them.
+
+### Chapter 15: The Middle of the Road (`wall: back`)
+
+The road behind the Citadel, with One's people in the ditch on one side and General Kast's on the other, and orders on both that nobody leaves (`data/middle-road.js`, `game/middle-road.js`, `world/arenas/recuts/middle-road.js`). Each takes the children for the other's.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The wrecks | say when, and the nine walk to the next one two by two. A ditch lights up, then fires: be on that side of them. Nobody there and they go down in the road; three times on one stretch and they run back. From the third stretch it is both sides at once, and F tears up a plate that stands on the side you don't. One's guards come after them at the second wreck and the fourth | `FIRE`, `GUARDS`, `ROADFIRE_KIND` |
+| The last of it | no more wrecks. They can only see your blade: put it out, light the lamp, and walk with all nine round you. The shooting goes wide, and stops. Light the blade again and it comes back | `LAMP`, `ROADLAMP_KIND`, `roadkast` |
+| The old field | ten names on the seats. The storm stops (`shared.stormStill`) | `ROADFIELD_KIND`, `roadend` |
+
+The soldiers are `fx/crowd.js`, and nobody in the ditches can be hurt. There is no choice in it. What later chapters must agree with: Kast let them by and was asked to write it down; One could have given the word and didn't; the nine (with Tove and the clerk) are aboard on the old field with the lamp in the window; nobody there knows if Vexis is dead; One means to sit in the chair and send for the nine; Six said "before the oil goes".
+
+Test: `npm run smoke:middle-road`, which also checks the last page there is; the next chapter's test takes that over.

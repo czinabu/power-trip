@@ -246,6 +246,9 @@ export function patchNav(x, z, r = 5){
   nav.t = 0; nav.still = 99;
 }
 
+/* …and round each of `list`: solids that have just come or gone (a door, a ship that lifted, a duel's cover, a find's boulders) */
+export function patchSolids(list, r = 5){ for (const c of list) patchNav(c.x, c.z, r + (c.box ? Math.max(c.hx, c.hz) : c.r)); }
+
 // Cold-room collider publication: refresh a bounded number of rows before
 // the room readiness gate opens. If the wide window shifts, the new window
 // sees the already-published colliders; restart only the overlapping patch.

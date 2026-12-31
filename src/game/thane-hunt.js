@@ -37,6 +37,7 @@ import { AFTER, CAGES, FOREMAN, LAMP, QUIT, RAM, SNARE, SURVEYOR, TRACKER } from
 import { CAMP } from '../data/zone-thane.js';
 import { DRESS, trapperDress } from '../data/thane-dress.js';
 import { castFigure, stepFigure } from './cast.js';
+import { soon, placed } from './soon.js';
 import { EXTRAS, STEPS, nearestHero, questStep } from './zone-quests.js';
 import { sendQuestFoes, zoneTier } from './zone-fights.js';
 import { alsoEye, fewerBeats, raiseIt, watchHot } from './kheldar-watch.js';
@@ -239,12 +240,13 @@ function manAt(m, t){   // from where he stood, to the foot of the ramp, and up 
   for (let i = 1; i < 3 && left > 0; i++){ const d = Math.hypot(pts[i][0] - x, pts[i][1] - z), k = Math.min(1, left / d); yaw = Math.atan2(pts[i][0] - x, pts[i][1] - z); x += (pts[i][0] - x) * k; z += (pts[i][1] - z) * k; left -= d; }
   return { x, z, yaw, go, in: go && left > 0, y: smooth((z - RAMP[0]) / (RAMP[1] - RAMP[0])) * 1.9 };
 }
+const there = ({ m }) => placed(m.who, m.dress, C.root, m.x, floor(m.x, m.z, 1), m.z, 0, { scene: true, empty: !m.out });
 function carrier(){ const g = craftMesh('dropship', { color: 0x7c7e74, color2: 0x4a4c46 }, true); g.scale.setScalar(SCALE); const ramp = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, 4.6), DOOR_MAT); ramp.position.set(0, -2.35 / SCALE, (RAMP[0] + 2 - LZ) / SCALE); ramp.scale.setScalar(1 / SCALE); ramp.rotation.x = -0.45; g.add(ramp); g.userData.ramp = ramp; C.root.add(g); return g; }
 function stage(dt){
   const S = C.show; if (!S || (!(S.t > 0) && !C.step)) return; const me = playerPos(), t = S.t, y = shipY(t), d = Math.hypot(me.x - CX, me.z - CZ); if (t > QUIT.end && !S.run) S.t += dt;
   if (!C.cast){ if (d > 110) return; C.cast = { men: MEN.map(m => ({ m, F: null })), wild: BEAST_KIT.in ? WILD.map(w => ({ w, g: null })) : [], ship: null }; } let built = false; const A = C.cast;
   for (const a of A.men){
-    const m = a.m; if (!a.F){ if (built) continue; built = true; a.F = castFigure(m.who, m.dress, { scene: true, empty: !m.out }); a.F.g.position.set(m.x, floor(m.x, m.z, 1), m.z); C.root.add(a.F.g); }
+    const m = a.m; if (!soon(a, there, d, 100)) continue;
     const F = a.F, g = F.g, q = manAt(m, t); g.visible = !q.in && t < QUIT.up[0] && d < 100; if (!g.visible) continue;
     g.position.x = q.x; g.position.z = q.z; F.walking = q.go; const line = QUIT.lines.findLast(l => t >= l[0]); F.talk = !!line && line[1] === m.who && t - line[0] < 1.5 + line[2].length * 0.055;
     const other = m.to && MEN.find(o => o.who === m.to); if (q.go){ g.rotation.y += wrap(q.yaw - g.rotation.y) * Math.min(1, dt * 7); F.look = null; } else F.look = m.out || (t > 19 && t < 24) ? { x: m.x + (m.x - CX) * 4, z: m.z + (m.z - CZ) * 4 } : { x: other.x, z: other.z };

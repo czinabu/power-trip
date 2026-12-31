@@ -29,7 +29,7 @@ import { updateUpper } from '../enemies/upper.js';
 import { spawnEnemy, makeBossBar } from '../enemies/spawn.js';
 import { removeEnemy } from '../enemies/cleanup.js';
 import { findClearSpawn, standY } from '../world/collision.js';
-import { buildNav } from '../enemies/nav.js';
+import { patchSolids } from '../enemies/nav.js';
 import { setDoorsOpen, doorsOpen, doorAt } from '../world/doors.js';
 import { makeEvacuee } from '../world/arenas/refuge.js';
 import { animateCivilian, reachArms } from '../enemies/civilian.js';
@@ -73,7 +73,7 @@ import { ready } from './twists/foehand.js';
 import { forgetRise } from './twists/getup.js';
 import { inHand, playInHand } from './in-hand.js';
 import { CHASE } from '../data/chases.js';
-import { beginTwist, updateTwist, endTwist, twistGate, twistTarget, twistStatus, twistNote, twistSnap, twistSync } from './twists.js';
+import { beginTwist, twistCast, updateTwist, endTwist, twistGate, twistTarget, twistStatus, twistNote, twistSnap, twistSync } from './twists.js';
 import { beginHerRun, updateHerRun, endHerRun, herRunSnap, herRunSync, nameNow } from './her-run.js';
 import { TAUNTS, SCARRED, SCARS, scarOf, pickLine } from '../data/duel-taunts.js';
 import { punchIn } from '../engine/camera.js';
@@ -122,6 +122,7 @@ import { FRONT_KIND, bindFront, setupFront, updateFront, clearFront, postFront, 
 import { routePlan } from '../world/routes.js';
 import { chapterCharge } from '../ui/assignments-ui.js';
 import { makeGuardian, stepGuardian, dropGuardian, guardianWire } from '../allies/guardian.js';
+import { readyAllies } from '../allies/hero-ally.js';
 import { dockDue, playDock, dockOn } from './dock.js';
 import { TRIAL_KIND, bindKnighting, updateKnighting, clearKnighting, skipTrial, trialFrac } from './knighting.js';
 import { ABOARD_KIND, bindFerry, updateFerry, clearFerry, skipFerry, ferrySpot, ferryFrac, ferryPull } from './last-ferry.js';
@@ -131,6 +132,9 @@ import { UNDER_KIND, DAYBOOK_KIND, SEVEN_KIND, bindOtherDoor, updateOtherDoor, c
 import { BEDS_KIND, LAMP_KIND as SEVENLAMP_KIND, bindSeven, updateSeven, clearSeven, skipSeven, sevenSpot } from './seven.js';
 import { SIT_KIND, GUARD_KIND, FARMROAD_KIND, BACK_KIND, bindThirtieth, updateThirtieth, clearThirtieth, skipThirtieth, thirtiethSpot } from './thirtieth-night.js';
 import { CELLS_KIND, CRANE_KIND, DOOR_KIND, bindVaelsNight, updateVaelsNight, clearVaelsNight, skipVaelsNight, vaelsNightSpot } from './vaels-night.js';
+import { ROADFIRE_KIND, ROADLAMP_KIND, ROADFIELD_KIND, bindRoad, updateRoad, clearRoad, skipRoad, roadSpot } from './middle-road.js';
+import { NIGHTMARKS_KIND, bindNights, updateNights, clearNights, skipNights, nightsSpot } from './twenty-seven.js';
+import { ROADSIDE_KIND, GATEHOLD_KIND, FALL_KIND, bindShips, updateShips, clearShips, skipShips, shipsSpot } from './black-ships.js';
 import { TRIALS_KIND, STAY_KIND, bindStays, updateStays, clearStays, skipStays, staysSpot } from './whoever-stays.js';
 import { HIDE_KIND, ROUND_KIND, CALL_KIND, bindCount, updateCount, clearCount, skipCount, countSpot } from './empires-count.js';
 import { HANDS_KIND, GATE_STAND_KIND, bindKeeper, updateKeeper, clearKeeper, skipKeeper, keeperSpot } from './keeper.js';
@@ -195,6 +199,8 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   if (ch && ch.shipGone) shipGone();   // (the refuge after its last transport left: the Jedi's first trial)
   readyFigures(def.objectives.map(o => forHero(o)), id);   // (whoever its duels are with, as their cutscene figure: game/foe-figure.js)
   noteGuests((ch && ch.guests) || def.guests);   // (both screens: a co-op guest draws them by name, allies/squad.js syncNetSquad)
+  // whoever joins you part-way as a hero (a co-op guest hears of every one of them part-way)
+  readyAllies([...((ch && ch.guests) || def.guests || []).filter(d => guest || (d.joins && d.joins.at >= fromObjective)), ...def.objectives.slice(fromObjective).flatMap(o => twistCast(forHero(o)))]);
   if (guest){   // co-op guest: the host runs the objectives; this browser shows them (coopMissionSync)
     const fresh = G.coopJoin;   // (joining from the menu, not back in after a dropped link)
     G.coopGuest = true; G.coopWasGuest = true; G.coopJoin = false;
@@ -266,7 +272,7 @@ function clearMission(){
   clearSnatch();
   clearFinding();
   clearTrail();
-  clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting(); clearLamp(); clearQuietShip(); clearOtherDoor(); clearAshRoad(); clearSeven(); clearWardensClerk(); clearTove(); clearQuietHouse(); clearKeeper(); clearCount(); clearVaelsNight(); clearThirtieth(); clearStays();
+  clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting(); clearLamp(); clearQuietShip(); clearOtherDoor(); clearAshRoad(); clearSeven(); clearWardensClerk(); clearTove(); clearQuietHouse(); clearKeeper(); clearCount(); clearVaelsNight(); clearThirtieth(); clearStays(); clearShips(); clearNights(); clearRoad();
   clearEndings(); endMop();
   clearFront(); clearHeavyDoor();
   clearRide();
@@ -277,7 +283,7 @@ function clearMission(){
   MUSIC.setCue(null);
   setObjectiveHud(null);
 }
-export function endMission(){ medalsEnd(); if (M.on || M.markers.length) clearMission(); }
+export function endMission(){ medalsEnd(); readyAllies([]); if (M.on || M.markers.length) clearMission(); }
 // co-op HOST HANDOFF (net/foes.js takeOver): this guest now runs the mission, from the objective the old host was on
 // (beaten: its final boss was on his knees by then)
 export function takeOverMission(beaten = false){
@@ -1012,7 +1018,7 @@ const KINDS = {
       if (s.handed) return inHand() !== o.yields;   // (beaten, and the rest of it is a scene in your hands: data/other-door.js)
       if (s.dock) return !dockOn();   // (she is on her knees, and what comes of it is in your hands)
       const e = s.foe, gone = e.dead || !enemies.includes(e);
-      if (o.yields && !gone){ e.hpFloor = 1; if (e.hp <= 1.01){ clearScars(o.name); removeEnemy(e); enemies.splice(enemies.indexOf(e), 1); setObjectiveHud(null); if (playInHand(o.yields)){ s.handed = true; return false; } return true; } }
+      if (o.yields && !gone){ e.hpFloor = 1; if (e.hp <= 1.01){ clearScars(o.name); removeEnemy(e); enemies.splice(enemies.indexOf(e), 1); setObjectiveHud(null); if (playInHand(o.yields)){ s.handed = true; endTwist(); return false; } return true; } }
       if (o.quarry && !gone && dockDue()){ e.hpFloor = 1; if (e.hp <= 1.01){ clearScars(o.name); if (playDock()){ s.dock = true; return false; } return true; } }
       if (o.finale){
         // his bar is the boss bar; the objective keeps the squad's side of it (the trooper's last stand)
@@ -1122,6 +1128,12 @@ KINDS.clerkcount = CLERKCOUNT_KIND; KINDS.clerkdesk = DESK_KIND;
 bindWardensClerk({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, color: () => heroKey(MISSION_COLOR), set: (k) => M.i === 1 && !!(M.s && M.s.marks && M.s.marks[k] && M.s.marks[k].done) });
 // THE EMPIRE'S COUNT (game/empires-count.js): nine children hidden, a round to stay ahead of, and nine names
 KINDS.sitwith = SIT_KIND; KINDS.guardhim = GUARD_KIND; KINDS.farmdoor = FARMROAD_KIND; KINDS.farmwall = BACK_KIND;   // THE THIRTIETH NIGHT (game/thirtieth-night.js)
+KINDS.nightmarks = NIGHTMARKS_KIND;   // TWENTY-SEVEN NIGHTS (game/twenty-seven.js)
+bindNights({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, color: () => heroKey(MISSION_COLOR) });
+KINDS.roadfire = ROADFIRE_KIND; KINDS.roadlamp = ROADLAMP_KIND; KINDS.roadfield = ROADFIELD_KIND;   // THE MIDDLE OF THE ROAD (game/middle-road.js)
+bindRoad({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, color: () => heroKey(MISSION_COLOR), send: (g, at) => queueGroup(g, { at }) });
+KINDS.shipsroad = ROADSIDE_KIND; KINDS.shipsgate = GATEHOLD_KIND; KINDS.shipsfall = FALL_KIND;   // THE BLACK SHIPS (game/black-ships.js)
+bindShips({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, color: () => heroKey(MISSION_COLOR), send: (g, at) => queueGroup(g, { at }) });
 KINDS.staytrials = TRIALS_KIND; KINDS.staylamp = STAY_KIND;   // WHOEVER STAYS (game/whoever-stays.js)
 bindStays({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, color: () => heroKey(MISSION_COLOR) });
 bindThirtieth({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, color: () => heroKey(MISSION_COLOR), send: (g, at) => queueGroup(g, { at }) });
@@ -1328,9 +1340,9 @@ function liftOff(){
 function dropShipSolid(){
   const sh = shared.refugeShip;
   if (!sh) return;
-  let gone = false;
-  for (const s of sh.solids){ const i = solids.indexOf(s); if (i >= 0){ solids.splice(i, 1); gone = true; } }
-  if (gone) buildNav();
+  const gone = sh.solids.filter(s => solids.includes(s));
+  for (const s of gone) solids.splice(solids.indexOf(s), 1);
+  patchSolids(gone);
 }
 function shipGone(){ if (shared.refugeShip){ dropShipSolid(); shared.refugeShip.group.visible = false; } }
 
@@ -1972,6 +1984,9 @@ function nextSpot(o){
     case 'tovehunt': return toveSpot();
     case 'keeperhands': return keeperSpot();
     case 'staytrials': case 'staylamp': return staysSpot();
+    case 'nightmarks': return nightsSpot();
+    case 'roadfire': case 'roadlamp': case 'roadfield': return roadSpot();
+    case 'shipsroad': case 'shipsgate': case 'shipsfall': return shipsSpot();
     case 'sitwith': case 'guardhim': case 'farmdoor': case 'farmwall': return thirtiethSpot();
     case 'nightcells': case 'nightcrane': case 'nightdoor': return vaelsNightSpot();
     case 'counthide': case 'countround': case 'countcall': return countSpot();
@@ -2048,7 +2063,7 @@ function missionComplete(){
 /* called every frame from the main loop while playing (dt is 0 while paused) */
 export function updateMission(dt){
   if (!M.on) return;
-  if (!G.mission){ clearMission(); return; }   // left the mission (main menu, another mode)
+  if (!G.mission){ readyAllies([]); clearMission(); return; }   // left the mission (main menu, another mode)
   if (M.guest){ updateMissionGuest(dt); return; }
   bannerTap.fn = hooks.mbanner;   // co-op: what this banner says, the guest's screen says too
   try { updateMissionHost(dt); } finally { bannerTap.fn = null; }
@@ -2080,7 +2095,7 @@ function updateMissionHost(dt){
   updateFinding(dt, M.def, M.i, M.s, !!M.o, false);
   updateSnatch(dt, false);
   updateTrooperStory(dt, M.def, M.i, !!M.o, false);
-  updateLamp(dt, M.def); updateQuietShip(dt, M.def, M.i); updateOtherDoor(dt, M.def, M.i); updateAshRoad(dt, M.def, M.i); updateSeven(dt, M.def, M.i); updateWardensClerk(dt, M.def, M.i); updateTove(dt, M.def, M.i); updateQuietHouse(dt, M.def, M.i); updateKeeper(dt, M.def, M.i); updateCount(dt, M.def, M.i); updateVaelsNight(dt, M.def, M.i); updateThirtieth(dt, M.def, M.i); updateStays(dt, M.def, M.i); updateAfterYou(dt, M.def, M.i); updateOpenDoor(dt, M.def, M.i); updateFerry(dt, M.def, M.i);
+  updateLamp(dt, M.def); updateQuietShip(dt, M.def, M.i); updateOtherDoor(dt, M.def, M.i); updateAshRoad(dt, M.def, M.i); updateSeven(dt, M.def, M.i); updateWardensClerk(dt, M.def, M.i); updateTove(dt, M.def, M.i); updateQuietHouse(dt, M.def, M.i); updateKeeper(dt, M.def, M.i); updateCount(dt, M.def, M.i); updateVaelsNight(dt, M.def, M.i); updateThirtieth(dt, M.def, M.i); updateStays(dt, M.def, M.i); updateShips(dt, M.def, M.i); updateNights(dt, M.def, M.i); updateRoad(dt, M.def, M.i); updateAfterYou(dt, M.def, M.i); updateOpenDoor(dt, M.def, M.i); updateFerry(dt, M.def, M.i);
   updateWarship(dt, M.def, M.i, M.s, !!M.o); updateKnighting(dt, M.def, M.i, false);
   updateReturns(dt, M.def, M.i, !!M.o, false);   // (a choice from an earlier chapter: game/returns.js)
   updateTrail(dt, false);   // (it goes on after the last objective: what he left there is for the quiet: game/aftermath.js)
@@ -2144,7 +2159,7 @@ export function skipObjective(){
   else if (M.o.kind === 'walker'){ walkerSkip(); completeObjective(); }   // it lies where it stood, a wreck
   else if (M.o.kind === 'lastship'){ clearInHand(); completeObjective(); }
   else if (skipTrooperStory(M.o.kind)) completeObjective();
-  else if (skipLamp(M.o.kind) || skipQuietShip(M.o.kind) || skipOtherDoor(M.o.kind) || skipAshRoad(M.o.kind) || skipSeven(M.o.kind) || skipWardensClerk(M.o.kind) || skipTove(M.o.kind) || skipQuietHouse(M.o.kind) || skipKeeper(M.o.kind) || skipCount(M.o.kind) || skipVaelsNight(M.o.kind) || skipThirtieth(M.o.kind) || skipStays(M.o.kind) || skipAfterYou(M.o.kind) || skipOpenDoor(M.o.kind) || skipFerry(M.o.kind)) completeObjective();
+  else if (skipLamp(M.o.kind) || skipQuietShip(M.o.kind) || skipOtherDoor(M.o.kind) || skipAshRoad(M.o.kind) || skipSeven(M.o.kind) || skipWardensClerk(M.o.kind) || skipTove(M.o.kind) || skipQuietHouse(M.o.kind) || skipKeeper(M.o.kind) || skipCount(M.o.kind) || skipVaelsNight(M.o.kind) || skipThirtieth(M.o.kind) || skipStays(M.o.kind) || skipShips(M.o.kind) || skipNights(M.o.kind) || skipRoad(M.o.kind) || skipAfterYou(M.o.kind) || skipOpenDoor(M.o.kind) || skipFerry(M.o.kind)) completeObjective();
   else if (skipWarship(M.o.kind) || skipTrial(M.o.kind)) completeObjective();
   else if (M.o.kind === 'snatch'){ clearSnatch(); clearFinding(); completeObjective(); }   // (it has gone, and him with it)
   else completeObjective();
@@ -2288,7 +2303,7 @@ export function coopMissionSync(ms){
     endTwist(true);
     endInfiltrate();
     clearWalker();
-    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting(); clearLamp(); clearQuietShip(); clearOtherDoor(); clearAshRoad(); clearSeven(); clearWardensClerk(); clearTove(); clearQuietHouse(); clearKeeper(); clearCount(); clearVaelsNight(); clearThirtieth(); clearStays(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
+    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearOpenDoor(); clearFerry(); clearWarship(); clearKnighting(); clearLamp(); clearQuietShip(); clearOtherDoor(); clearAshRoad(); clearSeven(); clearWardensClerk(); clearTove(); clearQuietHouse(); clearKeeper(); clearCount(); clearVaelsNight(); clearThirtieth(); clearStays(); clearShips(); clearNights(); clearRoad(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
   }
   if (ms.i !== M.i){
     const handed = M.i >= 0 && ms.i === M.i + 1;

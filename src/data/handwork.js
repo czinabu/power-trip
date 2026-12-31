@@ -31,6 +31,7 @@ export const HAND_WORDS = {
   fuelfeed: { jedi: 'OPEN THE FEED', mando: 'OPEN THE FEED', trooper: 'OPEN THE FEED' },   // (her engines: data/jakku-quests.js)
   charge: { jedi: 'SET THE CHARGE', mando: 'SET THE CHARGE', trooper: 'SET THE CHARGE' },
   fix: { jedi: 'FREE IT', mando: 'FIX IT', trooper: 'FIX IT' },
+  rmshutter: { jedi: 'LIFT THE SHUTTER', mando: 'LIFT THE SHUTTER', trooper: 'LIFT THE SHUTTER' }, rmcut: { jedi: 'CUT ALONG THE CHALK', mando: 'CUT ALONG THE CHALK', trooper: 'CUT ALONG THE CHALK' }, rmwheel: { jedi: 'WIND IT OPEN', mando: 'WIND IT OPEN', trooper: 'WIND IT OPEN' },   // (her ship: game/remainder.js)
   up: { jedi: 'GET HIM UP', mando: 'GET HIM UP', trooper: 'GET HIM UP' },
   lift: { jedi: 'LIFT WITH THEM', mando: 'TAKE THE WEIGHT', trooper: 'TAKE THE WEIGHT' },
   promise: { jedi: 'SHAKE ON IT', mando: 'SHAKE ON IT', trooper: 'SHAKE ON IT' },   // (meeting Tavi: data/tavi-meet.js, data/quiet.js)
@@ -132,6 +133,9 @@ export const HAND_WORDS = {
   leaveblade: { jedi: 'LEAVE YOUR BLADE' }, fillbowl: { jedi: 'FILL THE BOWL' }, setbowl: { jedi: 'SET IT DOWN' }, sitwithus: { jedi: 'SIT WITH THEM' }, openshutter: { jedi: 'OPEN THE SHUTTERS' },   // (the Quiet House: data/quiet-house.js)
   lowerblade: { jedi: 'LOWER YOUR BLADE' }, pushwith: { jedi: 'PUSH WITH THEM' },   // (the Keeper: data/keeper.js)
   takethree: { jedi: 'TAKE THEM WITH YOU' }, hidethree: { jedi: 'HIDE THEM HERE' }, takecups: { jedi: 'TAKE THE CUPS' }, takeshoes: { jedi: 'TAKE THE SHOES' }, hushthem: { jedi: 'GET THEM BACK IN' }, hermask: { jedi: 'PUT ON HER MASK' }, bynames: { jedi: 'CALL THEIR NAMES' }, throughbars: { jedi: 'SPEAK THROUGH THE BARS' }, weakenlock: { jedi: 'WEAKEN THE LOCK' }, holdcrane: { jedi: 'HOLD IT UP' }, fillcup: { jedi: 'FILL A CUP' }, givecup: { jedi: 'GIVE IT TO HIM' }, sitwith: { jedi: 'SIT DOWN' }, forcedoor: { jedi: 'OPEN THE DOOR' }, lookwall: { jedi: 'LOOK AT THE WALL' }, countmarks: { jedi: 'COUNT THEM' },   // (the Empire's Count: data/empires-count.js)
+  drawmarks: { jedi: 'DRAW THEM' },   // (Twenty-Seven Nights: data/twenty-seven.js)
+  saynow: { jedi: 'NOW' }, tearplate: { jedi: 'TEAR UP A PLATE' }, bladeout: { jedi: 'PUT YOUR BLADE OUT' },   // (The Middle of the Road: data/middle-road.js)
+  sinkstone: { jedi: 'SINK THE STONE' }, pullship: { jedi: 'PULL' }, holdstill: { jedi: 'HOLD STILL' },   // (The Black Ships: data/black-ships.js)
   stonehelp: { jedi: 'LIFT SOME OF IT' }, nodnow: { jedi: 'NOD' }, nomarks: { jedi: 'STOP RUA' },   // (Whoever Stays: data/whoever-stays.js)
   callblade: { jedi: 'CALL YOUR BLADE' }, knockhouse: { jedi: 'KNOCK' }, teargate: { jedi: 'TEAR IT OPEN' },
   bonehorn: { jedi: 'SOUND THE HORN', mando: 'SOUND THE HORN', trooper: 'SOUND THE HORN' },

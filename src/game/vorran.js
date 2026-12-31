@@ -26,7 +26,8 @@ import { CLOCK, CUT, DECK, FOLK, HER, LIFT, LIFTS, POST, POSTS, SIGHTS, YARDMEN,
 import { DRESS } from '../data/vorran-dress.js';
 import { AFTER, VORRAN_QUESTS } from '../data/vorran-quests.js';
 import { stepVorran } from '../world/zones/vorran-sets.js';
-import { castFigure, stepFigure } from './cast.js';
+import { stepFigure } from './cast.js';
+import { soon, placed } from './soon.js';
 import { launchNow, ridingIs, shiftOver, startLaunch, updateLaunch } from './vorran-launch.js';
 import { BODY, EXTRAS } from './zone-quests.js';
 import { startWatch } from './kheldar-watch.js';
@@ -121,7 +122,7 @@ function yardmen(){ const KNOTS = gone() ? MOVED : WORK;
     for (let q = 0; q < 40; q++){ const [cx, cz, y] = KNOTS[(i + (q >> 2)) % KNOTS.length], a = R() * 6.283, r = 1 + R() * 1.6, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r; if (Math.abs(groundAt(x, z, y + 0.6) - y) > 0.1 || segBlockedTall(cx, cz, x, z, y + 1) || out.some(p => Math.hypot(p.x - x, p.z - z) < 1.2 && Math.abs(p.y - y) < 3) || [...FOLK, ...sights()].some(m => Math.abs((m.y || 0) - y) < 3 && Math.hypot(m.at[0] - x, m.at[1] - z) < 2.4)) continue; out.push({ ...base, x, y, z, yaw: Math.atan2(cx - x, cz - z) }); break; } }
   return out;
 }
-const man = (m) => { const F = castFigure(m.who, DRESS[m.id], { scene: true, empty: true }); F.g.position.set(m.at[0], m.y, m.at[1]); F.g.rotation.y = m.face; K.root.add(F.g); return F; };
+const man = (m) => placed(m.who, DRESS[m.id], K.root, m.at[0], m.y, m.at[1], m.face);
 
 export function startVorran(key){
   K.on = false; K.root = null; K.men = []; K.rows = []; WARDENS.stop(); startLaunch(false); if (key !== KEY) return; startWatch(true, YARD);
@@ -134,14 +135,14 @@ export function startVorran(key){
 /* once a frame (game/zone.js) */
 export function updateVorran(dt){
   if (!K.on || shared.arenaLevel !== K.level || !(dt > 0)) return; K.t += dt; CLOCK.t += dt; stepVorran(CLOCK.t); lifts(); strays(dt, !!K.lift); if (!G.coopGuest) WARDENS.update(dt); updateLaunch(dt);
-  const me = playerPos(); let built = false; if ((K.fear = (K.fear || 0) - dt) <= 0){ K.fear = 0.5; const loud = enemies.filter(e => !e.dead && !unaware(e)).map(e => e.group.position); for (const r of K.rows) for (const p of r.at) p.scared = loud.some(g => Math.hypot(g.x - p.x, g.z - p.z) < 13 && Math.abs(g.y - p.y) < 5); }
+  const me = playerPos(); if ((K.fear = (K.fear || 0) - dt) <= 0){ K.fear = 0.5; const loud = enemies.filter(e => !e.dead && !unaware(e)).map(e => e.group.position); for (const r of K.rows) for (const p of r.at) p.scared = loud.some(g => Math.hypot(g.x - p.x, g.z - p.z) < 13 && Math.abs(g.y - p.y) < 5); }
   for (const r of K.rows){ r.C.step(dt); r.at.forEach((p, i) => { if (idle(p)){ r.C.set(i, p.x, -90, p.z, 0, 'stand', 0, p.size); return; }
     if (p.w){ const T = p.l / 1.35, u = ((K.t / T + p.s * 2) % 2 + 2) % 2, back = u > 1, q = back ? 2 - u : u, [a, b] = p.w; p.x = a[0] + (b[0] - a[0]) * q; p.z = a[1] + (b[1] - a[1]) * q; const yaw = Math.atan2(b[0] - a[0], b[1] - a[1]) + (back ? Math.PI : 0); r.C.set(i, p.x, 0, p.z, yaw, 'walk', K.t * 1.35 / r.C.look.strides.walk + p.k, p.size); return; }
     const c = (K.t * 0.06 + p.k) % 1, d = Math.hypot(me.x - p.x, me.z - p.z); let yaw = p.yaw; if (d < 4 && Math.abs(me.y - p.y) < 3) yaw = Math.atan2(me.x - p.x, me.z - p.z); p.now ??= yaw; p.now += Math.atan2(Math.sin(yaw - p.now), Math.cos(yaw - p.now)) * Math.min(1, dt * 4);
     r.C.set(i, p.x, p.y, p.z, p.now, p.scared ? 'cower' : c < 0.35 ? 'talk' : c < 0.7 ? 'stand' : 'look', K.t * 0.7 + p.k, p.size); }); r.C.flush(); }
   for (const m of K.men){
     const d = Math.hypot(m.at[0] - me.x, m.at[1] - me.z) + Math.max(0, Math.abs(m.y - me.y) - 14);
-    if (!m.F){ if (d > NEAR || built) continue; built = true; m.F = man(m); }
+    if (!soon(m, man, d, NEAR)) continue;
     m.F.g.visible = d < NEAR + 8; if (!m.F.g.visible) continue;
     m.talkT = Math.max(0, m.talkT - dt); m.F.talk = m.talkT > 0 || commsSpeaker() === m.who;
     m.F.look = (d < TURN && Math.abs(me.y - m.y) < 4) || m.talkT > 0 ? { x: me.x, z: me.z } : { x: m.at[0] + Math.sin(m.face) * 4, z: m.at[1] + Math.cos(m.face) * 4 }; if (d < 30) stepFigure(m.F, dt);

@@ -882,6 +882,41 @@ Three jobs, any two of which open the ending, and the third changes it. The host
 
 `npm run smoke:jakku-light` plays all of it (`ONLY=sail`, `ONLY=no-bombs`), and `npm run smoke:coop-jakku-light` with two.
 
+## The war, and who is counting it (`data/marrow.js`, `game/war.js`, `game/marrow.js`, `ui/war-file.js`)
+
+Eight open worlds can be taken from the Empire (Orvane, Kesh, Khel Dar, Thane, Tessaril, Vell, Vorran, Jakku), each with an ending the Empire is glad to believe. Auditor Marrow is not. Nothing here
+is counted for the player, there is no bar to fill, and nothing she does touches a hero's powers, weapons or health.
+
+- **One war for every hero in a save.** `warRecord()` in `game/profile.js` holds each world's `quests` and `deeds`, and every hero's `zoneMemo(...)` for those worlds points at the same two objects. Stones and places
+  found stay each hero's own, and so do the `moment` quests, which are a choice for the hero who is asked. A save from before this is gathered the first time it is read.
+- **How you win.** `warBlow` puts each man a hero beats on such a world in one column: near, far, power (the Force, a blast), above, quiet (dead within `WAR_TUNE.hush` of the first blow, before he had seen anybody), and `away` for a
+  patrol nobody stopped for. `game/war-watch.js` is where the fights call it from; it imports nothing. Freeing a world writes a page (`file`) with the column that weighs most, never the same as the last one, and starts again.
+- **One change** is then in force on every world that is held and not begun (`orders`). A world you have started on keeps what it had. `DOES` in `game/war.js` is what each does to a patrol, and `HABITS` in the data what the map says it does:
+  **keep the two true to each other**, and give each one a way it shuts and a way it opens. Patrols (`zone-fights.js`), rounds (`kheldar-watch.js`), crews indoors (`posts.js`) and riders (`underRiders`) ask `ordersFor()`; what a job sends does not.
+- **You are told before you land**: on the galaxy map, at the helm, on the hub's list of open zones, and by a banner a few seconds after landing.
+- **Her visit** plays as a hero goes home alone by the gate's waystone, once a world: `leaving(go)` in `game/marrow.js`. It is a film scene with its own people (`playScene(..., { actors, bare })`, and `eyes` on each says where they look),
+  a few steps in front of where you land. `STAGE` moves it, if a world's landing is ever built over. In a party it waits for another time.
+- **THE WAY IT WAS** (`playAgain`) gives one hero a free world's story over again on a record of their own. The war keeps it free, she writes nothing, and its ending puts the hero back in the world as it is.
+- **Co-op**: the war being played is the host's. The host's snapshot carries `zoneWord` (what is done there, and her change), and a guest's `zoneMemo` reads that until they leave (`visitZone`). What the two of them do is also written into the guest's own war.
+
+To add a world: a row in `WAR` with its ending quest, somebody who lives there and what is said. `npm run smoke:war` (`HEROES=`, `ONLY=save,count,change,visit,map`) and `npm run smoke:coop-war`.
+
+## The last page (`data/remainder.js`, `game/remainder.js`, `world/zones/remainder-*.js`)
+
+The end of the war: Auditor Marrow's own ship, the Remainder, out in deep space on the galaxy map once `NEED` (four) worlds are free. It is built as an open zone with one quest in it that is a `mission`
+(`game/zone-quests.js`): nobody asks for it, it begins as you land, and it can be played again. She is never fought.
+
+- **Whoever you set free is there** (`GIFTS`), two worlds to each of four doors: the dock, the shutter, the hall, the guard. What each of them has done is a real change to how that door is played, and **every door can be done
+  with nobody**. The map's card says who is waiting where, before you go. To change a gift, change its line on the card with it.
+- **The hall of files** is eight stacks on rails, a world each. `gapOf(i)` is the only truth about where a way through is: what you walk on (`carriageSolids`), what is drawn, the droids who push and the marker all ask it. The clock (`CLOCK`)
+  goes with the watch's, so both screens of a party agree. Nothing here can crush you: a gap takes whoever is in it along, a stack carries whoever is on top, and none closes past `OUT.prop` with somebody inside.
+- **Two ways out.** Burn the file, and the fire comes up behind the *last* of you (never nearer than `OUT.near`), putting the stacks over one by one. Carry it, and the stacks shut from her room toward the dock; one is held open for you
+  if anybody came, and a wheel winds a shut one open, so being slow costs time and never the mission.
+- **It ends** (`warEnds`). No more changes, no more visits; what you freed stays free. The choice is kept in the war (`end: { how, by }`), and playing it again can change it.
+- **Co-op**: the host's war says who is there, the host is asked at the desk, and `lpg`, `lpgw` and `lpgf` carry the rest. A guest keeps the ending if four worlds are free in their own save.
+
+`npm run smoke:remainder` (`HEROES=`; each hero has other people to help and another way out) and `npm run smoke:coop-remainder` (`HOW=burn|carry`).
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

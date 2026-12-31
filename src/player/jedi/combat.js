@@ -41,7 +41,9 @@ import { earnSwing } from './earn.js';
 import { momentumStrike } from '../parkour.js';
 import { FORCE_FOES } from '../../data/force-foes.js';
 import { MOVE } from '../../data/movement.js';
-import { pickCut, cutInput } from './cutaim.js';
+import { pickCut, cutInput, anglePattern } from './cutaim.js';
+import { splitPlan, splitting } from './two-blades.js';
+import { SPLIT_GUARD } from '../../data/two-blades.js';
 import { CUT_ANGLE } from '../../data/stances.js';
 import { disarmBlade } from '../../enemies/disarm.js';
 import { OVERFLIP } from './overflip.js';
@@ -74,8 +76,12 @@ export function tryAttack(flow = false, input = null){
     if (G.gt - (player.lastWinded || -9) > 0.5){ player.lastWinded = G.gt; floater(playerPos(), 'NO BLADE', '#bfe8ff'); sfx(220, 0.06, 'sine', 0.04, 160); }
     return;
   }
-  if (G.mode !== 'play' || player.blockHeld || player.judgeT > 0 || player.mendT > 0 || player.mantle || player.hang) return;
+  if (G.mode !== 'play' || player.judgeT > 0 || player.mendT > 0 || player.mantle || player.hang) return;
+  // (behind a held guard only Jar'Kai cuts, with one saber, and only among several: jedi/two-blades.js)
+  const split = player.blockHeld && !splitting() ? splitPlan() : null;
+  if (player.blockHeld && !split && !splitting()) return;
   input = input || cutInput();
+  if (split && input.s) input = { ...input, s: false };   // (stepping back from them is no back strike)
   // a press while the blade is held up for a moment (the tail of a roll, a finisher's recovery, reeling from a blow) isn't
   // thrown away: it waits, and the cut leaves as the hold ends if that is soon (player/update.js, data/movement.js MOVE.buffer)
   // (so does one while a caught blow holds: the riposte leaves the crossed blades as they part, not before they are seen to meet)
@@ -109,12 +115,12 @@ export function tryAttack(flow = false, input = null){
     return;
   }
   // a foe reeling with its guard broken, in reach in front of you: this attack is the form's FINISHER (jedi/finisher.js)
-  if (tryFinisher(null, input)) return;
+  if (!split && tryFinisher(null, input)) return;
   // a press just after a clean swing ended is still on the beat (FLOW.late; player/animation.js marks the swing's end)
   if (!flow && !isGunner() && G.gt - (player.flowEnd ?? -9) < FLOW.late) flow = true;
   player.flowEnd = -9;
   const st = stance();
-  const step = (G.gt - player.lastAtkEnd < 0.9 * (st.comboGap || 1)) ? (player.comboStep + 1) % 3 : 0;
+  const step = (G.gt - player.lastAtkEnd < 0.9 * (st.comboGap || 1)) ? (player.comboStep + 1) % (split ? 2 : 3) : 0;
   // both the Jedi saber and the Mando DARKSABER spend stamina per swing (medium-high for the heavy darksaber)
   if (!isGunner() || player.weapon === 'darksaber'){
     let cost = (player.riposteT > 0 && freeRiposte()) ? 0 : st.stamina * (step === 2 ? 1.4 : 1);   // UNLEASHED: the riposte is free
@@ -122,6 +128,7 @@ export function tryAttack(flow = false, input = null){
     // ATARU'S EXHAUSTION (lore): each cut in an unbroken run costs more than the last, so it wins in bursts or not at all
     const SR = !isGunner() && st.strain, run = SR && G.gt - (player.lastAtkEnd ?? -9) < SR.gap ? (player.strainRun || 0) + 1 : 0;
     if (SR) cost *= 1 + SR.per * Math.min(run, SR.max);
+    if (split) cost *= SPLIT_GUARD.cost;
     const fs = !isGunner() && st.forceSwing && cost > 0 ? st.forceSwing : 0;
     if (fs && player.force < fs) cost *= 2;
     if (player.stam < cost){
@@ -141,7 +148,7 @@ export function tryAttack(flow = false, input = null){
   const PF = perfect ? (PERFECT.forms[isGunner() ? 'darksaber' : st.form] || {}) : null;
   // a cut out of a SLIDE ends the skid in a low sweep (parkour.js); any cut struck out of a parkour move carries its momentum
   if (player.slideT > 0){ player.slideT = 0; if (!isGunner()) player.flip = null; }
-  const mom = momentumStrike();
+  const mom = split ? null : momentumStrike();
   // slightly longer arcs read as deliberate sword strokes rather than a twitchy flurry
   // JUYO's fury quickens the blade as well as sharpening it (STANCES.juyo furySpeed: at full fury, cuts take that much less time)
   const quick = !isGunner() && st.furySpeed ? 1 - st.furySpeed * (player.fury || 0) : 1;
@@ -150,11 +157,13 @@ export function tryAttack(flow = false, input = null){
   player.atkT = dur;
   // Jedi Academy style: the movement key picks the cut's direction, where you aim picks its height (cutaim.js)
   const cut = pickCut(step, true, input);
+  // (one saber held out, no way asked for: the other cuts out and away from it, so the arms open and never cross)
+  if (split && cut.dir === 'neutral'){ const a = SPLIT_GUARD.cuts[step % SPLIT_GUARD.cuts.length]; cut.pat = anglePattern(split.hand === 'off' ? (540 - a) % 360 : a, cut.h); }
   const dirKey = cut.dir;
   let pat = cut.pat;
   // RIPOSTE — the strike that follows a parry is a DECISIVE committed forward counter (overrides the chosen cut),
   // not just a normal swing that happens to hit harder. It reads as a clear, distinct answer.
-  const ripNow = player.riposteT > 0;
+  const ripNow = player.riposteT > 0 && !split;
   // (after a duellist's parried strike it cuts back in on the line that strike left open: jedi/guardline.js)
   const ripPat = ripNow && player.ripLine ? ripostePattern(player.ripLine) : null;
   if (ripNow) pat = ripPat || SWING_PATTERNS.forward;
@@ -175,22 +184,23 @@ export function tryAttack(flow = false, input = null){
   player.lastCut = ang != null ? { ang, at: G.gt } : null;
   const cutDur = flowCut ? dur * FL.speed : dur;
   player.atkT = cutDur;
-  player.swing = { t: 0, at: G.gt, applied: false, step, dur: cutDur, flowCut, pat, dir: dirKey, h: cut.h, cutPitch: input.pitch ?? G.pitch, flick: !!cut.flick, back: backStrike, riposte: ripNow, ripLine: !!ripPat, cancelRip, fluid, stomp, flow, mom, perfect, pf: PF, air: !player.grounded };   // (air: data/poses.js SWING_STYLE hands)
+  player.swing = { t: 0, at: G.gt, applied: false, step, dur: cutDur, flowCut, pat, dir: dirKey, h: cut.h, cutPitch: input.pitch ?? G.pitch, flick: !!cut.flick, back: backStrike, riposte: ripNow, ripLine: !!ripPat, cancelRip, fluid, stomp, flow, mom, perfect, pf: PF, split, air: !player.grounded };   // (air: data/poses.js SWING_STYLE hands)
   player.deflectAnim = null;   // a cut takes the blade over from any catch in progress
   if (G.duel && duelHooks.swingStart) duelHooks.swingStart(player.swing);   // DUEL MODE: the other fighter hears of it now (net/pvp.js)
   player.feintUntil = 0;   // (the opening a feint made is spent on this cut: LMB behind the guard is the saber throw again)
   // (Juyo's forward rhythm link is the Onslaught's zig-zag, not a spin)
   const zigNow = !isGunner() && !!st.zigzag && dirKey === 'forward' && flow && !ripNow && !mom && player.grounded;
-  const spin = zigNow ? null : pickSpin(st.form, step, cut.flick ? 'neutral' : dirKey, {   // (an aimed flick cut stays square: no strafe spin)
+  const spin = zigNow || split ? null : pickSpin(st.form, step, cut.flick ? 'neutral' : dirKey, {   // (an aimed flick cut stays square: no strafe spin)
     ripNow, backStrike, mom, flow, st, held: committedPress(input) || (holding(input) && heldDuration(input) >= FLOW.spinHold) });
   if (spin){
     player.stam -= spin.stam * st.stamina; player._spinT = G.gt; player.swing.spin = spin; player.swing.dur *= spin.dur; player.atkT = player.swing.dur;
     if (spin.label){ floater(playerPos(), spin.label, '#9cc4ff', 'move'); tutEvent('sarlacc'); } }
   // LIGHT OR HEAVY (jedi/weight.js): a tap is a light cut, a hold draws back into a heavy. A riposte, a momentum strike,
   // a spin or a cut in the air keeps its own weight.
-  armWeight(player.swing, !ripNow && !mom && !spin && player.grounded, input);
+  armWeight(player.swing, !split && !ripNow && !mom && !spin && player.grounded, input);
   // cinematic lunge toward nearest target in view — STRONG's finisher lunges harder; a RIPOSTE drives in hardest
-  let lunge = ripNow ? 2.0 : ((step === 2 && st.finisherLunge) ? st.finisherLunge : st.lunge) * (pat.lunge || 1) * (PF && PF.lunge || 1);
+  let lunge = ripNow ? 2.0 : ((step === 2 && st.finisherLunge) ? st.finisherLunge : st.lunge) * (pat.lunge || 1) * (PF && PF.lunge || 1) * (split ? SPLIT_GUARD.lunge : 1);
+  if (split) tutEvent('splitCut');
   // HAWK-BAT SWOOP (Ataru): a cut out of a Force dash springs off the ground and drives in twice as far
   // POLE VAULT (the saber staff): a cut out of a roll or a Force dash plants the far end and vaults in, the body pitched
   // over the staff, and lands feet first on the foe: it is floored (applySwingDamage) and the cut follows it down
@@ -227,7 +237,7 @@ export function tryAttack(flow = false, input = null){
   // SABER ASSIST (jedi/saberassist.js, Settings): the foe nearest the crosshair is the one this cut is for. The body
   // turns a little toward it (animation.js poseBody) and the lunge closes on it. Off, or nobody near the crosshair: the
   // lunge takes the nearest foe ahead, as it always did. A back strike never turns.
-  const aimed = backStrike ? null : assistTarget(comboRange(st) + (mom === 'thrust' ? MOBILITY.forms.makashi.dodge.reach : 0));
+  const aimed = backStrike ? null : split ? split.target : assistTarget(comboRange(st) + (mom === 'thrust' ? MOBILITY.forms.makashi.dodge.reach : 0));
   if (aimed) player.swing.assist = aimed;
   const tgt = backStrike ? nearestEnemyInCone(CFG.player.comboRange, -0.35, true)
                          : aimed || nearestEnemyInCone(comboRange(st) + (mom === 'thrust' ? MOBILITY.forms.makashi.dodge.reach : 0), 0.6);
@@ -400,7 +410,7 @@ export function applySwingDamage(step, only){
   // a FINISHER beat strikes the foe it is finishing itself, once, at the strike point (jedi/finisher.js)
   const finFoe = sw0 && sw0.fin ? sw0.fin.e : null;
   if (sw0 && sw0.finBeat && fxPass) finisherStrike(sw0);
-  let dmg = CFG.player.comboDamage[step] * st.dmg * player.up.dmg * focusDmgMul() * furyMul() * pathCut(sw0);   // FORCE FOCUS ramps saber damage; Form VII's FURY too
+  let dmg = CFG.player.comboDamage[step] * st.dmg * player.up.dmg * focusDmgMul() * furyMul() * pathCut(sw0) * (sw0 && sw0.split ? SPLIT_GUARD.dmg : 1);   // FORCE FOCUS ramps saber damage; Form VII's FURY too
   const finisher = step === 2;
   let knock = (finisher ? 15 : 6) * st.knock * player.up.knock;
   dmg *= cutMul(sw0, 'dmg'); knock *= cutMul(sw0, 'knock');   // a light or a heavy cut (jedi/weight.js)
@@ -630,7 +640,7 @@ export function applyOffBladeHit(only){
   const st = stance(), sw0 = player.swing;
   if (!sw0 || !only || !only.length || !st.offDmg) return;
   const step = sw0.step || 0, finisher = step === 2;
-  const dmg = CFG.player.comboDamage[step] * st.dmg * player.up.dmg * focusDmgMul() * furyMul() * st.offDmg * (player.offSaber ? player.offSaber.kind.dmg : 1) * cutMul(sw0, 'dmg');
+  const dmg = CFG.player.comboDamage[step] * st.dmg * player.up.dmg * focusDmgMul() * furyMul() * (sw0.split ? SPLIT_GUARD.dmg : st.offDmg) * (player.offSaber ? player.offSaber.kind.dmg : 1) * cutMul(sw0, 'dmg');
   const knock = (finisher ? 10 : 4) * st.knock * player.up.knock * cutMul(sw0, 'knock');
   const f = fwd(), line = cutLine(sw0) || 'H';
   const finFoe = sw0.fin ? sw0.fin.e : null;

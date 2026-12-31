@@ -12,6 +12,7 @@ import { showBanner } from '../../ui/banners.js';
 import { meetAlly } from '../codex.js';
 import { CIV } from '../civilians.js';
 import { makeGuardian, stepGuardian, dropGuardian, guardianWire } from '../../allies/guardian.js';
+import { GUARDIANS } from '../../data/hero-allies.js';
 
 function along(P, f){
   let len = 0; const seg = [];
@@ -24,6 +25,7 @@ function along(P, f){
   return [P[0][0], P[0][1], 0];
 }
 export default {
+  cast: tw => [GUARDIANS[tw.who || 'MASTER VAEL']],   // (made with the map: allies/hero-ally.js readyAllies)
   begin(){ TW.s = { A: null, said: false, x: null, z: null, net: null }; },
   update(tw, dt, ctx){
     // a line walking the whole way (game/mission.js): he comes out behind the last of them, so he's in the line you guard

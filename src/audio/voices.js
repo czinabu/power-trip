@@ -10,7 +10,7 @@
 
 import { AE, play, tooSoon, focus, duck } from './engine.js';
 import { bank } from './bank.js';
-import { VOICE_SR, speak } from './throat.js';
+import { VOICE_SR } from './throat.js';
 import { engine } from './sky.js';
 import { G, enemies, player, shared } from '../state.js';
 import { rand, clamp } from '../utils.js';
@@ -31,7 +31,7 @@ const SAY = {
   roar:   { g: 0.31, keep: 2 },
   fall:   { g: 0.34, keep: 1 },
 };
-const B = bank((V, L) => speak(V, L), VOICE_SR, (V, L, keep) => keep);
+const B = bank('voice', VOICE_SR, (V, L, keep) => keep);
 
 /* ---------- whose voice is it ---------- */
 const known = new Map();   // id → { id, V, lines }
@@ -58,12 +58,12 @@ function mind(who, name){
 
 /* ---------- saying it ---------- */
 const now = () => shared.AC.currentTime;
-/* one voice says one line, at pos. o: { must (write it on the spot if it isn't ready), k (loudness), rate, L (a line of its own, with a key) }.
+/* one voice says one line, at pos. o: { must (worth writing now, and a moment late, if it isn't ready), k (loudness), rate, L (a line of its own, with a key) }.
    False if it had to be let go */
 function utter(v, k, pos, o = {}){
-  const S = SAY[k], buf = B.take(v.id + ' ' + (o.key || k), [v.V, o.L || line(v, k), S.keep], !o.must);
-  if (buf) play({ buf, pos, g: S.g * (o.k || 1), rate: o.rate || 1, jit: 0.015, pri: k === 'chat' || k === 'strike' ? 0 : 1, verb: 0.08, reach: 13 });
-  return !!buf;
+  const S = SAY[k];
+  return B.play(v.id + ' ' + (o.key || k), [v.V, o.L || line(v, k), S.keep],
+    { pos, g: S.g * (o.k || 1), rate: o.rate || 1, jit: 0.015, pri: k === 'chat' || k === 'strike' ? 0 : 1, verb: 0.08, reach: 13 }, !o.must, 0.4);
 }
 /* who: a foe, an escort or a bare figure (its group): if they're near enough, and nobody (they least of all) has just said the same */
 function say(who, k, o){
@@ -84,7 +84,7 @@ export function roar(pos, warn, who, last){
   who = who || standing(pos);
   const m = who ? mind(who) : { v: voice('heavy', () => bodyVoice('heavy')), rate: 1 }, k = last ? 'fall' : 'roar', V = m.v.V;
   const o = { pos: { x: pos.x, y: (pos.y || 0) + 2, z: pos.z }, bus: warn ? 'cue' : 'sfx', pri: 2, reach: 20 }, loud = warn ? 1.45 : 1;
-  play({ ...o, buf: B.take(m.v.id + ' ' + k, [V, line(m.v, k), SAY[k].keep]), g: SAY[k].g * loud, rate: m.rate, jit: 0.02, verb: 0.3 });
+  B.play(m.v.id + ' ' + k, [V, line(m.v, k), SAY[k].keep], { ...o, g: SAY[k].g * loud, rate: m.rate, jit: 0.02, verb: 0.3 }, false, 0.8);
   if (V.under){ const [f, f2, d, g] = V.under; play({ ...o, type: 'sine', f, f2, g: g * loud, a: 0.05, d: last ? d * 1.6 : d, panK: 0.3 }); }
   if (warn) focus(0.4, 0.4); else duck(0.25, 0.3);
   m.at = now() + 0.8; m.fell = last;
@@ -118,7 +118,7 @@ export function updateVoices(dt){
     const m = mind(e);
     if (m.hp === undefined){   // just arrived
       Object.assign(m, { hp: e.hp, state: e.state, dead: e.dead, fresh: true });
-      warm(e, ['spot', 'pain', 'die', 'yell', 'chat', ...(e.t && e.t.ranged ? [] : ['strike'])]);
+      warm(e, ['spot', 'pain', 'die', 'yell', 'chat', ...(e.t && e.t.ranged ? [] : ['strike']), ...(e === shared.boss || e.fin ? ['roar', 'fall'] : [])]);
       if (e.t && e.t.fly) engine(e.group, 'jetpack', { bus: 'sfx', power: () => e.t.fly && !e.dead && !FLOORED[e.state] ? 1 : 0 });   // (a jet trooper is heard hovering)
       continue;
     }

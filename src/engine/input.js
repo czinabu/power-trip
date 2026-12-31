@@ -63,6 +63,7 @@ import { reachOn, reachPress } from '../boss/order-reach.js';
 import { stagedOn, finishShotOn } from './killcam.js';
 import { cleanMouse, handMove } from './mouse-clean.js';
 import { noteMouse } from './view-log.js';
+import { splitPlan, splitting } from '../player/jedi/two-blades.js';
 
 // is a cut primed that should leave from behind a held guard (the mousedown below)?
 const answerReady = () => player.riposteT > 0 || G.gt < (player.feintUntil || 0)
@@ -141,6 +142,8 @@ document.addEventListener('mousedown', (e) => {
     // out of Ataru's flip over): LMB makes that cut even with RMB still held, instead of throwing the blade or doing
     // nothing. The guard comes back up after it if RMB is still down (player/jedi/guardline.js).
     else if (player.blockHeld && answerReady()){ player.blockHeld = false; player.guardBack = true; if (!airCut()) tryAttack(); }
+    // JAR'KAI among several: one saber cuts, the other stays on guard, and RMB with it (player/jedi/two-blades.js)
+    else if (player.blockHeld && (splitting() || splitPlan())) tryAttack();
     else if (player.blockHeld && G.unlocked.throw) saberThrow();
     else if (!airCut()) tryAttack();   // in the air with the blade out: the AERIAL CUT, a dash at the foe ahead (jedi/aerial.js)
   }

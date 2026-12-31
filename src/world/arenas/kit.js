@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { shared, pillars, solids } from '../../state.js';
 import { spot } from '../spots.js';
+import { paper } from '../../engine/paper.js';
 
 export function seeded(seed){ let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 >>> 0) % 100000) / 100000; }
 
@@ -71,8 +72,7 @@ export function arenaKit(){
   /* a STATION SIGN for the training grounds: a lit plate with a name on it, standing over (or flush against) the station
      it names, facing `ry`. Only a picture (the collision audit skips it): it hangs high or lies flat on a face. */
   const sign = (text, x, y, z, ry, o = {}) => {
-    const W = 512, H = 128, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const c = cv.getContext('2d'), ink = o.ink || '#ffe2a0', edge = o.edge || 'rgba(255,214,130,.85)';
+    const W = 512, H = 128, c = paper(W, H), ink = o.ink || '#ffe2a0', edge = o.edge || 'rgba(255,214,130,.85)';
     c.fillStyle = o.plate || 'rgba(8,16,28,.82)'; c.fillRect(0, 0, W, H);
     c.strokeStyle = edge; c.lineWidth = 6; c.strokeRect(9, 9, W - 18, H - 18);
     c.fillStyle = edge; for (const sx of [24, W - 24]) c.fillRect(sx - 4, H / 2 - 4, 8, 8);
@@ -83,7 +83,7 @@ export function arenaKit(){
     c.font = font();
     while (px > 24 && c.measureText(text).width > W - 84){ px -= 2; c.font = font(); }   // shrink a long name to fit the plate
     c.fillText(text, W / 2, H / 2 + 3);
-    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const tex = new THREE.CanvasTexture(c.canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const w = o.w || 3.2;
     const geo = new THREE.PlaneGeometry(w, w * H / W);
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, fog: o.fog ?? true }));

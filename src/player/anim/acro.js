@@ -259,6 +259,7 @@ export function acroTrunk(R, fl, p){
 /* He turns about his weight, and his weight goes along on the game's own arc (anim/turning.js): the body is hung from it, wherever
    his arms and legs have put it. From where it was as he set off to where a standing man has it, and home as the move ends. */
 const REST = 1.5, _w = new THREE.Vector3(), _m4 = new THREE.Matrix4();
+const TAKE = 0.2;   // s a move that takes over from another needs to have him at its own height (the other one had him higher up, or lower down)
 const give = () => (player._hipGive || 0) * 1.18;   // (what his knees take of a landing, and the height he runs at: that is seen, and not made up for)
 function aboutWeight(vis, R, fl, p, lift){
   const g = player.group, o = !fl._w && fl.from;
@@ -308,10 +309,10 @@ export function acroBody(dt, vis, R, fl, p, lowest){
   if (f && !f.q){ lay(M, fl, p0, 0); f.q = new THREE.Quaternion().setFromEuler(_e.set(f.x, f.y, f.z)); f.by = f.q.clone().multiply(_q.invert()); }
   lay(M, fl, p, dt); if (f && p < p0 + 0.2) _q.premultiply(_q2.identity().slerp(f.by, 1 - smooth((p - p0) / 0.2)));
   vis.quaternion.copy(_q);
-  _v.set(0, 1, 0).applyQuaternion(_q); const up = _v.y;
+  _v.set(0, 1, 0).applyQuaternion(_q); const up = fl.upright = _v.y;
   _v.set(0, 0, 1).applyQuaternion(_q); fl.ry = up > 0.3 ? Math.atan2(_v.x, _v.z) : 0;   // (the way he faces if it is cut short: settleYaw)
   acroTrunk(R, fl, p);
-  if (player.flip === fl) aboutWeight(vis, R, fl, p, g('lift'));
+  if (player.flip === fl) aboutWeight(vis, R, fl, p, fl.lifted = g('lift'));
   else { _v.set(0, PIV, 0).applyQuaternion(_q); vis.position.set(-_v.x, PIV - _v.y + g('lift'), -_v.z); }
   // onto the floor: his lower boot, or whatever is lowest, held on it
   // (jumped out of, he goes up from as low as the floor had him, and is let go of over a beat: gone with the first handbreadth he shot up out of his crouch in two frames)
@@ -330,6 +331,8 @@ export function acroBody(dt, vis, R, fl, p, lowest){
     vis.position.y -= low * foot;
   }
   if (hug > 0.001) vis.position.y -= lowest(R, vis) * hug;
+  // (one move taking over from another: he goes from as high as that one had him into this one's hold on the floor, he isn't put down on it in a frame)
+  if (f){ fl.since = (fl.since || 0) + dt; if (fl.since < TAKE) vis.position.y += (free - vis.position.y) * (1 - smooth(fl.since / TAKE)); }
   if (player.grounded) fl._held = free - vis.position.y + give(); else if (up0 < 1){ const D = player._dash; if (D && D.fl === fl) fl._held += D.low - (D.rose || 0); vis.position.y -= fl._held * (1 - up0); }   // (and what his boots took of it: anim/dash-feet.js)
   // the boots: flat where they stand, the toes pointed where they don't
   vis.updateWorldMatrix(true, true);

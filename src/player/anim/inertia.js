@@ -209,7 +209,7 @@ export function inertiaApply(dt){
       _q3.copy(_q).invert(); _q2.multiply(_q3);                             // the offset: carried-on pose × pose⁻¹
       if (_q2.w < 0){ _q2.x = -_q2.x; _q2.y = -_q2.y; _q2.z = -_q2.z; _q2.w = -_q2.w; }
       const ang = 2 * Math.acos(Math.min(1, _q2.w));
-      if (ang > INERTIA.min && ang < t.most){
+      if ((ang > INERTIA.min || t.ang > INERTIA.min) && ang < t.most){   // (a jump that lands right where the joint is seen ends the blend it was in: gone on with, that one would throw it off again)
         const s = Math.sqrt(Math.max(1e-12, 1 - _q2.w * _q2.w));
         t.axis.set(_q2.x / s, _q2.y / s, _q2.z / s); t.ang = ang; t.vel = 0; t.w = changed ? wNew : fine ? 4.75 / INERTIA.jerkTime : wNew;
       } else if (ang >= t.most){ t.ang = t.vel = 0; }
@@ -217,7 +217,7 @@ export function inertiaApply(dt){
         _v.copy(t.outP).sub(t.prevP).multiplyScalar(ratio).add(t.outP).sub(t.rawP);
         if (t.lag){ const L = t.lag; _v.x += L[0] - L[3] - (L[3] - L[6]) * ratio; _v.y += L[1] - L[4] - (L[4] - L[7]) * ratio; _v.z += L[2] - L[5] - (L[5] - L[8]) * ratio; }
         const d = _v.length();
-        if (d > INERTIA.minPos && d < INERTIA.mostPos){ t.off.copy(_v); t.offV.set(0, 0, 0); t.wp = wNew; }
+        if ((d > INERTIA.minPos || t.off.lengthSq() > INERTIA.minPos ** 2) && d < INERTIA.mostPos){ t.off.copy(_v); t.offV.set(0, 0, 0); t.wp = wNew; }
         else if (d >= INERTIA.mostPos){ t.off.set(0, 0, 0); t.offV.set(0, 0, 0); }
       }
     }

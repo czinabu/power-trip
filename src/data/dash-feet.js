@@ -15,6 +15,7 @@ export const DASH_FEET = {
   // the push: the heel rolls up over the toes, the leg goes long behind him, and only then does the foot leave
   heel: 1.05, long: 1.17, give: 0.05,           // how far the heel comes up · the longest a leg goes from the hip joint (its bones: 1.23) · how far the hips come down to keep the push a moment longer
   sink: 0.36, least: 0.7, down: 7, up: 2.6,     // the most the hips come down for a boot, and how low the hip joints may be for one, and how quickly down and up again (m/s)
+  rise: 5, fall: 3,                             // ...and never faster than this for anything else the keys do, but a leap they lift him into (m/s)
   land: { give: 0.07, per: 0.0035, time: 0.055 },    // his knees taking the weight: how far, how much more for every m/s, and when it is deepest (s)
   toes: [0.26, 0.42],                           // toes up going down on the heel, heel up going down on the ball
   go: 2.6,                                      // m/s of the stick's own speed: he is running on, not stopping

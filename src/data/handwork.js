@@ -125,6 +125,7 @@ export const HAND_WORDS = {
   bowls: { jedi: 'TAKE THE BOWLS', mando: 'TAKE THE BOWLS', trooper: 'TAKE THE BOWLS' },   // (Tessaril: data/tessaril-quests.js)
   wardenstamp: { jedi: 'TAKE THE STAMP', mando: 'TAKE THE STAMP', trooper: 'TAKE THE STAMP' },
   pinorder: { jedi: 'PIN UP THE ORDER', mando: 'PIN UP THE ORDER', trooper: 'PIN UP THE ORDER' },
+  cellbar: { jedi: 'TAKE THE BAR OFF', mando: 'TAKE THE BAR OFF', trooper: 'TAKE THE BAR OFF' },
   longbar: { jedi: 'PULL THE LONG BAR', mando: 'PULL THE LONG BAR', trooper: 'PULL THE LONG BAR' },
   bonehorn: { jedi: 'SOUND THE HORN', mando: 'SOUND THE HORN', trooper: 'SOUND THE HORN' },
   muster: { jedi: 'SOUND THE MUSTER', mando: 'SOUND THE MUSTER', trooper: 'SOUND THE MUSTER' },   // (Kesh: data/kesh-quests.js)

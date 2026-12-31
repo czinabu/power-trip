@@ -20,7 +20,7 @@ import { THANE_KINDS, bridgeLay, ropeLay, stairLay } from '../world/zones/thane-
 import { DECKS } from '../data/zone-thane.js';
 import { TESSARIL_KINDS, faceLay, walkLay } from '../world/zones/tessaril-kit.js';
 import { VELL_KINDS } from '../world/zones/vell-kit.js';
-import { FLOORS as SEA_FLOORS, LIGHT as SEA_LIGHT, MOORINGS, RAMPS as SEA_RAMPS, STACKS, TEETH, crownY } from '../data/zone-vell.js';
+import { FLOORS as SEA_FLOORS, HARBOUR, LIGHT as SEA_LIGHT, MOORINGS, RAMPS as SEA_RAMPS, STACKS, TEETH, crownY, homeward } from '../data/zone-vell.js';
 import { EDGES as WELL_EDGES, RAMP as WELL_RAMP, liftLay, rampLay, sideAt } from '../data/zone-tessaril.js';
 import { rockIn } from '../data/zone-kesh.js';
 import { ZONE_WORLDS } from '../data/worlds.js';
@@ -73,7 +73,8 @@ const MAP_GROUND = {
     rect(c, -490, -490, 490, 490, '#1c4650', null); c.globalAlpha = 0.5; for (let z = -480; z < 490; z += 17){ const l = []; for (let x = -486; x <= 486; x += 6) l.push([x, z + Math.sin(x * 0.03 + z) * 2.4 + Math.sin(x * 0.011) * 5]); c.setLineDash([26 + z % 7 * 3, 18]); line(c, l, '#2f6a70', 1.3); } c.setLineDash([]); c.globalAlpha = 1;
     for (let z = 40; z < 340; z += 2) for (let x = 90; x < 390; x += 2){ const h = crownY(x + 1, z + 1); if (h > 0){ c.fillStyle = h < 14 ? C.ink : h > 30 ? C.top : C.rock; c.fillRect(x, z, 2.2, 2.2); } }
     for (const [x, z, r] of [...TEETH, ...STACKS]) circle(c, x, z, r, C.rock, C.ink, 1.6); c.beginPath(); c.moveTo(-17, 18); c.lineTo(-17, -78); c.quadraticCurveTo(-14, -104, 0, -112); c.quadraticCurveTo(14, -104, 17, -78); c.lineTo(17, 18); c.closePath(); paint(c, '#59666c', C.ink, 2);
-    for (const f of [...SEA_FLOORS].sort((a, b) => a.y - b.y)) rect(c, f.x0, f.z0, f.x1, f.z1, { stone: C.ground, wood: '#8a7258', hull: '#7b898d', deck: '#66747a', imp: '#a4adad', wreck: '#94563a', rock: '#a39c84' }[f.face], C.ink, 1.4); for (const r of SEA_RAMPS) rect(c, r.x0, r.z0, r.x1, r.z1, '#d8d2bc', C.ink, 0.8);
+    const hers = (f) => f.place !== 'gallows' || HARBOUR.at === 'anchor' ? f : HARBOUR.at === 'home' ? { ...f, x0: 240 - f.x1, z0: 124 - f.z1, x1: 240 - f.x0, z1: 124 - f.z0 } : null;   // (she may have gone home: game/vell-ship.js)
+    for (const f of [...SEA_FLOORS].sort((a, b) => a.y - b.y).map(hers)) if (f) rect(c, f.x0, f.z0, f.x1, f.z1, { stone: C.ground, wood: '#8a7258', hull: '#7b898d', deck: '#66747a', imp: '#a4adad', wreck: '#94563a', rock: '#a39c84' }[f.face], C.ink, 1.4); for (const r of SEA_RAMPS.map(hers)) if (r) rect(c, r.x0, r.z0, r.x1, r.z1, '#d8d2bc', C.ink, 0.8);
     circle(c, SEA_LIGHT.x, SEA_LIGHT.z, SEA_LIGHT.r, '#e8e4d4', C.ink, 2); for (const m of MOORINGS) circle(c, m.x, m.z, 2, '#ffdf9c', C.ink, 1);
   },
   fountain: (c, p, C) => { circle(c, p.x, p.z, p.r * 0.7, C.water, null); },
@@ -126,7 +127,7 @@ const cache = new Map();
 /* the art for zone Z from its plan ({ pieces }): { canvas, ppm, x0, z0, size } (x0 / z0: the world spot at the canvas's
    top-left corner, in metres). opts.districts: draw their borders (the full map) */
 export function zoneMapArt(Z, plan, opts = {}){
-  const key = Z.level.layout + (opts.districts ? ':d' : '');
+  const key = Z.level.layout + (opts.districts ? ':d' : '') + (Z.level.layout === 'zoVell' ? HARBOUR.at : '');
   if (cache.has(key)) return cache.get(key);
   const { margin } = MAP_ART, half = Z.size / 2 + margin, size = half * 2, ppm = Math.min(MAP_ART.ppm, MAP_ART.most / size);
   const cv = document.createElement('canvas');
@@ -144,6 +145,7 @@ export function zoneMapArt(Z, plan, opts = {}){
   for (const p of pieces){
     const K = KINDS[p.t]; if (!K || p.t === 'waystone' || p.t === 'mesa' || p.t === 'hill') continue;   // (the waystones are marks, drawn live)
     const out = []; K.solids(p, out);
+    if (p.own && HARBOUR.at !== 'anchor'){ if (HARBOUR.at === 'sea') continue; for (const s of out) [s.x, s.z] = homeward(s.x, s.z); }   // (on something that has moved: game/vell-ship.js)
     for (const s of out) if (isFootprint(s)) foot.push(s);
   }
   inkFootprints(c, foot, C, ppm);

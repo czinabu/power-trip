@@ -218,7 +218,7 @@ export function updateZone(dt){
   const d = districtAt(ZN.Z, p.x, p.z);
   ZN.distT = Math.max(0, ZN.distT - dt);
   if (d){ ZN.district = d; MUSIC.setDistrict(d.id); }
-  if (d && d.id !== ZN.named && ZN.distT <= 0 && performance.now() - ZN.arrived > 2600){
+  if (d && !(player.ride && player.ride.still) && d.id !== ZN.named && ZN.distT <= 0 && performance.now() - ZN.arrived > 2600){
     ZN.named = d.id; ZN.distT = T.districtHold;
     const first = noteZone(ZN.key, 'seen', d.id);
     showBanner(d.name, first ? d.line : '', first ? 3.4 : 1.8, { kicker: d.kicker });

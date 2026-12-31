@@ -34,11 +34,12 @@ export const RAIL = 1.05;
 /* everything of it that can be stood on, sailed into or walked into */
 export function vellSolids(){
   const H = SIZE / 2, out = [{ mound: true, climbable: true, land: landY, water: isSea, x: 0, z: 0, a: H, b: H, r: H * 1.42, cos: 1, sin: 0, base: 0, h: 60 }], M = { hull: 'metal', imp: 'metal', wreck: 'metal', deck: 'metal', stone: 'stone', rock: 'stone', wood: 'wood' };
-  for (const r of sideLay) out.push({ ...sideBox(r, r.key === 'up' ? 0 : -IN, r.key === 'up' ? 1.2 : 0), h: r.top, box: true, thin: true, matter: M[r.face], side: true });
-  for (const r of railLay) out.push({ x: r.x, z: r.z, hx: r.hx, hz: r.hz, h: r.y + RAIL, box: true, thin: true, matter: M[r.face] });
-  for (const w of rampSides) out.push({ x: w.x, z: w.z, hx: w.hx, hz: w.hz, h: w.r.y1, box: true, thin: true });
+  const own = (r) => r.place === 'gallows' || (r.r && r.r.place === 'gallows') ? { ship: true } : null;   // (the Gallows' own, which go where she goes: moveShip)
+  for (const r of sideLay) out.push({ ...own(r), ...sideBox(r, r.key === 'up' ? 0 : -IN, r.key === 'up' ? 1.2 : 0), h: r.top, box: true, thin: true, matter: M[r.face], side: true });
+  for (const r of railLay) out.push({ ...own(r), x: r.x, z: r.z, hx: r.hx, hz: r.hz, h: r.y + RAIL, box: true, thin: true, matter: M[r.face] });
+  for (const w of rampSides) out.push({ ...own(w), x: w.x, z: w.z, hx: w.hx, hz: w.hz, h: w.r.y1, box: true, thin: true });
   for (const [x, z, r, h] of [...TEETH, ...STACKS]) out.push({ x, z, r: r * 0.86, h: 10 + h, matter: 'stone' });
-  const S = SHIP; for (const [x, z, hx, hz, h] of [...S.blocks, S.house]) out.push({ x, z, hx, hz, h: dryY(x, z) + h, box: true, matter: 'metal' });
+  const S = SHIP; for (const [x, z, hx, hz, h] of [...S.blocks, S.house]) out.push({ ship: true, x, z, hx, hz, h: dryY(x, z) + h, box: true, matter: 'metal' });
   const L = LIGHT; out.push({ x: L.x, z: L.z, r: L.r, h: L.h, matter: 'stone' }, { x: L.x, z: L.z, r: L.deckR, y0: L.deck - 0.6, h: L.deck, matter: 'stone' });
   return out;
 }

@@ -264,16 +264,18 @@ const RUN = {
       if (!o.t.ranged && !o.wayBusy && able(o, true)) busy(o);
       const o2 = { pace: flat(at0(o), { x, z }) > 3 ? 1 : 0.6, near: 0.6, round: flat(at0(o), { x, z }) > 6, face: false };
       // (nowhere to stand there any more: the next place round that nobody has, or one place fewer, and he is one of the others again)
-      if (!stand(o, x, z, P.m, o2)){
+      if (stand(o, x, z, P.m, o2)) o.groupPart.shut = 0;
+      else if ((o.groupPart.shut = (o.groupPart.shut || 0) + dt) < K.shut){ const p = at0(o); send(o, p.x, p.z, o2); }   // (the duel moves on: his place may open again. Till then he stands where he is)
+      else {
         const a0 = o.groupPart.a, a = [1, -1, 2, -2, 3, -3].map(i => a0 + i * K.step).find(a => Math.abs(wrap(a - P.gap)) > K.step * 0.7 && !P.posts.some(b => Math.abs(wrap(b - a)) < K.step * 0.7) && clearSpot(ringSpot(P.m, a, R).x, ringSpot(P.m, a, R).z, P.m, 0.8));
         P.posts = P.posts.filter(b => b !== a0);
         if (a == null){ let_(o); continue; }
-        P.posts.push(o.groupPart.a = a); const q = ringSpot(P.m, a, R); send(o, q.x, q.z, o2);
+        P.posts.push(o.groupPart.a = a); o.groupPart.shut = 0; const q = ringSpot(P.m, a, R); send(o, q.x, q.z, o2);
       }
       if (down(o)) continue;
       const d = flat(at0(o), hp); if (d < nd){ nd = d; near = o; }
     }
-    if (!n) return end(S);
+    if (!n || P.posts.length < 2) return end(S);   // (the duel has gone in among walls, with no room round it: one man is no ring)
     // on his way out of it: into one of them, or through
     if (P.t > 1 && flat(hp, P.m) > K.ring - K.out){
       if (near && nd < K.guard){ const blade1 = !near.t.ranged; end(S); if (blade1){ near.tokenRest = 0; S.first = near; S.firstT = 3; } }

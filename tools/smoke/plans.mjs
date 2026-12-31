@@ -35,7 +35,7 @@ const install = () => {
       need(e.state === 'order', 'the caller is not calling: ' + e.state); step(3); need([...document.querySelectorAll('.bark .bk-say')].some(b => b.textContent === 'PIN THEM DOWN!'), 'no shout over his head');
       step(8); hit(e, 12); step(3); need(!now().id, 'hit, and the plan went on'); need(now().cd > 2, 'and another straight after'); need(L.every(o => !o.groupPart), 'somebody still has a part in it'); note('cut off');
       // with an officer there it is his to call
-      const M = bring([...PIN[0], 'officer'], [...PIN[1], [0, 14]]); let by = null; again(4, () => { wait(() => now().st === 'call', 25, 'nobody called with an officer there'); by = now().by; if (by === M[4]) return true; hit(by, 12); return false; }, 'the officer never called it: ' + (by && by.type)); note('officer calls');
+      const M = bring([...PIN[0], 'officer'], [...PIN[1], [0, 14]]); let by = null; again(4, () => { wait(() => now().st === 'call', 25, () => 'nobody called with an officer there: ' + JSON.stringify([now().st, now().cd, now().back, G.orderBusy - G.gt, live().map(e => [e.type, e.state, e.order || '', flat(at(e), P()).toFixed(1), !!e.onAlly].join('/'))])); by = now().by; if (by === M[4]) return true; hit(by, 12); return false; }, 'the officer never called it: ' + (by && by.type)); note('officer calls');
     },
     pin(){
       let L = bring(...PIN), N = called('pin'); const [g1, g2] = N.key; need(N.key.length === 2 && N.key.every(e => e.type === 'blaster'), 'not two gunners');
@@ -65,7 +65,7 @@ const install = () => {
     cordon(){
       let L = bring(...CORDON), N = called('cordon'); need(N.key[0] === L[0], 'the duel is somebody else\'s'); step(260);
       let S = now(); if (S.id === 'cordon'){ const m = S.S.P.m, T3 = L.slice(1).filter(e => e.groupPart); need(T3.length >= 2, 'only ' + T3.length + ' stand round it'); need(T3.every(e => flat(at(e), m) > 6.5), 'they are in the duel ' + S.S.P.t.toFixed(1) + ' s in: ' + T3.map(e => [e.type, e.state, e.groupPart && e.groupPart.role, !!e.wayBusy, e.waySpot && flat(at(e), e.waySpot).toFixed(1), flat(at(e), m).toFixed(1)].join('/')).join(' ')); need(T3.filter(e => e.groupPart && Math.abs(wrap(e.groupPart.a - S.S.P.gap)) < 0.35).length === 0, 'nobody left a gap'); need(!T3.some(e => e.token), 'one of them has a turn'); note('ring at ' + T3.map(e => flat(at(e), m).toFixed(0)) + ' m'); }
-      L = bring(...CORDON); N = called('cordon'); step(60); hit(L[0], 9999, 0); step(4); need(now().id !== 'cordon', 'the duellist beaten, and they stand there'); need(L.slice(1).some(running), 'and nobody lost his nerve'); note('nerve gone');
+      again(3, () => { L = bring(...CORDON); N = called('cordon'); step(60); return now().id === 'cordon'; }, 'three times, and it never stood for a second'); hit(L[0], 9999, 0); step(4); need(now().id !== 'cordon', 'the duellist beaten, and they stand there'); need(L.slice(1).some(running), 'and nobody lost his nerve'); note('nerve gone');
       // out through the gap
       L = bring(...CORDON); N = called('cordon'); step(90); const Q = now().S.P; if (Q){ const g = Q.gap; put(Q.m.x + Math.sin(g) * 10.6, Q.m.z + Math.cos(g) * 10.6); step(3); need(now().id !== 'cordon', 'through the gap, and the ring still stands'); note('through the gap'); }
     },

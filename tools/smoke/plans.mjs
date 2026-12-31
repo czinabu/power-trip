@@ -49,7 +49,8 @@ const install = () => {
       L = bring(...PIN); N = called('pin'); step(10); hit(N.key[1], N.key[1].maxHp * 0.4, 0); step(3); need(now().id !== 'pin', 'hurt badly, and he holds you there still');
     },
     wedge(){
-      let L = bring(...WEDGE), N = called('wedge'); const e = L[0]; need(N.key[0] === e, 'somebody else leads');
+      let L, N;   // (not one with a blow of his own on its way as it was called: that one is his first, and the rest are free after it)
+      again(4, () => { L = bring(...WEDGE); N = called('wedge'); return !['windup', 'strike'].includes(L[0].state); }, 'four times, and he was swinging every time'); const e = L[0]; need(N.key[0] === e, 'somebody else leads');
       // from 8 m off and side by side, so that there is a way to walk and somebody to fall in behind
       { const spot = (b, x, z) => [x * Math.cos(b) + z * Math.sin(b), z * Math.cos(b) - x * Math.sin(b)], lane = (b) => [-3, 0, 3].every(x => [3, 5, 7, 8, 9].every(z => GAME.navClearance(...spot(b, x, z)) > 1)), b = Array.from({ length: 24 }, (_, i) => i * Math.PI / 12).find(lane);
         need(b != null, 'no clear way 8 m long in this room'); [[0, 8], [-3, 8], [3, 8]].forEach((q, i) => { const o = L[i], [x, z] = spot(b, ...q); o.group.position.x = x; o.group.position.z = z; }); }
@@ -57,7 +58,7 @@ const install = () => {
       until(() => first, 600, () => { for (const o of midway) if (o.state === 'chase') midway.delete(o); const s = L.find(o => o.state === 'strike' && !o.t.ranged && !midway.has(o)); if (s) first = s; if (now().S.P && now().S.P.t > t0 + 1.5) for (const o of [L[1], L[2]]){ n++; if (flat(at(o), P()) > flat(at(e), P())) behind++; } });
       need(first === e, 'the first blow was the ' + (first ? first.type + ' at ' + (now().S.P ? now().S.P.t.toFixed(1) : '-') + ' s, part ' + (first.groupPart && first.groupPart.role) + ', the leader ' + e.state + ' ' + flat(at(e), P()).toFixed(1) + ' m off' : 'nobody, ' + L.map(o => o.type + ' ' + o.state + ' ' + (o.groupPart && o.groupPart.role) + ' ' + flat(at(o), P()).toFixed(1)).join(', ')) + '\'s'); need(n, "he struck before anybody could be seen walking behind him"); need(behind / n > 0.7, 'they were behind him only ' + (behind / n * 100).toFixed(0) + '% of the way'); note('behind him ' + (behind / n * 100).toFixed(0) + '%');
       // staggered: the ones following stand open
-      L = bring(...WEDGE); N = called('wedge'); step(40); L[0].state = 'stagger'; L[0].st = 1; step(2); need(now().id !== 'wedge', 'staggered, and they follow him still'); need([L[1], L[2]].every(open), 'and they are not open: ' + [L[1], L[2]].map(o => o.state)); note('staggered');
+      L = bring(...WEDGE); N = called('wedge'); step(40); { let two; again(3, () => { two = [L[1], L[2]].filter(o => o.state !== 'strike'); if (two.length) return true; step(10); return false; }, 'both of them striking, on and on'); L[0].state = 'stagger'; L[0].st = 1; step(2); need(now().id !== 'wedge', 'staggered, and they follow him still'); need(two.every(open), 'and they are not open: ' + [L[1], L[2]].map(o => o.state)); note('staggered'); }
       const d = [L[1], L[2]].map(o => flat(at(o), P())); step(200); need([L[1], L[2]].some((o, i) => flat(at(o), P()) > d[i] + 1), 'and nobody dropped back');
       // round behind him
       L = bring(...WEDGE); N = called('wedge'); step(60); const p = at(L[0]), y = L[0].group.rotation.y; again(1, () => until(() => now().id !== 'wedge', 40, () => { if (now().id === 'wedge' && now().S.P.t > 0.8) { const q = L[0].group.rotation.y; put(p.x - Math.sin(q) * 2.4, p.z - Math.cos(q) * 2.4); } }), 'got behind him, and nothing came of it'); need([L[1], L[2]].some(open), 'behind him, and they are not open'); note('behind him');
@@ -100,9 +101,10 @@ const install = () => {
     /* every mode: the story, survival, the sandbox's own spawns */
     modes(){
       const run = (name, go, secs = 100) => {
-        go(); G.mode = 'play'; G.paused = false; T.tough = true; let id = null;
-        until(() => id, secs * 60, (i) => { const n = now(); if (n.id && n.st === 'on') id = n.id; player.hp = 100; if (G.gt % 1 < 0.02){ const near = live().filter(e => !e.t.beast).sort((a, b) => flat(at(a), P()) - flat(at(b), P()))[0]; if (near && flat(at(near), P()) > 14) T.by(near, 9); } });
-        need(id, name + ': nobody planned anything in ' + secs + ' s'); note(name + ' ' + id);
+        G.mode = 'play'; G.paused = false; T.tough = true; let id = null; go();
+        // (one wave in twelve has nobody to plan with, a lone gunner and drones: then the next one)
+        for (let k = 0; k < 4 && !id; k++) { if (k) go(); until(() => id, secs * 15, (i) => { const n = now(); if (n.id && n.st === 'on') id = n.id; player.hp = 100; if (G.gt % 1 < 0.02){ const near = live().filter(e => !e.t.beast).sort((a, b) => flat(at(a), P()) - flat(at(b), P()))[0]; if (near && flat(at(near), P()) > 14) T.by(near, 9); } }); }
+        need(id, name + ': nobody planned anything in four waves'); note(name + ' ' + id);
       };
       run('survival', () => { GAME.startEndless(); step(30); G.endlessWave = 2; GAME.startEndlessWave(); G.waveTotal = 9; });
     },

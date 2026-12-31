@@ -483,7 +483,7 @@ What each of them makes of who it has, on top of its own way (`front`, `hang` an
   stand at the goal with them close by.
 - **With a squad beside you:** foes busy with a squadmate can be called into it (picked last), and the pause between one move
   and the next is longer for each squadmate standing near you (`WITH_SQUAD`).
-- **How hard they are:** in scripted fights against the same ten foes, no side costs a Jedi more health than the Empire does (the Pirates and the Trappers came later and are not measured yet).
+- **How hard they are:** in scripted fights against the same ten foes, no side costs a Jedi more health than the Empire does (the Pirates and the Trappers came later). `npm run sim:groups -- --groups purge,choir,turned,drill,pirate,trapper` plays each side with who it needs for its own way.
   A trooper with a squad who answers what a side does loses about what the Empire takes from him; one who ignores the
   Turned or the Choir loses about a third more. Measure again after changing a number.
 - **Trying one:** the sandbox's SIDE pick, or `GAME.sides.set('choir')` in the console before anything comes in.

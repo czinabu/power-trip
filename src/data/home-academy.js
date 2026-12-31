@@ -36,6 +36,8 @@ export const ACADEMY_PLACES = [
         news: { task: 'Speak with Vexis about the House', say: 'You broke a very old gate. Come and tell me how it felt, before you decide how it ought to have.' } },
       { after: 'keeper', say: ['Thirty people, walking over a mountain with their pots on their backs. You made them choose. I never could.', [[YOU, 'They would have had the nine.'], [VEXIS, 'So she writes. I was quite sure that they wouldn\'t. That is twice that I have been wrong about them.'], [YOU, 'And now there is nowhere.'], [VEXIS, 'No. Now there is here.']]],
         news: { task: 'Speak with Vexis about the Keeper', say: 'Miren has written to us. She has a very careful hand. Come and read it with me.' } },
+      { after: 'empires-count', say: ['They are building downstairs. I can hear it from here. I have asked them to leave the doors wide, and they have asked me what for.', [[YOU, 'We could send the nine away before the thirty come.'], [VEXIS, 'To whom?'], [YOU, 'I don\'t know.'], [VEXIS, 'No. I have been lying awake over that one for longer than you have.']]],
+        news: { task: 'Speak with Vexis about the thirty', say: 'There are men in the house with hammers. Keep the nine in the long room, and come and find me.' } },
     ] },
 
   // the one who ran (data/tove.js): standing by the way in, facing the gate, or a bed at the end of the row
@@ -43,6 +45,7 @@ export const ACADEMY_PLACES = [
     stages: [
       { after: 'tove', if: { tove: 'back' }, say: ['He has given me my old bed. The blanket is the same one. He kept it.', [[TOVE, 'Rua counted me this morning. I said I was only visiting.'], [YOU, 'What did Rua say?'], [TOVE, 'Rua said that everybody says that.']], 'I walked as far as the gate last night. I stood there for an hour. It still isn\'t locked.'],
         news: { task: 'Find Tove in the hall', say: 'Three is in the hall, where she can see the way out. Sit with her. She will not have me near.' } },
+      { after: 'empires-count', if: { tove: 'back' }, say: ['I was on the roof for the whole of it. I could have been over the ridge before she got to the beds.', [[YOU, 'Why weren\'t you?'], [TOVE, 'I had nine cups down my shirt. They\'d have rattled.']]] },
       { after: 'tove', if: { tove: 'run' }, gone: true, wing: 'longroom', at: [9.8, -12.5], face: [12.6, -12.5], look: 'THE LAST BED', say: ['This one was hers. He still makes it up himself, every morning.', 'Harl asked who it was for. I said she was out.'] },
     ] },
 
@@ -75,12 +78,14 @@ export const ACADEMY_PLACES = [
     stages: [
       { after: 'wardens-clerk', if: { clerk: 'dragged' }, say: ['Two hundred and six names, and he wants them in order of who was looked for the longest. I have never been asked that before.', [[YOU, 'Are they feeding you?'], [CLERK, 'The children bring it. The one called Rua counts the spoons.']], 'There were three of them due out on the fourth. I think about the fourth a good deal.'],
         news: { task: 'See the clerk in the study', say: 'He is in the study, with better light than he had. Go and see that he has ink.' } },
+      { after: 'empires-count', if: { clerk: 'dragged' }, say: ['I had to write the thirty down. He asked for their names. The Empire had only sent the numbers.', [[CLERK, 'I left the column empty. I ruled it wide enough.'], [YOU, 'We\'ll ask them.'], [CLERK, 'Yes. I thought that somebody would.']]] },
     ] },
 
   /* ---- the nine ---- */
   child('harl', 'HARL', [-3.2, -5.2], [0, -4], [{ after: HOME, say: ['I\'m the oldest. I counted. So I go last on the soup.', 'The ones at the end are still made up. I straightened them.'] },
     { after: 'quiet-house', say: ['You smell of smoke. Old smoke.', 'If somebody knocks here, do we open it? I told the others we do.'] },
-    { after: 'keeper', say: ['We\'re practising being nobody. I\'m the best at it.', 'You go flat, and you don\'t breathe, and you don\'t count out loud. Bex always counts out loud.'] }]),
+    { after: 'keeper', say: ['We\'re practising being nobody. I\'m the best at it.', 'You go flat, and you don\'t breathe, and you don\'t count out loud. Bex always counts out loud.'] },
+    { after: 'empires-count', say: ['There were thirteen beds and nobody in them, and that\'s why there\'s thirty coming. So it\'s because of us.', 'I was the best at it. I wish I hadn\'t been.'] }]),
   child('ona', 'ONA', [3.1, -3.6], [0, -3], [{ after: HOME, say: ['Do you live here as well? In the bed by the door?', 'It\'s warm. The ship was never warm.'] }]),
   child('bex', 'BEX', [4.6, 9.4], [2, 16], [
     { after: HOME, if: { bex: 'taught' }, mark: 'eyes', say: ['It doesn\'t hurt any more. I just think about it, and it doesn\'t hurt.', 'I went back and looked at the river. It isn\'t even that wide.'] },
@@ -88,11 +93,13 @@ export const ACADEMY_PLACES = [
   child('ivo', 'IVO', [-9.0, 5.0], [-12.6, 5], [{ after: HOME, say: ['My mother\'s a pilot. She\'ll see the lamp from up there. That\'s right, isn\'t it?', 'You can see it from the road. I checked.'] }]),
   child('rua', 'RUA', [-2.7, 0.2], [0, -1], [{ after: HOME, say: ['There were nine cups. Now there are nine cups and one with a chip.', 'I count them. Somebody should.'] },
     { after: 'quiet-house', say: ['He says there\'s people with a garden who won\'t have us. Is it because there\'s nine?', 'I could tell them there\'s eight. I\'d go last.'] },
-    { after: 'keeper', say: ['So we\'re staying. Good. I\'d only just got the cups right.', 'What happens if somebody counts us?'] }]),
+    { after: 'keeper', say: ['So we\'re staying. Good. I\'d only just got the cups right.', 'What happens if somebody counts us?'] },
+    { after: 'empires-count', say: ['Thirty and nine is thirty-nine. We haven\'t got thirty-nine cups. I\'ve told him.', 'He wrote it down. He didn\'t say it was silly.'] }]),
   child('toma', 'TOMA', [9.2, 13.0], [6, 12], [{ after: HOME, say: ['Is it morning? It\'s always the same colour here.', 'I kick my blanket off. I don\'t know I\'m doing it.'] }]),
   child('wen', 'WEN', [-4.8, 12.6], [0, 19], [{ after: HOME, say: ['He came and stood at the door last night. He didn\'t say anything. He was counting us.', 'Were you ever small?'] }]),
   child('sefa', 'SEFA', [2.4, 17.2], [0, 20.8], [{ after: HOME, say: ['It\'s still on. I looked.', 'Harl says somebody has to be coming, or why would you leave it on?'],
-    news: { task: 'Look in on the long room', say: 'They are in the long room, all nine. One of them has asked me twice whether the lamp is still on. Go and tell them that it is.' } }]),
+    news: { task: 'Look in on the long room', say: 'They are in the long room, all nine. One of them has asked me twice whether the lamp is still on. Go and tell them that it is.' } },
+    { after: 'empires-count', say: ['Will the thirty be able to see it? From where they\'re putting them?', 'I went down and looked. You can\'t. There aren\'t any windows.'] }]),
   child('dov', 'DOV', [9.6, -4.4], [6, -6], [
     { after: HOME, if: { bex: 'carried' }, mark: 'hands', say: ['They\'re only hot at night now.', 'I held the others back. You said to. So I did.'] },
     { after: HOME, if: { bex: 'taught' }, say: ['Bex won\'t play any more. Bex says it\'s for little ones.', 'When can we go home? You said to finish the soup. I finished it.'] } ]),

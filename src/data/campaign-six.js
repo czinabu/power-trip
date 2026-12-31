@@ -72,6 +72,11 @@ export const SIX_CHAPTERS = [
     talk: { lines: [[YOU, 'You could have told me what I would see from up there.'], [SIX_VOICE, 'I told you to look.'], [YOU, 'She\'s old. I don\'t want to fight her.'], [SIX_VOICE, 'She wants to be fought, Six. It is a kindness. Be careful how much of one.']] },
     lines: { chapter: ['She will not come to you. Think about why.'], clear: [] },
     guests: [KEEPER_FIGHTS] },   // (from the duel on: `joins`, data/keeper.js)
+  { id: 'empires-count', act: 1, kind: 'mission', mission: 'empires-count', world: 'THE ACADEMY, MUSTAFAR',
+    title: 'THE EMPIRE\'S COUNT',
+    brief: ['The Empire pays for this mountain, and today it is sending somebody to see what it gets for the money.', 'It knows about me, and it knows about Seven. It is going to go away not knowing about anybody else.'],
+    talk: { lines: [[YOU, 'We could go up the road until they have gone.'], [SIX_VOICE, 'Nine children, in the ash, with a ship overhead?'], [YOU, 'Then where?'], [SIX_VOICE, 'Here. People seldom see what they have been told is not there.']] },
+    lines: { chapter: ['If they find one of you, they find all of you. So be nobody, Six. You used to be very good at it.'], clear: [] } },
 ];
 
 /* WHAT YOU ARE ASKED (game/choices.js). On the meter these read HOLD ON and LET GO, and neither is called good */
@@ -93,6 +98,6 @@ export const SIX_CHOICES = [
 /* WHAT IT TEACHES, AND WHEN: the Jedi's climb (data/store.js, data/force-level.js, data/forms.js) names the Jedi's chapters. Here is
    which of Six's stands for each, so one list of powers serves both. One with no chapter yet waits for it. */
 const CLOSES = {
-  siege: 'quiet-ship', archive: 'quiet-ship', 'trial-first': 'other-door', 'trial-acrobat': 'ash-road', 'trial-knight': 'seven', jakku: 'wardens-clerk', mustafar: 'quiet-house', chase: 'keeper',
+  siege: 'quiet-ship', archive: 'quiet-ship', 'trial-first': 'other-door', 'trial-acrobat': 'ash-road', 'trial-knight': 'seven', jakku: 'wardens-clerk', mustafar: 'quiet-house', chase: 'keeper', 'return': 'empires-count',
 };
 export const closesFor = (id) => CLOSES[id] || 'later';

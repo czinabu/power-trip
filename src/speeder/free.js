@@ -193,7 +193,7 @@ function drive(V, s, f, dt){
   V.turn += (s * (ahead < -0.5 ? -1 : 1) * rate - V.turn) * (1 - Math.exp(-F.turnEase * dt)); V.yaw = wrapAngle(V.yaw + V.turn * dt);
   // the throttle, along the nose; and how much of what goes sideways is let go
   const nx = Math.sin(V.yaw), nz = Math.cos(V.yaw), sx = nz, sz = -nx; let a = V.vx * nx + V.vz * nz, c = V.vx * sx + V.vz * sz;
-  const heavy = V.tow ? V.tow.kind === 'sled' ? F.tow.sled : F.tow.brush : 1, top = boost ? F.boost.v * heavy : F.cruise * heavy * Math.max(0, f), ease = (n, to, d) => n < to ? Math.min(to, n + d) : Math.max(to, n - d);
+  const heavy = V.tow ? V.tow.kind === 'sled' ? F.tow.sled : F.tow.brush : 1, top = (boost ? F.boost.v * heavy : F.cruise * heavy * Math.max(0, f)) * (V.drag || 1), ease = (n, to, d) => n < to ? Math.min(to, n + d) : Math.max(to, n - d);
   if (!up(V) || boost){
     if (boost) a = ease(a, top, F.boost.push * dt);
     else if (f > 0) a = ease(a, top, (a > top ? F.coast * 2.4 : F.push * (1.25 - 0.8 * a / F.cruise)) * dt);

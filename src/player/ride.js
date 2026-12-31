@@ -3,6 +3,7 @@
 // (game/routes/highline.js), the leap from one raised stone to another (game/routes/forcepath.js). No steering, no gravity
 // and no collision until it lets go. The hands stay his own, so a shot or a cut still goes.
 //   player.ride = { kind, t, step(r, dt, pp, want, moving) → true once it's done, off(r, why) → however it ended,
+//                   still: he stands on it, and it does the going (a ship's deck: game/vell-ship.js),
 //                   jump(r) → SPACE pressed on it, ground: the height the pose measures from, line: a Vector3 the left hand
 //                   is on (anim/gadgetpose.js), vx, vy, vz: how fast it's carrying him }
 
@@ -43,7 +44,7 @@ export function rideStep(dt, pp, want, moving){
   const done = r.step(r, dt, pp, want, moving);
   r.vx = (pp.x - x) / dt; r.vy = (pp.y - y) / dt; r.vz = (pp.z - z) / dt;
   if (player.ride !== r) return true;
-  if (r.kind === 'bike'){ player.moveVel.set(0, 0, 0); player.grounded = true; return true; }
+  if (r.kind === 'bike' || r.still){ player.moveVel.set(0, 0, 0); player.grounded = true; return true; }
   player.moveVel.set(r.vx, 0, r.vz);   // (what the pose, the camera and whoever aims at him read)
   if (r.kind === 'leap') player.vy = r.vy;   // (posed as any jump is)
   if (done) endRide('done');

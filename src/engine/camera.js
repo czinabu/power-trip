@@ -640,6 +640,7 @@ export function updateCamera(dt){
   const fov = kw > 0 ? KC.fov : camFov + swing;   // (the kill cam is a cut of its own, on its own lens)
   if (Math.abs(camera.fov - fov) > 0.02){ camera.fov = fov; camera.updateProjectionMatrix(); }
   if (kw <= 0 && lw <= 0 && shared.waitLens){ RIG.copy(camera.position); turned = shared.waitLens(camera, pp, dt, duelSign); }   // a beaten boss on his knees before you: round to where the two of you show (boss/last-blow.js)
+  if (kw <= 0 && shared.seatView && player.ride){ RIG.copy(camera.position); turned = shared.seatView(camera, pp, dt); }   // (at the wheel of something a great deal bigger than he is: game/vell-ship.js)
   if (kw <= 0){ PLAY.pos.copy(camera.position); PLAY.quat.copy(camera.quaternion); PLAY.fov = camera.fov; PLAY.yaw = G.yaw; PLAY.at.copy(pp); }
   // a place's first picture, and the way in from it, over all of that (game/first-picture.js)
   if (!settling && !turned){ RIG.copy(camera.position); turned = shared.opening.step(camera, pp, dt) || shared.look.step(camera, pp, dt, kw > 0 || lw > 0); }   // (or the view turned to the objective while its key is held: game/look.js)

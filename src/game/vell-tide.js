@@ -17,7 +17,7 @@ import { showBanner } from '../ui/banners.js';
 import { D } from '../speeder/state.js';
 import { catchHero, freeOn } from '../speeder/free.js';
 import { SKIP } from '../data/sea-ride.js';
-import { CLOCK, SHIP, TOLL, dryY, leeAt, seaY, tollAt, tollLine, tollZ } from '../data/zone-vell.js';
+import { SHIP, TOLL, dryY, leeAt, seaY, tollAt, tollLine, tollPhase, tollZ } from '../data/zone-vell.js';
 import { comms } from './story.js';
 import { noteZone } from './profile.js';
 
@@ -25,10 +25,12 @@ const FLUNG = { ragdoll: 1, knockdown: 1, grasped: 1, stagger: 1 };
 const KEY = 'vell', FOAM = 0xe2eaea, W = { was: 0, lineT: 0, n: {}, met: 0, rolls: 0, horns: 0, caught: 0, lost: 0, broke: {} };
 export const tideNow = () => ({ horns: W.horns, caught: W.caught, lost: W.lost, over: W.over || 0, rolls: D.free && D.free.rolls || 0 });   // (tests)
 export function startTide(){ Object.assign(W, { was: phase(), lineT: 0, n: {}, met: 0, rolls: 0, horns: 0, caught: 0, lost: 0, over: 0, broke: {} }); }
-const phase = () => ((CLOCK.t + TOLL.every - TOLL.first) % TOLL.every + TOLL.every) % TOLL.every;   // (s since he set out)
+const phase = tollPhase;
+/* the horn, held back by whoever has hold of the glass, and what everybody else does about it (game/vell-ship.js) */
+export const HORN = { held: false, busy: false };
 /* the horn has gone and he is still to come by here: the village looks north, and nobody puts out */
-export const quayWet = () => { const u = phase(); return u > 32 && u < (TOLL.to - TOLL.from) / TOLL.v - 4; };
-export const tollDue = (z = 360) => { const zt = tollZ(); return phase() > TOLL.horn && zt < z + 20; };
+export const quayWet = () => { if (HORN.held) return false; const u = phase(); return u > 32 && u < (TOLL.to - TOLL.from) / TOLL.v - 4; };
+export const tollDue = (z = 360) => { if (HORN.held) return false; const zt = tollZ(); return phase() > TOLL.horn && zt < z + 20; };
 function skip(kind, now = false){ if (!now && W.lineT > 0) return; W.lineT = SKIP.every; const L = SKIP[kind], i = W.n[kind] = (W.n[kind] ?? -1) + 1; comms({ who: SKIP.who, say: L[i % L.length] }, { now: true, talk: true, remote: true }); }
 const splash = (x, y, z, k = 1) => { const at = V3(x, y + 0.3, z); burst(at, FOAM, Math.round(18 * k), 6 * k, 6, 1.1); for (let i = 0; i < 4; i++) puff(V3(x + rand(-1, 1) * k, y + 0.4, z + rand(-1, 1) * k), FOAM, 1.5 * k, 0.8, V3(rand(-2, 2), 4 + rand(0, 3), rand(-2, 2)), { grav: 9, shade: 0.12, op: 0.75 }); };
 /* is somebody at p in the sea, or standing somewhere it has come right over: 0 no, 1 over the side, 2 washed off */
@@ -37,8 +39,8 @@ function inSea(p){ const d = dryY(p.x, p.z); if (d > 17) return 0; const s = sea
 export function updateTide(dt){
   W.lineT = Math.max(0, W.lineT - dt); const me = playerPos(), on = freeOn(), V = D.free, u = phase(), zt = tollZ();
   // the horn
-  if (W.was < TOLL.horn && u >= TOLL.horn && u < TOLL.horn + 3){ W.horns++; W.met = 0; W.broke = {}; event('stormhorn', V3(0, 40, -180)); if (W.horns === 1 || !on) showBanner('THE STORM HORN', W.horns === 1 ? 'The great wave is coming out of the north. Get behind something, or meet it with your nose.' : 'He is on his way.', W.horns === 1 ? 5 : 2.2, { kicker: 'VELL' }); if (on && W.horns > 1) skip('horn', true); }
-  for (const t of [30, 33, 36, 39]) if (W.was < t && u >= t && u < t + 2) event('stormbell', V3(-33.4, 27, 330));   // (and the village bell: everybody up off the quay)
+  if (!HORN.held && W.was < TOLL.horn && u >= TOLL.horn && u < TOLL.horn + 3){ W.horns++; W.met = 0; W.broke = {}; event('stormhorn', V3(0, 40, -180)); if (W.horns === 1 || !on) showBanner('THE STORM HORN', W.horns === 1 ? 'The great wave is coming out of the north. Get behind something, or meet it with your nose.' : 'He is on his way.', W.horns === 1 ? 5 : 2.2, { kicker: 'VELL' }); if (on && W.horns > 1) skip('horn', true); }
+  if (!HORN.held) for (const t of [30, 33, 36, 39]) if (W.was < t && u >= t && u < t + 2) event('stormbell', V3(-33.4, 27, 330));   // (and the village bell: everybody up off the quay)
   W.was = u;
   // him, and you
   if (zt < 1e4){

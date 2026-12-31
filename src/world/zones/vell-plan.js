@@ -22,8 +22,8 @@ export function planVell(Z){
   for (const x of [-83.2, -36.8]) put({ t: 'stormlamp', x, z: 425.4, h: 2.6, lit: true });
 
   /* ---------------- THE GALLOWS: her deck ---------------- */
-  for (const [x, z, y] of [[-14.6, -75, 0], [14.6, -75, 0], [-14.8, -13, 0], [14.8, 0.2, 0]]) put({ t: 'flood', x, z, h: 13, yaw: Math.atan2(-x, -40 - z) }); for (const s of [-1, 1]) put({ t: 'capstan', x: s * 5.6, z: -86, chain: s }); put({ t: 'jib', x: 0, z: -10, h: 17, yaw: 1.2 });
-  for (const [x, z, n] of [[-6, -13, 3], [6.6, -6.4, 2], [11, -13.6, 3], [-3, -79, 2]]) put({ t: 'crates', x, z, n, yaw: 0 }); put({ t: 'steelhouse', x: 0, z: -96.4, hx: 1.6, hz: 1.6, h: 2.4, door: 's', small: true }); for (const s of [-1, 1]) put({ t: 'seagun', x: s * 11.6, z: -74.6 + 0.2, yaw: s * 1.9 });
+  for (const [x, z, y] of [[-14.6, -75, 0], [14.6, -75, 0], [-14.8, -13, 0], [14.8, 0.2, 0]]) put({ own: true, t: 'flood', x, z, h: 13, yaw: Math.atan2(-x, -40 - z) }); for (const s of [-1, 1]) put({ own: true, t: 'capstan', x: s * 5.6, z: -86, chain: s }); put({ own: true, t: 'jib', x: 0, z: -10, h: 17, yaw: 1.2 });
+  for (const [x, z, n] of [[-6, -13, 3], [6.6, -6.4, 2], [11, -13.6, 3], [-3, -79, 2]]) put({ own: true, t: 'crates', x, z, n, yaw: 0 }); put({ own: true, t: 'steelhouse', x: 0, z: -96.4, hx: 1.6, hz: 1.6, h: 2.4, door: 's', small: true }); for (const s of [-1, 1]) put({ own: true, t: 'seagun', x: s * 11.6, z: -74.6 + 0.2, yaw: s * 1.9 });
 
   /* ---------------- THE BREAKWATER, and the slips behind it ---------------- */
   put({ t: 'steelhouse', x: 0, z: -181.6, hx: 11, hz: 4.6, h: 8, door: 's', lit: true, top: [5, 0, 4, 3, 4.4], chains: true }); for (const x of [-92, -58, 58, 92]) put({ t: 'seagun', x, z: -178, yaw: Math.PI + (x > 0 ? -0.2 : 0.2) }); for (const s of [-1, 1]){ put({ t: 'flood', x: s * 30, z: -176, h: 15, yaw: s * 0.5 }); put({ t: 'flood', x: s * 95.6, z: -168.6, h: 15, yaw: -s * 0.9 }); }

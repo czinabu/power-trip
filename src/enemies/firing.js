@@ -40,7 +40,7 @@ let looks = 1;
 export const firingFrame = () => { looks = 1; };
 
 function pickPlace(e, hero, dist, keep){
-  const p = e.group.position, hp = hero.pos, t = e.t, most = t.range * F.reach, least = Math.min(keep + 0.5, most - 1);
+  const p = e.group.position, hp = hero.pos, t = e.t, most = t.range * F.reach * (e.closeIn || 1), least = Math.min(keep + 0.5, most - 1);
   const mine = Math.atan2(p.x - hp.x, p.z - hp.z), cls = 0, others = [];
   let sx = Math.sin(mine), sz = Math.cos(mine);
   for (const o of enemies){
@@ -82,7 +82,7 @@ export function fireSteer(e, dt, hero, dist, keep, out){
     if (S.look <= 0){
       S.look = F.again;
       const r = Math.hypot(S.x - hero.pos.x, S.z - hero.pos.z);
-      if (S.t <= 0 || r > t.range * F.reach + 0.8 || r < keep * 0.75 || !seesHero(S.x, S.z, p.y, hero)) S = e.firing = null;
+      if (S.t <= 0 || r > t.range * F.reach * (e.closeIn || 1) + 0.8 || r < keep * 0.75 || !seesHero(S.x, S.z, p.y, hero)) S = e.firing = null;
     }
   }
   if (!S){

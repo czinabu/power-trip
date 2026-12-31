@@ -14,6 +14,7 @@ import { duelOf, shotDue, roomOf } from './bubble.js';
 import { BUBBLE } from '../data/duel-bubble.js';
 import { ordinaryJediThreat } from '../allies/jedi-engagement.js';
 import { unaware } from './patrol.js';
+import { gapMul, steppingIn } from './plans.js';
 import { PACK, bearing, wrapBearing, waitScore, assignSupportAngles, supportHeading } from './group-pressure.js';
 
 // hostile melee foes that take turns (bombers rush regardless; the Warbringer runs its own leap pattern)
@@ -160,11 +161,11 @@ export function updateDirector(dt){
     }else for(const e of members)e.packWaitAt=null;
     const free = meleeSlots() - l.held;
     if (free <= 0 || !l.waiting || G.gt < l.gap){setPack(l,members);continue;}
-    const score=x=>pack&&members.includes(x.e)&&!l.pair?.includes(x.e)?waitScore(x.d,G.gt-(x.e.packWaitAt??G.gt),x.e.t.range):x.d;
+    const score=x=>pack&&members.includes(x.e)&&!l.pair?.includes(x.e)?waitScore(x.d,G.gt-(x.e.packWaitAt??G.gt),x.e.t.range):x.d-(steppingIn(x.e)?99:0);
     l.waiting.sort((a, b) => score(a) - score(b));
     // one foe steps in per beat, so two free slots still fill one after the other; the closest that may step in goes
     const w = l.waiting.find(x => mayStep(x.e, l));
-    if (w){ grant(w.e); if (free > 1) l.gap=G.gt+handoff()*.5; }
+    if (w){ grant(w.e); if (free > 1) l.gap=G.gt+handoff()*.5*gapMul(l.hero); }
     setPack(l,members);
   }
 }
@@ -174,7 +175,7 @@ export function dropToken(e, rest){
   e.token = false; e.tokenT = 0;
   if (rest) e.tokenRest = rand(ENGAGE.tokenRest[0], ENGAGE.tokenRest[1]);
   const l = e.tokenLane || laneOf(e);
-  l.gap = G.gt + handoff();   // a breath before the next one steps in
+  l.gap = G.gt + handoff() * gapMul(l.hero);   // a breath before the next one steps in
   if (isDuellist(e)) l.duelGap = G.gt + duelHandoff();   // ...and a longer one before the next duellist does
   const o = l.pair && l.pair.includes(e) && !e.dead ? l.pair.find(x => x !== e) : null;
   if (o){   // two against one: over to the other (or, now and then, straight on with this one), once you have had your opening

@@ -82,6 +82,7 @@ import { updateBeast } from '../beasts/brain.js';
 import { beastFor, beastAim, foeStrikes } from '../beasts/wilds.js';
 import { footwork, lightFeet, slideBack, flankDefenseStep, flankDefenseActive, clearFlankDefense, readFlankDefense } from './duel-ground.js';
 import { FEET } from '../data/duel-ground.js';
+import { updatePlans, drawPlans, planSide, ringMul } from './plans.js';
 
 const NAV_EVERY = 0.1;      // seconds between a foe's route checks (the field itself refreshes in nav.js)
 const STUCK_AFTER = 0.5;    // window (s) over which a chasing foe must make headway, or it sidesteps to work itself free
@@ -216,6 +217,7 @@ export function updateEnemies(dtAll){
   updateNav(dtAll, pp);    // refresh the flow field toward the player (nav.js)
   updateBubble();       // who is in a 1v1 duel, so the troops round it give it room (bubble.js)
   updateWays(dtAll);       // each side's own way of fighting: who has a part to play, and where it is sent (ways.js)
+  updatePlans(dtAll);      // ...and what a group of the Empire's does together: who is sent where, and who called it (plans.js)
   updateJediEngagements();  // divide reachable ordinary threats among Jedi before selecting targets
   updateDirector(dtAll);   // hand out attack tokens before anyone decides to swing
   for (const e of enemies) flowReset(e);   // every pose back as the AI left it, before anything reads it (enemies/flow.js)
@@ -279,9 +281,9 @@ export function updateEnemies(dtAll){
     // (one of a row of the moving front keeps to it, and to the men across from him, until a hero is on him: enemies/line.js)
     if (e.line) lineTick(e, dt);
     const inRow = inLine(e);
-    if (e.wayBusy) e.onAlly = false;
+    if (e.wayBusy || (e.part && e.state !== 'windup' && e.state !== 'strike')) e.onAlly = false;   // (a part in its group's plan, too, once a blow at somebody else is done: enemies/plans.js)
     const wild = e.dead || inDuel ? null : beastFor(e);   // a beast has had a go at it, or is about to (beasts/wilds.js)
-    const tgtAlly = e.wayBusy ? null : inRow ? lineTarget(e) : wild || (engagement ? applyJediEngagement(e, engagement) : foeAllyTarget(e, hp, inDuel)), onAlly = !!tgtAlly;
+    const tgtAlly = e.wayBusy || (e.part && !e.onAlly) ? null : inRow ? lineTarget(e) : wild || (engagement ? applyJediEngagement(e, engagement) : foeAllyTarget(e, hp, inDuel)), onAlly = !!tgtAlly;
     if (wild && tgtAlly === wild){ e.onAlly = true; e.jediEngagement = null; }   // a real beast engagement takes precedence
     const W = habitOf(e);   // how its side carries itself (data/ways.js habit), or null: as the Empire does
     if (onAlly) tgtPos = tgtAlly === wild ? beastAim(wild) : tgtAlly.group.position;
@@ -432,7 +434,7 @@ export function updateEnemies(dtAll){
         const deck = stalking && !held && tgtPos === hp && onDeck(e);   // two against one: it waits its turn close by, off to the side (director.js)
         let paceMul = 1;
         if ((stalking || measure) && !pathing){
-          const ring = measure ? t.range + footReach(e) + FOOTWORK.measure : held ? Math.max(BUBBLE.hold, t.range + ENGAGE.ringPad) : t.range + (deck ? ENGAGE.trade.ring : W ? W.ring : ENGAGE.ringPad);
+          const ring = measure ? t.range + footReach(e) + FOOTWORK.measure : held ? Math.max(BUBBLE.hold, t.range + ENGAGE.ringPad) : t.range + (deck ? ENGAGE.trade.ring : W ? W.ring : ENGAGE.ringPad * ringMul(e, hero));
           const ST = strafeOf(e), step = strafeSide(e, dt, tx, tz, null);   // (its own way of circling: data/foe-strafe.js)
           e.circle = step || e.sf.side;
           if (deck){ deckSide(e, tgtPos); e.sf.side = e.circle; }
@@ -446,7 +448,7 @@ export function updateEnemies(dtAll){
           const radial = clamp((dist - ring) / 1.5, -1, 1) * (measure && dist < ring + 1 ? FEET.measure : 1);   // >0 too far: close in · <0 too close: give ground
           const sepX = mx - tx, sepZ = mz - tz;
           const still = !!(W && W.still) && !measure, side = still || !step ? 0 : 0.85 * (1 - Math.abs(radial) * 0.5);
-          const support = stalking && !deck && !measure && !still && tgtPos===hp ? packSide(e,hero,ring) : null;
+          const support = stalking && !deck && !measure && !still && tgtPos===hp ? planSide(e,hero) ?? packSide(e,hero,ring) : null;
           const tangent = support==null ? e.circle*side : support + step*ST.sway;
           mx = tx*radial - tz*tangent + sepX;
           mz = tz*radial + tx*tangent + sepZ;
@@ -455,7 +457,7 @@ export function updateEnemies(dtAll){
           }
         }
         const walker = walksIn(e, W) && !held && !onAlly && !e.converted;   // (a side whose gunners come at you instead of keeping their distance: data/ways.js walkIn)
-        const keepR = walker ? W.walkIn * 0.5 : Math.max(t.standoff || (t.sniper ? 12 : t.range * 0.7), held ? Math.min(BUBBLE.gunHold, t.range * 0.9) : 0);   // snipers & officers hold a fixed standoff (and a duel's gunners, its edge)
+        const keepR = walker ? W.walkIn * 0.5 : Math.max(t.standoff || (t.sniper ? 12 : t.range * 0.7), held ? Math.min(BUBBLE.gunHold, t.range * 0.9) : 0) * (!held && !t.sniper && !t.officer && e.closeIn || 1);   // snipers & officers hold a fixed standoff (and a duel's gunners, its edge)
         // COVER — ranged ground troops (not flyers, who stay airborne by design; not converted allies) check LOS to
         // their target each frame. No clear shot → steer toward the near side of whatever's in the way and hold
         // there (peek) instead of standing exposed in the open. ANTI-TURTLE: after 3s with no shot, give up hiding
@@ -1149,4 +1151,5 @@ export function updateEnemies(dtAll){
     if (e.dead) defeatLife(e, g, dt);   // the knees, a droid's throes, the dropped blaster (enemies/defeat.js)
   }
   drawWays(dtAll);   // what each side is up to, as every screen shows it (ways.js)
+  drawPlans(dtAll);  // ...and a group's shout, and its gunners on one knee (plans.js)
 }

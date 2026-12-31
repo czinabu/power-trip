@@ -97,6 +97,7 @@ import { payoffBegin } from './payoff.js';
 import { noteKeepsakes } from './keepsakes.js';
 import { ceremonyAfter } from './ceremony.js';
 import { closeRun } from './commendations.js';
+import { resetPlans } from '../enemies/plans.js';
 
 /* ============================================================
    LEVEL / WAVE FLOW
@@ -157,7 +158,7 @@ export function startLevel(idx, opts){
   for (const b of bolts) scene.remove(b.mesh);
   bolts.length = 0;
   clearGrenades();
-  G.flankUntil = 0; G.orderBusy = 0;
+  G.flankUntil = 0; G.orderBusy = 0; resetPlans();
   for (const o of orbs) scene.remove(o.mesh);
   orbs.length = 0;
   for (const r of rings) scene.remove(r.mesh);

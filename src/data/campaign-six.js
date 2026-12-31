@@ -114,6 +114,15 @@ export const SIX_CHAPTERS = [
     brief: ['The storm has stopped, and there is morning over the Citadel. Nobody here has seen one before.', 'One is somewhere inside, on the way to the chair. You told Harl that it would be no nights at all.'],
     talk: { lines: [['SEFA', 'If I turn it right down, it lasts longer. But then you can\'t see it from up there.'], [YOU, 'Leave it up.'], ['SEFA', 'Then you\'ll have to be quick.'], [YOU, 'I know.']] },
     lines: { chapter: [], clear: [] } },
+  // HOW IT ENDS, by the answer to the chair: no number on it, only EPILOGUE (data/last-lamp.js)
+  { id: 'lamp-citadel', act: 2, epilogue: true, when: { wall: 'back', chair: 'sat' }, kind: 'mission', mission: 'lamp-citadel', world: 'THE CITADEL, EXEGOL',
+    title: 'THE LAMP BY THE DOOR',
+    brief: ['The nine came up by the stairs, with the lamp in front of them, and nobody in the Citadel has been left alone since.', 'It has been thirty nights. It talks to you in most of them.'],
+    lines: { chapter: [], clear: [] } },
+  { id: 'lamp-road', act: 2, epilogue: true, when: { wall: 'back', chair: 'broke' }, kind: 'mission', mission: 'lamp-road', world: 'A FARMHOUSE ON AN EMPTY ROAD',
+    title: 'THE LAMP IN THE WINDOW',
+    brief: ['You came down before the oil went, and nobody had anywhere to go. Somebody knew of a house.', 'It has a table, one bed, and thirty marks on the wall. You have told everybody that you left on the way where it is.'],
+    lines: { chapter: [], clear: [] } },
 ];
 
 /* WHAT YOU ARE ASKED (game/choices.js). On the meter these read HOLD ON and LET GO, and neither is called good */

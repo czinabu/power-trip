@@ -6,6 +6,7 @@ import { shared, G, enemies, barrels, player, isGunner } from '../../state.js';
 import { stance, playerPos } from '../helpers.js';
 import { pointHit, partsOf } from '../../enemies/bodyshape.js';
 import { meetBlades, meetOff } from './clash.js';
+import { cutWay } from '../anim/saber.js';
 import { STAFF, saberIsStaff, saberIsDual, offLen } from '../model/weapons.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 import { duelHooks } from '../../game/duel-hooks.js';
@@ -61,7 +62,7 @@ export function sweepOffBlade(sw, live){
   if (sw.finBeat) finMeets(sw, sweepPoints(OPB, OB, OPT, OT, []));
   if (!live) return null;
   const cut = sw.offCut || (sw.offCut = new Set()), out = [], pts = [];
-  sweepPoints(OPB, OB, OPT, OT, pts);
+  sweepWay(OPB, OB, OPT, OT, cutWay.off, 0.18 + 1.6 * (stance().bladeLen || 1) * offLen(player), pts);
   const at = sw.offAt || (sw.offAt = new Map());
   meetOff(sw, pts, live);   // a guard in this blade's way turns it
   for (const e of enemies){
@@ -93,6 +94,16 @@ export function sweepOffBlade(sw, live){
    carried round the hero (angle, distance, height) and the blade turns about it the shortest way round, over the top for a
    chop as well as flat for a sweep. Flat x,y,z samples. A slow frame still can't let a cut skip over a body it visibly
    passed through. */
+// …and between two frames that a quick stroke lies between, by the way the cut itself went (`way`: anim/saber.js cutWay), a blade `len` long
+const _wb0 = new THREE.Vector3(), _wt0 = new THREE.Vector3(), _wb1 = new THREE.Vector3(), _wt1 = new THREE.Vector3();
+function sweepWay(PB, B, PT, T, way, len, pts){
+  _wb0.copy(PB); _wt0.copy(PT);
+  for (const w of way){
+    _wb1.copy(w.h).addScaledVector(w.d, 0.12 * len); _wt1.copy(w.h).addScaledVector(w.d, len);
+    sweepPoints(_wb0, _wb1, _wt0, _wt1, pts); _wb0.copy(_wb1); _wt0.copy(_wt1);
+  }
+  return sweepPoints(_wb0, B, _wt0, T, pts);
+}
 const _d0 = new THREE.Vector3(), _d1 = new THREE.Vector3(), _dx = new THREE.Vector3(), _dd = new THREE.Vector3();
 function sweepPoints(PB, B, PT, T, pts){
   const c = player.group.position;

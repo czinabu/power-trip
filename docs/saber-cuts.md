@@ -25,6 +25,8 @@ A cut is three holds of the hilt, `[chamber, strike, follow-through]`, each a ha
 - The saber staff has both thumbs toward the blade that strikes. It is loaded and finished with the hands up by a shoulder and that blade laid back over it, the
   far one slanting down in front of him: any flatter and it is in him, any steeper and it is in the floor.
 - Jar'Kai's off hand has a cut of its own, the mirror of the sword arm's, a beat later (`dualSwing`).
+  Its whole stroke can fall between two frames: where the blade went meanwhile is laid out from the cut itself (`layWay`), for the hit test and for
+  the blade you see. In the finisher's spin it strikes as he comes round again (`OFF_SPUN`), not with his back to the foe.
 - Each form bends the keys toward its own chamber and stops short or carries past (`SWING_SHAPE`), and loads behind the head
   as far as `src/data/windups.js` says, per hold (`BEHIND`).
 

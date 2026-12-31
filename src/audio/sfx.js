@@ -240,7 +240,7 @@ export const S = {
   // Force Mend: the channel turning inward, and the bloom when it lands
   mend: () => FX.mend(),
   mendDone: () => FX.mendDone(),
-  leap: (pos) => { if (!tooSoon('leap', 0.1)) FX.leap(pos); }, leapTop: () => FX.leapTop(),   // the held Force jump: the ground let go, the hush at the top (the air rushing past him: director.js)
+  leap: (pos) => { if (!tooSoon('leap', 0.1)) FX.leap(pos); }, leapTop: () => FX.leapTop(), leapCatch: k => { if (!tooSoon('leapCatch', 0.2)) FX.leapCatch(k); },   // the held Force jump: the ground let go, the hush at the top (the air rushing past him: director.js)
   forceRise: () => FX.forceRise(),   // the Force Level rises (ui/force-toast.js)
   // the Armorer strikes a new piece onto the Mando's beskar (game/armorer.js): two hammer rings on hot metal and a hiss
   forge: () => {

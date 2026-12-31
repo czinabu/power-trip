@@ -67,6 +67,31 @@ const checks = await page.evaluate(() => {
   step(90); ok('and comes home', Math.abs(camera.position.y - pos().y - lens0) < 0.1 && !p.leap, { off: r2(camera.position.y - pos().y - lens0) });
   at(); key(' ', true); step(4); key(' ', false); step(3); ok('a tap is a plain jump', !p.leap && !p.grounded, {}); step(80);
 
+  // THE GLIDE: heavy, caught, and heavy again
+  const flat = () => Math.hypot(pos().x, pos().z + 20), high0 = (h, vy) => { pos().y += h; p.grounded = false; p.vy = vy; };
+  ok('with nothing held he goes straight up and down', flat() < 0.5, { m: r2(flat()) });
+  let fell = 0, after = 0; at(); key(' ', true); step(200, i => { if (p.glide && p.glide.on && p.glide.t > 0.12 && !after) after = -p.vy; if (!after) fell = Math.max(fell, -p.vy); return i > 20 && p.grounded; }); key(' ', false);
+  ok('he falls, and the Force catches him in about a tenth of a second', fell > 8 && after > 0 && after < 6.6, { fell: r2(fell), after: r2(after) });
+  const R = p.rig, knees = () => (R.legL.knee.rotation.x + R.legR.knee.rotation.x) / 2; let k0 = 0, k1 = 0, y1 = 0, left = null;
+  at(); key(' ', true); step(200, i => { const c = p.glide && p.glide.on; if (!c && i > 20) k0 = knees(); if (c && p.glide.t < 0.2){ k1 = Math.max(k1, knees()); y1 = Math.min(y1, p.vis.position.y); } if (c && p.glide.t > 0.62 && left === null) left = !p._catchOn; return i > 20 && p.grounded; }); key(' ', false);
+  ok('his knees give under him as it does, and nothing of it is left on him', k1 > k0 + 0.4 && y1 < -0.04 && left === true, { before: r2(k0), caught: r2(k1), sunk: r2(-y1) });
+  at(); high0(60, -14); key(' ', true); let sunk = [], v0 = 0; p.moveVel.z = 11; step(270, i => { p.force = 100; if (i === 60) v0 = p.moveVel.z; if (i === 100 || i === 260) sunk.push(-p.vy); return p.grounded; }); const v1 = p.moveVel.z;
+  ok('a long glide wears thin', sunk[0] < 6.5 && sunk[1] > sunk[0] + 3, { early: r2(sunk[0]), late: r2(sunk[1]) });
+  ok('and it bleeds the speed he brought, slowly', v1 < v0 && v1 > v0 * 0.4, { from: r2(v0), to: r2(v1) });
+  key('d', true); step(20); const side = Math.abs(p.moveVel.x); key('d', false); ok('the keys turn it', side > 1, { side: r2(side) });
+  key(' ', false); step(16); ok('let go, he drops like a stone', p.vy < -19, { vy: r2(p.vy) });
+  step(400, () => p.grounded); ok('and his knees take it', p.grounded && !(p.landStagT > 0), {}); step(60);
+  // the guard in the glide: fire only
+  const shot = (glide) => {
+    at(); high0(14, -5); if (glide){ key(' ', true); step(30); } else step(4); p.blockHeld = true; p.parryT = 0; p.dashT = 0; p.barrierT = 0;
+    const hp = p.hp = 100, st = p.stam; for (let i = 0; i < 3; i++) GAME.fireBolt(new V(pos().x, pos().y + 1.2 + p.vy * 0.12, pos().z + 5), new V(0, 0, -1), 40, 6);
+    let low2 = 100, tired = false; for (let i = 0; i < 14; i++){ p.lastHurt = G.gt; __step(1); low2 = Math.min(low2, p.hp); tired = tired || p.stam < st - 3; }
+    p.blockHeld = false; key(' ', false); return { lost: r2(hp - low2), tired };
+  };
+  const inGlide = shot(true), inFall = shot(false);
+  ok('a guard held in the glide stops bolts, for stamina', inGlide.lost === 0 && inGlide.tired, inGlide);
+  ok('and in any other fall it does not', inFall.lost > 0, inFall); step(200);
+
   // THE DIVE STRIKE
   const up = (n = 40) => { key(' ', true); step(n); };
   at(); let e = foe(8); up(); const marked = p.leap && p.leap.mark === e, h = pos().y - y0; dive(); key(' ', false);

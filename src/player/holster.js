@@ -357,6 +357,7 @@ export function toggleHolster(){
     }
     return;
   }
+  if (shared.noBlade){ if (G.gt - (player.lastWinded || -9) > 0.5){ player.lastWinded = G.gt; floater(playerPos(), 'NO BLADE', '#bfe8ff'); } return; }   // (it is on somebody's shelf: game/quiet-house.js)
   if (shared.saberProj){   // the blade is still in flight: catch it first
     if (G.gt - (player.lastWinded || -9) > 0.5){ player.lastWinded = G.gt; floater(playerPos(), 'NO BLADE', '#bfe8ff'); }
     return;

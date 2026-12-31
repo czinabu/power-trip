@@ -1703,7 +1703,7 @@ export function themeFor(L){
   // a call for aid's own plan of the place (data/recuts.js): the same world, its paths laid where this plan has them
   const key = L.cut + ' ' + L.layout;
   if (!cutThemes.has(key)){
-    const C = recutOf(L), W = T.warfront, t = { ...T, ...C.look, ground: { ...T.ground, streets: [], plaza: undefined, way: undefined, ...C.ground } };
+    const C = recutOf(L), W = T.warfront, t = { ...T, ...C.look, pal: { ...T.pal, ...(C.look || {}).pal }, ground: { ...T.ground, streets: [], plaza: undefined, way: undefined, ...C.ground } };
     if (W && W.troops && !C.troops) t.warfront = { ...W, troops: undefined };   // (the soldier lines past the edge stand where the big map's edge is)
     cutThemes.set(key, t);
   }

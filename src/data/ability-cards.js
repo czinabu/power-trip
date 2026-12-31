@@ -43,7 +43,7 @@ export const ABILITY_CARDS = {
                               'While you hold it, F hurls it, a tap of C yanks it onto your blade and Z drops it. A quick tap of C is still a plain Force Pull.'] },
   path: { clip: path, lines: ['Where the ground is cracked, press F to tear a piece of it up under you. Hold W and more tears out ahead of you, wherever you look: look up to climb.',
                               'Up there, E kicks the piece you stand on at a foe, F shoves one through a whole group, and X brings one down with you.'] },
-  fj1:  { clip: jump, lines: ['Hold SPACE in the air to leap on the Force: a high arc, then a glide down.',
+  fj1:  { clip: jump, lines: ['Hold SPACE in the air to leap on the Force: a high arc, then the Force catches you and you glide. Let go to drop hard; hold RMB to block blaster fire on the way.',
                               'The take-off takes its Force up front, then a little for as long as you hold it. With nobody to fight, it all costs half.',
                               'High up, a ring marks a foe below: press LMB to dive onto it. Leap again as you land and it costs half, or nothing if the dive killed.'] },
   fj2:  { clip: jump, lines: ['Force Jump grows: a higher take-off, a cheaper hold and a cheaper glide.',

@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 /* THE FORCE LEAP, DRAWN (player/jedi/leap.js says when): the ground let go of, rings of Force left hanging in the air on the
-   climb with the wind tearing past, a wide thin ring as everything stops at the top, small ones trodden on the way down,
+   climb with the wind tearing past, a hush at the top, a wide thin ring as the glide catches him, small ones trodden on the way down,
    and the mark closing on the foe a dive would fall on. Ink, like every power. All of it is emitted by time or by
    distance, so a slow machine draws the same leap. */
 
@@ -43,16 +43,21 @@ export function climbFx(dt, pp, v, L){
 }
 let acc = 0;
 
-// the top: he hangs, and the Force opens out under him
-export function topFx(pp, blade){
-  flat(V3(pp.x, pp.y - 0.15, pp.z), PALE, 0.5, 5.2, 0.75, { inner: 0.94, op: 0.75 });
-  flat(V3(pp.x, pp.y - 0.15, pp.z), blade, 0.4, 3.2, 0.6, { inner: 0.92, op: 0.6, delay: 0.08 });
+// the top: he hangs, everything still but the motes and the robe spreading
+export function topFx(pp){
   for (let i = 0; i < 7; i++){
     const a = i / 7 * Math.PI * 2 + rand(-0.3, 0.3), r = rand(0.7, 1.5);
     inkSprite({ pos: V3(pp.x + Math.cos(a) * r, pp.y + rand(-0.2, 1.4), pp.z + Math.sin(a) * r), vel: V3(0, rand(0.3, 0.9), 0), shape: 'star', points: 4, sharp: 0.2,
                 color: BLUE, size: [0.26, 0.1], life: rand(0.5, 0.9), fadeAt: 0.5, rot: 0, coreW: 0.45, inkW: 0.16 });
   }
   gust(V3(pp.x, pp.y - 0.6, pp.z), 3, 7, 0.5, UP);   // the robe lifts and spreads
+}
+
+// ...and the glide takes his weight (k how fast he was falling, 0-1): the air packed flat under him, opening out from his feet, and the robe thrown up by it
+export function catchFx(pp, k){
+  flat(V3(pp.x, pp.y - 0.12, pp.z), PALE, 0.5, 2.6 + 2.6 * k, 0.46, { inner: 0.92, op: 0.85, ease: 4 });
+  sparks(V3(pp.x, pp.y + 0.2, pp.z), PALE, 8, 9, { dir: V3(0, -1, 0), cone: 0.5, life: 0.25, grav: 0, stretch: 6, size: 0.36 });
+  gust(V3(pp.x, pp.y - 0.5, pp.z), 3, 10 + 8 * k, 0.4, UP);
 }
 
 // down on the Force: a step trodden in the air now and then

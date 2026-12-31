@@ -132,6 +132,7 @@ export const HAND_WORDS = {
   leaveblade: { jedi: 'LEAVE YOUR BLADE' }, fillbowl: { jedi: 'FILL THE BOWL' }, setbowl: { jedi: 'SET IT DOWN' }, sitwith: { jedi: 'SIT WITH THEM' }, openshutter: { jedi: 'OPEN THE SHUTTERS' },   // (the Quiet House: data/quiet-house.js)
   lowerblade: { jedi: 'LOWER YOUR BLADE' }, pushwith: { jedi: 'PUSH WITH THEM' },   // (the Keeper: data/keeper.js)
   takethree: { jedi: 'TAKE THEM WITH YOU' }, hidethree: { jedi: 'HIDE THEM HERE' }, takecups: { jedi: 'TAKE THE CUPS' }, takeshoes: { jedi: 'TAKE THE SHOES' }, hushthem: { jedi: 'GET THEM BACK IN' }, hermask: { jedi: 'PUT ON HER MASK' }, bynames: { jedi: 'CALL THEIR NAMES' }, throughbars: { jedi: 'SPEAK THROUGH THE BARS' }, weakenlock: { jedi: 'WEAKEN THE LOCK' }, holdcrane: { jedi: 'HOLD IT UP' }, fillcup: { jedi: 'FILL A CUP' }, givecup: { jedi: 'GIVE IT TO HIM' }, sitwith: { jedi: 'SIT DOWN' }, forcedoor: { jedi: 'OPEN THE DOOR' }, lookwall: { jedi: 'LOOK AT THE WALL' }, countmarks: { jedi: 'COUNT THEM' },   // (the Empire's Count: data/empires-count.js)
+  liftstone: { jedi: 'LIFT SOME OF IT' }, nodnow: { jedi: 'NOD' }, nomarks: { jedi: 'STOP RUA' },   // (Whoever Stays: data/whoever-stays.js)
   callblade: { jedi: 'CALL YOUR BLADE' }, knockhouse: { jedi: 'KNOCK' }, teargate: { jedi: 'TEAR IT OPEN' },
   bonehorn: { jedi: 'SOUND THE HORN', mando: 'SOUND THE HORN', trooper: 'SOUND THE HORN' },
   muster: { jedi: 'SOUND THE MUSTER', mando: 'SOUND THE MUSTER', trooper: 'SOUND THE MUSTER' },   // (Kesh: data/kesh-quests.js)

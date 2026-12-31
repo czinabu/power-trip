@@ -5,7 +5,7 @@ import { MANDO_VOICE, MANDO_ACTS, MANDO_ACT_TWO, MANDO_ACT_TWO_LABEL, MANDO_CHAP
 import { JEDI_VOICE, JEDI_ACTS, JEDI_ACT_TWO, JEDI_CHAPTERS, JEDI_ENDINGS, JEDI_EPILOGUE_SCENE, JEDI_VICTORY } from './campaign-jedi.js';
 import { GATE_VOICE, GATE_ACT, GATE_CHAPTERS } from './campaign-gate.js';
 import { SIX_VOICE, SIX_ACTS, SIX_CHAPTERS, SIX_ACT_TWO, SIX_ACT_TWO_LABEL } from './campaign-six.js';
-import { storyWords, answer } from '../game/choices.js';
+import { storyWords, answer, answerOf } from '../game/choices.js';
 // THE CAMPAIGN, as data: three acts of chapters, played in order (game/campaign.js runs them). Edit the words freely.
 //
 // A chapter is one of
@@ -235,9 +235,10 @@ function inPairs(list, first){
   return [...list.slice(0, at), ...(first === 'hoth' ? [...hoth, ...lothal] : [...lothal, ...hoth]), ...list.slice(at).filter(c => !c.pair)];
 }
 // the order a run plays them in: Act II's pairs follow the player's pick (default Lothal first, before the pick is made)
-export function chapterOrder(first, story = storyHero()){
+// (`said`: the answers it goes by, this run's own unless a saved one is being read: game/saved-runs.js)
+export function chapterOrder(first, story = storyHero(), said = null){
   if (story === 'gate') return GATE_CHAPTERS.map(c => ({ ...storyWords(c), story }));   // ACT IV, the shared campaign after the three (data/campaign-gate.js)
-  if (story === 'six') return inPairs(SIX_CHAPTERS, first).map(c => ({ ...storyWords(c), story }));   // CROSSED OUT, the story from the Sith side (data/campaign-six.js)
+  if (story === 'six') return inPairs(SIX_CHAPTERS, first).filter(c => !c.when || Object.entries(c.when).every(([id, key]) => answerOf(id, said) === key)).map(c => ({ ...storyWords(c), story }));   // CROSSED OUT, the story from the Sith side (data/campaign-six.js)
   return inPairs(CHAPTERS, first).filter(c => !c.story || c.story === story).map(c => storyChapter(c, story));
 }
 // the number a chapter goes by: a story's prologue has none, and doesn't shift the rest ('PROLOGUE', 'CHAPTER 1'…)

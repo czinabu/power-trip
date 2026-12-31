@@ -27,6 +27,7 @@ import { bladeGives } from './duel-ground.js';
 import { gashShield, dropShield } from './shield-cuts.js';
 import { earnForce } from '../player/jedi/earn.js';
 import { digIn, showBrace, reelBrute, stormLock, armHurl, armWall } from './brace.js';
+import { castHurt } from './foe-cast.js';
 import { FORCE_FOES } from '../data/force-foes.js';
 import { contactStop } from '../data/impact.js';
 import { CFG } from '../data/config.js';
@@ -324,7 +325,8 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (e.hp > 0 && dmg > 0 && !tick) foeBeaten(e);   // LIGHT AND DARK: a beaten duellist yields, its blade thrown down (game/alignment.js)
   // DIGGING IN: a skilled blade shoved (or blown off its feet) again and again learns to stand it (enemies/brace.js)
   const cast = opts && opts.power;
-  const dug = e.hp > 0 && knockDir && !tick && !isFinisher && !byAlly && !(opts && (opts.blade || opts.shove || opts.launch === false)) && (cast || knockPow > 16) ? digIn(e, cast, knockPow) : 0;
+  const broke = e.hp > 0 && castHurt(e, dmg, !tick && opts && opts.blade, !tick && cast, knockDir);   // he was reaching for the Force (enemies/foe-cast.js)
+  const dug = !(broke && cast) && e.hp > 0 && knockDir && !tick && !isFinisher && !byAlly && !(opts && (opts.blade || opts.shove || opts.launch === false)) && (cast || knockPow > 16) ? digIn(e, cast, knockPow) : 0;
   const set = (cast === 'push' || cast === 'pull') && G.gt - (e.floorAt ?? -99) < FORCE_FOES.footing.time;   // (on his back from one a moment ago: his feet are set)
   if (cast === 'repulse') armHurl(e, dmg);
   if (cast === 'push' && dug < 2 && e.hp > 0) armWall(e);

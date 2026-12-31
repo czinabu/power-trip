@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // A DUELLIST'S PUSH AND PULL (src/enemies/foe-cast.js), on the BUILT game stepped by hand: who uses which, when, what beats it, how far
 // it moves you by the gap in Force Level, and only one of them at a time.
-//   ONLY=who,crowd,pull,dash,break,barrier,guard,gap,pair,gunner runs just those.
+//   ONLY=who,crowd,pull,dash,break,barrier,guard,gap,pair,mirror,training,gunner runs just those.
 //   npm run build && npm run smoke:foe-force
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { steppedPage } from '../stepped-page.mjs';
@@ -74,12 +74,34 @@ const CASES = {
   },
   barrier: () => { T.empty(); const e = T.foe('knight'), o = T.cast(e, 'push', 2.8, () => { GAME.player.barrierT = 2; }); GAME.player.barrierT = 0; T.need(!o.hurt && Math.abs(o.moved) < 0.5, 'the Barrier should hold it off: ' + JSON.stringify(o)); return o; },
   // a held guard is no answer to it (the red tell says so)
-  guard: () => { const { player } = GAME; T.empty(); const e = T.foe('knight'), m = (t) => document.dispatchEvent(new MouseEvent(t, { button: 2, bubbles: true })); let up = 0; const o = T.cast(e, 'push', 2.8, (k) => { if (!up) m('mousedown'); up = player.blockHeld ? 2 : 1; }); m('mouseup'); T.need(up === 2 && o.moved > 1.5, 'a held guard should not stop it: ' + JSON.stringify({ up, ...o })); return o; },
+  guard: () => { const { player } = GAME; T.empty(); const e = T.foe('knight'), m = (t) => document.dispatchEvent(new MouseEvent(t, { button: 2, bubbles: true })); let up = 0; const o = T.cast(e, 'push', 2.8, (k) => { if (!up) m('mousedown'); up = player.blockHeld ? 2 : 1; }); m('mouseup'); T.need(up === 2 && o.moved > 1.5, 'a held guard should not stop it: ' + JSON.stringify({ up, ...o }));
+    // nor does a parry, and the blade doesn't go to catch what isn't a blade
+    let caught = false; const q = T.cast(e, 'push', 2.8, () => { player.parryT = player.parryOpen = 0.3; caught ||= !!(player.deflectAnim && !player.deflectAnim.hold); }); caught ||= !!(player.deflectAnim && !player.deflectAnim.hold); player.parryT = 0; T.need(q.moved > 1.5 && !caught, 'a parry should not turn it: ' + JSON.stringify({ caught, ...q })); const by = GAME.G.readout.lastSrc; T.need(by === 'acolyte', 'put down to ' + by); return { held: o, parry: q, by }; },
   gap: () => {
     const out = {}; T.empty(); const e = T.foe('knight'); for (const lv of [1, 5, 10]){ GAME.G.sbForceLevel = lv; T.until(() => GAME.forceLevel ? GAME.forceLevel() === lv : true, 5); out[lv] = T.cast(e, 'push', 2.6); }
     T.need(out[1].moved > out[5].moved + 0.8 && out[5].moved > out[10].moved + 0.8 && out[10].moved > 0.8, 'the further above you he is, the further you go: ' + JSON.stringify(out)); T.need(out[1].moved < 6.5 && out[1].hurt < 25, 'too much: ' + JSON.stringify(out)); return out;
   },
   pair: () => { T.empty(); const a = T.foe('knight', -1, 2.4), b = T.foe('master', 1, 2.4), o = T.stay([a, b], 2.4, 90); T.need(o.push >= 3 && !o.both, 'one at a time, and nobody cutting meanwhile: ' + JSON.stringify(o)); return o; },
+  // the practice ring's mirror: both, moved but never scored on by them, and your own push or a cut breaks it there too
+  mirror: () => {
+    const { G, player, enemies, duel } = GAME; T.empty(); T.at = null; const O = T.lane(); T.put(O.x, O.z); duel.practice('timed'); T.until(() => G.duel && G.duel.phase === 'fight', 1200); T.need(G.duel && G.duel.phase === 'fight', 'the match never began'); T.step(5);
+    const e = enemies.find(o => o.duelMirror), out = {}, R = duel.info().M.ring, hits = () => duel.info().M.hits.join();
+    const go = (id, d, during) => {
+      T.until(() => e.state === 'chase' && !player.thrown, 600, () => { player.hp = 100; }); e.stunT = 0; T.put(R.x, R.z - (id === 'pull' ? 4 : 1)); const z = T.P().z; e.group.position.set(R.x, 0, z + d); e.group.rotation.y = Math.PI; T.face(e); player.flinchT = 0; const was = hits();
+      GAME.foeCast(e, id, e.hero); T.until(() => { if (e.cst && !e.cst.gone && during) during(e.cst.t / e.cst.wind); return e.state !== 'cast'; }, 200); return { state: e.state, moved: +(z - T.P().z).toFixed(2), scored: hits() !== was };
+    };
+    out.push = go('push', 2.6); T.need(out.push.moved > 2 && !out.push.scored, 'it should shove you and score nothing: ' + JSON.stringify(out));
+    out.pull = go('pull', 7); T.need(out.pull.moved < -3 && !out.pull.scored, 'it should drag you in and score nothing: ' + JSON.stringify(out));
+    let done = false; out.back = go('push', 2.6, (k) => { if (k > 0.4 && !done){ done = true; player.force = 100; player.cds.push = 0; GAME.forcePush(); } }); T.need(Math.abs(out.back.moved) < 1 && out.back.state !== 'cast', 'your push should break it: ' + JSON.stringify(out));
+    { T.until(() => e.state === 'chase' && !player.thrown, 600); T.put(R.x, R.z - R.r + 1.5); e.group.position.set(R.x, 0, R.z - R.r + 4); e.group.rotation.y = Math.PI; GAME.foeCast(e, 'push', e.hero); T.step(80); out.edge = +Math.hypot(T.P().x - R.x, T.P().z - R.z).toFixed(1); T.need(out.edge <= R.r, 'it shoved you out of the ring: ' + JSON.stringify(out)); }
+    // left to itself, stood on: it thinks of it on its own
+    const n = e.castN || 0; e.castNext = 0; T.until(() => (e.castN || 0) > n || !G.duel, 1500, () => { if (G.duel && G.duel.phase === 'fight' && !player.thrown && e.state === 'chase'){ e.openUntil = e.wideUntil = 0; T.by(e, 2.4); T.face(e); } }); T.need((e.castN || 0) > n, 'it never used it by itself: ' + JSON.stringify(out)); out.own = true; duel.leave(); return out;
+  },
+  // a lesson's real acolyte has it, its sparring partner never
+  training: () => {
+    const { G } = GAME; T.empty(); G.training = true; const e = T.foe('adept'), out = { real: T.stay([e], 2.4, 45) }; T.empty(); const s = T.foe('knight'); s.sparring = true; out.partner = T.stay([s], 2.4, 40); G.training = false;
+    T.need(out.real.push >= 1, 'the acolyte you meet for real should push: ' + JSON.stringify(out)); T.need(!out.partner.push && !out.partner.pull, 'a sparring partner should not: ' + JSON.stringify(out)); return out;
+  },
   gunner: () => {
     T.empty(); const e = T.foe('knight', 0, 7.5), out = { much: T.stay([e], 7.5, 60) }; T.need(out.much.pull >= 1, 'him too: ' + JSON.stringify(out));
     out.push = T.cast(e, 'push', 2.6); T.need(out.push.moved > 2 && out.push.moved < 5, 'shoved like a hero of his own level: ' + JSON.stringify(out)); out.pull = T.cast(e, 'pull', 8); T.need(out.pull.moved < -4, 'dragged in: ' + JSON.stringify(out)); return out;

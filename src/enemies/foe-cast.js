@@ -49,9 +49,9 @@ export function castSeen(e, id, on){
 
 /* ---------------- when ---------------- */
 const lanes = new WeakMap();   // hero → no cast on them before this
-const kitOf = e => F.rank[e.rank];
+const kitOf = e => e.duelMirror ? F.mirror : F.rank[e.rank];   // (the practice ring's mirror has what you have in a duel: game/duel-mode.js)
 // has he the Force to use, and is this a fight he would use it in? (a named one below Knight is still a named one)
-export const caster = e => !!e.ff && !!kitOf(e) && !e.fin && !e.sparring && !e.spar && !e.dummy && !e.converted && !G.duel && !G.training && foeForce(e) > 0;
+export const caster = e => !!e.ff && !!kitOf(e) && !e.fin && !e.sparring && !e.spar && !e.dummy && !e.converted && (!G.duel || e.duelMirror) && foeForce(e) > 0;
 const free = e => !e.winded && !e.disarm && !e.hyper && !e.aiHold && !e.wayBusy && !e.goal && !e.groupPart && !e.counterQueued && !e.yielding && !(e.stunT > 0) && !(e.openUntil > G.gt) && !(e.wideUntil > G.gt);
 const busyHero = () => player.saberLock || player.fin || player.ride || player.mantle || player.hang || player.thrown || player.gbT > 0;
 const others = (e, hero) => enemies.some(o => o !== e && !o.dead && o.hero === hero && !o.t.ranged && (o.state === 'windup' || o.state === 'strike' || o.state === 'cast'));
@@ -125,12 +125,12 @@ export function castLands(e, id, dmg, lv, most, tx, tz){
   const c = F[id], pp = player.group.position, from = V3(e.group.position.x, e.group.position.y + 1.3, e.group.position.z);
   if (dashSafe()) return 'none';
   if (player.barrierT > 0){ wardStruck(from); floater(V3(pp.x, pp.y + 2.1, pp.z), 'HELD OFF', '#9fdcff'); return 'blocked'; }
-  const k = clamp(1 + F.gap1 * (isGunner() ? F.gunner : lv - forceLevel()), F.k[0], F.k[1]);
-  const res = hurtPlayer(dmg * k, from, false, false, false, { by: e, unblockable: true });
+  const k = G.duel ? 1 : clamp(1 + F.gap1 * (isGunner() ? F.gunner : lv - forceLevel()), F.k[0], F.k[1]);
+  const res = hurtPlayer(G.duel ? 0 : dmg * k, from, false, false, false, { by: e, unblockable: true, blast: true, power: id });   // (blast: no blade catches or parries it. A duel is scored on the blades: there it only moves you, as a friend's does)
   if (res !== 'hit') return res;
   const s = id === 'push' ? 1 : -1, d = id === 'push' ? Math.min(most, c.dist * k) : most * Math.min(1, k);
   throwHero(tx * s, tz * s, d, c.time, c.hop);
-  teach();
+  if (!G.duel) teach();
   return res;
 }
 const KEY = 'sw_seenfoeforce';
@@ -146,7 +146,7 @@ export function castHurt(e, dmg, blade, power, dir){
   const C = e.cst;
   if (e.state !== 'cast' || !C || C.gone || e.dead) return false;
   const back = !!SHOVES[power];
-  if (!back && !(blade && dmg > 0) && C.hp - e.hp < e.maxHp * F.break) return false;
+  if (!back && !(blade && (dmg > 0 || e.duelMirror)) && C.hp - e.hp < e.maxHp * F.break) return false;
   const p = e.group.position;
   show(e, C.id, 0); e.cst = null; e.group.userData.bodyMat.emissiveIntensity = 0;
   if (back){   // pushed back in his face: open, as off a blow you stepped clean round

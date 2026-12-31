@@ -224,7 +224,8 @@ frame per living duellist.
   cuts as you arrive. Its state is `cast`: the off hand up and open, the red DODGE tell, no guard. A dash or a step out of
   the hand's way beats it, any Force shove of yours breaks it (and leaves it open, `DUEL.miss.side`), so does a cut (a `CUT THROUGH` wound, not the duel) or enough shots, and Force Barrier holds it
   off. It is spent as an attack turn, one caster a hero at a time with `gap` s between casts, never while another blade is
-  swinging at you, from behind the camera, over a drop, or in the duel mode. How far it moves you goes by the gap between its Force
+  swinging at you, from behind the camera or over a drop. Final bosses and a lesson's sparring partners don't; the acolytes a lesson sends for real do, and
+  the practice ring's mirror has both, where they move you and score nothing. How far it moves you goes by the gap between its Force
   Level and yours. In co-op each screen judges its own hero. Test: `smoke:foe-force`; balance: `node tools/duel-sim/sim.mjs intent`.
 - **Giving ground:** a blow drives whoever took or blocked it back a step (`GIVE`): less for a clean block, more for a
   wrong side or a guard knocked wide. A parry holds the hero where he stands and drives the foe back.

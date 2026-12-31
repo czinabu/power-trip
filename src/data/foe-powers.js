@@ -6,13 +6,15 @@
        · cut him, or shoot him hard enough, and he loses it · a Barrier stops it
      · one of them at a time on each hero, and a breath between any two
      · how far it moves you is the gap between his Force Level and yours: never nothing, never across the room
-   Not initiates, final bosses (they have powers of their own), sparring partners, or a duel in the duel mode. */
+   Not initiates, final bosses (they have powers of their own) or a lesson's sparring partners. In the practice ring the mirror has
+   both, as you do there: they move you and score nothing (data/duel-mode.js force). */
 export const FOE_POWERS = {
   rank: {   // what each may do · crowd: s you may stand on him before he has had enough · cd: × the rest between two of his own
     adept:  { moves: ['push'], crowd: 3, cd: 1.3 },
     knight: { moves: ['push', 'pull'], crowd: 2.4, cd: 1 },
     master: { moves: ['push', 'pull'], crowd: 1.9, cd: 0.85 },
   },
+  mirror: { moves: ['push', 'pull'], crowd: 3, cd: 1.3 },   // the practice ring's
   first: [3, 6],        // s into the fight before he thinks of it
   rest: [11, 16],       // s between two of his own
   gap: 6,               // s on one hero between anybody's and the next

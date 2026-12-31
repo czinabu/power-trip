@@ -13,7 +13,7 @@
 // The trooper's SQUAD SPECIALIST is the locker's other sidegrade: it changes a squadmate, not player.up, so it is read
 // where the squad is called in (allies/squad.js addSquadmate, through squadSpecialist below).
 
-import { G, player } from '../state.js';
+import { G, player, recordOf } from '../state.js';
 import { CRYSTALS } from '../data/saber-parts.js';
 import { SIDE_ROW, sideParts } from '../data/hero-benches.js';
 import { specialistOf } from '../data/trooper-locker.js';
@@ -25,7 +25,7 @@ const rowOf = (hero, id) => CUSTOMIZE[hero] && CUSTOMIZE[hero].find(r => r.id ==
 export const wornPart = (hero, rowId) => { const R = rowOf(hero, rowId); return R ? wornOption(hero, R, (loadPicks()[hero]) || {}).id : null; };
 // the sidegrade part the hero carries: { key, part }
 function wornSide(hero){
-  const row = SIDE_ROW[hero], list = sideParts(hero), id = row && wornPart(hero, row);
+  const row = SIDE_ROW[hero], list = sideParts(hero), id = row && recordOf(hero) !== 'six' && wornPart(hero, row);   // (Six's crystal is red and nothing more)
   const part = list.find(p => p.id === id) || list[0];
   return part ? { key: hero === 'jedi' ? part.id : row + ':' + part.id, part } : null;
 }

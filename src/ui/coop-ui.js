@@ -16,7 +16,7 @@ import { SEAT_COLORS } from './coop-marks.js';
 import { coopRun } from '../net/run.js';
 import { onRunChange } from '../net/foes.js';
 import { launchCoopRun } from './menus.js';
-import { G } from '../state.js';
+import { G, recordOf } from '../state.js';
 import { missionTitle } from '../game/mission.js';
 import { profileCard } from '../game/profile.js';
 import { crestSvg } from './crest.js';
@@ -52,7 +52,7 @@ const setOpen = (open) => { panel.classList.toggle('open', open); if (open){ ren
 // YOUR HERO: the title screen picks the hero on its second step, so the co-op panel (opened from the first) has its own
 // tabs; they click the menu's hero cards, so the stand and every mark follow as they do there
 const heroTabs = document.querySelectorAll('#coopheroes span');
-const markHero = () => { for (const t of heroTabs) t.classList.toggle('on', t.dataset.h === G.hero); };
+const markHero = () => { for (const t of heroTabs) t.classList.toggle('on', t.dataset.h === recordOf()); };
 for (const t of heroTabs) t.addEventListener('click', (e) => {
   e.stopPropagation(); audioInit(); const card = document.getElementById('hero-' + t.dataset.h); if (card) card.click(); markHero();
 });

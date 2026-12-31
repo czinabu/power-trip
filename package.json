@@ -188,6 +188,7 @@
     "smoke:force-grand": "node tools/smoke/force-grand.mjs",
     "smoke:force-climb": "node tools/smoke/force-climb.mjs",
     "smoke:coop-sith": "node tools/smoke/coop-sith.mjs",
+    "smoke:six-hero": "node tools/smoke/six-hero.mjs",
     "smoke:sith-powers": "node tools/smoke/sith-powers.mjs",
     "smoke:citadel-rise": "node tools/smoke/citadel-rise.mjs",
     "smoke:coop-citadel-rise": "node tools/smoke/coop-citadel-rise.mjs",

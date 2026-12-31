@@ -7,7 +7,7 @@ import { sfx, S, audioInit } from '../audio/sfx.js';
 import { MUSIC } from '../audio/music.js';
 import { V3 } from '../utils.js';
 import { burst } from '../fx/particles.js';
-import { shared, G, enemies, player, keys, isGunner, heroKey, sixRun } from '../state.js';
+import { shared, G, enemies, player, keys, isGunner, heroKey, recordOf } from '../state.js';
 import { strafeHeld } from '../player/strafe.js';
 import { playerPos, maxHp, maxStam, heldGrip } from '../player/helpers.js';
 import { CFG } from '../data/config.js';
@@ -65,11 +65,11 @@ export function setTrainingExit(fn){ exitTraining = fn; }
 let story = { waiting: () => false, go: () => {} }, storyLesson = null;
 export function setStoryReturn(hooks){ story = hooks; }
 // the basics passed (the first-run prompt and the menu's tick read this)
-export function trainingDone(hero){ try { return localStorage.getItem('sw_trained_' + hero) === '1'; } catch(e){ return false; } }
-const lessonKey = (hero, id) => 'sw_lesson_' + hero + '_' + id;
+export function trainingDone(hero){ try { return localStorage.getItem('sw_trained_' + recordOf(hero)) === '1'; } catch(e){ return false; } }
+const lessonKey = (hero, id) => 'sw_lesson_' + recordOf(hero) + '_' + id;
 // (a hero who passed the old, single-course training has passed the basics)
 export function lessonDone(hero, id){
-  if (trainingDone(hero) && LESSONS[hero].some(L => L.id === id && L.group === 'basics')) return true;
+  if (trainingDone(hero) && heroKey(LESSONS, hero).some(L => L.id === id && L.group === 'basics')) return true;
   try { return localStorage.getItem(lessonKey(hero, id)) === '1'; } catch(e){ return false; }
 }
 // a lesson is open once the story has reached what it teaches (the basics always are)
@@ -83,7 +83,7 @@ export function lessonOpen(L){
 // every lesson for this hero, as the board shows it
 export function lessonList(hero = G.hero){
   refreshSandboxScope();
-  return LESSONS[hero].map(L => ({ L, open: lessonOpen(L), done: lessonDone(hero, L.id) }));
+  return heroKey(LESSONS, hero).map(L => ({ L, open: lessonOpen(L), done: lessonDone(hero, L.id) }));
 }
 // what the board suggests: the first basic not passed, else the first open lesson not passed
 function suggested(list){
@@ -134,7 +134,7 @@ export function startTutorial(){
 // the lesson for a form, to open the training on (the unlock screen's TRAIN button): Shien shares Form V's, Vaapad Form VII's
 const LESSON_OF = { shien: 'formv', vaapad: 'formvii' };
 export function trainOnForm(formId){
-  const L = LESSONS.jedi.find(x => x.id === LESSON_OF[formId] || x.form === formId);
+  const L = heroKey(LESSONS, 'jedi').find(x => x.id === LESSON_OF[formId] || x.form === formId);
   retryId = L ? L.id : null; storyLesson = retryId;
 }
 // any lesson by its id (a master's, from PROFILE > MASTERS: ui/teachings-ui.js)
@@ -235,6 +235,7 @@ function beginStep(i){
     if (s.give.unlocked){ if (isGunner()) syncMandoChips(); else syncJediChips(); }   // show the HUD tile for what was just handed over
   }
   // a heal lesson needs something to heal: chip vitality (and top up Force) so the self-heal isn't refused as UNHURT
+  if (s.spend) player.force = 0;   // (and one about paying in health nothing to pay with: data/six-lessons.js)
   if (s.hurt){
     player.hp = Math.min(player.hp, Math.round(maxHp() * s.hurt));
     player.force = CFG.player.maxForce;
@@ -343,7 +344,7 @@ function finishLesson(skipped){
   if (L.teach){ if (!T.skipped) T.first = learnTeaching(L.teach); }   // (a master's challenge has to be won: skipping any of it earns nothing)
   else if (!skipped || T.steps.some((s, k) => k < T.i)){
     try { localStorage.setItem(lessonKey(T.hero, L.id), '1'); } catch(e){}
-    if (heroKey(LESSONS, T.hero).filter(x => x.group === 'basics').every(x => lessonDone(T.hero, x.id))){ try { localStorage.setItem('sw_trained_' + T.hero, '1'); } catch(e){} }
+    if (heroKey(LESSONS, T.hero).filter(x => x.group === 'basics').every(x => lessonDone(T.hero, x.id))){ try { localStorage.setItem('sw_trained_' + recordOf(T.hero), '1'); } catch(e){} }
   }
   autosave('lesson');
   setTimeout(() => {
@@ -571,7 +572,7 @@ function updateDrills(dt){
     const k = D.queue.shift(), d = heroKey(DRILLS)[k];
     // already in use (e.g. dual blasters equip themselves): count it as tried from the next use, not this one
     D.cur = { d, t: d.use ? 14 : 6, was: used(d.use), ok: false, okT: 0 };
-    showPanel(sixRun() ? 'DARTH VEXIS' : heroKey(TEACHER), d.say, d.key, d.use ? 'Try it now' : '', { drill: true });
+    showPanel(heroKey(TEACHER), d.say, d.key, d.use ? 'Try it now' : '', { drill: true });
   }
   if (!D.cur) return;
   const c = D.cur;

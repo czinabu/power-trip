@@ -71,8 +71,11 @@
 //          training's preview of how a power grows by use
 
 import { TEACHINGS } from './teachings.js';
+import { sixLessons, sixDrills } from './six-lessons.js';
 
 export const TRAINING_LEVELS = {
+  six: { name: 'TRAINING — THE TRAINING HALL', sub: 'Out of an old holocron. Vexis has never said where he found it.',
+         arena: 48, floor: 0x7a6a62, fog: 0x3a2226, sky: 0x1a0c12, layout: 'hall', waves: [], hazards: {} },
   jedi: { name: 'TRAINING — THE TRAINING HALL', sub: 'Above the clouds, the temple keeps its oldest lessons.',
           arena: 48, floor: 0x9a948a, fog: 0xc4b8c0, sky: 0x35609e, layout: 'hall', waves: [], hazards: {} },
   mando: { name: 'TRAINING — THE ARMORER\'S FORGE', sub: 'The covert hides its forge from the stars.',
@@ -82,8 +85,8 @@ export const TRAINING_LEVELS = {
            arena: 48, floor: 0x4c5056, fog: 0x1c2a36, sky: 0x060a14, layout: 'forge', waves: [], hazards: {} },
 };
 
-export const TEACHER = { jedi: 'MASTER VAEL', mando: 'THE ARMORER', trooper: 'THE CAPTAIN' };
-export const BEACON = { jedi: 0x5ad2ff, mando: 0xffa040, trooper: 0x4aa8ff };
+export const TEACHER = { jedi: 'MASTER VAEL', mando: 'THE ARMORER', trooper: 'THE CAPTAIN', six: 'DARTH VEXIS' };
+export const BEACON = { six: 0xff4a4a, jedi: 0x5ad2ff, mando: 0xffa040, trooper: 0x4aa8ff };
 // the board's group names: the basics, then what the story opens
 export const LESSON_GROUPS = {
   jedi:  { basics: 'THE BASICS', more: 'THE FORMS AND POWERS', sealed: 'A FORM NOT YET LEARNED', sealedPower: 'A POWER NOT YET EARNED' },
@@ -752,3 +755,6 @@ export const DRILLS = {
   },
   trooper: {},   // (the trooper earns nothing here yet)
 };
+// SIX: the Jedi's lessons in Darth Vexis's words, and a Sith's powers (data/six-lessons.js)
+LESSONS.six = sixLessons(LESSONS.jedi, dummies, CROWD);
+DRILLS.six = sixDrills(DRILLS.jedi);

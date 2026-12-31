@@ -329,17 +329,34 @@ keys for fighting, jumping and powers do nothing and nobody can join. Test: `npm
 
 ## The Sith side: Crossed Out, the campaign
 
-CROSSED OUT on the title screen. An ordinary run of chapters on the Jedi's body, telling the story `six` (`G.storyHero`), as Act IV's tells
+CAMPAIGN on the title screen while Six is the hero picked ("Six as a hero" below). An ordinary run of chapters on the Jedi's body, telling the story `six` (`G.storyHero`), as Act IV's tells
 `gate`. For one player: `runKind` gives nothing, so nobody can join, and the tile won't open in a party.
 
 - **The chapters** are `SIX_CHAPTERS` in `data/campaign-six.js`. The last one there is closes like any other and then says "To be
   continued" (`game/six-run.js`). The save waits at that close, so adding a chapter to the end of the list is enough for it to go on.
-- **Its save** stands beside the Jedi's own (`runKey` 'jedi:six', `sixSaved` in `game/saved-runs.js`). It never waits on the menu as the Jedi's
-  run: `canResume` says no to it.
-- **What Six learns** is Six's: while `sixRun()` is true, `recordOf()` (`state.js`) sends profile, practice and equipment to the record 'six'.
+- **Its save** stands beside the Jedi's own (`runKey` 'jedi:six', `sixSaved` in `game/saved-runs.js`), and only Six goes on with it.
+- **What Six learns** is Six's: while `asSix()` is true, `recordOf()` (`state.js`) sends profile, practice and equipment to the record 'six'.
 - **The powers** are the Jedi's shop with the Sith's half of each pair (`SIX_STORE`, `data/store.js`). Whatever is handed out by a Jedi chapter
   comes at the chapter of Six's that `CLOSES` names (`data/campaign-six.js`): give every new chapter its line there.
 - **The look** is `SIX.grown` (`data/six.js`), put on by `dressAs` for every level of the run that doesn't say `as`.
+
+### Six as a hero
+
+The fourth card on the hero select. The body, the saber forms and the movement are the Jedi's, so `G.hero` stays `'jedi'` and `G.who` is
+`'six'`. Code about the body goes on asking for `'jedi'`. Code about whose record, look, powers or voice it is asks `asSix()` or
+`recordOf()` (`state.js`), and `heroKey` takes an object's `six` if it has one.
+
+| What | Where |
+| --- | --- |
+| Picking a hero | `pickWho(who)` (`player/hero.js`), then the event `who-picked`. `setHero` alone never changes who is in the Jedi's body |
+| The price | short of the Force, a power takes the rest from Six's health, down to a floor, and it hits harder the more hurt they are: `canPay`, `payForce`, `rageMul` (`player/jedi/blood.js`), numbers `BLOOD` (`data/six.js`). Off in duels between players. A new Force power must pay through these |
+| Powers | a Sith's half of each pair only: `SIX_STORE`, `SANDBOX_KIT.six` |
+| Wardrobe, ranks, prizes | `data/customize-six.js`, `six` in `data/profile.js` and `data/rank-looks.js` |
+| Missions | `data/six-missions.js`: only those, with Vexis's words |
+| Training | the Jedi's lessons in Vexis's words, `data/six-lessons.js` |
+| Colours | `body.six`, `styles/heroes/six.css` |
+
+There is no home for Six yet, no part in Act IV, and no Padawan or path. Test: `npm run smoke:six-hero`.
 
 ### Chapter 1, The Quiet Ship
 

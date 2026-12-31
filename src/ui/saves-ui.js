@@ -1,11 +1,11 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // NEW GAME / SAVE GAME / LOAD GAME: the buttons on the main menu (campaign tile) and pause screen, and the save-slot panel (game/saves.js).
 
-import { G } from '../state.js';
+import { G, asSix } from '../state.js';
 import { heroName } from '../game/wardrobe.js';   // (the trooper's rank, as that slot has it)
 import { writeSlot, deleteSlot, loadSlotProgress, clearProgress, slotSummary } from '../game/saves.js';
 import { SLOTS, AUTO, readSlot, latestRun, playedAt, clearParked, sixSaved } from '../game/saved-runs.js';
-import { setHero } from '../player/hero.js';
+import { pickWho } from '../player/hero.js';
 import { audioInit, S } from '../audio/sfx.js';
 import { sandboxUnlocked } from '../game/sandbox.js';
 import { reloadLook } from './customizer.js';
@@ -24,6 +24,8 @@ let flash = null;     // the slot just saved to, ticked for a moment
 
 const when = (t) => { const d = new Date(t);
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
+const sixes = (d) => d.who === 'six' || !!d.run && !d.away && d.run.tale === 'six';   // (Six's save, on the Jedi's body)
+const heroOf = (d) => sixes(d) ? 'six' : d.hero === 'mando' || d.hero === 'trooper' ? d.hero : 'jedi';
 const midRun = () => G.mode === 'play' || G.mode === 'dead';   // loading from here leaves the run
 
 function render(){
@@ -34,7 +36,7 @@ function render(){
     const d = readSlot(i);
     if (i === AUTO && !d) continue;
     if (i === AUTO && mode === 'save') continue;   // the autosave is written by the game, not by hand
-    const title = (i === AUTO ? 'AUTOSAVE · ' : '') + (d ? heroName(d.hero, d.progress || {}) + ' · ' + esc(d.where || 'MAIN MENU') : 'EMPTY SLOT');
+    const title = (i === AUTO ? 'AUTOSAVE · ' : '') + (d ? (sixes(d) ? 'SITH' : heroName(d.hero, d.progress || {})) + ' · ' + esc(d.where || 'MAIN MENU') : 'EMPTY SLOT');
     const desc = d ? esc(slotSummary(d)) + ' · ' + when(d.at) : mode === 'save' ? 'Save here' : 'Nothing saved yet';
     let btn = '';
     if (mode === 'save'){
@@ -78,7 +80,7 @@ function load(i){
   if (G.mode !== 'menu') goHome();
   forgetHubSpot();   // (a loaded file walks into its hub afresh)
   loadSlotProgress(d);
-  setHero(d.hero === 'mando' || d.hero === 'trooper' ? d.hero : 'jedi');   // (a trooper save without ?trooper loads as the Mando: player/hero.js)
+  pickWho(heroOf(d));   // (a trooper save without ?trooper loads as the Mando: player/hero.js)
   if (d.diff) setDiff(d.diff);
   if (d.missionId) setMission(d.missionId);
   G.resumeRun = d.run ? { ...d.run, hero: G.hero } : null;
@@ -89,7 +91,7 @@ function load(i){
   // in (its campaign run, if it carries one, waits behind it for CONTINUE CAMPAIGN)
   let m = d.run && !d.away ? (d.run.tale === 'six' ? 'six' : 'campaign') : (d.modeSel || 'campaign');
   if (m === 'zone') m = 'temple';   // (Jedha is reached from the hub)
-  if (!LOAD_MODES.includes(m) || (m === 'endless' && !survivalUnlocked()) || (m === 'sandbox' && !sandboxUnlocked())) m = 'campaign';
+  if (!LOAD_MODES.includes(m) || (m === 'temple' && asSix()) || (m === 'gate' && asSix()) || (m === 'endless' && !survivalUnlocked()) || (m === 'sandbox' && !sandboxUnlocked())) m = 'campaign';
   setModeSel(m);
   if (m === 'temple' && d.hubSpot) restoreHubSpot(d.hubSpot);
   if (m === 'mission') openMissionPage(); else showMenuStep('hero');   // straight to where the save's BEGIN / CONTINUE is
@@ -136,7 +138,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && overlay.
 const ngBtn = document.getElementById('campNgBtn');
 let ngArmed = false;
 export function refreshNgButton(){
-  const t = G.modeSel === 'campaign' && !G.coopJoin ? ngNextTier(G.hero) : 0;
+  const t = G.modeSel === 'campaign' && !G.coopJoin && !asSix() ? ngNextTier(G.hero) : 0;
   ngBtn.style.display = t ? '' : 'none';
   if (!t){ ngArmed = false; return; }
   ngBtn.classList.toggle('armed', ngArmed);
@@ -161,9 +163,11 @@ refreshNgButton();
 // list; clicking CAMPAIGN then lands on CONTINUE CAMPAIGN. (Act IV played since: its hero is picked, with their own story
 // behind it if they have one under way, and CONTINUE goes to Act IV: ui/menus.js continueTarget)
 export function continueOnLaunch(){
-  let run = latestRun(); const gate = latestRun(null, 'gate'); if (!run && !gate){ if (sixSaved()) setHero('jedi'); return; }
-  const to = gate && (!run || playedAt(gate.hero, 'gate') > playedAt(run.hero)) ? gate : run;
-  setHero(to.hero === 'mando' || to.hero === 'trooper' ? to.hero : 'jedi');
+  let run = latestRun(); const gate = latestRun(null, 'gate'), six = sixSaved(); if (!run && !gate && !six) return;
+  const at = (r, tale) => r ? playedAt(r.hero, tale) : -1, t = at(run, null), g = at(gate, 'gate'), x = at(six, 'six');
+  if (x > Math.max(t, g)){ pickWho('six'); G.resumeRun = six; setModeSel('six'); refreshMenu(); return; }   // (Six's story was played last)
+  const to = g > t ? gate : run;
+  pickWho(heroOf({ hero: to.hero }));
   if (to === gate) run = latestRun(G.hero);
   G.resumeRun = run ? { ...run, hero: G.hero } : null;
   setModeSel('campaign');

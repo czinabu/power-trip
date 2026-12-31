@@ -4,6 +4,7 @@
 
 import { PATHS, PATH_IDS } from '../data/jedi-paths.js';
 import { pathOf, pathShares } from '../game/jedi-path.js';
+import { recordOf } from '../state.js';
 import { addHomeTile, addWhoLine } from './profile-ui.js';
 
 const AT = { guardian: [26, 96], consular: [150, 96], sentinel: [88, 14] };   // the corners
@@ -26,7 +27,7 @@ function drawing(at){
 addWhoLine((h) => { const at = pathOf(); return h === 'jedi' && at.id ? '<div class="jp-title" style="color:' + css(at.id) + '">' + PATHS[at.id].title + '</div>' : ''; });
 
 addHomeTile((h) => {
-  if (h !== 'jedi') return '';
+  if (recordOf(h) !== 'jedi') return '';   // (the three paths are the Jedi's, not Six's)
   const at = pathOf(), P = at.id && PATHS[at.id];
   const words = P ? '<b style="color:' + css(at.id) + '">' + P.title + '</b><ul><li>' + P.lean + '</li><li class="' + (at.deep ? '' : 'wait') + '">' + P.deep + (at.deep ? '' : '<em>Deeper on this path</em>') + '</li></ul>'
     : '<b>NO PATH YET</b><p>It follows from how you fight.</p>';

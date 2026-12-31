@@ -13,7 +13,7 @@
    ============================================================ */
 #forms .howto-panel.mx,#armory .howto-panel.mx{width:min(1180px,100%)}
 :is(#forms,#armory){background:radial-gradient(ellipse 80% 70% at 40% 45%,rgba(8,10,16,.8),rgba(2,3,6,.94));backdrop-filter:none;-webkit-backdrop-filter:none}
-:is(#forms,#armory)[data-hero="jedi"]{background:radial-gradient(ellipse 80% 70% at 40% 45%,rgba(12,16,44,.82),rgba(3,4,14,.95))}
+:is(#forms,#armory)[data-hero="jedi"]{background:radial-gradient(ellipse 80% 70% at 40% 45%,rgba(var(--hx-night,12,16,44),.82),rgba(var(--hx-void,3,4,14),.95))}
 :is(#forms,#armory)[data-hero="mando"]{background:radial-gradient(ellipse 80% 70% at 40% 45%,rgba(26,23,20,.84),rgba(6,5,4,.95))}
 
 /* ---------- the panel ---------- */
@@ -241,7 +241,7 @@
 .mx-actions .btn.primary:hover{background:var(--hx-accent-hi);box-shadow:0 0 0 2px var(--hx-ink)}
 
 /* ======================= THE JEDI: a holocron page ======================= */
-.mx[data-hero="jedi"]{background:linear-gradient(180deg,#141a46,#0e1230 60%);
+.mx[data-hero="jedi"]{background:linear-gradient(180deg,var(--hx-top,#141a46),var(--hx-paper-solid,#0e1230) 60%);
   box-shadow:inset 0 0 0 1px var(--hx-accent),inset 0 0 0 4px var(--hx-paper-solid),inset 0 0 0 5px var(--hx-line),0 0 0 2px var(--hx-ink),0 30px 80px rgba(0,0,0,.7)}
 .mx[data-hero="jedi"] .howto-title{font-size:30px;letter-spacing:.08em}
 .mx[data-hero="jedi"] .howto-title::before,.mx[data-hero="jedi"] .howto-title::after{content:'';display:inline-block;width:8px;height:8px;margin:0 12px 5px 0;background:var(--hx-accent);transform:rotate(45deg);box-shadow:0 0 0 2px var(--hx-ink)}
@@ -251,20 +251,20 @@
 .mx[data-hero="jedi"] .mx-tile.sel{box-shadow:inset 0 0 0 1px var(--hx-accent-hi),inset 0 0 0 3px var(--hx-paper-solid),inset 0 0 0 4px var(--hx-accent),0 0 0 2px var(--hx-ink),0 0 0 3px var(--hx-accent-hi)}
 .mx[data-hero="jedi"] :is(.mx-card,.mx-tile.sel)::before{content:'';position:absolute;top:-5px;left:calc(50% - 4px);width:7px;height:7px;background:var(--hx-accent);transform:rotate(45deg);box-shadow:0 0 0 2px var(--hx-ink)}
 .mx[data-hero="jedi"] .mx-card{position:relative}
-.mx[data-hero="jedi"] .mx-k{font-family:'Cinzel',Georgia,serif;font-weight:700;font-size:12px;letter-spacing:.04em}
+.mx[data-hero="jedi"] .mx-k{font-family:var(--hx-face,'Cinzel',Georgia,serif);font-weight:700;font-size:12px;letter-spacing:.04em}
 .mx[data-hero="jedi"] .mx-card>.mx-k::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--hx-line),transparent)}
 .mx[data-hero="jedi"] .mx-card>.mx-k:has(em)::after{content:none}
 .mx[data-hero="jedi"] .mx-tile>b,.mx[data-hero="jedi"] .mx-slot b{font-size:15px}
 /* the rank stops and pips are diamonds; the bars a lit blade */
 .mx[data-hero="jedi"] .mx-stop i{transform:rotate(45deg);left:-9px;top:1px;width:18px;height:18px}
 .mx[data-hero="jedi"] .mx-stop.on i{background:var(--hx-live);box-shadow:0 0 0 2px var(--hx-ink),0 0 10px var(--hx-live)}
-.mx[data-hero="jedi"] :is(.mx-tline,.mx-bar) i{background:#eaf7ff;box-shadow:0 0 0 1px #9ad6ff,0 0 8px var(--hx-live)}
+.mx[data-hero="jedi"] :is(.mx-tline,.mx-bar) i{background:var(--hx-lit,#eaf7ff);box-shadow:0 0 0 1px var(--hx-lit2,#9ad6ff),0 0 8px var(--hx-live)}
 .mx[data-hero="jedi"] .mx-pips:not(.lv) i{transform:rotate(45deg);width:7px;height:7px;margin:0 1px}
-.mx[data-hero="jedi"] .mx-pips.lv i.on{background:#eaf7ff;box-shadow:0 0 0 1px #9ad6ff,0 0 6px var(--hx-live)}
+.mx[data-hero="jedi"] .mx-pips.lv i.on{background:var(--hx-lit,#eaf7ff);box-shadow:0 0 0 1px var(--hx-lit2,#9ad6ff),0 0 6px var(--hx-live)}
 .mx[data-hero="jedi"] .mx-pic{border-radius:50%;box-shadow:inset 0 0 0 1px currentColor,inset 0 0 0 3px var(--hx-paper-solid),inset 0 0 0 4px var(--hx-line),0 0 0 2px var(--hx-ink)}
-.mx[data-hero="jedi"] .mx-tile.pw.live .mx-pic{box-shadow:inset 0 0 0 1px var(--hx-live),0 0 0 2px var(--hx-ink),0 0 10px rgba(111,200,255,.45)}
+.mx[data-hero="jedi"] .mx-tile.pw.live .mx-pic{box-shadow:inset 0 0 0 1px var(--hx-live),0 0 0 2px var(--hx-ink),0 0 10px rgba(var(--hx-glow,111,200,255),.45)}
 .mx[data-hero="jedi"] .mx-big b{font-size:48px}
-.mx[data-hero="jedi"] .mx-actions .btn.primary{font-family:'Cinzel',Georgia,serif;font-weight:700;font-size:15px;letter-spacing:.16em;box-shadow:0 0 0 2px var(--hx-ink),0 0 0 3px var(--hx-accent-hi),0 0 0 5px var(--hx-ink)}
+.mx[data-hero="jedi"] .mx-actions .btn.primary{font-family:var(--hx-face,'Cinzel',Georgia,serif);font-weight:700;font-size:15px;letter-spacing:.16em;box-shadow:0 0 0 2px var(--hx-ink),0 0 0 3px var(--hx-accent-hi),0 0 0 5px var(--hx-ink)}
 
 /* ======================= THE MANDALORIAN: beskar plate ======================= */
 .mx[data-hero="mando"]{background:var(--hx-plate);clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);

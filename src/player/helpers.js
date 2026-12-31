@@ -6,6 +6,7 @@ import { STANCES } from '../data/stances.js';
 import { formGrip } from '../data/forms.js';
 import { masteredStance } from '../data/force-level.js';
 import { V3 } from '../utils.js';
+import { rageMul } from './jedi/blood.js';
 import { G, player, isGunner } from '../state.js';
 
 export const fwd = () => V3(Math.sin(G.yaw), 0, Math.cos(G.yaw));
@@ -19,7 +20,8 @@ export const heldGrip = () => isGunner() ? G.saberGrip : formGrip(G.stance, G.sa
 // the colour of the Jedi's blade itself: the crystal picked in the customizer, else the form's colour
 export const bladeColor = (st = STANCES[G.stance]) => player.look?.jedi?.saber ?? st.blade;
 // the Jedi's Force hits harder with the saber holstered: all his focus is on it (CFG.holster.power)
-export const forcePower = () => !isGunner() && player.holstered ? CFG.holster.power : 1;
+// (and Six's the harder the more hurt they are: jedi/blood.js)
+export const forcePower = () => (!isGunner() && player.holstered ? CFG.holster.power : 1) * rageMul();
 export const maxStam = () => CFG.player.maxStam + (player.up.maxStam || 0);   // includes the ENDURANCE / GRIT upgrades
 export const maxHp = () => CFG.player.maxHp + (player.up.hpMax || 0);   // includes skill-tree Vitality
 

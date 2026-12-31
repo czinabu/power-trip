@@ -765,7 +765,7 @@ import { CUT_SPOTS as QUIET_SPOTS } from './data/recuts.js';
 import { sixSaved, sixOver, latestRun as latestSaved } from './game/saved-runs.js';
 import { storeSet as storeNow } from './game/progression.js';
 import { runKind as kindOfRun } from './net/foes.js';
-Object.assign(window.GAME, { six: { start: startSix, play: playSix, saved: sixSaved, over: sixOver, store: storeNow, kind: kindOfRun, jediRun: () => latestSaved('jedi') }, ashRoad: { ...ashRoadApi, D: ASH_DATA }, seven: { ...sevenApi, D: SEVEN_DATA }, wardensClerk: { ...wardensClerkApi, D: CLERK_DATA }, otherDoor: { ...otherDoorApi, D: OTHER_DATA }, quietShip: { ...quietShipApi, D: QUIET_DATA, P: QUIET_SPOTS.quiet } });   // CROSSED OUT (tools/smoke/quiet-ship.mjs)
+Object.assign(window.GAME, { six: { start: startSix, play: playSix, saved: sixSaved, over: sixOver, store: storeNow, kind: kindOfRun, jediRun: () => latestSaved('jedi', null) }, ashRoad: { ...ashRoadApi, D: ASH_DATA }, seven: { ...sevenApi, D: SEVEN_DATA }, wardensClerk: { ...wardensClerkApi, D: CLERK_DATA }, otherDoor: { ...otherDoorApi, D: OTHER_DATA }, quietShip: { ...quietShipApi, D: QUIET_DATA, P: QUIET_SPOTS.quiet } });   // CROSSED OUT (tools/smoke/quiet-ship.mjs)
 import { missionShelves, missionForHero } from './data/mission-groups.js';
 import { remixable } from './data/remixes.js';
 import * as OPEN_DOOR from './game/open-door.js';

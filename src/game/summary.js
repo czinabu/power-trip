@@ -4,7 +4,7 @@
 import { autosave } from './autosave.js';
 import { setScreen, runEarns } from './run-state.js';
 import { clamp } from '../utils.js';
-import { G, player } from '../state.js';
+import { G, player, recordOf } from '../state.js';
 import { BOON_BY_ID } from '../data/boons.js';
 import { showBanner } from '../ui/banners.js';
 import { icon } from '../ui/icons.js';
@@ -102,9 +102,9 @@ export function recordWin(){
   G.profClosed = G.profClosed || {};
   if (last && !G.profClosed[last]){ G.profClosed[last] = true; noteChapterCleared(last, true); holdLast(noteKeepsakes(last)); }
   // record this hero's CAMPAIGN clear — SURVIVAL unlocks once BOTH heroes have finished the campaign
-  if (rec.gate){ try { localStorage.setItem('sw_camp_gate_' + G.hero, '1'); } catch(e){} }   // ACT IV (game/gate.js): its own mark, not a story's
+  if (rec.gate){ try { localStorage.setItem('sw_camp_gate_' + recordOf(), '1'); } catch(e){} }   // ACT IV (game/gate.js): its own mark, not a story's
   else {
-    try { localStorage.setItem('sw_camp_' + G.hero, '1'); } catch(e){}
+    try { localStorage.setItem('sw_camp_' + recordOf(), '1'); } catch(e){}
     noteCampaignWon();   // your profile: the post-game rank asks for this (game/profile.js)
   }
   payLooks(G.hero, looksSince(G.hero, looks).filter(({ row, o }) => !(row.bench && o.earn)).map(({ row, o }) => ({ row: row.id, id: o.id })));   // (a bench's parts: game/profile.js settleParts)

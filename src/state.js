@@ -99,6 +99,7 @@ export const G = {
   // SURVIVAL / ENDLESS mode
   modeSel: 'campaign',   // menu pick: 'campaign' | 'endless' | 'training' | 'mission' | 'sandbox' | 'temple' | 'zone' (an open zone: game/zone.js)
   story: {},             // the campaign story's choices so far, { choice id: answer } (game/choices.js), saved with the run
+  who: null,             // 'six' while the fourth hero is picked: Six, on the Jedi's body (asSix)
   storyHero: null,      // whose story a campaign run tells (data/campaign.js storyHero): null is the hero's own; a co-op guest takes the host's
   missionId: 'refuge',   // which story mission (data/missions.js) the menu's MISSIONS list has picked
   endless: false,        // true while a survival run is active
@@ -134,14 +135,18 @@ export const isTrooper = (h = G.hero) => h === 'trooper';
 // CROSSED OUT, the story from the Sith side, is being played: Six, on the Jedi's body (data/campaign-six.js). What Six earns is kept
 // apart from the Jedi's own (game/profile.js, practice.js, equipped.js: `recordOf`), so neither changes the other
 export const sixRun = () => G.storyHero === 'six' && G.chapter >= 0 && G.mode !== 'menu';
-export const recordOf = (h = G.hero) => h === 'jedi' && sixRun() ? 'six' : h;
+// SIX IN HAND, in any mode: the fourth hero on the select screen (G.who, player/hero.js setHero), or their own story being played. The
+// body, the saber forms and the movement are the Jedi's, so code about those goes on asking for 'jedi'; whose record, look, powers and
+// voice it is asks asSix() or recordOf(). While Six is in hand, 'jedi' in a record's name means Six's
+export const asSix = () => G.hero === 'jedi' && (G.who === 'six' || sixRun());
+export const recordOf = (h = G.hero) => h === 'jedi' && asSix() ? 'six' : h;
 export const isGunner = (h = G.hero) => h === 'mando' || h === 'trooper';
 // THE JETPACK is earned: the Armorer forges it at the close of Act I (data/store.js MANDO_AUTO 'jet1'). Until then the
 // Mando fights on his feet (jet tier 0: no pack on his back, no fuel, no flight). ownsPack: this run holds it, whatever
 // the hero; hasPack: the hero in play is a Mando wearing it
 export const ownsPack = () => ((player.up && player.up.jetTier) || 0) >= 1;
 export const hasPack = (h = G.hero) => h === 'mando' && ownsPack();
-export const heroKey = (obj, h = G.hero) => obj ? (obj[h] !== undefined ? obj[h] : h === 'trooper' ? obj.mando : obj.jedi) : obj;
+export const heroKey = (obj, h = G.hero) => obj ? (h === 'jedi' && obj.six !== undefined && asSix() ? obj.six : obj[h] !== undefined ? obj[h] : h === 'trooper' ? obj.mando : obj.jedi) : obj;
 
 export let rockets = [], birds = [], detos = [], grapples = [];   // mando projectiles / hooks
 export const enemies = [], bolts = [], orbs = [], barrels = [], vents = [], rings = [], vfx = [], pillars = [], solids = [], hazardZones = [];

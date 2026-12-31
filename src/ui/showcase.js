@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { renderer, composer, renderPass, scene, camera, bloomPass, compileLive, standPost, hemi, parallelCompile, compileAhead, compileLiveAhead } from '../engine/renderer.js';
 import { holdBoot } from './boot.js';
 import { inkRim, heroRim } from '../player/model/styles.js';
-import { G } from '../state.js';
+import { G, recordOf } from '../state.js';
 import { prewarmJudgeFX } from '../player/jedi/judgement-fx.js';
 import { buildHeroModel } from '../player/model/index.js';
 import { pathOf } from '../game/jedi-path.js';
@@ -49,6 +49,7 @@ const THEMES = {
   jedi: { glow: 0x48c8ff, rim: 0x4a7bff, key: 0xe8f3ff },
   mando: { glow: 0xff8a3a, rim: 0xff5a2a, key: 0xfff0dc },
   trooper: { glow: 0x9fd4d2, rim: 0x5fa0b0, key: 0xf2f6ff },
+  six: { glow: 0xff5a38, rim: 0xc8321e, key: 0xffe6d8 },
 };
 
 const POSES = {
@@ -435,7 +436,9 @@ function closeUp(top){
 /* ---------- per frame ---------- */
 const accent = new THREE.Color(), tmpC = new THREE.Color(), _sky = new THREE.Color();
 let spin = 0, swapT = -1, nextHero = null, warm = false;
+let placed = null;   // (whose place is behind the stand: Six has the Jedi's figure and a place of their own)
 function setTheme(k, now){
+  k = placed = recordOf(k);
   const T = THEMES[k];
   if (now) accent.setHex(T.glow);
   view.show(k, now);
@@ -673,7 +676,7 @@ let dbgDone = false;
 /* the stand's lights: the place's own, by the hour it is there; a bench's room and the pictures (photograph) keep the studio's */
 const STUDIO = { key: null, keyI: 1.5, from: [2.5, 5, 6], sky: 0x9fb4ff, ground: 0x1a1012, fill: 0.55, rim: null, rim2: null, rimI: 1.4, shade: 0 };
 function lightStand(studio = !!kitOn){
-  const who = nextHero || shown || G.hero, T = THEMES[who], L = studio ? STUDIO : view.light(who);
+  const who = recordOf(nextHero || shown || G.hero), T = THEMES[who], L = studio ? STUDIO : view.light(who);
   key.color.setHex(L.key ?? T.key); key.intensity = L.keyI; key.position.set(...L.from);
   fill.color.setHex(L.sky); fill.groundColor.setHex(L.ground); fill.intensity = L.fill;
   rimL.color.setHex(L.rim ?? T.rim); rimR.color.setHex(L.rim2 ?? T.glow); rimL.intensity = L.rimI; rimR.intensity = L.rimI * 0.85;
@@ -710,6 +713,7 @@ export function renderShowcase(dt){
   if (!standWarm && (!stageWarmed || (performance.now() >= warmAt && swapT < 0 && !pv.id && !kitOn))) warmStand();
   // hero picked → spin the stand once, swapping the figure at the brightest point of the beam
   if (G.hero !== shown && swapT < 0){ idleStop(); swapT = 0; nextHero = G.hero; setTheme(nextHero, false); }
+  if (swapT < 0 && recordOf(shown) !== placed) setTheme(shown, false);   // (from the Jedi to Six and back: the same figure, another place)
   showLean(fig, shown, alignOf(shown));   // light or dark, on the stand too (game/lean-aura.js)
   let flare = 0, boost = 0;
   if (swapT >= 0){
@@ -772,7 +776,7 @@ export function renderShowcase(dt){
   measureSoles();
   shadeFeet();
   // the stand's lights follow the hero colour
-  accent.lerp(tmpC.setHex(THEMES[nextHero || shown].glow), Math.min(1, dt * 5));
+  accent.lerp(tmpC.setHex(THEMES[recordOf(nextHero || shown)].glow), Math.min(1, dt * 5));
   ringOn += ((turning ? 1 : 0) - ringOn) * Math.min(1, dt * 6);   // (no turntable, no ring)
   const ring = Math.max(f * ringOn, flare);
   glowMat.color.copy(accent).multiplyScalar(2.2 + flare * 4); glowMat.opacity = ring;
@@ -805,7 +809,7 @@ export function standInfo(){
   stage.updateMatrixWorld(true);
   const p = new THREE.Vector3(), low = footLows();
   return { low, tilt: [R.legL, R.legR].map(L => Math.acos(Math.min(1, Math.abs(_edge.set(0, 1, 0).transformDirection(L.ank.matrixWorld).y)))), step: feet.map(f => f.t), at: feet.map(f => f.at.toArray()),
-    blade: shown === 'jedi' ? Math.abs(p.set(0, 1, 0).transformDirection(fig.saberBladeRoot.matrixWorld).z) : 0, form: idle.ease ? 'ease' : idle.id, hero: shown, night: homeNight(shown), seen: view.seen(),
+    blade: shown === 'jedi' ? Math.abs(p.set(0, 1, 0).transformDirection(fig.saberBladeRoot.matrixWorld).z) : 0, form: idle.ease ? 'ease' : idle.id, hero: shown, night: homeNight(recordOf(shown)), seen: view.seen(),
     turn: table.rotation.y, near, ring: rimRing.visible ? glowMat.opacity : 0, lit: !!fig.blade && fig.blade.blade.visible, pack: !!fig.jetGlow };
 }
 export function leaveShowcase(){ warm = false; }   // the next visit re-warms (a new run builds a new arena)

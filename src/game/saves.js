@@ -7,7 +7,7 @@ import { captureHubSpot } from './hub-save.js';
 import { connected, net } from '../net/session.js';
 import { attune } from './saber-bench.js';
 import { clearKept } from './wardrobe.js';
-import { G, player } from '../state.js';
+import { G, player, asSix } from '../state.js';
 import { LEVELS } from '../data/levels.js';
 import { missionById, isArcadeId } from '../data/arcade.js';
 import { switchStance } from '../player/jedi/stance.js';
@@ -25,7 +25,7 @@ import { bringPractice } from './upgrades.js';
 /* PROGRESS lives in localStorage keys spread across the game (campaign/mission/training wins, bests, the customizer's
    look, the sandbox's picks). A slot copies those keys, so loading one puts every mode's locks and ticks back exactly.
    Settings (volume, sensitivity, FOV, graphics, fullscreen) are the player's, not the save's, and stay as they are. */
-const PROGRESS = /^sw_(camp_|scar_|trained_|lesson_|best_|sandbox_|arcade_won_|mission_.+_(jedi|mando|trooper)$)|^sw_(asktrain|look|codex)$/;
+const PROGRESS = /^sw_(camp_|scar_|trained_|lesson_|best_|sandbox_|arcade_won_|mission_.+_(jedi|mando|trooper|six)$)|^sw_(asktrain|look|codex)$/;
 // what NEW GAME clears: everything above but the hero's look and the sandbox's map/kit picks
 const FRESH_KEEP = /^sw_(look|sandbox_)/;
 
@@ -148,8 +148,9 @@ export function writeSlot(i, opts = {}){
   if (opts.auto && !run && !opts.finished && prev && prev.run && !prev.run.tale){ run = prev.run; hero = prev.hero; }   // (another hero's run, kept)
   const data = { v: 1, at: Date.now(), hero, diff: G.diff, modeSel: G.modeSel, missionId: G.missionId, progress, where, run, equipped: equippedNow() };
   if (away) data.away = true;
+  if (hero === G.hero && asSix()) data.who = 'six';   // (whose save it is: Six is on the Jedi's body)
   // A guest's host-owned temple must not overwrite the guest's own return spot.
-  if (!opts.finished && hero === G.hero && hubOf(G.hero) === G.hubId && !(connected() && net.role === 'guest')){
+  if (!opts.finished && !asSix() && hero === G.hero && hubOf(G.hero) === G.hubId && !(connected() && net.role === 'guest')){
     const spot = captureHubSpot(G, player.group.position, player.faceYaw);
     if (spot) data.hubSpot = spot;
   }
@@ -199,7 +200,7 @@ function whereNow(){
 export function slotSummary(data){
   const p = data.progress || {}, on = (k) => p[k] === '1';
   const camp = ['jedi', 'mando', 'trooper'].filter(h => on('sw_camp_' + h)).length;
-  const msn = Object.keys(p).filter(k => /^sw_mission_.+_(jedi|mando|trooper)$/.test(k) && p[k] === '1').length;
+  const msn = Object.keys(p).filter(k => /^sw_mission_.+_(jedi|mando|trooper|six)$/.test(k) && p[k] === '1').length;
   const parts = [];
   if (camp) parts.push('Campaign won ×' + camp);
   if (msn) parts.push(msn + ' mission win' + (msn === 1 ? '' : 's'));

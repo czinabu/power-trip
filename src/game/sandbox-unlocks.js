@@ -8,7 +8,10 @@
 // the other sw_camp_ keys). The sandbox offers what any hero has reached (the ARC trooper's story lays its chapters over
 // the same slots, so its progress counts too).
 
-import { G, isGunner } from '../state.js';
+import { G, isGunner, recordOf, asSix } from '../state.js';
+import { profileOf } from './profile.js';
+import { closesFor } from '../data/campaign-six.js';
+import { sixMissionOpen, SIX_MISSIONS } from '../data/six-missions.js';
 import { onFileSwitch } from '../engine/save-files.js';
 import { raidsOpen } from '../data/raids.js';
 import { CHAPTERS as ALL_CHAPTERS, chapterOrder, chapterNo, storyMissions } from '../data/campaign.js';
@@ -26,6 +29,7 @@ import { FORCE_LEVELS, FORCE_MAX } from '../data/force-level.js';
 import { factionOfLook } from '../data/factions.js';
 
 const HEROES = ['jedi', 'mando', 'trooper'];
+const SIX_OPENS = 'seven';   // (Six's chapter that opens the sandbox, as Act I does for the others)
 const CHAPTERS = ALL_CHAPTERS.filter(c => !c.story);   // the story every hero shares (a story's own chapter, the ARC trooper's prologue, isn't a gate)
 const key = (hero) => 'sw_camp_ch_' + hero;
 function read(hero){
@@ -37,9 +41,11 @@ export function sandboxFull(){
   try { return HEROES.some(h => localStorage.getItem('sw_camp_' + h) === '1'); } catch(e){ return false; }
 }
 // every chapter id any hero has cleared
-function cleared(){ return new Set(HEROES.flatMap(read)); }
+// (with Six in hand, also those Six's own chapters stand for: data/campaign-six.js CLOSES)
+const sixDone = () => asSix() ? profileOf('jedi').cleared || {} : {};
+function cleared(){ const six = sixDone(); return new Set([...HEROES.flatMap(read), ...CHAPTERS.map(c => c.id).filter(id => six[closesFor(id)])]); }
 const actOneDone = (done) => CHAPTERS.filter(c => c.act === 0).every(c => done.has(c.id));
-export function sandboxUnlocked(){ return sandboxFull() || actOneDone(cleared()); }
+export function sandboxUnlocked(){ return sandboxFull() || actOneDone(cleared()) || !!sixDone()[SIX_OPENS]; }
 // for the menu's card: how far the story is that the sandbox follows
 export function sandboxProgress(){ const done = cleared(); return { n: CHAPTERS.filter(c => done.has(c.id)).length, of: CHAPTERS.length }; }
 
@@ -48,9 +54,9 @@ export function sandboxProgress(){ const done = cleared(); return { n: CHAPTERS.
 export function recordChapters(pos, onlyLast){
   if (!(pos > 0) || G.storyHero === 'six') return false;   // (Six's story opens nothing of the others')
   const was = sandboxUnlocked();
-  const list = chapterOrder(G.actTwo).slice(onlyLast ? pos - 1 : 0, pos).map(c => c.id);
-  const have = read(G.hero), add = list.filter(id => !have.includes(id));
-  if (add.length){ try { localStorage.setItem(key(G.hero), JSON.stringify([...have, ...add])); } catch(e){} }
+  const hero = recordOf(), list = chapterOrder(G.actTwo).slice(onlyLast ? pos - 1 : 0, pos).map(c => c.id);
+  const have = read(hero), add = list.filter(id => !have.includes(id));
+  if (add.length){ try { localStorage.setItem(key(hero), JSON.stringify([...have, ...add])); } catch(e){} }
   return !was && sandboxUnlocked();
 }
 
@@ -61,13 +67,14 @@ export function recordChapters(pos, onlyLast){
 const playsMission = (c, id) => storyMissions(c).includes(id) || (c.opens || []).includes(id);
 export function missionUnlocked(id){
   const m = MISSIONS[id]; if (!m) return false;
+  if (asSix()) return !!m.open || sixMissionOpen(id, (ch) => !!(profileOf('jedi').cleared || {})[ch]);   // (Six's own story opens Six's)
   if (sandboxFull() || m.open) return true;
   const done = cleared(), ch = CHAPTERS.find(c => playsMission(c, id));
   return (!!ch && done.has(ch.id)) || HEROES.some(h => { try { return localStorage.getItem('sw_mission_' + id + '_' + h) === '1'; } catch(e){ return false; } });
 }
 // 'CHAPTER 3' for the card of a locked mission: where the campaign reaches it ('' when no chapter does)
 export function missionChapterNo(id){
-  const list = chapterOrder(G.actTwo), i = list.findIndex(c => playsMission(c, id));
+  const hero = recordOf(), six = hero === 'six' && SIX_MISSIONS[id], list = chapterOrder(G.actTwo, hero === 'six' ? 'six' : undefined), i = list.findIndex(c => six ? c.id === six.after : playsMission(c, id));
   return i < 0 ? '' : chapterNo(i, list);
 }
 
@@ -121,10 +128,10 @@ export function refreshSandboxScope(){
     ? reachedWaves.some(([lv, w]) => lv > u.level || (lv === u.level && w >= u.wave))   // the campaign gates the Jedi's by level and wave (game/flow.js)
     : depth >= (u.stage || 0);
   const storeReached = (n) => n.chapter ? done.has(n.chapter) : depth >= (n.stage != null ? n.stage : (STORE_TIER_STAGE[n.tier] || 0));
-  scope = { full, foes, maps, sides, done, autoReached, storeReached };
+  scope = { who: recordOf(), full, foes, maps, sides, done, autoReached, storeReached };
   return scope;
 }
-const S = () => scope || refreshSandboxScope();
+const S = () => scope && scope.who === recordOf() ? scope : refreshSandboxScope();
 export const sandboxIsFull = () => S().full;
 
 // FOES: a regular type, the Warbringer, or 'boss' (the end-boss)

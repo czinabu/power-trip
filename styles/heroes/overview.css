@@ -74,7 +74,7 @@
 #overlay #profile .pf-panel .pf-wipe.armed{color:var(--danger-soft,#ff8a7a);box-shadow:none}
 
 /* each hero's own hand */
-#profile[data-hero="jedi"] .pf-tile h4{font-family:'Cinzel',Georgia,serif;font-weight:700}
+#profile[data-hero="jedi"] .pf-tile h4{font-family:var(--hx-face,'Cinzel',Georgia,serif);font-weight:700}
 #profile[data-hero="mando"] .pf-tile h4{font:400 15px/1.1 var(--hx-display);text-transform:uppercase}
 #profile[data-hero="mando"] .pf-opens li::before{transform:skewX(-18deg)}
 #profile[data-hero="trooper"] .pf-opens li::before{transform:none}

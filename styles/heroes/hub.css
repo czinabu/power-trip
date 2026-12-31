@@ -207,17 +207,17 @@
 :is(#hubp,#zonep,#zoneqp,#secp,#curiop,#sneakp,#mercyp) kbd{border-radius:0;border:0;color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:0 0 0 2px var(--hx-ink)}
 
 /* ---------- THE JEDI: a holocron page. Night blue, a gold double hairline, diamond studs, Cinzel ---------- */
-[data-hero="jedi"] :is(#hubpanel,#zonepanel,#duelpanel) .hb-box{box-shadow:inset 0 0 0 1px var(--hx-accent),inset 0 0 0 4px var(--hx-paper-solid),inset 0 0 0 5px rgba(217,178,94,.4),0 0 0 2px var(--hx-ink),0 24px 60px rgba(0,0,0,.6);
+[data-hero="jedi"] :is(#hubpanel,#zonepanel,#duelpanel) .hb-box{box-shadow:inset 0 0 0 1px var(--hx-accent),inset 0 0 0 4px var(--hx-paper-solid),inset 0 0 0 5px rgba(var(--hx-gold,217,178,94),.4),0 0 0 2px var(--hx-ink),0 24px 60px rgba(0,0,0,.6);
   background:radial-gradient(ellipse 90% 60% at 50% 0%,rgba(80,110,200,.16),transparent 70%),var(--hx-paper-solid)}
 [data-hero="jedi"] :is(#hubpanel,#zonepanel,#duelpanel) .hb-box::before,[data-hero="jedi"] :is(#hubpanel,#zonepanel,#duelpanel) .hb-box::after{content:'';position:absolute;top:7px;width:9px;height:9px;background:var(--hx-accent);transform:rotate(45deg);box-shadow:0 0 0 2px var(--hx-ink)}
 [data-hero="jedi"] :is(#hubpanel,#zonepanel,#duelpanel) .hb-box::before{left:7px}
 [data-hero="jedi"] :is(#hubpanel,#zonepanel,#duelpanel) .hb-box::after{right:7px}
-[data-hero="jedi"] .hb-rule::before{box-shadow:0 3px 0 rgba(217,178,94,.25)}
+[data-hero="jedi"] .hb-rule::before{box-shadow:0 3px 0 rgba(var(--hx-gold,217,178,94),.25)}
 [data-hero="jedi"] .hb-rule i{left:50%;margin-left:-5px;transform:rotate(45deg);width:8px;height:8px;top:1px}
 [data-hero="jedi"] :is(#hubpanel,#zonepanel,#duelpanel) .hb-t{font-size:34px;text-align:center}
 [data-hero="jedi"] :is(#hubpanel,#zonepanel,#duelpanel) :is(.hb-d,.hb-party){text-align:center;align-self:center}
 [data-hero="jedi"] :is(#hubpanel,#zonepanel,#duelpanel) .hb-o b{font-size:15.5px;letter-spacing:.06em}
-[data-hero="jedi"] :is(#hubpanel,#zonepanel,#duelpanel) .hb-x{font-family:'Cinzel',Georgia,serif;font-weight:700;letter-spacing:.04em}
+[data-hero="jedi"] :is(#hubpanel,#zonepanel,#duelpanel) .hb-x{font-family:var(--hx-face,'Cinzel',Georgia,serif);font-weight:700;letter-spacing:.04em}
 
 /* ---------- THE MANDALORIAN: beskar plate. Brushed charcoal, chamfered corners, an ember strip from the forge ---------- */
 [data-hero="mando"] :is(#hubpanel,#zonepanel,#duelpanel) .hb-box{background:var(--hx-plate);clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);

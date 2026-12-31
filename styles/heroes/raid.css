@@ -51,7 +51,7 @@
    screen, a phone), so the raid is always one press away */
 .rd-box .rd-go{position:sticky;bottom:-18px;z-index:2;margin-bottom:-18px;padding:10px 0 18px;background:inherit;box-shadow:0 -1px 0 var(--hx-line)}
 /* (the foot covers the bottom of the Jedi's double gold line as the page scrolls under it, so it carries that line on) */
-[data-hero="jedi"] .rd-box .rd-go{box-shadow:0 -1px 0 var(--hx-line),inset 0 -1px 0 var(--hx-accent),inset 0 -4px 0 var(--hx-paper-solid),inset 0 -5px 0 rgba(217,178,94,.4)}
+[data-hero="jedi"] .rd-box .rd-go{box-shadow:0 -1px 0 var(--hx-line),inset 0 -1px 0 var(--hx-accent),inset 0 -4px 0 var(--hx-paper-solid),inset 0 -5px 0 rgba(var(--hx-gold,217,178,94),.4)}
 .rd-box .rd-go + .hb-x{margin-top:28px}
 .rd-go .hb-o{border-radius:0;background:var(--hx-paper-2);border:1px solid var(--hx-line);box-shadow:0 0 0 2px var(--hx-ink)}
 .rd-go .hb-o:hover,.rd-go .hb-o.padfocus,.rd-go .hb-o.pad-focus{border-color:var(--hx-accent);background:var(--hx-paper-2)}

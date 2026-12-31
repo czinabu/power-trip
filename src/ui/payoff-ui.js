@@ -12,7 +12,7 @@
 // EVERY MODE: missions, side missions, remixes, challenges, raids, survival and each campaign's end come through here, and in
 // co-op each screen shows its own hero's. The hub, the training grounds and the sandbox pay nothing and show nothing.
 
-import { G } from '../state.js';
+import { G, recordOf } from '../state.js';
 import { audioInit, S } from '../audio/sfx.js';
 import { PAID, WORTH } from '../data/payoff.js';
 import { CUSTOMIZE, wornOption, swatchOf, withPick } from '../data/customize.js';
@@ -54,7 +54,7 @@ function lineHtml(r, x, i){
 // the hero's emblem, off their card on the home screen; past the top rank, their crest (ui/crest.js)
 function emblem(hero, crest = 0){
   if (crest) return crestSvg(hero, crest);
-  const e = document.querySelector('#hero-' + hero + ' .hi'); return e ? '<svg viewBox="0 0 64 64" aria-hidden="true">' + e.innerHTML + '</svg>' : '';
+  const e = document.querySelector('#hero-' + recordOf(hero) + ' .hi'); return e ? '<svg viewBox="0 0 64 64" aria-hidden="true">' + e.innerHTML + '</svg>' : '';
 }
 // the emblem, the rank's name and its bar: from `was` to `now` on the way to the next rank that asks for rank XP, or to the
 // crest's next level. `tag`: what has just come (NEW RANK, CREST 4)

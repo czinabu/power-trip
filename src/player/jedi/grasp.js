@@ -5,6 +5,7 @@
 // champions brace and only stumble). While held: F hurls it (them) the way you're aiming, a tap of C yanks it in onto
 // your blade for a saber strike, and the slide key (Z) drops it. A short tap of C is still the plain Force Pull.
 
+import { canPay, payForce, forceCol } from './blood.js';
 import { growPower, floorCost, baseCost, forceLevel, powerArrives } from '../../data/force-level.js';
 import { canLift } from '../../data/foe-force.js';
 import { pathCost } from '../../game/jedi-path.js';
@@ -112,12 +113,12 @@ export function graspThrow(){
   const g = A(), d = aimDir();
   endGrasp();
   castGesture('hurl', 0.46);
-  grandPush(playerPos(), d, stance().blade, 8, 0.4, lookLevel());   // (data/force-grand.js)
+  grandPush(playerPos(), d, forceCol(), 8, 0.4, lookLevel());   // (data/force-grand.js)
   S.push(); G.shake = Math.max(G.shake, 0.45 + 0.1 * (gr.bodies.length - 1));
   for (const b of gr.bodies){
     const e = b.e;
     if (e.dead || e.state !== 'grasped') continue;
-    sparks(e.group.position.clone().setY(e.group.position.y + 1.2), stance().blade, 10, 14, { dir: d, cone: 0.4, life: 0.3, grav: 0, stretch: 4 });
+    sparks(e.group.position.clone().setY(e.group.position.y + 1.2), forceCol(), 10, 14, { dir: d, cone: 0.4, life: 0.3, grav: 0, stretch: 4 });
     // a live 'ragdoll' tumbles, bowls over anything it flies into (ai.js), and gets up where it lands. Held in a fan,
     // each body flies out along its own slot's line, so a volley spreads a little instead of stacking
     const rv = V3(-d.z, 0, d.x).multiplyScalar(b.slot * 0.12);
@@ -135,7 +136,7 @@ function yank(){
   if (gr.yank) return;
   gr.yank = true; gr.yankT = 0;
   castGesture('pull', 0.5);
-  S.pull(); grandPull(playerPos(), aimDir(), stance().blade, 8, 0.4, lookLevel());
+  S.pull(); grandPull(playerPos(), aimDir(), forceCol(), 8, 0.4, lookLevel());
 }
 function endGrasp(){
   const gr = player.grasp;
@@ -147,8 +148,8 @@ const SLOTS = [0, -1, 1, -2, 2];
 function lockOn(targets){
   const g = A();
   const cost = fcost(g.cost * (1 + g.multiCost * (targets.length - 1)), targets.length);
-  if (player.force < cost || player.cds.pull > 0) return false;
-  player.force -= cost;
+  if (!canPay(cost) || player.cds.pull > 0) return false;
+  payForce(cost);
   const bodies = targets.map((e, i) => {
     e.state = 'grasped'; e.st = 0;
     e.vel.set(0, 2.5, 0);   // a little lift as the Force takes hold, so the rise into the hand reads as one motion
@@ -175,7 +176,7 @@ export function updateGrasp(dt){
       // the Force closing on them: motes rise off them and they falter, so the lock eases in instead of snapping
       for (const e of tgts){
         const p = e.group.position;
-        if (Math.random() < dt * 18) motes(V3(p.x, p.y + 0.2, p.z), stance().blade, 1, 0.5, { h: 2.0 });
+        if (Math.random() < dt * 18) motes(V3(p.x, p.y + 0.2, p.z), forceCol(), 1, 0.5, { h: 2.0 });
         e.stunT = Math.max(e.stunT || 0, 0.1);
       }
       if (wild){
@@ -183,7 +184,7 @@ export function updateGrasp(dt){
         if (Math.random() < dt * 22) motes(V3(p.x, p.y + 0.4, p.z), 0x8fd4ff, 1, 0.8, { h: 2.0 });
         if (c.t >= WILD.soothe.hold){
           const cost = fcost(WILD.soothe.cost); c.locked = true;
-          if (player.force < cost) floater(p, 'NOT ENOUGH FORCE', '#aa7788'); else { player.force -= cost; soothe(wild); trainAbility('pull'); }
+          if (!canPay(cost)) floater(p, 'NOT ENOUGH FORCE', '#aa7788'); else { payForce(cost); soothe(wild); trainAbility('pull'); }
         }
       } else if (c.t >= g.hold){
         if (tgts.length){ c.locked = true; lockOn(tgts); }   // the release won't fire a Pull now, whether or not the lock took
@@ -211,7 +212,7 @@ export function updateGrasp(dt){
     for (const b of gr.bodies){
       const h = hands[(Math.random() * hands.length) | 0], ep = b.e.group.position;
       const to = V3(ep.x - h.x, ep.y + 1.2 - h.y, ep.z - h.z), d = to.length();
-      if (d > 0.3) sparks(h, gr.choke ? SITH_RED : stance().blade, n, d / 0.22, { dir: to.divideScalar(d), cone: 0.04, life: 0.22, grav: 0, stretch: 4, size: 0.3 });
+      if (d > 0.3) sparks(h, gr.choke ? SITH_RED : forceCol(), n, d / 0.22, { dir: to.divideScalar(d), cone: 0.04, life: 0.22, grav: 0, stretch: 4, size: 0.3 });
       if (Math.random() < 0.15 + 0.35 * grandOf(lv)) grandHold(ep, lv);
     }
   }

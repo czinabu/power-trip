@@ -82,6 +82,22 @@ export const TRACKS = {
       { id: 'ordermaster', nm: 'MASTER OF THE ORDER', after: 'master', xp: 4250, line: 'The Council argues. Then it looks at you.' },
     ],
   },
+  // SIX (data/six.js): the ranks keep the Jedi's ids, so whatever asks for a rank asks the same of both
+  six: {
+    name: 'THE ACADEMY', unit: 'RANK XP',
+    ranks: [
+      { id: 'padawan', nm: 'SITH INITIATE', line: 'The sixth child Vexis brought home. He never asked for another name.' },
+      { id: 'knight', nm: 'HIS STUDENT', xp: 100, line: 'Clear your first chapter.' },
+      { id: 'master', nm: 'HIS SHADOW', xp: 1500, chapter: 'seven', line: 'Sent where he can\'t be seen to go. Clear the chapter SEVEN.' },
+      { id: 'grandmaster', nm: 'SITH LORD', xp: 5000, won: true, line: 'Finish the story, once there is an end to it.' },
+    ],
+    steps: [
+      { id: 'six-lamp', nm: 'KEEPER OF THE LAMP', after: 'knight', xp: 600, line: 'Somebody has to walk through the long room last.' },
+      { id: 'six-blade', nm: 'THE BLADE IN FRONT', after: 'knight', xp: 1050, line: 'The others find their way by it.' },
+      { id: 'six-door', nm: 'THE OTHER DOOR', after: 'master', xp: 2600, line: 'There is always one nobody watches.' },
+      { id: 'six-name', nm: 'A NAME ON NO LIST', after: 'master', xp: 3800, line: 'The Empire has heard of somebody. It has not heard enough.' },
+    ],
+  },
   mando: {
     name: 'THE CLAN', unit: 'CLAN STANDING',
     ranks: [
@@ -214,6 +230,14 @@ export const RANK_SKILLS = {
 
 // how each rank-up reads on its card at a chapter's close (kicker, then the lines)
 export const RANK_CARD = {
+  six: { kicker: 'VEXIS HAS NOTICED', lines: {
+    knight: ['He has stopped correcting your feet.'],
+    'six-lamp': ['The little ones wait for your step in the long room before they sleep.'],
+    'six-blade': ['They walk where your blade walks. You know what that is like.'],
+    master: ['There are things he cannot be seen to do. Now there is you.'],
+    'six-door': ['Every wall has an older way through it, and you are getting good at finding them.'],
+    'six-name': ['Somebody in the Empire has written down that you exist. They got everything else wrong.'],
+  } },
   jedi: { kicker: 'RAISED IN THE ORDER', lines: {
     knight: ['Vael has stopped calling you his student. You are a Knight of the Order.'],
     wayfarer: ['Nobody plots your course for you now. The Order had a word for a Knight who lived on the road: Wayfarer.'],

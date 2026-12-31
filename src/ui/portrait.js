@@ -12,7 +12,7 @@
 //
 // Nothing here may stop the game: no database, no room, a browser that hands back noise, all end on the set picture.
 
-import { G } from '../state.js';
+import { G, asSix } from '../state.js';
 import { CUSTOMIZE, wornPicks } from '../data/customize.js';
 import { packKnown } from '../game/not-yet.js';
 import { loadPicks, wornLook } from '../player/mesh.js';
@@ -28,13 +28,15 @@ let have = null;     // the look each hero's picture shows now ({ hero: sig or n
 let file = 0, turn = 0;
 const failed = {};   // a look this machine couldn't take, not tried again until it changes
 
-const rowsOf = (hero) => CUSTOMIZE[hero].filter(r => !isWeapon(r.id));   // (a weapon is never in the picture)
+// (Six has the Jedi's place on the screen while in hand, and the Jedi has it back after: state.js asSix)
+const whose = (hero) => hero === 'jedi' && asSix() ? 'six' : hero;
+const rowsOf = (hero) => CUSTOMIZE[whose(hero)].filter(r => !isWeapon(r.id));   // (a weapon is never in the picture)
 const plain = (o) => !o.unlock && !o.earn && !o.fork;
 // the look a hero's picture should show, or null while they are as they came: nothing picked, and nothing earned that is worn unpicked
 function sigOf(hero, picks, worn){
-  const mine = picks[hero] || {}, rows = rowsOf(hero);
-  if (!rows.some(r => mine[r.id] != null || worn[hero][r.id] !== (r.options.find(plain) || r.options[0]).id)) return null;
-  return BUILD + ' ' + rows.map(r => r.id === 'jetpack' && !packKnown() ? 'none' : worn[hero][r.id]).join(' ');
+  const w = whose(hero), mine = picks[w] || {}, rows = rowsOf(hero);
+  if (w !== 'six' && !rows.some(r => mine[r.id] != null || worn[hero][r.id] !== (r.options.find(plain) || r.options[0]).id)) return null;
+  return BUILD + (w === 'six' ? ' six ' : ' ') + rows.map(r => r.id === 'jetpack' && !packKnown() ? 'none' : worn[w][r.id]).join(' ');
 }
 const wanted = (hero) => { const p = loadPicks(); return sigOf(hero, p, wornPicks(p)); };
 const stale = (hero) => { const s = wanted(hero); return s !== have[hero] && s !== failed[hero]; };
@@ -99,3 +101,4 @@ if (boot && boot.portraits){
   onFileSwitch(() => open(activeFile(), boot.portraits(activeFile())));
 }
 export const portraitNow = () => ({ file, have: have && { ...have }, want: Object.fromEntries(HEROES.map(h => [h, wanted(h)])), busy: !!busy });   // (for tests)
+document.addEventListener('who-picked', () => portraitSoon());

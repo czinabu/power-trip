@@ -16,13 +16,15 @@
 
 import { ACTS, CHAPTERS, chapterOrder, forHero } from './campaign.js';
 import { MISSIONS } from './missions.js';
+import { sixMission, SIX_MISSIONS } from './six-missions.js';
+import { recordOf } from '../state.js';
 
 // stories, in the order the page shows them. `heroes` (optional) limits who sees the story; `acts` are each act's name
 // (a string, or { jedi, mando, trooper })
 export const STORIES = [
   { id: 'campaign', title: 'THE CAMPAIGN', acts: ACTS.map(a => a.title) },   // the story every hero plays
   { id: 'gate', title: 'ACT IV · THE SITH GATE', acts: ['THE SITH GATE'], actFrom: 3 },   // the shared campaign after the three (data/missions-gate.js)
-  { id: 'crossed', title: 'CROSSED OUT · FROM THE SITH SIDE', heroes: ['jedi'], acts: ['WRITTEN OFF'] },   // Six, a child the Jedi left behind (data/the-lamp.js)
+  { id: 'crossed', title: 'CROSSED OUT · FROM THE SITH SIDE', heroes: ['jedi'], acts: ['WRITTEN OFF', { plain: 'ERRANDS FOR DARTH VEXIS' }] },   // Six, a child the Jedi left behind (data/the-lamp.js)
   // a hero's own story goes here, e.g.
   // { id: 'mando-saga', title: 'THE MANDALORIAN\'S HUNT', heroes: ['mando'], acts: ['THE BOUNTY', 'THE COVERT'] },
   // { id: 'arc-chapters', title: 'THE ARC TROOPER', heroes: ['trooper'], acts: ['THE ORDER'] },
@@ -37,11 +39,14 @@ export function missionChapter(id, hero){
   return i < 0 ? null : { chapter: order[i], pos: i };
 }
 // onPage: it has a place on the page, and nowhere else (no challenge, voyage or assignment is made of it)
-export const onPageFor = (m, hero) => missionForHero(m, hero) || !!m.onPage && (!m.heroes || m.heroes.includes(hero));
-export const missionForHero = (m, hero) => !m.campaignOnly && (!m.heroes || m.heroes.includes(hero));
+export const onPageFor = (m, hero) => missionForHero(m, hero) || !!m.onPage && (!sixes(hero) || sixMission(m)) && (!m.heroes || m.heroes.includes(hero));
+// (Six in the Jedi's place: only what is told from their side, data/six-missions.js)
+const sixes = (hero) => recordOf(hero) === 'six';
+export const missionForHero = (m, hero) => !m.campaignOnly && (!sixes(hero) || sixMission(m)) && (!m.heroes || m.heroes.includes(hero));
 
 // where a mission sits: { story, act, pos }
 export function missionShelf(m, hero){
+  if (sixes(hero) && SIX_MISSIONS[m.id]) return { story: 'crossed', act: 1, pos: Object.keys(SIX_MISSIONS).indexOf(m.id) };
   if (m.story) return { story: m.story, act: m.act || 0, pos: m.order ?? 0 };
   const at = missionChapter(m.id, hero);
   return at ? { story: 'campaign', act: at.chapter.act || 0, pos: at.pos } : { story: 'side', act: 0, pos: m.order ?? 0 };
@@ -62,7 +67,7 @@ export function missionShelves(hero){
   return stories.map(st => {
     const mine = placed.filter(p => p.s.story === st.id || (st === SIDE_STORY && !stories.some(o => o.id === p.s.story)));
     const groups = st.acts.map((a, ai) => ({
-      title: st === SIDE_STORY ? '' : 'ACT ' + ROMAN[ai + (st.actFrom || 0)] + (forHero(a, hero) ? ' · ' + forHero(a, hero) : ''),
+      title: st === SIDE_STORY ? '' : a.plain ? a.plain : 'ACT ' + ROMAN[ai + (st.actFrom || 0)] + (forHero(a, hero) ? ' · ' + forHero(a, hero) : ''),
       missions: mine.filter(p => (st === SIDE_STORY ? 0 : Math.min(p.s.act, st.acts.length - 1)) === ai)
                     .sort((a, b) => a.s.pos - b.s.pos || a.i - b.i).map(p => p.m),
     })).filter(g => g.missions.length);

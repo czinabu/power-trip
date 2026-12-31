@@ -25,7 +25,7 @@ const install = () => {
   const at = (n, x, z) => need(until(() => i() === n && M().o && M().s && Object.keys(M().s).length > 0, 2500, () => { T.clear(); if (x != null) T.put(x, z); }), 'objective ' + n + ' never begins, at ' + i());
   // the campaign, gone past as far as this chapter
   const here = () => {
-    GAME.six.start(); G.mode = 'play'; need(until(() => GAME.lamp.state().st === 'do', 3000, () => go()), 'The Lamp'); GAME.skipObjective(); need(until(() => G.chapter === 1 && !card() && M().o, 60 * 90, () => go()), 'chapter 1');
+    GAME.six.start(); G.mode = 'play'; need(until(() => GAME.lamp.state().st === 'do', 3000, () => go()), 'The Lamp'); GAME.skipObjective(); need(until(() => G.chapter === 1 && !card() && M().o, 60 * 90, () => { tidy(); go(); }), 'chapter 1');
     for (let k = 0; k < 4; k++){ need(until(() => i() === k && !!M().o && Object.keys(M().s || {}).length > 0, 1500, () => T.clear()), 'chapter 1, ' + k); GAME.skipObjective(); step(5); }
     need(until(() => G.chapter === 2 && !card() && M().def && M().def.id === 'other-door' && M().o, 60 * 120, () => { tidy(); shut(); go(); if (GAME.calmTarget()){ const c = GAME.calmTarget(); T.walk(c.x, c.z, 6, 0.5); } }), 'chapter 2 never begins: ' + [G.chapter, shared.levelPhase, (card() || {}).textContent]);
   };

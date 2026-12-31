@@ -7,7 +7,7 @@
 //     between players, and all of them work in training and the sandbox.
 // What shows it (the note, the thread on the robes, the cast's lines) is game/jedi-path-show.js.
 
-import { G, player, isGunner } from '../state.js';
+import { G, player, isGunner, asSix } from '../state.js';
 import { CFG } from '../data/config.js';
 import { clamp } from '../utils.js';
 import { maxHp, maxStam } from '../player/helpers.js';
@@ -20,7 +20,7 @@ const rec = () => { const p = profileOf('jedi'); return p.path ||= { w: {}, at: 
 const sum = (w) => PATH_IDS.reduce((n, id) => n + (w[id] || 0), 0);
 
 // the path this file's Jedi walks: { id, deep }
-export function pathOf(){ const r = rec(); return r.at ? { id: r.at, deep: !!r.deep } : NONE; }
+export function pathOf(){ if (asSix()) return NONE; const r = rec(); return r.at ? { id: r.at, deep: !!r.deep } : NONE; }
 // each path's share of what is remembered (0..1), and how full that memory is
 export function pathShares(){
   const { w } = rec(), all = sum(w), out = { all, full: Math.min(1, all / PATH.start) };
@@ -32,7 +32,7 @@ export function pathShares(){
 let hook = null, dirty = false, savedAt = 0;
 const last = {};   // deed → when it last counted (G.gt)
 export const onPath = (fn) => { hook = fn; };   // (path id, deep, the path before)
-const real = () => G.mode === 'play' && G.hero === 'jedi' && !G.training && !G.sandbox && !G.hub && !G.duel && runEarns();
+const real = () => G.mode === 'play' && G.hero === 'jedi' && !asSix() && !G.training && !G.sandbox && !G.hub && !G.duel && runEarns();
 
 // where a record stands now: the pure rule, so it can be tested by itself
 export function settlePath(r){

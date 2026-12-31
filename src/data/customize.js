@@ -21,6 +21,8 @@ import { LOCKER } from './trooper-locker.js';
 import { FORGE } from './beskar-forge.js';
 import { rankRow, rankOptions } from './rank-looks.js';
 import { lookRowsOf } from './hero-benches.js';
+import { sixRows, SIX_TABS } from './customize-six.js';
+import { asSix } from '../state.js';
 
 const pal = (palette) => ({ palette });
 // the saber builder's parts as customizer rows: a crystal sets the blade colour, a part its piece of the hilt (look.jedi.hilt)
@@ -382,9 +384,12 @@ export const CUSTOMIZE = {
   ],
 };
 
+CUSTOMIZE.six = sixRows(CUSTOMIZE.jedi);   // SIX, the fourth hero: the Jedi's body in their own clothes. Their picks dress the Jedi's figure while they are in hand (`as`, below)
+
 // THE CUSTOMIZER'S TABS (ui/customizer.js): each hero's rows by what they dress, in the order shown. `close` tabs bring the
 // camera in on the head. A row listed in none of them shows on the last tab, so a new one is never lost
 export const LOOK_TABS = {
+  six: SIX_TABS,
   jedi: [
     { id: 'head',    label: 'FACE',    close: true, rows: ['skin', 'hair', 'hairColor', 'beard', 'eyes', 'marks'] },
     { id: 'wear',    label: 'OUTFIT',  rows: ['outfit', 'hood', 'outerRobe', 'neck', 'guard', 'forearms', 'build'] },
@@ -418,9 +423,9 @@ export function pickedOption(row, picks = {}){
 // picks { jedi: { rowId: optionId }, mando: {...} } → a look (appearance.js) holding just what the options set
 export function lookFromPicks(picks = {}){
   const look = {};
-  for (const hero in CUSTOMIZE){
-    let h = {};
-    for (const row of CUSTOMIZE[hero]) h = mergeLook(h, pickedOption(row, picks[hero]).set);
+  for (const hero of ['jedi', 'mando', 'trooper']){
+    let h = {}; const who = hero === 'jedi' && picks.as === 'six' ? 'six' : hero;
+    for (const row of CUSTOMIZE[who]) h = mergeLook(h, pickedOption(row, picks[who]).set);
     look[hero] = h;
   }
   return look;
@@ -443,9 +448,10 @@ export function withPick(hero, picks, row, id){
   return { ...picks, [hero]: mine };
 }
 // picks → the picks actually worn: every row of every hero, a locked pick swapped for the row's first open option.
-// What dresses the player, the showcase and what a co-op partner is sent (they build it as it comes)
+// What dresses the player, the showcase and what a co-op partner is sent (they build it as it comes). `as`: Six is in hand, so the
+// Jedi's figure wears Six's
 export function wornPicks(picks = {}){
-  const out = {};
+  const out = asSix() ? { as: 'six' } : {};
   for (const hero in CUSTOMIZE){
     out[hero] = {};
     for (const row of CUSTOMIZE[hero]) out[hero][row.id] = wornOption(hero, row, picks[hero]).id;

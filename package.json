@@ -184,6 +184,7 @@
     "smoke:coop-temple": "node tools/smoke/coop-temple.mjs",
     "smoke:coop-temple-walk": "node tools/smoke/coop-temple-walk.mjs",
     "smoke:hitches": "node tools/smoke/hitches.mjs",
+    "smoke:links": "node tools/smoke/links.mjs",
     "temple:check": "node tools/temple-residency-check.mjs && node tools/temple-session-check.mjs && node tools/temple-coop-residency-check.mjs && node tools/smoke/temple-network-unit.mjs && node tools/smoke/temple-shell-static.mjs",
     "units:check": "node tools/smoke/duelist-flank-pressure-unit.mjs && node tools/smoke/group-pressure-unit.mjs && node tools/smoke/jedi-engagement-unit.mjs && node tools/smoke/padawan-flank-unit.mjs && node tools/smoke/padawan-target-unit.mjs && node tools/smoke/tavi-force-jump-unit.mjs",
     "smoke:side": "node tools/smoke/side-quests.mjs",

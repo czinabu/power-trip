@@ -269,6 +269,26 @@ backdrop kind: a palm crown over the edge counts as a prop you would walk throug
 - A battle map is 38–58 draw calls and 18–49k triangles for the arena (the sandbag rows are most of it), about 70 solids, and a flow-field refresh on the
   same order as Exegol's (`npm run smoke:maps` prints all of it).
 
+### No late frames
+
+A single frame that takes 60 ms is felt more than a whole fight that runs a little slower. So during play:
+
+- **Nothing long runs in one go.** Building a person, a street or a room is written once, as a generator that `yield`s between its pieces:
+  `soon()` (game/soon.js) steps it a small share of each frame, and `through()` (engine/slowly.js) runs it to its end where nobody waits, behind
+  the loading screen. Hold no shared scratch (a module's own `_v`, `_m`) across a `yield`: somebody else may use it in between.
+- **No program is waited for.** The graphics card takes 50 to 400 ms to build one on Windows. A look that a fight can bring belongs in
+  engine/prewarm.js; what a run adds after that (a mission's ships, its front line) is asked for by `compileRest` before the loading screen lifts.
+  Whatever still comes as a surprise is left out of the picture until its program is ready, and a program once built is kept (engine/links.js).
+- **Whole numbers are never given to a program that asks for decimals** (an attribute that is a `vec4` in the shader and a `Uint16Array` in the
+  shape, not normalized). Windows then builds that program again the first time it draws, ready or not. Bone numbers are taken care of
+  (engine/bone-numbers.js), and `npm run smoke:links` checks this and the rule above.
+- **A big shape goes to the card in slices** (`sendSlowly`, engine/send.js), and bodies share their corners (engine/weld.js), so there is less to send.
+- **Sounds are written by a thread of their own** (audio/writers.js, audio/writer-thread.js).
+- **What is slow the first time is practised.** Code runs several times slower until it has run a few times: the first swing and the first cut of a
+  fight are rehearsed behind the loading screen (engine/rehearse.js).
+
+To find a late frame, play with `?hitches` in the address: every one is written down with what it was doing, and F9 copies the list (engine/hitches.js).
+
 ## Previewing
 
 `npm run build && npm run shots:maps -- shots temple,icefront` saves two gameplay-camera shots of each named map (all of

@@ -9,6 +9,7 @@ import { PICTURE } from '../data/render-look.js';
 import { ReflectPass } from './reflections.js';
 import './still-matrix.js';   // an object's matrix is rebuilt only when it has moved (engine/still-matrix.js)
 import './skinned-bounds.js';   // a body's size, for whether it is in view, from its bones (engine/skinned-bounds.js)
+import './bone-numbers.js';   // a body's bone numbers, in a form Windows takes as it is (engine/bone-numbers.js)
 import { watchLinks } from './links.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';

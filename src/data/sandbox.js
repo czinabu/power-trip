@@ -11,14 +11,17 @@ import { applyJetTier, applyCellTier } from '../game/progression.js';
 import { SANDBOX_GROUNDS } from './battlemaps.js';
 import { kitTier } from '../game/sandbox-unlocks.js';
 import { TYTHON_DOJO } from './worlds.js';
+import { ACADEMY_DOJO } from './academy-dojo.js';
 import { SANDBOX_DUELLISTS } from './sandbox-duellists.js';
 
 // each hero's room: the Jedi train in the dojo off the temple's training wing (its door leads there and back: data/hub.js `annex`), the Mandalorian in the throne room at Sundari
 /* ARENAS — the panel's map row: the hero's own room, or any battle map (data/battlemaps.js) to try big fights on */
-export const SANDBOX_MAPS = [{ id: 'room', nm: { jedi: 'TEMPLE DOJO', mando: 'THRONE ROOM', trooper: 'HANGAR' } },
+export const SANDBOX_MAPS = [{ id: 'room', nm: { six: 'THE SEALED HALL', jedi: 'TEMPLE DOJO', mando: 'THRONE ROOM', trooper: 'HANGAR' } },
   ...Object.values(SANDBOX_GROUNDS).map(m => ({ id: m.id, nm: m.short }))];
 
 export const SANDBOX_LEVELS = {
+  six:   { name: 'SANDBOX — THE PRACTICE FLOOR', sub: 'No waves, no clock. Press B to call in foes and choose your powers.',
+           arena: 60, floor: 0x3a2826, fog: 0x1e1012, sky: 0x12080a, layout: 'dojo', theme: ACADEMY_DOJO, waves: [], hazards: {} },
   jedi:  { name: 'SANDBOX — THE TEMPLE DOJO', sub: 'No waves, no clock. Press B to call in foes and choose your powers.',
            arena: 60, floor: 0x6a3020, fog: 0x2a1a14, sky: 0x1a0e0a, layout: 'dojo', theme: TYTHON_DOJO, waves: [], hazards: {} },
   mando: { name: 'SANDBOX — THE THRONE ROOM', sub: 'No waves, no clock. Press B to call in foes and choose your gear.',
@@ -134,3 +137,6 @@ export const SANDBOX_KIT = {
     { id: 'strafe',    nm: 'GUNSHIP STRAFE',   key: 'X',        ...flag('strafe') },
   ],
 };
+// SIX has only a Sith's half of each pair (data/force-sides.js), and it comes first
+const HIS = ['barrier', 'mend', 'judge', 'judgeUp', 'graspMulti'], rows = SANDBOX_KIT.jedi;
+SANDBOX_KIT.six = [...rows.filter(r => r.sith), ...rows.filter(r => !r.sith && !HIS.includes(r.id))];

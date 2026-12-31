@@ -22,7 +22,7 @@ export function keepMost(into, from){ for (const id in obj(from)) if (from[id] >
 
 export function savedRuns(hero){
   const out = [];
-  for (const i of ['auto', 0, 1, 2]){ try { const d = JSON.parse(localStorage.getItem('sw_save_' + i)); if (d && d.run && d.hero === hero && d.run.tale !== 'six') out.push(d); } catch(e){} }
+  for (const i of ['auto', 0, 1, 2]){ try { const d = JSON.parse(localStorage.getItem('sw_save_' + i)); if (d && d.run && d.hero === hero && d.run.tale !== 'six' && d.who !== 'six') out.push(d); } catch(e){} }
   return out.sort((a, b) => (b.at || 0) - (a.at || 0)).map(d => d.run);
 }
 export function practiceOf(hero){

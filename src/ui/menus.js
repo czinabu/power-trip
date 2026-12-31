@@ -9,9 +9,9 @@ import { renderer } from '../engine/renderer.js';
 import { cycleQuality, resetQuality, FRAME_CAPS, frameCapNow, setFrameCap, autoResNow, setAutoRes, fpsCounterNow, setFpsCounter } from '../engine/quality.js';
 import { audioInit, setMasterVol, setMusicVol, setSfxVol, S } from '../audio/sfx.js';
 import { AE } from '../audio/engine.js';
-import { shared, G, player, isGunner, isTrooper } from '../state.js';
+import { shared, G, player, isGunner, isTrooper, sixRun, asSix, recordOf } from '../state.js';
 import { applySaberGrip } from '../player/model/weapons.js';
-import { setHero } from '../player/hero.js';
+import { pickWho } from '../player/hero.js';
 import { setStrafeMode } from '../player/strafe.js';
 import { setAutoStrafe } from '../player/duel-strafe.js';
 import { CAMERA_STYLES, DEFAULT_CAMERA_STYLE, CAM_SWAY } from '../data/camera-style.js';
@@ -49,11 +49,10 @@ import { buildArena } from '../world/arena.js';
 import { findClearSpawn } from '../world/collision.js';
 import { playerPos, heldGrip } from '../player/helpers.js';
 import { resumeRun, captureRun } from '../game/saves.js';
-import { canResume, resumeLabel, resumeProgress, followHero, furthestRun, nextId, gateRun, gateNext, sixSaved, sixOver, sixNext } from '../game/saved-runs.js';   // (its own file: the menu draws before saves.js is in)
+import { canResume, resumeLabel, resumeProgress, followHero, furthestRun, nextId, gateRun, gateNext, sixSaved, sixOver } from '../game/saved-runs.js';   // (its own file: the menu draws before saves.js is in)
 import { startGate, gateOpen, gateBeaten } from '../game/gate.js';
 import { storyHero, chapterOrder } from '../data/campaign.js';
 import { startSix, playSix } from '../game/six-run.js';
-import { sixRun } from '../state.js';
 import { autosave, saveLeaving } from '../game/autosave.js';
 import { startCampaign, joinCampaign, closeCard, chapterLabel, restartChapter } from '../game/campaign.js';
 import { pad } from '../engine/gamepad.js';
@@ -163,7 +162,8 @@ const beginLabel = () => G.modeSel === 'temple' ? 'ENTER ' + nextHub().home : G.
 const again = () => G.mission && G.chapter < 0 && isArcadeId(G.missionId) ? 'NEXT RANDOM MISSION' : 'PLAY AGAIN';
 function nextUp(){
   if (G.mode !== 'victory' || hosted()) return null;
-  const story = () => ({ m: 'campaign', run: furthestRun(G.hero) }), ng = ngNextTier(G.hero);
+  if (asSix() && !G.mission) return null;
+  const story = () => ({ m: 'campaign', run: furthestRun(G.hero) }), ng = asSix() ? 0 : ngNextTier(G.hero);
   if (G.chapter >= 0){
     if (storyHero() !== 'gate' && gateOpen() && localStorage.getItem('sw_camp_gate_' + G.hero) !== '1') return { m: 'gate' };
     return ng ? { m: 'ng', tier: ng } : story();
@@ -342,12 +342,15 @@ function continueMission(id){
 // where CONTINUE goes: { m, id?, run? }, or null. The furthest story run or Act IV's, whichever of the two was played last, then the
 // last stop if it can still be played
 function continueTarget(){
-  if (sixNext() && !partied()) return { m: 'six' };
+  if (asSix()){ const run = sixSaved(); if (run && !sixOver(run) && !partied()) return { m: 'six' }; return lastStop(); }
   const run = furthestRun(G.hero);
   if (gateOpen() && (gateNext() || (!run && gateRun()))) return { m: 'gate' };
   if (run) return { m: 'campaign', run };
+  return lastStop();
+}
+function lastStop(){
   const last = lastPlay();
-  if (last){
+  if (last && !(last.m === 'temple' && asSix())){
     if (last.m === 'temple') return last;
     if (last.m === 'endless' && survivalUnlocked()) return last;
     if (last.m === 'sandbox' && sandboxUnlocked()) return last;
@@ -371,7 +374,7 @@ function refreshContinue(state = _ovState){
   const el = document.getElementById('mode-continue'); if (!el) return;
   const to = state === 'menu' && G.mode === 'menu' && !G.coopJoin ? continueTarget() : null;
   el.hidden = !to;
-  if (state === 'menu') homeChapter(G.hero, !to ? null : to.m === 'campaign' ? nextId(to.run) : to.m === 'gate' ? nextId(gateRun()) : to.m === 'six' ? nextId(sixSaved()) : null);   // (day or night behind the hero)
+  if (state === 'menu') homeChapter(recordOf(), !to ? null : to.m === 'campaign' ? nextId(to.run) : to.m === 'gate' ? nextId(gateRun()) : to.m === 'six' ? nextId(sixSaved()) : null);   // (day or night behind the hero)
   // the temple row steps aside while CONTINUE already goes there, and is the marked way in while there's no CONTINUE
   const temple = document.getElementById('mode-temple');
   temple.hidden = !!to && to.m === 'temple';
@@ -449,12 +452,12 @@ function beginPlay(){
   }
 }
 // hero picker — select only (don't ignite); the player clicks elsewhere / GO to launch
-document.getElementById('hero-jedi').addEventListener('click', (e) => { e.stopPropagation(); setHero('jedi'); heroPicked(); });
-document.getElementById('hero-mando').addEventListener('click', (e) => { e.stopPropagation(); setHero('mando'); heroPicked(); });
-document.getElementById('hero-trooper').addEventListener('click', (e) => { e.stopPropagation(); setHero('trooper'); heroPicked(); });
+for (const h of ['jedi', 'mando', 'trooper', 'six']) document.getElementById('hero-' + h).addEventListener('click', (e) => { e.stopPropagation(); pickWho(h); document.dispatchEvent(new Event('who-picked')); heroPicked(); });
 // a hero picked on the title screen brings back that hero's own saved run (game/saves.js followHero), so the campaign
 // tile and CONTINUE CAMPAIGN follow the pick
 export function heroPicked(){
+  if (G.modeSel === (asSix() ? 'campaign' : 'six')) setModeSel(asSix() ? 'six' : 'campaign');   // (CAMPAIGN is whoever's in hand: Six's is CROSSED OUT)
+  refreshHomes(); refreshTrainingMark();
   if (G.mode === 'menu' && !G.coopJoin){ followHero(); refreshCampaignMark(); refreshPicks(); }
   refreshMissionMark(); refreshNextRun();
 }
@@ -480,7 +483,7 @@ export function refreshSandboxLock(){
   const el = document.getElementById('mode-sandbox'); if (!el) return;
   const un = sandboxUnlocked(), full = un && sandboxFull(), md = el.querySelector('.md');
   el.classList.toggle('locked', !un);
-  if (md) md.innerHTML = full ? 'Any foe, any power' : un ? 'The story so far · ' + sandboxProgress().n + '/' + sandboxProgress().of : lockTag() + 'Clear Act I of the campaign';
+  if (md) md.innerHTML = full ? 'Any foe, any power' : un ? 'The story so far · ' + sandboxProgress().n + '/' + sandboxProgress().of : lockTag() + (asSix() ? 'Clear Seven, chapter 4' : 'Clear Act I of the campaign');
   el.title = full ? '' : un ? 'The foes, powers and forms you have met in the campaign. Beat it to open everything'
                             : 'The sandbox unlocks once you have cleared Act I of the campaign with either hero';
 }
@@ -492,12 +495,14 @@ function beginGate(){
 }
 // CROSSED OUT: its tile, and the two ways out of its last page (game/campaign.js toBeContinued)
 const partied = () => net.status === 'connected';
-export function refreshSixTile(){
-  const el = document.getElementById('mode-six'); if (!el) return; const run = sixSaved(), n = chapterOrder(null, 'six').length;
-  el.querySelector('.md').textContent = run && !sixOver(run) ? 'Continue · ' + resumeProgressOf(run) : 'The Sith side · ' + n + ' chapters so far';
-  el.title = 'The other side of the story: Six, a child the Jedi left behind. For one player, and still being written';
+export function refreshSixTile(md = asSix() && document.querySelector('#mode-campaign .md')){
+  if (!md) return; const run = sixSaved(), n = chapterOrder(null, 'six').length;
+  md.textContent = run && !sixOver(run) ? 'Crossed Out · ' + resumeProgressOf(run) : 'Crossed Out · ' + n + ' chapters so far';
+  refreshTiles(); document.dispatchEvent(new Event('campaignmark'));
 }
-window.addEventListener('six-menu', (e) => { goHome(); refreshSixTile(); if (e.detail === 'again' && setModeSel('six')) launch(); });
+// Six has no home of their own yet, so the tile to one stands aside while they are in hand (in a party the host's is still open to them)
+export function refreshHomes(){ document.getElementById('mode-temple').classList.toggle('nohome', asSix()); }
+window.addEventListener('six-menu', (e) => { goHome(); refreshCampaignMark(); if (e.detail === 'again' && setModeSel('six')) launch(); });
 // ACT IV · THE SITH GATE is LOCKED until any one hero's campaign is beaten (game/gate.js)
 export function refreshGateLock(){
   const el = document.getElementById('mode-gate'); if (!el) return;
@@ -508,16 +513,18 @@ export function refreshGateLock(){
 }
 const resumeProgressOf = (run) => { const was = G.resumeRun; G.resumeRun = run; try { return resumeProgress() + ' · ' + resumeLabel().replace(/^CHAPTER \d+ · /, ''); } finally { G.resumeRun = was; } };
 export function setModeSel(m){
+  if (m === 'campaign' && asSix()) m = 'six';
+  else if (m === 'six' && !asSix()){ pickWho('six'); document.dispatchEvent(new Event('who-picked')); refreshHomes(); }
+  if (m === 'gate' && asSix()){ S.uiDeny(); showBanner('NOT YET', 'Six has no part in Act IV so far', 2.6); return false; }
+  if (m === 'temple' && asSix()) m = 'six';   // (no home yet)
   if (m === 'six' && partied()){ S.uiDeny(); showBanner('ONLY OUTSIDE A PARTY', 'Crossed Out is played alone', 2.6); return false; }
-  if (m === 'six') refreshSixTile();
   if ((m === 'endless' && !survivalUnlocked()) || (m === 'sandbox' && !sandboxUnlocked()) || (m === 'gate' && !gateOpen())){   // can't pick a locked mode
     S.uiDeny();
     const el = document.getElementById('mode-' + m); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
     return false;
   }
   G.modeSel = m;
-  overlay.classList.toggle('six-pick', m === 'six');   // (whose story it is isn't yours to pick: styles/heroes/home.css)
-  for (const k of ['campaign', 'six', 'gate', 'mission', 'endless', 'training', 'sandbox', 'temple']) document.getElementById('mode-' + k).classList.toggle('sel', m === k);
+  for (const k of ['campaign', 'gate', 'mission', 'endless', 'training', 'sandbox', 'temple']) document.getElementById('mode-' + k).classList.toggle('sel', m === k || m === 'six' && k === 'campaign');
   document.getElementById('setup').classList.toggle('camp', m === 'campaign');
   refreshTile(); refreshTiles();
   document.dispatchEvent(new Event('campaignmark'));   // (the NEW GAME+ button follows the mode: ui/saves-ui.js)
@@ -526,8 +533,8 @@ export function setModeSel(m){
   return true;
 }
 // a mode tile picks the mode and moves on to the hero step (a locked one shakes and stays put)
-for (const m of ['campaign', 'six', 'gate', 'endless', 'training', 'sandbox', 'temple'])
-  document.getElementById('mode-' + m).addEventListener('click', (e) => { e.stopPropagation(); audioInit(); if (m === 'campaign') pickUpSavedRun(); if (setModeSel(m)){ if (m === 'six' && G.hero !== 'jedi'){ setHero('jedi'); heroPicked(); } showMenuStep('hero'); } });
+for (const m of ['campaign', 'gate', 'endless', 'training', 'sandbox', 'temple'])
+  document.getElementById('mode-' + m).addEventListener('click', (e) => { e.stopPropagation(); audioInit(); if (m === 'campaign') pickUpSavedRun(); if (setModeSel(m)) showMenuStep('hero'); });
 // CAMPAIGN on the title screen opens on CONTINUE CAMPAIGN whenever the picked hero has a saved run: a run played from the
 // menu is used up as it starts (game/saves.js resumeRun), so back on the menu that hero's newest save is put back first
 function pickUpSavedRun(){
@@ -553,11 +560,12 @@ window.addEventListener('keydown', (e) => {
 // CO-OP is a tile but not a mode: it opens the room panel (ui/coop-ui.js)
 // MISSIONS: the mode tile opens the Missions page (ui/missions-ui.js); the picked mission is remembered
 { let id; try { id = localStorage.getItem('sw_mission'); } catch(e){} setMission(id || G.missionId); }
-refreshSurvivalLock(); refreshSandboxLock(); refreshGateLock(); refreshSixTile(); refreshCampaignMark();
+refreshSurvivalLock(); refreshSandboxLock(); refreshGateLock(); refreshHomes(); refreshCampaignMark();
 // CAMPAIGN shows how far this hero's saved run is, else the shape of the story
 function refreshCampaignMark(){
   const md = document.querySelector('#mode-campaign .md'); if (!md) return;
-  const done = localStorage.getItem('sw_camp_' + G.hero) === '1';
+  if (asSix()) return void refreshSixTile(md);
+  const done = localStorage.getItem('sw_camp_' + recordOf()) === '1';
   md.innerHTML = canResume() ? resumeProgress() + ' · ' + resumeLabel().replace(/^CHAPTER \d+ · /, '')
                : '13 chapters' + (done ? ' · <span class="ok">✓</span> beaten' : '');
   refreshTiles();
@@ -566,8 +574,8 @@ function refreshCampaignMark(){
 // TRAINING marks which heroes have finished it
 function refreshTrainingMark(){
   const md = document.querySelector('#mode-training .md'); if (!md) return;
-  const j = trainingDone('jedi'), m = trainingDone('mando');
-  md.innerHTML = (j || m) ? 'Jedi ' + (j ? '<span class="ok">✓</span>' : '–') + ' · Mando ' + (m ? '<span class="ok">✓</span>' : '–')
+  const who = asSix() ? 'Six ' : 'Jedi ', j = trainingDone('jedi'), m = trainingDone('mando');
+  md.innerHTML = (j || m) ? who + (j ? '<span class="ok">✓</span>' : '–') + ' · Mando ' + (m ? '<span class="ok">✓</span>' : '–')
                           : 'Learn the controls and powers';
 }
 refreshTrainingMark();
@@ -1215,7 +1223,7 @@ export function goHome(){
 }
 // the title screen's locks, ticks and headline, after anything that changes progress (a run ending, a loaded save, NEW GAME)
 export function refreshMenu(){
-  refreshSurvivalLock(); refreshSandboxLock(); refreshGateLock(); refreshSixTile(); refreshCampaignMark(); refreshTrainingMark(); refreshMissionMark();
+  refreshSurvivalLock(); refreshSandboxLock(); refreshGateLock(); refreshHomes(); refreshCampaignMark(); refreshTrainingMark(); refreshMissionMark();
   setOverlayState('menu');
 }
 // finishing the training grounds hands you back to the menu, with the campaign picked

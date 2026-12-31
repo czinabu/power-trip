@@ -26,15 +26,16 @@ import { S, sfx } from '../../audio/sfx.js';
 import { hooks } from '../../net/run.js';
 import { trainAbility } from '../../game/upgrades.js';
 import { castGesture, fcost } from './force.js';
+import { canPay, payForce } from './blood.js';
 import { cancelSwing } from './combat.js';
 import { drawLife, ensureJudgeLines } from './judgement-fx.js';
 
 // paid for and on its cooldown, or false. `pair`: whose cooldown rules it goes by
 function pay(id, pair, A, extraCd = 0){
   const cost = fcost(A.cost, id);
-  if (!G.unlocked[id] || player.cds[id] > 0 || player.force < cost || G.mode !== 'play') return false;
+  if (!G.unlocked[id] || player.cds[id] > 0 || !canPay(cost) || G.mode !== 'play') return false;
   if (player.atkT > 0) cancelSwing();
-  player.force -= cost; player.cds[id] = A.cd * cdMul(stance(), pair) + extraCd; trainAbility(id);
+  payForce(cost); player.cds[id] = A.cd * cdMul(stance(), pair) + extraCd; trainAbility(id);
   return true;
 }
 

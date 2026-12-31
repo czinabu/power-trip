@@ -4,7 +4,7 @@
 // file to switch to, start fresh in, or delete. Switching happens in place, so every mode (campaign, missions, survival,
 // sandbox, training, the temple, co-op) reads that file's ranks, cards, crafting, choices and wins from then on.
 
-import { G } from '../state.js';
+import { G, recordOf } from '../state.js';
 import { FILES, activeFile, fileExists, fileInfo, fileGet, noteActive, switchFile, deleteFile, exportFile, readBackup, importFile, BACKUP_MAX } from '../engine/save-files.js';
 import { profileOf, ladder, rungOf, rungNeeds, crestLevel, crestToGo, track } from '../game/profile.js';
 import { chapterOrder, forHero } from '../data/campaign.js';
@@ -56,7 +56,7 @@ function refreshLine(){
   if (!line) return;
   const hero = HEROES.includes(G.hero) ? G.hero : 'jedi';
   const p = profileOf(hero), R = ladder(hero), r = rungOf(hero, p);
-  const name = heroName(hero), rank = R[r].nm, nx = nextRank(hero, p, R, r), key = [activeFile(), name, rank, r, nx.k, nx.f, nx.v].join('|');
+  const name = recordOf(hero) === 'six' ? 'SIX' : heroName(hero), rank = R[r].nm, nx = nextRank(hero, p, R, r), key = [activeFile(), name, rank, r, nx.k, nx.f, nx.v].join('|');
   if (key === shown) return;
   shown = key;
   const q = (c) => line.querySelector(c);
@@ -66,7 +66,7 @@ function refreshLine(){
   q('.fl-r').title = 'Rank ' + (r + 1) + ' of ' + R.length;
   q('.fl-nk').textContent = nx.k; q('.fl-nv').textContent = nx.v;
   q('.fl-bar i').style.width = Math.round(nx.f * 100) + '%';
-  const pic = document.querySelector('#hero-' + hero + ' .hi');   // the hero's own emblem from its card on the hero step
+  const pic = document.querySelector('#hero-' + recordOf(hero) + ' .hi');   // the hero's own emblem from its card on the hero step
   const emb = pic && pic.cloneNode(true); if (emb) emb.removeAttribute('class');
   q('.fl-emb').replaceChildren(...(emb ? [emb] : []));
   line.title = 'Save file ' + activeFile() + ': switch save file or start a new one';

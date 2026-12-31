@@ -6,7 +6,7 @@
    · STANCE UNLOCKED: a card kept to the left while the hero performs the form beside it (ui/showcase.js)
    · the loadout: YOUR THREE first, framed in the accent, then a tile for each form known, RISE under them
    ============================================================ */
-#meditate{background:radial-gradient(ellipse 80% 70% at 50% 45%,rgba(12,16,44,.82),rgba(3,4,14,.95))}
+#meditate{background:radial-gradient(ellipse 80% 70% at 50% 45%,rgba(var(--hx-night,12,16,44),.82),rgba(var(--hx-void,3,4,14),.95))}
 .md-panel{position:relative;box-sizing:border-box;width:min(820px,100%);margin:auto 0;padding:22px 26px 20px;display:flex;flex-direction:column;gap:14px;
   color:var(--hx-text);text-align:left}
 .md-panel.enter{animation:mxcard .26s steps(4) both}
@@ -34,7 +34,7 @@
 .md-road:hover{box-shadow:inset 0 0 0 1px var(--c),0 0 0 2px var(--hx-ink),0 0 0 3px var(--c)}
 
 /* STANCE UNLOCKED: kept to the left, the hero on the stand beside it */
-#meditate.unlock{justify-content:flex-start;padding-left:max(24px,5vw);background:linear-gradient(90deg,rgba(3,4,14,.94) 0,rgba(3,4,14,.84) 40%,rgba(3,4,14,.2) 62%,rgba(3,4,14,0) 100%)}
+#meditate.unlock{justify-content:flex-start;padding-left:max(24px,5vw);background:linear-gradient(90deg,rgba(var(--hx-void,3,4,14),.94) 0,rgba(var(--hx-void,3,4,14),.84) 40%,rgba(var(--hx-void,3,4,14),.2) 62%,rgba(var(--hx-void,3,4,14),0) 100%)}
 .md-unlock .md-head{gap:16px}
 .md-unlock .md-head .md-title{margin:0;font-size:38px}
 .md-unlock .md-head .mx-fam{font-size:12px}
@@ -52,7 +52,7 @@
 .md-grid .mx-tile.in{opacity:.62}
 .md-grid .mx-tile.in:hover{opacity:1}
 
-@media (max-width:900px){ #meditate.unlock{background:rgba(3,4,14,.86)} }
+@media (max-width:900px){ #meditate.unlock{background:rgba(var(--hx-void,3,4,14),.86)} }
 @media (max-width:760px){
   #meditate{padding:10px;align-items:flex-start}
   #meditate.unlock{padding-left:10px}
@@ -63,7 +63,7 @@
   .md-slots{grid-template-columns:1fr}
   .md-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .md-panel .mx-ctrs{grid-template-columns:1fr}
-  .md-panel .mx-actions{position:sticky;bottom:0;z-index:2;margin:4px 0 0;padding:10px 0 4px;background:#0e1230;flex-wrap:wrap}
+  .md-panel .mx-actions{position:sticky;bottom:0;z-index:2;margin:4px 0 0;padding:10px 0 4px;background:var(--hx-paper-solid,#0e1230);flex-wrap:wrap}
   .md-panel .mx-actions .md-hint{display:none}
   .md-panel .mx-actions .btn{flex:1;text-align:center}
 }

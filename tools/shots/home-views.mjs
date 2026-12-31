@@ -2,13 +2,13 @@
 // THE HOME SCREEN'S PLACES (src/assets/home/<hero>-day.webp, -night.webp, -depth.png): each hero's home from outside, filmed in the
 // game's own map with the home screen's lens (src/data/home-view.js), how far off everything in it is, and the same place by night.
 // Run it again when one of those places changes.
-//   npm run build && node tools/shots/home-views.mjs [jedi,mando,trooper] [out folder]      (PW_CHROMIUM=…, WIDTH=2560)
+//   npm run build && node tools/shots/home-views.mjs [jedi,mando,trooper,six] [out folder]      (PW_CHROMIUM=…, WIDTH=2560)
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'url';
 import { mkdirSync, writeFileSync } from 'fs';
 import { VIEWS, LENS, PLATE } from '../../src/data/home-view.js';
 
-const root = new URL('../../', import.meta.url), heroes = (process.argv[2] || 'jedi,mando,trooper').split(',');
+const root = new URL('../../', import.meta.url), heroes = (process.argv[2] || 'jedi,mando,trooper,six').split(',');
 const out = process.argv[3] || fileURLToPath(new URL('src/assets/home', root)), W = +(process.env.WIDTH || 2560), H = Math.round(W / PLATE.wide);
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
@@ -27,7 +27,7 @@ for (const hero of heroes){
   await page.goto(new URL('dist/index.html', root).href);
   await page.waitForFunction(() => window.GAME && GAME.G && GAME.gfx && GAME.gfx.composer);
   const zone = V.at.startsWith('zone:') && V.at.slice(5);
-  await page.evaluate((h) => { GAME.PROFILE.profileOf(h).cleared['gate-wake'] = 1; document.getElementById('hero-' + h).click(); }, hero);
+  await page.evaluate((h) => { GAME.PROFILE.profileOf(h === 'six' ? 'jedi' : h).cleared['gate-wake'] = 1; document.getElementById('hero-' + h).click(); }, hero);
   for (const id of [zone ? '#mode-temple' : '#mode-sandbox', '#goText']) await page.$eval(id, el => el.click());
   const playing = () => page.evaluate(() => GAME.G.mode === 'play' && !GAME.G.paused);
   for (let i = 0; i < 120 && !(await playing()); i++){
@@ -35,7 +35,7 @@ for (const hero of heroes){
     await page.waitForTimeout(500);
   }
   if (zone){ await page.evaluate(z => GAME.zone.startZone(z), zone); await page.waitForFunction(z => GAME.G.mode === 'play' && GAME.G.zone === z && !GAME.G.paused, zone, { timeout: 120000 }); }
-  else await page.evaluate(at => { GAME.sandboxClear(); GAME.buildArena(GAME.mapLevels()[at]); }, V.at);
+  else await page.evaluate(at => { GAME.sandboxClear(); GAME.buildArena(at.startsWith('mission:') ? GAME.MISSIONS[at.slice(8)].level : GAME.mapLevels()[at]); const A = GAME.shared && GAME.shared.ash; if (A && A.lamp) A.lamp.pane.visible = true; }, V.at);   // (the lamp in the academy's window is lit)
   await page.evaluate(({ V, LENS, PLATE }) => {
     const { G, player } = GAME, { scene, composer } = GAME.gfx; G.sandboxGod = true;
     const stand = () => { player.group.position.x = V.pos[0]; player.group.position.z = V.pos[1]; player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); G.yaw = player.faceYaw = V.yaw; };

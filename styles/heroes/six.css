@@ -1,0 +1,26 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   ============================================================
+   SIX, the fourth hero: the Jedi's screens turned over. Same frames and marks (Six is on the Jedi's body, so <body> says
+   data-hero="jedi" for both), in scorched black, ember and ash, with a plain hard face in place of the Jedi's capitals.
+   <body> carries .six while Six is in hand (player/hero.js setHero). The styles that name a colour of the Jedi's read it from a
+   --hx- variable set here, and fall back to the Jedi's own.
+   ============================================================ */
+body.six,body.six :is(.hero-jedi,.hero-six,[data-hero="jedi"],[data-hero="six"]),.hero-six{
+  --hx-paper:rgba(22,15,15,.92); --hx-paper-2:rgba(38,24,23,.95); --hx-paper-solid:#160f0f;
+  --hx-text:#efe3d8; --hx-soft:#c9b6a9; --hx-dim:#95817a; --hx-line:rgba(222,92,62,.38);
+  --hx-accent:#d5492f; --hx-accent-hi:#ff9a72; --hx-live:#ff5b38; --hx-on-accent:#180605;
+  --hx-face:var(--font-display); --hx-display:var(--font-display); --hx-display-w:700; --hx-display-case:uppercase; --hx-display-ls:.12em;
+  --hx-night:42,14,12; --hx-void:9,4,4; --hx-gold:222,92,62; --hx-glow:255,91,56; --hx-top:#2c1614; --hx-lit:#ffe9de; --hx-lit2:#ff9a72;
+}
+/* no home of their own yet, so no tile to one */
+#modeselect #mode-temple.nohome{display:none!important}
+/* and no saber builder: the hilt and the red blade are Six's own (data/customize-six.js) */
+body.six #wbBtn{display:none!important}
+body.six #overlay.st-menu::before{
+  background:radial-gradient(circle at 8% 52%,transparent 0 236px,rgba(222,92,62,.24) 237px 238px,transparent 239px 262px,rgba(222,92,62,.12) 263px 264px,transparent 265px 400px,rgba(255,91,56,.12) 401px 402px,transparent 403px),
+    linear-gradient(90deg,rgba(17,9,9,.97) 0 62%,rgba(17,9,9,.72) 82%,transparent)}
+body.six #overlay.st-menu #modeselect .modeopt.continue{background:linear-gradient(180deg,#56211a,#2c1310)}
+body.six #overlay :is(.ov-head h1,.ov-head h2),body.six :is(#chapcard,#meditate,#lessonboard) .cc-title{text-shadow:0 2px 0 rgba(0,0,0,.4),0 0 40px rgba(255,80,50,.22)}
+/* a power that would take some of its price in health (player/jedi/blood.js) */
+.ab.slot.blood{border-color:rgba(255,70,50,.85)}
+.ab.slot.blood .key{border-color:rgba(255,90,70,.85);background:rgba(150,16,12,.55);color:#ffe0d6}

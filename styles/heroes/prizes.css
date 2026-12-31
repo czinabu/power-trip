@@ -66,7 +66,7 @@
 #profile[data-hero="mando"] .pz-pic{clip-path:polygon(9px 0,100% 0,100% 100%,0 100%,0 9px)}
 #profile[data-hero="mando"] .pz-tile:is(.sel,:focus-visible) .pz-pic{clip-path:none}
 #profile[data-hero="mando"] .pz-bar i{background:repeating-linear-gradient(105deg,var(--hx-accent) 0 9px,transparent 9px 12px);box-shadow:none}
-#profile[data-hero="jedi"] .pz-bar i{background:#eaf7ff;box-shadow:0 0 0 1px #9ad6ff,0 0 8px var(--hx-live)}
+#profile[data-hero="jedi"] .pz-bar i{background:var(--hx-lit,#eaf7ff);box-shadow:0 0 0 1px var(--hx-lit2,#9ad6ff),0 0 8px var(--hx-live)}
 #profile[data-hero="trooper"] .pz-det .pz-big{box-shadow:0 0 0 2px var(--hx-file-ink)}
 #profile[data-hero="trooper"] .pz-det .pf-mbar{background:rgba(43,36,22,.25);box-shadow:0 0 0 1px var(--hx-file-ink)}
 #profile[data-hero="trooper"] .pz-det .pf-mbar i{background:var(--hx-file-ink)}

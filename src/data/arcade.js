@@ -12,6 +12,7 @@
 // foes are (FOE_TIER_AT, the waves-deep the foes are scaled as) and the duellists' health.
 
 import { MISSIONS } from './missions.js';
+import { recordOf } from '../state.js';
 import { FRONTS } from './front.js';
 import { isSideId, sideQuest } from './side-quests.js';
 import { isRaidId, raidMission } from './raids.js';
@@ -245,5 +246,5 @@ export function arcadeBoard(boardSeed){
 }
 
 /* ---------- how many this hero has won (the page's tally and the menu tile) ---------- */
-export function arcadeWins(hero){ try { return parseInt(localStorage.getItem('sw_arcade_won_' + hero) || '0', 10) || 0; } catch(e){ return 0; } }
-export function noteArcadeWin(hero){ try { localStorage.setItem('sw_arcade_won_' + hero, String(arcadeWins(hero) + 1)); } catch(e){} }
+export function arcadeWins(hero){ try { return parseInt(localStorage.getItem('sw_arcade_won_' + recordOf(hero)) || '0', 10) || 0; } catch(e){ return 0; } }
+export function noteArcadeWin(hero){ try { localStorage.setItem('sw_arcade_won_' + recordOf(hero), String(arcadeWins(hero) + 1)); } catch(e){} }

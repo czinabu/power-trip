@@ -13,7 +13,7 @@
    ============================================================ */
 #profile{background:radial-gradient(ellipse 80% 70% at 40% 45%,rgba(8,10,16,.8),rgba(2,3,6,.94));backdrop-filter:none;-webkit-backdrop-filter:none;
   --pf-dk:#ff7a66; --pf-lt:#9fd8ff; --pf-ok:#7fd88f}
-#profile[data-hero="jedi"]{background:radial-gradient(ellipse 80% 70% at 40% 45%,rgba(12,16,44,.82),rgba(3,4,14,.95))}
+#profile[data-hero="jedi"]{background:radial-gradient(ellipse 80% 70% at 40% 45%,rgba(var(--hx-night,12,16,44),.82),rgba(var(--hx-void,3,4,14),.95))}
 #profile[data-hero="mando"]{background:radial-gradient(ellipse 80% 70% at 40% 45%,rgba(26,23,20,.84),rgba(6,5,4,.95))}
 
 /* ---------- shared bones ---------- */
@@ -103,7 +103,7 @@
 #profile .pf-bl{margin:0;font:500 12px/1.35 var(--font-body);color:var(--hx-dim)}
 
 /* ======================= THE JEDI: a holocron page ======================= */
-#profile[data-hero="jedi"] .pf-panel{background:linear-gradient(180deg,#141a46,#0e1230 60%);
+#profile[data-hero="jedi"] .pf-panel{background:linear-gradient(180deg,var(--hx-top,#141a46),var(--hx-paper-solid,#0e1230) 60%);
   box-shadow:inset 0 0 0 1px var(--hx-accent),inset 0 0 0 4px var(--hx-paper-solid),inset 0 0 0 5px var(--hx-line),0 0 0 2px var(--hx-ink),0 30px 80px rgba(0,0,0,.7)}
 #profile[data-hero="jedi"] .pf-rank{font-size:min(42px,calc(384px/var(--long,9)));letter-spacing:.04em}   /* (the longest word of a rank's name still fits the column) */
 #profile[data-hero="jedi"] .pf-detail{position:relative;background:linear-gradient(var(--hx-paper-2),var(--hx-paper));
@@ -111,7 +111,7 @@
 #profile[data-hero="jedi"] .pf-detail::before{content:'';position:absolute;top:-5px;left:calc(50% - 4px);width:7px;height:7px;background:var(--hx-accent);transform:rotate(45deg);box-shadow:0 0 0 2px var(--hx-ink)}
 #profile[data-hero="jedi"] .pf-detail{box-shadow:inset 0 0 0 1px var(--hx-accent),inset 0 0 0 3px var(--hx-paper-solid),inset 0 0 0 4px var(--hx-line),0 0 0 2px var(--hx-ink)}
 /* the bars are a lit blade: a white core in the saber's blue */
-#profile[data-hero="jedi"] :is(.pf-mbar,.pf-jline) i{background:#eaf7ff;box-shadow:0 0 0 1px #9ad6ff,0 0 8px var(--hx-live)}
+#profile[data-hero="jedi"] :is(.pf-mbar,.pf-jline) i{background:var(--hx-lit,#eaf7ff);box-shadow:0 0 0 1px var(--hx-lit2,#9ad6ff),0 0 8px var(--hx-live)}
 /* the stops and the orbs are diamonds */
 #profile[data-hero="jedi"] .pf-stop i{transform:rotate(45deg)}
 #profile[data-hero="jedi"] .pf-stop.on i{background:var(--hx-live);box-shadow:0 0 0 2px var(--hx-ink),0 0 10px var(--hx-live)}
@@ -242,13 +242,13 @@
 #profile .pf-tnode .pf-tl em{color:var(--hx-dim);font-family:var(--hx-label)}
 #profile .pf-tnode:is(.t-lock,.t-gate,.t-out) .pf-orb{opacity:.55}
 #profile .pf-tnode:is(.t-lock,.t-gate,.t-out) .pf-tl b{color:var(--hx-soft)}
-#profile .pf-tnode.t-open .pf-orb{color:var(--hx-live);box-shadow:inset 0 0 0 1px var(--hx-live),0 0 0 2px var(--hx-ink),0 0 14px rgba(111,200,255,.55);animation:pfready 1.8s ease-in-out infinite}
+#profile .pf-tnode.t-open .pf-orb{color:var(--hx-live);box-shadow:inset 0 0 0 1px var(--hx-live),0 0 0 2px var(--hx-ink),0 0 14px rgba(var(--hx-glow,111,200,255),.55);animation:pfready 1.8s ease-in-out infinite}
 #profile .pf-tnode.t-open .pf-tl em{color:var(--hx-live)}
 /* open for good (between runs), or trained in this run: solid in the hero's colour */
 #profile .pf-tnode:is(.t-have,.t-max,.ranked) .pf-orb{color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:0 0 0 2px var(--hx-ink),0 0 0 3px var(--hx-accent-hi),0 0 0 5px var(--hx-ink),0 0 18px rgba(232,196,106,.55)}
 #profile .pf-tnode.t-have .pf-orb{background:var(--hx-paper-solid);color:var(--hx-accent-hi);box-shadow:inset 0 0 0 2px var(--hx-accent),0 0 0 2px var(--hx-ink)}
 #profile .pf-tnode:is(.t-have,.t-max) .pf-tl em{color:var(--hx-accent)}
-#profile .pf-tnode.ranked.t-open .pf-orb{animation:none;box-shadow:0 0 0 2px var(--hx-ink),0 0 0 3px var(--hx-live),0 0 0 5px var(--hx-ink),0 0 16px rgba(111,200,255,.6)}
+#profile .pf-tnode.ranked.t-open .pf-orb{animation:none;box-shadow:0 0 0 2px var(--hx-ink),0 0 0 3px var(--hx-live),0 0 0 5px var(--hx-ink),0 0 16px rgba(var(--hx-glow,111,200,255),.6)}
 /* a card's ranks this run, as pips under its name */
 #profile .pf-tp{display:flex;gap:4px;justify-content:center;padding:4px 4px 2px}
 #profile .pf-tp i{width:9px;height:9px;box-shadow:inset 0 0 0 1.5px var(--hx-dim)}
@@ -258,7 +258,7 @@
 #profile .pf-tdet .pf-tp{justify-content:flex-start;padding:4px 0 0}
 #profile .pf-tnode.sel .pf-orb{outline:2px solid var(--hx-accent-hi);outline-offset:5px}
 #profile .pf-tnode.sel .pf-tl b{color:var(--hx-accent-hi)}
-@keyframes pfready{50%{box-shadow:inset 0 0 0 1px var(--hx-live),0 0 0 2px var(--hx-ink),0 0 22px rgba(111,200,255,.85)}}
+@keyframes pfready{50%{box-shadow:inset 0 0 0 1px var(--hx-live),0 0 0 2px var(--hx-ink),0 0 22px rgba(var(--hx-glow,111,200,255),.85)}}
 @media (prefers-reduced-motion:reduce){ #profile .pf-tnode.t-open .pf-orb{animation:none} }
 
 /* ---------- the tree's card detail: one band over the tree (who, what it does, what to do) ---------- */

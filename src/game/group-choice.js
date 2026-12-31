@@ -12,18 +12,18 @@
 // guest whose host drops keeps its own pick. The host can go on without a guest that hasn't answered after a while (it
 // may be stuck on another screen), so a run never hangs on a card.
 
-import { G } from '../state.js';
+import { G, recordOf } from '../state.js';
 import { answered, answer } from './choices.js';
 import { net, on, send, sendTo, connected, guestSlots } from '../net/session.js';
 import { nameOf, savedName } from '../net/names.js';
-import { partnerHero } from '../net/partner.js';
+import { partnerHero, partnerSix } from '../net/partner.js';
 import { busySeats } from '../net/waits.js';
 import { seatCss } from '../ui/coop-marks.js';
 import { svgIcon } from '../ui/icons.js';
 
 const SKIP_AFTER = 30;   // s after the host's own pick before it may go on without a guest that hasn't answered
 const AUTO_GO = 12;      // s the result stays up before the card moves on by itself (CONTINUE skips it)
-const HERO_TAG = { jedi: 'JEDI', mando: 'MANDALORIAN', trooper: 'ARC TROOPER' };
+const HERO_TAG = { jedi: 'JEDI', mando: 'MANDALORIAN', trooper: 'ARC TROOPER', six: 'SIX' };
 const HERO_IC = { jedi: 'blade', mando: 'helm', trooper: 'scope' };
 const BUSY_WORDS = { u: 'ON UPGRADES', p: 'NEW POWERS', c: 'FINISHING UP' };   // (net/waits.js)
 
@@ -39,7 +39,7 @@ const keep = (res) => decided.set(res.id, { res, at: performance.now() });
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const seatName = (k) => k === net.slot ? (savedName() || nameOf(k)).toUpperCase() : nameOf(k);
-const seatHero = (k) => k === net.slot ? G.hero : partnerHero(k);
+const seatHero = (k) => k === net.slot ? recordOf() : partnerSix(k) ? 'six' : partnerHero(k);
 const optOf = (ch, key) => ch.options.find(o => o.key === key);
 const valid = (ch, key) => typeof key === 'string' && !!optOf(ch, key);
 

@@ -7,7 +7,7 @@
 // which puts it in before both, whatever imports what. Keep it that way: `npm run smoke:start` boots the game on every kind
 // of save, from its source files and built.
 
-import { G } from '../state.js';
+import { G, asSix, recordOf } from '../state.js';
 import { LEVELS } from '../data/levels.js';
 import { chapterOrder, chapterNo, forHero, CHAPTER_OF_LEVEL } from '../data/campaign.js';
 
@@ -39,14 +39,16 @@ function nextPos(run, hero = run.hero){
 // …as its id in the story ('hoth')
 export function nextId(run){ const c = run && chapterOrder(run.actTwo, run.tale || run.hero)[nextPos(run)]; return c ? c.id : null; }
 // a loaded save's run waits on the menu (G.resumeRun) until BEGIN picks it up, as long as the same hero is picked
-// (CROSSED OUT's run never waits as the Jedi's own: sixSaved)
-export function canResume(){ return !!(G.resumeRun && G.resumeRun.hero === G.hero && G.resumeRun.tale !== 'six'); }
+// (Six and the Jedi share a body, so a run's hero is 'jedi' for both: CROSSED OUT's is Six's alone, every other one the Jedi's)
+const mineRun = (run) => run.hero === G.hero && (run.tale === 'six') === asSix();
+const ownTale = (hero) => hero === 'jedi' && asSix() ? 'six' : null;   // (the story of a hero's own, as its runs name it)
+export function canResume(){ return !!(G.resumeRun && mineRun(G.resumeRun)); }
 export const resumeLabel = () => savedChapter(G.resumeRun, G.hero);
 // the chapter BEGIN / CONTINUE CAMPAIGN plays next for the hero in hand: the saved run's, or the story's first
 // (the ship's helm puts it up as NEXT IN YOUR STORY and jumps to its world: ui/galaxy-ui.js)
 export function nextChapter(){
   const run = canResume() ? G.resumeRun : null;
-  const list = run ? chapterOrder(run.actTwo, run.tale || run.hero) : chapterOrder(null, G.hero), pos = run ? nextPos(run) : 0;
+  const list = run ? chapterOrder(run.actTwo, run.tale || run.hero) : chapterOrder(null, recordOf()), pos = run ? nextPos(run) : 0;
   return list[pos] ? { c: list[pos], no: chapterNo(pos, list), resume: !!run } : null;
 }
 // 'ACT II · CH 6' for the saved run the menu would continue (the campaign tile)
@@ -83,9 +85,9 @@ function savedRuns(){
   return out.filter(r => r.at >= since);
 }
 // when a hero's story (or, with tale 'gate', their Act IV) was last played; 0: never, or before the last NEW GAME
-export const playedAt = (hero, tale = null) => Math.max(0, ...savedRuns().filter(r => !r.away && r.hero === hero && (r.run.tale || null) === tale).map(r => r.at));
+export const playedAt = (hero, tale = ownTale(hero)) => Math.max(0, ...savedRuns().filter(r => !r.away && r.hero === hero && (r.run.tale || null) === tale).map(r => r.at));
 // tale: Act IV's runs ('gate') are kept apart from the stories' (the STORY tiles each continue their own)
-export function latestRun(hero, tale = null){
+export function latestRun(hero, tale = ownTale(hero)){
   let best = null;
   for (const r of savedRuns()){
     if ((hero && r.hero !== hero) || (r.run.tale || null) !== tale) continue;
@@ -94,14 +96,12 @@ export function latestRun(hero, tale = null){
   return best ? { ...clone(best.run), hero: best.hero } : null;
 }
 // ACT IV's run for the hero in hand: the one a loaded save put on the menu, else the newest saved
-export const gateRun = () => canResume() && G.resumeRun.tale === 'gate' ? G.resumeRun : latestRun(G.hero, 'gate');
-// CROSSED OUT's run (game/six-run.js): always the Jedi's body, whoever is in hand
-let sixHeld = null;   // (one a loaded save put on the menu, set aside while a hero's own story is looked at)
-export const sixSaved = () => G.resumeRun && G.resumeRun.tale === 'six' ? G.resumeRun : sixHeld || latestRun('jedi', 'six');
-export const letSixGo = () => { sixHeld = null; if (G.resumeRun && G.resumeRun.tale === 'six') G.resumeRun = null; };
-// is there more of it to play, and is it what was played last?
+export const gateRun = () => asSix() ? null : canResume() && G.resumeRun.tale === 'gate' ? G.resumeRun : latestRun(G.hero, 'gate');
+// CROSSED OUT's run (game/six-run.js), whoever is in hand
+export const sixSaved = () => G.resumeRun && G.resumeRun.tale === 'six' ? G.resumeRun : parked.six || latestRun('jedi', 'six');
+export const letSixGo = () => { delete parked.six; if (G.resumeRun && G.resumeRun.tale === 'six') G.resumeRun = null; };
+// is there no more of it to play?
 export const sixOver = (run = sixSaved()) => !!run && !!run.closed && !chapterOrder(null, 'six')[nextPos(run) + 1] && nextPos(run) === run.chapter;
-export const sixNext = () => { const run = sixSaved(); return !!run && !sixOver(run) && playedAt('jedi', 'six') > Math.max(playedAt(G.hero), playedAt(G.hero, 'gate')); };
 // …and is it what this hero was last playing? (then it is what CONTINUE and the hub's tables offer first, ahead of a story under way)
 export const gateNext = () => !!gateRun() && (!latestRun(G.hero) || playedAt(G.hero, 'gate') > playedAt(G.hero));
 // THE FURTHEST STORY RUN for a hero (the title screen's CONTINUE): of the runs saved since the last NEW GAME, and the one
@@ -110,23 +110,23 @@ export const gateNext = () => !!gateRun() && (!latestRun(G.hero) || playedAt(G.h
 export function furthestRun(hero = G.hero){
   let best = null, bestKey = null;
   const consider = (run, at) => {
-    if (!run || run.tale) return;   // (Act IV's runs are its own: the gate tile)
+    if (!run || (run.tale || null) !== ownTale(hero)) return;   // (Act IV's runs are its own: the gate tile)
     const key = [run.ng | 0, nextPos(run, hero), at];
     const k = bestKey ? key.findIndex((v, j) => v !== bestKey[j]) : 0;
     if (!best || (k >= 0 && key[k] > bestKey[k])){ best = run; bestKey = key; }
   };
   if (G.resumeRun && G.resumeRun.hero === hero) consider(G.resumeRun, Infinity);
-  if (parked[hero]) consider(parked[hero], Infinity);   // (set aside by a switch of hero on the menu)
+  if (parked[recordOf(hero)]) consider(parked[recordOf(hero)], Infinity);   // (set aside by a switch of hero on the menu)
   for (const r of savedRuns()) if (r.hero === hero) consider({ ...clone(r.run), hero }, r.at);
   return best;
 }
 export function followHero(){
   if (canResume()) return;
-  if (G.resumeRun && G.resumeRun.tale === 'six') sixHeld = G.resumeRun; else if (G.resumeRun) parked[G.resumeRun.hero] = G.resumeRun;
-  G.resumeRun = parked[G.hero] || latestRun(G.hero);
-  delete parked[G.hero];
+  if (G.resumeRun) parked[G.resumeRun.tale === 'six' ? 'six' : G.resumeRun.hero] = G.resumeRun;
+  G.resumeRun = parked[recordOf()] || latestRun(G.hero);
+  delete parked[recordOf()];
 }
-export function clearParked(){ sixHeld = null; for (const k in parked) delete parked[k]; }
+export function clearParked(){ for (const k in parked) delete parked[k]; }
 export const hasSaves = () => { for (const i of [0, 1, 2, AUTO]) if (readSlot(i)) return true; return false; };
 // 'CHAPTER 3 · THE LAST EVACUATION' for a saved run, without starting it
 export function savedChapter(run, hero){

@@ -20,7 +20,7 @@
 // Drawn in the hero's own look (styles/heroes/galaxy.css, the --hx-* tokens). Everything is DOM and one small SVG: no 3D,
 // no textures, so it opens at once on a phone.
 
-import { G } from '../state.js';
+import { G, asSix } from '../state.js';
 import { GALAXY, LANES, shipOf } from '../data/hero-ships.js';
 import { shipAt, shipCourse, plotCourse, clearCourse, arriveAt, shareNav, armRaidJump } from '../game/ship-nav.js';
 import { nextChapter } from '../game/saved-runs.js';
@@ -157,7 +157,7 @@ export function galaxyPanel(ctx){
   for (const e of entries) add(e.b);
   const tags = [isAt ? 'Your ship is here' : isAim ? 'Course plotted' : null, storyTag(W)];
   const listHtml = entries.length ? rowsHTML(entries, first)
-    : '<div class="gx-none">Nothing to play here for ' + ({ jedi: 'a Jedi', mando: 'a Mandalorian', trooper: 'an ARC trooper' }[G.hero] || 'your hero') + ' yet.</div>';
+    : '<div class="gx-none">Nothing to play here for ' + (asSix() ? 'Six' : { jedi: 'a Jedi', mando: 'a Mandalorian', trooper: 'an ARC trooper' }[G.hero] || 'your hero') + ' yet.</div>';
   // the story across the galaxy: how much of it is done, and on how many worlds
   let done = 0, all = 0, worlds = 0;
   for (const w of GALAXY){ const [d, n] = storyOn(w); done += d; all += n; if (n && d === n) worlds++; }
@@ -199,7 +199,7 @@ export function helmPanel(ctx){
   const first = list.length;
   for (const e of entries) add(e.b);
   const listHtml = entries.length ? rowsHTML(entries, first)
-    : '<div class="gx-none">Nothing to play here for ' + ({ jedi: 'a Jedi', mando: 'a Mandalorian', trooper: 'an ARC trooper' }[G.hero] || 'your hero') + ' yet.</div>';
+    : '<div class="gx-none">Nothing to play here for ' + (asSix() ? 'Six' : { jedi: 'a Jedi', mando: 'a Mandalorian', trooper: 'an ARC trooper' }[G.hero] || 'your hero') + ' yet.</div>';
   // the VOYAGES: what isn't tied to one world, and the map to plot another course
   const voy = [];
   if (ctx.guest){

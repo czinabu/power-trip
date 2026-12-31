@@ -9,7 +9,7 @@
 // chapter's own. The panel wears the shown hero's look (styles/heroes/profile.css). Opens from PROFILE on the main menu, the hub and the
 // pause screen, in every mode. game/profile.js keeps it all; data/profile.js and data/alignment.js have the words.
 
-import { G } from '../state.js';
+import { G, asSix, recordOf } from '../state.js';
 import { audioInit } from '../audio/sfx.js';
 import {
   profileOf, track, ladder, rungOf, rankName, rungNeeds, crestLevel, crestToGo,
@@ -35,7 +35,7 @@ import { lookOfRank } from '../data/rank-looks.js';
 const panel = document.getElementById('profile');
 const btn = document.getElementById('pfBtn');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const HERO_NAME = { jedi: 'JEDI', mando: 'MANDALORIAN', trooper: 'ARC TROOPER' };
+const HERO_NAME = { get jedi(){ return asSix() ? 'SIX' : 'JEDI'; }, mando: 'MANDALORIAN', trooper: 'ARC TROOPER' };
 let hero = 'jedi', armed = false, view = 'home';   // view: the OVERVIEW, the TREE, or one of MORE
 // a page that is a module of its own: { id, label, col(hero) → its HTML, shown(hero, panel), dot(hero) → something new on it,
 // click(event, hero, panel) → true if it was its own, left(hero) }
@@ -46,7 +46,9 @@ const homeTiles = [], runBlocks = [], whoLines = [];
 export const addWhoLine = (fn) => { whoLines.push(fn); };   // (...and a line under the rank)
 export const addHomeTile = (fn) => { homeTiles.push(fn); };
 export const addRunBlock = (fn) => { runBlocks.push(fn); };
-const moreView = () => MORE.find(v => v.id === view);
+// (no masters teach Six, and no story has left them anything to keep yet)
+const moreFor = (h) => recordOf(h) === 'six' ? MORE.filter(v => v.id === 'prizes') : MORE;
+const moreView = () => moreFor(hero).find(v => v.id === view);
 const rankAt = {};   // per hero: the rank stop tapped on the rank track (none: the box shows the next rank)
 const ALL_OF = { jedi: SKILLS, mando: MANDO_SKILLS, get trooper(){ return TROOPER_SKILLS; } };   // (read when used: this module can load before data/trooper-progression.js in an import cycle)
 // ...as listed: the cards about the jetpack only once the Mando has had one (game/not-yet.js)
@@ -135,7 +137,7 @@ function crestBox(h, op, tapped){
 // many of each side's are open; what the side you lean to does for you, and what moves it
 const HOW_LEAN = { jedi: 'Story choices move it, and so does sparing or striking down a beaten foe.', mando: 'Story choices move it, and so does sparing or finishing a beaten foe.' };
 function leanTile(h){
-  const W = ALIGN_WORDS[h] || ALIGN_WORDS.jedi, a = alignOf(h), lean = leanOf(h);
+  const W = ALIGN_WORDS[recordOf(h)] || ALIGN_WORDS.jedi, a = alignOf(h), lean = leanOf(h);
   const mark = (v) => ((v + ALIGN.max) / (2 * ALIGN.max) * 100).toFixed(1) + '%';
   const end = (side, c) => { const all = PATH_TREE[h].filter(n => n.align === side); return '<span class="' + c + '">' + esc(W[side]) + '<em>' + all.filter(alignOpen).length + ' of ' + all.length + ' cards</em></span>'; };
   const first = PATH_TREE[h].filter(n => n.align === (lean || 'light')).sort((x, y) => x.tier - y.tier)[0];
@@ -173,7 +175,7 @@ function record(p, h){
 let runMode = null;   // the chapter-close page's hooks: { train(s), skillSet, points(), next() }, while it is open
 const inRun = (h) => !!runMode && h === G.hero;
 const branchesOf = (h) => {
-  const W = ALIGN_WORDS[h] || ALIGN_WORDS.jedi;
+  const W = ALIGN_WORDS[recordOf(h)] || ALIGN_WORDS.jedi;
   return [...TREES[h].branches.map(b => b.before && !packKnown() ? { ...b, nm: b.before } : b), { id: 'path', nm: 'THE PATH', line: W.light + ' or ' + W.dark }];
 };
 const tierWord = (t) => TIER_NAME[t];
@@ -331,12 +333,12 @@ const treeSel = {};   // per hero: the tree card whose detail shows
 let showAll = false;   // a phone at a chapter's close: every card on the tree, not only the trainable ones
 
 /* ---------- the light and dark cards' own words ---------- */
-const sideWord = (h, side) => (ALIGN_WORDS[h] || ALIGN_WORDS.jedi)[side];
+const sideWord = (h, side) => (ALIGN_WORDS[recordOf(h)] || ALIGN_WORDS.jedi)[side];
 // a side in the hero's own word, or how far they lean now ('30 light')
 export const leanNow = (h, side) => side ? sideWord(h, side).toLowerCase() : leanOf(h) ? Math.abs(Math.round(alignOf(h))) + ' ' + sideWord(h, leanOf(h)).toLowerCase() : 'balanced';
 // what a locked path card still needs, as two ticks: lean its way, and the rank
 function unlockSteps(h, n){
-  const W = ALIGN_WORDS[h] || ALIGN_WORDS.jedi, a = Math.round(alignOf(h)), lean = leanOf(h);
+  const W = ALIGN_WORDS[recordOf(h)] || ALIGN_WORDS.jedi, a = Math.round(alignOf(h)), lean = leanOf(h);
   const R = track(h).ranks.find(r => r.id === ALIGN_RANK[h][n.tier]);
   const now = lean ? Math.abs(a) + ' ' + W[lean] : 'balanced';
   const leanOk = lean === n.align, rankOk = R ? hasRank(h, R.id) : true;
@@ -347,7 +349,7 @@ function unlockSteps(h, n){
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // the pages' tabs; a dot on one with something new on it
 function viewTabs(h){
-  const tabs = [['home', 'OVERVIEW'], ['tree', TREES[h].nm], ...MORE.map(v => [v.id, v.label])];
+  const tabs = [['home', 'OVERVIEW'], ['tree', TREES[h].nm], ...moreFor(h).map(v => [v.id, v.label])];
   const dot = (id) => id === 'tree' ? setOf(h).some(s => isNew(h, s)) : id === 'prizes' ? partNews(h).length : (MORE.find(x => x.id === id) || {}).dot && MORE.find(x => x.id === id).dot(h);
   return '<div class="cz-tabs pf-vtabs">' + tabs.map(v => '<span data-view="' + v[0] + '"' + (view === v[0] ? ' class="on"' : '') + '>' + esc(v[1]) + (view !== v[0] && dot(v[0]) ? ' <i class="pf-dot"></i>' : '') + '</span>').join('') + '</div>';
 }

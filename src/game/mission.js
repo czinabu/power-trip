@@ -15,7 +15,7 @@ import { V3, clamp } from '../utils.js';
 import { STANCES } from '../data/stances.js';
 import { burst } from '../fx/particles.js';
 import { floater } from '../fx/floaters.js';
-import { shared, G, enemies, player, solids, isGunner, isMando, heroKey } from '../state.js';
+import { shared, G, enemies, player, solids, isGunner, isMando, heroKey, recordOf } from '../state.js';
 import { CFG } from '../data/config.js';
 import { playerPos, maxHp } from '../player/helpers.js';
 import { heroesHere } from '../player/players.js';
@@ -149,7 +149,7 @@ function forHero(o){
   return r;
 }
 
-export function missionDone(id, hero){ try { return localStorage.getItem('sw_mission_' + id + '_' + hero) === '1'; } catch(e){ return false; } }
+export function missionDone(id, hero){ try { return localStorage.getItem('sw_mission_' + id + '_' + recordOf(hero)) === '1'; } catch(e){ return false; } }
 
 // start a mission from the top, or (retry) from the objective you fell on. opts.chapter: a campaign chapter (game/campaign.js)
 // plays it with the run's own build (no fixed kit, no grants, foes as tough as the run has got) and its chapter's name
@@ -1969,7 +1969,7 @@ function missionComplete(){
   const freshMedals = medals ? noteMedals(medals) : [];
   if (medals) noteAssignment(medals);   // (one of the three in hand, won as it was asked: data/assignments.js)
   if (def.arcade) noteArcadeWin(G.hero);   // an arcade contract counts toward the hero's tally (and saves nothing: it's a one-off)
-  else if (!def.raid) try { localStorage.setItem('sw_mission_' + def.id + '_' + G.hero, '1'); } catch(e){}
+  else if (!def.raid) try { localStorage.setItem('sw_mission_' + def.id + '_' + recordOf(), '1'); } catch(e){}
   if (def.raid) noteRaidWon(def.raid);   // a raid (data/raids.js): its count for the rare parts, its own rank XP
   else if (def.side){ noteSideWon(def.id); if (def.id === HOTH_WON) noteHoth(); }   // a side mission from the temple (data/side-quests.js): its own rank XP
   else if (!M.chapter) noteMissionWon(def.id, !!def.arcade);   // rank XP for your profile (game/profile.js; a chapter's counts at its close)

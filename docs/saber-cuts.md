@@ -56,6 +56,8 @@ the fist once he stands there. The frame-by-frame solver follows the plan.
   Anything that runs with the stroke goes by `A.go`.
 
 - `src/player/anim/cut-hold.js` keeps the hilt where both hands on it reach it with bent elbows. A hold taken for a cut is kept for all of it.
+  While the second hand is still on its way onto it, the hilt is only as far on its way to that hold (`two` in `holdIn`).
+- Between a cut and a guard a hand goes round its own shoulder, never straight past it (`roundShoulder`): an arm folded shut throws its elbow from one side to the other.
 - `src/player/anim/way-round.js` picks the way the blade goes between two cuts and home to the guard: the shortest one that stays off him, off the floor and in
   his hands (`HAND` there is a rough version of the wrist). The staff's flourish is a wheel in front of him (`wheelBy`).
 - `offFloor` in `src/player/anim/saber.js` brings the hilt up and lays the blade flatter where a deep lunge would put a blade in the ground.

@@ -53,6 +53,7 @@ import { isBeast } from '../data/beasts.js';
 import { wrong } from '../beasts/brain.js';
 import { players } from '../player/players.js';
 import { offerWork, takeCall } from './handwork.js';
+import { inWar } from './war.js';
 
 export const QUEST_TUNE = {
   talk: 2.8,      // m: close enough to a giver to talk
@@ -82,7 +83,9 @@ let el = null;
 const prompt = () => el || (el = document.getElementById('zoneqp'));
 const sideId = (id) => 'zone:' + Q.key + ':' + id;
 const questOf = (id) => Q.life && Q.quests.find(q => q.id === id);
-const done = (id) => !!(Q.key && (zoneMemo(Q.key).quests || {})[id]);
+// (a moment on a world of the war is each hero's own: the rest of what is done there is done for all of them, game/war.js)
+const own = (q) => !!(q && q.moment && inWar(Q.key));
+const done = (id) => { const q = questOf(id); return own(q) ? !sideChoiceDue(sideId(id), q.choice) : !!(Q.key && (zoneMemo(Q.key).quests || {})[id]); };
 // a quest that waits till others are done: any `n` of `of`
 const waits = (q) => !!q.needs && !done(q.id) && !(Q.act && Q.act.id === q.id) && q.needs.of.filter(done).length < q.needs.n;
 const host = () => net.role !== 'guest' || !connected();   // (solo, or the host: this screen keeps the quest)
@@ -235,7 +238,7 @@ function moment(q){
   const p = Q.people.find(p => p.q === q); if (p) p.talkT = 3;
   askChoice({ kicker: q.kicker, title: q.choice.title, lines: [q.ask, ...q.choice.lines], who: q.giver.name, options: q.choice.options, hint: 'It is asked once.', sided: true },
     (k) => {
-      sideChoice(sideId(q.id), q.choice, k); noteZone(Q.key, 'quests', q.id);
+      sideChoice(sideId(q.id), q.choice, k); noteZone(Q.key, own(q) ? 'moments' : 'quests', q.id);
       const o = q.choice.options.find(o => o.key === k); if (o) showBanner('', o.line, 3.2);
     }, true);
 }

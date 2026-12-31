@@ -734,7 +734,7 @@ function showShot(){
   C.actors.forEach((a, i) => {
     if (!a.g) return;
     const talk = !!(s.line && i === speaker);
-    if (a.kind){ a.talk = talk; const b = !talk && speaker >= 0 && C.actors[speaker] && C.actors[speaker].g; a.look = b ? b.position : pp; }
+    if (a.kind){ a.talk = talk; const b = !talk && speaker >= 0 && C.actors[speaker] && C.actors[speaker].g; a.look = a.eyes || (b ? b.position : pp); }
     else a.g.userData.talk = talk;
   });
   // the hero speaks a line of its own: the Jedi's jaw works (player/model/life.js express)
@@ -1657,16 +1657,16 @@ export function playScene(id, opts = {}){
   const d = SCENES[id];
   if (!d || !canStart(opts.key)) return false;
   prepScene(opts.stage || null);   // (the hero on their feet, a guest on its mark beside the host)
-  const lines = (opts.lines || pick(d) || []).slice(), actors = [];   // (opts.lines: a story's own words for the scene)
+  const lines = (opts.lines || pick(d) || []).slice(), actors = (opts.actors || []).slice();   // (opts.lines: a story's own words for the scene · actors: its own people, already standing there · bare: it does not come back to the hero)
   let shots;
   if (d.shots === 'mark' && opts.mark){
     const [mx, mz] = opts.mark;
     if (d.actor){ const r = pick(d.actor), pp = playerPos(); actors.push(makeActor(r, mx, mz, yawTo(mx, mz, pp.x, pp.z))); }
     shots = actors.length ? filmCut([overShoulder(1.6), ...actorLines(lines.slice(0, 1)), ...heroLines(lines.slice(1)), settle()], [true])
                           : filmCut([shot('mark', [0.6, 6, 2.2], [0.4, 5, 2.0], 2.4, { on: 'mark', h: 1.0 }), ...heroLines(lines), settle()], []);
-  } else if (d.shots === 'film' && FILMS[id]) shots = [...FILMS[id](lines, filmShot), settle()];
+  } else if (d.shots === 'film' && FILMS[id]) shots = [...FILMS[id](lines, filmShot), ...(opts.bare ? [] : [settle()])];
   else shots = filmCut([...heroLines(lines), settle()], []);
-  return start({ key: opts.key, shots, actors, face: actors.length ? 'actor' : opts.mark, mark: opts.mark ? { x: opts.mark[0], z: opts.mark[1] } : null,
+  return start({ key: opts.key, shots, actors, face: actors.length && !opts.actors ? 'actor' : opts.mark, mark: opts.mark ? { x: opts.mark[0], z: opts.mark[1] } : null,
                  onDone: opts.onDone, share: opts.share === false ? null : { k: 'scene', id, mark: opts.mark || null }, stage: opts.stage || null, empty: d.empty });
 }
 

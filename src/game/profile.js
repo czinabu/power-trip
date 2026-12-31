@@ -24,6 +24,8 @@ import { lookOfRank } from '../data/rank-looks.js';
 import { ASSIGNMENTS, ASKS } from '../data/assignments.js';
 import { PATH_IDS } from '../data/jedi-paths.js';
 import { placeOfMission } from '../data/places.js';
+import { WAR, WAR_BY } from '../data/marrow.js';
+import { WATCHED } from './war-watch.js';
 
 const KEY = 'sw_profile';
 const HEROES = ['jedi', 'mando', 'trooper', 'six'];   // (six: what Six earns in CROSSED OUT, never the Jedi's: state.js recordOf)
@@ -355,12 +357,58 @@ export function noteSecret(id, kind, pays = kind){
 }
 // AN OPEN ZONE (data/zones.js, game/zone.js): what this hero has found there that stays found (the waystones touched, the
 // districts walked into): { stones: { id: 1 }, seen: { id: 1 } }. noteZone(zid, 'stones', id): true the first time
-export function zoneMemo(zid, hero = G.hero){ const p = profileOf(hero); p.zones ||= {}; return p.zones[zid] ||= { stones: {}, seen: {} }; }
+// ONE WAR FOR EVERY HERO IN A SAVE (data/marrow.js, game/war.js): what has been done on a world of the war is the save's, not one hero's, so `quests`
+// and `deeds` there are the same two records whoever asks. The rest (stones, places found) stays each hero's own. `again`: this hero is playing that
+// world's story over, on a record of their own, and the war stays as it is.
+// A GUEST plays the host's war (net/foes.js sends it): while they are in the host's zone, what is done there is what the host has done
+let visit = null;   // { zid, quests, deeds }
+export function warRecord(){
+  const s = load();
+  if (!s.war){
+    s.war = { zones: {}, file: [], orders: {}, tally: {} };   // (a save from before the war was shared: whatever any of its heroes had done)
+    for (const w of WAR){
+      for (const h of HEROES) warZone(w.id, ((s.heroes[h] || {}).zones || {})[w.id]);
+      if (s.war.zones[w.id].quests[w.end]) s.war.file.push({ w: w.id, h: null, by: HEROES.find(h => (((s.heroes[h] || {}).zones || {})[w.id] || { quests: {} }).quests?.[w.end]) || 'jedi' });
+    }
+  }
+  return s.war;
+}
+function warZone(zid, z){
+  const W = store.war.zones[zid] ||= { quests: {}, deeds: {} };
+  if (z) for (const f of ['quests', 'deeds']) if (z[f] !== W[f]){ Object.assign(W[f], z[f] || {}); z[f] = W[f]; }
+  return W;
+}
+function ownMemo(zid, hero){
+  const p = profileOf(hero); p.zones ||= {}; const z = p.zones[zid] ||= { stones: {}, seen: {} };
+  if (WAR_BY[zid] && !z.again){ warRecord(); warZone(zid, z); }
+  return z;
+}
+export function zoneMemo(zid, hero = G.hero){
+  const z = ownMemo(zid, hero);
+  return visit && visit.zid === zid && hero === G.hero ? Object.assign(Object.create(z), { quests: visit.quests, deeds: visit.deeds }) : z;
+}
 export function noteZone(zid, field, id, hero = G.hero){
-  const z = zoneMemo(zid, hero); z[field] ||= {};
+  const z = ownMemo(zid, hero), V = visit && visit.zid === zid && visit[field]; z[field] ||= {};
+  if (V) V[id] = 1;
   if (z[field][id]) return false;
-  z[field][id] = 1; save();
+  z[field][id] = 1;
+  if (field === 'quests' && WAR_BY[zid] && WAR_BY[zid].end === id){ if (z.again) playAgain(zid, false, hero); else if (WATCHED.freed) WATCHED.freed(zid, hero); }
+  save();
   return true;
+}
+export const saveWar = () => { warRecord(); save(); };
+export const isAgain = (zid, hero = G.hero) => !!((profileOf(hero).zones || {})[zid] || {}).again;
+export function playAgain(zid, on = true, hero = G.hero){
+  const z = ownMemo(zid, hero); if (!!z.again === on) return;
+  if (on){ z.again = 1; z.quests = {}; z.deeds = {}; } else { delete z.again; z.quests = z.deeds = null; warZone(zid, z); }
+  save();
+}
+// what is done on a zone, as one short word for the wire, and a guest's copy of it (null: back to their own)
+export const zoneWord = (zid) => { if (!WAR_BY[zid]) return undefined; const z = ownMemo(zid, G.hero); return Object.keys(z.quests).join(',') + '|' + Object.keys(z.deeds).join(',') + '|' + (z.again ? '' : warRecord().orders[zid] || ''); };
+export const visitOrders = (zid) => visit && visit.zid === zid ? { h: visit.orders } : null;   // (what the host's Marrow has changed there)
+export function visitZone(zid, word){
+  const set = (t) => Object.fromEntries((t || '').split(',').filter(Boolean).map(k => [k, 1]));
+  visit = zid && typeof word === 'string' ? { zid, quests: set(word.split('|')[0]), deeds: set(word.split('|')[1]), orders: word.split('|')[2] || null } : null;
 }
 export function noteCampaignWon(){
   const p = profileOf();

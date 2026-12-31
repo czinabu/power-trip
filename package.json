@@ -235,6 +235,8 @@
     "smoke:coop-welcome": "node tools/smoke/coop-welcome.mjs",
     "smoke:desktop": "node tools/smoke/desktop.mjs",
     "smoke:score": "node tools/smoke/score.mjs",
+    "smoke:war": "node tools/smoke/war.mjs",
+    "smoke:coop-war": "node tools/smoke/coop-war.mjs",
     "smoke:zone": "node tools/smoke/zone.mjs",
     "smoke:zone-life": "node tools/smoke/zone-life.mjs",
     "smoke:zone-ruins": "node tools/smoke/zone-ruins.mjs",

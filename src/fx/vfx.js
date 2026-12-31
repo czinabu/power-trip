@@ -7,12 +7,15 @@ import { vfx } from '../state.js';
 import { inkSprite, sparks, hitSpark, clashFlash, groundRing, updateInk } from './ink.js';
 import { castFrom, castHands, updatePalmCasts } from './palms.js';
 import { updateGrand } from './force-grand.js';
+import { updateBillows } from './billows.js';
+import { updateAir } from './airflow.js';
 
 /* ---------- pooled flourish VFX (shockwaves, ground rings, flashes) — driven by the main loop so they respect slow-mo ---------- */
 export function updateVFX(dt){
   updatePalmCasts(dt);
   updateInk(dt);
   updateGrand(dt);
+  updateBillows(dt); updateAir(dt);
   for (let i = vfx.length-1; i >= 0; i--){
     const v = vfx[i];
     v.t += dt;

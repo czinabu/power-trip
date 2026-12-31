@@ -148,6 +148,7 @@
     "smoke:kicks": "node tools/smoke/kicks.mjs",
     "smoke:no-shockwaves": "node tools/smoke/no-shockwaves.mjs",
     "smoke:duel-skill": "node tools/smoke/duel-skill.mjs",
+    "smoke:duel-intent": "node tools/smoke/duel-intent.mjs",
     "smoke:duel-step": "node tools/smoke/duel-step.mjs",
     "smoke:sandbox-duel": "node tools/smoke/sandbox-duel.mjs",
     "smoke:wood": "node tools/smoke/wood.mjs",

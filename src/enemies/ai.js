@@ -37,9 +37,11 @@ import { STRAFE_FEEL } from '../data/foe-strafe.js';
 import { strafeOf, strafeSide, strafePace, aimSteps, carrySteps, dropSteps } from './strafe.js';
 import { clearShot, seesHero, fireSteer, firingFrame, mateInLine } from './firing.js';
 import { DUEL, FOOTWORK, PERFECT } from '../data/duel.js';
+import { INTENT } from '../data/duel-intent.js';
+import { plotTurn, watchSwings } from './duel-intent.js';
 import { diffTellMul } from '../data/difficulty.js';
 import { unguarded, updateDuel, planAttack, quickStrike, windupPose, strikePose, maybeFeint, chainNext, updateSaberLock, tiredDrag, drainBreath, addPosture, rallyOnParry,
-  startCut, closest, cutArc, cutStep, cutLands, measuring, footReach, stringDone, skilled, parriedBlade, missedYou, LOCK } from './duel.js';
+  startCut, closest, cutArc, cutStep, cutLands, measuring, footReach, stringDone, skilled, parriedBlade, missedYou, pressEnd, LOCK } from './duel.js';
 import { seenBind } from './bind.js';
 import { TROOP_MELEE, TROOP_FIRE, GRENADE, FIRING } from '../data/tactics.js';
 import { tickTactics, planTroopMelee, troopFeint, holdTremble, planShot, approachSteer, tryOrder, updateOrder, tryLunge, updateLungeWind,
@@ -214,6 +216,7 @@ function bowlOver(e){
 export function updateEnemies(dtAll){
   const pp = playerPos();
   routesFrame(); firingFrame();   // one route and one look for a place to shoot from, a frame (route.js, firing.js)
+  watchSwings();           // whether your last cut hit anything (duel-intent.js)
   watchRunning(dtAll);     // which way each hero is running (intercept.js)
   updateNav(dtAll, pp);    // refresh the flow field toward the player (nav.js)
   updateBubble();       // who is in a 1v1 duel, so the troops round it give it room (bubble.js)
@@ -431,12 +434,14 @@ export function updateEnemies(dtAll){
         const stalking = !!tgtPos && !onAlly && !e.wayBusy && ((usesToken(e) && !e.token) || (held && !t.ranged));
         // FOOTWORK — a duellist with its turn measures you from just outside its reach for a beat first (duel.js)
         const measure = !stalking && !!tgtPos && !onAlly && !e.converted && measuring(e, dt, dist);
+        const round = measure ? plotTurn(e, dt, dist, hero, tx, tz) : 0;   // ...and may swing round to your open side in it, or press you (duel-intent.js)
         const deck = stalking && !held && tgtPos === hp && onDeck(e);   // two against one: it waits its turn close by, off to the side (director.js)
         let paceMul = 1;
         if ((stalking || measure) && !pathing){
           const ring = measure ? t.range + footReach(e) + FOOTWORK.measure : held ? Math.max(BUBBLE.hold, t.range + ENGAGE.ringPad) : t.range + (deck ? ENGAGE.trade.ring : W ? W.ring : ENGAGE.ringPad);
-          const ST = strafeOf(e), step = strafeSide(e, dt, tx, tz, null);   // (its own way of circling: data/foe-strafe.js)
+          const ST = strafeOf(e), step = round || strafeSide(e, dt, tx, tz, null);   // (its own way of circling: data/foe-strafe.js)
           e.circle = step || e.sf.side;
+          if (round && e.sf) e.sf.side = round;
           if (deck){ deckSide(e, tgtPos); e.sf.side = e.circle; }
           // (a hero at WORK has a whole way round to run: they keep outside all of it, and get off it if they are on it)
           const room = held && !measure ? roomOf(hero) : null;
@@ -452,7 +457,7 @@ export function updateEnemies(dtAll){
           const tangent = support==null ? e.circle*side : support + step*ST.sway;
           mx = tx*radial - tz*tangent + sepX;
           mz = tz*radial + tx*tangent + sepZ;
-          if (dist < ring + 3) paceMul = W && !measure ? W.stalk : measure ? ENGAGE.stalkSpeed : Math.abs(dist - ring) < 0.9 ? strafePace(e, ST.pace) : ST.pace;   // a wary prowl near the fight, a run to rejoin it
+          if (dist < ring + 3) paceMul = W && !measure ? W.stalk : round ? INTENT.circle.pace : measure ? ENGAGE.stalkSpeed : Math.abs(dist - ring) < 0.9 ? strafePace(e, ST.pace) : ST.pace;   // a wary prowl near the fight, a run to rejoin it
           if (still || !step || support!=null) paceMul *= Math.min(1, Math.hypot(mx,mz));   // (it stands there and waits: the Choir)
           }
         }
@@ -664,7 +669,7 @@ export function updateEnemies(dtAll){
           // ...and one already in reach keeps its feet moving until the blade is about to come (duel-ground.js)
           if (!onAlly && !tgtCiv && tgtPos && dist <= t.range * 0.9 && dist < DUEL.guardRange && lightFeet(e)) footwork(e, dt, dist, tx, tz, e.st > Math.max(FEET.still, cm ? cm.lock * diffTellMul() : 0) ? FEET.windup * suppSlow(e) : 0, !remote);
           else if (e.fw) e.fw.x = e.fw.z = 0;   // (stepping straight in: no old sideways step left over for when it gets there)
-          if (footReach(e) && dist > t.range * 0.9 && !e.converted){ const v = FOOTWORK.inSpeed * dt; g.position.x += tx * v; g.position.z += tz * v; }
+          if (footReach(e) && dist > t.range * 0.9 && !e.converted){ const v = (e.plan.press ? INTENT.press.inSpeed : FOOTWORK.inSpeed) * dt; g.position.x += tx * v; g.position.z += tz * v; }
         } else if (g.userData.staff){
           g.userData.staff.rotation.z = 0.5 - coil * 2.9;
           g.userData.staff.rotation.x = 0.3 + coil * 0.9;
@@ -747,6 +752,7 @@ export function updateEnemies(dtAll){
           e.struck = true; e.missK = null;   // (missK: how this blow missed, if it did: duel.js missedYou)
           const thrust = !!(e.plan && e.plan.side === 'T');
           if (e.plan) cutLands(e);
+          const pressed = e.plan && e.plan.press ? 'gone' : null;   // (a press got away from leaves no opening: duel.js pressEnd)
           const unblockable = thrust || !!(e.dp && e.dp.brace);   // a thrust, or the Warbringer's overhead
           // REACH — the blow lands only if the weapon really gets there: the lunge closes in (never into the body), then
           // the target has to be inside the weapon's reach. Step back out of a slow wind-up and it whiffs.
@@ -815,13 +821,13 @@ export function updateEnemies(dtAll){
             }
           }
           if (slip === 'clean') openSlipped(e, slipOpens());   // slipped: it is open, and its string ends there
-          else if (slip === 'safe') e.missK = null;            // got away with it: nothing won
-          else if (remote && e.missK && hooks.past && hooks.past(e, line, read)) e.missK = null;   // (a guest's own screen says how it slipped it: net/foefire.js)
+          else if (slip === 'safe') e.missK = pressed;         // got away with it: nothing won
+          else if (remote && e.missK && hooks.past && hooks.past(e, line, read)) e.missK = pressed;   // (a guest's own screen says how it slipped it: net/foefire.js)
         }
         if (e.st <= 0 && e.state === 'strike'){
           if (chainNext(e)) break;   // a duellist's STRING: the next cut winds up straight out of this one
-          const miss = e.missK && !e.dead && !e.converted && !onAlly ? missedYou(e, e.missK) : 0; e.missK = null;   // its last blow found nobody: open (duel.js)
-          if (miss){ e.state = 'recover'; e.st = miss; e.openUntil = G.gt + miss; e.whiffT = 0; if (e.token) dropToken(e, true); g.userData.bodyMat.emissiveIntensity = 0; break; }
+          const how = e.plan && e.plan.press ? pressEnd(e) : e.missK, miss = how && !e.dead && !e.converted && !onAlly ? missedYou(e, how) : 0; e.missK = null;   // its last blow found nobody, or it pressed you to the end: open (duel.js)
+          if (miss){ e.state = 'recover'; e.st = miss; e.openUntil = how === 'spent' ? 0 : G.gt + miss; e.whiffT = 0; if (e.token) dropToken(e, true); g.userData.bodyMat.emissiveIntensity = 0; break; }
           if (e.plan && !e.dead) stringDone(e);   // the string is over: a duellist skips back out of reach (duel.js)
           const whiff = e.whiffT || 0; e.whiffT = 0;   // (a sidestepped swing: longer getting its weapon back)
           if (!e.dead){ e.state = 'recover'; e.st = t.recover + whiff; }

@@ -13,7 +13,7 @@ export const PAD_CONTROLS = {
       ['{LS}', 'Move', 'Steers any way, at the stick\'s angle'],
       ['{mouse}', 'Look', 'Speed: Settings · STICK SENSITIVITY · with CUT AIM: MOUSE, a flick just before {lmb} aims the cut'],
       ['{space}', 'Jump', 'Again in the air to double-jump'],
-      ['HOLD {space}', 'Force Jump', 'A high leap on the Force that hangs at the top, then a glide down · spends Force'],
+      ['HOLD {space}', 'Force Jump', 'A high leap on the Force that hangs at the top, then a glide · let go to drop hard · hold {rmb} in the glide to block blaster fire · spends Force'],
       ['{shift}', 'Duel step', 'In a fight, a tap is a short step any way you push {LS}, for a little stamina and a moment of safety · step away from the side a blow comes from (back from one at your legs) just as it lands: a perfect dodge, and its owner is open to your cut · step after step is shorter and less safe, and strong duellists learn the way you always go · each form steps its own way (see its card) · out of a fight it is a free dash, but a blow still lands'],
       ['HOLD {shift}', 'Force dash', 'In a fight, keep it down and the step stretches into a long burst that closes a gap or gets you out of a crowd (in the air a tap does it) · it spends a charge (the pips on the slot) and some Force, and your guard is down for a moment where you land'],
       ['{q}', 'Run / walk', 'Switches between run (the default; forward sprints) and walk; the sprint turns wide, and in a fight it burns stamina (it gives out before your guard does), the walk is a brisk, menacing pace, fights included'],

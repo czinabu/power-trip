@@ -54,7 +54,9 @@ import { masterBlade } from '../data/saber-cast.js';
 import { namedDress } from '../data/named-looks.js';
 import { POWER_IDS } from '../data/force-foes.js';
 import { meetCut } from '../enemies/meet.js';
-import { duelRec, updatePuppetDuel, netProfile, updateSaberLock, LOCK, skilled } from '../enemies/duel.js';
+import { seenBind } from '../enemies/bind.js';
+import { updateStance } from '../enemies/foestance.js';
+import { duelRec, updatePuppetDuel, puppetStance, netProfile, updateSaberLock, LOCK, skilled } from '../enemies/duel.js';
 import { meetFoe, meetSide, meetWarbringer } from '../game/codex.js';
 import { duelWon } from '../enemies/guardcue.js';
 import { bossDown } from '../game/autosave.js';
@@ -102,7 +104,7 @@ function snapshot(){
       u.weaponArm ? r2(u.weaponArm.rotation.z) : 0, u.staff ? r2(u.staff.rotation.x) : 0,   // (the weapon's other axis: which line a guard or block covers)
       e.form || '',   // a form master's form: its blade colour (game/mission.js)
       u.weaponArm ? r2(u.weaponArm.rotation.y) : 0, r2(e.cutDrop || 0), e.cutTwist != null ? r2(e.cutTwist) : null, e.cut || 0,
-      duelRec(e), e.look || '', e.ff ? e.ff + '|' + e.rank : '', e.callName || '', waySent(e) || planSent(e), beastSaid(e), raidSaid(e), e.cutAt ? packCuts(e.cutAt) : 0, cutWord(e)]);   // (33: the cut it is making and how far along: enemies/cut-lay.js)   // (32: where on each limb a saber went through: enemies/scars.js packCuts)   // (31: on a speeder in open country: speeder/raiders.js)   // (30: a wild animal, what it is up to: beasts/net.js)   // (29: its part in its side's way of fighting, enemies/ways.js)   // (28: a named foe's name, for the duel plate: ui/duel-plate.js)   // (27: a duellist's form and rank, enemies/foeform.js)   // (26: a saber wielder's look, data/saber-cast.js: the host's duel foe in its own face)   // a duellist's cut: a low sweep's yaw, the hips' drop, the chest's turn (enemies/duel.js); the limbs a saber has taken off (enemies/scars.js); a duellist's guard, posture and breath (duel.js duelRec)
+      duelRec(e), e.look || '', e.ff ? e.ff + '|' + e.rank : '', e.callName || '', waySent(e) || planSent(e), beastSaid(e), raidSaid(e), e.cutAt ? packCuts(e.cutAt) : 0, cutWord(e), e.state === 'lock' && e.bindSaid || 0]);   // (34: the bind of two blades it is in: enemies/bind.js)   // (33: the cut it is making and how far along: enemies/cut-lay.js)   // (32: where on each limb a saber went through: enemies/scars.js packCuts)   // (31: on a speeder in open country: speeder/raiders.js)   // (30: a wild animal, what it is up to: beasts/net.js)   // (29: its part in its side's way of fighting, enemies/ways.js)   // (28: a named foe's name, for the duel plate: ui/duel-plate.js)   // (27: a duellist's form and rank, enemies/foeform.js)   // (26: a saber wielder's look, data/saber-cast.js: the host's duel foe in its own face)   // a duellist's cut: a low sweep's yaw, the hips' drop, the chest's turn (enemies/duel.js); the limbs a saber has taken off (enemies/scars.js); a duellist's guard, posture and breath (duel.js duelRec)
   }
   const bs = shared.boss, bu = bs && bs.group.userData;
   const boss = bs && !bs.net ? [r2(bs.group.position.x), r2(bs.group.position.y), r2(bs.group.position.z), r2(bs.group.rotation.y), r2(bs.group.rotation.x),
@@ -174,7 +176,7 @@ on('gp', (m) => {
   const e = enemies.find(o => o.nid === m.n);
   if (!e || e.dead || !HELD[e.state]) return;
   e.group.position.set(m.p[0], m.p[1], m.p[2]); e.group.rotation.set(m.r[0], m.r[1], m.r[2]);
-  e.vel.set(0, 0, 0); e.heldAt = performance.now(); e.clinched = !!m.c;
+  e.vel.set(0, 0, 0); e.heldAt = performance.now(); e.clinched = !!m.c; e.bindSaid = m.b || 0;
 });
 
 /* ---------------- guest: puppets ---------------- */
@@ -244,6 +246,7 @@ function applyRec(e, rec){
   raidHeard(e, rec[31]);
   if (rec[33] !== undefined) cutHeard(e, rec[33]);
   planHeard(e, rec[29]);  // the shout of whoever calls a group's plan, or an officer's order; a gunner on one knee (enemies/plans.js)
+  if (LOCK.foe !== e) e.bindSaid = rec[34] || 0;
   wayHeard(e, rec[29]);   // what it is up to with the rest of its side: its pose, its light, its shout (enemies/ways.js)
   if (rec[27]){ const [f, r] = rec[27].split('|'); e.ff = f; e.rank = r; }   // its form and rank: the counter edge and the tag (enemies/foeform.js)
   if (u.bodyMat){ e.netEm = em; e.netEi = ei; if (!(e.flash > 0)){ u.bodyMat.emissive.setHex(em); u.bodyMat.emissiveIntensity = ei; } }   // (a blow this player just landed flashes it over the host's glow: updatePuppets)
@@ -436,7 +439,7 @@ function sendCtl(e){
     else if (connected() && performance.now() - (e.heldSent || 0) >= NET.sendMs){
       e.heldSent = performance.now();
       const gp = e.group.position, gr = e.group.rotation;
-      send({ t: 'gp', n: e.nid, p: [r2(gp.x), r2(gp.y), r2(gp.z)], r: [r2(gr.x), r2(gr.y), r2(gr.z)], c: e.clinched ? 1 : 0 });   // c: a Mando's hand, not the Force (no glow)
+      send({ t: 'gp', n: e.nid, p: [r2(gp.x), r2(gp.y), r2(gp.z)], r: [r2(gr.x), r2(gr.y), r2(gr.z)], c: e.clinched ? 1 : 0, b: e.state === 'lock' && e.bindSaid || 0 });   // c: a Mando's hand, not the Force (no glow)
     }
   }
   if (e.state === e.netState) return;
@@ -466,7 +469,12 @@ export function updatePuppets(dt){
       e.lungeLine.material.opacity = Math.max(0, e.lungeLine.material.opacity - dt * 3);
       if (e.lungeLine.material.opacity <= 0) e.lungeLine.visible = false;
     }
-    if (e.held){ flowDrop(e); updateLegs(e, g, dt, e.state === 'lock' ? 'ground' : 'off'); continue; }   // the grasp (or the bind) moves it
+    if (e.held){   // the grasp (or the bind) moves it
+      if (e.state !== 'lock'){ flowDrop(e); updateLegs(e, g, dt, 'off'); continue; }
+      if (e.ff) updateStance(e, dt, false, 'H');   // (its arms laid onto this player's blades, as the host's own bind has them: enemies/foestance.js)
+      flowPose(e, g, dt); updateLegs(e, g, dt, 'ground'); updateUpper(e, g, dt, e.bind ? playerPos() : null, e.bind ? 'on' : 'off'); flowArms(e, dt); continue;
+    }
+    if (LOCK.foe !== e) seenBind(e, dt);   // (bound with another player's blades: enemies/bind.js)
     g.position.x = damp(g.position.x, w.pos.x, 20, dt);
     stepHaul(e, dt);
     g.position.y = damp(g.position.y, e.haul ? Math.max(w.pos.y, (e.haul.floor ??= w.pos.y) + e.haul.y) : w.pos.y, 20, dt);   // (this hero's own takedown lifts it here at once, ahead of the host's word)
@@ -494,12 +502,13 @@ export function updatePuppets(dt){
     if (e.saddle && riderPuppet(e, dt)) continue;   // (on a speeder: speeder/riders.js)
     if (e.t.beast){ beastPuppet(e, dt); continue; }   // (its legs and its body are its own: beasts/net.js)
     if (e.t.kit) gearFrame(e, dt);
+    puppetStance(e, dt);
     flowPose(e, g, dt);
     meetCut(e, dt);   // (this player's own cut, met on this screen: enemies/meet.js)
     flungPose(e, g, dt);
     if (e.kneels) e.kneelOne = clamp((e.kneelOne || 0) + clamp(e.knee - (e.kneelOne || 0), -dt * 6, dt * 5), 0, 1);
     updateLegs(e, g, dt, e.legMode || (e.kneels && e.kneelOne > 0.02 ? 'off' : '') || flungLegs(e) || (e.reelT > 0 ? 'ground' : e.dead || NO_FEET[e.state] ? 'off' : (e.t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));
-    updateUpper(e, g, dt, null, e.upperMode || (e.dead || NO_FEET[e.state] ? 'off' : 'on'));   // breath, glances, the wind-up twist (enemies/upper.js)
+    updateUpper(e, g, dt, null, e.upperMode || (e.dead || NO_FEET[e.state] && !e.bind ? 'off' : 'on'));   // breath, glances, the wind-up twist (enemies/upper.js)
     flowArms(e, dt);
     if (e.t.kit) gearArms(e, dt);
     if (e.dead) ragGuest(e, dt, (e.state === 'ragdoll' || e.state === 'fade') && !(e.reelT > 0));   // gone limp, from the hips the host sends (enemies/ragdoll.js)

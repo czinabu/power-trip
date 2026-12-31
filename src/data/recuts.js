@@ -60,6 +60,12 @@ export const CUT_SPOTS = {
           forks: [ { at: [0, 33], ways: [['left', [0, 33], [-6, 29], [-14, 24], [-20, 16]], ['even', [0, 33], [7, 30], [16, 26], [25, 20]]] },
                    { at: [-20, 16], ways: [['left', [-20, 16], [-14, 11], [-5, 6], [6, 3]], ['right', [-20, 16], [-26, 10], [-31, 2], [-34, -7]]] },
                    { at: [6, 3], ways: [['swept', [6, 3], [7, -3], [4, -8], [0, -12.5]], ['neat', [6, 3], [14, 2], [24, -2], [33, -9]], ['right', [6, 3], [-1, 0], [-10, -4], [-18, -10]]] } ] },
+  // CROSSED OUT, chapter 7 (data/quiet-house.js): a house on a hill step in the cedars of Thane, and the village below its hedge. `top`: the
+  // step, `edge`: where it falls away · `shelf`: outside the gate, where blades are left · `gallery`: the shutters, and how high you stand
+  // at them · `signs`: a door, a line of buckets, a notice · `hatch`: the mill's cellar · `up`: the way from it back to the gate
+  house: { start: [-42, -4.4, Math.PI / 2], top: 2.7, edge: 4, gate: [0, -10], shelf: [-4.6, -8.9], spring: [10, -29], ring: [-9, -22], seat: [-9, -18.6], porch: [0, -32.4],
+           gallery: { x: [7, 17], z: [-13.4, -10.4], up: 4.4, at: [12, -11.9] }, hurdle: [0, 2.2],
+           signs: [[-7.6, 14.6], [-9.6, 31.4], [4.8, 38.4]], mill: [15, 28], hatch: [8.6, 27.4], up: [[8.6, 27.4], [2, 23], [0, 14], [0, 2], [0, -5.4]] },
   // down the inside of a broken warship: a spine under its ribs, holds torn open either side
   toll: { start: [0, 42, Math.PI], cores: [[-32, 23], [32, 4], [-32, -13], [31, -31]], walk: [[[0, -42], [0, -30], [-4, -20], [4, -8], [2, 2]], [[2, 2], [-4, 12], [0, 24], [0, 38]]] },
 };
@@ -124,6 +130,13 @@ export const RECUTS = {
       light: { sun: 0xffd4a8, sunI: 1.75, dir: [-34, 20, 20], hemiSky: 0xb8b4ec, hemiGround: 0x9a7868, fill: 1.0, rim: 0xff9a60, rimI: 0.6 },
       grade: { sat: 0.94, contrast: 1.05, shadow: 0xd8d4ff, high: 0xfff0e0 }, beats: { fog: 0xb87860, fill: 1.0, tint: 0xffb080 } },
     ground: { streets: [] } },
+  // (Thane at the end of a cold spring: a pale sun, mist in the trees, and the ground below the hedge still grey)
+  'quiet-house': { arena: 96, perches: false, cover: false, look: { pal: { moss: 0x5e6440 },
+      sky: { painted: true, top: 0x7ea0b8, mid: 0xb8ccd0, horizon: 0xf2ead4, below: 0xb0b8a4, bands: 16, sun: { el: 0.3, color: 0xfff8e4, halo: 0xf4e6c4, size: 22 }, streaks: { color: 0xf4f6f0, count: 16 } },
+      fog: 0xbccac6, fogStart: 0.6, fogEnd: 2.9, haze: { len: 110, max: 0.8 }, warfront: undefined,
+      light: { sun: 0xfff0d2, sunI: 1.9, dir: [-26, 34, 22], hemiSky: 0xd0def0, hemiGround: 0x84886c, fill: 1.12, rim: 0xe4ecff, rimI: 0.4 },
+      grade: { sat: 0.9, contrast: 1.04, shadow: 0xe2e8f6, high: 0xfffaf0 }, floor: { kind: 'grass', base: 0x6a6c56, hi: 0x86886a, line: 0x50503f, seed: 47 }, beats: { fog: 0xa8a89c, fill: 1.0, tint: 0xf4ecd8 } },
+    ground: { wear: 0x76706a, drift: 0x565254, foot: 0x34322e, wind: 0.5, streets: [path([[0, 9], [0, 22], [0, 47]], 48, 4.4), path([[0, 23], [8.6, 27.4]], 48, 2.4), path([[0, 31], [-13, 32]], 48, 2.2)] } },
   'wreckers-toll': { arena: 96, perches: false, ground: { streets: [path([...S.toll.walk[0], ...S.toll.walk[1].slice(1)], 48, 5)] } },
 };
 export const recutOf = L => (L && L.cut && RECUTS[L.cut]) || {};

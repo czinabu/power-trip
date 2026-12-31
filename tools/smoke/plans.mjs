@@ -15,6 +15,7 @@ const install = () => {
   const now = () => plans.now() || { id: '', st: '' }, open = (e) => e.openUntil > G.gt, running = (e) => e.routT > G.gt;
   const clear = () => { for (let i = 0; i < 6 && live().length; i++){ for (const e of live()){ e.wayLast = true; e.dmgRule = null; e.hpFloor = 0; e.champion = false; hit(e, 9999, 0); } step(6); } for (const b of bolts) b.life = 0; step(150); };
   const bring = (kinds, spots, side = 'empire', opts = { plain: true }) => {
+    if (!window.withSquad && GAME.squad) GAME.squad.clearSquad();   // (a trooper's squad drags them all over the floor: only `turns` has it along)
     clear(); put(0, 0); T.tough = true; player.lockTarget = null; G.yaw = 0; G.pitch = 0.05; G.diff = 'knight'; G.waveTotal = 9; G.seenTypes = {}; const out = [];
     GAME.sides.set(side); kinds.forEach((k, i) => { GAME.spawnEnemy(k, P().clone().set(spots[i][0], 0, spots[i][1]), opts); out.push(enemies.at(-1)); }); GAME.sides.set('empire');
     for (const e of out){ e.hp = e.maxHp = Math.max(e.maxHp, 300); } step(40); return out;
@@ -73,11 +74,12 @@ const install = () => {
     },
     /* nobody attacks who couldn't have without it */
     turns(){
+      window.withSquad = true; if (G.hero === 'trooper' && GAME.squad.spawnSquad) GAME.squad.spawnSquad(2);
       let most = 0, guns = 0, ids = new Set();
       for (const [kinds, spots] of [[[...PIN[0], 'grunt', 'blaster'], [...PIN[1], [5, 5], [6, 10]]], [[...WEDGE[0], 'grunt', 'blaster'], [...WEDGE[1], [5, 9], [-5, 12]]], [[...CORDON[0], 'grunt'], [...CORDON[1], [4, 12]]]]){
         const L = bring(kinds, spots); step(1500, () => { ids.add(now().id); most = Math.max(most, L.filter(e => !e.dead && !e.onAlly && !e.t.ranged && (e.state === 'windup' || e.state === 'strike')).length); guns = Math.max(guns, L.filter(e => !e.dead && !e.onAlly && e.t.ranged && e.state === 'windup' && !e.volley).length); });
       }
-      need(most <= 2, most + ' blades at once'); need(guns <= 3, guns + ' guns at once'); ids.delete(''); need(ids.size >= 2, 'only saw ' + [...ids]); note(most + ' blades, ' + guns + ' guns at once at most');
+      need(most <= 2, most + ' blades at once'); need(guns <= 3, guns + ' guns at once'); ids.delete(''); need(ids.size >= 2, 'only saw ' + [...ids]); window.withSquad = false; note(most + ' blades, ' + guns + ' guns at once at most');
     },
     /* who never plans: too few, only blades, a side with a way of its own, a named duel */
     never(){

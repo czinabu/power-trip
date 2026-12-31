@@ -31,6 +31,7 @@ export const HAND_WORDS = {
   fuelfeed: { jedi: 'OPEN THE FEED', mando: 'OPEN THE FEED', trooper: 'OPEN THE FEED' },   // (her engines: data/jakku-quests.js)
   charge: { jedi: 'SET THE CHARGE', mando: 'SET THE CHARGE', trooper: 'SET THE CHARGE' },
   fix: { jedi: 'FREE IT', mando: 'FIX IT', trooper: 'FIX IT' },
+  rmshutter: { jedi: 'LIFT THE SHUTTER', mando: 'LIFT THE SHUTTER', trooper: 'LIFT THE SHUTTER' }, rmcut: { jedi: 'CUT ALONG THE CHALK', mando: 'CUT ALONG THE CHALK', trooper: 'CUT ALONG THE CHALK' }, rmwheel: { jedi: 'WIND IT OPEN', mando: 'WIND IT OPEN', trooper: 'WIND IT OPEN' },   // (her ship: game/remainder.js)
   up: { jedi: 'GET HIM UP', mando: 'GET HIM UP', trooper: 'GET HIM UP' },
   lift: { jedi: 'LIFT WITH THEM', mando: 'TAKE THE WEIGHT', trooper: 'TAKE THE WEIGHT' },
   promise: { jedi: 'SHAKE ON IT', mando: 'SHAKE ON IT', trooper: 'SHAKE ON IT' },   // (meeting Tavi: data/tavi-meet.js, data/quiet.js)

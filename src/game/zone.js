@@ -58,6 +58,7 @@ import { updateWatch } from './kheldar-watch.js';
 import { startThane, updateThane, thaneNow } from './thane.js';
 import { startTessaril, updateTessaril, tessarilNow } from './tessaril.js';
 import { startVell, updateVell, vellNow } from './vell.js';
+import { startRemainder, updateRemainder, remainderNow, wakeAboard } from './remainder.js';
 import { startVorran, updateVorran, vorranNow } from './vorran.js';
 import { startJakku, updateJakku, jakkuNow } from './jakku.js';
 import { startKesh, updateKesh, keshNow } from './kesh.js';
@@ -97,7 +98,7 @@ function hookUp(){
     G.zoneFallT = T.respawn;
     player.hp = 1; clearDowned();
     G.slowmo = 0.35; G.slowmoT = 0.9;
-    showBanner(G.hero === 'jedi' ? 'THE FORCE CARRIES YOU' : 'YOU WAKE UP LATER', 'Back at the nearest waystone you have touched.', T.respawn, { kicker: 'FALLEN' });
+    showBanner(G.hero === 'jedi' ? 'THE FORCE CARRIES YOU' : 'YOU WAKE UP LATER', wakeAboard() ? 'You will not be far from here.' : 'Back at the nearest waystone you have touched.', T.respawn, { kicker: 'FALLEN' });
     return true;
   });
 }
@@ -135,6 +136,7 @@ export function startZone(key = 'jedha', opts = {}){
   startJakku(key);   // the graveyard of ships: the storm that moves the sand, the ropes, its people, and the crews inside (game/jakku.js)
   startVorran(key);   // the shipyard: its people, the lifts, and the wardens on her decks (game/vorran.js)
   startVell(key);   // the storm sea: its people, the moorings, and the great wave (game/vell.js)
+  startRemainder(key);   // Auditor Marrow's own ship: the last mission of the war (game/remainder.js)
   startHunts(key, Z);   // ...and the board of people somebody is looking for (game/bounty.js)
   MUSIC.setCue && MUSIC.setCue(null);
   return true;
@@ -179,6 +181,7 @@ function nearestStone(p){
 }
 let goHome = null, doorT = 0, doorOff = true;
 export function setZoneHome(fn){ goHome = fn; }   // ui/zone-ui.js
+export const zoneHomeward = () => { if (goHome) goHome(null); };   // (home from here, now: game/remainder-film.js)
 /* a zone you walked into (data/zones.js `door`): back through its door and you are home. Alone, out of the hub it belongs
    to, you simply walk in; a party, or a hero whose home is elsewhere, is asked at the way home's panel instead */
 function atDoor(p, dt){
@@ -193,13 +196,13 @@ let openPanel = null;
 export function setZonePanel(fn){ openPanel = fn; }   // ui/zone-ui.js
 /* ---------------- a fall ---------------- */
 function wake(){
-  const w = nearestStone(playerPos());
+  const w = nearestStone(playerPos()), here = wakeAboard();   // (aboard Marrow's ship: game/remainder.js)
   const go = () => {
-    land([w.x, w.z + 3, Math.PI]);
+    land(here || [w.x, w.z + 3, Math.PI]);
     player.hp = maxHp(); player.force = CFG.player.maxForce; player.stam = maxStam();
     player.reviveGuardT = G.gt + 2.5;
     refill();   // (the second chances a squad or a partner gives: game/revive.js)
-    showBanner(w.name, 'You come round by the waystone.', 2.0, { kicker: 'WAYSTONE' });
+    if (here) showBanner('YOU COME ROUND', 'Not far from where you fell.', 2.0); else showBanner(w.name, 'You come round by the waystone.', 2.0, { kicker: 'WAYSTONE' });
   };
   if (fade) fade(go); else go();
 }
@@ -215,7 +218,7 @@ export function updateZone(dt){
   updateZoneStream(false);
   if (G.zoneFallT > 0 && (G.zoneFallT -= dt) <= 0){ G.zoneFallT = 0; wake(); }
   const held = G.paused || G.skillSelect || G.cutscene;
-  updateValley(held ? 0 : dt); updateKesh(held ? 0 : dt); updateKheldar(held ? 0 : dt); updateThane(held ? 0 : dt); updateTessaril(held ? 0 : dt); updateVell(held ? 0 : dt); updateVorran(held ? 0 : dt); updateJakku(held ? 0 : dt);
+  updateValley(held ? 0 : dt); updateKesh(held ? 0 : dt); updateKheldar(held ? 0 : dt); updateThane(held ? 0 : dt); updateTessaril(held ? 0 : dt); updateVell(held ? 0 : dt); updateVorran(held ? 0 : dt); updateJakku(held ? 0 : dt); updateRemainder(held ? 0 : dt);
   updateHunts(held ? 0 : dt); updateCrust(held ? 0 : dt);
   updateZoneQuests(held ? 0 : dt);
   if (held && coopLive() && !G.cutscene){ updateZoneFights(dt); updateWatch(dt); }   // (a shared zone runs on behind this screen's card or pause: the party is still out there)
@@ -267,4 +270,4 @@ export function zoneMarks(){
     ...[freeMark()].filter(Boolean), ...(ZN.pin ? [{ x: ZN.pin.x, z: ZN.pin.z, kind: 'pin' }] : [])];
 }
 export const zoneLabel = (key) => (ZONES[key] || ZONES.jedha).name;
-export { ZONE_PREFIX, keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow, jakkuNow };
+export { ZONE_PREFIX, keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow, jakkuNow, remainderNow };

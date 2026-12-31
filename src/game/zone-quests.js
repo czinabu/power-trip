@@ -102,6 +102,7 @@ export function startZoneQuests(key, Z){
   const out = { x: 0, z: 0 };
   Q.quests = Z.life.quests.map(q => q.byHero ? { ...q, ...q.byHero[G.hero] } : q);   // (somebody who has something else to say to each hero)
   for (const q of Q.quests){
+    if (q.mission) continue;   // (nobody asks for it: it begins as you land, beginQuest)
     const [x, z] = q.giver.at;
     if (q.giver.y || !navNearestOpen(x, z, 0, 6, out)){ out.x = x; out.z = z; }   // (y: up on something, where the ground's map does not reach)
     Q.people.push({ q, x: out.x, y: q.giver.y || 0, z: out.z, F: null, talkT: 0 });
@@ -179,8 +180,11 @@ function begin(q){
   enter();
   tell();
 }
+/* the mission of a zone that is one (data/remainder.js): the host's, and it can be played again */
+export function beginQuest(id){ const q = questOf(id); if (q && host() && !Q.act) begin(q); }
 // what the giver says as it begins (each screen its own)
 function heard(q){
+  if (q.mission){ showBanner(q.title, (q.steps[0] || {}).task || '', 3.4, { kicker: q.kicker }); return; }
   comms({ who: q.giver.name, say: q.ask }, { remote: true });
   showBanner(q.title, (q.steps[0] || {}).task || '', 2.6, { kicker: 'SIDE QUEST · ' + q.kicker });
   const p = Q.people.find(p => p.q === q); if (p) p.talkT = 4;
@@ -209,7 +213,7 @@ function finish(q){
 const thanks = (q) => q.doneBy ? q.doneBy[Object.keys(q.doneBy).find(k => (zoneMemo(Q.key).deeds || {})[q.id + ':' + k]) || Object.keys(q.doneBy)[0]] : q.done;
 // done, on this screen: counted on this hero's profile, thanked, and its choice asked (once)
 function complete(q, how){
-  noteZone(Q.key, 'quests', q.id);
+  noteZone(Q.key, 'quests', q.id); if (q.mission){ noteSideWon(sideId(q.id)); return; }   // (it has an ending of its own)
   if (how){
     if (!Object.keys(q.doneBy).some(k => (zoneMemo(Q.key).deeds || {})[q.id + ':' + k])) noteZone(Q.key, 'deeds', q.id + ':' + how);   // (a guest who has settled it in their own valley keeps how)
     WILD_STEP.ended(how);
@@ -429,7 +433,7 @@ export function zoneQuestHud(){
   if (!q) return HUNT.hud();
   const s = q.steps[a.i];
   if (s.kind === 'chase') return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: (chaseStatus() || s.task.toUpperCase()) + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
-  if (STEPS[s.kind]) return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: (STEPS[s.kind].words(s, a) || s.task).toUpperCase() + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
+  if (STEPS[s.kind]) return { kicker: q.mission ? q.kicker : 'SIDE QUEST · ' + q.kicker, title: q.title, status: (STEPS[s.kind].words(s, a) || s.task).toUpperCase() + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
   if (s.kind === 'lay' || s.kind === 'spring'){ const w = s.kind === 'lay' ? layStatus() : springCome() ? s.task.toUpperCase() + ' · ' + springLeft() + ' LEFT' : s.wait.toUpperCase(); return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: w + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length }; }
   if (s.kind === 'trail' || s.kind === 'wipe') return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: trailStatus() + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
   const n = s.kind === 'take' || (s.kind === 'work' && s.at.length > 1) ? ' · ' + a.got.length + ' / ' + s.at.length : s.kind === 'leave' && a.foes ? ' · ' + Math.min(s.bands.length, a.got.length + 1) + ' / ' + s.bands.length : (s.kind === 'clear' || s.kind === 'sway') && a.foes ? ' · ' + left(a.id).length + ' LEFT' : '';

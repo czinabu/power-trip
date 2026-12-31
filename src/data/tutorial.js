@@ -99,6 +99,7 @@ const CROWD = [[-1.2, -3], [1.2, -3], [-0.6, -4.4], [0.6, -4.4]];   // a tight k
 const dummies = (spots, o = {}) => spots.map(at => ({ type: 'grunt', at, dummy: true, ...o }));
 const partner = (type = 'grunt', at = [0, -4]) => [{ type, at, sparring: true }];
 const guardOnly = (type = 'duelist', at = [0, -4]) => [{ type, at, dummy: true, sparring: true }];   // holds its guard and turns your cuts, never swings: for learning a move on a guard
+const pair = (type = 'grunt') => [{ type, at: [0, -3], sparring: true }, { type, at: [2.6, 1.6], sparring: true }];   // (two at once: one ahead, one coming round behind)
 const shooter = (at = [0, -9]) => [{ type: 'blaster', at, sparring: true, rooted: true }];
 const BASE = ['shiicho', null, null];   // the basics teach in Shii-Cho, Form I, the form every initiate starts with
 
@@ -375,6 +376,8 @@ export const LESSONS = {
         { say: 'Keep it wheeling. A string of cuts flows end over end, and the last one spins you right round.',
           keys: 'LMB · LMB · LMB', do: 'With the staff, cut down 4 targets around you', ev: 'kill', stance: 'staff', need: 4, respawn: true,
           spawn: dummies([[-1.4, -2.2], [1.4, -2.2], [-1.6, 1.6], [1.6, 1.6]]) },
+        { say: 'Now two of them. Hold your guard toward one, and leave the other at your back: the far blade goes over your shoulder and takes the blow. It tires you faster than a blow in front, and it won\'t stop a thrust.',
+          keys: 'HOLD RMB', do: 'With the staff, block 2 blows from behind you', ev: 'backGuard', stance: 'staff', need: 2, spawn: pair() },
         { say: 'Its long hilt costs more to hold square, but it wheels into a volley. Turn the fire.',
           keys: 'TAP RMB', do: 'With the staff, turn 4 bolts', ev: 'deflect', stance: 'staff', need: 4, spawn: shooter() },
       ] },
@@ -387,6 +390,8 @@ export const LESSONS = {
           spawn: dummies([[0, -2.2], [-1.4, -1.8]], { sparring: true }) },
         { say: 'Cross both blades to block: a scissor that catches a blow in its fork. G cycles the grips: both forward, mixed grip, both reversed.',
           keys: 'TAP RMB', do: 'Parry 2 strikes on the crossed blades', ev: 'parry', stance: 'jarkai', need: 2, spawn: partner() },
+        { say: 'Now two of them. Hold your guard and cut: one saber strikes the one in front, the other stays up between you and the next. One arm tires faster than two, so don\'t live there.',
+          keys: 'HOLD RMB · LMB', do: 'Cut with one saber 4 times while the other guards', ev: 'splitCut', stance: 'jarkai', need: 4, spawn: pair() },
         { say: 'Go in under them. Sprint, drop into a slide, and cut as you skid: both blades cross at the knees and take the legs from everything in front. That is the Scissor Slide.',
           keys: 'W · CTRL · LMB', do: 'Land 2 Scissor Slides', ev: 'scissor', stance: 'jarkai', need: 2, respawn: true,
           spawn: dummies([[0, -8], [-1.6, -8.4], [1.6, -8.4]], { sparring: true }) },

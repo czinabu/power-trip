@@ -88,6 +88,17 @@ Whoever fights with two sabers uses both in a lock, hero or foe. `data/binds.js`
 - Co-op: the player in the lock says which hold it is and who is winning (`e.bindSaid`), and every other screen lays the foe from that (`seenBind`). A puppet's stance runs before its upper body, as on the host, or its sword arm is never laid.
 - `smoke:kicks` checks that every blade in each kind of lock is on its point, on both screens in co-op.
 
+## Two blades on guard
+What a second blade is for while you guard. Numbers in `data/two-blades.js`; the rules in `player/jedi/two-blades.js`; which blow each one takes in `player/damage.js` (`behind`, `split`).
+- **The staff guards your back** (`BACK_GUARD`). RMB held, a blow due from behind sends the staff over the shoulder on that side: `COVERS.staff` `BR`, `BL` and `BLo` in `data/blocks.js`, a held catch with `rear` set.
+  One hand holds it, the other goes out open, the head looks round (`lookBehind`), and in the last moment the far blade leans onto the weapon (`leanTo`). Bolts, thrusts and blasts from behind land. It never parries.
+- **Jar'Kai's split guard** (`SPLIT_GUARD`). With two or more in reach, LMB while RMB is held cuts with one saber (`swing.split`) and the other is held out against whoever strikes next, the one on their side.
+  The cut opens away from it, so the arms never cross. It is an ordinary cut whose other hand has its keys replaced (`anim/split-guard.js`), so that arm goes by a guard's elbow and wrist, not the cut's plan (`armsByPlan`).
+  No second beat, no heavy, no finisher, a shorter step. A blow from the one you cut at still clashes. With fewer than two about, RMB + LMB is the saber throw.
+- **Coming home**: both leave the guard slowly (`saberPose.homeT`) or the hand crosses 30 cm in a frame.
+- `guardBlade` says which blade a foe's weapon is brought onto (`contactPoint`, `crossBlades`, `reachBlade`).
+- Film and measure: `node tools/shots/two-blades.mjs <out> splitR:diagL,backL` (`+g` turns the grip, `TRACE=1` prints every frame). Test: `smoke:two-blades`.
+
 ## Checking a change
 
 - `npm run smoke:blade-meets` (with `ONLY=sides`, then `ONLY=stances`), `smoke:block-dirs`, `smoke:animation-contract`.

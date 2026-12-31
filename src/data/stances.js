@@ -173,7 +173,7 @@ export const STANCES = {
             backGuard: 1,         // THE GUARD BEHIND YOU: RMB held, the far blade takes a blow from behind (data/two-blades.js)
             deflectScatter: 0.08,
             gait: { amp: 1.04, lift: 1.1, bob: 0.4, lean: 1.1 },   // MOVEMENT: light and turning, the staff carried across the body
-            syn: 'SWEEPS · two blades: every cut covers front and back · step or dash into a cut: Pole Vault · spinning finisher · COSTLY guard · slower Force casts' },
+            syn: 'SWEEPS · two blades: every cut covers front and back · step or dash into a cut: Pole Vault · the held guard covers your back · spinning finisher · COSTLY guard · slower Force casts' },
   /* JAR'KAI — not one of the seven forms but a way of fighting: a saber in each hand (Ahsoka, Ventress, Revan,
      Starkiller; data/forms.js jarkai). A SPEED form: every cut is two beats, the lead blade and then the off hand's
      follow-up the same way, a beat behind (anim/saber.js), quick enough to land inside a heavy wind-up. The budget is ONE
@@ -193,7 +193,7 @@ export const STANCES = {
             deflectScatter: 0.14, // two blades, less exact: deflects scatter (rad)
             powerCostMul: 1.2,    // COST: a hand comes off a hilt to cast: Force powers cost 20% more
             gait: { amp: 1.06, lift: 1.05, bob: 0.4, lean: 1.05 },   // MOVEMENT: light and quick on the feet, both blades low and ready
-            syn: 'FLURRY · two blades: every cut is two beats · gets inside heavy wind-ups · crossed-blade block · finisher throws the off saber · cut out of a slide: Scissor Slide · WEAK vs tight guards, crowds and armour' },
+            syn: 'FLURRY · two blades: every cut is two beats · gets inside heavy wind-ups · crossed-blade block · RMB + LMB among several: one saber cuts, one guards · finisher throws the off saber · cut out of a slide: Scissor Slide · WEAK vs tight guards, crowds and armour' },
   // THE DARKSABER — the Mando's signature melee (selected automatically when the darksaber is equipped, not a
   // switchable Jedi form). Heavy-like, but the highest damage in the game, a touch faster & more mobile than Djem So.
   darksaber: { name: 'DARKSABER', form: 'darksaber', blade: 0xc9a6ff,

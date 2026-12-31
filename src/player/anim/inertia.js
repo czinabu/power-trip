@@ -165,6 +165,8 @@ export function inertiaApply(dt){
   const key = moveKey(), changed = S.key !== '' && (key !== S.key || S.late);
   S.late = !!S.flip && !player.flip;   // (a flip that ran out in this pose: the hips and the legs are only the stand's or the stride's from the next one on, and that is a change of move too)
   const T = changed ? blendTime(S.key, key) : INERTIA.time, wNew = 4.75 / T;   // (the close is within 5% by T)
+  // (in the middle of a keyed move a change of anything else is none of the body's: it goes on round its own curve, and carried straight on off that it would be thrown)
+  const curve = !!player.flip && player.flip === S.on && !!player.flip.acro; S.on = player.flip;
   const ratio = S.dt > 0 ? Math.min(2, dt / S.dt) : 0;
   /* ARMS ON A LIGHTSABER: the saber pose (anim/saber.js) solved them this frame by IK, clear of the body. A blend laid
      over that joint by joint can swing the arm straight through the chest to get where it is going, so each arm's blend
@@ -194,7 +196,7 @@ export function inertiaApply(dt){
     const step = t.seen ? 2 * Math.acos(Math.min(1, Math.abs(_q.dot(t.rawQ)))) : 0;
     const over = step - t.rawStep * (ratio || 1), fine = t.arm ? !ownArms : t.trunk;
     const snap = t.seen >= 2 && !(stroke && t.arm) && over > (fine ? INERTIA.jerk : INERTIA.teleport);
-    if ((changed || snap) && t.seen >= 2 && !(blow && (t.arm || t.trunk))){
+    if ((changed && !(curve && !t.arm) || snap) && t.seen >= 2 && !(blow && (t.arm || t.trunk))){
       // where the joint would have been had it carried on: last frame's shown pose, moved on by its own last step
       _q2.copy(t.out).multiply(_q3.copy(t.prev).invert());                 // last frame's step (in the parent's frame)
       _q2.slerp(ID, 1 - ratio).multiply(t.out);                            // ...scaled to this frame, laid on

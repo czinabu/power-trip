@@ -93,6 +93,7 @@ function wholePose(dt, pp, st, f, r, moving){
   // planted = settled AND holding ground (standing still or block-walking) — drives footwork
   const settled = player.atkT <= 0 && !player.flip && !player.slamming && player.judgeT <= 0;
   const planted = settled && player.grounded && (!moving || player.blockHeld);
+  player._steered = moving;   // (allies too: only the hero has a wish of his own, player.wishX)
   stepCalm(dt);
   const POSE = footwork();
 
@@ -438,7 +439,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   // the body behind a cut (anim/swing-body.js): the feet keep the stance's shape under it, and the hips sink and reach
   const SB = withCast(swingBody(dt, FORM_OF[G.stance] || 'niman', GS.w)), hold = planted ? 1 : SB.keep;
   player._crouch = dr(player._crouch || 0, (hold && !planted ? POSE.crouch * hold : planted ? POSE.crouch * lerp(1, WK && WK.crouch != null ? WK.crouch : 1, gwm) - sink * (1 - 0.5 * gwm) : 0) - coverCrouch(), 10);
-  const runsOn = player.flip ? runningOn() : 1;   // (a dash he runs on out of ends at the height he runs at: anim/dash-feet.js)
+  const runsOn = player.flip ? runningOn() : 1; player._runsOn = player.flip ? runsOn : 0;   // (a dash he runs on out of ends at the height he runs at: anim/dash-feet.js)
   R.hips.position.y = DIM.hipY + (player._crouch - (player._swingDrop || 0) - SB.sink - land*JUMPS.land.drop) * LEG_SCALE - (player._agiDrop || 0)   // (a slide or a kneel folds the legs under him: its drop is the body's own)
                       + (player.grounded ? lerp(0.05, gaitHipOffset(GS, gait), runsOn) : 0.05);
   // a foot standing lower than the body (off a step, one foot down from a crate) needs the hips to come down to it

@@ -171,7 +171,7 @@ function slideOn(F){
   s.on.forEach((on, i) => { if (on && !F.feet[i].step){ F.feet[i].at.x += dx; F.feet[i].at.z += dz; } });
   s.x = g.x; s.z = g.z; F.idle = 0;
   if (sp < DASH_FEET.skid.grip) s.on = [false, false];
-  if (player.atkT > 0 || sp < 0.8 || Math.hypot(player.moveVel.x, player.moveVel.z) > DASH_FEET.go) F.slide = null;
+  if (player.atkT > 0 || sp < 0.8 || player._steered && Math.hypot(player.moveVel.x, player.moveVel.z) > DASH_FEET.go) F.slide = null;
 }
 export const restingOut = () => !!(player._footing && player._footing.slide && player.grounded && !player.flip);
 /* a foot in the air put straight down, where it is */

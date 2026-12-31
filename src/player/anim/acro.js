@@ -92,7 +92,7 @@ export function acroJoin(old, fl){
 /* ---------------- the legs ---------------- */
 /* WHAT THE KEYS SAY OF THE BOOTS, for the layer that keeps them on the floor (anim/dash-feet.js), worked out once: `up` and `down`, when each
    leaves the floor and when it is back on it for good (on the move's clock; 1 and 0 for one that never leaves it), `at` where it is by the
-   body then (its own x and z), `post` which he stands on in the middle of a turn */
+   body then (its own x and z), `post` which he stands on in the middle of a turn, `low` rolled along the floor */
 const _b = new THREE.Vector3(), _bq = new THREE.Quaternion();
 function bootPlan(M){
   if (M.plan) return M.plan;
@@ -108,11 +108,13 @@ function bootPlan(M){
       high[i].push(oy + _b.y - BOOT); where[i].push([ox + _b.x, oz + _b.z]); low = Math.min(low, oy + _b.y - BOOT);
     }
     let down = low * g('foot');
-    if (g('hug') > 0.01){ let l = low; for (const [y, r] of [[1.84, 0.12], [1.5, 0.2], [1.22, 0.17]]) l = Math.min(l, oy + by(0, y, 0).y - r); down += l * g('hug'); }
+    if (g('hug') > 0.01){   // (rolled along the floor: his head, shoulders and hips, curled as he is)
+      let l = low; const a = g('lean'); for (const [y, r] of [[0.62, 0.12], [0.3, 0.17], [0.17, 0.2], [-0.1, 0.17]]) l = Math.min(l, oy + by(0, 1.335 + (y > 0 ? y * Math.cos(a) : y), y > 0 ? y * Math.sin(a) : 0).y - r); down += (l - down) * g('hug');
+    }
     for (const i of [0, 1]) high[i][n] -= down;
   }
   // (before the first key he still stands as he stood; and a boot up on its toes is on the floor)
-  const up = [1, 1], down = [0, 0], H = 0.17, from = Math.ceil(M.legs[0].u * N);
+  const up = [1, 1], down = [0, 0], H = M.ch.hug ? 0.08 : 0.17, from = Math.ceil(M.legs[0].u * N);
   for (const i of [0, 1]){
     for (let n = from; n <= N; n++) if (high[i][n] > H){ up[i] = n === from ? 0 : n / N; break; }
     for (let n = N; n >= from; n--) if (high[i][n] > H){ down[i] = Math.min(1, (n + 1) / N); break; }
@@ -120,7 +122,7 @@ function bootPlan(M){
   const last = c => M.ch[c] ? M.ch[c].y[M.ch[c].y.length - 1] : 0, most = c => M.ch[c] ? Math.max(...M.ch[c].y.map(Math.abs)) : 0;
   const land = [0, 1].map(i => where[i][Math.round(N * (down[i] || 0.72))]), mid = Math.round(N * 0.45);
   const mids = [0, 1].map(i => where[i][Math.round(N * 0.42)]);
-  return (M.plan = { up, down, at: land, mid: mids, post: high[0][mid] < high[1][mid] ? 0 : 1, spin: last('spin'), lift: most('lift'), tumble: most('somer') + most('roll') + most('hug') > 0.5 });
+  return (M.plan = { up, down, at: land, mid: mids, post: high[0][mid] < high[1][mid] ? 0 : 1, spin: last('spin'), lift: most('lift'), tumble: most('somer') + most('roll') + most('hug') > 0.5, low: !!M.ch.hug });
 }
 
 const _L = [0, 0, 0, 0, 0, 0];
@@ -271,7 +273,7 @@ export function acroBody(dt, vis, R, fl, p, lowest){
     vis.updateWorldMatrix(true, true);
     const y0 = player.group.position.y;
     let low = Infinity; for (const L of [R.legL, R.legR]) low = Math.min(low, L.ank.getWorldPosition(_j).y - y0 - BOOT);
-    if (player.flip === fl) low += give();
+    if (player.flip === fl) low = (low + give()) * (fell ? 1 : 1 - (player._runsOn || 0));   // (running on out of it he rides as high as he runs, however low its last keys squat: anim/dash-feet.js has the boots)
     if (fell && fl._fall) low = touch(dt, fl._fall, low, R.hips.getWorldPosition(_j).y - y0 + give());
     vis.position.y -= low * foot;
   }

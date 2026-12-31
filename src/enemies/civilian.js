@@ -65,6 +65,14 @@ export const CIV_LOOKS = {
     { own: 'dov', c: { armor: 0xdccfae, armor2: 0x7a5a40, suit: 0xa89070, trim: 0x6a5238, leather: 0x4a3626, boot: 0x3a2a1e }, face: { skin: SKIN[1], hair: HAIR[2], style: 'crop' } },   // (one of the nine, data/the-nine.js)
     { own: 'tavi', c: { armor: 0xd8ccb0, armor2: 0x9a7f5e, suit: 0xb39d78, trim: 0x6a5238, leather: 0x4a3626, boot: 0x3a2a1e }, face: { skin: 0x8a5536, hair: 0x140e0a, style: 'buzz' } },   // (own: nobody's by chance, asked for by name. data/side-quests.js, data/cast.js)
   ] },
+  // Vexis's people in the Citadel, out of bed (data/empty-chair.js)
+  pledged: { scale: 0.88, head: 1.08, looks: [
+    { late: true, robe: true, c: { armor: 0x4a4652, armor2: 0x2c2a34, suit: 0x5c5666, trim: 0x8a2c30, leather: 0x2a2428, boot: 0x1e1a20, cloth: 0x3c3844 }, face: { skin: SKIN[2], hair: HAIR[0], style: 'crop' } },
+    { late: true, robe: true, hood: true, c: { armor: 0x54505c, armor2: 0x34303c, suit: 0x625c6c, trim: 0x8a2c30, leather: 0x2a2428, boot: 0x1e1a20, cloth: 0x403c48 }, face: { skin: SKIN[5], hair: HAIR[1], style: 'buzz' } },
+    { late: true, robe: true, c: { armor: 0x46444e, armor2: 0x5a3a40, suit: 0x565260, trim: 0x9a8a78, leather: 0x2a2428, boot: 0x1e1a20, cloth: 0x3a3640 }, face: { skin: SKIN[0], hair: HAIR[3], style: 'braid', fem: true } },
+    { late: true, robe: true, c: { armor: 0x5a5660, armor2: 0x2c2a34, suit: 0x4c4856, trim: 0x8a2c30, leather: 0x2a2428, boot: 0x1e1a20, cloth: 0x44404c }, face: { skin: SKIN[4], hair: HAIR[0], style: 'bun', fem: true } },
+    { late: true, robe: true, hood: true, c: { armor: 0x4c4a56, armor2: 0x5a3a40, suit: 0x5a5664, trim: 0x9a8a78, leather: 0x2a2428, boot: 0x1e1a20, cloth: 0x3e3a46 }, face: { skin: SKIN[6], hair: HAIR[0], style: 'buzz', fem: true } },
+  ] },
   // the people of a desert trade town, seen only from a way off (world/folk.js): a raker of salt, a porter under a load of it, a trader, an elder
   townsfolk: { scale: 0.86, head: 1.08, far: true, looks: [
     { hood: true, c: { armor: 0xd8c4a4, armor2: 0xb4503a, suit: 0x9a7a62, trim: 0x74452c, leather: 0x4a3024, boot: 0x3a2a22, cloth: 0xb4503a }, face: { skin: SKIN[4], hair: HAIR[0], style: 'buzz' } },

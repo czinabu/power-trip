@@ -134,6 +134,7 @@ export const HAND_WORDS = {
   lowerblade: { jedi: 'LOWER YOUR BLADE' }, pushwith: { jedi: 'PUSH WITH THEM' },   // (the Keeper: data/keeper.js)
   takethree: { jedi: 'TAKE THEM WITH YOU' }, hidethree: { jedi: 'HIDE THEM HERE' }, takecups: { jedi: 'TAKE THE CUPS' }, takeshoes: { jedi: 'TAKE THE SHOES' }, hushthem: { jedi: 'GET THEM BACK IN' }, hermask: { jedi: 'PUT ON HER MASK' }, bynames: { jedi: 'CALL THEIR NAMES' }, throughbars: { jedi: 'SPEAK THROUGH THE BARS' }, weakenlock: { jedi: 'WEAKEN THE LOCK' }, holdcrane: { jedi: 'HOLD IT UP' }, fillcup: { jedi: 'FILL A CUP' }, givecup: { jedi: 'GIVE IT TO HIM' }, sitwith: { jedi: 'SIT DOWN' }, forcedoor: { jedi: 'OPEN THE DOOR' }, lookwall: { jedi: 'LOOK AT THE WALL' }, countmarks: { jedi: 'COUNT THEM' },   // (the Empire's Count: data/empires-count.js)
   drawmarks: { jedi: 'DRAW THEM' },   // (Twenty-Seven Nights: data/twenty-seven.js)
+  lookchains: { jedi: 'LOOK AT THEM' }, lookfloor: { jedi: 'LOOK' }, wakethem: { jedi: 'WAKE THEM' }, pulloff: { jedi: 'PULL THEM OFF IT' },   // (The Empty Chair: data/empty-chair.js)
   saynow: { jedi: 'NOW' }, tearplate: { jedi: 'TEAR UP A PLATE' }, bladeout: { jedi: 'PUT YOUR BLADE OUT' },   // (The Middle of the Road: data/middle-road.js)
   sinkstone: { jedi: 'SINK THE STONE' }, pullship: { jedi: 'PULL' }, holdstill: { jedi: 'HOLD STILL' },   // (The Black Ships: data/black-ships.js)
   stonehelp: { jedi: 'LIFT SOME OF IT' }, nodnow: { jedi: 'NOD' }, nomarks: { jedi: 'STOP RUA' },   // (Whoever Stays: data/whoever-stays.js)

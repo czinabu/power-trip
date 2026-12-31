@@ -25,6 +25,18 @@ const lay = (J, x, y, z, s) => { J.rotation.x = to(J.rotation.x, x, s); J.rotati
 
 const _at = new THREE.Vector3(), _eye = new THREE.Vector3(), _p = new THREE.Vector3(), _pole = new THREE.Vector3(), _qs = new THREE.Quaternion(), _qe = new THREE.Quaternion();
 
+// the hips and legs of it, on any rig, s of the way down
+function kneelLegs(R, vis, s){
+  R.hips.position.y = to(R.hips.position.y, HIP + 0.06, s); R.hips.position.x *= 1 - s; R.hips.position.z *= 1 - s;
+  lay(R.hips, 0, 0, 0, s); lay(vis, vis.rotation.x * (1 - s), vis.rotation.y, vis.rotation.z * (1 - s), 1);
+  lay(R.legL.hip, FRONT[0], 0, FRONT[2], s); lay(R.legL.knee, FRONT[1], 0, 0, s); lay(R.legL.ank, FRONT[3], 0, 0, s);
+  lay(R.legR.hip, -TIP, 0, 0.1, s); lay(R.legR.knee, BACK + TIP, 0, 0, s); lay(R.legR.ank, -0.55, 0, 0, s);
+}
+// somebody else on one knee (a figure's `lay`: game/cast.js), beaten: leaning on it, the head low
+export function kneelRig(R, vis, k, low = 0.3){
+  const s = smooth(k); if (s <= 0) return; kneelLegs(R, vis, s); lay(R.torso, KNEEL.lean + low, 0, 0, s); lay(R.chest, 0.05, 0, 0, s);
+  lay(R.armL.sh, -0.62, -0.1, 0.02, s); lay(R.armL.el, -0.62, 0, 0, s); lay(R.armL.wr, 0.25, 0, 0, s); lay(R.armR.sh, -0.35, 0.05, -0.1, s); lay(R.armR.el, -0.4, 0, 0, s); lay(R.armR.wr, 0.1, 0, 0, s);
+}
 export const kneeling = () => player._kneel || 0;
 export function kneelPose(dt, vis, R){
   const Q = player.kneel, still = G.cutscene || player.grounded && Math.hypot(player.moveVel.x, player.moveVel.z) < 0.6 && !(player.atkT > 0) && !player.firing && !player.blockHeld;
@@ -34,10 +46,7 @@ export function kneelPose(dt, vis, R){
   const h = player._kneelHand = to(player._kneelHand || 0, want && player.kneel.reach ? 1 : 0, Math.min(1, dt * KNEEL.reach));
   if (k <= 0) return;
   const s = smooth(k), free = !isGunner() || player.weapon === 'fists' || player.weapon === 'darksaber' || player.bare;
-  R.hips.position.y = to(R.hips.position.y, HIP + 0.06, s); R.hips.position.x *= 1 - s; R.hips.position.z *= 1 - s;
-  lay(R.hips, 0, 0, 0, s); lay(vis, vis.rotation.x * (1 - s), vis.rotation.y, vis.rotation.z * (1 - s), 1);
-  lay(R.legL.hip, FRONT[0], 0, FRONT[2], s); lay(R.legL.knee, FRONT[1], 0, 0, s); lay(R.legL.ank, FRONT[3], 0, 0, s);
-  lay(R.legR.hip, -TIP, 0, 0.1, s); lay(R.legR.knee, BACK + TIP, 0, 0, s); lay(R.legR.ank, -0.55, 0, 0, s);
+  kneelLegs(R, vis, s);
   const over = player._kneelLean = to(player._kneelLean || 0, want && player.kneel.lean || 0, Math.min(1, dt * 3)); lay(R.torso, KNEEL.lean + 0.1 * h + over, 0, 0, s); lay(R.chest, 0.05, 0, 0, s); R.head.rotation.x = to(R.head.rotation.x, 0.16, s);
   // one forearm on the knee; the other hand hanging, or held out
   lay(R.armL.sh, -0.62, -0.1, 0.02, s); lay(R.armL.el, -0.62, 0, 0, s); lay(R.armL.wr, 0.25, 0, 0, s);

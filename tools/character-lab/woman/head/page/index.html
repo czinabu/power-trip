@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Her face and hair, live</title><meta name="claude:search" content="The woman player character's own face, three hairstyles, skin and hair colours, moods and speech, live in the browser"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light}html,body{margin:0;height:100%;overflow:hidden;background:#6d737c;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#16191d}canvas{position:fixed;inset:0;display:block;cursor:grab}canvas:active{cursor:grabbing}
+header,#side,#bar,#line,#wait{z-index:1;position:fixed}
+header{left:24px;top:20px;max-width:19rem;pointer-events:none;color:#fff}h1{font-size:19px;line-height:1.25;margin:0 0 6px;font-weight:650}header p{margin:0}
+#side{right:20px;top:20px;display:grid;gap:14px;width:192px;padding:14px;border-radius:10px;background:#e9ebeeee}#side h2{font-size:13px;margin:0 0 6px;font-weight:650}.dots{display:flex;flex-wrap:wrap;gap:7px}
+.dot{box-sizing:border-box;width:26px;height:26px;padding:0;border-radius:50%;border:2px solid #fff;background:var(--c);box-shadow:0 0 0 1px #16191d55;cursor:pointer}.dot[aria-pressed=true]{box-shadow:0 0 0 3px #16191d}
+#bar{left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:8px 18px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 24px)}#bar>div{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#bar button{font:inherit;font-weight:600;padding:8px 13px;border-radius:8px;border:1px solid #16191d55;background:#e9ebeeee;color:#16191d;cursor:pointer}#bar button:hover{background:#fff}#bar button[aria-pressed=true]{background:#16191d;color:#fff;border-color:#16191d}button:focus-visible{outline:3px solid #1c5fd6;outline-offset:2px}
+#line{left:50%;bottom:150px;transform:translateX(-50%);color:#fff;font-size:20px;font-weight:600;text-shadow:0 1px 3px #000a;pointer-events:none;text-align:center;width:max-content;max-width:90vw}
+#wait{left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;padding:14px 18px;border-radius:8px;max-width:26rem}#wait[hidden]{display:none}
+@media (max-width:700px){header{left:14px;top:12px;right:14px}header p{display:none}#side{left:10px;right:10px;top:46px;width:auto;gap:8px;padding:8px 10px}#side h2{display:none}.dots{gap:7px}.dot{width:24px;height:24px}#bar{bottom:10px;gap:6px}#bar button{padding:7px 10px;font-size:14px}#line{bottom:215px}}
+</style></head><body>
+<header><h1>Her face and hair, live</h1><p>Drawn and moved by the game's own code. Drag to turn her, scroll to come closer.</p></header>
+<div id="side"><section><h2>Skin</h2><div class="dots" id="skin"></div></section><section><h2>Hair colour</h2><div class="dots" id="tone"></div></section><section><h2>Eyes</h2><div class="dots" id="eyes"></div></section></div>
+<div id="line" role="status"></div>
+<div id="bar"><div><button data-hair="tied" aria-pressed="true">Tied back</button><button data-hair="bob" aria-pressed="false">Bob</button><button data-hair="curls" aria-pressed="false">Curls</button></div>
+<div><button data-mood="calm" aria-pressed="true">Calm</button><button data-mood="warm" aria-pressed="false">Warm</button><button data-mood="angry" aria-pressed="false">Angry</button><button data-mood="sad" aria-pressed="false">Sad</button><button data-mood="afraid" aria-pressed="false">Afraid</button><button id="talk">Talk</button></div>
+<div><button data-move="idle" aria-pressed="true">Stand</button><button data-move="walk" aria-pressed="false">Walk</button><button data-move="run" aria-pressed="false">Run</button></div>
+<div><button id="face">Face</button><button id="whole">Whole</button></div></div>
+<div id="wait">Getting her ready…</div>
+<script type="module" src="./page.js"></script></body></html>

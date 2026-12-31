@@ -222,6 +222,36 @@ puts the moves on her (`<takes>`: `run.json` and `djemso.json` from `record.mjs`
 - What a move was recorded from has wide shoulders. On hers the upper arms hang 6 degrees further out and the forearms 3 further in (`apart` in `rig_c.py`), or they brush her hips.
 - His lines, planes and axes set by hand (`rig_c.py`) are carried over to her by the net, so a change of his has to be followed by `jointed.py` again.
 
+## Her face and hair (`woman/head/`)
+
+Her own face on her own head, in the look of the game's heroes: eyes, brows, lashes, teeth, tongue and three hairstyles (tied back, bob, natural curls). Nothing of it is in the
+game. `woman/head/make.sh <work folder>` makes it from the start in under a minute, once her light body lies there; its first lines say what else it needs. `make.sh <work folder> stage
+<game>` opens the stage, the game's own page with her in it, and `make.sh <work folder> shots hair` (`tones`, `moods`, `beside`, `film`) takes the pictures. Stop the stage with the two
+numbers it leaves in `vite.pid` and `stage.pid`.
+
+| File | What |
+|---|---|
+| `cut.py`, `loops.py`, `light_head.py` | Her head out of the full and the light body; which of it lies inside mouth, nose and lids; the layout of the face's picture |
+| `own.py` | Her face: every change to the free model's face, as smooth pushes, and the measures they go for |
+| `joints.py` | The joints of the heroes' faces, by the same names, at their places on her, and how much of each every spot takes |
+| `ao.py`, `paint.py`, `folds.py` | One picture for all skin tones (light and dark, blood, hair) and one for the lines a smile, a frown and raised brows draw |
+| `eyes.py`, `hairs.py`, `jaw.py`, `teeth.py` | Eyes; brows and lashes hair by hair; teeth and gums out of Blender Studio's free jaw, and a tongue |
+| `hairkit.py`, `tied.py`, `bob.py`, `curls.py`, `curlpic.py` | The hairline and the locks hair is built of; the three styles; the picture of small coils |
+| `figure.py`, `pack.py`, `glb.py` | All of it on the light body, with joints down the tail, in one file for the stage |
+| `stage.js`, `serve.mjs`, `shots/`, `sheets.py` | The stage in the game's own materials, ink and light; the page kept open; the lists of pictures; the sheets |
+| `page/` | The live page: she is turned round, recoloured and made to talk in the browser, with none of the game's models. `vite.config.mjs` builds it, `pack.py` packs `figure.json` for it, `puppet.js` stands in for the hero |
+
+What to know before changing her head:
+
+- Her face is moved by the game. `stage.js` lets the game act on a hero nobody sees and puts her joints where his are (`wear`, `TUNE`), so new moods and lines reach her by themselves.
+- Joints and ink are laid by her measures before the lower half of her face was shortened (`own(P, False)`). A change of the mouth's height goes into `short` or it has to be made in `joints.py` too.
+- After any change to her mouth look at it open (`shots moods`: laughing, "oh"). Once the lips had been closed for good, the upper lip was taken for the lower one, and she talked with her mouth shut.
+- Her upper teeth reach down to the line where the lips meet (`teeth.py`). 2 mm higher, only the points of the side ones showed, like fangs.
+- Skin under her clothes is drawn only next to skin that shows (`under` in `figure.py`). Along the seam of waistband and shorts it came through at the crease of a raised leg.
+- Her lips and lids are cut by the net's own borders (`loops.py`), never by height: the two lips lie on one line.
+- The hull of ink must be 0 wide only where nothing is drawn twice: on a sheet of hair, seen from both sides, a hull without width leaves black specks (`hairInk`).
+- Hair in motion: only the tail swings, as one weight on a string whose links take its swing one after the other. A chain of springs crumpled and then whipped itself up.
+
 ## Where the bodies come from
 
 - **MakeHuman** base mesh and morph targets: CC0 since 2020. `targets.npz` from the PyPI package `makehuman` 1.3.2, `base.npz` from

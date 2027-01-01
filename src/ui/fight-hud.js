@@ -1,14 +1,14 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 /* WHAT YOU READ IN A FIGHT IN SPACE (flight/fight.js), on top of what flying shows (ui/flight-hud.js): your shield and hull as two arcs
-   under the crosshair, the guns' heat as one over it, a mark on each enemy (the one you are after wears its health and its distance),
-   the ring to shoot at, an arrow round the crosshair for those out of view, and where a hit came from. */
+   over the crosshair, the guns' heat as one close round it, a mark on each enemy (the one you are after wears its health and its distance),
+   the ring to shoot at, an arrow by the crosshair for those out of view or behind your ship, and where a hit came from. */
 
 import './flight-hud.js';
 
 const host = document.getElementById('flight'), ring = host.querySelector('.fl-ring'), svg = ring.querySelector('svg'), NS = 'http://www.w3.org/2000/svg';
 const pt = (r, d) => [100 + r * Math.cos(d * Math.PI / 180), 100 + r * Math.sin(d * Math.PI / 180)].map(v => v.toFixed(1)).join(' '), arc = (r, a, b) => 'M' + pt(r, a) + ' A' + r + ' ' + r + ' 0 0 ' + (b > a ? 1 : 0) + ' ' + pt(r, b);
 const path = (cls, d) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('class', 'fi ' + cls); p.setAttribute('d', d); p.setAttribute('pathLength', '100'); svg.appendChild(p); return p; };
-const SH = arc(74, 130, 50), HU = arc(82, 130, 50), HE = arc(30, 225, 315);
+const SH = arc(74, 241, 299), HU = arc(82, 241, 299), HE = arc(30, 225, 315);
 path('bk', SH); path('bk', HU); const sh = path('fi-sh', SH), hu = path('fi-hu', HU), he = path('fi-he', HE);
 const el = document.createElement('div'); el.className = 'fi-all'; el.innerHTML = '<div class="fi-edge"></div><div class="fi-left"></div><div class="fi-line"></div><div class="fi-lead"></div>'; host.appendChild(el);
 const $ = (c) => el.querySelector('.' + c), edge = $('fi-edge'), left = $('fi-left'), line = $('fi-line'), lead = $('fi-lead');

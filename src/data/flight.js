@@ -24,11 +24,11 @@ export const FLY = {
 // each hero's ship: how she handles, how far behind her the camera sits, and how wide she is to a rock.
 // Her weight: nose (how hard it can be pushed round, deg/s²), roll (deg/s, deg/s²), spool (s until the drive gives its full push), retro (the brakes, as a share of the drive), side (the side thrusters' push)
 export const HULLS = {
-  jedi:    { spd: 1.02, acc: 1.12, turn: 1.32, best: 0.45, loss: 0.3,  grip: [5, 1.8],    keep: 0.88, nose: 310, roll: [230, 1200], spool: 0.22, retro: 0.6, side: 110, cell: 1.15, cam: [0, 7.5, 27], r: 9 },
-  mando:   { spd: 1.08, acc: 1.0,  turn: 0.95, best: 0.5,  loss: 0.32, grip: [2.0, 0.5],  keep: 0.92, nose: 140, roll: [140, 450],  spool: 0.4,  retro: 0.6, side: 82,  cell: 1.0,  cam: [0, 9.5, 36], r: 12 },
+  jedi:    { spd: 1.02, acc: 1.12, turn: 1.32, best: 0.45, loss: 0.3,  grip: [5, 1.8],    keep: 0.88, nose: 310, roll: [230, 1200], spool: 0.22, retro: 0.6, side: 110, cell: 1.15, cam: [0, 9.4, 27], r: 9 },
+  mando:   { spd: 1.08, acc: 1.0,  turn: 0.95, best: 0.5,  loss: 0.32, grip: [2.0, 0.5],  keep: 0.92, nose: 140, roll: [140, 450],  spool: 0.4,  retro: 0.6, side: 82,  cell: 1.0,  cam: [0, 11, 36], r: 12 },
   trooper: { spd: 1,    acc: 1,    turn: 1,    best: 0.5,  loss: 0.3,  grip: [2.5, 0.7],  keep: 0.9,  nose: 180, roll: [180, 700],  spool: 0.3,  retro: 0.6, side: 95,  cell: 1,    cam: [0, 8.5, 31], r: 11 },
 };
-export const VIEW = { fov: 60, speed: [-3, 7, 7], reach: 34, sway: [0.14, 0.2], lean: [0.2, 0.3, 0.42] };   // field of view: at a stop, at top speed, on top of that in a boost
+export const VIEW = { fov: 60, speed: [-3, 7, 7], reach: 34, sway: [0.14, 0.2], lean: [0.2, 0.3, 0.42], dip: 0.03 };   // field of view: at a stop, at top speed, on top of that in a boost · dip: how far the nose may get below where the camera looks (radians), or the crosshair would sink into the ship
 
 // the hyperdrive
 export const JUMP = {

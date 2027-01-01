@@ -10,7 +10,7 @@ import { nice } from './hub-cards.js';
 
 const el = document.createElement('div'); el.id = 'flight'; el.hidden = true;
 const arc = (r, a, b) => { const p = (d) => [100 + r * Math.cos(d * Math.PI / 180), 100 + r * Math.sin(d * Math.PI / 180)].map(v => v.toFixed(1)).join(' '); return 'M' + p(a) + ' A' + r + ' ' + r + ' 0 0 ' + (b > a ? 1 : 0) + ' ' + p(b); };
-const L = arc(74, 140, 220), R = arc(74, 40, -40);
+const L = arc(74, 160, 232), R = arc(74, 20, -52);   // (nothing under the crosshair: that is where the ship is)
 el.innerHTML = '<div class="fl-course"><i></i><b></b></div><div class="fl-arrow"><i></i><b></b></div>' +
   '<div class="fl-ring"><svg viewBox="0 0 200 200" aria-hidden="true"><path class="bk" d="' + L + '"/><path class="bk" d="' + R + '"/><path class="fl-sp" pathLength="100" d="' + L + '"/><path class="fl-bo" pathLength="100" d="' + R + '"/>' +
     '<path class="fl-x" d="M100 86v8M100 106v8M86 100h8M106 100h8"/><circle class="fl-st" cx="100" cy="100" r="3.2"/></svg><span class="fl-v"></span></div>' +
@@ -39,14 +39,14 @@ function sayLine(s){
   const dev = pad.active ? pad.family : 'keys';
   put('say', s ? (s.key || '') + s.t + dev : '', () => { E.say.innerHTML = s ? (s.key ? cap(s.key, s.pad) : '') + '<span></span>' : ''; if (s) E.say.lastChild.textContent = s.t; E.say.classList.toggle('on', !!s); });
 }
-/* H: { nose: {x, y} (px), stick, speed 0..1.8, ms, boost 0..1, spent, course: null | { x, y, on (in view), ang, name, col, ready, near 0..1 }, say: null | { key, pad, t }, quiet (nothing but the flash, and `say` if there is one), keys (show them all), fight (the keys a fight needs, flight/fight.js) } */
+/* H: { nose: {x, y} (px), stick, speed 0..1.8, ms, boost 0..1, spent, course: null | { x, y, on (in view), ang, name, col, ready, near 0..1 }, say: null | { key, pad, t }, quiet (nothing but the flash, and `say` if there is one), keys (show them all), corner (her wing is where the keys are: put them away), fight (the keys a fight needs, flight/fight.js) } */
 export function drawHud(H){
   put('quiet', !!H.quiet, v => el.classList.toggle('quiet', v)); put('only', !!(H.quiet && H.say), v => el.classList.toggle('only', v)); if (H.quiet){ if (H.say) sayLine(H.say); return; }
-  E.ring.style.transform = 'translate(' + H.nose.x.toFixed(1) + 'px,' + H.nose.y.toFixed(1) + 'px)';
+  E.ring.style.transform = 'translate(' + H.nose.x.toFixed(1) + 'px,' + H.nose.y.toFixed(1) + 'px) scale(' + Math.max(0.7, Math.min(1.4, innerHeight / 900)).toFixed(3) + ')';
   put('sp', Math.round(Math.min(1, H.speed / 1.8) * 100), v => { E.sp.style.strokeDasharray = v + ' 200'; });
   put('bo', Math.round(H.boost * 100), v => { E.bo.style.strokeDasharray = v + ' 200'; });
   put('spent', H.spent, v => E.bo.classList.toggle('out', v));
-  put('st', (100 + H.stick.x * 46).toFixed(1) + ' ' + (100 + H.stick.y * 46).toFixed(1), v => { const [x, y] = v.split(' '); E.st.setAttribute('cx', x); E.st.setAttribute('cy', y); });
+  put('st', (100 + H.stick.x * 32).toFixed(1) + ' ' + (100 + H.stick.y * 32).toFixed(1), v => { const [x, y] = v.split(' '); E.st.setAttribute('cx', x); E.st.setAttribute('cy', y); });
   put('v', Math.round(H.ms), v => { E.v.textContent = v; });
   const C = H.course, seen = C && C.on, off = C && !C.on;
   put('seen', !!seen, v => E.course.classList.toggle('on', v)); put('off', !!off, v => E.arrow.classList.toggle('on', v));
@@ -56,6 +56,7 @@ export function drawHud(H){
     if (seen) E.course.style.transform = 'translate(' + C.x.toFixed(1) + 'px,' + C.y.toFixed(1) + 'px)';
     else { E.arrow.style.transform = 'translate(' + C.x.toFixed(1) + 'px,' + C.y.toFixed(1) + 'px)'; E.arrow.firstChild.style.transform = 'rotate(' + C.ang.toFixed(2) + 'rad)'; }
   } else put('ready', false, () => { E.course.classList.remove('set'); E.ring.classList.remove('set'); });
+  put('clear', !!H.corner, v => { E.keys.style.visibility = v ? 'hidden' : ''; });
   sayLine(H.say); const dev = pad.active ? pad.family : 'keys';
   put('keys', (H.keys ? 'all' : 'few') + dev + !!H.fight, () => { E.keys.innerHTML = (H.fight ? FIGHT_KEYS : KEYS).slice(H.keys ? 0 : 6).map(([k, p, t]) => '<span>' + cap(k, p) + t + '</span>').join(''); });
 }

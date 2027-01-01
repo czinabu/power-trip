@@ -135,6 +135,7 @@ import { CELLS_KIND, CRANE_KIND, DOOR_KIND, bindVaelsNight, updateVaelsNight, cl
 import { ROADFIRE_KIND, ROADLAMP_KIND, ROADFIELD_KIND, bindRoad, updateRoad, clearRoad, skipRoad, roadSpot } from './middle-road.js';
 import { CROSSED_KINDS, bindCrossed, updateCrossed, clearCrossed, skipCrossed, crossedSpot } from './crossed.js';
 import './spearhead-six.js';
+import './chains-six.js';
 import { JEDHASTEPS_KIND, JEDHAWINDOW_KIND, bindJedhaSix, updateJedhaSix, clearJedhaSix, skipJedhaSix, jedhaSixSpot } from './jedha-six.js';
 import { DOORROAD_KIND, DOORFIRE_KIND, bindDoorSix, updateDoorSix, clearDoorSix, skipDoorSix, doorSixSpot } from './door-six.js';
 import { LASTLAMP_KIND, bindLastLamp, updateLastLamp, clearLastLamp, skipLastLamp, lastLampSpot } from './last-lamp.js';
@@ -2004,7 +2005,7 @@ function nextSpot(o){
     case 'roadfire': case 'roadlamp': case 'roadfield': return roadSpot();
     case 'chairhall': case 'chairwake': return chairSpot();
     case 'doorroad': case 'doorfire': return doorSixSpot(o);
-    case 'spearlist': case 'spearblade': return crossedSpot(o);
+    case 'spearlist': case 'spearblade': case 'chainsfreed': case 'chainscounted': return crossedSpot(o);
     case 'jedhasteps': case 'jedhawindow': return jedhaSixSpot(o);
     case 'lastlamp': return lastLampSpot();
     case 'shipsroad': case 'shipsgate': case 'shipsfall': return shipsSpot();

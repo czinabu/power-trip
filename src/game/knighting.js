@@ -46,13 +46,13 @@ import { floater } from '../fx/floaters.js';
 import { S as SFX, sfx } from '../audio/sfx.js';
 import { event } from '../audio/events.js';
 import { VAEL_FIGHTS, ILSA_FIGHTS } from '../data/campaign-jedi.js';
-import { TRIALS, LEAVE, VAEL_AT, LAMPS_OUT, KNIGHTING } from '../data/knighting.js';
+import { TRIALS, WALL, LEAVE, VAEL_AT, LAMPS_OUT, KNIGHTING } from '../data/knighting.js';
 
 let API = { mark: (m) => m, unmark(){}, kick: () => '', color: () => 0xffffff };
 export function bindKnighting(api){ API = { ...API, ...api }; }
 const VAEL = VAEL_FIGHTS.name, ILSA = ILSA_FIGHTS.name, TAG = 'trial', SCENE = 'knighting', WORK = 'trial-stone';
 const FRESH = () => ({ on: false, id: '', st: '', t: 0, n: 0, all: 0, vael: null, her: null, hers: null, went: false, out: null, want: 0, dark: 0, mood: false,
-  R: { rem: [], mesh: [] }, stones: [], held: -1, up: 0, go: null, cuts: 0, seen: 0, landed: false, stood: null, stirred: false, wait: 0, tellT: 0, mark: null });
+  R: { rem: [], mesh: [] }, stones: [], wall: null, held: -1, up: 0, go: null, cuts: 0, seen: 0, landed: false, stood: null, stirred: false, wait: 0, tellT: 0, mark: null });
 let K = FRESH();
 export const knightingState = () => K;   // (tests)
 const flat = (p, q) => Math.hypot(p.x - q.x, p.z - q.z), step = (st) => { K.st = st; K.t = 0; };
@@ -94,7 +94,7 @@ export const TRIAL_KIND = {
     const D = TRIALS[K.id], live = K.st !== 'open' && K.st !== 'close'; K.t += dt; if (live) K.all += dt;
     const done = RUN[K.id](D, dt);
     setObjectiveHud({ kicker: API.kick(), title: o.title, status: live ? D.how + ' · ' + K.n + ' / ' + need(D) + (K.id === 'still' && ready() ? '' : ' · ' + inputKeys(D.key, 'jedi')) : null, frac: live ? K.n / need(D) : null });
-    if (K.st === 'close' && (K.t > 0.6 && !commsBusy() || K.t > (K.id === 'still' ? 22 : 9))) return true;
+    if (K.st === 'close' && (K.t > 0.6 && !commsBusy() || K.t > (K.id === 'still' ? 22 : K.id === 'weight' ? 16 : 9))) return true;
     return done === true;
   },
 };
@@ -231,6 +231,7 @@ function dropDoor(){ const O = K.out; if (!O) return; scene.remove(O.g); O.g.tra
 /* ---------- once a frame, every screen (game/mission.js) ---------- */
 export function updateKnighting(dt, def, i, guest){
   if (!def || !def.objectives.some(o => o.kind === 'trial') || !(dt > 0)) return;
+  if (!K.wall) K.wall = hang();
   stepHer(dt, i); stepDoor(dt);
   // the lamps
   K.dark += clamp(K.want - K.dark, -dt * 0.9, dt * LAMPS_OUT.ease);
@@ -287,8 +288,8 @@ onTold('trials', (w) => {
 /* ---------- put away ---------- */
 export function skipTrial(kind){ if (kind !== 'trial') return false; dropComms(TAG); K.R.rem = []; K.want = 0; if (K.mark){ API.unmark(K.mark); K.mark = null; } light(K.vael, false, true); player.touch = null; return true; }
 export function clearKnighting(){
-  if (!K.on && !K.vael && !K.her && !K.hers) return;
-  drop(K.vael); drop(K.her); dropDoor(); dropStones(); for (const m of K.R.mesh){ scene.remove(m); m.traverse(o => { if (o.isMesh){ o.geometry.dispose(); o.material.dispose(); } }); }
+  if (!K.on && !K.vael && !K.her && !K.hers && !K.wall) return;
+  drop(K.vael); drop(K.her); dropDoor(); dropStones(); if (K.wall) bin(K.wall); for (const m of K.R.mesh){ scene.remove(m); m.traverse(o => { if (o.isMesh){ o.geometry.dispose(); o.material.dispose(); } }); }
   if (K.mood) setMood(null); if (K.reach) player.touch = null; dropComms(TAG); K = FRESH();
 }
 
@@ -301,6 +302,25 @@ function loneSaber(color, n){
   const add = (r, op) => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, 1.05, 4, 10).translate(0, 0.525, 0), new THREE.MeshBasicMaterial(op ? { color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false } : { color: 0xffffff, toneMapped: false })); g.add(m); return m; };
   const B = [add(0.017, 0), add(0.042, 0.5), add(0.085, 0.14)]; g.traverse(o => { o.userData.noBake = true; });
   g.userData.blade = (k) => { for (const m of B){ m.visible = k > 0.01; m.scale.y = Math.max(0.01, k); } }; g.userData.blade(0); return g;
+}
+// the friends' lightsabers, on their board in the dojo
+function hang(){
+  const g = new THREE.Group(), R = KNIGHTING.ring, W = WALL, wide = W.gap * 6 + 0.3, high = W.row * 2 + 0.3;
+  const put = (w, h, d, c, x, y, z, lit = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: lit, roughness: 0.85 })); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+  inkify(put(wide, high, 0.08, 0x5a3420, 0, 0, 0.1), 0.014); put(wide - 0.18, high - 0.18, 0.02, 0xe0c898, 0, 0, 0.05, 0.28);   // (lit a little of itself: there is no lamp by it)
+  for (let i = 0; i < R.places; i++){
+    const x = (2.5 - i % 6) * W.gap, y = (i < 6 ? 0.5 : -0.5) * W.row, n = R.filled.indexOf(i); put(0.05, 0.03, 0.14, 0x2a1810, x, y + 0.17, 0);
+    if (n >= 0){ const s = loneSaber(R.colors[n], n); s.scale.setScalar(W.size); s.position.set(x, y + 0.2, -0.05); g.add(s); }
+  }
+  g.position.set(...W.at); scene.add(g); return g;
+}
+// the cloth he carries them in: rolled up, and laid out flat
+function roll(flat){
+  const g = new THREE.Group(), cloth = new THREE.MeshStandardMaterial({ color: 0xa88a62, emissive: 0xa88a62, emissiveIntensity: 0.16, roughness: 0.95, side: THREE.DoubleSide }), tie = new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: 0.9 });
+  const add = (geo, m, x, y, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; g.add(q); return q; };
+  if (flat) inkify(add(new THREE.BoxGeometry(1.25, 0.02, 0.62), cloth, 0, 0.012, 0), 0.008);
+  else { inkify(add(new THREE.CylinderGeometry(0.13, 0.13, 0.78, 14), cloth, 0, 0, 0), 0.01); for (const y of [-0.22, 0.22]) add(new THREE.CylinderGeometry(0.137, 0.137, 0.04, 14), tie, 0, y, 0); }
+  g.traverse(o => { o.userData.noBake = true; }); return g;
 }
 const pool = (color) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), f = x.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, 'rgba(255,255,255,1)'); f.addColorStop(0.4, 'rgba(255,255,255,.35)'); f.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = f; x.fillRect(0, 0, 64, 64);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(3, 3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.y = 0.06; return m; };
@@ -324,14 +344,16 @@ export function knightFirst(){
 function halves({ meet, own } = {}){ const D = KNIGHTING.scene; return { ...D, beats: meet ? [...D.meet, ...(own ? D.own : [])] : D.beats.flatMap(b => b.friends && own ? [b, D.new] : [b]) }; }
 
 sceneBook(SCENE, (arg, S) => {
-  const C = KNIGHTING, Q = C.ring, A = C.at, glow = C.face, twelve = [], at = (x, y, z) => S.at(x, y, z, new THREE.Vector3()), meet = !!(arg && arg.meet), from = meet ? inFrame(A, C.come.from[0], 0, C.come.from[1]) : inFrame(A, 0, 0, -0.1), a = body(VAEL_FIGHTS, from.x, from.z, A.yaw + (meet ? Math.PI : 0), A.y + 1);
+  const C = KNIGHTING, Q = C.ring, A = C.at, glow = C.face, friends = [], cloth = roll(!(arg && arg.meet)), at = (x, y, z) => S.at(x, y, z, new THREE.Vector3()), meet = !!(arg && arg.meet), from = meet ? inFrame(A, C.come.from[0], 0, C.come.from[1]) : inFrame(A, 0, 0, -0.1), a = body(VAEL_FIGHTS, from.x, from.z, A.yaw + (meet ? Math.PI : 0), A.y + 1);
   const his = loneSaber(VAEL_FIGHTS.blade, 1), light1 = new THREE.PointLight(glow.color, 0, glow.reach, 1.6), hand = new THREE.Vector3(), tip = new THREE.Vector3(), dir = new THREE.Vector3();
   let st = meet ? 'come' : 'dim', ringAt = -1, side = 0, over = 0, blade = 0, sal = 0, outAt = -1, lit = 0, dark = 0, round = false;
   return {
     D: halves(arg || {}), A, ready: true,
     begin(){
       setMood(C.smoke); his.visible = false; light1.position.copy(at(...glow.at)); scene.add(his, light1); if (G.hero === 'jedi' && S.mine) player.blockHeld = false;
-      for (let i = 0; i < Q.n; i++){ const g = loneSaber(Q.colors[i % Q.colors.length], i), p = pool(Q.colors[i % Q.colors.length]); g.visible = false; scene.add(g, p); twelve.push({ g, p, a: (i + 0.5) / Q.n * Math.PI * 2, k: 0, on: false }); }
+      if (meet){ cloth.position.set(...C.roll.back); cloth.rotation.z = C.roll.tilt; a.group.add(cloth); }
+      else { S.at(C.roll.at[0], 0, C.roll.at[1], cloth.position); cloth.rotation.y = A.yaw + C.roll.yaw; scene.add(cloth);
+        Q.filled.forEach((place, i) => { const g = loneSaber(Q.colors[i], i), p = pool(Q.colors[i]); scene.add(g, p); friends.push({ g, p, a: (place + 0.5) / Q.places * Math.PI * 2, k: 0, on: false }); }); }
     },
     act(what, late){
       const loud = late < 0.6;
@@ -346,18 +368,18 @@ sceneBook(SCENE, (arg, S) => {
     },
     step(dt){
       const down = st === 'kneel' || st === 'right' || st === 'left' || st === 'lift', me = eyes(playerPos(), down ? 1.45 : 2.1), P = a.S.state, q = S.doer && S.doer.group ? S.doer.group.position : playerPos();
-      // the twelve: out of the archway after him to their places round you, then lit one after another, and out the same way
+      // the seven: up off the cloth to their places round you, then lit one after another, and out the same way
       const u = ringAt < 0 ? 0 : clamp((S.t - ringAt) / Q.fly, 0, 1), e = smooth(u); sal += ((st === 'salute' ? 1 : 0) - sal) * Math.min(1, dt * 3); let n = 0;
-      twelve.forEach((s, i) => {
-        if (ringAt < 0) return; const x = Math.sin(s.a) * Q.r, z = Math.cos(s.a) * Q.r + 0.5, fx = Q.from[0] + (x > 0 ? 1 : -1) * (0.5 + i % 3 * 0.5), fz = Q.from[2] + i % 4 * 0.6, g = s.g; g.visible = true;
-        S.at(fx + (x - fx) * e + Math.sin(e * Math.PI) * (x > 0 ? 1.6 : -1.6), Q.from[1] + (Q.y - Q.from[1]) * e + Math.sin(e * Math.PI) * (1.2 + (i % 3) * 0.4) + sal * 0.45 + Math.sin(S.t * 1.3 + i) * 0.025, fz + (z - fz) * e, g.position);
-        g.rotation.set(0, i, (1 - e) * (1.5 + i % 4)); const on = S.t > ringAt + Q.fly + i * Q.each && !(outAt >= 0 && S.t > outAt + i * 0.2);
+      friends.forEach((s, i) => {
+        const x = Math.sin(s.a) * Q.r, z = Math.cos(s.a) * Q.r + 0.5, o = (i - 3) * 0.155, w = C.roll.yaw, fx = C.roll.at[0] + Math.cos(w) * o - Math.sin(w) * 0.14, fz = C.roll.at[1] - Math.sin(w) * o - Math.cos(w) * 0.14, g = s.g;
+        S.at(fx + (x - fx) * e + Math.sin(e * Math.PI) * (x > 0 ? 1.6 : -1.6), 0.055 + (Q.y - 0.055) * e + Math.sin(e * Math.PI) * (0.9 + (i % 3) * 0.3) + sal * 0.45 + Math.sin(S.t * 1.3 + i) * 0.025 * e, fz + (z - fz) * e, g.position);
+        g.rotation.set(-(1 - e) * Math.PI / 2, (1 - e) * (A.yaw + w) + e * i, 0, 'YXZ'); const on = ringAt >= 0 && S.t > ringAt + Q.fly + i * Q.each && !(outAt >= 0 && S.t > outAt + i * 0.2);
         if (on !== s.on){ s.on = on; if (lit++ % 2 === 0 || !on) SFX[on ? 'ignite' : 'retract']('niman', g.position); }
-        s.k = clamp(s.k + (on ? dt / 0.25 : -dt / 0.3), 0, 1); g.userData.blade(s.k); s.p.position.set(g.position.x, A.y + 0.06, g.position.z); s.p.material.opacity = s.k * 0.34; n += s.k / Q.n;
+        s.k = clamp(s.k + (on ? dt / 0.25 : -dt / 0.3), 0, 1); g.userData.blade(s.k); s.p.position.set(g.position.x, A.y + 0.06, g.position.z); s.p.material.opacity = s.k * 0.34; n += s.k / Q.filled.length;
       });
-      // the smoke comes over as he speaks of them, and the twelve light what it leaves
+      // the smoke comes over as he speaks of them, and the seven light what it leaves
       dark = clamp(dark + (meet || st === 'out' ? -dt : dt) * C.ease, 0, 1); MOOD.k = smooth(dark) * C.dark; for (const k in C.glow) MOOD[k] = C.smoke[k] + (C.glow[k] - C.smoke[k]) * n;
-      light1.intensity = glow.I * n;
+      light1.intensity = glow.I * Math.max(n, meet ? 0 : 0.45);
       // his own, over one shoulder and then the other: the blade lies flat, and goes over your head between them
       blade += (((st === 'right' || st === 'left') ? 1 : 0) - blade) * Math.min(1, dt * 7); over += (side - over) * Math.min(1, dt * 2.6); his.userData.blade(st === 'lift' || st === 'rise' ? Math.max(0, blade) : blade);
       const arc = (1 - over * over) * (st === 'left' ? 1 : st === 'right' ? 0.6 : 0), hold = side && st !== 'rise' && st !== 'salute' && st !== 'out';
@@ -375,6 +397,6 @@ sceneBook(SCENE, (arg, S) => {
         if (down) player.kneel = { look: st === 'kneel' ? undefined : him }; else player.kneel = null; player.touch = down ? null : { look: st === 'ring' && u > 0.3 && u < 1 || st === 'salute' ? at(Math.sin(S.t * 0.7) * 3, 1.7, -4) : him };
       } else if (S.me) player.touch = { look: V3(q.x, q.y + 1.6, q.z) };
     },
-    end(){ setMood(null); for (const s of twelve){ bin(s.g); bin(s.p); } bin(his); scene.remove(light1); drop(a); player.touch = null; },
+    end(){ setMood(null); for (const s of friends){ bin(s.g); bin(s.p); } cloth.removeFromParent(); bin(cloth); bin(his); scene.remove(light1); drop(a); player.touch = null; },
   };
 });

@@ -118,7 +118,7 @@ export const JEDI_CHAPTERS = {
       clear: ['The archivists are out. The archive is not, and the Ledger is in your hands.',
               say(HERO, 'It was Ilsa.'),
               'I know. She knows every parry you have, so learn one she has never seen: Makashi, the duellist\'s form.',
-              'Stay where you are. I am coming up.'] } },   // (and he makes a Knight of you: data/knighting.js)
+              'Stay where you are. I had to go back to the dojo for something. I am coming up.'] } },   // (and he makes a Knight of you: data/knighting.js)
   refuge: {
     guests: [{ ...TARN_FIGHTS, post: [3.4, 11.4] }],   // (the foot of the ramp)
     called: ILSA,   // (you know who it is by now, so the duel says so)

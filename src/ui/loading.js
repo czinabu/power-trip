@@ -8,8 +8,7 @@
 import { fadeTo, liftFade } from '../world/doorway.js';
 import { wipe, stopWipe } from './wipe.js';
 import { fullscreenSettled } from './fullscreen.js';
-import { compileRest } from '../engine/renderer.js';
-import { sendRest } from '../engine/send.js';
+import { newPlace } from '../engine/send.js';
 import { G } from '../state.js';
 import { bladeColor } from '../player/helpers.js';
 
@@ -64,7 +63,7 @@ export async function loadInto(build, stillWanted, quick = false){
   await frame(); await frame();
   if (stillWanted && !stillWanted()){ finish(b); return; }
   over3d = false;   // (the new place's first frames are drawn behind it)
-  try { build(); compileRest(); sendRest(); }
+  try { build(); newPlace(); }
   catch (err){ finish(b); throw err; }
   stage(b, 0.86, 0.3, 'Almost there');
   // three frames of the new level (its first picture, any program still linking), then the screen goes
@@ -92,6 +91,6 @@ export async function dipInto(build, stillWanted){
   await new Promise(r => setTimeout(r, DIP * 1000 + 40));
   await fullscreenSettled(); await frame();
   if (stillWanted && !stillWanted()){ loading = false; liftFade(); goWaiting(); return; }
-  try { build(); compileRest(); sendRest(); }
+  try { build(); newPlace(); }
   finally { loading = false; liftFade(); goWaiting(); }
 }

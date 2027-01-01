@@ -8,12 +8,12 @@
 // a list however short), so a step that only watched the time gave it a whole person at once: 15 ms. Whoever steps one of
 // these stops for the frame when cardFull(), too.
 import * as THREE from 'three';
-import { renderer, scene, beforeDraw, frameOnce } from './renderer.js';
+import { renderer, scene, beforeDraw, frameOnce, compileRest } from './renderer.js';
 import { through } from './slowly.js';
+import { shared } from '../state.js';
 
 const MOST = 1e6, LIST = 36000;   // bytes a frame, about a millisecond of the card's · what a list counts for besides its own
 let given = 0;   // (since the last picture was drawn)
-beforeDraw.push(() => { given = 0; });
 export const cardFull = () => given > MOST;
 // the lists the card has: those sent here, and whatever the game has drawn (the codex and the portraits draw with a card's memory of their own)
 const there = new WeakSet(), take = list => { if (there.has(list)) return false; there.add(list); given += list.array.byteLength + LIST; return true; };
@@ -23,7 +23,7 @@ const room = new THREE.Scene(), eye = new THREE.Camera(), corner = new THREE.Web
 room.matrixWorldAutoUpdate = false;
 const SMALL = 200000, NONE = {};   // (bytes: a step hands over this much, or as many lists as there are sheets)
 const sheets = Array.from({ length: 8 }, () => {   // (their shapes are kept for good and the lists in them swapped: letting go of a shape lets go of its lists)
-  const o = new THREE.Mesh(new THREE.BufferGeometry(), black); o.geometry.setDrawRange(0, 3); o.frustumCulled = false; room.add(o); return o;
+  const o = new THREE.Mesh(new THREE.BufferGeometry(), black); o.geometry.setDrawRange(0, 3); o.geometry.boundingSphere = new THREE.Sphere(); o.frustumCulled = false; room.add(o); return o;   // (a sphere: three.js would measure one, off whatever list came first)
 });
 // lists: [the list, the order of its corners or null]
 function hand(lists){
@@ -72,5 +72,14 @@ export function* sendPictures(root){
   for (const m of looks) for (const v of Object.values(m)) if (v && v.isTexture && v.version && v.image && v.image.complete !== false && !v.isRenderTargetTexture) worn.add(v);
   for (const t of worn) if (renderer.properties.get(t).__version !== t.version){ renderer.initTexture(t); given += (t.image.width * t.image.height || 0) * 4; yield; }
 }
-/* whatever stands in the scene as a load ends, seen from where the hero lands or not (ui/loading.js) */
-export function sendRest(){ try { through(sendSlowly(scene)); through(sendPictures(scene)); } catch(e){ console.warn('send', e); } }
+/* THE FIRST PICTURE OF A PLACE is drawn under something: the loading screen, or the last place's picture (world/doorway.js). Whatever stands
+   there goes over just before it, seen from where the hero lands or not, and its programs are asked for together (one at a time at the first
+   draw the load took longer, and left out of that draw, engine/links.js, they came in late) */
+let drawn = null;   // the arena there has been a picture of
+export const unseen = () => drawn !== shared.arenaGroup;
+export function newPlace(){ drawn = null; }   // (the same arena, but elsewhere in it: a waystone. ui/loading.js)
+beforeDraw.push(() => {
+  given = 0; if (!unseen()) return;
+  drawn = shared.arenaGroup;
+  try { compileRest(); through(sendSlowly(scene)); through(sendPictures(scene)); } catch(e){ console.warn('send', e); }
+});

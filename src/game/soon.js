@@ -11,35 +11,32 @@
 import { shared } from '../state.js';
 import { loadingNow } from '../ui/loading.js';
 import { through } from '../engine/slowly.js';
-import { sendSlowly, cardFull } from '../engine/send.js';
+import { sendSlowly, cardFull, unseen as undrawn } from '../engine/send.js';
 import { castSlowly, heroSlowly, stepFigure } from './cast.js';
 import { settleSlowly } from '../player/model/cloth.js';
 import { slim } from '../player/model/slim.js';
 
-// ahead: m before they would be seen · beside: nearer than this with nothing begun, they are made at once (a lift, a waystone) ·
-// share: of a frame's time, and of one when they ought to be in sight already · least: ms · left: frames nobody has asked for them in: not coming after all
-export const SOON = { ahead: 24, beside: 13, share: 0.13, hurry: 0.3, least: 1.5, left: 120 };
+// ahead: m before they would be seen · share: of a frame's time, and of one when they ought to be in sight already (a lift) · least: ms ·
+// left: frames nobody has asked for them in: not coming after all
+export const SOON = { ahead: 24, share: 0.13, hurry: 0.3, least: 1.5, left: 120 };
 const jobs = [];
-let atOnce = 0, place = null;   // (frames since somebody was made in one go: one at a time · the arena they are being made for)
+let place = null;   // (the arena they are being made for)
 function here(){ if (place === shared.arenaGroup) return; place = shared.arenaGroup; for (const j of jobs.splice(0)) j.it.return(); }   // (a new place: whoever was on the way belonged to the last)
 
 // nobody is looking: the loading screen is up, or this place hasn't been drawn once yet. Whatever takes long is best done now
-export const unseen = () => loadingNow() || place !== shared.arenaGroup;
+export const unseen = () => loadingNow() || undrawn();
 
 export function soon(m, make, d, near){
   if (m.F) return true;
   here(); let j = jobs.find(j => j.m === m);
   if (d > near + SOON.ahead * (j ? 1.6 : 1)) return false;
-  if (loadingNow() || (!j && d < SOON.beside && atOnce > 0)){   // (behind the loading screen nobody waits)
-    if (j) jobs.splice(jobs.indexOf(j), 1);
-    atOnce = 0; m.F = through(j ? j.it : make(m)); return true;
-  }
+  if (unseen()){ if (j) jobs.splice(jobs.indexOf(j), 1); m.F = through(j ? j.it : make(m)); return true; }
   if (!j) jobs.push(j = { m, it: make(m), d, near, idle: 0 });
   j.d = d; j.idle = 0;
   return false;
 }
 export function stepSoon(dt){
-  atOnce++; here(); if (!jobs.length || !(dt > 0)) return;
+  here(); if (!jobs.length || !(dt > 0)) return;
   for (let i = jobs.length; i--;) if (++jobs[i].idle > SOON.left) jobs.splice(i, 1)[0].it.return();
   if (!jobs.length) return;
   let j = jobs[0]; for (const o of jobs) if (o.d < j.d) j = o;

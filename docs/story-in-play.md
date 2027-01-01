@@ -730,3 +730,16 @@ The last of Vexis's guard, a word with Vael and the Knight at the foot of the st
 Must stay true: Vexis came for Six and stood outside for twenty-seven nights first; what he says about Vael is right, and Vael says so; what is under the throne is not spoken of here.
 
 Test: `npm run smoke:throne-six`.
+
+### The switch: how it ends (`wall: away`, by what became of Vexis)
+
+One short place by the choice `vexis`, with EPILOGUE for a number. Then the last page, which every road of Six's story now has (`data/crossed-ends.js`, `game/crossed-ends.js`).
+
+| Chapter | When | What happens |
+| --- | --- | --- |
+| `thirty-nights` | `vexis: vael` | the cell under the temple, on the thirtieth night. Light the lamp before it is dark, and sit down |
+| `other-side` | `vexis: ended` | the back of the farmhouse, some weeks later. Vael has written the names out again, with a line through one |
+
+Must stay true: neither is the good one; what Six was called before is never said, only that there was a name.
+
+Test: `npm run smoke:crossed-ends`.

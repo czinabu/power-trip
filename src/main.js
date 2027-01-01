@@ -220,6 +220,7 @@ import { updateJediPath } from './game/jedi-path-show.js';
 import * as JEDI_PATH from './game/jedi-path.js';
 import * as PATH_DATA from './data/jedi-paths.js';
 import './ui/jedi-path-ui.js';   // the Jedi's path on the profile
+import './ui/side-tile.js';   // whose powers, for whoever has been on both sides
 import './ui/hub-ui.js';
 import './ui/zone-ui.js';   // the waystone panel in an open zone
 import { updateZoneMap, openZoneMap, closeZoneMap, zoneMapInfo } from './ui/zone-map.js';   // an open zone's minimap and full map (M)
@@ -760,11 +761,13 @@ import { postsInfo } from './game/routes/posts.js';
 Object.assign(window.GAME, { routes: { ...routeData, routePlan, hasRoutes, reset: resetRoutes, sweep: sweepSolids, posts: postsInfo }, routesInfo, wildsInfo, hurryWilds, beasts: { mind, soothe, quitField, BEAST_TYPES, WILDS } });   // the heroes' own ways through a map (data/routes.js), for tests
 import { keepsakeShot, keepsakeView } from './ui/keepsake-view.js';
 import { setProfile } from './ui/profile-ui.js';
+import { sithStore } from './data/force-sides.js';
 import { openCeremony, openBuilder, ceremonyOn, clearCeremony } from './game/ceremony.js';
 import { stepStage, stageState, pieceAt } from './ui/ceremony-stage.js';
 import './ui/keepsakes-ui.js';   // PROFILE > KEEPSAKES
 import * as KEEPS from './game/keepsakes.js';
 import { KEEPSAKES } from './data/keepsakes.js';
+Object.assign(window.GAME, { sithStore, sidePage: (of) => setProfile(true, 'home', of) });
 Object.assign(window.GAME, { keepsakes: { ...KEEPS, all: KEEPSAKES, page: (of) => setProfile(true, 'keeps', of), shot: keepsakeShot, view: keepsakeView } });   // what the stories leave behind (game/keepsakes.js), for tests (tools/smoke/keepsakes.mjs)
 window.GAME.ceremony = { open: openCeremony, builder: openBuilder, on: ceremonyOn, clear: clearCeremony, step: stepStage, stage: stageState, pieceAt };   // the saber built by hand (game/ceremony.js)
 import { apprenticeTile } from './ui/apprentice-ui.js';   // the apprentice's tile on the PROFILE

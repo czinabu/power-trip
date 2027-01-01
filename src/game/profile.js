@@ -303,6 +303,7 @@ export function noteMedals(r){
 }
 /* ASSIGNMENTS (data/assignments.js, dealt and taken in game/assignments.js): what this hero holds and has finished */
 export const chargeOf = (hero = G.hero) => profileOf(hero).charge ||= { n: 0, did: {}, deal: null, held: null };
+export const saveProfiles = () => save();
 export const keepCharge = () => save();
 // a win, with how it was won (game/medals.js medalsResult): if it is one of the three in hand and was won as asked, it counts.
 // The third pays, and frees the hand for the next

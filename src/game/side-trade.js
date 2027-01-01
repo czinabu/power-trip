@@ -16,11 +16,16 @@ const NAME = { barrier: 'FORCE BARRIER', mend: 'FORCE MEND', judge: 'FORCE JUDGE
 const both = [...PAIRS, ['judgeUp', 'lightningUp']];
 const box = (id) => UP[id] ? player.up : G.unlocked;
 
-export function crossOver(to = 'light'){
-  if ((to === 'light' ? crossedOver() : wentDark()) || G.coopGuest || !(G.chapter >= 0)) return [];
+// every half that is in hand, for its partner. Returns what was handed out
+export function handOver(to){
   const got = [], all = to === 'light' ? both : both.map(([j, s]) => [s, j]);   // ([what is handed out, what is handed in])
   for (const [light, dark] of all) if (box(dark)[dark]){ box(dark)[dark] = false; box(light)[light] = true; got.push(light); }
   if (player.cds) for (const [light, dark] of all) if (player.cds[dark] > 0){ player.cds[light] = Math.max(player.cds[light] || 0, player.cds[dark]); player.cds[dark] = 0; }
+  return got;
+}
+export function crossOver(to = 'light'){
+  if ((to === 'light' ? crossedOver() : wentDark()) || G.coopGuest || !(G.chapter >= 0)) return [];
+  const got = handOver(to);
   G.story = { ...(G.story || {}), side: to }; syncJediChips();
   const names = got.map(id => NAME[id]).filter(Boolean);
   if (names.length) showBanner('THE OTHER HALF', names.join(' · ') + ', on the same keys', 5);

@@ -10,7 +10,7 @@
 //   · the EPILOGUE, per screen: the gate (the host's choice), this player's hero by their own lean, what they chose in the
 //     stories they finished, and whether they did it alone
 
-import { G, heroKey } from '../state.js';
+import { G, heroKey, asSix } from '../state.js';
 import { startChapter } from './campaign.js';
 import { checkUnlocks } from './flow.js';
 import { grantStoryPowers, carryPowers } from './progression.js';
@@ -18,6 +18,8 @@ import { resetStory, answer, storyWords } from './choices.js';
 import { autosave } from './autosave.js';
 import { leanOf } from './profile.js';
 import { carryForms, setStanceHud } from '../player/jedi/stance.js';
+import { taleOf } from './keepsakes.js';
+import { SIX_CHAPTERS } from '../data/campaign-six.js';
 import { carriedLoadout } from './meditation.js';
 import { zoneFork } from './zone-gate.js';
 import { setKit } from './armory.js';
@@ -29,11 +31,16 @@ import { JEDI_ENDINGS } from '../data/campaign-jedi.js';
 import { TROOPER_EPILOGUE } from '../data/campaign-trooper.js';
 import { MANDO_EPILOGUE } from '../data/campaign-mando.js';
 
-const STORIES = ['jedi', 'mando', 'trooper'];
+const STORIES = ['jedi', 'mando', 'trooper'], SIX_ENDS = ['lamp-citadel', 'lamp-road', 'thirty-nights', 'other-side'];
 const get = (k) => { try { return localStorage.getItem(k); } catch(e){ return null; } };
 // a story's campaign is beaten on this profile (game/summary.js victory marks it per hero; the stories are the heroes')
 export const storyBeaten = (s) => get('sw_camp_' + s) === '1';
-export const gateOpen = () => STORIES.some(storyBeaten);
+export const gateOpen = () => STORIES.some(storyBeaten) || !!sixEnd();
+// how Six's story ended on this profile: the last place of it that was played, by the answers it was left on (data/campaign-six.js), or null
+export function sixEnd(){
+  const T = taleOf('six'), P = T.picks || {}, end = P.wall === 'away' ? P.vexis === 'vael' ? 'thirty-nights' : 'other-side' : P.chair === 'sat' ? 'lamp-citadel' : 'lamp-road';
+  return (T.did || {})[end] ? end : SIX_ENDS.find(id => (T.did || {})[id]) || null;
+}
 export const GATE_WIN = 'THE UNBURIED IS BACK IN THE DARK';
 export const gateBeaten = () => STORIES.some(h => get('sw_camp_gate_' + h) === '1');
 
@@ -88,6 +95,7 @@ export function veteranKit(fresh){
 const esc = (t) => String(t).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
 // the ending a story finished on, by this player's own save of it
 function endingTitle(s){
+  if (s === 'six') return (SIX_CHAPTERS.find(c => c.id === sixEnd()) || {}).title || '';
   const e = endings()[s] || {};
   if (e.title) return e.title;
   if (s === 'jedi') return (JEDI_ENDINGS[jediEndingOf(e)] || {}).title || '';
@@ -97,6 +105,7 @@ function endingTitle(s){
 // each story laid out as its own hero's keepsake: the Jedi's a holocron page, the Mando's a beskar plate stamped at the
 // forge, the trooper's a field file (styles/gate.css). A story this player hasn't played lies face down, its first line only
 const GLYPH = {
+  six: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 13a6 7 0 0 1 12 0M12 15h16M13 33h14M15 15v18M25 15v18" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M20 19c3 4 3 9 0 10-3-1-3-6 0-10Z" fill="currentColor"/></svg>',
   jedi: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 37 20 20 37 3 20Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M20 10 30 20 20 30 10 20Z" fill="currentColor" opacity=".28"/><circle cx="20" cy="20" r="3" fill="currentColor"/></svg>',
   mando: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 6h24v12c0 9-5 15-12 17C13 33 8 27 8 18Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 16h16v3h-6v10h-4V19h-6Z" fill="currentColor"/></svg>',
   trooper: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 12 20 4l14 8v4L20 8 6 16Z M6 22l14-8 14 8v4l-14-8-14 8Z M6 32l14-8 14 8v4l-14-8-14 8Z" fill="currentColor"/></svg>',
@@ -104,12 +113,12 @@ const GLYPH = {
   party: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="11" cy="20" r="4" fill="currentColor"/><circle cx="20" cy="20" r="4" fill="currentColor"/><circle cx="29" cy="20" r="4" fill="currentColor"/></svg>',
   raid: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 20c5-8 11-11 16-11s11 3 16 11c-5 8-11 11-16 11S9 28 4 20Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M20 13v14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
 };
-const FILE_NO = { jedi: 'HOLOCRON · ARCHIVE OF JEDHA', mando: 'FORGED AT THE COVERT', trooper: 'FILE 7567 · ARC // VORRAN' };
+const FILE_NO = { jedi: 'HOLOCRON · ARCHIVE OF JEDHA', mando: 'FORGED AT THE COVERT', trooper: 'FILE 7567 · ARC // VORRAN', six: 'A PAGE OF THE DAYBOOK' };
 export function gateRecapHtml(){
-  const R = GATE_RECAP;
-  return '<div class="gx-recap"><div class="gx-rk"><span>' + esc(R.title) + '</span><em>' + esc(R.line) + '</em></div><div class="gx-relics">' +
-    STORIES.map((s, k) => {
-      const st = R.stories[s], won = storyBeaten(s), line = st.lines[won ? 1 : 0], mine = endings()[s] || {};
+  const R = GATE_RECAP, six = sixEnd(), all = six ? [...STORIES, 'six'] : STORIES;
+  return '<div class="gx-recap"><div class="gx-rk"><span>' + esc(six ? R.titleSix : R.title) + '</span><em>' + esc(R.line) + '</em></div><div class="gx-relics' + (six ? ' four' : '') + '">' +
+    all.map((s, k) => {
+      const st = R.stories[s], won = s === 'six' || storyBeaten(s), line = st.lines[s === 'six' ? 0 : won ? 1 : 0], mine = s === 'six' ? { sixend: six } : endings()[s] || {};
       return '<article class="gx-relic gx-' + s + (won ? ' won' : ' unplayed') + '" style="--i:' + k + '">' +
         '<header><i class="gx-g">' + GLYPH[s] + '</i><div><b>' + esc(st.name) + '</b><small>' + esc(won ? FILE_NO[s] : st.world) + '</small></div></header>' +
         (won ? '<div class="gx-end"><span>' + esc(R.yours) + '</span><strong>' + esc(endingTitle(s)) + '</strong></div>'
@@ -128,6 +137,7 @@ export function epilogue(){
   if (e.jedi) before.push({ k: 'jedi', t: E.before.jedi[jediEndingOf(e.jedi)] });
   if (e.mando) before.push({ k: 'mando', t: E.before.mando });
   if (e.trooper) before.push({ k: 'trooper', t: E.before.trooper[e.trooper.marshal || 'home'] });
+  if (asSix()){ const i = before.findIndex(b => b.k === 'jedi'), end = sixEnd(); if (i >= 0) before.splice(i, 1); if (end) before.push({ k: 'jedi', t: E.before.six[end] }); }   // (Six's own, in the Jedi's place)
   const party = players.length > 1;
   const parts = [{ k: 'gate', t: storyWords(E.gate[gate]) }, { k: G.hero, t: hero[lean] || hero.mid, own: true },
     ...before.filter(b => b.t && b.k !== G.hero).slice(0, 2), ...before.filter(b => b.t && b.k === G.hero).slice(0, 1),

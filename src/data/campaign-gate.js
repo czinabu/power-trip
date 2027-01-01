@@ -19,7 +19,8 @@ const KAST = GATE_VOICE, VAEL = 'MASTER VAEL', ARMORER = 'THE ARMORER', CAPT = '
 const rival = (who, say) => ({ who, say, rival: true });
 const say = (who, line) => ({ who, say: line });
 // a chapter's words for each hero, with the payoff hero's own line first
-const mine = (hero, own, rest) => ({ jedi: hero === 'jedi' ? own : rest, mando: hero === 'mando' ? own : rest, trooper: hero === 'trooper' ? own : rest });
+// (six: what it says to Six, where that isn't what it says to the Jedi)
+const mine = (hero, own, rest, six) => ({ jedi: hero === 'jedi' ? own : rest, mando: hero === 'mando' ? own : rest, trooper: hero === 'trooper' ? own : rest, ...(six && { six }) });
 const all = (v) => ({ jedi: v, mando: v, trooper: v });
 
 // the act, as campaign.js reads acts (index 3: ACT IV)
@@ -46,7 +47,9 @@ export const GATE_CHAPTERS = [
       ['This one is yours, Knight. Something has been whispering under an old throne for a thousand years, to anyone who would sit on it.',
        'Silence the stones, then carry the temple\'s old ward to the throne and shut the voice up for good.'],
       ['The Jedi\'s road. A voice under an old throne has been whispering to whoever sat on it.',
-       'Silence the stones with them, carry the ward to the throne, and find out whose voice it was.']),
+       'Silence the stones with them, carry the ward to the throne, and find out whose voice it was.'],
+      ['You have stood in that room before, and something under it was kind to you. It is kind to everybody who might sit down.',
+       'Silence the stones, then carry the temple\'s old ward to the throne, and find out who it was.']),
     lines: {
       chapter: all([{ by: 'vexis', vael: say('DARTH VEXIS', 'From my cell I could still hear it. I told Oren. He did not believe me. Believe me now.'),
                       else: 'The whispers are still here. They are older than anyone who ever heard them.' }]),
@@ -121,13 +124,17 @@ export const GATE_CHOICES = [
 // That first line is the story's set-up only: Act IV opens after any one story, so nothing Act IV
 // shows a player names another story's villains, twists or places they have not reached (only the ending-read lines do)
 export const GATE_RECAP = {
-  title: 'THREE STORIES',
+  title: 'THREE STORIES', titleSix: 'FOUR STORIES',
   line: 'Before the gate: what happened, and what you chose.',
   stories: {
     jedi: { name: 'THE JEDI', world: 'THE JEDHA TEMPLE',
       lines: ['A Padawan of the Jedha temple, holding its steps on the night the Empire came, and a Knight before the fire was out.',
               { by: 'cross', went: 'They went to Exegol alone, in somebody else\'s place, and came to know who had built a school under that throne.',
                 else: 'On Exegol they met Darth Vexis, Master Vael\'s first apprentice, on a throne someone else had built.' }] },
+    // (only once it is over: nothing here says before that whose story it is)
+    six: { name: 'SIX', world: 'AN EMPTY HOUSE', after: true,
+      lines: [{ by: 'sixend', 'lamp-citadel': 'Someone the Jedi left behind, who stayed at the Citadel, and left the door open.', 'lamp-road': 'Someone the Jedi left behind, who walked out of the Citadel with nine children and a lamp.',
+                else: 'Someone the Jedi left behind, who walked away from the Citadel, and came back for nine children.' }] },
     mando: { name: 'THE MANDALORIAN', world: 'THE BROKEN COVERT',
       lines: ['A Mandalorian of the hidden covert on Orvane, and a clan scattered to the edges of the Rim.',
               { by: 'magistrate',
@@ -154,6 +161,9 @@ export const GATE_EPILOGUE = {
     jedi: { light: 'The Knight teaches the younglings that the dark is patient, and that the light has to be too.',
             dark: 'The Knight still hears a whisper under the temple some nights, and has stopped telling anyone.',
             mid: 'The Knight walks the temple at night, listening. It is quiet. For now.' },
+    six: { light: 'Six goes down the stair once a year and counts the stones in it, and nine people wait at the top and count the minutes.',
+           dark: 'Six still hears it some nights, being kind. Nobody has been told.',
+           mid: 'Six sleeps in the passage, between the stair and the nine beds. It is quiet. Somebody has to listen.' },
     mando: { light: 'The Mandalorian melted the last of the vessel\'s beskar down for the foundlings\' first armour.',
              dark: 'The Mandalorian kept a piece of the vessel\'s beskar. It is cold to the touch, and it hums.',
              mid: 'The Mandalorian took the vessel\'s beskar back to the forge. The Armorer has not decided what it becomes.' },
@@ -166,6 +176,9 @@ export const GATE_EPILOGUE = {
     jedi: { 'spared-vael': 'Vexis heard the news in his cell, and asked Vael to thank you.', 'spared-ended': 'Ilsa lit a candle for Vexis at the sealed stair.',
             'struck-vael': 'Vexis heard the news in his cell, and said nothing at all.', 'struck-ended': 'The seventh blade still hangs on the temple wall.',
             'went-sat': 'Somebody at the Citadel asked whether the lamp there could be seen from so far down.', 'went-broke': 'Nine children counted you back up the stair, out loud.' },
+    // (Six's own, by the last place of their story: data/last-lamp.js, data/crossed-ends.js)
+    six: { 'lamp-citadel': 'The lamp at the Citadel was still lit when word came.', 'lamp-road': 'Nobody in that house said anything until somebody had counted you.',
+           'thirty-nights': 'You told Vexis about it, in his cell. He asked if you had worn a coat.', 'other-side': 'There is a name with a line through it on the back of a farmhouse. You went and told it.' },
     mando: 'The clan you brought home stood the watch at the stair.',
     trooper: { home: 'The Marshal stood on the stair with the squad. He does not hear the voice any more.', ended: 'The squad carved the Marshal\'s name on the stair.' },
   },

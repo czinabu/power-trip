@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE NEW MAN, every player's Jedi and Sith (index.js `own`; ?body=old in the address shows the old hero): Blender Studio's anatomical body (CC0) made a
+// THE NEW MAN, every player's Jedi and Sith (index.js `own`; ?body=before in the address shows the old hero): Blender Studio's anatomical body (CC0) made a
 // hero by tools/newman, with joints of his own, in clothes cut to his size that hang on him as cloth does. So he stands for the player, for co-op
 // partners and on every stand in the menus, in what they picked and in its colours: the tabards, the plain tunic or one of the four armours, bracers or wraps, the outer robe
 // with its hood up or down, and the hood alone, the patterns along their hems (../trim.js), the battlemaster's shoulder guard, the traveller's scarf and the

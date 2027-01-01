@@ -14,7 +14,7 @@
 //   SOLID=1 also measures what sinks into his body (player.solids, model/bodyshape.js): cloth, hair, hands and weapons (cm)
 //   TIME=1 also times the game's own work a frame, for a build against another
 //   LOOK='{"outerRobe":"on"}' adds customizer picks
-//   QUERY='body=old' adds to the page's address · JOINTS=<file> keeps every joint's turn on every frame, with the dice fixed, to hold two runs against each other
+//   QUERY='body=before' adds to the page's address · JOINTS=<file> keeps every joint's turn on every frame, with the dice fixed, to hold two runs against each other
 //   CELL=<px> · JSON=<file> keeps the numbers · CHROMIUM=<a chromium>
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';

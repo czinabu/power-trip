@@ -1,7 +1,7 @@
 # The new man
 
 Since 2026-12-31 the approved new body is every player's Jedi and Sith: in play, as a co-op partner, in the scenes and on every stand in the menus (`own` in `buildHeroModel`,
-`src/player/model/index.js`). `?body=old` in the address shows the hero before him, the old hero below. That one is still what the game moves, unseen beneath him, and stands in
+`src/player/model/index.js`). `?body=before` in the address shows the hero before him, the old hero below (`?body=old` the code-built one before that). That one is still what the game moves, unseen beneath him, and stands in
 where a file of his can't be had.
 
 ## His files
@@ -67,7 +67,7 @@ Here is its source: `live.c`, which includes `solver.c`. To build it:
 **A leg and the robe** (`legs`, `aside_`, `stout` and `drawn` in `solver.c`, their numbers in `kick` in the files): the robe's net is about 4 cm wide, and a leg in a cut or a sprint goes much
 further than that between two steps. So each thread keeps to its side of the line down the middle of a thigh, a calf and a foot, each point is pushed out of the leg on the side where it is, and a
 leg that holds threads drawn out to twice their length for 0.04 seconds lets go of them. Without the first two a leg comes through the back of the robe in a fight, without the last a boot
-hooks the hem and drags it out. A hood worn without a robe is a short cape about his arms, so there the arms take the place of the legs (`arm` in `live.c`), and it hangs looser on him
+hooks the hem and drags it out. Where he kneels or sits low his hem lies on the floor: it is drawn just above it, one layer over the other (`LIES`), or its folds sink in and it looks torn. A hood worn without a robe is a short cape about his arms, so there the arms take the place of the legs (`arm` in `live.c`), and it hangs looser on him
 (`SHORT` in the lab's `cloth/robe.py`), or an arm goes through it in about one picture of five in a fight.
 
 **Where he is made**: the body, the cut of the clothes and the packing (`game/pack_game.py`, `game/pack_over.py` for the robes, the plain tunic, the armours, the guard and the scarf) are in

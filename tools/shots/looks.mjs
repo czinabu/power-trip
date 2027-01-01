@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // CUSTOMIZER LOOKS (testing only): every customizer part option on one hero, one after another (GAME.restyle), whole body:
 //   npm run build && node tools/shots/looks.mjs <out-dir> <jedi|mando|trooper>
-//   ROWS=hair,beard films only those rows; QS=body=old films the Jedi as he was before the new man; POS=x,y,z where he stands (the trooper's hub
+//   ROWS=hair,beard films only those rows; QS=body=before films the Jedi as he was before the new man; POS=x,y,z where he stands (the trooper's hub
 //   wants 0,0,4); VIEWS=front,back; FOV, MIDY, VW, VH frame it
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';

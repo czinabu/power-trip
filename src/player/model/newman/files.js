@@ -5,7 +5,7 @@
 // they are part of it, for a page opened from disk may not fetch what lies next to it (vite.config.js).
 //
 // Until all that a look needs is here he can't be built in it. Where one is already standing he stays as he is (`onItsWay`), and where none is the old hero
-// takes his place; the document hears 'new-man' when more of him is here, and they are built anew. ?body=old in the address leaves him out altogether.
+// takes his place; the document hears 'new-man' when more of him is here, and they are built anew. ?body=before in the address leaves him out altogether, and so does ?body=old (body.js).
 
 import { resolveLook } from '../appearance.js';
 import { openFile } from './file.js';
@@ -22,7 +22,7 @@ import prizes from './bin/prizes.bin?url';
 const LATE = 10, AGAIN = 20;      // seconds: the game starts without him after so long; a file that could not be had is asked for again after so long
 const AT = { cloth, jedi, robe, armour, plain, prizes }, REST = ['robe', 'armour', 'plain', 'prizes'];
 
-export const HIS = { on: typeof location !== 'undefined' && new URLSearchParams(location.search).get('body') !== 'old', files: {} };      // (files: by name, as they are opened)
+export const HIS = { on: typeof location !== 'undefined' && !['before', 'old'].includes(new URLSearchParams(location.search).get('body')), files: {} };      // (files: by name, as they are opened)
 const needs = parts => ['jedi', REST.includes(parts.torso) && parts.torso, overOf(parts) && 'robe', (parts.guard === 'battle' || parts.neck === 'scarf') && 'prizes'].filter(Boolean), partsOf = look => resolveLook(look).jedi.parts;
 
 const { files } = HIS, coming = {}, failed = {}, asked = new Map(); let program = null, rest = null;

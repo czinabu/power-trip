@@ -205,6 +205,7 @@ static void press(const Live *L, v4 *F, const v4 *N, i a, i b){
   }
 }
 static inline void face(const v4 *X, v4 *N, const i *q, i nq){ for (i k = 0; k < nq; k++, q += 4){ const v4 m = cross(X[q[2]] - X[q[0]], X[q[3]] - X[q[1]]); N[q[0]] += m; N[q[1]] += m; N[q[2]] += m; N[q[3]] += m; } }
+static const f LIES = .02f;
 /* what is drawn: the net rounded, the shade in its folds, the collar and the stitches on it; give(): and the inside of the cloth */
 void shape(const Cloth *C, const Live *L){
   const i nd = L->nd, all = nd + L->nw; v4 *F = (v4 *)L->space, *N = F + all, *q = N + all, *r = q + all; f *s = (f *)(r + all); const v4 *Z = (v4 *)C->room; v4 *X = r + all + (all + 3) / 4;
@@ -221,6 +222,7 @@ void shape(const Cloth *C, const Live *L){
   for (i k = 0; k < L->nw1; k++) sew(L, F, N, s, k); press(L, F, N, L->nu1, L->nu);
   for (i k = nd; k < nd + L->nw1; k++) N[k] = (v4){ 0, 0, 0, 0 }; for (i k = 0; k < L->nwq; k++){ const i *c = L->wq + k * 4; const v4 m = cross(F[c[2]] - F[c[0]], F[c[3]] - F[c[1]]); N[c[0]] += m; N[c[1]] += m; N[c[2]] += m; N[c[3]] += m; } for (i k = nd; k < nd + L->nw1; k++) N[k] = unit(N[k]);
   for (i k = L->nw1; k < L->nw; k++) sew(L, F, N, s, k);
+  if (C->ground[0] > 0) for (i k = 0; k < all; k++){ const f up = F[k][2] - C->ground[1]; if (up < LIES) F[k][2] = C->ground[1] + LIES * LIES / (2 * LIES - up); }      /* (what lies on the floor, folds and all, lies above it, and one layer still over the other) */
 }
 /* another cloth is worn over this one (both shaped): what lies beneath that is pressed in under it, and beside its edge it is no higher than cloth can rise from there. Each point is held by the nearest point of the other cloth that
    faces as it does itself (where that lies doubled, the layer turned over is not what holds it) and is no other limb's (a sleeve has nothing to do with his skirt, though it may hang before it); one that lies off to a side of it is let go */

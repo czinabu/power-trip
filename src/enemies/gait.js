@@ -121,8 +121,9 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   const vf = L.vx * sy + L.vz * cy, vr = L.vx * cy - L.vz * sy;
   const base = g.position.y;
   // where an ankle rests at (x, z): on what it stands on, a step up at most STEP_UP, at most reachDown below
+  const W = o.worldOrigin;   // (somebody in a room of the linked temple stands by the room's own middle: world/arenas/tython-folk.js)
   const floorAt = (x, z, i) => {
-    const d = o.deck || o.flat ? 0 : clamp(groundAt(x, z, base + STEP_UP) - base, -GAIT.reachDown * sc, STEP_UP);
+    const d = o.deck || o.flat ? 0 : clamp(groundAt(x + (W ? W.x : 0), z + (W ? W.z : 0), base + STEP_UP) - base, -GAIT.reachDown * sc, STEP_UP);
     L.drop[i] = d;
     return base + d + (F0 ? F0.ank * gs : LEG_E.ankY * sc);
   };
@@ -270,7 +271,8 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   const pitch = g.rotation.x + vis.rotation.x;
   legs.forEach(([th, sh, ft], i) => {
     L.ank[i] = want[i];
-    _v.copy(want[i]).applyMatrix4(_inv);
+    _v.copy(want[i]); if (W){ _v.x += W.x; _v.z += W.z; }
+    _v.applyMatrix4(_inv);
     const dx = (_v.x - th.position.x) / li, dz = (_v.z - th.position.z) / li;   // (li: ls inside vis, which draws him `size` smaller · solved in the turned hips' own frame)
     const [hip, bend, roll] = solveEnemyLeg(thigh, shin, dz * hc + dx * hs, (_v.y - th.position.y) / li, dx * hc - dz * hs);
     th.rotation.set(hip, L.hip, roll);

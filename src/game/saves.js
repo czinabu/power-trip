@@ -20,7 +20,7 @@ import { formInHand, equippedNow, equipFrom } from './equipped.js';
 import { noteRunPicks } from './progression.js';
 import { MANDO_WEAPONS, RUN_KIT, cleanKit } from '../data/mando.js';
 import { flushToDisk } from '../engine/save-files.js';
-import { bringPractice } from './upgrades.js';
+import { bringPractice, restorePoints } from './upgrades.js';
 
 /* PROGRESS lives in localStorage keys spread across the game (campaign/mission/training wins, bests, the customizer's
    look, the sandbox's picks). A slot copies those keys, so loading one puts every mode's locks and ticks back exactly.
@@ -45,7 +45,7 @@ function snapshotRun(){
     unlocked: clone(G.unlocked), stanceUnlocked: clone(G.stanceUnlocked), formFork: G.formFork || null, mandoChoiceShown: G.mandoChoiceShown,
     xp: G.xp, xpEarned: G.xpEarned, skillPoints: G.skillPoints, skillSpent: G.skillSpent,
     powerLv: clone(G.powerLv), mastery: clone(G.mastery), masteryUse: clone(G.masteryUse),
-    forceLevel: G.forceLevel, formRank: clone(G.formRank), formUse: clone(G.formUse), formSince: clone(G.formSince), gunRank: clone(G.gunRank), gunUse: clone(G.gunUse), gunMoves: clone(G.gunMoves), xpPoints: G.xpPoints, seenTypes: clone(G.seenTypes),
+    forceLevel: G.forceLevel, formRank: clone(G.formRank), formUse: clone(G.formUse), formSince: clone(G.formSince), gunRank: clone(G.gunRank), gunUse: clone(G.gunUse), gunMoves: clone(G.gunMoves), xpPoints: G.xpPoints, xpPaid: G.xpPaid, seenTypes: clone(G.seenTypes),
     up: clone(player.up), phoenixReady: !!player.phoenixReady, boon: clone(player.boon), boons: clone(player.boons), skills: clone(player.skills),
     stats: G.stats ? { ...clone({ ...G.stats, summary: null }), elapsed: G.gt - (G.stats.startGt || 0) } : null,
     // saved as its chapter closes (the unlock screen's TRAIN, game/meditation.js): the trial is won, so the run picks up at
@@ -89,7 +89,7 @@ export function restoreRun(run){
   // the three this Jedi carries now, wherever they were last chosen, out of what the run has learned (game/equipped.js)
   if (run.chapterId && run.hero === 'jedi') G.loadout = carriedLoadout();
   bringPractice();   // (and what this hero has practised in every other mode since: game/practice.js)
-  G.xpPoints = run.xpPoints;   // (undefined on an older save: game/upgrades.js starts counting from its XP)
+  restorePoints(run);   // (the XP that has paid for points, an older save's too: game/upgrades.js)
   G.boonOffer = null; G.boonPicked = false;
   Object.assign(player.up, clone(run.up));
   noteRunPicks();   // (the run's side of each pair of powers is this hero's in every mode again)

@@ -42,6 +42,7 @@ const odd = (cloth, variant) => ({ kind: 'foe', t: { model: 'clone', color: 0xd8
 export const KINDS = {
   nell: [{ kind: 'hero', as: 'jedi', look: { jedi: NELL_LOOK }, scale: 0.66 }],
   smith: [smith({ hair: 'bald', beard: 'full' }, 0x8a5536, 0x3a3230, 0x7c6a58, { bulk: 1.12, shoulders: 1.08 }), smith({ hair: 'short', beard: 'stubble' }, 0xe0ac86, 0x2e3236, 0x8a7a66, { bulk: 1.04 })],
+  hers: [{ kind: 'foe', t: { model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: 0x2f63c4 }, variant: 0 }, { kind: 'foe', t: { model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: 0x2f63c4 }, variant: 1 }],   // (General Kast's company, in its blue)
   odds: [odd(0xb0552a, 4), odd(0x4c7a52, 0), odd(0x7a7c80, 2)],   // (Odds, Half and Tin: data/the-list.js)
 };
 
@@ -60,6 +61,11 @@ export const PLACES = {
         { after: ['trial-acrobat', 'trial-knight'], if: { tarn: 'struck' }, say: ['Two masters under one roof. It should have been three.', 'I still light it. There is one more I am waiting for.'] },
         { after: ['trial-acrobat', 'trial-knight'], if: { sera: 'struck' }, say: ['Two masters under one roof. It should have been three.', 'The children from the pens ask me where she is. I say that I do not know. It is the first lie I have told them.'] },
         { after: ['trial-acrobat', 'trial-knight'], if: { tarn: 'struck', sera: 'struck' }, say: ['I sent you out to bring three of them home. I have one.', 'I still light it. I have stopped telling people who it is for.'] },
+        { after: 'trial-knight', if: { general: 'struck' }, say: ['Rhenna Kast held that line for nine days, and never once asked me where I was. I keep hearing it.', 'Her men walked past me without a word. I did not know what to tell them.'] },
+        { after: ['trial-acrobat', 'trial-knight'], if: { general: 'struck', tarn: 'spared', sera: 'spared' }, say: ['Two masters under one roof. It should have been three.', 'I still light it. Her men asked me who it is for. I said it is for anybody.'] },
+        { after: ['trial-acrobat', 'trial-knight'], if: { general: 'struck', tarn: 'struck', sera: 'spared' }, say: ['I sent you out to bring three of them home. I have one.', 'I still light it. I have stopped telling people who it is for.'] },
+        { after: ['trial-acrobat', 'trial-knight'], if: { general: 'struck', tarn: 'spared', sera: 'struck' }, say: ['I sent you out to bring three of them home. I have one.', 'I still light it. I have stopped telling people who it is for.'] },
+        { after: ['trial-acrobat', 'trial-knight'], if: { general: 'struck', tarn: 'struck', sera: 'struck' }, say: ['I sent you out to bring three of them home. You came back by yourself three times.', 'I made Vexis, and I thought I had learned something from it.'] },
         { win: ['mustafar', ['chains', 'knight-chair']], gone: true, look: 'VAEL\'S LAMP', props: [['mat', -8.2, 13.2, 0.6, { robe: true }]],
           say: ['His lamp is still lit. Sera fills it every morning, and nobody asked her to.', 'He folded his robe before he went. He knew.'],
           news: { task: 'See the place Vael left', say: 'Vael\'s lamp is still burning in the Grand Hall. Go and see it before we fly.' } },
@@ -131,6 +137,10 @@ export const PLACES = {
           say: ['Sera Quill is on this page. I do not know what mark to put by her.', 'I put my lightsaber down in front of you once. I think about that.'] },
         { after: 'trial-acrobat', if: { ledger: 'burned', tarn: 'spared', sera: 'struck' }, props: [['lectern', ...STAND, Math.PI / 2, { book: 'new', n: 6 }]],
           say: ['I wrote Sera Quill in the new book. I did not know what to write after it.', 'I put my lightsaber down in front of you once. I think about that.'] },
+        { after: 'trial-knight', if: { ledger: 'saved', tarn: 'spared', general: 'struck' }, props: [['lectern', ...STAND, Math.PI / 2, { book: 'ledger', marks: 3 }]],
+          say: ['Kast and I were knighted the same spring. She was the better of us. Ask anybody.', 'I put my lightsaber down in front of you once, too. I think about that.'] },
+        { after: 'trial-knight', if: { ledger: 'burned', tarn: 'spared', general: 'struck' }, props: [['lectern', ...STAND, Math.PI / 2, { book: 'new', n: 6 }]],
+          say: ['Kast and I were knighted the same spring. I wrote her name in here this morning.', 'I put my lightsaber down in front of you once, too. I think about that.'] },
         { win: ['mustafar', 'chase'], if: { ledger: 'saved', tarn: 'spared' }, does: 'stand',
           say: ['She took it off this stand. I was ten steps away.', 'I know most of it by heart. Most is not enough. Get it back.'],
           news: { task: 'Go to Tarn in the archives', say: 'The Ledger is gone from its stand. Go and speak to Tarn.' } },
@@ -175,6 +185,8 @@ export const PLACES = {
         { after: 'trial-acrobat', if: { tarn: 'struck' }, say: ['You told me about Tarn yourself. That is the only reason I am still talking to you.', 'The children sleep on this side of the hall. I picked the side.'],
           with: [{ kind: 'youngling', x: 24.0, z: -8.0, toward: [26.4, -8.6], kneel: true, seed: 1 }, { kind: 'youngling', x: 24.9, z: -6.6, toward: [26.4, -8.6], kneel: true, seed: 2 }],
           news: { task: 'Meet Sera and the children', say: 'Sera is in the Grand Hall, with the children from the pens. She has not let them out of her sight.' } },
+        { after: ['trial-acrobat', 'trial-knight'], if: { general: 'struck' }, say: ['Her men sleep across this doorway now. The children think it is a game. I have not told them who it is meant to keep out.', 'You have never once lied to me about it. I keep trying to make that count for something.'],
+          with: [{ kind: 'youngling', x: 24.0, z: -8.0, toward: [26.4, -8.6], kneel: true, seed: 1 }, { kind: 'youngling', x: 24.9, z: -6.6, toward: [26.4, -8.6], kneel: true, seed: 2 }] },
         { after: 'exegol', say: ['Tarn teaches them to hold. I teach them to fall and get up again. We argue about which comes first.', 'I only count them once now. Most nights.'],
           with: [{ kind: 'youngling', x: 24.0, z: -8.0, toward: [26.4, -8.6], kneel: true, seed: 1 }, { kind: 'youngling', x: 24.9, z: -6.6, toward: [26.4, -8.6], kneel: true, seed: 2 }, { kind: 'youngling', x: 23.2, z: -6.2, toward: [26.4, -8.6], kneel: true, seed: 3 }] },
         { after: 'exegol', if: { tarn: 'struck' }, say: ['I teach them to fall and get up again. Tarn would have taught them not to fall. I do not know how to do his half.', 'I only count them once now. Most nights.'],
@@ -199,11 +211,21 @@ export const PLACES = {
           news: { task: 'Find General Kast in the council chamber', say: 'General Kast is in the council chamber. She has heard about Sera, and she wants to look at you.' } },
         { after: ['trial-knight', 'trial-acrobat'], if: { tarn: 'struck', sera: 'struck' }, say: ['Tarn. Quill. I am the third one on that list, am I not?', 'I sleep with my blade on my belt. I did that on Hoth, too.'],
           news: { task: 'Find General Kast in the council chamber', say: 'General Kast is in the council chamber. She is standing where she can see the door.' } },
-        { win: ['mustafar', ['chains', 'knight-chair']], say: ['He should be standing here, not me. I will keep it warm, and I will hate it.', 'I have left worse places with fewer people. We are going to get him.'] },
+        { win: ['mustafar', ['chains', 'knight-chair']], if: { general: 'spared' }, say: ['He should be standing here, not me. I will keep it warm, and I will hate it.', 'I have left worse places with fewer people. We are going to get him.'] },
         { after: 'exegol', say: ['They ask me when the war is over. I tell them to ask you.', 'I sat down in one of those chairs yesterday. Do not tell Tarn.'] },
         { after: 'exegol', if: { tarn: 'struck' }, say: ['They ask me when the war is over. I tell them to ask you.', 'I sat down in one of those chairs yesterday. Not his.'] },
+        // she died in the hangar on Hoth, by your hand: her men stand where she would have
+        { after: 'trial-knight', if: { general: 'struck' }, gone: true, look: 'GENERAL KAST\'S PLACE',
+          say: ['Two of her men stand here, in turns. Nobody gave the order.', 'I asked one of them to sit down. He looked at my hands.'],
+          with: [{ kind: 'hers', x: -6.1, z: -14.2, toward: [0, 0], seed: 0 }, { kind: 'hers', x: -4.3, z: -14.6, toward: [0, 0], seed: 1 }],
+          news: { task: 'See who is standing guard in the council chamber', say: 'There are two troopers in the council chamber, guarding a place where nobody is. I did not ask them to. Go and see them.' } },
+        { after: 'exegol', if: { general: 'struck' }, gone: true, look: 'GENERAL KAST\'S PLACE',
+          say: ['They still stand here. I asked them how long. They said until the war is over.', 'Forty children got off that ice because of her. They ask me what she was like. I only knew her for a day.'],
+          with: [{ kind: 'hers', x: -6.1, z: -14.2, toward: [0, 0], seed: 0 }, { kind: 'hers', x: -4.3, z: -14.6, toward: [0, 0], seed: 1 }] },
         { after: 'knight-chair', if: { cross: 'went' }, say: ['I let you by on that road. Nobody here has asked me about it, so they all know.', 'I said that I would have to ask about you. I am still asking.'] },
-        { after: 'knight-chair', if: { cross: 'went', general: 'struck' }, gone: true, look: 'THE GENERAL\'S CHAIR', say: ['Her men let me by on that road. Nobody here has asked them about it, so they all know.', 'They still keep her place. I do not stay long.'] },
+        { after: 'knight-chair', if: { cross: 'went', general: 'struck' }, gone: true, look: 'GENERAL KAST\'S PLACE',
+          say: ['Her men let me by on that road. Nobody here has asked them about it, so they all know.', 'They still keep her place. I do not stay long.'],
+          with: [{ kind: 'hers', x: -6.1, z: -14.2, toward: [0, 0], seed: 0 }, { kind: 'hers', x: -4.3, z: -14.6, toward: [0, 0], seed: 1 }] },
       ] },
 
     { id: 'vexis', who: VEXIS, wing: 'trophies', at: CELL, face: [-16.4, -18.2], empty: true, r: 4.4,

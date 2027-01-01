@@ -53,7 +53,8 @@ export const CRATE = {
 };
 
 /* ---------- THE YARD AT HOME (the flat ground by the stair: data/zone-tython.js YARD) ---------- */
-// needs: how far along the battalion is (game/battalion-grows.js stage): 1 After You · 2 the pens · 3 Hoth · 4 Jakku. 2 and 3 are each their own
+// needs: how far along the battalion is (game/battalion-grows.js stage): 1 After You · 2 the pens · 3 Hoth · 4 Jakku. 2 and 3 are each their own.
+// hers, alone: Hoth, with General Kast alive or killed by you (hersOpen, aloneOpen: and Longwater behind them: allies/kit.js rollOf)
 export const CAMP = {
   fire: [-2.5, -0.5],
   tents: [[1, -9.5, 7.9, 0.2], [1, -3.1, 8.9, 0], [1, 3.3, 8.1, -0.2], ['pens', 11.1, 5.9, -0.9], ['pens', 12.1, -0.1, -1.4], ['hoth', 11.3, -6.3, -1.8], ['hoth', 5.5, -8.9, -2.7]],
@@ -63,7 +64,8 @@ export const CAMP = {
     { who: SEX, key: 'sexton', need: 1, at: [-5.1, 2.1], face: -2.5, say: [
       [1, 'Twelve of us and a fire, General. It is more than we have had in eight years.'],
       ['pens', 'They still sleep facing the door. Give them a month.'],
-      ['hoth', 'Her men keep a tidier camp than mine. I have told her so. She was unbearable about it.'],
+      ['hers', 'Her men keep a tidier camp than mine. I have told her so. She was unbearable about it.'],
+      ['alone', 'Her men keep a tidier camp than mine. They wash the snow off their boots, every night. There is no snow here, General.'],
       ['kit', 'I had forgotten what it is to look down a line and see one colour.'],
       ['heard', 'We were on a list, once. A voice came over an open channel and read out our numbers and told us to run. A stranger. I still have the recording.'],
       ['open', 'Nobody will write down what they did at Longwater, General. So we painted it on a door.']] },
@@ -98,8 +100,11 @@ export const CAMP = {
       ['kit', 'Nobody here has asked for my number. Not once.'],
       ['open', 'Four hundred and six, on three ships. I counted them on, and I counted them off again.']] },
     { who: 'SGT. HOLLIS', key: 'hollis', need: 'hoth', at: [3.9, -5.5], face: -0.6, say: [
-      ['hoth', 'The General said where she goes, we go. Then she said it was your yard and to wipe our boots.'],
-      ['open', 'The General asked where your wall was. She stood in front of it a long while. She did not say who for.']] },
+      ['hers', 'The General said where she goes, we go. Then she said it was your yard and to wipe our boots.'],
+      ['hersOpen', 'The General asked where your wall was. She stood in front of it a long while. She did not say who for.'],
+      // (you killed her at her own trial)
+      ['alone', 'We carried her out ourselves. I would rather you did not come to this end of the yard.'],
+      ['aloneOpen', 'There is a space at the top of your wall. We left it for her name. You can be the one to paint it.']] },
   ],
   // men with something to do: rows of them, drawn as a crowd
   rows: [

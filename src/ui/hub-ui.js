@@ -71,7 +71,7 @@ import { pvpLinkMs } from '../net/pvp.js';
 import { ledger } from '../game/hub-growth.js';
 import { payLine } from '../game/next-up.js';
 import { KEEPSAKE_WORDS } from '../data/keepsakes.js';
-import { mastersWaiting } from '../game/masters.js';
+import { mastersWaiting, taughtBy } from '../game/masters.js';
 
 const panel = document.getElementById('hubpanel');
 const isOpen = () => panel.classList.contains('open');
@@ -211,7 +211,7 @@ function options(s){
     }
     case 'apprentice': return apprenticeOptions();
     case 'training': { const w = mastersWaiting(G.hero);   // (a master of this hero's waiting there: data/teachings.js)
-      return [B('TRAINING GROUNDS', w.length ? w[0].by + ' is waiting to teach you ' + w[0].name : 'Learn the controls and powers, lesson by lesson', () => hubLaunch('training'))]; }
+      return [B('TRAINING GROUNDS', w.length ? taughtBy(w[0]) + ' is waiting to teach you ' + w[0].name : 'Learn the controls and powers, lesson by lesson', () => hubLaunch('training'))]; }
     case 'sparring': return [B('THE SANDBOX', 'Call in any foe you have met, switch any power on or off', () => hubLaunch('sandbox'), sandboxLock())];
     // DUEL MODE (game/duel-mode.js): challenge a friend in this wing, watch the duel on from the balcony, or practise
     case 'duel': {

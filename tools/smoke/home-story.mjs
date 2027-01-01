@@ -39,8 +39,11 @@ const VISITS = {
     ['exegol', { tarn: 'struck', ledger: 'saved', ilsa: 'spared', vexis: 'vael' }], ['exegol', { tarn: 'struck', ledger: 'burned', ilsa: 'struck', vexis: 'ended' }],
     // (Sera killed at hers; and both)
     ['trial-acrobat', { sera: 'struck' }], ['trial-acrobat', { sera: 'struck', ledger: 'burned' }], ['trial-knight', { sera: 'struck' }], ['trial-knight', { sera: 'struck', tarn: 'struck' }], ['mustafar', { sera: 'struck' }], ['exegol', { sera: 'struck', ledger: 'saved', ilsa: 'spared', vexis: 'vael' }],
+    // (General Kast killed at hers; with either of them, and all three. And hers the first of the three, if Hoth is where you went first)
+    ['trial-knight', { general: 'struck', ledger: 'saved' }], ['trial-knight', { general: 'struck', ledger: 'burned' }], ['trial-acrobat', { general: 'struck' }, 'hoth'], ['trial-knight', { general: 'struck' }, 'hoth'], ['trial-knight', { general: 'struck', tarn: 'struck' }], ['trial-knight', { general: 'struck', sera: 'struck' }],
+    ['trial-knight', { general: 'struck', sera: 'struck', tarn: 'struck' }], ['mustafar', { general: 'struck' }], ['exegol', { general: 'struck', ledger: 'saved', ilsa: 'spared', vexis: 'vael' }],
     // (and for a Knight who went to Vexis: data/knight-road.js)
-    ['+knight-nights', { ilsa: 'spared', cross: 'went' }], ['+knight-chair', { ilsa: 'spared', cross: 'went', chair: 'sat' }], ['+knight-hall', { ilsa: 'struck', cross: 'went', chair: 'sat' }], ['+knight-steps', { ilsa: 'spared', cross: 'went', chair: 'broke' }]],
+    ['+knight-nights', { ilsa: 'spared', cross: 'went' }], ['+knight-chair', { ilsa: 'spared', cross: 'went', chair: 'sat' }], ['+knight-hall', { ilsa: 'struck', cross: 'went', chair: 'sat' }], ['+knight-steps', { ilsa: 'spared', cross: 'went', chair: 'broke' }], ['+knight-chair', { ilsa: 'spared', cross: 'went', chair: 'sat', general: 'struck' }]],
   mando: [['-', {}], ['finding', {}], ['refuge', {}], ['trial-first', {}], ['trial-acrobat', {}], ['trial-knight', {}], ['mustafar', { ossik: 'trusted', smiths: 'buried' }], ['mustafar', { ossik: 'marked', smiths: 'freed' }],
     ['exegol', { ossik: 'trusted', smiths: 'freed', magistrate: 'judged' }], ['exegol', { ossik: 'marked', smiths: 'buried', magistrate: 'ended' }]],
   trooper: [['-', {}], ['order', {}], ['siege', {}], ['archive', {}], ['refuge', { halcyon: 'warned' }], ['refuge', { halcyon: 'left' }], ['trial-acrobat', {}], ['trial-knight', {}], ['jakku', { vorn: 'took' }], ['mustafar', { vorn: 'took' }],

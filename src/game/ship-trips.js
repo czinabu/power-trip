@@ -12,6 +12,7 @@ import { G, asSix } from '../state.js';
 import { SHIP_TRIPS } from '../data/ship-trips.js';
 import { GALAXY, homeWorld } from '../data/hero-ships.js';
 import { departTo, lastTrip, homeWords } from './go-home.js';
+import { storyWords } from './choices.js';
 import { storyHero } from '../data/campaign.js';
 import { hubOf } from '../data/hub.js';
 import { net, connected } from '../net/session.js';
@@ -28,7 +29,7 @@ const own = (o, k) => k != null && Object.hasOwn(o, k) ? o[k] : [];
 
 export function setOff(go){
   const Y = tripsOf(), D = Y && departTo(); if (!D) return false;
-  const w = D.pick ? null : worldOf(D.c), first = !flown(G.hero) && !D.late, out = own(Y.out, D.pick ? 'pick' : D.c.id);
+  const w = D.pick ? null : worldOf(D.c), first = !flown(G.hero) && !D.late, out = homeWords(own(Y.out, D.pick ? 'pick' : D.c.id));
   const talk = first ? { ...Y.first, tunnel: [...Y.first.tunnel, ...out] } : w ? { tunnel: out } : { lift: out };
   if (!flyTrip({ from: homeWorld(G.hubId).id, to: w ? w.id : null, first, name: first ? Y.name : '', talk, done: go })) return false;
   if (first){ markFlown(G.hero); MUSIC.shipIn(12, 4); }
@@ -40,7 +41,7 @@ const plain = (t) => String(t).toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_, a
 const awayOf = () => { const Y = !G.hub && !asSix() && storyHero() === G.hero && Object.hasOwn(SHIP_TRIPS, G.hero) ? SHIP_TRIPS[G.hero] : null; if (!Y || connected() || net.role === 'guest') return null; G.hubId = hubOf(G.hero); return Y; };
 export function leaveBy(done, next, home, on){
   const Y = awayOf(), from = worldOf(done), to = worldOf(next); if (!Y || !from) return home();
-  const o = { away: true, from: from.id, to: to && to.id, talk: { tunnel: own(Y.out, next && next.id) }, done: (k) => (k === 'on' ? on : home)(),
+  const o = { away: true, from: from.id, to: to && to.id, talk: { tunnel: storyWords(own(Y.out, next && next.id)) || [] }, done: (k) => (k === 'on' ? on : home)(),
     // (the first time there is a home nobody has shown you yet, so she just goes there)
     pick: { home: homeWorld(G.hubId).id, auto: !flown(G.hero) && done.id === Y.firstHome ? 'home' : null, stay: 'Back to the temple', on: to ? 'Straight to ' + plain(to.name) : 'Choose the next mission' } };
   if (!flyTrip(o)) home();

@@ -55,7 +55,7 @@ import { comms, dropComms, commsBusy } from './story.js';
 import { inFrame, lensTo } from './beats.js';
 import { holdHero, freeHero } from './held.js';
 import { getUp } from './revive.js';
-import { answer } from './choices.js';
+import { answer, storyWords } from './choices.js';
 import { makeFigure, heroFigure, stepFigure, dropFigure, drawBlade } from './cast.js';
 import { sceneBook, playInHand, inHand } from './in-hand.js';
 import { tell, onTold, follows as led } from './story-wire.js';
@@ -164,7 +164,8 @@ function company(gate){
   });
   const nobody = !!D.gone[H.way] && answer(D.gone[H.way]) === 'struck', teacher = nobody ? null : makeFigure(D.teacher[H.way], H.A.x, H.A.z, H.A.yaw, { scene: true }), caller = nobody ? kids.find(q => q.i === C.pell).F : teacher;
   if (teacher && teacher.target){ teacher.busy = true; teacher.grip = { L: 1, R: 1 }; drawBlade(teacher.target, true); }
-  for (const q of D.walk.folk){
+  for (const w of D.walk.folk){
+    const q = { ...w, who: storyWords(w.who) };
     const say = q.teacher ? nobody ? q.alone : q[H.way] : q[[answer(q.by), q.and && answer(q.and)].filter(Boolean).join('-')]; if (say == null) continue;
     let F = caller; if (!q.teacher){
       if (q.gate) _q.set(gate.x + q.at[0], 0, gate.z + q.at[1]); else at(q.at[0], 0, q.at[1], _q);

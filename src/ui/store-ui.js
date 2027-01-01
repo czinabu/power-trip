@@ -16,7 +16,7 @@ import {
   skillSet, tierName, skillRank, skillEligible, storeSet, storeAvail, storeRemaining, powerLv, powerCost,
   buyPower, RANK_NUM, storeCost, grantStoryPowers, tierStoryOpen
 } from '../game/progression.js';
-import { masteryNext, masteryUses, SURVIVAL_EVERY, storyRun, xpTowardPoint, XP_PER_POINT, upToast } from '../game/upgrades.js';
+import { masteryNext, masteryUses, SURVIVAL_EVERY, storyRun, xpTowardPoint, nextPointCost, upToast } from '../game/upgrades.js';
 import { masterySet, masteryRank } from '../data/mastery.js';
 import { chapterLabel } from '../game/campaign.js';
 import { FORMS, FORM_PATH } from '../data/forms.js';
@@ -136,7 +136,7 @@ export function renderProgress(){
   // the story spends only skill points: its XP coin shows how far the next one is (game/upgrades.js)
   const story = storyRun();
   document.querySelector('#xpbalance .cl').textContent = story ? 'NEXT TRAINING POINT' : 'XP';
-  document.getElementById('xpbalval').textContent = story ? xpTowardPoint() + ' / ' + XP_PER_POINT : xp;
+  document.getElementById('xpbalval').textContent = story ? xpTowardPoint() + ' / ' + nextPointCost() : xp;
   document.getElementById('spbalval').textContent = sp;
   document.getElementById('spbalval').parentElement.classList.toggle('has', sp > 0);
   if (xp !== _lastXp) bump('xpbalval');
@@ -246,7 +246,7 @@ function chooseUpgrade(s){
 // how the next Training point comes, in words (the tree says it when there are none left to spend)
 function nextPointWords(){
   const spent = G.skillSpent || 0, nextT = [2, 3].find(t => spent < TIER_REQ[t] || !tierStoryOpen(t));
-  const how = storyRun() ? 'The next one comes in ' + (XP_PER_POINT - xpTowardPoint()) + ' XP.' : 'You earn one each wave cleared.';
+  const how = storyRun() ? 'The next one comes in ' + (nextPointCost() - xpTowardPoint()) + ' XP.' : 'You earn one each wave cleared.';
   return how + (nextT && tierStoryOpen(nextT) ? ' ' + tierName(nextT) + ' opens after ' + (TIER_REQ[nextT] - spent) + ' more trained.' : '');
 }
 export function closeProgress(){

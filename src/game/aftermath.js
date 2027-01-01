@@ -87,7 +87,9 @@ function exchangeFor(c){
   return pool && pool.length ? pool[G.chapter % pool.length] : [];
 }
 // its lines, as they stand when they are said: one can turn on the choice just made ({ by: 'ilsa', spared: […], struck: […] })
-const exchange = () => { const L = A.lines; return L.by ? L[answer(L.by)] || L.else || [] : L; };
+// (not storyWords: it would drop the null that stands for the chapter's own voice)
+const pick = (v) => v && v.by ? pick(v[answer(v.by)] || v.else) : v;
+const exchange = () => (pick(A.lines) || []).map(pick).filter(Boolean);
 
 // the rally point: where the voice stands, if they stayed on set and are a walk away; otherwise open ground a walk off
 function rallySpot(){

@@ -20,6 +20,9 @@ export const TIER_REQ = { 1: 0, 2: 3, 3: 7 };   // total skill points spent to u
 // ...and in the story campaign, the chapter that must close first (game/flow.js chapterClosed): KNIGHT once Act I
 // is done, MASTER (the capstones) once Act II is, so no capstone lands in the middle of the story
 export const TIER_CHAPTER = { 2: 'trial-first', 3: 'mustafar' };
+// how many CAPSTONE cards a story run may carry: one once Act II is done, a second once `chapter` has closed (any card of
+// tier 3, a rank's and a light or dark one too). Two is the most, so a run picks its own. Survival has no limit.
+export const CAPSTONES = [{ chapter: 'mustafar' }, { chapter: 'spearhead', six: 'thirtieth-night' }];   // (six: Six's own chapter for it, data/campaign-six.js)
 // (the tiers' names stay clear of the hero's ranks, Padawan / Knight / Master: data/profile.js, which every hero shares)
 export const TIER_NAME = { 1: 'FOUNDATION', 2: 'DISCIPLINE', 3: 'CAPSTONE' };
 export const SKILLS = [

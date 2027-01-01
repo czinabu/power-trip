@@ -2,7 +2,7 @@
 // LEARN BY DOING: what a run earns in the fight itself, without stopping it.
 //  · MASTERY — every power you own ranks up from using it in a fight (data/mastery.js `uses`). No XP, no screen: a
 //    small note in the corner names what changed.
-//  · SKILL POINTS — the story pays one for every XP_PER_POINT XP (kills, clears, parries and the rest all count);
+//  · SKILL POINTS — the story pays one each time the XP for it is in, each dearer than the last (pointCost: kills, clears, parries and the rest all count);
 //    survival pays one per wave cleared. A point is only noted mid-fight; it is spent on the upgrade page
 //    (ui/store-ui.js), which opens once at a chapter's close (every SURVIVAL_EVERY waves in survival).
 
@@ -175,20 +175,31 @@ let formRankHook = null;   // the stance strip redraws its stars (player/jedi/st
 export const onFormRank = (fn) => { formRankHook = fn; };
 
 /* ---------------- skill points ---------------- */
-// the story campaign: every XP_PER_POINT XP earned is a skill point, the one thing its upgrade page spends (powers
+// the story campaign: XP earned turns into skill points, the one thing its upgrade page spends (powers
 // come with the chapters, data/store.js). Survival (and the old level-by-level run) pays a point per wave cleared
 // instead and keeps XP as a currency of its own (abilities and survival powers).
-export const XP_PER_POINT = 500;
+// THE PACE: point n costs base + step × n XP, so a story ends on about 13 to 16 points: 3 or 4 when Act I closes, about 10
+// by Mustafar. (A flat 500 paid 43 to 61, more than the tree holds, and left the foes behind: docs/development.md.)
+export const POINT_COST = { base: 700, step: 125 };
+export const pointCost = (n) => POINT_COST.base + POINT_COST.step * n;
 export const storyRun = () => G.chapter >= 0 && !G.training && !G.sandbox;
-export function xpTowardPoint(){ return (G.xpEarned || 0) - (G.xpPoints || 0) * XP_PER_POINT; }
+// G.xpPoints: how many this run's XP has paid for; G.xpPaid: the XP that went into them
+export function nextPointCost(){ return pointCost((G.xpPoints || 0) + 1); }
+export function xpTowardPoint(){ return Math.max(0, (G.xpEarned || 0) - (G.xpPaid || 0)); }
+// a saved run put back (game/saves.js). One from when a point cost a flat 500 keeps every point it has, and how far it was to
+// the next; one from before XP paid in points at all starts counting from here
+export function restorePoints(run){
+  const earned = G.xpEarned || 0;
+  G.xpPoints = run.xpPoints != null ? run.xpPoints : (run.skillPoints || 0) + (run.skillSpent || 0);
+  G.xpPaid = run.xpPaid != null ? run.xpPaid : run.xpPoints != null ? Math.min(earned, run.xpPoints * 500) : earned;
+}
 // progression.js gainXp, after every payout
 export function xpPointCheck(){
   if (!storyRun() || G.mode !== 'play') return;
-  const due = Math.floor((G.xpEarned || 0) / XP_PER_POINT);
-  if (G.xpPoints == null) G.xpPoints = due;   // (a run saved before XP paid in points: start counting from here)
-  if (due <= G.xpPoints) return;
-  G.skillPoints = (G.skillPoints || 0) + (due - G.xpPoints);
-  G.xpPoints = due;
+  let won = 0;
+  while (xpTowardPoint() >= nextPointCost()){ G.xpPaid = (G.xpPaid || 0) + nextPointCost(); G.xpPoints = (G.xpPoints || 0) + 1; won++; }
+  if (!won) return;
+  G.skillPoints = (G.skillPoints || 0) + won;
   const sp = G.skillPoints;
   upToast(sp > 1 ? sp + ' TRAINING POINTS READY' : 'TRAINING POINT READY', 'Spend ' + (sp > 1 ? 'them' : 'it') + ' when the chapter ends', 'sp');
 }
@@ -207,4 +218,4 @@ export function noteWavePoint(){
     : 'Spend ' + (sp > 1 ? 'them' : 'it') + ' after wave ' + (Math.ceil(((G.endlessWave || 0) + 1) / SURVIVAL_EVERY) * SURVIVAL_EVERY), 'sp');
 }
 // a fresh run
-export function resetUpgrades(){ G.masteryUse = {}; G.xpPoints = 0; G.boonsOwed = 0; G.profClosed = {}; heldT = {}; }
+export function resetUpgrades(){ G.masteryUse = {}; G.xpPoints = 0; G.xpPaid = 0; G.boonsOwed = 0; G.profClosed = {}; heldT = {}; }

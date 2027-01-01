@@ -58,6 +58,7 @@ export const RISE_LENS = {
   go:   [[0, [0.55, 0.72, 3.5], [0, 1.42, 0], 32], [0.16, [0.6, 0.66, 4.7], [0, 1.7, 0], 35], [0.6, [1.3, 0.6, 6.4], [0, 1.95, 0], 37], [1.3, [3.6, 0.8, 5.7], [0, 1.9, 0], 38], [2.1, [5.6, 1.5, 1.2], [0, 1.9, 0.4], 42],
          [2.8, [3.9, 2.2, -3.2], [0, 1.9, 1.6], 47], [3.5, null, null, null]],
 };
+const CLONE = { by: 'sexton', lost: 'HINGE', else: 'COMMANDER SEXTON' };   // (who speaks for the Jedi's army with General Kast dead)
 export const RISE = {
   kneel: 2.6, ring: 2.2, hold: 3.2, go: 3.5,     // s of each part of it (hold: with F down all the way)
   slow: 0.22, slowFor: 1.25,                     // the world as it comes out of him, and s of that
@@ -75,8 +76,8 @@ export const RISE = {
   // the same scene somewhere else, in its own words
   said: {
     citadel: {
-      fall: { who: 'GENERAL KAST', say: 'They have the Knight! Somebody get to that hill!' },
-      up: { by: 'tarn', struck: { by: 'sera', struck: { who: 'GENERAL KAST', say: 'There. That is what Vexis is afraid of.' }, else: { who: 'SERA QUILL', say: 'There. That is what Vexis is afraid of.' } }, else: { who: 'TARN ODO', say: 'There. That is what Vexis is afraid of.' } },   // (by whether he is alive: game/choices.js)
+      fall: { by: 'general', struck: { who: CLONE, say: 'They have the General! Somebody get to that hill!' }, else: { who: 'GENERAL KAST', say: 'They have the Knight! Somebody get to that hill!' } },
+      up: { by: 'tarn', struck: { by: 'sera', struck: { who: { by: 'general', struck: CLONE, else: 'GENERAL KAST' }, say: 'There. That is what Vexis is afraid of.' }, else: { who: 'SERA QUILL', say: 'There. That is what Vexis is afraid of.' } }, else: { who: 'TARN ODO', say: 'There. That is what Vexis is afraid of.' } },   // (by whether he is alive: game/choices.js)
     },
     crossed: {   // (somebody who walked away from him: data/spearhead-six.js)
       fall: { who: 'GENERAL KAST', say: 'They\'ve got Six! Somebody get to that hill!' },

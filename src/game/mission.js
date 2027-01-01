@@ -50,6 +50,7 @@ import { readyFigures } from './foe-figure.js';
 import { spreadDef } from '../world/spread.js';
 import { storyVoice } from '../data/campaign.js';
 import { homeGone } from './home-folk.js';
+import { rollOf } from '../allies/kit.js';
 import { voiceFrom, markVoice } from './voice-from.js';
 import { chapterAt, askChoice } from './campaign.js';
 import { sideChoice, sideChoiceDue } from './alignment.js';
@@ -311,8 +312,9 @@ export function takeOverMission(beaten = false){
 // who speaks a mission's lines: in the campaign, the story's voice for the chapter (Master Vael, then General Kast, in
 // the Jedi's); in the Missions list, the hero's own
 // (...unless the campaign has them a prisoner right now, as home shows it too: whoever took over their comlink speaks)
-const TAKEN = { jedi: ['temple', 'vael', 'GENERAL KAST'], trooper: ['kamino', 'captain', 'SGT. VANT'] };
-const standingVoice = () => { const t = TAKEN[G.hero]; return t && homeGone(t[0], t[1]) ? t[2] : heroKey(MISSION_VOICE); };
+// (the fourth: the home place of whoever that is, in case the story has killed them, and who it is then)
+const TAKEN = { jedi: ['temple', 'vael', 'GENERAL KAST', 'kast', () => rollOf().gone.sexton ? 'HINGE' : 'COMMANDER SEXTON'], trooper: ['kamino', 'captain', 'SGT. VANT'] };
+const standingVoice = () => { const t = TAKEN[G.hero]; return t && homeGone(t[0], t[1]) ? t[3] && homeGone(t[0], t[3]) ? t[4]() : t[2] : heroKey(MISSION_VOICE); };
 const missionVoice = () => { const c = G.chapter >= 0 && chapterAt(G.chapter); return c ? storyVoice(undefined, c) : (M.def && M.def.voice) || standingVoice(); };   // (an arcade contract: DISPATCH)
 // an objective's line: a campaign chapter's story can say it its own way (its `says`, by objective: data/campaign-jedi.js).
 // i: which objective it is (o is this run's own copy of it: forHero, so it can't be looked up in the mission's list)

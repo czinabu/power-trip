@@ -50,6 +50,8 @@ const install = () => {
       // Sera dead by your hand: a child brings you to the grate, and the Commander asks after her. Both of them dead: General Kast sits down
       'pipe-child'(){ chapter('trial-acrobat', { sera: 'struck' }); const r = whole(); need(heard.some(h => /^A CHILD/.test(h)) && !heard.some(h => /^SERA/.test(h)), 'Sera is there'); return r; },
       'hilt-asked'(){ chapter('jakku', { sera: 'struck' }); const r = whole(); need(heard.some(h => /What did you have/.test(h)) && !heard.some(h => /^SERA/.test(h)), 'Sera is there'); return r; },
+      'steps-sexton'(){ chapter('return', { ilsa: 'struck', tarn: 'struck', sera: 'struck', general: 'struck' }); const r = whole(); need(heard.some(h => /^COMMANDER SEXTON/.test(h)) && !heard.some(h => /^TARN|^SERA|KAST/.test(h)), 'somebody dead is there'); return r; },
+      'steps-hinge'(){ chapter('return', { ilsa: 'struck', tarn: 'struck', sera: 'struck', general: 'struck', sexton: 'lost' }); const r = whole(); need(heard.some(h => /^HINGE/.test(h)) && !heard.some(h => /^COMMANDER|KAST/.test(h)), 'somebody dead is there'); return r; },
       'steps-kast'(){ chapter('return', { ilsa: 'struck', tarn: 'struck', sera: 'struck' }); const r = whole(); need(heard.some(h => /^GENERAL KAST/.test(h)) && !heard.some(h => /^TARN|^SERA/.test(h)), 'somebody dead is there'); return r; },
       // nobody touches a key: it does it for them
       idle(){ chapter('trial-first'); return whole(false); },
@@ -87,7 +89,10 @@ await Promise.all([0, 1].map(async () => {
   while (heroes.length){
     const hero = heroes.shift(), mine = [], page = await steppedPage(browser, hero, mine); await page.setViewportSize({ width: 1280, height: 720 }); await page.evaluate(install);
     for (const k of (await page.evaluate((h) => PARTS[h], hero)).filter(k => !ONLY || ONLY.includes(k))){
-      const t0 = Date.now(), e0 = mine.length, r = await page.evaluate(([h, k]) => play(h, k), [hero, k]), wrong = mine.slice(e0), bad = !r.ok || wrong.length > 0; ran++; if (bad) failed++;
+      const t0 = Date.now(), e0 = mine.length;
+      // (a run picked up again puts the loading screen on, and it only goes between parts: a part plays in one go, and nothing awaited moves on meanwhile. Left up, no card can open in the next part, and the road on waits for it)
+      if (!await page.evaluate(async () => { const b = document.getElementById('boot'), turn = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); }); for (let i = 0; i < 1500 && !b.hidden; i++){ T.step(1); await turn(); } return b.hidden; })) mine.push('the loading screen never goes');
+      const r = await page.evaluate(([h, k]) => play(h, k), [hero, k]), wrong = mine.slice(e0), bad = !r.ok || wrong.length > 0; ran++; if (bad) failed++;
       console.log((bad ? 'FAIL ' : 'ok   ') + k.padEnd(13) + r.say + '  [' + ((Date.now() - t0) / 1000).toFixed(1) + ' s]'); if (wrong.length) console.log('     ' + [...new Set(wrong)].slice(0, 2).join('\n     ').slice(0, 900));
     }
     await page.close();

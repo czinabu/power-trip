@@ -233,19 +233,21 @@ knee, the hero's own finishing move stops at their neck, they let go of their we
 death keeps its killing blow.
 
 Where the story has a choice with `inFight: true` after that chapter, it is asked there, with the blade still at the neck. The Jedi's
-`tarn` and `sera` are answered `spared` (the default, and what every older save has) or `struck`. A recruit you can kill must be dead
+`tarn`, `sera` and `general` (General Kast: Act IV already uses `kast` for something else) are answered `spared` (the default, and what every older save has) or `struck`. A recruit you can kill must be dead
 everywhere afterwards, together with any of the others:
 
 - **Words**: `{ by: 'tarn', struck: …, else: … }` on every later line they say or that speaks of them as alive. Somebody else says what
-  the player still needs to hear (Vael while he is free, then Sera or Kast).
+  the player still needs to hear: Vael while he is free, then Sera or Kast. With Kast dead the last act's voice is Commander Sexton, or
+  Hinge once Sexton is lost at Longwater (`CLONE` and `JEDI_VOICE_LATE` in `data/campaign-jedi.js`). The trips by ship count too
+  (`data/way-home.js`, `data/ship-trips.js`).
 - **Home** (`data/home-folk.js`): `if: { tarn: 'struck' }` stages. Their place stays, `gone: true`, and the others answer for it.
-- **Their lesson** (`data/teachings.js`): `heir` names who teaches it instead, so that no power is lost.
+- **Their lesson** (`data/teachings.js`): `heirs` names who teaches it instead, the first of them still alive, and Vael if nobody is, so that no power is lost.
 - **Quiet scenes**: a `by` can sit inside another `by`, for a scene that turns on two answers.
 - **Whoever fights beside you, and later choices about them**: `unless: { sera: 'struck' }` on a chapter's guest or on a choice
   (`stands` in `game/choices.js`). The scene that would have asked goes on with the choice's `default`.
 
 `PARTS=words npm run smoke:held` goes through every way the story can run and fails if the dead speak. It needs no browser.
-General Kast is still only ever let live: hers is the next step.
+Act IV and the two Hoth rescues (`data/missions-hoth.js`, `data/side-quests.js`) don't know yet that General Kast can be dead.
 
 ![The blade held at Tarn's neck, and after he has yielded](screenshots/held-strike.jpg)
 

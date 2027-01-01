@@ -27,7 +27,9 @@ export const DOCK = {
     beats: [
       { shot: 'down', act: 'down', for: 1.8 },
       { shot: 'her', who: ILSA, say: 'Go on. He taught me that the Order always finishes it. Prove him right.' },
-      { shot: 'you', who: KAST, say: 'Whatever you choose, I will stand by it. But you are the one who has to live with it.' },
+      // (General Kast dead at her own trial, Commander Sexton has the comms: he was there)
+      { by: 'general', struck: { shot: 'you', who: 'COMMANDER SEXTON', say: 'I will not tell you what to do, General. I was on Hoth.' },
+        else: { shot: 'you', who: KAST, say: 'Whatever you choose, I will stand by it. But you are the one who has to live with it.' } },
       { shot: 'two', act: 'ask', wait: 'answer', for: 0.4 },
     ],
     // and what comes of it

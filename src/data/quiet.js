@@ -77,7 +77,9 @@ const PIPE = (who, W) => ({
   ],
 });
 
-// the steps, on the night before Exegol, without Ilsa: whoever is left to sit down beside you (Tarn; Sera if he is dead too; then General Kast)
+// the steps, on the night before Exegol, without Ilsa: whoever is left to sit down beside you (Tarn; Sera if he is dead too; then General Kast;
+// and with all of them dead, whoever commands the Doorkeepers)
+const CLONES = ['The men want to know where you are, General. I told them you were thinking.', 'She counted them?', 'So how many is it?', 'Then move over. My knees are twice as old as yours.', 'That one is broken.'];
 const COUNTING = (who, them, W) => ({
     where: ['THE TEMPLE STEPS, JEDHA', 'AN HOUR BEFORE THE GATE'], place: 'field', dim: false, at: [0, 10, 0],
     with: who, them: [-1.7, 1.7, 2.3], high: 0, sit: 0.36, you: [0.6, null, 0, -0.35], stand: true, set: 'steps',
@@ -258,7 +260,9 @@ export const QUIET = {
         spared: COUNTING(TARN, tarn, ['You have been out here an hour, Knight.', 'Did she count them?', 'And how many are there?', 'Then sit, and start again. I will keep the tally.', 'That one is broken.']),
         struck: { by: 'sera',
           spared: COUNTING(SERA, sera, ['They are asking for you inside. I said I had not seen you.', 'She counted them?', 'So how many is it?', 'Then sit down. Two of us might get to the end of it.', 'That one is broken.']),
-          struck: COUNTING(KAST, kast, ['My troopers are asking where you are. I told them you were thinking.', 'She counted them?', 'So how many is it?', 'Move over. I have not sat down since Hoth.', 'That one is broken.']) },
+          struck: { by: 'general',
+            spared: COUNTING(KAST, kast, ['My troopers are asking where you are. I told them you were thinking.', 'She counted them?', 'So how many is it?', 'Move over. I have not sat down since Hoth.', 'That one is broken.']),
+            struck: { by: 'sexton', kept: COUNTING(SEX, sexton, CLONES), lost: COUNTING('HINGE', line('HINGE'), CLONES) } } },
       } },
   },
 

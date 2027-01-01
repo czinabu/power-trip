@@ -191,6 +191,13 @@ const install = () => {
         need(until(() => !F.sig, 60 * 20, tick()), 'he stays open for ever'); G.mode = 'play';
       }
     },
+    // ...and nobody does, if you killed them both
+    nobody(){
+      hold(false); G.mode = 'play'; G.storyHero = null; G.actTwo = 'lothal'; G.story = { ilsa: 'struck', general: 'struck' }; heard.length = 0; const list = GAME.chapters(), pos = list.length - 1; G.checkpoint = { idx: list[pos].level, ch: pos, waveTotal: 24, boss: true, bossWaveTotal: 28 }; GAME.startChapter(pos, { retry: true });
+      need(until(() => { const b = page(); if (b) b.click(); return shared.finale && shared.finale.fin && !G.cardUp && !G.cutscene; }, 3000), 'no Vexis'); const e = shared.finale, F = e.fin, W = GAME.friend();
+      for (const p of [2, 3]){ e.hp = Math.min(e.hp, Math.ceil(e.maxHp * F.def.phaseAt[p - 2])); need(until(() => F.phase >= p && !F.sig, 1500, tick()), 'he never got to his ' + p); }
+      let came = ''; until(() => { came ||= W.name; return came; }, 60 * 40, tick(() => { T.by(e, 7); })); need(!came && W.t > 20, 'somebody came: ' + came + ', after ' + W.t); said(/Nobody is coming/, 'he doesn\'t say so'); G.mode = 'play'; heard.length = 0;
+    },
     // A YEAR LATER: in through the gate with her blade, and what comes of it by who is left. Both all the way to the last card
     dawn(){
       for (const [ilsa, vexis] of [['spared', 'vael'], ['struck', 'ended']]){
@@ -211,6 +218,10 @@ const install = () => {
       end('struck', 'ended', { sera: 'struck', tarn: 'struck' }); const C = D().C, A = D().A, S = GAME.dawn.data.scenes.struck; need(!C.teacher, 'somebody teaches them'); const names = C.folk.map(x => x.who); need(names.includes('PELL') && !names.includes('SERA QUILL') && !names.includes('TARN ODO'), 'who is there: ' + names);
       need(until(() => T.walk(A.x, A.z - 2.6, 6.4, 0.5), 60 * 30, tick()), 'no way to them'); said(/Nobody is saying stop/, 'nobody calls the count'); need(until(() => GAME.work().at === 'dawn', 60, tick()), 'nothing to do there'); f(); need(until(() => H().id === 'dawn', 60, tick()), 'and nothing comes of it');
       need(through('dawn', 'the class') === 3, 'not three things to do'); lines(S.beats); need(until(() => q('#chapcard.open'), 60 * 10, tick()), 'the last card never came'); G.mode = 'menu'; step(3); need(!D().st && !G.calm && !q('#homeplace'), 'left, and something of it is still going on'); G.mode = 'play'; heard.length = 0;
+    },
+    // ...with General Kast dead: the gate is kept by the Commander, or by Hinge
+    dawngate(){
+      for (const [sexton, who] of [['kept', 'COMMANDER SEXTON'], ['lost', 'HINGE']]){ end('spared', 'ended', { general: 'struck', sexton }); step(30, tick()); const names = D().C.folk.map(x => x.who); need(names.includes(who) && !names.includes(KAST), 'who is there: ' + names); said(/I post two guards/, 'the gate says nothing'); G.mode = 'menu'; step(3); G.mode = 'play'; heard.length = 0; }
     },
     // …and past all of it, or with nobody doing anything
     dawnpast(){

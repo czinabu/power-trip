@@ -59,10 +59,10 @@ export const CALM = {
     ],
     chapters: {
       siege: [['MASTER VAEL', 'Walk with me to the doors. The archive will still be burning in a minute, and I need you steady when we get there.']],   // (then through them: its `doorway`, data/campaign-jedi.js)
-      mustafar: [['YOU', 'I let go of the door.'], ['GENERAL KAST', 'And thirty children are alive because you did. Go and sit with them, Knight.']],   // (and you do: data/quiet.js)
+      mustafar: [['YOU', 'I let go of the door.'], { by: 'general', struck: ['COMMANDER SEXTON', 'And thirty children are alive because you did, General. Go and sit with them.'], else: ['GENERAL KAST', 'And thirty children are alive because you did. Go and sit with them, Knight.'] }],   // (and you do: data/quiet.js)
       chase: { by: 'ilsa', unless: { cross: 'went' },   // (nobody walks back with a Knight who went to Vexis)
-        spared: [['GENERAL KAST', 'You let her up. Good. Keep her close, and walk her back to the ship.']],
-        struck: [['YOU', 'She did not put her guard up.'], ['GENERAL KAST', 'I know. I saw.']] },
+        spared: [{ by: 'general', struck: ['COMMANDER SEXTON', 'You let her up. I did not think you would, General. Walk her back to the ship.'], else: ['GENERAL KAST', 'You let her up. Good. Keep her close, and walk her back to the ship.'] }],
+        struck: [['YOU', 'She did not put her guard up.'], { by: 'general', struck: ['COMMANDER SEXTON', 'No, General. They never do.'], else: ['GENERAL KAST', 'I know. I saw.'] }] },
       exegol: false,
     },
   },

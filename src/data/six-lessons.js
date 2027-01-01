@@ -100,7 +100,7 @@ export function sixLessons(jedi, dummies, crowd){
 // the first time a new power is in hand, mid-run (data/tutorial.js DRILLS, by the pair's place in the climb)
 const DRILL = {
   pull: 'Bring one here. Hold it, and you hold them.', ataru: 'Ataru. Be everywhere at once. It will annoy them.', djemso: 'Djem So. When they push, push harder.',
-  fj1: 'You can climb higher than you did.', fj2: 'Higher still. Do not look for the ground.', path: 'The ground is broken there. Good. Tear it up and use it.',
+  fj1: 'Hold the jump. Take the Force with you, and do not come down until you choose to.', fj2: 'Higher still. Do not look for the ground.', path: 'The ground is broken there. Good. Tear it up and use it.',
   throw: 'Throw it. It comes back.', slam: 'Leap high, and bring it down as if you meant it.', repulse: 'Hold all of it in. Then stop holding.',
 };
 export const sixDrills = (jedi) => ({

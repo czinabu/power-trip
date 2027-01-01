@@ -109,6 +109,7 @@ function baseKit(){
     if (player.weapon !== 'rifle' && player.weapon !== 'pistols') switchWeapon('rifle');
   } else {
     G.unlocked = { push: true, dash: true, pull: storyReached('pull'), path: storyReached('path') };
+    player.up.fjTier = ['fj1', 'fj2'].filter(k => storyReached(k)).length;   // (the Force Jump as far as the story has taught it)
     G.stanceUnlocked = Object.fromEntries(storyForms().map(id => [id, true]));
   }
 }

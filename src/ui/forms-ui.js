@@ -15,7 +15,7 @@ import { MASTERY_JEDI, masteryRank } from '../data/mastery.js';
 import { ownForceLevel, ownForm } from '../game/zone-gate.js';
 import { practiceOf } from '../game/practice.js';
 import { formWaits } from '../game/upgrades.js';
-import { G } from '../state.js';
+import { G, player } from '../state.js';
 import { FINISHERS } from '../data/finishers.js';
 import { FINISHER_HOW, SIGNATURE_MOVES } from '../data/form-moves.js';
 import { inputKeys } from '../engine/gamepad.js';
@@ -85,7 +85,7 @@ function liveView(){
   const practise = G.mode === 'play' && !G.training && !G.sandbox;   // (as game/upgrades.js trainForm: only a real fight teaches)
   return { lv: forceLevel(), rank: formRank, pts: practise ? (id) => (G.formUse && G.formUse[id]) || 0 : null,
     waits: (id) => !!(G.formSince && G.formSince[id] != null) && formWaits(id),
-    has: (k) => !!(G.unlocked && G.unlocked[k]), powerRank: masteryRank,
+    has: (k) => !!(G.unlocked && G.unlocked[k]), leap: player.up.fjTier >= 1, powerRank: masteryRank,
     grasp: !!(G.unlocked && G.unlocked.pull) && (masteryRank('pull') >= GRASP_RANK || !!G.sandbox),   // (as player/jedi/grasp.js graspOpen)
     why: G.sandbox ? 'Sandbox: set the level, the ranks and your three in its panel (B)' : G.training ? 'Level and ranks as far as the story has reached' : '' };
 }
@@ -93,7 +93,7 @@ function savedView(run){
   const fr = run.formRank || {}, fu = run.formUse || {}, un = run.unlocked || {}, pm = run.mastery || {};
   const b = practiceOf('jedi'), best = bestRanks(), most = (x, y) => Math.max(x || 0, y || 0);   // (what other modes have added since: game/practice.js)
   return { lv: Math.max(1, Math.min(FORCE_MAX, run.forceLevel || 1)), rank: (id) => most(fr[id], best[id]), pts: (id) => most(fu[id], b.formUse[id]), waits: () => false,
-    has: (k) => !!un[k], powerRank: (id) => most(pm[id], b.power[id]), grasp: !!un.pull && most(pm.pull, b.power.pull) >= GRASP_RANK, why: 'Saved run · ' + resumeLabel() };
+    has: (k) => !!un[k], leap: (run.up || {}).fjTier >= 1, powerRank: (id) => most(pm[id], b.power[id]), grasp: !!un.pull && most(pm.pull, b.power.pull) >= GRASP_RANK, why: 'Saved run · ' + resumeLabel() };
 }
 function storyView(){
   const b = bestRanks();
@@ -130,6 +130,8 @@ const SEEN = { pull: 'pull', grasp: 'pull', throw: 'throw', barrier: 'barrier', 
 // The Grasp is Pull's rank I: until it opens it isn't named, on its tile or in Pull's ranks.
 const GRASP_RANK = CFG.abilities.grasp.pullRank;
 const powerKnown = (id) => id === 'grasp' ? !!ctx.view.grasp && ctx.view.lv >= POWER_GROWTH.grasp.arrive : (!SEEN[id] || !!(ctx.view.has && ctx.view.has(OWNED[id])) || storyReached(SEEN[id])) && ctx.view.lv >= POWER_GROWTH[id].arrive;
+// the same for the Force Jump, which shares a tile with the dash (data/store.js 'fj1')
+const leapKnown = () => ctx.view.has ? !!ctx.view.leap : storyReached('fj1');
 
 /* SHOW NUMBERS on the mastery pages: off by default, so the page reads as forms, ranks and powers. On, it adds the Force
    share, each power's gain and cost and the key to them, and the rank maths (styles/menus.css .fm-nums). Remembered. */
@@ -299,7 +301,7 @@ function powerOf(id){
   const v = ctx.view, [, share] = formShare();
   if (id === 'move'){
     const cut = Math.round((1 - costMulFor(Math.max(0, v.lv - MOVE_ARRIVE.jump) * share)) * 100);
-    return { nm: 'FORCE JUMP & DASH', arrive: 1, known: true, open: true, held: true, gain: '', cost: null, cut, r: 0, m: null };
+    return { nm: leapKnown() ? 'FORCE JUMP & DASH' : 'FORCE DASH', arrive: 1, known: true, open: true, held: true, gain: '', cost: null, cut, r: 0, m: null };
   }
   const g = POWER_GROWTH[id], open = v.lv >= g.arrive, held = id === 'grasp' ? !!v.grasp : !v.has || !OWNED[id] || v.has(OWNED[id]);
   const steps = Math.max(0, v.lv - g.arrive) * share, m = POWER_MASTERY[id] || null;
@@ -330,7 +332,7 @@ function powerDetail(){
     (m ? '<div class="mx-k">POWER MASTERY</div>' + rankTrack(['BASE'].concat(m.ranks.map((_, i) => 'RANK ' + ROMAN[i + 1])), P.r, 0) +
       '<ul class="mx-ranks">' + m.ranks.map((k, i) => '<li class="' + (i < P.r ? 'got' : '') + '"><span>' + ROMAN[i + 1] + '</span>' + esc(rankDs(id, k.ds)) + '</li>').join('') + '</ul>' +
       '<p class="mx-fine">Power mastery is earned on the upgrade screen with points and uses.</p>' : '') +
-    (id === 'move' ? '<p class="mx-where">Force Jump, Dash and the double jump: no strength to grow, but ' + (P.cut ? 'they cost ' + P.cut + '% less Force from your Force Level.' : 'each Force Level makes them a little cheaper.') + '</p>' : '') + '</div></div>';
+    (id === 'move' ? '<p class="mx-where">' + (leapKnown() ? 'Force Jump, Dash' : 'Force Dash') + ' and the double jump: no strength to grow, but ' + (P.cut ? 'they cost ' + P.cut + '% less Force from your Force Level.' : 'each Force Level makes them a little cheaper.') + '</p>' : '') + '</div></div>';
 }
 
 function render(){

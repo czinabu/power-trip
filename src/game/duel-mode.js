@@ -234,7 +234,8 @@ function level(){
   if (kept) return;
   kept = { wk: worldKey(), up: player.up, skills: player.skills, boon: player.boon, boons: player.boons, unlocked: G.unlocked, phoenix: player.phoenixReady, hp: player.hp,
     weapon: player.weapon, squad: allies.length > 0 && !G.coopGuest };
-  player.up = freshUp(); player.skills = {}; player.boon = {}; player.boons = {}; player.phoenixReady = false;
+  player.up = freshUp(); if (G.hero === 'jedi' && storyReached('fj1')) player.up.fjTier = 1;   // (the Force Jump at its first strength, for both)
+  player.skills = {}; player.boon = {}; player.boons = {}; player.phoenixReady = false;
   // the duel's even kit, less a power the story hasn't handed out yet (Force Pull waits for the siege: game/sandbox-unlocks.js).
   // A gunner keeps its base guns and the flamer (data/duel-mode.js gunKit): the long guns, explosives and darksaber stay off
   const K = G.hero === 'jedi' ? null : D.gunKit[G.hero] || { guns: [], powers: {} };

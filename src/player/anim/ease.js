@@ -63,7 +63,7 @@ export const RELAXED = {
   reach: { sh: [-0.25, -0.55, -0.3], el: [-1.05, 0, 0], wr: [0.25, 0, 0] },
 };
 export function relaxed(){
-  if (G.mode !== 'play' || G.cutscene || !player.unlit || player.salute) return false;   // (salute: the hilt in hand, on its way up to be lit: anim/salute.js)
+  if (G.mode !== 'play' || G.cutscene && !G.sceneLit || !player.unlit || player.salute) return false;   // (sceneLit: his turn to draw, in a duel's entrance · salute: the hilt in hand, on its way up to be lit: anim/salute.js)
   if (isGunner() ? player.weapon !== 'darksaber' : player.holstered) return false;
   // (a jump or a flip keeps the loose arms: only what needs the hands or a guard takes them back)
   return !(player.atkT > 0 || player.castT > 0 || player.blockHeld || player.judgeT > 0 || player.mendT > 0 || player.darkT > 0 ||

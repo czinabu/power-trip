@@ -7,7 +7,7 @@ import { G, shared, player, enemies, isGunner, isMando, isTrooper } from '../sta
 import { sfx, S } from '../audio/sfx.js';
 import { floater } from '../fx/floaters.js';
 import { extendBlade } from '../fx/trail.js';
-import { startFlourish, flourishing, reachK } from './anim/ease.js';
+import { startFlourish, flourishing, reachK, FLOURISH } from './anim/ease.js';
 import { startHandoff } from './anim/handoff.js';
 import { saluteFrom } from './anim/salute.js';
 import { inCombat } from './mobility.js';
@@ -116,6 +116,7 @@ function setUnlit(on, flourish = true){   // (flourish: the hilt spin; a fight m
    guard, a power, a step, a jump or a blow taken ends it on that frame, with the blade lit (stepSalute). It comes
    · on your own press of the ignite key, every time, as long as nobody is on you
    · by itself, as a fight comes to you or at a duel's FIGHT, and then not again for SALUTE.again s
+   · in a duel's entrance, on your press once the foe has lit its own: always the longest your form has (sceneLight)
    Settings · IGNITE FLOURISH · SHORT has none of it. The story's own scenes light the blade the plain way (toggleBlade with no key). */
 const SAL = { clock: 0, last: -1e9, was: {} };   // (clock: s of play, which a retry doesn't start over)
 const busy = () => player.atkT > 0 || player.blockHeld || player.castT > 0 || player.kickT > 0 || player.palmT > 0 || player.dashT > 0 || player.judgeT > 0 || player.mendT > 0 ||
@@ -132,14 +133,16 @@ function pressed(){
   }
   return false;
 }
-const canSalute = () => G.hero === 'jedi' && !isGunner() && G.igniteShow && !!SALUTES[G.stance] && heldGrip() === (SALUTE_GRIP[G.stance] || 'regular') && (!isDual(G.stance) || offGrip(G.stance) === 'regular') && !busy() && !pressed();
+const hasOwn = () => G.hero === 'jedi' && !isGunner() && G.igniteShow && !!SALUTES[G.stance] && heldGrip() === (SALUTE_GRIP[G.stance] || 'regular') && (!isDual(G.stance) || offGrip(G.stance) === 'regular') && !busy();   // (the form has one, in this grip, and his hands are free)
+const canSalute = () => hasOwn() && !pressed();
+const longest = () => SALUTES[G.stance].reduce((b, S, i, all) => S.dur > all[b].dur ? i : b, 0);
 const dueSalute = () => canSalute() && SAL.clock - SAL.last > SALUTE.again;
-function startSalute(){   // the hilt is in the hand, unlit
+function startSalute(scene){   // the hilt is in the hand, unlit (scene: in a duel's entrance)
   const all = SALUTES[G.stance], was = SAL.was[G.stance] ?? -1;
-  const v = SAL.was[G.stance] = was < 0 ? 0 : (was + 1 + Math.floor(Math.random() * (all.length - 1))) % all.length;   // (never the same one twice running)
+  const v = SAL.was[G.stance] = scene ? longest() : was < 0 ? 0 : (was + 1 + Math.floor(Math.random() * (all.length - 1))) % all.length;   // (never the same one twice running)
   player._reachHold = reachK(); player.reach = null; player.stowPend = false; player.manualDraw = false;
-  player.salute = { form: G.stance, S: all[v], v, t: 0, lit: false, air: 0 }; saluteFrom();
-  SAL.last = SAL.clock; answerSalute(playerPos());   // (a duellist facing you gives you its own back: enemies/salute.js)
+  player.salute = { form: G.stance, S: all[v], v, t: 0, lit: false, air: 0, scene }; saluteFrom();
+  SAL.last = SAL.clock; if (!scene) answerSalute(playerPos());   // (a duellist facing you gives you its own back: enemies/salute.js)
 }
 // Jar'Kai's second blade, lit a beat after the first (data/salutes.js light2): how far out it is (0 to 1), read by model/weapons.js
 // syncOffSaber. Without a salute it is always as far out as the first: one cut short brings it up at once
@@ -202,7 +205,7 @@ function stepReach(dt){
     // off the belt and in the hand: light it there and then, spin and all, and the arm carries it up from the hip
     // into the guard in one go (rather than dropping to the thigh first and rising after)
     if (R.dir > 0){
-      if (R.due && canSalute()) startSalute(); else setUnlit(false);
+      if (R.due && (R.scene ? hasOwn() : canSalute())) startSalute(!!R.scene); else setUnlit(false);
       return;
     }
   }
@@ -259,8 +262,8 @@ export function hiltInHand(){
 /* ---------- A DUEL'S ENTRANCE (game/cutscene.js) ----------
    Before a fight with a saber wielder, the hero waits through the scene with the hilt on the belt and the blade out (the
    Jedi's saber in any form, the staff, both Jar'Kai hilts, or the Mando's Darksaber when it's the weapon in hand). The
-   foe draws and lights its own at the scene's end (game/duel-draw.js); lighting yours is up to you: 5 draws it, spin and
-   all, and so does any fight move (wakeBlade). Until then the blade doesn't light itself as the fight closes in
+   foe draws and lights its own at the scene's end (game/duel-draw.js); lighting yours is up to you: there and then, before the
+   scene cuts to the fight (sceneLight), or in the fight, where 5 draws it, spin and all, and so does any fight move (wakeBlade). Until then the blade doesn't light itself as the fight closes in
    (player.manualDraw). A co-op partner sees it all through the pose sync. */
 const canDraw = () => !isTrooper() && (isGunner() ? isMando() && player.weapon === 'darksaber' && !shared.darkProj : !player.holstered && !shared.saberProj);
 // the hilt straight onto the belt, the blade out, no sound (the scene opens on it already there): false if there's no blade to put away
@@ -273,11 +276,23 @@ export function stowForScene(){
   syncHolster();
   return true;
 }
-// the scene is over: the hilt stays on the belt for you to draw (quiet: play is over, put it back in the hand)
+/* YOUR TURN: once the foe's blade is lit, the scene gives you a moment for yours (game/cutscene.js yourShot), and the ignite key draws
+   it there, with the longest flourish your form has. It is lit when the fight starts, and a flourish cut short by the end of the scene
+   plays on into it. Returns how long it takes (s), or 0 if there is nothing to light. The scene calls stepSceneLight every frame */
+export function sceneLight(){
+  if (!canDraw() || !player.unlit || !player.stowed || player.reach || player.salute) return 0;
+  const due = hasOwn(); startReach(1, { due, scene: true });
+  return REACH.dur * REACH.swap + (due ? SALUTES[G.stance][longest()].dur : FLOURISH.ignite.dur);
+}
+export function stepSceneLight(dt){ stepSalute(dt); stepReach(dt); }
+const sceneLighting = () => !!(player.reach && player.reach.scene || player.salute && player.salute.scene);
+// is there a blade to light in a duel's entrance at all (a gun in hand, or no blade to his name: none)
+export const canSceneLight = () => canDraw();
+// the scene is over: lit, or on its way; or the hilt stays on the belt for you to draw (quiet: play is over, put it back in the hand)
 export function endSceneDraw(quiet){
   if (quiet){ player.manualDraw = false; clearUnlit(); return; }
   if (!bladeUnlit()) player.manualDraw = false;
-  else showIgniteHint();
+  else if (!sceneLighting()) showIgniteHint();
 }
 
 /* ---------- EVERY OTHER SCENE (game/cutscene.js) ----------
@@ -338,7 +353,7 @@ function showIgniteHint(){
 }
 // the ignite key as the HUD's own chip shows it (the Jedi's #ab-lit, the Mando's Darksaber #ab-dlit), so the reminder
 // follows the binding wherever it moves; a pad's is LB + D-pad left
-function igniteKey(){
+export function igniteKey(){
   if (document.body.classList.contains('pad')) return 'LB + ◀';
   const chip = document.querySelector((isGunner() ? '#ab-dlit' : '#ab-lit') + ' .key');
   return (chip && chip.textContent.trim()) || '5';
@@ -392,6 +407,7 @@ export function updateBladeAuto(dt){
   const arrived = fight && !AUTO.fight;   // a fight just came to you
   AUTO.fight = fight;
   if (!G.calm) AUTO.calmDone = false;
+  if (G.mode === 'play' && G.cutscene && sceneLighting()){ AUTO.quiet = 0; return; }   // (being lit in a duel's entrance: the scene runs its clock. In a shared fight this still comes by, with no time gone)
   if (G.mode !== 'play' || G.cutscene || isTrooper() || player.downed) { AUTO.quiet = 0; player.salute = null; player.offLit = 1; return; }
   stepSalute(dt); stepReach(dt);
   if (shared.handsFull){ AUTO.quiet = 0; return; }   // (a moment of the story, game/held.js: it says for itself whether the blade is lit)

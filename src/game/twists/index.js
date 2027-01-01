@@ -48,7 +48,8 @@ import stillness from './stillness.js';
 import thedoor from './thedoor.js';
 import hercount from './hercount.js';
 import whostays from './whostays.js';
+import chair from './chair.js';
 import nights from './nights.js';
 
 export const MORE = { barrage, gap, stragglers, list, stalker, standard, minefield, searchlight, cage, pulse, vael, marked, decompress, tide, stamp, gunship, rockslide, guns, signal, collapse, flood,
-  tag, threecuts, voices, magnet, turned, doorstep, remotes, nograv, mandown, transports, draw, ghost, lift, lightsout, throws, convoy, calls, plates, tells, tapping, crossing, getup, stillness, hercount, thedoor, whostays, nights };
+  tag, threecuts, voices, magnet, turned, doorstep, remotes, nograv, mandown, transports, draw, ghost, lift, lightsout, throws, convoy, calls, plates, tells, tapping, crossing, getup, stillness, hercount, thedoor, whostays, nights, chair };

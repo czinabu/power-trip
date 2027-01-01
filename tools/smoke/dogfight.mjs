@@ -61,7 +61,8 @@ for (const hero of HEROES){
     check(s.K.kills > 0 && s.K.landed > 2, `${hero}: shots on the lead mark bring one down (${s.K.landed} of ${s.K.shots} hit)`);
     // they find her too: held still, she is hit, shield first
     await page.evaluate(() => { GAME.flight.wave(1); }); await run(2); await page.keyboard.down('x'); let took = null;
-    for (let i = 0; i < 40; i++){ await run(1); s = await S(); if (s.K.shield < 100 && !took) took = [s.K.shield, s.K.hull]; if (s.K.phase === 'lost') break; }
+    // (they ram her too, and go up with it: with none of them left she is mended and the next wave is on its way, so it is this one again)
+    for (let i = 0; i < 90; i++){ await run(1); s = await S(); if (s.K.phase !== 'lost' && (s.K.wave !== 1 || !s.K.n)){ await page.evaluate(() => { GAME.flight.wave(1); }); await run(2); continue; } if (s.K.shield < 100 && !took) took = [s.K.shield, s.K.hull]; if (s.K.phase === 'lost') break; }
     await page.keyboard.up('x'); check(took && took[1] === 100, `${hero}: they hurt her, the shield first (${took && took.map(v => v.toFixed(0))})`); check(s.K.phase === 'lost', `${hero}: standing still, she is shot down`);
     await run(2.5, true); s = await S(); check(/Try again/.test(s.say), `${hero}: and it says how to try again (${s.say})`);
     await page.keyboard.press('f'); await run(0.6, true); s = await S(); check(s.K.wave === 1 && s.K.hull === 100 && await page.evaluate(() => GAME.flight.state.ship.hold.visible), `${hero}: F is another go at the same wave, in a whole ship`);

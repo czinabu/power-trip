@@ -45,6 +45,8 @@ launching from there is the helm's ordinary launch. The quick jump at the helm (
 way round: a world that takes off well lands well, and needs nothing more. In a trip `down` comes before it, from open space into
 the cloud. At the stick on your own, launching something from the page to land sets her down first (`landHer`).
 
+![Where to, after Jakku](flight/where-to.jpg)
+
 A **trip** (`flyTrip`) is a flight the story asks for. `game/ship-trips.js` decides them and `data/ship-trips.js` has the words:
 `leaveBy` as a mission ends (she climbs away from that world, and you say where to: home, or straight to the next one), `flyIn`
 home, which opens in hyperspace with the hub already built behind it, `setOff` from the marked spot at home to the next mission's

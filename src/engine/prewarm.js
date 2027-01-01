@@ -174,7 +174,7 @@ function warmSide(look = foeLook()){
 /* ---------- 3. ON THE GRAPHICS CARD ----------
    A shape goes to the card the first time it is drawn (engine/send.js). A look is 1 to 2 MB in some 40 lists, and a wave brings
    several new ones in one frame. So those this level can send go over with it, each once a session. Not on Low quality: they are
-   some 100 MB of the card's memory. (What stands in the scene as the load ends goes then: ui/loading.js) */
+   some 100 MB of the card's memory. (What stands in a new place goes just before its first picture: engine/send.js) */
 function sendLooks(){
   if (qualityLevel() === 'low') return;
   const side = foeLook(), dressed = new Set(dressedTypes(side));

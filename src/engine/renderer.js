@@ -352,10 +352,15 @@ export function compileAhead(sc, cam, rt, ms = 8000){
   if (!parallelCompile) return Promise.resolve();
   const prev = renderer.getRenderTarget();
   renderer.setRenderTarget(rt);
-  let p;
-  try { p = renderer.compileAsync(sc, cam); } catch(e){ p = Promise.resolve(); }
+  let left;
+  try { left = renderer.compile(sc, cam); } catch(e){ return Promise.resolve(); }
   finally { renderer.setRenderTarget(prev); }
-  return Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+  // (not three's compileAsync: a material thrown away while it waits is an error there, and the wait never ends)
+  const until = performance.now() + ms;
+  return new Promise(done => { const look = () => {
+    for (const m of left){ const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) left.delete(m); }
+    if (left.size && performance.now() < until) setTimeout(look, 10); else done();
+  }; look(); });
 }
 // the live scene's programs (compileLive below), ahead
 export function compileLiveAhead(){

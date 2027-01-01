@@ -138,7 +138,9 @@ function director(){
     for (let i = 0; i < 90; i++){
       step(); stand(); G.yaw = yw; G.pitch = pt; await clothed();
       if (!m) continue;
-      const to = m.clone().sub(camera.position).normalize(), is = new V(0, 0, -1).applyQuaternion(camera.quaternion);
+      // (the Jedi's crosshair is cast from himself, along the way the view looks; the others' from the lens: player/aim.js)
+      const from = G.hero === 'jedi' ? place(p.group.position, 0, GAME.CFG.camera.ja.aimHeight, 0) : camera.position;
+      const to = m.clone().sub(from).normalize(), is = new V(0, 0, -1).applyQuaternion(camera.quaternion);
       const dy = Math.atan2(to.x, to.z) - Math.atan2(is.x, is.z);
       yw += Math.atan2(Math.sin(dy), Math.cos(dy)) * 0.15; pt -= (Math.asin(to.y) - Math.asin(is.y)) * 0.15;
     }

@@ -13,14 +13,16 @@ import { chapterOrder, forHero } from '../data/campaign.js';
 import { optionOpen, heroName, wardrobeHooks } from '../game/wardrobe.js';
 import { svgIcon } from './icons.js';
 import { S } from '../audio/sfx.js';
-import { loadPicks, savePicks, rebuildPlayerModel } from '../player/mesh.js';
+import { loadPicks, savePicks, rebuildPlayerModel, wornLook } from '../player/mesh.js';
+import { isHere, onItsWay, bringRest } from '../player/model/newman/files.js';
 import { setHero, pickWho, dressHeroParts } from '../player/hero.js';
 import { syncMandoChips } from '../game/flow.js';
 import { bladeColor, heldGrip } from '../player/helpers.js';
 import { applySaberGrip } from '../player/model/weapons.js';
-import { restyleShowcase, focusShowcase, spinShowcase, frameShowcase, nearShowcase, showcaseNear, showcaseBlade, setTurntable, turntableOn } from './showcase.js';
+import { restyleShowcase, standWaits, focusShowcase, spinShowcase, frameShowcase, nearShowcase, showcaseNear, showcaseBlade, setTurntable, turntableOn } from './showcase.js';
 import { overlay, setOverlayState, heroPicked } from './menus.js';
 import { audioInit } from '../audio/sfx.js';
+import { compileFor } from '../engine/renderer.js';
 import { earnText } from '../data/saber-parts.js';
 import { openKitBench, closeKitBench, kitBenchOpen } from './kitbench.js';
 import { pageTabs, pageTabClick } from './page-tabs.js';
@@ -93,6 +95,7 @@ function render(){
 }
 // how much of the wardrobe is open: the line under the rows, until an option has something to say there
 function tally(){
+  if (standWaits()){ hintEl.innerHTML = '<b>One moment</b>, it is on its way'; return; }   // (the new man, on trial: showcase.js)
   let open = 0, all = 0;
   for (const row of rowsShown(recordOf())) for (const o of row.options){ all++; if (optionOpen(recordOf(), row, o)) open++; }
   hintEl.innerHTML = open < all ? '<b>' + open + ' / ' + all + '</b> unlocked' : '<b>Everything unlocked</b>';
@@ -156,7 +159,7 @@ export function openCustomizer(){
   overlay.classList.add('customizing');
   document.getElementById('ovsub').textContent = 'CUSTOMIZE YOUR LEGEND';
   past = []; shutOpen.clear();
-  focusShowcase(true); frameShowcase(); showcaseBlade(bladeOn);
+  focusShowcase(true); frameShowcase(); showcaseBlade(bladeOn); bringRest();   // (all the new man could put on)
   openTab(tab);
 }
 
@@ -211,7 +214,11 @@ export function syncHeroNames(){
   for (const el of document.querySelectorAll('.cz-tabs span[data-h="trooper"], #hero-trooper .hn')) el.textContent = n;
   const fly = document.querySelector('#hero-mando [data-pack]'); if (fly) fly.textContent = packKnown() ? 'Jetpack flight, boosts and diving strikes' : 'Dives, slides and the high line';   // (and the Mando's card doesn't promise what his story keeps)
 }
+// (the new man, on trial: until a file of his for this look has come the player stays as he is: `late`)
+let late = false;
+document.addEventListener('new-man', () => { if (late || player.lacks && isHere(wornLook(picks))) dressPlayer(); if (dressing()) tally(); });
 function dressPlayer(){
+  late = onItsWay(wornLook(picks)); if (late) return;
   saved = wornKey(picks);
   // the player wears the new look from the next run: rebuild it, then put back what the old model carried
   rebuildPlayerModel(picks);
@@ -220,6 +227,7 @@ function dressPlayer(){
   if (st){ player.blade.glow.material.color.setHex(bladeColor(st)); player.blade.light.color.setHex(bladeColor(st)); }
   if (G.mode === 'play') dressHeroParts();   // mid-run (refreshWornLook): the outfit only, the kit in hand stays as it is
   else setHero(G.hero);
+  if (G.mode === 'play' && player.man) compileFor(player.man.root);   // (the new man, on trial: he has programs of his own, and the picture leaves out whatever still waits for one: engine/links.js)
 }
 
 syncHeroNames();

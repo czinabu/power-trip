@@ -11,22 +11,14 @@
 
 import * as THREE from 'three';
 import { mergeHero, HIDDEN_LAYER, MERGE } from '../merge.js';
-import { openFile } from './file.js';
+import { HIS } from './files.js';
 import { makePose } from './pose.js';
-import { CLOTH, makeClothes, readyClothes, outfitOf, strapped } from './clothes.js';
+import { CLOTH, makeClothes, outfitOf, strapped } from './clothes.js';
 import { makeBelt } from './belt.js';
 import { ROAD } from '../../../speeder/road.js';
 import { makeHead } from './head.js';
 import { looseEnds } from './ends.js';
-
-export const NEW = { man: null };
-if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('body') === 'new'){
-  try {
-    const [man, robe, plain, armour, prizes] = await Promise.all(['jedi', 'robe', 'plain', 'armour', 'prizes'].map(name => openFile(`newman/${name}.bin`)));
-    await readyClothes(man.clothes, robe, prizes, { plain, armour }); man.pieces.push(...armour.pieces, ...prizes.pieces); man.knot = prizes.knot; NEW.man = man;
-  }
-  catch (e){ console.warn('the new man did not load; the hero stays as he is', e); }
-}
+import { buildOf } from './build.js';
 
 /* in the saddle of a speeder his clothes lie on it, so far below his hips (world units), and take so long to get there (seconds) */
 const SADDLE = { below: 0.35, takes: 0.35 };
@@ -54,13 +46,14 @@ function unworn(m){
 
 /* put him on in place of the Jedi just built. jedi: his parts (index.js dress), S: the look's style. Before the wear and the auras are handed out; dressed() after the wear */
 export function newMan(target, R, S, jedi){
-  const { rig, pieces, unit } = NEW.man, root = new THREE.Group(), bones = rig.joints.map(() => new THREE.Group()), parts = [], straps = [];
+  const { jedi: man, armour, prizes } = HIS.files, { rig, unit } = man, pieces = [man, armour, prizes].flatMap(f => f ? f.pieces : []), root = new THREE.Group(), bones = rig.joints.map(() => new THREE.Group()), parts = [], straps = [];
   rig.joints.forEach((j, i) => { bones[i].name = j.n; bones[i].position.fromArray(j.t); (j.p < 0 ? root : bones[j.p]).add(bones[i]); }); root.updateMatrixWorld(true);
+  const build = buildOf(rig, jedi.look.build), sized = m => { if (build && m.isSkinnedMesh) build.on(m, bones); return m; };
   const clothes = makeClothes(outfitOf(jedi.look.parts), S, bones, root), skin = pieces.find(q => q.name === 'body'), plates = [], solid = [], scarf = []; let guard = null;      // (guard: what stands round his neck. His hair lies on the other plates and his scarf, and goes inside it)
-  const put = (q, on) => { const m = S.addSkinned(q.geo, jedi.matOf({ piece: q.name, mat: q.mat }), root, root, on, q.weigh, { outline: q.ink && !/film$/.test(q.name) }); (clothes.robed && /^guard/.test(q.when) ? straps : parts).push(m); const p = { first: q.P, nv: q.P.length / 3 }; if (/throat/.test(q.name)) guard = p; else if (/^neck-scarf/.test(q.when)) scarf.push([m, p]); else if (/^(torso-armour|guard-battle)/.test(q.when)){ plates.push(m); solid.push(p); } };
-  for (const q of pieces) if (q !== skin && worn(q.when, jedi.look.parts)) put(shape(q), bones);
-  const head = makeHead(rig, R, S, jedi, root, bones, skin, { worn: [...clothes.outer, ...plates, ...scarf.map(q => q[0])], first: clothes.first, plates: solid, guard, scarf: scarf.map(q => q[1]) }); put(shape(skin), head.skin);
-  const ends = looseEnds({ knot: head.knot ? !guard && head.knot : { ...NEW.man.knot[jedi.look.parts.torso === 'armour' ? 'armour' : 'tunic'], on: 'chest' }, parts: jedi.look.parts, S, root, bones, joint: n => rig.joints.findIndex(j => j.n === n), on: [...head.knot ? clothes.outer.slice(0, 1) : clothes.outer, ...plates] }), loose = ends.map(C => C.mesh); parts.push(...head.parts, ...clothes.meshes, ...loose);
+  const put = (q, on) => { const m = sized(S.addSkinned(q.geo, jedi.matOf({ piece: q.name, mat: q.mat }), root, root, on, q.weigh, { outline: q.ink && !/film$/.test(q.name) })); (clothes.robed && /^guard/.test(q.when) ? straps : parts).push(m); const p = { first: q.P, nv: q.P.length / 3 }; if (/throat/.test(q.name)) guard = p; else if (/^neck-scarf/.test(q.when)) scarf.push([m, p]); else if (/^(torso-armour|guard-battle)/.test(q.when)){ plates.push(m); solid.push(p); } };
+  sized(clothes.mesh); for (const q of pieces) if (q !== skin && worn(q.when, jedi.look.parts)) put(shape(q), bones);
+  const head = makeHead(rig, R, S, jedi, root, bones, skin, { worn: [...clothes.outer, ...plates, ...scarf.map(q => q[0])], first: clothes.first, plates: solid, guard, scarf: scarf.map(q => q[1]) }); head.parts.forEach(sized); put(shape(skin), head.skin);
+  const tied = prizes && prizes.knot[jedi.look.parts.torso === 'armour' ? 'armour' : 'tunic'], ends = looseEnds({ knot: head.knot ? !guard && head.knot : tied && { ...tied, under: build ? tied.under.map(p => build.to('chest', p)) : tied.under, on: 'chest' }, parts: jedi.look.parts, S, root, bones, joint: n => rig.joints.findIndex(j => j.n === n), on: [...head.knot ? clothes.outer.slice(0, 1) : clothes.outer, ...plates] }), loose = ends.map(C => C.mesh); parts.push(...head.parts, ...clothes.meshes, ...loose);
   if (MERGE.on){ mergeHero(target, root, parts, new Set([...clothes.meshes, ...loose])); if (straps.length) mergeHero(target, root, straps); }
   if (clothes.robed && !head.knot) straps.push(...loose, ...loose.flatMap(m => m.children)); for (const p of straps) if ((p.userData.mergedHero || !p.isSkinnedMesh) && p.material.side === THREE.BackSide) p.material = strapped(p.material, clothes.pressed);      // (what lies on his robe: its ink here, its surface once the wear is on, below)
   parts.push(...straps); if (MERGE.on){ for (const p of parts) if (p.isSkinnedMesh && p.layers.mask === 1 << HIDDEN_LAYER) p.removeFromParent(); }      // (a merged piece that is one of the joints, a knot, stays)
@@ -69,7 +62,7 @@ export function newMan(target, R, S, jedi){
   const unseen = o => { if (o.isMesh) o.layers.set(HIDDEN_LAYER); }; for (const p of jedi.parts) p.traverse(unseen); R.skirt.traverse(unseen);
   const his = new Set(jedi.parts), ofHis = o => { while (o && !his.has(o)) o = o.parent; return !!o; }; target.cloth = target.cloth.filter(C => !his.has(C.mesh)).concat(ends); target.hair = target.hair.filter(A => !ofHis(A.shown)).concat(head.hair);
 
-  const pose = makePose(rig, bones, R, target); root.scale.x = target.unmirrored ? 1 : -1; root.name = 'new man'; R.vis.add(root); jedi.parts.push(root);
+  if (build) build.shoulders(bones); const pose = makePose(rig, bones, R, target, build ? build.thigh : 1); root.scale.x = target.unmirrored ? 1 : -1; root.name = 'new man'; R.vis.add(root); jedi.parts.push(root);
   root.updateMatrixWorld = function(force){ if (this.visible){ if (pose.solve()) force = true; head.follow(); } THREE.Object3D.prototype.updateMatrixWorld.call(this, force); };
   root.updateWorldMatrix = function(up, down){ if (up || !down) THREE.Object3D.prototype.updateWorldMatrix.call(this, up, false); };      // (nobody asks for his joints but the draw)
 
@@ -82,7 +75,7 @@ export function newMan(target, R, S, jedi){
       turns[i*4] = _q.w; turns[i*4+1] = _q.x; turns[i*4+2] = -_q.z; turns[i*4+3] = _q.y; places[i*3] = _p.x + p0.x * scale - from.x; places[i*3+1] = -(_p.z + p0.z * scale) - from.y; places[i*3+2] = _p.y + p0.y * scale - from.z;
     }
   };
-  const legs = pieces.find(q => q.name === 'trousers'), cloth = clothes.mesh.geometry, belt = makeBelt(rig, R, [[() => cloth.attributes.position.array, clothes.drawn.joint, clothes.drawn.part, 65535], [legs.P, legs.i, legs.w, 1]], clothes.robed && [() => clothes.outer[1].geometry.attributes.position.array, clothes.over.joint, clothes.over.part, 65535]);
+  const legs = pieces.find(q => q.name === 'trousers'), cloth = clothes.mesh.geometry, belt = makeBelt(rig, R, [[() => cloth.attributes.position.array, clothes.drawn.joint, clothes.drawn.part, 65535], [legs.P, legs.i, legs.w, 1]], clothes.robed && [() => clothes.outer[1].geometry.attributes.position.array, clothes.over.joint, clothes.over.part, 65535], build);
   return {
     root, rig, parts, bones, pose, clothes, belt, head, again(k){ pose.again(); clothes.again(k); },
     dressed(){ clothes.wornOver(); for (const p of parts) if (p.userData.mergedHero && p.material.userData.heroWear) unworn(p.material); for (const p of straps) if ((p.userData.mergedHero || !p.isSkinnedMesh) && p.material.side !== THREE.BackSide) strapped(p.material, clothes.pressed); },

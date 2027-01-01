@@ -774,3 +774,7 @@ Whoever has finished a story in which they changed sides can take either half of
 What decides which half is handed out is one function, `sithStore()` in `data/force-sides.js`.
 
 Test: `npm run smoke:side-pick`.
+
+### Act IV, for Six
+
+Six plays it as the other three do. What is their own: the words of the chapter under the throne, the last line, and a fourth card in the recap once their story is over (`sixEnd()` in `game/gate.js` reads how). A hero's words in `data/campaign-gate.js` that have a `six` are said to Six; the rest are the Jedi's. Finishing Six's story opens Act IV, as any other does.

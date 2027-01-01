@@ -39,6 +39,16 @@
 #chapcard .gx-jedi .gx-end span{font:600 11px/1 var(--font-ui);letter-spacing:.04em;color:#a99a72}
 #chapcard .gx-jedi .gx-end strong{margin-top:5px;font:700 14px/1.15 'Cinzel',Georgia,serif;letter-spacing:.04em;color:#ffe9a8;text-shadow:0 0 14px rgba(255,210,120,.35)}
 #chapcard .gx-jedi p{font:italic 500 13.5px/1.45 Georgia,'Times New Roman',serif;color:#d8cba4}
+/* Six's: a page out of Vexis's daybook, in his hand, with the lamp on it. Only there once their story is over */
+#chapcard .gx-relics.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+#chapcard .gx-six{--tilt:.9deg;color:#3a2a20;background:#d9cbb0;box-shadow:inset 3px 0 0 #8a2a24}
+#chapcard .gx-six .gx-g{color:#8a2a24}
+#chapcard .gx-six header b{font:700 15px/1 'Cinzel',Georgia,serif;letter-spacing:2.4px;color:#2a1c14}
+#chapcard .gx-six header small{font:600 12px/1.2 var(--font-ui);letter-spacing:.04em;color:#6e5846}
+#chapcard .gx-six .gx-end{margin-top:12px;padding-top:9px;border-top:1px solid rgba(90,60,40,.35)}
+#chapcard .gx-six .gx-end span{font:600 11px/1 var(--font-ui);letter-spacing:.04em;color:#6e5846}
+#chapcard .gx-six .gx-end strong{margin-top:5px;font:700 14px/1.15 'Cinzel',Georgia,serif;color:#8a2a24}
+#chapcard .gx-six p{font:italic 500 13.5px/1.45 Georgia,'Times New Roman',serif;color:#3a2a20}
 
 /* MANDO · a beskar plate */
 #chapcard .gx-mando{--tilt:.6deg;color:#d9dde2;border-radius:3px;

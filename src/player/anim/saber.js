@@ -1153,7 +1153,8 @@ export function deflectPose(dt, R, held, grip, form, d){
   // two-handed catch turned into a twirl lets go with the off hand while the blade wheels (as a two-handed cut's twirl)
   const wheel = !!(sp && sp.twirl && grip === 'regular' && !staffIn(held) && k < 0.6);
   saberPose.two += ((bg.two && !wheel && !P.one ? 1 : 0) - saberPose.two) * Math.min(1, dt * 14);
-  const off = wheel ? { hand: TWIRL_OFF, pole: OFF_POLE } : P.off ? { hand: P.off.hand, pole: P.off.pole || (bO.off || bg.off).pole } : bO.off || bg.off || G0.ready.off;
+  // (Jar'Kai's covers leave the off elbow to the form's own block: one still playing as the form is switched may find none there)
+  const off = wheel ? { hand: TWIRL_OFF, pole: OFF_POLE } : P.off ? { hand: P.off.hand, pole: P.off.pole || (bO.off || bg.off)?.pole || OFF_POLE } : bO.off || bg.off || G0.ready.off;
   const there = d.bind && k >= 0.3 ? 1 : 0;   // (bound, the off blade stays on theirs too)
   saberPose.palm += ((P.one && d.hitAt !== undefined ? 1 : 0) - saberPose.palm) * Math.min(1, dt * 8);   // (the free hand held out open)
   if (off){ saberPose.off.lerp(off.hand, there && P.off ? BIND_ON(d.t) : Math.min(1, dt * 12)); saberPose.offPole.lerp(off.pole, Math.min(1, dt * 12)).normalize(); }

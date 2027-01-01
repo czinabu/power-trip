@@ -2,11 +2,12 @@
 // TWO BLADES ON GUARD (data/two-blades.js), on the BUILT game stepped by hand: with the saber staff's guard up, blows from behind are taken on
 // the far blade, for more stamina, and bolts, thrusts and blasts still land; Jar'Kai among several cuts with one saber (its cuts land) while the
 // other takes the next one's blows, and with one foe, or in another form, RMB + LMB is the saber throw. Neither arm jumps on the way.
-//   npm run build && npm run smoke:two-blades     (ONLY=back,split,rules)
+// A form switched in the middle of a block hands the block over to the new form.
+//   npm run build && npm run smoke:two-blades     (ONLY=back,split,rules,switched)
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { steppedPage } from '../stepped-page.mjs';
 
-const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : ['back', 'split', 'rules'], errors = [], browser = await launchSimBrowser();
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : ['back', 'split', 'rules', 'switched'], errors = [], browser = await launchSimBrowser();
 let bad = 0;
 const setup = () => {
   const { G, player: P } = GAME, V = P.group.position.constructor;
@@ -80,8 +81,28 @@ const rules = () => {
   T.fresh(); GAME.hurtPlayer(12, e.group.position, false, true, false, { by: e, line: F.line }); out.guest = [Math.round(100 - P.hp), !!(P.deflectAnim && P.deflectAnim.rear)]; T.need(out.guest[0] < 6 && out.guest[1], 'a guest\'s staff did not take it: ' + JSON.stringify(out));
   return out;
 };
+/* the form switched with a Jar'Kai block up, waiting on a side and just struck: the next frames are drawn, and a guard still held is the new form's */
+const switched = (forms) => {
+  const { player: P, G } = GAME, V = P.group.position.constructor, out = {};
+  const turn = (key, to) => {
+    const was = P.deflectAnim; if (!was || !was.pose || !was.pose.off){ out[key] = 'no block was up'; return; }
+    G.stanceCd = 0; GAME.switchStance(to);
+    try { T.step(30, T.fresh); } catch(e){ out[key] = e.message; P.deflectAnim = null; return; }
+    if (P.deflectAnim === was) out[key] = 'still the old form\'s block';
+  };
+  for (const to of forms){
+    for (const dir of ['L', 'H', 'R']){
+      T.form('jarkai'); GAME.setLoadout(['jarkai', to, null]); T.mouse(2, true); T.step(20, T.fresh);
+      GAME.hurtPlayer(12, new V(0, 0, 2), false, true, false, { line: dir }); T.step(1, T.fresh); turn(to + ' struck ' + dir, to);
+    }
+    T.form('jarkai'); GAME.setLoadout(['jarkai', to, null]); const e = T.foe('duelist', 0, 2.4, 'overhead'); T.mouse(2, true);
+    T.until(() => { const d = P.deflectAnim; return d && d.hold && d.pose; }, 600, () => { T.fresh(); T.put(0, 0); G.yaw = 0; T.guard(); T.hold(e); }); turn(to + ' held', to);
+  }
+  T.need(!Object.keys(out).length, 'a form switched in a block: ' + JSON.stringify(out));
+  return forms.join();
+};
 // a fresh page for each few cases, two at a time: a page stepped for minutes on end grows by gigabytes
-const RUN = { back, split, rules }, JOBS = [['back', BACK.slice(0, 2)], ['back', BACK.slice(2, 4)], ['back', BACK.slice(4)], ['split', SPLIT.slice(0, 2)], ['split', SPLIT.slice(2)], ['rules']].filter(([k]) => ONLY.includes(k));
+const RUN = { back, split, rules, switched }, JOBS = [['back', BACK.slice(0, 2)], ['back', BACK.slice(2, 4)], ['back', BACK.slice(4)], ['split', SPLIT.slice(0, 2)], ['split', SPLIT.slice(2)], ['rules'], ['switched', ['soresu', 'djemso', 'staff']], ['switched', ['shiicho', 'vaapad', 'makashi']]].filter(([k]) => ONLY.includes(k));
 const work = async () => { for (let job; (job = JOBS.shift());){
   const [k, cases] = job; let page;
   try {

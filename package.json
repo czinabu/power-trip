@@ -202,6 +202,7 @@
     "smoke:medals": "node tools/smoke/medals.mjs",
     "smoke:payoff": "node tools/smoke/payoff.mjs",
     "smoke:not-yet": "node tools/smoke/not-yet.mjs",
+    "smoke:tree-names": "node tools/smoke/tree-names.mjs",
     "smoke:prizes": "node tools/smoke/prizes.mjs",
     "smoke:curios": "node tools/smoke/curios.mjs",
     "smoke:keepsakes": "node tools/smoke/keepsakes.mjs",

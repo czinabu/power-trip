@@ -51,7 +51,7 @@ import { queueForceToast, tickForceToast, clearForceToast, forceToastHolds } fro
 import { pickList, CARRY_KEY } from './equipped.js';
 import { queueMeditation, formsTaught, carriedLoadout, tickMeditation, clearMeditation, openFormsWindow, tickFormsWindow, meditationPending } from './meditation.js';
 import { chapterOrder, storyHero } from '../data/campaign.js';
-import { closesFor } from '../data/campaign-six.js';
+import { closesFor, partyReady, guestHolds } from '../data/campaign-six.js';
 import { knightCloses } from '../data/knight-road.js';
 import { answer } from './choices.js';
 import { openSkillTree } from '../ui/store-ui.js';
@@ -132,7 +132,7 @@ export function onRunStart(fn){ runHooks().push(fn); }
 export function startLevel(idx, opts){
   const fresh = idx === 0 && !(opts && opts.resume);   // a brand-new campaign: reset the hero's build
   G.levelIdx = idx;
-  if (!(opts && opts.chapter)){ G.chapter = -1; G.ngMuts = []; if (G.storyHero === 'six') G.storyHero = null; }   // (a chapter's NEW GAME+ mutators are set as it starts: game/campaign.js)
+  if (!(opts && opts.chapter)){ if (!G.coopJoin) G.storyLed = false; G.chapter = -1; G.ngMuts = []; if (G.storyHero === 'six') G.storyHero = null; }   // (a chapter's NEW GAME+ mutators are set as it starts: game/campaign.js)
   clearComms();
   G.endless = false; G.mut = null;   // campaign — never in survival mode (startEndless re-flags after this)
   G.coopGuest = false;               // and not following a host's run until a join says so (startEndless)
@@ -489,7 +489,9 @@ function forceRise(lv, was){
 // (Six's story hands the Jedi's climb out at its own chapters: data/campaign-six.js CLOSES)
 const chapterPos = (id) => { const own = storyHero() === 'six' ? closesFor(id) : answer('cross') === 'went' && storyHero() === 'jedi' ? knightCloses(id) : id; return chapterOrder(G.actTwo).findIndex(c => c.id === own); };
 // ACT IV (game/gate.js) is played by heroes who have finished a story: every chapter of the three is behind them
-export function chapterClosed(id){ const at = chapterPos(id); if (at < 0 && G.chapter >= 0 && storyHero() === 'gate') return true; return at >= 0 && (G.chapter > at || (G.chapter === at && G.chapterClosed === at)); }
+export function chapterClosed(id){ const at = chapterPos(id); if (at < 0 && G.chapter >= 0 && storyHero() === 'gate') return true;
+  if (at < 0 && G.storyLed && G.chapter >= 0 && storyHero() === 'six') return guestHolds(id, chapterOrder(G.actTwo).filter((c, i) => partyReady(c) && (i < G.chapter || i === G.chapterClosed)).length);   // (a guest in Six's story)
+  return at >= 0 && (G.chapter > at || (G.chapter === at && G.chapterClosed === at)); }
 // ...and it is the one that just closed (the upgrade page marks what it taught as NEW)
 export function chapterJustClosed(id){ const at = chapterPos(id); return at >= 0 && G.chapter === at && G.chapterClosed === at; }
 // unlocks that landed while a chapter card was up (game/campaign.js), announced once it closes

@@ -65,7 +65,7 @@ function earlierChoices(){
 const runDepth = () => chapterOrder(null, 'jedi').reduce((n, c) => n + (c.kind === 'waves' ? c.waves[1] - c.waves[0] : c.steps ?? 1), 0);
 export const VETERAN = { points: 10 };
 export function startGate(){
-  G.actTwo = null; G.storyHero = 'gate'; G.ngPlus = 0; G.ngNext = null;   // (no NEW GAME+ tier: data/ngplus.js)
+  G.storyLed = false; G.actTwo = null; G.storyHero = 'gate'; G.ngPlus = 0; G.ngNext = null;   // (no NEW GAME+ tier: data/ngplus.js)
   resetStory(); G.story = earlierChoices();   // (the host's earlier endings: the words that remember them)
   G.levelIdx = 0; G.waveTotal = -1;
   G.kitQuiet = true;

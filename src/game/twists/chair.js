@@ -20,12 +20,12 @@ export default {
   begin(){ TW.s = { p: 0, t: 0, n: 0, next: 0, off: 0, foe: null, R: rings() }; },
   update(tw, dt, ctx){
     const S = TW.s, e = ctx.foe && ctx.foe(); S.R.step(dt); TW.k = Math.max(0, Math.min(1, TW.k + (S.p === 2 ? dt * 1.4 : -dt * 1.2)));
-    if (shared.chair && shared.chair.want) shared.chair.want(S.p === 2 ? 1 : S.p === 1 ? 0.7 : 0.35); if (!e || e.dead) return; if (!ctx.guest) run(tw, S, e, dt);
+    if (shared.chair && shared.chair.want) shared.chair.want(S.p === 2 ? 1 : S.p === 1 ? 0.7 : 0.35); if (!e || e.dead) return; if (!ctx.guest) run(tw, S, e, dt); else e.group.visible = S.p !== 2;
   },
   status(tw){ const S = TW.s, t = tw || TW.tw; return S.p === 1 ? 'ONE IS GOING FOR THE CHAIR' : S.p === 2 ? 'GET ONE OFF IT' : S.n >= t.marks.length ? 'ONE IS NEARLY DONE' : 'KEEP ONE AWAY FROM IT'; },
   done(){ const S = TW.s, e = S.foe; S.R.clear(); if (shared.chair && shared.chair.sit) shared.chair.sit(false); if (e && !e.dead){ e.group.visible = true; if (S.p) giveFoe(e); e.ward = null; } },
-  snap(){ const S = TW.s; return [S.p, Math.round(S.t * 10) / 10, S.n]; },
-  sync(tw, w){ const S = TW.s; [S.p, S.t, S.n] = w; },
+  snap(){ const S = TW.s; return [S.p, Math.round(S.t * 10) / 10, S.n, S.R.fired]; },
+  sync(tw, w){ const S = TW.s; const was = S.p; [S.p, S.t, S.n] = w; if (S.heard != null && w[3] > S.heard) S.R.fire(tw.dmg); S.heard = w[3]; if ((was === 2) !== (S.p === 2) && shared.chair && shared.chair.sit) shared.chair.sit(S.p === 2); },
 };
 function run(tw, S, e, dt){
   const p = e.group.position, h = nearHero(e).pos, [cx, cz] = tw.seat, C = shared.chair || {}; S.foe = e; S.t += dt; const go = (n) => { S.p = n; S.t = 0; };

@@ -16,7 +16,7 @@ export const KNIGHT_ENDS = { sat: 'knight-hall', broke: 'knight-steps' };
 /* THE COUNT. Its frame: on the floor before the door, +z to it. The nine are in two rows with Six, and he has stopped just inside */
 export const HALL = {
   hud: 'SOMEBODY HAS COME IN', first: [say(SIX, 'One. Two. Wait.'), say('TOMA', 'Why do we wait?'), say(SIX, 'Because somebody might not be ready.')],
-  at: { x: 0, y: 0, z: 22, yaw: 0 }, near: 3, you: [0, null, 0, 0], party: [], out: [0, -1.4, PI], gap: 0.6,
+  at: { x: 0, y: 0, z: 22, yaw: 0 }, near: 3, you: [0, null, 0, 0], party: [[1.6, null, -4.4], [5.2, null, 0], [2.4, null, 0]], out: [0, -1.4, PI], gap: 0.6,
   who: { vael: [VAEL, 0.3, 2.5, PI - 0.5, false], six: [SIX, -4.4, 2.7, PI, false], one: [ONE, 3.9, 3.9, PI, false] },
   kids: { harl: [-3.0, 1.1], sefa: [-3.9, 0.7], toma: [-4.9, 0.9], rua: [-5.8, 1.3], bex: [-3.3, -0.3], dov: [-4.3, -0.5], ivo: [-5.3, -0.4] },
   lamp: [2.5, 0.02, 27.2],
@@ -64,7 +64,7 @@ export const withoutTarn = (D, dead, words) => {
 /* THE STEPS. Its frame: where you stop, +z on up to him and the burned door. Six and two of the nine have stopped at the bottom */
 export const STEPS = {
   hud: 'GO UP TO HIM', first: [say('SEFA', 'Is that him?'), say(YOU, 'Yes. Wait here, till somebody says.')],
-  at: { x: 0, y: 0, z: 20.5, yaw: PI }, near: 2.9, you: [0, null, 0, 0], party: [], out: [0, 0.4, 0], gap: 0.6,
+  at: { x: 0, y: 0, z: 20.5, yaw: PI }, near: 2.9, you: [0, null, 0, 0], party: [[5.6, null, -3.6], [2, null, -0.4], [3.6, null, -4.4]], out: [0, 0.4, 0], gap: 0.6,
   who: { tarn: [TARN, 0.55, 1.9, PI + 0.2, false], six: [SIX, -2.2, -4.6, 0, false] }, kids: { sefa: [-1.1, -4.3, 0], harl: [-3.2, -4.2, 0] },
   shots: {
     wide: { from: [-4.4, 2.1, -3.0], to: [0.3, 1.8, 1.2], fov: 48, push: 0.06 },

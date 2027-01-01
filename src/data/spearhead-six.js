@@ -17,7 +17,7 @@ const YOU = 'YOU', KAST = 'GENERAL KAST', KNIGHT = 'THE KNIGHT', ILSA = 'ILSA VE
 /* BEFORE IT IS LIGHT. Its frame: on the landing field, +z on toward the Citadel */
 export const LIST = {
   hud: 'FIND GENERAL KAST', first: [say(SEXTON, 'Sound off by stretches. If I don\'t hear you, I\'ll come and look for you.')],
-  at: { x: 0, y: 0, z: 45, yaw: Math.PI }, near: 3.2, you: [0, null, 0, 0], party: [], out: [0, 1.0, 0], gap: 0.6,
+  at: { x: 0, y: 0, z: 45, yaw: Math.PI }, near: 3.2, you: [0, null, 0, 0], party: [[2, null, -3.6], [4.4, null, 0], [5.2, null, -2]], out: [0, 1.0, 0], gap: 0.6,
   who: { kast: [KAST, 0.85, 1.9, Math.PI], knight: [KNIGHT, -1.15, 1.65, Math.PI], ilsa: [ILSA, -2.15, 0.35, Math.PI / 2] },
   shots: {
     wide: { from: [4.4, 2.0, -3.2], to: [-0.4, 1.8, 1.2], fov: 50, push: 0.07 },
@@ -47,7 +47,7 @@ export const LIST = {
 /* THE RED BLADE. Its frame: inside the gate, with the fighting behind you */
 export const RED = {
   hud: 'CATCH YOUR BREATH', choice: 'blade', ways: { strike: 'white', spare: 'red' }, default: 'red',
-  at: { x: -2, y: 0, z: -30, yaw: Math.PI }, near: 4, you: [0, null, 0, 0], party: [], out: [0, -1.4, 0], gap: 0.6,
+  at: { x: -2, y: 0, z: -30, yaw: Math.PI }, near: 4, you: [0, null, 0, 0], party: [[-2.8, null, -3.2], [4.8, null, -0.4], [-4.8, null, -3.2]], out: [0, -1.4, 0], gap: 0.6,
   who: { ilsa: [ILSA, 1.25, 1.35, Math.PI + 0.7], knight: [KNIGHT, -3.4, 4.2, Math.PI] },
   held: [0.16, 1.5, 0.62],
   shots: {

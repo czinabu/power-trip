@@ -34,7 +34,7 @@ export const DARK = { road: { fill: 0.62, sun: 0.16, rim: 1.0, sky: 0.34, fog: 0
 
 /* A BLADE AT YOUR THROAT. Its frame: where you stop on the road, +z on to the dyke. General Kast has come round behind you, through the grass */
 export const MEET = {
-  at: { x: 0, y: 0, z: ROAD.to[1], yaw: 0 }, you: [0, null, 0, 0], party: [], out: [0, 1.6, 0], gap: 0.6,
+  at: { x: 0, y: 0, z: ROAD.to[1], yaw: 0 }, you: [0, null, 0, 0], party: [[4.8, null, 0.4], [5.6, null, 2.4], [3.6, null, -1.6]], out: [0, 1.6, 0], gap: 0.6,
   kast: { from: [-0.86, -0.62, 0.95], front: [0.35, 2.15, Math.PI], go: [-7, -9] },
   hold: [-0.6, 1.92, 0.34], across: [1, 0.42, -0.2],   // Kast's hand, and which way the blade goes from it
   shots: {
@@ -128,7 +128,7 @@ export const TONE_SIX = {
 
 /* THE FIRE, behind the dyke, that evening. Its frame: the fire, you on its far side from the water */
 export const FIRE = {
-  at: { x: 0, y: 0, z: 33.5, yaw: 0 }, near: 5, you: [0, null, -1.75, 0], party: [], out: [0, -2.4, Math.PI], gap: 0.6,
+  at: { x: 0, y: 0, z: 33.5, yaw: 0 }, near: 5, you: [0, null, -1.75, 0], party: [[4.8, null, 0], [0, null, 4.4], [4.6, null, 2.4]], out: [0, -2.4, Math.PI], gap: 0.6,
   who: { cmd: [-1.95, 0.75], wick: [1.7, 1.2], needle: [2.6, 0.2], sera: [-2.75, -0.55], knight: [1.35, -1.75] },
   shots: {
     wide: { from: [4.3, 2.3, -5.0], to: [-0.2, 1.15, 0.2], fov: 48, push: 0.07 },

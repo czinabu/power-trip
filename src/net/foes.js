@@ -42,7 +42,8 @@ import { showBanner } from '../ui/banners.js';
 import { MUSIC } from '../audio/music.js';
 import { playerPos } from '../player/helpers.js';
 import { missionSnap, coopMissionSync, endMission, takeOverMission, startCoopMission } from '../game/mission.js';
-import { followChapter, chapters } from '../game/campaign.js';
+import { followChapter, chapters, hostStory } from '../game/campaign.js';
+import { partyReady } from '../data/campaign-six.js';
 import { chapterMutators } from '../data/ngplus.js';
 import { damageBoss, bossStagger, bossStun, makeBossPuppet, dropBossPuppet } from '../boss/boss.js';
 import { net, on, send, sendTo, connected } from './session.js';
@@ -85,7 +86,7 @@ let sentAt = 0, hitsAt = 0, hostSent = false, runListeners = [];
 const byNid = new Map();   // the guest's puppets, by the host's number for each foe
 
 // what shared run this browser is hosting: 'e' Survival, 'c' the campaign (its chapters, waves or missions), 'm' a story mission, '' none (training, the sandbox)
-export const runKind = () => shared.child || sixRun() ? '' : G.zone ? 'z' : G.endless ? 'e' : G.chapter >= 0 ? 'c' : G.mission ? 'm' : (!G.training && !G.sandbox && !G.hub) ? 'c' : '';
+export const runKind = () => shared.child || sixRun() && !partyReady(chapters()[G.chapter]) ? '' : G.zone ? 'z' : G.endless ? 'e' : G.chapter >= 0 ? 'c' : G.mission ? 'm' : (!G.training && !G.sandbox && !G.hub) ? 'c' : '';
 export const coopLive = () => !!G.coopGuest || (hostSent && connected());
 export const puppetOf = (nid) => nid === 'B' ? shared.boss : byNid.get(nid) || null;
 export function onRunChange(fn){ runListeners.push(fn); }
@@ -336,7 +337,7 @@ on('e', (m) => {
   }
   const ch = m.ch ?? -1;
   const changed = !coopRun.on || coopRun.w !== m.w || coopRun.ar !== m.ar || coopRun.k !== m.k || coopRun.lv !== m.lv || coopRun.ch !== ch || coopRun.mid !== (m.ms ? m.ms.id : m.zn ? 'zone:' + m.zn : '');
-  Object.assign(coopRun, { on: true, k: m.k || 'e', mid: m.ms ? m.ms.id : m.zn ? 'zone:' + m.zn : '', zw: m.zw, lv: m.lv || 0, ch, a2: m.a2 || null, sh: m.sh || null, ng: m.ng | 0, wf: m.wf || 0, ar: m.ar, as: m.as || 1, w: m.w, wt: m.wt, ph: m.ph, mut: m.mut });
+  Object.assign(coopRun, { on: true, k: m.k || 'e', mid: m.ms ? m.ms.id : m.zn ? 'zone:' + m.zn : '', zw: m.zw, lv: m.lv || 0, ch, a2: m.a2 || null, sh: m.sh || null, st: m.st || null, ng: m.ng | 0, wf: m.wf || 0, ar: m.ar, as: m.as || 1, w: m.w, wt: m.wt, ph: m.ph, mut: m.mut });
   if (changed) runChanged();
   // this guest fell out of the shared fight without the host's run ending (died and retried, restarted): it was playing its
   // own foes and waves. Back in: its own foes go, and the host's take their place
@@ -353,7 +354,7 @@ on('e', (m) => {
     && ((m.k === 'm' && m.ms && G.missionId === m.ms.id) || (m.k === 'c' && ch >= 0 && G.chapter === ch))){
     for (const e of enemies) removeEnemy(e);
     enemies.length = 0; byNid.clear(); G.spawnQueue.length = 0;
-    if (m.k === 'm') startCoopMission(m.ms.id); else { G.storyHero = m.sh || null; G.ngPlus = m.ng | 0; followChapter(ch, m.a2); }
+    if (m.k === 'm') startCoopMission(m.ms.id); else { hostStory(m.sh, m.st, m.ng); followChapter(ch, m.a2); }
     G.coopGuest = true;
     showBanner('', 'BACK IN THE HOST\'S FIGHT', 2.0);
   }
@@ -371,7 +372,7 @@ on('e', (m) => {
   } else if (m.k === 'c'){   // the campaign: the host's chapter (a stretch of a level's waves, or a mission), or its level and wave
     if (G.endless || (G.mission && G.chapter < 0)){ endGuest(); return; }
     if (ch >= 0){
-      if (G.chapter !== ch){ dropPuppets(); G.storyHero = m.sh || null; G.ngPlus = m.ng | 0; followChapter(ch, m.a2); }   // (the host's story: its chapters, maps and words; its NEW GAME+ tier and so its mutators)
+      if (G.chapter !== ch){ dropPuppets(); hostStory(m.sh, m.st, m.ng); followChapter(ch, m.a2); }   // (the host's story: its chapters, maps and words; its NEW GAME+ tier and so its mutators)
       else if ((m.ng | 0) !== (G.ngPlus | 0)){ G.ngPlus = m.ng | 0; G.ngMuts = chapterMutators((chapters()[ch] || {}).id, G.ngPlus); }   // (joined mid-chapter before the tier was heard)
     } else if (G.levelIdx !== m.lv || G.chapter >= 0){ dropPuppets(); startLevel(m.lv, { resume: true }); G.coopGuest = true; showBanner('', 'THE HOST MOVES ON', 1.6); }
     if (G.mission){ if (m.ms) coopMissionSync(m.ms); }   // a mission chapter: shown the host's objectives

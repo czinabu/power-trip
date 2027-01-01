@@ -359,7 +359,8 @@ keys for fighting, jumping and powers do nothing and nobody can join. Test: `npm
 ## The Sith side: Crossed Out, the campaign
 
 CAMPAIGN on the title screen while Six is the hero picked ("Six as a hero" below). An ordinary run of chapters on the Jedi's body, telling the story `six` (`G.storyHero`), as Act IV's tells
-`gate`. For one player: `runKind` gives nothing, so nobody can join, and the tile won't open in a party.
+`gate`. Chapters 1 to 11 are for one player: `runKind` gives nothing, so nobody can join, and the tile won't open in a party. From chapter 12 on
+it is played in a party as well (`partyReady`, `sixHostable`): see "Crossed Out in a party" below.
 
 - **The chapters** are `SIX_CHAPTERS` in `data/campaign-six.js`. The last one there is closes like any other and then says "To be
   continued" (`game/six-run.js`). The save waits at that close, so adding a chapter to the end of the list is enough for it to go on.
@@ -761,11 +762,24 @@ The same switch from the other side. On the dock, after what becomes of Ilsa, th
 
 How it works: each of the first five is Six's own mission with the Knight's words, places and lenses laid over it (`told()`), and `tells` on the mission names the one whose game file plays it. So a change to one of Six's chapters is a change to the Knight's as well: run both plays of its test. What a chapter's data leaves out is Six's.
 
-The trade goes the other way (`crossOver('dark')`), the first time one of these chapters begins. The blade stays blue. A choice with `when` is only asked of whoever gave those answers, and one with `solo` isn't asked in a party: everybody stays there.
+The trade goes the other way (`crossOver('dark')`), the first time one of these chapters begins. The blade stays blue. A choice with `when` is only asked of whoever gave those answers.
+
+In a party everybody is asked on the dock (Caleb's pick, 2027-01-01), and everybody goes: the host's Jedi is the one who changes sides, and the guests come along as who they are. What is said differently then is `together` on the choice and `party` in `data/dock.js` CROSS.
 
 Must stay true: the Knight turned on nobody, and isn't turned in a night; they wouldn't let go of somebody, for the second time. Nobody calls either answer the right one, and nobody forgives anybody. Six stays with the nine, and the Knight goes back up. Nobody knows if Vexis is dead, so he isn't asked about at the end.
 
 Tests: `ONLY=knight` of `smoke:whoever-stays`, `smoke:black-ships`, `smoke:twenty-seven`, `smoke:middle-road` and `smoke:empty-chair`; `smoke:knight-ends`; `ONLY=dock npm run smoke:ilsa`.
+
+### Crossed Out in a party (`game/chapter-wire.js`)
+
+Chapters 12 to 16, the five for whoever walked away, every ending and the Knight's road are played as host and guests. The host's answers move the story. A guest keeps their own hero, powers, side and save (`G.storyLed`).
+
+- A chapter's file says once what there is to know of its field (`shareChapter`), and calls `share(dt, def, i)` from its own update. The host tells it, a guest's copy is put right by it, and `following()` is true on a guest's screen. Its update also runs for guests: `updateMissionGuest` in `game/mission.js`.
+- Nothing that hurts is sent as a hit. A volley, a ring or a shot is told, and each screen judges its own hero.
+- Anything that counts who is near (the line, the lamp, One's eyes, the ship's light) asks `heroes()`, so a guest counts. Only the host's own blade holds the story up; a guest's lit blade is shot at on the guest's screen.
+- A hold that has no end asks `workAny`: a guest's hands are as good as the host's.
+- A choice inside a scene goes through `sceneAnswer` (`game/scene-choice.js`): two keys alone, the vote cards in a party, and a guest's screen never answers for the story.
+- A new chapter here needs its update in `updateMissionGuest`, a `shareChapter`, and a play in `npm run smoke:coop-six`.
 
 ### Either side, anywhere (`game/side-pick.js`)
 

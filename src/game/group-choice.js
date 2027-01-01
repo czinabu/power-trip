@@ -13,7 +13,7 @@
 // may be stuck on another screen), so a run never hangs on a card.
 
 import { G, recordOf } from '../state.js';
-import { answered, answer, bindParty } from './choices.js';
+import { answered, answer } from './choices.js';
 import { net, on, send, sendTo, connected, guestSlots } from '../net/session.js';
 import { nameOf, savedName } from '../net/names.js';
 import { partnerHero, partnerSix } from '../net/partner.js';
@@ -29,8 +29,6 @@ const BUSY_WORDS = { u: 'ON UPGRADES', p: 'NEW POWERS', c: 'FINISHING UP' };   /
 
 // a choice is a group's when this screen is in a live co-op campaign
 export const groupVote = () => connected() && net.status === 'connected' && (net.role === 'host' || !!G.coopGuest);
-
-bindParty(groupVote);
 
 let V = null;               // this screen's vote: { id, ch, mine, paint, done, picked: Set, res, t0, timers }
 const early = new Map();    // host: id -> Map(seat -> key), picks that arrived before this screen asked the choice

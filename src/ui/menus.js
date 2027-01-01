@@ -49,12 +49,12 @@ import { buildArena } from '../world/arena.js';
 import { findClearSpawn } from '../world/collision.js';
 import { playerPos, heldGrip } from '../player/helpers.js';
 import { resumeRun, captureRun } from '../game/saves.js';
-import { canResume, resumeLabel, resumeProgress, followHero, furthestRun, nextId, gateRun, gateNext, sixSaved, sixOver } from '../game/saved-runs.js';   // (its own file: the menu draws before saves.js is in)
+import { canResume, resumeLabel, resumeProgress, followHero, furthestRun, nextId, gateRun, gateNext, sixSaved, sixOver, sixHostable } from '../game/saved-runs.js';   // (its own file: the menu draws before saves.js is in)
 import { startGate, gateOpen, gateBeaten } from '../game/gate.js';
 import { storyHero, chapterOrder } from '../data/campaign.js';
 import { startSix, playSix } from '../game/six-run.js';
 import { autosave, saveLeaving } from '../game/autosave.js';
-import { startCampaign, joinCampaign, closeCard, chapterLabel, restartChapter } from '../game/campaign.js';
+import { startCampaign, joinCampaign, hostStory, closeCard, chapterLabel, restartChapter } from '../game/campaign.js';
 import { pad } from '../engine/gamepad.js';
 import { openPrefight } from './forms-ui.js';
 import { startZone } from '../game/zone.js';
@@ -344,7 +344,7 @@ function continueMission(id){
 // where CONTINUE goes: { m, id?, run? }, or null. The furthest story run or Act IV's, whichever of the two was played last, then the
 // last stop if it can still be played
 function continueTarget(){
-  if (asSix()){ const run = sixSaved(); if (run && !sixOver(run) && !partied()) return { m: 'six' }; return lastStop(); }
+  if (asSix()){ const run = sixSaved(); if (run && !sixOver(run) && sixOpen()) return { m: 'six' }; return lastStop(); }
   const run = furthestRun(G.hero);
   if (gateOpen() && (gateNext() || (!run && gateRun()))) return { m: 'gate' };
   if (run) return { m: 'campaign', run };
@@ -402,9 +402,9 @@ const LAUNCH = {
   temple:   { start: () => { const from = G.hubArrive; G.hubArrive = null; startHub(G.hubWing, from); if (from === BY_SHIP) flyIn(); } },   // the hub: the hero's own (game/hub.js); home from a mission, she lands first
   zone:     { start: () => startZone(G.zoneSel, { guest: G.coopJoin }) },   // an open zone (game/zone.js), alone or after the host
   campaign: { start: () => { if (canResume() && G.ngNext == null) resumeRun(); else startCampaign(); },   // (NEW GAME+ armed: a fresh run at its tier, game/campaign.js)
-              join: () => { if (coopRun.ch >= 0){ G.storyHero = coopRun.sh || null; G.ngPlus = coopRun.ng | 0; joinCampaign(coopRun.ch, coopRun.a2, coopRun.w, coopRun.wt); } else startCoopCampaign(coopRun.lv, coopRun.w, coopRun.wt); } },
+              join: () => { if (coopRun.ch >= 0){ hostStory(coopRun.sh, coopRun.st, coopRun.ng); joinCampaign(coopRun.ch, coopRun.a2, coopRun.w, coopRun.wt); } else startCoopCampaign(coopRun.lv, coopRun.w, coopRun.wt); } },
   gate:     { locked: () => !gateOpen() && !G.coopJoin, start: () => beginGate() },
-  six:      { locked: () => partied(), start: () => { if (sixOver()) startSix(); else playSix(); } },   // CROSSED OUT, for one player (game/six-run.js)
+  six:      { locked: () => !sixOpen(), start: () => { if (sixOver()) startSix(); else playSix(); } },   // CROSSED OUT (game/six-run.js): hosted from chapter 12 on
   mission:  { locked: () => !G.coopJoin && !missionOpen(G.missionId), start: () => startMission(G.missionId), join: () => startCoopMission(G.missionId) },
   endless:  { locked: () => !survivalUnlocked() && !G.coopJoin, start: () => startEndless() },
   training: { start: () => startTutorial() },
@@ -496,7 +496,7 @@ function beginGate(){
   G.resumeRun = run; resumeRun();
 }
 // CROSSED OUT: its tile, and the two ways out of its last page (game/campaign.js toBeContinued)
-const partied = () => net.status === 'connected';
+const partied = () => net.status === 'connected', sixOpen = () => !partied() || sixHostable();
 export function refreshSixTile(md = asSix() && document.querySelector('#mode-campaign .md')){
   if (!md) return; const run = sixSaved(), n = chapterOrder(null, 'six').length;
   md.textContent = run && !sixOver(run) ? 'Crossed Out · ' + resumeProgressOf(run) : 'Crossed Out · ' + n + ' chapters so far';
@@ -516,7 +516,7 @@ export function setModeSel(m){
   if (m === 'campaign' && asSix()) m = 'six';
   else if (m === 'six' && !asSix()){ pickWho('six'); document.dispatchEvent(new Event('who-picked')); }
   if (m === 'gate' && asSix()){ S.uiDeny(); showBanner('NOT YET', 'The Sith has no part in Act IV so far', 2.6); return false; }
-  if (m === 'six' && partied()){ S.uiDeny(); showBanner('ONLY OUTSIDE A PARTY', 'Crossed Out is played alone', 2.6); return false; }
+  if (m === 'six' && !sixOpen()){ S.uiDeny(); showBanner('ONLY OUTSIDE A PARTY', 'Crossed Out is played alone as far as the wall, chapter 11', 2.8); return false; }
   if ((m === 'endless' && !survivalUnlocked()) || (m === 'sandbox' && !sandboxUnlocked()) || (m === 'gate' && !gateOpen())){   // can't pick a locked mode
     S.uiDeny();
     const el = document.getElementById('mode-' + m); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');

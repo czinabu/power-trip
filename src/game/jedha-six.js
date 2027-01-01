@@ -17,6 +17,7 @@ import { S as SFX, sfx } from '../audio/sfx.js';
 import { allies } from '../allies/squad.js';
 import { makeBeacon, pulseMarker, setObjectiveHud } from './objectives.js';
 import { comms, dropComms, commsBusy } from './story.js';
+import { shareChapter } from './chapter-wire.js';
 import { sceneBook, playInHand, inHand, clearInHand } from './in-hand.js';
 import { inFrame } from './beats.js';
 import { castBody, stepBody, dropBody } from './bodies.js';
@@ -43,9 +44,10 @@ function light(on){
 }
 
 /* ---------- every frame ---------- */
+const share = shareChapter('jedhasix', { N: () => N, keys: ['st'] });
 export function updateJedhaSix(dt, def, i){
   if (!def || def.id !== JEDHA_ID) return; if (!N.on){ N.on = true; crossOver(); }   // (gone on with from a run that never made the trade: it is made by now)
-  waiting(i === 0 && N.st === 'on'); if (!(dt > 0)) return; if (N.her) stepBody(N.her, dt, {});
+  if (dt > 0) share(dt, def, i); waiting(i === 0 && N.st === 'on' && !inHand()); if (!(dt > 0)) return; if (N.her) stepBody(N.her, dt, {});
 }
 const kind = (o) => ({ cue: 'calm', music: () => ({ urgency: 0.1, danger: false, focus: true }), ...o });
 function staged(id){ setMark(null); setObjectiveHud(null); dropComms(TAG); N.st = 'scene'; N.t = 0; waiting(false); if (!playInHand(id)) N.t = 1; }

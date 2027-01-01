@@ -17,7 +17,7 @@ import { END_PAGE } from '../data/crossed-ends.js';
 
 export function startSix(){
   pickWho('six');
-  G.gateKitDue = false; G.actTwo = null; G.storyHero = 'six'; G.ngPlus = 0; G.ngNext = null; G.resumeRun = null;
+  G.storyLed = false; G.gateKitDue = false; G.actTwo = null; G.storyHero = 'six'; G.ngPlus = 0; G.ngNext = null; G.resumeRun = null;
   letSixGo(); resetStory(); G.levelIdx = 0; G.waveTotal = -1;
   startChapter(0, { fresh: true });
 }
@@ -27,7 +27,7 @@ export function playSix(){
   pickWho('six'); letSixGo(); G.resumeRun = { ...run, hero: 'jedi' }; resumeRun();
 }
 // THE LAST PAGE. Gone back to the academy, the story has its end (data/last-lamp.js); walked away from it, there is more to come
-export const toBeContinuedCard = () => answer('wall') === 'away' ? answer('vexis') ? page(...END_PAGE[answer('vexis') === 'vael' ? 'vael' : 'ended']) : page('To be continued', 'You walked away, and that is as far as this road goes for now. Your place is saved, and it goes on from here when the next chapter comes. If you had gone back, there would be more to play.') : page(...LAST_PAGE[answer('chair') === 'sat' ? 'sat' : 'broke']);
-const page = (title, words) => '<div class="cc-inner hero-jedi"><div class="cc-act">CROSSED OUT</div><h1 class="cc-title">' + title + '</h1>' +
+export const toBeContinuedCard = (party) => answer('wall') === 'away' ? answer('vexis') ? page(party, ...END_PAGE[answer('vexis') === 'vael' ? 'vael' : 'ended']) : page(party, 'To be continued', 'You walked away, and that is as far as this road goes for now. Your place is saved, and it goes on from here when the next chapter comes. If you had gone back, there would be more to play.') : page(party, ...LAST_PAGE[answer('chair') === 'sat' ? 'sat' : 'broke']);
+const page = (party, title, words) => '<div class="cc-inner hero-jedi"><div class="cc-act">CROSSED OUT</div><h1 class="cc-title">' + title + '</h1>' +
   '<div class="cc-scene"><p class="nar">' + words + '</p></div>' +
-  '<div class="cc-btns"><div class="btn primary go" data-go="home">BACK TO THE ACADEMY</div><div class="btn" data-go="1">MAIN MENU</div><div class="btn" data-go="again">PLAY IT AGAIN FROM THE START</div></div></div>';
+  '<div class="cc-btns"><div class="btn primary go" data-go="home">BACK TO THE ACADEMY</div><div class="btn" data-go="1">MAIN MENU</div>' + (party ? '' : '<div class="btn" data-go="again">PLAY IT AGAIN FROM THE START</div>') + '</div></div>';   // (its first chapters are for one: nobody begins it again in a party)

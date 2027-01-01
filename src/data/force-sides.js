@@ -25,15 +25,16 @@ export const masteryKey = (id) => id === 'choke' ? 'pull' : JEDI_OF[id] || id;
 // the two halves of a pair are one thing to have chosen (game/progression.js keptSide)
 export const pairOf = (id) => id === 'lightningUp' ? 'judgeUp' : JEDI_OF[id] || id;
 // SIX, IN A STORY THEY CROSSED OVER IN: 'light' once the trade is made (game/side-trade.js), for the rest of that story
-export const crossedOver = () => G.chapter >= 0 && G.storyHero === 'six' && !!G.story && G.story.side === 'light';
+export const crossedOver = () => G.chapter >= 0 && !G.storyLed && G.storyHero === 'six' && !!G.story && G.story.side === 'light';
 
 // ...AND THE KNIGHT, in one where they went to Vexis (data/knight-road.js): 'dark', and it is the Sith's half of each pair that they are handed
-export const wentDark = () => G.chapter >= 0 && !G.coopGuest && G.hero === 'jedi' && (!G.storyHero || G.storyHero === 'jedi') && !!G.story && G.story.side === 'dark';
+export const wentDark = () => G.chapter >= 0 && !G.coopGuest && !G.storyLed && G.hero === 'jedi' && (!G.storyHero || G.storyHero === 'jedi') && !!G.story && G.story.side === 'dark';
 // EVERYWHERE ELSE, either set is anybody's who has been on both sides (game/side-pick.js; Act IV counts as everywhere else). A run that has one
 // half of a pair in hand goes on with that side, whatever has been picked since
 let picked = () => null;
 export const bindSide = (fn) => { picked = fn; };   // (six) → 'light', 'dark' or null for their own
-const ownTale = () => G.chapter >= 0 && G.storyHero !== 'gate';
+// (nor is a story somebody else is hosting this hero's own: a guest keeps the side they came with)
+const ownTale = () => G.chapter >= 0 && !G.storyLed && G.storyHero !== 'gate';
 const inHand = () => { const U = G.unlocked || {}; return U.dread || U.drain || U.lightning ? 'dark' : U.barrier || U.mend || U.judge ? 'light' : null; };
 // is it a Sith's four that are handed out here? (game/progression.js storeSet)
 export const sithStore = (six) => ownTale() ? six ? !crossedOver() : wentDark() : (inHand() || picked(six) || (six ? 'dark' : 'light')) === 'dark';

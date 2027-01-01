@@ -25,6 +25,7 @@ import { KNIGHT_LOOK } from '../data/cast.js';
 import { allies } from '../allies/squad.js';
 import { makeBeacon, pulseMarker, setObjectiveHud } from './objectives.js';
 import { comms, dropComms, commsBusy } from './story.js';
+import { shareChapter, following } from './chapter-wire.js';
 import { sceneBook, playInHand, inHand, clearInHand } from './in-hand.js';
 import { inFrame } from './beats.js';
 import { castBody, stepBody, dropBody, unarm } from './bodies.js';
@@ -70,10 +71,13 @@ function lightFire(on){
 function stepFire(){ const F = N.fire; if (!F) return; F.flames.forEach((m, k) => { m.scale.set(1, 0.85 + Math.sin(G.gt * (9 + k * 2.3) + k * 2) * 0.22, 1); m.rotation.y = G.gt * (1.2 + k); }); if (F.light) F.light.intensity = 7.5 + Math.sin(G.gt * 11) * 0.7 + Math.sin(G.gt * 17.3) * 0.5; }
 
 /* ---------- every frame ---------- */
+const share = shareChapter('doorsix', { N: () => N, keys: ['st'], into: (_, N0, first) => { if (first) atEase(); } });
+// a blade lit on the road is shot over, on the screen of whoever lit it
+function shoo(dt, lit){ if (!lit){ N.litT = 0; return; } N.litT += dt; if (N.litT > ROAD.shy && (N.shotT -= dt) <= 0){ N.shotT = ROAD.every * (0.6 + Math.random() * 0.6); warn(); } }
 export function updateDoorSix(dt, def, i){
   if (!def || def.id !== DOOR_ID) return; N.on = true; const last = def.objectives.length - 1;
   if (N.i !== i){ if (N.i === 0 && i === def.ahead) startBattleFx(0x4aa8ff); N.i = i; sentries(i === 0); lightFire(i === last); const m = i === 0 ? DARK.road : i === last ? DARK.fire : null; if (m || N.dark) setMood(m); N.dark = !!m; if (m) MOOD.k = 1; }
-  if (!(dt > 0)) return; for (const F of N.men) if (F) stepBody(F, dt, { face: Math.PI, look: playerPos() }); stepFire();
+  if (!(dt > 0)) return; share(dt, def, i); if (following() && i === 0 && N.st === 'on') shoo(dt, bladeLit()); for (const F of N.men) if (F) stepBody(F, dt, { face: Math.PI, look: playerPos() }); stepFire();
 }
 const kind = (o) => ({ cue: 'calm', music: () => ({ urgency: 0.15, danger: false, focus: true }), ...o });
 function staged(id){ setMark(null); setObjectiveHud(null); dropComms(TAG); N.st = 'scene'; N.t = 0; if (!playInHand(id)) N.t = 1; }
@@ -84,7 +88,7 @@ export const DOORROAD_KIND = kind({
     const r = through(dt); if (r !== null) return r; if (N.mark) pulseMarker(N.mark, dt, G.gt);
     const h = playerPos(), lit = bladeLit(); setObjectiveHud({ title: lit ? HUD.lit : HUD.road, status: '', frac: null, warn: lit });
     if (N.t > 1.2) once('begin', ROAD.begin);
-    if (lit){ N.litT += dt; once('lit', ROAD.lit); if (N.litT > ROAD.shy && (N.shotT -= dt) <= 0){ N.shotT = ROAD.every * (0.6 + Math.random() * 0.6); warn(); } } else { if (N.litT > 0.5) once('out', ROAD.out); N.litT = 0; }
+    if (lit) once('lit', ROAD.lit); else if (N.litT > 0.5) once('out', ROAD.out); shoo(dt, lit);
     if (h.z > (ROAD.start[1] + ROAD.to[1]) / 2 && !commsBusy()) once('half', ROAD.half);
     if (!lit && N.said.half && !commsBusy() && player.grounded && Math.hypot(h.x - ROAD.to[0], h.z - ROAD.to[1]) < ROAD.near) staged('doorkast');
     return false;

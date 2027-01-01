@@ -118,6 +118,7 @@ function migrateUnlocked(su){
 
 export function resumeRun(){
   const run = G.resumeRun; G.resumeRun = null;
+  G.storyLed = false;
   if (run.tale === 'six'){ G.storyHero = 'six'; G.chapter = run.chapter; }   // (so what is put back is Six's: state.js recordOf)
   else if (G.storyHero === 'six') G.storyHero = null;
   if (run.chapter != null && run.chapter >= 0){

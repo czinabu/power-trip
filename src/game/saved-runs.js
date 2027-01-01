@@ -10,6 +10,7 @@
 import { G, asSix, recordOf } from '../state.js';
 import { LEVELS } from '../data/levels.js';
 import { chapterOrder, chapterNo, forHero, CHAPTER_OF_LEVEL } from '../data/campaign.js';
+import { partyReady } from '../data/campaign-six.js';
 
 export const SLOTS = 3;
 export const AUTO = 'auto';   // the autosave's own slot (game/autosave.js): shown beside the three, loadable but never saved to by hand
@@ -104,6 +105,8 @@ export const sixSaved = () => G.resumeRun && G.resumeRun.tale === 'six' ? G.resu
 export const letSixGo = () => { delete parked.six; if (G.resumeRun && G.resumeRun.tale === 'six') G.resumeRun = null; };
 // is there no more of it to play?
 export const sixOver = (run = sixSaved()) => !!run && !!run.closed && !orderOf(run)[nextPos(run) + 1] && nextPos(run) === run.chapter;
+// CO-OP: is the chapter it goes on from one that a party can play? (data/campaign-six.js partyReady; the ones before it are for one player)
+export const sixHostable = (run = sixSaved()) => !!run && !sixOver(run) && partyReady(orderOf(run)[nextPos(run)]);
 // …and is it what this hero was last playing? (then it is what CONTINUE and the hub's tables offer first, ahead of a story under way)
 export const gateNext = () => !!gateRun() && (!latestRun(G.hero) || playedAt(G.hero, 'gate') > playedAt(G.hero));
 // THE FURTHEST STORY RUN for a hero (the title screen's CONTINUE): of the runs saved since the last NEW GAME, and the one

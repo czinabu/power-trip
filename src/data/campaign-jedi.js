@@ -428,10 +428,12 @@ export const JEDI_CHOICES = [
     options: [
       { key: 'spared', label: 'SPARE HER', line: 'Take her with you. She knows the way to Exegol.' },
       { key: 'struck', label: 'STRIKE HER DOWN', line: 'She opened the gate. She has had her last chance.', short: 'She dies here, on the dock.' } ] },
-  // (the second thing asked on the dock, in the same place: data/dock.js CROSS. Gone: the rest of the story is data/knight-road.js. `solo`: in a party
-  // it isn't asked, and everybody stays)
-  { id: 'cross', after: 'chase', solo: true, default: 'stay', title: 'IN HER PLACE', who: 'DARTH VEXIS', stake: 'Vexis has Master Vael, and wants somebody to talk to.',
+  // (the second thing asked on the dock, in the same place: data/dock.js CROSS. Gone: the rest of the story is data/knight-road.js. `together`: how it
+  // reads in a party, who are asked together and go together)
+  { id: 'cross', after: 'chase', default: 'stay', title: 'IN HER PLACE', who: 'DARTH VEXIS', stake: 'Vexis has Master Vael, and wants somebody to talk to.',
     lines: ['Her ship knows the way. Come back in her place, by yourself, and he lives.', 'Nobody will come after you if you don\'t. You will only know.'],
+    together: { lines: ['Her ship knows the way. Come back in her place, and he lives. Bring whoever is standing next to you, and nobody else.', 'Nobody will come after you if you don\'t. You will only know.'],
+      went: 'Vael lives. You all go, and nobody you leave behind will understand it.' },
     options: [
       { key: 'went', label: 'GO BACK IN HER PLACE', line: 'Vael lives. You go alone, and nobody you leave behind will understand it.' },
       { key: 'stay', label: 'STAY', line: 'You let go of him tonight, and go after him later with everybody else.' } ] },

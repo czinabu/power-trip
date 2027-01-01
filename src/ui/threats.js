@@ -10,6 +10,7 @@ import { playerPos } from '../player/helpers.js';
 import { grenades } from '../enemies/grenades.js';
 import { localPlayer } from '../player/players.js';
 import { quiet } from './quiet.js';
+import { shift } from './pixels.js';
 
 /* THREAT AWARENESS — project a world point to screen space; return the on-screen flag, a clamped edge position, and
    the CSS rotation (0°=up, clockwise) for an arrow pointing toward it. Powers the damage arc + off-screen markers. */
@@ -97,11 +98,10 @@ export function renderThreats(){
     if (s.onScreen) continue;   // visible already — no marker needed
     let mk = _threatMarks[mi];
     if (!mk){ mk = document.createElement('div'); mk.className = 'threatmark'; mk.innerHTML = '<i></i>'; wrap.appendChild(mk); _threatMarks[mi] = mk; }
-    mk.style.left = s.ex + 'px'; mk.style.top = s.ey + 'px';
-    mk.style.transform = 'rotate(' + s.deg.toFixed(0) + 'deg)';
+    shift(mk, s.ex, s.ey, ' rotate(' + s.deg.toFixed(0) + 'deg)');
     mk.style.color = th.col; mk.style.opacity = th.op || '0.92';
     mk.classList.toggle('atk', !!th.atk);
     mi++;
   }
-  for (let i = mi; i < _threatMarks.length; i++) _threatMarks[i].style.opacity = '0';
+  for (let i = mi; i < _threatMarks.length; i++){ _threatMarks[i].style.opacity = '0'; _threatMarks[i].classList.toggle('atk', false); }   // (its pulse runs on, unseen, if it is left there)
 }

@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { camera } from '../engine/renderer.js';
 import { heard } from '../audio/voices.js';
+import { shift } from '../ui/pixels.js';
 
 export const BARK = { max: 3, base: 1.5, perChar: 0.035, fade: 0.3, lift: 0.55, edge: 18 };
 const pool = [];   // { el, who, say, obj, t, hold, at }
@@ -72,7 +73,7 @@ export function updateBarks(dt, show){
       if (x < o.x + o.w && x + w > o.x && y < o.y + o.h + 4 && y + h + 4 > o.y){ y = o.y - h - 6; k = -1; }
     }
     placed.push({ x, y, w, h });
-    b.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+    shift(b.el, x, y);
     b.el.style.opacity = String(Math.min(1, left / BARK.fade, b.t / 0.12));
   }
 }

@@ -38,6 +38,7 @@ import { storyRun, xpTowardPoint, XP_PER_POINT } from '../game/upgrades.js';
 import { updateBoonStrip } from '../game/boons.js';
 import { renderThreats } from './threats.js';
 import { readoutLiveHtml } from './readout-ui.js';
+import { fillBar, shade, shift, uiPx } from './pixels.js';
 import { readoutOn } from '../game/readout.js';
 import { svgIcon, SLOT_ICON } from './icons.js';
 import { trainingProgress, trainingChecklist } from '../game/tutorial.js';
@@ -69,18 +70,17 @@ for (const id in SLOT_ICON){ const el = document.getElementById(id); if (el) el.
    through a roll or a flip. Locked on, it sits on the locked foe. Returns its screen offset from the centre (as a CSS
    transform) and whether it is on a foe. */
 const _sp = new THREE.Vector3();
-let _jx = { tf: 'none', foe: false };
+const _jx = { x: 0, y: 0, foe: false }, BAR = 300, GAUGE = 50;   // px: how long the bars and the gauge are (styles/hud.css #status, #energymeter)
 function jediReticle(){
-  if (!dynamicCrosshair() || G.mode !== 'play'){ _jx = { tf: 'none', foe: false }; return _jx; }
+  _jx.x = _jx.y = 0; _jx.foe = false;
+  if (!dynamicCrosshair() || G.mode !== 'play') return _jx;
   const pt = aimPoint();
-  const foe = !!lastAim.target;
+  _jx.foe = !!lastAim.target;
   _sp.copy(pt).project(camera);
-  let x = 0, y = 0;
   if (_sp.z < 1){   // (behind the lens: leave it centred)
-    x = Math.max(-0.45, Math.min(0.45, _sp.x * 0.5)) * innerWidth;
-    y = Math.max(-0.45, Math.min(0.45, -_sp.y * 0.5)) * innerHeight;
+    _jx.x = Math.max(-0.45, Math.min(0.45, _sp.x * 0.5)) * innerWidth;
+    _jx.y = Math.max(-0.45, Math.min(0.45, -_sp.y * 0.5)) * innerHeight;
   }
-  _jx = { tf: 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)', foe, x, y };
   return _jx;
 }
 export const jediReticleAt = () => _jx;
@@ -107,7 +107,7 @@ function renderChecklist(c){
   const el = $('objlist');
   // while the checklist is up it is the one home for the objective: the top-left run line would only repeat it
   document.body.classList.toggle('has-checklist', !!c);
-  if (!c){ el.classList.remove('on'); document.body.classList.remove('hx-settled'); return; }
+  if (!c){ el.classList.toggle('on', false); document.body.classList.toggle('hx-settled', false); return; }
   const nowKey = c.items.findIndex(i => i.now) + '/' + c.items.filter(i => i.done).length;
   if (el._now !== nowKey){ el._now = nowKey; el._nowAt = G.gt; el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); }   // the objective changed: flash the list
   // SETTLED (styles/heroes/tracker.css): once an objective has been up a while the list folds to the objective in hand,
@@ -135,10 +135,9 @@ function renderWaypoint(on){
   if (_wp.z > 1){ x = -x; y = -y; }   // behind the camera: flip so it points the way to turn
   const off = _wp.z > 1 || Math.abs(x) > 0.92 || Math.abs(y) > 0.85;
   if (off){ const k = Math.max(Math.abs(x) / 0.92, Math.abs(y) / 0.85) || 1; x /= k; y /= k; if (_wp.z > 1) y = Math.min(y, -0.85); }
-  el.style.left = ((x + 1) / 2 * 100).toFixed(2) + '%';
-  el.style.top = ((1 - y) / 2 * 100).toFixed(2) + '%';
+  shift(el, uiPx((x + 1) / 2 * innerWidth), uiPx((1 - y) / 2 * innerHeight), ' translate(-50%,-50%)');
   el.classList.toggle('edge', off);
-  setText(el.querySelector('.wp-d'), Math.round(d) + ' m');
+  setText(el.lastElementChild, Math.round(d) + ' m');
   el.classList.add('on');
 }
 
@@ -151,7 +150,7 @@ function cdSlot(id, key, cost, base){
   if (left > prev + 0.05){ _cdMax[key] = left; powerUsed(id); }
   _cdPrev[key] = left;
   const frac = left > 0 && _cdMax[key] ? clamp(left / _cdMax[key], 0, 1) : 0;
-  el.style.setProperty('--cd', frac.toFixed(3));
+  shade(el, frac);
   if (!el._cdt) el._cdt = el.querySelector('.cdt');
   if (el._cdt) setText(el._cdt, left >= 1 ? String(Math.ceil(left)) : '');
   if (prev > 0 && left <= 0 && (_cdMax[key] || 0) >= 2){ el.classList.remove('ready'); void el.offsetWidth; el.classList.add('ready'); }   // just came off cooldown
@@ -199,10 +198,10 @@ function renderWeaponSlots(){
 
 export function updateHud(){
   const mh = maxHp();
-  $('hpbar').style.width = (player.hp / mh * 100) + '%';
+  fillBar($('hpbar'), player.hp / mh, BAR);
   setText($('hpval'), Math.max(0, Math.ceil(player.hp)) + ' / ' + Math.round(mh));
   $('hpmeter').classList.toggle('low', player.hp > 0 && player.hp / mh < 0.3);
-  $('fpbar').style.width = (player.force / CFG.player.maxForce * 100) + '%';
+  fillBar($('fpbar'), player.force / CFG.player.maxForce, BAR);
   setText($('fpval'), String(Math.max(0, Math.floor(player.force))));
   updateBoonStrip();   // active-boon strip (no-op unless the set changed)
   renderThreats();     // directional damage arc + off-screen danger markers
@@ -216,7 +215,7 @@ export function updateHud(){
   // FORCE FOCUS meter — Jedi only (hidden for the Mando by CSS)
   if (!isGunner()){
     const fcw = $('fcwrap'), t = focusTier();
-    $('fcbar').style.width = focusFill() + '%';   // (UNLEASHED: the time left in it)
+    fillBar($('fcbar'), focusFill() / 100, BAR * 0.7);   // (UNLEASHED: the time left in it)
     setText($('fclabel'), t > 0 ? ('FOCUS · ' + FOCUS.names[t]) : 'FOCUS');
     fcw.classList.toggle('t3', t >= 3);
   }
@@ -226,7 +225,7 @@ export function updateHud(){
     if (D){
       const t = flowTier(), mando = isMando();
       gm.classList.toggle('tr', !mando); gm.classList.toggle('t3', t >= 3);
-      $('gfbar').style.width = (player.flowSig ? 0 : (player.flow || 0)) + '%';
+      fillBar($('gfbar'), player.flowSig ? 0 : (player.flow || 0) / 100, BAR * 0.7);
       setText($('gflabel'), (mando ? 'HUNTER\'S EYE' : 'BATTLE RHYTHM') + (t > 0 && t < 3 ? ' · ' + D.names[t] : ''));
       setText($('gfval'), t >= 3 ? D.names[3] + ' · ' + flowKeyLabel() : '');
     } }
@@ -236,7 +235,7 @@ export function updateHud(){
     if (fk){
       const f = player.fury || 0, full = f >= 0.999;
       fm.classList.toggle('vaapad', fk === 'vaapad'); fm.classList.toggle('full', full);
-      $('fybar').style.width = (f * 100) + '%';
+      fillBar($('fybar'), f, BAR * 0.85);
       setText($('fylabel'), fk === 'juyo' ? 'FURY' : 'CONTROL');
       setText($('fyval'), full ? 'FULL' : '');
     } }
@@ -251,8 +250,8 @@ export function updateHud(){
     em.style.display = showE ? 'block' : 'none';
     if (showE){
       const saber = G.hero === 'jedi' || mandoWeapon().melee;   // saber forms → stamina gauge; blasters → heat gauge
+      let fill = player.stam / maxStam();
       if (saber){
-        ef.style.height = (player.stam / maxStam() * 100) + '%';
         em.classList.add('saberbar');
         em.classList.toggle('over', player.exhausted);   // guard broken → flashes red
         em.classList.toggle('tired', guardTired() > 0);  // held too long → orange, as a duellist's bar turns (player/jedi/guard-tire.js)
@@ -260,14 +259,14 @@ export function updateHud(){
         // the trooper's twin DC-17s read as two bars, one a pistol (left bar the left gun): mando/weapons.js coolTwin
         const twin = mandoWeapon().fire === 'twin', ef2 = document.getElementById('energyfill2');
         em.classList.toggle('twin', twin);
-        ef.style.height = ((1 - (twin ? (player.hR || 0) : player.heat)) * 100) + '%';
-        if (twin){ ef2.style.height = ((1 - (player.hL || 0)) * 100) + '%'; ef.classList.toggle('hot', !!player.oR); ef2.classList.toggle('hot', !!player.oL); }
+        fill = 1 - (twin ? (player.hR || 0) : player.heat);
+        if (twin){ fillBar(ef2, 1 - (player.hL || 0), GAUGE, true); ef.classList.toggle('hot', !!player.oR); ef2.classList.toggle('hot', !!player.oL); }
         else ef.classList.remove('hot');
         em.classList.remove('saberbar', 'tired');
         // the Mando's vent: the bar fills back as the gun vents, the band is the SNAP VENT's window (mando/gunheat.js)
         const vk = isMando() ? ventFrac() : -1;
         em.classList.toggle('vent', vk >= 0 && !player.snapTried);
-        if (vk >= 0){ ef.style.height = (vk * 100) + '%';
+        if (vk >= 0){ fill = vk;
           em.classList.toggle('now', !player.snapTried && vk >= SNAP_VENT.window[0] && vk <= SNAP_VENT.window[1]); }
         else em.classList.remove('now');
         em.classList.toggle('loaded', !!player.hotShots);
@@ -277,7 +276,8 @@ export function updateHud(){
       const lvl = !saber && (player.ventT > 0 || player.hotShots) && isMando() ? 0 : saber ? player.stam / maxStam() : 1 - Math.max(player.heat || 0, player.hR || 0, player.hL || 0);
       if (lvl < 0.995 || em.classList.contains('over') || em.classList.contains('tired')) gaugeFullAt = G.gt;
       em.classList.toggle('full', G.gt - gaugeFullAt > 0.7);
-      em.style.transform = !dynamicCrosshair() ? 'translate(' + player.aimOff.x.toFixed(1) + 'px,' + player.aimOff.y.toFixed(1) + 'px)' : jx.tf;
+      fillBar(ef, fill, GAUGE, true);
+      if (G.gt - gaugeFullAt < 1.3){ const at = dynamicCrosshair() ? jx : player.aimOff; shift(em, at.x, at.y); }   // (not once it has faded out: nobody sees where it is)
     } }
   // bottom XP meter — fills toward the next skill point in the story (game/upgrades.js), else the next affordable ability
   { const goal = nextStoreGoal(), xm = document.getElementById('xpmeter');
@@ -361,17 +361,16 @@ export function updateHud(){
   { const on = G.mode === 'play' && !player.unlit && (isGunner() ? player.weapon === 'darksaber' : !player.holstered);   // (unlit: the blade put out with 5)
     const cd = $('cutdial');
     if (cd){
-      cd.style.transform = dynamicCrosshair() ? jx.tf : '';
       // THE GUARD DIAL (player/jedi/guardline.js): with the guard up against a duellist the same keys and flicks place
       // the guard, so the dial shows that instead: an arc on the side it covers (gold: placed by hand; dim: still turning)
       const gd = on ? guardDial() : null, gl = $('guarddial');
       const nx = on && !gd && player.atkT <= 0 ? pickCut(0, false) : null, ang = nx && nx.pat.ang;
       cd.style.display = ang != null ? '' : 'none';
-      if (ang != null){ cd.firstChild.style.transform = 'rotate(' + (90 - ang).toFixed(0) + 'deg)'; cd.classList.toggle('live', !!nx.flick); }
+      if (ang != null){ shift(cd, jx.x, jx.y); cd.firstChild.style.transform = 'rotate(' + (90 - ang).toFixed(0) + 'deg)'; cd.classList.toggle('live', !!nx.flick); }
       if (gl){
         gl.style.display = gd ? '' : 'none';
         if (gd){
-          gl.style.transform = cd.style.transform; gl.style.opacity = gd.k.toFixed(2);
+          shift(gl, jx.x, jx.y); gl.style.opacity = gd.k.toFixed(2);
           const want = GUARD_DIAL_DEG[gd.line];
           guardDeg += ((want - guardDeg) % 360 + 540) % 360 - 180;   // (the short way round)
           gl.firstChild.style.transform = 'rotate(' + guardDeg + 'deg)';
@@ -394,7 +393,7 @@ export function updateHud(){
   // draws it too while the Darksaber is out, in place of the blaster reticle
   { const dyn = dynamicCrosshair(), xh = $('xh');
     document.body.classList.toggle('dynxh', isGunner() && dyn);
-    if (xh && dyn){ xh.style.transform = jx.tf; xh.classList.toggle('on', G.mode === 'play' && jx.foe && G.aimHint !== false); } }   // (Settings · AIM HINT)
+    if (xh && dyn){ shift(xh, jx.x, jx.y); xh.classList.toggle('on', G.mode === 'play' && jx.foe && G.aimHint !== false); } }   // (Settings · AIM HINT)
   if (isGunner()){
     // weapon + ammo readout
     const W = mandoWeapon();
@@ -414,7 +413,7 @@ export function updateHud(){
       // the Darksaber parries like a lightsaber and the trooper has none)
       const hold = W.fire === 'fists' || W.melee ? 'GUARD' : W.scope ? 'SCOPE' : player.weapon === 'single' ? 'GUARD' : 'BRACE';
       const taps = isMando() && player.weapon !== 'darksaber';
-      setText(braceEl.querySelector('.an'), taps ? 'PARRY · ' + hold : hold);
+      setText(braceEl.querySelector('.an'), isTrooper() ? (W.scope ? 'SCOPE' : 'AIM') : taps ? 'PARRY · ' + hold : hold);   // (the trooper aims: his marksman module raises a scope)
       braceEl.classList.toggle('live', taps && player.beskarT > 0);   // the parry's window is open
       braceEl.classList.toggle('nofp', (player.weapon === 'single' || player.weapon === 'fists') && player.blockHeld && player.stam <= 0);
       braceEl.classList.toggle('cool', player.beskarLockT > 0);   // a whiffed beskar parry: no new window for a beat
@@ -422,7 +421,7 @@ export function updateHud(){
     guardCueHud();
     // E chip: behind the raised guard, E cuts with the vibroblade instead of punching
     const meleeEl = document.getElementById('ab-melee');
-    if (meleeEl) setText(meleeEl.querySelector('.an'), player.guardUp ? 'BLADE' : 'PUNCH');
+    if (meleeEl) setText(meleeEl.querySelector('.an'), isTrooper() ? 'BASH' : player.guardUp ? 'BLADE' : 'PUNCH');
     // cooldown / fuel-gated abilities
     const cdab = [['ab-rocket','rocket',abil('rocket').cost],['ab-deto','deto',abil('deto').cost],
                   ['ab-birds','birds',abil('birds').cost],['ab-grapple','grapple',abil('grapple').cost],
@@ -441,7 +440,7 @@ export function updateHud(){
         const n = fragCharges(), max = fragMax();
         if (!fr._chg){ fr.insertAdjacentHTML('beforeend', '<span class="chg"></span>'); fr._chg = fr.querySelector('.chg'); }
         setHtml(fr._chg, '<i class="on"></i>'.repeat(n) + '<i></i>'.repeat(Math.max(0, max - n)));
-        fr.style.setProperty('--cd', n < 1 ? (1 - (player.fragT || 0) / TROOPER.frag.recharge).toFixed(3) : '0');
+        shade(fr, n < 1 ? 1 - (player.fragT || 0) / TROOPER.frag.recharge : 0);
         fr.classList.toggle('cool', n < 1);
       }
     }
@@ -450,12 +449,6 @@ export function updateHud(){
     document.getElementById('ab-jet').classList.toggle('nofp', player.jet < 12);    // jet FUEL low
     document.getElementById('ab-jet').classList.toggle('cool', !!player.jetActive);
     mandoShiftSlot();
-    if (isTrooper()){   // the trooper's hint chips say what its keys do
-      const sb = $('ab-boost');   // (no jet charges: a tap is the combat roll, on its short gap, and held it's the sprint)
-      setText(sb.querySelector('.an'), 'ROLL'); sb.classList.toggle('cool', player.cds.roll > 0); if (sb._chg) setHtml(sb._chg, '');
-      if (meleeEl) setText(meleeEl.querySelector('.an'), 'BASH');
-      if (braceEl) setText(braceEl.querySelector('.an'), mandoWeapon().scope ? 'SCOPE' : 'AIM');   // the marksman module raises a scope
-    }
     document.getElementById('ab-mslam').classList.toggle('nofp', player.grounded || player.jet < abil('mslam').cost);   // air-only, jet fuel
     // DYNAMIC CROSSHAIR — line gap / colour / ring react to the situation
     const rt = document.getElementById('reticle');
@@ -479,7 +472,7 @@ export function updateHud(){
       rt.style.setProperty('--ringScale', ((player.zoom ? 0.66 : 1) * (vc > 0 ? 0.7 + 0.8 * vc : 1)).toFixed(2));
       rt.style.setProperty('--ringOp', ringOp.toFixed(2));
       rt.style.setProperty('--dotOp', dotOp.toFixed(2));
-      rt.style.transform = 'translate(' + player.aimOff.x.toFixed(1) + 'px,' + player.aimOff.y.toFixed(1) + 'px)';   // free-aim drift
+      shift(rt, player.aimOff.x, player.aimOff.y);   // free-aim drift
       rt.classList.toggle('reload', player.overheat);
       rt.classList.toggle('lock', !!player.lockOn);
       rt.classList.toggle('ads', adsAim);   // collapse into the tight 4-point STAR while aiming/bracing
@@ -517,8 +510,7 @@ function guardCueHud(){
   cl.toggle('tap', tap);
   cl.toggle('caught', caught);
   cl.toggle('lock', live && !tap && !caught && cue !== 1 && player.beskarLockT > 0);   // (behind a raised guard the brackets already say he is covered)
-  const tf = 'translate(' + player.aimOff.x.toFixed(1) + 'px,' + player.aimOff.y.toFixed(1) + 'px)';
-  if (gc._tf !== tf){ gc._tf = tf; gc.style.transform = tf; }
+  shift(gc, player.aimOff.x, player.aimOff.y);
 }
 // in the saddle SHIFT is the speeder thrown sideways, for every hero (speeder/drive.js)
 function rideSlot(){
@@ -526,11 +518,15 @@ function rideSlot(){
   for (const id of ['ab-dash', 'ab-boost']){
     const el = $(id); if (!el || el.style.display === 'none') continue;
     const own = RIDE_D.free, cd = own ? RIDE_D.boostCd / FREE.boost.cd : RIDE_D.slamCd / RIDE_DRIVE.slam.cd;   // (his own: SHIFT is the boost, speeder/free.js)
-    setText(el.querySelector('.an'), own ? 'BOOST' : 'RAM'); if (el._chg) setHtml(el._chg, ''); el.style.setProperty('--cd', cd.toFixed(3)); el.classList.toggle('cool', cd > 0); el.classList.remove('nofp');
+    setText(el.querySelector('.an'), own ? 'BOOST' : 'RAM'); if (el._chg) setHtml(el._chg, ''); if (id === 'ab-dash') shade(el, cd); el.classList.toggle('cool', cd > 0); el.classList.remove('nofp');
   }
 }
 function mandoShiftSlot(){
   const el = $('ab-boost'); if (!el) return;
+  // (said here once: a word that is written twice a frame, one way and then the other, has the page laid out again every frame)
+  if (isTrooper()){   // no jet charges: a tap is the combat roll, on its short gap, and held it's the sprint
+    setText(el.querySelector('.an'), 'ROLL'); el.classList.toggle('cool', player.cds.roll > 0); if (el._chg) setHtml(el._chg, ''); return;
+  }
   const A = MANDO_MOBILITY.airDodge, n = player.jetCharges ?? A.charges, fight = inCombat(), air = !player.grounded;
   if (!el._chg){ el.insertAdjacentHTML('beforeend', '<span class="chg"></span>'); el._chg = el.querySelector('.chg'); }
   if (!hasPack()){   // on his feet (no pack yet: game/pack.js): SHIFT is the dive alone, no jet charges to show
@@ -553,7 +549,7 @@ function dashSlot(){
   if (!el._chg){ el.insertAdjacentHTML('beforeend', '<span class="chg"></span>'); el._chg = el.querySelector('.chg'); }
   setHtml(el._chg, '<i class="on"></i>'.repeat(n) + '<i></i>'.repeat(Math.max(0, max - n)));
   const empty = fight && n < 1;
-  el.style.setProperty('--cd', empty ? (1 - (player.dashRecharge || 0)).toFixed(3) : '0');
+  shade(el, empty ? 1 - (player.dashRecharge || 0) : 0);
   el.classList.toggle('cool', empty);
   el.classList.toggle('nofp', fight && !empty && player.force < MOBILITY.dash.cost * (formMob().dashCost ?? 1));
   setText(el.querySelector('.an'), fight ? 'STEP' : 'DASH');

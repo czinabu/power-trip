@@ -10,11 +10,11 @@
 
 import { onFileSwitch } from '../engine/save-files.js';
 import { G, recordOf, asSix } from '../state.js';
-import { TRACKS, LADDERS, CREST, PRIZE_SET, RANK_XP, TRIALS, LAST_CHAPTER, JEDI_TREE, RANK_SKILLS, RANK_CARD } from '../data/profile.js';
+import { TRACKS, LADDERS, CREST, PRIZE_SET, RANK_XP, TRIALS, LAST_CHAPTER, JEDI_TREE, RANK_SKILLS, RANK_CARD, TREES } from '../data/profile.js';
 import { ALIGN, ALIGN_RANK } from '../data/alignment.js';
 import { partEarned, earnProgress } from '../data/saber-parts.js';
 import { shownPart } from './not-yet.js';
-import { benchOf, earnableOf, partRow, inAppearance, BENCH_NAME, BENCH_BUTTON, BENCH_KICKER } from '../data/hero-benches.js';
+import { benchOf, earnableOf, partRow, inAppearance, BENCH_BUTTON, SIDE_ROW } from '../data/hero-benches.js';
 import { MAX_TIER } from '../data/ngplus.js';
 import { MEDALS, MEDAL_BIT } from '../data/medals.js';
 import { WORTH } from '../data/payoff.js';
@@ -176,18 +176,18 @@ function settle(hero, atClose){
   }
   if (grew){ payCrest(hero, crest); if (now === was && crestHook) crestHook(hero, crest); }
 }
-// a rung's card (ui/ability-card.js shows an unlock's own `card`). The trooper's story ranks already have the campaign's
-// promotion cards (data/ability-cards.js promote-*), so only the ones after them get one here.
-function rankCard(hero, i){
+// a rung's card (ui/ability-card.js draws it: the hero in what the rank brings, beside the words). `gifts`: what it hands over, each
+// { row, id: its picture } or { ico }, { name, say }. The trooper's story ranks already have the campaign's promotion cards
+// (data/ability-cards.js promote-*), so only the ones after them get one here.
+export function rankCard(hero, i){
   const R = ladder(hero)[i], book = RANK_CARD[recordOf(hero)], lines = book && book.lines[R.id];
   if (!lines) return null;
-  const rows = [], look = lookOfRank(hero, R.id);
-  for (const s of RANK_SKILLS[hero] || []) if (s.rank === R.id) rows.push(['NEW TRAINING CARD', s.nm]);
-  const tier = TIER_OF_RANK[hero] && TIER_OF_RANK[hero][R.id];
-  if (tier) rows.push(['FORCE TREE', 'TIER ' + ['', 'I', 'II', 'III'][tier] + ' CARDS OPEN']);
-  if (R.gives) rows.push(...R.gives);   // the top rank's legendary parts and looks (data/profile.js TRACKS `gives`)
-  else if (look) rows.push(['NEW LOOK', look.name.toUpperCase()]);
-  return { key: 'rank-' + R.id, hud: '', card: { kicker: book.kicker, name: R.nm, lines: [...lines, 'Your rank stays with you in every mode, run and co-op game. Open PROFILE to see it.'], rows } };
+  const gifts = [], look = lookOfRank(hero, R.id), tree = TREES[recordOf(hero)] || TREES.jedi, tier = TIER_OF_RANK[hero] && TIER_OF_RANK[hero][R.id];
+  if (look) gifts.push({ row: look.row, id: look.id, name: look.name, say: look.line });
+  if (R.gives) for (const [row, part] of earnableOf(hero)) if (part.earn.top && row !== (look || {}).row) gifts.push({ row, id: part.id, name: part.name, say: inAppearance(hero, row) ? partSay(row, part) : whatFor(hero, row) });
+  for (const s of RANK_SKILLS[recordOf(hero)] || []) if (s.rank === R.id) gifts.push({ ico: 'grid', name: titled(s.nm), say: 'A new card on your ' + titled(tree.nm) + ': ' + s.ds.replace(/ · /g, ', ') });
+  if (tier) gifts.push({ ico: 'grid', name: 'Tier ' + ['', 'I', 'II', 'III'][tier] + ' cards', say: 'Now open on your ' + titled(tree.nm) });
+  return { key: 'rank-' + R.id, hud: '', card: { rung: i, look, name: R.nm, lines, gifts } };
 }
 export const takeRankCards = () => heldCards.splice(0);
 
@@ -201,7 +201,18 @@ let partHook = null;
 export const onPart = (fn) => { partHook = fn; };
 // what a part is called on its card: a crystal is a KYBER CRYSTAL, anything else its row's name
 const partWhat = (hero, row) => row === 'saber' ? 'KYBER CRYSTAL' : partRow(hero, row).label;
+const FITS = { jedi: 'lightsaber', mando: 'armour', trooper: 'kit' };
+// 'Hilt for your lightsaber', 'DC-15 stock for your kit'
+const whatFor = (hero, row) => (row === 'forged' ? 'Forged beskar' : partRow(hero, row).label.replace(/[A-Z]+/g, (w, i, all) => /^-?\d/.test(all.slice(i + w.length)) ? w : i ? w.toLowerCase() : w[0] + w.slice(1).toLowerCase())) + ' for your ' + FITS[hero];
+const titled = (t) => t.toLowerCase().replace(/(^|[\s-])([a-z])/g, (m) => m.toUpperCase());
+const partSay = (row, part) => part.line || (part.ds || '').split('. ')[0] + '.';
 const partLine = (row, part) => part.att ? part.att + ': ' + part.ds : part.line;
+// its own card (ui/ability-card.js): the part's picture, a line of what it is, and putting it on there and then
+export function partCard(hero, row, id){
+  const R = partRow(hero, row), part = R.parts.find(x => x.id === id), fixed = row === SIDE_ROW[hero] || !!R.side;   // (fixed: it changes the fight, so never in the middle of a run)
+  return { key: 'part-' + hero + '-' + row + ':' + id, hud: '', card: { part: { row, id, fixed }, name: part.name, sub: inAppearance(hero, row) ? 'A new look' : whatFor(hero, row), lines: [partLine(row, part)],
+    foot: fixed ? 'Choose it between missions: ' + titled(BENCH_BUTTON[hero]) + ' on the main menu.' : '' } };
+}
 // a part just earned: a card at a chapter's close (with what the chapter hands over), a corner note anywhere else
 function settleParts(hero, p, atClose, topCard = false){
   if (recordOf(hero) === 'six') return;   // (the saber's parts and the looks are the Jedi's: Six has the one blade)
@@ -213,10 +224,7 @@ function settleParts(hero, p, atClose, topCard = false){
     payPart(hero, row, part.id);
     const what = partWhat(hero, row), line = partLine(row, part);
     if (topCard && part.earn.top) continue;   // (listed on the top rank's own card instead: rankCard)
-    const worn = inAppearance(hero, row);   // (a finish, or what hangs at the belt: with the clothes, not on the bench)
-    if (atClose) heldCards.push({ key: 'part-' + hero + '-' + k, hud: '', card: { kicker: worn ? 'YOU EARNED IT' : BENCH_KICKER[hero], name: part.name.toUpperCase() + (hero === 'jedi' && !worn ? ' ' : ' · ') + what,
-      lines: [line, worn ? 'Put it on between runs: APPEARANCE on the main menu. It stays yours in every mode, run and co-op game.' : 'Fit it at the ' + BENCH_NAME[hero] + ' between runs: ' + BENCH_BUTTON[hero] + ' on the main menu. It stays yours in every mode, run and co-op game.'],
-      rows: [['NEW ' + what, part.name.toUpperCase()]] } });
+    if (atClose) heldCards.push(partCard(hero, row, part.id));
     else if (partHook) partHook(what, part, line, hero, row);
   }
   p.parts = [...have];

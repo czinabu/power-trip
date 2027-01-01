@@ -33,6 +33,7 @@ import { FORMS, formGrip, forkClosed, isStaff, isDual } from '../data/forms.js';
 import { guardPose, swingPose, applySaberPose, releaseSaberPose, saberPose } from '../player/anim/saber.js';
 import { rexRest, riflePose, mandoRest } from '../player/anim/guns.js';
 import { stageOpen, renderStage } from './ceremony-stage.js';
+import { wornPicks } from '../data/customize.js';
 
 const HERO_X = 0.72;     // where the figure stands across the screen (0 = left edge, 1 = right)
 const TURN = 0.32;       // turntable speed while customizing, rad/s (on the title screen the camera orbits instead)
@@ -309,6 +310,38 @@ export function restyleShowcase(picks){
   if (shown) dress(shown);
 }
 
+/* ---------- A RANK REACHED (ui/ability-card.js): the hero on the stand in the middle of a run, close up, in what the rank brings,
+   while the lens comes slowly in. `from`: how far turned away they begin (a cape's hem is seen from behind), before they come
+   round to face you; a drag turns them too. The fight under it is frozen, as it is for any card ---------- */
+const rise = { on: false, t: 0, from: 0, turn: 0, rest: 0, over: 0, other: false, calm: matchMedia('(prefers-reduced-motion:reduce)').matches };
+const RISE = { fov: [31, 26], time: 7, hold: 0.9, round: 2.6, look: 1.06, banner: 0.24, up: { x: 0.5, mid: 0.27, tall: 0.5 } };   // up: a phone held upright, the figure over the words
+export function raiseStand(picks, from = 0){
+  if (onItsWay(wornLook(picks))) picks = loadPicks();   // (the new man, on trial: a file of his still to come)
+  idle.on = false; saberPose.live = false; swapT = -1; spin = 0; focus = focusTo = 0;
+  build(picks); dress(G.hero); setTheme(G.hero, true);
+  Object.assign(rise, { on: true, t: 0, from: rise.calm ? 0 : from, turn: 0, rest: 0, other: true, over: G.hero === 'mando' && wornPicks(picks).mando.banner !== 'none' ? RISE.banner : 0 });   // (a war banner stands over his head: the lens goes up and out to hold it)
+  document.body.classList.add('rank-stand');
+}
+export function lowerStand(){
+  if (!rise.on) return;
+  rise.on = false; frame(); document.body.classList.remove('rank-stand');
+}
+export function turnRaised(rad){ rise.turn += rad; rise.rest = 2.5; }
+// (the figure keeps what it was raised in until the stand is next wanted: a rebuild as the card closes would hold up the fight)
+function ownClothes(){ if (!rise.other || rise.on) return; rise.other = false; build(loadPicks()); if (shown) dress(shown); idle.on = false; }
+function riseLens(dt){
+  rise.t += dt;
+  const k = Math.min(1, rise.t / RISE.time), e = rise.calm ? 1 : 1 - (1 - k) ** 3, w = innerWidth, h = innerHeight, up = w < h, U = RISE.up;
+  const over = rise.over;
+  const fov = THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad((RISE.fov[0] + (RISE.fov[1] - RISE.fov[0]) * e) / 2)) * (1 + over))) * 2;
+  cam.fov = up ? THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) / U.tall)) * 2 : fov;
+  cam.setViewOffset(w, h, -((up ? U.x : HERO_X) - 0.5) * w, up ? (0.5 - U.mid) * h : 0, w, h); cam.updateProjectionMatrix();
+  cam.position.set(0, PED_H + LENS.eye, LENS.back); cam.lookAt(0, PED_H + RISE.look + over, 0);
+  if ((rise.rest -= dt) < 0){ rise.turn = Math.atan2(Math.sin(rise.turn), Math.cos(rise.turn)); rise.turn *= Math.exp(-dt * 1.6); if (Math.abs(rise.turn) < 0.002) rise.turn = 0; }
+  const r = Math.max(0, Math.min(1, (rise.t - RISE.hold) / RISE.round));
+  return rise.turn + rise.from * (1 - r * r * (3 - 2 * r));
+}
+
 let shown = null;   // hero currently on the stand
 let rifleOn = false;   // the trooper holds the DC-15, not the DC-17s (showcaseRifle)
 let figTop = 0, fitTop = 0;   // the dressed figure's top (world y), and the eased value the close-up frames to
@@ -451,7 +484,7 @@ function setTheme(k, now){
 }
 
 export function showcaseActive(){
-  return !!pv.id || stageOpen() || (G.mode === 'menu' && !G.fovPreview && document.getElementById('overlay').style.display !== 'none');
+  return !!pv.id || rise.on || stageOpen() || (G.mode === 'menu' && !G.fovPreview && document.getElementById('overlay').style.display !== 'none');
 }
 
 /* ---------- the STANCE PREVIEW: the unlock screen (game/meditation.js) shows the hero on the stand, running a form's own
@@ -459,6 +492,7 @@ export function showcaseActive(){
 const pv = { id: null, t: 0, phase: 0, sw: null, vy: 0 };
 const PV_PLAN = [{ guard: 1.1 }, { cut: 0 }, { cut: 1 }, { cut: 2 }, { guard: 0.9 }, { block: 1.1 }];
 export function previewStance(id){
+  if (id) ownClothes();
   if (!id){
     if (!pv.id) return;
     pv.id = null; pv.sw = null;
@@ -714,9 +748,10 @@ export function renderShowcase(dt){
   if (aheadWarm === 1) return;
   if (!warm){ warm = true; compileLive(); prewarmJudgeFX(); }   // keep the arena's shaders ready, so BEGIN doesn't hitch
   if (!shown){ dress(G.hero); setTheme(G.hero, true); }
+  if (!pv.id) ownClothes();
   // (after the first dress, so it puts back the picked hero's own outfit; after a rebuild, once the picks settle and
   // with no swap, stance preview or kit on the stand, which a re-dress would undo)
-  if (!standWarm && (!stageWarmed || (performance.now() >= warmAt && swapT < 0 && !pv.id && !kitOn))) warmStand();
+  if (!standWarm && (!stageWarmed || (performance.now() >= warmAt && swapT < 0 && !pv.id && !kitOn && !rise.on))) warmStand();
   // hero picked → spin the stand once, swapping the figure at the brightest point of the beam
   if (G.hero !== shown && swapT < 0){ idleStop(); swapT = 0; nextHero = G.hero; setTheme(nextHero, false); }
   if (swapT < 0 && recordOf(shown) !== placed) setTheme(shown, false);   // (from the Jedi to Six and back: the same figure, another place)
@@ -759,6 +794,7 @@ export function renderShowcase(dt){
     if (swapT < 0 && free > 0.5){ const round = Math.round(spin / (Math.PI * 2)) * Math.PI * 2; spin += (round - spin) * Math.min(1, dt * 1.6 * free); }
     table.rotation.y = home * free + spin;
   }
+  const risen = rise.on ? riseLens(dt) : 0; table.rotation.y += risen;
   // a slow breath, the head looking about, and the weight shifting from foot to foot, so the figure isn't a statue
   const shift = Math.sin(t * 0.45);
   R.torso.rotation.x = P.torso[0] + Math.sin(t * 1.7) * 0.025;
@@ -774,7 +810,7 @@ export function renderShowcase(dt){
     stance[0].set(P.legL.hip[0], P.legL.knee[0], P.legL.hip[2]); stance[1].set(P.legR.hip[0], P.legR.knee[0], P.legR.hip[2]);
   }
   if (!pv.id && shown === 'jedi' && swapT < 0 && free > 0.5) faceBlade(dt); else if (shown !== 'jedi') facing = null;
-  standFeet(dt, !pv.id && swapT < 0 && free > 0.98 && Math.abs(spin % (Math.PI * 2)) < 0.02);
+  standFeet(dt, !risen && !pv.id && swapT < 0 && free > 0.98 && Math.abs(spin % (Math.PI * 2)) < 0.02);
   holdHands(fig, dt);   // the fingers close on what the figure holds
   stepCloth(fig, dt, PED_H);
   blink(fig, dt);   // and a blink now and then (model/life.js)

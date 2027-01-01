@@ -3,6 +3,7 @@
 # fitted, cut, sewn, and moving on her live page. Six minutes on 4 cores.
 # make.sh <folder> <body-light.npz> <jedi.json> <armours> <takes> <figure.json> <game>          all of it, into <folder>: robe.bin, tunic.bin, plain.bin, armour.bin and prizes.bin for the game, and the page in page/
 # make.sh <folder> <body-light.npz> <jedi.json> <armours> <takes> <figure.json> <game> page     only the page again, after a change to veil.py, pack.py or page/
+# make.sh <folder> <body-light.npz> <jedi.json> <armours> <takes> <figure.json> <game> files    the files for the game, and no page
 # body-light.npz: her light body (../make.sh light). jedi.json: today's clothes; armours: a folder with today's four armours, alone and with the robe on, and guard.json, today's hero with the
 # battlemaster's shoulder guard on his tunic (all of them ../../dress/wardrobe.mjs).
 # takes: hands.json and djemso.json (../../motion/game/record.mjs). figure.json: her head, hair and skin (../head/make.sh).
@@ -22,6 +23,6 @@ if [ "$8" != page ]; then
   ( over up up ) & one=$!; ( over alone alone; run scarf $PY "$LAB/dress/scarf.py" "$BODY" fit.npz dressed.npz.pkl cut-light.npz "$FIG" set.pkl live plain ends scarf.pkl ) & two=$!; wait $one; wait $two
   run guard $PY "$LAB/dress/guard.py" "$ARMOURS/guard.json" "$BODY" fit.npz dressed.npz.pkl cut-light.npz set.pkl down.pkl up.pkl alone.pkl live plain ends guard.pkl
   run files $PY "$LAB/game/pack_over.py" down.pkl up.pkl alone.pkl page/dress.json live.wasm robe.bin tunic=live:tunic.bin plain=plain:plain.bin "armour=ends:armour.bin:set.pkl:$BODY:fit.npz" prizes=guard.pkl,scarf.pkl:prizes.bin
-  run text $PY "$HERE/../head/page/as_text.py" page robe.bin tunic.bin plain.bin armour.bin prizes.bin
+  [ "$8" = files ] && { echo; exit; }; run text $PY "$HERE/../head/page/as_text.py" page robe.bin tunic.bin plain.bin armour.bin prizes.bin
 else still; fi
 OUT="$W/page" run page "$GAME/node_modules/.bin/vite" build --config "$HERE/page/vite.config.mjs"; cp "$HERE/page/index.html" page/; echo; ls -la page | awk '{ s += $5 } END { print "page:", int(s / 1024), "KB" }'

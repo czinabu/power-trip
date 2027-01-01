@@ -2,7 +2,7 @@
 // WHICH SUITES A PULL REQUEST PLAYS. The whole set is about ten hours of machine time, so it is main's (check.yml); a pull request
 // plays the few that have to do with what it changes, and has its answer in minutes:
 //   · a few quick ones, always (ALWAYS below)
-//   · every suite it adds or changes (an old one of more than ten minutes is left to main)
+//   · every suite it adds or changes (an old one of more than eight minutes is left to main)
 //   · the likeliest for the source files it changes, while there is room: suites that changed together with those files in
 //     earlier merges, that name them in their own text, or that are called after them. Nobody keeps a list of this.
 // How long each takes is in minutes.json (seconds on GitHub's slow machines): one that is missing counts as four minutes.
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'url';
 const root = fileURLToPath(new URL('../..', import.meta.url)), read = (f) => existsSync(root + f) ? readFileSync(root + f, 'utf8') : '';
 const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
 const ALWAYS = ['smoke:quick', 'smoke:coop', 'smoke:crash', 'smoke:hud'];   // (a short fight as the Jedi and the Mandalorian, two players, the crash report, the HUD)
-const MACHINES = 5, ROOM = 300, LONG = 400, LONG_OWN = 600;   // machines at most; seconds of suites on each; a guess, and a suite changed here, longer than these is left to main
+const MACHINES = 5, MOST = 7, ROOM = 240, LONG = 300, LONG_OWN = 480;   // machines filled up with guesses, and at most (for a pull request with many suites of its own); seconds of suites on each; a guess, and a suite changed here, longer than these is left to main
 const COMMON = new Set('index data game main state world enemies enemy hero heroes ui net config render scene scenes story level levels duel foe boss new old the and'.split(' '));
 
 const scripts = JSON.parse(read('package.json')).scripts, secs = JSON.parse(read('tools/smoke/minutes.json') || '{}');
@@ -49,13 +49,13 @@ function pick(files, past){
   const why = new Map(), own = ALL.filter(s => files.includes(fileOf[s])), left = [];
   for (const s of own) if (cost(s) > LONG_OWN) left.push(s); else if (s !== 'smoke:quick' || own.length === 1) why.set(s, 'changed here');
   for (const s of ALWAYS) if (!why.has(s)) why.set(s, 'always');
-  const base = [...why.keys()].filter(s => why.get(s) === 'always').reduce((n, s) => n + cost(s), 0); let room = MACHINES * ROOM - base;
+  let room = Math.max(ROOM * 2, MACHINES * ROOM - [...why.keys()].reduce((n, s) => n + cost(s), 0));
   for (const [s, n] of likely(files, past)){ if (why.has(s) || n < 0.1) continue; if (cost(s) > LONG || cost(s) > room){ left.push(s); continue; } room -= cost(s); why.set(s, 'likely ' + n.toFixed(2)); }
   return { why, left };
 }
 // the longest first, each to the machine with the least to do
 function share(suites){
-  const total = suites.reduce((n, s) => n + cost(s), 0), m = Array.from({ length: Math.min(MACHINES, suites.length, Math.max(1, Math.ceil(total / ROOM))) }, () => ({ n: 0, suites: [] }));
+  const total = suites.reduce((n, s) => n + cost(s), 0), m = Array.from({ length: Math.min(MOST, suites.length, Math.max(1, Math.ceil(total / ROOM))) }, () => ({ n: 0, suites: [] }));
   for (const s of [...suites].sort((a, b) => cost(b) - cost(a))){ const q = m.reduce((a, b) => b.n < a.n ? b : a); q.suites.push(s); q.n += cost(s); }
   return m;
 }

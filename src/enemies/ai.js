@@ -180,12 +180,12 @@ const LAID = { keys: true };   // (a blow drawn by its keys: enemies/cut-lay.js)
 const windShape = k => 0.95 * ease3(Math.min(1, k / 0.7)) + 0.05 * k;
 const lead = k => ease3(Math.min(1, k * 1.3));
 const CORPSE = 1.4;   // seconds a body still counts as part of the fight, down (then enemies/fallen.js has it)
-const NO_REACT = { ragdoll: 1, knockdown: 1, getup: 1, fade: 1, spawn: 1, lock: 1, lunge: 1, grasped: 1, yield: 1, spared: 1 };   // states that own the whole body
+const NO_REACT = { ragdoll: 1, knockdown: 1, getup: 1, fade: 1, spawn: 1, lock: 1, lunge: 1, grasped: 1, yield: 1, spared: 1, held: 1 };   // states that own the whole body
 const NUDGE_RATE = 20;   // 1/s: a knocked step covers ~85% of its ground in 0.1 s (damage.js nudgeFoe)
-const NO_SKID = { ragdoll: 1, knockdown: 1, fade: 1, spawn: 1, lock: 1, grasped: 1, stasis: 1, yield: 1, spared: 1 };   // states a shove's skid stops in (they place the body themselves)
+const NO_SKID = { ragdoll: 1, knockdown: 1, fade: 1, spawn: 1, lock: 1, grasped: 1, stasis: 1, yield: 1, spared: 1, held: 1 };   // states a shove's skid stops in (they place the body themselves)
 const LUNGING = { lungewind: 1, lunge: 1 };
 const HOLD_DROP = { windup: 1, strike: 1, lungewind: 1, leapwind: 1, order: 1, cast: 1 };   // what a held foe (e.aiHold) lets go of
-const NO_FEET = { ragdoll: 1, knockdown: 1, getup: 1, fade: 1, spawn: 1, grasped: 1, yield: 1, spared: 1 };   // (yield, spared: on its knees, game/alignment.js)   // states the legs don't stand in (enemies/gait.js)
+const NO_FEET = { ragdoll: 1, knockdown: 1, getup: 1, fade: 1, spawn: 1, grasped: 1, yield: 1, spared: 1, held: 1 };   // (yield, spared: on its knees, game/alignment.js)   // states the legs don't stand in (enemies/gait.js)
 // turn toward a heading at a capped rate (the hero's turning weight, data/movement.js MOVE.turnRate)
 function turnToward(g, want, rate, dt){
   const d = Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y));
@@ -1017,6 +1017,8 @@ export function updateEnemies(dtAll){
         e.vel.set(0, 0, 0); e.kneel = Math.min(1, (e.kneel || 0) + dt * 3);
         if (e.st <= 0){ e.kneel = 0; e.yielding = false; e.state = 'getup'; e.st = 0.6; }
         break;
+      // BEATEN IN A TEST, a blade at the neck: how it kneels is game/held-strike.js
+      case 'held': e.vel.set(0, 0, 0); break;
       // SPARED: it bows its head on its knees, and then it is gone from the fight in a breath of the Force
       case 'spared':
         e.vel.set(0, 0, 0); e.kneel = Math.min(1, (e.kneel || 0) + dt * 3);

@@ -148,6 +148,8 @@
     "smoke:coop-runin": "node tools/smoke/coop-run-in.mjs",
     "smoke:ilsa": "node tools/smoke/ilsa.mjs",
     "smoke:say": "node tools/smoke/say.mjs",
+    "smoke:held": "node tools/smoke/held-strike.mjs",
+    "smoke:coop-held": "node tools/smoke/coop-held.mjs",
     "smoke:quiet": "node tools/smoke/quiet.mjs",
     "smoke:coop-quiet": "node tools/smoke/coop-quiet.mjs",
     "smoke:returns": "node tools/smoke/returns.mjs",

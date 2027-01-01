@@ -6,7 +6,7 @@
 //   · the first word is theirs, once; F after that goes through what they have to say;
 //   · coming home, the questline sends you to at most two of the new faces, and the step is done when you get there;
 //   · a hero with no story yet, a save from before any of this (one step for all of them), and a story being played again.
-//   npm run build && npm run smoke:home-story   (HEROES=jedi,mando,trooper,six · ONLY=stages,talk,news,saves)
+//   npm run build && npm run smoke:home-story   (HEROES=jedi,mando,trooper,six · ONLY=stages,talk,news,saves · VISIT=tarn: only the stages whose chapter or answers match)
 
 import { chromium } from 'playwright';
 import { existsSync } from 'fs';
@@ -31,7 +31,10 @@ const END = (hero) => ORDER[hero].split(' ').at(-1), SOMEBODY = { six: 'empires-
 const VISITS = {
   six: [['-', {}], ['quiet-ship', {}], ['other-door', { daybook: 'took' }], ['other-door', { daybook: 'burned' }], ['ash-road', { bex: 'taught' }], ['ash-road', { bex: 'carried' }], ['seven', {}], ['wardens-clerk', { clerk: 'dragged' }], ['wardens-clerk', { clerk: 'left' }], ['tove', { tove: 'back' }], ['tove', { tove: 'run' }], ['tove', { clerk: 'dragged' }, 'hoth'], ['tove', { clerk: 'left' }, 'hoth'], ['quiet-house', {}], ['keeper', {}], ['empires-count', { tove: 'back', clerk: 'dragged' }], ['empires-count', { tove: 'run', clerk: 'left' }], ['night-vael-came', { clerk: 'dragged' }], ['thirtieth-night', { wall: 'back' }], ['thirtieth-night', { wall: 'away' }], ['whoever-stays', { wall: 'back', tove: 'back', clerk: 'dragged', bex: 'carried' }], ['whoever-stays', { wall: 'back', tove: 'run', clerk: 'left', bex: 'taught' }], ['black-ships', { wall: 'back', tove: 'back', clerk: 'dragged' }]],
   jedi: [['-', {}], ['last-lesson', {}], ['siege', {}], ['trial-first', {}], ['trial-first', { ledger: 'burned' }], ['trial-acrobat', {}], ['trial-knight', { ledger: 'burned' }], ['mustafar', { ledger: 'saved' }], ['chase', { ilsa: 'spared' }], ['chains', { ilsa: 'struck' }],
-    ['exegol', { ledger: 'saved', ilsa: 'spared', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'spared', vexis: 'ended' }], ['exegol', { ledger: 'saved', ilsa: 'struck', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'struck', vexis: 'ended' }]],
+    ['exegol', { ledger: 'saved', ilsa: 'spared', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'spared', vexis: 'ended' }], ['exegol', { ledger: 'saved', ilsa: 'struck', vexis: 'vael' }], ['exegol', { ledger: 'burned', ilsa: 'struck', vexis: 'ended' }],
+    // (Tarn killed at his own trial)
+    ['trial-first', { tarn: 'struck' }], ['trial-first', { tarn: 'struck', ledger: 'burned' }], ['trial-acrobat', { tarn: 'struck' }], ['trial-knight', { tarn: 'struck' }], ['mustafar', { tarn: 'struck' }],
+    ['exegol', { tarn: 'struck', ledger: 'saved', ilsa: 'spared', vexis: 'vael' }], ['exegol', { tarn: 'struck', ledger: 'burned', ilsa: 'struck', vexis: 'ended' }]],
   mando: [['-', {}], ['finding', {}], ['refuge', {}], ['trial-first', {}], ['trial-acrobat', {}], ['trial-knight', {}], ['mustafar', { ossik: 'trusted', smiths: 'buried' }], ['mustafar', { ossik: 'marked', smiths: 'freed' }],
     ['exegol', { ossik: 'trusted', smiths: 'freed', magistrate: 'judged' }], ['exegol', { ossik: 'marked', smiths: 'buried', magistrate: 'ended' }]],
   trooper: [['-', {}], ['order', {}], ['siege', {}], ['archive', {}], ['refuge', { halcyon: 'warned' }], ['refuge', { halcyon: 'left' }], ['trial-acrobat', {}], ['trial-knight', {}], ['jakku', { vorn: 'took' }], ['mustafar', { vorn: 'took' }],
@@ -87,6 +90,7 @@ async function stages(hero){
   await T.enter();
   const stations = await T.page.evaluate(() => Object.fromEntries(Object.entries(GAME.hub.wings).map(([k, W]) => [k, W.stations.map(s => ({ id: s.id, x: s.x, z: s.z }))])));
   for (const [last, picks, first] of VISITS[hero]){
+    if (process.env.VISIT && !new RegExp(process.env.VISIT).test(JSON.stringify([last, picks]))) continue;   // (only some of them)
     await T.story(upTo(hero, last), picks);
     // (the order is on the run, not in the tale: one that has just closed the later of the pair)
     if (hero === 'six') await T.page.evaluate((first) => { GAME.G.resumeRun = first ? { hero: 'jedi', tale: 'six', actTwo: first, chapter: 5, chapterId: 'wardens-clerk', closed: true } : null; }, first);
@@ -123,7 +127,7 @@ async function stages(hero){
     check(!bad.length, `${hero}, ${last === '-' ? 'before the story' : 'after ' + last} ${Object.values(picks).join(', ')}: ${met.join(', ') || 'nobody new'}` + (bad.length ? '\n  ' + bad.join('\n  ') : ''));
   }
   const missed = all.flatMap(P => P.stages.map((_, n) => P.id + n)).filter(k => !seen.has(k));
-  check(!missed.length, `${hero}: every stage of every place was visited (${seen.size})` + (missed.length ? ': missed ' + missed.join(', ') : ''));
+  if (!process.env.VISIT) check(!missed.length, `${hero}: every stage of every place was visited (${seen.size})` + (missed.length ? ': missed ' + missed.join(', ') : ''));
   await done(T, `${hero}, the places`);
 }
 

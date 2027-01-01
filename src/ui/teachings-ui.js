@@ -5,7 +5,7 @@
 // the story hasn't reached stands sealed and unnamed. The look: styles/heroes/masters.css, on the shown hero's --hx-* tokens.
 import { audioInit, S } from '../audio/sfx.js';
 import { TEACH_WORDS as W } from '../data/teachings.js';
-import { mastersOf, mastersWaiting } from '../game/masters.js';
+import { mastersOf, mastersWaiting, taughtBy } from '../game/masters.js';
 import { pickOf, pickTeaching } from '../game/teachings.js';
 import { runLive } from '../game/profile.js';
 import { G } from '../state.js';
@@ -26,9 +26,9 @@ function way(t, on, own, open){   // one of the two ways. `own`: the master's
 function row(h, m){
   const t = m.t;
   if (!m.met) return '<div class="ms-row sealed"><span class="ms-face">' + svgIcon('lock') + '</span><div class="ms-body"><h4>' + W.waits + '</h4><p>' + W.waitsLine + '</p></div></div>';
-  const on = pickOf(h, t.power) === t.id, go = h === G.hero && !runLive();
-  return '<div class="ms-row" data-master="' + t.id + '"><span class="ms-face" data-face="' + esc(t.by) + '">' + (faces.get(t.by) ? '<img alt="" src="' + faces.get(t.by) + '">' : '') + '</span>' +
-    '<div class="ms-body"><h4>' + esc(t.by) + '</h4><div class="ms-ways">' + way(t, !on, false, true) + way(t, on, true, m.learned) + '</div>' +
+  const by = taughtBy(t), on = pickOf(h, t.power) === t.id, go = h === G.hero && !runLive();
+  return '<div class="ms-row" data-master="' + t.id + '"><span class="ms-face" data-face="' + esc(by) + '">' + (faces.get(by) ? '<img alt="" src="' + faces.get(by) + '">' : '') + '</span>' +
+    '<div class="ms-body"><h4>' + esc(by) + '</h4><div class="ms-ways">' + way(t, !on, false, true) + way(t, on, true, m.learned) + '</div>' +
     '<p>' + esc(t.ds) + '</p><ul><li class="up"><i>' + W.gain + '</i>' + esc(t.more) + '</li><li class="dn"><i>' + W.keep + '</i>' + esc(t.keep) + '</li></ul>' +
     (m.learned ? (go ? '<span class="btn ms-again" data-lesson="' + t.id + '">' + W.again + '</span>' : '')
       : '<div class="ms-ask">' + (go ? '<span class="btn primary" data-lesson="' + t.id + '">' + W.train + '</span><span>' + W.ask + '</span>' : '<span>' + W.notNow + '</span>') + '</div>') + '</div></div>';

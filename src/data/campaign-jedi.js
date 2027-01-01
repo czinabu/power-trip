@@ -41,7 +41,9 @@ export const JEDI_ACTS = [
   { title: 'THE SCATTERED MASTERS',
     open: { by: 'ledger',
       saved: 'The Ledger knows where the last masters went: Sera Quill to the Inquisitors\' prison moon, Tessaril, Rhenna Kast to the trenches of Hoth. Find them before Vexis reads it too.',
-      burned: 'The Ledger is ash, and so is every road it knew. Tarn has heard rumours: a Jedi in a cell on some Imperial prison moon, a Jedi general on Hoth. Find them.' } },
+      burned: { by: 'tarn',
+        struck: 'The Ledger is ash, and the one man who might have known the roads in it is dead. There are only rumours now: a Jedi in a cell on some Imperial prison moon, a Jedi general on Hoth. Find them.',
+        else: 'The Ledger is ash, and so is every road it knew. Tarn has heard rumours: a Jedi in a cell on some Imperial prison moon, a Jedi general on Hoth. Find them.' } } },
   { title: 'THE SEVENTH BLADE',
     open: 'Vexis has Master Vael. Ilsa is running to him with the last thing he needs. This is Rhenna Kast. I have the comms now. Let us end this together.' },
 ];
@@ -145,9 +147,13 @@ export const JEDI_CHAPTERS = {
            [HERO, 'Because I held the steps while she did it.'],
            [TARN, 'Then hold this.']] },
     lines: {
-      clear: [say(TARN, 'Good. You held. Then Soresu is yours: the form that holds.'),
-              say(TARN, 'Vael. Tell your Knight about Vexis. All of it. You owe them that before you send them anywhere.'),
-              'Tarn is right. Come and sit with me, Knight.'] } },   // (and there he does: data/quiet.js)
+      clear: { by: 'tarn',
+        struck: ['He had let go of it, Knight. I saw it on the ground.', say(HERO, 'I know.'),
+                 'His holocron is on the shelf inside the door. Soresu, the form that holds. Take it. He meant it for you.',
+                 'Come and sit with me. There is something about Vexis you should have heard before tonight.'],
+        else: [say(TARN, 'Good. You held. Then Soresu is yours: the form that holds.'),
+               say(TARN, 'Vael. Tell your Knight about Vexis. All of it. You owe them that before you send them anywhere.'),
+               'Tarn is right. Come and sit with me, Knight.'] } } },   // (and there he does: data/quiet.js)
 
   // ---------------- ACT II: THE SCATTERED MASTERS ----------------
   // (the clones who defected: words and scenes in data/after-you.js, the two battles in data/front.js)
@@ -163,7 +169,7 @@ export const JEDI_CHAPTERS = {
     harder: 'hoth',   // left for second (Hoth picked first): its foes are dug in (game/mission.js queueGroup)
     title: 'THE PENS', world: 'TESSARIL, THE INQUISITORS\' PRISON MOON', mission: 'pens',
     brief: { by: 'actTwo',
-      lothal: [{ by: 'ledger', saved: 'The Ledger marks a moon called Tessaril: the pens, where the Inquisitors keep the children they catch until the ships come for them.', burned: 'Tarn has heard of a moon called Tessaril: the pens, where the Inquisitors keep the children they catch until the ships come for them.' },
+      lothal: [{ by: 'ledger', saved: 'The Ledger marks a moon called Tessaril: the pens, where the Inquisitors keep the children they catch until the ships come for them.', burned: { by: 'tarn', struck: 'One of the pilots on the last transport spoke of a moon called Tessaril: the pens, where the Inquisitors keep the children they catch until the ships come for them.', else: 'Tarn has heard of a moon called Tessaril: the pens, where the Inquisitors keep the children they catch until the ships come for them.' } },
                'A year ago Sera Quill tried to empty it, and they caught her. RX-4 has the cell codes. Walk it in, open the pens, and finish what she started.'],
       hoth: ['We are late. A ship came for half the children while we were on Hoth. The rest are still in the pens, and so is Sera.', 'Walk RX-4 in, open what is left of the cells, and get every one of them out.'] },
     opening: { lines: [[VAEL, 'Tessaril. No sun, no grass, rain that never stops. They chose it well.'],
@@ -186,7 +192,10 @@ export const JEDI_CHAPTERS = {
     talk: { where: 'TESSARIL, IN THE RAIN BY THE SHIP',
       lines: [[SERA, 'Vael sent you? Vael, who told us all to hide and wait? Those children waited too. Look where it got them.'],
            [HERO, 'Ilsa did not wait. She opened the temple gate for the Empire.'],
-           [SERA, 'Ilsa did? Then the Order is worse off than I thought. Come on. Show me you can keep up.']] },
+           { by: 'tarn', struck: [SERA, 'Ilsa did? Then the Order is worse off than I thought. And Tarn? He never lets anyone fly without him.'],
+             else: [SERA, 'Ilsa did? Then the Order is worse off than I thought. Come on. Show me you can keep up.'] },
+           { by: 'tarn', struck: [HERO, 'Tarn put his lightsaber down, and I killed him.'] },
+           { by: 'tarn', struck: [SERA, 'Then keep yours up. I am not putting mine down.'] }] },
     lines: {
       // (Hoth first: Ataru came from the enclave's holocron, data/forms.js FORM_PATH, so Sera sharpens it instead)
       clear: [{ by: 'actTwo', lothal: 'Sera laughs for the first time in a year. She teaches you Ataru the only way she knows: at full speed.',
@@ -197,7 +206,7 @@ export const JEDI_CHAPTERS = {
     guests: [KAST_LINE],   // (she holds the trench beside you, from the first of them to the last)
     title: 'THE LAST ENCLAVE', world: 'HOTH, AN ENCLAVE UNDER THE ICE',
     brief: { by: 'actTwo',
-      hoth: [{ by: 'ledger', saved: 'The Ledger lists an enclave under the ice on Hoth: forty children, hidden there since the Purge.', burned: 'Tarn says there is an enclave under the ice on Hoth: forty children, hidden there since the Purge.' },
+      hoth: [{ by: 'ledger', saved: 'The Ledger lists an enclave under the ice on Hoth: forty children, hidden there since the Purge.', burned: { by: 'tarn', struck: 'Tarn had one place written on the inside of his door. An enclave under the ice on Hoth: forty children, hidden there since the Purge.', else: 'Tarn says there is an enclave under the ice on Hoth: forty children, hidden there since the Purge.' } },
              'The Empire has found it. General Rhenna Kast and her clones are holding the trenches until the transports carrying them clear the shield. Fight beside her.'],
       lothal: ['We are late. Hoth\'s forward trench fell two days ago, and Kast has pulled back to the rear line with the last of the children behind her.', 'Win the trench back beside her, and she might forgive us for taking so long.'] },
     opening: { lines: [[VAEL, 'Cold enough to stop a heart, and on nobody\'s map. That is why we hid them here. Kast\'s line has held for nine days so the children could stay hidden. Help it hold a tenth.']] },
@@ -221,7 +230,9 @@ export const JEDI_CHAPTERS = {
     talk: { where: 'HOTH, THE ENCLAVE\'S HANGAR',
       lines: [[KAST, 'Vael wants the masters back together. Why? So we can hide better?'],
            [HERO, 'So Vexis does not find the rest of the children before we do.'],
-           [KAST, 'That is a reason. Let us see if you are one.']] },
+           { by: 'tarn', struck: [KAST, 'That is a reason. Tarn Odo is dead, and Vael would not tell me how.'], else: [KAST, 'That is a reason. Let us see if you are one.'] },
+           { by: 'tarn', struck: [HERO, 'He yielded to me. I killed him.'] },
+           { by: 'tarn', struck: [KAST, 'Then I know what I am looking for. Draw.'] }] },
     lines: {
       clear: ['Kast lowers her blade, and teaches you Djem So, the form she breaks a blade with. Form V has another road, she says. She never had the patience for it.',
               { by: 'actTwo', hoth: say(KAST, 'Sixty troopers come with me. Where I go, they go. Tell Vael that.'),
@@ -291,10 +302,10 @@ export const JEDI_CHAPTERS = {
   return: {
     voice: JEDI_VOICE_LATE,
     brief: { by: 'ilsa',
-      spared: ['Tarn found it in the archive\'s ashes. Vexis never came to Jedha for the Ledger. He came for the old Sith gate under the dais, his own road to Exegol.', 'Ilsa knows it. She stood watch over it the night she opened the temple. Go back, and open it.'],
-      struck: ['Tarn found it in the archive\'s ashes. Vexis never came to Jedha for the Ledger. He came for the old Sith gate under the dais, his own road to Exegol.', 'Nobody living knows how to open it. Go back to the temple and find out.'] },
+      spared: [{ by: 'tarn', struck: 'Sera found it in the archive\'s ashes.', else: 'Tarn found it in the archive\'s ashes.' }, 'Vexis never came to Jedha for the Ledger. He came for the old Sith gate under the dais, his own road to Exegol.', 'Ilsa knows it. She stood watch over it the night she opened the temple. Go back, and open it.'],
+      struck: [{ by: 'tarn', struck: 'Sera found it in the archive\'s ashes.', else: 'Tarn found it in the archive\'s ashes.' }, 'Vexis never came to Jedha for the Ledger. He came for the old Sith gate under the dais, his own road to Exegol.', 'Nobody living knows how to open it. Go back to the temple and find out.'] },
     talk: { where: 'JEDHA, THE TEMPLE\'S GREAT HALL AT NIGHT',
-      lines: [[TARN, 'I grew up on these steps. I never once wondered what was under the dais.'],
+      lines: [{ by: 'tarn', struck: [SERA, 'I learned to fall on these steps. I never once wondered what was under the dais.'], else: [TARN, 'I grew up on these steps. I never once wondered what was under the dais.'] },
            [KAST, 'An old Sith gate. Exegol is on no chart, and no fleet has ever found it. This is his road there, and the Empire has kept it for him.'],
            { by: 'ilsa',
              spared: [ILSA, 'He made me stand watch over it the night I opened the temple. I never asked where it went. I should have.'],
@@ -310,13 +321,13 @@ export const JEDI_CHAPTERS = {
         struck: rival('THE ECHO', 'You struck her down on the dock. You will finish what he started. You already have.') },
         say(HERO, 'I know what I did.')],
       clear: [{ by: 'ilsa', spared: say(ILSA, 'It is open. Exegol is on the other side, and so is Vael.'), struck: 'The gate is open. Exegol is on the other side, and so is Vael.' },
-              say(TARN, 'Something else is on the other side too. I felt it look at us.'),
-              say(TARN, 'The Temple Guards who held this dais left their staffs here when the temple fell. Take one through with you.')] } },
+              { by: 'tarn', struck: say(SERA, 'Something else is on the other side too. I felt it look at us.'), else: say(TARN, 'Something else is on the other side too. I felt it look at us.') },
+              { by: 'tarn', struck: 'The Temple Guards who held this dais left their staffs here when the temple fell. Take one through with you.', else: say(TARN, 'The Temple Guards who held this dais left their staffs here when the temple fell. Take one through with you.') }] } },
   spearhead: {
     voice: JEDI_VOICE_LATE,
     brief: { by: 'ilsa',
-      spared: ['Everyone you found is here: Tarn, Sera, my troopers, your Doorkeepers. And Ilsa, which I still cannot believe.', 'She knows the Citadel. Break the line in front of its door, and she will open it for us.'],
-      struck: ['Everyone you found is here: Tarn, Sera, my troopers and your Doorkeepers.', 'Break their line before the Citadel\'s door. With Ilsa gone, we open it the hard way.'] },
+      spared: [{ by: 'tarn', struck: 'Almost everyone you found is here: Sera, my troopers, your Doorkeepers. And Ilsa, which I still cannot believe. Nobody has said Tarn\'s name today.', else: 'Everyone you found is here: Tarn, Sera, my troopers, your Doorkeepers. And Ilsa, which I still cannot believe.' }, 'She knows the Citadel. Break the line in front of its door, and she will open it for us.'],
+      struck: [{ by: 'tarn', struck: 'Sera is here, with my troopers and your Doorkeepers. There should have been two more.', else: 'Everyone you found is here: Tarn, Sera, my troopers and your Doorkeepers.' }, 'Break their line before the Citadel\'s door. With Ilsa gone, we open it the hard way.'] },
     says: [{ by: 'roll',
       whole: 'My troopers on either side of you, Knight, and your Doorkeepers in the middle, every man who stood at Longwater. Something holds each stretch of their line together: an officer, a gun, a shield. Break it, and we will take the ground.',
       few: 'My troopers on either side of you, Knight, and your Doorkeepers in the middle. They have left gaps where the others would stand. Something holds each stretch of their line together: an officer, a gun, a shield. Break it, and we will take the ground.',
@@ -354,10 +365,11 @@ export const JEDI_CHAPTERS = {
     lines: {
       wave: [
         ['This is where the Sith once ruled. Do not listen to the voices in the stone.'],
-        ['Tarn holds the left, Sera the sky, my troopers the right, and your Doorkeepers have the way out. Keep moving forward.'],
+        [{ by: 'tarn', struck: 'Sera has the sky, my troopers the right, and your Doorkeepers the way out. The left was Tarn\'s. Nobody has it. Keep moving forward.', else: 'Tarn holds the left, Sera the sky, my troopers the right, and your Doorkeepers have the way out. Keep moving forward.' }],
         ['He is sending everything now.', say(HERO, 'He is afraid.')],
         [{ by: 'ilsa', spared: say(ILSA, 'Vael is at the gate with the children, and he can hear us. Keep Vexis looking at you, and he will never reach them.'), struck: 'The last of his guard. Vael is at the gate with the children, on my comlink. Nothing gets past you.' }] ],
       boss: [rival(VEXIS, { by: 'ilsa', spared: 'Ilsa. You brought them here. Then you can watch them die, the way you watched the temple burn.', struck: 'You killed Ilsa. Oren\'s Knight, killing a girl on her knees. You will make a fine Sith.' }),
+             { by: 'tarn', struck: rival(VEXIS, 'And the old man at the refuge. He let go of his lightsaber, and you cut him down. I never even asked you to.') },
              say(VAEL, 'Catch his lightning, and do not let him make you angry. He is better at anger than you.')],
       storm: [rival(VEXIS, 'No more blades. Burn!'), say(VAEL, 'Hold your blade to it, and walk. He has nothing left but this.')],   // (his last storm: boss/vexis-storm.js)
       phase2: [rival(VEXIS, { by: 'ilsa', spared: 'You think the girl will save you? She opened one door for me already. She will open another.', struck: 'Do you feel it? The part of you that struck her down on the dock. Let it out.' }),
@@ -378,6 +390,13 @@ export const JEDI_CHOICES = [
     options: [
       { key: 'saved', label: 'CARRY IT OUT', line: 'It shows you where the masters are. Vexis can still take it.' },
       { key: 'burned', label: 'BURN IT', line: 'Nobody can use it, and nobody can find those children. Not even you.' } ] },
+  // (inFight: asked with the blade still at his neck, and never on the chapter's close: game/held-strike.js)
+  { id: 'tarn', after: 'trial-first', default: 'spared', inFight: true, title: 'THE KEEPER OF THE REFUGE', stake: 'Tarn Odo is beaten. He let go of his lightsaber.',
+    who: VAEL,
+    lines: ['He asked if you could hold a door, and he has his answer.', 'He is on his knees, Knight, and there is nothing in his hands.'],
+    options: [
+      { key: 'spared', label: 'LOWER YOUR BLADE', line: 'It was a test. He comes home with you, and he teaches.', short: 'He comes home with you.' },
+      { key: 'struck', label: 'KILL HIM', line: 'He has yielded, and you kill him anyway. He is gone for the rest of the story.', short: 'He is gone for the rest of the story.' } ] },
   { id: 'ilsa', after: 'chase', default: 'spared', title: 'ILSA VENN', stake: 'Ilsa opened the temple gate to the Empire. Now she is beaten.',
     who: 'GENERAL KAST',
     lines: ['She is on her knees, and her saber is out of reach.', 'Whatever you choose, I will stand by it. But you are the one who has to live with it.'],
@@ -411,7 +430,7 @@ export const JEDI_CHOICES = [
    heroes will one day face together). */
 const GATE_LINE = 'And under the temple, the old Sith gate has not gone quiet since Exegol. Something on the other side of it heard us. Vexis was only ever the one at the door.';
 const LEDGER_LINE = { by: 'ledger',
-  saved: 'The Ledger is safe in Tarn\'s keeping. One by one, we will find the children in it, before anyone else can.',
+  saved: { by: 'tarn', struck: 'The Ledger stands in the archives, where Tarn should have kept it. Pell reads the names aloud now. One by one, we will find them.', else: 'The Ledger is safe in Tarn\'s keeping. One by one, we will find the children in it, before anyone else can.' },
   burned: 'The Ledger is ash. Somewhere out there are children nobody will ever come for. I hope they never need us.' };
 // what became of the battalion, by how many of them walked off Longwater (game/open-door.js · a story from before it says nothing)
 const DOOR_LINE = { by: 'roll',
@@ -421,7 +440,7 @@ const DOOR_LINE = { by: 'roll',
 export const JEDI_ENDINGS = {
   'spared-vael': { title: 'THE LONG ROAD HOME', world: 'JEDHA, ONE YEAR LATER',
     lines: ['Vexis sits in a cell under the temple, and every evening Oren Vael sits outside it and talks. Some nights Vexis answers.',
-            'Ilsa teaches the younglings what the Order got wrong. Tarn teaches them to hold. Sera teaches them to fall and get up again.',
+            { by: 'tarn', struck: 'Ilsa teaches the younglings what the Order got wrong. Sera teaches them to fall and get up again. Nobody teaches them to hold.', else: 'Ilsa teaches the younglings what the Order got wrong. Tarn teaches them to hold. Sera teaches them to fall and get up again.' },
             DOOR_LINE, LEDGER_LINE, GATE_LINE] },
   'spared-ended': { title: 'THE ORDER ENDURES', world: 'JEDHA, ONE YEAR LATER',
     lines: ['Vexis is gone. Vael mourns him anyway. That is the difference between them.',

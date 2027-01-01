@@ -53,7 +53,7 @@ export const KEEPSAKES = {
         else: ['One leaf of the Ledger of Names, torn loose the night the archive burned.', 'Fourteen children, hidden before you were a Knight. Every name can still be read.'] },
       later: [
         { after: 'chase', line: { by: 'ledger', saved: 'Ilsa stole the book from the refuge. She never knew it was a page short.', burned: 'Vexis searched for it for months. He never read one name.' } },
-        { after: 'exegol', line: { by: 'ledger', saved: 'The book is in Tarn\'s keeping. You have started with the names on this page.', burned: 'Somewhere there are children nobody is looking for. You keep this so that somebody remembers them.' } } ] },
+        { after: 'exegol', line: { by: 'ledger', saved: 'The book is back in the archives. You have started with the names on this page.', burned: 'Somewhere there are children nobody is looking for. You keep this so that somebody remembers them.' } } ] },
     { id: 'doll', after: 'lothal', gear: 'doll', name: 'A RAG LOTH-CAT', where: 'The pens, Tessaril',
       lines: ['Sera counted the children twice, and you were one short. She was at the back of the last block, holding this.', 'It is sewn out of a prison blanket. She put it in your hand on the ramp, so you would not be frightened on the way home.'],
       later: [{ after: 'chains', line: 'Forty more came out of the Citadel\'s stands. She was at the gate to meet them.' }] },

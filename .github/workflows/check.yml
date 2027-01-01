@@ -30,8 +30,8 @@ jobs:
       matrix:
         include:
           - { name: heroes, suites: 'smoke smoke:factions smoke:teachings smoke:allies smoke:blade-meets smoke:thane smoke:thirtieth-night' }
-          - { name: co-op runs, suites: 'smoke:coop smoke:coop-run smoke:coop-allies smoke:coop-teamup smoke:teamup smoke:score smoke:coop-lastblow smoke:coop-warship smoke:vexis smoke:tessaril smoke:keeper' }
-          - { name: final bosses, suites: 'smoke:lastblow smoke:coop-vexis smoke:after-you smoke:battalion-grows smoke:kesh smoke:duel-step smoke:tessaril-count smoke:padawan-way' }
+          - { name: co-op runs, suites: 'smoke:coop smoke:coop-run smoke:coop-allies smoke:coop-teamup smoke:teamup smoke:score smoke:coop-lastblow smoke:coop-held smoke:coop-warship smoke:vexis smoke:tessaril smoke:keeper' }
+          - { name: final bosses, suites: 'smoke:lastblow smoke:held smoke:coop-vexis smoke:after-you smoke:battalion-grows smoke:kesh smoke:duel-step smoke:tessaril-count smoke:padawan-way' }
           - { name: the valley, suites: 'smoke:empty-chair smoke:valley smoke:finish-shot smoke:duel-footwork smoke:duel-skill smoke:duel-intent smoke:mopup smoke:quiet smoke:runin smoke:sandbox-duel smoke:jakku' }
           - { name: the Marshal, suites: 'smoke:foe-lines smoke:foe-strafe smoke:marshal smoke:coop-marshal smoke:coop-keepsakes smoke:padawan smoke:tavi smoke:tavi-early smoke:seven smoke:sides-front smoke:spearhead-six' }
           - { name: Darth Kharel and the wilds, suites: 'smoke:kharel smoke:coop-kharel smoke:bounty smoke:wilds smoke:true-cuts smoke:wood smoke:no-shockwaves smoke:kicks smoke:plans' }

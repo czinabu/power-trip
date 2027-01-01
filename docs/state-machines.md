@@ -148,6 +148,10 @@ is what CONTINUE and the hub's tables go by. When a host goes home, the guests i
   his knees drives him back out of reach of a blade at rest, and nobody comes nearer while a shot of it is up or he waits
   (`boss/stand-clear.js`): a new staged shot of a boss and a hero goes through its `cutClear`, which stands the hero clear of him and
   has the picture open on a still pose, on `'guard'` or with the blade `'low'` (for a shot in which he has an arm out).
+- **A test's end, the held strike** (`game/held-strike.js`, numbers in `data/held-strike.js`): `sink → come → swing → hold`, then `ask → lower`
+  or `strike → fell` where the story asks, and `give → lower` where it doesn't. The foe (`test: true` on the mission's duel) is alive on one
+  health with `e.state === 'held'`, and `shared.heldStrike` is set from the winning blow until the blade is down. `GAME.heldState()` prints it,
+  and `npm run smoke:held` plays it for every hero and saber form (`smoke:coop-held` for two).
 - **Darth Vexis's own fight** (`boss/vexis-finale.js`): each great pillar is `up → crack → tip → down`, with `rise` and `sink` for
   the four he brings himself (`GAME.vexisRoom.roomPillars()`); his last storm is `gone → wind → pour → back`, and he is beaten, or
   `pour → spent`, and the fight goes on (`GAME.vexisStorm.stormInfo()`). `npm run smoke:vexis` and `smoke:coop-vexis` play them.

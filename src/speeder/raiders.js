@@ -34,7 +34,7 @@ import { S } from '../audio/sfx.js';
 import { sendSkiff, handStep, updateSkiffs, handSaid, handHeard, handPuppet } from './war-skiff.js';
 
 const ROLES = ['gun', 'ram', 'boss'], wrecks = [], _b = { x: 0, y: 0, z: 0 }, _v = new THREE.Vector3(), r2 = n => Math.round(n * 100) / 100;
-const OFF = { ragdoll: 1, knockdown: 1, grasped: 1, fade: 1, getup: 1, yield: 1, spared: 1 };
+const OFF = { ragdoll: 1, knockdown: 1, grasped: 1, fade: 1, getup: 1, yield: 1, spared: 1, held: 1 };
 let RAIDER = LAND; const tune = () => { RAIDER = afloat() ? SEA_RAIDER : LAND; }, lift = () => afloat() ? 0 : DRIVE.hover;
 const layTrail = (who, x, y, z, k, R) => { if (!RAIDER.sea) cut(who, x, y, z, k); else if (y - rideY(x, z) < 0.3) layWake(who, x, z, R.yaw, Math.hypot(R.vx, R.vz), 1.4); };
 export const raiding = e => !!(e && e.raid && !e.dead);

@@ -176,7 +176,7 @@ function makeTag(e){
    foe with a form, a tip explains the triangle; switching into the counter form calls it out. */
 export function updateFormTag(e, show, y = 2.35){
   if (!e.ff) return;
-  if (!show || e.veil){ if (e.formTag) e.formTag.visible = false; return; }
+  if (!show || e.veil || e.state === 'held'){ if (e.formTag) e.formTag.visible = false; return; }
   const t = e.formTag || makeTag(e), k0 = edgeOn(e), k = k0 < 0 && !canCounter(e.ff) ? 0 : k0, key = e.ff + k + (e.aimAt ? '!' : '');
   t.visible = true;
   t.position.set(0, y, 0);

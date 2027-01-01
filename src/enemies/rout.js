@@ -23,7 +23,7 @@ const CRIES = ['HE\'S DOWN! RUN!', 'FALL BACK! FALL BACK!', 'WE\'VE LOST THE OFF
 const GIVE_UP = ['DON\'T SHOOT!', 'WE GIVE UP!', 'I\'M DONE! I\'M DONE!'];
 let cryN = 0;
 export const routed = (e) => !!e && !e.dead && e.routT > G.gt;
-const DOWN = { spawn: 1, ragdoll: 1, fade: 1, grasped: 1, lock: 1, yield: 1, spared: 1, stasis: 1 };
+const DOWN = { spawn: 1, ragdoll: 1, fade: 1, grasped: 1, lock: 1, yield: 1, spared: 1, held: 1, stasis: 1 };
 
 // every foe round p that loses its head. Returns how many broke. `o`: a break of another kind (a Sith's Dread, enemies/fear.js): `time` they run,
 // `cries`, quit: false nobody gives up, quiet: no horn, only: which of them

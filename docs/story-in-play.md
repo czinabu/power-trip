@@ -307,8 +307,8 @@ with a light by it; what you chose decides who is there at the end. The files:
 - The far figures carry a merged body's own colours and ink. A new vertex attribute that the hero shader needs has to be
   named in `INK_AT` (tython-folk.js), or people turn black from across the room.
 
-`npm run smoke:home-story` visits every stage of every place for all three heroes; `npm run smoke:coop-home-story` puts a
-guest with another story in the host's hub (`HOST=`).
+`npm run smoke:home-story` visits every stage of every place for every hero; `npm run smoke:home-news` comes home to the
+questline and tries old and new saves; `npm run smoke:coop-home-story` puts a guest with another story in the host's hub (`HOST=`).
 
 ## Rules it keeps
 

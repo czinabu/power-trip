@@ -60,7 +60,7 @@ function partnerOf(slot){
   partners.set(slot, P); bringRest();   // (all the new man could put on: they may come in any of it)
   return P;
 }
-// (the new man, on trial: a partner whose clothes were still on their way is built anew once they are here)
+// (a partner whose clothes were still on their way is built anew once they are here)
 document.addEventListener('new-man', () => { for (const P of partners.values()) if (P.puppet.lacks && isHere(lookOf(P.picks))) build(P, P.picks, P.hero); });
 
 function build(P, picks, heroName){

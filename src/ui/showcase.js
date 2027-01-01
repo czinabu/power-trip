@@ -26,7 +26,7 @@ import { applySaberGrip, setSaberStaff, setSaberDual, syncOffSaber, setPistolLoo
 import { settleCloth, stepCloth } from '../player/model/cloth.js';
 import { blink, holdHands } from '../player/model/life.js';
 import { wornLook, loadPicks } from '../player/mesh.js';
-import { isHere, onItsWay } from '../player/model/newman/files.js';
+import { isHere, onItsWay, onceHere } from '../player/model/newman/files.js';
 import { STANCES, SWING_PATTERNS, stanceUnlocked } from '../data/stances.js';
 import { FORM_OF, FOOTWORK, FOOTWORK_GRIP } from '../data/poses.js';
 import { FORMS, formGrip, forkClosed, isStaff, isDual } from '../data/forms.js';
@@ -298,7 +298,7 @@ function warmStand(){
   flushRetired();   // the new figure holds its programs now: the old one's materials can go
 }
 build(loadPicks());
-// (the new man, on trial: picks the figure on the stand is not in yet, for a file of his is still to come. Until then it stays as it is)
+// (picks the figure on the stand is not in yet, for a file of the new man's is still to come. Until then it stays as it is)
 let due = null;
 export const standWaits = () => !!due;
 document.addEventListener('new-man', () => { if (due) restyleShowcase(due); else if (fig.lacks && isHere(wornLook())) restyleShowcase(loadPicks()); });
@@ -315,8 +315,9 @@ export function restyleShowcase(picks){
    round to face you; a drag turns them too. The fight under it is frozen, as it is for any card ---------- */
 const rise = { on: false, t: 0, from: 0, turn: 0, rest: 0, over: 0, other: false, calm: matchMedia('(prefers-reduced-motion:reduce)').matches };
 const RISE = { fov: [31, 26], time: 7, hold: 0.9, round: 2.6, look: 1.06, banner: 0.24, up: { x: 0.5, mid: 0.27, tall: 0.5 } };   // up: a phone held upright, the figure over the words
+export const standFor = (picks) => onceHere(wornLook(picks));   // (until all he is to be raised in is here: a file of the new man's may still have to come. newman/files.js)
 export function raiseStand(picks, from = 0){
-  if (onItsWay(wornLook(picks))) picks = loadPicks();   // (the new man, on trial: a file of his still to come)
+  if (onItsWay(wornLook(picks))) picks = loadPicks();   // (a file of the new man's that could not be had in time: he stands in what he wears. standFor)
   idle.on = false; saberPose.live = false; swapT = -1; spin = 0; focus = focusTo = 0;
   build(picks); dress(G.hero); setTheme(G.hero, true);
   Object.assign(rise, { on: true, t: 0, from: rise.calm ? 0 : from, turn: 0, rest: 0, other: true, over: G.hero === 'mando' && wornPicks(picks).mando.banner !== 'none' ? RISE.banner : 0 });   // (a war banner stands over his head: the lens goes up and out to hold it)

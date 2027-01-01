@@ -80,10 +80,10 @@ jobs:
         include:
           - { name: heroes, suites: 'smoke smoke:factions smoke:teachings smoke:allies smoke:blade-meets smoke:thane smoke:thirtieth-night' }
           - { name: co-op runs, suites: 'smoke:coop smoke:coop-run smoke:coop-allies smoke:coop-teamup smoke:teamup smoke:score smoke:coop-lastblow smoke:coop-held smoke:coop-warship smoke:vexis smoke:tessaril smoke:keeper' }
-          - { name: final bosses, suites: 'smoke:lastblow smoke:held smoke:coop-vexis smoke:heavy-stagger smoke:after-you smoke:battalion-grows smoke:kesh smoke:duel-step smoke:tessaril-count smoke:padawan-way' }
+          - { name: final bosses, suites: 'smoke:lastblow smoke:held smoke:coop-vexis smoke:heavy-stagger smoke:after-you smoke:battalion-grows smoke:kesh smoke:duel-step smoke:tessaril-count smoke:padawan-way smoke:new-man' }
           - { name: the valley, suites: 'smoke:empty-chair smoke:valley smoke:finish-shot smoke:duel-footwork smoke:duel-skill smoke:duel-intent smoke:mopup smoke:quiet smoke:runin smoke:sandbox-duel smoke:jakku' }
           - { name: the Marshal, suites: 'smoke:foe-lines smoke:foe-strafe smoke:marshal smoke:coop-marshal smoke:coop-keepsakes smoke:padawan smoke:tavi smoke:tavi-early smoke:seven smoke:sides-front smoke:spearhead-six' }
-          - { name: Darth Kharel and the wilds, suites: 'smoke:kharel smoke:coop-kharel smoke:bounty smoke:wilds smoke:true-cuts smoke:wood smoke:no-shockwaves smoke:kicks smoke:plans' }
+          - { name: Darth Kharel and the wilds, suites: 'smoke:kharel smoke:coop-kharel smoke:bounty smoke:wilds smoke:true-cuts smoke:wood smoke:no-shockwaves smoke:kicks smoke:plans smoke:home-news' }
           - { name: the Magistrate, suites: 'smoke:magistrate smoke:coop-magistrate smoke:assignments smoke:curios smoke:apprentice-look smoke:lamp smoke:vorran-ship smoke:remainder' }
           - { name: co-op story and saves, suites: 'smoke:coop-campaign smoke:coop-mission smoke:files smoke:one-save smoke:prizes smoke:returns smoke:battalion smoke:brothers smoke:kesh-turn smoke:jakku-light' }
           - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-silent smoke:coop-three smoke:coop-four smoke:coop-teachings smoke:coop-commend smoke:coop-citadel-rise smoke:coop-sith smoke:last-lamp smoke:door-six smoke:kheldar' }

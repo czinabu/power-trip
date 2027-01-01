@@ -142,9 +142,9 @@ export const SETS = {
   hilt(C){
     const p = C.at(1.9, 0, 0.1), man = makeFigure('COMMANDER SEXTON', p.x, p.z, C.yaw - 1.5, { scene: true }), F = C.F; if (man) unarm(man);
     const hilt = hiltMesh(C, 0.2, 1.05, -0.35);
-    C.light(0xc8dcff, 5, 9, -0.3, 2.9, 1.8); let lit = false, glow = null;
+    C.light(0xc8dcff, 5, 9, -0.3, 2.9, 1.8); let lit = false, glow = null; const ASIDE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.14);
     const his = () => [1.9, 2.0, 0.1], wrist = [-0.32, 1.38, 0.32], low = [-0.52, 1.0, 0.36]; let w = [...low], want = low, hold = false;
-    const blade = (on) => { lit = on; if (F && F.target){ drawBlade(F.target, on); F.grip = { L: 0.35, R: on ? 1 : 0.35 }; } };
+    const blade = (on) => { lit = on; if (F && F.target){ drawBlade(F.target, on); if (on) F.target.saberHand.quaternion.premultiply(ASIDE); F.grip = { L: 0.35, R: on ? 1 : 0.35 }; } };   // (turned a little in her hand, so that it lies before you and not in your sleeve)
     C.them.eyes = C.you.eyes = null;
     return {
       act(what, late){

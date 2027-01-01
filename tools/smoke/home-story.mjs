@@ -7,6 +7,7 @@
 //   · coming home, the questline sends you to at most two of the new faces, and the step is done when you get there;
 //   · a hero with no story yet, a save from before any of this (one step for all of them), and a story being played again.
 //   npm run build && npm run smoke:home-story   (HEROES=jedi,mando,trooper,six · ONLY=stages,talk,news,saves · VISIT=tarn: only the stages whose chapter or answers match)
+// The first two parts by themselves; the questline and the saves are smoke:home-news (home-news.mjs), or the whole takes GitHub's slow machines over its 25 minutes.
 
 import { chromium } from 'playwright';
 import { existsSync } from 'fs';
@@ -16,7 +17,7 @@ import { PLACES } from '../../src/data/home-folk.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), dist = path.join(root, 'dist/index.html');
 if (!existsSync(dist)){ console.error('dist/index.html missing: run `npm run build` first'); process.exit(1); }
-const HEROES = (process.env.HEROES || 'jedi,mando,trooper,six').split(','), ONLY = (process.env.ONLY || 'stages,talk,news,saves').split(',');
+const HEROES = (process.env.HEROES || 'jedi,mando,trooper,six').split(','), ONLY = (process.env.ONLY || 'stages,talk').split(',');
 let failed = false;
 const check = (ok, what) => { console.log((ok ? 'ok: ' : 'FAIL: ') + what); if (!ok) failed = true; };
 

@@ -15,8 +15,8 @@ mkdirSync(out, { recursive: true });
 for (const hero of Object.keys(WEAR)){
   const pics = await p.evaluate(async ([hero, wear]) => {
     GAME.gfx.renderer.setAnimationLoop(null);
-    const { portrait } = await import('/src/ui/portrait-art.js'), { lookOf } = await import('/src/player/mesh.js');
-    const got = portrait(hero, lookOf({ [hero]: wear }));
+    const { portrait } = await import('/src/ui/portrait-art.js'), { lookOf } = await import('/src/player/mesh.js'), { hisFirst } = await import('/src/player/model/newman/files.js');
+    const look = lookOf({ [hero]: wear }); await hisFirst(look); const got = portrait(hero, look);   // (the Jedi's clothes are fetched first)
     return { dark: got.dark.toDataURL('image/webp', 0.88), lit: got.lit.toDataURL('image/webp', 0.88) };
   }, [hero, WEAR[hero]]);
   for (const [k, url] of Object.entries(pics)){ const px = Buffer.from(url.split(',')[1], 'base64'); writeFileSync(`${out}/${hero}-${k}.webp`, px); console.log(`${hero}-${k}`, Math.round(px.length / 1024), 'KB'); }

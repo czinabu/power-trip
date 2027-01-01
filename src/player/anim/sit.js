@@ -19,12 +19,13 @@ export function sitRig(R, vis, high, s, { lean = SIT.lean, feet = FEET, size = 1
   const J = high / (SCALE * size) + SIT.seat;
   R.hips.position.y = to(R.hips.position.y, J + 0.06, s); R.hips.position.x *= 1 - s; R.hips.position.z *= 1 - s;
   lay(R.hips, 0, 0, 0, s); if (vis) lay(vis, vis.rotation.x * (1 - s), vis.rotation.y, vis.rotation.z * (1 - s), 1);
+  const low = [];   // (on a seat so high that his thighs slope down from it his arms go down with them, or his hands hang in the air before him)
   for (const [L, side, z] of [[R.legL, -1, feet[0]], [R.legR, 1, feet[1]]]){
     const [h, k, r, a] = solveLeg(z, -(J - ANK), 0.075 * side, 0);
-    lay(L.hip, h, 0, r, s); lay(L.knee, k, 0, 0, s); lay(L.ank, a, 0, 0, s);
+    lay(L.hip, h, 0, r, s); lay(L.knee, k, 0, 0, s); lay(L.ank, a, 0, 0, s); low.push(Math.max(0, h + 1.5) * 0.67);
   }
   R.torso.rotation.x = to(R.torso.rotation.x, lean, s); R.torso.rotation.z *= 1 - s;
-  if (arms > 0) for (const [A, side] of [[R.armL, -1], [R.armR, 1]]){ lay(A.sh, -0.52 + lean * 0.5, -0.12 * side, 0.1 * side, s * arms); lay(A.el, -0.78, 0, -0.16 * side, s * arms); lay(A.wr, 0.2, 0, 0, s * arms); }
+  if (arms > 0) for (const [A, side, n] of [[R.armL, -1, 0], [R.armR, 1, 1]]){ lay(A.sh, -0.52 + lean * 0.5 + low[n], -0.12 * side, 0.1 * side, s * arms); lay(A.el, -0.78, 0, -0.16 * side, s * arms); lay(A.wr, 0.2, 0, 0, s * arms); }
 }
 let high = 0.5;
 export function sitPose(dt, vis, R){

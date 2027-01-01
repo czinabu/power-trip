@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE NEW MAN, ON TRIAL (?body=new in the address; players never see him, and nothing of him is loaded): Blender Studio's anatomical body (CC0) made a
-// hero by tools/newman, with joints of his own, in clothes cut to his size that hang on him as cloth does. He takes the place of the player's Jedi and
-// of co-op partners', in what they picked and in its colours: the tabards, the plain tunic or one of the four armours, bracers or wraps, the outer robe
+// THE NEW MAN, every player's Jedi and Sith (index.js `own`; ?body=before in the address shows the old hero): Blender Studio's anatomical body (CC0) made a
+// hero by tools/newman, with joints of his own, in clothes cut to his size that hang on him as cloth does. So he stands for the player, for co-op
+// partners and on every stand in the menus, in what they picked and in its colours: the tabards, the plain tunic or one of the four armours, bracers or wraps, the outer robe
 // with its hood up or down, and the hood alone, the patterns along their hems (../trim.js), the battlemaster's shoulder guard, the traveller's scarf and the
 // shadow's veil (what hangs loose of those two: ends.js), with the face, hair, beard and marks picked for them (head.js).
 //
@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { mergeHero, HIDDEN_LAYER, MERGE } from '../merge.js';
 import { HIS } from './files.js';
 import { makePose } from './pose.js';
-import { CLOTH, makeClothes, outfitOf, strapped } from './clothes.js';
+import { CLOTH, makeClothes, outfitOf, overOf, strapped } from './clothes.js';
 import { makeBelt } from './belt.js';
 import { ROAD } from '../../../speeder/road.js';
 import { makeHead } from './head.js';
@@ -35,7 +35,7 @@ function shape(q){
   q.geo = geo; return q;
 }
 
-/* some pieces go with one pick of his look only (wraps or bracers), tagged as today's are (index.js): slot-pick, or !slot-pick for all others, joined by & */
+/* some pieces go with one pick of his look only (wraps or bracers), tagged as the old hero's are (index.js): slot-pick, or !slot-pick for all others, joined by & */
 const worn = (when, parts) => !when || when.split('&').every(t => { const no = t[0] === '!', [slot, picks] = t.slice(no).split('-'); return picks.split('+').includes(parts[slot]) !== no; });
 
 /* the wear (model/wear.js) paints pale patches and stains: on his cloth and leather, never on his face and hands */
@@ -58,7 +58,7 @@ export function newMan(target, R, S, jedi){
   if (clothes.robed && !head.knot) straps.push(...loose, ...loose.flatMap(m => m.children)); for (const p of straps) if ((p.userData.mergedHero || !p.isSkinnedMesh) && p.material.side === THREE.BackSide) p.material = strapped(p.material, clothes.pressed);      // (what lies on his robe: its ink here, its surface once the wear is on, below)
   parts.push(...straps); if (MERGE.on){ for (const p of parts) if (p.isSkinnedMesh && p.layers.mask === 1 << HIDDEN_LAYER) p.removeFromParent(); }      // (a merged piece that is one of the joints, a knot, stays)
 
-  // today's Jedi goes on moving, undrawn; his cloth and hair rest
+  // the old hero goes on moving, undrawn; his cloth and hair rest
   const unseen = o => { if (o.isMesh) o.layers.set(HIDDEN_LAYER); }; for (const p of jedi.parts) p.traverse(unseen); R.skirt.traverse(unseen);
   const his = new Set(jedi.parts), ofHis = o => { while (o && !his.has(o)) o = o.parent; return !!o; }; target.cloth = target.cloth.filter(C => !his.has(C.mesh)).concat(ends); target.hair = target.hair.filter(A => !ofHis(A.shown)).concat(head.hair);
 
@@ -78,12 +78,13 @@ export function newMan(target, R, S, jedi){
   const legs = pieces.find(q => q.name === 'trousers'), cloth = clothes.mesh.geometry, belt = makeBelt(rig, R, [[() => cloth.attributes.position.array, clothes.drawn.joint, clothes.drawn.part, 65535], [legs.P, legs.i, legs.w, 1]], clothes.robed && [() => clothes.outer[1].geometry.attributes.position.array, clothes.over.joint, clothes.over.part, 65535], build);
   return {
     root, rig, parts, bones, pose, clothes, belt, head, again(k){ pose.again(); clothes.again(k); },
+    slung: { up: 0.06, down: 0.09, hood: 0.045 }[overOf(jedi.look.parts)] || 0,      // (how much further out a blade across his back hangs, for what he wears over his clothes: holster.js)
     dressed(){ clothes.wornOver(); for (const p of parts) if (p.userData.mergedHero && p.material.userData.heroWear) unworn(p.material); for (const p of straps) if ((p.userData.mergedHero || !p.isSkinnedMesh) && p.material.side !== THREE.BackSide) strapped(p.material, clothes.pressed); },
-    /* time goes on for his clothes (cloth.js stepCloth) */
-    tick(dt, floor){
-      if (!root.visible) return; target.vis.updateWorldMatrix(true, false); root.updateWorldMatrix(false, false); root.matrixWorld.decompose(p0, q0, s0); scale = unit / s0.y;
-      pose.pass(dt); pose.solve(); stand(); belt.hang(dt, Wq, Wp);
-      const rides = target.astride || !!target.ride && target.ride.kind === 'bike'; seat = Math.min(1, Math.max(0, seat + (rides ? dt : -dt) / SADDLE.takes));
+    /* time goes on for his clothes (cloth.js stepCloth, which says by whose record he goes: pose.js solve) */
+    tick(dt, floor, by = target){
+      if (!root.visible) return; R.vis.updateWorldMatrix(true, false); root.updateWorldMatrix(false, false); root.matrixWorld.decompose(p0, q0, s0); scale = unit / s0.y;
+      pose.pass(dt); pose.solve(by); stand(); belt.hang(dt, Wq, Wp);
+      const rides = by.astride || !!by.ride && by.ride.kind === 'bike'; seat = Math.min(1, Math.max(0, seat + (rides ? dt : -dt) / SADDLE.takes));
       if (seat){ const hips = _p.copy(Wp[0]).applyQuaternion(q0).y * s0.y + p0.y, from = Math.max(floor, hips - 1.6); floor = from + (Math.max(from, hips - SADDLE.below) - from) * seat; }
       const road = ROAD.on ? Math.min(ROAD.v, CLOTH.gale) : 0; for (const C of ends) C.road = road;      // (on the road of the chase he stays where he is and the world runs back under him: its air blows all the same)
       clothes.tick(dt, floor, scale, where, belt.worn, road); this.placed();

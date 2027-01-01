@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// HAND CLIP CHECK (testing only): does the new body's hand (model/body.js, ?body=new) sink into what it holds? Every
+// HAND CLIP CHECK (testing only): does the old hero's hand (model/body.js) sink into what it holds? Every
 // skinned hand vertex, posed, is tested inside each weapon part (ray parity, part by part, the ink hulls left out) in
 // each model-lab pose; prints how many are inside, how deep, which finger and which part.
 //   npx vite --port 5181 &   then   node tools/shots/hand-clip.mjs <jedi|mando|trooper> [curl] [pistol look]
@@ -9,7 +9,7 @@ const hero = process.argv[2] || 'jedi', CURL = +(process.argv[3] || 0), LOOK = p
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 300, height: 300 } });
 page.on('pageerror', e => console.log('ERR', e.message));
-await page.goto((process.env.URL || 'http://localhost:5181') + '/tools/model-lab.html?body=new&hero=' + hero);
+await page.goto((process.env.URL || 'http://localhost:5181') + '/tools/model-lab.html?body=before&hero=' + hero);
 await page.waitForFunction(() => window.LAB, null, { timeout: 90000 });
 console.log(await page.evaluate(([CURL, LOOK]) => {
   const { THREE } = LAB, out = [], names = Object.keys(LAB.POSES).filter(n => LAB.POSES[n].hero === new URLSearchParams(location.search).get('hero'));

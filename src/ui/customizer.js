@@ -95,7 +95,7 @@ function render(){
 }
 // how much of the wardrobe is open: the line under the rows, until an option has something to say there
 function tally(){
-  if (standWaits()){ hintEl.innerHTML = '<b>One moment</b>, it is on its way'; return; }   // (the new man, on trial: showcase.js)
+  if (standWaits()){ hintEl.innerHTML = '<b>One moment</b>, it is on its way'; return; }   // (showcase.js)
   let open = 0, all = 0;
   for (const row of rowsShown(recordOf())) for (const o of row.options){ all++; if (optionOpen(recordOf(), row, o)) open++; }
   hintEl.innerHTML = open < all ? '<b>' + open + ' / ' + all + '</b> unlocked' : '<b>Everything unlocked</b>';
@@ -214,7 +214,7 @@ export function syncHeroNames(){
   for (const el of document.querySelectorAll('.cz-tabs span[data-h="trooper"], #hero-trooper .hn')) el.textContent = n;
   const fly = document.querySelector('#hero-mando [data-pack]'); if (fly) fly.textContent = packKnown() ? 'Jetpack flight, boosts and diving strikes' : 'Dives, slides and the high line';   // (and the Mando's card doesn't promise what his story keeps)
 }
-// (the new man, on trial: until a file of his for this look has come the player stays as he is: `late`)
+// (until a file of the new man's for this look has come the player stays as he is: `late`)
 let late = false;
 document.addEventListener('new-man', () => { if (late || player.lacks && isHere(wornLook(picks))) dressPlayer(); if (dressing()) tally(); });
 function dressPlayer(){
@@ -227,7 +227,7 @@ function dressPlayer(){
   if (st){ player.blade.glow.material.color.setHex(bladeColor(st)); player.blade.light.color.setHex(bladeColor(st)); }
   if (G.mode === 'play') dressHeroParts();   // mid-run (refreshWornLook): the outfit only, the kit in hand stays as it is
   else setHero(G.hero);
-  if (G.mode === 'play' && player.man) compileFor(player.man.root);   // (the new man, on trial: he has programs of his own, and the picture leaves out whatever still waits for one: engine/links.js)
+  if (G.mode === 'play' && player.man) compileFor(player.man.root);   // (the new man has programs of his own, and the picture leaves out whatever still waits for one: engine/links.js)
 }
 
 syncHeroNames();

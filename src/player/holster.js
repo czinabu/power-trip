@@ -19,17 +19,17 @@ import { answerSalute } from '../enemies/salute.js';
 import { isDual, offGrip } from '../data/forms.js';
 import { cancelSwing } from './jedi/combat.js';
 import { switchWeapon, syncWeaponMesh } from './mando/weapons.js';
-import { SABER_LIGHT, FIST } from './model/weapons.js';
+import { SABER_LIGHT, FIST, ON_BELT } from './model/weapons.js';
 import { glow } from '../engine/renderer.js';
 import { solidOn, vibroOn, unarmed } from '../game/wood.js';
 import * as THREE from 'three';
 
 /* Where each stowed weapon hangs: a rig socket (model/rig.js) and its position + rotation there. The hilts hang
-   upside down at the left hip, clipped on by the pommel, the emitter down and tipped a touch forward and out; the blasters drop barrel-down into the thigh holsters; the rifle rides the pack. */
+   at the left hip (ON_BELT); the blasters drop barrel-down into the thigh holsters; the rifle rides the pack. */
 const STOW = {
-  saber:     { socket: 'belt', pos: [0, -0.15, 0.01],   rot: [Math.PI - 0.25, 0, 0.18] },
+  saber:     { socket: 'belt', ...ON_BELT },
   solid:     { socket: 'back', pos: [0.2, 0.46, -0.2],  rot: [0, 0, -0.5] },   // a wooden saber, or a vibrosword: always its full length, so across the back
-  darksaber: { socket: 'belt', pos: [0, -0.15, 0.01],   rot: [Math.PI - 0.25, 0, 0.18] },
+  darksaber: { socket: 'belt', ...ON_BELT },
   pistolR:   { socket: 'hipR', pos: [0.02, -0.1, 0.02], rot: [Math.PI / 2, 0, 0] },
   pistolL:   { socket: 'hipL', pos: [-0.02, -0.1, 0.02], rot: [Math.PI / 2, 0, 0] },
   rifle:     { socket: 'back', pos: [-0.24, -0.42, -0.3], rot: [-Math.PI / 2, 0, -0.32, 'ZXY'] },   // slung up the pack's left side, muzzle over the shoulder
@@ -43,7 +43,7 @@ function place(mesh, key){
   const from = mesh.parent, pos = _hp.copy(mesh.position), quat = _hq.copy(mesh.quaternion);
   if (key){
     const at = STOW[key], sock = player.rig.sockets[at.socket];
-    if (mesh.parent !== sock){ sock.add(mesh); mesh.position.set(...at.pos); mesh.rotation.set(...at.rot); }
+    if (mesh.parent !== sock){ sock.add(mesh); mesh.position.set(...at.pos); mesh.rotation.set(...at.rot); if (key === 'solid' && player.man) mesh.position.z -= player.man.slung; }
   } else if (mesh.parent !== u.hand){
     u.hand.add(mesh);
     if (u.restP) mesh.position.copy(u.restP); else mesh.position.set(...FIST);   // the fist (model/weapons.js FIST)

@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE LOOSE ENDS of what the new man has tied round his neck (man.js): the two of the traveller's scarf, let down from beneath its knot behind his left shoulder, and
-// the two short ties of the shadow's veil, from the knot behind his head. (The scarf's turns and its knot are pieces of his own, tools/newman; the veil is today's
+// the two short ties of the shadow's veil, from the knot behind his head. (The scarf's turns and its knot are pieces of his own, tools/newman; the veil is the old hero's
 // hero's, head.js.) They are the game's own small cloths (../cloth.js) and fall over whatever he wears there: his shirt and its strips, a back plate, a strap, a
 // lowered hood. Under a raised hood they are tucked away: there is no room for them, and they would come through it at a run.
 //

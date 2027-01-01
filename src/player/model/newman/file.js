@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// ONE OF THE NEW MAN'S FILES (public/newman/, written by tools/newman): opened, and its arrays laid out. They lie beside the page, so only who asks for
-// him (?body=new) ever loads them, and only those he needs (files.js). gzip: 'NMAN', the header's length, the header (JSON), the arrays, each written in the header as
+// ONE OF THE NEW MAN'S FILES (bin/, written as tools/newman says): opened, and its arrays laid out. Which are needed, and where they come from: files.js.
+// gzip: 'NMAN', the header's length, the header (JSON), the arrays, each written in the header as
 // {a: [type, where, how many, step, table, by]}: with a step the numbers are that many steps, with a table they are places in it; and `by` is how it was
 // packed: the bytes in planes, each number the difference from the one `by` places before it (0: itself).
 

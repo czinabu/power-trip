@@ -36,7 +36,7 @@ function buildPlayer(){
 
   scene.add(g);
 }
-if (HIS.on) await hisFirst(playerLook());   // (the new man, on trial: what he wears is fetched first)
+if (HIS.on) await hisFirst(playerLook());   // (what the new man wears is fetched first)
 buildPlayer();
 
 /* restyle the player to new customizer picks (from the menu, between runs): swap the model under player.group for a

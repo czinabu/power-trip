@@ -18,6 +18,7 @@ const CAST_BASE = { jedi: { wear: 'field' }, mando: { helmet: 'tvisor', wear: 'f
 import { modelSlowly } from '../player/model/index.js';
 import { through } from '../engine/slowly.js';
 import { MIRROR } from '../player/model/rig.js';
+import { ON_BELT } from '../player/model/weapons.js';
 import { stepCloth, settleCloth } from '../player/model/cloth.js';
 import { blink, express, gripHands } from '../player/model/life.js';
 import { stepActing, actOff, actOn } from '../player/anim/acting.js';
@@ -77,11 +78,12 @@ function onField(name){
   const a = allies.find(a => a.def && a.def.name === name && a.state !== 'down' && !a.net);
   return a ? a.group : null;
 }
+const UPRIGHT = { pos: [0, -0.04, 0], rot: [0.25, 0, 0.18] };
 // a Jedi figure's saber: in the hand and lit, or out and on the belt. A blade is never lit on the belt (it would hang in the air)
 export function drawBlade(target, out){
   const hilt = target.saberHand, B = target.blade, h = hilt && hilt.userData.held; if (!h) return;
   if (out){ h.by.add(hilt); hilt.position.copy(h.p); hilt.quaternion.copy(h.q); }
-  else { target.rig.sockets.belt.add(hilt); hilt.position.set(0, -0.04, 0); hilt.rotation.set(0.25, 0, 0.18); }
+  else { const at = target.man ? ON_BELT : UPRIGHT; target.rig.sockets.belt.add(hilt); hilt.position.set(...at.pos); hilt.rotation.set(...at.rot); }   // (the new man's hangs as the player's own does, under his robe: newman/belt.js)
   hilt.visible = true; if (B) B.blade.visible = B.glow.visible = out;
 }
 // (heroSlowly, castSlowly: the same as generators that stop between their pieces, for somebody you walk up to: game/soon.js)
@@ -91,7 +93,7 @@ export function* heroSlowly(def, own = {}){   // (also the temple's people: worl
   // (bare: a Mandalorian with the helmet off, the face and hair from look.jedi: a foundling. player/model/index.js)
   const mando = def.as === 'mando', bare = mando && def.bare, clone = def.as === 'trooper', robed = !mando && !clone;   // (clone: one in the trooper hero's own armour, a commando's or an ARC's)
   const look = mergeLook(mergeLook(lookOf(CAST_BASE), def.look), bare ? { jedi: { headOnly: true }, mando: { bareHead: true } } : {});
-  target.group.add(yield* modelSlowly(target, look, bare ? ['jedi', 'mando'] : def.as));
+  target.group.add(yield* modelSlowly(target, look, bare ? ['jedi', 'mando'] : def.as, { own: !!def.yours }));   // (yours: the Jedi you play yourself, met as somebody else)
   for (const m of target.mandoParts) m.visible = mando;
   for (const m of target.trooperParts || []) m.visible = clone;
   for (const m of target.headBare) m.visible = robed || !!bare;

@@ -72,9 +72,9 @@ const CASES = {
     T.need(out.parried.res === 'parried' && !out.parried.t, 'a parry should cost nothing: ' + J); T.need(out.power.t > out.heavy.t && out.soresu.t < out.heavy.t && out.makashi.t < out.soresu.t, 'the forms: ' + J);
     return out;
   },
-  // its own heavies, over some minutes of its turns
+  // its own heavies, over some minutes of its turns. (A heavy on every turn that may have one, so that luck has no part in it: how often is a number in the data)
   foe: () => {
-    const { G, player } = GAME, out = {};
+    const { G, player } = GAME, out = {}, C = GAME.duel.STAGGER.foe.chance; C.djemso = C.shien = 9;
     const watch = (foes, secs) => { const n = { turns: 0, heavy: 0, tricks: 0, wind: 0, glint: 0, open: 0, parried: 0 }; let last = new Map(); T.step(secs * 60, () => {
       const e0 = foes[0]; T.face(e0); player.stam = 100; player.hp = 100; for (const e of foes){ e.breath = 1e3; e.posture = 0; const p = e.plan; if (p && p !== last.get(e)){ last.set(e, p); n.turns++; if (p.heavy){ n.heavy++; n.wind = Math.max(n.wind, e.wu); if (p.feint || p.hold || p.thrust || p.press || p.chain) n.tricks++; } }
         if (p && p.heavy && e.state === 'windup' && GAME.duelView.glintsUp().includes('heavy')) n.glint = 1;
@@ -85,7 +85,7 @@ const CASES = {
     }); return n; };
     T.empty(); out.power = watch([T.foe('djemso', 'knight')], 90); T.empty(); out.novice = watch([T.foe('djemso', 'initiate')], 40);
     T.empty(); const three = [T.foe('djemso', 'knight', -3, 4), T.foe('djemso', 'knight', 3, 4), T.foe('shien', 'knight', 0, 5)]; for (const e of three) e.heavyNext = 1e9; T.step(120); for (const e of three) e.heavyNext = 0; out.crowd = watch(three, 30);
-    const J = JSON.stringify(out); T.need(out.power.heavy >= 3 && out.power.heavy < out.power.turns * 0.7, 'heavies now and then: ' + J); T.need(!out.power.tricks, 'a heavy is an honest cut: ' + J); T.need(out.power.wind > 0.7, 'its wind-up should be long: ' + J);
+    const J = JSON.stringify(out); T.need(out.power.heavy >= 3 && out.power.heavy < out.power.turns * 0.8, 'heavies, with lighter turns between: ' + J); T.need(!out.power.tricks, 'a heavy is an honest cut: ' + J); T.need(out.power.wind > 0.7, 'its wind-up should be long: ' + J);
     T.need(out.power.glint, 'no mark on its blade: ' + J); T.need(out.power.parried >= 2 && out.power.open === out.power.parried, 'a parried heavy should leave it open: ' + J); T.need(!out.novice.heavy && !out.crowd.heavy, 'not from an initiate nor in a crowd: ' + J); return out;
   },
   cutoff: () => {

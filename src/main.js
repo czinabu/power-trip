@@ -498,7 +498,7 @@ window.GAME = { flight: { trip: tripNow, at: (id) => { arriveAt(id); ashore(true
   FOCUS, focusTier, focusDmgMul, focusRegenMul, addFocus, updateFocus, enemyDmgScale, applySwingDamage,
   hitMarker, spawnBlasterBolt, mandoWeapon, updateBolts, updateHud,
   hazardZones, updateHazardZones, hazardContains, setOverlayState, nav: { NAV, buildNav, updateNav, navSteer, navDist },
-  duel: { DUEL, BINDS, PERFECT, FOE_CUTS, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, duelRec, netProfile, netGuardHit, chainNext, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, farBladeSegment, offBladeSegment, lockPush },
+  duel: { DUEL, BINDS, PERFECT, FOE_CUTS, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, duelRec, netProfile, netGuardHit, chainNext, STAGGER, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, farBladeSegment, offBladeSegment, lockPush },
   firstBlade, stageArm, wood: { woodOn, woodWanted, setWood, woodInfo, sounds: WOOD_S },
   fallen: { RAG, list: FALLEN_NOW, clear: clearFallen, most: mostFallen, floor: p => groundAt(p.x, p.z, p.y + 0.3) },
   scars: { scarBody, severLimbs, applyCuts, placeAt, clear: clearSevered }, aura: { AURA, state: auraState, clear: clearAura, dread, awed }, rise: riseApi,
@@ -840,4 +840,5 @@ import * as LAST_FERRY_DATA from './data/last-ferry.js';
 import { FERRY } from './world/arenas/marrowmere.js';
 Object.assign(window.GAME, { lastFerry: { ...LAST_FERRY, D: LAST_FERRY_DATA, boat: FERRY } });   // THE LAST FERRY (tools/smoke/last-ferry.mjs)
 import * as AFTER_YOU from './data/after-you.js';
+import { STAGGER } from './data/heavy-stagger.js';
 Object.assign(window.GAME, { battalionGrows: { profile: profileOf, state: growsState, line: missionLine, B: BLOCK, C: CRATE, camp: CAMP, kit: kitNow, roll: rollOf, choose: chooseKit }, lamp: lampApi, lampPage: { open: () => mpOpen('the-lamp'), shelf: (h) => missionShelves(h).some(s => s.id === 'crossed' && s.groups[0].missions.some(m => m.id === 'the-lamp')), elsewhere: (h) => missionForHero(MISSIONS['the-lamp'], h) || remixable(MISSIONS['the-lamp']) }, afterYou: { state: afterYouState, D: AFTER_YOU } });   // the Jedi's chapter with the clones, for tests (tools/smoke/after-you.mjs)

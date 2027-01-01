@@ -4,6 +4,8 @@
 // your hand. Everything is in the scene's own frame: where she kneels, +z toward you, her ship behind her. Edit freely.
 
 const ILSA = 'ILSA VENN', KAST = 'GENERAL KAST', HERO = 'YOU';
+// who came to the dock with you, if you struck General Kast down at her trial: the clones who came out of Longwater
+const guard = ({ general, sexton } = {}) => general !== 'struck' ? KAST : sexton === 'lost' ? 'HINGE' : 'COMMANDER SEXTON';
 export const DOCK = {
   at: { x: 0, y: 0, z: 134.4, yaw: Math.PI },
   choice: 'ilsa',                                 // whose answer this is (data/campaign-jedi.js JEDI_CHOICES), and how each is given:
@@ -61,7 +63,7 @@ export const CROSS = {
     ship: { from: [1.3, 1.9, 4.9], to: [-0.3, 2.4, -8], fov: 48, push: 0.07 },
     go: { from: [1.1, 1.8, -0.4], to: [-0.1, 2.0, -7], fov: 46, push: 0.08 },
   },
-  beats: ({ ilsa }) => { const up = ilsa !== 'struck', her = up ? 'her' : 'low'; return [
+  beats: ({ ilsa, ...rest }) => { const up = ilsa !== 'struck', KAST = guard(rest), her = up ? 'her' : 'low'; return [
     { shot: her, act: 'call', for: 1.4 },
     ...(up ? [
       { shot: 'her', ...say(ILSA, 'That\'s him. He calls when I\'m late.', { gap: 0.7 }) },
@@ -80,7 +82,7 @@ export const CROSS = {
     up ? { shot: 'her', ...say(ILSA, 'He isn\'t. He never has to.', { gap: 1.2 }) } : { shot: 'you', ...say(HERO, 'I don\'t think he is.', { gap: 1.2 }) },
     { shot: 'two', act: 'ask', wait: 'answer', for: 0.4 },
   ]; },
-  then: ({ ilsa, tarn, sera }) => { const up = ilsa !== 'struck'; return {
+  then: ({ ilsa, tarn, sera, ...rest }) => { const up = ilsa !== 'struck', KAST = guard(rest); return {
     went: [
       { shot: 'you', ...say(HERO, 'I let go of that door once. I\'m not doing it again.', { gap: 0.8 }) },
       { shot: 'two', ...say(KAST, 'You would be going alone, Knight. I can\'t send anybody after you.') },

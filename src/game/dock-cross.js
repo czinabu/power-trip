@@ -23,7 +23,7 @@ export const crossOn = () => inHand() === ID;
 const beep = () => { for (const t of [0, 0.16]) setTimeout(() => sfx(1250, 0.07, 'square', 0.02, 1250), t * 1000); };
 
 sceneBook(ID, (_, S) => {
-  const A = DOCK.at, story = { ilsa: answer('ilsa') }, C = { ...D, beats: D.beats(story), then: D.then(story) }, ch = sceneChoice(D.choice), W = ch && twoWays(ch, D.ways), up = story.ilsa !== 'struck';
+  const A = DOCK.at, story = Object.fromEntries(['ilsa', 'tarn', 'sera', 'general', 'sexton'].map(k => [k, answer(k)])), C = { ...D, beats: D.beats(story), then: D.then(story) }, ch = sceneChoice(D.choice), W = ch && twoWays(ch, D.ways), up = story.ilsa !== 'struck';
   const at = inFrame(A, D.her[0], 0, D.her[1]).clone(), her = up ? makeFigure(ILSA, at.x, at.z, A.yaw + D.her[2], { scene: true, empty: true }) : null, mates = allies.filter(a => a.def.name === ILSA);
   let st = '', said = null, held = false; atEase(); for (const a of mates) a.group.visible = false; if (her && her.target.saberHand) her.target.saberHand.visible = false;
   const give = (key) => { said = key; st = 'said'; held = keys.f; S.branch(key); };

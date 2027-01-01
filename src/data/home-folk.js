@@ -88,6 +88,7 @@ export const PLACES = {
         // and for a Knight who went to Vexis in her place (data/knight-road.js): he is home, and it isn't all right
         { after: 'knight-chair', if: { cross: 'went' }, say: ['Tarn cut me down and carried me out. I asked him to stop twice.', 'Somebody kept it lit. I have not asked who.'] },
         { after: 'knight-chair', if: { cross: 'went', tarn: 'struck' }, say: ['Kast cut me down and had me carried out. I asked them to stop twice.', 'Somebody kept it lit. I have not asked who.'] },
+        { after: 'knight-chair', if: { cross: 'went', tarn: 'struck', general: 'struck' }, say: ['The clones cut me down and carried me out. I asked them to stop twice.', 'Somebody kept it lit. I have not asked who.'] },
         { after: 'knight-hall', if: { cross: 'went', chair: 'sat' }, gone: true, look: 'VAEL\'S LAMP',
           say: ['He is out on the road most nights. He fills it before he goes.', 'He nods to me. He has not said my name yet.'],
           news: { task: 'See Vael\'s lamp', say: 'There is a lamp in the Grand Hall, and somebody has filled it.' } },
@@ -202,6 +203,7 @@ export const PLACES = {
         { after: 'exegol', say: ['They ask me when the war is over. I tell them to ask you.', 'I sat down in one of those chairs yesterday. Do not tell Tarn.'] },
         { after: 'exegol', if: { tarn: 'struck' }, say: ['They ask me when the war is over. I tell them to ask you.', 'I sat down in one of those chairs yesterday. Not his.'] },
         { after: 'knight-chair', if: { cross: 'went' }, say: ['I let you by on that road. Nobody here has asked me about it, so they all know.', 'I said that I would have to ask about you. I am still asking.'] },
+        { after: 'knight-chair', if: { cross: 'went', general: 'struck' }, gone: true, look: 'THE GENERAL\'S CHAIR', say: ['Her men let me by on that road. Nobody here has asked them about it, so they all know.', 'They still keep her place. I do not stay long.'] },
       ] },
 
     { id: 'vexis', who: VEXIS, wing: 'trophies', at: CELL, face: [-16.4, -18.2], empty: true, r: 4.4,

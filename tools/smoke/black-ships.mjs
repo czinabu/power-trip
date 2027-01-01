@@ -51,7 +51,7 @@ const install = () => {
     need(until(() => i() === 1, 60 * 60, () => { hear(); high(-3.6, -47); }), 'Sefa never asks: ' + N().st); said(D.WORDS.lamp, 'the lamp'); need(!N().kids.some(q => q.m.visible), 'somebody is still outside');
   };
   const held = () => {
-    at(1); let k = 0; need(until(() => i() === 2, 60 * 240, () => { well(); if (N().aid === 'ask'){ high(D.HOLD.gate[0], D.HOLD.gate[1] + 0.6); f(++k % 40 < 20); } else { f(false); put(4, -40); } if (++k % 300 === 0) T.clear(); }), 'they never stop coming: ' + [N().wave, N().aid, N().gate]); f(false);
+    at(1); let k = 0, h = 0; need(until(() => i() === 2, 60 * 240, () => { well(); if (N().aid === 'ask'){ high(D.HOLD.gate[0], D.HOLD.gate[1] + 0.6); f(++h % 40 < 20); } else { f(false); put(4, -40); } if (++k % 300 === 0) T.clear(); }), 'they never stop coming: ' + [N().wave, N().aid, N().gate]); f(false);
     need(N().wave === D.HOLD.waves.length, 'waves: ' + N().wave); for (const w of D.HOLD.waves) need(heard.some(h => h.startsWith(w.call.say.slice(0, 12))), 'never called: ' + w.call.say);
   };
   // F held in the dark, and away from the light when it comes; and all nine by the end

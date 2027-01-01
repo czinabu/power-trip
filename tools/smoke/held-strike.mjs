@@ -36,6 +36,12 @@ async function words(){
     }
     if (S.cross === 'went') for (const [n, M] of road) gone(told(n === 'knight-ends' ? [M.WENT_ENDINGS, ...[M.HALL, M.STEPS].map(D => withoutTarn(D, S.tarn === 'struck', (v) => told(v, S)))] : Object.fromEntries(Object.entries(M).filter(([, v]) => typeof v === 'object')), S), n);
     if (S.cross === 'went'){ const t = JSON.stringify(CROSS.then(S).went); for (const k of dead) check(!new RegExp(k, 'i').test(t), 'the dock: a word for ' + names[k] + ', who is dead (' + name + ')'); }
+    // (General Kast struck down as well: on the Knight's road and the dock the clones have her places, and she is only spoken of as dead)
+    if (S.cross === 'went') for (const sexton of ['kept', 'lost']){
+      const K = { ...S, general: 'struck', sexton }, all = road.map(([n, M]) => told(n === 'knight-ends' ? [M.WENT_ENDINGS, ...[M.HALL, M.STEPS].map(D => withoutTarn(D, S.tarn === 'struck', (v) => told(v, K)))] : Object.fromEntries(Object.entries(M).filter(([k, v]) => typeof v === 'object' && k !== 'GUARD')), K));
+      const t = JSON.stringify([all, CROSS.beats(K), CROSS.then(K)]).replace(/whoever killed General Kast/g, '').replace(/"kast":/g, '').replace(/"shot":"kast"/g, '');
+      check(!/Kast/i.test(t), 'the Knight\'s road: General Kast is dead, and is there (' + name + '): ' + (/.{60}Kast.{30}/i.exec(t) || [''])[0]); check(t.includes(sexton === 'lost' ? 'HINGE' : 'COMMANDER SEXTON'), 'the Knight\'s road: nobody in her place (' + name + ')');
+    }
     for (const k in at){ const clear = told(JEDI_CHAPTERS[at[k]].lines.clear, S); check(speaks(clear, names[k]) === (S[k] === 'spared'), at[k] + ', its close: ' + S[k]); }
     gone(told(JEDI_ENDINGS, S), 'an ending'); gone(told(JEDI_ACTS[1], S), 'the act', dead.filter(k => k === 'tarn')); gone(told(RISE.said.citadel.up, S), 'the Citadel\'s rise');
     for (const P of PLACES.temple){

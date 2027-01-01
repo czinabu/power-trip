@@ -8,9 +8,9 @@
 // Must stay true: neither is the good one, and nobody forgives anybody. Six taught Ilsa the wait in her count. Nobody knows whose voice is in the
 // Citadel, and nobody knows if Darth Vexis is dead.
 
-import { SIX } from './knight-road.js';
+import { SIX, GUARD } from './knight-road.js';
 
-const YOU = 'YOU', VAEL = 'MASTER VAEL', ONE = 'THE FIRST BLADE', TARN = 'TARN ODO', KAST = 'GENERAL KAST', VOICE = 'A VOICE', PI = Math.PI, say = (who, line, o) => ({ who, say: line, ...o });
+const YOU = 'YOU', VAEL = 'MASTER VAEL', ONE = 'THE FIRST BLADE', TARN = 'TARN ODO', VOICE = 'A VOICE', PI = Math.PI, say = (who, line, o) => ({ who, say: line, ...o });
 export const KNIGHT_ENDS = { sat: 'knight-hall', broke: 'knight-steps' };
 
 /* THE COUNT. Its frame: on the floor before the door, +z to it. The nine are in two rows with Six, and he has stopped just inside */
@@ -35,7 +35,7 @@ export const HALL = {
     { shot: 'six', ...say(SIX, 'I taught it to her.', { gap: 1.0 }) },
     { shot: 'you', ...say(YOU, 'Nobody stopped you at the door.') },
     { shot: 'vael', ...say(VAEL, 'No. It was open.', { gap: 1.2 }) },
-    { by: 'tarn', struck: { shot: 'vael', ...say(VAEL, 'Kast cut me down, and told me that you had gone in so that I would live. I would never have asked you for it.') }, else: { shot: 'vael', ...say(VAEL, 'Tarn cut me down. He said that you had gone in so that I would live. I would never have asked you for it.') } },
+    { by: 'tarn', struck: { by: 'general', struck: { shot: 'vael', ...say(VAEL, 'The clones cut me down, and told me that you had gone in so that I would live. I would never have asked you for it.') }, else: { shot: 'vael', ...say(VAEL, 'Kast cut me down, and told me that you had gone in so that I would live. I would never have asked you for it.') } }, else: { shot: 'vael', ...say(VAEL, 'Tarn cut me down. He said that you had gone in so that I would live. I would never have asked you for it.') } },
     { shot: 'you', ...say(YOU, 'I know you wouldn\'t.') },
     { shot: 'vael', ...say(VAEL, 'Then why?', { gap: 0.9 }) },
     { shot: 'you', ...say(YOU, 'I couldn\'t let go of you.', { gap: 1.4 }) },
@@ -55,9 +55,9 @@ export const HALL = {
   ],
 };
 
-// (with Tarn struck down it is General Kast who sits on the steps, and says what he would have said; `words` is game/choices.js storyWords)
+// (with Tarn struck down it is General Kast, or the clones without her, who sits on the steps, and says what he would have said; `words` is game/choices.js storyWords)
 export const withoutTarn = (D, dead, words) => {
-  const to = (w) => dead && w === TARN ? KAST : w;
+  const who = words(GUARD), to = (w) => dead && w === TARN ? who : w;
   return { ...D, who: Object.fromEntries(Object.entries(D.who).map(([k, [w, ...at]]) => [k, [to(w), ...at]])), beats: words(D.beats).map(b => b.who ? { ...b, who: to(b.who) } : b) };
 };
 
@@ -119,7 +119,7 @@ export const WENT_ENDINGS = {
     lines: ['Vael is free, and he comes when he can, and he doesn\'t look at you. Nobody is ever left at the Citadel. Ilsa\'s count is taught there now, with the wait in it.',
             'Your blade is still blue. People come a long way to see that.', 'Something under the floor is very pleased with you. It asks after him sometimes.'] },
   'went-broke': { title: 'THE THIRD STEP', world: 'JEDHA, THE TEMPLE',
-    lines: ['There are nine beds in the east wing that weren\'t there before, and a lamp by the door that nobody will put out.', { by: 'tarn', else: 'Six sleeps in the passage. Tarn has stopped asking why.', struck: 'Six sleeps in the passage. Kast has stopped asking why.' },
+    lines: ['There are nine beds in the east wing that weren\'t there before, and a lamp by the door that nobody will put out.', { by: 'tarn', else: 'Six sleeps in the passage. Tarn has stopped asking why.', struck: { by: 'general', struck: 'Six sleeps in the passage. Nobody asks why.', else: 'Six sleeps in the passage. Kast has stopped asking why.' } },
             'Vael came down on the fourth morning and sat across from you, and neither of you said anything. He came down again on the fifth.',
             'And under the temple, the old Sith gate has not gone quiet since Exegol. You know that voice now. You never found out whose it was.'] },
 };

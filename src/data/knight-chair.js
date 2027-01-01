@@ -13,7 +13,7 @@ const YOU = 'YOU', ONE = 'THE FIRST BLADE', VOICE = 'A VOICE', say = (who, line,
 
 export const WORDS = {
   start: [say('SEFA', 'Jedi? It\'s Sefa. There\'s three quarters left.'), say(YOU, 'Good. Keep the wick down.')],
-  chains: [{ by: 'tarn', struck: say(YOU, 'They\'ve been cut. Kast came for him.'), else: say(YOU, 'They\'ve been cut. Tarn came for him.') }],
+  chains: [{ by: 'tarn', struck: { by: 'general', struck: say(YOU, 'They\'ve been cut. The clones came for him.'), else: say(YOU, 'They\'ve been cut. Kast came for him.') }, else: say(YOU, 'They\'ve been cut. Tarn came for him.') }],
   hush: [say(VOICE, 'They came all this way, and took him home, and left you here. Sit down.'), say(YOU, 'Who\'s there?')],
   oil: [say(SIX, 'It\'s half. Toma says to tell you it\'s half.')],
 };

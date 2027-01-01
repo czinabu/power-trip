@@ -10,6 +10,8 @@
 // a night. The blade is blue and stays so. They wouldn't let go of somebody, for the second time. Nobody says he or she of the Knight or of Six.
 
 export const SIX = 'SIX';
+// who speaks for the Order out there: General Kast, or, for a Knight who struck her down at her trial, the clones who came out of Longwater
+export const CLONE = { by: 'sexton', lost: 'HINGE', else: 'COMMANDER SEXTON' }, GUARD = { by: 'general', struck: CLONE, else: 'GENERAL KAST' };
 export const SIX_FIGHTS = { name: SIX, role: 'jedi', hero: 'jedi', cast: SIX, stance: 'juyo', blade: 0xff2a3c, model: 'acolyte', color: 0x17161b, eye: 0xff2a3c, cloth: 0x171518 };
 
 const lay = (a, b) => a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)
@@ -48,7 +50,7 @@ export const KNIGHT_CHAPTERS = [
   { id: 'knight-hall', act: 2, when: { chair: 'sat' }, kind: 'mission', mission: 'knight-hall', world: 'THE CITADEL, EXEGOL',
     title: 'ONE, TWO, WAIT', voice: 'THE FIRST BLADE', brief: ['Nobody is left outside now. The door is open in the daytime and at night, and there is oil for the lamp.', 'Six has the nine out on the floor in the mornings. They are learning to count.'], lines: { chapter: [], clear: [] } },
   { id: 'knight-steps', act: 2, when: { chair: 'broke' }, kind: 'mission', mission: 'knight-steps', world: 'JEDHA, THE TEMPLE STEPS',
-    title: 'THE THIRD STEP', voice: 'GENERAL KAST', brief: ['You were back before the oil went. Nobody knew where to go after that, and then Sefa asked you where you used to live.', { by: 'tarn', else: 'Tarn Odo has been sitting on those steps every night since Exegol. He hasn\'t told anybody what for.', struck: 'General Kast has been sitting on those steps every night since Exegol, where Tarn Odo used to.' }], lines: { chapter: [], clear: [] } },
+    title: 'THE THIRD STEP', voice: GUARD, brief: ['You were back before the oil went. Nobody knew where to go after that, and then Sefa asked you where you used to live.', { by: 'tarn', else: 'Tarn Odo has been sitting on those steps every night since Exegol. He hasn\'t told anybody what for.', struck: { by: 'general', struck: 'Somebody has to sit on those steps at night, where Tarn Odo used to. The clones have been taking it in turns.', else: 'General Kast has been sitting on those steps every night since Exegol, where Tarn Odo used to.' } }], lines: { chapter: [], clear: [] } },
 ];
 
 /* WHAT IT TEACHES, AND WHEN: which of these stands for each of the Jedi's chapters it replaces (data/store.js names those) */

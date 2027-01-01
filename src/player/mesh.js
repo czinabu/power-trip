@@ -6,6 +6,7 @@ import { CFG } from '../data/config.js';
 import { scene } from '../engine/renderer.js';
 import { player } from '../state.js';
 import { buildHeroModel } from './model/index.js';
+import { HIS, hisFirst } from './model/newman/files.js';
 import { SAMPLE_LOOKS, mergeLook } from './model/appearance.js';
 import { lookFromPicks, wornPicks } from '../data/customize.js';
 import { packPicks, standPicks } from '../game/pack.js';
@@ -35,6 +36,7 @@ function buildPlayer(){
 
   scene.add(g);
 }
+if (HIS.on) await hisFirst(playerLook());   // (the new man, on trial: what he wears is fetched first)
 buildPlayer();
 
 /* restyle the player to new customizer picks (from the menu, between runs): swap the model under player.group for a

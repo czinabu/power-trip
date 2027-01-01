@@ -51,7 +51,7 @@ export function buildSithArena(L){
       named.tiers.push({ k, h, d, ns, sz, parts: since(n0) });
       // the cult, standing on the tiers
       for (let a = -H + 2; a < H - 2; a += 3.4 + R()*2.4){
-        if (R() < 0.45 || (side === 'n' && Math.abs(a) < 11) || L.night) continue;   // (night: nobody is watching, and nothing is loose on the floor. world/arenas/recuts/citadel-night.js)
+        if (R() < 0.45 || (side === 'n' && Math.abs(a) < 11) || (L.night && !L.watched)) continue;   // (night: nobody is watching, unless it is `watched`, and nothing is loose on the floor. world/arenas/recuts/citadel-night.js)
         const c0 = count();
         put(new THREE.ConeGeometry(0.42, 1.9, 7), robe, a, h + 0.95, d);
         put(new THREE.SphereGeometry(0.2, 7, 6), robe, a, h + 1.95, d);

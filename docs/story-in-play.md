@@ -606,4 +606,20 @@ The road behind the Citadel, with One's people in the ditch on one side and Gene
 
 The soldiers are `fx/crowd.js`, and nobody in the ditches can be hurt. There is no choice in it. What later chapters must agree with: Kast let them by and was asked to write it down; One could have given the word and didn't; the nine (with Tove and the clerk) are aboard on the old field with the lamp in the window; nobody there knows if Vexis is dead; One means to sit in the chair and send for the nine; Six said "before the oil goes".
 
-Test: `npm run smoke:middle-road`, which also checks the last page there is; the next chapter's test takes that over.
+Test: `npm run smoke:middle-road`.
+
+### Chapter 16: The Empty Chair (`wall: back`, the last)
+
+The floor of the Citadel in the morning, with nobody in the chair and something under it that talks (`data/empty-chair.js`, `game/empty-chair.js`, `world/arenas/recuts/empty-chair.js`). What it says is kind, and it says it to anybody.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| Nobody there | Vael's chains, cut, and the floor in front of the chair | `CHAIRHALL_KIND` |
+| They can hear it | ten of the Citadel's people walk to it in their sleep, from three sides: F next to one wakes them. One who gets there kneels, and rings go out over the whole floor until you pull them off it | `WAKE`, `RING`, `CHAIRWAKE_KIND`, `game/chair-rings.js`, `chairmeet` |
+| The duel | worn down, One turns and goes for the chair. Be in the way, or One sits: jump the rings, go up the steps and One is off it, wide open. Left there, One gets up better | `game/twists/chair.js` |
+
+Choice `chair`, asked after the duel and played out to the end at once (`chairask`): **sat** (HOLD ON, F held) puts Six in the chair, everybody on one knee, and somebody is sent for the nine; **broke** (LET GO) cuts it in two, people leave one at a time, and One puts the mask down on the step.
+
+Must stay true: nobody finds out whose voice it is (that is Act IV's) or what became of Vexis (the Jedi's story says); Vexis never listened to it and slept on the steps sooner than sit; there were two at the river, One and Two, and he had two hands and the lamp was in one of them; One is alive in both; neither answer is called the good one.
+
+Test: `npm run smoke:empty-chair`, which also checks the last page there is.

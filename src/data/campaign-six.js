@@ -109,6 +109,11 @@ export const SIX_CHAPTERS = [
     brief: ['The Jedi are on the front stairs, and he has gone down to them. You are to take all nine out by the back.', 'It is one road. Everybody who has ever wanted these children has an army on one side of it or the other.'],
     talk: { lines: [['WEN', 'He knocked. Did you hear him? He\'s never done that.'], [YOU, 'I heard.'], ['WEN', 'What did he want?'], [YOU, 'He wanted to be let in.']] },
     lines: { chapter: [], clear: [] } },
+  { id: 'empty-chair', act: 2, when: { wall: 'back' }, kind: 'mission', mission: 'empty-chair', world: 'THE CITADEL, EXEGOL',
+    title: 'THE EMPTY CHAIR',
+    brief: ['The storm has stopped, and there is morning over the Citadel. Nobody here has seen one before.', 'One is somewhere inside, on the way to the chair. You told Harl that it would be no nights at all.'],
+    talk: { lines: [['SEFA', 'If I turn it right down, it lasts longer. But then you can\'t see it from up there.'], [YOU, 'Leave it up.'], ['SEFA', 'Then you\'ll have to be quick.'], [YOU, 'I know.']] },
+    lines: { chapter: [], clear: [] } },
 ];
 
 /* WHAT YOU ARE ASKED (game/choices.js). On the meter these read HOLD ON and LET GO, and neither is called good */
@@ -128,6 +133,9 @@ export const SIX_CHOICES = [
   { id: 'wall', after: 'thirtieth-night', default: 'back', title: 'THE WALL', stake: 'Twenty-seven marks. He stood out here from the third night, and he let you think that nobody was coming.',
     options: [ { key: 'back', label: 'GO BACK', line: 'Nine children are asleep in his house. You stay for them.' },
                { key: 'away', label: 'WALK AWAY', line: 'Not one more night in his house. The nine wake up without you.' } ] },
+  { id: 'chair', after: 'empty-chair', default: 'broke', title: 'THE CHAIR', stake: 'Sixty people in the Citadel, nine on a field, and something under the chair that would like to talk to one of you.',
+    options: [ { key: 'sat', label: 'SIT IN IT', line: 'They stay together, and nobody dares to touch them. It has somebody to talk to.' },
+               { key: 'broke', label: 'BREAK IT', line: 'Nobody ever sits over them again. They scatter, and some of them won\'t get far.' } ] },
 ];
 
 /* WHAT IT TEACHES, AND WHEN: the Jedi's climb (data/store.js, data/force-level.js, data/forms.js) names the Jedi's chapters. Here is

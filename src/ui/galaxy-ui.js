@@ -231,6 +231,7 @@ export function helmPanel(ctx){
   }
   // FLY HER YOURSELF: out of the cabin and into open space, with the course to line up (flight/flight.js)
   const fi = ctx.guest || ctx.flying ? -1 : add(ctx.B('FLY THE SHIP', course ? 'Line up with ' + course.name + ' and make the jump' : 'Take her out over ' + at.name, () => ctx.takeOff()));
+  const di = fi < 0 ? -1 : add(ctx.B('DOGFIGHT', 'Fight off an Imperial patrol over ' + nice(at.name), () => ctx.dogfight()));
   const mi = add(ctx.B('THE GALAXY MAP', course ? 'Plot a different course' : 'Plot a course to another world', () => ctx.openMap()));
   const v0 = list.length;
   for (const b of voy) add(b);
@@ -239,7 +240,7 @@ export function helmPanel(ctx){
   const html = '<div class="hb-box gx-box hl-box hero-' + G.hero + '">' +
     headHTML(ctx.flying ? 'LAND ON ' + esc(at.name) : esc(helmName(hubId)), ctx.guest ? 'The host flies the ship.' : '') + route +
     '<div class="hl-body">' +
-      '<div class="gx-side">' + worldCard(T, [storyTag(T)]) + warCard(T) + '<div class="hb-list gx-list">' + listHtml + '</div><div class="hb-list">' + (fi < 0 ? '' : optHTML(list[fi], fi, { ic: 'ship', cls: 'hl-fly' })) + optHTML(list[mi], mi, { ic: 'map' }) + '</div></div>' +
+      '<div class="gx-side">' + worldCard(T, [storyTag(T)]) + warCard(T) + '<div class="hb-list gx-list">' + listHtml + '</div><div class="hb-list">' + (fi < 0 ? '' : optHTML(list[fi], fi, { ic: 'ship', cls: 'hl-fly' }) + optHTML(list[di], di, { ic: 'target' })) + optHTML(list[mi], mi, { ic: 'map' }) + '</div></div>' +
       '<div class="gx-side"><h4>Anywhere</h4><div class="hb-list gx-voy">' + voy.map((b, k) => optHTML(b, v0 + k, { main: !ctx.guest && k === 0, cls: b.story ? 'hl-story' : '', ic: b.story ? 'saga' : undefined })).join('') + '</div></div>' +
     '</div>' +
     footHTML() + '</div>';

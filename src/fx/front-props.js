@@ -13,6 +13,7 @@ import { patchNav } from '../enemies/nav.js';
 import { sparks } from './ink.js';
 import { S } from '../audio/sfx.js';
 import { V3, clamp } from '../utils.js';
+import { paper } from '../engine/paper.js';
 
 /* geometry pieces, placed and merged into one: [geometry, x, y, z, rx, ry, rz] */
 const _e = new THREE.Euler(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1);
@@ -164,8 +165,7 @@ const flagTex = new Map(), FLAG_T = { value: 0 };
 function flagMap(color, mark, key){
   const id = key === 'door' ? key + color + ':' + mark : key;
   if (flagTex.has(id)) return flagTex.get(id);
-  const c = document.createElement('canvas'); c.width = 192; c.height = 120;
-  const g = c.getContext('2d'), hex = (n) => '#' + n.toString(16).padStart(6, '0');
+  const g = paper(192, 120), hex = (n) => '#' + n.toString(16).padStart(6, '0');
   g.fillStyle = '#07060a'; g.fillRect(0, 0, 192, 120);
   g.fillStyle = hex(color); g.fillRect(6, 6, 180, 108);
   g.fillStyle = hex(mark); g.fillRect(6, 6, 26, 108);
@@ -179,7 +179,7 @@ function flagMap(color, mark, key){
   } else {                // the legion's: three chevrons over one another
     for (let i = 0; i < 3; i++){ const y = 34 + i * 24; g.beginPath(); g.moveTo(76, y); g.lineTo(110, y - 16); g.lineTo(144, y); g.lineTo(144, y + 12); g.lineTo(110, y - 4); g.lineTo(76, y + 12); g.closePath(); g.stroke(); g.fill(); }
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const t = new THREE.CanvasTexture(g.canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   flagTex.set(id, t);
   return t;
 }

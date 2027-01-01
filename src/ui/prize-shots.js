@@ -128,14 +128,14 @@ export function together(hero, list, views = VIEWS[hero]){
   return out;
 }
 // the pictures of these prizes ([{ row, id }]) as they'd look on this hero now, and one of the `looks` all worn at once
-// → Map('row:id' or 'looks' → image URL). `size`: px, square. `views`: for tools
-export function prizeShots(hero, items, looks = [], { size = SIZE, views = VIEWS[hero] || {} } = {}){
+// → Map('row:id' or 'looks' → image URL). `size`: px, square. `room`: how much wider than the tile's view. `views`: for tools
+export function prizeShots(hero, items, looks = [], { size = SIZE, views = VIEWS[hero] || {}, room = 1 } = {}){
   const out = new Map(), worn = wornPicks(loadPicks());
   // (on over what is worn, earned yet or not: the closest prize is shown too)
   const wear = (list, parts) => { const look = lookOf(standPicks({ ...worn, [hero]: { ...worn[hero], ...Object.fromEntries(list.map(x => [x.row, x.id])) } }));
     return parts ? { ...look, [hero]: { ...look[hero], parts: { ...(look[hero] || {}).parts, ...parts } } } : look; };
   const take = (list, opts, cams = list.map(x => viewOf(views, x)), keys = list.map(x => x.row + ':' + x.id)) => {
-    const shots = photograph({ hero, paper: paperOf(hero), size, views: cams, ...opts });
+    const shots = photograph({ hero, paper: paperOf(hero), size, views: room === 1 ? cams : cams.map(v => ({ ...v, tall: v.tall * room })), ...opts });
     keys.forEach((k, i) => { if (!empty(shots[i])) out.set(k, shots[i].toDataURL('image/png')); });
   };
   const seen = items.filter(x => views[x.row]);

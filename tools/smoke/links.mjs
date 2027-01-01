@@ -4,6 +4,7 @@
 // be left out until its program is ready and then be drawn, with nobody held up; and when it comes back later its program must still be there.
 // And every body's bone numbers go to the card in the form Windows takes as it is (engine/bone-numbers.js), or each program is built twice there.
 // And the game's three big records have every field from the start (tools/whole-state.mjs), or the browser throws quick code away in mid-fight.
+// And whoever is made while you play goes to the card a little each frame (engine/send.js), never all in one, with nobody held up for that either.
 //   npm run build && npm run smoke:links
 import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -21,13 +22,14 @@ try {
     for (const [k, v] of Object.entries({ jpt_quality: 'low', sw_fullscreen: '0', sw_asktrain: '1', sw_camp_jedi: '1' })) localStorage.setItem(k, v);
     Element.prototype.requestPointerLock = () => Promise.reject(new DOMException('smoke test', 'NotSupportedError'));
     // the driver. It is quick until `slow` is set, so that the load takes no longer than it does
-    const P = WebGL2RenderingContext.prototype, own = {}, D = window.__driver = { slow: 0, all: [], held: [] }, of = new WeakMap(); let now = null;
+    const P = WebGL2RenderingContext.prototype, own = {}, D = window.__driver = { slow: 0, all: [], held: [], given: 0 }, of = new WeakMap(); let now = null;
     const early = p => of.has(p) && performance.now() < of.get(p).ready, swap = (k, f) => { own[k] = P[k]; P[k] = f; };
     swap('getExtension', function(n){ return n === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: 0x91B1 } : own.getExtension.call(this, n); });
     swap('linkProgram', function(p){ const e = { ready: performance.now() + D.slow, drawn: 0 }; of.set(p, e); D.all.push(e); return own.linkProgram.call(this, p); });
     swap('getProgramParameter', function(p, k){ if (k === 0x91B1) return !early(p); if (early(p)) D.held.push('getProgramParameter'); return own.getProgramParameter.call(this, p, k); });
     for (const k of ['useProgram', 'getActiveUniform', 'getUniformLocation', 'getAttribLocation', 'getActiveAttrib']) swap(k, function(p, ...a){ if (p && early(p)) D.held.push(k); if (k === 'useProgram') now = of.get(p); return own[k].call(this, p, ...a); });
     for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) swap(k, function(...a){ if (now && !now.drawn) now.drawn = performance.now(); return own[k].apply(this, a); });
+    swap('bufferData', function(to, a, ...r){ if (a && a.byteLength) D.given += a.byteLength; return own.bufferData.call(this, to, a, ...r); });
     // (whole numbers for a program that asks for decimals: Windows builds such a program again at its first draw, whatever it said about being ready)
     D.whole = new Set(); swap('vertexAttribPointer', function(l, n, type, norm, ...a){ if (!norm && type !== this.FLOAT && type !== this.HALF_FLOAT) D.whole.add(type); return own.vertexAttribPointer.call(this, l, n, type, norm, ...a); });
   });
@@ -66,6 +68,18 @@ try {
   await page.evaluate(() => { const e = GAME.enemies[0]; GAME.hurtPlayer(5, e ? e.group.position : null); }); await page.waitForTimeout(3000);
   const more = await page.evaluate(() => Object.entries(__had).flatMap(([n, s]) => Object.keys(GAME[n]).filter(k => !s.has(k)).map(k => n + '.' + k)));
   must(more.length < 4, 'and play adds none' + (more.length ? ` but ${more.join(', ')}: name what only ever gets written through another name for the record in src/state.js` : ''));
+  // engine/send.js: the streets of Jedha are up, and the hero comes within sight of two people there
+  const met = await page.evaluate(async (SLOW) => {
+    const D = __driver, Z = GAME.zone, nap = ms => new Promise(r => setTimeout(r, ms)); let built = -1, on = true, most = 0, all = 0, made = false;
+    await GAME.loadInto(() => Z.startZone('jedha')); GAME.G.mode = 'play'; GAME.G.paused = false;
+    for (let i = 0; i < 60 && built !== Z.zoneStreamInfo().built; i++){ built = Z.zoneStreamInfo().built; await nap(1500); }
+    D.slow = SLOW; D.held.length = D.given = 0;
+    const each = () => { most = Math.max(most, D.given); all += D.given; D.given = 0; if (on) requestAnimationFrame(each); }; requestAnimationFrame(each);
+    GAME.player.group.position.set(-30, 0.6, 84); for (let i = 0; i < 2400; i++){ const n = Z.makingSoon(); if (n) made = true; else if (made) break; await nap(25); }
+    await nap(500); on = false; D.slow = 0; return { made, most: +(most / 1e6).toFixed(1), all: +(all / 1e6).toFixed(1), held: D.held.slice(0, 4) };
+  }, SLOW);
+  must(met.made && met.all > 8 && met.most < 3, `two people come into sight in Jedha: ${met.all} MB for the card, ${met.most} at most in a frame`);
+  must(!met.held.length, '  with nobody held up' + met.held);
   if (errors.length) throw new Error('page errors: ' + errors.join(' / '));
   ok = true;
 } catch (e){ console.log('FAIL links\n' + (e.stack || e)); }

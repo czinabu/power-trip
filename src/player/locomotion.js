@@ -3,8 +3,9 @@
 
 import { CFG } from '../data/config.js';
 import { sfx, S } from '../audio/sfx.js';
-import { V3, rand, clamp, TMP } from '../utils.js';
+import { V3, clamp, TMP } from '../utils.js';
 import { burst } from '../fx/particles.js';
+import { downFx, dragFx } from '../fx/dash-fx.js';
 import { shared, G, keys, player, isGunner, isTrooper, hasPack } from '../state.js';
 import { TROOPER } from '../data/trooper.js';
 import { updateCover, heroSuppSlow } from './trooper/cover.js';
@@ -138,9 +139,8 @@ export function updateMovement(dt, pp, st, f, r){
     }
     player.moveVel.multiplyScalar(Math.max(0, 1 - dt * (isTrooper() ? TROOPER.slide.drag : isGunner() ? SL.drag : MOVE.forceSlideDrag)));
     pp.addScaledVector(player.moveVel, dt);
-    // dust thrown up off the floor by the hip and the lead heel, thinning as the skid slows
-    const ssp = Math.hypot(player.moveVel.x, player.moveVel.z);
-    if (Math.random() < dt * ssp * 2.2) burst(V3(pp.x + rand(-0.25, 0.25), 0.08, pp.z + rand(-0.25, 0.25)), isGunner() ? 0x9a9288 : 0xa89a86, 1, 1.6, 0.5, 0.7);
+    // dust drawn off the floor under the hip and the lead heel, thinning as the skid slows
+    dragFx(player._slideFx || (player._slideFx = { slid: 0 }), dt, pp, player.moveVel.x, player.moveVel.z);
     updateForceSlide(pp);
   } else {
     // GROUND (or Jedi): steer toward the input direction at the stance's acceleration. Speed BUILDS, and planting to
@@ -197,6 +197,7 @@ export function updateMovement(dt, pp, st, f, r){
   const tumbling = player.dodgeKind === 'combatroll' && player.flip && player.flip.kind === 'roll';   // the trooper's (trooper/roll.js)
   const velDrag = tumbling ? TROOPER.roll.drag : skid ? MANDO_MOBILITY.dive.skidDrag : rolling ? MOBILITY.step.drag : diving ? MANDO_MOBILITY.dive.airDrag : (player.flip || player.dashT > 0) ? 2.6 : (!player.grounded && !isGunner()) ? 1.2 : 9;   // airborne impulses (wall kicks, leaps) carry
   player.vel.multiplyScalar(Math.max(0, 1 - dt*velDrag));
+  if (player.grounded && (skid || tumbling || player.dodgeKind === 'boost' && player.dashT > 0)) dragFx(player._slideFx || (player._slideFx = { slid: 0 }), dt, pp, player.vel.x + player.moveVel.x, player.vel.z + player.moveVel.z);   // the floor's dust under a plate, a shoulder or the jets (fx/dash-fx.js)
   if (player.kickT > 0){ player.kickT -= dt; if (player.kickT <= 0) player.kickReply = false; }   // JEDI melee recovery (hero-agnostic so it always winds down)
   return moving;
 }
@@ -287,7 +288,7 @@ function fallAndLand(dt, pp){
       // a dive, a long fall (well past a normal jump) — lands with weight: a camera DIP that springs back, and a quake. So the flight loop finally has impact without jarring the view on every little jump.
       const dustAmt = clamp((impact - 5) / 18, 0, 1);
       const lp = pp.clone().setY(support + 0.15);
-      if (!player.leap) burst(lp, 0xb9c2cc, Math.round(4 + dustAmt*16), 4 + dustAmt*8, 2, 0.85);   // (off a Force leap the floor's own dust: fx/leap-fx.js touchFx)
+      if (!player.leap && !(player.flip && player.flip.evade)) downFx(lp.setY(support), dustAmt, player.moveVel);   // the floor's own dust (off a Force leap fx/leap-fx.js touchFx has it, and out of a flip each boot its own: fx/dash-fx.js)
       if (isGunner()) burst(lp, 0x9ad8ff, Math.round(2 + dustAmt*5), 3 + dustAmt*4, -2, 0.7);   // jetpack exhaust wash
       S.land(player.leap ? Math.max(dustAmt, 0.35) : dustAmt);   // a low thud, deeper the harder you land (off a Force leap, always one you hear)
       if (impact > 13){

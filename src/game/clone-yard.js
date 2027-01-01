@@ -28,6 +28,7 @@ import { rollOf, reached, kitChosen, chooseKit, inKit, kitFlag, kitKey } from '.
 import { makeFigure, stepFigure, dropFigure } from './cast.js';
 import { EXTRAS } from './zone-quests.js';
 import { comms, commsSpeaker } from './story.js';
+import { paper } from '../engine/paper.js';
 
 const ZONE = 'tython', FINE = [0.036, 0.028];   // (you walk in among them: finer than a front's far men, fx/crowd.js CELL)
 const Y = { on: false, root: null, level: null, R: null, people: [], rows: [], fire: null, flag: null, pots: [], t: 0, met: false, key: '' };
@@ -68,11 +69,11 @@ function pot([x, z], i){
 let painted = null;   // (kept from one visit to the next, until there is another name)
 function namesOn(L, cols, rows){
   const key = L.join(); if (painted && painted.key === key) return painted.m; if (painted) painted.m.map.dispose();
-  const c = document.createElement('canvas'); c.width = 512; c.height = 768; const k = c.getContext('2d'); k.fillStyle = '#a98a5c'; k.fillRect(0, 0, 512, 768);
+  const k = paper(512, 768); k.fillStyle = '#a98a5c'; k.fillRect(0, 0, 512, 768);
   for (let i = 0; i < 5; i++){ k.fillStyle = i % 2 ? '#a18255' : '#b19263'; k.fillRect(i * 102.4, 0, 102.4, 768); k.fillStyle = '#6e5238'; k.fillRect(i * 102.4 - 1.5, 0, 3, 768); }
   const size = Math.min(cols > 1 ? 46 : 74, 690 / rows / 1.12); k.font = '700 ' + size + 'px Rajdhani, "Segoe UI", sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle';
   L.forEach((n, i) => { const col = Math.floor(i / rows), row = i % rows; k.save(); k.translate(cols > 1 ? 134 + col * 244 : 256, 52 + size * 0.55 + row * size * 1.12); k.rotate(Math.sin(i * 5.3) * 0.022); k.fillStyle = '#f4efe2'; k.fillText(n, 0, 0, cols > 1 ? 226 : 440); k.restore(); });
-  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  const map = new THREE.CanvasTexture(k.canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   const m = painted ? painted.m : new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: toon(0xffffff).gradientMap }); m.map = map; painted = { key, m }; return m;
 }
 // THE WALL: a door in its frame, standing by itself, and the names painted down it

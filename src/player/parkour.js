@@ -8,6 +8,7 @@ import { CFG } from '../data/config.js';
 import { S } from '../audio/sfx.js';
 import { V3, clamp } from '../utils.js';
 import { burst } from '../fx/particles.js';
+import { throwFx } from '../fx/dash-fx.js';
 import { floater } from '../fx/floaters.js';
 import { shared, G, solids, keys, player, enemies, isGunner, isTrooper } from '../state.js';
 import { TROOPER } from '../data/trooper.js';
@@ -221,7 +222,7 @@ export function trySlide(){
   // the Mando's goes in feet first, like sliding into base, facing the way he skids (anim/agility.js mandoBody)
   else player.flip = { kind: 'slide', t: 0, dur: SL.time, face: Math.atan2(player.moveVel.x, player.moveVel.z) };
   const pp = playerPos();
-  burst(V3(pp.x, 0.15, pp.z), jedi ? 0x88ddff : 0x9a9288, jedi ? 12 : 8, 4, 1, 0.9);
+  throwFx(pp, player.moveVel.x / Math.max(1, Math.hypot(player.moveVel.x, player.moveVel.z)), player.moveVel.z / Math.max(1, Math.hypot(player.moveVel.x, player.moveVel.z)));
   S.dash();
 }
 // Every frame of a Force slide: anything standing just ahead of the hips is knocked off its feet, once per slide

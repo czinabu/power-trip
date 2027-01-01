@@ -203,12 +203,12 @@ export function renderProgress(){
     const frac = nx ? Math.min(1, (masteryUses(m.id) - prev) / Math.max(1, nx.need - prev)) : 1;
     const line = !nx ? 'Fully mastered' : !nx.open ? 'Rank ' + RANK_NUM[r + 1] + ' opens later in the run'
       : 'Rank ' + RANK_NUM[r + 1] + ': ' + m.ranks[r].ds + ' · ' + Math.max(0, nx.need - masteryUses(m.id)) + ' more uses';
-    // a slim chip: name, rank, a thin bar; what the next rank does is on hover
+    // a slim chip: name, rank, a thin bar; what the next rank does is on hover, or under it where there is room (styles/heroes/profile.css .pf-split2)
     const row = document.createElement('div');
     row.className = 'mchip' + (nx ? '' : ' max');
     row.title = line;
     row.innerHTML = '<span class="mi">' + icon(m.ico) + '</span><b>' + m.nm + '</b><span class="rk">' + (r ? RANK_NUM[r] : '') + '</span>' +
-      '<div class="mbar"><i style="width:' + Math.round(frac * 100) + '%"></i></div>';
+      '<div class="mbar"><i style="width:' + Math.round(frac * 100) + '%"></i></div><p class="mnext">' + line + '</p>';
     mast.appendChild(row);
   }
   hide('mastsec', !mast.children.length);

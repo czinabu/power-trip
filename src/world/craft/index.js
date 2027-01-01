@@ -4,13 +4,14 @@
 
 import * as THREE from 'three';
 import { farHaze, inkHull, toonUnique } from '../ink.js';
-import { tie, xwing } from './fighters.js';
+import { tie, interceptor, xwing } from './fighters.js';
 import { gunship, dropship, freighter, lighter } from './transports.js';
 import { racer, cab, hauler, PAINT } from './traffic.js';
 
 // each kind: how it's built, the glow of its burners, and its paint from the two colours a world gives it (data/worlds.js)
 const KINDS = {
   tie:       { make: tie, glow: 0xff6a4a, paint: (a = 0x7c838c, b = 0x23262e) => ({ hull: a, trim: lift(a, 1.25), dark: lift(a, 0.55), panel: b, rib: lift(b, 1.7), glass: 0x14181e }) },
+  interceptor: { make: interceptor, glow: 0xff6a4a, paint: (a = 0x7c838c, b = 0x23262e) => ({ hull: a, trim: lift(a, 1.25), dark: lift(a, 0.55), panel: b, rib: lift(b, 1.7), glass: 0x14181e }) },
   xwing:     { make: xwing, glow: 0xff7a5a, paint: (a = 0xd0ccc4, b = 0xb0402a) => ({ hull: a, trim: lift(a, 0.8), dark: lift(a, 0.42), mark: b, droid: 0x4a7ab8, glass: 0x1c2834, deep: 0x1a1c20 }) },
   gunship:   { make: gunship, glow: 0x9ad8ff, paint: (a = 0xd6d2c8, b = 0x9a3a2a) => ({ hull: a, trim: lift(a, 0.8), dark: 0x4a4e56, mark: b, glass: 0x24343c, deep: 0x1c1e24, lamp: 0xffc878, crew: 0xe8e8e4 }) },
   dropship:  { make: dropship, glow: 0x9ad8ff, paint: (a = 0x9ca0a8, b = 0x5c6068) => ({ hull: a, trim: lift(a, 0.8), dark: b, mark: lift(b, 0.7), glass: 0x1c2630, deep: 0x1c1e24, lamp: 0xffd8a0 }) },

@@ -45,6 +45,7 @@ export const SKILLS = [
     // store gate even existed), so a player could lock in the free "heal per kill" path before the paid heal
     // ability was ever a real alternative. Both are now a genuine either/or choice from the same wave onward.
     avail:()=>!G.unlocked.mend && !G.unlocked.drain && storeStageOpen(JEDI_STORE.find(n=>n.id==='mend')),
+    shut:()=>!!(G.unlocked.mend || G.unlocked.drain), waits:'Opens when your healing power does: you take one or the other',   // (shut: closed for this run, and crossed out on the tree; waits: why it can't be taken yet, ui/profile-ui.js nodeOf)
     fl:'Their fall becomes your second wind.', apply(){ player.up.lifesteal += 7; } },
   { id:'bulw',  ico:'⛨', nm:'BULWARK',       tier:2, max:2, ds:'Block costs −35% stamina · +15 max vit',
     fl:'The mountain does not tire.', apply(){ player.up.blockStam *= 0.65; player.up.hpMax += 15; player.hp = Math.min(player.hp + 15, maxHp()); } },
@@ -71,7 +72,7 @@ export const MANDO_SKILLS = [
   { id:'trigger', ico:'⁌', nm:'MODIFIED TRIGGERS',tier:1, max:3, ds:'+15% blaster damage',
     fl:'A hunter is only as sharp as the iron they carry.', apply(){ player.up.dmg *= 1.15; } },
   { id:'thrust',  ico:'⏶', nm:'TUNED THRUSTERS', tier:1, max:3, ds:'Jetpack burns −16% fuel',
-    needsPack:true, avail:()=>ownsPack(), availTag:'NO PACK YET',   // (only once there's a jetpack to tune: the Armorer forges it at the close of Act I. needsPack: not on the tree at all before he has ever had one, game/not-yet.js)
+    needsPack:true, avail:()=>ownsPack(), availTag:'NO PACK YET', waits:'Opens once you have a jetpack',   // (only once there's a jetpack to tune: the Armorer forges it at the close of Act I. needsPack: not on the tree at all before he has ever had one, game/not-yet.js)
     fl:'The sky is just another place to stand.', apply(){ player.up.fuelEff = (player.up.fuelEff || 1) * 0.84; } },
   { id:'fleet',   ico:'➤', nm:'GUNSLINGER',      tier:1, max:3, ds:'+10% fire rate · +6% move speed',
     fl:'Draw fast. Draw first.', apply(){ player.up.fireRate = (player.up.fireRate || 1) * 1.1; player.up.move *= 1.06; } },
@@ -85,7 +86,7 @@ export const MANDO_SKILLS = [
   { id:'ord',     ico:'✸', nm:'ORDNANCE EXPERT',  tier:2, max:2, ds:'+45% rocket, detonator &amp; bird damage · bigger blasts',
     // only on offer once you carry real ordnance: the wrist rocket alone deals 14 damage, so taking this before
     // the birds / detonator / missile arrive was a wasted point
-    avail:()=>!!(G.unlocked.birds || G.unlocked.deto || G.unlocked.jetmissile),
+    avail:()=>!!(G.unlocked.birds || G.unlocked.deto || G.unlocked.jetmissile), waits:'Opens once you carry heavier explosives',
     fl:'If one charge is good, six are better.', apply(){ player.up.rocketDmg = (player.up.rocketDmg || 1) * 1.45; player.up.rocketR = (player.up.rocketR || 1) * 1.2; } },
   { id:'incend',  ico:'✦', nm:'INCENDIARY FUEL',  tier:2, max:2, ds:'Flamethrower +45% damage &amp; reach',
     fl:'Some bounties are best brought in warm.', apply(){ player.up.flameDmg = (player.up.flameDmg || 1) * 1.45; player.up.flameRange = (player.up.flameRange || 1) * 1.18; } },
@@ -93,6 +94,7 @@ export const MANDO_SKILLS = [
     // same fix as Jedi VAMPIRIC BLADE above: gated to the same wave BACTA STIM's store slot opens (its `stage`),
     // not just tier-2 skill points spent — so Creed can no longer be locked in before Bacta is even a real choice.
     avail:()=>!G.unlocked.bacta && storeStageOpen(MANDO_STORE.find(n=>n.id==='bacta')),
+    shut:()=>!!G.unlocked.bacta, waits:'Opens when your healing gadget does: you take one or the other',
     fl:'The Tribe endures because the hunter returns.', apply(){ player.up.lifesteal += 8; } },
   // ---- TIER III — MANDALORE: capstones (one rank) ----
   { id:'super',   ico:'❂', nm:'SUPERCOMMANDO',    tier:3, max:1, ds:'+35 max vitality · take 18% less damage',
@@ -100,7 +102,7 @@ export const MANDO_SKILLS = [
   { id:'arsenal', ico:'⚡', nm:'FULL ARSENAL',     tier:3, max:1, ds:'+30% weapon damage · +20% fire rate',
     fl:'Bring everything. Leave nothing.', apply(){ player.up.dmg *= 1.3; player.up.fireRate = (player.up.fireRate||1)*1.2; player.up.flameDmg = (player.up.flameDmg||1)*1.3; } },   // ordnance reads dmg × rocketDmg, so dmg alone covers it (it used to get ×1.69)
   { id:'marshal', ico:'✺', nm:'SKY MARSHAL',      tier:3, max:1, ds:'Jetpack barely sips fuel · +10% move speed · refuel now',
-    needsPack:true, avail:()=>ownsPack(), availTag:'NO PACK YET',
+    needsPack:true, avail:()=>ownsPack(), availTag:'NO PACK YET', waits:'Opens once you have a jetpack',
     fl:'They will look up, and they will fear.', apply(){ player.up.fuelEff = (player.up.fuelEff||1)*0.55; player.up.move *= 1.1; player.jet = player.jetMax; } },   // refuels the JETPACK (it used to refill gadget power instead)
   // ---- the clan ranks' cards (data/profile.js): dealt once your profile holds the rank (game/profile.js) ----
   ...RANK_SKILLS.mando,

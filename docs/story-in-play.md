@@ -653,3 +653,32 @@ Whoever walked away in chapter 11 plays the Jedi's own missions from here, as Si
 Must stay true: Kast has gone to Kesh by the morning; nobody calls the Knight he or she; Six says where the nine are, and that Six left them there; nobody here forgives anybody.
 
 Test: `npm run smoke:door-six`, which also checks that the Jedi's own Open Door is as it was.
+
+### The switch: Return to Jedha, as Six (`wall: away`, chapter 13)
+
+The Jedi's night at the burned temple, from the side that told them about the gate. Ilsa and the Knight are with you (`data/jedha-six.js`, `game/jedha-six.js`).
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The steps | Ilsa is waiting. Both of you left nine children behind, and she says it first | `AGAIN` |
+| The seals and the dais | as the Jedi plays them, in other words | `jedhaSix()` |
+| Nine lamps | the echo at the gate reaches for a lamp at a time. The more are out, the less a blow does to it. Get to the one it reaches for and it is wide open; stand at a dark one and it lights again | `LAMPS`, `game/twists/ninelamps.js` |
+| The window | the gate is open, and somebody on the other side has left a light on | `jedhawindow` |
+
+Must stay true: Ilsa left the academy the morning of the dock and had told Harl she would be back; the nine are on Exegol and don't know that Six is coming; nobody says where Exegol is.
+
+Test: `npm run smoke:jedha-six`.
+
+### The switch: Spearhead, as Six (`wall: away`, chapter 14)
+
+The Jedi's battle on the road to the Citadel, with two parts of its own round it. How such a part goes (who stands where, the walk up, the scene) is `game/crossed.js`, for this chapter and the two after it.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The list | the hour before. Commander Sexton puts Six down on his, so that he can count everybody back | `LIST`, `data/spearhead-six.js` |
+| The line, the gate and the rise | as the Jedi plays them | the mission's own `phases` |
+| The red blade | the gate is yours. Choice `blade`: leave it `red`, or make it `white` | `RED`, `game/spearhead-six.js` |
+
+A healed blade is white from then on in this story (`healedBlade`, `player/helpers.js`) and nowhere else. Must stay true: the nine followed the red one through the ash, so there is a good reason to leave it; neither answer is called the good one.
+
+Test: `npm run smoke:spearhead-six`.

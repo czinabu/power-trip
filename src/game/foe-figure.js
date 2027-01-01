@@ -14,6 +14,8 @@
 
 import * as THREE from 'three';
 import { scene, camera } from '../engine/renderer.js';
+import { through } from '../engine/slowly.js';
+import { sendSlowly } from '../engine/send.js';
 import { FIGURED } from '../enemies/figured.js';
 import { markable, copyMarks, clearMarks } from '../enemies/figure-marks.js';
 import { castId, lookById } from '../data/saber-cast.js';
@@ -61,7 +63,7 @@ export function readyFigures(objectives, mid){
   const names = new Set(), look = o => { if (!o || typeof o !== 'object') return; if (typeof o.name === 'string') names.add(o.name); for (const k in o) look(o[k]); };
   look(objectives);
   const want = new Set([...names].map(n => (lookById(castId(n, mid)) || namedDress(n) || {}).figure).filter(Boolean));
-  for (const name of want) if (![...worn.values()].some(F => F && F.name === name) && !spare.some(F => F.name === name)){ const F = build(name); if (F) spare.push(F); }
+  for (const name of want) if (![...worn.values()].some(F => F && F.name === name) && !spare.some(F => F.name === name)){ const F = build(name); if (F){ through(sendSlowly(F.root)); spare.push(F); } }
   while (spare.length > Math.max(FIGURE.spare, want.size)) disposeTree(spare.shift().root);
 }
 function put(g, name){

@@ -13,7 +13,7 @@ import { mocapFlip, flipTurn, flipLegs } from './mocap.js';
 import { airLegs } from './air.js';
 import { ACROBATICS } from '../../data/acrobatics.js';
 import { LEAPS } from '../../data/leaps.js';
-import { acroLegs, acroArms, acroBody, acroTrunk, acroBareArms, acroJoin } from './acro.js';
+import { acroLegs, acroArms, acroBody, acroTrunk, acroBareArms, acroJoin, turnsLeft } from './acro.js';
 import { stepStage } from './stages.js';
 import { offGripIn } from './saber.js';
 import { MOCAP_MOVES } from '../../data/mocap.js';
@@ -77,7 +77,7 @@ export function launchFlip(fl, dir){
   if (old && vis && (old.p || 0) < 1){
     const w = a => Math.atan2(Math.sin(a), Math.cos(a));
     fl.from = { x: w(vis.rotation.x), y: w(vis.rotation.y), z: w(vis.rotation.z), px: vis.position.x, py: vis.position.y, pz: vis.position.z };
-    if (fl.acro && old.acro){ fl.p0 = acroJoin(old, fl); fl.t = (fl.t || 0) + fl.p0 * fl.dur; }
+    if (fl.acro && old.acro){ fl.p0 = acroJoin(old, fl); fl.t = (fl.t || 0) + fl.p0 * fl.dur; fl.left = turnsLeft(old, fl); }
   }
   player.flip = fl;
   return fl;
@@ -128,7 +128,7 @@ export function rushFlip(w){
 export function flipBody(dt, vis, fl){
   fl.t += dt;
   const p = flipP(fl);
-  if (p >= 1){ endFlip(); return; }
+  if (p >= 1 || fl.free && fl.t > fl.free && player.grounded && (player.wishX || player.wishZ)){ endFlip(); return; }   // (`free`: down, and the rest is only his legs taking it: he walks off out of that when he is told to)
   if (fl.acro){ acroBody(dt, vis, player.rig, fl, p, lowest); return; }
   // the captured flip's turn (anim/mocap.js): a real flip turns slowly off the ground, whips round and eases into the
   // landing; otherwise a symmetric ease
@@ -326,18 +326,18 @@ export function jediAgilityArms(running, held, grip){
   // WIND-UP — the blade raised high overhead in both hands before the jump attack comes down; drawn back low and level
   // for the aerial cut's dash
   const St = player._stage;
-  if (St) return { over: acroArms(St, St.p, grip === 'reverse', offGripIn(held, grip) === 'reverse', !!(held && held.root && held.root.userData.staff)), rate: St.light ? 1.6 : 60 };
+  if (St) return { over: acroArms(St, St.p, grip === 'reverse', offGripIn(held, grip) === 'reverse', !!(held && held.root && held.root.userData.staff)), rate: St.light ? 1.6 : 60, spring: true };
   if (player.slamWind > 0) return { key: 'windup', rate: 3.2 };
   if (player.airCut && player.airCut.phase !== 'fall') return { key: 'cock', rate: 3.2 };
   if (player.slamLandT > 0) return { key: A.slam.land, rate: 2.4 };
   if (player.slamming) return { key: A.slam.arms, rate: 2.4 };
   if (player.hang) return { key: 'hang', rate: 3 };   // both hands up on the lip
-  if (player.flip && player.flip.acro) return { over: acroArms(player.flip, flipP(player.flip), grip === 'reverse', offGripIn(held, grip) === 'reverse', !!(held && held.root && held.root.userData.staff)), rate: 60 };
-  if (player.flip) return { key: player.flip.arms, rate: player.flip.arms === 'slide' ? 5 : 2.2 };
-  if (player._wall && player._wall.w > 0.05) return { key: player._wall.wx > 0 ? 'wallO' : 'wallW', rate: 5 };
+  if (player.flip && player.flip.acro) return { over: acroArms(player.flip, flipP(player.flip), grip === 'reverse', offGripIn(held, grip) === 'reverse', !!(held && held.root && held.root.userData.staff)), rate: 60, spring: true };
+  if (player.flip) return { key: player.flip.arms, rate: player.flip.arms === 'slide' ? 5 : 2.2, spring: true };
+  if (player._wall && player._wall.w > 0.05) return { key: player._wall.wx > 0 ? 'wallO' : 'wallW', rate: 5, spring: true };
   if (!player.grounded){
-    if (player.gliding) return { key: player.vy > 1 ? A.rise.arms : A.glide.arms, rate: 1.2 };
-    return { key: A.jump.arms, rate: 1.6 };
+    if (player.gliding) return { key: player.vy > 1 ? A.rise.arms : A.glide.arms, rate: 1.2, spring: true };
+    return { key: A.jump.arms, rate: 1.6, spring: true };
   }
   if (running) return { key: 'run', rate: 1 };   // (anim/runs.js)
   return null;
@@ -350,7 +350,12 @@ export function jediAgilityPost(dt, dr, vis, R, ctx){
   if (!player.grounded && player._agiGrounded && player.vy > 5 && !player.flip && !player.gliding && !player.slamming && A.jump.spin)
     player._airSpin = { t: 0, dur: 0.56, side: player.moveVel.x * Math.cos(G.yaw) - player.moveVel.z * Math.sin(G.yaw) > 0 ? -1 : 1 };
   player._agiGrounded = player.grounded;
-  if (player._airSpin && (player.flip || player.slamming || player.grounded)){ settleYaw(vis, player._airSpin.ry); player._airSpin = null; }   // (cut short: no snap back)
+  if (player._airSpin && (player.flip || player.slamming || player.grounded)){   // (cut short: no snap back. A second jump or a kick off a wall takes the turn along and finishes it: anim/acro.js)
+    const sp = player._airSpin, all = TAU * A.jump.spin * sp.side, p = clamp(sp.t / sp.dur, 0, 1);
+    if (player.flip && player.flip.acro && !player.slamming) (player.flip.left || (player.flip.left = {})).spin = { e: (sp.ry || 0) - all, v: Math.PI / 2 * Math.sin(Math.PI * p) * all / sp.dur, w: 0 };
+    else settleYaw(vis, sp.ry);
+    player._airSpin = null;
+  }
   if (player.flip && (!player.slamming || player.flip.rush)){ flipBody(dt, vis, player.flip); if (player.flip && player.flip.legs !== 'kneeslide') offFloor(R, vis); }
   else if (player._stage) (player._stage.light ? acroTrunk(R, player._stage, player._stage.p) : acroBody(dt, vis, R, player._stage, player._stage.p, lowest));
   else if (player._airSpin){
@@ -447,22 +452,24 @@ const DIVE_LEGS_BACK = [-0.55, 0.85, -0.3, 0.55, 0.16];   // on his back: knees 
 const GETUP_LEGS = [-1.2, 1.9, 0.15, 1.5, 0.18];      // one knee planted, pushing up
 const BASE_LEGS = [-0.55, 2.4, -0.95, 0.02, 0.6];      // the right leg out, the left folded under (the body leans back on top)
 const ROLL_BALL = [-2.3, 2.5, -2.15, 2.5, 0.1];   // knees to the chest
+const ROLL_STRIDE = [-0.72, 0.6, 0.5, 0.75, 0.05];   // up and running: one boot down in front, the other driving off behind
 const _q = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0), _jp = new THREE.Vector3();
-// how far the lowest part of the body is over (or under) his boots' level: each joint and how thick he is round it (m)
-function lowest(R, vis){
+// how far the lowest part of the body is over (or under) his boots' level: each joint and how thick he is round it (m). `give`: how much
+// lower the legs may be, bent up to the floor afterwards (anim/dash-feet.js)
+function lowest(R, vis, give = 0){
   vis.updateWorldMatrix(true, true);
   const y0 = player.group.position.y;
   let low = Infinity;
   const at = (o, r) => { if (o){ low = Math.min(low, o.getWorldPosition(_jp).y - y0 - r); } };
   at(R.head, 0.12); at(R.chest, 0.2); at(R.hips, 0.17);
   for (const A of [R.armL, R.armR]){ at(A.sh, 0.13); at(A.el, 0.08); }
-  for (const L of [R.legL, R.legR]){ at(L.knee, 0.09); at(L.ank, 0.09); }
+  for (const L of [R.legL, R.legR]){ at(L.knee, 0.09 - give); at(L.ank, 0.09 - give); }
   return low;
 }
 // no part of a turning body goes under the floor: whatever would is carried over it
 function offFloor(R, vis){
   const over = Math.max(0, player.group.position.y - (player.groundY || 0));
-  if (over < 1.2) vis.position.y += Math.max(0, -over - lowest(R, vis));
+  if (over < 1.2) vis.position.y += Math.max(0, -over - lowest(R, vis, (player._hipGive || 0) * 1.18));
 }
 /* THE ARC TROOPER'S COMBAT ROLL (player/trooper/roll.js): down off his feet, over the shoulders and the back in a ball,
    his boots planted under him while he is still leaning back, and up out of the squat (backward when he rolls back, his
@@ -472,7 +479,9 @@ function rollBody(dt, dr, vis, R, fl){
   const D = TROOPER.roll;
   fl.t += dt;
   const p = fl.t / fl.dur;
-  if (p >= 1){ vis.rotation.set(0, 0, 0); vis.position.set(0, 0, 0); R.chest.rotation.x = 0; player.flip = null; return; }
+  // running on out of it he doesn't stand up first: the squat drives straight into a stride, left boot down in front (and the stride goes on from there)
+  const sp = Math.hypot(player.moveVel.x, player.moveVel.z), on = sp > 3 && (player.moveVel.x * Math.sin(player.faceYaw) + player.moveVel.z * Math.cos(player.faceYaw)) / sp > 0.6;
+  if (p >= 1){ vis.rotation.set(0, 0, 0); vis.position.set(0, 0, 0); R.chest.rotation.x = 0; player.flip = null; if (on && player._gait) player._gait.cyc = Math.floor(player._gait.cyc) + 0.02; return; }
   const q = clamp(p / D.spin, 0, 1), turn = q * q * (3 - 2 * q) * 0.45 + q * 0.55;
   const way = fl.back ? -1 : 1, left = Math.PI * 2 * (1 - turn);   // what's left of the turn: his lean as the boots come down
   const plant = smooth((turn - 0.62) / 0.16), up = smooth((p - 0.7) / 0.3);
@@ -482,7 +491,8 @@ function rollBody(dt, dr, vis, R, fl){
   vis.quaternion.copy(_q);
   // the legs: balled up, then the shins stood upright under him whatever his lean, then straightening
   const hip = -1.8 + 1.65 * up, knee = clamp(-hip + way * Math.min(left, 0.9), 0.3, 2.5);
-  poseLegs(R, dr, mixLegs(ROLL_BALL, [hip, knee, hip + 0.25, knee - 0.1, 0.12], plant), Math.max(ball, plant * (1 - up * 0.6)), 48);
+  const go = on ? smooth((p - 0.72) / 0.24) : 0;
+  poseLegs(R, dr, mixLegs(mixLegs(ROLL_BALL, [hip, knee, hip + 0.25, knee - 0.1, 0.12], plant), ROLL_STRIDE, go), Math.max(ball, plant * (1 - up * 0.6), go), 48);
   const curl = ball * (1 - 0.45 * plant);   // the back rounded, the chin on the chest
   R.torso.rotation.x = 1.05 * curl; R.chest.rotation.x = 0.4 * curl;
   R.head.rotation.x = 0.65 * ball * (1 - plant) - 0.5 * plant * ball;   // (his eyes up as the boots come down)

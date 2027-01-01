@@ -18,6 +18,7 @@ import { bar } from '../craft/kit.js';
 import { waterM } from '../arenas/hub-kit.js';
 import { spot } from '../spots.js';
 import { halos, lens, mass, picture, plain } from './thane-sets.js';
+import { paper } from '../../engine/paper.js';
 import { EDGES, FACE, LAMP, LEVELS, SEA, SIDES, SIZE, TOWER, WALK, landY, levelAt, liftLay, sideAt } from '../../data/zone-tessaril.js';
 import { doorLay, faceLay, panelLay, rampWalls, walkLay, wellSolids } from './tessaril-kit.js';
 
@@ -110,7 +111,7 @@ function tower(G, pal){
    outline outward from the lamp onto the step it stands on, and no further than that step goes */
 const DOTS = 1024;
 function shadows(){
-  const cv = document.createElement('canvas'); cv.width = cv.height = DOTS; const c = cv.getContext('2d'), k = DOTS / SIZE; c.fillStyle = '#000'; c.fillRect(0, 0, DOTS, DOTS); c.setTransform(k, 0, 0, k, DOTS / 2, DOTS / 2); c.fillStyle = '#fff'; c.strokeStyle = '#fff';
+  const c = paper(DOTS), cv = c.canvas, k = DOTS / SIZE; c.fillStyle = '#000'; c.fillRect(0, 0, DOTS, DOTS); c.setTransform(k, 0, 0, k, DOTS / 2, DOTS / 2); c.fillStyle = '#fff'; c.strokeStyle = '#fff';
   const sq = (r) => c.rect(-r, -r, r * 2, r * 2), by = [[], [], [], [], []];
   for (const s of solids){ if (s.mound || s.climbable || s.thin || s.soft || !(s.h > 0)) continue; const u = Math.hypot(s.x, s.z); if (u < 10) continue; const i = levelAt(s.x, s.z), g = landY(s.x, s.z); if (s.h - g < 1.5 || s.h >= LAMP.y - 2) continue; if (!s.y0 && s.box && s.matter === 'metal' && Math.abs(s.h - LEVELS[Math.min(4, i)]) < 0.6) continue; by[i].push([s, g + 1.1]); }
   by.forEach((l, i) => { c.save(); c.beginPath(); sq(i < 4 ? EDGES[i] : HALF); if (i) sq(EDGES[i - 1]); c.clip('evenodd');

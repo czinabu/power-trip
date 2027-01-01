@@ -13,7 +13,7 @@ import { saluteFrom } from './anim/salute.js';
 import { inCombat } from './mobility.js';
 import { showBanner } from '../ui/banners.js';
 import { weaponUnlocked, MANDO_WEAPONS } from '../data/mando.js';
-import { playerPos, heldGrip } from './helpers.js';
+import { playerPos, heldGrip, tuneBlade } from './helpers.js';
 import { SALUTE, SALUTES, SALUTE_GRIP } from '../data/salutes.js';
 import { answerSalute } from '../enemies/salute.js';
 import { isDual, offGrip } from '../data/forms.js';
@@ -232,7 +232,7 @@ export function clearUnlit(){
    stays holstered, and the Mando's guns stay in hand (only the Darksaber has a blade to put out). */
 export function startAtEase(){
   AUTO.fight = false; AUTO.quiet = 0; AUTO.calmDone = false;   // (a fight close by at the start counts as one arriving)
-  clearUnlit();
+  clearUnlit(); if (G.hero === 'jedi') tuneBlade();
   if (!canDraw()) return;
   player.unlit = true; player.stowed = true;
   extendBlade(0);

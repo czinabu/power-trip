@@ -9,6 +9,8 @@
    fl fr  his ankles [x, y, z, toe] (toe: rad, + is up on the toes)
    hl hr  his wrists [x, y, z]  ·  pl pr  which way that elbow goes  ·  wl wr  the turn of that wrist (rad) */
 export const FALL = 2.2, UP = FALL + 1;
+import { CLONE, GUARD } from './after-kast.js';
+
 const down = { x: 0.17, y: 0.15, z: -0.56 };
 export const RISE_KEYS = [
   { t: 0,    hip: [0.03, 1.08, -0.06], hr: [0.08, 0.1, 0.04],  to: [0.2, 0.1, 0.06],  ch: [0.18, 0.1, 0],   he: [0.1, -0.1, 0.1],
@@ -58,7 +60,6 @@ export const RISE_LENS = {
   go:   [[0, [0.55, 0.72, 3.5], [0, 1.42, 0], 32], [0.16, [0.6, 0.66, 4.7], [0, 1.7, 0], 35], [0.6, [1.3, 0.6, 6.4], [0, 1.95, 0], 37], [1.3, [3.6, 0.8, 5.7], [0, 1.9, 0], 38], [2.1, [5.6, 1.5, 1.2], [0, 1.9, 0.4], 42],
          [2.8, [3.9, 2.2, -3.2], [0, 1.9, 1.6], 47], [3.5, null, null, null]],
 };
-const CLONE = { by: 'sexton', lost: 'HINGE', else: 'COMMANDER SEXTON' };   // (who speaks for the Jedi's army with General Kast dead)
 export const RISE = {
   kneel: 2.6, ring: 2.2, hold: 3.2, go: 3.5,     // s of each part of it (hold: with F down all the way)
   slow: 0.22, slowFor: 1.25,                     // the world as it comes out of him, and s of that
@@ -70,7 +71,7 @@ export const RISE = {
   men: [[-3.4, -8], [3.1, -8.6], [-6.2, -9.5], [5.6, -10.4], [1.9, -11.6], [-2.2, -12], [8.4, -9.2], [-9, -11], [4.4, -13.6], [-5, -14], [11, -12], [-12, -13]],   // where your own line has got to behind him, in the powder: they run on past him
   power: 14,                                     // s he is more than he was, after
   words: {
-    fall: { who: 'GENERAL KAST', say: 'The line is gone. Fall back!' },
+    fall: { who: GUARD, say: 'The line is gone. Fall back!' },
     up: { who: 'CORPORAL DUNN', say: 'They\'re up! On your feet! GO!' },
   },
   // the same scene somewhere else, in its own words

@@ -4,7 +4,7 @@
 // and stop; the empty hold speaks, differently to each hero; Kast hands over her lightsaber on the steps, and the last words of the
 // story know it. Then what a player does that the script doesn't: HOLD F, the menu in the middle, a retry, a run that was already past
 // it, and the mission alone.
-// HERO=jedi,mando,trooper · ONLY=order,film,guns,hold,past,steps,close,old,alone,leave. Two players: tools/smoke/coop-warship.mjs.
+// HERO=jedi,mando,trooper · ONLY=order,film,guns,hold,past,steps,steps-clone,close,old,alone,leave. Two players: tools/smoke/coop-warship.mjs.
 //   npm run build && npm run smoke:warship
 
 import { launchSimBrowser } from '../sim-browser.mjs';
@@ -69,6 +69,14 @@ const install = () => {
       // ...and gone past, it is still in your hand
       chapter(0); need(GAME.quiet.start(), 'not again'); need(until(() => H().id === 'quiet', 400), 'it never comes up'); step(100); F('keydown'); need(until(() => !Q().st, 300), 'HOLD F, and it goes on'); F('keyup'); need(G.story.kast === 'held', 'gone past, and she kept it'); note(B.filter(b => b.say).length + ' lines');
     },
+    // the same steps with General Kast dead by the Jedi's hand: whoever has her place hands you hers, and the ending has nobody ask for it in her name
+    'steps-clone'(){
+      for (const [sexton, who] of [['kept', 'COMMANDER SEXTON'], ['lost', 'HINGE']]){
+        chapter(0, { general: 'struck', sexton }); need(GAME.quiet.start(), 'it doesn\'t begin'); need(until(() => H().id === 'quiet', 400), 'it never comes up'); heard.length = 0; const B = H().P.beats; need(B.some(b => b.who === who) && !B.some(b => b.who === 'GENERAL KAST'), 'who is there: ' + B.map(b => b.who));
+        const n = through('quiet', () => !Q().st); need(n === 1, 'asked ' + n + ' times'); read(B); need(G.story.kast === 'held', 'nothing is left of it'); free('after it');
+        for (const gate of ['sealed', 'kept']){ G.story = { gate, kast: 'held', general: 'struck', sexton }; const t = GAME.gate.epilogue().parts[0].t; need(/lightsaber/.test(t) && !/Kast (had|keeps)|she came/.test(t), 'the ending: ' + t); }
+      }
+    },
     // the chapter really finished: its last words, then the steps, then the upgrade page, and Kharel's chapter begins in the light
     close(){
       chapter(3); GAME.skipObjective(); need(until(() => M().won, 900, tick()), 'never won'); let quiet = false, paged = false, card = '', n = 0; const at = G.chapter;
@@ -103,7 +111,7 @@ const install = () => {
   };
 };
 // (what is the same whoever plays it, one hero plays)
-const PARTS = { jedi: ['order', 'film', 'guns', 'hold', 'steps', 'close'], mando: ['hold', 'steps', 'past', 'leave'], trooper: ['hold', 'steps', 'alone', 'old'] };
+const PARTS = { jedi: ['order', 'film', 'guns', 'hold', 'steps', 'steps-clone', 'close'], mando: ['hold', 'steps', 'past', 'leave'], trooper: ['hold', 'steps', 'alone', 'old'] };
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, heroes = (process.env.HERO || 'jedi,mando,trooper').split(','), browser = await launchSimBrowser(); let failed = 0, ran = 0;
 await Promise.all([0, 1].map(async () => {   // (a page for each hero, two at once and no more)
   while (heroes.length){

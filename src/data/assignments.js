@@ -11,6 +11,7 @@
 //   from   who hands it over · title · line: what they say · done: what they say when it is finished
 // Add one: a row under its hero. Leaf data but for the medals' and places' own.
 
+import { GUARD } from './after-kast.js';
 import { bonusLine, bonusOf, parTime, mmss } from './medals.js';
 
 export const ASKS = {
@@ -58,7 +59,7 @@ export const ASSIGNMENTS = {
     { id: 'gunship', from: 'THE FLIGHT DECK', title: 'THE GUNSHIP LEAVES', ask: 'par', line: 'It waits for nobody. It has already waited for you twice.', done: 'You were on the ramp before the engines were warm. We noticed.' },
     { id: 'form', from: 'THE QUARTERMASTER', title: 'EVERY BOX ON THE FORM', ask: 'bonus', line: 'There is a form. Every box on it gets a tick, trooper. Every one.', done: 'I have framed it.' },
     { id: 'line', from: 'SECTOR COMMAND', title: 'HOLD, THEN HOLD', ask: 'win', of: { has: 'hold' }, line: 'Three lines that must not move. You are good at standing where you are told.', done: 'Not a step back. The map is the same shape it was this morning.' },
-    { id: 'ice', from: 'GENERAL KAST', title: 'COLD BOOTS', ask: 'win', of: { place: 'hoth' }, line: 'The ice front is moving again. You know the ground. So do they.', done: 'Hoth is ours, for whatever Hoth is worth.' },
+    { id: 'ice', from: GUARD, title: 'COLD BOOTS', ask: 'win', of: { place: 'hoth' }, line: 'The ice front is moving again. You know the ground. So do they.', done: 'Hoth is ours, for whatever Hoth is worth.' },
     { id: 'shinies', from: 'THE NEW BATCH', title: 'WATCH AND LEARN', ask: 'clean', of: { has: 'duel' }, line: 'We have been told to watch how you do it. No pressure.', done: 'We took notes. Some of us took a lot of notes.' },
     { id: 'home', from: 'THE CAPTAIN', title: 'BRING THEM ALL HOME', ask: 'bonus', line: 'Anyone can win. I want it won the way I would have done it.', done: 'That is how I would have done it. Slower, but that is how.' },
     { id: 'early', from: 'THE FLIGHT DECK', title: 'TWO MINUTES EARLY', ask: 'par', line: 'On time is late. Early is on time. Nobody told the Separatists.', done: 'Early, three times over. They have started setting clocks by you.' },

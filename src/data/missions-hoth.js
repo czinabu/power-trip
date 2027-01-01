@@ -14,11 +14,11 @@ import { UNDERICE_SPOTS as U } from '../world/arenas/underice.js';
 import { WHITEFIELD_SPOTS as W } from '../world/arenas/whitefield.js';
 import { BATTLE_MAPS } from './battlemaps.js';
 import { TEACHER, THREL_ALLY } from './threl.js';
+import { hersOr as kast } from './after-kast.js';
 
 const all = (v) => ({ jedi: v, mando: v, trooper: v });
 const CROSS = 'CORPORAL DUNN';               // the clone who has kept the wounded alive
-const KAST = 'GENERAL KAST';
-const threl = (say) => ({ who: TEACHER, say }), kast = (say) => ({ who: KAST, say }), dunn = (say) => ({ who: CROSS, say });
+const threl = (say) => ({ who: TEACHER, say }), dunn = (say) => ({ who: CROSS, say });
 
 
 export const HOTH_MISSIONS = {
@@ -50,21 +50,21 @@ export const HOTH_MISSIONS = {
                  alone: ['HOLD IT UP', 'Somebody on the other side is limping to the lock.'], go: 'I\'LL GET THE LOCK. DON\'T LET GO.' },
         waves: [ { t: 3, group: { grunt: 3 }, spots: [[-6, 21], [-7, 23]], line: 'THEY HEARD THE DOOR' }, { t: 11, group: { blaster: 2, grunt: 2 }, spots: [[-6, 21], [-4, 23]] } ],
         doneLine: 'THE DOOR IS LOCKED OPEN', doneSub: 'Somebody is standing in the light.', scene: 'threl-found', sceneAt: [U.teacher[0], U.teacher[1]] },
-      { kind: 'relay', title: 'CALL GENERAL KAST', start: [0, -24, Math.PI], dist: 12,
-        say: all('Their transmitter still has power. If General Kast is anywhere in this system, she will come. Keep it on the air.'),
+      { kind: 'relay', title: 'CALL FOR SHIPS', start: [0, -24, Math.PI], dist: 12,
+        say: all('Their transmitter still has power. If any of their old legion is in this system, it will come. Keep it on the air.'),
         task: all('Stay by the transmitter until the call is through'),
         at: U.relay, r: 6.5, time: 46, awayRate: 0.35, status: 'THE CALL IS GOING OUT',
         chat: [ { when: 1.5, lines: [threl('They will hear that upstairs. They have been listening for eight years.')] },
-                { when: 15, lines: [kast('This is Kast. Say that again. Say the names again.')] },
-                { when: 24, lines: [dunn('Rear guard, Hoth, General. Nine of us left. Sorry we\'re late.')] },
-                { when: 33, lines: [kast('I wrote to your brothers. I told them how you died.'), kast('Hold on. I am bringing everyone I have.')] } ],
+                { when: 15, lines: [kast('This is Kast. Say that again. Say the names again.', 'Say that again. Say the names again.')] },
+                { when: 24, lines: [dunn('Rear guard, Hoth. Nine of us left. Sorry we\'re late.')] },
+                { when: 33, lines: [kast('I wrote to your brothers. I told them how you died.', 'The General wrote to all of us. She told us how you died.'), kast('Hold on. I am bringing everyone I have.', 'Hold on. We are coming. All of us.')] } ],
         waves: [ { t: 6, group: { grunt: 3, blaster: 1 }, spots: U.shafts.slice(0, 1), line: 'THEY\'RE COMING DOWN THE SHAFT' },
                  { t: 17, group: { grunt: 2, blaster: 2 }, spots: U.shafts.slice(1, 2), line: 'THE OTHER SHAFT' },
                  { t: 29, group: { grunt: 3, blaster: 1, lancer: 1 }, spots: U.shafts.slice(0, 2), line: 'BOTH SHAFTS' },
                  { t: 40, group: { phalanx: 1, grunt: 2, blaster: 2 }, spots: U.shafts.slice(0, 2) } ],
-        doneLine: 'KAST IS COMING', doneSub: 'There is only one way out of here with wounded. Up.' },
+        doneLine: 'THEY ARE COMING', doneSub: 'There is only one way out of here with wounded. Up.' },
     ],
-    done: all('They cannot be carried out the way you came. When General Kast lands, you go up, and through whatever is standing there.'),
+    done: all('They cannot be carried out the way you came. When the ships land, you go up, and through whatever is standing there.'),
   },
 
   // ---------------- THE WHITE FIELD ----------------
@@ -78,11 +78,11 @@ export const HOTH_MISSIONS = {
     guests: [ { ...THREL_ALLY, joins: { at: 2, from: [3, -78], line: 'Eight years I told them never up. Let me finish the lesson.' } } ],
     objectives: [
       { kind: 'front', map: 'whitefield', title: 'BRING THEM OVER THE SNOW',
-        say: all('Three shafts, three groups of wounded. Push the line past a shaft and they can come up behind it. They have to cross all that snow to General Kast\'s ships.'),
+        say: all('Three shafts, three groups of wounded. Push the line past a shaft and they can come up behind it. They have to cross all that snow to the ships.'),
         task: all('Push each stretch past its shaft, and keep it while the wounded cross'),
         twist: { kind: 'crossing', line: 2, shafts: W.shafts, ships: [[-22, 90], [2, 90], [22, 90]], time: 34, count: 3, rise: true,
-                 chat: { first: [kast('There they are. All of you, on that line. Nobody gets past it.')], home: [[dunn('First of us aboard, General.')], [kast('That is two. I can see their faces from here.')], [kast('That is every name. Every one.')]],
-                         lost: [kast('We lost them. Remember the shaft they went back down. I am not finished with it.')] } },
+                 chat: { first: [kast('There they are. All of you, on that line. Nobody gets past it.', 'There they are. On that line, brothers. Nobody gets past it.')], home: [[dunn('First of us aboard.')], [kast('That is two. I can see their faces from here.', 'That is two. I know that one. I know that one!')], [kast('That is every name. Every one.', 'That is every name. She should have seen this.')]],
+                         lost: [kast('We lost them. Remember the shaft they went back down. I am not finished with it.', 'We lost them. Remember the shaft they went back down. We are not finished with it.')] } },
         doneLine: 'THE FIELD IS YOURS', doneSub: 'Now the base, before they send for more.' },
       { kind: 'capture', title: 'TAKE THE GATE GUNS', start: [0, -46, Math.PI], music: 'battle',
         say: all('Those guns at the gate can still reach the ships. Take both.'),

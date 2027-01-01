@@ -15,6 +15,7 @@ import { playerPos } from '../player/helpers.js';
 import { storyVoice, forHero } from '../data/campaign.js';
 import { hooks } from '../net/run.js';
 import { chapterAt } from './campaign.js';
+import { storyWords } from './choices.js';
 import { stageHolds, stageHoldsBrisk } from '../ui/hud-stage.js';
 import { logLine } from './story-log.js';
 import { voiceFrom, markVoice, openComm, updateVoices } from './voice-from.js';
@@ -75,6 +76,7 @@ export function comms(lines, opts = {}){
   if (!lines) return;
   lines = Array.isArray(lines) ? lines : [lines];
   if (!lines.length) return;
+  lines = lines.map(l => typeof l === 'string' ? l : storyWords(l)).filter(Boolean);   // (a line, or who says it, can go by a choice)
   const list = lines.map(l => ({ who: speaker(l), say: words(l), rival: typeof l === 'object' && !!l.rival, urgent: !!(opts.now || opts.front), talk: !!opts.talk, brisk: !!opts.brisk, next: !!opts.next, tag: opts.tag || '', from: (typeof l === 'object' && l.from) || undefined }));
   enqueue(list, !!opts.now, !!opts.front);
   if (hooks.comms && !opts.remote) hooks.comms(list, !!opts.now, !!opts.front);

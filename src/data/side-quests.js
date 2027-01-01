@@ -257,10 +257,10 @@ SIDE_QUESTS.push(
     blurb: 'follow the tapping down into the old tunnels, and find out who it is',
     ask: 'A listening post on Hoth hears tapping, under the ice, where the enclave was. Three and three, for eight years. The Empire holds the base on top of it. Go down and see who is still there.',
     take: [{ i: 0 }, { i: 1 }, { i: 2 }],
-    done: all('They cannot be carried out the way you came. When General Kast lands, you go up, and through whatever is standing there.') },
+    done: all('They cannot be carried out the way you came. When the ships land, you go up, and through whatever is standing there.') },
   { slug: 'white-field', title: 'THE WHITE FIELD', place: 'THE WHITE FIELD OF HOTH', threat: 5, rank: 0, post: true, needs: 'never-up', from: 'whitefield',
     blurb: 'three groups of wounded, three stretches of open snow, and the base behind them',
-    ask: 'General Kast has landed on Hoth with everyone she has. Three groups of wounded are under the snow, and an army is standing on it. Take the field, and get them over it.',
+    ask: 'The old legion has landed on Hoth with everyone it has. Three groups of wounded are under the snow, and an army is standing on it. Take the field, and get them over it.',
     take: [{ i: 0 }, { i: 1 }, { i: 2 }],
     done: all('The base is taken, and Hoth is quiet. Master Threl has asked if the temple still needs a teacher.') },
 );

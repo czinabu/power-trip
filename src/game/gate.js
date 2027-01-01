@@ -26,7 +26,7 @@ import { setKit } from './armory.js';
 import { bestKit } from '../data/mando.js';
 import { players } from '../player/players.js';
 import { chapterOrder, setGateEpilogue, jediEndingOf } from '../data/campaign.js';
-import { GATE_RECAP, GATE_EPILOGUE } from '../data/campaign-gate.js';
+import { GATE_RECAP, GATE_EPILOGUE, GATE_VOICE } from '../data/campaign-gate.js';
 import { JEDI_ENDINGS } from '../data/campaign-jedi.js';
 import { TROOPER_EPILOGUE } from '../data/campaign-trooper.js';
 import { MANDO_EPILOGUE } from '../data/campaign-mando.js';
@@ -155,7 +155,7 @@ export function gateEpilogueHtml(choiceLabel){
     '<h1 class="gx-title">' + esc(E.title) + '</h1>' +
     '<div class="gx-world">' + esc(E.world) + (choiceLabel ? '<span>' + esc(choiceLabel) + '</span>' : '') + '</div>' +
     '<div class="gx-tablet">' + E.parts.map(p => '<p class="gx-l gx-k-' + p.k + (p.own || mine(p.k) ? ' own' : '') + '"><i class="gx-g">' + (GLYPH[p.k] || GLYPH.gate) + '</i><span>' + esc(p.t) + '</span></p>').join('') +
-      '<div class="gx-sign">GENERAL KAST</div></div>' +
+      '<div class="gx-sign">' + storyWords(GATE_VOICE) + '</div></div>' +
     '<p class="gx-raid"><i class="gx-g">' + GLYPH.raid + '</i><span>' + esc(E.raid) + '</span></p>' +
     '<div class="cc-btns"><div class="btn primary go gx-go" data-go="1">CONTINUE</div></div>' +
     '<div class="cc-hint">Enter or click to continue</div></div>';

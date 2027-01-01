@@ -27,6 +27,7 @@ import { SIDE_BY_ID, SIDE_PREFIX } from '../data/side-quests.js';
 import { chapterEarned, campaignBeaten } from './wardrobe.js';
 import { practiceOf } from './practice.js';
 import { JEDI_STORE, SIX_STORE, MANDO_STORE } from '../data/store.js';
+import { crossedOver } from '../data/force-sides.js';
 import { FORCE_LEVELS } from '../data/force-level.js';
 import { TROOPER_STORE } from '../data/trooper-progression.js';
 
@@ -146,7 +147,7 @@ export function ownForm(id){
 export function grantNode(key, hero){
   hero = heroOf(hero);
   const id = (GRANT_NODE[key] && GRANT_NODE[key][hero]) || key;
-  return (sixes(hero) ? SIX_STORE : hero === 'jedi' ? JEDI_STORE : hero === 'trooper' ? TROOPER_STORE : MANDO_STORE).find(s => s.id === id);
+  return (sixes(hero) && !crossedOver() ? SIX_STORE : hero === 'jedi' ? JEDI_STORE : hero === 'trooper' ? TROOPER_STORE : MANDO_STORE).find(s => s.id === id);
 }
 // a mission's `grant` (data/missions.js: 'throw', 'slam', 'grapple', 'birds'), by the story chapter that hands its power
 // out (data/store.js): a lone mission gives it only once this hero's story has (Jump Attack after Sera Quill's trial)

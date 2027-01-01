@@ -24,7 +24,7 @@ in the game was changed for it. The plan, pictures, `.blend` and `.glb` files ar
 | `motion/` | C with joints in him, moving: see below |
 | `dress/` | The light body in copies of the Jedi's clothes, beside today's hero: see below |
 | `cloth/` | New clothes cut to his size, which fall by themselves: see below. These replaced the copies |
-| `game/` | Him and his clothes as the one file the game's hidden link (`?body=new`) loads: see below |
+| `game/` | Him and his clothes as the files the game loads: see below |
 | `before.py` | PR 1186's body in the same studio, for comparison |
 
 Run with Blender's Python (`pip install bpy pillow numpy` on Python 3.11); each script says how in its first lines.
@@ -165,13 +165,16 @@ What to know before changing it:
 - Look from behind and at a sprint, not only from the front: that is where a robe goes wrong.
 - A hem's corners are found where its edge turns sharply. A pattern has to turn there too, and to close behind him: count a whole number of repeats from his front edge to the middle of his back.
 - The guard's strap goes on over the robe. Beside it the corners of a plate stand up through wool that is held down, so the game draws robe and strap a little nearer there (`CLOTH.pressed`).
+- A hood worn without a robe is a short cape about his arms. Held to its place as tightly as a robe is, an arm swung across the chest goes through it; so it may leave that place further and is drawn back and calmed instead
+  (`SHORT` in `cloth/robe.py`), and the arms are the limbs it is kept off (`limbs`; `arm` in `cloth/live.c`, which tells them from legs by whose joint the first one is).
+- What lies on the floor is drawn just above it, one layer over the other (`LIES` in `cloth/live.c`), or its folds sink in and a hem looks torn.
 - The scarf is laid in half planes round his neck, over whatever lies there, so it can't sink in. The slopes of his shoulders are the hard part: a turn has to rise over them, not cut through.
 - A scarf's end on a plate's edge crumples when it is pushed off the edge sideways. Bring cloth straight back, over the outermost of what is near it, as wool bridges a step.
 
 ## Into the game (`game/`)
 
-Since 2026-12-30 he stands in the game behind a hidden link, `?body=new`. The game's side of it is on the game's own branches: `src/player/model/newman/`, his file in
-`public/newman/jedi.bin`, and the cloth program's source in `tools/newman/` (a copy of `cloth/live.c` and `cloth/solver.c`: change them here first, then copy them).
+He stands in the game as the Jedi and the Sith (on trial behind a link from 2026-12-30, for every player with pull request 1251; `?body=before` shows the hero before him). The game's side of it is on the game's own branches: `src/player/model/newman/`, his file in
+`src/player/model/newman/bin/`, and the cloth program's source in `tools/newman/` (a copy of `cloth/live.c` and `cloth/solver.c`: change them here first, then copy them).
 
 `python game/pack_game.py <man.json> <folder with live.json, live.bin> <body-light.npz> <jedi.json> <dressed.npz.pkl> <out.bin>` packs it in a few seconds. `man.json` comes from
 `cloth/page/pack_page.py`, the folder from `cloth/live.py`, `jedi.json` and `dressed.npz.pkl` from `dress/`. The cut cloth, the body, `man.json` and what `dress/` makes stay out

@@ -1,4 +1,4 @@
-"""THE FILES THE GAME OPENS (its public/newman/*.bin; read by its src/player/model/newman/file.js): gzip of 'NMAN', the header's length (u32), the header (JSON), the arrays.
+"""THE FILES THE GAME OPENS (its src/player/model/newman/bin/*.bin; read by its src/player/model/newman/file.js): gzip of 'NMAN', the header's length (u32), the header (JSON), the arrays.
 An array in the header is {"a": [type, where, how many, step, table, by]}: with a step each number is that many steps, with a table it is the place of a number in it; `by`: see put()."""
 import os, json, gzip, zlib, struct, numpy as np
 TYPES = dict(u1='u1', u2='<u2', u4='<u4', i1='i1', i2='<i2', i4='<i4', f4='<f4'); small = lambda b: len(zlib.compress(bytes(b), 6))

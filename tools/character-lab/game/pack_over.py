@@ -1,4 +1,4 @@
-"""WHAT HE WEARS OVER HIS CLOTHES, as a file for the game (its public/newman/robe.bin): the outer robe with its hood up and with it down, and for each set of clothes beneath what keeps those in under it. Beside it `cloth.bin`:
+"""WHAT HE WEARS OVER HIS CLOTHES, as a file for the game (its src/player/model/newman/bin/robe.bin): the outer robe with its hood up and with it down, and for each set of clothes beneath what keeps those in under it. Beside it `cloth.bin`:
 the program that moves all of his clothes (live.c) and how its two records lie, small, for the game opens it with whatever he wears.
 pack_over.py <the robe with its hood down, as it was cut.pkl> <with its hood up.pkl> <a hood without the robe.pkl> <man.json> <live.wasm> <out.bin> <name of the clothes beneath>=<folder of live.py>[:<file of its own>[:<armour.pkl>:<body-light.npz>:<fit.npz>]] ...
 Clothes with a file of their own (all but the first, which are in jedi.bin) are packed whole into that, with what keeps them in under each robe. With armour over them (dress/armour.py) its plates go in too, and for each kind of them, with nothing over

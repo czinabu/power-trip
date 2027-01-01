@@ -1,4 +1,4 @@
-"""THE NEW MAN AS ONE FILE FOR THE GAME (its public/newman/): his joints and how they answer the hero's, his pieces, and his clothes.
+"""THE NEW MAN AS ONE FILE FOR THE GAME (its src/player/model/newman/bin/): his joints and how they answer the hero's, his pieces, and his clothes.
 pack_game.py <man.json from cloth/page/pack_page.py> <folder with live.json, live.bin> <body-light.npz> <jedi.json> <dressed.npz.pkl> <out.bin> [<more pieces.pkl> ...]
 A piece whose name ends in a part of his look and one of its picks (`arms-wraps`; the game's own tags) is worn with that pick only (`when`), and what else there is for his arms without it. More pieces: dress/wraps.py.
 What the file looks like: arrays.py."""

@@ -29,8 +29,14 @@ export const crossedOver = () => G.chapter >= 0 && G.storyHero === 'six' && !!G.
 
 // ...AND THE KNIGHT, in one where they went to Vexis (data/knight-road.js): 'dark', and it is the Sith's half of each pair that they are handed
 export const wentDark = () => G.chapter >= 0 && !G.coopGuest && G.hero === 'jedi' && (!G.storyHero || G.storyHero === 'jedi') && !!G.story && G.story.side === 'dark';
-// does this story hand out a Sith's four? (game/progression.js storeSet)
-export const sithStore = (six) => six ? !crossedOver() : wentDark();
+// EVERYWHERE ELSE, either set is anybody's who has been on both sides (game/side-pick.js; Act IV counts as everywhere else). A run that has one
+// half of a pair in hand goes on with that side, whatever has been picked since
+let picked = () => null;
+export const bindSide = (fn) => { picked = fn; };   // (six) → 'light', 'dark' or null for their own
+const ownTale = () => G.chapter >= 0 && G.storyHero !== 'gate';
+const inHand = () => { const U = G.unlocked || {}; return U.dread || U.drain || U.lightning ? 'dark' : U.barrier || U.mend || U.judge ? 'light' : null; };
+// is it a Sith's four that are handed out here? (game/progression.js storeSet)
+export const sithStore = (six) => ownTale() ? six ? !crossedOver() : wentDark() : (inHand() || picked(six) || (six ? 'dark' : 'light')) === 'dark';
 
 // the red a Sith's Force is drawn in
 export const SITH_RED = 0xff2a3c;

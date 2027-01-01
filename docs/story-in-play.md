@@ -766,3 +766,11 @@ The trade goes the other way (`crossOver('dark')`), the first time one of these 
 Must stay true: the Knight turned on nobody, and isn't turned in a night; they wouldn't let go of somebody, for the second time. Nobody calls either answer the right one, and nobody forgives anybody. Six stays with the nine, and the Knight goes back up. Nobody knows if Vexis is dead, so he isn't asked about at the end.
 
 Tests: `ONLY=knight` of `smoke:whoever-stays`, `smoke:black-ships`, `smoke:twenty-seven`, `smoke:middle-road` and `smoke:empty-chair`; `smoke:knight-ends`; `ONLY=dock npm run smoke:ilsa`.
+
+### Either side, anywhere (`game/side-pick.js`)
+
+Whoever has finished a story in which they changed sides can take either half of each pair into every mode but a story of their own: WHOSE POWERS on the profile (`ui/side-tile.js`), kept there as `side`, one for the Jedi and one for Six. Act IV counts as everywhere else. A run that has one half in hand goes on with that side. Nothing on the profile says so before it is earned.
+
+What decides which half is handed out is one function, `sithStore()` in `data/force-sides.js`.
+
+Test: `npm run smoke:side-pick`.

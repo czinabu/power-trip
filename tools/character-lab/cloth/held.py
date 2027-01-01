@@ -22,6 +22,7 @@ def spread(P, T, step=.005):
     return np.concatenate(of), np.concatenate(at)
 class Held:
     out, faces, ease = OUT, -.2, EASE          # (cloth beneath a piece faces it, more or less)
+    low = None                                 # (between these heights a strap lets go of it, going down: what is at her belt already hangs over that)
     def __init__(s, K, body, fitf, still=(40, 90)):
         """K is run here until the shirt hangs still on him as he stands at rest"""
         from outfit import slerp1
@@ -50,7 +51,7 @@ class Held:
         """trunk: plates that go with his chest or his belly, straps: leather on his trunk; the shirt beneath those goes with them. limbs: plates over his shoulders and arms: the sleeve beneath those lies close on his skin and goes with that"""
         n = s.n; k, near, W, tot, push = np.zeros(n), np.zeros(n), np.zeros_like(s.W), np.zeros(n), np.zeros((n, 3)); seen = np.ones(len(s.P), bool); out = s.clear(s.x)[0]; skirt = s.home[:, 2] < Hz(1.04)
         for p, kind in [(p, 'plate') for p in trunk] + [(p, 'strap') for p in straps] + [(p, 'limb') for p in limbs]:
-            strap = kind == 'strap'; Wp = p['W'][:, s.to]; X = s.go(p['P'], Wp); room = ROOM['strap' if strap else 'plate']; far, g, deep, way, w = s.beneath(s.x, s.N, X, p['T'], Wp, strap); q = 1 - smooth(np.clip((far - s.ease[0]) / (s.ease[1] - s.ease[0]), 0, 1)); a, b = ARM[kind]; q[(far > 8) | skirt] = 0; q = q * (1 - smooth(np.clip((s.arm - a) / b, 0, 1)))
+            strap = kind == 'strap'; Wp = p['W'][:, s.to]; X = s.go(p['P'], Wp); room = ROOM['strap' if strap else 'plate']; far, g, deep, way, w = s.beneath(s.x, s.N, X, p['T'], Wp, strap); q = 1 - smooth(np.clip((far - s.ease[0]) / (s.ease[1] - s.ease[0]), 0, 1)); a, b = ARM[kind]; q[(far > 8) | skirt] = 0; q = q if s.low is None else q * smooth(np.clip((s.x[:, 2] - s.low[0]) / (s.low[1] - s.low[0]), 0, 1)); q = q * (1 - smooth(np.clip((s.arm - a) / b, 0, 1)))
             need = np.maximum(room - deep, 0)
             if not strap: at, g, down, _, _ = s.beneath(s.P, s.PN, X, p['T'], Wp, strap); seen &= ~((at <= .001) & (g > WELL[0][kind] + WELL[1] * np.maximum(down, room)) & (s.Parm < a + b / 2))
             if kind == 'plate': m = (at <= .001) & (np.arange(len(at)) >= s.nd); sewn = np.zeros(n); np.maximum.at(sewn, s.at[m], np.maximum(room - down[m], 0)); need = np.maximum(need, s.about(sewn))          # (a collar lies on the shirt, and has to be beneath as well)

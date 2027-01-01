@@ -2,11 +2,12 @@
 their upper edge, they are as big as those; from there down they lie on his arm. A strip has an edge with an underside, so that the ink finds each turn.
 wraps.py <body-light.npz> <dressed.npz.pkl> <out.pkl>: a list of pieces as dress.py makes them"""
 import sys, os, pickle, numpy as np; H = os.path.dirname(os.path.abspath(__file__)); [sys.path.insert(0, os.path.join(H, '..', d)) for d in ('motion', 'cloth')]
-from man import Rig; from outfit import tied; from scipy.ndimage import gaussian_filter, map_coordinates; from scipy.spatial import ConvexHull
-WRIST, TOP, PITCH, WIDE = .241, .113, .0213, .034       # how far down his forearm (from the elbow, m) the first turn's edge lies, and the last one's; what each turn climbs; how wide the strip is
+from man import Rig; from closet import lifted; from sizes import HER, her; from outfit import tied; from scipy.ndimage import gaussian_filter, map_coordinates; from scipy.spatial import ConvexHull
+LONG = her(1, .966)                                     # her forearm beside his
+WRIST, TOP, PITCH = .241 * LONG, .113 * LONG, .0213 * LONG       # how far down his forearm (from the elbow, m) the first turn's edge lies, and the last one's; what each turn climbs
 THICK, LAP = .0017, .0019                               # the cloth, and what it lies on where it laps over the turn before
 STEP = np.radians(11.25)                                # a point each so many degrees round
-A = np.radians(np.arange(-180, 180, 6.)); Z = np.arange(.05, .262, .004)
+A = np.radians(np.arange(-180, 180, 6.)); Z = np.arange(.05, .262, .004) * LONG
 def arm(r, side='.L'):
     e, w = r.at('forearm' + side), r.at('hand' + side); ax = (w - e) / np.linalg.norm(w - e); u = np.cross(ax, [0, 0, 1.]); u /= np.linalg.norm(u); return e, ax, u, np.cross(ax, u)
 def about(P, fr): q = P - fr[0]; x, y = q @ fr[2], q @ fr[3]; return q @ fr[1], np.arctan2(y, x), np.hypot(x, y)
@@ -31,9 +32,9 @@ def wound(base):
     at = np.array([[low - s, U, o + base(low - s, U)] for s, o, _ in rows]).transpose(0, 2, 1); light = np.repeat(np.array([l for *_, l in rows])[:, None], len(U), 1)
     C, R = len(U), len(rows); i, j = np.meshgrid(np.arange(C - 1), np.arange(R - 1)); a = (j * C + i).ravel(); T = np.concatenate([np.stack([a, a + 1, a + C + 1], 1), np.stack([a, a + C + 1, a + C], 1)]); return at, T, light
 if __name__ == '__main__':
-    body, dressed, out = sys.argv[1:4]; r = Rig(body); D = {p['name'].split('__')[2]: p for p in pickle.load(open(dressed, 'rb'))}; fr = arm(r); B = D['bracerL']
-    S = r.P[r.P[:, 0] > .25]; h, a, d = about(S, fr); m = d < .09; skin = form(h[m], a[m], d[m], True); q = sown(B['P'], B['T']); h, a, d = about(q, fr); m = (h > .104) & (h < .232); hard = form(h[m], a[m], d[m], False)
-    k = np.clip((Z - .150) / .06, 0, 1)[:, None]; k = k * k * (3 - 2 * k); R = np.minimum(skin, hard + .001) * (1 - k) + skin * k; R = gaussian_filter(R, (1.5, 1.), mode=('nearest', 'wrap')) + .0004
+    body, dressed, out = sys.argv[1:4]; r = Rig(body); HER and lifted(r); D = {p['name'].split('__')[2]: p for p in pickle.load(open(dressed, 'rb'))}; fr = arm(r); B = D['bracerL']
+    S = r.P[r.P[:, 0] > her(.25, .20)]; h, a, d = about(S, fr); m = d < .09; skin = form(h[m], a[m], d[m], True); q = sown(B['P'], B['T']); h, a, d = about(q, fr); m = (h > .104 * LONG) & (h < .232 * LONG); hard = form(h[m], a[m], d[m], False)
+    k = np.clip((Z / LONG - .150) / .06, 0, 1)[:, None]; k = k * k * (3 - 2 * k); R = np.minimum(skin, hard + .001) * (1 - k) + skin * k; R = gaussian_filter(R, (1.5, 1.), mode=('nearest', 'wrap')) + .0004
     base = lambda h, a: map_coordinates(np.c_[R, R[:, :1]], [np.clip((h - Z[0]) / (Z[1] - Z[0]), 0, len(Z) - 1), ((a + np.pi) % (2 * np.pi)) / np.radians(6)], order=1); at, T, light = wound(base)
     x, y, w = at[..., 0].ravel(), at[..., 1].ravel(), at[..., 2].ravel(); P = fr[0] + x[:, None] * fr[1] + (w * np.cos(y))[:, None] * fr[2] + (w * np.sin(y))[:, None] * fr[3]
     n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); c = P[T].mean(1); o = c - fr[0] - ((c - fr[0]) @ fr[1])[:, None] * fr[1]; T = T if (n * o).sum(1).mean() > 0 else T[:, ::-1]; W = tied(P, (r.P, None, r.W), soft=.012); pieces = []

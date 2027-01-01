@@ -34,9 +34,9 @@ export function build(him, lookIn, { tune = {}, saber: saberOf, worn } = {}){
     wearTrim({ parts: { robetrim: 'plain' }, mat: S.mat }, C, 'robetrim', q.mat, 'trim', i ? { scale: 0.8, sides: false } : { sides: false, under: true });      // (the stitched hem)
     T.cloth.push(C); parts.push(C.mesh);
   });
-  T.worn = worn ? worn(S, vis, bones) : []; parts.push(...T.worn.map(w => w.mesh));
+  T.worn = worn ? worn(S, vis, bones, parts) : []; parts.push(...T.worn.map(w => w.mesh));      // (what else hangs on him; handed the pieces' own meshes too, in their order)
   const saber = saberOf(lookIn), hold = new THREE.Group(); hold.add(saber.bladeRoot); saber.bladeRoot.rotation.set(0, 0, 0); saber.bladeRoot.position.set(0, -0.044, 0); (J.saber || J['hand.R']).add(hold); T.saberHand = hold;
   if (look.jedi.saber != null) for (const o of [saber.glow.material, saber.light]) o.color.setHex(look.jedi.saber);
-  vis.scale.setScalar(1.18); vis.updateMatrixWorld(true); mergeHero(T, vis, parts, namedByTarget({ ...T, rig: {} })); T.wearU = [heroWear(parts, look.jedi.wear ?? 0.4)];
-  const group = new THREE.Group(); group.add(vis); return Object.assign(T, { group, J, parts, named: him.pieces.map((p, i) => [p.name.split('__')[2], parts[i]]) });
+  vis.scale.setScalar(1.18); vis.updateMatrixWorld(true); const keep = namedByTarget({ ...T, rig: {} }), last = him.pieces.flatMap((p, i) => p.last ? [parts[i]] : []), all = parts.filter(m => !last.includes(m)); mergeHero(T, vis, all, keep); if (last.length){ mergeHero(T, vis, last, keep); all.push(...last); } T.wearU = [heroWear(all, look.jedi.wear ?? 0.4)];      // (`last`: a piece that goes on over a robe, drawn apart from the others)
+  const group = new THREE.Group(); group.add(vis); return Object.assign(T, { group, J, parts: all, last, named: him.pieces.map((p, i) => [p.name.split('__')[2], parts[i]]) });
 }

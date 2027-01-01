@@ -7,7 +7,7 @@ def solid(man):
     d = json.load(open(man)); raw = lambda q: np.frombuffer(base64.b64decode(q['b']), {'f4': '<f4', 'u4': '<u4', 'i2': '<i2', 'u1': 'u1'}[q['t']]).reshape(q['n']); names = [j['n'] for j in d['joints'] if j['n'] != 'saber']; out = []
     for p in d['pieces']:
         name = p['name'].split('__')[2]
-        if name.endswith('film') or name in ('body', 'hands', 'maw') or re.fullmatch(r'(iris|brow|eye|glint|lid)[LR]', name): continue
+        if name.endswith('film') or name in ('body', 'hands', 'maw') or re.fullmatch(r'(iris|brow|eye|glint|lid|wrap)[LR]', name): continue          # (nor her wraps: the bracers, whose place they take, stand further out)
         P = raw(p['P']).astype(float); P = np.stack([P[:, 0], -P[:, 2], P[:, 1]], 1) * d['unit']; i, w = raw(p['i']).astype(int), raw(p['w']).astype(float); W = np.zeros((len(P), len(names))); [np.add.at(W, (np.arange(len(P)), i[:, q]), w[:, q]) for q in range(4)]; out.append((P, W / W.sum(1, keepdims=True)))
     return map(np.concatenate, zip(*out))
 def thickness(body, folder, man):

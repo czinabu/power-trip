@@ -49,7 +49,7 @@ def undershirt(cut, body, side):
     P, N, up, Q, shape = band(k, side, CROSS - .03, UNDER, cross=CROSS + .034, nape=NAPE + .009, under=None if side > 0 else .012, step=.012); s_ = (P[:, 0] - (P[:, 2] - CROSS - .034) / SLOPE) * SLOPE / np.hypot(1, SLOPE)
     if side < 0: up *= np.where(P[:, 1] < 0, 1 - .75 * smoothstep(s_, -.004, .003), 1)
     return P + N * (up + .0015)[:, None], Q, shape
-def sash(body, rnd, over, z0=Hz(1.036) - .002, z1=Hz(1.198), rows=25, turns=96, room=.004):
+def sash(body, rnd, over, z0=her(1.034, Hz(1.036) - .002), z1=Hz(1.198), rows=25, turns=96, room=.004):
     """the wide cloth belt: taut round the shirt and the strips, its edges turned in"""
     a = np.radians(np.arange(turns) * 360. / turns - 180); D_ = np.stack([np.sin(a), -np.cos(a)], 1); u = np.linspace(0, 1, rows); z = z0 + (z1 - z0) * u; R = np.array([(over[np.abs(over[:, 2] - h) < .02][:, :2] @ D_.T).max(0) for h in z]); d = np.cos(a[:, None] - a[None]); R = np.array([np.where(d > .05, h[:, None] / np.maximum(d, .05), 9).min(0) for h in R]); R = gaussian_filter1d(gaussian_filter1d(R, 4, axis=0, mode='nearest'), 2.5, axis=1, mode='wrap') + room; R0 = R
     tuck = np.interp(u, [0, .035, .965, 1], [.010, 0, 0, .010]); w = (z[:, None] - z0) / her(.0415, .0330) + .22 * np.sin(a)[None] + .10 * np.sin(2 * a + 1)[None]; lap = w - np.floor(w); R = R - tuck[:, None] + .0030 * (np.where(lap < .86, 1 - lap / .86, (lap - .86) / .14) - .5);      # (wound round him four times, each turn lying a little over the one below)

@@ -1,29 +1,35 @@
-// THE LIVE PAGE OF HER CLOTHES: she as her head round left her (../../head/stage.js: face, hair, neck, hands), in all that is cut to her: the Jedi's tunic or one of the four armours, and over it the outer robe, its hood up or down, or the hood by itself.
+// THE LIVE PAGE OF HER CLOTHES: she as her head round left her (../../head/stage.js: face, hair, neck, hands), in all that is cut to her: the Jedi's tunic, the plain one or one of the four armours, over it the outer robe, its hood up or down, or the hood
+// by itself, and with any of these the arm wraps, the battlemaster's shoulder guard, and the traveller's scarf or the shadow's veil.
 // They move by the game's own code and files (src/player/model/newman/clothes.js; ../../../game/pack_over.py writes hers), worked out on a second thread while you watch, and hang on her joints as in the game: what is seen here is what the game would show.
 // Two figures stand in one place. `M` wears the clothes and was cut with her arms held out (dress/closet.py LIFT); `H.figs[0]` has her own skin and hangs her arms. Every pose is laid on M and turned over to her, joint by joint.
 import '../../head/page/text.js'; import '../../head/page/puppet.js'; import '../../head/stage.js';
 import * as THREE from 'three'; import { her as herFigure } from '../../head/page/her.js'; import { raw, build } from '../../../dress/man.js'; import { press as pressHair, behind } from './hair.js';
 import { renderer, camera, composer, scene, sun, hemi, setSceneGlow, drawFrame } from '/src/engine/renderer.js';
 import { WEAPON_MODELS } from '/src/player/model/weapons.js'; import { makeStyle } from '/src/player/model/styles.js'; import { resolveLook } from '/src/player/model/appearance.js';
-import { openFile } from '/src/player/model/newman/file.js'; import { CLOTH, makeClothes, readyClothes, outfitOf, strapped } from '/src/player/model/newman/clothes.js'; import { setBreeze, stepWind, windAt } from '/src/fx/wind.js';
+import { openFile } from '/src/player/model/newman/file.js'; import { CLOTH, makeClothes, readyClothes, outfitOf, overOf, strapped } from '/src/player/model/newman/clothes.js'; import { looseEnds } from '/src/player/model/newman/ends.js'; import { stepCloth, carryCloth } from '/src/player/model/cloth.js'; import { setBreeze, stepWind, windAt } from '/src/fx/wind.js';
 const $ = id => document.getElementById(id), H = window.__head, LIGHT = [-9, 14, 16], say = t => { $('say').textContent = t; $('say').hidden = !t; }, Q = (...a) => new THREE.Quaternion(...a), V = (...a) => new THREE.Vector3(...a);
 const lim = (v, a) => Math.max(-a, Math.min(a, v)), lerp = (a, b, t) => a + (b - a) * t, soft = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 const saber = look => { const l = resolveLook(look); return WEAPON_MODELS.saber.build(makeStyle(l.style, { ...l.jedi.palette, ...l.mando.palette }), l.jedi.hilt); };
 CLOTH.skirt = [.02, .008, 1.237, 1.207];          // (her waist, where his is 1.225 and 1.195)
-const [dress, D, robe, tunic, armour] = await Promise.all([fetch('./dress.json').then(r => r.json()), herFigure(), ...['robe', 'tunic', 'armour'].map(n => openFile(`./${n}.bin`))]).catch(e => { say('Her clothes did not load: ' + e.message); throw e; });
-await readyClothes(tunic.clothes, robe, { holds: {} }, { tunic, armour }).catch(e => { say('This browser could not start her clothes: ' + e.message); throw e; });
+const [dress, D, robe, tunic, plain, armour, prizes] = await Promise.all([fetch('./dress.json').then(r => r.json()), herFigure(), ...['robe', 'tunic', 'plain', 'armour', 'prizes'].map(n => openFile(`./${n}.bin`))]).catch(e => { say('Her clothes did not load: ' + e.message); throw e; });
+await readyClothes(tunic.clothes, robe, prizes, { tunic, plain, armour }).catch(e => { say('This browser could not start her clothes: ' + e.message); throw e; });
 for (const p of dress.pieces) for (const n of ['P', 'T', 'N', 'i', 'w', 'color', 'inkWide', 'inkBias']) if (p[n]) p[n] = raw(p[n]);
 
 /* WHAT SHE CAN PUT ON: the picks of the game's own customizer, and some of its colours (data/customize.js) */
-const SUITS = { tunic: { torso: 'tunic' }, general: { torso: 'armour', plate: 'general' }, clone: { torso: 'armour', plate: 'clone' }, siege: { torso: 'armour', plate: 'siege' }, half: { torso: 'armour', plate: 'half' } }, OVERS = { none: {}, robe: { robe: 'outer' }, up: { robe: 'outer', head: 'hood' }, hood: { head: 'hood' } };
+const SUITS = { tunic: { torso: 'tunic' }, plain: { torso: 'plain' }, general: { torso: 'armour', plate: 'general' }, clone: { torso: 'armour', plate: 'clone' }, siege: { torso: 'armour', plate: 'siege' }, half: { torso: 'armour', plate: 'half' } }, OVERS = { none: {}, robe: { robe: 'outer' }, up: { robe: 'outer', head: 'hood' }, hood: { head: 'hood' } };
 const PLATE = { general: { clonewar: 0xdedbd2, cwmark: 0x9c2a22 }, clone: { clonewar: 0xdedbd2, cwmark: 0x2c5fae }, siege: { clonewar: 0x5a626c, cwmark: 0xd07a24 }, half: { clonewar: 0x8a673a } }, CLOTHS = { earth: { robe: 0x3b2a1e, tabard: 0x6b4f37 }, sand: { robe: 0x8c7656, tabard: 0xb39d78 }, ash: { robe: 0x4a4b50, tabard: 0x6b6c72 }, temple: { robe: 0x1e2a4a, tabard: 0x34466e } };
 const LINED = .034; const goes = (when, parts) => !when || when.split('&').every(t => { const no = t[0] === '!', [slot, picks] = t.slice(no).split('-'); return picks.split('+').includes(parts[slot]) !== no; }), k = dress.unit, K = k / 1.18;
-function dressed(suit, over, colour){
-  const look = { jedi: { parts: { ...SUITS[suit], ...OVERS[over] }, palette: { ...CLOTHS[colour], ...PLATE[suit] } } }, parts = resolveLook(look).jedi.parts, plates = armour.pieces.filter(p => goes(p.when, parts)).map(p => ({ ...p, name: `jedi__${p.mat}__${p.name}__torso`, mat: p.mat === 'cwmark' && !look.jedi.palette.cwmark ? 'clonewar' : p.mat })); let C = null;
-  const M = build({ ...dress, pieces: [...dress.pieces, ...plates] }, look, { saber, worn(S, vis, bones){ C = makeClothes(outfitOf(parts), S, bones.filter((_, i) => dress.joints[i].n !== 'saber'), vis); return C.meshes.map(mesh => ({ mesh })); } }); C.wornOver();
+const ON = dress.joints.map(j => j.n).filter(n => n !== 'saber');
+function dressed({ suit, over, colour, arms, guard, neck, veil }){
+  const look = { jedi: { parts: { ...SUITS[suit], ...OVERS[over], arms, guard, neck }, palette: { ...CLOTHS[colour], ...PLATE[suit] } } }, parts = resolveLook(look).jedi.parts, robed = !!overOf(parts), hung = robed && neck === 'scarf'; let C = null, ends = [];
+  const hard = [...armour.pieces, ...prizes.pieces].filter(p => goes(p.when, parts)).map(p => ({ ...p, name: `jedi__${p.mat}__${p.name}__torso`, mat: p.mat === 'cwmark' && !look.jedi.palette.cwmark ? 'clonewar' : p.mat, last: robed && /^guard/.test(p.when) })), pieces = [...dress.pieces.filter(p => goes(p.when, parts)), ...hard];
+  const M = build({ ...dress, pieces }, look, { saber, worn(S, vis, all, made){          // (what hangs loose of a scarf lies on her clothes and plates, not on the scarf itself)
+    const bones = all.filter((_, i) => dress.joints[i].n !== 'saber'), solid = pieces.flatMap((p, i) => /^(torso-armour|guard-battle)/.test(p.when) ? [made[i]] : []); C = makeClothes(outfitOf(parts), S, bones, vis);
+    ends = looseEnds({ knot: neck === 'scarf' ? { ...prizes.knot[parts.torso === 'armour' ? 'armour' : 'tunic'], on: 'chest' } : veil && !hard.some(p => /throat/.test(p.name)) && { ...dress.veil[veil], on: 'head' }, parts, S, root: vis, bones, joint: n => ON.indexOf(n), on: veil ? C.outer.slice(0, 1) : [...C.outer, ...solid] }); return [...C.meshes, ...ends.map(E => E.mesh)].map(mesh => ({ mesh })); } }); M.cloth.push(...ends); C.wornOver();
+  for (const m of [...M.last, ...hung ? ends.flatMap(E => [E.mesh, ...E.mesh.children]) : []]) if (m.userData.mergedHero || !m.isSkinnedMesh) m.material = strapped(m.material, C.pressed);          // (what lies on a robe is drawn a little nearer than it is, as in the game)
   for (const m of C.meshes) if (m.material.userData.robe > 0) for (const ink of m.children) if (ink.isMesh) ink.material = strapped(ink.material, -CLOTH.strapped - LINED);          // (the game's own ink goes round a robe a little nearer than its inside is drawn, and covers that: a black lining. Here it is drawn further off than the inside)
   // for her hair: all of it as it hangs on her at rest, in metres
-  const lies = (P, T) => ({ P: Float32Array.from(P, x => x * k), T }), rest = [...C.first.map(d => lies(new Float32Array(d.first.slice(0, d.nv * 12)), d.index)), ...plates.map(p => lies(p.P, p.T))]; return { M, C, back: behind(rest), hood: over === 'up' || over === 'hood' ? rest[1].P : null };
+  const lies = (P, T) => ({ P: Float32Array.from(P, x => x * k), T }), rest = [...C.first.map(d => lies(new Float32Array(d.first.slice(0, d.nv * 12)), d.index)), ...hard.map(p => lies(p.P, p.T))]; return { M, C, back: behind(rest), hood: over === 'up' || over === 'hood' ? rest[1].P : null };
 }
 let M = null, C = null, bones = [], on = null;
 
@@ -59,14 +65,15 @@ function lay(dt, loose){
 }
 
 /* other clothes or another hairstyle: made ready first, then they take the old ones' place. Under a raised hood her hair is swept back and pressed flat, and what hangs down is tucked in */
-const want = { suit: 'tunic', over: 'robe', colour: 'sand', hair: 'tied' }, TUCKED = ['tail', 'band']; let busy = null, worn = null;
+const want = { suit: 'tunic', over: 'robe', colour: 'sand', hair: 'tied', arms: 'sleeves', guard: 'none', neck: 'none' }, OFF = { arms: 'sleeves', guard: 'none', neck: 'none' }, TUCKED = ['tail', 'band']; let busy = null, worn = null;
 const gone = o => { scene.remove(o); o.traverse(q => { if (q.isMesh && q.geometry) q.geometry.dispose(); }); };
 async function change(){
   if (busy) return busy.again = true; busy = {}; do {
-    busy.again = false; const { suit, over, colour, hair } = want, next = on && on.suit === suit && on.over === over && on.colour === colour ? worn : dressed(suit, over, colour); await H.load(D, { hair, colors: { skin: 0xe0ac86, hair: 0x3a2414, eyes: 0x5a4220 } }, { back: next.back }); const f = H.figs[H.figs.length - 1];
+    busy.again = false; const { hair, neck, colour } = want, veil = neck === 'veil' ? hair === 'tied' ? 'over' : 'under' : '', now_ = { ...want, veil }, next = on && Object.keys(now_).every(n => n === 'hair' || on[n] === now_[n]) ? worn : dressed(now_); await H.load(D, { hair, veil, knot: next.hood ? '' : 'yes', colors: { skin: 0xe0ac86, hair: 0x3a2414, eyes: 0x5a4220, robe: CLOTHS[colour].robe } }, { back: next.back });          // (the veil is hers as her hair is: it goes with her face. Over hair that is swept back, under any other)
+    const f = H.figs[H.figs.length - 1];
     if (next.hood){ for (const n of TUCKED) if (f.parts[n]) f.parts[n].visible = false; f.hang = null; f.pressed = pressHair(Object.values(f.parts).filter(m => m.isMesh && m.visible && HAIRS.includes(m.name)), next.hood); }
     if (next !== worn){ const old = M; worn = next; M = next.M; C = next.C; bones = dress.joints.filter(j => j.n !== 'saber').map(j => M.J[j.n]); scene.add(M.group); if (old) gone(old.group); } while (H.figs.length > 1) gone(H.figs.shift().group);
-    on = { suit, over, colour, hair }; if (joints[0].q.lengthSq() && hips.y) for (let i = 30; i > 0; i--) lay(1 / 30, now.m.loose); if (hips.y) ask(1 / 60);
+    on = now_; if (joints[0].q.lengthSq() && hips.y) for (let i = 30; i > 0; i--) lay(1 / 30, now.m.loose); if (hips.y) ask(1 / 60);
   } while (busy.again); busy = null;
 }
 const HAIRS = [...new Set(D.parts.filter(p => p.when).map(p => p.name))];
@@ -74,8 +81,8 @@ const HAIRS = [...new Set(D.parts.filter(p => p.when).map(p => p.name))];
 /* what her clothes are told: her joints in their own axes (metres, z up, facing -y), counted from `from` */
 const where = (turns, places, from) => bones.forEach((o, i) => { o.matrixWorld.decompose(v, a, S1); turns[i * 4] = a.w; turns[i * 4 + 1] = a.x; turns[i * 4 + 2] = -a.z; turns[i * 4 + 3] = a.y; places[i * 3] = (v.x + base.x) * K - from.x; places[i * 3 + 1] = -(v.z + base.z) * K - from.y; places[i * 3 + 2] = v.y * K - from.z; });
 function ask(dt){
-  if (pos.length() > 40){ base.add(pos); v.copy(pos).negate(); pos.set(0, 0, 0); for (const o of [M.group, H.figs[0].group]){ o.position.copy(pos); o.updateMatrixWorld(true); } if (H.figs[0].hang) H.figs[0].hang.shift(v); }          // (she never gets far from the middle, where numbers are fine)
-  C.tick(dt, 0, K, where, [0, 0]);
+  if (pos.length() > 40){ const was = M.group.matrixWorld.clone(); base.add(pos); v.copy(pos).negate(); pos.set(0, 0, 0); for (const o of [M.group, H.figs[0].group]){ o.position.copy(pos); o.updateMatrixWorld(true); } carryCloth(M, M.group, was); if (H.figs[0].hang) H.figs[0].hang.shift(v); }          // (she never gets far from the middle, where numbers are fine)
+  C.tick(dt, 0, K, where, [0, 0]); if (M.cloth.length) stepCloth(M, dt, 0);
 }
 const ms = [], gaps = [];
 
@@ -95,6 +102,8 @@ function look(dt){
 }
 /* the buttons */
 const mark = (n, x) => { for (const o of document.querySelectorAll(`[data-${n}]`)) o.setAttribute('aria-pressed', String(o.dataset[n] === x)); }, each = (n, go) => document.querySelectorAll(`[data-${n}]`).forEach(o => o.addEventListener('click', () => { mark(n, o.dataset[n]); go(o.dataset[n]); }));
+const marks = () => { for (const n of ['suit', 'over', 'colour', 'hair']) mark(n, want[n]); for (const o of document.querySelectorAll('[data-with]')){ const [n, x] = o.dataset.with.split(':'); o.setAttribute('aria-pressed', String(want[n] === x)); } }, put = q => { Object.assign(want, q); marks(); return change(); };
+for (const o of document.querySelectorAll('[data-with]')) o.addEventListener('click', () => { const [n, x] = o.dataset.with.split(':'); put({ [n]: want[n] === x ? OFF[n] : x }).catch(e => say('That did not load: ' + e.message)); });          // (each of these on or off; a scarf and a veil take turns)
 const press = name => { mark('move', name); H.rest(...moves[name].mood); begin(moves[name]); }; each('move', press); for (const n of ['suit', 'over', 'colour', 'hair']) each(n, x => { want[n] = x; change().catch(e => say('That did not load: ' + e.message)); });
 $('wind').addEventListener('input', () => { wind = +$('wind').value / 100; }); $('slow').addEventListener('click', () => { slow = !slow; $('slow').setAttribute('aria-pressed', slow); });
 $('face').addEventListener('click', () => { Object.assign(to, { far: 1.75, high: FACE, side: 0, up: .03 }); }); $('whole').addEventListener('click', () => { Object.assign(to, { far: FAR, high: MID, side: 0, up: .05 }); });
@@ -102,7 +111,7 @@ const middle = q => q.slice().sort((x, y) => x - y)[q.length >> 1];
 setInterval(() => { if (ms.length > 20 && gaps.length){ $('ms').textContent = middle(ms).toFixed(1); $('fps').textContent = Math.round(1000 / middle(gaps)); } }, 400);
 
 if (sun.target.parent !== scene) scene.add(sun.target); H.rest(...moves.stand.mood); await change().catch(e => { say('She could not be drawn here: ' + e.message); throw e; }); for (let i = 0; i < 40; i++) step(1 / 60); now.t = 0; ask(1 / 60); let last = 0, auto = true;
-window.__page = { camera, composer, moves, step, ask, H, press, eye, to, renderer, armour, wearing(q){ Object.assign(want, q); for (const n in want) mark(n, want[n]); return change(); }, get M(){ return M; }, get C(){ return C; }, get on(){ return on; }, get ms(){ return ms; }, get done(){ return C.ready && !C.busy; }, set auto(x){ auto = x; }, set wind(x){ wind = x; }, look, draw: () => drawFrame(), take: () => true, shot(q = .9){ look(1); composer.render(); return el.toDataURL('image/jpeg', q); }, get pos(){ return pos; }, get now(){ return now; } };
+window.__page = { camera, composer, moves, step, ask, H, press, eye, to, renderer, armour, wearing: put, get M(){ return M; }, get C(){ return C; }, get on(){ return on; }, get ms(){ return ms; }, get done(){ return C.ready && !C.busy; }, set auto(x){ auto = x; }, set wind(x){ wind = x; }, look, draw: () => drawFrame(), take: () => true, shot(q = .9){ look(1); composer.render(); return el.toDataURL('image/jpeg', q); }, get pos(){ return pos; }, get now(){ return now; } };
 const dt = gap => Math.max(1 / 240, Math.min(1 / 24, gap)) * (slow ? .2 : 1);
 function go(t){
   requestAnimationFrame(go); if (!auto) return;          // (as in the game: her clothes are asked for the pose she is in, and the newest there are hang on her joints as they are now)

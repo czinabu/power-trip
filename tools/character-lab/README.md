@@ -262,15 +262,17 @@ What to know before changing her head:
 
 ## Her Jedi clothes (`woman/dress/`)
 
-The man's Jedi clothes, cut to her by the same scripts, on her own head, hair and hands: the tunic, the outer robe with its hood down or raised, the hood by itself, and the four armours. They come out as files
-in the game's own format (`robe.bin`, `tunic.bin`, `armour.bin`), and her page moves them with the game's own cloth code. Nothing of it is in the game.
-`woman/dress/make.sh <folder> <body-light.npz> <jedi.json> <armours> <takes> <figure.json> <game>` makes them from the start in about four minutes; its first lines say what each of those is.
+The man's Jedi clothes, cut to her by the same scripts, on her own head, hair and hands: the tunic, the plain tunic with its strap and arm wraps, the outer robe with its hood down or raised, the hood by itself,
+the four armours, the battlemaster's shoulder guard, the traveller's scarf and the shadow's veil. They come out as files in the game's own format (`robe.bin`, `tunic.bin`, `plain.bin`, `armour.bin`, `prizes.bin`),
+and her page moves them with the game's own cloth code. Nothing of it is in the game.
+`woman/dress/make.sh <folder> <body-light.npz> <jedi.json> <armours> <takes> <figure.json> <game>` makes them from the start in about six minutes; its first lines say what each of those is.
 `page` as its last word makes only the page again.
 
 | File | What |
 |---|---|
 | `../dress/sizes.py` | Whom the scripts of `dress/` and `cloth/` dress. `WEARER=her` turns every height and width written for him into the same place on her (`Hz`, `Wx`), and picks her number where she needs another (`her(his, hers)`). Without it nothing changes for him |
 | `woman/dress/pack.py` | What her page needs besides the cloth: what is hers, what stays still on her, and how she moves |
+| `woman/dress/veil.py` | The shadow's veil, cut to her own face: taut from the bridge of her nose over her cheeks to a knot behind her head, loose below her chin. Two of it: one lies on hair that is swept back, one on her skin, beneath a bob or curls |
 | `woman/dress/page/hair.js` | Her hair with a hood: under a raised one it is swept back and pressed flat, the tail tucked in; on a lowered one the tail lies on the cloth |
 | `woman/dress/page/` | The live page. `shots.mjs` takes pictures and films of it frame by frame, by the lists in `shots.json`; `sheets.py` lays them out |
 
@@ -290,6 +292,12 @@ What to know before changing them:
 - The side straps of the armours must end beneath a plate, in front and behind. Her plates are narrower than his, so hers run on further round her (`FAR`, `RISE` in `dress/armour.py`). Look from close by, from a standing woman's side:
   from further off a strap that stops a finger short is easily missed. Just behind her arm they stand off her a little more (`PROUD`): the shirt there goes with the arm and lay over them in ragged bits.
 - The throat guard of the siege armour stands round her collar, not in it: its two front ends are bent out by 12 mm (`OPEN` in `dress/armour.py`).
+- The shoulder guard's strap crosses the upper slope of her breast and has to go in beneath the other sleeve. Over a robe it does so lower down than on him (`PLANE` in `dress/guard.py`), where that sleeve's own fold covers it:
+  further up it ended on flat cloth, like a strip cut off. Lower still it lay over her belt, and the belt came through the robe as a dark ragged patch. So below the strap the robe is let go of (`LOW`, and `low` in `cloth/held.py`).
+- The veil goes with her face, but her lips don't pull it: with their joints on it they came through in an "oh" and in a smile. It has room there instead (`ROOM` in `veil.py`). Look at it while she talks, from the side as well.
+- The guard, the scarf's knot and its ends lie on top of a robe, so they are drawn apart from what lies beneath it (`last` in `dress/man.js`).
+- After a change to a script both of them use, make his things again without `WEARER` and compare the files. On 2026-12-31 his robe, hoods, armours, scarf, guard and arm wraps came out the same, byte for byte, as with the lab's own scripts
+  from before her, and his plain tunic the same but for rounding (five thousandths of a millimetre). The guard in his kit is older than that: under a robe those scripts lay it up to 3 cm elsewhere, for him as for her.
 - claude.ai, where the live pages are shown, serves no `.bin`, `.glb` or `.dat` file (it answers 415), and a page that works at home stands empty there. So a page's files of numbers lie beside it as text
   (`woman/head/page/as_text.py`) and are bytes again when it starts (`text.js` there). Look at a new page in that viewer before showing it.
 - Tiny bright dots, one pixel large, show on a dark robe seen from the side. The robe's net has no gaps; they come with the smoothing of edges (without it 3 of 12 are left), where its triangles are smaller than two pixels.

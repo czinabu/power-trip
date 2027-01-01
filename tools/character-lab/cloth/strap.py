@@ -3,13 +3,13 @@ The strap is a net of its own, narrow and hard to bend, pulled taut: it lies str
 Metres, z up, facing -y, modelling pose."""
 from sew import *
 LEATHER = dict(rho=1.5, stiff=5e-3, thread=2e-5, shear=.004)
-WIDE, THICK, LIFT = .038, .0030, .0045          # how wide and thick it is, and how far off the form its middle lies
-OVER, UNDER_ = (.128, 1.60), (-.112, 1.115)     # it lies in one upright plane, through his left shoulder and the belt over his right hip: (x, z) of two places on it
-BUCKLE, TONGUE = 1.405, .088                    # how high on his chest the buckle sits, and how far the loose end runs on past it
+WIDE, THICK, LIFT = her(.038, .034), .0030, .0045          # how wide and thick it is, and how far off the form its middle lies
+OVER, UNDER_ = her(((.128, 1.60), (-.112, 1.115)), ((.136, 1.493), (-.0745, 1.110)))          # it lies in one upright plane, through his left shoulder and the belt over his right hip: (x, z) of two places on it (on her it passes between the breasts, as one wears it)
+BUCKLE, TONGUE = Hz(1.405), her(.088, .080)                    # how high on his chest the buckle sits, and how far the loose end runs on past it
 def way_round(o, step=.0145):
     """the strap's middle: the form cut along that plane, its hollows bridged, from the belt in front over his shoulder to the belt behind; and which way is out there"""
     from skimage.measure import find_contours; a, b = np.array([OVER[0], 0, OVER[1]]), np.array([UNDER_[0], 0, UNDER_[1]]); up = unit(a - b); far = np.linalg.norm(a - b); s, y = np.arange(-.16, far + .14, .004), np.arange(-.29, .28, .004)
-    G = b + s[:, None, None] * up + y[None, :, None] * np.array([0, 1., 0]); d = o.d(G.reshape(-1, 3)).reshape(len(s), len(y)); neck = (G[..., 2] > 1.52) & (G[..., 0] > OVER[0] + .035); d = np.where(neck, np.maximum(d, .02), d)          # (past his shoulder the plane runs into the open: nothing there)
+    G = b + s[:, None, None] * up + y[None, :, None] * np.array([0, 1., 0]); d = o.d(G.reshape(-1, 3)).reshape(len(s), len(y)); neck = (G[..., 2] > Hz(1.52)) & (G[..., 0] > OVER[0] + .035); d = np.where(neck, np.maximum(d, .02), d)          # (past his shoulder the plane runs into the open: nothing there)
     L = max(find_contours(d, 0.), key=len); Q = np.stack([s[0] + L[:, 0] * .004, y[0] + L[:, 1] * .004], 1); Q = Q[Q[:, 0] > -.09]; H = Q[ConvexHull(Q).vertices]; H = np.roll(H, -int(np.lexsort((H[:, 0], H[:, 1]))[0]), 0)          # (a taut band: only what stands out touches it)
     a_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.r_[H, H[:1]], axis=0), axis=1))]; t = np.arange(0, a_[-1], .002); C = np.stack([np.interp(t, a_, np.r_[H[:, k], H[:1, k]]) for k in (0, 1)], 1); C = np.stack([gaussian_filter1d(C[:, k], 5, mode='wrap') for k in (0, 1)], 1)
     top = int(C[:, 0].argmax()); C = np.roll(C, -top, 0); low = np.flatnonzero(C[:, 0] < 0); C = np.r_[C[low[-1] + 1:], C[:low[0]]]; P = b + C[:, :1] * up + C[:, 1:] * np.array([0, 1., 0]); P = P if P[0, 1] < 0 else P[::-1]; return along(P, step)

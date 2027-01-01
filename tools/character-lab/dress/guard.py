@@ -7,17 +7,20 @@ or a hood over: the same for that, robe and robe_seen, and lay: how much further
 import bpy          # (first: Blender's own mathutils)
 import os, sys; H = os.path.dirname(os.path.abspath(__file__)); [sys.path.insert(0, os.path.join(H, '..', d)) for d in ('motion', 'cloth')]
 from armour import *
+from sizes import her
 from mathutils import Vector; from mathutils.bvhtree import BVHTree
 UP = .120                         # today's plates go up over the shoulder on a round of that (units of the rig, tools/blender/prizes_jedi.py way)
 TOP = 1.95                        # and so far round (radians)
 OFF_ = .003                       # how far a plate's inside keeps off what is beneath it (m)
 SLIM = .86                        # how far round his arm a plate reaches, beside today's: his chest begins sooner
-PLANE = (1.402, .82), (1.392, .60)          # the strap's own plane: how high it crosses his breastbone, and how much it rises toward his left shoulder; and beside a raised hood, where the cap is lower down
+PLANE = her(dict(open=(1.402, .82), down=(1.402, .82), up=(1.392, .60), hood=(1.392, .60)), dict(open=(1.335, .95), down=(1.315, 1.00), up=(1.305, .95), hood=(1.326, .73)))          # the strap's own plane: how high it crosses his breastbone, and how much it rises toward his left shoulder; beside a raised hood the cap is lower down
+# (hers lies on the upper slope of her breast and passes right beneath the other sleeve; over a robe it goes round lower down, where that sleeve's own fold covers it: further up it ended on flat cloth)
 ENDS = 26, 26                     # where its two ends are, ahead and behind: so far round the arm (degrees), beneath the cap
 THIN_ = .55                      # the strap's thickness, beside today's
-BROAD = 1.2                       # and how wide it is
+BROAD = her(1.2, 1.05)            # and how wide it is
 SAG = .004                        # it spans the hollows it crosses, but lies no further than that off him (m)
 WOOL = .006                       # a robe beneath the strap takes up at least so much (m)
+LOW = her(None, (1.135, 1.170))   # a robe beneath the strap is let go of between these heights (m), so that it comes down over her belt
 UNDER = .015, .030                # a lowered hood lies over it: beneath so much of that (m) nothing of it is made, but for so long an end
 class Arm:
     """the frame today's plates were drawn in: v down the arm from its joint (below 0 up over the shoulder), x the angle round to his front, r how far out"""
@@ -31,8 +34,9 @@ def reach(tree, O, D, far=.26):
     G = np.zeros(O.shape[:-1])
     for i in np.ndindex(G.shape): h = tree.ray_cast(Vector(O[i] + D[i] * far), Vector(-D[i]), far - .02)[0]; G[i] = 0 if h is None else np.linalg.norm(np.array(h) - O[i])
     return G
+ROUND_ = her(.26, .15)            # what is further than this from the arm's joint is not beneath the plates (her neck is near)
 LIFT = dict(cop=.014, mid=.008, low=.002)          # how far each of today's plates was set off what is beneath it (units of the rig): they lie over one another like tiles
-THICK = .80                       # and how much of their thickness they keep: he is not as wide as today's hero
+THICK = her(.80, .66)             # and how much of their thickness they keep: he is not as wide as today's hero, nor she as he
 plate = lambda n: 'cop' if n.startswith(('cop', 'star')) else n[:3]          # which of the three a piece is, or is on
 class Guard(Smith):
     def __init__(s, body, fitf, dressed, cut, today):
@@ -48,7 +52,7 @@ class Guard(Smith):
     V, X = np.arange(-.225, .275, .01), np.radians(np.arange(-90, 91, 6))
     def shell(s, inner, outer, press=.012, soft=2.2):
         """how far out from his joint the plates' insides stand: a smooth dome over what is beneath, which nowhere comes through. outer: with the robe or the hood he has on, which the plates press in to so far from the rest"""
-        way = s.now.way(s.V[:, None], s.X[None]); a, b = reach(inner, *way), reach(outer, *way); s.need = need = np.maximum(a, np.minimum(b, a + press)) + OFF_; D = gaussian_filter(need, soft, mode='nearest')
+        way = s.now.way(s.V[:, None], s.X[None]); a, b = reach(inner, *way, ROUND_), reach(outer, *way, ROUND_); s.need = need = np.maximum(a, np.minimum(b, a + press)) + OFF_; D = gaussian_filter(need, soft, mode='nearest')
         for _ in range(5): D = D + gaussian_filter(maximum_filter(np.maximum(need - D, 0), 3), soft, mode='nearest')
         return D
     def off(s, D, v, x): return map_coordinates(D, [(v - s.V[0]) / .01, (x - s.X[0]) / (s.X[1] - s.X[0])], order=1, mode='nearest')
@@ -62,17 +66,17 @@ class Guard(Smith):
             if n in ('gstrap', 'gbuckle'): continue
             v, x, h = s.spots(n); v = np.where(v < 0, v * short, v); out[n] = s.now.at(v, x, s.off(D, v, x) + h), s.carried(n, v / np.where(v < 0, short, 1))
         return out
-    def loop(s, inner, outer, u, press=.022, plane=PLANE[0], hood=None):
+    def loop(s, inner, outer, u, press=.022, plane=PLANE['open'], hood=None):
         """the strap's way in one plane, so far (u, m) beside its own: from the cap's front edge across his chest, under his other arm and up his back: taut over what is there, a robe pressed in to so far from the rest. hood: one that hangs down his back over the strap: how deep beneath it that is comes back too"""
-        z0, rise = plane; e = unit(np.array([1., 0, rise])); up = np.array([-rise, 0, 1.]) / np.hypot(1, rise); o = np.array([0, .010, z0]) + up * u; a = np.radians(np.linspace(2, 358, 357))          # (0: toward his left shoulder; it goes round by his front)
+        z0, rise = plane; e = unit(np.array([1., 0, rise])); up = np.array([-rise, 0, 1.]) / np.hypot(1, rise); o = np.array([0, her(.010, .002), z0]) + up * u; a = np.radians(np.linspace(2, 358, 357))          # (0: toward his left shoulder; it goes round by his front)
         D = e * np.cos(a)[:, None] + np.array([0, -1., 0]) * np.sin(a)[:, None]; O = np.repeat(o[None], len(a), 0)
         def far(tree): r = reach(tree, O, D, .34); ok = r > 0; return gaussian_filter1d(np.interp(a, a[ok], r[ok]), 1.5, mode='nearest')
         r = far(inner); lies = np.zeros(len(a)) if hood is None else np.where(a > np.pi, reach(hood, O, D, .34), 0); o_ = far(outer); o_ = np.maximum(r, np.where(lies > o_ - .001, r, o_)); least = np.minimum(o_, r + WOOL); r = np.minimum(o_, r + press); P = np.c_[r * np.cos(a), r * np.sin(a)]; h = ConvexHull(np.r_[P, [[0, 0]]]); H = P[np.sort(h.vertices[h.vertices < len(P)])]; f = np.linspace(0, 1, 60)[:, None]; L = np.concatenate([H[i] * (1 - f) + H[i + 1] * f for i in range(len(H) - 1)]); taut = np.interp(a, np.unwrap(np.arctan2(L[:, 1], L[:, 0])), np.hypot(L[:, 0], L[:, 1]))
         r = np.maximum(gaussian_filter1d(np.maximum(r, taut - SAG), 6, mode='nearest'), least); return o + D * r[:, None], lies - r
-    def lay_strap(s, inner, outer, press=.022, plane=PLANE[0], hood=None):
+    def lay_strap(s, inner, outer, press=.022, plane=PLANE['open'], hood=None):
         """the strap over all this, at rest: its points as today's are numbered, and what its buckle needs"""
         P = s.p['gstrap']['P']; w = 7; R = (len(P) - 6) // w; G = P[:R * w].reshape(R, w, 3); mid = G[:, 2]; half = np.linalg.norm(G[:, 4] - G[:, 0], axis=1).mean() / 2 * BROAD; high = np.linalg.norm(G[:, 0] - G[:, 5], axis=1).mean() * THIN_
-        L, deep = zip(*[s.loop(inner, outer, u, press, plane, hood) for u in np.linspace(-1, 1, 5) * half]); L = np.stack(L, 1); c = L[:, 2]; x = np.degrees(s.now.find(c)[1]); near = np.linalg.norm(c - s.now.J, axis=1) < .19; a = np.arange(len(c)); front, behind = a[(a < 180) & near & (x > ENDS[0])], a[(a > 180) & near & (x < -ENDS[1])]; last = behind[-1]
+        L, deep = zip(*[s.loop(inner, outer, u, press, plane, hood) for u in np.linspace(-1, 1, 5) * half]); L = np.stack(L, 1); c = L[:, 2]; x = np.degrees(s.now.find(c)[1]); near = np.linalg.norm(c - s.now.J, axis=1) < her(.19, .15); a = np.arange(len(c)); front, behind = a[(a < 180) & near & (x > ENDS[0])], a[(a > 180) & near & (x < -ENDS[1])]; last = behind[-1]
         if hood is not None: out = a[(a > 180) & (np.min(deep, 0) < UNDER[0])]; last = min(last, out[-1] + int(np.searchsorted(np.cumsum(np.linalg.norm(np.diff(c[out[-1]:], axis=0), axis=1)), UNDER[1])))
         L = L[front[0]:last + 1]; c = L[:, 2]
         b = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; m = np.r_[0, np.cumsum(np.linalg.norm(np.diff(mid, axis=0), axis=1))]; m = m / m[-1] * b[-1]; m = b[-1] - m if mid[0, 1] > mid[-1, 1] else m          # (today's may begin behind)
@@ -111,13 +115,13 @@ def main(files, tags):
         picks, _, high, press, tight = OVER[tag]; all_ = list(rests(G, tag, files)); two_ = lambda e: e[2]; robe = {}
         for suit, h, two, *_ in all_:
             if two: RP = np.zeros((two.R.nums['L']['nd'], 3)); RP[two.R.l['vs']] = np.asarray(two.R.l['vp'], float).reshape(-1, 3); m = two.R.mesh[two.R.mat]; robe[suit] = RP, two.R.l['vs'][np.asarray(m['idx']).reshape(-1, 3)[:m['sheet']]], np.asarray(two.R.M @ two.q['arm']), np.asarray(two.R.M @ two.q['hood'])
-        shirts = [(P, T) for *_, P, T, far in all_[:3]] + [(all_[0][1].skin, G.ST)]; D = G.shell(solid(*shirts), solid(*shirts, *[robe[e[0]][:2] for e in all_[:3] if robe]), press); caps = [of(n, P, W, f'guard-battle&{picks}') for n, (P, W) in G.plates(D, high).items()]; plates = [p for p in caps if short(p) in ('cop', 'mid', 'low')]; strap = None
+        shirts = [(P, T) for *_, P, T, far in all_[:3]] + [(all_[0][1].skin, her(G.ST, G.ST[(G.SW[:, [part(n) in ('neck', 'head') for n in G.r.names]].sum(1)[G.ST] < .5).all(1)]))]; D = G.shell(solid(*shirts), solid(*shirts, *[robe[e[0]][:2] for e in all_[:3] if robe]), press); caps = [of(n, P, W, f'guard-battle&{picks}') for n, (P, W) in G.plates(D, high).items()]; plates = [p for p in caps if short(p) in ('cop', 'mid', 'low')]; strap = None
         for suit, h, two, lay, body, inner, P, T, far in all_:
             if suit != 'plain':          # (one strap for both his tunics)
-                a = [m for e in (all_[:2] if suit == 'tunic' else [(suit, h, two, lay, body, inner)]) for m in e[5]]; b = [(R[0], far(R[0], R[2], R[1])) for R in [robe[suit]]] if two else []; bag = [(R[0], R[1][(R[3][R[1]] > .2).all(1)]) for R in [robe[suit]]] if tag == 'down' else []; S, frame = G.lay_strap(solid(*a), solid(*a, *b), tight, PLANE[tag in ('up', 'hood')], solid(*bag) if bag else None); G.p['gstrap']['frame'] = frame; g = np.zeros((len(S), 6)); g[:, 0] = 1; W = four(tie(S, G.z, G.SW, g)); B = G.on_strap(G.p['gbuckle'], G.p['gstrap']); when = f'guard-battle&{SUIT[suit]}&{picks}'
+                a = [m for e in (all_[:2] if suit == 'tunic' else [(suit, h, two, lay, body, inner)]) for m in e[5]]; b = [(R[0], far(R[0], R[2], R[1])) for R in [robe[suit]]] if two else []; bag = [(R[0], R[1][(R[3][R[1]] > .2).all(1)]) for R in [robe[suit]]] if tag == 'down' else []; S, frame = G.lay_strap(solid(*a), solid(*a, *b), tight, PLANE[tag], solid(*bag) if bag else None); G.p['gstrap']['frame'] = frame; g = np.zeros((len(S), 6)); g[:, 0] = 1; W = four(tie(S, G.z, G.SW, g)); B = G.on_strap(G.p['gbuckle'], G.p['gstrap']); when = f'guard-battle&{SUIT[suit]}&{picks}'
                 strap = of('gstrap', S, W, when); of('gbuckle', B, np.tile(four(W[cKDTree(S).query(B.mean(0), 16)[1]].mean(0)[None]), (len(B), 1)), when)
             q = h.under(h.on[0], (*h.on[1], strap), (*h.on[2], *([] if two else plates))); o = got['holds'].setdefault(suit, {})[tag] = dict(held=q['at'], seen=q['seen'])
-            if two: n = [normals(P, T), normals(h.skin, G.ST)]; use = np.unique(T); r = Robed(two, body, files[2], (np.r_[P[use], h.skin], np.r_[n[0][use], n[1]]), (h.skin, n[1])).under((), (strap,), plates); o.update(robe=r['at'] | ({} if lay is None else dict(Cqr=lay['Cqr'])), robe_seen=r['seen'])
+            if two: n = [normals(P, T), normals(h.skin, G.ST)]; use = np.unique(T); r = Robed(two, body, files[2], (np.r_[P[use], h.skin], np.r_[n[0][use], n[1]]), (h.skin, n[1])); r.low = LOW; r = r.under((), (strap,), plates); o.update(robe=r['at'] | ({} if lay is None else dict(Cqr=lay['Cqr'])), robe_seen=r['seen'])
             print(tag, suit, 'shirt', int((o['held']['Cleash'] != h.base['Cleash']).sum()), 'points held', '' if not two else f"robe {int((o['robe']['Cleash'] != np.asarray(two.R.c['leash']).ravel()).sum())}, not drawn {int((~o['robe_seen']).sum())}", flush=True)
     return got
 if __name__ == '__main__':

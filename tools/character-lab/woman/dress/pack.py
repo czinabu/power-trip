@@ -1,8 +1,8 @@
 """HER IN THE JEDI'S CLOTHES, FOR HER LIVE PAGE (page/): what is hers (head, hair, neck and hands, as her head round made them), what stays still on her (belt, sash, boots, bracers, trousers, the edge of the shirt
 underneath) and how she moves. The cloth itself comes in files as the game reads them (../../game/pack_over.py) and is moved by the game's own code: nothing of it is worked out beforehand.
-pack.py <cut.npz> <body-light.npz> <dressed.npz.pkl> <takes> <figure.json> <out folder>
+pack.py <cut.npz> <body-light.npz> <dressed.npz.pkl> <takes> <figure.json> <out folder> <wraps.pkl> <veil.json>          (wraps.pkl: her wrapped forearms, ../../dress/wraps.py; they take the bracers' place. veil.json: veil.py's; it goes on her own figure)
 Two rests: her own arms hang as she was modelled, her clothes were cut with the arms held further out (closet.py lifted). `lift` in dress.json is the turn from the one to the other; the page lays both on the same pose."""
-import os, sys; os.environ['WEARER'] = 'her'; cut, body, dressed, takes, figure, out = sys.argv[1:7]; sys.argv = sys.argv[:1]; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../../cloth'))
+import os, sys; os.environ['WEARER'] = 'her'; cut, body, dressed, takes, figure, out, wraps, veil = sys.argv[1:9]; sys.argv = sys.argv[:1]; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../../cloth'))
 from live import *; from pack import Yq; import pickle, subprocess, tempfile
 w = made(cut, body, dressed); r = w.r; K = .71; k = K * 1.18; os.makedirs(out, exist_ok=True);
 # the moves: every joint's own turn at every 60th of a second, where her hips are and how far she has come (metres, the clothes' rest)
@@ -40,11 +40,15 @@ tmp = tempfile.mkdtemp(); json.dump(dict(unit=k, joints=joints, pieces=pieces, c
 for q in w.on:
     P, T_ = q['P'], tris(q['Q']); W = four(np.asarray(q['W'])); o = np.argsort(-W, 1)[:, :4]; s = np.take_along_axis(W, o, 1); c = np.repeat(valleys(P[None], q['Q'], **(dict(near=1, far=3, a=(.0001, .0011, .34), b=(.0003, .0020, .16)) if q['name'] == 'sash' else {}))[0][:, None], 3, 1)
     c = c * np.stack([np.ones(len(P)), np.minimum(c[:, 0], 1) ** .35, np.minimum(c[:, 0], 1) ** .9], 1); mat = q.get('mat', 'tabard'); pieces.append(dict(name=f"jedi__{mat}__{q['name']}__torso", mat=mat, ink=True, P=f4(Yv(P) / k), T=u4(T_), i=u4(ix[o]), w=f4(s / s.sum(1, keepdims=True)), color=f4(c)))
+for p in pieces:
+    if p['name'].endswith('__arms'): p['when'] = '!arms-wraps'          # (the game's own tags: which pick of her look a piece goes with)
+for p in pickle.load(open(wraps, 'rb')):
+    W = four(np.asarray(p['W'])); o = np.argsort(-W, 1)[:, :4]; s = np.take_along_axis(W, o, 1); pieces.append(dict(name=p['name'], mat=p['mat'], ink=p['ink'], P=f4(Yv(p['P']) / k), T=u4(p['T']), i=u4(ix[o]), w=f4(s / s.sum(1, keepdims=True)), when='arms-wraps', **{n: f4(p[n]) for n in ('color', 'inkWide', 'inkBias')}))
 # how far her clothes stand off her back, for her hair to hang on: height, how far back, how wide (stage.js BACK)
 Y = np.concatenate([w.sewn[i]['P'] for i in (0, 1)] + [w.tunic['P'], *[p['P'] for p in w.strips]]); behind = []
 for z_, bare, wide in ((1.50, .037, 0), (1.47, .053, .044), (1.44, .068, .075), (1.40, .079, .085), (1.36, .082, .085), (1.32, .078, .08), (1.27, .062, .075), (1.23, .052, .06)): m = (np.abs(Y[:, 2] - z_) < .012) & (np.abs(Y[:, 0]) < .03); behind.append([z_, round(float(Y[m, 1].max()), 4) if m.any() else bare, wide])
 print('her back, dressed', behind)
-xyzw = lambda q: np.roll(Yq(np.asarray(q)), -1).round(7).tolist(); json.dump(dict(unit=k, joints=[dict(j, own=theirs(n_), rest=xyzw(turn(n_))) for j, n_ in zip(joints, names)], pieces=pieces, solids={f'{q}{s}': [['hips', None], ['hips', None], 0, 0] for q in ('front thigh', 'back thigh', 'front shin') for s in 'LR'}, skirt=[0, 0, 0], cloth=[], moves=said, back=behind), open(f'{out}/dress.json', 'w'))
+VEIL = json.load(open(veil)); xyzw = lambda q: np.roll(Yq(np.asarray(q)), -1).round(7).tolist(); json.dump(dict(unit=k, joints=[dict(j, own=theirs(n_), rest=xyzw(turn(n_))) for j, n_ in zip(joints, names)], pieces=pieces, solids={f'{q}{s}': [['hips', None], ['hips', None], 0, 0] for q in ('front thigh', 'back thigh', 'front shin') for s in 'LR'}, skirt=[0, 0, 0], cloth=[], moves=said, back=behind, veil={n: dict(q, under=(np.array(q['under']) / k).round(5).tolist()) for n, q in VEIL['knot'].items()}), open(f'{out}/dress.json', 'w'))
 # her own skin where it shows: head, neck and chest inside the neckline, hands from inside the bracers on
 def cut_to(p, keep):
     kinds = dict(f4='<f4', u2='<u2', u4='<u4', u1='u1'); T_ = np.frombuffer(base64.b64decode(p['T']['b']), kinds[p['T']['k']]).reshape(-1, 3).astype(int); T_ = T_[keep[T_].all(1)]; use, t = np.unique(T_, return_inverse=True); n = len(keep)
@@ -53,4 +57,4 @@ def cut_to(p, keep):
     p['T'] = dict(p['T'], b=base64.b64encode(t.astype(kinds[p['T']['k']]).tobytes()).decode()); return len(T_)
 parts = [p for p in D['parts'] if not p['name'].startswith('shorts')]; b = next(p for p in parts if p['name'] == 'body'); P = lab(raw_(b['P']).reshape(-1, 3)); keep = (neckline(P) > -.045) & (P[:, 2] > Hz(1.30)) & (np.abs(P[:, 0]) < Wx(.2))
 for S_, m in (('L', 1), ('R', -1)): a, c = own[f'forearm.{S_}'], own[f'hand.{S_}']; u = unit(c - a); keep |= ((P - a) @ u > .88 * np.linalg.norm(c - a)) & (P[:, 0] * m > .2)
-print('of her body', cut_to(b, keep), 'triangles show'); D['parts'] = parts; D['moves'] = {}; json.dump(D, open(f'{tmp}/figure.json', 'w')); subprocess.run([sys.executable, os.path.join(HERE, '../head/page/pack.py'), f'{tmp}/figure.json', out], check=True); print({f: os.path.getsize(f'{out}/{f}') // 1024 for f in ('dress.json', 'her.json')}, 'KB')
+print('of her body', cut_to(b, keep), 'triangles show'); D['parts'] = parts + VEIL['parts']; D['moves'] = {}; json.dump(D, open(f'{tmp}/figure.json', 'w')); subprocess.run([sys.executable, os.path.join(HERE, '../head/page/pack.py'), f'{tmp}/figure.json', out], check=True); print({f: os.path.getsize(f'{out}/{f}') // 1024 for f in ('dress.json', 'her.json')}, 'KB')

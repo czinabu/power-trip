@@ -1,28 +1,30 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Her Jedi clothes, live</title><meta name="claude:search" content="The woman player character in all that is cut to her size: the Jedi's tunic, the outer robe with its hood up or down, the hood by itself and four Clone Wars armours, the cloth worked out live in the browser: stand, walk, run, fight, three hairstyles, wind"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,">
+<html lang="en"><head><meta charset="utf-8"><title>Her Jedi clothes, live</title><meta name="claude:search" content="The woman player character in all that is cut to her size: the Jedi's tunic, the plain tunic, four Clone Wars armours, the outer robe with its hood up or down, the hood by itself, arm wraps, the battlemaster's shoulder guard, the traveller's scarf and the shadow's veil, the cloth worked out live in the browser: stand, walk, run, fight, three hairstyles, wind"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,">
 <style>
 :root{color-scheme:light}html,body{margin:0;height:100%;overflow:hidden;background:#8f969e;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#16191d}canvas{position:fixed;inset:0;display:block;cursor:grab}canvas:active{cursor:grabbing}
-header,#cost,#wear,#bar,#say,#wait{z-index:1;position:fixed}
+header,#cost,#wear,#hers,#bar,#say,#wait{z-index:1;position:fixed}
 header{left:24px;top:20px;width:18.6rem;pointer-events:none}h1{font-size:19px;line-height:1.25;margin:0 0 6px;font-weight:650}header p{margin:0}
 #cost{right:24px;top:20px;text-align:right;pointer-events:none;font-variant-numeric:tabular-nums}
-#wear{left:24px;top:158px;width:18.6rem;display:flex;flex-direction:column;gap:14px}fieldset{border:0;margin:0;padding:0;min-width:0;display:flex;flex-wrap:wrap;gap:6px}legend{padding:0 0 5px;font-weight:650}
+#wear,#hers{display:flex;flex-direction:column;gap:14px}#wear{left:24px;top:158px;width:18.6rem}#hers{right:24px;top:84px;width:11.4rem}#hers fieldset{justify-content:flex-end}#hers legend{text-align:right;width:100%}fieldset{border:0;margin:0;padding:0;min-width:0;display:flex;flex-wrap:wrap;gap:6px}legend{padding:0 0 5px;font-weight:650}
 #bar{left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:8px 18px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 24px)}#bar>div{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 button,label{font:inherit;font-weight:600;padding:7px 12px;border-radius:8px;border:1px solid #16191d55;background:#e9ebeeee;color:#16191d;white-space:nowrap}button{cursor:pointer}button:hover{background:#fff}button[aria-pressed=true]{background:#16191d;color:#fff;border-color:#16191d}button:focus-visible,input:focus-visible{outline:3px solid #1c5fd6;outline-offset:2px}
 label{display:flex;gap:8px;align-items:center}input{width:100px;accent-color:#16191d}
 #say,#wait{left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;padding:14px 18px;border-radius:8px;max-width:26rem}#say[hidden]{display:none}
-@media (max-height:700px){header p{display:none}#wear{top:56px;gap:9px}}
+@media (max-height:700px){header p{display:none}#wear{top:56px}}
 @media (max-width:760px),(max-height:520px){header{left:14px;top:10px;right:14px;width:auto}header p,#cost,legend{display:none}h1{font-size:16px;margin:0}
-#wear,#bar{left:0;right:0;width:auto;max-width:none;transform:none;gap:6px}#wear{top:auto;bottom:calc(107px + env(safe-area-inset-bottom))}#bar{bottom:calc(10px + env(safe-area-inset-bottom));flex-direction:column;align-items:stretch}
+#pick,#bar{left:0;right:0;width:auto;max-width:none;transform:none;gap:6px}#pick{z-index:1;position:fixed;bottom:calc(107px + env(safe-area-inset-bottom));display:flex;flex-direction:column}#wear,#hers{position:static;width:auto;gap:6px}#hers{flex-direction:row;overflow-x:auto;scrollbar-width:none}#hers::-webkit-scrollbar{display:none}#hers fieldset{justify-content:flex-start;overflow:visible;flex:none}#bar{bottom:calc(10px + env(safe-area-inset-bottom));flex-direction:column;align-items:stretch}
 fieldset,#bar>div{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding:2px 12px;scrollbar-width:none}fieldset::-webkit-scrollbar,#bar>div::-webkit-scrollbar{display:none}button,label{padding:7px 11px;font-size:14px;flex:none}input{width:80px}}
 </style></head><body>
 <header><h1>Her Jedi clothes, live</h1><p>The cloth is not an animation: your computer works it out from how she moves. Drag to turn her, scroll to come closer to what you point at.</p></header>
 <div id="cost">clothes <span id="ms">–</span> ms a frame<br><span id="fps">–</span> frames a second</div>
-<div id="wear">
-<fieldset><legend>Clothes</legend><button data-suit="tunic" aria-pressed="true">Tunic</button><button data-suit="general" aria-pressed="false">Clone Wars armour</button><button data-suit="clone" aria-pressed="false">Clone-pattern armour</button><button data-suit="siege" aria-pressed="false">Siege armour</button><button data-suit="half" aria-pressed="false">Half plate</button></fieldset>
+<div id="pick"><div id="wear">
+<fieldset><legend>Clothes</legend><button data-suit="tunic" aria-pressed="true">Tunic</button><button data-suit="plain" aria-pressed="false">Plain tunic</button><button data-suit="general" aria-pressed="false">Clone Wars armour</button><button data-suit="clone" aria-pressed="false">Clone-pattern armour</button><button data-suit="siege" aria-pressed="false">Siege armour</button><button data-suit="half" aria-pressed="false">Half plate</button></fieldset>
 <fieldset><legend>Over them</legend><button data-over="none" aria-pressed="false">Nothing</button><button data-over="robe" aria-pressed="true">Robe</button><button data-over="up" aria-pressed="false">Robe, hood up</button><button data-over="hood" aria-pressed="false">Hood only</button></fieldset>
+<fieldset><legend>With them</legend><button data-with="arms:wraps" aria-pressed="false">Arm wraps</button><button data-with="guard:battle" aria-pressed="false">Shoulder guard</button><button data-with="neck:scarf" aria-pressed="false">Scarf</button><button data-with="neck:veil" aria-pressed="false">Veil</button></fieldset>
+</div><div id="hers">
 <fieldset><legend>Cloth colour</legend><button data-colour="earth" aria-pressed="false">Brown</button><button data-colour="sand" aria-pressed="true">Sand</button><button data-colour="ash" aria-pressed="false">Grey</button><button data-colour="temple" aria-pressed="false">Blue</button></fieldset>
 <fieldset><legend>Hair</legend><button data-hair="tied" aria-pressed="true">Tied back</button><button data-hair="bob" aria-pressed="false">Bob</button><button data-hair="curls" aria-pressed="false">Curls</button></fieldset>
-</div>
+</div></div>
 <div id="bar"><div><button data-move="stand" aria-pressed="true">Stand</button><button data-move="walk" aria-pressed="false">Walk</button><button data-move="run" aria-pressed="false">Run</button><button data-move="fight" aria-pressed="false">Fight</button><button id="face">Face</button><button id="whole">Whole</button></div>
 <div><label>Wind <input id="wind" type="range" min="0" max="100" value="5"></label><button id="slow" aria-pressed="false">Slow motion</button></div></div>
 <div id="wait">Dressing her…</div><div id="say" role="alert" hidden></div>

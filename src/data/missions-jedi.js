@@ -22,6 +22,7 @@ export function jediMissions(MISSIONS){
         trickle: { ...o.trickle, cap: 5, group: { grunt: 2, blaster: 1 } } }),   // (BALANCE: Vael used to leave before this one; there is more for him to do in it)
       { kind: 'lastship', title: 'GET TO THE LAST SHIP', music: 'chase', start: [0, 14, 0],
         say: 'Leave it! The last ship is in the hangar at the end of the lane, and they are waiting for us. Run!',
+        pickup: { at: [4.5, 46.5], hang: [4, 24, 30], rider: { who: 'youngling', seed: 11 }, look: { hull: 0xb8bcc4, dark: 0x3a404c, stripe: 0x5ad2ff } },   // (the ship you walked onto, out over the field: game/endings.js)
         task: 'Run for the hangar with Vael', doneLine: 'THE LAST SHIP IS AWAY', doneSub: 'He is not on it.' },
     ],
     done: 'The children are out. All thirty of them.' };

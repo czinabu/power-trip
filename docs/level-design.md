@@ -169,6 +169,9 @@ with one job and a different mood from the last: a fight, a quiet stretch, a res
 
 ## How a mission ends (`game/endings.js`, `data/endings.js`)
 
+A ship that takes the hero off waits for the squad too (`game/all-aboard.js`, numbers in `ABOARD`): everyone walks up the ramp,
+the downed get up first, and after 8 seconds at most she goes with them inside. The chase to Mustafar ends the same way (`liftAway`).
+
 Keep a closing duel for the fights the story needs (the Inquisitor, Vexis, a rival met before). Everywhere else pick one of these,
 so two missions in a row don't finish the same way:
 

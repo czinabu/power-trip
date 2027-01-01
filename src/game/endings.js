@@ -44,13 +44,14 @@ import { PICKUP, EXTRACT, RELIEF, FLOOD_LOOK, ENDING_WORDS as W } from '../data/
 import { removeEnemy } from '../enemies/cleanup.js';
 import { mopUp } from './mopup.js';
 import { MOPUP_WORDS } from '../data/mopup.js';
+import { squadAboard, boardingOn, squadRides, puppetsAboard, clearAboard } from './all-aboard.js';
 
 const words = (v) => v && typeof v === 'object' && !Array.isArray(v) ? heroKey(v) : v;
 // what the mission lends it (game/mission.js)
 let API = { find: () => false, finding: () => false, mark: (m) => m, unmark(){}, spawn(){}, cast: (g) => g, group(){}, arc: null, named: () => null, hero: (o) => o, alive: () => 0, kick: () => '', color: () => 0xffffff };
 export function bindEndings(api){ API = { ...API, ...api }; }
 
-const FRESH = () => ({ st: 0, t: 0, ship: null, P: null, gunT: 0, shots: [], prize: null, taken: false, by: null, sea: null, seaR: null, seaAt: null, rel: null, ride: null, edge: false, boomT: 0, hid: [], rider: null, kid: 0, kidT: 0 });
+const FRESH = () => ({ st: 0, t: 0, ship: null, P: null, gunT: 0, shots: [], prize: null, taken: false, by: null, sea: null, seaR: null, seaAt: null, rel: null, ride: null, edge: false, boomT: 0, rider: null, kid: 0, kidT: 0 });
 const E = FRESH();   // st: the ship's stage: 0 not called · 1 coming in · 2 down · 3 climbing away
 export const endingState = () => E;
 
@@ -163,6 +164,7 @@ function boarding(o, s, dt){
   s.mark.position.set(foot.x, 0, foot.z);
   s.wait = on ? (s.wait || 0) + dt : 0; if (E.t < 0.7) return false;   // (it settles first)
   if (E.st === 2 && !kidIn(s, foot, dt, on)){ setObjectiveHud({ kicker: API.kick(), title: o.title, frac: 1, status: MOPUP_WORDS.first }); return false; }
+  if (E.st === 2 && (on || boardingOn()) && !squadAboard(E.P, dt, beside(o)) && on){ setObjectiveHud({ kicker: API.kick(), title: o.title, frac: 1, status: MOPUP_WORDS.squad }); return false; }   // (and then your own: game/all-aboard.js)
   setObjectiveHud({ kicker: API.kick(), title: o.title, frac: 1, warn: !on, status: on && on < up.length ? W.wait + ' ' + mmss(Math.max(0, PICKUP.wait - s.wait)) : W.down });
   return on > 0 && (on >= up.length || s.wait > PICKUP.wait);
 }
@@ -182,6 +184,8 @@ function kidWalks(m, dt){
   m.position.y = up ? 1.2 * clamp((PICKUP.foot - (m.position.z - P.at[1]) * f) / (PICKUP.foot - KID.top - 0.8), 0, 1) : 0;
   if (up && d < 0.1){ E.prize.in = true; m.visible = false; }
 }
+// a child who rides in the hatch beside you has a place of their own there
+const beside = (o) => !!(o && (o.pickup && o.pickup.rider || o.prize && o.prize.ride && E.taken));
 const aboard = (p) => Math.abs(p.x - E.P.at[0]) < 1.3 && Math.abs(p.z - (E.P.at[1] + facing(E.P) * 5.8)) < 2.2;   // (up on the ramp)
 function lift(o, s){
   E.st = 3; E.t = 0; s.phase = 'lift';
@@ -189,6 +193,8 @@ function lift(o, s){
   S.boom(V3(E.P.at[0], 0, E.P.at[1]), 0.6);
   for (const e of enemies) e.goal = null;
 }
+// already up there (host): a mission whose own scene walked them aboard (game/last-ship.js) goes straight to the ship holding over the field
+export function liftAway(o){ if (E.ship || !o.pickup) return; callShip(o.pickup); E.st = 3; E.t = PICKUP.lift.over + 0.01; }
 function lifting(o, s){
   s.mark.visible = false;
   setObjectiveHud({ kicker: API.kick(), title: o.title, frac: 1, status: W.away });
@@ -198,15 +204,15 @@ function lifting(o, s){
 // looking down (E.edge: game/trail.js)
 const HATCH = [[0, 1.2, -4.9], [-0.7, 1.2, -4.9], [0.7, 1.2, -4.9], [-0.7, 1.2, -5.7]], EDGE = [[0.1, 1.06, -6.75], [0.85, 1.12, -5.7], [0.2, 1.16, -5.1], [-0.75, 1.16, -5.0]];
 // this screen's hero, in the hatch: held there, out of reach, and seen from where the ship stood
-function ride(dt){
+function ride(dt, o){
   const sh = E.ship, P = E.P, f = facing(P);
   if (!E.ride){
     E.ride = { side: clearSide(), t: 0 };
     shared.riding = true;
-    for (const a of allies) if (!a.net && a.group.visible){ a.group.visible = false; E.hid.push(a.group); }   // (they went up the ramp ahead of you)
     shared.endCam = lens;
   }
   E.ride.t += dt;
+  squadRides(sh, P, dt, beside(o));
   const k = net.role === 'guest' ? clamp(net.slot || 1, 1, 3) : 0, v = new THREE.Vector3(...(E.edge ? EDGE : HATCH)[k]);
   sh.group.updateMatrixWorld(); sh.group.localToWorld(v);
   playerPos().copy(v); player.vel.set(0, 0, 0); if (player.moveVel) player.moveVel.set(0, 0, 0);
@@ -443,7 +449,8 @@ export function updateEndings(dt, o, guest){
   if (E.prize) carryPrize(dt);
   if (!guest && E.taken){ const h = E.by && nearHero(E.by[0], E.by[1]); if (h) E.by = [h.pos.x, h.pos.z]; }
   if (E.ship) flyShip(dt, !guest);
-  if (E.st === 3 && E.ship && (G.mode === 'play' || G.mode === 'victory')) ride(dt);
+  if (E.st === 3 && E.ship && (G.mode === 'play' || G.mode === 'victory')) ride(dt, o);
+  if (E.st === 2 && E.ship && guest) puppetsAboard(E.P);
   if (E.st >= 2 && E.ship) rider(o, dt);   // (already up there as the ramp comes down: they were got aboard first)
   if (E.sea){
     if (E.st === 3) E.seaWant = Math.max(0, E.seaWant - dt * 5);   // (it has the landing zone too, now)
@@ -472,7 +479,7 @@ export function endingSync(w, o){
 export function clearEndings(){
   for (const s of E.shots){ scene.remove(s.m); dispose(s.m); }
   if (E.ride){ shared.riding = false; shared.endCam = null; }
-  for (const g of E.hid) g.visible = true;
+  clearAboard();
   if (E.rider) scene.remove(E.rider.m);
   dropShip(); dropPrize();
   if (E.sea){ scene.remove(E.sea); dispose(E.sea); }

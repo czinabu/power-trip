@@ -59,7 +59,7 @@ const BOX = 260, dustU = { at: { value: V() }, run: { value: V() }, k: { value: 
 }
 export function dust(at, vel, speed){ dustU.at.value.copy(at); dustU.run.value.copy(vel).multiplyScalar(0.05).addScalar(0.12); dustU.k.value = 0.22 + 0.6 * Math.min(1.4, speed); }
 
-/* ---------- the tunnel ---------- */
+/* ---------- the tunnel: everything in it comes out of the light ahead and goes past her (d: how far ahead, so d + t is on its way to you) ---------- */
 const tunU = { t: { value: 0 }, k: { value: 0 } };
 const tunnel = new THREE.Mesh(new THREE.CylinderGeometry(120, 120, 5200, 64, 1, true).rotateX(Math.PI / 2), new THREE.ShaderMaterial({ uniforms: tunU, side: THREE.BackSide, transparent: true, depthWrite: false,
   vertexShader: 'varying vec2 vUv; varying float vZ; void main(){ vUv = uv; vZ = position.z; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -67,10 +67,10 @@ const tunnel = new THREE.Mesh(new THREE.CylinderGeometry(120, 120, 5200, 64, 1, 
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float n(vec2 p, float w){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); float x0 = mod(i.x, w), x1 = mod(i.x + 1.0, w); return mix(mix(h(vec2(x0, i.y)), h(vec2(x1, i.y)), f.x), mix(h(vec2(x0, i.y + 1.0)), h(vec2(x1, i.y + 1.0)), f.x), f.y); }
     void main(){
-      float z = vZ / 520.0, a = vUv.x + z * 0.05 + t * 0.03;
-      float cloud = n(vec2(a * 14.0, z * 1.6 + t * 5.0), 14.0) * 0.6 + n(vec2(a * 42.0, z * 2.6 + t * 9.0), 42.0) * 0.4;
+      float z = vZ / 520.0, a = vUv.x + z * 0.05 - t * 0.03, d = -z;
+      float cloud = n(vec2(a * 14.0, d * 1.6 + t * 5.0), 14.0) * 0.6 + n(vec2(a * 42.0, d * 2.6 + t * 9.0), 42.0) * 0.4;
       vec3 c = mix(vec3(0.004, 0.014, 0.07), vec3(0.02, 0.09, 0.36), smoothstep(0.3, 0.85, cloud));
-      for (int i = 0; i < 3; i++){ float w = 70.0 + float(i) * 83.0, id = floor(fract(a) * w), r = h(vec2(id, float(i) + 3.0)), f = fract(z * (0.35 + r * 0.5) + t * (2.2 + r * 3.0) + r * 9.0), x = abs(fract(fract(a) * w) - 0.5) * 2.0;
+      for (int i = 0; i < 3; i++){ float w = 70.0 + float(i) * 83.0, id = floor(fract(a) * w), r = h(vec2(id, float(i) + 3.0)), f = fract(d * (0.35 + r * 0.5) + t * (2.2 + r * 3.0) + r * 9.0), x = abs(fract(fract(a) * w) - 0.5) * 2.0;
         c += mix(vec3(0.12, 0.3, 0.9), vec3(0.6, 0.78, 1.1), r) * step(0.5, r) * smoothstep(0.0, 0.08, f) * smoothstep(0.75, 0.1, f) * smoothstep(1.0, 0.0, x) * 0.6; }
       float far = smoothstep(-300.0, -2300.0, vZ); c = mix(c, vec3(0.8, 0.92, 1.25), far * far * far);
       gl_FragColor = vec4(c * k, 1.0); }` }));

@@ -14,7 +14,7 @@ export const DOOR = {
   scene: {
     you: [0.55, null, 0.8, Math.PI], party: [[-1.5, null, 2.3], [2.2, null, 2.1], [0.6, null, 3.1]], out: [0.4, 2.4, Math.PI],
     vael: [-0.95, -1.7], vexis: { from: [0.8, -15], to: [0.35, -5.6], secs: 6.5 },
-    gap: 0.3,
+    gap: 0.3, squad: [[-2.7, 3.5], [3.9, 5.2], [-3.9, 4.6]],   // (whoever else came with you, in the bay by the ship)
     shots: {
       smoke: { from: [-0.5, 2.05, 3.1], to: [0.15, 1.75, -9], fov: 42, push: 0.05 },
       two: { from: [2.9, 1.8, 3.9], to: [-0.45, 1.75, -1.2], fov: 44, push: 0.08 },
@@ -23,6 +23,7 @@ export const DOOR = {
       kids: { from: [1.6, 1.25, 1.9], to: [-0.1, 0.95, 6.0], fov: 38, push: 0.05 },
       slit: { from: [0.75, 0.2, 2.5], to: [-0.05, 0.24, -4], fov: 34, push: 0.1 },
       shut: { from: [2.7, 1.5, 4.7], to: [0.1, 1.5, 0.2], fov: 42, push: 0.05 },
+      board: { from: [-3.3, 1.75, 1.5], to: [0.35, 1.45, 5.6], fov: 46, push: 0.06 },
     },
     beats: [
       { shot: 'smoke', act: 'come', for: 1.5 },
@@ -36,8 +37,13 @@ export const DOOR = {
       { shot: 'slit', act: 'fall', for: 5.2 },
       { act: 'shut', for: 0.6 },
       { shot: 'shut', who: HERO, say: 'Vael.', for: 2.4 },
+      { shot: 'board', act: 'board', for: 5.6 },
+      { act: 'dark', for: 0.6 },
     ],
   },
+  // everybody goes up into the ship: s before the first child goes, and between one and the next · m/s · s you stand there a moment longer,
+  // and a party after you · m in from the door: the foot of the ramp, and where the hatch swallows you
+  board: { kids: [0.1, 0.3], kid: 2.3, you: [1.7, 0.55], pace: 1.75, foot: 4.1, hatch: 7.5, lanes: [0, -0.6, 0.6, 0] },
   // what is seen of it under the door: his blade and the other one, at these seconds after it falls
   under: { clash: [0.7, 1.25, 1.7, 2.35, 2.75, 3.3], out: 3.75 },
 };

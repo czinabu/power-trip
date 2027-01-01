@@ -5,7 +5,7 @@
 // Now the dark carries a card in this hero's own look (styles/heroes/waiting.css): who the run is waiting for, each
 // player's state, and the chapter that comes next. Alone it's the short beat before the next chapter, with its name.
 // Only on the dark itself: the upgrade page, a pop-up (a new power, a learned form, a found gun), a briefing, a cutscene,
-// the pause screen or the loader sit over it.
+// the pause screen, the loader or a flight (the ship leaving: flight/flight.js) sit over it.
 
 import { G, recordOf } from '../state.js';
 import { doorDark } from '../world/doorway.js';
@@ -76,7 +76,7 @@ function content(){
 // once a frame (main.js), on real time: the sim may be held while this screen waits
 export function updateWaiting(rawDt){
   const dark = G.mode === 'play' && G.chapter >= 0 && doorDark();
-  const covered = G.cardUp || G.skillSelect || G.cutscene || G.paused || loadingNow() || abilityCardUp();
+  const covered = G.flying || G.cardUp || G.skillSelect || G.cutscene || G.paused || loadingNow() || abilityCardUp();
   held = dark && !covered ? held + rawDt : 0;
   const on = held >= SHOW_AFTER;
   if (!on){

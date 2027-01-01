@@ -40,6 +40,7 @@ async function toPlay(page){
     await page.waitForTimeout(400);
   }
 }
+const mates = () => ({ squad: GAME.squad.allies.map(a => [a.name, a.net ? 'net' : 'own', a.state, !!a.aboard, a.group.visible, ...a.group.position.toArray().map(v => +v.toFixed(1))]), aboard: GAME.aboard() });
 const info = () => { const M = GAME.missionState(), E = GAME.endings(), p = GAME.player.group.position; return { id: M.def && M.def.id, i: M.i, o: M.o && M.o.kind, phase: M.s && M.s.phase, mode: GAME.G.mode, at: p.toArray().map(v => +v.toFixed(1)), st: E.st, t: +(E.t || 0).toFixed(1), taken: E.taken, rel: !!E.rel, riding: GAME.shared.riding, front: GAME.twistState().s && GAME.twistState().s.front }; };
 const pages = {};
 // until fn holds on a page; every page's hero is kept standing, and `each` (host page) runs at each look
@@ -89,6 +90,7 @@ try {
   await host.evaluate(() => { GAME.missionState().s.t = GAME.missionState().o.time - 8; });
   await put(guest, 0, 5);
   await until(guest, () => GAME.endings().st === 2, 40, 'the ship landing on the guest\'s screen', () => GAME.player.group.position.set(0, 0, 26.6));
+  await host.evaluate(() => { const A = GAME.squad.allies, p = GAME.player.group.position; for (let n = 0; n < 2; n++) GAME.squad.addSquadmate({ x: p.x + 4 * n - 2, z: p.z - 4 }, { cap: 2 }); if (A.length < 2) throw new Error('no squad to take along'); });   // (two of a squad, and they come too: game/all-aboard.js)
   await host.waitForTimeout(1500);
   if (await host.evaluate(() => GAME.endings().st !== 2)) throw new Error('the ship left without the guest');
   // the field first, and she goes up ahead of them (game/mopup.js)
@@ -98,6 +100,7 @@ try {
   await until(guest, () => { if (GAME.endings().st === 2) GAME.player.group.position.set(0, 0, 26.6); return GAME.shared.riding; }, 40, 'the guest riding up');
   if (!await guest.evaluate(() => GAME.endings().prize.in)) throw new Error('she did not go up the ramp on the guest\'s screen');
   await host.evaluate(() => clearInterval(window.__clr));
+  for (const p of [guest, host]) await until(p, () => { const A = GAME.squad.allies, me = GAME.player.group.position; return GAME.shared.riding && A.length === 2 && A.every(a => a.aboard) && A.filter(a => a.group.visible).length === 1 && A.every(a => !a.group.visible || a.group.position.distanceTo(me) < 2.2); }, 4, 'the squad on the ship with you').catch(async e => { throw new Error(e.message + ' · ' + JSON.stringify([await host.evaluate(mates), await guest.evaluate(mates)])); });
   await until(host, () => GAME.shared.riding, 5, 'the host riding up');
   await bothWin('extract'); console.log('ok   extract: the guest found her, the ship waited for both, and both rode it up');
   // LAST STAND: the gunships come over on both screens

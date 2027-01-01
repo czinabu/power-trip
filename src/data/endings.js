@@ -17,6 +17,11 @@ export const PICKUP = {
   lift: { hold: 3.6, climb: 3.4, top: 13, go: 9, over: 6.2, hang: 22 },     // the ride: before the mission is called won · m/s² up · as fast as it climbs · m/s² forward · over, hang: in the story, s until the view cuts to it holding over the field, and how high, for the chapter's last words
 };
 
+/* EVERYBODY ON BOARD (game/all-aboard.js): your squad goes up the ramp before it leaves. run, up: m/s to the ramp, and up it · lane:
+   how far off its middle they keep, past you · gap: between one and the next · most: s, and whoever isn't there by then is counted in ·
+   hatch: where the last of them stand and ride, [across, back from the ship's middle] · inside: where the rest go in */
+export const ABOARD = { run: 6.2, up: 3.6, lane: 0.68, gap: 0.95, most: 8, hatch: [[-0.76, 5.05], [0.76, 5.05]], inside: [0, 4.3] };
+
 /* EXTRACT. every, cap: how the waves close up and grow from the moment you take it to the moment the ship is down
    (an objective's own `every` and `cap` win) · hold: near the zone, the landing is quicker */
 export const EXTRACT = { grab: 0.8, every: [9, 5], cap: [7, 12], first: 1.2 };

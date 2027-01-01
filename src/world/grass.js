@@ -22,6 +22,7 @@ import { landY as tythonLandY } from '../data/zone-tython.js';
 import { shared, solids, hazardZones, player } from '../state.js';
 import { toonUnique } from './ink.js';
 import { qualityLevel } from '../engine/quality.js';
+import { twin } from '../engine/send.js';
 import { topGust } from '../fx/wind.js';
 
 const S = { on: false, uni: null };
@@ -189,7 +190,7 @@ export function buildGrass(T, L){
     lists.forEach((list, gi) => {
       const n = list.length / 2;
       if (!n) return;
-      const im = new THREE.InstancedMesh(geos[gi], mat, n);
+      const im = new THREE.InstancedMesh(twin(geos[gi]), mat, n);
       for (let i = 0; i < n; i++){ im.setMatrixAt(i, list[i * 2]); im.setColorAt(i, list[i * 2 + 1]); }
       im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
       im.computeBoundingSphere();

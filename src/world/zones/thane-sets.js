@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shared, solids } from '../../state.js';
 import { qualityLevel } from '../../engine/quality.js';
+import { twin } from '../../engine/send.js';
 import { farHaze, toonUnique } from '../ink.js';
 import { registerProp } from '../camblock.js';
 import { agave, cedar, rng, turned } from '../shapes.js';
@@ -134,7 +135,7 @@ function bars(G, plan, dir){
 function growth(G, plan, pal){
   const low = qualityLevel() === 'low', geo = [agave(1, 5, 9), agave(1, 12, 7)].map(plain), F = toonUnique(0xffffff); F.side = THREE.DoubleSide; const cells = new Map(), col = [pal.fern, pal.leafL, pal.moss, pal.leaf];
   plan.ferns.forEach((f, i) => { if (low && i % 2) return; const k = Math.floor((f[0] + 240) / 120) + '|' + Math.floor((f[1] + 240) / 120); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(f); });
-  let n = 0; for (const l of cells.values()){ const I = picture(new THREE.InstancedMesh(geo[n++ % 2], F, l.length)); l.forEach(([x, z, s, a], i) => { D.position.set(x, 0, z); D.rotation.set(0, a, 0); D.scale.set(s, s * 1.15, s); D.updateMatrix(); I.setMatrixAt(i, D.matrix); I.setColorAt(i, Cc.setHex(col[i % 4]).multiplyScalar(0.8 + (i % 5) * 0.07)); }); I.computeBoundingSphere(); I.receiveShadow = true; I.name = 'thane-ferns'; G.add(I); }
+  let n = 0; for (const l of cells.values()){ const I = picture(new THREE.InstancedMesh(twin(geo[n++ % 2]), F, l.length)); l.forEach(([x, z, s, a], i) => { D.position.set(x, 0, z); D.rotation.set(0, a, 0); D.scale.set(s, s * 1.15, s); D.updateMatrix(); I.setMatrixAt(i, D.matrix); I.setColorAt(i, Cc.setHex(col[i % 4]).multiplyScalar(0.8 + (i % 5) * 0.07)); }); I.computeBoundingSphere(); I.receiveShadow = true; I.name = 'thane-ferns'; G.add(I); }
   const cap = plain(mergeGeometries([turned([[0.02, 1], [0.34, 0.86], [0.5, 0.6], [0.44, 0.56], [0.06, 0.62]], 8), new THREE.CylinderGeometry(0.06, 0.1, 0.62, 5).translate(0, 0.31, 0)].map(plain))), I = picture(new THREE.InstancedMesh(cap, new THREE.MeshBasicMaterial({ color: pal.glow, toneMapped: false }), plan.caps.length)); plan.caps.forEach(([x, z, s], i) => { D.position.set(x, 0, z); D.rotation.set(0, i, 0); D.scale.setScalar(s); D.updateMatrix(); I.setMatrixAt(i, D.matrix); I.setColorAt(i, Cc.setHex(0xffffff).multiplyScalar(0.55 + (i % 4) * 0.15)); }); I.computeBoundingSphere(); I.name = 'thane-caps'; G.add(I);
   halos(G, plan.caps.map(([x, z, s]) => [x, s * 0.7, z, s]), pal.glow, 2, 0.3); for (let i = 0; i < plan.caps.length; i += 4) (shared.groundPools ||= []).push({ x: plan.caps[i][0], z: plan.caps[i][1], r: 4.4, color: pal.glow, a: 0.26 });
 }

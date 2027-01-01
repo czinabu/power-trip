@@ -255,7 +255,16 @@ backdrop kind: a palm crown over the edge counts as a prop you would walk throug
   scorch marks as one mesh (`userData.groundMark`): flag any other flat mark that never moves the same way.
 - Never write `body:has(…)` or `#hud:has(…)` in the styles: the browser then checks the whole display again on every change
   to it, each frame of a fight. Use a flag on the body instead (`mirror`, ui/body-flags.js).
-- The sun's shadow map is drawn once a frame: the ambient-occlusion pass (High) reuses it instead of redrawing it.
+- **Whatever slides on the display, or rides along with the view, is written through ui/pixels.js** (`fillBar`, `shade`, `shift`): a change of a
+  width, a place or a `--variable` in every frame has the browser lay the page out again, about half a millisecond a frame each, for an edge that
+  mostly moved by a tenth of a pixel. A word is written once a frame at most, and only when it changed: written one way and then another it is a
+  change every time. `npm run smoke:steady-frame` checks this and the three rules below.
+- The sun's shadow map is drawn once a frame: the ambient-occlusion pass (High) reuses it instead of redrawing it. That pass draws its depth and
+  normals from the picture's own list, too, and never walks the scene by itself (engine/renderer.js).
+- Several `InstancedMesh`es of one shape (the tiles of a field of grass) each get a `twin()` of it (engine/send.js): sharing the shape itself, they set
+  it up again at every draw.
+- **A matrix is filled from plain lists.** One that a worker sent, or that came out of `JSON` with other things in it, is boxed, and every sum with it is
+  several times slower: copy it number by number into a list that began with a fraction (`const b = [0.5]; b.length = 0;`).
 - Every program bakes in the scene's point-light count. The count an arena was compiled with holds for the whole
   fight (fx/lights.js): when a boss, the darksaber or a partner brings extra lights, as many pooled flash lights
   stand down. So no second set of programs is built for the boss, and `compileLive` always compiles with fog on, as

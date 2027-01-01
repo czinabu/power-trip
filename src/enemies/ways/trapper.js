@@ -1,5 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 /* THE TRAPPERS MEAN TO TAKE YOU ALIVE (data/ways.js trapper). For each hero:
+     WAIT    until one of the others has the hero busy: a blow on its way, right by them (or for `eyes.patience` s at the most)
      WHIRL   one of them swings a net round his head, and the ring on the ground is where it will come down
      FALL    it is in the air. Whoever stands in the ring as it lands is caught, one of his own as well as you
      WHISTLE the one in charge puts his fingers to his mouth: two hounds come out of the trees, and they are his. Hit him while he does it and
@@ -26,7 +27,7 @@ import { groundAt } from '../../world/collision.js';
 import { spawnEnemy } from '../spawn.js';
 import { navNearestOpen, navRoute } from '../nav.js';
 import { duelOf } from '../bubble.js';
-import { at, span, flat, lost, able, aside, mode, take, ours, release, open, posture, face, teach } from './kit.js';
+import { at, span, flat, wrap, bearing, lost, able, aside, mode, take, ours, release, open, posture, face, teach } from './kit.js';
 import { ringMark, discMark } from './marks.js';
 
 const P = WAYS.trapper, N = P.net, W = P.whistle;
@@ -34,8 +35,12 @@ const throws = (e) => !e.t.officer && !e.t.heavy && !e.t.sniper && !e.t.shield &
 const spot = (e, out) => { const p = e.group.position, y = e.group.rotation.y, d = (e.wa || 0) / 100; out.x = p.x + Math.sin(y) * d; out.z = p.z + Math.cos(y) * d; out.y = groundAt(out.x, out.z, p.y + 1.5); return out; };
 const letGo = (e, rest) => { if (lost(e)) return; if (e.wayBusy) release(e, rest); if (e.wm) mode(e, ''); };
 
-function whirl(S, hp, list){
-  const C = list.filter(e => throws(e) && able(e, true) && flat(e.group.position, hp) < N.reach && flat(e.group.position, hp) > N.least && Math.abs(e.group.position.y - hp.y) < 3).sort((a, b) => flat(a.group.position, hp) + aside(a, 6) - flat(b.group.position, hp) - aside(b, 6));
+// whoever has the hero busy right now: one of the others with a turn, or his hounds
+const busying = (hp) => enemies.find(o => !o.dead && !o.converted && (o.way === 'trapper' || o.master) && flat(o.group.position, hp) < P.eyes.near && (o.token || o.state === 'windup' || o.state === 'strike' || o.master));
+function whirl(S, hp, list, by){
+  // (from behind his back, if there is anybody there)
+  const off = (e) => by ? -2.5 * Math.abs(wrap(bearing(e.group.position, hp) - bearing(by.group.position, hp))) : 0;
+  const C = list.filter(e => throws(e) && e !== by && !e.token && able(e, true) && flat(e.group.position, hp) < N.reach && flat(e.group.position, hp) > N.least && Math.abs(e.group.position.y - hp.y) < 3).sort((a, b) => flat(a.group.position, hp) + aside(a, 6) + off(a) - flat(b.group.position, hp) - aside(b, 6) - off(b));
   if (!C.length) return false;
   S.N = C.slice(0, at(P.most)).map((e, i) => { take(e); mode(e, 'w', Math.round(flat(e.group.position, hp) * 100)); return { e, t: N.tell * diffTellMul() + i * N.apart, T: N.tell * diffTellMul() + i * N.apart, up: true, x: hp.x, z: hp.z }; });
   tellFx('parry', S.N[0].e.group.position, 2.4); return true;
@@ -82,12 +87,15 @@ function landed(e){   // (where it was thrown at: he has moved on to nothing by 
   if (Math.hypot(me.x - q.x, me.z - q.z) < N.r && Math.abs(me.y - q.y) < 1.2) catchHero();
 }
 export const trapper = {
-  fresh: () => ({ cd: P.first, wcd: W.first, N: null, W: null }),
+  fresh: () => ({ cd: P.first, wait: 0, wcd: W.first, N: null, W: null }),
   update(dt, hero, list, S, may){
     whistles(dt, hero, S, list, may && !duelOf(hero));
     if (S.N) return nets(dt, hero, S);
     if (!may || duelOf(hero)){ S.cd = Math.max(S.cd, 1); return; }
-    if ((S.cd -= dt) > 0) return; if (!whirl(S, hero.pos, list)) S.cd = 0.7;
+    if ((S.cd -= dt) > 0) return;
+    const by = busying(hero.pos);
+    if (!by && list.length > 1 && (S.wait += dt) < P.eyes.patience) return;
+    if (whirl(S, hero.pos, list, by)) S.wait = 0; else S.cd = by ? 0.15 : 0.7;
   },
   enter(e, m, was){
     const g = e.group, p = g.position;

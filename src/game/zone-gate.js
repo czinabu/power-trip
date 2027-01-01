@@ -13,7 +13,10 @@
 // the older record of the chapters a run moved past (game/wardrobe.js chapterEarned, which saves from before the profile
 // still have), so an existing save opens what it has already reached.
 
-import { G } from '../state.js';
+import { KEY as SHIP } from '../data/remainder.js';
+import { herShip } from './war.js';
+import { G, recordOf } from '../state.js';
+import { closesFor } from '../data/campaign-six.js';
 import { ZONES } from '../data/zones.js';
 import { CHAPTERS, chapterOrder, chapterNo } from '../data/campaign.js';
 import { GATE_CHAPTERS } from '../data/campaign-gate.js';
@@ -23,19 +26,21 @@ import { TRIAL_LESSONS } from '../data/tavi-lessons.js';
 import { SIDE_BY_ID, SIDE_PREFIX } from '../data/side-quests.js';
 import { chapterEarned, campaignBeaten } from './wardrobe.js';
 import { practiceOf } from './practice.js';
-import { JEDI_STORE, MANDO_STORE } from '../data/store.js';
+import { JEDI_STORE, SIX_STORE, MANDO_STORE } from '../data/store.js';
 import { FORCE_LEVELS } from '../data/force-level.js';
 import { TROOPER_STORE } from '../data/trooper-progression.js';
 
 const heroOf = (h) => h || G.hero;
+const sixes = (hero) => recordOf(hero) === 'six';
 // has this hero closed chapter `id` (a chapter slot's id: every story lays its own chapter over the same slots)?
 export function heroCleared(id, hero){
   hero = heroOf(hero);
   if (!id) return false;
+  if (sixes(hero)){ const p = profileOf(hero).cleared || {}; return !!(p[closesFor(id)] || p[id]); }   // (Six's own chapters stand for the Jedi's: data/campaign-six.js)
   try { const p = profileOf(hero); if (p.won || (p.cleared && p.cleared[id])) return true; } catch(e){}
   return chapterEarned(hero, id) || campaignBeaten(hero);
 }
-const beaten = (hero) => { try { return !!profileOf(hero).won || campaignBeaten(hero); } catch(e){ return campaignBeaten(hero); } };
+const beaten = (hero) => { if (sixes(hero)) return false; try { return !!profileOf(hero).won || campaignBeaten(hero); } catch(e){ return campaignBeaten(hero); } };
 
 /* ---------- the gate ---------- */
 // an Act IV chapter (data/campaign-gate.js) opens a zone only once it is closed itself: beating your own story opens Act
@@ -44,8 +49,12 @@ const gateChapter = (id) => GATE_CHAPTERS.some(c => c.id === id);
 function gateCleared(id, hero){ try { const p = profileOf(hero); return !!((p.cleared && p.cleared[id]) || (p.missions && p.missions[id])); } catch(e){ return false; } }   // (closed in Act IV, or won from the Missions page)
 // the chapter that opens it for this hero (a zone may name one for each, or none: open from the start)
 const opener = (Z, hero) => Z.opensAfter && typeof Z.opensAfter === 'object' ? Z.opensAfter[heroOf(hero)] : Z.opensAfter;
+// a zone that has no part in this hero's story, so none of their tables list it (data/zones.js `without`: the Sith's have neither Act
+// IV's city nor the valley the Jedi hide in). A guest still goes along with a host who has it
+export const zoneAway = (key, hero) => key === SHIP && !herShip() || !!(ZONES[key] && ZONES[key].without || []).includes(recordOf(heroOf(hero)));   // (Marrow's ship: nobody can get you aboard until enough worlds are free)
+export const zoneCalled = (Z) => (Z.called || 'OPEN ZONE') + ' · ';   // (what a list puts in front of its name: data/zones.js `called`)
 export function zoneOpen(key, hero){
-  const Z = ZONES[key]; if (!Z) return false;
+  const Z = ZONES[key]; if (!Z || zoneAway(key, hero)) return false;
   const id = opener(Z, hero);
   if (!id) return true;
   return gateChapter(id) ? gateCleared(id, heroOf(hero)) : heroCleared(id, heroOf(hero));
@@ -57,6 +66,7 @@ export function zoneLate(key, hero){ const Z = ZONES[key]; return !!Z && !zoneOp
 export function zoneLock(key, hero){
   hero = heroOf(hero);
   if (zoneOpen(key, hero)) return null;
+  if (zoneAway(key, hero)) return 'No road leads there from here';
   const id = opener(ZONES[key], hero);
   if (gateChapter(id)){   // 'Clear chapter 1 of Act IV, THE GATE WAKES'
     const at = GATE_CHAPTERS.findIndex(c => c.id === id), c = GATE_CHAPTERS[at];
@@ -68,7 +78,8 @@ export function zoneLock(key, hero){
 // chapter 9 of your campaign, TRIAL OF GENERAL KAST' (a zone's gate above, a side mission's: game/profile.js sideLock)
 export function chapterLock(id, hero){
   hero = heroOf(hero);
-  const list = chapterOrder(null, hero), at = list.findIndex(c => c.id === id), c = list[at];
+  if (sixes(hero)) id = closesFor(id) === 'later' ? id : closesFor(id);
+  const list = chapterOrder(null, recordOf(hero)), at = list.findIndex(c => c.id === id), c = list[at];
   if (!c) return 'Play further into your campaign';
   const last = !list.some((d, i) => i > at && d.act === c.act);   // the act's last chapter: say the act
   const no = chapterNo(at, list).toLowerCase(), nm = chapterTitle(id, hero) ? ', ' + chapterTitle(id, hero) : '';
@@ -77,7 +88,7 @@ export function chapterLock(id, hero){
 // a chapter slot's title in this hero's own story ('THE PENS' for the Jedi, 'THE GALLOWS' for the Mando), '' if it has none
 export function chapterTitle(id, hero){
   hero = heroOf(hero);
-  const c = chapterOrder(null, hero).find(d => d.id === id);
+  const c = chapterOrder(null, recordOf(hero)).find(d => d.id === id || sixes(hero) && d.id === closesFor(id));
   return !c ? '' : typeof c.title === 'object' ? (c.title[hero] || c.title.jedi) : c.title || '';
 }
 
@@ -121,7 +132,7 @@ export function zoneFork(){
 // (game/armory.js missionKit). Form mastery does not: it is only ever earned (game/flow.js missionFormRanks)
 export function zoneDepth(hero){
   hero = heroOf(hero);
-  return chapterOrder(null, hero).filter(c => heroCleared(c.id, hero))
+  return chapterOrder(null, recordOf(hero)).filter(c => heroCleared(c.id, hero))
     .reduce((n, c) => n + (c.kind === 'waves' ? c.waves[1] - c.waves[0] : c.steps ?? 1), 0);
 }
 // THE FORCE LEVEL this Jedi's own story has reached: what every mode away from the campaign fights at
@@ -135,7 +146,7 @@ export function ownForm(id){
 export function grantNode(key, hero){
   hero = heroOf(hero);
   const id = (GRANT_NODE[key] && GRANT_NODE[key][hero]) || key;
-  return (hero === 'jedi' ? JEDI_STORE : hero === 'trooper' ? TROOPER_STORE : MANDO_STORE).find(s => s.id === id);
+  return (sixes(hero) ? SIX_STORE : hero === 'jedi' ? JEDI_STORE : hero === 'trooper' ? TROOPER_STORE : MANDO_STORE).find(s => s.id === id);
 }
 // a mission's `grant` (data/missions.js: 'throw', 'slam', 'grapple', 'birds'), by the story chapter that hands its power
 // out (data/store.js): a lone mission gives it only once this hero's story has (Jump Attack after Sera Quill's trial)
@@ -155,6 +166,7 @@ const sideWaits = (q, hero) => sideChapters(q).find((id, i) => !heroCleared(id, 
 // The temple's CALLS FOR AID stone, the galaxy map and the Missions page all ask this
 export function sideLock(q, hero = G.hero){
   if (!q) return 'UNKNOWN';
+  if (sixes(hero)) return 'NOT SIX\'S WORK';   // (the side missions are the other three heroes': ui/missions-ui.js leaves them off Six's page)
   if (q.tavi && (hero !== 'jedi' || (apprenticeOf('jedi').lessons || []).length < TRIAL_LESSONS)) return 'TEACH TAVI THREE LESSONS';   // (Tavi's trial: data/tavi-trial.js)
   if (q.family) return hero === 'jedi' && (apprenticeOf('jedi').days || {}).tune ? null : 'HEAR TAVI OUT AT THE TEMPLE';   // (Tavi's family: data/tavi-home.js)
   if (q.post && !(profileOf(hero).won > 0)) return 'BEAT THE CAMPAIGN';
@@ -168,6 +180,7 @@ export function sideLock(q, hero = G.hero){
 export function sideLockLine(q, hero = G.hero){
   const need = sideLock(q, hero);
   if (!need) return null;
+  if (need.startsWith('NOT ')) return 'Not a Sith\'s work';
   if (need.startsWith('WIN ')) return 'Win the side mission ' + need.slice(4);
   if (need.startsWith('TEACH ')) return 'Teach Tavi three lessons at the temple';
   if (need.startsWith('REACH ')) return 'Reach ' + need.slice(6);

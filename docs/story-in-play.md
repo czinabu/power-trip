@@ -279,8 +279,8 @@ with a light by it; what you chose decides who is there at the end. The files:
 - The far figures carry a merged body's own colours and ink. A new vertex attribute that the hero shader needs has to be
   named in `INK_AT` (tython-folk.js), or people turn black from across the room.
 
-`npm run smoke:home-story` visits every stage of every place for all three heroes; `npm run smoke:coop-home-story` puts a
-guest with another story in the host's hub (`HOST=`).
+`npm run smoke:home-story` visits every stage of every place for every hero; `npm run smoke:home-news` comes home to the
+questline and tries old and new saves; `npm run smoke:coop-home-story` puts a guest with another story in the host's hub (`HOST=`).
 
 ## Rules it keeps
 
@@ -312,3 +312,327 @@ guest with another story in the host's hub (`HOST=`).
   hands over. `SHOW=1` prints a whole story in order: the quickest way to read one.
 
 ![The way home, in six pictures](screenshots/way-home.jpg)
+
+## The Sith side: The Lamp
+
+The first piece of the story told from the other side. You are Six at twelve, in the farmhouse where a Jedi left them. It stands on the
+Missions page (shelf CROSSED OUT, for the Jedi, open from the start) and opens the campaign below. Nobody in it says who either visitor is.
+
+| Part | What the player does | Files |
+| --- | --- | --- |
+| Six | the look and the size of the child; the size is put on by `dressAs` (`game/tavi-trial.js`) | `data/six.js` |
+| The nights | lights the lamp, marks the wall, goes to bed: nights 1, 3, 12, 29 and 30, with the wall counting the rest | `game/the-lamp.js`, `data/the-lamp.js` |
+| The house | one room, built from the plan `HOUSE` and scaled by `U`, because people here are about 1.4 times real size | `world/arenas/farmhouse.js`, `data/worlds-farm.js` |
+
+`tale: true` on a mission means no threat, no medals and no score, and `alone: true` keeps it out of a party. While `shared.child` is set the
+keys for fighting, jumping and powers do nothing and nobody can join. Test: `npm run smoke:lamp`.
+
+## The Sith side: Crossed Out, the campaign
+
+CAMPAIGN on the title screen while Six is the hero picked ("Six as a hero" below). An ordinary run of chapters on the Jedi's body, telling the story `six` (`G.storyHero`), as Act IV's tells
+`gate`. For one player: `runKind` gives nothing, so nobody can join, and the tile won't open in a party.
+
+- **The chapters** are `SIX_CHAPTERS` in `data/campaign-six.js`. The last one there is closes like any other and then says "To be
+  continued" (`game/six-run.js`). The save waits at that close, so adding a chapter to the end of the list is enough for it to go on.
+- **Its save** stands beside the Jedi's own (`runKey` 'jedi:six', `sixSaved` in `game/saved-runs.js`), and only Six goes on with it.
+- **What Six learns** is Six's: while `asSix()` is true, `recordOf()` (`state.js`) sends profile, practice and equipment to the record 'six'.
+- **The powers** are the Jedi's shop with the Sith's half of each pair (`SIX_STORE`, `data/store.js`). Whatever is handed out by a Jedi chapter
+  comes at the chapter of Six's that `CLOSES` names (`data/campaign-six.js`): give every new chapter its line there.
+- **The look** is `SIX.grown` (`data/six.js`), put on by `dressAs` for every level of the run that doesn't say `as`.
+
+### Six as a hero
+
+The fourth card on the hero select. The body, the saber forms and the movement are the Jedi's, so `G.hero` stays `'jedi'` and `G.who` is
+`'six'`. Code about the body goes on asking for `'jedi'`. Code about whose record, look, powers or voice it is asks `asSix()` or
+`recordOf()` (`state.js`), and `heroKey` takes an object's `six` if it has one.
+
+| What | Where |
+| --- | --- |
+| Picking a hero | `pickWho(who)` (`player/hero.js`), then the event `who-picked`. `setHero` alone never changes who is in the Jedi's body |
+| The price | short of the Force, a power takes the rest from Six's health, down to a floor, and it hits harder the more hurt they are: `canPay`, `payForce`, `rageMul` (`player/jedi/blood.js`), numbers `BLOOD` (`data/six.js`). Off in duels between players. A new Force power must pay through these |
+| Powers | a Sith's half of each pair only: `SIX_STORE`, `SANDBOX_KIT.six` |
+| Wardrobe, ranks, prizes | `data/customize-six.js`, `six` in `data/profile.js` and `data/rank-looks.js` |
+| Missions | `data/six-missions.js`: only those, with Vexis's words |
+| Training | the Jedi's lessons in Vexis's words, `data/six-lessons.js` |
+| Colours | `body.six`, `styles/heroes/six.css` |
+
+| Home | the academy on Mustafar, below |
+
+There is no part in Act IV for Six, and no Padawan or path. Test: `npm run smoke:six-hero`.
+
+### The academy, the Sith's home
+
+`HERO_HUB.six` (`data/hub.js`): five rooms and a ship, on the same plan as the other homes. `hubOf` goes by whose record is in hand
+(`homeOf(recordOf())`), so a Jedi and a Sith on the same body go to different homes, and a party goes to the host's.
+
+| What | Where |
+| --- | --- |
+| The rooms, doors, stations and beds | `data/hub-academy.js` |
+| How they are built | `world/arenas/academy-hub.js`, the `ac*` layouts. Colours: `data/worlds-academy.js` |
+| The ship, the Wick | `data/hero-ships.js`, layout `shSith`. It has no calls for aid: nobody calls this house |
+| Who lives there, and what they say | `data/home-academy.js`: Vexis, Ilsa until she leaves, the nine, the daybook, the clerk, and Tove or her empty bed. A stage may ask `if: { actTwo }`, which of a pair came first |
+| How it grows | `GROWTH.academy` (`data/hub-growth.js`). Its steps wait on chapters (`tale`), not on rank |
+| Its pictures on the map | `node tools/shots/hub-plans.mjs six` after a room changes |
+
+A new chapter of Six's adds its stages to `data/home-academy.js` and its visits to `VISITS.six` in `tools/smoke/home-story.mjs`. Tests: `HEROES=six` with
+`smoke:temple`, `smoke:home-story` and `smoke:way-home`, and `HOST=six` with `smoke:coop-home-story`.
+
+### Chapter 1, The Quiet Ship
+
+| Part | What the player does | Files |
+| --- | --- | --- |
+| The locks | opens three cell blocks, and nobody comes out | `data/quiet-ship.js`, `world/arenas/recuts/quiet-ship.js` |
+| The nine | puts the blade away, holds out a hand and walks them to the ship. A lit blade or a guard sends them back; nothing can hurt them | `game/quiet-ship.js` (`nine`), names in `data/the-nine.js` |
+| The keeper | a duel | |
+| The ramp | Wen asks what you are | `game/quiet-ship.js` (`counted`), `RAMP_SCENE` |
+
+A foe closing in lights the blade by itself (`player/holster.js`), so every ambush frightens them twice. Someone who never puts it away is
+not stuck: the children come after `WALK.nag` seconds. A plan can change its world's sky, light and floor with `look` (`data/recuts.js`).
+Test: `npm run smoke:quiet-ship`.
+
+### Chapter 2, The Other Door
+
+The night the temple falls, from underneath. The three seals set here are the ones the Jedi breaks in Return to Jedha, and Ilsa is the one
+who opens the front. Nobody in the chapter may say who hid Six, or that Vexis was watching from the third night.
+
+| Part | What the player does | Files |
+| --- | --- | --- |
+| The undercroft | walks north while the Jedi's story goes on overhead. The lines wait their turn, however fast you run | `ABOVE` in `data/other-door.js`, `under` in `game/other-door.js` |
+| The gate | sets three seals unseen (`infiltrate`) | `world/arenas/recuts/other-door.js` |
+| The last stacks | reads the daybook under the lamp: the children on the road, some with a line through the name, one scribbled out | `BOOK`, `DESK`; a page is a `list` in `world/ledger-book.js` |
+| The Lamplighter | a duel that ends on a knee, and then the choice about the book (`daybook`: HOLD ON takes it, LET GO lets it burn) | `AFTER`, `SIX_CHOICES` in `data/campaign-six.js` |
+| Seven | finds Ilsa at the gate, counting | `SEVEN` |
+
+A duel with `yields: 'scene id'` hands its foe over to that scene (`game/in-hand.js`) at the last breath. A layout that draws all of itself says
+so with `shared.anchors = { done: true }`, and a wall with `userData.noWindows` is given no windows. Test: `npm run smoke:other-door`.
+
+### Chapter 3, The Ash Road
+
+The children off the quiet ship, on foot across Mustafar to the academy. On the ship the lit blade was what they ran from; out here it is the
+only light they can follow. Everybody Vexis brought home walked this road, and it never says whether that was kindness.
+
+| Part | What the player does | Files |
+| --- | --- | --- |
+| The road | leads nine children in pairs. In the ash (`ROAD.ash`) an unlit blade stops them where they are; after `ROAD.nag` seconds they come on anyway. Nothing can hurt them | `lead`, `weather` in `game/ash-road.js` |
+| The river | raises three stones out of the lava. A stone's floor is only in `solids` while it is up | `shared.ash.stones`, `world/arenas/recuts/ash-road.js` |
+| Bex | goes back for the one who stopped, and chooses (`bex`: HOLD ON teaches Bex to be angry, LET GO carries Bex while the others wait in the heat) | `BEX`, `SIX_CHOICES` |
+| The yard | holds it against a patrol that followed them | a plain `hold` |
+| The gate | Vexis counts them in, and lights the window. What is said depends on `bex` and on the `daybook` | `GATE` |
+
+Test: `npm run smoke:ash-road`.
+
+### Chapter 4: Seven
+
+One night inside the academy (`data/seven.js`, `game/seven.js`, `world/arenas/recuts/seven.js`). Ilsa goes out to the vault in the morning, and Vexis wants the wait out of her count so nobody knows her by it.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The long room | nine children in thirteen beds, Ilsa's count coming through the wall, one blanket to pull up, and one child out of bed: Bex if you taught them, Dov if you carried Bex | `BEDS_KIND` |
+| The duel | her run (`game/her-run.js`) three ways: `run.waits` is the length of the breath each time (0 is none), `run.words` what is said round it. The iron door shuts while you fight | `SEVEN_MISSION`, `door()` |
+| The hand | she yields at the last breath and you get her up | `sevenhand` |
+| The lamp | the bench under the window: whether you ever went back to look. You lie to Vexis at the end of it, which is why the Knight can know her in the vault | `sevenlamp` |
+
+The children themselves, Bex's eyes and Dov's bandaged hands are `game/the-nine.js`, for every chapter that has them.
+
+Test: `npm run smoke:seven`.
+
+### Chapter 5: The Warden's Clerk
+
+Tessaril, months before the Jedi gets there (`data/wardens-clerk.js`, `game/wardens-clerk.js`, `world/arenas/recuts/wardens-clerk.js`). Children go missing off it, and Vexis wants whoever is that good at hiding them. It is the clerk who writes everybody down as in.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The count | five cells to look in at, three of them empty, and Sera Quill in a sixth, who could leave and won't | `COUNT_KIND`, `clerkcell` |
+| The grates | three ways out of the yard to lift unseen: an ordinary `infiltrate`. They swing open as each is done | `CLERK_MISSION` |
+| The Turnkey | an ordinary `duel` with the guard who counts the bowls | `CLERK_MISSION` |
+| The desk | two children go down the nearest grate, then the clerk: a press drags him out to Vexis, F held leaves him (the choice `clerk`: `dragged` or `left`) | `DESK_KIND`, `clerkdesk` |
+
+What has to stay true for the Jedi's story: Sera is still in her cell afterwards, and the Warden is alive and never saw Six.
+
+Test: `npm run smoke:wardens-clerk`.
+
+### Chapter 6: Tove
+
+Jakku at sundown, before the Jedi gets there (`data/tove.js`, `game/tove.js`, `world/arenas/recuts/tove.js`). Vexis's third student walked out a year ago, and Six is sent to bring her home.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The hunt | three forks of tracks (`CUT_SPOTS.tove.forks`, hers first). Hers drag the left foot, and at the last fork she has swept them. Stoop to each, or just follow one: a false set ends in a flash, a word from her and whoever heard it. The pointer never says which are hers; Six does, after `HUNT.nag` seconds | `HUNT_KIND` |
+| The Empire | they followed Six. Two groups (`HUNTERS`), and none may leave | `HUNTERS_KIND` |
+| The duel | Shien, and she goes behind the sand: the `stalker` twist with its own `dust`, `named` and `quiet` | `TOVE_MISSION` |
+| Under the window | a press brings her back, F held lets her run (the choice `tove`: `back` or `run`). If she runs, you light her lamp so that the Empire looks there | `tovetalk` |
+
+Chapters 5 and 6 are a pair, played in either order: the first of them opens Act II with the pick, as in the other stories. Every story's two pairs go by the same two names,
+`lothal` and `hoth` (`pair` on the chapter, `SIX_ACT_TWO` for the words), so saves and co-op need nothing of their own. A run saved past chapter 5 before there was a pick counts as clerk first.
+"One", the First Blade, is only spoken of here.
+
+Test: `npm run smoke:tove`.
+
+### Chapter 7: The Quiet House
+
+The high cedars of Thane, at the end of a cold spring (`data/quiet-house.js`, `game/quiet-house.js`, `world/arenas/recuts/quiet-house.js`). A house of people who use the Force and take no
+side, and the village under its hedge, burned last winter because nobody in it would tell the Empire where the House was. They came up the hill and knocked, and the House sat still.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The gate | you leave your blade on their shelf. `shared.noBlade` is up until you call it: no drawing (`player/holster.js`), no hint for it (`ui/hud.js`) | `quietgate` |
+| Their day | a bowl of water that spills if you hurry (`WATER`), sitting still for `SIT.still` seconds (any key starts it again), a knocking that is louder nearer the gallery, and the shutters | `DAY_KIND`, `quietsit`, `quietview` |
+| The village | three things to look at in any order, and who lives in the cellar | `VALLEY_KIND` |
+| The stand | two waves by hand (`FIGHT`), then hold F and the blade comes down the hill. The House watches from the gallery | `STAND_KIND` |
+| The knock | three people up to a shut gate with the winter's hands on it, and you tear it open | `quietknock` |
+
+There is no choice in it, and it is not paired: chapter 8 starts where it stops, with the Keeper reaching for the first hilt on the shelf. Everybody in the House is kind and none of them lies.
+It teaches what the Jedi learns on Mustafar (`CLOSES` in `data/campaign-six.js`).
+
+Test: `npm run smoke:quiet-house`.
+
+### Chapter 8: The Keeper
+
+The next evening on the same ground (`data/keeper.js`, `game/keeper.js`; the plan is the Quiet House's, near dark, `RECUTS.keeper`). Who stands where is shared by both chapters: `game/house-folk.js`.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The gate | whose hands are on it: three to look at, in any order, and then the ring | `HANDS_KIND`, `keeperterms` |
+| The duel | she never strikes first. Stand still within 7 m and she stands too, and listens; when it knocks she loses her breath and is wide open. Stir, and she answers, and nearly every cut is turned | `game/twists/stillness.js` |
+| After it | what she once refused a Jedi with fifteen children, and your blade lowered | `keeperknees` (`yields`) |
+| The stand | three waves at a gate that does not shut, with the Keeper beside you (`KEEPER_FIGHTS`). With the last of them the House puts its hands up: hold F and push with them | `GATE_STAND_KIND`, `keeperafter` |
+
+Nobody says who the Jedi was, or which child, and Vexis does not answer when he is told. There is no choice in it. The House has to leave, so nobody is left who could hide the nine: chapter 9 starts there.
+A chapter's `guests` belong to the chapter, not only the mission: in a campaign the mission's own list is not read. `mum` on one keeps the squad's callouts out of their mouth.
+
+Test: `npm run smoke:keeper`.
+
+### Chapter 9: The Empire's Count
+
+The Empire comes to count what is in the academy, and nine children have to be nobody for an hour (`data/empires-count.js`, `game/empires-count.js`; the rooms are chapter 4's by day, with a few things more in them, `RECUTS['empires-count']`).
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The house put away | the nine in threes (`THREES`): each three has something that gives it away, and one of the three places hides that (`best`). Any place is allowed | `HIDE_KIND` |
+| The round | the party walks `ROUND` with a red light in front of it. Stay out of the light and ahead of them: nine cups, nine pairs of shoes, and whoever was put in the wrong place (`TROUBLE`). Then her mask, off its peg | `ROUND_KIND` |
+| Fighting as Seven | the Examiner has read how she fights: one, two, wait, three. Any other cut he turns | `countcalled`, `game/twists/hercount.js`, `counttold` (`yields`) |
+| Nine names | they come out when they hear their names, and one of them is not where you put them | `CALL_KIND`, `countafter` |
+
+Nothing in it fails. Seen, or late, and Vexis covers for you (`COVERS`); the second time one of the guards dies of it, and he tells you so by the lamp.
+The hiding works too well: the Empire does not keep beds empty, so thirty children are on their way in cells, and Vexis says that he wants them. That is what the Jedi finds there. Nobody excuses it, and nobody says who hid Six.
+There is no choice in it. It teaches the saber staff (`CLOSES` in `data/campaign-six.js`). `finds: false` on a level keeps the hidden finds and their caves out of it.
+
+Test: `npm run smoke:empires-count`.
+
+### Chapter 10: The Night Vael Came
+
+The Jedi's Ember Academy from the other side of the door (`data/vaels-night.js`, `game/vaels-night.js`), on the same forge floor with the same hangar (`lastShip`). You go a few minutes ahead of the Jedi and make it easy, and nobody is to know.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The locks | three cells, each with guards, a child at the bars and a lock to weaken | `CELLS`, `CELLS_KIND` |
+| The crane | the one the children lift in the Jedi's story (`game/twists/lift.js`). You hold most of it, from the smoke; it settles while you fight. The children go under, then the Jedi, and Vael stops and asks if somebody is there | `CRANE`, `CRANE_KIND` |
+| The door | Vael beaten, the last hand's breadth of the door, and Vexis leaves him with you | `DOOR_KIND`, `vaelfell` |
+| The duel | he only wants the wheel that lifts the door. He turns every cut until he turns his back on you | `game/twists/thedoor.js`, `vaelknees` (`yields`) |
+
+What must agree with the Jedi's story: all thirty get out, the children think that they lifted the crane, the door only shuts from Vael's side, and he is taken alive. Vexis lets the thirty go because he wants Vael more, and says so.
+Vael knows who this is at the very end ("The farmhouse"), and what he did there is chapter 11's. The scene asks what became of the page (`daybook`). There is no choice in it, and it teaches nothing.
+
+Test: `npm run smoke:vaels-night`.
+
+### Chapter 11: The Thirtieth Night
+
+The middle of the story (`data/thirtieth-night.js`, `game/thirtieth-night.js`). Two places on one ground: the farmhouse of The Lamp with `later` on the level (`world/arenas/farmhouse.js`: the door opens, you can walk round it, and there is chalk on the outside of the back wall), and behind it a closed set for the cell (`world/arenas/vael-cell.js`), which `show()` puts up and takes away.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| Sit up with him | light the lamp, bring him water, sit down. He says what he did and why, and asks for nothing | `WATCH`, `vaeltells` |
+| Nobody comes in | the lights go out and the Empire comes for him without asking Vexis. He says which door before it opens | `GUARD` |
+| The farmhouse | black, then the road, the door, the lamp where Vexis put it and the thirty marks inside | `STEPS`, `WHERE` |
+| The outside of the wall | twenty-seven marks, higher than a child can reach, and then the choice | `WALL`, `farmask` |
+
+The choice is `wall`: `back` (hold on: for the nine, not for him) or `away` (let go). Both end at the last page for now. `away` is where the switch into the Jedi's second half will start, and `back` is where chapter 12 does. Vael never says what the marks mean, and nobody says that one man makes up for the other.
+What later chapters must agree with: ten of Vael's fifteen lived; he went back once, three years late, and got as far as the yard; the soldiers who came down the passage never reported back, so the Empire will ask.
+
+Test: `npm run smoke:thirtieth-night`, which also checks the last page of `away`, until the switch is built.
+
+### Chapter 12: Whoever Stays (`wall: back`)
+
+From here on a chapter can have `when` (`data/campaign-six.js`), the answers it needs; `chapterOrder` leaves out the ones that don't fit. The academy by day, in the rooms of chapter 4 (`data/whoever-stays.js`, `game/whoever-stays.js`; places: `CUT_SPOTS.stays`). One ship can make the road to Exegol. It has nine seats and four are taken, so there are five for nine children, and Vexis has asked his oldest student to choose.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| What One asks | lift Toma's stone while One's back is turned, stay where Sefa can see you, nod to Dov in the breath before the third swing. Nothing fails | `TRIAL`, `TRIALS_KIND`, `staylist` |
+| The duel | four of them stand round it. One leaves you for whoever is farthest: be in the way and One is wide open, or that child sits down | `game/twists/whostays.js`, `staytold` (`yields`) |
+| The lamp | Rua's chalk, the lamp lit, and all of you by it | `STAY_KIND`, `staynight` |
+
+One is THE FIRST BLADE, never he or she, in a mask nobody has seen under (`game/cast-mask.js`). There is no choice in it, and it teaches nothing. What later chapters must agree with: Vexis, One and Vael are on Exegol and six seats went empty; he said three nights, to the nine; Six stays with all nine (and Tove, and the clerk, if they are there) and will have no marks on the wall; "Two" was slow at the river. At home Vexis is gone from the hall and Harl is the guide (`standIn`, `data/hub-welcome.js`).
+
+Test: `npm run smoke:whoever-stays`.
+
+### Chapter 13: The Black Ships (`wall: back`)
+
+The second night of three, on the ground of The Ash Road by night (`data/black-ships.js`, `game/black-ships.js`; the night is `RECUTS['black-ships']`). The Empire has worked out what thirteen beds and two people means.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The road | the ship talks to you across the river, you sink the three stones you once raised, and the lamp stays on | `shipsmeet`, `ROADSIDE_KIND` |
+| The gate | two at a time leave you and cut at it, and the nine hold it from inside. One of them calls where the next lot come from. Cut through, the nine shut it again and throw everybody off the steps, so it is never lost | `HOLD`, `GATEHOLD_KIND` |
+| The ship | hold F to pull it down while its light is off you. Three more children come out at each quarter, though you told them to stay in. With all nine there you don't let go | `FALL`, `FALL_KIND`, `shipsafter` |
+
+There were people in it, and the scene says so. Nobody says that it was all right or that it was wrong. There is no choice in it, and it teaches nothing. What later chapters must agree with: Vexis came back a night early; the small ones sit two to a seat, which nobody had asked them, so nobody ever had to be left; everybody (Tove and the clerk too) is on Exegol, and the lamp was left on. At home nobody is in, and what is left of each of them is a thing (`data/home-academy.js`).
+
+Test: `npm run smoke:black-ships`.
+
+### Chapter 14: Twenty-Seven Nights (`wall: back`)
+
+The Citadel at night, with the nine asleep behind a door in the stands (`data/twenty-seven.js`, `game/twenty-seven.js`; the wall, the door and the lamp are `world/arenas/recuts/citadel-night.js`). Six draws on a wall what was on the outside of the farmhouse, and asks Vexis why.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The marks | light the lamp, and hold F to put the twenty-seven back: your hand goes along the wall as you do | `CHALK`, `NIGHTMARKS_KIND` |
+| The asking | he doesn't deny it. He waited until there was room for him | `nightsask` |
+| The duel | three times he leaves the light and stands out in the dark. Chalk goes down round the lamp, a stroke a night, and he will wait for longer than you can. Walk out to his eyes and he is wide open, and answers what he is asked. Stay by the lamp until the thirtieth and he comes in when you have stopped looking | `game/twists/nights.js`, `ASKED` |
+| After | he would do it again, and he is sorry. The Jedi have found the road | `nightsend` |
+
+Nobody forgives anybody, there is no choice, and it teaches nothing. What later chapters must agree with: he goes down to meet the Jedi and has Vael chained before the throne, so that they come to him and not to the children (the Jedi's VAEL'S CHAINS); a road behind the Citadel goes down to an old landing field, and Six is to take all nine down it; "Don't wait for me. Not for one night." And he knocks on their door, which he has never done.
+
+Test: `npm run smoke:twenty-seven`. The later chapters' tests go on from a saved run (`tools/six-page.mjs`, `K.resume`) and don't play everything before them.
+
+### Chapter 15: The Middle of the Road (`wall: back`)
+
+The road behind the Citadel, with One's people in the ditch on one side and General Kast's on the other, and orders on both that nobody leaves (`data/middle-road.js`, `game/middle-road.js`, `world/arenas/recuts/middle-road.js`). Each takes the children for the other's.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The wrecks | say when, and the nine walk to the next one two by two. A ditch lights up, then fires: be on that side of them. Nobody there and they go down in the road; three times on one stretch and they run back. From the third stretch it is both sides at once, and F tears up a plate that stands on the side you don't. One's guards come after them at the second wreck and the fourth | `FIRE`, `GUARDS`, `ROADFIRE_KIND` |
+| The last of it | no more wrecks. They can only see your blade: put it out, light the lamp, and walk with all nine round you. The shooting goes wide, and stops. Light the blade again and it comes back | `LAMP`, `ROADLAMP_KIND`, `roadkast` |
+| The old field | ten names on the seats. The storm stops (`shared.stormStill`) | `ROADFIELD_KIND`, `roadend` |
+
+The soldiers are `fx/crowd.js`, and nobody in the ditches can be hurt. There is no choice in it. What later chapters must agree with: Kast let them by and was asked to write it down; One could have given the word and didn't; the nine (with Tove and the clerk) are aboard on the old field with the lamp in the window; nobody there knows if Vexis is dead; One means to sit in the chair and send for the nine; Six said "before the oil goes".
+
+Test: `npm run smoke:middle-road`.
+
+### Chapter 16: The Empty Chair (`wall: back`, the last)
+
+The floor of the Citadel in the morning, with nobody in the chair and something under it that talks (`data/empty-chair.js`, `game/empty-chair.js`, `world/arenas/recuts/empty-chair.js`). What it says is kind, and it says it to anybody.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| Nobody there | Vael's chains, cut, and the floor in front of the chair | `CHAIRHALL_KIND` |
+| They can hear it | ten of the Citadel's people walk to it in their sleep, from three sides: F next to one wakes them. One who gets there kneels, and rings go out over the whole floor until you pull them off it | `WAKE`, `RING`, `CHAIRWAKE_KIND`, `game/chair-rings.js`, `chairmeet` |
+| The duel | worn down, One turns and goes for the chair. Be in the way, or One sits: jump the rings, go up the steps and One is off it, wide open. Left there, One gets up better | `game/twists/chair.js` |
+
+Choice `chair`, asked after the duel and played out to the end at once (`chairask`): **sat** (HOLD ON, F held) puts Six in the chair, everybody on one knee, and somebody is sent for the nine; **broke** (LET GO) cuts it in two, people leave one at a time, and One puts the mask down on the step.
+
+Must stay true: nobody finds out whose voice it is (that is Act IV's) or what became of Vexis (the Jedi's story says); Vexis never listened to it and slept on the steps sooner than sit; there were two at the river, One and Two, and he had two hands and the lamp was in one of them; One is alive in both; neither answer is called the good one.
+
+Test: `npm run smoke:empty-chair`.
+
+### How it ends: the last lamp (`wall: back`)
+
+One short place by the answer to the chair, with EPILOGUE for a number (`epilogue: true` on the chapter, `chapterNo`). The same thing in both: light a lamp, and somebody comes (`data/last-lamp.js`, `game/last-lamp.js`, one objective `lastlamp` and one scene of the same name).
+
+| Answer | Where | What comes |
+| --- | --- | --- |
+| **sat** | the Citadel, thirty nights on (chapter 14's ground) | the lamp goes by the door and the door is left open. One brings two children who asked for the place with the lamp; the voice says that you are good at this |
+| **broke** | the farmhouse (chapter 11's, `later`) | the lamp goes in the window and you sit down. A knock: One, without the mask, and never seen from the front. Eleven set out and four are at the gate |
+
+Then the last page (`LAST_PAGE`), in place of "To be continued", which only `wall: away` still has. Must stay true: neither ending is called the good one, the voice isn't named, and One's name isn't said.
+
+Test: `npm run smoke:last-lamp`.

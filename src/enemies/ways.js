@@ -64,7 +64,7 @@ export function updateWays(dt){
     any = true;
     e.wayHold = false; e.wayPace = 1;
     if (e.wmT > 0 && (e.wmT -= dt) <= 0) mode(e, '');
-    if (!plays(e) && !e.dead && !inLine(e) && (e.wayBusy || e.wm)){ SIDES[e.way].drop && SIDES[e.way].drop(e); release(e); mode(e, ''); }   // (turned, routed, taken for something else)
+    if (!plays(e) && !e.dead && !inLine(e) && (e.wayBusy || e.wm)){ e.fronts = false; SIDES[e.way].drop && SIDES[e.way].drop(e); release(e); mode(e, ''); }   // (turned, routed, taken for something else)
   }
   if (!any || G.gt < clock - 1) states.clear();   // (nobody left, or a new run's clock)
   clock = G.gt;
@@ -84,6 +84,14 @@ export function updateWays(dt){
       SIDES[k].update(dt, h, L, S, huntable(h) && G.mode === 'play', ALL[k]);   // (whether it may start anything new · everyone of that side)
     }
   }
+}
+
+// the foe to go for, for a scripted player who knows how each side is beaten (tools/group-sim)
+export function wayTarget(live, h = players[0]){
+  const s = states.get(h);
+  if (!s) return null;
+  const { purge: U, choir: C, turned: T, drill: D, pirate: R, trapper: N } = s, near = (L) => L.filter(e => live.includes(e)).sort((a, b) => flat(a.group.position, h.pos) - flat(b.group.position, h.pos))[0] || null;
+  return near([U && U.H && (U.H.f && U.H.f.fronts ? U.H.f : U.H.a), C && C.song && C.song.e, T && T.B && T.B.e]) || near(D && D.K ? [...D.K.m, D.K.w] : R && R.K ? [R.K.thief] : R && R.J ? R.J.filter(j => j.up).map(j => j.e) : N && N.N ? N.N.map(n => n.e) : []);
 }
 
 export const habitOf = (e) => e.way && !e.converted && !e.champion && !e.warbringer && WAYS[e.way] ? WAYS[e.way].habit : null;

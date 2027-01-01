@@ -29,7 +29,7 @@ import { scene } from '../engine/renderer.js';
 import { CFG } from '../data/config.js';
 import { SECRET_MAPS, SECRET_KINDS, SECRET_TUNE as T, HOLOCRONS } from '../data/secrets.js';
 import { meditateProp } from '../world/secret-props.js';
-import { navClearance, navNearestOpen, buildNav } from '../enemies/nav.js';
+import { navClearance, navNearestOpen, patchSolids } from '../enemies/nav.js';
 import { moundY } from '../world/collision.js';
 import { hazardContains } from '../world/hazards.js';
 import { playerPos, maxHp } from '../player/helpers.js';
@@ -64,7 +64,7 @@ export const secretsHere = () => G.mission && !G.training && !G.sandbox && !G.hu
 /* a new arena was just built (game/flow.js startLevel): drop the last map's, and place this one's once the hero stands in it */
 export function queueSecrets(){
   St.list = []; St.near = null; St.sit = null; St.restored = false; St.shownKey = ''; St.level = shared.arenaLevel;
-  St.want = !!(shared.arenaLevel && SECRET_MAPS[shared.arenaLevel.layout]);
+  St.want = !!(shared.arenaLevel && shared.arenaLevel.finds !== false && SECRET_MAPS[shared.arenaLevel.layout]);   // (finds: false, a mission with no room for a cave in it: data/empires-count.js)
   const e = prompt(); if (e) e.classList.remove('on');
 }
 export const secretsPlaced = () => St.list.map(s => ({ id: s.id, kind: s.kind, x: s.x, z: s.z, face: s.face, found: s.found }));   // (tests)
@@ -148,7 +148,7 @@ function place(){
     taken.push(best);
     build(kind, map, best);
   }
-  if (St.list.some(s => s.solids && s.solids.length)) buildNav();   // (the cave's boulders: foes path round them)
+  for (const s of St.list) if (s.solids) patchSolids(s.solids);   // (the cave's boulders: foes path round them)
 }
 // a map's hand-set spots (an open zone's), each on the nearest open ground to where it is set. A zone's map is too big to
 // re-path for a cave's boulders, so its foes walk round them the plain way (they collide)
@@ -235,7 +235,7 @@ function take(s){
   St.list.splice(St.list.indexOf(s), 1);   // (the plain shapes, where the modelled ones didn't load: the whole of it goes)
   s.P.g.parent && s.P.g.parent.remove(s.P.g);
   for (const sol of s.solids){ const i = solids.indexOf(sol); if (i >= 0) solids.splice(i, 1); }
-  if (s.solids.length && !s.spot) buildNav();
+  if (!s.spot) patchSolids(s.solids);
 }
 // a meditation: sit in the circle, still, with no foe near, for a few seconds
 function beginSit(s){

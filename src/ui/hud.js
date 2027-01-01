@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // updateHud(): per-frame HUD refresh.
 
+import { canPay, inBlood } from '../player/jedi/blood.js';
 import { zoneDef, zoneDistrict, stonesTouched } from '../game/zone.js';
 import { zoneQuestHud } from '../game/zone-quests.js';
 import { HUBS } from '../data/hub.js';
@@ -154,7 +155,11 @@ function cdSlot(id, key, cost, base){
   if (el._cdt) setText(el._cdt, left >= 1 ? String(Math.ceil(left)) : '');
   if (prev > 0 && left <= 0 && (_cdMax[key] || 0) >= 2){ el.classList.remove('ready'); void el.offsetWidth; el.classList.add('ready'); }   // just came off cooldown
   el.classList.toggle('cool', left > 0);
-  if (cost != null) el.classList.toggle('nofp', left <= 0 && player.force < (base ? floorCost(cost * (player.up.abilityCostMul || 1) * pathCost(), base) : cost * (player.up.abilityCostMul || 1)));   // the price the cast actually charges (a Jedi power: never under the cost floor)
+  if (cost == null) return;
+  const price = base ? floorCost(cost * (player.up.abilityCostMul || 1) * pathCost(), base) : cost * (player.up.abilityCostMul || 1);
+  el.classList.toggle('nofp', left <= 0 && (base ? !canPay(price) : player.force < price));
+  el.classList.toggle('blood', !!base && left <= 0 && inBlood(price) > 0 && canPay(price));   // (Six: some of it would be health, player/jedi/blood.js)
+  // the price the cast actually charges (a Jedi power: never under the cost floor)
 }
 
 // a put-away gun keeps its heat (player/mando/gunheat.js): its slot shows how hot it still is
@@ -378,6 +383,7 @@ export function updateHud(){
     setText($('ab-block').querySelector('.an'), player.holstered ? 'WARD' : 'BLOCK');
     setText($('ab-lit').querySelector('.an'), player.holstered ? 'DRAW + IGNITE' : player.unlit ? 'IGNITE' : 'RETRACT');   // Z or 5 (player/holster.js toggleBlade)
     $('ab-lit').classList.toggle('off', !!player.unlit || !!player.holstered);
+    { const d = shared.noBlade ? 'none' : ''; if ($('ab-lit').style.display !== d) $('ab-lit').style.display = d; }   // (nothing on the belt to draw)
   } else {   // the Mando's 5 works on the Darksaber in hand
     const dl = $('ab-dlit'), on = isMando() && player.weapon === 'darksaber';
     if (dl.style.display !== (on ? '' : 'none')) dl.style.display = on ? '' : 'none';
@@ -485,7 +491,8 @@ export function updateHud(){
                 ['ab-throw','throw',abil('throw').cost],
                 ['ab-pull','pull',abil('pull').cost],['ab-judge','judge',abil('judge').cost],
                 ['ab-repulse','repulse',abil('repulse').cost],['ab-barrier','barrier',abil('barrier').cost],
-                ['ab-mend','mend',abil('mend').cost]];
+                ['ab-mend','mend',abil('mend').cost],
+                ['ab-dread','dread',abil('dread').cost],['ab-drain','drain',abil('drain').cost],['ab-lightning','lightning',abil('lightning').cost]];
   for (const [id, key, cost] of jediSlots) cdSlot(id, key, cost, baseCost(key));
   dashSlot(); rideSlot();
 }

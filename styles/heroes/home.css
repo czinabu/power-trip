@@ -226,8 +226,8 @@ body:not(.pad-ps) .cz-parts .pg-ps,body.pad-ps .cz-parts .pg-xb{display:none}
 #overlay.st-menu .cz-tabs span.on{color:var(--hx-on-accent)}
 
 /* ======================= THE HERO DOCK ======================= */
-#overlay.st-menu.nav-on:not(.nav-page,.mpage,.customizing,.asktrain,.newconfirming,.exitconfirming) #herodock{position:fixed;z-index:20;left:72%;bottom:34px;transform:translateX(-50%);width:min(570px,36vw);display:block}
-#overlay:is(.st-menu,.vpicking) #heroselect{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+#overlay.st-menu.nav-on:not(.nav-page,.mpage,.customizing,.asktrain,.newconfirming,.exitconfirming) #herodock{position:fixed;z-index:20;left:72%;bottom:34px;transform:translateX(-50%);width:min(720px,46vw);display:block}
+#overlay:is(.st-menu,.vpicking) #heroselect{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
 #overlay:is(.st-menu,.vpicking) #hero-trooper{grid-column:auto}
 #overlay:is(.st-menu,.vpicking) .herocard{position:relative;opacity:1;display:flex;flex-direction:row;align-items:center;gap:9px;padding:12px 9px;min-width:0}
 #overlay:is(.st-menu,.vpicking) .herocard .hi{flex:none;width:34px;height:34px;padding:3px}
@@ -248,13 +248,13 @@ body:not(.pad-ps) .cz-parts .pg-ps,body.pad-ps .cz-parts .pg-xb{display:none}
 
 /* ======================= THE JEDI: a holocron page ======================= */
 [data-hero="jedi"] #overlay.st-menu::before{
-  background:radial-gradient(circle at 8% 52%,transparent 0 236px,rgba(217,178,94,.3) 237px 238px,transparent 239px 262px,rgba(217,178,94,.16) 263px 264px,transparent 265px 400px,rgba(111,200,255,.16) 401px 402px,transparent 403px),
+  background:radial-gradient(circle at 8% 52%,transparent 0 236px,rgba(var(--hx-gold,217,178,94),.3) 237px 238px,transparent 239px 262px,rgba(var(--hx-gold,217,178,94),.16) 263px 264px,transparent 265px 400px,rgba(var(--hx-glow,111,200,255),.16) 401px 402px,transparent 403px),
     linear-gradient(90deg,rgba(8,10,34,.97) 0 62%,rgba(8,10,34,.72) 82%,transparent)}
 [data-hero="jedi"] .mb-tab{font-family:var(--hx-display);font-weight:700;letter-spacing:.06em}
 [data-hero="jedi"] .mb-tab.on::after{left:50%;right:auto;bottom:-5px;width:11px;height:11px;transform:translateX(-50%) rotate(45deg);box-shadow:0 0 0 2px var(--hx-ink)}
 [data-hero="jedi"] .mb-tab.on::before{content:'';position:absolute;left:14px;right:14px;bottom:0;height:1px;background:var(--hx-accent)}
 [data-hero="jedi"] #overlay.st-menu #modeselect .modeopt.continue{background:linear-gradient(180deg,#20286a,#111640);
-  box-shadow:inset 0 0 0 1px var(--hx-accent),inset 0 0 0 4px #0e1230,inset 0 0 0 5px var(--hx-line),0 0 0 2px var(--hx-ink)}
+  box-shadow:inset 0 0 0 1px var(--hx-accent),inset 0 0 0 4px var(--hx-paper-solid,#0e1230),inset 0 0 0 5px var(--hx-line),0 0 0 2px var(--hx-ink)}
 [data-hero="jedi"] #overlay.st-menu #modeselect .modeopt.continue .mt{color:var(--hx-accent-hi)}
 [data-hero="jedi"] #overlay.st-menu #modeselect .modeopt.continue .md{color:var(--hx-text)}
 /* the blade: lit along the foot of the way back in */
@@ -359,7 +359,7 @@ body:not(.pad-ps) .cz-parts .pg-ps,body.pad-ps .cz-parts .pg-xb{display:none}
   #overlay.st-menu .build-ver{display:none!important}
   #overlay:is(.st-menu,.vpicking) #modeselect .modeopt .mt{font-size:16px}
   #overlay:is(.st-menu,.vpicking) #modeselect .modeopt{padding:11px 10px}
-  #modeselect>.m3{grid-column:span 3} #modeselect>#mode-gate{grid-column:1 / -1}
+  #modeselect>.m3{grid-column:span 3}
   /* the customizer: the hero over the top half, the rows under them */
   [data-hero] #overlay.st-menu.customizing::before{top:46vh;background:var(--hx-paper-solid);opacity:1}
   #overlay.st-menu.customizing .ov-inner{padding-top:calc(46vh + 10px);padding-bottom:26px}

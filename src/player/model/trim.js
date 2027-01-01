@@ -214,23 +214,33 @@ export function wearTrim(k, C, slot, key, color, { scale = 1, sides = true, both
   C.mesh.userData.threadSlot = slot;
   return putTrim(C, id, k.mat(color).color, scale * (long && PATTERNS[id].long || 1), sides, both);
 }
+// (a whole number of repeats from side to side, so both ends finish alike)
+const eachOf = (P, half, scale) => P.crop && half < P.each * scale * 0.35 ? P.each * scale : 2 * half / Math.max(1, Math.round(2 * half / (P.each * scale))) * (P.blade ? 1.04 : 1);   // (...a blade's a little over, so the front edges stop short of its other half)
 function putTrim(C, id, color, scale, sides, both){
   const P = PATTERNS[id], m = C.mesh.material, half = measure(C, both), E = P.emblem;
   const tex = picture(id), col = P.own ? m.color : P.col != null ? new THREE.Color(P.col) : color;
-  // (a whole number of repeats from side to side, so both ends finish alike)
-  const each = P.crop && half < P.each * scale * 0.35 ? P.each * scale : 2 * half / Math.max(1, Math.round(2 * half / (P.each * scale))) * (P.blade ? 1.04 : 1);   // (...a blade's a little over, so the front edges stop short of its other half)
+  const each = eachOf(P, half, scale);
   const U = { uTrimMap: { value: tex }, uTrimCol: { value: col },
     uTrimB: { value: new THREE.Vector4(P.foot * scale, P.tall * scale, each, sides ? P.side : 0) },
     uTrimG: { value: P.blade || 0 }, uTrimLit: { value: new THREE.Color(col) },   // (a woven blade's light, and its colour)
     uThread: { value: new THREE.Vector4(0, 0, 0, 0) },   // (the Jedi's path: dyeThread, below)
     uTrimE: { value: new THREE.Vector4(E ? E.y : 0, E ? Math.min(E.r, half * 0.94) : 0, tex.userData.share, P.mirror || 0) } };
   C.mesh.userData.thread = U.uThread; C.mesh.userData.lit = P.blade ? U.uTrimLit.value : null;
+  weave(m, U, CLOTH_TRIM);
+  return C;
+}
+/* the pattern's part of a cloth's shader. How it reads `trimAt`: out, 1 on the outside of the cloth; run, how far up along an open side; fold, how light the cloth's own folds are there */
+const CLOTH_TRIM = { key: '-trim', out: 'step(0.5, vTrim.w)', run: 'vTrim.y', fold: `float fold = 1.0;
+        #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
+          fold = clamp(vColor.r, 0.0, 1.5);
+        #endif` };
+function weave(m, U, { key: name, out, run, fold, vertex = '', vary = '' }){
   const base = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
   m.onBeforeCompile = (sh, r) => {
     if (base) base.call(m, sh, r);
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = 'attribute vec4 trimAt;\nvarying vec4 vTrim;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTrim = trimAt;');
-    sh.fragmentShader = `varying vec4 vTrim;
+    sh.vertexShader = 'attribute vec4 trimAt;\nvarying vec4 vTrim;\n' + vary + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTrim = trimAt;' + vertex);
+    sh.fragmentShader = vary + `varying vec4 vTrim;
       uniform sampler2D uTrimMap;
       uniform float uTrimG;
       uniform vec3 uTrimLit;
@@ -245,16 +255,13 @@ function putTrim(C, id, color, scale, sides, both){
       ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       {
         // (both ways read, then one kept: a jump in the coordinate would blur a line along the mitre)
-        vec3 low = trimBand(mix(vTrim.x, abs(vTrim.x), uTrimE.w), vTrim.y), side = trimBand(vTrim.y, vTrim.z);
+        vec3 low = trimBand(mix(vTrim.x, abs(vTrim.x), uTrimE.w), vTrim.y), side = trimBand(${run}, vTrim.z);
         vec3 t = mix(low, side, uTrimB.w * step(vTrim.z, vTrim.y));
         vec2 e = vec2(vTrim.x, vTrim.y - uTrimE.x) / max(uTrimE.y, 1e-3);
         vec3 mark = texture2D(uTrimMap, vec2(e.x * 0.47 + 0.5, uTrimE.z + (0.5 - clamp(e.y, -1.05, 1.05) * 0.47) * (1.0 - uTrimE.z))).rgb;
         t = max(t, mark * step(1e-3, uTrimE.y) * step(max(abs(e.x), abs(e.y)), 1.04));
-        t *= step(0.5, vTrim.w);
-        float fold = 1.0;
-        #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
-          fold = clamp(vColor.r, 0.0, 1.5);
-        #endif
+        t *= ${out};
+        ${fold}
         // a woven blade is white at its heart, and its owner's colour round that. On pale cloth the thread is deeper, and a
         // white blade has that thread round it, or both are lost
         float pale = step(1e-3, uTrimG) * smoothstep(0.3, 0.55, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));
@@ -264,13 +271,36 @@ function putTrim(C, id, color, scale, sides, both){
         vec3 dye = (col * t.r + col * 0.3 * t.g + lit * t.b) * fold;
         trimLit = lit * t.b * uTrimG * (1.0 - 0.6 * pale);
         diffuseColor.rgb = diffuseColor.rgb * (1.0 - min(t.r + t.g + t.b, 1.0)) + dye;
-        diffuseColor.rgb = mix(diffuseColor.rgb, uThread.rgb * fold, step(vTrim.y, uThread.w) * step(0.5, vTrim.w) * step(1e-4, uThread.w));
+        diffuseColor.rgb = mix(diffuseColor.rgb, uThread.rgb * fold, step(vTrim.y, uThread.w) * ${out} * step(1e-4, uThread.w));
       }`).replace('#include <opaque_fragment>', 'outgoingLight += trimLit;\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => key + '-trim';
+  m.customProgramCacheKey = () => key + name;
   m.needsUpdate = true;
-  return C;
 }
+
+/* ON THE NEW MAN (newman/clothes.js), whose cloth is not a net of columns and rows: every point of it knows how it lies to its hem, measured on the cloth as it was cut (`hems`, tools/newman: along it, up from it, and on a robe in from its open
+   front and up along that, all the way to his neck or round his hood). One surface can be several pieces there (his skirt and the strips on it), so each point's numbers are brought to the pattern's own size, and one shader draws them all.
+   mesh: his, m: its material; cloths: [{ mat, first, count }]; vs, vt: which spot of the cloth a point is, and how far inside; scales: what each piece's pattern is scaled by, by its cloth (none: it has no pattern) */
+const HIS_TRIM = { key: '-trim-his', out: 'step(-0.05, vTrim.y)', run: 'vTrim.w', fold: 'float fold = clamp(vTrimFold, 0.0, 1.5);', vary: 'varying float vTrimFold;\n', vertex: '\n  vTrimFold = fold * 2.0;' };
+const BLADE_ASIDE = 0.04;   // (half as wide as the woven blade and its hilt: beneath the strips the skirt has its wings alone)
+export function weaveHems(mesh, m, { at, by, half }, cloths, vs, vt, scales, parts, slot, color){
+  const id = trimOf(parts, slot), P = id && PATTERNS[id], n = vs.length, a = new Float32Array(n * 4).fill(9), bare = P && P.under && cloths.some(q => q.mat === 'tabard');
+  for (const { mat, first, count } of cloths){
+    const h = half[mat], scale = scales[mat] && scales[mat] * (P && by > 2 && P.long || 1); if (!h || !scale) continue;
+    const wide = P ? P.each / eachOf(P, h[0], scale) : 1, run = P && h[1] ? P.each / (h[1] / Math.max(1, Math.round(h[1] / (P.each * scale)))) : 1;
+    for (let i = first; i < first + count; i++){
+      const k = vs[i] * by, o = i * 4, x = at[k] * wide; if (vt[i] > 0){ a[o] = 0; a[o+1] = a[o+2] = -1; continue; }
+      a[o] = bare && mat === 'tunic' ? Math.abs(x) + BLADE_ASIDE : x; a[o+1] = at[k+1] / scale; if (by > 2){ a[o+2] = at[k+2] / scale; a[o+3] = at[k+3] * run; }
+    }
+  }
+  mesh.geometry.setAttribute('trimAt', new THREE.BufferAttribute(a, 4));
+  const col = P && P.col != null ? new THREE.Color(P.col) : color, U = { uTrimMap: { value: P ? picture(id) : null }, uTrimCol: { value: col }, uTrimB: { value: P ? new THREE.Vector4(P.foot, P.tall, P.each, by > 2 ? P.side : 0) : new THREE.Vector4(99, 1, 1, 0) },
+    uTrimG: { value: P && P.blade || 0 }, uTrimLit: { value: new THREE.Color(col) }, uThread: { value: new THREE.Vector4(0, 0, 0, 0) }, uTrimE: { value: new THREE.Vector4(0, 0, P ? picture(id).userData.share : 1, P && P.mirror || 0) } };
+  Object.assign(mesh.userData, { threadSlot: slot, thread: U.uThread, lit: P && P.blade ? U.uTrimLit.value : null });
+  weave(m, U, HIS_TRIM);
+}
+/* every cloth that can wear one: the hero's own, and the new man's */
+function eachWoven(target, f){ for (const C of target.cloth || []) f(C.mesh); if (target.man) for (const m of target.man.clothes.meshes) f(m); }
 
 /* THE THREAD OF A JEDI'S PATH (data/jedi-paths.js, game/jedi-path-show.js): the very bottom of every hem the robe trim is woven
    on (never up an open front, where it would shout), dyed in the path's colour under whatever trim is worn, wider once they are deep in it. A uniform, so it can change in
@@ -281,13 +311,10 @@ export function dyeThread(model, col, deep){
   const J = model.look && model.look.jedi;
   const off = col == null || (J && (J.parts.paththread === 'hidden' || J.world === 'mustafar'));   // (the EMBER HEM is burnt away there: nothing left to dye)
   if (!off) _dye.setHex(col);
-  for (const C of model.cloth || []){
-    const u = C.mesh.userData.thread;
-    if (u && C.mesh.userData.threadSlot === 'robetrim') u.value.set(_dye.r, _dye.g, _dye.b, off ? 0 : deep ? THREAD.deep : THREAD.lean);
-  }
+  eachWoven(model, ({ userData: { thread: u, threadSlot } }) => { if (u && threadSlot === 'robetrim') u.value.set(_dye.r, _dye.g, _dye.b, off ? 0 : deep ? THREAD.deep : THREAD.lean); });
 }
 
 /* the blade woven into the last trim burns in the colour of the wearer's own (model/wear.js, every frame) */
 export function lightTrim(target){
-  if (target.blade) for (const C of target.cloth || []) if (C.mesh.userData.lit) C.mesh.userData.lit.copy(target.blade.glow.material.color);
+  if (target.blade) eachWoven(target, m => { if (m.userData.lit) m.userData.lit.copy(target.blade.glow.material.color); });
 }

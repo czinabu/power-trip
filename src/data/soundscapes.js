@@ -71,6 +71,7 @@ export const SOUNDSCAPES = {
   zoJedha:    { beds: ['street', 'low', 'grit', ['crowd', 0.35]], every: [7, 14], calls: { gust: 3, skiff: 3, pebbles: 1, raptor: 1 } },
   marrowmere: { beds: ['grass', ['wash', 0.6], ['hollow', 0.3]], every: [7, 13], calls: { gust: 3, moan: 1, drip: 1 } },
   longwater: { beds: ['grass', ['wash', 0.5], ['peak', 0.4]], every: [6, 12], calls: { gust: 4, lark: 2, moan: 1 } },
+  farmhouse: { beds: ['grass', ['hollow', 0.4]], every: [9, 17], calls: { gust: 3, creak: 2, moan: 1 } },   // (one room, and the wind round it)
   sallow: { beds: ['swell', 'wash', ['hollow', 0.35]], every: [8, 15], calls: { gust: 3, moan: 1, drip: 3 } },
   jedhaNight: { beds: ['street', 'low', ['dread', 0.5]], every: [7, 14], calls: { gust: 3, patrol: 2, stone: 2, pulse: 2 } },
   archive:      { beds: ['burning', 'room'], every: [3.5, 8], calls: { timber: 4, embers: 3, collapse: 2, stone: 1 } },
@@ -108,6 +109,11 @@ export const SOUNDSCAPES = {
   mfClan:     { beds: ['cave', ['crowd', 0.5]], every: [6, 13], calls: { embers: 3, hammer: 1, creak: 1 } },
   mfPit:      { beds: ['cave', ['crowd', 0.8]], every: [6, 13], calls: { embers: 2, chain: 2, hammer: 1 } },
   mfVault:    { beds: ['cave', 'room'], every: [7, 15], calls: { plates: 2, drip: 3, hammer: 1 } },
+  acHall:     { beds: ['lava', 'heat', ['room', 0.7]], every: [6, 13], calls: { embers: 4, stone: 2, chain: 1 } },
+  acFloor:    { beds: ['cave', ['heat', 0.7]], every: [7, 14], calls: { embers: 3, chain: 2, stone: 1 } },
+  acLong:     { beds: [['burning', 0.5], ['howl', 0.25]], every: [7, 15], calls: { embers: 4, creak: 2, timber: 1 } },
+  acStudy:    { beds: ['room', ['heat', 0.5]], every: [8, 16], calls: { embers: 2, stone: 2, creak: 1 } },
+  acGate:     { beds: ['lava', 'waste', ['low', 0.5]], every: [5, 11], calls: { gust: 4, rumble: 2, embers: 2, stone: 1 } },
   mfHangar:   { beds: ['cave', ['hollow', 0.5]], every: [4, 10], calls: { ratchet: 4, drip: 2, chain: 2, steam: 1 } },
 
   /* ---- ice and high cold ground ---- */
@@ -142,10 +148,15 @@ export const SOUNDSCAPES = {
   prison:     { beds: ['grass', 'low'], every: [5, 11], calls: { patrol: 3, spit: 3, boots: 2, squelch: 2 } },
   shJedi:     { beds: ['cabinJedi', ['vents', 0.8]], every: [6, 13], calls: { blips: 3, puff: 2, plates: 1 } },
   shMando:    { beds: ['cabinMando', ['vents', 0.6]], every: [5, 11], calls: { pipe: 3, plates: 3, blips: 1, puff: 1 } },
+  shSith:     { beds: ['cabinMando', ['vents', 0.6]], every: [6, 13], calls: { pipe: 2, plates: 2, blips: 2, puff: 1 } },
   shTrooper:  { beds: ['cabinTrooper', ['vents', 0.6]], every: [5, 11], calls: { blips: 3, pipe: 1, squelch: 2, puff: 1 } },
 
   /* ---- the wild ---- */
   zoTessaril: { beds: ['rain', 'swell', ['low', 0.6], ['howl', 0.3]], every: [5, 12], calls: { chain: 4, wave: 3, moan: 2, groan: 1, drip: 1, patrol: 1 } },
+  zoRemainder: { beds: [['low', 0.8], ['works', 0.25]], every: [5, 14], calls: { ratchet: 3, chain: 2, groan: 2 } },
+  zoVorran: { beds: [['works', 0.9], ['city', 0.6], ['swell', 0.4], ['low', 0.4]], every: [2, 6], calls: { weld: 5, hammer: 4, ratchet: 3, chain: 3, hauler: 3, groan: 1 } },
+  zoJakku: { beds: [['howl', 0.6], 'grit', ['hollow', 0.7], ['street', 0.4]], every: [4, 10], calls: { groan: 5, gust: 4, plates: 3, moan: 2, raptor: 1, creak: 1 } },
+  zoVell: { beds: ['swell', 'wash', ['howl', 0.7], ['low', 0.4]], every: [4, 10], calls: { wave: 5, chain: 3, groan: 2, moan: 1, patrol: 1 } },
   zoThane:    { beds: ['leaves', 'low', ['peak', 0.4]], every: [3, 8], calls: { songbird: 6, creak: 4, twig: 1, gust: 1, whoop: 1 } },
   zoKheldar:  { beds: ['rain', ['city', 0.8], ['crowd', 0.6]], every: [4, 9], calls: { skiff: 5, hauler: 3, patrol: 1, squelch: 1 } },
   zoKesh:     { beds: [['howl', 0.55], ['street', 0.35]], every: [7, 15], calls: { gust: 5, pebbles: 3, creak: 1, raptor: 1 } },

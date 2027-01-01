@@ -7,7 +7,8 @@
 // A hub's welcome:
 //   guide   the speaker's name (as the story writes it), over every line
 //   standIn someone else for it while the guide is away in this hero's own campaign: `next` lists the chapters it is so
-//           before (the one CONTINUE CAMPAIGN would play), and the rest replaces the fields here
+//           before (the one CONTINUE CAMPAIGN would play), and the rest replaces the fields here · then: for when that one is
+//           gone as well (`place`: theirs, data/home-folk.js)
 //   hello   what they say on arriving (and on the card) · away: instead, to a hero visiting another's hub (a co-op guest) · guest: added for a
 //           co-op guest (the host picks the missions)
 //   places  the card's rows: [label, wing, station id, what it's for, (a guest's line instead)]. The station's own name and
@@ -20,6 +21,32 @@
 //           hero is there (guestTask, guestLast: in a party). SHOW ME AROUND walks the same steps again
 
 export const WELCOME = {
+  academy: {
+    guide: 'DARTH VEXIS',
+    // (he has gone to Exegol, and left you with the nine: chapter 12 of CROSSED OUT, data/whoever-stays.js)
+    standIn: { next: [], place: 'vexis', guide: 'HARL',
+      hello: 'You\'re back! Everybody\'s in, I counted. I\'m doing the door until he comes home. Nobody\'s knocked.',
+      // (and then nobody is: chapter 13, data/black-ships.js)
+      then: { place: 'harl', guide: 'YOU', hello: 'There\'s nobody in. They\'re all on Exegol, and I\'ve come back to do the lamp.' } },
+    hello: 'You are home. The fires are lit, and so is the lamp. Walk the house before you go out again. It likes to know who is in it.',
+    away: 'You came with one of mine, so you may come in. Touch nothing that is chained, and do not wake the children.',
+    guest: 'Whoever leads you chooses where you go. You go together, or not at all.',
+    places: [
+      ['MISSIONS', 'hall', 'table', 'Your story, other missions and challenges. Your party goes where you lead.', 'The host picks the mission here, and the party goes in together.'],
+      ['YOUR SHIP', 'gate', 'shuttle', 'Board the Wick: its galaxy map takes you to any world your story has opened.'],
+      ['TRAINING', 'floor', 'posts', 'Learn every move and power at the posts, or fight anything you have met in the worn ring.'],
+      [{ home: 'YOUR THINGS', away: 'YOUR GEAR' }, 'longroom', 'things', { home: 'How you look, and what every lightsaber form does.', away: 'Your own kit, and how your hero looks.' }],
+      ['RECORDS', 'study', 'books', 'The codex, the black glass with your rank in it, and every mission you have cleared.'],
+      ['GETTING AROUND', 'hall', 'map', 'The academy map, here and in every room, takes you to any room at once.'],
+    ],
+    tour: [
+      { wing: 'hall', station: 'map', task: 'Find the academy map', say: 'Five rooms and a road. The map in each of them will take you to any other.' },
+      { wing: 'longroom', station: 'things', task: 'See your things in the long room', say: 'Your bed is where you left it, south of the hall. I have not let anybody touch your things.' },
+      { wing: 'hall', station: 'table', task: 'Go where you are needed', guestTask: 'Set off with your party', say: 'The black table. Nobody is ever sent from it who does not know why.',
+        last: 'There are children out there who have been put down as lost. Begin with them. If your hands are cold, the posts on the practice floor come first.',
+        guestLast: 'The one who leads your party chooses from this table. When they go, you go.' },
+    ],
+  },
   temple: {
     guide: 'MASTER VAEL',
     // (Vexis has him, from the end of THE EMBER ACADEMY until VAEL'S CHAINS)

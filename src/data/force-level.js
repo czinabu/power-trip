@@ -15,6 +15,7 @@ import { G, isGunner } from '../state.js';
 import { STANCES } from './stances.js';
 import { CFG } from './config.js';
 import { runEarns } from '../game/run-state.js';
+import { SITH_GROWTH } from './force-sides.js';
 
 export const FORCE_MAX = 10;
 // THE RISE (Caleb, 2026-12-30: one jump bigger than the rest, before the Citadel, inside the ten): the story brings him to 7, and beaten to
@@ -192,12 +193,12 @@ export const costMulFor = (steps) => Math.max(COST_FLOOR, 1 - COST_RATE * Math.m
 // what a power's (or a Force move's: MOVE_ARRIVE) Force cost is multiplied by at this level, in the form in hand
 export function forceCostMul(id, lv = forceLevel(), share = forceShare()){
   if (!lv || isGunner()) return 1;
-  const g = POWER_GROWTH[id], at = g ? g.arrive : (MOVE_ARRIVE[id] || 1);
+  const g = POWER_GROWTH[id] || SITH_GROWTH[id], at = g ? g.arrive : (MOVE_ARRIVE[id] || 1);
   return costMulFor((lv - at) * share);
 }
 // a power's tuning `v` (already with its power mastery) grown by the Force Level and the form's share. Changes v in place.
 export function growPower(id, v, lv = forceLevel(), share = forceShare()){
-  const g = POWER_GROWTH[id];
+  const g = POWER_GROWTH[id] || SITH_GROWTH[id];
   if (!g || !lv || isGunner()) return v;
   const steps = stepsOf(g, lv, share), cm = costMulFor((lv - g.arrive) * share);
   for (const k in g.young || {}) if (typeof v[k] === 'number') v[k] *= youngMul(g, id, k, lv);

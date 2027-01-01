@@ -7,7 +7,7 @@ import { scene } from '../engine/renderer.js';
 import { V3 } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { floater } from '../fx/floaters.js';
-import { shared, G, enemies, player, bolts, isGunner, heroKey, bossUp } from '../state.js';
+import { shared, G, enemies, player, bolts, isGunner, heroKey, bossUp, recordOf } from '../state.js';
 import { CFG } from '../data/config.js';
 import { playerPos, maxHp, maxStam } from '../player/helpers.js';
 import { spawnEnemy } from '../enemies/spawn.js';
@@ -24,6 +24,7 @@ import { showBanner } from '../ui/banners.js';
 import { rowType, rowArm } from '../data/enemies.js';
 import { HUBS } from '../data/hub.js';
 import { hubIdFor } from './hub.js';
+import { PAIRS } from '../data/force-sides.js';
 import { SANDBOX_LEVELS, SANDBOX_KIT, SANDBOX_MAPS } from '../data/sandbox.js';
 import { SANDBOX_GROUNDS } from '../data/battlemaps.js';
 import { buildArena } from '../world/arena.js';
@@ -141,11 +142,11 @@ export function setSandboxMap(id){
 const kitRows = () => (heroKey(SANDBOX_KIT) || []).filter(kitOffered);
 // the last kit this hero used here, or null the first time
 function savedKit(){
-  try { const v = JSON.parse(localStorage.getItem('sw_sandbox_kit_' + G.hero)); if (Array.isArray(v)) return v.map(migrateForm); } catch(e){}   // older kits named the forms fast / strong
+  try { const v = JSON.parse(localStorage.getItem('sw_sandbox_kit_' + recordOf())); if (Array.isArray(v)) return v.map(migrateForm); } catch(e){}   // older kits named the forms fast / strong
   return null;
 }
 function saveKit(){
-  try { localStorage.setItem('sw_sandbox_kit_' + G.hero, JSON.stringify(kitRows().filter(r => r.has()).map(r => r.id))); } catch(e){}
+  try { localStorage.setItem('sw_sandbox_kit_' + recordOf(), JSON.stringify(kitRows().filter(r => r.has()).map(r => r.id))); } catch(e){}
 }
 function syncChips(){ if (isGunner()) syncMandoChips(); else syncJediChips(); }
 function applyKit(ids){
@@ -156,7 +157,8 @@ function applyKit(ids){
 // each visit opens with the side of each pair of powers this hero has chosen (game/progression.js); the other can be
 // switched on to try, and that lasts for the visit: the choice itself is the story's
 function chosenPowers(){
-  for (const r of kitRows()){ const side = chosenSide(r.from || r.id); if (side != null && r.has() !== side && (!side || kitAvailable(r))) r.set(side); }
+  for (const r of kitRows()){ if (r.sith || kitRows().some(o => o.sith && o.slot && o.slot === r.slot && o.has())) continue;   // (a Sith's power left on last time stays, and its Jedi half off)
+    const side = chosenSide(r.from || r.id); if (side != null && r.has() !== side && (!side || kitAvailable(r))) r.set(side); }
   for (const r of kitRows()) if (r.needs && r.has() && !kitAvailable(r)) r.set(false);
   syncChips();
 }
@@ -168,6 +170,17 @@ export function setSandboxKit(id, on){
   r.set(on);
   for (const o of kitRows()) if (o.needs && o.has() && !kitAvailable(o)) o.set(false);
   syncChips(); saveKit();
+}
+// WHOSE POWERS (data/force-sides.js): every pair handed over to one side at once. Back with the Jedi, his halves come on
+export const kitSide = () => kitRows().some(r => r.sith && r.has()) ? 'sith' : 'jedi';
+export function setKitSide(side){
+  const rows = kitRows(), sith = rows.filter(r => r.sith);
+  if (side === 'sith') for (const r of sith) setSandboxKit(r.id, true);
+  else {
+    for (const r of sith) if (r.has()) setSandboxKit(r.id, false);
+    for (const [j] of PAIRS) if (rows.some(r => r.id === j) && !rows.some(o => o.has() && o.slot === rows.find(r => r.id === j).slot)) setSandboxKit(j, true);
+    if (rows.some(r => r.id === 'judgeUp')) setSandboxKit('judgeUp', true);
+  }
 }
 export function sandboxKitAll(on){
   const taken = new Set();

@@ -24,12 +24,15 @@ export async function coopPair({ port, missions = [], errors = [], install, camp
         for (const h of ['jedi', 'mando', 'trooper']){ localStorage.setItem('sw_camp_' + h, '1'); for (const m of missions) localStorage.setItem('sw_mission_' + m + '_' + h, '1'); }
       } catch(e){}
       Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };
+      // (no frame before the drawing is off, below: the first links every shader of the title screen, 12 s with no graphics card and minutes on a slow machine)
+      const raf = window.requestAnimationFrame.bind(window), held = []; window.requestAnimationFrame = (cb) => held.push(cb);
+      window.__go = () => { window.requestAnimationFrame = raf; for (const cb of held.splice(0)) raf(cb); };
     }, ['refuge', ...missions]);
     await page.goto(url, { timeout: 120000 });
     await page.waitForFunction(() => window.GAME && window.GAME.G, null, poll);
     await page.evaluate(() => {
       const { G, player, enemies } = GAME, P = () => player.group.position;
-      GAME.gfx.composer.render = () => {}; GAME.gfx.renderer.render = () => {}; GAME.shared.lockFallback = true;
+      const r = GAME.gfx.renderer; GAME.gfx.composer.render = r.render = r.compile = () => {}; r.compileAsync = async () => {}; __go(); GAME.shared.lockFallback = true;
       const mouse = (type) => document.dispatchEvent(new MouseEvent(type, { button: 0, bubbles: true }));
       window.C = { P, M: () => GAME.missionState(), S: () => GAME.twistState().s, tough: true, live: () => enemies.filter(e => !e.dead), foe: (nid) => enemies.find(e => e.nid === nid),
         put(x, z, y = 0){ P().set(x, y, z); player.vel.set(0, 0, 0); }, by(e, d = 1.4){ const p = e.group ? e.group.position : e, a = Math.atan2(P().x - p.x, P().z - p.z); C.put(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d); },

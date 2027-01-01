@@ -20,7 +20,7 @@ const GAP = 9;      // metres of passage between two rooms (their walls are in t
 const DOOR = 9;     // ...and how wide it is
 const WAY = 11;     // a way out on foot (a wing's `out`): how far its stair is drawn past the wall
 const SHIP = 1.9;   // a ship is a tenth of a hall: drawn this much over scale, so it can be read and pressed
-const FLOOR = { ty: '#8f897b', mf: '#8a5f45', km: '#7f8d98' };   // the passages' floors, each hub's own
+const FLOOR = { ty: '#8f897b', mf: '#8a5f45', ac: '#5c5068', km: '#7f8d98' };   // the passages' floors, each hub's own
 
 /* what a station is, as an icon (ui/icons.js), by what it does */
 const ACT_ICON = { council: 'table', quests: 'call', raid: 'gate', shuttle: 'ship', ship: 'ship', training: 'target', sparring: 'sabers', proving: 'waves', duel: 'sabers',

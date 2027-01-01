@@ -36,6 +36,11 @@ export const CHOICE_WEIGHT = {
   marshal: { home: 20, ended: -15 },      // (the trooper's last)
   halcyon: { warned: 12, left: -12 },     // (the trooper's: warn the rest of the batch off the Halcyon's list, or save only your own)
   vorn: { took: 15, left: -15 },          // (the trooper's: the chipped captain at the foundry)
+  daybook: { burned: 8, took: -8 },       // (CROSSED OUT: four more names with a line through them. Let go is +, hold on is -)
+  tove: { run: 8, back: -8 },            // (CROSSED OUT: the student who ran)
+  clerk: { left: 8, dragged: -8 },        // (CROSSED OUT: the clerk who asked to be left at his desk)
+  bex: { carried: 8, taught: -8 },        // (CROSSED OUT: the child who stopped on the stone)
+  chair: { broke: 15, sat: -15 },         // (CROSSED OUT, the last: the chair in the Citadel)
   gate: { sealed: 20, kept: -20 },        // (Act IV's: seal the Sith gate, or keep it open)
   ossik: { trusted: 8, marked: -8 },      // (the Mando's: what you tell the broker who sold the covert)
   smiths: { freed: 20, buried: -20 },     // (the Mando's: the meltworks' chained smiths)
@@ -61,6 +66,13 @@ export const ALIGN_WORDS = {
     mid: 'Balanced on the edge. Every choice from here pulls one way or the other.',
     dark: 'You lean to the dark. It is quick, and it answers when you call.',
     deepDark: 'The dark side is in your eyes now. Everyone can see it.' } },
+  // CROSSED OUT: neither end of it is good or evil, and nobody says so (state.js sixRun)
+  six: { title: 'THE FORCE', light: 'LET GO', dark: 'HOLD ON', line: {
+    deepLight: 'You have learned to open your hand. Some of what was in it is gone.',
+    light: 'You lean to letting go.',
+    mid: 'You hold on to some things, and let go of others.',
+    dark: 'You lean to holding on.',
+    deepDark: 'Nothing you have taken hold of has ever got away. Some of it wanted to.' } },
   mando: { title: 'THE CREED', light: 'HONOUR', dark: 'RUTHLESS', line: {
     deepLight: 'Every clan on the road tells the same story: you keep your word, and you spare those who yield.',
     light: 'You fight with honour. The covert notices.',
@@ -82,7 +94,7 @@ export const ALIGN_WORDS = {
    `costOf` cuts one Force power's cost (player/jedi/force.js); the cost floor still holds every power to half its base. */
 const cut = (ids, k) => { player.up.costOf = { ...(player.up.costOf || {}) }; for (const id of ids) player.up.costOf[id] = (player.up.costOf[id] || 1) * k; };
 export const LIGHT_POWERS = ['barrier', 'mend', 'repulse'];
-export const DARK_POWERS = ['pull', 'grasp', 'judge'];
+export const DARK_POWERS = ['pull', 'grasp', 'judge', 'dread', 'drain', 'lightning'];
 export const ALIGN_TREE = [
   // ---- FOUNDATION: Force from defence, or from the kill ----
   { id: 'serene', align: 'light', branch: 'light', ico: '✧', nm: 'SERENE GUARD', tier: 1, max: 2, ds: 'Each parry gives you 5 Force · Stamina comes back 10% faster',

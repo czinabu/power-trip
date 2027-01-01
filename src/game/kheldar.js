@@ -22,7 +22,8 @@ import { V3 } from '../utils.js';
 import { motes } from '../fx/ink.js';
 import { showBanner } from '../ui/banners.js';
 import { CROWD, FOLK, LINE, MARKET, ROADS, SIGHTS } from '../data/zone-kheldar.js';
-import { castFigure, stepFigure } from './cast.js';
+import { stepFigure } from './cast.js';
+import { soon, placed } from './soon.js';
 import { EXTRAS, BODY } from './zone-quests.js';
 import { startWatch, troubleAt, watchNow } from './kheldar-watch.js';
 import { startCon, updateCon, conNow, hushed, sheIsGone } from './kheldar-con.js';
@@ -118,7 +119,7 @@ function crowd(me, dt){
 /* ---------------- the ones with something to say ---------------- */
 Object.assign(BODY.dress, DRESS);   // (…and the ones who ask for something: game/zone-quests.js)
 const ASK = new Set(KHELDAR_QUESTS.map(q => q.giver.body));
-function man(m){ const F = castFigure(m.who, DRESS[m.id], { scene: true, empty: true }); F.g.position.set(m.at[0], groundAt(m.at[0], m.at[1], 3), m.at[1]); F.g.rotation.y = m.face; K.root.add(F.g); return F; }
+const man = (m) => placed(m.who, DRESS[m.id], K.root, m.at[0], groundAt(m.at[0], m.at[1], 3), m.at[1], m.face);
 const nextLine = (m) => { const own = m[G.hero], now = sheIsGone() && AFTER.say[m.id], L = now ? [...now, ...m.say.slice(1)] : own ? [own, ...m.say] : m.say, i = m.n++; return L[i % L.length]; };
 EXTRAS.push({
   pick(){
@@ -147,10 +148,10 @@ export function startKheldar(key){
 /* once a frame (game/zone.js) */
 export function updateKheldar(dt){
   if (!K.on || shared.arenaLevel !== K.level || !(dt > 0)) return;
-  const me = playerPos(); K.t += dt; stepKheldar(K.t); updateCon(dt); crowd(me, dt); let built = false;
+  const me = playerPos(); K.t += dt; stepKheldar(K.t); updateCon(dt); crowd(me, dt);
   for (const m of K.men){
     const d = Math.hypot(m.at[0] - me.x, m.at[1] - me.z);
-    if (!m.F){ if (d > NEAR || built) continue; built = true; m.F = man(m); }
+    if (!soon(m, man, d, NEAR)) continue;
     m.F.g.visible = d < NEAR + 8; if (!m.F.g.visible) continue;
     m.talkT = Math.max(0, m.talkT - dt); m.F.talk = m.talkT > 0 || commsSpeaker() === m.who;
     m.F.look = d < TURN || m.talkT > 0 ? { x: me.x, z: me.z } : { x: m.at[0] + Math.sin(m.face) * 4, z: m.at[1] + Math.cos(m.face) * 4 }; if (d < 30) stepFigure(m.F, dt);

@@ -17,6 +17,7 @@ import { saberPose } from './saber.js';
 import { armCost } from './ik.js';
 import { girdleRest } from './girdle.js';
 import { STAFF, saberFistAt } from '../model/weapons.js';
+import { planted, replant, noteFeet } from './jedi-feet.js';
 
 export const INERTIA = {
   time: 0.16,        // s for a joint to close on its new pose after a change of move
@@ -47,10 +48,11 @@ function jointsOf(R, vis){
 }
 function build(R, vis){
   const arms = new Set([R.armL, R.armR].filter(Boolean).flatMap(a => [a.sh, a.el, a.wr]));
+  const legs = new Set([R.legL, R.legR].filter(Boolean).flatMap(l => [l.hip, l.knee, l.ank]));
   const lower = new Set([vis, R.hips, ...[R.legL, R.legR].filter(Boolean).flatMap(l => [l.hip, l.knee, l.ank])]);
   const hinges = new Map([[R.armL && R.armL.el, -1], [R.armR && R.armR.el, -1], [R.legL && R.legL.knee, 1], [R.legR && R.legR.knee, 1]]);   // elbows fold one way, knees the other
   return { rig: R, key: '', dt: 0, tracks: jointsOf(R, vis).map(node => ({
-    node, lower: lower.has(node), hinge: hinges.get(node) || 0, pos: node === vis || node === R.hips, arm: arms.has(node), trunk: node === R.torso || node === R.chest || node === R.head, most: arms.has(node) ? INERTIA.mostArm : INERTIA.most,
+    node, lower: lower.has(node), leg: legs.has(node), hinge: hinges.get(node) || 0, pos: node === vis || node === R.hips, arm: arms.has(node), trunk: node === R.torso || node === R.chest || node === R.head, most: arms.has(node) ? INERTIA.mostArm : INERTIA.most,
     raw: new THREE.Euler(), rawP: new THREE.Vector3(), has: false,          // the pose's own values, handed back next frame
     out: new THREE.Quaternion(), outP: new THREE.Vector3(),                  // what was shown
     prev: new THREE.Quaternion(), prevP: new THREE.Vector3(), seen: 0,       // ...and the frame before (to carry its motion on)
@@ -102,6 +104,12 @@ export function inertiaShown(){
   for (const t of S.tracks) if ((t.arm || t.trunk) && t.seen >= 2){ t.node.quaternion.copy(t.out); t.ang = t.vel = 0; }
 }
 
+// an arm posed again after the blend is what was shown of it
+export function inertiaNote(arm){
+  const S = player._inertia;
+  if (S && S.rig === player.rig) for (const t of S.tracks) if (t.has && (t.node === arm.sh || t.node === arm.el || t.node === arm.wr)) t.out.copy(t.node.quaternion);
+}
+
 // drop every blend in flight (a cutscene's cut, a new life, a hero swap): the next frame is the pose's own
 export function inertiaClear(){
   const S = player._inertia;
@@ -149,9 +157,13 @@ export function inertiaApply(dt){
   if (!ownArms) girdleRest(S.rig, dt);   // (the shoulders ride with a saber arm's reach, and go home for any other pose)
   const blow = player._blowPose; player._blowPose = false;   // a thrown blow starts from where the hands are and must be straight as it lands (anim/blows.js)
   saberPose.armsRig = null;
+  // A JEDI'S FEET ON THE FLOOR are moved step by step already (anim/jedi-feet.js): nothing of the legs is blended, they are
+  // solved again under the body once it has been
+  const own = planted(S.rig);
   for (const t of S.tracks){
     const n = t.node;
     if (met && t.arm) t.ang = t.vel = 0;
+    if (own && t.leg){ t.raw.copy(n.rotation); t.rawQ.copy(n.quaternion); t.rawStep = t.ang = t.vel = 0; continue; }
     t.raw.copy(n.rotation); _q.copy(n.quaternion);   // the pose's own
     if (t.pos) t.rawP.copy(n.position);
     // how far the pose moved this frame, against how far it moved the last one: a snap is a step out of all proportion
@@ -198,7 +210,13 @@ export function inertiaApply(dt){
     t.has = true; t.seen = Math.min(2, t.seen + 1);
   }
   if (ownArms) keepArmsClear(S);
-  keepFeetPlanted(S);
+  if (own){
+    replant(S.rig, S.tracks[0].node, true);
+    for (const t of S.tracks) if (t.leg){ t.prev.copy(t.out); t.out.copy(t.node.quaternion); t.has = true; t.seen = Math.min(2, t.seen + 1); }
+  } else {
+    keepFeetPlanted(S);
+    if (!isGunner() && player.grounded) noteFeet(S.rig);   // (where a stand takes them over from)
+  }
   S.key = key; S.dt = dt;
 }
 
@@ -276,6 +294,7 @@ function gripPoint(entry, local, k, out){
 }
 function gripScale(R, pair){
   const hilt = player.saberHand, blade = player.saberBladeRoot;
+  if (saberPose.offRig === R) return 1;   // (the second hand is put back on the hilt after the blend: anim/saber.js secondHand)
   if (pair.length !== 2 || isGunner() || !hilt || !blade || hilt.parent !== R.sockets.handR ||
       blade.userData.dual || saberPose.two * saberPose.reach < 0.75) return 1;
   // The marker is on the blade/hilt hierarchy, so its exact wrist-space

@@ -7,7 +7,8 @@
 // What distance does to a sound is in audio/engine.js place(), which asks here about the walls. The attack warnings are let
 // off all of it (audio/warnings.js): those have to reach you.
 
-import { AE, evenOut } from './engine.js';
+import { AE, bufferOf } from './engine.js';
+import { write } from './writer.js';
 import { calm } from '../fx/wind.js';
 import { G, player, shared } from '../state.js';
 import { clamp } from '../utils.js';
@@ -54,20 +55,11 @@ const LOOKS = 10, SIGHT = 42, CLOSE = 9;   // looks round you at each measure ·
 const R = { made: false, next: 0, roof: true, tight: 0, open: 0, hall: 1, turn: 0 };
 const indoors = () => calm() || !!shared.arenaVault;   // (the air is still, or there is a vault over it)
 
-/* a small hard room's answer: a flutter of close echoes and a tail gone in a third of a second */
-function closeRoom(){
-  const A = shared.AC, sr = A.sampleRate, n = sr * 0.38 | 0, ir = A.createBuffer(2, n, sr);
-  for (let c = 0; c < 2; c++){
-    const d = ir.getChannelData(c); let lp = 0;
-    for (let i = 0; i < n; i++){ const t = i / n, k = 0.9 - 0.6 * t; lp = lp * (1 - k) + (Math.random() * 2 - 1) * k; d[i] = lp * Math.pow(1 - t, 4) * 0.05; }
-    for (const [ms, g] of [[4.3, 0.9], [7.9, -0.7], [11.2, 0.62], [16.7, -0.5], [23.1, 0.42], [31.7, -0.3]]){ const i = (ms * (c ? 1.13 : 1) / 1000 * sr) | 0; d[i] += g; d[i + 1] += g * 0.6; d[i + 2] += g * 0.25; }
-  }
-  return evenOut(ir);
-}
+/* a small hard room's answer (audio/echoes.js writeClose), and the slap off whatever is out there */
 function make(){
   const A = shared.AC, mk = (to, v) => { const g = A.createGain(); g.gain.value = v; g.connect(to); return g; };
   R.made = true;
-  const room = A.createConvolver(); room.normalize = false; room.buffer = closeRoom(); AE.roomIn.connect(room); R.tightOut = mk(AE.hush, 0); room.connect(R.tightOut);
+  const room = A.createConvolver(); room.normalize = false; write('close', [A.sampleRate], ch => { room.buffer = bufferOf(ch, A.sampleRate); }); AE.roomIn.connect(room); R.tightOut = mk(AE.hush, 0); room.connect(R.tightOut);
   // the slap off a far wall, and off it again, duller each time
   const far = A.createDelay(0.5), dull = A.createBiquadFilter(), again = A.createGain(); far.delayTime.value = 0.235; dull.type = 'lowpass'; dull.frequency.value = 1700; again.gain.value = 0.34;
   R.slapOut = mk(AE.hush, 0); AE.roomIn.connect(far); far.connect(dull); dull.connect(again); again.connect(far); dull.connect(R.slapOut);

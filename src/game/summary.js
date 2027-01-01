@@ -4,7 +4,7 @@
 import { autosave } from './autosave.js';
 import { setScreen, runEarns } from './run-state.js';
 import { clamp } from '../utils.js';
-import { G, player } from '../state.js';
+import { G, player, recordOf } from '../state.js';
 import { BOON_BY_ID } from '../data/boons.js';
 import { showBanner } from '../ui/banners.js';
 import { icon } from '../ui/icons.js';
@@ -14,7 +14,7 @@ import { readoutSummaryHtml } from '../ui/readout-ui.js';
 import { campaignWon } from './campaign.js';
 import { storyHero, epilogueText, chapterOrder, victoryLine } from '../data/campaign.js';
 import { noteEnding, gateOpen, GATE_WIN } from './gate.js';
-import { isArcadeId } from '../data/arcade.js';
+import { isArcadeId, missionById } from '../data/arcade.js';
 import { noteCampaignWon, noteChapterCleared, ngNextTier } from './profile.js';
 import { tierName, NG_WORDS } from '../data/ngplus.js';
 import { medalResultsHtml } from '../ui/medals-ui.js';
@@ -43,9 +43,10 @@ export function endRun(won, medals = null){   // medals: a mission's (game/medal
   const mission = !!G.mission && G.chapter < 0;   // (a campaign chapter that is a mission still counts as the campaign)
   const key = endless ? 'sw_best_endless' : mission ? (isArcadeId(G.missionId) ? 'sw_best_arcade' : 'sw_best_mission') : 'sw_best_score';   // survival, missions and the arcade keep their OWN bests
   let best = 0; try { best = parseInt(localStorage.getItem(key) || '0', 10) || 0; } catch(e){}
-  const newBest = score > best && runEarns();   // (a fall in training sets no best: game/run-state.js)
+  const tale = mission && !!(missionById(G.missionId) || {}).tale;   // (a story with nobody to fight in it: no score, and nothing about a fight. data/the-lamp.js)
+  const newBest = score > best && runEarns() && !tale;   // (a fall in training sets no best: game/run-state.js)
   if (newBest){ try { localStorage.setItem(key, String(score)); } catch(e){} best = score; }
-  st.summary = { won, elapsed, waves, acc, score, best, newBest, endless, mission, medals };
+  st.summary = { won, elapsed, waves, acc, score, best, newBest, endless, mission, medals, tale };
   renderRunSummary();
 }
 function renderRunSummary(){
@@ -76,11 +77,11 @@ function renderRunSummary(){
   const fell = !s.won, by = fell ? beatenBy() : '';
   el.className = '';
   el.innerHTML =
-    '<div class="rs-head"><div class="rs-title">' + title + '</div>' + (by ? '<p class="rs-by">' + by + '</p>' : '') + (fell && !s.endless ? '' : score) + '</div>' +
-    '<div class="rs-cols"><div class="rs-pay"></div><div class="rs-fight">' +
+    '<div class="rs-head"><div class="rs-title">' + title + '</div>' + (by ? '<p class="rs-by">' + by + '</p>' : '') + (fell && !s.endless || s.tale ? '' : score) + '</div>' +
+    '<div class="rs-cols"><div class="rs-pay"></div>' + (s.tale ? '</div>' : '<div class="rs-fight">' +
       (s.medals ? medalResultsHtml(s.medals) : '') +
       '<details class="rs-more"' + (fell ? '' : ' open') + '><summary>THE FIGHT</summary>' + (fell && !s.endless ? score : '') + '<div class="rs-grid" style="--n:' + across + '">' + grid + '</div>' + boonHtml + readoutSummaryHtml() + '</details>' +
-    '</div></div>';
+    '</div></div>');
   el.style.display = 'block';
 }
 
@@ -101,9 +102,9 @@ export function recordWin(){
   G.profClosed = G.profClosed || {};
   if (last && !G.profClosed[last]){ G.profClosed[last] = true; noteChapterCleared(last, true); holdLast(noteKeepsakes(last)); }
   // record this hero's CAMPAIGN clear — SURVIVAL unlocks once BOTH heroes have finished the campaign
-  if (rec.gate){ try { localStorage.setItem('sw_camp_gate_' + G.hero, '1'); } catch(e){} }   // ACT IV (game/gate.js): its own mark, not a story's
+  if (rec.gate){ try { localStorage.setItem('sw_camp_gate_' + recordOf(), '1'); } catch(e){} }   // ACT IV (game/gate.js): its own mark, not a story's
   else {
-    try { localStorage.setItem('sw_camp_' + G.hero, '1'); } catch(e){}
+    try { localStorage.setItem('sw_camp_' + recordOf(), '1'); } catch(e){}
     noteCampaignWon();   // your profile: the post-game rank asks for this (game/profile.js)
   }
   payLooks(G.hero, looksSince(G.hero, looks).filter(({ row, o }) => !(row.bench && o.earn)).map(({ row, o }) => ({ row: row.id, id: o.id })));   // (a bench's parts: game/profile.js settleParts)

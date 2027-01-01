@@ -222,6 +222,7 @@ export const S = {
   // the 360° blast: the push all round you, its crash an explosion's roar (audio/force.js)
   repulse: (pos, big) => FX.repulse(pos, big),
   barrier: (pos) => FX.barrier(pos),
+  dread: (pos) => FX.dread(pos), drain: (pos) => FX.drain(pos), choke: (pos) => FX.choke(pos),   // a Sith's (player/jedi/sith.js, grasp.js)
   // the barrier's catch: a bolt (or a blow) stopped dead in the air, its fizz while it hangs there, and all of them let go
   boltHold: (pos) => { if (!tooSoon('bhold', 0.04)) FX.boltHold(pos); },
   boltHum: (pos) => { if (!tooSoon('bhum', 0.09)) FX.boltHum(pos); },
@@ -239,7 +240,7 @@ export const S = {
   // Force Mend: the channel turning inward, and the bloom when it lands
   mend: () => FX.mend(),
   mendDone: () => FX.mendDone(),
-  leap: (pos) => { if (!tooSoon('leap', 0.1)) FX.leap(pos); }, leapTop: () => FX.leapTop(),   // the held Force jump: the ground let go, the hush at the top (the air rushing past him: director.js)
+  leap: (pos) => { if (!tooSoon('leap', 0.1)) FX.leap(pos); }, leapTop: () => FX.leapTop(), leapCatch: k => { if (!tooSoon('leapCatch', 0.2)) FX.leapCatch(k); },   // the held Force jump: the ground let go, the hush at the top (the air rushing past him: director.js)
   forceRise: () => FX.forceRise(),   // the Force Level rises (ui/force-toast.js)
   // the Armorer strikes a new piece onto the Mando's beskar (game/armorer.js): two hammer rings on hot metal and a hiss
   forge: () => {

@@ -11,12 +11,13 @@
 //     channels Mend (the Force's own bus stays clear of it: audio/force.js)
 //   - which reverb room and which music palette the current arena uses
 
-import { AE, loop, play, place, setRoom, setMuffle, setAmbHP } from './engine.js';
+import { AE, loop, play, place, readyWoodRoom, setRoom, setMuffle, setAmbHP } from './engine.js';
 import { updatePlaces, gust } from './places.js';
 import { MUSIC } from './music.js';
 import { S } from './sfx.js';
 import { updateFoley } from './foley.js';
 import { warmHits } from './hits.js';
+import { warmWood } from './wood.js';
 import { updateVoices } from './voices.js';
 import { updateGoing } from './events.js';
 import { updateSpace } from './space.js';
@@ -139,7 +140,7 @@ export function updateAudio(dt){
   // ── saber hums ── each follows its blade's real tip speed (fx/trail.js BLADE_AUDIO): it bends up in pitch, swells,
   // brightens and fizzes through a cut, and settles back to a low idle hum when the blade is held still
   const BA = BLADE_AUDIO;
-  const wood = woodOn();   // (practice blades don't hum: game/wood.js)
+  const wood = woodOn(); if (wood){ warmWood(); if (inWorld) readyWoodRoom(); }   // (practice blades don't hum: game/wood.js)
   const jedi = !wood && G.hero === 'jedi' && ((!player.holstered && !player.unlit) || shared.saberProj), darkOn = isGunner() && player.weapon === 'darksaber' && !player.unlit;   // (unlit: the blade put out with 5)
   const swinging = player.atkT > 0 || player.darkT > 0;
   const walk = clamp(Math.hypot(player.moveVel.x, player.moveVel.z) / 12, 0, 1);
@@ -233,7 +234,9 @@ export function updateAudio(dt){
   // ── jetpack + flamethrower ──
   if (L.air){
     const v = playing && player.leap ? Math.min(1, Math.hypot(player.vy, player.moveVel.x * 0.5, player.moveVel.z * 0.5) / 20) : 0;
-    L.air.set(v * v * 0.16, 320 + v * 1500, 0, v > 0 ? 0.07 : 0.12);
+    const held = playing && player.gliding && player.glide && player.glide.on;   // (the glide has him: the wind goes low and close, as if from under water)
+    if (held) L.air.set(0.045 + v * 0.05, 170 + v * 160, 0, 0.06);
+    else L.air.set(v * v * 0.16, 320 + v * 1500, 0, v > 0 ? 0.07 : 0.12);
   }
   if (L.jet){
     const k = !playing || !isGunner() ? 0 : player.boosting ? 1.25 : player.jetActive ? 1 : player.hovering ? 0.45 : 0;

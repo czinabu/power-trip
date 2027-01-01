@@ -32,7 +32,7 @@ const plan = (o) => ({
     { id: 'galaxy', x: 0, z: -0.5, name: 'GALAXY MAP', act: 'galaxy', r: 4.6 },
     { id: 'helm', x: 0, z: -9.4, name: o.helm, act: 'helm', r: 3 },
     { id: 'locker', x: -9.6, z: 3, name: o.locker, act: 'forge', r: 3 },
-    { id: 'comms', x: 9.6, z: 3, name: 'CALLS FOR AID', act: 'quests', r: 3 },
+    ...(o.calls === false ? [] : [{ id: 'comms', x: 9.6, z: 3, name: 'CALLS FOR AID', act: 'quests', r: 3 }]),   // (nobody calls the Sith)
     { id: 'console', x: 8.6, z: 9.4, name: o.console, act: 'travel', r: 2.8 },
   ],
 });
@@ -65,6 +65,15 @@ export const HERO_SHIPS = {
       blurb: 'Your gunship: crates lashed down, the weapons wall, and the galaxy map that points at the next job.',
       levelName: 'THE CINDERWAKE — A GUNSHIP', helm: 'THE COCKPIT', locker: 'WEAPONS WALL', console: 'DISEMBARK' }),
   },
+  // the Sith's: a black courier that used to be the Empire's, its number painted out. The children named it
+  academy: {
+    name: 'THE WICK', kind: 'COURIER', board: 'BOARD THE WICK',
+    boardLine: 'Your ship. On board, plot a course at the galaxy map and fly it from the helm',
+    exit: 'gate', outAt: [8, -10, PI],
+    wing: plan({ wingName: 'THE WICK', short: 'THE WICK', layout: 'shSith', exit: 'gate', calls: false,
+      blurb: 'A courier that was the Empire\'s until somebody painted out its number. The children chose the name.',
+      levelName: 'THE WICK — A BLACK COURIER', helm: 'THE HELM', locker: 'YOUR LOCKER', console: 'DISEMBARK' }),
+  },
 };
 export const SHIP_WING = 'ship';   // the wing id every hub gives its ship
 export const SHIP_LAYOUTS = Object.values(HERO_SHIPS).map(s => s.wing.level.layout);
@@ -80,7 +89,7 @@ export const GALAXY = [
     line: 'The hidden temple and the valley outside it, in the light of the galaxy\'s heart.', missions: [], sides: [] },
   { id: 'jedha', name: 'JEDHA', region: 'MID RIM', x: 61, y: 34, col: '#d8b07a', size: 1.0, zones: ['jedha', 'ruins'], raid: 'kharel',
     line: 'The holy moon. Its old city, its temple, and the Sith gate under it, and the dead city past the gate.',
-    missions: ['last-lesson', 'vault', 'jedha-night', 'gate-wake', 'gate-heart'], sides: ['grave-knight'] },
+    missions: ['last-lesson', 'vault', 'jedha-night', 'gate-wake', 'gate-heart', 'other-door'], sides: ['grave-knight'] },
   { id: 'refuge', name: 'THE HIDDEN REFUGE', region: 'INNER RIM', x: 40, y: 34, col: '#9ab88a', size: 0.7,
     line: 'A forest moon where the Order hid what it could.', missions: ['refuge', 'trial-wall'], sides: [] },
   { id: 'sallow', name: 'SALLOW REACH', region: 'INNER RIM', x: 29, y: 41, col: '#8a9a90', size: 0.6,
@@ -92,13 +101,13 @@ export const GALAXY = [
   { id: 'lothal', name: 'LOTHAL', region: 'OUTER RIM', x: 26, y: 54, col: '#b8c86a', size: 0.95,
     line: 'Grass seas, an Imperial outpost and its prison.', missions: ['breakout', 'grassland', 'trial-acrobat'], sides: ['temple-droid'] },
   { id: 'tessaril', name: 'TESSARIL', region: 'OUTER RIM', x: 17, y: 34, col: '#7a8aa0', size: 0.8,
-    line: 'Rain, and the Inquisitors\' pens.', missions: ['pens', 'trial-sera'], sides: ['ledger-child'], zones: ['tessaril'] },
+    line: 'Rain, and the Inquisitors\' pens.', missions: ['pens', 'trial-sera', 'wardens-clerk'], sides: ['ledger-child'], zones: ['tessaril'] },
   { id: 'hoth', name: 'HOTH', region: 'OUTER RIM', x: 20, y: 78, col: '#dfe9f2', size: 0.9,
     line: 'The ice front, and an enclave under it.', missions: ['icefront', 'trial-knight'], sides: ['long-trench', 'never-up', 'white-field'] },
   { id: 'jakku', name: 'JAKKU', region: 'INNER RIM', x: 38, y: 74, col: '#d8b880', size: 0.85,
-    line: 'A desert of starships that fell in the Clone Wars.', missions: ['graveyard'], sides: ['wreckers-toll'] },
-  { id: 'mustafar', name: 'MUSTAFAR', region: 'OUTER RIM', x: 54, y: 82, col: '#e0623a', size: 0.8,
-    line: 'Fire, a forge, and the academy built over it.', missions: ['forge', 'academy'], sides: ['forge-rekindled'] },
+    line: 'A desert of starships that fell in the Clone Wars.', missions: ['graveyard', 'tove'], sides: ['wreckers-toll'], zones: ['jakku'] },
+  { id: 'mustafar', name: 'MUSTAFAR', region: 'OUTER RIM', x: 54, y: 82, col: '#e0623a', home: 'academy', size: 0.8,
+    line: 'Fire, a forge, and the academy built over it.', missions: ['forge', 'academy', 'ash-road', 'seven', 'empires-count', 'night-vael-came', 'whoever-stays', 'black-ships', 'twenty-seven-nights', 'middle-road', 'empty-chair', 'lamp-citadel', 'lamp-road'], sides: ['forge-rekindled'] },
   { id: 'kheldar', name: 'KHEL DAR', region: 'MID RIM', x: 70, y: 58, col: '#c8a0d8', size: 0.75,
     line: 'A spaceport where nobody asks questions.', missions: ['pursuit'], sides: ['relic-thief'], zones: ['kheldar'] },
   { id: 'exegol', name: 'EXEGOL', region: 'UNKNOWN REGIONS', x: 88, y: 18, col: '#8a6ac8', size: 1.0, ring: true,
@@ -106,19 +115,19 @@ export const GALAXY = [
   { id: 'orvane', name: 'ORVANE', region: 'OUTER RIM', x: 80, y: 74, col: '#c88a5a', home: 'covert', size: 0.9,
     line: 'Salt flats, Salt Hollow, and the clan\'s covert under the ruins.', zones: ['orvane'], missions: ['finding', 'finding-day', 'salthollow', 'covert'], sides: [] },
   { id: 'vell', name: 'VELL', region: 'OUTER RIM', x: 90, y: 54, col: '#5a8ab0', size: 0.85,
-    line: 'A storm sea, and the prison barge that sails it.', missions: ['gallows'], sides: [] },
+    line: 'A storm sea, and the prison barge that sails it.', missions: ['gallows'], sides: [], zones: ['vell'] },
   { id: 'thane', name: 'THANE', region: 'MID RIM', x: 74, y: 86, col: '#5a9a6a', size: 0.8,
-    line: 'Cedar forests and an old holdfast.', missions: ['holdfast'], sides: ['forest-shrine'], zones: ['thane'] },
+    line: 'Cedar forests and an old holdfast.', missions: ['holdfast', 'quiet-house', 'keeper'], sides: ['forest-shrine'], zones: ['thane'] },
   { id: 'kamino', name: 'KAMINO', region: 'WILD SPACE', x: 9, y: 58, col: '#5ab0c8', home: 'kamino', size: 1.0,
     line: 'Storm and ocean, Tipoca City and the clone citadel.', missions: ['drowned', 'oldkillhouse', 'gate-order'], sides: ['drowned-holocron'] },
   { id: 'vorran', name: 'VORRAN', region: 'MID RIM', x: 33, y: 16, col: '#a0a8b0', size: 0.8,
-    line: 'The shipyards, and the garrison block behind them.', missions: ['killhouse', 'gate-yard'], sides: [] },
+    line: 'The shipyards, and the garrison block behind them.', missions: ['killhouse', 'gate-yard'], sides: [], zones: ['vorran'] },
   { id: 'halcyon', name: 'THE HALCYON', region: 'ADRIFT', x: 47, y: 10, col: '#c0c8d0', size: 0.5, wreck: true,
     line: 'A dead frigate, tumbling. Its chip files are still aboard.', missions: ['chipfiles', 'drill'], sides: [] },
   { id: 'kesh', name: 'KESH', region: 'WILD SPACE', x: 66, y: 12, col: '#c86a4a', size: 0.9,
     line: 'Red canyons, the Marshal\'s garrison and his relay spire.', zones: ['kesh'], missions: ['chipworks', 'warcamp', 'hunt', 'lastassault', 'broadcast'], sides: [] },
   { id: 'deep', name: 'DEEP SPACE', region: 'UNCHARTED', x: 6, y: 12, col: '#6a7488', size: 0.55, deep: true,
-    line: 'Every other place the story has taken you.', missions: [], sides: [] },
+    line: 'Every other place the story has taken you.', missions: [], sides: [], zones: ['remainder'] },
 ];
 // hyperspace lanes drawn between worlds (just a picture: every world is one jump from wherever the ship is: game/ship-nav.js)
 export const LANES = [

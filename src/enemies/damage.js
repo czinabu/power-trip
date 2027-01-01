@@ -27,6 +27,7 @@ import { bladeGives } from './duel-ground.js';
 import { gashShield, dropShield } from './shield-cuts.js';
 import { earnForce } from '../player/jedi/earn.js';
 import { digIn, showBrace, reelBrute, stormLock, armHurl, armWall } from './brace.js';
+import { castHurt } from './foe-cast.js';
 import { FORCE_FOES } from '../data/force-foes.js';
 import { contactStop } from '../data/impact.js';
 import { CFG } from '../data/config.js';
@@ -64,6 +65,8 @@ import { hurtBeast } from '../beasts/hurt.js';
 import { WILD } from '../data/beasts.js';
 import { woodOn } from '../game/wood.js';
 import { wears } from './armor.js';
+import { unaware } from './patrol.js';
+import { WATCHED } from '../game/war-watch.js';   // (somebody is writing down how it was done)
 
 /* opts.launch === false: a blow with no rocket behind it (the Mandalorian's fists, knee and blade). It never floors or
    throws a live foe (the caller staggers or shoves it), and a foe it kills crumples where it stands instead of flying. */
@@ -225,6 +228,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   const guest = MERC.guest;   // a co-op guest's blow, applied here for them (net/foes.js): its feel and this hero's boons are theirs, not this hero's
   if (dmg > 0 && !byAlly && !guest){
     player.lastStrikeT = G.gt;   // a blow landed keeps you in the fight (player/mobility.js)
+    if (WATCHED.first && e.hushT === undefined && unaware(e)) WATCHED.first(e);
     if (!tick){ G.squadFocus = e; G.squadFocusT = G.gt; }   // the squad prefers the trooper you're fighting
   }
   if (e.fromDark && !tick && dmg > 0 && e.patrol && !e.patrol.alert){   // hit out of the dark by somebody he never saw (game/twists/lightsout.js)
@@ -324,7 +328,8 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (e.hp > 0 && dmg > 0 && !tick) foeBeaten(e);   // LIGHT AND DARK: a beaten duellist yields, its blade thrown down (game/alignment.js)
   // DIGGING IN: a skilled blade shoved (or blown off its feet) again and again learns to stand it (enemies/brace.js)
   const cast = opts && opts.power;
-  const dug = e.hp > 0 && knockDir && !tick && !isFinisher && !byAlly && !(opts && (opts.blade || opts.shove || opts.launch === false)) && (cast || knockPow > 16) ? digIn(e, cast, knockPow) : 0;
+  const broke = e.hp > 0 && castHurt(e, dmg, !tick && opts && opts.blade, !tick && cast, knockDir);   // he was reaching for the Force (enemies/foe-cast.js)
+  const dug = !(broke && cast) && e.hp > 0 && knockDir && !tick && !isFinisher && !byAlly && !(opts && (opts.blade || opts.shove || opts.launch === false)) && (cast || knockPow > 16) ? digIn(e, cast, knockPow) : 0;
   const set = (cast === 'push' || cast === 'pull') && G.gt - (e.floorAt ?? -99) < FORCE_FOES.footing.time;   // (on his back from one a moment ago: his feet are set)
   if (cast === 'repulse') armHurl(e, dmg);
   if (cast === 'push' && dug < 2 && e.hp > 0) armWall(e);
@@ -385,6 +390,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
       const xp = e.t.score * 4 * killBonus() * (e.elite ? 1.6 : 1);
       gainXp(xp); if (hooks.xp) hooks.xp(xp);   // co-op: the partner earns the kill too
       if (G.stats && !guest) G.stats.kills++;   // (a guest's is counted on their own screen: game/creed.js)
+      if (!guest && WATCHED.kill) WATCHED.kill(e, { power: !!cast });
       if (e.champion && coopRun.live) credit(guest ? MERC.from ?? 0 : net.slot, 'boss', e.callName || (e.warbringer ? 'THE WARBRINGER' : ''));
       gainCP(e.elite || e.t.heavy || e.champion || e.warbringer ? 'elite' : 'kill');   // the ARC trooper's COMMAND POINTS
     }   // small per-kill bounty, ×1–3 on a kill streak, elites pay more

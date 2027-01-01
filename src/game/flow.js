@@ -51,6 +51,7 @@ import { queueForceToast, tickForceToast, clearForceToast, forceToastHolds } fro
 import { pickList, CARRY_KEY } from './equipped.js';
 import { queueMeditation, formsTaught, carriedLoadout, tickMeditation, clearMeditation, openFormsWindow, tickFormsWindow, meditationPending } from './meditation.js';
 import { chapterOrder, storyHero } from '../data/campaign.js';
+import { closesFor } from '../data/campaign-six.js';
 import { openSkillTree } from '../ui/store-ui.js';
 import { earnWavePoint, noteWavePoint, resetUpgrades, bringPractice, upToast } from './upgrades.js';
 import { inCombat } from '../player/mobility.js';
@@ -96,6 +97,7 @@ import { payoffBegin } from './payoff.js';
 import { noteKeepsakes } from './keepsakes.js';
 import { ceremonyAfter } from './ceremony.js';
 import { closeRun } from './commendations.js';
+import { resetPlans } from '../enemies/plans.js';
 
 /* ============================================================
    LEVEL / WAVE FLOW
@@ -128,7 +130,7 @@ export function onRunStart(fn){ runHooks().push(fn); }
 export function startLevel(idx, opts){
   const fresh = idx === 0 && !(opts && opts.resume);   // a brand-new campaign: reset the hero's build
   G.levelIdx = idx;
-  if (!(opts && opts.chapter)){ G.chapter = -1; G.ngMuts = []; }   // (a chapter's NEW GAME+ mutators are set as it starts: game/campaign.js)
+  if (!(opts && opts.chapter)){ G.chapter = -1; G.ngMuts = []; if (G.storyHero === 'six') G.storyHero = null; }   // (a chapter's NEW GAME+ mutators are set as it starts: game/campaign.js)
   clearComms();
   G.endless = false; G.mut = null;   // campaign — never in survival mode (startEndless re-flags after this)
   G.coopGuest = false;               // and not following a host's run until a join says so (startEndless)
@@ -156,7 +158,7 @@ export function startLevel(idx, opts){
   for (const b of bolts) scene.remove(b.mesh);
   bolts.length = 0;
   clearGrenades();
-  G.flankUntil = 0; G.orderBusy = 0;
+  G.flankUntil = 0; G.orderBusy = 0; resetPlans();
   for (const o of orbs) scene.remove(o.mesh);
   orbs.length = 0;
   for (const r of rings) scene.remove(r.mesh);
@@ -224,7 +226,7 @@ export function startLevel(idx, opts){
   startAtEase();   // every start: the blade out, the hilt on the belt, lit when foes close in (player/holster.js)
   player.judgeTargets = [];
   player.barrierT = 0;
-  player.mendT = 0;
+  player.mendT = 0; player.dreadT = 0; player.drainT = 0; player.drainOn = null;
   player.cancelDR = 0; player.swingLock = 0; player.dashCharges = null; player.dashRecharge = 0; player.cancelRiposte = false;
   player.step = null; player.dashOpen = null; player.dodgeRunAt = -99;
   player.cds.mend = 0;
@@ -308,7 +310,8 @@ export function retryIsBoss(){ return !!(G.checkpoint && G.checkpoint.boss && G.
 const MANDO_GATED = [['grapple','ab-grapple'],['flame','ab-flame'],['rocket','ab-rocket'],['birds','ab-birds'],
                      ['deto','ab-deto'],['slam','ab-mslam'],['dark','ab-dark'],['dark','ab-dthrow'],['jetmissile','ab-missile'],['bacta','ab-bacta']];
 const JEDI_GATED  = [['slam','ab-slam'],['throw','ab-throw'],['pull','ab-pull'],['judge','ab-judge'],
-                     ['repulse','ab-repulse'],['barrier','ab-barrier'],['mend','ab-mend']];
+                     ['repulse','ab-repulse'],['barrier','ab-barrier'],['mend','ab-mend'],
+                     ['dread','ab-dread'],['drain','ab-drain'],['lightning','ab-lightning']];
 // the ARC trooper's chips (player/trooper/abilities.js): only what it owns; the Mando's stay hidden (styles/hud.css)
 const TROOPER_GATED = [['scan','ab-scan'],['bshield','ab-bshield'],['ion','ab-ion'],['breach','ab-breach'],['artillery','ab-artillery'],['strafe','ab-strafe']];
 export function syncTrooperChips(){
@@ -481,7 +484,8 @@ function forceRise(lv, was){
 }
 // a chapter of this run (by id) is behind the hero: the run is on a later chapter, or it has just closed (G.chapterClosed):
 // what it hands out is granted and shown at its close, and its closing upgrade page offers its powers (data/store.js)
-const chapterPos = (id) => chapterOrder(G.actTwo).findIndex(c => c.id === id);
+// (Six's story hands the Jedi's climb out at its own chapters: data/campaign-six.js CLOSES)
+const chapterPos = (id) => { const own = storyHero() === 'six' ? closesFor(id) : id; return chapterOrder(G.actTwo).findIndex(c => c.id === own); };
 // ACT IV (game/gate.js) is played by heroes who have finished a story: every chapter of the three is behind them
 export function chapterClosed(id){ const at = chapterPos(id); if (at < 0 && G.chapter >= 0 && storyHero() === 'gate') return true; return at >= 0 && (G.chapter > at || (G.chapter === at && G.chapterClosed === at)); }
 // ...and it is the one that just closed (the upgrade page marks what it taught as NEW)

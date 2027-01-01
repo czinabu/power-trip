@@ -17,12 +17,12 @@
 
 import * as THREE from 'three';
 import { inkMergedMaterial } from './styles.js';
+import { through } from '../../engine/slowly.js';
 
 export const HIDDEN_LAYER = 31;
 // ?nomerge in the address draws every part on its own again (a check that the merged figure looks the same)
 export const MERGE = { on: !(typeof location !== 'undefined' && /[?&]nomerge\b/.test(location.search)) };   // a layer no camera draws: the merged parts stay in the tree, driving the bones
 
-const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3(), _acc = new THREE.Vector3();
 
 // everything the target names (as slim.js keeps it): the game's own code reaches for these, so they stay as they are
 export function namedByTarget(T, { skirt = true } = {}){
@@ -46,43 +46,46 @@ const lit = m => m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() !=
 /* one part's vertices, laid into the merged mesh's space at rest. src: the part's mesh (or its hull); M: its matrix
    into merged space for a rigid part, or for a skinned one per-bone matrices A[i] with the skin attributes to blend them.
    bone: the merged skeleton's index for each of the part's bones (or the one bone of a rigid part). hull: an ink hull,
-   whose own width at each vertex goes with it (inkWide: styles.js inkMaterial draws it) */
+   whose own width at each vertex goes with it (inkWide: styles.js inkMaterial draws it).
+   (Plain numbers all through: a figure is tens of thousands of vertices, and somebody may walk up to you in play) */
+const nums = (at, k) => {   // an attribute's numbers as a plain array, k a vertex
+  if (!at.isInterleavedBufferAttribute && !at.normalized && at.itemSize === k) return at.array;
+  const out = new Float32Array(at.count * k); for (let i = 0, p = 0; i < at.count; i++) for (let j = 0; j < k; j++) out[p++] = at.getComponent(i, j); return out;
+};
+const _n3 = new THREE.Matrix3();
+const flat = Ms => { const out = new Float64Array(Ms.length * 21); Ms.forEach((m, i) => { const e = m.elements, q = _n3.getNormalMatrix(m).elements; out.set([e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14], q[0], q[3], q[6], q[1], q[4], q[7], q[2], q[5], q[8]], i * 21); }); return out; };
 function piece(geo, { M, A, bone, hull = false, ink = null, flip = false }){
-  const pos = geo.attributes.position, nrm = geo.attributes.normal, n = pos.count, wide = hull ? geo.attributes.inkWide : null, L = hull ? new Float32Array(n).fill(1) : null;
-  const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  const { position, normal, skinIndex, skinWeight, inkWide } = geo.attributes, n = position.count;
+  const p = nums(position, 3), q = normal ? nums(normal, 3) : null, L = hull ? new Float32Array(n).fill(1) : null;
+  if (hull && normal && inkWide) L.set(nums(inkWide, 1));
   const P = new Float32Array(n * 3), N = new Float32Array(n * 3), I = new Uint16Array(n * 4), W = new Float32Array(n * 4);
-  const nm = M ? new THREE.Matrix3().getNormalMatrix(M) : null;
-  const nms = A ? A.map(a => new THREE.Matrix3().getNormalMatrix(a)) : null;
+  const F = flat(M ? [M] : A), si = M ? null : nums(skinIndex, 4), sw = M ? null : nums(skinWeight, 4);
   for (let i = 0; i < n; i++){
-    _v.fromBufferAttribute(pos, i);
-    if (nrm){ _w.fromBufferAttribute(nrm, i); if (wide) L[i] = wide.getX(i); } else _w.set(0, 1, 0);
+    const a = i * 3, c = i * 4, vx = p[a], vy = p[a+1], vz = p[a+2], nx = q ? q[a] : 0, ny = q ? q[a+1] : 1, nz = q ? q[a+2] : 0;
+    let x = 0, y = 0, z = 0, u = 0, v = 0, w = 0;
     if (M){
-      _v.applyMatrix4(M); _w.applyMatrix3(nm);
-      I[i*4] = bone; W[i*4] = 1;
-    } else {
-      _acc.set(0, 0, 0);
-      const nx = _w.x, ny = _w.y, nz = _w.z; let ax = 0, ay = 0, az = 0;
-      for (let j = 0; j < 4; j++){
-        const b = si.getComponent(i, j), wt = sw.getComponent(i, j);
-        I[i*4+j] = bone[b]; W[i*4+j] = wt;
-        if (!wt) continue;
-        _acc.addScaledVector(_t.copy(_v).applyMatrix4(A[b]), wt);
-        const e = nms[b].elements;
-        ax += (e[0]*nx + e[3]*ny + e[6]*nz) * wt; ay += (e[1]*nx + e[4]*ny + e[7]*nz) * wt; az += (e[2]*nx + e[5]*ny + e[8]*nz) * wt;
-      }
-      _v.copy(_acc); _w.set(ax, ay, az);
+      I[c] = bone; W[c] = 1;
+      x = F[0]*vx + F[1]*vy + F[2]*vz + F[3]; y = F[4]*vx + F[5]*vy + F[6]*vz + F[7]; z = F[8]*vx + F[9]*vy + F[10]*vz + F[11];
+      u = F[12]*nx + F[13]*ny + F[14]*nz; v = F[15]*nx + F[16]*ny + F[17]*nz; w = F[18]*nx + F[19]*ny + F[20]*nz;
+    } else for (let j = 0; j < 4; j++){
+      const b = si[c+j], k = sw[c+j], o = b * 21;
+      I[c+j] = bone[b]; W[c+j] = k;
+      if (!k) continue;
+      x += (F[o]*vx + F[o+1]*vy + F[o+2]*vz + F[o+3]) * k; y += (F[o+4]*vx + F[o+5]*vy + F[o+6]*vz + F[o+7]) * k; z += (F[o+8]*vx + F[o+9]*vy + F[o+10]*vz + F[o+11]) * k;
+      u += (F[o+12]*nx + F[o+13]*ny + F[o+14]*nz) * k; v += (F[o+15]*nx + F[o+16]*ny + F[o+17]*nz) * k; w += (F[o+18]*nx + F[o+19]*ny + F[o+20]*nz) * k;
     }
-    _w.normalize();
-    P[i*3] = _v.x; P[i*3+1] = _v.y; P[i*3+2] = _v.z;
-    N[i*3] = _w.x; N[i*3+1] = _w.y; N[i*3+2] = _w.z;
+    const l = 1 / (Math.sqrt(u*u + v*v + w*w) || 1);
+    P[a] = x; P[a+1] = y; P[a+2] = z; N[a] = u * l; N[a+1] = v * l; N[a+2] = w * l;
   }
-  let index = geo.index ? Uint32Array.from(geo.index.array) : Uint32Array.from({ length: n }, (_, i) => i);
+  const from = geo.index && geo.index.array, index = new Uint32Array(from ? from.length : n);
+  if (from) index.set(from); else for (let i = 0; i < n; i++) index[i] = i;
   if (flip) for (let t = 0; t + 2 < index.length; t += 3){ const x = index[t+1]; index[t+1] = index[t+2]; index[t+2] = x; }
-  return { P, N, I, W, index, n, ink, wide: L, shade: ink ? geo.attributes.color : null, bias: ink ? geo.attributes.inkBias : null };
+  return { P, N, I, W, index, n, ink, wide: L, shade: ink && geo.attributes.color ? nums(geo.attributes.color, 3) : null, bias: ink && geo.attributes.inkBias ? nums(geo.attributes.inkBias, 1) : null };
 }
 // a two-sided part: the same vertices again with their normals turned round, every triangle wound the other way
 function backOf(p){
-  const N = p.N.map(x => -x), index = p.index.slice();
+  const N = Float32Array.from(p.N), index = p.index.slice();
+  for (let i = 0; i < N.length; i++) N[i] = -N[i];
   for (let t = 0; t + 2 < index.length; t += 3){ const x = index[t+1]; index[t+1] = index[t+2]; index[t+2] = x; }
   return { ...p, N, index };
 }
@@ -100,12 +103,12 @@ function build(pieces, withInk){
     for (let i = 0; i < p.index.length; i++) index[k + i] = p.index[i] + v;
     if (wide) wide.set(p.wide, v);
     if (withInk){
-      const c = p.ink.color, s = p.ink.surf;
+      const c = p.ink.color, s = p.ink.surf, q = p.shade;   // (shade: light and shadow painted on in Blender, and the blood in his face: model/body.js)
       for (let i = v; i < v + p.n; i++){
-        const q = p.shade, j = i - v;   // (light and shadow painted on in Blender, and the blood in his face: model/body.js)
-        col[i*3] = c.r * (q ? q.getX(j) : 1); col[i*3+1] = c.g * (q ? q.getY(j) : 1); col[i*3+2] = c.b * (q ? q.getZ(j) : 1);
+        const j = (i - v) * 3;
+        col[i*3] = c.r * (q ? q[j] : 1); col[i*3+1] = c.g * (q ? q[j+1] : 1); col[i*3+2] = c.b * (q ? q[j+2] : 1);
         surf[i*4] = s.metal; surf[i*4+1] = s.rough; surf[i*4+2] = s.rimK; surf[i*4+3] = s.kind;
-        bias[i] = p.bias ? p.bias.getX(i - v) : 0.5;
+        bias[i] = p.bias ? p.bias[i - v] : 0.5;
       }
     }
     v += p.n; k += p.index.length;
@@ -129,8 +132,9 @@ function build(pieces, withInk){
 
 /* merge one hero's outfit (parts: dress()'s list for that hero). The merged meshes join `parts`, so whatever shows and
    hides the hero (hero.js setHero, slim.js) shows and hides them with it. root: the model's root (R.vis), which they
-   hang from. Returns the number of parts merged. */
-export function mergeHero(T, root, parts, keep = namedByTarget(T)){
+   hang from. Returns the number of parts merged. (mergeSlowly: the same as a generator, engine/slowly.js) */
+export const mergeHero = (...a) => through(mergeSlowly(...a));
+export function* mergeSlowly(T, root, parts, keep = namedByTarget(T)){
   root.updateMatrixWorld(true);
   const inParts = new Set(parts);
   const toMerged = new THREE.Matrix4().copy(root.matrixWorld).invert();   // the merged meshes sit on the root, untransformed
@@ -169,7 +173,7 @@ export function mergeHero(T, root, parts, keep = namedByTarget(T)){
     o.layers.set(HIDDEN_LAYER);
     merged++;
   };
-  for (const p of parts) p.traverse(take);
+  for (const p of parts){ p.traverse(take); if (p.isMesh) yield; }
   if (!merged) return 0;
   const skeleton = new THREE.Skeleton(bones);
   const add = (geo, mat, cast) => {
@@ -184,8 +188,8 @@ export function mergeHero(T, root, parts, keep = namedByTarget(T)){
   };
   const mat = inkMergedMaterial({ hero: true });
   for (const [k, B] of Object.entries(buckets)){
-    if (B.body.length) add(build(B.body, true), mat, k === 'cast');
-    if (B.hull.length && hullMat) add(build(B.hull, false), hullMat, false);
+    if (B.body.length){ yield; add(build(B.body, true), mat, k === 'cast'); }
+    if (B.hull.length && hullMat){ yield; add(build(B.hull, false), hullMat, false); }
   }
   return merged;
 }

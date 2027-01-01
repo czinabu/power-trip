@@ -11,6 +11,7 @@
 // Leaf data but for the ladders' names: data/customize.js reads this while the modules load.
 
 import { LADDERS } from './profile.js';
+import { recordOf } from '../state.js';
 
 export const RANK_LOOKS = {
   jedi: [
@@ -79,6 +80,7 @@ export const rankOptions = (hero, row) => RANK_LOOKS[hero].find(r => r.id === ro
 export const rankRow = (hero, row) => ({ id: row, label: RANK_LOOKS[hero].find(r => r.id === row).label, kind: 'part', options: rankOptions(hero, row) });
 // the look a rank or a step brings: { row, label, id, name, line }, or null (the first ranks, and the trooper's story ones)
 export function lookOfRank(hero, rank){
+  if (recordOf(hero) === 'six') return null;   // (Six climbs a ladder of their own, with no looks on it yet)
   for (const r of RANK_LOOKS[hero] || []) for (const o of r.options) if (o.rank === rank) return { row: r.id, label: r.label, id: o.id, name: o.name, line: o.line };
   const t = TOP_LOOKS[rank];
   return t ? { row: t[0], label: t[1], id: t[2], name: t[3], line: t[4] } : null;

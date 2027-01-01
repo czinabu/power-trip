@@ -788,6 +788,135 @@ man. Three jobs, any two open the ending, and nothing about it is told by a numb
 - **Afterwards** (`AFTER`): empty cells with the lamps still lit, doors ajar, a full bowl on each plate, and a third of the guards.
 - **A crowd is posed on a floor of its own** (`flat` in `fx/crowd.js`). Without it the feet reach for whatever stands in the middle of the world's map.
 
+## The storm sea of Vell (`data/zone-vell.js`, `data/sea-ride.js`, `world/zones/vell-*.js`, `game/vell.js`, `game/vell-tide.js`)
+
+The sixth world after the stories, 960 m across, and nearly all of it is water that moves. You cross it in a boat of your own, seven places stand in it, and a prison ship
+lies at anchor in the middle. The play is the sea: hills of it going south all the time, and every two and three quarter minutes one that is taller than the ship.
+
+- **One sea, worked out twice.** `seaY(x, z)` in the data and `SEA_GLSL` in `vell-sea.js` are the same sum (four `SWELLS`, the great wave, and the lee), so what lifts a boat is what you see.
+  Change one and change the other. `CLOCK.t` is the only thing that moves it, and in a party the host's clock is everybody's (it goes out with the watch's news, `b`).
+- **The lee** (`leeMaps`): still water behind anything that stands in the sea, worked out once from the land. Every mooring is in one. `SHELTER` is how much of the great wave it keeps off.
+- **The great wave** (`TOLL`) is called the Tollman. The horn goes nine seconds after he sets out, the village bell a little later, and the village walks up off its quay. In a boat you
+  meet him with your nose, run before him faster than 15 m/s, or sit in a lee; anything else and he rolls you (`SEA_RIDE.roll`). It hurts and never kills.
+- **The boat is the speeder** (`speeder/free.js`) with another set of numbers and words (`SEA_RIDE`, `SEA_SAY`). `speeder/water.js` is the one place that asks whether it is on water: whatever
+  rides by the speeder's rules (raiders, the war skiff, the squad, a partner) gets its height and the shore from there. Slopes hold it back and help it along (`hill`).
+- **You only get off at a mooring** (`MOORINGS`), and only get on at one, with one exception: over the side of anything, and Skip, the droid in the bow, has the boat under you before you
+  have gone under (`catchHero`). So a jump off the prison ship is a way out for every hero. Anybody of the Empire's who goes over the side is gone. They do not step off by themselves.
+- **The Empire's boats** are Orvane's raiders and war skiff on water (`SEA_RAIDER`, `SEA_SKIFF`), sent by the open-water districts (`VELL_LIFE.threat` with `ride`). None put out while the great wave is on its way.
+- **Water is not ground to foes**: the land solid says where it is (`water`), and `enemies/nav.js` closes those cells. The way-finding is only laid 210 m round a hero here, so a test that asks for a route
+  has to stand there, with somebody about.
+- **Wakes** (`fx/wake.js`) lie on the swells and are one mesh for everybody's.
+
+### Taking the Gallows (`data/vell-quests.js`, `game/vell-ship.js`)
+
+Nobody can be let out of a prison with sea all round it, so the prison itself leaves. Three jobs, any two open the ending, and whichever is left undone changes the voyage: chains still on her
+have to part, without the lamps nobody has marked the gap, and with the glass still true three cutters come after her.
+
+- **The chains** (`SLIP`): `pullAt(t)` is how hard they pull, and it is also how they hang in `vell-sets.js`. A pin moves only in the slack; ring it twice in the tight and the guards come.
+- **The lamp buoys** (`BUOYS`): sail close to one and it is on your rope. `V.drag` is what it costs the boat.
+- **The glass** (`HUSH`): held long enough, `callToll(z)` sets the great wave out from where he is wanted, and `HORN.held` keeps the horn, the bell and the village quiet.
+- **Where the ship is** (`HARBOUR.at`: `anchor`, `sea`, `home`) is asked by everything: `dryY`, the lee, the map, her ladders and moorings, her walls. `berthShip(at)` is the one way to change it. All of
+  her is one group (`vell-ship`) baked by itself: her pieces in the plan have `own: true` and her solids `ship: true`. Places on her are written as she lies at anchor; `homeward` turns them round for the Crown.
+- **The voyage** (`VOYAGE`) can be slow or clumsy and cannot be lost. Touch something and she is brought off it by herself, whichever way is clear. In the last straight Tull has a hand on the wheel as well.
+  To try a change to the steering without a browser, run `helm` in node with random hands: it needs nothing but the data.
+- **The lens** (`shared.seatView`) is over her stern while you steer, and three pictures of its own once the great wave is behind her. The sea in the gap is let in while she is at sea (`leeMaps`).
+- **In a party** the host has the ship and whoever took the wheel steers her; everybody else rides. Where she lies is the host's, so a guest who has already done it finds her as the host has her.
+
+## The shipyard of Vorran (`data/zone-vorran.js`, `world/zones/vorran-*.js`, `game/vorran.js`)
+
+The seventh world after the stories, 480 m of flat steel with the front half of a cruiser hung over the middle of it, her open end over the road where you land. The ground is one floor;
+she is five more (`DECKS`, 27 to 57 m up, the house on top of that). The play is the yard itself: it never stops moving, and what moves carries you.
+
+- **A lift is a floor that moves.** Three cranes and a winch (`LIFTS`) are always going round. Where each is hangs on the clock alone (`liftAt(c, t)`), so both screens of a party have it in the same
+  place; the host's clock is everybody's, sent with the watch's news as Vell's is. `stepVorran` moves the load and its solid, and `lifts()` in the game file moves whoever is standing on it by as much.
+  No button: step on, step off, jump whenever. Cages (`CAGES`) are for anybody in a hurry, the staging up her west side for anybody who would rather walk.
+- **What stands on a deck** is a plan's piece with `gy` (how high) and `deck: true`: its solids start at its own foot instead of at the ground (`footed` in `world/zone-stream.js`), so you can walk under it.
+- **The wardens** (`POSTS`) keep to their own deck, inside a rectangle of it. It is too loud to hear anything: a post knows of you when one of them sees you or is hit, and the next deck never does.
+  Only the posts nearest a hero are out. Foes have no way-finding up there (`enemies/nav.js` maps the ground), so they are held on their deck by `onDeck`; keep the floor of a deck open.
+- **Up high there is an edge.** A foe with `high` lies where it falls on whatever deck is under it (`enemies/footing.js`), and pushed, thrown or cut off the edge it goes all the way down and is dead.
+- **Nobody on the ground is sent after a hero over `high`** (`VORRAN_LIFE.high`, m), whatever the district under them says.
+- **A squad left behind** comes up behind the hero a moment after they have been standing on a deck (`strays`).
+- **`horizon`** in a world's data (m) sets the sky out past what its own sets put on the skyline; without it the dome hides the dead ships in the sea.
+- **From her decks the whole yard shows**, so every kind of thing in its rows has a far shape (`FAR` in `world/zones/far.js`).
+
+### Her own weight (`data/vorran-quests.js`, `game/vorran-launch.js`)
+
+Nobody can blow her up without four hundred people paying for it, so she has to break by herself, in front of an admiral. Three jobs, any two open the ending, and whichever is left undone changes it:
+with her seams whole there are three cuts to make on her back instead of one, without the accidents wardens come up after you, and good steel gets hot where salted steel does not.
+
+- **A cut** (`CUTTING`): F strikes the torch and F lifts it. Left on, it goes white, she screams, and that deck comes (`deckHears`). Whoever struck it has to stay by it.
+- **A load** (`DROP`): the pin comes out only on the way up and over `low` m. The plate falls (and is worth staying out from under), its crane goes on round bare (`c.bare`), and you ride the hook up.
+- **A ladle** (`LADLES`): `lidAt(i, t)` is on the yard's clock, so both screens see the same lid.
+- **Where the front of her is** (`HER.at`: `whole`, `going`, `gone`) is asked by everything: solids, wardens, cages, sights, what people say, the map. `berthBow(at)` is the one way to change it.
+  Everything of hers is built in one piece and parted at `CUT` (`parted` in `vorran-sets.js`), so a change to her hull needs nothing done for the break. Solids north of it have `ship: 'bow'`, pieces in the
+  plan `own: 'bow'`; what is only there afterwards (the tin houses on her decks) is `own: 'home'`.
+- **Her way down** is `BOWS`, a line of keys that `bowPose(t)` runs smoothly through. Every screen plays it for itself from the moment it is told. `BEATS` is what happens at which second.
+- **Whoever is on the wrong side** when she goes jumps back over the line, or out from under her (`wayOut`), and everybody then stands and watches (`shared.seatView`). A ride that is `safe` cannot be hurt,
+  and `body.wide-shot` takes the screen down to what is said.
+
+## Jakku, the graveyard of ships (`data/zone-jakku.js`, `world/zones/jakku-*.js`, `game/jakku.js`)
+
+The eighth world after the stories, 720 m of sand with the ships of the last war in it, and the only one whose places are inside things. The Steadfast, a Republic cruiser, stands on her nose
+in the middle of it: her bulkheads are floors, her hangar is a well with the gunships still hanging in it, and every table in her sticks out of a wall.
+
+- **Inside her** is `FLOORS`, `FLIGHTS` (planks, one storey each, never one over another), `WELL` (the hangar, cut through five floors), `INNER` (walls with doors) and `OPEN` (where she has no side).
+  `jakku-kit.js` makes the solids out of these and `jakku-sets.js` draws the same lists, so what you walk on and what you see can't differ. She leans: `midX(y)` is her middle at that height.
+- **The sand is two maps of heights** (`sandGrids`), and `SHIFT.k` says how far it is from the first to the second. Walking, drawing, the map on M and the townsfolk all read `sandAt`. `FLATS` keep still;
+  `HEAPS` are what buries a door, in one lie or in both. A way in is open in one of them or in neither, and the red courier's only in the second. After changing either, run `GEO=1 npm run smoke:jakku`, which tries every door in both.
+- **The breath of R'iia** (`BREATH`, `breathAt(t)`) hangs on the clock alone, so a party has one storm. A horn, a wall of sand you can see for half a minute, then half a minute of it. Out in it, it hurts,
+  and never takes you under `BREATH.floor` of your health; inside a wreck (`within`) it does nothing, and behind a wall to the west of you (`BREATH.lee`) a third of it. The sand moves while you can't see it.
+- **A rope** (`ROPES`) hangs at the top until somebody lets it down, and then it stays down, in the save.
+- **The crews** (`POSTS`) keep to one floor each, as Vorran's wardens do: both use `game/posts.js`. A squad left behind comes up behind you (`game/strays.js`, both again).
+- **Light inside** is a lamp that goes with the hero (`holdPoolLight`), faded in by `K.dark`. The shafts of sun are drawn, not lit, and go out in the storm.
+
+### One more time (`data/jakku-quests.js`, `game/jakku-torch.js`, `game/jakku-sled.js`)
+
+Three jobs, any two of which open the ending, and the third changes it. The host decides, the guests hear it (`HEAR`), and `yj` tells them where everything is.
+
+- **The bombs** (`BOMBS`, `FUSE`): off the wall, twenty seconds, out of the hole on that floor. Too late and there is another behind it. Left on her walls, the ending has two engines to light by hand and people on the planks.
+- **The sled** (`SLED`) goes when the storm does. Raising the sail sets the clock to just before a storm, and `holdStorm` keeps it from passing you. The lane's poles, ramps and deflecting sides are one list; keep `jakku-plan.js`
+  clear of it. Not done, all four engines have to be lit and the fire is thin.
+- **The eyes** (`EYES`, `eyesAt`) hang on the zone's clock. Only your own feet count, and only while they are lit. Not done, nobody comes out to clear the road, and you blow the storm horn.
+- **The burn** is `burning(dt)` and `view()`: four shots while the hero stands where they are, on a `safe` ride. `glare()` darkens the sun, sky and fog behind it (`MOOD` in `jakku.js`), which is what lets the fire read as blue.
+- **Afterwards** `life.after` has the words, `open` on a post shuts the crews out, and `HOMES` is where the town lives inside her.
+
+`npm run smoke:jakku-light` plays all of it (`ONLY=sail`, `ONLY=no-bombs`), and `npm run smoke:coop-jakku-light` with two.
+
+## The war, and who is counting it (`data/marrow.js`, `game/war.js`, `game/marrow.js`, `ui/war-file.js`)
+
+Eight open worlds can be taken from the Empire (Orvane, Kesh, Khel Dar, Thane, Tessaril, Vell, Vorran, Jakku), each with an ending the Empire is glad to believe. Auditor Marrow is not. Nothing here
+is counted for the player, there is no bar to fill, and nothing she does touches a hero's powers, weapons or health.
+
+- **One war for every hero in a save.** `warRecord()` in `game/profile.js` holds each world's `quests` and `deeds`, and every hero's `zoneMemo(...)` for those worlds points at the same two objects. Stones and places
+  found stay each hero's own, and so do the `moment` quests, which are a choice for the hero who is asked. A save from before this is gathered the first time it is read.
+- **How you win.** `warBlow` puts each man a hero beats on such a world in one column: near, far, power (the Force, a blast), above, quiet (dead within `WAR_TUNE.hush` of the first blow, before he had seen anybody), and `away` for a
+  patrol nobody stopped for. `game/war-watch.js` is where the fights call it from; it imports nothing. Freeing a world writes a page (`file`) with the column that weighs most, never the same as the last one, and starts again.
+- **One change** is then in force on every world that is held and not begun (`orders`). A world you have started on keeps what it had. `DOES` in `game/war.js` is what each does to a patrol, and `HABITS` in the data what the map says it does:
+  **keep the two true to each other**, and give each one a way it shuts and a way it opens. Patrols (`zone-fights.js`), rounds (`kheldar-watch.js`), crews indoors (`posts.js`) and riders (`underRiders`) ask `ordersFor()`; what a job sends does not.
+- **You are told before you land**: on the galaxy map, at the helm, on the hub's list of open zones, and by a banner a few seconds after landing.
+- **Her visit** plays as a hero goes home alone by the gate's waystone, once a world: `leaving(go)` in `game/marrow.js`. It is a film scene with its own people (`playScene(..., { actors, bare })`, and `eyes` on each says where they look),
+  a few steps in front of where you land. `STAGE` moves it, if a world's landing is ever built over. In a party it waits for another time.
+- **THE WAY IT WAS** (`playAgain`) gives one hero a free world's story over again on a record of their own. The war keeps it free, she writes nothing, and its ending puts the hero back in the world as it is.
+- **Co-op**: the war being played is the host's. The host's snapshot carries `zoneWord` (what is done there, and her change), and a guest's `zoneMemo` reads that until they leave (`visitZone`). What the two of them do is also written into the guest's own war.
+
+To add a world: a row in `WAR` with its ending quest, somebody who lives there and what is said. `npm run smoke:war` (`HEROES=`, `ONLY=save,count,change,visit,map`) and `npm run smoke:coop-war`.
+
+## The last page (`data/remainder.js`, `game/remainder.js`, `world/zones/remainder-*.js`)
+
+The end of the war: Auditor Marrow's own ship, the Remainder, out in deep space on the galaxy map once `NEED` (four) worlds are free. It is built as an open zone with one quest in it that is a `mission`
+(`game/zone-quests.js`): nobody asks for it, it begins as you land, and it can be played again. She is never fought.
+
+- **Whoever you set free is there** (`GIFTS`), two worlds to each of four doors: the dock, the shutter, the hall, the guard. What each of them has done is a real change to how that door is played, and **every door can be done
+  with nobody**. The map's card says who is waiting where, before you go. To change a gift, change its line on the card with it.
+- **The hall of files** is eight stacks on rails, a world each. `gapOf(i)` is the only truth about where a way through is: what you walk on (`carriageSolids`), what is drawn, the droids who push and the marker all ask it. The clock (`CLOCK`)
+  goes with the watch's, so both screens of a party agree. Nothing here can crush you: a gap takes whoever is in it along, a stack carries whoever is on top, and none closes past `OUT.prop` with somebody inside.
+- **Two ways out.** Burn the file, and the fire comes up behind the *last* of you (never nearer than `OUT.near`), putting the stacks over one by one. Carry it, and the stacks shut from her room toward the dock; one is held open for you
+  if anybody came, and a wheel winds a shut one open, so being slow costs time and never the mission.
+- **It ends** (`warEnds`). No more changes, no more visits; what you freed stays free. The choice is kept in the war (`end: { how, by }`), and playing it again can change it.
+- **Co-op**: the host's war says who is there, the host is asked at the desk, and `lpg`, `lpgw` and `lpgf` carry the rest. A guest keeps the ending if four worlds are free in their own save.
+
+`npm run smoke:remainder` (`HEROES=`; each hero has other people to help and another way out) and `npm run smoke:coop-remainder` (`HOW=burn|carry`).
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

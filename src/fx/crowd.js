@@ -64,9 +64,9 @@ function take(t, opts){
   const cells = new Map(), verts = new Map(), tris = [], seen = new Set();
   const armor = u.bodyMat.color, plate = u.plateMat ? u.plateMat.color : armor;
   meshes.forEach((m, mi) => {
-    const G = m.geometry, col = G.attributes.inkCol, sel = G.attributes.inkSel, surf = G.attributes.inkSurf, n = G.attributes.position.count;
+    const G = m.geometry, col = G.attributes.inkCol, sel = G.attributes.inkSel, surf = G.attributes.inkSurf, n = G.attributes.position.count, I = G.index ? G.index.array : Array.from({ length: n }, (_, i) => i);
     const cellOf = new Array(n), P = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++){
+    for (const i of I){   // (a corner once for every triangle it is in)
       corner(m, i, _v, _n); _v.toArray(P, i * 3);
       // (cloth is two skins, one facing out and one in: kept apart, or a corner shared by both is lit from the wrong side and its outline shows through)
       const c = _v.y > CHIN * g.scale.y ? CH : CB;
@@ -90,10 +90,10 @@ function take(t, opts){
       V.r += r; V.g += gr; V.b += b; V.k++;
       return V;
     };
-    for (let i = 0; i + 2 < n; i += 3){
-      const a = cellOf[i], b = cellOf[i+1], c = cellOf[i+2];
+    for (let t = 0; t + 2 < I.length; t += 3){
+      const a = cellOf[I[t]], b = cellOf[I[t+1]], c = cellOf[I[t+2]];
       if (a === b || b === c || a === c) continue;
-      const A = vertOf(i), B = vertOf(i+1), D = vertOf(i+2);
+      const A = vertOf(I[t]), B = vertOf(I[t+1]), D = vertOf(I[t+2]);
       const lo = Math.min(A.i, B.i, D.i), id = lo === A.i ? A.i + ',' + B.i + ',' + D.i : lo === B.i ? B.i + ',' + D.i + ',' + A.i : D.i + ',' + A.i + ',' + B.i;
       if (seen.has(id)) continue;
       seen.add(id); tris.push(A.i, B.i, D.i);

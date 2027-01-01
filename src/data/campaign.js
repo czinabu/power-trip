@@ -4,7 +4,8 @@ import { TROOPER_VOICE, TROOPER_ACTS, TROOPER_ACT_TWO, TROOPER_ACT_TWO_LABEL, TR
 import { MANDO_VOICE, MANDO_ACTS, MANDO_ACT_TWO, MANDO_ACT_TWO_LABEL, MANDO_CHAPTERS, MANDO_EPILOGUE, MANDO_EPILOGUE_SCENE, MANDO_VICTORY } from './campaign-mando.js';
 import { JEDI_VOICE, JEDI_ACTS, JEDI_ACT_TWO, JEDI_CHAPTERS, JEDI_ENDINGS, JEDI_EPILOGUE_SCENE, JEDI_VICTORY } from './campaign-jedi.js';
 import { GATE_VOICE, GATE_ACT, GATE_CHAPTERS } from './campaign-gate.js';
-import { storyWords, answer } from '../game/choices.js';
+import { SIX_VOICE, SIX_ACTS, SIX_CHAPTERS, SIX_ACT_TWO, SIX_ACT_TWO_LABEL } from './campaign-six.js';
+import { storyWords, answer, answerOf } from '../game/choices.js';
 // THE CAMPAIGN, as data: three acts of chapters, played in order (game/campaign.js runs them). Edit the words freely.
 //
 // A chapter is one of
@@ -229,18 +230,21 @@ export function storyChapter(c, story = storyHero()){
 }
 // every mission a chapter can play, in any hero's story (the Missions list and the sandbox follow them all)
 export const storyMissions = (c) => [c.mission, ...Object.values(OWN).map(s => s[c.id] && s[c.id].mission)].filter(Boolean);
+function inPairs(list, first){
+  const lothal = list.filter(c => c.pair === 'lothal'), hoth = list.filter(c => c.pair === 'hoth'), at = list.findIndex(c => c.pair);
+  return [...list.slice(0, at), ...(first === 'hoth' ? [...hoth, ...lothal] : [...lothal, ...hoth]), ...list.slice(at).filter(c => !c.pair)];
+}
 // the order a run plays them in: Act II's pairs follow the player's pick (default Lothal first, before the pick is made)
-export function chapterOrder(first, story = storyHero()){
+// (`said`: the answers it goes by, this run's own unless a saved one is being read: game/saved-runs.js)
+export function chapterOrder(first, story = storyHero(), said = null){
   if (story === 'gate') return GATE_CHAPTERS.map(c => ({ ...storyWords(c), story }));   // ACT IV, the shared campaign after the three (data/campaign-gate.js)
-  const lothal = CHAPTERS.filter(c => c.pair === 'lothal'), hoth = CHAPTERS.filter(c => c.pair === 'hoth');
-  const pairs = first === 'hoth' ? [...hoth, ...lothal] : [...lothal, ...hoth];
-  const at = CHAPTERS.findIndex(c => c.pair);
-  return [...CHAPTERS.slice(0, at), ...pairs, ...CHAPTERS.slice(at).filter(c => !c.pair)].filter(c => !c.story || c.story === story).map(c => storyChapter(c, story));
+  if (story === 'six') return inPairs(SIX_CHAPTERS, first).filter(c => !c.when || Object.entries(c.when).every(([id, key]) => answerOf(id, said) === key)).map(c => ({ ...storyWords(c), story }));   // CROSSED OUT, the story from the Sith side (data/campaign-six.js)
+  return inPairs(CHAPTERS, first).filter(c => !c.story || c.story === story).map(c => storyChapter(c, story));
 }
 // the number a chapter goes by: a story's prologue has none, and doesn't shift the rest ('PROLOGUE', 'CHAPTER 1'…)
 export function chapterNo(pos, list = chapterOrder()){
   const c = list[pos]; if (!c) return '';
-  return c.prologue ? 'PROLOGUE' : 'CHAPTER ' + (pos + 1 - list.filter((d, i) => i < pos && d.prologue).length);
+  return c.prologue ? 'PROLOGUE' : c.epilogue ? 'EPILOGUE' : 'CHAPTER ' + (pos + 1 - list.filter((d, i) => i < pos && d.prologue).length);
 }
 // the story's words that aren't a chapter's: its voice, its acts, Act II's pick and the epilogue. A story of its own
 // has them as plain words (whoever plays it hears them); the shared story's are per hero.
@@ -254,6 +258,8 @@ const OWN_WORDS = {
   trooper: { voice: TROOPER_VOICE, acts: TROOPER_ACTS, actTwo: TROOPER_ACT_TWO, actTwoLabel: TROOPER_ACT_TWO_LABEL, epilogue: () => TROOPER_EPILOGUE, last: TROOPER_EPILOGUE_SCENE, win: TROOPER_VICTORY },
   // ACT IV (data/campaign-gate.js): one act, at index 3, and no Act II pick. Its epilogue is each screen's own, built from
   // that player's lean and earlier endings (game/gate.js sets it: setGateEpilogue)
+  // CROSSED OUT (data/campaign-six.js): its chapters come a few at a time, so it has no epilogue yet (game/six-run.js)
+  six: { voice: SIX_VOICE, acts: SIX_ACTS, actTwo: SIX_ACT_TWO, actTwoLabel: SIX_ACT_TWO_LABEL, epilogue: () => ({}) },
   gate: { voice: GATE_VOICE, acts: [GATE_ACT, GATE_ACT, GATE_ACT, GATE_ACT], actTwo: {}, actTwoLabel: {}, epilogue: () => ({}) },
 };
 export const setGateEpilogue = (fn) => { OWN_WORDS.gate.epilogue = fn; };

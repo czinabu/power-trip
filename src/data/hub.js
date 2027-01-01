@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE HUBS: where every run starts and comes back to, one per hero. The Jedi walks the hidden temple on Tython, the ARC
-// trooper the clone citadel on Kamino, the Mando the hidden covert round its great forge (more can join HUBS below). Co-op loads the HOST's hero's hub for the whole party
+// trooper the clone citadel on Kamino, the Mando the hidden covert round its great forge, the
+// Sith the academy on Mustafar (more can join HUBS below). Co-op loads the HOST's hero's hub for the whole party
 // (game/hub.js hubIdFor). Each hub is a set of wings, each its own room (its world/arenas/ builder, data/worlds.js
 // HUB_WORLDS colours it), joined by great doors: walk through one and the wing beyond loads, so only one wing is ever in
 // memory (phones and co-op hosts stay smooth). game/hub.js runs them, ui/hub-ui.js draws the station panels. Edit freely.
@@ -21,6 +22,8 @@
 
 import { KAMINO_WINGS } from './hub-kamino.js';   // the clone citadel's wings
 import { COVERT_WINGS, COVERT_ORDER } from './hub-covert.js';   // the hidden covert's wings
+import { ACADEMY_WINGS, ACADEMY_ORDER } from './hub-academy.js';   // the academy's wings, the Sith's home
+import { recordOf } from '../state.js';
 import { HERO_SHIPS, SHIP_WING } from './hero-ships.js';   // each hub's ship: one more wing, boarded from its pad (data/hero-ships.js)
 
 export const HUB = {
@@ -152,13 +155,19 @@ const HUB_LIST = {
     tile: 'Your clan\'s hub: gather your party, pick a job',
     travel: 'Travel to any hall of the covert.',
     start: 'forge', order: COVERT_ORDER, wings: COVERT_WINGS },
+  academy: { name: 'THE ACADEMY', place: 'MUSTAFAR', home: 'THE ACADEMY', room: 'ROOM',
+    tile: 'Your home on Mustafar: gather your party, pick a mission',
+    travel: 'Go to any room of the academy.',
+    start: 'hall', order: ACADEMY_ORDER, wings: ACADEMY_WINGS },
 };
 // every hub's SHIP (data/hero-ships.js): one more wing of it, last on its map's list, boarded at its pad or hangar
 for (const [id, H] of Object.entries(HUB_LIST)) if (HERO_SHIPS[id]){ H.wings = { ...H.wings, [SHIP_WING]: HERO_SHIPS[id].wing }; H.order = [...H.order, SHIP_WING]; }
 export const HUBS = HUB_LIST;
 // which hub each hero calls home (a hero without one of their own uses the temple)
-export const HERO_HUB = { jedi: 'temple', trooper: 'kamino', mando: 'covert' };
-export const hubOf = (hero) => HUBS[HERO_HUB[hero]] ? HERO_HUB[hero] : 'temple';
+export const HERO_HUB = { jedi: 'temple', trooper: 'kamino', mando: 'covert', six: 'academy' };
+// a record's home, as named ('jedi' is always the Jedi's), and a hero's: the Jedi's body is the Sith's while the Sith is in hand (state.js recordOf)
+export const homeOf = (rec) => HUBS[HERO_HUB[rec]] ? HERO_HUB[rec] : 'temple';
+export const hubOf = (hero) => homeOf(recordOf(hero));
 // every wing of every hub, for registering their levels and finding a wing by its layout
 export const ALL_WINGS = Object.entries(HUBS).flatMap(([hub, H]) => Object.entries(H.wings).map(([id, W]) => ({ hub, id, W })));
 export const wingByLayout = (layout) => ALL_WINGS.find(w => w.W.level.layout === layout) || null;

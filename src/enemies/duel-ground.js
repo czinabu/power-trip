@@ -70,7 +70,7 @@ export function heroHolds(ax, az){
 
 /* ---------------- a duellist's feet ---------------- */
 const INTENTS = ['circle', 'back', 'press', 'hold'];
-const room = (e, x, z) => {
+export const room = (e, x, z) => {
   if (navClearance(x, z) < FEET.clear) return false;
   for (const o of enemies) if (o !== e && !o.dead && Math.hypot(o.group.position.x - x, o.group.position.z - z) < FEET.crowd) return false;
   return true;
@@ -93,6 +93,7 @@ function choose(e, fw, dist, tx, tz, local){
   for (let i = 0; i < w.length; i++) if ((r -= w[i]) <= 0){ fw.i = INTENTS[i]; break; }
   if (dist < reach * F.near && fw.i !== 'circle') fw.i = 'back';
   if (dist > reach + F.far) fw.i = fw.i === 'hold' || fw.group ? 'circle' : 'press';
+  if (e.plan && e.plan.press) fw.i = 'press';   // (it is coming on: data/duel-intent.js)
   // which way round: across the way you are strafing, else as it likes
   const mv = player.moveVel, along = local && mv ? mv.x * -tz + mv.z * tx : 0;
   fw.s = Math.abs(along) > 1.5 && Math.random() < F.cutOff ? Math.sign(along) : Math.random() < 0.65 ? (fw.s || 1) : -(fw.s || 1);

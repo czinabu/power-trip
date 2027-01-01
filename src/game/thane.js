@@ -20,7 +20,8 @@ import { rng } from '../world/shapes.js';
 import { gapsOf, hoistLay, hutLay, ropeLay } from '../world/zones/thane-kit.js';
 import { BEATS, DECK, FOLK, HOIST, ROOTS, ROPE, SIGHTS, VILLAGE, WATCH } from '../data/zone-thane.js';
 import { DRESS } from '../data/thane-dress.js';
-import { castFigure, stepFigure } from './cast.js';
+import { stepFigure } from './cast.js';
+import { soon, placed } from './soon.js';
 import { strands } from './routes/highline.js';
 import { BODY, EXTRAS } from './zone-quests.js';
 import { THANE_QUESTS, AFTER } from '../data/thane-quests.js';
@@ -110,7 +111,7 @@ function places(){
     } }
   return out;
 }
-const man = (m) => { const F = castFigure(m.who, DRESS[m.id], { scene: true, empty: true }); F.g.position.set(m.at[0], m.y || 0, m.at[1]); F.g.rotation.y = m.face; K.root.add(F.g); return F; };
+const man = (m) => placed(m.who, DRESS[m.id], K.root, m.at[0], m.y || 0, m.at[1], m.face);
 
 export function startThane(key){
   K.on = false; K.root = null; K.men = []; K.rows = []; startHunt(false); if (key !== KEY) return; startWatch(true, TRAP);
@@ -129,12 +130,12 @@ function gloom(me, dt){
 /* once a frame (game/zone.js) */
 export function updateThane(dt){
   if (!K.on || shared.arenaLevel !== K.level) return; strands(); if (!(dt > 0)) return;
-  const me = playerPos(); K.t += dt; let built = false; updateHunt(dt); gloom(me, dt);
+  const me = playerPos(); K.t += dt; updateHunt(dt); gloom(me, dt);
   if (Math.hypot(me.x, me.z) < 170) for (const r of K.rows){ r.C.group.visible = true; r.C.step(dt); r.at.forEach((p, i) => { const c = (K.t * 0.07 + p.k) % 1, d = Math.hypot(me.x - p.x, me.z - p.z), up = d < 5 && Math.abs(me.y - p.y) < 3; let yaw = p.yaw; if (up && !p.talk) yaw = Math.atan2(me.x - p.x, me.z - p.z); p.now ??= yaw; p.now += Math.atan2(Math.sin(yaw - p.now), Math.cos(yaw - p.now)) * Math.min(1, dt * 4); r.C.set(i, p.x, p.y, p.z, p.now, p.talk ? (c < 0.5 ? 'talk' : 'stand') : c < 0.6 ? 'stand' : 'look', K.t * 0.7 + p.k, p.size); }); r.C.flush(); }
   else for (const r of K.rows) r.C.group.visible = false;
   for (const m of K.men){
     const d = Math.hypot(m.at[0] - me.x, m.at[1] - me.z);
-    if (!m.F){ if (d > NEAR || built) continue; built = true; m.F = man(m); }
+    if (!soon(m, man, d, NEAR)) continue;
     m.F.g.visible = d < NEAR + 8; if (!m.F.g.visible) continue;
     m.talkT = Math.max(0, m.talkT - dt); m.F.talk = m.talkT > 0 || commsSpeaker() === m.who;
     m.F.look = (d < TURN && Math.abs(me.y - (m.y || 0)) < 4) || m.talkT > 0 ? { x: me.x, z: me.z } : { x: m.at[0] + Math.sin(m.face) * 4, z: m.at[1] + Math.cos(m.face) * 4 }; if (d < 30) stepFigure(m.F, dt);

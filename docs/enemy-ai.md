@@ -208,6 +208,25 @@ frame per living duellist.
   (`side`) are sidesteps round you instead of a backstep. The attack-turn limit is unchanged: measuring holds the turn.
   Between strikes they keep moving (`FEET` in `src/data/duel-ground.js`, `src/enemies/duel-ground.js`): every beat they
   circle, press in, give ground or hold, by their form and by who is tiring, and the feet are planted before the blade comes.
+- **What it does with its turn** (`src/enemies/duel-intent.js`, numbers in `INTENT`, `src/data/duel-intent.js`): in the beat it measures
+  you a duellist may do one of three things, by its form and rank. It **presses** when you give ground, sit behind your guard or
+  cut at nothing: it strides in with two or three honest cuts (no feint, no held strike) and ends overreached (`DUEL.miss.spent`), so
+  the first cut in lands, though it is worth less than off a plain miss, and backing away from it or sitting behind your guard
+  the whole time earns nothing (`pressEnd`); parry any blow of it and it is open there and then
+  (`pressed`). A guard held too long is still answered with the thrust (`DUEL.siege`). It **circles**: one short arc toward the side
+  your guard isn't on, then a cut from that same side; strike first and it breaks off. Or it **waits** (Soresu) for your
+  mistake. Ataru, Juyo and Djem So press, Makashi circles. Adepts do a little of it, masters and named duellists end some
+  circles in a press. One foe presses a hero at a time; a crowd of three or more, final bosses, training partners and
+  initiates do none of it. In co-op the host decides, and a guest's opening travels with the snapshot. Test: `smoke:duel-intent`; balance:
+  `node tools/duel-sim/sim.mjs intent`.
+- **The Force in its hand** (`src/enemies/foe-cast.js`, numbers in `FOE_POWERS`, `src/data/foe-powers.js`): an acolyte of Adept rank or
+  over, or a named one, shoves you off when you have stood on it too long; from Knight rank up it also drags you in from range and
+  cuts as you arrive. Its state is `cast`: the off hand up and open, the red DODGE tell, no guard. A dash or a step out of
+  the hand's way beats it, any Force shove of yours breaks it (and leaves it open, `DUEL.miss.side`), so does a cut (a `CUT THROUGH` wound, not the duel) or enough shots, and Force Barrier holds it
+  off. It is spent as an attack turn, one caster a hero at a time with `gap` s between casts, never while another blade is
+  swinging at you, from behind the camera or over a drop. Final bosses and a lesson's sparring partners don't; the acolytes a lesson sends for real do, and
+  the practice ring's mirror has both, where they move you and score nothing. How far it moves you goes by the gap between its Force
+  Level and yours. In co-op each screen judges its own hero. Test: `smoke:foe-force`; balance: `node tools/duel-sim/sim.mjs intent`.
 - **Giving ground:** a blow drives whoever took or blocked it back a step (`GIVE`): less for a clean block, more for a
   wrong side or a guard knocked wide. A parry holds the hero where he stands and drives the foe back.
 - **Counter:** a foe that turns a blow may answer at once, but only if it holds or can take a free attack turn.
@@ -333,6 +352,12 @@ mode: wait, round, strike, back, clear, cover. T is the one call. Limits: `most`
 the blow that breaks its guard, and a cut from the front meets the blade. Test: `npm run smoke:padawan`. Balance:
 `node tools/duel-sim/sim.mjs bosses --padawan 2` against the same run without the flag.
 
+**The Padawan keeps out of your way** (`src/allies/padawan-way.js`, numbers `way` in `src/data/padawan-duel.js`): the ground
+between you and the foe you're on, and the sweep of your blade, is yours, in every kind of fight. Every spot the Padawan is
+given goes through `waySpot` (moved to the side they are on; the other side is reached round the foe's back or behind you),
+and every step through `wayStep` (off that ground at once, and short of it otherwise). Badly hurt, you are helped from the
+foe's side: they draw its eyes, they don't stand in front of you. Test: `npm run smoke:padawan-way`.
+
 **The Padawan's form** (`src/allies/padawan-forms.js`, numbers in `src/data/padawan-forms.js`): Tavi knows three, the ones in
 the hero's slots with Shii-Cho, Makashi and Soresu filling any empty one, and picks by the fight: a crowd, one blade, guns,
 something big, being badly hurt, plus a little plain liking. Never by the form in the hero's hand. At most one change in `hold`
@@ -363,7 +388,7 @@ into it at the same points it calls `duel.js`. `window.GAME.tactics` exposes the
 - **Officer:** hangs back with a sidearm and calls an order every 6 to 9 seconds with you in sight (one order on the
   field at a time). The arm goes up and the call shows over its head for 0.7s; a hit in that window cuts it off.
   *Volley*: every line trooper near it and in range aims on the same beat and fires together. *Flank*: for 7 seconds
-  every token holder swings wide around you. An officer's death breaks the line. (The Empire's officers: five sides have a
+  every token holder swings wide around you. It is a volley with more guns near it, a flank with more blades. An officer's death breaks the line. (The Empire's officers: five sides have a
   way of their own instead, see "How each side fights".)
 - **The line breaks:** when an officer falls, the rank and file within 17 units run for 3.6 to 5 seconds, open to a harder
   blow (30 units for the Warbringer), and out of three or more, one or two kneel and leave the fight (`enemies/rout.js`,
@@ -382,6 +407,35 @@ into it at the same points it calls `duel.js`. `window.GAME.tactics` exposes the
   and marks a line on the ground at you (`LUNGE`). The line tracks you, turns white and locks at 70% of the tell, then
   it dashes down it. A held block can't stop the point: step off the line, dash, or parry (it staggers). A miss
   overshoots into a long recovery. One lancer lunges at a time, and one waiting its turn in the ring doesn't.
+
+## Group plans
+
+What a group of the Empire's, the Iron Guard's or the Crimson Guard's does together, picked from who is there. `src/data/plans.js`
+holds what each is and every number, `src/enemies/plans.js` runs it, once a frame before the foes think, for each hero's group.
+
+| Plan | Who it takes | What they do | What beats it |
+| --- | --- | --- | --- |
+| **Cordon** "CUT OFF THE WAY OUT!" | A duellist on you, and troopers | They stand round the duel, across your way out, and leave one gap | Beat the duellist and they run for two seconds. Or leave through the gap |
+| **Wedge** "STAY BEHIND HIM!" | A brute or a shield, and others | He leads and swings first, the rest walk close behind him | Stagger him, drop him, break the shield or get behind him, and they stand open |
+| **Pin** "PIN THEM DOWN!" | Gunners and blades | Two gunners kneel and keep firing, the blades come round your side | Drop a kneeling gunner or send his bolts home, and the blades stand open |
+| **Hold** "KEEP YOUR DISTANCE!" | Only gunners | Half fire while half fall back, then they swap | The ones moving can't shoot: rush them, or bring one down on the way |
+
+- **The rules every plan keeps:** one of them calls it with his arm up for 0.7 s, and a hit in that time stops it. Nobody attacks
+  who couldn't have without it: the attack tokens and firing slots stay the director's (Attack turns, above). A plan lasts 12 s
+  at most, with 3 to 5 s of ordinary fighting after it, longer early in a run (`ramp`).
+- **How bold they are:** each foe's weight (`FOE_COST`) against the heroes' and the squad's. Well over it, or a hero badly hurt on
+  Knight and Master, and they *push*: the waiting ring is tighter, the gunners nearer, the next turn sooner. The foe a plan
+  hung on beaten, or a third of a group of five or more left, and they *fall back* once, then plan again. Only a beaten key foe leaves the others open; one side worn down to a third does not.
+  While a plan is on, the pause between turns is `PLANS.gap` of its length, so breaking it is worth something.
+- **Who never takes part:** a side with a way of its own (below), bosses, named foes, creatures, foes with a mission's errand
+  too far from you, guards who have seen nobody. An officer's own orders wait while a plan is on.
+- **How a foe is moved:** `e.groupPart` says what it is doing, and it is sent about by the same fields as the sides' (`e.waySpot`,
+  `e.wayBusy`, `e.wayHold`). Whatever ends a plan goes through `let_`, so nobody is left with half an order. A foe who panics,
+  runs or is awed loses his part that same frame, so a plan checks that the ones it hangs on still have theirs before it reads it.
+- **Co-op:** each player has a group and a plan of their own. The host decides, and a guest is sent one letter with the foe (`e.pl`),
+  from which every screen makes the shout, the whistle, the tip and the kneeling itself (`drawPlans`). The officer's orders go the same way.
+- **Tests:** `npm run smoke:plans`, `npm run smoke:coop-plans`. `npm run sim:groups` plays each kind of group against each hero, with a player
+  who hits whoever is nearest (`near`) and one who goes for the foe the plan hangs on (`key`).
 
 ## Creatures
 
@@ -410,12 +464,27 @@ duellists and bosses never take part, nor does a foe a mission has given somethi
 | **The Pirates** | They stand and jeer, then all rush in at once. The one ringed in gold makes for your pack: his grab takes some of your health, and he runs with it | Parry, block or step out of the grab. Hurt him as he runs and he drops it, which mends you. Go for the captain: badly hurt, he runs | His nerve goes before he does. When he runs, everybody near him runs |
 | **The Trappers** | They mean to take you alive. One swings a net round his head and throws it at the ring on the ground: whoever stands there is caught. The one in charge whistles two hounds out of the trees | Step out of the ring, or leave one of them standing in it: their nets hold their own men too. Caught, strike to cut yourself loose. Hit the one whistling and no hounds come | His hounds turn on everybody he worked with |
 
+What each of them makes of who it has, on top of its own way (`front`, `hang` and `eyes` in `src/data/ways.js`):
+
+| Side | Who it takes | What they do with it | What beats it |
+| --- | --- | --- | --- |
+| **The Purge** | A brute or a shield trooper | He holds your front and swings next while the pair takes your two sides, measured from him | Knock him out of it before the pair plants and neither will go |
+| **The Hollow Choir** | Up to two of the biggest | They stand between you and the singer until you are right on them | Go round them, or finish the singer from afar |
+| **The Turned** | A shield trooper | The one covering runs up behind the shield and kneels there | Get round the shield. Break the one kneeling and both stand open |
+| **The Drill** | A shield trooper | He stands before the middle of the rank | He counts as one of the rank: put him down and the count breaks |
+| **The Pirates** | Nobody, when they are weaker than you | They count first (`FOE_COST` against the heroes and the squad near). Weaker, they back off and jeer instead of rushing | Go at one while he jeers: his arms are up and he is wide open |
+| **The Trappers** | Whoever has you busy | The net waits until another of them is on you, and comes from behind if it can | Finish the one on you, then look round for the net |
+
+- **The one in front:** `src/enemies/ways/front.js` picks him, walks him there, and lets him go to fight once you are within `fight` metres.
+  His mode is `v` on every side. Nobody gets a turn he would not have had, except the Purge's, who is put first in line for the next one (`e.wayNext`).
 - **Duellists:** a side's group moves wait while a hero is in a duel, so a side with a way is never sent extra duellists for a Jedi, only
   pikes (`LEAN` in `src/data/lineups.js`, docs/level-design.md "Who comes for whom").
 - **The code:** `src/enemies/ways.js` runs before the foes think, once a frame and for each hero: it gathers who can take part
   and hands them to their side (`src/enemies/ways/purge.js`, `choir.js`, `turned.js`, `drill.js`, `pirate.js`, `trapper.js`). `ai.js` asks it how a side
   carries itself between its moves (`habit`: its ring, its pace, whether it takes cover).
-- **Modes:** a foe's part in it is one letter and a number (`e.wm`, `e.wa`, listed at the top of each side's file). The host sets
+  One who is set alight, scared off or taken for something else is let go that same frame: his mode and his place (`e.waySpot`) are gone
+  while his side may still have him on its list, so a side checks for them before it reads them. An error there stops the picture.
+- **Modes:** a foe's part in it is one letter and a number (`e.wm`, `e.wa`, listed at the top of each side's file). `v` is the same on all of them. The host sets
   them, a co-op guest is sent them with the foe (`net/foes.js`), and every screen draws the pose, the lights, the shouts and
   the sound from them alone (`drawWays`). Code that decides anything never plays a sound or prints a word itself.
 - **Marks:** the rings, lines and threads are `src/enemies/ways/marks.js`: a strong colour over a near-black edge, like a
@@ -425,7 +494,7 @@ duellists and bosses never take part, nor does a foe a mission has given somethi
   stand at the goal with them close by.
 - **With a squad beside you:** foes busy with a squadmate can be called into it (picked last), and the pause between one move
   and the next is longer for each squadmate standing near you (`WITH_SQUAD`).
-- **How hard they are:** in scripted fights against the same ten foes, no side costs a Jedi more health than the Empire does (the Pirates and the Trappers came later and are not measured yet).
+- **How hard they are:** in scripted fights against the same ten foes, no side costs a Jedi more health than the Empire does (the Pirates and the Trappers came later). `npm run sim:groups -- --groups purge,choir,turned,drill,pirate,trapper` plays each side with who it needs for its own way.
   A trooper with a squad who answers what a side does loses about what the Empire takes from him; one who ignores the
   Turned or the Choir loses about a third more. Measure again after changing a number.
 - **Trying one:** the sandbox's SIDE pick, or `GAME.sides.set('choir')` in the console before anything comes in.

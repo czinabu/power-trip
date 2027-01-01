@@ -7,7 +7,7 @@ import { captureHubSpot } from './hub-save.js';
 import { connected, net } from '../net/session.js';
 import { attune } from './saber-bench.js';
 import { clearKept } from './wardrobe.js';
-import { G, player } from '../state.js';
+import { G, player, asSix } from '../state.js';
 import { LEVELS } from '../data/levels.js';
 import { missionById, isArcadeId } from '../data/arcade.js';
 import { switchStance } from '../player/jedi/stance.js';
@@ -25,7 +25,7 @@ import { bringPractice } from './upgrades.js';
 /* PROGRESS lives in localStorage keys spread across the game (campaign/mission/training wins, bests, the customizer's
    look, the sandbox's picks). A slot copies those keys, so loading one puts every mode's locks and ticks back exactly.
    Settings (volume, sensitivity, FOV, graphics, fullscreen) are the player's, not the save's, and stay as they are. */
-const PROGRESS = /^sw_(camp_|scar_|trained_|lesson_|best_|sandbox_|arcade_won_|mission_.+_(jedi|mando|trooper)$)|^sw_(asktrain|look|codex)$/;
+const PROGRESS = /^sw_(camp_|scar_|trained_|lesson_|best_|sandbox_|arcade_won_|mission_.+_(jedi|mando|trooper|six)$)|^sw_(asktrain|look|codex)$/;
 // what NEW GAME clears: everything above but the hero's look and the sandbox's map/kit picks
 const FRESH_KEEP = /^sw_(look|sandbox_)/;
 
@@ -37,10 +37,11 @@ function progressKeys(){
 
 /* THE CAMPAIGN RUN — the build carried from chapter to chapter. A loaded run restarts the saved chapter from its
    checkpoint (the same way a retry after a death does), with every upgrade, boon and unlock it had. */
+const ownTale = (s) => s === 'gate' || s === 'six' ? s : null;
 export function inCampaignRun(){ return G.mode === 'play' && (G.chapter >= 0 || (!G.endless && !G.training && !G.mission && !G.sandbox && !G.hub)); }
 function snapshotRun(){
   return {
-    idx: G.levelIdx, chapter: G.chapter, tale: G.chapter >= 0 && G.storyHero === 'gate' ? 'gate' : undefined, /* (a run of Act IV: game/gate.js) */ chapterId: G.chapter >= 0 ? (chapterOrder(G.actTwo)[G.chapter] || {}).id : null, actTwo: G.actTwo, story: clone(G.story) || {}, checkpoint: clone(G.checkpoint), stance: G.stance, loadout: [...G.loadout], mandoKit: { ...(G.mandoKit || RUN_KIT) }, weapon: player.weapon, rifleMod: player.rifleMod || 'burst',
+    idx: G.levelIdx, chapter: G.chapter, tale: G.chapter >= 0 && ownTale(G.storyHero) || undefined, /* (a run of Act IV, game/gate.js, or of CROSSED OUT, game/six-run.js) */ chapterId: G.chapter >= 0 ? (chapterOrder(G.actTwo)[G.chapter] || {}).id : null, actTwo: G.actTwo, story: clone(G.story) || {}, checkpoint: clone(G.checkpoint), stance: G.stance, loadout: [...G.loadout], mandoKit: { ...(G.mandoKit || RUN_KIT) }, weapon: player.weapon, rifleMod: player.rifleMod || 'burst',
     unlocked: clone(G.unlocked), stanceUnlocked: clone(G.stanceUnlocked), formFork: G.formFork || null, mandoChoiceShown: G.mandoChoiceShown,
     xp: G.xp, xpEarned: G.xpEarned, skillPoints: G.skillPoints, skillSpent: G.skillSpent,
     powerLv: clone(G.powerLv), mastery: clone(G.mastery), masteryUse: clone(G.masteryUse),
@@ -117,6 +118,8 @@ function migrateUnlocked(su){
 
 export function resumeRun(){
   const run = G.resumeRun; G.resumeRun = null;
+  if (run.tale === 'six'){ G.storyHero = 'six'; G.chapter = run.chapter; }   // (so what is put back is Six's: state.js recordOf)
+  else if (G.storyHero === 'six') G.storyHero = null;
   if (run.chapter != null && run.chapter >= 0){
     const was = run.chapter; run.chapter = runPos(run);
     if (run.checkpoint && run.checkpoint.ch === was) run.checkpoint.ch = run.chapter;   // (its checkpoint is that chapter's)
@@ -145,8 +148,9 @@ export function writeSlot(i, opts = {}){
   if (opts.auto && !run && !opts.finished && prev && prev.run && !prev.run.tale){ run = prev.run; hero = prev.hero; }   // (another hero's run, kept)
   const data = { v: 1, at: Date.now(), hero, diff: G.diff, modeSel: G.modeSel, missionId: G.missionId, progress, where, run, equipped: equippedNow() };
   if (away) data.away = true;
+  if (hero === G.hero && asSix()) data.who = 'six';   // (whose save it is: Six is on the Jedi's body)
   // A guest's host-owned temple must not overwrite the guest's own return spot.
-  if (!opts.finished && hero === G.hero && hubOf(G.hero) === G.hubId && !(connected() && net.role === 'guest')){
+  if (!opts.finished && !asSix() && hero === G.hero && hubOf(G.hero) === G.hubId && !(connected() && net.role === 'guest')){
     const spot = captureHubSpot(G, player.group.position, player.faceYaw);
     if (spot) data.hubSpot = spot;
   }
@@ -159,7 +163,7 @@ export function writeSlot(i, opts = {}){
 // on the menu goes in as it stands there, a won one is done with, and the rest stay as they were
 function keepRuns(prev, run, won){
   const kept = keptRuns(prev), playing = inCampaignRun() && !G.coopGuest;
-  if (won) delete kept[runKey(G.hero, G.storyHero === 'gate' ? 'gate' : null)];
+  if (won) delete kept[runKey(G.hero, ownTale(G.storyHero))];
   else if (playing || canResume()){ const k = runKey(G.hero, run.tale); kept[k] = { hero: G.hero, run, at: !playing && kept[k] ? kept[k].at : Date.now() }; }
   return kept;
 }
@@ -196,7 +200,7 @@ function whereNow(){
 export function slotSummary(data){
   const p = data.progress || {}, on = (k) => p[k] === '1';
   const camp = ['jedi', 'mando', 'trooper'].filter(h => on('sw_camp_' + h)).length;
-  const msn = Object.keys(p).filter(k => /^sw_mission_.+_(jedi|mando|trooper)$/.test(k) && p[k] === '1').length;
+  const msn = Object.keys(p).filter(k => /^sw_mission_.+_(jedi|mando|trooper|six)$/.test(k) && p[k] === '1').length;
   const parts = [];
   if (camp) parts.push('Campaign won ×' + camp);
   if (msn) parts.push(msn + ' mission win' + (msn === 1 ? '' : 's'));

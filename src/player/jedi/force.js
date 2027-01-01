@@ -37,6 +37,7 @@ import { pushGrenade } from '../lock-yield.js';
 import { flowReady, queuePullStrike } from './palm.js';
 import { trainAbility } from '../../game/upgrades.js';
 import { pathCost } from '../../game/jedi-path.js';
+import { canPay, payForce, forceCol } from './blood.js';
 import { floorCost, baseCost, grownUp } from '../../data/force-level.js';
 import { gapKnock } from '../../data/foe-force.js';
 import { flowCastMul, noteFlowCast } from './flowcast.js';
@@ -47,6 +48,7 @@ import { CASTS } from '../../data/casts.js';
 import { breathOut, breathStart, breathing, holdRound, flyRound, spearFx } from '../teachings/jedi.js';
 import { heldBolts, sendBack } from './ward.js';
 import { stoneMoves } from '../ride.js';
+import { holdLightning } from './sith.js';
 import { wardRaise, WARD_BLUE } from '../../fx/ward-fx.js';
 import { grandOf, lookLevel } from '../../data/force-grand.js';
 import { grandBlast, grandGather, grandMend, grandPull, grandPush, grandWake, grandWard } from '../../fx/force-grand.js';
@@ -58,7 +60,7 @@ import { CUTS } from '../../data/cuts.js';
 // ...and never below the cost floor: every cut together leaves at least half the base cost (data/force-level.js)
 // (NIMAN's FLOW CAST: a power thrown mid-roll or mid-dash costs less: jedi/flowcast.js)
 // (a path's card cuts one power's cost: player.up.costOf, data/alignment.js ALIGN_TREE)
-const fcost = (raw, id) => floorCost(raw * (player.up.abilityCostMul || 1) * ((player.up.costOf && player.up.costOf[id]) || 1) * flowCastMul() * pathCost(), baseCost(id));
+export const fcost = (raw, id) => floorCost(raw * (player.up.abilityCostMul || 1) * ((player.up.costOf && player.up.costOf[id]) || 1) * flowCastMul() * pathCost(), baseCost(id));
 
 // the body's move for a power (`kind`: data/casts.js, drawn by anim/cast.js) and how long it takes. Gives that back, as it came out
 export function castGesture(kind, dur){
@@ -104,13 +106,13 @@ export function forcePush(){
   // PALM PUSH: thrown right on the back of a landed unarmed blow it costs less and hits the near foes hard (jedi/palm.js)
   const flow = flowReady(), FL = CFG.holster.flow;
   const cost = fcost(A.cost * ((st.costMult && st.costMult.push) || 1) * (st.powerCostMul || 1) * (flow ? FL.costMul : 1), 'push');
-  if (!G.unlocked.push || player.cds.push > 0 || player.force < cost || G.mode !== 'play') return;
+  if (!G.unlocked.push || player.cds.push > 0 || !canPay(cost) || G.mode !== 'play') return;
   if (player.atkT > 0) cancelSwing();   // flow straight out of a saber swing into the shove
   if (flow){ player.palmT = 0; player.palm = null; player.palmQueued = false; player.lastPalmHit = -9; floater(playerPos(), 'PALM PUSH', '#7fd4ff'); tutEvent('palmPush'); }
-  player.force -= cost; player.cds.push = A.cd * (st.cdMult || 1); trainAbility('push');
+  payForce(cost); player.cds.push = A.cd * (st.cdMult || 1); trainAbility('push');
   const spear = A.lance;   // (GENERAL KAST's: the whole push, and a long narrow thrust down the middle of it: data/teachings.js)
   const thrust = spear && { ...A, range: A.range * spear.range, knock: A.knock * spear.knock }, cosThrust = spear ? Math.cos(spear.angle) : 2;
-  if (hooks.power) hooks.power(spear ? 'spear' : 'push', st.blade, A.range * 0.5);   // co-op: the partner sees the shove
+  if (hooks.power) hooks.power(spear ? 'spear' : 'push', forceCol(), A.range * 0.5);   // co-op: the partner sees the shove
   faceAbilityAim(A.range);                          // square up to the threat before the shove
   let f = fwd();
   const pp = playerPos();
@@ -124,7 +126,7 @@ export function forcePush(){
     aim.dir.normalize(); f = aim.dir.clone();
     aim.point = gp.clone(); aim.target = aim.past = null; aim.floor = false;
   }
-  const col = stance().blade;
+  const col = forceCol();
   const lv = lookLevel(), big = grandOf(lv);   // (the stronger the Force, the bigger the sight of it: data/force-grand.js)
   S.push();
   G.shake = Math.max(G.shake, 0.3 + 0.3 * big);
@@ -199,10 +201,10 @@ export function forceSlam(){
   const st = stance();
   const slamCost = fcost(A.cost * (st.powerCostMul || 1), 'jslam');
   if (!G.unlocked.slam || G.mode !== 'play' || player.slamming || player.mantle || player.hang || player.saberLock || shared.saberProj || player.holstered) return false;
-  if (player.cds.slam > 0 || player.force < slamCost){ sfx(220, 0.06, 'sine', 0.04, 160); return false; }   // a soft "not yet"
+  if (player.cds.slam > 0 || !canPay(slamCost)){ sfx(220, 0.06, 'sine', 0.04, 160); return false; }   // a soft "not yet"
   if (player.landStagT > 0) player.landStagT = 0;   // the Force picks you up out of a buckled landing
-  player.force -= slamCost; player.cds.slam = A.cd * (st.cdMult || 1); trainAbility('jslam');
-  if (hooks.power) hooks.power('slam', st.blade, 6);
+  payForce(slamCost); player.cds.slam = A.cd * (st.cdMult || 1); trainAbility('jslam');
+  if (hooks.power) hooks.power('slam', forceCol(), 6);
   if (player.atkT > 0) cancelSwing();   // a swing turns into the jump attack
   player.airCut = null; player.gliding = false;
   const leap = player.grounded;
@@ -220,7 +222,7 @@ export function forceSlam(){
   else player.slamWind = Math.max(player.slamWind, rushFlip(player.slamWind * 0.9) / 0.9);   // mid-flip: the somersault finishes into the plunge
   player.vel.multiplyScalar(0.6); player.moveVel.multiplyScalar(0.4);
   const sp = playerPos();
-  sparks(V3(sp.x, sp.y + 2.4, sp.z), st.blade, 6, 5, { dir: V3(0, 1, 0), cone: 0.6, life: 0.24, grav: 0 });   // the blade goes up
+  sparks(V3(sp.x, sp.y + 2.4, sp.z), forceCol(), 6, 5, { dir: V3(0, 1, 0), cone: 0.6, life: 0.24, grav: 0 });   // the blade goes up
   sfx(160, 0.22, 'sawtooth', 0.045, 480);
   tutEvent('jumpAttack');
   return true;
@@ -239,7 +241,7 @@ export function updateJumpAttack(dt){
   player.vy = -32;                       // drive straight down
   S.dash();
   const sp = playerPos();
-  sparks(V3(sp.x, sp.y + 1.2, sp.z), stance().blade, player.slamBig ? 14 : 8, 10, { dir: V3(0, 1, 0), cone: 0.5, life: 0.25, grav: 0 });   // the air tears as you drop
+  sparks(V3(sp.x, sp.y + 1.2, sp.z), forceCol(), player.slamBig ? 14 : 8, 10, { dir: V3(0, 1, 0), cone: 0.5, life: 0.25, grav: 0 });   // the air tears as you drop
 }
 export function slamImpact(){
   const A = abil('jslam'), st = stance();
@@ -248,7 +250,7 @@ export function slamImpact(){
   const radius = A.radius * sc, knock = A.knock * (big ? 1.35 : 1) * forcePower(), dmg = A.dmg * (st.powerDmg || 1) * (big ? 1.6 : 1) * forcePower();
   const strike = A.strike * (st.powerDmg || 1) * (player.up.dmg || 1);
   const pp = playerPos();
-  const col = st.blade;
+  const col = forceCol();
   S.slam(); S.boom(null, big ? 1.4 : 1);
   grandBlast(pp, col, radius + 1, lookLevel(), big);   // (data/force-grand.js)
   if (hooks.power) hooks.power('slamhit', col, radius + 1);   // co-op: the partner sees it land
@@ -330,11 +332,11 @@ export function saberThrow(){
   const A = abil('throw');
   const cost = fcost(A.cost, 'throw');
   const held = A.taught === 'circle' && !!player.atkHeld;   // SERA QUILL's: kept held, the blade is drawn into a ring round him (teachings/jedi.js holdRound)
-  if (!G.unlocked.throw || player.force < cost || shared.saberProj || G.mode !== 'play') return;
+  if (!G.unlocked.throw || !canPay(cost) || shared.saberProj || G.mode !== 'play') return;
   // JAR'KAI throws one saber at a time: the left one first while the right fights on, then the right one too
   // (the left one still cooling down from its own throw: the right one goes instead)
   if (dualHeld() && !player.offAway && !shared.offProj && !player.holstered && !(player.cds.throwOff > 0)){
-    player.force -= cost; player.cds.throwOff = A.cd * (stance().cdMult || 1); trainAbility('throw');
+    payForce(cost); player.cds.throwOff = A.cd * (stance().cdMult || 1); trainAbility('throw');
     player.cds.throw = Math.max(player.cds.throw, 0.3);   // (a beat before the right one can follow it)
     faceAbilityAim(A.range);
     castGesture('throwOff', 0.45);
@@ -349,7 +351,7 @@ export function saberThrow(){
     return;
   }
   if (player.cds.throw > 0) return;
-  player.force -= cost; player.cds.throw = A.cd * (stance().cdMult || 1); trainAbility('throw');
+  payForce(cost); player.cds.throw = A.cd * (stance().cdMult || 1); trainAbility('throw');
   faceAbilityAim(A.range);   // line the throw up on the nearest target
   castGesture('throw', 0.45);
   const f = fwd(), pp = playerPos();
@@ -382,7 +384,7 @@ function caughtOnTheRun(sp, pp){
   sp.mesh.visible = false;
   if (sp.off){ shared.offProj = null; player.offAway = false; player.cds.throwOff *= C.cd; }
   else { shared.saberProj = null; throwLight().intensity = 0; stowHandSaber(false); player.cds.throw *= C.cd; }
-  sparks(m.clone(), stance().blade, 10, 8, { life: 0.25 });
+  sparks(m.clone(), forceCol(), 10, 8, { life: 0.25 });
   S.deflect(m.clone());
   G.hitstop = Math.max(G.hitstop, 0.05);
   player.momentum = { kind: 'catch', until: G.gt + 0.9 };
@@ -423,11 +425,11 @@ function flyThrown(sp, dt){
   if (!sp.off) throwLight().position.copy(sp.mesh.position);
   // the spinning blade smears into a disc of light: short-lived flat echoes laid down along its flight
   const lv = lookLevel(), way = sp.orbit ? V3(Math.cos(sp.orbit.a) * (sp.off ? -1 : 1), 0, -Math.sin(sp.orbit.a) * (sp.off ? -1 : 1)) : sp.returning ? V3(pp.x - sp.mesh.position.x, 0, pp.z - sp.mesh.position.z).normalize() : sp.dir;
-  grandWake(sp, dt, sp.mesh.position, way, stance().blade, lv);
+  grandWake(sp, dt, sp.mesh.position, way, forceCol(), lv);
   sp.echoT = (sp.echoT || 0) - dt;
   if (sp.echoT <= 0){
     sp.echoT = 0.03;
-    inkSprite({ pos: sp.mesh.position, normal: V3(0, 1, 0), shape: 'ring', inner: 0.12, color: stance().blade, size: [1.8, 1.8 + 0.7 * grandOf(lv)],
+    inkSprite({ pos: sp.mesh.position, normal: V3(0, 1, 0), shape: 'ring', inner: 0.12, color: forceCol(), size: [1.8, 1.8 + 0.7 * grandOf(lv)],
                 life: 0.09 + 0.07 * grandOf(lv), steps: 2, op: 0.55, coreW: 0.2, inkW: 0.1 });
   }
   if (sp.orbit) return;   // (its cuts are its own: flyRound)
@@ -456,18 +458,18 @@ export function forcePull(){
   // PULL-IN: thrown right on the back of a landed unarmed blow it costs less, and the next strike meets them (jedi/palm.js)
   const flow = flowReady();
   const cost = fcost(A.cost * ((st.costMult && st.costMult.pull) || 1) * (flow ? CFG.holster.flow.costMul : 1), 'pull');
-  if (!G.unlocked.pull || player.cds.pull > 0 || player.force < cost || G.mode !== 'play') return;
+  if (!G.unlocked.pull || player.cds.pull > 0 || !canPay(cost) || G.mode !== 'play') return;
   if (player.atkT > 0) cancelSwing();   // flow straight out of a saber swing into the pull
   if (flow) player.lastPalmHit = -9;
-  player.force -= cost; player.cds.pull = A.cd * (st.cdMult || 1); trainAbility('pull');
-  if (hooks.power) hooks.power('pull', st.blade, A.range * 0.5);
+  payForce(cost); player.cds.pull = A.cd * (st.cdMult || 1); trainAbility('pull');
+  if (hooks.power) hooks.power('pull', forceCol(), A.range * 0.5);
   faceAbilityAim(A.range);     // face the crowd you're about to yank
   castGesture('pull', 0.5);   // reach out, then haul it in
   const f = fwd(), pp = playerPos(), aim = heroAim();
   S.pull(); if (shared.cordAt) shared.cordAt('pull');   // (at somebody in the air: boss/magistrate-sky.js)
   const lv = lookLevel(), big = grandOf(lv);   // (data/force-grand.js)
   G.shake = Math.max(G.shake, 0.3 + 0.2 * big);
-  grandPull(pp, aim.dir, stance().blade, A.range, A.angle, lv);
+  grandPull(pp, aim.dir, forceCol(), A.range, A.angle, lv);
   const cosLim = Math.cos(A.angle);
   roomShove(pp, aim.dir, A.range, cosLim, -LOOSE.pull);
   let n = 0;
@@ -478,14 +480,14 @@ export function forcePull(){
     if (d < 2.5 || !inAim(e, aim, A.range, cosLim, 0.14)) continue;   // a foe up on a ledge or in the air: aim up at it
     TMP.normalize();
     const ep = e.group.position;
-    sparks(V3(ep.x, ep.y + 1.5, ep.z), stance().blade, 4, d * 2.4, { dir: TMP.clone().negate(), cone: 0.15, life: 0.3, grav: 0, stretch: 4 });   // yanked: streaks toward you
+    sparks(V3(ep.x, ep.y + 1.5, ep.z), forceCol(), 4, d * 2.4, { dir: TMP.clone().negate(), cone: 0.15, life: 0.3, grav: 0, stretch: 4 });   // yanked: streaks toward you
     // hauled in exactly as hard as a Push at this rank shoves it away, only never past you (pullKnock, pullRoom)
     damageEnemy(e, 0, TMP.clone().negate(), gapKnock(e, pullKnock(d, A)), false, false, { slide: pullRoom(d, A), power: 'pull' });
     n++;
   }
   // the Force reaching out and closing: ripple rings collapsing back into the reaching palm (both, holstered), which
   // flares as the pull lands in it
-  const ad = aim.dir.clone(), pcol = stance().blade;
+  const ad = aim.dir.clone(), pcol = forceCol();
   castFrom(castHands(), 0.04, pts => {
     const n = pts.length;
     for (const hand of pts){
@@ -507,21 +509,21 @@ export function forcePull(){
 export function forceRepulse(){
   const A = abil('repulse'), st = stance();
   const cost = fcost(A.cost * (st.powerCostMul || 1), 'repulse');    // DJEM SO casts cost more...
-  if (!G.unlocked.repulse || player.cds.repulse > 0 || player.force < cost || G.mode !== 'play') return;
+  if (!G.unlocked.repulse || player.cds.repulse > 0 || !canPay(cost) || G.mode !== 'play') return;
   const up = !!player.up.repulseUp;                        // the FINAL upgrade supercharges it
   const psc = st.powerScale || 1;                          // ...but erupt with BRUTE scale
   const radius = A.radius * (up ? 1.4 : 1) * psc, dmg = A.dmg * (up ? 1.9 : 1) * (player.up.dmg || 1) * forcePower(), knock = A.knock * (up ? 1.35 : 1) * psc * forcePower();
-  player.force -= cost; player.cds.repulse = A.cd * cdMul(st, 'repulse'); trainAbility('repulse');
+  payForce(cost); player.cds.repulse = A.cd * cdMul(st, 'repulse'); trainAbility('repulse');
   // he folds in round it and it goes off as he opens out: a beat to read it by, for him and for them
   const gather = castGesture('repulse', 0.62) * CASTS.kinds.repulse.hit, at0 = playerPos();
   for (let i = 0; i < 10; i++){ const a = i / 10 * Math.PI * 2, r = 2.6;   // the air drawn in to him first
-    sparks(V3(at0.x + Math.sin(a) * r, at0.y + 1.1, at0.z + Math.cos(a) * r), st.blade, 1, r / gather, { dir: V3(-Math.sin(a), 0, -Math.cos(a)), cone: 0.05, life: gather, grav: 0, stretch: 4, size: 0.35 }); }
+    sparks(V3(at0.x + Math.sin(a) * r, at0.y + 1.1, at0.z + Math.cos(a) * r), forceCol(), 1, r / gather, { dir: V3(-Math.sin(a), 0, -Math.cos(a)), cone: 0.05, life: gather, grav: 0, stretch: 4, size: 0.35 }); }
   grandGather(at0, lookLevel(), 3, gather);
   sfx(110, gather, 'sine', 0.07, 260);
   afterWind(gather, () => repulseBlast(radius, dmg, knock, up));
 }
 function repulseBlast(radius, dmg, knock, up){
-  const pp = playerPos(), col = stance().blade;
+  const pp = playerPos(), col = forceCol();
   if (hooks.power) hooks.power('repulse', col, radius);
   spawnPlayerRing(pp.clone(), radius, col);
   grandBlast(pp, col, radius, lookLevel(), up);   // (data/force-grand.js)
@@ -636,7 +638,7 @@ export function forceJudgement(){
   player.force -= cost;
   faceAbilityAim(A.range);   // aim the storm at the nearest foe
   player.cds.judge = A.cd * (stance().cdMult || 1); trainAbility('judge');
-  player.judgeT = A.time;
+  player.judgeKind = 'judge'; player.judgeT = A.time;
   player.judgeTick = 0;
   player.judgeTargets = [];
   ensureJudgeLines();
@@ -645,9 +647,10 @@ export function forceJudgement(){
 }
 export function updateJudgement(dt){
   if (player.judgeT <= 0) return;
-  const A = abil('judge');
+  const dark = player.judgeKind === 'lightning', A = abil(dark ? 'lightning' : 'judge');   // (a Sith's runs down the same channel: jedi/sith.js)
   player.judgeT -= dt;
   player.judgeTick -= dt;
+  if (dark){ holdLightning(dt, A); if (player.judgeT <= 0) return; }
   if (player.judgeTick > 0) return;
   player.judgeTick = A.tick;
   const pp = playerPos(), aim = heroAim();   // re-read every tick: sweep the storm up and down as well as across
@@ -660,7 +663,7 @@ export function updateJudgement(dt){
     found.push({ e, d });
   }
   found.sort((a,b) => a.d - b.d);
-  const up = !!player.up.judgeUp;                                  // the FINAL upgrade — STORM OF JUDGEMENT
+  const up = !!(dark ? player.up.lightningUp : player.up.judgeUp);                                  // the FINAL upgrade — STORM OF JUDGEMENT
   const dmg = A.dmg * (stance().powerDmg || 1) * (up ? 1.9 : 1) * forcePower();
   const maxT = A.targets + (up ? 3 : 0);
   const tpos = [];

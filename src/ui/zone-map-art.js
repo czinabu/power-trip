@@ -19,6 +19,12 @@ import { KHELDAR_KINDS } from '../world/zones/kheldar-kit.js';
 import { THANE_KINDS, bridgeLay, ropeLay, stairLay } from '../world/zones/thane-kit.js';
 import { DECKS } from '../data/zone-thane.js';
 import { TESSARIL_KINDS, faceLay, walkLay } from '../world/zones/tessaril-kit.js';
+import { VELL_KINDS } from '../world/zones/vell-kit.js';
+import { VORRAN_KINDS } from '../world/zones/vorran-kit.js';
+import { JAKKU_KINDS } from '../world/zones/jakku-kit.js';
+import { BELLS, BRIDGE, CORE, HER as STEAD, HOLD, RED, RIBS, ROPES as LINES, SHIFT, sandAt, wide, deep, midX } from '../data/zone-jakku.js';
+import { CUT, DECKS as HER_DECKS, CRANES, GANTRY, HER, HOUSE, LIFTS as LOADS, OLD, ROADS as YARD_ROADS, STAIRS as HER_STAIRS, TOWER, pickOf, taper } from '../data/zone-vorran.js';
+import { FLOORS as SEA_FLOORS, HARBOUR, LIGHT as SEA_LIGHT, MOORINGS, RAMPS as SEA_RAMPS, STACKS, TEETH, crownY, homeward } from '../data/zone-vell.js';
 import { EDGES as WELL_EDGES, RAMP as WELL_RAMP, liftLay, rampLay, sideAt } from '../data/zone-tessaril.js';
 import { rockIn } from '../data/zone-kesh.js';
 import { ZONE_WORLDS } from '../data/worlds.js';
@@ -30,7 +36,7 @@ export const MAP_ART = {
   skipOver: 2,     // a solid that starts this high (an awning, a dome's drum) is overhead, not a footprint
 };
 
-const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS, ...THANE_KINDS, ...TESSARIL_KINDS };
+const KINDS = { ...CITY_KINDS, ...WILD_KINDS, ...ORVANE_KINDS, ...KESH_KINDS, ...KHELDAR_KINDS, ...THANE_KINDS, ...TESSARIL_KINDS, ...VELL_KINDS, ...VORRAN_KINDS, ...JAKKU_KINDS };
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
 const mix = (a, b, t) => { const A = [a >> 16 & 255, a >> 8 & 255, a & 255], B = [b >> 16 & 255, b >> 8 & 255, b & 255];
   return (A.map((v, i) => Math.round(v + (B[i] - v) * t)).reduce((s, v) => (s << 8) | v, 0)) >>> 0; };
@@ -65,6 +71,30 @@ const MAP_GROUND = {
     for (const r of rampLay){ line(c, [r.foot, r.head], C.ink, WELL_RAMP.w * 2 + 1.6); c.lineCap = 'butt'; c.strokeStyle = '#8c98bc'; c.lineWidth = WELL_RAMP.w * 2 - 1; c.beginPath(); c.moveTo(...r.foot); c.lineTo(...r.head); c.stroke(); }
     c.setLineDash([2.4, 2.4]); for (const w of walkLay){ c.lineCap = 'butt'; c.strokeStyle = '#aab6da'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(...sideAt(w.s, WELL_EDGES[w.i] - 3, w.a)); c.lineTo(...sideAt(w.s, WELL_EDGES[w.i] - 3, w.b)); c.stroke(); } c.setLineDash([]);
     rect(c, -13, -13, 13, 13, deep[1], C.ink, 1.5); circle(c, 0, 0, 9, '#e8f2ff', C.ink, 2); for (const l of liftLay) circle(c, l.foot[0], l.foot[1], 1.8, '#9ae0ff', C.ink, 1);
+  },
+  // the storm sea of Vell: rows of water, the rocks, the ring, each place as its floors are cut, a small mark at every mooring
+  stormsea: (c, p, C) => {
+    rect(c, -490, -490, 490, 490, '#1c4650', null); c.globalAlpha = 0.5; for (let z = -480; z < 490; z += 17){ const l = []; for (let x = -486; x <= 486; x += 6) l.push([x, z + Math.sin(x * 0.03 + z) * 2.4 + Math.sin(x * 0.011) * 5]); c.setLineDash([26 + z % 7 * 3, 18]); line(c, l, '#2f6a70', 1.3); } c.setLineDash([]); c.globalAlpha = 1;
+    for (let z = 40; z < 340; z += 2) for (let x = 90; x < 390; x += 2){ const h = crownY(x + 1, z + 1); if (h > 0){ c.fillStyle = h < 14 ? C.ink : h > 30 ? C.top : C.rock; c.fillRect(x, z, 2.2, 2.2); } }
+    for (const [x, z, r] of [...TEETH, ...STACKS]) circle(c, x, z, r, C.rock, C.ink, 1.6); c.beginPath(); c.moveTo(-17, 18); c.lineTo(-17, -78); c.quadraticCurveTo(-14, -104, 0, -112); c.quadraticCurveTo(14, -104, 17, -78); c.lineTo(17, 18); c.closePath(); paint(c, '#59666c', C.ink, 2);
+    const hers = (f) => f.place !== 'gallows' || HARBOUR.at === 'anchor' ? f : HARBOUR.at === 'home' ? { ...f, x0: 240 - f.x1, z0: 124 - f.z1, x1: 240 - f.x0, z1: 124 - f.z0 } : null;   // (she may have gone home: game/vell-ship.js)
+    for (const f of [...SEA_FLOORS].sort((a, b) => a.y - b.y).map(hers)) if (f) rect(c, f.x0, f.z0, f.x1, f.z1, { stone: C.ground, wood: '#8a7258', hull: '#7b898d', deck: '#66747a', imp: '#a4adad', wreck: '#94563a', rock: '#a39c84' }[f.face], C.ink, 1.4); for (const r of SEA_RAMPS.map(hers)) if (r) rect(c, r.x0, r.z0, r.x1, r.z1, '#d8d2bc', C.ink, 0.8);
+    circle(c, SEA_LIGHT.x, SEA_LIGHT.z, SEA_LIGHT.r, '#e8e4d4', C.ink, 2); for (const m of MOORINGS) circle(c, m.x, m.z, 2, '#ffdf9c', C.ink, 1);
+  },
+  // Vorran: the ship from above, floor under floor at her open end, the gantries across her, the way each crane goes round, a mark where you step on
+  shipyard: (c, p, C) => {
+    for (const [l, w] of YARD_ROADS) line(c, l, C.road, w * 2); rect(c, OLD.x - OLD.hx, OLD.z - OLD.hz, OLD.x + OLD.hx, OLD.z + OLD.hz, '#8a7a6c', C.ink, 1.8); rect(c, TOWER.x0, TOWER.z0, TOWER.x1, TOWER.z1, '#a07c50', C.ink, 1.2);
+    const tone = { a: '#8c9498', b: '#a4acb0', c: '#b8bec0', t: '#ccd0d0' }; const north = HER.at === 'whole' ? -190 : CUT; for (const d of HER_DECKS){ const l = []; for (let z = d.z1; z > Math.max(d.z0, north); z -= 4) l.push([d.w * taper(z), z]); c.beginPath(); l.forEach(([x, z], i) => c[i ? 'lineTo' : 'moveTo'](x, z)); l.reverse().forEach(([x, z]) => c.lineTo(-x, z)); c.closePath(); paint(c, tone[d.id], C.ink, 1.6); }
+    for (const s of HER_STAIRS.slice(0, north < CUT ? 4 : 3)) rect(c, s.x - s.w, Math.min(s.za, s.zb), s.x + s.w, Math.max(s.za, s.zb), '#e8dcb8', C.ink, 0.8); if (north < CUT) rect(c, -HOUSE.x, HOUSE.z0, HOUSE.x, HOUSE.z1, '#7c868c', C.ink, 1.8); c.globalAlpha = 0.75; for (const z of GANTRY.at) line(c, [[-GANTRY.x, z], [GANTRY.x, z]], '#44525e', 1.6); c.globalAlpha = 1;
+    for (const k of CRANES){ c.setLineDash([3, 3]); c.strokeStyle = '#b87418'; c.lineWidth = 1.1; c.beginPath(); for (let i = 0; i <= 24; i++){ const a = k.a0 + (k.a1 - k.a0) * i / 24; c[i ? 'lineTo' : 'moveTo'](k.x + Math.sin(a) * k.r, k.z + Math.cos(a) * k.r); } c.stroke(); c.setLineDash([]); circle(c, k.x, k.z, 3, '#d89a34', C.ink, 1.6); } for (const k of LOADS) if (north < CUT || k.z !== -49) circle(c, ...pickOf(k), 2.6, '#ffdf9c', C.ink, 1.2);
+  },
+  // Jakku: the dunes as they lie now, light on the side the wind comes from, and the wrecks: the cruiser from above with her shadow, the hold, the core, the ribs, the red one when it is there
+  graves: (c, p, C) => {
+    for (let z = -358; z < 360; z += 4) for (let x = -358; x < 360; x += 4){ const h = sandAt(x, z), d = sandAt(x + 3, z) - sandAt(x - 3, z); if (h < 0.4) continue; c.globalAlpha = Math.min(0.5, h * 0.05 + 0.08); c.fillStyle = d > 0.1 ? '#fff0cc' : d < -0.5 ? '#94603c' : '#d8a874'; c.fillRect(x - 2, z - 2, 4.3, 4.3); } c.globalAlpha = 0.28; c.fillStyle = '#4c3a64'; c.beginPath(); c.moveTo(-18, STEAD.z); c.lineTo(18, STEAD.z); c.lineTo(-24, STEAD.z - 108); c.lineTo(-140, STEAD.z - 108); c.closePath(); c.fill(); c.globalAlpha = 1;
+    const cx = midX(STEAD.top), w = wide(STEAD.top), d = deep(STEAD.top); c.beginPath(); [[-w, -d], [w, -d], [w + 16, 0], [w, d], [-w, d], [-w - 16, 0]].forEach(([x, z], i) => c[i ? 'lineTo' : 'moveTo'](cx + x, STEAD.z + z)); c.closePath(); paint(c, '#c2beb0', C.ink, 2); rect(c, midX(BRIDGE.y) - BRIDGE.room[0], STEAD.z + 19, midX(BRIDGE.y) + BRIDGE.room[0], STEAD.z + BRIDGE.room[2], '#a89c94', C.ink, 1.4); for (const [u, v, r] of BELLS) circle(c, cx + u, STEAD.z + v, r, '#5a5654', C.ink, 1.4);
+    rect(c, HOLD.x - HOLD.hx, HOLD.z - HOLD.hz, HOLD.x + HOLD.hx, HOLD.z + HOLD.hz, '#b0aca0', C.ink, 2); circle(c, CORE.x, CORE.z, CORE.r, '#a8a498', C.ink, 2); circle(c, CORE.x, CORE.z, CORE.hall, '#5c5654', null); circle(c, CORE.x, CORE.z, 6, '#ffe0a0', null);
+    line(c, [[RIBS.x, RIBS.z0], [RIBS.x, RIBS.z1]], C.ink, 5); for (let i = 0; i < RIBS.n; i++){ const z = RIBS.z0 + 4 + i * (RIBS.z1 - RIBS.z0 - 8) / (RIBS.n - 1); line(c, [[RIBS.x - RIBS.w, z], [RIBS.x + RIBS.w, z]], '#7c7e80', 2); }
+    if (SHIFT.k > 0.5) rect(c, RED.x - RED.hx, RED.z - RED.hz, RED.x + RED.hx, RED.z + RED.hz, '#a8362c', C.ink, 1.6); for (const r of LINES) if (r.let) circle(c, ...r.foot, 2, '#ffdf9c', C.ink, 1);
   },
   fountain: (c, p, C) => { circle(c, p.x, p.z, p.r * 0.7, C.water, null); },
 };
@@ -116,7 +146,7 @@ const cache = new Map();
 /* the art for zone Z from its plan ({ pieces }): { canvas, ppm, x0, z0, size } (x0 / z0: the world spot at the canvas's
    top-left corner, in metres). opts.districts: draw their borders (the full map) */
 export function zoneMapArt(Z, plan, opts = {}){
-  const key = Z.level.layout + (opts.districts ? ':d' : '');
+  const key = Z.level.layout + (opts.districts ? ':d' : '') + (Z.level.layout === 'zoVell' ? HARBOUR.at : Z.level.layout === 'zoVorran' ? HER.at : Z.level.layout === 'zoJakku' ? 'l' + (SHIFT.k > 0.5 ? 1 : 0) : '');
   if (cache.has(key)) return cache.get(key);
   const { margin } = MAP_ART, half = Z.size / 2 + margin, size = half * 2, ppm = Math.min(MAP_ART.ppm, MAP_ART.most / size);
   const cv = document.createElement('canvas');
@@ -130,10 +160,11 @@ export function zoneMapArt(Z, plan, opts = {}){
   for (const [l, w] of (plan && plan.roads) || []) line(c, l, C.road, w * 2);   // (open country's paths; a city's streets are the ground itself)
   for (const p of [...pieces, ...((plan && plan.marks) || [])]) if (MAP_GROUND[p.t]) MAP_GROUND[p.t](c, p, C);
   // every footprint, lowest first, so a tower stands over the step at its foot
-  const foot = (pieces.length && plan.marks && plan.marks.some(m => m.t === 'canyons') ? [] : (plan && plan.set) || []).filter(isFootprint);   // (what the zone put down whole: world/zone-stream.js SETS)
+  const foot = (pieces.length && plan.marks && plan.marks.some(m => m.t === 'canyons') ? [] : (plan && plan.set) || []).filter(s => isFootprint(s) && !(s.buried && SHIFT.k <= 0.5));   // (what the zone put down whole: world/zone-stream.js SETS)
   for (const p of pieces){
-    const K = KINDS[p.t]; if (!K || p.t === 'waystone' || p.t === 'mesa' || p.t === 'hill') continue;   // (the waystones are marks, drawn live)
+    const K = KINDS[p.t]; if (!K || p.t === 'waystone' || p.t === 'mesa' || p.t === 'hill' || p.deck) continue;   // (the waystones are marks, drawn live)
     const out = []; K.solids(p, out);
+    if (p.own && p.own === true && HARBOUR.at !== 'anchor'){ if (HARBOUR.at === 'sea') continue; for (const s of out) [s.x, s.z] = homeward(s.x, s.z); }   // (on something that has moved: game/vell-ship.js)
     for (const s of out) if (isFootprint(s)) foot.push(s);
   }
   inkFootprints(c, foot, C, ppm);

@@ -107,6 +107,25 @@
 // `music` (optional) picks the score's cue for it (audio/music.js CUES: defend, infiltrate, duel, chase, battle…);
 // by default each kind plays its own (hold: defend, sabotage: infiltrate, duel: duel).
 
+import { wearSix } from './six-missions.js';
+import { QUIET_MISSION } from './quiet-ship.js';
+import { OTHER_MISSION } from './other-door.js';
+import { ASH_MISSION } from './ash-road.js';
+import { SEVEN_MISSION } from './seven.js';
+import { CLERK_MISSION } from './wardens-clerk.js';
+import { TOVE_MISSION } from './tove.js';
+import { KEEPER_MISSION } from './keeper.js';
+import { VNIGHT_MISSION } from './vaels-night.js';
+import { STAYS_MISSION } from './whoever-stays.js';
+import { SHIPS_MISSION } from './black-ships.js';
+import { NIGHTS_MISSION } from './twenty-seven.js';
+import { ROAD_MISSION } from './middle-road.js';
+import { CHAIR_MISSION } from './empty-chair.js';
+import { LAST_MISSIONS } from './last-lamp.js';
+import { THIRTY_MISSION } from './thirtieth-night.js';
+import { COUNT_MISSION } from './empires-count.js';
+import { HOUSE_MISSION } from './quiet-house.js';
+import { LAMP_MISSION } from './the-lamp.js';   // the Sith story's prologue
 import { REFUGE_SPOTS } from '../world/arenas/refuge.js';
 import { PURSUIT_SPOTS } from '../world/arenas/pursuit.js';
 import { COVERT_SPOTS } from '../world/arenas/covert.js';
@@ -135,8 +154,8 @@ import { LAST_FERRY } from './last-ferry.js';
 import { RIDE_MISSIONS } from './missions-ride.js';
 import { jediMissions } from './missions-jedi.js';
 
-export const MISSION_VOICE = { jedi: 'MASTER VAEL', mando: 'THE ARMORER', trooper: 'THE CAPTAIN' };
-export const MISSION_COLOR = { jedi: 0x5ad2ff, mando: 0xffa040, trooper: 0x4aa8ff };
+export const MISSION_VOICE = { jedi: 'MASTER VAEL', mando: 'THE ARMORER', trooper: 'THE CAPTAIN', six: 'DARTH VEXIS' };
+export const MISSION_COLOR = { six: 0xff4a4a, jedi: 0x5ad2ff, mando: 0xffa040, trooper: 0x4aa8ff };
 // the same words (or value) for every hero: a mission with one story whoever plays it
 const sexton = (say) => ({ who: 'COMMANDER SEXTON', say });   // (the Jedi's clones, on an open channel: the broadcast)
 const all = (v) => ({ jedi: v, mando: v, trooper: v });
@@ -1977,5 +1996,18 @@ Object.assign(MISSIONS, RIDE_MISSIONS);
     done: { ...S.done, mando: 'The convoy is burning on the road, at the citadel\'s own gate. The Magistrate is behind it, and so is Rook. This is the Way.' } };
 }
 
+// CROSSED OUT, the story from the Sith side (data/the-lamp.js)
+MISSIONS[LAMP_MISSION.id] = LAMP_MISSION;
+MISSIONS[QUIET_MISSION.id] = QUIET_MISSION;
+MISSIONS[OTHER_MISSION.id] = OTHER_MISSION;
+MISSIONS[ASH_MISSION.id] = ASH_MISSION;
+MISSIONS[SEVEN_MISSION.id] = SEVEN_MISSION;
+MISSIONS[CLERK_MISSION.id] = CLERK_MISSION;
+MISSIONS[TOVE_MISSION.id] = TOVE_MISSION;
+MISSIONS[HOUSE_MISSION.id] = HOUSE_MISSION; MISSIONS[KEEPER_MISSION.id] = KEEPER_MISSION; MISSIONS[COUNT_MISSION.id] = COUNT_MISSION; MISSIONS[VNIGHT_MISSION.id] = VNIGHT_MISSION; MISSIONS[THIRTY_MISSION.id] = THIRTY_MISSION; MISSIONS[STAYS_MISSION.id] = STAYS_MISSION; MISSIONS[SHIPS_MISSION.id] = SHIPS_MISSION; MISSIONS[NIGHTS_MISSION.id] = NIGHTS_MISSION; MISSIONS[ROAD_MISSION.id] = ROAD_MISSION; MISSIONS[CHAIR_MISSION.id] = CHAIR_MISSION; for (const m of LAST_MISSIONS) MISSIONS[m.id] = m;
+
 // THE JEDI'S STORY, where it plays a mission its own way (data/missions-jedi.js)
 Object.assign(MISSIONS, jediMissions(MISSIONS));
+
+// SIX'S WORDS in the missions that are theirs too (data/six-missions.js)
+wearSix(MISSIONS);

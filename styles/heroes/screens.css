@@ -4,7 +4,7 @@
    look of the hero being played. The title screen (#overlay.st-menu) keeps the house look for now (a later phase).
    ============================================================ */
 #overlay.st-pause{background:radial-gradient(ellipse 80% 70% at 30% 45%,rgba(8,10,16,.78),rgba(2,3,6,.93))}
-[data-hero="jedi"] #overlay.st-pause{background:radial-gradient(ellipse 80% 70% at 30% 45%,rgba(12,16,44,.8),rgba(3,4,14,.94))}
+[data-hero="jedi"] #overlay.st-pause{background:radial-gradient(ellipse 80% 70% at 30% 45%,rgba(var(--hx-night,12,16,44),.8),rgba(var(--hx-void,3,4,14),.94))}
 [data-hero="mando"] #overlay.st-pause{background:radial-gradient(ellipse 80% 70% at 30% 45%,rgba(26,23,20,.82),rgba(6,5,4,.94))}
 
 /* the screen's word (PAUSED, the context line, the section labels) */
@@ -28,7 +28,7 @@
 #overlay.st-pause :is(#skipBtn,#lessonsBtn){color:var(--hx-accent-hi);background:var(--hx-paper-2)}
 #overlay.st-pause .ov-inner,#overlay.st-pause .ov-actions .btn{animation:hxcard .26s steps(4) both}
 
-[data-hero="jedi"] #overlay:is(.st-pause,.st-dead,.st-victory) .ov-actions .btn{font-family:'Cinzel',Georgia,serif;font-weight:700;letter-spacing:.06em;font-size:12.5px}
+[data-hero="jedi"] #overlay:is(.st-pause,.st-dead,.st-victory) .ov-actions .btn{font-family:var(--hx-face,'Cinzel',Georgia,serif);font-weight:700;letter-spacing:.06em;font-size:12.5px}
 [data-hero="jedi"] #overlay:is(.st-pause,.st-dead,.st-victory) .ov-actions .btn.primary{font-size:16px;letter-spacing:.16em;box-shadow:0 0 0 2px var(--hx-ink),0 0 0 4px var(--hx-accent-hi),0 0 0 6px var(--hx-ink)}
 [data-hero="mando"] #overlay:is(.st-pause,.st-dead,.st-victory) .ov-actions .btn{background:var(--hx-plate);clip-path:var(--hx-chamfer);box-shadow:inset 0 0 0 1px var(--hx-line);font-size:14px;letter-spacing:.04em}
 [data-hero="mando"] #overlay:is(.st-pause,.st-dead,.st-victory) .ov-actions .btn:hover{box-shadow:inset 0 -3px 0 var(--hx-accent),inset 0 0 0 1px var(--hx-line)}

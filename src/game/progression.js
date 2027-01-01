@@ -5,10 +5,10 @@ import { S } from '../audio/sfx.js';
 import { V3, clamp } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { floater } from '../fx/floaters.js';
-import { G, player, isGunner, isTrooper } from '../state.js';
+import { G, player, isGunner, isTrooper, asSix } from '../state.js';
 import { playerPos, maxHp } from '../player/helpers.js';
 import { TIER_REQ, TIER_NAME, SKILLS, TIER_NAME_MANDO, MANDO_SKILLS, TIER_CHAPTER } from '../data/skills.js';
-import { MANDO_STORE, JEDI_STORE } from '../data/store.js';
+import { MANDO_STORE, JEDI_STORE, SIX_STORE } from '../data/store.js';
 import { forceReady } from '../data/force-level.js';
 import { TROOPER_STORE, TROOPER_SKILLS } from '../data/trooper-progression.js';
 import { zoneReached, loneMission, grantNode } from './zone-gate.js';
@@ -93,7 +93,7 @@ export function applyCellTier(){
 
 // helper: does a fork sibling already own the slot? (buying one weapon locks the other)
 function forkTaken(node, set){ return !!node.fork && set.some(n => n !== node && n.fork === node.fork && n.owned()); }
-export function storeSet(){ return isTrooper() ? TROOPER_STORE : isGunner() ? MANDO_STORE : JEDI_STORE; }
+export function storeSet(){ return isTrooper() ? TROOPER_STORE : isGunner() ? MANDO_STORE : asSix() ? SIX_STORE : JEDI_STORE; }
 // the story campaign opens a node at its `chapter`'s close (data/store.js); everywhere else at its own `stage`
 // (cumulative waves) if set, else by its tier's stage, so each fork lands at a precise wave.
 export function storeStageOpen(n){

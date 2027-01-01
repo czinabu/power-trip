@@ -313,3 +313,6 @@ export function sideQuest(id){
   cache.set(id, def);
   return def;
 }
+
+/* the level built on one of the plans in RECUTS: a call for aid's, or a story mission's own (Six's chapters: a `cut` on their level) */
+export const cutLevel = slug => (sideQuest(SIDE_PREFIX + slug) || Object.values(MISSIONS).find(m => m.level && m.level.cut === slug)).level;

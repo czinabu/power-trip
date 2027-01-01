@@ -28,7 +28,7 @@ const HANG = 0, SNAP = 1, LIFT = 2, UP = 3, LOOSE = 4, BROKEN = 5;   // over the
 const TOP = 9.5, LOW = 0.8, HELD = 3.5, STOP = 3.7, WARN = 1.25, FALL = 0.32, TREMBLE = 0.6;   // heights of it (m) · how far off the children stop · seconds
 
 // the crane's arm: four long rails laced together, a trolley and its hook, the ends still hot where it tore free
-function craneMesh(long){
+export function craneMesh(long){
   const g = new THREE.Group(), L = [], box = (w, h, d, x, y, z, rz = 0, ry = 0) => { const b = new THREE.BoxGeometry(w, h, d); if (rz) b.rotateZ(rz); if (ry) b.rotateY(ry); b.translate(x, y, z); L.push(b); };
   for (const y of [-0.55, 0.55]) for (const z of [-0.5, 0.5]) box(long, 0.17, 0.17, 0, y, z);
   const n = Math.round(long / 1.4), st = long / n;

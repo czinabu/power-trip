@@ -349,18 +349,25 @@ export const TRAINING_WORLDS = {
 /* STORY MISSIONS — the mission arenas (data/missions.js) keep one look whatever WORLD is picked */
 import { recutOf } from './recuts.js';   // the calls for aid's own plans
 import { RUN_WORLDS } from './worlds-run.js';   // the speeder chase's road
+import { FARM_WORLDS } from './worlds-farm.js';   // the empty farmhouse of Six's prologue
 import { PATHS, HALF, smooth } from './zone-tython.js';   // (the hidden valley's paths, worn into its ground)
 import { ORVANE_TOWN } from './lands.js';   // the country past the edge
 import { grow } from './scale.js';
 import { orvaneFlats } from './worlds-orvane.js';
+import { academyWorlds, wickWorld } from './worlds-academy.js';
 import { keshCanyons } from './worlds-kesh.js';
 import { kheldarNight } from './worlds-kheldar.js';
 import { thaneForest } from './worlds-thane.js';
 import { tessarilWell } from './worlds-tessaril.js';
+import { vellSea } from './worlds-vell.js';
+import { remainderHall } from './worlds-remainder.js';
+import { vorranYard } from './worlds-vorran.js';
+import { jakkuGraves } from './worlds-jakku.js';
 import { FLATS_WORLDS } from './worlds-flats.js';   // the salt flats of Orvane: the Mandalorian's prologue
 export const MISSION_WORLDS = {
   ...FLATS_WORLDS,
   ...RUN_WORLDS,
+  ...FARM_WORLDS,
   refuge: {   // the hidden refuge: an alpine meadow under snow peaks at dusk, the transport's lights on the pad
     sky: { painted: true, top: 0x3c4a94, mid: 0xb088b0, horizon: 0xffc08c, below: 0x9a7c8c, bands: 16, stars: 50,
       sun: { el: 0.12, color: 0xffecc0, halo: 0xff9a78, size: 26 },
@@ -1698,7 +1705,7 @@ export function themeFor(L){
   // a call for aid's own plan of the place (data/recuts.js): the same world, its paths laid where this plan has them
   const key = L.cut + ' ' + L.layout;
   if (!cutThemes.has(key)){
-    const C = recutOf(L), W = T.warfront, t = { ...T, ground: { ...T.ground, streets: [], plaza: undefined, way: undefined, ...C.ground } };
+    const C = recutOf(L), W = T.warfront, t = { ...T, ...C.look, pal: { ...T.pal, ...(C.look || {}).pal }, ground: { ...T.ground, streets: [], plaza: undefined, way: undefined, ...C.ground } };
     if (W && W.troops && !C.troops) t.warfront = { ...W, troops: undefined };   // (the soldier lines past the edge stand where the big map's edge is)
     cutThemes.set(key, t);
   }
@@ -1710,6 +1717,7 @@ function placeTheme(L){
   if (SHIP_WORLDS[L.layout]) return SHIP_WORLDS[L.layout];
   if (HUB_WORLDS[L.layout]) return HUB_WORLDS[L.layout];
   if (COVERT_WORLDS[L.layout]) return COVERT_WORLDS[L.layout];
+  if (ACADEMY_WORLDS[L.layout]) return ACADEMY_WORLDS[L.layout];
   if (TRAINING_WORLDS[L.layout]) return TRAINING_WORLDS[L.layout];
   if (MISSION_WORLDS[L.layout]) return MISSION_WORLDS[L.layout];
   if (BATTLE_WORLDS[L.layout]) return BATTLE_WORLDS[L.layout];
@@ -1726,10 +1734,17 @@ function placeTheme(L){
     ground: { ...H.ground, streets: [[[0, 0.95], [0, 0.4], [0, 0], [0, -0.4], [0, -0.8], 4]] },
     pal: { ...I.pal, ...H.pal }, surf: H.surf, backdrop: [], ambient: { kind: 'snow', color: 0xd4e4ff, count: 60, size: 0.14, opacity: 0.5 } };
 }
+// THE ACADEMY ON MUSTAFAR, the Sith's home, and the Wick on its pad (data/worlds-academy.js)
+const ACADEMY_WORLDS = academyWorlds(WORLD_DIRECTIONS.worlds.foundry, recutOf({ cut: 'seven' }).look, recutOf({ cut: 'ash-road' }).look);
+SHIP_WORLDS.shSith = wickWorld(SH, SH_LIGHT, SH_GROUND);
 ZONE_WORLDS.zoOrvane = orvaneFlats(MISSION_WORLDS.outpost, MISSION_WORLDS.saltflats);   // (the open flats: the town's own afternoon, over all of it)
 ZONE_WORLDS.zoKesh = keshCanyons(MISSION_WORLDS.canyon, MISSION_WORLDS.outpost);   // (the trooper's canyon at dusk, all of it)
 ZONE_WORLDS.zoKheldar = kheldarNight(MISSION_WORLDS.pursuit, MISSION_WORLDS.outpost);   // (the port at two in the morning, all of it)
 ZONE_WORLDS.zoThane = thaneForest(MISSION_WORLDS.holdfast, MISSION_WORLDS.outpost);   // (the holdfast's cedars, all the way up)
 ZONE_WORLDS.zoTessaril = tessarilWell(MISSION_WORLDS.pens, MISSION_WORLDS.outpost);   // (the prison moon, all of it)
+ZONE_WORLDS.zoRemainder = remainderHall(MISSION_WORLDS.destroyer);   // (Auditor Marrow's own ship: green enamel, brass, and a glass roof)
+ZONE_WORLDS.zoVorran = vorranYard(MISSION_WORLDS.shipyard, MISSION_WORLDS.outpost);   // (the yard of the ARC trooper's story, at the end of the day)
+ZONE_WORLDS.zoJakku = jakkuGraves(BATTLE_WORLDS.graveyard, MISSION_WORLDS.outpost);   // (the starship graveyard of the stories, all of it)
+ZONE_WORLDS.zoVell = vellSea(MISSION_WORLDS.barge, MISSION_WORLDS.outpost);   // (the storm sea round the prison barge, by day)
 // how big each world is: the land past its edge, in metres (data/scale.js)
-for (const W of [WORLD_DIRECTIONS.worlds, TRAINING_WORLDS, MISSION_WORLDS, BATTLE_WORLDS, HUB_WORLDS, COVERT_WORLDS, ZONE_WORLDS]) grow(W);
+for (const W of [WORLD_DIRECTIONS.worlds, TRAINING_WORLDS, MISSION_WORLDS, BATTLE_WORLDS, HUB_WORLDS, COVERT_WORLDS, ACADEMY_WORLDS, ZONE_WORLDS]) grow(W);

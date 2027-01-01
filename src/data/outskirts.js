@@ -17,9 +17,14 @@ export const OUTSKIRTS_STYLE = {
   tyHall: 'none', tyCouncil: 'none', tyTraining: 'none', tyArchive: 'none', tyTrophy: 'none', tyForge: 'none',
   kmDeck: 'none', kmWar: 'none', kmRange: 'none', kmHalls: 'none', kmArmory: 'none',
   mfForge: 'none', mfClan: 'none', mfPit: 'none', mfVault: 'none', mfHangar: 'none',
+  acHall: 'none', acFloor: 'none', acLong: 'none', acStudy: 'none', acGate: 'none',
   jungle: 'forest', holdfast: 'forest',
   zoKesh: 'none',     // the canyons' rock runs on past the edge by itself (world/zones/kesh-walls.js)
   zoTessaril: 'none',  // a rock in the sea: nothing past the edge but water (world/zones/tessaril-sets.js)
+  zoRemainder: 'none',   // the dark, through a glass roof (world/zones/remainder-sets.js)
+  zoVorran: 'none',    // the sea all round, and the ships standing in it (world/zones/vorran-sets.js)
+  zoJakku: 'none',     // the desert goes on by itself: dunes, buttes and more dead ships (data/worlds-jakku.js backdrop)
+  zoVell: 'none',      // open water to the horizon (world/zones/vell-sea.js)
   zoThane: 'none',  // the high forest goes on past the edge by itself (world/zones/thane-sets.js)
   zoKheldar: 'none',  // the port by night: its towers run on past the edge by themselves (world/zones/kheldar-sets.js)
   zoOrvane: 'none',   // the open flats bring their own land (data/worlds-orvane.js)
@@ -28,6 +33,7 @@ export const OUTSKIRTS_STYLE = {
   zoRuins: 'rocks',   // the gate ruins: a basin of black rock, the dead city's edges lost in it
   relay: 'rocks',   // a spire on a bare black headland over the sea
   pens: 'rocks',    // the Inquisitors' prison moon: black wet rock, nobody lives out there
+  farmhouse: 'none',   // (its own fields, and night past them)
   sallow: 'none',   // a ferry landing on the mudflats: water and mud to the horizon
   marrowmere: 'none',   // a mere on one side, its own far bank over it, and terraces on the other
   longwater: 'none',   // a lake on one side and open grass on the other

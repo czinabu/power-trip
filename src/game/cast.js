@@ -15,7 +15,8 @@ import { scene, camera } from '../engine/renderer.js';
 import { CAST } from '../data/cast.js';
 // the cast's own base look: a field-worn Mando in the Hunter helmet (the player's starting basics differ: data/customize.js)
 const CAST_BASE = { jedi: { wear: 'field' }, mando: { helmet: 'tvisor', wear: 'field' }, trooper: { wear: 'field', legion: 'blue' } };
-import { buildHeroModel } from '../player/model/index.js';
+import { modelSlowly } from '../player/model/index.js';
+import { through } from '../engine/slowly.js';
 import { MIRROR } from '../player/model/rig.js';
 import { stepCloth, settleCloth } from '../player/model/cloth.js';
 import { blink, express, gripHands } from '../player/model/life.js';
@@ -30,6 +31,7 @@ import { groundAt } from '../world/collision.js';
 import { allies } from '../allies/squad.js';
 import { inKit } from '../allies/kit.js';
 import { meetAlly } from './codex.js';
+import { wearMask } from './cast-mask.js';
 import { HOLO, holoMaterial } from '../fx/holo.js';
 
 export const castOf = (name) => CAST[name] || null;
@@ -82,12 +84,14 @@ export function drawBlade(target, out){
   else { target.rig.sockets.belt.add(hilt); hilt.position.set(0, -0.04, 0); hilt.rotation.set(0.25, 0, 0.18); }
   hilt.visible = true; if (B) B.blade.visible = B.glow.visible = out;
 }
-export function heroFigure(def, own = {}){   // (also the temple's people: world/arenas/tython-folk.js · own: fields the model reads as it is built, game/foe-figure.js)
+// (heroSlowly, castSlowly: the same as generators that stop between their pieces, for somebody you walk up to: game/soon.js)
+export const heroFigure = (def, own) => through(heroSlowly(def, own));
+export function* heroSlowly(def, own = {}){   // (also the temple's people: world/arenas/tython-folk.js · own: fields the model reads as it is built, game/foe-figure.js)
   const target = { group: new THREE.Group(), ...own };
   // (bare: a Mandalorian with the helmet off, the face and hair from look.jedi: a foundling. player/model/index.js)
   const mando = def.as === 'mando', bare = mando && def.bare, clone = def.as === 'trooper', robed = !mando && !clone;   // (clone: one in the trooper hero's own armour, a commando's or an ARC's)
   const look = mergeLook(mergeLook(lookOf(CAST_BASE), def.look), bare ? { jedi: { headOnly: true }, mando: { bareHead: true } } : {});
-  target.group.add(buildHeroModel(target, look, bare ? ['jedi', 'mando'] : def.as));
+  target.group.add(yield* modelSlowly(target, look, bare ? ['jedi', 'mando'] : def.as));
   for (const m of target.mandoParts) m.visible = mando;
   for (const m of target.trooperParts || []) m.visible = clone;
   for (const m of target.headBare) m.visible = robed || !!bare;
@@ -100,6 +104,7 @@ export function heroFigure(def, own = {}){   // (also the temple's people: world
     if (def.saber) drawBlade(target, false);
     else hilt.visible = false;
   }
+  if (def.mask) wearMask(target, def.mask);
   stripLights(target.group);
   target.group.rotation.order = 'YXZ'; target.group.userData.person = true;   // (tests: who is a person)
   return target;
@@ -118,10 +123,11 @@ export function castPreview(name){
   return buildEnemyMesh({ ...inKit(def.t), scale: def.scale || 1 }, { variant: def.variant ?? 0, wear: 0.15, look: def.look });
 }
 // the figure by itself, put nowhere yet and nobody met (also the people at home: world/arenas/tython-folk.js)
-export function castFigure(name, def, opts = {}){
+export const castFigure = (name, def, opts) => through(castSlowly(name, def, opts));
+export function* castSlowly(name, def, opts = {}){
   let F;
   if (def.kind === 'hero'){
-    const target = heroFigure(opts.look ? { ...def, look: opts.look } : def);   // (look: the apprentice as you dressed them, game/tavi-home.js)
+    const target = yield* heroSlowly(opts.look ? { ...def, look: opts.look } : def);   // (look: the apprentice as you dressed them, game/tavi-home.js)
     F = { name, g: target.group, target, kind: 'hero', own: true, scale: def.scale || 1, walk: null, talk: false, look: null, t: Math.random() * 10, gest: 0, turn: 0,
       sort: def.as, helmet: helmeted(def), child: (def.scale || 1) < 0.8, film: !!opts.scene };
     target.group.scale.setScalar(F.scale);

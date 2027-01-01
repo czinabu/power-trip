@@ -14,12 +14,12 @@ import { RANKS, RANK_ORDER } from '../data/foe-forms.js';
 import { formName } from '../enemies/foeform.js';
 import { renderer } from '../engine/renderer.js';
 import { showBanner } from './banners.js';
-import { G, shared, isGunner, heroKey } from '../state.js';
+import { G, shared, isGunner, heroKey, asSix } from '../state.js';
 import { SANDBOX_FOES, SANDBOX_COUNTS, SANDBOX_KIT, SANDBOX_MAPS } from '../data/sandbox.js';
 import { addSquadmate, dismissSquadmate, squadSize } from '../allies/squad.js';
 import { SQUAD } from '../data/allies.js';
 import { readoutOn, setReadoutOn, restartReadout } from '../game/readout.js';
-import { SB, mapLabel, sandboxSpawn, sandboxClear, sandboxHeal, setSandboxDummy, setSandboxKit, sandboxKitAll, kitAvailable, setSandboxMap, setSandboxSide, cycleSandboxSlot, sandboxFront } from '../game/sandbox.js';
+import { SB, mapLabel, sandboxSpawn, sandboxClear, sandboxHeal, setSandboxDummy, setSandboxKit, sandboxKitAll, kitSide, setKitSide, kitAvailable, setSandboxMap, setSandboxSide, cycleSandboxSlot, sandboxFront } from '../game/sandbox.js';
 import { FORMS, LOADOUT_SLOTS } from '../data/forms.js';
 import { foeOffered, mapOffered, kitOffered, sideOffered, sandboxIsFull, sandboxProgress } from '../game/sandbox-unlocks.js';
 import { battleArmed, replayBattle, savedSetups, saveSetup, loadSetup, BS } from '../game/battlesim.js';
@@ -119,11 +119,13 @@ function render(){
     const id = G.loadout[i], f = id && FORMS[id];
     return `<div class="sb-chip${f ? ' on' : ''}" data-slot="${i}">${f ? (f.no ? 'FORM ' + f.no + ' · ' : '') + f.name : 'EMPTY'}<span class="k">${i + 1}</span></div>`;
   }).join('');
+  $('sbsidepick').style.display = jedi && !asSix() && (SANDBOX_KIT.jedi || []).some(r => r.sith && kitOffered(r)) ? '' : 'none';
+  for (const s of $('sbpside').children) s.classList.toggle('on', s.dataset.pside === kitSide());
   $('sbkit').innerHTML = (heroKey(SANDBOX_KIT) || []).map(r => {
     if (!kitOffered(r)) return `<div class="sb-chip locked" title="${LATER}">${HIDDEN}<span class="k">LATER</span></div>`;   // a power not earned yet keeps its name
     const nm = typeof r.nm === 'function' ? r.nm() : r.nm;
     const can = kitAvailable(r);
-    return `<div class="sb-chip${r.has() ? ' on' : ''}${can ? '' : ' off-needs'}" data-kit="${r.id}" title="${can ? '' : 'Needs ' + r.needs}">${nm}<span class="k">${r.key}</span></div>`;
+    return `<div class="sb-chip${r.has() ? ' on' : ''}${can ? '' : ' off-needs'}" data-kit="${r.id}" title="${can ? r.ds || '' : 'Needs ' + r.needs}">${nm}<span class="k">${r.key}</span></div>`;
   }).join('');
 }
 
@@ -144,6 +146,8 @@ panel.addEventListener('click', (e) => {
   if (t.closest('#sbreplay')){ closeSandboxPanel(); replayBattle(); return; }
   if (map){ if (map.dataset.map !== SB.map){ setSandboxMap(map.dataset.map); render(); } return; }
   if (n){ SB.count = +n.dataset.n; render(); return; }
+  const ps = t.closest('[data-pside]');
+  if (ps){ setKitSide(ps.dataset.pside); render(); return; }
   const sd = t.closest('[data-side]');
   if (sd){ setSandboxSide(sd.dataset.side); render(); return; }
   const ff = t.closest('[data-fform]'), fr = t.closest('[data-frank]');

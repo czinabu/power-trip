@@ -7,7 +7,7 @@
    tracked wide), BEGIN in the hero's own button shape. The Act IV recap's keepsake cards (styles/gate.css, .gx-*) sit
    inside this card and keep their own looks.
    ============================================================ */
-#chapcard:has(.hero-jedi){background:radial-gradient(ellipse 80% 70% at 50% 40%,rgba(12,16,44,.8),rgba(3,4,14,.95))}
+#chapcard:has(.hero-jedi){background:radial-gradient(ellipse 80% 70% at 50% 40%,rgba(var(--hx-night,12,16,44),.8),rgba(var(--hx-void,3,4,14),.95))}
 #chapcard:has(.hero-mando){background:radial-gradient(ellipse 80% 70% at 50% 40%,rgba(24,22,20,.8),rgba(6,5,4,.95))}
 #chapcard:has(.hero-trooper){background:radial-gradient(ellipse 80% 70% at 50% 40%,rgba(14,17,19,.8),rgba(3,4,5,.95))}
 
@@ -44,12 +44,12 @@
 /* ---------- the Jedi: a holocron page ---------- */
 :is(#chapcard,#lessonboard) .cc-inner.hero-jedi .cc-title{font-size:46px;line-height:1.05;letter-spacing:.03em}
 :is(#chapcard,#lessonboard) .cc-inner.hero-jedi .cc-world{font:600 13px/1.3 var(--font-ui);letter-spacing:.04em;color:var(--hx-accent)}
-:is(#chapcard,#lessonboard) .cc-inner.hero-jedi .cc-title::after{content:'';display:block;width:220px;height:1px;margin:12px 0 2px;background:linear-gradient(90deg,var(--hx-accent),rgba(217,178,94,0))}
+:is(#chapcard,#lessonboard) .cc-inner.hero-jedi .cc-title::after{content:'';display:block;width:220px;height:1px;margin:12px 0 2px;background:linear-gradient(90deg,var(--hx-accent),rgba(var(--hx-gold,217,178,94),0))}
 #chapcard .cc-inner.hero-jedi .cc-scene,:is(#chapcard,#lessonboard) .cc-inner.hero-jedi .cc-voice{background:linear-gradient(var(--hx-paper-2),var(--hx-paper));
   box-shadow:inset 0 0 0 1px var(--hx-accent),0 0 0 3px var(--hx-paper-solid),0 0 0 4px var(--hx-line),0 0 0 6px var(--hx-ink)}
-#chapcard .cc-inner.hero-jedi .cc-who{font:700 12px/1 'Cinzel',Georgia,serif;letter-spacing:.04em;color:var(--hx-accent-hi)}
+#chapcard .cc-inner.hero-jedi .cc-who{font:700 12px/1 var(--hx-face,'Cinzel',Georgia,serif);letter-spacing:.04em;color:var(--hx-accent-hi)}
 :is(#chapcard,#lessonboard) .cc-inner.hero-jedi .cc-btns{padding-left:12px}
-:is(#chapcard,#lessonboard) .cc-inner.hero-jedi .cc-btns .btn.primary{font:700 15px/1 'Cinzel',Georgia,serif;letter-spacing:.16em;
+:is(#chapcard,#lessonboard) .cc-inner.hero-jedi .cc-btns .btn.primary{font:700 15px/1 var(--hx-face,'Cinzel',Georgia,serif);letter-spacing:.16em;
   box-shadow:0 0 0 2px var(--hx-ink),0 0 0 4px var(--hx-accent-hi),0 0 0 6px var(--hx-ink)}
 :is(#chapcard,#lessonboard) .cc-inner.hero-jedi .cc-btns .btn.primary::before,
 :is(#chapcard,#lessonboard) .cc-inner.hero-jedi .cc-btns .btn.primary::after{content:'';position:absolute;top:50%;width:8px;height:8px;margin-top:-6px;

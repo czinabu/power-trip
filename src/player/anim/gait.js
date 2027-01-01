@@ -14,6 +14,7 @@ import { groundAt, STEP_UP } from '../../world/collision.js';
 import { strideAt, strideFoot, strideBody } from './stride.js';
 import { strideName } from './runs.js';
 import { footDust } from '../../fx/footdust.js';
+import { strideOn } from './cut-stride.js';
 
 const TAU = Math.PI * 2, LEG = DIM.thigh + DIM.shin;
 const _inv = new THREE.Matrix4(), _hinv = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Vector3(), _h = new THREE.Vector3();
@@ -33,8 +34,9 @@ export function floorAt(x, z, i){
 }
 
 /* Advance the stride clock and acceleration estimate. `speed` is ground speed (m/s). Returns the gait state the
-   pose needs this frame; player.runPhase follows the clock so the arm pump and run twist stay in step. */
-export function advanceGait(dt, speed, style){
+   pose needs this frame; player.runPhase follows the clock so the arm pump and run twist stay in step. `cut` = a Jedi's cut
+   thrown on the run (anim/cut-stride.js runningCut): then a foot comes down as the blade lands. */
+export function advanceGait(dt, speed, style, cut = null){
   const g = player._gait || (player._gait = { cyc: 0, step: GAIT.step[0], ax: 0, az: 0, pvx: 0, pvz: 0, inT: 0 });
   // acceleration of the steering velocity (impulses like dashes are excluded: the flips own those)
   if (dt > 0){
@@ -55,9 +57,9 @@ export function advanceGait(dt, speed, style){
   const mc = strideAt(strideName(), g.shape, player.walking), W = player._weight, rev = W ? W.rev : 0;
   // (going backwards or crossing over sideways the steps are shorter and quicker)
   const stepWant = mc.stride / 2 * (style.amp || 1) * (1 - GAIT.backStep * rev) * (1 - GAIT.sideStep * (g.side || 0));
-  g.step += (stepWant - g.step) * Math.min(1, dt * 6);   // eased, so a speed change doesn't jolt the foot targets, and the first steps off the mark are short
+  g.step += (stepWant - g.step) * Math.min(1, dt * (cut ? 20 : 6));   // eased, so a speed change doesn't jolt the foot targets, and the first steps off the mark are short
   g.step = Math.max(g.step, speed / GAIT.cadence);       // ...but never a blur of feet
-  g.cyc += speed * dt / (2 * g.step);                   // one cycle = two steps
+  g.cyc += cut ? strideOn(g, cut, speed, dt) : speed * dt / (2 * g.step);                   // one cycle = two steps
   g.dt = dt;
   g.mc = mc;
   g.dutyF = mc.duty;
@@ -89,7 +91,7 @@ export function gaitHipOffset(g, style){
    backwards (anim/stride.js turnHips). Returns [hip pitch, knee bend, hip roll, ankle] for the left leg, then the right. */
 const _f = {}, _r = {};
 export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0){
-  const out = [], ch = Math.cos(hipYaw), sh = Math.sin(hipYaw), rolls = g.rolls || (g.rolls = [0, 0]);
+  const out = [], ch = Math.cos(hipYaw), sh = Math.sin(hipYaw);
   // the legs are solved in the pelvis' frame: the captured stride tips and turns the pelvis under the body
   R.hips.updateMatrix();
   _hinv.copy(R.hips.matrix).invert();
@@ -132,11 +134,12 @@ export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0
     _p.add(c);
     if (!swing){
       // touch down: lock this spot in the world and hold it for the whole stance
-      if (!locks[i]){ locks[i] = _p.clone().applyMatrix4(vis.matrixWorld); locks[i].y = floorAt(locks[i].x, locks[i].z, i); footDust(locks[i], Math.hypot(player.moveVel.x, player.moveVel.z), 1, Math.atan2(player.moveVel.x, player.moveVel.z)); }   // a puff of the floor's dust (fx/footdust.js)
+      if (!locks[i]){ locks[i] = _p.clone().applyMatrix4(vis.matrixWorld); locks[i].y = floorAt(locks[i].x, locks[i].z, i); const sp = Math.hypot(player.moveVel.x, player.moveVel.z); footDust(locks[i], G.gt - (player.leapDown ?? -9) < 0.8 ? Math.min(sp, 2) : sp, 1, Math.atan2(player.moveVel.x, player.moveVel.z)); }   // a puff of the floor's dust (fx/footdust.js); in the cloud of a Force landing (fx/leap-fx.js) only the print
       else floorAt(locks[i].x, locks[i].z, i);
       // (the body whipped round over a planted foot: past what the leg can reach the foot gives, rather than the hip turning out)
       _q.copy(locks[i]).applyMatrix4(_inv);
       const ox = _q.x - _p.x, oz = _q.z - _p.z, far = Math.hypot(ox, oz);
+      offs[i][0] = ox * Math.min(1, GAIT.lockSlip / (far || 1)); offs[i][1] = oz * Math.min(1, GAIT.lockSlip / (far || 1));   // how far the lock is off the path, for the lift-off
       const off = g.off || (g.off = [0, 0]);   // (dragged off its spot it comes up and steps there, not skids)
       off[i] += ((far > GAIT.lockSlip ? 1 : 0) - off[i]) * Math.min(1, (g.dt || 0) * GAIT.unstick);
       if (far > GAIT.lockSlip){
@@ -146,14 +149,10 @@ export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0
       }
       _p.copy(locks[i]).applyMatrix4(_inv);
       _p.y += lift + off[i] * GAIT.unstickLift; _p.z += roll * ch; _p.x += roll * sh;   // the heel comes up over the planted ball of the foot
-      rolls[i] = roll;
     } else {
-      if (locks[i]){
-        // lift off from where the lock actually is, then ease back onto the path through the swing
-        _q.copy(locks[i]).applyMatrix4(_inv);
-        offs[i][0] = _q.x + rolls[i] * sh - _p.x; offs[i][1] = _q.z + rolls[i] * ch - _p.z;
-        locks[i] = null;
-      }
+      // lift off from where the lock actually was beside the path (`offs`, measured while it stood), then ease back onto the path
+      // through the swing. (Measured on the first frame in the air instead, the foot hung back a frame's run and flicked the knee straight.)
+      locks[i] = null;
       const fade = 1 - u * u * (3 - 2 * u);
       _p.x += offs[i][0] * fade; _p.z += offs[i][1] * fade;
       // over a step or an edge the swing rides the ground under it
@@ -184,13 +183,13 @@ export function feetClearFloor(R, vis, k01 = 1){
 }
 
 /* Drop the stance locks (the gait isn't driving the legs). */
-export function releaseGait(g){ if (g) g.locks = g.paths = g.carry = null; }
+export function releaseGait(g){ if (g) g.locks = g.paths = g.carry = g.offs = null; }
 
 /* SOFT KNEES — a two-bone leg's knee turns infinitely fast as the leg comes straight, so a foot reaching the end of its
    stride snapped the knee locked in one frame and unlocked in the next. The last LEG_SOFT of the reach is eased onto
    instead: the leg nears straight and never locks (the heel gives the centimetre back). */
 const LEG_SOFT = 0.045;
-function softReach(d, L){
+export function softReach(d, L){
   const from = L - LEG_SOFT;
   return d <= from ? d : L - LEG_SOFT * Math.exp(-(d - from) / LEG_SOFT);
 }

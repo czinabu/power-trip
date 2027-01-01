@@ -7,7 +7,7 @@
 // A slot saved as '' was emptied on purpose (the ✕ on a slot): it stays empty. A null (a pick from before a form was
 // learned) takes the most advanced learned form not yet in, so there are three when three are known.
 
-import { G, isGunner } from '../state.js';
+import { G, isGunner, asSix } from '../state.js';
 import { FORMS, LOADOUT_SLOTS, STARTING_FORMS, cleanLoadout, forkClosed, migrateForm } from '../data/forms.js';
 import { stanceUnlocked } from '../data/stances.js';
 import { savedRuns } from './practice.js';
@@ -15,12 +15,13 @@ import { savedRuns } from './practice.js';
 export const CARRY_KEY = 'sw_mission_forms';   // (its name from when only missions asked)
 const HAND_KEY = 'sw_form_hand';
 const read = (k) => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+const own = (k) => asSix() ? k + '_six' : k;   // (Six carries their own: data/campaign-six.js)
 const put = (k, v) => { try { if (localStorage.getItem(k) !== v) localStorage.setItem(k, v); } catch(e){} };
 export function pickList(key){ try { const v = JSON.parse(read(key)); if (Array.isArray(v)) return v; } catch(e){} return null; }
 // (a save from before the three were shared starts from its newest campaign run)
-const lastRun = () => savedRuns('jedi')[0] || {};
-const saved = () => pickList(CARRY_KEY) || lastRun().loadout || null;
-export const formInHand = () => read(HAND_KEY) || migrateForm(lastRun().stance) || null;
+const lastRun = () => !asSix() && savedRuns('jedi')[0] || {};
+const saved = () => pickList(own(CARRY_KEY)) || lastRun().loadout || null;
+export const formInHand = () => read(own(HAND_KEY)) || migrateForm(lastRun().stance) || null;
 
 // the three this Jedi carries, out of the forms `known` here (in lore order), and which slots were emptied on purpose
 export function carriedThree(fallback, known){
@@ -51,15 +52,15 @@ export function rememberThree(){
   let out = G.loadout.slice();
   const spare = Object.keys(FORMS).some(id => knownHere(id) && G.loadout.some((x, i) => !x && slotIn(G.loadout, i, id) !== G.loadout));
   for (let i = 0; i < LOADOUT_SLOTS; i++) if (!out[i] && was[i] && FORMS[was[i]] && !knownHere(was[i])) out = slotIn(out, i, was[i]);
-  put(CARRY_KEY, JSON.stringify(out.map((id, i) => id || (spare || was[i] === '' ? '' : null))));
+  put(own(CARRY_KEY), JSON.stringify(out.map((id, i) => id || (spare || was[i] === '' ? '' : null))));
   rememberHand();
 }
-export function rememberHand(){ if (mine() && G.stance) put(HAND_KEY, G.stance); }
+export function rememberHand(){ if (mine() && G.stance) put(own(HAND_KEY), G.stance); }
 
 // a save slot keeps what was equipped as it was made (game/saves.js); one from before that has its campaign run's
-export const equippedNow = () => ({ three: saved(), hand: formInHand() });
+export const equippedNow = () => asSix() ? { three: pickList(CARRY_KEY), hand: read(HAND_KEY) } : { three: saved(), hand: formInHand() };   // (the Jedi's own three, whoever is playing)
 export function equipFrom(data){
-  const run = data.hero === 'jedi' ? data.run : null, e = data.equipped || (run && { three: run.loadout, hand: migrateForm(run.stance) });
+  const run = data.hero === 'jedi' && data.run && data.run.tale !== 'six' ? data.run : null, e = data.equipped || (run && { three: run.loadout, hand: migrateForm(run.stance) });
   if (!e) return;
   if (Array.isArray(e.three)) put(CARRY_KEY, JSON.stringify(e.three));
   if (e.hand) put(HAND_KEY, e.hand);

@@ -201,9 +201,9 @@ function install({ hero, HZ, form, gun, lit, grip, calm, front }){
       const headY = R.head.getWorldPosition(new V()).y - p.group.position.y;
       trace.push({ t: i/HZ, q, mode, contacts, headUp, headY, reset: i===0, gameTime: G.gt, walking: !!p.walking, sprinting: !!p.sprinting });
       if (dump.length) J.forEach(([, o], j) => (E3[j] = E3[j] || []).push(i + '(' + [o.rotation.x, o.rotation.y, o.rotation.z].map(v => v.toFixed(2)).join(',') + ')'));
-      [R.legL, R.legR].forEach((L, k) => { const b = L.ank.localToWorld(new V(0, -0.1, 0.115)), a = L.ank.getWorldPosition(new V()), g = p._gait;   // (the ball of the foot: the heel may rise)
+      [R.legL, R.legR].forEach((L, k) => { const b = [.115, .18].map(z => L.ank.localToWorld(new V(0, -0.1, z))), a = L.ank.getWorldPosition(new V()), g = p._gait;   // (the ball of the foot and the toes: the heel may rise, and as a runner pushes off so may the ball. A foot that slides moves both)
         const down = p.grounded && !p.flip && g && g.locks && g.locks[k] && g.w > 0.95;
-        if (down){ if (!lock[k]) lock[k] = b.clone(); else { const d = Math.hypot(b.x - lock[k].x, b.z - lock[k].z) * 100; if (d > slip) { slip = d; at[0] = i; } } } else lock[k] = null;
+        if (down){ if (!lock[k]) lock[k] = b; else { const d = Math.min(...b.map((q, j) => Math.hypot(q.x - lock[k][j].x, q.z - lock[k][j].z))) * 100; if (d > slip) { slip = d; at[0] = i; } } } else lock[k] = null;
         if (p.grounded){ const u = (0.02 - (a.y - p.group.position.y)) * 100; if (u > under){ under = u; at[1] = i; } } });
       log.push([Math.hypot(p.moveVel.x, p.moveVel.z), R.hips.position.y + p.vis.position.y, p.vis.rotation.x, p.faceYaw, G.yaw]);
       if (film || frames){

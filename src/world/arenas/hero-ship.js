@@ -28,6 +28,8 @@ const LOOK = {
     floor: 0x8a7a64, seat: 0x2e6a8a, kind: 'jedi' },
   shTrooper: { hub: 'kamino', hull: 0xe8ecef, hullD: 0xa8b2bc, trim: 0x8ea0ae, accent: 0xc23a30, metal: 0x5a6672, glow: 0xd8f0ff, holo: 0x6ad8ff,
     floor: 0x6a7682, seat: 0x3e4852, kind: 'trooper' },
+  shSith: { hub: 'academy', hull: 0x5c5468, hullD: 0x342c40, trim: 0xb08a48, accent: 0xa02c28, metal: 0x3a3644, glow: 0xffd0a0, holo: 0xff9a50,
+    floor: 0x4c4456, seat: 0x7a2c30, kind: 'trooper' },   // (an Imperial courier once, so it has the dropship's lockers and jump seats)
   shMando: { hub: 'covert', hull: 0x8c8e88, hullD: 0x4a4e52, trim: 0xd9a43a, accent: 0x6a2620, metal: 0x3a3e44, glow: 0xffc890, holo: 0xffb35a,
     floor: 0x4e4a46, seat: 0x5a3e2a, kind: 'mando' },
 };

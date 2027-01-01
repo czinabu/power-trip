@@ -18,6 +18,7 @@ import { blink, holdHands, express } from '../player/model/life.js';
 import { wearFace } from '../player/anim/acting.js';
 import { footDust } from '../fx/footdust.js';
 import { lookOf, loadPicks, disposeTree } from '../player/mesh.js';
+import { isHere, bringRest } from '../player/model/newman/files.js';
 import { wornPicks } from '../data/customize.js';
 import { packPicks } from '../game/pack.js';
 import { playerPos } from '../player/helpers.js';
@@ -55,14 +56,16 @@ function partnerOf(slot){
   P.mate = { id: 'partner' + slot, slot, local: false, name: nameOf(slot), pos: puppet.group.position, vel: new THREE.Vector3(), down: false, here: false, away: false };
   addHeroReviver(() => standing(P));
   addReviverSource(() => standing(P) ? { kind: 'partner', pos: puppet.group.position, hitAt: null, trooper: P.hero === 'trooper', slot: P.slot } : null);
-  partners.set(slot, P);
+  partners.set(slot, P); bringRest();   // (all the new man could put on: they may come in any of it)
   return P;
 }
+// (a partner whose clothes were still on their way is built anew once they are here)
+document.addEventListener('new-man', () => { for (const P of partners.values()) if (P.puppet.lacks && isHere(lookOf(P.picks))) build(P, P.picks, P.hero); });
 
 function build(P, picks, heroName){
   const { puppet } = P;
   if (puppet.vis){ puppet.group.remove(puppet.vis); disposeTree(puppet.vis); }
-  puppet.group.add(buildHeroModel(puppet, lookOf(picks)));
+  puppet.group.add(buildHeroModel(puppet, lookOf(picks), heroOf(heroName), { own: true }));   // (their own hero's outfit alone: a new one is built when they switch)
   P.picksKey = keyOf(picks); P.picks = picks; P.farShadow = false;   // (fresh meshes cast again: farShadow below)
   P.track.to = P.track.from = null;   // a fresh rig: the next pose snaps on
   dress(P, heroName);
@@ -123,6 +126,7 @@ function hearCard(P, c){ if (c !== undefined) P.mate.card = cleanCard(c); }
 // where each partner is (their worldKey: 'hub:hall', 'survival:0'...), for the temple's map (ui/hub-ui.js) and the co-op panel
 // the host's hero, as a guest's browser last heard it (null before the host's hello): the hub the party meets in (game/hub.js)
 // any partner's hero, as last heard (null before their hello): the waiting screen's roster (ui/waiting.js)
+export const partnerSix = (slot) => { const P = partners.get(slot); return !!(P && P.built && P.hero === 'jedi' && P.picks && P.picks.as === 'six'); };   // (Six, on the Jedi's body: state.js asSix)
 export const partnerHero = (slot) => { const P = partners.get(slot); return P && P.built ? P.hero : null; };
 export const hostHero = () => { const P = partners.get(0); return P && P.built ? P.hero : null; };
 export const partnerWorlds = () => [...partners.values()].filter(P => P.built && P.playing).map(P => ({ slot: P.slot, name: who(P), world: P.world, room: P.room, roomScope: P.roomScope }));
@@ -239,6 +243,7 @@ function stepPartner(P, dt){
   stepPose(track, puppet, performance.now());
   stepPartnerBike(P, true, dt);
   farShadow(P, P.puppet.group);   // far off, no shadow (each one is some eighty more draws in the shadow pass: engine/far-shadow.js)
+  puppet.astride = !!P.rb || ownRidden(P);   // (in the saddle his robe lies on it: player/model/newman/man.js)
   stepCloth(puppet, dt, g.position.y + 0.02, camera, qualityLevel() === 'low');   // their robe and cape swing here too, after the pose (less of it far off, and on LOW, the tier weak machines end up on)
   wearFace(puppet, puppet.mug, dt); express(puppet, dt, NO_EFFORT);   // their face in a cutscene
   blink(puppet, dt); holdHands(puppet, dt);   // and they blink, and their hands close on what they hold (model/life.js)

@@ -14,7 +14,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { weldNear } from '../../engine/weld.js';
 import gearUrl from './gear.glb?url';
 import prizesUrl from './gear-prizes.glb?url';   // (the long ladders' hilts, packs and stocks: tools/blender/gear/prizes.py)
 import keepsUrl from './gear-keepsakes.glb?url';   // (what the stories leave behind: tools/blender/gear/keepsakes.py)
@@ -70,7 +70,7 @@ async function loadFile(url){
     let g = new THREE.BufferGeometry(), pos = o.geometry.attributes.position;
     g.setAttribute('position', pos);
     g.setIndex(solid(pos, o.geometry.index));
-    if (mat === 'hull') g = mergeVertices(g, 1e-4);   // (an ink hull: welded, so its normals smooth round the corners)
+    if (mat === 'hull') g = weldNear(g, 1e-4);   // (an ink hull: welded, so its normals smooth round the corners)
     g.computeVertexNormals();
     if (!GEAR.has(id)) GEAR.set(id, []);
     GEAR.get(id).push({ geo: g, mat, outline: +ol, hull: mat === 'hull' });

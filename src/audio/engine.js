@@ -15,7 +15,8 @@
 import { shared, player } from '../state.js';
 import { camera } from '../engine/renderer.js';
 import { clamp } from '../utils.js';
-import { TEXTURES, writeTexture } from './textures.js';
+import { TEXTURES } from './textures.js';
+import { write } from './writer.js';
 
 const loadVol = (k, d) => { try { const v = parseFloat(localStorage.getItem(k)); return isNaN(v) ? d : clamp(v, 0, 1); } catch(e){ return d; } };
 
@@ -24,7 +25,7 @@ export const AE = {
   bus: {},            // sfx | amb | music | ui | cue
   vol: { sfx: loadVol('sw_sfxvol', 1), music: loadVol('sw_musvol', 0.8) },
   muffle: null, room: null, roomIn: null, duck: null, limiter: null,
-  noise: {},          // white | pink | brown AudioBuffers (2 s, looped or sliced), and the textures written so far (noiseBuf)
+  noise: {},          // white | pink | brown AudioBuffers (2 s, looped or sliced), and the textures written so far (warmNoise)
   echo: 0, wet: 0,    // how much of every sound in the world the room gets, and how loud it answers (audio/space.js)
   live: 0,            // voices currently sounding (capped so a huge fight can't overload the mix)
 };
@@ -51,50 +52,20 @@ function makeNoise(kind){
   return buf;
 }
 
-/* a noise buffer by name: white, pink, brown, or a texture (audio/textures.js), written the first time it's wanted */
+/* samples to play: [one] or [left, right], at sr a second */
+export function bufferOf(ch, sr){ const b = ac().createBuffer(ch.length, ch[0].length, sr); ch.forEach((d, i) => b.copyToChannel(d, i)); return b; }
+
+/* a noise buffer by name: white, pink, brown, or a texture (audio/textures.js). One that isn't written yet is asked for, and
+   plain noise stands in for it this time (whatever holds one asks noiseReady first) */
 export function noiseBuf(name){
-  if (AE.noise[name]) return AE.noise[name];
-  const T = TEXTURES[name];
-  if (!T) return AE.noise.white;
-  const ch = writeTexture(name), b = ac().createBuffer(ch.length, ch[0].length, T.sr);
-  ch.forEach((d, i) => b.copyToChannel(d, i));
-  return (AE.noise[name] = b);
+  if (!noiseReady(name)) warmNoise([name]);
+  return AE.noise[name] || (TEXTURES[name] ? AE.noise.pink : AE.noise.white);
 }
-/* write the textures a place will want in idle time, one at a time, before anything asks to play them */
-const idle = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 200);
-let toWarm = [];
+/* have the textures a place will want written before anything asks to play them (audio/writer.js) */
+const asked = new Set();
 export const noiseReady = name => !!AE.noise[name] || !TEXTURES[name];
 export function warmNoise(names){
-  const was = toWarm.length;
-  toWarm = [...new Set([...names, ...toWarm])].filter(n => !noiseReady(n));
-  if (was || !toWarm.length) return;   // (already at it)
-  const next = () => { const n = toWarm.shift(); if (n) noiseBuf(n); if (toWarm.length) idle(next); };
-  idle(next);
-}
-
-/* a synthetic room: stereo exponentially-decaying noise, darkened over its tail */
-export function makeIR(secs, damp, pre){
-  const sr = ac().sampleRate, n = Math.floor(sr * secs), ir = ac().createBuffer(2, n, sr);
-  const preN = Math.floor(sr * (pre || 0.01));
-  for (let c = 0; c < 2; c++){
-    const d = ir.getChannelData(c); let lp = 0;
-    for (let i = 0; i < n; i++){
-      if (i < preN){ d[i] = 0; continue; }
-      const t = (i - preN) / (n - preN), k = 1 - t * damp * 0.95;   // the tail loses its highs as it dies
-      lp = lp * (1 - k) + (Math.random() * 2 - 1) * k;
-      d[i] = lp * Math.pow(1 - t, 3.2);
-    }
-  }
-  return ir;
-}
-
-/* an impulse response (its channels, in place) at a set loudness: what goes in comes out as strong, spread over its tail. So a
-   room's `wet` is how loud its echo is next to what was sent to it, whatever its length */
-export function evenOut(ir){
-  let sum = 0; for (let c = 0; c < ir.numberOfChannels; c++) for (const v of ir.getChannelData(c)) sum += v * v;
-  const k = 1 / Math.sqrt(sum / ir.numberOfChannels || 1);
-  for (let c = 0; c < ir.numberOfChannels; c++){ const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= k; }
-  return ir;
+  for (const n of names) if (!noiseReady(n) && !asked.has(n)){ asked.add(n); write('texture', [n], ch => { AE.noise[n] = bufferOf(ch, TEXTURES[n].sr); }); }
 }
 
 /* ROOMS — the reverb each arena sits in. Stone halls ring long, the forge is tight and metallic, the open
@@ -110,14 +81,28 @@ export const ROOMS = {
   hall:    { secs: 1.9, damp: 0.42, wet: 0.45 },   // a warship's hangar and corridors: hard plate, brighter and shorter than stone
 };
 let _room = '';
-// each room's impulse response is ~300k random samples: make it once (the rest in idle time after audio starts), not on every arena switch
-const IRS = {};
-const irFor = kind => IRS[kind] || (IRS[kind] = evenOut(makeIR(ROOMS[kind].secs, ROOMS[kind].damp, 0.012)));
+// each room's impulse response is ~300k random samples: they are all written once, as the audio starts (audio/writer.js), and
+// a room whose own isn't there yet keeps the last one's until it is
+const IRS = {}, ANSWERS = {};
+function writeRooms(){
+  const sr = ac().sampleRate;
+  for (const [kind, R] of Object.entries(ROOMS)) write('room', [sr, R.secs, R.damp, 0.012], ch => { IRS[kind] = bufferOf(ch, sr); if (_room === kind) answerWith(kind); });
+}
+/* A convolver works out a whole echo anew each time it is handed one, with the game standing still for it: a dropped frame or more every
+   time a menu opened or shut. So each room has one of its own, made the first time you stand in it, and only the one you are in is fed
+   (the others ring out and then cost nothing) */
+function answerWith(kind){
+  let c = ANSWERS[kind];
+  if (!c){ c = ANSWERS[kind] = ac().createConvolver(); c.normalize = false; c.buffer = IRS[kind]; c.connect(AE.roomOut); }   // (its loudness: audio/echoes.js)
+  if (AE.room === c) return;
+  if (AE.room) AE.roomIn.disconnect(AE.room);
+  AE.room = c; AE.roomIn.connect(c);
+}
 export function setRoom(kind){
   if (!AE.ready || kind === _room || !ROOMS[kind]) return;
   _room = kind;
   const R = ROOMS[kind];
-  AE.room.buffer = irFor(kind);
+  if (IRS[kind]) answerWith(kind);
   AE.wet = R.wet;
   AE.roomOut.gain.setTargetAtTime(R.wet, now(), 0.3);   // (and by where in it you stand: audio/space.js)
 }
@@ -166,20 +151,15 @@ export function initEngine(){
   AE.bus.clash = A.createGain(); AE.bus.clash.gain.value = 1;
   AE.bus.clash.connect(AE.clashComp); AE.clashComp.connect(mk(AE.bus.saber, 0.9));
 
-  AE.room = A.createConvolver(); AE.room.normalize = false;   // (evenOut has)
   AE.roomOut = mk(AE.hush, 0.3);
-  AE.room.connect(AE.roomOut);
-  AE.roomIn = A.createGain(); AE.roomIn.connect(AE.room);
+  AE.roomIn = A.createGain();   // (what answers it: answerWith)
   // a blade's reverb send is pulled down with it, so its tail doesn't stay loud after the dry sound was quieted
   AE.send = AE.send || {};
   AE.send.saber = AE.send.clash = mk(AE.roomIn, SABER_MIX.level * 0.28);
 
   for (const k of ['white', 'pink', 'brown']) AE.noise[k] = makeNoise(k);
   AE.ready = true;
-  setRoom('menu');
-  const rest = Object.keys(ROOMS).filter(k => k !== 'menu');
-  const warm = () => { const k = rest.shift(); if (k){ irFor(k); idle(warm); } };
-  idle(warm);
+  setRoom('menu'); writeRooms();
 
   // a hidden tab shouldn't keep a fight's worth of loops droning in the background
   document.addEventListener('visibilitychange', () => {
@@ -311,9 +291,10 @@ const coarse = p => { try { p.automationRate = 'k-rate'; } catch(e){} return p; 
 
 // Wooden contact has a dedicated shared wet route, because the general room returns via ambience/music hush.
 // Its tail must instead obey the same saber/effects volume and pause filter as the dry hit. Reuse the arena's
-// existing IR buffer and a pair of dark, non-feedback early reflections. Lazily allocated, never per contact.
+// existing IR buffer and a pair of dark, non-feedback early reflections. Never allocated per contact: readied while
+// there is wood in anybody's hand (audio/director.js), or at the first of them.
 let woodRoom = null;
-function sendWoodRoom(out, spec, distance){
+export function readyWoodRoom(){
   const A = ac();
   if (!woodRoom || woodRoom.context !== A){
     const mix = A.createGain(); mix.gain.value = 0.9; mix.connect(AE.bus.saber);
@@ -326,10 +307,14 @@ function sendWoodRoom(out, spec, distance){
     };
     woodRoom = { context: A, room, near: tap(0.019, 3200), far: tap(0.052, 1900) };
   }
-  if (woodRoom.room.buffer !== AE.room.buffer) woodRoom.room.buffer = AE.room.buffer;
+  if (AE.room && woodRoom.room.buffer !== AE.room.buffer) woodRoom.room.buffer = AE.room.buffer;
+  return woodRoom;
+}
+function sendWoodRoom(out, spec, distance){
+  const W = readyWoodRoom();
   for (const key of ['room', 'near', 'far']){
-    const gain = A.createGain(); gain.gain.value = spec[key] * Math.min(1.3, distance);
-    out.connect(gain); gain.connect(woodRoom[key]);
+    const gain = ac().createGain(); gain.gain.value = spec[key] * Math.min(1.3, distance);
+    out.connect(gain); gain.connect(W[key]);
   }
 }
 export function play(s){

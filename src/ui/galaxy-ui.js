@@ -20,7 +20,7 @@
 // Drawn in the hero's own look (styles/heroes/galaxy.css, the --hx-* tokens). Everything is DOM and one small SVG: no 3D,
 // no textures, so it opens at once on a phone.
 
-import { G } from '../state.js';
+import { G, asSix } from '../state.js';
 import { GALAXY, LANES, shipOf } from '../data/hero-ships.js';
 import { shipAt, shipCourse, plotCourse, clearCourse, arriveAt, shareNav, armRaidJump } from '../game/ship-nav.js';
 import { nextChapter } from '../game/saved-runs.js';
@@ -34,7 +34,7 @@ import { RAIDS, raidsOpen } from '../data/raids.js';
 import { missionOpen } from './missions-ui.js';
 import { missionDone, missionTitle } from '../game/mission.js';
 import { sideWon } from '../game/profile.js';
-import { zoneLock, sideLockLine } from '../game/zone-gate.js';
+import { zoneLock, zoneAway, zoneCalled, sideLockLine } from '../game/zone-gate.js';
 import { missionChapterNo } from '../game/sandbox-unlocks.js';
 import { optHTML, headHTML, footHTML, nice } from './hub-cards.js';
 import { savedName } from '../net/names.js';
@@ -43,7 +43,12 @@ import { shipAboard, callAboard } from '../game/hub.js';
 import { svgIcon } from './icons.js';
 import { S } from '../audio/sfx.js';
 import { payLine } from '../game/next-up.js';
+import { warMark, herMark, warCard, warLine, hasFile, lastSeen, fileHTML } from './war-file.js';
+import { isFree, inWar } from '../game/war.js';
+import { isAgain, playAgain } from '../game/profile.js';
+import { WORDS } from '../data/marrow.js';
 
+let reading = false;   // (Marrow's file is up, in place of the map)
 let picked = null;   // the world picked on the map (by default the course, or the one the ship is at)
 const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -59,10 +64,10 @@ function worldOfMission(){
   return placed;
 }
 const missionsOn = (w, hero) => [...worldOfMission()].filter(([id, wid]) => wid === w.id && MISSIONS[id] && missionForHero(MISSIONS[id], hero) && (!MISSIONS[id].trial || missionDone(id, hero) || missionOpen(id))).map(([id]) => id);
-const sidesOn = (w) => SIDE_QUESTS.filter(q => (w.sides || []).includes(q.slug));
+const sidesOn = (w) => asSix() ? [] : SIDE_QUESTS.filter(q => (w.sides || []).includes(q.slug));
 
 // a world's open zones (data/hero-ships.js `zones`, or an older single `zone`)
-const zonesOf = (w) => (w.zones || (w.zone ? [w.zone] : [])).filter(k => ZONES[k]);
+const zonesOf = (w) => (w.zones || (w.zone ? [w.zone] : [])).filter(k => ZONES[k] && !zoneAway(k));
 
 /* what can be played on a world, for the hero in hand: [{ kind, b }] (b a panel option). `play(label, run)` makes each
    one's click: the helm launches it (the jump first, if it's another world), the map plots a course to the world */
@@ -71,9 +76,13 @@ function worldEntries(w, ctx, play){
   const go = (label, run) => guest ? null : play(label, run);
   for (const k of zonesOf(w)){
     const Z = ZONES[k];
-    out.push({ kind: 'zone', b: { ...ctx.B('OPEN ZONE · ' + Z.place, Z.blurb, go(Z.name, () => ctx.zone(k)), zoneLock(k)), pre: 'OPEN ZONE · ' } });
+    out.push({ kind: Z.called ? 'last' : 'zone', b: { ...ctx.B(zoneCalled(Z) + Z.place, warLine(k, Z.blurb), go(Z.name, () => ctx.zone(k)), zoneLock(k)), pre: zoneCalled(Z) } });
+    // (a world of the war that is free: its story again, as it was, and out of it again. game/profile.js playAgain)
+    if (inWar(k) && isFree(k) && !guest && !zoneLock(k)) out.push({ kind: 'zone', b: isAgain(k)
+      ? { ...ctx.B('LEAVE IT AS IT IS NOW', 'Free again, with everything you did there. What you have done of it this time is forgotten.', () => { playAgain(k, false); S.uiHover(); ctx.rerender(); }), stay: true }
+      : { ...ctx.B(WORDS.again[0], 'Play its story again, with any hero. In the war it stays free.', () => { playAgain(k); S.uiHover(); ctx.rerender(); }), stay: true } });
   }
-  if (w.raid && RAIDS[w.raid]){ const r = ctx.raidButton(); out.push({ kind: 'raid', b: play.plots && !guest ? { ...r, go: play() } : r }); }   // (the helm opens the raid table)
+  if (w.raid && RAIDS[w.raid] && !asSix()){ const r = ctx.raidButton(); out.push({ kind: 'raid', b: play.plots && !guest ? { ...r, go: play() } : r }); }   // (the helm opens the raid table)
   for (const id of missionsOn(w, hero)){
     const m = MISSIONS[id], open = missionOpen(id), won = missionDone(id, hero), title = missionTitle(id, hero);
     const ch = !open && missionChapterNo ? missionChapterNo(id) : null;
@@ -88,7 +97,7 @@ function worldEntries(w, ctx, play){
   return out;
 }
 // the rows under a heading for each kind (worldEntries keeps them in this order)
-const KIND = { zone: 'Open zone', raid: 'Raid', mission: 'Story missions', side: 'Side missions' };
+const KIND = { last: 'The last mission of the war', zone: 'Open zone', raid: 'Raid', mission: 'Story missions', side: 'Side missions' };
 function rowsHTML(entries, first, main = -1){
   return Object.keys(KIND).filter(k => entries.some(e => e.kind === k)).map(k => '<h4>' + KIND[k] + '</h4>' +
     entries.map((e, i) => e.kind === k ? optHTML(e.b, first + i, { main: i === main, ic: '', cls: 'gx-' + k }) : '').join('')).join('');
@@ -114,13 +123,15 @@ function crewHTML(ctx, list, add){
 
 /* THE GALAXY MAP: { html, list } (ui/hub-ui.js puts it up and runs the clicks; an option with `stay` keeps the panel up) */
 export function galaxyPanel(ctx){
+  if (!ctx.again) reading = false;
+  if (reading) return filePage(ctx);
   const hubId = G.hubId, ship = shipOf(hubId), at = shipAt(hubId), course = shipCourse(hubId);
   if (!ctx.again) shareNav();   // (a guest aboard sees the host's course)
   if (!picked || !GALAXY.some(w => w.id === picked)) picked = (course || at).id;
   const W = GALAXY.find(w => w.id === picked) || at;
   const list = [];
   const add = (b) => { list.push(b); return list.length - 1; };
-  const counts = (w) => ({ ms: missionsOn(w, G.hero).length, ss: sidesOn(w).length, z: zonesOf(w).length > 0, r: !!(w.raid && RAIDS[w.raid]) });
+  const counts = (w) => ({ ms: missionsOn(w, G.hero).length, ss: sidesOn(w).length, z: zonesOf(w).length > 0, r: !!(w.raid && RAIDS[w.raid]) && !asSix() });
   let lanes = '';
   const byId = Object.fromEntries(GALAXY.map(w => [w.id, w]));
   for (const [a, b] of LANES) if (byId[a] && byId[b]) lanes += '<line x1="' + byId[a].x + '" y1="' + byId[a].y + '" x2="' + byId[b].x + '" y2="' + byId[b].y + '"/>';
@@ -132,7 +143,7 @@ export function galaxyPanel(ctx){
     const i = add({ t: w.name, d: w.line, go: () => { picked = w.id; S.uiHover(); ctx.rerender(); }, stay: true });
     const pips = (c.ms ? '<i class="gx-p m" title="Story missions">' + svgIcon('saga') + '</i>' : '') + (c.ss ? '<i class="gx-p s" title="Side missions">' + svgIcon('call') + '</i>' : '') +
       (c.z ? '<i class="gx-p z" title="Open zone">' + svgIcon('city') + '</i>' : '') + (c.r ? '<i class="gx-p r" title="Raid">' + svgIcon('skull') + '</i>' : '');
-    nodes += '<div class="gx-w' + (sel ? ' sel' : '') + (here ? ' here' : '') + (aim ? ' aim' : '') + (empty ? ' empty' : '') + (w.wreck ? ' wreck' : '') + (w.ring ? ' ring' : '') + (w.deep ? ' deep' : '') +
+    nodes += '<div class="gx-w' + (sel ? ' sel' : '') + (here ? ' here' : '') + (aim ? ' aim' : '') + (empty ? ' empty' : '') + (w.wreck ? ' wreck' : '') + (w.ring ? ' ring' : '') + (w.deep ? ' deep' : '') + (warMark(w) ? ' w-' + warMark(w) : '') +
       (w.x > 74 ? ' lt' : '') + '" data-i="' + i + '" data-w="' + w.id + '" style="left:' + w.x + '%;top:' + w.y + '%;--gc:' + w.col + ';--gs:' + (w.size || 1) + '">' +
       '<i class="gx-orb"></i><b>' + esc(w.name) + '</b>' + (pips ? '<span class="gx-ps">' + pips + '</span>' : '') + '</div>';
   }
@@ -157,20 +168,29 @@ export function galaxyPanel(ctx){
   for (const e of entries) add(e.b);
   const tags = [isAt ? 'Your ship is here' : isAim ? 'Course plotted' : null, storyTag(W)];
   const listHtml = entries.length ? rowsHTML(entries, first)
-    : '<div class="gx-none">Nothing to play here for ' + ({ jedi: 'a Jedi', mando: 'a Mandalorian', trooper: 'an ARC trooper' }[G.hero] || 'your hero') + ' yet.</div>';
+    : '<div class="gx-none">Nothing to play here for ' + (asSix() ? 'a Sith' : { jedi: 'a Jedi', mando: 'a Mandalorian', trooper: 'an ARC trooper' }[G.hero] || 'your hero') + ' yet.</div>';
   // the story across the galaxy: how much of it is done, and on how many worlds
   let done = 0, all = 0, worlds = 0;
   for (const w of GALAXY){ const [d, n] = storyOn(w); done += d; all += n; if (n && d === n) worlds++; }
   const story = done + ' of ' + all + ' story missions done' + (worlds ? ', ' + worlds + ' world' + (worlds === 1 ? '' : 's') + ' cleared' : '');
   const crew = crewHTML(ctx, list, add);
+  let file = '';
+  if (hasFile()){ const i = add({ t: 'READ HER FILE', d: 'What she has written about the worlds you freed', go: () => { reading = true; S.uiHover(); ctx.rerender(); }, stay: true });
+    file = '<div class="gx-crew gx-file"><span>' + esc(lastSeen()) + '</span>' + optHTML(list[i], i, { cls: 'gx-call', ic: 'book' }) + '</div>'; }
   const html = '<div class="hb-box gx-box hero-' + G.hero + '">' +
     headHTML('GALAXY MAP', ctx.guest ? 'The host plots the course and flies the ship.' : '') +
     '<div class="gx-body">' +
-      '<div class="gx-map"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g class="gx-lanes">' + lanes + '</g>' + line + '</svg>' + nodes + shipMark + '</div>' +
-      '<div class="gx-side">' + worldCard(W, tags) + '<div class="hb-list gx-plot">' + optHTML(plotB, pi, { main: !!plotB.go, ic: plotB.stay ? 'compass' : 'ship', cls: isAim ? 'gx-set' : '' }) + '</div>' +
+      '<div class="gx-map"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g class="gx-lanes">' + lanes + '</g>' + line + '</svg>' + nodes + herMark() + shipMark + '</div>' +
+      '<div class="gx-side">' + worldCard(W, tags) + warCard(W) + '<div class="hb-list gx-plot">' + optHTML(plotB, pi, { main: !!plotB.go, ic: plotB.stay ? 'compass' : 'ship', cls: isAim ? 'gx-set' : '' }) + '</div>' +
         '<div class="hb-list gx-list">' + listHtml + '</div></div>' +
-    '</div>' + crew + footHTML('CLOSE', story) + '</div>';
+    '</div>' + file + crew + footHTML('CLOSE', story) + '</div>';
   return { html, list };
+}
+
+/* HER FILE, in the same panel (ui/war-file.js) */
+function filePage(ctx){
+  const list = [{ t: 'BACK TO THE MAP', d: '', go: () => { reading = false; S.uiHover(); ctx.rerender(); }, stay: true }];
+  return { list, html: '<div class="hb-box gx-box wf-box hero-' + G.hero + '">' + headHTML('MARROW\'S FILE', lastSeen()) + fileHTML() + '<div class="hb-list">' + optHTML(list[0], 0, { ic: 'map' }) + '</div>' + footHTML('CLOSE') + '</div>' };
 }
 
 /* NEXT IN YOUR STORY, first of the helm's voyages: the chapter the campaign plays next (the saved run's, or the story's
@@ -199,7 +219,7 @@ export function helmPanel(ctx){
   const first = list.length;
   for (const e of entries) add(e.b);
   const listHtml = entries.length ? rowsHTML(entries, first)
-    : '<div class="gx-none">Nothing to play here for ' + ({ jedi: 'a Jedi', mando: 'a Mandalorian', trooper: 'an ARC trooper' }[G.hero] || 'your hero') + ' yet.</div>';
+    : '<div class="gx-none">Nothing to play here for ' + (asSix() ? 'a Sith' : { jedi: 'a Jedi', mando: 'a Mandalorian', trooper: 'an ARC trooper' }[G.hero] || 'your hero') + ' yet.</div>';
   // the VOYAGES: what isn't tied to one world, and the map to plot another course
   const voy = [];
   if (ctx.guest){
@@ -219,7 +239,7 @@ export function helmPanel(ctx){
   const html = '<div class="hb-box gx-box hl-box hero-' + G.hero + '">' +
     headHTML(ctx.flying ? 'LAND ON ' + esc(at.name) : esc(helmName(hubId)), ctx.guest ? 'The host flies the ship.' : '') + route +
     '<div class="hl-body">' +
-      '<div class="gx-side">' + worldCard(T, [storyTag(T)]) + '<div class="hb-list gx-list">' + listHtml + '</div><div class="hb-list">' + (fi < 0 ? '' : optHTML(list[fi], fi, { ic: 'ship', cls: 'hl-fly' })) + optHTML(list[mi], mi, { ic: 'map' }) + '</div></div>' +
+      '<div class="gx-side">' + worldCard(T, [storyTag(T)]) + warCard(T) + '<div class="hb-list gx-list">' + listHtml + '</div><div class="hb-list">' + (fi < 0 ? '' : optHTML(list[fi], fi, { ic: 'ship', cls: 'hl-fly' })) + optHTML(list[mi], mi, { ic: 'map' }) + '</div></div>' +
       '<div class="gx-side"><h4>Anywhere</h4><div class="hb-list gx-voy">' + voy.map((b, k) => optHTML(b, v0 + k, { main: !ctx.guest && k === 0, cls: b.story ? 'hl-story' : '', ic: b.story ? 'saga' : undefined })).join('') + '</div></div>' +
     '</div>' +
     footHTML() + '</div>';

@@ -37,6 +37,13 @@ import { GATE_CALM } from './campaign-gate.js';
 
 export const CALM = {
   gate: GATE_CALM,   // ACT IV (data/campaign-gate.js)
+  // CROSSED OUT (data/campaign-six.js): its two first chapters end on a scene of their own, so nothing more is said after them
+  six: {
+    label: 'GO BACK',
+    duel: [[[null, 'You stopped to breathe. Good. The ones who do not, I bury.']], [[null, 'Put it away. You are done here, and you know when you are done.'], ['YOU', 'I know when you say so.'], [null, 'Then learn.']]],
+    hold: [[[null, 'Quiet. Hear how much of it was you?']], [[null, 'Enough. Come back to me.']]],
+    chapters: { 'the-lamp': false, 'quiet-ship': false, 'other-door': false, 'ash-road': false, 'seven': false, 'wardens-clerk': false, 'tove': false, 'quiet-house': false, 'keeper': false, 'empires-count': false, 'night-vael-came': false, 'thirtieth-night': false, 'whoever-stays': false, 'black-ships': false, 'twenty-seven-nights': false, 'middle-road': false, 'empty-chair': false, 'lamp-citadel': false, 'lamp-road': false },
+  },
   jedi: {
     label: 'REGROUP',
     duel: [

@@ -208,26 +208,26 @@ function overShoulder(dir, side){
    sprint eases in and out; each arm goes forward with the leg across from it (anim/stride.js strideBody `pump`).
    Tuning: data/trooper.js sprint.arms. */
 const _save = Array.from({ length: 7 }, () => new THREE.Quaternion());
-// one arm: `a` 1 swung fully forward … -1 fully back; side +1 the right arm, -1 the left
-function swingArm(arm, a, side, P, g = 1){
+// one arm: `a` 1 swung fully forward … -1 fully back, `e` its elbow, 1 closed … -1 open; side +1 the right arm, -1 the left
+function swingArm(arm, a, e, side, P, g = 1){
   const fw = Math.max(0, a), bk = Math.max(0, -a);
   arm.sh.rotation.set(P.base - a * P.swing * g, side * P.yaw * fw, -side * (P.tuck + P.out * bk));
-  arm.el.rotation.set(-(P.bend * g + P.bendFwd * fw - P.open * bk), 0, 0);
+  arm.el.rotation.set(-(P.bend * g + P.bendFwd * Math.max(0, e) - P.open * Math.max(0, -e)), 0, 0);
   arm.wr.rotation.set(P.wrist + (P.wristFwd || 0) * fw - (P.wristBack || 0) * bk, 0, 0);
 }
 export function sprintArms(dt, R, player, k, ph, twoH, dual, A, g = 1){
   if (k <= 0.001) return;
   const arms = [R.armR.sh, R.armR.el, R.armR.wr, R.armL.sh, R.armL.el, R.armL.wr];
   arms.forEach((j, i) => _save[i].copy(j.quaternion));
-  const B = player._gait && player._gait.body, sw = B ? B.pump : Math.sin(ph);
+  const B = player._gait && player._gait.body, run = B && B.run > 0.5, sw = B ? B.pump : Math.sin(ph), swL = B ? B.pumpL : -sw, e = run ? B.fold : sw, eL = run ? B.foldL : swL;
   if (twoH){
-    swingArm(R.armR, sw * A.carry.amp, 1, A.carry);
-    swingArm(R.armL, -sw, -1, A.free);
+    swingArm(R.armR, sw * A.carry.amp, e * A.carry.amp, 1, A.carry);
+    swingArm(R.armL, swL, eL, -1, A.free);
     const gun = player.rifleMesh;
     if (gun){ rememberRest(gun); gun.quaternion.slerp(gun.userData.restQ, Math.min(1, dt * 14)); }
   } else {
-    swingArm(R.armR, sw, 1, A.pistol, g);
-    swingArm(R.armL, -sw, -1, dual ? A.pistol : A.free, g);
+    swingArm(R.armR, sw, e, 1, A.pistol, g);
+    swingArm(R.armL, swL, eL, -1, dual ? A.pistol : A.free, g);
     for (const g of [player.pistols.R, dual && player.pistols.L]) if (g){ rememberRest(g); g.quaternion.slerp(g.userData.restQ, Math.min(1, dt * 14)); }
   }
   // ease in from the pose the arms held before this

@@ -269,7 +269,7 @@ function volley(){
   for (let k = 0; k < n; k++){
     const [s, e] = (k + (side ? 1 : 0)) % 2 ? [A, B] : [B, A];
     _v.copy(s).add(_w.set(rand(-6, 6), rand(0, 2), rand(-6, 6))); _s.copy(e).add(_w.set(rand(-8, 8), rand(-1, 3), rand(-8, 8)));
-    W.tracers.length < W.tr.count && W.tracers.push({ a: _v.clone(), b: _s.clone(), t: -k * 0.12, dur: _v.distanceTo(_s) / 220, color: cols[((k + (side ? 1 : 0)) % 2) % cols.length] });
+    W.tracers.length < W.tr.count && W.tracers.push({ a: _v.clone(), b: _s.clone(), t: -k * 0.12, dur: _v.distanceTo(_s) / 220, color: cols[((k + (side ? 1 : 0)) % 2) % cols.length], w: 1 });
   }
 }
 

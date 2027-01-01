@@ -74,7 +74,7 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   the fist up before the collarbone and the elbow hanging under it: the forearm stands, and the blade is free to point
   straight out. The fist leads across and the blade wheels level through the front. A flat or diagonal stroke whose blade
   turns nearly half way round is routed level round the side it came from (`REV_ROUND`), never down through the legs, and
-  a cut that ends out on the far side comes back to the guard round the front (`REV_BACK`), never through his back.
+  the way back to the guard is picked to stay off his body (`anim/way-round.js`).
 - **The overhead** is a hammer-fist chop: the blade goes up over the shoulder, over the top and down through the front.
 - **Check the reach** after changing a key: from a foe's place 1.8 m ahead, the blade between two frames has to cross it
   between knee and head on every cut, in Shien, Niman and Jar'Kai.
@@ -107,9 +107,8 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   rushed: its cut still comes, at `rushed`, without the flow's spins or a perfect string. `beat` in `data/stances.js`
   shares a string's time out between its three cuts (Juyo two quick and one long, Makashi quick, quick, held); its sum is
   always that of an even string, so damage a second doesn't move.
-- **Flow between cuts:** every cut starts from where the blade actually is. When the last cut ended on the far side
-  from the next chamber, the wind-up wraps over the top (hand past the head, blade rolled up and back; laid along the
-  forearm in reverse grip) instead of dragging back across the front. A linked cut eases out of the last one's body
+- **Flow between cuts:** every cut starts from where the blade actually is, and goes to its chamber by the shortest way
+  that stays off his body: straight, or over the crown, round a side or through the front (`anim/way-round.js`). A linked cut eases out of the last one's body
   turn, hop and hip drop, and the follow-through settles a little toward the guard rather than freezing.
 - **Graceful, not a bat** (`swingPose` in `src/player/anim/saber.js`, tuned by `load`, `accel`, `lag`, `recover` and
   `weight` in `SWING_STYLE`): a cut is one motion. The wind-up eases into a chamber loaded a little past its key, so the
@@ -119,8 +118,8 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   (Ataru whippy, Djem So and the darksaber stiff-wristed). The recovery flows back toward the guard and hands over at the
   guard's own pace. The hips shift onto the back foot in the wind-up and through onto the front one in the strike, feet
   planted. One-handed forms work the free hand against the blade (`SWING_OFF`): a forehand reaches it out at the foe and
-  pulls it back to the hip as the blade comes through; a backhand tucks it in and flings it out the other way. Hit timing,
-  durations and damage are untouched.
+  draws it back behind the hip before the blade comes through; a backhand tucks it in and flings it out the other way. Hit
+  timing, durations and damage are untouched. How hands, arms and feet of a cut are worked out: `docs/saber-cuts.md`.
 - **Wind-ups go behind the head:** side, diagonal and overhead cuts load with the fists by the head and the blade laid
   back behind it (`BEHIND` in `src/data/windups.js`, a depth per form; `anim/windups.js`), so the side reads. Only the
   chamber moves, never the times or the strike. The blade must come out by the side that was asked for: laid straight
@@ -225,8 +224,8 @@ pose (guards, cuts, catches, moving or standing, every mode and the customizer s
   still reach a foe at 1.8 m: a blade turned too far down passes under it.
 - **Elbows hang** (`solveArmClear` in `anim/ik.js`): an elbow never stands higher than both its shoulder and its wrist,
   takes a long way round under the shoulder rather than over it, and a wrist is never folded right up against its own
-  shoulder (`FOLD`), where a centimetre of travel swings the whole arm and a held guard shakes. A two-handed cut keeps
-  the hilt out in front (`TWO_Z`). A new pose with the fist by the shoulder or the hip will be moved forward by these.
+  shoulder (`FOLD`), where a centimetre of travel swings the whole arm and a held guard shakes. In a cut both arms are
+  planned from start to end before it begins (`anim/arm-plan.js`). A new pose with the fist by the shoulder or the hip will be moved forward by these.
   A hand drawn back beside the hip has its elbow behind it, never swung round in front.
 - **The arms go round the body, not through it.** Three things make room, and a new pose gets them for free:
   the shoulder joint itself moves, forward and in as the hand reaches across, up as it reaches overhead (`anim/girdle.js`);
@@ -318,6 +317,8 @@ his climb, his height over the floor). Rules they keep:
 - The jump attack touches down at 0.55, whatever the height; `up` is its longer wind-up off the ground, the only one with
   time for a somersault. Its landing gives way as soon as he walks, cuts or blocks.
 - A cut, a block or a power in the air takes the body back from the Force leap and the plain jump.
+- The moment the Force catches him in a glide shows on every form alike: his knees give over boots that stay where they
+  were and he is lifted out of it again, laid over the pose once it is done (`src/player/anim/glide-catch.js`).
 
 | Form | Flip out of the guard, forward / side / back | Jump attack |
 |---|---|---|
@@ -401,6 +402,19 @@ troopers' body: foes, the squad, civilians).
 - A co-op guest's puppet works all of this out from the snapshot, so don't read `aim` or anything only the host knows.
 - Film: `AIM=1 node tools/shots/idles.mjs <out> grunt,brute` and `AIM=1 BLOCK=R,L,H,Lo node tools/shots/idles.mjs <out> acolyte:soresu`.
   For the stances above, `BLOCK=ready` or `BLOCK=guard,guardL,guardH,guardLo`; `ZOOM=2` comes closer.
+
+## The body under a stance (the Jedi)
+
+- **The hips turn with the cut** (`anim/hips-turn.js`): poses say how far the chest turns (`twist`); `HIPS` gives the hips their
+  share of it, running a little ahead in a cut. The chest keeps its turn in the world, so the blade's path, timing and hits are
+  untouched. The rig is mirrored: a chest turned +a is turned the other way from `vis.rotation.y` +a. Never add a body turn to a
+  cut with the chest's own sign.
+- **The eyes stay on the foe through a cut** (`EYES` in `player/animation.js`).
+- **Feet** (`anim/jedi-feet.js`, and `docs/saber-cuts.md` for cuts): flat whichever way they point; `FOOTWORK.back` turns the rear one out; a
+  planted foot the leg can't reach rolls up onto its ball, then the hips come down to it, and it is never dragged. `lead` below 0 (Makashi) puts the sword foot in front.
+- **Standing alive** (`data/stance-life.js`): each form's breath, weight shift and wandering point. Vaapad only breathes.
+- **Hilts stay in the fist**: a blade more than about 120 degrees back from the forearm's line is past a wrist
+  (`node tools/shots/wrist.mjs`).
 
 ## Lighting the blade
 
@@ -497,6 +511,14 @@ toes through the swing, how long the foot is down, where it lands, the hips' hei
 turn, the arms). `src/player/anim/stride.js` builds the foot paths from them and blends by speed; `gait.js` puts the feet
 on them. The arm swings opposite the leg on its own side, and only while the hand is free.
 
+**The run is measured on real runners** (`run: 1` on a stride). `src/data/runner.js` holds how recorded ones turn, drop and tip
+their hips, turn and fold the chest, and swing, bend and lift each arm, as the first waves of each motion over a stride; the
+stride says how much of each. What makes it read as a run: the back leg opens out behind him and the foot rolls off over its
+toes, he lands on the ball of the foot close under him with the knee already giving, the hips turn with the leg that is
+pushing, the elbows stay bent and close to his sides, and the fists are loose. One arm is not the mirror of the other at the
+same moment: it does the same half a stride later (`pump`/`pumpL`, `strideArm`). After changing a stride check that the leg
+still reaches (`stride-film.mjs … loop` prints knees that snap).
+
 `STRIDE_FEEL` is the weight (`stepWeight`): a stop throws the leading foot out ahead and sits the hips back over it, a
 start pitches him low over the driving leg, a turn banks him. Going sideways the hips turn to the way he is going while
 the `waist` joint (between the hips and the torso) undoes it, so the chest and the gun stay on target; going backwards
@@ -556,11 +578,10 @@ To add or swap a clip, download its BVH (the CMU BVH conversion by B. Hahne), ad
 converter and run `node tools/mocap/convert.mjs <bvh folder>`. The data used here was obtained from mocap.cs.cmu.edu.
 The database was created with funding from NSF EIA-0196217.
 
-**Cuts step.** A grounded cut's forward drive is root motion (`stepIntoCut` in `player/jedi/combat.js`, laid over the
-swing by `MOVE.cutTravel` in `locomotion.js`): the same distance the old shove carried, but the body drives through
-the strike instead of sliding out ahead of it. The lead foot (the back foot for a back strike) lifts as the cut starts
-and plants as the blade lands (`FOOTING.cutStrike`), where the drive will end; the trailing foot follows after. A
-spinning finisher pivots the feet with the body. In the air a cut still shoves.
+**Cuts step.** A grounded cut's forward drive is root motion (`stepIntoCut` in `player/jedi/combat.js`, laid round the
+strike by `driveSpan` in `data/cut-feet.js`): the same distance the old shove carried, but the body drives through
+the strike instead of sliding out ahead of it. One foot steps and lands with the blade, the other holds its spot
+(`docs/saber-cuts.md`, The feet). In the air a cut still shoves.
 
 **Hit reactions are directional.** A blow drives the body the way it pushes (`player.flinchDir`, set in
 `player/damage.js`): reeling back from the front, pitched forward from behind, knocked sideways from the flank, harder

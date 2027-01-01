@@ -11,14 +11,17 @@ import { applyJetTier, applyCellTier } from '../game/progression.js';
 import { SANDBOX_GROUNDS } from './battlemaps.js';
 import { kitTier } from '../game/sandbox-unlocks.js';
 import { TYTHON_DOJO } from './worlds.js';
+import { ACADEMY_DOJO } from './academy-dojo.js';
 import { SANDBOX_DUELLISTS } from './sandbox-duellists.js';
 
 // each hero's room: the Jedi train in the dojo off the temple's training wing (its door leads there and back: data/hub.js `annex`), the Mandalorian in the throne room at Sundari
 /* ARENAS — the panel's map row: the hero's own room, or any battle map (data/battlemaps.js) to try big fights on */
-export const SANDBOX_MAPS = [{ id: 'room', nm: { jedi: 'TEMPLE DOJO', mando: 'THRONE ROOM', trooper: 'HANGAR' } },
+export const SANDBOX_MAPS = [{ id: 'room', nm: { six: 'THE SEALED HALL', jedi: 'TEMPLE DOJO', mando: 'THRONE ROOM', trooper: 'HANGAR' } },
   ...Object.values(SANDBOX_GROUNDS).map(m => ({ id: m.id, nm: m.short }))];
 
 export const SANDBOX_LEVELS = {
+  six:   { name: 'SANDBOX — THE PRACTICE FLOOR', sub: 'No waves, no clock. Press B to call in foes and choose your powers.',
+           arena: 60, floor: 0x3a2826, fog: 0x1e1012, sky: 0x12080a, layout: 'dojo', theme: ACADEMY_DOJO, waves: [], hazards: {} },
   jedi:  { name: 'SANDBOX — THE TEMPLE DOJO', sub: 'No waves, no clock. Press B to call in foes and choose your powers.',
            arena: 60, floor: 0x6a3020, fog: 0x2a1a14, sky: 0x1a0e0a, layout: 'dojo', theme: TYTHON_DOJO, waves: [], hazards: {} },
   mando: { name: 'SANDBOX — THE THRONE ROOM', sub: 'No waves, no clock. Press B to call in foes and choose your gear.',
@@ -78,18 +81,26 @@ export const SANDBOX_KIT = {
       has: () => (player.up.fjTier || 0) >= 1, set(on){ player.up.fjTier = on ? kitTier(this) : 0; } },
     { id: 'path',      nm: 'FORCE PATH',       key: 'F',        ...flag('path') },
     { id: 'pull',      nm: 'FORCE PULL',       key: 'C',        ...flag('pull') },
-    { id: 'graspMulti', nm: "DARK LORD'S GRIP", key: 'HOLD C', needs: 'pull',
+    { id: 'graspMulti', nm: "DARK LORD'S GRIP", key: 'HOLD C', slot: 'hold', needs: 'pull',
       has: () => !!player.up.graspMulti, set: (on) => { player.up.graspMulti = on; } },
     { id: 'throw',     nm: 'SABER THROW',      key: 'RMB+LMB',  ...flag('throw') },
-    { id: 'barrier',   nm: 'FORCE BARRIER',    key: 'V',        ...flag('barrier') },
-    { id: 'slam',      nm: 'JUMP ATTACK',      key: 'X', from: 'jslam', ...flag('slam') },
-    { id: 'mend',      nm: 'FORCE MEND',       key: 'X',        ...flag('mend') },
+    { id: 'barrier',   nm: 'FORCE BARRIER',    key: 'V', slot: 'guard', ...flag('barrier') },
+    { id: 'slam',      nm: 'JUMP ATTACK',      key: 'X', slot: 'util', from: 'jslam', ...flag('slam') },
+    { id: 'mend',      nm: 'FORCE MEND',       key: 'X', slot: 'util', ...flag('mend') },
     { id: 'judge',     nm: 'FORCE JUDGEMENT',  key: 'R', slot: 'ult', ...flag('judge') },
     { id: 'repulse',   nm: 'FORCE REPULSE',    key: 'R', slot: 'ult', ...flag('repulse') },
     { id: 'judgeUp',   nm: 'STORM OF JUDGEMENT', key: 'R', needs: 'judge',
       has: () => !!player.up.judgeUp, set: (on) => { player.up.judgeUp = on; } },
     { id: 'repulseUp', nm: 'FORCE NOVA',       key: 'R', needs: 'repulse',
       has: () => !!player.up.repulseUp, set: (on) => { player.up.repulseUp = on; } },
+    // A SITH'S (data/force-sides.js): each on its Jedi half's key, and here once the story has shown that half. ds: how it goes, on the chip's tooltip
+    { id: 'choke',     nm: 'CHOKE',            key: 'HOLD C', slot: 'hold', needs: 'pull', from: 'graspMulti', sith: true, ds: 'Hold C on one foe: held by the throat, hurt while it lasts, and the others back away. F throws them, C pulls them in',
+      has: () => !!player.up.choke, set: (on) => { player.up.choke = on; } },
+    { id: 'dread',     nm: 'DREAD',            key: 'V', slot: 'guard', from: 'barrier', sith: true, ds: 'For a few seconds ordinary soldiers near you run, and weaker duellists falter', ...flag('dread') },
+    { id: 'drain',     nm: 'DRAIN',            key: 'X', slot: 'util', from: 'mend', sith: true, ds: 'Aim at someone close: their life becomes yours. A swing, a block or a dash lets go', ...flag('drain') },
+    { id: 'lightning', nm: 'FORCE LIGHTNING',  key: 'HOLD R', slot: 'ult', from: 'judge', sith: true, ds: 'Hold R. Held past a second it burns you too', ...flag('lightning') },
+    { id: 'lightningUp', nm: 'STORM OF LIGHTNING', key: 'HOLD R', needs: 'lightning', from: 'judgeUp', sith: true, ds: 'Three more foes at once, and far harder',
+      has: () => !!player.up.lightningUp, set: (on) => { player.up.lightningUp = on; } },
   ],
   mando: [
     // THE LOADOUT (data/mando.js): the sidearm on 1 (the pistol unless DUAL is on), one primary on 2
@@ -126,3 +137,6 @@ export const SANDBOX_KIT = {
     { id: 'strafe',    nm: 'GUNSHIP STRAFE',   key: 'X',        ...flag('strafe') },
   ],
 };
+// SIX has only a Sith's half of each pair (data/force-sides.js), and it comes first
+const HIS = ['barrier', 'mend', 'judge', 'judgeUp', 'graspMulti'], rows = SANDBOX_KIT.jedi;
+SANDBOX_KIT.six = [...rows.filter(r => r.sith), ...rows.filter(r => !r.sith && !HIS.includes(r.id))];

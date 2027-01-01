@@ -19,8 +19,10 @@ import { MOVE } from '../../data/movement.js';
 import { GUARD_LINE } from '../../data/duel.js';
 import { GUARD_TURN, GUARD_AIM, DUEL_PVP } from '../../data/duel-guard.js';
 import { BLOCK_ANG, BLOW_WAY } from '../../data/blocks.js';
-import { parryContact } from './clash.js';
+import { contactPoint, parryContact } from './clash.js';
+import { BACK_GUARD } from '../../data/two-blades.js';
 import { comingFrom, watchChambers } from './blockdir.js';
+import { splitWatch, behindYou, layBack, splitHolds } from './two-blades.js';
 import { matchup } from '../../enemies/foeform.js';
 import { CUT_ANGLE, SWING_PATTERNS } from '../../data/stances.js';
 import { G, enemies, keys, player, isGunner, isMando } from '../../state.js';
@@ -269,7 +271,7 @@ function followBlade(by){
    blade goes to meet that line (a held catch on the deflect poses) and the arc on the crosshair shows where it is. A sparring duel
    charges a little stamina for a guard held with nothing hitting it (DUEL_PVP.upkeep). */
 export function updateGuardLine(dt = 0){
-  updateGuardTire(dt);
+  updateGuardTire(dt); splitWatch();
   const d = player.deflectAnim;
   const held = d && d.hold;
   // RMB still down after a cut made from behind the guard (a riposte, the real cut after a feint: engine/input.js): the
@@ -288,6 +290,15 @@ export function updateGuardLine(dt = 0){
   // about to meet a strike, by a parry or on the side the guard is on: the blade goes out to theirs as it comes
   const meet = parryLine(th) || (up && th && th.by && th.eta != null && th.eta <= GUARD_TURN.lead && lineCatch(th.line) && th.line !== 'T' && covers(th.line) ? th.line : null);
   if (meet && (!d || (held && (d.line !== meet || d.dir !== dirOn(meet, th))))) waitOn(meet, th);
+  // THE STAFF, A BLOW FROM BEHIND (jedi/two-blades.js): laid back over the shoulder in time to take it, unless one in front lands sooner
+  const rear = up && behindYou();
+  if (rear && !(meet && th.eta < rear.eta)){
+    const r = player.deflectAnim;
+    if (!r || !r.rear || r.dir !== rear.dir) layBack(rear.e, rear.dir); else r.rear = rear.e;
+    player.deflectAnim.contact = rear.eta < BACK_GUARD.meet ? contactPoint(rear.e) : null;   // (the last of the way it goes to meet the weapon itself)
+    keySteer(true); drawCues(dt, true, th); return;
+  }
+  if (up && d && d.rear && !meet && G.gt < d.until){ keySteer(true); drawCues(dt, true, th); return; }
   followBlade(meet && th.by);
   if (held && d.by && !meet) player.deflectAnim = null;   // (it never came: back on guard)
   if (!up){
@@ -354,6 +365,7 @@ const markOn = () => pvpOn() || (!bare() && (G.diff !== 'master' || G.guardRings
 // is the guard on `line` right now (as guardMeets would judge a blow landing this instant)?
 function covers(line){
   if (isGunner()) return player.stam > 0 && (mandoGuarding() || (player.blockHeld && player.weapon === 'darksaber'));   // (the beskar and the Darksaber hold every side)
+  if (TH && TH.by && splitHolds(TH.by)) return true;   // (Jar'Kai's other saber: jedi/two-blades.js)
   if (!player.blockHeld || player.atkT > 0) return false;
   const k = turnK();
   return GD.to ? (GD.to === line && k >= GUARD_TURN.catchAt) || (GD.line === line && k < 0.25) : GD.line === line;

@@ -6,21 +6,23 @@
 // (a row folds them behind one LOCKED button, `shutOpen`)
 // a hero wears the row's first open option until one is picked, so new gear goes on by itself as the campaign hands it out.
 
-import { G, player } from '../state.js';
+import { G, player, recordOf } from '../state.js';
 import { CUSTOMIZE, LOOK_TABS, tabRows, wornOption, wornPicks, swatchOf } from '../data/customize.js';
 import { STANCES } from '../data/stances.js';
 import { chapterOrder, forHero } from '../data/campaign.js';
 import { optionOpen, heroName, wardrobeHooks } from '../game/wardrobe.js';
 import { svgIcon } from './icons.js';
 import { S } from '../audio/sfx.js';
-import { loadPicks, savePicks, rebuildPlayerModel } from '../player/mesh.js';
-import { setHero, dressHeroParts } from '../player/hero.js';
+import { loadPicks, savePicks, rebuildPlayerModel, wornLook } from '../player/mesh.js';
+import { isHere, onItsWay, bringRest } from '../player/model/newman/files.js';
+import { setHero, pickWho, dressHeroParts } from '../player/hero.js';
 import { syncMandoChips } from '../game/flow.js';
 import { bladeColor, heldGrip } from '../player/helpers.js';
 import { applySaberGrip } from '../player/model/weapons.js';
-import { restyleShowcase, focusShowcase, spinShowcase, frameShowcase, nearShowcase, showcaseNear, showcaseBlade, setTurntable, turntableOn } from './showcase.js';
+import { restyleShowcase, standWaits, focusShowcase, spinShowcase, frameShowcase, nearShowcase, showcaseNear, showcaseBlade, setTurntable, turntableOn } from './showcase.js';
 import { overlay, setOverlayState, heroPicked } from './menus.js';
 import { audioInit } from '../audio/sfx.js';
+import { compileFor } from '../engine/renderer.js';
 import { earnText } from '../data/saber-parts.js';
 import { openKitBench, closeKitBench, kitBenchOpen } from './kitbench.js';
 import { pageTabs, pageTabClick } from './page-tabs.js';
@@ -66,7 +68,7 @@ function shownOrder(hero, row){
 }
 
 function render(){
-  const hero = G.hero, mine = picks[hero] || {};
+  const hero = recordOf(), mine = picks[hero] || {};
   syncHeroNames();
   const tabs = document.getElementById('czhero');
   for (const t of tabs.querySelectorAll('span')) t.classList.toggle('on', t.dataset.h === hero);
@@ -93,8 +95,9 @@ function render(){
 }
 // how much of the wardrobe is open: the line under the rows, until an option has something to say there
 function tally(){
+  if (standWaits()){ hintEl.innerHTML = '<b>One moment</b>, it is on its way'; return; }   // (showcase.js)
   let open = 0, all = 0;
-  for (const row of rowsShown(G.hero)) for (const o of row.options){ all++; if (optionOpen(G.hero, row, o)) open++; }
+  for (const row of rowsShown(recordOf())) for (const o of row.options){ all++; if (optionOpen(recordOf(), row, o)) open++; }
   hintEl.innerHTML = open < all ? '<b>' + open + ' / ' + all + '</b> unlocked' : '<b>Everything unlocked</b>';
 }
 // under the hero: what the stand does
@@ -112,7 +115,7 @@ function stand(id){
 }
 function openTab(id){
   tab = id; rowsEl.scrollTop = 0;
-  nearShowcase(LOOK_TABS[G.hero].find(t => t.id === id).close ? 1 : 0, true);
+  nearShowcase(LOOK_TABS[recordOf()].find(t => t.id === id).close ? 1 : 0, true);
   render();
 }
 // a new look on the figure; the one before it is kept for UNDO
@@ -122,7 +125,7 @@ function wear(next){
 }
 function dressStand(){ restyleShowcase(picks); showcaseBlade(bladeOn); }
 function undo(){ if (!past.length) return; picks = past.pop(); dressStand(); render(); }
-const lockSays = (o) => { hintEl.innerHTML = svgIcon('lock', 'lk') + ' <b>' + o.name + '</b> · ' + optWhere(G.hero, o); };
+const lockSays = (o) => { hintEl.innerHTML = svgIcon('lock', 'lk') + ' <b>' + o.name + '</b> · ' + optWhere(recordOf(), o); };
 // a locked option: say where it opens, instead of wearing it
 function denied(row, o){
   S.uiDeny();
@@ -130,7 +133,7 @@ function denied(row, o){
 }
 
 function pick(rowId, optId){
-  const hero = G.hero, row = CUSTOMIZE[hero].find(r => r.id === rowId), o = row && row.options.find(x => x.id === optId);
+  const hero = recordOf(), row = CUSTOMIZE[hero].find(r => r.id === rowId), o = row && row.options.find(x => x.id === optId);
   if (!o) return;
   if (!optionOpen(hero, row, o)) return denied(row, o);
   if (wornOption(hero, row, picks[hero] || {}) === o && (picks[hero] || {})[rowId] === optId) return;
@@ -138,7 +141,7 @@ function pick(rowId, optId){
 }
 
 function randomize(){
-  const hero = G.hero, mine = { ...(picks[hero] || {}) };
+  const hero = recordOf(), mine = { ...(picks[hero] || {}) };
   for (const row of rowsShown(hero)){   // (the looks only: randomizing leaves the saber you built)
     const open = row.options.filter(o => optionOpen(hero, row, o));   // (only what is unlocked)
     mine[row.id] = open[Math.floor(Math.random() * open.length)].id;
@@ -148,15 +151,15 @@ function randomize(){
 
 function reset(){   // (the looks only: resetting leaves the saber you built)
   const keep = {};
-  for (const row of CUSTOMIZE[G.hero]) if (row.bench && picks[G.hero] && picks[G.hero][row.id] != null) keep[row.id] = picks[G.hero][row.id];
-  wear({ ...picks, [G.hero]: keep });
+  for (const row of CUSTOMIZE[recordOf()]) if (row.bench && picks[recordOf()] && picks[recordOf()][row.id] != null) keep[row.id] = picks[recordOf()][row.id];
+  wear({ ...picks, [recordOf()]: keep });
 }
 
 export function openCustomizer(){
   overlay.classList.add('customizing');
   document.getElementById('ovsub').textContent = 'CUSTOMIZE YOUR LEGEND';
   past = []; shutOpen.clear();
-  focusShowcase(true); frameShowcase(); showcaseBlade(bladeOn);
+  focusShowcase(true); frameShowcase(); showcaseBlade(bladeOn); bringRest();   // (all the new man could put on)
   openTab(tab);
 }
 
@@ -193,6 +196,9 @@ export function refreshWornLook(){
   restyleShowcase(picks);
   return true;
 }
+// the Jedi and Six share a figure: whichever was picked just now, the stand and the player wear theirs (ui/menus.js too)
+function refreshStand(){ if (!czReady || wornKey(picks) === saved) return; dressPlayer(); restyleShowcase(picks); portraitSoon(); }
+document.addEventListener('who-picked', refreshStand);   // (an event: the menu loads before this file)
 armorerHooks.refit = refreshWornLook;   // the Armorer's new piece goes on at once (game/armorer.js)
 // the jetpack goes on (or comes off) the player's back as the run earns it (game/pack.js): rebuild on the picks as they are
 export function refitPack(){
@@ -208,7 +214,11 @@ export function syncHeroNames(){
   for (const el of document.querySelectorAll('.cz-tabs span[data-h="trooper"], #hero-trooper .hn')) el.textContent = n;
   const fly = document.querySelector('#hero-mando [data-pack]'); if (fly) fly.textContent = packKnown() ? 'Jetpack flight, boosts and diving strikes' : 'Dives, slides and the high line';   // (and the Mando's card doesn't promise what his story keeps)
 }
+// (until a file of the new man's for this look has come the player stays as he is: `late`)
+let late = false;
+document.addEventListener('new-man', () => { if (late || player.lacks && isHere(wornLook(picks))) dressPlayer(); if (dressing()) tally(); });
 function dressPlayer(){
+  late = onItsWay(wornLook(picks)); if (late) return;
   saved = wornKey(picks);
   // the player wears the new look from the next run: rebuild it, then put back what the old model carried
   rebuildPlayerModel(picks);
@@ -217,6 +227,7 @@ function dressPlayer(){
   if (st){ player.blade.glow.material.color.setHex(bladeColor(st)); player.blade.light.color.setHex(bladeColor(st)); }
   if (G.mode === 'play') dressHeroParts();   // mid-run (refreshWornLook): the outfit only, the kit in hand stays as it is
   else setHero(G.hero);
+  if (G.mode === 'play' && player.man) compileFor(player.man.root);   // (the new man has programs of his own, and the picture leaves out whatever still waits for one: engine/links.js)
 }
 
 syncHeroNames();
@@ -235,12 +246,12 @@ document.getElementById('customizer').addEventListener('click', (e) => {
   const opt = e.target.closest('[data-opt]');
   if (opt) return pick(opt.dataset.row, opt.dataset.opt);
   const more = e.target.closest('[data-more]');
-  if (more){ const k = G.hero + more.dataset.more; if (!shutOpen.delete(k)) shutOpen.add(k); S.uiClick(); return render(); }
+  if (more){ const k = recordOf() + more.dataset.more; if (!shutOpen.delete(k)) shutOpen.add(k); S.uiClick(); return render(); }
   const part = e.target.closest('[data-part]'); if (part){ S.uiClick(); return openTab(part.dataset.part); }
   const st = e.target.closest('[data-stand]'); if (st) return stand(st.dataset.stand);
   if (pageTabClick(e)) return;   // the bench's tab: 'hero-page' below
   const ht = e.target.closest('[data-h]');
-  if (ht && ht.dataset.h !== G.hero){ setHero(ht.dataset.h); heroPicked(); past = []; openTab(tab); return; }   // (the title screen's pick follows: its saved run too)
+  if (ht && ht.dataset.h !== recordOf()){ pickWho(ht.dataset.h); heroPicked(); refreshStand(); past = []; openTab(tab); return; }   // (the title screen's pick follows: its saved run too)
   if (e.target.closest('#czrandom')) randomize();
   else if (e.target.closest('#czreset')) reset();
   else if (e.target.closest('#czundo')) undo();
@@ -269,7 +280,7 @@ const dressing = () => overlay.classList.contains('customizing');
 const customizerEl = document.getElementById('customizer');
 customizerEl.addEventListener('pointerover', (e) => {
   const el = e.target.closest('[data-opt]'); if (!el) return;
-  const row = CUSTOMIZE[G.hero].find(r => r.id === el.dataset.row), o = row.options.find(x => x.id === el.dataset.opt);
+  const row = CUSTOMIZE[recordOf()].find(r => r.id === el.dataset.row), o = row.options.find(x => x.id === el.dataset.opt);
   el.closest('.cz-row').querySelector('.cz-val').textContent = o.name;
   if (el.classList.contains('locked')) lockSays(o);
 });
@@ -281,7 +292,7 @@ customizerEl.addEventListener('pointerout', (e) => {
 // a pad's LT / RT turns the tabs, its right stick the hero
 document.addEventListener('menu-hero', (e) => {
   if (!dressing()) return;
-  const t = LOOK_TABS[G.hero]; S.uiClick();
+  const t = LOOK_TABS[recordOf()]; S.uiClick();
   openTab(t[(t.findIndex(x => x.id === tab) + e.detail + t.length) % t.length].id);
 });
 document.addEventListener('stand-turn', (e) => { if (dressing() || kitBenchOpen()) spinShowcase(e.detail); });

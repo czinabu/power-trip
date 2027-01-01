@@ -28,8 +28,10 @@ export const HAND_WORDS = {
   cable: { jedi: 'HOOK THE CABLE', mando: 'HOOK THE CABLE', trooper: 'HOOK THE CABLE' },
   heave: { jedi: 'HEAVE', mando: 'HEAVE', trooper: 'HEAVE' },   // (the walker's cable, as its foot comes up: CABLE)
   cinch: { jedi: 'PULL IT TIGHT', mando: 'PULL IT TIGHT', trooper: 'PULL IT TIGHT' },
+  fuelfeed: { jedi: 'OPEN THE FEED', mando: 'OPEN THE FEED', trooper: 'OPEN THE FEED' },   // (her engines: data/jakku-quests.js)
   charge: { jedi: 'SET THE CHARGE', mando: 'SET THE CHARGE', trooper: 'SET THE CHARGE' },
   fix: { jedi: 'FREE IT', mando: 'FIX IT', trooper: 'FIX IT' },
+  rmshutter: { jedi: 'LIFT THE SHUTTER', mando: 'LIFT THE SHUTTER', trooper: 'LIFT THE SHUTTER' }, rmcut: { jedi: 'CUT ALONG THE CHALK', mando: 'CUT ALONG THE CHALK', trooper: 'CUT ALONG THE CHALK' }, rmwheel: { jedi: 'WIND IT OPEN', mando: 'WIND IT OPEN', trooper: 'WIND IT OPEN' },   // (her ship: game/remainder.js)
   up: { jedi: 'GET HIM UP', mando: 'GET HIM UP', trooper: 'GET HIM UP' },
   lift: { jedi: 'LIFT WITH THEM', mando: 'TAKE THE WEIGHT', trooper: 'TAKE THE WEIGHT' },
   promise: { jedi: 'SHAKE ON IT', mando: 'SHAKE ON IT', trooper: 'SHAKE ON IT' },   // (meeting Tavi: data/tavi-meet.js, data/quiet.js)
@@ -55,6 +57,10 @@ export const HAND_WORDS = {
   rise: { jedi: 'GET UP', mando: 'GET UP', trooper: 'GET UP' },   // (beaten to your knees on the White Field: game/rise.js)
   hold: { jedi: 'PULL', mando: 'PULL', trooper: 'PULL' },
   bucket: { jedi: 'PICK IT UP', mando: 'PICK IT UP', trooper: 'PICK IT UP' },
+  lightlamp: { jedi: 'LIGHT THE LAMP' }, markwall: { jedi: 'MARK THE WALL' }, gosleep: { jedi: 'GO TO SLEEP' }, coverlamp: { jedi: 'COVER THE LAMP' }, lookout: { jedi: 'LOOK OUTSIDE' }, tellname: { jedi: 'TELL HIM' },   // (Six: data/the-lamp.js)
+  raisestone: { jedi: 'RAISE THE STONE' },   // (Six: data/ash-road.js)
+  tuckin: { jedi: 'COVER TOMA' }, helpup: { jedi: 'GIVE HER YOUR HAND' }, sitby: { jedi: 'SIT DOWN' },   // (Six: data/seven.js)
+  openbook: { jedi: 'OPEN THE BOOK' },   // (Six: data/other-door.js)
   look: { jedi: 'LOOK', mando: 'LOOK', trooper: 'LOOK' },   // (what he left behind him, from here on: data/trail.js)
   listen: { jedi: 'LISTEN', mando: 'LISTEN', trooper: 'LISTEN' },
   tapback: { jedi: 'KNOCK BACK', mando: 'KNOCK BACK', trooper: 'KNOCK BACK' },
@@ -76,6 +82,7 @@ export const HAND_WORDS = {
   walkon: { jedi: 'KEEP WALKING', mando: 'KEEP WALKING', trooper: 'KEEP WALKING' },   // (Wick, and the tone: data/open-door.js)
   takerifle: { jedi: 'TAKE THE RIFLE', mando: 'TAKE THE RIFLE', trooper: 'TAKE THE RIFLE' },
   thecall: { jedi: 'GIVE THE CALL', mando: 'GIVE THE CALL', trooper: 'GIVE THE CALL' },
+  holdhand: { jedi: 'HOLD OUT A HAND' },   // (CROSSED OUT: data/quiet-ship.js)
   hername: { jedi: 'CALL HER NAME', mando: 'CALL HER NAME', trooper: 'CALL HER NAME' },   // (the names in the Ledger: data/roll-call.js)
   hisname: { jedi: 'CALL HIS NAME', mando: 'CALL HIS NAME', trooper: 'CALL HIS NAME' },
   shoulder: { jedi: 'HAND ON HIS SHOULDER', mando: 'HAND ON HIS SHOULDER', trooper: 'HAND ON HIS SHOULDER' },   // (the trooper's story, by its own hands: data/midnight.js, data/ramp.js, data/lift-door.js, data/docks.js)
@@ -120,7 +127,18 @@ export const HAND_WORDS = {
   bowls: { jedi: 'TAKE THE BOWLS', mando: 'TAKE THE BOWLS', trooper: 'TAKE THE BOWLS' },   // (Tessaril: data/tessaril-quests.js)
   wardenstamp: { jedi: 'TAKE THE STAMP', mando: 'TAKE THE STAMP', trooper: 'TAKE THE STAMP' },
   pinorder: { jedi: 'PIN UP THE ORDER', mando: 'PIN UP THE ORDER', trooper: 'PIN UP THE ORDER' },
+  cellbar: { jedi: 'TAKE THE BAR OFF', mando: 'TAKE THE BAR OFF', trooper: 'TAKE THE BAR OFF' },
+  shiftbell: { jedi: 'RING THE SHIFT BELL', mando: 'RING THE SHIFT BELL', trooper: 'RING THE SHIFT BELL' },
   longbar: { jedi: 'PULL THE LONG BAR', mando: 'PULL THE LONG BAR', trooper: 'PULL THE LONG BAR' },
+  leaveblade: { jedi: 'LEAVE YOUR BLADE' }, fillbowl: { jedi: 'FILL THE BOWL' }, setbowl: { jedi: 'SET IT DOWN' }, sitwithus: { jedi: 'SIT WITH THEM' }, openshutter: { jedi: 'OPEN THE SHUTTERS' },   // (the Quiet House: data/quiet-house.js)
+  lowerblade: { jedi: 'LOWER YOUR BLADE' }, pushwith: { jedi: 'PUSH WITH THEM' },   // (the Keeper: data/keeper.js)
+  takethree: { jedi: 'TAKE THEM WITH YOU' }, hidethree: { jedi: 'HIDE THEM HERE' }, takecups: { jedi: 'TAKE THE CUPS' }, takeshoes: { jedi: 'TAKE THE SHOES' }, hushthem: { jedi: 'GET THEM BACK IN' }, hermask: { jedi: 'PUT ON HER MASK' }, bynames: { jedi: 'CALL THEIR NAMES' }, throughbars: { jedi: 'SPEAK THROUGH THE BARS' }, weakenlock: { jedi: 'WEAKEN THE LOCK' }, holdcrane: { jedi: 'HOLD IT UP' }, fillcup: { jedi: 'FILL A CUP' }, givecup: { jedi: 'GIVE IT TO HIM' }, sitwith: { jedi: 'SIT DOWN' }, forcedoor: { jedi: 'OPEN THE DOOR' }, lookwall: { jedi: 'LOOK AT THE WALL' }, countmarks: { jedi: 'COUNT THEM' },   // (the Empire's Count: data/empires-count.js)
+  drawmarks: { jedi: 'DRAW THEM' },   // (Twenty-Seven Nights: data/twenty-seven.js)
+  lookchains: { jedi: 'LOOK AT THEM' }, lookfloor: { jedi: 'LOOK' }, wakethem: { jedi: 'WAKE THEM' }, pulloff: { jedi: 'PULL THEM OFF IT' }, leaveopen: { jedi: 'OPEN THE DOOR' },   // (The Empty Chair: data/empty-chair.js)
+  saynow: { jedi: 'NOW' }, tearplate: { jedi: 'TEAR UP A PLATE' }, bladeout: { jedi: 'PUT YOUR BLADE OUT' },   // (The Middle of the Road: data/middle-road.js)
+  sinkstone: { jedi: 'SINK THE STONE' }, pullship: { jedi: 'PULL' }, holdstill: { jedi: 'HOLD STILL' },   // (The Black Ships: data/black-ships.js)
+  stonehelp: { jedi: 'LIFT SOME OF IT' }, nodnow: { jedi: 'NOD' }, nomarks: { jedi: 'STOP RUA' },   // (Whoever Stays: data/whoever-stays.js)
+  callblade: { jedi: 'CALL YOUR BLADE' }, knockhouse: { jedi: 'KNOCK' }, teargate: { jedi: 'TEAR IT OPEN' },
   bonehorn: { jedi: 'SOUND THE HORN', mando: 'SOUND THE HORN', trooper: 'SOUND THE HORN' },
   muster: { jedi: 'SOUND THE MUSTER', mando: 'SOUND THE MUSTER', trooper: 'SOUND THE MUSTER' },   // (Kesh: data/kesh-quests.js)
   burnspire: { jedi: 'CUT THROUGH THE RELAY', mando: 'BURN OUT THE RELAY', trooper: 'BURN OUT THE RELAY' },

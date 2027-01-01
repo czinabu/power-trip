@@ -53,6 +53,8 @@ import { storeBlow } from './jedi/form-dodge.js';
 import { rightWay, stepCrush, stepSafe, teachWay } from './jedi/step.js';
 import { guardUp, dashSafe } from './helpers.js';
 import { tireGuard, parryRests, tiredCost } from './jedi/guard-tire.js';
+import { BACK_GUARD, SPLIT_GUARD } from '../data/two-blades.js';
+import { backGuardUp, caughtBehind, splitHolds, splitCaught } from './jedi/two-blades.js';
 import { wardStruck } from './jedi/ward.js';
 import { heroGives, heroHolds } from '../enemies/duel-ground.js';
 import { GIVE } from '../data/duel-ground.js';
@@ -198,6 +200,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   if (player.downed){ hitDownedHero(); return 'none'; }   // down: a blow drains the time left instead (game/revive.js)
   if (G.gt < (player.reviveGuardT || 0)) return 'none';   // just got up: a moment's grace
   if (G.duel && G.duel.fighting && G.duel.phase !== 'fight') return 'none';   // a duel: nothing lands before the FIGHT or after a round is called (game/duel-mode.js)
+  if (player.ride && player.ride.safe) return 'none';   // (you are watching something: game/vorran-launch.js)
   if (shared.riding) return 'none';   // aboard, and away (game/endings.js)
   if (shared.lastBlow && !G.sandbox) return 'none';   // the last boss is on his knees: the fight is over (boss/last-blow.js)
   if (shared.teamupFly && shared.teamupFly()) return 'none';   // carried by a team-up (game/teamup.js)
@@ -228,8 +231,10 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   // an empty guard (dry, or already shattered by running dry) meets a heavy melee blow from the front
   let broke = false, soaked = false, past = false;
   const heavyMelee = !!(melee && fromPos && !silent && !chip && !pierce && !open && raw >= CFG.player.flinch.heavyDmg * (!isGunner() && stance().breakRes || 1));   // (Makashi stands its ground)
+  // JAR'KAI, one saber cutting and the other on guard (jedi/two-blades.js): a blow from anyone but the one he cuts at is the guard's
+  const split = !!(melee && fromPos && !silent && !pierce && !open && !(opts && opts.blast) && splitHolds(opts && opts.by, fromPos));
   // a cut in flight meets a melee strike from in front: CLASH (before any guard, since a swing can't be guarding)
-  if (melee && fromPos && !silent && !(opts && opts.noClash) && player.swing && !player.swing.recoil && !player.fin && player.atkT > 0 && (!isGunner() || player.weapon === 'darksaber')){
+  if (melee && fromPos && !silent && !split && !(opts && opts.noClash) && player.swing && !player.swing.recoil && !player.fin && player.atkT > 0 && (!isGunner() || player.weapon === 'darksaber')){
     const k = player.swing.t / player.swing.dur, C = CFG.player.clash;
     TMP.subVectors(fromPos, playerPos()); TMP.y = 0;
     if (k >= C.from && k <= C.to && TMP.lengthSq() > 0.001 && TMP.normalize().dot(fwd()) > 0.2 && meetsWeapon(opts && opts.by) && bladeClash(fromPos)) return 'clashed';   // (a brute's maul: only its head stops a saber)
@@ -296,17 +301,21 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   // MID-AIR in a fight the guard can't hold: only Ataru keeps a timed parry up there (player/mobility.js)
   else if (!silent && !open && !(opts && opts.blast) && ((guardUp() && !airGuardLost()) || (player.parryT > 0 && airParryOk())) && fromPos){
     TMP.subVectors(fromPos, playerPos()); TMP.y = 0;
-    const guard = guardUp() && !airGuardLost();
+    const guard = guardUp() && !airGuardLost() && (split || !melee || !(player.atkT > 0));   // (behind a cut it holds only what the other saber does)
     const contact = opts && opts.by ? parryContact(opts.by) : null;   // where the foe's blade really is: our blade goes to meet it there
-    if (TMP.lengthSq() > 0.001 && TMP.normalize().dot(fwd()) > (opts && opts.arc != null ? opts.arc : 0.1)){   // (a bolt: the front the Jedi's blade covers at his Force Level, enemies/bolts.js)
+    // (past the front: the staff's far blade takes a blow from behind, and Jar'Kai's saber on guard one from a little round the side)
+    const front = TMP.lengthSq() > 0.001 && TMP.normalize().dot(fwd()) > (opts && opts.arc != null ? opts.arc : 0.1), behind = !front && !split && melee && !pierce && TMP.lengthSq() > 0.001 && backGuardUp();
+    if (front || behind || split){   // (a bolt: the front the Jedi's blade covers at his Force Level, enemies/bolts.js)
       const pp = playerPos();
       // the form counter (data/foe-forms.js MATCHUP): a blade whose form beats yours leaves a narrower parry window and
       // bears down harder on the block. A click that would have parried anything else is too early for it: blocked or hit
       const M = melee && opts && opts.by && opts.by.ff ? matchup(opts.by) : null;
-      const parryOk = player.parryT > 0 && !(M && M.window < 1 && player.parryOpen > 0 && player.parryOpen - player.parryT > player.parryOpen * M.window);
+      const parryOk = player.parryT > 0 && !behind && !split && !(M && M.window < 1 && player.parryOpen > 0 && player.parryOpen - player.parryT > player.parryOpen * M.window);
       // THE AIMED BLOCK (data/duel-guard.js GUARD_AIM): a strong duellist's cut on a side the guard isn't on goes past it
-      const meet = guard && !pierce && melee && !player.holstered ? guardMeets(opts && opts.line, opts && opts.by) : 'covered';
-      if (parryOk || (guard && player.stam > 0 && meet !== 'open')) deflectAnim(contact || V3(fromPos.x, pp.y + 1.4, fromPos.z), opts && opts.line, contact, opts && opts.by, opts && opts.dir);   // (a duellist's strike: caught on its line)
+      const meet = guard && !pierce && melee && !player.holstered && !behind && !split ? guardMeets(opts && opts.line, opts && opts.by) : 'covered';
+      if (behind) caughtBehind(opts && opts.by, fromPos, opts && opts.line);
+      else if (split) splitCaught(opts && opts.by);
+      else if (parryOk || (guard && player.stam > 0 && meet !== 'open')) deflectAnim(contact || V3(fromPos.x, pp.y + 1.4, fromPos.z), opts && opts.line, contact, opts && opts.by, opts && opts.dir);   // (a duellist's strike: caught on its line)
       if (parryOk){
         player.parryT = 0;   // a parry consumes the window
         parryRests();        // ...and steadies a tired guard (jedi/guard-tire.js)
@@ -351,27 +360,30 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
       } else if (guard && player.stam > 0){
         // a heavy blow (a brute's maul) jars the guard far harder than a grunt's chop
         const heavy = Math.max(1, dmg / CFG.player.blockHeavy);
+        const second = behind ? BACK_GUARD.stam : split ? SPLIT_GUARD.stam * (heavyMelee ? SPLIT_GUARD.heavy : 1) : 1;   // (one blade, or one end, behind it)
         const crush = M ? M.guard : 1;   // the form counter bears down on the block (data/foe-forms.js MATCHUP)
         // THE GUARD TURNS (jedi/guardline.js): a strike on a line the guard covers is blocked as ever; on the line you
         // steered it to by hand it's a CLEAN block (cheaper); on a side it hasn't reached yet it is BEATEN (it holds, barely)
         const GT = meet === 'clean' ? GUARD_TURN.clean : meet === 'beaten' ? GUARD_TURN.beaten : null;
-        player.stam = Math.max(0, player.stam - CFG.player.blockStamCost * heavy * player.up.blockStam * (stance().blockStamMul || 1) * crush * (!isGunner() && player.holstered ? CFG.holster.ward.stamMul : 1) * (GT ? GT.stam : 1) * (duelBlow && !pvpBlow ? perfectFor(opts.by, 'guardStam') : 1) * (duelBlow ? tiredCost() : 1));   // (a Force ward breathes harder than a blade's guard)
+        player.stam = Math.max(0, player.stam - CFG.player.blockStamCost * heavy * player.up.blockStam * (stance().blockStamMul || 1) * crush * (!isGunner() && player.holstered ? CFG.holster.ward.stamMul : 1) * (GT ? GT.stam : 1) * (duelBlow && !pvpBlow ? perfectFor(opts.by, 'guardStam') : 1) * (duelBlow ? tiredCost() : 1) * second);   // (a Force ward breathes harder than a blade's guard)
         player.stamDelay = stamDelay();
         if (duelBlow) G.hitstop = Math.max(G.hitstop, DUEL.clash.hitstopLate);   // (the two blades hold where they met for a beat)
         if (duelBlow) tireGuard(meet, crush);   // a duellist's blow on it: your arms tire (jedi/guard-tire.js)
-        clashFlash(V3(pp.x + fwd().x * 0.8, 1.5, pp.z + fwd().z * 0.8), meet === 'beaten' ? 0xff6a3a : stance().blade, meet === 'beaten');   // the blow meets the blade
+        const met = (behind || split) && opts && opts.by ? contactPoint(opts.by) : null;   // (out at the blade that took it)
+        clashFlash(met || V3(pp.x + fwd().x * 0.8, 1.5, pp.z + fwd().z * 0.8), meet === 'beaten' ? 0xff6a3a : stance().blade, meet === 'beaten');   // the blow meets the blade
         G.shake = Math.max(G.shake, 0.15 * heavy * (meet === 'beaten' ? 2 : 1));
         // the blow drives you back a step, less if you met it square (data/duel-ground.js)
         if (melee) heroGives(meet === 'covered' ? 'block' : meet, pp.x - fromPos.x, pp.z - fromPos.z, Math.min(GIVE.hero.heavy, heavy));
         else player.vel.addScaledVector(fwd(), -2.5 * heavy);
-        if (melee && opts && opts.line){ guardFlash(meet); noteGuardMeet(meet); }
+        if (behind || split) tutEvent(behind ? 'backGuard' : 'splitBlock');
+        else if (melee && opts && opts.line){ guardFlash(meet); noteGuardMeet(meet); }
         if (meet === 'beaten'){
           callout(between(pp, fromPos), 'WRONG SIDE', '#ff6a3a'); sfx(150, 0.1, 'square', 0.05, 80); tutEvent('wrongSide');
           if (!seenWrongSide()){ noteWrongSide(); showBanner('WRONG SIDE', 'A feint beat your guard. When arrows flash on its blade, press the way they point (or flick) to send your guard there.', 3.6); }
         }
         else if (meet === 'clean'){ callout(between(pp, fromPos), 'CLEAN BLOCK', '#ffe08a'); tutEvent('cleanBlock'); }
         else if (melee && opts && opts.line) tutEvent('lineBlock');
-        S.deflect(contact || V3(pp.x + fwd().x * 0.8, 1.5, pp.z + fwd().z * 0.8));   // the one blade-contact sound (clash + pyew), whatever weapon it was
+        S.deflect(met || contact || V3(pp.x + fwd().x * 0.8, 1.5, pp.z + fwd().z * 0.8));   // the one blade-contact sound (clash + pyew), whatever weapon it was
         noteDefense('blocks', fromPos, opts);
         // a block is not a parry: some of a melee blow still gets through the guard
         // DJEM SO (and SHIEN) — FLUID RIPOSTE: a blow taken square on the held guard readies a counter (a lighter one than a parry's)

@@ -14,9 +14,10 @@ export const MOVE = {
   // a short settle instead of a dead stop. The first frames of a start and a turn back are as quick as ever.
   ease: { from: 0.55, accel: 0.3, stopBelow: 0.4, brake: 0.4 },
   swingMove: 0.55,      // footwork while a saber swing is in flight (Ataru's moveAtk multiplies on top)
-  cutTravel: [0.08, 0.5],   // span of a grounded cut (0–1) its forward drive is laid over; the strike lands at ~0.37
+  cutTravel: [0.08, 0.5],   // the gunners: span of a grounded blow (0–1) its forward drive is laid over; the strike lands at ~0.37 (the Jedi: data/cut-feet.js driveSpan)
   // air: a jump keeps its takeoff momentum; WASD only nudges it
-  airControl: 0.4,     // fraction of ground accel available while airborne (not gliding)
+  airControl: 0.4,     // fraction of ground accel available while airborne
+  airControlJedi: 0.33, // ...and the Jedi's: a jump is thrown, not steered (a held Force leap has its own: data/leap.js glide)
   fallGravity: 1.6,     // gravity multiplier once falling — a sharper arc, no hang at the top
   maxFall: 30,          // terminal fall speed
   coyote: 0.1,          // seconds after running off a ledge that a jump still counts as a ground jump

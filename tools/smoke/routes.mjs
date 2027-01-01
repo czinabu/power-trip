@@ -60,7 +60,7 @@ const install = () => {
 
   window.CHECKS = {
     maps: Object.fromEntries(['missions', 'arenas'].map(k => [k, () => {
-      const list = k === 'missions' ? Object.values(GAME.MISSIONS).filter(d => d.level && d.level.layout) : Object.entries(GAME.mapLevels()).map(([id, level]) => level.cut ? GAME.missionById('side:' + id) : ({ id, level, objectives: [{ kind: 'hold' }] }));
+      const list = k === 'missions' ? Object.values(GAME.MISSIONS).filter(d => d.level && d.level.layout) : Object.entries(GAME.mapLevels()).map(([id, level]) => level.cut ? GAME.missionById('side:' + id) || GAME.missionById(id) : ({ id, level, objectives: [{ kind: 'hold' }] }));
       const bad = []; let n = 0;
       for (const d of list){ const w = check(k === 'missions' || d.level.cut ? d : { ...d, objectives: [{ kind: 'clear' }] }); n++; if (w.length) bad.push(d.id + ': ' + w.join(', ')); }
       need(n > 20, 'only ' + n + ' maps'); need(!bad.length, bad.join(' · ')); note(n + ' maps');
@@ -89,8 +89,9 @@ const install = () => {
       },
       // letting go over a fight: they're caught looking the wrong way, once. A slam from there burns no fuel
       drop(){
-        play(HOME); const m = R().masts[0], { c, to } = ride(m), mid = [(m.x + to.x) / 2, (m.z + to.z) / 2], L = bring(['grunt', 'blaster', 'blaster'], [[mid[0] + 3, mid[1] + 3], [mid[0] - 3, mid[1] + 4], [mid[0] + 4, mid[1] - 3]]);
-        const drop = () => { onto(m, to); tap('f'); until(() => player.ride && player.ride.s > c.len * 0.45, 200); tap(' '); need(!player.ride, 'SPACE did not let go'); need(until(() => player.grounded, 200), 'he never came down'); step(4); };
+        play(HOME); const m = R().masts[0], { c, to } = ride(m), mid = [(m.x + to.x) / 2, (m.z + to.z) / 2], at = [[3, 3], [-3, 4], [4, -3]].map(([x, z]) => [mid[0] + x, mid[1] + z]), L = bring(['grunt', 'blaster', 'blaster'], at);
+        const marks = () => L.forEach((e, i) => { e.group.position.x = at[i][0]; e.group.position.z = at[i][1]; });   // (kept there until he lands: left to themselves one now and then strolls out of the 11 m it reaches, data/routes.js ARRIVE)
+        const drop = () => { onto(m, to); tap('f'); until(() => player.ride && player.ride.s > c.len * 0.45, 200); tap(' '); need(!player.ride, 'SPACE did not let go'); need(until(() => player.grounded, 200, marks), 'he never came down'); step(4); };
         drop(); need(L.every(e => e.dead || e.state === 'stagger' || e.state === 'knockdown'), 'he dropped in on them, and they are ' + L.map(e => e.state).join(', '));
         until(() => L.every(e => e.state !== 'stagger' && e.state !== 'knockdown'), 400); drop(); need(!L.some(e => e.state === 'stagger'), 'and again a moment later');
         quiet(); G.unlocked = { ...G.unlocked, slam: true }; onto(m, to); player.cds.slam = 0; player.jet = 15; tap('f'); until(() => player.ride && player.ride.s > c.len * 0.4, 200); const was = player.jet; tap('x'); step(2); need(player.slamming && !player.ride, 'the slam does not go off the line'); need(player.jet >= was - 0.5, 'it burned fuel');

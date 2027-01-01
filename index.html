@@ -71,6 +71,7 @@
 <link rel="stylesheet" href="/styles/heroes/commendations.css">
 <link rel="stylesheet" href="/styles/heroes/jedi-path.css">
 <link rel="stylesheet" href="/styles/heroes/side-mark.css">
+<link rel="stylesheet" href="/styles/heroes/six.css">
 <link rel="stylesheet" href="/styles/photo.css">
 <link rel="stylesheet" href="/styles/flight.css">
 <link rel="stylesheet" href="/styles/settings.css">
@@ -247,6 +248,9 @@
       <div class="ab slot j-ab" id="ab-throw" style="display:none"><span class="key">RMB+LMB</span><span class="an">THROW</span><span class="cdt"></span></div>
       <div class="ab slot j-ab" id="ab-judge" style="display:none"><span class="key">R</span><span class="an">JUDGE</span><span class="cdt"></span></div>
       <div class="ab slot j-ab" id="ab-repulse" style="display:none"><span class="key">R</span><span class="an">REPULSE</span><span class="cdt"></span></div>
+      <div class="ab slot j-ab" id="ab-drain" style="display:none"><span class="key">X</span><span class="an">DRAIN</span><span class="cdt"></span></div>
+      <div class="ab slot j-ab" id="ab-dread" style="display:none"><span class="key">V</span><span class="an">DREAD</span><span class="cdt"></span></div>
+      <div class="ab slot j-ab" id="ab-lightning" style="display:none"><span class="key">HOLD R</span><span class="an">LIGHTNING</span><span class="cdt"></span></div>
       <div class="ab slot m-ab" id="ab-flame" style="display:none"><span class="key">F</span><span class="an">FLAME</span><span class="cdt"></span></div>
       <div class="ab slot m-ab" id="ab-rocket" style="display:none"><span class="key">Q</span><span class="an">ROCKET</span><span class="cdt"></span></div>
       <div class="ab slot m-ab" id="ab-grapple" style="display:none"><span class="key">X</span><span class="an">GRAPPLE</span><span class="cdt"></span></div>
@@ -321,7 +325,7 @@
          panel to switch, start a new one or delete -->
     <div id="fileline" role="button" title="Switch save file or start a new one"><span class="fl-emb"></span><span class="fl-main"><span class="fl-file">SAVE FILE 1</span><span class="fl-t">JEDI</span><span class="fl-r"><span class="fl-rank"></span></span></span><span class="fl-next"><span class="fl-nk"></span><span class="fl-bar"><i></i></span><span class="fl-nv"></span></span><span class="fl-k">SWITCH</span></div>
   </nav>
-  <!-- the three heroes, always in view under the stand (1 2 3, or a pad's triggers) -->
+  <!-- the four heroes, always in view under the stand (1 2 3 4, or a pad's triggers) -->
   <div id="herodock">
     <div id="heroselect">
       <div class="herocard brk sel" id="hero-jedi">
@@ -367,6 +371,20 @@
           </ul>
         </div>
       </div>
+      <!-- Six, from the Sith side (data/six.js): the Jedi's body and forms, with powers of their own -->
+      <div class="herocard brk" id="hero-six">
+        <svg class="hi" viewBox="0 0 64 64" aria-hidden="true"><path d="M22 20h20l3 26H19z" fill="#2a1a18" stroke="#c9b9a4" stroke-width="2.4"/><path d="M26 20v-4h12v4M24 16c0-10 16-10 16 0M18 50h28" fill="none" stroke="#c9b9a4" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M32 26c5 6 6 8 6 11a6 6 0 0 1-12 0c0-3 1-5 6-11z" fill="#ff4a2e"/><path d="M32 33c2 3 3 4 3 5a3 3 0 0 1-6 0c0-1 1-2 3-5z" fill="#ffd9a0"/></svg>
+        <div class="htext">
+          <div class="hn">SITH</div>
+          <div class="hrole">Dark side duelist</div>
+          <ul class="hd">
+            <li>The same saber forms as the Jedi, with a red blade</li>
+            <li>Sith powers: dread, drain, lightning and the choke</li>
+            <li>Short of the Force, a power takes your health instead. The more hurt you are, the harder it hits</li>
+          </ul>
+        </div>
+      </div>
     </div>
   </div>
   <div id="navhint"></div>
@@ -395,9 +413,9 @@
           <!-- the hub, one press away; it steps aside while CONTINUE already goes there -->
           <div class="modeopt brk temple" id="mode-temple"><span class="mt">THE HIDDEN TEMPLE</span><span class="md">Your hub on Tython: gather your party, pick a mission</span></div>
           <div class="sec-label ml-story">STORY</div>
-          <div class="modeopt brk sel m3" id="mode-campaign"><span class="mt">CAMPAIGN</span><span class="md">13 chapters</span></div>
-          <div class="modeopt brk m3" id="mode-mission"><span class="mt">MISSIONS</span><span class="md">Story and side missions</span></div>
-          <div class="modeopt brk locked m3" id="mode-gate"><span class="mt">ACT IV</span><span class="md">Beat any campaign</span></div>
+          <div class="modeopt brk sel m2" id="mode-campaign"><span class="mt">CAMPAIGN</span><span class="md">13 chapters</span></div>
+          <div class="modeopt brk m2" id="mode-mission"><span class="mt">MISSIONS</span><span class="md">Story and side missions</span></div>
+          <div class="modeopt brk locked m2" id="mode-gate"><span class="mt">ACT IV</span><span class="md">Beat any campaign</span></div>
           <div class="sec-label ml-any">ANY TIME</div>
           <div class="modeopt brk m2" id="mode-arcade"><span class="mt">CHALLENGES</span><span class="md">Random missions, no story</span></div>
           <div class="modeopt brk m2" id="mode-endless"><span class="mt">SURVIVAL</span><span class="md">Endless waves, one high score</span></div>
@@ -428,13 +446,13 @@
     <section id="missionpage">
       <div class="mp-head">
         <div class="btn mp-back" id="mpBack">‹ BACK</div>
-        <div class="cz-tabs" id="mpheroes"><span data-h="jedi">JEDI</span><span data-h="mando">MANDALORIAN</span><span data-h="trooper">ARC TROOPER</span></div>
+        <div class="cz-tabs" id="mpheroes"><span data-h="jedi">JEDI</span><span data-h="mando">MANDALORIAN</span><span data-h="trooper">ARC TROOPER</span><span data-h="six">SITH</span></div>
       </div>
       <div id="mplist"></div>
       <div id="mpinfo"></div>
     </section>
     <section id="customizer">
-      <div class="cz-tabs" id="czhero"><span data-h="jedi">JEDI</span><span data-h="mando">MANDALORIAN</span><span data-h="trooper">ARC TROOPER</span></div>
+      <div class="cz-tabs" id="czhero"><span data-h="jedi">JEDI</span><span data-h="mando">MANDALORIAN</span><span data-h="trooper">ARC TROOPER</span><span data-h="six">SITH</span></div>
       <div id="czpage"></div>   <!-- APPEARANCE | LOCKER / FORGE: the tab over to a gunner's bench (ui/page-tabs.js; none for the Jedi) -->
       <div class="cz-parts" id="czparts"></div>   <!-- FACE | OUTFIT | COLOURS | DETAILS (data/customize.js LOOK_TABS) -->
       <div class="cz-rows" id="czrows"></div>
@@ -647,7 +665,7 @@
   <div id="coop">
     <div class="howto-panel">
       <div class="howto-head"><div class="howto-title">ONLINE CO-OP</div><div class="howto-x" id="coopclose">✕</div></div>
-      <div class="coop-name"><label>YOUR HERO</label><div class="cz-tabs" id="coopheroes"><span data-h="jedi">JEDI</span><span data-h="mando">MANDALORIAN</span><span data-h="trooper">ARC TROOPER</span></div></div>
+      <div class="coop-name"><label>YOUR HERO</label><div class="cz-tabs" id="coopheroes"><span data-h="jedi">JEDI</span><span data-h="mando">MANDALORIAN</span><span data-h="trooper">ARC TROOPER</span><span data-h="six">SITH</span></div></div>
       <div class="coop-name"><label for="coopname">YOUR NAME</label><input id="coopname" autocomplete="off" spellcheck="false" placeholder="PLAYER"></div>
       <div class="coop-grid">
         <div class="coop-col">
@@ -769,6 +787,7 @@
         </section>
         <section class="sb-sec" data-sbsec="kit">
           <div class="sec-label" id="sbkitlbl">POWERS <span class="sb-hint">Powers on the same key are a pair: one at a time</span></div>
+          <div class="sb-pick" id="sbsidepick"><span class="sb-pl">SIDE</span><div class="sb-seg wide" id="sbpside"><span data-pside="jedi">JEDI</span><span data-pside="sith">SITH</span></div><span class="sb-hint">Four powers belong to a side. The rest are anyone's</span></div>
           <div class="sb-grid kit" id="sbkit"></div>
           <div class="sb-row">
             <div class="btn" id="sball">ALL</div>

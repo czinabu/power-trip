@@ -74,6 +74,7 @@ import { clearTempleFolk } from './arenas/tython-folk.js';
 import { buildHeroShip } from './arenas/hero-ship.js';
 import { buildCloneCitadel } from './arenas/clone-citadel.js';
 import { buildCovertHubArena } from './arenas/covert-hub.js';
+import { buildAcademyHub } from './arenas/academy-hub.js';
 import { buildZoneArena, clearZoneStream } from './zone-stream.js';
 import { resetDoors } from './doors.js';
 import { buildNav } from '../enemies/nav.js';
@@ -84,6 +85,7 @@ import { clearFallen } from '../enemies/fallen.js';
 import { buildAir, clearAir } from './air.js';
 import { buildWarfront, clearWarfront, warState } from './warfront.js';
 import { addGiant, clearGiants } from './giants.js';
+import { setSoil } from '../fx/billows.js';
 import { LAND_GROUND, layLand } from './beyond.js';
 import { buildFolk, clearFolk, noteTall } from './folk.js';
 import { setTracks } from '../fx/tracks.js';
@@ -105,6 +107,7 @@ import { buildArchiveRouteArena } from './arenas/archive-route.js';
 import { buildRoutes } from './routes.js';
 import { buildRunArena } from './arenas/run.js';
 import { buildSallowArena } from './arenas/sallow.js';
+import { buildFarmhouseArena } from './arenas/farmhouse.js';
 import { buildLongwaterArena } from './arenas/longwater.js';
 import { buildMarrowmereArena } from './arenas/marrowmere.js';
 import { RECUT_BUILDERS } from './arenas/recuts/index.js';
@@ -185,6 +188,7 @@ export function buildArena(L){
   shared.roomDoor = null;         // the sandbox room's way out on foot (the dojo's door back to the training wing: game/sandbox.js)
   shared.dojoRemotes = null;      // the sandbox room's hovering remotes (world/arenas/dojo.js)
   shared.templeBrazier = null;
+  shared.farm = shared.room = shared.quiet = shared.other = shared.ash = shared.seven = shared.clerk = shared.tove = shared.house = shared.count = null;   // (the farmhouse's door, lamp and chalk: world/arenas/farmhouse.js, and the prison ship's fields: recuts/quiet-ship.js)
   shared.gateWards = null;   // (the Sith gate's arena sets its guardian's ward spots: world/arenas/sith-gate.js)
   shared.throneFloor = null; shared.greatPillars = null; shared.signalMast = null;   // (the amphitheatre's, where Darth Vexis's lightning can bring them down: world/arenas/sith.js)
   shared.openGround = null;   // (floor a map keeps clear, where a raised deck would otherwise go: world/perches.js)
@@ -204,6 +208,7 @@ export function buildArena(L){
   setSurfaces(T);   // (which colours take a painted surface: world/surface.js)
   setMatter(T, L);   // (...and what each is made of, for the ear: world/matter.js)
   setBreeze(T && T.ground ? T.ground.wind : 0.6, T && T.mist !== false ? 1.8 : 0);   // a light breeze outdoors, for every cape and robe (fx/wind.js)
+  setSoil(T, shared.arenaLayout);   // (...and what its floor gives up when something stirs it: fx/billows.js)
   shared.floorLook = null;
   setTracks(T && T.land && T.land.tracks); setTrails(/^zo/.test(L.layout || '') && T && T.land && T.land.tracks);   // (ground that takes a footprint: fx/tracks.js)
   if (T) buildWorld(L, T);
@@ -286,6 +291,7 @@ export function buildArena(L){
   else if (L.layout === 'ironroad'){ buildGrasslandArena(LP); } // the Mando's story: the Grass Sea's plan, on Duren's iron plain
   else if (L.layout === 'prison'){ buildPrisonArena(LP); }
   else if (L.layout === 'pens'){ buildPensArena(LP); }
+  else if (L.layout === 'farmhouse'){ buildFarmhouseArena(LP); }   // the Sith story's prologue: one room in the fields (data/the-lamp.js)
   else if (L.layout === 'sallow'){ buildSallowArena(LP); }   // the Jedi's story: Sallow Reach, where the clones are (data/after-you.js)
   else if (L.layout === 'marrowmere'){ buildMarrowmereArena(LP); }   // a side mission: one boat, and a village to get over the water (data/last-ferry.js)
   else if (L.layout === 'longwater'){ buildLongwaterArena(LP); }   // the Jedi's story: the Path's last port (data/open-door.js)
@@ -307,6 +313,7 @@ export function buildArena(L){
   else if (L.templeLinked){ buildLinkedTemple(LP); }
   else if (/^ty[A-Z]/.test(L.layout)){ buildTythonArena(LP); }   // the hidden temple on Tython, the Jedi's hub (data/hub.js)
   else if (/^km[A-Z]/.test(L.layout)){ buildCloneCitadel(LP); }   // the clone citadel on Kamino, the trooper's hub
+  else if (/^ac[A-Z]/.test(L.layout)){ buildAcademyHub(LP); }   // the academy on Mustafar, the Sith's hub (data/hub-academy.js)
   else if (/^mf[A-Z]/.test(L.layout)){ buildCovertHubArena(LP); }   // the hidden covert, the Mando's hub (data/hub-covert.js)
   else if (/^sh[A-Z]/.test(L.layout)){ buildHeroShip(LP); }   // a hero's ship, a wing of their hub (data/hero-ships.js)
   else if (/^zo[A-Z]/.test(L.layout)){ buildZoneArena({ ...LP, ink: T && T.ink, painted: !!(T && T.surf) }); }   // an open zone, streamed in chunks (world/zone-stream.js, data/zones.js)
@@ -411,7 +418,7 @@ export function buildArena(L){
   if (T && T.ground){ const P = T.land && T.land.plan; PLAN.tex.value = paintGroundPlan(T, P || L.arena, P || L.arenaZ || L.arena); PLAN.size.value.set(P || L.arena, P || L.arenaZ || L.arena); }
   if (T && !shared.auditBuild) shared.arenaBake = L.templeLinked ? finishLinkedTemple(T) : bakeArena(shared.arenaGroup, T.ink ?? 0.045, false, !!T.surf);   // (the collision audit reads every prop as its own mesh: tools/collision-audit.js)
   player.grime = 0;   // a fresh field: the soot of the last fight comes off the hero (player/model/wear.js)
-  if (!L.ride) buildLoose();   // stones or canisters along the walls, for the Force to throw (world/loose.js)
+  if (!L.ride && !L.bare) buildLoose();   // stones or canisters along the walls, for the Force to throw (world/loose.js)
   for (const f of arenaBuilt) f();
 }
 
@@ -501,7 +508,7 @@ function buildWorld(L, T){
   back.traverse(o => { if (o.isMesh || o.isPoints) o.material = farHaze(o.material); });
   // the HORIZON: the sky dome and the ground run out past the furthest landmark
   const reach = new THREE.Box3().setFromObject(back);
-  const far = reach.isEmpty() ? 0 : Math.max(-reach.min.x, reach.max.x, -reach.min.z, reach.max.z) * 1.15;
+  const far = Math.max(T.horizon || 0, reach.isEmpty() ? 0 : Math.max(-reach.min.x, reach.max.x, -reach.min.z, reach.max.z) * 1.15);   // (horizon: how far off a world's own sets stand, m)
   if (far > skyR){ sky.scale.setScalar(far / skyR); }
   camera.far = Math.max(4000, far * 1.3); camera.updateProjectionMatrix();
   if (far > outerR){

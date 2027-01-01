@@ -3,7 +3,7 @@
 // stands them among the hub's own people, and steps them.
 //
 //   homePeople(P)       a place as entries for tython-folk.js: who lives there, and whoever is with them
-//   homeFigure(p, n)    the body of one
+//   homeSlowly(p, n)    the body of one, a piece at a time (engine/slowly.js)
 //   homePose(f, dt)     what they are doing, over the figure's own step. f: { F, p, seed, near }. Hands follow what they hold,
 //                       and their eyes come to you when you are near enough to talk to (f.eyes: a point, f.notice 0..1)
 
@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { G } from '../../state.js';
 import { CAST } from '../../data/cast.js';
 import { KINDS } from '../../data/home-folk.js';
-import { castFigure, drawBlade } from '../../game/cast.js';
+import { castSlowly, drawBlade } from '../../game/cast.js';
 import { sitTrooper } from '../../game/seated.js';
 import { reachFor } from '../../game/shoulder.js';
 import { bind } from '../../game/bodies.js';
@@ -25,13 +25,16 @@ import { toonUnique, inkify } from '../ink.js';
 import { looseThing } from '../find-props.js';
 import { knockSound, anvil } from '../../audio/knock.js';
 import { sparks } from '../../fx/ink.js';
+import { NINE } from '../../data/the-nine.js';
+import { nineChild, nineEyes, nineHands } from '../../game/the-nine.js';
+import { animateCivilian } from '../../enemies/civilian.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _e = new THREE.Vector3();
 
 export function homePeople(P){
   if (P.gone) return withThem(P);
-  return [{ home: P, who: P.who, kind: P.kind, seed: P.seed, x: P.at[0], z: P.at[1], toward: P.face, does: P.does || 'stand', high: P.high || 0, hand: P.hand || 1.1, wears: P.wears, cuffs: P.cuffs, empty: P.empty,
+  return [{ home: P, who: P.who, kind: P.kind, seed: P.seed, x: P.at[0], z: P.at[1], toward: P.face, does: P.does || 'stand', high: P.high || 0, hand: P.hand || 1.1, wears: P.wears, cuffs: P.cuffs, empty: P.empty, nine: P.nine, mark: P.mark, name: P.name,
     ...(P.does === 'drill' ? { drill: 1.7 } : {}), ...(P.does === 'kneel' ? { kneel: true } : {}) }, ...withThem(P)];
 }
 const withThem = (P) => (P.with || []).map(q => ({ hand: 1.1, ...q, does: q.does || (q.hammer ? 'hammer' : q.kneel || q.drill ? undefined : 'stand'), beside: P.id }));
@@ -43,9 +46,20 @@ function hammer(){
   head.position.y = 0.3; shaft.position.y = 0.09; inkify(head, 0.008); g.add(head, shaft); return g;
 }
 function pen(){ const m = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.004, 0.16, 6), toonUnique(0x7a2a1c)), g = new THREE.Group(); m.position.set(0, -0.09, 0.03); m.rotation.x = -0.5; g.add(m); return g; }
-export function homeFigure(p, n){
+// one of the nine (data/the-nine.js): a child on the crowd's body, not the story cast's, so it steps itself
+function nineFigure(p, n){
+  const g = nineChild(NINE.find(K => K.id === p.nine)), st = {}, F = { g, kind: 'child', name: p.name, scale: 1, t: n };
+  if (p.mark === 'eyes') nineEyes(g); if (p.mark === 'hands') nineHands(g);
+  F.step = (dt, yaw) => {   // (round to whoever comes near, as far as anybody would standing there, and back)
+    const to = F.look ? Math.atan2(F.look.x - g.position.x, F.look.z - g.position.z) : yaw, off = clamp(Math.atan2(Math.sin(to - yaw), Math.cos(to - yaw)), -1.3, 1.3), d = yaw + off - g.rotation.y;
+    g.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 3.4); g.userData.talk = F.talk; animateCivilian(g, st, dt);
+  };
+  return F;
+}
+export function* homeSlowly(p, n){
+  if (p.nine) return nineFigure(p, n);
   const def = p.who ? CAST[p.who] : KINDS[p.kind] && KINDS[p.kind][(p.seed || 0) % KINDS[p.kind].length]; if (!def) return null;
-  const F = castFigure(p.who || '', def, { empty: true, unslung: true }); if (!F) return null;
+  const F = yield* castSlowly(p.who || '', def, { empty: true, unslung: true }); if (!F) return null;
   F.t = n * 2.3 + 1; F.atEase = true; F.seed = n; F.g.scale.setScalar(F.scale);
   if (F.kind === 'hero'){
     const R = F.target.rig; F.sort = p.kind || p.who; F.film = false;

@@ -169,7 +169,7 @@ export function updateAirCut(dt){
     player.slamLandT = SLAM_LAND_T;
     player.swingLock = Math.max(player.swingLock || 0, AIR_CUT.recover);   // RECOVERY — up off the knee before the next cut
     player.moveVel.multiplyScalar(0.15); player.vel.multiplyScalar(0.15);   // plant: no skating on out of it
-    burst(V3(pp.x, pp.y + 0.2, pp.z), 0xb9c2cc, 8, 4, 2, 0.8);
+    if (!c.dive) burst(V3(pp.x, pp.y + 0.2, pp.z), 0xb9c2cc, 8, 4, 2, 0.8);   // (a dive has raised the floor's own: jedi/leap.js)
     G.shake = Math.max(G.shake, 0.25); player.landDip = Math.max(player.landDip || 0, 0.16);
     S.land(0.7);
     return;
@@ -221,7 +221,7 @@ function diveDown(dt, c, tgt, pp){
   const dx = q.x - pp.x, dz = q.z - pp.z, flat = Math.hypot(dx, dz), stand = reach - 0.5;   // (down beside it, not on its head)
   if (flat > 0.3) c.face = Math.atan2(dx, dz);
   const go = Math.max(0, flat - stand), dy = q.y + 0.3 - pp.y, len = Math.hypot(go, dy) || 1;
-  const sp = Math.min(D.speed * Math.min(1, 0.35 + c.t / AIR_CUT.ramp), len / Math.max(dt, 1e-4)), k = flat > 0.01 ? go / flat : 0;
+  const sp = Math.min(D.speed * Math.min(1, D.from + c.t / AIR_CUT.ramp), len / Math.max(dt, 1e-4)), k = flat > 0.01 ? go / flat : 0;
   player.vel.set(dx * k / len * sp, 0, dz * k / len * sp); player.moveVel.set(0, 0, 0);
   player.vy = Math.min(dy / len * sp, 0);
   if ((flat < reach && Math.abs(pp.y - q.y) < 1.5) || c.t > (D.range + 6) / D.speed + 0.2 || (player.grounded && c.t > 0.5)) land(c, pp, flat < reach + 1 ? tgt : null);

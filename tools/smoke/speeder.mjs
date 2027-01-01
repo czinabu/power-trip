@@ -70,10 +70,11 @@ const install = () => {
     },
     // the whole keyboard: he keeps his seat, and nothing throws
     seat(){
-      road(); GAME.sandboxKitAll && GAME.sandboxKitAll(true); const e = [rider('gun', 3, 10), rider('gun', -3, 12), rider('ram', 3, 0)]; for (const q of e){ q.dummy = true; q.hp = q.maxHp = 1e5; } const hold = () => { bare(); player.force = player.stam = 100; player.jet = 100; D.leapCd = 9; e.forEach((q, i) => pin(q, [3, -3, 3][i] + D.x, [10, 12, 0][i])); aim(e[T.at || 0]); };
+      road(); GAME.sandboxKitAll && GAME.sandboxKitAll(true); const e = [], man = () => { for (const [i, r] of [['gun', 3, 10], ['gun', -3, 12], ['ram', 3, 0]].entries()) if (!e[i] || e[i].dead || !e[i].saddle){ const q = e[i] = rider(...r); q.dummy = true; q.hp = q.maxHp = 1e5; } };   // (one knocked off his speeder is out of it: another takes his place, so the next move has somebody to reach)
+      man(); const hold = () => { bare(); player.force = player.stam = 100; player.jet = 100; D.leapCd = 9; e.forEach((q, i) => pin(q, [3, -3, 3][i] + D.x, [10, 12, 0][i])); aim(e[T.at || 0]); };
       const keys = ['q', 'e', 'c', 'x', 'z', 'v', 'g', 'r', 't', 'h', 'f', '1', '2', ' ', 'Shift', 'Control', 'Alt']; let hurt = 0; const h0 = () => e.reduce((s, q) => s + q.hp, 0);
-      for (const k of keys){ if (k === '3') continue; const a = h0(); T.at = 'xeg'.includes(k) ? 2 : 0; if ('12'.includes(k) === false) step(6, hold); key(k, true); step(10, hold); key(k, false); step(45, hold); if (h0() < a) hurt++; need(on(), k + ' took him off his speeder'); need(P().y < 3.2 && Math.abs(P().x) < 30 && Math.abs(P().z) < 30, k + ' sent him to ' + P().toArray().map(v => v.toFixed(1))); }
-      for (const b of [0, 2]){ const a = h0(); mouse(b, true); step(40, hold); if (b === 2){ mouse(0, true); step(8, hold); mouse(0, false); } mouse(b, false); step(30, hold); if (h0() < a) hurt++; need(on(), 'mouse ' + b + ' took him off his speeder'); }
+      for (const k of keys){ if (k === '3') continue; man(); step(2, hold); const a = h0(); T.at = 'xeg'.includes(k) ? 2 : 0; if ('12'.includes(k) === false) step(6, hold); key(k, true); step(10, hold); key(k, false); step(45, hold); if (h0() < a) hurt++; need(on(), k + ' took him off his speeder'); need(P().y < 3.2 && Math.abs(P().x) < 30 && Math.abs(P().z) < 30, k + ' sent him to ' + P().toArray().map(v => v.toFixed(1))); }
+      for (const b of [0, 2]){ man(); step(2, hold); const a = h0(); mouse(b, true); step(40, hold); if (b === 2){ mouse(0, true); step(8, hold); mouse(0, false); } mouse(b, false); step(30, hold); if (h0() < a) hurt++; need(on(), 'mouse ' + b + ' took him off his speeder'); }
       need(hurt >= 3, 'only ' + hurt + ' of his moves reach a rider from the saddle'); note(hurt + ' of his moves hurt a rider');
       up(); GAME.sandboxClear();
     },

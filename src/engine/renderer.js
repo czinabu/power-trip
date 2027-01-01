@@ -8,6 +8,9 @@ import './one-pass.js';   // ...and this (engine/one-pass.js)
 import { PICTURE } from '../data/render-look.js';
 import { ReflectPass } from './reflections.js';
 import './still-matrix.js';   // an object's matrix is rebuilt only when it has moved (engine/still-matrix.js)
+import './skinned-bounds.js';   // a body's size, for whether it is in view, from its bones (engine/skinned-bounds.js)
+import './bone-numbers.js';   // a body's bone numbers, in a form Windows takes as it is (engine/bone-numbers.js)
+import { watchLinks } from './links.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -179,18 +182,27 @@ composer.addPass(new OutputPass());
 /* COLOUR GRADE — after tone mapping, on the display image: a little more colour and contrast, and a split tone (the
    shadows lean toward the arena's sky fill, the highlights toward its sun) so each world has its own cast. Brightness
    is kept: the tint is normalised to its own luminance. world/atmosphere.js sets it per arena (setGrade); the menu
-   stand switches it off for its frame (ui/showcase.js). */
+   stand switches it off for its frame (ui/showcase.js).
+   It also bends the picture where a front of pressed air crosses it (AIR_BEND, set by fx/airflow.js pressAir). Each: a, the
+   middle and the radius on the picture (heights of it) and how far it pushes, 0 none · b, the picture's shape and how flat the front lies */
+export const AIR_BEND = [0, 1].map(() => ({ a: new THREE.Vector4(), b: new THREE.Vector2(1, 1) }));
 export const gradePass = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, amount: { value: 1 }, sat: { value: 1.1 }, contrast: { value: 1.08 },
     shadow: { value: new THREE.Color(0.93, 0.97, 1.06) }, high: { value: new THREE.Color(1.05, 1.0, 0.93) }, uLook: LOOK_U,
-    cool: { value: new THREE.Vector3(...PICTURE.cool) }, warm: { value: new THREE.Vector3(...PICTURE.warm) } },
+    cool: { value: new THREE.Vector3(...PICTURE.cool) }, warm: { value: new THREE.Vector3(...PICTURE.warm) },
+    uAir: { value: AIR_BEND.map(q => q.a) }, uAirB: { value: AIR_BEND.map(q => q.b) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float amount, sat, contrast; uniform vec3 shadow, high, cool, warm; uniform float uLook[24];
+    uniform sampler2D tDiffuse; uniform float amount, sat, contrast; uniform vec3 shadow, high, cool, warm; uniform float uLook[24]; uniform vec4 uAir[2]; uniform vec2 uAirB[2];
     varying vec2 vUv;
+    vec2 pressed(vec2 uv, vec4 a, vec2 b){   // pushed outward on the front, most just inside its edge
+      if (a.w <= 0.0) return uv;
+      vec2 q = (vUv - a.xy) * vec2(b.x, b.y); float r = length(q), t = (r - a.z) / (0.06 + a.z * 0.24);
+      return uv - q / max(r, 1e-4) / vec2(b.x, b.y) * exp(-t * t * (t > 0.0 ? 5.0 : 1.4)) * a.w * a.z;
+    }
     const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
     void main(){
-      vec4 src = texture2D(tDiffuse, vUv);
+      vec4 src = texture2D(tDiffuse, amount > 0.5 ? pressed(pressed(vUv, uAir[0], uAirB[0]), uAir[1], uAirB[1]) : vUv);
       vec3 c = src.rgb;
       float l = dot(c, LUM);
       c = mix(vec3(l), c, sat);
@@ -252,7 +264,7 @@ export function drawFrame(){
   const after = beforeDraw.map(f => f());
   lookFrame(renderer, camera, sun); reflectPass.enabled = aoPass.enabled && reflectPass.gloss > 0;
   scene.matrixWorldAutoUpdate = false;
-  frameOnce.on = true; frameOnce.lights = false; _drawN++;
+  frameOnce.on = true; frameOnce.lights = false; _drawN++; _links.begin();
   try { composer.render(); }
   finally { scene.matrixWorldAutoUpdate = true; frameOnce.on = false; for (const f of after) if (f) f(); }
 }
@@ -296,7 +308,7 @@ function variantView(m, v){
 const _rbd = renderer.renderBufferDirect.bind(renderer);
 renderer.renderBufferDirect = (cam, sc, geo, mat, obj, group) => {
   const v = obj.isSkinnedMesh ? 1 : obj.isInstancedMesh ? (obj.instanceColor ? 3 : 2) : 0;
-  return _rbd(cam, sc, geo, v ? variantView(mat, v) : mat, obj, group);
+  _links.draw(_rbd, cam, sc, geo, v ? variantView(mat, v) : mat, obj, group, frameOnce.on && sc === scene);   // (the world, in the main loop: nothing new holds it up)
 };
 
 export const hemi = new THREE.HemisphereLight(0x8fb0d6, 0x231a16, 0.62);   // dimmer ambient → more contrast & mood
@@ -332,6 +344,7 @@ const _compileFog = new THREE.Fog(0x000000, 1, 2);
    fight's programs to the driver all at once and waits for them together, instead of linking one by one on the main
    thread (most of the time behind the loader). Elsewhere it's false, and the warm-ups below link as they always have. */
 export const parallelCompile = !!renderer.extensions.get('KHR_parallel_shader_compile');
+const _links = watchLinks(renderer, parallelCompile);   // (engine/links.js)
 // compile `sc` for `cam` as a draw into `rt` would (the target decides tone mapping and colour space, so the variants
 // match the real draw's), without waiting on the links; resolves when they're all done (or after `ms`, whatever's left
 // then just links at its first draw as before)
@@ -351,6 +364,20 @@ export function compileLiveAhead(){
   try { scene.onBeforeRender(renderer, scene, camera, composer.readBuffer); return compileAhead(scene, camera, composer.readBuffer); }
   finally { scene.fog = fog; }
 }
+// one thing's, for what joins the scene later on (allies/hero-ally.js). `wait`: have them ready now, for behind the loader;
+// without it they are only asked for, and built beside the game (world/temple-room-stream.js)
+export function compileFor(o, wait = true){
+  const prev = renderer.getRenderTarget();
+  renderer.setRenderTarget(composer.readBuffer);
+  try { renderer.compile(o, camera, scene); if (wait) _links.ask(); } catch(e){} finally { renderer.setRenderTarget(prev); }
+}
+/* What the start of a run puts in after its arena was warmed up (a mission's front line, its ships), behind the loader still (ui/loading.js): all
+   of it asked for together. One at a time at the first draw the load took longer, and left out of that draw (engine/links.js) it came in late */
+export function compileRest(){
+  if (!parallelCompile) return;
+  try { scene.onBeforeRender(renderer, scene, camera, composer.readBuffer); } catch(e){}
+  compileFor(scene);
+}
 export function compileLive(){
   const prev = renderer.getRenderTarget(), fog = scene.fog;
   renderer.setRenderTarget(composer.readBuffer);
@@ -365,6 +392,7 @@ export function compileLive(){
     renderer.render(scene, camera);
     // the AO pass's own programs (its depth/normal override, the AO, denoise and blend shaders) would otherwise
     // compile on the first frame it runs: run it once here into the composer's spare buffer
-    if (aoPass.enabled) aoPass.render(renderer, composer.writeBuffer, composer.readBuffer);
+    if (aoPass.enabled){ aoPass.render(renderer, composer.writeBuffer, composer.readBuffer); reflectPass.render(renderer, composer.writeBuffer, composer.readBuffer); }   // (and the floors' reflections, which read it)
+    _links.ask();
   } finally { renderer.setRenderTarget(prev); scene.fog = fog; }
 }

@@ -183,32 +183,40 @@ function relaxedArms(R, s, gait){
   for (const [A, P, k] of [[R.armR, RELAXED.armR, -1], [R.armL, RELAXED.armL, 1]]){
     const reach = A === R.armR || both ? rk : 0, H = A === R.armR ? RELAXED.reach : REACH_OFF;
     // (in a running jump the arms go with it: the one across from the leading knee thrown up in front, the other back)
-    const F = player._air, leap = F && F.on && player._gait && player._gait.body ? F.run * (1 - 0.6 * F.reach) : 0, B_ = leap > 0.01 ? player._gait.body : B;
-    const a = leap > 0.01 ? ((A === R.armR) === (F.lead === 0) ? 1 : -1) * leap : B ? (A === R.armR ? B.pump : -B.pump) * w : 0, sw = B_ ? armSwing(B_, a, Math.max(w, leap)) : ZEROS;
-    A.sh.quaternion.slerp(qe(lerp(P.sh[0] + sw.sh + air * A_.lift + br, H.sh[0], reach), lerp(P.sh[1] - k * sw.yaw, H.sh[1], reach), lerp((P.sh[2] - k * air * A_.out) * (1 - 0.35 * w), H.sh[2], reach)), s);
-    A.el.quaternion.slerp(qe(lerp(P.el[0] - sw.el - air * A_.elbow, H.el[0], reach), P.el[1], P.el[2]), s);
+    const F = player._air, leap = F && F.on && player._gait && player._gait.body ? F.run * (1 - 0.6 * F.reach) : 0, B_ = leap > 0.01 ? player._gait.body : B, right = A === R.armR;
+    const sw = !B_ ? ZEROS : leap > 0.01 ? armSwing(B_, (right === (F.lead === 0) ? 1 : -1) * leap, Math.max(w, leap)) : armSwing(B_, (right ? B.pump : B.pumpL) * w, w, right ? B.fold : B.foldL, right ? B.out : B.outL);
+    const rest = 1 - sw.run;   // (a run has its own place for the arms, off their hang at the sides)
+    A.sh.quaternion.slerp(qe(lerp(P.sh[0] * rest + sw.sh + air * A_.lift + br, H.sh[0], reach), lerp(P.sh[1] * rest - k * sw.yaw, H.sh[1], reach), lerp((P.sh[2] - k * air * A_.out) * (1 - 0.35 * w) * rest - k * sw.out, H.sh[2], reach)), s);
+    A.el.quaternion.slerp(qe(lerp(P.el[0] * rest - sw.el - air * A_.elbow, H.el[0], reach), P.el[1] * rest, P.el[2] * rest), s);
     A.wr.quaternion.slerp(qe(lerp(P.wr[0], H.wr[0], reach), P.wr[1], P.wr[2]), s);
   }
 }
 const lerp = (a, b, t) => a + (b - a) * t;
-/* ONE ARM OF A RUNNER: swung from the shoulder, `a` 1 fully forward … -1 fully back (against the leg on its own side), the elbow
-   closing as the hand comes up in front and opening as it drives back past the hip, the hand crossing a little toward the
-   middle in front. How far and how bent come from the stride (data/strides.js arms). `w` is how much of it there is. */
-const _sw = { sh: 0, el: 0, yaw: 0 }, ZEROS = { sh: 0, el: 0, yaw: 0 };
-function armSwing(B, a, w){
-  const fw = Math.max(0, a), bk = Math.max(0, -a);
-  _sw.sh = -B.swing * a * (a > 0 ? 0.8 : 1) + 0.06 * w;
-  _sw.el = B.bend * (w + 0.22 * fw - 0.3 * bk) - 0.2 * w;
-  _sw.yaw = 0.28 * fw * Math.min(1, B.bend);
+/* ONE ARM ON THE MOVE: swung from the shoulder, `a` 1 fully forward … -1 fully back (against the leg on its own side), as much of
+   it as `w`. Walking, it hangs and swings on top of the arms' rest. Running (`run` of it), it has a runner's own carriage
+   (data/strides.js arms, data/runner.js): drawn back behind the ribs, bent square; `e` closes the elbow as the fist comes up
+   in front and opens it as it is pulled down past the hip, and the fist comes in toward the breastbone in front. */
+const RUN_ARM = { out: [0.27, 0.1], in: [0.13, 0.17] };   // rad: the elbow's distance from his side, and the forearm turned in, each [in the middle of the swing, more in front and less behind]
+const _sw = { sh: 0, el: 0, yaw: 0, out: 0, run: 0 }, ZEROS = { sh: 0, el: 0, yaw: 0, out: 0, run: 0 };
+function armSwing(B, a, w, e = a, o = a){
+  const r = B.run * w, q = w - r, k = w > 0 ? 1 / w : 0, fw = Math.max(0, a), bk = Math.max(0, -a);
+  _sw.run = r;
+  _sw.sh = -B.swing * a * lerp(a > 0 ? 0.8 : 1, 1, B.run) + 0.06 * q + B.rest * r;
+  _sw.el = (B.bend * (w + 0.22 * fw - 0.3 * bk) - 0.2 * w) * (1 - B.run) + (B.bend + B.close * e) * r;
+  _sw.yaw = 0.28 * fw * Math.min(1, B.bend) * (1 - B.run) - (RUN_ARM.in[0] + RUN_ARM.in[1] * a * k) * r;
+  _sw.out = (RUN_ARM.out[0] + RUN_ARM.out[1] * o) * r;
   return _sw;
 }
-/* both arms empty and running (the holstered Jedi): the same swing, eased on over what they were doing */
-export function runArms(R, B, k){
+/* both arms empty and running (the holstered Jedi): the same swing, eased on over what they were doing as he sets off and
+   from then on exactly in time with his legs (a swing always eased after comes late, and loses its snap) */
+export function runArms(R, B, dt){
   if (!B) return;
-  for (const [A, side, a] of [[R.armR, 1, B.pump], [R.armL, -1, -B.pump]]){
-    const s = armSwing(B, a, 1);
-    A.sh.quaternion.slerp(qe(-0.05 + s.sh, side * (0.05 + s.yaw) , side * 0.1), k);
-    A.el.quaternion.slerp(qe(-0.3 - s.el, 0, 0), k);
+  B.tight = G.gt - (B.armT ?? -1) < 0.1 ? Math.min(1, (B.tight || 0) + dt * 3.5) : 0; B.armT = G.gt;
+  const rest = 1 - B.run, k = lerp(Math.min(1, dt * 14), 1, B.tight * B.tight);
+  for (const [A, side, a, e, o] of [[R.armR, 1, B.pump, B.fold, B.out], [R.armL, -1, B.pumpL, B.foldL, B.outL]]){
+    const s = armSwing(B, a, 1, e, o);
+    A.sh.quaternion.slerp(qe(-0.05 * rest + s.sh, side * (0.05 * rest + s.yaw), side * (0.1 * rest + s.out)), k);
+    A.el.quaternion.slerp(qe(-0.3 * rest - s.el, 0, 0), k);
     A.wr.quaternion.slerp(ZERO, k);
   }
 }

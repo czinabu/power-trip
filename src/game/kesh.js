@@ -18,7 +18,8 @@ import { V3 } from '../utils.js';
 import { motes } from '../fx/ink.js';
 import { showBanner } from '../ui/banners.js';
 import { HEARTHS, MEN, SIGHTS } from '../data/zone-kesh.js';
-import { castFigure, stepFigure } from './cast.js';
+import { stepFigure } from './cast.js';
+import { soon, placed } from './soon.js';
 import { EXTRAS, BODY, questStep } from './zone-quests.js';
 import { KESH_QUESTS, AFTER } from '../data/kesh-quests.js';
 import { startTurn, stopTurn, updateTurn, homeward } from './kesh-turn.js';
@@ -54,11 +55,12 @@ export function startKesh(key, pieces){
 
 // they have gone: once the quest is done, for as long as this hero comes here
 const gone = () => !!(zoneMemo(KEY).quests || {}).quiet;
-BODY.clone = (g) => castFigure(g.name, { kind: 'foe', t: { ...COAT, ...(g.helm ? null : { bare: 'clone', face: { style: 'crop', hair: g.hair, beard: g.beard, radio: false } }) }, variant: 1 }, { scene: true, empty: true });
-function man(m){
+const coated = (g) => ({ kind: 'foe', t: { ...COAT, ...(g.helm ? null : { bare: 'clone', face: { style: 'crop', hair: g.hair, beard: g.beard, radio: false } }) }, variant: 1 });
+BODY.clone = coated;
+function* man(m){
   const def = m.local ? { kind: 'hero', as: 'jedi', look: { jedi: { parts: { hair: 'long', robe: 'outer' }, palette: { skin: 0x7a4a32, hair: 0xc8c4bc, robe: 0x8a4c38, tabard: 0xc88a34, tunic: 0xd8c8a8 }, build: { bulk: 0.88, shoulders: 0.92 } } }, scale: 0.95 }
-    : { kind: 'foe', t: { ...COAT, ...(m.helm ? null : { bare: 'clone', face: { style: 'crop', hair: m.hair, beard: m.beard, radio: false } }) }, variant: 1 };
-  const F = castFigure(m.who, def, { scene: true, empty: true }); F.g.position.set(m.at[0], groundAt(m.at[0], m.at[1], 3), m.at[1]); F.g.rotation.y = m.face; K.root.add(F.g); return F;
+    : coated(m);
+  return yield* placed(m.who, def, K.root, m.at[0], groundAt(m.at[0], m.at[1], 3), m.at[1], m.face);
 }
 const nextLine = (m) => { const own = m[G.hero], L = own ? [own, ...m.say] : m.say, i = m.n++; return L[i % L.length]; };
 
@@ -80,11 +82,11 @@ function look(s){
 /* once a frame (game/valley.js) */
 export function updateKesh(dt){
   if (!K.on || shared.arenaLevel !== K.level || !(dt > 0)) return;
-  const me = playerPos(), show = Math.hypot(me.x, me.z) < SHOW + 60; K.t += dt; let built = false; updateTurn(dt);
+  const me = playerPos(), show = Math.hypot(me.x, me.z) < SHOW + 60; K.t += dt; updateTurn(dt);
   const q = questStep('quiet'); if (q && q.i === 1) nightBegins(); else nightEnds(); updateNight(dt); const N = nightNow(), away = gone() || N.on; if (away) helmets(K.rows, gone() || N.t > 29 || N.end != null);
   for (const m of K.men){
     const d = Math.hypot(m.at[0] - me.x, m.at[1] - me.z);
-    if (!m.F){ if (d > NEAR || built) continue; built = true; m.F = man(m); }
+    if (!soon(m, man, d, NEAR)) continue;
     m.F.g.visible = d < NEAR + 8; if (!m.F.g.visible) continue;
     m.talkT = Math.max(0, m.talkT - dt); m.F.talk = m.talkT > 0 || commsSpeaker() === m.who;
     m.F.look = d < TURN || m.talkT > 0 ? { x: me.x, z: me.z } : { x: m.at[0] + Math.sin(m.face) * 4, z: m.at[1] + Math.cos(m.face) * 4 }; if (d < 30) stepFigure(m.F, dt);

@@ -20,6 +20,7 @@ export const HIT = {
     hot: 0xffd9a0,
     big:   { core: 0.17, halo: 0.8, haloOp: 0.4, life: 0.14, flares: 2, len: 0.85, aspect: 0.055, sparks: 10, speed: 7.5, sparkLife: 0.5, light: 1.6 },
     small: { core: 0.12, halo: 0.45, haloOp: 0.35, life: 0.1, flares: 1, len: 0.5, aspect: 0.07, sparks: 6, speed: 6.5, sparkLife: 0.38, light: 0.9 },
+    air:   { core: 0.2, halo: 1, haloOp: 0.45, life: 0.13, flares: 2, len: 1.15, aspect: 0.05, sparks: 9, speed: 6, sparkLife: 0.6, light: 2 },   // a bolt met in the glide (fx/leap-fx.js)
   },
   // a blade dragged through a wall or the floor
   wall: {

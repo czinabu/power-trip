@@ -6,6 +6,7 @@ import { CFG } from '../data/config.js';
 import { scene } from '../engine/renderer.js';
 import { player } from '../state.js';
 import { buildHeroModel } from './model/index.js';
+import { HIS, hisFirst } from './model/newman/files.js';
 import { SAMPLE_LOOKS, mergeLook } from './model/appearance.js';
 import { lookFromPicks, wornPicks } from '../data/customize.js';
 import { packPicks, standPicks } from '../game/pack.js';
@@ -31,10 +32,11 @@ export function setPlayAs(look){ playAs = look; }
 
 function buildPlayer(){
   const g = player.group;
-  g.add(buildHeroModel(player, playerLook()));   // everything visual lives in player.vis so flips/leans don't move the root
+  g.add(buildHeroModel(player, playerLook(), null, { own: !playAs }));   // everything visual lives in player.vis so flips/leans don't move the root
 
   scene.add(g);
 }
+if (HIS.on) await hisFirst(playerLook());   // (what the new man wears is fetched first)
 buildPlayer();
 
 /* restyle the player to new customizer picks (from the menu, between runs): swap the model under player.group for a
@@ -45,7 +47,7 @@ export function rebuildPlayerModel(picks){
   disposeTree(old);
   for (const k of ['wristBlade']){ if (player[k]){ player[k].removeFromParent(); disposeTree(player[k]); } player[k] = null; }
   player._footing = null; player._legIK = null;
-  g.add(buildHeroModel(player, playerLook(picks)));
+  g.add(buildHeroModel(player, playerLook(picks), null, { own: !playAs }));
 }
 
 export function disposeTree(root){

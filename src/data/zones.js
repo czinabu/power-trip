@@ -18,6 +18,7 @@
 // A WAYSTONE: { id, name, x, z, district }: fast travel between the ones you have touched, and where you wake after a fall.
 //   `gate` is the way out (back to the hub): the shuttle on the landing pad stands beside it.
 
+import { LIFE as SHIP_LIFE, SIZE as SHIP_SIZE } from './remainder.js';
 import { JEDHA_LIFE } from './zone-jedha.js';
 import { RUINS_LIFE } from './zone-ruins.js';
 import { TYTHON_LIFE } from './zone-tython.js';
@@ -28,9 +29,15 @@ import { THANE_QUESTS, AFTER as THANE_AFTER } from './thane-quests.js';
 import { THANE_LIFE, SIZE as THANE_SIZE } from './zone-thane.js';
 import { TESSARIL_LIFE, SIZE as TESSARIL_SIZE } from './zone-tessaril.js';
 import { TESSARIL_QUESTS, AFTER as TESSARIL_AFTER } from './tessaril-quests.js';
+import { VELL_LIFE, SIZE as VELL_SIZE } from './zone-vell.js';
+import { VORRAN_LIFE, SIZE as VORRAN_SIZE } from './zone-vorran.js';
+import { JAKKU_LIFE, SIZE as JAKKU_SIZE } from './zone-jakku.js';
+import { JAKKU_QUESTS, AFTER as JAKKU_AFTER } from './jakku-quests.js';
+import { VELL_QUESTS, AFTER as VELL_AFTER } from './vell-quests.js';
+import { VORRAN_QUESTS, AFTER as VORRAN_AFTER } from './vorran-quests.js';
 import { KESH_QUESTS, AFTER as KESH_AFTER } from './kesh-quests.js';
 import { ORVANE_LIFE, SPEEDER_AT, SIZE as ORVANE_SIZE } from './zone-orvane.js';
-import { CHOIR, PIRATES, PURGE, TRAPPERS, TURNED } from './factions.js';
+import { CHOIR, CREWS, PIRATES, PURGE, TRAPPERS, TURNED } from './factions.js';
 
 export const ZONE_PREFIX = 'zone:';
 export const ZONE_TUNE = {
@@ -94,7 +101,7 @@ export const ZONES = {
   ruins: {
     name: 'THE RUINS OF THE SITH GATE', place: 'THE SITH GATE', short: 'GATE RUINS',
     blurb: 'Kharel\'s dead city, through the gate under Jedha. Kast holds the threshold. The Hollow Choir holds the rest.',
-    opensAfter: 'gate-wake',
+    opensAfter: 'gate-wake', without: ['six'],
     size: 240, chunk: 48, seed: 4113, life: RUINS_LIFE, foeLook: CHOIR,
     home: { line: 'Walk back through the gate to Jedha, and home. You can come back any time.', guest: 'Walk back through the gate and home. The rest of the party stays in the ruins.' },
     level: { name: 'OPEN ZONE — THE RUINS OF THE SITH GATE', sub: 'Roam the dead city. The gate behind you leads home.', arena: 240, layout: 'zoRuins', waves: [], hazards: {} },
@@ -136,7 +143,7 @@ export const ZONES = {
   tython: {
     name: 'THE HIDDEN VALLEY OF TYTHON', place: 'TYTHON', short: 'HIDDEN VALLEY',
     blurb: 'The green valley outside the hidden temple. No patrols, no Empire. Something has the beasts frightened.',
-    opensAfter: { mando: 'gate-wake', trooper: 'gate-wake' },
+    opensAfter: { mando: 'gate-wake', trooper: 'gate-wake' }, without: ['six'],   // (a Sith hasn't found it: game/zone-gate.js zoneAway)
     size: 384, chunk: 48, seed: 7741, far: true, life: TYTHON_LIFE,
     home: { line: 'Back up the stair and into the temple. The valley will be here.', guest: 'Back up the stair and home. The rest of the party stays in the valley.' },
     door: { hub: 'temple', wing: 'hall', x0: -14, z0: 181, x1: 14, z1: 188, y: 18 },
@@ -385,6 +392,157 @@ export const ZONES = {
       { id: 'pens', name: 'THE OLD PENS', x: 0, z: -180, district: 'pens' },
       { id: 'fallen', name: 'THE TOP OF THE SLIDE', x: -196, z: -168, district: 'fallen' },
       { id: 'stones', name: 'THE NUMBERED STONES', x: -178, z: 40, district: 'stones' },
+    ],
+  },
+  // JAKKU, THE GRAVEYARD OF SHIPS (world/zones/jakku-plan.js): moving sand with the ships of the last war in it, and you go inside them. A cruiser stands
+  // on her nose in the middle, floors all the way up; a storm crosses every few minutes and moves the dunes, and what they bury (data/zone-jakku.js).
+  jakku: {
+    name: 'THE GRAVEYARD OF SHIPS', place: 'JAKKU', short: 'THE GRAVEYARD',
+    blurb: 'A dead cruiser stands on her nose in the sand, and you climb her from the inside. When the horn goes, get under something: the desert is about to move.',
+    opensAfter: 'exegol',
+    size: JAKKU_SIZE, chunk: 60, seed: 9040, far: true, life: Object.assign(JAKKU_LIFE, { quests: JAKKU_QUESTS, after: { quest: 'light', threat: JAKKU_AFTER.threat, lines: JAKKU_AFTER.lines } }), speeder: [6, 262, Math.PI], foeLook: CREWS,
+    level: { name: 'OPEN ZONE — THE GRAVEYARD OF SHIPS', sub: 'Go inside. The ship on the pad takes you home.', arena: JAKKU_SIZE, layout: 'zoJakku', waves: [], hazards: {} },
+    spawn: [0, 296, Math.PI],
+    // (the first that fits is where you are)
+    districts: [
+      { id: 'stead', name: 'THE STEADFAST', kicker: 'IN THE MIDDLE', x0: -34, z0: -66, x1: 60, z1: 30,
+        line: 'A hundred and seventy metres of Republic cruiser, standing on her nose. Somebody put her there on purpose.' },
+      { id: 'shade', name: 'THE SHADE', kicker: 'NORTH-WEST', x0: -138, z0: -178, x1: -32, z1: -72,
+        line: 'A town that lives in her shadow, and gets up and follows it four times a day.' },
+      { id: 'red', name: 'THE RED ONE', kicker: 'SOUTH-EAST', x0: 90, z0: 196, x1: 136, z1: 262,
+        line: 'You have to be here on the right day.' },
+      { id: 'landing', name: 'THE PILGRIMS\' END', kicker: 'SOUTH', x0: -100, z0: 222, x1: 60, z1: 360,
+        line: 'The road stops here. So do most people.' },
+      { id: 'hold', name: 'THE LONG HOLD', kicker: 'WEST', x0: -276, z0: 90, x1: -140, z1: 150,
+        line: 'Six hundred soldiers came down in this. They sat in it for forty-one days.' },
+      { id: 'core', name: 'THE CORE', kicker: 'EAST', x0: 166, z0: 10, x1: 262, z1: 112,
+        line: 'The middle of a droid ship. Everybody whispers.' },
+      { id: 'ribs', name: 'THE RIBS', kicker: 'NORTH-WEST', x0: -256, z0: -310, x1: -176, z1: -74,
+        line: 'They started on this one at the front, and they are nearly done. Then they go on to the next.' },
+      { id: 'cells', name: 'THE CELLS', kicker: 'WEST', x0: -332, z0: -62, x1: -252, z1: 22,
+        line: 'Seven people who came here to be left alone, and soup.' },
+      { id: 'plateau', name: 'THE PLATEAU', kicker: 'NORTH-EAST', x0: 200, z0: -360, x1: 350, z1: -224,
+        line: 'No wrecks up here. Nothing fell here. You start to wonder why.' },
+      { id: 'sands', name: 'THE MOVING SANDS', kicker: 'JAKKU', x0: -360, z0: -360, x1: 360, z1: 360,
+        line: 'Do not learn it. It will not be here tomorrow.' },
+    ],
+    waystones: [
+      { id: 'landing', name: 'THE PILGRIMS\' END', x: -9, z: 292, district: 'landing', gate: true },
+      { id: 'stead', name: 'THE STEADFAST', x: -14, z: 22, district: 'stead' },
+      { id: 'shade', name: 'THE SHADE', x: -58, z: -110, district: 'shade' },
+      { id: 'hold', name: 'THE LONG HOLD', x: -146, z: 102, district: 'hold' },
+      { id: 'core', name: 'THE CORE', x: 180, z: 92, district: 'core' },
+      { id: 'ribs', name: 'THE RIBS', x: -196, z: -100, district: 'ribs' },
+      { id: 'cells', name: 'THE CELLS', x: -272, z: 3, district: 'cells' },
+      { id: 'plateau', name: 'THE PLATEAU', x: 240, z: -248, district: 'plateau' },
+    ],
+  },
+  // VORRAN, THE SHIPYARD (world/zones/vorran-plan.js): half a cruiser hung in her slip with her open end over the road, five decks one over another;
+  // you climb her by stepping on what the cranes are lifting. The ground is flat and everything else is up (data/zone-vorran.js).
+  vorran: {
+    name: 'THE SHIPYARD OF VORRAN', place: 'VORRAN', short: 'THE SHIPYARD',
+    blurb: 'Half a cruiser hangs open over your head, every deck of her lit. Step on a hull plate and the crane takes you up.',
+    opensAfter: 'exegol',
+    size: VORRAN_SIZE, chunk: 48, seed: 8111, far: true, life: Object.assign(VORRAN_LIFE, { quests: VORRAN_QUESTS, after: { quest: 'weigh', threat: VORRAN_AFTER.threat, lines: VORRAN_AFTER.lines } }),
+    level: { name: 'OPEN ZONE — THE SHIPYARD OF VORRAN', sub: 'Stand on what is being lifted. The shuttle takes you home.', arena: VORRAN_SIZE, layout: 'zoVorran', waves: [], hazards: {} },
+    spawn: [0, 130, Math.PI],
+    // (the first that fits is where you are)
+    districts: [
+      { id: 'slip', name: 'THE SLIP', kicker: 'UNDER HER', x0: -72, z0: -196, x1: 72, z1: 66,
+        line: 'Half of her, hung up like washing. The other half goes on in the spring.' },
+      { id: 'landing', name: 'THE FREIGHT APRON', kicker: 'SOUTH', x0: -72, z0: 66, x1: 72, z1: 240,
+        line: 'Everything she is made of comes through here, and so does everybody who makes her.' },
+      { id: 'row', name: 'THE ROW', kicker: 'SOUTH-WEST', x0: -240, z0: 122, x1: -84, z1: 240,
+        line: 'Freight boxes, four high, with curtains.' },
+      { id: 'plates', name: 'THE PLATE YARD', kicker: 'WEST', x0: -240, z0: -96, x1: -72, z1: 122,
+        line: 'Her skin, in squares, with the old colours still on some of them.' },
+      { id: 'breaking', name: 'THE BREAKING GROUND', kicker: 'SOUTH-EAST', x0: 72, z0: 22, x1: 240, z1: 240,
+        line: 'The last war comes in here by sea, and leaves in pieces two metres by three.' },
+      { id: 'forge', name: 'THE MELT SHOP', kicker: 'EAST', x0: 72, z0: -124, x1: 240, z1: 22,
+        line: 'It has not been let go out in thirty years.' },
+      { id: 'block', name: 'THE GARRISON BLOCK', kicker: 'NORTH-WEST', x0: -240, z0: -240, x1: -84, z1: -96,
+        line: 'Four buildings with numbers on, and one without.' },
+      { id: 'quay', name: 'THE SEA QUAY', kicker: 'NORTH', x0: -240, z0: -240, x1: 240, z1: -124,
+        line: 'She goes out this way, if she ever goes. The old ones are standing in the water, watching.' },
+      { id: 'yard', name: 'THE YARD', kicker: 'VORRAN', x0: -240, z0: -240, x1: 240, z1: 240,
+        line: 'You can see her from here. You can see her from everywhere.' },
+    ],
+    waystones: [
+      { id: 'landing', name: 'THE FREIGHT APRON', x: -8, z: 124, district: 'landing', gate: true },
+      { id: 'row', name: 'THE ROW', x: -136, z: 168, district: 'row' },
+      { id: 'plates', name: 'THE PLATE YARD', x: -96, z: 44, district: 'plates' },
+      { id: 'breaking', name: 'THE BREAKING GROUND', x: 118, z: 150, district: 'breaking' },
+      { id: 'forge', name: 'THE MELT SHOP', x: 118, z: -44, district: 'forge' },
+      { id: 'block', name: 'THE GARRISON BLOCK', x: -120, z: -156, district: 'block' },
+      { id: 'quay', name: 'THE SEA QUAY', x: 7, z: -200, district: 'quay' },
+    ],
+  },
+  // THE REMAINDER, Auditor Marrow's own ship (data/remainder.js, world/zones/remainder-kit.js): the last mission of the war. Only there once four worlds are
+  // free (game/zone-gate.js), out in deep space on the galaxy map. Four rooms one after another, and a hall whose walls move.
+  remainder: {
+    name: 'THE REMAINDER', place: 'THE REMAINDER', short: 'HER SHIP', called: 'THE LAST MISSION',
+    blurb: 'The ship of the one who counts. Eight moving stacks of files, sixty metres long, and one thin book at the far end of them.',
+    opensAfter: 'exegol',
+    size: SHIP_SIZE, chunk: 48, seed: 1919, far: true, life: SHIP_LIFE, foeLook: PURGE,
+    level: { name: 'THE REMAINDER — THE LAST PAGE', sub: 'Get to her desk, before she sends it.', arena: SHIP_SIZE, layout: 'zoRemainder', waves: [], hazards: {} },
+    spawn: [0, 176, Math.PI],
+    districts: [
+      { id: 'dock', name: 'HER DOCK', kicker: 'THE REMAINDER', x0: -44, z0: 128, x1: 44, z1: 192,
+        line: 'Somebody has polished the floor of a hangar.' },
+      { id: 'desks', name: 'THE COUNTING ROOM', kicker: 'THE REMAINDER', x0: -44, z0: 97, x1: 44, z1: 128,
+        line: 'Fifty-six people, and the only sound is pens.' },
+      { id: 'hall', name: 'THE HALL OF FILES', kicker: 'THE REMAINDER', x0: -44, z0: -104, x1: 44, z1: 97,
+        line: 'Eight worlds, sixty metres each. They move when somebody asks for one.' },
+      { id: 'reading', name: 'THE READING ROOM', kicker: 'THE REMAINDER', x0: -44, z0: -150, x1: 44, z1: -104,
+        line: 'It says QUIET, PLEASE. The Purge are being very quiet.' },
+      { id: 'office', name: 'HER ROOM', kicker: 'THE REMAINDER', x0: -18, z0: -188, x1: 18, z1: -150,
+        line: 'One desk, one lamp, one book.' },
+    ],
+    waystones: [{ id: 'dock', name: 'HER DOCK', x: -8, z: 181, district: 'dock', gate: true }],
+  },
+  // VELL, THE STORM SEA (world/zones/vell-plan.js): open water with real waves on it, crossed in a boat of your own; a prison ship at anchor in the
+  // middle of it; and one wave far bigger than the rest that crosses the whole of it every few minutes. Every place has a height, and the sea has one
+  // too, which moves (data/zone-vell.js).
+  vell: {
+    name: 'THE STORM SEA OF VELL', place: 'VELL', short: 'THE STORM SEA',
+    blurb: 'Real waves, your own boat, and a prison ship at anchor in the middle. Every few minutes one wave goes by that is taller than the ship.',
+    opensAfter: 'exegol',
+    size: VELL_SIZE, chunk: 48, seed: 7307, far: true, life: { ...VELL_LIFE, quests: VELL_QUESTS, after: { quest: 'over', threat: VELL_AFTER.threat } },
+    level: { name: 'OPEN ZONE — THE STORM SEA OF VELL', sub: 'Take a boat. Point your nose at the big one. The shuttle takes you home.', arena: VELL_SIZE, layout: 'zoVell', waves: [], hazards: {} },
+    spawn: [-60, 343.6, Math.PI], speeder: [-33.2, 416, Math.PI],
+    // (the first that fits is where you are: the places first, then the water between them)
+    districts: [
+      { id: 'landing', name: 'TULL\'S LANDING', kicker: 'SOUTH', x0: -124, z0: 316, x1: 4, z1: 436,
+        line: 'Thirteen roofs with stones on them, and a bell. Everybody here can sail, and nobody is allowed to.' },
+      { id: 'gallows', name: 'THE GALLOWS', kicker: 'AT ANCHOR', x0: -46, z0: -118, x1: 46, z1: 40,
+        line: 'Eleven hundred people, and one rail to hold on to.' },
+      { id: 'breakwater', name: 'THE BREAKWATER', kicker: 'NORTH', x0: -112, z0: -206, x1: 112, z1: -140,
+        line: 'They built a wall in the sea so that one ship could lie still. The sea has been thinking about it ever since.' },
+      { id: 'glass', name: 'THE GLASS', kicker: 'NORTH-EAST', x0: 270, z0: -312, x1: 350, z1: -226,
+        line: 'Where the Empire asks what the weather is going to do, and then tells it.' },
+      { id: 'darklight', name: 'THE DARK LIGHT', kicker: 'WEST', x0: -378, z0: 44, x1: -302, z1: 138,
+        line: 'Four hundred years it burned. The glass is still clean.' },
+      { id: 'teeth', name: 'THE TEETH', kicker: 'NORTH-WEST', x0: -384, z0: -340, x1: -196, z1: -226,
+        line: 'One hundred and six passengers, two hundred lamps, and nobody to light one.' },
+      { id: 'crown', name: 'THE CROWN', kicker: 'EAST', x0: 98, z0: 48, x1: 382, z1: 332,
+        line: 'Not on any chart of theirs. The wind goes over the top of it and does not look down.' },
+      { id: 'deep', name: 'THE OPEN SEA', kicker: 'NORTH', x0: -480, z0: -480, x1: 480, z1: -206,
+        line: 'This is where he comes from.' },
+      { id: 'west', name: 'THE WEST WATER', kicker: 'VELL', x0: -480, z0: -206, x1: -112, z1: 480,
+        line: 'Hills of it, one behind another, all of them going the other way.' },
+      { id: 'east', name: 'THE EAST WATER', kicker: 'VELL', x0: 112, z0: -206, x1: 480, z1: 480,
+        line: 'There is a road out here. It is only that nobody can see it but the pilots.' },
+      { id: 'roads', name: 'GALLOWS ROADS', kicker: 'VELL', x0: -480, z0: -480, x1: 480, z1: 480,
+        line: 'You can see her lights from here. She was put where everybody could.' },
+    ],
+    waystones: [
+      { id: 'landing', name: 'TULL\'S LANDING', x: -62, z: 351.4, district: 'landing', gate: true },
+      { id: 'quay', name: 'THE QUAY', x: -20, z: 393, district: 'landing' },
+      { id: 'breakwater', name: 'THE BREAKWATER', x: -56, z: -174, district: 'breakwater' },
+      { id: 'glass', name: 'THE GLASS', x: 291, z: -259, district: 'glass' },
+      { id: 'darklight', name: 'THE DARK LIGHT', x: -360, z: 98, district: 'darklight' },
+      { id: 'teeth', name: 'THE MERIDIAN HONOUR', x: -290, z: -279, district: 'teeth' },
+      { id: 'crown', name: 'THE CROWN', x: 233, z: 263, district: 'crown' },
     ],
   },
 };

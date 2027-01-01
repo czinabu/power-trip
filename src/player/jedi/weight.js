@@ -96,16 +96,22 @@ export function swingStep(sw, dt){
 }
 
 /* THE STRIKE IS ALWAYS SEEN: a quick stroke is over in three or four frames, and the clock could step right over the moment
-   the blade is on the foe, so on screen it passed from one side to the other. The step that would cross the strike stops on
-   it; what is left of it is run on the next frame. */
+   the blade is on the foe, so on screen it passed from one side to the other. Every step up to the strike is made a little
+   shorter, so that one of them ends on it. (Cut short on the last of them alone, the blade stood still for a frame at the
+   height of the stroke and then leapt.) What they fell behind is made up after it, no faster than LATE of a step a frame. */
+const LATE = 0.3;
 export function strikeFrame(sw, step){
-  if (sw.owed){ step += sw.owed; sw.owed = 0; }
-  if (!sw.anim || sw.struck || !(step > 0)) return step;
+  if (!sw.anim || !(step > 0) || sw.weigh === 'pending') return step;   // (a held cut waits short of it)
   const left = sw.anim.ts * sw.dur - sw.t;
-  if (left <= 0){ sw.struck = true; return step; }
-  if (step < left) return step;
-  sw.struck = true; sw.owed = step - left;
-  return left;
+  if (sw.struck || left <= 0){
+    const more = Math.min(sw.owed || 0, step * LATE);
+    sw.struck = true; if (more) sw.owed -= more;
+    return step + more;
+  }
+  const n = Math.ceil(left / step - 1e-6);
+  if (n <= 1){ sw.struck = true; sw.owed = (sw.owed || 0) + step - left; return left; }
+  sw.owed = (sw.owed || 0) + step - left / n;
+  return left / n;
 }
 
 /* the charge's sound (audio/saber.js): a held cut feeds its draw to the riser (BLADE_AUDIO.charge, director.js) while it

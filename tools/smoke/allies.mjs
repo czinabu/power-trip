@@ -55,6 +55,20 @@ const PLAYS = {
     'goes out for a lone gunman': () => { const [a] = A.ready(1, 'hero-jedi'); const e = A.foe('blaster', 0, -11, 9e3); e.t = { ...e.t, speed: 0 }; T.need(T.until(() => a.target === e && A.near(a, e.group.position) < 4, 900, () => { a.hp = a.maxHp; }), 'it stood by, ' + A.near(a, e.group.position).toFixed(1) + ' m off'); },
     'a big one turns to it': () => { const [a] = A.ready(1, 'hero-jedi'); const e = A.foe('brute', 0, 4, 9e3); T.need(T.until(() => e.drawBy === a, 900, () => { a.hp = a.maxHp; }), 'it never drew it'); },
   }],
+  // one code poses you, whoever you change into and the heroes the game plays beside you (player/stand-in.js): what it remembers of one is no use to the next
+  body: ['jedi', {
+    'whole after every change of hero': () => {
+      const { G, player } = GAME, turn = h => { document.getElementById('hero-' + h).click(); T.step(2); T.need(G.hero === h, 'still the ' + G.hero); };
+      A.ready(0); for (const [a, b] of [['mando', 'jedi'], ['jedi', 'trooper'], ['trooper', 'jedi'], ['jedi', 'mando'], ['mando', 'trooper'], ['trooper', 'mando'], ['mando', 'jedi']]) for (const busy of [false, true]){
+        turn(a); T.step(20); if (busy){ T.press(3); T.step(6); } turn(b); T.step(30); let bad = 0; player.rig.hips.traverse(o => { if (!Number.isFinite(o.position.y + o.quaternion.w)) bad++; }); T.need(!bad, a + ' to ' + b + (busy ? ' in a blow' : '') + ': ' + bad + ' of his joints are nowhere');
+      }
+    },
+    'stands on your own feet with a Jedi beside you': () => {
+      const { G, player } = GAME, R = player.rig, random = Math.random, on = (k, d) => document.dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { key: k, code: 'KeyW', bubbles: true })); Math.random = () => 0.5;
+      const run = n => { const [a] = A.ready(n, 'hero-jedi', [[1.3, 0.2]]), rec = []; T.put(0, 0); G.gt = 5e3; player.faceYaw = G.yaw = 0; const look = () => { const p = T.P(); if (a) a.group.position.set(p.x + 1.3, a.group.position.y, p.z + 0.2); rec.push([R.legL, R.legR].map(l => l.ank.getWorldPosition(A.V(0, 0, 0)).sub(p))); }; T.step(30, look); on('w', true); T.step(40, look); on('w', false); T.step(50, look); return rec; };
+      try { run(0); const alone = run(0), beside = run(1); let far = 0; alone.forEach((f, i) => f.forEach((v, k) => { far = Math.max(far, v.distanceTo(beside[i][k])); })); T.need(far < 0.05, 'your foot goes ' + far.toFixed(2) + ' m off because he is there'); } finally { Math.random = random; }
+    },
+  }],
   // the Jedi a mission walks across the field fight too (src/allies/guardian.js), and Vael at the academy
   guardian: ['jedi', {
     'Vael guards the children': () => { T.start('chains', 1); T.until(() => T.S().A, 300); A.guard(T.S().A); GAME.G.spawnQueue.length = 0; const s = T.M().s; T.need(s.kids.every(k => !(k.down > 0)), 'a child is down'); },

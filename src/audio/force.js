@@ -29,7 +29,8 @@
 // A foe's Force (the boss's lightning, his blink, a co-op partner's push) is placed in the world on the ordinary sfx
 // bus instead, so it muffles and fades with distance like any other sound out there.
 
-import { AE, play, place, duck } from './engine.js';
+import { AE, bufferOf, play, place, duck } from './engine.js';
+import { write } from './writer.js';
 import { shared, G, player, isGunner } from '../state.js';
 import { clamp, rand } from '../utils.js';
 
@@ -40,21 +41,6 @@ const F = { ready: false, vol: -1, innerUntil: 0, hero: null, foe: null, mate: n
 /* Niman's boost: +3 dB (×1.41) and a longer, wetter tail. Only the hero's own powers, only in Form VI. */
 export const NIMAN_FORCE = { g: 1.41, verb: 1.6 };
 const niman = () => G.hero === 'jedi' && G.stance === 'niman';
-
-/* a bright, smooth room for the Force: slow to bloom, losing little of its top as it dies (a shimmer, not a cave) */
-function makeIR(secs, damp){
-  const sr = ac().sampleRate, n = Math.floor(sr * secs), ir = ac().createBuffer(2, n, sr), pre = Math.floor(sr * 0.018);
-  for (let c = 0; c < 2; c++){
-    const d = ir.getChannelData(c); let lp = 0;
-    for (let i = 0; i < n; i++){
-      if (i < pre){ d[i] = 0; continue; }
-      const t = (i - pre) / (n - pre), k = 1 - t * damp, swell = Math.min(1, t * 22);
-      lp = lp * (1 - k) + (Math.random() * 2 - 1) * k;
-      d[i] = lp * swell * Math.pow(1 - t, 2.6);
-    }
-  }
-  return ir;
-}
 
 /* real electricity, as a sound: not hiss but a dense, uneven rain of discharges. Thousands of tiny clicks (each a
    few samples of noise dying in under 2 ms), bunched into stuttering clusters, with bigger snaps among them. Played
@@ -97,8 +83,9 @@ function ensureBus(){
   const mk = (to, v) => { const n = A.createGain(); n.gain.value = v; n.connect(to); return n; };
   F.out = mk(shared.masterGain, AE.vol.sfx); F.vol = AE.vol.sfx;
   F.roomOut = mk(F.out, 0.55);
-  F.room = A.createConvolver(); F.room.buffer = makeIR(2.6, 0.45); F.room.connect(F.roomOut);
-  F.roomN = A.createConvolver(); F.roomN.buffer = makeIR(4.2, 0.4); F.roomN.connect(F.roomOut);
+  // the Force's own room, and Niman's longer one: bright and slow to bloom (audio/echoes.js writeBloom)
+  const room = (secs, damp) => { const c = A.createConvolver(); write('bloom', [A.sampleRate, secs, damp], ch => { c.buffer = bufferOf(ch, A.sampleRate); }); c.connect(F.roomOut); return c; };
+  F.room = room(2.6, 0.45); F.roomN = room(4.2, 0.4);
   AE.send = AE.send || {};
   AE.bus.force = AE.bus.forceN = mk(F.out, 1);
   AE.send.force = mk(F.room, 1); AE.send.forceN = mk(F.roomN, 1);
@@ -224,6 +211,13 @@ export function leap(pos){
   windBass(pos, self, { g: 0.34, a: 0.03, d: 0.5, f: 66, f2: 38 });
   VN({ pos, color: 'pink', g: 0.2, a: 0.05, d: 0.6, filt: { type: 'bandpass', f: 420, f2: 2100, q: 0.8 }, verb: 0.4, jit: 0.08 }, 'force', self);
   VN({ pos, color: 'brown', g: 0.14, a: 0.002, d: 0.16, filt: { type: 'lowpass', f: 900, f2: 200 } }, 'force', self);   // the ground giving
+  V({ pos, type: 'sine', f: 84, f2: 34, g: 0.3, a: 0.003, d: 0.2 }, 'force', self);   // the push itself, short and low
+}
+// the glide taking his weight: a soft low press of air, k how fast he was falling (0-1)
+export function leapCatch(k){
+  if (!ensureBus()) return;
+  V({ type: 'sine', f: 62, f2: 44, g: 0.12 + 0.14 * k, a: 0.02, d: 0.34 }, 'force', true);
+  VN({ color: 'brown', g: 0.1 + 0.1 * k, a: 0.015, d: 0.26, filt: { type: 'lowpass', f: 700, f2: 180 } }, 'force', true);
 }
 // ...and the top of it: everything falls away for a beat
 export function leapTop(){
@@ -243,6 +237,31 @@ export function repulse(pos, big){
   V({ pos, at: HIT + 0.02, type: 'sine', f: 56, f2: 27, g: 0.34 * s, a: 0.006, d: 0.9 * s, pri: 2 }, 'force', self);
   VN({ pos, at: HIT + 0.02, color: 'brown', g: 0.28 * s, a: 0.004, d: 0.8 * s, filt: { type: 'lowpass', f: 1600, f2: 80 }, drive: 0.5, verb: 0.35 }, 'force', self);   // the blast rolling out
   if (self) duck(0.4, 0.2);
+}
+
+// A SITH'S (player/jedi/sith.js). Dread: the room's floor drops out, a low beating pair of tones and a breath sucked in under them
+export function dread(pos){
+  if (!ensureBus()) return;
+  const self = !pos;
+  VN({ pos, color: 'pink', g: 0.1, a: 0.34, d: 0.1, filt: { type: 'bandpass', f: 2200, f2: 300, q: 1.2, t: 0.36 }, verb: 0.5 }, 'force', self);
+  for (const f of [41, 43.6]) V({ pos, at: 0.2, type: 'sawtooth', f, f2: f * 0.8, g: 0.12, a: 0.08, hold: 0.7, d: 1.6, filt: { type: 'lowpass', f: 420, f2: 90 }, drive: 0.4, verb: 0.4 }, 'force', self);
+  V({ pos, at: 0.3, type: 'sine', f: 52, f2: 26, g: 0.32, a: 0.01, d: 1.2, pri: 2 }, 'force', self);
+  if (self) duck(0.45, 0.5);
+}
+// Drain: a long breath in that isn't his, and a heartbeat under it getting quicker
+export function drain(pos){
+  if (!ensureBus()) return;
+  const self = !pos;
+  VN({ pos, color: 'pink', g: 0.09, a: 0.5, hold: 0.6, d: 0.5, filt: { type: 'bandpass', f: 300, f2: 1500, q: 2.4, t: 1.4 }, verb: 0.4 }, 'force', self);
+  V({ pos, type: 'sawtooth', f: 58, f2: 87, g: 0.06, a: 0.3, hold: 0.8, d: 0.5, filt: { type: 'lowpass', f: 500 }, vib: { r: 6, d: 14 }, drive: 0.3 }, 'force', self);
+  for (const [at, g] of [[0.05, 0.2], [0.21, 0.13], [0.68, 0.2], [0.81, 0.13], [1.14, 0.2], [1.25, 0.13]]) V({ pos, at, type: 'sine', f: 58, f2: 36, g, a: 0.006, d: 0.12, jit: 0 }, 'force', self);
+}
+// the Choke closing: a creak of leather and armour, tightening
+export function choke(pos){
+  if (!ensureBus()) return;
+  const self = !pos;
+  hum(pos, self, { at: 0, g: 0.16, a: 0.08, hold: 0.5, d: 0.9, f: 70, f2: 52 });
+  for (let i = 0; i < 6; i++) VN({ pos, at: 0.05 + i * rand(0.05, 0.09), g: 0.07, a: 0.002, d: 0.05, filt: { type: 'bandpass', f: rand(500, 1100), q: 7 }, drive: 0.4, jit: 0.2 }, 'force', self);
 }
 
 // the barrier going up: the air clenches, a low strained drone with a rough edge under it

@@ -34,6 +34,30 @@ const katarn = (parts, o = {}) => ({ kind: 'hero', as: 'trooper', look: { troope
 export const CAST = {
   // ---------------- the Jedi's story ----------------
   'MASTER VAEL': jedi({ parts: { hair: 'long', beard: 'full' }, palette: { skin: 0xc58c64, hair: 0xd8d4cc, robe: 0x3b2a1e, tabard: 0x6b4f37, tunic: 0xd2c4a2 }, build: { bulk: 0.95 } }, { stays: true }),
+  // CROSSED OUT (data/the-lamp.js): a Jedi with his hood up, and somebody who saw a light. Nobody says who either of them is, so nothing else may
+  'A JEDI': civ({ parts: { hair: 'short', head: 'hood', beard: 'full', robe: 'outer' }, palette: { skin: 0xc58c64, hair: 0x5a4a3c, robe: 0x2e221a, tabard: 0x54402e, tunic: 0x9a8a6c } }),
+  'THE STRANGER': civ({ parts: { hair: 'bald', marks: 'scar', robe: 'outer' }, palette: { skin: 0xb9aca8, hair: 0x120e0e, eyes: 0xc8922a, robe: 0x0b0709, tabard: 0x0a090c, tunic: 0x141116, trim: 0x5a1218 }, build: { bulk: 1.04, shoulders: 1.06 } }, { scale: 1.08 }),
+  // (chapter 2: data/other-door.js) whoever keeps the lamp by the last of the stacks
+  'THE LAMPLIGHTER': jedi({ parts: { hair: 'bald', beard: 'full', robe: 'none' }, palette: { skin: 0x7a5238, hair: 0xd4d0c8, eyes: 0x5a4a36, robe: 0x4a4238, tabard: 0x6a6252, tunic: 0xb8ac92, trim: 0xc89a4a } , build: { bulk: 0.98 } }),
+  // (chapter 5: data/wardens-clerk.js) the clerk on Tessaril who writes down that everybody is in
+  'THE CLERK': civ({ parts: { hair: 'short', robe: 'none', beard: 'none' }, palette: { skin: 0xd2a688, hair: 0x9a9690, eyes: 0x4a5a6a, tabard: 0x4a5068, tunic: 0x7c8094, trim: 0xb08a48 }, build: { bulk: 0.88, shoulders: 0.9 } }, { scale: 0.96 }),
+  // (chapter 6: data/tove.js) Vexis's third student, a year after she walked out of the gate
+  'TOVE': jedi({ parts: { hair: 'topknot', robe: 'none', marks: 'scar' }, palette: { skin: 0xc08e6c, hair: 0x9a7a4c, eyes: 0xc8922a, robe: 0x5a4438, tabard: 0x6a5040, tunic: 0xa88860, trim: 0x7a3a2c }, build: { bulk: 0.88, shoulders: 0.92 } }),
+  // (chapter 7: data/quiet-house.js) the house in the cedars that takes no side, all of it in cloth nobody dyed, and three from below its hedge
+  'MIREN': civ({ parts: { hair: 'long', robe: 'none' }, palette: { skin: 0xb98a68, hair: 0x4a3a30, eyes: 0x5a6a5a, tabard: 0xcfc8b6, tunic: 0xe2dccc, trim: 0x9a917c }, build: { bulk: 0.9, shoulders: 0.92 } }),
+  'THE KEEPER': civ({ parts: { hair: 'long', robe: 'outer' }, palette: { skin: 0xb88c6c, hair: 0xc4c0b6, eyes: 0x6a7a84, robe: 0x857c6c, tabard: 0xa89f8c, tunic: 0xcfc8b6, trim: 0x5c5446 }, build: { bulk: 0.86, shoulders: 0.94 } }, { scale: 1.06 }),
+  'SOMEBODY OF THE HOUSE': civ({ parts: { hair: 'short', robe: 'none' }, palette: { skin: 0xc69a78, hair: 0x6a5a4a, tabard: 0xcfc8b6, tunic: 0xe2dccc, trim: 0x9a917c }, build: { bulk: 0.92 } }),
+  'OLLA': civ({ parts: { hair: 'topknot', robe: 'none' }, palette: { skin: 0xa87a5a, hair: 0xb8b4ac, eyes: 0x4a3a2a, tabard: 0x5a4a44, tunic: 0x8a7a6a, trim: 0x6a3a30 }, build: { bulk: 0.96, shoulders: 0.9 } }, { scale: 0.94 }),
+  'BRANT': civ({ parts: { hair: 'short', beard: 'full', robe: 'none' }, palette: { skin: 0xb07e5c, hair: 0x3a2a20, eyes: 0x4a4a3a, tabard: 0x44464a, tunic: 0x7a6a58, trim: 0x5a4a3a }, build: { bulk: 1.08, shoulders: 1.08 } }, { scale: 1.02 }),
+  'PIP': civ({ parts: { robe: 'none', hair: 'buzz' }, palette: { skin: 0xb07e5c, hair: 0x5a4030, eyes: 0x4a4a3a, tabard: 0x6a5a4a, tunic: 0x9a8a78 }, build: { child: true, head: 1.06, bulk: 0.88, shoulders: 0.88 } }, { scale: 0.7 }),
+  // (chapter 9: data/empires-count.js) who comes to count the academy, and the two who carry her boxes. Her Examiner also fights: data/saber-cast.js
+  'THE AUDITOR': civ({ parts: { hair: 'topknot', robe: 'none' }, palette: { skin: 0xc49a80, hair: 0x5c5a5c, eyes: 0x6a7480, tabard: 0x54584e, tunic: 0x9a9c90, trim: 0xd8dcd4 }, build: { bulk: 0.86, shoulders: 0.94 } }, { scale: 1.02, foe: true }),
+  // (and after the stories, with her name and her travelling coat: the war over the open worlds, data/marrow.js)
+  'AUDITOR MARROW': civ({ parts: { hair: 'topknot', robe: 'outer' }, palette: { skin: 0xc49a80, hair: 0x5c5a5c, eyes: 0x6a7480, robe: 0x6a6e68, tabard: 0x3c4046, tunic: 0x9a9c90, trim: 0xd8dcd4 }, build: { bulk: 0.82, shoulders: 0.85 } }, { scale: 1.02, foe: true }),
+  'A GUARD OF THE COUNT': { kind: 'foe', t: { model: 'storm', color: 0xdfe2e6, eye: 0x101216, cloth: 0x2a2d33 }, scale: 1.0, foe: true },
+  'THE EXAMINER': jedi({ parts: { hair: 'buzz', robe: 'none' }, palette: { skin: 0xd6c4b4, hair: 0x2a2624, eyes: 0xc8922a, robe: 0x24262c, tabard: 0x24262c, tunic: 0x4a4d56, trim: 0xb8bcc4 }, build: { bulk: 0.92, shoulders: 0.98 } }, { scale: 1.04, foe: true }),
+  // (chapter 12: data/whoever-stays.js) the oldest of Vexis's students. Nobody has seen the face under the mask, and nobody says he or she. Also fights: data/saber-cast.js
+  'THE FIRST BLADE': jedi({ parts: { hair: 'bald', head: 'hood', robe: 'outer' }, palette: { skin: 0x9a8f8a, hair: 0x120e0e, eyes: 0x2a2624, robe: 0x2c2629, tabard: 0x4a4246, tunic: 0x6e6468, trim: 0xd8cfc0 }, build: { bulk: 1.0, shoulders: 1.04 } }, { scale: 1.08, foe: true, mask: 'pale' }),
   'ILSA VENN': jedi({ parts: { hair: 'braid' }, palette: { skin: 0xe0ac86, hair: 0x6a2c16, eyes: 0x2f5a34, robe: 0x17161b, tabard: 0x2c2a31, tunic: 0x6e6a66 }, build: { bulk: 0.9, shoulders: 0.94 } }),
   'TARN ODO': jedi({ parts: { hair: 'bald', beard: 'stubble' }, palette: { skin: 0x3f261a, robe: 0x24331f, tabard: 0x3e5236, tunic: 0x9c7d58 }, build: { bulk: 1.12, shoulders: 1.08 } }, { scale: 1.06 }),
   'SERA QUILL': jedi({ parts: { hair: 'topknot', marks: 'mirialan' }, palette: { skin: 0x8aa66a, hair: 0x140e0a, robe: 0x8c7656, tabard: 0xb39d78, tunic: 0xe6e2d8 }, build: { bulk: 0.9, shoulders: 0.94 } }),

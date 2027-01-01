@@ -3,6 +3,7 @@
 // moon with an ink rim) and tiling floor patterns. Everything is drawn once per arena build onto a canvas.
 
 import * as THREE from 'three';
+import { paper } from '../engine/paper.js';
 
 const css = h => '#' + ('000000' + (h >>> 0).toString(16)).slice(-6);
 const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
@@ -186,8 +187,7 @@ function blob(x, cx, cy, len, th, R){
    f: { kind: flagstone|sand|basalt|deck|parquet|ash|snow|ice|grass, base, line, hi, glow, seed }. One 512px tile = 9 world units. */
 export function paintFloor(f){
   const N = 512;
-  const c = document.createElement('canvas'); c.width = c.height = N;
-  const x = c.getContext('2d');
+  const x = paper(N), c = x.canvas;
   const R = rng(f.seed || 5);
   const base = f.base, line = f.line ?? shade(base, 0.62), hi = f.hi ?? shade(base, 1.18);
   x.fillStyle = css(base); x.fillRect(0, 0, N, N);

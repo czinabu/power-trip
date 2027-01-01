@@ -179,6 +179,12 @@ export const NAMED_FORMS = {
   'THE WARDEN':           { form: 'djemso', rank: 'knight' },
   'THE COLLECTOR':        { form: 'makashi', rank: 'knight' },  // who came for Tavi (data/tavi-home.js)
   'THE GRAND INQUISITOR': { form: 'djemso', rank: 'master' },
+  'THE LAMPLIGHTER':      { form: 'soresu', rank: 'knight' },   // a guard that waits (data/other-door.js)
+  'THE TURNKEY':          { form: 'staff',  rank: 'adept' },    // washes the bowls, and counts them (data/wardens-clerk.js)
+  'TOVE':                 { form: 'shien',  rank: 'knight' },   // the third of Vexis's students (data/tove.js)
+  'THE EXAMINER':         { form: 'makashi', rank: 'knight' },   // neat and exact, and waiting for a mistake (data/empires-count.js)
+  'THE FIRST BLADE':      { form: 'djemso', rank: 'master' },   // the oldest of Vexis's students, and the strongest (data/whoever-stays.js)
+  'THE KEEPER':           { form: 'soresu', rank: 'master' },   // eight years without a blade, and still nothing gets past it (data/keeper.js)
   'ILSA VENN':            { rank: 'adept' },                    // a sparring partner, not a master
   'VX-7':                 { form: 'staff',  rank: 'knight' },
   'THE SALVAGE MASTER':   { form: 'staff',  rank: 'knight' },

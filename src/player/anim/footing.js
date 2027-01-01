@@ -6,10 +6,11 @@
 
 import * as THREE from 'three';
 import { clamp } from '../../utils.js';
-import { player } from '../../state.js';
+import { player, isGunner } from '../../state.js';
 import { FOOTING } from '../../data/movement.js';
 import { DIM } from '../model/rig.js';
 import { STRIDE_FEEL } from '../../data/strides.js';
+import { jediFeet } from './jedi-feet.js';
 import { solveLeg, ANK, floorAt } from './gait.js';
 
 const SCALE = 1.18;
@@ -28,13 +29,14 @@ export function releaseFooting(){ player._footing = null; }
 
 /* Leg angles for the idle/slow footing. `still` = the stance's [Lhip, Lknee, Rhip, Rknee], `splay` = [Lroll, Rroll].
    Returns [hip pitch, knee bend, hip roll, ankle pitch, ankle yaw] per leg. */
-export function footingLegs(dt, R, vis, still, splay){
+export function footingLegs(dt, R, vis, still, splay, shape, run){
+  if (!isGunner()) return jediFeet(dt, R, vis, still, splay, shape, run);   // (the Jedi's feet have rules of their own: anim/jedi-feet.js)
   vis.updateWorldMatrix(true, false);
   const M = vis.matrixWorld;
   _inv.copy(M).invert();
   const yaw = player.faceYaw + vis.rotation.y;
   let F = player._footing;
-  if (!F){
+  if (!F || F.jedi){   // (a Jedi's, the hero only just changed: his feet keep other things)
     // plant where the feet are now; a foot still in the air finishes its step down to the stance
     F = player._footing = { feet: [R.legL, R.legR].map((L, i) => {
       L.ank.updateWorldMatrix(true, false);

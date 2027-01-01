@@ -11,11 +11,11 @@
 // the rest stay shut, and a fold set by hand is remembered.
 
 import { onFileSwitch } from '../engine/save-files.js';
-import { G } from '../state.js';
+import { G, asSix, recordOf } from '../state.js';
 import { missionDone, missionTitle } from '../game/mission.js';
 import { missionUnlocked, missionChapterNo } from '../game/sandbox-unlocks.js';
 import { MISSIONS } from '../data/missions.js';
-import { missionShelves, missionRank, missionShelf, missionForHero, STORIES } from '../data/mission-groups.js';
+import { missionShelves, missionRank, missionShelf, missionForHero, onPageFor, STORIES } from '../data/mission-groups.js';
 import { audioInit } from '../audio/sfx.js';
 import { missionById, isArcadeId, arcadeBoard, newSeed, randomArcadeId, kindName, TWISTS, arcadeWins } from '../data/arcade.js';
 import { SIDE_QUESTS, SIDE_PREFIX, SIDE_BY_ID, isSideId } from '../data/side-quests.js';
@@ -41,7 +41,7 @@ import { assignShelf, assignPress, leavePage, stepTag, goalRows, tileLine } from
 
 const listEl = document.getElementById('mplist'), infoEl = document.getElementById('mpinfo');
 const HEROES = () => ['jedi', 'mando', 'trooper'];
-const HERO_NAME = { jedi: 'Jedi', mando: 'Mando', trooper: 'ARC' };
+const HERO_NAME = { jedi: 'Jedi', mando: 'Mando', trooper: 'ARC' }, nameOf = (h) => recordOf(h) === 'six' ? 'Sith' : HERO_NAME[h];
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 
 export const placeOf = (m) => m.level.name.replace(/^(MISSION|TRIAL)\s*—\s*/, '');
@@ -53,7 +53,7 @@ const sideOpen = (id) => !!SIDE_BY_ID[id] && !sideLock(SIDE_BY_ID[id]);   // (it
 // a remix opens once this hero has cleared its mission; the remix of the week, once the mission is unlocked at all (no spoilers)
 const remixOpen = (id) => { const p = parseRemixId(id), m = p && missionById(id); return !!m && (p.week != null ? missionUnlocked(p.mid) : missionDone(p.mid, G.hero)); };
 export const missionOpen = (id) => isRemixId(id) ? remixOpen(id) : isSideId(id) ? sideOpen(id) : isArcadeId(id) ? !!missionById(id) : isRaidId(id) ? !!missionById(id) && raidsOpen() : !!MISSIONS[id] && trialSeen(id) && missionUnlocked(id);   // the arcade is always open; a raid once Act IV is beaten (data/raids.js)
-const shown = (id) => isRemixId(id) ? (() => { const m = missionById(id); return !!m && missionForHero(MISSIONS[m.source], G.hero); })() : isSideId(id) ? !!SIDE_BY_ID[id] : isArcadeId(id) || isRaidId(id) ? !!missionById(id) : MISSIONS[id] && missionForHero(MISSIONS[id], G.hero) && trialSeen(id);
+const shown = (id) => isRemixId(id) ? (() => { const m = missionById(id); return !!m && missionForHero(MISSIONS[m.source], G.hero); })() : isSideId(id) ? !!SIDE_BY_ID[id] && !asSix() : isArcadeId(id) || isRaidId(id) ? !!missionById(id) : MISSIONS[id] && onPageFor(MISSIONS[id], G.hero) && trialSeen(id);
 export const missionPageOpen = () => overlay.classList.contains('mpage');
 
 /* the page has two faces: the title screen's MISSIONS (side missions and the story's acts) and its ARCADE (the board
@@ -62,7 +62,7 @@ export const missionPageOpen = () => overlay.classList.contains('mpage');
 let _arcade = false, _lastStory = null;
 export const arcadePageOpen = () => missionPageOpen() && _arcade;
 export function setMission(id){
-  if (!shown(id)) id = Object.keys(MISSIONS).find(shown) || 'refuge';
+  if (!shown(id)) id = Object.keys(MISSIONS).find(k => shown(k) && (!asSix() || missionOpen(k))) || Object.keys(MISSIONS).find(shown) || 'refuge';
   if (!isArcadeId(id) && !isRaidId(id)){ _lastStory = id; try { localStorage.setItem('sw_mission_story', id); } catch(e){} }
   G.missionId = id; try { localStorage.setItem('sw_mission', id); } catch(e){}
   for (const el of listEl.querySelectorAll('.msn')) el.classList.toggle('sel', el.dataset.mission === id);
@@ -86,7 +86,7 @@ function prizeRows(w){
 const goalsBrings = (id) => { const w = winPays(id); return w.brings ? `<div class="mpi-medals">${prizeRows({ brings: w.brings, parts: [] })}</div>` : ''; };   // (a locked one worth reaching for)
 // the corner of a card: locked, won, or what winning it pays
 const mark = (id, open, won) => open && !won ? payTag(id) : `<span class="won">${open ? '✓' : '🔒'}</span>`;
-const goalsHtml = (def, id) => { const w = winPays(id); return medalGoalsHtml(def, medalsOf(id), w, goalRows(def, id) + prizeRows(w)); };
+const goalsHtml = (def, id) => { const w = winPays(id); return def.tale ? '' : medalGoalsHtml(def, medalsOf(id), w, goalRows(def, id) + prizeRows(w)); };
 
 /* ---------- the ARCADE board ---------- */
 // the board's seed stays put (a reload shows the same six) until SHUFFLE deals another
@@ -151,7 +151,7 @@ function remixShelf(){
 function remixInfo(id){
   const m = missionById(id); if (!m || !infoEl) return;
   if (!missionOpen(id)){ infoEl.innerHTML = `<div class="mpi-t">REMIX<span class="msn-tag">LOCKED</span></div><div class="mpi-b">Unlock this mission in the campaign first.</div>`; return; }
-  const src = MISSIONS[m.source], marks = HEROES().map(h => HERO_NAME[h] + ' ' + (missionDone(id, h) ? '<span class="ok">✓</span>' : '<span class="no">–</span>')).join(' &nbsp;');
+  const src = MISSIONS[m.source], marks = HEROES().map(h => nameOf(h) + ' ' + (missionDone(id, h) ? '<span class="ok">✓</span>' : '<span class="no">–</span>')).join(' &nbsp;');
   infoEl.innerHTML = `<div class="mpi-t">${missionTitle(m.source)}<span class="msn-tag">${m.weekly ? 'REMIX OF THE WEEK' : 'REMIX'}</span>${sigTags(m.sig)}</div>
     <div class="mpi-w">${placeOf(src)} · VS ${m.faction}</div>
     <div class="mpi-b">${src.blurb.charAt(0).toUpperCase() + src.blurb.slice(1)}, against ${m.faction.toLowerCase()}.${sideInfoLine(m, true)}${sigLine(m)}${m.weekly ? ' Featured this week for every hero: a new one each Monday.' : ''}</div>${goalsHtml(m, id)}
@@ -181,7 +181,7 @@ function sideInfo(id){
       : `<div class="mpi-t">${q.title}<span class="msn-tag">SIDE</span></div><div class="mpi-b">The Council hands this one out at ${track().ranks[Math.min(q.rank, track().ranks.length - 1)].nm}. Rise in rank to unlock it.</div>`;
     return;
   }
-  const marks = HEROES().map(h => HERO_NAME[h] + ' ' + (missionDone(id, h) ? '<span class="ok">✓</span>' : '<span class="no">–</span>')).join(' &nbsp;');
+  const marks = HEROES().map(h => nameOf(h) + ' ' + (missionDone(id, h) ? '<span class="ok">✓</span>' : '<span class="no">–</span>')).join(' &nbsp;');
   infoEl.innerHTML = `<div class="mpi-t">${q.title}<span class="msn-tag">${q.post ? 'VETERAN' : 'SIDE'}</span></div>
     <div class="mpi-w">${q.place}</div>
     <div class="mpi-b">${q.ask}${sideInfoLine(missionById(id))}${sigLine(missionById(id))}</div>${goalsHtml(missionById(id), id)}${q.muts && q.muts.length ? `<div class="mpi-b">MUTATORS: ${q.muts.map(id => { const m = mutatorById(id); return m ? `<b style="color:${m.col}">${m.name}</b> (${m.tip})` : ''; }).join(' · ')}</div>` : ''}
@@ -194,7 +194,7 @@ function sideInfo(id){
 // remembered (per hero for the acts, since each hero's acts are their own)
 let folds = {};
 try { folds = JSON.parse(localStorage.getItem('sw_mp_folds') || '{}') || {}; } catch(e){ folds = {}; }
-const foldKey = (k) => k === 'arcade' ? k : G.hero + ':' + k;
+const foldKey = (k) => k === 'arcade' ? k : recordOf() + ':' + k;
 const isOpen = (k, dflt) => { const v = folds[foldKey(k)]; return v === undefined ? !!dflt : !!v; };
 function fold(key, dflt, cls, title, count, body, extra = ''){
   const open = key === 'arcade' || isOpen(key, dflt);   // (the arcade is a page of its own now: its board is always out)
@@ -215,17 +215,16 @@ function card(m){
   const tags = open ? (m.squad ? '<span class="msn-tag">SQUAD</span>' : '') + (m.trial ? '<span class="msn-tag">TRIAL</span>' : '') : '';
   return `<div class="msn brk${open ? '' : ' locked'}${won && open ? ' won' : ''}${m.id === G.missionId ? ' sel' : ''}" id="msn-${m.id}" data-mission="${m.id}">
     <span class="mt"><span class="mtn">${open ? missionTitle(m.id) : '???'}</span>${tags}${stepTag(m.id)}${mark(m.id, open, won)}</span>
-    <span class="mw">${open ? placeOf(m) : (ch ? 'COMPLETE ' + ch + ' TO UNLOCK' : 'LOCKED')}</span>${open ? pips(missionRank(m, G.hero)) + medalPips(medalsOf(m.id).m) : ''}
+    <span class="mw">${open ? placeOf(m) : (ch ? 'COMPLETE ' + ch + ' TO UNLOCK' : 'LOCKED')}</span>${open ? (m.tale ? '' : pips(missionRank(m, G.hero)) + medalPips(medalsOf(m.id).m)) : ''}
   </div>`;
 }
 function render(){
   for (const t of document.querySelectorAll('#mpheroes span')){
-    t.style.display = HEROES().includes(t.dataset.h) ? '' : 'none';
-    t.classList.toggle('on', t.dataset.h === G.hero);
+    t.classList.toggle('on', t.dataset.h === recordOf());
   }
   const shelves = missionShelves(G.hero);
   if (_arcade){ listEl.innerHTML = arcadeShelf(); if (!shown(G.missionId)) setMission(G.missionId); else refreshInfo(); return; }
-  listEl.innerHTML = assignShelf(missionOpen) + remixShelf() + sideShelf() + shelves.map((s, si) => {
+  listEl.innerHTML = (asSix() ? '' : assignShelf(missionOpen)) + remixShelf() + (asSix() ? '' : sideShelf()) + shelves.map((s, si) => {
     const acts = s.groups.map((g, ai) => {
       const ms = g.missions.filter(m => trialSeen(m.id));
       const open = ms.filter(m => missionOpen(m.id)), won = open.filter(m => missionDone(m.id, G.hero)).length;
@@ -259,12 +258,12 @@ function refreshInfo(){
   }
   const s = missionShelf(m, G.hero), story = STORIES.find(x => x.id === s.story);
   const where = placeOf(m) + (story ? ' · ACT ' + ROMAN[s.act] : '') + (missionChapterNo(m.id) && s.story === 'campaign' ? ' · ' + missionChapterNo(m.id) : '');
-  const marks = HEROES().map(h => HERO_NAME[h] + ' ' + (missionDone(m.id, h) ? '<span class="ok">✓</span>' : '<span class="no">–</span>')).join(' &nbsp;');
+  const marks = HEROES().map(h => nameOf(h) + ' ' + (missionDone(m.id, h) ? '<span class="ok">✓</span>' : '<span class="no">–</span>')).join(' &nbsp;');
   const n = m.objectives.length;
   infoEl.innerHTML = `<div class="mpi-t">${missionTitle(m.id)}${m.squad ? '<span class="msn-tag">SQUAD</span>' : ''}${m.trial ? '<span class="msn-tag">TRIAL</span>' : ''}</div>
     <div class="mpi-w">${where}</div>
-    <div class="mpi-b">${m.blurb.charAt(0).toUpperCase() + m.blurb.slice(1)}.${sideInfoLine(m)}${staysHome(m.id) ? ` <b>${staysHome(m.id)}.</b>` : ''}</div>${goalsHtml(m, m.id)}
-    <div class="mpi-meta"><span>THREAT ${pips(missionRank(m, G.hero))}</span><span>${n} OBJECTIVE${n === 1 ? '' : 'S'}</span><span>ON ${DIFF_NAME[G.diff] || 'STANDARD'}</span><span class="mpi-won">${marks}</span></div>`;
+    <div class="mpi-b">${m.blurb.charAt(0).toUpperCase() + m.blurb.slice(1)}.${sideInfoLine(m)}${staysHome(m.id) ? ` <b>${staysHome(m.id)}.</b>` : ''}${m.alone ? ' <b>Played alone, outside a party.</b>' : ''}</div>${goalsHtml(m, m.id)}
+    <div class="mpi-meta">${m.tale ? '<span>NO FIGHTING</span><span>ABOUT 5 MINUTES</span>' : `<span>THREAT ${pips(missionRank(m, G.hero))}</span><span>${n} OBJECTIVE${n === 1 ? '' : 'S'}</span><span>ON ${DIFF_NAME[G.diff] || 'STANDARD'}</span>`}${m.tale ? "" : `<span class="mpi-won">${marks}</span>`}</div>`;
 }
 function arcadeInfo(c){
   if (!c || !infoEl) return;

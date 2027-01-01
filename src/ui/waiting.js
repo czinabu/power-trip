@@ -7,7 +7,7 @@
 // Only on the dark itself: the upgrade page, a pop-up (a new power, a learned form, a found gun), a briefing, a cutscene,
 // the pause screen or the loader sit over it.
 
-import { G } from '../state.js';
+import { G, recordOf } from '../state.js';
 import { doorDark } from '../world/doorway.js';
 import { loadingNow } from './loading.js';
 import { abilityCardUp } from './ability-card.js';
@@ -15,14 +15,14 @@ import { chapterAt, chapterTitle } from '../game/campaign.js';
 import { actTwoAt } from '../data/campaign.js';
 import { net, connected } from '../net/session.js';
 import { nameOf, savedName, seatsHeard } from '../net/names.js';
-import { partnerHero } from '../net/partner.js';
+import { partnerHero, partnerSix } from '../net/partner.js';
 import { busySeats } from '../net/waits.js';
 import { seatCss } from './coop-marks.js';
 import { svgIcon } from './icons.js';
 
 const SHOW_AFTER = 0.35;   // s of dark before the card comes up (the upgrade page usually opens in that beat: no flash between)
-const HERO_TAG = { jedi: 'JEDI', mando: 'MANDALORIAN', trooper: 'ARC TROOPER' };
-const HERO_IC = { jedi: 'blade', mando: 'helm', trooper: 'scope' };
+const HERO_TAG = { jedi: 'JEDI', mando: 'MANDALORIAN', trooper: 'ARC TROOPER', six: 'SITH' };
+const HERO_IC = { six: 'lantern', jedi: 'blade', mando: 'helm', trooper: 'scope' };
 const STATE_WORDS = { u: 'CHOOSING UPGRADES', p: 'NEW POWERS', c: 'FINISHING UP' };   // (net/waits.js)
 
 let el = null, held = 0, shownKey = '';
@@ -36,7 +36,7 @@ function box(){
 }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const seatName = (k) => k === net.slot ? (savedName() || nameOf(k)).toUpperCase() : nameOf(k);
-const seatHero = (k) => k === net.slot ? G.hero : partnerHero(k);
+const seatHero = (k) => k === net.slot ? recordOf() : partnerSix(k) ? 'six' : partnerHero(k);
 
 // the chapter the run walks into next (not named while Act II's pick is still to come)
 function nextName(){

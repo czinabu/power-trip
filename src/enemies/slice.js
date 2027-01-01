@@ -18,7 +18,7 @@ const drawn = o => o.visible && (o.layers.mask & ~HIDDEN) !== 0;
 const NEAR = 0, SPLIT = 1, FAR = 2;
 const BINS = 28;          // how finely the cap follows the limb's outline
 
-const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _n = new THREE.Vector3(), _t = new THREE.Vector3(), _u = new THREE.Vector3(), _w = new THREE.Vector3();
+const _p = new THREE.Vector3(), _u = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m = new THREE.Matrix4();
 
 /* which side each joint and part falls on. cuts: [{ R, split: Set (R, and joints under it that are cut through with it), next: Set
    (always goes with the piece), whole: Set (joints that go whole, to the side they stand on) }], one per skeleton the unit
@@ -54,7 +54,8 @@ function sorter(cuts, plane, went){
    Returns null when nothing lies beyond it, else { piece (a Group in the world, about its own middle), cap, ring(side): geometries in the
    world's frame, went: the joints that left, pts: points on it, about its middle, undo: [what puts the body back] } */
 export function slice(root, plane, o){
-  const went = [], side = sorter(o.cuts, plane, went), pieces = [], undo = [], hits = [];
+  const went = [], side = sorter(o.cuts, plane, went), pieces = [], undo = [], hits = [];   // (hits: where the blade parted a triangle's sides, two spots each, x y z after one another)
+  seen = 0;
   const P0 = new THREE.Matrix4(), mid = new THREE.Vector3();
   const skels = new Map();
   const list = [];
@@ -76,7 +77,8 @@ export function slice(root, plane, o){
   }
   if (!pieces.length) return null;
   // the piece turns about the middle of what it is made of
-  const pts = pieces.flatMap(q => q.pts || []);
+  for (let i = 0; i < hits.length; i += 3) see(hits[i], hits[i + 1], hits[i + 2]);
+  const pts = furthest();
   if (!pts.length) for (const { m } of pieces) pts.push(m.getWorldPosition(new THREE.Vector3()));
   new THREE.Box3().setFromPoints(pts).getCenter(mid);
   const piece = new THREE.Group(); piece.position.copy(mid); piece.updateMatrixWorld(true);
@@ -131,122 +133,171 @@ export function letGo(g){
   g.dispose();
 }
 
+/* ---------- which spots of a piece stand furthest out: for its middle, and for how it lies on the ground ----------
+   Every spot met is written down (x y z, in the world), in one list that is kept from cut to cut */
+let spots = new Float32Array(3 * 8192), seen = 0;
+function see(x, y, z){
+  const k = seen++ * 3;
+  if (k + 3 > spots.length){ const was = spots; spots = new Float32Array(was.length * 2); spots.set(was); }
+  spots[k] = x; spots[k + 1] = y; spots[k + 2] = z;
+}
 // every way out from the middle, some 15 degrees apart
-const OUT = Array.from({ length: 90 }, (_, i) => { const y = 1 - (i + 0.5) / 45, r = Math.sqrt(1 - y * y), a = i * 2.39996; return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r); });
+const WAYS = 90, OUT = new Float32Array(WAYS * 3);
+for (let i = 0; i < WAYS; i++){ const y = 1 - (i + 0.5) / 45, r = Math.sqrt(1 - y * y), a = i * 2.39996; OUT[i * 3] = Math.cos(a) * r; OUT[i * 3 + 1] = y; OUT[i * 3 + 2] = Math.sin(a) * r; }
+const SQ = 7, PATCH = 6 * SQ * SQ, far2 = new Float32Array(PATCH), whose = new Int32Array(PATCH);   // (the world round the middle in small patches: six faces of a box, SQ squares a side)
+/* the ones furthest along each way out. (Picked evenly, a robe's hem was missed and sank into the ground.) The furthest from the middle
+   in each patch comes first: there are thousands of spots, and only what is left of them is held against every way */
+function furthest(){
+  if (!seen) return [];
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (let i = 0; i < seen * 3; i += 3){
+    const x = spots[i], y = spots[i + 1], z = spots[i + 2];
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+  }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, half = SQ / 2;
+  far2.fill(-1);
+  for (let i = 0; i < seen * 3; i += 3){
+    const x = spots[i] - cx, y = spots[i + 1] - cy, z = spots[i + 2] - cz, ax = Math.abs(x), ay = Math.abs(y), az = Math.abs(z), d = x * x + y * y + z * z;
+    let f, u, v, m;
+    if (ax >= ay && ax >= az){ f = x > 0 ? 0 : 1; m = ax; u = y; v = z; } else if (ay >= az){ f = y > 0 ? 2 : 3; m = ay; u = x; v = z; } else { f = z > 0 ? 4 : 5; m = az; u = x; v = y; }
+    m = half / (m || 1);
+    const k = (f * SQ + Math.min(SQ - 1, u * m + half | 0)) * SQ + Math.min(SQ - 1, v * m + half | 0);
+    if (d > far2[k]){ far2[k] = d; whose[k] = i; }
+  }
+  const pick = new Set();
+  for (let w = 0; w < WAYS * 3; w += 3){
+    let top = -Infinity, who = 0;
+    for (let k = 0; k < PATCH; k++) if (far2[k] >= 0){ const i = whose[k], d = spots[i] * OUT[w] + spots[i + 1] * OUT[w + 1] + spots[i + 2] * OUT[w + 2]; if (d > top){ top = d; who = i; } }
+    pick.add(who);
+  }
+  return [...pick].map(i => new THREE.Vector3(spots[i], spots[i + 1], spots[i + 2]));
+}
+
+/* an attribute's numbers as they lie in memory, for a loop over ten thousand of them: [numbers, how far apart, the first, what one is worth] */
+const WORTH = { Uint8Array: 1 / 255, Uint16Array: 1 / 65535 };
+const lie = a => { const d = a.isInterleavedBufferAttribute ? a.data : a, l = d.array; return [l, d.stride || a.itemSize, a.offset || 0, a.normalized ? WORTH[l.constructor.name] || 1 : 1]; };
+const MANY = 3000;   // spots of one mesh looked at, at the most: its vertices stand far closer together than anyone could see
 /* one mesh's triangles, sorted by the plane: index buffers for the two sides, and the crossed ones cut in two */
 function split(m, plane, side, collar, hits){
-  const g = m.geometry, A = g.attributes, pos = A.position, n = pos.count, skinned = m.isSkinnedMesh;
+  const g = m.geometry, A = g.attributes, n = A.position.count, skinned = m.isSkinnedMesh;
   const back = m.material.side === THREE.BackSide;   // (an ink hull: the triangles the plane crosses are left out of it)
-  // the plane in the space each joint holds its vertices in: a vertex's distance is then a few products
-  const rows = [], mats = [], cls = [];
-  const row = M => { const e = M.elements, N = plane.normal; return [N.x * e[0] + N.y * e[1] + N.z * e[2], N.x * e[4] + N.y * e[5] + N.z * e[6], N.x * e[8] + N.y * e[9] + N.z * e[10], N.x * e[12] + N.y * e[13] + N.z * e[14] + plane.constant]; };
-  if (skinned){
-    const sk = m.skeleton;
-    sk.bones.forEach((b, i) => {
-      const M = new THREE.Matrix4().multiplyMatrices(b.matrixWorld, sk.boneInverses[i]).multiply(m.bindMatrix);
-      mats.push(M); rows.push(row(M)); cls.push(side(b));
-    });
-  } else { mats.push(m.matrixWorld); rows.push(row(m.matrixWorld)); }
-  const X = pos.array, st = pos.isInterleavedBufferAttribute ? 0 : 3, si = skinned && A.skinIndex, sw = skinned && A.skinWeight;
+  // each joint's own way into the world (M: 12 numbers), and the plane in the space it holds its vertices in (R: 4): a vertex's distance is then a few products
+  const bones = skinned ? m.skeleton.bones : [m], M = new Float64Array(bones.length * 12), R = new Float64Array(bones.length * 4), cls = new Uint8Array(bones.length), N = plane.normal;
+  for (let i = 0; i < bones.length; i++){
+    _m.copy(bones[i].matrixWorld); if (skinned) _m.multiply(m.skeleton.boneInverses[i]).multiply(m.bindMatrix);
+    const e = _m.elements;
+    for (let c = 0; c < 4; c++){ const x = e[c * 4], y = e[c * 4 + 1], z = e[c * 4 + 2], k = i * 12 + c * 3; M[k] = x; M[k + 1] = y; M[k + 2] = z; R[i * 4 + c] = N.x * x + N.y * y + N.z * z; }
+    R[i * 4 + 3] += plane.constant;
+    cls[i] = skinned ? side(bones[i]) : SPLIT;
+  }
+  const [X, xs, x0] = lie(A.position), [J, js, j0] = skinned ? lie(A.skinIndex) : [null, 0, 0], [W, ws, w0, wu] = skinned ? lie(A.skinWeight) : [null, 0, 0, 1], held = skinned ? 4 : 1;
   const world = (i, out) => {
-    _q.fromBufferAttribute(pos, i);
-    if (!skinned) return out.copy(_q).applyMatrix4(mats[0]);
-    out.set(0, 0, 0);
-    for (let j = 0; j < 4; j++){ const w = sw.getComponent(i, j); if (w) out.addScaledVector(_t.copy(_q).applyMatrix4(mats[si.getComponent(i, j)]), w); }
-    return out;
-  };
-  const F = new Float32Array(n).fill(NaN);
-  const EPS = 1e-4, UP = 0.004;
-  const at = i => {
-    let f = F[i];
-    if (f === f) return f;
-    const x = st ? X[i * 3] : pos.getX(i), y = st ? X[i * 3 + 1] : pos.getY(i), z = st ? X[i * 3 + 2] : pos.getZ(i);
-    if (!skinned){ const r = rows[0]; f = r[0] * x + r[1] * y + r[2] * z + r[3]; }
-    else {
-      let far = 0, near = 0; f = 0;
-      for (let j = 0; j < 4; j++){
-        const w = sw.getComponent(i, j); if (!w) continue;
-        const b = si.getComponent(i, j), r = rows[b], c = cls[b];
-        f += w * (r[0] * x + r[1] * y + r[2] * z + r[3]);
-        if (c === FAR) far += w; else if (c === NEAR) near += w;
-      }
-      if (far > 0.5) f = Math.max(f, UP);
-      else if (near > 0.5 && !(collar && f > 0 && world(i, _w).distanceToSquared(collar.at) < collar.r * collar.r)) f = Math.min(f, -UP);
+    const p = i * xs + x0, x = X[p], y = X[p + 1], z = X[p + 2]; let a = 0, b = 0, c = 0;
+    for (let j = 0; j < held; j++){
+      const w = skinned ? W[i * ws + w0 + j] * wu : 1; if (!w) continue;
+      const k = skinned ? J[i * js + j0 + j] * 12 : 0;
+      a += w * (M[k] * x + M[k + 3] * y + M[k + 6] * z + M[k + 9]); b += w * (M[k + 1] * x + M[k + 4] * y + M[k + 7] * z + M[k + 10]); c += w * (M[k + 2] * x + M[k + 5] * y + M[k + 8] * z + M[k + 11]);
     }
-    if (Math.abs(f) < EPS) f = f < 0 ? -EPS : EPS;
-    return F[i] = f;
+    return out.set(a, b, c);
   };
-  const I = g.index, nt = (I ? I.count : n) / 3 | 0;
-  const near = new Uint32Array(nt * 3), far = new Uint32Array(nt * 3);
-  let a = 0, b = 0; const cross = [];
-  for (let t = 0; t < nt; t++){
-    const i0 = I ? I.getX(t * 3) : t * 3, i1 = I ? I.getX(t * 3 + 1) : t * 3 + 1, i2 = I ? I.getX(t * 3 + 2) : t * 3 + 2;
-    const s = (at(i0) > 0) + (at(i1) > 0) + (at(i2) > 0);
+  const EPS = 1e-4, UP = 0.004;
+  // how far past the plane a vertex stands (under 0: on the body's side). What a joint that goes holds goes, what one that stays holds stays
+  const past = i => {
+    const p = i * xs + x0, x = X[p], y = X[p + 1], z = X[p + 2]; let f = 0, far = 0, near = 0;
+    for (let j = 0; j < held; j++){
+      const w = skinned ? W[i * ws + w0 + j] * wu : 1; if (!w) continue;
+      const b = skinned ? J[i * js + j0 + j] : 0, r = b * 4, c = cls[b];
+      f += w * (R[r] * x + R[r + 1] * y + R[r + 2] * z + R[r + 3]);
+      if (c === FAR) far += w; else if (c === NEAR) near += w;
+    }
+    if (far > 0.5) f = Math.max(f, UP);
+    else if (near > 0.5 && !(collar && f > 0 && world(i, _w).distanceToSquared(collar.at) < collar.r * collar.r)) f = Math.min(f, -UP);
+    return Math.abs(f) < EPS ? (f < 0 ? -EPS : EPS) : f;
+  };
+  // the side each vertex is on (1: past the plane). Most hang from joints that all stay, or all go, and need no sum
+  const S = new Uint8Array(n); let gone = 0;
+  for (let i = 0; i < n; i++){
+    if (skinned){
+      let c = 0; for (let j = 0, w = i * ws + w0, k = i * js + j0; j < 4; j++) if (W[w + j]) c |= 1 << cls[J[k + j]];
+      if (c === 1 << NEAR && !collar) continue;
+      if (c === 1 << FAR){ S[i] = 1; gone++; continue; }
+    }
+    if (past(i) > 0){ S[i] = 1; gone++; }
+  }
+  if (!gone) return { far: null };
+  const I = g.index && g.index.array, end = (I ? I.length : n) / 3 | 0;
+  let a = 0, b = 0, c = 0;
+  for (let t = 0, k = 0; t < end; t++, k += 3){ const s = I ? S[I[k]] + S[I[k + 1]] + S[I[k + 2]] : S[k] + S[k + 1] + S[k + 2]; if (s === 0) a += 3; else if (s === 3) b += 3; else c += 3; }
+  if (back) c = 0;
+  if (!b && !c) return { far: null };
+  const Index = n > 65535 ? Uint32Array : Uint16Array, near = new Index(a), far = new Index(b), cross = new Uint32Array(c);
+  a = b = c = 0;
+  for (let t = 0, k = 0; t < end; t++, k += 3){
+    const i0 = I ? I[k] : k, i1 = I ? I[k + 1] : k + 1, i2 = I ? I[k + 2] : k + 2, s = S[i0] + S[i1] + S[i2];
     if (s === 0){ near[a++] = i0; near[a++] = i1; near[a++] = i2; }
     else if (s === 3){ far[b++] = i0; far[b++] = i1; far[b++] = i2; }
-    else if (!back) cross.push(i0, i1, i2);
+    else if (!back){ cross[c++] = i0; cross[c++] = i1; cross[c++] = i2; }
   }
-  if (!b && !cross.length) return { far: null };
-  // a handful of its vertices, for its middle and for how it lies on the ground (an ink hull's are its body's again)
-  const pts = [];
-  if (!back && (b || cross.length)){   // (the ones furthest out each way, picked evenly, a robe's hem was missed and sank into the ground)
-    const top = OUT.map(() => -Infinity), who = OUT.map(() => null);
-    const see = p => { let mine = null; for (let k = 0; k < OUT.length; k++){ const d = p.dot(OUT[k]); if (d > top[k]){ top[k] = d; who[k] = mine || (mine = p.clone()); } } };
-    const met = new Uint8Array(n); for (let i = 0; i < b; i++) if (!met[far[i]]){ met[far[i]] = 1; see(world(far[i], _w)); }
-    for (let i = 0; i < cross.length; i++){   // the triangles cut through: their corners on this side, and where the blade parted them
-      const v = cross[i], n = cross[i % 3 === 2 ? i - 2 : i + 1], f = at(v), h = at(n); if (f > 0) see(world(v, _w));
-      if (f > 0 !== h > 0) see(world(v, _w).lerp(world(n, _u), f / (f - h)));
-    }
-    pts.push(...new Set(who.filter(Boolean)));
-  }
-  const part = (arr, c) => {
+  if (!back){ const skip = Math.ceil(gone / MANY); for (let i = 0, k = 0; i < n; i++) if (S[i] && k++ % skip === 0){ world(i, _w); see(_w.x, _w.y, _w.z); } }   // (an ink hull's are its body's again)
+  const part = arr => {
     const q = new THREE.BufferGeometry();
     for (const key of Object.keys(A)) q.setAttribute(key, A[key]);
-    q.setIndex(new THREE.BufferAttribute(n > 65535 ? arr.slice(0, c) : Uint16Array.from(arr.subarray(0, c)), 1));
+    q.setIndex(new THREE.BufferAttribute(arr, 1));
     q.boundingSphere = g.boundingSphere ? g.boundingSphere.clone() : null;
     q.userData.shares = true;
     return q;
   };
-  const out = { near: part(near, a), far: part(far, b), pts, edgeNear: null, edgeFar: null };
-  if (cross.length) edges(A, cross, at, world, out, hits);
+  const out = { near: part(near), far: part(far), edgeNear: null, edgeFar: null };
+  if (cross.length) edges(A, cross, S, past, world, out, hits);
   return out;
 }
 
 /* the crossed triangles, each made into a corner on one side and a quad on the other */
-function edges(A, cross, at, world, out, hits){
-  const keys = Object.keys(A), sides = [{}, {}];
-  for (const s of sides) for (const k of keys) s[k] = [];
-  const val = i => { const v = {}; for (const k of keys){ const c = A[k], a = []; for (let j = 0; j < c.itemSize; j++) a.push(c.getComponent(i, j)); v[k] = a; } return v; };
-  const mix = (x, y, t) => {
-    const v = {};
-    for (const k of keys){ if (k === 'skinIndex' || k === 'skinWeight') continue; v[k] = x[k].map((q, j) => q + (y[k][j] - q) * t); }
-    if (x.skinIndex){   // the joints of both ends, the four that hold it most
-      const w = new Map();
-      for (const [e, s] of [[x, 1 - t], [y, t]]) e.skinIndex.forEach((b, j) => { const q = e.skinWeight[j] * s; if (q > 0) w.set(b, (w.get(b) || 0) + q); });
-      const top = [...w].sort((p, q) => q[1] - p[1]).slice(0, 4); let sum = 0; for (const q of top) sum += q[1];
-      while (top.length < 4) top.push([0, 0]);
-      v.skinIndex = top.map(q => q[0]); v.skinWeight = top.map(q => q[1] / (sum || 1));
+function edges(A, cross, S, past, world, out, hits){
+  const keys = Object.keys(A), size = [0, 0], at = [0, 0], from = keys.map(k => lie(A[k])), wide = keys.map(k => A[k].itemSize), J = keys.indexOf('skinIndex'), W = keys.indexOf('skinWeight');
+  for (let t = 0; t < cross.length; t += 3){ const s = S[cross[t]] + S[cross[t + 1]] + S[cross[t + 2]] === 1 ? 1 : 0; size[s] += 3; size[1 - s] += 6; }   // (s: the side with the one corner)
+  const sides = size.map(n => wide.map((w, q) => q === J ? new Uint16Array(n * w) : new Float32Array(n * w)));
+  // one more corner on side s: the body's own vertex i, or the spot a share u of the way from i to j
+  const put = (s, i, j, u) => {
+    const o = at[s]++, to = sides[s];
+    for (let q = 0; q < keys.length; q++){
+      if (u && (q === J || q === W)) continue;
+      const [d, apart, first, worth] = from[q], T = to[q], w = wide[q], x = i * apart + first, y = j * apart + first;
+      for (let k = 0; k < w; k++) T[o * w + k] = u ? (d[x + k] + (d[y + k] - d[x + k]) * u) * worth : d[x + k] * worth;
     }
-    return v;
+    if (u && J >= 0) hold(from[J], from[W], i, j, u, to[J], to[W], o * 4);
   };
-  const put = (s, ...vs) => { for (const v of vs) for (const k of keys) for (const x of v[k]) sides[s][k].push(x); };
-  const a = new THREE.Vector3(), b = new THREE.Vector3();
   for (let t = 0; t < cross.length; t += 3){
-    let i = [cross[t], cross[t + 1], cross[t + 2]];
-    const up = i.map(q => at(q) > 0), odd = up[0] === up[1] ? 2 : up[0] === up[2] ? 1 : 0;   // the corner alone on its side
-    i = [i[odd], i[(odd + 1) % 3], i[(odd + 2) % 3]];
-    const f = i.map(at), t1 = f[0] / (f[0] - f[1]), t2 = f[0] / (f[0] - f[2]);
-    const v = i.map(val), p = mix(v[0], v[1], t1), q = mix(v[0], v[2], t2), s = up[odd] ? 1 : 0;
-    put(s, v[0], p, q); put(1 - s, p, v[1], v[2]); put(1 - s, p, v[2], q);
-    const w0 = world(i[0], new THREE.Vector3());
-    hits.push(a.copy(w0).lerp(world(i[1], _w), t1).clone(), b.copy(w0).lerp(world(i[2], _w), t2).clone());
+    const s0 = S[cross[t]], s1 = S[cross[t + 1]], s2 = S[cross[t + 2]], odd = s0 === s1 ? 2 : s0 === s2 ? 1 : 0, s = s0 + s1 + s2 === 1 ? 1 : 0;   // odd: the corner alone on its side
+    const i = cross[t + odd], j = cross[t + (odd + 1) % 3], k = cross[t + (odd + 2) % 3], f = past(i), u = f / (f - past(j)), v = f / (f - past(k));
+    put(s, i, i, 0); put(s, i, j, u); put(s, i, k, v);
+    put(1 - s, i, j, u); put(1 - s, j, j, 0); put(1 - s, k, k, 0);
+    put(1 - s, i, j, u); put(1 - s, k, k, 0); put(1 - s, i, k, v);
+    world(i, _u); _v.copy(_u).lerp(world(j, _w), u); hits.push(_v.x, _v.y, _v.z); _v.copy(_u).lerp(world(k, _w), v); hits.push(_v.x, _v.y, _v.z);
   }
   const geo = s => {
     const q = new THREE.BufferGeometry();
-    for (const k of keys) q.setAttribute(k, k === 'skinIndex' ? new THREE.Uint16BufferAttribute(s[k], 4) : new THREE.Float32BufferAttribute(s[k], A[k].itemSize));
+    keys.forEach((k, x) => q.setAttribute(k, new THREE.BufferAttribute(sides[s][x], wide[x])));
     return q;
   };
-  out.edgeNear = geo(sides[0]); out.edgeFar = geo(sides[1]);
+  out.edgeNear = geo(0); out.edgeFar = geo(1);
+}
+// the joints that hold a spot between two vertices: those of both, the four that hold it most
+const _b = new Int32Array(8), _h = new Float32Array(8);
+function hold([J, js, j0], [W, ws, w0, wu], i, j, u, toJ, toW, o){
+  let n = 0, sum = 0;
+  for (let e = 0; e < 2; e++) for (let k = 0, v = e ? j : i, share = (e ? u : 1 - u) * wu; k < 4; k++){
+    const w = W[v * ws + w0 + k] * share, b = J[v * js + j0 + k]; if (!(w > 0)) continue;
+    let q = 0; while (q < n && _b[q] !== b) q++;
+    if (q === n){ _b[n] = b; _h[n++] = 0; }
+    _h[q] += w;
+  }
+  for (let k = 0; k < 4; k++){
+    let top = -1; for (let q = 0; q < n; q++) if (_h[q] > 0 && (top < 0 || _h[q] > _h[top])) top = q;
+    if (top < 0) break;
+    toJ[o + k] = _b[top]; toW[o + k] = _h[top]; sum += _h[top]; _h[top] = 0;
+  }
+  for (let k = 0; k < 4; k++) toW[o + k] /= sum || 1;
 }
 
 /* THE CAP: the cut's outline, found by going round its centre and taking the furthest the plane met the body each way. cap: the
@@ -258,8 +309,8 @@ function caps(hits, plane, { c, r }){
   _u.set(Math.abs(N.y) < 0.9 ? 0 : 1, Math.abs(N.y) < 0.9 ? 1 : 0, 0).cross(N).normalize();
   const U = _u.clone(), V = new THREE.Vector3().crossVectors(N, U), C = plane.projectPoint(c, new THREE.Vector3());
   const mark = (x, y) => { const d = Math.hypot(x, y); if (d > r) return; const b = Math.floor((Math.atan2(y, x) / (2 * Math.PI) + 1) * BINS) % BINS; if (d > R[b]) R[b] = d; };
-  for (let i = 0; i < hits.length; i += 2){
-    const ax = _n.subVectors(hits[i], C).dot(U), ay = _n.dot(V), bx = _n.subVectors(hits[i + 1], C).dot(U), by = _n.dot(V);
+  for (let i = 0; i < hits.length; i += 6){
+    const ax = _w.fromArray(hits, i).sub(C).dot(U), ay = _w.dot(V), bx = _w.fromArray(hits, i + 3).sub(C).dot(U), by = _w.dot(V);
     for (let k = 0; k <= 4; k++) mark(ax + (bx - ax) * k / 4, ay + (by - ay) * k / 4);
   }
   const met = R.reduce((s, x) => s + (x > 0), 0);

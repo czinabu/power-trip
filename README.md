@@ -32,7 +32,7 @@ any mix of one to four heroes.
   second-in-command.
 
 **Places to be between fights.** Each hero has a hub (the Jedi's hidden temple on Tython, the Mando's covert, the
-clone citadel on Kamino) that grows back to life as you play, a ship with a galaxy map, and two open zones to roam:
+clone citadel on Kamino, an academy on Mustafar) that grows back to life as you play, a ship with a galaxy map, and two open zones to roam:
 the old city of Jedha and the ruins past the Sith gate.
 
 ![The hidden temple on Tython](docs/screenshots/hub-temple.jpg)

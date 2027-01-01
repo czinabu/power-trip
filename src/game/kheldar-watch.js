@@ -24,6 +24,7 @@ import { eventAll } from '../audio/events.js';
 import { net, on, send, connected } from '../net/session.js';
 import { workHeld, workInfo } from './handwork.js';
 import { ALARM, zoneTier } from './zone-fights.js';
+import { ordersFor, under } from './war.js';
 import * as KHELDAR from '../data/zone-kheldar.js';
 
 /* Another zone may have its own (the trappers of Thane: game/thane.js): its rounds and numbers, and what it says */
@@ -43,7 +44,7 @@ export const fewerBeats = (keep) => { for (const b of W.beats) if (!keep.include
 export function startWatch(onNow, cfg = PORT){
   CFG = cfg; WATCH = cfg.WATCH;
   Object.assign(W, { on: onNow, hot: 0, t: 0, look: 0, sent: 0, taught: false, net: null, was: false, key: '', at: null, last: null }); W.did.clear(); W.seen.clear(); W.heard = false; W.tick = -1;
-  W.beats = onNow ? CFG.BEATS.map((b, i) => ({ path: b.path, foesOf: b.foes, i, foes: [], rest: 0 })) : []; ALARM.on = false; show();
+  W.beats = onNow ? CFG.BEATS.map((b, i) => ({ path: b.path, foesOf: under(b.foes), i, foes: [], rest: 0 })) : []; ALARM.on = false; show();
 }
 
 /* what this hero is doing that a soldier would look at */
@@ -60,8 +61,9 @@ const near = (b, H) => Math.min(...H.map(h => Math.min(...b.path.map(([x, z]) =>
 function sendOut(b, first){
   const path = b.flip ? b.path.slice().reverse() : b.path, [a, c] = path, l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, ux = (c[0] - a[0]) / l, uz = (c[1] - a[1]) / l, was = G.waveTotal; G.waveTotal = zoneTier(a[0], a[1]);
   const k = first ? Math.random() * 0.7 : 0;   // (as you land they are already somewhere along it)
+  const wide = ordersFor().apart ? 2.6 : 0.8;   // (told to walk further apart: game/war.js)
   b.foes = b.foesOf.map((type, i) => {
-    const side = b.foesOf.length < 2 ? 0 : i === 2 ? 0 : i ? 0.8 : -0.8, back = i === 2 ? 1.9 : 0, ox = uz * side, oz = -ux * side, d = Math.max(0, k * l - back);
+    const side = b.foesOf.length < 2 ? 0 : i === 2 ? 0 : i % 2 ? wide : -wide, back = i >= 2 ? 1.9 : 0, ox = uz * side, oz = -ux * side, d = Math.max(0, k * l - back);
     const x = a[0] + ux * d + ox, z = a[1] + uz * d + oz; spawnEnemy(type, V3(x, 0, z), { pack: 'b' + b.i, packN: b.foesOf.length, quiet: true });
     const e = enemies[enemies.length - 1]; e.state = 'chase'; e.st = 0; e.beat = b.i; e.group.position.set(x, groundAt(x, z, 2), z); e.group.rotation.y = Math.atan2(ux, uz);
     e.patrol = { pts: path.map(p => [p[0] + ox, p[1] + oz]), k: 1, dir: 1, wait: back ? 0.9 : 0, pause: 4, spd: 1.45, face: null, sweep: 0.5, period: 7, look: null, alert: false };
@@ -102,6 +104,7 @@ function shout(e, p){
   floater(V3(g.x, g.y + 2.4, g.z), '!', '#ff5a40'); if (fresh) up();
 }
 function notice(H, dt){
+  const O = ordersFor();
   const calm = enemies.filter(e => e.beat != null && unaware(e));
   // hurt one and leave him standing, and he shouts; a man who drops without a sound takes somebody seeing it
   for (const e of calm) if (e.hp < e.maxHp - 0.01){ shout(e, H[0]); return; }
@@ -110,7 +113,7 @@ function notice(H, dt){
     for (const e of calm){
       const d = Math.hypot(e.group.position.x - h.x, e.group.position.z - h.z); if (d > WATCH.range) continue;
       const heard = f.l ? WATCH.loud : 0, close = d < WATCH.close && !over(h, e.group.position) ? WATCH.near : 0; if (!any && !heard && !close) continue;
-      const s = heard ? 1 - d / WATCH.range * 0.6 : sees(e, h); if (!s) continue; const r = (any + heard + close) * s; if (r > rate){ rate = r; who = e; }
+      const s = heard ? 1 - d / WATCH.range * 0.6 : sees(e, h); if (!s) continue; const r = (any + heard + close) * s * (O.eyes ? O.eyes[f.a ? 1 : 0] : 1); if (r > rate){ rate = r; who = e; }
     }
     if (glare(h)) rate = Math.max(rate, 0) + WATCH.glare;
     const was = W.seen.get(h.slot) || 0, now = rate > 0 ? Math.min(1, was + rate * dt) : Math.max(0, was - WATCH.drain * dt); W.seen.set(h.slot, now);
@@ -151,7 +154,7 @@ export const raiseIt = (e, p) => shout(e, p);
 /* once a frame while the zone runs (game/zone.js) */
 export function updateWatch(dt){
   if (!W.on || !(dt > 0)) return; W.t += dt;
-  if (!W.taught && W.t > 5.5){ W.taught = true; const [a, b] = (CFG.teach[G.hero] || CFG.teach.jedi)(); showBanner(a, b, 5, { kicker: CFG.kicker }); }
+  if (!W.taught && W.t > 5.5 && (!CFG.teachWhen || CFG.teachWhen())){ W.taught = true; const [a, b] = (CFG.teach[G.hero] || CFG.teach.jedi)(); showBanner(a, b, 5, { kicker: CFG.kicker }); }
   if (G.coopGuest){ if ((W.sent -= dt) <= 0 && connected()){ W.sent = 0.12; send({ t: 'wd', ...doing() }); } show(); return; }
   const me = doing(), H = players.filter(P => P.local ? player.hp > 0 && !player.downed && !(G.zoneFallT > 0) : targetable(P)).map(P => { const slot = slotOf(P); return { x: P.pos.x, y: P.pos.y, z: P.pos.z, slot, f: P.local ? me : W.did.get(slot) || { r: 0, b: 0, a: 0, l: 0 } }; });
   if (H.length){ const s = Math.floor(W.t * 2); if (s !== W.tick){ W.tick = s; keep(H); } if (W.hot > 0) hunted(H, dt); else notice(H, dt); }
@@ -160,7 +163,7 @@ export function updateWatch(dt){
 }
 /* CO-OP: in every snapshot (net/foes.js) */
 const r2 = (n) => Math.round(n * 100) / 100;
-export const watchSnap = () => W.on && !G.coopGuest ? { h: W.hot > 0 ? 1 : 0, v: Object.fromEntries([...W.seen].filter(([, v]) => v > 0.01).map(([k, v]) => [k, r2(v)])), c: enemies.filter(e => (e.beat != null || e.hired) && unaware(e)).map(e => e.nid), at: W.at && W.hot > 0 ? [r2(W.at.x), r2(W.at.z)] : undefined, l: CFG.beam && W.last && W.hot > 0 ? [r2(W.last.x), r2(W.last.z)] : undefined, b: CFG.beam ? CFG.beam() : undefined } : undefined;
+export const watchSnap = () => W.on && !G.coopGuest ? { h: W.hot > 0 ? 1 : 0, v: Object.fromEntries([...W.seen].filter(([, v]) => v > 0.01).map(([k, v]) => [k, r2(v)])), c: enemies.filter(e => (e.beat != null || e.hired || e.post) && unaware(e)).map(e => e.nid), at: W.at && W.hot > 0 ? [r2(W.at.x), r2(W.at.z)] : undefined, l: CFG.beam && W.last && W.hot > 0 ? [r2(W.last.x), r2(W.last.z)] : undefined, b: CFG.beam ? CFG.beam() : undefined } : undefined;
 export function watchHeard(w){
   if (!W.on || !w) return; W.net = w; if (w.b != null && CFG.setBeam) CFG.setBeam(w.b); W.at = w.at ? { x: w.at[0], z: w.at[1] } : null; W.last = w.l ? { x: w.l[0], z: w.l[1] } : null; const calm = new Set(w.c); for (const e of enemies){ const c = calm.has(e.nid); if (c || e.calm){ e.calm = c; e.atEase = c; } }
   if (!!w.h !== W.was){ const first = !W.heard; W.was = !!w.h; if (!first || w.h) (w.h ? up : down)(); } W.heard = true;

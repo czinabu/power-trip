@@ -11,7 +11,6 @@ import { S } from '../audio/sfx.js';
 import { V3, rand, clamp, dampToward } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { floater } from '../fx/floaters.js';
-import { bark } from '../fx/barks.js';
 import { spawnGroundShock } from '../fx/vfx.js';
 import { G, enemies, player } from '../state.js';
 import { heroPosOf } from './targets.js';
@@ -27,6 +26,7 @@ import { foeTipToast } from '../game/upgrades.js';
 import { breakLine, routed } from './rout.js';
 import { wayLeaderDown } from './ways.js';
 import { batReward } from '../allies/battalion.js';
+import { say, planOn, planCalled, planBear } from './plans.js';
 
 /* ---------------- the ramp ---------------- */
 // 0..1-ish: how much of each trick's full chance applies right now (run depth × difficulty)
@@ -92,6 +92,7 @@ const flanking = () => (G.flankUntil || 0) > G.gt && (G.flankUntil - G.gt) <= OR
 export function assignApproach(e){
   e.appr = null;
   if (e.converted || e.t.ranged) return;
+  const pb = planBear(e); if (pb != null){ e.appr = { bear: pb, t: 0 }; return; }   // (the group has a plan, and this is his side of it: plans.js)
   const pp = heroPosOf(e), b = bearingOf(e.group.position, pp), flank = flanking();
   let near = null;
   for (const o of enemies){
@@ -126,30 +127,20 @@ export function tickTactics(e, dt){
   if (e.t.officer){ if (e.orderCd === undefined) e.orderCd = rand(ORDERS.firstCd[0], ORDERS.firstCd[1]); else e.orderCd -= dt; }
   if (e.t.lancer){ if (e.lungeCd === undefined) e.lungeCd = rand(LUNGE.firstCd[0], LUNGE.firstCd[1]); else e.lungeCd -= dt; }
 }
-// what an officer shouts as it calls an order (each starts with the order's word, so the tell still reads at a glance)
-const ORDER_BARKS = {
-  volley: ['VOLLEY! ON MY MARK!', 'VOLLEY! ALL GUNS ON THEM!', 'VOLLEY, TOGETHER! FIRE!'],
-  flank:  ['FLANK THEM! GO WIDE!', 'FLANK! CUT THEM OFF!', 'FLANK LEFT AND RIGHT!'],
-};
-let barkN = 0;
-const pickBark = (order) => { const l = ORDER_BARKS[order] || ['MOVE!']; return l[barkN++ % l.length]; };
 // in chase: maybe call an order (returns true when it starts one: the state is 'order')
 export function tryOrder(e, dt, dist, pp){
   if (e.converted || !(e.orderCd <= 0)) return false;
+  if (planOn(e.hero)) return false;   // (one thing at a time: his group is busy with a plan)
   if (dist > ORDERS.sight || (G.orderBusy || 0) > G.gt || !clearShot(e.group.position.x, e.group.position.z, e.group.position.y, pp)) return false;
   // pick an order that has the troops to carry it out
   const shooters = volleyTroops(e, pp).length, melee = enemies.filter(o => !o.dead && !o.t.beast && !o.converted && !o.t.ranged && !o.t.bomber && o !== e).length;
   const canVolley = shooters >= ORDERS.volley.min, canFlank = melee >= ORDERS.flank.min && !flanking();
   if (!canVolley && !canFlank){ e.orderCd = 1; return false; }
-  e.order = canVolley && (!canFlank || Math.random() < 0.55) ? 'volley' : 'flank';
+  e.order = canVolley && (!canFlank || shooters > melee || shooters === melee && e.order !== 'volley') ? 'volley' : 'flank';   // (what suits whom he has)
   e.state = 'order'; e.st = ORDERS.tell;
   e.orderCd = rand(ORDERS.cd[0], ORDERS.cd[1]);
   G.orderBusy = G.gt + ORDERS.tell + 1.2;
-  const g = e.group;
-  bark(g, pickBark(e.order), { color: '#ffc040' });   // (shouted over its head, and it follows the officer: fx/barks.js)
-  spawnGroundShock(g.position, 0xffc040, 3, 0.45, 0.55);
-  S.order(V3(g.position.x, g.position.y + 1.8, g.position.z));   // a two-note whistle
-  if (!G.seenOrder){ G.seenOrder = true; if (G.mode === 'play' && !G.training) foeTipToast('ORDERS', 'An officer is calling the shots. Hit it while its arm is up to cut the order off, or drop it and its squad breaks and runs.'); }
+  say(e, e.order === 'volley' ? 'v' : 'f');   // (the shout, the whistle and the card come from that, on every screen: plans.js)
   return true;
 }
 function volleyTroops(e, pp){
@@ -174,6 +165,7 @@ export function updateOrder(e, dt, tx, tz){
   if (e.st > 0) return;
   u.bodyMat.emissiveIntensity = 0;
   e.state = 'recover'; e.st = 0.5;
+  if (e.order === 'plan') return planCalled(e);
   const pp = heroPosOf(e);
   if (e.order === 'volley'){
     // every trooper in reach aims on the same beat, and they fire together

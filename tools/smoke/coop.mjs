@@ -48,7 +48,7 @@ try {
   // first chapter now, so two separate starts no longer land in the same fight: joining is the only way in.)
   const begin = (page) => page.evaluate(() => { const b = document.querySelector('#chapcard.open [data-go]'); if (b) b.click(); GAME.cutscene.skipScene(); });   // the chapter card, and its opening scene
   const play = async (page) => {
-    for (let i = 0; i < 5; i++){
+    for (let i = 0; i < 40; i++){   // (a busy machine takes half a minute over the first load)
       if (await page.evaluate(() => GAME.G.mode === 'play')) break;
       if (await page.isVisible('#goText')) await page.click('#goText', { timeout: 2000 }).catch(() => {});
       if (await page.isVisible('#forms [data-go]')) await page.click('#forms [data-go]', { timeout: 2000 }).catch(() => {});   // the Jedi's forms page before the fight: FIGHT

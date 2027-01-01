@@ -47,6 +47,10 @@ export const WAYS = {
     charge: { tell: 1, lockAt: 0.72, speed: 22, over: 5.5, hitR: 1.05, dmgMul: 0.8, miss: 1.1, wall: 1.6 },   // (enemies/tactics.js: the lancer's lunge with other numbers. wall: s it reels when it runs into one)
     nerve: 1,                 // s the partner of a broken one stands open
     crash: { r: 1.5, open: 2.4, hurt: 0.3 },   // run into each other: m apart · s they reel · share of their health it costs
+    /* (front: their brute or shield trooper, on every side that puts him to use: enemies/ways/front.js. reach m he can be from where he is wanted ·
+     pace × his · fight m from you he stops standing there and fights · say what is shouted) here he walks up to `at` metres in front of you and has the next turn,
+     and the pair takes your two sides from him. Knock him out of it on the way and they both lose their nerve */
+    front: { reach: 18, pace: 1.35, fight: 3.4, at: 2.8, say: ['HOLD THEM THERE!', 'KEEP THEIR EYES ON YOU!', 'STAND IN THEIR FACE!'] },
     // their officer falls: no running. They come on faster and wide open, and hunt at once
     wild: { radius: 22, time: 5, pace: 1.35, next: 0.5 },
   },
@@ -72,6 +76,7 @@ export const WAYS = {
       silenced: 1.8, reel: 1.4, // s the singer and the ones it held stand open when it is broken
       cross: { r: 0.8, speed: 3.6, reel: 0.7, gap: 6 },   // a hero crossing a thread this close (m), this fast (m/s) cuts it · s the held one reels · s before it can be held again
     },
+    front: { reach: 12, pace: 1.3, fight: 3.4, most: 2, at: 2.1, apart: 1, say: ['BEFORE THE VOICE.', 'STAND BEFORE HIM.', 'NONE SHALL PASS THE SONG.'] },   // the biggest of them, this many, stand this far in front of the singer, this far apart
     next: { officer: 0.6, singer: 2.6 },   // their officer falls: s before another takes a song up · when he was the one singing
   },
 
@@ -96,6 +101,7 @@ export const WAYS = {
       reach: 16, pace: 1.5, kneel: 2.2, stop: 10, off: 1.3,   // m a brother comes from · × his pace · s he kneels over him · damage that stops him · s he reels then
       hp: 0.45,                 // share of his health he gets up with (once each)
     },
+    front: { reach: 14, pace: 1, fight: 3, at: 1.5, time: 2.6, run: 1.6, say: ['BEHIND THE SHIELD!', 'ON MY SHIELD, BROTHER!'] },   // a shield trooper: the one covering runs up behind him first (m behind · s he has to get there · × his pace)
     command: { radius: 24 },    // their officer falls: the nearest trooper this close takes it up. When that one falls too, the line breaks
   },
 
@@ -122,6 +128,7 @@ export const WAYS = {
       jitter: by(2.2, 1.8, 1.2),   // ...and when the count is broken
       again: 0.6,               // then the ones left close ranks and start over: s before they do
     },
+    front: { reach: 20, pace: 1.4, fight: 3, at: 1.8, say: ['SHIELD TO THE FRONT.', 'COVER THE RANK.'] },   // a shield trooper, this far before the middle of the rank. Put him down and the count breaks
     off: { radius: 22, time: 3.2, boot: 0.6 },   // the one with the antenna falls: m · s they stand dead · s coming back up
   },
 
@@ -135,6 +142,9 @@ export const WAYS = {
     habit: { ring: 1.4, stalk: 1.25, walkIn: 7, walkFire: 1.5, noCover: true },
     first: 2, every: by([9, 12], [7, 10], [5, 7.5]), reach: 24, min: 2,
     most: by(2, 3, 4),        // how many rush, the thief not counted
+    /* they count first: all of them (data/lineups.js FOE_COST) against `hero` for each hero and `mate` for each squadmate near. No more
+       than that, and nobody goes for your pack: the ones with blades back off to `at` metres and jeer, wide open */
+    hang: { hero: 4, mate: 0.75, near: 20, most: 3, at: [8, 10], back: 2.4, pace: 1.35, jeer: 2.2, rush: 3.2, caught: 1.3 },   // how many · m off · s they have to get there · × their pace · s of it · m from one that is on him before he knows · s he stands open then
     jeer: 0.85,               // s they stand and shout first
     rush: { pace: 1.7, near: 2.8, time: 3.4 },   // × their pace · m from you they are in it, and fight as anybody does · the most s of it
     grab: { r: 1.9, tell: 0.5, reach: 2.7, dmg: 0.7, parried: 1.8, missed: 1.1 },   // m he starts his grab at · s his hand takes · m it reaches · × his blow · s he stands open when it is parried, and when it finds nothing
@@ -150,6 +160,7 @@ export const WAYS = {
     tip: ['THEY WANT YOU ALIVE', 'Leave the ring before the net lands, or let it fall on them. Drop the one who whistles and his hounds turn on the rest.'],
     habit: { ring: 3, stalk: 1.35, walkIn: 0, walkFire: 0 },
     first: 2.5, every: by([8, 11], [6, 9], [4.5, 7]), most: by(1, 1, 2),   // s · s between nets · how many are in the air at once
+    eyes: { near: 5, patience: 3.5 },   // the net waits until somebody else has you busy, this close (m) · s before he throws it all the same
     net: { least: 3.5, reach: 15, tell: 1.05, lock: 0.3, fly: 0.55, apart: 0.5, r: 2, open: 1, caught: 2.2,   // m from you he throws from · s he swings it · s before he lets go that the ring stops following you · s in the air · s between two of them · m across half the ring · s he stands open after · s one of his own is stuck
       hold: 2.6, tear: 0.75, pace: 0.06 },   // s you are in it · s each blow takes off that · the share of your pace you keep
     whistle: { first: 4, tell: 1.2, reach: 24, n: 2, most: 4, from: 13 },   // s before he thinks of it · s his fingers are in his mouth · m · hounds, and the most there are at once · m behind him they come out

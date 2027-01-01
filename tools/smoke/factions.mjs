@@ -175,9 +175,9 @@ const install = () => {
       b(); step(3); const chip = document.querySelector('#sbside [data-side="choir"]'); need(chip, 'no SIDE row'); chip.click(); need(/choir/.test(localStorage.getItem('sw_sandbox_side') || ''), 'the pick is not kept'); foes.querySelector('[data-foe="grunt"]').click(); document.getElementById('sbdone').click(); step(20);
       need(live().length && live().every(e => e.way === 'choir'), 'picked the Choir, and in came ' + live().map(e => e.way || 'the Empire')); clear(); b(); step(3); document.querySelector('#sbside [data-side="empire"]').click(); foes.querySelector('[data-foe="grunt"]').click(); document.getElementById('sbdone').click(); step(20); need(live().length && !live().some(e => e.way), 'back to the Empire, and they are not'); clear(); note('picked, kept, put back');
     },
-    // every arena of Survival sends its own side
+    // every arena of Survival sends its own side (a beast that wanders in is on nobody's)
     survival(){
-      GAME.startEndless(); G.mode = 'play'; step(30); const got = [], ranks = () => live().filter(e => !['duelist', 'acolyte', 'bomber'].includes(e.type) && !e.named), ways = () => [...new Set(ranks().map(e => e.way || 'empire'))];
+      GAME.startEndless(); G.mode = 'play'; step(30); const got = [], ranks = () => live().filter(e => !['duelist', 'acolyte', 'bomber'].includes(e.type) && !e.named && !e.t.beast), ways = () => [...new Set(ranks().map(e => e.way || 'empire'))];
       for (let r = 0; r < GAME.ENDLESS_ARENAS.length; r++){ if (r){ G.endlessWave = r * 5; GAME.startEndlessWave(); } need(until(() => ranks().length >= 1, 1800), 'arena ' + r + ': nobody came'); const w = ways(); need(w.length === 1, 'arena ' + r + ' sends ' + w); got.push(w[0]); T.clear(); G.spawnQueue.length = 0; step(30); }
       need(new Set(got).size === Math.min(7, got.length) && got[0] === 'empire', 'the arenas send ' + got); note(got.join(', ')); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; step(30);
     },

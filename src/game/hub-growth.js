@@ -13,9 +13,9 @@
 //     world/arenas/growth-kit.js builds the ruins, the dark and the trophy hall, streaming its pieces in a few a frame.
 
 import { threlHome, groupsHome } from './hoth-home.js';
-import { G } from '../state.js';
+import { G, recordOf } from '../state.js';
 import { GROWTH, GROWTH_IDS, TROPHIES, TROPHY_IDS, DEEDS_HALL, FRIENDS_MAX, FRIENDS_SHOWN, NEEDS_TEXT } from '../data/hub-growth.js';
-import { HUBS, hubOf } from '../data/hub.js';
+import { HUBS, hubOf, homeOf } from '../data/hub.js';
 import { RAIDS } from '../data/raids.js';
 import { profileOf, saveProfile, onDeed, setCardExtra } from './profile.js';
 import { net, connected } from '../net/session.js';
@@ -25,7 +25,7 @@ import { shelfCard, cleanShelf, keepNews, shelfOf } from './keepsakes.js';
 import { KEEPSAKE_WORDS } from '../data/keepsakes.js';
 import { homeCard, cleanHome, homeNews, primeHome } from './home-folk.js';
 
-const HEROES = ['jedi', 'mando', 'trooper'];
+const HEROES = ['jedi', 'mando', 'trooper', 'six'];   // (whose homes: data/hub.js HERO_HUB)
 const GATE_CH = ['gate-wake', 'gate-jedi', 'gate-mando', 'gate-trooper', 'gate-warship', 'gate-heart'];
 const get = (k) => { try { return localStorage.getItem(k); } catch(e){ return null; } };
 const day = () => Math.floor(Date.now() / 86400000);
@@ -37,6 +37,7 @@ export function gateCleared(hero){ const c = profileOf(hero).cleared || {}; retu
 export const gateWon = (hero) => !!(profileOf(hero).cleared || {})['gate-heart'] || get('sw_camp_gate_' + hero) === '1';
 export function needMet(n, hero){
   const p = profileOf(hero);
+  if (n.tale) return !!(p.cleared || {})[n.tale];
   if (n.sides) return Object.keys(p.sides || {}).length >= n.sides;
   if (n.gate) return gateCleared(hero) >= n.gate;
   if (n.gateWon) return gateWon(hero);
@@ -46,6 +47,7 @@ export function needMet(n, hero){
 // how far toward it: { have, need } (the ledger's bar)
 export function needProgress(n, hero){
   const p = profileOf(hero);
+  if (n.tale) return { have: (p.cleared || {})[n.tale] ? 1 : 0, need: 1 };
   if (n.sides) return { have: Math.min(n.sides, Object.keys(p.sides || {}).length), need: n.sides };
   if (n.gate) return { have: Math.min(n.gate, gateCleared(hero)), need: n.gate };
   if (n.gateWon) return { have: gateWon(hero) ? 1 : 0, need: 1 };
@@ -59,9 +61,10 @@ export const restoredOf = (hero) => growthList(hubOf(hero)).filter(R => needMet(
 // a profile from before trophies: the bosses this hero has already beaten stand in the hall, with no names on them
 function seedTrophies(hero, p){
   if (p.trophies) return p.trophies;
+  hero = recordOf(hero);
   const t = {}, own = { jedi: 'vexis', mando: 'magistrate', trooper: 'marshal' }[hero];
-  if (get('sw_camp_' + hero) === '1' || p.won > 0) t[own] = { n: 1, d: 0, w: [] };
-  if (gateWon(hero)) t.kharel = { n: 1, d: 0, w: [] };
+  if (own && (get('sw_camp_' + hero) === '1' || p.won > 0)) t[own] = { n: 1, d: 0, w: [] };
+  if (own && gateWon(hero)) t.kharel = { n: 1, d: 0, w: [] };
   p.trophies = t; saveProfile();
   return t;
 }
@@ -137,14 +140,14 @@ setCardExtra(growthCard, cleanGrowth);
 let built = '';   // the key of what the wing in memory was built from (a guest rebuilds if the host's changes)
 export function hubGrowth(hubId = G.hubId){
   const hostCard = net.role === 'guest' && connected() ? (partnerCards().find(c => c.slot === 0) || {}).card : null;
-  const g = hostCard && hostCard.g && hostCard.h && hubOf(hostCard.h) === hubId ? hostCard.g : null;
+  const g = hostCard && hostCard.g && hostCard.h && homeOf(hostCard.h) === hubId ? hostCard.g : null;
   let st;
   if (g) st = { hub: hubId, restored: new Set(g.o), trophies: Object.fromEntries(g.t.map(id => [id, { w: [] }])), banners: g.b.map(([id, d]) => ({ id, day: d })), friends: g.f.map(([name, n]) => ({ name, n })), keeps: cleanShelf(g.k, hostCard.h), hoth: g.h || 0, home: g.p, story: hostCard.h, host: true };
   else {
     // your own (or, before the host is heard, the hub's own hero if it's one of yours: it's what you'd see on your own)
-    const hero = hubOf(G.hero) === hubId ? G.hero : HEROES.find(h => hubOf(h) === hubId) || G.hero;
+    const hero = hubOf(G.hero) === hubId ? G.hero : HEROES.find(h => homeOf(h) === hubId) || G.hero;
     const c = growthCard(hero);
-    st = { hub: hubId, restored: new Set(c.o), trophies: trophiesOf(hero), banners: raidDaysOf(hero).slice(0, 8), friends: friendsOf(hero).slice(0, FRIENDS_SHOWN), keeps: c.k, hoth: c.h, home: c.p, story: hero, host: false };
+    st = { hub: hubId, restored: new Set(c.o), trophies: trophiesOf(hero), banners: raidDaysOf(hero).slice(0, 8), friends: friendsOf(hero).slice(0, FRIENDS_SHOWN), keeps: c.k, hoth: c.h, home: c.p, story: recordOf(hero), host: false };
   }
   return st;
 }
@@ -165,7 +168,7 @@ export const isRestored = (st, id) => !st || st.restored.has(id);
 export const wingWaiting = (st, hub, wing) => growthList(hub).find(R => R.wing === wing && !st.restored.has(R.id)) || null;
 
 /* ---------- the homecoming news (game/hub-news.js asks first): a wing newly restored, or a new trophy ---------- */
-const NKEY = (h) => 'sw_hubgrow_' + h;
+const NKEY = (h) => 'sw_hubgrow_' + recordOf(h);
 function told(h){
   let n = null; try { n = JSON.parse(get(NKEY(h))); } catch(e){}
   if (n && typeof n === 'object'){ if (primeHome(n, hubOf(h))) saveTold(h, n); return n; }
@@ -216,7 +219,7 @@ export function ledger(st = hubGrowth()){
   return {
     hall: DEEDS_HALL[hub],
     rows: growthList(hub).map(R => ({ ...R, done: st.restored.has(R.id), needText: NEEDS_TEXT(R.need), wingName: (HUBS[hub].wings[R.wing] || {}).name || '',
-      prog: st.host ? null : needProgress(R.need, hubOf(G.hero) === hub ? G.hero : HEROES.find(h => hubOf(h) === hub)) })),
+      prog: st.host ? null : needProgress(R.need, hubOf(G.hero) === hub ? G.hero : HEROES.find(h => homeOf(h) === hub)) })),
     trophies: TROPHY_IDS.map(id => ({ id, ...TROPHIES[id], won: !!st.trophies[id], who: (st.trophies[id] && st.trophies[id].w) || [] })),
     banners: st.banners, friends: st.friends, host: st.host,
   };

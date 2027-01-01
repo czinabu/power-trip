@@ -14,6 +14,7 @@
 //   SOLID=1 also measures what sinks into his body (player.solids, model/bodyshape.js): cloth, hair, hands and weapons (cm)
 //   TIME=1 also times the game's own work a frame, for a build against another
 //   LOOK='{"outerRobe":"on"}' adds customizer picks
+//   QUERY='body=before' adds to the page's address · JOINTS=<file> keeps every joint's turn on every frame, with the dice fixed, to hold two runs against each other
 //   CELL=<px> · JSON=<file> keeps the numbers · CHROMIUM=<a chromium>
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
@@ -92,6 +93,7 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
 const page = await browser.newPage({ viewport: { width: 340, height: 420 } });
 page.on('pageerror', e => console.log('page error', e.message));
+if (process.env.JOINTS) await page.addInitScript(() => { let s = 7; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; window.__dice = v => { s = v; }; });
 await page.addInitScript(look => {
   // Always queue frames, including boot: switching from the browser's RAF to
   // a queue halfway through could leave a pending callback stranded forever.
@@ -112,7 +114,7 @@ await page.addInitScript(look => {
   } catch (e){ /* no storage: the defaults do */ }
   Element.prototype.requestPointerLock = () => Promise.reject(new DOMException('no lock here', 'NotSupportedError'));
 }, process.env.LOOK ? JSON.parse(process.env.LOOK) : null);
-await page.goto(pathToFileURL(process.env.DIST || path.join(root, 'dist/index.html')).href + '?' + hero);
+await page.goto(pathToFileURL(process.env.DIST || path.join(root, 'dist/index.html')).href + '?' + hero + (process.env.QUERY ? '&' + process.env.QUERY : ''));
 await page.waitForFunction(h => window.GAME && GAME.G && document.getElementById('hero-' + h), hero, { timeout: 90000 });
 await page.evaluate(h=>{ const {G}=GAME; GAME.setHero(h); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode='play'; G.paused=false; G.skillSelect=false; GAME.shared.lockFallback=true; },hero);
 for (let i = 0; i < 60 && !(await page.evaluate(() => GAME.G.mode === 'play')); i++){
@@ -254,7 +256,7 @@ await page.evaluate(() => {
   };
   window.__play = ({ weapon, move, every, cell, views, film, hero }) => {
     const [n, ev, pre = 0, first] = move;
-    reset();
+    window.__dice && __dice(7); reset();
     if (first === 'walk'){ p.walking = true; p.sprintOn = false; }
     if (pre){ act(first); for (let i = 0; i < pre; i++) step(); }
     const F = [], cw = cell, ch = Math.round(cell * 420 / 340), cols = Math.ceil(n / every);
@@ -281,10 +283,10 @@ await page.evaluate(() => {
     }
     const bad = {}; F.forEach((f, i) => { for (const k in f.bad){ const b = bad[k] || (bad[k] = { n: 0, worst: 0, f: 0 }); b.n++; if (f.bad[k] > b.worst){ b.worst = +f.bad[k].toFixed(1); b.f = i; b.st = f.st; } } });
     const legs = window.__legs ? F.map((f, i) => [i, ...[10, 11, 12, 13, 14, 15].map(j => +(2 * Math.atan2(f.q[j][0], f.q[j][3]) * deg).toFixed(0)), f.off || ''].join(' ')) : null;
-    return { motion:F.map(x=>x.motion), legs, pops: pops.sort((a, b) => (b.deg - b.near) - (a.deg - a.near)), bad, img: film ? cv.toDataURL('image/jpeg', 0.88) : null };
+    return { motion:F.map(x=>x.motion), joints: window.__dice ? F.map(f => f.q.map(q => q.map(v => +v.toFixed(5)))) : null, legs, pops: pops.sort((a, b) => (b.deg - b.near) - (a.deg - a.near)), bad, img: film ? cv.toDataURL('image/jpeg', 0.88) : null };
   };
 });
-const rows = [];
+const rows = [], joints = {};
 if (process.env.SOLID) await page.evaluate(() => { window.__solid = true; });
 if (process.env.WHERE) await page.evaluate(() => { window.__where = {}; });   // WHERE=1 names the cells of cloth that sink deepest (cloth, row, column, part)
 if (process.env.CLOSE) await page.evaluate(() => { window.__zoom = true; });   // CLOSE=1 films the chest and arms
@@ -317,6 +319,7 @@ for (const w of WEAP){
     if (!MOVES[m]){ console.log('no move', m); continue; }
     const r = await page.evaluate(o => __play(o), { weapon: name, move: MOVES[m], every: EVERY, cell: CELL, views: VIEWS, film: FILM, hero });
     if (r.img) writeFileSync(path.join(out, `${hero}-${w.replace(':', '-')}-${m}.jpg`), Buffer.from(r.img.split(',')[1], 'base64'));
+    if (r.joints) joints[w + ' ' + m] = r.joints;
     if (r.legs) console.log(r.legs.join('\n'));
     const maxSpeed=Math.max(...r.motion.map(v=>v.speed));
     if(r.motion.at(-1).gt<=r.motion[0].gt)throw Error('No simulation time for '+hero+' '+w+' '+m);
@@ -328,5 +331,6 @@ for (const w of WEAP){
 if (process.env.TIME) console.log('ms a frame, nothing drawn (best of 6 runs of 200):', await page.evaluate(() => { GAME.keys.w = true; let best = 1e9; for (let r = 0; r < 6; r++){ const t = Date.now(); for (let i = 0; i < 200; i++) __step(); best = Math.min(best, (Date.now() - t) / 200); } GAME.keys.w = false; return +best.toFixed(3); }));
 if (process.env.WHERE) console.log('deep cells:', JSON.stringify(await page.evaluate(() => Object.entries(window.__where).sort((a, b) => b[1] - a[1]).slice(0, 40).map(e => e.join(':')))));
 if (process.env.SOLID) console.log('share of each cloth inside each part:', JSON.stringify(await page.evaluate(() => Object.fromEntries(Object.entries(window.__sunk || {}).filter(([, [n]]) => n).map(([k, [n, m]]) => [k, +(100 * n / m).toFixed(2)])))));
+if (process.env.JOINTS) writeFileSync(process.env.JOINTS, JSON.stringify(joints));
 if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify(rows));
 await browser.close();

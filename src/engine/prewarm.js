@@ -17,6 +17,8 @@ import { particleMesh } from '../fx/particles.js';
 import { ensureBossLight } from '../boss/light.js';
 import { ensureWardFx } from '../player/jedi/ward.js';
 import { grandProbes } from '../fx/force-grand.js';
+import { billowMesh } from '../fx/billows.js';
+import { airMesh, trailMesh } from '../fx/airflow.js';
 import { ensureJudgeLines } from '../player/jedi/judgement-fx.js';
 import { shared, G } from '../state.js';
 import { holdLightCount } from '../fx/lights.js';
@@ -30,6 +32,10 @@ import { ensureStones } from '../game/routes/forcepath.js';
 import { ensurePosts } from '../game/routes/posts.js';
 import { findMaterials } from '../world/find-props.js';
 import { woundLooks } from '../enemies/scars.js';
+import { readyHair } from '../enemies/loosehair.js';
+import { softGlow } from '../fx/gather-fx.js';
+import { beaconRing, beaconLight } from '../fx/beacon.js';
+import { rehearse } from './rehearse.js';
 
 /* ---------- 1. SHADERS ----------
    three.js builds a shader program the first time a material variant is drawn, and again for every material when the
@@ -49,14 +55,19 @@ function buildSpecimens(){
     basic({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),   // the Mando's deflector disc
     basic({ transparent: true, depthWrite: false, side: THREE.BackSide, toneMapped: false }),       // bolt ink outlines
     basic({ transparent: true, depthTest: false, toneMapped: false }),                              // squad tags
+    basic({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }),            // the mark that warns of a blow, and most flat signs
+    basic({ side: THREE.DoubleSide, fog: false }),                                                  // the solid ones
     new THREE.MeshStandardMaterial({ color: 0xb8c2cc, metalness: 0.6, roughness: 0.4 }),            // rockets, birds, thermal detonators
     new BladeGlowMaterial({ opacity: 0.5 }),                                                         // every lightsaber's glow (fx/blade-glow.js)
   ];
   for (const m of mats) specimen(new THREE.Mesh(GEO, m));
+  specimen(softGlow());   // (a sprite: the glow of a gathering Force power, names, sparks)
+  specimen(beaconRing(1, 0xffffff)); specimen(beaconLight(0xffffff));   // an objective's beacon
   // the saber streaks (fx/trail.js): vertex-coloured, and see-through on both sides, so each draws as two programs (back
   // faces, then front). They used to build on the first fast swing of a session, a hitch mid-fight
   const cgeo = GEO.clone().setAttribute('color', new THREE.BufferAttribute(new Float32Array(GEO.attributes.position.count * 4), 4));   // RGBA, as the ribbon's
-  for (const m of woundLooks()) specimen(new THREE.Mesh(cgeo, m));   // (the face of a saber's cut: enemies/scars.js)
+  const rgb = GEO.clone().setAttribute('color', new THREE.BufferAttribute(new Float32Array(GEO.attributes.position.count * 3), 3));   // (colours with no alpha: another program)
+  for (const m of woundLooks()) for (const o of [new THREE.Mesh(rgb, m), seeThroughSpecimen(new THREE.Mesh(rgb, m))]) specimen(o);   // (the face of a saber's cut: enemies/scars.js)
   for (const m of [glowTrailMat, darkTrailMat]) specimen(new THREE.Mesh(cgeo, m));
   specimen(new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)),
                           new THREE.LineBasicMaterial({ color: 0xbfe8ff })));   // grapple and Darksaber lines
@@ -70,9 +81,10 @@ function buildSpecimens(){
   // a kind of surface they don't. Those programs used to build mid-fight, on the first dismemberment or the first such
   // foe of a session. One specimen of each surface program (they're shared by kind: styles.js inkSurface), both ways
   for (const m of findMaterials()) specimen(new THREE.Mesh(GEO, m));   // (what stands at a find on the maps, drawn as one)
-  const byKey = new Map(), take = m => { if (m && !m.transparent && m.customProgramCacheKey){ const k = m.type + m.customProgramCacheKey(); if (!byKey.has(k)) byKey.set(k, m); } };
+  const byKey = new Map(), take = m => { if (m && (!m.transparent || m.isMeshToonMaterial) && m.customProgramCacheKey){ const k = m.type + m.transparent + m.customProgramCacheKey(); if (!byKey.has(k)) byKey.set(k, m); } };
   const S = makeStyle('ink');
   for (const key of Object.keys(MATERIALS)){ try { take(S.mat(key)); } catch(e){} }
+  take(S.mat('npc:stubble', { c: 0x2a2018, r: 0.9, o: 0.45 }));   // (light stubble is see-through: enemies/kit.js)
   for (const t of ['grunt', 'brute', 'acolyte']) if (ENEMY_TYPES[t]) buildEnemyMesh(ENEMY_TYPES[t]).traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) take(m); });
   const sgeo = GEO.clone();
   const nv = sgeo.attributes.position.count;
@@ -84,13 +96,14 @@ function buildSpecimens(){
     const sk = new THREE.SkinnedMesh(sgeo, m), bone = new THREE.Bone();
     sk.add(bone); sk.bind(new THREE.Skeleton([bone]));
     specimen(sk);
+    if (m.transparent){ const see = new THREE.SkinnedMesh(sgeo, m); see.bind(sk.skeleton); specimen(seeThroughSpecimen(see)); }   // (stubble, on a face in front of the lens)
   }
 }
 const lazy = [];   // objects that other modules build on first use: shown for the compile, then put back
 function showLazy(){
   ensureBossLight(); ensureJudgeLines();
   lazy.length = 0;
-  for (const o of [inkProbe, particleMesh, shared.bossLight, ensureWardFx().mesh, ...grandProbes(), ...ensureStones(), ...ensurePosts()]) if (o) lazy.push([o, o.visible]);
+  for (const o of [inkProbe, particleMesh, shared.bossLight, ensureWardFx().mesh, ...grandProbes(), billowMesh, airMesh, trailMesh, ...ensureStones(), ...ensurePosts()]) if (o) lazy.push([o, o.visible]);
 }
 let built = false;
 export function prewarmShaders(){
@@ -126,7 +139,7 @@ for (const look of CAST_IDS) jobs.push(() => buildEnemyMesh(ENEMY_TYPES.acolyte,
 jobs.push(() => buildEnemyMesh({ ...ENEMY_TYPES[MAGISTRATE.type], ...MAGISTRATE.dress }));
 jobs.push(() => buildEnemyMesh({ ...ENEMY_TYPES[MARSHAL_BOSS.type], ...MARSHAL_BOSS.dress }));   // the Marshal as the trooper's final boss   // the Iron Magistrate in his own model (Darth Vexis is a cast look above: data/saber-cast.js)
 for (const [kind, i] of CIV_PREWARM) jobs.push(() => buildCivilian(kind, i));   // the people a mission saves (enemies/civilian.js)
-const run = job => { try { job(); } catch(e){} };
+const run = job => { try { const g = job(); if (g && g.userData.loose) readyHair(g.userData); } catch(e){} };   // (and the surface its long hair lies on)
 const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 1500 }) : f => setTimeout(f, 60);
 function next(){
   if (!jobs.length) return;
@@ -138,7 +151,7 @@ idle(next);
 // (first in line, ahead of the shader warm-up above). Not for a hub (the temple, a ship, the citadel): nothing there is
 // fought, and a player straight off the title screen paid seconds of foe models on a phone to walk into a peaceful hall;
 // the first fight's load builds whatever is still left (nor for a place the story only plays a scene in: game/homecoming.js)
-arenaBuilt.unshift(() => { if (G.hub || (shared.arenaLevel || {}).story) return; while (jobs.length) run(jobs.shift()); warmSide(); warmSide((shared.arenaLevel || {}).also); });   // (also: a mission whose foes change sides part-way)
+arenaBuilt.unshift(() => { if (G.hub || (shared.arenaLevel || {}).story) return; while (jobs.length) run(jobs.shift()); warmSide(); warmSide((shared.arenaLevel || {}).also); try { rehearse(); } catch(e){} });   // (also: a mission whose foes change sides part-way)
 
 /* THE SIDE THIS LEVEL SENDS (data/factions.js, enemies/look.js): its troops in every look they can wear, built with the
    level instead of the first time each walks in. A side is built once, and only when a level is about to use it */

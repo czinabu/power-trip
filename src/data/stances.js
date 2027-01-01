@@ -170,9 +170,10 @@ export const STANCES = {
             blockStamMul: 1.1,    // COST: a long hilt is slow to bring square: every block and caught bolt costs 10% more
             castMul: 1.2,         // …and with both hands on it, a Force cast comes 20% slower
             vaultStrike: 1,       // POLE VAULT: a cut out of a step or a Force dash plants the staff and vaults in, feet first (jedi/combat.js)
+            backGuard: 1,         // THE GUARD BEHIND YOU: RMB held, the far blade takes a blow from behind (data/two-blades.js)
             deflectScatter: 0.08,
             gait: { amp: 1.04, lift: 1.1, bob: 0.4, lean: 1.1 },   // MOVEMENT: light and turning, the staff carried across the body
-            syn: 'SWEEPS · two blades: every cut covers front and back · step or dash into a cut: Pole Vault · spinning finisher · COSTLY guard · slower Force casts' },
+            syn: 'SWEEPS · two blades: every cut covers front and back · step or dash into a cut: Pole Vault · the held guard covers your back · spinning finisher · COSTLY guard · slower Force casts' },
   /* JAR'KAI — not one of the seven forms but a way of fighting: a saber in each hand (Ahsoka, Ventress, Revan,
      Starkiller; data/forms.js jarkai). A SPEED form: every cut is two beats, the lead blade and then the off hand's
      follow-up the same way, a beat behind (anim/saber.js), quick enough to land inside a heavy wind-up. The budget is ONE
@@ -186,12 +187,13 @@ export const STANCES = {
             radiusMult: 0.9, comboGap: 1.3, fovKick: 3, postureMul: 0.85, parryBonus: -0.02,
             offDmg: 0.7,          // ROLE: the off hand's follow-up lands 70% of the lead cut (one cut's budget across both)
             scissor: 1.3,         // THE SCISSOR SLIDE: a cut out of a slide crosses both blades low, as wide as a finisher, 25% further and 30% harder (jedi/combat.js)
+            splitGuard: 1,        // THE SPLIT GUARD: among two or more, LMB with RMB held cuts with one saber and guards with the other (data/two-blades.js)
             blockStamMul: 0.85,   // the crossed-blade block: a blow on the guard costs 15% less…
             deflectStamMul: 1.4,  // …but a bolt caught on two blades costs more (×0.85 ×1.4: ~20% more than a plain saber)
             deflectScatter: 0.14, // two blades, less exact: deflects scatter (rad)
             powerCostMul: 1.2,    // COST: a hand comes off a hilt to cast: Force powers cost 20% more
             gait: { amp: 1.06, lift: 1.05, bob: 0.4, lean: 1.05 },   // MOVEMENT: light and quick on the feet, both blades low and ready
-            syn: 'FLURRY · two blades: every cut is two beats · gets inside heavy wind-ups · crossed-blade block · finisher throws the off saber · cut out of a slide: Scissor Slide · WEAK vs tight guards, crowds and armour' },
+            syn: 'FLURRY · two blades: every cut is two beats · gets inside heavy wind-ups · crossed-blade block · RMB + LMB among several: one saber cuts, one guards · finisher throws the off saber · cut out of a slide: Scissor Slide · WEAK vs tight guards, crowds and armour' },
   // THE DARKSABER — the Mando's signature melee (selected automatically when the darksaber is equipped, not a
   // switchable Jedi form). Heavy-like, but the highest damage in the game, a touch faster & more mobile than Djem So.
   darksaber: { name: 'DARKSABER', form: 'darksaber', blade: 0xc9a6ff,

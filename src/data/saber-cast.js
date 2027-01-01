@@ -52,6 +52,9 @@ const TAVI_FACE = (style) => ({ skin: 0x8a5536, hair: 0x140e0a, style, lip: 0x7a
 
 export const CAST = {
   // ---- the Jedi ----
+  'THE LAMPLIGHTER': { figure: 'THE LAMPLIGHTER', side: 'jedi', build: 'm', w: 0.98, blade: 0xffd86a, face: { skin: 0x7a5238, hair: 0xd4d0c8, style: 'bald', beard: 'full', eyes: 0x5a4a36 }, colors: { tunic: 0xb8ac92, tabard: 0x6a6252, trim: 0xc89a4a } },   // (CROSSED OUT: data/other-door.js)
+  'TOVE':        { figure: 'TOVE', side: 'sith', build: 'f', w: 0.94, blade: 0xff3a2a, face: { skin: 0xc08e6c, hair: 0x9a7a4c, style: 'topknot', scar: true, lip: 0x8a5a48, eyes: 0xc8922a }, colors: { tunic: 0xa88860, tabard: 0x6a5040, under: 0x4a3a30, cloak: 0x5a4438, belt: 0x3a2a22, trim: 0x7a3a2c } },   // (CROSSED OUT: data/tove.js)
+  'THE KEEPER':  { figure: 'THE KEEPER', side: 'jedi', build: 'f', w: 0.94, blade: 0x8fe8b0, face: { skin: 0xb88c6c, hair: 0xc4c0b6, style: 'long', lip: 0x8a5e4c, eyes: 0x6a7a84 }, colors: { tunic: 0xcfc8b6, tabard: 0xa89f8c, under: 0x857c6c, cloak: 0x857c6c, belt: 0x5c5446, trim: 0x5c5446 } },   // (CROSSED OUT: data/keeper.js)
   'ILSA VENN':   { figure: 'ILSA VENN', side: 'jedi', build: 'f', w: 0.96, face: ILSA_FACE, colors: { tunic: 0x6e6a66, tabard: 0x1e1d23, under: 0x1c1b20, cloak: 0x17161b, belt: 0x18141a, trim: 0x3a5a8a } },
   'THE WALL':    { figure: 'TARN ODO', side: 'jedi', build: 'm', w: 1.1, face: { skin: 0x3f261a, hair: 0x140e0a, style: 'bald', beard: 'stubble', lip: 0x5a3428 },
                    cloak: true, colors: { tunic: 0x9c7d58, tabard: 0x3e5236, under: 0x2e2a1e, cloak: 0x24331f, trim: 0x55683e } },                      // Tarn Odo
@@ -79,6 +82,8 @@ export const CAST = {
                    armour: 'warden', colors: { cloak: 0x2e2824 } },                                     // the pens' jailer: one great pauldron, a half-cape, a chain
   'THE COLLECTOR': { side: 'inq', build: 'm', w: 0.96, height: 1.05, face: { skin: 0xd8c0a8, hair: 0x8a8680, style: 'short', beard: 'goatee', sith: true },
                    armour: 'inq', cloak: true, colors: { cloak: 0x3a2c3e, trim: 0x9a7ab0 } },            // who came for Tavi: thin, neat and grey, no mask (data/tavi-home.js)
+  'THE EXAMINER': { figure: 'THE EXAMINER', side: 'jedi', build: 'm', w: 0.94, blade: 0xff3a2a, face: { skin: 0xd6c4b4, hair: 0x2a2624, style: 'buzz', eyes: 0xc8922a }, colors: { tunic: 0x4a4d56, tabard: 0x24262c, under: 0x3a3c44, cloak: 0x24262c, belt: 0x16171b, trim: 0xb8bcc4 } },   // who checks the Empire's own blades against their files (data/empires-count.js)
+  'THE FIRST BLADE': { figure: 'THE FIRST BLADE', side: 'jedi', build: 'm', w: 1.0, height: 1.04, blade: 0xff3a2a, cloak: true, hood: true, face: { skin: 0xd8cfc0, hair: 0x120e0e, style: 'bald', void: true }, colors: { tunic: 0x6e6468, tabard: 0x4a4246, under: 0x2c2629, cloak: 0x2c2629, belt: 0x16171b, trim: 0xd8cfc0 } },   // One, the oldest of Vexis's students (data/whoever-stays.js)
   'THE GRAND INQUISITOR': { side: 'inq', build: 'm', w: 1.04, height: 1.04, face: { skin: 0xa8a49e, hair: 0x101010, style: 'bald', sith: true },
                    mask: 'helm', armour: 'inq', cloak: true, colors: { trim: 0xc01c24 } },
   // DARTH VEXIS, the Jedi's final boss (data/bosses.js VEXIS): a Sith lord, taller and broader than any blade he sends.
@@ -148,5 +153,5 @@ export function lookColors(L){ return { ...SIDES[L.side] || SIDES.sith, ...L.col
 // the blade it burns: its own, else its side's (red for the Empire), else the Order's blue
 export const lookBlade = L => L.blade ?? (SIDES[L.side] || {}).blade ?? 0x4a86ff;
 // a form master's blade (game/mission.js, a cutscene figure, a co-op puppet): a Jedi keeps the form's colour, an enemy
-// burns its own (an enemy master's blade still reads as an enemy's)
-export const masterBlade = (L, formBlade) => L ? (L.side === 'jedi' && formBlade != null ? formBlade : lookBlade(L)) : formBlade;
+// burns its own (an enemy master's blade still reads as an enemy's), and so does anybody whose look names a colour
+export const masterBlade = (L, formBlade) => L ? (L.side === 'jedi' && L.blade == null && formBlade != null ? formBlade : lookBlade(L)) : formBlade;

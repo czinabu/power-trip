@@ -20,6 +20,7 @@ import { ENEMY_TYPES } from './data/enemies.js';
 import { LEVELS } from './data/levels.js';
 import { BOSS_CFG, BOSS_MANDO } from './data/bosses.js';
 import { camera, composer, renderer, scene, drawFrame } from './engine/renderer.js';
+import { links } from './engine/links.js';
 import { cycleQuality, qualityGovernor, frameStart, resolutionInfo, setOnStand } from './engine/quality.js';
 import './engine/hitches.js';   // ?hitches: a recorder of late frames (nothing at all without it)
 import { audioInit } from './audio/sfx.js';
@@ -43,7 +44,7 @@ import './engine/prewarm.js';
 import './player/mesh.js';
 import { refreshWorn } from './game/wardrobe.js';
 import { portraitNow } from './ui/portrait.js';   // your own hero on the loading screen
-import { loadInto } from './ui/loading.js';
+import { loadInto, nothingToSee } from './ui/loading.js';
 import { setHero } from './player/hero.js';
 import { updateTrail, trailInfo, TRAIL_TUNE } from './fx/trail.js';
 import { stance } from './player/helpers.js';
@@ -65,6 +66,7 @@ import { updateLoose } from './world/loose.js';
 import { spawnBoss, damageBoss, bossStagger, updateBoss, updateRings } from './boss/boss.js';
 import { updateFinale, finaleMove, spawnFinale } from './boss/finale.js';
 import { startGear } from './enemies/beskar.js';
+import { startCast } from './enemies/foe-cast.js';
 import { lastBlowNow, lastBlowState } from './boss/last-blow.js';
 import * as VEXIS_ROOM from './boss/vexis-room.js';
 import * as VEXIS_STORM from './boss/vexis-storm.js';
@@ -154,11 +156,13 @@ import { trapInfo } from './enemies/ways/trapper.js';
 import { netted } from './player/netted.js';
 import { WAYS } from './data/ways.js';
 import { DUEL, PERFECT, FOE_CUTS, FOE_STRINGS, DUEL_PROFILES, MANDO_MELEE } from './data/duel.js';
+import * as BINDS from './data/binds.js';
 import { LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, lockPush, baitGuards } from './enemies/duel.js';
 import { guardMeets, guardState } from './player/jedi/guardline.js';
 import { pvpOn } from './game/pvp-rules.js';
 import { foeBlade, bossBlade, contactPoint } from './player/jedi/clash.js';
 import { bladeSegment, farBladeSegment, offBladeSegment } from './player/jedi/bladehit.js';
+import { partnerLines } from './net/partner-fx.js';
 import { updateCoop, partnerShown, partnerInfo, partnerMate } from './net/partner.js';
 import { updateApprentice } from './allies/apprentice.js';
 import { farShadows } from './engine/far-shadow.js';
@@ -187,10 +191,16 @@ import { clearWay, standsOn, buildGround, dropGround } from './flight/ground.js'
 import { arriveAt } from './game/ship-nav.js';
 import { buildPlace } from './flight/space.js';
 import { GALAXY } from './data/hero-ships.js';
-import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow, kheldarNow, thaneNow, tessarilNow } from './game/zone.js';
+import { stepSoon, makingSoon } from './game/soon.js';
+import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow, jakkuNow, remainderNow } from './game/zone.js';
+import * as WARS from './game/war.js';
+import { openGalaxy } from './ui/hub-ui.js';
+import { zoneDef } from './game/zone.js';
+import * as MARROWS from './game/marrow.js';
+import { warRecord, playAgain, isAgain } from './game/profile.js';
 import { zoneQuest, dropQuest, zoneGivers, zoneQuestMarks } from './game/zone-quests.js';
 import { noteZone } from './game/profile.js';
-import { zonePatrols } from './game/zone-fights.js';
+import { zonePatrols, patrolNow } from './game/zone-fights.js';
 import { valleyNow, groveNow } from './game/valley.js';
 import { zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zonePlan } from './world/zone-stream.js';
 import { welcomeState, welcomeStops, forgetWelcome, replayWelcome, replayTour } from './game/hub-welcome.js';
@@ -263,7 +273,7 @@ const PROFILE = { ...PROFILE_MOD, sideLock, sideLockLine };   // (a side mission
 import * as MEDALS from './game/medals.js';
 import * as MEDAL_DATA from './data/medals.js';
 import { MISSIONS as MISSION_LIST } from './data/missions.js';
-import { SIDE_QUESTS as SIDE_ALL, SIDE_PREFIX as SIDE_PFX, sideQuest } from './data/side-quests.js';
+import { SIDE_QUESTS as SIDE_ALL, SIDE_PREFIX as SIDE_PFX, sideQuest, cutLevel } from './data/side-quests.js';
 import { missionById as defById, randomArcadeId } from './data/arcade.js';
 import { weeklyRemixId, remixIdFor, REMIX_POOL } from './data/remixes.js';
 import { infiltrateInfo } from './game/infiltrate.js';
@@ -398,6 +408,7 @@ function tick(ts){
   updateCurios(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // the odd things left lying at the edges of the maps (game/curios.js)
   updateHub(G.paused || G.skillSelect ? 0 : rawDt);   // the hidden temple: its stations, its doors, its turning holograms (game/hub.js)
   updateZone(G.paused || G.skillSelect ? (coopLive() ? rawDt : 0) : rawDt);   // an open zone: its streets streamed in and out, its waystones and districts (game/zone.js) (in a shared zone the host's patrols run on behind a card)
+  stepSoon(G.paused || G.skillSelect ? 0 : rawDt);   // whoever you are walking toward there, put together a little each frame (game/soon.js)
   updateZoneMap(rawDt);   // ...and its minimap and full map (ui/zone-map.js)
   updateRollCall(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // the names in the Ledger, called (game/roll-call.js)
   updateKit(rawDt);   // what the Doorkeepers wear, told to the party (allies/kit.js)
@@ -461,7 +472,8 @@ function tick(ts){
   if (!showcaseActive() && G.mode !== 'menu'){ farShadows(enemies, bossLike); farShadows(allies); }
   setOnStand(showcaseActive());   // (the stand is drawn at full resolution whatever the last fight settled on)
   updatePhoto();   // photo mode: its panel, its filters, its lamp (ui/photo-mode.js), and below its draw, without the bars and markers
-  if (showcaseActive()) renderShowcase(rawDt); else { leaveShowcase(); updateMood(rawDt); updateFilm(rawDt); photoDraw(filmed); playLens(); }
+  links.film = !!G.cutscene;   // (a scene's people are there from its first frame: engine/links.js)
+  if (showcaseActive()) renderShowcase(rawDt); else if (!nothingToSee()){ leaveShowcase(); updateMood(rawDt); updateFilm(rawDt); photoDraw(filmed); playLens(); }
   bootFrame();   // the loading screen lifts once the first frames are drawn (ui/boot.js)
   qualityGovernor(!showcaseActive() && !G.paused && !G.skillSelect && !G.cutscene && G.mode === 'play');
 }
@@ -472,16 +484,16 @@ tick();
 window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: clearWay, stand: (id) => { if (standsOn(id)){ buildGround(id, flightState.ship); dropGround(); } }, on: flightOn, start: startFlight, skip: skipLift, end: endFlight, state: flightState, run: flightRun, pad: onPad, worlds: GALAXY, build: (id) => buildPlace(id, flightState.dir) }, JEDI_PATH, PATH_DATA, restyle: refreshWorn, portrait: portraitNow, loadInto, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DATA, arcadeId: () => randomArcadeId(), missionById: defById,
   remixes: { weekly: weeklyRemixId, idFor: remixIdFor, pool: () => REMIX_POOL().map(m => m.id) }, TWIST_DECK, infiltrate: { info: infiltrateInfo, INFIL },
   missionDefs: () => ({ ...MISSION_LIST, ...Object.fromEntries(SIDE_ALL.map(q => [SIDE_PFX + q.slug, defById(SIDE_PFX + q.slug)])) }),
-  NGPLUS, ALIGNMENT, shared, coopRun, coopHooks, partnerShown, partnerInfo, partnerMate, teamup: { info: teamupInfo, press: teamupPress, reset: resetTeamups, TEAMUP, TEAMUPS }, CFG, ENEMY_TYPES, LEVELS, BOSS_CFG, BOSS_MANDO, STANCES, SKILLS, MANDO, MANDO_WEAPONS, G, enemies, player, pillars, solids, rockets, detos, bolts,
+  NGPLUS, ALIGNMENT, shared, coopRun, coopHooks, partnerShown, partnerInfo, partnerMate, partnerLines, teamup: { info: teamupInfo, press: teamupPress, reset: resetTeamups, TEAMUP, TEAMUPS }, CFG, ENEMY_TYPES, LEVELS, BOSS_CFG, BOSS_MANDO, STANCES, SKILLS, MANDO, MANDO_WEAPONS, G, enemies, player, pillars, solids, rockets, detos, bolts,
   startLevel, startWave, spawnEnemy, startTutorial, startMission, skipObjective, startSandbox, sandboxSpawn, sandboxClear, setSandboxKit, sandboxKitAll, missionState, twistState, skipStep, trainingProgress, lessonList, openLessonBoard, spawnBoss, queueSpawn, checkUnlocks, switchStance, setHero,
   strikes: strikesLive, openSkillTree, damageEnemy, damageBoss, updateHud, nextStoreGoal, enemyHpScale, eliteChance, ELITES, cycleQuality, forceBarrier, forceMend, updatePlayer, updateEnemies, updateBolts, fireBolt, endRun, updateFlow, startEndless, startEndlessWave, genEndlessWave, MUTATORS, ENDLESS_POWERS, buyPower, keys, camera, SEE, charFadeState, CHAR_SEE,
   tryAttack, castGesture, saberThrow, forcePush, forceSlam, forceRepulse, stance, applySwingDamage, spawnChampion, startWave, bomberExplode, MUSIC, audioInit,
-  spawnBoss, updateBoss, bossStagger, BOSS_CFG, BOSS_MANDO, rings, finaleMove, spawnFinale, foeGear: startGear, lastBlow: lastBlowNow, lastBlowState,
+  spawnBoss, updateBoss, bossStagger, BOSS_CFG, BOSS_MANDO, rings, finaleMove, spawnFinale, foeGear: startGear, foeCast: startCast, lastBlow: lastBlowNow, lastBlowState,
   BOONS, BOON_BY_ID, rollBoons, pickBoon, hurtPlayer, abil, MASTERY_JEDI, MASTERY_MANDO, trainAbility, masteryNext, earnWavePoint,
   FOCUS, focusTier, focusDmgMul, focusRegenMul, addFocus, updateFocus, enemyDmgScale, applySwingDamage,
   hitMarker, spawnBlasterBolt, mandoWeapon, updateBolts, updateHud,
   hazardZones, updateHazardZones, hazardContains, setOverlayState, nav: { NAV, buildNav, updateNav, navSteer, navDist },
-  duel: { DUEL, PERFECT, FOE_CUTS, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, farBladeSegment, offBladeSegment, lockPush },
+  duel: { DUEL, BINDS, PERFECT, FOE_CUTS, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, duelRec, netProfile, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, farBladeSegment, offBladeSegment, lockPush },
   wood: { woodOn, woodWanted, setWood, woodInfo, sounds: WOOD_S },
   fallen: { RAG, list: FALLEN_NOW, clear: clearFallen, most: mostFallen, floor: p => groundAt(p.x, p.z, p.y + 0.3) },
   scars: { scarBody, severLimbs, applyCuts, placeAt, clear: clearSevered }, aura: { AURA, state: auraState, clear: clearAura, dread, awed }, rise: riseApi,
@@ -489,7 +501,8 @@ window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: cl
   squad: { allies, squadWanted, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef, heroCanGoDown },
   aim: { heroAim, aimFrom, crosshairPoint, inAim, bossInAim, lastAim },
   zoneMap: { open: openZoneMap, close: closeZoneMap, info: zoneMapInfo },
-  zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, dropQuest, zoneGivers, zonePatrols, zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, kheldarNow, thaneNow, tessarilNow, valleyNow, groveNow },
+  war: { ...WARS, ...MARROWS, record: warRecord, playAgain, isAgain },
+  zone: { makingSoon, startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, dropQuest, zoneGivers, zonePatrols, patrolNow, gate: () => zoneDef().waystones.find(w => w.gate), zoneQuestMarks, note: (kind, id) => noteZone(G.zone, kind, id), keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow, jakkuNow, valleyNow, groveNow },
   get boss(){ return shared.boss; }, get finale(){ return shared.finale; }, get saberProj(){ return shared.saberProj; }, get darkProj(){ return shared.darkProj; } };
 
 /* the battle maps (data/battlemaps.js): what's built and what it costs, for the console and tools/smoke/maps.mjs */
@@ -497,7 +510,7 @@ import { arenaInfo } from './world/arena.js';
 import { ENDLESS_ARENAS } from './game/survival.js';
 import { BATTLE_MAPS } from './data/battlemaps.js';
 import { setSandboxMap } from './game/sandbox.js';
-Object.assign(window.GAME, { cutHeight, pingHere, pingInfo, coopDrop, coopNet, arena: arenaInfo, ENDLESS_ARENAS, BATTLE_MAPS, setSandboxMap, gfx: { renderer, composer, scene, resolution: resolutionInfo }, viewReport, killcam: { KC, killCam, on: killCamOn, tune: KILLCAM }, mood: moodInfo });
+Object.assign(window.GAME, { cutHeight, pingHere, pingInfo, coopDrop, coopNet, arena: arenaInfo, ENDLESS_ARENAS, BATTLE_MAPS, setSandboxMap, gfx: { links, renderer, composer, scene, resolution: resolutionInfo }, viewReport, killcam: { KC, killCam, on: killCamOn, tune: KILLCAM }, mood: moodInfo });
 import * as APPRENTICE from './allies/apprentice.js';
 import { padawanNow } from './allies/padawan-duel.js';
 Object.assign(window.GAME, { growth: { ...GROWTH, streaming: growthStreaming } });   // the hub that grows with your group (game/hub-growth.js), for tests
@@ -603,13 +616,13 @@ Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: (
   temple: LEVELS[0], foundry: LEVELS[1], plains: LEVELS[2],
   archive: { ...LEVELS[0], layout: 'archive', arena: 60 }, archiveRoute: MISSIONS.vault.level, sith: { ...LEVELS[2], layout: 'sith', arena: 64 },
   hall: TRAINING_LEVELS.jedi, forge: TRAINING_LEVELS.mando, dojo: SANDBOX_LEVELS.jedi, throne: SANDBOX_LEVELS.mando,
-  refuge: MISSIONS.refuge.level, pursuit: MISSIONS.pursuit.level, prison: byLayout('prison'), pens: MISSIONS.pens.level, jedhaNight: MISSIONS['jedha-night'].level, sallow: MISSIONS['after-you'].level, longwater: MISSIONS['open-door'].level, marrowmere: MISSIONS.marrowmere.level,
+  refuge: MISSIONS.refuge.level, pursuit: MISSIONS.pursuit.level, prison: byLayout('prison'), pens: MISSIONS.pens.level, jedhaNight: MISSIONS['jedha-night'].level, sallow: MISSIONS['after-you'].level, farmhouse: MISSIONS['the-lamp'].level, longwater: MISSIONS['open-door'].level, marrowmere: MISSIONS.marrowmere.level,
   hangar: byLayout('hangar'), approach: MISSIONS['strike-exegol'].level,
   outpost: { ...LEVELS[0], layout: 'outpost', arena: 60 }, covert: MISSIONS.covert.level, crashnight: MISSIONS.finding.level, saltflats: MISSIONS['finding-day'].level,   // (the Mando's story: data/campaign-mando.js)
   jungle: MISSIONS.order66.level, shipyard: { ...LEVELS[0], layout: 'shipyard', arena: 84 }, garrison: MISSIONS.killhouse.level, frigate: MISSIONS.chipfiles.level,   // (the ARC trooper's story: data/campaign-trooper.js)
   kamino: MISSIONS.drowned.level, chipworks: MISSIONS.chipworks.level, warcamp: MISSIONS.warcamp.level, canyon: MISSIONS.hunt.level, relay: MISSIONS.broadcast.level,
   barge: MISSIONS.gallows.level, holdfast: MISSIONS.holdfast.level, citadel: { ...LEVELS[2], layout: 'citadel', arena: 64 },
-  ...Object.fromEntries(Object.keys(RECUTS).map(k => [k, sideQuest(SIDE_PFX + k).level])),   // the calls for aid's own plans (data/recuts.js)
+  ...Object.fromEntries(Object.keys(RECUTS).map(k => [k, cutLevel(k)])),   // the calls for aid's own plans, and Six's (data/recuts.js)
   meltworks: MISSIONS.meltworks.level, ironroad: MISSIONS['iron-road'].level, sithGate: MISSIONS['gate-heart'].level, destroyer: MISSIONS['gate-warship'].level,
   ...Object.fromEntries(ALL_WINGS.map(({ W }) => [W.level.layout, W.level])),   // every hub's wings: the temple's, the citadel's… (data/hub.js)
   run: RUN_LEVEL,
@@ -619,6 +632,10 @@ import { arcadeContract, arcadeBoard, missionById } from './data/arcade.js';
 Object.assign(window.GAME, { arcade: { arcadeContract, arcadeBoard, missionById }, secrets: { placed: secretsPlaced }, curios: { placed: curiosPlaced } });   // the arcade's dealt contracts (data/arcade.js), for tests
 Object.assign(window.GAME, { sides: { set: (key) => setFoeLook(factionOf(key).look), FACTIONS, WAYS, trapInfo, netted } });   // whose troops, and how each side fights (data/factions.js, data/ways.js), for tests
 Object.assign(window.GAME, { navRoute, navClearance, spotBlocked, foeType });   // (tests: can a spot be walked to, and how a foe type is dressed here: tools/smoke/zone-ruins.mjs)
+import { PLANS, CALLS } from './data/plans.js';
+import { planNow, planOn, planTarget } from './enemies/plans.js';
+import { wayTarget } from './enemies/ways.js';
+Object.assign(window.GAME, { plans: { PLANS, CALLS, now: planNow, on: planOn, target: (live, h) => planTarget(live, h) || wayTarget(live, h) } });   // what a group is up to (enemies/plans.js), for tests
 import * as keshData from './data/zone-kesh.js';
 import * as kheldarData from './data/zone-kheldar.js';
 import * as kheldarCon from './data/kheldar-quests.js';
@@ -633,7 +650,23 @@ import * as thaneKit from './world/zones/thane-kit.js';
 import { ZONES as zoneData } from './data/zones.js';
 import { commsSpeaker } from './game/story.js';
 Object.assign(window.GAME, { kesh: { ...keshData, stones: zoneData.kesh.waystones }, commsNow: commsSpeaker, kheldar: { ...kheldarData, ...kheldarCon, stones: zoneData.kheldar.waystones }, thane: { ...thaneData, ...thaneHunt, ...thaneKit, stones: zoneData.thane.waystones } });   // the canyons of Kesh (data/zone-kesh.js) and whose line is up, for tests
+import * as vellData from './data/zone-vell.js';
+import * as vellKit from './world/zones/vell-kit.js';
+import * as vellQuests from './data/vell-quests.js';
+import { shipNow, takeWheel } from './game/vell-ship.js';
 Object.assign(window.GAME, { tessaril: { plan: () => zonePlan(zoneData.tessaril), ...tessarilData, ...tessarilKit, ...tessarilLamp, ...tessarilQuests, setCount, stones: zoneData.tessaril.waystones } });
+Object.assign(window.GAME, { vell: { plan: () => zonePlan(zoneData.vell), ...vellData, ...vellKit, ...vellQuests, shipNow, takeWheel, stones: zoneData.vell.waystones } });
+import * as vorranData from './data/zone-vorran.js';
+import * as vorranKit from './world/zones/vorran-kit.js';
+import * as vorranQuests from './data/vorran-quests.js';
+Object.assign(window.GAME, { vorran: { plan: () => zonePlan(zoneData.vorran), ...vorranData, ...vorranKit, ...vorranQuests, stones: zoneData.vorran.waystones } });
+import * as shipData from './data/remainder.js';
+import * as shipSets from './world/zones/remainder-sets.js';
+Object.assign(window.GAME, { remainder: { plan: () => zonePlan(zoneData.remainder), ...shipData, ...shipSets, now: remainderNow, stones: zoneData.remainder.waystones } });
+import * as jakkuData from './data/zone-jakku.js';
+import * as jakkuKit from './world/zones/jakku-kit.js';
+import * as jakkuQuests from './data/jakku-quests.js';
+Object.assign(window.GAME, { jakku: { plan: () => zonePlan(zoneData.jakku), ...jakkuData, ...jakkuKit, ...jakkuQuests, stones: zoneData.jakku.waystones } });
 import * as forceLevelData from './data/force-level.js';
 import { lookLevel } from './data/force-grand.js';
 import { trainForm } from './game/upgrades.js';
@@ -658,7 +691,7 @@ window.GAME.guard = { guardMeets, guardState, baitGuards, pvpOn };   // the soft
 import { standInfo } from './ui/showcase.js';
 import { homeChapter } from './ui/home-view.js';
 Object.assign(window.GAME, { homeStage: { info: standInfo, chapter: homeChapter, menu: () => setOverlayState('menu') } });   // the hero and the place on the home screen, for tests
-Object.assign(window.GAME, { hub: { startHub, goWing, hubs: HUBS, point:(wing,x,z)=>hubPoint(G,wing,x,z), local:(x,z)=>hubLocal(G,x,z), get half(){return hubHalf(G,shared.arenaHalf);}, get linked(){return linkedHub(G);}, get wings(){ return curHub().wings; }, get id(){ return GAME.G.hubId; }, welcome: { get state(){ return welcomeState(); }, get stops(){ return welcomeStops(); }, get target(){ return welcomeState().target; }, forget: forgetWelcome, open: replayWelcome, tour: replayTour }, news: { get noted(){ return newsNoted(); }, forget: forgetNews }, launch: hubLaunch, home: homePlaces, homeCard: () => homeCard(GAME.G.hero), quests: () => newsSteps(GAME.G.hubId), forgetHome: forgetGrowthNews } });   // the hubs (game/hub.js), for tests and shots: wings are the current hub's
+Object.assign(window.GAME, { hub: { startHub, goWing, galaxy: openGalaxy, hubs: HUBS, point:(wing,x,z)=>hubPoint(G,wing,x,z), local:(x,z)=>hubLocal(G,x,z), get half(){return hubHalf(G,shared.arenaHalf);}, get linked(){return linkedHub(G);}, get wings(){ return curHub().wings; }, get id(){ return GAME.G.hubId; }, welcome: { get state(){ return welcomeState(); }, get stops(){ return welcomeStops(); }, get target(){ return welcomeState().target; }, forget: forgetWelcome, open: replayWelcome, tour: replayTour }, news: { get noted(){ return newsNoted(); }, forget: forgetNews }, launch: hubLaunch, home: homePlaces, homeCard: () => homeCard(GAME.G.hero), quests: () => newsSteps(GAME.G.hubId), forgetHome: forgetGrowthNews } });   // the hubs (game/hub.js), for tests and shots: wings are the current hub's
 // the post-game (data/ngplus.js, game/profile.js): what the NEW GAME+ smoke suite (tools/smoke/ngplus.mjs) reads
 import { CUSTOMIZE as CUSTOMIZE_ROWS } from './data/customize.js';
 import { optionOpen as lookOpen } from './game/wardrobe.js';
@@ -745,6 +778,49 @@ import * as BATTALION from './allies/battalion.js';
 import { BATTALION as BATTALION_DATA } from './data/battalion.js';
 Object.assign(window.GAME, { battalion: { ...BATTALION, D: BATTALION_DATA } });   // the Jedi's calls to the clones as a whole, for tests (tools/smoke/battalion.mjs)
 import { afterYouState } from './game/after-you.js';
+import { lampApi } from './game/the-lamp.js';
+import { quietShipApi } from './game/quiet-ship.js';
+import { startSix, playSix } from './game/six-run.js';
+import { otherDoorApi } from './game/other-door.js';
+import { ashRoadApi } from './game/ash-road.js';
+import { wardensClerkApi } from './game/wardens-clerk.js';
+import * as CLERK_DATA from './data/wardens-clerk.js';
+import { toveApi } from './game/tove.js';
+import * as TOVE_DATA from './data/tove.js';
+import { keeperApi } from './game/keeper.js';
+import { staysApi } from './game/whoever-stays.js';
+import { shipsApi } from './game/black-ships.js';
+import * as SHIPS_DATA from './data/black-ships.js';
+import { nightsApi } from './game/twenty-seven.js';
+import * as NIGHTS_DATA from './data/twenty-seven.js';
+import { roadApi } from './game/middle-road.js';
+import * as ROAD_DATA from './data/middle-road.js';
+import { chairApi } from './game/empty-chair.js';
+import { lastLampApi } from './game/last-lamp.js';
+import * as LAST_DATA from './data/last-lamp.js';
+import * as CHAIR_DATA from './data/empty-chair.js';
+import * as STAYS_DATA from './data/whoever-stays.js';
+import { thirtiethApi } from './game/thirtieth-night.js';
+import * as THIRTY_DATA from './data/thirtieth-night.js';
+import { vaelsNightApi } from './game/vaels-night.js';
+import * as VNIGHT_DATA from './data/vaels-night.js';
+import { countApi } from './game/empires-count.js';
+import * as KEEPER_DATA from './data/keeper.js';
+import * as COUNT_DATA from './data/empires-count.js';
+import { houseApi } from './game/quiet-house.js';
+import * as HOUSE_DATA from './data/quiet-house.js';
+import { sevenApi } from './game/seven.js';
+import * as SEVEN_DATA from './data/seven.js';
+import * as ASH_DATA from './data/ash-road.js';
+import * as OTHER_DATA from './data/other-door.js';
+import * as QUIET_DATA from './data/quiet-ship.js';
+import { CUT_SPOTS as QUIET_SPOTS } from './data/recuts.js';
+import { sixSaved, sixOver, latestRun as latestSaved } from './game/saved-runs.js';
+import { storeSet as storeNow } from './game/progression.js';
+import { runKind as kindOfRun } from './net/foes.js';
+Object.assign(window.GAME, { six: { start: startSix, play: playSix, saved: sixSaved, over: sixOver, store: storeNow, kind: kindOfRun, jediRun: () => latestSaved('jedi', null) }, ashRoad: { ...ashRoadApi, D: ASH_DATA }, stays: { ...staysApi, D: STAYS_DATA }, ships: { ...shipsApi, D: SHIPS_DATA }, nights: { ...nightsApi, D: NIGHTS_DATA }, road: { ...roadApi, D: ROAD_DATA }, chair: { ...chairApi, D: CHAIR_DATA }, last: { ...lastLampApi, D: LAST_DATA }, seven: { ...sevenApi, D: SEVEN_DATA }, wardensClerk: { ...wardensClerkApi, D: CLERK_DATA }, tove: { ...toveApi, D: TOVE_DATA }, quietHouse: { ...houseApi, D: HOUSE_DATA }, keeper: { ...keeperApi, D: KEEPER_DATA }, count: { ...countApi, D: COUNT_DATA }, thirtieth: { ...thirtiethApi, D: THIRTY_DATA }, vaelsNight: { ...vaelsNightApi, D: VNIGHT_DATA }, otherDoor: { ...otherDoorApi, D: OTHER_DATA }, quietShip: { ...quietShipApi, D: QUIET_DATA, P: QUIET_SPOTS.quiet } });   // CROSSED OUT (tools/smoke/quiet-ship.mjs)
+import { missionShelves, missionForHero } from './data/mission-groups.js';
+import { remixable } from './data/remixes.js';
 import * as OPEN_DOOR from './game/open-door.js';
 import * as OPEN_DOOR_DATA from './data/open-door.js';
 import { PORT } from './world/arenas/longwater.js';
@@ -754,4 +830,4 @@ import * as LAST_FERRY_DATA from './data/last-ferry.js';
 import { FERRY } from './world/arenas/marrowmere.js';
 Object.assign(window.GAME, { lastFerry: { ...LAST_FERRY, D: LAST_FERRY_DATA, boat: FERRY } });   // THE LAST FERRY (tools/smoke/last-ferry.mjs)
 import * as AFTER_YOU from './data/after-you.js';
-Object.assign(window.GAME, { battalionGrows: { profile: profileOf, state: growsState, line: missionLine, B: BLOCK, C: CRATE, camp: CAMP, kit: kitNow, roll: rollOf, choose: chooseKit }, afterYou: { state: afterYouState, D: AFTER_YOU } });   // the Jedi's chapter with the clones, for tests (tools/smoke/after-you.mjs)
+Object.assign(window.GAME, { battalionGrows: { profile: profileOf, state: growsState, line: missionLine, B: BLOCK, C: CRATE, camp: CAMP, kit: kitNow, roll: rollOf, choose: chooseKit }, lamp: lampApi, lampPage: { open: () => mpOpen('the-lamp'), shelf: (h) => missionShelves(h).some(s => s.id === 'crossed' && s.groups[0].missions.some(m => m.id === 'the-lamp')), elsewhere: (h) => missionForHero(MISSIONS['the-lamp'], h) || remixable(MISSIONS['the-lamp']) }, afterYou: { state: afterYouState, D: AFTER_YOU } });   // the Jedi's chapter with the clones, for tests (tools/smoke/after-you.mjs)

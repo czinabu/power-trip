@@ -23,7 +23,7 @@ import { scene } from '../engine/renderer.js';
 import { DUEL_MODE, DUEL_POWERS } from '../data/duel-mode.js';
 import { solids } from '../state.js';
 import { abil } from '../data/mastery.js';
-import { buildNav } from '../enemies/nav.js';
+import { patchSolids } from '../enemies/nav.js';
 import { liveProp, dropLive } from '../world/camblock.js';
 import { weaponUnlocked } from '../data/mando.js';
 import { switchWeapon } from '../player/mando/weapons.js';
@@ -59,7 +59,7 @@ const syncChips = () => G.hero === 'jedi' ? syncJediChips() : syncMandoChips();
 /* ---------------- where a duel can be fought ---------------- */
 // the training room of the hub you are in (the temple's, the covert's or the citadel's ring: data/duel-mode.js ring), or
 // the sandbox (its floor), as any hero (a gunner fights under ANY HERO)
-const HUB_RINGS = ['temple', 'covert', 'kamino'];
+const HUB_RINGS = ['temple', 'covert', 'kamino', 'academy'];
 export const duelPlace = () => {
   if (G.mode !== 'play' || G.cutscene) return null;
   if (G.hub){ const k = HUB_RINGS.find(h => D.ring[h].hub === G.hubId && D.ring[h].wing === G.hubWing); if (k) return k; }
@@ -403,8 +403,8 @@ function showCover(on){
   if (cover && (!on || !M || cover.key !== coverKey())){
     for (const m of cover.meshes){ scene.remove(m); dropLive(m); m.geometry.dispose(); }
     for (const c of cover.solids){ const i = solids.indexOf(c); if (i >= 0) solids.splice(i, 1); }
+    if (!M || !M.pvp) patchSolids(cover.solids);   // (the mirror finds its way round it)
     cover = null;
-    if (!M || !M.pvp) buildNav();   // (the mirror finds its way round it)
   }
   if (!on || !M || cover) return;
   cover = { key: coverKey(), meshes: [], solids: [] };
@@ -421,7 +421,7 @@ function showCover(on){
     const sol = { x, z, hx: c.hx, hz: c.hz, h: c.h, box: true, live: true };
     solids.push(sol); cover.solids.push(sol); liveProp(m, [sol]);
   }
-  if (!M.pvp) buildNav();
+  if (!M.pvp) patchSolids(cover.solids);
 }
 export const duelCover = () => cover ? cover.solids.length : 0;
 
@@ -576,8 +576,8 @@ export function updateDuel(){
   if (G.duel){ G.duel.widen = M.lk > D.lag.poor ? D.lag.parryWiden : 0; }
   // on the marks and through the count, the fighters hold still; in the fight, the ring holds them in
   if (M.ph === 'enter' || M.ph === 'count'){ holdMark(); countBeat(); }
+  else if (M.ph === 'fight') keepInRing();   // (its push may not put you out of it either)
   if (mirror) mirror.aiHold = M.ph !== 'fight';   // the mirror waits for the FIGHT too, and stands down once a round is called
-  else if (M.ph === 'fight') keepInRing();
   if (M.rule !== 'health' && M.ph === 'fight' && player.hp < maxHp()) player.hp = maxHp();   // (clean hits: the bar is not the score)
   if (!M.ref) return;
   // THE REFEREE's clock
@@ -622,7 +622,7 @@ duelHooks.taken = (dmg, opts, chip) => {
   } else player.hp = maxHp();
   // the mirror's clean hit on you (in a match with a friend, the verdict does it: net/pvp.js); a gunman's bolt is a part of one
   const by = opts && (opts.by || opts.src);
-  if (!M.pvp && !chip && by && by.duelMirror){
+  if (!M.pvp && !chip && by && by.duelMirror && !opts.power){   // (its push or pull is no hit: enemies/foe-cast.js)
     const pts = opts.by ? D.points.cut : D.points.bolt;
     if (M.rule === 'health') M.hits[1] += pts; else scorePoint(1, pts);
   }

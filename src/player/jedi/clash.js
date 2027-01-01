@@ -14,6 +14,7 @@ import { guardTurned } from './combat.js';
 import { SIM_WATCH } from '../../game/sim-watch.js';
 import { bladeClash, jarStamina } from '../damage.js';
 import { bladeSegment } from './bladehit.js';
+import { guardBlade } from './two-blades.js';
 
 /* WHERE THE WEAPON IS — each weapon's line in its slot's own frame (enemies/mesh.js weaponArm: the grip hangs off the
    elbow, which hangs off the shoulder slot; the staff is its own slot; the boss's blade rises out of his hand). */
@@ -87,7 +88,7 @@ const Q = new THREE.Vector3(), N = new THREE.Vector3();
    front of the foe when either weapon can't be found. */
 export function contactPoint(e){
   if (e === shared.boss ? bossBlade(FB, FT) : foeBlade(e, FB, FT)){
-    if (bladeSegment(PB, PT)){
+    if (guardBlade(e, PB, PT)){
       let best = Infinity; const out = new THREE.Vector3();
       for (let i = 0; i <= 6; i++){
         Q.lerpVectors(PB, PT, i / 6);
@@ -141,7 +142,7 @@ function seatFoeBlade(e, from, to){
    blade as on the other (the nearest such pair; none: where they are nearest). The hero's own blade is left where his
    catch has it. */
 export function crossBlades(e, most = 1){
-  if (!foeBlade(e, FB, FT) || !bladeSegment(PB, PT)) return;
+  if (!foeBlade(e, FB, FT) || !guardBlade(e, PB, PT)) return;
   const arm = e.group.userData.weaponArm; if (arm) arm.getWorldPosition(_sp);
   let best = Infinity, met = Infinity;
   for (let i = 0; i <= 16; i++){

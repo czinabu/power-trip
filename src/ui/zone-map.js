@@ -42,9 +42,13 @@ import { zoneMapArt } from './zone-map-art.js';
 import { pad, padKey, inputKeys } from '../engine/gamepad.js';
 import { padLayout } from '../data/gamepad.js';
 import { districtAt } from '../data/zones.js';
+import { HARBOUR } from '../data/zone-vell.js';
+import { HER } from '../data/zone-vorran.js';
+import { SHIFT } from '../data/zone-jakku.js';
 import { areaMapHere, areaRange, areaMarks, areaPanel, areaLive, areaPinRow, hubView } from './area-map.js';
 import { areaMapArt } from './area-map-art.js';
 import { areaPin, setAreaPin, clearAreaPin, checkAreaPin } from '../game/area-pin.js';
+import { zoneCalled } from '../game/zone-gate.js';
 
 export const ZONE_MAP = {
   range: 46,        // m from the hero to the minimap's edge (straight up, down, left or right)
@@ -69,9 +73,9 @@ let mcvCss = 0;
 if (typeof ResizeObserver === 'function') new ResizeObserver((es) => { for (const e of es) mcvCss = Math.round(e.contentRect.width); }).observe(mcv);
 const miniCss = () => mcvCss || mcv.clientWidth || 160;
 
-let art = null, fullArt = null, artZ = null;
+let art = null, fullArt = null, artZ = null, artAt = null;
 function artFor(Z){
-  if (artZ !== Z){ artZ = Z; const plan = zonePlan(Z); art = zoneMapArt(Z, plan); fullArt = zoneMapArt(Z, plan, { districts: true }); }
+  const now = HARBOUR.at + HER.at + (SHIFT.k > 0.5 ? 1 : 0); if (artZ !== Z || artAt !== now){ artZ = Z; artAt = now; const plan = zonePlan(Z); art = zoneMapArt(Z, plan); fullArt = zoneMapArt(Z, plan, { districts: true }); }
   return art;
 }
 
@@ -265,7 +269,7 @@ function render(){
   // beside it: where you are, what you've found, and the waystones to travel to
   const travel = touched.map(w => '<div class="zm-go' + (fight ? ' off' : '') + '" data-w="' + esc(w.id) + '"><b>' + esc(w.name) + '</b><span>' + esc(w.gate ? 'THE WAY HOME · ' + dist(w.district) : dist(w.district)) + ' · ' + Math.round(Math.hypot(w.x - p.x, w.z - p.z)) + ' m</span></div>').join('');
   panel.innerHTML = '<div class="zm-box">' +
-    '<div class="zm-head"><div class="zm-k">OPEN ZONE · ' + esc(Z.place) + '</div><div class="zm-t">' + esc(Z.name) + '</div></div>' +
+    '<div class="zm-head"><div class="zm-k">' + zoneCalled(Z) + esc(Z.place) + '</div><div class="zm-t">' + esc(Z.name) + '</div></div>' +
     '<div class="zm-body"><div class="zm-map"><canvas></canvas>' + marks + '<b class="zm-north">N</b></div>' +
     '<div class="zm-side">' +
       '<div class="zm-here"><span>YOU ARE IN</span><b>' + esc(here ? here.name : Z.name) + '</b></div>' +

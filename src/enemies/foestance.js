@@ -17,6 +17,8 @@ import { TRUNK } from '../data/foe-trunk.js';
 import { clearFree, leastDeep, liftSword } from './arm-clear.js';
 import { formPose, formRun } from './form-poses.js';
 import { salutePose } from './salute.js';
+import { fistFor } from './bind.js';
+import { BIND_MOVE } from '../data/binds.js';
 
 const damp = (a, b, dt, r) => a + (b - a) * (1 - Math.exp(-r * dt));
 const stanceOf = e => (e && e.ff && FOE_STANCE[e.ff]) || null;
@@ -63,6 +65,9 @@ export function updateStance(e, dt, on, line){
   }
   if (!pose && on && S && S.ready.hand && line === 'ready' && !cut && !lock && !blocks) pose = S.ready;   // (the staff's own)
   if (pose === e.runs) rate = STANCE_RATE.run;
+  // a bind with two blades in it is held in both hands, or stood up between yours (data/binds.js)
+  if (lock && e.bind && u.saber){ pose = e.bind; rate = BIND_MOVE.rate; }
+  else if (G.gt - e.boundAt < BIND_MOVE.off) rate = Math.min(rate, STANCE_RATE.free);   // (let go of, its arms come home and aren't snapped there)
   stepHold(e, u, dt, pose, rate, cut || lock);
   const R = S && S.ready, r = e.rdk = damp(e.rdk || 0, R && on && line === 'ready' ? 1 : 0, dt, STANCE_RATE.body);   // (how far into its ready stance)
   const of = (key, none = 0) => { const b = B && B[key] || none; return (R && R[key] != null ? lerp(b, R[key], r) : b) * k; };
@@ -127,10 +132,17 @@ function stepHold(e, u, dt, pose, rate, cut){
   if (!h){
     if (!pose) return;
     h = e.hold = { k: 0, hand: V(), blade: V(), pole: V(), tw: null, laid: false, arm: Q4(), put: Q4(), saber: Q4(), el: 0,
-      own: false, two: false, twist: 0, lean: 0, off: V(), offPole: V(), offBlade: V(), offOn: 0, knock: Q4() };
+      own: false, two: false, twist: 0, lean: 0, off: V(), offPole: V(), offBlade: V(), offOn: 0, knock: Q4(), br: 0 };
   }
   liftHold(e);
-  if (pose){
+  if (!pose || !pose.foe) h.br = 0;   // (br: how fast its arms close on a bind, toBind)
+  if (pose && pose.foe){   // (a bind: where the fists go is worked out as they are laid, toBind)
+    const F = pose.foe, r = h.k < 0.02 ? 1 : 1 - Math.exp(-dt * rate);
+    h.br = h.k < 0.02 || G.gt - pose.t > BIND_MOVE.on ? 1 : r;
+    h.own = true; h.tw = null; h.two = pose.both; h.offOn = 1;
+    h.pole.lerp(HA.fromArray(F.main[1]).normalize(), r).normalize(); h.twist += (F.twist - h.twist) * r; h.lean += (F.lean - h.lean) * r;
+    if (F.off || F.free) h.offPole.lerp(HA.fromArray((F.off || F.free)[1]).normalize(), r).normalize();
+  } else if (pose){
     const first = h.k < 0.02, r = first ? 1 : 1 - Math.exp(-dt * rate);
     arr(HA, pose.hand);
     if (e.holdSag > 0){ HA.y -= SAG.hand * e.holdSag; }   // (tired: its guard hangs, as yours does)
@@ -146,7 +158,7 @@ function stepHold(e, u, dt, pose, rate, cut){
   }
   h.knock.slerp(ONE, 1 - Math.exp(-dt * STANCE_RATE.knock));
   const off = !cut ? STANCE_RATE.free : h.own && e.state !== 'lock' ? STANCE_RATE.draw : STANCE_RATE.off;
-  h.k = pose && e.riseK != null ? e.riseK : damp(h.k, pose ? 1 : 0, dt, pose ? Math.max(STANCE_RATE.hold, rate === STANCE_RATE.block ? rate : 0) : off);   // (riseK: a scene brings it up in its own time, game/duel-draw.js)
+  h.k = pose && e.riseK != null ? e.riseK : damp(h.k, pose ? 1 : 0, dt, pose ? Math.max(STANCE_RATE.hold, rate === STANCE_RATE.block || pose.foe ? rate : 0) : off);   // (riseK: a scene brings it up in its own time, game/duel-draw.js)
   if (h.k < 0.002){ h.k = 0; h.knock.identity(); }
 }
 const SAG = { hand: 0.14, tip: 0.35 };
@@ -172,6 +184,7 @@ function layHold(e, u, chest){
   let n = s.parent;
   for (; n && n !== el; n = n.parent);
   if (!n) return;   // (the hilt is on its belt, or out of its hand)
+  if (e.bind && e.state === 'lock') toBind(e, u, chest);
   const k = smooth(h.k), at = _out;
   h.laid = true; h.arm.copy(a.quaternion); h.saber.copy(s.quaternion); h.el = el.rotation.x;
   HA.copy(h.hand); HA.y += a.position.y; HA.z += a.position.z;
@@ -184,6 +197,20 @@ function layHold(e, u, chest){
   s.quaternion.slerp(HQ.setFromUnitVectors(DOWN, HB), e.salute && e.salute.S ? 1 : k);   // (a flourish turns the hilt in the fingers all the way)
   a.quaternion.premultiply(HQ.identity().slerp(h.knock, k));   // (still coming home from where a blade knocked it)
   h.put.copy(a.quaternion);
+}
+/* its fists in a bind (data/binds.js) and the blades out of them, through the points where they meet yours (e.bind.p: enemies/duel.js), from
+   where its shoulders are this frame: its lean and its sway never take a blade off yours */
+const BM = new THREE.Matrix4(), BC = new THREE.Vector3(), BF = new THREE.Vector3(), REACH = 0.77;
+function toBind(e, u, chest){
+  const B = e.bind, h = e.hold, r = h.br;
+  chest.updateWorldMatrix(true, false); BM.copy(chest.matrixWorld).invert();
+  const put = (at, fist, sh, hand, blade) => {
+    fistFor(sh, REACH, BC.copy(at).applyMatrix4(BM), BF.copy(fist).applyMatrix4(BM), 0.3, HA, HB);
+    HA.y -= sh.y; HA.z -= sh.z; hand.lerp(HA, r); turnTo(blade, HB, blade.lengthSq() ? r : 1);
+  };
+  put(B.p.at, B.p.foe, u.weaponArm.position, h.hand, h.blade);
+  if (B.foe.off && u.offArm) put(B.p.off, B.p.foeOff, u.offArm.position, h.off, h.offBlade);
+  else if (B.foe.free && u.offArm){ HA.copy(B.p.foeOff).applyMatrix4(BM).sub(u.offArm.position); if (HA.length() > REACH) HA.setLength(REACH); HA.x += u.offArm.position.x; h.off.lerp(HA, r); }   // (a free hand)
 }
 /* its block laid on before its weapon goes to your blade (enemies/meet.js), which turns the arm on from there. true: it is on */
 export function holdBlock(e){

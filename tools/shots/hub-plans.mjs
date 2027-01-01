@@ -1,13 +1,13 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE HUB MAP'S PICTURES (src/assets/hub/<layout>.webp): every room of every hub photographed from straight above with its roof
 // off, everything in it restored. The hub map lays them out (src/ui/hub-map.js), and M shows one of them close up (src/ui/area-map.js). Run it again when a room changes or is added.
-//   npm run build && node tools/shots/hub-plans.mjs [jedi,mando,trooper] [out folder]      (ONLY=tyHall,mfForge PW_CHROMIUM=…)
+//   npm run build && node tools/shots/hub-plans.mjs [jedi,mando,trooper,six] [out folder]      (ONLY=tyHall,mfForge PW_CHROMIUM=…)
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'url';
 import { mkdirSync, writeFileSync } from 'fs';
 import { planSpan, planCut } from '../../src/data/hub-plan.js';
 
-const root = new URL('../../', import.meta.url), heroes = (process.argv[2] || 'jedi,mando,trooper').split(',');
+const root = new URL('../../', import.meta.url), heroes = (process.argv[2] || 'jedi,mando,trooper,six').split(',');
 const out = process.argv[3] || fileURLToPath(new URL('src/assets/hub', root)), only = process.env.ONLY && process.env.ONLY.split(',');
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -17,7 +17,7 @@ for (const hero of heroes){
   await page.addInitScript(() => {
     const o = { jpt_quality: 'medium', sw_fullscreen: '0', sw_asktrain: '1', sw_readcard: '1' };
     for (const h of ['jedi', 'mando', 'trooper']) o['sw_camp_' + h] = o['sw_trained_' + h] = o['sw_camp_gate_' + h] = '1';
-    for (const h of ['temple', 'kamino', 'covert']) o['sw_hubwelcome_' + h] = '1';
+    for (const h of ['temple', 'kamino', 'covert', 'academy']) o['sw_hubwelcome_' + h] = '1';
     for (const k in o) localStorage.setItem(k, o[k]);
   });
   await page.goto(new URL('dist/index.html', root).href + '?legacyTemple');   // (the temple a room at a time: joined up, the sun's shadows only reach part of a room)
@@ -26,6 +26,7 @@ for (const hero of heroes){
     GAME.gfx.composer.render = () => {};   // (only the pictures are drawn)
     const p = GAME.PROFILE.profileOf(hero);
     p.sides = { a: 1, b: 1, c: 1 }; for (const id of ['gate-wake', 'gate-jedi', 'gate-mando', 'gate-trooper', 'gate-warship', 'gate-heart']) p.cleared[id] = 1;
+    if (hero === 'six') for (const id of ['quiet-ship', 'other-door', 'ash-road', 'seven', 'wardens-clerk', 'tove', 'quiet-house', 'keeper', 'empires-count', 'night-vael-came', 'thirtieth-night', 'whoever-stays', 'black-ships', 'twenty-seven-nights', 'middle-road', 'empty-chair']) p.cleared[id] = 1;
     p.tales = { [hero]: { did: {}, picks: {}, got: {} } };   // (nobody the story moves in or out: the map is the room everybody has)
   }, hero);
   for (const id of ['#hero-' + hero, '#mode-temple', '#goText']) await page.$eval(id, el => el.click());

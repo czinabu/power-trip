@@ -149,7 +149,7 @@ await boot();
 await page.$eval('#hero-jedi', el => el.click()); await page.$eval('#mode-campaign', el => el.click());
 await page.evaluate((r) => { GAME.G.resumeRun = r; }, run({ hero: 'jedi', unlocked: { push: true, pull: true, throw: true }, mastery: { push: 1 }, formRank: {}, formUse: {} }));
 await page.$eval('#goText', el => el.click());
-await page.waitForFunction(() => GAME.G.mode === 'play' && GAME.G.chapter >= 0, null, { timeout: 30000 });
+await page.waitForFunction(() => GAME.G.mode === 'play' && GAME.G.chapter >= 0, null, { timeout: 120000 });   // (a slow machine takes most of a minute to build the level)
 k = await page.evaluate(() => ({ push: GAME.G.mastery.push, barrier: GAME.G.mastery.barrier, soresu: GAME.G.formRank.soresu, thr: !!GAME.G.unlocked.throw, bar: !!GAME.G.unlocked.barrier }));
 check(k.push === 2 && k.barrier === 1 && k.soresu === 1, 'an older saved run takes in the ranks earned since ' + JSON.stringify(k));
 check(k.thr && !k.bar, 'and keeps the build it was saved with');

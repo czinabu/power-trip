@@ -6,7 +6,7 @@
 // Q / E (a pad's LB / RB) turn it, 1 2 3 (LT / RT) change hero on the home screen, Esc (B) goes back one step.
 // It opens nothing itself: every tab presses the button that page always had, so each page keeps its own file and rules.
 
-import { G } from '../state.js';
+import { G, asSix, recordOf } from '../state.js';
 import { overlay, menuTab, setMenuTab, menuStep, isMenuState, showMenuStep } from './menus.js';
 import { closeMissionPage } from './missions-ui.js';
 import { closeCustomizer } from './customizer.js';
@@ -41,7 +41,7 @@ const PAGES = {
 };
 const HOME_ONLY = new Set(['look', 'bench', 'files', 'roadmap']);   // (between runs only: their buttons are not on the pause screen)
 const pageNow = () => Object.keys(PAGES).find(k => PAGES[k].on()) || null;
-const row = (tab) => Object.keys(PAGES).filter(k => PAGES[k].tab === tab && (isMenuState() ? k !== 'log' : !HOME_ONLY.has(k) && getComputedStyle($(PAGES[k].btn)).display !== 'none'));
+const row = (tab) => Object.keys(PAGES).filter(k => PAGES[k].tab === tab && !(k === 'bench' && asSix()) && (isMenuState() ? k !== 'log' : !HOME_ONLY.has(k) && getComputedStyle($(PAGES[k].btn)).display !== 'none'));
 // the overlay's own questions (leave the run? train first?) and the way into a fight: nothing turns while one is up
 const asking = () => /\b(confirming|newconfirming|exitconfirming|asktrain)\b/.test(overlay.className) || open('readcard') || open('saves') || open('armory') || (open('forms') && !PAGES.mastery.on());
 const shown = () => overlay.style.display !== 'none' && getComputedStyle(overlay).display !== 'none';
@@ -56,9 +56,9 @@ const SAYS = {
   rmtoggle: 'What is new and what is next', exitBtn: 'Close the game',
 };
 function dressTiles(){
-  for (const id in SAYS) $(id).dataset.says = typeof SAYS[id] === 'string' ? SAYS[id] : SAYS[id][G.hero] || SAYS[id].jedi;
+  for (const id in SAYS) $(id).dataset.says = typeof SAYS[id] === 'string' ? SAYS[id] : SAYS[id][recordOf()] || SAYS[id].jedi;
   $('fsBtn').dataset.says = 'Fill the whole screen';
-  const card = $('hero-' + G.hero); if (!card) return;
+  const card = $('hero-' + recordOf()); if (!card) return;
   $('hpName').textContent = card.querySelector('.hn').textContent;
   $('hpRole').textContent = card.querySelector('.hrole').textContent;
   $('herobio').innerHTML = card.querySelector('.hd').innerHTML;
@@ -80,7 +80,7 @@ function draw(){
   const at = online ? 'online' : p ? PAGES[p].tab : menuTab();
   for (const t of tabsEl.children) flag(t, 'on', t.dataset.tab === at);
   if (pages){
-    const list = row(PAGES[p].tab), key = [home, menuTab(), p, G.hero, list].join('|');
+    const list = row(PAGES[p].tab), key = [home, menuTab(), p, recordOf(), list].join('|');
     if (key !== drawn){
       drawn = key;
       $('mbback').textContent = '‹ ' + (home && menuTab() === PAGES[p].tab ? PAGES[p].tab.toUpperCase() : overlay.classList.contains('st-pause') ? 'PAUSED' : 'BACK');
@@ -97,7 +97,7 @@ let said = '';
 function hints(up, p){
   const home = isMenuState(), k = (kb, b, w) => { const ks = (pad.active ? b : kb).split(' '); return '<span' + (ks.length < 4 ? ' class="few"' : '') + '>' + ks.map((x, i) => '<kbd class="' + (pad.active ? 'pg' : '') + (i === ks.length - 1 ? ' last' : '') + '"' + (pad.active ? ' data-b="' + x + '"' : '') + '>' + x + '</kbd>').join('') + w + '</span>'; };
   const root = home && !p && menuTab() === 'play' && menuStep() === 'mode' && !overlay.classList.contains('mpage');
-  const s = !up ? '' : k('Q E', 'LB RB', p ? 'pages' : 'tabs') + (home && !p && !overlay.classList.contains('mpage') ? k('1 2 3', 'LT RT', 'hero') : '') + k('↑ ↓', 'LS', 'move') + k('Enter', 'A', 'select') + (root ? '' : k('Esc', 'B', 'back'));
+  const s = !up ? '' : k('Q E', 'LB RB', p ? 'pages' : 'tabs') + (home && !p && !overlay.classList.contains('mpage') ? k('1 2 3 4', 'LT RT', 'hero') : '') + k('↑ ↓', 'LS', 'move') + k('Enter', 'A', 'select') + (root ? '' : k('Esc', 'B', 'back'));
   if (s === said) return;
   said = s; $('navhint').innerHTML = s;
   document.dispatchEvent(new Event('pad-glyphs'));   // (the PlayStation names: engine/gamepad.js)
@@ -147,8 +147,8 @@ function turn(d){
   return true;
 }
 const canPickHero = () => overlay.classList.contains('nav-on') && isMenuState() && !pageNow() && !asking() && !overlay.classList.contains('mpage');
-const HEROES = ['jedi', 'mando', 'trooper'];
-function pickHero(h){ if (canPickHero() && h && h !== G.hero){ S.uiClick(); $('hero-' + h).click(); } }
+const HEROES = ['jedi', 'mando', 'trooper', 'six'];
+function pickHero(h){ if (canPickHero() && h && h !== recordOf()){ S.uiClick(); $('hero-' + h).click(); } }
 
 bar.addEventListener('click', (e) => {
   const t = e.target.closest('[data-tab],[data-page],[data-back]'); if (!t) return;
@@ -159,14 +159,14 @@ bar.addEventListener('click', (e) => {
 }, true);
 $('filesBtn').addEventListener('click', (e) => { e.stopPropagation(); $('fileline').click(); });
 document.addEventListener('menu-turn', (e) => { if (turn(e.detail)) e.preventDefault(); });              // a pad's LB / RB
-document.addEventListener('menu-hero', (e) => pickHero(HEROES[(HEROES.indexOf(G.hero) + e.detail + 3) % 3]));   // ...and LT / RT
+document.addEventListener('menu-hero', (e) => pickHero(HEROES[(HEROES.indexOf(recordOf()) + e.detail + 4) % 4]));   // ...and LT / RT
 
 const typing = () => document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'range';
 window.addEventListener('keydown', (e) => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing() || !overlay.classList.contains('nav-on')) return;
   const k = e.key.toLowerCase();
   if ((k === 'q' || k === 'e') && turn(k === 'e' ? 1 : -1)){ e.preventDefault(); return; }
-  if (k >= '1' && k <= '3') pickHero(HEROES[+k - 1]);
+  if (k >= '1' && k <= '4') pickHero(HEROES[+k - 1]);
 });
 // Esc (the pad's B) on the HERO and SYSTEM tabs goes home to PLAY. Capture phase, so it sees a page before that page's own
 // Esc closes it (then the Esc was the page's)

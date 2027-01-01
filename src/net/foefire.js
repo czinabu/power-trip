@@ -19,6 +19,7 @@ import { throwGrenade, grenades, grenadeHurt, grenadeKnock, grenadeCatches } fro
 import { staggerEnemy } from '../enemies/damage.js';
 import { endLunge, paintLungeLine } from '../enemies/tactics.js';
 import { gearSeen } from '../enemies/beskar.js';
+import { castSeen, castLands } from '../enemies/foe-cast.js';
 import { updateAimLine } from '../enemies/specials.js';
 import { catchCut } from '../enemies/cut-reach.js';
 import { addPosture, drainBreath, netGuardHit, skilled, parriedBlade } from '../enemies/duel.js';
@@ -32,6 +33,8 @@ import { players } from '../player/players.js';
 import { bossBlowResult, spawnBossRing } from '../boss/boss.js';
 import { finaleNet, finaleHail, breakMove } from '../boss/finale.js';
 import { setAlight } from '../enemies/burning.js';
+import { fearAt, shrinkBack } from '../enemies/fear.js';
+import { forceLevel } from '../data/force-level.js';
 import { victory } from '../game/summary.js';
 import { coopMissionDone } from '../game/mission.js';
 import { sneakFromGuest } from '../game/infiltrate.js';
@@ -45,7 +48,7 @@ import { spawnGroundShock } from '../fx/vfx.js';
 import { castHands } from '../fx/palms.js';
 import { lookLevel } from '../data/force-grand.js';
 import { partnerPower } from './partner-fx.js';
-import { partnerPuppet, partnerMate, hostHero } from './partner.js';
+import { partnerPuppet, partnerMate, hostHero, partnerSix } from './partner.js';
 import { S } from '../audio/sfx.js';
 import { event, going } from '../audio/events.js';
 import { net, on, send, sendTo, guestSlots, connected } from './session.js';
@@ -247,6 +250,13 @@ on('pw', (m) => {
   partnerPower(partnerPuppet(m.from), m.k, m.c, m.r, m.h || 1, m.x, m.z, m.l || 1);
 });
 
+/* ---------------- a guest's DREAD (player/jedi/sith.js): the host's foes are the ones to lose their heads (enemies/fear.js) ---------------- */
+hooks.fear = (r, s) => { if (asGuest()) send({ t: 'fear', r: r2(r), s: r2(s), l: forceLevel() }); };
+const feared = {};
+on('fear', (m) => { if (!asHost()) return; const q = partnerMate(m.from); if (q && q.pos) fearAt(q.pos, m.r, m.s, m.l || 1, feared[m.from] ||= {}); });
+hooks.choke = (p, r) => { if (asGuest()) send({ t: 'choke', x: r2(p.x), z: r2(p.z), r }); };
+on('choke', (m) => { if (asHost()) shrinkBack({ x: m.x, z: m.z }, m.r); });
+
 /* ---------------- TEAM STRIKE: the host saw two heroes work one foe (game/teamstrike.js); every guest marks it too ---------------- */
 hooks.ts = (x, y, z) => { if (asHost()) send({ t: 'ts', x: r2(x), y: r2(y), z: r2(z) }); };
 on('ts', (m) => { if (asGuest()) teamFx(m.x, m.y, m.z); });
@@ -316,6 +326,12 @@ on('aim', (m) => {
 // a named Mandalorian's gun or gadget comes up, goes off and is put away (enemies/beskar.js): its picture here, its bolts and blows as any foe's
 hooks.gear = (e, id, on, x) => { if (asHost()) send({ t: 'gear', n: e.nid, i: id, o: on, x: x || 0 }); };
 on('gear', (m) => { const e = asGuest() && puppetOf(m.n); if (e) gearSeen(e, m.i, m.o, m.x || null); });
+// a duellist's push or pull (enemies/foe-cast.js): the picture for everybody, and what it does for the hero it is on
+hooks.cast = (e, id, on) => { if (asHost()) send({ t: 'fcast', n: e.nid, i: id, o: on }); };
+on('fcast', (m) => { const e = asGuest() && puppetOf(m.n); if (e) castSeen(e, m.i, m.o); });
+hooks.castOn = (e, id, dmg, lv, most, x, z, to) => { if (asHost()) sendTo(to.slot || guestSlots()[0], { t: 'fcaston', n: e.nid, i: id, d: r2(dmg), l: lv, m: r2(most), x: r2(x), z: r2(z) }); };
+on('fcaston', (m) => { const e = asGuest() && puppetOf(m.n); if (e && castLands(e, m.i, m.d, m.l, m.m, m.x, m.z) === 'hit') send({ t: 'fcastgot', n: m.n }); });
+on('fcastgot', (m) => { const e = net.role === 'host' && enemies.find(o => o.nid === m.n); if (e && e.cst) e.cst.hit = true; });
 hooks.lunge = (e, pos, ry, len, locked, k) => {
   if (!asHost() || !due(e, 'netLwAt')) return;
   send({ t: 'lw', n: e.nid, x: r2(pos.x), z: r2(pos.z), y: r2(ry), l: r2(len), k: locked ? 1 : 0, p: r2(k) });
@@ -361,7 +377,7 @@ on('mbn', (m) => { if (asGuest() && G.mission) showBanner(m.a, m.b, m.c, m.k ? {
 hooks.comms = (list, now, front) => { if (asHost()) send({ t: 'cms', l: list, n: now ? 1 : 0, f: front ? 1 : 0 }); };
 // (what the host's hero says is not you talking, on a guest's screen)
 const HOST_SAYS = { jedi: 'THE JEDI', mando: 'THE MANDALORIAN', trooper: 'THE ARC TROOPER' };
-on('cms', (m) => { if (asGuest()) remoteComms((m.l || []).map(l => l.who === 'YOU' ? { ...l, who: HOST_SAYS[hostHero()] || 'THE HOST', from: 'here' } : l), !!m.n, !!m.f); });
+on('cms', (m) => { if (asGuest()) remoteComms((m.l || []).map(l => l.who === 'YOU' ? { ...l, who: (partnerSix(0) ? 'SITH' : HOST_SAYS[hostHero()]) || 'THE HOST', from: 'here' } : l), !!m.n, !!m.f); });
 hooks.missionDone = () => { if (asHost()) send({ t: 'mdone' }); };
 on('mdone', () => { if (asGuest()) coopMissionDone(); });
 // a final boss's bar, phases and move effects (boss/finale.js): the host's fight, shown on the guest's screen

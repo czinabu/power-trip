@@ -66,6 +66,8 @@ import { lineMen, lineSweep, hurtLine, blastLine } from './line.js';
 import { MINDS } from '../data/ally-minds.js';
 import { updatePadawanDuel, flanking as inFlank, flankFoe, flankSpot, flankReady, flankHit, flankWord, callPadawan, callLeft, padawanNow } from './padawan-duel.js';
 import { sharedTargetSpot } from './padawan-flank.js';
+import { waySpot, wayStep } from './padawan-way.js';
+import { PADAWAN_DUEL } from '../data/padawan-duel.js';
 import { isPadawanFighter, livePadawanOpponent, playerOpponent, chooseOtherOpponent, ordinaryPadawanDuel } from './padawan-target.js';
 import { committedJediAttack, ordinaryJediThreat, divideJediThreats } from './jedi-engagement.js';
 import { paceOf, weigh, helpable, troopsLeft, drawBig, updateMinds, resetMinds, leadOn, dodgeSpot, fallBack, pickUp, tooClose, giveGround, tossAt, boltHome, shieldSpot, mayJump, jumpStep, flameStep, mayMove, playMove } from './minds.js';
@@ -279,7 +281,7 @@ function aimedFoe(){
   return best;
 }
 // a squadmate's line: a bark over their head that follows them (fx/barks.js), with their name
-const say = (a, jedi, mando) => { if (a && a.group && !a.story) bark(a.group, isMando() ? mando : jedi, { who: a.name, color: '#bfe8ff' }); };   // (the trooper's clones talk like the Jedi's) (story: somebody the story has in its hands, allies/company.js, who says only what is written for them)
+const say = (a, jedi, mando) => { if (a && a.group && !a.story && !a.def.mum) bark(a.group, isMando() ? mando : jedi, { who: a.name, color: '#bfe8ff' }); };   // (the trooper's clones talk like the Jedi's) (story: somebody the story has in its hands, allies/company.js, who says only what is written for them)
 const who = (i) => i == null ? allies : allies[i] ? [allies[i]] : [];
 const lead = (list) => list.find(standing) || null;
 const LABEL = { follow: 'ON ME', hold: 'HOLD', move: 'MOVING', cover: 'COVER', revive: 'REVIVING', attack: 'ATTACK' };
@@ -822,6 +824,15 @@ function padawanPrimary(){
     focus: G.squadFocus, focusAge: G.gt - (G.squadFocusT ?? -99), focusFor: SQUAD.focusFor,
     duel: namedDuel(), aim: lastAim.target, pos: playerPos(), yaw: G.yaw });
 }
+// the foe whose ground with you the Padawan keeps off (allies/padawan-way.js): the one you're on, else the nearest to you
+function wayFoe(a){
+  if (guest() || a.net || !isPadawanFighter(a, G.hero) || a.ord.partner || player.downed) return null;
+  const e = flankFoe() || padawanPrimary();
+  if (e) return e;
+  const pp = playerPos(); let best = null, bd = PADAWAN_DUEL.way.reach;
+  for (const o of enemies){ if (!livePadawanOpponent(o)) continue; const d = Math.hypot(o.group.position.x - pp.x, o.group.position.z - pp.z); if (d < bd){ bd = d; best = o; } }
+  return best;
+}
 function padawanEligible(a, e, R, shut){
   if (!enemies.includes(e) || !livePadawanOpponent(e) || e.wanted || e.sparring || e.hpFloor || e.rails || e.dmgRule || e.ward != null || !(isFodder(e) || padawanBig(e))) return false;
   const p = a.group.position, q = e.group.position, pp = playerPos();
@@ -1124,7 +1135,7 @@ function wantSpot(a, medic, dt){
     if (sp) return sp;
     const near = tooClose(a), gg = near && giveGround(a, near);   // a blade in a rifleman's face
     if (gg) return gg;
-    const sh = a.role.melee && !a.ord.partner && shieldSpot();   // you are badly hurt: a Jedi stands in front of you
+    const sh = a.role.melee && !a.ord.partner && !padawan(a) && shieldSpot();   // you are badly hurt: a Jedi stands in front of you (never the Padawan: allies/padawan-way.js)
     if (sh && Math.hypot(p1.x - pp.x, p1.z - pp.z) > MINDS.guard.near) return sh;
   } else a.fall = null;
   if (a.rush && o.kind === 'follow'){   // INTERCEPT: out along the rusher's line to the hero, in its path
@@ -1908,6 +1919,8 @@ function updateAlly(a, dt, medic, pp){
   let w = wantSpot(a, medic, dt);
   if (!medic && !w.chase && a.ord.kind !== 'revive' && w.r < 99) w = outOfAimLine(w);   // never stand in front of your crosshair
   if (DUEL.on && !medic && a.ord.kind !== 'revive' && !w.run && !w.flank) w = outOfDuel(w);           // ...nor between you and the boss
+  const wf = !medic && a.ord.kind !== 'revive' ? wayFoe(a) : null, wq = wf && wf.group.position;   // ...nor, the Padawan, between you and whoever you're fighting
+  if (wq && w.r < 99) w = waySpot(PADAWAN_DUEL.way, w, p, pp, wq, v => navOpenAt(v.x, v.z, 0));
   if (taviTryJump(a,w,pp,medic)){taviJumpStep(a,dt);return;}
   w=taviLevelSpot(a,w,pp,medic);
   let dx = w.x - p.x, dz = w.z - p.z;
@@ -1982,7 +1995,8 @@ function updateAlly(a, dt, medic, pp){
   }
   // ...and out of a boss duel's lane (the way between you and it, and the room round it): it walks off the duel's ground
   if (DUEL.on && !medic && a.ord.kind !== 'revive' && !w.flank){ const q = duelPush(p.x, p.z, 0); if (q){ wantX += q.x * DUEL_RING.push; wantZ += q.z * DUEL_RING.push; } }
-  const ac = 16 * dt;
+  let ac = 16 * dt;
+  if (wq){ const v = { x: wantX, z: wantZ }; if (wayStep(PADAWAN_DUEL.way, v, p, pp, wq, a.mv)){ wantX = v.x; wantZ = v.z; ac = PADAWAN_DUEL.way.brake * dt; } }
   a.mv.x += clamp(wantX - a.mv.x, -ac, ac); a.mv.z += clamp(wantZ - a.mv.z, -ac, ac);
   const wasX = p.x, wasZ = p.z;
   p.x += a.mv.x * dt; p.z += a.mv.z * dt; allyRoom(a, wasX, wasZ, dt);   // (never through anybody: allies/room.js)

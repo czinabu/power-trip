@@ -19,6 +19,7 @@ import { tryAttack, cancelSwing, forceKick } from '../player/jedi/combat.js';
 import {
   forcePush, saberThrow, forcePull, forceRepulse, forceBarrier, forceMend, forceJudgement, forceSlam
 } from '../player/jedi/force.js';
+import { forceDread, forceDrain, forceLightning } from '../player/jedi/sith.js';
 import { airCut } from '../player/jedi/aerial.js';
 import { atkPress, atkRelease } from '../player/jedi/weight.js';
 import { forceDash, doJump } from '../player/movement.js';
@@ -60,8 +61,9 @@ import { TEAMUP } from '../data/teamups.js';
 import { lastBlowBusy, lastBlowPress } from '../boss/last-blow.js';
 import { reachOn, reachPress } from '../boss/order-reach.js';
 import { stagedOn, finishShotOn } from './killcam.js';
-import { cleanMouse } from './mouse-clean.js';
+import { cleanMouse, handMove } from './mouse-clean.js';
 import { noteMouse } from './view-log.js';
+import { splitPlan, splitting } from '../player/jedi/two-blades.js';
 
 // is a cut primed that should leave from behind a held guard (the mousedown below)?
 const answerReady = () => player.riposteT > 0 || G.gt < (player.feintUntil || 0)
@@ -69,7 +71,7 @@ const answerReady = () => player.riposteT > 0 || G.gt < (player.feintUntil || 0)
 const inputActive = () => !G.cutscene && !G.cardUp && !G.sbPlan && !shared.handsFull && (document.pointerLockElement === renderer.domElement || (shared.lockFallback && G.mode === 'play'));   // (a cutscene takes no fight input)
 document.addEventListener('mousemove', (e) => {
   if (!inputActive()) return;
-  const move = cleanMouse(e.movementX, e.movementY);   // (one huge movement no hand made is left out: engine/mouse-clean.js)
+  const got = handMove(e), move = cleanMouse(got.x, got.y, got.sure);   // (one huge movement no hand made is left out: engine/mouse-clean.js)
   if (!move) return;
   if (wheelLook(move.x, move.y)) return;   // the squad's command wheel is up: the mouse points at an order (allies/wheel.js)
   // down the sights the look slows with the zoom, and in a scope to the SCOPE SENS setting too (engine/camera.js aimLookScale)
@@ -83,7 +85,7 @@ document.addEventListener('mousemove', (e) => {
   lockMouseFlick(move.x);   // locked on: a quick flick sideways moves the lock to the next foe (player/lockon.js)
 });
 document.addEventListener('mousedown', (e) => {
-  if (!inputActive()) return;
+  if (!inputActive() || shared.child) return;
   if (player.downed) return;   // down: nothing to fight with until you're back up (game/revive.js)
   if (teamupBusy() && e.button !== 1) return;   // a team-up is carrying the hero through the air: it lands first (game/teamup.js)
   if (lastBlowBusy()) return;   // ...and to the last blow of a boss fight (boss/last-blow.js)
@@ -140,6 +142,8 @@ document.addEventListener('mousedown', (e) => {
     // out of Ataru's flip over): LMB makes that cut even with RMB still held, instead of throwing the blade or doing
     // nothing. The guard comes back up after it if RMB is still down (player/jedi/guardline.js).
     else if (player.blockHeld && answerReady()){ player.blockHeld = false; player.guardBack = true; if (!airCut()) tryAttack(); }
+    // JAR'KAI among several: one saber cuts, the other stays on guard, and RMB with it (player/jedi/two-blades.js)
+    else if (player.blockHeld && (splitting() || splitPlan())) tryAttack();
     else if (player.blockHeld && G.unlocked.throw) saberThrow();
     else if (!airCut()) tryAttack();   // in the air with the blade out: the AERIAL CUT, a dash at the foe ahead (jedi/aerial.js)
   }
@@ -230,6 +234,7 @@ document.addEventListener('keydown', (e) => {
     if (!e.repeat && interactTap()){ fInteract = true; return; }
   }
   if (shared.handsFull && G.mode === 'play' && k !== 'p' && k !== 'm' && k !== 'escape' && k !== 'tab'){ if (k === 'f') keys.f = true; return; }   // both hands on something (game/held.js, game/snatch.js): F is all there is. It went to its prompt above, or it is held to move on
+  if (shared.child && G.mode === 'play' && !['w', 'a', 's', 'd', 'p', 'm', 'escape', 'tab'].includes(k)) return;   // (a child, with nothing to fight with: the walk, the look and F. game/the-lamp.js)
   if (k === 'e' && !e.repeat && lastBlowPress()) return;   // (E ends a beaten boss too)
   noteCutKey(k); keys[k] = true;
   if (k === 'alt'){
@@ -284,10 +289,11 @@ document.addEventListener('keydown', (e) => {
     if (k === 'f'){ if (!(player.saberLock && lockPush()) && !graspThrow()) forcePush(); }   // in a saber lock: a point-blank shove that breaks it
     if (k === 'c' && !e.repeat) pullPress();   // tap = Force Pull on release; hold = Force GRASP (grasp.js)
     if (k === 'e' && !e.repeat){ if (player.saberLock) lockKick(); else if (!stoneMoves.kick() && !(player.holstered && holsteredKick())) forceKick(); }   // holstered: mid-string a spin kick, in the air a stomp   // FRONT KICK — always-available melee, shares 'E' with the Mando's punch
-    if (k === 'v' && !e.repeat) forceBarrier();     // Force Barrier: up, and again to throw back what it stopped (its fork-sibling SABER THROW is RMB+LMB)
+    if (k === 'v' && !e.repeat && G.unlocked.dread) forceDread();   // (a Sith's half of each pair on V, X and R: data/force-sides.js)
+    else if (k === 'v' && !e.repeat) forceBarrier();     // Force Barrier: up, and again to throw back what it stopped (its fork-sibling SABER THROW is RMB+LMB)
     // ADAPTIVE FORK KEYS — each either/or pair shares ONE bind (you only ever own one of the pair).
-    if (k === 'x' && !e.repeat && G.mode === 'play'){ if (G.unlocked.slam) forceSlam(); else if (G.unlocked.mend) forceMend(); }   // UTIL: JUMP ATTACK or MEND
-    if (k === 'r' && G.mode === 'play'){ if (G.unlocked.judge) forceJudgement(); else if (G.unlocked.repulse) forceRepulse(); }   // ULT: JUDGEMENT or REPULSE ('R' on the fallen screen retries: ui/menus.js)
+    if (k === 'x' && !e.repeat && G.mode === 'play'){ if (G.unlocked.slam) forceSlam(); else if (G.unlocked.drain) forceDrain(); else if (G.unlocked.mend) forceMend(); }   // UTIL: JUMP ATTACK or MEND
+    if (k === 'r' && G.mode === 'play'){ if (G.unlocked.lightning){ if (!e.repeat) forceLightning(); } else if (G.unlocked.judge) forceJudgement(); else if (G.unlocked.repulse) forceRepulse(); }   // ULT: JUDGEMENT or REPULSE ('R' on the fallen screen retries: ui/menus.js)
     if (k === 'g' && !e.repeat && G.mode === 'play'){   // GRIP — in a Form V slot G swaps Djem So ⇄ Shien (the reverse-grip variant); in Niman it flips
       // between a regular and a reverse (Starkiller-style) grip; every other form holds its own forward grip (data/forms.js)
       const own = !isGunner() && FORMS[G.stance] && FORMS[G.stance].grip;

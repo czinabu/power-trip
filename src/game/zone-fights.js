@@ -24,10 +24,14 @@ import { partnerStand } from '../net/partner.js';
 import { net, connected } from '../net/session.js';
 import { V3 } from '../utils.js';
 import { zoneMemo } from './profile.js';
-import { RAIDER } from '../data/raiders.js';
+import { RAIDER as LAND } from '../data/raiders.js';
+import { SEA_RAIDER } from '../data/sea-ride.js';
+import { TOLL, tollZ } from '../data/zone-vell.js';
+import { clearSea } from '../speeder/water.js';
 import { sendRaid, sendRaider } from '../speeder/raiders.js';
 import { segBlockedBySolids } from '../world/collision.js';
 import { showBanner } from '../ui/banners.js';
+import { ordersFor, underRiders, warPassed } from './war.js';
 
 export const FIGHT_TUNE = {
   near: 22, far: 34,   // m from the hero a patrol comes in
@@ -40,19 +44,22 @@ export const FIGHT_TUNE = {
 };
 /* a district that is `calm` sends nobody until somebody in the party has given themselves away (game/kheldar-watch.js says when) */
 export const ALARM = { on: false };
+let RAIDER = LAND;   // (boats, where the zone is `sea`)
 const F = { key: null, Z: null, life: null, rest: {}, inT: {}, sent: {}, t: 0 };
 
-export function startZoneFights(Z, key = null){ F.key = key; F.Z = Z; F.life = Z.life || null; F.rest = {}; F.inT = {}; F.sent = {}; F.t = 0; ALARM.on = false; }
+export function startZoneFights(Z, key = null){ F.key = key; F.Z = Z; F.life = Z.life || null; RAIDER = F.life && F.life.sea ? SEA_RAIDER : LAND; F.rest = {}; F.inT = {}; F.sent = {}; F.t = 0; ALARM.on = false; }
 export function stopZoneFights(){ F.Z = null; F.life = null; }
 
 // every hero in the party, where they stand (the host's own and every guest's)
 function heroes(){
-  const p = playerPos(), out = [{ x: p.x, z: p.z }];
-  if (net.role === 'host' && connected()) for (const P of partnerStand()) out.push({ x: P.pos.x, z: P.pos.z });
+  const p = playerPos(), out = [{ x: p.x, y: p.y, z: p.z }];
+  if (net.role === 'host' && connected()) for (const P of partnerStand()) out.push({ x: P.pos.x, y: P.pos.y || 0, z: P.pos.z });
   return out;
 }
 const roaming = () => enemies.filter(e => e.zr && !e.dead);
 export const zonePatrols = () => roaming().length;   // (tests)
+export function patrolNow(id, x, z){ const th = threats()[id], was = enemies.length; sendPatrol(id, th, { x, z }, menIn(th, ordersFor(), 1)); return enemies.slice(was); }   // (tests: a district's own, here and now)
+const menIn = (th, O, hs) => Math.max(1, th.n + (O.more || 0)) + Math.min(FIGHT_TUNE.partyMax, hs - 1);
 // how tough a foe sent now is: the district's tier (its health is set as it spawns, enemies/elites.js enemyHpScale)
 // a zone's patrols can end for good, once one of its quests is done (data/zone-tython.js `quiet`; in a party, by the host)
 const quiet = () => !!(F.key && F.life.quiet && (zoneMemo(F.key).quests || {})[F.life.quiet]);
@@ -76,24 +83,25 @@ export function updateZoneFights(dt){
     const e = enemies[i];
     if (!e.zr || e.dead) continue;
     const p = e.group.position;
-    if (H.every(h => Math.hypot(h.x - p.x, h.z - p.z) > (e.raid ? e.raid.away ? RAIDER.gone : RAIDER.letGo : FIGHT_TUNE.letGo))){ removeEnemy(e); enemies.splice(i, 1); }
+    if (H.every(h => Math.hypot(h.x - p.x, h.z - p.z) > (e.raid ? e.raid.away ? RAIDER.gone : RAIDER.letGo : FIGHT_TUNE.letGo))){ if (!(e.raid && e.raid.away)) warPassed(); removeEnemy(e); enemies.splice(i, 1); }
   }
   // which districts a hero is in now, and for how long
   const here = {};
-  for (const h of H){ const d = districtAt(F.Z, h.x, h.z); if (d) (here[d.id] ||= []).push(h); }
+  for (const h of H){ const d = F.life.high && h.y > F.life.high ? null : districtAt(F.Z, h.x, h.z); if (d) (here[d.id] ||= []).push(h); }
   for (const id in F.inT) if (!here[id]) delete F.inT[id];
+  const O = ordersFor();   // (what Auditor Marrow has changed here: game/war.js)
   // a party draws more: each hero past the first lifts the cap, and each one walking a district swells its patrol
   const live = roaming(), cap = (F.life.cap[qualityLevel()] || F.life.cap.medium) + FIGHT_TUNE.capPer * (H.length - 1);
   for (const id in here){
     F.inT[id] = (F.inT[id] || 0) + FIGHT_TUNE.every;
     F.rest[id] = Math.max(0, (F.rest[id] || 0) - FIGHT_TUNE.every);
     const th = threats()[id];
-    if (!th || !th.tier || quiet() || (th.calm && !ALARM.on) || F.inT[id] < (th.first || FIGHT_TUNE.first) || F.rest[id] > 0) continue;
+    if (!th || !th.tier || quiet() || (th.calm && !ALARM.on) || F.inT[id] < (th.first || FIGHT_TUNE.first) * (O.first || 1) || F.rest[id] > 0) continue;
     const mine = live.filter(e => e.zr === id);
     if (mine.length) continue;   // its patrol is still out
-    if (F.sent[id]){ F.sent[id] = 0; F.rest[id] = th.rest; continue; }   // its last one was beaten (or let go): it rests
+    if (F.sent[id]){ F.sent[id] = 0; F.rest[id] = th.rest * (O.rest || 1); continue; }   // its last one was beaten (or let go): it rests
     if (th.ride){ const at = pickFar(here[id], H); if (at && live.length + 2 <= cap){ sendRiders(id, th, at, here[id]); F.sent[id] = 1; return; } continue; }
-    const n = th.n + Math.min(FIGHT_TUNE.partyMax, here[id].length - 1);
+    const n = menIn(th, O, here[id].length);
     if (live.length + n > cap) continue;
     const at = pickSpot(id, here[id], H);
     if (!at) continue;
@@ -118,9 +126,10 @@ function pickSpot(id, hs, H){
 }
 // out on the salt, a long way off, with nothing between
 function pickFar(hs, H){
-  for (let k = 0; k < 14; k++){
+  const sea = RAIDER.sea, zt = sea ? tollZ() : 0; if (sea && zt > -640 && zt < TOLL.to - 200) return null;   // (the glass tells them when the great wave is coming, and nobody puts out)
+  for (let k = 0; k < (sea ? 30 : 14); k++){
     const h = hs[k % hs.length], a = Math.random() * Math.PI * 2, r = RAIDER.come[0] + Math.random() * (RAIDER.come[1] - RAIDER.come[0]), x = h.x + Math.sin(a) * r, z = h.z + Math.cos(a) * r;
-    if (Math.max(Math.abs(x), Math.abs(z)) > F.Z.size / 2 - 20 || Math.max(Math.abs(x), Math.abs(z)) < RAIDER.town + 20 || segBlockedBySolids(x, z, h.x, h.z) || H.some(o => Math.hypot(o.x - x, o.z - z) < RAIDER.come[0] - 25)) continue;
+    if (Math.max(Math.abs(x), Math.abs(z)) > F.Z.size / 2 - 20 || (sea ? !clearSea(x, z, 6) : Math.max(Math.abs(x), Math.abs(z)) < RAIDER.town + 20) || segBlockedBySolids(x, z, h.x, h.z) || H.some(o => Math.hypot(o.x - x, o.z - z) < RAIDER.come[0] - 25)) continue;
     return { x, z, h };
   }
   return null;
@@ -129,7 +138,7 @@ const COMPASS = ['SOUTH', 'SOUTH-EAST', 'EAST', 'NORTH-EAST', 'NORTH', 'NORTH-WE
 let bands = 0;
 function sendRiders(id, th, at, hs){
   const was = G.waveTotal, L = F.life.lookout; G.waveTotal = th.tier;
-  const band = [...th.ride[bands++ % th.ride.length].map(r => r === 'skiff' && doneHere(F.life.noSkiffs) ? 'gun' : r), ...Array(Math.min(FIGHT_TUNE.partyMax, hs.length - 1)).fill('gun')];
+  const band = [...underRiders(th.ride[bands++ % th.ride.length].map(r => r === 'skiff' && doneHere(F.life.noSkiffs) ? 'gun' : r)), ...Array(Math.min(FIGHT_TUNE.partyMax, hs.length - 1)).fill('gun')];
   for (const e of sendRaid(band, at.x, at.z, at.h.x, at.h.z)) e.zr = id;
   G.waveTotal = was;
   if (L && (zoneMemo(F.key).quests || {})[L.quest]) showBanner(L.title, 'Riders from the ' + COMPASS[Math.round(Math.atan2(at.x - at.h.x, at.z - at.h.z) / (Math.PI / 4) + 8) % 8].toLowerCase() + '.', 2.6, { kicker: L.kicker });
@@ -141,9 +150,10 @@ function sendPatrol(id, th, at, n = th.n){
   const pack = 'z' + ++packs;   // (beasts run as one pack: beasts/brain.js)
   const was = G.waveTotal;
   G.waveTotal = th.tier;
-  const foes = leanList(Array.from({ length: n }, (_, i) => th.foes[i % th.foes.length]), { duels: th.tier >= 2 }); n = foes.length;   // (data/lineups.js LEAN)
+  const O = ordersFor(), lean = leanList(Array.from({ length: n }, (_, i) => th.foes[i % th.foes.length]), { duels: th.tier >= 2 });   // (data/lineups.js LEAN)
+  const foes = O.list ? O.list(lean) : lean, apart = O.apart || 1.8; n = foes.length;
   for (let i = 0; i < n; i++){
-    const a = i / n * Math.PI * 2, s = findClearSpawn(at.x + Math.sin(a) * 1.8, at.z + Math.cos(a) * 1.8, 1.0);
+    const a = i / n * Math.PI * 2, s = findClearSpawn(at.x + Math.sin(a) * apart, at.z + Math.cos(a) * apart, 1.0);
     spawnEnemy(foes[i], V3(s.x, 0, s.z), { pack, packN: n, quiet: i > 0 });
     enemies[enemies.length - 1].zr = id;
   }

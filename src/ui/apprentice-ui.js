@@ -3,6 +3,7 @@
 // their post in the hub, allies/apprentice.js apprenticeSteps); once they have, who is waiting and where; and once they're
 // yours, how far they've grown. The words: data/apprentices.js.
 import { apprenticeDef, apprenticeMet, apprenticeTaken, apprenticeName, apprenticeStage, nextStageNeeds, apprenticeSteps } from '../allies/apprentice.js';
+import { recordOf } from '../state.js';
 import { addHomeTile } from './profile-ui.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -12,7 +13,7 @@ export function stepsHtml(hero){
   return '<ol class="ap-steps">' + steps.map((s, i) => '<li class="' + (s.ok ? 'ok' : i === next ? 'next' : '') + '"><i>' + (s.ok ? '✓' : i + 1) + '</i><div>' + esc(s.t) + (i === next && s.d ? '<em>' + esc(s.d) + '</em>' : '') + '</div></li>').join('') + '</ol>';
 }
 export function apprenticeTile(hero){
-  const D = apprenticeDef(hero); if (!D) return '';
+  const D = apprenticeDef(hero); if (!D || recordOf(hero) === 'six') return '';
   const box = (title, body) => '<div class="pf-tile ap-tile"><h4>' + esc(title) + '</h4>' + body + '</div>';
   if (!apprenticeMet(hero)) return box(D.goal, stepsHtml(hero));   // (what they do for you is said at their post)
   if (!apprenticeTaken(hero)) return box(D.kicker, '<p class="pf-note">' + esc(D.waiting) + '</p>');

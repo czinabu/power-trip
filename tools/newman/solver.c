@@ -193,6 +193,24 @@ static void begin_(const Cloth *C, Stride *S, v4 *X, v4 *P, const v4 *V, const f
   }
   for (i l = 0; l < 2; l++){ S->in[l] = stands(C, X, L + l, S->list, S->many, 0, 0); }
 }
+/* A MOMENT'S LAST WORD. Threads are put right before everything else, and then his skin, the other cloth, his legs and how far a point may be from him pull some of them long again: in a fight one in ten of those that hang free was
+   a seventh longer than it was woven, and the clothes looked like rubber. So they are gone over once more after that (TAUT times, there and back), and what lay on his skin in this small step is put back onto it.
+   And cloth rubs in itself when it bends, or a robe trembles like jelly after every step: RUB is how quickly (a second) a point takes on the speed of those about it, RUBS times over so that it reaches further */
+#define TAUT 2
+#define RUB 12
+#define RUBS 3
+#define LAIN 40000
+static i lay[LAIN];
+static v4 spin;      /* how he turns (radians a second, about the axis it points along), less what the cloth is carried round by. The caller says it before every step: cloth is slowed (damp) against him as he turns, not against a man who stands, or a robe is left behind in a turn and whips round after it */
+/* every thread as long as it was woven. back: from the last to the first */
+static void threads(const Cloth *C, v4 *X, const v4 *ga, const v4 *gb, i back){
+  for (i j_ = 0; j_ < C->ne; j_ += 4){ const i k = back ? C->ne - 4 - j_ : j_;
+    const i *e = C->e + k * 2; v4 *A = X + e[0], *B = X + e[1], *D = X + e[2], *E = X + e[3], *G = X + e[4], *H = X + e[5], *J = X + e[6], *K = X + e[7]; const v4 d0 = *B - *A, d1 = *E - *D, d2 = *H - *G, d3 = *K - *J;
+    const v4 t0 = MIX(d0, d1, 0, 4, 1, 5), t1 = MIX(d2, d3, 0, 4, 1, 5), t2 = MIX(d0, d1, 2, 6, 3, 7), t3 = MIX(d2, d3, 2, 6, 3, 7), x = MIX(t0, t1, 0, 1, 4, 5), y = MIX(t0, t1, 2, 3, 6, 7), z = MIX(t2, t3, 0, 1, 4, 5);
+    const v4 L = *(const v4 *)(C->el + k), l = SQRT4(x * x + y * y + z * z + 1e-18f); const i4 strut = L < 0; const v4 far = (v4)((i4)L & 0x7fffffff); v4 q = 1 - far / l; q = (v4)((i4)q & ~(strut & (q > 0))); const v4 a = q * ga[k >> 2], b = q * gb[k >> 2];
+    *A += d0 * MIX(a, a, 0, 0, 0, 0); *B -= d0 * MIX(b, b, 0, 0, 0, 0); *D += d1 * MIX(a, a, 1, 1, 1, 1); *E -= d1 * MIX(b, b, 1, 1, 1, 1); *G += d2 * MIX(a, a, 2, 2, 2, 2); *H -= d2 * MIX(b, b, 2, 2, 2, 2); *J += d3 * MIX(a, a, 3, 3, 3, 3); *K -= d3 * MIX(b, b, 3, 3, 3, 3);
+  }
+}
 void step(Cloth *C, f dt, i subs){
   const i n = C->n, nq = C->nq, nr = C->nr, nt = C->ta[n] / 3, every = subs > 3 ? subs / 2 : 1; const f h = dt / subs, ih = 1 / h, ih2 = ih * ih, keep = 1 / (1 + C->damp * h), vm = C->vmax * C->vmax;
   v4 *X = (v4 *)C->room, *P = X + n, *V = P + n, *M = V + n, *q0 = M + n, *qd = q0 + nq, *m0 = qd + nq, *md = m0 + nq, *Q = md + nq; f *W = (f *)(Q + nq), *bd = W + n, *th = bd + C->nb, *aside = th + n * nr; i *slot = (i *)(aside + n * nr), *who = slot + n * nr, *on = who + n * nr, *lies = on + n * nr, *tied = lies + C->nc, touch = 0, ties = 0; v4 *ga = (v4 *)(((intptr_t)(tied + n) + 15) & ~(intptr_t)15), *gb = ga + C->ne / 4;
@@ -224,16 +242,11 @@ void step(Cloth *C, f dt, i subs){
     for (i k = 0; k < n; k++){
       if (W[k] == 0){ P[k] = X[k]; const v4 a = at(C->h0 + k * 3); X[k] = a + (at(C->h1 + k * 3) - a) * t; continue; }
       const v4 o = X[k] - hp, u = V[k]; const v4 p = hp + R0 * o[0] + R1 * o[1] + R2 * o[2] + sh, go = (p - X[k]) * ih;      /* (carried along with his hips) */
-      v4 v = (R0 * u[0] + R1 * u[1] + R2 * u[2]) * keep + g; { const f q = dot(v + go - wind, M[k]); f a = C->drag * h * ABS(q) * C->air[k]; a = a / (1 + a); v -= M[k] * (q * a); }
+      v4 v = (R0 * u[0] + R1 * u[1] + R2 * u[2]) * keep + cross(spin, o) * (1 - keep) + g; { const f q = dot(v + go - wind, M[k]); f a = C->drag * h * ABS(q) * C->air[k]; a = a / (1 + a); v -= M[k] * (q * a); }
       const f s2 = dot(v, v); if (s2 > vm) v *= C->vmax / SQRT(s2); P[k] = p; V[k] = v; X[k] = p + v * h;
     }
     /* threads */
-    for (i k = 0; k < C->ne; k += 4){
-      const i *e = C->e + k * 2; v4 *A = X + e[0], *B = X + e[1], *D = X + e[2], *E = X + e[3], *G = X + e[4], *H = X + e[5], *J = X + e[6], *K = X + e[7]; const v4 d0 = *B - *A, d1 = *E - *D, d2 = *H - *G, d3 = *K - *J;
-      const v4 t0 = MIX(d0, d1, 0, 4, 1, 5), t1 = MIX(d2, d3, 0, 4, 1, 5), t2 = MIX(d0, d1, 2, 6, 3, 7), t3 = MIX(d2, d3, 2, 6, 3, 7), x = MIX(t0, t1, 0, 1, 4, 5), y = MIX(t0, t1, 2, 3, 6, 7), z = MIX(t2, t3, 0, 1, 4, 5);
-      const v4 L = *(const v4 *)(C->el + k), l = SQRT4(x * x + y * y + z * z + 1e-18f); const i4 strut = L < 0; const v4 far = (v4)((i4)L & 0x7fffffff); v4 q = 1 - far / l; q = (v4)((i4)q & ~(strut & (q > 0))); const v4 a = q * ga[k >> 2], b = q * gb[k >> 2];
-      *A += d0 * MIX(a, a, 0, 0, 0, 0); *B -= d0 * MIX(b, b, 0, 0, 0, 0); *D += d1 * MIX(a, a, 1, 1, 1, 1); *E -= d1 * MIX(b, b, 1, 1, 1, 1); *G += d2 * MIX(a, a, 2, 2, 2, 2); *H -= d2 * MIX(b, b, 2, 2, 2, 2); *J += d3 * MIX(a, a, 3, 3, 3, 3); *K -= d3 * MIX(b, b, 3, 3, 3, 3);
-    }
+    threads(C, X, ga, gb, 0);
     /* bends: three points in a row would lie in one line */
     for (i k = 0; k < C->nb; k++){ const i *q = C->b + k * 3; const f *K = C->bk + k * 3; const v4 c = (X[q[0]] * K[0] + X[q[1]] * K[1] + X[q[2]] * K[2]) * bd[k]; X[q[0]] += c * (W[q[0]] * K[0]); X[q[1]] += c * (W[q[1]] * K[1]); X[q[2]] += c * (W[q[2]] * K[2]); }
     /* the cloth on itself: a sleeve against the chest, one side of a fold against the other */
@@ -259,6 +272,7 @@ void step(Cloth *C, f dt, i subs){
       const v4 G = F * old; P[a] += G * wp; S -= N * sn; const f sl = SQRT(dot(S, S)), lim = C->muc * (z - d); if (sl > 1e-9f) F -= S * ((sl < lim ? 1 : lim / sl) / w);      /* they rub on each other */
       X[a] += F * wp; if (!alone){ P[T[0]] -= G * wa; P[T[1]] -= G * wb; P[T[2]] -= G * wd; X[T[0]] -= F * wa; X[T[1]] -= F * wb; X[T[2]] -= F * wd; }
     }
+    i lain = 0;
     /* his body: out of his skin along the way it faces, and it holds what lies on it by rubbing */
     for (i b = 0; b < nq; b++) Q[b] = q0[b] + qd[b] * t;
     for (i j = 0; j < touch; j++){
@@ -268,15 +282,17 @@ void step(Cloth *C, f dt, i subs){
       f deep = th[j] + C->qr[b] - d; if (deep <= 0 || deep > .10f || C->qe[b] || l2 > .03f) continue;
       if (C->wide > 0){ f a = (l2 - d * d - 4e-4f) / 1.2e-3f; if (a >= 1) continue; if (a > 0) deep *= 1 - a; }      /* (beside the end of a patch it lets go little by little, or a point there is thrown out one moment and forgotten the next) */
       const v4 o = P[k] - hp - sh, G = P[k] - (hp + (v4){ dot(R0, o), dot(R1, o), dot(R2, o), 0 }); v4 S = (X[k] - P[k]) - (qd[b] * (t - tp) - G);      /* (G: how far it was carried in this step) */
-      const f sn = dot(S, N), in = sn < 0 ? -sn : 0, old = deep > in ? deep - in : 0; X[k] += N * deep; P[k] += N * old; S -= N * sn; const f sl = SQRT(dot(S, S)), lim = C->mu * deep; if (sl > 1e-9f) X[k] -= S * (sl < lim ? 1 : lim / sl);
+      if (lain < LAIN) lay[lain++] = j; const f sn = dot(S, N), in = sn < 0 ? -sn : 0, old = deep > in ? deep - in : 0; X[k] += N * deep; P[k] += N * old; S -= N * sn; const f sl = SQRT(dot(S, S)), lim = C->mu * deep; if (sl > 1e-9f) X[k] -= S * (sl < lim ? 1 : lim / sl);
     }
     for (i j = 0; j < ties; j++){ const i k = tied[j]; const v4 a = at(C->h0 + k * 3), H = a + (at(C->h1 + k * 3) - a) * t, d = X[k] - H; const f l = dot(d, d), L = C->leash[k]; if (l > L * L) X[k] = H + d * (L / SQRT(l)); }
+    for (i a = 0; a < TAUT; a++) threads(C, X, ga, gb, !(a & 1));
+    for (i m = 0; m < lain; m++){ const i j = lay[m], k = who[j], b = on[j]; const v4 N = m0[b] + md[b] * t; const f n1 = 1 / SQRT(dot(N, N) + 1e-20f), deep = th[j] + C->qr[b] - dot(X[k] - Q[b], N) * n1; if (deep > 0 && deep < .02f) X[k] += N * (deep * n1); }
     if (C->ground[0] > 0) for (i k = 0; k < n; k++){ const f up = C->ground[1] - X[k][2]; if (up <= 0 || W[k] == 0) continue; const f fell = P[k][2] - X[k][2], old = up > fell ? (fell > 0 ? up - fell : up) : 0; X[k][2] += up; P[k][2] += old; }
     if (C->legs && (subs - 1 - s) % each == 0){ S.again = 1 - 1 / ((t - seen) * subs); legs(C, &S, seen, t, C->kick[4] * (t - seen) * dt); seen = t; }
     for (i k = 0; k < n; k++) V[k] = (X[k] - P[k]) * ih;
   }
   for (i j = 0; j < touch; j++) C->near[slot[j]] = on[j];
-  /* the threads rub in the weave: a little of each point's speed goes to its neighbours' (only once a frame) */
-  if (C->relax > 0) for (i k = 0; k < n; k++){ const i a = C->va[k], b = C->va[k + 1]; if (b == a || C->w[k] == 0) continue; v4 m = { 0, 0, 0, 0 }; for (i j = a; j < b; j++) m += V[C->vn[j]]; V[k] += (m / (f)(b - a) - V[k]) * C->relax; }
+  /* the threads rub in the weave (only once a frame, as much in a short one as in a long one) */
+  const f rub = 1 - 1 / (1 + RUB * dt); if (C->relax > 0) for (i go = 0; go < RUBS; go++) for (i k = 0; k < n; k++){ const i a = C->va[k], b = C->va[k + 1]; if (b == a || C->w[k] == 0) continue; v4 m = { 0, 0, 0, 0 }; for (i j = a; j < b; j++) m += V[C->vn[j]]; V[k] += (m / (f)(b - a) - V[k]) * rub; }
   for (i k = 0; k < n; k++){ put(C->x + k * 3, X[k]); put(C->p + k * 3, P[k]); put(C->v + k * 3, V[k]); put(C->m + k * 3, M[k]); }
 }

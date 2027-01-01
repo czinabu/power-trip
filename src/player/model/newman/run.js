@@ -9,13 +9,19 @@ const START = ['Cx', 'Cnear', 'Cc'];      // what the clothes are put on again f
 const LOW = 1 << 18, up = x => x + 15 & ~15;
 const PACE = 0.015, LONG = 45;      // brought from one pose into another before he is seen, he goes so far a moment (metres), in so many moments at most. (Twice as fast, and one time in six a corner of his skirt stayed folded up, or a strip twisted, until he next ran)
 const QUICK = 0.06, SHORT = 14, PLAY = 14;      // with the clothes on him already, as they hang: so far, and so many. If no joint of his went faster than the last number (metres a second), he is only on his way, and a moment like any other will do
+// How heavy his clothes look: what the files say of these is a spring with next to no brake, and a robe swung to and fro for two seconds after every stop. damp: how quickly (a second) cloth loses what speed it has against him;
+// back: how hard a robe is drawn to how it is worn; flow: how far the air he runs into carries it off (live.c has both). Hers are the same.
+// (A hood worn by itself is packed held far harder than a robe, 300 against 60, and keeps that)
+export const CALM = { suit: { C: { damp: 6 } }, robe: { C: { damp: 13 }, L: { back: [90, 0.4], flow: [0.004, 0.2, 1.15, 0.15] } }, hood: { C: { damp: 14 } } };
+const calm = ({ C, L }) => { const m = CALM[!L.back ? 'suit' : L.back[0] < 100 ? 'robe' : 'hood']; return { C: { ...C, ...m.C }, L: { ...L, ...m.L } }; };
 
 /* kits: his clothes and what is worn over them, if anything (clothes.js): { at, blank, nums, fields, steps, thick }; program: their code, compiled */
 export async function wear(kits, program){
   const need = kits.reduce((s, k) => s + Object.values(k.at).reduce((s, a) => s + a.length * 4 + 16, 0) + Object.values(k.blank).reduce((s, n) => s + n * 4 + 16, 0) + 4096, LOW);
   const memory = new WebAssembly.Memory({ initial: Math.ceil(need / 65536) + 1 }), wasm = (await WebAssembly.instantiate(program, { env: { memory } })).exports;
   const F = new Float32Array(memory.buffer), I = new Int32Array(memory.buffer); let top = up(Math.max(LOW, wasm.__heap_base.value));
-  const put = ({ at: arrays, blank, nums, fields, thick }) => {
+  const put = ({ at: arrays, blank, nums: packed, fields, thick }) => {
+    const nums = calm(packed);
     const at = {}, long = {}, field = {}, rec = {};
     for (const [name, a] of Object.entries(arrays)){ at[name] = top; long[name] = a.length; (a instanceof Float32Array ? F : I).set(a, top >> 2); top = up(top + a.length * 4); }
     for (const [name, k] of Object.entries(blank)){ at[name] = top; long[name] = k; top = up(top + k * 4); }

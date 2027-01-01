@@ -11,7 +11,7 @@
 import { runPlays } from '../six-page.mjs';
 
 runPlays('THE OPEN DOOR, AS SIX', ['road', 'hold', 'charge', 'fire', 'past', 'jedi'], () => {
-  const { G, player, shared } = GAME, { step, until, need, note, put, hit, live } = T, { f, W, H, heard, at, i, seen, well, sceneOn, resume, lastPage, ends } = K, N = () => GAME.doorSix.state(), F = () => GAME.front.state(), OD = GAME.openDoor;
+  const { G, player, shared } = GAME, { step, until, need, note, put, hit, live } = T, { f, W, H, heard, at, i, seen, well, sceneOn, resume, onward, ends } = K, N = () => GAME.doorSix.state(), F = () => GAME.front.state(), OD = GAME.openDoor;
   const from = (n) => { T.start('open-door-six', n); at(n); }, skip = () => { const w = i(); at(w); step(40, well); GAME.skipObjective(); need(until(() => i() !== w || GAME.shared.levelPhase !== 'mission', 400), w + ' can\'t be skipped'); };
   const names = () => GAME.squad.allies.map(a => a.def.name);
   // whoever holds a line: to the stretch that is hit, and cuts down who has taken one
@@ -43,7 +43,7 @@ runPlays('THE OPEN DOOR, AS SIX', ['road', 'hold', 'charge', 'fire', 'past', 'je
       while (i() < 5) skip(); at(5); need(DARK.every(k => G.unlocked[k]), 'gone before the fire'); need(N().fire, 'no fire');
       need(until(() => sceneOn('doorfire'), 900, () => { well(); put(0, 31.6, 0); }), 'nobody at the fire'); seen('doorfire', H().P.beats);
       const has = (l, on) => l.every(k => !!G.unlocked[k] === on); need(has(LIGHT, true) && has(DARK, false), 'the trade: ' + JSON.stringify(G.unlocked)); need(player.up.graspMulti && !player.up.choke && player.up.judgeUp && !player.up.lightningUp, 'the upgrades'); need(G.story.side === 'light', 'not kept');
-      lastPage(); const run = GAME.six.saved(); need(run.story.side === 'light', 'not in the save');
+      onward(13, 'jedha-six'); const run = GAME.six.saved(); need(run.story.side === 'light', 'not in the save');
     },
     past(){
       resume('open-door-six', 12, { wall: 'away' }); at(0); Object.assign(G.unlocked, { throw: true, dread: false, drain: true }); while (i() < 5) skip(); at(5); GAME.skipObjective(); step(30, well); need(G.story.side === 'light' && G.unlocked.mend && !G.unlocked.barrier && G.unlocked.throw, 'the trade, passed by: ' + JSON.stringify(G.unlocked));

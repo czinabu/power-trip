@@ -165,8 +165,9 @@ const FLYING = { title: 'FLYING YOUR SHIP', rows: [
   ['RMB', 'Drift', 'She slides on while you turn; let go and she is pushed onto the new heading', 1],
   ['A / D / SPACE / C', 'Slide', 'Side thrusters: left, right, up and down', 1], ['Q / E', 'Roll', '', 1],
   ['M', 'Galaxy map', 'Set a course, then bring the crosshair onto it'], ['F', 'Punch it', 'Lined up with the course: jump to lightspeed · close to a world: land'], ['G', 'Leave the helm'],
+  ['LMB', 'Fire', 'In a dogfight (DOGFIGHT at the helm): put the crosshair on the ring ahead of the enemy'], ['R', 'Pick a target', 'In a dogfight', 1],
 ] };
-const FLYING_PAD = [['RS', 'Steer'], ['LS', 'Throttle, and slide left and right'], ['RT', 'Boost'], ['X', 'Brake'], ['LT', 'Drift', '', 1], ['UP / DOWN', 'Slide up and down', '', 1], ['LB / RB', 'Roll', '', 1], ['Y', 'Galaxy map'], ['A', 'Punch it, or land'], ['B', 'Leave the helm']];
+const FLYING_PAD = [['RS', 'Steer'], ['LS', 'Throttle, and slide left and right'], ['RT', 'Boost'], ['X', 'Brake'], ['LT', 'Drift', '', 1], ['UP / DOWN', 'Slide up and down', '', 1], ['LB / RB', 'Roll', '', 1], ['Y', 'Galaxy map'], ['A', 'Punch it, or land'], ['B', 'Leave the helm'], ['RT', 'Fire', 'In a dogfight, where A is the boost'], ['Y', 'Pick a target', 'In a dogfight', 1]];
 const TIPS = {
   jedi: [
     '<b>Pause</b> with TAB (or ESC); TAB or ENTER resumes. TAB keeps you in fullscreen, where ESC may drop you out.',

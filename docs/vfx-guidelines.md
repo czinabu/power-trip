@@ -32,6 +32,13 @@ smoke have no outline. The kit lives in `src/fx/ink.js`.
   target, no twinkles. A cloud is never a ring of equal puffs, dust in front of the hero is thinned so he isn't lost in it, and
   what belongs to a blow that stops the game starts a moment old (`age`), or the freeze holds an empty frame. Film it:
   `SHOTS=13,72,114 MAP=graveyard AT=62,46 KEEP=1 tools/shots/leap-film.mjs <out> run,drop,guard,dive`.
+- **A dash is seen in what he leaves behind.** Steps, dashes, flips, second jumps, wall kicks, slides and landings of every hero
+  are drawn by `src/fx/dash-fx.js` (amounts in `src/data/dash-look.js`): dust off the boot that does the work at the moment it
+  does it, thrown the other way, a wake dragged along behind him, wind past him, and stones and bent air only for the Force.
+  A step in a fight is two boots on a floor and no more. A bare floor (metal, polished stone: `floorSoil().k` below 0.4) gives
+  about half as much, snow a clean white. The picture runs past him for the few frames of a Force dash (`smearPast`), as much
+  as the CAMERA style allows, and never with reduced motion. In co-op your browser tells your partner's what your boots did
+  (`SAID`), and theirs draws it again (`src/net/partner-moves.js`), so a new kind of moment needs a line in both.
 - **Contact stays small.** A lightsaber through a body (`saberCut`) is one line of light along the blade's own way, white-hot in
   its colour, burning away to molten orange with the melt thrown along it. The line
   always lies along the swing: pass `cut` when the blow knows it, or `swingWay` (`src/fx/trail.js`) reads it off the blade. Blades meeting (`clashFlash`) are a white point in a
@@ -69,6 +76,7 @@ Air and dust (`src/fx/billows.js`, `src/fx/airflow.js`), each kind one draw call
 | `lightDust(at, { color, k, r, life })` | A light inside the cloud for a moment |
 | `airRound(at, dir, opts)` / `airLine(a, b, c, d, opts)` | Wind that splits round a body and closes behind it; one streak along a curve |
 | `trailHands(k, color)` | Trails off the hero's palms, for as long as it is called each frame |
+| `scuff(at, dx, dz, S)` / `dragFx(K, dt, at, vx, vz, S)` (`src/fx/dash-fx.js`) | Dust thrown one way off one spot; something slid along the floor, a puff for every so many metres |
 | `pressAir(at, { r, life, push })` | The picture bent by a front of pressed air. Follows the CAMERA style's `leap`, and off for reduced motion |
 
 `spawnHitSpark`, `spawnParryFlash`, `spawnGroundShock` and `spawnPushWave` in `src/fx/vfx.js` keep their old

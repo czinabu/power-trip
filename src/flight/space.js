@@ -90,10 +90,20 @@ export function thinAir(k, low, high){ airDome.visible = k > 0.002; airU.k.value
 
 /* ---------- the ship ---------- */
 let ship = null;
+/* points spread over the ship's skin, one a metre or so, in the hull's frame: where she is on the screen, so that nothing you read lies over her (flight/flight.js) */
+function skinOf(hull, body){
+  const out = [], seen = new Set(), v = [V(), V(), V()], p = V(), m4 = new THREE.Matrix4(); hull.updateWorldMatrix(true, true); const inv = hull.matrixWorld.clone().invert();
+  body.traverse(m => {
+    if (!m.isMesh || !m.visible || m.material.transparent) return; const P = m.geometry.attributes.position, ix = m.geometry.index, n = ix ? ix.count : P.count; m4.multiplyMatrices(inv, m.matrixWorld);
+    for (let i = 0; i < n; i += 3){ v.forEach((q, k) => q.fromBufferAttribute(P, ix ? ix.getX(i + k) : i + k).applyMatrix4(m4)); const s = Math.min(24, Math.ceil(Math.max(v[0].distanceTo(v[1]), v[1].distanceTo(v[2]), v[0].distanceTo(v[2])) / 0.9));
+      for (let a = 0; a <= s; a++) for (let b = 0; a + b <= s; b++){ p.copy(v[0]).multiplyScalar((s - a - b) / s).addScaledVector(v[1], a / s).addScaledVector(v[2], b / s); const k = Math.round(p.x) + ',' + Math.round(p.y) + ',' + Math.round(p.z); if (!seen.has(k)){ seen.add(k); out.push(p.clone()); } } }
+  });
+  return out;
+}
 export function buildShip(){
   if (ship) ship.drop();
   const f = flyingShip(), hold = new THREE.Group(), hull = new THREE.Group(); f.g.rotation.y = Math.PI; hull.add(f.g); hold.add(hull); space.add(hold);   // (built nose along +z; she flies along -z)
-  return (ship = { hold, hull, body: f.g, mid: f.mid, stand: f.stand, step: f.step, drop(){ hold.removeFromParent(); f.drop(); ship = null; } });
+  return (ship = { hold, hull, skin: skinOf(hull, f.g), body: f.g, mid: f.mid, stand: f.stand, step: f.step, drop(){ hold.removeFromParent(); f.drop(); ship = null; } });
 }
 
 /* ---------- the place itself ---------- */
@@ -132,7 +142,7 @@ export function buildPlace(id, heading, under = 0){
   const solid = (p, rad) => { const s = { p, r: rad }; P.solids.push(s); return s; };
   const N = F.near || {};
   // freighters on their lanes, and a pair of fighters round the destroyer: each goes round a long loop
-  const loop = (kind, mid, ra, rb, speed, o, big = 1) => { const g = craftMesh(kind, o || {}, true); g.traverse(m => { m.castShadow = false; }); g.scale.setScalar(big); P.group.add(g); P.movers.push({ g, mid, ra, rb, w: speed / Math.max(ra, rb), a: R() * 6.28, tilt: (R() - 0.5) * 0.2, s: solid(g.position, 20 * big) }); };
+  const loop = (kind, mid, ra, rb, speed, o, big = 1) => { const g = craftMesh(kind, o || {}, true); g.traverse(m => { m.castShadow = false; }); g.scale.setScalar(big); P.group.add(g); P.movers.push({ kind, g, mid, ra, rb, w: speed / Math.max(ra, rb), a: R() * 6.28, tilt: (R() - 0.5) * 0.2, s: solid(g.position, 20 * big) }); };
   for (let i = 0; i < (N.traffic || 0); i++) loop(i % 2 ? 'lighter' : 'freighter', at(1900 + R() * 900, -80 + R() * 260, 500 + R() * 700), 900 + R() * 900, 500 + R() * 500, 45 + R() * 30, null, 1.2);
   for (let i = 0; i < (N.empire || 0); i++){
     const g = capital('destroyer'), p = at(2700 + i * 900, 260 + i * 330, -1250 + i * 2600); g.scale.setScalar(4.4); g.position.copy(p); g.rotation.y = Math.atan2(f.x, f.z) + 2.0 + i * 0.9; P.group.add(g);
@@ -173,9 +183,10 @@ export function stepPlace(dt, px){
 }
 export const hidePlace = (off) => { if (place){ place.group.visible = place.sky.visible = place.sunS.visible = !off; } stars.visible = !off; space.userData.dust.visible = !off; };
 /* metres of clear space from p along d (a unit vector), as far as `look`; pad: how wide she is */
-export function clearAhead(p, d, look, pad){
+/* ...with `round`: also the way past whatever that is, straight across d (left alone when nothing is in the way) */
+export function clearAhead(p, d, look, pad, round = null){
   let best = look; const P = place; if (!P) return best;
-  const hit = (c, r) => { _a.copy(c).sub(p); const b = _a.dot(d), q = _a.lengthSq() - b * b, R = r + pad; if (b <= 0 || q > R * R) return; best = Math.min(best, Math.max(0, b - Math.sqrt(R * R - q))); };
+  const hit = (c, r) => { _a.copy(c).sub(p); const b = _a.dot(d), q = _a.lengthSq() - b * b, R = r + pad; if (b <= 0 || q > R * R) return; const at = Math.max(0, b - Math.sqrt(R * R - q)); if (at < best){ best = at; if (round) round.copy(d).multiplyScalar(b).sub(_a); } };
   for (const s of P.solids) hit(s.p, s.r);
   if (P.world) hit(P.centre, P.radius + SPACE.floor);
   return best;

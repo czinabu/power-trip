@@ -18,6 +18,7 @@ import { softReach, floorAt } from './gait.js';
 import { restLocal } from './footing.js';
 import { cutSteps, postYaw } from './cut-feet.js';
 import { cutStride, turnUnder } from './cut-stride.js';
+import { DASH_FEET } from '../../data/dash-feet.js';
 import { CUT_FEET as C, driveSpan, leaps, leapSpan } from '../../data/cut-feet.js';
 
 const S = 1.18, BALL = 0.13, L = (DIM.thigh + DIM.shin) * 0.975;   // the model's scale; the ankle to the ball of the foot and what a leg reaches short of locking (rig units)
@@ -47,6 +48,7 @@ export function jediFeet(dt, R, vis, still, splay, shape, run){
   if (F && !F.jedi) F = null;   // (another hero stood here a moment ago, on feet that keep other things: anim/footing.js)
   if (F && F.feet.some(f => Math.hypot(f.at.x - g.x, f.at.z - g.z) > 2.2)) F = null;   // (set down somewhere else altogether: his feet are where he is)
   if (!F) F = player._footing = { jedi: true, feet: pickUp(R, m), last: 0, sink: 0, idle: 9, spun: 0 };
+  F.dash = null; if (F.slide) slideOn(F);
   // (cutting on the run: anim/cut-stride.js. Out of it with a foot in the air, that one comes down in the stance)
   if (run){ turned(F, vis); F.idle = F.spun = 0; cutStride(F, R, dt, vis, run); F.sinkOn = F.sink; R.hips.position.y -= F.sinkOn; return solve(R, vis, F); }
   if (F.run){ F.run = null; for (const f of F.feet) if (f.air){ f.air = false; lift(f, { dur: 0.14, lift: 0.02 }); } }
@@ -88,7 +90,7 @@ export function jediFeet(dt, R, vis, still, splay, shape, run){
     const s = f.step;
     if (!s){ f.q += (Math.max(f.ball || 0, f.need || 0) - f.q) * Math.min(1, dt * 34); floorAt(f.at.x, f.at.z, i); return; }
     if (!s.to && !s.clock && s.goal && s.goal.distanceToSquared(want[i]) > 0.0144){   // (its place has jumped, he has started off another way: it goes on to the new one from where it is)
-      s.from.copy(f.at); s.yaw0 = f.yaw; s.q0 = f.q; s.lift *= 0.5;
+      s.from.copy(f.at); s.yaw0 = f.yaw; s.q0 = f.q; s.lift *= 0.5; if (s.goes) s.v = (s.v || new THREE.Vector3()).copy(s.goes);
       s.dur = Math.max(0.12, s.dur - s.t); s.t = 0; s.u = 0;
     }
     (s.goal || (s.goal = new THREE.Vector3())).copy(want[i]);
@@ -106,6 +108,12 @@ export function jediFeet(dt, R, vis, still, splay, shape, run){
     } else if (!s.to) f.yaw = s.yaw0 + wrap(yaws[i] - s.yaw0) * ease(u * 1.25);
     const was = _was.copy(f.at); f.at.lerpVectors(s.from, to, e);
     f.at.y = Math.max(s.from.y + (to.y - s.from.y) * e, Math.min(s.from.y, to.y)) + Math.sin(Math.PI * Math.pow(u, 0.85)) * s.lift * (1 - 0.85 * s.still);
+    // (one that was swinging already goes on at the speed it had, and slows down into its place: `v`, no faster than stops there)
+    if (s.v && !s.clock){
+      const h = s.dur * u * (1 - u) * (1 - u) * Math.min(1, (3 * s.from.distanceTo(to) + 1) / Math.max(0.01, s.v.length() * s.dur));
+      f.at.x += s.v.x * h; f.at.z += s.v.z * h; f.at.y = Math.max(f.at.y + s.v.y * h, Math.min(s.from.y, to.y));
+    }
+    if (dt > 0) (s.goes || (s.goes = new THREE.Vector3())).subVectors(f.at, was).divideScalar(dt);
     // off the floor heel first, and down again on the heel (going backwards, or up behind him after a lunge, on the ball)
     const dx = to.x - s.from.x, dz = to.z - s.from.z, on = dx * Math.sin(f.yaw) + dz * Math.cos(f.yaw), rear = (to.x - g.x) * Math.sin(face) + (to.z - g.z) * Math.cos(face) < 0;
     const toes = rear && on > 0 ? -Math.max(0.12, f.need || 0) : clamp(on / 0.6, -1, 1) * C.toes;
@@ -131,25 +139,67 @@ const round = (x, z, a) => [x * Math.cos(a) + z * Math.sin(a), z * Math.cos(a) -
 /* THE FEET TAKEN OVER from a stride or a landing, where they were last SEEN: on its ball, one stays there with its heel up;
    in the air, one finishes its step; both in the air, the lower one is put straight down */
 // (every figure's own: a Jedi the game plays beside you stands on this same code, player/stand-in.js)
-const seen = () => player._feetSeen || (player._feetSeen = { t: -1, feet: [0, 1].map(() => ({ at: new THREE.Vector3(), yaw: 0, q: 0 })) });
+const seen = () => player._feetSeen || (player._feetSeen = { t: -1, feet: [0, 1].map(() => ({ at: new THREE.Vector3(), v: new THREE.Vector3(), goes: false, yaw: 0, q: 0 })) });
 export function noteFeet(R){
-  const N = seen(); N.t = G.gt;
+  const N = seen(), dt = G.gt - N.t; N.t = G.gt;
   [R.legL, R.legR].forEach((leg, i) => {
     leg.ank.updateWorldMatrix(true, false); const o = N.feet[i], e = leg.ank.matrixWorld;
-    o.at.setFromMatrixPosition(e); _v.setFromMatrixColumn(e, 2).normalize(); o.yaw = Math.atan2(_v.x, _v.z); o.q = -Math.asin(clamp(_v.y, -1, 1));
+    if (dt > 1e-4){ _v.setFromMatrixPosition(e); o.goes = dt < 0.06 && o.v.subVectors(_v, o.at).divideScalar(dt).lengthSq() < 1600; }   // (and how fast it was going)
+    o.at.setFromMatrixPosition(e); footLies(e, o);
   });
 }
+/* the way a boot points along the floor and how far its toes are down, read off its matrix: also past the upright, the sole up
+   behind him in a run, where the toes themselves point back */
+export function footLies(m, out){
+  const e = m.elements, up = 1 / Math.hypot(e[4], e[5], e[6]), on = 1 / Math.hypot(e[8], e[9], e[10]), c = e[5] * up, s = -e[9] * on;
+  out.yaw = Math.atan2(e[8] * on * c + e[4] * up * s, e[10] * on * c + e[6] * up * s); out.q = Math.atan2(s, c);
+  return out;
+}
+const SWINGS = 6;   // m/s
 function pickUp(R){
   const N = seen(); if (Math.abs(G.gt - N.t) > 0.06 || N.feet.some(o => Math.hypot(o.at.x - player.group.position.x, o.at.z - player.group.position.z) > 2.2)) noteFeet(R);
   const feet = N.feet.map((o, i) => {
     const q = clamp(o.q, -0.6, 0.9), f = { at: o.at.clone(), yaw: o.yaw, q, step: null }, up = q > 0 ? BALL * S * Math.sin(q) : 0, floor = floorAt(o.at.x, o.at.z, i);
-    if (o.at.y - up > floor + 0.05 * S) lift(f, { dur: player._weight && player._weight.bw > 0.4 ? STRIDE_FEEL.brake.step : FOOTING.stepTime });
+    if (o.at.y - up > floor + (o.goes && Math.hypot(o.v.x, o.v.z) > SWINGS ? 0.01 : 0.05) * S){   // (from just how it hangs, the heel kicked up or not; one that swings has not come down yet, however low it is)
+      f.q = clamp(o.q, -0.6, 2.2); ankle(f, f.q, _v).sub(f.at); f.at.sub(_v);
+      const B = STRIDE_FEEL.brake, far = Math.hypot(o.at.x - player.group.position.x, o.at.z - player.group.position.z) + B.ahead;
+      lift(f, { dur: player._weight && player._weight.bw > 0.4 ? clamp(far / B.swing, B.step, 0.2) : FOOTING.stepTime, v: o.goes ? o.v.clone() : null });
+    }
     else { const k = q > 0 ? BALL * S * (1 - Math.cos(q)) : 0; f.at.set(o.at.x - Math.sin(f.yaw) * k, floor, o.at.z - Math.cos(f.yaw) * k); }
     return f;
   });
-  if (feet[0].step && feet[1].step){ const i = feet[0].at.y < feet[1].at.y ? 0 : 1; drop(feet[i], i); }
+  if (feet[0].step && feet[1].step){   // (the lower one; but far behind him it would drag him down after it)
+    const g = player.group.position, late = f => f.at.y + Math.max(0, Math.hypot(f.at.x - g.x, f.at.z - g.z) - 0.45), i = late(feet[0]) < late(feet[1]) ? 0 : 1, f = feet[i], o = N.feet[i];
+    drop(f, i);
+    if (o.goes){ const s = f.step; s.dur = Math.max(s.dur, 0.07); s.v = o.v.clone(); s.to.x += o.v.x * s.dur * 0.35; s.to.z += o.v.z * s.dur * 0.35; s.to.y = floorAt(s.to.x, s.to.z, i); }
+  }
   return feet;
 }
+/* ...taken over again by a stand that shared them with the stride until now: it goes on from where they were seen, not from where it had them itself */
+export function refoot(R){ const F = player._footing; if (F && F.jedi && !F.dash) F.feet = pickUp(R); }
+/* the feet as they stand or hang right now, for a move that takes them on (anim/dash-feet.js): `air` = not on the floor, `v` = how fast one is swinging, if that is known, and `aq` how it is held on the leg, out of another such move */
+export function takeFeet(R){
+  const F = player._footing;
+  if (F && F.jedi){ const D = player._dash, on = D && !D.over && D.F === F; return F.feet.map((f, i) => { const air = !!(f.step || f.air); return { at: f.at.clone(), yaw: f.yaw, q: f.q, step: null, air, v: on && air ? D.a[i].v.clone() : null, aq: on && air ? D.a[i].aq.clone() : null }; }); }
+  const N = seen(); if (Math.abs(G.gt - N.t) > 0.06) noteFeet(R);
+  return N.feet.map((o, i) => {
+    const f = { at: o.at.clone(), yaw: o.yaw, q: clamp(o.q, -0.6, 2.2), step: null, air: false, v: o.goes ? o.v.clone() : null };
+    ankle(f, f.q, _v).sub(f.at); f.at.sub(_v);
+    const floor = floorAt(f.at.x, f.at.z, i); if (f.at.y > floor + 0.06 * S) f.air = true; else f.at.y = floor;
+    return f;
+  });
+}
+/* COMING TO REST OUT OF A DASH OR A STEP (anim/dash-feet.js): the boots still skidding go on with him and bite as he slows, and no
+   stride starts under him for the speed that is left. Over as soon as he runs, cuts or stands */
+function slideOn(F){
+  const s = F.slide, g = player.group.position, dx = g.x - s.x, dz = g.z - s.z, sp = Math.hypot(player.vel.x + player.moveVel.x, player.vel.z + player.moveVel.z);
+  s.on.forEach((on, i) => { if (on && !F.feet[i].step){ F.feet[i].at.x += dx; F.feet[i].at.z += dz; } });
+  s.x = g.x; s.z = g.z; F.idle = 0;
+  if (sp < DASH_FEET.skid.grip) s.on = [false, false];
+  if (player.atkT > 0 || sp < 0.8 || player._steered && Math.hypot(player.moveVel.x, player.moveVel.z) > DASH_FEET.go){ F.slide = null; F.rest = !(player.atkT > 0) && !player._steered; }
+}
+// (`rest`: the last of his speed, with his feet free to step again)
+export const restingOut = () => { const F = player._footing; if (F && F.rest && (player._steered || Math.hypot(player.vel.x + player.moveVel.x, player.vel.z + player.moveVel.z) < 0.1)) F.rest = false; return !!(F && (F.slide || F.rest) && player.grounded && !player.flip); };
 /* a foot in the air put straight down, where it is */
 export function drop(f, i){
   if (!f.step) return;
@@ -169,7 +219,7 @@ function stand(F, want, yaws, brace){
 }
 
 /* The ankle's place in the world for a foot whose ball is planted: the heel rolled up by q brings it up and forward over the toes */
-function ankle(f, q, out){
+export function ankle(f, q, out){
   const k = q > 0 ? BALL * S * (1 - Math.cos(q)) : 0;
   return out.set(f.at.x + Math.sin(f.yaw) * k, f.at.y + (q > 0 ? BALL * S * Math.sin(q) : 0), f.at.z + Math.cos(f.yaw) * k);
 }
@@ -177,17 +227,29 @@ function ankle(f, q, out){
 /* thigh and shin from the hip joint to `v` (hip space, rig units), the knee pointing as near as it can to `way` (a turn about
    up from straight ahead). Fills the hip's turn, returns the knee's bend */
 const _a1 = new THREE.Vector3(), _a2 = new THREE.Vector3(), _a3 = new THREE.Vector3(), _b1 = new THREE.Matrix4(), _b2 = new THREE.Matrix4();
-function legTo(v, way, hip){
+export function legTo(v, way, hip, foot){
   const a = DIM.thigh, b = DIM.shin, D = softReach(clamp(v.length(), 0.2, 9), a + b), bend = Math.PI - Math.acos(clamp((a * a + b * b - D * D) / (2 * a * b), -1, 1));
   // the leg bent so, hanging: its line from hip to ankle and the knee's axis, and the same two where they have to be
   _a1.set(0, -a - b * Math.cos(bend), -b * Math.sin(bend)).normalize(); _a3.copy(X); _b1.makeBasis(_a1, _a2.crossVectors(_a3, _a1), _a3).transpose();
-  _a1.copy(v).normalize(); _a3.set(Math.sin(way), 0.12, Math.cos(way)).cross(_a1).normalize();
+  _a1.copy(v).normalize();
+  if (foot) kneeBy(_a1, foot, _a3); else _a3.set(Math.sin(way), 0.12, Math.cos(way)).cross(_a1);
+  _a3.normalize();
   hip.setFromRotationMatrix(_b2.makeBasis(_a1, _a2.crossVectors(_a3, _a1), _a3).multiply(_b1));
   return bend;
 }
+/* In a step, a dash or a flip a leg may point anywhere: straight behind him, up by his hips. "Out over the toes" has no answer there and
+   the knee would jump from one side to the other. So its axis is his hips' own side axis laid square to the leg (`l`, its line), turned
+   about the leg by a share of what the foot is turned against it */
+const DOWN = new THREE.Vector3(0, -1, 0), _k1 = new THREE.Vector3(), _k2 = new THREE.Vector3(), _kq = new THREE.Quaternion();
+function kneeBy(l, foot, out){
+  out.copy(X).addScaledVector(l, -l.x).addScaledVector(_k1.copy(X).applyQuaternion(_kq.setFromUnitVectors(DOWN, l)), 0.25).normalize();   // (the second part is for a leg straight out to the side, where the first has nothing left)
+  _k1.copy(X).applyQuaternion(foot); _k1.addScaledVector(l, -_k1.dot(l)); const n = _k1.length(); if (n < 0.05) return out;
+  const t = Math.atan2(_k2.crossVectors(out, _k1).dot(l), out.dot(_k1)), far = Math.abs(t), k = Math.min(1, n * 3) * (far > 2 ? (Math.PI - far) / (Math.PI - 2) : 1);   // (a foot turned right round has no side to turn to)
+  return out.applyAxisAngle(l, clamp(t * KNEE, -KNEE_MOST, KNEE_MOST) * k);
+}
 /* both legs from the hips to the feet, as the body stands right now */
 const _res = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]];
-function solve(R, vis, F){
+export function solve(R, vis, F){
   R.hips.updateWorldMatrix(true, false);
   _inv.copy(R.hips.matrixWorld).invert(); R.hips.matrixWorld.decompose(_d, _hq, _s); _hq.invert();
   return F.feet.map((f, i) => {
@@ -198,7 +260,7 @@ function solve(R, vis, F){
     if (vis.scale.x < 0){ _q.y = -_q.y; _q.z = -_q.z; }   // (the rig is drawn mirrored)
     // the leg from hip to ankle, its knee bent out over the toes
     _v.set(0, 0, 1).applyQuaternion(_q);
-    o[1] = legTo(_p.set(_p.x - DIM.hipX * side, _p.y + 0.06, _p.z), clamp(Math.atan2(_v.x, _v.z) * KNEE, -KNEE_MOST, KNEE_MOST), _q2);
+    o[1] = legTo(_p.set(_p.x - DIM.hipX * side, _p.y + 0.06, _p.z), clamp(Math.atan2(_v.x, _v.z) * KNEE, -KNEE_MOST, KNEE_MOST), _q2, F.dash && _q);
     _e.setFromQuaternion(_q2); o[0] = _e.x; o[6] = _e.y; o[2] = _e.z;
     _q2.multiply(_q3.setFromAxisAngle(X, o[1])).invert().multiply(_q);
     _e.setFromQuaternion(_q2); o[3] = _e.x; o[4] = _e.y; o[5] = _e.z;
@@ -287,7 +349,7 @@ export function plantFeet(dt, R, vis){
   if (room < need || F.sink < 0){
     const to = Math.max(must, Math.min(need, room));
     F.sink += (to - F.sink) * (1 - Math.exp(-(cut ? LOW.rate : C.rise) * dt)); if (F.sink < must) F.sink = must;
-  } else F.sink = need > F.sink ? need : F.sink + (need - F.sink) * (1 - Math.exp(-C.rise * dt));
+  } else F.sink = need > F.sink ? cut ? need : Math.min(need, F.sink + DASH_FEET.down / S * dt) : F.sink + (need - F.sink) * (1 - Math.exp(-C.rise * dt));
   R.hips.position.y -= F.sink - on; F.sinkOn = F.sink;
   if (cut && !F.run) pullIn(R, F);
   replant(R, vis);
@@ -299,6 +361,7 @@ function turned(F, vis){
 /* the legs under the hips as they stand, the feet where they are: also once anything has eased the body over, as he is `shown` (anim/inertia.js) */
 export function replant(R, vis, shown = G.cutscene || G.mode !== 'play'){
   const F = player._footing, cut = F.cut && player.atkT > 0 && player.swing === F.cut;
+  if (F.dash){ F.dash(R, vis); F.mark = markOf(R); return; }   // (a step's or a dash's own: anim/dash-feet.js)
   if (shown && cut){   // (what the cut has turned him by this frame: the foot carried round with him and the one he turns on go the same way with it)
     F.spun += turned(F, vis);
     F.feet.forEach((f, i) => {

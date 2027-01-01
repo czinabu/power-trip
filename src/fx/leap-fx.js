@@ -26,10 +26,11 @@ const _c = new THREE.Color(), _d = new THREE.Color(), _p = V3(), _v = V3(), _a =
 // the air's colour, leaning to his blade's (a Sith's is red)
 let airOf = null, airHex = LOOK.air;
 const AIR = { r: 1, g: 1, b: 1, k: 1 };   // (the same as something to make a billow of: mist, not dust)
-function air(blade){
+export function air(blade){
   if (blade !== airOf){ airOf = blade; airHex = _c.setHex(LOOK.air).lerp(_d.setHex(blade), LOOK.lean).getHex(); AIR.r = _c.r * 1.25; AIR.g = _c.g * 1.25; AIR.b = _c.b * 1.25; }
   return airHex;
 }
+export const airSoil = () => AIR;
 
 // dust dragged up off the floor after him, strung out from where he stood to his heels: `up` how fast it rises (m/s), v: how he goes
 function plume(at, o, big, v, floor, keep = 0.85){
@@ -70,8 +71,8 @@ export function launchFx(ground, at, blade, lv = 1, v = null){
 }
 
 let acc = 0, dust = 0;
-// so many streaks a second past him, going the way `v` does
-function rush(dt, pp, v, c, rate, o){
+// so many streaks a second past him, going the way `v` does (a dash's too: fx/dash-fx.js)
+export function rush(dt, pp, v, c, rate, o){
   const sp = v.length(); if (sp < 1) return;
   _e.copy(v).multiplyScalar(1 / sp); _f.copy(v).multiplyScalar(o.keep ?? 0.55); _p.set(pp.x, pp.y + 1, pp.z);
   for (acc += dt * rate; acc >= 1; acc--) airRound(_p, _e, { n: 1, wide: [0.75, 1.7], back: 3, lead: 1.5, life: 0.26, w: 0.02, len: 0.6, op: 0.45, color: c, vel: _f, ...o });

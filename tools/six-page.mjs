@@ -33,7 +33,7 @@ const kit = () => {
   const work = (what, ok, max = 900, each) => { let n = 0; need(until(ok, max, () => { hear(); if (each) each(); if (W().at) f(++n % 170 < 160); else f(false); }), what); f(false); step(3); };
   const well = () => { player.hp = 100; player.stam = 100; hear(); };
   const ends = () => need(until(() => M().won || M().over || G.mode !== 'play' || !M().def, 60 * 40), 'it never ends');
-  window.K = { H, W, f, heard, hear, card, go, i, sceneOn, at, road, onward, resume, lastPage, said, seen, work, well, ends };
+  window.K = { H, W, tidy, f, heard, hear, card, go, i, sceneOn, at, road, onward, resume, lastPage, said, seen, work, well, ends };
 };
 export async function sixPage(browser, errors){ const page = await steppedPage(browser, 'jedi', errors); await page.evaluate(kit); return page; }
 

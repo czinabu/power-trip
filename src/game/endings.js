@@ -31,6 +31,7 @@ import { dropLive } from '../world/camblock.js';
 import { makeEvacuee } from '../world/arenas/refuge.js';
 import { smallHelm } from '../world/small-helm.js';
 import { animateCivilian } from '../enemies/civilian.js';
+import { stepHeel } from './heel.js';
 import { makeBeacon, pulseMarker, setObjectiveHud, heroIn, nearHero } from './objectives.js';
 import { partyWave } from './flow.js';
 import { newPace, paceTick } from './pacing.js';
@@ -269,10 +270,11 @@ function carryPrize(dt){
     m.position.set(0.72, 1.2, -4.75); E.ship.group.updateMatrixWorld(); E.ship.group.localToWorld(m.position); m.rotation.y = facing(E.P) > 0 ? 0 : Math.PI;
     animateCivilian(m, Q.st, dt, false, 0); return;
   }
-  if (E.kid && child){ if (!Q.in){ kidWalks(m, dt); animateCivilian(m, Q.st, dt, false, 0); } return; }
+  if (E.kid && child){ m.userData.ghost = false; if (!Q.in){ kidWalks(m, dt); animateCivilian(m, Q.st, dt, false, 0); } return; }
   const h = E.by ? nearHero(E.by[0], E.by[1]) : players[0], c = h.pos, dx = c.x - Q.look[0], dz = c.z - Q.look[1];
   if (Math.hypot(dx, dz) > 0.25){ Q.yaw = turn(Q.yaw, Math.atan2(dx, dz), 0.6); Q.look = [c.x, c.z]; }
-  if (child){   // at your heels, as fast as it takes
+  if (child && dt > 0 && stepHeel(Q.heel || (Q.heel = {}), m, h, dt)) animateCivilian(m, Q.st, dt, false, Q.heel.cower);   // (a fight: behind you, out of it)
+  else if (child){   // at your heels, as fast as it takes
     const tx = c.x - Math.sin(Q.yaw) * 1.25 - m.position.x, tz = c.z - Math.cos(Q.yaw) * 1.25 - m.position.z, d = Math.hypot(tx, tz), v = Math.min(d, clamp(d * 5, 0, 13) * dt);
     if (d > 0.12){ m.position.x += tx / d * v; m.position.z += tz / d * v; m.rotation.y = turn(m.rotation.y, Math.atan2(tx, tz), Math.min(1, dt * 12)); }
     m.position.y += (Math.max(0, c.y > 3.5 ? 0 : c.y) - m.position.y) * Math.min(1, dt * 9);

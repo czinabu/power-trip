@@ -43,6 +43,7 @@ import { net as link, on, send } from '../net/session.js';
 import { S } from '../audio/sfx.js';
 import { hush } from '../audio/engine.js';
 import { MUSIC } from '../audio/music.js';
+import { paper } from '../engine/paper.js';
 
 const VIOLET = 0xb46bff, PALE = 0xe8d8ff;
 const ss = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
@@ -362,14 +363,13 @@ export function gatePush(f){
    the gate's mouth (a turning spiral of light with the dark in the middle of it), what flies into it, and the chains */
 const art = { group: null };
 function spiral(){
-  const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n;
-  const x = cv.getContext('2d'); x.translate(n / 2, n / 2); x.lineCap = 'round';
+  const n = 256, x = paper(n); x.translate(n / 2, n / 2); x.lineCap = 'round';
   for (let arm = 0; arm < 7; arm++) for (let i = 0; i < 46; i++){
     const k = i / 46, r = n * (0.1 + 0.37 * k), a = arm / 7 * Math.PI * 2 + k * 2.6;
     x.strokeStyle = arm % 3 ? `rgba(180,107,255,${0.15 + 0.75 * k})` : `rgba(236,220,255,${0.1 + 0.85 * k})`; x.lineWidth = 2 + 7 * k;
     x.beginPath(); x.arc(0, 0, r, a, a + 0.12); x.stroke();
   }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+  const t = new THREE.CanvasTexture(x.canvas); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const LINKS = 26, STONES = 34, STREAKS = 40;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);

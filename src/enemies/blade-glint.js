@@ -17,14 +17,14 @@ import { playerPos } from '../player/helpers.js';
 import { localPlayer } from '../player/players.js';
 import { onTell } from '../fx/tells.js';
 import { sfx } from '../audio/sfx.js';
+import { paper } from '../engine/paper.js';
 import { GLINT } from '../data/guard-rings.js';
 
 /* ---------------- the shapes, drawn once ---------------- */
 const TEX = {};
 function shape(kind){
   if (TEX[kind]) return TEX[kind];
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const x = c.getContext('2d'), css = '#' + GLINT.colour[kind].toString(16).padStart(6, '0');
+  const x = paper(128), css = '#' + GLINT.colour[kind].toString(16).padStart(6, '0');
   x.translate(64, 64); x.lineCap = x.lineJoin = 'round';
   const path = () => {
     x.beginPath();
@@ -37,7 +37,7 @@ function shape(kind){
   const S = kind === 'parry' ? [[14, 'rgba(10,8,14,.75)'], [7, '#ff3a3a']] : [[24, 'rgba(10,8,14,.75)'], [15, css], [5, '#ffffff']];
   for (const [w, col] of S){ path(); x.lineWidth = w; x.strokeStyle = col; x.stroke(); }
   if (kind === 'parry'){ path(); x.fillStyle = css; x.fill(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const t = new THREE.CanvasTexture(x.canvas); t.colorSpace = THREE.SRGBColorSpace;
   return TEX[kind] = t;
 }
 

@@ -78,7 +78,7 @@ export const CHAPTERS = [
   // ---------------- ACT I ----------------
   { id: 'siege', act: 0, kind: 'waves', level: 0, waves: [0, 2], world: 'JEDHA',
     title: 'SIEGE OF THE TEMPLE',
-    brief: { jedi: ['The Empire has come to Jedha, and to the temple you swore to keep.', 'Hold the steps, Knight. Everything inside depends on it.'],
+    brief: { jedi: ['The Empire has come to Jedha, and to the temple you swore to keep.', 'Hold the steps. Everything inside depends on it.'],
              mando: ['The Magistrate\'s army has found the covert under the old temple.', 'The foundlings are below us. Nothing reaches the stair.'] },
     lines: {
     wave: [
@@ -91,7 +91,7 @@ export const CHAPTERS = [
              mando: ['They\'re burning the temple to smoke us out. The forge is still below.', 'Hold them while the clan carries out what it can.'] },
     lines: {
     wave: [
-      { jedi: ['Keep them off the archivists.', { who: 'THE INQUISITOR', rival: true, say: 'A Knight on the steps. How quaint. The Order sends its children to die for paper.' }], mando: ['Keep them off the bearers.', { who: 'THE INQUISITOR', rival: true, say: 'Mandalorians, under a Jedi temple. The Magistrate will pay twice for this.' }] },
+      { jedi: ['Keep them off the archivists.', { who: 'THE INQUISITOR', rival: true, say: 'A Padawan on the steps. How quaint. The Order sends its children to die for paper.' }], mando: ['Keep them off the bearers.', { who: 'THE INQUISITOR', rival: true, say: 'Mandalorians, under a Jedi temple. The Magistrate will pay twice for this.' }] },
       { jedi: ['That voice. An Inquisitor is with them, watching from the wall. Do not chase it. Hold.'], mando: ['That one in black is a Jedi hunter. Let it watch. Hold the line.'] } ],
     clear: { jedi: ['The archive is lost, but its keepers are out.', 'The Inquisitor has gone after the younglings. To the refuge, quickly.'], mando: ['The bearers are clear.', 'The hunter went after the foundlings. Get to the refuge.'] } } },
   { id: 'refuge', act: 0, kind: 'mission', mission: 'refuge', world: 'THE HIDDEN REFUGE',

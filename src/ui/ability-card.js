@@ -88,6 +88,8 @@ function stage(u){
   document.exitPointerLock();
   u.play(() => { if (shown === u) close(); });
 }
+// the same, out of the line: a scene the story itself comes to (game/pages.js). False while another card is up
+export function playStage(u, done){ if (abilityCardUp()) return false; u.done = done; stage(u); return true; }
 // a choice as it stands now: both halves still open → the pop-up; one locked out since it was queued → the other is simply
 // handed over with its own card (the run already closed the alternative); neither → nothing to show
 function ripe(u){

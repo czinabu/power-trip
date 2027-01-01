@@ -1081,12 +1081,12 @@ export const MISSIONS = {
   },
   // THE LAST LESSON (the Jedi's prologue): the temple dojo on Jedha, the night before the siege. A practice duel with
   // Ilsa Venn, who will open the temple gate to the Empire before morning. Short, low stakes, and it teaches the duel.
-  // Then Vael's three trials, and he makes a Knight of you.
+  // Then Vael's three trials.
   'last-lesson': {
     id: 'last-lesson',
     title: 'THE LAST LESSON',
     campaignOnly: true, heroes: ['jedi'], routes: false,
-    blurb: 'spar with Ilsa, and be made a Knight, the night before the siege',
+    blurb: 'spar with Ilsa, and three trials from Vael, the night before the siege',
     level: { name: 'PROLOGUE — THE TEMPLE DOJO', sub: 'Jedha. The night before.',
              arena: 60, floor: 0x6a3020, fog: 0x2a1a14, sky: 0x1a0e0a, layout: 'dojo', waves: [], hazards: {} },
     start: [0, 8, Math.PI],
@@ -1103,12 +1103,12 @@ export const MISSIONS = {
         run: { marks: [1, 0.42], teach: true },   // one, two, and wait for it: her own string, counted out loud (data/ilsa.js)
         // she thinks you're getting comfortable: two training remotes, and she stands back to watch (game/twists/remotes.js)
         twist: { kind: 'remotes', marks: [0.64], line: 'Send their bolts back, or get close and cut them down.' } },
-      // ...and Vael keeps you on the mat: three short trials, and the last ends in the knighting (game/knighting.js, data/knighting.js)
+      // ...and Vael keeps you on the mat: three short trials (game/knighting.js, data/knighting.js)
       { kind: 'trial', trial: 'skill', title: 'THE TRIAL OF SKILL', task: 'Turn the remotes\' bolts back at them' },
       { kind: 'trial', trial: 'weight', title: 'THE TRIAL OF THE FORCE', task: 'Raise the three stones' },
       { kind: 'trial', trial: 'still', title: 'THE TRIAL OF COURAGE', task: 'Put your blade out, and do not move' },
     ],
-    done: 'You are a Knight of the Order. There is nobody but Vael to see it.',
+    done: 'Three trials passed, and one more night as a Padawan.',
   },
   // RETURN TO JEDHA (the Jedi's Act III): the burned temple at night. Under the dais is an old Sith gate, Vexis's own road
   // to Exegol. Take the courtyard from the Inquisitors' garrison, hold the dais while the gate wakes, then face what it shows you.

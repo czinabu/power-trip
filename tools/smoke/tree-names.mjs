@@ -110,14 +110,18 @@ try {
   await page.$eval('#continueBtn', el => el.click());
 
   // the gunners' trees keep the same rule
+  const whose = () => page.evaluate(() => document.getElementById('profile').dataset.hero);
   await page.evaluate(() => { document.getElementById('overlay').style.display = ''; GAME.G.mode = 'menu'; GAME.PROFILE.profileOf('mando'); });
   for (const [h, far, near] of [['mando', ['super', 'arsenal', 'theway', 'tribe', 'oath', 'trophy'], ['gam', 'rangefinder', 'plating']], ['trooper', ['arcvet', 'firepower', 'brothers', 'doctrine', 'tactics', 'discipline'], ['vent', 'lead', 'tplate']]]){
     await page.$eval('#pfBtn', el => el.click());
-    await page.waitForTimeout(400);   // (the menu opens the page on the hero in hand)
-    await page.$eval('#profile [data-h="' + h + '"]', el => el.click());
-    await page.$eval('#profile .pf-vtabs [data-view="tree"]', el => el.click());
+    // (the menu opens the page on the hero in hand. On GitHub the Jedi's tree was still, or again, there for the trooper, every time, and never here:
+    // so it is picked until it stays, and the line below says whose it is if it won't)
+    for (let i = 0, same = 0; i < 20 && same < 2; i++){
+      await page.$eval('#profile [data-h="' + h + '"]', el => el.click()); await page.$eval('#profile .pf-vtabs [data-view="tree"]', el => el.click());
+      await page.waitForTimeout(300); same = await whose() === h ? same + 1 : 0;
+    }
     const t = await tree('#profile');
-    check(has(t.blank, far) && none(t.blank, near), h + ': the far cards are blank, the near ones named (' + t.blank.length + ' of ' + (t.blank.length + t.named.length) + ')');
+    check(has(t.blank, far) && none(t.blank, near), h + ': the far cards are blank, the near ones named (' + t.blank.length + ' of ' + (t.blank.length + t.named.length) + ', ' + await whose() + '\'s)');
     await shot('profile-' + h);
     await page.$eval('#pfclose', el => el.click());
   }

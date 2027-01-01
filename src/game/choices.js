@@ -21,7 +21,8 @@ const CHOICES = { jedi: JEDI_CHOICES, mando: MANDO_CHOICES, trooper: TROOPER_CHO
 const CHOICE = {};
 for (const s in CHOICES) for (const c of CHOICES[s]) CHOICE[c.id] = c;
 // the side each answer is on, from what it is worth (data/alignment.js): what the option says before you pick it (ui/side-mark.js sideTag)
-for (const id in CHOICE) for (const o of CHOICE[id].options){ const w = (CHOICE_WEIGHT[id] || {})[o.key]; if (w) o.side = w > 0 ? 'light' : 'dark'; }
+// (every story's own options: two stories may ask about the same man, as the Jedi's and Six's both do about Vexis)
+for (const s in CHOICES) for (const c of CHOICES[s]) for (const o of c.options){ const w = (CHOICE_WEIGHT[c.id] || {})[o.key]; if (w) o.side = w > 0 ? 'light' : 'dark'; }
 let swordSaid = () => 'own';
 export const onSword = (fn) => { swordSaid = fn; };
 export const answered = (id) => !!(G.story && G.story[id]);

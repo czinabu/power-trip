@@ -378,7 +378,8 @@ and the temple's forge. There is no separate workbench. Every part has a note of
 ![The saber builder](screenshots/saber-builder.jpg)
 
 The ceremony, from the story, BUILD IT BY HAND or KEEPSAKES, is the same room as one held button, four choices and one held button. The saber stays in the middle
-of the screen and the words keep to the bottom of it. Nothing changes until TAKE IT.
+of the screen and the words keep to the bottom of it. Nothing changes until TAKE IT. In the story it stands on the temple's terrace, on the night of
+The Burning Archive (`story` in `data/ceremony.js`), and its way out is BUILD A PLAIN ONE: nobody is knighted without a saber.
 
 ![The Jedi building their lightsaber](screenshots/ceremony.jpg)
 

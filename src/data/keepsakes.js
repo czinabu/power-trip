@@ -40,10 +40,10 @@ export const KEEPSAKES = {
         { after: 'archive', line: 'You knew her in the vault, mask and all, by the way she stood. You learned to fight against this blade.' },
         { after: 'chase', line: { by: 'ilsa', spared: 'She saw it on your shelf and said nothing. She has not asked for it back.', struck: 'Nobody will come and ask for it back.' } },
         { after: 'exegol', line: { by: 'ilsa', spared: 'You gave it back to her on the temple steps, a year late. She hung it up here again. She says it is a loan.', struck: 'You showed the class her run with it. Two of them can nearly wait for the third.' } } ] },
-    { id: 'saber', made: true, gear: 'saber', name: 'YOUR LIGHTSABER', where: 'The temple dojo, Jedha',
-      lines: ['You built it yourself, on your knees on the dojo floor, with no hand on it but your own.', 'Master Vael watched from the door. He only spoke when it was lit.'],
+    { id: 'saber', made: true, gear: 'saber', name: 'YOUR LIGHTSABER', where: 'Jedha',
+      lines: ['You built it yourself, on your knees on the bare floor, with no hand on it but your own.', 'Master Vael stood by. He only spoke when it was lit.'],
       later: [
-        { after: 'siege', line: 'It held the temple steps before it was a day old.' },
+        { after: 'refuge', line: 'It held the last ship\'s ramp before it was a day old.' },
         { after: 'exegol', line: { by: 'vexis', vael: 'It put Darth Vexis on his knees, and then you switched it off.', ended: 'It ended Darth Vexis on his own throne.', else: 'It broke Darth Vexis in front of his own throne.' } } ] },
     { id: 'ledger', after: 'archive', gear: { by: 'ledger', burned: 'corner', else: 'page' }, where: 'The vault under the archive, Jedha',
       name: { by: 'ledger', burned: 'THE LEDGER\'S LAST CORNER', else: 'A PAGE OF THE LEDGER' },

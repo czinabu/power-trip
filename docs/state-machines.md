@@ -62,15 +62,16 @@ What a chapter's close shows, in order (each step waits for the one before it, i
    them: it goes to the story log.
 2. **Its choice**, if the story asks one here (`askAtClose` in `src/game/campaign.js`). `shared.askFirst` holds the choice's
    id until it is made, and everything below waits for it.
-   A scene can come before its card (`BEFORE_CHOICE`, the open Ledger: `src/game/pages.js`), or be how it is answered, before
+   A scene can come before its card (`BEFORE_CHOICE`, the open Ledger: `src/game/pages.js`; in the Jedi's story the saber ceremony and the
+   knighting come before that, `knightFirst()` in `src/game/knighting.js`), or be how it is answered, before
    the chapter has closed at all (`sceneChoice`, the dock: `src/game/dock.js`).
    One marked `late: true` isn't asked here at all: `nextChapter` puts it on a card of its own, after everything below and before the next
    chapter's card.
    (In the Mandalorian's story, what Rook left in a place comes next: `src/game/trail.js`, `docs/story-in-play.md`.)
 3. **The walk** (`aftermath` only): the marker and its exchange, which can answer the choice (`src/data/calm.js`).
 4. **What it hands over**, one at a time, never over a line that is still being said. First what the story itself leaves:
-   the chapter's keepsake (`src/game/keepsakes.js`, whose card is worded by the choice just made) and, once, the saber
-   ceremony (`src/game/ceremony.js`), a scene that takes its turn in the same line as the cards (`play` in
+   the chapter's keepsake (`src/game/keepsakes.js`, whose card is worded by the choice just made) and, for a Jedi guest,
+   once, the saber ceremony (`src/game/ceremony.js`; the host's came before the choice), a scene that takes its turn in the same line as the cards (`play` in
    `src/ui/ability-card.js`). Then new powers, forms and guns.
 5. **Its quiet scene**, in nine chapters (`src/game/quiet.js`, words in `src/data/quiet.js`): `quietFirst()` in `src/game/flow.js` holds
    `chapterdone` until it is over, and leaves the screen dark. `G.quietDone` says it was seen, and is kept with the run.

@@ -76,7 +76,7 @@ export const JEDI_CHAPTERS = {
     says: ['Training blades, first to yield. Ilsa is faster than you and knows it. She likes to wait before the third cut. Turn that one aside, then answer.'],
     lines: {
       duel: [rival(ILSA, 'Guard up. You always drop it when you are tired.')],
-      clear: [say(VAEL, 'Get some sleep, Knight. It will be morning before either of us is ready.')] } },   // (what she says as she goes, and the knighting: data/knighting.js)
+      clear: [say(VAEL, 'Get some sleep. It will be morning before either of us is ready.')] } },   // (what she says as she goes, and the trials: data/knighting.js)
   siege: {
     brief: ['They are on the pilgrim road, and the gate will not hold them all night.', 'Ilsa is on the steps already. Go and stand with her.'],
     arena: { pilgrimGate: true },   // (world/pilgrim-gate.js: the old way in from the city, shut for now)
@@ -103,21 +103,22 @@ export const JEDI_CHAPTERS = {
     title: 'THE BURNING ARCHIVE', kind: 'mission', mission: 'vault', steps: 2,
     brief: ['The archive is burning. The Ledger of Names is in the vault below it.',
             'Every child the temple has taken in for twenty years, and where each one has been hidden since the Purge. Get the archivists out, then get to the vault before anyone else does.'],
-    // (the first time he isn't beside you, so he says how he is talking to you, and from where. On the comlink from here to Mustafar)
-    opening: { lines: [[VAEL, 'I am at the temple doors, Knight, on your comlink. I will be in your ear the whole way.'],
+    // (the first time he isn't beside you, so he says how he is talking to you, and from where. On the comlink from here on, until he climbs up to you at the end of it)
+    opening: { lines: [[VAEL, 'I am at the temple doors, on your comlink. I will be in your ear the whole way.'],
                        [VAEL, 'The archive is burning, and the Ledger of Names is in the vault beneath it. Twenty years of names, and since the Purge, where every one of them is hidden.'],
                        [HERO, 'And Ilsa?'],
                        [VAEL, 'If she can walk, she will be on her way to that vault. Get there first.']],
-               rival: { ...INQ, line: ['THE INQUISITOR', 'Walk them out if you like, Knight. I already know the way down.'] } },
+               rival: { ...INQ, line: ['THE INQUISITOR', 'Walk them out if you like, Padawan. I already know the way down.'] } },
     // nothing gives her away here but how she fights: one, two, and wait for it (game/her-run.js)
     escapeLines: [[HERO, 'He sent you to the gate.'], [ILSA, 'And I opened it. Do not look at me like that. Somebody had to stop hiding.'], [VEXIS, 'Leave the book, Seven. Come home.']],   // (his voice, out of her own comm: she hasn't had a name with him either)
     lines: {
       chapter: ['Get to the doors. The archivists are behind them.'],
       duel: [rival('THE INQUISITOR', 'You should not have followed me down here.')],
-      escape: ['Let her go. Knight, let her go. The Ledger is still there. Take it, and get out.'],
+      escape: ['Let her go. Listen to me. Let her go. The Ledger is still there. Take it, and get out.'],
       clear: ['The archivists are out. The archive is not, and the Ledger is in your hands.',
               say(HERO, 'It was Ilsa.'),
-              'I know. She knows every parry you have, so learn one she has never seen: Makashi, the duellist\'s form.'] } },
+              'I know. She knows every parry you have, so learn one she has never seen: Makashi, the duellist\'s form.',
+              'Stay where you are. I am coming up.'] } },   // (and he makes a Knight of you: data/knighting.js)
   refuge: {
     guests: [{ ...TARN_FIGHTS, post: [3.4, 11.4] }],   // (the foot of the ramp)
     called: ILSA,   // (you know who it is by now, so the duel says so)

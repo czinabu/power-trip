@@ -11,7 +11,7 @@ import { kneel } from '../../game/kneeling.js';
 import { shared, G } from '../../state.js';
 import { heroSlowly, stepFigure, forgetCastFigure, joinCast } from '../../game/cast.js';
 import { through } from '../../engine/slowly.js';
-import { sendSlowly } from '../../engine/send.js';
+import { sendSlowly, cardFull } from '../../engine/send.js';
 import { settleSlowly, carryCloth } from '../../player/model/cloth.js';
 import { playerPos } from '../../player/helpers.js';
 import { groundAt } from '../collision.js';
@@ -534,7 +534,7 @@ export function stepTempleFolk(dt, mat = false){
   // the rest of the far figures' frames, baked a few milliseconds a frame (BAKE_MS), a piece of the figure at a time. A
   // frame is never baked for someone who is the live figure: baking poses them, so whoever comes near goes to the back
   const until = performance.now() + (BAKE_MS[qualityLevel()] ?? 2);
-  while (performance.now() < until){
+  do {
     // (and before those, everybody's live body goes to the graphics card while they are still their far figure: engine/send.js.
     // All of it at the first sight of them up close stopped the picture)
     if (!sending){ const f = folk.find(f => !f.sent); if (f){ f.sent = true; sending = sendSlowly(f.F.g); } }
@@ -547,7 +547,7 @@ export function stepTempleFolk(dt, mat = false){
     }
     if (baking.job[0].near){ bakeQueue.push(baking.job); baking = null; continue; }
     if (baking.it.next().done) baking = null;
-  }
+  } while (performance.now() < until && !cardFull());
   // who is near enough to be the live figure: the nearest few inside N.dist. Whoever is one already counts as NEAR.keep
   // metres nearer, so someone at the edge doesn't flick back and forth
   const d = folk.map(f => {const p=localMe(f);return f.body ? 1e9 : Math.hypot(f.cheap.position.x - p.x, f.cheap.position.z - p.z) - (f.near ? NEAR.keep : 0);});

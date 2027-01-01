@@ -10,6 +10,7 @@ import { G, isGunner, enemies } from '../state.js';
 import { floater } from '../fx/floaters.js';
 import { foeTipToast } from '../game/upgrades.js';
 import { V3 } from '../utils.js';
+import { paper } from '../engine/paper.js';
 import { pvpEdge } from '../game/pvp-rules.js';
 
 const depth = () => G.endless ? (G.endlessWave || 0) : (G.waveTotal || 0);
@@ -163,8 +164,7 @@ function draw(tag, e, k){
   tag.material.map.needsUpdate = true;
 }
 function makeTag(e){
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const c = paper(W, H).canvas, tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
   s.scale.set(0.62, 0.62 * H / W, 1); s.renderOrder = 999;
   s.userData.canvas = c;

@@ -67,9 +67,10 @@ setZonePanel(open);
 setZoneFade((go) => {
   G.paused = true;
   let done = false;
-  loadInto(() => { done = true; go(); }).finally(() => {
+  const wake = () => { if (G.zone && G.mode === 'play') G.paused = false; };
+  loadInto(() => { done = true; go(); wake(); }).finally(() => {   // (awake behind the screen: whoever stands there is made now, game/soon.js)
     if (!done) go();   // (the screen was already on its way: land anyway)
-    if (G.zone && G.mode === 'play') G.paused = false;
+    wake();
   });
 });
 

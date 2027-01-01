@@ -122,6 +122,8 @@ import { NIGHTS_MISSION } from './twenty-seven.js';
 import { ROAD_MISSION } from './middle-road.js';
 import { CHAIR_MISSION } from './empty-chair.js';
 import { LAST_MISSIONS } from './last-lamp.js';
+import { jedhaSix, JEDHA_ID } from './jedha-six.js';
+import { spearSix, SPEAR_ID } from './spearhead-six.js';
 import { doorSix, DOOR_ID } from './door-six.js';
 import { THIRTY_MISSION } from './thirtieth-night.js';
 import { COUNT_MISSION } from './empires-count.js';
@@ -2009,6 +2011,8 @@ MISSIONS[HOUSE_MISSION.id] = HOUSE_MISSION; MISSIONS[KEEPER_MISSION.id] = KEEPER
 
 // THE JEDI'S STORY, where it plays a mission its own way (data/missions-jedi.js)
 Object.assign(MISSIONS, jediMissions(MISSIONS));
+MISSIONS[JEDHA_ID] = jedhaSix(MISSIONS);
+MISSIONS[SPEAR_ID] = spearSix(MISSIONS);
 MISSIONS[DOOR_ID] = doorSix(MISSIONS);   // (and the same morning, for a Six who walked away)
 
 // SIX'S WORDS in the missions that are theirs too (data/six-missions.js)

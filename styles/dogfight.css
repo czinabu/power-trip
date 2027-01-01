@@ -22,7 +22,7 @@
 .fi-foe u,.fi-foe b{display:none;position:absolute;text-decoration:none}
 .fi-foe.main u{display:block;left:-22px;top:calc(-1*var(--r) - 10px);width:44px;height:4px;background:rgba(5,6,12,.7)}
 .fi-foe s{display:block;height:100%;background:var(--foe);text-decoration:none}
-.fi-foe.main b{display:block;left:0;top:calc(var(--r) + 7px);transform:translateX(-50%);white-space:nowrap;font:700 14px/1 var(--font-ui);font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000,0 0 6px #000}
+.fi-foe.main b{display:block;left:0;top:calc(-1*var(--r) - 29px);transform:translateX(-50%);white-space:nowrap;font:700 14px/1 var(--font-ui);font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000,0 0 6px #000}
 .fi-lead.on{opacity:1}
 .fi-lead::after{content:'';position:absolute;left:-11px;top:-11px;width:18px;height:18px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(5,6,12,.7),inset 0 0 0 1px rgba(5,6,12,.5)}
 .fi-lead.hot::after{border-color:var(--foe);background:rgba(255,91,74,.35)}
@@ -30,9 +30,9 @@
 .fi-line{transform-origin:0 0}
 .fi-to.on{opacity:.7}
 .fi-to.on.main{opacity:1}
-.fi-to i{position:absolute;left:106px;top:-8px;width:16px;height:16px;background:var(--foe);clip-path:polygon(100% 50%,10% 0,34% 50%,10% 100%);filter:drop-shadow(0 0 1px #000)}
-.fi-to.main i{left:104px;top:-12px;width:24px;height:24px}
-.fi-from i{position:absolute;left:-150px;top:-150px;width:300px;height:300px;border-radius:50%;border:9px solid var(--foe);clip-path:polygon(50% 50%,100% 32%,100% 68%)}
+.fi-to i{position:absolute;left:46px;top:-8px;width:16px;height:16px;background:var(--foe);clip-path:polygon(100% 50%,10% 0,34% 50%,10% 100%);filter:drop-shadow(0 0 1px #000)}
+.fi-to.main i{left:44px;top:-12px;width:24px;height:24px}
+.fi-from i{position:absolute;left:-70px;top:-70px;width:140px;height:140px;box-sizing:border-box;border-radius:50%;border:8px solid var(--foe);clip-path:polygon(50% 50%,100% 32%,100% 68%)}
 .fi-tick i{position:absolute;width:11px;height:2.5px;background:#fff;left:8px;top:-1.25px;transform-origin:-8px 1.25px;box-shadow:0 0 2px #000}
 .fi-tick i:nth-child(1){transform:rotate(45deg)}.fi-tick i:nth-child(2){transform:rotate(135deg)}.fi-tick i:nth-child(3){transform:rotate(225deg)}.fi-tick i:nth-child(4){transform:rotate(315deg)}
 .fi-tick.kill i{background:var(--foe);width:17px;height:3.5px}

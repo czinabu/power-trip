@@ -97,6 +97,7 @@ export const DUELS = {
   'strike-exegol': {
     jedi:  [[null, 'Vexis said a Knight would come. He did not say you would bring an army.']],
     mando: [[null, 'The Magistrate sends his regards. And his beskar.']] },
+  'spearhead-six': { jedi: [[null, 'He said you\'d come back up this road. He didn\'t say you\'d bring them.']] },
   pursuit: {
     jedi:  [[null, 'He taught me the seventh form, Knight. Let me show you what your master never could.']],
     mando: [[null, 'Bounty located. Termination authorised.']] },

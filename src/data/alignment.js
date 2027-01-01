@@ -42,6 +42,7 @@ export const CHOICE_WEIGHT = {
   clerk: { left: 8, dragged: -8 },        // (CROSSED OUT: the clerk who asked to be left at his desk)
   bex: { carried: 8, taught: -8 },        // (CROSSED OUT: the child who stopped on the stone)
   chair: { broke: 15, sat: -15 },         // (CROSSED OUT, the last: the chair in the Citadel)
+  blade: { white: 10, red: -10 },         // (CROSSED OUT, on the Jedi's side: the red blade)
   gate: { sealed: 20, kept: -20 },        // (Act IV's: seal the Sith gate, or keep it open)
   ossik: { trusted: 8, marked: -8 },      // (the Mando's: what you tell the broker who sold the covert)
   smiths: { freed: 20, buried: -20 },     // (the Mando's: the meltworks' chained smiths)

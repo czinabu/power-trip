@@ -37,6 +37,7 @@ import { addFury } from './fury.js';
 import { throwOffSaber } from './offthrow.js';
 import { addPosture } from '../../enemies/duel.js';
 import { killAhead, bigFoe, lastFoe } from '../../engine/killcam.js';
+import { paper } from '../../engine/paper.js';
 import { woodOn } from '../../game/wood.js';
 
 const FIN = FINISHER;
@@ -400,8 +401,7 @@ export const finParry = () => player.finParryT > G.gt ? EDGES.parry.bonus : 0;
 /* THE CUE — a saber hilt over the foe the next attack would finish, pulsing gold while the window is open */
 let cue = null;
 function makeCue(){
-  const W = 128, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d');
+  const W = 128, H = 128, x = paper(W, H);
   x.translate(W / 2, H / 2); x.rotate(-Math.PI / 4);
   // the glow
   const g = x.createRadialGradient(0, 0, 4, 0, 0, 58); g.addColorStop(0, 'rgba(255,220,120,0.55)'); g.addColorStop(1, 'rgba(255,200,80,0)');
@@ -414,7 +414,7 @@ function makeCue(){
   x.fillStyle = '#ffd24a'; x.fillRect(-6.5, -6, 13, 46);
   x.fillStyle = '#1a1712'; for (let i = 0; i < 4; i++) x.fillRect(-6.5, 8 + i * 7, 13, 2.5);
   x.fillRect(-9, -10, 18, 5);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const tex = new THREE.CanvasTexture(x.canvas); tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
   s.renderOrder = 1000; s.visible = false;
   s.raycast = () => {};   // a label, not a body: aim and hit rays pass through it

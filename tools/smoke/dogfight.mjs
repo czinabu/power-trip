@@ -70,6 +70,9 @@ for (const hero of HEROES){
     await trigger(true); for (let i = 0; i < 60 && (s = await S()).K && s.K.phase !== 'won'; i++){ await onIt(2); await page.evaluate(() => { const K = GAME.flight.fight(); if (K && K.phase === 'on'){ K.heat = 0; K.lock = false; K.hull = K.shield = 100; for (const F of K.foes) F.hp = Math.min(F.hp, 2); } }); } await trigger(false);
     check(s.K && s.K.phase === 'won', `${hero}: with the last of them down, it is won`);
     await run(7); s = await S(); check(!s.K && s.phase === 'fly' && /course|Land/i.test(s.say), `${hero}: and space is hers again (${s.say})`);
+    // a rock dead ahead in a fight, hands off: she goes round it and on
+    const past = await page.evaluate(() => { GAME.flight.wave(0); const F = GAME.flight.state, r = F.place().solids.filter(r => r.r > 20).sort((a, b) => a.r - b.r)[0], out = []; for (const gap of [45, 120, 250]){ F.S.pos.copy(r.p); F.S.pos.z += r.r + gap; F.S.q.set(0, 0, 0, 1); F.S.vel.set(0, 0, 0); F.S.stick.x = F.S.stick.y = 0; F.S.throttle = 0; GAME.flight.fight().gap = 1e9; GAME.flight.run(9); out.push(Math.round(r.p.z - r.r - F.S.pos.z)); } return out; });
+    check(past.every(d => d > 0), `${hero}: a rock dead ahead doesn't hold her up in a fight (${past.join(', ')} m past it)`);
     if (first){
       await page.evaluate(() => { GAME.flight.wave(0); }); await run(2);
       const pad = await page.evaluate(() => { const P = GAME.flight.pad, b = Array(16).fill(false); b[7] = true; const n = GAME.flight.fight().shots; P(b, () => false, 0, 0, 0, 0, 0.016); GAME.flight.run(0.6); const o = [GAME.flight.fight().shots - n, GAME.flight.state.S.boost]; P(Array(16).fill(false), () => false, 0, 0, 0, 0, 0.016); GAME.flight.run(0.1); return o; });

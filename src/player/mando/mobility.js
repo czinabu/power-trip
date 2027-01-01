@@ -7,8 +7,8 @@ import { V3 } from '../../utils.js';
 import { sfx, S } from '../../audio/sfx.js';
 import { G, keys, player, isGunner, isMando } from '../../state.js';
 import { fwd, rightV, playerPos } from '../helpers.js';
-import { sparks, puff } from '../../fx/ink.js';
-import { burst } from '../../fx/particles.js';
+import { sparks } from '../../fx/ink.js';
+import { airDashFx, throwFx } from '../../fx/dash-fx.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 import { inCombat } from '../mobility.js';
 import { mandoBoostDash } from './gadgets.js';
@@ -75,7 +75,7 @@ function jetDive(fl){
   player.jetKickT = J.flame;
   const bp = playerPos();
   sparks(V3(bp.x - dir.x * 0.4, bp.y + 0.9, bp.z - dir.z * 0.4), 0x66c6ff, 10, 14, { dir: V3(-dir.x, -0.1, -dir.z), cone: 0.3, life: 0.22, grav: 0 });
-  puff(V3(bp.x - dir.x * 0.7, bp.y + 0.7, bp.z - dir.z * 0.7), 0xb8c2c8, 0.9, 0.4, V3(-dir.x * 3, 0, -dir.z * 3));
+  airDashFx(bp, dir.x, dir.z, player.vel);
   G.shake = Math.max(G.shake, 0.12);
   S.dash(); sfx(240, 0.12, 'sawtooth', 0.05, 130);
   return true;
@@ -106,7 +106,7 @@ export function mandoDive(){
   // (dx/dz: the way it goes in the world; df/dr follow the reticle as he turns mid-air)
   player.flip = { kind: 'dive', t: 0, dur: D.maxTime, dx: dir.x, dz: dir.z, df: dir.dot(fwd()), dr: dir.dot(rightV()) };
   player.shiftGround = true;   // holding this SHIFT on doesn't light the pack (mando/flight.js): that takes a second tap
-  burst(playerPos().clone().setY(0.25), 0xb9c2cc, 6, 3, 1.5, 0.8);
+  throwFx(playerPos(), dir.x, dir.z);
   S.jump();
   return true;
 }
@@ -144,7 +144,7 @@ export function airDodge(){
   tutEvent('dash');
   const bp = playerPos();
   sparks(V3(bp.x - dir.x * 0.3, bp.y + 1.1, bp.z - dir.z * 0.3), 0x66c6ff, 10, 14, { dir: V3(-dir.x, -0.2, -dir.z), cone: 0.3, life: 0.2, grav: 0 });
-  puff(V3(bp.x - dir.x * 0.6, bp.y + 0.9, bp.z - dir.z * 0.6), 0xb8c2c8, 0.9, 0.35, V3(-dir.x * 3, 0, -dir.z * 3));
+  airDashFx(bp, dir.x, dir.z, player.vel);
   G.shake = Math.max(G.shake, 0.1);
   S.dash(); sfx(260, 0.1, 'sawtooth', 0.04, 140);
   return true;

@@ -190,7 +190,7 @@ import { flightOn, updateFlight, startFlight, skipLift, ashore, endFlight, fligh
 import { onPad } from './flight/pad.js';
 import { clearWay, standsOn, buildGround, dropGround } from './flight/ground.js';
 import { arriveAt } from './game/ship-nav.js';
-import { buildPlace } from './flight/space.js';
+import { buildPlace, lens as shipLens } from './flight/space.js';
 import { GALAXY } from './data/hero-ships.js';
 import { stepSoon, makingSoon } from './game/soon.js';
 import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched, keshNow, kheldarNow, thaneNow, tessarilNow, vellNow, vorranNow, jakkuNow, remainderNow } from './game/zone.js';
@@ -484,7 +484,7 @@ setPaint(() => { if (showcaseActive() || G.mode === 'menu') return null; moodDra
 tick();
 
 /* expose configs + API for live tweaking and future edits (dev console) */
-window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: clearWay, stand: (id) => { if (standsOn(id)){ buildGround(id, flightState.ship); dropGround(); } }, on: flightOn, start: startFlight, skip: skipLift, end: endFlight, state: flightState, run: flightRun, fight, wave: (w) => beginFight(flightState, w), pad: onPad, worlds: GALAXY, build: (id) => buildPlace(id, flightState.dir) }, JEDI_PATH, PATH_DATA, restyle: refreshWorn, portrait: portraitNow, loadInto, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DATA, arcadeId: () => randomArcadeId(), missionById: defById,
+window.GAME = { flight: { at: (id) => { arriveAt(id); ashore(true); }, clear: clearWay, stand: (id) => { if (standsOn(id)){ buildGround(id, flightState.ship); dropGround(); } }, on: flightOn, start: startFlight, skip: skipLift, end: endFlight, state: flightState, lens: shipLens, run: flightRun, fight, wave: (w) => beginFight(flightState, w), pad: onPad, worlds: GALAXY, build: (id) => buildPlace(id, flightState.dir) }, JEDI_PATH, PATH_DATA, restyle: refreshWorn, portrait: portraitNow, loadInto, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DATA, arcadeId: () => randomArcadeId(), missionById: defById,
   remixes: { weekly: weeklyRemixId, idFor: remixIdFor, pool: () => REMIX_POOL().map(m => m.id) }, TWIST_DECK, infiltrate: { info: infiltrateInfo, INFIL },
   missionDefs: () => ({ ...MISSION_LIST, ...Object.fromEntries(SIDE_ALL.map(q => [SIDE_PFX + q.slug, defById(SIDE_PFX + q.slug)])) }),
   NGPLUS, ALIGNMENT, shared, coopRun, coopHooks, partnerShown, partnerInfo, partnerMate, partnerLines, teamup: { info: teamupInfo, press: teamupPress, reset: resetTeamups, TEAMUP, TEAMUPS }, CFG, ENEMY_TYPES, LEVELS, BOSS_CFG, BOSS_MANDO, STANCES, SKILLS, MANDO, MANDO_WEAPONS, G, enemies, player, pillars, solids, rockets, detos, bolts,
@@ -800,6 +800,8 @@ import { roadApi } from './game/middle-road.js';
 import * as ROAD_DATA from './data/middle-road.js';
 import { chairApi } from './game/empty-chair.js';
 import { lastLampApi } from './game/last-lamp.js';
+import { jedhaSixApi } from './game/jedha-six.js';
+import { crossedApi } from './game/crossed.js';
 import { doorSixApi } from './game/door-six.js';
 import * as DOOR_SIX_DATA from './data/door-six.js';
 import * as LAST_DATA from './data/last-lamp.js';
@@ -823,7 +825,7 @@ import { CUT_SPOTS as QUIET_SPOTS } from './data/recuts.js';
 import { sixSaved, sixOver, latestRun as latestSaved } from './game/saved-runs.js';
 import { storeSet as storeNow } from './game/progression.js';
 import { runKind as kindOfRun } from './net/foes.js';
-Object.assign(window.GAME, { six: { start: startSix, play: playSix, saved: sixSaved, over: sixOver, store: storeNow, kind: kindOfRun, jediRun: () => latestSaved('jedi', null) }, ashRoad: { ...ashRoadApi, D: ASH_DATA }, stays: { ...staysApi, D: STAYS_DATA }, ships: { ...shipsApi, D: SHIPS_DATA }, nights: { ...nightsApi, D: NIGHTS_DATA }, road: { ...roadApi, D: ROAD_DATA }, chair: { ...chairApi, D: CHAIR_DATA }, last: { ...lastLampApi, D: LAST_DATA }, doorSix: { ...doorSixApi, D: DOOR_SIX_DATA }, seven: { ...sevenApi, D: SEVEN_DATA }, wardensClerk: { ...wardensClerkApi, D: CLERK_DATA }, tove: { ...toveApi, D: TOVE_DATA }, quietHouse: { ...houseApi, D: HOUSE_DATA }, keeper: { ...keeperApi, D: KEEPER_DATA }, count: { ...countApi, D: COUNT_DATA }, thirtieth: { ...thirtiethApi, D: THIRTY_DATA }, vaelsNight: { ...vaelsNightApi, D: VNIGHT_DATA }, otherDoor: { ...otherDoorApi, D: OTHER_DATA }, quietShip: { ...quietShipApi, D: QUIET_DATA, P: QUIET_SPOTS.quiet } });   // CROSSED OUT (tools/smoke/quiet-ship.mjs)
+Object.assign(window.GAME, { crossed: crossedApi, six: { start: startSix, play: playSix, saved: sixSaved, over: sixOver, store: storeNow, kind: kindOfRun, jediRun: () => latestSaved('jedi', null) }, ashRoad: { ...ashRoadApi, D: ASH_DATA }, stays: { ...staysApi, D: STAYS_DATA }, ships: { ...shipsApi, D: SHIPS_DATA }, nights: { ...nightsApi, D: NIGHTS_DATA }, road: { ...roadApi, D: ROAD_DATA }, chair: { ...chairApi, D: CHAIR_DATA }, last: { ...lastLampApi, D: LAST_DATA }, jedhaSix: jedhaSixApi, doorSix: { ...doorSixApi, D: DOOR_SIX_DATA }, seven: { ...sevenApi, D: SEVEN_DATA }, wardensClerk: { ...wardensClerkApi, D: CLERK_DATA }, tove: { ...toveApi, D: TOVE_DATA }, quietHouse: { ...houseApi, D: HOUSE_DATA }, keeper: { ...keeperApi, D: KEEPER_DATA }, count: { ...countApi, D: COUNT_DATA }, thirtieth: { ...thirtiethApi, D: THIRTY_DATA }, vaelsNight: { ...vaelsNightApi, D: VNIGHT_DATA }, otherDoor: { ...otherDoorApi, D: OTHER_DATA }, quietShip: { ...quietShipApi, D: QUIET_DATA, P: QUIET_SPOTS.quiet } });   // CROSSED OUT (tools/smoke/quiet-ship.mjs)
 import { missionShelves, missionForHero } from './data/mission-groups.js';
 import { remixable } from './data/remixes.js';
 import * as OPEN_DOOR from './game/open-door.js';

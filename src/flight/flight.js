@@ -212,8 +212,10 @@ function lookOn(dt, calm){
 /* rock, hull and the world's air: she is put back outside and slides along it */
 /* in a fight, a rock in her way doesn't leave her parked behind it: with your hands off the side thrusters she slides out round it */
 function slipPast(I, H){
-  const S = F.S, v = S.vel.length(); if (I.x || I.y || I.brake) return; if (v < 6) noseOf(S, _b); else _b.copy(S.vel).multiplyScalar(1 / v);
-  _n.set(0, 0, 0); if (clearAhead(S.pos, _b, SLIP, H.r + 6, _n) >= SLIP) return;
+  const S = F.S, v = S.vel.length(); if (I.x || I.y || I.brake) return;
+  _n.set(0, 0, 0); let near = clearAhead(S.pos, noseOf(S, _b), SLIP, H.r + 6, _n);   // (where she points, not only where she drifts: or she would hang there, sliding out and turning back in)
+  if (near >= SLIP && v > 6) near = clearAhead(S.pos, _b.copy(S.vel).multiplyScalar(1 / v), SLIP, H.r + 6, _n);
+  if (near >= SLIP) return;
   if (_n.lengthSq() < 1) _n.set(0, 1, 0); _n.normalize().applyQuaternion(_q.copy(S.q).invert()); I.x = _n.x; I.y = _n.y;
 }
 function solidness(H){
@@ -244,10 +246,12 @@ function stage(dt, fov){
   F.ship.hold.position.copy(S.pos); F.ship.hold.quaternion.copy(S.q); F.ship.step(F.age);
   _q.setFromEuler(new THREE.Euler(-S.turnY * VIEW.lean[0], -S.turnX * VIEW.lean[1], -S.turnX * VIEW.lean[2] - S.sideX / top(H) * 0.5)); F.ship.hull.quaternion.slerp(_q, 1 - Math.exp(-5 * dt));
   F.camQ.slerp(S.q, 1 - Math.exp(-(F.phase === 'spool' ? 9 : 6.5) * dt));
+  // the nose never dips far below the view: the crosshair keeps clear of her
+  noseOf(S, _n).applyQuaternion(_q.copy(F.camQ).invert()); const dip = Math.atan2(-_n.y, Math.hypot(_n.x, _n.z)) - VIEW.dip; if (fly && dip > 0) F.camQ.multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), -dip));
   F.camBack += ((S.boost ? 7 : 0) + k * 3 - F.camBack) * (1 - Math.exp(-3 * dt)); F.shake *= Math.exp(-3.2 * dt);
   const want = VIEW.fov + VIEW.speed[0] + (VIEW.speed[1] - VIEW.speed[0]) * Math.min(1, k) + (S.boost && fly ? VIEW.speed[2] : 0); F.fov += (want - F.fov) * (1 - Math.exp(-4 * dt));
   const sh = calm ? 0 : F.shake, r = () => (Math.random() - 0.5) * sh;
-  lens.position.set(H.cam[0] + S.stick.x * 1.6 + r() * 0.5, H.cam[1] - S.stick.y * 1.2 + r() * 0.5, H.cam[2] + F.camBack).applyQuaternion(F.camQ).add(S.pos);
+  lens.position.set(H.cam[0] + S.stick.x * 1.6 + r() * 0.5, H.cam[1] + Math.abs(S.stick.y) * 0.8 + r() * 0.5, H.cam[2] + F.camBack).applyQuaternion(F.camQ).add(S.pos);
   // she looks at a point out ahead of the nose, so the ship sits low and the crosshair near the middle
   _a.set(0, H.cam[1] * 0.55, -160).applyQuaternion(F.camQ).add(S.pos); _b.copy(UP).applyQuaternion(F.camQ);
   lens.quaternion.setFromRotationMatrix(_m.lookAt(lens.position, _a, _b)); if (dt) lens.quaternion.multiply(_q.setFromEuler(new THREE.Euler(r() * 0.012, r() * 0.012, r() * 0.02)));
@@ -258,22 +262,31 @@ function onScreen(dir, o, to = null){
   (to ? _a.copy(to) : _a.copy(lens.position).addScaledVector(dir, 5000)).applyMatrix4(lens.matrixWorldInverse); o.front = _a.z < 0;
   _a.applyMatrix4(lens.projectionMatrix); o.x = (_a.x * 0.5 + 0.5) * innerWidth; o.y = (0.5 - _a.y * 0.5) * innerHeight; if (!o.front){ o.x = innerWidth - o.x; o.y = innerHeight - o.y; } return o;
 }
+/* is anything `r` px round a spot on the screen over her? Her skin is put on the screen once a frame */
+const skin = { at: -1, n: 0, x: [], y: [], r: 0 };
+function overShip(x, y, r){
+  if (skin.at !== F.age){ skin.at = F.age; const P = F.ship.skin, h = F.ship.hull; h.updateWorldMatrix(true, false); skin.n = P.length; _m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse).multiply(h.matrixWorld);
+    P.forEach((p, i) => { _a.copy(p).applyMatrix4(_m); skin.x[i] = (_a.x + 1) / 2 * innerWidth; skin.y[i] = (1 - _a.y) / 2 * innerHeight; }); skin.r = innerHeight / 2 / Math.tan(lens.fov * Math.PI / 360) / Math.max(5, lens.position.distanceTo(F.S.pos) - 6) * 0.75; }
+  const q = (r + skin.r) * (r + skin.r); for (let i = 0; i < skin.n; i++){ const a = skin.x[i] - x, b = skin.y[i] - y; if (a * a + b * b < q) return true; } return false;
+}
+const inCorner = (rows) => { overShip(-999, -999, 0); const top = innerHeight - 30 - rows * 29; for (let i = 0; i < skin.n; i++) if (skin.x[i] < 190 + skin.r && skin.y[i] > top - skin.r && skin.y[i] < innerHeight) return true; return false; };   // (where the keys are listed)
 const sN = {}, sC = {};
 function hud(v){
   const S = F.S; if (F.phase !== 'fly' || F.warm || F.then){ drawFight(null); drawHud({ quiet: true, say: up() && !F.warm && !F.then ? { key: 'F', pad: 'A', t: 'Skip' } : null }); return; }
   noseOf(S, _n); const K = fight(), on = fightOn(); if (on) onScreen(_n, sN, _b.copy(S.pos).addScaledVector(_n, K.reach)); else onScreen(_n, sN);
   drawFight(on ? fightHud(K) : null);
-  if (on){ const lost = fightLost(); drawHud({ nose: sN, stick: S.stick, speed: v, ms: S.vel.length(), boost: S.cell / 100, spent: S.spent, course: null, fight: true, keys: K.age < 22 && !lost,
+  if (on){ const lost = fightLost(); drawHud({ nose: sN, stick: S.stick, speed: v, ms: S.vel.length(), boost: S.cell / 100, spent: S.spent, course: null, fight: true, keys: K.age < 22 && !lost, corner: inCorner(K.age < 22 ? 8 : 2),
     say: lost ? (fightAgain() ? { key: 'F', pad: 'A', t: 'Shot down. Try again' } : null) : K.lock ? { t: 'Guns too hot' } : F.noteT > 0 && F.note ? { t: F.note } : null }); return; }
   const c = F.course; let C = null;
   if (c){
-    onScreen(F.dir, sC); const m = 70, w = innerWidth, h = innerHeight, on = sC.front && sC.x > m && sC.x < w - m && sC.y > m && sC.y < h - m;
+    onScreen(F.dir, sC); const m = 70, w = innerWidth, h = innerHeight, on = sC.front && sC.x > m && sC.x < w - m && sC.y > m && sC.y < h - m && !overShip(sC.x, sC.y + 8, 34);
     C = { x: sC.x, y: sC.y, on, ang: 0, name: c.name, col: c.col, ready: F.ready };
-    if (!on){ const dx = sC.x - w / 2, dy = sC.y - h / 2, k = Math.min((w / 2 - m) / Math.max(1, Math.abs(dx)), (h / 2 - m) / Math.max(1, Math.abs(dy))); C.x = w / 2 + dx * k; C.y = h / 2 + dy * k; C.ang = Math.atan2(dy, dx); }
+    if (!on){ const dx = sC.x - w / 2, dy = sC.y - h / 2, k = Math.min((w / 2 - m) / Math.max(1, Math.abs(dx)), (h / 2 - m) / Math.max(1, Math.abs(dy))); C.x = w / 2 + dx * k; C.y = h / 2 + dy * k; C.ang = Math.atan2(dy, dx);
+      for (let i = 0, go = dx < 0 ? -1 : 1; i < 40 && overShip(C.x, C.y + 8, 44) && C.x > m && C.x < w - m; i++) C.x += go * 24; }   // (along the edge until it is past her)
   }
   const at = shipAt(); let near = nearWorld(); if (!near) F.leaving = false; else if (F.leaving && (F.age < 12 || c)) near = false;   // (fresh off the ground: where to go comes before setting down again)
   const line = F.noteT > 0 && F.note ? { t: F.note } : F.ready ? { key: 'F', pad: 'A', t: 'Punch it' } : near ? { key: 'F', pad: 'A', t: 'Land on ' + title(at.name) } : c && F.blocked ? { t: title(at.name) + ' is in the way. Fly clear of it' } : !c ? { key: 'M', pad: 'Y', t: 'Set a course' } : null;
-  drawHud({ nose: sN, stick: S.stick, speed: v, ms: S.vel.length(), boost: S.cell / 100, spent: S.spent, course: C, say: line, keys: F.age < 25 && !F.jumps });
+  drawHud({ nose: sN, stick: S.stick, speed: v, ms: S.vel.length(), boost: S.cell / 100, spent: S.spent, course: C, say: line, keys: F.age < 25 && !F.jumps, corner: inCorner(F.age < 25 && !F.jumps ? 8 : 2) });
 }
 /* what the fight shows (ui/fight-hud.js), in pixels */
 const sF = {}, sL = {};
@@ -281,8 +294,10 @@ const bearing = (p) => { _a.copy(p).sub(lens.position).applyQuaternion(_q.copy(l
 function fightHud(K){
   if (fightLost()) return { shield: 0, hull: 0, heat: 0, left: '', foes: [], lead: null, hits: [], mark: 0, red: K.red, blue: 0 };
   const px = innerHeight / 2 / Math.tan(lens.fov * Math.PI / 360), n = K.foes.length; let L = null;
-  const foes = K.foes.map(E => { onScreen(null, sF, E.pos); const m = 12, on = sF.front && sF.x > m && sF.x < innerWidth - m && sF.y > m && sF.y < innerHeight - m, main = E === K.lead, r = Math.max(11, Math.min(90, E.T.r * 1.05 * px / Math.max(20, E.d || 400)));
-    if (main && on && K.leadAt){ onScreen(null, sL, K.leadAt); if (sL.front) L = { x: sL.x, y: sL.y, hot: K.hot, fx: sF.x, fy: sF.y, fr: r }; }
+  const foes = K.foes.map(E => {   // (one behind her, as you see it, is shown as an arrow: no mark is drawn over her)
+    onScreen(null, sF, E.pos); const m = 12, main = E === K.lead, r = Math.max(11, Math.min(90, E.T.r * 1.05 * px / Math.max(20, E.d || 400)));
+    const on = sF.front && sF.x > m && sF.x < innerWidth - m && sF.y > m && sF.y < innerHeight - m && !overShip(sF.x, sF.y, r * 1.42 + (E.hid ? 10 : 2)); E.hid = !on;
+    if (main && K.leadAt){ onScreen(null, sL, K.leadAt); if (on && sL.front && !overShip(sL.x, sL.y, 16)) L = { x: sL.x, y: sL.y, hot: K.hot, fx: sF.x, fy: sF.y, fr: r }; }
     return { x: sF.x, y: sF.y, r, on, main, ace: !!E.T.ace, hp: E.hp / E.max, d: E.d || 0, ang: on ? 0 : bearing(E.pos) }; });
   return { shield: K.shield / HULL.shield, hull: K.hull / HULL.hull, heat: K.heat, lock: K.lock, left: n ? 'Wave ' + (K.wave + 1) + ' of ' + PATROL.length + ', ' + n + ' left' : K.t > 1 ? 'Another patrol is coming in' : '', foes, lead: L, hits: K.hits.map(h => ({ ang: bearing(h.from), t: h.t })), mark: K.mark, kill: K.markKill, red: K.red, blue: K.blue };
 }

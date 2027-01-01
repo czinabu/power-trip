@@ -90,10 +90,20 @@ export function thinAir(k, low, high){ airDome.visible = k > 0.002; airU.k.value
 
 /* ---------- the ship ---------- */
 let ship = null;
+/* points spread over the ship's skin, one a metre or so, in the hull's frame: where she is on the screen, so that nothing you read lies over her (flight/flight.js) */
+function skinOf(hull, body){
+  const out = [], seen = new Set(), v = [V(), V(), V()], p = V(), m4 = new THREE.Matrix4(); hull.updateWorldMatrix(true, true); const inv = hull.matrixWorld.clone().invert();
+  body.traverse(m => {
+    if (!m.isMesh || !m.visible || m.material.transparent) return; const P = m.geometry.attributes.position, ix = m.geometry.index, n = ix ? ix.count : P.count; m4.multiplyMatrices(inv, m.matrixWorld);
+    for (let i = 0; i < n; i += 3){ v.forEach((q, k) => q.fromBufferAttribute(P, ix ? ix.getX(i + k) : i + k).applyMatrix4(m4)); const s = Math.min(24, Math.ceil(Math.max(v[0].distanceTo(v[1]), v[1].distanceTo(v[2]), v[0].distanceTo(v[2])) / 0.9));
+      for (let a = 0; a <= s; a++) for (let b = 0; a + b <= s; b++){ p.copy(v[0]).multiplyScalar((s - a - b) / s).addScaledVector(v[1], a / s).addScaledVector(v[2], b / s); const k = Math.round(p.x) + ',' + Math.round(p.y) + ',' + Math.round(p.z); if (!seen.has(k)){ seen.add(k); out.push(p.clone()); } } }
+  });
+  return out;
+}
 export function buildShip(){
   if (ship) ship.drop();
   const f = flyingShip(), hold = new THREE.Group(), hull = new THREE.Group(); f.g.rotation.y = Math.PI; hull.add(f.g); hold.add(hull); space.add(hold);   // (built nose along +z; she flies along -z)
-  return (ship = { hold, hull, body: f.g, mid: f.mid, stand: f.stand, step: f.step, drop(){ hold.removeFromParent(); f.drop(); ship = null; } });
+  return (ship = { hold, hull, skin: skinOf(hull, f.g), body: f.g, mid: f.mid, stand: f.stand, step: f.step, drop(){ hold.removeFromParent(); f.drop(); ship = null; } });
 }
 
 /* ---------- the place itself ---------- */

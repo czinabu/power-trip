@@ -622,4 +622,34 @@ Choice `chair`, asked after the duel and played out to the end at once (`chairas
 
 Must stay true: nobody finds out whose voice it is (that is Act IV's) or what became of Vexis (the Jedi's story says); Vexis never listened to it and slept on the steps sooner than sit; there were two at the river, One and Two, and he had two hands and the lamp was in one of them; One is alive in both; neither answer is called the good one.
 
-Test: `npm run smoke:empty-chair`, which also checks the last page there is.
+Test: `npm run smoke:empty-chair`.
+
+### How it ends: the last lamp (`wall: back`)
+
+One short place by the answer to the chair, with EPILOGUE for a number (`epilogue: true` on the chapter, `chapterNo`). The same thing in both: light a lamp, and somebody comes (`data/last-lamp.js`, `game/last-lamp.js`, one objective `lastlamp` and one scene of the same name).
+
+| Answer | Where | What comes |
+| --- | --- | --- |
+| **sat** | the Citadel, thirty nights on (chapter 14's ground) | the lamp goes by the door and the door is left open. One brings two children who asked for the place with the lamp; the voice says that you are good at this |
+| **broke** | the farmhouse (chapter 11's, `later`) | the lamp goes in the window and you sit down. A knock: One, without the mask, and never seen from the front. Eleven set out and four are at the gate |
+
+Then the last page (`LAST_PAGE`), in place of "To be continued", which only `wall: away` still has. Must stay true: neither ending is called the good one, the voice isn't named, and One's name isn't said.
+
+Test: `npm run smoke:last-lamp`.
+
+### The switch: The Open Door, as Six (`wall: away`, chapter 12)
+
+Whoever walked away in chapter 11 plays the Jedi's own missions from here, as Six. Each has its own entry in `data/campaign-six.js` (`when: { wall: 'away' }`) and its own mission made from the Jedi's; `G.storyHero` stays `six`, so nothing marked for the Jedi's story fires by itself. The Knight (your own Jedi's look) fights beside you.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The road | up to the dyke before it is light. A lit blade is shot at and the way is lost; put it out and walk | `ROAD`, `game/door-six.js` |
+| General Kast | a blade at your throat, and one question | `data/door-six.js` |
+| The morning | the dyke, the tone, the charge and the walker, as the Jedi plays them (`game/open-door.js`), in other words | `doorSix()` |
+| The fire | what is left of the night after it, and the trade | `FIRE`, `game/side-trade.js` |
+
+**The trade** (`crossOver`): each of Six's own powers in hand becomes its partner from `data/force-sides.js` on the same key, at the same mastery. What both sides have stays. A power never chosen is not handed out. `G.story.side` is `light` from then on, in the save, and it goes one way for that story; home and the other modes keep what Six has always had (`crossedOver`). Skipping the fire makes the trade too. A co-op guest keeps their own.
+
+Must stay true: Kast has gone to Kesh by the morning; nobody calls the Knight he or she; Six says where the nine are, and that Six left them there; nobody here forgives anybody.
+
+Test: `npm run smoke:door-six`, which also checks that the Jedi's own Open Door is as it was.

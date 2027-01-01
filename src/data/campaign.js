@@ -244,7 +244,7 @@ export function chapterOrder(first, story = storyHero(), said = null){
 // the number a chapter goes by: a story's prologue has none, and doesn't shift the rest ('PROLOGUE', 'CHAPTER 1'…)
 export function chapterNo(pos, list = chapterOrder()){
   const c = list[pos]; if (!c) return '';
-  return c.prologue ? 'PROLOGUE' : 'CHAPTER ' + (pos + 1 - list.filter((d, i) => i < pos && d.prologue).length);
+  return c.prologue ? 'PROLOGUE' : c.epilogue ? 'EPILOGUE' : 'CHAPTER ' + (pos + 1 - list.filter((d, i) => i < pos && d.prologue).length);
 }
 // the story's words that aren't a chapter's: its voice, its acts, Act II's pick and the epilogue. A story of its own
 // has them as plain words (whoever plays it hears them); the shared story's are per hero.

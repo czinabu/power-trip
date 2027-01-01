@@ -13,6 +13,8 @@
    save goes on by itself when the next chapter is added to the end of the list. One hero, alone: no squad, no apprentice, no co-op yet. */
 
 import { KEEPER_FIGHTS } from './keeper.js';
+import { SERA_FIGHTS } from './campaign-jedi.js';
+import { KNIGHT_FIGHTS } from './door-six.js';
 
 export const SIX_VOICE = 'DARTH VEXIS';
 const YOU = 'YOU';
@@ -20,7 +22,7 @@ const YOU = 'YOU';
 export const SIX_ACTS = [
   { title: 'WRITTEN OFF', open: 'Eight years after the lamp, there are nine more who were put down as lost.' },
   { title: 'WHOEVER RAN', open: 'Two people are out there who are better at hiding than I would like. One of them used to live here.' },
-  { title: 'SOMEBODY IS COMING', open: 'The Empire has worked out that it is missing something, Six. We can\'t all be here when it comes to look.' },
+  { title: { by: 'wall', back: 'SOMEBODY IS COMING', away: 'WHOEVER IS LATE' }, open: { by: 'wall', back: 'The Empire has worked out that it is missing something, Six. We can\'t all be here when it comes to look.', away: 'There is somebody walking up the road to Longwater with a red blade. One. On foot.' } },
 ];
 // Act II's pick (data/campaign.js ACT_TWO: every story's two pairs go by the same two names)
 export const SIX_ACT_TWO = { lothal: 'Find out who is losing the Empire\'s prisoners on Tessaril', hoth: 'Go after the student who ran, among the wrecks on Jakku' };
@@ -113,6 +115,21 @@ export const SIX_CHAPTERS = [
     title: 'THE EMPTY CHAIR',
     brief: ['The storm has stopped, and there is morning over the Citadel. Nobody here has seen one before.', 'One is somewhere inside, on the way to the chair. You told Harl that it would be no nights at all.'],
     talk: { lines: [['SEFA', 'If I turn it right down, it lasts longer. But then you can\'t see it from up there.'], [YOU, 'Leave it up.'], ['SEFA', 'Then you\'ll have to be quick.'], [YOU, 'I know.']] },
+    lines: { chapter: [], clear: [] } },
+  // THE SWITCH: from here on, for a Six who walked away. The Jedi's second half, from the side of somebody they have no reason to trust
+  { id: 'open-door-six', act: 2, when: { wall: 'away' }, kind: 'mission', mission: 'open-door-six', world: 'LONGWATER, THE HIDDEN PATH\'S LAST PORT',
+    title: 'THE OPEN DOOR', voice: 'COMMANDER SEXTON',
+    guests: [{ ...KNIGHT_FIGHTS, joins: { at: 1, from: [1.6, 30] } }, { ...SERA_FIGHTS, joins: { at: 3, from: [3.4, 33] } }],
+    brief: ['You walked for two days, and then you paid somebody. There is a port on a lake that the Empire is only just finding out about.', 'You have a red blade, and nine names, and nobody there has any reason to listen to you.'],
+    lines: { chapter: [], clear: [] } },
+  // HOW IT ENDS, by the answer to the chair: no number on it, only EPILOGUE (data/last-lamp.js)
+  { id: 'lamp-citadel', act: 2, epilogue: true, when: { wall: 'back', chair: 'sat' }, kind: 'mission', mission: 'lamp-citadel', world: 'THE CITADEL, EXEGOL',
+    title: 'THE LAMP BY THE DOOR',
+    brief: ['The nine came up by the stairs, with the lamp in front of them, and nobody in the Citadel has been left alone since.', 'It has been thirty nights. It talks to you in most of them.'],
+    lines: { chapter: [], clear: [] } },
+  { id: 'lamp-road', act: 2, epilogue: true, when: { wall: 'back', chair: 'broke' }, kind: 'mission', mission: 'lamp-road', world: 'A FARMHOUSE ON AN EMPTY ROAD',
+    title: 'THE LAMP IN THE WINDOW',
+    brief: ['You came down before the oil went, and nobody had anywhere to go. Somebody knew of a house.', 'It has a table, one bed, and thirty marks on the wall. You have told everybody that you left on the way where it is.'],
     lines: { chapter: [], clear: [] } },
 ];
 

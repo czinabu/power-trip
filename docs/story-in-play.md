@@ -781,6 +781,7 @@ Chapters 12 to 16, the five for whoever walked away, every ending and the Knight
 - Anything that counts who is near (the line, the lamp, One's eyes, the ship's light) asks `heroes()`, so a guest counts. Only the host's own blade holds the story up; a guest's lit blade is shot at on the guest's screen.
 - A hold that has no end asks `workAny`: a guest's hands are as good as the host's.
 - A choice inside a scene goes through `sceneAnswer` (`game/scene-choice.js`): two keys alone, the vote cards in a party, and a guest's screen never answers for the story.
+- A scene needs a place for each guest (`party`, three of them, out of the shots and two metres from anybody); one without gets them stood well back (`partySpot`, `game/in-hand.js`).
 - A new chapter here needs its update in `updateMissionGuest`, a `shareChapter`, and a play in `npm run smoke:coop-six`.
 
 ### Either side, anywhere (`game/side-pick.js`)

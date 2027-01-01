@@ -34,7 +34,7 @@ import { recordChapters } from './sandbox-unlocks.js';
 import { choiceAfter, stands, choose, resetStory, storyChoices, answer, answered, storyWords } from './choices.js';
 import { inHand } from './in-hand.js';
 import { sideTag, wordsFor } from '../ui/side-mark.js';
-import { alignChoice, askGuests, setOwnChoice } from './alignment.js';
+import { alignChoice, askGuests, askHeard, setOwnChoice } from './alignment.js';
 import { groupVote, castVote, openVote } from './group-choice.js';
 import { LAST_BLOW } from '../data/last-blow.js';
 import { victory } from './summary.js';
@@ -413,7 +413,7 @@ function showChoice(ch, then, own = false, back = own){
     (k) => {
       alignChoice(ch.id, k);   // (this player's own pick, whatever the group's comes to)
       const settle = (win) => {
-        if (G.coopGuest){ choose(ch.id, win); if (cardUp()) closeCard(!back); if (then) then(); return; }   // (the host's run carries it too: net/foes.js)
+        if (G.coopGuest){ askHeard(ch.id); choose(ch.id, win); if (cardUp()) closeCard(!back); if (then) then(); return; }   // (the host's run carries it too: net/foes.js)
         choose(ch.id, win);
         autosave('choice', { finished: ch.after === 'end' });   // (a story's last one is made with the campaign already won: game/summary.js recordWin)
         if (cardUp()) closeCard(!back);
@@ -442,8 +442,9 @@ export function settleFate(ch, key){ alignChoice(ch.id, key); choose(ch.id, key)
    it is this chapter's and still open; settled alone (settleFate's way); or put to the party over the scene (shared.sceneAsk) */
 export const sceneChoice = (id) => { const c = G.chapter >= 0 && chapterAt(G.chapter); return c && !answered(id) && storyChoices(storyHero()).find(ch => ch.id === id && ch.after === c.id && stands(ch)) || null; };
 export const settleChoice = settleFate;
+// (answered by the time the screen is clear: a guest whose card came with the host's word for it, setOwnChoice below)
 export function askInScene(ch, done){
-  (function wait(){ if (shared.sceneAsk !== ch.id && shared.sceneAsk !== null) return; if (screenClear()) showChoice(ch, () => done(answer(ch.id)), false, true); else setTimeout(wait, 300); })();
+  (function wait(){ if (shared.sceneAsk !== ch.id && shared.sceneAsk !== null) return; if (answered(ch.id)) return void done(answer(ch.id)); if (screenClear()) showChoice(ch, () => done(answer(ch.id)), false, true); else setTimeout(wait, 300); })();
 }
 export function askFate(ch, done){
   (function wait(){

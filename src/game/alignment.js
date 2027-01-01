@@ -174,6 +174,8 @@ export const sideChoiceDue = (id, ch, hero = G.hero) => !!(ch && ch.options && c
 let ownChoice = null, pendingAsk = null;
 export const setOwnChoice = (fn) => { ownChoice = fn; };
 export function askGuests(id){ if (net.role === 'host' && connected()) send({ t: 'ask', id }); }
+// (a choice inside a scene comes up on a guest's screen by the scene itself: the host's word for the same one is used up with it, or it would be asked twice)
+export const askHeard = (id) => { if (pendingAsk === id) pendingAsk = null; };
 on('ask', (m) => { if (net.role === 'guest' && G.coopGuest && typeof m.id === 'string') pendingAsk = m.id; });
 
 /* ---------------- THE CAST ---------------- */

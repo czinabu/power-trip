@@ -4,10 +4,12 @@
 // places, the same scene, the same answer, with hands that count and a story of their own that none of it touches.
 //   stays, ships, nights, road, chair   chapters 12 to 16 · lamps   its two endings · switch, spear, chains, throne   walked away · ends   its two
 //   knight   the whole party asked on the dock, and the Knight's first chapter after it · kends   the Knight's two endings · join   a saved run gone on with, and joined
-// ONLY=stays,road runs just those, each with a pair of its own.   npm run build && npm run smoke:coop-six
+// Every one is a real scene sat through by two browsers, three minutes or so each: by itself it runs USUAL, below. ONLY=ships,road runs those, each
+// with a pair of its own, and ONLY=all every one (about 40 minutes: run it after a change to how these chapters reach a guest).
+//   npm run build && npm run smoke:coop-six
 import { coopPair, need } from '../coop-pair.mjs';
 
-const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), BACK = { daybook: 'took', bex: 'carried', clerk: 'dragged', tove: 'back', wall: 'back' }, AWAY = { daybook: 'took', bex: 'carried', clerk: 'dragged', tove: 'back', wall: 'away', blade: 'red', vexis: 'vael' };
+const USUAL = 'join,stays,chair', ONLY = (process.env.ONLY || USUAL).split(',').filter(n => n && n !== 'all'), BACK = { daybook: 'took', bex: 'carried', clerk: 'dragged', tove: 'back', wall: 'back' }, AWAY = { daybook: 'took', bex: 'carried', clerk: 'dragged', tove: 'back', wall: 'away', blade: 'red', vexis: 'vael' };
 const install = () => {
   let down = false; const q = (s) => document.querySelector(s);
   const B = window.B = { heard: [], scenes: [], q,
@@ -47,7 +49,7 @@ const go = (kind) => play(`() => { const a = GAME.crossed.parts.get('${kind}').D
 async function vote(id, key){
   for (const [p, w] of [[host, 'host'], [guest, 'guest']]) await pair.until(p, `!!document.querySelector('#chapcard.open .cc-opt[data-go="${key}"]')`, 260, 'the ' + w + ' being asked ' + id);
   const say = await at(guest, () => document.querySelector('#chapcard.open').textContent); for (const p of [host, guest]) await at(p, (k) => document.querySelector(`#chapcard.open .cc-opt[data-go="${k}"]`).click(), key);
-  for (const p of [host, guest]) await pair.until(p, `(() => { const b = document.querySelector('#chapcard.open .cc-vote .go'); if (b) b.click(); return GAME.G.story.${id} === '${key}' && !document.querySelector('#chapcard.open'); })()`, 30, id + ' being answered'); return say;
+  for (const p of [host, guest]) await pair.until(p, `(() => { const b = document.querySelector('#chapcard.open .cc-vote .go'); if (b) b.click(); return GAME.G.story.${id} === '${key}' && !document.querySelector('#chapcard.open'); })()`, 30, id + ' being answered'); await wait(900); need(!(await at(guest, (k) => !!document.querySelector(`#chapcard.open .cc-opt[data-go="${k}"]`), key)), 'the guest is asked ' + id + ' twice'); return say;
 }
 // a duel: the boss is taken down to nothing, whatever it is in the middle of
 const beat = (i, ok, secs = 90) => play('() => { const e = C.live().find(e => e.state !== "spawn"); if (e){ e.ward = null; C.by(e, 2); e.hp = Math.min(e.hp, 1); } }', '() => { const e = C.live()[0]; if (e) C.by(e, 3); }', ok, secs, 'the duel of ' + i);
@@ -139,7 +141,7 @@ const PLAYS = {
   async throne(){
     story = AWAY; await begin('throne-six', 1, { vexis: undefined }); await up('thronefoot'); await obj(2); await pair.until(host, () => !!GAME.shared.finale && GAME.shared.finale.state !== 'spawn', 60, 'him');
     await play('() => { const e = GAME.shared.finale; if (e && !e.beaten){ C.by(e, 2.4); if (performance.now() % 500 < 20) C.hit(e, 99999); } }', null, () => !!document.querySelector('#chapcard.open .cc-opt[data-go="vael"]'), 200, 'him on his knees'); await vote('vexis', 'vael');
-    await pair.until(host, () => GAME.G.chapter === GAME.chapters().findIndex(c => c.id === 'thirty-nights') && !!GAME.missionState().o, 150, 'the last night'); await pair.until(guest, () => GAME.missionState().def && GAME.missionState().def.id === 'thirty-nights', 60, 'the last night for the guest');
+    await onward('thirty-nights', 'the last night');
   },
   async ends(){
     story = AWAY; await begin('thirty-nights', 0); need(await at(guest, () => !!GAME.crossedEnds().him), 'he isn\'t there for the guest'); await play('() => { const n = GAME.crossedEnds(), j = n.k ? [1.35, -22.1] : [3, -25.5]; C.put(...j); B.hold(n.k); }', '() => { const n = GAME.crossedEnds(); C.put(1.15, -24.2); B.hold(n.k === 0); }', `B.scene() === 'cellnight'`, 90, 'the cell'); need(await at(guest, () => GAME.crossedEnds().lit) > 0.5, 'dark for the guest'); await scene('cellnight'); await last(/CROSSED OUT.*BACK TO THE ACADEMY/);
@@ -150,10 +152,10 @@ const PLAYS = {
   },
   async knight(){
     knight = true; story = { ledger: 'saved' }; await begin('chase', -1); await pair.until(host, () => C.live().some(e => e.state !== 'spawn'), 60, 'Ilsa');
-    await play('() => { const e = C.live()[0]; if (e){ e.ward = null; C.by(e, 2); e.hp = Math.min(e.hp, 1); } }', null, () => !!GAME.shared.sceneAsk || !!document.querySelector('#chapcard.open .cc-opt'), 120, 'the dock'); await vote('ilsa', 'spared');
+    await play('() => { const f = C.M().s && C.M().s.foe; if (f && !f.dead && f.hp > 1) C.hit(f, 99999, 0); }', null, () => !!GAME.shared.sceneAsk || !!document.querySelector('#chapcard.open .cc-opt'), 120, 'the dock'); await vote('ilsa', 'spared');
     const say = await vote('cross', 'went'); need(/whoever is standing next to you/.test(say) && /You all go/.test(say), 'the offer isn\'t put to a party: ' + say.slice(0, 400)); await pair.until(host, () => B.scene() !== 'dockcross', 120, 'the offer ending');
     need(await at(guest, () => B.heard.some(h => /Bring whoever/.test(h))), 'the guest never hears who may come');
-    await pair.until(host, () => GAME.missionState().def && GAME.missionState().def.id === 'knight-stays' && !!GAME.missionState().o, 150, 'the Knight\'s road'); await pair.until(guest, () => GAME.missionState().def && GAME.missionState().def.id === 'knight-stays' && !!GAME.missionState().o, 60, 'the guest on it too');
+    await onward('knight-stays', 'the Knight\'s road');
     need(await at(host, () => GAME.G.story.side) === 'dark', 'the Knight hasn\'t changed sides'); need(!(await at(guest, () => GAME.G.unlocked.dread && !GAME.G.unlocked.barrier)), 'and the guest has'); await same('stays', 'the nine, and Six'); need(await at(guest, () => !!GAME.stays.state().who.six), 'Six isn\'t there for the guest');
   },
 };
@@ -161,6 +163,8 @@ const PLAYS = {
 const tidy = `(() => { for (const s of ['#abilitycard.open [data-pick="0"]', '#abilitycard.open [data-next]', '#meditate.open [data-fork]', '#meditate.open [data-next]', '#meditate.open .go', '#armorypick.open [data-go]', '#armory.open [data-go]']){ const b = document.querySelector(s); if (b) return b.click(); } if (document.getElementById('skilltree').style.display === 'flex') document.getElementById('continueBtn').click(); })()`;
 async function page(re, what){ await pair.each(host, '() => { const c = GAME.calmTarget(); if (c) C.put(c.x, c.z); }'); for (const p of [host, guest]) await at(p, () => { C.leave = true; }); const t0 = Date.now(), up = [false, false]; while (!up[0] || !up[1]){ for (const [i, p] of [host, guest].entries()) up[i] = await p.evaluate(`(${tidy}, ${re}.test((document.querySelector('#chapcard.open') || {}).textContent || ''))`);   // (both, turn by turn: the host waits for whatever the guest has up)
   if (Date.now() - t0 > 90000) throw new Error('never came: ' + what + ' for the ' + (up[0] ? 'guest' : 'host')); await new Promise(r => setTimeout(r, 250)); } }
+// on to the next chapter, with the upgrade page and whatever else comes up put away on both screens
+async function onward(id, what){ for (const t0 = Date.now(); !(await Promise.all([host, guest].map(p => p.evaluate(`(${tidy}, !!GAME.missionState().o && GAME.missionState().def.id === '${id}')`)))).every(Boolean);){ if (Date.now() - t0 > 100000) throw new Error(what + ' never begins'); for (const p of [host, guest]) await pair.until(p, 'true', 1, ''); await wait(200); } }
 async function last(re){ await page(re, 'the last page'); const t = await Promise.all([host, guest].map(p => at(p, () => document.querySelector('#chapcard.open').textContent))); need(t[0] === t[1] && !/AGAIN/.test(t[1]), 'not the same page: ' + t.join(' / ')); await at(guest, () => document.querySelector('#chapcard.open [data-go="1"]').click()); await pair.until(guest, () => GAME.G.mode === 'menu', 20, 'the way out of it'); await pair.part(); }
 
 const jobs = Object.keys(PLAYS).filter(n => !ONLY.length || ONLY.includes(n)); let failed = 0;
@@ -168,7 +172,7 @@ pair = await coopPair({ port, errors, install, campaign: 'jedi', hero: process.e
 for (const n of jobs){
   const t = Date.now(); errors.length = 0; story = BACK; knight = false; let bad = '';
   try { await PLAYS[n](); } catch (e){ bad = String(e.stack || e).split('\n').slice(0, 3).join(' | '); } if (errors.length) bad += ' · page errors: ' + errors.slice(0, 3).join(' | ').slice(0, 900);
-  if (bad && pair.host) for (const p of [pair.host, pair.guest]) if (p) console.log('     ' + await p.evaluate(() => JSON.stringify({ phase: GAME.shared.levelPhase, t: GAME.shared.phaseT, ask: GAME.shared.askFirst, pages: [...document.querySelectorAll('.open')].map(e => e.id || e.className).join(), skill: GAME.G.skillSelect, calm: GAME.calmTarget(), scene: B.scene(), story: GAME.G.story, hero: GAME.G.storyHero, led: GAME.G.storyLed })).catch(e => e.message));
+  if (bad && pair.host) for (const p of [pair.host, pair.guest]) if (p) console.log('     ' + await p.evaluate(() => JSON.stringify({ phase: GAME.shared.levelPhase, t: GAME.shared.phaseT, ask: GAME.shared.askFirst, pages: [...document.querySelectorAll('.open')].map(e => e.id || e.className).join(), skill: GAME.G.skillSelect, card: (document.querySelector('#chapcard.open') || {}).textContent?.slice(0, 300), calm: GAME.calmTarget(), scene: B.scene(), story: GAME.G.story, hero: GAME.G.storyHero, led: GAME.G.storyLed })).catch(e => e.message));
   console.log((bad ? 'FAIL ' : 'ok   ') + n + ' (' + Math.round((Date.now() - t) / 1000) + ' s) ' + bad); if (bad){ failed++; } await pair.part();
 }
 await pair.close(); if (failed){ console.error(failed + ' failed'); process.exit(1); } console.log('CROSSED OUT AS TWO: all good'); process.exit(0);

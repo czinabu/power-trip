@@ -1,5 +1,5 @@
-"""THE NEW MAN AS ONE FILE FOR THE GAME (its public/newman/): his joints and how they answer the hero's, his pieces, and his clothes with the program that moves them.
-pack_game.py <man.json from cloth/page/pack_page.py> <folder with live.json, live.bin, live.wasm> <body-light.npz> <jedi.json> <dressed.npz.pkl> <out.bin> [<more pieces.pkl> ...]
+"""THE NEW MAN AS ONE FILE FOR THE GAME (its public/newman/): his joints and how they answer the hero's, his pieces, and his clothes.
+pack_game.py <man.json from cloth/page/pack_page.py> <folder with live.json, live.bin> <body-light.npz> <jedi.json> <dressed.npz.pkl> <out.bin> [<more pieces.pkl> ...]
 A piece whose name ends in a part of his look and one of its picks (`arms-wraps`; the game's own tags) is worn with that pick only (`when`), and what else there is for his arms without it. More pieces: dress/wraps.py.
 What the file looks like: arrays.py."""
 import sys, os, json, base64; H = os.path.dirname(os.path.abspath(__file__)); [sys.path.insert(0, os.path.join(H, '..', d)) for d in ('motion', 'dress', 'cloth')]
@@ -41,8 +41,8 @@ for p in d['pieces']:
     pieces.append(q)
 from suit import suit, hard
 for p in (p for f in sys.argv[7:] for p in pickle.load(open(f, 'rb'))): pieces.append(hard(F, p, k, J, p['name'].split('__')[3]))
-# his clothes: what live.c needs, and the program itself (suit.py)
-clothes = suit(F, kit, k, J); clothes['code'] = put(np.frombuffer(open(f'{kit}/live.wasm', 'rb').read(), 'u1'), 'u1')
+# his clothes: what live.c needs (suit.py). The program itself, and how its records lie, are in a file of their own (pack_over.py, cloth.bin)
+clothes = suit(F, kit, k, J); clothes.pop('fields')
 size = F.write(out, dict(unit=k, rig=rig, pieces=pieces, clothes=clothes))
 arm = lambda S: [float(np.linalg.norm(r.head[b + S] - r.head[a + S]) / k) for a, b in (('upperarm', 'forearm'), ('forearm', 'hand'), ('thigh', 'shin'), ('shin', 'foot'))]
 print(f'{out}: {size[0] // 1024} KB (opened {size[1] // 1024} KB, header {size[2] // 1024} KB); arm and leg in rig units', np.round(arm('.L'), 3), 'shoulders', np.round(Yv(r.head['upperarm.L'] - r.head['chest']) / k, 3), 'fist', rig['palm']['R']['fist'], 'sole', rig['sole'])

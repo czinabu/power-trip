@@ -79,11 +79,11 @@ export function newMan(target, R, S, jedi){
   return {
     root, rig, parts, bones, pose, clothes, belt, head, again(k){ pose.again(); clothes.again(k); },
     dressed(){ clothes.wornOver(); for (const p of parts) if (p.userData.mergedHero && p.material.userData.heroWear) unworn(p.material); for (const p of straps) if ((p.userData.mergedHero || !p.isSkinnedMesh) && p.material.side !== THREE.BackSide) strapped(p.material, clothes.pressed); },
-    /* time goes on for his clothes (cloth.js stepCloth) */
-    tick(dt, floor){
-      if (!root.visible) return; target.vis.updateWorldMatrix(true, false); root.updateWorldMatrix(false, false); root.matrixWorld.decompose(p0, q0, s0); scale = unit / s0.y;
-      pose.pass(dt); pose.solve(); stand(); belt.hang(dt, Wq, Wp);
-      const rides = target.astride || !!target.ride && target.ride.kind === 'bike'; seat = Math.min(1, Math.max(0, seat + (rides ? dt : -dt) / SADDLE.takes));
+    /* time goes on for his clothes (cloth.js stepCloth, which says by whose record he goes: pose.js solve) */
+    tick(dt, floor, by = target){
+      if (!root.visible) return; R.vis.updateWorldMatrix(true, false); root.updateWorldMatrix(false, false); root.matrixWorld.decompose(p0, q0, s0); scale = unit / s0.y;
+      pose.pass(dt); pose.solve(by); stand(); belt.hang(dt, Wq, Wp);
+      const rides = by.astride || !!by.ride && by.ride.kind === 'bike'; seat = Math.min(1, Math.max(0, seat + (rides ? dt : -dt) / SADDLE.takes));
       if (seat){ const hips = _p.copy(Wp[0]).applyQuaternion(q0).y * s0.y + p0.y, from = Math.max(floor, hips - 1.6); floor = from + (Math.max(from, hips - SADDLE.below) - from) * seat; }
       const road = ROAD.on ? Math.min(ROAD.v, CLOTH.gale) : 0; for (const C of ends) C.road = road;      // (on the road of the chase he stays where he is and the world runs back under him: its air blows all the same)
       clothes.tick(dt, floor, scale, where, belt.worn, road); this.placed();

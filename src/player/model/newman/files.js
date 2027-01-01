@@ -27,11 +27,17 @@ const needs = parts => ['jedi', REST.includes(parts.torso) && parts.torso, overO
 
 const { files } = HIS, coming = {}, failed = {}, asked = new Map(); let program = null, rest = null;
 async function get(name){ const got = await fetch(AT[name]); if (!got.ok) throw new Error(`${name}.bin: ${got.status}`); return got.arrayBuffer(); }
+/* A list of numbers out of a message is, to the browser, a list of anything. Once one has gone through the same code as a matrix, it keeps every matrix in the game that way too, and each sum with one takes several times as long. Written down anew, number by number, it is a list of numbers */
+const numbers = (v, seen = new Map()) => {
+  if (!v || typeof v !== 'object' || ArrayBuffer.isView(v) || v instanceof ArrayBuffer) return v; if (seen.has(v)) return seen.get(v);
+  if (Array.isArray(v) && v.length && v.every(n => typeof n === 'number')){ const list = [0.5]; list.length = 0; for (const n of v) list.push(n); seen.set(v, list); return list; }
+  seen.set(v, v); for (const k of Object.keys(v)) v[k] = numbers(v[k], seen); return v;
+};
 /* on a thread of its own; here if there can be none */
 const opened = (b, name, cloth) => new Promise((ok, no) => {
   let t = null; const here = () => { if (t) t.terminate(); openKits(b, name, cloth).then(ok, no); };
   try { t = new Thread(); } catch (e){ return here(); }
-  t.onmessage = ({ data: d }) => { if (d.failed) return here(); t.terminate(); ok(d.opened); }; t.onerror = here; t.postMessage({ open: b, name, cloth });
+  t.onmessage = ({ data: d }) => { if (d.failed) return here(); t.terminate(); ok(numbers(d.opened)); }; t.onerror = here; t.postMessage({ open: b, name, cloth });
 });
 function bring(name){
   if (files[name]) return Promise.resolve();

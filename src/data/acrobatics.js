@@ -14,7 +14,9 @@
    legs   a LEGS name, or [left hip, left knee, right hip, right knee, spread (, right leg's own spread)] (− hip = thigh
           forward, + knee = bent)
    arm    an ARMS name: where the hands and the blade are · wheel the blade whirled in the fingers (turns) about `axis`
-   A leg or arm key that is left out carries on to the next one that isn't. */
+   A leg or arm key that is left out carries on to the next one that isn't.
+   Beside its keys a step may say `hips`: how low his hip joints may come for the boot that reaches out (m; DASH_FEET.least if it
+   doesn't). Any lower in a lunge, and the knee of the leg that is brought through under him is on the floor. */
 
 const OFF = [-0.55, -0.8, -0.25], DOWN = [0.6, -0.75, -0.25], OUT = [0.8, -0.5, -0.3];
 
@@ -169,7 +171,7 @@ export const ACROBATICS = {
         { u: 0.92, twist: -0.2, legs: 'stepR', arm: 'sword' } ] },
     },
     roll: {
-      fwd: { keys: [   // the lunge: front knee over the foot, back leg straight, the arm already there
+      fwd: { hips: 0.82, keys: [   // the lunge: front knee over the foot, back leg straight, the arm already there
         { u: 0.16, pitch: 0.08, foot: 1, twist: -0.35, legs: [0.3, 0.2, -1.0, 0.7, 0.04], arm: 'sword' },
         { u: 0.45, pitch: 0.2, foot: 1, twist: -0.6, look: 0.4, legs: [0.95, 0.1, -1.2, 1.05, 0.05], arm: 'sword' },
         { u: 0.7, pitch: 0.14, twist: -0.5, look: 0.35, legs: [0.8, 0.2, -1.05, 0.95, 0.05], arm: 'sword' },
@@ -535,7 +537,7 @@ export const ACROBATICS = {
         { u: 0.94, pitch: 0, foot: 1, lean: 0.3, nod: -0.2, legs: 'sit', arm: 'low' } ] },
     },
     roll: {
-      fwd: { keys: [   // THE SPIN ADVANCE: right round on the ball of one foot, a wheel no bolt gets through
+      fwd: { hips: 0.82, keys: [   // THE SPIN ADVANCE: right round on the ball of one foot, a wheel no bolt gets through
         { u: 0.12, spin: -0.04, foot: 1, lean: 0.24, twist: 0.45, legs: 'step', arm: 'wide' },
         { u: 0.38, spin: -0.42, pitch: 0.12, foot: 1, lean: 0.14, twist: 0.1, legs: 'pivot', arm: 'wide' },
         { u: 0.64, spin: -0.88, pitch: 0.08, foot: 1, lean: 0.2, twist: -0.35, legs: [-0.6, 1.0, -0.35, 1.1, 0.1], arm: 'wide' },

@@ -150,8 +150,9 @@ function drawIn(J, f){
 
 // a boot that brakes him: no further along the floor from the hip joint at (x, z) than he can stand on it
 function within(v, x, z, most = C.skid.most){ const a = v.x - x, b = v.z - z, k = most / Math.hypot(a, b); if (k < 1){ v.x = x + a * k; v.z = z + b * k; } }
-// how far off along the floor a boot can be, with the hip joint at height y and coming down for it as far as it may
-const reachAt = y => 0.97 * Math.sqrt(C.long * C.long - (Math.max(C.least, y - C.sink) - ANK * S) ** 2);
+// how low his hip joints may come (over the floor he is on), and how far off along it a boot can be with the joint J coming down for it as far as that
+const least = D => D.P.hips || C.least, high = J => J.y - player.group.position.y;
+const reachOf = (D, J) => 0.97 * Math.sqrt(C.long * C.long - (Math.max(least(D), high(J) - C.sink) - ANK * S) ** 2);
 /* where this step of his comes down, and the way the foot points then */
 function target(D, i, s, POSE, vis, face, go, out){
   const left = Math.max(0, s.land - D.t);
@@ -167,7 +168,7 @@ function target(D, i, s, POSE, vis, face, go, out){
     within(out, _j[i].x + _d.x - D.x, _j[i].z + _d.z - D.z);   // (a wide stance, and the brace on top of it)
   } else {
     ahead(D, 9, _d); stanceAt(i, _d.x, _d.z, face, POSE, vis, out); s.yaw = face + toeOut(i, POSE, vis);
-    if (s.lead){ const J = _j[i]; ahead(D, left, _d); within(out, J.x + _d.x - D.x, J.z + _d.z - D.z, reachAt(J.y)); }
+    if (s.lead){ const J = _j[i]; ahead(D, left, _d); within(out, J.x + _d.x - D.x, J.z + _d.z - D.z, reachOf(D, J)); }
   }
   out.y = floorAt(out.x, out.z, i);
   return out;
@@ -370,7 +371,7 @@ function keyed(D, R){
 const joints = R => { R.hips.updateWorldMatrix(true, false); for (let i = 0; i < 2; i++) _j[i].set(DIM.hipX * (i ? 1 : -1), -0.06, 0).applyMatrix4(R.hips.matrixWorld); };
 // when a foot can be put down where it will stand once he has stopped: no sooner than `from` (s), no later than `last` (share of the step)
 function landAt(D, i, from, last, POSE, vis, face, swing){
-  const T = D.fl.dur, reach = 0.74, far = reachAt(_j[i].y); ahead(D, 9, _d); stanceAt(i, _d.x, _d.z, face, POSE, vis, _to);
+  const T = D.fl.dur, reach = 0.74, far = reachOf(D, _j[i]); ahead(D, 9, _d); stanceAt(i, _d.x, _d.z, face, POSE, vis, _to);
   if (swing){ const A = D.a[i], o = A.air ? A.from : D.F.feet[i].at; from = Math.max(from, (A.air ? A.t0 : D.t) + Math.hypot(_to.x - o.x, _to.z - o.z) / swing); }   // (and it needs its time to get there)
   // (within an easy stride; or, once it is getting late, as far as the leg goes rather than down into a split for it)
   for (let t = Math.max(D.t, from); t < last * T; t += 0.01){ ahead(D, t - D.t, _d); const d = Math.hypot(_to.x - _d.x, _to.z - _d.z); if (d < reach || t >= C.step.lead[1] * T && d < far) return t; }
@@ -379,9 +380,9 @@ function landAt(D, i, from, last, POSE, vis, face, swing){
 /* the hips come down to the boots on the floor, and a little further as he lands on one */
 function settle(D, R, vis, dt){
   let need = 0;
-  D.F.feet.forEach((f, i) => { const A = D.a[i], J = _j[i], k = A.air ? A.cur.keyed || A.cur.first ? 0 : ease((((D.t - A.t0) / Math.max(0.02, A.cur.land - A.t0)) - 0.55) / 0.45) : 1; if (k > 0) need = Math.max(need, Math.min(short(J, f, f.q), C.sink, Math.max(0, J.y - C.least)) * k); if (A.air) need = Math.max(need, Math.min(A.need || 0, Math.max(0, J.y - C.least))); });
-  D.giveT += dt; const x = D.giveT / C.land.time, give = D.giveA * x * Math.exp(1 - x);
+  D.F.feet.forEach((f, i) => { const A = D.a[i], J = _j[i], k = A.air ? A.cur.keyed || A.cur.first ? 0 : ease((((D.t - A.t0) / Math.max(0.02, A.cur.land - A.t0)) - 0.55) / 0.45) : 1; if (k > 0) need = Math.max(need, Math.min(short(J, f, f.q), C.sink, Math.max(0, high(J) - least(D))) * k); if (A.air) need = Math.max(need, Math.min(A.need || 0, Math.max(0, high(J) - least(D)))); });
   D.sink += clamp(need - D.sink, -C.up * dt, C.down * dt);
+  D.giveT += dt; const x = D.giveT / C.land.time, give = Math.min(D.giveA * x * Math.exp(1 - x), Math.max(0, Math.max(high(_j[0]), high(_j[1])) - D.sink - least(D)));   // (low as he is already, his knees have less left to give)
   /* THE HIPS GO UP AND DOWN AT A PACE HIS LEGS CAN DRIVE. The keys hang him over their own lower boot, and as one leg comes through past the
      other that is a long one for a frame or two and then a bent one: he bobbed. (What the move itself lifts him by is not held back.) */
   const lift = D.fl.lifted || 0, base = R.hips.matrixWorld.elements[13] - player.group.position.y - lift, stands = D.a.some(A => !A.air), hi = D.base + C.rise * dt, lo = D.base - C.fall * dt;

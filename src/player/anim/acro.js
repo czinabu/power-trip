@@ -48,7 +48,7 @@ const READY = new WeakMap();
 function ready(move, s, swap){
   let R = READY.get(move); if (!R) READY.set(move, R = {});
   const key = s + (swap ? 'x' : ''); if (R[key]) return R[key];
-  const K = move.keys, M = { ch: {}, turns: {}, legs: null, arms: [], axis: null };
+  const K = move.keys, M = { ch: {}, turns: {}, legs: null, arms: [], axis: null, hips: move.hips };
   for (const c of BODY){
     const ks = K.filter(k => k[c] !== undefined); if (!ks.length) continue;
     const sg = s < 0 && (c === 'roll' || c === 'spin' || c === 'bank' || c === 'twist' || c === 'side' || c === 'look') ? -1 : 1;
@@ -144,7 +144,7 @@ function bootPlan(M){
   const last = c => M.ch[c] ? M.ch[c].y[M.ch[c].y.length - 1] : 0, most = c => M.ch[c] ? Math.max(...M.ch[c].y.map(Math.abs)) : 0;
   const land = [0, 1].map(i => where[i][Math.round(N * (down[i] || 0.72))]), mid = Math.round(N * 0.45);
   const mids = [0, 1].map(i => where[i][Math.round(N * 0.42)]);
-  return (M.plan = { up, down, at: land, mid: mids, post: high[0][mid] < high[1][mid] ? 0 : 1, spin: last('spin'), lift: most('lift'), tumble: most('somer') + most('roll') + most('hug') > 0.5, low: !!M.ch.hug });
+  return (M.plan = { up, down, at: land, mid: mids, post: high[0][mid] < high[1][mid] ? 0 : 1, spin: last('spin'), lift: most('lift'), tumble: most('somer') + most('roll') + most('hug') > 0.5, low: !!M.ch.hug, hips: M.hips });
 }
 
 const _L = [0, 0, 0, 0, 0, 0];

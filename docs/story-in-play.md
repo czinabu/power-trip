@@ -745,3 +745,24 @@ One short place by the choice `vexis`, with EPILOGUE for a number. Then the last
 Must stay true: neither is the good one; what Six was called before is never said, only that there was a name.
 
 Test: `npm run smoke:crossed-ends`.
+
+### The Knight's crossing (`cross: went`)
+
+The same switch from the other side. On the dock, after what becomes of Ilsa, the comm on her wrist goes and Darth Vexis asks for the Knight in her place, so that Vael lives (`data/dock.js` CROSS, `game/dock-cross.js`). **Stay** and the story is as it always was. **Go** and the rest of it is the road through the Citadel, with Six beside the Knight (`data/knight-road.js`).
+
+| Chapter | Is | What is the Knight's own in it |
+| --- | --- | --- |
+| `knight-stays` | `whoever-stays` | nobody puts them in chains, and nine children ask who they are |
+| `knight-ships` | `black-ships` | two of them hold the gate; Vexis asks why there is still a Jedi in his yard |
+| `knight-nights` | `twenty-seven-nights` | Six can't draw the marks, so the Knight does; Six asks him why, and the Knight asks the rest |
+| `knight-middle` | `middle-road` | Six leads the nine; one of the two ditches is the Knight's own side; Kast offers the way home |
+| `knight-chair` | `empty-chair` | Tarn has taken Vael home, and the voice has something kind to say about that |
+| `knight-hall` / `knight-steps` | (`chair: sat` / `broke`) | how it ends: Vael comes in at the open door; or Tarn, on the temple steps (`data/knight-ends.js`) |
+
+How it works: each of the first five is Six's own mission with the Knight's words, places and lenses laid over it (`told()`), and `tells` on the mission names the one whose game file plays it. So a change to one of Six's chapters is a change to the Knight's as well: run both plays of its test. What a chapter's data leaves out is Six's.
+
+The trade goes the other way (`crossOver('dark')`), the first time one of these chapters begins. The blade stays blue. A choice with `when` is only asked of whoever gave those answers, and one with `solo` isn't asked in a party: everybody stays there.
+
+Must stay true: the Knight turned on nobody, and isn't turned in a night; they wouldn't let go of somebody, for the second time. Nobody calls either answer the right one, and nobody forgives anybody. Six stays with the nine, and the Knight goes back up. Nobody knows if Vexis is dead, so he isn't asked about at the end.
+
+Tests: `ONLY=knight` of `smoke:whoever-stays`, `smoke:black-ships`, `smoke:twenty-seven`, `smoke:middle-road` and `smoke:empty-chair`; `smoke:knight-ends`; `ONLY=dock npm run smoke:ilsa`.

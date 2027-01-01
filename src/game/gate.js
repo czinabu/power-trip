@@ -23,7 +23,7 @@ import { zoneFork } from './zone-gate.js';
 import { setKit } from './armory.js';
 import { bestKit } from '../data/mando.js';
 import { players } from '../player/players.js';
-import { chapterOrder, setGateEpilogue } from '../data/campaign.js';
+import { chapterOrder, setGateEpilogue, jediEndingOf } from '../data/campaign.js';
 import { GATE_RECAP, GATE_EPILOGUE } from '../data/campaign-gate.js';
 import { JEDI_ENDINGS } from '../data/campaign-jedi.js';
 import { TROOPER_EPILOGUE } from '../data/campaign-trooper.js';
@@ -90,7 +90,7 @@ const esc = (t) => String(t).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&l
 function endingTitle(s){
   const e = endings()[s] || {};
   if (e.title) return e.title;
-  if (s === 'jedi') return (JEDI_ENDINGS[(e.ilsa || 'spared') + '-' + (e.vexis || 'ended')] || {}).title || '';
+  if (s === 'jedi') return (JEDI_ENDINGS[jediEndingOf(e)] || {}).title || '';
   if (s === 'trooper') return (e.marshal === 'ended' ? TROOPER_EPILOGUE.title.ended : TROOPER_EPILOGUE.title.home) || '';
   return MANDO_EPILOGUE.title || '';
 }
@@ -125,7 +125,7 @@ export function epilogue(){
   const E = GATE_EPILOGUE, gate = answer('gate') || 'sealed', e = endings();
   const lean = leanOf(G.hero) || 'mid', hero = heroKey(E.hero, G.hero);
   const before = [];
-  if (e.jedi) before.push({ k: 'jedi', t: E.before.jedi[(e.jedi.ilsa || 'spared') + '-' + (e.jedi.vexis || 'ended')] });
+  if (e.jedi) before.push({ k: 'jedi', t: E.before.jedi[jediEndingOf(e.jedi)] });
   if (e.mando) before.push({ k: 'mando', t: E.before.mando });
   if (e.trooper) before.push({ k: 'trooper', t: E.before.trooper[e.trooper.marshal || 'home'] });
   const party = players.length > 1;

@@ -29,8 +29,14 @@ import { hurtMe, foesIn, shoveMe } from './twists/kit.js';
 import { ready, takeFoe, ours, giveFoe, faceTo, closeOn } from './twists/foehand.js';
 import { CUT_SPOTS } from '../data/recuts.js';
 import { NINE } from '../data/the-nine.js';
-import { SHIPS_ID, HUD, HOLD, FALL, WORDS, MEET, AFTER } from '../data/black-ships.js';
+import * as OWN from '../data/black-ships.js';
+import * as KNIGHTS from '../data/knight-ships.js';
+import { told, SIX } from '../data/knight-road.js';
+import { hideSix } from './knight-road.js';
 
+const { SHIPS_ID, HUD, HOLD, FALL } = OWN; let { WORDS, MEET, AFTER } = OWN;
+// (the Knight's, when it is the Knight who holds it: data/knight-ships.js)
+const tell = (def) => { ({ WORDS, MEET, AFTER } = told(OWN, KNIGHTS, def.id === KNIGHTS.KNIGHT_SHIPS)); };
 let API = { mark: (m) => m, unmark(){}, color: () => 0xffffff, send(){} };
 export function bindShips(api){ API = { ...API, ...api }; }
 const TAG = 'ships', P = CUT_SPOTS.ash, VEXIS = 'DARTH VEXIS', TOVE = 'TOVE', CLERK = 'THE CLERK', SCENES = ['shipsmeet', 'shipsafter'], KINDS = ['shipsroad', 'shipsgate', 'shipsfall'], STILL = 0.0009, _p = new THREE.Vector3(), WHITE = 0xfff2d8, RED = 0xff4a2a;
@@ -91,7 +97,7 @@ function place(i){
   brood(); sets(); dropAll(); lamp(); N.sky = i ? 4 : 0; N.shut = i ? 1 : 0; stones(i === 0); if (i === 0) atGate(true); else for (const q of N.kids) inside(q, true); if (i === 2) hail();
 }
 export function updateShips(dt, def, i){
-  if (!def || def.id !== SHIPS_ID || !shared.ash) return; N.on = true; if (N.i !== i){ const was = N.i; N.i = i; if (was < 0 || i !== was + 1) place(i); }
+  if (!def || (def.tells || def.id) !== SHIPS_ID || !shared.ash) return; if (!N.on){ N.on = true; tell(def); } if (N.i !== i){ const was = N.i; N.i = i; if (was < 0 || i !== was + 1) place(i); }
   if (N.glow) N.glow.intensity = 9 * (0.94 + 0.06 * Math.sin(G.gt * 8.7) * Math.sin(G.gt * 4.3));
   for (const s of shared.ash.stones) if (!s.up && s.g.position.y > -1.6) s.g.position.y = Math.max(-1.6, s.g.position.y - dt * 1.5);
   if (!(dt > 0)) return; for (const q of N.kids) stepKid(q, dt); stepFolk(dt); sky(dt);
@@ -206,15 +212,17 @@ export const FALL_KIND = kind({
 /* ---------- the scenes ---------- */
 const inD = (D, [x, z, yaw = 0]) => { const a = inFrame(D.at, x, 0, z, _p); return [a.x, a.z, D.at.yaw + yaw]; }, SHIP_AT = V3(0, 34, 6);
 const lookAll = (at) => { for (const q of N.kids) if (!q.to) q.yaw = Math.atan2(at.x - q.m.position.x, at.z - q.m.position.z); };
-sceneBook('shipsmeet', (_, S) => ({ D: MEET, A: MEET.at, act(what){ if (what === 'come'){ N.sky = N.sky || 0.01; sfx(48, 3, 'sawtooth', 0.05, 60); } }, step(){ lookAll(SHIP_AT); if (S.mine) player.touch = { look: SHIP_AT }; }, end(){ player.touch = null; N.sky = Math.max(N.sky || 0, 3); } }));
+// (Six is beside the Knight all night, and has a place of their own in each scene)
+const six = (D) => { if (!D.six) return; hideSix(true); fig('six', SIX, ...inD(D, D.six)); }, sixOut = () => { if (N.who.six){ dropFigure(N.who.six); delete N.who.six; } hideSix(false); };
+sceneBook('shipsmeet', (_, S) => (six(MEET), { D: MEET, A: MEET.at, act(what){ if (what === 'come'){ N.sky = N.sky || 0.01; sfx(48, 3, 'sawtooth', 0.05, 60); } }, step(){ lookAll(SHIP_AT); if (N.who.six) N.who.six.look = SHIP_AT; if (S.mine) player.touch = { look: SHIP_AT }; }, end(){ player.touch = null; sixOut(); N.sky = Math.max(N.sky || 0, 3); } }));
 sceneBook('shipsafter', (_, S) => {
   const D = { ...AFTER, beats: [...AFTER.open, ...AFTER.bex[way()], ...(clerk() ? AFTER.clerk : []), ...AFTER.close] }; let v = null; dark();
-  FALL.out.flat().forEach((id, n) => { const q = of(id), [x, z] = inD(D, D.kids[n]); q.hands = false; q.up = 0; q.cower = STILL; show(q, x, z, 0); }); if (home()) fig('tove', TOVE, ...inD(D, D.toveAt)); if (clerk()) fig('clerk', CLERK, ...inD(D, D.clerkAt));
+  FALL.out.flat().forEach((id, n) => { const q = of(id), [x, z] = inD(D, D.kids[n]); q.hands = false; q.up = 0; q.cower = STILL; show(q, x, z, 0); }); six(D); if (home()) fig('tove', TOVE, ...inD(D, D.toveAt)); if (clerk()) fig('clerk', CLERK, ...inD(D, D.clerkAt));
   const river = V3(P.stones[1][0], 2, P.stones[1][1]);
   return { D, A: D.at, act(what){ if (what === 'come' && !v){ v = fig('vexis', VEXIS, ...inD(D, [...D.vexis.from, -Math.PI / 2])); if (v){ const [x, z] = inD(D, D.vexis.to); v.away = [x, z]; } } },
     step(){ const h = playerPos(), sp = N.kids.find(q => q.K.name === S.speaker), at = v ? v.g.position : S.shot === 'you' ? h : river; lookAll(S.shot === 'wide' ? river : at); for (const F of Object.values(N.who)) if (!F.away) F.look = F === v ? V3(h.x, 1.6, h.z) : V3(at.x, 1.9, at.z); if (v && !v.away) v.face = Math.atan2(h.x - v.g.position.x, h.z - v.g.position.z);
       if (S.mine) player.touch = { look: sp ? V3(sp.m.position.x, 1.15, sp.m.position.z) : S.shot === 'lamp' ? V3(...shared.ash.lamp.at) : v && S.shot !== 'river' ? V3(v.g.position.x, 2.5, v.g.position.z) : river }; },
-    end(){ player.touch = null; dropAll(); } };
+    end(){ player.touch = null; dropAll(); hideSix(false); } };
 });
 
 export function clearShips(){
@@ -222,4 +230,4 @@ export function clearShips(){
 }
 export function skipShips(k){ if (!KINDS.includes(k)) return false; if (SCENES.includes(inHand())) clearInHand(); setMark(null); dropComms(TAG); dark(); for (const c of N.cutters) giveFoe(c.e, 0.1); N.cutters = []; if (k === 'shipsroad'){ stones(false); N.sky = 4; for (const q of N.kids) inside(q, true); } player.touch = null; N.st = 'over'; return true; }
 export const shipsSpot = () => N.markAt ? [N.markAt[0], N.markAt[1]] : null;
-export const shipsApi = { state: shipsState, spot: shipsSpot, home, clerk, place };   // tests (window.GAME.ships)
+export const shipsApi = { words: () => ({ WORDS, MEET, AFTER }), state: shipsState, spot: shipsSpot, home, clerk, place };   // tests (window.GAME.ships)

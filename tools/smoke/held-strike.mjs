@@ -18,7 +18,10 @@ const check = (ok, why) => { if (!ok){ fails.push(why); console.log('✗ ' + why
 async function words(){
   const { JEDI_CHAPTERS, JEDI_ENDINGS, JEDI_ACTS, JEDI_CHOICES } = await import('../../src/data/campaign-jedi.js'), { PLACES } = await import('../../src/data/home-folk.js'), { QUIET } = await import('../../src/data/quiet.js'), { RISE } = await import('../../src/data/rise.js');
   const order = Object.keys(JEDI_CHAPTERS);
-  const ways = []; for (const ledger of ['saved', 'burned']) for (const ilsa of ['spared', 'struck']) for (const actTwo of ['lothal', 'hoth']) for (const vexis of ['vael', 'ended']) ways.push({ ledger, ilsa, actTwo, vexis, chips: 'stand', hilt: 'his', sexton: 'kept', roll: 'whole' });
+  const ways = []; for (const ledger of ['saved', 'burned']) for (const ilsa of ['spared', 'struck']) for (const actTwo of ['lothal', 'hoth']) for (const vexis of ['vael', 'ended']) for (const [cross, chair] of [['stay'], ['went', 'sat'], ['went', 'broke']]) ways.push({ ledger, ilsa, actTwo, vexis, chips: 'stand', hilt: 'his', sexton: 'kept', roll: 'whole', cross, chair });
+  // (the Knight who went to Vexis: the chapters, the words and the scenes of data/knight-road.js)
+  const road = []; for (const n of ['knight-stays', 'knight-ships', 'knight-nights', 'knight-middle', 'knight-chair', 'knight-ends', 'knight-road']) road.push([n, await import('../../src/data/' + n + '.js')]);
+  const { withoutTarn } = road[5][1], { CROSS } = await import('../../src/data/dock.js');
   const told = (v, S) => v == null || typeof v !== 'object' ? v : Array.isArray(v) ? v.map(x => told(x, S)).filter(x => x != null) : v.by && v.by in S ? told(v[S[v.by]] ?? v.else, S) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, told(x, S)]));
   const speaks = (v, who) => JSON.stringify(v).includes('"' + who + '"'), names = { tarn: 'TARN ODO', sera: 'SERA QUILL' }, at = { tarn: 'trial-first', sera: 'trial-acrobat' };
   const alive = { tarn: /Tarn (says|has|found|holds|teaches|will|is writing)|Tarn's keeping|tell Tarn/, sera: /Sera (has|found|holds|teaches|will|fills|is here|is in the|is with)|Tarn, Sera|here: Sera|Sera the sky/ };
@@ -30,6 +33,14 @@ async function words(){
       const c = told(JEDI_CHAPTERS[id], S), { guests, ...said } = c, whole = { ...said, guests: (guests || []).filter(g => !g.unless || !Object.keys(g.unless).some(k => S[k] === g.unless[k])) };
       check(!/"(by|else)":/.test(JSON.stringify([c.brief, c.talk, c.lines]).replace(/"by":"roll"|"by":"sexton"/g, '')), id + ': words left unpicked (' + name + ')');
       gone(whole, id, dead.filter(k => order.indexOf(id) > order.indexOf(at[k])));
+    }
+    if (S.cross === 'went') for (const [n, M] of road) gone(told(n === 'knight-ends' ? [M.WENT_ENDINGS, ...[M.HALL, M.STEPS].map(D => withoutTarn(D, S.tarn === 'struck', (v) => told(v, S)))] : Object.fromEntries(Object.entries(M).filter(([, v]) => typeof v === 'object')), S), n);
+    if (S.cross === 'went'){ const t = JSON.stringify(CROSS.then(S).went); for (const k of dead) check(!new RegExp(k, 'i').test(t), 'the dock: a word for ' + names[k] + ', who is dead (' + name + ')'); }
+    // (General Kast struck down as well: on the Knight's road and the dock the clones have her places, and she is only spoken of as dead)
+    if (S.cross === 'went') for (const sexton of ['kept', 'lost']){
+      const K = { ...S, general: 'struck', sexton }, all = road.map(([n, M]) => told(n === 'knight-ends' ? [M.WENT_ENDINGS, ...[M.HALL, M.STEPS].map(D => withoutTarn(D, S.tarn === 'struck', (v) => told(v, K)))] : Object.fromEntries(Object.entries(M).filter(([k, v]) => typeof v === 'object' && k !== 'GUARD')), K));
+      const t = JSON.stringify([all, CROSS.beats(K), CROSS.then(K)]).replace(/whoever killed General Kast/g, '').replace(/"kast":/g, '').replace(/"shot":"kast"/g, '');
+      check(!/Kast/i.test(t), 'the Knight\'s road: General Kast is dead, and is there (' + name + '): ' + (/.{60}Kast.{30}/i.exec(t) || [''])[0]); check(t.includes(sexton === 'lost' ? 'HINGE' : 'COMMANDER SEXTON'), 'the Knight\'s road: nobody in her place (' + name + ')');
     }
     for (const k in at){ const clear = told(JEDI_CHAPTERS[at[k]].lines.clear, S); check(speaks(clear, names[k]) === (S[k] === 'spared'), at[k] + ', its close: ' + S[k]); }
     gone(told(JEDI_ENDINGS, S), 'an ending'); gone(told(JEDI_ACTS[1], S), 'the act', dead.filter(k => k === 'tarn')); gone(told(RISE.said.citadel.up, S), 'the Citadel\'s rise');

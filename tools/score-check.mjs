@@ -50,6 +50,6 @@ for (const k in HERO_MOODS) for (const v of [...HERO_MOODS[k].tune, ...HERO_MOOD
 for (const k in MAP_MOODS) if (!PLACES[k]) say(`the feeling of the map ${k}: no such map`);
 for (const m of [...Object.values(CHAPTER_MOOD), ...Object.values(FEELING_MOOD)]) if (!SCENE_MOODS[m]) say(`no scene mood called '${m}'`);
 // every chapter of every story says how its scenes start
-for (const f of readdirSync('src/data')) if (/^campaign(-six|-gate)?\.js$/.test(f)) for (const m of readFileSync('src/data/' + f, 'utf8').matchAll(/\{ id: '([\w-]+)', act: \d/g)) if (!CHAPTER_MOOD[m[1]]) say(`the chapter ${m[1]} has no feeling (CHAPTER_MOOD)`);
+for (const f of readdirSync('src/data')) if (/^(campaign(-six|-gate)?|knight-road)\.js$/.test(f)) for (const m of readFileSync('src/data/' + f, 'utf8').matchAll(/\{ id: '([\w-]+)', act: \d/g)) if (!CHAPTER_MOOD[m[1]]) say(`the chapter ${m[1]} has no feeling (CHAPTER_MOOD)`);
 console.log(bad ? `${bad} problem(s) in the score` : `score ok: ${Object.keys(PALETTES).length} palettes over ${Object.keys(PLACES).length} places`);
 process.exit(bad ? 1 : 0);

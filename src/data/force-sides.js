@@ -27,6 +27,11 @@ export const pairOf = (id) => id === 'lightningUp' ? 'judgeUp' : JEDI_OF[id] || 
 // SIX, IN A STORY THEY CROSSED OVER IN: 'light' once the trade is made (game/side-trade.js), for the rest of that story
 export const crossedOver = () => G.chapter >= 0 && G.storyHero === 'six' && !!G.story && G.story.side === 'light';
 
+// ...AND THE KNIGHT, in one where they went to Vexis (data/knight-road.js): 'dark', and it is the Sith's half of each pair that they are handed
+export const wentDark = () => G.chapter >= 0 && !G.coopGuest && G.hero === 'jedi' && (!G.storyHero || G.storyHero === 'jedi') && !!G.story && G.story.side === 'dark';
+// does this story hand out a Sith's four? (game/progression.js storeSet)
+export const sithStore = (six) => six ? !crossedOver() : wentDark();
+
 // the red a Sith's Force is drawn in
 export const SITH_RED = 0xff2a3c;
 

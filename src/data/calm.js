@@ -42,7 +42,7 @@ export const CALM = {
     label: 'GO BACK',
     duel: [[[null, 'You stopped to breathe. Good. The ones who do not, I bury.']], [[null, 'Put it away. You are done here, and you know when you are done.'], ['YOU', 'I know when you say so.'], [null, 'Then learn.']]],
     hold: [[[null, 'Quiet. Hear how much of it was you?']], [[null, 'Enough. Come back to me.']]],
-    chapters: { 'the-lamp': false, 'quiet-ship': false, 'other-door': false, 'ash-road': false, 'seven': false, 'wardens-clerk': false, 'tove': false, 'quiet-house': false, 'keeper': false, 'empires-count': false, 'night-vael-came': false, 'thirtieth-night': false, 'whoever-stays': false, 'black-ships': false, 'twenty-seven-nights': false, 'middle-road': false, 'empty-chair': false, 'lamp-citadel': false, 'lamp-road': false, 'open-door-six': false, 'jedha-six': false, 'spearhead-six': false, 'chains-six': false, 'throne-six': false, 'thirty-nights': false, 'other-side': false },
+    chapters: { 'the-lamp': false, 'quiet-ship': false, 'other-door': false, 'ash-road': false, 'seven': false, 'wardens-clerk': false, 'tove': false, 'quiet-house': false, 'keeper': false, 'empires-count': false, 'night-vael-came': false, 'thirtieth-night': false, 'whoever-stays': false, 'knight-stays': false, 'knight-ships': false, 'knight-nights': false, 'knight-middle': false, 'knight-chair': false, 'knight-hall': false, 'knight-steps': false, 'black-ships': false, 'twenty-seven-nights': false, 'middle-road': false, 'empty-chair': false, 'lamp-citadel': false, 'lamp-road': false, 'open-door-six': false, 'jedha-six': false, 'spearhead-six': false, 'chains-six': false, 'throne-six': false, 'thirty-nights': false, 'other-side': false },
   },
   jedi: {
     label: 'REGROUP',
@@ -60,7 +60,7 @@ export const CALM = {
     chapters: {
       siege: [['MASTER VAEL', 'Walk with me to the doors. The archive will still be burning in a minute, and I need you steady when we get there.']],   // (then through them: its `doorway`, data/campaign-jedi.js)
       mustafar: [['YOU', 'I let go of the door.'], ['GENERAL KAST', 'And thirty children are alive because you did. Go and sit with them, Knight.']],   // (and you do: data/quiet.js)
-      chase: { by: 'ilsa',
+      chase: { by: 'ilsa', unless: { cross: 'went' },   // (nobody walks back with a Knight who went to Vexis)
         spared: [['GENERAL KAST', 'You let her up. Good. Keep her close, and walk her back to the ship.']],
         struck: [['YOU', 'She did not put her guard up.'], ['GENERAL KAST', 'I know. I saw.']] },
       exegol: false,

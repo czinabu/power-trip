@@ -125,6 +125,7 @@ import { chapterCharge } from '../ui/assignments-ui.js';
 import { makeGuardian, stepGuardian, dropGuardian, guardianWire } from '../allies/guardian.js';
 import { readyAllies } from '../allies/hero-ally.js';
 import { dockDue, playDock, dockOn } from './dock.js';
+import { crossDue, playCross, crossOn } from './dock-cross.js';
 import { TRIAL_KIND, bindKnighting, updateKnighting, clearKnighting, skipTrial, trialFrac } from './knighting.js';
 import { ABOARD_KIND, bindFerry, updateFerry, clearFerry, skipFerry, ferrySpot, ferryFrac, ferryPull } from './last-ferry.js';
 import { TONE_KIND, ROLL_KIND, bindOpenDoor, updateOpenDoor, clearOpenDoor, skipOpenDoor, openDoorSpot, openDoorFrac } from './open-door.js';
@@ -134,6 +135,7 @@ import { BEDS_KIND, LAMP_KIND as SEVENLAMP_KIND, bindSeven, updateSeven, clearSe
 import { SIT_KIND, GUARD_KIND, FARMROAD_KIND, BACK_KIND, bindThirtieth, updateThirtieth, clearThirtieth, skipThirtieth, thirtiethSpot } from './thirtieth-night.js';
 import { CELLS_KIND, CRANE_KIND, DOOR_KIND, bindVaelsNight, updateVaelsNight, clearVaelsNight, skipVaelsNight, vaelsNightSpot } from './vaels-night.js';
 import { ROADFIRE_KIND, ROADLAMP_KIND, ROADFIELD_KIND, bindRoad, updateRoad, clearRoad, skipRoad, roadSpot } from './middle-road.js';
+import { updateKnightRoad } from './knight-road.js';
 import { CROSSED_KINDS, bindCrossed, updateCrossed, clearCrossed, skipCrossed, crossedSpot } from './crossed.js';
 import './spearhead-six.js';
 import './chains-six.js';
@@ -1029,7 +1031,7 @@ const KINDS = {
         storyBeat('duel', { name: o.name, quarry: !!o.quarry });
       }
       if (s.handed) return inHand() !== o.yields;   // (beaten, and the rest of it is a scene in your hands: data/other-door.js)
-      if (s.dock) return !dockOn();   // (she is on her knees, and what comes of it is in your hands)
+      if (s.dock){ if (dockOn() || crossOn()) return false; if (!s.crossed){ s.crossed = true; if (crossDue() && playCross()) return false; } return true; }   // (she is on her knees, and what comes of it is in your hands)
       const e = s.foe, gone = e.dead || !enemies.includes(e);
       if (o.yields && !gone){ e.hpFloor = 1; if (e.hp <= 1.01){ clearScars(o.name); removeEnemy(e); enemies.splice(enemies.indexOf(e), 1); setObjectiveHud(null); if (playInHand(o.yields)){ s.handed = true; endTwist(); return false; } return true; } }
       if (o.quarry && !gone && dockDue()){ e.hpFloor = 1; if (e.hp <= 1.01){ clearScars(o.name); if (playDock()){ s.dock = true; return false; } return true; } }
@@ -2139,7 +2141,7 @@ function updateMissionHost(dt){
   updateFinding(dt, M.def, M.i, M.s, !!M.o, false);
   updateSnatch(dt, false);
   updateTrooperStory(dt, M.def, M.i, !!M.o, false);
-  updateLamp(dt, M.def); updateQuietShip(dt, M.def, M.i); updateOtherDoor(dt, M.def, M.i); updateAshRoad(dt, M.def, M.i); updateSeven(dt, M.def, M.i); updateWardensClerk(dt, M.def, M.i); updateTove(dt, M.def, M.i); updateQuietHouse(dt, M.def, M.i); updateKeeper(dt, M.def, M.i); updateCount(dt, M.def, M.i); updateVaelsNight(dt, M.def, M.i); updateThirtieth(dt, M.def, M.i); updateStays(dt, M.def, M.i); updateShips(dt, M.def, M.i); updateNights(dt, M.def, M.i); updateRoad(dt, M.def, M.i); updateChair(dt, M.def, M.i); updateLastLamp(dt, M.def); updateDoorSix(dt, M.def, Math.max(0, M.i)); updateCrossed(dt, M.def, M.i); updateEnds(dt, M.def); updateJedhaSix(dt, M.def, Math.max(0, M.i)); updateAfterYou(dt, M.def, M.i); updateOpenDoor(dt, M.def, M.i); updateFerry(dt, M.def, M.i);
+  updateKnightRoad(M.def); updateLamp(dt, M.def); updateQuietShip(dt, M.def, M.i); updateOtherDoor(dt, M.def, M.i); updateAshRoad(dt, M.def, M.i); updateSeven(dt, M.def, M.i); updateWardensClerk(dt, M.def, M.i); updateTove(dt, M.def, M.i); updateQuietHouse(dt, M.def, M.i); updateKeeper(dt, M.def, M.i); updateCount(dt, M.def, M.i); updateVaelsNight(dt, M.def, M.i); updateThirtieth(dt, M.def, M.i); updateStays(dt, M.def, M.i); updateShips(dt, M.def, M.i); updateNights(dt, M.def, M.i); updateRoad(dt, M.def, M.i); updateChair(dt, M.def, M.i); updateLastLamp(dt, M.def); updateDoorSix(dt, M.def, Math.max(0, M.i)); updateCrossed(dt, M.def, M.i); updateEnds(dt, M.def); updateJedhaSix(dt, M.def, Math.max(0, M.i)); updateAfterYou(dt, M.def, M.i); updateOpenDoor(dt, M.def, M.i); updateFerry(dt, M.def, M.i);
   updateWarship(dt, M.def, M.i, M.s, !!M.o); updateKnighting(dt, M.def, M.i, false);
   updateReturns(dt, M.def, M.i, !!M.o, false);   // (a choice from an earlier chapter: game/returns.js)
   updateTrail(dt, false);   // (it goes on after the last objective: what he left there is for the quiet: game/aftermath.js)

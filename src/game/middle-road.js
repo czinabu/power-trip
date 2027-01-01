@@ -28,12 +28,18 @@ import { offerWork, takeCall } from './handwork.js';
 import { comms, dropComms, commsBusy, commsSpeaker } from './story.js';
 import { sceneBook, playInHand, inHand, clearInHand } from './in-hand.js';
 import { inFrame } from './beats.js';
-import { answer } from './choices.js';
+import { answer, storyWords } from './choices.js';
 import { makeFigure, stepFigure, dropFigure } from './cast.js';
 import { nineChild, nineEyes, nineHands } from './the-nine.js';
 import { CUT_SPOTS } from '../data/recuts.js';
 import { NINE } from '../data/the-nine.js';
-import { ROAD_ID, HUD, FIRE, GUARDS, LAMP, WORDS, MEET, END } from '../data/middle-road.js';
+import * as OWN from '../data/middle-road.js';
+import * as KNIGHTS from '../data/knight-middle.js';
+import { SIX, told } from '../data/knight-road.js';
+
+const { ROAD_ID, HUD, FIRE, GUARDS, LAMP } = OWN; let { WORDS, MEET, END } = OWN;
+// (the Knight's, when it is the Knight who walks them: data/knight-middle.js)
+const tell = (def) => { ({ WORDS, MEET, END } = told(OWN, KNIGHTS, def.id === KNIGHTS.KNIGHT_MIDDLE, storyWords)); };
 
 let API = { mark: (m) => m, unmark(){}, color: () => 0xffffff, send(){} };
 export function bindRoad(api){ API = { ...API, ...api }; }
@@ -61,7 +67,8 @@ function stepKid(q, dt){
   p.y += (floor(p.x, p.z) - p.y) * Math.min(1, dt * 14); q.m.rotation.y = turn(q.m.rotation.y, face, dt * 7); animateCivilian(q.m, q.anim, dt, false, q.cower); q.m.userData.talk = commsSpeaker() === q.K.name;
 }
 // (the line they walk in, behind `lead`)
-function file(now){ N.kids.forEach((q, n) => { const [x, z] = row(n); if (now) at(q, x, N.lead + z, 0); else go(q, x, N.lead + z, 0); }); const rear = N.lead - 3.5; for (const [id, x] of [['tove', -0.55], ['clerk', 0.55]]){ const F = N.who[id]; if (!F) continue; if (now) F.g.position.set(x, floor(x, rear), rear); else F.away = [x, rear]; } }
+function file(now){ N.kids.forEach((q, n) => { const [x, z] = row(n); if (now) at(q, x, N.lead + z, 0); else go(q, x, N.lead + z, 0); }); const rear = N.lead - 3.5; for (const [id, x] of [['tove', -0.55], ['clerk', 0.55]]){ const F = N.who[id]; if (!F) continue; if (now) F.g.position.set(x, floor(x, rear), rear); else F.away = [x, rear]; }
+  const S = N.who.six, front = N.lead + 1.15; if (S){ if (now) S.g.position.set(0, floor(0, front), front); else S.away = [0, front]; } }   // (Six in front of them, when it is the Knight who has the ditches)
 
 function fig(id, name, x, z, yaw){ const F = makeFigure(name, x, z, yaw, { scene: true, empty: true }); if (!F) return null; if (F.target && F.target.saberHand) F.target.saberHand.visible = false; F.g.position.y = floor(x, z); return N.who[id] = F; }
 const dropWho = (id) => { if (N.who[id]) dropFigure(N.who[id]); delete N.who[id]; }, dropAll = () => { for (const id of Object.keys(N.who)) dropWho(id); };
@@ -127,10 +134,10 @@ function stepLamp(dt){
 
 /* ---------- every frame of the mission ---------- */
 function place(i){
-  brood(); lines(); dropAll(); calm(); shared.stormStill = false; N.lampBy = null; N.carry = false; N.up = i === 2 ? 1 : 0; N.lead = i ? (i === 1 ? P.wrecks[LAST] + 1.4 : P.meet - 0.5) : P.wrecks[0] + 1.4; N.leg = 0; if (home()) fig('tove', TOVE, 0, N.lead - 3.5, 0); if (clerk()) fig('clerk', CLERK, 0.5, N.lead - 3.5, 0); file(true); if (i === 2){ lampOn(); N.lampBy = N.kids.find(q => q.K.id === 'sefa'); }
+  brood(); lines(); dropAll(); calm(); shared.stormStill = false; N.lampBy = null; N.carry = false; N.up = i === 2 ? 1 : 0; N.lead = i ? (i === 1 ? P.wrecks[LAST] + 1.4 : P.meet - 0.5) : P.wrecks[0] + 1.4; N.leg = 0; if (home()) fig('tove', TOVE, 0, N.lead - 3.5, 0); if (clerk()) fig('clerk', CLERK, 0.5, N.lead - 3.5, 0); if (MEET.six) fig('six', SIX, 0, N.lead + 1.15, 0); file(true); if (i === 2){ lampOn(); N.lampBy = N.kids.find(q => q.K.id === 'sefa'); }
 }
 export function updateRoad(dt, def, i){
-  if (!def || def.id !== ROAD_ID) return; N.on = true; if (N.i !== i){ const was = N.i; N.i = i; if (was < 0 || i !== was + 1) place(i); }
+  if (!def || (def.tells || def.id) !== ROAD_ID) return; if (!N.on){ N.on = true; tell(def); } if (N.i !== i){ const was = N.i; N.i = i; if (was < 0 || i !== was + 1) place(i); }
   if (!(dt > 0)) return; N.lie = Math.max(0, N.lie - dt); const low = N.lie > 0; for (const q of N.kids){ q.cower += ((low ? 1 : STILL) - q.cower) * Math.min(1, dt * 8); stepKid(q, dt); } stepFolk(dt); plate(dt); stepHits(dt); stepLines(dt); stepLamp(dt);
 }
 const kind = (o) => ({ music: () => ({ urgency: 0.2, danger: false, focus: true }), ...o });
@@ -170,7 +177,7 @@ export const ROADLAMP_KIND = kind({
     if (N.st === 'light'){ setObjectiveHud(null); if (N.t < 0.8 || commsBusy()) return false; lampOn(); N.carry = true; sfx(900, 0.09, 'triangle', 0.03, 1400); say(WORDS.lamp); N.st = 'lamp'; N.t = 0; N.z = N.lead; return false; }
     // all of them round you, and as slow as the smallest
     const from = P.wrecks[LAST] + 1.4, far = Math.max(0, Math.min(1, (N.z - from) / (P.meet - from))), lit = bladeLit(); N.litT = lit ? N.litT + dt : 0; N.carry = !lit; if (!lit && !N.lie) N.z = Math.min(Math.max(N.z, h.z), N.z + LAMP.pace * dt); N.lead = N.z + 1.2;
-    N.kids.forEach((q, n) => { const a = n / 9 * Math.PI * 2 + 0.35, r = 1.25 + (n % 2) * 0.35; q.pace = 2.6; go(q, Math.sin(a) * r * 0.95 + Math.max(-3, Math.min(3, h.x)) * 0.6, N.z + Math.cos(a) * r - 0.2, 0); }); for (const [id, x] of [['tove', -0.9], ['clerk', 0.9]]) if (N.who[id]) N.who[id].away = [x, N.z - 2.6];
+    N.kids.forEach((q, n) => { const a = n / 9 * Math.PI * 2 + 0.35, r = 1.25 + (n % 2) * 0.35; q.pace = 2.6; go(q, Math.sin(a) * r * 0.95 + Math.max(-3, Math.min(3, h.x)) * 0.6, N.z + Math.cos(a) * r - 0.2, 0); }); for (const [id, x] of [['tove', -0.9], ['clerk', 0.9]]) if (N.who[id]) N.who[id].away = [x, N.z - 2.6]; if (N.who.six) N.who.six.away = [0, N.z - 2.1];
     setMark(P.meetAt); setObjectiveHud({ title: lit ? HUD.lit : HUD.lamp, status: '', frac: far, warn: lit });
     if (lit){ N.up = Math.max(0, N.up - dt); once('lit' + (N.lits = N.lits || 0), WORDS.lit); offerWork({ id: 'roadout2', x: h.x, z: h.z, r: 4, kind: 'hold', what: 'bladeout', time: 0.6 }); if (takeCall('roadout2')){ atEase(); N.lits++; } if (N.litT > LAMP.shy){ N.litT = LAMP.shy - 0.5; N.lie = 1; for (const s2 of [-1, 1]) zap(V3(s2 * (P.lip + 0.6), 1.5, h.z + (Math.random() - 0.5) * 12), V3(h.x, h.y + 1.1, h.z)); } return false; }
     // they go on shooting for a while, high and wide of it, and then they don't
@@ -181,7 +188,7 @@ export const ROADLAMP_KIND = kind({
 });
 export const ROADFIELD_KIND = kind({
   cue: 'calm',
-  begin(o, s){ s.on = true; N.st = 'on'; N.t = 0; N.up = 1; const D = END; N.kids.forEach((q, n) => { const [x, z] = inD(D, D.kids[n]); q.pace = 2.7; go(q, x, z, 0); }); for (const id of ['tove', 'clerk']) if (N.who[id]) N.who[id].away = inD(D, D[id]).slice(0, 2); N.lampBy = N.kids.find(q => q.K.id === 'sefa'); lampOn(); N.carry = false; },
+  begin(o, s){ s.on = true; N.st = 'on'; N.t = 0; N.up = 1; const D = END; N.kids.forEach((q, n) => { const [x, z] = inD(D, D.kids[n]); q.pace = 2.7; go(q, x, z, 0); }); for (const id of ['tove', 'clerk']) if (N.who[id]) N.who[id].away = inD(D, D[id]).slice(0, 2); if (N.who.six) N.who.six.away = inD(D, D.six).slice(0, 2); N.lampBy = N.kids.find(q => q.K.id === 'sefa'); lampOn(); N.carry = false; },
   update(o, s, dt){
     N.t += dt; if (N.st === 'over') return true; if (inHand()) return false; if (N.st === 'scene'){ if (N.t > 0.4) N.st = 'over'; return false; } if (N.mark) pulseMarker(N.mark, dt, G.gt);
     const h = playerPos(), spot = N.spot && N.spot[2] === 'ship' ? N.spot : N.spot = [END.at.x, END.at.z, 'ship']; setMark(spot); setObjectiveHud({ title: HUD.ship, status: '', frac: null }); if (N.t > 1) once('field', WORDS.field); if (Math.hypot(h.x - spot[0], h.z - spot[1]) < 2.4 && player.grounded && N.said.field && !commsBusy()) staged('roadend'); return false;
@@ -191,17 +198,17 @@ export const ROADFIELD_KIND = kind({
 /* ---------- the scenes ---------- */
 const inD = (D, [x, z, yaw = 0]) => { const a = inFrame(D.at, x, 0, z, _p); return [a.x, a.z, D.at.yaw + yaw]; };
 const lookAll = (at) => { for (const q of N.kids) if (!q.to) q.yaw = Math.atan2(at.x - q.m.position.x, at.z - q.m.position.z); }, faceTo = (F, at) => { F.face = Math.atan2(at.x - F.g.position.x, at.z - F.g.position.z); F.look = V3(at.x, 1.6, at.z); };
-const stand = (D, order) => { order.forEach((q, n) => { const [x, z] = inD(D, D.kids[n]); at(q, x, z, 0); }); for (const [id, name] of [['tove', TOVE], ['clerk', CLERK]]) if (id === 'tove' ? home() : clerk()){ const [x, z, y] = inD(D, D[id]); dropWho(id); const F = fig(id, name, x, z, y); if (F) F.face = y; } };
+const stand = (D, order) => { order.forEach((q, n) => { const [x, z] = inD(D, D.kids[n]); at(q, x, z, 0); }); for (const [id, name] of [['tove', TOVE], ['clerk', CLERK]]) if (id === 'tove' ? home() : clerk()){ const [x, z, y] = inD(D, D[id]); dropWho(id); const F = fig(id, name, x, z, y); if (F) F.face = y; } if (D.six){ const [x, z, y] = inD(D, D.six); dropWho('six'); const F = fig('six', SIX, x, z, y); if (F) F.face = y; } };
 sceneBook('roadkast', (_, S) => {
   const D = MEET, first = D.front.map(id => N.kids.find(q => q.K.id === id)), order = [first[1], first[0], ...N.kids.filter(q => !first.includes(q))]; let k = null; atEase(); lampOn(); N.carry = false; N.lampBy = null; N.up = 1; N.lead = P.meet; N.lie = 0; stand(D, order);
-  return { D, A: D.at, act(what){ if (what === 'come' && !k){ k = fig('kast', KAST, ...inD(D, [...D.kast.from, Math.PI])); if (k){ k.away = inD(D, D.kast.to).slice(0, 2); k.pace = 3; } } if (what === 'aside' && k) k.away = inD(D, [-3.6, 4.4]).slice(0, 2); if (what === 'turn' && k) SFX.whoosh && SFX.whoosh(); },
-    step(){ const h = playerPos(), sp = N.kids.find(q => q.K.name === S.speaker), kp = k ? k.g.position : V3(h.x, 0, h.z + 4); lookAll(kp); if (k && !k.away) faceTo(k, sp ? sp.m.position : h); for (const id of ['tove', 'clerk']) if (N.who[id]) N.who[id].look = V3(kp.x, 1.7, kp.z); N.carry = true; if (S.mine) player.touch = { at: hand(), look: sp ? V3(sp.m.position.x, 1.1, sp.m.position.z) : V3(kp.x, 1.7, kp.z), elbow: 0.5 }; },
+  return { D, A: D.at, act(what){ if (what === 'come' && !k){ k = fig('kast', storyWords(D.who) || KAST, ...inD(D, [...D.kast.from, Math.PI])); if (k){ k.away = inD(D, D.kast.to).slice(0, 2); k.pace = 3; } } if (what === 'aside' && k) k.away = inD(D, [-3.6, 4.4]).slice(0, 2); if (what === 'turn' && k) SFX.whoosh && SFX.whoosh(); },
+    step(){ const h = playerPos(), sp = N.kids.find(q => q.K.name === S.speaker) || (S.speaker === SIX && N.who.six ? { m: N.who.six.g } : null), kp = k ? k.g.position : V3(h.x, 0, h.z + 4); lookAll(kp); if (k && !k.away) faceTo(k, sp ? sp.m.position : h); for (const id of ['tove', 'clerk', 'six']) if (N.who[id]) N.who[id].look = V3(kp.x, 1.7, kp.z); N.carry = true; if (S.mine) player.touch = { at: hand(), look: sp ? V3(sp.m.position.x, 1.1, sp.m.position.z) : V3(kp.x, 1.7, kp.z), elbow: 0.5 }; },
     end(){ player.touch = null; N.carry = false; dropWho('kast'); } };
 });
 sceneBook('roadend', (_, S) => {
   const D = END; stand(D, N.kids); atEase(); lampOn(); N.carry = false; N.lampBy = N.kids.find(q => q.K.id === 'sefa'); const back = V3(D.at.x - 1, 6, D.at.z - 30);
   return { D, A: D.at, act(what){ if (what === 'still'){ shared.stormStill = true; sfx(40, 2.6, 'sine', 0.07, 24); } },
-    step(){ const h = playerPos(), sp = N.kids.find(q => q.K.name === S.speaker), sky = S.shot === 'sky'; lookAll(sky ? back : h); for (const id of ['tove', 'clerk']) if (N.who[id]) N.who[id].look = sky ? back : V3(h.x, 1.7, h.z); if (S.mine) player.touch = { look: sky ? back : sp ? V3(sp.m.position.x, 1.1, sp.m.position.z) : V3(h.x, 1.3, h.z + 3) }; },
+    step(){ const h = playerPos(), sp = N.kids.find(q => q.K.name === S.speaker), sky = S.shot === 'sky'; lookAll(sky ? back : h); for (const id of ['tove', 'clerk', 'six']) if (N.who[id]) N.who[id].look = sky ? back : V3(h.x, 1.7, h.z); if (S.mine) player.touch = { look: sky ? back : sp ? V3(sp.m.position.x, 1.1, sp.m.position.z) : V3(h.x, 1.3, h.z + 3) }; },
     end(){ player.touch = null; } };
 });
 
@@ -211,4 +218,4 @@ export function clearRoad(){
 }
 export function skipRoad(k){ if (!KINDS.includes(k)) return false; if (SCENES.includes(inHand())) clearInHand(); setMark(null); dropComms(TAG); player.touch = null; N.lie = 0; N.carry = false; N.plateT = 0; calm(); dropWho('kast'); if (k === 'roadfire'){ N.leg = LAST; N.lead = P.wrecks[LAST] + 1.4; file(true); } else N.up = 1; N.st = 'over'; return true; }
 export const roadSpot = () => N.markAt ? [N.markAt[0], N.markAt[1]] : null;
-export const roadApi = { state: roadState, spot: roadSpot, home, clerk, place };   // tests (window.GAME.road)
+export const roadApi = { state: roadState, spot: roadSpot, home, clerk, place, words: () => ({ WORDS, MEET, END }) };   // tests (window.GAME.road)

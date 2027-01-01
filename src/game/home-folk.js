@@ -12,11 +12,10 @@
 
 import { G, recordOf } from '../state.js';
 import { PLACES } from '../data/home-folk.js';
-import { chapterOrder } from '../data/campaign.js';
 import { storyChoices } from './choices.js';
 import { taleOf } from './keepsakes.js';
 import { profileOf } from './profile.js';
-import { runPos } from './saved-runs.js';
+import { runPos, orderOf } from './saved-runs.js';
 
 export const HOMES = { temple: 'jedi', covert: 'mando', kamino: 'trooper', academy: 'six' };   // (by whose record it is: state.js recordOf)
 const hubOfHero = (hero) => Object.keys(HOMES).find(h => HOMES[h] === recordOf(hero));
@@ -33,14 +32,14 @@ function storyOf(hero){
   if (hero === 'trooper' && !picks.corps){ const took = Object.values(profileOf(hero).forks || {}); picks.corps = took.includes('commando') ? 'commando' : 'arc'; }
   picks.actTwo = (run && run.actTwo) || 'lothal';   // (which of a pair came first, for whoever talks about the second)
   if (!run) return { did: T.did, picks, behind: null };
-  const list = chapterOrder(run.actTwo, hero), pos = runPos(run, hero) + (run.closed ? 1 : 0);
+  const list = orderOf(run, hero), pos = runPos(run, hero) + (run.closed ? 1 : 0);
   return { did: T.did, picks, behind: new Set(list.slice(0, pos).map(c => c.id)) };
 }
 const fits = (s, S) => !s.if || Object.keys(s.if).every(k => S.picks[k] === s.if[k]);
 // somebody taken in chapter a and brought home in b: gone until b is played as well, and gone again in a campaign played over
 function away([a, b], S){
-  const na = S.did[a] || 0, nb = S.did[b] || 0;
-  return na > 0 && (!nb || na > nb && !!S.behind && S.behind.has(a) && !S.behind.has(b));
+  const B = [].concat(b), na = S.did[a] || 0, nb = B.reduce((n, id) => n + (S.did[id] || 0), 0);   // (b: one chapter, or the one on each road)
+  return na > 0 && (!nb || na > nb && !!S.behind && S.behind.has(a) && !B.some(id => S.behind.has(id)));
 }
 function stageOf(P, S){
   let n = -1;

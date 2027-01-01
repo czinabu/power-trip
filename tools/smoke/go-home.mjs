@@ -48,7 +48,7 @@ async function game(browser, seed = {}){
   g.close = (id) => page.evaluate((id) => { const G = GAME.G, all = GAME.chapters(), at = all.findIndex(c => c.id === id), p = GAME.PROFILE.profileOf('jedi');
     document.getElementById('chapcard').classList.remove('open'); document.body.classList.remove('chapcard-up'); G.cardUp = G.skillSelect = false;
     if (G.hero === 'jedi') p.tales = { jedi: { did: Object.fromEntries(all.slice(0, at + 1).map(c => [c.id, 1])), picks: { ilsa: 'spared', ledger: 'saved' }, got: {} } };
-    G.story = { ...G.story, ilsa: 'spared', ledger: 'saved', chips: 'stand', hilt: 'his' }; G.chapter = at; G.chapterClosed = at; G.quietDone = at; G.homeDone = null; GAME.nextChapter(); }, id);
+    G.story = { ...G.story, ilsa: 'spared', ledger: 'saved', cross: 'stay', chips: 'stand', hilt: 'his' }; G.chapter = at; G.chapterClosed = at; G.quietDone = at; G.homeDone = null; GAME.nextChapter(); }, id);
   g.home = () => g.come(() => { const G = GAME.G; return LOADED() && G.mode === 'play' && G.hub && G.hubWing === 'landing' && !GAME.flight.on() && !G.paused && !G.skillSelect && !G.cardUp; });
   g.quest = async () => { await g.come(() => !!GAME.shared.hubQuest, null, 60); return page.evaluate(() => { const Q = GAME.shared.hubQuest; return Q && { say: Q.say, who: Q.who, rows: Q.rows.map(r => r.task) }; }); };
   g.shot = async (n) => { if (SHOTS){ await page.waitForTimeout(2500); await page.screenshot({ path: path.join(SHOTS, n + '.png') }); } };

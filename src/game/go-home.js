@@ -12,6 +12,7 @@ import { G, asSix } from '../state.js';
 import { WAY_HOME } from '../data/way-home.js';
 import { HUBS } from '../data/hub.js';
 import { storyHero, forHero, actTwoAt } from '../data/campaign.js';
+import { stands } from './choices.js';
 import { canResume, nextChapter, runPos } from './saved-runs.js';
 import { net, connected } from '../net/session.js';
 
@@ -21,7 +22,7 @@ const wayOf = (story) => Object.hasOwn(WAY_HOME, story) ? WAY_HOME[story] : null
 
 export function homeDue(chapter){
   const W = chapter && wayOf(storyHero());
-  return !!W && Object.hasOwn(W.after, chapter.id) && G.homeDone !== G.chapter && !G.coopGuest && !party();
+  return !!W && Object.hasOwn(W.after, chapter.id) && stands({ unless: (W.never || {})[chapter.id] }) && G.homeDone !== G.chapter && !G.coopGuest && !party();
 }
 export function flyHome(){ G.homeDone = G.chapter; window.dispatchEvent(new Event('story-home')); }
 // where the hub puts a hero who has just flown in: { wing, at }, or null

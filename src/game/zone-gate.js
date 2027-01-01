@@ -28,6 +28,7 @@ import { chapterEarned, campaignBeaten } from './wardrobe.js';
 import { practiceOf } from './practice.js';
 import { JEDI_STORE, SIX_STORE, MANDO_STORE } from '../data/store.js';
 import { crossedOver } from '../data/force-sides.js';
+import { knightCloses } from '../data/knight-road.js';
 import { FORCE_LEVELS } from '../data/force-level.js';
 import { TROOPER_STORE } from '../data/trooper-progression.js';
 
@@ -38,7 +39,7 @@ export function heroCleared(id, hero){
   hero = heroOf(hero);
   if (!id) return false;
   if (sixes(hero)){ const p = profileOf(hero).cleared || {}; return !!(p[closesFor(id)] || p[id]); }   // (Six's own chapters stand for the Jedi's: data/campaign-six.js)
-  try { const p = profileOf(hero); if (p.won || (p.cleared && p.cleared[id])) return true; } catch(e){}
+  try { const p = profileOf(hero); if (p.won || (p.cleared && (p.cleared[id] || hero === 'jedi' && p.cleared[knightCloses(id)]))) return true; } catch(e){}
   return chapterEarned(hero, id) || campaignBeaten(hero);
 }
 const beaten = (hero) => { if (sixes(hero)) return false; try { return !!profileOf(hero).won || campaignBeaten(hero); } catch(e){ return campaignBeaten(hero); } };

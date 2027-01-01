@@ -80,6 +80,8 @@ export const CHAPTER_MOOD = {
   order: 'loss', 'last-lesson': 'tender', finding: 'dread', 'finding-day': 'wonder', archive: 'loss', 'trial-first': 'noble', 'after-you': 'dread', 'open-door': 'resolve', hoth: 'wonder', jakku: 'loss',
   return: 'dread', chains: 'dread', exegol: 'resolve', spearhead: 'resolve', chase: 'resolve', 'gate-wake': 'dread', 'gate-warship': 'dread', 'gate-heart': 'dread', 'film:found': 'tender',
   siege: 'resolve', refuge: 'tender', lothal: 'resolve', 'trial-acrobat': 'noble', 'trial-knight': 'noble', mustafar: 'resolve', 'gate-jedi': 'dread', 'gate-mando': 'resolve', 'gate-trooper': 'dread',
+  // (the Knight who went to Vexis: data/knight-road.js)
+  'knight-stays': 'noble', 'knight-ships': 'resolve', 'knight-nights': 'loss', 'knight-middle': 'dread', 'knight-chair': 'dread', 'knight-hall': 'loss', 'knight-steps': 'tender',
   // (Crossed Out, the Sith's story)
   'the-lamp': 'loss', 'chains-six': 'dread', 'quiet-ship': 'dread', 'other-door': 'dread', 'ash-road': 'tender', seven: 'noble', 'wardens-clerk': 'dread', tove: 'loss', 'quiet-house': 'wonder', keeper: 'noble', 'empires-count': 'dread',
   'night-vael-came': 'dread', 'thirtieth-night': 'loss', 'whoever-stays': 'noble', 'black-ships': 'resolve', 'twenty-seven-nights': 'loss', 'middle-road': 'dread', 'empty-chair': 'dread', 'open-door-six': 'noble',

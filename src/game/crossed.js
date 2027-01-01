@@ -8,7 +8,7 @@
 //        who: { key: [name, x, z, yaw, armed] } the people in the scene, in its frame (their places in the squad are hidden while it plays)
 //        kids: { id: [x, z, yaw] } who of the nine is there, facing back at you · beatsFor: (story) => beats, for one whose words go by what was chosen
 //        choice, ways, default: a question asked in it (data/campaign-six.js SIX_CHOICES), on the beat with `act: 'ask', wait: 'answer'`
-//     hooks: { begin(X, api), act(what, late, X, api), step(dt, X, api), look(X, api), end(X, api), frame(dt, def, i), clear() }, all of them optional
+//     hooks: { told(D) => D, for one told to a save where somebody in it is dead, begin(X, api), act(what, late, X, api), step(dt, X, api), look(X, api), end(X, api), frame(dt, def, i), clear() }, all of them optional
 //
 // Co-op: the host walks up and it goes over by itself (game/in-hand.js).
 
@@ -34,12 +34,12 @@ import { crossOver } from './side-trade.js';
 
 let API = { mark: (m) => m, unmark(){}, color: () => 0xffffff };
 export function bindCrossed(api){ API = { ...API, ...api }; }
-const TAG = 'crossed', STILL = 0.0009, PARTS = new Map(), MISSIONS = new Set(), _p = new THREE.Vector3();
+const TAG = 'crossed', STILL = 0.0009, PARTS = new Map(), MISSIONS = new Map(), _p = new THREE.Vector3();
 const FRESH = () => ({ on: false, st: '', t: 0, said: false, mark: null });
 let N = FRESH();
 export const crossedState = () => N;
 export const CROSSED_KINDS = {};
-export const crossedMission = (id) => MISSIONS.add(id);
+export const crossedMission = (id, to = 'light') => MISSIONS.set(id, to);   // (which side whoever plays it has gone over to)
 // a place in a scene's frame, on the ground of the world: [x, z, yaw]
 export const inD = (D, [x, z, yaw = 0]) => { inFrame(D.at, x, 0, z, _p); return [_p.x, _p.z, D.at.yaw + yaw]; };
 export const spotIn = (D, x, y, z) => inFrame({ ...D.at, y: groundAt(D.at.x, D.at.z, 1.4) }, x, y, z, new THREE.Vector3());
@@ -70,7 +70,7 @@ export function crossedPart(kind, part, hooks = {}){
     },
   };
   sceneBook(kind, (_, S) => {
-    const D = part.beatsFor ? { ...part, beats: part.beatsFor(G.story || {}) } : part, kids = Object.entries(part.kids || {}).map(([id, at]) => castKid(id, at, part));
+    const D0 = hooks.told ? hooks.told(part) : part, D = D0.beatsFor ? { ...D0, beats: D0.beatsFor(G.story || {}) } : D0, kids = Object.entries(part.kids || {}).map(([id, at]) => castKid(id, at, part));
     const A = { ...D.at, y: groundAt(D.at.x, D.at.z, 1.4) }, X = {}, names = Object.values(D.who).map(w => w[0]), ch = D.choice && sceneChoice(D.choice), W = ch && twoWays(ch, D.ways); let st = '', said = null, held = false;
     atEase(); hide(true, names); for (const k in D.who){ const [name, x, z, yaw = 0, armed] = D.who[k], [px, pz, py] = inD(D, [x, z, yaw]); X[k] = castBody(name, px, pz, py); if (X[k] && armed === false) unarm(X[k]); }
     const api = { S, D, A, X, at: (k) => X[k] && X[k].g.position, go: {}, look: {} }; if (hooks.begin) hooks.begin(X, api);
@@ -95,7 +95,7 @@ export function crossedPart(kind, part, hooks = {}){
 }
 
 export function updateCrossed(dt, def, i){
-  if (!def || !MISSIONS.has(def.id)) return; if (!N.on){ N.on = true; crossOver(); }   // (gone on with from a run that never made the trade: it is made by now)
+  if (!def || !MISSIONS.has(def.id)) return; if (!N.on){ N.on = true; crossOver(MISSIONS.get(def.id)); }   // (gone on with from a run that never made the trade: it is made by now)
   for (const { hooks } of PARTS.values()) if (hooks.frame) hooks.frame(dt, def, i);
 }
 export function clearCrossed(){ if (!N.on) return; if (PARTS.has(inHand())) clearInHand(); dropComms(TAG); setMark(null); for (const { hooks } of PARTS.values()) if (hooks.clear) hooks.clear(); N = FRESH(); player.touch = null; }

@@ -126,7 +126,8 @@ export const GATE_RECAP = {
   stories: {
     jedi: { name: 'THE JEDI', world: 'THE JEDHA TEMPLE',
       lines: ['A Padawan of the Jedha temple, holding its steps on the night the Empire came, and a Knight before the fire was out.',
-              'On Exegol they met Darth Vexis, Master Vael\'s first apprentice, on a throne someone else had built.'] },
+              { by: 'cross', went: 'They went to Exegol alone, in somebody else\'s place, and came to know who had built a school under that throne.',
+                else: 'On Exegol they met Darth Vexis, Master Vael\'s first apprentice, on a throne someone else had built.' }] },
     mando: { name: 'THE MANDALORIAN', world: 'THE BROKEN COVERT',
       lines: ['A Mandalorian of the hidden covert on Orvane, and a clan scattered to the edges of the Rim.',
               { by: 'magistrate',
@@ -163,7 +164,8 @@ export const GATE_EPILOGUE = {
   // what this player chose in the stories they finished (their own saves of each ending: game/gate.js)
   before: {
     jedi: { 'spared-vael': 'Vexis heard the news in his cell, and asked Vael to thank you.', 'spared-ended': 'Ilsa lit a candle for Vexis at the sealed stair.',
-            'struck-vael': 'Vexis heard the news in his cell, and said nothing at all.', 'struck-ended': 'The seventh blade still hangs on the temple wall.' },
+            'struck-vael': 'Vexis heard the news in his cell, and said nothing at all.', 'struck-ended': 'The seventh blade still hangs on the temple wall.',
+            'went-sat': 'Somebody at the Citadel asked whether the lamp there could be seen from so far down.', 'went-broke': 'Nine children counted you back up the stair, out loud.' },
     mando: 'The clan you brought home stood the watch at the stair.',
     trooper: { home: 'The Marshal stood on the stair with the squad. He does not hear the voice any more.', ended: 'The squad carved the Marshal\'s name on the stair.' },
   },

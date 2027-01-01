@@ -297,7 +297,7 @@ export function buildTempleHomeStatic(wing, st, hub='temple'){
   return under.map(([P,floor])=>{P.floor=floor;for(const q of P.props||[])homeProp(q);return P;});
 }
 function roster(wing,hub,st,here){
-  const done=id=>!st||st.restored.has(id),home=hub==='citadel'?'kamino':hub,has=what=>homeHas(home,st,what);
+  const done=id=>!st||st.restored.has(id),home=hub==='citadel'?'kamino':hub,has=what=>[].concat(what).some(w=>homeHas(home,st,w));
   return [...(HUB_FOLK[hub]?.[wing]||[]),...here.flatMap(q=>homePeople(q.P))]
     .map((p,n)=>({p,n,seed:p.seed??n}))
     .filter(({p})=>!(p.yields&&has(p.yields))&&!((p.grow&&!done(p.grow)&&!(p.or&&has(p.or)))||(p.ruin&&done(p.ruin))||(p.hoth!=null&&!((st?.hoth||0)>p.hoth))));

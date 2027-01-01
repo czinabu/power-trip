@@ -21,7 +21,8 @@ const CHOICES = { jedi: JEDI_CHOICES, mando: MANDO_CHOICES, trooper: TROOPER_CHO
 const CHOICE = {};
 for (const s in CHOICES) for (const c of CHOICES[s]) CHOICE[c.id] = c;
 // the side each answer is on, from what it is worth (data/alignment.js): what the option says before you pick it (ui/side-mark.js sideTag)
-for (const id in CHOICE) for (const o of CHOICE[id].options){ const w = (CHOICE_WEIGHT[id] || {})[o.key]; if (w) o.side = w > 0 ? 'light' : 'dark'; }
+// (every story's own options: two stories may ask about the same man, as the Jedi's and Six's both do about Vexis)
+for (const s in CHOICES) for (const c of CHOICES[s]) for (const o of c.options){ const w = (CHOICE_WEIGHT[c.id] || {})[o.key]; if (w) o.side = w > 0 ? 'light' : 'dark'; }
 let swordSaid = () => 'own';
 export const onSword = (fn) => { swordSaid = fn; };
 export const answered = (id) => !!(G.story && G.story[id]);
@@ -32,10 +33,16 @@ export function answer(id){
 }
 // (the same, by the answers of a saved run instead of this one's)
 export const answerOf = (id, said) => said ? said[id] || (CHOICE[id] && CHOICE[id].default) || null : answer(id);
+// (a party is playing: game/group-choice.js)
+let party = () => false;
+export const bindParty = (fn) => { party = fn; };
+export const inParty = () => party();
 let chosen = null;
 export const onChoose = (fn) => { chosen = fn; };   // (game/keepsakes.js: what it leaves behind is told by it)
 export function choose(id, key){ G.story = { ...(G.story || {}), [id]: key }; if (chosen) chosen(id, key); }
 export const resetStory = () => { G.story = {}; };
+// (Six's story marks no answer as either)
+for (const c of SIX_CHOICES) for (const o of c.options) delete o.side;
 
 // words with the run's choices filled in, all the way down: `{ by }` picks its answer's entry (or `else`), lists drop
 // what resolves to nothing (but keep their places when `keep`: a list indexed by wave or objective)
@@ -53,7 +60,8 @@ export const stands = (c) => !c.unless || !Object.keys(c.unless).some(k => answe
 // the choice a story asks after this chapter (or 'end'), if it hasn't been answered yet
 // (`late`: one that isn't part of the chapter's close, but comes on its own once all of that is done: game/campaign.js nextChapter)
 export function choiceAfter(story, after, late = false){
-  return storyChoices(story).find(c => c.after === after && !c.inFight && stands(c) && (late || !c.late) && !answered(c.id)) || null;
+  return storyChoices(story).find(c => c.after === after && !c.inFight && stands(c) && (late || !c.late) && !(c.solo && party()) && !answered(c.id)) || null;
 }
 // every choice a story has, answered or not (the epilogue's recap), in the words this run has for it
-export const storyChoices = (story) => storyWords(CHOICES[story] || []);
+// (`when`: one that is only asked of whoever gave those answers)
+export const storyChoices = (story) => storyWords((CHOICES[story] || []).filter(c => !c.when || Object.entries(c.when).every(([id, key]) => answer(id) === key)));

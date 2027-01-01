@@ -22,7 +22,7 @@ export function readSlot(i){
 // a level's place, in its name
 export const placeOf = (L) => (L && L.name.split('—').map(t => t.trim())[1]) || '';
 // the chapters of a saved run, by its own answers (some are only there after one: data/campaign-six.js `when`)
-const orderOf = (run, hero = run.hero) => chapterOrder(run.actTwo, run.tale || hero, run.story || {});
+export const orderOf = (run, hero = run.hero) => chapterOrder(run.actTwo, run.tale || hero, run.story || {});
 // where a saved run's chapter is now: by its id (chapters a story adds later shift the positions), else by its place.
 // A save from before the Jedi's own chapters (the prologue, Return to Jedha) counted only the shared ones.
 export function runPos(run, hero = run.hero){

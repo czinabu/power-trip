@@ -9,6 +9,7 @@
 //   after       the chapters that end at home, each with what you are greeted with. A chapter that isn't here runs straight
 //               into the next one: a mission into its trial, a cliffhanger, whatever comes before there is a home to go to
 //               ({ by: a choice, its answers, else }: by what was chosen, data/campaign-jedi.js JEDI_CHOICES, one inside another for two of them)
+//   never       a chapter of those that doesn't after all, by an answer (a Knight on the way to Vexis doesn't stop at home first)
 //   mission     what the one who greets you says at the spot, if the chapter has nothing of its own in `off`
 //
 // The greeting is said by the hub's guide (data/hub-welcome.js): Vael, and Kast while Vexis has him. Every one of these
@@ -21,6 +22,7 @@ export const WAY_HOME = {
     mission: 'When you are ready, set off from the mark beside the ship. There is no hurry in this house.',
     missionLate: 'The mark beside the ship, when you are ready. I will not tell you to rest twice.',
     late: ['mustafar', 'chase', 'open-door'],
+    never: { chase: { cross: 'went' } },
     after: {
       'trial-first': { by: 'tarn', struck: 'This is the hidden temple. Nobody here knows yet what happened at the refuge. I do. Go in, Knight.',
         else: 'This is the hidden temple, Knight. Few in the galaxy know it is here. Sit down before something else needs you.' },

@@ -8,8 +8,8 @@
 // ONLY=alone runs just that.   npm run build && npm run smoke:middle-road
 import { runPlays } from '../six-page.mjs';
 
-runPlays('THE MIDDLE OF THE ROAD', ['road', 'alone', 'blade', 'past'], () => {
-  const { G, player, shared } = GAME, { step, until, need, note } = T, { f, W, heard, hear, at, seen, work, well, said, sceneOn, resume, onward, ends } = K, Q = GAME.road, D = Q.D, N = () => Q.state(), P = GAME.road.D.MEET.at;
+runPlays('THE MIDDLE OF THE ROAD', ['road', 'knight', 'alone', 'blade', 'past'], () => {
+  let D = GAME.road.D; const { G, player, shared } = GAME, { step, until, need, note } = T, { f, W, heard, hear, at, seen, work, well, said, sceneOn, resume, onward, ends } = K, Q = GAME.road, N = () => Q.state(), P = GAME.road.D.MEET.at;
   const side = () => { const n = N(), s = n.V.side || (player.group.position.x > 0 ? 1 : -1); T.put(s * 1.9, n.lead - 1.2, 0); };
   const across = () => {
     at(0); let n = 0, last = -1; const legs = D.FIRE.legs.length;
@@ -24,6 +24,7 @@ runPlays('THE MIDDLE OF THE ROAD', ['road', 'alone', 'blade', 'past'], () => {
   };
   const field = () => { at(2); need(until(() => sceneOn('roadend'), 60 * 60, () => { well(); if (heard.some(h => /could have given/.test(h))) T.put(D.END.at.x, D.END.at.z, 0); }), 'nothing by the ship'); need(!shared.stormStill, 'the storm has stopped already'); seen('roadend', D.END.beats, 260); };
   window.PLAYS = {
+    knight(){ const n = K.knight('knight-middle'); D = { ...D, ...Q.words() }; need(D.MEET.six && N().who.six, 'Six isn\'t there'); across(); lamp(); field(); onward(n + 1, 'knight-chair'); },
     road(){ resume('middle-road', 15); across(); lamp(); field(); onward(16, 'empty-chair'); },
     alone(){
       need(T.start('middle-road', 0), 'it never begins'); at(0); need(until(() => N().st === 'wait', 60 * 40, well), 'never ready'); let n = 0; need(until(() => N().st === 'walk', 600, () => { well(); T.put(N().spot[0], N().spot[1], 0); f(++n % 40 < 20); }), 'they never go'); f(false);

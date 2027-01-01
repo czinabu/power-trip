@@ -27,13 +27,19 @@ import { offerWork, takeCall, workHeld } from './handwork.js';
 import { comms, dropComms, commsBusy, commsSpeaker } from './story.js';
 import { sceneBook, playInHand, inHand, clearInHand } from './in-hand.js';
 import { inFrame } from './beats.js';
-import { answer } from './choices.js';
+import { answer, storyWords } from './choices.js';
 import { sceneChoice, settleChoice } from './campaign.js';
 import { askTwo, dropTwo, twoWays } from '../ui/two-ways.js';
 import { makeFigure, stepFigure, dropFigure } from './cast.js';
 import { rings } from './chair-rings.js';
 import { CUT_SPOTS } from '../data/recuts.js';
-import { CHAIR_ID, HUD, WORDS, WAKE, MEET, ANSWERS, ASK } from '../data/empty-chair.js';
+import * as OWN from '../data/empty-chair.js';
+import * as KNIGHTS from '../data/knight-chair.js';
+import { told } from '../data/knight-road.js';
+
+const { CHAIR_ID, HUD, WAKE, ANSWERS } = OWN; let { WORDS, MEET, ASK } = OWN;
+// (the Knight's, when it is the Knight who comes back up: data/knight-chair.js)
+const tell = (def) => { ({ WORDS, MEET, ASK } = told(OWN, KNIGHTS, def.id === KNIGHTS.KNIGHT_CHAIR, storyWords)); };
 
 let API = { mark: (m) => m, unmark(){}, color: () => 0xffffff };
 export function bindChair(api){ API = { ...API, ...api }; }
@@ -80,8 +86,8 @@ function sit(on){
 /* ---------- every frame of the mission ---------- */
 function place(i){ dropAll(); setMark(null); N.R && N.R.clear(); N.part = N.apart = 0; if (i < 1) dropFolk(); else if (i > 1) stood(); N.want = i ? 0.45 : 0.25; }
 export function updateChair(dt, def, i){
-  const C = shared.chair; if (!def || def.id !== CHAIR_ID || !C) return;
-  if (!N.on){ N.on = true; N.R = rings(); N.light = holdPoolLight(0x9a4cff, 0, 20); C.sit = sit; C.want = (k) => { N.want = k; }; C.answer = (n) => say(n < 0 ? ANSWERS.missed : ANSWERS.off[n % ANSWERS.off.length]); }
+  const C = shared.chair; if (!def || (def.tells || def.id) !== CHAIR_ID || !C) return;
+  if (!N.on){ N.on = true; tell(def); N.R = rings(); N.light = holdPoolLight(0x9a4cff, 0, 20); C.sit = sit; C.want = (k) => { N.want = k; }; C.answer = (n) => say(n < 0 ? ANSWERS.missed : ANSWERS.off[n % ANSWERS.off.length]); }
   if (N.i !== i){ const was = N.i; N.i = i; if (was < 0 || i !== was + 1) place(i); if (i === 2) N.folk.forEach((q, n) => { const s = q.m.position.x < 0 ? -1 : 1; q.mode = 'awake'; q.path = null; q.pace = 4.4; q.to = [s * 28.4, -17 + Math.floor(n / 2) * 7.5]; q.yaw = -s * Math.PI / 2; }); }   // (out of the way of it)
   if (!(dt > 0)) return; N.R.step(dt); for (const q of N.folk) stepPerson(q, dt); stepWho(dt);
   N.lit += clamp(N.want - N.lit, -dt * 1.2, dt * 1.6); N.part += clamp(N.apart - N.part, -dt * 9, dt * 5); C.part(N.part); const k = N.lit * (0.86 + 0.14 * Math.sin(G.gt * 1.7) + 0.05 * Math.sin(G.gt * 7.3)); C.set(k);
@@ -90,14 +96,14 @@ export function updateChair(dt, def, i){
 const kind = (o) => ({ cue: 'calm', music: () => ({ urgency: 0.2, danger: false, focus: true }), ...o });
 function staged(id){ setMark(null); setObjectiveHud(null); dropComms(TAG); N.st = 'scene'; N.t = 0; player.touch = null; if (!playInHand(id)) N.t = 1; }
 
-const LOOKS = [{ at: [P.chains[0] + 0.4, P.chains[1] + 1.5], eye: [P.chains[0], 0.4, P.chains[1]], what: 'lookchains', hud: HUD.chains, say: WORDS.chains }, { at: [P.floor[0] - 0.4, P.floor[1] + 1.8], eye: [P.floor[0], 0.2, P.floor[1]], what: 'lookfloor', hud: HUD.floor, say: WORDS.floor }].reverse();
+const LOOKS = [{ at: [P.chains[0] + 0.4, P.chains[1] + 1.5], eye: [P.chains[0], 0.4, P.chains[1]], what: 'lookchains', hud: HUD.chains, say: () => WORDS.chains }, { at: [P.floor[0] - 0.4, P.floor[1] + 1.8], eye: [P.floor[0], 0.2, P.floor[1]], what: 'lookfloor', hud: HUD.floor, say: () => WORDS.floor }].reverse();
 export const CHAIRHALL_KIND = kind({
   begin(o, s){ s.on = true; N.st = 'in'; N.t = 0; N.k = 0; atEase(); },
   update(o, s, dt){
     N.t += dt; if (N.st === 'over') return true; if (N.mark) pulseMarker(N.mark, dt, G.gt); if (N.t > 0.8) once('start', WORDS.start);
     const L = LOOKS[N.k]; if (!L){ if (N.t > 0.8 && !commsBusy()){ if (once('hush', WORDS.hush)){ N.want = 1; N.t = 0; } else return N.t > 1; } setMark(null); setObjectiveHud(null); return false; }
     if (N.k && commsBusy()){ setMark(null); setObjectiveHud(null); return false; } const id = 'chairlook' + N.k; setMark(L.at); setObjectiveHud({ title: L.hud, status: '', frac: null }); offerWork({ id, x: L.at[0], z: L.at[1], r: 2.1, kind: 'call', what: L.what });
-    if (takeCall(id)){ say(L.say); N.k++; N.t = 0; setMark(null); } return false;
+    if (takeCall(id)){ say(L.say()); N.k++; N.t = 0; setMark(null); } return false;
   },
 });
 
@@ -174,4 +180,4 @@ export function clearChair(){
 }
 export function skipChair(k){ if (!KINDS.includes(k)) return false; if (SCENES.includes(inHand())) clearInHand(); setMark(null); dropComms(TAG); player.touch = null; dropWho('one'); if (N.R) N.R.clear(); if (k === 'chairwake'){ N.due = []; stood(); } N.st = 'over'; return true; }
 export const chairSpot = () => N.markAt ? [N.markAt[0], N.markAt[1]] : null;
-export const chairApi = { state: chairState, spot: chairSpot, place };   // tests (window.GAME.chair)
+export const chairApi = { state: chairState, spot: chairSpot, place, words: () => ({ WORDS, MEET, ASK }) };   // tests (window.GAME.chair)

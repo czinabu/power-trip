@@ -633,7 +633,8 @@ export function makeStyle(name = 'ink', colors = {}){
       const out = g.clone(), { idx, wt } = skinOf(g, weigh);
       out.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4));
       out.setAttribute('skinWeight', new THREE.BufferAttribute(wt, 4));
-      return still ? out : out.applyMatrix4(toRoot);
+      if (still) return out; out.applyMatrix4(toRoot); if (toRoot.determinant() > 0) return out;
+      const ix = Array.from(out.index ? out.index.array : { length: out.attributes.position.count }, (v, i) => v ?? i); for (let t = 0; t < ix.length; t += 3) [ix[t+1], ix[t+2]] = [ix[t+2], ix[t+1]]; out.setIndex(ix); return out;   // (built the other way round: newman/gunner.js)
     };
     const skeleton = new THREE.Skeleton(bones);   // rig groups work as bones: a skeleton only reads their world matrices
     const bind = (m, parent) => {

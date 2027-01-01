@@ -25,6 +25,7 @@ import { playerPos, stance, fwd, rightV } from '../player/helpers.js';
 import { animatePlayer } from '../player/animation.js';
 import { stowForScene, endSceneDraw, sceneStow, sceneRestore, sceneHands, sceneHandsBack, bladeLit, canSceneLight, sceneLight, stepSceneLight, igniteKey } from '../player/holster.js';
 import { syncOffSaber } from '../player/model/weapons.js';
+import { socketOf } from '../player/model/newman/gunner.js';
 import { stowFoe, standFoe, drawFoe, stepFoe, endFoe } from './duel-draw.js';
 import { namedForm } from '../enemies/foeform.js';
 import { BOSS_FORM } from '../data/foe-forms.js';
@@ -395,11 +396,11 @@ function aimStandoff(s){
    part: 'hilt' (whatever weapon hangs on the hero, or its hand) or 'boots' (the walking actor's) */
 function heroGrip(out){
   const R = player.rig, S = R && R.sockets; if (!S) return null;
-  const on = (m) => m && m.visible && m.parent && (m.parent === S.belt || m.parent === S.hipR || m.parent === S.hipL) ? m : null;
+  const on = (m) => m && m.visible && m.parent && ['belt', 'hipR', 'hipL'].some(n => m.parent === S[n] || m.parent === socketOf(player, n, G.hero)) ? m : null;
   const w = on(player.saberHand) || on(player.darksaberMesh) || (player.pistols && (on(player.pistols.R) || on(player.pistols.L))) || S.handR;
   w.getWorldPosition(out);
   // (between the weapon and the hand hanging by it)
-  if (w !== S.handR){ (w.parent === S.hipR ? S.handR : S.handL).getWorldPosition(X1); out.lerp(X1, 0.45); out.y = Math.max(out.y, X1.y + 0.16); }
+  if (w !== S.handR){ (w.parent === S.hipR || w.parent === socketOf(player, 'hipR', G.hero) ? S.handR : S.handL).getWorldPosition(X1); out.lerp(X1, 0.45); out.y = Math.max(out.y, X1.y + 0.16); }
   return out;
 }
 function detail(part, t, extra = {}){

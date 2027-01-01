@@ -18,6 +18,7 @@ export const HANDS = {
   slant: [4, 38],                       // a hilt lies across the palm at a slant
   lets: [40, 90],                       // a hilt this far off what the hand can follow (a flourish spins it) leaves the hand alone: from, wholly
   apart: 0.117,                         // his fists on one hilt are at least this far apart
+  fore: [0.17, 0.3],                    // the hero's off hand this near the line of a long gun is under it: wholly, not at all
   near: [0.05, 0.144],                  // the hero's off hand this near the hilt is on it: wholly, not at all
   on: 10, turns: 0.04,                  // a hand takes hold and lets go over 1 / on seconds; how it turns in its grip comes after the hilt by so long (seconds), so it never snaps round
   lean: 0.08, turn: 12, stretch: 1.07,  // reaching for it he puts his shoulder forward by up to so much, then turns his chest after it (degrees), and only then is his arm drawn up to this much longer
@@ -43,7 +44,8 @@ function share(q, k, out){
 function twist(q, ax, out){ const d = q.x * ax.x + q.y * ax.y + q.z * ax.z; out.set(d * ax.x, d * ax.y, d * ax.z, q.w); return out.lengthSq() < 1e-12 ? out.identity() : out.normalize(); }
 const soft = (x, most) => { const a = Math.abs(x); return a < most * 0.6 ? x : Math.sign(x) * most * (0.6 + 0.4 * Math.tanh((a - most * 0.6) / (most * 0.4))); };
 
-export function makePose(rig, bones, R, target, thick = 1, size = 1){
+/* guns: what a gunner has in his hands (gunner.js) is held as well: blasters, long guns and the Darksaber */
+export function makePose(rig, bones, R, target, thick = 1, size = 1, guns = false){
   const at = Object.fromEntries(rig.joints.map((j, i) => [j.n, i])), up = rig.joints.map(j => j.p), T = bones.map(b => b.position.clone()), W = rig.joints.map(Q), X = rig.joints.map(V);
   const helps = rig.helpers.map(h => ({ ...h, base: rig.joints[h.of].n.split('.')[0], side: rig.joints[h.of].n.split('.')[1] })), own = rig.joints.map((j, i) => i).filter(i => !rig.helpers.some(h => h.n === i));
   const mid = T[at['thigh.L']].clone().add(T[at['thigh.R']]).multiplyScalar(0.5), J = n => at[n];
@@ -96,12 +98,12 @@ export function makePose(rig, bones, R, target, thick = 1, size = 1){
     const a = fx - soft(fx, HANDS.flex * D), b = sd - soft(sd, (sd > 0 ? HANDS.little : HANDS.thumb) * D); if (!a && !b) return;
     W[S.i.hand].multiply(_q.setFromAxisAngle(S.x1, a)).multiply(_q.setFromAxisAngle(S.x2, b));
   }
-  /* his hand brought to where it belongs, as far as k: on a hilt (spot, and which way it runs) or, with no way given, his wrist to a spot. First his shoulder goes after it, then the arm */
+  /* his hand brought to where it belongs, as far as k: on a hilt (spot, and which way it runs) or, with no way given, his wrist to a spot. (way true: a gun, whose hand turns as the hero's does.) First his shoulder goes after it, then the arm */
   const _want = V(), _from = V();
   function bring(S, spot, way, k){
     const { i } = S, aim = () => { if (way) _want.copy(S.palm.fist).applyQuaternion(W[i.hand]).negate().add(spot); else _want.copy(spot); if (k < 1) _want.lerpVectors(_from, _want, k); return _want.distanceTo(X[i.upperarm]) - (S.l1 + S.l2) * 0.995; };
     const arm = over => { if (over > 0) S.long = Math.min(HANDS.stretch, 1 + over / (S.l1 + S.l2) + 0.0055); reach(i.upperarm, i.forearm, i.hand, _want, S.l1 * S.long, S.l2 * S.long, S.el.p); };
-    _from.copy(X[i.hand]); if (way) held(S, way, k); wrist(S); let over = aim();
+    _from.copy(X[i.hand]); if (way && way !== true) held(S, way, k); wrist(S); let over = aim();
     if (over > 0){          // (out of reach: first the shoulder goes after it)
       const to = _v.copy(_want).sub(X[i.upperarm]).normalize().multiplyScalar(Math.min(over * 1.3, HANDS.lean)).add(X[i.upperarm]).sub(X[i.clavicle]).normalize(), from = _u.copy(T[i.upperarm]).applyQuaternion(W[i.clavicle]).normalize();
       W[i.clavicle].premultiply(between(from, to, _q)); _p.copy(X[i.upperarm]); place(i.upperarm); _p.subVectors(X[i.upperarm], _p); X[i.forearm].add(_p); X[i.hand].add(_p); over = aim();
@@ -146,6 +148,8 @@ export function makePose(rig, bones, R, target, thick = 1, size = 1){
     const g = S.grip; down(node, _hero[S.s], _at); _at2.q.copy(_at.q); if (root && root !== node){ _chain.length = 0; for (let o = root; o && o !== node; o = o.parent) _chain.push(o); while (_chain.length) _at2.q.multiply(_chain.pop().quaternion); }
     g.p.copy(_at.p); g.p.x = -g.p.x; g.d.set(0, 1, 0).applyQuaternion(_at2.q); g.d.x = -g.d.x; return true;
   };
+  /* how surely the hero's off hand is under that long gun (its barrel runs along its own z) */
+  const under = gun => { down(gun, _hero.R, _at); _u.copy(Lt.fist).setX(-Lt.fist.x).applyQuaternion(_hero.L.q).add(_hero.L.p).sub(_at.p); _v.set(0, 0, 1).applyQuaternion(_at.q); const h = _u.dot(_v); return h > 0.05 ? 1 - ease(_u.addScaledVector(_v, -h).length(), ...HANDS.fore) : 0; };
   const _at = { q: Q(), p: V() }, _at2 = { q: Q(), p: V() }, _hero = { L: { q: Q(), p: V() }, R: { q: Q(), p: V() } };
 
   /* chest, arms and hands. turn: how far the chest goes after a reaching hand (null: not at all) */
@@ -159,7 +163,7 @@ export function makePose(rig, bones, R, target, thick = 1, size = 1){
     }
     // his hands, the right one first: on what they hold, put to something, or as free as the hero's
     still = true; for (const S of sides) S.push.set(0, 0, 0);
-    for (const S of [Rt, Lt]) if (S.k > 0) bring(S, S.grip.p, toThumb(S, S.grip.d), S.k); else if (S.touch > 0) bring(S, S.wr.p, null, S.touch); else if (!off(S)){ wrist(S); settle(S); }
+    for (const S of [Rt, Lt]) if (S.k > 0) bring(S, S.grip.p, S.gun || toThumb(S, S.grip.d), S.k); else if (S.touch > 0) bring(S, S.wr.p, null, S.touch); else if (!off(S)){ wrist(S); settle(S); }
   }
   /* what each hand should hold, and how firmly by now. The off hand is on the same hilt as much as the hero's is; a hand that has let go still follows what it held for a moment */
   function holds(inL, inR, step){
@@ -169,6 +173,7 @@ export function makePose(rig, bones, R, target, thick = 1, size = 1){
       const past = Math.hypot(h - (Lt.h ?? h), away - (Lt.away ?? away)) * HANDS.on / Math.max(step, 1e-4); Lt.h = h; Lt.away = away;
       Lt.want = (1 - ease(away, ...HANDS.near)) * ease(l, 0.03, 0.09) * (1 - ease(l, 0.62, 0.75)) * (1 - ease(past, ...HANDS.past)); if (Lt.want > 0){ Lt.grip.p.copy(Rt.grip.p).addScaledVector(d, Math.sign(h) * Math.max(l, HANDS.apart)); Lt.grip.d.copy(d); }
     }
+    for (const S of sides) if (S.armed > 0){ S.gun = true; S.want = S.armed; S.grip.p.copy(S.fist).applyQuaternion(S.wr.q).add(S.wr.p); S.grip.d.set(0, 1, 0); } else if (S.want > 0) S.gun = false;
     let done = true;
     for (const S of sides){
       const { grip, kept } = S; if (S.want > 0){ _r.copy(S.wr.q).invert(); kept.p.copy(grip.p).sub(S.wr.p).applyQuaternion(_r); kept.d.copy(grip.d).applyQuaternion(_r); } else if (S.k > 0){ grip.p.copy(kept.p).applyQuaternion(S.wr.q).add(S.wr.p); grip.d.copy(kept.d).applyQuaternion(S.wr.q); }
@@ -197,7 +202,8 @@ export function makePose(rig, bones, R, target, thick = 1, size = 1){
     down(R.hips, START, G.hips); down(R.waist, G.hips, G.waist); down(R.torso, G.waist, G.torso); down(R.chest, G.torso, G.chest); down(R.head, G.chest, G.head);
     for (const S of sides){ down(S.arm.sh, G.chest, S.sh); down(S.arm.el, S.sh, S.el); down(S.arm.wr, S.el, S.wr); down(S.leg.hip, G.hips, S.hip); down(S.leg.knee, S.hip, S.knee); down(S.leg.ank, S.knee, S.ank); _hero[S.s].q.copy(S.wr.q); _hero[S.s].p.copy(S.wr.p); _hero[S.s].k = S.wr.k; }
     let sum = 0, n = 1; for (const o of all){ sum += o.q.x * n + o.q.y * (n + 1) + o.q.z * (n + 2) + o.p.y * (n + 3) + o.p.x * (n + 4); n += 5; }
-    const O = by.offSaber, inR = held_(by.saberHand, by.saberBladeRoot, Rt), inL = held_(O && O.node, O && O.root, Lt);
+    const O = by.offSaber, inR = held_(by.saberHand, by.saberBladeRoot, Rt) || guns && held_(by.darksaberMesh, null, Rt), inL = held_(O && O.node, O && O.root, Lt);
+    if (guns){ const P = by.pistols || {}, has = (g, S) => !!g && g.visible && g.parent === S.arm.wr, G = by.rifleMesh; Lt.armed = has(P.L, Lt) ? 1 : 0; Rt.armed = has(P.R, Rt) || has(G, Rt) ? 1 : 0; if (!Lt.armed && has(G, Rt)) Lt.armed = under(G); sum += Lt.armed * 5 + Rt.armed * 3; }
     for (const S of sides){ const h = S.arm.wr.userData.hands, b = S.body = h && h.find(q => q.body); if (b) sum += b.curl * n; n++; if (S === Rt ? inR : inL) sum += S.grip.d.x * n + S.grip.d.y * (n + 1) + S.grip.p.y * (n + 2) + 7; n += 3; }
     const player = by.vis && by._touch !== undefined ? by : null; Rt.touch = player ? ease(player._touch || 0, 0, 1) : 0; Lt.touch = player ? ease(player._touchL || 0, 0, 1) : 0;
     if (size !== 1 && player && player.ride) Lt.touch = Math.max(Lt.touch, player._gripL || 0);      // (a speeder's handle: her shoulders hang lower behind the hero's than his do, so her hand would stop over it)
@@ -222,7 +228,8 @@ export function makePose(rig, bones, R, target, thick = 1, size = 1){
     // onto his joints: each one's turn against the one it hangs on
     for (const i of own) if (up[i] >= 0 && !isFinger[i]) L[i].copy(W[up[i]]).invert().multiply(W[i]); else if (up[i] < 0) L[i].copy(W[i]);
     for (const S of sides){
-      const b = S.body, c = b ? (b.curl < 0 ? 0.35 : b.curl) : 0.35, H = S.hold, A = c < 0.35 ? H.open : H.easy, B = c < 0.35 ? H.easy : b && b.hold !== 'fist' ? H.grip : H.fist, k = c < 0.35 ? c / 0.35 : (c - 0.35) / 0.65;
+      const b = S.body, round = S.gun ? S.k * 0.95 : 0, c = Math.max(b ? (b.curl < 0 ? 0.35 : b.curl) : 0.35, round), H = S.hold, A = c < 0.35 ? H.open : H.easy, B = c < 0.35 ? H.easy : b && b.hold !== 'fist' || round ? H.grip : H.fist,      // (round: closed on a gun)
+        k = c < 0.35 ? c / 0.35 : (c - 0.35) / 0.65;
       for (let f = 0; f < 15; f++) L[S.finger[f]].slerpQuaternions(A[f], B[f], clamp(k));
     }
     for (const h of helps){

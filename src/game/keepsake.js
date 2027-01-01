@@ -14,6 +14,7 @@ import { hostHero, partnerPuppet } from '../net/partner.js';
 import { chapterOrder, storyHero } from '../data/campaign.js';
 import { toonUnique } from '../world/ink.js';
 import { bucketMesh } from './rook.js';
+import { jointOf } from '../player/model/newman/gunner.js';
 
 // at: where the strap is on his hips · face: which way it looks (rad off straight ahead) · size · drop: the strap's length
 const HANG = { at: [0.235, 0.015, -0.13], face: Math.PI - 0.42, size: 0.74, drop: 0.055, swing: 62, still: 6.5, trail: 0.05, most: 0.95 };
@@ -46,7 +47,7 @@ export function updateKeepsake(dt, show = true){
   const T = carriesBucket() || !show ? wearer(K.now || !show) : null, hips = T && T.rig && T.rig.hips;
   if (!hips){ if (K.hang) K.hang.removeFromParent(); return; }
   if (!K.hang) build();
-  if (K.hang.parent !== hips){ hips.add(K.hang); K.t = 0; }   // (a new outfit is a new body)
+  const belt = jointOf(T, 'hips', T === player ? G.hero : null); if (K.hang.parent !== belt){ belt.add(K.hang); K.t = 0; }   // (a new outfit is a new body)
   K.hang.visible = show;
   if (!(dt > 0)) return;
   dt = Math.min(dt, 1 / 20);

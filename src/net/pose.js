@@ -5,6 +5,7 @@
 // from a saber string to a Mando's jetpack dive, shows on the partner exactly as their own screen draws it, and
 // animation.js never has to know a second hero exists.
 
+import { socketOf } from '../player/model/newman/gunner.js';
 import * as THREE from 'three';
 import { readFace } from '../player/anim/acting.js';
 import { setFistGlow, chargeFrac } from '../player/jedi/palm.js';
@@ -49,7 +50,7 @@ export function readPose(hero){
   for (const n of GEAR){
     const m = at(hero, n);
     if (!m){ gear.push(null); continue; }
-    const s = ROOTS.has(n) ? -1 : SOCKETS.findIndex(k => hero.rig.sockets[k] === m.parent);
+    const s = ROOTS.has(n) ? -1 : SOCKETS.findIndex(k => hero.rig.sockets[k] === m.parent || (hero.gunners || []).some(g => g.sockets[k] === m.parent));
     gear.push([m.visible ? 1 : 0, s, r3(m.position.x), r3(m.position.y), r3(m.position.z), r3(m.quaternion.x), r3(m.quaternion.y), r3(m.quaternion.z), r3(m.quaternion.w)]);
   }
   const B = hero.blade, jet = hero.jetGlow && hero.jetGlow[0];
@@ -135,7 +136,7 @@ function applyGear(hero, pose){
     const m = at(hero, n), s = pose.gear && pose.gear[i];
     if (!m || !s) return;
     m.visible = !!s[0];
-    if (s[1] >= 0){ const sock = hero.rig.sockets[SOCKETS[s[1]]]; if (sock && m.parent !== sock) sock.add(m); }
+    if (s[1] >= 0){ const sock = socketOf(hero, SOCKETS[s[1]]); if (sock && m.parent !== sock) sock.add(m); }
     m.position.set(s[2], s[3], s[4]);
     m.quaternion.set(s[5], s[6], s[7], s[8]).normalize();
   });

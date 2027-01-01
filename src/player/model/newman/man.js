@@ -28,7 +28,7 @@ const SADDLE = { below: 0.35, takes: 0.35 };
 
 /* a piece's shape, made once, and what each of its points hangs on: found again by its place, since the ink's shape has points of its own */
 const CELL = 2e4, spot = (x, y, z) => x * 73856093 + y * 19349663 * 4096 + z * 83492791 * 65536;
-function shape(q){
+export function shape(q){
   if (q.geo) return q;
   const { P, i, w } = q, geo = new THREE.BufferGeometry(), at = new Map(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setIndex(new THREE.BufferAttribute(q.T, 1));
   if (q.N){ geo.setAttribute('normal', new THREE.BufferAttribute(q.N, 3)); geo.userData.ownNormals = true; } else geo.computeVertexNormals();

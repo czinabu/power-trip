@@ -227,7 +227,7 @@ function dressPlayer(){
   if (st){ player.blade.glow.material.color.setHex(bladeColor(st)); player.blade.light.color.setHex(bladeColor(st)); }
   if (G.mode === 'play') dressHeroParts();   // mid-run (refreshWornLook): the outfit only, the kit in hand stays as it is
   else setHero(G.hero);
-  if (G.mode === 'play' && player.man) compileFor(player.man.root);   // (the new man has programs of his own, and the picture leaves out whatever still waits for one: engine/links.js)
+  if (G.mode === 'play') for (const m of [player.man, ...player.gunners || []]) if (m && m.root.visible) compileFor(m.root);   // (the new man has programs of his own, and the picture leaves out whatever still waits for one: engine/links.js)
 }
 
 syncHeroNames();

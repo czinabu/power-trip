@@ -55,8 +55,9 @@ await Promise.all([0, 1].map(async () => {
   while (jobs.length){
     const type = jobs.shift(), rounds = [await page.evaluate(run, [type, 90210])];
     let r = rounds[0], bad = faults(type, r);
-    // (20 s of four brutes comes out anywhere from 0.2 to 0.7 m/s, by how the pack shuts itself in: one that falls short plays two more rounds, and the three count together)
-    if (bad.length){ for (const seed of [4711, 1138]) rounds.push(await page.evaluate(run, [type, seed])); r = together(rounds); bad = faults(type, r); }
+    // (20 s of four brutes comes out anywhere from 0.2 to 0.7 m/s, by how the pack shuts itself in, and two officers from 0.2 to 1.05, standing 47 to 85% of it: one
+    // that falls short plays seven more rounds, and the eight count together. With two more, every fifth such officer still failed by chance)
+    if (bad.length){ for (const seed of [4711, 1138, 77, 2024, 31337, 555, 8080]) rounds.push(await page.evaluate(run, [type, seed])); r = together(rounds); bad = faults(type, r); }
     rows[type] = r; failed ||= bad.length > 0;
     console.log(`${bad.length ? 'FAIL' : ' ok '} ${type.padEnd(10)} ${r.round.toFixed(2)} m/s round him · stands ${(r.stood * 100).toFixed(0)}% · ${r.turns.toFixed(0)} turns a minute · aiming ${r.aim.toFixed(2)} m/s · ${r.attacks.toFixed(0)} attacks ${rounds.length > 1 ? `(rounds of ${rounds.map(q => q.round.toFixed(2)).join(', ')}) ` : ''}${bad.join(', ')}`);
   }

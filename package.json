@@ -235,6 +235,7 @@
     "smoke:photo": "node tools/smoke/photo.mjs",
     "smoke:welcome": "node tools/smoke/hub-welcome.mjs",
     "smoke:home-story": "node tools/smoke/home-story.mjs",
+    "smoke:home-news": "node tools/smoke/home-news.mjs",
     "smoke:coop-home-story": "node tools/smoke/coop-home-story.mjs",
     "smoke:hub-stay": "node tools/smoke/hub-stay.mjs",
     "smoke:coop-welcome": "node tools/smoke/coop-welcome.mjs",

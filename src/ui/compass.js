@@ -26,11 +26,13 @@ import { seatCss } from './coop-marks.js';
 import { zoneMarks } from '../game/zone.js';
 import { areaPin } from '../game/area-pin.js';
 import { compassWanted } from './hud-show.js';
+import { dots } from './pixels.js';
 
 const SPAN = 75;          // degrees either side of straight ahead the strip shows
 const TAPE_FROM = -180;   // the tape runs -180…540 so any heading has a full strip under it
 const TAPE_DEG = 720;
 const LABEL_WITHIN = 11;  // a hub mark this close to straight ahead says its name
+const STRIP = 380, EDGE = 16;   // px: how long the strip is at most · % of it: how far in a mark past its edge is pinned
 
 /* ---------- the strip ---------- */
 const el = document.createElement('div');
@@ -97,6 +99,8 @@ function markEl(i){
   return m;
 }
 const setText = (e, v) => { if (e._t !== v){ e._t = v; e.textContent = v; } };
+const whole = (v, px) => { const n = dots(px) * 2; return +(Math.round(v * n / 100) / n * 100).toFixed(4); };   // (% of something `px` long, to half a pixel of the screen: ui/pixels.js)
+const slide = (e, tf) => { if (e._tf !== tf){ e._tf = tf; e.style.transform = tf; } };
 let shown = null;
 export function renderCompass(){
   const could = G.mode === 'play' && G.compass !== false && !G.cutscene, marks = could ? compassMarks() : [];
@@ -105,7 +109,7 @@ export function renderCompass(){
   if (!on) return;
   const head = compassHeading();
   // the tape: slide it so `head` sits in the middle
-  tapeEl.style.transform = 'translateX(' + (-((head - SPAN - TAPE_FROM) / TAPE_DEG) * 100).toFixed(3) + '%)';
+  slide(tapeEl, 'translateX(' + whole(-((head - SPAN - TAPE_FROM) / TAPE_DEG) * 100, STRIP * TAPE_DEG / (2 * SPAN)) + '%)');
   const pp = playerPos();
   // the hub mark nearest straight ahead gets its name
   let named = -1, nb = LABEL_WITHIN;
@@ -121,10 +125,10 @@ export function renderCompass(){
     if (k.kind !== 'obj' && k.kind !== 'pin' && k.kind !== 'ally' && d < 2.5) return;   // standing on it: no need to point
     const edge = Math.abs(r) > SPAN;
     if (edge && (k.kind === 'part' || k.kind === 'spot' || k.kind === 'door')) return;   // only the things that matter pin to the edge
-    const m = markEl(n++), x = (Math.max(-SPAN, Math.min(SPAN, r)) + SPAN) / (2 * SPAN) * 100;
+    const m = markEl(n++), x = edge ? (r < 0 ? EDGE : 100 - EDGE) : whole((r + SPAN) / (2 * SPAN) * 100, STRIP);
     const cls = 'cp-m ' + k.kind + (edge ? ' edge ' + (r < 0 ? 'l' : 'r') : '') + (i === named ? ' named' : '');
     if (m._c !== cls){ m._c = cls; m.className = cls; }
-    m.style.left = x.toFixed(2) + '%';
+    slide(m, 'translateX(calc(' + x + 'cqw - 50%))');
     m.style.display = '';
     if (k.col && m._col !== k.col){ m._col = k.col; m.style.setProperty('--mc', k.col); }
     setText(m.lastChild, k.kind === 'obj' || k.kind === 'pin' ? (d >= 7 ? Math.round(d) + ' m' : '') : i === named ? k.label + (d >= 7 ? ' · ' + Math.round(d) + ' m' : '') : '');

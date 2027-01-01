@@ -7,6 +7,7 @@ import { syncWeaponMesh } from './mando/weapons.js';
 import { syncMandoChips } from '../game/flow.js';
 import { renderControls } from '../ui/controls.js';
 import { trooperStartKit } from './trooper/kit.js';
+import { updateRhythmLamps } from './trooper/rhythm-lamps.js';
 import { TROOPER_WEAPONS } from '../data/trooper.js';
 
 /* ---------- HERO SWAP — show one hero's outfit and loadout. The Mandalorian and the trooper are both GUNNERS: they
@@ -34,6 +35,7 @@ export function setHero(hero){
   if (trooper) trooperStartKit();   // the DC-15 in hand, frag charges full
   else if (mando && TROOPER_WEAPONS[player.weapon]) player.weapon = 'single';   // back from the trooper: the Mando's own blaster
   syncWeaponMesh();              // show the equipped weapon mesh (or none, off-hero)
+  updateRhythmLamps();           // the lamps on the trooper's pack come off with it
   if (gunner) syncMandoChips();   // hide ability chips not yet earned
 }
 // show just this hero's outfit on the player model (also after a rebuild mid-run: ui/customizer.js refreshWornLook,

@@ -101,8 +101,39 @@ aoPass.blendMaterial.fragmentShader = `
     gl_FragColor = vec4(mix(vec3(1.0), texel.rgb, k), texel.a);
   }`;
 aoPass.blendMaterial.needsUpdate = true;
+/* ITS DEPTH AND NORMALS, FROM THE PICTURE'S OWN LIST: three.js would walk the whole scene once more for them, look again for what is in view and sort it
+   again, all just done for the picture. So the main loop's draw of the world notes what it draws (renderBufferDirect below), and before it ends (three.js
+   lets a scene draw more there, with its lights and matrices still in hand) whatever of that takes part is drawn with the one normal material, a kind at a
+   time. Any other draw of the world (the warm-ups) notes nothing, and the pass walks the scene itself, as it came */
+const _noted = { on: false, done: false, kinds: [[], [], [], []], n: [0, 0, 0, 0] }, _aoClear = new THREE.Color();   // kinds: as variantView's
+function noteDraw(kind, geo, obj, group){ const L = _noted.kinds[kind], n = _noted.n[kind]; L[n] = geo; L[n + 1] = obj; L[n + 2] = group; _noted.n[kind] = n + 3; }
+// (left out with whatever it is part of, too: a blade's holder, a whole group of glows)
+function outOfAO(o){
+  if (noAO(o) || beyondAO(o)) return true;
+  for (let p = o.parent; p !== null && p !== scene; p = p.parent) if (p.userData.noAO || (p.material && noAO(p))) return true;
+  return false;
+}
+scene.onAfterRender = () => {
+  if (!_noted.on) return;
+  _noted.on = false; _noted.done = true;
+  const to = renderer.getRenderTarget(), alpha = renderer.getClearAlpha(), m = aoPass.normalMaterial;
+  renderer.getClearColor(_aoClear);
+  renderer.setRenderTarget(aoPass.normalRenderTarget); renderer.setClearColor(0x7777ff, 1); renderer.clear();
+  _noted.kinds.forEach((L, kind) => {
+    for (let i = 0; i < _noted.n[kind]; i += 3){
+      const geo = L[i], obj = L[i + 1], group = L[i + 2];
+      if (outOfAO(obj)) continue;
+      obj.onBeforeRender(renderer, scene, camera, geo, m, group);
+      renderer.renderBufferDirect(camera, scene, geo, m, obj, group);
+      obj.onAfterRender(renderer, scene, camera, geo, m, group);
+    }
+    L.length = _noted.n[kind]; _noted.n[kind] = 0;
+  });
+  renderer.setRenderTarget(to); renderer.setClearColor(_aoClear, alpha);
+};
 const _aoRender = aoPass.render.bind(aoPass);
 aoPass.render = (...a) => {
+  aoPass._renderGBuffer = !_noted.done; _noted.done = false;
   const u = aoPass.blendMaterial.uniforms;
   u.cameraNear.value = camera.near; u.cameraFar.value = camera.far; u.fadeNear.value = aoFade.near; u.fadeFar.value = aoFade.far;
   // its depth/normal draw is a second render of the scene, and three.js would redraw the sun's shadow map for it too
@@ -280,9 +311,9 @@ export function drawFrame(){
   const after = beforeDraw.map(f => f());
   lookFrame(renderer, camera, sun); reflectPass.enabled = aoPass.enabled && reflectPass.gloss > 0;
   scene.matrixWorldAutoUpdate = false;
-  frameOnce.on = true; frameOnce.lights = false; _drawN++; _links.begin();
+  frameOnce.on = true; frameOnce.lights = false; _drawN++; _links.begin(); _noted.on = aoPass.enabled; _noted.done = false;
   try { composer.render(); }
-  finally { scene.matrixWorldAutoUpdate = true; frameOnce.on = false; for (const f of after) if (f) f(); }
+  finally { scene.matrixWorldAutoUpdate = true; frameOnce.on = _noted.on = false; for (const f of after) if (f) f(); }
 }
 
 /* SHADER VARIANTS, NOT RE-RESOLVED — one material on both skinned and rigid meshes (a character's cloth on its skinned
@@ -324,6 +355,7 @@ function variantView(m, v){
 const _rbd = renderer.renderBufferDirect.bind(renderer);
 renderer.renderBufferDirect = (cam, sc, geo, mat, obj, group) => {
   const v = obj.isSkinnedMesh ? 1 : obj.isInstancedMesh ? (obj.instanceColor ? 3 : 2) : 0;
+  if (_noted.on && sc === scene) noteDraw(v, geo, obj, group);
   _links.draw(_rbd, cam, sc, geo, v ? variantView(mat, v) : mat, obj, group, frameOnce.on && sc === scene);   // (the world, in the main loop: nothing new holds it up)
 };
 

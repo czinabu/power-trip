@@ -32,6 +32,14 @@ function hand(lists){
   renderer.setRenderTarget(corner);
   try { renderer.render(room, eye); } finally { renderer.setRenderTarget(was); for (const { geometry } of sheets){ geometry.attributes = NONE; geometry.index = null; } }
 }
+/* ONE SHAPE IN SEVERAL LOTS (the tiles of a field of grass, the ferns of a forest): three.js writes down where a shape's lists lie once for each shape, and the
+   places of an InstancedMesh with them, so lots that share one shape each wrote it all down afresh at every draw. Each gets a twin: the same lists, on
+   the card once, and a record of its own */
+export function twin(geo){
+  if (!geo.boundingSphere) geo.computeBoundingSphere();
+  const t = new THREE.BufferGeometry(); Object.assign(t.attributes, geo.attributes); t.index = geo.index; t.groups = geo.groups; t.boundingBox = geo.boundingBox; t.boundingSphere = geo.boundingSphere;
+  return t;
+}
 /* the program they are drawn with, waited for behind the loader (engine/prewarm.js): the first person met used to wait for it */
 export function readySend(){ hand([[new THREE.BufferAttribute(new Float32Array(9), 3), null]]); }
 

@@ -80,7 +80,8 @@ score) and `/tools/progression-lab.html` (prices against what a campaign pays ou
 
 ### Testing
 
-Every pull request builds the game and runs the core smoke suites in GitHub Actions (`.github/workflows/check.yml`):
+Every pull request builds the game and runs the smoke suites that cover what it changes in GitHub Actions
+(`.github/workflows/check.yml`), and `main` runs all of them after the merge:
 the scripted fight for each hero, the co-op connections and shared runs, cutscenes, every battle map and the
 collision audit. A red check means the game failed to build or threw an error mid-fight.
 

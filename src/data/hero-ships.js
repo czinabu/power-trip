@@ -111,7 +111,7 @@ export const GALAXY = [
   { id: 'kheldar', name: 'KHEL DAR', region: 'MID RIM', x: 70, y: 58, col: '#c8a0d8', size: 0.75,
     line: 'A spaceport where nobody asks questions.', missions: ['pursuit'], sides: ['relic-thief'], zones: ['kheldar'] },
   { id: 'exegol', name: 'EXEGOL', region: 'UNKNOWN REGIONS', x: 88, y: 18, col: '#8a6ac8', size: 1.0, ring: true,
-    line: 'Storms over a dead world, and a throne in a citadel.', missions: ['strike', 'chains', 'gate-vault', 'spearhead-six', 'chains-six'], sides: [] },
+    line: 'Storms over a dead world, and a throne in a citadel.', missions: ['strike', 'chains', 'gate-vault', 'spearhead-six', 'chains-six', 'throne-six'], sides: [] },
   { id: 'orvane', name: 'ORVANE', region: 'OUTER RIM', x: 80, y: 74, col: '#c88a5a', home: 'covert', size: 0.9,
     line: 'Salt flats, Salt Hollow, and the clan\'s covert under the ruins.', zones: ['orvane'], missions: ['finding', 'finding-day', 'salthollow', 'covert'], sides: [] },
   { id: 'vell', name: 'VELL', region: 'OUTER RIM', x: 90, y: 54, col: '#5a8ab0', size: 0.85,

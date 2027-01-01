@@ -125,6 +125,7 @@ import { LAST_MISSIONS } from './last-lamp.js';
 import { jedhaSix, JEDHA_ID } from './jedha-six.js';
 import { spearSix, SPEAR_ID } from './spearhead-six.js';
 import { chainsSix, CHAINS_SIX } from './chains-six.js';
+import { throneSix, THRONE_SIX } from './throne-six.js';
 import { doorSix, DOOR_ID } from './door-six.js';
 import { THIRTY_MISSION } from './thirtieth-night.js';
 import { COUNT_MISSION } from './empires-count.js';
@@ -2015,6 +2016,7 @@ Object.assign(MISSIONS, jediMissions(MISSIONS));
 MISSIONS[JEDHA_ID] = jedhaSix(MISSIONS);
 MISSIONS[SPEAR_ID] = spearSix(MISSIONS);
 MISSIONS[CHAINS_SIX] = chainsSix(MISSIONS);
+MISSIONS[THRONE_SIX] = throneSix(MISSIONS);
 MISSIONS[DOOR_ID] = doorSix(MISSIONS);   // (and the same morning, for a Six who walked away)
 
 // SIX'S WORDS in the missions that are theirs too (data/six-missions.js)

@@ -15,6 +15,7 @@
 import { KEEPER_FIGHTS } from './keeper.js';
 import { SERA_FIGHTS, ILSA_FIGHTS } from './campaign-jedi.js';
 import { KNIGHT_FIGHTS } from './door-six.js';
+import { FIGHT } from './throne-six.js';
 
 export const SIX_VOICE = 'DARTH VEXIS';
 const YOU = 'YOU';
@@ -139,6 +140,11 @@ export const SIX_CHAPTERS = [
     guests: [ILSA_FIGHTS, KNIGHT_FIGHTS],
     brief: ['He has put Master Vael where nobody could miss him, on a chain in front of the throne.', 'The children are up in the stands. Nine of them went to sleep one night, and you were gone in the morning.'],
     lines: { chapter: [], clear: [] } },
+  { id: 'throne-six', act: 2, when: { wall: 'away' }, kind: 'mission', mission: 'throne-six', world: 'EXEGOL',
+    title: 'THRONE OF EXEGOL', voice: 'THE KNIGHT',
+    guests: [ILSA_FIGHTS, KNIGHT_FIGHTS],
+    brief: ['Everybody is out, and nobody has asked you to go back in.', 'He is sitting up there with the door open. He has been waiting for you, and he has never once told you how long.'],
+    lines: { ...FIGHT, chapter: [], clear: [] } },
   // HOW IT ENDS, by the answer to the chair: no number on it, only EPILOGUE (data/last-lamp.js)
   { id: 'lamp-citadel', act: 2, epilogue: true, when: { wall: 'back', chair: 'sat' }, kind: 'mission', mission: 'lamp-citadel', world: 'THE CITADEL, EXEGOL',
     title: 'THE LAMP BY THE DOOR',
@@ -173,6 +179,10 @@ export const SIX_CHOICES = [
   { id: 'blade', after: 'spearhead-six', default: 'red', title: 'THE RED BLADE', stake: 'It was blue once. You hurt it until it went the way you felt. Nine children know you by it.',
     options: [ { key: 'red', label: 'LEAVE IT RED', line: 'You did this, and you won\'t hide it. The nine will know who it is.' },
                { key: 'white', label: 'LET IT GO', line: 'It gives everything back, and it hurts. It has no colour after that.' } ] },
+  { id: 'vexis', after: 'throne-six', default: 'ended', title: 'DARTH VEXIS', who: 'MASTER VAEL', stake: 'He came for you when nobody else did. He did the same to you as he did to them.',
+    lines: ['He\'s beaten. I won\'t ask you for him. I haven\'t the right.', 'But if you leave him here alive, I\'ll carry him.'],
+    options: [ { key: 'vael', label: 'GIVE HIM TO VAEL', line: 'He lives, behind a door, and somebody sits outside it every evening.', short: 'He lives, behind a door, and Vael sits outside it.' },
+               { key: 'ended', label: 'END IT', line: 'Nobody ever waits outside a wall for him again.' } ] },
 ];
 
 /* WHAT IT TEACHES, AND WHEN: the Jedi's climb (data/store.js, data/force-level.js, data/forms.js) names the Jedi's chapters. Here is

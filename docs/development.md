@@ -97,14 +97,18 @@ heard. `GAME.hearing()` says what the room is taken for.
 
 **Music.** It is scored like a film: strings, horns, woodwinds and choir carry it, and a drum is only punctuation. Three
 files. `src/data/score.js` has the tunes: a palette per kind of place (`PLACES` maps every level layout to one), each hero's
-and villain's theme, `TUNES` for a kind of moment (a chase, survival), and the order phrases run in (`FORMS`).
+and villain's theme, `TUNES` for a kind of moment (a chase, survival), and the order phrases run in (`FORMS`). Each has three tunes (`a`, `b`, `c`), and `by: 1` in a
+form hands a phrase to the mood's `also` voices. A section goes on from where it last stopped, so no two fights open alike. An
+objective in trouble plays the alarm for 20 seconds (`ALARM`), then the place's own tune again. A palette with `home` plays the theme
+of whoever lives there, so only homes may have one.
 `src/data/moods.js` has the feeling each place, map, moment and scene should give, and who plays it. `src/audio/arranger.js`
 turns the two into an orchestra, and `src/audio/music.js` decides which one plays and follows the fight. A new map needs a
 line in `PLACES`; give it one in `MAP_MOODS` too if it should feel different from the place it borrows from. A mission
 objective asks for a tune by returning `cue` from its `music()` (`CUES`); in co-op the host's cue is sent along. A cutscene
 follows how its lines feel (`src/data/feelings.js`), starting from `CHAPTER_MOOD`. The recorded notes are
 `src/audio/orchestra.js` and `orchestra.mp3`, made by `tools/orchestra/build.py`; `?orchestra=0` falls back to synths.
-`npm run score:check` checks the notes and that everything has a feeling, `npm run smoke:score` which music each part of the
+`npm run score:check` checks the notes and that everything has a feeling, `npm run score:hours` plays whole sittings in a second and
+fails when one tune has too much of them, `npm run smoke:score` which music each part of the
 game picks, and `/tools/sound-lab.html` plays all of it (restart the dev server after an edit, or the audio modules load
 twice). Keep every tune original.
 
@@ -254,7 +258,12 @@ room code (`src/net/session.js`).
 ## Checks and releases
 
 - A pull request's checks stop when it is merged or closed: `main`'s own cover it from there.
-- `.github/workflows/check.yml` runs the smoke suites in groups, each on its own machine, so one failure doesn't hide
+- A pull request plays only the suites that have to do with what it changes, in about ten minutes; `main` plays the whole set after
+  every merge. `tools/smoke/pick.mjs` chooses: a few quick ones always, each suite the pull request adds or changes, and the likeliest
+  for its source files (what changed together in earlier merges, and names). There is no list to keep. Run it on your branch to see
+  what would be played, and put `[full checks]` in a pull request's title before pushing to play everything on it. How long suites
+  take is in `tools/smoke/minutes.json` (seconds, from `main`'s logs); one that is missing counts as four minutes.
+- On `main`, `.github/workflows/check.yml` runs the smoke suites in groups, each on its own machine, so one failure doesn't hide
   the others. Its last job, `check`, passes only when every group did. Add a new suite to the group it belongs with.
 - The groups run through `tools/smoke/run.mjs`. With no graphics card the drawing is most of a suite's time, so the play view
   is drawn for only a tenth of it (`tools/smoke/draw-less.mjs`); a stuck suite is stopped after 25 minutes, and the log ends
